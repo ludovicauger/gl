@@ -7,6 +7,8 @@ program TestStringTools
   !   13-Dec-2006  J. de Kloe   added some trim() statements
   !   26-Oct-2007  J. de Kloe   added some new tests for the new subroutine
   !                             Split_filename_and_extension
+  !   10-Mar-2008  J. de added  added extra testcase for
+  !                             Split_filename_and_extension
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE StringTools
@@ -15,8 +17,8 @@ program TestStringTools
   character(len=50)               :: txt
   character(len=1), dimension(50) :: chararr
   character(len=1)                :: tempchar
-  character(len=50)               :: path_and_filename
-  character(len=50)               :: filename_and_extension
+  character(len=80)               :: path_and_filename
+  character(len=80)               :: filename_and_extension
   character(len=256)              :: path, filename, extension
   integer :: i, strlen
 
@@ -122,6 +124,12 @@ program TestStringTools
   print *,"extension = ["//trim(extension)//"]"
 
   filename_and_extension = "Testfile.With2DotsAndTailingSpaces.text       "
+  print *,"filename_and_extension = ["//trim(filename_and_extension)//"]"
+  call Split_filename_and_extension(filename_and_extension,filename,extension)
+  print *,"filename  = ["//trim(filename)//"]"
+  print *,"extension = ["//trim(extension)//"]"
+
+  filename_and_extension = "Working/Scenario.test3.6km/TestfileWithoutExtensionButWithDotsInDirName"
   print *,"filename_and_extension = ["//trim(filename_and_extension)//"]"
   call Split_filename_and_extension(filename_and_extension,filename,extension)
   print *,"filename  = ["//trim(filename)//"]"

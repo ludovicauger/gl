@@ -1,4 +1,4 @@
-SUBROUTINE ctxgetdb(khandle, kctxid, &
+SUBROUTINE ctxgetdb(khandle, kctxid, cdhook, &
                     LDexecv, kexecv, &
                     kset, ktslot, kpoolno, kobstype, kcodetype, ksensor, &
                     khdr_min, khdr_max, kall, kpes, &
@@ -7,6 +7,7 @@ SUBROUTINE ctxgetdb(khandle, kctxid, &
                     ksonde_type)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
+character(len=*), intent(in)  :: cdhook ! trim()'med
 INTEGER(KIND=JPIM), intent(in)  :: kexecv
 logical  , intent(in)  :: LDexecv(kexecv)
 INTEGER(KIND=JPIM), intent(in)  :: khandle, kctxid

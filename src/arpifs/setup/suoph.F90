@@ -62,6 +62,8 @@ SUBROUTINE SUOPH
 !        JD Gril : 03-feb-2006 : default NCADFORM=1
 !        R. El Khatib : 23-Oct-2008 : CFPATH now a directory ending with a '/'
 !          and used also for CFNHWF + merge with sueoph + cleanings + CEFNLSH in namelist
+!        E.Holm        13-Nov-2008 Added CFNBGHRSH/GG, background 
+!                                  at outer loop resolution.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,7 +74,6 @@ USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NMSMAX   ,NSMAX    ,&
 USE YOMCT0   , ONLY : CNMEXP   ,CFCLASS  ,CTYPE    ,NCONF    ,&
  & NSTOP    ,LFDBOP   ,LARPEGEF ,NPROC    ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMCST   , ONLY : RDAY
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,CFNIGG   ,&
  & CFNPL    ,CFNVAREPS,CNMCA    ,CFNRF    ,CFNAN    ,CFNGR    ,CFNINSH  ,&
@@ -82,7 +83,7 @@ USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,CFNIGG   ,&
  & CFNTC    ,LINC     ,NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS    ,LTIMEP0  ,&
  & NCADFORM ,CEFLS    ,CEFNLSH  ,LBCINC,&
  & CFNTRAJHRGRID,CFNTRAJHRSPEC,CFNTRAJHRSURF,CFNTRAJHR,&
- & CFNTRAJBGGRID,CFNTRAJBGSPEC,CFNTRAJBG
+ & CFNTRAJBGGRID,CFNTRAJBGSPEC,CFNTRAJBG,CFNBGHRSH,CFNBGHRGG
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,&
  & VBH      ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
 USE YOMLEG   , ONLY : RMU
@@ -239,6 +240,15 @@ ENDIF
 !     do with a 4DVAR-LTRAJHR OLIVE script.
 CFNTRAJBG=CFNRF
 
+!*       1.6 BACKGROUND AT OUTER LOOP RESOLUTION
+!            The high resolution background is needed at all times
+!            where the increments are added.
+
+CFNBGHRSH='ICMSH'//CNMEXP(1:4)//'BGHR'//'   '
+CFNBGHRGG='ICMGG'//CNMEXP(1:4)//'BGHR'//'   '
+
+
+
 !     ------------------------------------------------------------------
 
 !*       2.    PREPARE INITIAL DATA UNITS.
@@ -363,6 +373,8 @@ IF (LFDBOP .OR. LFDBERR) THEN
     ISTAT = ISETVALFDBSUBS(NFDBREF,'stream','dcda')
   ELSEIF(NSTREAM == 1029) THEN
     ISTAT = ISETVALFDBSUBS(NFDBREF,'stream','dcwv')
+  ELSEIF(NSTREAM == 1030) THEN
+    ISTAT = ISETVALFDBSUBS(NFDBREF,'stream','enda')
   ELSE
     ISTAT = ISETVALFDBSUBS(NFDBREF,'stream', 'oper')
   ENDIF
@@ -384,6 +396,8 @@ IF (LFDBOP .OR. LFDBERR) THEN
     ISTAT = ISETVALFDBSUBS(NFDBREF,'stream','scda')
   CASE(1028) ! Atmospheric model (delayed cutoff)
     ISTAT = ISETVALFDBSUBS(NFDBREF,'stream','dcda')
+  CASE(1030) ! Ensemble Data Assimilation
+    ISTAT = ISETVALFDBSUBS(NFDBREF,'stream','enda')
   CASE(1035) ! Ensemble prediction system
     WRITE( CLEG, '(i1.1)' ) NLEG
     ISTAT = ISETVALFDBSUBS(NFDBREF,'leg',CLEG)

@@ -92,6 +92,7 @@ ELSE
     INM = IOFF+(J-1)*2
     !DIR$ IVDEP
     !OCL NOVREC
+    !cdir unroll=4
     DO JFLD=1,KFIELDS
       IR = 2*(JFLD-1)+1
       II = IR+1

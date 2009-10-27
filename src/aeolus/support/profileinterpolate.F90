@@ -34,6 +34,8 @@ module ProfileInterpolate
   !    06-Oct-2006 J. de Kloe added extra NaN/Inf checks on wanted_z
   !    16-Oct-2007 J. de Kloe added handling for cases with zero or 1
   !                           valid datapoints in the profile
+  !    04-Feb-2009 J. de Kloe added get_arrays() and get_profile_size()
+  !
   !---------------------------------------------------
   !  #]
   !  #[ Used modules
@@ -1104,6 +1106,60 @@ contains
     return
 
   end function get_max_alt_profile
+    !  #]
+  subroutine get_arrays(profile,z,data,error_flag)
+    !  #[
+    type(profile_type),      intent(in)  :: profile    ! input
+    real(r8_), dimension(:), intent(out) :: z          ! output
+    real(r8_), dimension(:), intent(out) :: data       ! output
+    integer,                 intent(out) :: error_flag ! output
+
+    ! check the canary
+    if (profile%struct_was_properly_initialised .ne. profile_canary) then
+       print *,"ERROR in get_arrays():"
+       print *,"ERROR: this profile was not properly initialised"
+       print *,"profile: "//trim(profile%name)
+       error_flag = error_programming
+       return
+    end if
+
+    if (size(data) .ne. profile%size) then
+       print *,"ERROR in get_data_array():"
+       print *,"ERROR: provided z and data arrays must have proper size!"
+       print *,"profile: "//trim(profile%name)
+       print *,"profile size is: ",profile%size
+       print *,"size of provided data array is ",size(data)
+       print *,"size of provided data z     is ",size(z)
+       error_flag = error_programming
+       return
+    end if
+
+    z(:)    = profile%z(:)
+    data(:) = profile%data(:)
+
+    return
+
+  end subroutine get_arrays
+    !  #]
+  function get_profile_size(profile) result (size)
+    !  #[
+    type(profile_type), intent(in) :: profile ! input
+    integer                        :: size    ! output
+
+    ! check the canary
+    if (profile%struct_was_properly_initialised .ne. profile_canary) then
+       print *,"ERROR in get_profile_size():"
+       print *,"ERROR: this profile was not properly initialised"
+       print *,"profile: "//trim(profile%name)
+       size = -1
+       return
+    end if
+
+    size = profile%size
+
+    return
+
+  end function get_profile_size
     !  #]
   !------------------------------------------------
 end module ProfileInterpolate

@@ -22,7 +22,7 @@ SUBROUTINE gpsro_2dTL(kdlen,kdbdy,KHORIZ,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
 !           klen             = Number of bodies (number of bending angle profiles) (INPUT)
 !           K_IVNMRQ         = Identifier of variable type (INPUT)
 !           presf5           = Pressure on full levels (INPUT)
-!           presf5_prime     = Perturbed pressure on full levels (INPUT) 
+!          presf5_prime     = Perturbed pressure on full levels (INPUT) 
 !           P_TF5            = Temperature on full levels (INPUT)
 !           P_TF5_PRIME      = Perturbed temperature on full levels (INPUT)
 !           P_QF5            = Specific humidity on full levels (INPUT)
@@ -64,7 +64,6 @@ USE YOMDIM, ONLY : nflevg
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
-USE YOMGPSRO, ONLY : ivert
 USE YOMLIMB, ONLY : dtheta
 
 
@@ -90,7 +89,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! local variables           
 
-INTEGER(KIND=JPIM) :: i,j,I_K,I_L         ! loops
+INTEGER(KIND=JPIM) :: i,j,I_K,I_L,isplit  ! loops
 REAL(KIND=JPRB) :: Z_LAT                  ! latitude
 REAL(KIND=JPRB) :: Z_ROC                  ! radius of curvature
 REAL(KIND=JPRB) :: Z_PRES(nflevg,KHORIZ)         ! pressure on model levels
@@ -103,18 +102,17 @@ REAL(KIND=JPRB) :: zg(nflevg,KHORIZ)             ! geopotential height on model 
 REAL(KIND=JPRB) :: zg_prime(nflevg,KHORIZ)       ! " perturbed 
 REAL(KIND=JPRB) :: Z_REFRAC(nflevg,KHORIZ)       ! refractivity on model levels
 REAL(KIND=JPRB) :: Z_REFRAC_PRIME(nflevg,KHORIZ) ! " perturbed
-REAL(KIND=JPRB) :: Z_REFRAC2(ivert,KHORIZ)       ! refractivity on high-res levels.
-REAL(KIND=JPRB) :: Z_REFRAC2_PRIME(ivert,KHORIZ) ! " perturbed
-REAL(KIND=JPRB) :: Z_RAD(ivert,KHORIZ)           ! refractive index radius product
-REAL(KIND=JPRB) :: Z_RAD_PRIME(ivert,KHORIZ)     ! " perturbed
-REAL(KIND=JPRB) :: Z_NR(ivert,KHORIZ)           ! refractive index radius product
-REAL(KIND=JPRB) :: Z_NR_PRIME(ivert,KHORIZ)     ! " perturbed
+REAL(KIND=JPRB) :: Z_RAD(nflevg,KHORIZ)           ! refractive index radius product
+REAL(KIND=JPRB) :: Z_RAD_PRIME(nflevg,KHORIZ)     ! " perturbed
+REAL(KIND=JPRB) :: Z_NR(nflevg,KHORIZ)           ! refractive index radius product
+REAL(KIND=JPRB) :: Z_NR_PRIME(nflevg,KHORIZ)     ! " perturbed
 REAL(KIND=JPRB) :: Z_A(K_IMXCOUNT)        ! impact parameter values
+REAL(KIND=JPRB) :: Z_2D
 REAL(KIND=JPRB) :: Z_APATH_PRIME(K_IMXCOUNT,2)
 
 #include "gpscalc_refrac2dtl.intfb.h"
 #include "gpscalc_nr2dtl.intfb.h"
-#include "gpscalc_alpha2dtl.intfb.h"
+#include "gpscalc_alpharkm2tl.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -123,18 +121,21 @@ REAL(KIND=JPRB) :: Z_APATH_PRIME(K_IMXCOUNT,2)
 IF (LHOOK) CALL DR_HOOK('GPSRO_2DTL',0,ZHOOK_HANDLE)
 P_ZXPP_PRIME(:,:) = 0.0_JPRB
 
-write (*,*) 'gpsro-tl',kdlen,khoriz,klen,k_imxcount
+
+! set the splitting and the 2d calculation height limit
+
+isplit = 4
+Z_2D = 1.0E4_JPRB
+
 
 DO i = 1, klen
 
 ! lat and radius of curvature at each location
 
   Z_LAT = ROBHDR(i,MDBLAT)*rdegrees
-  Z_ROC = ROBHDR(i,MDBRADCURV)
+  Z_ROC = ROBHDR(i,MDBRADCURV) + ROBHDR(i,MDB_UNDULATION)
   
-  
-  write (*,*) 'gps-loop',i,z_lat,z_roc
-   
+    
 ! extract the impact parameters from ROBODY
 
   Z_A(:) = RMDI
@@ -146,7 +147,7 @@ DO i = 1, klen
       
     IF (K_IVNMRQ(i,I_L) == nvnumb(76)) THEN
       
-      Z_A(j) = ROBODY(I_K,MDB_AUX_AT_BODY(1)) 
+      Z_A(j) = ROBODY(I_K,MDBPPP) 
       
       j=j+1
       
@@ -197,7 +198,6 @@ DO i = 1, klen
 ! calculate the refractive index - radius product on high-res mesh
 
   CALL gpscalc_nr2dTL(nflevg, &
-   & ivert,    &
    & KHORIZ,   &
    & Z_ROC,     &
    & Z_LAT,     &
@@ -205,8 +205,6 @@ DO i = 1, klen
    & zg_prime, &
    & Z_REFRAC,  &
    & Z_REFRAC_PRIME, &
-   & Z_REFRAC2,  &
-   & Z_REFRAC2_PRIME, &
    & Z_RAD,       &
    & Z_RAD_PRIME, &         
    & Z_NR,      &
@@ -214,23 +212,24 @@ DO i = 1, klen
 
 ! bending angle
         
-  CALL gpscalc_alpha2dTL(K_IMXCOUNT, &
-   & ivert,   &
+  CALL gpscalc_alpharkm2TL(K_IMXCOUNT, &
+   & nflevg,   &
    & KHORIZ,  &
+   & isplit, &
    & dtheta,  &
    & Z_A,        &
-   & Z_REFRAC2,   &
-   & Z_REFRAC2_PRIME, &
+   & Z_REFRAC,   &
+   & Z_REFRAC_PRIME, &
    & Z_RAD,       &
    & Z_RAD_PRIME, &   
    & Z_NR,       &
    & Z_NR_PRIME, &
+   & Z_ROC,   &
+   & Z_2D, &
    & Z_APATH_PRIME, &
    & Z_ALPHA_PRIME)           
         
 ! Now store the bending angles
-
-  write (*,*) 'gps-tl -past '
 
   P_ZXPP_PRIME(i,1:K_IMXCOUNT) = Z_ALPHA_PRIME(1:K_IMXCOUNT)           
    

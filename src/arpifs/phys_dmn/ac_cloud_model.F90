@@ -369,6 +369,7 @@ ELSE
       DO JLON = KIDIA, KFDIA
         ZDEL0_EFF(JLON, JLEV) = 0.0_JPRB
       ENDDO
+!cdir outerunroll=8
       DO JLEV2 = KTDIA, JLEV
         DO JLON = KIDIA, KFDIA
           ZDEL0_EFF(JLON, JLEV) = ZDEL0_EFF(JLON, JLEV) + &
@@ -380,6 +381,7 @@ ELSE
       DO JLON = KIDIA, KFDIA
         ZDEL0_EFF2(JLON, JLEV) = ZDEL0_EFF(JLON, JLEV)
       ENDDO
+!cdir outerunroll=8
       DO JLEV2 = JLEV + 1, KLEV
         DO JLON = KIDIA, KFDIA
           ZDEL0_EFF2(JLON, JLEV) = ZDEL0_EFF2(JLON, JLEV) + &

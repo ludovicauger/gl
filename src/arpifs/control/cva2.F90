@@ -38,7 +38,8 @@ SUBROUTINE CVA2
 !        Y.Tremolet    18-Mar-2004 Tests of 4D-Var components
 !        D. Dee        19-Mar-2004 Variational bias correction
 !        G. Radnoti    03-Dec-2004 Backward tl propagation + tltest enabling
-!        Y.Tremolet    04_Nov-2004 Save eigenvectors and diags if bad conv.
+!        Y.Tremolet    04-Nov-2004 Save eigenvectors and diags if bad conv.
+!        Y.Tremolet    17-Feb-2009 Added ADJOTEST
 !     ------------------------------------------------------------------
 #endif
 
@@ -61,7 +62,7 @@ USE YOMCT0   , ONLY : NCONF    ,LOBS     ,&
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMIOMI  , ONLY : NMUPD    ,LWARM_RD ,LWARM_WR
-USE YOMCOSJO , ONLY : LVARQC   ,NITERQC
+USE YOMCOSJO , ONLY : LVARQC   ,NITERQC, LOBSIMPACT
 USE YOMMP    , ONLY : MYPROC   ,NPSP
 USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMCMA   , ONLY : NRESUPD
@@ -88,19 +89,20 @@ EXTERNAL CTONB,CTCAB
 TYPE(control_vector) :: YL_ZYBAR0(NMUPD),YL_ZSBAR0(NMUPD)
 TYPE(control_vector) :: YL_ZYBAR1(NMUPD),YL_ZSBAR1(NMUPD)
 TYPE(control_vector) :: YL_ZYBAR(NMUPD),YL_ZSBAR(NMUPD)
-TYPE(control_vector) :: YL_ZDIAG, YL_ZLANCZOS, YL_ZVAZXAN, YL_ZVAZGAN, YLX
+TYPE(control_vector) :: YL_ZDIAG, YL_ZLANCZOS, YL_ZVAZXAN, YL_ZVAZGAN, YLX,YLVA0
+TYPE(control_vector) :: YLCGLWK(niter+1)
 
 TYPE(randomNumberStream) :: YL_RANDOM_STREAM_INFO
 
 INTEGER(KIND=JPIM) :: IMP, INDIC, INFO, INMUPD, IIO, ISIM, ITER, JUPD, &
  & IDUM, IVADIM  
-INTEGER(KIND=JPIM) ::  ISTORE0,ISTORE1,IILM0,IILM1,INEVECS,J
+INTEGER(KIND=JPIM) ::  ISTORE0,ISTORE1,IILM0,IILM1,INEVECS,J, jj
 
 INTEGER(KIND=JPIM) :: ITBMIN(5),ILM0(NMUPD+3),ILM1(NMUPD+3)
 
 REAL(KIND=JPRB) :: ZDF1, ZDX, ZEPS, ZF, ZFE, ZFI, ZGE, ZGI, ZVAZGNO, ZGOLUBL_INV, ZGOLUBU_INV, &
  & ZGOLUBL_LOG, ZGOLUBU_LOG  
-REAL(KIND=JPRB) :: ZSIZE0,ZSIZE1
+REAL(KIND=JPRB) :: ZSIZE0,ZSIZE1,zwork(niter+1,4)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZRAND(:)
 
@@ -113,7 +115,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "chavarin.intfb.h"
 #include "congrad.intfb.h"
 #include "grtest.intfb.h"
-#include "n1cg1.intfb.h"
+#include "n1cg1.h"
 #include "prosca.intfb.h"
 #include "savhess.intfb.h"
 #include "savmini.intfb.h"
@@ -132,6 +134,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "save_evecs.intfb.h"
 #include "tlprop.intfb.h"
 #include "write_ctlvec_grib.intfb.h"
+#include "adjotest.intfb.h"
+#include "adjobsens.intfb.h"
 !     ------------------------------------------------------------------
 
 !        1.  Compute initial cost-function and gradient.
@@ -151,6 +155,10 @@ NSIM4D=0
 N1POS=1
 N1SDI=1
 N1GDI=1
+IF (LOBSIMPACT) THEN
+  CALL allocate_ctlvec(YLVA0)
+  YLVA0=YVAZX
+ENDIF
 IF (LPROPTL) THEN
   CALL ALLOCATE_CTLVEC(YLX)
   YLX=YVAZX
@@ -186,6 +194,7 @@ IF (NTESTVAR==1 .OR. NTESTVAR==3) THEN
   IF (LCVTEST) CALL CVTEST
   IF (LINTEST) CALL LITEST(YVAZX)
   IF (LADTEST) CALL ADTEST
+  IF (LADTEST) CALL ADJOTEST
 ! TL test cannot be run before the minimisation without changing the
 ! result. This is in particular due to the switches and values which
 ! are changed in CVA1 after the call to CNT2. These changes cannot
@@ -193,7 +202,7 @@ IF (NTESTVAR==1 .OR. NTESTVAR==3) THEN
 ! you don't mind this, uncomment the following line.
 ! Otherwise, just dream of a future where the IFS would be modular...
 ! GR: Problem seems to be solved...==> next line uncommented
-  IF (LTLTEST) CALL TLTEST(YVAZX)
+! IF (LTLTEST) CALL TLTEST(YVAZX)
   IF (LGRTEST) CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
   NDIAG=1
 ENDIF
@@ -284,6 +293,9 @@ ELSEIF (LN1CG1) THEN
   ENDIF
 ELSEIF (LCONGRAD) THEN
   CALL ALLOCATE_CTLVEC(YL_ZLANCZOS)
+  DO jj=1,niter+1
+    CALL allocate_ctlvec(YLCGLWK(jj))
+  ENDDO
 
   IF (L_INFO_CONTENT) THEN
 
@@ -295,6 +307,7 @@ ELSEIF (LCONGRAD) THEN
       CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,ZEPS,EVBCGL,ITER,INEVECS, &
        & NITER_MIN, &
        & ZGOLUBU_INV, ZGOLUBL_INV, ZGOLUBU_LOG, ZGOLUBL_LOG, &
+       & YLCGLWK,zwork, &
        & LDEVECS=.FALSE., LDSOLVE=.TRUE., LD_LGOLUB=.FALSE., &
        & LD_INFO_CONVERGENCE=L_INFO_CONVERGENCE)  
       CALL ALLOCATE_CTLVEC(YL_ZVAZXAN)
@@ -357,9 +370,15 @@ ELSEIF (LCONGRAD) THEN
   CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,ZEPS,EVBCGL,ITER,INEVECS, &
    & NITER_MIN, &
    & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG, ZGOLUBL_LOG, &
+   & YLCGLWK,zwork, &
    & LDEVECS=LWRIEVEC, LDSOLVE=.TRUE., LD_LGOLUB=LLGOLUB, &
    & LD_INFO_CONVERGENCE=L_INFO_CONVERGENCE)
   CALL DEALLOCATE_CTLVEC(YL_ZLANCZOS)
+
+  IF (LOBSIMPACT) THEN
+    CALL ADJOBSENS(iter,niter,YLCGLWK,zwork,YVAZX,YLVA0)
+    CALL deallocate_ctlvec(YLVA0)
+  ENDIF
 
   IF (L_INFO_CONTENT) THEN
     IF (N_INFO_CONTENT_METHOD==1) THEN
@@ -375,6 +394,10 @@ ELSEIF (LCONGRAD) THEN
       CALL DEALLOCATE_CTLVEC(YL_ZVAZGAN)
     ENDIF
   ENDIF
+
+  DO jj=1,niter+1
+    CALL deallocate_ctlvec(YLCGLWK(jj))
+  ENDDO
 
 !--- calculate and write out preconditioner vectors
 
@@ -505,6 +528,7 @@ IF (NTESTVAR==2 .OR. NTESTVAR==3) THEN
   IF (LCVTEST) CALL CVTEST
   IF (LINTEST) CALL LITEST(YVAZX)
   IF (LADTEST) CALL ADTEST
+  IF (LADTEST) CALL ADJOTEST
   IF (LTLTEST) CALL TLTEST(YVAZX)
   IF (LGRTEST) CALL GRTEST(SIM4D,PROSCA,YVAZX,RDX,8,NULOUT)
 ENDIF

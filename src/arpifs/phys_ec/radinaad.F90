@@ -101,6 +101,8 @@ SUBROUTINE RADINAAD &
 !        Modified : 2000-02-28 M.Janiskova - adopted for revised
 !                                            aerosols as in radina
 !                   2000-11-21 M.Janiskova - safety checks modified
+!                   2008-03-18 M.Janiskova - commenting the computation
+!                                            of diagnostic quantities
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -120,7 +122,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KMODE ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE
 LOGICAL                          :: LDLAND(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD5(KLON,NSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP5(KLON,NSW) 
@@ -173,8 +175,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMTD(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTRSO(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTH(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCTRSO(KLON,2) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCEMTR(KLON,2) 
+REAL(KIND=JPRB)                  :: PCTRSO(KLON,2)    ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCEMTR(KLON,2)    ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTRSOD(KLON) 
 !-----------------------------------------------------------------------
 
@@ -376,19 +378,20 @@ ZQIWP(:,:)=0.0_JPRB
 
 !*         6.     TRANSFORM FLUXES TO MODEL HISTORICAL VARIABLES
 
-DO JL=KIDIA,KFDIA
-  ZFRTHC (JL,KLEV+1)=ZFRTHC (JL,KLEV+1)+PCEMTR (JL,2)
-  PCEMTR (JL,2)=0.0_JPRB
+! diagnostic clear sky quantities
+!DO JL=KIDIA,KFDIA
+!  ZFRTHC (JL,KLEV+1)=ZFRTHC (JL,KLEV+1)+PCEMTR (JL,2)
+!  PCEMTR (JL,2)=0.0_JPRB
 
-  ZFRTHC (JL,1)=ZFRTHC (JL,1)+PCEMTR (JL,1)
-  PCEMTR (JL,1)=0.0_JPRB
+!  ZFRTHC (JL,1)=ZFRTHC (JL,1)+PCEMTR (JL,1)
+!  PCEMTR (JL,1)=0.0_JPRB
 
-  ZFRSOC (JL,KLEV+1)=ZFRSOC (JL,KLEV+1)+PCTRSO (JL,2)/(ZRII05*ZAMU05(JL))
-  PCTRSO (JL,2)=0.0_JPRB
+!  ZFRSOC (JL,KLEV+1)=ZFRSOC (JL,KLEV+1)+PCTRSO (JL,2)/(ZRII05*ZAMU05(JL))
+!  PCTRSO (JL,2)=0.0_JPRB
 
-  ZFRSOC (JL,1)=ZFRSOC (JL,1)+PCTRSO (JL,1)/(ZRII05*ZAMU05(JL))
-  PCTRSO (JL,1)=0.0_JPRB
-ENDDO
+!  ZFRSOC (JL,1)=ZFRSOC (JL,1)+PCTRSO (JL,1)/(ZRII05*ZAMU05(JL))
+!  PCTRSO (JL,1)=0.0_JPRB
+!ENDDO
 
 DO JL=KIDIA,KFDIA
   ZFRSOD(JL)=ZFRSOD(JL)+PTRSOD(JL)/(ZRII05*ZAMU05(JL))
@@ -411,7 +414,7 @@ ENDDO
 !*         5.      CALL TO ACTUAL RADIATION SCHEME (Adjoint)
 
 CALL RADLSWAD &
- & ( KIDIA , KFDIA , KLON  , KTDIA , KLEV  ,  KMODE , NAER,&
+ & ( KIDIA , KFDIA , KLON , KLEV ,  KMODE , NAER,&
  & ZRII05,&
  & ZQAER5, PALBD5, PALBP5, PAPRS5, PAPRSF5,&
  & PCCNL5, PCCNO5,&

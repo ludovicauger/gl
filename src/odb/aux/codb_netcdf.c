@@ -1,74 +1,14 @@
 /* 
    ODB to NETCDF -interface (SS/7-Jul-2003)
 
-   Only applicable if you compile with -DHAS_NETCDF
+   Only applicable if you compile with -DHAS_NETCDF=1 or -DHAS_NETCDF
+   To disable use of NetCDF, compile with -DHAS_NETCDF=0
 
 */
 
 #include "odb.h"
 #include "cmaio.h"
-
-#define CODB_NETCDF_UNKNOWN -1
-
-PUBLIC void codb_has_netcdf_(int *retcode);
-
-PUBLIC void codb_gettype_netcdf_(const char *typename,
-				 int *retcode
-				 /* Hidden arguments */
-				 ,int typename_len);
-
-PUBLIC void codb_open_netcdf_(int *ncid,
-			      const char *filename,
-			      const char *mode,
-			      int *retcode
-			      /* Hidden arguments */
-			      ,int filename_len
-			      ,int mode_len);
-
-PUBLIC void codb_begindef_netcdf_(const int *ncid,
-				  const char *title,
-				  const int *nrows, 
-				  const int *ncols,
-				  const double *mdi,
-				  const int *poolno,
-				  int *retcode
-				  /* Hidden arguments */
-				  , int title_len);
-
-PUBLIC void codb_enddef_netcdf_(const int *ncid, 
-				int *retcode);
-
-PUBLIC void codb_putheader_netcdf_(const int *ncid,
-				   const char *odb_type,
-				   const char *odb_name,
-				   const char *mapname,
-				   const char *long_name,
-				   const char *units,
-
-				   const double *mdi,
-				   const int *coltype,
-				   const int *colpack,
-				   const double *scale_factor,
-				   const double *add_offset,
-
-				   int *retcode
-				   /* Hidden arguments */
-				   ,int odb_type_len
-				   ,int odb_name_len
-				   ,int mapname_len
-				   ,int units_len
-				   ,int long_name_len);
-
-PUBLIC void codb_putdata_netcdf_(const int *ncid,
-				 const int *colid,
-				 const int *colpack,
-				 const double d[],
-				 const int *f90_addr,
-				 const int *nd,
-				 int *retcode);
-
-PUBLIC void codb_close_netcdf_(int *ncid, 
-			       int *retcode);
+#include "codb_netcdf.h"
 
 #ifdef HAS_NETCDF /* NETCDF is available */
 
@@ -107,6 +47,11 @@ PUBLIC void codb_close_netcdf_(int *ncid,
   CHKERR(1); \
 }
 
+#define RAW_TO_NETCDF_VAR(type,functype,x) { \
+  stat = nc_put_var_##functype(*ncid, *colid, (const type *)x); \
+  CHKERR(1); \
+}
+
 static int debug_mode = 0;
 
 static int check_debug_mode()
@@ -129,7 +74,8 @@ check_err(const int   do_abort,
 {
   if (stat != NC_NOERR) {
     fprintf(stderr,
-	    "***NETCDF-error detected: line %d of %s: %s\n",
+	    "***NetCDF-%s detected in line=%d, file=%s: %s\n",
+	    do_abort ? "error" : "warning",
 	    line, file, nc_strerror(stat));
     if (do_abort) RAISE(SIGABRT);
   }
@@ -177,7 +123,7 @@ void codb_gettype_netcdf_(const char *typename,
   else if (strequ(p_typename,"int"))    rc = NC_INT;
   else if (strequ(p_typename,"float"))  rc = NC_FLOAT;
   else if (strequ(p_typename,"double")) rc = NC_DOUBLE;
-  else rc = CODB_NETCDF_UNKNOWN;
+  else rc = NC_EBADTYPE;
 
   FREE_FTN_CHAR(typename);
   *retcode = rc;
@@ -222,63 +168,84 @@ void codb_open_netcdf_(int *ncid,
 
 void codb_begindef_netcdf_(const int *ncid,
 			   const char *title,
+			   const char *sql_query,
 			   const int *nrows, 
 			   const int *ncols,
 			   const double *mdi,
 			   const int *poolno,
 			   int *retcode
 			   /* Hidden arguments */
-			   , int title_len)
+			   , int title_len
+			   , int sql_query_len)
 {
   int rc = 0;
-  int dimid, stat;
+  int stat, dimid_rows, dimid_cols, dimid_str;
 
   /* nrows = number of data rows (elements in every column) */
-  stat = nc_def_dim(*ncid, "nrows", *nrows, &dimid);
+  /* stat = nc_def_dim(*ncid, "nrows", *nrows, &dimid); */
+  stat = nc_def_dim(*ncid, "nrows", NC_UNLIMITED, &dimid_rows);
   CHKERR(1);
-  rc = dimid;
+  rc = dimid_rows;
 
   /* ncols = number of variables/columns */
-  stat = nc_def_dim(*ncid, "ncols", *ncols, &dimid);
+  stat = nc_def_dim(*ncid, "ncols", *ncols, &dimid_cols);
   CHKERR(1);
 
-  /* nstr = number of bytes in character strings (fixed to 8 bytes) */
-  stat = nc_def_dim(*ncid, "nstr", sizeof(string) * (*nrows), &dimid);
+  /* nstr = number of bytes per in character strings (fixed to 8 bytes) */
+  stat = nc_def_dim(*ncid, "nstr", sizeof(string), &dimid_str);
   CHKERR(1);
 
   /* global metadata */
 
   {
     const char Conventions[] = "ODB";
-    stat = nc_put_att_text(*ncid, NC_GLOBAL, "Conventions", strlen(Conventions), Conventions);
+    stat = nc_put_att_text(*ncid, NC_GLOBAL, "Conventions", STRLEN(Conventions), Conventions);
     CHKERR(1);
   }
 
   {
     DECL_FTN_CHAR(title);
     ALLOC_FTN_CHAR(title);
-    stat = nc_put_att_text(*ncid, NC_GLOBAL, "title", strlen(p_title), p_title);
+    stat = nc_put_att_text(*ncid, NC_GLOBAL, "title", STRLEN(p_title), p_title);
     CHKERR(1);
     FREE_FTN_CHAR(title);
   }
 
   {
+    DECL_FTN_CHAR(sql_query);
+    ALLOC_FTN_CHAR(sql_query);
+    if (STRLEN(p_sql_query) > 0) {
+      /* Change all unprintable as well as \t's & \n's into blanks ' ' */
+      char *p = p_sql_query;
+      while (*p) {
+	int c = *p;
+	if (!isprint(c) || c == '\n' || c == '\n') c = ' ';
+	*p++ = c;
+      }
+      stat = nc_put_att_text(*ncid, NC_GLOBAL, "sql_query", STRLEN(p_sql_query), p_sql_query);
+      CHKERR(1);
+    }
+    FREE_FTN_CHAR(sql_query);
+  }
+
+  {
     const char institution[] = "ECMWF, Reading, U.K.";
-    stat = nc_put_att_text(*ncid, NC_GLOBAL, "institution", strlen(institution), institution);
+    stat = nc_put_att_text(*ncid, NC_GLOBAL, "institution", STRLEN(institution), institution);
     CHKERR(1);
   }
 
   {
     char *version = STRDUP(nc_inq_libvers());
+    const char *odbvers = codb_versions_(NULL, NULL, NULL, NULL);
+    const char *dtbuf = odb_datetime_(NULL, NULL);
     char *source;
     int len;
-    len = strlen(version) + 200;
+    len = STRLEN(version) + STRLEN(odbvers) + STRLEN(dtbuf) + 50;
     ALLOC(source,len);
-    sprintf(source,
+    snprintf(source, len,
 	    "ODB2NETCDF (%s) on %s ; NetCDF %s",
-	    codb_versions_(NULL, NULL, NULL, NULL), 
-	    odb_datetime_(NULL, NULL), version);
-    stat = nc_put_att_text(*ncid, NC_GLOBAL, "source", strlen(source), source);
+	    odbvers, dtbuf, version);
+    stat = nc_put_att_text(*ncid, NC_GLOBAL, "source", STRLEN(source), source);
     CHKERR(1);
     FREE(version);
     FREE(source);
@@ -306,38 +273,47 @@ void codb_begindef_netcdf_(const int *ncid,
     CHKERR(1);
   }
 
+  { /* Creation date & time */
+    int yyyymmdd, hhmmss;
+    codb_datetime_(&yyyymmdd, &hhmmss);
+    stat = nc_put_att_int(*ncid, NC_GLOBAL, "creation_date", NC_INT, 1, &yyyymmdd);
+    CHKERR(1);
+    stat = nc_put_att_int(*ncid, NC_GLOBAL, "creation_time", NC_INT, 1, &hhmmss);
+    CHKERR(1);
+  }
+
   { /* Jobid, experiment version & owner & user, if available */
     char chpid[100];
     char *env;
     env = getenv("ODB_NETCDF_JOBID");
     if (!env) {
-      sprintf(chpid,"%d", getpid());
+      snprintf(chpid,sizeof(chpid),"%d",(int)getpid());
       env = chpid;
     }
     if (env) {
       char *jobid = STRDUP(env);
-      stat = nc_put_att_text(*ncid, NC_GLOBAL, "jobid", strlen(jobid), jobid);
+      stat = nc_put_att_text(*ncid, NC_GLOBAL, "jobid", STRLEN(jobid), jobid);
       CHKERR(1);
       FREE(jobid);
     }
     env = getenv("EXPVER");
     if (env) {
       char *expver = STRDUP(env);
-      stat = nc_put_att_text(*ncid, NC_GLOBAL, "expver", strlen(expver), expver);
+      stat = nc_put_att_text(*ncid, NC_GLOBAL, "expver", STRLEN(expver), expver);
       CHKERR(1);
       FREE(expver);
     }
     env = getenv("OWNER");
     if (env) {
       char *owner = STRDUP(env);
-      stat = nc_put_att_text(*ncid, NC_GLOBAL, "owner", strlen(owner), owner);
+      stat = nc_put_att_text(*ncid, NC_GLOBAL, "owner", STRLEN(owner), owner);
       CHKERR(1);
       FREE(owner);
     }
     env = getenv("USER");
     if (env) {
       char *user = STRDUP(env);
-      stat = nc_put_att_text(*ncid, NC_GLOBAL, "user", strlen(user), user);
+      stat = nc_put_att_text(*ncid, NC_GLOBAL, "user", STRLEN(user), user);
       CHKERR(1);
       FREE(user);
     }
@@ -345,7 +321,7 @@ void codb_begindef_netcdf_(const int *ncid,
       env = getenv("LOGNAME");
       if (env) {
 	char *logname = STRDUP(env);
-	stat = nc_put_att_text(*ncid, NC_GLOBAL, "user", strlen(logname), logname);
+	stat = nc_put_att_text(*ncid, NC_GLOBAL, "user", STRLEN(logname), logname);
 	CHKERR(1);
 	FREE(logname);
       }
@@ -364,8 +340,11 @@ void codb_enddef_netcdf_(const int *ncid,
 }
 
 void codb_putheader_netcdf_(const int *ncid,
+			    const int *colnum,
+
 			    const char *odb_type,
 			    const char *odb_name,
+			    const char *odb_nickname,
 			    const char *mapname,
 			    const char *long_name,
 			    const char *units,
@@ -380,74 +359,76 @@ void codb_putheader_netcdf_(const int *ncid,
 			    /* Hidden arguments */
 			    ,int odb_type_len
 			    ,int odb_name_len
+			    ,int odb_nickname_len
 			    ,int mapname_len
 			    ,int units_len
 			    ,int long_name_len)
 {
   DECL_FTN_CHAR(odb_type);
   DECL_FTN_CHAR(odb_name);
+  DECL_FTN_CHAR(odb_nickname);
   DECL_FTN_CHAR(mapname);
   DECL_FTN_CHAR(long_name);
   DECL_FTN_CHAR(units);
-  const int rank = 1;
-  int dimid;
+  int ndims = (*coltype == NC_CHAR) ? 2 : 1;
+  int dimid[2];
   int colid;
   int stat;
-  char *name_dimid = (*coltype == NC_CHAR) ? "nstr" : "nrows";
+  int has_ll = 0;
+  static char *odb_lat = NULL;
+  static char *odb_lon = NULL;
 
-  stat = nc_inq_dimid(*ncid, name_dimid, &dimid);
+  if (!odb_lat) {
+    char *env = getenv("ODB_LAT");
+    odb_lat = env ? STRDUP(env) : STRDUP("lat@hdr");
+  }
+  if (!odb_lon) {
+    char *env = getenv("ODB_LON");
+    odb_lon = env ? STRDUP(env) : STRDUP("lon@hdr");
+  }
+
+  stat = nc_inq_dimid(*ncid, "nrows", &dimid[0]);
   CHKERR(1);
+
+  if (ndims == 2) {
+    stat = nc_inq_dimid(*ncid, "nstr", &dimid[1]);
+    CHKERR(1);
+  }
 
   ALLOC_FTN_CHAR(odb_type);
   ALLOC_FTN_CHAR(odb_name);
+  ALLOC_FTN_CHAR(odb_nickname);
   ALLOC_FTN_CHAR(mapname);
   ALLOC_FTN_CHAR(long_name);
   ALLOC_FTN_CHAR(units);
 
   {
-    const char *ptmp = p_odb_name;
-    char *p = STRDUP(p_odb_name);
-    int j = 0;
-    while (*ptmp) {
-      if (*ptmp == '@') {
-	p[j++] = '_';
-      }
-      else if (!isspace(*ptmp)) {
-	if (isalnum(*ptmp) || *ptmp == '_') {
-	  p[j++] = *ptmp;
-	}
-      }
-      ptmp++;
-    }
-    p[j] = '\0';
-
-    if (strlen(p_mapname) > 0 && !strequ(p_mapname,"-")) {
-      stat = nc_def_var(*ncid, p_mapname, *coltype, rank, &dimid, &colid);
-      CHKERR(0); /* bail out error */
-    }
-    else {
-      stat = -1;
-    }
-
-    if (stat != 0) {
-      stat = nc_def_var(*ncid, p, *coltype, rank, &dimid, &colid);
+    {
+      char p[30];
+      snprintf(p, sizeof(p), "col_%d", *colnum);
+      stat = nc_def_var(*ncid, p, *coltype, ndims, dimid, &colid);
       CHKERR(1);
     }
 
-    if (strlen(p_long_name) > 0 && !strequ(p_long_name,"-")) {
-      stat = nc_put_att_text(*ncid, colid, "long_name", strlen(p_long_name), p_long_name);
+    if (STRLEN(p_long_name) > 0 && !strequ(p_long_name,"-")) {
+      stat = nc_put_att_text(*ncid, colid, "long_name", STRLEN(p_long_name), p_long_name);
       CHKERR(1);
     }
 
-    if (strlen(p_units) > 0 && !strequ(p_units,"-")) {
-      stat = nc_put_att_text(*ncid, colid, "units", strlen(p_units), p_units);
-      CHKERR(1);
-    }
-
-    stat = nc_put_att_text(*ncid, colid, "odb_name", strlen(p_odb_name), p_odb_name);
+    stat = nc_put_att_text(*ncid, colid, "odb_name", STRLEN(p_odb_name), p_odb_name);
     CHKERR(1);
 
-    stat = nc_put_att_text(*ncid, colid, "odb_type", strlen(p_odb_type), p_odb_type);
+    if (STRLEN(p_odb_nickname) > 0 && !strequ(p_odb_name,p_odb_nickname)) {
+      has_ll = (strequ(p_odb_nickname, odb_lat) || strequ(p_odb_nickname, odb_lon)) ? 1 : 0;
+      stat = nc_put_att_text(*ncid, colid, "odb_nickname", STRLEN(p_odb_nickname), p_odb_nickname);
+    }
+    else {
+     has_ll = (strequ(p_odb_name, odb_lat) || strequ(p_odb_name, odb_lon)) ? 1 : 0;
+     stat = nc_put_att_text(*ncid, colid, "odb_nickname", STRLEN(p_odb_name), p_odb_name);
+    }
+    CHKERR(0); /* bail out on error */
+
+    stat = nc_put_att_text(*ncid, colid, "odb_type", STRLEN(p_odb_type), p_odb_type);
     CHKERR(1);
 
     if (*colpack == 1 || *coltype != NC_CHAR) {
@@ -455,11 +436,11 @@ void codb_putheader_netcdf_(const int *ncid,
       case NC_CHAR: /* Comes here only with *colpack == 1 */
 	{
 	  char *s = NULL;
-	  char *fillvalue = " ";
-	  stat = nc_put_att_text(*ncid, colid, _FillValue, strlen(fillvalue), fillvalue);
+	  const char fillvalue[] = " ";
+	  stat = nc_put_att_text(*ncid, colid, _FillValue, STRLEN(fillvalue), fillvalue);
 	  CHKERR(1);
 	  s = make_printable((const char *)mdi, sizeof(*mdi));
-	  stat = nc_put_att_text(*ncid, colid, "missing_value", strlen(s), s);
+	  stat = nc_put_att_text(*ncid, colid, "missing_value", STRLEN(s), s);
 	  CHKERR(1);
 	  FREE(s);
 	}
@@ -487,14 +468,25 @@ void codb_putheader_netcdf_(const int *ncid,
       CHKERR(1);
       stat = nc_put_att_double(*ncid, colid, "add_offset", NC_DOUBLE, 1, add_offset);
       CHKERR(1);
+      stat = nc_put_att_int(*ncid, colid, "colpack", NC_INT, 1, colpack);
+      CHKERR(1);
     }
 
-    FREE(p);
+    if (STRLEN(p_units) > 0 && !strequ(p_units,"-")) {
+      stat = nc_put_att_text(*ncid, colid, "units", STRLEN(p_units), p_units);
+      CHKERR(1);
+    }
+    else if (has_ll) {
+      const char Units[] = "degrees";
+      stat = nc_put_att_text(*ncid, colid, "units", STRLEN(Units), Units);
+      CHKERR(1);
+    }
   }
 
   /* finish: */
   FREE_FTN_CHAR(odb_type);
   FREE_FTN_CHAR(odb_name);
+  FREE_FTN_CHAR(odb_nickname);
   FREE_FTN_CHAR(mapname);
   FREE_FTN_CHAR(long_name);
   FREE_FTN_CHAR(units);
@@ -631,7 +623,7 @@ void codb_putdata_netcdf_(const int *ncid,
 	char *s = NULL;
 	count *= sizeof(string);
 	s = make_printable((const char *)d,count);
-	RAW_TO_NETCDF(char,text,s);
+	RAW_TO_NETCDF_VAR(char,text,s);
 	FREE(s);
 	count /= sizeof(string);
       }
@@ -656,20 +648,19 @@ void codb_putdata_netcdf_(const int *ncid,
 	      "***Warning: Unknown type = %d for NetCDF variable id = %d\n",
 	      coltype, *colid);
       stat = NC_EBADTYPE;
-      CHKERR(0); /* bail out error */
+      CHKERR(0); /* bail out on error */
       count = 0;
       break;
     }
   }
   else { /* *colpack == 1 --> do nothing */
-    /*
     fprintf(stderr,
 	    "***Warning: Unsupported packing = %d for NetCDF variable id = %d, type = %d\n",
 	    *colpack, *colid, coltype);
-	    */
     count = 0;
   }
 
+ finish:
   *retcode = count;
 }
 
@@ -695,7 +686,7 @@ void codb_gettype_netcdf_(const char *typename,
 			  /* Hidden arguments */
 			  ,int typename_len)
 {
-  *retcode = CODB_NETCDF_UNKNOWN;
+  *retcode = -1;
 }
 
 void codb_open_netcdf_(int *ncid,
@@ -712,13 +703,15 @@ void codb_open_netcdf_(int *ncid,
 
 void codb_begindef_netcdf_(const int *ncid,
 			   const char *title,
+			   const char *sql_query,
 			   const int *nrows, 
 			   const int *ncols,
 			   const double *mdi,
 			   const int *poolno,
 			   int *retcode
 			   /* Hidden arguments */
-			   , int title_len)
+			   , int title_len
+			   , int sql_query_len)
 {
   *retcode = -1;
 }
@@ -730,8 +723,11 @@ void codb_enddef_netcdf_(const int *ncid,
 }
 
 void codb_putheader_netcdf_(const int *ncid,
+			    const int *colnum,
+
 			    const char *odb_type,
 			    const char *odb_name,
+			    const char *odb_nickname,
 			    const char *mapname,
 			    const char *long_name,
 			    const char *units,
@@ -746,6 +742,7 @@ void codb_putheader_netcdf_(const int *ncid,
 			    /* Hidden arguments */
 			    ,int odb_type_len
 			    ,int odb_name_len
+			    ,int odb_nickname_len
 			    ,int mapname_len
 			    ,int units_len
 			    ,int long_name_len)

@@ -57,7 +57,6 @@
 ! - low angles (an1) and high angles (an2)
 ! the parameters should be updated in case the emissivity atlases change
 
-
  INTEGER(KIND=JPIM) , PARAMETER :: TOT_EM_AN1 = 352207
  REAL(KIND=JPRB) ,DIMENSION(12,TOT_EM_AN1)   ::  DATA_EMIS_AN1
 

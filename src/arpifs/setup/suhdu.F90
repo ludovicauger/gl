@@ -91,7 +91,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      ----------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "suhert.intfb.h"
+#include "suhert.h"
 
 !      ----------------------------------------------------------------
 

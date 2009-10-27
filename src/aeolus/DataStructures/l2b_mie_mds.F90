@@ -35,6 +35,8 @@ module L2B_Mie_MDS
   !      09-Jan-2008 J. de Kloe added missing checks for DateTime in 
   !                             AsciiWrite_L2B_Mie_MDS
   !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !      19-Aug-2008 J. de Kloe adapted to allow N_Obs_Rayleigh_to_write=0
+  !                             or N_Obs_Mie_to_write during the writing stage
   !
   !  #]
   !  #[ Modules used
@@ -916,7 +918,20 @@ contains
     ! so there is no problem to just write them to file.
     ! This simplifies both the reading and writing routines a lot
 
-    s = size(Mie_MDS%Mie_Profile)
+    IF (.not. associated(Mie_MDS%Mie_Profile)) THEN
+       ! for N_Obs_Mie_to_write=0 a null-pointer is allowed here
+       if (N_Obs_Mie_to_write .ne. 0) then
+          call logmsg(log_error,"ERROR in Write_L2B_Mie_MDS(): "//&
+               "The pointer to this Mie_MDS%Mie_Profile "//&
+               "seems not associated !!")
+          error_flag = error_programming
+          return
+       end if
+       s = 0
+    ELSE    
+       s = size(Mie_MDS%Mie_Profile)
+    END IF
+
     write(txt1,"(i6)",err=995) N_Obs_Mie_to_write
     write(txt2,"(i6)",err=996) s
     IF (N_Obs_Mie_to_write .gt.s) THEN

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<Earth_Explorer_File>
+<Earth_Explorer_File xmlns='http://www.esa.int/schemas/ae/Product_Report_02.20'>
   <Earth_Explorer_Header>
     <Fixed_Header>
       <File_Name>AE_OPER_ALD_REP_2B_xxxxxxxxTxxxxxx_00000001_0001</File_Name>
@@ -12,10 +12,12 @@
         <Validity_Start>UTC=0000-00-00T00:00:00</Validity_Start>
         <Validity_Stop>UTC=9999-99-99T99:99:99</Validity_Stop>
       </Validity_Period>
+      <File_Version>0001</File_Version>
       <Source>
         <System>Aeolus L2B</System>
         <Creator>Aeolus L2B Python Report Generator</Creator>
         <Creator_Version>00.32</Creator_Version>
+        <Creation_Date>UTC=2008-09-22T13:55:02</Creation_Date>
       </Source>
     </Fixed_Header>
     <Variable_Header>

@@ -3,7 +3,7 @@
 #                                                      # 
 #    Written by:  Jos de Kloe                          #
 #    created:     12-Dec-2006                          #
-#    last change: 19-Feb-2008                          #
+#    last change: 10-Dec-2008                          #
 #------------------------------------------------------#
 
 # implemented tests
@@ -13,7 +13,9 @@
 # 4: run L2B_ReportGenerator.py JobOrder.TestReportGenerator.xml
 # 5: check the unpack_tarball script on the file long_filename_test.tar.gz
 # 6: run the script CheckVersionNumbers.py
-# 7: run L2B_ReportGenerator.py JobOrder.07011.xml
+# 7: run L2A_ReportGenerator.py JobOrder.07011.xml
+# 8: run L2C_ReportGenerator.py JobOrder.L2C_Test.xml
+# 9: run L2B_ReportGenerator.py JobOrder.IFS_Test.xml -IFS_Mode
 
 # remark: the @ makes the commands silent
 #         the - makes the makefile continue, also in case of errors
@@ -38,7 +40,9 @@ SCRIPT3  = L2B_ReportGenerator.py
 SCRIPT4  = L2B_ReportGenerator.py
 SCRIPT5  = unpack_tarball
 SCRIPT6  = CheckVersionNumbers.py
-SCRIPT7  = L2B_ReportGenerator.py
+SCRIPT7  = L2A_ReportGenerator.py
+SCRIPT8  = L2C_ReportGenerator.py
+SCRIPT9  = L2B_ReportGenerator.py
 
 TESTOUTPUT1         = testoutput1.$(SCRIPT1)
 TESTOUTPUT2         = testoutput2.$(SCRIPT2a)
@@ -47,6 +51,8 @@ TESTOUTPUT4         = testoutput4.$(SCRIPT4)
 TESTOUTPUT5         = testoutput5.$(SCRIPT5)
 TESTOUTPUT6         = testoutput6.$(SCRIPT6)
 TESTOUTPUT7         = testoutput7.$(SCRIPT7)
+TESTOUTPUT8         = testoutput8.$(SCRIPT8)
+TESTOUTPUT9         = testoutput9.$(SCRIPT9)
 EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
 EXPECTEDTESTOUTPUT2 = $(TESTOUTPUT2).expected
 EXPECTEDTESTOUTPUT3 = $(TESTOUTPUT3).expected
@@ -54,6 +60,8 @@ EXPECTEDTESTOUTPUT4 = $(TESTOUTPUT4).expected
 EXPECTEDTESTOUTPUT5 = $(TESTOUTPUT5).expected
 EXPECTEDTESTOUTPUT6 = $(TESTOUTPUT6).expected
 EXPECTEDTESTOUTPUT7 = $(TESTOUTPUT7).expected
+EXPECTEDTESTOUTPUT8 = $(TESTOUTPUT8).expected
+EXPECTEDTESTOUTPUT9 = $(TESTOUTPUT9).expected
 TEST1               = test1.done
 TEST2               = test2.done
 TEST3a              = test3a.done
@@ -67,23 +75,45 @@ TEST6               = test6.done
 TEST7a              = test7a.done
 TEST7b              = test7b.done
 TEST7c              = test7c.done
+TEST8a              = test8a.done
+TEST8b              = test8b.done
+TEST8c              = test8c.done
+TEST9a              = test9a.done
+TEST9b              = test9b.done
+TEST9c              = test9c.done
+
 INPUTLOGFILE        = testlog.log
 INPUTJOBORDERFILE4  = JobOrder.TestReportGenerator.xml
 INPUTJOBORDERFILE7  = JobOrder.07011.xml
+INPUTJOBORDERFILE8  = JobOrder.L2C_Test.xml
+INPUTJOBORDERFILE9  = JobOrder.IFS_Test.xml
 INPUTTARFILE        = long_filename_test.tar.gz
 OUTPUTREPORTFILE3   = DefaultProduct.REPORT
 OUTPUTLISTFILE3     = DefaultProduct.LIST
-OUTPUTREPORTFILE4   = AE_RPRO_ALD_REP_2B_xxxxxxxxTxxxxxx_xxxxxxxxTxxxxxx_0001.EEF
-# get the actual name with: `cat TestReportGenerator.LIST | head -1`
+OUTPUTREPORTFILE4   = AE_RPRO_ALD_REP_2B_20071002T000002_20071002T000040_0001.EEF
+#                     AE_RPRO_ALD_REP_2B_xxxxxxxxTxxxxxx_xxxxxxxxTxxxxxx_0001.EEF
+INPUTLISTFILE4      = TestReportGenerator.LIST.input
 OUTPUTLISTFILE4     = TestReportGenerator.LIST
 OUTPUTREPORTFILE7   = AE_TEST_RP_PRO_2A_20071010T080005_20071010T092941_0001.EEF
+INPUTLISTFILE7      = 07011.LIST.orig
 OUTPUTLISTFILE7     = 07011.LIST
+INPUTLISTFILE8      = L2C_Test.LIST.input
+OUTPUTREPORTFILE8   = AE_RPRO_ALD_REP_2C_20091002T000002_20091002T000040_0001.EEF
+OUTPUTLISTFILE8     = L2C_Test.LIST
+INPUTLISTFILE9      = IFS_Test.LIST.input
+OUTPUTREPORTFILE9   = AE_RPRO_ALD_REP_2B_20081002T000002_20081002T000040_0001.EEF
+OUTPUTLISTFILE9     = IFS_Test.LIST
+
 EXPECTEDOUTPUTREPORTFILE3   = $(OUTPUTREPORTFILE3).expected
 EXPECTEDOUTPUTLISTFILE3     = $(OUTPUTLISTFILE3).expected
 EXPECTEDOUTPUTREPORTFILE4   = $(OUTPUTREPORTFILE4).expected
 EXPECTEDOUTPUTLISTFILE4     = $(OUTPUTLISTFILE4).expected
 EXPECTEDOUTPUTREPORTFILE7   = $(OUTPUTREPORTFILE7).expected
 EXPECTEDOUTPUTLISTFILE7     = $(OUTPUTLISTFILE7).expected
+EXPECTEDOUTPUTREPORTFILE8   = $(OUTPUTREPORTFILE8).expected
+EXPECTEDOUTPUTLISTFILE8     = $(OUTPUTLISTFILE8).expected
+EXPECTEDOUTPUTREPORTFILE9   = $(OUTPUTREPORTFILE9).expected
+EXPECTEDOUTPUTLISTFILE9     = $(OUTPUTLISTFILE9).expected
 
 # REMARK:
 # the testlog.log file was produced by issuing the
@@ -99,7 +129,9 @@ all: $(TEST1)  $(TEST2) \
      $(TEST3a) $(TEST3b) $(TEST3c) \
      $(TEST4a) $(TEST4b) $(TEST4c) \
      $(TEST5)  $(TEST6) \
-     $(TEST7a) $(TEST7b) $(TEST7c) 
+     $(TEST7a) $(TEST7b) $(TEST7c) \
+     $(TEST8a) $(TEST8b) $(TEST8c) \
+     $(TEST9a) $(TEST9b) $(TEST9c) 
 
 #--------------------------------------------------------------------
 # compare the new testresult with the expected testresult
@@ -127,14 +159,7 @@ $(TEST3c): $(OUTPUTLISTFILE3)
 	@-../compare_result $(OUTPUTLISTFILE3) \
                   $(EXPECTEDOUTPUTLISTFILE3) 3c; touch $(TEST3c)
 
-# In the next 3 tests the output filename for the product report
-# (which appears in the output text of the tests) does contain a timestamp
-# now, so this one needs to be cut out. For this the script
-# simplify_ReportFileName is used
-
 $(TEST4a): $(TESTOUTPUT4)
-	@-mv $(TESTOUTPUT4) $(TESTOUTPUT4).tmp
-	@-./simplify_ReportFileName $(TESTOUTPUT4).tmp $(TESTOUTPUT4)
 	@-../compare_result $(TESTOUTPUT4) \
                   $(EXPECTEDTESTOUTPUT4) 4a; touch $(TEST4a)
 
@@ -142,17 +167,12 @@ $(TEST4a): $(TESTOUTPUT4)
 # the Creation_Date because it will be different for every run.
 
 $(TEST4b): $(OUTPUTREPORTFILE4)
-	@-./simplify_ReportFileName $(OUTPUTREPORTFILE4) \
-                                    $(OUTPUTREPORTFILE4).tmp
-	@-cat $(OUTPUTREPORTFILE4).tmp | \
-                 grep -v Creation_Date > $(OUTPUTREPORTFILE4)
-	@-../compare_result $(OUTPUTREPORTFILE4) \
+	@-cat $(OUTPUTREPORTFILE4) | \
+                 grep -v Creation_Date > $(OUTPUTREPORTFILE4).tmp
+	@-../compare_result $(OUTPUTREPORTFILE4).tmp \
                   $(EXPECTEDOUTPUTREPORTFILE4) 4b; touch $(TEST4b)
 
 $(TEST4c): $(OUTPUTLISTFILE4)
-	@-mv $(OUTPUTLISTFILE4) $(OUTPUTLISTFILE4).tmp
-	@-./simplify_ReportFileName $(OUTPUTLISTFILE4).tmp \
-                                    $(OUTPUTLISTFILE4)
 	@-../compare_result $(OUTPUTLISTFILE4) \
                   $(EXPECTEDOUTPUTLISTFILE4) 4c; touch $(TEST4c)
 
@@ -164,7 +184,7 @@ $(TEST6): $(TESTOUTPUT6)
 	@-../compare_result $(TESTOUTPUT6) \
                   $(EXPECTEDTESTOUTPUT6) 6; touch $(TEST6)
 
-# The next 3 tests are ReportGenerator tests on an L2A logfile
+# The next 3 tests are ReportGenerator tests on a L2A logfile
 # using an L2A JobOrder
 # Note that since 07011.LIST will contain a valid product name in
 # this case the name of the product report is allways the same
@@ -187,6 +207,48 @@ $(TEST7b): $(OUTPUTREPORTFILE7)
 $(TEST7c): $(OUTPUTLISTFILE7)
 	@-../compare_result $(OUTPUTLISTFILE7) \
                   $(EXPECTEDOUTPUTLISTFILE7) 7c; touch $(TEST7c)
+
+# The next 3 tests are ReportGenerator tests on a L2C logfile
+# using an L2C JobOrder
+
+$(TEST8a): $(TESTOUTPUT8)
+	@-../compare_result $(TESTOUTPUT8) \
+                  $(EXPECTEDTESTOUTPUT8) 8a; touch $(TEST8a)
+
+# remember that in the next test we have to remove the line containing 
+# the Creation_Date because it will be different for every run.
+
+$(TEST8b): $(OUTPUTREPORTFILE8)
+	@-mv $(OUTPUTREPORTFILE8) $(OUTPUTREPORTFILE8).tmp
+	@-cat $(OUTPUTREPORTFILE8).tmp | \
+                 grep -v Creation_Date > $(OUTPUTREPORTFILE8)
+	@-../compare_result $(OUTPUTREPORTFILE8) \
+                  $(EXPECTEDOUTPUTREPORTFILE8) 8b; touch $(TEST8b)
+
+$(TEST8c): $(OUTPUTLISTFILE8)
+	@-../compare_result $(OUTPUTLISTFILE8) \
+                  $(EXPECTEDOUTPUTLISTFILE8) 8c; touch $(TEST8c)
+
+# The next 3 tests are ReportGenerator tests on a IFS logfile
+# using an L2B JobOrder and the IFS_Mode switch
+
+$(TEST9a): $(TESTOUTPUT9)
+	@-../compare_result $(TESTOUTPUT9) \
+                  $(EXPECTEDTESTOUTPUT9) 9a; touch $(TEST9a)
+
+# remember that in the next test we have to remove the line containing 
+# the Creation_Date because it will be different for every run.
+
+$(TEST9b): $(OUTPUTREPORTFILE9)
+	@-mv $(OUTPUTREPORTFILE9) $(OUTPUTREPORTFILE9).tmp
+	@-cat $(OUTPUTREPORTFILE9).tmp | \
+                 grep -v Creation_Date > $(OUTPUTREPORTFILE9)
+	@-../compare_result $(OUTPUTREPORTFILE9) \
+                  $(EXPECTEDOUTPUTREPORTFILE9) 9b; touch $(TEST9b)
+
+$(TEST9c): $(OUTPUTLISTFILE9)
+	@-../compare_result $(OUTPUTLISTFILE9) \
+                  $(EXPECTEDOUTPUTLISTFILE9) 9c; touch $(TEST9c)
 
 #--------------------------------------------------------------------
 # execute the scripts to be tested 
@@ -215,22 +277,33 @@ $(TESTOUTPUT3) $(OUTPUTREPORTFILE3) $(OUTPUTLISTFILE3): $(SCRIPT3)
 	@-./$(SCRIPT3) -l $(INPUTLOGFILE) > $(TESTOUTPUT3)
 
 $(TESTOUTPUT4) $(OUTPUTREPORTFILE4) $(OUTPUTLISTFILE4): $(SCRIPT4)
+	@-cp $(INPUTLISTFILE4) $(OUTPUTLISTFILE4)
+	@-chmod u+rw $(OUTPUTLISTFILE4)
 	@-./$(SCRIPT4) $(INPUTJOBORDERFILE4) > $(TESTOUTPUT4)
-	@-mv `cat $(OUTPUTLISTFILE4) | head -1` $(OUTPUTREPORTFILE4)
 
 $(TESTOUTPUT5): $(SCRIPT5)
 	@-../check_datafile_exists long_filename_test.tar.gz
-	@-./$(SCRIPT5) long_filename_test.tar.gz >& /dev/null
+	@-./$(SCRIPT5) long_filename_test.tar.gz > /dev/null
 	@-ls -R long_filename_test > $(TESTOUTPUT5)
 
 $(TESTOUTPUT6): $(SCRIPT6)
 	@-./$(SCRIPT6)  > $(TESTOUTPUT6)
 
 $(TESTOUTPUT7) $(OUTPUTREPORTFILE7) $(OUTPUTLISTFILE7): $(SCRIPT7)
-	@-cp -f $(OUTPUTLISTFILE7).orig $(OUTPUTLISTFILE7)
+	@-cp -f $(INPUTLISTFILE7) $(OUTPUTLISTFILE7)
 	@-chmod u+rw $(OUTPUTLISTFILE7)
 	@-./$(SCRIPT7) $(INPUTJOBORDERFILE7) > $(TESTOUTPUT7)
-	
+
+$(TESTOUTPUT8) $(OUTPUTREPORTFILE8) $(OUTPUTLISTFILE8): $(SCRIPT8)
+	@-cp -f $(INPUTLISTFILE8) $(OUTPUTLISTFILE8)
+	@-chmod u+rw $(OUTPUTLISTFILE8)
+	@-./$(SCRIPT8) $(INPUTJOBORDERFILE8) > $(TESTOUTPUT8)
+
+$(TESTOUTPUT9) $(OUTPUTREPORTFILE9) $(OUTPUTLISTFILE9): $(SCRIPT9)
+	@-cp -f $(INPUTLISTFILE9) $(OUTPUTLISTFILE9)
+	@-chmod u+rw $(OUTPUTLISTFILE9)
+	@-./$(SCRIPT9) $(INPUTJOBORDERFILE9) -IFS_Mode > $(TESTOUTPUT9)
+
 #--------------------------------------------------------------------
 # make symlinks to the executables and datafiles
 #--------------------------------------------------------------------
@@ -247,6 +320,8 @@ $(SCRIPT3): $(TESTINGDIR)/$(SCRIPT3)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT3) .
 
 # SCRIPT4 is identical to SCRIPT3, so no rule needed for that one
+#$(SCRIPT4): $(TESTINGDIR)/$(SCRIPT3)
+#	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT3) .
 
 $(SCRIPT5): $(TESTINGDIR)/$(SCRIPT5)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT5) .
@@ -254,7 +329,15 @@ $(SCRIPT5): $(TESTINGDIR)/$(SCRIPT5)
 $(SCRIPT6): $(TESTINGDIR)/$(SCRIPT6)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT6) .
 
-# SCRIPT7 is identical to SCRIPT3, so no rule needed for that one
+$(SCRIPT7): $(TESTINGDIR)/$(SCRIPT3)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT3) $(SCRIPT7)
+
+$(SCRIPT8): $(TESTINGDIR)/$(SCRIPT3)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT3) $(SCRIPT8)
+
+# SCRIPT9 is identical to SCRIPT3, so no rule needed for that one
+#$(SCRIPT9): $(TESTINGDIR)/$(SCRIPT3)
+#	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT3) $(SCRIPT9)
 
 #--------------------------------------------------------------------
 # some code to clean up 
@@ -263,20 +346,26 @@ $(SCRIPT6): $(TESTINGDIR)/$(SCRIPT6)
 clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT1) $(TESTOUTPUT2) $(TESTOUTPUT3)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT4) $(TESTOUTPUT5) $(TESTOUTPUT6)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT7)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT7) $(TESTOUTPUT8) $(TESTOUTPUT9)
 	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE3) $(OUTPUTLISTFILE3)
 	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE4) $(OUTPUTLISTFILE4)
 	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE7) $(OUTPUTLISTFILE7)
+	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE8) $(OUTPUTLISTFILE8)
+	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE9)
 	@$(RM) $(RMFLAGS) $(TEST1)  $(TEST2)
 	@$(RM) $(RMFLAGS) $(TEST3a) $(TEST3b) $(TEST3c)
 	@$(RM) $(RMFLAGS) $(TEST4a) $(TEST4b) $(TEST4c)
 	@$(RM) $(RMFLAGS) $(TEST5)  $(TEST6)
 	@$(RM) $(RMFLAGS) $(TEST7a) $(TEST7b) $(TEST7c)
+	@$(RM) $(RMFLAGS) $(TEST8a) $(TEST8b) $(TEST8c)
+	@$(RM) $(RMFLAGS) $(TEST9a) $(TEST9b) $(TEST9c)
 	@$(RM) $(RMFLAGS) $(SCRIPT1) $(SCRIPT2a) $(SCRIPT2b)
-	@$(RM) $(RMFLAGS) $(SCRIPT3) $(SCRIPT5)  $(SCRIPT6) $(SCRIPT7)
+	@$(RM) $(RMFLAGS) $(SCRIPT3) $(SCRIPT5)  $(SCRIPT6)
+	@$(RM) $(RMFLAGS) $(SCRIPT7) $(SCRIPT8)  $(SCRIPT9)
 	@$(RM) $(RMFLAGS) *.tmp xx* tmp* 
 	@$(RM) $(RMFLAGS) AE_*_ALD_REP_2A_*.EEF
 	@$(RM) $(RMFLAGS) AE_*_RP_PRO_2A_*.EEF
 	@$(RM) $(RMFLAGS) AE_*_ALD_REP_2B_*.EEF
+	@$(RM) $(RMFLAGS) AE_*_ALD_REP_2C_*.EEF
 	@$(RM) -rf long_filename_test
 #--------------------------------------------------------------------

@@ -251,7 +251,8 @@ if [[ "$ODB_STATIC_LINKING" -eq 1 ]] ; then
   fi
 
   # Order filelist by size of the file, largest file first
-  filelist=$(\ls -lg $filelist 2>/dev/null | sort -nr +3 | awk '{print $NF}')
+  mysort=$ODB_FEBINPATH/mysort
+  filelist=$(\ls -lg $filelist 2>/dev/null | $mysort -nr +3 | awk '{print $NF}')
 
   rm -f $cc_compile_error
 #  subproc="&"
@@ -277,9 +278,9 @@ if [[ "$ODB_STATIC_LINKING" -eq 1 ]] ; then
   rm -f $objlist
 
   if [[ $paral -gt 1 ]] ; then
-    #-- The following command compiles C-files in OpenMP-parallel loop
+    #-- The following command compiles C-files in a parallel loop
     nmaxcmd=$(wc -l $cmdfile)
-    env ODB_PARAL=$paral $ODB_FEBINPATH/fscheduler.x $nmaxcmd $cmdfile >&2
+    env ODB_PARAL=$paral $ODB_FEBINPATH/fscheduler.x $nmaxcmd >&2
   else
     (set -ex; $ODB_CC $ODB_GPROF -c $filelist || (echo '***Error(s) in compilation' >> $cc_compile_error))
   fi

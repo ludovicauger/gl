@@ -69,7 +69,7 @@ INTEGER(KIND=JPIM), POINTER     :: IMYMS(:), INASM0(:)
 
 
 INTEGER(KIND=JPIM) :: IGPTOT, IRESOL, IG, JFIE, ISPEC2, JF, IL, IOFF, IOFF_SCALE, &
- & ILEN, ILEN_SCALE, JMLOC, IM, INUMP, INSMAX, IBLOCKSL
+ & ILEN, ILEN_SCALE, JMLOC, IM, INUMP, INSMAX, IBLOCKSL, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
@@ -83,7 +83,6 @@ END INTERFACE
 !     Get the grid definition
 
 IF (LHOOK) CALL DR_HOOK('TRANSDIR_WAVELET',0,ZHOOK_HANDLE)
-CALL GSTATS(2001,0)
 IF (KSCALE==0 .OR. .NOT.LJBWAVELET) THEN
   IGPTOT = NGPTOT 
   IRESOL = 1
@@ -143,16 +142,20 @@ ENDDO
 
 !     Copy from input arrays into ZGP
 
-ZGP(:,1:NFLEVG*NVA3D,:) = PGP3(:,1:NFLEVG*NVA3D,:)
+CALL GSTATS(1450,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J) 
+DO J=1,NFLEVG*NVA3D
+  ZGP(:,J,:) = PGP3(:,J,:)
+ENDDO
+!$OMP END PARALLEL DO
+CALL GSTATS(1450,1)
 ZGP(:,NFLEVG*NVA3D+1:NFLEVG*NVA3D+NVA2D,:) = PGP2(:,1:NVA2D,:)
 
 
 !     Transform from grid space
 
-CALL GSTATS(2001,2)
 CALL DIR_TRANS (PSPSCALAR=ZSP(:,:), PGP=ZGP(:,:,:), KRESOL=IRESOL, &
  & KPROMA=NPROMA, KVSETSC=IVSETSC(:))  
-CALL GSTATS(2001,3)
 
 !     Extract spectral components from ZSP and store in PSPA3JB and PSPA2JB
 !     NB: This assumes that the wavenumbers are distributed in the
@@ -164,16 +167,18 @@ IF (INUMP > NUMP) THEN
   CALL ABOR1 ('transdir_wavelet: wavenumber distribution problem: NUMP')
 ENDIF
 
-IL=0
-DO JF=1,NVA3D
-  DO JMLOC=1,INUMP
-    IF (IMYMS(JMLOC) /= MYMS(JMLOC)) THEN
-      WRITE (NULOUT,*) 'transdir_wavelet: wavenumber distribution problem '
-      WRITE (NULOUT,*) 'scale=',KSCALE,' JMLOC=',JMLOC,' IMYMS=',IMYMS(:)
-      WRITE (NULOUT,*) 'model MYMS array=',MYMS(:)
-      CALL ABOR1 ('transdir_wavelet: wavenumber distribution problem: MYMS')
-    ENDIF
+CALL GSTATS(1450,0)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JMLOC,IL,JF,IM,IOFF_SCALE,ILEN_SCALE,IOFF,ILEN)
+DO JMLOC=1,INUMP
+  IF (IMYMS(JMLOC) /= MYMS(JMLOC)) THEN
+    WRITE (NULOUT,*) 'transdir_wavelet: wavenumber distribution problem '
+    WRITE (NULOUT,*) 'scale=',KSCALE,' JMLOC=',JMLOC,' IMYMS=',IMYMS(:)
+    WRITE (NULOUT,*) 'model MYMS array=',MYMS(:)
+    CALL ABOR1 ('transdir_wavelet: wavenumber distribution problem: MYMS')
+  ENDIF
 
+  IL=0
+  DO JF=1,NVA3D
     IM         = IMYMS(JMLOC)
     IOFF_SCALE = INASM0(IM)-1
     ILEN_SCALE = (INSMAX-IM)*2 + 2
@@ -183,43 +188,48 @@ DO JF=1,NVA3D
     PSPA3JB(:,IOFF+1:IOFF+ILEN_SCALE,JF) = &
      & ZSP(IL+1:IL+NFLEVL,IOFF_SCALE+1:IOFF_SCALE+ILEN_SCALE)  
     PSPA3JB(:,IOFF+ILEN_SCALE+1:IOFF+ILEN,JF) = 0.0_JPRB
+    IL=IL+NFLEVL
   ENDDO
-  DO JMLOC=INUMP+1,NUMP
-    IM         = MYMS(JMLOC)
-    IOFF       = NASM0(IM)-1
-    ILEN       = (NSMAX-IM)*2 + 2
-    PSPA3JB(:,IOFF+1:IOFF+ILEN,JF) = 0.0_JPRB
-  ENDDO
-  IL=IL+NFLEVL
-ENDDO
-
-DO JF=1,NVA2D
   IF (NBSETSP == MYSETV) THEN
-    DO JMLOC=1,INUMP
+    DO JF=1,NVA2D
       IM         = IMYMS(JMLOC)
       IOFF_SCALE = INASM0(IM)-1
       ILEN_SCALE = (INSMAX-IM)*2 + 2
       IOFF       = NASM0(IM)-1
       ILEN       = (NSMAX-IM)*2 + 2
-
       PSPA2JB(IOFF+1:IOFF+ILEN_SCALE,JF) = &
        & ZSP(IL+1,IOFF_SCALE+1:IOFF_SCALE+ILEN_SCALE)  
       PSPA2JB(IOFF+ILEN_SCALE+1:IOFF+ILEN,JF) = 0.0_JPRB
+      IL=IL+1
     ENDDO
-    DO JMLOC=INUMP+1,NUMP
+  ENDIF
+ENDDO
+!$OMP END PARALLEL DO
+
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JMLOC,JF,IM,IOFF,ILEN)
+DO JMLOC=INUMP+1,NUMP
+  DO JF=1,NVA3D
+    IM         = MYMS(JMLOC)
+    IOFF       = NASM0(IM)-1
+    ILEN       = (NSMAX-IM)*2 + 2
+    PSPA3JB(:,IOFF+1:IOFF+ILEN,JF) = 0.0_JPRB
+  ENDDO
+  IF (NBSETSP == MYSETV) THEN
+    DO JF=1,NVA2D
       IM         = MYMS(JMLOC)
       IOFF       = NASM0(IM)-1
       ILEN       = (NSMAX-IM)*2 + 2
       PSPA2JB(IOFF+1:IOFF+ILEN,JF) = 0.0_JPRB
     ENDDO
-    IL=IL+1
   ENDIF
 ENDDO
+!$OMP END PARALLEL DO
+CALL GSTATS(1450,1)
+
 
 DEALLOCATE (ZGP)
 DEALLOCATE (ZSP)
 DEALLOCATE (IVSETSC)
-CALL GSTATS(2001,1)
 
 !     ------------------------------------------------------------------
 

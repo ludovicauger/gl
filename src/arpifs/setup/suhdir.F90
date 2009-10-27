@@ -112,7 +112,9 @@ IF (LECMWF .AND. (.NOT. LNEWHD)) THEN
 
 !        HD coefficients (unstretched geometry).
 
-  IF(NSMAX >= 799) THEN
+  IF(NSMAX >= 1279) THEN
+    ZHDIRVOR=600._JPRB
+  ELSEIF(NSMAX >= 799) THEN
     ZHDIRVOR=1200._JPRB
   ELSEIF(NSMAX >= 511) THEN
     ZHDIRVOR=1800._JPRB

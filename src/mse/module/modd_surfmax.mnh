@@ -24,6 +24,6 @@
 !
 IMPLICIT NONE
 !
-INTEGER, PARAMETER :: JPMODELMAX = 10000  ! Maximum allowed number of surface models
+INTEGER, PARAMETER :: JPMODELMAX = 2000  ! Maximum allowed number of surface models per MPI task.
 !
 END MODULE MODD_SURFMAX

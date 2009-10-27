@@ -42,7 +42,7 @@ CCFLAGS=\
 -DSUN4 $(ENDIAN) -D$(ARCH) \
 -DHAS_XMOTIF \
 -DINTEGER_IS_INT \
--UHAS_NETCDF -DADDR2LINE=/usr/sfw/bin/gaddr2line \
+-DHAS_NETCDF=0 -DADDR2LINE=/usr/sfw/bin/gaddr2line \
 -DDBXDEBUGGER=/opt/SUNWspro/bin/dbx \
 -DPSTACKTRACE=/bin/pstack
 
@@ -75,7 +75,6 @@ MAGLIB=-L$(ROOTDIR) -lodbdummy
 
 #-- Lex & Yacc
 YACC=bison --yacc -d
-LEX=flex -lv
 #YACCLEX_LIBS=-lfl -lm
 YACCLEX_LIBS=-lm
 

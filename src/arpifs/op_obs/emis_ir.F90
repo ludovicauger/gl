@@ -68,7 +68,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEM(NMXTCH)
 REAL(KIND=JPRB)             :: ZWSP
 
 ! local variables for SSIREM regression
-INTEGER(KIND=JPIM), PARAMETER :: I_MAXCHAN=19, I_MAXSAT=33
+INTEGER(KIND=JPIM), PARAMETER :: I_MAXCHAN=19, I_MAXSAT=34
 
 INTEGER(KIND=JPIM) :: I_NCHAN               ,&! number of channels for currently treated sensor
  & ichan,icoef         ,&! loop index 
@@ -79,9 +79,9 @@ REAL(KIND=JPRB) :: Z_EMCIR(5,I_MAXCHAN,I_MAXSAT)  ! 2-18    VTPR and HIRS on NOA
                                    ! 18-21   METEOSAT 1-4
                                    ! 22-24   METEOSAT 5-7
                                    ! 25-26   MSG-1,2 (METEOSAT-8,9)
-                                   ! 27-31   GOES Imager 8-12
-                                   ! 32      FY-2C
+                                   ! 27-32   GOES Imager 8-13
                                    ! 33      MTSAT-1R
+                                   ! 34      FY-2C
 REAL(KIND=JPRB) :: Z_XZA,Z_A0,Z_A1,Z_A2,Z_XZN1,Z_XZN2   ! regression coefficients from Z_EMCIR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -355,7 +355,7 @@ DATA (((Z_EMCIR(icoef,ichan,I_MSAT),icoef=1,5),ichan=1,19),I_MSAT=14,17) / &
  & 95*0._JPRB                            /  !  position 17 free  
 
 ! regression coefficients for METEOSAT-5 ... METEOSAT-9,GOES,MTSAT,FY-2C    (ISATID= 5 ... 7)
-DATA (((Z_EMCIR(icoef,ichan,I_MSAT),icoef=1,5),ichan=1,19),I_MSAT=18,33) / &
+DATA (((Z_EMCIR(icoef,ichan,I_MSAT),icoef=1,5),ichan=1,19),I_MSAT=18,34) / &
  & 0.980043_JPRB, 0.0163449_JPRB, 0.0233173_JPRB,4.0_JPRB,8.0_JPRB, &! Met 1/1 
  & 0.990702_JPRB, 0.0099488_JPRB, 0.0216272_JPRB,4.0_JPRB,8.0_JPRB, &! Met 1/2 
  & 85*0._JPRB                                 , &!  no chan 3-19
@@ -420,6 +420,11 @@ DATA (((Z_EMCIR(icoef,ichan,I_MSAT),icoef=1,5),ichan=1,19),I_MSAT=18,33) / &
  & 0.991739_JPRB, 0.0078894_JPRB, 0.0187243_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-12/3
  & 0.988158_JPRB, 0.0136945_JPRB, 0.0255578_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-12/4
  & 75*0._JPRB                                 , &!  no chan 5-19
+ & 0.976320_JPRB, 0.0183131_JPRB, 0.0239639_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-13/1
+ & 0.979528_JPRB, 0.0166536_JPRB, 0.0234640_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-13/2
+ & 0.991625_JPRB, 0.0079621_JPRB, 0.0187264_JPRB,4.0_JPRB,8.0_JPRB, &! GOES-13/3
+ & 0.973082_JPRB, 0.0058676_JPRB, 0.0540137_JPRB,3.0_JPRB,6.0_JPRB, &! GOES-13/4
+ & 75*0._JPRB                                 , &!  no chan 5-19
  & 0.991884_JPRB, 0.0077886_JPRB, 0.0187105_JPRB,4.0_JPRB,8.0_JPRB, &! MTSAT1R/1
  & 0.988260_JPRB, 0.0135779_JPRB, 0.0255122_JPRB,4.0_JPRB,8.0_JPRB, &! MTSAT1R/2
  & 0.979381_JPRB, 0.0166875_JPRB, 0.0234627_JPRB,4.0_JPRB,8.0_JPRB, &! MTSAT1R/3
@@ -449,9 +454,9 @@ IF(NINT(PLS) == 0.AND.PTS >= 265.0_JPRB) THEN
 ! satellite in emcir
   IF (K_ISENSOR == MSENSOR_HIRS) THEN
     IF (K_ISERIES == MSERIES_NOAA &
-     &   .AND. (K_ISATID < 5 .or. K_ISATID > 18 .or. K_ISATID == 13) ) THEN
+     &   .AND. (K_ISATID < 5 .or. K_ISATID > 19 .or. K_ISATID == 13) ) THEN
       WRITE (NULERR,*) 'HIRS emissivity requested for NOAA- ',K_ISATID
-      CALL ABOR1('emis_ir: HIRS only defined for NOAA-5 .. 16')
+      CALL ABOR1('emis_ir: HIRS only defined for NOAA-5 .. 19')
     ENDIF
     IF (K_ISERIES == MSERIES_METOP .AND. K_ISATID > 3  ) THEN
       WRITE (NULERR,*) 'HIRS emissivity requested for METOP- ',K_ISATID
@@ -460,6 +465,7 @@ IF(NINT(PLS) == 0.AND.PTS >= 265.0_JPRB) THEN
     I_MSAT=K_ISATID
     IF (K_ISERIES == MSERIES_NOAA .AND. K_ISATID == 17) I_MSAT = 16
     IF (K_ISERIES == MSERIES_NOAA .AND. K_ISATID == 18) I_MSAT = 16
+    IF (K_ISERIES == MSERIES_NOAA .AND. K_ISATID == 19) I_MSAT = 16
     IF (K_ISERIES == MSERIES_METOP .AND. K_ISATID < 4) I_MSAT = 16
     I_NCHAN=19
   ELSEIF (K_ISENSOR == MSENSOR_VTPR1 .or. K_ISENSOR == MSENSOR_VTPR2) THEN
@@ -475,19 +481,19 @@ IF(NINT(PLS) == 0.AND.PTS >= 265.0_JPRB) THEN
     I_MSAT=K_ISATID + 17
     I_NCHAN=8
   ELSEIF (K_ISENSOR == MSENSOR_GOESIMG) THEN
-    IF (K_ISATID < 8 .or. K_ISATID > 12) &
-     & CALL ABOR1('emis_ir: regression only defined for GOES-8...12')  
+    IF (K_ISATID < 8 .or. K_ISATID > 13) &
+     & CALL ABOR1('emis_ir: regression only defined for GOES-8...13')  
     I_MSAT=K_ISATID + 19
     I_NCHAN=4
   ELSEIF (K_ISENSOR == MSENSOR_MTSATIMG) THEN
     IF (K_ISATID /= 1 ) &
      & CALL ABOR1('emis_ir: regression only defined for MTSAT-1R')  
-    I_MSAT=K_ISATID + 31
+    I_MSAT=K_ISATID + 32
     I_NCHAN=4
   ELSEIF (K_ISENSOR == MSENSOR_VISSR) THEN
     IF (K_ISATID /= 3) &
      & CALL ABOR1('emis_ir: regression only defined for FY-2C (FY-2 series, satellite 3)')  
-    I_MSAT=K_ISATID + 30
+    I_MSAT=K_ISATID + 31
     I_NCHAN=3
   ELSE
     CALL ABOR1('NO SENSOR TYPE FOR IR EMISSIVITY')

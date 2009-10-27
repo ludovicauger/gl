@@ -11,7 +11,7 @@ exec 1>&2
 #               when using ODB from C/C++ main-programs
 #
 # Warning : You may have to modify this beast for untested ARCH/compiler(s).
-#           Once satisfied i.e. your odbcc/odbCC works, please let me know asap!
+#           Once satisfied i.e. your odbcc/odbc++ works, please let me know asap!
 #
 # The idea to obtain $ODB_FCLIBS is to generate list of libs (-L, -l), that would
 # satisfy all F90-related externals when linking C/C++ main.
@@ -104,7 +104,7 @@ fi
 if [[ $fc_given -eq 0 ]] ; then
   if [[ $arch = @(nec*) ]] ; then
     fc="sxf90 -Popenmp"
-  elif [[ $arch = @(*g95*|cygwin) ]] ; then
+  elif [[ $arch = @(*g95*|cygwin|osx*|darwin*) ]] ; then
     fc="g95"
   elif [[ $arch = @(linux*|ia32*) ]] ; then
     fc="pgf90 -mp -tp px"
@@ -202,7 +202,7 @@ if [[ $rc -eq 0 ]] ; then
     if [[ first -eq 0 ]] ; then # command is ignored
       first=1
     else # ignore .so, .o and .la suffixes (or related, like with versions .so.10)
-      this=$(echo $x | perl -pe 's/^.*\.(so|o|la).*$/OBJ/')
+      this=$(echo "X$x" | perl -pe 's/^X//; s/^.*\.(so|o|la).*$/OBJ/')
       if  [[ "$this" != "OBJ" ]] ; then
         keep="$keep $x"
       fi
@@ -212,11 +212,11 @@ if [[ $rc -eq 0 ]] ; then
   for x in $keep
   do
     if [[ $arch = @(*alpha) ]] ; then # accept -q, too
-      this=$(echo $x | perl -pe 's/^-(L|l|q).*$/LIB/')
+      this=$(echo "X$x" | perl -pe 's/^X//; s/^-(L|l|q).*$/LIB/')
     elif [[ $arch = @(i86pc*|solaris*|sun*) ]] ; then # accept -R, too
-      this=$(echo $x | perl -pe 's/^-(L|l|R).*$/LIB/')
+      this=$(echo "X$x" | perl -pe 's/^X//; s/^-(L|l|R).*$/LIB/')
     else
-      this=$(echo $x | perl -pe 's/^-(L|l).*$/LIB/')
+      this=$(echo "X$x" | perl -pe 's/^X//; s/^-(L|l).*$/LIB/')
     fi
     if  [[ "$this" = "LIB" ]] ; then
       libs="$libs $x"
@@ -224,7 +224,7 @@ if [[ $rc -eq 0 ]] ; then
   done
 
   #-- Add run-time lib stuff (ARCH-by-ARCH) into $libs
-  if [[ $arch != @(*g95*|cygwin) && \
+  if [[ $arch != @(*g95*|cygwin|osx*|darwin*) && \
         $arch = @(linux*|opteron*|*amd*|ia*|altix*|ifort*|x86*) ]] ; then # Add -Wl,-rpath=/lib/path taken from -L/lib/path
     rtlibs=$(echo $libs |\
            perl -pe 's/\s+/\n/g;' |\
@@ -275,7 +275,7 @@ post_addlibs=""
 if [[ $arch = @(nec*) ]] ; then
   libs=""
   post_addlibs="-f90lib"
-elif [[ $arch = @(*g95*|linux*|*amd*|ia*|altix*|ifort*|x86*) ]] ; then
+elif [[ $arch = @(*g95*|linux*|*amd*|ia*|altix*|ifort*|x86*|osx*|darwin*) ]] ; then
   post_addlibs="-Wl,--allow-shlib-undefined -ldl"
 elif [[ $arch = cygwin ]] ; then
   post_addlibs="-Wl,--allow-shlib-undefined"

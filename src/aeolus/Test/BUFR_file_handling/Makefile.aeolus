@@ -4,7 +4,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan/Michael Rohn   #
 #    created:     07-Dec-2005                          #
-#    last change: 29-Jan-2008                          #
+#    last change: 13-Feb-2009                          #
 #------------------------------------------------------#
 
 # implemented tests:
@@ -31,6 +31,20 @@ include ../../Systemsettings
 #
 # In stead, this command needs to be issued again in each sub-shell 
 # that is invoked below.
+
+# since the makefile in the BUFR_tables directory is currently
+# not executed, a workaround is needed to create the symbolic links
+# to the *.TXT files anyway.
+# This variable is used for this.
+BUFR_TABLE_FILES = ../$(BUFR_TABLE_DIR)/B0000000000098015001.TXT \
+                   ../$(BUFR_TABLE_DIR)/D0000000000098015001.TXT
+
+# bash is not available on all UNIX platforms
+#SHELL = bash
+# sh is the default used when no shell is specified, and should
+# do the trick for us.
+#SHELL = sh
+
 #-------------------------------------------#
 
 
@@ -47,6 +61,12 @@ TESTINGDIR  = ../../BUFR_file_handling/
 # executable to be used for testing
 EXECUTABLE1 = L1B_ee2bufr
 EXECUTABLE2 = TestL1B_ee2bufr
+EXECUTABLE3 = L1B_bufr2ee
+EXECUTABLE4 = TestBufrWrapper
+
+# note that executable 1 and 3 are proper converters
+# executable 2 only unpacks the BUFR and prints the values array
+# executable 4 does some basic testing for the bufrwrapper module
 
 # data files to be used for testing
 
@@ -98,6 +118,9 @@ DATAFILE11 = $(DATAFILE_F).DBL
 DATAFILE12 = $(DATAFILE_F).HDR
 BUFRFILE_F = $(DATAFILE_F).F.BUFR
 
+# a small scatterometer BUFR file (nice for testing because it is soo small)
+BUFRFILE_61 = Testfile.BUFR
+
 TESTOUTPUT01        = testoutput1.$(EXECUTABLE1)
 
 TESTOUTPUT02        = testoutput2.$(EXECUTABLE1)
@@ -117,6 +140,9 @@ TESTOUTPUT11        = testoutput11.$(EXECUTABLE1)
 
 TESTOUTPUT12        = testoutput12.$(EXECUTABLE2)
 TESTOUTPUT13        = testoutput13.$(EXECUTABLE2)
+
+TESTOUTPUT51        = testoutput51.$(EXECUTABLE3)
+TESTOUTPUT61        = testoutput61.$(EXECUTABLE4)
 
 EXPECTEDTESTOUTPUT01 = $(TESTOUTPUT01).expected
 
@@ -138,6 +164,9 @@ EXPECTEDTESTOUTPUT11 = $(TESTOUTPUT11).expected
 EXPECTEDTESTOUTPUT12 = $(TESTOUTPUT12).expected
 EXPECTEDTESTOUTPUT13 = $(TESTOUTPUT13).expected
 
+EXPECTEDTESTOUTPUT51 = $(TESTOUTPUT51).expected
+EXPECTEDTESTOUTPUT61 = $(TESTOUTPUT61).expected
+
 TEST01 = test1.done
 
 TEST02 = test2.done
@@ -158,8 +187,12 @@ TEST11 = test11.done
 TEST12 = test12.done
 TEST13 = test13.done
 
+TEST51 = test51.done
+TEST61 = test61.done
+
 all: $(TEST01) $(TEST02) $(TEST03) $(TEST04) $(TEST05) $(TEST06) \
-     $(TEST07) $(TEST08) $(TEST09) $(TEST11) $(TEST13)
+     $(TEST07) $(TEST08) $(TEST09) $(TEST11) $(TEST13) \
+     $(TEST51) $(TEST61)
 # $(TEST10) $(TEST12)
 # disable tests 10 and 12 for now, because a L1B v1.07
 # file is missing in the datapack
@@ -206,12 +239,18 @@ $(TEST12): $(TESTOUTPUT12)
 $(TEST13): $(TESTOUTPUT13)
 	@-../compare_result_reals $(TESTOUTPUT13) $(EXPECTEDTESTOUTPUT13) 13; touch $(TEST13)
 
+$(TEST51): $(TESTOUTPUT51)
+	@-../compare_result_reals $(TESTOUTPUT51) $(EXPECTEDTESTOUTPUT51) 51; touch $(TEST51)
+
+$(TEST61): $(TESTOUTPUT61)
+	@-../compare_result_reals $(TESTOUTPUT61) $(EXPECTEDTESTOUTPUT61) 61; touch $(TEST61)
+
 #--------------------------------------------------------------------
 # execute the executable to be tested
 #--------------------------------------------------------------------
 # --- test ENcoding
 # test without datafile
-$(TESTOUTPUT01): $(EXECUTABLE1)
+$(TESTOUTPUT01): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 	@echo "==>an error is expected at this position"
 	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
           ./$(EXECUTABLE1) > $(TESTOUTPUT01).tmp
@@ -226,7 +265,7 @@ $(TESTOUTPUT01): $(EXECUTABLE1)
 
 # --- test ENcoding
 # test with L1B v1.04, N=67, NumBRC=2 datafile
-$(TESTOUTPUT02) $(BUFRFILE_A): $(EXECUTABLE1)
+$(TESTOUTPUT02) $(BUFRFILE_A): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 	@-../check_datafile_exists $(DATADIR_A)$(DATAFILE01)
 	@-../check_datafile_exists $(DATADIR_A)$(DATAFILE02)
 	@$(LN) $(LNFLAGS)          $(DATADIR_A)$(DATAFILE01) $(DATAFILE01)
@@ -239,7 +278,7 @@ $(TESTOUTPUT02) $(BUFRFILE_A): $(EXECUTABLE1)
 
 # --- test ENcoding
 # test with L1B v1.04, N=30, NumBRC=2 datafile
-$(TESTOUTPUT03) $(BUFRFILE_B): $(EXECUTABLE1)
+$(TESTOUTPUT03) $(BUFRFILE_B): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 	@-../check_datafile_exists $(DATADIR_B)$(DATAFILE03)
 	@-../check_datafile_exists $(DATADIR_B)$(DATAFILE04)
 	@$(LN) $(LNFLAGS)          $(DATADIR_B)$(DATAFILE03) $(DATAFILE03)
@@ -252,7 +291,7 @@ $(TESTOUTPUT03) $(BUFRFILE_B): $(EXECUTABLE1)
 
 # --- test DEcoding
 # test with L1B v1.04, N=67, NumBRC=2 datafile
-$(TESTOUTPUT04): $(EXECUTABLE2) $(BUFRFILE_A)
+$(TESTOUTPUT04): $(EXECUTABLE2) $(BUFRFILE_A) $(BUFR_TABLE_FILES)
 	@-cp $(BUFRFILE_A) $(DATAFILE_A).BUFR
 	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
           ./$(EXECUTABLE2) $(DATAFILE_A) 1 1 > $(TESTOUTPUT04).tmp
@@ -260,7 +299,7 @@ $(TESTOUTPUT04): $(EXECUTABLE2) $(BUFRFILE_A)
 
 # --- test DEcoding
 # test with L1B v1.04, N=30, NumBRC=2 datafile
-$(TESTOUTPUT05): $(EXECUTABLE2) $(BUFRFILE_B)
+$(TESTOUTPUT05): $(EXECUTABLE2) $(BUFRFILE_B) $(BUFR_TABLE_FILES)
 	@-cp $(BUFRFILE_B) $(DATAFILE_B).BUFR
 	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
           ./$(EXECUTABLE2) $(DATAFILE_B) 1 1 > $(TESTOUTPUT05).tmp
@@ -268,7 +307,7 @@ $(TESTOUTPUT05): $(EXECUTABLE2) $(BUFRFILE_B)
 
 # --- test ENcoding more
 # test with L1B v1.05, N=67, NumBRC=4 datafile
-$(TESTOUTPUT06) $(BUFRFILE_C): $(EXECUTABLE1)
+$(TESTOUTPUT06) $(BUFRFILE_C): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 	@-../check_datafile_exists $(DATADIR_C)$(DATAFILE05)
 	@-../check_datafile_exists $(DATADIR_C)$(DATAFILE06)
 	@$(LN) $(LNFLAGS)          $(DATADIR_C)$(DATAFILE05) $(DATAFILE05)
@@ -281,7 +320,7 @@ $(TESTOUTPUT06) $(BUFRFILE_C): $(EXECUTABLE1)
 
 # --- test ENcoding more
 # test with L1BP V1.06, N=20, NumBRC=133 datafile
-$(TESTOUTPUT07) $(BUFRFILE_D): $(EXECUTABLE1)
+$(TESTOUTPUT07) $(BUFRFILE_D): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 	@-../check_datafile_exists $(DATADIR_D)$(DATAFILE07)
 	@-../check_datafile_exists $(DATADIR_D)$(DATAFILE08)
 	@$(LN) $(LNFLAGS)          $(DATADIR_D)$(DATAFILE07) $(DATAFILE07)
@@ -294,7 +333,7 @@ $(TESTOUTPUT07) $(BUFRFILE_D): $(EXECUTABLE1)
 
 # --- test DEcoding more
 # test with L1BP V1.05, N=67, NumBRC=4 datafile
-$(TESTOUTPUT08): $(EXECUTABLE2) $(BUFRFILE_C)
+$(TESTOUTPUT08): $(EXECUTABLE2) $(BUFRFILE_C) $(BUFR_TABLE_FILES)
 	@-cp $(BUFRFILE_C) $(DATAFILE_C).BUFR
 	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
           ./$(EXECUTABLE2) $(DATAFILE_C) 1 1 > $(TESTOUTPUT08).tmp
@@ -302,7 +341,7 @@ $(TESTOUTPUT08): $(EXECUTABLE2) $(BUFRFILE_C)
 
 # --- test DEcoding more
 # test with L1BP V1.06, N=20, NumBRC=133 datafile
-$(TESTOUTPUT09): $(EXECUTABLE2) $(BUFRFILE_D)
+$(TESTOUTPUT09): $(EXECUTABLE2) $(BUFRFILE_D) $(BUFR_TABLE_FILES)
 	@-cp $(BUFRFILE_D) $(DATAFILE_D).BUFR
 	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
           ./$(EXECUTABLE2) $(DATAFILE_D) 1 1 > $(TESTOUTPUT09).tmp
@@ -310,7 +349,7 @@ $(TESTOUTPUT09): $(EXECUTABLE2) $(BUFRFILE_D)
 
 # --- test ENcoding more
 # test with L1B v1.07, N=20, NumBRC=133 datafile
-$(TESTOUTPUT10) $(BUFRFILE_E): $(EXECUTABLE1)
+$(TESTOUTPUT10) $(BUFRFILE_E): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 	@-../check_datafile_exists $(DATADIR_E)$(DATAFILE09)
 	@-../check_datafile_exists $(DATADIR_E)$(DATAFILE10)
 	@$(LN) $(LNFLAGS)          $(DATADIR_E)$(DATAFILE09) $(DATAFILE09)
@@ -323,7 +362,7 @@ $(TESTOUTPUT10) $(BUFRFILE_E): $(EXECUTABLE1)
 
 # --- test ENcoding more
 # test with L1BP V1.08, N=20, NumBRC=133 datafile
-$(TESTOUTPUT11) $(BUFRFILE_F): $(EXECUTABLE1)
+$(TESTOUTPUT11) $(BUFRFILE_F): $(EXECUTABLE1) $(BUFR_TABLE_FILES)
 	@-../check_datafile_exists $(DATADIR_F)$(DATAFILE11)
 	@-../check_datafile_exists $(DATADIR_F)$(DATAFILE12)
 	@$(LN) $(LNFLAGS)          $(DATADIR_F)$(DATAFILE11) $(DATAFILE11)
@@ -336,7 +375,7 @@ $(TESTOUTPUT11) $(BUFRFILE_F): $(EXECUTABLE1)
 
 # --- test DEcoding more
 # test with L1BP V1.07, N=20, NumBRC=133 datafile
-$(TESTOUTPUT12): $(EXECUTABLE2) $(BUFRFILE_E)
+$(TESTOUTPUT12): $(EXECUTABLE2) $(BUFRFILE_E) $(BUFR_TABLE_FILES)
 	@-cp $(BUFRFILE_E) $(DATAFILE_E).BUFR
 	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
           ./$(EXECUTABLE2) $(DATAFILE_E) 1 1 > $(TESTOUTPUT12).tmp
@@ -344,11 +383,26 @@ $(TESTOUTPUT12): $(EXECUTABLE2) $(BUFRFILE_E)
 
 # --- test DEcoding more
 # test with L1BP V1.08, N=20, NumBRC=133 datafile
-$(TESTOUTPUT13): $(EXECUTABLE2) $(BUFRFILE_F)
+$(TESTOUTPUT13): $(EXECUTABLE2) $(BUFRFILE_F) $(BUFR_TABLE_FILES)
 	@-cp $(BUFRFILE_F) $(DATAFILE_F).BUFR
 	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
           ./$(EXECUTABLE2) $(DATAFILE_F) 1 1 > $(TESTOUTPUT13).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT13).tmp $(TESTOUTPUT13) > /dev/null
+
+# --- test converting BUFR 2 EE
+# test with L1BP V1.08, N=20, NumBRC=133 datafile
+$(TESTOUTPUT51): $(EXECUTABLE3) $(BUFRFILE_F) $(BUFR_TABLE_FILES)
+	@-cp $(BUFRFILE_F) $(DATAFILE_F).BUFR
+	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+          ./$(EXECUTABLE3) $(DATAFILE_F) > $(TESTOUTPUT51).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT51).tmp $(TESTOUTPUT51) > /dev/null
+
+# --- test the bufr wrapper module
+# test with the file: Testfile.BUFR (this is a small scatterometer BUFR file)
+$(TESTOUTPUT61): $(EXECUTABLE4) $(BUFRFILE_61) $(BUFR_TABLE_FILES)
+	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+          ./$(EXECUTABLE4) > $(TESTOUTPUT61).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT61).tmp $(TESTOUTPUT61) > /dev/null
 
 #--------------------------------------------------------------------
 # make symlinks to the executables
@@ -359,6 +413,22 @@ $(EXECUTABLE1): $(DATAFILE1) $(DATAFILE2)
 $(EXECUTABLE2):
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE2)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE2) $(EXECUTABLE2)
+$(EXECUTABLE3):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE3)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE3) $(EXECUTABLE3)
+$(EXECUTABLE4):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE4)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE4) $(EXECUTABLE4)
+
+#--------------------------------------------------------------------
+# create symlinks to the *.TXT BUFR tables if needed
+#--------------------------------------------------------------------
+# these files should already be present in perforce, so
+# this rule should do nothing
+$(BUFR_TABLE_FILES):
+	#echo "creating symlinks to *.TXT files ..."
+	cd ../$(BUFR_TABLE_DIR); make B0000000000098015001.TXT \
+                                      D0000000000098015001.TXT
 
 #--------------------------------------------------------------------
 # some code to clean up 
@@ -373,6 +443,7 @@ clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT08) $(TESTOUTPUT09)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT10) $(TESTOUTPUT11)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT12) $(TESTOUTPUT13)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT51) $(TESTOUTPUT61)
 	@$(RM) $(RMFLAGS) $(TEST01)
 	@$(RM) $(RMFLAGS) $(TEST02) $(TEST03)
 	@$(RM) $(RMFLAGS) $(TEST04) $(TEST05)
@@ -380,8 +451,9 @@ clean:
 	@$(RM) $(RMFLAGS) $(TEST08) $(TEST09)
 	@$(RM) $(RMFLAGS) $(TEST10) $(TEST11)
 	@$(RM) $(RMFLAGS) $(TEST12) $(TEST13)
+	@$(RM) $(RMFLAGS) $(TEST51) $(TEST61)
 	@$(RM) $(RMFLAGS) $(BUFRFILE_A) $(BUFRFILE_B)
 	@$(RM) $(RMFLAGS) $(BUFRFILE_C) $(BUFRFILE_D)
 	@$(RM) $(RMFLAGS) $(BUFRFILE_E) $(BUFRFILE_F)
-	@$(RM) $(RMFLAGS) *.tmp *.BUFR
+	@$(RM) $(RMFLAGS) test*.tmp AE*.BUFR Testfile2.BUFR
 #--------------------------------------------------------------------

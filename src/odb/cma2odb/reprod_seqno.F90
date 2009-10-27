@@ -1,4 +1,4 @@
-SUBROUTINE reprod_seqno(dbname, ktslot, ktlast, kseqno_offset)
+SUBROUTINE reprod_seqno(dbname, ktslot, ktlast, krows, kseqno_offset)
 
 !-- Creates reproducible sequence numbers from 1..N w/o any gaps in between
 !   Author: Sami Saarinen, 12-Oct-2001
@@ -11,14 +11,13 @@ use odb_module
 
 implicit none
 INTERFACE
-#include "setactivedb.h"
 #include "getdb.h"
 #include "abortdb.h"
 #include "putdb.h"
 END INTERFACE
 
 character(len=*), intent(in) :: dbname
-INTEGER(KIND=JPIM), intent(in) :: ktslot, ktlast
+INTEGER(KIND=JPIM), intent(in) :: ktslot, ktlast, krows
 INTEGER(KIND=JPIM), intent(inout) :: kseqno_offset
 
 INTEGER(KIND=JPIM) :: info(0), iret, j, nrows, ngrp, jstart, jgrp, ityp1, ityp2, ityp3
@@ -32,8 +31,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('REPROD_SEQNO',0,ZHOOK_HANDLE)
-if (dbname /= 'ECMA' .and. dbname /= 'ECMASCR' .AND. LHOOK) CALL DR_HOOK('REPROD_SEQNO',1,ZHOOK_HANDLE)
-if (dbname /= 'ECMA' .and. dbname /= 'ECMASCR') return ! Enabled only on these DBs
+if (dbname /= 'ECMA' .and. dbname /= 'ECMASCR') goto 9999 ! Enabled only on these DBs
 
 call util_igetenv('ODB_REPRODUCIBLE_SEQNO', ireprod_default, ireprod)
 
@@ -41,26 +39,28 @@ if ( ireprod /= 1 .and.     &! 1 : based on (bufrtype,subtype)-groups
    & ireprod /= 2 .and.     &! 2 : based on (obstype,codetype)-groups
    & ireprod /= 3 .and.     &! 3 : based on (obstype,codetype,sensor)-groups 
    & ireprod /= 4 ) then     ! 4 : based on (obstype,codetype,checksum)-groups [most reproducible]
-  IF (LHOOK) CALL DR_HOOK('REPROD_SEQNO',1,ZHOOK_HANDLE)
-  return
+  goto 9999
 endif
 
 if (ODBMP_myproc == 1) then
-  write(0,*)'REPROD_SEQNO: db='//trim(dbname)//&
+  write(0,'(i3,a,i1,a,2i4,2i12)') it,': REPROD_SEQNO: db='//trim(dbname)//&
    & ' : ODB_REPRODUCIBLE_SEQNO=',ireprod,&
-   & ', ktslot, ktlast, kseqno_offset=',ktslot, ktlast, kseqno_offset 
+   & ', ktslot, ktlast, krows, kseqno_offset=',ktslot, ktlast, krows, kseqno_offset 
 endif
 
 !-- Get going !!
-
-CALL setactivedb(dbname)
-
-!!CALL syncdb()
 
 CALL getdb('REPROD_SEQNO', ireprod, iret, info, 0, zinfo, 0, &
  & MDIDB, ktslot, -1, MDIDB, MDIDB, MDIDB) !-- Globally sorted ROBHDR is now available 
 
 nrows = NROWS_ROBHDR
+
+if (krows >= 0) then
+  if (nrows /= krows) then
+    write(0,*)'***Error in REPROD_SEQNO: nrows /= krows ; nrows, krows =',nrows, krows
+    CALL abortdb('REPROD_SEQNO','Expected no. of rows [krows] /= nrows', nrows-krows)
+  endif
+endif
 
 if (ODBMP_myproc == 1) write(0,*)'REPROD_SEQNO: iret, nrows=',iret, nrows
 
@@ -115,8 +115,8 @@ do jgrp=1,ngrp
 enddo
 
 if (iseqno - kseqno_offset /= nrows) then
-  write(0,*) '***Error in REPROD_SEQNO: ireprod,nrows,iseqno,ngrp,lengrp(1:ngrp)=',&
-   & ireprod,nrows,iseqno,ngrp,lengrp(1:ngrp) 
+  write(0,*) '***Error in REPROD_SEQNO: thread-id,ireprod,nrows,iseqno,ngrp,lengrp(1:ngrp)=',&
+   & it,ireprod,nrows,iseqno,ngrp,lengrp(1:ngrp) 
   CALL abortdb('REPROD_SEQNO','Not all sequence numbers were initialized', &
    & iseqno - kseqno_offset - nrows) 
 endif
@@ -127,12 +127,7 @@ deallocate(lengrp)
 
 CALL putdb('REPROD_SEQNO', ireprod, iret, info, 0, zinfo, 0)
 
-!-- Make sure they end up to disk right NOW !!!!
-!if (ktslot == ktlast) then
-!  CALL SWAPOUTDB('@hdr', -1, .TRUE.)
-!  CALL SWAPOUTDB('@index', -1, .FALSE.) ! ... has @index already been updated ... by the way ?
-!endif
-
+9999 continue
 IF (LHOOK) CALL DR_HOOK('REPROD_SEQNO',1,ZHOOK_HANDLE)
 
 END SUBROUTINE reprod_seqno

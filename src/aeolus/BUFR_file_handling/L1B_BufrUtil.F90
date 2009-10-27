@@ -38,20 +38,37 @@ module L1B_BufrUtil
   !                                 and L1B_HDR_DataType
   !   22-Feb-2008 J. de Kloe        added optional FakeDateTime in the
   !                                 L1B_bufr_encode routine
+  !   09-May-2008 J. de Kloe        added optional FakeDate in the
+  !                                 L1B_bufr_encode routine
+  !   05-Jun-2008 J. de Kloe        imported changes from branch nl8_CY32R1_Jun04
+  !   24-Oct-2008 J. de Kloe        adapted to the changes in l1b_cal_ads.F90
+  !   07-Nov-2008 J. de Kloe        rename Geoid_Separation_of_Height_Bin to 
+  !                                 Geoid_Separation
+  !   08-Dec-2008 J. de Kloe        added optional FakeYear in the
+  !                                 L1B_bufr_encode routine
   !
   !  #] ---------------------------------
   !  #[ Modules Used
   USE L1B_DataStructure, only: L1B_BRC_DataType, L1B_HDR_DataType
-
-  USE DateTimeMod,       only: date_type, time_type, string2date 
+  USE L1B_Geoloc_Ads,    only: Obs_Geolocation_type
+  USE L1B_Cal_ADS,       only: Meas_Calib_Valid_type, Ref_Pulse_Calib_Valid_type
   USE EE_CFI_Datatypes,  only: DateTimeType, Get_Date_from_DateTime, &
                                Get_Time_from_DateTime, &
-                               IntAs, IntAuc
-  USE L1B_Cal_ADS,       only: Meas_Calib_Valid_type, Ref_Pulse_Calib_Valid_type
-  USE Logging, only: logmsg, log_debug,log_info,log_progress,log_warn,log_error
-  USE LunManager, only: fileunit_stderr
-  USE numerics, only: is_NaN, is_PosInf, is_NegInf, missing_real, missing_int,&
-                      real2txt_extra_checks
+                               IntAs, IntAuc, FAdoxy_to_IntAl, &
+                               missing_indicator_IntAs
+
+
+  ! support modules
+  USE DateTimeMod,  only: date_type, time_type, string2date 
+  USE ErrorHandler, only: no_error, error_writing_file, error_reading_file
+  USE Logging,      only: logmsg, log_debug,log_info,log_progress,&
+                          log_warn,log_error
+  USE LunManager,   only: fileunit_stderr
+  USE numerics,     only: is_NaN, is_PosInf, is_NegInf, &
+                          missing_real, missing_int,&
+                          real2txt_extra_checks, i1_, r8_, &
+                          missing_indicator_integer_i4_, &
+                          missing_indicator_real_r8
   !                   real2dB this one is only available for 4 byte reals
   !                   TODO: create an 8 byte version in the numerics module
   !  #]
@@ -64,8 +81,8 @@ module L1B_BufrUtil
   public
 
   ! 0.2 define precisions 
-  integer, parameter :: i1_  = Selected_Int_Kind( 2)       ! = integer*1
-  integer, parameter :: r8_  = Selected_Real_Kind(15,307)  ! = real*8
+!  integer, parameter :: i1_  = Selected_Int_Kind( 2)       ! = integer*1
+!  integer, parameter :: r8_  = Selected_Real_Kind(15,307)  ! = real*8
 
   ! 0.3 constants
   logical, parameter :: bufr_test = .false.
@@ -77,7 +94,9 @@ module L1B_BufrUtil
   ! for DEVELOPMENT
   integer, parameter :: NOBSERVATION_FOR_DEVELOPMENT = 10 ! currently L1B product contains only 10 obs
 
+  ! this name is a bit misleading, it should be: NrHeightBins
   integer, parameter :: NPROFILE                     =  24
+
   integer, parameter :: NSPECTROMETER                =  20
   integer, parameter :: NTRIPOD_CORR                 =  16
   integer, parameter :: NFREQUENCY_STEP              =  60
@@ -86,8 +105,8 @@ module L1B_BufrUtil
   integer, parameter :: NELEMENTS_L1B_OBS            =  1579
   integer, parameter :: NELEMENTS_L1B_MEAS           =  1348
 
-  real(r8_), parameter :: DEGREE_SCALE               =  1000000.0
-  real(r8_), parameter :: DEGREE_REF_LON             =      180.0
+  real(r8_), parameter :: DEGREE_SCALE               =  1000000.0_r8_
+  real(r8_), parameter :: DEGREE_REF_LON             =      180.0_r8_
 
   ! 0.31 template types
   integer, parameter :: BEDITION              =   4
@@ -107,6 +126,8 @@ module L1B_BufrUtil
   integer, parameter :: BCODE_SUBCENTRE  =    0 ! L2B processing facility = ? 
 
   ! significance data section
+  ! this code table defines what data section the following descroptors
+  ! are describing.
   integer, parameter :: BCODE_DATA_HEA =    0 ! header
   integer, parameter :: BCODE_DATA_GEO =    1 ! geolocation
   integer, parameter :: BCODE_DATA_PCD =    2 ! product confidence
@@ -152,7 +173,14 @@ module L1B_BufrUtil
   ! these are identical to the missing_indicators used elsewhere
   ! in the L2BP software
   real(r8_), parameter :: RVIND = 1.7E38 !_r8_
-  integer, parameter   :: NVIND = 2147483647
+  !TODO: change RVIND to the 8 byte missing parameter below. This will fix 
+  ! the detection of the missing case in the BUFR library (which are now printed
+  ! as 0.1700000000E+39)
+  !real(r8_), parameter :: RVIND = missing_indicator_real_r8
+
+  !integer, parameter   :: NVIND = 2147483647
+  !replaced by:
+  integer, parameter   :: NVIND = missing_indicator_integer_i4_
 
   integer, parameter :: jsec0  =       3, &
                         jsec1  =      40, &
@@ -199,6 +227,268 @@ module L1B_BufrUtil
   !  #]
   !---------------------------------
 contains
+  !---------------------------------
+  subroutine DefDescrListGeolocation(ktdlst,NrHeightBins,last_used_index)
+    !  #[
+    ! define Geolocation data descriptors, see:
+    ! AE-TN-ECMWF-L2P-0072, BUFR Template definition, sec. 3.2, table 3.3
+    
+    integer, dimension(ktdlen),intent(inout) :: ktdlst ! unxepanded descr. list
+    integer,                   intent(in)    :: NrHeightBins
+    integer,                   intent(inout) :: last_used_index
+    
+    ! local variable
+    integer :: i
+    
+    i = last_used_index
+    
+    i=i+1;   ktdlst( i )=017002 ! ADM data section (code)
+    i=i+1;   ktdlst( i )=017006 ! Geoid separation
+    ! mie obs. geolocation
+    i=i+1;   ktdlst( i )=017001 ! ADM reciever channel (code)
+    i=i+1;   ktdlst( i )=102000+(NrHeightBins+1) ! replication factor (25x)
+    i=i+1;   ktdlst( i )=017003 ! height bin index
+    i=i+1;   ktdlst( i )=331001 ! geolocation of each mie height bin
+    ! rayleigh
+    i=i+1;   ktdlst( i )=017001 ! ADM reciever channel (code)
+    i=i+1;   ktdlst( i )=102000+(NrHeightBins+1) ! replication factor (25x)
+    i=i+1;   ktdlst( i )=017003 ! height bin index
+    i=i+1;   ktdlst( i )=331001 ! geolocation of each rayleigh height bin 
+    
+    ! note that 331001 will be unpacked as:
+    ! 331004 ! will be unpacked as:
+    !     207001 increase scale, ref. value and data width
+    !     005001 latitude, high accuracy
+    !     006001 longitude, high accuracy
+    !     207000 undo scale change
+    ! 017010 ! ADM height bin altitude
+    ! 005021 ! bearing or azimuth
+    ! 007021 ! elevation
+    ! 008065 ! Sun-glint indicator
+    
+    last_used_index = i
+    
+  end subroutine DefDescrListGeolocation
+  !  #]
+  subroutine FillValuesObsGeolocation(values,NrHeightBins,last_used_index,&
+                                      Obs_Geoloc,error_flag)
+    !  #[ 
+    ! fill Geolocation data in the values array, see:
+    ! AE-TN-ECMWF-L2P-0072, BUFR Template definition, sec. 3.2, table 3.3
+    real(r8_), dimension(kvals), intent(inout) :: values
+    integer,                     intent(in)    :: NrHeightBins
+    integer,                     intent(inout) :: last_used_index
+    TYPE(Obs_Geolocation_type),  intent(in)    :: Obs_Geoloc
+    integer,                     intent(out)   :: error_flag
+    
+    ! local variable
+    integer   :: i, s, r
+    real(r8_) :: tmp_lon
+
+    ! todo: add a check for the size of the values() array
+    ! to ensure we are not passing its bounds
+
+    ! init
+    error_flag = no_error
+
+    i = last_used_index
+    i=i+1; values(i) = BCODE_DATA_GEO
+    i=i+1; values(i) = Obs_Geoloc%Geoid_Separation
+    i=i+1; values(i) = BCODE_CHANNEL_MIE
+
+    s = size(Obs_Geoloc%Mie_Rangebin_Geoloc)
+    if (s .ne. NrHeightBins+1) then
+       print *,"Error in FillValuesObsGeolocation: inconsistent nr of rangebins"
+       print *,"the L1B ObsGeolocation Mie datastructure uses: ",s
+       print *,"but BUFR ObsGeolocation section expects:       ",NrHeightBins+1
+       goto 999
+    endif
+
+    ! set top upper bin in the field with index=0
+    do r=1,NrHeightBins+1
+      i=i+1; values(i) = r-1 ! store the counter
+      i=i+1; values(i) = Obs_Geoloc%Mie_Rangebin_Geoloc(r)%lat_of_height_bin / DEGREE_SCALE 
+
+      ! ensure range is in -180..180 (DEGREE_REF_LON=180 deg.)
+      tmp_lon =  Obs_Geoloc%Mie_Rangebin_Geoloc(r)%lon_of_height_bin / DEGREE_SCALE
+      if ( tmp_lon > DEGREE_REF_LON ) tmp_lon = tmp_lon - 2*DEGREE_REF_LON
+      i=i+1; values(i) = tmp_lon
+
+      i=i+1; values(i) = Obs_Geoloc%Mie_Rangebin_Geoloc(r)%alt_of_height_bin
+      i=i+1; values(i) = Obs_Geoloc%Mie_Rangebin_Geoloc(r)%topoc_azim_of_height_bin
+      i=i+1; values(i) = Obs_Geoloc%Mie_Rangebin_Geoloc(r)%topoc_elev_of_height_bin
+      i=i+1; values(i) = code_sun_visibility(Obs_Geoloc%Mie_Rangebin_Geoloc(r)%Target_to_Sun_Visib_Flag)
+    end do
+
+    i=i+1; values(i) = BCODE_CHANNEL_RAY
+
+    s = size(Obs_Geoloc%Rayleigh_Rangebin_Geoloc)
+    if ( s .ne. NrHeightBins+1 ) then
+       print *,"Error in FillValuesObsGeolocation: inconsistent nr of rangebins"
+       print *,"the L1B ObsGeolocation Rayleigh datastructure uses: ",s
+       print *,"but BUFR ObsGeolocation section expects:            ",NrHeightBins+1
+       goto 999
+    endif
+
+    ! set top upper bin in the field with index=0
+    do r=1,NrHeightBins+1
+      i=i+1; values(i) = r-1
+      i=i+1; values(i) = Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%lat_of_height_bin / DEGREE_SCALE 
+
+      ! ensure range is in -180..180 (DEGREE_REF_LON=180 deg.)
+      tmp_lon =  Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%lon_of_height_bin / DEGREE_SCALE
+      if ( tmp_lon > DEGREE_REF_LON ) tmp_lon = tmp_lon - 2*DEGREE_REF_LON
+      i=i+1;  values( i) = tmp_lon
+
+      i=i+1;  values( i) = Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%alt_of_height_bin
+      i=i+1;  values( i) = Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%topoc_azim_of_height_bin
+      i=i+1;  values( i) = Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%topoc_elev_of_height_bin
+      i=i+1;  values( i) = code_sun_visibility( Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%Target_to_Sun_Visib_Flag )
+    end do
+
+    last_used_index = i
+
+    return
+
+999 print *,"aborting fill of this BUFR message ...."
+    error_flag = error_writing_file
+    return
+
+  end subroutine FillValuesObsGeolocation
+  !  #]
+  subroutine GetValuesObsGeolocation(values,NrHeightBins,last_used_index,&
+                                     Obs_Geoloc,error_flag)
+    !  #[ 
+
+    ! get Geolocation data from the values array, see:
+    ! AE-TN-ECMWF-L2P-0072, BUFR Template definition, sec. 3.2, table 3.3
+    real(r8_), dimension(kvals), intent(in)    :: values
+    integer,                     intent(in)    :: NrHeightBins
+    integer,                     intent(inout) :: last_used_index
+    TYPE(Obs_Geolocation_type),  intent(inout) :: Obs_Geoloc
+    integer,                     intent(out)   :: error_flag
+    
+    ! local variable
+    integer   :: i, s, r
+    real(r8_) :: tmp_lon
+
+    ! init
+    error_flag = no_error
+
+    i = last_used_index
+    i=i+1;  
+    IF (values(i) .ne. BCODE_DATA_GEO) THEN
+       print *,"Error in GetValuesObsGeolocation: Unexpected BUFR content!"
+       print *,"The BUFR ObsGeolocation section should start with the"
+       print *,"constant parameter BCODE_DATA_GEO=",BCODE_DATA_GEO
+       print *,"but instead the number ",values(i)," was found ..."
+       goto 999
+    END IF
+
+    i=i+1; Obs_Geoloc%Geoid_Separation = values(i) ! FAdoxy
+
+    i=i+1;  
+    IF (values(i) .ne. BCODE_CHANNEL_MIE) THEN
+       print *,"Error in GetValuesObsGeolocation: Unexpected BUFR content!"
+       print *,"The BUFR ObsGeolocation MIE section should start with the"
+       print *,"constant parameter BCODE_CHANNEL_MIE=",BCODE_CHANNEL_MIE
+       print *,"but instead the number ",values(i)," was found ..."
+       goto 999
+    END IF
+
+    s = size(Obs_Geoloc%Mie_Rangebin_Geoloc) 
+    if (s .ne. NrHeightBins+1) then
+       print *,"Error in GetValuesObsGeolocation: inconsistent nr of rangebins"
+       print *,"BUFR ObsGeolocation Mie section uses:                 ",NrHeightBins+1
+       print *,"but the L1B ObsGeolocation Mie datastructure expects: ",s
+       goto 999
+    endif
+
+    ! remember top upper bin is stored in index=0
+    do r=1,NrHeightBins+1
+      i=i+1;  
+      IF (nint(values(i)) .ne. r-1) THEN
+         print *,"Error in GetValuesObsGeolocation: Unexpected BUFR content!"
+         print *,"The BUFR ObsGeolocation MIE BIN section should start with the"
+         print *,"range bin counter=",r-1
+         print *,"but instead the number ",values(i)," was found ..."
+         goto 999
+      END IF
+      
+      i=i+1;
+      Obs_Geoloc%Mie_Rangebin_Geoloc(r)%lat_of_height_bin = &
+           FAdoxy_to_IntAl(values(i),DEGREE_SCALE)
+
+      i=i+1;
+      tmp_lon =  values(i)
+      ! ensure range is in -180..180 (DEGREE_REF_LON=180 deg.)
+      if ( tmp_lon > DEGREE_REF_LON ) tmp_lon = tmp_lon - 2*DEGREE_REF_LON
+      Obs_Geoloc%Mie_Rangebin_Geoloc(r)%lon_of_height_bin = &
+           FAdoxy_to_IntAl(tmp_lon,DEGREE_SCALE)
+
+      i=i+1; Obs_Geoloc%Mie_Rangebin_Geoloc(r)%alt_of_height_bin        = values(i) 
+      i=i+1; Obs_Geoloc%Mie_Rangebin_Geoloc(r)%topoc_azim_of_height_bin = values(i) 
+      i=i+1; Obs_Geoloc%Mie_Rangebin_Geoloc(r)%topoc_elev_of_height_bin = values(i) 
+      i=i+1; Obs_Geoloc%Mie_Rangebin_Geoloc(r)%Target_to_Sun_Visib_Flag = &
+                  decode_sun_visibility(values(i))
+    end do
+
+    i=i+1;  
+    IF (values(i) .ne. BCODE_CHANNEL_RAY) THEN
+       print *,"Error in GetValuesObsGeolocation: Unexpected BUFR content!"
+       print *,"The BUFR ObsGeolocation RAYLEIGH section should start with the"
+       print *,"constant parameter BCODE_CHANNEL_RAY=",BCODE_CHANNEL_RAY
+       print *,"but instead the number ",values(i)," was found ..."
+       goto 999
+    END IF
+
+    s = size(Obs_Geoloc%Rayleigh_Rangebin_Geoloc)
+    if (s .ne. NrHeightBins+1 ) then
+       print *,"Error in GetValuesObsGeolocation: inconsistent nr of rangebins"
+       print *,"BUFR ObsGeolocation Rayleigh section uses:                 ",NrHeightBins+1
+       print *,"but the L1B ObsGeolocation Rayleigh datastructure expects: ",s
+       goto 999
+    endif
+
+    ! remember top upper bin is stored in index=0
+    do r=1,NrHeightBins+1
+       i=i+1;  
+       IF (nint(values(i)) .ne. r-1) THEN
+          print *,"Error in GetValuesObsGeolocation: Unexpected BUFR content!"
+          print *,"The BUFR ObsGeolocation RAYLEIGH BIN section should start with the"
+          print *,"range bin counter=",r-1
+          print *,"but instead the number ",values(i)," was found ..."
+          goto 999
+       END IF
+
+      i=i+1;  
+      Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%lat_of_height_bin = &
+           FAdoxy_to_IntAl(values(i),DEGREE_SCALE)
+
+      i=i+1
+      tmp_lon = values(i)
+      ! ensure range is in -180..180 (DEGREE_REF_LON=180 deg.)
+      if ( tmp_lon > DEGREE_REF_LON ) tmp_lon = tmp_lon - 2*DEGREE_REF_LON
+      Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%lon_of_height_bin = &
+           FAdoxy_to_IntAl(tmp_lon,DEGREE_SCALE)
+
+      i=i+1;  Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%alt_of_height_bin        = values(i)
+      i=i+1;  Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%topoc_azim_of_height_bin = values(i)
+      i=i+1;  Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%topoc_elev_of_height_bin = values(i)
+      i=i+1;  Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)%Target_to_Sun_Visib_Flag = &
+                  decode_sun_visibility(values(i))
+    end do
+
+    last_used_index = i
+
+    return
+
+999 print *,"aborting read of this BUFR message ...."
+    error_flag = error_reading_file
+    return
+
+  end subroutine GetValuesObsGeolocation
+  !  #]
   !---------------------------------
   ! 1.0 L1B_bufr_sec0
   subroutine set_L1B_bufr_sec0()
@@ -425,43 +715,22 @@ contains
   ! 6.0 set_L1B_bufr_data_obs_dd
   subroutine set_L1B_bufr_data_obs_dd( no_dd_start, no_dd_stop )
     !  #[
+
     ! arguments
     integer, intent( in)    :: no_dd_start
     integer, intent(out)    :: no_dd_stop
    
     ! local variables
-    integer                :: i
+    integer                :: i, last_used_index, NrHeightBins
 
     i = no_dd_start-1
 
     ! 6.1 set descriptors
 
-    ! ----------------------------------
-    ! GEO
-    ! ----------------------------------
-    i=i+1;   ktdlst( i )=017002 ! ADM data section
-    
-    i=i+1;   ktdlst( i )=017006 ! Geoid separation
-    ! mie
-    i=i+1;   ktdlst( i )=017001 ! ADM reciever channel
-    i=i+1;   ktdlst( i )=102000+(NPROFILE+1) ! replication factor
-    i=i+1;   ktdlst( i )=017003 ! height bin index
-    i=i+1;   ktdlst( i )=331001 ! will be unpacked as:
-                       ! 331004 ! will be unpacked as:
-                       !     207001 increase scale, ref. value and data width
-                       !     005001 latitude, high accuracy
-                       !     006001 longitude, high accuracy
-                       !     207000 undio scale change
-                       ! 017010 ! ADM height bin altitude
-                       ! 005021 ! bearing or azimuth
-                       ! 007021 ! elevation
-                       ! 008065 ! Sun-glint indicator
-    ! rayleigh
-    i=i+1;   ktdlst( i )=017001
-    i=i+1;   ktdlst( i )=102000+(NPROFILE+1)
-    i=i+1;   ktdlst( i )=017003
-    i=i+1;   ktdlst( i )=331001
-
+    last_used_index = i
+    NrHeightBins    = 24
+    call DefDescrListGeolocation(ktdlst,NrHeightBins,last_used_index)
+    i = last_used_index
     ! -----------------------------------
     ! PCD
     ! -----------------------------------
@@ -773,15 +1042,18 @@ contains
   !  #]
   !---------------------------------
   ! 10.0 L1B_bufr_encode
-  subroutine L1B_bufr_encode(L1B_Headers, L1B, isubset, &
-                             workaround, FakeDateTime)
+  subroutine L1B_bufr_encode(L1B_Headers, L1B, isubset, error_flag, &
+                             workaround, FakeDateTime, FakeDate, FakeYear)
     !  #[
     ! arguments
     TYPE(L1B_HDR_DataType), intent(in)  :: L1B_Headers
     TYPE(L1B_BRC_DataType), intent(in)  :: L1B
     integer,                intent(in)  :: isubset
+    integer,                intent(out) :: error_flag
     logical,            optional, intent(in) :: workaround
     TYPE(DateTimeType), optional, intent(in) :: FakeDateTime
+    TYPE(DateTimeType), optional, intent(in) :: FakeDate
+    integer,            optional, intent(in) :: FakeYear
 
     ! 0.0 local variables
 
@@ -804,17 +1076,20 @@ contains
     real(r8_)  :: lat, &
                   lon
 
+    ! init
+    error_flag = no_error
 
     !---------------------------------
     ! 1.0 build L1B observation array (single subset)
 
     ! 1.1 header elements
     call fill_L1B_bufr_header( L1B_Headers, L1B, isubset, &
-             year,month,day,hour,minute, & 
-             lat, lon, FakeDateTime) 
+                               year,month,day,hour,minute, & 
+                               lat, lon, FakeDateTime, FakeDate, FakeYear)
 
     ! 1.2 observation scale
-    call fill_L1B_bufr_data_obs( L1B, isubset, workaround=workaround)
+    call fill_L1B_bufr_data_obs(L1B,isubset,error_flag,workaround=workaround)
+    if (error_flag .ne. no_error) return
 
     ! 1.3 measurement scale
     no_element_offset = (isubset-1) * ktdexp_size & 
@@ -842,9 +1117,6 @@ contains
 
     else
       write(*,*) "Error: L1B_bufr_encode : nmeasurement_max < nmeasurement "
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
-      !call exit(2)
       stop 2
     endif
 
@@ -878,7 +1150,6 @@ contains
   ! 11.0 L1B_bufr_encode_init
   subroutine L1B_bufr_encode_init( nmeasurement )
     !  #[
-
     integer,            intent( in) :: nmeasurement
 
     ! 0.0 local variables
@@ -887,8 +1158,8 @@ contains
 !                  error_flag ! not used
 
 
-    ! 1.0 initialise
-    kdata(1)    = nmeasurement
+    ! 1.0 initialise 
+    kdata(1)    = nmeasurement ! max nr of L1B measurements in this file
     ktdlst(:)   = 0
     ktdlst_size = 0
     ktdexp_size = 0
@@ -936,13 +1207,11 @@ contains
 
     return
   end subroutine L1B_bufr_encode_init
-
   !  #]
   !---------------------------------
   ! 12.0 L1B_bufr_encode_finish
   subroutine L1B_bufr_encode_finish( nsubset, kbufr, kbufr_size )
     !  #[
-
     integer,            intent( in) :: nsubset
     integer,            intent(out) :: kbufr(jbufl)
     integer,            intent(out) :: kbufr_size
@@ -981,10 +1250,7 @@ contains
              ktdexp_size,ktdexp,cnames,cunits,error_flag)
     if(error_flag.gt.0) then
       print*,' ERROR buxdes  ------- ', error_flag
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-      !call exit(2)
     endif
 
     nelements_l1b = NELEMENTS_L1B_HEAD &
@@ -995,10 +1261,7 @@ contains
     if(ktdexp_size /= nelements_l1b) then
       write(*, '(a)'     ) ' L1B EE2BUFR: ERROR unexpected template length '
       write(*, '(a,2i15)' ) ' ktdexp_size /= NELEMENTS_L1B ', ktdexp_size, nelements_l1b
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-      !call exit(2)
     endif
 
 
@@ -1008,12 +1271,13 @@ contains
              ktdlst_size, ktdlst, krdlen, kdata, &
              ktdexp_size, kvals, values, cvals, kbufr_size, kbufr, & 
              error_flag )
+
+! WARNING: the length of the encoded message is returned in words
+! in the kbufr_size variable (not in bytes!!!!)
+
     if(error_flag.gt.0) then
       print*,' ERROR bufren  ------- ', error_flag
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-      !call exit(2)
     endif
 
     if(bufr_test) then
@@ -1023,16 +1287,14 @@ contains
       write(*, '(i15)' ) (kbufr(i),i=1,kbufr_size)
     endif
 
-
     return
   end subroutine L1B_bufr_encode_finish
-
   !  #]
   !---------------------------------
   ! 20.0 fill_L1B_bufr_header
   subroutine fill_L1B_bufr_header( L1B_Headers, L1B, isubset, &
-                year,month,day,hour,minute, &
-                lat, lon, FakeDateTime)
+                                   year,month,day,hour,minute, &
+                                   lat, lon, FakeDateTime, FakeDate, FakeYear)
     !  #[
     ! arguments
     TYPE(L1B_HDR_DataType),  intent(in)  :: L1B_Headers
@@ -1041,6 +1303,8 @@ contains
     integer,             intent(out) :: year,month,day,hour,minute
     real(r8_),           intent(out) :: lat, lon
     TYPE(DateTimeType), optional, intent(in) :: FakeDateTime
+    TYPE(DateTimeType), optional, intent(in) :: FakeDate
+    integer,            optional, intent(in) :: FakeYear
 
     ! local variables
     Type(date_type)        :: date
@@ -1068,8 +1332,17 @@ contains
        date = Get_Date_from_DateTime( FakeDateTime )
        time = Get_Time_from_DateTime( FakeDateTime )
     else
-       date = Get_Date_from_DateTime( L1B%Geoloc_ADS%start_of_obs_datetime )
-       time = Get_Time_from_DateTime( L1B%Geoloc_ADS%start_of_obs_datetime )
+       if (present(FakeDate)) then
+          date = Get_Date_from_DateTime( FakeDate )
+          time = Get_Time_from_DateTime( L1B%Geoloc_ADS%start_of_obs_datetime )
+       else
+          date = Get_Date_from_DateTime( L1B%Geoloc_ADS%start_of_obs_datetime )
+          time = Get_Time_from_DateTime( L1B%Geoloc_ADS%start_of_obs_datetime )
+          if (present(FakeYear)) then
+             ! replace the year, but leave month-day and time info as it is
+             date%year = FakeYear
+          end if
+       end if
     endif
 
     i=i+1;  values( i) = date%year
@@ -1119,89 +1392,35 @@ contains
   !  #]
   !---------------------------------
   ! 21.0 fill_L1B_bufr_data_obs
-  subroutine fill_L1B_bufr_data_obs( L1B, isubset, workaround)
+  subroutine fill_L1B_bufr_data_obs( L1B, isubset, error_flag, workaround)
     !  #[
 
     ! arguments
     TYPE(L1B_BRC_DataType),  intent(in)  :: L1B
     integer,             intent(in)  :: isubset
+    integer,             intent(out) :: error_flag
     logical, optional,   intent(in)  :: workaround
 
 
     ! local variables
-!    Type(date_type)        :: date ! never used
-!    Type(time_type)        :: time ! never used
-
     integer                :: no_start, no_stop
     integer                :: i, iprof, nprof, itrip, ntrip, ifreq, nfreq
-!    character(len=32)      :: string ! never used
-
-    integer                :: iwarn
-
-    real(r8_)              :: tmp_lon
+    integer                :: iwarn, last_used_index, NrHeightBins
 
     ! initialise
+    error_flag = no_error
     no_start = (isubset-1) * ktdexp_size + NELEMENTS_L1B_HEAD + 1
 
     ! map elements
     i = no_start-1
 
     ! GEO
-    i=i+1;  values( i) = BCODE_DATA_GEO
-
-    i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%Geoid_Separation_of_Height_Bin
-
-    i=i+1;  values( i) = BCODE_CHANNEL_MIE
-
-    nprof = size( L1B%Geoloc_ADS%Obs_Geoloc%Mie_Rangebin_Geoloc ) 
-    if ( nprof /= NPROFILE+1 ) then
-      write(*,*) "Error: fill_L1B_bufr_data_obs : Mie unexpected No profiles ", nprof
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
-      stop 2
-      !call exit(2)
-    endif
-
-    ! set top upper bin index=0
-    do iprof=1,nprof
-      i=i+1;  values( i) = iprof-1
-      i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%Mie_Rangebin_Geoloc(iprof)%lat_of_height_bin / DEGREE_SCALE 
-
-      tmp_lon =  L1B%Geoloc_ADS%Obs_Geoloc%Mie_Rangebin_Geoloc(iprof)%lon_of_height_bin / DEGREE_SCALE
-      if ( tmp_lon > DEGREE_REF_LON ) tmp_lon = tmp_lon - 2*DEGREE_REF_LON
-      i=i+1;  values( i) = tmp_lon
-
-      i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%Mie_Rangebin_Geoloc(iprof)%alt_of_height_bin
-      i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%Mie_Rangebin_Geoloc(iprof)%topoc_azim_of_height_bin
-      i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%Mie_Rangebin_Geoloc(iprof)%topoc_elev_of_height_bin
-      i=i+1;  values( i) = code_sun_visibility( L1B%Geoloc_ADS%Obs_Geoloc%Mie_Rangebin_Geoloc(iprof)%Target_to_Sun_Visib_Flag )
-    end do
-
-    i=i+1;  values( i) = BCODE_CHANNEL_RAY
-
-    nprof = size( L1B%Geoloc_ADS%Obs_Geoloc%Rayleigh_Rangebin_Geoloc ) 
-    if ( nprof /= NPROFILE+1 ) then
-      write(*,*) "Error: fill_L1B_bufr_data_obs : Rayleigh unexpected No profiles ", nprof
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
-      stop 2
-      !call exit(2)
-    endif
-
-    ! set top upper bin index=0
-    do iprof=1,nprof
-      i=i+1;  values( i) = iprof-1
-      i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%Rayleigh_Rangebin_Geoloc(iprof)%lat_of_height_bin / DEGREE_SCALE 
-
-      tmp_lon =  L1B%Geoloc_ADS%Obs_Geoloc%Rayleigh_Rangebin_Geoloc(iprof)%lon_of_height_bin / DEGREE_SCALE
-      if ( tmp_lon > DEGREE_REF_LON ) tmp_lon = tmp_lon - 2*DEGREE_REF_LON
-      i=i+1;  values( i) = tmp_lon
-
-      i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%Rayleigh_Rangebin_Geoloc(iprof)%alt_of_height_bin
-      i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%Rayleigh_Rangebin_Geoloc(iprof)%topoc_azim_of_height_bin
-      i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%Rayleigh_Rangebin_Geoloc(iprof)%topoc_elev_of_height_bin
-      i=i+1;  values( i) = code_sun_visibility( L1B%Geoloc_ADS%Obs_Geoloc%Rayleigh_Rangebin_Geoloc(iprof)%Target_to_Sun_Visib_Flag )
-    end do
+    last_used_index = i
+    NrHeightBins    = 24
+    call FillValuesObsGeolocation(values,NrHeightBins,last_used_index, &
+                                  L1B%Geoloc_ADS%Obs_Geoloc,error_flag)
+    if (error_flag .ne. no_error) return
+    i = last_used_index
 
     ! PCD
     i=i+1;  values( i) = BCODE_DATA_PCD
@@ -1209,10 +1428,7 @@ contains
     nprof = size( L1B%PCD_ADS%Observation_PCD%Obs_Alt_Bin_PCD ) 
     if ( nprof /= NPROFILE+1 ) then
       write(*,*) "Error: fill_L1B_bufr_data_obs : PCD unexpected No profiles ", nprof
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-      !call exit(2)
     endif
 
     ! set top upper bin index=0
@@ -1285,10 +1501,7 @@ contains
     nprof = size( L1B%Meas_ADS%Mie_time_delays%bin_layer_integration_time ) 
     if ( nprof /= NPROFILE ) then
       write(*,*) "Error: fill_L1B_bufr_data_obs : Mie Meas unexpected No profiles ", nprof
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-!      call exit(2)
     endif
 
     do iprof=1,nprof
@@ -1303,10 +1516,7 @@ contains
     nprof = size( L1B%Meas_ADS%Rayleigh_time_delays%bin_layer_integration_time ) 
     if ( nprof /= NPROFILE ) then
       write(*,*) "Error: fill_L1B_bufr_data_obs : Rayleigh Meas unexpected No profiles ", nprof
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-      !call exit(2)
     endif
 
     do iprof=1,nprof
@@ -1323,10 +1533,7 @@ contains
     nprof = size( L1B%WV_MDS%Obs_Wind_Profile%Mie_alt_bin_wind_info ) 
     if ( nprof /= NPROFILE ) then
       write(*,*) "Error: fill_L1B_bufr_data_obs : Mie WV unexpected No profiles ", nprof
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-      !call exit(2)
     endif
 
     do iprof=1,nprof
@@ -1342,10 +1549,7 @@ contains
     nprof = size( L1B%WV_MDS%Obs_Wind_Profile%Rayleigh_alt_bin_wind_info ) 
     if ( nprof /= NPROFILE ) then
       write(*,*) "Error: fill_L1B_bufr_data_obs : Rayleigh WV unexpected No profiles ", nprof
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-!      call exit(2)
     endif
 
     do iprof=1,nprof
@@ -1378,18 +1582,15 @@ contains
     i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Kb3
 
     ! Tripod
-    ntrip = size( L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%List_Tripod_Obscur_Corr ) 
+    ntrip = size( L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Tripod_Obscur_Corr ) 
 
     if ( ntrip /= NTRIPOD_CORR ) then
       write(*,*) "Error: fill_L1B_bufr_data_obs : Obs unexpected Dimension Tripod correction ", ntrip
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-!      call exit(2)
     endif
 
     do itrip=1,ntrip
-      i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%List_Tripod_Obscur_Corr(itrip)%Tripod_Obscur_Corr
+      i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Tripod_Obscur_Corr(itrip)
     enddo
 
     ! Response Calibration
@@ -1404,38 +1605,35 @@ contains
             endif
 
     ! -- frequency step
-    nfreq = size( L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res ) 
+    nfreq = size( L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res ) 
 
     if ( nfreq > NFREQUENCY_STEP ) then
       write(*,*) "Error: fill_L1B_bufr_data_obs : Obs Mie unexpected Dimension Frequency step ", nfreq
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-!      call exit(2)
     endif
 
     do ifreq=1,nfreq
-      i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res(ifreq)%Mie_Freq_Step_Res%Freq_Offset
-      i=i+1;  if( L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res(ifreq)%Mie_Freq_Step_Res%Freq_Valid ) then
+      i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(ifreq)%Freq_Offset
+      i=i+1;  if( L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(ifreq)%Freq_Valid ) then
                 values( i)=0
               else
                 values( i)=1
               endif
       i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
-                               List_Mie_Freq_Step_Res(ifreq)%Mie_Freq_Step_Res%Meas_Resp
+                               Mie_Freq_Step_Res(ifreq)%Meas_Resp
       i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
-                               List_Mie_Freq_Step_Res(ifreq)%Mie_Freq_Step_Res%Meas_Err_Mie_Resp
+                               Mie_Freq_Step_Res(ifreq)%Meas_Err_Mie_Resp
       i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
-                               List_Mie_Freq_Step_Res(ifreq)%Mie_Freq_Step_Res%Ref_Pulse_Resp
+                               Mie_Freq_Step_Res(ifreq)%Ref_Pulse_Resp
       i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
-                               List_Mie_Freq_Step_Res(ifreq)%Mie_Freq_Step_Res%Ref_Pulse_Err_Mie_Resp
+                               Mie_Freq_Step_Res(ifreq)%Ref_Pulse_Err_Mie_Resp
 
     enddo
 
     ! -- Mie frequency step padding
     do ifreq=1+nfreq,NFREQUENCY_STEP
       i=i+1;  values( i) = RVIND
-      i=i+1;  values( i) = NVIND
+      i=i+1;  values( i) = NVIND ! check if NVIND really is the missing value to use here
       i=i+1;  values( i) = RVIND
       i=i+1;  values( i) = RVIND
       i=i+1;  values( i) = RVIND
@@ -1464,39 +1662,36 @@ contains
             endif
 
     ! -- frequency step
-    nfreq = size( L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res ) 
+    nfreq = size( L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res ) 
 
     if ( nfreq > NFREQUENCY_STEP ) then
       write(*,*) "Error: fill_L1B_bufr_data_obs : Obs Rayleigh unexpected Dimension Frequency step ", nfreq
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-!      call exit(2)
     endif
 
     do ifreq=1,nfreq
       i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
-                               List_Rayl_Freq_Step_Res(ifreq)%Rayl_Freq_Step_Res%Freq_Offset
-      i=i+1;  if( L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res(ifreq)%Rayl_Freq_Step_Res%Freq_Valid ) then
+                               Rayl_Freq_Step_Res(ifreq)%Freq_Offset
+      i=i+1;  if( L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(ifreq)%Freq_Valid ) then
                 values( i)=0
               else
                 values( i)=1
               endif
       i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
-                               List_Rayl_Freq_Step_Res(ifreq)%Rayl_Freq_Step_Res%Meas_Resp
+                               Rayl_Freq_Step_Res(ifreq)%Meas_Resp
       i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
-                               List_Rayl_Freq_Step_Res(ifreq)%Rayl_Freq_Step_Res%Meas_Err_Rayl_Resp
+                               Rayl_Freq_Step_Res(ifreq)%Meas_Err_Rayl_Resp
       i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
-                               List_Rayl_Freq_Step_Res(ifreq)%Rayl_Freq_Step_Res%Ref_Pulse_Resp
+                               Rayl_Freq_Step_Res(ifreq)%Ref_Pulse_Resp
       i=i+1;  values( i) = L1B%Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%&
-                               List_Rayl_Freq_Step_Res(ifreq)%Rayl_Freq_Step_Res%Ref_Pulse_Err_Rayl_Resp
+                               Rayl_Freq_Step_Res(ifreq)%Ref_Pulse_Err_Rayl_Resp
 
     enddo
 
     ! -- Rayleigh frequency step padding
     do ifreq=1+nfreq,NFREQUENCY_STEP
       i=i+1;  values( i) = RVIND
-      i=i+1;  values( i) = NVIND
+      i=i+1;  values( i) = NVIND ! check if NVIND really is the missing value to use here
       i=i+1;  values( i) = RVIND
       i=i+1;  values( i) = RVIND
       i=i+1;  values( i) = RVIND
@@ -1590,10 +1785,7 @@ contains
     nprof = size( L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Mie_Rangebin_Geoloc ) 
     if ( nprof /= NPROFILE+1 ) then
       write(*,*) "Error: fill_L1B_bufr_data_meas : Mie unexpected No profiles ", nprof
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-!      call exit(2)
     endif
 
     ! set top upper bin index=0
@@ -1613,10 +1805,7 @@ contains
     nprof = size( L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Rayleigh_Rangebin_Geoloc ) 
     if ( nprof /= NPROFILE+1 ) then
       write(*,*) "Error: fill_L1B_bufr_data_meas : Rayleigh unexpected No profiles ", nprof
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-!      call exit(2)
     endif
 
     ! set top upper bin index=0
@@ -1655,10 +1844,7 @@ contains
     nprof = size( L1B%PCD_ADS%Measurement_PCD(imeas)%Meas_Alt_Bin_PCD ) 
     if ( nprof /= NPROFILE+1 ) then
       write(*,*) "Error: fill_L1B_bufr_data_meas : PCD unexpected No profiles ", nprof
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-!      call exit(2)
     endif
 
     ! set top upper bin index=0
@@ -1756,10 +1942,7 @@ contains
 
     if ( nspec /= NSPECTROMETER ) then
       write(*,*) "Error: fill_L1B_bufr_data_meas : Mie Meas unexpected Dimension spectrometer ", nspec
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-!      call exit(2)
     endif
 
     do ispec=1,nspec
@@ -1780,20 +1963,14 @@ contains
     nprof = size( L1B%Meas_ADS%Mie_measurement_data(imeas)%Mie_spectra_alt_bin ) 
     if ( nprof /= NPROFILE+1 ) then
       write(*,*) "Error: fill_L1B_bufr_data_meas : Mie_spectra_alt_bin unexpected No profiles ", nprof
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       STOP 2
-!      call exit(2)
     endif
 
     nspec = size( L1B%Meas_ADS%Mie_measurement_data(imeas)%Mie_spectra_alt_bin(1)%spectrometer_count ) 
 
     if ( nspec /= NSPECTROMETER ) then
       write(*,*) "Error: fill_L1B_bufr_data_meas : Mie_spectra_alt_bin unexpected Dimension spectrometer ", nspec
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       STOP 2
-!      call exit(2)
     endif
 
     do iprof=1,nprof
@@ -1814,10 +1991,7 @@ contains
     nprof = size( L1B%US_MDS%Meas_US(imeas)%Mie ) 
     if ( nprof /= NPROFILE+1 ) then
       write(*,*) "Error: fill_L1B_bufr_data_obs : Mie US unexpected No profiles ", nprof
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-!      call exit(2)
     endif
 
     ! set top upper bin index=0
@@ -1834,10 +2008,7 @@ contains
     nprof = size( L1B%US_MDS%Meas_US(imeas)%Rayleigh ) 
     if ( nprof /= NPROFILE+1 ) then
       write(*,*) "Error: fill_L1B_bufr_data_obs : Rayleigh US unexpected No profiles ", nprof
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-!      call exit(2)
     endif
 
     ! set top upper bin index=0
@@ -1862,10 +2033,7 @@ contains
     nprof = size( L1B%WV_MDS%Meas_Wind_Profile(imeas)%Mie_alt_bin_wind_info )
     if ( nprof /= NPROFILE ) then
       write(*,*) "Error: fill_L1B_bufr_data_obs : Mie WV unexpected No profiles ", nprof
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-!      call exit(2)
     endif
 
     do iprof=1,nprof
@@ -1882,10 +2050,7 @@ contains
     nprof = size( L1B%WV_MDS%Meas_Wind_Profile(imeas)%Rayleigh_alt_bin_wind_info )
     if ( nprof /= NPROFILE ) then
       write(*,*) "Error: fill_L1B_bufr_data_obs : Rayleigh WV unexpected No profiles ", nprof
-      ! exit to leave the code is not Fortran90 !!!!
-      ! The Fortran90 exit commandd only allows leaving do loops.
       stop 2
-!      call exit(2)
     endif
 
     do iprof=1,nprof
@@ -2050,40 +2215,58 @@ contains
   end subroutine fill_one_element
     !  #]
   !---------------------------------
-  ! A.1 code_sun_visible()
+  ! A.1 code/decode sun visibility flag
   function code_sun_visibility(ee_code) result(bufr_code)
     !  #[
-  !
-  ! retrieve code value from
-  ! target_to_sun_visibility_flag
-  !
-  !   sun eclipsed by earth : -1 ==> 0
-  !   sun center visible    : +1 ==> 1
-  !
+    !
+    ! retrieve code value from
+    ! target_to_sun_visibility_flag
+    !
+    !   sun eclipsed by earth : -1 ==> 0
+    !   sun center visible    : +1 ==> 1
+    !   missing:              else ==> 3
+    
     integer(IntAs), intent( in) :: ee_code
-    integer                     :: bufr_code ! result
+    real(r8_)                   :: bufr_code ! result
     ! remark: intent statements are not allowed for function results. JK.
 
-    logical :: error_occurred
-
-    bufr_code = -1
-    error_occurred = .false.
-
     select case (ee_code)
-      case ( -1 )
-         bufr_code =  0
-      case ( +1 )
-         bufr_code =  1
+      case(-1)
+         bufr_code = 0._r8_
+      case(+1)
+         bufr_code = 1._r8_
       case default
-         error_occurred = .true.
+         write(*,*) "Warning: code_sun_visibility UNEXPECTED or missing: ",&
+                    ee_code
+         bufr_code = 3._r8_
     end select
 
-    if (error_occurred) then
-      write(*,*) "Warning: code_sun_visibility UNEXPECTED", ee_code
-      bufr_code = 3
-    end if
-
   end function code_sun_visibility
+  !  #]
+  function decode_sun_visibility(bufr_code) result(ee_code)
+    !  #[
+    !
+    ! retrieve ee code value from bufr
+    ! target_to_sun_visibility_flag
+    !
+    !   sun eclipsed by earth : 0 ==> -1
+    !   sun center visible    : 1 ==> +1
+    !   missing:                3 ==> missing_indicator_IntAs
+
+    real(r8_), intent(in) :: bufr_code
+    integer(IntAs)        :: ee_code   ! result
+
+    select case (nint(bufr_code))
+      case(0)
+         ee_code = -1_IntAs
+      case(1)
+         ee_code = +1_IntAs
+      case default
+         print *,"Warning: decode_sun_visibility missing or unexpected value: ", bufr_code
+         ee_code = missing_indicator_IntAs
+    end select
+
+  end function decode_sun_visibility
   !  #]
   !---------------------------------
   ! A.2 code_wind_bin_quality_flag()
@@ -2177,19 +2360,19 @@ contains
   ! A.4 code_meas_calibration_flag()
   function code_meas_calibration_flag(ee_code) result(bufr_code)
     !  #[
-  !
-  ! retrieve code value from
-  ! Measuremnt_calibration_Flag
-  !
-  ! table 017224 matches EE definition:
-  !
-  !   bit no. ==> description
-  !       0       mean sensitivity within threshold range
-  !       1       error response standard deviation within threshold range
-  !       2       zero frequency response within threshold range
-  !       3       measurement data is monotonic
-  !   all 5       MISSING
-  !
+    !
+    ! retrieve code value from
+    ! Measuremnt_calibration_Flag
+    !
+    ! table 017224 matches EE definition:
+    !
+    !   bit no. ==> description
+    !       0       mean sensitivity within threshold range
+    !       1       error response standard deviation within threshold range
+    !       2       zero frequency response within threshold range
+    !       3       measurement data is monotonic
+    !   all 5       MISSING
+    !
     TYPE(Meas_Calib_Valid_type), intent( in) :: ee_code
     integer                                  :: bufr_code ! result
     ! remark: intent statements are not allowed for function results. JK.
@@ -2234,6 +2417,5 @@ contains
 
   end function code_refp_calibration_flag
   !  #]
-! ----------------------------
-
+  ! ----------------------------
 end module L1B_BufrUtil

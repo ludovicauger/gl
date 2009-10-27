@@ -169,16 +169,17 @@ PROGRAM BUFR_SCREEN
 &     201000, 202126, 007001, 202000, 033060, 033061, 033062, 033063, 033064, &
 &     033065, 101010, 340002 /)
   IF (I__number_of_channels < 100) THEN
-     KTDLST_Out(40:44) = (/ &
-&         104000+I__number_of_channels, 201136, 005042, 201000, 014046 /)
-     KTDLEN_Out = 44
+     KTDLST_Out(40:48) = (/ &
+&         104000+I__number_of_channels, 201136, 005042, 201000, 014046, &
+&         002019, 025051, 101007, 340004 /)
+     KTDLEN_Out = 48
   ELSE
      Num_Hundreds = INT(I__number_of_channels/100)
-     KTDLST_Out(40:46) = (/ &
+     KTDLST_Out(40:50) = (/ &
 &         101000+Num_Hundreds,340003, &
 &         104000+I__number_of_channels-100*Num_Hundreds, 201136, 005042, &
-&         201000, 014046 /)
-     KTDLEN_Out = 46
+&         201000, 014046, 002019, 025051, 101007, 340004 /)
+     KTDLEN_Out = 50
   END IF
   
 ! Some pointers for clarity
@@ -262,8 +263,10 @@ PROGRAM BUFR_SCREEN
          ENDIF
 
          ! Reject if any radiances for first 6000 channels are less than or 
-         ! equal to zero
-         IF (ANY( (VALUES( KEL*(I-1) + BUFR_Channels_Mask(1:6000))) <= 0. )) THEN
+         ! equal to zero or if all radiances are missing
+         IF (ANY( (VALUES( KEL*(I-1) + BUFR_Channels_Mask(1:6000))) <= 0. ) &
+              .OR. ALL( (VALUES( KEL*(I-1) + BUFR_Channels_Mask(1:MaxChans))) &
+              > 1.E20 )) THEN
             Num_Zero = Num_Zero + 1
             CYCLE SubsetLoop
          ENDIF
@@ -321,6 +324,7 @@ PROGRAM BUFR_SCREEN
            Output_Subset(Index_Out:Index_Out+1) = &
                 Input_Subset(Index_In:Index_In+1)
         END DO
+        Output_Subset(Index_Out+2:Index_Out+234) = Input_Subset(17458:17690)
       END DO 
 
       Num_In = Num_In + Number_of_Subsets3

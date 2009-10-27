@@ -92,8 +92,10 @@
 #define IS_REGEX(s, slen)  ( \
 			    ((slen > 2) && (s[0] == '/' && s[slen-1] == '/')) || \
 			    ((slen > 3) && (strnequ(s,"!/",2) && s[slen-1] == '/')) || \
-			    ((slen > 3) && (s[0] == '/' && strnequ(&s[slen-2],"/i",2))) || \
-			    ((slen > 4) && (strnequ(s,"!/",2) && strnequ(&s[slen-2],"/i",2))) \
+			    ((slen > 3) && (strnequ(s,"~/",2) && s[slen-1] == '/')) || \
+			    ((slen > 3) && (s[0] == '/' && strncaseequ(&s[slen-2],"/i",2))) || \
+			    ((slen > 4) && (strnequ(s,"!/",2) && strncaseequ(&s[slen-2],"/i",2))) || \
+			    ((slen > 4) && (strnequ(s,"~/",2) && strncaseequ(&s[slen-2],"/i",2))) \
 			   )
 
 #define ARTIFICIAL_NICKCHAR '\a'
@@ -239,6 +241,12 @@ typedef struct _ODB_Cmd {
   ODB_Tree *node;             /* Pointer to the next expression */
   struct _ODB_Cmd *next;
 } ODB_Cmd;
+
+typedef struct _ODB_Match_t {
+  ODB_Tree *expr;
+  char *formula; /* expression as a character string */
+  ODB_Tree *symexpr; /* formula as a symexpr */
+} ODB_Match_t;
 
 typedef struct selattr_t {
   Boolean distinct;
@@ -595,11 +603,13 @@ extern double ODB_get_define(const char *s);
 
 extern int ODB_copyfile(FILE *fpout, const char *file,
 			const char *start_mark, const char *end_mark,
-			Boolean backslash_dblquote);
+			Boolean backslash_dblquote,
+			Boolean keep_backslash);
 
 extern int ODB_grepfile(FILE *fpout, const char *pattern, const char *file,
 			const char *start_mark, const char *end_mark,
-			Boolean backslash_dblquote);
+			Boolean backslash_dblquote,
+			Boolean keep_backslash);
 
 extern Boolean ODB_fixconv(ODB_Tree *pnode);
 

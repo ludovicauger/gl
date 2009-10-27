@@ -16,8 +16,8 @@ real    (kind=jprb) :: rlimit_sf                     ! snow fraction limit      
 real    (kind=jprb) :: rlimit_an_dep                 ! AN-departure growth limit  []
 real    (kind=jprb) :: rlimit_inc                    ! TCWV increment check limit []
 real    (kind=jprb) :: rlimit_ls                     ! land-sea fraction limit    []
-real    (kind=jprb) :: rlimit_lat                    ! upper sin(latitude) limit  []
-real    (kind=jprb) :: rlimit_sd                     ! search distance limit      [m]
+real    (kind=jprb) :: rlimit_lat_1dv                ! upper sin(latitude) limit  []
+real    (kind=jprb) :: rlimit_sd_1dv                 ! search distance limit      [m]
 real    (kind=jprb) :: rconvergence                  ! convergence target         []
 real    (kind=jprb) :: repsg_max                     ! convergence limit          []
 

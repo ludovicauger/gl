@@ -55,7 +55,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMVCGL  , ONLY : YVCGLEV   ,RCGLEV   ,NVCGLEV
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, &
                           & DOT_PRODUCT, ASSIGNMENT(=)
-USE OML_MOD
+USE OML_MOD, ONLY : OML_MAX_THREADS, OML_MY_THREAD
 
 IMPLICIT NONE
 
@@ -123,34 +123,44 @@ do jm=knits,1,-1
     iblock=(isize-1)/oml_max_threads()+1
     if(isize > 0)then
 !$OMP PARALLEL PRIVATE(ibeg,iend,jk)
-    ibeg=(oml_my_thread()-1)*iblock+1
-    iend=min(isize,oml_my_thread()*iblock)
-    do jk=1,knits-1,2
-      YVCGLEV(ij)%data(ibeg:iend) = YVCGLEV(ij)%data(ibeg:iend) &
-         & + YD_PLANCV(jk  )%data(ibeg:iend) * pv(jk  ,jm) &
-         & + YD_PLANCV(jk+1)%data(ibeg:iend) * pv(jk+1,jm)
-    enddo
-    if(mod(knits,2) /= 0) then
-      YVCGLEV(ij)%data(ibeg:iend) = YVCGLEV(ij)%data(ibeg:iend) &
-         & + YD_PLANCV(knits)%data(ibeg:iend) * pv(knits,jm) 
-    endif
+      ibeg=(oml_my_thread()-1)*iblock+1
+      iend=min(isize,oml_my_thread()*iblock)
+      do jk=1,knits-1,2
+        YVCGLEV(ij)%data(ibeg:iend) = YVCGLEV(ij)%data(ibeg:iend) &
+           & + YD_PLANCV(jk  )%data(ibeg:iend) * pv(jk  ,jm) &
+           & + YD_PLANCV(jk+1)%data(ibeg:iend) * pv(jk+1,jm)
+      enddo
+      if(mod(knits,2) /= 0) then
+        YVCGLEV(ij)%data(ibeg:iend) = YVCGLEV(ij)%data(ibeg:iend) &
+           & + YD_PLANCV(knits)%data(ibeg:iend) * pv(knits,jm) 
+      endif
 !$OMP END PARALLEL
     endif
     call gstats(1239,1)
 
     do jk=1,ij-1
       Z_DLA=DOT_PRODUCT (YVCGLEV(jk),YVCGLEV(ij))
-      call gstats(1865,0)
-      do jj = 1,isize
-        YVCGLEV(ij)%data(jj) = YVCGLEV(ij)%data(jj) - Z_DLA*YVCGLEV(jk)%data(jj)
-      enddo
-      call gstats(1865,1)
+      call gstats(1239,0)
+      if(isize > 0)then
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
+        do jj = 1,isize
+          YVCGLEV(ij)%data(jj) = YVCGLEV(ij)%data(jj) - Z_DLA*YVCGLEV(jk)%data(jj)
+        enddo
+!$OMP END PARALLEL DO
+      endif
+      call gstats(1239,1)
     enddo
 
     Z_DLA=DOT_PRODUCT (YVCGLEV(ij),YVCGLEV(ij))
-    call gstats(1865,0)
-    YVCGLEV(ij)%data = YVCGLEV(ij)%data / sqrt(Z_DLA)
-    call gstats(1865,1)
+    call gstats(1239,0)
+    if(isize > 0)then
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
+      do jj = 1,isize
+        YVCGLEV(ij)%data(jj) = YVCGLEV(ij)%data(jj) / sqrt(Z_DLA)
+      enddo
+!$OMP END PARALLEL DO
+    endif
+    call gstats(1239,1)
   endif
 ENDDO
 

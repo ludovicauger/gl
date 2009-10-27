@@ -13,6 +13,9 @@
 #define ODBCS_TAG_BIND_PARAM             3
 #define ODBCS_TAG_CONNECT                4
 #define ODBCS_TAG_BYEBYE                 5
+#define ODBCS_TAG_TIMEOUT                6
+#define ODBCS_TAG_VERBOSE                7
+#define ODBCS_TAG_FETCHFILE              8
 
 static const char *
 odbcs_tagname[] = {
@@ -21,7 +24,10 @@ odbcs_tagname[] = {
   "EXECUTE_QUERY",
   "BIND_PARAM",
   "CONNECT",
-  "BYEBYE"
+  "BYEBYE",
+  "TIMEOUT",
+  "VERBOSE",
+  "FETCHFILE"
 };
 
 #define ODBCS_MAXTAGS (sizeof(odbcs_tagname)/sizeof(*odbcs_tagname))

@@ -80,7 +80,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "tridia.intfb.h"
+#include "tridia.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('VSPLTRANS',0,ZHOOK_HANDLE)

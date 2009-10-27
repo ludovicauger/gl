@@ -61,14 +61,14 @@ REAL(KIND=JPRB),POINTER:: SP5SVD(:,:)              ! Vertical divergence var.
 REAL(KIND=JPRB),POINTER:: SPGFL(:,:,:)             ! GFL variables.
 REAL(KIND=JPRB),POINTER:: SPQ(:,:)                 ! Specific humidity.
 REAL(KIND=JPRB),POINTER:: SPO3(:,:)                ! Ozone.
-REAL(KIND=JPRB),POINTER:: SPW(:,:)                 ! Liquid water.
-REAL(KIND=JPRB),POINTER:: SPS(:,:)                 ! Ice.
+REAL(KIND=JPRB),POINTER:: SPL(:,:)                 ! Liquid water.
+REAL(KIND=JPRB),POINTER:: SPI(:,:)                 ! Ice.
 
 REAL(KIND=JPRB),POINTER:: SP5GFL(:,:,:)            ! GFL variables.
 REAL(KIND=JPRB),POINTER:: SP5Q(:,:)                ! Specific humidity.
 REAL(KIND=JPRB),POINTER:: SP5O3(:,:)               ! Ozone.
-REAL(KIND=JPRB),POINTER:: SP5W(:,:)                ! Liquid water.
-REAL(KIND=JPRB),POINTER:: SP5S(:,:)                ! Ice.
+REAL(KIND=JPRB),POINTER:: SP5L(:,:)                ! Liquid water.
+REAL(KIND=JPRB),POINTER:: SP5I(:,:)                ! Ice.
 
 ! -   Splitting of the array SPA2
 

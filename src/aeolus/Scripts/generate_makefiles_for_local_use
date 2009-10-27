@@ -1,9 +1,13 @@
-#!/bin/csh
+#!/bin/csh -f
 
 # Written by: J. de Kloe
 
 # Modifications:
 # 01-Nov-2007 J. de Kloe  added an exception for the new external directory
+# 13-Feb-2009 J. de Kloe  removed the exception for the external dir,
+#                         since this script is for our own convenience 
+#                         anyway, and external users will probably never
+#                         use it.
 
 # first create the symlink in the current dir
 ln -sf Makefile.aeolus Makefile
@@ -11,7 +15,7 @@ ln -sf Makefile.aeolus Makefile
 # traverse all subdirs, and make a symlink
 # from Makefile.aeolus to Makefile
 
-set SUBDIRS = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_rpt | grep -v "Matlab_Tools" | grep -v "Test/" | grep -v ee_cfi_software | grep -v TempObjectsDir | grep -v Scripts | grep -v schemas | grep -v external | cut -d/ -f1`
+set SUBDIRS = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_rpt | grep -v "Matlab_Tools" | grep -v "Test/" | grep -v ee_cfi_software | grep -v TempObjectsDir | grep -v Scripts | grep -v schemas | cut -d/ -f1`
 set CurrentDir = `pwd`
 
 foreach SUBDIR (${SUBDIRS})

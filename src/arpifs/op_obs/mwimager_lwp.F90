@@ -1,4 +1,4 @@
-FUNCTION MWIMAGER_LWP( K1D_Y, PTB_OBS, KSENS_ID)
+FUNCTION MWIMAGER_LWP( K1D_Y, PTB_OBS, KSENS_ID, LD_MWAVE)
 
 ! Estimate cloud liquid water path (over oceans only), based on a simple 
 ! regression using the 22v and 37v channels, or nearest equivalents, 
@@ -17,7 +17,9 @@ FUNCTION MWIMAGER_LWP( K1D_Y, PTB_OBS, KSENS_ID)
 ! -------
 
 ! 15-Sept-2007  Alan Geer      Initial version
-
+! 02-Sept-2008  Alan Geer      Add test for RMDI
+! 17-Sept-2008  Alan Geer      Allow use of different coefficients with
+!                              all-sky 4D-Var of mw imagers
 
 USE PARKIND1    , ONLY: JPIM, JPRB
 USE YOMHOOK     , ONLY: LHOOK, DR_HOOK
@@ -29,6 +31,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM), INTENT(IN) :: KSENS_ID ! The sensor ID number (SSMI=6 TMI=17 etc.)
 INTEGER(KIND=JPIM), INTENT(IN) :: K1D_Y    ! Number of channels
 REAL(KIND=JPRB),    INTENT(IN) :: PTB_OBS(K1D_Y) ! TB obs for a single profile. [K]
+LOGICAL,            INTENT(IN) :: LD_MWAVE ! Flag to select mwave-specific coeffs
 REAL(KIND=JPRB)                :: MWIMAGER_LWP   ! Liquid water path [kg m^-2]
 
 TYPE(YCOEFF)    :: YLCOEFF
@@ -39,23 +42,28 @@ IF (LHOOK) CALL DR_HOOK('MWIMAGER_LWP',0,ZHOOK_HANDLE)
 
 MWIMAGER_LWP = 0.0_JPRB
  
-IF ( GET_LWPCOEFF(KSENS_ID, YLCOEFF) ) THEN
+IF ( GET_LWPCOEFF(KSENS_ID, YLCOEFF, LD_MWAVE) ) THEN
 
-  ZTB22V = PTB_OBS (YLCOEFF%I22V) + YLCOEFF%ZABIAS
-  ZTB37V = PTB_OBS (YLCOEFF%I37V) + YLCOEFF%ZBBIAS
+  IF( PTB_OBS (YLCOEFF%I22V) /= RMDI .AND. PTB_OBS (YLCOEFF%I37V) /= RMDI ) THEN
 
-  IF (ZTB22V < RTBCONST .AND. ZTB37V < RTBCONST) THEN
+    ZTB22V = PTB_OBS (YLCOEFF%I22V) + YLCOEFF%ZABIAS
+    ZTB37V = PTB_OBS (YLCOEFF%I37V) + YLCOEFF%ZBBIAS
 
-    MWIMAGER_LWP = YLCOEFF%ZCONST + &
-      & YLCOEFF%ZA * LOG(RTBCONST - ZTB22V) - &
-      & YLCOEFF%ZB * LOG(RTBCONST - ZTB37V)
+    IF (ZTB22V < RTBCONST .AND. ZTB37V < RTBCONST) THEN
 
+      MWIMAGER_LWP = YLCOEFF%ZCONST + &
+        & YLCOEFF%ZA * LOG(RTBCONST - ZTB22V) - &
+        & YLCOEFF%ZB * LOG(RTBCONST - ZTB37V)
+
+    ELSE
+
+      ! Regression will fail given excessively high Tb. This might
+      ! still indicate cloud or rain, however.
+      MWIMAGER_LWP = RMDI
+
+    ENDIF
   ELSE
-
-    ! Regression will fail given excessively high Tb. This might
-    ! still indicate cloud or rain, however.
     MWIMAGER_LWP = RMDI
-
   ENDIF
 ELSE
   

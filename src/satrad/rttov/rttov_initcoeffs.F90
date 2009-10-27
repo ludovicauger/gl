@@ -224,6 +224,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_INITCOEFFS',1_jpim,ZHOOK_HANDLE)
      Allocate ( coef % to3star ( coef % nlevels ), stat= alloc_status(4))
      Allocate ( coef % wstar   ( coef % nlevels ), stat= alloc_status(5))
      Allocate ( coef % ostar   ( coef % nlevels ), stat= alloc_status(6))
+     Allocate ( coef % co2star   ( coef % nlevels ), stat= alloc_status(7))
      If( Any(alloc_status /= 0) ) Then
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "allocation of specific RTTOV7 arrays")' )

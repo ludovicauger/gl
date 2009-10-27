@@ -89,6 +89,8 @@ INTEGER(KIND=JPIM)  :: channel_scale_factor(Max_size_of_csf)
 !   Local variable
 
 INTEGER(KIND=JPIM), PARAMETER      :: MaxChans = 8461
+INTEGER(KIND=JPIM), PARAMETER      :: NumAVHRRChans = 6
+INTEGER(KIND=JPIM), PARAMETER      :: NumAVHRRClusters = 7
 
 REAL(KIND=JPRB), parameter         :: eps=1.0E-6_JPRB
 
@@ -98,8 +100,15 @@ REAL(KIND=JPRB), PARAMETER         :: plcon1 = 1.1910659E-10_JPRB
 ! second plank constant K/cm^-1
 REAL(Kind=jprb), PARAMETER         :: plcon2 = 1.438833_JPRB         
 
+REAL(KIND=JPRB)  :: AVHRR_Mean(NumAVHRRChans, NumAVHRRClusters)
+REAL(KIND=JPRB)  :: AVHRR_StdDev(NumAVHRRChans, NumAVHRRClusters)
+REAL(KIND=JPRB)  :: Total_AVHRR_Mean(NumAVHRRChans)
+REAL(KIND=JPRB)  :: Total_AVHRR_StdDev(NumAVHRRChans)
+REAL(KIND=JPRB)  :: Cluster_Fraction(NumAVHRRClusters)
+
 
 INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,j,k,iy,iz,ichan
+INTEGER(KIND=JPIM)                 :: imax_cluster, num_clusters 
 INTEGER(KIND=JPIM)                 :: ierr, ios
 INTEGER(KIND=JPIM)                 :: ibst
 INTEGER(KIND=JPIM)                 :: ik
@@ -120,6 +129,8 @@ REAL(KIND=JPRB)                    :: Wavenumber
 REAL(KIND=JPRB)                    :: Planck_Coeffs_1(MaxChans)
 REAL(KIND=JPRB)                    :: Planck_Coeffs_2(MaxChans)
 REAL(KIND=JPRB)                    :: Radiance
+REAL(KIND=JPRB)                    :: sumsq
+REAL(KIND=JPRB)                    :: max_cluster
 
 INTEGER(KIND=JPIM)                 :: ikel
 INTEGER(KIND=JPIM)                 :: iikel
@@ -210,7 +221,7 @@ INTEGER(KIND=JPIM)                                :: sequence_number, entry_numb
 INTEGER(KIND=JPIM)                                :: start,inc
 
 character(len=256), dimension(:), allocatable :: csgn
-LOGICAL                                           :: found
+LOGICAL                                           :: found, found_avhrr
 
 ! subroutine arguments
 
@@ -499,6 +510,13 @@ if(ksec1(7) == 240) then
 
   end select
 ENDIF
+
+#ifdef BOM
+  Do K = 1, KSUP(5)
+    If (KTDEXP(K) == 31002) Exit
+  End Do
+  number_of_levels = my_nint(values(k))
+#endif
 
 !-- Create poolno=pool_number
 
@@ -923,7 +941,13 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     select case( my_nint(vals(i_002019)))
     case ( 221 )
 !           iasi  8461 channels
+#ifdef BOM
+      start=63
+      inc = 1
+      f_inc = 0
+#else
       start=62
+#endif
       f_start=f_001032+1
     case default
       print*,'Unexpected satellite instrument type.'
@@ -937,8 +961,12 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 !     ------------------------
 
   entry_number=0
-  do k=1,MaxChans !number_of_levels
+  ChannelLoop: do k=1,MaxChans !number_of_levels
 
+#ifdef BOM
+        start = start + 2
+        if (feedback) f_start = f_start + 2
+#else
     if( ksec1(7) == 240 )then
 
       select case( my_nint(vals(i_002019)))
@@ -954,11 +982,15 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       end select
 
     ENDIF
+#endif
 
     B_index = 0
 
     do iy=start,start+inc
       do ix=1,size(B_list)
+        ! Exit out of the channel loop if a satellite instrument descriptor is
+        ! found (should be AVHRR)
+        if(kboxr(iy) == 002019) Exit ChannelLoop
         if(kboxr(iy) == B_list(ix)) then
           B_index(ix)=iy
           if(B_list(ix) == 005042 ) i_005042=B_index(ix)
@@ -1033,6 +1065,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
            
         body(jobs,j_press_rl)=-nvind
         body(jobs,j_obsvalue)=-nvind
+
         do iy=1,size_of_csf
            if(vals(i_005042) /= rvind) then
            chan = my_nint(vals(i_005042))
@@ -1142,8 +1175,109 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
     ENDDO   ! 1 to number of variables
 
-  ENDDO   ! 1 to number of levels
+ ENDDO ChannelLoop   ! 1 to number of levels
 
+found_avhrr=.false.
+
+do iy=1,kbox
+if(kboxr(iy) == 002019) then
+   if(nint(vals(iy)) == 591) then
+!     AVHRR/3 found
+      found_avhrr=.true.
+      exit
+   end if
+end if
+end do
+
+atovs(iobs,idx_atovs%l_avhrr_num_clusters) = rvind
+atovs(iobs,idx_atovs%l_avhrr_max_cluster) =  rvind
+atovs(iobs,idx_atovs%l_avhrr_mean_vis) =  rvind
+atovs(iobs,idx_atovs%l_avhrr_stddev_vis) =  rvind
+atovs(iobs,idx_atovs%l_avhrr_mean_ir) =  rvind
+atovs(iobs,idx_atovs%l_avhrr_stddev_ir) =  rvind
+atovs(iobs,idx_atovs%l_avhrr_warmest_cluster_ir) = rvind
+atovs(iobs,idx_atovs%l_avhrr_coldest_cluster_ir) = rvind
+atovs(iobs,idx_atovs%l_avhrr_largest_cluster_ir) = rvind
+
+if (found_avhrr) then
+
+   cluster_fraction(:)=0.0
+   max_cluster = 0
+ 
+   ClusterLoop: do k=1,NumAVHRRClusters
+    
+      do while(kboxr(iy) /= 0025085) ! Find cluster fraction
+         iy =iy + 1
+      end do
+      
+      cluster_fraction(k)= vals(iy)
+
+      if (cluster_fraction(k) > max_cluster) imax_cluster = k 
+
+      do ichan = 1,NumAVHRRChans
+         
+         if (nint(vals(iy+1)) /= ichan) then
+            WRITE(*,*) 'Unexpected AVHRR channel number: ', ichan, &
+                 nint(vals(iy+1))
+            cluster_fraction(:)=0. ! Causes all AVHRR ODB variables to be RMDI
+            EXIT ClusterLoop
+         endif
+         
+         ! The value 5 below is a unit conversion:
+         avhrr_mean(ichan,k)   = vals(iy+3)*10**(5.-vals(iy+2))
+         avhrr_stddev(ichan,k) = vals(iy+5)*10**(5.-vals(iy+4))
+
+         iy = iy + 5
+      enddo
+
+   enddo ClusterLoop
+   
+   IF (SUM(cluster_fraction(:)) > eps) THEN
+      cluster_fraction(:) = cluster_fraction(:)/SUM(cluster_fraction(:))
+
+      ! As some clusters can have zero size due to rounding errors, use the
+      ! number of non-zero channel 5 mean radiances to count them.
+      num_clusters = COUNT(avhrr_mean(5,:) > eps)
+
+      do ichan=1,NumAVHRRChans
+         if (ANY(ABS(avhrr_mean(ichan,:)) > 1.e10) .OR. &
+              ANY(ABS(avhrr_stddev(ichan,:)) > 1.e10)) THEN
+            total_avhrr_mean(ichan) = rvind
+            total_avhrr_stddev(ichan) = rvind
+         else
+            sumsq = SUM(cluster_fraction(:)*(avhrr_stddev(ichan,:)**2 + &
+                 avhrr_mean(ichan,:)**2 ))
+            total_avhrr_mean(ichan) = &
+                 SUM(cluster_fraction(:)*avhrr_mean(ichan,:))
+            total_avhrr_stddev(ichan) = sumsq - total_avhrr_mean(ichan)**2
+            if (total_avhrr_stddev(ichan) < 0.) THEN
+               total_avhrr_stddev(ichan) = 0.0
+            else
+               total_avhrr_stddev(ichan) = SQRT(total_avhrr_stddev(ichan))
+            endif
+         endif
+      end do
+      
+      atovs(iobs,idx_atovs%l_avhrr_num_clusters) = num_clusters
+      atovs(iobs,idx_atovs%l_avhrr_max_cluster) = MAXVAL(cluster_fraction(:))
+      atovs(iobs,idx_atovs%l_avhrr_mean_vis) = total_avhrr_mean(1)
+      atovs(iobs,idx_atovs%l_avhrr_stddev_vis) = total_avhrr_stddev(1)
+      atovs(iobs,idx_atovs%l_avhrr_mean_ir) = total_avhrr_mean(5)
+      atovs(iobs,idx_atovs%l_avhrr_stddev_ir) = total_avhrr_stddev(5)
+      atovs(iobs,idx_atovs%l_avhrr_warmest_cluster_ir) = &
+           & MAXVAL(avhrr_mean(5,:),MASK=(avhrr_mean(5,:) < 1.e10))
+      atovs(iobs,idx_atovs%l_avhrr_coldest_cluster_ir) = &
+           & MINVAL(avhrr_mean(5,:),MASK=((avhrr_mean(5,:) < 1.e10) &
+           & .AND. (avhrr_mean(5,:) > 0.0)))
+      if (avhrr_mean(5,imax_cluster) > 1.e10) then
+         atovs(iobs,idx_atovs%l_avhrr_largest_cluster_ir) = rvind
+      else
+         atovs(iobs,idx_atovs%l_avhrr_largest_cluster_ir) = &
+              avhrr_mean(5,imax_cluster)
+      end if
+   END IF
+
+end if
 
 !     Update body length
 

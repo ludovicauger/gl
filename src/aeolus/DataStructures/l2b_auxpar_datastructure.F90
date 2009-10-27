@@ -19,6 +19,13 @@ module L2B_AuxPar_DataStructure
   !     11-Dec-2007 D. Tan     Comment out check_length_xml_item twice
   !     17-Dec-2007 J. de Kloe implemented unit checking for Mie Core pars
   !     16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !     03-Jul-2008 J. de Kloe added ZWC_Params_Type
+  !     17-Jul-2008 J. de Kloe added a pair of REALACC commands in the
+  !                            ZWC_Params ascii write routine
+  !     01-Oct-2008 J. de Kloe make a few string truncations 
+  !                            explicit to avoid warnings with gfortran
+  !     28-Nov-2008 J. de Kloe added Scat_Ratio_One_If_No_Mie choice 
+  !                            for the Scat_Ratio_Method
   !
   !  #]
   !  #[ modules used
@@ -102,7 +109,6 @@ module L2B_AuxPar_DataStructure
      integer(IntAuc) :: Classification_Type_Rayleigh
      TYPE(Threshold_Type), dimension(:), pointer :: Threshold_BackscatterRatio
      TYPE(Threshold_Type), dimension(:), pointer :: Threshold_Extinction
-     ! spare 1000 bytes
   END TYPE Classification_Params_type
 
   ! allowed enum values for Classification_Type_Mie/Rayleigh
@@ -137,7 +143,6 @@ module L2B_AuxPar_DataStructure
   TYPE Optical_Properties_Params_type
      integer(IntAuc) :: ScatRatio_Method
      integer(IntAuc) :: ScatRatio_Method2
-     ! spare 1000 bytes
   END TYPE Optical_Properties_Params_type
 
   ! allowed enum values for ScatRatio_Method and ScatRatio_Method2
@@ -152,13 +157,15 @@ module L2B_AuxPar_DataStructure
   integer(IntAuc), parameter :: Scat_Ratio_from_MieRayl  = 2
   ! calc. the value by assuming a backscatter to extinction ratio for aerosols
   integer(IntAuc), parameter :: Scat_Ratio_from_RaylOnly = 3
+  ! assume 1 if we have no Mie rangebin for this Rayleigh rangebin
+  integer(IntAuc), parameter :: Scat_Ratio_One_If_No_Mie = 4
+  
   ! dont use the fall-back option
   integer(IntAuc), parameter :: Scat_Ratio_Dont_Use      = 99
 
   TYPE Error_Quantifier_Params_type
      integer(IntAuc) :: ErrorQuantMethod_Mie
      integer(IntAuc) :: ErrorQuantMethod_Rayleigh
-     ! spare 1000 bytes
   END TYPE Error_Quantifier_Params_type
 
   ! allowed enum values for ErrorQuantMethod_Mie
@@ -232,7 +239,6 @@ module L2B_AuxPar_DataStructure
 
   TYPE RBC_Algorithm_Params_type
      logical :: Do_Mie_Decontamination
-     ! spare 100 bytes
   END TYPE RBC_Algorithm_Params_type
 
   TYPE AMD_Matchup_Params_type
@@ -258,6 +264,40 @@ module L2B_AuxPar_DataStructure
   integer(IntAuc), parameter :: CLM_Matchup_Dummy             = 1
   integer(IntAuc), parameter :: CLM_Matchup_Nearest_Neighbour = 2
 
+  ! parameters related to the handling of the zero wind correction
+  TYPE ZWC_Params_Type
+     !                     1234567890123456789012345678901
+     ! if these are true, the values from the L1B product file
+     ! will be used, if they are false, the numbers specified
+     ! below are used.
+     integer(IntAuc)    :: ZWC_scheme_Mie         ! switch
+     integer(IntAuc)    :: ZWC_scheme_Rayleigh    ! switch
+     ! needed for Mie processing
+     real(FAdoxy)       :: mie_ground_corr_weighting       ! factor
+     real(FAdoxy)       :: mie_HBE_ground_corr_weighting   ! factor
+     ! needed for Rayleigh processing
+     real(FAdoxy)       :: rayleigh_ground_corr_weighting  ! factor
+     real(FAdoxy)       :: rayl_HBE_ground_corr_weighting  ! factor
+     real(FAdoxy)       :: mie_rayl_ground_corr_weighting  ! factor
+     real(FAdoxy)       :: mie_rayl_HBE_ground_corr_wghtng ! factor
+     real(FAdoxy)       :: mie_rayl_ground_corr_offset     ! [m/s]
+  END TYPE ZWC_Params_Type
+
+  ! possible values for the ZWC_scheme_* switches are:
+
+  ! for initialising only
+  integer(IntAuc), parameter :: ZWC_scheme_undefined = -1
+  ! apply the Mie/Rayleigh_Channel_Total_Zero_Wind_Correction
+  ! numbers as reported in the L1B product (GWD ADS)
+  integer(IntAuc), parameter :: ZWC_scheme_use_total_L1B_corr = 1
+  ! use the weighting factors as reported in the L1B product (GWD ADS)
+  ! to calculate the corrections (should yield the same result as the
+  ! previous scheme)
+  integer(IntAuc), parameter :: ZWC_scheme_copy_L1B_settings = 2
+  ! use the weighting parameters defined in the L2B Aux Par file
+  ! to calculate the corrections
+  integer(IntAuc), parameter :: ZWC_scheme_use_L2B_settings = 3
+
   TYPE WVM_Params_Type
      character(len=WVM_maxlen_File_Type)      :: File_Type
      ! shouldn't the next item be in a Sph_Default_Fields section ???
@@ -265,9 +305,6 @@ module L2B_AuxPar_DataStructure
      real(FAdoxy)       :: Warmup_Pulse_Min_Height ! [m]
      real(FAdoxy)       :: Rangebin_Mismatch_Tolerance ! [m]
      logical            :: Line_of_Sight_Wind_Flag
-     real(FAdoxy)       :: Mie_GroundCorr_WeightingFactor
-     real(FAdoxy)       :: Rayl_GroundCorr_WeightingFactor
-     !                     1234567890123456789012345678901
      integer(IntAs)     :: N_Obs_Mie_Max
      integer(IntAs)     :: N_Obs_Rayleigh_Max
      TYPE(Classification_Params_type)     :: Classification_Params
@@ -277,7 +314,7 @@ module L2B_AuxPar_DataStructure
      TYPE(RBC_Algorithm_Params_type)      :: RBC_Algorithm_Params
      TYPE(AMD_Matchup_Params_type)        :: AMD_Matchup_Params
      TYPE(CLM_Matchup_Params_type)        :: CLM_Matchup_Params
-     ! spare 500 bytes
+     TYPE(ZWC_Params_Type)                :: ZWC_Params
   END TYPE WVM_Params_Type
 
   character(len=*), parameter :: unit_Warmup_Pulse_Min_Height = "m"
@@ -310,7 +347,6 @@ module L2B_AuxPar_DataStructure
      integer(IntAl) :: L1B_Rayl_Invalid_Meas_Thresh
      integer(IntAl) :: L1B_Rayl_InvalidRefPulsesThresh
      !                 1234567890123456789012345678901
-     ! spare 1000 bytes
   END TYPE L1B_Obs_Scr_Params_type
 
   ! use a common unit for all frequency related parameters
@@ -339,7 +375,6 @@ module L2B_AuxPar_DataStructure
      integer(IntAs) :: Max_Signal_Derivative           ! [PixelLevel]
      integer(IntAs) :: Pixel_Saturation_Thresh         ! [PixelLevel]
      !                 1234567890123456789012345678901
-     ! spare 1000 bytes
   END TYPE L1B_Mie_Meas_Scr_Params_type
 
   ! the next 2 are defined above, just below L1B_Obs_Scr_Params_type
@@ -372,7 +407,6 @@ module L2B_AuxPar_DataStructure
      real(FAdoxy)   :: Rayl_Ground_Bin_ThicknessThresh ! [m]
      integer(IntAs) :: Pixel_Saturation_Thresh         ! [PixelLevel]
      !                 1234567890123456789012345678901
-     ! spare 1000 bytes
   END TYPE L1B_Rayl_Meas_Scr_Params_type
 
   ! the next 2 are defined above, just below L1B_Obs_Scr_Params_type
@@ -398,7 +432,6 @@ module L2B_AuxPar_DataStructure
      real(FAdoxy) :: L2B_AMD_p_max                  ! [Pa]
      real(FAdoxy) :: L2B_AMD_T_min                  ! [K]
      real(FAdoxy) :: L2B_AMD_T_max                  ! [K]
-     ! spare 1000 bytes
   END TYPE L2B_AMD_Screening_Params_type
 
   character(len=*), parameter :: unit_L2B_AMD_p        = "Pa"
@@ -579,7 +612,7 @@ contains
 !         FH_maxlen_file_class,"Get_FH_Def_Flds_from_xml_tree")
 !   Use of check_length_xml_item disabled 11/12/07 while File_Class is obsolete.
 !   TODO: review.
-    FH_Default_Fields%File_Class = text
+    FH_Default_Fields%File_Class = text(1:FH_maxlen_file_class)
 
     path = trim(xml_path)//"/File_Version"
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -704,7 +737,7 @@ contains
 !         MPH_maxlen_proc_center,"Get_MPH_Def_Flds_from_xml_tree")
 !   Use of check_length_xml_item disabled 11/12/07 while Proc_Center is obsolete.
 !   TODO: review.
-    MPH_Default_Fields%Proc_Center = text
+    MPH_Default_Fields%Proc_Center = text(1:MPH_maxlen_proc_center)
 
     return
 
@@ -1051,8 +1084,6 @@ contains
 
     END DO
 
-    ! spare 1000 bytes
-
     return
 
 998 call logmsg(log_error,"ERROR in Get_Class_Params_from_xml_tree():"//&
@@ -1098,6 +1129,8 @@ contains
        Scat_Ratio_Method_Text = "Scat_Ratio_from_MieRayl"
     case(Scat_Ratio_from_RaylOnly)
        Scat_Ratio_Method_Text = "Scat_Ratio_from_RaylOnly"
+    case(Scat_Ratio_One_If_No_Mie)
+       Scat_Ratio_Method_Text = "Scat_Ratio_One_If_No_Mie"
     case(Scat_Ratio_Dont_Use)
        Scat_Ratio_Method_Text = "Scat_Ratio_Dont_Use"
     case default
@@ -1136,6 +1169,8 @@ contains
        Scat_Ratio_Method = Scat_Ratio_from_MieRayl
     case("Scat_Ratio_from_RaylOnly")
        Scat_Ratio_Method = Scat_Ratio_from_RaylOnly
+    case("Scat_Ratio_One_If_No_Mie")
+       Scat_Ratio_Method = Scat_Ratio_One_If_No_Mie
     case("Scat_Ratio_Dont_Use")
        Scat_Ratio_Method = Scat_Ratio_Dont_Use
     case default
@@ -1224,8 +1259,6 @@ contains
     call Get_Scat_Ratio_Method_Code(text,&
          Optical_Properties_Params%ScatRatio_Method2,error_flag)
     IF (error_flag .ne. no_error) return
-
-    ! spare 1000 bytes
 
     return
 
@@ -1444,8 +1477,6 @@ contains
     call Get_ErrorQuantMethodRayl_Code(text,&
          Error_Quantifier_Params%ErrorQuantMethod_Rayleigh,error_flag)
     IF (error_flag .ne. no_error) return
-
-    ! spare 1000 bytes
 
     return
 
@@ -2010,8 +2041,6 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Do_Mie_Decontamination = "//trim(txt)
 
-    ! 500 spare bytes
-
     return
 
 999 call logmsg(log_error,"ERROR in AsciiWrite_RBC_Algorithm_Params "//&
@@ -2280,6 +2309,231 @@ contains
   end subroutine Get_CLMMatchupPars_fr_xml_tree
     !  #]
   !-----------------------------------------------------
+  subroutine Init_ZWC_Params(ZWC_Params)
+    !  #[
+    TYPE(ZWC_Params_type), intent(out) :: ZWC_Params
+
+    ZWC_Params%ZWC_scheme_Mie                  = ZWC_scheme_undefined
+    ZWC_Params%ZWC_scheme_Rayleigh             = ZWC_scheme_undefined
+    ZWC_Params%mie_ground_corr_weighting       = missing_indicator_FAdoxy
+    ZWC_Params%mie_HBE_ground_corr_weighting   = missing_indicator_FAdoxy
+    ZWC_Params%rayleigh_ground_corr_weighting  = missing_indicator_FAdoxy
+    ZWC_Params%rayl_HBE_ground_corr_weighting  = missing_indicator_FAdoxy
+    ZWC_Params%mie_rayl_ground_corr_weighting  = missing_indicator_FAdoxy
+    ZWC_Params%mie_rayl_HBE_ground_corr_wghtng = missing_indicator_FAdoxy
+    ZWC_Params%mie_rayl_ground_corr_offset     = missing_indicator_FAdoxy
+
+  end subroutine Init_ZWC_Params
+    !  #]
+  subroutine AsciiWrite_ZWC_Params(ZWC_Params, &
+                                   fileunit, prefix, error_flag)
+    !  #[
+    TYPE(ZWC_Params_type), intent(in)  :: ZWC_Params
+    integer,          intent(in)  :: fileunit
+    character(len=*), intent(in)  :: prefix
+    integer,          intent(out) :: error_flag
+
+    ! local variables
+    character(len=256) :: txt
+    character(len=25)  :: str_FAdoxy
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    select case (ZWC_Params%ZWC_scheme_Mie)
+    case(ZWC_scheme_undefined)
+       txt = "undefined"
+    case(ZWC_scheme_use_total_L1B_corr)
+       txt = "use total L1B correction"
+    case(ZWC_scheme_copy_L1B_settings)
+       txt = "copy L1B settings"
+    case(ZWC_scheme_use_L2B_settings)
+       txt = "use L2B settings"
+    case default
+       txt = "undefined scheme (this should never happen!"
+    end select
+
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%ZWC_scheme_Mie                  = "//trim(txt)
+
+    select case (ZWC_Params%ZWC_scheme_Rayleigh)
+    case(ZWC_scheme_undefined)
+       txt = "undefined"
+    case(ZWC_scheme_use_total_L1B_corr)
+       txt = "use total L1B correction"
+    case(ZWC_scheme_copy_L1B_settings)
+       txt = "copy L1B settings"
+    case(ZWC_scheme_use_L2B_settings)
+       txt = "use L2B settings"
+    case default
+       txt = "undefined scheme (this should never happen!"
+    end select
+
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%ZWC_scheme_Rayleigh             = "//trim(txt)
+
+    call SetFAdoFull_or_Missing(ZWC_Params%mie_ground_corr_weighting,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%mie_ground_corr_weighting       = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(ZWC_Params%mie_HBE_ground_corr_weighting,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%mie_HBE_ground_corr_weighting   = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(ZWC_Params%rayleigh_ground_corr_weighting,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%rayleigh_ground_corr_weighting  = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(ZWC_Params%rayl_HBE_ground_corr_weighting,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%rayl_HBE_ground_corr_weighting  = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(ZWC_Params%mie_rayl_ground_corr_weighting,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%mie_rayl_ground_corr_weighting  = "//trim(str_FAdoxy)
+
+
+    call SetFAdoFull_or_Missing(ZWC_Params%mie_rayl_HBE_ground_corr_wghtng,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%mie_rayl_HBE_ground_corr_wghtng = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(ZWC_Params%mie_rayl_ground_corr_offset,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%mie_rayl_ground_corr_offset     = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_ZWC_Params "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_ZWC_Params
+    !  #]
+  subroutine Get_ZWC_Params_from_xml_tree(xml_tree, xml_path, &
+                                          ZWC_Params, error_flag)
+    !  #[
+    TYPE(xml_node_type),   pointer     :: xml_tree
+    character(len=*),      intent(in)  :: xml_path
+    TYPE(ZWC_Params_Type), intent(out) :: ZWC_Params
+    integer,               intent(out) :: error_flag
+
+    ! local variables
+    character(len=max_str_len)  :: path
+    character(len=max_str_len)  :: text
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. associated(xml_tree)) THEN
+       call logmsg(log_error,"ERROR in Get_ZWC_Params_from_xml_tree():"//&
+            "the pointer xml_tree seems not associated !!!")
+       error_flag = error_programming
+       return
+    END IF
+
+    !------------------------------
+    ! copying the ZWC_Params XML elements
+    !------------------------------
+
+    path = trim(xml_path)//"/ZWC_Scheme_Mie"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    select case(trim(text))
+    case("ZWC_scheme_use_total_L1B_correction") 
+       ZWC_Params%ZWC_scheme_Mie = ZWC_scheme_use_total_L1B_corr
+    case("ZWC_scheme_copy_L1B_settings") 
+       ZWC_Params%ZWC_scheme_Mie = ZWC_scheme_copy_L1B_settings
+    case("ZWC_scheme_use_L2B_settings") 
+       ZWC_Params%ZWC_scheme_Mie = ZWC_scheme_use_L2B_settings
+    case default
+       call logmsg(log_error,"ERROR in Get_ZWC_Params_from_xml_tree():"//&
+            "expected a value ZWC_scheme_use_total_L1B_correction, "//&
+            "ZWC_scheme_copy_L1B_settings, or ZWC_scheme_use_L2B_settings, "//&
+            "but detected a value ["//&
+            trim(text)//"] for item ["//trim(path)//&
+            "]. Note that case is important for tagnames!")
+       error_flag = error_reading_file
+       return
+    end select
+
+    path = trim(xml_path)//"/ZWC_Scheme_Rayleigh"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    select case(trim(text))
+    case("ZWC_scheme_use_total_L1B_correction") 
+       ZWC_Params%ZWC_scheme_Rayleigh = ZWC_scheme_use_total_L1B_corr
+    case("ZWC_scheme_copy_L1B_settings") 
+       ZWC_Params%ZWC_scheme_Rayleigh = ZWC_scheme_copy_L1B_settings
+    case("ZWC_scheme_use_L2B_settings") 
+       ZWC_Params%ZWC_scheme_Rayleigh = ZWC_scheme_use_L2B_settings
+    case default
+       call logmsg(log_error,"ERROR in Get_ZWC_Params_from_xml_tree():"//&
+            "expected a value ZWC_scheme_use_total_L1B_correction, "//&
+            "ZWC_scheme_copy_L1B_settings, or ZWC_scheme_use_L2B_settings, "//&
+            "but detected a value ["//&
+            trim(text)//"] for item ["//trim(path)//&
+            "]. Note that case is important for tagnames!")
+       error_flag = error_reading_file
+       return
+    end select
+
+    path = trim(xml_path)//"/Mie_Ground_Correction_Weighting"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         ZWC_Params%mie_ground_corr_weighting,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Mie_HBE_Ground_Correction_Weighting"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         ZWC_Params%mie_HBE_ground_corr_weighting,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Rayleigh_Ground_Correction_Weighting"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         ZWC_Params%rayleigh_ground_corr_weighting,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Rayleigh_HBE_Ground_Correction_Weighting"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         ZWC_Params%rayl_HBE_ground_corr_weighting,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Mie_Rayleigh_Ground_Correction_Weighting"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         ZWC_Params%mie_rayl_ground_corr_weighting,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Mie_Rayleigh_HBE_Ground_Correction_Weighting"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         ZWC_Params%mie_rayl_HBE_ground_corr_wghtng,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Mie_Rayleigh_Ground_Correction_Offset"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         ZWC_Params%mie_rayl_ground_corr_offset,error_flag,&
+         unit="m/s")
+    IF (error_flag .ne. no_error) return
+
+    return
+
+  end subroutine Get_ZWC_Params_from_xml_tree
+    !  #]
+  !-----------------------------------------------------
   subroutine Init_WVM_Params(WVM_Params)
     !  #[
     TYPE(WVM_Params_Type), intent(out) :: WVM_Params
@@ -2289,8 +2543,6 @@ contains
     WVM_Params%Warmup_Pulse_Min_Height         = missing_indicator_FAdoxy
     WVM_Params%Rangebin_Mismatch_Tolerance     = missing_indicator_FAdoxy
     WVM_Params%Line_of_Sight_Wind_Flag         = .false.
-    WVM_Params%Mie_GroundCorr_WeightingFactor  = missing_indicator_FAdoxy
-    WVM_Params%Rayl_GroundCorr_WeightingFactor = missing_indicator_FAdoxy
     WVM_Params%N_Obs_Mie_Max                   = missing_indicator_IntAs
     WVM_Params%N_Obs_Rayleigh_Max              = missing_indicator_IntAs
 
@@ -2301,6 +2553,7 @@ contains
     call Init_RBC_Algorithm_Params(WVM_Params%RBC_Algorithm_Params)
     call Init_AMD_Matchup_Params(WVM_Params%AMD_Matchup_Params)
     call Init_CLM_Matchup_Params(WVM_Params%CLM_Matchup_Params)
+    call Init_ZWC_Params(WVM_Params%ZWC_Params)
 
   end subroutine Init_WVM_Params
     !  #]
@@ -2361,18 +2614,6 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Line_of_Sight_Wind_Flag         = "//trim(txt)
 
-    call SetFAdoFull_or_Missing(WVM_Params%Mie_GroundCorr_WeightingFactor,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Mie_GroundCorr_WeightingFactor  = "//trim(str_FAdoxy)
-
-    call SetFAdoFull_or_Missing(WVM_Params%Rayl_GroundCorr_WeightingFactor,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Rayl_GroundCorr_WeightingFactor = "//trim(str_FAdoxy)
-
     call SetIntAs_or_Missing(WVM_Params%N_Obs_Mie_Max,str_IntAs,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
@@ -2419,7 +2660,10 @@ contains
          trim(prefix)//"%CLM_Matchup_Params", error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! spare 500 bytes
+    call AsciiWrite_ZWC_Params(&
+         WVM_Params%ZWC_Params,fileunit,&
+         trim(prefix)//"%ZWC_Params", error_flag)
+    IF (error_flag .ne. no_error) return
 
     return
 
@@ -2492,17 +2736,9 @@ contains
        call logmsg(log_error,"ERROR in Get_WVM_Params_from_xml_tree():"//&
             "expected a value True or False, but detected a value ["//&
             trim(text)//"] for item ["//trim(path)//"]")
+       error_flag = error_reading_file
+       return
     end select
-
-    path = trim(xml_path)//"/Mie_Ground_Correction_Weighting_Factor"
-    call GetFAdoxy_from_xml_tree(xml_tree,path,&
-         WVM_Params%Mie_GroundCorr_WeightingFactor,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    path = trim(xml_path)//"/Rayleigh_Ground_Correction_Weighting_Factor"
-    call GetFAdoxy_from_xml_tree(xml_tree,path,&
-         WVM_Params%Rayl_GroundCorr_WeightingFactor,error_flag)
-    IF (error_flag .ne. no_error) return
 
     path = trim(xml_path)//"/N_Obs_Mie_Max"
     call GetIntAs_from_xml_tree(xml_tree,path,&
@@ -2547,6 +2783,11 @@ contains
     call Get_CLMMatchupPars_fr_xml_tree(xml_tree, &
          trim(xml_path)//"/CLM_Matchup_Params", &
          WVM_Params%CLM_Matchup_Params, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Get_ZWC_Params_from_xml_tree(xml_tree, &
+         trim(xml_path)//"/ZWC_Params", &
+         WVM_Params%ZWC_Params, error_flag)
     IF (error_flag .ne. no_error) return
 
     return
@@ -2792,8 +3033,6 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%L1B_Rayl_InvalidRefPulsesThresh = "//&
          trim(str_IntAl)
-
-    ! spare 1000 bytes
 
     return
 
@@ -3158,8 +3397,6 @@ contains
          trim(prefix)//"%Pixel_Saturation_Thresh         = "//&
          trim(str_IntAs)//" ["//unit_Pixel_Saturation_Thresh//"]"
 
-    ! spare 1000 bytes
-
     return
 
 999 call logmsg(log_error,"ERROR in AsciiWrite_L1B_MieMeasScrParams "//&
@@ -3493,8 +3730,6 @@ contains
          trim(prefix)//"%Pixel_Saturation_Thresh         = "//&
          trim(str_IntAs)//" ["//unit_Pixel_Saturation_Thresh//"]"
 
-    ! spare 1000 bytes
-
     return
 
 999 call logmsg(log_error,"ERROR in AsciiWrite_L1BRaylMeasScrParams "//&
@@ -3726,8 +3961,6 @@ contains
     L2B_AMD_Screening_Params%L2B_AMD_T_max = &
          missing_indicator_FAdoxy
 
-    ! spare 1000 bytes
-
   end subroutine Init_L2B_AMD_Screening_Params
     !  #]
   subroutine AsciiWrite_L2B_AMD_Scr_Params(&
@@ -3779,8 +4012,6 @@ contains
          trim(str_FAdoxy)//" ["//unit_L2B_AMD_T//"]"
 
     write(fileunit,"(a)",err=999) "ENDREALACC"
-
-    ! spare 1000 bytes
 
     return
 

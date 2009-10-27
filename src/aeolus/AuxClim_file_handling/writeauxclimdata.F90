@@ -21,7 +21,9 @@ module WriteAuxClimData
   !                           caused by a misunderstanding on L1B side
   !   22-Feb-2008 D. Tan      Change Ref_Doc value
   !   25-Feb-2008 J. de Kloe  corrected filling of mph%ref_doc field
-  !
+  !   12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !   11-Jun-2008 J. de Kloe  phase out verbosity module, and replace all 
+  !                           prints with calls to logmsg()
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -57,23 +59,15 @@ module WriteAuxClimData
                             OpenDirectBinaryFile, CloseDirectBinaryFile, &
                             BigEndian, write_zero_bytes_bin_file, &
                             DirectBinaryIO_fileunit_type
+
+  ! support modules
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
                           error_allocate, &
                           error_writing_file 
-!                          error_opening_file, & ! error_reading_file,&
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE LunManager, only: get_lun, free_lun
   USE Compiler_Features, only: newline
-  USE EE_CFI_Datatypes, only: FAdoxy, IntAd, IntAl
-  ! IntAul, IntAs, IntAus, &
-  ! FAdoxy_to_IntAul, FAdoxy_to_IntAus
-
-  USE EE_CFI_Datatypes, only: DateTimeType!,Construct_KVT_DateTime, &
-!                              SetDateTime, PrintDateTime
-!                              InitDateTime, IncrementDateTime, &
-!                              TestDateTime, &
-!                              DateTime2String, GetCurrentDateTime
+  USE EE_CFI_Datatypes, only: FAdoxy, IntAd, IntAl, DateTimeType
   USE AeolusConstants, only: software_version_L2BP => software_version, &
                              iodd_version_AuxClim, Ref_Doc_AuxCLM
   !  #]  
@@ -84,9 +78,6 @@ module WriteAuxClimData
   ! make all module contents public, unless explicitely stated otherwise
   public
 
-  ! the default verbosity setting is Error (as silent as possible)
-  integer, private, save :: LocalVerbosity = VerbosityError
-
   ! remember the initialisation state of the module
   logical, private, save :: module_is_initialised = .false.
 
@@ -96,26 +87,21 @@ module WriteAuxClimData
   !  #]
 contains
   !---------------------------------
-  subroutine InitWriteAuxClimFileModule(error_flag, ChoosenVerbosity)
+  subroutine InitWriteAuxClimFileModule(standalone_version, error_flag)
     !  #[
-
+    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
-    integer, optional, intent(in)  :: ChoosenVerbosity
 
     error_flag = no_error
 
-    IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
-
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         call print_verbosity_setting(LocalVerbosity,&
-                                      ModuleName="WriteAuxClimData")
-
     call Init_KVT_module()
 
-    call Init_DirectBinaryIO_module(error_flag,FileByteOrder=BigEndian)
+    call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
+                                    standalone_version=standalone_version,&
+                                    error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
-    call Init_XML(error_flag) ! (ChoosenVerbosity=VerbosityReport)
+    call Init_XML(error_flag)
     if (error_flag .ne. no_error) return
 
     module_is_initialised = .true.
@@ -143,25 +129,27 @@ contains
 
     ! check if we have a FH
     IF (.not. associated(AuxClim%FH)) THEN
-       print *,"ERROR in WriteAuxClimFile():"
-       print *,"the AuxClim%FH pointer seems not associated !!!!"
-       print *,"Unable to write this datafile ...."
+       call logmsg(log_error,"ERROR in WriteAuxClimFile(): "//&
+                   "the AuxClim%FH pointer seems not associated !!!! "//&
+                   "Unable to write this datafile ....")
        error_flag = error_programming
        return
     END IF
 
     ! check if we have a MPH
     IF (.not. associated(AuxClim%MPH)) THEN
-       print *,"ERROR in WriteAuxClimFile():"
-       print *,"the AuxClim%MPH pointer seems not associated !!!!"
+       call logmsg(log_error,"ERROR in WriteAuxClimFile(): "//&
+                   "the AuxClim%MPH pointer seems not associated !!!!"//&
+                   "Unable to write this datafile ....")
        error_flag = error_programming
        return
     END IF
 
     ! check if we have a SPH
     IF (.not. associated(AuxClim%SPH)) THEN
-       print *,"ERROR in WriteAuxClimFile():"
-       print *,"the AuxClim%SPH pointer seems not associated !!!!"
+       call logmsg(log_error,"ERROR in WriteAuxClimFile(): "//&
+                   "the AuxClim%SPH pointer seems not associated !!!!"//&
+                   "Unable to write this datafile ....")
        error_flag = error_programming
        return
     END IF
@@ -170,20 +158,18 @@ contains
     filename_hdr = trim(AuxClim%FH%File_Name)//".HDR"
     filename_dbl = trim(AuxClim%FH%File_Name)//".DBL"
 
-    !IF (LocalVerbosity .ge. VerbosityReport) THEN &
-    print *,"filename_hdr = ",trim(filename_hdr)
-    print *,"filename_dbl = ",trim(filename_dbl)
-    !END IF
+    call logmsg(log_debug,"filename_hdr = "//trim(filename_hdr))
+    call logmsg(log_debug,"filename_dbl = "//trim(filename_dbl))
 
     IF (.not. module_is_initialised) THEN
-       print *,"ERROR in subroutine WriteAuxClimFile:"
-       print *,"the WriteAuxClimData module should be initialised before use !"
+       call logmsg(log_error,"ERROR in subroutine WriteAuxClimFile: "//&
+                   "the WriteAuxClimData module should be initialised "//&
+                   "before use !")
        error_flag = error_programming
        return
     END IF
 
-    !IF (LocalVerbosity .ge. VerbosityReport) &
-    print *,"WriteAuxClimFile: Writing AuxClim output file..."
+    call logmsg(log_info,"WriteAuxClimFile: Writing AuxClim output file...")
 
     ! allocate a datastructure to hold the xml data
     ! get a pointer to it, and fill it with the xml root tag pair:
@@ -222,26 +208,12 @@ contains
     call Copy_AuxClim_SPH_to_xml_tree(AuxClim%SPH, path, xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
 
-    print *,'AuxClim%SPH%AuxCLim_DSD%start_of_ds = ', &
-             AuxClim%SPH%AuxClim_DSD%start_of_ds
-
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"WriteAuxClimFile: Writing XML header file ..."
-       print *,trim(filename_hdr)
-    END IF
+    call logmsg(log_debug,"WriteAuxClimFile: Writing XML header file: "//&
+                          trim(filename_hdr))
 
     ! Write the HDR file including FH, MPH, and SPH (with DSD)
     call xml_tree_write(xml_tree, filename_hdr, error_flag)
     IF (error_flag .ne. no_error) return
-
-    !IF (LocalVerbosity .ge. VerbosityReport) THEN
-       !print *,"==================="
-       !print *,"the generated xml tree was successfully written to file"
-       !print *,"==================="
-       !call xml_tree_print(xml_tree, error_flag)
-       !IF (error_flag .ne. no_error) return
-       !print *,"==================="
-    !END IF
 
     call delete_xml_tree(xml_tree,error_flag)
     IF (error_flag .ne. no_error) return
@@ -250,8 +222,7 @@ contains
     call WriteAuxClimtoBinaryFile(AuxClim,filename_dbl,error_flag, &
                                   UseBuffering)
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"WriteAuxClimfile: done writing AuxClim output file"
+    call logmsg(log_info,"WriteAuxClimfile: done writing AuxClim output file")
 
   end subroutine WriteAuxClimFile
     !  #]
@@ -269,10 +240,8 @@ contains
 
     error_flag = no_error
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"WriteAuxClimtoBinaryFile: writing AuxClim data to binary file:"
-       print *,trim(filename_dbl)
-    END IF
+    call logmsg(log_debug,"WriteAuxClimtoBinaryFile: "//&
+                "writing AuxClim data to binary file:"//trim(filename_dbl))
 
     call OpenDirectBinaryFile(filename_dbl,"write",fileunit,error_flag, &
                               UseBuffering)
@@ -289,7 +258,7 @@ contains
 
     return
 
-999 print *,"ABORTING subroutine WriteAuxCLimtoBinaryFile"
+999 call logmsg(log_error,"ABORTING subroutine WriteAuxCLimtoBinaryFile")
     call CloseDirectBinaryFile(fileunit, error_flag)
     return
     
@@ -353,7 +322,7 @@ contains
     !*** set the Fixed Header ***
     allocate(AuxClim%FH,STAT=AllocStatus)
     IF (AllocStatus.ne. 0) THEN
-       print *,"Allocation problem in Fill_AuxClim_Headers"
+       call logmsg(log_error,"Allocation problem in Fill_AuxClim_Headers")
        error_flag = error_allocate
        return
     END IF
@@ -375,12 +344,12 @@ contains
          creator,creator_version,error_flag)
     IF (error_flag .ne. no_error) return
     
-    print *,'Fill_AuxClim_Headers: Filled FH'
+    call logmsg(log_debug,'Fill_AuxClim_Headers: Filled FH')
     
     !*** set the Main Product Header ***
     allocate(AuxClim%MPH,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation problem in Fill_AuxClim_Headers"
+       call logmsg(log_error,"Allocation problem in Fill_AuxClim_Headers")
        error_flag = error_allocate
        return
     END IF
@@ -398,9 +367,7 @@ contains
     ! these are constants for the AuxClim filetype
     ! see L2B IODD V1.0, sec. 5.2
     tot_size      = GetByteSize_AuxClimDataStr_KVT(AuxClim) ! = variable !
-    print *,"tot_size = ",tot_size
     sph_size      = GetByteSize_AuxClim_SPH_KVT() ! = 486
-    print *,"sph_size = ",sph_size
     num_DSD       = 1_IntAl
     num_data_sets = 1_IntAl
 
@@ -411,12 +378,12 @@ contains
                         error_flag)
     IF (error_flag .ne. no_error) return
     
-    print *,'Fill_AuxClim_Headers: Filled MPH'
+    call logmsg(log_debug,'Fill_AuxClim_Headers: Filled MPH')
     
     !*** set the Specific Product Header ***
     allocate(AuxClim%SPH,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation problem in Fill_AuxClim_Headers"
+       call logmsg(log_error,"Allocation problem in Fill_AuxClim_Headers")
        error_flag = error_allocate
        return
     END IF
@@ -430,12 +397,12 @@ contains
                                 SPH_Descriptor,AuxClim_Ref_Name)
     IF (error_flag .ne. no_error) return
     
-    print *,'Fill_AuxClim_Headers: Filled SPH'
+    call logmsg(log_debug,'Fill_AuxClim_Headers: Filled SPH')
     
     !*** set the AuxClim Data Set Descriptor ***
     allocate(AuxClim%SPH%AuxClim_DSD,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation problem in Fill_AuxClim_Headers"
+       call logmsg(log_error,"Allocation problem in Fill_AuxClim_Headers")
        error_flag = error_allocate
        return
     END IF
@@ -448,15 +415,13 @@ contains
     DS_Type    = "A" 
     Ds_Offset  = GetByteSize_MPH_KVT() + &
                  GetByteSize_AuxClim_SPH_KVT() ! = 1733
-    print *,"Ds_Offset = ",Ds_Offset
     Num_Dsr    = 1_IntAl
     Dsr_Size   = GetByteSize_AuxClim_DS(AuxClim%AuxClim_DS) ! = variable !
-    print *,"Dsr_Size = ",Dsr_Size
 
     call Fill_DSD_items(AuxClim%SPH%AuxClim_DSD, &
          DS_Name, DS_Type, DS_Offset, Num_Dsr, Dsr_Size, error_flag)
     
-    print *,'Fill_AuxClim_Headers: Filled DSD'
+    call logmsg(log_debug,'Fill_AuxClim_Headers: Filled DSD')
     
   end subroutine Fill_AuxClim_Headers
   !  #]

@@ -20,6 +20,7 @@ program GenerateRBCdata
   !     07-Dec-2007  J. de Kloe   adapted to changed FH/MPH interface
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_
   !     25-Feb-2008  D. Tan       New FixedHeader.System and MPH.Proc_Center
+  !     12-Mar-2008  J. de Kloe   adapt to changed interface of DirectBinaryIO
   !
   !  #]
   !  #[ Modules used
@@ -97,7 +98,7 @@ program GenerateRBCdata
   integer            :: error_flag, AllocStatus
   TYPE(RBC_DataType) :: RBC
   character(len=maxlen_DateTime_KVT) :: DateTimeString
-
+  logical            :: standalone_version
   ! needed for loading RBC tables in old format
   integer :: nfreq,nP,nT,nfr,nRR,nfd,iP,iT,ifr,iRR,ifd,ifreq,iunit
   real(r8_), dimension(:), allocatable:: freq,TA,TB, RR0,fd,Fint_R
@@ -130,9 +131,11 @@ program GenerateRBCdata
 
   !*** initialisations ***
   error_flag = no_error
+  standalone_version=.true.
 
 !  call InitWriteRBCfileModule(error_flag)
-  call InitWriteRBCfileModule(error_flag, ChoosenVerbosity=VerbosityReport)
+  call InitWriteRBCfileModule(standalone_version,&
+                              error_flag, ChoosenVerbosity=VerbosityReport)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteRBCfileModule()")
 
@@ -201,7 +204,8 @@ program GenerateRBCdata
           filename_spec='GAUSS_SPECTRUM.dat'
        endif
        ! first read the size of this data
-       call read_TentiSpectrum(nP,nT,nfr,.true.,error_flag,filename=filename_spec)
+       call read_TentiSpectrum(standalone_version,nP,nT,nfr,.true.,&
+                               error_flag,filename=filename_spec)
        if (error_flag .ne. no_error) &
             call program_abort(error_flag,"read_TentiSpectrum")
        IF (nfr.ne. Num_F) then
@@ -228,7 +232,8 @@ program GenerateRBCdata
           call program_abort(error_flag,"GenerateRBC")
        END IF
        ! read the data into the allocated memory
-       call read_TentiSpectrum(nP,nT,nfr,.false., error_flag,&
+       call read_TentiSpectrum(standalone_version,nP,nT,nfr,.false., &
+            error_flag,&
             Pgrid=Pgrid,Tgrid=Tgrid,freqtmp=freqtmp,spec=spec, &
             filename=filename_spec)
        if (error_flag .ne. no_error) &
@@ -269,7 +274,8 @@ program GenerateRBCdata
           ! could you please try again? Possibly the move of this program
           ! from RBC_FileHandling to RayleighBrillouinProcessing
           ! solved your problem?
-          call read_grid(nP,nT,nRR,nfd,nfreq,.true.,error_flag,&
+          call read_grid(standalone_version,&
+               nP,nT,nRR,nfd,nfreq,.true.,error_flag,&
                filename=filename_grid)
           if (error_flag .ne. no_error) &
                call program_abort(error_flag,"read_grid")
@@ -321,7 +327,8 @@ program GenerateRBCdata
        IF (use_read_grid) THEN
           ! Poli : could not get this call to work properly 
           !        -- messes up memory.
-          call read_grid(nP,nT,nRR,nfd,nfreq,.false., error_flag,&
+          call read_grid(standalone_version,&
+               nP,nT,nRR,nfd,nfreq,.false., error_flag,&
                Pgrid=Pgrid,Tgrid=Tgrid,RR0=RR0,fd=fd,freq=freq,Fcalib=Fcalib, &
                Na_F=Na_F, Nb_F=Nb_F, Fint_R=Fint_R,filename=filename_grid)
           if (error_flag .ne. no_error) &
@@ -354,13 +361,14 @@ program GenerateRBCdata
        DO ip=1,nP
          DO iT=1,nT
            DO iRR=1,nRR
-             RBC%RBC_DS%Fcalib_PTR(iP)%Fcalib_TR(iT)%Fcalib_R(iRR)=Fcalib(iP,iT,iRR)
+             RBC%RBC_DS%Fcalib_PTR(iP)%Fcalib_TR(iT)%Fcalib_R(iRR) = &
+                  Fcalib(iP,iT,iRR)
            ENDDO
            DO ifd=1,nfd
              RBC%RBC_DS%Nab_PTFd(iP)%Nab_TFd(iT)%Na_Fd(ifd)= &
-              & INT(Na_F(iP,iT,ifd),IntAul)
+                  INT(Na_F(iP,iT,ifd),IntAul)
              RBC%RBC_DS%Nab_PTFd(iP)%Nab_TFd(iT)%Nb_Fd(ifd)= &
-              & INT(Nb_F(iP,iT,ifd),IntAul)
+                  INT(Nb_F(iP,iT,ifd),IntAul)
            ENDDO
          ENDDO
        ENDDO

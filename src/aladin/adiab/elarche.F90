@@ -11,9 +11,10 @@ USE YOMDIM   , ONLY : NDGUNG   ,NDLUNG
 USE YOMDYNA  , ONLY : LRWSDLW
 USE YOMDYN   , ONLY : LADVF    ,LADVFW
 USE YOMCST   , ONLY : ROMEGA   ,RA
-USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LMAP
+USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LMAP     ,LMRT
 USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
- & RLON0R   ,REBETA   ,RHSUD    ,RMERCAT  ,RESBETA  ,RECBETA  
+ & RLON0R   ,RHSUD    ,RMERCAT  ,&
+ & RLONC    ,RLATC 
 USE YOMJFH   , ONLY : N_VMASS
 
 !**** *ELARCHE  -  semi-Lagrangian scheme:
@@ -113,6 +114,9 @@ USE YOMJFH   , ONLY : N_VMASS
 !    A. Bogatchev: 03-09-19 Protection against use of MASS library vector routines
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    R. El Khatib : 04-08-04 Modified message if MASS library activated.
+!    J-D Gril : 2009-Mar-23 adding Mercator Rotated Tilted Case
+!                          (From P. Benard formulae)
+!    F. Vana   28-Apr-2009 small fix in Lambert/Stereo case
 !     -----------------------------------------------------------------
 
 IMPLICIT NONE
@@ -138,10 +142,17 @@ LOGICAL :: LLCOMPUTE_OMVAK_O
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
-REAL(KIND=JPRB) :: ZAA, ZCODLAM, ZCOPHI, ZCOSCO, ZCOSLAT, ZCOSLON,&
- & ZDGUN, ZDLUN, ZLON, ZNORDX, ZNORDY, ZPP, &
- & ZQQ, ZREGPK, ZRR, ZRR2, ZSIDLAM, ZSINLAT, &
- & ZSINLON, ZSINSI, ZXP, ZXX, ZYP, ZYY  
+REAL(KIND=JPRB) :: ZAA, ZBIN, ZCC, ZCCC, &
+ & ZCODLAM, ZCOPHI, ZCOSCO, &
+ & ZCOSLAT, ZCOSLATC, ZCOSLATP, ZCOSLATS, &
+ & ZCOSLON,ZCOSLONC,ZCOSLON0R,ZCOSLONP,ZCOSLONS,&
+ & ZDGUN, ZDLUN, ZLON, ZLONS, ZNORDX, ZNORDY, ZPP, &
+ & ZQQ, ZREGPK, ZRR, ZRR2, ZSIDLAM, &
+ & ZSINLAT, ZSINLATC, ZSINLATP, ZSINLATS, &
+ & ZSINLON, ZSINLONC,ZSINLON0R, ZSINLONP,ZSINLONS, &
+ & ZSINSI, ZSS, ZSSS, ZXP, ZXX, ZYP, ZYY
+
+REAL(KIND=JPRB) :: ZEPS 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------
@@ -161,6 +172,7 @@ IF(N_VMASS > 0) THEN
   CALL ABOR1(' ELARCHE: ALADIN DOES NOT SUPPORT YET THE MASS LIBRARY ROUTINES')
 ENDIF
 
+ZEPS    = EPSILON(1.0_JPRB)*100.0_JPRB
 ZDLUN   = REAL(NDLUNG,JPRB)
 ZDGUN   = REAL(NDGUNG,JPRB)
 
@@ -191,7 +203,7 @@ IF (LMAP) THEN
           ZYY = (PJY(JROF,JLEV)-ZDGUN-RJPORE)*EDELY
         ENDIF
         ZRR2= ZXX**2 + ZYY**2
-        ZRR = SQRT(ZRR2)
+        ZRR = MAX(SQRT(ZRR2),ZEPS)
         ZAA = (ZRR2*RNOBILE)**ZREGPK
 
 !       * calculation of geographical latitude: sinus and cosinus
@@ -201,7 +213,7 @@ IF (LMAP) THEN
 
 !       * calculation of geographical longitude
 
-        ZLON    = RLON0R + (ATAN2(ZXX,-ZYY*RHSUD)+ REBETA)*ZREGPK
+        ZLON    = RLON0R + ATAN2(ZXX,-ZYY*RHSUD)*ZREGPK
         ZSINLON = SIN(ZLON)
         ZCOSLON = COS(ZLON)
 
@@ -235,9 +247,126 @@ IF (LMAP) THEN
 
     ENDDO
 
-  ELSEIF(REGPK == 0) THEN
+  ELSEIF ((REGPK == 0).AND.LMRT) THEN
 
-!        2. Mercator case.
+!        2.1 Mercator Rotated Tilted case.
+!        ---------------------------------
+
+    ZSINLONC = SIN(RLONC)
+    ZCOSLONC = COS(RLONC)
+    ZSINLATC = SIN(RLATC)
+    ZCOSLATC = COS(RLATC)
+    ZSINLON0R = SIN(RLON0R)
+    ZCOSLON0R = COS(RLON0R)
+
+    DO JLEV = 1, KFLEV
+      DO JROF = KSTART, KPROF
+
+        IF(LLCOMPUTE_OMVAK_O) THEN
+          ZXP = (POMVRL(JROF,JLEV)-ZDLUN)*EDELX
+          ZYP = (POMVRM(JROF,JLEV)-ZDGUN)*EDELY
+        ELSE
+          ZXP = (PIX(JROF,JLEV)-ZDLUN)*EDELX
+          ZYP = (PJY(JROF,JLEV)-ZDGUN)*EDELY
+        ENDIF
+
+        ZXX = ZXP - RIPORE*EDELX
+        ZYY = ZYP - RJPORE*EDELY
+        ZAA = EXP(-2.0_JPRB* RMERCAT*ZYY)
+!    * calculation of RT latitude theta" (sin and cos)
+
+        ZSINLATS = (1.0_JPRB-ZAA)/(1.0_JPRB+ZAA)
+        ZCOSLATS = SQRT(MAX(0.0_JPRB,1.0_JPRB-ZSINLATS*ZSINLATS))
+
+!    * calculation of RT longitude lambda" (and sin and cos)
+
+        ZLONS   =  ZXX * RMERCAT  
+        ZSINLONS = SIN(ZLONS)
+        ZCOSLONS = COS(ZLONS)
+
+!   * calculation of R latitude theta' : sin and cos
+
+        ZSINLATP = ZCOSLON0R*ZSINLATS &
+         & - ZSINLON0R*ZCOSLATS*ZSINLONS
+        ZCOSLATP = SQRT(MAX(0.0_JPRB,1.0_JPRB-ZSINLATP* &
+         & ZSINLATP))
+
+!   * calculation of R longitude lambda' : sin and cos
+
+        !ZBIN=MAX(0.0_JPRB, MIN(1.0_JPRB,0.5_JPRB+SIGN(0.6_JPRB,ZCOSLATP-ZEPS)))
+        ZBIN=0.5_JPRB+SIGN(0.5_JPRB,ZCOSLATP-ZEPS)
+
+        ZSS=(ZSINLON0R*ZSINLATS &
+         & +ZCOSLON0R*ZCOSLATS*ZSINLONS)/MAX(ZCOSLATP,ZEPS)
+        ZCC=ZCOSLATS*ZCOSLONS/MAX(ZCOSLATP,ZEPS)
+        ZSINLONP = ZBIN*(ZSS)
+        ZCOSLONP = ZBIN*(ZCC)+(1.0_JPRB - ZBIN)
+
+!   * calculation of Geogr latitude theta : sin and cos   
+
+        ZSINLAT = ZCOSLATC*ZSINLATP + ZSINLATC*ZCOSLATP*ZCOSLONP
+        ZCOSLAT = SQRT(MAX(0.0_JPRB,1.0_JPRB-ZSINLAT*ZSINLAT))
+
+!   * calculation of Geogr longitude lambda : sin and cos
+
+        !ZBIN=MAX(0.0_JPRB, MIN(1.0_JPRB,0.5_JPRB+SIGN(0.6_JPRB,ZCOSLAT-ZEPS)))
+        ZBIN=0.5_JPRB+SIGN(0.5_JPRB,ZCOSLAT-ZEPS)
+
+        ZSS=ZCOSLATP*ZSINLONP/MAX(ZCOSLAT,ZEPS)
+        ZCC=(-ZSINLATC*ZSINLATP &
+         & +ZCOSLATC*ZCOSLATP*ZCOSLONP) &
+         & /MAX(ZCOSLAT,ZEPS)
+
+        ZSSS = ZBIN*(ZSS)
+        ZCCC = ZBIN*(ZCC)+(1.0_JPRB - ZBIN)
+
+        ZSINLON = ZSINLONC*ZCCC + ZCOSLONC*ZSSS
+        ZCOSLON = ZCOSLONC*ZCCC - ZSINLONC*ZSSS
+
+!   * calculation of compass at origin point
+
+        !ZBIN=MAX(0.0_JPRB, MIN(1.0_JPRB,0.5_JPRB+SIGN(0.6_JPRB,ZCOSLATS-ZEPS)))
+        ZBIN=0.5_JPRB+SIGN(0.5_JPRB,ZCOSLATS-ZEPS)
+
+        ZCC = (ZCOSLON0R*(ZCOSLATC*ZCOSLAT &
+         & + ZSINLATC*ZSINLAT*ZCCC)        &
+         & - ZSINLON0R *ZSINLAT*ZSSS)      &
+         &  /MAX(ZCOSLATS,ZEPS)
+        ZSS = -(ZCOSLON0R*ZSINLATC*ZSSS    &
+         & + ZSINLON0R *ZCCC)              &
+         &  /MAX(ZCOSLATS,ZEPS)
+
+        ZNORDX = ZBIN*(ZSS)
+        ZNORDY = ZBIN*(ZCC)+(1.0_JPRB - ZBIN)
+
+!       * calculation of the matrix (p,q) * the compas matrix
+
+        ZCOSCO  = PGSQM2(JROF) * ZCOSLAT
+        ZSINSI  = PGEMU (JROF) * ZSINLAT
+        ZCODLAM = PGECLO(JROF) * ZCOSLON + PGESLO(JROF) * ZSINLON
+        ZSIDLAM = PGESLO(JROF) * ZCOSLON - PGECLO(JROF) * ZSINLON
+        ZCOPHI  = ZSINSI + ZCOSCO * ZCODLAM
+
+        ZPP     = (ZCOSCO+(1.0_JPRB+ZSINSI) * ZCODLAM)/(1.0_JPRB+ZCOPHI)
+        ZQQ     = ((PGEMU(JROF)+ZSINLAT)*ZSIDLAM)/(1.0_JPRB+ZCOPHI)
+
+        PO(JROF,JLEV) = ZPP * ZNORDY + ZQQ * ZNORDX
+        PQ(JROF,JLEV) =-ZPP * ZNORDX + ZQQ * ZNORDY
+
+!       * calculation of the 2 omega x R vector
+
+        IF (LLCOMPUTE_OMVAK_O) THEN
+          POMVRL(JROF,JLEV)=  2.0_JPRB*ROMEGA*RA*ZCOSLAT*ZNORDY
+          POMVRM(JROF,JLEV)= -2.0_JPRB*ROMEGA*RA*ZCOSLAT*ZNORDX
+        ENDIF
+
+      ENDDO
+
+    ENDDO
+
+  ELSEIF ((REGPK == 0).AND..NOT.LMRT) THEN
+
+!        2.2 Mercator case.
 !        -----------------
 
     DO JLEV = 1, KFLEV
@@ -251,8 +380,8 @@ IF (LMAP) THEN
           ZYP = (PJY(JROF,JLEV)-ZDGUN)*EDELY
         ENDIF
 
-        ZXX = ZXP*RECBETA - ZYP*RESBETA - RIPORE*EDELX
-        ZYY = ZXP*RESBETA + ZYP*RECBETA - RJPORE*EDELY
+        ZXX = ZXP - RIPORE*EDELX
+        ZYY = ZYP - RJPORE*EDELY
         ZAA = EXP(-2.0_JPRB* RMERCAT*ZYY)
 
 !       * calculation of geographical latitude: sinus and cosinus
@@ -270,15 +399,15 @@ IF (LMAP) THEN
 
         ZCOSCO  = PGSQM2(JROF) * ZCOSLAT
         ZSINSI  = PGEMU (JROF) * ZSINLAT
-        ZCODLAM = PGECLO(JROF) * ZCOSLON   +PGESLO(JROF) * ZSINLON
-        ZSIDLAM = PGESLO(JROF) * ZCOSLON   -PGECLO(JROF) * ZSINLON
+        ZCODLAM = PGECLO(JROF) * ZCOSLON + PGESLO(JROF) * ZSINLON
+        ZSIDLAM = PGESLO(JROF) * ZCOSLON - PGECLO(JROF) * ZSINLON
         ZCOPHI  = ZSINSI + ZCOSCO * ZCODLAM
 
-        ZPP     = (ZCOSCO+(1.0_JPRB+ZSINSI)   *ZCODLAM)/(1.0_JPRB+ZCOPHI)
+        ZPP     = (ZCOSCO+(1.0_JPRB+ZSINSI) * ZCODLAM)/(1.0_JPRB+ZCOPHI)
         ZQQ     = ((PGEMU(JROF)+ZSINLAT)*ZSIDLAM)/(1.0_JPRB+ZCOPHI)
 
-        PO(JROF,JLEV) = ZPP * RECBETA+ ZQQ * RESBETA
-        PQ(JROF,JLEV) =-ZPP * RESBETA+ ZQQ * RECBETA
+        PO(JROF,JLEV) = ZPP
+        PQ(JROF,JLEV) = ZQQ
 
 !       * calculation of the 2 omega x R vector
 

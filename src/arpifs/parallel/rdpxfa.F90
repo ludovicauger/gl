@@ -38,7 +38,7 @@ SUBROUTINE RDPXFA(PFIELDS,CDPREF,KLEV,CDSUFF,KFIELDS,KFILE)
 !     ----------
 !           OPENFA
 !        Processor communication routines
-!           DISGRID_C
+!           DISGRID
 !        DM environment setup routine
 
 !     Reference.
@@ -57,6 +57,7 @@ SUBROUTINE RDPXFA(PFIELDS,CDPREF,KLEV,CDSUFF,KFIELDS,KFILE)
 !        R. El Khatib : 98-12-16 (break away from SUARPIO)
 !        R. El Khatib : 99-12-28 proper overdimensionning for ZREALG
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,6 +70,8 @@ USE YOMDIM   , ONLY : NDLON
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT0   , ONLY : LOUTPUT
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELDS(NGPTOT,KFIELDS) 
@@ -76,6 +79,9 @@ CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPREF(KFIELDS)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV(KFIELDS) 
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDSUFF(KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IDATEF(11)
 REAL(KIND=JPRB) :: ZREALG(NGPTOTG+2*NDLON)
 INTEGER(KIND=JPIM) :: IASPIO(KFIELDS)
@@ -83,15 +89,18 @@ INTEGER(KIND=JPIM) :: IASPIO(KFIELDS)
 INTEGER(KIND=JPIM) :: IDEB, IFIELDS, IFIN, IINDEX, IREP, IUNTIN, JF, JNUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "disgrid_c.intfb.h"
+!     ------------------------------------------------------------------
+
+#include "disgrid.intfb.h"
 #include "openfa.intfb.h"
 
-!      -----------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('RDPXFA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*    1.    PREPARATIONS
 !           ------------
 
-IF (LHOOK) CALL DR_HOOK('RDPXFA',0,ZHOOK_HANDLE)
 DO JF=1,KFIELDS
   IASPIO(JF)=MOD(JF-1,NSTRIN)+1
 ENDDO
@@ -120,7 +129,7 @@ DO JNUM=1,KFIELDS
   IF (IASPIO(JNUM) == MYPROC) THEN
     CALL FACILE(IREP,IUNTIN,CDPREF(JNUM),KLEV(JNUM),CDSUFF(JNUM),&
      & ZREALG,.FALSE.)  
-    CALL DISGRID_C(IASPIO(JNUM),JNUM,0,NGPTOTG,ZREALG(IINDEX+1))
+    CALL DISGRID(JNUM,0,NGPTOTG,ZREALG(IINDEX+1),LDC=.TRUE.,KIOPROC=IASPIO(JNUM))
     PFIELDS(1:NGPTOT,JNUM)=ZREALG(IINDEX+1:IINDEX+NGPTOT)
   ENDIF
 ENDDO
@@ -130,7 +139,7 @@ ENDDO
 
 DO JNUM=1,KFIELDS
   IF (IASPIO(JNUM) /= MYPROC) THEN
-    CALL DISGRID_C(IASPIO(JNUM),JNUM,1,NGPTOT,PFIELDS(1,JNUM))
+    CALL DISGRID(JNUM,1,NGPTOT,PFIELDS(1,JNUM),LDC=.TRUE.,KIOPROC=IASPIO(JNUM))
   ENDIF
 ENDDO
 

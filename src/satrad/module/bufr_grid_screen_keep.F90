@@ -1,7 +1,9 @@
 !--------------------------------------------------------------------------
 ! Module to maintain the list of observations to be kept by
 ! BUFR_GRID_SCREEN, and providing functions that create it, 
-! add to it, or check that a observation is on the list.
+! add to it and check if an observation is on it. It can also
+! be used to calculate the mean of all observations at a grid 
+! point.
 !
 ! Currently the list is a based in a memory-intensive array of size 
 ! (grid points * timeslots * limit). Most of this is unused. 
@@ -9,12 +11,13 @@
 ! use an intermediate lookup or hash table.
 
 ! 01-Aug-2007  Alan Geer     For BUFR grid pre-screening   
+! 11-Jul-2008  Alan Geer     Superobbing version
 
 !--------------------------------------------------------------------------
 
 MODULE BUFR_GRID_SCREEN_KEEP
 
-USE PARKIND1,      ONLY: JPIS, JPIM, JPRM
+USE PARKIND1,      ONLY: JPIS, JPIM, JPRM, JPRB
 USE YOMLUN_IFSAUX, ONLY: NULERR 
 
 IMPLICIT NONE
@@ -22,15 +25,24 @@ IMPLICIT NONE
 ! Information on the observations we want to keep. Smaller
 ! integers and reals used where possible to save space.
 TYPE YKEEP  
-  INTEGER (KIND=JPIS) :: IINSTRUMENT  
-  INTEGER (KIND=JPIM) :: IMESSAGE
-  INTEGER (KIND=JPIM) :: ISUBSET   
-  REAL    (KIND=JPRM) :: ZDISTANCE
+  INTEGER (KIND=JPIS) :: IINSTRUMENT ! Instrument idenitifier 
+  INTEGER (KIND=JPIM) :: IMESSAGE    ! Coordinates in BUFR file
+  INTEGER (KIND=JPIM) :: ISUBSET     ! Coordinates in BUFR file
+  REAL    (KIND=JPRM) :: ZDISTANCE   ! Distance to grid point
 END TYPE 
 
-TYPE(YKEEP), ALLOCATABLE, PRIVATE :: YM_KEEP(:,:,:)
+! Used in superobbing when averaging values 
+TYPE YVALUES  
+  REAL(KIND=JPRB), POINTER :: ZP(:)
+  INTEGER(KIND=JPIS)       :: NMEANED
+END TYPE 
 
-INTEGER(KIND = JPIM), PRIVATE :: MPTS, MTIMESLOT, MLIMIT
+TYPE(YKEEP),   ALLOCATABLE, PRIVATE :: YM_KEEP(:,:,:)
+TYPE(YVALUES), ALLOCATABLE, PRIVATE :: YM_VALUES(:,:)
+
+ ! Used by superobbing only
+
+INTEGER(KIND = JPIM), PRIVATE :: MPTS, MTIMESLOT, MLIMIT, MLPRESERVE_ORDER 
 
 CONTAINS
 
@@ -55,6 +67,7 @@ INTEGER (KIND=JPIM) :: ISTAT
 
 ! Allocate storage for the details of the observations we want to keep
 ALLOCATE( YM_KEEP( KPTS, KTIMESLOT, KLIMIT), STAT=ISTAT )
+IF ( ISTAT == 0 ) ALLOCATE( YM_VALUES( KPTS, KTIMESLOT), STAT=ISTAT )
 IF ( ISTAT /= 0 ) THEN
 
   ! NB on the supercomputer, we'll be MEMKILLED before even reaching this point!
@@ -66,13 +79,15 @@ ENDIF
 
 ! Initialise with a maximum distance to start with. 
 YM_KEEP(:,:,:)%ZDISTANCE   = 1.0E20_JPRM
-YM_KEEP(:,:,:)%IINSTRUMENT = 0 
+YM_KEEP(:,:,:)%IINSTRUMENT = -1 
 YM_KEEP(:,:,:)%IMESSAGE    = 0
 YM_KEEP(:,:,:)%ISUBSET     = 0 
+
+YM_VALUES(:,:)%NMEANED     = 0
  
-MPTS      = KPTS
-MTIMESLOT = KTIMESLOT
-MLIMIT    = KLIMIT
+MPTS            = KPTS
+MTIMESLOT       = KTIMESLOT
+MLIMIT          = KLIMIT
 
 END SUBROUTINE
 
@@ -82,7 +97,7 @@ END SUBROUTINE
 
 SUBROUTINE ENDKEEP( )
 
-DEALLOCATE( YM_KEEP )
+DEALLOCATE( YM_KEEP, YM_VALUES )
 
 END SUBROUTINE
 
@@ -98,12 +113,12 @@ END SUBROUTINE
 !
 !--------------------------------------------------------------------------
 
-SUBROUTINE FIND_BEST( KPT, KTIMESLOT, YD_NEW)
+SUBROUTINE STORE_BEST( KPT, KTIMESLOT, YD_NEW)
 
 INTEGER (KIND=JPIM), INTENT(IN) :: KPT, KTIMESLOT
 TYPE(YKEEP),         INTENT(IN) :: YD_NEW
 
-INTEGER (KIND=JPIM) :: IMAXLOC_RET(1)
+INTEGER (KIND=JPIM) :: IFIRSTMAX, I, IMAXLOC(1)
 
 IF (KPT > MPTS .OR. KPT < 1 .OR. KTIMESLOT > MTIMESLOT .OR. KTIMESLOT < 1) THEN
   WRITE(NULERR,*) 'BUFR_GRID_SCREEN_KEEP - FIND_BEST: SUBSCRIPT OUT OF RANGE', &
@@ -113,10 +128,9 @@ ENDIF
 
 IF (ANY( YM_KEEP( KPT, KTIMESLOT, : )%ZDISTANCE > YD_NEW%ZDISTANCE)) THEN
 
-  ! Observation is closer than some already on the keep list, so
-  ! keep the new observation instead.
-  IMAXLOC_RET = MAXLOC( YM_KEEP( KPT, KTIMESLOT, : )%ZDISTANCE )
-  YM_KEEP( KPT, KTIMESLOT, IMAXLOC_RET(1) ) = YD_NEW  
+  ! Replace the most distant observation with the new observation 
+  IMAXLOC = MAXLOC( YM_KEEP( KPT, KTIMESLOT, : )%ZDISTANCE )
+  YM_KEEP( KPT, KTIMESLOT, IMAXLOC(1) ) = YD_NEW  
 
 ENDIF
 
@@ -157,6 +171,109 @@ DO IOBS = 1, MLIMIT
   ENDIF
 
 ENDDO
+
+END FUNCTION
+
+!-----------------------------------------------------------------------------
+! Computes a mean of observations at a grid point, adding this observation if 
+! it is on the keep list. Inputs as for FIND_BEST plus PVALUES and PMEAN.
+!
+! This is used to provide a superobbing capability, which simply averages each
+! part of the BUFR message provided in PVALUES. Missing data flags (RVIND)
+! are, however, preserved. The mean will only be returned if MLIMIT observations 
+! were actually available and the final value has been computed. 
+!
+! ASSUMPTIONS: 
+! 1) This routine must be called in the order the observations were
+! originally stored in the keep list.
+! 2) All BUFR sections are the same length (i.e. exactly the same obs type)
+
+! Returns - TRUE if the final mean has been computed, FALSE otherwise
+!         - PMEAN contains the final mean value if it has been computed 
+!           and remains untouched otherwise.
+!-----------------------------------------------------------------------------
+
+FUNCTION MEAN_OBS( KPT, KTIMESLOT, YD_NEW, PVALUES, PMEAN)
+
+USE BUFR_MODULE, ONLY : RVIND
+
+INTEGER (KIND=JPIM), INTENT(IN)    :: KPT, KTIMESLOT
+TYPE (YKEEP),        INTENT(IN)    :: YD_NEW
+REAL (KIND=JPRB),    INTENT(IN)    :: PVALUES(:) ! Values in BUFR subset (observation)
+REAL (KIND=JPRB),    INTENT(INOUT) :: PMEAN(:)   ! Meaned BUFR values 
+
+LOGICAL  :: MEAN_OBS, FOUND_OBS
+
+INTEGER (KIND=JPIM) :: IOBS, I, NVAL
+
+MEAN_OBS  = .FALSE.
+FOUND_OBS = .FALSE.
+
+IF (KPT > MPTS .OR. KPT < 1 .OR. KTIMESLOT > MTIMESLOT .OR. KTIMESLOT < 1) THEN
+  WRITE(NULERR,*) 'BUFR_GRID_SCREEN_KEEP - KEEP_OBS: SUBSCRIPT OUT OF RANGE', &
+     &  MPTS, MTIMESLOT
+  CALL EXIT(6)
+ENDIF
+
+! Check that sufficient observations have been found
+IF ( COUNT(YM_KEEP(KPT, KTIMESLOT, : )%IINSTRUMENT == -1) == 0 ) THEN
+
+  ! Find this observation number
+  DO IOBS = 1, MLIMIT
+    IF( YM_KEEP(KPT, KTIMESLOT, IOBS)%IINSTRUMENT == YD_NEW%IINSTRUMENT .AND. &
+     &  YM_KEEP(KPT, KTIMESLOT, IOBS)%IMESSAGE    == YD_NEW%IMESSAGE    .AND. &
+     &  YM_KEEP(KPT, KTIMESLOT, IOBS)%ISUBSET     == YD_NEW%ISUBSET ) THEN
+      FOUND_OBS = .TRUE.
+      EXIT
+    ENDIF
+  ENDDO
+
+  IF (FOUND_OBS) THEN
+
+    NVAL =  SIZE(PVALUES)
+
+    IF (YM_VALUES(KPT, KTIMESLOT) % NMEANED == 0) THEN
+
+      ALLOCATE( YM_VALUES(KPT, KTIMESLOT) % ZP( NVAL ) )
+      YM_VALUES(KPT, KTIMESLOT) % ZP(:) = PVALUES(:)
+
+      YM_VALUES(KPT, KTIMESLOT) % NMEANED = YM_VALUES(KPT, KTIMESLOT) % NMEANED + 1
+
+    ELSE
+
+      ! Keep a running total, but preserve missing data flags
+      DO I = 1, NVAL
+        IF( YM_VALUES(KPT, KTIMESLOT) % ZP(I) /= RVIND .AND. PVALUES(I) /= RVIND) THEN
+          YM_VALUES(KPT, KTIMESLOT) % ZP(I) = &
+            &  YM_VALUES(KPT, KTIMESLOT) % ZP(I) + PVALUES(I)
+        ELSE
+          YM_VALUES(KPT, KTIMESLOT) % ZP(I) = RVIND
+        ENDIF
+      ENDDO
+
+      YM_VALUES(KPT, KTIMESLOT) % NMEANED = YM_VALUES(KPT, KTIMESLOT) % NMEANED + 1
+
+    ENDIF
+
+    IF (YM_VALUES(KPT, KTIMESLOT) % NMEANED == MLIMIT) THEN
+
+      ! Compute the mean, but preserve missing data flags 
+      DO I = 1, NVAL
+        IF( YM_VALUES(KPT, KTIMESLOT) % ZP(I) /= RVIND ) THEN
+          PMEAN(I) = YM_VALUES(KPT, KTIMESLOT) % ZP(I) / MLIMIT
+        ELSE
+          PMEAN(I) = RVIND
+        ENDIF
+      ENDDO
+
+      MEAN_OBS = .TRUE. 
+
+      DEALLOCATE( YM_VALUES(KPT, KTIMESLOT) % ZP )
+
+    ENDIF
+
+  ENDIF
+ENDIF
 
 END FUNCTION
 

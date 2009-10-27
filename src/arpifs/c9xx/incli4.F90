@@ -12,7 +12,7 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
  & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
  & NTPMER   ,NTPLAC   ,NTPGLA   ,SMASK    ,SMANQ    ,&
- & SVEG     ,SFCZ0    ,STHER    ,SALBN    ,SALBX    ,&
+ & SVEG     ,LZ0THER  ,SFCZ0    ,STHER    ,SALBN    ,SALBX    ,&
  & SRSMN    ,SRSMX    ,SRSMD    ,SZZ0U    ,SZZ0D  
 
 #ifdef DOC
@@ -97,9 +97,10 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !                       adjusting urbanisation to vegetation in part 2
 !     D. Giard 01-11-15 reduced memory cost; better consistency between masks
 !     D. Giard 01-11-23 add lake type
-! R. El Khatib 03-08-18 Roughness lengths not packed
+!     R. El Khatib 03-08-18 Roughness lengths not packed
 !     M.Hamrud 01-10-03 CY28 Cleaning
 !     D. Giard 04-09-15 cleaning
+!     F. Taillefer 09-06-02 add LZ0THER
 
 #endif
 
@@ -589,7 +590,7 @@ DO J=1,ILENE
 !  Correct if vegetation cover is not significant
     IF (IV == NTPGLA .OR. ZVI < SVEG) THEN
       ZV = 0.0_JPRB
-      Z0= SZZ0D
+      Z0 = SZZ0D
       ZA = SALBN
       ZL = 0.0_JPRB
       ZR = SRSMD
@@ -598,7 +599,7 @@ DO J=1,ILENE
 !  Roughness length :
 !  contributions from vegetation, urban areas and desert ; scaling
     ZU = ZRES(J,-2)
-    Z0= ZFZ*(ZV*Z0 + ZU*SZZ0U + (1.0_JPRB-ZU-ZV)*SZZ0D)
+    Z0 = ZFZ*(ZV*Z0 + ZU*SZZ0U + (1.0_JPRB-ZU-ZV)*SZZ0D)
 
 !  Final values
     ZRES(J,1)= ZV
@@ -606,7 +607,11 @@ DO J=1,ILENE
     ZRES(J,3)= MIN(SALBX,MAX(SALBN,(1.0_JPRB-ZV)*ZRES(J,3)+ZV*ZA))
     ZRES(J,4)= ZL
     ZRES(J,5)= MIN(SRSMX,MAX(SRSMN,ZR))
-    ZRES(J,6)= ZRES(J,2)*STHER
+    IF (LZ0THER) THEN
+      ZRES(J,6)= ZRES(J,2)*STHER
+    ELSE
+      ZRES(J,6)= Z0*STHER
+    ENDIF
     ZRES(J,7)= Z0
     ZRES(J,8)= ZA
   ENDIF

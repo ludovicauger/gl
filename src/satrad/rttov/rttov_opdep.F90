@@ -172,6 +172,24 @@ Subroutine rttov_opdep( &
              & coef%watervapour(lev,chan,15) * predictors % watervapour(15,lev,prof)
            opticaldepth(lev,j)= opticaldepth(lev,j) + t1 + t2
          End Do
+      elseif ( coef%nwater == 12 ) then
+        Do lev=1,nlevels
+           t1= &
+             & coef%watervapour(lev,chan,1) * predictors % watervapour(1,lev,prof) + &
+             & coef%watervapour(lev,chan,2) * predictors % watervapour(2,lev,prof) + &
+             & coef%watervapour(lev,chan,3) * predictors % watervapour(3,lev,prof) + &
+             & coef%watervapour(lev,chan,4) * predictors % watervapour(4,lev,prof) + &
+             & coef%watervapour(lev,chan,5) * predictors % watervapour(5,lev,prof) + &
+             & coef%watervapour(lev,chan,6) * predictors % watervapour(6,lev,prof) + &
+             & coef%watervapour(lev,chan,7) * predictors % watervapour(7,lev,prof)
+           t2= &
+             & coef%watervapour(lev,chan,8) * predictors % watervapour(8,lev,prof) + &
+             & coef%watervapour(lev,chan,9) * predictors % watervapour(9,lev,prof) + &
+             & coef%watervapour(lev,chan,10) * predictors % watervapour(10,lev,prof) + &
+             & coef%watervapour(lev,chan,11) * predictors % watervapour(11,lev,prof) + &
+             & coef%watervapour(lev,chan,12) * predictors % watervapour(12,lev,prof)
+           opticaldepth(lev,j)= opticaldepth(lev,j) + t1 + t2
+         End Do
       else
          Do ii=1,coef % nwater
            Do lev=1,nlevels
@@ -180,7 +198,7 @@ Subroutine rttov_opdep( &
            End Do
          End Do
       endif
- End Do
+  End Do
 
   !-------------
   !1.3 add ozone
@@ -223,12 +241,22 @@ Subroutine rttov_opdep( &
   Do j = 1, nchannels
      chan = channels(j)
      prof = lprofiles(j)
-     Do ii=1,coef % nwvcont
-       Do lev=1,nlevels
-        opticaldepth(lev,j)= opticaldepth(lev,j) + &
-               & coef%wvcont(lev,chan,ii) * predictors % wvcont(ii,lev,prof)   
-       End Do
-     End Do
+     if ( coef % nwvcont == 4 ) then
+        Do lev=1,nlevels
+           opticaldepth(lev,j)= opticaldepth(lev,j) + &
+               & coef%wvcont(lev,chan,1) * predictors % wvcont(1,lev,prof) + &
+               & coef%wvcont(lev,chan,2) * predictors % wvcont(2,lev,prof) + &
+               & coef%wvcont(lev,chan,3) * predictors % wvcont(3,lev,prof) + &
+               & coef%wvcont(lev,chan,4) * predictors % wvcont(4,lev,prof)
+        End Do
+     else
+        Do ii=1,coef % nwvcont
+           Do lev=1,nlevels
+              opticaldepth(lev,j)= opticaldepth(lev,j) + &
+                  & coef%wvcont(lev,chan,ii) * predictors % wvcont(ii,lev,prof)   
+           End Do
+        End Do
+    endif
  End Do
 
   !-----------

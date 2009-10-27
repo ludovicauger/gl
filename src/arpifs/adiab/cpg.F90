@@ -11,7 +11,7 @@ SUBROUTINE CPG(&
  & PGMV,PGMVS, &
  !---------------------------------------------------------------------
  ! - OUTPUT .
- & PB1, PB2, PGMVT1,PGMVT1S,PGFLT1)
+ & PB1, PB2, PGMVT1,PGMVT1S,PGFLT1,PEXTRA)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
@@ -22,14 +22,15 @@ USE YOMSLPHY , ONLY : LSLPHY   ,SAVTEND
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,LALLOPR  , &
  &          LPC_FULL ,LPC_CHEAP
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NCURRENT_ITER  , &
+USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NCURRENT_ITER  ,NSITER   , &
  &          SLHDA    ,SLHDD0
+USE YOMDYNA  , ONLY : LSLDIA
 USE YOMGC    , ONLY : RCORI    ,GAW      ,GEMU     ,GSQM2    ,GELAM    ,&
  &          GECLO    ,GESLO    ,GM       ,GOMVRL   ,GOMVRM   ,&
  &          GNORDL   ,GNORDM   ,OROG     ,OROGL    ,OROGM    ,&
  &          OROGLL   ,OROGMM   ,OROGLM   ,&
  &          NGPLAT   ,RCORIC   ,GNORDLCL ,GNORDMCL ,GNORDMCM  
-USE YOMGEM   , ONLY : NGPTOT   ,RATATH   ,RATATX   ,NGPTOTMX  
+USE YOMGEM   , ONLY : NGPTOT   ,RATATH   ,RATATX   ,RCOLON
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NSLCORE  ,NFRSTLOFF,NASLB1
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
@@ -42,7 +43,7 @@ USE YOMGFL   , ONLY : GFL      ,GFLSLP   ,GFLPT    ,GFLPC
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMSIMPHL, ONLY : LSIMPH   
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY   
-USE YOMDPHY  , ONLY : NVCLIS   ,NTSSG
+USE YOMDPHY  , ONLY : NVEXTRDYN,NVCLIS   ,NTSSG
 USE YOMLDDH  , ONLY : LSDDH
 
 USE YOMMDDH  , ONLY : NDHCVSUN 
@@ -56,7 +57,7 @@ USE PTRSLB1  , ONLY : MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,MSLB1GFLP9         , &
  &          MSLB1SP9 ,MSLB1GFL9,MSLB1T9  ,MSLB1V9  ,MSLB1U9
 USE PTRSLB2  , ONLY : MSLB2VVEL
 USE YOMGMV   , ONLY : YT0      ,YT9      ,YT1      ,NDIMGMV  ,NDIMGMVS
-USE OML_MOD   , ONLY : OML_MY_THREAD
+USE OML_MOD, ONLY : OML_MY_THREAD
 USE YOMARAR  , ONLY : NGPAR
 USE YOMCOAPHY, ONLY : NPHYINT
 USE PAR_RDLR , ONLY : JP_DIMR9 ,JP_DIMR0
@@ -104,6 +105,7 @@ USE PAR_RDLR , ONLY : JP_DIMR9 ,JP_DIMR0
 !        PGMVT1       : upper air GMV variables buffer.
 !        PGMVT1S      : surface GMV variables buffer.
 !        PGFLT1       : GFL variables buffer.
+!        PEXTRA       : additional quantity for diagnostics.
 
 !        Implicit arguments :
 !        --------------------
@@ -351,6 +353,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1S(NPROMA,YT1%NDIMS,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(NPROMA,NFLEVG,NVEXTRDYN,NGPBLKS)
 
 !     ------------------------------------------------------------------
 
@@ -600,6 +603,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
+#include "cpdysldia.intfb.h"
 #include "cpg_dia.intfb.h"
 #include "cpg_dyn.intfb.h"
 #include "cpg_end.intfb.h"
@@ -1054,6 +1058,15 @@ DO JSPLIT=1,ILP
       IF ( LPC_FULL.AND.(.NOT.LPC_CHEAP).AND.LSLAG.AND.(LMPHYS.OR.LSIMPH) ) THEN
 
         ! * currently valid only for SL2TL advection scheme.
+        !   Remarks KY:
+        !   - PC scheme with Eulerian scheme: physics is passed differently
+        !     from predictor to corrector step, and no call of CPG_PT is done.
+        !   - LPC_CHEAP: physics is passed differently from predictor to
+        !     corrector step (in LAPINEB), and no call of CPG_PT is done.
+        !   - SL2TL: this call of CPG_PT assumes, for a GFL which has a physical
+        !     tendency passed from predictor to corrector, that this GFL
+        !     SHOULD be advected. Case where attributes LPT=T and LADV=F is
+        !     not yet coded.
         LLGET=(NCURRENT_ITER > 0)
         CALL CPG_PT( &
          & IST,IEND,LLGET,NFLSA,NFLEN, &
@@ -1066,7 +1079,7 @@ DO JSPLIT=1,ILP
          & PTENDS=ZSLBUF1AU(1,MSLB1GFL9+YS%MP_SLX+1-NFLSA,ILL), &
          & PTENDR=ZSLBUF1AU(1,MSLB1GFL9+YR%MP_SLX+1-NFLSA,ILL), &
          & PTENDG=ZSLBUF1AU(1,MSLB1GFL9+YG%MP_SLX+1-NFLSA,ILL), &
-         & PTENDH=ZSLBUF1AU(1,MSLB1GFL9+YH%MP_SLX+1,ILL), &
+         & PTENDH=ZSLBUF1AU(1,MSLB1GFL9+YH%MP_SLX+1-NFLSA,ILL), &
          & PTENDTKE=ZSLBUF1AU(1,MSLB1GFL9+YTKE%MP_SLX+1-NFLSA,ILL),&
          & PTENDEXT=ZSLBUF1AU(1,MSLB1GFL9+YEXT(1)%MP_SLX,ILL),&
          & PTENDSP=ZSLBUF1AU(1,MSLB1SP9,ILL), &
@@ -1111,7 +1124,7 @@ DO JSPLIT=1,ILP
          & ZVCRSSA0H(1,0,ILL), ZVCASRS0F(1,1,ILL),ZVCASRS0H(1,0,ILL), &
          & ZVCW0F(1,1,ILL),ZVCMUS0F(1,1,ILL),ZWDLW0F(1,1,ILL), &
          & ZRDLR0(1,0,1,ILL), &
-         & SD_VF(1,YSD_VF%YITM%MP,IBL),SP_SG(1,YSP_SG%YF%MP0,IBL),&
+         & SD_VF(1,YSD_VF%YLSM%MP,IBL),SP_SG(1,YSP_SG%YF%MP0,IBL),&
          & SP_SB(1,1,YSP_SB%YT%MP0,IBL),SP_RR(1,YSP_RR%YT%MP0,IBL),&
          & SP_SB(1,1,YSP_SB%YQ%MP0,IBL),SP_RR(1,YSP_RR%YW%MP0,IBL),&
          & ZDHSF, &
@@ -1134,7 +1147,15 @@ DO JSPLIT=1,ILP
          & ZFCQRNG, ZFCQSNG, &
          & ZDHCV, ZDRNSHF)
       ENDIF
-      
+
+      IF (LSLDIA .AND. (NCURRENT_ITER == NSITER) .AND. NPHYINT == 0 ) THEN
+        ! * Calculate and print SL dynamics diagnostics.
+        CALL CPDYSLDIA(NPROMA,LLFSTEP,IST,IEND,NFLEVG, &
+         & GEMU(IOFF),GSQM2(IOFF),RCOLON(IOFF), & 
+         & PGMVS(1,YT0%MSP,IBL),ZDELP0(1,1,ILL),ZPRE0F(1,1,ILL), &
+         & PGMV(1,1,YT0%MT,IBL),GFL(1,1,1,IBL),PEXTRA(1,1,1,IBL))
+      ENDIF
+
     ENDIF
 
 !     ------------------------------------------------------------------
@@ -1169,7 +1190,7 @@ DO JSPLIT=1,ILP
        & ZVCW0F(1,1,ILL),ZWDLW0F(1,1,ILL), &
        & ZVCRSSA9F(1,1,ILL), &
        & ZRDLR0(1,0,1,ILL),ZRDLR9(1,0,1,ILL), &
-       & SD_VF(1,YSD_VF%YITM%MP,IBL),SP_RR(1,YSP_RR%YT%MP0,IBL),ZQSOL(1,ILL), &
+       & SD_VF(1,YSD_VF%YLSM%MP,IBL),SP_RR(1,YSP_RR%YT%MP0,IBL),ZQSOL(1,ILL), &
        & GFL(1,1,1,IBL), &
        & ZTNDPD(1,1,ILL),ZTNDVD(1,1,ILL),ZTNDGW(1,1,ILL),Z3DIVG(1,1,ILL), &
        & ZD3Y9(1,1,ILL), &

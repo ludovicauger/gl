@@ -196,7 +196,7 @@ static double circle(double x, double x0, double y, double y0, double r)
 
 static double lon0to360(double lon_minus180_to_plus180)
 {
-  const double three_sixty = 360e0;
+  const double three_sixty = 360;
   return fmod(lon_minus180_to_plus180 + three_sixty, three_sixty);
 }
 
@@ -366,6 +366,19 @@ static double Vcom(double dd, double ff)
   return v;
 }
 
+static double Within(double target, double lo, double hi)
+{
+  return (target >= lo && target <= hi) ? 1 : 0;
+}
+
+static double Within360(double target, double lo, double hi)
+{
+  target = lon0to360(target);
+  lo = lon0to360(lo);
+  hi = lon0to360(hi);
+  return Within(target, lo, hi);
+}
+
 static double llu2double(double i0, double i1)
 {
   union {
@@ -441,6 +454,7 @@ typedef struct _funcs_t {
   int numargs;
   union {
     void *compile_time;
+    double dbladdr;
     double (*zeroarg) (void);
     double (*onearg)  (double arg1);
     double (*twoarg)  (double arg1, double arg2);
@@ -452,6 +466,7 @@ typedef struct _funcs_t {
   } u;
   union {
     void *run_time;
+    double dbladdr;
     double (*zeroarg) (void);
     double (*onearg)  (double arg1);
     double (*twoarg)  (double arg1, double arg2);
@@ -474,6 +489,7 @@ typedef struct _funcs_t {
 #define AGGRO(x) "_" #x
 #define RUNTIME(x) (void *)x
 #define timestamp ODB_timestamp
+#define basetime ODB_basetime
 #else
 #define AGGRO(x) #x
 #define RUNTIME(x) NULL
@@ -566,7 +582,11 @@ static funcs_t Func[] = {
   "v", 2, (void *)Vcom, NULL, 0, 0,
   "vcomp", 2, (void *)Vcom, NULL, 0, 0,
   "vcom", 2, (void *)Vcom, NULL, 0, 0,
+  "within", 3, (void *)Within, NULL, 0, 0,
+  "within", 3, (void *)Within, NULL, 0, 0,
+
   "tstamp", 2, (void *)timestamp, RUNTIME(ODB_timestamp), 0, 0, /* alias to timestamp */
+  "basetime", 2, (void *)basetime, RUNTIME(ODB_basetime), 0, 0,
 
   /* Run-time only -evaluable functions */
   "eq_min_resol", 0, NULL, RUNTIME(ODB_eq_min_resol), 0, 0,
@@ -579,6 +599,10 @@ static funcs_t Func[] = {
   "eq_boxid", 3, NULL, RUNTIME(ODB_eq_boxid_with_resol), 0, 0,
   "eq_boxlat", 3, NULL, RUNTIME(ODB_eq_boxlat_with_resol), 0, 0,
   "eq_boxlon", 3, NULL, RUNTIME(ODB_eq_boxlon_with_resol), 0, 0,
+  "rgg_boxid", 3, NULL, RUNTIME(ODB_rgg_boxid), 0, 0,
+  "rgg_boxlat", 3, NULL, RUNTIME(ODB_rgg_boxlat), 0, 0,
+  "rgg_boxlon", 3, NULL, RUNTIME(ODB_rgg_boxlon), 0, 0,
+  "rgg_resol", 1, NULL, RUNTIME(ODB_rgg_resol), 0, 0,
   "rotlat", 4, NULL, RUNTIME(ODB_rotlat), 0, 0,
   "rotlon", 4, NULL, RUNTIME(ODB_rotlon), 0, 0,
   "boxlat", 2, NULL, RUNTIME(ODB_boxlat), 0, 0,
@@ -596,8 +620,8 @@ static funcs_t Func[] = {
   "InGenList", 4, NULL, RUNTIME(ODB_InGenList), 0, 0,
   "lldegrees", 1, NULL, RUNTIME(ODB_lldegrees), 0, 0,
   "llradians", 1, NULL, RUNTIME(ODB_llradians), 0, 0,
-  "degrees", 1, NULL, RUNTIME(ODB_lldegrees), 0, 0,
-  "radians", 1, NULL, RUNTIME(ODB_llradians), 0, 0,
+  "degrees", 1, NULL, RUNTIME(ODB_degrees), 0, 0,
+  "radians", 1, NULL, RUNTIME(ODB_radians), 0, 0,
   "thin", -1, NULL, RUNTIME(ODB_vthin), 0, 2,
   "offset", 2, NULL, RUNTIME(ODBoffset), 0, 0,
   "twindow", 6, NULL, RUNTIME(ODB_twindow), 0, 0,
@@ -607,10 +631,11 @@ static funcs_t Func[] = {
   "Unique", -1, NULL, RUNTIME(ODBunique), 0, 0, /* Now in sync with ODB_Unique(const int n, ...) */
   "SubQuery", -1, NULL, RUNTIME(ODBsubquery), 0, 1,
   "RunOnceQuery", -1, NULL, RUNTIME(ODBsubquery), 0, 1,
-  "InQuery", 3, NULL, RUNTIME(ODB_InQuery), 0, 0,
+  "InQuery", -1, NULL, RUNTIME(ODBinquery), 0, 0,
   "WildCard", -1, NULL, RUNTIME(ODBwildcard), 0, 1,
   "StrEqual", -1, NULL, RUNTIME(ODBstrequal), 0, 1,
   "Inside", 3, NULL, RUNTIME(ODBinside), 0, 0,
+  "InPolygon", 3, NULL, RUNTIME(ODBinpolygon), 0, 0,
   "Near", 3, NULL, RUNTIME(ODBnear), 0, 0,
   "lat", 1, NULL, RUNTIME(ODBlat), 0, 0,
   "latitude", 1, NULL, RUNTIME(ODBlat), 0, 0,
@@ -627,6 +652,8 @@ static funcs_t Func[] = {
   "cputime", 0, NULL, RUNTIME(util_cputime_), 0, 0,
   "datenum", 1, NULL, RUNTIME(ODB_datenum), 0, 0,
   "hours_utc", 1, NULL, RUNTIME(ODB_hours_utc), 0, 0,
+  "julian_date", 2, RUNTIME(ODB_jd), NULL, 0, 0,
+  "jd", 2, RUNTIME(ODB_jd), NULL, 0, 0,
   "ta", 2, NULL, RUNTIME(ODB_time_angle), 0, 0,
   "ha", 1, NULL, RUNTIME(ODB_hour_angle), 0, 0,
   "sda", 2, NULL, RUNTIME(ODB_solar_declination), 0, 0,
@@ -634,6 +661,12 @@ static funcs_t Func[] = {
   "sza", 4, NULL, RUNTIME(ODB_solar_zenith), 0, 0,
   "saza", 4, NULL, RUNTIME(ODB_solar_azimuth), 0, 0,
   "daynight", 4, NULL, RUNTIME(ODB_daynight), 0, 0,
+
+  "myproc", 0, NULL, RUNTIME(ODB_myproc), 0, 0,
+  "nproc", 0, NULL, RUNTIME(ODB_nproc), 0, 0,
+  "pid", 0, NULL, RUNTIME(ODB_pid), 0, 0,
+  "tid", 0, NULL, RUNTIME(ODB_tid), 0, 0,
+  "nthreads", 0, NULL, RUNTIME(ODB_nthreads), 0, 0,
 
   /* Aggregate functions (prepended with underscore when with FUNCS_C) */
   AGGRO(density), 1, NULL, RUNTIME(Density), 0, 0,

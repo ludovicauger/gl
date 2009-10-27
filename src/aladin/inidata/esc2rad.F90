@@ -63,12 +63,13 @@ USE YOMDIM   , ONLY :    NFLEVG
 USE YEMCT3   , ONLY : EWB1     ,EWB2     ,LESWLS
 USE YOMCT0   , ONLY : NCONF
 USE YEMGT3B  , ONLY : GMVCPL, GMVSCPL, GFLCPL 
-USE YEMDYN   , ONLY : NEFRCL
+USE YEMDYN   , ONLY : NEFRCL   ,NDIMCPL
 USE YOMDYN   , ONLY : TSTEP
 USE YOMINI   , ONLY : LBIAS
 USE YEMCT0   , ONLY : LQCPL
-USE YEMDYN   , ONLY : NDIMCPL
 USE YOMGMV   , ONLY:  YT0
+
+!----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -77,17 +78,24 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTIMLEV
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGT3GMV(KLON,NFLEVG,YT0%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGT3GMVS(KLON,YT0%NDIMS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGT3GFL(KLON,NFLEVG,NDIMCPL) 
+
+!----------------------------------------------------------------------
+
+!     ISWP0 : start adress of 1st coupling data in GT3BUF/SP3UBC if quadratic coupling
+!     ISWP1 : start adress of 1st or 2nd (if quadratic coupling) coupling data
+!             in GT3BUF/SP3UBC
+!     ISWP2 : start adress of last coupling data in GT3BUF/SP3UBC
 INTEGER(KIND=JPIM) ::  ISWAP1, ISWAP2, ISWP0, ISWP1, ISWP2
 
 REAL(KIND=JPRB) :: ZINC, ZWB0, ZWB1, ZWB2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-!     ISWP0 : start adress of 1st coupling data in GT3BUF/SP3UBC if quadratic coupling
-!     ISWP1 : start adress of 1st or 2nd (if quadratic coupling) coupling data in
-!             GT3BUF/SP3UBC
-!     ISWP2 : start adress of last coupling data in GT3BUF/SP3UBC
+!----------------------------------------------------------------------
 
+#include "abor1.intfb.h"
+
+!----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ESC2RAD',0,ZHOOK_HANDLE)
 !----------------------------------------------------------------------
 
 !     1.     PREPARATIONS
@@ -96,7 +104,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     1.2 Adresses of the coupling datasets
 !         ---------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ESC2RAD',0,ZHOOK_HANDLE)
 IF (LQCPL) THEN
   ISWP0=1
   ISWP1=2
@@ -187,5 +194,6 @@ ELSE
   ENDIF
 ENDIF
 
+!----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESC2RAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ESC2RAD

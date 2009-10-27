@@ -16,6 +16,7 @@ subroutine mwave_screen (kstart, kend, kproma, klev, kmaxchannels, &   ! in    :
 !                               Use new F90 types
 !     February 2008 , P. Bauer, Added AD-based sensitivity check
 !     16-Apr-2008     A. Geer   Extension to multiple sensors
+!     01-Oct-2008     A. Geer   Tidied and now works properly with multiple sensors 
 
 !**** MODULES      
 
@@ -25,11 +26,11 @@ use yomhook , only: lhook, dr_hook
 
 !* IFS
 use yommwave, only: mwave_id, rlimit_lat, mwave_phys_type, mwave_rad_type, &
-                  & ldmwave_sens, nchan_sens, n_satsens, mwave_no_obs, &
+                  & ldmwave_sens, n_satsens, mwave_no_obs, &
                   & mwave_obs_tb,  mwave_negative_q, mwave_tsfc, mwave_land, &
                   & mwave_sea_ice, mwave_latitude, mwave_fg_depar, mwave_use, &
                   & mwave_active   
-   
+
 implicit none
          
 !* Common variables
@@ -51,11 +52,7 @@ real (kind=jprb), target :: zphys_sfl  (kproma,klev)
 
 type (mwave_phys_type) :: yl_mwave_phys_ad (kproma)
 
-real (kind=jprb), target :: zmwave_rad_fw   (kproma,kmaxchannels,n_satsens)
-real (kind=jprb), target :: zmwave_rad_ad   (kproma,kmaxchannels,n_satsens)
-real (kind=jprb), target :: zmwave_rad_oerr (kproma,kmaxchannels,n_satsens)
-
-type (mwave_rad_type)  :: yl_mwave_rad     (kproma,n_satsens)
+type (mwave_rad_type) :: yl_mwave_rad (kproma,n_satsens)
 
 integer (kind=jpim) :: i, ichan, ilev, jsat
 
@@ -67,8 +64,6 @@ real (kind=jprb) :: zhook_handle
 #include "mwave_obsop_ad.intfb.h"
 
 if (lhook) call dr_hook ('MWAVE_SCREEN',0,zhook_handle)
-
-yd_mwave_rad (:,:) % grad_norm = 0.0_JPRB    
 
 !* Loop over all satellite/sensor combinations
 do jsat = 1, n_satsens
@@ -131,13 +126,11 @@ if (any ( yd_mwave_rad (kstart:kend,:) % screen == mwave_active )) then
 endif
 
 !* Apply sensitivity test using gradient norm
-!* AJG 24/4/2008: not fully compatible multi-sensor yet!
 if (ldmwave_sens .and. any ( yd_mwave_rad (kstart:kend,:) % screen == mwave_active )) then  
      
   !* Allocate
   do i = kstart, kend
     yl_mwave_phys_ad (i) % nlevels   = klev
-    yl_mwave_phys_ad (i) % nprofiles = kproma       
 
     yl_mwave_phys_ad (i) % p   => zphys_p   (i,:)
     yl_mwave_phys_ad (i) % ph  => zphys_ph  (i,:)
@@ -149,13 +142,6 @@ if (ldmwave_sens .and. any ( yd_mwave_rad (kstart:kend,:) % screen == mwave_acti
     yl_mwave_phys_ad (i) % cic => zphys_cic (i,:)
     yl_mwave_phys_ad (i) % cc  => zphys_cc  (i,:)
 
-    do jsat = 1, n_satsens
-
-      yl_mwave_rad (i,jsat) % fw   => zmwave_rad_fw   (i,:,jsat)       
-      yl_mwave_rad (i,jsat) % ad   => zmwave_rad_ad   (i,:,jsat)       
-      yl_mwave_rad (i,jsat) % oerr => zmwave_rad_oerr (i,:,jsat)       
-
-    enddo
   enddo
 
   do jsat = 1, n_satsens
@@ -166,9 +152,10 @@ if (ldmwave_sens .and. any ( yd_mwave_rad (kstart:kend,:) % screen == mwave_acti
 
       !* Nominal channel's unified perturbation      
       yl_mwave_rad (i,jsat) % ad (1:kmaxchannels) = 0.0_JPRB       
-      yl_mwave_rad (i,jsat) % ad (nchan_sens)  = 1.0_JPRB  ! AJG needs satsens flexibility      
+      yl_mwave_rad (i,jsat) % ad (mwave_id(jsat) % nchan_sens) = 1.0_JPRB      
       yl_mwave_rad (i,jsat) % grad_norm        = 0.0_JPRB    
       yl_mwave_rad (i,jsat) % screen           = yd_mwave_rad (i,jsat) % screen
+      yl_mwave_rad (i,jsat) % zenith           = yd_mwave_rad (i,jsat) % zenith
 
       !* Initialization      
       yl_mwave_phys_ad (i) % u10 = 0.0_JPRB 
@@ -206,7 +193,7 @@ if (ldmwave_sens .and. any ( yd_mwave_rad (kstart:kend,:) % screen == mwave_acti
           & * yd_mwave_phys    (i) % v10 * yd_mwave_phys    (i) % v10 * 0.04 &
           & + yl_mwave_phys_ad (i) % t2m * yl_mwave_phys_ad (i) % t2m &
           & + yl_mwave_phys_ad (i) % q2m * yl_mwave_phys_ad (i) % q2m * 0.01 &
-          & + yd_mwave_phys    (i) % q2m * yd_mwave_phys    (i) % q2m &
+          & * yd_mwave_phys    (i) % q2m * yd_mwave_phys    (i) % q2m &
           & + yl_mwave_phys_ad (i) % tsk * yl_mwave_phys_ad (i) % tsk
 
         !* Atmospheric contribution

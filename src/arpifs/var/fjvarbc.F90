@@ -30,11 +30,12 @@ SUBROUTINE fjvarbc ( pfjpcost, pcvparam, pcvgrad, kncvparam )
 !   --------------
 !   Original    2004/03/19
 !        P.Burton :  29-09-04 LVARBC cleanup
+!        D. Dee   :  28-11-07 Use LLBKGCON flag
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : YVARBC, NOBGROUP, NOBPARAM, JPMXNPARAM
+USE varbc_setup, ONLY : YVARBC, NOBGROUP, NOBPARAM, JPMXNPARAM
 
 IMPLICIT NONE
 
@@ -43,8 +44,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: pfjpcost
 REAL(KIND=JPRB)   ,INTENT(IN)    :: pcvparam(kncvparam) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: pcvgrad(kncvparam) 
 
-INTEGER(KIND=JPIM) :: jg, jp, ibeg, iend, inparam, incount
-REAL(KIND=JPRB)    :: bkgerr
+INTEGER(KIND=JPIM) :: jg, jp, ibeg, iend, inparam
 REAL(KIND=JPRB)    :: zdb(JPMXNPARAM), zfjpgrad(JPMXNPARAM)
 REAL(KIND=JPRB)    :: zhook_handle
 
@@ -58,30 +58,19 @@ IF (kncvparam/=NOBPARAM) CALL ABOR1('FJVARBC: kncvparam/=NOBPARAM')
 pfjpcost = 0.0_JPRB
 pcvgrad  = 0.0_JPRB
 
-! By convention, YVARBC(jg)%bkgerr(jp)<=0 
-! means no background constraint for this parameter,
-! i.e., infinite background error standard deviation
-! --------------------------------------------------
 ibeg = 1
 DO jg = 1, NOBGROUP
 
-  incount = YVARBC(jg)%NCOUNT
   inparam = YVARBC(jg)%NPARAM
   iend = ibeg + inparam - 1
 
-  IF (incount/=0) THEN
+  IF (YVARBC(jg)%LLBKGCON) THEN  ! Apply background constraint for this group
 
 !   Compute zdb = B^-1/2 * L^-1 * cvparam
 !   -------------------------------------
     DO jp = 1, inparam
-
-      zdb(jp) = SUM(YVARBC(jg)%ACVARIN(jp,:)*pcvparam(ibeg:iend))
-      bkgerr = YVARBC(jg)%BKGERR(jp)
-      IF (bkgerr>0) THEN
-        zdb(jp) = zdb(jp)/bkgerr
-      ELSE ! no contribution to cost function
-        zdb(jp) = 0.0_JPRB
-      ENDIF
+      zdb(jp) = SUM(YVARBC(jg)%ACVARIN(jp,:)*pcvparam(ibeg:iend)) / &
+                                & YVARBC(jg)%BKGERR(jp)
     ENDDO
 
 !   Cost contribution for this group is 1/2 * zdb^T * zdb 
@@ -91,8 +80,7 @@ DO jg = 1, NOBGROUP
 !   Gradient contribution for this group is  (B^-1/2 * L^-1)^T * zdb
 !   -------------------------------------------------------------------
     DO jp = 1, inparam
-      bkgerr = YVARBC(jg)%BKGERR(jp)
-      IF (bkgerr>0) zdb(jp) = zdb(jp)/bkgerr
+      zdb(jp) = zdb(jp)/YVARBC(jg)%BKGERR(jp)
     ENDDO
     DO jp = 1, inparam
       zfjpgrad(jp) = SUM(YVARBC(jg)%ACVARIN(jp,:)*zdb(1:inparam))

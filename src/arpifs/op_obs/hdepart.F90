@@ -39,22 +39,23 @@ SUBROUTINE HDEPART(KDOBS,KLEN,KDBDY,KMXBDY,KCDTYP_TOVS,&
 !     N.Bormann       24/07/05 : Bias correction for limb radiances
 !     S.Saarinen      16/08/06 : More vectorization by use of MBODYJOBS
 !     S.Healy         15/08/06 : Fix for missing hi-res GPSRO departure 
+!     Y.Tremolet    22-Feb-2008 Obs space adjoint test
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMVAR   , ONLY : NDIAG    ,NUPTRA
 USE YOMCMA   , ONLY : NRESUPD
-USE YOMCT0   , ONLY : LCANARI  ,LOBSREF  ,LOBSC1   ,NCONF    ,LSCREEN
+USE YOMCT0   , ONLY : LCANARI  ,LOBSREF  ,LOBSC1   ,NCONF
 USE YOMANCS  , ONLY : RMDI
 USE YOMVRTL  , ONLY : LOBSTL
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMCOCTP , ONLY : NSSMI
 USE YOMDB
 USE QALBAR   , ONLY : NRESECR
 USE YOMLUN   , ONLY : NULERR
 USE YOMDIMO  , ONLY : NOBTOTG
-USE TESTVAR_MIX  , ONLY : LTWINTRUTH, TWINDEPART
+USE YOMCOSJO , ONLY : LADJOBS, MOBSENS
+USE TESTVAR_MIX, ONLY: LTWINTRUTH, TWINDEPART, LTESTADJH, LTESTADJB
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDOBS 
@@ -122,7 +123,7 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
     ELSE
       ZBIAS=0.0_JPRB
     ENDIF
-        
+
     IF(ZOBSV == RMDI .OR. ZBIAS == RMDI .OR. PHOFX(JOBS,JBODY) == RMDI) THEN
       ZDEP=RMDI
     ELSE
@@ -131,8 +132,6 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
 
       IF (LTWINTRUTH) THEN
         ZOBSV=(PHOFX(JOBS,JBODY)+ZBIAS) + TWINDEPART
-        IF (KCDTYP_TOVS==NSSMI .AND. IIVNM==NVNUMB(6) .AND. LSCREEN) &
-          & ZOBSV=(ROBODY(IBODY,MDB1BPWS)+ZBIAS) + TWINDEPART
 
         ROBODY(IBODY,MDBVAR)=ZOBSV
       ENDIF
@@ -143,10 +142,6 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
 !     for identical twin experiments to be identical.
       ZDEP=ZOBSV-(PHOFX(JOBS,JBODY)+ZBIAS)
       
-!* Rain 1D-Var
-      IF(KCDTYP_TOVS == NSSMI .AND. IIVNM == NVNUMB(6) .AND. LSCREEN) &
-        &  ZDEP=ZOBSV-(ROBODY(IBODY,MDB1BPWS)+ZBIAS)
-
 !*          1.2.3 For the incremental case, set ZDEP to
 !                 (y-H(xb)-Hs(xs)+Hs(xsb))
 
@@ -166,11 +161,6 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
            & + ROBODY(IBODY,MDBIFC1(NUPTRA+1))  
         ENDIF
       ENDIF
-    ENDIF
-
-!*          Print current departure and obs value if very few obs.
-    IF ((NCONF==1.OR.NCONF==302).AND.NOBTOTG<=20.AND.ZDEP/=RMDI) THEN
-      WRITE(NULERR,*)'Obs value=',ZOBSV,' Departure=',ZDEP
     ENDIF
 
 !*          1.2.4 Current departure
@@ -195,12 +185,26 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
       ROBODY(IBODY,MDBIOMN(NUPTRA+1))=ZDEP
     ENDIF
 
+!   Save Hb for adjoint test
+    IF (LTESTADJB) THEN
+      ROBODY(IBODY,MDB_OBSENS(MOBSENS,NUPTRA+1))=PHOFX(JOBS,JBODY)
+    ENDIF
 !*          1.2.8 Redefine phofx as normalized departure
 
     IF(ZDEP == RMDI .OR. ZOBSE == RMDI) THEN
       PHOFX(JOBS,JBODY)=RMDI
     ELSE
-      PHOFX(JOBS,JBODY)=ZDEP/ZOBSE
+      IF (LADJOBS.OR.LTESTADJH) THEN
+        PHOFX(JOBS,JBODY)=PHOFX(JOBS,JBODY)/ZOBSE
+      ELSE
+        PHOFX(JOBS,JBODY)=ZDEP/ZOBSE
+      ENDIF
+    ENDIF
+
+!*          Print current departure and obs value if very few obs.
+    IF (NOBTOTG<=20.AND.ZDEP/=RMDI) THEN
+      WRITE(NULERR,*)'HDEPART: Obs value=',ZOBSV,' Departure=',ZDEP,&
+           & ' Obs err=',ZOBSE,' H(x)=',PHOFX(JOBS,JBODY)
     ENDIF
 
 ENDDO

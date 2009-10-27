@@ -24,6 +24,7 @@
 #include "odb.h"
 #include "evaluate.h"
 #include "idx.h"
+#include "regcache.h"
 #include "cdrhook.h"
 #include "pcma_extern.h"
 
@@ -139,23 +140,27 @@ codb_init_omp_locks_()
       init_PBAR_lock();        /* odb/lib/tracing.c     */
     }
     {
-      extern void init_eq_cache(); /* -- no locks were required -- */
-      init_eq_cache();         /* odb/lib/eq_reqions.c     */
+      /* -- no locks were required -- */
+      /* for protos: see include/regcache.h */
+      (void) ODBc_init_eq_cache();         /* odb/lib/eq_reqions.c     */
+      (void) ODBc_init_rgg_cache();        /* odb/lib/rgg_reqions.c     */
     }
     {
       extern void init_inside();
       init_inside(); /* odb/lib/inside.c */
     }
     /* Possible "first time"-calls on these routine */
-    (void) odb_datetime_(NULL, NULL);     /* odb/lib/funcs.c       */
-    (void) codb_versions_(NULL, NULL, NULL, NULL);  /* odb/versions.c        */
-    codb_thin_init_();                    /* odb/lib/orlist.c      */
-    codb_init_latlon_rad_();              /* odb/lib/funcs.c       */
-    (void) TableIsConsidered(NULL);       /* odb/lib/codb.c        */
-    init_RANDOM();                        /* odb/lib/random.c      */
-    (void) Run(NULL,NULL,NULL,NULL,NULL,false); /* odb/lib/evaluate.c    */
-    InitCard();                           /* odb/aux/cardinality.c */
-    (void) odb_resource_stamp_(NULL);     /* odb/lib/codb.c */
+    (void) odb_datetime_(NULL, NULL);              /* odb/lib/funcs.c       */
+    (void) codb_versions_(NULL, NULL, NULL, NULL); /* odb/lib/versions.c    */
+    codb_thin_init_();                             /* odb/lib/orlist.c      */
+    codb_init_latlon_rad_();                       /* odb/lib/funcs.c       */
+    (void) TableIsConsidered(NULL);                /* odb/lib/codb.c        */
+    init_RANDOM();                                 /* odb/lib/random.c      */
+    (void) Run(NULL,NULL,NULL,NULL,NULL,false);    /* odb/lib/evaluate.c    */
+    InitCard();                                    /* odb/aux/cardinality.c */
+    (void) odb_resource_stamp_(NULL);              /* odb/lib/codb.c        */
+    init_proc_funcs();                             /* odb/lib/funcs.c       */
+    codb_init_twindow_();                          /* odb/lib/twindow.c     */
     first_time = false;
   }
 }

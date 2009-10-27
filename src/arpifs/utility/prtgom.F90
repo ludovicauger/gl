@@ -44,7 +44,7 @@ USE YOMCT0   , ONLY : NPROC
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET
 USE YOMCOCTP , ONLY : NSYNOP   ,NDRIBU   ,NSATEM   ,NPAOB    ,NSCATT, &
                     & NLIMB
-USE YOMVAR   , ONLY : NSIM4D
+USE YOMVAR   , ONLY : NSIM4D, LFCOBS
 USE YOMLUN   , ONLY : NULOUT    ,NULERR
 USE YOMECTAB , ONLY : NOBSPROFS 
 USE YOMDB
@@ -395,6 +395,18 @@ WRITE(NULOUT,'(/3X,I9,A,8(A,17X),A)')&
  & ,'S  ','R  ','G  '  
 IF(ICON /= 0) THEN
   DO JL=1,NFLEVG
+   if(LFCOBS) then
+    WRITE(NULOUT,'(1X,I3,2X,9F20.2)')&
+     & JL,SQRT(ZCONU(JL) /ICON)&
+     & ,SQRT(ZCONV(JL) /ICON)&
+     & ,SQRT(ZCONT(JL) /ICON)&
+     & ,SQRT(ZCONQ(JL) /ICON)&
+     & ,SQRT(ZCONO3(JL)/ICON)&
+     & ,SQRT(ZCONCLW(JL)/ICON)&  
+     & ,SQRT(ZCONSW(JL)/ICON)&
+     & ,SQRT(ZCONRW(JL)/ICON)&
+     & ,SQRT(ZCONGW(JL)/ICON)
+   else
     WRITE(NULOUT,'(1X,I3,2X,9F20.13)')&
      & JL,SQRT(ZCONU(JL) /ICON)&
      & ,SQRT(ZCONV(JL) /ICON)&
@@ -405,8 +417,13 @@ IF(ICON /= 0) THEN
      & ,SQRT(ZCONSW(JL)/ICON)&
      & ,SQRT(ZCONRW(JL)/ICON)&
      & ,SQRT(ZCONGW(JL)/ICON)
+   endif
   ENDDO
-  WRITE(NULOUT,'(1X,A,6X,F20.13)')'PS: ',SQRT(ZCONPS(NFLEVG)/ICON)
+  if(LFCOBS) then
+   WRITE(NULOUT,'(1X,A,6X,F20.2)')'PS: ',SQRT(ZCONPS(NFLEVG)/ICON)
+  else
+   WRITE(NULOUT,'(1X,A,6X,F20.13)')'PS: ',SQRT(ZCONPS(NFLEVG)/ICON)
+  endif
 ENDIF
 
 
@@ -459,6 +476,15 @@ WRITE(NULOUT,'(/3X,I9,A,5(A,17X),A)')&
  & ,'U  ','V  ','T  ','Q  ','O3 ','CLW'  
 IF(ISUR /= 0) THEN
   DO JL=1,NFLEVG
+  if(LFCOBS) then
+    WRITE(NULOUT,'(1X,I3,2X,6F20.2)')&
+     & JL,SQRT(ZSURU(JL) /ISUR)&
+     & ,SQRT(ZSURV(JL) /ISUR)&
+     & ,SQRT(ZSURT(JL) /ISUR)&
+     & ,SQRT(ZSURQ(JL) /ISUR)&
+     & ,SQRT(ZSURO3(JL)/ISUR)&
+     & ,SQRT(ZSURCLW(JL)/ISUR)  
+   else
     WRITE(NULOUT,'(1X,I3,2X,6F20.13)')&
      & JL,SQRT(ZSURU(JL) /ISUR)&
      & ,SQRT(ZSURV(JL) /ISUR)&
@@ -466,8 +492,13 @@ IF(ISUR /= 0) THEN
      & ,SQRT(ZSURQ(JL) /ISUR)&
      & ,SQRT(ZSURO3(JL)/ISUR)&
      & ,SQRT(ZSURCLW(JL)/ISUR)  
+   endif
   ENDDO
-  WRITE(NULOUT,'(1X,A,6X,F20.13)')'PS: ',SQRT(ZSURPS(NFLEVG)/ISUR)
+  if(LFCOBS) then
+   WRITE(NULOUT,'(1X,A,6X,F20.2)')'PS: ',SQRT(ZSURPS(NFLEVG)/ISUR)
+  else
+   WRITE(NULOUT,'(1X,A,6X,F20.13)')'PS: ',SQRT(ZSURPS(NFLEVG)/ISUR)
+  endif
 ENDIF
 
 
@@ -519,6 +550,15 @@ WRITE(NULOUT,'(/3X,I9,A,5(A,17X),A)')&
  & ,'U  ','V  ','T  ','Q  ','O3 ','CLW'  
 IF(ITOV /= 0) THEN
   DO JL=1,NFLEVG
+  if(LFCOBS) then
+    WRITE(NULOUT,'(1X,I3,2X,6F20.2)')&
+     & JL,SQRT(ZTOVU(JL) /ITOV)&
+     & ,SQRT(ZTOVV(JL) /ITOV)&
+     & ,SQRT(ZTOVT(JL) /ITOV)&
+     & ,SQRT(ZTOVQ(JL) /ITOV)&
+     & ,SQRT(ZTOVO3(JL)/ITOV)&
+     & ,SQRT(ZTOVCLW(JL)/ITOV)  
+   else
     WRITE(NULOUT,'(1X,I3,2X,6F20.13)')&
      & JL,SQRT(ZTOVU(JL) /ITOV)&
      & ,SQRT(ZTOVV(JL) /ITOV)&
@@ -526,8 +566,13 @@ IF(ITOV /= 0) THEN
      & ,SQRT(ZTOVQ(JL) /ITOV)&
      & ,SQRT(ZTOVO3(JL)/ITOV)&
      & ,SQRT(ZTOVCLW(JL)/ITOV)  
+   endif
   ENDDO
-  WRITE(NULOUT,'(1X,A,6X,F20.13)')'PS: ',SQRT(ZTOVPS(NFLEVG)/ITOV)
+  if(LFCOBS) then
+   WRITE(NULOUT,'(1X,A,6X,F20.2)')'PS: ',SQRT(ZTOVPS(NFLEVG)/ITOV)
+  else
+   WRITE(NULOUT,'(1X,A,6X,F20.13)')'PS: ',SQRT(ZTOVPS(NFLEVG)/ITOV)
+  endif
 ENDIF
 
 !*          3.3.1   TOVS AERO DATA
@@ -580,6 +625,16 @@ WRITE(NULOUT,'(/3X,I6,A,5(A,17X),A)')&
  & ,'U  ','V  ','T  ','Q  ','O3 ','CLW'  
 IF(ISCA /= 0) THEN
   IL=NFLEVG
+ if(LFCOBS) then
+  WRITE(NULOUT,'(1X,I3,2X,6F20.2)')&
+   & IL,SQRT(ZSCAU/ISCA)&
+   & ,SQRT(ZSCAV/ISCA)&
+   & ,SQRT(ZSCAT/ISCA)&
+   & ,SQRT(ZSCAQ/ISCA)&
+   & ,ZEROO3 &
+   & ,ZEROCLW  
+  WRITE(NULOUT,'(1X,A,6X,F20.2/)') 'PS: ',SQRT(ZSCAPS/ISCA)
+ else
   WRITE(NULOUT,'(1X,I3,2X,6F20.13)')&
    & IL,SQRT(ZSCAU/ISCA)&
    & ,SQRT(ZSCAV/ISCA)&
@@ -588,6 +643,7 @@ IF(ISCA /= 0) THEN
    & ,ZEROO3 &
    & ,ZEROCLW  
   WRITE(NULOUT,'(1X,A,6X,F20.13/)') 'PS: ',SQRT(ZSCAPS/ISCA)
+ endif
 ENDIF
 !*
 !     ------------------------------------------------------------------

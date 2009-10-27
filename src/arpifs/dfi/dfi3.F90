@@ -16,6 +16,8 @@ USE YOMINI   , ONLY : LSCRINI
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMPHY   , ONLY : LMPHYS
 USE YOM_YGFL , ONLY : YGFL
+USE YOMSP    , ONLY : SPA3, SPD2D, SPA1
+USE YOMJCDFI , ONLY : RACCSPA3,RACCSPA2,RACCSPA1
 
 !**** *DFI3*  - Controls integration for digital filter initialization
 !                   on lowest level
@@ -84,7 +86,9 @@ USE YOM_YGFL , ONLY : YGFL
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
 !   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
 !   Y. Bouteloup 1-April-2006 : Store and restore middle time value of GFLGP (not filtered)
+!   Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
 !   F. Vana  13-Jan-2009 : Dummy update for SUHDU
+!   A.Bogatchev&C.Fischer : 09-06-2009 restore accumulation in DF
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -99,14 +103,14 @@ LOGICAL           ,INTENT(IN)    :: LDMPHYS
 LOGICAL           ,INTENT(IN)    :: LDEPHYS 
 INTEGER(KIND=JPIM)               :: KNINDAT ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KNSSSSS ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PSPA3(NFLSUR,NSPEC2,NS3D) ! UNDET. INTENT
-REAL(KIND=JPRB)                  :: PSPA2(NSPEC2,NFD2D) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PSPA1(NFLEVL,2) ! UNDETERMINED INTENT
+REAL(KIND=JPRB), INTENT(OUT)     :: PSPA3(NFLSUR,NSPEC2,NS3D) ! UNDET. INTENT
+REAL(KIND=JPRB), INTENT(OUT)     :: PSPA2(NSPEC2,NFD2D) ! UNDETERMINED INTENT
+REAL(KIND=JPRB), INTENT(OUT)     :: PSPA1(NFLEVL,2) ! UNDETERMINED INTENT
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IACTIM, IDEC, ISIGN, ISTART, ISTEP, ISTOP
-INTEGER(KIND=JPIM) :: JSITER, JST, JSTEP, IGPP
+INTEGER(KIND=JPIM) :: JSITER, JST, JSTEP, IGPP, ISUB
 
 LOGICAL :: LLWRITE, LLOBSC1, LLSLOT
 
@@ -134,6 +138,8 @@ END INTERFACE
 #include "sunhsi.intfb.h"
 #include "updobs.intfb.h"
 #include "updtim.intfb.h"
+#include "sualldfi.intfb.h"
+#include "dealldfi.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -283,15 +289,22 @@ DO JSTEP=ISTART,ISTOP
 !        2.1  Filter accumulation if necessary
 
   JST = JSTEP
+  ISUB=1
   IF (KDFI == 1)                                 JST=-JSTEP
   IF ((KDFI == 2.AND.LDIAB).OR.(KDFI == 4).OR.(KDFI == 6))JST=JSTEP-KDIGLST
   IF ((KDFI == 2.AND..NOT.LDIAB).OR.(KDFI == 5)) JST=JSTEP-KDIGLST-1
   IF ( (KDFI == 1.AND..NOT.LDIAB) .OR.&
    & (KDFI == 2.AND.(LDIAB.OR.JSTEP > 0)) .OR.&
    & (KDFI == 3.AND.(LDIAB.OR.JSTEP > 0)) .OR.&
-   & (KDFI == 4) .OR. (KDFI == 6) )&
-   & CALL  DIGFIL(JST,KDIGLST,PSPA3,PSPA2,PSPA1,LDIAB)  
-   
+   & (KDFI == 4) .OR. (KDFI == 6) ) THEN
+   CALL SUALLDFI(NULOUT)
+   CALL DIGFIL(JST,KDIGLST,ISUB,SPA3,SPD2D,SPA1,LDIAB)  
+   PSPA3=PSPA3 + RACCSPA3(:,:,:,1)
+   PSPA2=PSPA2 + RACCSPA2(:,:,1)
+   PSPA1=PSPA1 + RACCSPA1
+   CALL DEALLDFI(NULOUT)
+  ENDIF
+
 !    Store GFLGP values at middle time 
    IF (JSTEP == ISTOP/2) then
       CALL DIGP(1,IGPP,ZGFLGP)

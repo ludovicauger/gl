@@ -69,6 +69,7 @@ SUBROUTINE SUAMV
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        N.Bormann     14-Nov-2007 Adjustments for AVHRR winds 
+!        Y.Tremolet    29-May-2008 Print Jo table by bins
 !---------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,7 +83,7 @@ USE YOMANCS  , ONLY : NMDI
 USE yomvar   , ONLY : lamv_reassign_passive
 USE YOMTVRAD , ONLY : SATOBGRP_TABLE,NSATOBGRP, MXGEOSATN, CHGEOSATN,CHMETHOD,&
  & MXMETHOD  
-USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTITEMS
+USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTISZ, NPRTBINS
 USE YOMCOCTP , ONLY : NSATOB   ,CCMOOTP
 USE YOMDB
 USE YOMDIMO  , ONLY : JPXVAR
@@ -173,20 +174,16 @@ ENDDO
 NSATOBGRP=ILEN
 
 WRITE(nulout,*) 'SUAMV: NSATOBGRP=',NSATOBGRP
-!ss: The code below has not been true for ages ...
-!IF(NSATOBGRP >= 64)THEN
-!  WRITE(nulout,'(A,I6,A,A)') &
-!  & '***PROGRAMMING ERROR IN SUAMV: NSATOBGRP (=',NSATOBGRP,&
-!  & ') exceeds what can be stored in 6 bit in obschar (ODB)!',&
-!  & 'Reduce number of used Satob Groups to < 64'
-!  CALL ABORTDB('SURAD','NSATOBGRP >= 64',NSATOBGRP)
-!ENDIF
+IF(NSATOBGRP > 99)THEN
+  WRITE(NULERR,*)'***PROGRAMMING ERROR IN SUAMV: NSATOBGRP > 99'
+  CALL ABORTDB('SUAMV','NSATOBGRP > 99',NSATOBGRP)
+ENDIF
 
 ALLOCATE(SATOBGRP_TABLE(NSATOBGRP))
 ALLOCATE(JOT(NSATOB)%jost(NSATOBGRP))
 JOT(NSATOB)%size=NSATOBGRP
 JOT(NSATOB)%name=CCMOOTP(NSATOB)
-NJOTTSZ = NJOTTSZ + NSATOBGRP * (NJOTITEMS*JPXVAR)
+NJOTTSZ = NJOTTSZ + NSATOBGRP*NJOTISZ
 
 do J=1,NSATOBGRP
   ICDTYP=ROBSU(J,MDB_CODETYPE_AT_HDR)
@@ -208,11 +205,16 @@ do J=1,NSATOBGRP
   SATOBGRP_TABLE(J)%rtsubtype    = -9
   SATOBGRP_TABLE(J)%rtcoef_pos   = -9
 
+  ALLOCATE(JOT(NSATOB)%jost(j)%cost (JPXVAR,NPRTBINS))
+  ALLOCATE(JOT(NSATOB)%jost(j)%count(JPXVAR,NPRTBINS))
+  ALLOCATE(JOT(NSATOB)%jost(j)%obimpact(JPXVAR,NPRTBINS))
+
   JOT(NSATOB)%jost(J)%codetype    = ICDTYP
-  JOT(NSATOB)%jost(J)%cost(:)     = 0.0_JPRB
+  JOT(NSATOB)%jost(J)%cost(:,:)   = 0.0_JPRB
   JOT(NSATOB)%jost(J)%obserr(:)   = 0.0_JPRB
   JOT(NSATOB)%jost(J)%bgerr(:)    = 0.0_JPRB
-  JOT(NSATOB)%jost(J)%count(:)    = 0
+  JOT(NSATOB)%jost(J)%obimpact(:,:) = 0.0_JPRB
+  JOT(NSATOB)%jost(J)%count(:,:)    = 0
   JOT(NSATOB)%jost(J)%sname(1:32) = '                                '
   WRITE(JOT(NSATOB)%jost(J)%sname(10:14),'(I5)') &
          &    SATOBGRP_TABLE(J)%bufrid

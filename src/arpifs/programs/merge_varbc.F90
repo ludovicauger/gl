@@ -33,7 +33,7 @@ USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
 USE YOMANA  , ONLY : NANDAT, NANTIM
 USE YOMCT0  , ONLY : CNMEXP
-USE yomlun  , ONLY : NULNAM, NULOUT, NULERR
+USE yomlun  , ONLY : NULOUT, NULERR
 USE yomancs , ONLY : NMDI
 USE yommp   , ONLY : myproc
 USE yomvarbc, ONLY : YVARBC,     NOBGROUP,  NOBPARAM,&
@@ -57,28 +57,12 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 #include "gtvarbc_groupid.intfb.h"
 #include "rdvarbc.intfb.h"
-#include "sudyncore.intfb.h"
-#include "suanct.intfb.h"
-#include "sucst.intfb.h"
 #include "sulun.intfb.h"
 #include "wrvarbc.intfb.h"
 
 IF (lhook) CALL dr_hook('MERGE_VARBC',0,zhook_handle)
 
 CALL SULUN(NULOUT)
-OPEN (NULNAM,FILE='namel_mergevarbc',STATUS='OLD',FORM='FORMATTED',ERR=904)
-CALL SUDYNCORE          ! yomdyncore
-CALL SUCST(NULOUT,20000101,0,0)
-CLOSE(NULNAM)
-GO TO 500
-
-904  CONTINUE
-WRITE(NULOUT,'(''imerge_varbc: namelist - erreur d overture namel_mergevarbc'')')
-STOP 1
-
-500 CONTINUE
-
-CALL SUANCT
 
 CNMEXP(1:4)='MRGE'
 NANDAT=19790709

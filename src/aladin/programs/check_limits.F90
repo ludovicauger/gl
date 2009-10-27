@@ -28,13 +28,13 @@ INTEGER(KIND=JPIM) :: IREP,INMAX
 REAL(KIND=JPRB)    :: Z_RINC, ZVT1,ZVT3,zref
 REAL(KIND=JPRB)    :: zsinla(322),zvalh(0:100),zvbh(0:100)     
 REAL(KIND=JPRB)    :: zsur1(:),zsur3(:),Z_WSAT(:),ZD2(:),Z_SAB(:),Z_VEG(:)
-REAL(KIND=JPRB)    :: Z_LAI(:),ZITM(:),ZIVEG(:),Z_WPMX(:),Z_WSMX(:),Z_WP(:),Z_WS(:) 
+REAL(KIND=JPRB)    :: Z_LAI(:),ZLSM(:),ZIVEG(:),Z_WPMX(:),Z_WSMX(:),Z_WP(:),Z_WS(:) 
 REAL(KIND=JPRB)    :: Z_GCONV,Z_GWPIMX,Z_RD1,Z_WPI
 REAL(KIND=JPRB)    :: Z_WSI
 REAL(KIND=JPRB)    :: Z_PWFC,Z_G1WSAT,Z_G2WSAT,zsab
 REAL(KIND=JPRB)    :: Z_SZZ0N,Z_SDEPN,ZEPS,ZPEPS
          
-ALLOCATABLE :: zsur1,zsur3,Z_WSAT,ZITM,ZIVEG,ZD2,Z_SAB,Z_VEG,Z_LAI,Z_WPMX,Z_WSMX,Z_WP,Z_WS
+ALLOCATABLE :: zsur1,zsur3,Z_WSAT,ZLSM,ZIVEG,ZD2,Z_SAB,Z_VEG,Z_LAI,Z_WPMX,Z_WSMX,Z_WP,Z_WS
           
 LOGICAL :: llmap
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -192,15 +192,15 @@ write(*,*) 'Pass echien CADRE LECTURE1 '
 
 inrgrpoi=I_NDGL*I_NDLON
          
-ALLOCATE(zsur1(inrgrpoi),zsur3(inrgrpoi),Z_WP(inrgrpoi),Z_WS(inrgrpoi),Z_WPMX(inrgrpoi),ZITM(inrgrpoi))
+ALLOCATE(zsur1(inrgrpoi),zsur3(inrgrpoi),Z_WP(inrgrpoi),Z_WS(inrgrpoi),Z_WPMX(inrgrpoi),ZLSM(inrgrpoi))
 ALLOCATE(Z_WSMX(inrgrpoi),Z_SAB(inrgrpoi),Z_VEG(inrgrpoi),Z_WSAT(inrgrpoi),ZD2(inrgrpoi),ZIVEG(inrgrpoi))
 ALLOCATE(Z_LAI(inrgrpoi))
 
-!      0.1 reading ZITM land-sea mask from 'SURFIND.TERREMER'
+!      0.1 reading ZLSM land-sea mask from 'SURFIND.TERREMER'
 
-ZITM=0._JPRB
+ZLSM=0._JPRB
 
-call facile(IREP,11,'SURF',1,'IND.TERREMER',ZITM,.FALSE.)
+call facile(IREP,11,'SURF',1,'IND.TERREMER',ZLSM,.FALSE.)
 
 if (irep/=0) then
 
@@ -274,11 +274,11 @@ if (irep/=0) then
 
 endif
 
-!       calculate  wsat(SAB,ZITM,ZIVEG) in this program wsat(i)       
+!       calculate  wsat(SAB,ZLSM,ZIVEG) in this program wsat(i)       
 
 do i=1,inrgrpoi
 
-  if ((ZITM(i)<0.5_JPRB).or.(ZIVEG(i)==REAL(I_NTVGLA,JPRB))) then
+  if ((ZLSM(i)<0.5_JPRB).or.(ZIVEG(i)==REAL(I_NTVGLA,JPRB))) then
 
     Z_WSAT(i)=Z_PWFC
 

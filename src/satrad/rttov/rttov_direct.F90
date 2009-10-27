@@ -103,6 +103,8 @@ Subroutine rttov_direct( &
   !              --    Calculate transmittance and integrate RT on USER levs
   !        22/08/2007  Remove Allocates (D Salmond)
   !        11/10/2007  Move iaernum and iaertyp to profile_aux P.Marguinaud
+  !        03/10/2008  Fix bug in checking addsolar
+  !        10/02/2009  Flexible interface for tracers (R. Engelen)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -118,6 +120,10 @@ Subroutine rttov_direct( &
         & errorstatus_success ,&
         & errorstatus_warning ,&
         & errorstatus_fatal   ,&
+        & gas_id_n2o          ,&
+        & gas_id_co2          ,&
+        & gas_id_ch4          ,&
+        & gas_id_co           ,&
         & max_optical_depth   ,&
         & sensor_id_mw        ,&
         & sensor_id_ir        ,&
@@ -182,6 +188,7 @@ Subroutine rttov_direct( &
 
 !INTF
 
+
 #include "rttov_errorreport.h"
 #include "rttov_checkinput.h"
 #include "rttov_profaux.h"
@@ -204,11 +211,11 @@ Subroutine rttov_direct( &
 #include "rttov_refsun.h"
 #include "rttov_check_temp.h"
 #include "rttov_init_profiles.h"
-
+#include "rttov_checkargs.h"
 
   !local variables:
 
-  Integer(Kind=jpim) :: i, j, prof                                                 ! loop index
+  Integer(Kind=jpim) :: i, j, prof, chan                                                 ! loop index
   Integer(Kind=jpim) :: nstreams          
   Integer(Kind=jpim) :: alloc_status(120)                                 ! memory allocation status
   Integer(Kind=jpim) :: callnum                          ! which interpolator call: 1=USER->COEF, 2=COEF->USER 
@@ -232,7 +239,7 @@ Subroutine rttov_direct( &
 
   Real(Kind=jprb)    :: opdp_ref          (profiles(1)%nlevels,nchannels) ! neg singlelayer atm optical depths before min threshold applied
   Real(Kind=jprb)    :: opdp_ref_COEF     (coef%nlevels,nchannels)        ! on CoefLevs
-
+!
   Real(Kind=jprb)    :: od_layer          (profiles(1)%nlevels,nchannels) ! neg sat to layer atm optical depths
   Real(Kind=jprb)    :: od_layer_COEF     (coef%nlevels,nchannels)        ! on CoefLevs
   Real(Kind=jprb)    :: tau_layer         (profiles(1)%nlevels,nchannels) ! sat to layer transmittance
@@ -245,7 +252,7 @@ Subroutine rttov_direct( &
 
   Character (len=80) :: errMessage  
   Character (len=12) :: NameOfRoutine = 'rttov_direct'
-
+!
   Type(geometry_Type)               :: angles        (nprofiles)          ! geometry angles
   Type(geometry_Type)               :: angles_COEF   (nprofiles)          ! geometry angles
   Type(profile_aux)                 :: aux_prof_COEF (nprofiles)          ! auxillary profiles information (COEF levs)
@@ -253,18 +260,19 @@ Subroutine rttov_direct( &
   Type(radiance_aux)                :: auxrad                             ! auxillary radiances
   Type(radiance_aux)                :: auxrad_stream 
   Type(sunglint_type)               :: sunglint      (nprofiles)
-
+!
   Type(transmission_scatt_ir_type)  :: transmission_scatt_ir_stream 
   Type(transmission_scatt_ir_type)  :: transmission_scatt_ir
   Type(rttov_temp), Target   :: temp1
   Type(rttov_temp), Pointer  :: temp0
-  Integer(Kind=jpim)         :: temp_status
+  Integer(Kind=jpim)         :: temp_status, checkargs_status
+  Integer(Kind=jpim) :: n
   
   
   
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
+  
   !- End of header -----------------------------------------------------------------------
 
   !-------------
@@ -275,6 +283,24 @@ Subroutine rttov_direct( &
   errorstatus(:)  = errorstatus_success
   alloc_status(:) = 0
   Nullify(temp0)
+
+
+  Call rttov_checkargs(  &
+      & addinterp,       &
+      & addsun,          &
+      & addaerosl,       &
+      & addclouds,       &
+      & checkargs_status &
+  )
+  
+  If( checkargs_status .eq. errorstatus_fatal ) Then
+     Write( errMessage, '( "checkargs fatal error")' )
+     Call Rttov_ErrorReport( errorstatus_fatal, errMessage, NameOfRoutine )
+     errorstatus(:)  = errorstatus_fatal
+     IF (LHOOK) CALL DR_HOOK('RTTOV_DIRECT',1_jpim,ZHOOK_HANDLE)
+     Return
+  EndIf
+
 
   !-----------------------------------------------------------------------
   !1. interpolator first call - input profiles from USER levs to COEF levs
@@ -311,6 +337,8 @@ Subroutine rttov_direct( &
     temp0%profiles_COEF(i) % nlevels = coef % nlevels
     temp0%profiles_COEF(i) % p(:) = coef % ref_prfl_p(:)
   Enddo
+
+
      
     If (addinterp) Then
 ! set up profile variables for interpolation
@@ -345,12 +373,37 @@ Subroutine rttov_direct( &
 ! complete profiles on COEF levs for surf, skin, cloud, aerosol, solar, angle
   Do i = 1, nprofiles
     temp0%profiles_COEF(i) % ozone_data = profiles(i) % ozone_data
-    temp0%profiles_COEF(i) % co2_data   = profiles(i) % co2_data
     temp0%profiles_COEF(i) % clw_data   = profiles(i) % clw_data
 
+    If (coef % nco2 > 0 .and. .Not. profiles(i) % co2_data) then
+      n = coef % fmv_gas_pos(gas_id_co2)
+      temp0%profiles_COEF(i) % co2  (:) = coef % ref_prfl_mr(:,n)
+      temp0%profiles_COEF(i) % co2_data    = .true.
+    else
+      temp0%profiles_COEF(i) % co2_data    = profiles(i) % co2_data
+    end if
+    If (coef % nn2o > 0 .and. .Not. profiles(i) % n2o_data) then
+      n = coef % fmv_gas_pos(gas_id_n2o)
+      temp0%profiles_COEF(i) % n2o  (:) = coef % ref_prfl_mr(:,n)
+      temp0%profiles_COEF(i) % n2o_data    = .true.
+    else
     temp0%profiles_COEF(i) % n2o_data    = profiles(i) % n2o_data
+    end if
+    If (coef % nch4 > 0 .and. .Not. profiles(i) % ch4_data) then
+      n = coef % fmv_gas_pos(gas_id_ch4)
+      temp0%profiles_COEF(i) % ch4  (:) = coef % ref_prfl_mr(:,n)
+      temp0%profiles_COEF(i) % ch4_data    = .true.
+    else
+      temp0%profiles_COEF(i) % ch4_data    = profiles(i) % ch4_data
+    end if
+    If (coef % nco > 0 .and. .Not. profiles(i) % co_data) then
+      n = coef % fmv_gas_pos(gas_id_co)
+      temp0%profiles_COEF(i) % co  (:) = coef % ref_prfl_mr(:,n)
+      temp0%profiles_COEF(i) % co_data    = .true.
+    else
     temp0%profiles_COEF(i) % co_data     = profiles(i) % co_data
-    temp0%profiles_COEF(i) % ch4_data    = profiles(i) % ch4_data
+    end if
+
     temp0%profiles_COEF(i) % aer_data    = profiles(i) % aer_data
     temp0%profiles_COEF(i) % cld_data    = profiles(i) % cld_data
 
@@ -388,6 +441,7 @@ Subroutine rttov_direct( &
 
   End Do
 
+
   ! test check input return code
   If ( any( errorstatus(:) == errorstatus_warning)  .and. verbose_checkinput_warnings ) Then
      Do i = 1, nprofiles
@@ -412,6 +466,8 @@ Subroutine rttov_direct( &
      IF (LHOOK) CALL DR_HOOK('RTTOV_DIRECT',1_jpim,ZHOOK_HANDLE)
      Return
   End If
+
+
 
   !------------------------------------------------------------------------
   !3. determine cloud top, surface levels, ice cloud parameters
@@ -650,11 +706,21 @@ Subroutine rttov_direct( &
 ! at present, only solar switch
     do j=1,nchannels
       prof=lprofiles(j)
-      sun(j) = profiles(prof) % addsolar         
+      chan=channels(j)
+      If (profiles(prof)%addsolar) Then
+        If (coef%ss_val_chn(chan) .ne. 0_jpim) Then
+        sun(j)=.true.     
+        Else
+          sun(j)=.false.  
+        Endif
+      Else
+        sun(j)=.false.     
+      Endif
     enddo
         Call rttov_intavg_chan( &
 	   & nchannels,                          & !in 
 	   & sun,                                & !in 
+           & coef%IncTop,                        & !in
            & temp0%profiles_COEF(1)%nlevels,     & !in
            & profiles(1)%nlevels,                & !in
            & nprofiles,                          &
@@ -1205,5 +1271,6 @@ Subroutine rttov_direct( &
 
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_DIRECT',1_jpim,ZHOOK_HANDLE)
+
 
 End Subroutine rttov_direct

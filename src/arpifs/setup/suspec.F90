@@ -31,6 +31,7 @@ USE YOM_YGFL , ONLY : YGFL
 !               KFILE = 2 the CFNRF file is read
 !               KFILE = 3 the CFNBS file is read (bias, for recursive dfi)
 !               KFILE = 5 the CFNPL  file is read
+!               KFILE =12 the CFNBGHRSH file is read
 !               PSPVOR etc. - spectral fields
 !               LDRDGRIDSP: T (resp. F): GMV, GMVS and spectral GFL read as
 !                g.p. fields (resp. spectral fields) on files.
@@ -102,6 +103,7 @@ USE YOM_YGFL , ONLY : YGFL
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !        K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
+!        E.Holm        13-Nov-2008 (KFILE=12)
 !     ------------------------------------------------------------------
 #endif
 

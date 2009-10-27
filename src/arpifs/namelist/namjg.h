@@ -11,7 +11,7 @@ NAMELIST/NAMJG/&
              &N_BGMEMBERS, N_BGDATES, NSMIN_WAVELET, &
              &NPSMAX, N_SPJB_VARS, &
              &CINBGSTATES, &
-             &REDNMC, REDQGLOLAM, RAMENER, RSCENER, SKYLINE_TOL, &
+             &REDNMC, REDQGLOLAM, RAMENER, RSCENER, RJB_CSLEN, SKYLINE_TOL, &
              &LEVSREDNMC,NLEVREDNMC, &
              &LFACHRO, &
              &LRDQERR, L3DBGERR,&
@@ -19,11 +19,12 @@ NAMELIST/NAMJG/&
              &LJB_OMEGA_BALANCE, LJB_NONLINEAR_BALANCE, &
              &LJB_OMEGA_BALANCE_RELAX, LJB_NONLINEAR_BALANCE_RELAX, &
              &LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3, &
-             &LJBBALBETA, ELC, &
+             &LJB_SUPSAT, LJBBALBETA, ELC, &
              &LJBENER, LCORCOSU, LCORCOSU_VCOR, LSPFCE,&
-             &LCLMSFCE,LJBWAVELET, LJBWSTATS, LJBWFDMEM, &
+             &LCLMSFCE,LJBWAVELET, LJBWSTATS, &
              &LJBZERO,LJTZERO,LJPZERO,LJLZERO, &
-             &LSBLATLONG
+             &LSBLATLONG, LBALSTRATO, NLEVBAL0, NLEVBAL1, LJB_TLBALSTAT, &
+             &NLEV_REDINC
 
 !     ------------------------------------------------------------------
 

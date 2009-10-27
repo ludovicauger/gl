@@ -20,6 +20,11 @@ SUBROUTINE MWAVE_NEAREST(PLATOBS,PLONOBS,KSATID_OBS,POB_DIST_TO_GP,KSEQNO,KLEN,K
 
 !     Modifications :
 !     16-Apr-2008  Alan Geer    Extension to multiple sensors 
+!     11-Jun-2008  Alan Geer    Speed improvements 
+!     14-Jul-2008  Alan Geer    Distance on sphere calculation was unstable
+!                               for small distances: replace with Haversine.
+!     10-Jun-2009  Alan Geer    Bug fixed: nearest latitude is not always the
+!                               nearest point, so search second nearest too.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -29,12 +34,10 @@ USE YOMGEM   , ONLY : NLOENG, NGPTOT
 USE YOMCT0   , ONLY : NPROC, &
                & N_REGIONS_NS, N_REGIONS
 USE YOMLEG   , ONLY : RLATIG
-USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RPI, RA
 USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_BARRIER, MPL_BROADCAST
 USE YOMMWAVE , ONLY : RLIMIT_SD, OB_JOBS, OB_FROM, OB_JROF_GP, OB_INDEX, &
                     & GP_COUNT, OB_COUNT, N_SATSENS, MWAVE_ID
-USE YOMJFH   , ONLY : N_VMASS
 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -52,9 +55,8 @@ LOGICAL,INTENT(IN) :: LDSUM
 
 REAL(KIND=JPRB) :: ZLAT,ZLON,ZD,ZDPISNL
 INTEGER(KIND=JPIM) :: IGPTOT(NPROC)
-REAL(KIND=JPRB) :: ZCOS_GP_LAT,ZSIN_GP_LAT,ZCOS_GP_LON,ZSIN_GP_LON 
-REAL(KIND=JPRB) :: ZCOS_OBS_LAT,ZSIN_OBS_LAT, &
-                            &   ZCOS_OBS_LON,ZSIN_OBS_LON
+REAL(KIND=JPRB) :: ZDLON, ZDLAT, ZA, ZC
+REAL(KIND=JPRB) :: ZLAT_DIST(SIZE(RLATIG))
 REAL(KIND=JPRB), ALLOCATABLE :: ZOB_DIST(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: IOB_TO(:,:),IOB_JROF(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: IOB_SEQ(:,:)
@@ -64,26 +66,24 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IOB_JOBS(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZOB_DIST_MIN(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: IOB_SEQ_MIN(:,:)
 REAL(KIND=JPRB) :: ZLIMIT_DEG, ZLIMIT_SCALE
+REAL(KIND=JPRB), PARAMETER :: ZMAX_DIST = 9999999.0_JPRB
 
-INTEGER(KIND=JPIM) :: JA, JB, IGLOFF, IPE
-INTEGER(KIND=JPIM) :: JLAT, JLON, JROF, JLATL
+INTEGER(KIND=JPIM) :: JA, JB, IGLOFF
+INTEGER(KIND=JPIM) :: JLAT, JLON, JROF, JLATL, NLATS
 INTEGER(KIND=JPIM) :: IPROC, JPROC, ITAG, JOBS
 INTEGER(KIND=JPIM) :: IOBTOTG,IOB_COUNT_DIM,IGPTOTG
-INTEGER(KIND=JPIM) :: J1,J2,J3,JJ,JLEN,JBLK=120,II
-REAL(KIND=JPRB), ALLOCATABLE :: ZTMP1(:),ZTMP2(:),ZTMP3(:)
+INTEGER(KIND=JPIM) :: J1,J2,II,JCLOSE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL :: LL_FOUND
 
 IF (LHOOK) CALL DR_HOOK('MWAVE_NEAREST',0,ZHOOK_HANDLE)
 
 IF (KSAT == 1) THEN
-
   ALLOCATE(GP_COUNT(N_SATSENS,NPROC))
   ALLOCATE(OB_COUNT(NPROC))
 
   GP_COUNT(:,:)=0
   OB_COUNT(MYPROC)=KLEN
-
 ENDIF
 
 IGPTOT(MYPROC)=NGPTOT
@@ -93,21 +93,17 @@ ITAG=1
 ! Send to MYPROC = 1
 
 IF(MYPROC /= 1) THEN
-
   CALL MPL_SEND(OB_COUNT(MYPROC),&
    & KDEST=1,KTAG=ITAG,CDSTRING='MWAVE_NEAREST' )
   CALL MPL_SEND(IGPTOT(MYPROC),&
    & KDEST=1,KTAG=ITAG+1,CDSTRING='MWAVE_NEAREST' )
-
 ELSE
-
   DO IPROC=2,NPROC
     CALL MPL_RECV(OB_COUNT(IPROC),&
      & KSOURCE=IPROC,KTAG=ITAG,CDSTRING='MWAVE_NEAREST' )
     CALL MPL_RECV(IGPTOT(IPROC),&
      & KSOURCE=IPROC,KTAG=ITAG+1,CDSTRING='MWAVE_NEAREST' )
   ENDDO
-
 ENDIF
 
 IF(MYPROC == 1)THEN
@@ -115,6 +111,7 @@ IF(MYPROC == 1)THEN
 ELSE
   IOB_COUNT_DIM=OB_COUNT(MYPROC)
 ENDIF
+
 ALLOCATE(ZOB_DIST(IOB_COUNT_DIM,NPROC))
 ALLOCATE(IOB_TO(IOB_COUNT_DIM,NPROC))
 ALLOCATE(IOB_JROF(IOB_COUNT_DIM,NPROC))
@@ -122,7 +119,7 @@ ALLOCATE(IOB_SEQ(IOB_COUNT_DIM,NPROC))
 
 IOB_TO=0
 IOB_JROF=0
-ZOB_DIST=9999999.0_JPRB
+ZOB_DIST=ZMAX_DIST
 ZLIMIT_DEG=RLIMIT_SD*180.0_JPRB/(RPI*RA)
 
 IF(LDALL)THEN
@@ -131,128 +128,77 @@ ELSE
   ZLIMIT_SCALE = 1.0_JPRB
 ENDIF
 
-!$OMP PARALLEL& 
-!$OMP& PRIVATE(JOBS,JA,JB,IGLOFF,IPE,JROF,&
-!$OMP&JLAT,ZLAT,JLATL,ZCOS_GP_LAT,ZSIN_GP_LAT,&
-!$OMP&ZDPISNL,JLON,ZCOS_GP_LON,ZSIN_GP_LON,ZD,&
-!$OMP&J1,J2,J3,JJ,JLEN,ZTMP1,ZTMP2,ZTMP3,LL_FOUND,&
-!$OMP&ZCOS_OBS_LAT,ZSIN_OBS_LAT,ZCOS_OBS_LON,ZSIN_OBS_LON)
-
-IF(N_VMASS /= 0 ) THEN
-  ALLOCATE(ZTMP1(JBLK))
-  ALLOCATE(ZTMP2(JBLK))
-  ALLOCATE(ZTMP3(JBLK))
-  ZTMP1=0.5_JPRB
-ENDIF
-
-!$OMP DO SCHEDULE(DYNAMIC,1)
-
 ! FOR EACH OBS LOOP ROUND ALL GP 
 
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) & 
+!$OMP& PRIVATE(JOBS,JA,IGLOFF,JB,NLATS,ZLAT_DIST,JCLOSE,JLATL,JLAT,ZLAT, &
+!$OMP&         ZDPISNL,J1,J2,JLON,JROF,ZLON,ZDLON,ZDLAT,ZA,ZC,ZD,LL_FOUND)
 DO JOBS = 1,OB_COUNT(MYPROC)
 
   ! Look for the requested satellite/sensor; skip otherwise
   IF ( KSATID_OBS(JOBS) /= MWAVE_ID(KSAT) % BUFR_ID ) CYCLE 
-
-  ZCOS_OBS_LAT = COS(PLATOBS(JOBS))
-  ZSIN_OBS_LAT = SIN(PLATOBS(JOBS))
-  ZCOS_OBS_LON = COS(PLONOBS(JOBS))
-  ZSIN_OBS_LON = SIN(PLONOBS(JOBS))
 
   ! Loop through each distributed memory region of the globe
   DO JA=1,N_REGIONS_NS
     IF(RLATIG(NLSTLAT(JA)) <= (PLATOBS(JOBS)+ZLIMIT_SCALE*ZLIMIT_DEG)  &
     &   .AND. (PLATOBS(JOBS)-ZLIMIT_SCALE*ZLIMIT_DEG) <=RLATIG(NFRSTLAT(JA))) THEN
       IGLOFF=NPTRFRSTLAT(JA)-1 
-      DO JB=1,N_REGIONS(JA)
-        IPE=NGPSET2PE(JA,JB)
-        JROF = 0
 
-        ! Latitude loop
-        DO JLATL = 1,NLSTLAT(JA)-NFRSTLAT(JA)+1
-          JLAT=JLATL+NFRSTLAT(JA)-1
+      DO JB=1,N_REGIONS(JA)
+        NLATS = NLSTLAT(JA)-NFRSTLAT(JA)+1
+        ZLAT_DIST(1:NLATS) = PLATOBS(JOBS) - RLATIG(NFRSTLAT(JA):NLSTLAT(JA))  
+
+        ! Find closest and second closest latitude (where the gaussian
+        ! grid is staggered in longitude, the closest point may not be the
+        ! closest in latitude).
+        DO JCLOSE=1,2
+          JLATL = MINLOC(ABS(ZLAT_DIST(1:NLATS)),1)
+          ZLAT_DIST(JLATL) = ZMAX_DIST  ! Eliminate closest latitude for next iteration
+
+          JLAT  = JLATL+NFRSTLAT(JA)-1
           ZLAT = RLATIG(JLAT)
-          ZCOS_GP_LAT = COS(ZLAT)
-          ZSIN_GP_LAT = SIN(ZLAT)
           ZDPISNL = 2.0_JPRB*RPI/REAL(NLOENG(JLAT),JPRB)
 
-          ! Longitude loop
           J1=NSTA(IGLOFF+JLATL,JB)
           J2=NSTA(IGLOFF+JLATL,JB)+NONL(IGLOFF+JLATL,JB)-1
-          IF(N_VMASS == 0) THEN
-            DO JLON = J1,J2
-              JROF = JROF + 1
-              ZLON = ZDPISNL*REAL(JLON-1,JPRB)
-              ZCOS_GP_LON = COS(ZLON)
-              ZSIN_GP_LON = SIN(ZLON)
-              ZD=RA*ACOS(ZCOS_OBS_LAT*ZCOS_GP_LAT* &
-             &  (ZCOS_OBS_LON*ZCOS_GP_LON + ZSIN_OBS_LON*ZSIN_GP_LON )  &
-             &   + ZSIN_OBS_LAT*ZSIN_GP_LAT)
 
-              IF (LDALL) THEN              
-                LL_FOUND = (ZD < ZOB_DIST(JOBS,MYPROC))
-              ELSE
-                LL_FOUND = (ZD < ZOB_DIST(JOBS,MYPROC) .AND. ZD < RLIMIT_SD)
-              ENDIF
+          ! Find closest longitude
+          JLON = 1 + MODULO(NINT( (2.0_JPRB*RPI + PLONOBS(JOBS)) / ZDPISNL ), NLOENG(JLAT))
+          IF( JLON >= J1 .AND. JLON <= J2 ) THEN
 
-              IF(LL_FOUND) THEN
+            JROF = SUM(NONL(IGLOFF+1:IGLOFF+JLATL-1,JB)) + JLON - J1 +1
+            ZLON = ZDPISNL*REAL(JLON-1,JPRB)
 
-                ! NEED TO SAVE THIS TO ODB => DIST FROM AN OBS TO NEAREST GP
-                POB_DIST_TO_GP(JOBS)=ZD
-                ZOB_DIST(JOBS,MYPROC)=ZD
-                IOB_TO(JOBS,MYPROC)=IPE
-                IOB_JROF(JOBS,MYPROC)=JROF
-                IOB_SEQ(JOBS,MYPROC)=KSEQNO(JOBS)
+            ! Haversine formula for distance on a sphere. Accurate for
+            ! small displacements. See also satrad/pre_screen/distance_between.F90
+            ZDLON = PLONOBS(JOBS) - ZLON
+            ZDLAT = PLATOBS(JOBS) - ZLAT
+            ZA = (SIN(ZDLAT/2.0_JPRB))**2 &
+             & + COS(PLATOBS(JOBS)) * COS(ZLAT) * (SIN(ZDLON/2.0_JPRB))**2
+            ZC = 2.0_JPRB * ASIN( MIN(1.0_JPRB,SQRT(ZA)) ) ! angular distance in radians
+            ZD = RA * ZC                    ! in metres
 
-              ENDIF
-            ENDDO !JLON
-          ELSE
-            DO JJ=J1,J2,JBLK
-              J3=MIN(JJ+JBLK-1,J2)
-              JLEN=J3-JJ+1
-              DO JLON=JJ,J3
-                ZTMP1(JLON-JJ+1) = ZDPISNL*REAL(JLON-1,JPRB)
-              ENDDO
-              CALL VCOS(ZTMP2,ZTMP1,JLEN)
-              CALL VSIN(ZTMP3,ZTMP1,JLEN)
-              DO JLON=JJ,J3
-                ZCOS_GP_LON = ZTMP2(JLON-JJ+1)
-                ZSIN_GP_LON = ZTMP3(JLON-JJ+1)
-                ZTMP1(JLON-JJ+1)=(ZCOS_OBS_LAT*ZCOS_GP_LAT)* &
-               &  (ZCOS_OBS_LON*ZCOS_GP_LON + ZSIN_OBS_LON*ZSIN_GP_LON )  &
-               &   + (ZSIN_OBS_LAT*ZSIN_GP_LAT)
-              ENDDO
-              CALL VACOS(ZTMP2,ZTMP1,JLEN)
-              DO JLON = JJ,J3
-                JROF = JROF + 1
-                ZD=RA*ZTMP2(JLON-JJ+1)
-                IF (LDALL) THEN
-                  LL_FOUND = (ZD < ZOB_DIST(JOBS,MYPROC))
-                ELSE
-                  LL_FOUND = (ZD < ZOB_DIST(JOBS,MYPROC) .AND. ZD < RLIMIT_SD)
-                ENDIF
+            IF (LDALL) THEN              
+              LL_FOUND = (ZD < ZOB_DIST(JOBS,MYPROC))
+            ELSE
+              LL_FOUND = (ZD < ZOB_DIST(JOBS,MYPROC) .AND. ZD < RLIMIT_SD)
+            ENDIF
 
-                IF(LL_FOUND) THEN
-                  POB_DIST_TO_GP(JOBS)=ZD
-                  ZOB_DIST(JOBS,MYPROC)=ZD
-                  IOB_TO(JOBS,MYPROC)=IPE
-                  IOB_JROF(JOBS,MYPROC)=JROF
-                  IOB_SEQ(JOBS,MYPROC)=KSEQNO(JOBS)
-                ENDIF
-              ENDDO 
-            ENDDO ! JJ
+            IF(LL_FOUND) THEN
+              ! NEED TO SAVE THIS TO ODB => DIST FROM AN OBS TO NEAREST GP
+              POB_DIST_TO_GP(JOBS)=ZD
+              ZOB_DIST(JOBS,MYPROC)=ZD
+              IOB_TO(JOBS,MYPROC)=NGPSET2PE(JA,JB)
+              IOB_JROF(JOBS,MYPROC)=JROF
+              IOB_SEQ(JOBS,MYPROC)=KSEQNO(JOBS)
+            ENDIF
           ENDIF
-        ENDDO !JLAT
+        ENDDO ! JCLOSE
       ENDDO !JB
     ENDIF
   ENDDO !JA
 ENDDO !JOBS
-
-!$OMP END DO
-IF(N_VMASS /= 0 ) THEN
-  DEALLOCATE(ZTMP1,ZTMP2,ZTMP3)
-ENDIF
-!$OMP END PARALLEL
+!$OMP END PARALLEL DO
 
 ! Send to MYPROC = 1
 IF(MYPROC /= 1) THEN
@@ -266,9 +212,7 @@ IF(MYPROC /= 1) THEN
     CALL MPL_SEND(IOB_SEQ(1:OB_COUNT(MYPROC),MYPROC),&
      & KDEST=1,KTAG=ITAG+3,CDSTRING='MWAVE_NEAREST' )
   ENDIF
-
 ELSE
-
   DO IPROC=2,NPROC
     IF(OB_COUNT(IPROC) /=0)THEN
       CALL MPL_RECV(ZOB_DIST(1:OB_COUNT(IPROC),IPROC),&
@@ -281,7 +225,6 @@ ELSE
        & KSOURCE=IPROC,KTAG=ITAG+3,CDSTRING='MWAVE_NEAREST' )
     ENDIF
   ENDDO
-
 ENDIF
 
 CALL MPL_BARRIER(CDSTRING='MWAVE_NEAREST')
@@ -293,9 +236,9 @@ ALLOCATE(IOB_JOBS(IGPTOT(MYPROC),NPROC))
 IOBTOTG=SUM(OB_COUNT)
 CALL MPL_BROADCAST(IOBTOTG,KROOT=1,KTAG=ITAG,CDSTRING='MWAVE_NEAREST')
 
-IF (MYPROC == 1 .AND. KSAT == 1) THEN
-  WRITE(NULOUT,*)'4D-VAR: OB_COUNT',IOBTOTG,OB_COUNT
-ENDIF
+!IF (MYPROC == 1 .AND. KSAT == 1) THEN
+!  WRITE(NULOUT,*)'4D-VAR: OB_COUNT',IOBTOTG,OB_COUNT
+!ENDIF
 
 IF(.NOT.LDALL)THEN
   ALLOCATE(IOB_SEQ_MIN(IGPTOT(MYPROC),NPROC))
@@ -304,14 +247,12 @@ ELSE
 ENDIF
 
 IF (KSAT == 1) THEN
-
   ALLOCATE(OB_FROM(IOBTOTG,N_SATSENS,NPROC))
   ALLOCATE(OB_JOBS(IOBTOTG,N_SATSENS,NPROC))
   ALLOCATE(OB_JROF_GP(IOBTOTG,N_SATSENS,NPROC))
   ALLOCATE(OB_INDEX(IOBTOTG,N_SATSENS)) 
 
   OB_JOBS(:,:,:)=0
-
 ENDIF
 
 IF(MYPROC == 1)THEN
@@ -319,13 +260,12 @@ IF(MYPROC == 1)THEN
   IF(.NOT.LDALL)THEN
 
     !One OBS per GP
-    ZOB_DIST_MIN=9999999.0_JPRB
+    ZOB_DIST_MIN=ZMAX_DIST
 
     ! Loop over all processors and all observations on each processor 
     DO JPROC=1,NPROC
       DO JOBS=1,OB_COUNT(JPROC)
-
-        IF(ZOB_DIST(JOBS,JPROC) /= 9999999.0_JPRB)THEN
+        IF(ZOB_DIST(JOBS,JPROC) /= ZMAX_DIST)THEN
 
           ! This observation was found to be within the search radius of a grid point       
           JROF=IOB_JROF(JOBS,JPROC)
@@ -355,7 +295,7 @@ IF(MYPROC == 1)THEN
     ! Loop over all processors and all grid points on each processor   
     DO IPROC=1,NPROC
       DO JROF=1,IGPTOT(IPROC)
-        IF(ZOB_DIST_MIN(JROF,IPROC) /= 9999999.0_JPRB)THEN
+        IF(ZOB_DIST_MIN(JROF,IPROC) /= ZMAX_DIST)THEN
 
           ! This grid point has a valid observation
         
@@ -381,7 +321,7 @@ IF(MYPROC == 1)THEN
     !Multiple OBS per GP
     DO JPROC=1,NPROC
       DO JOBS=1,OB_COUNT(JPROC)
-        IF(ZOB_DIST(JOBS,JPROC) /= 9999999.0_JPRB)THEN
+        IF(ZOB_DIST(JOBS,JPROC) /= ZMAX_DIST)THEN
           IPROC=IOB_TO(JOBS,JPROC)
           GP_COUNT(KSAT,IPROC)=GP_COUNT(KSAT,IPROC)+1
           OB_FROM(GP_COUNT(KSAT,IPROC),KSAT,IPROC)=JPROC
@@ -401,7 +341,7 @@ IF(MYPROC == 1)THEN
 
   IGPTOTG=SUM(GP_COUNT(KSAT,:))
 
-  WRITE(NULOUT,*)'4D-VAR: GP_COUNT',KSAT,IGPTOTG,GP_COUNT(KSAT,:)
+!  WRITE(NULOUT,*)'4D-VAR: GP_COUNT',KSAT,IGPTOTG,GP_COUNT(KSAT,:)
   
 ! Send to processor that owns grid-point
 
@@ -439,7 +379,10 @@ ENDIF
 CALL MPL_BARRIER(CDSTRING='MWAVE_NEAREST')
 
 IF(LDSUM)THEN
-  CALL ISORTX(IOB_SEQ_MIN,1,GP_COUNT(KSAT,MYPROC),OB_INDEX(:,KSAT))
+  ! When meaning or summing in gp2obs routines, the following ensures
+  ! bit-reproducibility. Note that ISORTX also changes the order of
+  ! IOB_SEQ_MIN as (in this case) an unwanted side-effect.
+  CALL ISORTX(IOB_SEQ_MIN(:,MYPROC),1,GP_COUNT(KSAT,MYPROC),OB_INDEX(:,KSAT))
 ELSE
   DO II=1,GP_COUNT(KSAT,MYPROC)
     OB_INDEX(II,KSAT)=II

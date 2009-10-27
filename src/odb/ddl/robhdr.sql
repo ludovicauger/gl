@@ -14,6 +14,7 @@ CREATE VIEW robhdr AS
          tbflag,                       // MDBTB_FLAG hdr
 	 tbdiag[1:$NUMRAINTBDIAG],     // MDB_TB_DIAG hdr
 	 tbgnorm,                      // MDB_TB_GNORM hdr
+         tbcloud UPDATED,              // MDB_TB_CLOUD hdr
          ifovnumb,                     // MDB_IFOV_NUMB hdr
          abnob, mapomm,                // r/o
          sensor,                       // r/o

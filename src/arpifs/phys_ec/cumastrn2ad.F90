@@ -1,6 +1,6 @@
 SUBROUTINE CUMASTRN2AD &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & KSTEP,    KSTART,   LDLAND,   LDRAIN, PTSPHY,&
+ & KSTEP,    KSTART,   LDLAND,   LDRAIN1D, PTSPHY,&
  & PTEN5,    PQEN5,    PUEN5,    PVEN5,&
  & PVERVEL5, PQSEN5,   PQHFL5,   PAHFS5,&
  & psstru5,  psstrv5,&
@@ -212,6 +212,7 @@ SUBROUTINE CUMASTRN2AD &
 !     P.Lopez      14-02-2006  Added transport of tracers        
 !     P.Lopez      11-01-2007  Modified use of LDRAIN switch       
 !     P.Lopez      19-Oct-2007 Revised version to improve match to Tiedtke scheme
+!     A.Geer       01-OCt-2008 LDRAIN1D name change to reflect usage
 
 !----------------------------------------------------------------------
 
@@ -241,7 +242,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAC
 INTEGER(KIND=JPIM)               :: KSTEP ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KSTART ! Argument NOT used
 LOGICAL           ,INTENT(IN)    :: LDLAND(KLON)
-LOGICAL           ,INTENT(IN)    :: LDRAIN
+LOGICAL           ,INTENT(IN)    :: LDRAIN1D
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY
 REAL(KIND=JPRB)                  :: PTEN5(KLON,KLEV) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PQEN5(KLON,KLEV) ! UNDETERMINED INTENT
@@ -513,7 +514,7 @@ ZQSEN25(:,:)=PQSEN5(:,:)
 
 CALL CUININ2 &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & LDRAIN,&
+ & LDRAIN1D,&
  & PTEN5,    PQEN5,    PQSEN5,   PUEN5,    PVEN5,&
  & PVERVEL5, PGEO5,    PAPH5,    PAP5,&
  & ILWMIN,   ILAB,&
@@ -529,7 +530,7 @@ CALL CUININ2 &
 
 CALL CUBASEN2 &
  & ( KIDIA,    KFDIA,    KLON,      KTDIA,    KLEV,&
- & LDRAIN,    LLCVOPT,   LDLAND,&
+ & LDRAIN1D,    LLCVOPT,   LDLAND,&
  & ZTENH5,    ZQENH5,    PGEOH5,    PAP5,     PAPH5,&
  & PQHFL5,    PAHFS5,    PSSTRU5,   PSSTRV5,&
  & PTEN5,     PQEN5,     PQSEN5,    PGEO5,&
@@ -613,7 +614,7 @@ ZLGLAC25(:,:)=ZLGLAC5(:,:)
 
 CALL CUASCN2 &
  & ( KIDIA,    KFDIA,    KLON,  KTDIA,   KLEV,&
- & LDRAIN,   PTSPHY,   PTEN5,   ZTENH5,  ZQENH5,&
+ & LDRAIN1D,   PTSPHY,   PTEN5,   ZTENH5,  ZQENH5,&
  & PGEO5,    PGEOH5,   PQEN5,   PQSEN5,&
  & PAP5,     PAPH5,&    
  & ZLGLAC5,  ZQPRCV5,&
@@ -679,7 +680,7 @@ IF(LMFDD2) THEN
 
   CALL CUDDRAFN2 &
    & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-   & KCBOT,    KCTOP,    LDCUM,  LDRAIN,&
+   & KCBOT,    KCTOP,    LDCUM,  LDRAIN1D,&
    & ZTENH5,   ZQENH5,&
    & PTEN5,    PQSEN5,   PGEO5,&
    & PGEOH5,   PAPH5,    PTU5,     PQU5,&
@@ -819,7 +820,7 @@ ZLGLAC15(:,:)=ZLGLAC5(:,:)
 
 CALL CUFLX2 &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & LDRAIN,   LDLAND,   PTSPHY,&
+ & LDRAIN1D,   LDLAND,   PTSPHY,&
  & PTEN5,    PQEN5,    PQSEN5,   ZTENH5,   ZQENH5,&
  & PAPH5,    PAP5,     PGEOH5,   LDCUM,&
  & KCBOT,    KCTOP,    IDTOP,    ITOPM2,&
@@ -936,7 +937,7 @@ ZLUDE15(:,:)=PLUDE5(:,:)
 CALL CUDTDQN2 &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
  & ITOPM2,   KCTOP,    IDTOP,&
- & LDRAIN,   LDCUM,    LLDDRAF,  PTSPHY,&
+ & LDRAIN1D,   LDCUM,    LLDDRAF,  PTSPHY,&
  & PAPH5,    PGEOH5,   PGEO5,&
  & PTEN5,    ZTENH5,   PQEN5,    ZQENH5,    PQSEN5,&
  & ZLGLAC5,  PLUDE5,   PMFU5,    PMFD5,&
@@ -1543,7 +1544,7 @@ ENDIF
 CALL CUDTDQN2AD &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
  & ITOPM2,   KCTOP,    IDTOP,&
- & LDRAIN,   LDCUM,    LLDDRAF,  PTSPHY,&
+ & LDRAIN1D,   LDCUM,    LLDDRAF,  PTSPHY,&
  & PAPH5,    PGEOH5,   PGEO5,&
  & PTEN5,    ZTENH5,   PQEN5,    ZQENH5,   PQSEN5,&
  & ZLGLAC5,  ZLUDE15,  PMFU5,    PMFD5,&
@@ -2020,7 +2021,7 @@ ZDHPBL (:)=0.0_JPRB
 
 CALL CUBASEN2AD &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
- & LDRAIN,    LLCVOPT,  LDLAND,&
+ & LDRAIN1D,   LLCVOPT,  LDLAND,&
  & ZTENH25,   ZQENH25,  PGEOH5,   PAP5,     PAPH5,&
  & PQHFL5,    PAHFS5,   PSSTRU5,  PSSTRV5,&
  & PTEN5,     PQEN5,    ZQSEN25,  PGEO5,&

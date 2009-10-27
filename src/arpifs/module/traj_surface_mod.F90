@@ -17,18 +17,20 @@ MODULE TRAJ_SURFACE_MOD
 !         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !         - adapt option LTRAJHR to METEO-FRANCE configurations.
 !        M.Hamrud      01-Jul-2006  Revised surface fields
+!        Y.Tremolet    27-Nov-2008 Long window 4D-Var
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB, JPRM
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT,NULERR
 USE YOMDIM   , ONLY : NPROMA, NGPBLKS, NSPEC2
 USE YOMVAR   , ONLY : NUPTRA
+USE YOMMODEL_ERROR, ONLY: N_COUPLED_WINDOWS
 USE SURFACE_FIELDS_MIX , ONLY : GPOPER
-USE YOMCT0   , ONLY : LIFSTRAJ, NINTERPTRAJ, LARPEGEF_TRAJHR
+USE YOMCT0   , ONLY : LIFSTRAJ, NINTERPTRAJ, LARPEGEF_TRAJHR,NSTOP
 USE YOMTRAJ, ONLY: NGP5, NTRAJ_CST, TRAJ_SRFC, TRAJ_CST, &
  & MSTEPTRAJW, MSTEPTRAJR, LTRAJCST, TRAJ_BUF, LPRTTRAJ, &
- & NSTEPTRAJ, TRAJ_GRIB,MTYPE_SURF_TRAJ
+ & NSTEPTRAJ, TRAJ_GRIB,MTYPE_SURF_TRAJ,MIOTRAJSURF
 USE YOMOP    , ONLY : CFNTRAJHRSURF
 
 IMPLICIT NONE
@@ -70,6 +72,9 @@ IF (LTRAJCST) THEN
   ALLOCATE(TRAJ_CST(NPROMA,NTRAJ_CST,NGPBLKS))
   WRITE(NULOUT,9)'TRAJ_CST  ',SIZE(TRAJ_CST ),SHAPE(TRAJ_CST)
 ENDIF
+ALLOCATE(MIOTRAJSURF(NSTEPTRAJ))
+MIOTRAJSURF(:) = -1
+WRITE(NULOUT,9)'MIOTRAJSURF',SIZE(MIOTRAJSURF),SHAPE(MIOTRAJSURF)
 
 9 FORMAT(1X,'GREPTRAJ ARRAY ',A10,' ALLOCATED ',8I8)
 
@@ -85,6 +90,7 @@ IF (LHOOK) CALL DR_HOOK('TRAJ_SURFACE_MOD:DEALLOCATE_TRAJ_SFC',0,ZHOOK_HANDLE)
 IF (ALLOCATED(TRAJ_SRFC)) DEALLOCATE(TRAJ_SRFC)
 IF (ALLOCATED(TRAJ_CST )) DEALLOCATE(TRAJ_CST)
 IF (ALLOCATED(MTYPE_SURF_TRAJ)) DEALLOCATE(MTYPE_SURF_TRAJ)
+IF (ALLOCATED(MIOTRAJSURF)) DEALLOCATE(MIOTRAJSURF)
 
 IF (LHOOK) CALL DR_HOOK('TRAJ_SURFACE_MOD:DEALLOCATE_TRAJ_SFC',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALLOCATE_TRAJ_SFC
@@ -94,33 +100,56 @@ END SUBROUTINE DEALLOCATE_TRAJ_SFC
 SUBROUTINE STORE_TRAJ_SFC(KSTEP,KBLK,KSTA,KEND)
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KBLK,KSTEP,KSTA,KEND
-INTEGER(KIND=JPIM) :: jf,istep,idummy(1)
+INTEGER(KIND=JPIM) :: jf,istep,idummy(1),jstep,istept
 CHARACTER(LEN=20) :: clfile
-LOGICAL :: llnew
+LOGICAL :: llfirst,llast
 REAL(KIND=JPRB) :: ZTEMP(NPROMA,NGP5)
 REAL(KIND=JPRB) :: ZDUMMY(NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('TRAJ_SURFACE_MOD:STORE_TRAJ_SFC',0,ZHOOK_HANDLE)
+
 istep=MSTEPTRAJW(kstep)
-IF (lifstraj) istep=min(istep,1)
+istept=istep
+IF (lifstraj) istept=min(istep,1)
 
 IF (istep>0) THEN
+  IF (istep == 1) THEN
+    llfirst = .TRUE.
+  ELSE
+    llfirst = .FALSE.
+  ENDIF
+  llast=.true.
+  DO JSTEP=kstep+1,nstop
+    IF(MSTEPTRAJW(JSTEP) > 0) llast=.false.
+  ENDDO
 
   CALL GPOPER('TRAJSTORE',KBL=KBLK,PFIELD=ZTEMP)
-  TRAJ_SRFC(KSTA:KEND,:,kblk,istep) = ZTEMP(KSTA:KEND,:)
+  TRAJ_SRFC(KSTA:KEND,:,kblk,istept) = ZTEMP(KSTA:KEND,:)
   IF (lifstraj .AND. (kblk==NGPBLKS)) THEN
-    CLFILE(1:20)=CFNTRAJHRSURF
-    write(clfile( 7: 8),'(I2.2)')nuptra
-    write(clfile(18:20),'(I3.3)')MSTEPTRAJW(kstep)
-    write(nulout,*)'GREPTRAJ Saving surface trajectory in ',clfile
-    llnew=.true.
-
-    ALLOCATE(TRAJ_BUF(NPROMA,NGP5,NGPBLKS))
-    TRAJ_BUF(:,:,:)=TRAJ_SRFC(:,:,:,istep)
-    CALL WRITE_GRID_TRAJ(clfile,traj_grib,idummy,mtype_surf_traj, &
-     & 0,ngp5,TRAJ_BUF,ZDUMMY,NINTERPTRAJ,llnew)
-    DEALLOCATE(TRAJ_BUF)
+    IF(MIOTRAJSURF(istep)== -1) THEN
+      DO JSTEP=1,istep-1
+        IF(MIOTRAJSURF(jstep) /= jstep)THEN
+          WRITE(NULERR,*)'HOLE IN SURF TRAJ',jstep,ISTEP,MIOTRAJSURF(jstep)
+          CALL ABOR1('STORE_TRAJ_SURF:HOLE')
+        ENDIF
+      ENDDO
+      CLFILE(1:20)=CFNTRAJHRSURF
+      write(clfile( 7: 8),'(I2.2)')nuptra
+      write(clfile(18:20),'(I3.3)') 0
+      write(nulout,*)'GREPTRAJ Saving surface trajectory in ',clfile
+      
+      ALLOCATE(TRAJ_BUF(NPROMA,NGP5,NGPBLKS))
+      TRAJ_BUF(:,:,:)=TRAJ_SRFC(:,:,:,istept)
+      CALL WRITE_GRID_TRAJ(clfile,traj_grib,idummy,mtype_surf_traj, &
+       & 0,ngp5,TRAJ_BUF,ZDUMMY,NINTERPTRAJ,llfirst,llast)
+      MIOTRAJSURF(ISTEP)=ISTEP
+      DEALLOCATE(TRAJ_BUF)
+    ELSE
+      WRITE(NULOUT,*)'GREPTRAJ Warning: Surf traj at step,',KSTEP,ISTEP,&
+       & 'already written'  
+    ENDIF
+ 
   ENDIF
   IF (LPRTTRAJ) WRITE(NULOUT,*)'GREPTRAJ STORE_TRAJ_SFC istep=',istep
 ENDIF
@@ -153,10 +182,13 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK('TRAJ_SURFACE_MOD:STORE_TRAJ_CST',1,ZHOOK_HANDLE)
 END SUBROUTINE STORE_TRAJ_CST
 
+!-----------------------------------------------------------------------
+
 SUBROUTINE FORCE_SFC_TRAJ(KSTEP,KBLK,KSTA,KEND)
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KBLK,KSTEP,KSTA,KEND
 INTEGER(KIND=JPIM) :: jf,istep,idummy(1)
+INTEGER(KIND=JPIM), SAVE :: IISTEP 
 CHARACTER(LEN=20) :: clfile
 LOGICAL :: llnew
 REAL(KIND=JPRB) :: ZTEMP(NPROMA,NGP5)
@@ -170,17 +202,21 @@ IF (lifstraj) istep=min(istep,1)
 IF (istep>0) THEN
   ZTEMP(KSTA:KEND,:) = TRAJ_SRFC(KSTA:KEND,:,kblk,istep)
   CALL GPOPER('SET0TOTRAJ',KBL=KBLK,PFIELD=ZTEMP)
-  IF (LPRTTRAJ) WRITE(NULOUT,*)'GREPTRAJ FORCE_SFC_TRAJ istep=',istep
+!$OMP MASTER
+  IF (LPRTTRAJ.AND.IISTEP/=ISTEP) THEN
+    WRITE(NULOUT,*)'GREPTRAJ FORCE_SFC_TRAJ istep=',istep
+    IISTEP=ISTEP
+  ENDIF 
+!$OMP END MASTER
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('TRAJ_SURFACE_MOD:FORCE_SFC_TRAJ',1,ZHOOK_HANDLE)
 END SUBROUTINE FORCE_SFC_TRAJ
 
 !-----------------------------------------------------------------------
-!-----------------------------------------------------------------------
 
 SUBROUTINE GET_TRAJ_SFC(KSTEP,KBLK,KSTA,KEND,PSP_SB,PSP_SG,PSP_RR,&
- & PSD_VF,PSD_VV)
+ & PSD_VF,PSD_VV,PSD_WS)
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KBLK,KSTEP,KSTA,KEND
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSP_SB(:,:,:)
@@ -188,6 +224,7 @@ REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSP_SG(:,:)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSP_RR(:,:)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSD_VF(:,:)
 REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSD_VV(:,:)
+REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PSD_WS(:,:)
 INTEGER(KIND=JPIM) :: jf,istep
 INTEGER(KIND=JPIM), SAVE :: IISTEP
 REAL(KIND=JPRB) :: ZTEMP(NPROMA,NGP5)
@@ -206,28 +243,33 @@ DO jf=1,NTRAJ_CST
   ZTEMPC(ksta:kend,jf)=TRAJ_CST(ksta:kend,jf,kblk)
 ENDDO
 CALL GPOPER('GETTRAJ',PSP_SB=PSP_SB,PSP_SG=PSP_SG,PSP_RR=PSP_RR,&
- & PSD_VF=PSD_VF,PSD_VV=PSD_VV,PFIELD=ZTEMP,PFIELD2=ZTEMPC)
+ & PSD_VF=PSD_VF,PSD_VV=PSD_VV,PSD_WS=PSD_WS,PFIELD=ZTEMP,PFIELD2=ZTEMPC)
+
+!$OMP MASTER
 IF (LPRTTRAJ.AND.IISTEP/=ISTEP) THEN
   WRITE(NULOUT,*)'GREPTRAJ GET_TRAJ_SFC istep=',istep
   IISTEP=ISTEP
 ENDIF
+!$OMP END MASTER
 
 IF (LHOOK) CALL DR_HOOK('TRAJ_SURFACE_MOD:GET_TRAJ_SFC',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_TRAJ_SFC
 
 !-----------------------------------------------------------------------
 
-SUBROUTINE READ_TRAJ_SFC(kstep)
+SUBROUTINE READ_TRAJ_SFC(kstep,LDLASTRAJ)
 
 INTEGER(KIND=JPIM), INTENT(IN) :: kstep
+LOGICAL, INTENT(IN) :: LDLASTRAJ
 INTEGER(KIND=JPIM) :: J1,J2,J3
-CHARACTER(LEN=20) :: CLFILE
+CHARACTER(LEN=23) :: CLFILE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE,zdummy(0,0,0,0)
-INTEGER(KIND=JPIM) :: IDUM(1)
-LOGICAL :: llnew
+INTEGER(KIND=JPIM) :: IDUM(1),isub,ipersub,istep
+LOGICAL :: llnew,llclose
 
 IF (LHOOK) CALL DR_HOOK('TRAJ_SURFACE_MOD:READ_TRAJ_SFC',0,ZHOOK_HANDLE)
 
+LLCLOSE = LDLASTRAJ
 ALLOCATE(TRAJ_BUF(NPROMA,NGP5,NGPBLKS))
 !TRAJ_BUF(:,:,:)=0.0
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J3,J2,J1)
@@ -244,12 +286,35 @@ IF (LARPEGEF_TRAJHR) THEN
   write(nulout,*)'GREPTRAJ Reading surface trajectory from ARPEGE file'
   CALL READ_SURFGRID_TRAJ_FROMFA(KSTEP,TRAJ_BUF)
 ELSE
-  CLFILE(1:20)=CFNTRAJHRSURF
-  write(CLFILE( 7: 8),'(I2.2)')nuptra
-  write(CLFILE(18:20),'(I3.3)')kstep
-  llnew=.true.
+  IF (N_COUPLED_WINDOWS>0) THEN
+    ipersub=(NSTEPTRAJ-1)/N_COUPLED_WINDOWS
+    isub=N_COUPLED_WINDOWS-(kstep-1)/ipersub
+    istep=MOD(kstep-1,ipersub)+1
+    IF (kstep==NSTEPTRAJ) THEN
+      isub=1
+      istep=ipersub+1
+    ENDIF
+    llnew=(istep==1)
+    IF (isub>1) llclose=llclose.OR.(istep==ipersub)
+    write(nulout,*)'READ_TRAJ_SFC: N_COUPLED_WINDOWS, NSTEPTRAJ=',N_COUPLED_WINDOWS, NSTEPTRAJ
+    write(nulout,*)'READ_TRAJ_SFC: kstep,ipersub,isub,istep=',kstep,ipersub,isub,istep
+    write(nulout,*)'READ_TRAJ_SFC: llnew,llclose=',llnew,llclose
+    IF (ipersub*N_COUPLED_WINDOWS/=NSTEPTRAJ-1) CALL ABOR1('READ_TRAJ_SFC: Error ipersub')
+    IF (isub<1 .OR. isub>N_COUPLED_WINDOWS) CALL ABOR1('READ_TRAJ_SFC: Error isub')
+    IF (istep<1 .OR. istep>ipersub+1) CALL ABOR1('READ_TRAJ_SFC: Error istep')
+    clfile='TRAJHRXX_YY/trajsurf000'
+    write(clfile( 7: 8),'(I2.2)')nuptra
+    write(clfile(10:11),'(I2.2)')isub
+  ELSE
+    llnew=(kstep==1)               !!  Mats branch
+    clfile='                       '
+    CLFILE(1:20)=CFNTRAJHRSURF
+    write(CLFILE( 7: 8),'(I2.2)')nuptra
+    write(CLFILE(18:20),'(I3.3)')0   !!  Mats branch
+!   write(CLFILE(18:20),'(I3.3)')kstep
+  ENDIF
   write(nulout,*)'GREPTRAJ Reading surface trajectory from ',CLFILE
-  CALL READ_GRID_TRAJ(CLFILE,IDUM,mtype_surf_traj,0,ngp5,zdummy,TRAJ_BUF,llnew)
+  CALL READ_GRID_TRAJ(TRIM(CLFILE),IDUM,mtype_surf_traj,0,ngp5,zdummy,TRAJ_BUF,llnew,LDCLOSE=LLCLOSE)
 ENDIF
 
 !TRAJ_SRFC(:,:,:,kstep)=TRAJ_BUF(:,:,:)

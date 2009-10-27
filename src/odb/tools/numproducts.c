@@ -20,9 +20,11 @@
 
 #include "alloc.h"
 
+#if !defined(NECSX)
 #if !defined(FOPEN64)
 #if defined(_ABI64) || defined(__64BIT__)
 #define FOPEN64
+#endif
 #endif
 #endif
 

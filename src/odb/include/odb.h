@@ -172,13 +172,26 @@ extern double ODB_maxrows();
 #define Func_second(x) ((ABS(x) != ABS(RMDI)) ? (double)(((int)(x))%100) : (double)NMDI)
 #define Func_seconds(x) Func_second(x)
 
+extern double ODB_jd(double Date, double Time);
+extern void  codb_jd_(const double *Date, const double *Time, double *Result);
+#define Func_julian_date ODB_jd
+#define Func_jd          ODB_jd
+
+
 #define Func_circle(x,x0,y,y0,r) (Func_pow(x-x0,2) + Func_pow(y-y0,2) <= Func_pow(r,2))
 /* (((x)-(x0))*((x)-(x0)) + ((y)-(y0))*((y)-(y0)) <= (r)*(r)) */
 /* NPEs-variable below defined inside the generated C-code and denotes no. of pools */
+/*AF 07/05/09 remove test <= NPEs
 #define Func_paral(PEvar, targetPE) \
 ( ( (PEvar) <= 0 ) || \
   ( (targetPE) >= 1 && (targetPE) <= NPEs && (((int)(targetPE)-1)%NPEs + 1) == (PEvar) ) \
 )
+*/
+#define Func_paral(PEvar, targetPE) \
+( ( (PEvar) <= 0 ) || \
+  ( (targetPE) >= 1 && (((int)(targetPE)-1)%NPEs + 1) == (PEvar) ) \
+)
+
 
 /* Special for the observation handling */
 
@@ -187,7 +200,7 @@ extern double ODB_maxrows();
       Func_cos(reflat) * Func_cos(obslat) * Func_cos(obslon-reflon) + \
       Func_sin(reflat) * Func_sin(obslat) ) <= D2R(refdeg))
 
-#define Func_distance(obslat, obslon, reflat, reflon) \
+#define Func_distance(reflat, reflon, obslat, obslon) \
 (R_Earth * acos( \
       Func_cos(reflat) * Func_cos(obslat) * Func_cos(obslon-reflon) + \
       Func_sin(reflat) * Func_sin(obslat) ))
@@ -210,14 +223,18 @@ extern double ODB_rotlon(double lat, double lon, double polelat, double polelon)
 
 extern double ODB_lldegrees(double d);
 extern double ODB_llradians(double d);
+extern double ODB_degrees(double d);
+extern double ODB_radians(double d);
 extern void codb_init_latlon_rad_();
 extern int codb_change_latlon_rad_(const int *newvalue);
 
+/* The following two rely on env-variable $ODB_LATLON_RAD */
 #define Func_lldegrees(x)    ODB_lldegrees(x)
 #define Func_llradians(x)    ODB_llradians(x)
 
-#define Func_degrees(x) ODB_lldegrees(x)
-#define Func_radians(x) ODB_llradians(x)
+/* The following two rely convert unconditionally [use inline macros here for performance gain] */
+#define Func_degrees(x) R2D(x) /* ODB_degrees(x) */
+#define Func_radians(x) D2R(x) /* ODB_radians(x) */
 
 #define Func_lon0to360(x) Func_mod((x)+360e0,360e0)
 
@@ -306,6 +323,16 @@ extern double ODB_eq_latband(double bandnum, double rn);
 extern double ODB_eq_latband_with_resol(double bandnum, double resol);
 #define Func_eq_latband(bandnum, resol) ODB_eq_latband(bandnum, ODB_eq_n(resol))
 
+extern double ODB_rgg_boxid(double lat, double lon, double Txxxx);
+extern double ODB_rgg_boxlat(double lat, double lon, double Txxxx);
+extern double ODB_rgg_boxlon(double lat, double lon, double Txxxx);
+extern double ODB_rgg_resol(double Txxxx);
+
+#define Func_rgg_boxid  ODB_rgg_boxid
+#define Func_rgg_boxlat ODB_rgg_boxlat
+#define Func_rgg_boxlon ODB_rgg_boxlon
+#define Func_rgg_resol ODB_rgg_resol
+
 #define Func_sign(x) ((x) < 0 ? -1 : 1)
 
 extern double ODB_binlo(double x, double deltax);
@@ -325,6 +352,9 @@ extern double ODB_binhi(double x, double deltax);
 
 extern double ODB_timestamp(double indate, double intime);
 #define Func_tstamp(d,t) ODB_timestamp(d,t)
+
+extern double ODB_basetime(double indate, double intime);
+#define Func_basetime(d,t) ODB_basetime(d,t)
 
 extern double ODB_now();
 extern double ODB_date_now();
@@ -364,6 +394,13 @@ extern double ODB_vcom(double dd, double ff);
 #define Func_vcomp ODB_vcom
 #define Func_v     ODB_vcom
 
+extern double ODB_myproc();
+extern double ODB_nproc();
+extern double ODB_pid();
+extern double ODB_tid();
+extern double ODB_nthreads();
+extern void init_proc_funcs();
+
 extern void init_RANDOM();
 extern double ODB_seed(double myseed);
 extern double ODB_random();
@@ -397,12 +434,6 @@ extern double ODB_minval(const int n, ...);
 
 #define Func_cksum  ODB_Cksum32
 extern double ODB_Cksum32(const int n, ...);
-
-#define Func_nearest ODB_nearest
-extern double ODB_nearest(double outval,
-			  double obslat, double obslon, 
-			  double reflat, double reflon,
-			  double nth_nearest);
 
 /* End */
 
@@ -1331,7 +1362,8 @@ extern uint *
 ODB_pack_DBL(const double d[],
                const int  dlen,
                      int *method,
-                     int *pdlen);
+                     int *pdlen,
+	             Bool avoid_copy);
 
 extern int *
 ODB_unpack_INT(const uint pd[],
@@ -1344,7 +1376,8 @@ extern uint *
 ODB_pack_INT(const int  d[],
              const int  dlen,
                    int *method,
-                   int *pdlen);
+                   int *pdlen,
+	           Bool avoid_copy);
 
 extern uint *
 ODB_unpack_UINT(const uint pd[],
@@ -1357,7 +1390,8 @@ extern uint *
 ODB_pack_UINT(const uint d[],
               const int  dlen,
                     int *method,
-                    int *pdlen);
+                    int *pdlen,
+	            Bool avoid_copy);
 
 extern void
 codb_print_vars_(const int *enforce,
@@ -1390,7 +1424,6 @@ ckeysort_(double *a,
 	  int idx[],
 	  const int *nidx,
 	  const int *init_idx,
-	  const int *method,
 	  int *iret);
 
 extern void 
@@ -2014,6 +2047,12 @@ ODB_Inside(const char *region_name, double lat, double lon);
 extern double
 ODBinside(double region_name, double lat, double lon);
 
+#define Func_InPolygon ODB_InPolygon
+extern int
+ODB_InPolygon(const char *polygon_filename, double lat, double lon);
+extern double
+ODBinpolygon(double polygon_filename, double lat, double lon);
+
 #define Func_Near ODB_Near
 extern double
 ODB_Near(const char *place_name, double lat, double lon);
@@ -2038,11 +2077,14 @@ extern double ODBpop(double place_name);
 
 #define Func_RunOnceQuery  ODB_SubQuery
 #define Func_SubQuery  ODB_SubQuery
-extern double ODB_SubQuery(const int n, /* double poolno, const char *db, const char *query, */ ...);
+extern double ODB_SubQuery(const int n, 
+			   /* const char *poolmask, const char *db, const char *query, double make_sort_unique */ ...);
 extern double ODBsubquery(const int nargs, const double args[]);
 
-#define Func_InQuery(expr,subquery,runonce_not_applicable_for_now)  ODB_InQuery(expr,subquery,0)
-extern double ODB_InQuery(double expr, double subquery, double runonce);
+#define Func_InQuery  ODB_InQuery
+extern double ODB_InQuery(const int num_expr, const int nummatch, double subquery, double runonce 
+			  , /* double expr1, [double expr2, ... ] */ ...);
+extern double ODBinquery(const int nargs, const double args[]);
 
 extern int
 ODB_Common_StrEqual(const char *str,

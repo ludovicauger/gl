@@ -56,6 +56,7 @@ SUBROUTINE VERINT(KPROMA,KSTART,KPROF,KFLEV,PIN,POUT,KTYPE)
 !        Original : MAY 2000
 !        D.SALMOND : APRIL 2002 FORTRAN Matrix multiply replace by BLAS routine
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Y.Seity : MAY 2009 bf for B-Level parallelisation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,7 +69,6 @@ USE YOMLUN   , ONLY : NULERR
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -76,7 +76,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIN(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KPROMA,KFLEV+1) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE 
-! * OUTPUT:
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZOUT(KPROMA,KFLEV+1)
@@ -84,11 +84,14 @@ REAL(KIND=JPRB) :: ZOUT(KPROMA,KFLEV+1)
 INTEGER(KIND=JPIM) ::  JLEV, JROF, IDB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('VERINT',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IF(.NOT.LVERTFE) CALL ABOR1(' ! LVERTFE=.F. IN VERINT !!!')
 IF(KTYPE /= 0.AND.KTYPE /= 1) THEN
   WRITE(NULERR,*) ' INVALID KTYPE IN VERINT =',KTYPE
@@ -111,9 +114,10 @@ ENDIF
 !ENDDO
 
 IDB=SIZE(RINTE,DIM=1)
-IF (KPROF.GE.KSTART) &
- & CALL DGEMM('N','T',KPROF-KSTART+1,KFLEV+1,KFLEV, &
- &   1.0_JPRB,PIN,KPROMA,RINTE,IDB,0.0_JPRB,ZOUT,KPROMA)  
+IF (KPROF >= KSTART) THEN 
+  CALL DGEMM('N','T',KPROF-KSTART+1,KFLEV+1,KFLEV, &
+   & 1.0_JPRB,PIN,KPROMA,RINTE,IDB,0.0_JPRB,ZOUT,KPROMA)  
+ENDIF
 
 IF(KTYPE == 1) THEN
   DO JLEV=1,KFLEV+1

@@ -171,7 +171,7 @@ Real(Kind=jprb) :: z4pi_r, pi_r
 Real(Kind=jprb) :: rad_up(profiles(1) % nlevels,0:nstreams)
 Real(Kind=jprb) :: rad_dwn(profiles(1) % nlevels,0:nstreams)
 
-Integer(Kind=jpim) :: i,j,lev,freq,chan,prof,kpol,ist
+Integer(Kind=jpim) :: i,j,lev,lev1,freq,chan,prof,kpol,ist
 Integer(Kind=jpim) :: pol_id       ! polarisation indice
 Real(Kind=jprb) :: cfraction(nchannels)        ! cloud fraction
 Real(Kind=jprb) :: pfraction(nchannels)        !
@@ -862,7 +862,11 @@ Do i = 1, nchannels
   iv3(i) = aux_prof( prof ) % nearestlev_surf - 1
   iv2(i) = aux_prof( prof ) % nearestlev_surf
   iv1(i) = min( profiles(1) % nlevels, iv3(i) )
+
   If ( pfraction(i) < 0.0_JPRB ) iv3(i) = iv3(i) + 1
+
+
+
 End Do
 
 
@@ -887,6 +891,12 @@ Do i = 1, nchannels
   IF (.not. rt8_mode)Then
 
     lev = iv3(i)
+
+    if(pfraction(i) < 0.0_JPRB )then
+      lev1=iv3(i)
+    else
+      lev1=iv3(i)+1
+    endif
 
     if(transmission % tau_layer(lev,ist,i)>=0._JPRB.and.              &
      & transmission % tau_surf(ist,i)<0._JPRB)then 
@@ -939,7 +949,11 @@ Do i = 1, nchannels
          & transmission % tau_surf(ist,i))                       / &
          & (transmission %od_sfrac (ist,i)) 
 
+
         meanrad_up=B1_3-B2_3+B3_3 
+
+!        write(*,'(4f10.5)')transmission % tau_surf(ist,i),transmission % tau_layer(lev,ist,i),transmission %od_sfrac (ist,i)
+!        print*,meanrad_up
 
         IF (transmission % tau_surf(ist,i) > min_tau) THEN
           rad_tmp= (B1_3-B3_3)                                        / &
@@ -999,13 +1013,13 @@ Do i = 1, nchannels
 
           !--------------Downward single scattering of the solar beam-----------------------
 
-          if(raytracing%pathsat(lev+1,prof) /=                             &
-           & raytracing%pathsun(lev+1,prof))then 
+          if(raytracing%pathsat(lev1,prof) /=                             &
+           & raytracing%pathsun(lev1,prof))then 
 
             auxrad_stream%fac7_3(ist,i)=                               &
-             & raytracing%pathsat(lev+1,prof)                         / &
-             & (raytracing%pathsun(lev+1,prof)                        - &
-             & raytracing%pathsat(lev+1,prof)) 
+             & raytracing%pathsat(lev1,prof)                         / &
+             & (raytracing%pathsun(lev1,prof)                        - &
+             & raytracing%pathsat(lev1,prof)) 
 
             if(transmission %tau_layer(lev,ist,i)>min_tau)then
               meanrad_down=meanrad_down+auxrad_stream%fac6_3(ist,i)    * &
@@ -1106,6 +1120,11 @@ Do i = 1, nchannels
     IF (.not. rt8_mode)Then
 
       lev = iv3(i)
+      if(pfraction(i) < 0.0_JPRB )then
+        lev1=iv3(i)
+      else
+        lev1=iv3(i)+1
+      endif
 
       if(transmission % tau_layer(lev,ist,i)>=0._JPRB.and.              &
        & transmission % tau_surf(ist,i)<0._JPRB)then 
@@ -1211,13 +1230,13 @@ Do i = 1, nchannels
 
             !--------------Downward single scattering of the solar beam-----------------------
 
-            if(raytracing%pathsat(lev+1,prof) /=                             &
-             & raytracing%pathsun(lev+1,prof))then 
+            if(raytracing%pathsat(lev1,prof) /=                             &
+             & raytracing%pathsun(lev1,prof))then 
 
               auxrad_stream%fac7_3(ist,i)=                               &
-               & raytracing%pathsat(lev+1,prof)                         / &
-               & (raytracing%pathsun(lev+1,prof)                        - &
-               & raytracing%pathsat(lev+1,prof)) 
+               & raytracing%pathsat(lev1,prof)                         / &
+               & (raytracing%pathsun(lev1,prof)                        - &
+               & raytracing%pathsat(lev1,prof)) 
 
               if(transmission %tau_layer(lev,ist,i)>min_tau)then
                 meanrad_down=meanrad_down+auxrad_stream%fac6_3(ist,i)    * &

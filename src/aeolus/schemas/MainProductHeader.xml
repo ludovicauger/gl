@@ -10,7 +10,8 @@
 
 ==========================================================================-->
 
-<Main_Product_Header xmlns="http://www.esa.int/schemas/ae/MainProductHeader">
+<Main_Product_Header xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+                     xsi:noNamespaceSchemaLocation="MainProductHeader.xsd">
   <Product>AE_TEST_ALD_U_N_2B_20071002T000001_20071002T000002_0001</Product>
   <Proc_Stage>T</Proc_Stage>
   <Ref_Doc>See L2B TN2.1, sec.4.4</Ref_Doc>
@@ -43,9 +44,9 @@
   <Spare_5>   </Spare_5>
   <Leap_Utc>UTC=2004-10-22T00:00:00.000000</Leap_Utc>
   <Leap_Sign>1</Leap_Sign>
-  <Leap_Err>False</Leap_Err>
+  <Leap_Err>false</Leap_Err>
   <Spare_6>   </Spare_6>
-  <Product_Err>False</Product_Err>
+  <Product_Err>false</Product_Err>
   <Tot_Size>124818</Tot_Size>
   <Sph_Size>4297</Sph_Size>
   <Num_Dsd>10</Num_Dsd>

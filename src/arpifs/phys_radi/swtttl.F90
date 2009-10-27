@@ -48,7 +48,8 @@ SUBROUTINE SWTTTL ( KIDIA, KFDIA, KLON, KNU, KA , PU5, PTR5, PU, PTR)
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 96-09-26
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud     01-Oct-2003 CY28 Cleaning
+!        M.Janiskova  18-Mar-2008 code optimization
 
 !-----------------------------------------------------------------------
 
@@ -79,6 +80,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTR(KLON)
 
 REAL(KIND=JPRB) :: ZR15(KLON), ZR25(KLON)
 REAL(KIND=JPRB) :: ZR1 (KLON), ZR2 (KLON)
+REAL(KIND=JPRB) :: ZDIV5
 
 INTEGER(KIND=JPIM) :: JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -91,13 +93,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SWTTTL',0,ZHOOK_HANDLE)
 DO JL = KIDIA,KFDIA
-  ZR1 (JL) = PU(JL)                   *( 1*APAD(KNU,KA,2) +&
+  ZR1 (JL) = PU(JL)                   *( APAD(KNU,KA,2) +&
    & PU5(JL)&
    & * ( 2*APAD(KNU,KA,3) + PU5(JL)*( 3*APAD(KNU,KA,4) + PU5(JL)&
    & * ( 4*APAD(KNU,KA,5) + PU5(JL)*( 5*APAD(KNU,KA,6) + PU5(JL)&
    & * ( 6*APAD(KNU,KA,7) ))))))  
 
-  ZR2 (JL) = PU(JL)                   *( 1*BPAD(KNU,KA,2) +&
+  ZR2 (JL) = PU(JL)                   *( BPAD(KNU,KA,2) +&
    & PU5(JL)&
    & * ( 2*BPAD(KNU,KA,3) + PU5(JL)*( 3*BPAD(KNU,KA,4) + PU5(JL)&
    & * ( 4*BPAD(KNU,KA,5) + PU5(JL)*( 5*BPAD(KNU,KA,6) + PU5(JL)&
@@ -117,9 +119,10 @@ DO JL = KIDIA,KFDIA
 
 ! 200 CONTINUE
 
+  ZDIV5 = 1.0_JPRB/ZR25(JL)
   PTR (JL) = (1.0_JPRB-D(KNU,KA)) *&
-   & ( ZR1 (JL)/ZR25(JL) - ZR15(JL)*ZR2(JL)/(ZR25(JL)**2) )     
-  PTR5(JL) = (ZR15(JL)/ZR25(JL)) * (1.0_JPRB-D(KNU,KA)) + D(KNU,KA)
+   & ( ZR1(JL)*ZDIV5 - ZR15(JL)*ZR2(JL)*ZDIV5**2 )     
+  PTR5(JL) = (ZR15(JL)*ZDIV5) * (1.0_JPRB-D(KNU,KA)) + D(KNU,KA)
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('SWTTTL',1,ZHOOK_HANDLE)

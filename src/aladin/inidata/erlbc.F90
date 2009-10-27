@@ -34,12 +34,14 @@ SUBROUTINE ERLBC(KFILE)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified : 07-Sept-2004 Jm Audoin store GFL
 !        Modified : 07-Octt-2004 A. Bogatchev rm empty interface block
+!        R. El Khatib 03-Jul-2009 Bugfix for vertical distribution
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NPROMA ,NFLEVG   ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D 
+USE YOMDIM   , ONLY : NPROMA ,NFLEVG   ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D &
+ & ,NFLEVL
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA1
 USE YEMSPBC  , ONLY : SPA3BC   ,SPA2BC   ,SPA1BC   
 USE YOMGEM , ONLY : NGPTOT
@@ -66,7 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ERLBC',0,ZHOOK_HANDLE)
 ALLOCATE(SPA3BC(NFLSUR,NSPEC2,NS3D))
 ALLOCATE(SPA2BC(NSPEC2,NS2D))
-ALLOCATE(SPA1BC(NFLEVG,2))
+ALLOCATE(SPA1BC(NFLEVL,2))
 !----------------------------------------------------------------------
 !*     1.b Allocate ZGPF  for grid points only
 !    -----------------------

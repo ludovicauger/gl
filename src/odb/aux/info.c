@@ -118,6 +118,7 @@ has_ll(const char *s)
   Bool haz = (s && strstr(s, "degrees(")) ? true : false;
   if (!haz && s) haz = (strstr(s, "radians(")) ? true : false;
   if (!haz && s) haz = (strstr(s, "Inside(")) ? true : false;
+  if (!haz && s) haz = (strstr(s, "InPolygon(")) ? true : false;
   if (!haz && s) haz = (strstr(s, "Near(")) ? true : false;
   return haz;
 }
@@ -136,7 +137,7 @@ CheckAgainstLinks(char *s, const info_t *info)
   DRHOOK_START(CheckAgainstLinks);
   if (s && info) {
     if (has_links(s)) {
-      char *name = STRDUP(s); /* Note, that the length of 's' does never increase in this process */
+      char *name = STRDUP(s); /* Note, that the length of 's' does never INCREASE in the process */
       int j, n;
 
       /* Check against prefetched links first */
@@ -181,7 +182,7 @@ CheckAgainstLinks(char *s, const info_t *info)
       } /* for (j=0; j<n; j++) */
 
       /* Check against links in where-symbols */
-      n = info->ncols;
+      n = info->nwhere;
       for (j=0; j<n; j++) {
 	if (has_links(name)) { /* still has links */
 	  col_t *colthis = &info->w[j];
@@ -223,7 +224,23 @@ if (ds->num < cnt) { \
 
 #define GET_THESE(x, num) \
 CHECK_SIZE(info, x, num, cnt); \
-nelem = sscanf(p,"%d %s %d %d %d",&flag,s,&bitpos,&bitlen, &ioffset); \
+{ \
+  /* nelem = sscanf(p,"%d %s\t%d %d %d",&flag,s,&bitpos,&bitlen,&ioffset); */ \
+  char *p_space = NULL; \
+  char *p_tab = NULL; \
+  nelem = 0; \
+  p_space = strchr(p,' '); \
+  p_tab = strchr(p,'\t'); \
+  nelem = sscanf(p,"%d",&flag); \
+  if (nelem == 1 && p_space && p_tab) { \
+    while(p_space < p_tab && isspace(*p_space)) p_space++; \
+    if (p_space < p_tab) { \
+      *p_tab++ = '\0'; \
+      strcpy(s,p_space); nelem++; \
+      nelem += sscanf(p_tab,"%d %d %d",&bitpos,&bitlen,&ioffset); \
+    } \
+  } \
+}\
 if (nelem == 5) { \
   uint dtnum; \
   col_t *colthis = &info->x[j]; \
@@ -396,11 +413,13 @@ Find_RunOnceCheck(RunOnce_t *ro, const char *cmd)
 }
 
 PRIVATE char *
-Do_RunOnceCheck(RunOnce_t *ro, char *w /* note: must be FREE'able !! */)
+Do_RunOnceCheck(RunOnce_t *ro, 
+		char *w /* note: must be FREE'able !! */,
+		Bool EvalMe)
 {
   if (ro && w) {
-    static const char key[] = "RunOnceQuery(";
-    int len = STRLEN(key);
+    const char *key = EvalMe ? "EvalMe(" : "RunOnceQuery(";
+    int keylen = STRLEN(key);
     for (;;) {
       const char *p = w;
       const char *str = strstr(p, key);
@@ -408,7 +427,7 @@ Do_RunOnceCheck(RunOnce_t *ro, char *w /* note: must be FREE'able !! */)
 	const char *pstart = str;
 	const char *pend = NULL;
 	int paren = 1;
-	p = str + len;
+	p = str + keylen;
 	while (*p && paren > 0) {
 	  if (*p == '(') paren++;
 	  else if (*p == ')') paren--;
@@ -418,6 +437,7 @@ Do_RunOnceCheck(RunOnce_t *ro, char *w /* note: must be FREE'able !! */)
 	if (pend) {
 	  int iret = 0;
 	  double value = 0;
+	  void *parse_tree = NULL;
 	  char valstr[100];
 	  char *cmd = NULL;
 	  int cmdlen = pend - pstart + 1;
@@ -428,21 +448,48 @@ Do_RunOnceCheck(RunOnce_t *ro, char *w /* note: must be FREE'able !! */)
 
 	  if (found) {
 	    /* Already ran once !! */
-	    value = found->u.alias;
+	    if (EvalMe) {
+	      parse_tree = found->u.parse_tree;
+	    }
+	    else {
+	      value = found->u.alias;
+	    }
 	    found->refcount++;
 	  }
 	  else {
 	    RunOnce_t *ro_save = ro;
-	    value = Run(cmd, &iret, NULL, NULL, NULL, true);
+	    if (EvalMe) {
+	      /* Evalme(<expr>) --> only <expr> will be passed to the ParseTree */
+	      char *expr = STRDUP(cmd + keylen);
+	      char *closing_paren = strrchr(expr, ')');
+	      if (closing_paren) *closing_paren = '\0';
+	      parse_tree = ParseTree(expr, &iret);
+	      ODB_fprintf(fp_echo,
+			  "Do_RunOnceCheck for Evalme of '%s' [iret = %d] : parse_tree = 0x%x\n",
+			  expr, iret, parse_tree);
+	      FREE(expr);
+	    }
+	    else {
+	      value = Run(cmd, &iret, NULL, NULL, NULL, true);
+	    }
 	    if (iret != 0) {
 	      /* Should not happen with */
-	      fprintf(stderr, "***Error: Could not evaluate '%s'\n",cmd);
+	      fprintf(stderr, 
+		      "***Error in Do_RunOnceCheck() [iret = %d] : Could not %s '%s'\n",
+		      iret,
+		      EvalMe ? "create parse-tree on" : "evaluate",
+		      cmd);
 	      RAISE(SIGABRT);
 	    }
 	    while (ro) {
 	      if (!ro->cmd) {
 		ro->cmd = STRDUP(cmd);
-		ro->u.alias = value;
+		if (EvalMe) {
+		  ro->u.parse_tree = parse_tree;
+		}
+		else {
+		  ro->u.alias = value;
+		}
 		ro->refcount = 1;
 		found = ro;
 		break;
@@ -464,7 +511,7 @@ Do_RunOnceCheck(RunOnce_t *ro, char *w /* note: must be FREE'able !! */)
 	  }
 	  
 	  {
-	    /* Replace RunOnceQuery(...) with Conv_llu2double(...) */
+	    /* Replace {RunOnceQuery(...)|EvalMe(...)} with Conv_llu2double(...) */
 	    char *new = ReplaceSubStrings(w,                /* 'haystack' */
 					  cmd,              /* 'needle' */
 					  valstr,           /* 'repl_with' */
@@ -485,6 +532,49 @@ Do_RunOnceCheck(RunOnce_t *ro, char *w /* note: must be FREE'able !! */)
   return w;
 }
 
+
+PUBLIC void *
+ODBc_make_setvars(const char *varvalue, int *nsetvar)
+{
+  int n = 0;
+  set_t *setvar = NULL;
+  DRHOOK_START(ODBc_make_setvars);
+
+  if (varvalue && !strequ(varvalue,"-") && strchr(varvalue,'=')) {
+    const char *delim = ",";
+    char *var = STRDUP(varvalue);
+    char *token = strtok(var,delim);
+    while (token) {
+      char *ss = STRDUP(token);
+      char *t = strchr(ss,'=');
+      if (t) {
+	int j = n++;
+	char *lhs = ss;
+	char *rhs = t + 1;
+	char *comma = strchr(rhs,',');
+	int len_lhs, len_rhs;
+	*t = '\0';
+	if (comma) *comma = '\0';
+	if (*lhs == '$') ++lhs;
+	len_lhs = STRLEN(lhs);
+	len_rhs = STRLEN(rhs);
+	REALLOC(setvar, n);
+	ALLOC(setvar[j].name, len_lhs + 2);
+	snprintf(setvar[j].name, len_lhs + 2, "$%s", lhs);
+	setvar[j].value = STRLEN(rhs) > 0 ? atof(rhs) : 0;
+      } /* if (t) */
+      FREE(ss);
+      token = strtok(NULL,delim);
+    } /* while (token) */
+    FREE(var);
+  }
+
+  if (nsetvar) *nsetvar = n;
+  DRHOOK_END(0);
+  return setvar;
+}
+
+
 #if defined(MAXLINE)
 #undef MAXLINE
 #endif
@@ -493,10 +583,10 @@ Do_RunOnceCheck(RunOnce_t *ro, char *w /* note: must be FREE'able !! */)
 static Bool MakePlotColumns(info_t *info_inout, Bool warrow,
 			    int latcol, int loncol, int colorcol, int ucol, int vcol);
 
-static Bool HasSimpleWHEREcond(table_t *t, col_t *w, int nwhere, const set_t *set, int nset);
+static Bool HasSimpleWHEREcond(const info_t *info, table_t *t, col_t *w, int nwhere, const set_t *set, int nset);
 
 PUBLIC void *
-ODBc_get_info(const char *info_file_or_pipe)
+ODBc_get_info(const char *info_file_or_pipe, const set_t *setvar, int nsetvar)
 {
   info_t *info_chain = NULL;
   DRHOOK_START(ODBc_get_info);
@@ -556,6 +646,14 @@ ODBc_get_info(const char *info_file_or_pipe)
 	  env = getenv("ODB_LON");
 	  CALLOC(info->odb_lon, 1);
 	  info->odb_lon->name = env ? STRDUP(env) : STRDUP("lon@hdr");
+
+	  env = getenv("ODB_DATE");
+	  CALLOC(info->odb_date, 1);
+	  info->odb_date->name = env ? STRDUP(env) : STRDUP("date@hdr");
+
+	  env = getenv("ODB_TIME");
+	  CALLOC(info->odb_time, 1);
+	  info->odb_time->name = env ? STRDUP(env) : STRDUP("time@hdr");
 
 	  env = getenv("ODB_COLOR");
 	  CALLOC(info->odb_color, 1);
@@ -791,12 +889,13 @@ ODBc_get_info(const char *info_file_or_pipe)
 	      t->e = NULL;
 	      t->prev = NULL;
 	      t->next = NULL;
-	      t->parent = NULL;
+	      t->linkparent = NULL;
 	      t->offset_parent = NULL;
 	      t->linkoffset = NULL;
 	      t->linklen = NULL;
 	      t->jr = -1;
-	      t->lo = -1;
+	      t->lo =  0;
+	      t->ob = -1;
 	      t->linkcase = -1;
 	      t->offset = NULL;
 	      t->len = NULL;
@@ -866,6 +965,7 @@ ODBc_get_info(const char *info_file_or_pipe)
 		s2d_value++;
 		s2d->value = STRDUP(s2d_value);
 		s2d->u.saddr = s2d->value; /* ==> "s2d->u.dval" is aliased address to the value-char */
+		putsym(s2d->name, s2d->u.dval);
 	      }
 	      else {
 		INVALID_INPUT(p, 2, nelem);
@@ -1021,6 +1121,54 @@ ODBc_get_info(const char *info_file_or_pipe)
 	  FILL_TABLE_ID(u, info->nuniqueby, 1, false);
 	  FILL_TABLE_ID(w, info->nwhere, 1, false);
 
+	  /* Update SET-variables (IN_SET) */
+
+	  if (setvar && nsetvar > 0) {
+	    int js;
+	    if (!info->s) {
+	      /* Copy all */
+	      ALLOC(info->s, nsetvar);
+	      for (js=0; js<nsetvar; js++) {
+		info->s[js].name = STRDUP(setvar[js].name);
+		info->s[js].value = setvar[js].value;
+	      } /* for (js=0; js<nsetvar; js++) */
+	      info->nset = nsetvar;
+	    }
+	    else {
+	      /* Update selectively & add completely new ones */
+	      int jj, njj = info->nset;
+	      int updcnt = 0;
+	      int *is_updated = NULL;
+	      CALLOC(is_updated, nsetvar);
+	      for (js=0; js<nsetvar; js++) {
+		const char *svname = setvar[js].name;
+		double value = setvar[js].value;
+		for (jj=0; jj<njj; jj++) {
+		  if (strequ(info->s[jj].name, svname)) {
+		    info->s[jj].value = value;
+		    is_updated[js] = 1;
+		    ++updcnt;
+		    break;
+		  }
+		} /* for (jj=0; jj<njj; jj++) */
+	      } /* for (js=0; js<nsetvar; js++) */
+	      if (updcnt > 0) {
+		updcnt += njj;
+		CHECK_SIZE(info, s, nset, updcnt);
+		for (js=0; js<nsetvar; js++) {
+		  if (!is_updated[js]) {
+		    const char *svname = setvar[js].name;
+		    double value = setvar[js].value;
+		    info->s[njj].name = STRDUP(svname);
+		    info->s[njj].value = value;
+		    ++njj;
+		  }
+		} /* for (js=0; js<nsetvar; js++) */
+	      } /* if (updcnt > 0) */
+	      FREE(is_updated);
+	    }
+	  }
+
 	  if (is_plotobs || warrow) {
 	    /* When plotting is concerned, then only the following SELECT-columns are needed
 	       $ODB_LAT, $ODB_LON and (possibly) $ODB_COLOR 
@@ -1086,17 +1234,34 @@ ODBc_get_info(const char *info_file_or_pipe)
 	  } /* for (j=0; j<info->ncols; j++) */
 
 	  {
+	    /* Handle EvalMe(S2D_<n>)'s first 
+	       Note: We share the RunOnce_t data structure due to similarities */
+	     RunOnce_t *ro = Init_RunOnceCheck();
+	     char *w = info->wherecond = Do_RunOnceCheck(ro, info->wherecond, true);
+	     if (nfrom > 0) {
+	       /* Also kill all table-specific WHERE-stmts that equal to "1" */
+	       for (j=0; j<nfrom; j++) {
+		 table_t *this = &info->t[j];
+		 char *w = this->wherecond_and = Do_RunOnceCheck(ro, this->wherecond_and, true);
+	       }
+	     }
+	     ro = Destroy_RunOnceCheck(ro);
+	  }
+
+	  {
 	    RunOnce_t *ro = Init_RunOnceCheck();
 
 	    if (info->wherecond) {
 	      /* If the master WHERE-cond equals to "1" i.e. default, kill it */
-	      char *w = info->wherecond = Do_RunOnceCheck(ro, info->wherecond);
+	      char *w = info->wherecond = Do_RunOnceCheck(ro, info->wherecond, false);
 	      while (isspace(*w)) w++;
 	      if (strequ(w,"1")) { FREE(info->wherecond); w = NULL; }
 	      if (w && info->nuniqueby == 0
+		  && !strchr(w, '$')
 		  && !strstr(w, "maxrows(")
 		  && !strstr(w, "maxcount(")
 		  && !strstr(w, "Inside(")
+		  && !strstr(w, "InPolygon(")
 		  && !strstr(w, "Near(")
 		  && !strstr(w, "Query(")
 		  ) {
@@ -1114,14 +1279,16 @@ ODBc_get_info(const char *info_file_or_pipe)
 	      /* Also kill all table-specific WHERE-stmts that equal to "1" */
 	      for (j=0; j<nfrom; j++) {
 		table_t *this = &info->t[j];
-		char *w = this->wherecond_and = Do_RunOnceCheck(ro, this->wherecond_and);
+		char *w = this->wherecond_and = Do_RunOnceCheck(ro, this->wherecond_and, false);
 		if (w) {
 		  while (isspace(*w)) w++;
 		  if (strequ(w,"1")) { FREE(this->wherecond_and); w = NULL; }
-		  if (w && !strstr(w, "Unique(")
+		  if (w && !strchr(w, '$')
+ 		      && !strstr(w, "Unique(")
 		      && !strstr(w, "maxrows(")
 		      && !strstr(w, "maxcount(")
 		      && !strstr(w, "Inside(")
+		      && !strstr(w, "InPolygon(")
 		      && !strstr(w, "Near(")
 		      && !strstr(w, "Query(")
 		      ) {
@@ -1132,7 +1299,7 @@ ODBc_get_info(const char *info_file_or_pipe)
 		      FREE(this->wherecond_and); /* After this always true */
 		      if (value == 0) this->wherecond_and = STRDUP("0"); /* i.e. never true */
 		    }
-		  } /* if (w && !strstr(w, "Unique(") && ...) */
+		  } /* if (w && !strchr(w, '$') && ...) */
 		} /* if (w) */
 	      } /* for (j=0; j<nfrom; j++) */
 	    } /* if (nfrom > 0) */
@@ -1180,10 +1347,10 @@ ODBc_get_info(const char *info_file_or_pipe)
 	    }
 
 	    if (linkparent_id >= 0) {
-	      tp = this->parent = &info->t[linkparent_id];
+	      tp = this->linkparent = &info->t[linkparent_id];
 	    }
 	    else {
-	      tp = this->parent = NULL;
+	      tp = this->linkparent = NULL;
 	    }
 
 	    if (offset_parent_id >= 0) {
@@ -1229,7 +1396,7 @@ ODBc_get_info(const char *info_file_or_pipe)
 	      /* The very first table in FROM-statement or 
 		 a completely disconnected/isolated table w.r.t. other tables in FROM-stmt */
 	      /* *this->b == '0' && *this->e == 'N' */
-	      this->linkcase = 5;
+	      this->linkcase = (j == 0) ? 5 : 6;
 	    }
 
 	    this->offset = NULL;
@@ -1291,7 +1458,7 @@ ODBc_get_info(const char *info_file_or_pipe)
 		}
 		putsym(name, 0); /* Regardless whether parent & child were present or not */
 		if (dyn->parent && dyn->child) {
-		  dyn->name = name; /* Note: in FREE_DYN() do *NOT* FREE this */
+		  dyn->name = STRDUP(name);
 		  dyn->data = NULL;
 		  dyn->ndata = 0;
 		  dyn->colid = j;
@@ -1311,7 +1478,7 @@ ODBc_get_info(const char *info_file_or_pipe)
 	  {
 	    table_t *t = info->t;
 	    while (t) {
-	      t->simple_wherecond = HasSimpleWHEREcond(t, info->w, info->nwhere, info->s, info->nset);
+	      t->simple_wherecond = HasSimpleWHEREcond(info, t, info->w, info->nwhere, info->s, info->nset);
 	      t = t->next;
 	    } /* while (t) */
 	  }
@@ -1559,6 +1726,40 @@ ODBc_get_info(const char *info_file_or_pipe)
 	    info->sql_query = q;
 	  }
 
+	  if ((info->u && info->nuniqueby > 0) || 
+	      info->has_select_distinct ||
+	      info->has_aggrfuncs || 
+	      (info->o && info->norderby > 0) ||
+	      ((info->optflags & 0x1) == 0x1) ||
+	      info->create_index > 0) {
+	    info->need_global_view = true;
+	  }
+	  else {
+	    info->need_global_view = false;
+	  }
+
+	  if ((info->u && info->nuniqueby > 0) || info->has_select_distinct) {
+	    /* UNIQUEBY-clause present (or has SELECT DISTINCT) */
+	    info->need_hash_lock = true;
+	  }
+	  else {
+	    info->need_hash_lock = false;
+	  }
+
+	  if (info->has_select_distinct &&
+	      !info->has_aggrfuncs &&
+	      !(info->o && info->norderby > 0) &&
+	      (info->create_index == 0) &&
+	      (info->ncols == info->ncols_true) &&
+	      (info->nwhere == 0) &&
+	      (info->wherecond && strnequ(info->wherecond,"Unique(",7))) {
+	    /* This must be a basic calculator (bc) mode !! */
+	    info->is_bc = true; /* Implies also that just one result line is expected */
+	  }
+	  else {
+	    info->is_bc = false;
+	  }
+
 	  info = info->next;
 	} /* while (info) */
 
@@ -1638,23 +1839,29 @@ ODBc_print_info(FILE *fp, void *Info)
     for (j=0; j<info->nfrom; j++) {
       table_t *t = &info->t[j];
       fprintf(fp,
-	      "\ttable_id = %d (%d) @ 0x%x : '%s' : linkcase=%d >\n"
-	      "\t  parent_id=%d, offset_parent_id=%d\n"
+	      "\n"
+	      "\ttable_id = %d (%d) @ 0x%x : '%s' : linkcase=%d ('%s') >\n"
+	      "\t  prev=0x%x, next=0x%x, linkparent=0x%x, offset_parent=0x%x\n"
+	      "\t  linkparent_id=%d ('%s'), offset_parent_id=%d ('%s')  %s\n"
 	      "\t  [b,offset]=['%s','%s'],\n"
 	      "\t  [e,len]=['%s','%s'] :\n"
-	      "\t  prev=0x%x, next=0x%x, parent=0x%x, offset_parent=0x%x\n"
 	      "\t  wherecond_and [unless '%s'] =%s%s\n"
 	      "\t  referenced in SELECT-clause ? %s\n"
 	      "\t  has simple WHERE-condition ? %s\n",
 	      t->table_id, j, t,
-	      t->name ? t->name : NIL,
-	      t->linkcase,
-	      t->linkparent_id, t->offset_parent_id,
+	      t->name ? t->name : NIL, t->linkcase,
+	      (t->linkcase >= 1 && t->linkcase <= NLINKCASES) ? linkcase_name[t->linkcase] : NIL,
+	      t->prev, t->next, t->linkparent, t->offset_parent,
+	      t->linkparent_id, 
+	      (t->linkparent && t->linkparent->name) ? t->linkparent->name : NIL,
+	      t->offset_parent_id, 
+	      (t->offset_parent && t->offset_parent->name) ? t->offset_parent->name : NIL,
+	      (t->linkparent_id < 0) ? "" :
+	      ((t->linkparent_id == t->offset_parent_id) ? "--> THE SAME" : "--> DIFFER"),
 	      t->b ? t->b : NIL,
 	      t->linkoffset ? t->linkoffset : NIL,
 	      t->e ? t->e : NIL,
 	      t->linklen ? t->linklen : NIL,
-	      t->prev, t->next, t->parent, t->offset_parent,
 	      NIL, 
 	      t->wherecond_and ? "\n" : "",
 	      t->wherecond_and ? t->wherecond_and : NIL,
@@ -1852,8 +2059,7 @@ ODBc_print_info(FILE *fp, void *Info)
   for (j=0; j<ndyn; j++) { \
     dyn_t *dyn = &info->dyn[j]; \
     (void) delsym(dyn->name, it); \
-    /* FREE(dyn->name); */ \
-    dyn->name = NULL; \
+    FREE(dyn->name); \
     FREE(dyn->data); \
   } \
   FREE(info->dyn); \
@@ -1911,7 +2117,7 @@ MakePlotColumns(info_t *info_inout, Bool warrow,
     int nc = info_inout->ncols_true;
     ODB_fprintf(fp_echo,
 		"MakePlotColumns(warrow=%s)< nc = %d, latcol = %d, loncol = %d, colorcol = %d"
-		", ucol = %d, vcol = %d",
+		", ucol = %d, vcol = %d\n",
 		warrow ? "true" : "false", nc, latcol, loncol, colorcol, ucol, vcol);
     if (latcol >= 0 && latcol < nc && loncol >= 0 && loncol < nc) {
       info_t *info = NULL;
@@ -1921,7 +2127,7 @@ MakePlotColumns(info_t *info_inout, Bool warrow,
 	if (ucol >= 0 && ucol < nc &&
 	    vcol >= 0 && vcol < nc) cnt += 2; /* Both 3rd & 4th present */
 	else {
-	  ODB_fprintf(fp_echo,"MakePlotColumns: No (u,v)-available --> abandoning wind-arrow plot");
+	  ODB_fprintf(fp_echo,"MakePlotColumns: No (u,v)-available --> abandoning wind-arrow plot\n");
 	  ucol = vcol = -1;
 	  warrow = false;
 	  ODBc_set_format("plotobs"); /* Reset back to "just" plotobs */
@@ -1935,7 +2141,7 @@ MakePlotColumns(info_t *info_inout, Bool warrow,
 
       ODB_fprintf(fp_echo,
 		  "MakePlotColumns(warrow=%s)> nc = %d, latcol = %d, loncol = %d, colorcol = %d"
-		  ", ucol = %d, vcol = %d",
+		  ", ucol = %d, vcol = %d\n",
 		  warrow ? "true" : "false", nc, latcol, loncol, colorcol, ucol, vcol);
 
       CALLOC(info, 1); /* All zeroed, too */
@@ -2042,7 +2248,7 @@ MakePlotColumns(info_t *info_inout, Bool warrow,
 
 
 PRIVATE Bool
-HasSimpleWHEREcond(table_t *t, col_t *w, int nwhere, const set_t *set, int nset)
+HasSimpleWHEREcond(const info_t *info, table_t *t, col_t *w, int nwhere, const set_t *set, int nset)
 {
   Bool is_simple = false;
   simple_where_t *wl = t ? t->wl : NULL;
@@ -2057,15 +2263,18 @@ HasSimpleWHEREcond(table_t *t, col_t *w, int nwhere, const set_t *set, int nset)
     int i, j, nhits = 0;
     const char *tblname = t->name;
     for (i=0; i<nwl; i++) {
-      const char *s = wl->condstr;
-      char *lhs = GetLHSwhenSimpleExpr(s, &wl->oper, &wl->rhs, set, nset); /* STRDUP'ped lhs */
-      if (lhs) {
-	/* For the moment ignore all kind of '$...#'-variables and such
-	   '#table'-variables that are not referring to the current table */
-	if (IS_USDHASH(lhs) || (IS_HASH(lhs) && !strequ(lhs+1, tblname))) FREE(lhs);
+      wl->condstr = CheckAgainstLinks(wl->condstr, info);
+      {
+	const char *s = wl->condstr;
+	char *lhs = GetLHSwhenSimpleExpr(s, &wl->oper, &wl->rhs, set, nset); /* STRDUP'ped lhs */
 	if (lhs) {
-	  nhits++;
-	  wl->lhs = lhs;
+	  /* For the moment ignore all kind of '$...#'-variables and such
+	     '#table'-variables that are not referring to the current table */
+	  if (IS_USDHASH(lhs) || (IS_HASH(lhs) && !strequ(lhs+1, tblname))) FREE(lhs);
+	  if (lhs) {
+	    nhits++;
+	    wl->lhs = lhs;
+	  }
 	}
       }
       wl++;

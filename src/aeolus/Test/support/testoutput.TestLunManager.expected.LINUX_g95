@@ -14,7 +14,6 @@
  unit:  32  is used?:  F
  unit:  32  is used?:  T
  start of inspect_luns
-  lun  -1  does NOT exist
   lun  0  is open
   lun  5  is open
   lun  6  is open

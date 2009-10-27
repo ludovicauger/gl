@@ -59,17 +59,19 @@ SUBROUTINE TESTLI
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Janiskova:  14-Dec-2005 Set cloud related perturbations to zero
+!        M.Janiskova:  12-Mar-2006 Initialize switch for grid-point cloud diag.
+!                                  and update for radiation and cloud schemes
 !        R. El Khatib  26-Nov-2008  Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2G  ,NSEFRE
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2G ,NSEFRE
 USE YOMCT0   , ONLY : LELAM    ,NSTOP    ,NCONF   ,N2DINI,&
  & LNHDYN    
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMCT1   , ONLY : N1HIS
+USE YOMCT1   , ONLY : N1HIS    ,N1GDI
 USE YOMCVA   , ONLY : YVAZX
 USE YOMSP    , ONLY : SPOR
 USE YOMSIMPHL, ONLY : LSIMPH   ,LRAYSP   ,LTRAJPS
@@ -78,12 +80,14 @@ USE YOMPHY0  , ONLY : ECMNP
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMRCOEF , ONLY : LRCOEF   ,LTLADDIA
 USE YOEPHLI  , ONLY : LPHYLIN
-USE YOPHNC   , ONLY : LENCLD2
+USE YOEPHY   , ONLY : LEPCLD
+USE YOPHNC   , ONLY : LERADSW2,LENCLD2
+USE YOERAD   , ONLY : NTSW, NSW
 USE CONTROL_VECTORS_COMM_MOD
 USE CONTROL_VECTORS
 USE YOM_YGFL , ONLY : YO3, YA, YL, YI
 USE YOMGFL   , ONLY : GFL
-USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
+USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL,REACT_CLOUD_GFL
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -94,11 +98,12 @@ TYPE(control_vector) :: YL_ZVATRA(8)
 REAL(KIND=JPRB), ALLOCATABLE :: ZVATRA_ND(:,:)
 
 INTEGER(KIND=JPIM) :: INMAS, IPARA, ISTOP, JJ, JLAMDA, JNME, IPST, IPEND
+INTEGER(KIND=JPIM) :: ISW  , I1GDI
 
 REAL(KIND=JPRB) :: ZVALU
 
 LOGICAL :: LLINOR, LLSPOR, LLSHW, LLVEQ, LL2D
-LOGICAL :: LLSIMPH
+LOGICAL :: LLSIMPH, LLPCLD, LLSWR2, LLDIAG
 LOGICAL :: LLTRAJPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -109,10 +114,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cnt3.intfb.h"
 #include "cnt3tl.intfb.h"
 #include "su2yom.intfb.h"
+#include "suaersn.intfb.h"
 #include "suallt.intfb.h"
+#include "suclopn.intfb.h"
 #include "sugridf.intfb.h"
 #include "supert.intfb.h"
 #include "sugridu.intfb.h"
+#include "suswn.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -128,6 +136,11 @@ LL2D=LLSHW.OR.LLVEQ
 
 !*       1.    INITIALIZATIONS.
 !              ----------------
+
+LLPCLD=.FALSE.
+LLSWR2=.FALSE.
+LLDIAG=.FALSE.
+
 LLINOR=.FALSE.
 LLSPOR=.FALSE.
 
@@ -197,8 +210,23 @@ IF (.NOT.LECMWF) THEN
   ENDIF
 ENDIF
 
+IF (LEPCLD) THEN
+  CALL SUGRIDU(0)
+ENDIF
+
+IF (LECMWF .AND. (LEPCLD .OR. LENCLD2)) THEN
+  LLDIAG=.TRUE.
+  I1GDI = N1GDI
+  N1GDI = 1
+ENDIF
+ 
 CALL CNT3
 CALL CAININ (YL_ZVATRA(1))
+
+IF (LLDIAG) THEN
+  N1GDI = I1GDI
+  LLDIAG=.FALSE.
+ENDIF
 
 !*       1.6   COMPUTATION OF THE PERTURBATION
 
@@ -206,12 +234,34 @@ YL_ZVATRA(2)=YVAZX
 
 !*       1.7   COMPUTATION OF CNT3TL * PERT
 
+! Switch-off prognostic cloud scheme
+
+IF (LEPCLD) THEN
+  LEPCLD=.FALSE.
+  LLPCLD=.TRUE.
+  CALL DEACT_CLOUD_GFL
+ENDIF
+
 ! Put perturbation of cloud variables to zero
 
 IF (LENCLD2) THEN
   GFL(:,:,YA%MP,:) = 0.0_JPRB
   GFL(:,:,YL%MP,:) = 0.0_JPRB
   GFL(:,:,YI%MP,:) = 0.0_JPRB
+
+  N1GDI = 1
+ENDIF
+
+! Change to just 2 spectral intervals for shortwave radiation
+
+IF (LERADSW2 .AND. NSW > 2) THEN
+  LLSWR2=.TRUE.
+
+  ISW=NSW
+  NSW=2
+  CALL SUSWN   (NTSW, NSW)
+  CALL SUCLOPN (NTSW, NSW,NFLEVG)
+  CALL SUAERSN (NTSW, NSW)
 ENDIF
 
 CALL CAIN(YL_ZVATRA(2))
@@ -233,7 +283,24 @@ ELSE
   IPEND=0
 ENDIF
 
-IF (LENCLD2) THEN
+! Switch-on prognostic cloud scheme
+
+IF (LLPCLD) THEN
+  LEPCLD=.TRUE.
+  CALL REACT_CLOUD_GFL
+ENDIF
+
+! Change back to original number of spectral intervals for sw
+
+IF (LLSWR2) THEN
+  NSW=ISW
+  CALL SUSWN   (NTSW, NSW)
+  CALL SUCLOPN (NTSW, NSW,NFLEVG)
+  CALL SUAERSN (NTSW, NSW)
+ENDIF
+
+IF (LEPCLD .OR. LENCLD2) THEN
+  N1GDI = 1
   CALL SUGRIDU(0)
 ENDIF
 

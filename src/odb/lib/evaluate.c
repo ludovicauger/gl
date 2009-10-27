@@ -20,7 +20,7 @@ static thsafe_parse_t *thsp = NULL;
 #define FOLLOW(s,c) ((s) && *((s)+1) == (c)) 
 
 PRIVATE Bool IsWordBegin(char ch)
-{ return (isalpha(ch) || ch == '_' || ch == '$' || ch == '#') ? true : false; }
+{ return (isalpha(ch) || ch == '_' || ch == '$' || ch == '#' || ch == '\\') ? true : false; }
 
 PRIVATE Bool IsWord(char ch)
 { return (isalnum(ch) || ch == '_' || ch == '@' || ch == '.' || ch == '#') ? true : false; }

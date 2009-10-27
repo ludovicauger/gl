@@ -74,7 +74,6 @@ MAGLIB_PLUS=\
 #-- Lex & Yacc
 YACC=bison --yacc -d
 #YACC=yacc -d
-LEX=flex -lv
 YACCLEX_LIBS=-lfl -lm
 
 #-- MPI

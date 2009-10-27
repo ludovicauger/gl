@@ -51,15 +51,15 @@ SUBROUTINE BLACK(KSET,KLEN)
 !     06/04/06  S.Healy: Changes for GPSRO blacklisting
 !     06/08/21  S.Healy: use of retrtype for screening rising occs and "non-nominal" data 
 !     06/11/10  A.Collard: Add IASI
-!     07/06/01  H.Hersbach: Add sea-ice fraction
-!     07/11/14  N.Bormann: Add alternative window channel departure (for AMSU-A)
 !     07/03/07  P.Poli: blacklisting for GPSRO at MF uses RETRTYPE
-!     07/06/01  H.Hersbach: Add sea-ice fraction 
+!     07/06/01  H.Hersbach: Add sea-ice fraction
+!     07/08/16  V. Guidard: Add IASI (after A. Collard)
+!     07/11/14  N.Bormann: Add alternative window channel departure (for AMSU-A)
 !     07/11/30  S. SAARINEN: Added IFS-cycle by request of the WAVE-group
 !     07/12/11  S. SAARINEN: New abort() function in blacklist --> BLINFO == 8 triggers a controlled abort
 !     08/01/08  P. Bauer: Add NSSMI
-!     07/08/16 V. Guidard: Add IASI (after A. Collard)
 !     08/02/06  C.Facani: Add radars
+!     09/02/25  H.Hersbach: allow blacklisting on ASCAT EARS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -70,7 +70,7 @@ USE YOMCST   , ONLY : RG
 USE YOMSTA   , ONLY : STPRE
 USE YOMCOCTP , ONLY : NSYNOP   ,NSATOB   ,NSTB87   ,NTEMP    ,&
  & NPILOT   ,NSATEM   ,NGTHRB   ,NSTRO3  ,NLIMB    ,NGPSRO, NSSMI, &
- & NRADAR   
+ & NRADAR   ,NSCATT   ,NSCAT3
 USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES
 USE YOMALIM  , ONLY : NFLLIM
 USE YOMBLINIT, ONLY : NBHEAD   ,NBBODY   ,NBDATA   ,NFEEDBACK
@@ -120,6 +120,7 @@ REAL(KIND=JPRB) :: Z_PRED_SST, ZVR_CH791, ZVR_CH914, ZVR_CH1285, ZVR_CH1301
 INTEGER(KIND=JPIM), PARAMETER :: IMAX_BLINFO = 4
 INTEGER(KIND=JPIM),      SAVE :: IMAP_BLINFO(0:IMAX_BLINFO) = (/0,1,2,4,8/)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+LOGICAL :: LLDEBUG
 
 #include "diurnal.intfb.h"
 #include "nflgdse.intfb.h"
@@ -503,8 +504,10 @@ REPORT_LOOP: DO JOBS = 1,KLEN
   ZDATA(34) = YGOMEC(IMAPOMM)%ECCI
 
 !           3.23  GENERATING CENTRE
-  IF(( IOBTYP == NSATEM .AND. ICDTYP == NGTHRB ) &
-   & .OR. IOBTYP == NSATOB ) THEN
+
+  IF(( IOBTYP == NSATEM .AND. ICDTYP == NGTHRB ) .OR. &
+   & ( IOBTYP == NSATOB                        ) .OR. &
+   & ( IOBTYP == NSCATT .AND. ICDTYP == NSCAT3)) THEN      ! ASCAT
     ZDATA(35) = SATHDR(JOBS,MDB_GEN_CENTRE_AT_SAT)
     ZDATA(36) = SATHDR(JOBS,MDB_GEN_SUBCENTRE_AT_SAT)
     ZDATA(37) = SATHDR(JOBS,MDB_DATASTREAM_AT_SAT)
@@ -552,11 +555,19 @@ REPORT_LOOP: DO JOBS = 1,KLEN
 !                  not anymore because it does not go well
 !                  with feedback; new solution needed
 
-    ROBHDR(JOBS,MDBRST) = ZCHSTAT_BLACKLST(ROBHDR(JOBS,MDBRST))
-    IF (IBLINFO < 0 .OR. IBLINFO > IMAX_BLINFO) IBLINFO = 1
-    IBLINFO = IMAP_BLINFO(IBLINFO)
-!   ROBHDR(JOBS,MDBRST) = ZCHSTAT_BLINFO(ROBHDR(JOBS,MDBRST),IBLINFO)
 
+    ROBHDR(JOBS,MDBRST) = ZCHSTAT_BLACKLST(ROBHDR(JOBS,MDBRST))
+
+    ! Blacklist for atmospheric analysis, but not emissivity atlas
+    ! by setting status to passive (but not active)
+    IF( IBLINFO == 4 .AND. &
+   & IOBTYP == NSATEM .AND. ICDTYP == NGTHRB .AND. IVNM == NVNUMB(50)) THEN
+      ROBODY(JOBS,MDBRST) = ZCHSTAT_PASSIVE(ROBHDR(JOBS,MDBRST))
+    ELSE
+      IF (IBLINFO < 0 .OR. IBLINFO > IMAX_BLINFO) IBLINFO = 1
+      IBLINFO = IMAP_BLINFO(IBLINFO)
+!     ROBHDR(JOBS,MDBRST) = ZCHSTAT_BLINFO(ROBHDR(JOBS,MDBRST),IBLINFO)
+    ENDIF
 !           3.26.2 SET HEADER (REPORT) BLACKLIST FLAGS
 
     IF (IFILL_FBVECTOR_HEAD > 0) THEN
@@ -703,7 +714,7 @@ REPORT_LOOP: DO JOBS = 1,KLEN
 !           5.13  TRIP LEVEL FOR AIRS CHANNEL SENSITIVITY TO SURFACE
 
     ZTAUSFC = RMDI
-    IF(IOBTYP == NSATEM .AND. ICDTYP == NGTHRB .AND. ISENSOR == MSENSOR_AIRS) THEN
+    IF(IOBTYP == NSATEM .AND. ICDTYP == NGTHRB) THEN
       ZTAUSFC = ROBODY(JBODY,MDB_TAUSFC_AT_BODY)
     ENDIF
     ZDATA(NBHEAD+14) = ZTAUSFC
@@ -734,10 +745,20 @@ REPORT_LOOP: DO JOBS = 1,KLEN
       ROBODY(JBODY,MDBDSTA) = ZCHSTAT_PASSIVE(ROBODY(JBODY,MDBDSTA))
 
     ELSEIF(IBLINFO /= 0) THEN
+
       ROBODY(JBODY,MDBDSTA) = ZCHSTAT_BLACKLST(ROBODY(JBODY,MDBDSTA))
-      IF (IBLINFO < 0 .OR. IBLINFO > IMAX_BLINFO) IBLINFO = 1
-      IBLINFO = IMAP_BLINFO(IBLINFO)
-      ROBODY(JBODY,MDBDSTA) = ZCHSTAT_BLINFO(ROBODY(JBODY,MDBDSTA),IBLINFO)
+
+      ! Blacklist for atmospheric analysis, but not emissivity atlas
+      ! by setting status to passive (but not active)
+      IF( IBLINFO == 4 .AND. &
+     & IOBTYP == NSATEM .AND. ICDTYP == NGTHRB .AND. IVNM == NVNUMB(50)) THEN
+        LLDEBUG=.TRUE.
+        ROBODY(JBODY,MDBDSTA) = ZCHSTAT_PASSIVE(ROBODY(JBODY,MDBDSTA))
+      ELSE
+        IF (IBLINFO < 0 .OR. IBLINFO > IMAX_BLINFO) IBLINFO = 1
+        IBLINFO = IMAP_BLINFO(IBLINFO)
+        ROBODY(JBODY,MDBDSTA) = ZCHSTAT_BLINFO(ROBODY(JBODY,MDBDSTA),IBLINFO)
+      ENDIF
 
 !              5.15.2 SET BODY BLACKLIST FLAGS
       IF (IFILL_FBVECTOR_BODY > 0) THEN

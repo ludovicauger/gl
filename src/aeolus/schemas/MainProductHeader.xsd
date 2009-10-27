@@ -3,7 +3,7 @@
 <!--=========================================================================
     A schema to define the structure of the generic MainProductHeader
 
-    This file defined the following datatype:
+    This file defines the following datatype:
     -Main_Product_Header
 
 
@@ -14,75 +14,73 @@
                               to all items imported from EE_DataTypes.xsd
       J. de Kloe  23-Jan-2008 allow Acquisition_Station and Vector_Source to
                               be empty (i.e. missing)
+      C. Caspar   29-Aug-2008 changed types to types with "unit" attribute
+                              were needed.
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
-           xmlns:ee="http://www.esa.int/schemas/ae/EEdataTypes"
-           xmlns:mph="http://www.esa.int/schemas/ae/MainProductHeader"
-           targetNamespace="http://www.esa.int/schemas/ae/MainProductHeader"
            elementFormDefault="qualified" attributeFormDefault="unqualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->
-<xs:import namespace="http://www.esa.int/schemas/ae/EEdataTypes"
-           schemaLocation="EE_DataTypes.xsd"/>
+<xs:include schemaLocation="EE_DataTypes.xsd"/>
 
 <xs:element name="Main_Product_Header">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="Product"             type="ee:String"   />
-      <xs:element name="Proc_Stage"          type="ee:Enum"     />
-      <xs:element name="Ref_Doc"             type="ee:String"   />
+      <xs:element name="Product"             type="String"   />
+      <xs:element name="Proc_Stage"          type="Enum"     />
+      <xs:element name="Ref_Doc"             type="String"   />
 
-      <xs:element name="Spare_1"             type="ee:Spare"    />
+      <xs:element name="Spare_1"             type="Spare"    />
 
-      <xs:element name="Acquisition_Station" type="ee:StringOrEmpty" />
-      <xs:element name="Proc_Center"         type="ee:String"   />
-      <xs:element name="Proc_Time"           type="ee:DateTime" />
-      <xs:element name="Software_Ver"        type="ee:String"   />
+      <xs:element name="Acquisition_Station" type="StringOrEmpty" />
+      <xs:element name="Proc_Center"         type="String"   />
+      <xs:element name="Proc_Time"           type="DateTime" />
+      <xs:element name="Software_Ver"        type="String"   />
 
-      <xs:element name="Spare_2"             type="ee:Spare"    />
+      <xs:element name="Spare_2"             type="Spare"    />
 
-      <xs:element name="Sensing_Start"       type="ee:DateTime" />
-      <xs:element name="Sensing_Stop"        type="ee:DateTime" />
+      <xs:element name="Sensing_Start"       type="DateTime" />
+      <xs:element name="Sensing_Stop"        type="DateTime" />
 
-      <xs:element name="Spare_3"             type="ee:Spare"    />
+      <xs:element name="Spare_3"             type="Spare"    />
 
-      <xs:element name="Phase"               type="ee:Enum"     />
-      <xs:element name="Cycle"               type="ee:IntAuc"   />
-      <xs:element name="Rel_Orbit"           type="ee:IntAs"    />
-      <xs:element name="Abs_Orbit"           type="ee:IntAus"   />
-      <xs:element name="State_Vector_Time"   type="ee:DateTime" />
-      <xs:element name="Delta_UT1"           type="ee:FAdoxy"   />
-      <xs:element name="X_Position"          type="ee:FAdoxy"   />
-      <xs:element name="Y_Position"          type="ee:FAdoxy"   />
-      <xs:element name="Z_Position"          type="ee:FAdoxy"   />
-      <xs:element name="X_Velocity"          type="ee:FAdoxy"   />
-      <xs:element name="Y_Velocity"          type="ee:FAdoxy"   />
-      <xs:element name="Z_Velocity"          type="ee:FAdoxy"   />
-      <xs:element name="Vector_Source"       type="ee:StringOrEmpty" />
+      <xs:element name="Phase"               type="Enum"     />
+      <xs:element name="Cycle"               type="IntAuc"   />
+      <xs:element name="Rel_Orbit"           type="IntAs"    />
+      <xs:element name="Abs_Orbit"           type="IntAus"   />
+      <xs:element name="State_Vector_Time"   type="DateTime" />
+      <xs:element name="Delta_UT1"           type="FAdoxy"   />
+      <xs:element name="X_Position"          type="FAdoxy"   />
+      <xs:element name="Y_Position"          type="FAdoxy"   />
+      <xs:element name="Z_Position"          type="FAdoxy"   />
+      <xs:element name="X_Velocity"          type="FAdoxy"   />
+      <xs:element name="Y_Velocity"          type="FAdoxy"   />
+      <xs:element name="Z_Velocity"          type="FAdoxy"   />
+      <xs:element name="Vector_Source"       type="StringOrEmpty"  />
 
-      <xs:element name="Spare_4"             type="ee:Spare"    />
+      <xs:element name="Spare_4"             type="Spare"    />
 
-      <xs:element name="Utc_Sbt_Time"        type="ee:DateTime" />
-      <xs:element name="Sat_Binary_Time"     type="ee:IntAul"   />
-      <xs:element name="Clock_Step"          type="ee:IntAul"   />
+      <xs:element name="Utc_Sbt_Time"        type="DateTime" />
+      <xs:element name="Sat_Binary_Time"     type="IntAul"   />
+      <xs:element name="Clock_Step"          type="IntAul"   />
 
-      <xs:element name="Spare_5"             type="ee:Spare"    />
+      <xs:element name="Spare_5"             type="Spare"    />
 
-      <xs:element name="Leap_Utc"            type="ee:DateTime" />
-      <xs:element name="Leap_Sign"           type="ee:IntAc"    />
-      <xs:element name="Leap_Err"            type="ee:Boolean"  />
+      <xs:element name="Leap_Utc"            type="DateTime" />
+      <xs:element name="Leap_Sign"           type="IntAc"    />
+      <xs:element name="Leap_Err"            type="Boolean"  />
 
-      <xs:element name="Spare_6"             type="ee:Spare"    />
+      <xs:element name="Spare_6"             type="Spare"    />
 
-      <xs:element name="Product_Err"         type="ee:Boolean"  />
-      <xs:element name="Tot_Size"            type="ee:IntAd"    />
-      <xs:element name="Sph_Size"            type="ee:IntAl"    />
-      <xs:element name="Num_Dsd"             type="ee:IntAl"    />
-      <xs:element name="Dsd_Size"            type="ee:IntAl"    />
-      <xs:element name="Num_Data_Sets"       type="ee:IntAl"    />
+      <xs:element name="Product_Err"         type="Boolean"  />
+      <xs:element name="Tot_Size"            type="IntAd"    />
+      <xs:element name="Sph_Size"            type="IntAl"    />
+      <xs:element name="Num_Dsd"             type="IntAl"    />
+      <xs:element name="Dsd_Size"            type="IntAl"    />
+      <xs:element name="Num_Data_Sets"       type="IntAl"    />
 
-      <xs:element name="Spare_7"             type="ee:Spare"    />
+      <xs:element name="Spare_7"             type="Spare"    />
 
     </xs:sequence>
   </xs:complexType>

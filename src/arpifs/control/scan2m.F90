@@ -119,6 +119,7 @@ SUBROUTINE SCAN2M(CDCONF)
 !    - YDAL, YDOM, YUAL, YUOM, YUEN, YUNEBH in the call to VPOS
 !   11-Apr-2005 J. Flemming Aerosol replaced with GRG (global ractive gases)
 !   02-May-2005 A. Dethof  More changes for GRG fields
+!   E. Holm      05-10-20: Move jbvcoord_interpolate to cvargptl
 !   08-08-2006  S. Serrar diagnostic tracers (TRAC) added to GFL fields
 !        M.Hamrud      01-Jul-2006  Revised surface fields
 !   K. Yessad (oct 2006): bug correction for LTRAJHR in part 2.
@@ -182,7 +183,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ, YO3, YL, YI, YA,&
  & YDAL, YDOM, YUAL, YUOM, YUEN, YUNEBH,&
  & YGHG, NGHG, YGRG, NGRG,&
  & YTRAC,NTRAC, YERA40 , NERA40, YLRCH4, YCH4S
-USE YOMGMV , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT1,YT5
+USE YOMGMV , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT5
 USE YOMVAR, ONLY: LMODERR
 USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR
 USE YOMFPG , ONLY : LFPOSBUF
@@ -243,7 +244,7 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
-#include "add_modbias.intfb.h"
+#include "add_modbias_tl.intfb.h"
 #include "suallocuf.intfb.h"
 #include "capotx.intfb.h"
 #include "cobs.intfb.h"
@@ -254,12 +255,11 @@ END INTERFACE
 #include "endvpos.intfb.h"
 #include "eslextpol.intfb.h"
 #include "fpinvtrcuf.intfb.h"
-#include "gpnorm3.intfb.h"
+#include "gpnorm_gfl.intfb.h"
 #include "gp_model.intfb.h"
 #include "hpos.intfb.h"
 #include "fposhor.intfb.h"
 #include "ini1scan2m.intfb.h"
-#include "jbvcoord_interpolate.intfb.h"
 #include "save_test4dinc.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
@@ -365,11 +365,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     ENDIF
     WRITE(NULOUT,*) 'NORMS IN SCAN2M AFTER HR TRAJECTORY FORCING'
     CALL SPNORM(0)
-    DO JGFL=1,YGFL%NUMFLDS
-      IF(YGFLC(JGFL)%LGP) THEN
-        CALL GPNORM3 (GFL,YGFL%NDIM,JGFL,YGFLC(JGFL)%CNAME)
-      ENDIF
-    ENDDO
+    CALL GPNORM_GFL
   ENDIF
 
 ENDIF
@@ -494,7 +490,7 @@ IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
        & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),ZOBBUF1)  
 
       IF (LMODERR.AND.NTYPE_MODERR==3) THEN
-        CALL ADD_MODBIAS(ICEND,IBL,JKGLO,ZOBBUF1,GPMODERR(1))
+        CALL ADD_MODBIAS_TL(ICEND,IBL,JKGLO,ZOBBUF1,GPMODERR(1))
       ENDIF
     ENDDO
 !$OMP END PARALLEL DO
@@ -820,17 +816,6 @@ IF (LLJGNR) THEN
     IF (CDCONF(6:6) == 'H') THEN
       CALL SUJBVCOORD (ICEND,JKGLO,&
        & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),GMVS(1,YT0%MSP,IBL))  
-    ELSEIF (CDCONF(6:6) == 'M' .OR. CDCONF(6:6) == 'N') THEN
-      CALL JBVCOORD_INTERPOLATE &
-       & (CDCONF(6:6),ICEND,JKGLO,&
-       & GMV(1,1,YT0%MU,IBL),GMV(1,1,YT0%MV,IBL),&
-       & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
-       & GFL(1,1,YO3%MP,IBL),&
-       & GMVS(1,YT0%MSP,IBL),&
-       & GMVT1(1,1,YT1%MU,IBL),GMVT1(1,1,YT1%MV,IBL),&
-       & GMVT1(1,1,YT1%MT,IBL),GFLT1(1,1,YQ%MP1,IBL),&
-       & GFLT1(1,1,YO3%MP1,IBL),&
-       & GMVT1S(1,YT1%MSP,IBL))   
     ELSE
       CALL ABOR1 ('SCAN2M: INVALID VALUE FOR CDCONF(6:6)')
     ENDIF

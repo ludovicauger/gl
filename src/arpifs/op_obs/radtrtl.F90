@@ -24,7 +24,7 @@ SUBROUTINE RADTRTL(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
 !           PSOLZENANG: Solar zenith angle
 !           PSOLAZIANG: Solar azimuth angle
 !           PLAT:    Latitude [deg]
-!           POROG:   Orography [m]
+!           POROG:   Orography [m^2 s^-2]
 !           KSAT   : NOAA-satellite id
 !           KSENSOR: Sensor id
 !           KMXCH  : Maximum number of channels
@@ -60,6 +60,8 @@ SUBROUTINE RADTRTL(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        V. Guidard    23-Feb-2007 Add arg KSENSOR and add IASI (after A.Collard)
 !     Niels Bromann  : 071003 - Updated for RTTOV-9
+!     Alan Geer      : 080718   Fix units for orography (IFS uses m^2 s^-2)
+!     Richard Engelen  090210 : More flexible interface between tracers and RTTOV input
 !     Vincent GUidard: 090224 - Add CO2-slicing for AIRS
 !*    ------------------------------------------------------------------
 
@@ -75,6 +77,7 @@ USE YOMTVRAD , ONLY : NJPPF    ,RADPRE    , MSENSOR_AIRS, MSENSOR_IASI, &
 USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : RMDI, NMDI
 USE YOM_YGFL , ONLY : NGHG
+USE YOMCST   , ONLY : RG
 USE TYPE_GEMS_PROFILES
 
 IMPLICIT NONE
@@ -144,6 +147,7 @@ REAL(KIND=JPRB), DIMENSION(NJPPF)            :: ZSOLZENANG,ZSOLAZIANG
 INTEGER(KIND=JPIM) :: IPACK,IFIN,IEND,IDONE,ICHPF
 INTEGER(KIND=JPIM) :: JJPACK,JJPF,JCH,JLEV,JF, JP
 LOGICAL :: LL_LCLOUD, LL_LINTERP
+LOGICAL, DIMENSION(4) :: LLTRACER
 CHARACTER(LEN=80) :: CLERROR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -217,7 +221,7 @@ PACKET_LOOP: DO JJPACK=1,IPACK
     ZSOLZENANG(JJPF)=PSOLZENANG(JJPF+IDONE)
     ZSOLAZIANG(JJPF)=PSOLAZIANG(JJPF+IDONE)
     ZLAT(JJPF)  =PLAT(JJPF+IDONE)
-    ZOROG(JJPF) =POROG(JJPF+IDONE)
+    ZOROG(JJPF) =POROG(JJPF+IDONE)/RG ! convert to m
     IF(PLSSAT5(JJPF+IDONE)  <=  0.5_JPRB) THEN
       ISURF(JJPF)=1
     ELSE
@@ -229,6 +233,7 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 
 !*    2.2  Additional gases
 
+  LLTRACER(:)=.FALSE.
   IF(NGHG > 0) THEN
     DO JF=1,NGEMS
       DO JJPF=1,IEND
@@ -236,12 +241,28 @@ PACKET_LOOP: DO JJPACK=1,IPACK
           IF(YDGEMSPROF5(JJPF+IDONE,JF)%IGRIB == 210061) JP=7 !CO2
           IF(YDGEMSPROF5(JJPF+IDONE,JF)%IGRIB == 210063) JP=8 !N2O
           IF(YDGEMSPROF5(JJPF+IDONE,JF)%IGRIB == 210062) JP=9 !CH4
+          IF(YDGEMSPROF5(JJPF+IDONE,JF)%IGRIB == 210061) LLTRACER(1)=.TRUE. !CO2
+          IF(YDGEMSPROF5(JJPF+IDONE,JF)%IGRIB == 210063) LLTRACER(2)=.TRUE. !N2O
+          IF(YDGEMSPROF5(JJPF+IDONE,JF)%IGRIB == 210062) LLTRACER(3)=.TRUE. !CH4
           ZPROF(:,JP,JJPF)=YDGEMSPROF(JJPF+IDONE,JF)%RTTOVPROF(:)
           ZPROF5(:,JP,JJPF)=YDGEMSPROF5(JJPF+IDONE,JF)%RTTOVPROF(:)
         ENDIF
       ENDDO
     ENDDO
   ENDIF
+! The following bit has not been tested yet
+!  IF(NGRG > 0) THEN
+!    DO JF=1,NGEMS
+!      DO JJPF=1,IEND
+!        IF(YDGEMSPROF5(JJPF+IDONE,JF)%LRTTOV) THEN
+!          IF(YDGEMSPROF5(JJPF+IDONE,JF)%IGRIB == 210123) JP=10 !CO
+!          IF(YDGEMSPROF5(JJPF+IDONE,JF)%IGRIB == 210123) LLTRACER(4)=.TRUE. !CO
+!          ZPROF(:,JP,JJPF)=YDGEMSPROF(JJPF+IDONE,JF)%RTTOVPROF(:)
+!          ZPROF5(:,JP,JJPF)=YDGEMSPROF5(JJPF+IDONE,JF)%RTTOVPROF(:)
+!        ENDIF
+!      ENDDO
+!    ENDDO
+!  ENDIF
 
 !*   2.3 CO2
 
@@ -282,7 +303,7 @@ PACKET_LOOP: DO JJPACK=1,IPACK
     ZPROFCV(1,JJPF)=PCTOP(JJPF+IDONE)       ! cloud top pressure
     ZPROFCV5(2,JJPF)=MIN(MAX(PCAMT5(JJPF+IDONE),0.0_JPRB),1.0_JPRB) ! cloud amount
     ZPROFCV(2,JJPF)=PCAMT(JJPF+IDONE)      ! cloud amount
-   ELSE IF ((KSENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) THEN
+   ELSEIF ((KSENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) THEN
     ZPROFCV5(1,JJPF)=PCTOP5(JJPF+IDONE)      ! cloud top pressure
     ZPROFCV(1,JJPF)=0.0_JPRB
     ZPROFCV5(2,JJPF)=PCAMT5(JJPF+IDONE)      ! cloud amount
@@ -341,7 +362,7 @@ PACKET_LOOP: DO JJPACK=1,IPACK
    &    ZPPRES5,ZPROF5,ZPROFS5,ZPROFSS5,ISURF,ZEM5,ZPROFCV5,  &
    &    ZPPRES, ZPROF, ZPROFS, ZPROFSS,       ZEM, ZPROFCV,   &
    &    ZZENANG, ZAZIANG, ZSOLZENANG, ZSOLAZIANG, ZLAT, ZOROG,&
-   &    LL_LCLOUD, LL_LINTERP,                                &
+   &    LL_LCLOUD, LL_LINTERP,LLTRACER,                        &
    &    ZTBCLR5,ZTBCLR,ZTBTOT5,ZTBTOT)
 
 !*    2.6  Construct output array containing model radiances

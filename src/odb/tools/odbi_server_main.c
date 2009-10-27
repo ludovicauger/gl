@@ -1,34 +1,52 @@
 
 /* odbi_server_main.c */
 
-/* Usage: odbi_server.x -p port_number (default=11998 and must be between MIN_PORT & MAX_PORT)
+/* Usage: odbi_server.x -p port_number (default=mod(uid,10000)+10000 and must be between MIN_PORT=10000 & MAX_PORT=20000)
                         -n listening_queue_length (the default backlog is 64)
 			-i       (ignore SIGCHLD)
-			-t timeout_in_seconds (for idling/waiting input from the client; def=600 secs)
+			-t timeout_in_seconds (for idling/waiting input from the client; def=TIMEOUT_DEFAULT secs)
 			-v       (verbose)
+			-b alternate $ODB_BINPATH
+			-h hostname  (to fork off a remote server)
+			-T server_self_timeout_in_seconds (terminate server after this many secs elapsed; def=2 x client t/o)
 */
 
 #include "odbcs.h"
 
 #ifdef ODBCS
 
-#define SERVER_FLAGS "in:p:t:v"
+#include "odbcsdefs.h"
 
-#define MIN_PORT 10000
-#define MAX_PORT 20000
+#define SERVER_FLAGS "b:h:in:p:t:T:v"
 
 extern const char *odb_resource_stamp_(const char *label); /* from ../lib.codb.c */
+
+#define PUTENV(binpath) \
+   { \
+     char *env = NULL; \
+     int len = STRLEN("ODB_BINPATH=") + STRLEN(binpath) + 1; \
+     ALLOCX(env, len); \
+     snprintf(env, len, "ODB_BINPATH=%s", binpath); \
+     putenv(env); \
+     FREEX(env); \
+   }
 
 int 
 main(int argc, char *argv[])
 {
   char                *cmd = argv[0];
-  int                  serv_port = 11998;
+  /* int                  serv_port = 11998; */
+  int                  serv_port = PORT_DEFAULT;
   int                  ignore_sig_chld = 0;
-  int                  listenq = 64;
+  int                  listenq = LISTEN_QUEUE_LENGTH_DEFAULT;
   int                  listenfd, connfd;
-  int                  timeout = 600;
+  int                  timeout = TIMEOUT_DEFAULT;
+  int                  timeout_given = 0;
+  int                  self_timeout = SERVER_SELF_TIMEOUT(TIMEOUT_DEFAULT);
+  int                  self_timeout_given = 0;
   int                  verbose = 0;
+  char                *binpath = NULL;
+  char                *hostname = NULL;
   pid_t                childpid, pid = getpid();
   socklen_t            clilen;
   struct sockaddr_in   cliaddr, servaddr;
@@ -39,6 +57,13 @@ main(int argc, char *argv[])
   
   while ((c = getopt(argc, argv, SERVER_FLAGS)) != -1) {
     switch (c) {
+    case 'b': /* alternate $ODB_BINPATH */
+      binpath = STRDUP(optarg);
+      PUTENV(binpath);
+      break;
+    case 'h': /* remote hostname */
+      hostname = STRDUP(optarg);
+      break;
     case 'i': /* ignore SIGCHLD */
       ignore_sig_chld = 0;
       break;
@@ -50,6 +75,11 @@ main(int argc, char *argv[])
       break;
     case 't': /* timeout */
       timeout = atoi(optarg);
+      timeout_given = 1;
+      break;
+    case 'T': /* server self-timeout */
+      self_timeout = atoi(optarg);
+      self_timeout_given = 1;
       break;
     case 'v': /* turn verbose on */
       verbose = 1;
@@ -68,30 +98,74 @@ main(int argc, char *argv[])
 
   if (errflg) {
     fprintf(stderr,"%s: ***Error: Unable to start ODBI-server '%s'\n",hashspid,cmd);
-    fprintf(stderr,"%s: Usage: %s [-i] [-n backlog] [-p port] [-t timeout] [-v]\n",hashspid,cmd);
+    fprintf(stderr,
+	    "%s: Usage: %s [-i] [-n backlog] [-p port] [-t timeout] [-v]"
+	    " [-b binpath] [-h hostname] [-T server_timeout]\n",hashspid,cmd);
     return errflg;
   }
 
-  fprintf(stdout, "%s: %s %s-n %d -p %d -t %d%s\n",
+  if (!timeout_given) {
+    char *env = getenv("ODBCS_TIMEOUT");
+    if (!env) timeout = env ? atoi(env) : TIMEOUT_DEFAULT;
+    if (timeout <= 0) timeout = TIMEOUT_DEFAULT;
+    timeout_given = 1;
+  }
+
+  {
+    static char newenv[40]; /* static because of "putenv()" */
+    snprintf(newenv,sizeof(newenv),"ODBCS_TIMEOUT=%d",timeout);
+    putenv(newenv);
+  }
+
+  if (!self_timeout_given) self_timeout = SERVER_SELF_TIMEOUT(timeout);
+
+  if (!binpath) {
+    char *env = getenv("ODB_BINPATH");
+    if (env) {
+      fprintf(stdout,"%s: $ODB_BINPATH is '%s'\n",odb_resource_stamp_(hashspid),env);
+      binpath = STRDUP(env);
+    }
+    else {
+      char *cmd_copy = STRDUP(cmd);
+      char *last_slash = strrchr(cmd_copy,'/');
+      if (!last_slash) binpath = STRDUP(".");
+      else { *last_slash = '\0'; binpath = STRDUP(cmd_copy); }
+      FREE(cmd_copy);
+      fprintf(stdout,"%s: Unable to resolve $ODB_BINPATH ; using '%s'",odb_resource_stamp_(hashspid),binpath);
+      PUTENV(binpath);
+    }
+  }
+
+  fprintf(stdout, "%s: %s %s-n %d -p %d -t %d%s -b %s%s%s -T %d\n",
 	  odb_resource_stamp_(hashspid),
 	  cmd, 
 	  ignore_sig_chld ? "-i " : "", 
 	  listenq, 
 	  serv_port, 
 	  timeout,
-	  verbose ? " -v" : "");
+	  verbose ? " -v" : "",
+	  binpath,
+	  hostname ? " -h" : "",
+	  hostname ? hostname : "",
+	  self_timeout);
 
-  {
-    char *env = getenv("ODB_BINPATH");
-    if (env) {
-      fprintf(stdout,"%s: $ODB_BINPATH is '%s'\n",odb_resource_stamp_(hashspid),env);
-    }
-    else {
-      fprintf(stdout,"%s: Unable to resolve $ODB_BINPATH\n",odb_resource_stamp_(hashspid));
-      exit(1);
-    }
-  }
   fflush(stdout);
+
+  if (hostname) {
+    /* Client will try to use odbi_proxy to (see aux/odbcs_wrappers.c for StartServer() 
+       to start server on a remote host ;
+       Please note that database "label" has been put to /dev/null to denote non-existent database */
+    const char fmt[] = "%s/odbi_client.x -l /dev/null -H %s -P %d -T %d%s";
+    char *cmd = NULL;
+    int len = STRLEN(binpath) + STRLEN(hostname) + 100;
+    ALLOCX(cmd, len);
+    snprintf(cmd, len, fmt, binpath, hostname, serv_port, timeout, verbose ? " -Overbose" : "");
+    if (verbose) fprintf(stdout, "%s: %s\n",odb_resource_stamp_(hashspid), cmd);
+    fflush(stdout);
+    system(cmd);
+    FREEX(cmd);
+    goto finish;
+  }
 
   listenfd = Socket(AF_INET, SOCK_STREAM, 0);
 
@@ -104,7 +178,7 @@ main(int argc, char *argv[])
 
   Listen(listenfd, listenq);
 
-  setup_sig(hashspid, timeout, verbose); /* For use by signal handlers */
+  setup_sig(hashspid, &timeout, &verbose, &self_timeout); /* For use by signal handlers */
 
   Signal(SIGTERM, sig_term);      /* Catch SIGTERM and perform a graceful exit */
   Signal(SIGINT , sig_int);       /* Catch SIGINT and perform a graceful exit */
@@ -117,6 +191,10 @@ main(int argc, char *argv[])
   }
 
   for ( ; ; ) {
+    /* The master server gets killed after this many seconds */
+    alarm(self_timeout);
+    Signal(SIGALRM, sig_alrm_server); 
+
     clilen = sizeof(cliaddr);
     if ( (connfd = accept(listenfd, (SA *) &cliaddr, &clilen)) < 0) {
       if (errno == EINTR)
@@ -126,17 +204,20 @@ main(int argc, char *argv[])
     }
 
     if ( (childpid = Fork()) == 0) {  /* child process */
+      alarm(0);              /* reset alarm */
+      Signal(SIGALRM, sig_ignore);
       Close(listenfd);       /* close listening socket */
       return odbi_server(connfd, timeout, verbose);   /* invoke the real server */
     }
 
-    if (verbose) fprintf(stderr,"%s: child process %d has started\n",
+    if (verbose) fprintf(stderr,"%s: child process id %d has started\n",
 			 odb_resource_stamp_(hashspid),childpid);
 
     Close(connfd);           /* parent closes connected socket */
   } /* for ( ; ; ) */
 
-  return 0; /* Never reached */
+ finish:
+  return 0;
 }
 
 #else

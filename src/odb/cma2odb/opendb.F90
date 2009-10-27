@@ -23,7 +23,9 @@ INTEGER(KIND=JPIM)    , intent(inout) :: kinfo(kinfolen)
 character(len=*), intent(in) :: cdname
 character(len=*), intent(in) :: cdstat
 character(len=len(cdname)) :: CLname
-INTEGER(KIND=JPIM) :: j, jj, inpools, ihandle, idebug, iopenload
+character(len=len(cdname)+len(cdstat)+9) clhook
+INTEGER(KIND=JPIM) :: ilen_clhook
+INTEGER(KIND=JPIM) :: j, jj, jjj, inpools, ihandle, idebug, iopenload
 INTEGER(KIND=JPIM), parameter :: jpdef_debug = 0 ! Default debugging : 0=OFF, 1=ON
 INTEGER(KIND=JPIM), parameter :: jpdef_openload = 0 ! Default for load WHOLE database upon OPENDB
 INTEGER(KIND=JPIM), external :: isopendb
@@ -32,10 +34,22 @@ logical :: LLtranslator
 logical, save :: first_time = .TRUE.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "activedb.h"
 #include "inumtdef.h"
 
-!WRITE(0,*)it,': OPENDB("'//trim(cdname)//'")'
-IF (LHOOK) CALL DR_HOOK('OPENDB',0,ZHOOK_HANDLE)
+IF (LHOOK) CLHOOK = 'OPENDB('//trim(cdname)//','//trim(cdstat)//')'
+IF (LHOOK) ilen_clhook = len_trim(CLHOOK)
+IF (LHOOK) CALL DR_HOOK(CLHOOK(1:ilen_clhook),0,ZHOOK_HANDLE)
+
+if (.not.allocated(nactivedb)) then
+  allocate(nactivedb(inumt))
+  nactivedb(:) = 0
+endif
+
+if (.not.allocated(cactivedb)) then
+  allocate(cactivedb(inumt))
+  cactivedb(:) = ' '
+endif
 
 LLtranslator = (NUPTRA == -9999) ! Set to this number in odbtools.F90 to indicate a kind of translator
 
@@ -70,7 +84,7 @@ if (NUMSIMDB < JPMAXSIMDB) then
       endif
     enddo LOOP
   endif
-  CALL setactivedb(cdname)
+  CALL setactivedb(cdname, LDall=.TRUE.)
   if (kinfolen >= 1) kinfo(1) = inpools
   if (kinfolen >= 2) kinfo(2) = ODB_getval(ihandle, '$nmxupd')
 !-- NPOOLS_* for most common databases
@@ -107,6 +121,10 @@ if (.not.ALLOCATED(o_)) then
   o_(:)%ncols_robsu = 0
   o_(:)%nrows_robddr = 0
   o_(:)%ncols_robddr = 0
+  do jjj=1,JPMAX_AUX_CASES
+    o_(:)%nrows_robaux(jjj) = 0
+    o_(:)%ncols_robaux(jjj) = 0
+  end do
   do jj=1,inumt
     nullify(o_(jj)%robhdr)
     nullify(o_(jj)%satpred)
@@ -117,6 +135,9 @@ if (.not.ALLOCATED(o_)) then
     nullify(o_(jj)%robddr)
     nullify(o_(jj)%mlnkh2b)
     nullify(o_(jj)%mbodyjobs)
+    do jjj=1,JPMAX_AUX_CASES
+      nullify(o_(jj)%iml(jjj)%robaux)
+    enddo
   enddo
 endif
 IF (L_debug) THEN
@@ -155,6 +176,6 @@ if (cdstat == 'OLD' .or. cdstat == 'READONLY' .or. cdstat == 'UNKNOWN') then
   if (iopenload == 1) CALL loaddb(-1)
 endif
 
-IF (LHOOK) CALL DR_HOOK('OPENDB',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK(CLHOOK(1:ilen_clhook),1,ZHOOK_HANDLE)
 
 END SUBROUTINE opendb

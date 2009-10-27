@@ -9,8 +9,8 @@ NAMELIST/NAMONEDVAR/ &
 & rlimit_an_dep    , &
 & rlimit_inc       , &
 & rlimit_ls        , &
-& rlimit_lat       , &
-& rlimit_sd        , &
+& rlimit_lat_1dv   , &
+& rlimit_sd_1dv    , &
 & n_satsens        , &
 & isat_id          , &
 & isens_id         , &

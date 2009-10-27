@@ -1,27 +1,23 @@
-SUBROUTINE GATHERSPA(PGSPA3,PGSPA2,PGTOVSCV,PLSPA3,PLSPA2,PTOVSCVX)
+SUBROUTINE GATHERSPA(PGSPA3,PGSPA2,PLSPA3,PLSPA2)
 
 !**** *GATHERSPA*  - Gather partitioned spectral arrays to global form
 
 !     Purpose.
 !     --------
-!           Gather global versions of SPA3, SPA2 and TOVSCVX arrays
-!           on each PE
+!           Gather global versions of SPA3, SPA2 on each PE
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHERSPA(PSPA3,PSPA2,PGTOVSCV)
+!        *CALL* *GATHERSPA(PGSPA3,PGSPA2,PLSPA3,PLSPA2)
 
 !        Explicit arguments :
 !        --------------------
 !        PGSPA3(NFLEVG,NSPEC2G,*) : Global version of SPA3 (output)
 !        PGSPA2(NSPEC2G,*)        : Global version of SPA2 (output)
-!        PGTOVSCV(NVATOVLEN,NVVATOVV): Global version of TOVSCVX (output)
 !        PLSPA3(NFLEVG,NSPEC2,*)  : Local version of SPA3 (optional)
 !                                      (If not specified, then SPA3 from YOMSP is used)
 !        PLSPA2(NSPEC2,*)         : Local version of SPA2 (optional)
 !                                      (If not specified, then SPA2 from YOMSP is used)
-!        PTOVSCVX(NVATOVLEN,NVATOVV) : Local version of TOVSCVX (optional)
-!                                      (If not specified, then TOVSCVX from YOMTVRAD is used)
 
 !        Implicit arguments :
 !        --------------------
@@ -51,6 +47,7 @@ SUBROUTINE GATHERSPA(PGSPA3,PGSPA2,PGTOVSCV,PLSPA3,PLSPA2,PTOVSCVX)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Fisher      17-Mar-2004 Wavelet Jb
 !        O.Spaniel     22-02-2006 correction
+!        M.Fisher      01-10-2008 non-buffered sends, and remove TOVS cv
 
 !     ------------------------------------------------------------------
 
@@ -59,7 +56,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVLMX ,NSMAX    ,&
  & NSPEC2   ,NSPEC2MX ,NUMP  
-USE YOMDIMO  , ONLY : NOBNTV
 USE YOMCT0   , ONLY : NPROC
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMLAP   , ONLY : NASM0    ,NASM0G   ,MYMS
@@ -67,32 +63,25 @@ USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NUMPP    ,&
  & NPTRMS   ,NALLMS   ,NUMLL    ,NPTRLL   ,MYLEVS   ,&
  & NPSURF   ,NPSP  
 USE YOMTAG   , ONLY : MTAGCAIN
-USE YOMTVRAD , ONLY : TOVSCVX  ,NVATOVOFF,NVATOVLEN,NVATOVLENP
-USE YOMCVA   , ONLY : NVATOVV
-USE YOMVAR   , ONLY : LTOVSCV  ,LTSCV
 USE YOMLUN   , ONLY : NULERR
-USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV
-USE YOMTS    , ONLY :TSCVX
-
+USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, JP_NON_BLOCKING_STANDARD
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(OUT)          :: PGSPA3(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)          :: PGSPA2(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)          :: PGTOVSCV(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL, TARGET :: PLSPA3(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL, TARGET :: PLSPA2(:,:)
-REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL, TARGET :: PTOVSCVX(:,:)
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPAS(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPAR(:)
-REAL(KIND=JPRB), POINTER :: ZSPA3(:,:,:), ZSPA2(:,:), ZTOVSCVX(:,:)
+REAL(KIND=JPRB), POINTER :: ZSPA3(:,:,:), ZSPA2(:,:)
 
-INTEGER(KIND=JPIM) :: ISPINDX(NSPEC2MX)
+INTEGER(KIND=JPIM) :: ISPINDX(NSPEC2MX),ISENDREQ(NPROC)
 
 INTEGER(KIND=JPIM) :: ILEN,IBUFLEN,I,IM,ISP,ITAG,IRECV,ILREC &
  & ,IRECVID,IRECVSETA,IRECVSETB,IRECVLEV,IRECVNUMP,ISPEC2RCV &
- & ,ILEV,ISPG,ISEND,IA,IB,JFIE,JMLOC,JIR,JLEV,J,JROC,JN,JMN,IS3D,IS2D
+ & ,ILEV,ISPG,ISEND,IA,IB,JFIE,JMLOC,JIR,JLEV,JROC,JN,JMN,IS3D,IS2D
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -107,10 +96,6 @@ IS2D=SIZE(PGSPA2,2)
 
 ILEN=(NFLEVL*IS3D+IS2D*NPSP)*NSPEC2
 IBUFLEN=(NFLEVLMX*IS3D+IS2D)*NSPEC2MX
-IF(LTOVSCV) THEN
-  ILEN=ILEN+SIZE(TOVSCVX)
-  IBUFLEN=IBUFLEN+NVATOVV*MAXVAL(NVATOVLENP)
-ENDIF
 ALLOCATE(ZSPAS(ILEN))
 ALLOCATE(ZSPAR(IBUFLEN))
 
@@ -124,12 +109,6 @@ IF (PRESENT(PLSPA2)) THEN
   ZSPA2 => PLSPA2
 ELSE
   ZSPA2 => SPA2
-ENDIF
-
-IF (PRESENT(PTOVSCVX)) THEN
-  ZTOVSCVX => PTOVSCVX
-ELSE
-  ZTOVSCVX => TOVSCVX
 ENDIF
 
 IF (SIZE(ZSPA3,3)/=IS3D .OR. (NPSP==1 .AND. SIZE(ZSPA2,2)/=IS2D)) THEN
@@ -173,23 +152,6 @@ IF (NPSP == 1) THEN
   ENDDO
 ENDIF
 
-IF(LTOVSCV) THEN
-  DO JFIE=1,NVATOVV
-    DO J=1,NVATOVLEN
-      I=I+1
-      ZSPAS(I)=ZTOVSCVX(J,JFIE)
-    ENDDO
-  ENDDO
-ENDIF
-
-IF(LTSCV) THEN
-   DO J=1,NOBNTV
-     I=I+1
-     ZSPAS(I)=TSCVX(J)
-   ENDDO
-ENDIF
-
-
 IF (I /= ILEN) CALL ABOR1(' GATHERSPA : ERROR IN ILEN')
 !     ------------------------------------------------------------------
 
@@ -197,11 +159,15 @@ IF (I /= ILEN) CALL ABOR1(' GATHERSPA : ERROR IN ILEN')
 !           --------------------------------------------------------
 ITAG=MTAGCAIN
 DO JROC=1,NPROC-1
-
   ISEND=MOD(MYPROC+JROC-1,NPROC)+1
   CALL MPL_SEND(ZSPAS(1:ILEN),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+   &KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ(JROC),&
    & CDSTRING='GATHERSPA:')  
+ENDDO
 
+!     2.1   Receive local arrays and store in global array
+
+DO JROC=1,NPROC-1
   IRECV=MOD(-JROC-1+MYPROC+NPROC,NPROC)+1
   CALL MPL_RECV(ZSPAR(1:IBUFLEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
    & KOUNT=ILREC,KFROM=IRECVID,CDSTRING='GATHERSPA:')  
@@ -220,11 +186,9 @@ DO JROC=1,NPROC-1
       ENDDO
     ENDDO
   ENDDO
-  IF (ILREC /= (IRECVLEV*IS3D+IS2D*NPSURF(IRECVSETB))*ISPEC2RCV &
-     & +NVATOVLENP(IRECV)*NVATOVV) THEN  
+  IF (ILREC /= (IRECVLEV*IS3D+IS2D*NPSURF(IRECVSETB))*ISPEC2RCV) THEN
     WRITE(NULERR,*) ' Lengths: ',ILREC &
-     & ,(IRECVLEV*IS3D+IS2D*NPSURF(IRECVSETB))*ISPEC2RCV &
-     & ,NVATOVLENP(IRECV)*NVATOVV,IRECV  
+     & ,(IRECVLEV*IS3D+IS2D*NPSURF(IRECVSETB))*ISPEC2RCV, IRECV
     CALL ABOR1(' GATHERSPA : RECEIVED MESSAGE WRONG LENGTH')
   ENDIF
 
@@ -247,16 +211,13 @@ DO JROC=1,NPROC-1
     ENDDO
   ENDIF
 
-  IF(LTOVSCV) THEN
-    DO JFIE=1,NVATOVV
-      DO J=1,NVATOVLENP(IRECV)
-        I=I+1
-        PGTOVSCV(J+NVATOVOFF(IRECV),JFIE)=ZSPAR(I)
-      ENDDO
-    ENDDO
-  ENDIF
-
 ENDDO
+
+!    2.2    Wait for all the message passing to complete
+DO JROC=1,NPROC-1
+  CALL MPL_WAIT(ZSPAS,KREQUEST=ISENDREQ(JROC),CDSTRING='GATHERSPA:: WAIT')
+ENDDO
+
 !     ------------------------------------------------------------------
 
 !     3.    Store this PEs spectral arrays in global version
@@ -289,14 +250,6 @@ IF (NPSP == 1) THEN
           PGSPA2(ISPG,JFIE)=ZSPA2(ISP,JFIE)
         ENDDO
       ENDDO
-    ENDDO
-  ENDDO
-ENDIF
-
-IF(LTOVSCV) THEN
-  DO JFIE=1,NVATOVV
-    DO J=1,NVATOVLEN
-      PGTOVSCV(J+NVATOVOFF(MYPROC),JFIE)=ZTOVSCVX(J,JFIE)
     ENDDO
   ENDDO
 ENDIF

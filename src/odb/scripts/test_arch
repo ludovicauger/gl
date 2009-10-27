@@ -3,6 +3,7 @@
 # A script to return "linux"     if you're on (any) linux platform
 #                    "aix"       if you're on ibm aix platform
 #                    "solaris"   if you're on sun solaris platform
+#                    "osx"       if you're on apple mac platform
 #
 # otherwise returns "unknown"
 #
@@ -35,11 +36,12 @@ if [[ "$target" = "unknown" ]] ; then
     *alpha*)   target=alpha   ;;
     osf*)      target=alpha   ;;
     super-ux*) target=necsx   ;;
+    darwin )   target=osx     ;;
     esac
   fi
 fi
 
-#-- target unknown ? Run 'arch' command, if available
+#-- target still unknown ? Run 'arch' command, if available
 if [[ "$target" = "unknown" ]] ; then
   archcmd=$(whence arch 2>/dev/null || echo "")
   if [[ "$archcmd" != "" && -x "$archcmd" ]] ; then
@@ -56,7 +58,7 @@ if [[ "$target" = "unknown" ]] ; then
   fi
 fi
 
-#-- target unknown ? Use $ODB_ARCH entry
+#-- target still unknown ? Use $ODB_ARCH entry
 if [[ "$target" = "unknown" ]] ; then
   arch=$(echo "$ODB_ARCH" | perl -pe 'tr/A-Z/a-z/')
   case "$arch" in

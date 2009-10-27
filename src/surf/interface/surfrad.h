@@ -1,11 +1,16 @@
-SUBROUTINE SURFRAD    (KDD,KMM,KMON,KSECO &
-                    &, KIDIA,KFDIA,KLON,KTILES,KSW &
-                    &, LDNH &
-                    &, PALBF &
-                    &, PALUVP,PALUVD,PALNIP,PALNID &
-                    &, PASN,PMU0,PTS,PWND,PWS1,KSOTY,PFRTI &
-                    &, PALBD,PALBP,PALB,PEMIR,PEMIW,PEMIT &
-                    &, PALBTI,PCCNL,PCCNO)
+SUBROUTINE SURFRAD    (KDD,KMM,KMON,KSECO,&
+ & KIDIA,KFDIA,KLON,KTILES,KSW,&
+ & LDNH,&
+ & PALBF,PTVH,&
+ & PALUVP,PALUVD,PALNIP,PALNID,&
+ & PASN,PMU0,PTS,PWND,&
+ & PWS1,KSOTY,PFRTI,PHLICE,PTLICE,&  
+ & PALBD,PALBP,PALB,&
+ & PEMIR,PEMIW,PEMIT,&
+ & PALBTI,PCCNL,PCCNO)  
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+
 
 !**** *SURFRAD - COMPUTES RADIATIVE PROPERTIES OF SURFACE
 
@@ -33,12 +38,14 @@ SUBROUTINE SURFRAD    (KDD,KMM,KMON,KSECO &
 ! PTS    : REAL     : SURFACE TEMPERATURE
 ! PWND   : REAL     : WIND INTENSITY AT LOWEST LEVEL
 ! PWS1   : REAL     : TOP LAYER SOIL MOISTURE CONTENT
-! KSOTY  : INTEGER  : SOIL TYPE                           (1-6)
+! KSOTY  : INTEGER  : SOIL TYPE                           (1-7)
 ! PFRTI  : REAL     : TILE FRACTIONS                      (0-1)
 !            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
 !            2 : ICE                    6 : DRY SNOW-FREE HIGH-VEG
 !            3 : WET SKIN               7 : SNOW UNDER HIGH-VEG
 !            4 : DRY SNOW-FREE LOW-VEG  8 : BARE SOIL
+! PHLICE : REAL     : LAKE ICE THICKNESS (m)
+! PTLICE : REAL     : LAKE ICE TEMPERATURE (K)
 
 !     ==== OUTPUTS ===
 ! PALBD  : REAL     : SURFACE ALBEDO FOR DIFFUSE RADIATION
@@ -59,10 +66,8 @@ SUBROUTINE SURFRAD    (KDD,KMM,KMON,KSECO &
 !     METHOD.
 !     -------
 
-
 !     EXTERNALS.
 !     ----------
-
 !          NONE
 
 !     REFERENCE.
@@ -83,49 +88,48 @@ SUBROUTINE SURFRAD    (KDD,KMM,KMON,KSECO &
 !     PViterbo         ECMWF 99/03/03  Albedo for tile fractions
 !     J.-J. Morcrette ECMWF 00/10/24 Spectral albedo for all surfaces
 !     JJMorcrette     01-10-08  CCNs concentration over ocean
-!     JJMorcrette     06-05-15 MODIS albedo
-!     G. Balsamo      03-07-2006  Add soil type
+!     J.F. Estrade *ECMWF* 03-10-01 move in surf vob
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     G.Balsamo     03-Jul-2006 Add soil type
+!     JJMorcrette ECMWF 2006-05-10 MODIS albedo
+!     E.Dutra/G.Balsamo 2008-05-01 Add lake tile 
 !-----------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
 
 IMPLICIT NONE
 
 ! Declaration of arguments
 
-INTEGER(KIND=JPIM)          , INTENT(IN)  :: KDD
-INTEGER(KIND=JPIM)          , INTENT(IN)  :: KMM
-INTEGER(KIND=JPIM)          , INTENT(IN)  :: KMON(:)
-INTEGER(KIND=JPIM)          , INTENT(IN)  :: KSECO
-INTEGER(KIND=JPIM)          , INTENT(IN)  :: KIDIA
-INTEGER(KIND=JPIM)          , INTENT(IN)  :: KFDIA
-INTEGER(KIND=JPIM)          , INTENT(IN)  :: KSW
-INTEGER(KIND=JPIM)          , INTENT(IN)  :: KLON
-INTEGER(KIND=JPIM)          , INTENT(IN)  :: KTILES
-INTEGER(KIND=JPIM)          , INTENT(IN)  :: KSOTY(:)
-
-REAL(KIND=JPRB),    INTENT(IN)  :: PALBF(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PALUVP(:),PALUVD(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PALNIP(:),PALNID(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PASN(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PMU0(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PTS(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PWND(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PWS1(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PFRTI(:,:)
-
-LOGICAL,   INTENT(IN)  :: LDNH(:)
-
-REAL(KIND=JPRB),    INTENT(OUT) :: PALBD(:,:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PALBP(:,:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PALBTI(:,:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PALB(:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PEMIR(:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PEMIW(:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PEMIT(:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PCCNL(:)
-REAL(KIND=JPRB),    INTENT(OUT) :: PCCNO(:)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMON(:) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSECO
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSW 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
+LOGICAL           ,INTENT(IN)    :: LDNH(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBF(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTVH(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALUVP(:),PALUVD(:),PALNIP(:),PALNID(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PASN(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWND(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWS1(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLICE(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALBD(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALBP(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALB(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIR(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIW(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIT(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALBTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCCNL(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCCNO(:) 
 
 
 !     ------------------------------------------------------------------

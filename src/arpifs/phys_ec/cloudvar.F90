@@ -186,6 +186,8 @@ DO JK=KTOP,KBOT
   ENDDO
 
   DO JT=1,IITER   ! short iteration loop
+! determine if we can stop iterating
+    IF(.NOT.ANY(LLITER(KIDIA:KFDIA))) EXIT
     DO JL=KIDIA,KFDIA
       IF (LLITER(JL)) THEN
         ZXM(JL)=0.5_JPRB*(ZXL(JL)+ZXH(JL))
@@ -214,9 +216,10 @@ DO JK=KTOP,KBOT
            & *(SIGN(1.0_JPRB,ZFL(JL)-ZFH(JL))*ZFM(JL)/ZTT) !update formula  
         ENDIF
 
-        IF (ABS(ZXNEW(JL)-ZTT) <= ZITER_ACC*ZL(JL))   &
-         & LLITER(JL)=.FALSE.  
+        IF (ABS(ZXNEW(JL)-ZTT) <= ZITER_ACC*ZL(JL)) LLITER(JL)=.FALSE.  
         ZXNEW(JL)=ZTT
+! only ZXNEW is needed once we have decided to stop iterating
+        IF(.NOT.LLITER(JL)) CYCLE
         ZQTMIN=ZXNEW(JL)
 !---func---
 !opt    ZX=NSHAPEP*(PSAT(JL,JK)-ZQTMIN)/((NSHAPEP+NSHAPEQ)*(ZQT(JL)-ZQTMIN))

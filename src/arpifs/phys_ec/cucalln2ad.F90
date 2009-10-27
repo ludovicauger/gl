@@ -1,6 +1,6 @@
 SUBROUTINE CUCALLN2AD &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
- & KSTEP,    KSTART,   LDLAND, LDRAIN, &
+ & KSTEP,    KSTART,   LDLAND, LDRAIN1D, &
  & PTSPHY,&
  & PTM15,    PQM15,    PUM15,    PVM15,&
  & PVERVEL5, PQHFL5,   PAHFS5,   psstru5,&
@@ -192,6 +192,8 @@ SUBROUTINE CUCALLN2AD &
 !        P. Lopez      14-02-2006  Added transport of tracers by mass flux
 !        P. Lopez      11-01-2007  Removed switch LPHYLIN and added
 !                                  routine SATUR_1D for 1D-Var rain
+!        A. Geer       08-15-2008  Allow adjoint sensitivity to rain/snow flux
+!                                  and LDRAIN1D name change to reflect usage
 
 !----------------------------------------------------------------------
 
@@ -222,7 +224,7 @@ INTEGER(KIND=JPIM)               :: KTDIA ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KSTEP ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KSTART ! UNDETERMINED INTENT
 LOGICAL                          :: LDLAND(KLON) ! UNDETERMINED INTENT
-LOGICAL           ,INTENT(IN)    :: LDRAIN 
+LOGICAL           ,INTENT(IN)    :: LDRAIN1D 
 REAL(KIND=JPRB)                  :: PTSPHY ! UNDETERMINED INTENT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM15(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM15(KLON,KLEV) 
@@ -406,7 +408,7 @@ IF(KTRAC>0 .AND. LMFTRAC) THEN
 ENDIF
 
 IFLAG=1
-IF (LDRAIN) THEN
+IF (LDRAIN1D) THEN
   CALL SATUR_1D (KIDIA , KFDIA , KLON  , NJKT22 , KLEV,&
    & PAP5  , ZTP15 , ZQSAT5, IFLAG  ) 
 ELSE   
@@ -441,7 +443,7 @@ ZQSAT55A(:,:)=ZQSAT5(:,:)
 
 !      CALL CUMASTRN2
 !     *  (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV 
-!     *  ,  KSTEP,    KSTART,   LDLAND,   LDRAIN, PTSPHY 
+!     *  ,  KSTEP,    KSTART,   LDLAND,   LDRAIN1D, PTSPHY 
 !     *  ,  ZTP15,    ZQP15,    ZUP15,    ZVP15 
 !     *  ,  PVERVEL5, ZQSAT5,   PQHFL5,   PAHFS5 
 !     *  ,  PSSTRU5,  PSSTRV5 &
@@ -461,7 +463,7 @@ ZQSAT55A(:,:)=ZQSAT5(:,:)
 
 !----------------------------------------------------------------------
 
-LLTEST = .NOT.LENCLD2.AND..NOT.LDRAIN
+LLTEST = .NOT.LENCLD2.AND..NOT.LDRAIN1D
 
 IF (LLTEST) THEN
 !-----------------------------------------------------------------------
@@ -542,11 +544,6 @@ PFCQLF(:,:)=0.0_JPRB
 PFCQIF(:,:)=0.0_JPRB
 PFHPCL(:,:)=0.0_JPRB
 PFHPCN(:,:)=0.0_JPRB
-
-IF (.NOT. LDRAIN) THEN
-   PFPLCL(:,:)=0.0_JPRB
-   PFPLCN(:,:)=0.0_JPRB
-ENDIF
 
 DO JK=KLEV,1,-1
   DO JL=KIDIA,KFDIA
@@ -681,7 +678,7 @@ ENDIF
 
 CALL CUMASTRN2AD &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & KSTEP,    KSTART,   LDLAND,   LDRAIN, PTSPHY,&
+ & KSTEP,    KSTART,   LDLAND,   LDRAIN1D, PTSPHY,&
  & ZTP15,    ZQP15,    ZUP15,    ZVP15,&
  & PVERVEL5, ZQSAT55A, PQHFL5,   PAHFS5,&
  & PSSTRU5,  PSSTRV5,&

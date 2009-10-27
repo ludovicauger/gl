@@ -15,10 +15,12 @@ subroutine onedvar_fstscrn(ksens_id, k1d_y, ptb_obs, pslat_obs, psea_ice, &
 ! MODIFICATIONS.
 ! --------------
 ! 15-Sept-2007    Alan Geer     Merged cloud screening tests with clear sky stream
+! 09-Jan -2009    Alan Geer     Minor change to MW imager LWP regression function 
+!                               interface      
 
 use parkind1  , only: jpim, jprb
 use yomhook   , only: lhook, dr_hook
-use yomonedvar, only: rlimit_lat, ifail_latitude, ifail_tsfc_ice, ifail_clear, &
+use yomonedvar, only: rlimit_lat_1dv, ifail_latitude, ifail_tsfc_ice, ifail_clear, &
  & ifail_land, ifail_obs_tb_bounds
 
 implicit none
@@ -45,7 +47,7 @@ logical, external :: mwimager_cloud
 if (lhook) call dr_hook('onedvar_fstscrn',0,zhook_handle)
 
 ! Latitude Test
-if (abs (pslat_obs) > rlimit_lat) then
+if (abs (pslat_obs) > rlimit_lat_1dv) then
   kid_dv = ibset(kid_dv, ifail_latitude)     
   if (lhook) call dr_hook('onedvar_fstscrn',1,zhook_handle)
   return
@@ -66,7 +68,7 @@ if (pland_sea == 0.0_jprb) then
   endif
 
   ! LWP over-ocean test
-  if (.not. mwimager_cloud(k1d_y, ptb_obs, ksens_id, zlwp, ll_d37, ll_lwp) ) then
+  if (.not. mwimager_cloud(k1d_y, ptb_obs, ksens_id, zlwp, ll_d37, ll_lwp, .FALSE.) ) then
     kid_dv = ibset(kid_dv, ifail_clear)
   endif
 

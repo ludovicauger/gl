@@ -45,6 +45,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     D.Tan    (Oct 2007)   Naming consistency for aeolus_2b table
 !     D.Tan    (Dec 2007)   NSPECTROMETER=20 for L1BP V1.04 onwards
 !     D.Tan    (Mar 2008)   Expand aeolus_2b table to include rows for L1B (hlos_method=0).
+!     D.Tan    (Sep 2008)   Dimension intermediate arrays with NSPECTROMETER for L1BP V1.04 onwards
+!     D.Tan    (Sep 2008)   Fix indexing i -> iaeolus_1b
+!     D.Tan    (Sep 2008)   Fix writing of Reference Pulses (bin 0, correct channel)
+!     D.Tan    (Sep 2008)   Fix searching for Measurement Bin Geolocation (start+1)
+!     D.Tan    (Nov 2008)   Shorten some variable names
+!     D.Tan    (Nov 2008)   Dem_Int_Alt@aeolus_hdr and SNR at aeolus_1b meas-bin level
 
 !---------------------------------------------------------------------------
 
@@ -173,10 +179,11 @@ INTEGER(KIND=JPIM)              :: B_MEAS_US_LENGTH_RAY  =    6
 
 ! -- BUFR indices for each L1B data section
 ! obs scale elements: @hdr
-INTEGER(KIND=JPIM), dimension(11)  :: B_hdr_idx
-INTEGER(KIND=JPIM), dimension(11)  :: B_hdr=(/ &
+INTEGER(KIND=JPIM), dimension(12)  :: B_hdr_idx
+INTEGER(KIND=JPIM), dimension(12)  :: B_hdr=(/ &
    001007, 002019, 004001, 004002, 004003, &
    004004, 004005, 004007, 005001, 006001, &
+   017010, &
    017100 &
    /)
 
@@ -222,9 +229,10 @@ INTEGER(KIND=JPIM), dimension( 6)  :: B_meas_geo=(/ &
    /)
 
 ! meas scale product confidence @1b / only relative indices
-INTEGER(KIND=JPIM), dimension( 1)  :: B_meas_pcd_idx
-INTEGER(KIND=JPIM), dimension( 1)  :: B_meas_pcd=(/ &
-   017020 &
+INTEGER(KIND=JPIM), dimension( 4)  :: B_meas_pcd_idx
+INTEGER(KIND=JPIM), dimension( 4)  :: B_meas_pcd=(/ &
+   017020, &
+   017021, 017021, 017021 &
    /)
 
 ! meas scale measurement data @1b / only relative indices
@@ -322,14 +330,16 @@ INTEGER(KIND=JPIM)                 :: isensor_value, imeas_value, ibin_value
 INTEGER(KIND=JPIM), dimension( 2)  :: icalibration_valid
 
 
-REAL(KIND=JPRB)                    :: rlat_dem, rlon_dem
+REAL(KIND=JPRB)                    :: rlat_dem, rlon_dem, ralt_dem
 REAL(KIND=JPRB)                    :: rlos, rlos_error, rheight, razimuth
-REAL(KIND=JPRB)                    :: rgeoid_separation
-REAL(KIND=JPRB)                    :: rlaser_wavelength
+REAL(KIND=JPRB)                    :: rgeoid_seprtn
+REAL(KIND=JPRB)                    :: rlaser_wavlen
 
 REAL(KIND=JPRB)                    :: rray_a_ref_pulse, rray_b_ref_pulse
+REAL(KIND=JPRB)                    :: rray_a_ref_pulse_to_write, rray_b_ref_pulse_to_write
 
 REAL(KIND=JPRB)                    :: rmie_useful_signal, rray_a_useful_signal, rray_b_useful_signal
+REAL(KIND=JPRB)                    :: rmie_snr, rraya_snr, rrayb_snr
 
 
 REAL(KIND=JPRB), dimension( 2)     :: rground_wind, rground_wind_weight
@@ -348,8 +358,9 @@ REAL(KIND=JPRB), dimension( 2)     :: rmeas_zero_frequency
 REAL(KIND=JPRB), dimension( 2)     :: rmeas_response_err_stdev
 REAL(KIND=JPRB), dimension( 2)     :: rref_pulse_mean_sensitivity
 
-REAL(KIND=JPRB), dimension( 18)    :: rmie_ref_pulse
-REAL(KIND=JPRB), dimension( 18)    :: rmie_data
+REAL(KIND=JPRB), dimension( NSPECTROMETER)    :: rmie_ref_pulse
+REAL(KIND=JPRB), dimension( NSPECTROMETER)    :: rmie_ref_pulse_to_write
+REAL(KIND=JPRB), dimension( NSPECTROMETER)    :: rmie_data
 
 
 
@@ -760,10 +771,18 @@ do i=1,ksec3(3)
     call bexit(2)
   ENDIF
 
-! productname
+! DEM altitude
   if(B_hdr_idx(11) /= 0 ) then
+    ralt_dem=vals( B_hdr_idx(11) )
+  else
+    print*,'bufr2odb_aeolus: DEM Altitude is missing'
+    call bexit(2)
+  ENDIF
 
-    ist = ( vals( B_hdr_idx(11) ) )/1000
+! productname
+  if(B_hdr_idx(12) /= 0 ) then
+
+    ist = ( vals( B_hdr_idx(12) ) )/1000
     productname( 1:64)=cvals( ist )
 
   else
@@ -808,7 +827,7 @@ do i=1,ksec3(3)
     print*,'bufr2odb_aeolus: obs scale geolocation geoid separation not found '
     call bexit(2)
   endif
-  rgeoid_separation = vals( B_obs_geo_idx(1) )
+  rgeoid_seprtn = vals( B_obs_geo_idx(1) )
 
 ! fetch some calibration elements
   start=B_OBS_CC_START(1) + i_templ_offset
@@ -837,7 +856,7 @@ do i=1,ksec3(3)
     endif
   enddo
 
-  rlaser_wavelength        = vals( B_obs_cc_idx(1) )
+  rlaser_wavlen            = vals( B_obs_cc_idx(1) )
 
   rmie_error_quantifier( 1) = vals( B_obs_cc_idx(2)   ) ! triple for Mie 
   rmie_error_quantifier( 2) = vals( B_obs_cc_idx(2)+1 )
@@ -1149,7 +1168,7 @@ do i=1,ksec3(3)
 
           body(iobs,j_entryno)     = entry_number
 
-          body(iobs,j_press)       = rheight - rgeoid_separation
+          body(iobs,j_press)       = rheight - rgeoid_seprtn
           body(iobs,j_press_rl)    =-nvind
 
           body(iobs,j_obsvalue)    = rlos
@@ -1216,26 +1235,26 @@ do i=1,ksec3(3)
     aeolus_hdr(i,idx_aeolus_hdr%l_productname_1+iarray ) = transfer(productname( iarray*8+1 : (iarray+1)*8), str_real8)
   enddo
 
-  aeolus_hdr(i,idx_aeolus_hdr%l_geoid_separation)    = rgeoid_separation
+  aeolus_hdr(i,idx_aeolus_hdr%l_geoid_seprtn) = rgeoid_seprtn
 
-  aeolus_hdr(i,idx_aeolus_hdr%l_mie_gwd_hlos)        = rground_wind(1)
-  aeolus_hdr(i,idx_aeolus_hdr%l_mie_gwd_hlos_weight) = rground_wind_weight(1)
-  aeolus_hdr(i,idx_aeolus_hdr%l_ray_gwd_hlos)        = rground_wind(2)
-  aeolus_hdr(i,idx_aeolus_hdr%l_ray_gwd_hlos_weight) = rground_wind_weight(2)
+  aeolus_hdr(i,idx_aeolus_hdr%l_mie_gwdhls)   = rground_wind(1)
+  aeolus_hdr(i,idx_aeolus_hdr%l_mie_gwdhlswt) = rground_wind_weight(1)
+  aeolus_hdr(i,idx_aeolus_hdr%l_ray_gwdhls)   = rground_wind(2)
+  aeolus_hdr(i,idx_aeolus_hdr%l_ray_gwdhlswt) = rground_wind_weight(2)
 
-  aeolus_hdr(i,idx_aeolus_hdr%l_laser_wavelength)    = rlaser_wavelength
+  aeolus_hdr(i,idx_aeolus_hdr%l_laser_wavlen)    = rlaser_wavlen
 
 
   do iarray=0,2
-    aeolus_hdr(i,idx_aeolus_hdr%l_mie_error_quantifier_1+iarray) = rmie_error_quantifier( 1+iarray)
+    aeolus_hdr(i,idx_aeolus_hdr%l_mie_ErrQuant_1+iarray) = rmie_error_quantifier( 1+iarray)
   enddo
 
   do iarray=0,3
-    aeolus_hdr(i,idx_aeolus_hdr%l_ray_error_quantifier_1+iarray) = rray_error_quantifier( 1+iarray)
+    aeolus_hdr(i,idx_aeolus_hdr%l_ray_ErrQuant_1+iarray) = rray_error_quantifier( 1+iarray)
   enddo
 
   do iarray=0,NTRIPOD_CORR-1
-    aeolus_hdr(i,idx_aeolus_hdr%l_tripod_correction_1+iarray) = rtripod_correction( 1+iarray)
+    aeolus_hdr(i,idx_aeolus_hdr%l_tripod_corrn_1+iarray) = rtripod_correction( 1+iarray)
   enddo
 
   aeolus_hdr(i,idx_aeolus_hdr%l_mie_calib_valid)    = icalibration_valid(1)
@@ -1254,10 +1273,10 @@ do i=1,ksec3(3)
     aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_mie_ref_pulse_response_err) = rref_pulse_response_err( 1, 1+iarray)
   enddo
 
-  aeolus_hdr(i,idx_aeolus_hdr%l_mie_meas_mean_sensitivity)      = rmeas_mean_sensitivity(1)
-  aeolus_hdr(i,idx_aeolus_hdr%l_mie_meas_zero_frequency)        = rmeas_zero_frequency(1)
-  aeolus_hdr(i,idx_aeolus_hdr%l_mie_meas_response_err_stdev)    = rmeas_response_err_stdev(1)
-  aeolus_hdr(i,idx_aeolus_hdr%l_mie_ref_pulse_mean_sensitiv) = rref_pulse_mean_sensitivity(1)
+  aeolus_hdr(i,idx_aeolus_hdr%l_mie_msmnsens) = rmeas_mean_sensitivity(1)
+  aeolus_hdr(i,idx_aeolus_hdr%l_mie_mszrfreq) = rmeas_zero_frequency(1)
+  aeolus_hdr(i,idx_aeolus_hdr%l_mie_msrspesd) = rmeas_response_err_stdev(1)
+  aeolus_hdr(i,idx_aeolus_hdr%l_mie_rpmnsens) = rref_pulse_mean_sensitivity(1)
 
   aeolus_hdr(i,idx_aeolus_hdr%l_ray_calib_valid)    = icalibration_valid(2)
 
@@ -1270,11 +1289,14 @@ do i=1,ksec3(3)
     aeolus_hdr_cal(icalib+iarray,idx_aeolus_hdr_cal%l_ray_ref_pulse_response_err) = rref_pulse_response_err( 2, 1+iarray)
   enddo
 
-  aeolus_hdr(i,idx_aeolus_hdr%l_ray_meas_mean_sensitivity)      = rmeas_mean_sensitivity(2)
-  aeolus_hdr(i,idx_aeolus_hdr%l_ray_meas_zero_frequency)        = rmeas_zero_frequency(2)
-  aeolus_hdr(i,idx_aeolus_hdr%l_ray_meas_response_err_stdev)    = rmeas_response_err_stdev(2)
-  aeolus_hdr(i,idx_aeolus_hdr%l_ray_ref_pulse_mean_sensitiv) = rref_pulse_mean_sensitivity(2)
+  aeolus_hdr(i,idx_aeolus_hdr%l_ray_msmnsens) = rmeas_mean_sensitivity(2)
+  aeolus_hdr(i,idx_aeolus_hdr%l_ray_mszrfreq) = rmeas_zero_frequency(2)
+  aeolus_hdr(i,idx_aeolus_hdr%l_ray_msrspesd) = rmeas_response_err_stdev(2)
+  aeolus_hdr(i,idx_aeolus_hdr%l_ray_rpmnsens) = rref_pulse_mean_sensitivity(2)
 
+  !aeolus_hdr(i,idx_aeolus_hdr%l_dem_int_lat) = rlat_dem ! Value already stored as lat@hdr
+  !aeolus_hdr(i,idx_aeolus_hdr%l_dem_int_lon) = rlon_dem ! Value already stored as lon@hdr
+  aeolus_hdr(i,idx_aeolus_hdr%l_dem_int_alt) = ralt_dem
 
 ! --> aeolus_hdr_cal
   aeolus_hdr(i,idx_aeolus_hdr%l_aeolus_hdr_cal)   = aeolus_hdr_cal_offset + (i-1) * NFREQUENCY_STEP
@@ -1445,7 +1467,7 @@ do i=1,ksec3(3)
         B_meas_geo_idx( 3:size(B_meas_geo) ) = 0
 
         do ix=3,size(B_meas_geo)
-          do iy=start,start+delta
+          do iy=start+1,start+delta
             if( B_meas_geo(ix) == kboxr(iy) ) then
               B_meas_geo_idx(ix)=iy
               exit
@@ -1466,14 +1488,64 @@ do i=1,ksec3(3)
 
           B_meas_pcd_idx(1) =  start
 
-          do ix=1,size(B_meas_pcd)
+          do ix=1,1
             if( kboxr( B_meas_pcd_idx(ix) ) /= B_meas_pcd(ix)  ) then
-              print*,'bufr2odb_aeolus: meas product confidence element not found :', B_meas_pcd(ix) , &
+              print*,'bufr2odb_aeolus: meas product confidence element Scattering_Ratio_Mie not found :', B_meas_pcd(ix) , &
                      ' / imeas = ', imeas, ' iprof=', iprof
               call bexit(2)
             endif
           enddo
     
+        endif
+
+!   fetch SNR (Mie or RayA+RayB)
+        rmie_snr  = -nvind
+        rraya_snr = -nvind
+        rrayb_snr = -nvind
+
+        if ( ichan == 1 ) then ! Mie
+
+          ! Mie SNR
+
+          start=B_MEAS_START + B_MEAS_PCD_START(2) + (imeas-1) * B_MEAS_LENGTH + (iprof-1) * B_MEAS_PCD_LENGTH + i_templ_offset
+
+          iy = start + 2
+
+          if( kboxr( iy ) /= B_meas_pcd(2)  ) then
+            print*,'bufr2odb_aeolus: meas Mie SNR element not found :', B_meas_pcd(2) , &
+                   ' / imeas = ', imeas, ' iprof=', iprof
+            call bexit(2)
+          endif
+          rmie_snr = vals( iy ) ! TODO: undo dB at some stage
+
+        elseif  ( ichan == 2 ) then ! Rayleigh
+
+          ! rayleigh a SNR
+
+          start=B_MEAS_START + B_MEAS_PCD_START(3) + (imeas-1) * B_MEAS_LENGTH + (iprof-1) * B_MEAS_PCD_LENGTH + i_templ_offset
+
+          iy = start + 2
+
+          if( kboxr( iy ) /= B_meas_pcd(3)  ) then
+            print*,'bufr2odb_aeolus: meas Ray A SNR element not found :', B_meas_pcd(3) , &
+                   ' / imeas = ', imeas, ' iprof=', iprof
+            call bexit(2)
+          endif
+          rraya_snr = vals( iy )  ! TODO: undo dB at some stage
+
+          ! rayleigh b SNR
+
+          start=B_MEAS_START + B_MEAS_PCD_START(4) + (imeas-1) * B_MEAS_LENGTH + (iprof-1) * B_MEAS_PCD_LENGTH + i_templ_offset
+
+          iy = start + 2
+
+          if( kboxr( iy ) /= B_meas_pcd(4)  ) then
+            print*,'bufr2odb_aeolus: meas Ray B SNR not found :', B_meas_pcd(4) , &
+                   ' / imeas = ', imeas, ' iprof=', iprof
+            call bexit(2)
+          endif
+          rrayb_snr = vals( iy )  ! TODO: undo dB at some stage
+
         endif
 
 ! 6.1.3 measurement data
@@ -1542,6 +1614,27 @@ do i=1,ksec3(3)
 
         endif
 
+! 6.1.5 to 6.1.8  Not used
+
+! 6.1.9  Select which reference pulse values to write
+        rmie_ref_pulse_to_write(:)  = -nvind
+        rray_a_ref_pulse_to_write   = -nvind
+        rray_b_ref_pulse_to_write   = -nvind
+
+        if ( vals( B_meas_geo_idx(3) ) == 0 ) then
+          ! aeolus_bin1b is zero so write reference pulse data
+
+          if ( ichan == 1 ) then ! Mie
+            !do iarray=0,NSPECTROMETER-1
+            !  rmie_ref_pulse_to_write(1+iarray) = rmie_ref_pulse(1+iarray)
+            !enddo
+            rmie_ref_pulse_to_write(:)  = rmie_ref_pulse(:)
+          elseif  ( ichan == 2 ) then ! Rayleigh
+            rray_a_ref_pulse_to_write   = rray_a_ref_pulse
+            rray_b_ref_pulse_to_write   = rray_b_ref_pulse
+          endif
+
+        endif
 
 
 
@@ -1566,19 +1659,23 @@ do i=1,ksec3(3)
         aeolus_1b(iaeolus_1b,idx_aeolus_1b%m_scattering_ratio)   = vals( B_meas_pcd_idx(1) )
 
         do iarray=0,NSPECTROMETER-1
-          aeolus_1b(i,idx_aeolus_1b%m_mie_ref_pulse_1+iarray)    = rmie_ref_pulse(1+iarray)
+          aeolus_1b(iaeolus_1b,idx_aeolus_1b%m_mie_ref_pulse_1+iarray) = rmie_ref_pulse_to_write(1+iarray)
         enddo
 
-        aeolus_1b(i,idx_aeolus_1b%m_ray_a_ref_pulse)             = rray_a_ref_pulse
-        aeolus_1b(i,idx_aeolus_1b%m_ray_b_ref_pulse)             = rray_b_ref_pulse
+        aeolus_1b(iaeolus_1b,idx_aeolus_1b%m_ray_a_ref_pulse)          = rray_a_ref_pulse_to_write
+        aeolus_1b(iaeolus_1b,idx_aeolus_1b%m_ray_b_ref_pulse)          = rray_b_ref_pulse_to_write
 
         do iarray=0,NSPECTROMETER-1
-          aeolus_1b(i,idx_aeolus_1b%m_mie_meas_data_1+iarray)    = rmie_data(1+iarray)
+          aeolus_1b(iaeolus_1b,idx_aeolus_1b%m_mie_meas_data_1+iarray) = rmie_data(1+iarray)
         enddo
 
-        aeolus_1b(i,idx_aeolus_1b%m_mie_useful_signal)           = rmie_useful_signal
-        aeolus_1b(i,idx_aeolus_1b%m_ray_a_useful_signal)         = rray_a_useful_signal
-        aeolus_1b(i,idx_aeolus_1b%m_ray_b_useful_signal)         = rray_b_useful_signal
+        aeolus_1b(iaeolus_1b,idx_aeolus_1b%m_mie_useful_signal)        = rmie_useful_signal
+        aeolus_1b(iaeolus_1b,idx_aeolus_1b%m_ray_a_useful_signal)      = rray_a_useful_signal
+        aeolus_1b(iaeolus_1b,idx_aeolus_1b%m_ray_b_useful_signal)      = rray_b_useful_signal
+
+        aeolus_1b(iaeolus_1b,idx_aeolus_1b%m_mie_snr)                  = rmie_snr
+        aeolus_1b(iaeolus_1b,idx_aeolus_1b%m_raya_snr)                 = rraya_snr
+        aeolus_1b(iaeolus_1b,idx_aeolus_1b%m_rayb_snr)                 = rrayb_snr
 
 !     end: loop of levels
       enddo

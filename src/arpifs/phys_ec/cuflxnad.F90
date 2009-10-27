@@ -143,7 +143,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU   ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC
-USE YOECUMF  , ONLY : RCUCOV   ,RCPECONS ,RTAUMEL  ,RHEBC, RMFCFL
+USE YOECUMF  , ONLY : RCUCOV   ,RCPECONS ,RTAUMEL  ,RMFCFL
 
 IMPLICIT NONE
 
@@ -242,8 +242,8 @@ DO JL=KIDIA,KFDIA
   IF(.NOT.LDCUM(JL)) KTYPE(JL)=0
   IDBAS(JL)=KLEV
   if(ldland(jl)) then
-  ! zrhebc5(jl)=rhebc
-    zrhebc5(jl)=0.7_jprb
+  !  zrhebc5(jl)=rhebc
+     zrhebc5(jl)=0.7_jprb
   else
   ! zrhebc5(jl)=rhebc
     zrhebc5(jl)=0.9_jprb

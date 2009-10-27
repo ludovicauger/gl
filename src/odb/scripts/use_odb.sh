@@ -50,6 +50,7 @@ DR_HOOK_SILENT=${DR_HOOK_SILENT:=1}
 
 ODB_SQLPATH=$ODB_ROOT/sqldir
 ODB_SYSPATH=$ODB_ROOT/include
+ODB_RTABLE_PATH=$ODB_SYSPATH
 ODB_SYSDBPATH=$ODB_ROOT/sysdb
 ODB_MODPATH=$ODB_ROOT/module
 ODB_LIBPATH=$ODB_ROOT/lib
@@ -64,10 +65,10 @@ ODB_GZIP=gzip
 ODB_GUNZIP=gunzip
 
 if [ "$ODB_ARCH" = "necsx" ] ; then
-  ODB_COMPILER="$ODB_BINPATH/run_fe odb98.x -V -O3"
-  ODB_AR="$ODB_BINPATH/run_fe sxar"
-  ODB_GZIP="$ODB_BINPATH/run_fe gzip"
-  ODB_GUNZIP="$ODB_BINPATH/run_fe gunzip"
+  ODB_COMPILER="odb98.x -V -O3"
+  ODB_AR="sxar"
+  ODB_GZIP="gzip"
+  ODB_GUNZIP="gunzip"
   ODB_PARAL=1
 elif [ "$ODB_ARCH" = "nectx" ] ; then
   ODB_AR=sxar
@@ -107,7 +108,7 @@ if [ -x $ODB_BINPATH/odb_version ] ; then
 else
   ODB_VERSION_ID="$ODB_VERSION"
   ODB_MAJORVN="32"
-  ODB_MINORVN="2.108"
+  ODB_MINORVN="3.402"
 fi
 
 if [ -f $ODB_ROOT/include/odb98.flags ] ; then
@@ -120,7 +121,7 @@ fi
 
 ODB_NAMECFG=$ODB_SYSPATH/NAMECFG
 ODBCLIENTLIB="-L$ODB_LIBPATH -lodbclient"
-ODB_LIBS="-L$ODB_LIBPATH -lodb -lifsaux -lmpi_serial -lodbdummy"
+ODB_LIBS="-L$ODB_LIBPATH -lodb -lodbec -lifsaux -lmpi_serial -lodbdummy"
 ODB_IOASSIGN_MAXPROC=32
 ODB_IOASSIGN_PARAMS="-r 1m -w 1m"
 
@@ -204,8 +205,8 @@ elif [ "$ODB_ARCH" = "linux" ] ; then
     ODB_CC=$(echo $ODB_CC | sed 's/m32/m64/')
     ODB_CPLUSPLUS=$(echo $ODB_CPLUSPLUS | sed 's/m32/m64/')
     ODB_LD_SHARED=$(echo $ODB_LD_SHARED | sed 's/m32/m64/')
-    if [ -f /usr/local/apps/Magics/external/lib64/libnetcdf.a ] ; then
-      LIBNETCDF=${LIBNETCDF:=/usr/local/apps/Magics/external/lib64/libnetcdf.a}
+    if [ -f /usr/local/apps/netCDF/current/lib/../../LP64/lib/libnetcdf.a ] ; then
+      LIBNETCDF=${LIBNETCDF:=/usr/local/apps/netCDF/current/lib/../../LP64/lib/libnetcdf.a}
     fi
   elif [ "${CPU_TYPE:-}" = "ia64" ] ; then
 #    ODB_LIBS="$ODB_LIBS -openmp"
@@ -263,7 +264,11 @@ elif [ "$ODB_ARCH" = "linux" ] ; then
       LD_LIBRARY_PATH="/usr/local/apps/newgnu/lib:${LD_LIBRARY_PATH}"
     fi
   fi
-  LD_LIBRARY_PATH=".:${ODB_LIBPATH}:${LD_LIBRARY_PATH}"
+  if [ "${LD_LIBRARY_PATH:-}" = "" ] ; then
+    LD_LIBRARY_PATH=".:${ODB_LIBPATH}"
+  else
+    LD_LIBRARY_PATH=".:${ODB_LIBPATH}:${LD_LIBRARY_PATH}"
+  fi
   LD_LIBRARY_PATH=`echo $LD_LIBRARY_PATH | perl -w $ODB_BINPATH/uniquepath.pl`
 elif [ `echo "$ODB_ARCH" | perl -pe 's/^.*(g95).*/\1/'` = "g95" ] ; then
   G95_ENDIAN=big
@@ -272,6 +277,14 @@ elif [ `echo "$ODB_ARCH" | perl -pe 's/^.*(g95).*/\1/'` = "g95" ] ; then
   ODB_F90="$ODB_F90 -Wl,-export-dynamic"
   ODB_CC="gcc -g -O0 -rdynamic -DLINUX -D$ARCH -D$ODB_ARCH -DLITTLE -I$ODB_SYSPATH"
   ODB_CPLUSPLUS="g++ -g -O1 -rdynamic -DLINUX -D$ARCH -D$ODB_ARCH -DLITTLE -I$ODB_SYSPATH"
+  ODB_CATCH_SIGNALS=0
+elif [ "$ODB_ARCH" = "osx" ] ; then
+  G95_ENDIAN=big
+  ODB_F90="g95 -g -DLINUX -DDARWIN -fno-second-underscore"
+  ODB_F90="$ODB_F90 -D$ARCH -D$ODB_ARCH -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+  ODB_F90="$ODB_F90 -Wl,-export-dynamic"
+  ODB_CC="gcc -g -O0 -rdynamic -DLINUX -DDARWIN -D$ARCH -D$ODB_ARCH -DLITTLE -I$ODB_SYSPATH"
+  ODB_CPLUSPLUS="g++ -g -O1 -rdynamic -DLINUX -DDARWIN -D$ARCH -D$ODB_ARCH -DLITTLE -I$ODB_SYSPATH"
   ODB_CATCH_SIGNALS=0
 elif [ "$ODB_ARCH" = "cygwin" ] ; then
   G95_ENDIAN=big
@@ -283,13 +296,13 @@ elif [ "$ODB_ARCH" = "cygwin" ] ; then
   ODB_CATCH_SIGNALS=0
 elif [ "$ODB_ARCH" = "necsx" ] ; then
   add="-ftrace -acct"
-  ODB_F90="$ODB_BINPATH/run_fe sxf90 -gv -D$ODB_ARCH -DNECSX -V -USX $add"
-  ODB_F90="$ODB_F90 -Cvsafe -Wf,-pvctl fullmsg vwork=stack,-L fmtlist transform"
+  ODB_F90="sxmpif90 -gv -D$ODB_ARCH -DNECSX -V -USX $add"
+  ODB_F90="$ODB_F90 -Cvsafe -Wf,-pvctl fullmsg vwork=stack loopcnt=100000,-L fmtlist transform"
   ODB_F90="$ODB_F90 -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
-  ODB_CC="$ODB_BINPATH/run_fe sxcc_wrapper -gv -traceback -woff=177:236:550 -D$ODB_ARCH -DNECSX $add"
-  ODB_CC="$ODB_CC -Cvsafe -pvctl,infomsg,vwork=stack -I$ODB_SYSPATH"
-  ODB_CPLUSPLUS="$ODB_BINPATH/run_fe sxc++ -gv -traceback -woff=177:236:550 -D$ODB_ARCH -DNECSX $add"
-  ODB_CPLUSPLUS="$ODB_CPLUSPLUS -Cvsafe -pvctl,infomsg,vwork=stack"
+  ODB_CC="sxmpicc_wrapper -gv -traceback -woff=177:236:550 -D$ODB_ARCH -DNECSX $add"
+  ODB_CC="$ODB_CC -Cvsafe -pvctl,infomsg,vwork=stack,loopcnt=100000 -I$ODB_SYSPATH"
+  ODB_CPLUSPLUS="sxmpic++ -gv -traceback -woff=177:236:550 -D$ODB_ARCH -DNECSX $add"
+  ODB_CPLUSPLUS="$ODB_CPLUSPLUS -Cvsafe -pvctl,infomsg,vwork=stack,loopcnt=100000"
 elif [ "$ODB_ARCH" = "nectx" ] ; then
   add="-ftrace -acct"
   ODB_F90="sxf90 -gv -D$ODB_ARCH -DNECSX -V -USX $add"

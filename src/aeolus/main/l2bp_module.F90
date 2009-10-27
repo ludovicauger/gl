@@ -126,6 +126,32 @@ module L2BP_module
   !        17-Jan-2008 J. de Kloe  removed a last few 64bit incompatibilities
   !        21-Feb-2008 P. Poli     add optional flag_init_only in routines
   !                                aeolus_l2bp_import_one_[AMD/L1B]_BRC
+  !        28-Feb-2008 J. de Kloe  changed some hardcoded reals to r8_ type
+  !        12-Mar-2008 J. de Kloe  adapt to changed interface of DirectBinaryIO
+  !        27-Mar-2008 J. de Kloe  added a call to Close_Logging
+  !        17-Jul-2008 J. de Kloe  add a call to CheckWarmupPulsesUsed, just 
+  !                                before the Select_And_Weigh_*_Meas steps
+  !        23-Jul-2008 D. Tan      Allow unequal Num_DSRs for nadir/off-nadir AMD
+  !        11-Aug-2008 Tan/Poli    Optional args for aeolus_l2bp_import_one_[AMD/L1B]_BRC
+  !        08-Sep-2008 J. de Kloe  added calls to LogWrite_RayleighSelectionMap
+  !                                and to LogWrite_MieSelectionMap
+  !        30-Sep-2008 J. de Kloe  add usage of new routine Screen_RBC_Data
+  !        01-Oct-2008 J. de Kloe  remove unused workaround in ReadJobOrderFile
+  !        23-Oct-2008 J. de Kloe  adapted to changed InitWorkingdata call
+  !        27-Oct-2008 J. de Kloe  adapted to new interface 
+  !                                of Init_L1B_BRC_DataStructure
+  !        01-Dec-2008 J. de Kloe  adapted call to Process_Rayleigh_Observations
+  !                                to changed interface (addition of L2B_AuxPar)
+  !        02-Dec-2008 D. Tan      Correct typos in 2 prefix settings
+  !        08 Dec-2008 J. de Kloe  added standalone_version switch to
+  !                                Copy_JobOrderData_Items
+  !        27-Jan-2009 J. de Kloe  moved the Close_Logging() routine to be at the 
+  !                                bottom of the main program in L2B_processor.F90
+  !                                (in case of standalone processing)
+  !        30-Jan-2009 D. Tan      Shift setting of local variables (Num_Records_*) in
+  !                                aeolus_l2bp_import_one_AMD_BRC
+  !        13-Feb-2009 J. de Kloe  change standalone_version parameter in 
+  !                                aeolus_l2bp_unsetup to be no longer optional
   !
   !  #]
   !  #[ modules used
@@ -161,11 +187,14 @@ module L2BP_module
                                Match_Mie_And_Rayleigh_Bins, &
                                Calc_BackscatterRatio, &
                                Calc_Extinction
+  USE WarmupPulses, only: CheckWarmupPulsesUsed
   ! routines to classify the atmosphere into cloud/no_cloud etc.
   USE Classification, only: InitClassification, CloseClassification, &
                             Classify
   USE Select_And_Weigh_Measurements, only: Select_And_Weigh_Rayleigh_Meas,&
-                                           Select_And_Weigh_Mie_Meas
+                                           Select_And_Weigh_Mie_Meas,&
+                                           LogWrite_RayleighSelectionMap,&
+                                           LogWrite_MieSelectionMap
   USE Construct_Obs, only:  Print_Constructed_Obs, &
                             Print_Constr_Obs_Matched, &
                             Construct_Rayleigh_Obs, Construct_Mie_Obs
@@ -227,7 +256,7 @@ module L2BP_module
                       WD_RaylObsRangeGateType => RayleighObsRangeGateType, &
                       Copy_L1B_fields2WorkingArrays
   USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAus, IntAl, FAdoxy_to_IntAl, &
-                              GetIntAl, &
+                              GetIntAl, IntAul, &
                               SetFAdoFull_or_Missing, DateTime2String, &
                               get_averaged_datetime, get_time_difference, &
                               DateTimeType
@@ -243,8 +272,10 @@ module L2BP_module
        error_writing_file, error_reading_file, &
        error_opening_file, error_allocate
   USE Screening_L1B_Data, only: Screen_L1B_Data
+  USE Screening_RBC_Data, only: Screen_RBC_Data
 
   ! Set up datastructures etc
+  USE DirectBinaryIO, only: Close_DirectBinaryIO_module
   USE JobOrder_DataStructure, only: JobOrderData_type, Print_JobOrderData, &
                                     Init_JobOrderData, Delete_JobOrderData
   USE ReadJobOrderData, only: ReadJobOrderFile
@@ -266,7 +297,7 @@ module L2BP_module
                           error_writing_file, error_opening_file
   USE LunManager, only: get_lun, free_lun
   USE LatLon_Handling, only: get_midpoint, get_distance
-  USE Logging, only: Init_Logging, logmsg, &
+  USE Logging, only: Init_Logging, logmsg, Close_Logging, &
                      log_debug,log_info,log_progress,log_warn,log_error
   USE AeolusConstants, only: N_range_gates, N_Obs_Max_Mie, N_Obs_Max_Rayleigh
 
@@ -275,18 +306,16 @@ module L2BP_module
 
   implicit none
 
-  ! this is no longer a parameter, but the actual value, read from the L1B file
-  integer :: N_meas
-
   ! temporary, te be removed when the Lite tests are removed
   character(len=*), parameter :: filename_LiteTestData = "backscatterdata.dat"
   !  #]
 contains
   !---------------------------------------------------------
-  subroutine Init_Modules(L2BP_Settings,error_flag)
+  subroutine Init_Modules(L2BP_Settings,standalone_version,error_flag)
     !  #[ initialise the modules used by the program
 
     TYPE(L2BP_Settings_type), intent(in)  :: L2BP_Settings
+    logical,                  intent(in)  :: standalone_version
     integer,                  intent(out) :: error_flag
 
     error_flag = no_error
@@ -302,10 +331,10 @@ contains
        if (error_flag .ne. no_error) return
     END IF
 
-    call InitAuxiliaryModule(error_flag)
+    call InitAuxiliaryModule(standalone_version,error_flag)
     IF (error_flag .ne. no_error) return
     
-    call InitReadAMDfileModule(error_flag)
+    call InitReadAMDfileModule(standalone_version,error_flag)
     IF (error_flag .ne. no_error) return
 
     call InitClassification(&
@@ -314,22 +343,29 @@ contains
     IF (error_flag .ne. no_error) return
 
     ! Initialize reading of L1B file (EE-format)
-    call InitReadL1BfileModule(error_flag)
+    call InitReadL1BfileModule(standalone_version,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call InitWriteL2BCfileModule(error_flag)
+    call InitWriteL2BCfileModule(standalone_version,error_flag)
     IF (error_flag .ne. no_error) return
     
   end subroutine Init_Modules
     !  #]
-  subroutine Close_Modules()
+  subroutine Close_Modules(standalone_version,error_flag)
     !  #[ close the modules used by the program
+    logical,                  intent(in)  :: standalone_version
+    integer,                  intent(out) :: error_flag
+
+    error_flag = no_error
 
     !  free the memory allocated by this module
     call CloseClassification()
 
     call CloseOpticalProperties()
-    
+
+    call Close_DirectBinaryIO_module(standalone_version,error_flag)
+    if (error_flag .ne. no_error) return
+
   end subroutine Close_Modules
     !  #]
   subroutine aeolus_l2bp_setup(filename_JobOrder, &
@@ -383,7 +419,7 @@ contains
     call logmsg(log_info,"Reading Joborder file: "//&
          trim(filename_JobOrder))
     call ReadJobOrderFile(JobOrderData,filename_JobOrder,&
-                          Task_Number,error_flag,workaround=.true.)
+                          Task_Number,error_flag)
     IF (error_flag .ne. no_error) return
     call logmsg(log_progress,"Joborder file: "//&
          trim(filename_JobOrder)//" loaded")
@@ -395,7 +431,8 @@ contains
 
     ! copy items from the JobOrderData to the variables in the
     ! L2B_Proc_Settings module, so the processor will use them
-    call Copy_JobOrderData_Items(JobOrderData,L2BP_Settings,error_flag)
+    call Copy_JobOrderData_Items(JobOrderData,L2BP_Settings,&
+                                 is_standalone_version,error_flag)
     IF (error_flag .ne. no_error) return
 
     !  #]
@@ -442,7 +479,7 @@ contains
     ! remind that this initialisation uses Stdout_Log_Level, Stderr_Log_Level
     ! and PartExt_Method as input so it must be called after determining 
     ! all settings.
-    call Init_Modules(L2BP_Settings,error_flag)
+    call Init_Modules(L2BP_Settings,is_standalone_version,error_flag)
     IF (error_flag .ne. no_error) return
   
     ! REMARK: only after the above call to Init_Modules the settings 
@@ -467,11 +504,16 @@ contains
        call logmsg(log_progress,"Loading EE-auxiliary files")
 
        ! Load RBC tables in memory (EE-format)
-       call Load_Rayl_Brill_Tables(RBC,L2BP_Settings%RBCfilename,error_flag)
+       call Load_Rayl_Brill_Tables(RBC,L2BP_Settings%RBCfilename,&
+                                   is_standalone_version,error_flag)
        IF (error_flag .ne. no_error) return
 
        call logmsg(log_progress,"RBC file: "//&
                    trim(L2BP_Settings%RBCfilename)//" loaded")
+
+       ! screen the RBC input data
+       call Screen_RBC_Data(RBC,error_flag)
+       IF (error_flag .ne. no_error) return
 
        ! TODO: load CLM AND CAL data
 
@@ -487,7 +529,8 @@ contains
 
     !  #]
   subroutine aeolus_l2bp_unsetup( &
-                               JobOrderData, L2BP_settings, RBC)
+                               JobOrderData, L2BP_settings, RBC, &
+                               error_flag, standalone_version)
     !  #[ un-setup, in reverse order, of the following datastructures
 
     !       - JobOrder
@@ -496,11 +539,21 @@ contains
     !       - CLM ! TODO
     !       - CAL ! TODO
 
-    TYPE(JobOrderData_type),  intent(out) :: JobOrderData
-    TYPE(L2BP_Settings_type), intent(out) :: L2BP_Settings
+    TYPE(JobOrderData_type),  intent(out)   :: JobOrderData
+    TYPE(L2BP_Settings_type), intent(out)   :: L2BP_Settings
     TYPE(RBC_DataType),       intent(inout) :: RBC
+    integer,                  intent(out)   :: error_flag
+    logical,                  intent(in)    :: standalone_version
 
-    call Close_Modules()
+    ! local variables
+    ! none
+
+    ! init
+    error_flag = no_error
+
+    call Close_Modules(standalone_version,error_flag)
+    if (error_flag .ne. no_error) return    
+
     IF (do_primary_processing) THEN
        !  #[
 
@@ -521,6 +574,17 @@ contains
 
     call Delete_L2B_Proc_Settings(L2BP_Settings)
     call Delete_JobOrderData(JobOrderData)
+
+    if (.not. standalone_version) then
+       ! this one must be closed as last one, since it closes the optional
+       ! logfile, that the other close routines might write to.
+       call Close_Logging()
+       ! Note that the standalone program may issue some error messages
+       ! and will issue the progress message "Finished L2B-Processor"
+       ! after calling aeolus_l2bp_unsetup, so Close_Logging needs to be
+       ! called in the bottom of the main L2B_processor program 
+       ! for that case.
+    end if
 
   end subroutine aeolus_l2bp_unsetup
     !  #]
@@ -555,6 +619,7 @@ contains
     ! so they are not allocated in this subroutine
     call Init_L1B_HDR_DataStructure(L1B_Headers, error_flag)
     call Init_L1B_BRC_DataStructure(L1B, error_flag, &
+                                NF_Order=0_IntAul, &
                                 use_binary_datasets = .false.,&
                                 use_Geoloc_dataset  = .true.)
     IF (error_flag .ne. no_error) return
@@ -650,16 +715,16 @@ contains
 
        !print *,&
        !     "lat = ",&
-       !     1.e-6*L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection,&
+       !     1.e-6_r8_*L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection,&
        !     " lon = ",&
-       !     1.e-6*L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection
+       !     1.e-6_r8_*L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection
        write(fileunit_hdr,'(a8,1x,a6,1x,2(f11.6,1x),i6,i6)',err=999) &
             datetime_string(1:8),datetime_string(10:15),&
-            1.e-6*L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection, &
-            1.e-6*L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection, &
+            1.e-6_r8_*L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection, &
+            1.e-6_r8_*L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection, &
             1,i
        write(fileunit_body,'(i6,1x,3(f10.1,1x),i6)',err=999) &
-            187, 1., 90., real(i), i
+            187, 1._r8_, 90._r8_, real(i,r8_), i
 
        ! empty the datasets that were defined inside the call
        ! to ReadL1Bfile(), in this case the Geoloc_ADS only,
@@ -709,7 +774,6 @@ contains
     return
 
   end subroutine L2BP_preprocess
-
     !  #]
 
   subroutine aeolus_l2bp_import_L1B_Headers &
@@ -792,13 +856,17 @@ contains
     !  #]
 
   subroutine aeolus_l2bp_import_one_L1B_BRC &
-    (L1B_Headers, L1B, iBRC, error_flag, L1B_filename, flag_init_only)
+    (L1B, error_flag, L1B_Headers, &
+     N_meas_in, N_range_gates_in, &
+     iBRC, L1B_filename, flag_init_only)
     !  #[
 
-    TYPE(L1B_HDR_DataType),     intent(inout) :: L1B_Headers
     TYPE(L1B_BRC_DataType),     intent(out)   :: L1B
-    integer,                    intent(in)    :: iBRC
     integer,                    intent(out)   :: error_flag
+    TYPE(L1B_HDR_DataType), optional, intent(inout) :: L1B_Headers
+    integer,                optional, intent(in)    :: N_meas_in
+    integer,                optional, intent(in)    :: N_range_gates_in
+    integer,                optional, intent(in)    :: iBRC
     character(len=*), optional, intent(in)    :: L1B_filename ! without extension
     logical,          optional, intent(in)    :: flag_init_only ! optional
 
@@ -813,7 +881,12 @@ contains
 
     IF (do_init_only.or.present(L1B_filename)) THEN
        ! initialise the L1B BRC datastructure (no headers, datasets only)
-       call Init_L1B_BRC_DataStructure (L1B, error_flag)
+       ! NF_Order is only known after reading the SPH, so is filled
+       ! only inside the ReadL1Bfile() subroutine
+       call Init_L1B_BRC_DataStructure (L1B, error_flag,&
+                                        NF_Order         = 0_IntAul, &
+                                        N_meas_in        = N_meas_in, &
+                                        N_range_gates_in = N_range_gates_in)
        IF (error_flag .ne. no_error) THEN
           call logmsg(log_error,"aborted Init_L1B_BRC_DataStructure")
           return
@@ -821,8 +894,24 @@ contains
     END IF
 
     IF (.not.(do_init_only)) THEN
+
+       IF (.not.present(iBRC)) THEN
+          call logmsg(log_error,"aeolus_l2bp_import_one_L1B_BRC: ERROR!! "//&
+               "iBRC argument should be present")
+          error_flag = error_programming
+          return
+       END IF
+
        IF (present(L1B_filename)) THEN
           ! read the L1B file
+
+          IF (.not.present(L1B_Headers)) THEN
+             call logmsg(log_error,"aeolus_l2bp_import_one_L1B_BRC: ERROR!! "//&
+                  "L1B_Headers argument should be present")
+             error_flag = error_programming
+             return
+          END IF
+
           call ReadL1Bfile(L1B_Headers, L1B_filename, error_flag, &
                  L1B = L1B, Which_DSR =  iBRC, &
                  ReadHeaders=.false., ReadGeoloc=.true., ReadPCD=.true., & 
@@ -893,7 +982,7 @@ contains
     integer,          optional, intent(in)  :: iAMD_file
 
     ! local variables
-    integer(IntAl) :: Temp_Num_AMD_BRC
+    integer(IntAl) :: Temp_Num_AMD_BRC_DS1, Temp_Num_AMD_BRC_DS2
 
     error_flag = no_error
 
@@ -962,43 +1051,60 @@ contains
     ENDIF
 
     ! Set the number of AMD BRCs
-    call GetIntAl(AMD_Headers%SPH%GeoADS1_DSD%num_dsr, &
-                  Temp_Num_AMD_BRC, error_flag)
+    call GetIntAl(AMD_Headers%SPH%Num_Records_in_DS1, &
+                  Temp_Num_AMD_BRC_DS1, error_flag)
     IF (error_flag .ne. no_error) THEN
        call logmsg(log_error,"conversion error for "//&
-            "AMD_Headers%SPH%GeoADS1_DSD%num_dsr; "//&
+            "AMD_Headers%SPH%Num_Records_in_DS1; "//&
             "Aborted aeolus_l2bp_import_AMD_Headers")
        return
     END IF
-    Num_AMD_BRC = int(Temp_Num_AMD_BRC)
+    call GetIntAl(AMD_Headers%SPH%Num_Records_in_DS2, &
+                  Temp_Num_AMD_BRC_DS2, error_flag)
+    IF (error_flag .ne. no_error) THEN
+       call logmsg(log_error,"conversion error for "//&
+            "AMD_Headers%SPH%Num_Records_in_DS2; "//&
+            "Aborted aeolus_l2bp_import_AMD_Headers")
+       return
+    END IF
+    Num_AMD_BRC = max( int(Temp_Num_AMD_BRC_DS1), int(Temp_Num_AMD_BRC_DS2) )
 
   end subroutine aeolus_l2bp_import_AMD_Headers
     !  #]
 
   subroutine aeolus_l2bp_import_one_AMD_BRC &
-    (AMD_Headers, AMD, AMD_iBRC, error_flag, AMD_filename, iAMD_file, flag_init_only)
+    (AMD, error_flag, AMD_Headers, N_model_layers_in, &
+     AMD_iBRC, AMD_filename, iAMD_file, flag_init_only)
     !  #[
 
-    TYPE(AMD_HDR_DataType),     intent(inout) :: AMD_Headers
     TYPE(AMD_BRC_DataType),     intent(out)   :: AMD
-    integer,                    intent(in)    :: AMD_iBRC
     integer,                    intent(out)   :: error_flag
+    TYPE(AMD_HDR_DataType), optional, intent(inout) :: AMD_Headers
+    integer,                optional, intent(in)    :: N_model_layers_in
+    integer,                optional, intent(in)    :: AMD_iBRC
     character(len=*), optional, intent(in)    :: AMD_filename ! without extension
     integer,          optional, intent(in)    :: iAMD_file
     logical,          optional, intent(in)    :: flag_init_only ! optional
 
     ! local variables
 
+    integer :: N_model_layers
     logical :: do_init_only
+    integer(IntAl) :: Num_Records_in_DS1, Num_Records_in_DS2
 
     error_flag = no_error
+
+    N_model_layers=0
+    IF (present(N_model_layers_in)) &
+       N_model_layers=N_model_layers_in
 
     do_init_only = .FALSE.
     IF (present(flag_init_only)) do_init_only=flag_init_only
 
     IF (do_init_only.or.present(AMD_filename)) THEN
        ! initialise the AMD BRC datastructure (no headers, datasets only)
-       call Init_AMD_BRC_DataStructure (AMD, 0, error_flag)
+       call Init_AMD_BRC_DataStructure (AMD, N_model_layers, error_flag, &
+                                        Do_Init_with_N_model_levels = .true.)
        IF (error_flag .ne. no_error) THEN
           call logmsg(log_error,"aborted Init_AMD_BRC_DataStructure")
           return
@@ -1007,20 +1113,104 @@ contains
 
     IF (.not.(do_init_only)) THEN
 
+       IF (.not.present(AMD_iBRC)) THEN
+          call logmsg(log_error,"aeolus_l2bp_import_one_AMD_BRC: ERROR!! "//&
+               "AMD_iBRC argument should be present")
+          error_flag = error_programming
+          return
+       END IF
+
        IF (present(AMD_filename)) THEN
           ! read the AMD file
+
+          IF (.not.present(AMD_Headers)) THEN
+             call logmsg(log_error,"aeolus_l2bp_import_one_AMD_BRC: ERROR!! "//&
+                  "AMD_Headers argument should be present")
+             error_flag = error_programming
+             return
+          END IF
+
+          ! get the nr of off-nadir profiles in this file
+          call GetIntAl(AMD_Headers%SPH%Num_Records_in_DS1,&
+                                        Num_Records_in_DS1,error_flag)
+          IF (error_flag .ne. no_error) return
+
+          ! get the nr of nadir profiles in this file
+          call GetIntAl(AMD_Headers%SPH%Num_Records_in_DS2,&
+                                        Num_Records_in_DS2,error_flag)
+          IF (error_flag .ne. no_error) return
+
+          ! To preserve testoutputs, read in both geolocations before
+          ! reading both met profiles, at expense of four calls.
+
+          ! Geolocation, off-nadir
+          IF ( AMD_iBRC .le. Num_Records_in_DS1 ) THEN
           call ReadAMDfile(AMD_Headers, AMD_filename, error_flag, &
                  AMD = AMD, Which_DSR =  AMD_iBRC, &
                  ReadHeaders=.false., &
                  ReadGeoloc_offnadir=.true., &
+                    ReadGeoloc_nadir=.false., & 
+                    ReadMet_offnadir=.false., &
+                    ReadMet_nadir=.false.)
+             ! TODO:
+             !     ReadAll=.true., ReadHeaders=.false.) 
+             ! this does not yet work because ReadAll overwrites the ReadHeaders
+             ! setting. To fix this the order of the optional argument handling
+             ! in ReadL1Bfile needs to be changed.
+          END IF
+
+          ! Geolocation, nadir
+          IF ( AMD_iBRC .le. Num_Records_in_DS2 ) THEN
+             call ReadAMDfile(AMD_Headers, AMD_filename, error_flag, &
+                    AMD = AMD, Which_DSR =  AMD_iBRC, &
+                    ReadHeaders=.false., &
+                    ReadGeoloc_offnadir=.false., &
                  ReadGeoloc_nadir=.true., & 
+                    ReadMet_offnadir=.false., &
+                    ReadMet_nadir=.false.)
+             ! TODO:
+             !     ReadAll=.true., ReadHeaders=.false.) 
+             ! this does not yet work because ReadAll overwrites the ReadHeaders
+             ! setting. To fix this the order of the optional argument handling
+             ! in ReadL1Bfile needs to be changed.
+          END IF
+
+          ! Met profile, off-nadir
+          IF ( AMD_iBRC .le. Num_Records_in_DS1 ) THEN
+             call ReadAMDfile(AMD_Headers, AMD_filename, error_flag, &
+                    AMD = AMD, Which_DSR =  AMD_iBRC, &
+                    ReadHeaders=.false., &
+                    ReadGeoloc_offnadir=.false., &
+                    ReadGeoloc_nadir=.false., & 
                  ReadMet_offnadir=.true., &
+                    ReadMet_nadir=.false.)
+             ! TODO:
+             !     ReadAll=.true., ReadHeaders=.false.) 
+             ! this does not yet work because ReadAll overwrites the ReadHeaders
+             ! setting. To fix this the order of the optional argument handling
+             ! in ReadL1Bfile needs to be changed.
+          END IF
+
+          ! TODO: replace met reads below with 
+          !       ReadMet_[off]nadir=.true. in above, but
+          !       only when testoutput changes are convenient
+
+          ! Met profile, nadir
+          IF ( AMD_iBRC .le. Num_Records_in_DS2 ) THEN
+             call ReadAMDfile(AMD_Headers, AMD_filename, error_flag, &
+                    AMD = AMD, Which_DSR =  AMD_iBRC, &
+                    ReadHeaders=.false., &
+                    ReadGeoloc_offnadir=.false., &
+                    ReadGeoloc_nadir=.false., & 
+                    ReadMet_offnadir=.false., &
                  ReadMet_nadir=.true.)
           ! TODO:
           !     ReadAll=.true., ReadHeaders=.false.) 
           ! this does not yet work because ReadAll overwrites the ReadHeaders
           ! setting. To fix this the order of the optional argument handling
           ! in ReadL1Bfile needs to be changed.
+          END IF
+
           IF (error_flag .ne. no_error) THEN
              call logmsg(log_error,"aborted ReadAMDfile")
              return
@@ -1125,8 +1315,10 @@ contains
 !    call logmsg(log_progress,"finished allocate DAS_L1B_BRCs(DAS_Num_BRC)")
 
     DO iBRC = 1, DAS_Num_BRC
-          call aeolus_l2bp_import_one_L1B_BRC (DAS_L1B_Headers, DAS_L1B_BRCs(iBRC), iBRC, &
-                       error_flag, L1B_filename=L2BP_Settings%L1Bfile%name)
+          call aeolus_l2bp_import_one_L1B_BRC (DAS_L1B_BRCs(iBRC), &
+                       error_flag, &
+                       L1B_Headers=DAS_L1B_Headers, iBRC=iBRC, &
+                       L1B_filename=L2BP_Settings%L1Bfile%name)
           IF (error_flag.ne.no_error) return
           call logmsg(log_progress,"finished aeolus_l2bp_import_one_L1B_BRC")
 !          DAS_L1B_BRCs(iBRC) = preDAS_L1B
@@ -1170,9 +1362,11 @@ contains
     DO AMD_file = 1, L2BP_Settings%NumNWPfiles
           DO AMD_iBRC = 1, DAS_Num_AMD_BRC(AMD_file)
 !                  preDAS_AMD_Headers = DAS_AMD_Headers(AMD_file)
-                  call aeolus_l2bp_import_one_AMD_BRC (DAS_AMD_Headers(AMD_file),  &
-                               DAS_AMD_BRCs(AMD_file,AMD_iBRC),  &
-                               AMD_iBRC, error_flag,  &
+                  call aeolus_l2bp_import_one_AMD_BRC &
+                             ( DAS_AMD_BRCs(AMD_file,AMD_iBRC), &
+                               error_flag,  &
+                               AMD_Headers=DAS_AMD_Headers(AMD_file), &
+                               AMD_iBRC=AMD_iBRC, &
                                AMD_filename= L2BP_Settings%NWPfile(AMD_file)%name)
                   IF (error_flag.ne.no_error) return
                   call logmsg(log_progress,"finished aeolus_l2bp_import_one_AMD_BRC")
@@ -1251,11 +1445,11 @@ contains
     ! so it is intent(inout) for the moment
 
     ! local variables
-  
-    integer            :: nr_Lite_BRCs_available
-    integer            :: which_AMD_DSR
-    character(len=6)   :: txt_N_meas
-    character(len=6)   :: txt_which_AMD_DSR
+    integer          :: nr_Lite_BRCs_available
+    integer          :: which_AMD_DSR
+    character(len=6) :: txt_N_meas
+    character(len=6) :: txt_which_AMD_DSR
+    integer          :: N_meas, P
     
     ! Variables for handling of AMD_DataStructure
     logical     :: from_off_nadir_flag
@@ -1270,6 +1464,7 @@ contains
     ! and replace by:
     ! (because L1B_Headers are not available at this level)
     N_meas = size(L1B%Geoloc_ADS%Meas_AOCS)
+    P      = L1B%PCD_ADS%npulses
 
     call logmsg(log_info,"initialising L2B data structure")
     call Init_L2BC_BRC_DataStructure(L2B,N_meas, &
@@ -1282,7 +1477,8 @@ contains
     call logmsg(log_info,"N_Meas = "//trim(adjustl(txt_N_meas)))
 
     call InitWorkingData(WorkingData, int(N_range_gates,IntAs), &
-         int(N_Meas,IntAs), int(N_Obs_Max_Mie,IntAs), &
+         int(N_Meas,IntAs), int(P,IntAs), &
+         int(N_Obs_Max_Mie,IntAs), &
          int(N_Obs_Max_Rayleigh,IntAs), error_flag)
     IF (error_flag .ne. no_error) return
     
@@ -1366,7 +1562,8 @@ contains
        
   end subroutine aeolus_l2bp_prepare_primary
     !  #]
-  subroutine L2BP_primary(L1B,L2B,WorkingData,RBC,L2B_Auxpar,error_flag)
+  subroutine L2BP_primary(L1B,L2B,WorkingData,RBC,L2B_Auxpar,&
+                          error_flag,standalone_version)
     !  #[
        
     TYPE(L1B_BRC_DataType),           intent(inout)  :: L1B
@@ -1375,7 +1572,8 @@ contains
     TYPE(RBC_DataType),               intent(inout)  :: RBC
     TYPE(L2B_AuxPar_Type),            intent(in)     :: L2B_AuxPar ! input
     integer,                          intent(out)    :: error_flag
-       
+    logical, optional,                intent(in)     :: standalone_version
+
     ! remark: L1B should become intent(in), but for the moment it holds
     ! also some working arrays, which need to be allocated/filled in here,
     ! so it is intent(inout) for the moment
@@ -1383,11 +1581,15 @@ contains
     ! local variables
 
     integer :: o
-       
+    logical :: is_standalone_version
+ 
     ! init
     call logmsg(log_progress,"start of L2BP_primary ...")
 
     error_flag = no_error
+
+    is_standalone_version = .false.
+    IF (present(standalone_version)) is_standalone_version = standalone_version
 
     ! here a new routine to do vertical interpolation for all range
     ! gates of all measurements can be added
@@ -1421,7 +1623,7 @@ contains
     ! from different sources, and must be stored in different variables,
     ! the first one on measurement level, the second one on observation level.
     ! That's too much change for now. If everyone agrees this may be
-    ! added in alter version.
+    ! added in later version.
 
     ! derive the backscatter ratio
     !IF (BackscatterRatio_Needed) THEN
@@ -1450,19 +1652,34 @@ contains
     ! and present the user/researcher the choice to run the old or the
     ! new algorithm.
 
-    call logmsg(log_info,"calling: Select_And_Weigh_Rayleigh_Meas")
-    call Select_And_Weigh_Rayleigh_Meas(WorkingData, L2B, error_flag)
+    ! to allow Select_And_Weigh_*_Meas to discard warmup pulses below a certain
+    ! altitude, determine whether warmup pulses have been used or not
+    call logmsg(log_debug,"calling: CheckWarmupPulsesUsed")
+    call CheckWarmupPulsesUsed(L1B,WorkingData, error_flag)
+
+    call logmsg(log_debug,"calling: Select_And_Weigh_Rayleigh_Meas")
+    call Select_And_Weigh_Rayleigh_Meas(WorkingData, L2B, L2B_AuxPar, &
+                                        error_flag)
     IF (error_flag .ne. no_error) return
 
-    call logmsg(log_info,"calling: Select_And_Weigh_Mie_Meas")
-    call Select_And_Weigh_Mie_Meas(WorkingData, L2B, error_flag)
+    call LogWrite_RayleighSelectionMap(WorkingData, L2B, L2B_AuxPar, &
+                                       "Rayleigh selection result",error_flag)
     IF (error_flag .ne. no_error) return
 
-    call logmsg(log_info,"calling: Construct_Rayleigh_Obs")
+    call logmsg(log_debug,"calling: Select_And_Weigh_Mie_Meas")
+    call Select_And_Weigh_Mie_Meas(WorkingData, L2B, L2B_AuxPar, &
+                                   error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call LogWrite_MieSelectionMap(WorkingData, L2B, L2B_AuxPar, &
+                                  "Mie selection result",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call logmsg(log_debug,"calling: Construct_Rayleigh_Obs")
     call Construct_Rayleigh_Obs(WorkingData, L2B, error_flag)
     IF (error_flag .ne. no_error) return
 
-    call logmsg(log_info,"calling: Construct_Mie_Obs")
+    call logmsg(log_debug,"calling: Construct_Mie_Obs")
     call Construct_Mie_Obs(WorkingData, L2B, error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -1471,7 +1688,9 @@ contains
     ! -based on weighted average of signal levels?
     ! -or on weigted average of backscatter ratio's on measurement level ?
 
-    call Process_Rayleigh_Observations(L1B, WorkingData, RBC, L2B, error_flag)
+    call Process_Rayleigh_Observations(L1B, WorkingData, L2B_AuxPar, &
+                                       RBC, L2B, &
+                                       is_standalone_version, error_flag)
     IF (error_flag .ne. no_error) return
     call Process_Mie_Observations(L1B, WorkingData, L2B_AuxPar, &
                                   L2B, error_flag)

@@ -100,7 +100,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suecradl.intfb.h"
 #include "sulw15.intfb.h"
 #include "surdi15.intfb.h"
-#include "susat.intfb.h"
+!#include "susat.intfb.h"
 #include "susw15.intfb.h"
 
 !      ----------------------------------------------------------------
@@ -215,11 +215,11 @@ CALL SUAERV15 ( KLEV  , PETAH,&
 !*       6.    INITIALIZE SATELLITE GEOMETRICAL/RADIOMETRIC PARAMETERS
 !              -------------------------------------------------------
 
-IF (LEPHYS) THEN
-  IF (NMODE15 > 1) THEN
-    CALL SUSAT
-  ENDIF
-ENDIF
+!IF (LEPHYS) THEN
+!  IF (NMODE15 > 1) THEN
+!    CALL SUSAT
+!  ENDIF
+!ENDIF
 
 !      ----------------------------------------------------------------
 

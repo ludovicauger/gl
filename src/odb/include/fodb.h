@@ -9,7 +9,8 @@
 #define GEN_CODB_PUT  cODB_dput
 #define GEN_INC        2
 #define GEN_CTRLW_SORT ODB_dctrlw_sort
-#define GEN_CTRLW_SORTNAME 'ODB:ODB_DCTRLW_SORT'
+#define GEN_CTRLW_SORTNAME     'ODB:ODB_DCTRLW_SORT'
+#define GEN_CTRLW_SORTNAME_OMP 'ODB:ODB_DCTRLW_SORT>OMPCOPY'
 #define GEN_AE_DUMP_DATATYPE (REAL_VERSION * 100)
 
 #else
@@ -547,7 +548,7 @@ if (odbHcheck(handle, GEN_GETNAME)) then
         do j=1,icols-icols_aux
           if (iaggrfuncflag(j) > 0) then ! i.e. has aggregate functions
             jj = grpsta(i+1)-grpsta(i)
-            dtmp(1:jj,1) = d(index_aggr(grpsta(i):grpsta(i+1)),j)
+            dtmp(1:jj,1) = d(index_aggr(grpsta(i):grpsta(i+1) -1),j)
             if (iphase_id == 1 .or. colidx(j) == j) then
               i2nd = 1
             else
@@ -1322,23 +1323,47 @@ GEN_TYPE, intent(inout) :: d(:,0:)
 INTEGER(KIND=JPIM), intent(in)   :: nrows_in
 logical, intent(in)     :: takethis(0:)
 INTEGER(KIND=JPIM), allocatable :: ctrlw_index(:) ! can be large >> 100,000 elements
-INTEGER(KIND=JPIB), allocatable :: ctrlw(:)       ! can be large >> 100,000 elements
+INTEGER(KIND=JPIB), allocatable :: ctrlw(:)       ! can be large >> 100,000 elements (note: 64-bit int)
+INTEGER(KIND=JPIM), allocatable :: icols(:)
 GEN_TYPE , allocatable :: zbuf(:)
-INTEGER(KIND=JPIM) :: rc, j, imaxcol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: rc, j, imaxcol, inumcols, jj, inumt
+INTEGER(KIND=JPIM), external :: get_max_threads
+logical :: LLomp_okay
+REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZHOOK_HANDLE_OMP
 IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME,0,ZHOOK_HANDLE)
 if (nrows_in > 0) then
-  allocate(ctrlw(nrows_in), ctrlw_index(nrows_in), zbuf(nrows_in))
+  allocate(ctrlw(nrows_in), ctrlw_index(nrows_in))
   CALL cODB_get_control_word(d(1,0), 0, nrows_in, 0, ctrlw(1))
-  CALL keysort(rc, ctrlw, nrows_in, &
-               index=ctrlw_index, init=.TRUE.)
+  CALL keysort(rc, ctrlw, nrows_in, index=ctrlw_index, init=.TRUE.)
+  deallocate(ctrlw)
   imaxcol = min(size(d,dim=2),size(takethis)) - 1
+  allocate(icols(imaxcol+1))
+  jj = 0
   do j=0,imaxcol
     if (j > 0 .and. .not. takethis(j)) cycle
+    jj = jj + 1
+    icols(jj) = j
+  enddo
+  inumcols = jj
+  inumt = get_max_threads()
+  LLomp_okay = ( &
+       & nrows_in > 10000 .and. &
+       & inumcols >= inumt .and. &
+       & .not. OML_IN_PARALLEL()) ! Prevents nested OpenMP & too short loops/too few columns
+!$OMP PARALLEL PRIVATE(j,jj,zbuf,ZHOOK_HANDLE_OMP) IF (LLomp_okay)
+! IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME_OMP,0,ZHOOK_HANDLE_OMP)
+  allocate(zbuf(nrows_in))
+!$OMP DO SCHEDULE(DYNAMIC,1)
+  do jj=1,inumcols
+    j = icols(jj)
     zbuf(1:nrows_in) = d(ctrlw_index(1:nrows_in),j)
     d(1:nrows_in,j) = zbuf(1:nrows_in)
   enddo
-  deallocate(ctrlw, ctrlw_index, zbuf)
+!$OMP END DO
+  deallocate(zbuf)
+! IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME_OMP,1,ZHOOK_HANDLE_OMP)
+!$OMP END PARALLEL
+  deallocate(ctrlw_index, icols)
 endif
 99999 continue
 IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME,1,ZHOOK_HANDLE)
@@ -1355,6 +1380,7 @@ END SUBROUTINE
 #undef GEN_INC
 #undef GEN_CTRLW_SORT
 #undef GEN_CTRLW_SORTNAME
+#undef GEN_CTRLW_SORTNAME_OMP
 #undef GEN_AE_DUMP_DATATYPE
 #endif
 

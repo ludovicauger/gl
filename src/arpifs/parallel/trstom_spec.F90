@@ -3,7 +3,7 @@ SUBROUTINE TRSTOM_SPEC(YDCOLS,YDSPEC)
 !     Purpose
 !     -------
 !       Transpose spectral data distributed by columns (SPECTRAL_COLS
-!       type) into SPECTRAL_FIELDS_MOD type.
+!       type) into SPECTRAL_FIELDS type.
 
 !     Author
 !     ------

@@ -5,6 +5,7 @@ SUBROUTINE VDFMAINS (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
  & PTSKM1M,PTSAM1M,PWSAM1M, &
  & PSSRFL,PSLRFL ,PEMIS ,&
  & PTSNOW, PTICE,&
+ ! & PHLICE, PTLICE, PTLWML, &  !lake passive
  & PSST  ,KSOTY  ,PFRTI ,PALBTI ,PWLMX ,&
  & PCHAR ,PTSKRAD, PCFLX,&
  ! OUTPUT (TRAJECTORY)           
@@ -38,6 +39,7 @@ SUBROUTINE VDFMAINS (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
 !     A. Beljaars                         10/12/2005 TOFD
 !     P. Lopez                            13/02/2006 (Added tracer diffusion)
 !     G. Balsamo                          15/01/2007 (Added soil type)
+!     G. Balsamo                          21/10/2008 (Added lake tile)
 
 ! --------------------
 
@@ -129,6 +131,9 @@ SUBROUTINE VDFMAINS (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
 !    *PEMIS*       MODEL SURFACE LONGWAVE EMISSIVITY          (Trajectory)
 !    *PTSNOW*      SNOW TEMPERATURE                           (Trajectory) 
 !    *PTICE*       ICE TEMPERATURE (TOP SLAB)                 (Trajectory) 
+!    *PHLICE*      LAKE ICE THICKNESS                         (Trajectory) 
+!    *PTLICE*      LAKE ICE TEMPERATURE                       (Trajectory)
+!    *PTLWML*      LAKE MIXED LAYER TEMPERATURE               (Trajectory)
 !    *PSST*         (OPEN) SEA SURFACE TEMPERATURE             (Trajectory) 
 !    *PFRTI*        TILE FRACTIONS                              (0-1)
 !            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
@@ -247,6 +252,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNOW(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTICE(KLON) 
+!REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(KLON) !lake passive
+!REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLICE(KLON) !lake passive
+!REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLWML(KLON) !lake passive
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBTI(KLON,KTILES) 
@@ -436,6 +444,7 @@ CALL VDFDIFMS (KIDIA, KFDIA, KLON, KLEV, ITOP,&
 
 CALL VDFDIFHS (KIDIA ,KFDIA   ,KLON     ,KLEV  ,ITOP  ,KTILES,&
  & ZTMST    ,PFRTI   ,ZSSRFLTI,PSLRFL ,PEMIS  ,ZPEVAPSNW,&
+! & PHLICE , PTLICE , PTLWML , & !Lake passive
  & ZCPTGZ  ,PTM1     ,PQM1     ,PAPHM1 ,&
  & ZCFH    ,ZCFHTI   ,ZCFQTI   ,&
  & ZTDIF   ,ZQDIF    ,ZCPTSTI  ,ZQSTI  ,ZCAIRTI  ,ZCSATTI,&

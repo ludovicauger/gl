@@ -45,7 +45,7 @@ CCFLAGS=\
 -DSUN4 $(ENDIAN) -D$(ARCH) \
 -DHAS_XMOTIF -I/usr/X11/include \
 -DINTEGER_IS_INT \
--UHAS_NETCDF \
+-DHAS_NETCDF=0 \
 -DADDR2LINE=/usr/bin/addr2line \
 -DGNUDEBUGGER=/usr/bin/gdb \
 -DDBXDEBUGGER=/tmp/sunstudiomars/bin/dbx
@@ -80,7 +80,6 @@ MAGLIB=-L$(ROOTDIR) -lodbdummy
 
 #-- Lex & Yacc
 YACC=bison --yacc -d
-LEX=flex -lv
 #YACCLEX_LIBS=-lfl -lm
 YACCLEX_LIBS=-lm
 

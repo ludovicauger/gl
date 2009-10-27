@@ -2,7 +2,7 @@
 SUBROUTINE HLRAD(                                                      &
      &   KSTEP,    KLON,    KLEV,   KIDIA,  KFDIA, PVETAF,  PVETAH,    &
      &  PGELAM,   PGEMU,    PALB,   PEMIS,    PTS,     PT,      PQ,    &
-     &     PQL,     PQI,  PAPRSF,   PAPRS,   PITM,  PDELP,      PA,    &
+     &     PQL,     PQI,  PAPRSF,   PAPRS,   PLSM,  PDELP,      PA,    &
      &    PMU0, PFRTHDS, PFRSOFS, PFRSODS,  PFRTH,  PFRSO,  PTENDT     &
      &               )
 
@@ -34,7 +34,7 @@ SUBROUTINE HLRAD(                                                      &
 !     PQI     : ICE
 !     PAPRSF  : PRESSURE ON FULL LEVELS.
 !     PAPRS   : PRESSURE ON HALF-LEVELS.
-!     PITM    : LAND/SEA MASK.
+!     PLSM    : LAND/SEA MASK.
 !     PDELP   : LAYER THICKNESS IN PRESSURE UNITS.
 !     PA      : 3-D CLOUD COVER
 !     PMU0    : LOCAL COSINE OF INSTANTANEOUS SOLAR ZENITH ANGLE.
@@ -98,7 +98,7 @@ SUBROUTINE HLRAD(                                                      &
 !     PQL + PQI           - cw (combined water+ice) ???
 !     PAPRSF              - pf
 !     PAPRS(KLON,0:KLON)  - ph(nhor,nlev+1)
-!     PITM                - frland
+!     PLSM                - frland
 !     PDELP               - dpf
 !     PA (from straco)    - totcov
 !     PMU0                - scos
@@ -150,7 +150,7 @@ REAL(KIND=JPRB),INTENT(IN)       :: PQL(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)       :: PQI(KLON,KLEV) 
 REAL(KIND=JPRB),INTENT(IN)       :: PAPRS(KLON,0:KLEV) 
 REAL(KIND=JPRB),INTENT(IN)       :: PAPRSF(KLON,KLEV) 
-REAL(KIND=JPRB),INTENT(IN)       :: PITM(KLON) 
+REAL(KIND=JPRB),INTENT(IN)       :: PLSM(KLON) 
 REAL(KIND=JPRB),INTENT(IN)       :: PDELP(KLON,KLEV) 
 REAL(KIND=JPRB),INTENT(IN)       :: PA(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)       :: PMU0(KLON) 
@@ -259,7 +259,7 @@ ENDDO
 
 CALL HLRADIA(  KLON    , KLEV    , KIDIA   , KFDIA  , PVETAF  ,  &
      &         PVETAH  , RII0    , PMU0    , PALB   , PEMIS   ,  &
-     &         PITM    , PTS     , PT      , PQ     , zclq    ,  &
+     &         PLSM    , PTS     , PT      , PQ     , zclq    ,  &
      &         zcice   , PAPRSF  , PAPRS   , PDELP  , ztotcov ,  &
      &         llstat  , zsalbcor,                               &
 !    -- INPUT/OUTPUT --

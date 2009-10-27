@@ -54,6 +54,7 @@ Subroutine rttov_transmit(       &
 !                     have been introduced for AIRS and IASI
 !  1.1    29/01/2007  Removed polarisation R Saunders
 !  1.2    22/08/2007  Optimised (D Salmond)
+!  1.3    04/06/2008  Fix od_frac and od_frac_ac calculation near surface level (PB PM)
 !
 ! Code Description:
 !   Language:           Fortran 90.
@@ -203,10 +204,11 @@ Do j = 1, nchannels
    & (od_layer(levsurf-1,j)                                        - &
    & od_layer(levsurf,j)) 
 
-  od_frac(j)=(aux(prof) % pfraction_surf-1)                  * &
-   & od_layer(levsurf-1,j)                                   + &
-   & (1-aux(prof) % pfraction_surf)                          * &
-   & od_layer(levsurf,j) 
+  if( aux(prof) % pfraction_surf >= 0._jprb ) then
+    od_frac(j)= od_surf(j) - od_layer(levsurf-1,j)
+  else
+    od_frac(j)= od_surf(j) - od_layer(levsurf,j)
+  end if
 
   tau_surf(j)     = Exp(od_surf(j))
   tau_ref_surf(j) = tau_surf(j)
@@ -238,11 +240,14 @@ if(addaerosl.or.addclouds)then
        & (transmission_scatt_ir_stream%opdpac(ist,j,levsurf-1)                   - &
        & transmission_scatt_ir_stream%opdpac(ist,j,levsurf)) 
 
-      transmission%od_frac_ac(ist,j)=                                              &
-       & (aux(prof) % pfraction_surf-1)                                          * &
-       & transmission_scatt_ir_stream%opdpac(ist,j,levsurf-1)                    + &
-       & (1-aux(prof) % pfraction_surf)                                          * &
-       & transmission_scatt_ir_stream%opdpac(ist,j,levsurf) 
+
+      if( aux(prof) % pfraction_surf >= 0._jprb ) then
+        transmission%od_frac_ac(ist,j) = od_surf_ac - &
+                                   & transmission_scatt_ir_stream%opdpac(ist,j,levsurf-1)
+      else
+        transmission%od_frac_ac(ist,j) = od_surf_ac - &
+                                   & transmission_scatt_ir_stream%opdpac(ist,j,levsurf)
+      end if
 
       transmission%tau_surf_ac(ist,j)     = Exp(-od_surf_ac)
 

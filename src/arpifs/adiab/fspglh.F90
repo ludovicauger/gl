@@ -49,10 +49,7 @@ SUBROUTINE FSPGLH(KM,KMLOC,KSL,KDGL,KFIELDS,PFIELD,&
 !     Modifications.
 !     --------------
 !        Original : 00-10-26
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        K. Yessad (Dec 2003): cleaning in horizontal diffusion.
-!        M. Drusch     17-Jan-2007 introduce nconf 302
+!        A.Untch+P. Bechtold 26-Oct-2008 switch off Rayl friction with non-oro GWD
 
 !     ------------------------------------------------------------------
 
@@ -62,6 +59,8 @@ USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LRFRIC
 USE YOMLEG   , ONLY : R1MU2
 USE YOMMP    , ONLY : MYLEVS
 USE YOMDYN   , ONLY : RKRF     ,TSTEP
+USE YOMDIM   , ONLY : NSMAX
+USE YOEPHY   , ONLY : LEGWWMS
 
 !     ------------------------------------------------------------------
 
@@ -99,23 +98,22 @@ IF (LHOOK) CALL DR_HOOK('FSPGLH',0,ZHOOK_HANDLE)
 
 !*       1.1.1  RAYLEIGH FRICTION ON U ( FOR M=0 ONLY)
 
-!IF(LRFRIC .AND. LSLAG .AND. NCONF == 1 .OR. NCONF == 302) THEN
-!  IF(KM == 0) THEN
-!    DO JGL=KSL,KDGL-KSL+1
-!      ZCOS2 = R1MU2(JGL)*R1MU2(JGL)*R1MU2(JGL)*R1MU2(JGL)
-!      ZSIN2 = MIN(1.0_JPRB,(1.0_JPRB-R1MU2(JGL))/0.75_JPRB)
-!      DO JLEV=1,KFLDUV
-!        IR = KPTRU+2*JLEV-2
-!        ILEV = MYLEVS(KFLDPTRUV(JLEV))
-!        IF(PFIELD(IR,JGL) > 0.0_JPRB ) THEN
-!          PFIELD(IR,JGL) = PFIELD(IR,JGL)/(1.0_JPRB+RKRF(ILEV)*ZSIN2*TSTEP)
-!        ELSE
-!          PFIELD(IR,JGL) = PFIELD(IR,JGL)/(1.0_JPRB+RKRF(ILEV)*ZCOS2*TSTEP)
-!        ENDIF
-!      ENDDO
-!    ENDDO
-!  ENDIF
-!ENDIF
+IF (LEGWWMS.AND.NSMAX<800) THEN
+  IF(LRFRIC .AND. LSLAG .AND. NCONF == 1) THEN
+    IF(KM == 0) THEN
+      DO JGL=KSL,KDGL-KSL+1
+        ZCOS2 = R1MU2(JGL)**6
+        DO JLEV=1,KFLDUV
+          IR = KPTRU+2*JLEV-2
+          ILEV = MYLEVS(KFLDPTRUV(JLEV))
+  !       IF(PFIELD(IR,JGL) > 0.0_JPRB ) THEN
+            PFIELD(IR,JGL) = PFIELD(IR,JGL)/(1.0_JPRB+RKRF(ILEV)*ZCOS2*TSTEP)
+  !       ENDIF
+        ENDDO
+      ENDDO
+    ENDIF
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 

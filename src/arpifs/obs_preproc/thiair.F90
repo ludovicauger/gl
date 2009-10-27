@@ -170,7 +170,7 @@ CALL FLUSH(NULOUT)
 
 !*          2.6    SORT 
 
-CALL KEYSORT(IRET,ZKEY,KNOAIR,INDEX=INDEX,INIT=.TRUE.,METHOD=1)
+CALL KEYSORT(IRET,ZKEY,KNOAIR,INDEX=INDEX,INIT=.TRUE.)
 
 !*
 !     ------------------------------------------------------------------

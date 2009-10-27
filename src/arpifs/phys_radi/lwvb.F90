@@ -65,6 +65,7 @@ SUBROUTINE LWVB &
 !        ORIGINAL : 89-07-14
 !        JJ Morcrette 96-06-07  Surface LW Window Emissivity
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Janiskova   16-Jan-2006 Cleaning
 
 !-----------------------------------------------------------------------
 
@@ -106,8 +107,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUC(KLON,2,KLEV+1)
 
 !              ------------
 
-REAL(KIND=JPRB) :: ZBSUR(KLON,NSIL)&
- & ,  ZTT(KLON,NTRA), ZTT1(KLON,NTRA), ZTT2(KLON,NTRA)&
+REAL(KIND=JPRB) :: ZBSUR(KLON,NSIL), ZTT(KLON,NTRA)&
  & ,  ZUU(KLON,NUA) , ZCNSOL(KLON)   , ZCNTOP(KLON)  
 
 INTEGER(KIND=JPIM) :: IN, JA, JK, JL
@@ -129,8 +129,6 @@ IF (LHOOK) CALL DR_HOOK('LWVB',0,ZHOOK_HANDLE)
 DO JA=1,NTRA
   DO JL=KIDIA,KFDIA
     ZTT (JL,JA)=1.0_JPRB
-    ZTT1(JL,JA)=1.0_JPRB
-    ZTT2(JL,JA)=1.0_JPRB
   ENDDO
 ENDDO
 

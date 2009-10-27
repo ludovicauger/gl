@@ -29,9 +29,6 @@ SUBROUTINE CNT1
 !        CNT2    - control integration job at level 2
 !        SCREEN  - observation screening
 !        SACMAC1 - save CMA files and evaluate cost function 
-!        STATPRED - finalize varbc predictor statistics
-!        WRVARBC - save varbc cycling information
-!        PRVARBC - print varbc table
 !        PERTOBS - perturb observations
 
 !     Reference.
@@ -55,16 +52,18 @@ SUBROUTINE CNT1
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Fisher : 21-10-04  Perturb observations
 !        P.Burton :  29-09-04 P.Burton LVARBC cleanup
-!        V.Guidard:  10-03-08 Add arg in call WRVARBC
+!        Dick Dee : 01-03-08  New VarBC setup
+!        Y.Tremolet    17-Nov-2008 Jc-DFI diagnostics in outer loop
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LOBS, LOBSC1, LSCREEN, L_SCREEN_CALL
-USE YOMVAR   , ONLY : LVARBC
-USE YOMVARBC , ONLY : YVARBC, NOBGROUP, NOBPARAM, LCS, MPREDXHST
+USE YOMVAR   , ONLY : LVARBC, LJCDFI
 USE YOMTVRAD , ONLY : SATGRP_TABLE
 USE YOMSCC,    ONLY : LPERTURB
+USE YOMLUN,    ONLY : NULOUT
+USE VARBC_SETUP, ONLY : VARBC_SETUP_TRAJ, VARBC_STATS, VARBC_PRINT, VARBC_SAVE
 
 IMPLICIT NONE
 
@@ -76,11 +75,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "pertobs.intfb.h"
 #include "sacmac1.intfb.h"
 #include "screen.intfb.h"
-#include "statpred.intfb.h"
 #include "su1yom.intfb.h"
 #include "suobsc1.intfb.h"
-#include "prvarbc.intfb.h"
-#include "wrvarbc.intfb.h"
+#include "sualldfi.intfb.h"
+#include "suprepjcdfi.intfb.h"
+#include "evjcdfi.intfb.h"
+#include "dealldfi.intfb.h"
 
 !      -----------------------------------------------------------------
 
@@ -93,8 +93,19 @@ CALL SU1YOM
 !*       2.    set up observations (LOBSC1)
 !              ----------------------------
 
-IF(LOBSC1) THEN
-  CALL SUOBSC1
+IF (LOBSC1) CALL SUOBSC1
+
+IF (LJCDFI) THEN
+  CALL SUPREPJCDFI(NULOUT)
+  CALL SUALLDFI(NULOUT)
+ENDIF
+
+!      -----------------------------------------------------------------
+!*       2.5   set up VarBC (LOBSC1)
+!              ---------------------
+
+IF(LOBSC1 .AND. LVARBC) THEN
+  CALL VARBC_SETUP_TRAJ
 ENDIF
 
 !      -----------------------------------------------------------------
@@ -127,14 +138,13 @@ ENDIF
 
 !      -----------------------------------------------------------------
 
-!*       5.    Finalize and save bias predictor statistics
-!              -------------------------------------------
+!*       5.    Save VarBC information for cycling
+!              ----------------------------------
 
 IF (LOBS .AND. LVARBC) THEN
-  CALL STATPRED()
-  CALL WRVARBC('VARBC.cycle',YVARBC,NOBGROUP,NOBPARAM,MPREDXHST)
-  LCS(:) = .false.
-  CALL PRVARBC(1)
+  CALL VARBC_STATS()
+  CALL VARBC_SAVE()
+  CALL VARBC_PRINT(1)
 ENDIF
 
 !      -----------------------------------------------------------------
@@ -143,12 +153,20 @@ ENDIF
 !              --------------------------------------------------
 
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,0)
+
+IF (LJCDFI) CALL EVJCDFI(NULOUT,.true.)
+
 IF(LOBSC1) THEN
+  CALL GSTATS(1814,0)
   CALL DEALSHU()
   CALL RTTOV_DEALLOC_ALLCOEF(SIZE(SATGRP_TABLE))
   CALL DEALSUR()
+  CALL GSTATS(1814,1)
   CALL SACMAC1
 ENDIF
+
+IF (LJCDFI) CALL DEALLDFI(NULOUT)
+
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,1)
 
 !      -----------------------------------------------------------------

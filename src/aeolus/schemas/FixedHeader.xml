@@ -10,7 +10,8 @@
 
 ==========================================================================-->
 
-<Fixed_Header xmlns="http://www.esa.int/schemas/ae/FixedHeader">
+<Fixed_Header xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+      xsi:noNamespaceSchemaLocation="FixedHeader.xsd">
   <File_Name>AE_TEST_ALD_U_N_2B_20071002T000001_20071002T000002_0001</File_Name>
   <File_Description>Level 2B Product</File_Description>
   <Notes>Room for some

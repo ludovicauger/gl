@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
-<Earth_Explorer_Header>
+<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/AUX_RBC_L2_01.20">
   <Fixed_Header>
-    <File_Name>AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001</File_Name>
+    <File_Name>AE_TEST_AUX_RBC_L2_20010312T123456_20020312T123456_0001</File_Name>
     <File_Description>RBC look-up table file</File_Description>
     <Notes>Room for some
 additional remarks</Notes>
@@ -9,38 +9,38 @@ additional remarks</Notes>
     <File_Class>TEST</File_Class>
     <File_Type>AUX_RBC_L2</File_Type>
     <Validity_Period>
-      <Validity_Start>UTC=2006-07-03T12:34:56</Validity_Start>
-      <Validity_Stop>UTC=2007-07-03T12:34:56</Validity_Stop>
+      <Validity_Start>UTC=2001-03-12T12:34:56</Validity_Start>
+      <Validity_Stop>UTC=2002-03-12T12:34:56</Validity_Stop>
     </Validity_Period>
     <File_Version>0001</File_Version>
     <Source>
-      <System>C_PDS</System>
+      <System>LOCAL</System>
       <Creator>L2BP</Creator>
-      <Creator_Version>01.30</Creator_Version>
-      <Creation_Date>UTC=2006-08-22T10:55:51</Creation_Date>
+      <Creator_Version>01.33</Creator_Version>
+      <Creation_Date>UTC=2008-09-12T07:46:03</Creation_Date>
     </Source>
   </Fixed_Header>
   <Variable_Header>
     <Main_Product_Header>
-      <Product>AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001</Product>
+      <Product>AE_TEST_AUX_RBC_L2_20010312T123456_20020312T123456_0001</Product>
       <Proc_Stage>T</Proc_Stage>
-      <Ref_Doc>See L2B TN2.1, sec.4.4</Ref_Doc>
+      <Ref_Doc>RBC IODD Iss. 01.20</Ref_Doc>
       <Spare_1>
 </Spare_1>
       <Acquisition_Station></Acquisition_Station>
-      <Proc_Center>KNMI</Proc_Center>
-      <Proc_Time>UTC=2006-08-22T10:55:51</Proc_Time>
-      <Software_Ver>01.30</Software_Ver>
+      <Proc_Center>LOCAL</Proc_Center>
+      <Proc_Time>UTC=2008-09-12T07:46:03.877000</Proc_Time>
+      <Software_Ver>01.33</Software_Ver>
       <Spare_2>
 </Spare_2>
-      <Sensing_Start></Sensing_Start>
-      <Sensing_Stop></Sensing_Stop>
+      <Sensing_Start>UTC=2001-03-12T12:34:56.000000</Sensing_Start>
+      <Sensing_Stop>UTC=2002-03-12T12:34:55.999000</Sensing_Stop>
       <Spare_3>
 </Spare_3>
       <Phase>X</Phase>
       <Cycle>255</Cycle>
       <Rel_Orbit>32767</Rel_Orbit>
-      <Abs_Orbit>32767</Abs_Orbit>
+      <Abs_Orbit>65535</Abs_Orbit>
       <State_Vector_Time></State_Vector_Time>
       <Delta_UT1>.999999</Delta_UT1>
       <X_Position>9999999.999</X_Position>
@@ -72,7 +72,7 @@ additional remarks</Notes>
 </Spare_7>
     </Main_Product_Header>
     <Specific_Product_Header>
-      <SPH_Descriptor>RBC look-up table file</SPH_Descriptor>
+      <Sph_Descriptor>RBC look-up table file</Sph_Descriptor>
       <Spare_1>
 </Spare_1>
       <Ref_RBC_Suite>Test RBC suite</Ref_RBC_Suite>
@@ -80,14 +80,16 @@ additional remarks</Notes>
       <Num_T>161</Num_T>
       <Num_F>937</Num_F>
       <Num_FP>877</Num_FP>
-      <Num_fd>61</Num_fd>
+      <Num_Fd>61</Num_Fd>
       <Num_RR>101</Num_RR>
-      <P_min>1000</P_min>
-      <P_max>111000</P_max>
-      <T_min>17000</T_min>
-      <T_max>33000</T_max>
-      <Laser_Freq_Offset_Start>-10949.999972</Laser_Freq_Offset_Start>
-      <Laser_Freq_Offset_Stop>10949.999972</Laser_Freq_Offset_Stop>
+      <Spare_2>
+</Spare_2>
+      <P_min>1013</P_min>
+      <P_max>1013</P_max>
+      <T_min>27300</T_min>
+      <T_max>27300</T_max>
+      <Laser_Freq_Offset_Start>0.000000</Laser_Freq_Offset_Start>
+      <Laser_Freq_Offset_Stop>0.000000</Laser_Freq_Offset_Stop>
       <Total_Num_of_Observations>0</Total_Num_of_Observations>
       <Total_Num_of_Measurements>0</Total_Num_of_Measurements>
       <Total_Num_of_Reference_Pulses>0</Total_Num_of_Reference_Pulses>

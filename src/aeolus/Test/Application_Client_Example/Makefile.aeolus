@@ -114,7 +114,7 @@ $(TESTOUTPUT1) $(OUTPUTFILE1_HDR) $(OUTPUTFILE1_DBL): \
 	@-../simplify_logging_lines $(TESTOUTPUT1).tmp $(TESTOUTPUT1) > /dev/null
 	@-$(RM) $(RMFLAGS) $(TESTOUTPUT1).tmp
 	@-mv $(OUTPUTFILE_HDR) $(OUTPUTFILE1_HDR)
-	@-mv $(OUTPUTFILE_DBL) $(OUTPUTFILE1_HDR)
+	@-mv $(OUTPUTFILE_DBL) $(OUTPUTFILE1_DBL)
 
 # run subroutine version afterwards
 $(TESTOUTPUT2) $(OUTPUTFILE2_HDR) $(OUTPUTFILE2_DBL): \
@@ -129,7 +129,7 @@ $(TESTOUTPUT2) $(OUTPUTFILE2_HDR) $(OUTPUTFILE2_DBL): \
 	@-../simplify_logging_lines $(TESTOUTPUT2).tmp $(TESTOUTPUT2) > /dev/null
 	@-$(RM) $(RMFLAGS) $(TESTOUTPUT2).tmp
 	@-mv $(OUTPUTFILE_HDR) $(OUTPUTFILE2_HDR)
-	@-mv $(OUTPUTFILE_DBL) $(OUTPUTFILE2_HDR)
+	@-mv $(OUTPUTFILE_DBL) $(OUTPUTFILE2_DBL)
 
 #--------------------------------------------------------------------
 # make symlinks to the executables and datafiles

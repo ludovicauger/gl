@@ -25,6 +25,7 @@ INTERFACE
 #include "reprod_seqno.h"
 #include "uniquenumdb.h"
 #include "map_ssmi_rain.h"
+#include "setactivedb.h"
 END INTERFACE
 
 character(len=*), intent(in) :: dbname_in, dbname_out
@@ -51,12 +52,11 @@ INTEGER(KIND=JPIM) :: imxupd_db
 INTEGER(KIND=JPIM) :: jobs, ichecksum, jb1, jb2
 INTEGER(KIND=JPIM), parameter :: ireprod_default = 4 ! used to be 2, and before that 0
 INTEGER(KIND=JPIM) :: ireprod
-INTEGER(KIND=JPIM), parameter :: iseqno_inc_default = 1000000
-INTEGER(KIND=JPIM) :: iseqno_inc
 character(len=64) :: CLtblname
 character(len=1) :: CLENV
 INTEGER(KIND=JPIM) :: INSERT,INVAR,INVAL,INBIT
-INTEGER(KIND=JPIM) :: JOFF
+INTEGER(KIND=JPIM), allocatable :: joff(:), jofftsl(:), jtslcnt(:), jcount(:)
+INTEGER(KIND=JPIM) :: inumtsl, ioff, itid, iout_of_range, icnt, isum
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INSERT(INVAR,INVAL,INBIT) = IOR(INVAR,ISHFT(INVAL,INBIT))
 
@@ -462,21 +462,82 @@ if (LLECMA_update_case) LDtransform = .FALSE.
 
 !== Make reproducible sequence number ?
 if (LLECMA_update_case) then
+  CALL setactivedb(dbname_out)
+
   iseqno_offset = 0
   if (knumtsl < 0) then ! All timeslots in one go
-    CALL reprod_seqno(dbname_out, -1, -1, iseqno_offset) ! Global access to @hdr-data
-  else
-    call util_igetenv('ODB_REPRODUCIBLE_SEQNO_INC', iseqno_inc_default, iseqno_inc)
-    if (iseqno_inc <= 0) iseqno_inc = iseqno_inc_default
-!-- OpenMP'ed!! Thanx to John Hague!
-!$OMP PARALLEL DO PRIVATE(jtsl,itsl,joff) SCHEDULE(STATIC,1)
-    do jtsl=1,knumtsl    
-      itsl = jtsl
-      joff=iseqno_inc*(jtsl-1)
-!     CALL reprod_seqno(dbname_out, itsl, knumtsl, iseqno_offset) ! Global access to @hdr-data
-      CALL reprod_seqno(dbname_out, itsl, knumtsl, joff) ! Global access to @hdr-data
+    CALL reprod_seqno(dbname_out, -1, -1, -1, iseqno_offset) ! Global access to @hdr-data
+  else if (knumtsl > 0) then
+    allocate(joff(knumtsl),jofftsl(knumtsl),jtslcnt(knumtsl),jcount(knumtsl))
+    joff(:) = 0
+    jofftsl(:) = 0
+    jtslcnt(:) = 0
+    jcount(:) = 0
+
+    !-- Get global no. of spots per timeslot ordered w.r.t. largest timeslot first
+    !   Zero-length timeslots in range [1..knumtsl] not present 
+    !   ==> inumtsl, rather than knumtsl, is the effective no. of timeslots
+    CALL GETDB('OBSCOUNT',2,IRET,INFO,0,ZINFO,0, &
+       & -1, -1, -1, -1, -1, -1)
+    inumtsl = IRET
+    if (inumtsl < 0 .or. inumtsl > knumtsl) then
+      write(0,*) '***Error in UPDATE_OBSDB: inumtsl > knumtsl ; inumtsl, knumtsl =',inumtsl, knumtsl
+      CALL abortdb('UPDATE_OBSDB',"Invalid IRET from GETDB('OBSCOUNT',2,...)",iobstype)
+    endif
+    iout_of_range = 0
+    do jtsl=1,inumtsl
+      itsl = ROBSU(jtsl,MDB_TIMESLOT_AT_TIMESLOT_INDEX)
+      jofftsl(jtsl) = itsl
+      if (itsl >= 1 .and. itsl <= knumtsl) then
+        isum = ROBSU(jtsl,2) ! column#2 == sum(index.len) ; presently no MDB-ptr available
+        jcount(itsl) = isum
+        jtslcnt(itsl) = jtslcnt(itsl) + 1
+      else
+        write(0,*)"***Error in UPDATE_OBSDB[GETDB('OBSCOUNT',2,...)]: timeslot#",itsl," out of range"
+        iout_of_range = iout_of_range + 1
+      endif
     enddo
-!$OMP END PARALLEL DO
+    if (iout_of_range > 0) then
+      CALL ABORTDB('UPDATE_OBSDB',"One or more timeslots out of range from GETDB('OBSCOUNT',2,...)",&
+           & iout_of_range)
+    endif
+    if (ANY(jtslcnt(:) > 1)) then
+      icnt = count(jtslcnt(:) > 1)
+      CALL ABORTDB('UPDATE_OBSDB',"One or more timeslots provided twice from GETDB('OBSCOUNT',2,...)",&
+           & icnt)
+    endif
+    CALL PUTDB('OBSCOUNT',2,IRET,INFO,0,ZINFO,0)
+
+    if (inumtsl > 0) then
+      joff(1) = 0
+      do itsl=2,knumtsl ! Here: knumtsl, not inumtsl !!
+        joff(itsl) = joff(itsl-1) + jcount(itsl-1)
+      enddo
+      if (ODBMP_myproc == 1) then
+        write(0,*)"*** UPDATE_OBSDB: Before OpenMP'ed REPROD_SEQNO : knumtsl, inumtsl =",inumtsl, knumtsl
+        write(0,*)"Rank, timeslot#, count, seqno-offset follows [also the processing order]: "
+        do jtsl=1,inumtsl
+          itsl = jofftsl(jtsl)
+          write(0,*) jtsl, itsl, jcount(itsl), joff(itsl)
+        enddo
+      endif ! if (ODBMP_myproc == 1) then ...
+
+!!$OMP PARALLEL PRIVATE(jtsl,itsl,ioff,itid,isum)
+      itid = OML_MY_THREAD()
+!!$OMP DO SCHEDULE(STATIC,1)
+      do jtsl=1,inumtsl ! The largest (in terms of spots) timeslot first -- due to obscount_2.sql
+        itsl = jofftsl(jtsl)
+        isum = jcount(itsl)
+        ioff = joff(itsl)
+        if (ODBMP_myproc == 1) write(0,*) itid,': jtsl, itsl, isum, ioff > ',jtsl, itsl, isum, ioff
+        CALL REPROD_SEQNO(dbname_out, itsl, knumtsl, isum, ioff) ! Global access to @hdr-data
+        if (ODBMP_myproc == 1) write(0,*) itid,': jtsl, itsl, isum, ioff < ',jtsl, itsl, isum, ioff
+      enddo
+!!$OMP END DO
+!!$OMP END PARALLEL
+    endif ! if (inumtsl > 0) then ...
+
+    deallocate(joff,jofftsl,jtslcnt,jcount)
   endif
 endif
 

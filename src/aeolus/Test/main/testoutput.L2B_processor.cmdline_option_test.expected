@@ -5,14 +5,14 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] ReadJobOrderFile:
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Check_Global_Configuration(): this JobOrder requests a Stderr_Log_Level of: [NOOP] which is not one of the allowed types, according to the Generic Interface Guidelines. Allowing this for now, since L1BP also uses this
  test: this JobOrder file calls proc_count =             2  programs (or Tasks)
  Task_Name = [IPF2B_L1B_L2B]
- Task_Name = [IPF2B_REP_GEN]
+ Task_Name = [IPF2_REP_GEN]
  loading settings for task nr.             1  named: IPF2B_L1B_L2B
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] ReadJobOrderFile: finished loading JobOrder xml file
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Joborder file: JobOrder.test13.xml loaded
 JobOrderData%Global_Configuration%Processor_Name      = AE_L1B_L2B_WIND
-JobOrderData%Global_Configuration%Version             = 01.33
+JobOrderData%Global_Configuration%Version             = 01.40
 JobOrderData%Global_Configuration%Order_Type          = RPRO
-JobOrderData%Global_Configuration%Stdout_Log_Level    = INFO
+JobOrderData%Global_Configuration%Stdout_Log_Level    = DEBUG
 JobOrderData%Global_Configuration%Stderr_Log_Level    = NOOP
 JobOrderData%Global_Configuration%Test                = true
 JobOrderData%Global_Configuration%Breakpoint_Enable   = false
@@ -21,7 +21,7 @@ JobOrderData%Global_Configuration%Processing_Station  = LOCAL
 JobOrderData%Global_Configuration%Sensing_Time_Start  = 20071002_000000000000
 JobOrderData%Global_Configuration%Sensing_Time_Stop   = 20071002_000441000000
 JobOrderData%Proc_Instructions(1)%Task_Name         = IPF2B_L1B_L2B
-JobOrderData%Proc_Instructions(1)%Task_Version      = 01.33
+JobOrderData%Proc_Instructions(1)%Task_Version      = 01.40
 JobOrderData%Proc_Instructions(1)%Input(01)%File_Type      = ALD_U_N_1B
 JobOrderData%Proc_Instructions(1)%Input(01)%File_Name_Type = Stem
 JobOrderData%Proc_Instructions(1)%Input(01)%File_Name(01)  = test1

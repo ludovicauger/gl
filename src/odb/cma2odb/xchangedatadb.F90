@@ -47,6 +47,7 @@ REAL(KIND=JPRB) :: ZINFO(0)
 character(len=9) ::  obsort_
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "activedb.h"
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('XCHANGEDATADB',0,ZHOOK_HANDLE)

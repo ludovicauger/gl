@@ -69,6 +69,7 @@ Subroutine rttov_transmit_ad(        &
 !  1.1    06/02/2007  Removed polarisation R Saunders
 !  1.2    11/12/2007  Input also adjoint of tau_total and tau_layers since
 !                     these are the external outputs of RTTOV (A Geer)
+! 1.3    04/06/2008   Fix od_frac and od_frac_ac calculation near surface level (PB PM)
 !
 ! Code Description:
 !   Language:           Fortran 90.
@@ -261,21 +262,17 @@ if(addaerosl.or.addclouds)then
       od_surf_ac_ad(j)=od_surf_ac_ad(j)-transmission_ad%tau_surf_ac(ist,j)   * &
        & transmission%tau_ref_surf_ac(ist,j)  
 
-      aux_ad(prof) % pfraction_surf=aux_ad(prof) % pfraction_surf      + &
-       & transmission_ad%od_frac_ac(ist,j)                             * &
-       & (transmission_scatt_ir_stream%opdpac(ist,j,levsurf-1)         - &
-       & transmission_scatt_ir_stream%opdpac(ist,j,levsurf)) 
-
-
-      transmission_scatt_ir_stream_ad%opdpac(ist,j,levsurf-1)=           &
-       & transmission_scatt_ir_stream_ad%opdpac(ist,j,levsurf-1)       + &
-       & transmission_ad%od_frac_ac(ist,j)                             * &
-       & (aux(prof) % pfraction_surf-1) 
-
-      transmission_scatt_ir_stream_ad%opdpac(ist,j,levsurf)=             &
-       & transmission_scatt_ir_stream_ad%opdpac(ist,j,levsurf)         + &
-       & transmission_ad%od_frac_ac(ist,j)                             * &
-       & (1-aux(prof) % pfraction_surf) 
+      if( aux(prof) % pfraction_surf >= 0._jprb ) then
+        od_surf_ac_ad(j) = od_surf_ac_ad(j) + transmission_ad%od_frac_ac(ist,j)
+        transmission_scatt_ir_stream_ad%opdpac(ist,j,levsurf-1) =           &
+               &  transmission_scatt_ir_stream_ad%opdpac(ist,j,levsurf-1) - &
+               &  transmission_ad%od_frac_ac(ist,j)
+      else
+        od_surf_ac_ad(j) = od_surf_ac_ad(j) + transmission_ad%od_frac_ac(ist,j)
+        transmission_scatt_ir_stream_ad%opdpac(ist,j,levsurf) =           &
+               &  transmission_scatt_ir_stream_ad%opdpac(ist,j,levsurf) - &
+               &  transmission_ad%od_frac_ac(ist,j)
+      end if
 
       transmission_scatt_ir_stream_ad%opdpac(ist,j,levsurf) =            &
        & transmission_scatt_ir_stream_ad%opdpac(ist,j,levsurf)         + &
@@ -308,31 +305,28 @@ endif
 
 Do j = 1, nchannels
   prof       = lprofiles(j)
+  levsurf    = aux(prof) % nearestlev_surf
   od_surf_ad(j)=od_surf_ad(j)+tau_surf_ad(j)*tau_ref_surf(j)
 
-  aux_ad(prof) % pfraction_surf=aux_ad(prof) % pfraction_surf           + &
-   & od_frac_ad(j)*(od_layer(aux(prof)%nearestlev_surf-1,j)             - &
-   & od_layer(aux(prof) % nearestlev_surf,j)) 
+  if( aux(prof) % pfraction_surf >= 0._jprb ) then
+    od_surf_ad(j)            = od_surf_ad(j)            + od_frac_ad(j)
+    od_layer_ad(levsurf-1,j) = od_layer_ad(levsurf-1,j) - od_frac_ad(j)
+  else
+    od_surf_ad(j)          = od_surf_ad(j)          + od_frac_ad(j)
+    od_layer_ad(levsurf,j) = od_layer_ad(levsurf,j) - od_frac_ad(j)
+  end if
 
-  od_layer_ad(aux(prof) % nearestlev_surf-1,j)=                           &
-   & od_layer_ad(aux(prof) % nearestlev_surf-1,j)                       + &
-   & od_frac_ad(j)*(aux(prof) % pfraction_surf-1) 
-
-  od_layer_ad(aux(prof) % nearestlev_surf  ,j)=                           &
-   & od_layer_ad(aux(prof) % nearestlev_surf  ,j)                       + &
-   & od_frac_ad(j)*(1-aux(prof) % pfraction_surf) 
-
-  od_layer_ad(aux(prof) % nearestlev_surf,j) =                            &
-   & od_layer_ad(aux(prof) % nearestlev_surf,j)                         + &
+  od_layer_ad(levsurf,j) =                            &
+   & od_layer_ad(levsurf,j)                         + &
    & od_surf_ad(j) * (1._JPRB - aux(prof) % pfraction_surf )  
 
-  od_layer_ad(aux(prof) % nearestlev_surf-1,j) =                          &
-   & od_layer_ad(aux(prof) % nearestlev_surf-1,j)                       + &
+  od_layer_ad(levsurf-1,j) =                          &
+   & od_layer_ad(levsurf-1,j)                       + &
    & od_surf_ad(j) * aux(prof) % pfraction_surf  
 
   aux_ad(prof) % pfraction_surf = aux_ad(prof) % pfraction_surf + od_surf_ad(j)      * &
-   & (od_layer(aux(prof) % nearestlev_surf-1,j)       - &
-   & od_layer(aux(prof) % nearestlev_surf,j) )  
+   & (od_layer(levsurf-1,j)       - &
+   & od_layer(levsurf,j) )  
 
   od_surf_ad(j) = 0._JPRB
 End Do

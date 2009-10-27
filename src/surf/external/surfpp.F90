@@ -11,7 +11,7 @@ SUBROUTINE SURFPP( KIDIA,KFDIA,KLON,KTILES, KDHVTLS, KDHFTLS &
 ! output
  & , PDIFTSLEV, PDIFTQLEV, PUSTRTI, PVSTRTI, PTSKTI, PAHFLEV, PAHFLSB, PFWSB  &
  & , PU10M, PV10M, PT2M, PD2M, PQ2M &
- & , PGUST, PZIDLWV &
+ & , PGUST &
 ! output DDH
  & , PDHTLS &
  & )
@@ -113,8 +113,6 @@ USE SURFPP_CTL_MOD
 !      PD2M      :  DEW POINT TEMPERATURE AT 2M                      K
 !      PQ2M      :  SPECIFIC HUMIDITY AT 2M                          kg/kg
 !      PGUST     :  GUST AT 10 M                                     m/s
-!      PZIDLWV   :  Zi/L used for gustiness in wave model         -
-!                  (NOTE: Positive values of Zi/L are set to ZERO)
 !      PDHTLS    :  Diagnostic array for tiles (see module yomcdh)
 !                      (Wm-2 for energy fluxes, kg/(m2s) for water fluxes)
 
@@ -188,7 +186,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT2M(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD2M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ2M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGUST(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZIDLWV(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:) 
 
 !ifndef INTERFACE
@@ -423,10 +420,6 @@ IF(UBOUND(PGUST,1) < KLON) THEN
   CALL ABORT_SURF('SURFPP: PGUST TOO SHORT!')
 ENDIF
 
-IF(UBOUND(PZIDLWV,1) < KLON) THEN
-  CALL ABORT_SURF('SURFPP: PZIDLWV TOO SHORT!')
-ENDIF
-
 IF(UBOUND(PDHTLS,1) < KLON) THEN
   CALL ABORT_SURF('SURFPP:: FIRST DIMENSION OF PDHTLS TOO SHORT!')
 ENDIF
@@ -452,7 +445,7 @@ CALL SURFPP_CTL( KIDIA,KFDIA,KLON,KTILES, KDHVTLS, KDHFTLS &
 ! output
  & , PDIFTSLEV, PDIFTQLEV, PUSTRTI, PVSTRTI, PTSKTI, PAHFLEV, PAHFLSB, PFWSB  &
  & , PU10M, PV10M, PT2M, PD2M, PQ2M &
- & , PGUST, PZIDLWV &
+ & , PGUST &
 ! output DDH
  & , PDHTLS &
  & )

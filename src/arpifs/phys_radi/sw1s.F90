@@ -63,6 +63,7 @@ SUBROUTINE SW1S &
 !        Y.Seity  04-11-19 : add two arguments for AROME externalized surface
 !        Y.Seity  05-10-10 : add 3 optional arg. for dust SW properties
 !        Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
+!        M.Janiskova 08-03-18 modifications for optimized TL/AD code
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -130,6 +131,11 @@ REAL(KIND=JPRB) :: ZCGAZ(KLON,KLEV)&
  & ,  ZTRA1(KLON,KLEV+1), ZTRA2(KLON,KLEV+1)&
  & ,  ZTRCLD(KLON)      , ZTRCLR(KLON)&
  & ,  ZW(KLON,6)        , ZO(KLON,2) ,ZT(KLON,2)   
+REAL(KIND=JPRB) :: ZRE, ZR0
+
+! fields for adjoint computation
+REAL(KIND=JPRB) :: ZRESWR1(KLON,KLEV), ZRESWR2(KLON,KLEV)
+REAL(KIND=JPRB) :: ZTRSWR1(KLON,KLEV), ZTRSWR2(KLON,KLEV)
 
 INTEGER(KIND=JPIM) :: IKL, IKM1, JAJ, JK, JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -178,7 +184,9 @@ CALL SWR &
  & ( KIDIA ,KFDIA ,KLON  ,KLEV  , KNU,&
  & PALBD ,PCG   ,PCLD  ,POMEGA, PSEC , PTAU,&
  & ZCGAZ ,ZPIZAZ,ZRAY1 ,ZRAY2 , ZREFZ, ZRJ  ,ZRK , ZRMUE,&
- & ZTAUAZ,ZTRA1 ,ZTRA2 ,ZTRCLD &
+ & ZTAUAZ,ZTRA1 ,ZTRA2 ,ZTRCLD,&
+! for adjoint computation
+ & ZRESWR1,ZRESWR2,ZTRSWR1,ZTRSWR2 &
  & )  
 
 !     ------------------------------------------------------------------
@@ -217,12 +225,14 @@ IF (NSW <= 4) THEN
   DO JK = 1 , KLEV
     IKL = KLEV+1-JK
     DO JL = KIDIA,KFDIA
-      ZW(JL,1)=ZW(JL,1)+PUD(JL,1,IKL)/ZRMUE(JL,IKL)
-      ZW(JL,2)=ZW(JL,2)+PUD(JL,2,IKL)/ZRMUE(JL,IKL)
-      ZW(JL,3)=ZW(JL,3)+POZ(JL,  IKL)/ZRMUE(JL,IKL)
-      ZW(JL,4)=ZW(JL,4)+PUD(JL,1,IKL)/ZRMU0(JL,IKL)
-      ZW(JL,5)=ZW(JL,5)+PUD(JL,2,IKL)/ZRMU0(JL,IKL)
-      ZW(JL,6)=ZW(JL,6)+POZ(JL,  IKL)/ZRMU0(JL,IKL)
+      ZRE = 1.0_JPRB/ZRMUE(JL,IKL)
+      ZR0 = 1.0_JPRB/ZRMU0(JL,IKL)
+      ZW(JL,1)=ZW(JL,1)+PUD(JL,1,IKL)*ZRE
+      ZW(JL,2)=ZW(JL,2)+PUD(JL,2,IKL)*ZRE
+      ZW(JL,3)=ZW(JL,3)+POZ(JL,  IKL)*ZRE
+      ZW(JL,4)=ZW(JL,4)+PUD(JL,1,IKL)*ZR0
+      ZW(JL,5)=ZW(JL,5)+PUD(JL,2,IKL)*ZR0
+      ZW(JL,6)=ZW(JL,6)+POZ(JL,  IKL)*ZR0
     ENDDO
     
     CALL SWTT1 ( KIDIA, KFDIA, KLON, KNU, 6,&
@@ -313,13 +323,16 @@ ELSEIF (NSW == 6) THEN
   DO JK = 1 , KLEV
     IKL = KLEV+1-JK
     DO JL = KIDIA,KFDIA
-      ZW(JL,1)=ZW(JL,1)+PUD(JL,1,IKL)/ZRMUE(JL,IKL)
-      ZW(JL,2)=ZW(JL,2)+PUD(JL,2,IKL)/ZRMUE(JL,IKL)
-      ZW(JL,3)=ZW(JL,3)+PUD(JL,1,IKL)/ZRMU0(JL,IKL)
-      ZW(JL,4)=ZW(JL,4)+PUD(JL,2,IKL)/ZRMU0(JL,IKL)
+      ZRE = 1.0_JPRB/ZRMUE(JL,IKL)
+      ZR0 = 1.0_JPRB/ZRMU0(JL,IKL)
+
+      ZW(JL,1)=ZW(JL,1)+PUD(JL,1,IKL)*ZRE
+      ZW(JL,2)=ZW(JL,2)+PUD(JL,2,IKL)*ZRE
+      ZW(JL,3)=ZW(JL,3)+PUD(JL,1,IKL)*ZR0
+      ZW(JL,4)=ZW(JL,4)+PUD(JL,2,IKL)*ZR0
     
-      ZO(JL,1)=ZO(JL,1)+POZ(JL,  IKL)/ZRMUE(JL,IKL)
-      ZO(JL,2)=ZO(JL,2)+POZ(JL,  IKL)/ZRMU0(JL,IKL)
+      ZO(JL,1)=ZO(JL,1)+POZ(JL,  IKL)*ZRE
+      ZO(JL,2)=ZO(JL,2)+POZ(JL,  IKL)*ZR0
     ENDDO
  
     CALL SWTT1 ( KIDIA, KFDIA, KLON, KNU, 4,&

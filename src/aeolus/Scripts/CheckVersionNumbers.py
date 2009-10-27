@@ -15,6 +15,15 @@
 #   25-Feb-2008 J. de Kloe  added checks for the IODD version mentioned in our
 #                           AuxPar files (MPH%Ref_Doc field) and for software
 #                           release version used in the datapack name
+#   08-Dec-2008 J. de Kloe  introduced a new tag to enable retrieving the
+#                           L2B_ReportGenerator version more easily
+#   10-Dec-2008 J. de Kloe  rename IPF2B_REP_GEN to IPF2_REP_GEN
+#   06-Jan-2009 J. de Kloe  added additional tests to verify the correct
+#                           version numbering of the targetNamespaces in
+#                           the schema files (which should correspond
+#                           to the current IODD version numbers).
+#   04-Feb-2009 J. de Kloe  fixes needed to let the script run on Finn's
+#                           machine (having python 2.2)
 #  #]
 #  #[ imported modules
 import os
@@ -35,6 +44,15 @@ except:
 # Note the we expect this script to be run from within the
 # directory Test/Scripts
 RootDir = "../../"
+# if a MakeOptions file is present in "../" then this script is
+# being run from the build/Scripts/ directory, and RootDir should
+# be adapted accordingly
+if (os.path.exists("../Makeoptions")):
+    RootDir = "../"
+
+# switch on some debugging prints
+#debug = True
+debug = False
 
 # files to be checked:
 TestFile1 = "ThinLayer/TaskTable.AE_L1B_L2B_WIND.xml"
@@ -43,6 +61,35 @@ TestFile3 = "ThinLayer/order.5.xml"
 TestFile4 = "support/aeolusconstants.F90"
 TestFile5 = "Scripts/L2B_ReportGenerator.py"
 TestFile6 = "install_binary_datapack"
+#  #]
+#  #[ helper functions
+def RemoveXmlNsTag(XmlText):
+    #  #[ no longer used
+    lines = XmlText.split('\n')
+    for line in lines:
+        if (line.find('xmlns=') > -1):
+            print "problematic line: "
+            print line
+            line_1st_part = line.split(' ')[0]
+            corrected_line = line_1st_part+'>'
+            print "corrected line:"
+            print corrected_line
+    XmlTextMod = '\n'.join([line for line in lines])
+    return XmlTextMod
+    #  #]
+def Retrieve_Ref_Doc(XmlText):
+    #  #[
+    Ref_Doc = None
+    lines = XmlText.split('\n')
+    for line in lines:
+        if (line.find('<Ref_Doc>') > -1):
+            Ref_Doc = line.split('>')[1].split('<')[0]
+            # the first occurrence is the one we need (part of the MPH)
+            # the next occurrence is in MPH_Default_Fields, so we have
+            # to break before reaching that line
+            break
+    return Ref_Doc
+    #  #]
 #  #]
 #  #[ check version numbers in file 1 (TaskTable)
 File = os.path.join(RootDir,TestFile1)
@@ -79,7 +126,7 @@ Version_Task_IPF2B_L1B_L2B_TT = nodes[0].firstChild.nodeValue
 # it should match the one mentioned inside this generator
 Xpath = "/Task_Table/List_of_Pools/Pool[2]/List_of_Tasks/Task/Version"
 nodes = xpath.Evaluate(Xpath,ParsedFile)
-Version_Task_IPF2B_REP_GEN_TT = nodes[0].firstChild.nodeValue
+Version_Task_IPF2_REP_GEN_TT = nodes[0].firstChild.nodeValue
 
 print "TaskTable results:"
 print "Version_Processor_AE_L1B_L2B_WIND_TT  = ["+\
@@ -88,8 +135,8 @@ print "Version_Cfg_File                      = ["+\
       Version_Cfg_File+"]"
 print "Version_Task_IPF2B_L1B_L2B_TT         = ["+\
       Version_Task_IPF2B_L1B_L2B_TT+"]"
-print "Version_Task_IPF2B_REP_GEN_TT         = ["+\
-      Version_Task_IPF2B_REP_GEN_TT+"]"
+print "Version_Task_IPF2_REP_GEN_TT         = ["+\
+      Version_Task_IPF2_REP_GEN_TT+"]"
 #  #]
 #  #[ check version numbers in file 2 (WSconfig)
 File = os.path.join(RootDir,TestFile2)
@@ -145,11 +192,22 @@ Version_IODD_L2BC = open("version.txt").read().replace("\n","")
 Command = "\\rm -rf version.txt"
 os.system(Command)
 
+# retrieve the RBC IODD version number
+Command = "grep -i 'iodd_version_AuxRBC  =' "+File+\
+          " | cut -d\'\"\' -f 2 > version.txt"
+os.system(Command)
+Version_IODD_RBC = open("version.txt").read().replace("\n","")
+
+Command = "\\rm -rf version.txt"
+os.system(Command)
+
 print "Fortran90 results:"
 print "Version_Task_IPF2B_L1B_L2B_F90        = ["+\
       Version_Task_IPF2B_L1B_L2B_F90+"]"
 print "iodd_version_L2B_N                    = ["+\
       Version_IODD_L2BC+"]"
+print "iodd_version_AuxRBC                   = ["+\
+      Version_IODD_RBC+"]"
 
 #  #]
 #  #[ check version numbers in file 5 (L2B_ReportGenerator)
@@ -157,17 +215,17 @@ File = os.path.join(RootDir,TestFile5)
 print "testing file: "+File
 
 Command = "grep ScriptVersion "+File+\
-          " | grep only | cut -d\'\"\' -f 2 > version.txt"
+          " | grep CheckVersionTag | cut -d\'\"\' -f 2 > version.txt"
 os.system(Command)
 
-Version_Task_IPF2B_REP_GEN_PY = open("version.txt").read().replace("\n","")
+Version_Task_IPF2_REP_GEN_PY = open("version.txt").read().replace("\n","")
 
 Command = "\\rm -rf version.txt"
 os.system(Command)
 
 print "Python results:"
-print "Version_Task_IPF2B_REP_GEN_PY         = ["+\
-      Version_Task_IPF2B_REP_GEN_PY+"]"
+print "Version_Task_IPF2_REP_GEN_PY         = ["+\
+      Version_Task_IPF2_REP_GEN_PY+"]"
 #  #]
 #  #[ check version numbers in file 6 (install_binary_datapack)
 File = os.path.join(RootDir,TestFile6)
@@ -217,14 +275,14 @@ if (Version_Task_IPF2B_L1B_L2B_TT !=
           Version_Task_IPF2B_L1B_L2B_F90+"]"
     ProblemsFound = True
     
-if (Version_Task_IPF2B_REP_GEN_TT !=
-    Version_Task_IPF2B_REP_GEN_PY   ):
+if (Version_Task_IPF2_REP_GEN_TT !=
+    Version_Task_IPF2_REP_GEN_PY   ):
     print "ERROR in CheckVersionNumbers.py:"
-    print "version numbering for Task IPF2B_REP_GEN is inconsistent!"
+    print "version numbering for Task IPF2_REP_GEN is inconsistent!"
     print "The TaskTable uses:                 ["+\
-          Version_Task_IPF2B_REP_GEN_TT+"]"
+          Version_Task_IPF2_REP_GEN_TT+"]"
     print "While the L2B_ReportGenerator uses: ["+\
-          Version_Task_IPF2B_REP_GEN_PY+"]"
+          Version_Task_IPF2_REP_GEN_PY+"]"
     ProblemsFound = True
 
 if (Version_DataPack != Version_Task_IPF2B_L1B_L2B_F90):
@@ -247,6 +305,7 @@ FileList = open("list_of_JobOrderFiles.txt").readlines()
 for File in FileList:
     # remove the tailing newline character
     FileName = File.replace("\n","")
+    if (debug): print "Checking file: "+FileName
     ParsedFile = minidom.parse(StringIO(open(FileName).read()))
 
     Xpath = "/Ipf_Job_Order/Ipf_Conf/Processor_Name"
@@ -284,12 +343,12 @@ for File in FileList:
                 print "should be:       "+Version_Task_IPF2B_L1B_L2B_TT
                 print "but seems to be: "+Task_Version
                 ProblemsFound = True
-        elif ( (Task_Name == "IPF2B_REP_GEN") or
+        elif ( (Task_Name == "IPF2_REP_GEN") or
                (Task_Name == "IPF2_REP_GEN")   ):
-            if (Task_Version != Version_Task_IPF2B_REP_GEN_PY):
+            if (Task_Version != Version_Task_IPF2_REP_GEN_PY):
                 print "Error in file: "+FileName
                 print "Version of Task_Name: "+Task_Name
-                print "should be:       "+Version_Task_IPF2B_REP_GEN_PY
+                print "should be:       "+Version_Task_IPF2_REP_GEN_PY
                 print "but seems to be: "+Task_Version
                 ProblemsFound = True
         elif ( (Task_Name == "IPF1_RAW_L0") or
@@ -314,6 +373,7 @@ os.system(Command)
 print "Checking all AuxPar files in this package ..."
 Command = "find "+RootDir+\
           " | grep AUX_PAR | grep -i eef > list_of_AuxParFiles.txt"
+if (debug): print "executing system command: "+Command
 os.system(Command)
 
 FileList = open("list_of_AuxParFiles.txt").readlines()
@@ -321,24 +381,138 @@ FileList = open("list_of_AuxParFiles.txt").readlines()
 for File in FileList:
     # remove the tailing newline character
     FileName = File.replace("\n","")
-    ParsedFile = minidom.parse(StringIO(open(FileName).read()))
+    if (debug): print "Checking file: "+FileName
 
-    Xpath = "/Earth_Explorer_File/Earth_Explorer_Header/Variable_Header/"+\
-            "Main_Product_Header/Ref_Doc"
-    nodes = xpath.Evaluate(Xpath,ParsedFile)
-    Ref_Doc = nodes[0].firstChild.nodeValue
-    AuxPar_IODD_Version = Ref_Doc[-5:]
-    if (AuxPar_IODD_Version != Version_IODD_L2BC):
-        print "Error in file: "+File
-        print "Ref_Doc in this AuxPar file should refer to the current IODD"
-        print "version used by the Processor:"
-        print "it should be:    "+Version_IODD_L2BC
-        print "but seems to be: "+AuxPar_IODD_Version
-        print "Ref_Doc = "+Ref_Doc
-        ProblemsFound = True
+    if (os.path.islink(FileName)):
+        if (debug):
+            print "Skipping version number check for symbolic link: "+FileName
+    else:
+        if (debug): print "debug: reading file"
+        XmlText = open(FileName).read()
+        if (debug): print "debug: extracting Ref_Doc element"
+        Ref_Doc = Retrieve_Ref_Doc(XmlText)
+        if (debug): print "Ref_Doc contained: ",Ref_Doc
                 
+        AuxPar_IODD_Version = Ref_Doc[-5:]
+        if (AuxPar_IODD_Version != Version_IODD_L2BC):
+            print "Error in file: "+File
+            print "Ref_Doc in this AuxPar file should refer to the current IODD"
+            print "version used by the Processor:"
+            print "it should be:    "+Version_IODD_L2BC
+            print "but seems to be: "+AuxPar_IODD_Version
+            print "Ref_Doc = "+Ref_Doc
+            ProblemsFound = True
+
+if (debug): print "removing temp file list_of_AuxParFiles.txt"
 Command = "\\rm -rf list_of_AuxParFiles.txt"
+if (debug): print "executing system command: "+Command
 os.system(Command)
+#  #]
+#  #[ check version numbers in the xml schema files
+
+print "Checking xml schema files:"
+AuxClm_SchemaFile    = "AUX_CLM_HDR.xsd" # refers to L2B IODD
+AuxMet_SchemaFile    = "AUX_MET_HDR.xsd" # refers to L2B IODD
+L2BAuxPar_SchemaFile = "L2B_AUX_PAR.xsd" # refers to L2B IODD
+L2B_HDR_SchemaFile   = "L2B_HDR.xsd"     # refers to L2B IODD
+L2C_HDR_SchemaFile   = "L2C_HDR.xsd"     # refers to L2B IODD
+AuxRBC_SchemaFile    = "AUX_RBC_HDR.xsd" # refers to the RBC IODD
+ProdRep_SchemaFile   = "PROD_REPORT.xsd" # refers to PDS-IPF ICD
+
+def ExtractNameSpace(SchemaFile):
+    #  #[
+    NS=None
+    for line in file(SchemaFile):
+        if (line.find("targetNamespace=") >= 0):
+           # ok, we have a line like:
+           #  targetNamespace="http://www.esa.int/schemas/ae/AUX_CLM_L2_01.40"
+           # so split it to get the name space
+           parts = line.split('"')
+           NS = parts[1]
+    return NS
+    #  #]
+
+print "Checking: "+AuxClm_SchemaFile
+NS = ExtractNameSpace(os.path.join(RootDir,
+                                   os.path.join("schemas",AuxClm_SchemaFile)))
+Expected_NS = "http://www.esa.int/schemas/ae/AUX_CLM_L2_"+Version_IODD_L2BC
+if (NS != Expected_NS):
+    print "ERROR: schema file: "+AuxClm_SchemaFile
+    print "has namespace: "+NS
+    print "however, the expected namespace based on the current L2BC IODD"
+    print "is: "+Expected_NS
+    ProblemsFound = True
+
+print "Checking: "+AuxMet_SchemaFile
+NS = ExtractNameSpace(os.path.join(RootDir,
+                                   os.path.join("schemas",AuxMet_SchemaFile)))
+Expected_NS = "http://www.esa.int/schemas/ae/AUX_MET_12_"+Version_IODD_L2BC
+if (NS != Expected_NS):
+    print "ERROR: schema file: "+AuxMet_SchemaFile
+    print "has namespace: "+NS
+    print "however, the expected namespace based on the current L2BC IODD"
+    print "is: "+Expected_NS
+    ProblemsFound = True
+
+print "Checking: "+L2BAuxPar_SchemaFile
+NS = ExtractNameSpace(os.path.join(RootDir,
+                                   os.path.join("schemas",L2BAuxPar_SchemaFile)))
+Expected_NS = "http://www.esa.int/schemas/ae/AUX_PAR_2B_"+Version_IODD_L2BC
+if (NS != Expected_NS):
+    print "ERROR: schema file: "+L2BAuxPar_SchemaFile
+    print "has namespace: "+NS
+    print "however, the expected namespace based on the current L2BC IODD"
+    print "is: "+Expected_NS
+    ProblemsFound = True
+
+print "Checking: "+L2B_HDR_SchemaFile
+NS = ExtractNameSpace(os.path.join(RootDir,
+                                   os.path.join("schemas",L2B_HDR_SchemaFile)))
+Expected_NS = "http://www.esa.int/schemas/ae/ALD_U_N_2B_"+Version_IODD_L2BC
+if (NS != Expected_NS):
+    print "ERROR: schema file: "+L2B_HDR_SchemaFile
+    print "has namespace: "+NS
+    print "however, the expected namespace based on the current L2BC IODD"
+    print "is: "+Expected_NS
+    ProblemsFound = True
+
+print "Checking: "+L2C_HDR_SchemaFile
+NS = ExtractNameSpace(os.path.join(RootDir,
+                                   os.path.join("schemas",L2C_HDR_SchemaFile)))
+Expected_NS = "http://www.esa.int/schemas/ae/ALD_U_N_2C_"+Version_IODD_L2BC
+if (NS != Expected_NS):
+    print "ERROR: schema file: "+L2C_HDR_SchemaFile
+    print "has namespace: "+NS
+    print "however, the expected namespace based on the current L2BC IODD"
+    print "is: "+Expected_NS
+    ProblemsFound = True
+
+print "Checking: "+AuxRBC_SchemaFile
+NS = ExtractNameSpace(os.path.join(RootDir,
+                                   os.path.join("schemas",AuxRBC_SchemaFile)))
+Expected_NS = "http://www.esa.int/schemas/ae/AUX_RBC_L2_"+Version_IODD_RBC
+if (NS != Expected_NS):
+    print "ERROR: schema file: "+AuxRBC_SchemaFile
+    print "has namespace: "+NS
+    print "however, the expected namespace based on the current RBC IODD"
+    print "is: "+Expected_NS
+    ProblemsFound = True
+
+# this version number is nowhere available in our source code
+# so it is hardcoded here for now
+Version_ICD_ProdRep = "02.20"
+
+print "Checking: "+ProdRep_SchemaFile
+NS = ExtractNameSpace(os.path.join(RootDir,
+                                   os.path.join("schemas",ProdRep_SchemaFile)))
+Expected_NS = "http://www.esa.int/schemas/ae/Product_Report_"+Version_ICD_ProdRep
+if (NS != Expected_NS):
+    print "ERROR: schema file: "+ProdRep_SchemaFile
+    print "has namespace: "+NS
+    print "however, the expected namespace based on the current PDS-IPF ICD"
+    print "is: "+Expected_NS
+    ProblemsFound = True
+   
 #  #]
 #  #[ print a message about success or failure
 if (ProblemsFound):

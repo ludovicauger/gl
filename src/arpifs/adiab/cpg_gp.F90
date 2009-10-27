@@ -101,7 +101,7 @@ USE PAR_RDLR , ONLY : JP_ASRF  ,JP_ASRH  ,JP_DIMR0 ,JP_DIMR9
 !           For deep-layer equations:
 !           * "grad" is the semi-reduced gradient (grad=(r/a)geograd).
 !           * if LRWSDLR=T, hydrostatic pressure quantities are now based on
-!             "presim" instead of "prehyd", where d(presim)/d(prehyd)=r**2/a**2
+!             "presim" instead of "prehyd", where d(presim)/d(prehyd)=(r**2/a**2)*(G/g)
 
 !**   Interface.
 !     ----------
@@ -322,6 +322,7 @@ USE PAR_RDLR , ONLY : JP_ASRF  ,JP_ASRH  ,JP_DIMR0 ,JP_DIMR9
 !   F. Bouyssel (Nov 2008): Removal of LPROCLD protection
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
+!   K. Yessad (March 2009): correct false comments for LRWSDLG=T
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -751,7 +752,7 @@ IF (NCURRENT_ITER == 0) THEN
      & SP_RR(1,YSP_RR%YT%MP0,KBL),&
      & SP_SB(1,1,YSP_SB%YT%MP0,KBL),SP_RR(1,YSP_RR%YW%MP0,KBL),&
      & SP_SB(1,1,YSP_SB%YQ%MP0,KBL),SP_SG(1,YSP_SG%YF%MP0,KBL),&
-     & SD_VF(1,YSD_VF%YITM%MP,KBL),SD_VF(1,YSD_VF%YALBF%MP,KBL),&
+     & SD_VF(1,YSD_VF%YLSM%MP,KBL),SD_VF(1,YSD_VF%YALBF%MP,KBL),&
      & SD_VF(1,YSD_VF%YEMISF%MP,KBL),SD_VF(1,YSD_VF%YZ0F%MP,KBL),&
      & SD_VV(1,YSD_VV%YZ0H%MP,KBL),SD_VV(1,YSD_VV%YD2%MP,KBL),&
      & SD_VV(1,YSD_VV%YIVEG%MP,KBL))

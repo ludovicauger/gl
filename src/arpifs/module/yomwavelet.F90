@@ -27,9 +27,6 @@ MODULE YOMWAVELET
 !         LJBWSTATS      =  .T. => calculate and output covariance
 !                           matrices, rather than reading them. 
 !         L_IN_WAVELET_STATS_CALC = .true. when under SUJBWAVSTATS, .false. otherwise
-!         LJBWFDMEM      =  .T. => read forecast differences once and store
-!                           in memory. .F. => reduce memory at the expense
-!                           of more I/O.
 !         CINBGSTATES    =  file name prefix for input background states
 !         N_BGDATES      =  number of states per member for the input analysis ensemble
 !         N_BGMEMBERS    =  number of members in the input analysis ensemble
@@ -98,7 +95,7 @@ IMPLICIT NONE
 
 SAVE
 
-LOGICAL :: LJBWAVELET, LJBWSTATS, LJBWFDMEM, L_IN_WAVELET_STATS_CALC
+LOGICAL :: LJBWAVELET, LJBWSTATS, L_IN_WAVELET_STATS_CALC
 INTEGER(KIND=JPIM) :: N_WAVELET_SCALES, N_BGMEMBERS, N_BGDATES, &
  & NMAX_RESOL, NSMIN_WAVELET  
 REAL(KIND=JPRB) :: SKYLINE_TOL

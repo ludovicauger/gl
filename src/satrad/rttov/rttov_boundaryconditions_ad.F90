@@ -53,6 +53,7 @@ Subroutine rttov_boundaryconditions_ad (&
   !  1.3       08/2004   Polarimetry fixes   (U. O'Keefe)
   !  1.4       11/2004   Clean-up            (P. Bauer)
   !  1.5       11/2007   RTTOV9 version      (A. Geer)
+  !  1.6       07/2008   Clear sky speed-ups (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -72,7 +73,7 @@ Subroutine rttov_boundaryconditions_ad (&
        & profile_Type         ,&
        & profile_scatt_aux 
 
-  Use rttov_const, Only: adk_adjoint, adk_k
+  Use rttov_const, Only: adk_adjoint, adk_k, ccthres
 
   Use parkind1, Only : jpim     ,jprb
 
@@ -159,17 +160,30 @@ Subroutine rttov_boundaryconditions_ad (&
   bh_ad   = 0.0_JPRB
 
 !* Channels * Profiles  
+ do ilayer=1,nlevels
   do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
+   iprof = lprofiles (ichan)
+   if( scatt_aux % cfrac (iprof) > ccthres ) then 
+
+     bh   (ichan,ilayer) = scatt_aux % b1 (iprof,ilayer) / scatt_aux % h (ichan,ilayer)
+     lh_p (ichan,ilayer) = (1.0_JPRB + scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer)) 
+     lh_m (ichan,ilayer) = (1.0_JPRB - scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer))
+   endif
+  enddo
+ enddo
+  do ichan = 1, nchannels
+   iprof = lprofiles (ichan)
+   if( scatt_aux % cfrac (iprof) > ccthres ) then 
+
      if (adk == adk_adjoint) then
        iprofad = iprof  
      else if (adk == adk_k) then
        iprofad = ichan  
      endif
  
-     bh   (ichan,:) = scatt_aux % b1 (iprof,:) / scatt_aux % h (ichan,:)
-     lh_p (ichan,:) = (1.0_JPRB + scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:)) 
-     lh_m (ichan,:) = (1.0_JPRB - scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:))
+!    bh   (ichan,:) = scatt_aux % b1 (iprof,:) / scatt_aux % h (ichan,:)
+!    lh_p (ichan,:) = (1.0_JPRB + scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:)) 
+!    lh_m (ichan,:) = (1.0_JPRB - scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:))
 
      mcly = scatt_aux % mclayer (ichan)
 
@@ -412,28 +426,42 @@ Subroutine rttov_boundaryconditions_ad (&
          & ztmp_ad * ztmp * scatt_aux % lambda (ichan,jlayer)
         ztmp_ad = 0._JPRB
      enddo
-
-     scatt_aux_ad % lambda (ichan,:) = scatt_aux_ad % lambda (ichan,:) &
-      & - lh_m_ad (ichan,:) / scatt_aux % h      (ichan,:)
-     scatt_aux_ad % h      (ichan,:) = scatt_aux_ad % h      (ichan,:) &
-      & + lh_m_ad (ichan,:) * scatt_aux % lambda (ichan,:) &
-      & / scatt_aux % h (ichan,:) / scatt_aux % h (ichan,:)
-     lh_m_ad (ichan,:) = 0.0_JPRB
-     
-     scatt_aux_ad % lambda (ichan,:) = scatt_aux_ad % lambda (ichan,:) &
-      & + lh_p_ad (ichan,:) / scatt_aux % h      (ichan,:)
-     scatt_aux_ad % h      (ichan,:) = scatt_aux_ad % h      (ichan,:) &
-      & - lh_p_ad (ichan,:) * scatt_aux % lambda (ichan,:) &
-      & / scatt_aux % h (ichan,:) / scatt_aux % h (ichan,:) 
-     lh_p_ad (ichan,:) = 0.0_JPRB
-     
-     scatt_aux_ad % b1 (iprofad,:) = scatt_aux_ad % b1 (iprofad,:) &
-      & + bh_ad (ichan,:) / scatt_aux % h  (ichan,:)
-     scatt_aux_ad % h  (ichan,:)   = scatt_aux_ad % h  (ichan,:)   &
-      & - bh_ad (ichan,:) * scatt_aux % b1 (iprof,:) &
-      & / scatt_aux % h (ichan,:) / scatt_aux % h (ichan,:)
-     bh_ad   (ichan,:) = 0.0_JPRB
+    endif
   end do 
+
+ do ilayer=1,nlevels
+  do ichan = 1, nchannels
+   iprof = lprofiles (ichan)
+   if( scatt_aux % cfrac (iprof) > ccthres ) then 
+
+     if (adk == adk_adjoint) then
+       iprofad = iprof  
+     else if (adk == adk_k) then
+       iprofad = ichan  
+     endif
+     scatt_aux_ad % lambda (ichan,ilayer) = scatt_aux_ad % lambda (ichan,ilayer) &
+      & - lh_m_ad (ichan,ilayer) / scatt_aux % h      (ichan,ilayer)
+     scatt_aux_ad % h      (ichan,ilayer) = scatt_aux_ad % h      (ichan,ilayer) &
+      & + lh_m_ad (ichan,ilayer) * scatt_aux % lambda (ichan,ilayer) &
+      & / scatt_aux % h (ichan,ilayer) / scatt_aux % h (ichan,ilayer)
+     lh_m_ad (ichan,ilayer) = 0.0_JPRB
+     
+     scatt_aux_ad % lambda (ichan,ilayer) = scatt_aux_ad % lambda (ichan,ilayer) &
+      & + lh_p_ad (ichan,ilayer) / scatt_aux % h      (ichan,ilayer)
+     scatt_aux_ad % h      (ichan,ilayer) = scatt_aux_ad % h      (ichan,ilayer) &
+      & - lh_p_ad (ichan,ilayer) * scatt_aux % lambda (ichan,ilayer) &
+      & / scatt_aux % h (ichan,ilayer) / scatt_aux % h (ichan,ilayer) 
+     lh_p_ad (ichan,ilayer) = 0.0_JPRB
+     
+     scatt_aux_ad % b1 (iprofad,ilayer) = scatt_aux_ad % b1 (iprofad,ilayer) &
+      & + bh_ad (ichan,ilayer) / scatt_aux % h  (ichan,ilayer)
+     scatt_aux_ad % h  (ichan,ilayer)   = scatt_aux_ad % h  (ichan,ilayer)   &
+      & - bh_ad (ichan,ilayer) * scatt_aux % b1 (iprof,ilayer) &
+      & / scatt_aux % h (ichan,ilayer) / scatt_aux % h (ichan,ilayer)
+     bh_ad   (ichan,ilayer) = 0.0_JPRB
+   endif
+  end do 
+ end do 
 
 !* Reset      
   dp_ad (:,:) = 0.0_JPRB

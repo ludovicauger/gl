@@ -35,6 +35,8 @@ module L2B_Rayleigh_MDS
   !     23-Apr-2007 J. de Kloe phase out fillwithzero code
   !     09-Jan-2008 J. de Kloe added DateTimeMissing tests
   !     16-Jan-2008 J. de Kloe phase out integer kind i_  
+  !     19-Aug-2008 J. de Kloe adapted to allow N_Obs_Rayleigh_to_write=0
+  !                            or N_Obs_Mie_to_write during the writing stage
   !
   !  #]
   !  #[ Modules used
@@ -68,6 +70,8 @@ module L2B_Rayleigh_MDS
                           error_writing_file
   USE DirectBinaryIO, only: write_logical1_to_bin_file, &
                             read_logical1_from_bin_file
+  USE Logging, only: Init_Logging, logmsg, &
+                     log_debug,log_info,log_progress,log_warn,log_error
   !  #]
   !  #[ type definitions
 
@@ -1089,7 +1093,20 @@ contains
                         N_Meas_to_write, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    s = size(Rayleigh_MDS%Rayleigh_Profile)
+   IF (.not. associated(Rayleigh_MDS%Rayleigh_Profile)) THEN
+       ! for N_Obs_Rayleigh_to_write=0 a null-pointer is allowed here
+       if (N_Obs_Rayleigh_to_write .ne. 0) then
+          call logmsg(log_error,"ERROR in Write_L2B_Rayleigh_MDS(): "//&
+               "The pointer to this Rayleigh_MDS%Rayleigh_Profile "//&
+               "seems not associated !!")
+          error_flag = error_programming
+          return
+       end if
+       s = 0
+    ELSE    
+       s = size(Rayleigh_MDS%Rayleigh_Profile)
+    END IF
+
     IF (N_Obs_Rayleigh_to_write .gt. s) THEN
        print *,"ERROR in Write_L2B_Rayleigh_MDS():"
        print *,"invalid value for N_Obs_Rayleigh_to_write: ",&

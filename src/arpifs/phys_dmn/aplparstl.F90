@@ -8,7 +8,7 @@ SUBROUTINE APLPARSTL ( KIDIA , KFDIA , KSTGLO , KLON , KTDIA , KLEV ,&
  & PAPHI  , PAPRS  , PAPHIF , PAPRSF , PDELP  , PRDELP ,&
  & PU     , PV     , PT     , PQ     , PCP    , PCVGQ  ,&
  & PSNS   , PTS    , PQS    , PTS1   , PQS1   ,&
- & PGETRL , PITM   , PVEG   , PGZ0F  , PVRLAN , PVRLDI ,&
+ & PGETRL , PLSM   , PVEG   , PGZ0F  , PVRLAN , PVRLDI ,&
  & PALBF  , PEMISF , PMU0   , PGM    ,&
  & PAC    , PCOR   ,&
  & PRAB3C , PRAB3N , PRAB4C , PRAB4N , PRAB6C , PRAB6N ,&
@@ -105,7 +105,7 @@ SUBROUTINE APLPARSTL ( KIDIA , KFDIA , KSTGLO , KLON , KTDIA , KLEV ,&
 ! - 1D (GEOGRAPHICAL DISTRIBUTION) .
 
 ! PGETRL     : STANDARD DEVIATION OF OROGRAPHY  (UNIT: J/KG).
-! PITM       : LAND/SEA MASK.
+! PLSM       : LAND/SEA MASK.
 ! PVEG       : FRACTIONAL COVER BY VEGETATION.
 ! PVRLAN     : ANISOTROPY OF THE RELIEF (1 = ISOTROPY).
 ! PVRLDI     : ANGLE OF MAXIMAL GRADIENT OF RELIEF WITH x-AXIS.
@@ -246,6 +246,8 @@ SUBROUTINE APLPARSTL ( KIDIA , KFDIA , KSTGLO , KLON , KTDIA , KLEV ,&
 !        01-03, mesospheric drag - F. Bouyssel
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     2008-03-14 Y. Bouteloup: Use of diffusion coefficients from non-linear model
+!        09/03/2009 O.Riviere: Initialization of ZCDROV and ZCHROV when LVDIFSPNL=TRUE 
+!        O. Riviere & C. Labadie 06-May-2009 Fix missing initialisations
 
 !-----------------------------------------------------------------------
 
@@ -301,7 +303,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS1(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS1(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGETRL(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(KLON) 
 REAL(KIND=JPRB)                  :: PVEG(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGZ0F(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLAN(KLON) 
@@ -545,8 +547,8 @@ DO JLON=KIDIA,KFDIA
   Z0CRIW=1.0_JPRB/(RG*ALRCN2)
 
   IF (LNEIGE) THEN
-    ZNEIJ(JLON)=PITM(JLON)*PSNS(JLON)/(PSNS(JLON)+WCRIN)
-    ZGZ0(JLON)=PGZ0F(JLON)+(Z0CR-PGZ0F(JLON))*PITM(JLON)&
+    ZNEIJ(JLON)=PLSM(JLON)*PSNS(JLON)/(PSNS(JLON)+WCRIN)
+    ZGZ0(JLON)=PGZ0F(JLON)+(Z0CR-PGZ0F(JLON))*PLSM(JLON)&
      & *PSNS(JLON)/(PSNS(JLON)+WCRIN+Z0CRIW*PGZ0F(JLON))  
   ELSE
     ZNEIJ(JLON)=0.0_JPRB
@@ -596,13 +598,17 @@ IF ( LVDIFSP) THEN
       PXDROV5(:)   = 1.0_JPRB
       PXHROV5(:)   = 1.0_JPRB
       ZXDROV(:)    = 0.0_JPRB
+      ZCDROV(:)    = 0.0_JPRB
       ZXHROV(:)    = 0.0_JPRB
+      ZCHROV(:)    = 0.0_JPRB
       PXTROV5(:,:) = 1.0_JPRB
       PXUROV5(:,:) = 1.0_JPRB
       ZKTROV(:,:)  = 0.0_JPRB
       ZKUROV(:,:)  = 0.0_JPRB
       ZXTROV(:,:)  = 0.0_JPRB
       ZXUROV(:,:)  = 0.0_JPRB
+      ZCHROV(:)  = 0.0_JPRB
+      ZCDROV(:)  = 0.0_JPRB
 
   ELSE 
      !---------------------------------------------------------
@@ -627,7 +633,7 @@ IF ( LVDIFSP) THEN
    & PU,PV,ZKTROV,ZKUROV,ZXTROV,ZXUROV,&
    & PCDROV5,PCHROV5,PXDROV5,PXHROV5,&
    & ZCDROV,ZCHROV,ZXDROV,ZXHROV,&
-   & PITM,ZNEIJ,PQS,PTS,ZNTS,PTS1,PQS1,&
+   & PLSM,ZNEIJ,PQS,PTS,ZNTS,PTS1,PQS1,&
    & PDIFTQ5,PDIFTS5,PSTRTU5,PSTRTV5,&
    & PDIFTQ,PDIFTS,PSTRTU,PSTRTV,&
    & ZFCLL,ZFCLN,ZFCS,ZFEVL,ZFEVN,ZLHS,'DIFSPTL')  

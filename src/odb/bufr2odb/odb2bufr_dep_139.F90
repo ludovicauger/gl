@@ -109,7 +109,7 @@ INTEGER(KIND=JPIM), parameter      :: number_of_departures=4
 
 INTEGER(KIND=JPIM),parameter        :: subsets_to_pack=30
 INTEGER(KIND=JPIM)                  :: isubs
-INTEGER(KIND=JPIM), parameter      :: no_var_139=8
+INTEGER(KIND=JPIM), parameter      :: no_var_139=9
 
 REAL(KIND=JPRB)                    :: dep_val
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

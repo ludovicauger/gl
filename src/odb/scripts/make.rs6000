@@ -3,6 +3,8 @@
 
 ARCH=rs6000
 
+SYSLIB=-lessl
+
 #-- Installation directory 
 INSTALL_DIR=/vol/odb/ODBDIR/rs6000/mytest
 

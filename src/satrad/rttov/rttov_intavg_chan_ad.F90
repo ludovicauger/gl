@@ -2,6 +2,7 @@
 Subroutine rttov_intavg_chan_ad(  &
       & nchannels,    &! in
       & sun,          &! in
+      & inctop,       &! in
       & kni,          &! in
       & kno,          &! in 
       & nprofiles,    &! in
@@ -55,7 +56,8 @@ Subroutine rttov_intavg_chan_ad(  &
 ! imported type definitions:
   Use rttov_const, Only :   &
         & errorstatus_fatal, &
-        & lgradp
+        & lgradp,            &
+        & lbltop
 
   Use rttov_types, Only :&
        & profile_type   ,&
@@ -72,6 +74,7 @@ Subroutine rttov_intavg_chan_ad(  &
 
       Logical,               Intent(in)    :: sun(nchannels)   ! switch for solar beam
 
+      Logical,               Intent(in)    :: inctop
       Integer(Kind=jpim),    Intent(in)    :: kni, kno    ! number of levels
 
       Integer(Kind=jpim),    Intent(in)    :: nprofiles
@@ -170,6 +173,14 @@ do prof=1,nprofiles
         iend  (:,prof)    =  kni
       end where 
 
+      if ( .not. inctop ) then
+        where( ppo(:) < pvlev(1) )
+          zdp(:) = (pvlev(1) - ppo(:)) / (pvlev(1) - lbltop) 
+          zpz(1,:,prof) = Max(0.0_jprb,1.0_jprb - zdp(:))
+          istart(:,prof)    =  1
+          iend  (:,prof)    =  1
+        end where 
+      endif
    endif
 enddo
 
@@ -242,7 +253,16 @@ If ( lgradp ) Then
        zdp_ad(:) = zdp_ad(:) - zpz_ad(kni-1,:,prof)
        zpz_ad(kni-1,:,prof) = 0.0_JPRB
        ppo_ad(:) = zdp_ad(:) / (pvlev(kni) - pvlev(kni-1))
+       zdp_ad(:) = 0.0_JPRB
      end where 
+
+     if ( .not. inctop ) then
+       where( ppo(:) < pvlev(1) )
+          zdp_ad(:) = - zpz_ad(1,:,prof)
+          zpz_ad(1,:,prof) = 0.0_JPRB
+          ppo_ad(:) = ppo_ad(:) + zdp_ad(:) / ( lbltop - pvlev(1) ) 
+       end where 
+     endif
 
      zlnpi_ad = 0.0_JPRB
      zlnpo_ad = 0.0_JPRB

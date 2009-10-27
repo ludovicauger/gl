@@ -61,6 +61,11 @@ DO JFIELD=1,N_SPJB_VARS
   ENDIF
 ENDDO
 
+! Parallelising over JFIELD does not get much parallelism
+! (N_SPJB_VARS is typically about 5), but it is easier
+! than parallelising UPDM. (Mike F.)
+
+!$OMP PARALLEL DO PRIVATE(JFIELD,IPTJB,ZTPS0)
 DO JFIELD=1,N_SPJB_VARS
   IPTJB = SPJB_VARS_INFO(JFIELD)%IPTJB
 
@@ -81,6 +86,7 @@ DO JFIELD=1,N_SPJB_VARS
     ENDIF
   ENDIF
 ENDDO
+!$OMP END PARALLEL DO
 
 IF (LHOOK) CALL DR_HOOK('SUJBWAVVC',1,ZHOOK_HANDLE)
 

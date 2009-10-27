@@ -140,9 +140,9 @@ REAL(KIND=JPRB) :: Z_DANGLE,Z_AUX1,Z_COST,Z_MCOST,Z_COST0,Z_RR,Z_BETA
 REAL(KIND=JPRH) :: Z_R2I,Z_R2,Z_RM2,Z_PRR,pprr,Z_V2,Z_AVV,Z_X2,Z_BTX,Z_RTX,Z_GPERP,Z_SP,Z_RAYL,Z_ALPHA,Z_T
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "dbfgsl.intfb.h"
-#include "dpseuclid.intfb.h"
-#include "dysave.intfb.h"
+#include "dbfgsl.h"
+#include "dpseuclid.h"
+#include "dysave.h"
 
 ! --- initialisation
 !     miter = max iterations

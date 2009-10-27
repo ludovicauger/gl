@@ -74,7 +74,7 @@ REAL(KIND=JPRB) :: Z_RMIN,Z_R,Z_OLMED,Z_OLDQ,Z_NEWQ,Z_OL0,Z_OL1,Z_OL2,Z_OL3,Z_OL
 REAL(KIND=JPRH) :: Z_OLF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "dpseuclid.intfb.h"
+#include "dpseuclid.h"
 
 ! --- check the input
 

@@ -23,6 +23,7 @@ SUBROUTINE VDFEXCUSAD (KIDIA, KFDIA, KLON, KLEV, PTMST,&
 !     M. Janiskova      15/10/07  add mixed layer
 !                                 reduce K towards MO higher up (as in NL code)
 !     M. Janiskova      19/12/07  modified wind shear for Ri computation
+!     M. Janiskova      08/08/08  bug correction
 
 !     PURPOSE
 !     -------
@@ -88,9 +89,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
 USE YOEVDF   , ONLY : RLAM     ,RKAP     ,RVDIFTS  ,REPDU2
-USE YOEVDFS  , ONLY : JPRITBL  ,RITBL    ,ARITBL   ,RCHBA    ,&
-                    & RCHBB    ,RCHBD    ,RCHB23A  ,RCHBBCD  ,RCHBCD   ,&
-                    & RCHETA   ,RCHETB   ,RCDHALF  ,RCDHPI2  ,RIMAX    ,&
+USE YOEVDFS  , ONLY : JPRITBL  ,RITBL    ,ARITBL   ,&
+                    & RCHETA   ,RCHETB   ,RIMAX    ,&
                     & DRITBL   ,DRI26
 USE YOEPHLI  , ONLY : RLPCC    ,RLPMIXL  ,RLPBETA
 USE YOPHNC   , ONLY : LEKPERT
@@ -597,7 +597,10 @@ DO JK = 1,KLEV-1
           ZDDD2 = 1.0_JPRB/ZDDD2
 
           PCFM(JL,JK) = PCFM(JL,JK)*ZDDD2
-          PCFH(JL,JK) = PCFH(JL,JK)*ZDDD
+!or          PCFH(JL,JK) = PCFH(JL,JK)*ZDDD
+
+          PCFH(JL,JK) = PCFH(JL,JK)*ZDDD1
+
         ENDIF
       ENDIF
     ENDIF
@@ -841,8 +844,10 @@ DO JK = 1,KLEV-1
 
 !           STABLE PHI-FUNCTIONS
 
+!err      ZETA = ZETA+2.0_JPRB*RCHETB*ZPHIH(JL) &
+!err       & *(1.0_JPRB+RCHETB*ZETA5(JL,JK))**2
       ZETA = ZETA+2.0_JPRB*RCHETB*ZPHIH(JL) &
-       & *(1.0_JPRB+RCHETB*ZETA5(JL,JK))**2
+       & *(1.0_JPRB+RCHETB*ZETA5(JL,JK))
       ZPHIH(JL) = 0.0_JPRB
       ZETA = ZETA+RCHETA*ZPHIM(JL)
       ZPHIM(JL) = 0.0_JPRB

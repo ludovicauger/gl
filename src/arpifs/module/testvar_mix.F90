@@ -28,7 +28,7 @@ SAVE
 PRIVATE
 PUBLIC SETUP_TESTVAR, &
  & ntestvar,lintest,ltltest,ladtest,lgrtest,lcvtest, &
- & nstop_tltest, nphys_tltest, ltestadj, &
+ & nstop_tltest, nphys_tltest, ltestadjm, ltestadjh, ltestadjb, &
  & ltestinc, lstep_testinc, interp_test, ygrb_testinc, ltestsppa, &
  & ltwintruth, ltwinexp, twindepart
 
@@ -50,7 +50,9 @@ INTEGER(KIND=JPIM) :: nphys_tltest   ! Type of physics used in TL test:
                             ! 1 - Only physics available in TL model is used
                             !     NL model
                             ! 2 - All physics available in each model is used
-LOGICAL :: ltestadj         ! Test of adjoint is being run (internal switch)
+LOGICAL :: LTESTADJM        ! Test of M adjoint is being run (internal switch)
+LOGICAL :: LTESTADJH        ! Test of H adjoint is being run (internal switch)
+LOGICAL :: LTESTADJB        ! Save "b" term for test of H adjoint (internal switch)
 
 LOGICAL :: ltestinc                  ! Save data for test of incremental 4D-Var
 REAL(KIND=JPRB) :: tstep_testinc     ! Interval (seconds) for incr. 4D-Var test
@@ -115,11 +117,11 @@ READ(NULNAM,NAMTESTVAR)
 
 WRITE(NULOUT,*)'TESTVAR_MIX: NTESTVAR=',NTESTVAR
 WRITE(NULOUT,*)'TESTVAR_MIX: LCVTEST, LINTEST, LTLTEST, LADTEST, LGRTEST= ', &
-                       & LCVTEST, LINTEST, LTLTEST, LADTEST, LGRTEST  
+                           & LCVTEST, LINTEST, LTLTEST, LADTEST, LGRTEST  
 
 IF (ltltest) THEN
   WRITE(NULOUT,*)'TESTVAR_MIX: NSTOP_TLTEST=',nstop_tltest, &
-                       & ' NPHYS_TLTEST=',nphys_tltest
+                           & ' NPHYS_TLTEST=',nphys_tltest
 ENDIF
 
 WRITE(NULOUT,*)'TESTVAR_MIX: LTESTINC=',LTESTINC
@@ -159,7 +161,9 @@ IF (twindepart/=0.0_JPRB) THEN
   WRITE(NULERR,*)'TESTVAR_MIX: WARNING: non zero departure specified'
 ENDIF
 
-ltestadj=.false.
+LTESTADJM=.false.
+LTESTADJH=.false.
+LTESTADJB=.false.
 
 IF (LHOOK) CALL DR_HOOK('TESTVAR_MIX:SETUP_TESTVAR',1,ZHOOK_HANDLE)
 END SUBROUTINE SETUP_TESTVAR

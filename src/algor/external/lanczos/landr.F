@@ -147,7 +147,7 @@ C        ....    W(NQ(4)) becomes working storage from this point on
 C
 C        CALL RITVEC(...,W(LSQ6),W(NQ(4)),W(N1),IERR,MSGLVL)
          iomaster=1
-         LLIOPROC=(KPROC==iomaster)
+         LLIOPROC=(.NOT.LDOBSC .OR. KPROC==iomaster)
          IF (LLIOPROC)
      *   CALL RITVEC(N,J,EV,KAPPA,RNM,RITZ,BND,W(L2),W(L3),W(LSQ6),
      *               W(NQ(4)),W(N1),IERR,MSGLVL)

@@ -10,6 +10,9 @@ SET $kset = 0;
 CREATE VIEW sat_atovs AS
   SELECT seqno  READONLY,         // r/o; MUST BECOME FIRST
          cldcover READONLY,       // r/o; MUST BECOME FIRST
+         avhrr_num_clusters READONLY,
+         avhrr_mean_ir READONLY,
+         avhrr_stddev_ir READONLY,
          predictor[13:16],        // possibly updated
          cldptop[1:3],            // possibly updated
          cldne[1:3],              // possibly updated

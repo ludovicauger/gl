@@ -1,0 +1,63 @@
+---------------------
+Output to stdout was:
+---------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: DEBUG
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stderr log level set to: NOOP
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] InitBuffering: no mpi capabilities available
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadRBCfile_HDR: the xml file was successfully read
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+ Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+ Read_RBC_SPH_from_KVT: reading and comparing RBC SPH-KVT items
+ with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Rayleigh_Brillouin_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Fabry_Perot_MDS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] RBC screening starting
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%P_grid done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%T_grid done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%F_Gridtmp done
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 2 j= 92 k= 33 val= -2.7858749974853786E-18
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 2 j= 92 k= 905 val= -2.7858749974853786E-18
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 4 j= 69 k= 52 val= -1.1246409454180706E-16
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 4 j= 69 k= 886 val= -1.1246409454180706E-16
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 4 j= 126 k= 5 val= -7.737905838522503E-18
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 4 j= 126 k= 933 val= -7.737905838522503E-18
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 6 j= 90 k= 35 val= -2.8231325539494893E-16
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 6 j= 90 k= 903 val= -2.8231325539494893E-16
+ ENDREALACC
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%Spec_Grid_PTF done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%F_FP done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%TA_FP done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%TB_FP done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%Fd done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%RR done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%Fcalib_PTR done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%Nab_PTFd done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] stepping in array Fint_R is inconsistent! positive/negative steps are mixed or a zero step did occur. step= +00000000000000000000 prev_Step= +09223372036854775807
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%Fint_R done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] RBC screening done
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

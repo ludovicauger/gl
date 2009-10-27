@@ -26,7 +26,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !   body table
 !   ----------
 
-    INTEGER(KIND=JPIM), parameter :: bodylen=20
+    INTEGER(KIND=JPIM), parameter :: bodylen=21
 
     character(len=64) , dimension(bodylen) :: bodyname
     INTEGER(KIND=JPIM)           , dimension(bodylen) :: bodyidx
@@ -36,7 +36,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM)                                :: j_press,j_press_rl, j_obsvalue
     INTEGER(KIND=JPIM)                                :: j_aux_1, j_event2, j_ppcode, j_level
     INTEGER(KIND=JPIM)                                :: j_an_depar,j_fg_depar,j_fg_check_1, j_fg_check_2
-    INTEGER(KIND=JPIM)                                :: j_biascorr
+    INTEGER(KIND=JPIM)                                :: j_biascorr, j_nlayer
 
 !   errstat table
 !   -------------
@@ -87,7 +87,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !   scatt_body table
 !   ----------------
 
+#ifdef BOM
+    INTEGER(KIND=JPIM), parameter ::  scatt_bodylen = 13 + 2
+#else
     INTEGER(KIND=JPIM), parameter ::  scatt_bodylen=15
+#endif
     character(len=64) , dimension(scatt_bodylen) :: scatt_bodyname
     INTEGER(KIND=JPIM)         , dimension(scatt_bodylen) :: scatt_bodyidx
     INTEGER(KIND=JPIM)                                    :: m_azimuth, m_incidence, m_Kp, m_invresid

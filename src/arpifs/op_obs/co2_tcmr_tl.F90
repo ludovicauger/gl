@@ -102,7 +102,7 @@ REAL(KIND=JPRB), DIMENSION(NFLEVG) :: ZAK_MODEL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "intavg.intfb.h"
+#include "intavg.h"
 
 DATA ZAK_PRES / &
  &     0.30,    0.38,    0.50,    0.65,    0.80,    1.03,    1.33, &

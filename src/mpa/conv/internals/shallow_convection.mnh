@@ -84,6 +84,7 @@
 !!   Peter Bechtold 15/11/96 replace theta_il by enthalpy
 !!         "        10/12/98 changes for ARPEGE
 !!         "        01/01/02 Apply conservation correction
+!!   F Bouyssel     05/11/08 Modifications for reproductibility
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -145,7 +146,7 @@ REAL, DIMENSION(KLON,KLEV,KCH1), INTENT(INOUT):: PCH1TEN! species conv. tendency
 !
 !*       0.2   Declarations of local fixed memory variables :
 !
-INTEGER  :: ITEST, ICONV, ICONV1    ! number of convective columns
+INTEGER  :: ITEST, ICONV            ! number of convective columns
 INTEGER  :: IIB, IIE                ! horizontal loop bounds
 INTEGER  :: IKB, IKE                ! vertical loop bounds
 INTEGER  :: IKS                     ! vertical dimension
@@ -597,11 +598,6 @@ CALL CONVECT_UPDRAFT_SHAL( ICONV, KLEV,                                     &
 !                   thickness is smaller than 3 km
 !                   -----------------------------------------------------------
 !
-!
-ICONV1 = COUNT(GTRIG1) 
-!
-IF ( ICONV1 > 0 )  THEN
-!
 !*       4.3    Allocate memory for downdraft variables
 !               ---------------------------------------
 !
@@ -710,6 +706,7 @@ IF ( ICONV1 > 0 )  THEN
   DO JK = IKB+1, JKM
     JKP = JK + 1
     DO JI = 1, ICONV
+      IF ( JK <= ICTL(JI) ) THEN
       ZW1 =  ZRVC(JI,JK) + ZRCC(JI,JK) + ZRIC(JI,JK)
       ZWORK2(JI) = ZWORK2(JI) +  ZW1 *          & ! moisture
                                   .5 * (ZPRES(JI,JK-1) - ZPRES(JI,JKP)) / XG
@@ -718,6 +715,7 @@ IF ( ICONV1 > 0 )  THEN
             ( XLSTT + ( XCPV - XCL ) * ( ZTT(JI,JK) - XTT ) ) * ZRIC(JI,JK)
       ZWORK2B(JI) = ZWORK2B(JI) + ZW1 *         & ! energy
                                   .5 * (ZPRES(JI,JK-1) - ZPRES(JI,JKP)) / XG
+      END IF
     END DO
   END DO
 !
@@ -880,8 +878,6 @@ IF ( ICONV1 > 0 )  THEN
     DEALLOCATE( ZCH1C )
     DEALLOCATE( ZWORK3 )
   END IF
-!
-ENDIF
 !
 !    vertical index
 !

@@ -63,7 +63,7 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
  & SPSP     ,SP5SP
 USE YOMSPJB , ONLY : SP7VOR   ,SP7DIV   ,SP7T     ,SP7Q  , SP7O3 , SP7SP
 USE YOMLAP   , ONLY : NASM0    ,MYMS     ,RLAPIN
-USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,LZOWA
+USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,LZOWA   ,LREFINC
 USE YOMVRTL  , ONLY : L801TL
 USE YOMLCZ   , ONLY : LOCNORM  ,COENEWQTERM
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
@@ -87,6 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "stepo.intfb.h"
 #include "stepoad.intfb.h"
 #include "stepotl.intfb.h"
+#include "spnorm.intfb.h"
 
 !     ZFSPALT(.,.,.) : CONTRIBUTION FOR THE COST FUNCTION FROM COSJR 
 
@@ -114,25 +115,57 @@ ZSPQ(:,:)  =SPQ(:,:)
 IF (YO3%LSP)   ZSPO3(:,:)=SPO3(:,:)
 IF (NPSP==1) ZSPSP(:)=SPSP(:)
 
-!                          compute dX - Xfcast - Xref
-!                       This only works at the end of the integration,
-!                       because spvor has not been touched since cnt3tl.
+!                       Check the TL version (or not) for the 801.
 IF (L801TL) THEN
-  SPVOR(:,:)=SP5VOR(:,:)-SP7VOR(:,:)+SPVOR(:,:)
-  SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)+SPDIV(:,:)
-  SPT(:,:)=  SP5T(:,:)-SP7T(:,:)+SPT(:,:)
-  SPQ(:,:)=  SP5Q(:,:)-SP7Q(:,:)+SPQ(:,:)
-  IF (YO3%LSP)   SPO3(:,:)=SP5O3(:,:)-SP7O3(:,:)+SPO3(:,:)
-  IF (NPSP==1) SPSP(:)=SP5SP(:)-SP7SP(:)+SPSP(:)
 
-!                          or, compute X - Xref (works at any time)
-ELSE
-  SPVOR(:,:)=SP5VOR(:,:)-SP7VOR(:,:)
-  SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)
-  SPT(:,:)=  SP5T(:,:)-SP7T(:,:)
-  SPQ(:,:)=  SP5Q(:,:)-SP7Q(:,:)
-  IF (YO3%LSP)   SPO3(:,:)=SP5O3(:,:)-SP7O3(:,:)
-  IF (NPSP==1) SPSP(:)=SP5SP(:)-SP7SP(:)
+!                       Compute dX - Xfcast - Xref
+!                       This only works at the end of the integration,
+!                       because SPVOR (etc.) has not been touched since CNT3TL.
+!                       SPVOR (etc.) contains dX fieldset.
+!                       SP5 contains Xfcast fieldset.
+!                       In case LREFINC = T, SP7 contains a delta fieldset (Xref1 - Xref2)
+!                       In case LREFINC = F, SP7 contains a full fielset Xref
+  IF (LREFINC) THEN
+    SPVOR(:,:) = SP7VOR(:,:) + SPVOR(:,:)
+    SPDIV(:,:) = SP7DIV(:,:) + SPDIV(:,:)
+    SPT(:,:)   = SP7T(:,:)   + SPT(:,:)
+    SPQ(:,:)   = SP7Q(:,:)   + SPQ(:,:)
+    IF (YO3%LSP) SPO3(:,:) = SP7O3(:,:) + SPO3(:,:)
+    IF (NPSP==1) SPSP(:)   = SP7SP(:)   + SPSP(:)
+    WRITE(NULOUT,*) '1---------spnorm  spa7 in spa3'
+    CALL SPNORM(0)
+  ELSE
+    SPVOR(:,:) = SP5VOR(:,:)- SP7VOR(:,:) + SPVOR(:,:)
+    SPDIV(:,:) = SP5DIV(:,:)- SP7DIV(:,:) + SPDIV(:,:)
+    SPT(:,:)   = SP5T(:,:)  - SP7T(:,:)   + SPT(:,:)
+    SPQ(:,:)   = SP5Q(:,:)  - SP7Q(:,:)   + SPQ(:,:)
+    IF (YO3%LSP) SPO3(:,:) = SP5O3(:,:) - SP7O3(:,:) + SPO3(:,:)
+    IF (NPSP==1) SPSP(:)   = SP5SP(:)   - SP7SP(:)   + SPSP(:)
+  ENDIF
+
+
+ELSE                 !  L801TL = F
+!                       Or, compute Xfcast - Xref (works at any time)
+!                       SP5 contains Xfcast fieldset.
+!                       In case LREFINC = T, SP7 contains a delta fieldset (Xref1 - Xref2)
+!                       In case LREFINC = F, SP7 contains a full fielset Xref
+  IF (LREFINC) THEN
+    SPVOR(:,:) = SP7VOR(:,:)
+    SPDIV(:,:) = SP7DIV(:,:)
+    SPT(:,:)   = SP7T(:,:)
+    SPQ(:,:)   = SP7Q(:,:)
+    IF (YO3%LSP) SPO3(:,:) = SP7O3(:,:)
+    IF (NPSP==1) SPSP(:)   = SP7SP(:)
+    WRITE(NULOUT,*) '1---------spnorm  spa7 in spa3'
+    CALL SPNORM(0)
+  ELSE
+    SPVOR(:,:) = SP5VOR(:,:) - SP7VOR(:,:)
+    SPDIV(:,:) = SP5DIV(:,:) - SP7DIV(:,:)
+    SPT(:,:)   = SP5T(:,:)   - SP7T(:,:)
+    SPQ(:,:)   = SP5Q(:,:)   - SP7Q(:,:)
+    IF (YO3%LSP) SPO3(:,:) = SP5O3(:,:) - SP7O3(:,:)
+    IF (NPSP==1) SPSP(:)   = SP5SP(:)   - SP7SP(:)
+  ENDIF
 ENDIF
 
 !                  Mask Operator
@@ -177,7 +210,7 @@ DO JMLOC=1,NUMP
         SPDIV(JLEV,INM)=FALTSEL(ILEV,2)*ZDIV*SPDIV(JLEV,INM)*2.0_JPRB
         FSPALT (JLEV,2,IX)=FSPALT (JLEV,2,IX)+Z
 !               Jr & gradJr, Temperature
-        Z=ZT*ZMET*(SPT(JLEV,INM))**2
+        Z=ZMET*ZT*(SPT(JLEV,INM))**2
         SPT(JLEV,INM)=FALTSEL(ILEV,3)*ZT*SPT(JLEV,INM)*2.0_JPRB
         FSPALT (JLEV,3,IX)=FSPALT (JLEV,3,IX)+Z
 !               Jr & gradJr, Humidity

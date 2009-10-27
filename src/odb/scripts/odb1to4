@@ -24,6 +24,8 @@ if [[ $# -eq 1 ]] ; then
   fi
 fi
 
+mysort=$ODB_FEBINPATH/mysort
+
 dbname=$(basename "$(\ls -C1 *.dd 2>/dev/null | head -1)" .dd)
 if [[ "$dbname" = "" ]] ; then
   echo "***Error: Unable to determine database name"
@@ -80,7 +82,7 @@ xargs_r=$(echo "" | xargs -r 2>/dev/null && echo "xargs -r" || echo "xargs")
 tables=$(\
     (echo "$tables" | perl -pe 's/\s*(\w+)/0 $1\n/g;' ; \
     find [0-9]* -type f -follow | $xargs_r ls -C1s) | \
-    perl -w $sizes | sort -nr +0 | awk '{print $NF}' | perl -pe 's/\n/ /g;')
+    perl -w $sizes | $mysort -nr +0 | awk '{print $NF}' | perl -pe 's/\n/ /g;')
 
 \rm -f $sizes
 
@@ -103,7 +105,7 @@ if [[ $paral -eq 1 ]] ; then
   $cmdfile
 else
   nmaxcmd=$(wc -l $cmdfile)
-  env ODB_PARAL=$paral $ODB_FEBINPATH/fscheduler.x $nmaxcmd $cmdfile
+  env ODB_PARAL=$paral $ODB_FEBINPATH/fscheduler.x $nmaxcmd
 fi
 \rm -f $cmdfile
 

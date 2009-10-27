@@ -259,13 +259,27 @@ if(ierr /= 0)  then
   call bexit(2)
 ENDIF
 
+#ifdef BOM
+
+! BoM synop + ht_pres (7004)
+number_of_variables = 27
+
+! BoM buoy + u10/v10
+if (ksec1(7) == 21) number_of_variables = 7 + 2
+
+! BoM ship + v10/v10 + $trtr
+if (ksec1(7) == 11) number_of_variables = 22 + 3
+
+#else
+
 number_of_variables=26
 
 if(ksec1(7) == 21 .or. ksec1(7) == 22 .or. &
  & ksec1(7) == 23 .or. ksec1(7) == 11 .or. &
  & ksec1(7) == 13 .or. ksec1(7) ==  9 .or. &
  & ksec1(7) == 19                          ) number_of_variables=25 
-       
+
+#endif
 
 call busel(ktdlen,ktdlst,ktdexl,ktdexp,ierr)
 if(ierr /= 0) then
@@ -1876,6 +1890,10 @@ do i=1,ksec3(3)   !  1 to number of subsets
 !          Relative humidity reserved
 !          --------------------------
 
+#ifdef BOM
+! load rh2m
+    case (013003)
+#endif
 
       jobs=jobs+1
       entry_number=entry_number+1
@@ -1909,6 +1927,19 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       call sbyte(irval,ival,skip,width)
 
+#ifdef BOM
+      br=i_013003
+      ival=0
+      if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
+      if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
+      if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
+      if(vals(br+klen) <= 23) ival= 3
+
+      skip=12
+      width=2
+      call sbyte(irval,ival,skip,width)
+#endif
+
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
       if(feedback) then
@@ -1938,12 +1969,22 @@ do i=1,ksec3(3)   !  1 to number of subsets
         if(abs(vals(f_013192)-rvind) > eps) then
            body(jobs,j_obsvalue)=vals(f_013192)/100.
         else
+#ifdef BOM
+           body(jobs,j_obsvalue) = vals(i_013003)
+#else
            body(jobs,j_obsvalue)= -nvind
+#endif
         end if
       else
+#ifdef BOM
+        body(jobs,j_obsvalue) = vals(i_013003)
+#else
         body(jobs,j_obsvalue)=-nvind
+#endif
       end if
+#ifndef BOM
       body(jobs,j_obsvalue)=-nvind
+#endif
       body(jobs,j_ppcode)=ippcode
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
@@ -2511,6 +2552,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
+      ippcode = 1
       if(feedback) then
         if(i_007001 /= 0) then
            if(abs(vals(i_007001)-rvind) > eps) then
@@ -2523,6 +2565,9 @@ do i=1,ksec3(3)   !  1 to number of subsets
         end if
         ippcode=1
       else
+#ifdef BOM
+        body(jobs,j_press) = vals(i_010004)
+#else
         if(i_007001 /= 0) then
           body(jobs,j_press)=vals(i_007001)
           ippcode=1
@@ -2530,6 +2575,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
           body(jobs,j_press)=0.0_JPRB
           ippcode=1
         ENDIF
+#endif
       ENDIF
 
       body(jobs,j_press_rl)=-nvind
@@ -2717,6 +2763,37 @@ do i=1,ksec3(3)   !  1 to number of subsets
         body(jobs,j_rdbflag)=irval
         body(jobs,j_entryno)=entry_number
         if(i_007001 /= 0) then
+#ifdef BOM
+          If (abs(vals(i_007004) - rvind) > eps) Then
+            body(jobs,j_press) = vals(i_007004)
+          End If
+          select case (my_nint(vals(i_007004)))
+            case( 100000 )
+              ippcode = 10
+            case( 92500 )
+              ippcode = 12
+            case( 90000 )
+              ippcode = 9
+            case( 85000 )
+              ippcode = 2
+            case( 70000 )
+              ippcode = 3
+            case( 50000 )
+              ippcode = 11
+            case( 40000 )
+              ippcode = 8
+            case( 30000 )
+              ippcode = 7
+            case( 20000 )
+              ippcode = 6
+            case( 10000 )
+              ippcode = 5
+            case( 5000 )
+              ippcode = 4
+            case default
+              ippcode = nvind
+          end select
+#else
           body(jobs,j_press)=vals(i_010003)
           ippcode=nvind
           if(my_nint(vals(i_010003)) == my_nint( 500*9.80665_JPRB)) ippcode=4
@@ -2724,6 +2801,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
           if(my_nint(vals(i_010003)) == my_nint(2000*9.80665_JPRB)) ippcode=6
           if(my_nint(vals(i_010003)) == my_nint(3000*9.80665_JPRB)) ippcode=7
           if(my_nint(vals(i_010003)) == my_nint(4000*9.80665_JPRB)) ippcode=8
+#endif
         else
           body(jobs,j_press)=0.0_JPRB
           ippcode=0
@@ -3093,7 +3171,11 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       ENDIF
 
+#ifdef BOM
+      Case (10051)
+#else
       if(i_010051 /=0 ) then
+#endif
 
 !             MSL pressure
 !             ------------
@@ -3284,6 +3366,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
            end if
 
 
+#ifndef BOM
 !             Geopotential
 !             -----------
 
@@ -3524,6 +3607,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         ENDIF
 
      END IF
+#endif
 
     case( 010061)
 

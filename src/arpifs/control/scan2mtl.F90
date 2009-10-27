@@ -77,6 +77,7 @@ SUBROUTINE SCAN2MTL(CDCONF)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C.Fischer&Z.Sahlaoui 30-Nov-2003:Allocate G.T1 arrays if not (for GP Sigma_b)
 !        Y.Tremolet    01-Aug-2005 Number sections consistently with SCAN2M
+!        E. Holm   06-07-11 Move NSTEP=0 to CVARGPTL
 !        K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !    -------------------------------------------------------------------
 
@@ -144,7 +145,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "slextpol.intfb.h"
 #include "vec2gp.intfb.h"
 #include "save_test4dinc.intfb.h"
-#include "add_modbias.intfb.h"
 #include "add_modbias_tl.intfb.h"
 
 !    -------------------------------------------------------------------
@@ -181,7 +181,6 @@ ENDIF
 IF(CDCONF(5:5) /= 'L') THEN
   IF( LTRAJGP )THEN
 !             retrieve grid-point trajectory
-    IF (CDCONF(6:6)=='G'.OR.CDCONF(6:6)=='W'.OR.CDCONF(6:6)=='X') NSTEP = 0
     IF (.NOT.ALLOCATED(GMV5)) ALLOCATE (GMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
     IF (.NOT.ALLOCATED(GMV5S)) ALLOCATE (GMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
     IF (.NOT.ALLOCATED(GFL5)) ALLOCATE (GFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
@@ -201,7 +200,7 @@ ENDIF
 
 ! If LSPRT=.t. both Trajectory and model state contain Tv
 IF (LSPRT) THEN
-!$OMP PARALLEL DO PRIVATE(JKGLO,IBL,ICEND)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IBL,ICEND)
   DO JKGLO=1,NGPTOT,NPROMA
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
@@ -265,7 +264,7 @@ IF (CDCONF(6:6) == 'V') THEN
            & GMV5(1,1,1,IBL),GMV5S(1,1,IBL),GFL5(1,1,1,IBL),ZOBBUF5)  
 
           IF (LMODERR.AND.LFGMODERR.AND.NTYPE_MODERR==3) THEN
-            CALL ADD_MODBIAS(ICEND,IBL,JKGLO,ZOBBUF5,GPFGMODERR(1))
+            CALL ADD_MODBIAS_TL(ICEND,IBL,JKGLO,ZOBBUF5,GPFGMODERR(1))
           ENDIF
         ENDIF
 

@@ -1,5 +1,5 @@
-! Library:phys $Id$
-!
+! Library:phys $Id: hlaconds.F90 5126 2007-05-11 16:21:54Z towil $
+
 !options xopt(noeval)
 subroutine hlaconds(                             &
 !     scalars and logicals 
@@ -15,7 +15,7 @@ subroutine hlaconds(                             &
      &              ptotcov,  pomf,    pfrland,  &
      &              pdqdtin,  pdcwdin, pdsvdin,  &
      &              pdtdtin,  pf,      phalf,    &
-     &              dpsdin,                      &
+     &              psdin,                       &
      &              ptendt,   ptendq,  ptendql,  &
      &              ptendsv,                     &
 
@@ -29,7 +29,7 @@ subroutine hlaconds(                             &
  
 !     ======================================================
 !     PURPOSE:
-!
+
 !     Subroutine to compute fluxes or tendencies 
 !     due to condensation and evaporation/sublimation 
 !     processes in the atmosphere. 
@@ -37,17 +37,17 @@ subroutine hlaconds(                             &
 !     implies that soft transitions between convective
 !     and stratiform type of conditions are treated 
 !     by the scheme.
-!
+
 !     METHOD: 
 !     ------------------------------------------------------
 !     The present interface routine is used in the context 
 !     of HIRLAM, but features from the ALADIN implementation
 !     has been retained in order to keep differences small.
-! 
+
 !     The implementation of STRACO in ARPEGE/ALADIN  
 !     environment imposes changes compared to the 
 !     original implementation in HIRLAM. This is due to 
-!
+
 !     i)   application of fluxes instead of tendencies
 !     ii)  use of enthalpy instead of temperature
 !     iii) the order of physical parameterization calls
@@ -58,18 +58,18 @@ subroutine hlaconds(                             &
 !          the output enthalpy flux PDIFCS from ACONDS
 !          (the STRACO scheme) will include enthalpy 
 !          flux.
-!          
+          
 !     Remark:
-!
+
 !     A new pseudo-prognostic array `qampli( , )' is 
 !     stored at the field location `pqva' ("QVA"-pointer)
-!
+
 !     ------------------------------------------------------
 !     AUTHOR: Bent H. Sass, DMI.
-! 
+ 
 !     MODIFICATIONS: 
 !     Original version 2004-09-02.
-!
+
 !     ======================================================
 
 !     1. DECLARATIONS.
@@ -77,9 +77,9 @@ subroutine hlaconds(                             &
 !     1.1 MODULES USED:
 
 use parkind1  ,only : jpim, jprb
-use yhlconst  ,only : pi, rearth, cpair, ccpq
-use yhloption ,only : lhltend, lhlorig 
-use yhlcond   ,only : hdl, ht273,  prbice, dttabl
+use yhlconst  ,only : cpair, ccpq
+use yhloption ,only : lhlorig 
+use yhlcond   ,only : ht273,  prbice, dttabl
 use yomhook   ,only : lhook, dr_hook
 
 !     1.2 OTHER DECLARATIONS:
@@ -138,8 +138,8 @@ real(kind=jprb),   intent(in)    ::  pf(khor,klev)
 !                                    full level pressure (Pa) 
 real(kind=jprb),   intent(in)    ::  phalf(khor,0:klev)
 !                                    half level pressure (Pa)
-!
-real(kind=jprb),   intent(in)    ::  dpsdin(khor) 
+
+real(kind=jprb),   intent(in)    ::  psdin(khor) 
 !                                    surface pressure tendency (Pa/s)
 !                                    (currently set to zero)
 
@@ -279,9 +279,9 @@ integer(kind=jpim)   ::   jl,  jk, jintt
 !     ===================================================================
 !     2.  Transformation of input parameters to further treatment
 !         by subroutines CONDS.
-! 
+
 !     2.1  Basic parameters. 
-!
+
 !     Logical switch "llpupd" defining if stratiform condensation 
 !     is to be done on old (current variables' state (llpupd is false) 
 !     or on preliminary updated state (llpupd is true)  
@@ -291,7 +291,7 @@ integer(kind=jpim)   ::   jl,  jk, jintt
 !     Equivalent model resolution in deg. `pdtheta' 
 !     used for parameterizing scale dependent processes
 !     in the STRACO scheme.
-!
+
 !     Surface pressure and tendency
 !     NB : question mark on zdpsdin =0  
 
@@ -361,16 +361,16 @@ integer(kind=jpim)   ::   jl,  jk, jintt
 !    ==============================================================
 !     3.   Call the main routine 'hlconds' of the STRACO
 !          cloud-and condensation scheme. 
-!
+
 !          Concerning ALADIN implementation: 
-!
+
 !          NB: The output variables pdifcq, pdifcql,pdifcqn, 
 !          'pfccql','pfccqn','pfcsql' and 'pfcsqn'
 !          are all tendencies first  
 !          (kg water/(kg*s))  while 'pdifcs'
 !          is temperature output tendency (layer values due
 !          to convection processes). 
-!
+
 !          For ALADIN the relevant conversions to fluxes are done 
 !          by calling 'tend2flx' separately for each output flux.
 !          For the precipitation fluxes

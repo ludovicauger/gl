@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
 SUBROUTINE CPGTL(&
  !---------------------------------------------------------------------
  ! - INPUT .
@@ -36,7 +39,6 @@ USE YOMSIMPHL, ONLY : LSIMPH
 USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD   
 USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0,YT9,YT5,YT1
 USE YOMTRSL  , ONLY : NTRSLTYPE
-USE OML_MOD
 
 !**** *CPGTL* - Tan. lin. grid point calculations.
 

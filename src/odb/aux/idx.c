@@ -20,7 +20,7 @@
 /* 
    CREATE [UNIQUE|DISTINCT|BITMAP] INDEX idxname 
    ON tblname 
-   [colname(s)|(colname(s))] 
+   [( colname(s) )] 
    [WHERE condition] 
    ; 
 */
@@ -1649,7 +1649,7 @@ ODBc_create_index_prepare(int handle, const void *Info, const void *Infoaux)
       FREE(setvars);
 
       if (sql_query) {
-	retinfo = ODBc_sql_prepare(handle, sql_query);
+	retinfo = ODBc_sql_prepare(handle, sql_query, NULL, 0);
 	FREE(sql_query);
       }
     }
@@ -1812,7 +1812,7 @@ codb_IDXF_create_index(int handle,
       pp->idxtype = idxtype;
 
       if (nrows == 1) {
-	result_t *res = ODBc_get_data(handle, NULL, info1, poolno, 1, nrows, false);
+	result_t *res = ODBc_get_data(handle, NULL, info1, poolno, 1, nrows, false, NULL);
 	nrows = res->d[0][0];
 	res = ODBc_unget_data(res);
       }
@@ -1844,7 +1844,7 @@ codb_IDXF_create_index(int handle,
 	CALLOC(idxset, nsets);
 
 	if (ncols > 0) {
-	  result_t *uniq = ODBc_get_data(handle, NULL, info2, poolno, 1, nsets, true);
+	  result_t *uniq = ODBc_get_data(handle, NULL, info2, poolno, 1, nsets, true, NULL);
 	  if (uniq) {
 	    /* Running#3 : 
 	       if (ncols > 1)
@@ -1853,7 +1853,7 @@ codb_IDXF_create_index(int handle,
   	         SELECT cols,#table FROM table WHERE cond
 	    */
 	    int nres = ODBc_sql_exec(handle, info3, poolno, NULL, NULL);
-	    result_t *res = ODBc_get_data(handle, NULL, info3, poolno, 1, nres, false);
+	    result_t *res = ODBc_get_data(handle, NULL, info3, poolno, 1, nres, false, NULL);
 	    if (res) {
 	      int jcksum = (ncols == 1) ? 0 : ncols;
 	      int jrowid = jcksum + 1;
@@ -1987,7 +1987,7 @@ codb_IDXF_create_index(int handle,
 	else { /* ncols == 0 --> just one idxset */
 	  /* Running#3 : SELECT #table FROM table WHERE cond */
 	  int ndata = ODBc_sql_exec(handle, info3, poolno, NULL, NULL);
-	  result_t *res = ODBc_get_data(handle, NULL, info3, poolno, 1, ndata, false);
+	  result_t *res = ODBc_get_data(handle, NULL, info3, poolno, 1, ndata, false, NULL);
 	  if (res) {
 	    int j, nr = res->nrows_out;
 	    unsigned int *idxdata;

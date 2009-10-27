@@ -3,10 +3,10 @@ program Test_LUT_RayCalib_handling
   !     Test routine to read ILIAD tables of Rayleigh channel A and B counts.
   !     Input files are binary files generated in
   !
-  !	    /nobackup_1/users/marseill/dwl/L2B/files_Alain/iliadtables
+  !          /nobackup_1/users/marseill/dwl/L2B/files_Alain/iliadtables
   !
-  !	Next, tables are interpolated to the actual temperature and pressure
-  !	(in practice obtained from the Auxiliary Meteorological data)
+  !     Next, tables are interpolated to the actual temperature and pressure
+  !     (in practice obtained from the Auxiliary Meteorological data)
 
   ! Modifications:
   !   30-Jun-2006  D. Tan       Null use of ParKind1 module

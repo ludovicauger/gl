@@ -213,7 +213,6 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_9',0_jpim,ZHOOK_HANDLE)
 
        End Do 
 
-!     else if(chanx>=coef%watervapourint(1,3).and.chanx<=1999.75)then
      else if(chanx>=1995.00.and.chanx<=1999.75)then
 
        Do lev=1,nlevels
@@ -567,6 +566,25 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_9',0_jpim,ZHOOK_HANDLE)
               & coef%co2(lev,chan,11) * predictors % co2(13,lev,prof) + &
               & coef%co2(lev,chan,12) * predictors % co2(14,lev,prof) + &
               & coef%co2(lev,chan,13) * predictors % co2(15,lev,prof)
+
+           opticaldepth(lev,j)= opticaldepth(lev,j) + t1 + t2
+          End Do
+
+        else if(chanx>=690.5.and.chanx<=1100)then
+
+          Do lev=1,nlevels
+           t1= &
+              & coef%co2(lev,chan,1) * predictors % co2(1,lev,prof)    + &
+              & coef%co2(lev,chan,2) * predictors % co2(2,lev,prof)    + &
+              & coef%co2(lev,chan,3) * predictors % co2(5,lev,prof)    * &
+                                       predictors % co2(6,lev,prof)**2 + &
+              & coef%co2(lev,chan,4) * predictors % co2(3,lev,prof)**2
+           t2= &
+              & coef%co2(lev,chan,5) * predictors % co2(5,lev,prof)    + &
+              & coef%co2(lev,chan,6) * predictors % co2(6,lev,prof)**2 + &
+              & coef%co2(lev,chan,7) * predictors % co2(7,lev,prof)**2 + &
+              & coef%co2(lev,chan,8) * predictors % co2(8,lev,prof)    + &
+              & coef%co2(lev,chan,9) * predictors % co2(9,lev,prof)
 
            opticaldepth(lev,j)= opticaldepth(lev,j) + t1 + t2
           End Do

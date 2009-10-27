@@ -70,7 +70,7 @@ ODBScatterPutBits(int k1, int k2, const int *Index, void *Var, const double d[],
   if (P->Var.d != Ptr || !Ptr || P->Var.dlen < Count) { \
     fprintf(stderr,\
     "***Error in CopyGet_TABLE(%s, col#%d, @%s, d=0x%x, LdimD=%d, var=%s, Ptr=0x%x," \
-    " Var.d=0x%x, dlen=%d, Count=%d, type=(0x%x,%s)\n", \
+    " Var.d=0x%x, dlen=%d, Count=%d, type=(0x%x,%s))\n", \
     #Dbase, Num, #Table, D, LdimD, P->Var.name, Ptr, P->Var.d, P->Var.dlen, \
     Count, DataType, #Type); RAISE(SIGABRT); \
   } \
@@ -87,7 +87,7 @@ ODBScatterPutBits(int k1, int k2, const int *Index, void *Var, const double d[],
   if (P->Var.d + Offset != Ptr || !Ptr || P->Var.nalloc < Count) { \
     fprintf(stderr,\
     "***Error in CopyPut_TABLE(%s, col#%d, @%s, d=0x%x, LdimD=%d, var=%s, Ptr=0x%x," \
-    " Var.d+%d=0x%x, nalloc=%d, Count=%d, type=(0x%x,%s)\n", \
+    " Var.d+%d=0x%x, nalloc=%d, Count=%d, type=(0x%x,%s))\n", \
     #Dbase, Num, #Table, D, LdimD, P->Var.name, Ptr, Offset, P->Var.d + Offset, P->Var.nalloc, \
     Count, DataType, #Type); RAISE(SIGABRT); \
   } \
@@ -121,7 +121,7 @@ ODBScatterPutBits(int k1, int k2, const int *Index, void *Var, const double d[],
     if (P->T_##Table->Var.d != Ptr || !Ptr || out_of_range > 0) { \
       fprintf(stderr,\
       "***Error in GatherGet_VIEW(%s, col#%d, %s, d=0x%x, LdimD=%d, var=%s@%s, Ptr=0x%x, " \
-      "Var.d=0x%x, Var.dlen=%d, ncount=%d, low=%d, high=%d, out_of_range=%d, use_index=%d, row_offset=%d\n", \
+      "Var.d=0x%x, Var.dlen=%d, ncount=%d, low=%d, high=%d, out_of_range=%d, use_index=%d, row_offset=%d)\n", \
       #Dbase, Num, #View, D, LdimD, #Var, #Table, Ptr, \
       P->T_##Table->Var.d, P->T_##Table->Var.dlen, ncount, \
       low, high, out_of_range, use_index, row_offset); \
@@ -176,7 +176,7 @@ ODBScatterPutBits(int k1, int k2, const int *Index, void *Var, const double d[],
     if (P->T_##Table->Var.d != Ptr || !Ptr || out_of_range > 0) { \
       fprintf(stderr,\
       "***Error in ScatterPut_VIEW(%s, col#%d, %s, d=0x%x, LdimD=%d, var=%s@%s, Ptr=0x%x, " \
-      "Var.d=0x%x, Var.dlen=%d, ncount=%d, low=%d, high=%d, out_of_range=%d\n", \
+      "Var.d=0x%x, Var.dlen=%d, ncount=%d, low=%d, high=%d, out_of_range=%d)\n", \
       #Dbase, Num, #View, D, LdimD, #Var, #Table, Ptr, \
       P->T_##Table->Var.d, P->T_##Table->Var.dlen, ncount, \
       low, high, out_of_range); \
@@ -248,7 +248,7 @@ ODBScatterPutBits(int k1, int k2, const int *Index, void *Var, const double d[],
 extern Type *Dbase##_unpack_##FType(const uint pd[], \
 				    const int pdlen, int *dlen, int *method_used, uint datatype); \
 extern uint *Dbase##_pack_##FType(const Type d[], \
-				  const int dlen, int *method, int *pdlen);
+				  const int dlen, int *method, int *pdlen, Bool avoid_copy);
 #else
 #define DS_DummyPacks(Dbase, FType, Type) \
 PUBLIC Type \
@@ -264,7 +264,7 @@ PUBLIC Type \
 } \
 PUBLIC uint \
 *Dbase##_pack_##FType(const Type d[], \
-		      const int dlen, int *method, int *pdlen) \
+		      const int dlen, int *method, int *pdlen, Bool avoid_copy) \
 { \
   *pdlen = -1; \
   fprintf(stderr,\
@@ -366,7 +366,7 @@ PUBLIC Packed_DS *Dbase##_DoPackDS_##Type(DeclareDS(Type, *Pvar)) \
       int packing_method_was = Pvar->pmethod; /* Record the packing method used */ \
       /* Set packing method back to the original, derived from datatype (unless overridden) */ \
       Pvar->pmethod = pmethod_from_datatype_override; \
-      Pvar->pd = pd = Dbase##_pack_##FType(d, Pvar->dlen, &Pvar->pmethod, &pdlen); /* Re-pack */ \
+      Pvar->pd = pd = Dbase##_pack_##FType(d, Pvar->dlen, &Pvar->pmethod, &pdlen, false); /* Re-pack */ \
       ODB_packing_trace(2, \
 			Pvar->type, Pvar->name, Pvar->table, \
 			packing_method_was, pmethod_from_datatype_override, \
@@ -385,7 +385,7 @@ PUBLIC Packed_DS *Dbase##_DoPackDS_##Type(DeclareDS(Type, *Pvar)) \
         int prtmsg, threshold; \
         double factor; \
         ODB_packing_setup(&prtmsg, &threshold, &factor); \
-        Pvar->pd = pd = Dbase##_pack_##FType(Pvar->d, Pvar->dlen, &Pvar->pmethod, &pdlen); \
+        Pvar->pd = pd = Dbase##_pack_##FType(Pvar->d, Pvar->dlen, &Pvar->pmethod, &pdlen, false); \
         ODB_packing_trace(1, \
 	  		  Pvar->type, Pvar->name, Pvar->table, \
 		  	  Pvar->pmethod, Pvar->pmethod_from_datatype, \

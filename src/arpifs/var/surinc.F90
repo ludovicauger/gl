@@ -47,6 +47,9 @@ SUBROUTINE SURINC
 !        A. Peuch  :   00-08-21 Introduction of LO3FILT,O3NLMINO3 and O3NLCURV
 !        Y. Tremolet:  03-01-13 Clean-up
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        E. Holm   :   09-04-01 Changed to QNLMINQ=1E-8, QNLCURV=2E+7 which
+!                               better reflects the model forecast limit 1E-8
+!                               set in qnegat.F90.
 !     --------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -70,8 +73,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
 IF (LHOOK) CALL DR_HOOK('SURINC',0,ZHOOK_HANDLE)
-QNLMINQ=1.0E-7_JPRB
-QNLCURV=2.0E+6_JPRB
+QNLMINQ=1.0E-8_JPRB
+QNLCURV=2.0E+7_JPRB
 
 !        1.2 Modify default values according to LECMWF
 

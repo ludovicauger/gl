@@ -46,6 +46,7 @@ Subroutine rttov_calcemis_mw ( &
   !  1.4       14/10/2005  Bug fix to wind10_direction calculation (J Cameron)
   !  1.5       31/01/2007  Removed polarisation (R Saunders)
   !  1.6       14/03/2007  Added abs to windratio (earlier bugfix   never implemented) RS
+  !  1.7       08/10/2008  Fixed adjoint/k bug for v < 0.0001; tidied (A Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -93,6 +94,8 @@ USE PARKIND1  ,ONLY : JPRB
 #include "rttov_errorreport.h"
 
   !local constants:
+  Real(Kind=jprb), Parameter :: windscale = 999999.0_JPRB
+  Real(Kind=jprb), Parameter :: windlimit = 0.0001_JPRB
   Real(Kind=jprb), Parameter :: quadcof(4,2) = Reshape( &
         & (/ 0.0_JPRB, 1.0_JPRB, 1.0_JPRB, 2.0_JPRB, &
         & 1.0_JPRB, -1.0_JPRB, 1.0_JPRB, -1.0_JPRB  /), (/4,2/) ) 
@@ -228,12 +231,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',0_jpim,ZHOOK_HANDLE)
         if (prof % s2m % u >= 0.0_JPRB .AND. prof % s2m % v < 0.0_JPRB) iquadrant=2
         if (prof % s2m % u < 0.0_JPRB .AND. prof % s2m % v >= 0.0_JPRB) iquadrant=4
         if (prof % s2m % u < 0.0_JPRB .AND. prof % s2m % v < 0.0_JPRB) iquadrant=3
-        if (abs(prof % s2m % v) >= 0.0001_JPRB) then
+        if (abs(prof % s2m % v) >= windlimit) then
 	   windratio=prof % s2m % u/prof % s2m % v
         else
 	   windratio=0.0
-	   if (abs(prof % s2m % u) > 0.0001_JPRB) then
-	      windratio=999999.0*prof % s2m % u
+	   if (abs(prof % s2m % u) > windlimit) then
+	      windratio=windscale*prof % s2m % u
 	   endif
 	endif
 	windangle=atan(abs(windratio))
@@ -275,8 +278,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',0_jpim,ZHOOK_HANDLE)
         sigma        = 2.906_JPRB + 0.09437_JPRB * tcelsius
         perm_imag3   = sigma / (2.0_JPRB * c(20) * perm_free * freq_ghz)
         perm_Real    = perm_real1 + perm_real2 + einf
-!        perm_imag    = perm_imag1 + perm_imag2 + perm_imag3
-        perm_imag    = perm_imag1 + perm_imag2
+        perm_imag    = perm_imag1 + perm_imag2 + perm_imag3
         permittivity = Cmplx(perm_Real,perm_imag,jprb)
 
         !-------------------------------------------------------------

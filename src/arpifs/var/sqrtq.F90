@@ -37,13 +37,14 @@ IF (LHOOK) CALL DR_HOOK('SQRTQ',0,ZHOOK_HANDLE)
 ! Normalisation of model errors (see jgnrsi)
 DO jf=1,YDSPERR%ns2d
   DO js=1,YDSPERR%nspec2
-    YDSPERR%SP2D(js,jf) = YDSPERR%SP2D(js,jf) / ERRMODMN%V2D(jf)
+    YDSPERR%SP2D(js,jf) = YDSPERR%SP2D(js,jf) * ERRMODMN%V2DINV(jf)
   ENDDO
 ENDDO
+
 DO jf=1,YDSPERR%ns3d
   DO js=1,YDSPERR%nspec2
     DO jl=1,YDSPERR%nflevl
-      YDSPERR%SP3D(jl,js,jf) = YDSPERR%SP3D(jl,js,jf) / ERRMODMN%V3D(jl,jf)
+      YDSPERR%SP3D(jl,js,jf) = YDSPERR%SP3D(jl,js,jf) * ERRMODMN%V3DINV(jl,jf)
     ENDDO
   ENDDO
 ENDDO
@@ -53,6 +54,21 @@ IF (LJQHCOR) CALL JQHCOR(YDSPERR)
 
 ! Multiply by vertical correlations
 IF (LJQVCOR) CALL JQVCOR(YDSPERR, ERRVCOR)
+
+! Restrict vertical extent of model error
+DO jf=1,YDSPERR%ns2d
+  DO js=1,YDSPERR%nspec2
+    YDSPERR%SP2D(js,jf) = ERRMODMN%VSURF * YDSPERR%SP2D(js,jf)
+  ENDDO
+ENDDO
+
+DO jf=1,YDSPERR%ns3d
+  DO js=1,YDSPERR%nspec2
+    DO jl=1,YDSPERR%nflevl
+      YDSPERR%SP3D(jl,js,jf) = ERRMODMN%VALPHA(jl) * YDSPERR%SP3D(jl,js,jf)
+    ENDDO
+  ENDDO
+ENDDO
 
 CALL SPEC_IMZERO(YDSPERR)
 

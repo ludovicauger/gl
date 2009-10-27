@@ -26,42 +26,79 @@ module L1B_GWD_ADS
   !                             Rayl_ch_tot_zero_wind_corr from IntAl to FAdoxy
   !                             and implemented a workaround to allow reading 
   !                             the old format for now.
+  !      07-Nov-2008 J. de Kloe updated to Dorits L1B product version 5.00
+  !      27-Nov-2008 Ch Desportes REALACC for bin thickness
+  !      28-Nov-2008 J. de Kloe added a few more pairs of REALACC commands
+  !                             for consistency
+  !      06-Jan-2008 J. de Kloe make some default int (which may be 8 bytes)
+  !                             to 4 byte int conversions explicit
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: i8_, real2txt
   USE DataSetDescriptor, only: DSD_type
-  USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime, InitDateTime,  &
-                              read_DateTime_from_bin_file, &
-                              read_IntAl_from_bin_file, IntAl, missing_indicator_IntAl, &
-                              read_IntAuc_from_bin_file, IntAuc, missing_indicator_IntAuc, &
-                              read_FAdoxy_from_bin_file, FAdoxy, missing_indicator_FAdoxy, &
-                              int2txt, maxlen_DateTime_KVT
-  USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer, read_logical1_from_bin_file
-  USE ErrorHandler, only: no_error, error_programming, error_allocate, error_reading_file
+  USE EE_CFI_Datatypes, only: DateTimeType, Construct_KVT_DateTime, &
+       InitDateTime,  read_DateTime_from_bin_file, &
+       read_IntAl_from_bin_file, IntAl, missing_indicator_IntAl, &
+       read_IntAuc_from_bin_file, IntAuc, missing_indicator_IntAuc, &
+       read_FAdoxy_from_bin_file, FAdoxy, missing_indicator_FAdoxy, &
+       int2txt, maxlen_DateTime_KVT, c_bytelen_IntAuc, c_bytelen_FAdoxy, &
+       read_Boolean_from_bin_file, c_bytelen_Bool, c_bytelen_DateTime
+  USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer
+  USE ErrorHandler, only: no_error, error_programming, &
+                          error_allocate, error_reading_file
   !  #]
   !  #[ type definitions
   implicit none
+
+  ! this type was introduced in file version 5.00
+  TYPE Ground_Bin_Properties_Type ! see sec.2.5.3, table 3-77, of L1B_iodd 5.0
+     integer(IntAuc) :: Ground_Bin_Num
+     real(FAdoxy)    :: Offset_DEM_Bin ! [m]
+     real(FAdoxy)    :: DEM_Weight     ! [no unit]
+     real(FAdoxy)    :: SNR_Weight     ! [no unit]
+     real(FAdoxy)    :: FWHM_Weight    ! [no unit]
+  END TYPE Ground_Bin_Properties_Type
+
+  ! this type was introduced in file version 5.00
+  TYPE Common_Meas_GWD_Type
+     logical           :: Water_Surface
+     logical           :: Ground_Wind_Detected
+     TYPE(Ground_Bin_Properties_Type), &
+          dimension(5) :: Ground_Bin_Properties
+     real(FAdoxy)      :: Ground_Bin_Thickness_Above_DEM
+     !                    1234567890123456789012345678901
+  END TYPE Common_Meas_GWD_Type
+
+  TYPE Meas_GWD_Type ! see sec.2.5.3, table 3-73/3-75, of L1B_iodd 5.0
+     ! These first 6 items are the old definition,
+     ! and are kept for now to maintain compatibility with pre 5.00 files
+     !
+     ! Mie part
+     logical         :: Mie_grnd_wind_detected
+     integer(IntAuc) :: Mie_grnd_bin_number
+     real(FAdoxy)    :: Mie_grnd_bin_thick_ab_DEM ! [m]
+     ! Rayleigh part
+     logical         :: Rayleigh_grnd_wind_detected
+     integer(IntAuc) :: Rayleigh_grnd_bin_number
+     real(FAdoxy)    :: Rayleigh_grnd_bin_thick_ab_DEM ! [m]
+     !                  1234567890123456789012345678901
+     !
+     ! The following 2 items form the new definition of the structure
+     !
+     TYPE(Common_Meas_GWD_Type) :: Mie_Meas_GWD
+     TYPE(Common_Meas_GWD_Type) :: Rayleigh_Meas_GWD
+     !
+  END TYPE Meas_GWD_Type
 
   TYPE Validation_Criteria_type ! see sec. 6.3.3, table 6-13, of L1B_iodd
      integer(IntAuc) :: min_n_Mie_grnd_echo_meas_bins
      integer(IntAuc) :: min_n_Rayl_grnd_echo_meas_bins
      integer(IntAuc) :: nr_of_Mie_ground_bins
      integer(IntAuc) :: nr_of_Rayleigh_ground_bins
-     !              1234567890123456789012345678901
+     ! spare of 8 bytes
+     !                  1234567890123456789012345678901
   END TYPE Validation_Criteria_type
-
-  TYPE Meas_GWD_type
-     ! Mie part
-     logical         :: Mie_grnd_wind_detected
-     integer(IntAuc) :: Mie_grnd_bin_number
-     real(FAdoxy)    :: Mie_grnd_bin_thick_ab_DEM
-     ! Rayleigh part
-     logical         :: Rayleigh_grnd_wind_detected
-     integer(IntAuc) :: Rayleigh_grnd_bin_number
-     real(FAdoxy)    :: Rayleigh_grnd_bin_thick_ab_DEM
-     !              1234567890123456789012345678901
-  END TYPE Meas_GWD_type
 
   TYPE L1B_GWD_ADS_type ! see sec. 6.3.3, table 6-12, of L1B_iodd
      type(DateTimeType) :: start_of_obs_datetime           ! UTC
@@ -77,20 +114,227 @@ module L1B_GWD_ADS
      TYPE(Meas_GWD_type), dimension(:), pointer :: Meas_GWD
      real(FAdoxy)       :: Mie_grnd_corr_wght_factor       ! [no unit]
      real(FAdoxy)       :: Rayleigh_grnd_corr_wght_factor  ! [no unit]
-     ! should these next 2 not have [m/s] as unit?
-     real(FAdoxy)       :: Mie_ch_tot_zero_wind_corr       ! [no unit]
-     real(FAdoxy)       :: Rayl_ch_tot_zero_wind_corr      ! [no unit
+
+     ! these next 5 elements have been added in v5.00
+                          !1234567890123456789012345678901
+     real(FAdoxy)       :: Rayl_Corr_With_Mie_Wght_Factor  ! [no unit]
+     real(FAdoxy)       :: Mie_Harmonic_Corr_Factor        ! [no unit]
+     real(FAdoxy)       :: Rayl_Harmonic_Corr_Factor       ! [no unit]
+     real(FAdoxy)       :: Rayl_Corr_With_MH_Wght_Factor   ! [no unit]
+     real(FAdoxy)       :: Mie_Rayl_Correction_Offset      ! [?m/s?]
+
+     ! NOTE: the order of these last 4 elements has been changed
+     !       by Dorit in her L1B v5.0 file format:
      real(FAdoxy)       :: HBE_Mie_grnd_corr_vel           ! [m/s]
      real(FAdoxy)       :: HBE_Rayl_grnd_corr_vel          ! [m/s]
+     real(FAdoxy)       :: Mie_ch_tot_zero_wind_corr       ! [m/s]
+     real(FAdoxy)       :: Rayl_ch_tot_zero_wind_corr      ! [m/s]
      ! spare_1 (16 bytes)
      !                     1234567890123456789012345678901
   END TYPE L1B_GWD_ADS_type
    !  #]
 contains
   !---------------------------------------------------------------------
+  subroutine Init_Ground_Bin_Properties(Ground_Bin_Properties)
+    !  #[
+    TYPE(Ground_Bin_Properties_Type), intent(out) :: Ground_Bin_Properties
+
+    Ground_Bin_Properties%Ground_Bin_Num = missing_indicator_IntAuc
+    Ground_Bin_Properties%Offset_DEM_Bin = missing_indicator_FAdoxy
+    Ground_Bin_Properties%DEM_Weight     = missing_indicator_FAdoxy
+    Ground_Bin_Properties%SNR_Weight     = missing_indicator_FAdoxy
+    Ground_Bin_Properties%FWHM_Weight    = missing_indicator_FAdoxy
+
+  end subroutine Init_Ground_Bin_Properties
+    !  #]
+  subroutine Print_Ground_Bin_Properties(Ground_Bin_Properties)
+    !  #[
+    TYPE(Ground_Bin_Properties_Type), intent(in) :: Ground_Bin_Properties
+
+    ! local variable
+    character(len=13) :: txt
+
+    txt = int2txt(Ground_Bin_Properties%Ground_Bin_Num,int_type="IntAuc")
+    print *,"...%Ground_Bin_Num  = ",txt
+
+    print *,"REALACC(12)"
+
+    txt = real2txt(Ground_Bin_Properties%Offset_DEM_Bin)
+    print *,"...%Offset_DEM_Bin  = ",txt
+ 
+    txt = real2txt(Ground_Bin_Properties%DEM_Weight)
+    print *,"...%DEM_Weight      = ",txt
+
+    txt = real2txt(Ground_Bin_Properties%SNR_Weight)
+    print *,"...%SNR_Weight      = ",txt
+
+    txt = real2txt(Ground_Bin_Properties%FWHM_Weight)
+    print *,"...%FWHM_Weight     = ",txt
+
+    print *,"ENDREALACC"
+
+  end subroutine Print_Ground_Bin_Properties
+    !  #]
+  subroutine Read_Ground_Bin_Properties(fileunit,Ground_Bin_Properties,&
+                                        error_flag)
+    !  #[
+    integer, intent(in)  :: fileunit   ! input
+    TYPE(Ground_Bin_Properties_Type), &
+             intent(out) :: Ground_Bin_Properties
+    integer, intent(out) :: error_flag ! result
+
+    ! local parameters
+    integer(IntAuc) :: value_IntAuc
+    real(FAdoxy)    :: value_FAdoxy
+  
+    error_flag = no_error
+
+    ! read Ground_Bin_Properties%Ground_Bin_Num
+    call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
+    IF (error_flag .ne. no_error) return
+    Ground_Bin_Properties%Ground_Bin_Num = value_IntAuc
+
+    ! read Ground_Bin_Properties%Offset_DEM_Bin
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Ground_Bin_Properties%Offset_DEM_Bin = value_FAdoxy
+
+    ! read Ground_Bin_Properties%DEM_Weight
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Ground_Bin_Properties%DEM_Weight = value_FAdoxy
+
+    ! read Ground_Bin_Properties%SNR_Weight
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Ground_Bin_Properties%SNR_Weight = value_FAdoxy
+
+    ! read Ground_Bin_Properties%FWHM_Weight
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Ground_Bin_Properties%FWHM_Weight = value_FAdoxy
+
+  end subroutine Read_Ground_Bin_Properties
+    !  #]
+  function Get_ByteSize_Ground_Bin_Prop() result(c_bytesize)
+    !  #[
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_IntAuc +&
+                 c_bytelen_FAdoxy*4  ! 5 items in total
+
+    ! typical sizes
+    ! memory size = 2+8*4 = 34 bytes
+    ! file   size = 1+8*4 = 33 bytes
+    
+  end function Get_ByteSize_Ground_Bin_Prop
+    !  #]
+  !---------------------------------------------------------------------
+  subroutine Init_Common_Meas_GWD(Common_Meas_GWD)
+    !  #[
+    TYPE(Common_Meas_GWD_Type), intent(out) :: Common_Meas_GWD
+
+    ! local variable
+    integer :: n
+
+    Common_Meas_GWD%Water_Surface        = .false.
+    Common_Meas_GWD%Ground_Wind_Detected = .false.
+    do n=1,size(Common_Meas_GWD%Ground_Bin_Properties)
+       call Init_Ground_Bin_Properties(&
+                    Common_Meas_GWD%Ground_Bin_Properties(n))
+    end do
+    Common_Meas_GWD%Ground_Bin_Thickness_Above_DEM = missing_indicator_FAdoxy
+
+  end subroutine Init_Common_Meas_GWD
+    !  #]
+  subroutine Print_Common_Meas_GWD(Common_Meas_GWD)
+    !  #[
+    TYPE(Common_Meas_GWD_type), intent(in) :: Common_Meas_GWD
+
+    ! local variables
+    integer :: n
+    
+    print *,"...%Water_Surface                   = ",&
+         Common_Meas_GWD%Water_Surface
+    print *,"...%Ground_Wind_Detected            = ",&
+         Common_Meas_GWD%Ground_Wind_Detected
+    
+    do n=1,size(Common_Meas_GWD%Ground_Bin_Properties)
+       print *,"...%Ground_Bin_Properties(",n,")%..."
+       call Print_Ground_Bin_Properties(&
+                 Common_Meas_GWD%Ground_Bin_Properties(n))
+    end do
+
+    print *,"REALACC(12)"
+    
+    print *,"...%Ground_Bin_Thickness_Above_DEM  = ",&
+         Common_Meas_GWD%Ground_Bin_Thickness_Above_DEM
+
+    print *,"ENDREALACC"
+    
+  end subroutine Print_Common_Meas_GWD
+  !  #]
+  subroutine Read_Common_Meas_GWD(fileunit,Common_Meas_GWD,error_flag)
+    !  #[
+    integer, intent(in)  :: fileunit   ! input
+    TYPE(Common_Meas_GWD_type), &
+             intent(out) :: Common_Meas_GWD   ! result
+    integer, intent(out) :: error_flag ! result
+
+    ! local parameters
+    logical         :: value_l
+    real(FAdoxy)    :: value_FAdoxy
+    integer         :: n
+ 
+    error_flag = no_error
+
+    ! read Common_Meas_GWD%Water_Surface
+    call read_Boolean_from_bin_file(fileunit,value_l,error_flag)
+    IF (error_flag .ne. no_error) return
+    Common_Meas_GWD%Water_Surface = value_l
+    
+    ! read Common_Meas_GWD%Ground_Wind_Detected
+    call read_Boolean_from_bin_file(fileunit,value_l,error_flag)
+    IF (error_flag .ne. no_error) return
+    Common_Meas_GWD%Ground_Wind_Detected = value_l
+    
+    do n=1,size(Common_Meas_GWD%Ground_Bin_Properties)
+       call Read_Ground_Bin_Properties(fileunit,&
+                 Common_Meas_GWD%Ground_Bin_Properties(n),error_flag)
+       IF (error_flag .ne. no_error) return
+    end do
+    
+    ! read Common_Meas_GWD%Ground_Bin_Thickness_Above_DEM
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Common_Meas_GWD%Ground_Bin_Thickness_Above_DEM = value_FAdoxy
+    
+  end subroutine Read_Common_Meas_GWD
+    !  #]
+  function Get_ByteSize_Common_Meas_GWD(Common_Meas_GWD) &
+                                 result(c_bytesize)
+    !  #[
+    TYPE(Common_Meas_GWD_type), &
+         intent(in) :: Common_Meas_GWD ! input
+    integer(IntAl)  :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_Bool*2 + &
+                 Get_ByteSize_Ground_Bin_Prop()*&
+                 int(size(Common_Meas_GWD%Ground_Bin_Properties),IntAl)+ &
+                 c_bytelen_FAdoxy   ! 3 items and 5 structs
+    ! typical sizes
+    ! memory size = 4*2+34*5+8 = 186 bytes
+    ! file   size = 1*2+33*5+8 = 175
+
+  end function Get_ByteSize_Common_Meas_GWD
+    !  #]
+  !---------------------------------------------------------------------
   subroutine Init_Meas_GWD(Meas_GWD)
     !  #[
     TYPE(Meas_GWD_type), intent(out) :: Meas_GWD
+
+    ! old items
+
     ! Mie part
     Meas_GWD%Mie_grnd_wind_detected    = .false.
     Meas_GWD%Mie_grnd_bin_number       = missing_indicator_IntAuc
@@ -100,90 +344,250 @@ contains
     Meas_GWD%Rayleigh_grnd_bin_number       = missing_indicator_IntAuc
     Meas_GWD%Rayleigh_grnd_bin_thick_ab_DEM = missing_indicator_FAdoxy
 
+    ! new items
+    call Init_Common_Meas_GWD(Meas_GWD%Mie_Meas_GWD)
+    call Init_Common_Meas_GWD(Meas_GWD%Rayleigh_Meas_GWD)
+
   end subroutine Init_Meas_GWD
     !  #]
-  subroutine Print_Meas_GWD(Meas_GWD)
+  subroutine Print_Meas_GWD(Meas_GWD,workaround_pre_5_00)
     !  #[
     TYPE(Meas_GWD_type), intent(in) :: Meas_GWD
+    logical,             intent(in) :: workaround_pre_5_00
+
+    ! local variables
+    character(len=13) :: txt
+ 
+    if (workaround_pre_5_00) then
+       ! old items 
+       
+       ! Mie part
+       print *,"...%Mie_grnd_wind_detected          = ",&
+            Meas_GWD%Mie_grnd_wind_detected
+       txt = int2txt(Meas_GWD%Mie_grnd_bin_number,int_type="IntAuc")
+       print *,"...%Mie_grnd_bin_number             = ",txt
+
+       print *,"REALACC(12)"
+       txt = real2txt(Meas_GWD%Mie_grnd_bin_thick_ab_DEM)
+       print *,"...%Mie_grnd_bin_thick_ab_DEM       = ",txt
+       print *,"ENDREALACC"
+
+       ! Rayleigh part
+       print *,"...%Rayleigh_grnd_wind_detected     = ",&
+            Meas_GWD%Rayleigh_grnd_wind_detected
+       txt = int2txt(Meas_GWD%Rayleigh_grnd_bin_number,int_type="IntAuc")
+       print *,"...%Rayleigh_grnd_bin_number        = ",txt
+
+       print *,"REALACC(12)"
+       txt = real2txt(Meas_GWD%Rayleigh_grnd_bin_thick_ab_DEM)
+       print *,"...%Rayleigh_grnd_bin_thick_ab_DEM  = ",txt
+       print *,"ENDREALACC"
+
+    else
+       ! new items
+
+       print *,"...%Mie_Meas_GWD"
+       call Print_Common_Meas_GWD(Meas_GWD%Mie_Meas_GWD)
+
+       print *,"...%Rayleigh_Meas_GWD"
+       call Print_Common_Meas_GWD(Meas_GWD%Rayleigh_Meas_GWD)
+
+    end if
+
+  end subroutine Print_Meas_GWD
+    !  #]
+  subroutine Read_Meas_GWD(fileunit,Meas_GWD,&
+                           workaround_pre_5_00,error_flag)
+    !  #[
+    integer,             intent(in)  :: fileunit   ! input
+    TYPE(Meas_GWD_type), intent(out) :: Meas_GWD   ! result
+    logical,             intent(in)  :: workaround_pre_5_00
+    integer,             intent(out) :: error_flag ! result
+
+    ! local parameters
+    logical         :: value_l
+    integer(IntAuc) :: value_IntAuc
+    real(FAdoxy)    :: value_FAdoxy
+ 
+    error_flag = no_error
+
+    if (workaround_pre_5_00) then
+       ! old items
+
+       ! read Mie_grnd_wind_detected
+       call read_Boolean_from_bin_file(fileunit,value_l,error_flag)
+       IF (error_flag .ne. no_error) THEN
+          print *,"element: Meas_GWD%Mie_grnd_wind_detected"
+          return
+       END IF
+!       IF (error_flag .ne. no_error) return
+       Meas_GWD%Mie_grnd_wind_detected = value_l
+
+       ! read Mie_grnd_bin_number 
+       call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
+       IF (error_flag .ne. no_error) return
+       Meas_GWD%Mie_grnd_bin_number = value_IntAuc
+
+       ! read Mie_grnd_bin_thick_ab_DEM
+       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       Meas_GWD%Mie_grnd_bin_thick_ab_DEM = value_FAdoxy
+
+       ! read Rayleigh_grnd_wind_detected
+       call read_Boolean_from_bin_file(fileunit,value_l,error_flag)
+       IF (error_flag .ne. no_error) THEN
+          print *,"element: Meas_GWD%Rayleigh_grnd_wind_detected"
+          ! the N=30 testfile seems to contain this error, 
+          ! so to be able to proceed testing the reading code, 
+          ! I'll disable this test for now ...
+          error_flag=no_error
+          !       return
+       END IF
+       !    IF (error_flag .ne. no_error) return
+       Meas_GWD%Rayleigh_grnd_wind_detected = value_l
+
+       ! read Rayleigh_grnd_bin_number 
+       call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
+       IF (error_flag .ne. no_error) return
+       Meas_GWD%Rayleigh_grnd_bin_number = value_IntAuc
+
+       ! read Rayleigh_grnd_bin_thick_ab_DEM
+       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       Meas_GWD%Rayleigh_grnd_bin_thick_ab_DEM = value_FAdoxy
+    
+    else
+       ! new items
+
+       call Read_Common_Meas_GWD(fileunit,Meas_GWD%Mie_Meas_GWD,&
+                                 error_flag)
+       IF (error_flag .ne. no_error) return
+
+       call Read_Common_Meas_GWD(fileunit,Meas_GWD%Rayleigh_Meas_GWD,&
+                                 error_flag)
+       IF (error_flag .ne. no_error) return
+    end if
+
+  end subroutine Read_Meas_GWD
+    !  #]
+  function Get_ByteSize_Meas_GWD(Meas_GWD, workaround_pre_5_00) &
+                                 result(c_bytesize)
+    !  #[
+    TYPE(Meas_GWD_type), intent(in) :: Meas_GWD ! input
+    logical, intent(in)  :: workaround_pre_5_00 ! input
+    integer(IntAl)       :: c_bytesize ! result
+
+    if (workaround_pre_5_00) then
+       c_bytesize = c_bytelen_Bool*2   + &
+                    c_bytelen_IntAuc*2 + &
+                    c_bytelen_FAdoxy*2     ! 6 items in total
+
+       ! typical sizes
+       ! memory size = 4*2+2*2+8*2 = 28 bytes
+       ! file   size = 1*2+1*2+8*2 = 20 bytes
+    else
+        c_bytesize = Get_ByteSize_Common_Meas_GWD(Meas_GWD%Mie_Meas_GWD) + &
+                     Get_ByteSize_Common_Meas_GWD(Meas_GWD%Rayleigh_Meas_GWD)
+
+        ! typical sizes
+        ! memory size = 186*2 = 372 bytes
+        ! file   size = 175*2 = 350 bytes
+    end if
+
+  end function Get_ByteSize_Meas_GWD
+    !  #]
+  !---------------------------------------------------------------------
+  subroutine Init_Validation_Criteria(Validation_Criteria)
+    !  #[
+    TYPE(Validation_Criteria_type), intent(out) :: Validation_Criteria
+
+    Validation_Criteria%min_n_Mie_grnd_echo_meas_bins  = &
+         missing_indicator_IntAuc
+    Validation_Criteria%min_n_Rayl_grnd_echo_meas_bins = &
+         missing_indicator_IntAuc
+    Validation_Criteria%nr_of_Mie_ground_bins          = &
+         missing_indicator_IntAuc
+    Validation_Criteria%nr_of_Rayleigh_ground_bins     = &
+         missing_indicator_IntAuc
+
+  end subroutine Init_Validation_Criteria
+    !  #]
+  subroutine Print_Validation_Criteria(Validation_Criteria)
+    !  #[
+    TYPE(Validation_Criteria_type), intent(in) :: Validation_Criteria
     
     ! local variables
     character(len=13) :: txt
 
-    ! Mie part
-    print *,"...%Mie_grnd_wind_detected          = ",&
-         Meas_GWD%Mie_grnd_wind_detected
-    txt = int2txt(Meas_GWD%Mie_grnd_bin_number,int_type="IntAuc")
-    print *,"...%Mie_grnd_bin_number             = ",txt
-    txt = real2txt(Meas_GWD%Mie_grnd_bin_thick_ab_DEM)
-    print *,"...%Mie_grnd_bin_thick_ab_DEM       = ",txt
+    txt = int2txt(Validation_Criteria%min_n_Mie_grnd_echo_meas_bins,&
+                  int_type="IntAuc")
+    print *,"...%min_n_Mie_grnd_echo_meas_bins   = ",txt
 
-    ! Rayleigh part
-    print *,"...%Rayleigh_grnd_wind_detected     = ",&
-         Meas_GWD%Rayleigh_grnd_wind_detected
-    txt = int2txt(Meas_GWD%Rayleigh_grnd_bin_number,int_type="IntAuc")
-    print *,"...%Rayleigh_grnd_bin_number        = ",txt
-    txt = real2txt(Meas_GWD%Rayleigh_grnd_bin_thick_ab_DEM)
-    print *,"...%Rayleigh_grnd_bin_thick_ab_DEM  = ",txt
+    txt = int2txt(Validation_Criteria%min_n_Rayl_grnd_echo_meas_bins,&
+                  int_type="IntAuc")
+    print *,"...%min_n_Rayl_grnd_echo_meas_bins  = ",txt
 
-  end subroutine Print_Meas_GWD
+    txt = int2txt(Validation_Criteria%nr_of_Mie_ground_bins,&
+                  int_type="IntAuc")
+    print *,"...%nr_of_Mie_ground_bins           = ",txt
+
+    txt = int2txt(Validation_Criteria%nr_of_Rayleigh_ground_bins,&
+                  int_type="IntAuc")
+    print *,"...%nr_of_Rayleigh_ground_bins      = ",txt
+
+  end subroutine Print_Validation_Criteria
     !  #]
-  subroutine Read_Meas_GWD(fileunit,Meas_GWD,error_flag)
+  subroutine Read_Validation_Criteria(fileunit,Validation_Criteria,error_flag)
     !  #[
 
-    integer,             intent(in)  :: fileunit   ! input
-    TYPE(Meas_GWD_type), intent(out) :: Meas_GWD   ! result
-    integer,             intent(out) :: error_flag ! result
+    integer,                        intent(in)  :: fileunit     ! input
+    TYPE(Validation_Criteria_type), intent(out) :: Validation_Criteria ! result
+    integer,                        intent(out) :: error_flag   ! result
 
-    ! local parameters
-    logical      :: value_l
-    integer(IntAuc) :: value_IntAuc
-    real(FAdoxy)    :: value_FAdoxy
+    ! local variables
+    integer(IntAuc)   :: value_IntAuc
 
     error_flag = no_error
 
-    ! read Mie_grnd_wind_detected
-    call read_logical1_from_bin_file(fileunit,value_l,error_flag)
-    IF (error_flag .ne. no_error) THEN
-       print *,"element: Meas_GWD%Mie_grnd_wind_detected"
-       return
-    END IF
-!    IF (error_flag .ne. no_error) return
-    Meas_GWD%Mie_grnd_wind_detected = value_l
-
-    ! read Mie_grnd_bin_number 
+    ! read min_n_Mie_grnd_echo_meas_bins
     call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
     IF (error_flag .ne. no_error) return
-    Meas_GWD%Mie_grnd_bin_number = value_IntAuc
+    Validation_Criteria%min_n_Mie_grnd_echo_meas_bins = value_IntAuc
 
-    ! read Mie_grnd_bin_thick_ab_DEM
-    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
-    IF (error_flag .ne. no_error) return
-    Meas_GWD%Mie_grnd_bin_thick_ab_DEM = value_FAdoxy
-
-    ! read Rayleigh_grnd_wind_detected
-    call read_logical1_from_bin_file(fileunit,value_l,error_flag)
-    IF (error_flag .ne. no_error) THEN
-       print *,"element: Meas_GWD%Rayleigh_grnd_wind_detected"
-! the N=30 testfile seems to contain this error, so to be able to proceed
-! testing the reading code, I'll disable this test for now ...
-error_flag=no_error
-!       return
-    END IF
-!    IF (error_flag .ne. no_error) return
-    Meas_GWD%Rayleigh_grnd_wind_detected = value_l
-
-    ! read Rayleigh_grnd_bin_number 
+    ! read min_n_Rayl_grnd_echo_meas_bins
     call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
     IF (error_flag .ne. no_error) return
-    Meas_GWD%Rayleigh_grnd_bin_number = value_IntAuc
+    Validation_Criteria%min_n_Rayl_grnd_echo_meas_bins = value_IntAuc
 
-    ! read Rayleigh_grnd_bin_thick_ab_DEM
-    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    ! read nr_of_Mie_ground_bins
+    call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
     IF (error_flag .ne. no_error) return
-    Meas_GWD%Rayleigh_grnd_bin_thick_ab_DEM = value_FAdoxy
+    Validation_Criteria%nr_of_Mie_ground_bins = value_IntAuc
+
+    ! read nr_of_Rayleigh_ground_bins
+    call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
+    IF (error_flag .ne. no_error) return
+    Validation_Criteria%nr_of_Rayleigh_ground_bins = value_IntAuc
+
+    ! skip the 8 byte spare
+    ! to be replaced by a call to: read_zero_bytes_bin_file
+    call AdvanceFilePointer(fileunit,8_i8_,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Read_Validation_Criteria
+    !  #]
+  function Get_ByteSize_Validation_Criter() result(c_bytesize)
+    !  #[
+    integer(IntAl) :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_IntAuc*4 + & ! 4 items in total
+                 8_IntAl                ! and 8 spare bytes
+
+    ! typical sizes
+    ! memory size = 2*4   =  8 bytes
+    ! file   size = 1*4+8 = 12 bytes
     
-  end subroutine Read_Meas_GWD
-
+  end function Get_ByteSize_Validation_Criter
     !  #]
   !---------------------------------------------------------------------
   subroutine Init_L1B_GWD_ADS(GWD_ADS, N_meas, error_flag)
@@ -214,15 +618,9 @@ error_flag=no_error
     GWD_ADS%Rayleigh_avg_grnd_wind_bin_alt  = missing_indicator_FAdoxy
     GWD_ADS%Mie_avg_grnd_wind_bin_thick     = missing_indicator_FAdoxy
     GWD_ADS%Rayleigh_avg_grnd_wnd_bin_thick = missing_indicator_FAdoxy
+
     ! validation criteria
-    GWD_ADS%Validation_Criteria%min_n_Mie_grnd_echo_meas_bins  = &
-         missing_indicator_IntAuc
-    GWD_ADS%Validation_Criteria%min_n_Rayl_grnd_echo_meas_bins = &
-         missing_indicator_IntAuc
-    GWD_ADS%Validation_Criteria%nr_of_Mie_ground_bins          = &
-         missing_indicator_IntAuc
-    GWD_ADS%Validation_Criteria%nr_of_Rayleigh_ground_bins     = &
-         missing_indicator_IntAuc
+    call Init_Validation_Criteria(GWD_ADS%Validation_Criteria)
 
     IF (N_meas .eq. 0) THEN
        ! init it to be empty
@@ -241,10 +639,19 @@ error_flag=no_error
 
     GWD_ADS%Mie_grnd_corr_wght_factor       = missing_indicator_FAdoxy
     GWD_ADS%Rayleigh_grnd_corr_wght_factor  = missing_indicator_FAdoxy
-    GWD_ADS%Mie_ch_tot_zero_wind_corr       = missing_indicator_FAdoxy
-    GWD_ADS%Rayl_ch_tot_zero_wind_corr      = missing_indicator_FAdoxy
+
+    ! added with version 5.00
+    GWD_ADS%Rayl_Corr_With_Mie_Wght_Factor  = missing_indicator_FAdoxy
+    GWD_ADS%Mie_Harmonic_Corr_Factor        = missing_indicator_FAdoxy
+    GWD_ADS%Rayl_Harmonic_Corr_Factor       = missing_indicator_FAdoxy
+    GWD_ADS%Rayl_Corr_With_MH_Wght_Factor   = missing_indicator_FAdoxy
+    GWD_ADS%Mie_Rayl_Correction_Offset      = missing_indicator_FAdoxy
+
+    ! the order of these has been swapped with version 5.00
     GWD_ADS%HBE_Mie_grnd_corr_vel           = missing_indicator_FAdoxy
     GWD_ADS%HBE_Rayl_grnd_corr_vel          = missing_indicator_FAdoxy
+    GWD_ADS%Mie_ch_tot_zero_wind_corr       = missing_indicator_FAdoxy
+    GWD_ADS%Rayl_ch_tot_zero_wind_corr      = missing_indicator_FAdoxy
 
   end subroutine Init_L1B_GWD_ADS
     !  #]
@@ -261,9 +668,10 @@ error_flag=no_error
 
   end subroutine Delete_L1B_GWD_ADS
     !  #]
-  subroutine Print_L1B_GWD_ADS(GWD_ADS)
+  subroutine Print_L1B_GWD_ADS(GWD_ADS,workaround_pre_5_00)
     !  #[
     TYPE(L1B_GWD_ADS_type), pointer :: GWD_ADS
+    logical, intent(in)             :: workaround_pre_5_00
 
     ! local variables
     integer           :: m, s
@@ -282,16 +690,19 @@ error_flag=no_error
     DateTimeString = Construct_KVT_DateTime(GWD_ADS%start_of_obs_datetime)
     print *,"...%start_of_obs_datetime: "//trim(DateTimeString)
 
+    print *,"REALACC(12)"
     txt = real2txt(GWD_ADS%Mie_ground_corr_velocity)
     print *,"...%Mie_ground_corr_velocity        = ",txt
     txt = real2txt(GWD_ADS%Rayleigh_ground_corr_velocity)
     print *,"...%Rayleigh_ground_corr_velocity   = ",txt
+    print *,"ENDREALACC"
 
     print *,"...%updated_Mie_ground_corr_vel     = ",&
          GWD_ADS%updated_Mie_ground_corr_vel
     print *,"...%updated_Rayleigh_grnd_corr_vel  = ",&
          GWD_ADS%updated_Rayleigh_grnd_corr_vel
 
+    print *,"REALACC(12)"
     txt = real2txt(GWD_ADS%Mie_avg_grnd_wind_bin_alt)
     print *,"...%Mie_avg_grnd_wind_bin_alt       = ",txt
     txt = real2txt(GWD_ADS%Rayleigh_avg_grnd_wind_bin_alt)
@@ -300,17 +711,10 @@ error_flag=no_error
     print *,"...%Mie_avg_grnd_wind_bin_thick     = ",txt
     txt = real2txt(GWD_ADS%Rayleigh_avg_grnd_wnd_bin_thick)
     print *,"...%Rayleigh_avg_grnd_wnd_bin_thick = ",txt
+    print *,"ENDREALACC"
 
     print *,"GWD_ADS%Validation_Criteria%..."
-
-    txt = int2txt(GWD_ADS%Validation_Criteria%min_n_Mie_grnd_echo_meas_bins,int_type="IntAuc")
-    print *,"...%min_n_Mie_grnd_echo_meas_bins   = ",txt
-    txt = int2txt(GWD_ADS%Validation_Criteria%min_n_Rayl_grnd_echo_meas_bins,int_type="IntAuc")
-    print *,"...%min_n_Rayl_grnd_echo_meas_bins  = ",txt
-    txt = int2txt(GWD_ADS%Validation_Criteria%nr_of_Mie_ground_bins,int_type="IntAuc")
-    print *,"...%nr_of_Mie_ground_bins           = ",txt
-    txt = int2txt(GWD_ADS%Validation_Criteria%nr_of_Rayleigh_ground_bins,int_type="IntAuc")
-    print *,"...%nr_of_Rayleigh_ground_bins      = ",txt
+    call Print_Validation_Criteria(GWD_ADS%Validation_Criteria)
 
     IF (associated(GWD_ADS%Meas_GWD)) THEN
        s = size(GWD_ADS%Meas_GWD)
@@ -318,7 +722,7 @@ error_flag=no_error
             " [printing first and last one]"
        DO m=1,s,s-1
           print "(' GWD_ADS%Meas_GWD(',i2.2,')%...')",m
-          call Print_Meas_GWD(GWD_ADS%Meas_GWD(m))
+          call Print_Meas_GWD(GWD_ADS%Meas_GWD(m),workaround_pre_5_00)
        END DO
     ELSE
        print *,"GWD_ADS%Meas_GWD(:) = [NOT ASSOCIATED]"
@@ -326,23 +730,54 @@ error_flag=no_error
 
     print *,"GWD_ADS%... (continued)"
 
+    print *,"REALACC(12)"
     txt = real2txt(GWD_ADS%Mie_grnd_corr_wght_factor)
     print *,"...%Mie_grnd_corr_wght_factor       = ",txt
     txt = real2txt(GWD_ADS%Rayleigh_grnd_corr_wght_factor)
     print *,"...%Rayleigh_grnd_corr_wght_factor  = ",txt
-    txt = real2txt(GWD_ADS%Mie_ch_tot_zero_wind_corr)
-    print *,"...%Mie_ch_tot_zero_wind_corr       = ",txt
-    txt = real2txt(GWD_ADS%Rayl_ch_tot_zero_wind_corr)
-    print *,"...%Rayl_ch_tot_zero_wind_corr      = ",txt
-    txt = real2txt(GWD_ADS%HBE_Mie_grnd_corr_vel)
-    print *,"...%HBE_Mie_grnd_corr_vel           = ",txt
-    txt = real2txt(GWD_ADS%HBE_Rayl_grnd_corr_vel)
-    print *,"...%HBE_Rayl_grnd_corr_vel          = ",txt
+
+    if (.not. workaround_pre_5_00) then
+       ! these next 5 elements have been added in v5.00
+       txt = real2txt(GWD_ADS%Rayl_Corr_With_Mie_Wght_Factor)
+       print *,"...%Rayl_Corr_With_Mie_Wght_Factor  = ",txt
+       txt = real2txt(GWD_ADS%Mie_Harmonic_Corr_Factor)
+       print *,"...%Mie_Harmonic_Corr_Factor        = ",txt
+       txt = real2txt(GWD_ADS%Rayl_Harmonic_Corr_Factor)
+       print *,"...%Rayl_Harmonic_Corr_Factor       = ",txt
+       txt = real2txt(GWD_ADS%Rayl_Corr_With_MH_Wght_Factor)
+       print *,"...%Rayl_Corr_With_MH_Wght_Factor   = ",txt
+       txt = real2txt(GWD_ADS%Mie_Rayl_Correction_Offset)
+       print *,"...%Mie_Rayl_Correction_Offset      = ",txt
+    end if
+
+    ! the order of the next 4 elements has been changed
+    ! by Dorit in her L1B v5.0 file format:
+    if (workaround_pre_5_00) then
+       txt = real2txt(GWD_ADS%Mie_ch_tot_zero_wind_corr)
+       print *,"...%Mie_ch_tot_zero_wind_corr       = ",txt
+       txt = real2txt(GWD_ADS%Rayl_ch_tot_zero_wind_corr)
+       print *,"...%Rayl_ch_tot_zero_wind_corr      = ",txt
+       txt = real2txt(GWD_ADS%HBE_Mie_grnd_corr_vel)
+       print *,"...%HBE_Mie_grnd_corr_vel           = ",txt
+       txt = real2txt(GWD_ADS%HBE_Rayl_grnd_corr_vel)
+       print *,"...%HBE_Rayl_grnd_corr_vel          = ",txt
+    else
+       txt = real2txt(GWD_ADS%HBE_Mie_grnd_corr_vel)
+       print *,"...%HBE_Mie_grnd_corr_vel           = ",txt
+       txt = real2txt(GWD_ADS%HBE_Rayl_grnd_corr_vel)
+       print *,"...%HBE_Rayl_grnd_corr_vel          = ",txt
+       txt = real2txt(GWD_ADS%Mie_ch_tot_zero_wind_corr)
+       print *,"...%Mie_ch_tot_zero_wind_corr       = ",txt
+       txt = real2txt(GWD_ADS%Rayl_ch_tot_zero_wind_corr)
+       print *,"...%Rayl_ch_tot_zero_wind_corr      = ",txt
+    end if
+    print *,"ENDREALACC"
 
   end subroutine Print_L1B_GWD_ADS
     !  #]
   subroutine Read_L1B_GWD_ADS(GWD_DSD,fileunit,which_DS,N_Meas_Max,&
-                              GWD_ADS,error_flag,workaround_pre108)
+                              GWD_ADS,error_flag, &
+                              workaround_pre_1_08, workaround_pre_5_00)
     !  #[
     TYPE(DSD_type),         pointer     :: GWD_DSD      ! input
     integer,                intent(in)  :: fileunit     ! input
@@ -351,7 +786,8 @@ error_flag=no_error
     !                       (used for checking validity of the dataset !)
     TYPE(L1B_GWD_ADS_type), pointer     :: GWD_ADS      ! result
     integer,                intent(out) :: error_flag   ! result
-    logical,                intent(in)  :: workaround_pre108 ! input
+    logical,                intent(in)  :: workaround_pre_1_08   ! input
+    logical,                intent(in)  :: workaround_pre_5_00 ! input
    
     ! local variables
     integer(i8_)      :: pos, endpos
@@ -400,7 +836,7 @@ error_flag=no_error
     GWD_ADS%Rayleigh_ground_corr_velocity = value_FAdoxy
 
     ! read updated_Mie_ground_corr_vel
-    call read_logical1_from_bin_file(fileunit,value_l,error_flag)
+    call read_Boolean_from_bin_file(fileunit,value_l,error_flag)
 !    IF (error_flag .ne. no_error) return
     IF (error_flag .ne. no_error) THEN
        print *,"element: GWD_ADS%updated_Mie_ground_corr_vel"
@@ -409,7 +845,7 @@ error_flag=no_error
     GWD_ADS%updated_Mie_ground_corr_vel = value_l
 
     ! read updated_Mie_ground_corr_vel
-    call read_logical1_from_bin_file(fileunit,value_l,error_flag)
+    call read_Boolean_from_bin_file(fileunit,value_l,error_flag)
     IF (error_flag .ne. no_error) THEN
        print *,"element: GWD_ADS%updated_Rayleigh_ground_corr_vel"
        return
@@ -461,9 +897,10 @@ error_flag=no_error
        return
     END IF
 
-    ! 67 structs of 20 bytes each, total: 1340 bytes
+    ! upto 67 structs of 20 bytes each, total: 1340 bytes
     DO m=1,N_Meas_Max ! 67
-       call Read_Meas_GWD(fileunit,GWD_ADS%Meas_GWD(m),error_flag)
+       call Read_Meas_GWD(fileunit,GWD_ADS%Meas_GWD(m),&
+                          workaround_pre_5_00, error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
@@ -477,8 +914,51 @@ error_flag=no_error
     IF (error_flag .ne. no_error) return
     GWD_ADS%Rayleigh_grnd_corr_wght_factor = value_FAdoxy
 
+    if (.not. workaround_pre_5_00) then
+       ! these next 5 elements have been added in v5.00
+
+       ! read Rayl_Corr_With_Mie_Wght_Factor
+       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       GWD_ADS%Rayl_Corr_With_Mie_Wght_Factor = value_FAdoxy
+
+       ! read Mie_Harmonic_Corr_Factor
+       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       GWD_ADS%Mie_Harmonic_Corr_Factor = value_FAdoxy
+
+       ! read Rayl_Harmonic_Corr_Factor
+       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       GWD_ADS%Rayl_Harmonic_Corr_Factor = value_FAdoxy
+
+       ! read Rayl_Corr_With_MH_Wght_Factor
+       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       GWD_ADS%Rayl_Corr_With_MH_Wght_Factor = value_FAdoxy
+
+       ! read Mie_Rayl_Correction_Offset
+       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       GWD_ADS%Mie_Rayl_Correction_Offset = value_FAdoxy
+    end if
+
+    ! the next 2 elements have been moved 2 positions upwards
+    ! by Dorit in her L1B v5.0 file format:
+    if (.not. workaround_pre_5_00) then
+       ! read HBE_Mie_grnd_corr_vel
+       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       GWD_ADS%HBE_Mie_grnd_corr_vel = value_FAdoxy
+       
+       ! read HBE_Rayl_grnd_corr_vel
+       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       GWD_ADS%HBE_Rayl_grnd_corr_vel = value_FAdoxy
+    end if
+
     ! read Mie_ch_tot_zero_wind_corr
-    if (workaround_pre108) then
+    if (workaround_pre_1_08) then
        call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
        IF (error_flag .ne. no_error) return
        GWD_ADS%Mie_ch_tot_zero_wind_corr = real(value_IntAl,FAdoxy)
@@ -489,7 +969,7 @@ error_flag=no_error
     end if
 
     ! read Rayl_ch_tot_zero_wind_corr
-    if (workaround_pre108) then
+    if (workaround_pre_1_08) then
        call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
        IF (error_flag .ne. no_error) return
        GWD_ADS%Rayl_ch_tot_zero_wind_corr = real(value_IntAl,FAdoxy)
@@ -499,15 +979,19 @@ error_flag=no_error
        GWD_ADS%Rayl_ch_tot_zero_wind_corr = value_FAdoxy
     end if
 
-    ! read HBE_Mie_grnd_corr_vel
-    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
-    IF (error_flag .ne. no_error) return
-    GWD_ADS%HBE_Mie_grnd_corr_vel = value_FAdoxy
-
-    ! read HBE_Rayl_grnd_corr_vel
-    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
-    IF (error_flag .ne. no_error) return
-    GWD_ADS%HBE_Rayl_grnd_corr_vel = value_FAdoxy
+    ! the next 2 elements have been moved 2 positions upwards
+    ! by Dorit in her L1B v5.0 file format:
+    if (workaround_pre_5_00) then
+       ! read HBE_Mie_grnd_corr_vel
+       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       GWD_ADS%HBE_Mie_grnd_corr_vel = value_FAdoxy
+       
+       ! read HBE_Rayl_grnd_corr_vel
+       call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       GWD_ADS%HBE_Rayl_grnd_corr_vel = value_FAdoxy
+    end if
 
     ! skip the 16 byte spare
     ! to be replaced by a call to: read_zero_bytes_bin_file
@@ -531,44 +1015,41 @@ error_flag=no_error
 
   end subroutine Read_L1B_GWD_ADS
     !  #]
-  subroutine Read_Validation_Criteria(fileunit,Validation_Criteria,error_flag)
+  function Get_ByteSize_L1B_GWD_ADS(GWD_ADS, workaround_pre_5_00) &
+                                    result(c_bytesize)
     !  #[
+    TYPE(L1B_GWD_ADS_type), pointer :: GWD_ADS  ! input
+    logical, intent(in)  :: workaround_pre_5_00 ! input
+    integer(IntAl)       :: c_bytesize          ! result
 
-    integer,                        intent(in)  :: fileunit     ! input
-    TYPE(Validation_Criteria_type), intent(out) :: Validation_Criteria ! result
-    integer,                        intent(out) :: error_flag   ! result
+    c_bytesize = c_bytelen_DateTime + &
+                 c_bytelen_FAdoxy*2_IntAl + &
+                 c_bytelen_Bool*2_IntAl   + &
+                 c_bytelen_FAdoxy*4_IntAl + &
+                 Get_ByteSize_Validation_Criter() + &
+                 int(size(GWD_ADS%Meas_GWD),IntAl)*&
+                 Get_ByteSize_Meas_GWD(GWD_ADS%Meas_GWD(1), &
+                                       workaround_pre_5_00) + &
+                 c_bytelen_FAdoxy*2_IntAl
 
-    ! local variables
-    integer(IntAuc)   :: value_IntAuc
+    if (.not. workaround_pre_5_00) then
+       c_bytesize = c_bytesize + &
+                    c_bytelen_FAdoxy*5_IntAl
+    end if
 
-    error_flag = no_error
+    c_bytesize = c_bytesize + &
+                 c_bytelen_FAdoxy*4_IntAl + &
+                 16_IntAl ! spare bytes
 
-    ! read min_n_Mie_grnd_echo_meas_bins
-    call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
-    IF (error_flag .ne. no_error) return
-    Validation_Criteria%min_n_Mie_grnd_echo_meas_bins = value_IntAuc
+    ! typical sizes with workaround_pre_5_00
+    ! memory size = 16+8*2+4*2+8*4+ 8+28*67+8*2+8*4    = 2004 bytes
+    ! file   size = 12+8*2+1*2+8*4+12+20*67+8*2+8*4+16 = 1478 bytes
 
-    ! read min_n_Rayl_grnd_echo_meas_bins
-    call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
-    IF (error_flag .ne. no_error) return
-    Validation_Criteria%min_n_Rayl_grnd_echo_meas_bins = value_IntAuc
+    ! typical sizes without workaround_pre_5_00
+    ! memory size = 16+8*2+4*2+8*4+ 8+372*67+8*2+8*5+8*4    = 25092 bytes
+    ! file   size = 12+8*2+1*2+8*4+12+350*67+8*2+8*5+8*4+16 = 23628 bytes
 
-    ! read nr_of_Mie_ground_bins
-    call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
-    IF (error_flag .ne. no_error) return
-    Validation_Criteria%nr_of_Mie_ground_bins = value_IntAuc
-
-    ! read nr_of_Rayleigh_ground_bins
-    call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
-    IF (error_flag .ne. no_error) return
-    Validation_Criteria%nr_of_Rayleigh_ground_bins = value_IntAuc
-
-    ! skip the 8 byte spare
-    ! to be replaced by a call to: read_zero_bytes_bin_file
-    call AdvanceFilePointer(fileunit,8_i8_,error_flag)
-    IF (error_flag .ne. no_error) return
-
-  end subroutine Read_Validation_Criteria
+  end function Get_ByteSize_L1B_GWD_ADS
     !  #]
   !---------------------------------------------------------------------
 end module L1B_GWD_ADS

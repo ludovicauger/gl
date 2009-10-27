@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
-<Earth_Explorer_Header>
+<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/AUX_MET_12_01.40">
   <Fixed_Header>
-    <File_Name>AE_TEST_AUX_MET_12_20060919T000000_20060919T003000_0001</File_Name>
+    <File_Name>AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
     <File_Description>Aux Met Data Product</File_Description>
     <Notes>Room for some
 additional remarks</Notes>
@@ -9,38 +9,38 @@ additional remarks</Notes>
     <File_Class>TEST</File_Class>
     <File_Type>AUX_MET_12</File_Type>
     <Validity_Period>
-      <Validity_Start>UTC=2006-09-19T00:00:00</Validity_Start>
-      <Validity_Stop>UTC=2006-09-19T00:30:00</Validity_Stop>
+      <Validity_Start>UTC=2004-12-01T00:00:00</Validity_Start>
+      <Validity_Stop>UTC=2004-12-01T00:30:00</Validity_Stop>
     </Validity_Period>
     <File_Version>0001</File_Version>
     <Source>
       <System>LOCAL</System>
       <Creator>L2BP</Creator>
-      <Creator_Version>01.10</Creator_Version>
-      <Creation_Date>UTC=2006-09-19T14:19:00</Creation_Date>
+      <Creator_Version>01.33</Creator_Version>
+      <Creation_Date>UTC=2008-09-12T07:31:57</Creation_Date>
     </Source>
   </Fixed_Header>
   <Variable_Header>
     <Main_Product_Header>
-      <Product>AE_TEST_AUX_MET_12_20060919T000000_20060919T003000_0001</Product>
+      <Product>AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</Product>
       <Proc_Stage>T</Proc_Stage>
-      <Ref_Doc>See L2B TN2.1, sec.4.4</Ref_Doc>
+      <Ref_Doc>L2B/L2C IODD Iss. 01.40</Ref_Doc>
       <Spare_1>
 </Spare_1>
       <Acquisition_Station></Acquisition_Station>
-      <Proc_Center>L2_MF</Proc_Center>
-      <Proc_Time>UTC=2006-09-19T14:19:00</Proc_Time>
-      <Software_Ver>01.10</Software_Ver>
+      <Proc_Center>LOCAL</Proc_Center>
+      <Proc_Time>UTC=2008-09-12T07:31:57.755000</Proc_Time>
+      <Software_Ver>01.33</Software_Ver>
       <Spare_2>
 </Spare_2>
-      <Sensing_Start></Sensing_Start>
-      <Sensing_Stop></Sensing_Stop>
+      <Sensing_Start>UTC=2004-12-01T00:00:00.000000</Sensing_Start>
+      <Sensing_Stop>UTC=2004-12-01T00:29:59.999000</Sensing_Stop>
       <Spare_3>
 </Spare_3>
       <Phase>X</Phase>
       <Cycle>255</Cycle>
       <Rel_Orbit>32767</Rel_Orbit>
-      <Abs_Orbit>32767</Abs_Orbit>
+      <Abs_Orbit>65535</Abs_Orbit>
       <State_Vector_Time></State_Vector_Time>
       <Delta_UT1>.999999</Delta_UT1>
       <X_Position>9999999.999</X_Position>
@@ -63,9 +63,9 @@ additional remarks</Notes>
       <Spare_6>
 </Spare_6>
       <Product_Err>False</Product_Err>
-      <Tot_Size>40350</Tot_Size>
+      <Tot_Size>169650</Tot_Size>
       <Sph_Size>4623</Sph_Size>
-      <Num_Dsd>4</Num_Dsd>
+      <Num_Dsd>14</Num_Dsd>
       <Dsd_Size>288</Dsd_Size>
       <Num_Data_Sets>4</Num_Data_Sets>
       <Spare_7>
@@ -76,17 +76,17 @@ additional remarks</Notes>
       <Spare_1>
 </Spare_1>
       <Ref_NWP_Suite>CY31R1_hlosdir_reint</Ref_NWP_Suite>
-      <Fcst_Initial_Time>19-SEP-2006 00:00:00.000000</Fcst_Initial_Time>
+      <Fcst_Initial_Time>UTC=2004-12-01T00:00:00.000000</Fcst_Initial_Time>
       <Model_Timestep>+0000000982</Model_Timestep>
       <Model_Grid_Type>GF</Model_Grid_Type>
       <Model_Resol_Par1>+00358</Model_Resol_Par1>
       <Model_Resol_Par2>+00024</Model_Resol_Par2>
       <Num_of_Model_Layers>60</Num_of_Model_Layers>
-      <Num_Records_in_DS1>+0000000004</Num_Records_in_DS1>
-      <Num_Records_in_DS2>+0000000004</Num_Records_in_DS2>
-      <Num_Avail_L1B_Obs>+0000000004</Num_Avail_L1B_Obs>
-      <Num_Missing_L1B_Obs>+0000000004</Num_Missing_L1B_Obs>
-      <Num_Computed_Locations>+0000000004</Num_Computed_Locations>
+      <Num_Records_in_DS1>+0000000019</Num_Records_in_DS1>
+      <Num_Records_in_DS2>+0000000019</Num_Records_in_DS2>
+      <Num_Avail_L1B_Obs>+0000000000</Num_Avail_L1B_Obs>
+      <Num_Missing_L1B_Obs>+0000000200</Num_Missing_L1B_Obs>
+      <Num_Computed_Locations>+0000000038</Num_Computed_Locations>
       <Spare_2>
 </Spare_2>
       <Num_Input_Files>10</Num_Input_Files>
@@ -99,8 +99,8 @@ additional remarks</Notes>
           <Ds_Type>A</Ds_Type>
           <Filename></Filename>
           <Ds_Offset>+00000000000000005870</Ds_Offset>
-          <Ds_Size>+0000000096</Ds_Size>
-          <Num_Dsr>+0000000004</Num_Dsr>
+          <Ds_Size>+0000000456</Ds_Size>
+          <Num_Dsr>+0000000019</Num_Dsr>
           <Dsr_Size>+0000000024</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
@@ -110,9 +110,9 @@ additional remarks</Notes>
           <Ds_Name>Geolocation_ADS2 nadir</Ds_Name>
           <Ds_Type>A</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset>+00000000000000005966</Ds_Offset>
-          <Ds_Size>+0000000096</Ds_Size>
-          <Num_Dsr>+0000000004</Num_Dsr>
+          <Ds_Offset>+00000000000000006326</Ds_Offset>
+          <Ds_Size>+0000000456</Ds_Size>
+          <Num_Dsr>+0000000019</Num_Dsr>
           <Dsr_Size>+0000000024</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
@@ -122,9 +122,9 @@ additional remarks</Notes>
           <Ds_Name>Meteorological DS1 off-nadir</Ds_Name>
           <Ds_Type>M</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset>+00000000000000006062</Ds_Offset>
-          <Ds_Size>+0000017144</Ds_Size>
-          <Num_Dsr>+0000000004</Num_Dsr>
+          <Ds_Offset>+00000000000000006782</Ds_Offset>
+          <Ds_Size>+0000081434</Ds_Size>
+          <Num_Dsr>+0000000019</Num_Dsr>
           <Dsr_Size>+0000004286</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
@@ -134,131 +134,131 @@ additional remarks</Notes>
           <Ds_Name>Meteorological DS2 nadir</Ds_Name>
           <Ds_Type>M</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset>+00000000000000023206</Ds_Offset>
-          <Ds_Size>+0000017144</Ds_Size>
-          <Num_Dsr>+0000000004</Num_Dsr>
+          <Ds_Offset>+00000000000000088216</Ds_Offset>
+          <Ds_Size>+0000081434</Ds_Size>
+          <Num_Dsr>+0000000019</Num_Dsr>
           <Dsr_Size>+0000004286</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 01</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 02</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 03</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 04</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 05</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 06</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 07</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 08</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 09</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
         <Dsd>
-          <Ds_Name></Ds_Name>
-          <Ds_Type></Ds_Type>
-          <Filename></Filename>
-          <Ds_Offset></Ds_Offset>
-          <Ds_Size></Ds_Size>
-          <Num_Dsr></Num_Dsr>
-          <Dsr_Size></Dsr_Size>
-          <Byte_Order></Byte_Order>
+          <Ds_Name>Input DS 10</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>[Undefined]</Filename>
+          <Ds_Offset>+00000000000000000000</Ds_Offset>
+          <Ds_Size>+0000000000</Ds_Size>
+          <Num_Dsr>+0000000000</Num_Dsr>
+          <Dsr_Size>+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>

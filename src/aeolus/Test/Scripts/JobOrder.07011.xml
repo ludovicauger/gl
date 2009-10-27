@@ -126,7 +126,7 @@ D. Huber           08-Dec-2006   LOG file removed
       </Ipf_Proc>
       <Ipf_Proc> <!-- Report Generation Task -->
          <Task_Name>IPF2_REP_GEN</Task_Name>
-         <Task_Version>00.34</Task_Version>
+         <Task_Version>00.35</Task_Version>
          <Breakpoint>
             <Enable>OFF</Enable>
             <List_of_Brk_Files count="0"/>

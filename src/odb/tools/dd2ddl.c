@@ -58,13 +58,15 @@ static int
 IsNumber(const char *p) 
 {
   int count = 0;
-  while (*p != '\0') {
-    if (!isdigit(*p)) {
-      count = 0;
-      break;
+  if (p) {
+    while (*p != '\0') {
+      if (!isdigit(*p)) {
+	count = 0;
+	break;
+      }
+      count++;
+      p++;
     }
-    count++;
-    p++;
   }
   return (count > 0) ? 1 : 0;
 }

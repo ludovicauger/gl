@@ -26,6 +26,8 @@ module XML_module
   !        16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !        28-Jan-2008 J. de Kloe added initialisation of pos variable
   !                               to suppres an uninitialized warning in g95
+  !        26-Jan-2009 J. de Kloe adapted xml_check_node_exists to recognise
+  !                               another c-error that might occur
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -323,6 +325,13 @@ module XML_module
        USE numerics, only: i4_
        integer(i4_) :: cfi_bad_input_argument ! result
      end function get_xf_cfi_bad_input_argument
+  end interface
+
+  interface
+     function get_xf_cfi_no_element_found() result(cfi_no_element_found)
+       USE numerics, only: i4_
+       integer(i4_) :: cfi_no_element_found ! result
+     end function get_xf_cfi_no_element_found
   end interface
 
   interface
@@ -1198,8 +1207,9 @@ contains
 
     call xf_tree_go_to_path_node( xml_tree%x, string_f90_to_c(path), c_error)
     IF (c_error .lt. xml_no_c_error) THEN
-       IF (c_error .eq.  get_xf_cfi_bad_input_argument() ) THEN
-          ! bad_input_argument is the expected error in case a tag is missing
+       IF ( (c_error .eq.  get_xf_cfi_bad_input_argument() ) .or. &
+            (c_error .eq.  get_xf_cfi_no_element_found()   )      ) THEN
+          ! cfi_no_element_found is the expected error in case a tag is missing
           exists = .false.
           return
        ELSE

@@ -1,4 +1,7 @@
-SUBROUTINE CLOUDSTAD ( KIDIA , KFDIA , KLON , KTDIA , KLEV, LDRAIN,&
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+SUBROUTINE CLOUDSTAD ( KIDIA , KFDIA , KLON , KTDIA , KLEV, LDRAIN1D,&
  & PTSPHY,&
  & PAPHP15 , PAPP15  , PQM15   , PQS5   , PTM15,&
  & PLUDE5  , PLU5,&
@@ -99,7 +102,7 @@ SUBROUTINE CLOUDSTAD ( KIDIA , KFDIA , KLON , KTDIA , KLEV, LDRAIN,&
 !        M.Janiskova   13-Apr-2005 modified regularization
 !        P.Lopez       21-Mar-2007 modified regularization of PCLC
 !        P.Lopez       22-Oct-2007 Retuning of autoconversion coefficient
-
+!        A.Geer        01-Oct-2008 LDRAIN1D name change to reflect usage
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -124,7 +127,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
-LOGICAL           ,INTENT(IN)    :: LDRAIN
+LOGICAL           ,INTENT(IN)    :: LDRAIN1D
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHP15(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPP15(KLON,KLEV) 
@@ -515,7 +518,7 @@ DO JK=KTDIA,KLEV
 
   DO JL=KIDIA,KFDIA
     IF (PCLC5(JL,JK) > ZEPS2) THEN
-      IF (LEVAPLS2 .OR. LDRAIN) THEN
+      IF (LEVAPLS2 .OR. LDRAIN1D) THEN
         ZLCRIT = RCLCRIT
       ELSE
         ZLCRIT = RCLCRIT*2._JPRB
@@ -564,7 +567,7 @@ DO JK=KTDIA,KLEV
 
     ZPRTOT5(JL,JK) = ZRFLN5(JL,JK)+ZSFLN5(JL,JK)
     LLO2=ZPRTOT5(JL,JK)>ZEPS2 .AND. ZCOVPCLR5(JL,JK)>ZEPS2 &
-     & .AND. (LEVAPLS2 .OR. LDRAIN)
+     & .AND. (LEVAPLS2 .OR. LDRAIN1D)
 
     IF (LLO2) THEN
       ZPRECLR15(JL,JK) = ZPRTOT5(JL,JK)*ZCOVPCLR5(JL,JK) &
@@ -976,7 +979,7 @@ DO JK=KLEV,KTDIA,-1
 !   Precip evaporation
 
     LLO2=ZPRTOT5(JL,JK)>ZEPS2 .AND. ZCOVPCLR5(JL,JK)>ZEPS2 &
-     & .AND. (LEVAPLS2 .OR. LDRAIN)
+     & .AND. (LEVAPLS2 .OR. LDRAIN1D)
 
     IF (LLO2) THEN
 

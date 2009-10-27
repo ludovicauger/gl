@@ -416,7 +416,7 @@ function compile {
   rm -f $BINS/compile_error
 
   if [[ $usestd -eq 1 ]] ; then # Still need IOASSIGN, though
-    create_ioassign -l$dbname -n$npools
+    create_ioassign -l$dbname -n$((npools_old+npools))
     return
   fi
 
@@ -447,7 +447,7 @@ function compile {
     chmod u+w Bufr2odb.F90
   fi
 
-  env ODB_IOASSIGN_MAXPROC=$npools newodb $dbname || {
+  env ODB_IOASSIGN_MAXPROC=$((npools_old+npools)) newodb $dbname || {
     echo "***Error in newodb $dbname" > $BINS/compile_error
     exit 1
   }
@@ -471,7 +471,6 @@ function compile {
 #=======================================================================
 
 leeway=4
-add_pool=1          # for now ...
 
 [[ $thinning -ge 1 ]] || thinning=1
 
@@ -755,7 +754,7 @@ export ODB_ERRTRA=0
 
 dir=$(pwd)
 
-create_ioassign -l $dbname -d $dir -n $npools
+create_ioassign -l $dbname -d $dir -n $((npools_old+npools))
 
 export ODB_SRCPATH_$dbname=$dir
 export ODB_DATAPATH_$dbname=$dir
@@ -772,7 +771,6 @@ new=""
 if [[ $newdb -eq 1 ]] ; then
   new="-n"
 fi
-add="-p $add_pool"
 
 nchunk=$NPES
 np=0
@@ -820,7 +818,7 @@ if [[ $usestd -eq 1 ]] ; then
   fi
 fi
 
-export ODB_IO_GRPSIZE=${ODB_IO_GRPSIZE:=$npools}
+export ODB_IO_GRPSIZE=${ODB_IO_GRPSIZE:=$((npools_old+npools))}
 
 if [[ "$drhookopt" != "" ]] ; then
   export DR_HOOK=true
@@ -843,7 +841,7 @@ do
   export DR_HOOK_PROFILE=$WDIR/bufr2odb.$task
   if [[ "$debugger" = "" ]] ; then
     # echo "ODB_IO_METHOD=$ODB_IO_METHOD"
-    do_cmd="$mpirun -np $NPES $bufr2odb_exec -i $stxxx -s $((npools_old+npools)) -d $thinning -l $dbname $add $new"
+    do_cmd="$mpirun -np $NPES $bufr2odb_exec -i $stxxx -s $((npools_old+npools)) -d $thinning -l $dbname $new"
     rc=0
     if [[ "$ODB_ARCH" = "nectx" ]] ; then
       export ODB_PACKING_MAP_94=${ODB_PACKING_MAP_94:=2} # Ensures that vectorized packing is used for database
@@ -862,18 +860,17 @@ EOF
             $do_cmd || rc=$?
     fi
     [[ $rc -eq 0 ]] || {
-       echo "***Error: bufr2odb.x -i $stxxx -s $((npools_old+npools)) -d $thinning -l $dbname $add $new"
+       echo "***Error: bufr2odb.x -i $stxxx -s $((npools_old+npools)) -d $thinning -l $dbname $new"
        #---remove_stxxx
        exit $rc
     }
   else
-    cmdargs="-i $stxxx -s $((npools_old+npools)) -d $thinning -l $dbname $add $new"
+    cmdargs="-i $stxxx -s $((npools_old+npools)) -d $thinning -l $dbname $new"
     echo "Using debugger '$debugger'"
     echo "Use the following arguments: $cmdargs"
     $debugger $bufr2odb_exec
   fi
   new=""
-  add=""
   for file in ${stxxx}* ; do rm -f $file ; done
 done
 

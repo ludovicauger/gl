@@ -62,7 +62,6 @@ SUBROUTINE SUFPG1(KFPRGP,LDSAME,LDEZO,LDESAME)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND2  ,ONLY : JPRH
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE PARDIM   , ONLY : JPMXLE
 USE YOMCT0   , ONLY : NPRINTLEV,LELAM    ,LOUTPUT
@@ -102,12 +101,18 @@ CHARACTER (LEN = 39) :: CL
 
 REAL(KIND=JPRB) :: ZW(NLAT(1)), ZSQM2(NLAT(1))
 
-! * LOCAL DOUBLE-PRECISION ARRAYS:
-REAL(KIND=JPRH) :: Z_DLFPMU(NLAT(1))
+REAL(KIND=JPRB) :: ZFPMU(NLAT(1))
 
 INTEGER(KIND=JPIM) :: IERR, J, JGL, JLEV
 
 REAL(KIND=JPRB) :: Z, Z1, Z2, ZEPS, ZNFMAX, ZNFPMAX, ZRDTODG
+
+! -- ky: for call to SUGAWA --------------
+INTEGER(KIND=JPIM) :: IDGLG,ISTART,IK,IODD,JN
+REAL(KIND=JPRB),ALLOCATABLE :: ZFN(:,:), ZFNLAT(:)
+REAL(KIND=JPRB) :: ZFNN
+! ----------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -608,7 +613,47 @@ LDEZO=(CFPFMT == 'LELAM').AND.&
 !           ------------------------------------------------------------
 
 IF (CFPFMT == 'GAUSS') THEN
-  CALL SUGAWA(NLAT(1),RFPMU,Z_DLFPMU,ZW)
+
+  ! ky: Calls a version of SUGAW which should be the mirror of the
+  !     current version of tfl/module/sugaw_mod.F90.
+  !     We can probably call tfl/module/sugaw_mod.F90 there
+  !     but this must be checked (modification planned after CY36).
+
+  ! * preliminary calculations to compute input quantity ZFNLAT
+  !   (k.y.: coded after what I found in tfl/module/suleg_mod.F90).
+  IDGLG=NLAT(1)
+  ISTART=1
+  ALLOCATE(ZFN(0:IDGLG,0:IDGLG))
+  ALLOCATE(ZFNLAT(0:IDGLG/2))
+  ! Belousov, Swarztrauber use ZFN(0,0)=SQRT(2._JPRB)
+  ! IFS normalisation chosen to be 0.5*Integral(Pnm**2) = 1
+  ZFN(0,0)=2._JPRB
+  DO JN=ISTART,IDGLG
+    ZFNN=ZFN(0,0)
+    DO JGL=1,JN 
+      ZFNN=ZFNN*SQRT(1._JPRB-0.25_JPRB/REAL(JGL**2,JPRB))
+    ENDDO
+    IODD=MOD(JN,2)
+    ZFN(JN,JN)=ZFNN
+    DO JGL=2,JN-IODD,2
+      ZFN(JN,JN-JGL)=ZFN(JN,JN-JGL+2) &
+       & *REAL((JGL-1)*(2*JN-JGL+2),JPRB)/REAL(JGL*(2*JN-JGL+1),JPRB)
+    ENDDO
+  ENDDO
+  IODD=MOD(IDGLG,2)
+  IK=IODD
+  DO JGL=IODD,IDGLG,2
+    ZFNLAT(IK)=ZFN(IDGLG,JGL)
+    IK=IK+1
+  ENDDO
+
+  ! * call to SUGAWA:
+  CALL SUGAWA(NLAT(1),ZFNLAT,RFPMU,ZFPMU,ZW)
+
+  ! * deallocations:
+  DEALLOCATE(ZFN)
+  DEALLOCATE(ZFNLAT)
+
   DO JGL = 1, NLAT(1)
     ZSQM2(JGL) = SQRT(1.0_JPRB-RFPMU(JGL)*RFPMU(JGL))
   ENDDO

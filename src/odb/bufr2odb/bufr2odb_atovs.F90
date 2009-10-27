@@ -127,6 +127,11 @@ INTEGER(KIND=JPIM)                                :: i_007025, i_005022, i_00204
 INTEGER(KIND=JPIM)                                :: i_002150, i_025076, i_025077, i_025078
 INTEGER(KIND=JPIM)                                :: i_033032, i_012063, i_014045
 INTEGER(KIND=JPIM)                                :: i_007024
+
+#ifdef BOM
+!                     landsea   landsurf_ht scanline_status
+Integer(Kind=JPIM) :: i_008012, i_010001,   i_033030
+#endif
     
 !------------------------------------------------------------------------------------------------
 ! used for analysis variables
@@ -204,6 +209,12 @@ INTEGER(KIND=JPIM)              , intent(inout)    :: message_number
 INTEGER(KIND=JPIM)              , intent(inout)    :: thinning
 INTEGER(KIND=JPIM)              , intent(inout)    :: kerr
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#ifdef BOM
+Integer, Parameter :: NOAA18 = 209, AQUA = 784
+Integer, Dimension(3) :: ISTART = (/52, 151, 226/), NLEVS = (/20, 15, 5/)
+Integer :: I_START = 1, I_END = 3, ISAT
+#endif
 
 ! External function
 
@@ -440,7 +451,11 @@ sequence_number=nrows_hdr
 sat_offset=nrows_sat
 atovs_offset=nrows_atovs
 errstat_offset=nrows_errstat
-    
+
+#ifdef BOM
+! dud HIRS (27) and AMSU B (33) so use AMSU A (30)
+  number_of_levels = 20 + 15 + 5       ! hirs + amsu A + amsu B
+#else
       
 select case ( my_nint(values(8)))
 case( 0 )
@@ -462,6 +477,8 @@ case default
   call bexit(2)
 
 end select
+
+#endif
 
 !-- Create poolno=pool_number
 
@@ -587,6 +604,12 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     i_033032=0
     i_012063=0
     i_014045=0
+
+#ifdef BOM
+    i_008012 = 0
+    i_010001 = 0
+    i_033030 = 0
+#endif
       
     f_001032=0
     f_012062=0
@@ -654,6 +677,12 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       if(kboxr(ix) == 005021) i_005021=ix
       if(kboxr(ix) == 007025) i_007025=ix
       if(kboxr(ix) == 005022) i_005022=ix
+
+#ifdef BOM
+      if (kboxr(ix) == 008012) i_008012 = ix
+      if (kboxr(ix) == 010001) i_010001 = ix
+      if (kboxr(ix) == 033030) i_033030 = ix
+#endif
 
 
 !          verical coordinates
@@ -768,6 +797,13 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   if(i_001007 /= 0) then
     ibst=my_nint(vals(i_001007))
     write(csgn(i),'(i8)') ibst
+#ifdef BOM
+!   OPS does not like AQUA or NOAA18
+!   If (ibst == AQUA .OR. ibst == NOAA18) Then
+!     iobs = 0
+!     Goto 900
+!   End If
+#endif
   ENDIF
 
 
@@ -876,7 +912,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
      hdr(iobs,i_status)=ishft(nint(vals(f_033233)),-1)
   end if
 
-      
+#ifndef BOM
   select case( my_nint(vals(i_002048)))
   case ( 0 )
 !           hirs channels 20 channels
@@ -903,6 +939,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     print*,'Unexpected sensor type.'
     call bexit(2)
   end select
+#endif
 
   if(feedback) then
      f_start=f_001032
@@ -914,7 +951,23 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
   entry_number=0
 
+#ifdef BOM
+! loop through number of sat types (3)
+  Do ISAT = I_START, I_END
+    start = ISTART(ISAT)
+#endif
+
+#ifdef BOM
+  Do k = 1, NLEVS(ISAT)
+#else
   do k=1,number_of_levels
+#endif
+
+#ifdef BOM
+    inc = 4
+    if (k == 20) inc = 3
+    start = start + 5
+#else
 
 
     select case( my_nint(vals(i_002048)))
@@ -929,6 +982,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     case default
 
     end select
+#endif
 
 
     B_index = 0
@@ -1150,6 +1204,10 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
   ENDDO   ! 1 to number of levels
 
+#ifdef BOM
+  ENDDO   ! end loop over ISAT
+#endif
+
 
 !     Update body length
 
@@ -1242,6 +1300,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   atovs(iobs,idx_atovs%l_scanline)       =vals(i_005041)
   atovs(iobs,idx_atovs%l_fov)            =vals(i_005043)
   atovs(iobs,idx_atovs%l_station_height )=vals(i_007001)
+#ifdef BOM
+  atovs(iobs,idx_atovs%l_landsea)         = vals(i_008012)
+  atovs(iobs,idx_atovs%l_landsurf_height) = vals(i_010001)
+  atovs(iobs,idx_atovs%l_scanline_status) = vals(i_033030)
+#endif
   ! Some values not available for SSMI data squeezed into ATOVS format
   if(abs(vals(i_007024)-rvind) < eps ) then
     atovs(iobs,idx_atovs%l_zenith)           =-nvind
@@ -1283,7 +1346,9 @@ ENDDO
 !   Write data into ODB
 !   -------------------
 
-
+#ifdef BOM
+ 900 Continue
+#endif
 
 if( iobs /=0 ) then
 

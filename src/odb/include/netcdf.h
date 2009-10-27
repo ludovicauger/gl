@@ -30,8 +30,8 @@
  * NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION
  * WITH THE ACCESS, USE OR PERFORMANCE OF THIS SOFTWARE.
  */
-/* "$Id: netcdf.h,v 2.70 1997/10/06 20:12:15 davis Exp $" */
-
+/* "$Id: netcdf.h,v 2.84 2004/09/14 13:41:22 ed Exp $" */
+
 #ifndef _NETCDF_
 #define _NETCDF_
 
@@ -42,10 +42,15 @@
 extern "C" {
 #endif
 
+  /*#define _FILE_OFFSET_BITS = 64
+#define _LARGEFILE_SOURCE
+#define _LAGREFILE64_SOURCE*/
+
 /*
  *  The netcdf external data types
  */
 typedef enum {
+	NC_NAT =	0,	/* NAT = 'Not A Type' (c.f. NaN) */
 	NC_BYTE =	1,	/* signed 1 byte integer */
 	NC_CHAR =	2,	/* ISO/ASCII character */
 	NC_SHORT =	3,	/* signed 2 byte integer */
@@ -90,7 +95,14 @@ typedef enum {
 #define NC_NOFILL	0x100	/* Don't fill data section an records */
 #define NC_LOCK		0x0400	/* Use locking if available */
 #define NC_SHARE	0x0800	/* Share updates, limit cacheing */
-
+#define NC_64BIT_OFFSET 0x0200  /* Use large (64-bit) file offsets */
+
+/*
+ * Starting with version 3.6, there are different format netCDF files.
+ */
+#define NC_FORMAT_CLASSIC 1
+#define NC_FORMAT_64BIT   2
+
 /*
  * Let nc__create() or nc__open() figure out
  * as suitable chunk size.
@@ -118,13 +130,13 @@ typedef enum {
  * applications and utilities.  However, nothing is statically allocated to
  * these sizes internally.
  */
-#define NC_MAX_DIMS	100	 /* max dimensions per file */
-#define NC_MAX_ATTRS	2000	 /* max global or per variable attributes */
-#define NC_MAX_VARS	2000	 /* max variables per file */
+#define NC_MAX_DIMS	512	 /* max dimensions per file */
+#define NC_MAX_ATTRS	4096	 /* max global or per variable attributes */
+#define NC_MAX_VARS	4096	 /* max variables per file */
 #define NC_MAX_NAME	128	 /* max length of a name */
 #define NC_MAX_VAR_DIMS	NC_MAX_DIMS /* max per variable dimensions */
 
-
+
 /*
  * The netcdf version 3 functions all return integer error status.
  * These are the possible values, in addition to certain
@@ -163,10 +175,13 @@ typedef enum {
 #define NC_ESTRIDE	(-58)	/* Illegal stride */
 #define NC_EBADNAME	(-59)	/* Attribute or variable name
                                          contains illegal characters */
-/* N.B. must match value in ncx.h */
+/* N.B. following must match value in ncx.h */
 #define NC_ERANGE	(-60)	/* Math result not representable */
 #define NC_ENOMEM	(-61)	/* Memory allocation (malloc) failure */
-
+
+#define NC_EVARSIZE     (-62)   /* One or more variable sizes violate
+				   format constraints */ 
+#define NC_EDIMSIZE     (-63)   /* Invalid dimension size */
 /*
  * The Interface
  */
@@ -179,11 +194,19 @@ typedef enum {
 #  else
 #   define MSC_EXTRA __declspec(dllimport)
 #  endif
+#include <io.h>
+#define lseek _lseeki64
+#define off_t __int64
 #else
 #define MSC_EXTRA
 #endif	/* defined(DLL_NETCDF) */
 
 # define EXTERNL extern MSC_EXTRA
+
+#if defined(DLL_NETCDF) /* define when library is a DLL */
+MSC_EXTRA int ncerr;
+MSC_EXTRA int ncopts;
+#endif
 
 EXTERNL const char *
 nc_inq_libvers(void);
@@ -207,6 +230,9 @@ nc_open(const char *path, int mode, int *ncidp);
 
 EXTERNL int
 nc_set_fill(int ncid, int fillmode, int *old_modep);
+
+EXTERNL int
+nc_set_default_format(int format, int *old_formatp);
 
 EXTERNL int
 nc_redef(int ncid);
@@ -241,7 +267,7 @@ nc_inq_natts(int ncid, int *nattsp);
 
 EXTERNL int 
 nc_inq_unlimdim(int ncid, int *unlimdimidp);
-
+
 /* Begin _dim */
 
 EXTERNL int
@@ -290,7 +316,7 @@ nc_rename_att(int ncid, int varid, const char *name, const char *newname);
 EXTERNL int
 nc_del_att(int ncid, int varid, const char *name);
 
-/* End _att */
+/* End _att */
 /* Begin {put,get}_att */
 
 EXTERNL int
@@ -349,7 +375,7 @@ nc_put_att_double(int ncid, int varid, const char *name, nc_type xtype,
 EXTERNL int
 nc_get_att_double(int ncid, int varid, const char *name, double *ip);
 
-/* End {put,get}_att */
+/* End {put,get}_att */
 /* Begin _var */
 
 EXTERNL int
@@ -388,7 +414,7 @@ nc_copy_var(int ncid_in, int varid, int ncid_out);
 #define ncvarcpy(ncid_in, varid, ncid_out) ncvarcopy((ncid_in), (varid), (ncid_out))
 #endif
 
-/* End _var */
+/* End _var */
 /* Begin {put,get}_var1 */
 
 EXTERNL int
@@ -455,7 +481,7 @@ nc_put_vara_text(int ncid, int varid,
 EXTERNL int
 nc_get_vara_text(int ncid, int varid,
 	const size_t *startp, const size_t *countp, char *ip);
-
+
 EXTERNL int
 nc_put_vara_uchar(int ncid, int varid,
 	const size_t *startp, const size_t *countp, const unsigned char *op);
@@ -512,7 +538,7 @@ EXTERNL int
 nc_get_vara_double(int ncid, int varid,
 	const size_t *startp, const size_t *countp, double *ip);
 
-/* End {put,get}_vara */
+/* End {put,get}_vara */
 /* Begin {put,get}_vars */
 
 EXTERNL int
@@ -574,7 +600,7 @@ EXTERNL int
 nc_get_vars_long(int ncid, int varid,
 	const size_t *startp, const size_t *countp, const ptrdiff_t *stridep,
 	long *ip);
-
+
 EXTERNL int
 nc_put_vars_float(int ncid, int varid,
 	const size_t *startp, const size_t *countp, const ptrdiff_t *stridep,
@@ -633,7 +659,7 @@ nc_get_varm_schar(int ncid, int varid,
 	const size_t *startp, const size_t *countp, const ptrdiff_t *stridep,
 	const ptrdiff_t *imapp, 
 	signed char *ip);
-
+
 EXTERNL int
 nc_put_varm_short(int ncid, int varid,
 	const size_t *startp, const size_t *countp, const ptrdiff_t *stridep,
@@ -746,7 +772,44 @@ EXTERNL int
 nc_get_var_double(int ncid, int varid, double *ip);
 
 /* End {put,get}_var */
-
+
+/* #ifdef _CRAYMPP */
+/*
+ * Public interfaces to better support
+ * CRAY multi-processor systems like T3E.
+ * A tip of the hat to NERSC.
+ */
+/*
+ * It turns out we need to declare and define
+ * these public interfaces on all platforms
+ * or things get ugly working out the
+ * FORTRAN interface. On !_CRAYMPP platforms,
+ * these functions work as advertised, but you
+ * can only use "processor element" 0.
+ */
+
+EXTERNL int
+nc__create_mp(const char *path, int cmode, size_t initialsz, int basepe,
+	 size_t *chunksizehintp, int *ncidp);
+
+EXTERNL int
+nc__open_mp(const char *path, int mode, int basepe,
+	size_t *chunksizehintp, int *ncidp);
+
+EXTERNL int
+nc_delete(const char * path);
+
+EXTERNL int
+nc_delete_mp(const char * path, int basepe);
+
+EXTERNL int
+nc_set_base_pe(int ncid, int pe);
+
+EXTERNL int
+nc_inq_base_pe(int ncid, int *pe);
+
+/* #endif _CRAYMPP */
+
 /* Begin v2.4 backward compatiblity */
 /*
  * defining NO_NETCDF_2 to the preprocessor
@@ -813,7 +876,7 @@ nc_advise(const char *cdf_routine_name, int err, const char *fmt,...);
  * This is the only thing in this file which architecture dependent.
  */
 typedef int nclong;
-
+
 EXTERNL int
 nctypelen(nc_type datatype);
 
@@ -855,7 +918,7 @@ ncdiminq(int ncid, int dimid, char *name, long *lenp);
 
 EXTERNL int
 ncdimrename(int ncid, int dimid, const char *name);
-
+
 EXTERNL int
 ncattput(int ncid, int varid, const char *name, nc_type xtype,
 	int len, const void *op);
@@ -903,7 +966,7 @@ ncvarput(int ncid, int varid, const long *startp, const long *countp,
 EXTERNL int
 ncvarget(int ncid, int varid, const long *startp, const long *countp, 
 	void *ip);
-
+
 EXTERNL int
 ncvarputs(int ncid, int varid, const long *startp, const long *countp,
 	const long *stridep, const void *op);

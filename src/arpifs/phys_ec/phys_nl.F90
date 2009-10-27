@@ -23,7 +23,7 @@ SUBROUTINE PHYS_NL (KPRINT, KLEV, KLON, &
 !*     Original (06/11/97) : J.-F. MAHFOUF
 !*     Modified (06/03/98) : New physical parameterisations, P. Lopez
 !*     Modified (31/03/04) : New Interface w/ 1D-Var Obs. operator, clean-up. P.BAUER
-
+!*     Modified (01/10/08) : LLRAIN1D name change to reflect usage. AGEER
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
@@ -59,7 +59,7 @@ INTEGER (KIND=JPIM) :: ISTEP, ISTART, IIDIA, IFDIA, ITDIA
 INTEGER (KIND=JPIM) :: JL, JK, ITRAC
      
 LOGICAL, DIMENSION (KLON) :: LLLAND, LLCUM, LLSC 
-LOGICAL :: LLSLPHY, LLRAIN
+LOGICAL :: LLSLPHY, LLRAIN1D
       
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -77,7 +77,7 @@ ISTART =    1
 ITOPC  = KLEV
 IBASC  =    1
 
-LLRAIN  = .TRUE.
+LLRAIN1D = .TRUE.
 LLSLPHY = .FALSE.
 LLLAND  = .FALSE. ! Force the estimation of precipitation over oceans
 
@@ -114,7 +114,7 @@ CALL SATUR (IIDIA, IFDIA, KLON, ITDIA, KLEV, PP, PT, ZQSAT, 2)
 !* Simplified convection scheme     
 ITRAC=0
 CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , ITDIA , KLEV          , &
-            &  ISTEP  , ISTART, LLLAND, LLSLPHY, LLRAIN       , &
+            &  ISTEP  , ISTART, LLLAND, LLSLPHY, LLRAIN1D     , &
             &  ZTSPHY                                         , &
             &  PT     , PQ    , ZU    , ZV                    , &
             &  ZW     , ZDIFTQ, ZDIFTS, PSTRTU, PSTRTV        , &
@@ -130,7 +130,7 @@ CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , ITDIA , KLEV          , &
 
 !* Simplified clouds scheme
 CALL CLOUDST (IIDIA,  IFDIA,  KLON,    ITDIA, KLEV, &
-            & LLSLPHY, LLRAIN, ZTSPHY             , &
+            & LLSLPHY, LLRAIN1D, ZTSPHY           , &
             & PPH    , PP  ,    PQ,    ZQSAT, PT  , &
             & ZLUDE  , ZLU                        , &
             & PTENT  , PTENQ                      , &

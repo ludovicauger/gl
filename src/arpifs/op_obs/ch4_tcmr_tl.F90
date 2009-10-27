@@ -90,7 +90,7 @@ REAL(KIND=JPRB) :: ZCO2SUM5, ZCO2MEAN5, ZCH4SUM5, ZCH4SUM, ZCH4MEAN
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "intavg.intfb.h"
+#include "intavg.h"
 
 DATA ZAK_PRES / &
  &     0.30,    0.38,    0.50,    0.65,    0.80,    1.03,    1.33, &
@@ -244,7 +244,7 @@ DO JJ=1,KDCOUNT
 
     ZCH4MEAN =ZCH4SUM/ZDPSUM5
 
-    PCH4MEAN(JL,JJ)=ZCH4MEAN*ZCO2MEAN5/370.0E-06
+    PCH4MEAN(JL,JJ)=ZCH4MEAN*370.0E-06/ZCO2MEAN5
       
   ENDDO ! loop over horizontal observational points
 ENDDO ! loop over channels

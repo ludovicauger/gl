@@ -390,8 +390,8 @@ ALL_DATA_LOOP: DO JALL = MLNKH2B(KTSP),MLNKH2B(KTSP+1)-1
    & ROBODY(JALL  ,MDBVNM) == NVNUMB( 87).OR.&
    & ROBODY(JALL  ,MDBVNM) == NVNUMB( 88).OR.&
    & ROBODY(JALL  ,MDBVNM) == NVNUMB( 89).OR.&
-   & ROBODY(JALL  ,MDBVNM) == NVNUMB( 91).OR.&
-   & ROBODY(JALL  ,MDBVNM) == NVNUMB( 92)     ) THEN
+   & ROBODY(JALL  ,MDBVNM) == NVNUMB( 94).OR.&
+   & ROBODY(JALL  ,MDBVNM) == NVNUMB( 95)     ) THEN
      
     GO TO 332  
 
@@ -713,9 +713,9 @@ ENDDO PWC_LOOP
 !*          4.5         GHG
 GHG_LOOP: DO JGHG=1,JPGHG
   GHG_VAR_LOOP: DO JGHGVAR   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
-    IF(ROBODY(JGHGVAR  ,MDBVNM) == NVNUMB(  90+JGHG )) THEN
+    IF(ROBODY(JGHGVAR  ,MDBVNM) == NVNUMB(  93+JGHG )) THEN
       IGHG  = JGHGVAR
-      IVNM  = NVNUMB(  90+JGHG )
+      IVNM  = NVNUMB(  93+JGHG )
 
 !*          4.4.0       SET/GET
 
@@ -742,6 +742,13 @@ GHG_LOOP: DO JGHG=1,JPGHG
 
       ZGHGPERR = RMDI
       ZGHGOERR = ROBODY(IGHG,MDBOER)
+
+      IF(ZGHG /= RMDI) THEN
+        ZGHGOERR = MAX(ZGHGOERR,0.03*ZGHG)        ! minimun value of 3% obsvalue
+      ELSE
+        ZGHGOERR = RMDI
+      ENDIF
+      
       CALL FINOERR(ZGHGPERR,ZGHGOERR,ZGHGFERR)
 
 !*          4.4.4       STATUS, EVENTS, FLAGS
@@ -805,7 +812,6 @@ GRG_LOOP: DO JGRG=1,JPGRG
       ZGRGPERR = RMDI
     
       IF(ROBHDR(KTSP ,MDB_RETRTYPE_AT_HDR) == 1 ) THEN
-!Antje Dethof: Don't use the AK obs error yet.
 !        ZGRGOERR = ROBODY(IGRG,MDBOERAK)       ! with averaging kernels
         ZGRGOERR = ROBODY(IGRG,MDBOER)          ! without averaging kernels
       ELSE
@@ -817,7 +823,7 @@ GRG_LOOP: DO JGRG=1,JPGRG
       ELSE
         ZGRGOERR = RMDI
       ENDIF
-!antje
+
       CALL FINOERR(ZGRGPERR,ZGRGOERR,ZGRGFERR)
 
 !*          4.5.4       STATUS, EVENTS, FLAGS
@@ -1084,7 +1090,10 @@ RFA_LOOP: DO JRFA   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
     ZRFAPERR = RMDI
 !BEN Set observation error to a very large value to fail these observations (temporary measure)
 ! ZRFAOERR  = MAX(0.2_JPRB*ZRAO,0.01_JPRB)
-    ZRFAOERR  = MAX(5.0_JPRB*ZRFA,10.0_JPRB)
+!    ZRFAOERR  = MAX(5.0_JPRB*ZRFA,10.0_JPRB)
+! BEN Set observation error to a more reasonable value
+    ZRFAOERR  = MAX(0.5_JPRB*ZRFA,10.0_JPRB)
+
     CALL FINOERR(ZRFAPERR,ZRFAOERR,ZRFAFERR)
 
 !*          4.9.4       STATUS, EVENTS, FLAGS

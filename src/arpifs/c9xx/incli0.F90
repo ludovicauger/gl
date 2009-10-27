@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUNG   ,NDGUXG   ,&
- & NDLUNG   ,NDLUXG  
+ & NDLUNG   ,NDLUXG   ,NMSMAX
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : LELAM    ,NPROC
 USE YOMPHY   , ONLY : LSOLV    ,LVGSN
@@ -16,11 +16,11 @@ USE YOMCLA   , ONLY : NLISSZ   ,NLISSR   ,FACZ0    ,FENVN    ,&
  & FENVS    ,FACE     ,QMAX     ,QMIN     ,HDIM     ,&
  & HMIN     ,QPOWER   ,QCONST   ,XINCOC   ,SCEXT    ,&
  & LNORO    ,LNLSM    ,LKEYF    ,LNEWORO  ,LNEWORO2 ,&
- & NLISSP   ,FLISA    ,FLISB   ,LSPSMORO
+ & NLISSP   ,FLISA    ,FLISB    ,LSPSMORO
 USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
  & NDATY    ,NGLOBX   ,NGLOBY   ,ELONSW   ,ELATSW   ,&
  & ELONNE   ,ELATNE   ,EDLON    ,EDLAT    ,SVEG     ,&
- & SFCZ0    ,RSTR     ,RSWR     ,NSLICE  
+ & LZ0THER  ,SFCZ0    ,RSTR     ,RSWR     ,NSLICE  
 
 #ifdef DOC
 !**** *INCLI0*
@@ -114,6 +114,7 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !                              removed, polynomial cost function added, simple 
 !                              or no spectral fit for ARPEGE added 
 !      M. Hortal    : 05-09-07 spectral smoothing of orography by a diffusion operator 5del16
+!      F. Taillefer : 09-06-02 add LZ0THER
 !     ------------------------------------------------------------------
 
 #endif
@@ -199,7 +200,7 @@ NLISSR= 0
 !  Parameters for fitted orography
 !  LNEWORO : Switch to the new cost function (Bouteloup)
 !  LNEWORO2: Switch to the new cost function (Jerczynski)
-!  LSPSMORO: Switch for spectral smoothing of orography by a diffusion operator
+!  LSPSMORO: Switch for spectral smoothing of orography by a diffusion operator (linear grid)
 !  QMAX    : Maximum value of weight
 !  QMIN    : Min--------------------
 !  HMIN    : Reference height in the formulation of weight
@@ -249,6 +250,7 @@ FACZ0  = 1.0_JPRB
 !  EDLON , EDLAT  : resolution of the dataset (in degrees)       - local
 !  NGLOBX, NGLOBY : corresponding numbers of points on the globe - local
 !  SVEG   : threshold for significant vegetation cover 
+!  LZ0THER: .FALSE. if no orographic part in the thermic roughness length
 !  SFCZ0  : scaling factor for the secondary part of z0 (urban., veget.)
 !  RSTR   : threshold for temperature-RTT in presence of snow ((E)INCLI6)
 !           fixed value of SST-RTT for aqua-planet ((E)INCLI10)
@@ -266,13 +268,14 @@ ELONNE = 360._JPRB
 ELATNE =  90._JPRB
 EDLON = 360._JPRB
 EDLAT = 180._JPRB
-NGLOBX= 1
-NGLOBY= 1
+NGLOBX = 1
+NGLOBY = 1
 SVEG = 0.02_JPRB
-SFCZ0= 1._JPRB
-RSTR=5.00_JPRB
-RSWR=0.02_JPRB
-NSLICE=1
+LZ0THER = .TRUE.
+SFCZ0 = 1._JPRB
+RSTR = 5.00_JPRB
+RSWR = 0.02_JPRB
+NSLICE = 1
 IF (.NOT.LSOLV) SVEG = 0._JPRB
 
 !        1.2 Modify default values for YOMCLI according to YOMMCC
@@ -488,10 +491,10 @@ IF (LELAM .AND. LN923 .AND. (N923 == 2 .OR. N923 == 4 .OR. N923 ==5) &
 WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLI''/&
  & '' LIEEE='',L2,'' LGLOBE='',L2,'' NDATX='',I4,'' NDATY='',I4,&
  & '' NPINT='',I3,'' EDLON (dg)='',F5.2,'' EDLAT (dg)='',F5.2,/,&
- & '' SVEG ='',F5.2,'' SFCZ0 ='',F5.2,&
- & '' RSTR ='',F3.0,''K  RSWR ='',F3.2,'' NSLICE ='',I4)') &
+ & '' SVEG = '',F5.2,'' LZ0THER = '',L2,'' SFCZ0 = '',F5.2,&
+ & '' RSTR = '',F3.0,''K  RSWR = '',F3.2,'' NSLICE = '',I4)') &
  & LIEEE,LGLOBE,NDATX,NDATY,NPINT,EDLON,EDLAT,&
- & SVEG,SFCZ0,RSTR,RSWR,NSLICE  
+ & SVEG,LZ0THER,SFCZ0,RSTR,RSWR,NSLICE  
 IF (.NOT.LGLOBE) THEN
   WRITE(UNIT=NULOUT,FMT='(&
    & '' ELATSW (dg)='',F8.2,'' ELONSW (dg)='',F8.2,&
@@ -530,7 +533,7 @@ IF ( LN923 .AND. N923 == 1 ) THEN
   ENDIF
 
   WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLA''/&
-   &'' LKEYF '',L2,'' LNEWORO '',L2,'' LNEWORO2 '',L2,&
+   &'' LKEYF '',L2,'' LNEWORO '',L2,'' LNEWORO2 '',L2,'' LSPSMORO '',L2,&
    &'' XINCOC '',F8.3,'' SCEXT '',F8.3,/,&
    &'' QMAX '',F6.1,'' QMIN '',F6.1,'' HDIM '',F6.2,'' HMIN '',F6.0,&
    &'' QPOWER '',F6.3,'' QCONST '',F6.3,'' FACE '',F6.3,/,&
@@ -538,8 +541,18 @@ IF ( LN923 .AND. N923 == 1 ) THEN
    &'' LNORO '',L2,'' LNLSM '',L2,/,&
    &'' NLISSZ '',I2,'' FACZ0'',F6.3,/,'' NLISSR '',I2,&
    &'' NLISSP '',I2,'' FLISA '',F6.3,'' FLISB '',F6.1,//)') &
-   &LKEYF,LNEWORO,LNEWORO2,XINCOC,SCEXT,QMAX,QMIN,HDIM,HMIN,QPOWER,QCONST,&
+   &LKEYF,LNEWORO,LNEWORO2,LSPSMORO,XINCOC,SCEXT,QMAX,QMIN,HDIM,HMIN,QPOWER,QCONST,&
    &FACE,FENVN,FENVS,LNORO,LNLSM,NLISSZ,FACZ0,NLISSR,NLISSP,FLISA,FLISB
+
+  IF ((MOD(NDLON,NMSMAX) > 2) .AND. LSPSMORO) THEN
+    CALL ABOR1(' THE USE OF LSPSMORO REQUIRES A LINEAR GRID !')
+  ENDIF
+  IF (LSPSMORO .AND. (LNEWORO.OR.LNEWORO2)) THEN
+    CALL ABOR1('ONLY ONE TYPE OF SPECTRAL SMOOTHING AT THE TIME !')
+  ENDIF
+  IF (LNEWORO .AND. LNEWORO2) THEN
+    CALL ABOR1('ONLY ONE TYPE OF SPECTRAL SMOOTHING AT THE TIME !')
+  ENDIF
 
 ENDIF
 

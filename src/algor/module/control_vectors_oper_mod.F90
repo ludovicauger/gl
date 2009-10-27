@@ -22,8 +22,9 @@ USE CONTROL_VECTORS_BASE_MIX, ONLY: CONTROL_VECTOR, CHECK, OPERATOR(.NEQV.)
 USE CONTROL_VECTORS_DATA_MIX, ONLY: nscales, ngptotl, ngptotg, nblocksl, &
                               & nlentovscv, nlentovscvg, nvatovv, mytovoff, &
                               & mylevs, nflevl, nflevg, lelam, ngrb, nproma, &
-                              & n_regions, n_regions_ns, n_regions_ew, my_region_ns, my_region_ew, &
-                              & mytsoff, nobntvg, nobntv, ltscv
+                              & n_regions, n_regions_ns, n_regions_ew, &
+                              & my_region_ns, my_region_ew, &
+                              & mytsoff, nobntvg, nobntv, ltscv, ngrbe
 
 IMPLICIT NONE
 PRIVATE
@@ -48,7 +49,7 @@ TYPE(control_vector), INTENT(INOUT) :: ydcv1
 TYPE(control_vector), INTENT(IN)    :: ydcv2
 TYPE(spectral_field) :: ylsp1, ylsp2
 LOGICAL :: ll_same_init, ll_same_moderr
-INTEGER(KIND=JPIM) :: ilen,i1,i2,il1,il2,jj
+INTEGER(KIND=JPIM) :: ilen,i1,i2,il1,il2,jj,j
 
 CALL check(ydcv1)
 CALL check(ydcv2)
@@ -76,7 +77,13 @@ ELSE
 ENDIF
 
 IF (ll_same_init .AND. ll_same_moderr) THEN
-  ydcv1%data = ydcv2%data
+  CALL GSTATS(1460,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
+  DO j=1,SIZE(ydcv1%data)
+    ydcv1%data(j) = ydcv2%data(j)
+  ENDDO
+!$OMP END PARALLEL DO
+  CALL GSTATS(1460,1)
 ELSE
   IF (ydcv1%linitcv) THEN
     IF (ll_same_init) THEN
@@ -117,9 +124,9 @@ ELSE
       ydcv1%moderr(:) = ydcv2%moderr(:)
     ELSE
       CALL allocate_spec(ylsp1,ydcv1%nserr,ydcv1%nserr, &
-                       & ydcv1%ns3d,ydcv1%ns2d,ydcv1%ns1d,ngrb)
+                       & ydcv1%nve3d,ydcv1%nve2d,0,ngrbe)
       CALL allocate_spec(ylsp2,ydcv2%nserr,ydcv2%nserr, &
-                       & ydcv2%ns3d,ydcv2%ns2d,ydcv2%ns1d,ngrb)
+                       & ydcv2%nve3d,ydcv2%nve2d,0,ngrbe)
       il1=ylsp1%nspsizel
       il2=ylsp2%nspsizel
       DO jj=1,ydcv1%nmoderr
@@ -206,7 +213,7 @@ ELSEIF (SIZE(pvec) == ydcv%nsizeg) then
   ENDIF
   IF (ydcv%nmoderr>0) THEN
     CALL allocate_spec(ylsp,ydcv%nserr,ydcv%nserr, &
-                     & ydcv%ns3d,ydcv%ns2d,ydcv%ns1d,ngrb)
+                     & ydcv%nve3d,ydcv%nve2d,0,ngrbe)
     ilen=ylsp%nspsizeg
     il=ylsp%nspsizel
     DO jj=1,ydcv%nmoderr

@@ -18,6 +18,10 @@ module AuxClim_SPH
   !      24-Apr-2007  J. de Kloe   phase out the SummaryVars code
   !      07-Jun-2007  J. de Kloe   adapted to changed xml interface
   !      16-Jan-2008  J. de Kloe   phase out integer kind i_
+  !      11-Jun-2008  J. de Kloe   changed Read_AuxClim_SPH_from_KVT
+  !                                to use the generic fileunit type
+  !      01-Oct-2008  J. de Kloe   make a number of string truncations 
+  !                                explicit to avoid warnings with gfortran
   !
   !  #] 
   !  #[ Modules used
@@ -440,7 +444,7 @@ contains
     ! convention of choice.
 
     TYPE(AuxClim_SPH_type), pointer     :: AuxClim_SPH
-    integer,                intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer,                intent(out) :: error_flag
     logical, optional,      intent(in)  :: Compare
 
@@ -486,7 +490,7 @@ contains
                                     "AuxClim_SPH%Sph_Descriptor",error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       AuxClim_SPH%SPH_Descriptor = value
+       AuxClim_SPH%SPH_Descriptor = value(1:maxlen_SPH_Descriptor)
     END IF
 
     ! Spare_1: this is a spare value without content
@@ -506,7 +510,7 @@ contains
                                     "AuxClim_SPH%AuxClim_Ref_Name",error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       AuxClim_SPH%AuxClim_Ref_Name = value
+       AuxClim_SPH%AuxClim_Ref_Name = value(1:maxlen_AuxClim_Ref_Name)
     END IF
 
     ! Spare_2: this is a spare value without content

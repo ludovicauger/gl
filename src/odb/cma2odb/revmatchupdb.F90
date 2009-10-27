@@ -1,4 +1,4 @@
-SUBROUTINE revmatchupdb(num_time_slots, knmxupd)
+SUBROUTINE revmatchupdb(num_time_slots, knmxupd, knum_subwindows)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -8,6 +8,7 @@ USE YOMCOCTP
 USE odbsort, only : keysort
 USE odbmp, ONLY : ODBMP_myproc, ODBMP_nproc
 USE yomvar, only : NUPTRA
+USE OML_MOD, ONLY : OML_MAX_THREADS, OML_MY_THREAD
 
 implicit none
 INTERFACE
@@ -22,16 +23,17 @@ INTERFACE
 #include "abortdb.h"
 END INTERFACE
 
-INTEGER(KIND=JPIM), intent(in) :: num_time_slots, knmxupd
+INTEGER(KIND=JPIM), intent(in) :: num_time_slots, knmxupd, knum_subwindows
 
 INTEGER(KIND=JPIM), parameter :: imult = 100
 character(len=4) ::  dbCCMA, dbECMA
-INTEGER(KIND=JPIM) :: jt, jt1, jt2, itslot, iret, info(0)
+INTEGER(KIND=JPIM) :: jt, jt1, jt2, itslot, iret, info(0), jobs
 INTEGER(KIND=JPIM) :: info_ccma(2), info_ecma(2), imxupd, iuptra
-REAL(KIND=JPRB) :: ZMDI, Z, ZINFO(0)
+REAL(KIND=JPRB) :: ZMDI, ZINFO(0)
 character(len=64) ::  CLtblname,cdname
-INTEGER(KIND=JPIM) :: aDate, aTime
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: aDate, aTime, inumt, itsaved
+logical :: LL_setactivedb_omp_okay
+REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZHOMP
 
 #include "openmp_obs.h"
 
@@ -66,15 +68,46 @@ if (num_time_slots == -1) then
   jt2 = -1
 endif
 
+!== Setup OpenMP processing
+
+itsaved = it ! Macro "it" defined as "it_" in ifs/common/itdef.h included by ifs/common/openmp_obs.h
+inumt = OML_MAX_THREADS()
+LL_setactivedb_omp_okay = (inumt > 1) ! NACTIVEDB & CACTIVEDB are now truly OpenMP-aware
+LL_setactivedb_omp_okay = LL_setactivedb_omp_okay .and. (jt1 < jt2)
+LL_setactivedb_omp_okay = .FALSE. ! SS/12-May-2008 : Something dodgy going on prevents from using OpenMP hier
+
+!$OMP PARALLEL PRIVATE(ZHOMP,jt,itslot,info,ZINFO,iret,aDate,aTime,it_) IF (LL_setactivedb_omp_okay)
+IF (LHOOK) CALL DR_HOOK('REVMATCHUP>OMP',0,ZHOMP)
+!$OMP DO SCHEDULE(STATIC,1)
+TSL_LOOP: do jt=jt1,jt2
+  it = OML_MY_THREAD()
+
 !== Header flags, statuses etc. non-floating point values (and thus ROBSU)
 
-HDR_LOOP: do jt=jt1,jt2
   itslot = jt
   if (ODBMP_myproc == 1) then
     CALL cODB_datetime(aDate, aTime)
-    write(0,'(1x,i8.8,1x,i6.6,a,i5,a,i5)') &
-    & aDate, aTime, ' : Processing REVMATCHUP_HDR, timeslot#',jt,' of ',jt2
+    write(0,'(1x,i8.8,1x,i6.6,a,i5,a,i5,a,i3)') &
+    & aDate, aTime, ' : Processing REVMATCHUP_HDR, timeslot#',jt,' of ',jt2,' ; thread-id = ',it
   endif
+
+
+!== AF [31/10/2008] update CCMA seqno to subseqno
+  write(0,*) 'Subwindow number ', knum_subwindows
+!AF  if (knum_subwindows > 0) then
+!AF    CALL setactivedb(dbCCMA)
+!AF    iret = 0
+!AF    CALL GETDB('ADJUST_SEQNOS', 2, iret, info, 0, ZINFO, 0, &
+!AF     & -1, itslot, -1, -1, -1, -1)
+! revert back subseqno to seqno
+!AF    write(0,*) 'Update CCMA seqno to subseqno - NROWS_ROBHDR = ', NROWS_ROBHDR
+!AF    do jobs=1,NROWS_ROBHDR
+!AF      ROBHDR(jobs,MDBONM) = ROBHDR(jobs,MDB_SUBSEQNO_AT_HDR)  
+!AF    end do
+!AF    iret = 0
+!AF    CALL PUTDB('ADJUST_SEQNOS', 2, iret, info, 0, ZINFO, 0)
+!AF  end if
+
 
 !== Grab my PE's ECMA (all pools that belong to me) to ROBSU
 
@@ -92,7 +125,7 @@ HDR_LOOP: do jt=jt1,jt2
     nullify(ROBSU)
   endif
 
-  if (iret == 0) cycle HDR_LOOP
+  if (iret == 0) goto 200
 
 !== Grab my PE's CCMA (all pools that belong to me) to ROBHDR
 
@@ -114,16 +147,14 @@ HDR_LOOP: do jt=jt1,jt2
   iret = 0
   CALL PUTDB('REVMATCHUP_HDR', 0, iret, info, 0, ZINFO, 0)
 
-enddo HDR_LOOP
+200 continue
 
 !== BODY-contributions
 
-BODY_LOOP: do jt=jt1,jt2
-  itslot = jt
   if (ODBMP_myproc == 1) then
     CALL cODB_datetime(aDate, aTime)
-    write(0,'(1x,i8.8,1x,i6.6,a,i5,a,i5)') &
-    & aDate, aTime, ' : Processing REVMATCHUP_BODY, timeslot#',jt,' of ',jt2
+    write(0,'(1x,i8.8,1x,i6.6,a,i5,a,i5,a,i3)') &
+    & aDate, aTime, ' : Processing REVMATCHUP_BODY, timeslot#',jt,' of ',jt2,' ; thread-id = ',it
   endif
 
 !== Grab my PE's ECMA (all pools that belong to me) to ROBSU
@@ -137,7 +168,7 @@ BODY_LOOP: do jt=jt1,jt2
   CACTIVERETR = ' '
   LACTIVERETR = .FALSE.
 
-  if (jt == jt2) then
+  if (jt == jt2 .and. .not. LL_setactivedb_omp_okay) then
     cdname = '@body'
     CALL swapoutdb(cdname, -1, .FALSE.)
   endif
@@ -147,7 +178,7 @@ BODY_LOOP: do jt=jt1,jt2
     nullify(ROBSU)
   endif
 
-  if (iret == 0) cycle BODY_LOOP
+  if (iret == 0) cycle TSL_LOOP
 
 !== Grab my PE's CCMA (all pools that belong to me) to ROBODY
 
@@ -169,7 +200,12 @@ BODY_LOOP: do jt=jt1,jt2
   iret = 0
   CALL PUTDB('REVMATCHUP_BODY', 0, iret, info, 0, ZINFO, 0)
 
-enddo BODY_LOOP
+enddo TSL_LOOP
+!$OMP END DO
+IF (LHOOK) CALL DR_HOOK('REVMATCHUP>OMP',1,ZHOMP)
+!$OMP END PARALLEL
+
+it = itsaved
 
 if (ODBMP_myproc == 1) then
   CALL cODB_datetime(aDate, aTime)
@@ -210,7 +246,7 @@ do jEcma=1,NROWS_ROBSU
 enddo
 
 CALL keysort(iret, seqno_Ecma, size(seqno_Ecma,dim=1), &
- & key=ikey, method=1) 
+ & key=ikey) 
 
 do jCcma=1,NROWS_ROBHDR
   seqno_Ccma(jCcma,1) = ROBHDR(jCcma, MDBONM)
@@ -219,7 +255,7 @@ do jCcma=1,NROWS_ROBHDR
 enddo
 
 CALL keysort(iret, seqno_Ccma, size(seqno_Ccma,dim=1), &
- & key=ikey, method=1) 
+ & key=ikey) 
 
 jCcma = 0
 do jEcma=1,NROWS_ROBSU
@@ -275,7 +311,7 @@ do jEcma=1,NROWS_ROBSU
 enddo
 
 CALL keysort(iret, seqno_Ecma, size(seqno_Ecma,dim=1), &
- & multikey=mkeys(1:2), method=1) 
+ & multikey=mkeys(1:2)) 
 
 do jCcma=1,NROWS_ROBODY
   seqno_Ccma(jCcma,1) = ROBODY(jCcma, MDBONM)
@@ -285,7 +321,7 @@ do jCcma=1,NROWS_ROBODY
 enddo
 
 CALL keysort(iret, seqno_Ccma, size(seqno_Ccma,dim=1), &
- & multikey=mkeys(1:2), method=1) 
+ & multikey=mkeys(1:2)) 
 
 jCcma = 0
 do jEcma=1,NROWS_ROBSU

@@ -19,7 +19,7 @@ SUBROUTINE GNHDLRB( &
 !     of GPPREH+GPXYB+GPPREF, by applying a correction.
 !     These "true hydrostatic pressure" variables are necessary as input
 !     to processes such as physics.
-!   - We recall that d(prehyd)/d(presim)=a**2/r**2.
+!   - We recall that d(prehyd)/d(presim)=(a**2/r**2)*(g/G).
 
 ! Purpose
 ! -------
@@ -54,7 +54,7 @@ SUBROUTINE GNHDLRB( &
 !   PALPHO  - "alpha" based on "prehyd" at full levels
 !   PRPREHO - "1/prehyd" at half levels
 !   PRPPO   - cf. PRPP in GPXYB 
-!   PASR2   - "a**2/r**2" at full levels
+!   PASR2   - "(a**2/r**2)*(g/G)" at full levels
 !   PRSAH   - "r/a" at half levels
 
 ! Externals
@@ -75,11 +75,12 @@ SUBROUTINE GNHDLRB( &
 
 ! Modifications
 ! -------------
+!  K. Yessad (March 2009): fix a bug for LRWSDLG=T
 ! End Modifications
 !---------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMDYNA  , ONLY : LRWSDLR
+USE YOMDYNA  , ONLY : LRWSDLR  ,LRWSDLG
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : TOPPRES
 USE PAR_RDLR , ONLY : JP_DIMR  ,JP_ASRF  ,JP_RSAH
@@ -155,6 +156,8 @@ CALL GNHPRE(KPROMA,NFLEVG,KST,KEND,PSPD,PREFI,ZNHPREF,ZNHPPI,ZRNHPPI,ZPDEP)
 ! * compute "r/a".
 CALL GNHDLR(KPROMA,NFLEVG,KST,KEND,PT,PR,ZRNHPPI,PLNPRI,PALPHI,POROG,ZRDLR)
 ZASR2(KST:KEND,1:NFLEVG)= &
+ & ZRDLR(KST:KEND,1:NFLEVG,JP_ASRF)*ZRDLR(KST:KEND,1:NFLEVG,JP_ASRF)
+IF (LRWSDLG) ZASR2(KST:KEND,1:NFLEVG)=ZASR2(KST:KEND,1:NFLEVG)* &
  & ZRDLR(KST:KEND,1:NFLEVG,JP_ASRF)*ZRDLR(KST:KEND,1:NFLEVG,JP_ASRF)
 
 ! * correct pressure depths.

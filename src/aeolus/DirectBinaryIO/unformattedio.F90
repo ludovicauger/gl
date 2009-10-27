@@ -12,12 +12,13 @@ module UnformattedIO
   !   31-Jul-2006 J. de Kloe renamed advance_file_pointer and set_file_pointer
   !                          to AdvanceFilePointer and SetFilePointer
   !   16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !
+  !   12-Mar-2008 J. de Kloe added standalone_version switch to 
+  !                          InitUnformattedIO and CloseUnformattedIO
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: OpenDirectBinaryFile,CloseDirectBinaryFile,&
-       Init_DirectBinaryIO_module, &
+       Init_DirectBinaryIO_module, Close_DirectBinaryIO_module, &
        read_int4_from_bin_file, read_int8_from_bin_file, &
        read_real8_from_bin_file, &
        SetFilePointer, AdvanceFilePointer
@@ -37,8 +38,10 @@ module UnformattedIO
   !  #]
 contains
   !-----------------------------------------------
-  subroutine InitUnformattedIO(error_flag, FileByteOrder, ChoosenVerbosity)
+  subroutine InitUnformattedIO(standalone_version, FileByteOrder, &
+                               error_flag, ChoosenVerbosity)
     !  #[
+    logical,           intent(in)  :: standalone_version
     integer,           intent(in)  :: FileByteOrder ! Little or BigEndian
     integer,           intent(out) :: error_flag
     integer, optional, intent(in)  :: ChoosenVerbosity
@@ -50,10 +53,19 @@ contains
        call print_verbosity_setting(LocalVerbosity,"UnformattedIO")
     END IF
 
-    call Init_DirectBinaryIO_module(error_flag, FileByteOrder, &
-                                    ChoosenVerbosity)
+    call Init_DirectBinaryIO_module(FileByteOrder, standalone_version, &
+                                    error_flag, ChoosenVerbosity)
 
   end subroutine InitUnformattedIO
+    !  #]
+  subroutine CloseUnformattedIO(standalone_version,error_flag)
+    !  #[
+    logical, intent(in)  :: standalone_version
+    integer, intent(out) :: error_flag
+
+    call Close_DirectBinaryIO_module(standalone_version,error_flag)
+
+  end subroutine CloseUnformattedIO
     !  #]
   subroutine check_unf_headtail(fileunit, headtailsize, arraybytesize, &
                                 error_flag)

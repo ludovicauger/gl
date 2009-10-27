@@ -53,13 +53,13 @@ C
 C
 C     Setup high resolution parameters 
 C
-      PARAMETER ( JPXTRO=800, JPXLAT=1601, JPXNIV=999 )
+      PARAMETER ( JPXTRO=1200, JPXLAT=2400, JPXNIV=200 )
 C
 #else
 C 
 C     Setup low resolution parameters to save memory
 C
-      PARAMETER ( JPXTRO=215, JPXLAT=646, JPXNIV=200 )
+      PARAMETER ( JPXTRO=599, JPXLAT=1200, JPXNIV=200 )
 C
 #endif
 C

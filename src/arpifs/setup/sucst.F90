@@ -58,7 +58,7 @@ USE YOMCST   , ONLY : RPI      ,RCLUM    ,RHPLA    ,RKBOL    ,&
  & RSIGMA   ,RI0      ,R        ,RMD      ,RMV      ,&
  & RMO3     ,RD       ,RV       ,RCPD     ,RCPV     ,&
  & RMCO2    ,RMCH4    ,RMN2O    ,RMCO     ,RMHCHO   ,&
- & RMSO2    ,RMNO2    ,RMSF6    ,RMRA     ,&
+ & RMSO2    ,RMSO4    ,RMNO2    ,RMSF6    ,RMRA     ,&
  & RCVD     ,RCVV     ,RKAPPA   ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RLVZER   ,RLSZER   ,&
  & RLMLT    ,RTT      ,RATM     ,RDT      ,RESTT    ,&
@@ -161,7 +161,8 @@ RSIGMA=2.0_JPRB * RPI**5 * RKBOL**4 /(15._JPRB* RCLUM**2 * RHPLA**3)
 IF( LAQUA ) THEN
   RI0=1365._JPRB
 ELSE
-  RI0=1370._JPRB
+!  RI0=1370._JPRB ! pre-CY35R3 value
+  RI0=1366._JPRB
 ENDIF
 
 CALL POSNAM(NULNAM,'NAMSCEN')
@@ -192,8 +193,8 @@ RMRA=222._JPRB
 RMCO=28.01_JPRB
 RMHCHO=30.03_JPRB
 RMNO2=46.01_JPRB
-RMSO2=64.07_JPRB
-
+RMSO2=64.056_JPRB
+RMSO4=96.052_JPRB
 !     ------------------------------------------------------------------
 
 !*       6.    DEFINE THERMODYNAMIC CONSTANTS, LIQUID PHASE.

@@ -1,4 +1,4 @@
-FUNCTION MWIMAGER_CLOUD( K1D_Y, PTB_OBS, KSENS_ID, PLWP, LD_D37, LD_LWP)
+FUNCTION MWIMAGER_CLOUD( K1D_Y, PTB_OBS, KSENS_ID, PLWP, LD_D37, LD_LWP, LD_MWAVE)
 
 ! This function is used by both rad1cemis.F90 and onedvar_fstscrn.F90
 ! to perform a cloud and rain test and to decide whether to pass data 
@@ -11,7 +11,9 @@ FUNCTION MWIMAGER_CLOUD( K1D_Y, PTB_OBS, KSENS_ID, PLWP, LD_D37, LD_LWP)
 ! -------
 
 ! 15-Sept-2007  Alan Geer      Initial version
-
+! 17-Sept-2008  Alan Geer      Use different coefficients with all-sky 4D-Var
+!  9-Jan -2009  Alan Geer      Remove optional ld_mwave (does not work due to 
+!                              lack of explicit F90 function interface).
 
 USE PARKIND1   , ONLY: JPIM, JPRB
 USE YOMHOOK    , ONLY: LHOOK, DR_HOOK
@@ -28,6 +30,7 @@ REAL(KIND=JPRB), INTENT(IN)    :: PTB_OBS(K1D_Y) ! I: TB obs for a single profil
 REAL(KIND=JPRB), INTENT(OUT)   :: PLWP     ! O: Liquid water path [kg m^-2]
 LOGICAL, INTENT(OUT)           :: LD_D37   ! O: Polarisation difference test triggered
 LOGICAL, INTENT(OUT)           :: LD_LWP   ! O: LWP test triggered
+LOGICAL, INTENT(IN)            :: LD_MWAVE ! I: Different set of coefficients for mwave
 LOGICAL                        :: MWIMAGER_CLOUD ! O: Clear = FALSE
 
 TYPE(YCOEFF)    :: YLCOEFF
@@ -39,9 +42,10 @@ MWIMAGER_CLOUD = .FALSE.
 LD_D37 = .FALSE.
 LD_LWP = .FALSE.
 
-IF ( GET_LWPCOEFF(KSENS_ID, YLCOEFF) ) THEN
 
-  PLWP = MWIMAGER_LWP( K1D_Y, PTB_OBS, KSENS_ID)
+IF ( GET_LWPCOEFF(KSENS_ID, YLCOEFF, LD_MWAVE) ) THEN
+
+  PLWP = MWIMAGER_LWP( K1D_Y, PTB_OBS, KSENS_ID, LD_MWAVE)
 
   ! Above a certain LWP threshold is designated as cloud
   IF (PLWP > YLCOEFF%ZLWP_LIMIT .OR. PLWP == RMDI) THEN 

@@ -3,6 +3,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE MPL_MODULE
+USE str, only : tolower
 #ifdef NAG
 use f90_unix_proc, only: exit
 use f90_unix_io,   only: flush
@@ -153,6 +154,7 @@ if (myproc == 1) then
   dbname = trim(sadjustl(dbname))
   output = trim(sadjustl(output))
   viewname = trim(sadjustl(viewname))
+  CALL tolower(viewname)
   poolmap = trim(sadjustl(poolmap))
 else
   dbname = ' '
@@ -355,6 +357,7 @@ FOREVER: do
 
   97 continue
   viewname = trim(sadjustl(tmpname))
+  CALL tolower(viewname)
 
 !--   Wake up PEs > 1
   if (will_pause .AND. myproc == 1) then
@@ -1419,9 +1422,6 @@ if (LLopen_file) then
   if (iret /= 1) then
     CALL ODB_abort('Viewer(obsplot)','Unable to open plot-file, mode='//CLmode,iret)
   endif
-  if (CLmode == 'w') then ! Byteswap indicator when reading the file in
-    call cma_writei(io1, iswp1234, 1, iret)
-  endif
 endif
 nrows_accu = nrows_accu + nrows_saved
 
@@ -1457,7 +1457,7 @@ if (dupl_removal) then
 
 !  write(0,*)'*** Keysorting : Set size =',nrows,' ...'
   allocate(idxvec(nrows))
-  CALL keysort(rc, latlon, nrows, key=iidx(1), method=1,&
+  CALL keysort(rc, latlon, nrows, key=iidx(1),&
    &index=idxvec, init=.TRUE.)
 
   nrows = true_nrows
@@ -1471,6 +1471,7 @@ if (dupl_removal) then
   enddo
 endif
 
+call cma_writei(io1, iswp1234, 1, iret) ! Byteswap indicator when reading the file in
 !write(1) nrows, nrows_saved
 call cma_writei(io1, nrows, 1, iret)
 call cma_writei(io1, nrows_saved, 1, iret)

@@ -61,7 +61,6 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -93,12 +92,6 @@ FALTSEL(:,4)=1.0_JPRB
 
 !*          2.39  O3
 
-IF (LECMWF) THEN
-  ! ky: and I am not sure that there is a reason to put an abor1 here
-  !     (I let ECMWF manage this piece of code).
-  !     No ABOR1 for MF configurations.
-  call abor1(' SUJR: I was not sure what to test here')
-ENDIF
 !!IF (YO3%LSPJB) FALTSEL(:,5)=1.0_JPRB
 
 !*          2.40 Mean wind in case of ALADIN
@@ -107,7 +100,7 @@ IF (LELAM) FUVBSEL(1:2)=1.0_JPRB
 
 !*          2.41  PS
 
-IF (NPSP == 1) FSURSEL(:)=1.0_JPRB
+FSURSEL(:)=1.0_JPRB
 
 !     ------------------------------------------------------------------
 

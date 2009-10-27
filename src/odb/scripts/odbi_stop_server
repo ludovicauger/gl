@@ -3,7 +3,17 @@
 #
 # Stop odbi_server.x's started by the username
 #
-# Usage: odbi_stop_server [-a] [-9] [-u username] [-x server_exe] [-p process_id] [process_id(s)]
+# Usage: odbi_stop_server [-9] [-u username] [-x server_exe] [-p process_id] [-h hostname] [hostname(s)]
+#
+# Note:  -p process_id can be supplied multiple times AND applies to ALL hosts given
+#
+# Note:  -h hostname can be supplied multiple times to kill servers on many hosts e.g.:
+#
+#        -h hpce -h bee04 -h ecgate
+#
+#        or as last args :
+#
+#        hpce bee04 ecgate
 #
 #end
 #
@@ -14,26 +24,25 @@ set -eu
 
 cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
 
-all=0
-user=$(whoami 2>/dev/null || echo "unknown")
-export USER=${USER:=$user}
+export USER=${USER:=$(id -un)}
 user=$USER
 exe=odbi_server.x
 pids=""
 nine=""
+host=""
 
-FLAGS=ap:x:u:9
+FLAGS=p:x:u:9h:
 
 abort=no
 
 while getopts ${FLAGS} i
 do
   case $i in
-	a)	all=1;;
-	p)	pids="$pids $OPTARG";;
+	p)	pids="$pids$OPTARG ";;
 	x)	exe="$OPTARG";;
 	u)	user="$OPTARG";;
 	9)	nine="-9";;
+	h)	host="$host$OPTARG ";;
 	*) 	abort=yes; break;;
 	\?)     abort=yes; break;;
   esac
@@ -42,7 +51,7 @@ done
 shift $(expr $OPTIND - 1)
 
 if [[ $# -gt 0 ]] ; then
-  pids=$*
+  host="$host$*"
 fi
 
 #-- Abort, if necessary
@@ -52,18 +61,44 @@ if [[ $abort = yes ]] ; then
   exit 1
 fi
 
-pid_list=$(ps -u $user | fgrep "$exe" | awk '{print $1}')
-
-if [[ $all -eq 1 ]] ; then
-  kill $nine $pid_list 2>/dev/null || :
-else
-  for p in $pids
-  do
-    for tp in $pid_list
-    do
-      [[ $tp -ne $p ]] || kill $nine $p 2>/dev/null || :
-    done
-  done
+if [[ "$host" = "" ]] ; then
+  host="localhost"
 fi
+
+for h in $host
+do
+  if [[ "$h" = "localhost" ]] ; then
+    prefix=""
+  else
+    prefix="/usr/bin/rsh $h"
+  fi
+
+  if [[ "$pids" = "" ]] ; then
+    all=1
+  else
+    all=0
+  fi
+
+  pid_list=$($prefix ps -fu $user | fgrep "$exe" | fgrep -v grep | awk '{print $2}')
+
+  if [[ "$pid_list" != "" ]] ; then
+    if [[ $all -eq 1 ]] ; then
+      kill_list=$pid_list
+    else
+      kill_list=""
+      for p in $pids
+      do
+        for tp in $pid_list
+        do
+          [[ $tp -ne $p ]] || kill_list="$kill_list$p "
+        done
+      done
+    fi
+
+    if [[ "$kill_list" != "" ]] ; then
+      $prefix kill $nine $kill_list 2>/dev/null || :
+    fi
+  fi
+done
 
 exit 0

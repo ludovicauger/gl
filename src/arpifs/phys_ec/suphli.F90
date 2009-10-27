@@ -35,6 +35,10 @@ SUBROUTINE SUPHLI
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Janiskova   23-Nov-2006 switch for transmission functions
+!                                  for H2O + CO2
+!        M.Janiskova   18-Mar-2008 switch for optimized TL/AD of SW radiation
+!                      01-May-2008 frequency of calling linearized LW
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,10 +54,17 @@ USE YOERAD   , ONLY : LRRTM     , NOVLP
 USE YOMLUN   , ONLY : NULNAM
 USE YOMTLEVOL, ONLY : LTLEVOL
 USE YOEPHY   , ONLY : LEMWAVE
+USE YOMSTA   , ONLY : STZ
+USE YOMDIM   , ONLY : NFLEVG
+USE YOPHNC   , ONLY : LERADLW2  , LH2OCO2 , LWLOPT  , LWSOPT
+USE YOELWRAD , ONLY : NLEVLWC
 
 IMPLICIT NONE
 
 #include "namtlevol.h"
+
+INTEGER(KIND=JPIM) :: JLEV
+LOGICAL :: LLEVLWC
 
 !     ------------------------------------------------------------------
 
@@ -125,6 +136,39 @@ IF (LRRTM .AND. (NOVLP == 1)) THEN
   LRAISANEN = .TRUE.
 ELSE
   LRAISANEN = .FALSE.
+ENDIF
+
+!*         7.     SET UP FOR OPTIMIZED TL/AD RADIATION
+!                 ------------------------------------
+
+!     Transmission functions computed only for H2O and CO2 absorbers
+!     in LW radiation
+
+LH2OCO2 = .TRUE.
+
+!     Optimized version for TL/AD of LW radiation
+
+LWLOPT = .TRUE.
+
+!     Optimized version for TL/AD of SW radiation
+
+LWSOPT = .TRUE.
+
+!     Level hight up to which cloud effects on LW radiation are accounted
+!     for (based on the standard atmosphere height)
+
+NLEVLWC = 5
+LLEVLWC = .FALSE.
+
+IF (LERADLW2) THEN
+  DO JLEV=1,NFLEVG 
+    IF (.NOT. LLEVLWC) THEN
+      IF (STZ(JLEV) < 16600.0_JPRB) THEN
+        NLEVLWC = JLEV
+        LLEVLWC = .TRUE.
+      ENDIF
+    ENDIF
+  ENDDO 
 ENDIF
 
 !     -------------------------------------------------------------------

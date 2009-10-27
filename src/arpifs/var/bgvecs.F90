@@ -95,7 +95,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:)
 
 type(control_vector) :: YL_ZCHI_DV
 
-INTEGER(KIND=JPIM) :: iendc, IOUTTYPE, ipct, istc, jk, jkglo, jlev, jn, &
+INTEGER(KIND=JPIM) :: iendc, IOUTTYPE, ipct, istc, j, jk, jkglo, jlev, jn, &
                     & ISEED, JFIELD, IOFF, iweak
 
 LOGICAL :: LL131TL, llfdbop, LLOBS, LLPPTSF
@@ -133,6 +133,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BGVECS',0,ZHOOK_HANDLE)
 ipct=1
+CALL GSTATS(1444,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,istc,iendc)
 do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -140,6 +142,8 @@ do jkglo=1,NGPTOT,NPROMA
 
   call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
 enddo
+!$OMP END PARALLEL DO
+CALL GSTATS(1444,1)
 
 IF (NBGVECS > 0) THEN
 
@@ -183,8 +187,14 @@ IF (NBGVECS > 0) THEN
 
     CALL GSTATS(1958,0)
     CALL RANDOM_CTLVEC (YL_ZCHI_DV,.TRUE.,.true.,.TRUE.,.TRUE.,.FALSE.,.FALSE.,ISEED)
-    YL_ZCHI_DV%data = YL_ZCHI_DV%data * YRSCALPSQRT%data
     CALL GSTATS(1958,1)
+    CALL GSTATS(1444,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
+    DO j=1,SIZE(YL_ZCHI_DV%data)
+      YL_ZCHI_DV%data(j) = YL_ZCHI_DV%data(j) * YRSCALPSQRT%data(j)
+    ENDDO
+!$OMP END PARALLEL DO
+    CALL GSTATS(1444,1)
 
 !--- transform to model variable space
 
@@ -198,8 +208,8 @@ IF (NBGVECS > 0) THEN
         CALL ABOR1('BGVECS: not ready for weak constraint')
         CALL WEAK_CONSTRAINT_TL
       ENDIF
-      IF (NTYPE_MODERR==4.AND.iweak>0) THEN
-        CALL ADD_MODERR_TL(SPMODERR(iweak),GPMODERR(iweak))
+      IF (NTYPE_MODERR==4) THEN
+        CALL ADD_MODERR_TL(SPMODERR,GPMODERR,0)
       ENDIF
     ENDIF
 
@@ -212,13 +222,25 @@ IF (NBGVECS > 0) THEN
     ELSEIF(LANOBS) THEN
       ALLOCATE(ZSPA3(NFLSUR,NSPEC2,NS3D))
       ALLOCATE(ZSPA2(NSPEC2,NS2D))
-      ZSPA3(:,:,:)=SPA3(:,:,:)
+      CALL GSTATS(1444,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
+      DO j=1,NSPEC2
+        ZSPA3(:,j,:)=SPA3(:,j,:)
+      ENDDO
+!$OMP END PARALLEL DO
+      CALL GSTATS(1444,1)
       IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
       LTLINT=.TRUE.
       NSSBGV_COUNT=jn
       call CNT3TL
       LTLINT=.FALSE.
-      SPA3(:,:,:)=ZSPA3(:,:,:)
+      CALL GSTATS(1444,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
+      DO j=1,NSPEC2
+        SPA3(:,j,:)=ZSPA3(:,j,:)
+      ENDDO
+!$OMP END PARALLEL DO
+      CALL GSTATS(1444,1)
       IF(NPSP == 1) SPA2(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
       DEALLOCATE(ZSPA3)
       DEALLOCATE(ZSPA2)
@@ -273,6 +295,8 @@ IF(NBGVECS == 0) THEN
     IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBVO) THEN
       ioff=SPJB_VARS_INFO(JFIELD)%IPTFCE-1
       ipct=1
+      CALL GSTATS(1444,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,istc,iendc,jk,jlev)
       do jkglo=1,NGPTOT,NPROMA
         istc=1
         iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -288,9 +312,13 @@ IF(NBGVECS == 0) THEN
 
         call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
       enddo
+!$OMP END PARALLEL DO
+      CALL GSTATS(1444,1)
     ELSEIF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBQ) THEN
       ioff=SPJB_VARS_INFO(JFIELD)%IPTFCE-1
       ipct=1
+      CALL GSTATS(1444,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,istc,iendc,jk,jlev)
       do jkglo=1,NGPTOT,NPROMA
         istc=1
         iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -306,6 +334,8 @@ IF(NBGVECS == 0) THEN
 
         call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
       enddo
+!$OMP END PARALLEL DO
+      CALL GSTATS(1444,1)
     ENDIF
   ENDDO
 

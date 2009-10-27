@@ -43,7 +43,7 @@ USE YOMLEG   , ONLY : RLATIG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RPI, RA
 USE MPL_MODULE, ONLY: MPL_SEND, MPL_RECV, MPL_BARRIER, MPL_BROADCAST
-USE YOMONEDVAR, ONLY : RLIMIT_SD, STREAM1D_NUM
+USE YOMONEDVAR, ONLY : RLIMIT_SD_1DV, STREAM1D_NUM
 USE YOM_SSMI , ONLY : OB_JOBS, OB_FROM, OB_JROF_GP, &
                     & GP_COUNT,OB_COUNT
 USE YOMJFH   , ONLY : N_VMASS
@@ -143,7 +143,7 @@ ALLOCATE(IOB_SEQ(IOB_COUNT_DIM,NPROC))
 IOB_TO=0
 IOB_JROF=0
 ZOB_DIST=9999999.0_JPRB
-ZLIMIT_DEG=RLIMIT_SD*180.0_JPRB/(RPI*RA)
+ZLIMIT_DEG=RLIMIT_SD_1DV*180.0_JPRB/(RPI*RA)
 
 
 CALL GSTATS(1440,0)
@@ -207,7 +207,7 @@ DO JOBS = 1,OB_COUNT(MYPROC)
               ZD=RA*ACOS(ZCOS_OBS_LAT*ZCOS_GP_LAT* &
              &  (ZCOS_OBS_LON*ZCOS_GP_LON + ZSIN_OBS_LON*ZSIN_GP_LON )  &
              &   + ZSIN_OBS_LAT*ZSIN_GP_LAT)
-              IF(ZD < ZOB_DIST(JOBS,MYPROC) .AND. ZD < RLIMIT_SD) THEN
+              IF(ZD < ZOB_DIST(JOBS,MYPROC) .AND. ZD < RLIMIT_SD_1DV) THEN
                 
                 ! Grid point is within the search radius. This is the 
                 ! closest grid point found so far
@@ -238,7 +238,7 @@ DO JOBS = 1,OB_COUNT(MYPROC)
               DO JLON = JJ,J3
                 JROF = JROF + 1
                 ZD=RA*ZTMP2(JLON-JJ+1)
-                IF(ZD < ZOB_DIST(JOBS,MYPROC) .AND. ZD < RLIMIT_SD) THEN
+                IF(ZD < ZOB_DIST(JOBS,MYPROC) .AND. ZD < RLIMIT_SD_1DV) THEN
 
                   ! Grid point is within the search radius. This is the 
                   ! closest grid point found so far             
@@ -263,6 +263,7 @@ IF(N_VMASS /= 0 ) THEN
 ENDIF
 !$OMP END PARALLEL
 CALL GSTATS(1440,1)
+
 
 CALL GSTATS(697,0)
 ! Nearest grid point info is gathered together by processor 1 

@@ -46,6 +46,10 @@ Subroutine rttov_mieproc (&
   !  1.3       10/2006   Introduce interpolation to zero for scatt coeffs 
   !                      for small LWC (U.O'Keeffe). 
   !  1.4       11/2007   RTTOV9 version (A. Geer)
+  !  1.5       06/2008   Performance enhancements (D. Salmond)
+  !  1.6       06/2008   Fix minor bug in small LWC interpolation (A. Geer)
+  !  1.7       07/2008   Clear sky speed-ups (A. Geer)
+  !  1.8       03/2009   Prevent extrapolation beyond table bounds (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -65,6 +69,8 @@ Subroutine rttov_mieproc (&
        & profile_Type   ,&
        & rttov_scatt_coef     
        
+  Use rttov_const, Only : ccthres
+
   Use parkind1, Only : jpim,jprb
 
   Implicit None       
@@ -84,9 +90,10 @@ Subroutine rttov_mieproc (&
 !INTF
 
 !* Local variables:
-  Integer (Kind=jpim) :: iwc, itemp, itype, ichan, iprof, ifreq, ilayer
-  Real    (Kind=jprb) :: wc, temp,  kp, ap, gp, s_k, s_a, s_g
-  Real    (Kind=jprb) :: cont, cont_min, offset_t        
+  Integer (Kind=jpim) :: iwc, itemp, itype, ichan, iprof, ifreq, ilayer 
+  Integer (Kind=jpim) :: ifreq_last, iprof_last
+  Real    (Kind=jprb) :: wc, temp,  kp, ap, gp, s_k, s_a, s_g, kpp,app,gpp
+  Real    (Kind=jprb) :: cont(5), cont_min, offset_t(5)     
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -97,84 +104,104 @@ Subroutine rttov_mieproc (&
   cont_min = 10.0_JPRB ** ( (1.0_JPRB + coef_scatt % offset_water) / coef_scatt % scale_water )
 
 !* Loops over channels, levels, hydrometeor types
-  nchan_loop: do ichan = 1, nchannels
-     iprof = lprofiles   (ichan)
-     ifreq = frequencies (ichan)  
-    
-     nlayer_loop: do ilayer = 1, nlevels
-        ntype_loop: do itype = 1, coef_scatt % nhydro - 1
+  offset_t(1) = coef_scatt % offset_temp_rain
+  offset_t(2) = coef_scatt % offset_temp_sp
+  offset_t(3) = coef_scatt % offset_temp_liq
+  offset_t(4) = coef_scatt % offset_temp_ice
+  offset_t(5) = coef_scatt % offset_temp_totalice
 
-           wc = 0.0_JPRB
+  nlayer_loop: do ilayer = 1, nlevels
+    ifreq_last = -1
+    iprof_last = -1
+    nchan_loop: do ichan = 1, nchannels
+      iprof = lprofiles   (ichan)
+      ifreq = frequencies (ichan) 
+      if( scatt_aux % cfrac(iprof) > ccthres ) then   
+        if(ifreq /= ifreq_last .or. iprof /= iprof_last )then
 
-           select case (itype)
-           case (1_jpim)
-              cont = scatt_aux % rain (iprof,ilayer)
-              offset_t = coef_scatt % offset_temp_rain
-           case (2_jpim)
-              cont = scatt_aux % sp  (iprof,ilayer) 
-              offset_t = coef_scatt % offset_temp_sp
-           case (3_jpim)
-              cont = scatt_aux % clw (iprof,ilayer) 
-              offset_t = coef_scatt % offset_temp_liq
-           case (4_jpim)
-              cont = scatt_aux % ciw (iprof,ilayer)
-              offset_t = coef_scatt % offset_temp_ice
-           case (5_jpim)
-              cont = scatt_aux % totalice (iprof,ilayer)
-              offset_t = coef_scatt % offset_temp_totalice
-           end select
-          
-!* Nearest index for Mie-table: LWC/IWC
-           if (cont >= cont_min) then 
-             wc = coef_scatt % scale_water * log10 (cont) - coef_scatt % offset_water 
-           else if (cont < cont_min .and. cont > 0.0_JPRB) then
-             wc = cont / cont_min
-           else
-             wc = 0.0_JPRB
-           endif
+          kpp=0.0_JPRB
+          app=0.0_JPRB
+          gpp=0.0_JPRB
+          wc = 0.0_JPRB
 
-           iwc = floor (wc)
-           if (iwc > coef_scatt % mwc - 1) iwc = coef_scatt % mwc - 1
-                    
-!* Nearest index for Mie-table: T (w/o melting layer)
-           temp = profiles (iprof) % t (ilayer) - offset_t
+          cont(1) = scatt_aux % rain (iprof,ilayer)
+          cont(2) = scatt_aux % sp  (iprof,ilayer)
+          cont(3) = scatt_aux % clw (iprof,ilayer)
+          cont(4) = scatt_aux % ciw (iprof,ilayer)
+          cont(5) = scatt_aux % totalice (iprof,ilayer)
 
-           itemp = anint (temp)
-           if (itemp <                      1) itemp = 1
-           if (itemp > coef_scatt % mtemp - 1) itemp = coef_scatt % mtemp - 1
 
-           if (iwc >= 1) then
-              s_k = coef_scatt % ext (ifreq,itype,itemp,iwc+1) - coef_scatt % ext (ifreq,itype,itemp,iwc)
-              s_a = coef_scatt % ssa (ifreq,itype,itemp,iwc+1) - coef_scatt % ssa (ifreq,itype,itemp,iwc)
-              s_g = coef_scatt % asp (ifreq,itype,itemp,iwc+1) - coef_scatt % asp (ifreq,itype,itemp,iwc)
-             
-              kp  = coef_scatt % ext (ifreq,itype,itemp,iwc) + s_k * (wc - iwc)
-              ap  = coef_scatt % ssa (ifreq,itype,itemp,iwc) + s_a * (wc - iwc)
-              gp  = coef_scatt % asp (ifreq,itype,itemp,iwc) + s_g * (wc - iwc)
-           else   
-              ! For small water contents, interpolate linearly to zero 
-	      s_k   = coef_scatt % ext (ifreq,itype,itemp,1) 
-	      s_a   = coef_scatt % ssa (ifreq,itype,itemp,1) 
-	      s_g   = coef_scatt % asp (ifreq,itype,itemp,1) 
-              kp  = min( s_k * wc, 1E-10_JPRB )              
-              ap  = s_a * wc               
-              gp  = s_g * wc                 
-           endif
+          ntype_loop: do itype = 1, coef_scatt % nhydro - 1
 
-           scatt_aux % ext (ichan,ilayer) = scatt_aux % ext (ichan,ilayer) + kp
-           scatt_aux % ssa (ichan,ilayer) = scatt_aux % ssa (ichan,ilayer) + kp * ap
-           scatt_aux % asm (ichan,ilayer) = scatt_aux % asm (ichan,ilayer) + kp * ap * gp
-        enddo ntype_loop
-     enddo nlayer_loop
-  enddo nchan_loop
+  !* Nearest index for Mie-table: LWC/IWC
+             if (cont(itype) >= cont_min) then 
+               wc = coef_scatt % scale_water * log10 (cont(itype)) - coef_scatt % offset_water 
+             else if (cont(itype) < cont_min .and. cont(itype) > 0.0_JPRB) then
+               wc = cont(itype) / cont_min
+             else
+               wc = 0.0_JPRB
+             endif
+
+             iwc = floor (wc)
+             if (iwc > coef_scatt % mwc - 1) then
+               ! Prevent extrapolation 
+               iwc = coef_scatt % mwc - 1
+               wc  = coef_scatt % mwc
+             endif
+
+  !* Nearest index for Mie-table: T (w/o melting layer)
+             temp = profiles (iprof) % t (ilayer) - offset_t(itype)
+
+             itemp = anint (temp)
+             if (itemp <                      1) itemp = 1
+             if (itemp > coef_scatt % mtemp - 1) itemp = coef_scatt % mtemp - 1
+
+             if (iwc >= 1) then
+                s_k = coef_scatt % ext (ifreq,itype,itemp,iwc+1) - coef_scatt % ext (ifreq,itype,itemp,iwc)
+                s_a = coef_scatt % ssa (ifreq,itype,itemp,iwc+1) - coef_scatt % ssa (ifreq,itype,itemp,iwc)
+                s_g = coef_scatt % asp (ifreq,itype,itemp,iwc+1) - coef_scatt % asp (ifreq,itype,itemp,iwc)
+
+                kp  = coef_scatt % ext (ifreq,itype,itemp,iwc) + s_k * (wc - iwc)
+                ap  = coef_scatt % ssa (ifreq,itype,itemp,iwc) + s_a * (wc - iwc)
+                gp  = coef_scatt % asp (ifreq,itype,itemp,iwc) + s_g * (wc - iwc)
+             else   
+                ! For small water contents, interpolate linearly to zero 
+	        s_k   = coef_scatt % ext (ifreq,itype,itemp,1) 
+	        s_a   = coef_scatt % ssa (ifreq,itype,itemp,1) 
+	        s_g   = coef_scatt % asp (ifreq,itype,itemp,1) 
+                kp  = max( s_k * wc, 1E-10_JPRB )              
+                if (wc > 1E-10_JPRB) then
+                  ap = s_a * wc  
+                  gp = s_g * wc 
+                else
+                  ap = 0.0_JPRB
+                  gp = 0.0_JPRB
+                endif                            
+             endif
+          kpp=kpp+kp
+          app=app+kp * ap
+          gpp=gpp+kp * ap * gp
+          enddo ntype_loop
+          endif
+
+          ifreq_last=ifreq
+          iprof_last=iprof
+          scatt_aux % ext (ichan,ilayer) = scatt_aux % ext (ichan,ilayer) + kpp
+          scatt_aux % ssa (ichan,ilayer) = scatt_aux % ssa (ichan,ilayer) + app
+          scatt_aux % asm (ichan,ilayer) = scatt_aux % asm (ichan,ilayer) + gpp
+      endif
+    enddo nchan_loop
+  enddo nlayer_loop
 
   do ilayer = 1, nlevels
-     where (scatt_aux % asm (:,ilayer) >   0.0_JPRB) &
-          & scatt_aux % asm (:,ilayer) = scatt_aux % asm (:,ilayer) / scatt_aux % ssa (:,ilayer) 
-     where (scatt_aux % ssa (:,ilayer) >   0.0_JPRB) &
-          & scatt_aux % ssa (:,ilayer) = scatt_aux % ssa (:,ilayer) / scatt_aux % ext (:,ilayer) 
-     where (scatt_aux % ext (:,ilayer) >= 20.0_JPRB) &
-          & scatt_aux % ext (:,ilayer)  = 20.0_JPRB
+   do ichan = 1, nchannels
+     if (scatt_aux % asm (ichan,ilayer) >   0.0_JPRB) &
+          & scatt_aux % asm (ichan,ilayer) = scatt_aux % asm (ichan,ilayer) / scatt_aux % ssa (ichan,ilayer) 
+     if (scatt_aux % ssa (ichan,ilayer) >   0.0_JPRB) &
+          & scatt_aux % ssa (ichan,ilayer) = scatt_aux % ssa (ichan,ilayer) / scatt_aux % ext (ichan,ilayer) 
+     if (scatt_aux % ext (ichan,ilayer) >= 20.0_JPRB) &
+          & scatt_aux % ext (ichan,ilayer)  = 20.0_JPRB
+   enddo
   enddo
 
   if (lhook) call dr_hook('RTTOV_MIEPROC',1,zhook_handle)

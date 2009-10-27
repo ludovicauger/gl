@@ -16,7 +16,7 @@ SUBROUTINE CPG_DIA( &
  & P3DIVG,PNHPRE0F,PNHPRE0H,PQCHA0L,PQCHA0M, &
  & PVCRSSA0F,PVCRSSA0FL,PVCRSSA0FM,PVCRSSA0H, &
  & PVCASRS0F,PVCASRS0H,PVCW0F,PVCMUS0F,PWDLW0F,PRDLR, &
- & PITM,PSNS,PTP,PTSOL, &
+ & PLSM,PSNS,PTP,PTSOL, &
  & PWP,PWS, &
  & PDHSF, &
  & PALB,PCAPE,PCLCC,PCLCH,PCLCL,PCLCM,PCLCT,PCLPH,PCT, &
@@ -164,7 +164,7 @@ USE DDH_MIX, ONLY: NTOTFIELD, RDDH_FIELD,RESET_DDHFLEX
 !        PVCMUS0F  : "mu_s" on layers at t.
 !        PWDLW0F   : vertical velocity " w = Dr/Dt " at full levels at t.
 !        PRDLR     : array containing "r/a" and "a/r".
-!        PITM      : land-sea mask.
+!        PLSM      : land-sea mask.
 !        PSNS      : mass of snow per unit surface.
 !        PTP       : deep layer temperature.
 !        PTSOL     : surface temperature.
@@ -404,7 +404,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCW0F(NPROMVC,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCMUS0F(NPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWDLW0F(NPROMDLW,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR(NPROMDLR,0:NFLEVG,JP_DIMR)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNS(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTP(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSOL(NPROMA) 
@@ -699,7 +699,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
        & PGNORDL, PGNORDM, ZUZGEO, ZVMGEO,&
        & PGEMU, PGSQM2, PGELAM,&
        & PSNS,PTP,PTSOL,&
-       & PWP,PWS,PTT0,PITM,&
+       & PWP,PWS,PTT0,PLSM,&
        & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFCQNG,&
        & PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO, PFRTH,&
        & PFRTHDS,PFHPCL, PFHPCN, PFHPSL, PFHPSN,&

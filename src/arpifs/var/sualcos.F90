@@ -33,26 +33,27 @@ SUBROUTINE SUALCOS
 !     N.Bormann       : 04-12-23 Move JOT allocation for LIMB obs to sulimb
 !        V. Guidard    01-Apr-2004 bugfix on FUVB + add Jk event
 !     R. El Khatib: 31-Aug-2007 Remove NVATOVV from allocations
+!        Y.Tremolet    29-May-2008 Print Jo table by bins
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NF3D     ,NFD2D    ,NUMP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMDIMO  , ONLY : NOBTOT   ,JPXVAR
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LOBSC1   ,&
- & LSIMOB   ,LALLOPR  ,LELAM   ,LOBS  
-USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTITEMS,FJOS
+ & LSIMOB   ,LALLOPR  ,LELAM   ,LOBS
+USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTISZ, FJOS, NPRTBINS
 USE YOMCOSJC , ONLY : FJCCOST  ,RINCLJC
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
 USE YEMCOSJR , ONLY : FUVB     ,FUVBSEL
 USE YOMMP    , ONLY : NPSP
-USE YOMVAR   , ONLY :       LAVARC
+USE YOMVAR   , ONLY : LAVARC
 USE YOMCOCTP , ONLY : CCMOOTP  ,CCMOCTP  ,MNOCTP   ,NSATOB   ,NSATEM, &
  & NLIMB  
 USE YEMJK    , ONLY : LEJK
+USE YOMMODEL_ERROR, ONLY: N_COUPLED_WINDOWS
 IMPLICIT NONE
 
 LOGICAL :: LLP
@@ -82,7 +83,12 @@ IF((.NOT.LSIMOB.AND.NCONF/100 == 1).OR.NCONF/100 == 7 &
   FJOS(:)=0.0_JPRB
 
 !*          1.1.1 Allocation for code types, for each observation type.
+
+  IF (NPRTBINS==1.AND.N_COUPLED_WINDOWS>1) NPRTBINS=N_COUPLED_WINDOWS
+  write(nulout,*)'SUALCOS: NPRTBINS=',NPRTBINS
+
   NJOTTSZ = 0
+  NJOTISZ = 2*JPXVAR+3*JPXVAR*NPRTBINS
   JOT(:)%size=0
 
   IF(LOBS) THEN
@@ -97,18 +103,25 @@ IF((.NOT.LSIMOB.AND.NCONF/100 == 1).OR.NCONF/100 == 7 &
         INOCTP=MNOCTP(IOBTYP)
         ALLOCATE(JOT(IOBTYP)%jost(INOCTP))
         JOT(IOBTYP)%size=INOCTP
-        NJOTTSZ = NJOTTSZ + JOT(IOBTYP)%size * (NJOTITEMS*JPXVAR)
+        NJOTTSZ = NJOTTSZ + JOT(IOBTYP)%size * NJOTISZ
 
 !       DO JCTP=1,INOCTP
         JCTP=1
         DO WHILE(JCTP<=INOCTP)
           JCTPNEW=JCTP
           CALL CMOCTMAP('SQTOCODE',NULOUT,IOBTYP,ICDTYP,JOTPNEW,JCTPNEW)
+
+          write(nulout,*)'SUALCOS: Allocate Jo Table,JPXVAR,NPRTBINS=',JPXVAR,NPRTBINS
+          ALLOCATE(JOT(IOBTYP)%jost(JCTP)%cost (JPXVAR,NPRTBINS))
+          ALLOCATE(JOT(IOBTYP)%jost(JCTP)%count(JPXVAR,NPRTBINS))
+          ALLOCATE(JOT(IOBTYP)%jost(JCTP)%obimpact(JPXVAR,NPRTBINS))
+
           JOT(IOBTYP)%jost(JCTP)%sname    = CCMOCTP(ICDTYP)
-          JOT(IOBTYP)%jost(JCTP)%cost(:)  = 0.0_JPRB
+          JOT(IOBTYP)%jost(JCTP)%cost(:,:)= 0.0_JPRB
           JOT(IOBTYP)%jost(JCTP)%obserr(:)= 0.0_JPRB
           JOT(IOBTYP)%jost(JCTP)%bgerr(:) = 0.0_JPRB
-          JOT(IOBTYP)%jost(JCTP)%count(:) = 0
+          JOT(IOBTYP)%jost(JCTP)%obimpact(:,:) = 0.0_JPRB
+          JOT(IOBTYP)%jost(JCTP)%count(:,:) = 0
           JOT(IOBTYP)%jost(JCTP)%codetype = ICDTYP
           IF(JCTPNEW==JCTP)THEN
             JCTP=JCTP+1
@@ -134,10 +147,8 @@ ENDIF
 IF(NCONF/100 == 8.OR.LAVARC.OR.LEJK) THEN
   ALLOCATE(FALTSEL(NFLEVG,NF3D))
   IF(LLP)WRITE(IU,9) 'FALTSEL  ',SIZE(FALTSEL  ),SHAPE(FALTSEL )
-  IF (NPSP == 1) THEN
-    ALLOCATE(FSURSEL(NFD2D))
-    IF(LLP)WRITE(IU,9) 'FSURSEL  ',SIZE(FSURSEL  ),SHAPE(FSURSEL)
-  ENDIF
+  ALLOCATE(FSURSEL(NFD2D))
+  IF(LLP)WRITE(IU,9) 'FSURSEL  ',SIZE(FSURSEL  ),SHAPE(FSURSEL)
 ENDIF
 
 !   --- COST FUNCTION IN SPECTRAL SPACE -----------------------

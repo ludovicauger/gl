@@ -15,6 +15,7 @@ SAVE
 
 !     NCXP : number of levels in EXTRP
 !     NCSI : number of sea-ice levels
+!     NCOM : number of ocean mix-layer model levels
 !     NCSNEC: number of snow levels in EC physics (specific for ECMWF) 
 !     NTILES: number of surface tiles
 
@@ -47,6 +48,7 @@ INTEGER(KIND=JPIM) :: NVXP
 INTEGER(KIND=JPIM) :: NVXP2
 INTEGER(KIND=JPIM) :: NCXP
 INTEGER(KIND=JPIM) :: NCSI
+INTEGER(KIND=JPIM) :: NCOM
 INTEGER(KIND=JPIM) :: NCSNEC
 INTEGER(KIND=JPIM) :: NTILES
 INTEGER(KIND=JPIM) :: NTSL

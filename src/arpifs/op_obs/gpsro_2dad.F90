@@ -65,7 +65,6 @@ USE YOMDIM, ONLY : nflevg
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
-USE YOMGPSRO, ONLY : ivert
 USE YOMLIMB, ONLY : dtheta
 
 IMPLICIT NONE
@@ -89,7 +88,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! local variables
            
-INTEGER(KIND=JPIM) :: i,j,I_K,I_L       ! loops
+INTEGER(KIND=JPIM) :: i,j,I_K,I_L,isplit       ! loops
 REAL(KIND=JPRB) :: Z_LAT                ! latitude 
 REAL(KIND=JPRB) :: Z_ROC                ! radius of curvature
 REAL(KIND=JPRB) :: Z_PRES(nflevg,KHORIZ)       ! pressure on model levels
@@ -102,21 +101,20 @@ REAL(KIND=JPRB) :: zg(nflevg,KHORIZ)           ! geopotential height
 REAL(KIND=JPRB) :: zg_hat(nflevg,KHORIZ)       ! ADJOINT geopotential height  
 REAL(KIND=JPRB) :: Z_REFRAC(nflevg,KHORIZ)     ! refractivity on model levels
 REAL(KIND=JPRB) :: Z_REFRAC_HAT(nflevg,KHORIZ) ! ADJOINT refractivity on model levels
-REAL(KIND=JPRB) :: Z_REFRAC2(ivert,KHORIZ)     ! refractivity on model levels
-REAL(KIND=JPRB) :: Z_REFRAC2_HAT(ivert,KHORIZ) ! ADJOINT refractivity on model levels
-REAL(KIND=JPRB) :: Z_NR(ivert,KHORIZ)         ! refractive-index radius product on model levels
-REAL(KIND=JPRB) :: Z_NR_HAT(ivert,KHORIZ)     ! ADJOINT refractive-index radius product on model levels
-REAL(KIND=JPRB) :: Z_RAD(ivert,KHORIZ)         ! radius on model levels
-REAL(KIND=JPRB) :: Z_RAD_HAT(ivert,KHORIZ)     ! ADJOINT radius on model levels
+REAL(KIND=JPRB) :: Z_NR(nflevg,KHORIZ)         ! refractive-index radius product on model levels
+REAL(KIND=JPRB) :: Z_NR_HAT(nflevg,KHORIZ)     ! ADJOINT refractive-index radius product on model levels
+REAL(KIND=JPRB) :: Z_RAD(nflevg,KHORIZ)         ! radius on model levels
+REAL(KIND=JPRB) :: Z_RAD_HAT(nflevg,KHORIZ)     ! ADJOINT radius on model levels
 REAL(KIND=JPRB) :: Z_A(K_IMXCOUNT)      ! impact parameter values
 REAL(KIND=JPRB) :: Z_ALPHA_HAT(K_IMXCOUNT)
 REAL(KIND=JPRB) :: Z_APATH_HAT(K_IMXCOUNT,2)
+REAL(KIND=JPRB) :: Z_2D
 
 #include "gpscalc_refrac2d.intfb.h"
 #include "gpscalc_nr2d.intfb.h"
 #include "gpscalc_refrac2dad.intfb.h"
 #include "gpscalc_nr2dad.intfb.h"
-#include "gpscalc_alpha2dad.intfb.h"
+#include "gpscalc_alpharkm2ad.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -128,11 +126,15 @@ Z_TEMP_HAT(:,:)   = 0.0_JPRB
 Z_Q_HAT(:,:)      = 0.0_JPRB
 zg_hat(:,:)       = 0.0_JPRB
 Z_REFRAC_HAT(:,:) = 0.0_JPRB
-Z_REFRAC2_HAT(:,:)= 0.0_JPRB
 Z_NR_HAT(:,:)     = 0.0_JPRB
 Z_RAD_HAT(:,:)    = 0.0_JPRB
 Z_ALPHA_HAT(:)    = 0.0_JPRB
 Z_APATH_HAT(:,:)  = 0.0_JPRB
+
+! set the splitting and the 2d calculation height limit
+
+isplit = 4
+Z_2D = 1.0E4_JPRB
 
 ! loop through each ob
 
@@ -141,7 +143,7 @@ DO i = 1, klen
 ! lat and radius of curvature at each location
 
   Z_LAT = ROBHDR(i,MDBLAT)*rdegrees
-  Z_ROC = ROBHDR(i,MDBRADCURV)
+  Z_ROC = ROBHDR(i,MDBRADCURV) + ROBHDR(i,MDB_UNDULATION)
    
 ! extract the impact parameters from ROBODY
 
@@ -154,7 +156,7 @@ DO i = 1, klen
            
     IF (K_IVNMRQ(i,I_L) == nvnumb(76)) THEN
       
-      Z_A(j) = ROBODY(I_K,MDB_AUX_AT_BODY(1)) 
+      Z_A(j) = ROBODY(I_K,MDBPPP) 
       
       j=j+1
       
@@ -194,13 +196,11 @@ DO i = 1, klen
 ! calculate the refractive index - radius product
 
   CALL gpscalc_nr2d(nflevg, &
-   & ivert,    &
    & KHORIZ,    &
    & Z_ROC,     &
    & Z_LAT,     &
    & zg,      &
    & Z_REFRAC,  &
-   & Z_REFRAC2,  &
    & Z_RAD, &
    & Z_NR)  
 
@@ -209,25 +209,29 @@ DO i = 1, klen
   Z_ALPHA_HAT(:) = Z_ALPHA_HAT(:) + P_ZXPP_HAT(i,1:K_IMXCOUNT) 
    
   P_ZXPP_HAT(i,1:K_IMXCOUNT) = 0.0_JPRB
+
+! adjoint calculations  
    
-  CALL gpscalc_alpha2dAD(K_IMXCOUNT, &
-   & ivert,   &
+  CALL gpscalc_alpharkm2AD(K_IMXCOUNT, &
+   & nflevg,   &
    & KHORIZ,  &
+   & isplit, &
    & dtheta, &
    & Z_A,        &
-   & Z_REFRAC2,   &
-   & Z_REFRAC2_HAT, &
+   & Z_REFRAC,   &
+   & Z_REFRAC_HAT, &
    & Z_RAD, &
    & Z_RAD_HAT, &
    & Z_NR,       &
    & Z_NR_HAT, &
+   & Z_ROC, &
+   & Z_2D, &
    & Z_APATH_HAT, &
    & Z_ALPHA_HAT)   
            
 ! alpha_hat(:) should now be zero 
 
   CALL gpscalc_nr2dAD(nflevg, &
-   & ivert, &
    & KHORIZ,   &
    & Z_ROC,     &
    & Z_LAT,     &
@@ -235,7 +239,6 @@ DO i = 1, klen
    & zg_hat, &
    & Z_REFRAC,  &
    & Z_REFRAC_HAT, &
-   & Z_REFRAC2_HAT, &
    & Z_RAD_HAT, &
    & Z_NR_HAT)  
 

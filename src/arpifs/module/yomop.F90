@@ -67,7 +67,10 @@ SAVE
 ! CEFLS   : pfn for lateral boundary compacted files (special internal file)
 ! CEFNLSH : pfn for lateral boundary coupling files (ALADIN file)
 ! CETSTAMP : Time stamp for lateral boundary coupling files (ALADIN file)
-
+! CFNBGHRSH    : pfn for the high resolution background at all times
+!                where the increments are added: spectral part.
+! CFNBGHRGG    : pfn for the high resolution background at all times
+!                where the increments are added: gridpoint part.
 ! CNMCA  : name of standard frame of *FA*
 ! LINC   : incremental switch for files (true : hour, false : time step)
 ! LBCINC : incremental switch for input LBC files (true : hour, false : number)
@@ -132,6 +135,8 @@ CHARACTER(LEN=16) :: CFNTRAJBG
 CHARACTER(LEN=16) :: CEFLS
 CHARACTER(LEN=200) :: CEFNLSH
 CHARACTER(LEN=5) :: CETSTAMP
+CHARACTER :: CFNBGHRSH*16
+CHARACTER :: CFNBGHRGG*16
 
 INTEGER(KIND=JPIM),ALLOCATABLE:: NAGDIO(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NADCIO(:,:)

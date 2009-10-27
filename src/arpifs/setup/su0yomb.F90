@@ -6,10 +6,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,NSMIN    ,&
  & NCMAX    ,NTMAX    ,NUNDEFLD,&
- & NDLSUR   ,NDGSAG   ,NDGENG  
+ & NDLSUR   ,NDGSAG   ,NDGENG  ,&
+ &NPROMA,  NFLEVG, NGPBLKS
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,NULROTC
 USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LSPBSBAL, LFPART2  ,LELAM,&
- & LRETCFOU ,LWRTCFOU ,LOBSC1, LSCREEN, LIFSTRAJ, LSFORC
+ & LRETCFOU ,LWRTCFOU ,LOBSC1, LSCREEN, LIFSTRAJ, LSFORC, LIFSMIN
 USE YOMGEM   , ONLY :    RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
@@ -19,10 +20,20 @@ USE YOMJQ    , ONLY : LSTATMERR
 USE YOMWAVELET , ONLY : LJBWAVELET, N_WAVELET_SCALES
 USE YOMSIMPHL, ONLY : LRAYSP
 USE YOMLCZ   , ONLY : L_SUBSPACE_SVS, LFORCEWR
-USE TRAJECTORY_MOD, ONLY : LTRAJRESET, LTRAJHR, allocate_trajectory
+USE TRAJECTORY_MOD, ONLY : LTRAJRESET, LTRAJHR, allocate_trajectory,&
+ & READ_TRAJECTORY, GET_TRAJ_GRID, &
+ & LREADGPTRAJ, LTRAJHR_ALTI
+
+USE YOMGFL     , ONLY : GFL5
+USE YOM_YGFL , ONLY : YGFL, YGFLC, NGRG
+USE YOMGMV , ONLY : YT5
+
 USE YEMJK    , ONLY : LEJK
 USE YOMCOAPHY, ONLY : NPHYINT
 USE YOMINI   , ONLY : NEINI
+USE STOPH_MIX, ONLY : LSTOPH
+USE YOMSPSDT,  ONLY : LSPSDT
+USE YOMSPJB  , ONLY : SPJB
 
 !**** *SU0YOMB*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 2)
 
@@ -203,6 +214,7 @@ USE YOMINI   , ONLY : NEINI
 !        K. Yessad     : 15-09-08 Prune conf 951.
 !        A. Deckmyn    : 01-10-08 LAM wavelets
 !        P. Termonia   : 22-12-08 move the call to SUDFI here (from SUINI)
+!        A. Dethof     : 17-11-08 LOG NOX JB
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -220,6 +232,12 @@ CHARACTER (LEN = 35) ::  CLINE
 INTEGER(KIND=JPIM) :: ICONF, IFACTD, IFACTR, INIMES
 
 LOGICAL :: LLIMST, LLSHW, LLVEQ, LL2D
+
+INTEGER(KIND=JPIM) :: JGFL, ISTEP
+LOGICAL :: LLASTRAJ
+REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGFL5(:,:,:,:)
 
 REAL(KIND=JPRB) :: ZLATI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -301,6 +319,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suscal.intfb.h"
 #include "susimpr.intfb.h"
 #include "suskf.intfb.h"
+#include "suspsdt.intfb.h"
 #include "sutrans.intfb.h"
 #include "suvareps.intfb.h"
 #include "suvert.intfb.h"
@@ -316,7 +335,7 @@ IF (LHOOK) CALL DR_HOOK('SU0YOMB',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-CALL GSTATS(1902,0)
+CALL GSTATS(39,0)
 CLINE='----------------------------------'
 
 ICONF=NCONF/100
@@ -403,8 +422,9 @@ ENDIF
 CALL SUALSPA1
 IF (ICONF == 1.OR.ICONF == 4.OR.ICONF == 5.OR.ICONF == 6.OR.ICONF == 8) THEN
   CALL SUALLR
-  CALL SUALSPAJB
+  CALL SUALSPAJB(SPJB)
 ENDIF
+!     Setup cost function arrays
 CALL SUALCOS
 
 !     Setup dimensioning for wavelet Jb
@@ -519,7 +539,8 @@ IF (LELAM) CALL SUEDYN
 
 !*    Initialize control of DFI: SUFW
 WRITE(NULOUT,*) '---- Set up DFI initialization: SUFW ',CLINE
-IF (NEINI == 2 .OR. NEINI == 4 .OR. (LJCDFI .AND. (NCONF==131))) THEN
+!IF (NEINI == 2 .OR. NEINI == 4 .OR. (LJCDFI .AND. (NCONF==131))) THEN
+IF (NEINI == 2 .OR. NEINI == 4 .OR. LJCDFI ) THEN
   CALL SUFW
 ENDIF
 
@@ -641,6 +662,41 @@ IF (LTRAJHR .AND. LIFSTRAJ) THEN
   CALL GSTATS(1973,1)
 ENDIF
 
+!*    Get trajectory values for NOX LOG variable
+IF(NGRG > 0) THEN
+  IF (LIFSMIN.AND.(LTRAJHR.AND.LTRAJHR_ALTI) ) THEN
+
+    ISTEP    = 0
+    LLASTRAJ = .FALSE.
+    CALL READ_TRAJECTORY(ISTEP,LLASTRAJ,LREADGPTRAJ)
+
+    IF (LREADGPTRAJ) THEN
+
+      ALLOCATE (ZGMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
+      ALLOCATE (ZGMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
+      ALLOCATE (ZGFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
+
+      ZGMV5=0._JPRB
+      ZGMV5S=0._JPRB
+      ZGFL5=0._JPRB
+
+      CALL GET_TRAJ_GRID(ZGMV5,ZGMV5S,ZGFL5,KSTEP=0)
+
+      DO JGFL=1,YGFL%NDIM5
+        IF (YGFLC(JGFL)%LTRAJIO) THEN
+          GFL5(:,:,YGFLC(JGFL)%MP,:)=ZGFL5(:,:,YGFLC(JGFL)%MP,:)
+        ENDIF
+      ENDDO
+
+      DEALLOCATE(ZGFL5)
+      DEALLOCATE(ZGMV5)
+      DEALLOCATE(ZGMV5S)
+
+    ENDIF
+
+  ENDIF
+ENDIF
+
 !*    Initialize Jb error covariance model
 !*    Set up coefficients for humidity change of variable
 IF (LBACKG .OR. LOBSC1) THEN
@@ -696,11 +752,13 @@ IF (LBACKG) THEN
      ENDIF
   ENDIF
 
-ENDIF
-
 !*    Initialize Jq error covariances
-WRITE(NULOUT,*) '---- Set up Jq error covariances --',CLINE
-CALL SUJQ
+  IF (LMODERR) THEN
+    WRITE(NULOUT,*) '---- Set up Jq error covariances --',CLINE
+    CALL SUJQ
+  ENDIF
+
+ENDIF
    
 !*    Initialize scalar product
 IF(.NOT.(NCONF == 1.OR.NCONF == 302.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7 )) THEN
@@ -738,7 +796,19 @@ ENDIF
 !EA   ENDIF
 
 !     Set up Stochastic Physics
-IF (.NOT.LFPART2) CALL SURAND1
+IF (.NOT.LFPART2) THEN
+  WRITE(NULOUT,'(A72)') '--- Set up stochastic physics, SPBS, CABS '//CLINE
+  CALL SURAND1
+ENDIF
+!     Set up spectral stochastic diabatic tendencies
+IF (.NOT.LFPART2) THEN
+  WRITE(NULOUT,'(A72)') '--- Set up spectral stochastic diabatic tendencies '//CLINE
+  WRITE(NULOUT,*)       '      a.k.a. stochastic physics with spectral pattern'
+  CALL SUSPSDT
+ENDIF
+IF (LSPSDT.AND.LSTOPH) THEN
+  CALL ABOR1('LSPSDT.AND.LSTOPH==T is not allowed!')
+ENDIF
 
 WRITE(NULOUT,*) '-------------------------------------',CLINE
 WRITE(NULOUT,*) '------ END OF SETUPS at level 0 -----',CLINE
@@ -746,7 +816,7 @@ WRITE(NULOUT,*) '-------------------------------------',CLINE
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) ' '
 CALL FLUSH(NULOUT)
-CALL GSTATS(1902,1)
+CALL GSTATS(39,1)
 
 
 !     ------------------------------------------------------------------

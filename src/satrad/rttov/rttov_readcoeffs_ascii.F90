@@ -305,7 +305,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
+           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -314,7 +314,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
+           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -322,10 +322,10 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
           ! fast model variables version
           Read( file_lu, *, iostat = io_status ) coef % fmv_model_ver
           If(io_status /= 0) Then
-             Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
-             errorstatus = errorstatus_fatal
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
-             Return
+            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
+            errorstatus = errorstatus_fatal
+            IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
+            Return
           Endif
         Else
           coef % fmv_model_ver = 7
@@ -336,7 +336,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
+           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -353,7 +353,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
         If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
+           IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
            Return
         Endif
     
@@ -365,10 +365,10 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
           If(io_status /= 0) Then
              Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
              errorstatus = errorstatus_fatal
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
+             IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
              Return
           Endif
-          If(inctop == 1)coef % IncTop =.True.
+          If(inctop == 1) coef % IncTop = .True.
         Endif
 
         ! allocate arrays of FAST_MODEL_VARIABLES section
@@ -2130,14 +2130,16 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
            Read( file_lu, *, iostat=io_status ) (abs_aer_array(i,nrh),i = 1, file_channels)
            Read( file_lu, *, iostat=io_status ) (sca_aer_array(i,nrh),i = 1, file_channels)
            Read( file_lu, *, iostat=io_status ) (bpr_aer_array(i,nrh),i = 1, file_channels)
-           If ( all_channels ) Then
-             Read( file_lu, *, iostat=io_status ) &
-              & ((pha_aer_array(i,nrh,j),j = 1,coef_scatt_ir % fmv_aer_ph ),&
-              & i=1,coef_scatt_ir % fmv_aer_pha_chn)
-           Else
-             Read( file_lu, *, iostat=io_status ) &
-              & ((pha_aer_array(i,nrh,j),j = 1,coef_scatt_ir % fmv_aer_ph ),&
-              & i=pha_1,pha_2)
+           if(pha_channels>0)then
+             If ( all_channels ) Then
+               Read( file_lu, *, iostat=io_status ) &
+                & ((pha_aer_array(i,nrh,j),j = 1,coef_scatt_ir % fmv_aer_ph ),&
+                & i=1,coef_scatt_ir % fmv_aer_pha_chn)
+             Else
+               Read( file_lu, *, iostat=io_status ) &
+                & ((pha_aer_array(i,nrh,j),j = 1,coef_scatt_ir % fmv_aer_ph ),&
+                & i=pha_1,pha_2)
+             End If
            End If
            If(io_status /= 0) Then
               errmessage = 'reading error'
@@ -2535,12 +2537,14 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
            Read( file_lu, *, iostat=io_status ) (abs_wcl_array(i,nrh),i = 1, file_channels)
            Read( file_lu, *, iostat=io_status ) (sca_wcl_array(i,nrh),i = 1, file_channels)
            Read( file_lu, *, iostat=io_status ) (bpr_wcl_array(i,nrh),i = 1, file_channels)
-           If ( all_channels ) Then
-             Read( file_lu, *, iostat=io_status ) ((pha_wcl_array(i,nrh,j),& 
-                &  j = 1, coef_scatt_ir % fmv_wcl_ph),i=1,coef_scatt_ir % fmv_wcl_pha_chn)
-           Else
-             Read( file_lu, *, iostat=io_status ) ((pha_wcl_array(i,nrh,j),&
+           If (pha_channels>0) Then
+             If ( all_channels ) Then
+               Read( file_lu, *, iostat=io_status ) ((pha_wcl_array(i,nrh,j),& 
+                  &  j = 1, coef_scatt_ir % fmv_wcl_ph),i=1,coef_scatt_ir % fmv_wcl_pha_chn)
+             Else
+               Read( file_lu, *, iostat=io_status ) ((pha_wcl_array(i,nrh,j),&
                 & j = 1, coef_scatt_ir % fmv_wcl_ph),i=pha_1,pha_2)
+             End If
            End If
 
 
@@ -2970,12 +2974,14 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
               Return
            Endif
 
-           If ( all_channels ) Then
-             Read( file_lu, *, iostat=io_status ) ((pha_icl_array(i,nr,j),&
-               & j = 1, coef_scatt_ir % fmv_icl_ph),i=1,coef_scatt_ir % fmv_icl_pha_chn)
-           Else
-             Read( file_lu, *, iostat=io_status ) ((pha_icl_array(i,nr,j),&
-               & j = 1, coef_scatt_ir % fmv_icl_ph),i=pha_1,pha_2)
+           If (pha_channels>0) Then
+             If ( all_channels ) Then
+               Read( file_lu, *, iostat=io_status ) ((pha_icl_array(i,nr,j),&
+                 & j = 1, coef_scatt_ir % fmv_icl_ph),i=1,coef_scatt_ir % fmv_icl_pha_chn)
+             Else
+               Read( file_lu, *, iostat=io_status ) ((pha_icl_array(i,nr,j),&
+                 & j = 1, coef_scatt_ir % fmv_icl_ph),i=pha_1,pha_2)
+             End If
            End If
 
            If(io_status /= 0) Then
@@ -3133,12 +3139,14 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS_ASCII',1_jpim,ZHOOK_HANDLE)
               Return
            Endif
 
-           If ( all_channels ) Then
-             Read( file_lu, *, iostat=io_status ) ((pha_icl_array(i,nr,j),&
-               & j = 1, coef_scatt_ir % fmv_icl_ph),i=1,coef_scatt_ir % fmv_icl_pha_chn)
-           Else
-             Read( file_lu, *, iostat=io_status ) ((pha_icl_array(i,nr,j),&
-               & j = 1, coef_scatt_ir % fmv_icl_ph),i=pha_1,pha_2)
+           If (pha_channels > 0) Then
+             If ( all_channels ) Then
+               Read( file_lu, *, iostat=io_status ) ((pha_icl_array(i,nr,j),&
+                 & j = 1, coef_scatt_ir % fmv_icl_ph),i=1,coef_scatt_ir % fmv_icl_pha_chn)
+             Else
+               Read( file_lu, *, iostat=io_status ) ((pha_icl_array(i,nr,j),&
+                 & j = 1, coef_scatt_ir % fmv_icl_ph),i=pha_1,pha_2)
+             End If
            End If
 
            If(io_status /= 0) Then

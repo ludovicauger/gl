@@ -1,4 +1,5 @@
 #include "iostuff.h"
+#include "cmaio.h"
 
 char *
 IOstrdup(const char *str, const int *len_str)
@@ -47,7 +48,7 @@ IOstrdup_int(const char *str, int binno)
   int len = strlen(salloc) + 20;
 
   ALLOC(p, len);
-  sprintf(p,"%s,%d",salloc,binno);
+  snprintf(p,len,"%s,%d",salloc,binno);
   FREE(salloc);
 
   return p;
@@ -60,7 +61,7 @@ IOstrdup_fmt(const char *fmt, int nproc)
   int len = strlen(fmt) + 20;
 
   ALLOC(p, len);
-  sprintf(p, fmt, nproc);
+  snprintf(p, len, fmt, nproc);
 
   return p;
 }
@@ -95,7 +96,7 @@ IOstrequ(const char *fmt,
       int len = strlen(fmt) + 20;
       for (j=1; j<=maxproc; j++) {
 	ALLOC(p, len);
-	sprintf(p, fmt, j);
+	snprintf(p, len, fmt, j);
 	match = strequ(p, str);
 	if (match) {
 	  if (nproc) *nproc = j;
@@ -183,9 +184,13 @@ getit(const char *p, int *step, char **out, const char *target)
     if (out) *out = STRDUP(env);
   }
   else if (target) {
-    fprintf(stderr,
-	    "*** Warning: Cannot resolve the environment variable '%s' in '%s'\n",
-	    e, target);
+    int rc = 1;
+    cma_get_perror_(&rc);
+    if (rc) {
+      fprintf(stderr,
+	      "*** Warning: Cannot resolve the environment variable '%s' in '%s'\n",
+	      e, target);
+    }
   }
 
   FREE(salloc);

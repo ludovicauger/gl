@@ -1,6 +1,6 @@
 SUBROUTINE CUMASTRN2 &
  & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & KSTEP,    KSTART,   LDLAND,   LDRAIN,   PTSPHY,&
+ & KSTEP,    KSTART,   LDLAND,   LDRAIN1D,  PTSPHY,&
  & PTEN,     PQEN,     PUEN,     PVEN,&
  & PVERVEL,  PQSEN,    PQHFL,    PAHFS,&
  & psstru,   psstrv,&
@@ -168,9 +168,10 @@ SUBROUTINE CUMASTRN2 &
 !     M.Hamrud     01-Oct-2003 CY28 Cleaning
 !     P.Lopez      01-Oct-2005 New version of linearized convection
 !     P.Lopez      14-02-2006  Added transport of tracers 
-!     P.Lopez      11-Jan-2007 Changed use of LDRAIN
+!     P.Lopez      11-Jan-2007 Changed use of LDRAIN1D
 !     P.Lopez      11-Apr-2007 Optimization (LCVOPT)
 !     P.Lopez      19-Oct-2007 Revised version to improve match to Tiedtke scheme
+!     A.Geer       01-Oct-2008 LDRAIN1D name change to reflect usage
 
 !----------------------------------------------------------------------
 
@@ -199,7 +200,7 @@ INTEGER(KIND=JPIM)               :: KTDIA ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KSTEP ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KSTART ! Argument NOT used
 LOGICAL                          :: LDLAND(KLON) ! UNDETERMINED INTENT
-LOGICAL           ,INTENT(IN)    :: LDRAIN 
+LOGICAL           ,INTENT(IN)    :: LDRAIN1D 
 REAL(KIND=JPRB)                  :: PTSPHY ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PTEN(KLON,KLEV) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PQEN(KLON,KLEV) ! UNDETERMINED INTENT
@@ -327,7 +328,7 @@ ZRMFCMIN=1.0_JPRB/RMFCMIN2
 
 CALL CUININ2 &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & LDRAIN,&
+ & LDRAIN1D,&
  & PTEN,     PQEN,     PQSEN,    PUEN,     PVEN,&
  & PVERVEL,  PGEO,     PAPH,     PAP,&
  & ILWMIN,   ILAB,&
@@ -346,7 +347,7 @@ CALL CUININ2 &
 
 CALL CUBASEN2 &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & LDRAIN,   LLCVOPT,  LDLAND,&
+ & LDRAIN1D, LLCVOPT,  LDLAND,&
  & ZTENH,    ZQENH,    PGEOH,    PAP,      PAPH,&
  & PQHFL,    PAHFS,    PSSTRU,   PSSTRV,&
  & PTEN,     PQEN,     PQSEN,    PGEO,&
@@ -408,7 +409,7 @@ ENDDO
 
 CALL CUASCN2 &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & LDRAIN,   PTSPHY,   PTEN,     ZTENH,    ZQENH,&
+ & LDRAIN1D, PTSPHY,   PTEN,     ZTENH,    ZQENH,&
  & PGEO,     PGEOH,    PQEN,     PQSEN,&
  & PAP,      PAPH,&
  & ZLGLAC,   ZQPRCV,&
@@ -472,7 +473,7 @@ IF(LMFDD2) THEN
 
   CALL CUDDRAFN2 &
    & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-   & KCBOT,    KCTOP,    LDCUM,  LDRAIN,&
+   & KCBOT,    KCTOP,    LDCUM,  LDRAIN1D,&
    & ZTENH,    ZQENH,&
    & PTEN,     PQSEN,    PGEO,&
    & PGEOH,    PAPH,     PTU,      PQU,&
@@ -588,7 +589,7 @@ ENDDO
 
 CALL CUFLX2 &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & LDRAIN,   LDLAND,   PTSPHY,&
+ & LDRAIN1D, LDLAND,   PTSPHY,&
  & PTEN,     PQEN,     PQSEN,    ZTENH,    ZQENH,&
  & PAPH,     PAP,      PGEOH,    LDCUM,&
  & KCBOT,    KCTOP,    IDTOP,    ITOPM2,&
@@ -676,7 +677,7 @@ ENDIF
 CALL CUDTDQN2 &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
  & ITOPM2,   KCTOP,    IDTOP,&
- & LDRAIN,   LDCUM,    LLDDRAF,  PTSPHY,&
+ & LDRAIN1D, LDCUM,    LLDDRAF,  PTSPHY,&
  & PAPH,     PGEOH,    PGEO,&
  & PTEN,     ZTENH,    PQEN,     ZQENH,    PQSEN,&
  & ZLGLAC,   PLUDE,    PMFU,     PMFD,&

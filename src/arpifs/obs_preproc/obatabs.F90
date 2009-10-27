@@ -33,7 +33,9 @@ SUBROUTINE OBATABS(KTSLOTNO,&
 !        C. Fischer 04-10-07 : print warning if obs outside LAM domain
 !                              with a 'grepgeom' tag for listing check
 !        JD. Gril 23-Nov-2004 : Modifs for Mercator Rotated Tilted
-!     ------------------------------------------------------------------
+!        R. Randriamampianina 28-May-2009 : Skip first area check of obs.
+!                                           if LRPLANE
+!     ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -250,7 +252,8 @@ ELSE
     IF (ELON2 < 0.0_JPRB .OR. ELON2 > Z2PI) CALL ABOR1('ELON2')
     IF (ZLON < 0.0_JPRB .OR. ZLON > Z2PI) CALL ABOR1('ZLON')
     ZTLON = (ZLON-ZELON1)*(ZLON-ZELON2)*(ZELON2-ZELON1)
-!    IF (ZLAT >= ZELAT1.AND.ZLAT <= ZELAT2.AND.ZTLON <= 0.0_JPRB) THEN
+    IF ((ZLAT >= ZELAT1.AND.ZLAT <= ZELAT2.AND.ZTLON <= 0.0_JPRB) &
+     &  .OR.LRPLANE) THEN
       IOBS          = IOBS+1
       IOBNUMA(IOBS) = JOBS
       Z_PGY(IOBS)     = ZLAT

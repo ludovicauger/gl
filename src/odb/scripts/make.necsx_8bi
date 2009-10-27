@@ -63,7 +63,6 @@ MAGLIB=-L$(ROOTDIR) -lodbdummy
 YACC=bison --yacc -d
 YACC=yacc -d
 
-LEX=flex -lv
 #LEX=do_tx7 flex -v
 #YACCLEX_LIBS=-lfl -lm
 YACCLEX_LIBS=-lm
@@ -84,7 +83,7 @@ EMOSLIB=-L$(ROOTDIR) -lodbemos
 
 # Build odb98.x compiler for Linux front-end compiler
 FE_YACC=bison --yacc -d
-FE_LEX=flex -lv
+FE_LEX=$(ROOTDIR)/flexfix -l -v
 FE_CC=gcc -g -fPIC
 FE_CCFLAGS=\
 -O1 \

@@ -5,11 +5,16 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    split from the KVT_module: 12-07-2005 #
-#    last change: 11-May-2006              #
+#    last change: 11-Mar-2008              #
 #------------------------------------------#
 
 # General settings and compiler options
 include  ../Makeoptions
+
+# this Systemsettings file defines whether
+# the dummympi module should be used or not
+# it defines the OBJECTS_DUMMY_MPI variable
+include ../Systemsettings
 
 # include a little file defining which support objects to use
 include ../support/Objects.txt
@@ -23,6 +28,7 @@ EXECUTABLE1 = TestDirectBinaryIO
 EXECUTABLE2 = WriteSomeNumbers
 EXECUTABLE3 = TestUnformattedIO
 EXECUTABLE4 = TestBuffering
+EXECUTABLE5 = TestMpiBuffering
 
 DATAFILE1 = test_file.bin
 DATAFILE2 = SomeNumbers.bin
@@ -35,13 +41,19 @@ OUTPUTFILE4c = testfile.localcopy3
 OUTPUTFILE4d = testfile.localcopy4
 
 # objects needed by the executable
-OBJECTS1     = directbinaryio.o buffering.o $(OBJECTS_SUPPORT)
+OBJECTS1     = directbinaryio.o buffering.o \
+               $(OBJECTS_SUPPORT) $(OBJECTS_DUMMY_MPI)
 #OBJECTS2     = no F90 objects
-OBJECTS3     = unformattedio.o directbinaryio.o buffering.o $(OBJECTS_SUPPORT)
-OBJECTS4     = buffering.o directbinaryio.o $(OBJECTS_SUPPORT)
+OBJECTS3     = unformattedio.o directbinaryio.o buffering.o \
+               $(OBJECTS_SUPPORT) $(OBJECTS_DUMMY_MPI)
+OBJECTS4     = buffering.o directbinaryio.o \
+               $(OBJECTS_SUPPORT) $(OBJECTS_DUMMY_MPI)
+OBJECTS5     = buffering.o directbinaryio.o \
+               $(OBJECTS_SUPPORT) $(OBJECTS_DUMMY_MPI)
 
 # make all test programs when make is used without options
-all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(EXECUTABLE4)
+all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) \
+     $(EXECUTABLE4) $(EXECUTABLE5)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -64,6 +76,11 @@ $(EXECUTABLE4): $(EXECUTABLE4).o $(OBJECTS4) $(INPUTFILE4)
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE4) \
                 $(EXECUTABLE4).o $(OBJECTS4)
 
+$(EXECUTABLE5): $(EXECUTABLE5).o $(OBJECTS5)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE5) \
+                $(EXECUTABLE5).o $(OBJECTS5)
+
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 
@@ -73,12 +90,16 @@ $(EXECUTABLE3).o: $(EXECUTABLE3).F90 $(OBJECTS3)
 
 $(EXECUTABLE4).o: $(EXECUTABLE4).F90 $(OBJECTS4)
 
+$(EXECUTABLE5).o: $(EXECUTABLE5).F90 $(OBJECTS5)
+
 directbinaryio.o: directbinaryio.F90 buffering.o $(OBJECTS_SUPPORT)
 
 unformattedio.o: unformattedio.F90 directbinaryio.o buffering.o \
                  $(OBJECTS_SUPPORT)
 
-buffering.o: buffering.F90 $(OBJECTS_SUPPORT)
+buffering.o: buffering.F90 dummympi.o $(OBJECTS_SUPPORT)
+
+dummympi.o: dummympi.F90 $(OBJECTS_SUPPORT)
 
 $(OBJECTS_SUPPORT):
 	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus
@@ -110,7 +131,7 @@ clean:
 	@-$(RM) $(RMFLAGS) *~
 	@-$(RM) $(RMFLAGS) uf.bin
 	@-$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
-	@-$(RM) $(RMFLAGS) $(EXECUTABLE4)
+	@-$(RM) $(RMFLAGS) $(EXECUTABLE4) $(EXECUTABLE5)
 	@-$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2)
 	@-$(RM) $(RMFLAGS) $(INPUTFILE4)
 	@-$(RM) $(RMFLAGS) $(OUTPUTFILE4a) $(OUTPUTFILE4b)

@@ -51,6 +51,7 @@ SUBROUTINE SIGAM(KLEV,KLON,PD,PT,PSP,KNLON)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
 !                   value of LVERTFE in the SI linear model.
+!        F. Vana + NEC 28-Apr-2009: OpenMP
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -101,30 +102,44 @@ ELSE
 ENDIF
 
 IF(LLVFE) THEN
+!cdir outerunroll=8
+!$OMP PARALLEL PRIVATE(JLEV,JLON,IDT)
   DO JLEV=1,NFLEVG
+!$OMP DO
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
       ZSPHI(JLON,JLEV)=-RD*PT(IDT)*SILNPR(JLEV)*VFE_RDETAH(JLEV)
     ENDDO
+!$OMP END DO
   ENDDO
+!$OMP END PARALLEL
   CALL VERINT(KNLON,1,KNLON,NFLEVG,ZSPHI(1,1),ZOUT,1)
+!cdir outerunroll=8
+!$OMP PARALLEL PRIVATE(JLEV,JLON,IDT)
   DO JLEV=1,NFLEVG
+!$OMP DO
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
       PD(IDT)=ZOUT(JLON,JLEV-1)+PSP(JLON)*SIRPRG
     ENDDO
+!$OMP END DO
   ENDDO
+!$OMP END PARALLEL
 ELSE
   ZSPHI(:,NFLEVG)=0.0_JPRB
 
 !cdir outerunroll=8
+!$OMP PARALLEL PRIVATE(JLEV,JLON,IDT)
   DO JLEV=NFLEVG,1,-1
+!$OMP DO
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
       ZSPHI(JLON,JLEV-1)=ZSPHI(JLON,JLEV)+RD*PT(IDT)*SILNPR(JLEV)
       PD(IDT)=ZSPHI(JLON,JLEV)+SIALPH(JLEV)*RD*PT(IDT)+PSP(JLON)*SIRPRG
     ENDDO
+!$OMP END DO
   ENDDO
+!$OMP END PARALLEL
 ENDIF
 
 !      -----------------------------------------------------------------

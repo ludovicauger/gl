@@ -848,7 +848,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   else
     hdr(iobs,i_subsetno)= 0
   ENDIF
-  hdr(iobs,i_sensor)= nvind
+  hdr(iobs,i_sensor)=  150
   hdr(iobs,i_satinst)= 142    ! AMI/Scatterometer ESA ERS 2 satellite
 
   if(feedback) then

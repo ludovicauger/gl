@@ -73,6 +73,16 @@ module MainProductHeader
   !                           IODD v1.08, JK)
   !    21-Feb-2008 J. de Kloe adapted to L1B v1.09 and made workarounds that
   !                           we have for xml handling explicit
+  !    11-Jun-2008 J. de Kloe adapted to use the generic fileunit type
+  !                           (DirectBinaryIO_fileunit_type)
+  !    17-Jul-2008 J. de Kloe add explicit conversion to IntAl, and reduce
+  !                           max amount of line continuations in
+  !                           function GetByteSize_MPH_KVT
+  !    26-Jan-2009 J. de Kloe adapted GetFileVersion to recognise the L1B
+  !                           preview v5.02
+  !    27-Jan-2009 J. de Kloe adapted GetFileVersion to recognise the L1B
+  !                           v5.02. Taken out the code to handle the preview
+  !                           version 5.02.
   !  #] 
   !  #[ Modules used
 
@@ -86,6 +96,7 @@ module MainProductHeader
                         write_kvt_string, write_spare_kvt_string
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &
                             GetFilePointer, SetFilePointer, &
+                            GetFileSize, RetrieveFileName, &
                             Init_DirectBinaryIO_fileunit
   USE Buffering, only: BufferedFile_type
   USE EE_CFI_Datatypes, only: &
@@ -205,7 +216,11 @@ module MainProductHeader
                       Write_MPH_to_KVT_buff,   & ! old buffered type
                       Write_MPH_to_KVT_gen       ! new generic type
   END INTERFACE
-
+  INTERFACE Read_MPH_from_KVT
+     module procedure Read_MPH_from_KVT_unbuff, & ! old direct type
+                      Read_MPH_from_KVT_buff,   & ! old buffered type
+                      Read_MPH_from_KVT_gen       ! new generic type
+  END INTERFACE
   !  #]
   !  #[ Module interface
   ! Type definitions
@@ -565,12 +580,14 @@ contains
     !  #]
   function GetByteSize_MPH_KVT(workaround) result(KVT_bytesize)
     !  #[
-
     logical, optional, intent(in) :: workaround   ! optional input
     integer(IntAl)                :: KVT_bytesize ! result
 
+    ! local variables
+    integer :: tmp_bytesize
+
     ! KVT sizes have size(key)+size(=)+size(value)+size(terminator)
-    KVT_bytesize = &
+    tmp_bytesize = &
          ! len(key)               len(=)  len(value)  len(unit) len(terminator)
          !                                         or len(quotes)
          len("Product")             + 1 + maxlen_Product      + 2    + 1 + &
@@ -598,7 +615,11 @@ contains
          len("Y_Velocity")        + 1 + maxlen_FAdo46 + len("<m/s>") + 1 + &
          len("Z_Velocity")        + 1 + maxlen_FAdo46 + len("<m/s>") + 1 + &
          len("Vector_Source")     + 1 + maxlen_Vecor_Src    + 2      + 1 + &
-         40+1+& ! spare_4
+         40+1 ! spare_4
+
+    ! split this list in 2 parts, to prevent the SUN compiler to complain
+    ! about too many line continuations
+    tmp_bytesize = tmp_bytesize + &
          len("Utc_Sbt_Time")      + 1 + maxlen_DateTime_KVT + 2      + 1 + &
          len("Sat_Binary_Time")   + 1 + maxlen_IntAul                + 1 + &
          len("Clock_Step")        + 1 + maxlen_IntAul + len("<ps>")  + 1 + &
@@ -617,12 +638,13 @@ contains
 
     if (present(workaround)) then
        if (workaround) then
-          KVT_bytesize = KVT_bytesize + maxlen_Acq_Stat_108 - maxlen_Acq_Stat
+          tmp_bytesize = tmp_bytesize + maxlen_Acq_Stat_108 - maxlen_Acq_Stat
        end if
     end if
 
-  end function GetByteSize_MPH_KVT
+    KVT_bytesize = int(tmp_bytesize,IntAl)
 
+  end function GetByteSize_MPH_KVT
     !  #]
   subroutine Get_MPH_from_xml_tree(xml_tree, path_in, MPH, error_flag, &
                                    workaround1,workaround2)
@@ -1350,7 +1372,7 @@ contains
 
     ! retrieves the Software_Ver field for several definitions that exist
     ! for the header file (tested on L1B v.1.01, 1.04,1.05,1.06, 1.07 
-    ! 1.08 and L2B)
+    ! 1.08, 5.00 and L2B)
     ! Note that this routine should be called before entering the actual
     ! file reading (it does its own file reading!)
     ! Its results may be used to switch on/off workarounds needed
@@ -1442,6 +1464,10 @@ contains
     ! "ADM_L1bP/1.08"
     ! etc. for L1BP product files
     ! 
+    ! or
+    ! "ADM_L1bP/5.00"
+    ! for Dorit's modified L1B product files
+    ! 
     ! and:
     ! 
     ! "01.10"
@@ -1464,6 +1490,45 @@ contains
     read(MajorNumberText,"(i2)",err=998) Software_Version_Major_Number
     read(MinorNumberText,"(i2)",err=999) Software_Version_Minor_Number
 
+    ! Disabled again for the final L1B5.02 delivery, since the proper 5.02
+    ! version number was inserted in the <Software_Ver> field of the MPH.
+    ! However, since we might need this trick again in the future, lets
+    ! leave these commented lines here for the time being.
+    ! JK, 27-Jan-2009
+
+    ! a very dirty quick workaround for the DLR_5_02_preview version:
+    ! peak at the L1B_SPH section to see if we have got this format.
+    ! Note that using the SPH inside the mainproductheader module is very
+    ! wrong, and violates our design filosophy badly, but there is no other
+    ! easy way of doing this (except maybe moving this GetFileVersion away
+    ! from the mainproductheader module to a more generic "header" 
+    ! or "variable_header" module
+    ! but this one does not exist yet, and I don't plan to create one 
+    ! just for this hopefully temporary workaround...
+    ! JK, 26-Jan-2009
+
+    !if (Software_Version_Major_Number .eq. 5) then
+    !   if (Software_Version_Minor_Number .eq. 1) then
+    !      ! see if the element Num_Mie_Measurements_Ground_Echo_Detected
+    !      ! exists in the path
+    !      ! /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/
+    !      ! which clearly indicates this file is a version 5.02 file
+    !      path = "/Earth_Explorer_Header/Variable_Header/"//&
+    !             "Specific_Product_Header/"//&
+    !             "Num_Mie_Measurements_Ground_Echo_Detected"
+    !      call xml_check_node_exists(xml_tree,path,exists,error_flag)
+    !      if (error_flag .ne. no_error) then
+    !         call logmsg(log_error,"call to xml_check_node_exists failed; "//&
+    !              "path="//trim(path))
+    !      end if
+    !      IF (exists) then
+    !         ! ok, the requested element existed
+    !         call logmsg(log_warn,"L1B v5.02 preview workaround activated ...")
+    !         Software_Version_Minor_Number = 2
+    !      END IF
+    !   end if
+    !end if
+
     call delete_xml_tree(xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -1482,11 +1547,10 @@ contains
     return
 
   end subroutine GetFileVersion
-
     !  #]
   !---------------------------------------------
-  subroutine Read_MPH_from_KVT(MPH, fileunit, error_flag, CompareOnly, &
-                               Compare, workaround1, workaround2)
+  subroutine Read_MPH_from_KVT_gen(MPH, fileunit, error_flag, CompareOnly, &
+                                   Compare, workaround1, workaround2)
     !  #[ 
 
     ! read the main product header (KVT values)
@@ -1517,7 +1581,7 @@ contains
     ! convention of choice.
 
     TYPE(MPH_type),    pointer     :: MPH
-    integer,           intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit
     integer,           intent(out) :: error_flag
     logical, optional, intent(in)  :: CompareOnly
     logical, optional, intent(in)  :: Compare
@@ -1533,7 +1597,6 @@ contains
     logical                    :: do_CompareOnly
     logical                    :: do_Compare
     character(len=256)         :: actual_filename
-    logical                    :: nmd
     logical                    :: use_workaround1
     logical                    :: use_workaround2
     character(len=20)          :: actual_product_size_txt
@@ -2020,13 +2083,11 @@ contains
     IF (ios .ne. 0) goto 999
 
     ! request the actual filesize, to be able to compare the two
-    actual_product_size = get_filesize(fileunit)
+    actual_product_size = GetFilesize(fileunit)
 
     ! check the actual filesize
     IF (actual_product_size .le. 0) THEN
-       actual_filename(:) = ' '
-       inquire(unit=fileunit,named=nmd)
-       if (nmd) inquire(unit=fileunit,name=actual_filename)
+       actual_filename = RetrieveFileName(fileunit)
        call logmsg(log_error,"ERROR in Read_MPH_KVT(): "//&
                    "could not open the file: "//trim(actual_filename)//&
                    " to retrieve its size (or size equals zero)")
@@ -2137,9 +2198,59 @@ contains
     error_flag = error_reading_file
     return
 
-  end subroutine Read_MPH_from_KVT
-
+  end subroutine Read_MPH_from_KVT_gen
     !  #]
+  subroutine Read_MPH_from_KVT_unbuff(MPH, fileunit, error_flag, CompareOnly, &
+                                      Compare, workaround1, workaround2)
+    !  #[ 
+    TYPE(MPH_type),    pointer     :: MPH
+    integer,           intent(in)  :: fileunit
+    integer,           intent(out) :: error_flag
+    logical, optional, intent(in)  :: CompareOnly
+    logical, optional, intent(in)  :: Compare
+    logical, optional, intent(in)  :: workaround1
+    logical, optional, intent(in)  :: workaround2
+
+    ! local variable
+    TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
+
+    error_flag = no_error
+
+    call Init_DirectBinaryIO_fileunit(local_fileunit)
+    local_fileunit%use_buffering = .false.
+    local_fileunit%fileunit      = fileunit
+
+    call Read_MPH_from_KVT_gen(MPH, local_fileunit, error_flag, CompareOnly, &
+                               Compare, workaround1, workaround2)
+
+  end subroutine Read_MPH_from_KVT_unbuff
+    !  #]
+  subroutine Read_MPH_from_KVT_buff(MPH, fileunit, error_flag, CompareOnly, &
+                                    Compare, workaround1, workaround2)
+    !  #[ 
+    TYPE(MPH_type),    pointer       :: MPH
+    TYPE(BufferedFile_type), pointer :: fileunit
+    integer,           intent(out)   :: error_flag
+    logical, optional, intent(in)  :: CompareOnly
+    logical, optional, intent(in)  :: Compare
+    logical, optional, intent(in)  :: workaround1
+    logical, optional, intent(in)  :: workaround2
+
+    ! local variable
+    TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
+
+    error_flag = no_error
+
+    call Init_DirectBinaryIO_fileunit(local_fileunit)
+    local_fileunit%use_buffering = .true.
+    local_fileunit%buffered_fileunit => fileunit
+
+    call Read_MPH_from_KVT_gen(MPH, local_fileunit, error_flag, CompareOnly, &
+                               Compare, workaround1, workaround2)
+     
+  end subroutine Read_MPH_from_KVT_buff
+    !  #]
+
   subroutine Write_MPH_to_KVT_gen(MPH, fileunit, error_flag, workaround)
     !  #[ 
 

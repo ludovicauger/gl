@@ -7,6 +7,7 @@ program TestReadRBCdata
   ! Modifications:
   !     12-May-2006 D. Tan       Null use of ParKind1 module
   !     16-Jan-2008 J. de Kloe   phase out integer kind i_
+  !     12-Mar-2008 J. de Kloe   adapted to changed interface of DirectBinaryIO
   !
   !  #]
   !  #[ Modules used
@@ -35,7 +36,9 @@ program TestReadRBCdata
        call program_abort(error_flag,"Init_RBC_DataStructure")  
 
   !call InitReadRBCfileModule(error_flag)
-  call InitReadRBCfileModule(error_flag,ChoosenVerbosity=VerbosityReport)
+  call InitReadRBCfileModule(standalone_version=.true.,&
+                             error_flag=error_flag,&
+                             ChoosenVerbosity=VerbosityReport)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadRBCfileModule")
 

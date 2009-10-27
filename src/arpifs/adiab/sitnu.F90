@@ -50,6 +50,7 @@ SUBROUTINE SITNU(KLEV,KLON,PD,PT,PSP,KNLON)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
 !                   value of LVERTFE in the SI NH linear model.
+!        F. Vana + NEC 28-Apr-2009: OpenMP + optimization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -102,25 +103,38 @@ ELSE
 ENDIF
 
 IF(LLVFE) THEN
+!cdir outerunroll=8
+!$OMP PARALLEL PRIVATE(JLEV,JLON,IDT)
   DO JLEV=1,NFLEVG
+!$OMP DO
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
       ZSDIV(JLON,JLEV)=PD(IDT)*SIDELP(JLEV)*VFE_RDETAH(JLEV)
     ENDDO
+!$OMP END DO
   ENDDO
+!$OMP END PARALLEL
   CALL VERINT(KNLON,1,KNLON,NFLEVG,ZSDIV(1,1),ZOUT,0)
+!cdir outerunroll=8
+!$OMP PARALLEL PRIVATE(JLEV,JLON,IDT,ZREC)
   DO JLEV=1,NFLEVG
     ZREC=1.0_JPRB/SITLAF(JLEV)
+!$OMP DO
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
       PT(IDT)=RKAPPA*SITR*ZOUT(JLON,JLEV-1)*ZREC
     ENDDO
+!$OMP END DO
   ENDDO
+!$OMP END PARALLEL
 ELSE
   DO JLON=1,KNLON
     ZSDIV(JLON,0)=0.0_JPRB
   ENDDO
+!cdir outerunroll=8
+!$OMP PARALLEL PRIVATE(JLEV,JLON,IDT)
   DO JLEV=1,NFLEVG
+!$OMP DO
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
       ZSDIV(JLON,JLEV)=ZSDIV(JLON,JLEV-1)+PD(IDT)*SIDELP(JLEV)
@@ -128,7 +142,9 @@ ELSE
        & JLEV-1)&
        & +SIALPH(JLEV)*PD(IDT))  
     ENDDO
+!$OMP END DO
   ENDDO
+!$OMP END PARALLEL
 ENDIF
 !     ------------------------------------------------------------------
 

@@ -1,3 +1,4 @@
+!OPTION! -Nv
 SUBROUTINE globe_split_odb(log_io, tslot, kwtmethod, LDprint_obs_distribution_info, &
  & min_obstype_used, max_obstype_used,&
  & obs, number_of_obs,&
@@ -17,12 +18,12 @@ USE yomwt, ONLY       : LWTREMAP
 USE yomvirt  , ONLY : vnproc, vnprocA, vnprocB
 USE odbsort   , ONLY : keysort
 
-
 IMPLICIT NONE
 
-
 !... ODB version on 25-Aug-1999
-
+!      E. Sevault 18-May-2009 : SX9 compiler workaround : switch off 
+!                  vectorisation to fix random crash. Loops should be short,
+!                  anyhow, for a vector computer.
 
 
 INTEGER(KIND=JPIM), intent(in)    :: log_io, tslot, kwtmethod
@@ -32,7 +33,7 @@ REAL(KIND=JPRB), intent(inout)    :: obs(:, 0:)
 INTEGER(KIND=JPIM), intent(out)   :: split_box(4, vnprocA, vnprocB)
 INTEGER(KIND=JPIM), intent(inout) :: number_of_obs_per_box(vnprocA, vnprocB)
 logical           , intent(in)    :: LDrememba, LDprint_obs_distribution_info
-REAL(KIND=JPRB),    intent(out)   :: box_weight(vnprocA, vnprocB)
+REAL(KIND=JPRB),    intent(inout) :: box_weight(vnprocA, vnprocB)
 
 
 ! === END OF INTERFACE BLOCK ===
@@ -210,9 +211,7 @@ wtotalB(:) = 0
 
 break_even(:) = 0
 wsum = 0
-do kk=1,nobsA
-  k = kk
-
+do k=1,nobsA
   winc = obs(k, jp_key_wt)
   wsum = wsum + winc
 
@@ -229,6 +228,7 @@ do kk=1,nobsA
   nobsB(i)   = nobsB(i) + 1
   wtotalB(i) = wtotalB(i) + winc
 enddo
+
 break_even(vnprocA) = nobsA
 
 
@@ -358,7 +358,6 @@ do i=1,vnprocA
      & nobsB_per_lon_box) 
   endif
 
-!OCL NOVREC
   do j=1,vnprocB
     jroc = rocky(i,j)
     ieff = mapbox(jroc,1)
@@ -440,7 +439,6 @@ if (number_of_obs > 1 .and. LWTREMAP .and. .not.(COLLECT_NODE > 0)) then
     next_proc(kk) = mod(next_proc(kk), vnproc) + 1
   enddo
 
-!OCL NOVREC
   do kk=1,number_of_obs
     k = obstmp(kk,1)
     dest_proc = obstmp(kk,2)
@@ -500,7 +498,7 @@ else
           stdev(k) = sqrt(stdev(k)/(ns-1))
        enddo
     else
-       stdev(k) = 0
+       stdev(:) = 0_JPRB
     endif
     write(log_io,1001) '>sum  ',&
          & dble(nobs),dble(sum(total_number_of_obs_per_box)), &

@@ -1,9 +1,10 @@
 SUBROUTINE PPUV10MAD(&
- & KPROMA,KIDIA,KFDIA,KFLEV,PINTH,&
+ & KPROMA,KIDIA,KFDIA,KFLEV,LDNEUTRAL,PINTH,&
  & PUB5,PVB5,PAPHI5,&
  & PUB,PVB,PAPHI,&
  & PRI5,PBN5,PBM5,&
  & PBN,PBM,&
+ & PU05,PV05,&
  & PU10M,PV10M)  
 
 !**** *PPUV10MAD* - ADJOINT OF TANGENT LINEAR OF POST-PROCESSED
@@ -17,7 +18,7 @@ SUBROUTINE PPUV10MAD(&
 !**   INTERFACE
 !     ---------
 !       *CALL* *PPUV10MAD(
-!     C                 KPROMA,KIDIA,KFDIA,KFLEV,PINTH,
+!     C                 KPROMA,KIDIA,KFDIA,KFLEV,LDNEUTRAL,PINTH,
 !     I                 PUB5,PVB5,PAPHI5,
 !     O                 PUB,PVB,PAPHI,
 !     I                 PRI5,PBN5,PBM5,
@@ -31,6 +32,8 @@ SUBROUTINE PPUV10MAD(&
 !        KIDIA                     - INDEX OF START POINT              (INPUT-C)
 !        KFDIA                     - INDEX OF END   POINT              (INPUT-C)
 !        KFLEV                     - NUMBER OF INPUT PRESSURE LEVELS   (INPUT-C)
+!        LDNEUTRAL                 - CONTROL TYPE OF OUTPUT WINDS      (INPUT-C)
+!                                    FALSE: REAL WIND,                 (INPUT-C)
 !        PINTH                     - INTERPOLATION HEIGHT              (INPUT)
 !        PUB5                      - MODEL VALUE OF THE U-WIND
 !                                    COMPONENT AT THE OBSERVATION
@@ -48,18 +51,21 @@ SUBROUTINE PPUV10MAD(&
 !                                    POINT                             (INPUT)
 !        PAPHI(KPROMA)             - GEOPOTENTIAL LOWER MODEL
 !                                    LEVEL                             (INPUT)
-!        PRI(KPROMA)               - RICHARSON NUMBER                  (OUTPUT)
-!        PBN(KPROMA)               - NEUTRAL COEFFICIENT               (OUTPUT)
-!        PBM(KPROMA)               - MOMENTUM COEFFICIENT              (OUTPUT)
-!        PU10M(KPROMA)             - POST-PROCESSED U-COMPONENT      (OUTPUT)   T)
-!        PV10M(KPROMA)             - POST-PROCESSED V-COMPONENT      (OUTPUT)   T)
+!        PAPHI5                    - GEOPOTENTIAL LOWER MODE
+!        PRI5(KPROMA)              - RICHARSON NUMBER                  (INPUT)
+!        PBN5(KPROMA)              - NEUTRAL COEFFICIENT               (INPUT)
+!        PBM5(KPROMA)              - MOMENTUM COEFFICIENT              (INPUT)
+!        PU05(KPROMA)              - U-COMP OCEAN CURRENT              (INPUT)
+!        PV05(KPROMA)              - V-COMP OCEAN CURRENT              (INPUT)
+!        PU10M(KPROMA)             - POST-PROCESSED U-COMPONENT        (OUTPUT)
+!        PV10M(KPROMA)             - POST-PROCESSED V-COMPONENT        (OUTPUT)
 
 !        IMPLICIT ARGUMENTS :  NONE.
 !        --------------------
 
 !     METHOD.
 !     -------
-!        SEE DOCUMENTATION
+!        INTERPOLATION METHOD OF J.F. GELEYN, TELLUS (1988), 40A, 347-351
 
 !     EXTERNALS.
 !     ----------
@@ -80,10 +86,12 @@ SUBROUTINE PPUV10MAD(&
 !        L. Isaksen   : 96-02-20 NFLEV --> NFLEVG
 !        D. VASILJEVIC: 99-02-08 INTRODUCTION OF INTERPOLATION HEIGHT
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        H. Hersbach  : 08-04-16 Option for neutral winds
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOEPHY   , ONLY : LECURR
 
 IMPLICIT NONE
 
@@ -91,6 +99,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM)               :: KFLEV ! Argument NOT used
+LOGICAL,           INTENT(IN)    :: LDNEUTRAL
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PINTH(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUB5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVB5(KPROMA) 
@@ -101,6 +110,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAPHI(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRI5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBN5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBM5(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU05(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV05(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBN(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PU10M(KPROMA) 
@@ -119,12 +130,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                  -------------------
 IF (LHOOK) CALL DR_HOOK('PPUV10MAD',0,ZHOOK_HANDLE)
 DO JL=KIDIA,KFDIA
-  IF (PINTH(JL) < PAPHI5(JL)) THEN
+  IF (PINTH(JL) < PAPHI5(JL) .OR. LDNEUTRAL) THEN
     ZRAT5=PINTH(JL)/PAPHI5(JL)
     ZCBN5=LOG(1.0_JPRB+(EXP(PBN5(JL))-1.0_JPRB)*ZRAT5)
     ZCBS5=-(PBN5(JL)-PBM5(JL))*ZRAT5
     ZCBU5=-LOG(1.0_JPRB+(EXP(PBN5(JL)-PBM5(JL))-1.0_JPRB)*ZRAT5)
-    IF(PRI5(JL) >= 0.0_JPRB) THEN
+    IF(LDNEUTRAL) THEN
+      ZRED5=ZCBN5/PBM5(JL)
+    ELSEIF(PRI5(JL) >= 0.0_JPRB) THEN
       ZRED5=(ZCBN5+ZCBS5)/PBM5(JL)
     ELSE
       ZRED5=(ZCBN5+ZCBU5)/PBM5(JL)
@@ -137,9 +150,14 @@ DO JL=KIDIA,KFDIA
     ZRAT=0.0_JPRB
     PVB(JL)=PVB(JL)+ZRED5*PV10M(JL)
     ZRED=ZRED+PVB5(JL)*PV10M(JL)
+    IF(LECURR)ZRED=ZRED-PV05(JL)*PV10M(JL)
     PUB(JL)=PUB(JL)+ZRED5*PU10M(JL)
     ZRED=ZRED+PUB5(JL)*PU10M(JL)
-    IF(PRI5(JL) >= 0.0_JPRB) THEN
+    IF(LECURR)ZRED=ZRED-PU05(JL)*PU10M(JL)
+    IF (LDNEUTRAL) THEN
+      ZCBN=ZCBN+1.0_JPRB/PBM5(JL)*ZRED
+      PBM(JL)=PBM(JL)-ZCBN5/PBM5(JL)**2*ZRED
+    ELSEIF(PRI5(JL) >= 0.0_JPRB) THEN
       ZCBN=ZCBN+1.0_JPRB/PBM5(JL)*ZRED
       ZCBS=ZCBS+1.0_JPRB/PBM5(JL)*ZRED
       PBM(JL)=PBM(JL)-(ZCBN5+ZCBS5)/PBM5(JL)**2*ZRED

@@ -85,8 +85,7 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    LWRTCFOU ,LRFOUTCNORM        ,LRGPTCNORM         , &
  &                    LVERCOR  ,LPC_OLD  ,LPC_NESC ,LPC_FULL ,LPC_CHEAP, &
  &                    LPC_NESCT,LTENC    ,LALLTC   ,RTENC    ,NINTERPTRAJ, &
- &                    NINTERPINCR, NINTERPINCRORDER, NINTERPINCRLIMIT, &
- &                    NINTERPTRAJORDER, NINTERPTRAJLIMIT, LSCREEN_OPENMP, &
+ &                    NINTERPINCR,  LSCREEN_OPENMP, &
  &                    LAROME   ,NFRCORM, LSFORC, LSCMEC, LCOUPLO4, LSPBSBAL, &
  &                    NSHISTS, LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR, &
  &                    LARPEGEF_RDGP_TRAJBG
@@ -104,6 +103,7 @@ USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
 USE MPL_MODULE, ONLY : MPL_BUFFER_METHOD ,MPL_INIT          ,&
  &  MPL_GROUPS_CREATE ,JP_BLOCKING_STANDARD
 USE DISTRIBUTED_VECTORS_MIX
+USE OML_MOD, ONLY : OML_MAX_THREADS
 
 !     ------------------------------------------------------------------
 
@@ -125,7 +125,7 @@ INTEGER(KIND=JPIM) :: NSTATS_MEM
 INTEGER(KIND=JPIM) :: NPRNT_STATS
 LOGICAL :: LSTATS_MEM,LSTATS_ALLOC
 LOGICAL :: LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LXML_STATS,LLTRACE_STATS
-LOGICAL :: LLSTATS_OMP, LLSTATS_COMMS,LBARRIER_STATS
+LOGICAL :: LLSTATS_OMP, LLSTATS_COMMS,LBARRIER_STATS,LBARRIER_STATS2
 
 
 !     ------------------------------------------------------------------
@@ -181,6 +181,7 @@ lsyncstats = .false.
 ldetailed_stats = .false.
 lxml_stats = .false.
 lbarrier_stats = .false.
+lbarrier_stats2 = .true.
 nstats_mem = 0
 lstats_mem = .false.
 lstats_alloc = .false.
@@ -201,6 +202,7 @@ read(kulnam,nam_distributed_vectors)
 IF (.not.lstats) ldetailed_stats=.false.
 IF (.not.lstats) lxml_stats=.false.
 IF (.not.lstats) lbarrier_stats=.false.
+IF (.not.lbarrier_stats) lbarrier_stats2=.false.
 
 IF (ldetailed_stats) THEN
   llstats_omp = .true.
@@ -250,7 +252,7 @@ ENDIF
 CALL c_drhook_init_signals(1) ! Get Dr.Hooks signals in case DR_HOOK was OFF
 OPEN(KULNAM,ACTION="READ")
 
-! Set defaults for NPRTRW and NPRTRV if necessary (where NPROC=NPRTRW-NPRTRV)
+! Set defaults for NPRTRW and NPRTRV if necessary (where NPROC=NPRTRW*NPRTRV)
 ! Note NPRTRW will not be allowed to be greater than NSPECRESMIN
 
 IF( nspecresmin == 0 )THEN
@@ -268,28 +270,27 @@ if(nprtrw > 0) then
 else
   if(LOPT_SCALAR) then
 !   set default values of nprtrw and nprtrv for scalar systems
-    nprtrv=4
-    nprtrw=nproc/nprtrv
-    if( nprtrv*nprtrw /= nproc .or. nprtrw > nspecresmin )then
-      nprtrv=3
+    do iprtrv=4,nproc
+      nprtrv=iprtrv
       nprtrw=nproc/nprtrv
-      if( nprtrv*nprtrw /= nproc .or. nprtrw > nspecresmin )then
-        nprtrv=5
-        nprtrw=nproc/nprtrv
-        if( nprtrv*nprtrw /= nproc .or. nprtrw > nspecresmin )then
-          isqr=int(sqrt(real(nproc,JPRB)))
-          do ja=isqr,nproc
-            ib=nproc/ja
-            if (ja*ib == nproc) then
-              nprtrw=max(ja,ib)
-              nprtrv=min(ja,ib)
-              if (nprtrw > nspecresmin ) call abor1(&
-               & 'sumpini: nprtrw (approx square value) > nspecresmin')
-              exit
-            endif
-          enddo
+      if( nprtrv*nprtrw /= nproc ) cycle
+      if( nprtrv > nprtrw ) exit
+      if( nprtrw > nspecresmin ) cycle
+      if( nprtrw <= nspecresmin/(2*OML_MAX_THREADS()) ) exit
+    enddo
+!   go for approx square partitioning as backup
+    if( nprtrv*nprtrw /= nproc .or. nprtrw > nspecresmin .or. nprtrv > nprtrw )then
+      isqr=int(sqrt(real(nproc,JPRB)))
+      do ja=isqr,nproc
+        ib=nproc/ja
+        if (ja*ib == nproc) then
+          nprtrw=max(ja,ib)
+          nprtrv=min(ja,ib)
+          if (nprtrw > nspecresmin ) call abor1(&
+           & 'sumpini: nprtrw (approx square value) > nspecresmin')
+          exit
         endif
-      endif
+      enddo
     endif
   else
 !   set default values of nprtrw and nprtrv for vector systems
@@ -330,16 +331,16 @@ endif
 call sutag
 
 call gstats_setup(nproc,myproc,nprcids,&
- & lstats,lstatscpu,lsyncstats,ldetailed_stats,lbarrier_stats,&
+ & lstats,lstatscpu,lsyncstats,ldetailed_stats,lbarrier_stats,lbarrier_stats2,&
  & llstats_omp,llstats_comms,lstats_mem,nstats_mem,lstats_alloc,&
  & lltrace_stats,ntrace_stats,nprnt_stats,lxml_stats)  
 call gstats_psut
 call gstats_label_ifs
 
-  call gstats(2201,0)
+call gstats(2201,0)
 call setup_distvec(nproc,myproc,mintet,mrealt,&
  & mt_distributed_vector,idv_chunk_size,nprcids)  
-  call gstats(2201,1)
+call gstats(2201,1)
 
 !     ------------------------------------------------------------------
 

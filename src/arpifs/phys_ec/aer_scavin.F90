@@ -108,7 +108,8 @@ ENDIF
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-
+    ZAERI(JL,JK) = PAERO(JL,JK)
+     
 !-- initialisation
     ZFRAC=RFRAER
 
@@ -121,7 +122,7 @@ DO JK=1,KLEV
     ELSEIF (ITYP == 4) THEN
       ZSCAV(JL,JK)=RFRBC(IBIN)
     ELSEIF (ITYP == 5) THEN
-      ZSCAV(JL,JK)=RFRSO4
+      ZSCAV(JL,JK)=RFRSO4(IBIN)
     ELSEIF (ITYP == 6) THEN
       ZSCAV(JL,JK)=RFRIF
     ENDIF
@@ -130,12 +131,10 @@ DO JK=1,KLEV
     ZDZ =PDZ(JL,JK)                           ! in m
     ZDP =PDP(JL,JK)                           ! in Pa (kg m-1 s-2) 
 
-    ZAERI(JL,JK)=PAERO(JL,JK)+PTAERI(JL,JK)*PTSPHY
-
 !-- scavenging
     ZBETAI=PFLXR(JL,JK+1)-PFLXR(JL,JK) + PFLXS(JL,JK+1)-PFLXS(JL,JK)   ! in kg m-2 s-1 (w/o cloud fraction effect)
 
-    ZBETAK=PFLXR(JL,JK+1)-PFLXR(JL,JK) + PFLXS(JL,JK+1)-PFLXS(JL,JK) / MAX (0.01_JPRB, PCLCOV(JL,JK) )  
+    ZBETAK=( PFLXR(JL,JK+1)-PFLXR(JL,JK) + PFLXS(JL,JK+1)-PFLXS(JL,JK) ) / MAX (0.01_JPRB, PCLCOV(JL,JK) )  
                                                                        ! in kg m-2 s-1
     ZBETA=ZBETAK
 

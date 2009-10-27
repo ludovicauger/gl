@@ -1,23 +1,19 @@
 SUBROUTINE SWAD &
- & ( KIDIA , KFDIA  , KLON   , KTDIA , KLEV   , KAER,&
+ & ( KIDIA , KFDIA  , KLON , KLEV  , KAER,&
  !- trajectory inputs
  & PSCT5 , PCARDI5, PPSOL5 , PALBD5, PALBP5 , PWV5, PQS5,&
- & PRMU05, PCG5   , PCLDSW5, PDP5  , POMEGA5, POZ5, PPMB5,&
+ & PRMU05, PCG5   , PCLDSW5, POMEGA5, POZ5, PPMB5,&
  & PTAU5 , PTAVE5 , PAER5,&
  !- trajectory outputs
- & PFDOWN5, PFUP5,&
- & PCDOWN5, PCUP5,&
- & PFDNN5, PFDNV5 , PFUPN5 , PFUPV5,&
- & PCDNN5, PCDNV5 , PCUPN5 , PCUPV5,&
+ & PFACT5 , PFDOWN5, PFUP5,&
+ & PCDOWN5, PCUP5  ,&
  !- perturbation inputs      
  & PSCT  , PCARDI , PPSOL  , PALBD , PALBP  , PWV , PQS,&
- & PRMU0 , PCG    , PCLDSW , PDP   , POMEGA , POZ , PPMB,&
+ & PRMU0 , PCG    , PCLDSW , POMEGA , POZ , PPMB,&
  & PTAU  , PTAVE  , PAER,&
  !- perturbation outputs
  & PFDOWN , PFUP,&
- & PCDOWN , PCUP,&
- & PFDNN , PFDNV  , PFUPN  , PFUPV,&
- & PCDNN , PCDNV  , PCUPN  , PCUPV &
+ & PCDOWN , PCUP &
  & )  
 
 !**** *SWAD* - COMPUTES THE SHORTWAVE RADIATION FLUXES.
@@ -50,7 +46,7 @@ SUBROUTINE SWAD &
 !     EXTERNALS.
 !     ----------
 
-!          *SWU*  , *SW1S*  , *SWNI*
+!          *SWU*
 !          *SWUAD*, *SW1SAD*, *SWNIAD*
 
 !     REFERENCE.
@@ -70,9 +66,11 @@ SUBROUTINE SWAD &
 !                                           local arrays and AD corrections
 !                 2000-02-24 M. Janiskova - adopted for revised aerosols
 !                                           as in sw
-!                   2002-05-07 - M.Janiskova (adopted for 6 spectral 
+!                 2002-05-07 M.Janiskova  - (adopted for 6 spectral 
 !                                             intervals)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!                 2008-03-18 M.Janiskova - commented diagnostic computation
+!                                          removed call to some NL routines
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -85,7 +83,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAER 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCT5 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCARDI5 
@@ -97,25 +94,17 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS5(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRMU05(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCG5(KLON,NSW,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDSW5(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PDP5(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POMEGA5(KLON,NSW,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POZ5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPMB5(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAU5(KLON,NSW,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER5(KLON,6,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFACT5(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDOWN5(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUP5(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDOWN5(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUP5(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDNN5(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDNV5(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUPN5(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUPV5(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDNN5(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDNV5(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUPN5(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUPV5(KLON) 
+REAL(KIND=JPRB)                  :: PCDOWN5(KLON,KLEV+1) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCUP5(KLON,KLEV+1)   ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCT 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCARDI 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPSOL(KLON) 
@@ -126,7 +115,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQS(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRMU0(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCG(KLON,NSW,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLDSW(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PDP(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMEGA(KLON,NSW,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POZ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPMB(KLON,KLEV+1) 
@@ -135,16 +123,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTAVE(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAER(KLON,6,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFDOWN(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFUP(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCDOWN(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCUP(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFDNN(KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFDNV(KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFUPN(KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFUPV(KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCDNN(KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCDNV(KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCUPN(KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCUPV(KLON) 
+REAL(KIND=JPRB)                  :: PCDOWN(KLON,KLEV+1) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PCUP(KLON,KLEV+1)   ! Argument NOT used
 !     ------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
@@ -166,36 +146,41 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCUPV(KLON)
 
 REAL(KIND=JPRB) :: ZAKI5(KLON,2,NSW)&
  & ,  ZCLD5(KLON,KLEV)    , ZCLEAR5(KLON) &
- & ,  ZDSIG5(KLON,KLEV)   , ZFACT5(KLON)&
- & ,  ZFD5(KLON,KLEV+1)   , ZCD5(KLON,KLEV+1)&
- & ,  ZCDOWN5(KLON,KLEV+1), ZCDNIR5(KLON,KLEV+1), ZCDUVS5(KLON,KLEV+1)&
+ & ,  ZDSIG5(KLON,KLEV)   &
+ & ,  ZFD5(KLON,KLEV+1)   &
+ & ,  ZCDNIR5(KLON,KLEV+1), ZCDUVS5(KLON,KLEV+1)&
  & ,  ZFDOWN5(KLON,KLEV+1), ZFDNIR5(KLON,KLEV+1), ZFDUVS5(KLON,KLEV+1)&
- & ,  ZFU5(KLON,KLEV+1)   , ZCU5(KLON,KLEV+1)&
- & ,  ZCUP5(KLON,KLEV+1)  , ZCUNIR5(KLON,KLEV+1), ZCUUVS5(KLON,KLEV+1)&
+ & ,  ZFU5(KLON,KLEV+1)   &
+ & ,  ZCUNIR5(KLON,KLEV+1), ZCUUVS5(KLON,KLEV+1)&
  & ,  ZFUP5(KLON,KLEV+1)  , ZFUNIR5(KLON,KLEV+1), ZFUUVS5(KLON,KLEV+1)&
  & ,  ZRMU5(KLON)         , ZSEC5(KLON)         &
- & ,  ZSUDU15(KLON)       , ZSUDU25(KLON)  &
- & ,  ZUD5(KLON,5,KLEV+1) , ZDUMMY(KLON,KLEV)
+ & ,  ZUD5(KLON,5,KLEV+1)
+! diagnostic clear sky quantities
+!REAL(KIND=JPRB) :: ZCDOWN5(KLON,KLEV+1), ZCUP5(KLON,KLEV+1) &
+! & ,  ZCU5(KLON,KLEV+1), ZCD5(KLON,KLEV+1)
+
 !- Perturbations
 
 REAL(KIND=JPRB) :: ZAKI(KLON,2,NSW)&
  & ,  ZCLD(KLON,KLEV)    , ZCLEAR(KLON) &
- & ,  ZDSIG(KLON,KLEV)   , ZFACT(KLON)&
- & ,  ZFD(KLON,KLEV+1)   , ZCD(KLON,KLEV+1)&
- & ,  ZCDOWN(KLON,KLEV+1), ZCDNIR(KLON,KLEV+1), ZCDUVS(KLON,KLEV+1)&
+ & ,  ZDSIG(KLON,KLEV)   &
+ & ,  ZFD(KLON,KLEV+1)   &
+ & ,  ZCDNIR(KLON,KLEV+1), ZCDUVS(KLON,KLEV+1)&
  & ,  ZFDOWN(KLON,KLEV+1), ZFDNIR(KLON,KLEV+1), ZFDUVS(KLON,KLEV+1)&
- & ,  ZFU(KLON,KLEV+1)   , ZCU(KLON,KLEV+1)&
- & ,  ZCUP(KLON,KLEV+1)  , ZCUNIR(KLON,KLEV+1), ZCUUVS(KLON,KLEV+1)&
+ & ,  ZFU(KLON,KLEV+1)   &
+ & ,  ZCUNIR(KLON,KLEV+1), ZCUUVS(KLON,KLEV+1)&
  & ,  ZFUP(KLON,KLEV+1)  , ZFUNIR(KLON,KLEV+1), ZFUUVS(KLON,KLEV+1)&
  & ,  ZRMU(KLON)         , ZSEC(KLON)         &
- & ,  ZUD(KLON,5,KLEV+1)  
+ & ,  ZUD(KLON,5,KLEV+1) 
+REAL(KIND=JPRB) :: ZFACT(KLON)
+! diagnostic clear sky quantitie
+!REAL(KIND=JPRB) :: ZCDOWN(KLON,KLEV+1), ZCUP(KLON,KLEV+1)&
+! & ,  ZCU(KLON,KLEV+1), ZCD(KLON,KLEV+1)
 
 INTEGER(KIND=JPIM) ::  JK, JL, JNU, INUVS, INUIR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "sw1s.intfb.h"
 #include "sw1sad.intfb.h"
-#include "swni.intfb.h"
 #include "swniad.intfb.h"
 #include "swu.intfb.h"
 #include "swuad.intfb.h"
@@ -212,7 +197,7 @@ CALL SWU &
  & ( KIDIA , KFDIA  , KLON   , KLEV,&
  & PSCT5 , PCARDI5, PCLDSW5, PPMB5 , PPSOL5,&
  & PRMU05, PTAVE5 , PWV5,&
- & ZAKI5 , ZCLD5  , ZCLEAR5, ZDSIG5, ZFACT5, ZRMU5 , ZSEC5, ZUD5 &
+ & ZAKI5 , ZCLD5  , ZCLEAR5, ZDSIG5, PFACT5, ZRMU5 , ZSEC5, ZUD5 &
  & )  
 
 !     ------------------------------------------------------------------
@@ -234,29 +219,14 @@ DO JK = 1 , KLEV+1
   DO JL = KIDIA,KFDIA
     ZFD5(JL,JK) = 0.0_JPRB
     ZFU5(JL,JK) = 0.0_JPRB
-    ZCD5(JL,JK) = 0.0_JPRB
-    ZCU5(JL,JK) = 0.0_JPRB
+
+! diagnostic clear sky quantities
+!    ZCD5(JL,JK) = 0.0_JPRB
+!    ZCU5(JL,JK) = 0.0_JPRB
   ENDDO
 ENDDO
 
-DO JNU = INUVS , INUIR-1
-
-  CALL SW1S &
-   & ( KIDIA , KFDIA  , KLON  , KLEV  , KAER  , JNU,&
-   & PAER5 , PALBD5 , PALBP5, PCG5  , ZCLD5 , ZCLEAR5,&
-   & ZDSIG5, POMEGA5, POZ5  , ZRMU5 , ZSEC5 , PTAU5  , ZUD5,&
-   & ZFDUVS5, ZFUUVS5, ZCDUVS5, ZCUUVS5, ZSUDU15, ZDUMMY, ZDUMMY, &
-   & .FALSE.,ZDUMMY, ZDUMMY, ZDUMMY)  
-
-  DO JK = 1 , KLEV+1
-    DO JL = KIDIA,KFDIA
-      ZFD5(JL,JK)= ZFD5(JL,JK)+ZFDUVS5(JL,JK)
-      ZFU5(JL,JK)= ZFU5(JL,JK)+ZFUUVS5(JL,JK)
-      ZCD5(JL,JK)= ZCD5(JL,JK)+ZCDUVS5(JL,JK)
-      ZCU5(JL,JK)= ZCU5(JL,JK)+ZCUUVS5(JL,JK)
-    ENDDO
-  ENDDO
-ENDDO
+! CALL SW1S is not necessary, trajectory values are obtained from SW1SAD
 
 !     ------------------------------------------------------------------
 
@@ -269,70 +239,36 @@ DO JK = 1 , KLEV+1
   DO JL = KIDIA,KFDIA
     ZFDOWN5(JL,JK)=0.0_JPRB
     ZFUP5  (JL,JK)=0.0_JPRB
-    ZCDOWN5(JL,JK)=0.0_JPRB
-    ZCUP5  (JL,JK)=0.0_JPRB
+
+! diagnostic clear sky quantities
+!    ZCDOWN5(JL,JK)=0.0_JPRB
+!    ZCUP5  (JL,JK)=0.0_JPRB
   ENDDO
 ENDDO
 
-DO JNU = INUIR , NSW
-
-  CALL SWNI &
-   & ( KIDIA  , KFDIA , KLON   , KLEV   , KAER  , JNU,&
-   & PAER5  , ZAKI5 , PALBD5 , PALBP5,&
-   & PCG5   , ZCLD5 , ZCLEAR5,&
-   & ZDSIG5 ,POMEGA5, POZ5   , ZRMU5  , ZSEC5 , PTAU5, ZUD5,&
-   & PWV5   , PQS5,&
-   & ZFDNIR5,ZFUNIR5, ZCDNIR5, ZCUNIR5, ZSUDU25, ZDUMMY,  ZDUMMY, &
-   & .FALSE.,ZDUMMY, ZDUMMY, ZDUMMY)  
-
-  DO JK = 1 , KLEV+1
-    DO JL = KIDIA,KFDIA
-      ZFDOWN5(JL,JK) = ZFDOWN5(JL,JK) + ZFDNIR5(JL,JK)
-      ZFUP5  (JL,JK) = ZFUP5  (JL,JK) + ZFUNIR5(JL,JK)
-      ZCDOWN5(JL,JK) = ZCDOWN5(JL,JK) + ZCDNIR5(JL,JK)
-      ZCUP5  (JL,JK) = ZCUP5  (JL,JK) + ZCUNIR5(JL,JK)
-    ENDDO
-  ENDDO
-ENDDO
+! CALL SWNI is not necessary, trajectory values are obtained from SWNIAD
 
 !     ------------------------------------------------------------------
 
-!*         4.     FILL THE DIAGNOSTIC ARRAYS
-!                 --------------------------
+!!*         4.     FILL THE ARRAYS
+!!                 ---------------
 
 ! 400 CONTINUE
 
-DO JL = KIDIA,KFDIA
-  PFDNN5(JL)=ZFDOWN5(JL,1)*ZFACT5(JL)
-  PFDNV5(JL)=ZFD5   (JL,1)*ZFACT5(JL)
-  PFUPN5(JL)=ZFUP5(JL,KLEV+1)*ZFACT5(JL)
-  PFUPV5(JL)=ZFU5 (JL,KLEV+1)*ZFACT5(JL)
-
-  PCDNN5(JL)=ZCDOWN5(JL,1)*ZFACT5(JL)
-  PCDNV5(JL)=ZCD5   (JL,1)*ZFACT5(JL)
-  PCUPN5(JL)=ZCUP5(JL,KLEV+1)*ZFACT5(JL)
-  PCUPV5(JL)=ZCU5 (JL,KLEV+1)*ZFACT5(JL)
-ENDDO
-
-DO JK = 1 , KLEV+1
-  DO JL = KIDIA,KFDIA
-    PFUP5(JL,JK)   = (ZFUP5(JL,JK)   + ZFU5(JL,JK)) * ZFACT5(JL)
-    PFDOWN5(JL,JK) = (ZFDOWN5(JL,JK) + ZFD5(JL,JK)) * ZFACT5(JL)
-    PCUP5(JL,JK)   = (ZCUP5(JL,JK)   + ZCU5(JL,JK)) * ZFACT5(JL)
-    PCDOWN5(JL,JK) = (ZCDOWN5(JL,JK) + ZCD5(JL,JK)) * ZFACT5(JL)
-  ENDDO
-ENDDO
+! Filled at the end
 
 !     ==================================================================
 
 !*         10.    ADJOINT CALCULATIONS
 !                 --------------------
 
+! diagnostic clear sky quantities
+!ZCD(:,:)    = 0.0_JPRB
+!ZCU(:,:)    = 0.0_JPRB
+!ZCDOWN(:,:) = 0.0_JPRB
+!ZCUP(:,:)   = 0.0_JPRB
+
 ZFACT(:)    = 0.0_JPRB
-ZCD(:,:)    = 0.0_JPRB
-ZCU(:,:)    = 0.0_JPRB
-ZCDOWN(:,:) = 0.0_JPRB
-ZCUP(:,:)   = 0.0_JPRB
 ZFD(:,:)    = 0.0_JPRB
 ZFU(:,:)    = 0.0_JPRB
 ZFDOWN(:,:) = 0.0_JPRB
@@ -358,60 +294,23 @@ ZCUNIR(:,:) = 0.0_JPRB
 
 DO JK=KLEV+1,1,-1
   DO JL=KIDIA,KFDIA
-    ZCDOWN(JL,JK) = ZCDOWN(JL,JK) + PCDOWN(JL,JK) *ZFACT5(JL)
-    ZCD(JL,JK)    = ZCD(JL,JK)    + PCDOWN(JL,JK) *ZFACT5(JL)
-    ZFACT(JL) = ZFACT(JL) + PCDOWN(JL,JK) *(ZCDOWN5(JL,JK)+ZCD5(JL,JK))
-    PCDOWN(JL,JK) = 0.0_JPRB
+! diagnostic clear sky quantities
+!    ZCDOWN(JL,JK) = ZCDOWN(JL,JK) + PCDOWN(JL,JK)
+!    ZCD(JL,JK)    = ZCD(JL,JK)    + PCDOWN(JL,JK)
+!    PCDOWN(JL,JK) = 0.0_JPRB
 
-    ZCUP(JL,JK) = ZCUP(JL,JK) + PCUP(JL,JK) *ZFACT5(JL)
-    ZCU(JL,JK)  = ZCU(JL,JK)  + PCUP(JL,JK) *ZFACT5(JL)
-    ZFACT(JL) = ZFACT(JL) + PCUP(JL,JK) *(ZCUP5(JL,JK)+ZCU5(JL,JK))
-    PCUP(JL,JK) = 0.0_JPRB
+!    ZCUP(JL,JK) = ZCUP(JL,JK) + PCUP(JL,JK)
+!    ZCU(JL,JK)  = ZCU(JL,JK)  + PCUP(JL,JK)
+!    PCUP(JL,JK) = 0.0_JPRB
 
-    ZFDOWN(JL,JK) = ZFDOWN(JL,JK) + PFDOWN(JL,JK) *ZFACT5(JL)
-    ZFD(JL,JK)    = ZFD(JL,JK)    + PFDOWN(JL,JK) *ZFACT5(JL)
-    ZFACT(JL) = ZFACT(JL) + PFDOWN(JL,JK) *(ZFDOWN5(JL,JK)+ZFD5(JL,JK))
+    ZFDOWN(JL,JK) = ZFDOWN(JL,JK) + PFDOWN(JL,JK)
+    ZFD(JL,JK)    = ZFD(JL,JK)    + PFDOWN(JL,JK)
     PFDOWN(JL,JK) = 0.0_JPRB
 
-    ZFUP(JL,JK) = ZFUP(JL,JK) + PFUP(JL,JK) *ZFACT5(JL)
-    ZFU(JL,JK)  = ZFU(JL,JK)  + PFUP(JL,JK) *ZFACT5(JL)
-    ZFACT(JL) = ZFACT(JL) + PFUP(JL,JK) *(ZFUP5(JL,JK)+ZFU5(JL,JK))
+    ZFUP(JL,JK) = ZFUP(JL,JK) + PFUP(JL,JK)
+    ZFU(JL,JK)  = ZFU(JL,JK)  + PFUP(JL,JK)
     PFUP(JL,JK) = 0.0_JPRB
   ENDDO
-ENDDO
-
-DO JL=KIDIA,KFDIA
-  ZFACT(JL) = ZFACT(JL) + PCUPV(JL) *ZCU5(JL,KLEV+1)
-  ZCU(JL,KLEV+1) = ZCU(JL,KLEV+1) + PCUPV(JL) *ZFACT5(JL)
-  PCUPV(JL) = 0.0_JPRB
-
-  ZFACT(JL) = ZFACT(JL) + PCUPN(JL) *ZCUP5(JL,KLEV+1)
-  ZCUP(JL,KLEV+1) = ZCUP(JL,KLEV+1) + PCUPN(JL) *ZFACT5(JL)
-  PCUPN(JL) = 0.0_JPRB
-
-  ZFACT(JL) = ZFACT(JL) + PCDNV(JL) *ZCD5(JL,1)
-  ZCD(JL,1) = ZCD(JL,1) + PCDNV(JL) *ZFACT5(JL)
-  PCDNV(JL) = 0.0_JPRB
-
-  ZFACT(JL) = ZFACT(JL) + PCDNN(JL) *ZCDOWN5(JL,1)
-  ZCDOWN(JL,1) = ZCDOWN(JL,1) + PCDNN(JL) *ZFACT5(JL)
-  PCDNN(JL) = 0.0_JPRB
-
-  ZFACT(JL) = ZFACT(JL) + PFUPV(JL) *ZFU5(JL,KLEV+1)
-  ZFU(JL,KLEV+1) = ZFU(JL,KLEV+1) + PFUPV(JL) *ZFACT5(JL)
-  PFUPV(JL) = 0.0_JPRB
-
-  ZFACT(JL) = ZFACT(JL) + PFUPN(JL) *ZFUP5(JL,KLEV+1)
-  ZFUP(JL,KLEV+1) = ZFUP(JL,KLEV+1) + PFUPN(JL) *ZFACT5(JL)
-  PFUPN(JL) = 0.0_JPRB
-
-  ZFACT(JL) = ZFACT(JL) + PFDNV(JL) *ZFD5(JL,1)
-  ZFD(JL,1) = ZFD(JL,1) + PFDNV(JL) *ZFACT5(JL)
-  PFDNV(JL) = 0.0_JPRB
-
-  ZFACT(JL) = ZFACT(JL) + PFDNN(JL) *ZFDOWN5(JL,1)
-  ZFDOWN(JL,1) = ZFDOWN(JL,1) + PFDNN(JL) *ZFACT5(JL)
-  PFDNN(JL) = 0.0_JPRB
 ENDDO
 
 !1400 CONTINUE 
@@ -422,8 +321,10 @@ DO JNU=NSW,INUIR,-1
 
   DO JK=KLEV+1,1,-1
     DO JL=KIDIA,KFDIA
-      ZCUNIR(JL,JK) = ZCUNIR(JL,JK) + ZCUP  (JL,JK)
-      ZCDNIR(JL,JK) = ZCDNIR(JL,JK) + ZCDOWN(JL,JK)
+! diagnostic clear sky quantities
+!      ZCUNIR(JL,JK) = ZCUNIR(JL,JK) + ZCUP  (JL,JK)
+!      ZCDNIR(JL,JK) = ZCDNIR(JL,JK) + ZCDOWN(JL,JK)
+
       ZFUNIR(JL,JK) = ZFUNIR(JL,JK) + ZFUP  (JL,JK)
       ZFDNIR(JL,JK) = ZFDNIR(JL,JK) + ZFDOWN(JL,JK)
     ENDDO
@@ -443,6 +344,18 @@ DO JNU=NSW,INUIR,-1
    & ZFDNIR , ZFUNIR, ZCDNIR , ZCUNIR &
    & )  
 
+! Trajectory computation from swniad, instead of swni
+  DO JK = 1 , KLEV+1
+    DO JL = KIDIA,KFDIA
+      ZFDOWN5(JL,JK)=ZFDOWN5(JL,JK)+ZFDNIR5(JL,JK)
+      ZFUP5  (JL,JK)=ZFUP5  (JL,JK)+ZFUNIR5(JL,JK)
+
+! diagnostic clear sky quantities
+!      ZCDOWN5(JL,JK)=ZCDOWN5(JL,JK)+ZCDNIR5(JL,JK)
+!      ZCUP5  (JL,JK)=ZCUP5  (JL,JK)+ZCUNIR5(JL,JK)
+    ENDDO
+  ENDDO
+
 ENDDO
 
 !1300 CONTINUE 
@@ -453,8 +366,10 @@ DO JNU = INUIR-1,INUVS,-1
 
   DO JK = KLEV+1,1,-1
     DO JL = KIDIA,KFDIA
-      ZCUUVS(JL,JK) = ZCUUVS(JL,JK) + ZCU(JL,JK)
-      ZCDUVS(JL,JK) = ZCDUVS(JL,JK) + ZCD(JL,JK)
+! diagnostic clear sky quantities
+!      ZCUUVS(JL,JK) = ZCUUVS(JL,JK) + ZCU(JL,JK)
+!      ZCDUVS(JL,JK) = ZCDUVS(JL,JK) + ZCD(JL,JK)
+
       ZFUUVS(JL,JK) = ZFUUVS(JL,JK) + ZFU(JL,JK)
       ZFDUVS(JL,JK) = ZFDUVS(JL,JK) + ZFD(JL,JK)
     ENDDO
@@ -470,6 +385,18 @@ DO JNU = INUIR-1,INUVS,-1
    & ZFDUVS, ZFUUVS , ZCDUVS, ZCUUVS &
    & )  
 
+! Trajectory computation from sw1sad, instead of sw1s
+  DO JK = 1 , KLEV+1
+    DO JL = KIDIA,KFDIA
+      ZFD5(JL,JK)= ZFD5(JL,JK)+ZFDUVS5(JL,JK)
+      ZFU5(JL,JK)= ZFU5(JL,JK)+ZFUUVS5(JL,JK)
+
+! diagnostic clear sky quantities
+!      ZCD5(JL,JK)= ZCD5(JL,JK)+ZCDUVS5(JL,JK)
+!      ZCU5(JL,JK)= ZCU5(JL,JK)+ZCUUVS5(JL,JK)
+    ENDDO
+  ENDDO
+
 !1200 CONTINUE
 
 ENDDO
@@ -478,8 +405,10 @@ DO JK = 1 , KLEV+1
   DO JL = KIDIA,KFDIA
     ZFD(JL,JK) = 0.0_JPRB
     ZFU(JL,JK) = 0.0_JPRB
-    ZCD(JL,JK) = 0.0_JPRB
-    ZCU(JL,JK) = 0.0_JPRB
+
+! diagnostic clear sky quantities
+!    ZCD(JL,JK) = 0.0_JPRB
+!    ZCU(JL,JK) = 0.0_JPRB
   ENDDO
 ENDDO
 
@@ -489,13 +418,29 @@ CALL SWUAD &
  & ( KIDIA , KFDIA  , KLON   , KLEV,&
  & PSCT5 , PCARDI5, PCLDSW5, PPMB5 , PPSOL5,&
  & PRMU05, PTAVE5 , PWV5,&
- & ZAKI5 , ZCLD5  , ZCLEAR5, ZDSIG5, ZFACT5, ZRMU5 , ZSEC5, ZUD5,&
+ & ZAKI5 , ZCLD5  , ZCLEAR5, ZDSIG5, PFACT5, ZRMU5 , ZSEC5, ZUD5,&
  & PSCT  , PCARDI , PCLDSW , PPMB  , PPSOL,&
  & PRMU0 , PTAVE  , PWV,&
  & ZAKI  , ZCLD   , ZCLEAR , ZDSIG , ZFACT , ZRMU  , ZSEC , ZUD  &
  & )  
 
 !1100 CONTINUE
+
+!     ------------------------------------------------------------------
+
+!*         4.     FILL THE ARRAYS
+!                 ---------------
+
+DO JK = 1 , KLEV+1
+  DO JL = KIDIA,KFDIA
+    PFUP5(JL,JK)   = ZFUP5(JL,JK)   + ZFU5(JL,JK)
+    PFDOWN5(JL,JK) = ZFDOWN5(JL,JK) + ZFD5(JL,JK)
+
+! diagnostic clear sky quantities
+!    PCUP5(JL,JK)   = ZCUP5(JL,JK)   + ZCU5(JL,JK)
+!    PCDOWN5(JL,JK) = ZCDOWN5(JL,JK) + ZCD5(JL,JK)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 

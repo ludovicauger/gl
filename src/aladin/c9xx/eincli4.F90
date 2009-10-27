@@ -6,7 +6,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
  & EDLAT    ,EDLON    ,NTPMER   ,NTPGLA   ,NTPLAC   ,&
- & SMASK    ,SMANQ    ,SVEG     ,SFCZ0    ,STHER    ,&
+ & SMASK    ,SMANQ    ,SVEG     ,LZ0THER  ,SFCZ0    ,STHER    ,&
  & SALBN    ,SALBX    ,SALBD    ,SRSMN    ,SRSMX    ,&
  & SRSMD    ,SZZ0U    ,SZZ0D
 USE YOMCST   , ONLY : RG
@@ -97,7 +97,7 @@ USE YOMLUN   , ONLY : NULOUT
 !     D. Giard 99-07-02 case of hardly any land
 !     D. Giard 00-09-26 albedo of vegetation saved in clim file
 !                       adjusting urbanisation to vegetation in part 2
-!    R. El Khatib : 01-12-06 Cleaning sm variables
+!     R. El Khatib : 01-12-06 Cleaning sm variables
 !     D. Giard 00-12-13 reduced memory cost; better consistency between masks
 !     D. Giard 01-11-23 add lake type
 !     D. Giard 01-11-30 corrections for defaults
@@ -105,6 +105,7 @@ USE YOMLUN   , ONLY : NULOUT
 !     D. Giard 02-11-29 case of no water; mask checking depending on resolution
 !     D. Giard 04-09-15 update
 !     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
+!     F. Taillefer 09-06-02 add LZ0THER
 
 #endif
 
@@ -740,7 +741,11 @@ DO J=1,ITFING
     ZRES(J,3)= MIN(SALBX,MAX(SALBN,(1.0_JPRB-ZV)*ZRES(J,3)+ZV*ZA))
     ZRES(J,4)= ZL
     ZRES(J,5)= MIN(SRSMX,MAX(SRSMN,ZR))
-    ZRES(J,6)= ZRES(J,2)*STHER
+    IF (LZ0THER) THEN
+      ZRES(J,6)= ZRES(J,2)*STHER
+    ELSE
+      ZRES(J,6)= Z0*STHER
+    ENDIF
     ZRES(J,7)= Z0
     ZRES(J,8)= ZA
   ENDIF

@@ -4,7 +4,7 @@
  AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.HDR
  ===================
 <?xml version="1.0"?>
-<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/AUX_MET_12_01.32">
+<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/AUX_MET_12_01.40">
   <Fixed_Header>
     <File_Name>AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
     <File_Description>Aux Met Data Product</File_Description>
@@ -21,19 +21,19 @@ additional remarks</Notes>
     <Source>
       <System>LOCAL</System>
       <Creator>L2BP</Creator>
-      <Creator_Version>01.33</Creator_Version>
+      <Creator_Version>01.40</Creator_Version>
     </Source>
   </Fixed_Header>
   <Variable_Header>
     <Main_Product_Header>
       <Product>AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</Product>
       <Proc_Stage>T</Proc_Stage>
-      <Ref_Doc>L2B/L2C IODD Iss. 01.32</Ref_Doc>
+      <Ref_Doc>L2B/L2C IODD Iss. 01.40</Ref_Doc>
       <Spare_1>
 </Spare_1>
       <Acquisition_Station></Acquisition_Station>
       <Proc_Center>LOCAL</Proc_Center>
-      <Software_Ver>01.33</Software_Ver>
+      <Software_Ver>01.40</Software_Ver>
       <Spare_2>
 </Spare_2>
       <Sensing_Start>UTC=2004-12-01T00:00:00.000000</Sensing_Start>
@@ -286,14 +286,14 @@ additional remarks
 ...%File_Version                   = 0001
 ...%Source%System                  = LOCAL
 ...%Source%Creator                 = L2BP
-...%Source%Creator_Version         = 01.33
+...%Source%Creator_Version         = 01.40
  AMD_Headers%MPH%...
 ...%Product             = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
 ...%Proc_Stage          = T
-...%Ref_Doc             = L2B/L2C IODD Iss. 01.32
+...%Ref_Doc             = L2B/L2C IODD Iss. 01.40
 ...%Acquisition_Station = [empty]
 ...%Proc_Center         = LOCAL
-...%Software_Ver        = 01.33
+...%Software_Ver        = 01.40
 ...%Sensing_Start       = 01-DEC-2004 00:00:00.000000
 ...%Sensing_Stop        = 01-DEC-2004 00:29:59.999000
 ...%Phase               = X
@@ -354,10 +354,10 @@ additional remarks
  AMD_Headers%MPH%...
 AMD_Headers%MPH%Product             = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
 AMD_Headers%MPH%Proc_Stage          = T
-AMD_Headers%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.32
+AMD_Headers%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.40
 AMD_Headers%MPH%Acquisition_Station = [empty]
 AMD_Headers%MPH%Proc_Center         = LOCAL
-AMD_Headers%MPH%Software_Ver        = 01.33
+AMD_Headers%MPH%Software_Ver        = 01.40
 AMD_Headers%MPH%Sensing_Start       = 01-DEC-2004 00:00:00.000000
 AMD_Headers%MPH%Sensing_Stop        = 01-DEC-2004 00:29:59.999000
 AMD_Headers%MPH%Phase               = X

@@ -1,4 +1,4 @@
-!     ######spl
+!      #################################################
        SUBROUTINE TRIDIAG_MASSFLUX(PVARM,PF,PDFDT,PTSTEP,PIMPL,  &
                                  PDZZ,PRHODJ,PVARP             )
 !      #################################################
@@ -19,7 +19,7 @@
 !!**   METHOD
 !!     ------
 !!
-!!        [T(+) - T(-)]/2Dt = -d{ F + dF/dT * impl*[T(+) + T(-)] }/dz
+!!        [T(+) - T(-)]/2Dt = -d{ F + dF/dT *impl*[T(+) + T(-)] }/dz
 !!
 !!     It is discretized as follows:
 !!
@@ -28,14 +28,14 @@
 !!    PRHODJ(k)*PVARM(k)/PTSTEP 
 !!  - (PRHODJ(k+1)+PRHODJ(k)  )/2. * PF(k+1)/PDZZ(k+1)
 !!  + (PRHODJ(k)  +PRHODJ(k-1))/2. * PF(k)  /PDZZ(k)
-!!  + (PRHODJ(k+1)+PRHODJ(k)  )/2. * PIMPL* PDFDT(k+1) * PVARM(k+1)/PDZZ(k+1)
-!!  - (PRHODJ(k+1)+PRHODJ(k)  )/2. * PIMPL* PDFDT(k+1) * PVARP(k+1)/PDZZ(k+1)
-!!  + (PRHODJ(k+1)+PRHODJ(k)  )/2. * PIMPL* PDFDT(k+1) * PVARM(k)  /PDZZ(k+1)
-!!  - (PRHODJ(k+1)+PRHODJ(k)  )/2. * PIMPL* PDFDT(k+1) * PVARP(k)  /PDZZ(k+1)
-!!  - (PRHODJ(k)  +PRHODJ(k-1))/2. * PIMPL* PDFDT(k)   * PVARM(k)  /PDZZ(k)
-!!  + (PRHODJ(k)  +PRHODJ(k-1))/2. * PIMPL* PDFDT(k)   * PVARP(k)  /PDZZ(k)
-!!  - (PRHODJ(k)  +PRHODJ(k-1))/2. * PIMPL* PDFDT(k)   * PVARM(k-1)/PDZZ(k)
-!!  + (PRHODJ(k)  +PRHODJ(k-1))/2. * PIMPL* PDFDT(k)   * PVARP(k-1)/PDZZ(k)
+!!  + (PRHODJ(k+1)+PRHODJ(k)  )/2. * 0.5*PIMPL* PDFDT(k+1) * PVARM(k+1)/PDZZ(k+1)
+!!  - (PRHODJ(k+1)+PRHODJ(k)  )/2. * 0.5*PIMPL* PDFDT(k+1) * PVARP(k+1)/PDZZ(k+1)
+!!  + (PRHODJ(k+1)+PRHODJ(k)  )/2. * 0.5*PIMPL* PDFDT(k+1) * PVARM(k)  /PDZZ(k+1)
+!!  - (PRHODJ(k+1)+PRHODJ(k)  )/2. * 0.5*PIMPL* PDFDT(k+1) * PVARP(k)  /PDZZ(k+1)
+!!  - (PRHODJ(k)  +PRHODJ(k-1))/2. * 0.5*PIMPL* PDFDT(k)   * PVARM(k)  /PDZZ(k)
+!!  + (PRHODJ(k)  +PRHODJ(k-1))/2. * 0.5*PIMPL* PDFDT(k)   * PVARP(k)  /PDZZ(k)
+!!  - (PRHODJ(k)  +PRHODJ(k-1))/2. * 0.5*PIMPL* PDFDT(k)   * PVARM(k-1)/PDZZ(k)
+!!  + (PRHODJ(k)  +PRHODJ(k-1))/2. * 0.5*PIMPL* PDFDT(k)   * PVARP(k-1)/PDZZ(k)
 !!
 !!
 !!    The system to solve is:
@@ -48,18 +48,18 @@
 !! y(k)    = PRHODJ(k)*PVARM(k)/PTSTEP
 !!  - (PRHODJ(k+1)+PRHODJ(k)  )/2. * PF(k+1)/PDZZ(k+1)
 !!  + (PRHODJ(k)  +PRHODJ(k-1))/2. * PF(k)  /PDZZ(k)
-!!  + (PRHODJ(k+1)+PRHODJ(k)  )/2. * PIMPL* PDFDT(k+1) * PVARM(k+1)/PDZZ(k+1)
-!!  + (PRHODJ(k+1)+PRHODJ(k)  )/2. * PIMPL* PDFDT(k+1) * PVARM(k)  /PDZZ(k+1)
-!!  - (PRHODJ(k)  +PRHODJ(k-1))/2. * PIMPL* PDFDT(k)   * PVARM(k)  /PDZZ(k)
-!!  - (PRHODJ(k)  +PRHODJ(k-1))/2. * PIMPL* PDFDT(k)   * PVARM(k-1)/PDZZ(k)
+!!  + (PRHODJ(k+1)+PRHODJ(k)  )/2. * 0.5*PIMPL* PDFDT(k+1) * PVARM(k+1)/PDZZ(k+1)
+!!  + (PRHODJ(k+1)+PRHODJ(k)  )/2. * 0.5*PIMPL* PDFDT(k+1) * PVARM(k)  /PDZZ(k+1)
+!!  - (PRHODJ(k)  +PRHODJ(k-1))/2. * 0.5*PIMPL* PDFDT(k)   * PVARM(k)  /PDZZ(k)
+!!  - (PRHODJ(k)  +PRHODJ(k-1))/2. * 0.5*PIMPL* PDFDT(k)   * PVARM(k-1)/PDZZ(k)
 !!
 !!                      
 !!        Then, the classical TRIDIAGonal algorithm is used to invert the 
 !!     implicit operator. Its matrix is given by:
 !!
 !!     ( b(ikb)   c(ikb)      0        0        0         0        0        0  )
-!!     (   0      a(ikb+1) b(ikb+1) c(ikb+1)    0  ...    0        0        0  ) 
-!!     (   0         0     a(ikb+2) b(ikb+2) c(ikb+2).    0        0        0  ) 
+!!     ( a(ikb+1) b(ikb+1) c(ikb+1)    0  ...    0        0        0        0  ) 
+!!     (   0      a(ikb+2) b(ikb+2) c(ikb+2).    0        0        0        0  ) 
 !!      .......................................................................
 !!     (   0   ...   0     a(k)     b(k)     c(k)         0   ...  0        0  ) 
 !!      .......................................................................
@@ -69,22 +69,22 @@
 !!     ikb and ike represent the first and the last inner mass levels of the
 !!     model. The coefficients are:
 !!         
-!! a(k) = - (PRHODJ(k)  +PRHODJ(k-1))/2. * PIMPL* PDFDT(k)  /PDZZ(k)
+!! a(k) = - (PRHODJ(k)  +PRHODJ(k-1))/2. * 0.5*PIMPL* PDFDT(k)  /PDZZ(k)
 !! b(k) =    PRHODJ(k) / PTSTEP
-!!        + (PRHODJ(k+1)+PRHODJ(k)  )/2. * PIMPL* PDFDT(k+1)/PDZZ(k+1)
-!!        - (PRHODJ(k)  +PRHODJ(k-1))/2. * PIMPL* PDFDT(k)  /PDZZ(k)
-!! c(k) = + (PRHODJ(k+1)+PRHODJ(k)  )/2. * PIMPL* PDFDT(k+1)/PDZZ(k+1)
+!!        + (PRHODJ(k+1)+PRHODJ(k)  )/2. * 0.5*PIMPL* PDFDT(k+1)/PDZZ(k+1)
+!!        - (PRHODJ(k)  +PRHODJ(k-1))/2. * 0.5*PIMPL* PDFDT(k)  /PDZZ(k)
+!! c(k) = + (PRHODJ(k+1)+PRHODJ(k)  )/2. * 0.5*PIMPL* PDFDT(k+1)/PDZZ(k+1)
 !!
 !!          for all k /= ikb or ike
 !!
 !!
 !! b(ikb) =  PRHODJ(ikb) / PTSTEP
-!!          +(PRHODJ(ikb+1)+PRHODJ(ikb))/2.*PIMPL*PDFDT(ikb+1)/PDZZ(ikb+1)
-!! c(ikb) = +(PRHODJ(ikb+1)+PRHODJ(ikb))/2.*PIMPL*PDFDT(ikb+1)/PDZZ(ikb+1)
+!!          +(PRHODJ(ikb+1)+PRHODJ(ikb))/2.*0.5*PIMPL*PDFDT(ikb+1)/PDZZ(ikb+1)
+!! c(ikb) = +(PRHODJ(ikb+1)+PRHODJ(ikb))/2.*0.5*PIMPL*PDFDT(ikb+1)/PDZZ(ikb+1)
 !!
 !! b(ike) =  PRHODJ(ike) / PTSTEP
-!!          -(PRHODJ(ike)+PRHODJ(ike-1))/2.*PIMPL*PDFDT(ike)/PDZZ(ike)
-!! a(ike) = -(PRHODJ(ike)+PRHODJ(ike-1))/2.*PIMPL*PDFDT(ike)/PDZZ(ike)
+!!          -(PRHODJ(ike)+PRHODJ(ike-1))/2.*0.5*PIMPL*PDFDT(ike)/PDZZ(ike)
+!! a(ike) = -(PRHODJ(ike)+PRHODJ(ike-1))/2.*0.5*PIMPL*PDFDT(ike)/PDZZ(ike)
 !!
 !!
 !!     EXTERNAL
@@ -165,24 +165,24 @@ ZY=0.
 ZY(:,:,IKB) = PRHODJ(:,:,IKB)*PVARM(:,:,IKB)/PTSTEP             &
     - ZMZM_RHODJ(:,:,IKB+1) * PF(:,:,IKB+1)/PDZZ(:,:,IKB+1)     &
     + ZMZM_RHODJ(:,:,IKB  ) * PF(:,:,IKB  )/PDZZ(:,:,IKB  )     &
-    + ZRHODJ_DFDT_O_DZ(:,:,IKB+1) * PIMPL * PVARM(:,:,IKB+1)    &
-    + ZRHODJ_DFDT_O_DZ(:,:,IKB+1) * PIMPL * PVARM(:,:,IKB  )
+    + ZRHODJ_DFDT_O_DZ(:,:,IKB+1) * 0.5*PIMPL * PVARM(:,:,IKB+1)    &
+    + ZRHODJ_DFDT_O_DZ(:,:,IKB+1) * 0.5*PIMPL * PVARM(:,:,IKB  )
 !
 DO JK=IKB+1,IKE-1
   ZY(:,:,JK) = PRHODJ(:,:,JK)*PVARM(:,:,JK)/PTSTEP          &
     - ZMZM_RHODJ(:,:,JK+1) * PF(:,:,JK+1)/PDZZ(:,:,JK+1)    &
     + ZMZM_RHODJ(:,:,JK  ) * PF(:,:,JK  )/PDZZ(:,:,JK  )    &
-    + ZRHODJ_DFDT_O_DZ(:,:,JK+1) * PIMPL * PVARM(:,:,JK+1)  &
-    + ZRHODJ_DFDT_O_DZ(:,:,JK+1) * PIMPL * PVARM(:,:,JK  )  &
-    - ZRHODJ_DFDT_O_DZ(:,:,JK  ) * PIMPL * PVARM(:,:,JK  )  &
-    - ZRHODJ_DFDT_O_DZ(:,:,JK  ) * PIMPL * PVARM(:,:,JK-1)
+    + ZRHODJ_DFDT_O_DZ(:,:,JK+1) * 0.5*PIMPL * PVARM(:,:,JK+1)  &
+    + ZRHODJ_DFDT_O_DZ(:,:,JK+1) * 0.5*PIMPL * PVARM(:,:,JK  )  &
+    - ZRHODJ_DFDT_O_DZ(:,:,JK  ) * 0.5*PIMPL * PVARM(:,:,JK  )  &
+    - ZRHODJ_DFDT_O_DZ(:,:,JK  ) * 0.5*PIMPL * PVARM(:,:,JK-1)
 END DO
 ! 
 ZY(:,:,IKE) = PRHODJ(:,:,IKE)*PVARM(:,:,IKE)/PTSTEP         &
     - ZMZM_RHODJ(:,:,IKE+1) * PF(:,:,IKE+1)/PDZZ(:,:,IKE+1) &
     + ZMZM_RHODJ(:,:,IKE  ) * PF(:,:,IKE  )/PDZZ(:,:,IKE  ) &
-    - ZRHODJ_DFDT_O_DZ(:,:,IKE ) * PIMPL * PVARM(:,:,IKE  ) &
-    - ZRHODJ_DFDT_O_DZ(:,:,IKE ) * PIMPL * PVARM(:,:,IKE-1)
+    - ZRHODJ_DFDT_O_DZ(:,:,IKE ) * 0.5*PIMPL * PVARM(:,:,IKE  ) &
+    - ZRHODJ_DFDT_O_DZ(:,:,IKE ) * 0.5*PIMPL * PVARM(:,:,IKE-1)
 !
 !
 !*       3.  INVERSION OF THE TRIDIAGONAL SYSTEM
@@ -194,20 +194,20 @@ IF ( PIMPL > 1.E-10 ) THEN
 !            --------------
 !
   ZB(:,:,IKB) =   PRHODJ(:,:,IKB)/PTSTEP                   &
-                + ZRHODJ_DFDT_O_DZ(:,:,IKB+1) * PIMPL
-  ZC(:,:,IKB) =   ZRHODJ_DFDT_O_DZ(:,:,IKB+1) * PIMPL
+                + ZRHODJ_DFDT_O_DZ(:,:,IKB+1) * 0.5*PIMPL
+  ZC(:,:,IKB) =   ZRHODJ_DFDT_O_DZ(:,:,IKB+1) * 0.5*PIMPL
 
   DO JK=IKB+1,IKE-1
-    ZA(:,:,JK) = - ZRHODJ_DFDT_O_DZ(:,:,JK  ) * PIMPL
+    ZA(:,:,JK) = - ZRHODJ_DFDT_O_DZ(:,:,JK  ) * 0.5*PIMPL
     ZB(:,:,JK) =   PRHODJ(:,:,JK)/PTSTEP                   &
-                 + ZRHODJ_DFDT_O_DZ(:,:,JK+1) * PIMPL &
-                 - ZRHODJ_DFDT_O_DZ(:,:,JK  ) * PIMPL
-    ZC(:,:,JK) =   ZRHODJ_DFDT_O_DZ(:,:,JK+1) * PIMPL
+                 + ZRHODJ_DFDT_O_DZ(:,:,JK+1) * 0.5*PIMPL &
+                 - ZRHODJ_DFDT_O_DZ(:,:,JK  ) * 0.5*PIMPL
+    ZC(:,:,JK) =   ZRHODJ_DFDT_O_DZ(:,:,JK+1) * 0.5*PIMPL
   END DO
 
-  ZA(:,:,IKE) = - ZRHODJ_DFDT_O_DZ(:,:,IKE  ) * PIMPL
+  ZA(:,:,IKE) = - ZRHODJ_DFDT_O_DZ(:,:,IKE  ) * 0.5*PIMPL
   ZB(:,:,IKE) =   PRHODJ(:,:,IKE)/PTSTEP                   &
-                - ZRHODJ_DFDT_O_DZ(:,:,IKE  ) * PIMPL
+                - ZRHODJ_DFDT_O_DZ(:,:,IKE  ) * 0.5*PIMPL
 !
 !*       3.2 going up
 !            --------

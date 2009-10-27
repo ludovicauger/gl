@@ -29,15 +29,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLSUR   ,NUMP    ,NSMAX    ,NMSMAX   ,NSPEC2
 USE YOMLAP   , ONLY : MYMS
-USE YEMLAP   , ONLY : NCPL4M   ,NPME    ,RLEPINM
+USE YEMLAP   , ONLY : NCPL4M   ,NPME    ,RLEPINM  ,NESM0
 USE YOMJG    , ONLY : NPSMAX  ,SCORI_R ,SCORI_I
 USE YEMDIM   , ONLY : NISNAX
-USE YEMLAP   , ONLY : NESM0
+
+!------------------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZZP(NFLSUR,NSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(:,:) 
+
+!------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: INM, JM, JMLOC, JN, IN, IP, JLEV
 
@@ -56,8 +59,11 @@ REAL(KIND=JPRB) :: ZZZP_II(NFLSUR,0:NSMAX,0:NMSMAX)
 REAL(KIND=JPRB) :: ZZZP(NFLSUR,NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     INITIALISATION
+!------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBALBETAAD',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------
+
+!     INITIALISATION
 ZZZP     =0.0_JPRB
 ZPVOR_R  =0.0_JPRB
 ZPVOR_I  =0.0_JPRB
@@ -169,5 +175,6 @@ DO JMLOC=1,NUMP
   ENDDO
 ENDDO
 
+!------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBALBETAAD',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALBETAAD

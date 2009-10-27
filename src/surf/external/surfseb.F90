@@ -1,6 +1,7 @@
 SUBROUTINE SURFSEB   (KIDIA,KFDIA,KLON,KTILES,&
  & PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
  & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
+ & PHLICE, & 
  & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
  !out
  & PJS,PJQ,PSSK,PTSK,PSSH,PSLH,PSTR,PG0,&
@@ -41,6 +42,7 @@ USE SURFSEB_CTL_MOD
 
 !  REVISION HISTORY:
 !    J.F. Estrade *ECMWF* 03-10-01 move in surf vob
+!    E. Dutra/G. Balsamo  01-05-08 lake tile
 
 !  INTERFACE: 
 
@@ -61,7 +63,8 @@ USE SURFSEB_CTL_MOD
 !      PALPHAS :    multiplier of qs in moisture flux eq.      (-)
 !      PSSRFL  :    Net short wave radiation at the surface    (W/m2)
 !      PFRTI   :    Fraction of surface area of each tile      (-)
-!      PTSRF   :    Surface temp. below skin (e.g. Soil or SST)  (K) 
+!      PTSRF   :    Surface temp. below skin (e.g. Soil or SST)(K) 
+!      PHLICE  :    Lake ice thickness                         (m) 
 
 !    Reals independent of tiles (In):
 !      PSLRFL  :    Net long wave radiation at the surface     (W/m2) 
@@ -123,6 +126,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PASL(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAQL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBQL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJS(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJQ(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSSK(:,:) 
@@ -327,9 +331,14 @@ IF(UBOUND(PG0,2) < KTILES) THEN
   CALL ABORT_SURF('SURFSEB:: SECOND DIMENSION OF PG0 TOO SHORT!')
 ENDIF
 
+IF(UBOUND(PHLICE,1) < KLON) THEN
+  CALL ABORT_SURF('SURFSEB:: FIRST DIMENSION OF PHLICE TOO SHORT!')
+ENDIF
+
 CALL SURFSEB_CTL      (KIDIA,KFDIA,KLON,KTILES,&
  & PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
  & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
+ & PHLICE, & 
  & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
  & PJS,PJQ,PSSK,PTSK,PSSH,PSLH,PSTR,PG0,&
  & PSL,PQL)  

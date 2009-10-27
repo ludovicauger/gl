@@ -54,7 +54,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDIM   , ONLY : NFLSUR   ,NFLEVG
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMSP    , ONLY : SPT      ,SPQ      ,SPW      ,SPS      ,SPSPD    ,SPSP
+USE YOMSP    , ONLY : SPT      ,SPQ      ,SPL      ,SPI      ,SPSPD    ,SPSP
 USE YOM_YGFL , ONLY : YQ       ,YL       ,YI
 
 !------------------------------------------------------------------------------
@@ -115,14 +115,14 @@ ENDIF
 
 ! * specific mass of liquid
 IF (YL%LSP) THEN
-  CALL SPEREE(NFLSUR,NFLEVG,SPW,PL)
+  CALL SPEREE(NFLSUR,NFLEVG,SPL,PL)
 ELSE
   PL (1:NGPTOT,1:NFLEVG)=0.0_JPRB
 ENDIF
 
 ! * specific mass of ice
 IF (YI%LSP) THEN
-  CALL SPEREE(NFLSUR,NFLEVG,SPS,PI)
+  CALL SPEREE(NFLSUR,NFLEVG,SPI,PI)
 ELSE
   PI (1:NGPTOT,1:NFLEVG)=0.0_JPRB
 ENDIF

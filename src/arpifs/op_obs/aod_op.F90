@@ -28,6 +28,9 @@ SUBROUTINE AOD_OP &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2005-06-17 (adapted from aer_bdgmass.F90 by J.-J. Morcrette)
+!        
+!        A. Benedetti: 2009-02-25. Readaptation of code to allow for two sulphate variables with SO2 not
+!                                  contributing to the total aerosol optical depth
 
 !     PURPOSE.
 !     --------
@@ -83,17 +86,18 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: PAEROD(KDLEN,KMXCOUNT) ! AEROSOL OPT DEPTH (FU
 !              ---------------
 INTEGER(KIND=JPIM), PARAMETER :: IWAVLMX=7 ! Max number of MODIS channels
 INTEGER(KIND=JPIM), DIMENSION(IWAVLMX) :: IWAVL=(/5, 8, 10, 13, 14, 15, 16/) ! Index for MODIS channels
+INTEGER(KIND=JPIM) :: IACTAEROP ! Number of optically active aerosol species (NACTAERO-1, for now) 
 INTEGER(KIND=JPIM) :: IAER, ITYP, IBIN, IFLAG, ISUM, IWAVLINDEX
 INTEGER(KIND=JPIM) :: JAER, JK, JL, JJ, JF, JP, JLEN, JTAB
 INTEGER(KIND=JPIM), PARAMETER  :: JTABMX=12
-INTEGER(KIND=JPIM), DIMENSION(NACTAERO) :: ITYPE !index to determine aerosol species
+INTEGER(KIND=JPIM), ALLOCATABLE :: ITYPE(:) !index to determine optically active aerosol species
 INTEGER(KIND=JPIM), DIMENSION(KLEN,NFLEVG) :: IRH
 
 REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG)   :: ZQSAT, ZT, ZPF
-REAL(KIND=JPRB), DIMENSION(KLEN,NACTAERO)   :: ZAERTAU
-REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG,NACTAERO) :: ZAERF ! aer mixing ratios from traj (interpolated to obs locations)
+REAL(KIND=JPRB), ALLOCATABLE   :: ZAERTAU(:,:)
+REAL(KIND=JPRB), ALLOCATABLE   :: ZAERF(:,:,:) ! aer mixing ratios from traj (interpolated to obs locations)
 REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG) :: ZAERTMR ! total aer mixing ratios from traj 
-REAL(KIND=JPRB), DIMENSION(NACTAERO) :: ZALF
+REAL(KIND=JPRB), ALLOCATABLE :: ZALF(:)
 REAL(KIND=JPRB)    :: ZRHCL(KLEN,NFLEVG), ZAEREXT, ZDP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -116,9 +120,16 @@ ENDIF
 ! Remember to put in a check for maximum IBIN allowed per aerosol type
 
 
-! Extract aerosol mixing ratios from GEMS profiles structure
+IACTAEROP=NACTAERO-1 ! Number of optically active aerosol species
+
+ALLOCATE(ZAERF(KLEN,NFLEVG,IACTAEROP))
+ALLOCATE(ITYPE(IACTAEROP))
+ALLOCATE(ZAERTAU(KLEN,IACTAEROP))
+ALLOCATE(ZALF(IACTAEROP))
+
 ZAERF(:,:,:)=0.0
 ITYPE(:)=0
+! Extract aerosol mixing ratios from GEMS profiles structure
 IF(NAERO > 0) THEN
   DO JLEN=1,KLEN
     IAER=0
@@ -134,8 +145,8 @@ IF(NAERO > 0) THEN
        &   YDGEMSPROF(JLEN,JF)%IGRIB == 210008) JP=3 ! ORGANIC MATTER - 2 bins
       IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210009 .OR. &
        &   YDGEMSPROF(JLEN,JF)%IGRIB == 210010) JP=4 ! Black Carbon - 2 bins
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210011) JP=5 ! Sulphates
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210012) JP=7 ! Stratospheric background
+      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210011)  JP=5 ! SO4 
+      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210013) JP=7 ! Stratospheric background
       
       IF(JP > 0) THEN
         IAER=IAER+1
@@ -187,11 +198,12 @@ DO JJ=1,KMXCOUNT
 !     IWAVLINDEX=IWAVL(JJ)
 
   DO JL=1,KLEN
-   DO JAER=1,NACTAERO
+   DO JAER=1,IACTAEROP  ! SO2 does not contribute to aerosol optical depth
 
 !-- ITYP is the aerosol type 1:SeaSalt,   2:DesertDust,   3:OrganicMatter, 4: BlackCarbon,
-!                            5:SUlphates, 6:FlyingAshes
-!   IBIN is the bin index: 1-3:SS, 1-3:DD, 1:OM, 1:BC, 1:SU, 1:FA
+!                            5:Sulphates, 6:FlyingAshes
+!   IBIN is the bin index: 1-3:SS, 1-3:DD, 1:OM, 1:BC, 2:SU, 1:FA 
+!   Only one "bin" is used for sulphates (SO4) as SO2 does not contribute to the aerosol optical depth. 
 ! This indeces are defined in su_aerw.F90 
 
          ITYP=JKTYP(JAER)
@@ -250,6 +262,11 @@ ENDDO ! loop over MODIS channels
      ENDIF
     ENDDO
    ENDDO
+
+DEALLOCATE(ZAERF)
+DEALLOCATE(ITYPE)
+DEALLOCATE(ZAERTAU)
+DEALLOCATE(ZALF)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AOD_OP',1,ZHOOK_HANDLE)

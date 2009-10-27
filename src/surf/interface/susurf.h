@@ -1,11 +1,16 @@
 SUBROUTINE SUSURF(KSW,KCSS,KSIL,KTILES,KTSW,&
- & LD_LLCCNL,LD_LLCCNO,LD_LEVGEN,LD_LESSRO,&
+ & LD_LEFLAKE, LD_LEOCML, & 
+ & LD_LLCCNL,LD_LLCCNO,LD_LEVGEN,LD_LESSRO,LD_LESNWD,&
+ & LD_LESNRF,LD_LESNRSN,LD_LESNWP,LD_LESNFA,LD_LESNCF,LD_LESNAS,&
  & LD_LEOCWA,LD_LEOCCO,LD_LEOCSA,LD_LLE4ALB,&
  & LD_LSCMEC,LD_LROUGH,PEXTZ0M,PEXTZ0H,&
  & PTHRFRTI,PTSTAND,PXP,PRCCNSEA,PRCCNLND,&
- & PRSUN)
+ & PRSUN)  
 
-!**   *SUSURF* IS THE SET-UP ROUTINE FOR surface modules containing constants
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+
+
+!**   *SUSURF* IS THE SET-UP ROUTINE FOR surface modules contain constants
 
 !     PURPOSE
 !     -------
@@ -37,9 +42,13 @@ SUBROUTINE SUSURF(KSW,KCSS,KSIL,KTILES,KTSW,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     P. Viterbo   ECMWF   03-12-2004  Include user-defined RTHRFRTI
 !     P. Viterbo   ECMWF   May 2005    Externalise surf
-!        JJMorcrette 20060511 MODIS albedo
 !     G. Balsamo   ECMWF   10-01-2006  Include Vangenucthen Hydro.
 !     G. Balsamo   ECMWF   11-01-2006  Include sub-grid surface runoff
+!     JJMorcrette 20060511 MODIS albedo
+!     Y. Takaya    ECMWF   07-10-2008  Implement an ocean mixed layer model
+!     G. Balsamo   ECMWF   11-01-2006  Include sub-grid surface runoff
+!     G. Balsamo   ECMWF   13-10-2008  Include switch for liquid water in snow
+!     G. Balsamo   ECMWF   13-10-2008  Include full set of snow switches
 
 !  INTERFACE: 
 
@@ -57,7 +66,10 @@ SUBROUTINE SUSURF(KSW,KCSS,KSIL,KTILES,KTSW,&
 !      LD_LLCCNO : .T. IF CCN CONCENTRATION OVER OCEAN IS DIAGNOSED
 !      LD_LEVGEN : .T. IF VAN GENUCHTEN HYDRO IS ACTIVATED
 !      LD_LESSRO : .T. IF SUB-GRID SURFACE RUNOFF IS ACTIVATED
+!      LD_LESNWD : .T. IF LIQUID WATER IN SNOW-PACK IS ACTIVATED
 !      LD_LLE4ALB: .T. IF MODIS ALBEDO IS USED
+!      LD_LEFLAKE: .T. IF FLAKE PARAMETRIZATION USED FOR LAKES 
+!      LD_LEOCML : .T. IF OCEAN MIXED LAYER MODEL USED 
 
 !    Reals (In):
 
@@ -69,8 +81,6 @@ SUBROUTINE SUSURF(KSW,KCSS,KSIL,KTILES,KTSW,&
 !      PRSUN     : ! SOLAR FRACTION IN SPECTRAL INTERVALS
 
 !     ------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -85,13 +95,22 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTSW
 LOGICAL           ,INTENT(IN)    :: LD_LLCCNL 
 LOGICAL           ,INTENT(IN)    :: LD_LLCCNO  
 LOGICAL           ,INTENT(IN)    :: LD_LEVGEN  
-LOGICAL           ,INTENT(IN)    :: LD_LESSRO  
+LOGICAL           ,INTENT(IN)    :: LD_LESSRO
+LOGICAL           ,INTENT(IN)    :: LD_LESNWD
+LOGICAL           ,INTENT(IN)    :: LD_LESNRF
+LOGICAL           ,INTENT(IN)    :: LD_LESNRSN
+LOGICAL           ,INTENT(IN)    :: LD_LESNWP
+LOGICAL           ,INTENT(IN)    :: LD_LESNFA
+LOGICAL           ,INTENT(IN)    :: LD_LESNCF
+LOGICAL           ,INTENT(IN)    :: LD_LESNAS 
 LOGICAL           ,INTENT(IN)    :: LD_LEOCWA
 LOGICAL           ,INTENT(IN)    :: LD_LEOCCO
 LOGICAL           ,INTENT(IN)    :: LD_LEOCSA
 LOGICAL           ,INTENT(IN)    :: LD_LLE4ALB
 LOGICAL           ,INTENT(IN)    :: LD_LSCMEC
 LOGICAL           ,INTENT(IN)    :: LD_LROUGH
+LOGICAL           ,INTENT(IN)    :: LD_LEFLAKE
+LOGICAL           ,INTENT(IN)    :: LD_LEOCML
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTZ0M
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTZ0H
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTAND 

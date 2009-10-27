@@ -207,6 +207,7 @@ SUBROUTINE LATTEX( &
 !   N. Wedi and K. Yessad (Nov 2007): ND4SYS=2 to improve NH model stability.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!   P. Bechtold+A. Untch 26-10-2008: add LEGWWMS switch for non-orogr. GWD
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -234,6 +235,7 @@ USE PTRSLB1  , ONLY : MSLB1U0  ,MSLB1V0  ,MSLB1T0  ,MSLB1PD0 ,MSLB1VD0 , &
  & MSLB1NHX9,MSLB1RSSA9
 USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2PDSI,MSLB2VDSI
 USE PAR_RDLR , ONLY : JP_ASRF  ,JP_RSAF  ,JP_DIMR0 ,JP_DIMR9
+USE YOEPHY   , ONLY : LEGWWMS
 
 !     ------------------------------------------------------------------
 
@@ -397,7 +399,7 @@ DO JLEV=1,NFLEVG
     ENDDO
   ENDIF
   ! * Add Rayleigh friction
-  IF(LRFRIC) THEN
+  IF(LRFRIC .AND. .NOT.LEGWWMS) THEN
     DO JROF=KST,KPROF
       ZMOY1U(JROF,JLEV) = ZMOY1U(JROF,JLEV) &
        & -PDTS2*RKRF(JLEV)*PGMV(JROF,JLEV,YT0%MU)

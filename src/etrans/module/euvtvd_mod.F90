@@ -48,6 +48,7 @@ SUBROUTINE EUVTVD(KM,KMLOC,KFIELD,KFLDPTR,PU,PV,PVOR,PDIV,PSPMEANU,PSPMEANV)
 !        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !        03-03-03 : G. Radnoti: b-level conform mean-wind distribution
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F. Vana + NEC 28-Apr-2009 MPI-OpenMP fix
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -84,6 +85,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EUVTVD_MOD:EUVTVD',0,ZHOOK_HANDLE)
 ZKM=REAL(KM,JPRB)*GALD%EXWN
+!$OMP PARALLEL PRIVATE(J,JN,IR,II,IN,ZIN)
+!$OMP DO
 DO J=1,KFIELD
   IR=2*J-1
   II=IR+1
@@ -94,6 +97,8 @@ DO J=1,KFIELD
     PVOR(JN,II)= ZKM*PV(JN,IR)
   ENDDO
 ENDDO
+!$OMP END DO
+!$OMP DO
 DO J=1,2*KFIELD
   DO JN=1,DALD%NCPL2M(KM),2
     IN=(JN-1)/2
@@ -104,6 +109,8 @@ DO J=1,2*KFIELD
     PDIV(JN+1,J)=PDIV(JN+1,J)+ZIN*PV(JN  ,J)
   ENDDO
 ENDDO
+!$OMP END DO
+!$OMP END PARALLEL
 IF (KM == 0) THEN
   IF (PRESENT(KFLDPTR)) THEN
     DO J = 1, KFIELD

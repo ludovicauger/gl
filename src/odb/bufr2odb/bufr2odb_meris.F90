@@ -555,6 +555,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     i_027080=0
     i_013093=0
     i_013095=0
+    i_005040=0
       
     f_001032=0
     f_013093=0
@@ -619,6 +620,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       if(kboxr(ix) == 005022) i_005022=ix
       if(kboxr(ix) == 010080) i_010080=ix
       if(kboxr(ix) == 027080) i_027080=ix
+      if(kboxr(ix) == 005040) i_005040=ix
 
 
 !          verical coordinates

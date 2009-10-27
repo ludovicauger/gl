@@ -1,0 +1,12 @@
+ handling -buffering option
+ switching to UseBuffering=.true.
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading AuxClim input file: AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001
+ Opening buffered file: AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.DBL
+ Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+ Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+ Read_AuxClim_SPH_from_KVT:reading and comparing AuxClim SPH-KVT items
+ with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for AuxClim_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading AuxClim input file
+ File validation was successfull

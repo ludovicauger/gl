@@ -33,6 +33,8 @@ SUBROUTINE AEOLUS_GETAMD(PTF5,&
 !     2008-Jan-31   David Tan         Use aeolus_hdr.offset@sat
 !     2008-Feb-14   David Tan         Suspend use of aeolus offsets.
 !     2008-Mar-01   David Tan         Use JMASTER in aeolus offsets.
+!     2008-Sep-22   David Tan         Use ROBSU(JMASTER,*) in debug print of auxmet offset.
+!     2008-Oct-01   David Tan         Recognize predicted orbit locations via aeolus_hdrflag.
 
 !     ------------------------------------------------------------------
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -71,6 +73,7 @@ INTEGER(KIND=JPIM),INTENT(IN) :: KDLEN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! Other local variables
+INTEGER(KIND=JPIM), PARAMETER :: IHDRFLAG_ACTUAL=0
 INTEGER(KIND=JPIM), PARAMETER :: ISONDE_TYPE_BIN01_L1B=1
 INTEGER(KIND=JPIM) :: i_aeolus_hdr ! indices for ODB arrays
 INTEGER(KIND=JPIM) :: i_sat        ! indices for ODB arrays
@@ -119,18 +122,24 @@ INTEGER(KIND=JPIM) :: JMASTER
   JMASTER = 0
   OBS_LOOP: DO JOBS = 1, KLEN
 
-  ! 2.1 Cycle non-master observations, otherwise set array indices
+  ! 2.1 Cycle non-master/non-predicted observations, otherwise set array indices
 
        IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) /= ISONDE_TYPE_BIN01_L1B ) THEN
-          WRITE (NULOUT,'(A,2I21)') &
+             WRITE (NULOUT,'(A,2I21)') &
 & ' Aeolus_getamd: non-master obs in layer_loop for jobs/sonde_type =           :', &
 & jobs, ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR)
           CALL FLUSH(NULOUT)
           CYCLE OBS_LOOP
        ENDIF
-       ! TODO: recognize PredictedOrbit locations
 
        JMASTER = JMASTER + 1
+
+       IF( ROBSU(JMASTER,MDB_AEO_HDRFLAG_AT_AEOLUS_HDR) > IHDRFLAG_ACTUAL ) THEN
+          WRITE (NULOUT,'(A,3I21)') &
+& ' Aeolus_getamd: debug11a: predicted and/or nadir location in layer_loop for jobs/jmaster/hdrflag =           :', &
+& jobs, JMASTER, ROBSU(JMASTER,MDB_AEO_HDRFLAG_AT_AEOLUS_HDR)
+          CALL FLUSH(NULOUT)
+       ENDIF
 
        ! TODO: consider the following use of aeolus_hdr.offset@sat
        !i_aeolus_hdr = ( JOBS - 1 ) / 288 ! Integer division ! Offset
@@ -151,6 +160,7 @@ INTEGER(KIND=JPIM) :: JMASTER
        !i_aeolus_hdr = ROBDDR(i_sat, MLNK_SAT2AEOLUS_HDR(1)) ! Offset
        !i_aeolus_hdr = i_aeolus_hdr + 1
        !JAUXMET      = ROBSU(i_aeolus_hdr,MLNK_AEOLUS_HDR2AEOLUS_AUXMET(1)) ! Offset
+       !JAUXMET      = ROBSU(JMASTER,MLNK_AEOLUS_HDR2AEOLUS_AUXMET(1)) ! Offset
        !Debug-20080331 JAUXMET      = ( JOBS - 1 ) * i_num_auxmet ! Offset test
 
   ! 2.2 Write Aux Met Data to ODB tables for model levels
@@ -195,14 +205,19 @@ INTEGER(KIND=JPIM) :: JMASTER
 & jobs, ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR)
           CALL FLUSH(NULOUT)
           CYCLE OBS_LOOP
+      ENDIF
+
+      IF( ROBSU(JMASTER,MDB_AEO_HDRFLAG_AT_AEOLUS_HDR) > IHDRFLAG_ACTUAL ) THEN
+             WRITE (NULOUT,'(A,3I21)') &
+& ' Aeolus_getamd: debug11b: predicted location in sfc_loop for jobs/jmaster/hdrflag =           :', &
+& jobs, jmaster, ROBSU(JMASTER,MDB_AEO_HDRFLAG_AT_AEOLUS_HDR)
+             CALL FLUSH(NULOUT)
       ELSE
        WRITE (NULOUT,'(A,I11)') &
 & ' Aeolus_getamd: filling surface data for jobs =           :', &
 & jobs
        CALL FLUSH(NULOUT)
       ENDIF
-      ! TODO: recognize PredictedOrbit locations
-
 
       IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) == ISONDE_TYPE_BIN01_L1B )THEN
        WRITE (NULOUT,'(A,2I11)') &
@@ -215,7 +230,9 @@ INTEGER(KIND=JPIM) :: JMASTER
        !
        i_aeolus_hdr = ROBDDR(i_sat, MLNK_SAT2AEOLUS_HDR(1)) ! Offset
        i_aeolus_hdr = i_aeolus_hdr + 1
-       JAUXMET      = ROBSU(i_aeolus_hdr,MLNK_AEOLUS_HDR2AEOLUS_AUXMET(1)) ! Offset
+       !When sql did not have WHERE (sonde_type@hdr==1):
+       !JAUXMET      = ROBSU(i_aeolus_hdr,MLNK_AEOLUS_HDR2AEOLUS_AUXMET(1)) ! Offset
+       JAUXMET      = ROBSU(JMASTER,MLNK_AEOLUS_HDR2AEOLUS_AUXMET(1)) ! Offset
        IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) == ISONDE_TYPE_BIN01_L1B )THEN
          WRITE (NULOUT,'(A,4I11)') &
 & ' Aeolus_getamd: sfc indices jobs, i_sat, i_aeolus_hdr, robsu/auxmet_offset =           :', &

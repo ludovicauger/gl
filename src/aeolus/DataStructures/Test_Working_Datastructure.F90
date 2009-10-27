@@ -5,6 +5,7 @@ program Test_Working_DataStructure
   !
   !     Modifications:
   !       16-Jan-2008 J. de Kloe phase out integer kind i_
+  !       23-Oct-2008 J. de Kloe adapted to changed InitWorkingdata call
   !
   !  #]
   !  #[ modules used
@@ -21,6 +22,7 @@ program Test_Working_DataStructure
   TYPE(WorkingDataType)     :: WorkingData
   integer                   :: error_flag
   integer(IntAs), parameter :: N_Meas             = 67_IntAs
+  integer(IntAs), parameter :: P                  = 15_IntAs
   integer(IntAs), parameter :: N_Obs_Mie_Max      =  5_IntAs
   integer(IntAs), parameter :: N_Obs_Rayleigh_Max =  3_IntAs
   integer(IntAs), parameter :: N_Range_Gates      = 24_IntAs
@@ -30,7 +32,7 @@ program Test_Working_DataStructure
   print *,"test Working_DataStructure"
   print *,"--------------------------"
 
-  call InitWorkingData(WorkingData, N_range_gates, N_Meas, &
+  call InitWorkingData(WorkingData, N_range_gates, N_Meas, P, &
                        N_Obs_Mie_Max, N_Obs_Rayleigh_Max, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWorkingData")

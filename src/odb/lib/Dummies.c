@@ -7,6 +7,7 @@
 #include <unistd.h>
 #include <signal.h>
 #include <sys/types.h>
+#include <sys/time.h>
 #include <sys/wait.h>
 
 /* General do-nothing routine */
@@ -149,7 +150,18 @@ codb_raise_(const int *sig)
 void 
 codb_sleep_(const int *seconds)
 {
-  sleep(*seconds);
+  (void) sleep(*seconds);
+}
+
+void
+codb_usleep_(const int *usecs)
+{
+  if (usecs && *usecs > 0) {
+    struct timeval t;
+    t.tv_sec =  (*usecs)/1000000;
+    t.tv_usec = (*usecs)%1000000;
+    (void) select(0, NULL, NULL, NULL, &t);
+  }
 }
 
 void
@@ -159,7 +171,7 @@ codb_wait_(const int *pid, const int *nohang, int *rc)
   /* CALL CODB_WAIT(ipid, 0, iret) ! Wait until process-id ipid to finished */
   /* 
    *rc contains the process-id that has finished, 
-   or -1 in error --> abort, 
+   or -1 in error 
    or 0 if no-hang was used but process has not yet finished
   */
   int status;
@@ -177,7 +189,6 @@ codb_wait_(const int *pid, const int *nohang, int *rc)
     fprintf(stderr,
 	    "***Error in codb_wait_(pid=%d, nohang=%d) --> retcode = %d\n",
 	    *pid, *nohang, *rc);
-    raise(SIGABRT);
   }
 }
 
@@ -200,13 +211,37 @@ codb_subshell_(const char *cmd, int *pid
     fflush(stderr);
     free(s);
     _exit(rc);
+    /* end of slave process */
   }
 #endif
-  if (*pid < 0) {
+  else if (*pid < 0) {
+    /* parent only process : unable to fcuk */
     fprintf(stderr,
 	    "***Error in codb_subshell_('%*.*s'): Unable to fork --> retcode = %d\n",
 	    cmdlen,cmdlen,cmd,*pid);
-    raise(SIGABRT);
+  }
+  else {
+    /* parent only process : check if exited already ; try to gather the exit-code (usually non-zero) */
+#if defined(WIFEXITED) && defined(WEXITSTATUS)
+    /* Check if near-immediate abort has occurred */
+    int ret, status = 0;
+    const int usecs = 200000; /* 0.2sec i.e. 200,000 microsecs nap */
+    codb_usleep_(&usecs);
+    ret = waitpid(*pid, &status, WNOHANG);
+    if (ret == *pid) {
+      if (WIFEXITED(status)) {
+	ret = WEXITSTATUS(status);
+	if (ret != 0) {
+	  fprintf(stderr,
+		  "***Error in codb_subshell_('%*.*s') : exited nearly immediately --> retcode = %d (status = %d)\n",
+		  cmdlen,cmdlen,cmd,ret,status);
+	  *pid = -abs(ret);
+	}
+	else
+	  *pid = 0;
+      } /* if (WIFEXITED(status)) */
+    } /* if (ret == *pid) */
+#endif
   }
 }
 

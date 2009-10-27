@@ -31,6 +31,7 @@ USE YOM_YGFL,ONLY: YGFLC, YGFL
 USE YOMGMV , ONLY: YT0
 USE GOMS_MIX   , ONLY: YGOMV, MGOMGFL, NGOMGFL
 USE YOMDIM , ONLY: NFLEVG
+USE YOMCST , ONLY: RPI
 USE YOMMODEL_ERROR, ONLY: NSERR, NVE3D, NVE2D, NVE3SP, NVE2SP, NVE3GP, NVE2GP, &
                      & NGRBMERRCTL, NGRBMERRSP, NGRBMERRGP, &
                      & SPMODERR, GPMODERR, SPBGMODERR, GPBGMODERR, &
@@ -38,18 +39,19 @@ USE YOMMODEL_ERROR, ONLY: NSERR, NVE3D, NVE2D, NVE3SP, NVE2SP, NVE3GP, NVE2GP, &
                      & NTYPE_MODERR, NCOMP_MODERR, NSTEP_MODERR, NDIM_MODERR, &
                      & WEAK4D_INTERV, TSTEP_ERR, LSCALERR, &
                      & MERRGFL, MERRGMV, MERRGMVS, MERROBS, MERRSP2, MERRSP3, &
-                     & LBGMODERR, LMODERR_PERIODIC, MSTEPERR, LOVERLAPPING4D, &
+                     & LBGMODERR, NORDER_MODERR, MSTEPERR, FSTEPERR, &
                      & SPGPMODERR, SPCTLMODERR, NPRTMODERR, &
-                     & SPMODERR_HYB, GPMODERR_HYB, &
+                     & SPMODERR_HYB, GPMODERR_HYB, LOVERLAPPING4D, &
+                     & ALPHAQ_Q,ALPHAQ_O, &
                      & L_WARM_START_MODERR, NPERIOD_4DVAR
 USE GRIDPOINT_FIELDS_MIX
 USE SPECTRAL_FIELDS_MOD
 USE INDEXFIND_MOD, ONLY: INDXFIND
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM) :: ii,jj,jc,istp4dv,istperr,jf
+INTEGER(KIND=JPIM) :: ii,jj,jc,istp4dv,istperr,jf,jorder,ioff
 INTEGER(KIND=JPIM) :: IOBU, IOBV, IOBT, IOBGFL, IOBSP
-REAL(KIND=JPRB) :: zjj,ztime,zstep
+REAL(KIND=JPRB) :: zjj,ztime,zstep,ztau
 CHARACTER(LEN=14) :: clfile
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -61,23 +63,49 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUMODERR',0,ZHOOK_HANDLE)
 
 IF (LMODERR) THEN
-! All this should be controlled by namelist in the future...
 
-  NVE2D=NVA2D
-  NVE3D=NVA3D
-  ALLOCATE(NGRBMERRCTL(NVE3D+NVE2D))
-  NGRBMERRCTL(:)=NGRBVAR(:)
-  IF (NPRTMODERR>=1) write(nulout,*)'SUMODERR: NGRBMERRCTL=',NGRBMERRCTL
-
-  IF (NTYPE_MODERR==1.OR.NTYPE_MODERR==2.OR.NTYPE_MODERR==4 .OR. NTYPE_MODERR ==5) THEN
-    NVE2SP=1
+  IF (NTYPE_MODERR==2) THEN
     NVE3SP=3
+    NVE2SP=1
+    NVE3GP=0
+    NVE2GP=0
+    IF (ALPHAQ_Q>0.0_JPRB) NVE3GP=NVE3GP+1
+    IF (ALPHAQ_O>0.0_JPRB) NVE3GP=NVE3GP+1
+    NVE3D=NVE3SP+NVE3GP
+    NVE2D=NVE2SP+NVE2GP
+
+    ALLOCATE(NGRBMERRCTL(NVE3D+NVE2D))
+    NGRBMERRCTL(1)=NGRBVO
+    NGRBMERRCTL(2)=NGRBD
+    NGRBMERRCTL(3)=NGRBT
+    ii=3
+    IF (ALPHAQ_Q>0.0_JPRB) THEN
+      ii=ii+1
+      NGRBMERRCTL(ii)=NGRBQ
+    ENDIF
+    IF (ALPHAQ_O>0.0_JPRB) THEN
+      ii=ii+1
+      NGRBMERRCTL(ii)=NGRBO3
+    ENDIF
+    ii=ii+1
+    NGRBMERRCTL(ii)=NGRBLNSP
   ELSE
-    NVE2SP=0
-    NVE3SP=0
+    IF (NTYPE_MODERR==3) THEN
+      NVE3SP=0
+      NVE2SP=0
+    ELSE
+      NVE3SP=3
+      NVE2SP=1
+    ENDIF
+    NVE2D=NVA2D
+    NVE3D=NVA3D
+    NVE2GP=NVE2D-NVE2SP
+    NVE3GP=NVE3D-NVE3SP
+    ALLOCATE(NGRBMERRCTL(NVE3D+NVE2D))
+    NGRBMERRCTL(:)=NGRBVAR(:)
   ENDIF
-  NVE2GP=NVE2D-NVE2SP
-  NVE3GP=NVE3D-NVE3SP
+
+  IF (NPRTMODERR>=1) write(nulout,*)'SUMODERR: NGRBMERRCTL=',NGRBMERRCTL
 
 ! We assume here that the spectral variables always come first.
 ! This is not really safe but it works for now...
@@ -154,7 +182,6 @@ IF (LMODERR) THEN
     LOVERLAPPING4D(:)=.false.
 
     IF (LBGMODERR) CALL ABOR1('SUMODERR: No BG for weak constraint')
-!rg    IF(NTYPE_MODERR == 1) CALL ABOR1('SUMODERR: Model error type 1 not ready')
     IF (NPRTMODERR>=1) WRITE(NULOUT,*)'SUMODERR: LSCALERR=',LSCALERR
     IF (NTYPE_MODERR == 5) THEN
       IF (NUPTRA == 0 .AND. L_WARM_START_MODERR) THEN
@@ -173,49 +200,30 @@ IF (LMODERR) THEN
         ENDDO
       ENDIF
     ENDIF
+
 ! Setup model error forcing
 ! -------------------------
   CASE(2)
-    IF (LMODERR_PERIODIC) THEN
-      CALL ABOR1('SUMODERR: LMODERR_PERIODIC broken')
-      NCOMP_MODERR=3
-      NSTEP_MODERR=1
-      NDIM_MODERR=NCOMP_MODERR
-
-!yt   ALLOCATE(FACTERR(NCOMP_MODERR,NSTART:NSTOP))
-!yt   zstep=TSTEP/3600.0_JPRB
-!yt   ztime=REAL(NSSSSS,JPRB)/3600.0_JPRB
-!yt   ztau=2.0_JPRB*RPI/24.0_JPRB
-!yt   DO jj=NSTART,NSTOP
-!yt     FACTERR(1,jj)=1.0_JPRB
-!yt     FACTERR(2,jj)=COS(ztau*ztime)
-!yt     FACTERR(3,jj)=SIN(ztau*ztime)
-!yt     ztime=ztime+zstep
-!yt   ENDDO
+    IF (WEAK4D_INTERV>0.0_JPRB) THEN
+      zstep=WEAK4D_INTERV*3600.0_JPRB
+      istperr=NINT(zstep/TSTEP)
+      IF (zstep<TSTEP    ) CALL ABOR1('SUMODERR: WEAK4D_INTERV too short')
+      IF (istperr>istp4dv) CALL ABOR1('SUMODERR: WEAK4D_INTERV too long')
+      IF (MOD(istp4dv,istperr)/=0) CALL ABOR1('SUMODERR: Error WEAK4D_INTERV')
+      NSTEP_MODERR=istp4dv/istperr
     ELSE
-      IF (WEAK4D_INTERV>0.0_JPRB) THEN
-        zstep=WEAK4D_INTERV*3600.0_JPRB
-        istperr=NINT(zstep/TSTEP)
-        IF (zstep<TSTEP    ) CALL ABOR1('SUMODERR: WEAK4D_INTERV too short')
-        IF (istperr>istp4dv) CALL ABOR1('SUMODERR: WEAK4D_INTERV too long')
-        IF (MOD(istp4dv,istperr)/=0) CALL ABOR1('SUMODERR: Error WEAK4D_INTERV')
-        NSTEP_MODERR=istp4dv/istperr
-      ELSE
-        istperr=istp4dv
-        NSTEP_MODERR=1
-      ENDIF
-      NCOMP_MODERR=1
-      NDIM_MODERR=NSTEP_MODERR
-  
-      ii=NSTART
-      DO jc=1,NSTEP_MODERR
-        DO jj=1,istperr
-          MSTEPERR(ii)=jc
-          ii=ii+1
-        ENDDO
-      ENDDO
-      IF (ii/=NSTOP) CALL ABOR1('SUMODERR: Error NSTEP_MODERR*istperr')
+      istperr=istp4dv
+      NSTEP_MODERR=1
     ENDIF
+
+    ii=NSTART
+    DO jc=1,NSTEP_MODERR
+      DO jj=1,istperr
+        MSTEPERR(ii)=jc
+        ii=ii+1
+      ENDDO
+    ENDDO
+    IF (ii/=NSTOP) CALL ABOR1('SUMODERR: Error NSTEP_MODERR*istperr')
 
 !   Apply model error only when needed
     IF (TSTEP_ERR>0.0_JPRB) THEN
@@ -231,14 +239,46 @@ IF (LMODERR) THEN
       MSTEPERR(NSTOP)=-999
     ENDIF
 
+!   Periodic forcing
+    NCOMP_MODERR=1+2*NORDER_MODERR
+    NDIM_MODERR=NSTEP_MODERR*NCOMP_MODERR
+
+    IF (NORDER_MODERR>0) THEN
+      ALLOCATE(FSTEPERR(NSTART:NSTOP,2*NORDER_MODERR))
+      FSTEPERR(:,:)=0.0_JPRB
+      DO jorder=1,NORDER_MODERR
+        ioff=2*(jorder-1)
+        ztau=24.0_JPRB/REAL(jorder,JPRB)
+        zstep=TSTEP/3600.0_JPRB
+        ztime=REAL(NSSSSS,JPRB)/3600.0_JPRB
+        DO jj=NSTART,NSTOP
+          IF (MSTEPERR(jj)>0) THEN
+            zjj=2.0_JPRB*RPI*ztime/ztau
+            FSTEPERR(jj,ioff+1)=COS(zjj)
+            FSTEPERR(jj,ioff+2)=SIN(zjj)
+          ELSE
+            FSTEPERR(jj,ioff+1)=0.0_JPRB
+            FSTEPERR(jj,ioff+2)=0.0_JPRB
+          ENDIF
+          ztime=ztime+zstep
+        ENDDO
+      ENDDO
+    ENDIF
+
 !   Print values
     IF (NPRTMODERR>=1) THEN
       zstep=TSTEP/3600.0_JPRB
       ztime=REAL(NSSSSS,JPRB)/3600.0_JPRB
       DO jj=NSTART,NSTOP
         zjj=MOD(ztime,24.0_JPRB)
-        WRITE(NULOUT,'(A,2X,I3,2X,F6.2,A,2X,I4)') &
-         & 'SUMODERR: Step, Time, MSTEPERR=',jj,zjj,'h',MSTEPERR(jj)
+        IF (NORDER_MODERR>0) THEN
+          WRITE(NULOUT,'(A,2X,I3,2X,F6.2,A,2X,I4,2(2X,F6.3))') &
+           & 'SUMODERR: Step, Time, MSTEPERR=',jj,zjj,'h',MSTEPERR(jj), &
+           & (FSTEPERR(jj,jorder),jorder=1,2*NORDER_MODERR)
+        ELSE
+          WRITE(NULOUT,'(A,2X,I3,2X,F6.2,A,2X,I4)') &
+           & 'SUMODERR: Step, Time, MSTEPERR=',jj,zjj,'h',MSTEPERR(jj)
+        ENDIF
         ztime=ztime+zstep
       ENDDO
     ENDIF

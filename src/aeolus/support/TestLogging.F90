@@ -4,6 +4,7 @@ PROGRAM TestLogging ! main program
   !
   ! Modifications:
   !    16-Jan-2008  J. de Kloe phase out integer kind i_ 
+  !    27-Mar-2008  J. de kloe add call to close_logging
 
   ! define modules
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -50,5 +51,7 @@ PROGRAM TestLogging ! main program
      print *,"and some compilers (pgf90) seem to have exit status 0"
      print *,"while others have exit status 1 (which I would have expected)"
   END IF
+
+  call Close_Logging()
 
 end PROGRAM TestLogging

@@ -36,6 +36,8 @@ module L2B_AMD_SPH
   !                         added AMD_DS_Type_Input parameter, and 
   !                         some small clean-ups.
   !  J. de Kloe 16-Jan-2008 phase out integer kind i_ 
+  !  J. de Kloe 01-Oct-2008 make a number of string truncations 
+  !                         explicit to avoid warnings with gfortran
   !
   !  #] 
   !  #[ Modules used
@@ -1059,7 +1061,7 @@ contains
 !         "SPH%Sph_Descriptor",do_CompareOnly, do_Compare)
 
     ! store the result
-    SPH%Sph_Descriptor = value
+    SPH%Sph_Descriptor = value(1:maxlen_SPH_Descriptor)
 
     ! Spare_1: this is a spare value without content
     exp_val_length = 40
@@ -1077,7 +1079,7 @@ contains
 !         "SPH%Ref_NWP_Suite",do_CompareOnly, do_Compare)
 
     ! store the result
-    SPH%Ref_NWP_Suite = value
+    SPH%Ref_NWP_Suite = value(1:maxlen_Ref_NWP_Suite)
 
     ! read the forecast initial date/time
     exp_val_length = len(SPH%Fcst_Initial_Time)
@@ -1091,7 +1093,7 @@ contains
 !         CompareAsDate=.true.)
 
     ! store the result
-    SPH%Fcst_Initial_Time = value
+    SPH%Fcst_Initial_Time = value(1:maxlen_DateTime_KVT)
 
     ! read the model timestep
     exp_val_length = len(SPH%Model_Timestep)
@@ -1106,7 +1108,7 @@ contains
 !         "SPH%Model_Timestep",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Model_Timestep = value
+    SPH%Model_Timestep = value(1:maxlen_IntAl)
 
     ! read the model grid type
     exp_val_length = len(SPH%Model_Grid_Type)
@@ -1119,7 +1121,7 @@ contains
 !         "SPH%Model_Grid_Type",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Model_Grid_Type = value
+    SPH%Model_Grid_Type = value(1:maxlen_Model_Grid_Type)
 
     ! read the model resolution parameter#1
     exp_val_length = len(SPH%Model_Resol_Par1)
@@ -1132,7 +1134,7 @@ contains
 !         "SPH%Model_Resol_Par1",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Model_Resol_Par1 = value
+    SPH%Model_Resol_Par1 = value(1:maxlen_IntAs)
 
     ! read the model resolution parameter#2
     exp_val_length = len(SPH%Model_Resol_Par2)
@@ -1145,7 +1147,7 @@ contains
 !         "SPH%Model_Resol_Par2",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Model_Resol_Par2 = value
+    SPH%Model_Resol_Par2 = value(1:maxlen_IntAs)
 
     ! read the number of model layers
     exp_val_length = len(SPH%Num_of_Model_Layers)
@@ -1158,7 +1160,7 @@ contains
 !         "SPH%Num_of_Model_Layers",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Num_of_Model_Layers = value
+    SPH%Num_of_Model_Layers = value(1:maxlen_IntAus)
 
     ! read the number of records in DS#1
     exp_val_length = len(SPH%Num_Records_in_DS1)
@@ -1171,7 +1173,7 @@ contains
 !         "SPH%Num_Recods_in_DS1",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Num_Records_in_DS1 = value
+    SPH%Num_Records_in_DS1 = value(1:maxlen_IntAl)
 
     ! read the number of records in DS#2
     exp_val_length = len(SPH%Num_Records_in_DS2)
@@ -1184,7 +1186,7 @@ contains
 !         "SPH%Num_Recods_in_DS2",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Num_Records_in_DS2 = value
+    SPH%Num_Records_in_DS2 = value(1:maxlen_IntAl)
 
     ! read the number of available L1B observations
     exp_val_length = len(SPH%Num_Avail_L1B_Obs)
@@ -1197,7 +1199,7 @@ contains
 !         "SPH%Num_Avail_L1B_Obs",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Num_Avail_L1B_Obs = value
+    SPH%Num_Avail_L1B_Obs = value(1:maxlen_IntAl)
 
     ! read the number of missing L1B observations
     exp_val_length = len(SPH%Num_Missing_L1B_Obs)
@@ -1210,7 +1212,7 @@ contains
 !         "SPH%Num_Missing_L1B_Obs",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Num_Missing_L1B_Obs = value
+    SPH%Num_Missing_L1B_Obs = value(1:maxlen_IntAl)
 
     ! read the number of computed locations (from orbit predictions)
     exp_val_length = len(SPH%Num_Computed_Locations)
@@ -1223,7 +1225,7 @@ contains
 !         "SPH%Num_Computed_Locations",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Num_Computed_Locations = value
+    SPH%Num_Computed_Locations = value(1:maxlen_IntAl)
 
     ! Spare_2: this is a spare value without content
     exp_val_length = 40
@@ -1241,7 +1243,7 @@ contains
 !         "SPH%Num_Input_Files",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Num_Input_Files = value
+    SPH%Num_Input_Files = value(1:maxlen_IntAus)
 
     ! read the number of predicted orbit files
     exp_val_length = len(SPH%Num_Files_Predict_Orbit)
@@ -1254,7 +1256,7 @@ contains
 !         "SPH%Num_Files_Predict_Orbit",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Num_Files_Predict_Orbit = value
+    SPH%Num_Files_Predict_Orbit = value(1:maxlen_IntAus)
 
     ! Spare_3: this is a spare value without content
     exp_val_length = 40

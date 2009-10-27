@@ -110,7 +110,7 @@ CHARACTER(LEN=80) :: CLVALS(IVALS)
 ! 2. Variables and arrays for thinning/QC
 !----------------------------------------
 
-INTEGER(KIND=JPIM), PARAMETER :: idatsat=300000,imaxsat=27,idat=idatsat*imaxsat*24
+INTEGER(KIND=JPIM), PARAMETER :: idatsat=500000,imaxsat=27,idat=idatsat*imaxsat*24
 INTEGER(KIND=JPIM) :: &
  & insat=imaxsat     ,&                  ! default : 26 satellites to treat
  & inumsat(1:imaxsat)=&
@@ -301,7 +301,7 @@ read_loop : DO WHILE (IRET == 0)
   subsets : DO IK=1,ISUP(6)
     ict=ict+1
 
-    IF(ISEC1(7) == 208 .OR. ISEC1(7) == 209 .OR. ISEC1(7) == 215) THEN
+    IF(ISEC1(7) == 208 .OR. ISEC1(7) == 209 .OR. ISEC1(7) == 215 .OR. ISEC1(7) == 216 .OR. ISEC1(7) == 217) THEN
       ISAT=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+2)) )
       ISAT= max(   0_JPIM,ISAT)
       ISENSOR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+3)) )
@@ -602,7 +602,7 @@ read_loop2 : DO WHILE (IRET == 0)
   IPASS=0
   subsets2 : DO IK=1,ISUP(6)
 
-    IF(ISEC1(7) == 208 .OR. ISEC1(7) == 209 .OR. ISEC1(7) == 215) THEN
+    IF(ISEC1(7) == 208 .OR. ISEC1(7) == 209 .OR. ISEC1(7) == 215 .OR. ISEC1(7) == 216 .OR. ISEC1(7) == 217) THEN
       ISAT=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+2)) )
       ISAT= max(   0_JPIM,ISAT)
       ISENSOR=NINT( min(1000.0_JPRB,ZVALUES((IK-1)*IEL+3)) )

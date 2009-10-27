@@ -1,5 +1,5 @@
 SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
-     &            PLNPR,PALPH,PU,PV,PT,PQ,PQO3,PQLI,PQICE,PNEB,PTS,PITM,&
+     &            PLNPR,PALPH,PU,PV,PT,PQ,PQO3,PQLI,PQICE,PNEB,PTS,PLSM,&
      &            PUCLS,PVCLS,PTCLS,PQCLS,&
      &            PTBMSAT7,PTBMSAT8,PTBMSAT9,PTBGOES11,PTBGOES12,PTBMTSAT1)
 
@@ -32,7 +32,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   ! PQICE        : SPECIFIC HUMIDITY OF SOLID WATER FOR RADIATION.
   ! PNEB         : FRACTIONAL CLOUDINESS FOR RADIATION.
   ! PTS          : SURFACE LAYER TEMPERATURE.
-  ! PITM         : LAND/SEA MASK.
+  ! PLSM         : LAND/SEA MASK.
   ! PUCLS        : U-COMPONENT OF WIND AT 10 METERS (DIAGNOSTIC).
   ! PVCLS        : V-COMPONENT OF WIND AT 10 METERS (DIAGNOSTIC).
   ! PTCLS        : TEMPERATURE AT 2 METERS (DIAGNOSTIC).
@@ -48,6 +48,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   
   USE YOMCST   , ONLY : RPI,RA
+  USE YOMCT0   , ONLY : NPRINTLEV
   USE YOMDIM   , ONLY : NPPM
   USE YOMMTS   , ONLY : NSAT   ,NTYPE
   USE YOMDIMO  , ONLY : NLSAT , NMXTCHU, NPNSAV   ,NPNSSV
@@ -57,7 +58,6 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
        &                    ,SATGRP_TABLE, LRTTOV_INTERPOL
   USE YOMRIP   , ONLY : RCODEC, RSIDEC, RCOVSR, RSIVSR
   IMPLICIT NONE
-  
   
   !-------------------------------------------------
   ! DUMMY VARIABLES.
@@ -72,7 +72,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   REAL(KIND=JPRB) ,INTENT(IN) :: PGELAM(KLON)
   REAL(KIND=JPRB) ,INTENT(IN) :: POROG(KLON)
   REAL(KIND=JPRB) ,INTENT(IN) :: PTS(KLON)
-  REAL(KIND=JPRB) ,INTENT(IN) :: PITM(KLON)
+  REAL(KIND=JPRB) ,INTENT(IN) :: PLSM(KLON)
   REAL(KIND=JPRB) ,INTENT(IN) :: PTCLS(KLON)
   REAL(KIND=JPRB) ,INTENT(IN) :: PQCLS(KLON)
   REAL(KIND=JPRB) ,INTENT(IN) :: PUCLS(KLON)
@@ -142,7 +142,6 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   REAL(KIND=JPRB) :: ZNEB1(KLON,0:KLEV)
 
   INTEGER(KIND=JPIM)   :: IPMOTOV
-  INTEGER(KIND=JPIM)   :: JP
   INTEGER(KIND=JPIM)   :: JLEV
 
   INTEGER(KIND=JPIM) :: ILON,IPACK,ILONFIN,IDONE,JJPACK
@@ -245,8 +244,8 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   !                 SSMI is LLTOVCC. METEOSAT is LLRAD1C
 
   ALLOCATE(ZPRES(KLON,NLSAT))
-  ALLOCATE(ZHPPH(KLON,NLSAT,INAV))
-  ALLOCATE(ZTQOPP5(KLON,NLSAT,INAV))
+  ALLOCATE(ZHPPH(KLON,NLSAT,INAV+2))
+  ALLOCATE(ZTQOPP5(KLON,NLSAT,INAV+2))
 
   ICOUNT(:)=NLSAT
   DO JLEV=1,NLSAT
@@ -272,9 +271,9 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
 
   DO JLEV=1,KLEV
      DO JLON=KIDIA,KFDIA
-        ZQLI0(JLON,JLEV)=PQLI(JLON,JLEV)
-        ZQICE0(JLON,JLEV)=0._JPRB
-        ZNEB0(JLON,JLEV)=0._JPRB
+        ZQLI0(JLON,JLEV)= PQLI(JLON,JLEV)
+        ZQICE0(JLON,JLEV)=PQICE(JLON,JLEV)
+        ZNEB0(JLON,JLEV)= PNEB(JLON,JLEV)
 
         ZU1(JLON,JLEV)=PU(JLON,JLEV)
         ZV1(JLON,JLEV)=PV(JLON,JLEV)
@@ -303,19 +302,34 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   ! In output: the array ZHPPH.
   !-------------------------------------------------
 
-  CLPP='TQL'
+  CLPP='TVC'
   CALL PPOBSA(KLON,ILON,NLSAT,CLPP,NTYPE,ICOUNT,ZPRES,POROG,&
        &           PAPRS,PAPRSF,ZPXP5,ZPXPD5,                    &
        &           ZU1,ZV1,ZT1,ZQ1,ZQO31,ZQLI1,ZQICE1,ZNEB1,     &
        &           ZTSTAR5,ZT05,PLNPR,PALPH,                     &
-       &           INAV,ZHPPH)
+       &           INAV+2,ZHPPH)
   ZPRES = ZPRES/100.
-  DO JP=1,INAV
-     DO JLEV=1,NLSAT
-        DO JLON=KIDIA,KFDIA
-           ZTQOPP5(JLON,JLEV,JP)=ZHPPH(JLON,JLEV,JP)
-        ENDDO
-     ENDDO
+
+  DO JLEV=1,NLSAT
+    DO JLON=KIDIA,KFDIA
+      ! Temperature
+      ZTQOPP5(JLON,JLEV,1)=ZHPPH(JLON,JLEV,1)
+      ! specific humidity
+      ZTQOPP5(JLON,JLEV,2)=ZHPPH(JLON,JLEV,2)
+      IF (ZHPPH(JLON,JLEV,2) < 0.0000000001) ZTQOPP5(JLON,JLEV,2)=0.0_JPRB
+      ! Ozone: output from PPOBSA not used,
+      ! amelioration temporaire pour l'O3 en prenant la climato fournie par RTTOV
+      ! stockee dans le module YOMTVRAD
+      ZTQOPP5(JLON,JLEV,3)=O3CLRT(JLEV)
+      ! Cloud liquid water
+      ZTQOPP5(JLON,JLEV,4)=ZHPPH(JLON,JLEV,5)
+      IF (ZHPPH(JLON,JLEV,5) < 0.0000000001) ZTQOPP5(JLON,JLEV,4)=0.0_JPRB
+      ! Cloud ice water
+      ZTQOPP5(JLON,JLEV,5)=ZHPPH(JLON,JLEV,6)
+      IF (ZHPPH(JLON,JLEV,6) < 0.0000000001) ZTQOPP5(JLON,JLEV,5)=0.0_JPRB
+      ! Cloud content
+      ZTQOPP5(JLON,JLEV,6)=ZHPPH(JLON,JLEV,4)
+    ENDDO
   ENDDO
 
   !-------------------------------------------------
@@ -340,15 +354,6 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
      DEALLOCATE(ZHPPH)
   ENDIF
 
-  ! amelioration temporaire pour l'O3 en prenant la climato fournie par RTTOV
-  ! stockee dans le module YOMTVRAD
-
-  DO JLEV=1,NLSAT
-     DO JLON=KIDIA,KFDIA
-        ZTQOPP5(JLON,JLEV,3)=O3CLRT(JLEV)
-     ENDDO
-  ENDDO
-
   !              Cloudy radiance computation
   !              ------------------------------
 
@@ -370,8 +375,8 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   DO JSERIES=1,SIZE(SATGRP_TABLE) ! Loop over satellites
      ! compute the number of channels
      ICHANMAX=0
-     DO IC=1,NMXTCHU
-        IF ( NVALCHAN(IC,JSERIES) /= 0) ICHANMAX=ICHANMAX+1
+     DO IC=1,SIZE(NVALCHAN_MTS,1)
+        IF ( NVALCHAN_MTS(IC,JSERIES) /= 0) ICHANMAX=ICHANMAX+1
      ENDDO
 
      ZTBCLD_INT=0._JPRB
@@ -388,7 +393,6 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
 
      IDONE=0
      DO JJPACK=1,IPACK
-
         !-------------------------------------------------
         ! The width of the current packet is ILONLOC.
         !-------------------------------------------------
@@ -406,7 +410,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
         DO JLON=1,ILONLOC
            DO JCH=1,ICHANMAX
               ICHPF=ICHPF+1
-              ICHID(ICHPF)=NVALCHAN(JCH,JSERIES)
+              ICHID(ICHPF)=NVALCHAN_MTS(JCH,JSERIES)
               IPFID(ICHPF)=JLON
               ZEMIS(ICHPF)=1._JPRB
            ENDDO
@@ -440,10 +444,9 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
         ! *    Temperature, WV and O3 - RTTOV levels
         ! *    ------------------------------------------
 
-        DO JFIELD=1,INAV
+        DO JFIELD=1,INAV+2
            DO JLON=1,ILONLOC
               ZAV(:,JFIELD,JLON)=ZTQOPP5(JLON+IDONE,:,JFIELD)
-              ZAV(:,2,JLON)=ABS(ZAV(:,2,JLON))
            ENDDO
         ENDDO
 
@@ -485,8 +488,8 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
            ! Surface properties.
            !-------------------------------------------------
 
-           ISURF(JLON)=1-NINT(PITM(JLON+IDONE)) ! Surface type (0=land, 1=sea, 2=ice/snow)
-           !                       ISTYPE(JLON)=NINT(PITM(JLON+IDONE))+1 ! Surface type index; 1=sea, 2=land
+           ISURF(JLON)=1-NINT(PLSM(JLON+IDONE)) ! Surface type (0=land, 1=sea, 2=ice/snow)
+           !                       ISTYPE(JLON)=NINT(PLSM(JLON+IDONE))+1 ! Surface type index; 1=sea, 2=land
 
            ZOROG(JLON)=POROG(JLON+IDONE)
            ZZLAT(JLON)=ASIN(PGEMU(JLON+IDONE))
@@ -585,13 +588,17 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
            LL_LINTERP = .FALSE.
            LLCLOUD = .FALSE.
            LL_RETR_EMIS_TSKIN = .FALSE.
-
-           DO JLON=1,ILONLOC
-             ZAV(1:NLSAT,6,JLON)=PNEB(JLON+IDONE,1:NLSAT)
-             ZAV(1:NLSAT,5,JLON)=PQICE(JLON+IDONE,1:NLSAT)
-             ZAV(1:NLSAT,4,JLON)=PQLI(JLON+IDONE,1:NLSAT)
-           ENDDO
+           
            ZCV(1,:)=500.0_JPRB
+           ZCV(2,:)=0.0_JPRB
+
+           IF (NPRINTLEV >= 2) THEN
+             DO JLON=1,ILONLOC
+               DO JLEV=1,NLSAT
+                 print*,'MTS_PHYS: ZAV(JLEV,1:INAV+2,JLON)=',ZAV(JLEV,1:INAV+2,JLON)
+               ENDDO
+             ENDDO
+           ENDIF
 
            CALL RTTOV_EC(IFAIL, ISAT, ICHPF, ILONLOC, NLSAT,              &
                 &    ICHID, IPFID,                                         &
@@ -600,7 +607,6 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
                 &    LLCLOUD, LL_LINTERP,                                  &
                 &    ZTBCLR, ZRADCLR, ZTBTOT, ZRADTOT, ZRADCLD, ZRADCLDLEV,&
                 &    ZTAU, ZTAUSFC, LL_RETR_EMIS_TSKIN, ZOBS, ZVAROUT)
-           ZTBCLD(:) = ZTBTOT(:)
 
         ENDIF
 
@@ -611,11 +617,10 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
                    &                                       ,JLON,')=', IFAIL(JLON)
               print*,'MTS_PHYS: JLON,ILONLOC,IDONE,JLON,KIDIA,KFDIA,ILON='&
                    &                                      ,JLON,ILONLOC,IDONE,JLON,KIDIA,KFDIA,ILON
-              print*,'MTS_PHYS: ZSAV(1,JLON)=',ZSAV(1,JLON)
-              print*,'MTS_PHYS: ZSAV(2,JLON)=',ZSAV(2,JLON)
-              print*,'MTS_PHYS: ZSAV(3,JLON)=',ZSAV(3,JLON)
-              print*,'MTS_PHYS: ZSAV(4,JLON)=',ZSAV(4,JLON)
-              print*,'MTS_PHYS: ZSAV(5,JLON)=',ZSAV(5,JLON)
+              DO JLEV=1,NLSAT
+                print*,'MTS_PHYS: ZAV(JLEV,1:INAV+2,JLON)=',ZAV(JLEV,1:INAV+2,JLON)
+              ENDDO
+              print*,'MTS_PHYS: ZSAV(:,JLON)=',ZSAV(:,JLON)
               print*,'MTS_PHYS: ZTBCLD',ZTBCLD(JLON)!!,'  ZTB',ZTB(JLON)
               CALL ABOR1('MTS_PHYS/ABOR1: le tableau IFAIL est non nul')
            ENDIF
@@ -627,10 +632,9 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
 
         ICHPF=0
         DO JLON=1,ILONLOC
-           !  modif JS DO  JCH=1,NMXTCH
            DO  JCH=1,ICHANMAX
               ICHPF=ICHPF+1
-              ZTBCLD_INT(JLON+IDONE,JCH)=ZTBCLD(ICHPF)*ZMASK(JLON+IDONE)
+              ZTBCLD_INT(JLON+IDONE,NVALCHAN_MTS(JCH,JSERIES))=ZTBTOT(ICHPF)*ZMASK(JLON+IDONE)
            ENDDO
         ENDDO
 
@@ -660,8 +664,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
 
         IDONE=IDONE+ILONLOC
 
-
-     ENDDO
+     ENDDO ! DO JJPACK
 
      SELECT CASE(SATGRP_TABLE(JSERIES)%rtseries)
      CASE(3)

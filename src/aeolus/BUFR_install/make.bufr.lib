@@ -5,9 +5,9 @@
 #                                                                             #
 # Download the BUFR library tar-archive from ECMWF:                           #
 #   http://www.ecmwf.int/products/data/software/download/bufr.html            #
-# This script assumes version 000310, but this can be changed in the first    #
-# command below. It has been tested with versions 000240, 000250, 000260,     #
-# 000270, 000280, 000300, and 000310.                                         #
+#                                                                             #
+# The version of the BUFR library to be used is                               #
+# specified in the file ../Scripts/Set_Systemsettings                         #
 #                                                                             #
 #-----------------------------------------------------------------------------#
 # Written by J. de Kloe, knmi, 05-Jan-2007                                    #
@@ -18,13 +18,32 @@
 # 09-May-2007 J. de Kloe  Exlicitly passing empty R64 and A64 definitions     #
 #                         to the make command for linux, to avoid problems on #
 #                         platforms that have the R64 or A64 env variable set #
+# 22-May-2008 J. de Kloe  importing BUFR library version from the file        #
+#                         ../Systemsettings now                               #
+# 06-Oct-2008 J. de Kloe  corrected some syntax errors                        #
 #                                                                             #
 #-----------------------------------------------------------------------------#
 
-bufrlibdir="bufr_000310"
-archivefile=${bufrlibdir}".tar"
+. ../Systemsettings
+
+bufrpackagename="bufr_${BUFR_VERSION}"
+if [ "${BUFR_VERSION}" = "000351" ] ; then
+  # this is a funny exception !
+  # ECMWF seems to have been mistaken here, by packing a directory
+  # named 000350 into a tarfile named bufr_000351.tar.gz !! 
+  bufrlibdir="bufr_000350"
+else
+  bufrlibdir="bufr_${BUFR_VERSION}"
+fi
+archivefile=${bufrpackagename}".tar"
 tarzippedfile=${archivefile}".gz"
 
+echo "Settings:"
+echo "bufrpackagename = ${bufrpackagename}"
+echo "bufrlibdir      = ${bufrlibdir}"
+echo "archivefile     = ${archivefile}"
+echo "tarzippedfile   = ${tarzippedfile}"
+echo "---"
 echo "Script $0 for installing BUFR library started."
 echo "Checking for file: ${archivefile}"
 if test -s ${archivefile} ; then

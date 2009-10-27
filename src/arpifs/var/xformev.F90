@@ -82,7 +82,7 @@ USE TRAJECTORY_MOD, ONLY: ltrajgp, get_traj_spec
 USE YOMOP    , ONLY : CFNCGL
 USE CONTROL_VECTORS
 USE YOMGETMINI, ONLY : MIOPROC, RZVAZX, NUM_IO_PROCS, NUM_PROCS_PER_IO_PROC
-USE OML_MOD
+USE OML_MOD, ONLY : OML_MAX_THREADS, OML_MY_THREAD
 
 IMPLICIT NONE
 
@@ -101,7 +101,7 @@ INTEGER(KIND=JPIM) :: inpcvs,invecs,ii,info &
  & ,IOUTTYPE,ipct,istc,iendc,ikl  
 
 REAL(KIND=JPRB) :: za2bmin_ratio,zz
-INTEGER(KIND=JPIM) :: jk,jj,ji,jm,jkg,jkglo,iblock,isize,ibeg,iend
+INTEGER(KIND=JPIM) :: j,jk,jj,ji,jm,jkg,jkglo,iblock,isize,ibeg,iend
 INTEGER(KIND=JPIM) :: jvec_start, jvec_end, ICOUNT, jvec_last
 
 logical :: llfdbop,LLPPTSF,LL131TL,LLOBS,LLWRITE
@@ -158,7 +158,7 @@ ENDDO
 !--- copy and transform eigenvectors of preconditioned Hessian
 
 call gstats(1238,0)
-!$OMP PARALLEL DO PRIVATE(jk,ji,zz)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jk,ji,zz)
 DO jk=1,invecs
   ji=jk+inpcvs
   zz=sqrt(RCGLEV(jk)-1.0_JPRB)
@@ -194,7 +194,6 @@ endif
 
 !--- transform vectors
 
-call gstats(1238,0)
 
 if(NHEVECS > 0)then
   isize=SIZE(YL_ZCGLWK(1)%data)
@@ -204,19 +203,20 @@ endif
 iblock=(isize-1)/oml_max_threads()+1
 
 if( isize > 0 )then
+  call gstats(1238,0)
 !$OMP PARALLEL PRIVATE(ibeg,iend,ji,jm)
-ibeg=(oml_my_thread()-1)*iblock+1
-iend=min(isize,oml_my_thread()*iblock)
-do ji=1,NHEVECS
-  do jm=1,ji-1
-    YL_ZCGLWK(ji)%data(ibeg:iend) = YL_ZCGLWK(ji)%data(ibeg:iend) - zmat(ji,jm)*YL_ZCGLWK(jm)%data(ibeg:iend)
+  ibeg=(oml_my_thread()-1)*iblock+1
+  iend=min(isize,oml_my_thread()*iblock)
+  do ji=1,NHEVECS
+    do jm=1,ji-1
+      YL_ZCGLWK(ji)%data(ibeg:iend) = YL_ZCGLWK(ji)%data(ibeg:iend) - zmat(ji,jm)*YL_ZCGLWK(jm)%data(ibeg:iend)
+    enddo
+    YL_ZCGLWK(ji)%data(ibeg:iend) = YL_ZCGLWK(ji)%data(ibeg:iend) / zmat(ji,ji)
   enddo
-  YL_ZCGLWK(ji)%data(ibeg:iend) = YL_ZCGLWK(ji)%data(ibeg:iend) / zmat(ji,ji)
-ENDDO
 !$OMP END PARALLEL
+  call gstats(1238,1)
 endif
 
-call gstats(1238,1)
 
 !--- Apply the change of variable to the eigenvectors and accumulate
 
@@ -246,6 +246,8 @@ IF (ldanerr .and. LBGM) THEN
   ALLOCATE(zbge(NGPTOT,NOANEF))
   ALLOCATE(zane(NPROMA,NOANEF))
   ipct=1
+  call gstats(1238,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,istc,iendc,jkg,ikl)
   do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -255,6 +257,8 @@ IF (ldanerr .and. LBGM) THEN
       zbge(jkg,:) = zane(ikl,:)
     enddo
   enddo
+!$OMP END PARALLEL DO
+  call gstats(1238,1)
 ENDIF
 
 LL131TL=L131TL
@@ -282,9 +286,13 @@ IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
     DO jj=jvec_start,jvec_last
       MCGLVEC = jj
 
-      call gstats(1816,0)
-      YL_ZY%data = YL_ZCGLWK(jj)%data * YRSCALPSQRT%data
-      call gstats(1816,1)
+      call gstats(1238,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
+      do j=1,SIZE(YL_ZY%data)
+        YL_ZY%data(j) = YL_ZCGLWK(jj)%data(j) * YRSCALPSQRT%data(j)
+      enddo
+!$OMP END PARALLEL DO
+      call gstats(1238,1)
     
       if (LWRIEVEC .AND. LEVECCNTL .AND. jj<=NWRIEVEC) then
         CLFCGL = CFNCGL
@@ -323,13 +331,25 @@ IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
       ELSEIF(LANOBS) THEN
         ALLOCATE(ZSPA3(NFLSUR,NSPEC2,NS3D))
         ALLOCATE(ZSPA2(NSPEC2,NS2D))
-        ZSPA3(:,:,:)=SPA3(:,:,:)
+        call gstats(1238,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
+        do j=1,NSPEC2
+          ZSPA3(:,j,:)=SPA3(:,j,:)
+        enddo
+!$OMP END PARALLEL DO
+        call gstats(1238,1)
         IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
         LTLINT=.TRUE.
         NSSHEV_COUNT=jj
         call CNT3TL
         LTLINT=.FALSE.
-        SPA3(:,:,:)=ZSPA3(:,:,:)
+        call gstats(1238,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
+        do j=1,NSPEC2
+          SPA3(:,j,:)=ZSPA3(:,j,:)
+        enddo
+!$OMP END PARALLEL DO
+        call gstats(1238,1)
         IF(NPSP == 1) SPA2(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
         DEALLOCATE(ZSPA3)
         DEALLOCATE(ZSPA2)
@@ -364,9 +384,13 @@ ELSE
 DO jj=1,NHEVECS
   MCGLVEC = jj
 
-  call gstats(1816,0)
-  YL_ZY%data = YL_ZCGLWK(jj)%data * YRSCALPSQRT%data
-  call gstats(1816,1)
+  call gstats(1238,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
+  do j=1,SIZE(YL_ZY%data)
+    YL_ZY%data(j) = YL_ZCGLWK(jj)%data(j) * YRSCALPSQRT%data(j)
+  enddo
+!$OMP END PARALLEL DO
+  call gstats(1238,1)
 
   if (LWRIEVEC .AND. LEVECCNTL .AND. jj<=NWRIEVEC) then
     CLFCGL = CFNCGL
@@ -406,13 +430,25 @@ DO jj=1,NHEVECS
   ELSEIF(LANOBS) THEN
     ALLOCATE(ZSPA3(NFLSUR,NSPEC2,NS3D))
     ALLOCATE(ZSPA2(NSPEC2,NS2D))
-    ZSPA3(:,:,:)=SPA3(:,:,:)
+    call gstats(1238,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
+    do j=1,NSPEC2
+      ZSPA3(:,j,:)=SPA3(:,j,:)
+    enddo
+!$OMP END PARALLEL DO
+    call gstats(1238,1)
     IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
     LTLINT=.TRUE.
     NSSHEV_COUNT=jj
     call CNT3TL
     LTLINT=.FALSE.
-    SPA3(:,:,:)=ZSPA3(:,:,:)
+    call gstats(1238,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
+    do j=1,NSPEC2
+      SPA3(:,j,:)=ZSPA3(:,j,:)
+    enddo
+!$OMP END PARALLEL DO
+    call gstats(1238,1)
     IF(NPSP == 1) SPA2(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
     DEALLOCATE(ZSPA3)
     DEALLOCATE(ZSPA2)
@@ -443,6 +479,8 @@ IF(LANOBS) CALL DEALLDFI(NULOUT)
 IF (ldanerr .and. LBGM) THEN
   za2bmin_ratio=(0.30_JPRB**2.0_JPRB)
   ipct=1
+  call gstats(1238,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,istc,iendc,jkg,ikl)
   do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -453,6 +491,8 @@ IF (ldanerr .and. LBGM) THEN
     enddo
     call SC2WRG(ANEBUF,ipct,jkglo,istc,iendc,zane)
   enddo
+!$OMP END PARALLEL DO
+  call gstats(1238,1)
   DEALLOCATE(zane)
   DEALLOCATE(zbge)
 ENDIF

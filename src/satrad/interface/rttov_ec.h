@@ -4,7 +4,7 @@ Interface
      & channels, lprofiles,                                    &
      & ppres,pav, psav, pssv, ksurf, emissivity, pcv,          &
      & pzenith, pazimuth, psolzenith, psolazimuth, plat, porog,&
-     & lcloud, linterp,                                        &
+     & lcloud, linterp, ltracer,                               &
      & ptbclr, pradclr, ptbtot, pradtot, pradcld, pradcldlev,  &
      & tau, tausfc, lretr_emis_tskin, pobs, pvarout)
 
@@ -47,6 +47,7 @@ Interface
 
   LOGICAL, INTENT(in) :: lcloud      ! switch for cloud computations
   LOGICAL, INTENT(in) :: linterp     ! switch for internal RTTOV interpolation
+  LOGICAL, DIMENSION(4), INTENT(in) :: ltracer
 
   ! Array arguments with intent(inout):
   Real(Kind=jprb) , INTENT(inout) :: emissivity(nchannels)!  surface emissivities

@@ -28,11 +28,17 @@ logical :: llput, llzerolinkptr
 INTEGER(KIND=JPIM),parameter :: timesort_index_default = 1 ! == yes
 INTEGER(KIND=JPIM),save      :: timesort_index = timesort_index_default
 logical, save :: first_time = .TRUE.
+character(len=len(cdretr)+20) clhook
+INTEGER(KIND=JPIM) :: ilen_clhook
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "activedb.h"
 #include "openmp_obs.h"
 
-IF (LHOOK) CALL DR_HOOK('PUTATDB',0,ZHOOK_HANDLE)
+ilen_clhook = len(clhook)
+IF (LHOOK) CALL APPEND_NUM(CLHOOK, 'PUTATDB:'//trim(cdretr), kset, &
+                          &cdelim=',', kdoutlen=ilen_clhook)
+IF (LHOOK) CALL DR_HOOK(CLHOOK(1:ilen_clhook),0,ZHOOK_HANDLE)
 
 !$ CALL OML_SET_LOCK
 
@@ -99,7 +105,7 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
   write(0,'(i4,a,i2,a)') &
    & ODBMP_myproc, '> PUTATDB[it#',it,'](retr='//trim(cdretr)// &
    & ', db='//trim(COPENDB(NACTIVEDB))
-   write(0,'(a,i4,a,i3,a,i2,a,i3,a,i8,a,L1,a)') &
+  write(0,'(a,i4,a,i3,a,i2,a,i3,a,i8,a,L1,a)') &
    & '       set=',iset,', poolno=',ipool, &
    & ', obstype=',iobt,', codetype=',icdt, &
    & ', inrow=',inrow,', llput=',llput, &
@@ -312,7 +318,7 @@ NCOLS_SATHDR = 0
 
 case ('@SATHDR')
 if (llput) then
-  if (LLECMA .or. LLCCMA) then
+  if (LLeCMA .or. LLCCMA) then
     if (cltable == '@atovs') then
       CALL rlinks('atovs_pred', MLNK_ATOVS2ATOVS_PRED, SATHDR)
       CALL rlinks('atovs_body', MLNK_ATOVS2ATOVS_BODY, SATHDR)
@@ -404,7 +410,7 @@ LACTIVERETR = .FALSE.
 
 !$ CALL OML_UNSET_LOCK
 
-IF (LHOOK) CALL DR_HOOK('PUTATDB',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK(CLHOOK(1:ilen_clhook),1,ZHOOK_HANDLE)
 
 CONTAINS
 
@@ -420,7 +426,7 @@ INTEGER(KIND=JPIM) :: j, ioffset, idummy, itmp
 logical :: llskip
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('RLINKS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PUTATDB:RLINKS',0,ZHOOK_HANDLE)
 
 !-- Some safeguarding ...
 if (size(klink) /= 2) goto 99999
@@ -461,7 +467,7 @@ do j=1,inrow
 enddo
 
 99999 continue
-IF (LHOOK) CALL DR_HOOK('RLINKS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('PUTATDB:RLINKS',1,ZHOOK_HANDLE)
 end subroutine rlinks
 
 END SUBROUTINE putatdb

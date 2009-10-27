@@ -13,6 +13,14 @@ program Test_Match_AMD
   !                                change L2BC_DataType to L2BC_BRC_DataType
   !        03-Oct-2007 J. de Kloe  corrected an error string
   !        16-Jan-2008 J. de Kloe  phase out integer kind i_
+  !        12-Mar-2008 J. de Kloe  adapt to changed interface of DirectBinaryIO
+  !        01-Oct-2008 J. de Kloe  remove a no longer used workaround
+  !        23-Oct-2008 J. de Kloe  adapted to changed InitWorkingdata call
+  !        27-Oct-2008 J. de Kloe  adapted to new interface of 
+  !                                Init_L1B_BRC_DataStructure
+  !        08-Dec-2008 J. de Kloe  added standalone_version switch
+  !                                to Copy_JobOrderData_Items
+  !
   !  #]
   !  #[ modules used
 
@@ -50,7 +58,7 @@ program Test_Match_AMD
                                Delete_AMD_HDR_DataStructure, &
                                Delete_AMD_BRC_DataStructure
   USE ReadAMDdata, only: InitReadAMDfileModule, Load_All_AMD_Profiles
-  USE EE_CFI_Datatypes, only: IntAuc, IntAs
+  USE EE_CFI_Datatypes, only: IntAuc, IntAs, IntAul
   USE Working_DataStructure, only: WorkingDataType, InitWorkingData, &
                                    Copy_L1B_fields2WorkingArrays, &
                                    DeleteWorkingData
@@ -70,7 +78,7 @@ program Test_Match_AMD
   ! local variables
   integer :: error_flag, Task_Number, iBRC, Num_BRC, iAMD
   integer :: AllocStatus
-  integer :: N_meas, which_AMD_DSR
+  integer :: N_meas, which_AMD_DSR, P
 
   integer,         parameter :: N_range_gates  = 24 ! current used nr of gates
   integer(IntAuc), parameter :: N_Obs_Max_Mie      = 2 ! max. nr. of obs. Mie
@@ -121,7 +129,7 @@ program Test_Match_AMD
   call Init_JobOrderData(JobOrderData)
   ! load the JobOrder file
   call ReadJobOrderFile(JobOrderData,filename_JobOrder,&
-                        Task_Number,error_flag,workaround=.true.)
+                        Task_Number,error_flag)
   IF (error_flag .ne. no_error) THEN
      call logmsg(log_progress,"Loading Joborder file: "//&
                  trim(filename_JobOrder)//" failed")
@@ -138,7 +146,9 @@ program Test_Match_AMD
   
   ! copy items from the JobOrderData to the variables in the
   ! L2B_Proc_Settings module, so the test program will use them
-  call Copy_JobOrderData_Items(JobOrderData,L2BP_Settings,error_flag)
+  call Copy_JobOrderData_Items(JobOrderData,L2BP_Settings,&
+                               standalone_version=.true.,&
+                               error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Copy_JobOrderData_Items")
 
@@ -175,12 +185,15 @@ program Test_Match_AMD
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_Logging")
 
-  call InitReadAMDfileModule(error_flag,ChoosenVerbosity=VerbosityError)
+  call InitReadAMDfileModule(standalone_version=.true.,&
+                             error_flag=error_flag,&
+                             ChoosenVerbosity=VerbosityError)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadAMDfileModule")
 
   ! Initialize reading of L1B file (EE-format)
-  call InitReadL1BfileModule(error_flag)!,ChoosenVerbosity=VerbosityReport)
+  call InitReadL1BfileModule(standalone_version=.true.,&
+                             error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL1BfileModule")
 
@@ -192,7 +205,8 @@ program Test_Match_AMD
      call program_abort(error_flag,"Init_L1B_HDR_DataStructure")
   END IF
 
-  call Init_L1B_BRC_DataStructure(L1B, error_flag)
+  call Init_L1B_BRC_DataStructure(L1B, NF_Order=0_IntAul, &
+                                  error_flag=error_flag)
   IF (error_flag .ne. no_error) THEN
      call logmsg(log_error,"aborted Init_L1B_BRC_DataStructure")
      call program_abort(error_flag,"Init_L1B_BRC_DataStructure")
@@ -242,7 +256,8 @@ program Test_Match_AMD
           call program_abort(error_flag,"ReadL1Bfile")
      
      N_meas = L1B_Headers%SPH%N_Meas_Max
-     
+     P      = L1B%PCD_ADS%npulses
+
      print *,"initialising L2B data structure"
      call Init_L2BC_BRC_DataStructure(L2B(iBRC),N_meas, &
           N_Obs_Max_Mie, N_Obs_Max_Rayleigh, N_range_gates, error_flag)
@@ -256,7 +271,7 @@ program Test_Match_AMD
 
      print *,"initialising Working arrays..."
      call InitWorkingData(WorkingData, int(N_range_gates,IntAs), &
-          int(N_Meas,IntAs), int(N_Obs_Max_Mie,IntAs), &
+          int(N_Meas,IntAs), int(P,IntAs), int(N_Obs_Max_Mie,IntAs), &
           int(N_Obs_Max_Rayleigh,IntAs), error_flag)
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"InitWorkingData")

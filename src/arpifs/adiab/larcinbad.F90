@@ -1,3 +1,4 @@
+!OPTION! -pvctl noouterunroll -pvctl noouterstrip
 SUBROUTINE LARCINBAD(KSTGLO,KST,KPROF,LD2TLFF1,KDIM,KDEP,KLOCK,KL0,KLH0,&
  & PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,PB1,PB15,&
  & PINC,KINC,KDIM1,KDIM2,&
@@ -111,6 +112,14 @@ SUBROUTINE LARCINBAD(KSTGLO,KST,KPROF,LD2TLFF1,KDIM,KDEP,KLOCK,KL0,KLH0,&
 !                            of LAM and spherical interpolation for vect.
 !      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !      F. Vana : 11-Dec-2008 OpenMP for vector platforms
+!      E. Sevault, R. El Khatib & NEC  06-May-2009 : SX9 portability fix : add
+!            ",VOB" to VOVERTAKE directives (gather operations handled 
+!            differently on SX8 and SX9)
+!      E. Sevault 18-May-2009 : SX9 compiler workaround : optimisations 
+!            "outerunroll" and "outerstrip" manually switched off to prevent
+!            unexpected numerical variations. Note that this workaround may
+!            be irrelevent when the source code of this subroutine is deeply
+!            re-written.
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM     ,JPRB
@@ -132,7 +141,7 @@ USE YOMLUN   , ONLY : NULERR   ,NULOUT
 USE YOMCT0   , ONLY : LRPLANE  ,NPROC
 USE YOMMASK  , ONLY : MASK_SL1 ,LSLONDEM
 USE YOMSEP   , ONLY : NVSEPC
-USE OML_MOD  
+USE OML_MOD, ONLY : OML_INCR_EVENT, OML_OMP, OML_WAIT_EVENT
 
 !     ------------------------------------------------------------------
 

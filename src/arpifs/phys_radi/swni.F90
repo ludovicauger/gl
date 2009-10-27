@@ -67,6 +67,7 @@ SUBROUTINE SWNI &
 !        04-11-18   Y.Seity : add 2 arguments for AROME extern. surface
 !        Y.Seity  05-10-10 : add add 3 optional arg. for dust SW properties
 !        Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
+!        M.Janiskova 08-03-26 : code optimization and cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,6 +78,7 @@ USE YOESW    , ONLY : RRAY     ,RSUN     ,RSWCE    ,RSWCP
 USE YOERAD   , ONLY : NSW      ,NOVLP
 !--MODIFCODE
 USE YOERDU   , ONLY : REPLOG   ,REPSCQ   ,REPSC
+USE YOMCT0B  , ONLY : LECMWF
 
 IMPLICIT NONE
 
@@ -131,13 +133,13 @@ REAL(KIND=JPRB) :: ZCGAZ(KLON,KLEV)  , ZDIFF(KLON)         , ZDIRF(KLON)&
  & ,  ZG(KLON)          , ZGG(KLON)  
 REAL(KIND=JPRB) :: ZPIZAZ(KLON,KLEV)&
  & ,  ZRAYL(KLON)       , ZRAY1(KLON,KLEV+1)  , ZRAY2(KLON,KLEV+1)&
- & ,  ZREF(KLON)        , ZREFZ(KLON,2,KLEV+1)&
+ & ,  ZREFZ(KLON,2,KLEV+1)&
  & ,  ZRE1(KLON)        , ZRE2(KLON)&
  & ,  ZRJ(KLON,6,KLEV+1), ZRJ0(KLON,6,KLEV+1)&
  & ,  ZRK(KLON,6,KLEV+1), ZRK0(KLON,6,KLEV+1)&
  & ,  ZRL(KLON,8)&
- & ,  ZRMUE(KLON,KLEV+1), ZRMU0(KLON,KLEV+1)  , ZRMUZ(KLON)&
- & ,  ZRNEB(KLON)       , ZRUEF(KLON,8)       , ZR1(KLON) &
+ & ,  ZRMUE(KLON,KLEV+1), ZRMU0(KLON,KLEV+1) &
+ & ,  ZRUEF(KLON,8)     , ZR1(KLON) &
  & ,  ZR2(KLON,2)       , ZR3(KLON,6)         , ZR4(KLON,2)&
  & ,  ZR21(KLON)        , ZR22(KLON)  
 REAL(KIND=JPRB) :: ZS(KLON)&
@@ -147,12 +149,18 @@ REAL(KIND=JPRB) :: ZS(KLON)&
  & ,  ZTR1(KLON)        , ZTR2(KLON)&
  & ,  ZW(KLON)          , ZW1(KLON)           , ZW2(KLON,2)&
  & ,  ZW3(KLON,6)       , ZW4(KLON,2)         , ZW5(KLON,2)  
+REAL(KIND=JPRB) :: ZRR2(KLON,2)
 
 INTEGER(KIND=JPIM) :: IABS, IKL, IKM1, JABS, JAJ, JAJP, JK, JKKI,&
  & JKKP4, JKL, JKLP1, JKM1, JL, JN, JN2J, JREF  
 
-REAL(KIND=JPRB) :: ZAA, ZBB, ZCNEB, ZRE11, ZRKI, ZRMUM1, ZWH2O, ZCHKG, ZCHKS
+REAL(KIND=JPRB) :: ZAA, ZBB, ZCNEB, ZRE11, ZRMUM1, ZWH2O, ZCHKG, ZCHKS
 REAL(KIND=JPRB) :: ZRR,ZRRJ,ZRRK
+
+! fields for adjoint computation
+REAL(KIND=JPRB) :: ZRESWR1(KLON,KLEV), ZRESWR2(KLON,KLEV)
+REAL(KIND=JPRB) :: ZTRSWR1(KLON,KLEV), ZTRSWR2(KLON,KLEV)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !++MODIF_CODE
 REAL(KIND=JPRB) :: ZB_ODI(KLON)
@@ -207,7 +215,9 @@ CALL SWR &
  & ( KIDIA , KFDIA , KLON , KLEV  , KNU,&
  & PALBD , PCG   , PCLD , POMEGA, PSEC , PTAU,&
  & ZCGAZ , ZPIZAZ, ZRAY1, ZRAY2 , ZREFZ, ZRJ  , ZRK, ZRMUE,&
- & ZTAUAZ, ZTRA1 , ZTRA2, ZTRCLD &
+ & ZTAUAZ, ZTRA1 , ZTRA2, ZTRCLD,&
+! for adjoint computation
+ & ZRESWR1,ZRESWR2,ZTRSWR1,ZTRSWR2 &
  & )  
 
 !     ------------------------------------------------------------------
@@ -234,100 +244,82 @@ DO JABS=1,2
     JKM1 = JK - 1
     IKL=KLEV+1-JKM1
     DO JL = KIDIA,KFDIA
-      ZRNEB(JL) = PCLD(JL,JKM1)
-      IF (JABS == 1.AND. ZRNEB(JL) > REPSC ) THEN
+      IF (JABS == 1.AND. PCLD(JL,JKM1) > REPSC ) THEN
         ZWH2O=MAX(PWV(JL,IKL),REPSCQ)
-        ZCNEB=MAX(REPSC ,MIN(ZRNEB(JL),1.0_JPRB-REPSC ))
+        ZCNEB=MAX(REPSC ,MIN(PCLD(JL,JKM1),1.0_JPRB-REPSC ))
         ZBB=PUD(JL,JABS,JKM1)*PQS(JL,IKL)/ZWH2O
         ZAA=MAX((PUD(JL,JABS,JKM1)-ZCNEB*ZBB)/(1.0_JPRB-ZCNEB),REPSCQ)
       ELSE
         ZAA=PUD(JL,JABS,JKM1)
         ZBB=ZAA
-        ZCNEB=0.0_JPRB
-        ZWH2O=MAX(PWV(JL,IKL),REPSCQ)
       ENDIF
+            
+!      ZS(JL) = EXP(-PAKI(JL,JABS,KNU) * ZAA * 1.66_JPRB)
+!      ZG(JL) = EXP(-PAKI(JL,JABS,KNU) * ZAA / ZRMUE(JL,JK) )
       
-!      ZEXP1=-ZRKI * ZAA * 1.66_JPRB
-!      ZEXP2=-ZRKI * ZAA / ZRMUE(JL,JK)
-!      IF ( ZEXP1 > _ZERO_ .OR. ZEXP2 > _ZERO_ &
-!        & .OR. ZEXP1 < -700._JPRB .OR. ZEXP2 < -700._JPRB ) THEN
-!        WRITE (NULOUT,'(" SWNI 3.2 : JK=",I4," JL=",I4," JABS=",I4,,8E13.6)') &
-!         & JK,JL,JABS,ZAA,ZBB,ZRKI,ZCNEB,ZWH2O,ZRMUE(JL,JK),ZEXP1,ZEXP2
-!      ENDIF        
-      
-      ZRKI = PAKI(JL,JABS,KNU)
-!      ZS(JL) = EXP(-ZRKI * ZAA * 1.66_JPRB)
-!      ZG(JL) = EXP(-ZRKI * ZAA / ZRMUE(JL,JK) )
-      
-      ZCHKS = MIN( 200._JPRB, ZRKI * ZAA * 1.66_JPRB )
-      ZCHKG = MIN( 200._JPRB, ZRKI * ZAA / ZRMUE(JL,JK))
+      ZCHKS = MIN( 200._JPRB, PAKI(JL,JABS,KNU) * ZAA * 1.66_JPRB )
+      ZCHKG = MIN( 200._JPRB, PAKI(JL,JABS,KNU) * ZAA / ZRMUE(JL,JK))
       ZS(JL) = EXP( - ZCHKS )
       ZG(JL) = EXP( - ZCHKG )
       
-      ZTR1(JL) = 0.0_JPRB
-      ZRE1(JL) = 0.0_JPRB
-      ZTR2(JL) = 0.0_JPRB
-      ZRE2(JL) = 0.0_JPRB
-
 !++MODIFCODE
-    IF (NOVLP >= 5)THEN !MESONH VERSION
-       ZW(JL) =PCG(JL,KNU,JKM1)*PCG(JL,KNU,JKM1)
-       ZTO1(JL) = PTAU(JL,KNU,JKM1)*(1-(POMEGA(JL,KNU,JKM1)*ZW(JL)))
-       ZW(JL) =POMEGA(JL,KNU,JKM1)*(1-ZW(JL))/(1-(POMEGA(JL,KNU,JKM1)*ZW(JL)))
-       ZGG(JL) =PCG(JL,KNU,JKM1)/(1+PCG(JL,KNU,JKM1))
-       ZGG(JL)=ZTO1(JL)*ZW(JL)*ZGG(JL)+ZTAUAZ(JL,JKM1)*ZPIZAZ(JL,JKM1)*ZCGAZ(JL,JKM1)
-       ZGG(JL)=ZGG(JL)/(ZTO1(JL)*ZW(JL)+ZTAUAZ(JL,JKM1)*ZPIZAZ(JL,JKM1))
-       ZB_ODI(JL)=ZTO1(JL) / ZW(JL)&
+      IF (NOVLP >= 5)THEN !MESONH VERSION
+        ZW(JL) =PCG(JL,KNU,JKM1)*PCG(JL,KNU,JKM1)
+        ZTO1(JL) = PTAU(JL,KNU,JKM1)*(1-(POMEGA(JL,KNU,JKM1)*ZW(JL)))
+        ZW(JL) =POMEGA(JL,KNU,JKM1)*(1-ZW(JL))/(1-(POMEGA(JL,KNU,JKM1)*ZW(JL)))
+        ZGG(JL) =PCG(JL,KNU,JKM1)/(1+PCG(JL,KNU,JKM1))
+        ZGG(JL)=ZTO1(JL)*ZW(JL)*ZGG(JL) &
+         & +ZTAUAZ(JL,JKM1)*ZPIZAZ(JL,JKM1)*ZCGAZ(JL,JKM1)
+        ZGG(JL)=ZGG(JL)/(ZTO1(JL)*ZW(JL)+ZTAUAZ(JL,JKM1)*ZPIZAZ(JL,JKM1))
+        ZB_ODI(JL)=ZTO1(JL) / ZW(JL)&
          &+ ZTAUAZ(JL,JKM1) / ZPIZAZ(JL,JKM1)&
      !if g=0 tau/w=tau'/w'
-         &+ ZBB * ZRKI
-       ZB_ODI(JL)=(1/( (ZTO1(JL) / ZW(JL))&
+         &+ ZBB * PAKI(JL,JABS,KNU)
+        ZB_ODI(JL)=(1/( (ZTO1(JL) / ZW(JL))&
          &+ (ZTAUAZ(JL,JKM1) / ZPIZAZ(JL,JKM1)) ))-(1/ZB_ODI(JL))
-       ZB_ODI(JL)=((ZTO1(JL) +  ZTAUAZ(JL,JKM1))**2)*ZB_ODI(JL)
-       ZW(JL)=ZTO1(JL)*ZW(JL)+ZTAUAZ(JL,JKM1)*ZPIZAZ(JL,JKM1)-ZB_ODI(JL)
-       ZTO1(JL) = ZTO1(JL) +  ZTAUAZ(JL,JKM1)
-       ZW(JL)=ZW(JL)/ZTO1(JL)
-     ELSE !ECMWF VERSION
-    ZW(JL)= POMEGA(JL,KNU,JKM1)
-      ZTO1(JL) = PTAU(JL,KNU,JKM1) / ZW(JL)&
-       & + ZTAUAZ(JL,JKM1) / ZPIZAZ(JL,JKM1)&
-       & + ZBB * ZRKI  
-      ZR21(JL) = PTAU(JL,KNU,JKM1) + ZTAUAZ(JL,JKM1)
-      ZR22(JL) = PTAU(JL,KNU,JKM1) / ZR21(JL)
-      ZGG(JL) = ZR22(JL) * PCG(JL,KNU,JKM1)&
-       & + (1.0_JPRB - ZR22(JL)) * ZCGAZ(JL,JKM1)  
-      ZW(JL) = ZR21(JL) / ZTO1(JL)
-    ENDIF
+        ZB_ODI(JL)=((ZTO1(JL) +  ZTAUAZ(JL,JKM1))**2)*ZB_ODI(JL)
+        ZW(JL)=ZTO1(JL)*ZW(JL)+ZTAUAZ(JL,JKM1)*ZPIZAZ(JL,JKM1)-ZB_ODI(JL)
+        ZTO1(JL) = ZTO1(JL) +  ZTAUAZ(JL,JKM1)
+        ZW(JL)=ZW(JL)/ZTO1(JL)
+      ELSE !ECMWF VERSION
+        ZW(JL)= POMEGA(JL,KNU,JKM1)
+        ZTO1(JL) = PTAU(JL,KNU,JKM1) / ZW(JL)&
+         & + ZTAUAZ(JL,JKM1) / ZPIZAZ(JL,JKM1)&
+         & + ZBB * PAKI(JL,JABS,KNU)  
+        ZR21(JL) = PTAU(JL,KNU,JKM1) + ZTAUAZ(JL,JKM1)
+        ZR22(JL) = PTAU(JL,KNU,JKM1) / ZR21(JL)
+        ZGG(JL) = ZR22(JL) * PCG(JL,KNU,JKM1)&
+         & + (1.0_JPRB - ZR22(JL)) * ZCGAZ(JL,JKM1)  
+        ZW(JL) = ZR21(JL) / ZTO1(JL)
+      ENDIF
 !--MODIFCODE
-      ZREF(JL) = ZREFZ(JL,1,JKM1)
-      ZRMUZ(JL) = ZRMUE(JL,JK)
     ENDDO
 
     CALL SWDE ( KIDIA, KFDIA, KLON,&
-     & ZGG  , ZREF , ZRMUZ, ZTO1, ZW,&
-     & ZRE1 , ZRE2 , ZTR1 , ZTR2     )  
+     & ZGG  , ZREFZ(1,1,JKM1), ZRMUE(1,JK), ZTO1, ZW,&
+     & ZRE1 , ZRE2 , ZTR1 , ZTR2   )  
 
      DO JL = KIDIA,KFDIA
 
       ZRR=1.0_JPRB/(1.0_JPRB-ZRAY2(JL,JKM1)*ZREFZ(JL,1,JKM1))
-      ZREFZ(JL,2,JK) = (1.0_JPRB-ZRNEB(JL)) * (ZRAY1(JL,JKM1)&
+      ZREFZ(JL,2,JK) = (1.0_JPRB-PCLD(JL,JKM1)) * (ZRAY1(JL,JKM1)&
        & + ZREFZ(JL,2,JKM1) * ZTRA1(JL,JKM1)&
        & * ZTRA2(JL,JKM1) ) * ZG(JL) * ZS(JL)&
-       & + ZRNEB(JL) * ZRE1(JL)  
+       & + PCLD(JL,JKM1) * ZRE1(JL)  
 
-      ZTR(JL,2,JKM1)=ZRNEB(JL)*ZTR1(JL)&
-       & + (ZTRA1(JL,JKM1)) * ZG(JL) * (1.0_JPRB-ZRNEB(JL))  
+      ZTR(JL,2,JKM1)=PCLD(JL,JKM1)*ZTR1(JL)&
+       & + (ZTRA1(JL,JKM1)) * ZG(JL) * (1.0_JPRB-PCLD(JL,JKM1))  
 
-      ZREFZ(JL,1,JK)=(1.0_JPRB-ZRNEB(JL))*(ZRAY1(JL,JKM1)&
+      ZREFZ(JL,1,JK)=(1.0_JPRB-PCLD(JL,JKM1))*(ZRAY1(JL,JKM1)&
        & +ZREFZ(JL,1,JKM1)*ZTRA1(JL,JKM1)*ZTRA2(JL,JKM1)&
        & *ZRR ) &
        & *ZG(JL)*ZS(JL)&
-       & + ZRNEB(JL) * ZRE2(JL)  
+       & + PCLD(JL,JKM1) * ZRE2(JL)  
 
-      ZTR(JL,1,JKM1)= ZRNEB(JL) * ZTR2(JL)&
+      ZTR(JL,1,JKM1)= PCLD(JL,JKM1) * ZTR2(JL)&
        & + (ZTRA1(JL,JKM1) &
        & *ZRR ) &
-       & * ZG(JL) * (1.0_JPRB -ZRNEB(JL))  
+       & * ZG(JL) * (1.0_JPRB -PCLD(JL,JKM1))  
 
     ENDDO
   ENDDO
@@ -388,6 +380,12 @@ ENDDO
 !*         4.2    EFFECTIVE ABSORBER AMOUNTS BY INVERSE LAPLACE
 !                 ---------------------------------------------
 
+DO JAJ = 1 , 2
+  DO JL = KIDIA,KFDIA
+    ZRR2(JL,JAJ)=1.0_JPRB/PAKI(JL,JAJ,KNU)
+  ENDDO
+ENDDO
+
 DO JK = 1 , KLEV+1
   JKKI = 1
   DO JAJ = 1 , 2
@@ -401,11 +399,16 @@ DO JK = 1 , KLEV+1
 !                 --------------------------
 
       DO JL = KIDIA,KFDIA
-        ZRR=1.0_JPRB/PAKI(JL,JAJ,KNU)
+!        ZRR=1.0_JPRB/PAKI(JL,JAJ,KNU)
         ZRRJ=ZRJ(JL,JN,JK) / ZRJ(JL,JN2J,JK)
         ZRRK=ZRK(JL,JN,JK) / ZRK(JL,JN2J,JK)
-        ZW2(JL,1) = LOG( MAX(1.0_JPRB,ZRRJ) ) * ZRR
-        ZW2(JL,2) = LOG( MAX(1.0_JPRB,ZRRK) ) * ZRR
+        IF (LECMWF) THEN
+          ZW2(JL,1) = LOG( ZRRJ ) * ZRR2(JL,JAJ)
+          ZW2(JL,2) = LOG( ZRRK ) * ZRR2(JL,JAJ)
+        ELSE
+          ZW2(JL,1) = LOG( MAX(1.0_JPRB,ZRRJ) ) * ZRR2(JL,JAJ)
+          ZW2(JL,2) = LOG( MAX(1.0_JPRB,ZRRK) ) * ZRR2(JL,JAJ)
+        ENDIF
       ENDDO
 
 !*         4.2.2  TRANSMISSION FUNCTION
@@ -565,7 +568,8 @@ DO JK = 1 , KLEV
   CALL SWTT ( KIDIA,KFDIA,KLON, KNU, IABS, ZW1, ZR1 )
 
   DO JL = KIDIA,KFDIA
-    PDIFF(JL,IKL)=ZR1(JL)*ZR4(JL,1)*PFDOWN(JL,IKL)*RSUN(KNU)*(1.0_JPRB-PCLEAR(JL))
+    PDIFF(JL,IKL)=ZR1(JL)*ZR4(JL,1)*PFDOWN(JL,IKL)*RSUN(KNU) &
+     & *(1.0_JPRB-PCLEAR(JL))
     PDIRF(JL,IKL)=ZFD(JL,IKL)*RSUN(KNU)* PCLEAR(JL)
     PFDOWN(JL,IKL) = ((1.0_JPRB-PCLEAR(JL))*ZR1(JL)*ZR4(JL,1)*PFDOWN(JL,IKL)&
      & +PCLEAR(JL)*ZFD(JL,IKL)) * RSUN(KNU)  

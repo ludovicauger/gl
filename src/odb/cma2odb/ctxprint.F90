@@ -8,6 +8,7 @@ USE context, only : ctx, NMAXCTX,NMAXCTX_ALLOC,case2str
 USE YOMDB
 USE odbmp, only : ODBMP_locking
 USE odbshared, ONLY : UNDEFDB_actual
+USE OML_MOD , ONLY : OML_MAX_THREADS
 implicit none
 INTEGER(KIND=JPIM)       , intent(in) :: print_it
 character(len=*), intent(in) :: msg, cdname

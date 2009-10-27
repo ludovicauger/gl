@@ -17,12 +17,13 @@ J. de Kloe         03-Apr-2007   updated version number
 D. Tan             05-Jun-2007   update processor version number
 D. Tan             14-Dec-2007   update processor version number to 01.32
 D. Tan             26-Dec-2007   update processor version number to 01.33
+D. Tan             16-Dec-2008   update processor version number to 01.40
 ==========================================================================-->
 <Proc_Table xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noProcessor_NamespaceSchemaLocation="WorkstationConfigurationFile.xsd">
  <List_of_Processors count="1">
   <Processor>
    <Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
-   <Version>01.33</Version>
+   <Version>01.40</Version>
    <Log_Level>INFO</Log_Level>
    <Stdout_Log_Level>INFO</Stdout_Log_Level>
    <Stderr_Log_Level>PROGRESS</Stderr_Log_Level>

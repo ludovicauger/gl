@@ -24,8 +24,22 @@ module diff_module
   !                             and the other was not.
   !     19-Oct-2007 J. de Kloe  added several nullify statements to
   !                             suppress g95 warnings
-  !     16-Jan-2008  J. de Kloe phase out integer kind i_ 
+  !     16-Jan-2008 J. de Kloe  phase out integer kind i_ 
   !     26-Feb-2008 P. Poli     add --necsx1 switch
+  !     03-Oct-2008 J. de Kloe  removed -i1/--ifort1  -i2/--ifort2 switches
+  !                             and replaced by more generic code
+  !     08-Oct-2008 J. de Kloe  Added reading of a second longlines testfile
+  !                             needed to catch linebreaking on SUNOS
+  !     12-Dec-2008 J. de Kloe  remove an unused variable
+  !     13-Feb-2009 J. de Kloe  fix the bug that reals where not recognised
+  !                             when they ended at the line breaking pos 
+  !                             (typically the 80th char on a line for the SUN)
+  !                             also make the determine_is_real() function a 
+  !                             bit more generic.
+  !     13-Feb-2009 J. de Kloe  removed the NECSX exception, since the output
+  !                             of reals with missing exponent indicater 'E' or 'D'
+  !                             occurs for more compilers (at least also g95, see also the
+  !                             remarks in the normalise_real() subroutine.
   !  #]
   !  #[ known problems:
   !
@@ -47,15 +61,16 @@ module diff_module
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE ErrorHandler, only: no_error, program_abort, error_cmdline_options, &
                           error_reading_file, error_opening_file, &
+                          error_writing_file, &
                           error_programming, error_allocate, &
                           error_diff_tool_syntax_error
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
-  USE LunManager, only: get_lun, free_lun
-  USE numerics,   only: r8_
-  USE c_support,  only: get_filesize
-  USE Compiler_Features, only: tabchar, retchar, newline
-
+  USE LunManager,  only: get_lun, free_lun
+  USE numerics,    only: r8_
+  USE c_support,   only: get_filesize
+  USE StringTools, only: Split_path_and_filename, Join_path_and_filename
+  USE Compiler_Features, only: tabchar, retchar, newline, getarg_aeolus
   !  #]
   !  #[ variables and parameters
   implicit none
@@ -71,23 +86,376 @@ module diff_module
   ! the default verbosity setting is Error (as silent as possible)
   integer, private, save :: LocalVerbosity = VerbosityError
 
+  ! save some properties for this specific fortran compiler
+  integer, private, save :: save_breakpoint_longline
+  logical, private, save :: save_breakpoint_adds_space
+
   !  #]
 contains
   !-----------------------------------------------------
-  subroutine Init_diff_module(ChoosenVerbosity)
+  subroutine Init_diff_module(error_flag,ChoosenVerbosity)
     !  #[
-    integer, optional, intent(in) :: ChoosenVerbosity
+    integer,           intent(out) :: error_flag
+    integer, optional, intent(in)  :: ChoosenVerbosity
 
+    ! local variables
+    character(len=256) :: command, path
+    character(len=256) :: filename, test_file, test_file2
+    character(len=256) :: lb_properties_file
+    character(len=*), parameter :: &
+         test_filename          = "testfile_longlines.txt"
+    character(len=*), parameter :: &
+         test_filename2         = "testfile_longlines2.txt"
+    character(len=*), parameter :: &
+         lb_properties_filename = "linebreaking_properties.txt"
+    integer :: breakpoint_longline, size
+    logical :: breakpoint_adds_space
+
+    ! init
+    error_flag = no_error
+    breakpoint_longline   = -1
+    breakpoint_adds_space = .false.
     IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
+
+    ! get the full path of this tool
+    call getarg_aeolus(0,command)
+    !print *,"command=["//trim(command)//"]"
+    ! note that the getarg function makes sure that the command holds no spaces
+
+    call Split_path_and_filename(command,path,filename)
+    !print *,"path=["//trim(path)//"]"
+    !print *,"filename=["//trim(filename)//"]"
+
+    test_file          = Join_path_and_filename(path,test_filename)
+    test_file2         = Join_path_and_filename(path,test_filename2)
+    lb_properties_file = Join_path_and_filename(path,lb_properties_filename)
+    !print *,"testing for presence of line breaking properties_file=["//&
+    !     trim(lb_properties_file)//"]"
+
+    size = get_filesize(lb_properties_file)
+    !print *,"size = ",size
+    if (size .lt. 0) then
+       !print *,"file not found !"
+       call get_line_breaking_properties(test_file,test_file2,&
+                                         breakpoint_longline,&
+                                         breakpoint_adds_space,error_flag)
+       if(error_flag .ne. no_error) return
+       call save_line_breaking_properties(lb_properties_file,&
+                                          breakpoint_longline,&
+                                          breakpoint_adds_space,error_flag)
+       if(error_flag .ne. no_error) return
+    else
+       !print *,"file found !"
+       call read_line_breaking_properties(lb_properties_file,&
+                                          breakpoint_longline,&
+                                          breakpoint_adds_space,error_flag)
+       if(error_flag .ne. no_error) return
+    end if
+    !print *,"breakpoint_longline,breakpoint_adds_space=",&
+    !     breakpoint_longline,breakpoint_adds_space
+
+    ! save these results in global variables for later use
+    save_breakpoint_longline   = breakpoint_longline
+    save_breakpoint_adds_space = breakpoint_adds_space
 
     IF (LocalVerbosity .ge. VerbosityReport) THEN
        print *,"diff_module module has been initialised"
        call print_verbosity_setting(LocalVerbosity,ModuleName="diff_module")
+       if (save_breakpoint_longline .lt. -1) then
+          ! these 2 lines are never executed, and just serve to suppress
+          ! a warning about unused variables
+          print *,"save_breakpoint_longline   = ",save_breakpoint_longline
+          print *,"save_breakpoint_adds_space = ",save_breakpoint_adds_space
+       end if
     END IF
 
     module_is_initialised = .true.
 
   end subroutine Init_diff_module
+    !  #]
+  subroutine get_line_breaking_properties(test_file,test_file2,&
+                  breakpoint_longline,breakpoint_adds_space,error_flag)
+    !  #[ a routine to get the line breaking properties for this compiler
+    !  #[ interface
+    character(len=*), intent(in)  :: test_file
+    character(len=*), intent(in)  :: test_file2
+    integer,          intent(out) :: breakpoint_longline
+    logical,          intent(out) :: breakpoint_adds_space
+    integer,          intent(out) :: error_flag
+    !  #]
+    !  #[ local variables and parameters
+    integer :: fileunit, length1 !, length2 
+    character(len=*), parameter :: longline = &
+                                   "012345678901234567890123456789"//&
+                                   "012345678901234567890123456789"//&
+                                   "012345678901234567890123456789"//&
+                                   "012345678901234567890123456789"
+    character(len=256) :: testline1, testline2
+    logical :: starts_with_space
+    !  #]
+    !  #[ init
+    error_flag = no_error
+    breakpoint_longline   = -1
+    breakpoint_adds_space = .false.
+    !  #]
+    !  #[ create a test file
+    ! by writing 2 very long lines,
+    ! one formatted as ascii, the other using the default write
+    fileunit = get_lun()
+    open(unit=fileunit,file=test_file,status="replace",action="write",err=994)
+    write(fileunit,"(a)",err=995) longline
+    write(fileunit,*,    err=995) longline
+    close(unit=fileunit)
+    call free_lun(fileunit)
+    !  #]
+    !  #[ read the test file
+    ! now read the same file, and analyse its contents
+    ! to see if/how the lines are broken.
+    fileunit = get_lun()
+    open(unit=fileunit,file=test_file,status="old",action="read",err=996)
+
+    ! read the 1st line
+    testline1(:) = ' '
+    read(fileunit,"(a)",err=997) testline1
+    length1 = len_trim(testline1)
+    starts_with_space = (testline1(1:1) .eq. ' ')
+
+    !print *,"length1 = ",length1
+    !print *,"starts_with_space = ",starts_with_space
+
+    if (length1 .lt. 120) then
+       ! the line was broken ! so read the second part
+       testline2(:) = ' '
+       read(fileunit,"(a)",err=997) testline2
+       !length2 = len_trim(testline2)
+       starts_with_space = (testline2(1:1) .eq. ' ')
+
+       !print *,"length2 = ",length2
+       !print *,"starts_with_space = ",starts_with_space
+
+       ! save the detected properties for testline 1 (1st part of 1st line)
+       breakpoint_longline   = length1
+       breakpoint_adds_space = starts_with_space
+    end if
+
+    ! read the 2nd line
+    testline1(:) = ' '
+    read(fileunit,"(a)",err=997) testline1
+    length1 = len_trim(testline1)
+    starts_with_space = (testline1(1:1) .eq. ' ')
+
+    !print *,"length1 = ",length1
+    !print *,"starts_with_space = ",starts_with_space
+
+    if (length1 .lt. 120) then
+       ! the line was broken ! so read the second part
+       testline2(:) = ' '
+       read(fileunit,"(a)",err=997) testline2
+       !length2 = len_trim(testline2)
+       starts_with_space = (testline2(1:1) .eq. ' ')
+
+       if (breakpoint_longline .ne. -1) then
+          if (breakpoint_longline .ne. length1) then
+             print *,"---"
+             print *,"ERROR: it seems the current compiler uses an"
+             print *,"inconsistent way of breaking long lines in the output!!"
+             print *,"The difftool cannot yet handle this, so please use this"
+             print *,"test case to implement this...."
+             print *,"Ascii formatted write result:"
+             print *,"   ==>breakpoint_longline   = ",breakpoint_longline
+             print *,"   ==>breakpoint_adds_space = ",breakpoint_adds_space
+             print *,"Default write result:"
+             print *,"   ==>breakpoint_longline   = ",length1
+             print *,"   ==>breakpoint_adds_space = ",starts_with_space
+             print *,"---"
+             error_flag = error_reading_file
+             return
+          end if
+       end if
+
+       ! save the detected properties for testline 1 (1st part of 2nd line)
+       breakpoint_longline   = length1
+       breakpoint_adds_space = starts_with_space
+
+       !print *,"length2 = ",length2
+       !print *,"starts_with_space = ",starts_with_space
+    end if
+
+    close(unit=fileunit)
+    call free_lun(fileunit)
+    !  #]
+    !  #[ read the 2nd test file
+    ! now try to read the file "testfile_longlines2.txt"
+    ! which should have been generated before starting the diff_tool
+    ! by running the script: "RunTestLongLines.sc"
+
+    ! read the file, and analyse its contents
+    ! to see if/how the lines are broken.
+    fileunit = get_lun()
+    open(unit=fileunit,file=test_file2,status="old",action="read",err=998)
+
+    ! read the 1st line
+    testline1(:) = ' '
+    read(fileunit,"(a)",err=999) testline1
+    length1 = len_trim(testline1)
+    starts_with_space = (testline1(1:1) .eq. ' ')
+
+    if (length1 .lt. 120) then
+       ! the line was broken ! so read the second part
+       testline2(:) = ' '
+       read(fileunit,"(a)",err=999) testline2
+       !length2 = len_trim(testline2)
+       starts_with_space = (testline2(1:1) .eq. ' ')
+
+       !print *,"length2 = ",length2
+       !print *,"starts_with_space = ",starts_with_space
+
+       ! compare with the previous result
+       if (breakpoint_longline .ne. -1) then
+          if (breakpoint_longline .ne. length1) then
+             print *,"---"
+             print *,"ERROR: it seems the current compiler uses an"
+             print *,"inconsistent way of breaking long lines in the output!!"
+             print *,"Line breaking during file writing seems to differ"
+             print *,"from line breaking during stoud writing !!!!"
+             print *,""
+             print *,"The difftool cannot yet handle this, so please use this"
+             print *,"test case to implement this...."
+             print *,"File writing result:"
+             print *,"   ==>breakpoint_longline   = ",breakpoint_longline
+             print *,"   ==>breakpoint_adds_space = ",breakpoint_adds_space
+             print *,"stdout writing result:"
+             print *,"   ==>breakpoint_longline   = ",length1
+             print *,"   ==>breakpoint_adds_space = ",starts_with_space
+             print *,"---"
+             error_flag = error_reading_file
+             return
+          end if
+       end if
+
+       ! save the detected properties for testline 1 (1st part of 1st line)
+       breakpoint_longline   = length1
+       breakpoint_adds_space = starts_with_space
+    end if
+
+    close(unit=fileunit)
+    call free_lun(fileunit)
+    !  #]
+    return
+    !  #[ error handlers
+994 print *,"ERROR: could not open test_file: "//trim(test_file)//&
+         " for writing"
+    error_flag = error_opening_file
+    return
+
+995 print *,"ERROR: could not write to test_file: "//trim(test_file)
+    error_flag = error_writing_file
+    return
+
+996 print *,"ERROR: could not open test_file: "//trim(test_file)//&
+         " for reading"
+    error_flag = error_opening_file
+    return
+
+997 print *,"ERROR: could not read from test_file: "//trim(test_file)
+    error_flag = error_reading_file
+    return
+
+998 print *,"ERROR: could not open test_file: "//trim(test_file2)//&
+         " for reading"
+    print *,"The script RunTestLongLines.sc should be run first"
+    print *,"before using the difftool and Test_difftool programs !!!"
+    error_flag = error_opening_file
+    return
+
+999 print *,"ERROR: could not read from test_file: "//trim(test_file2)
+    error_flag = error_reading_file
+    return
+
+    !  #]
+  end subroutine get_line_breaking_properties
+    !  #]
+  subroutine save_line_breaking_properties(lb_properties_file,&
+                  breakpoint_longline,breakpoint_adds_space,error_flag)
+    !  #[
+    character(len=*), intent(in)  :: lb_properties_file
+    integer,          intent(in)  :: breakpoint_longline
+    logical,          intent(in)  :: breakpoint_adds_space
+    integer,          intent(out) :: error_flag
+
+    ! local variables and parameters
+    integer :: fileunit
+
+    ! init
+    error_flag = no_error
+
+    ! safe the detected line breaking properties to a small text file
+    fileunit = get_lun()
+    open(unit=fileunit,file=lb_properties_file,&
+         status="replace",action="write",err=999)
+
+    write(fileunit,"(i5,1x,a)") breakpoint_longline,"breakpoint_longline"
+    if (breakpoint_adds_space) then
+       write(fileunit,"(a)") "TRUE breakpoint_adds_space"
+    else
+       write(fileunit,"(a)") "FALSE breakpoint_adds_space"
+    end if
+
+    close(unit=fileunit)
+    call free_lun(fileunit)
+
+    return
+
+999 print *,"ERROR: could not open file: "//trim(lb_properties_file)//&
+         " for writing"
+    error_flag = error_opening_file
+    return
+
+  end subroutine save_line_breaking_properties
+    !  #]
+  subroutine read_line_breaking_properties(lb_properties_file,&
+                  breakpoint_longline,breakpoint_adds_space,error_flag)
+    !  #[
+    character(len=*), intent(in)  :: lb_properties_file
+    integer,          intent(out) :: breakpoint_longline
+    logical,          intent(out) :: breakpoint_adds_space
+    integer,          intent(out) :: error_flag
+
+    ! local variables and parameters
+    integer :: fileunit
+    character(len=256) :: text
+
+    ! init
+    error_flag = no_error
+
+    ! load the detected line breaking properties from the small text file
+    fileunit = get_lun()
+    open(unit=fileunit,file=lb_properties_file,&
+         status="old",action="read",err=997)
+
+    read(fileunit,"(i5,1x,a)",err=998) breakpoint_longline,text
+    read(fileunit,"(a)",err=998) text
+    if (text(1:1) .eq. "T") then
+       breakpoint_adds_space = .true.
+    else
+       breakpoint_adds_space = .false.
+    end if
+
+    close(unit=fileunit)
+    call free_lun(fileunit)
+
+    return
+
+997 print *,"ERROR: could not open file: "//trim(lb_properties_file)//&
+         " for reading"
+    error_flag = error_opening_file
+    return
+998 print *,"ERROR: could not read data from file: "//&
+         trim(lb_properties_file)
+    error_flag = error_reading_file
+    return
+
+  end subroutine read_line_breaking_properties
     !  #]
   subroutine load_file(buffer,filename,error_flag)
     !  #[
@@ -204,15 +572,10 @@ contains
   end subroutine compare_buffers_binary
     !  #]
   subroutine compare_buffers_word_by_word(buffer1, buffer2,&
-                                          compare_ifort1, compare_ifort2,&
-                                          compare_necsx1,&
                                           buffers_differ, error_flag)
     !  #[
     character(len=1), dimension(:), pointer :: buffer1
     character(len=1), dimension(:), pointer :: buffer2
-    logical,          intent(in)  :: compare_ifort1
-    logical,          intent(in)  :: compare_ifort2
-    logical,          intent(in)  :: compare_necsx1
     logical,          intent(out) :: buffers_differ
     integer,          intent(out) :: error_flag
 
@@ -225,15 +588,15 @@ contains
     logical :: words_differ
     character(len=1), dimension(:), pointer :: word1
     character(len=1), dimension(:), pointer :: word2
-    ! the next 2 are only used when compare_ifort1 is set
+    ! the next 4 are only used when handle_broken_lines is set
     character(len=1), dimension(:), pointer :: word1_remainder
     character(len=1), dimension(:), pointer :: word1_reconstructed
-    ! the next 2 are only used when compare_ifort2 is set
     character(len=1), dimension(:), pointer :: word2_remainder
     character(len=1), dimension(:), pointer :: word2_reconstructed
     integer,          dimension(:), allocatable :: linenumbers1
     integer,          dimension(:), allocatable :: linenumbers2
     logical :: msg_already_printed
+    logical :: handle_broken_lines
 
     ! init
     error_flag = no_error
@@ -242,10 +605,16 @@ contains
     nullify(word1_remainder,word1_reconstructed)
     nullify(word2_remainder,word2_reconstructed)
 
+    ! this replaces the former --ifort1/2 flags
+    handle_broken_lines = .false.
+    if (save_breakpoint_longline .gt. 0) &
+         handle_broken_lines = .true.
+
     IF (LocalVerbosity .ge. VerbosityReport) &
          print *,"starting ascii word-by-word compare"
 
     ! this exception happens if both files have zero bytes
+     ! (still they should compare to be identical of course)
     IF ( .not. associated(buffer1) .and. &
          .not. associated(buffer2)       ) return
 
@@ -274,9 +643,9 @@ contains
        return
     end if
 
-    linecount1=1
-    line_start =  1 ! only used when compare_ifort1 is set
-    line_end   = -1 ! only used when compare_ifort1 is set
+    linecount1 =  1
+    line_start =  1 ! only used when handle_broken_lines is set
+    line_end   = -1 ! only used when handle_broken_lines is set
     DO i=1,size_buffer1
        !  #[
 
@@ -286,9 +655,9 @@ contains
        linenumbers1(i) = linecount1
        IF (buffer1(i) .eq. newline) linecount1 = linecount1 + 1
 
-       IF (compare_ifort1) THEN
-          ! exception for lines broken at the 80th character by ifort
-          ! compiled executables. Leave the newline in for this case
+       IF (handle_broken_lines) THEN
+          ! exception for lines broken at for example the 80th character
+          ! by ifort compiled executables. Leave the newline in for this case
           ! to enable glueing the words together later
           !
           ! use the property that default formatted text output always
@@ -300,10 +669,12 @@ contains
              IF (buffer1(line_start) .eq. ' ') THEN
                 ! test print
                 !print *,"line length = ",line_end-line_start+1
-                IF (line_end-line_start+1 .eq. 81) THEN
+                IF (line_end-line_start .eq. save_breakpoint_longline) THEN
                    !print *,"leaving unwanted newline for now ..."
                 ELSE
-                   ! for lines not equal to 80 chars remove the newline
+                   ! for lines not equal to the value of
+                   ! save_breakpoint_longline (typically 80 chars )
+                   ! remove the newline
                    IF (buffer1(i) .eq. newline) buffer1(i) = space
                 END IF
              ELSE
@@ -328,9 +699,9 @@ contains
          print *,"buffer1 contains ",linecount1," lines"
 
     ! dito for buffer2
-    linecount2=1
-    line_start =  1 ! only used when compare_ifort2 is set
-    line_end   = -1 ! only used when compare_ifort2 is set
+    linecount2 =  1
+    line_start =  1 ! only used when handle_broken_lines is set
+    line_end   = -1 ! only used when handle_broken_lines is set
     DO i=1,size_buffer2
        !  #[
 
@@ -338,9 +709,9 @@ contains
        linenumbers2(i) = linecount2
        IF (buffer2(i) .eq. newline) linecount2 = linecount2 + 1
 
-       IF (compare_ifort2) THEN
-          ! exception for lines broken at the 80th character by ifort
-          ! compiled executables. Leave the newline in for this case
+       IF (handle_broken_lines) THEN
+          ! exception for lines broken at the 80th character for example
+          ! by ifort compiled executables. Leave the newline in for this case
           ! to enable glueing the words together later
           !
           ! use the property that default formatted text output always
@@ -352,10 +723,12 @@ contains
              IF (buffer2(line_start) .eq. ' ') THEN
                 ! test print
                 !print *,"line length = ",line_end-line_start+1
-                IF (line_end-line_start+1 .eq. 81) THEN
+                IF (line_end-line_start .eq. save_breakpoint_longline) THEN
                    !print *,"leaving unwanted newline for now ..."
                 ELSE
-                   ! for lines not equal to 80 chars remove the newline
+                   ! for lines not equal to the value of
+                   ! save_breakpoint_longline (typically 80 chars )
+                   ! remove the newline
                    IF (buffer2(i) .eq. newline) buffer2(i) = space
                 END IF
              ELSE
@@ -370,7 +743,7 @@ contains
           IF (buffer2(i) .eq. newline) buffer2(i) = space
        END IF
 
-       ! convert all whitespaces (tabs, newlines etc) to real spaces
+       ! convert all whitespaces (tabs and ret chars) to real spaces
        IF (buffer2(i) .eq. tabchar) buffer2(i) = space
        IF (buffer2(i) .eq. retchar) buffer2(i) = space
 
@@ -394,20 +767,24 @@ contains
 
        call compare_words(chararray2string(word1),&
                           chararray2string(word2),&
-                          words_differ,error_flag,silent=.true., &
-                          flag_compare_necsx1=compare_necsx1)
+                          words_differ,error_flag,silent=.true.)
        IF (error_flag .ne. no_error) return
 
-!IF (words_differ) THEN
-!   print *,words_differ,compare_ifort1,(word1(size(word1)) .eq. newline) 
-!   print *,"ichar(word1(size(word1)-2)) = ",ichar(word1(size(word1)-2)),word1(size(word1)-2)
-!   print *,"ichar(word1(size(word1)-1)) = ",ichar(word1(size(word1)-2)),word1(size(word1)-1)
-!   print *,"ichar(word1(size(word1)  )) = ",ichar(word1(size(word1)  )),word1(size(word1)  )
+       !IF (words_differ) THEN
+       !   print *,words_differ,handle_broken_lines,&
+       !        (word1(size(word1)) .eq. newline) 
+       !   print *,"ichar(word1(size(word1)-2)) = ",&
+       !        ichar(word1(size(word1)-2)),word1(size(word1)-2)
+       !   print *,"ichar(word1(size(word1)-1)) = ",&
+       !        ichar(word1(size(word1)-2)),word1(size(word1)-1)
+       !   print *,"ichar(word1(size(word1)  )) = ",&
+       !        ichar(word1(size(word1)  )),word1(size(word1)  )
        !END IF
 
-       ! exception for ifort: the output might be broken at the 80th 
+       ! exception when handle_broken_lines is set:
+       ! the output might be broken at for example the 80th 
        ! character, so glue 2 words from buffer1 together and try again
-       IF ( words_differ .and. compare_ifort1 .and. &
+       IF ( words_differ .and. handle_broken_lines .and. &
             (word1(size(word1)) .eq. newline)      ) THEN
           !  #[
           call get_next_word(buffer1,current_pos_buffer1,word1_remainder)
@@ -427,15 +804,15 @@ contains
 
           call compare_words(chararray2string(word1_reconstructed),&
                              chararray2string(word2),&
-                             words_differ,error_flag, &
-                             flag_compare_necsx1=compare_necsx1)
+                             words_differ,error_flag)
           IF (error_flag .ne. no_error) return
           
           IF (words_differ) THEN
              msg_already_printed = .false.
           ELSE
              IF (LocalVerbosity .ge. VerbosityReport) THEN
-                print *,"ifort word reconstruction seems succesfull !!!"
+                print *,"handle_broken_lines: "//&
+                     "word reconstruction seems succesfull !!!"
              END IF
           END IF
           deallocate(word1_remainder)
@@ -443,9 +820,10 @@ contains
           !  #]
        END IF
 
-       ! exception for ifort: the output might be broken at the 80th 
+       ! exception when handle_broken_lines is set:
+       ! the output might be broken at for example the 80th 
        ! character, so glue 2 words from buffer2 together and try again
-       IF ( words_differ .and. compare_ifort2 .and. &
+       IF ( words_differ .and. handle_broken_lines .and. &
             (word2(size(word2)) .eq. newline)      ) THEN
           !  #[
           call get_next_word(buffer2,current_pos_buffer2,word2_remainder)
@@ -463,28 +841,23 @@ contains
                   chararray2string(word2_reconstructed)//"]"
           END IF
 
-       call compare_words(chararray2string(word1),&
+          call compare_words(chararray2string(word1),&
                              chararray2string(word2_reconstructed),&
-                             words_differ,error_flag, &
-                             flag_compare_necsx1=compare_necsx1)
+                             words_differ,error_flag)
           IF (error_flag .ne. no_error) return
           
           IF (words_differ) THEN
              msg_already_printed = .false.
           ELSE
              IF (LocalVerbosity .ge. VerbosityReport) THEN
-                print *,"ifort word reconstruction seems succesfull !!!"
+                print *,"handle_broken_lines: "//&
+                     "word reconstruction seems succesfull !!!"
              END IF
           END IF
           deallocate(word2_remainder)
           deallocate(word2_reconstructed)
           !  #]
        END IF
-
-       ! not that the ifort exception should not be necessary if both
-       ! files are produced using ifort compiled executables, because
-       ! then the linebreaks should be reproducable, and comparing should
-       ! succeed anyway.
 
        IF (words_differ) THEN
           IF (.not. msg_already_printed) THEN
@@ -493,8 +866,7 @@ contains
              call compare_words(chararray2string(word1),&
                           chararray2string(word2),&
                           words_differ,error_flag,&
-                          dont_switch_mode=.true., &
-                          flag_compare_necsx1=compare_necsx1)
+                          dont_switch_mode=.true.)
              IF (error_flag .ne. no_error) return
           END IF
 
@@ -635,15 +1007,14 @@ contains
   end subroutine get_prev_word
     !  #]
   subroutine compare_words(word1_input,word2_input,words_differ,error_flag,silent,&
-                           dont_switch_mode,flag_compare_necsx1)
+                           dont_switch_mode)
     !  #[
-    character(len=*),  intent(in)  :: word1_input ! input
-    character(len=*),  intent(in)  :: word2_input ! input
+    character(len=*),  intent(in)  :: word1_input  ! input
+    character(len=*),  intent(in)  :: word2_input  ! input
     logical,           intent(out) :: words_differ ! result
-    integer,       intent(out) :: error_flag   ! result
-    logical, optional, intent(in)  :: silent           ! optional input
-    logical, optional, intent(in)  :: dont_switch_mode ! optional input
-    logical, optional, intent(in)  :: flag_compare_necsx1 ! optional input
+    integer,           intent(out) :: error_flag   ! result
+    logical, optional, intent(in)  :: silent              ! optional input
+    logical, optional, intent(in)  :: dont_switch_mode    ! optional input
 
     ! local variables and parameters
     integer, parameter :: comparing_reals = 1
@@ -748,7 +1119,7 @@ contains
     case(comparing_text)
        call textcompare_words(word1_input,word2_input,words_differ,silent)
     case(comparing_reals)
-       call determine_is_real(word1_input,word1_local,is_real_word1,flag_compare_necsx1)
+       call determine_is_real(word1_input,word1_local,is_real_word1)
        call determine_is_real(word2_input,word2_local,is_real_word2)
        IF (is_real_word1 .and. is_real_word2) THEN
           ! comparing the words as real numbers, allowing differences
@@ -757,7 +1128,7 @@ contains
                                  words_differ,silent)
        ELSE 
           ! check if we have a complex number
-          call determine_is_complex(word1_input,word1_local_part1,word1_local_part2,is_complex_word1,flag_compare_necsx1)
+          call determine_is_complex(word1_input,word1_local_part1,word1_local_part2,is_complex_word1)
           call determine_is_complex(word2_input,word2_local_part1,word2_local_part2,is_complex_word2)
           IF (is_complex_word1 .and. is_complex_word2) THEN
              !print *,"complex number found !!!"
@@ -799,7 +1170,8 @@ contains
        print *," and word2 = ["//word2//"]"
     END IF
 
-    ! a newline is possible because of the new ifort reconstruction code
+    ! a newline is possible because of the handle_broken_lines
+    ! reconstruction code
     len_w1 = len(word1)
     IF (word1(len_w1:len_w1) .eq. newline) len_w1 = len_w1-1
     len_w2 = len(word2)
@@ -1008,90 +1380,179 @@ contains
 
   end function chararray2string
     !  #]
-  subroutine determine_is_real(word_input,word_output,string_is_a_real,flag_necsx)
+  subroutine normalise_real(word_input,word_output)
     !  #[
+    ! this subroutine changes the unusual reals produced by the
+    ! NECSX into ordinary reals and removes any tailing newline 
+    ! character that might be present 
+    ! (needed for the handle_broken_lines feature)
+    character(len=*),                 intent(in)  :: word_input
+    character(len=len(word_input)+1), intent(out) :: word_output
 
-    character(len=*),  intent(in)  :: word_input
+    ! local variables
+    integer :: l,i
+    integer :: pos_E1, pos_sign1, pos_sign2
+    character(len=len(word_input)) :: word_copy
+
+    word_output(:)=' '
+    l=len_trim(word_input)
+    word_output(1:l)=word_input(1:l)
+
+    !print *,"TESTJOS: l = ",l
+    !print *,"TESTJOS: word_input  = ["//word_input//"]"
+    !print *,"TESTJOS: word_output = ["//word_output//"]"
+
+    ! Note that empty strings may occur, when the splitting of complex
+    ! numbers fail, for example when the devider is not ',' but 
+    ! another character.
+    if (l .eq. 0) return
+
+    ! remove a newline that might be the last char of the word
+    if (word_output(l:l) .eq. newline) word_output(l:l) = ' '
+
+    do i=1,l
+       ! - replace exponent indicators "d" and "D" by "E"
+       !   needed for the NEC-SX, and maybe other machines,
+       !   also make sure the 'e' indicator is converted to upper case
+       if (word_output(i:i) .eq. 'e') word_output(i:i) = 'E'
+       if (word_output(i:i) .eq. 'd') word_output(i:i) = 'E'
+       if (word_output(i:i) .eq. 'D') word_output(i:i) = 'E'
+    end do
+
+    ! NOTE:
+    ! it appears that not only the NECSX but allso the g95 and gfortran
+    ! pgf90 and ifort compilers and possibly others have the "feature" 
+    ! of leaving out the exponent indicator "E" in case of 3 digit exponents, 
+    ! combined with a certain format.
+    ! For example the following code:
+    !
+    !program jos
+    !  integer, parameter ::  r8_ = Selected_Real_Kind(15,307)  ! = real*8
+    !  real(r8_) :: a,b,c
+    !  a=1.234_r8_
+    !  b=-1.5e-307_r8_
+    !  c=7.8e+307_r8_
+    !  print *,huge(a)
+    !  print *,a,b,c
+    !  print "(3(e12.3,1x))",a,b,c
+    !  print "(3(d12.3,1x))",a,b,c
+    !end program jos
+    !
+    ! Does generate the following output when compiled with g95:
+    !
+    ! >./print_reals
+    ! 1.7976931348623157E+308
+    ! 1.234 -1.5E-307 7.8E+307
+    ! 0.123E+01   -0.150-306    0.780+308
+    ! 0.123D+01   -0.150-306    0.780+308
+    ! >
+    !
+    ! And when compiled with gfortran it generates:
+    !
+    ! >./print_reals
+    ! 1.79769313486231571E+308
+    ! 1.2340000000000000  -1.50000000000000036E-307  7.80000000000000017E+307
+    ! 0.123E+01   -0.150-306    0.780+308
+    ! 0.123D+01   -0.150-306    0.780+308
+    ! >
+    !
+    ! So it seems to be a feature of the language that I was not aware of
+    ! and not a peculiarity of the NECSX implementation.
+    ! Therefore all NECSX related optional switches have been removed now.
+
+    ! Add exponent indicator "E" if there isn't any before the exponent digits
+    ! (makes it easier lateron to make sense of a second sign in the
+    !  middle of the word)
+    pos_E1 = scan(trim(word_output),"E") 
+    ! the check for double 'E' chars is done in determine_is_real
+    ! and doesn't need to be done here as well
+    IF (pos_E1 .eq. 0) THEN
+       IF (len_trim(word_output) > 1) THEN ! there is no "E"
+          ! check '-' and '+' signs after the possibly leading '+' or '-'
+          ! sign by starting the word scan at pos 2
+          pos_sign1 = scan(word_output(2:len_trim(word_output)),"+-")
+          pos_sign2 = scan(word_output(2:len_trim(word_output)),"+-",back=.true.)
+          ! see if a + or a - sign is present inside the word
+          IF ( (pos_sign1 .ne. 0)        .and. &
+               (pos_sign1 .eq. pos_sign2)      ) THEN
+             ! one sign is present, and "E" is missing: insert "E"
+             word_copy(:)=" "
+             word_copy=trim(word_output)
+             word_output(:)=" "
+             ! NOTE: the index pos_sign1 actually is 1 off because the scan started
+             ! at pos 2, so pos_sign1 points to the last digit before the sign
+             ! and not to the sign itself in the next lines
+             word_output(1:pos_sign1)=word_copy(1:pos_sign1)
+             word_output(pos_sign1+1:pos_sign1+1)='E'
+             word_output(pos_sign1+2:len_trim(word_copy)+1)=word_copy(pos_sign1+1:len_trim(word_copy))
+          ENDIF
+       ENDIF
+    ENDIF
+
+  end subroutine normalise_real
+    !  #]
+  subroutine determine_is_real(word_input,word_output,string_is_a_real)
+    !  #[
+    ! WARNING:
+    ! when calling this routine MAKE SURE that the size of word_output REALLY is
+    ! 1 char larger than the size of word_input !!!!
+    ! If this is not the case, almost no compiler detects the error, but this may lead to
+    ! memory corruption (last char of word_input may overwrite 1st char of word_output)
+    ! in an inpredictable place ......
+    ! This is needed because the output word might be 1 char larger then the input
+    ! word if an E character needs to be inserted.
+
+    character(len=*),                  intent(in)  :: word_input
     character(len=len(word_input)+1),  intent(out) :: word_output
     logical,           intent(out) :: string_is_a_real
-    logical, optional, intent(in)  :: flag_necsx ! optional input
 
     ! local parameters
     character(len=*), parameter :: allowed_real_characters = &
          "0123456789-+Ee."
-    character(len=*), parameter :: allowed_real_characters_necsx = &
-         "0123456789-+ED."
-     character(len=*), parameter :: allowed_digits = &
+    ! Note that the 'D' character cannot occur anymore since it
+    ! is removed now by the normalise_real subroutine
+    character(len=*), parameter :: allowed_digits = &
          "0123456789"
 
     ! local variable
     integer :: result
     integer :: pos_E1, pos_E2, pos_min1, pos_min2, pos_plus1, pos_plus2
-    integer :: pos_D1, pos_D2, pos_sign1, pos_sign2
-    logical :: do_necsx
-    character(len=len(word_input)) :: word_copy
 
-    do_necsx=.FALSE.
-    if (present(flag_necsx)) do_necsx=flag_necsx
+    ! this subroutine changes the reals missing the exponent indicator into ordinary
+    ! reals and removes any tailing newline character that might be 
+    ! present (needed for the handle_broken_lines feature)
+    call normalise_real(word_input,word_output)
 
     ! assume we have a real number
     string_is_a_real = .true.
-    word_output(:)=" "
-    word_output(1:len_trim(word_input))=word_input(1:len_trim(word_input))
 
     ! first see if we have any characters that cannot be part of a real
-    IF (do_necsx) THEN
-       result = verify(trim(word_output),allowed_real_characters_necsx)
-    ELSE
-       result = verify(trim(word_output),allowed_real_characters)
-    ENDIF
-    IF (result .ne. 0) string_is_a_real = .false.
+    result = verify(trim(word_output),allowed_real_characters)
+    IF (result .ne. 0) THEN
+       string_is_a_real = .false.
+       return ! no use doing anymore tests
+    END IF
 
     ! then see if there is a digit in it, to catch cases
     ! like a string of dashes: "-----" to be interpreted as a number
     result =  scan(trim(word_output),allowed_digits)
-    IF (result .eq. 0) string_is_a_real = .false.
+    IF (result .eq. 0) THEN
+       string_is_a_real = .false.
+       return ! no use doing anymore tests
+    END IF
 
-    ! for the NEC-SX:
-    ! - replace exponent indicator "D" by "E"
-    ! - add exponent indicator "E" if there isn't any before the exponent digits
-    IF (do_necsx) THEN
-       pos_D1 = scan(trim(word_output),"D")
-       pos_D2 = scan(trim(word_output),"D",back=.true.)
-       ! see if a "D" character is present
-       IF (pos_D1 .ne. 0) THEN
-          ! multiple "D" chars seem present
-          IF (pos_D1 .ne. pos_D2) THEN
-             string_is_a_real = .false.
-          ELSE ! replace "D" by "E"
-             word_output(pos_D1:pos_D1)="E"
-          ENDIF
-       ENDIF
-       pos_E1 = scan(trim(word_output),"E")
-       pos_E2 = scan(trim(word_output),"E",back=.true.)
-       ! see if a "E" character is present
-       IF (pos_E1 .ne. 0) THEN
-          ! multiple "E" chars seem present
-          IF (pos_E1 .ne. pos_E2) string_is_a_real = .false.
-       ELSEIF (len_trim(word_output) > 1) THEN ! there is no "E"
-          pos_sign1 = scan(word_output(2:len_trim(word_output)),"+-")
-          pos_sign2 = scan(word_output(2:len_trim(word_output)),"+-",back=.true.)
-          ! see if a + or a - sign is present
-          IF (pos_sign1 .ne. 0) THEN
-             ! multiple signs seem present
-             IF (pos_sign1 .ne. pos_sign2) THEN
-                string_is_a_real = .false.
-             ELSE ! one sign is present, and "E" is missing: insert "E"
-                word_copy(:)=" "
-                word_copy=trim(word_output)
-                word_output(:)=" "
-                word_output(1:pos_sign1)=word_copy(1:pos_sign1)
-                word_output(pos_sign1+1:pos_sign1+1)='E'
-                word_output(pos_sign1+2:len_trim(word_copy)+1)=word_copy(pos_sign1+1:len_trim(word_copy))
-             ENDIF
-          ENDIF
-       ENDIF
-    ENDIF
+    ! note: 'e' is already converted to 'E' by normalise_real()
+    pos_E1 = scan(trim(word_output),"E")
+    pos_E2 = scan(trim(word_output),"E",back=.true.)
+
+    ! see if a "E" character is present
+    IF (pos_E1 .ne. 0) THEN
+       IF (pos_E1 .ne. pos_E2) THEN
+          ! multiple "E" chars seem present, this is not allowed
+          string_is_a_real = .false.
+          return ! no use doing anymore tests
+       END IF
+    END IF
 
     ! if a -/+ character is present,
     ! then make sure it is either the first character,
@@ -1101,17 +1562,9 @@ contains
        pos_plus2 = scan(trim(word_output),"+",back=.true.)
        pos_min1  = scan(trim(word_output),"-")
        pos_min2  = scan(trim(word_output),"-",back=.true.)
-       pos_E1    = scan(trim(word_output),"eE")
-       pos_E2    = scan(trim(word_output),"eE",back=.true.)
        !print *,"pos_E1/2    = ",pos_E1,   pos_E2
        !print *,"pos_plus1/2 = ",pos_plus1,pos_plus2
        !print *,"pos_min1/2  = ",pos_min1, pos_min2
-
-       ! see if an "E" character is present
-       IF (pos_E1 .ne. 0) THEN
-          ! multiple "E" chars seem present
-          IF (pos_E1 .ne. pos_E2) string_is_a_real = .false.
-       END IF
 
        ! a "+" character is present
        IF (pos_plus1 .ne. 0) THEN
@@ -1123,34 +1576,47 @@ contains
           IF (pos_plus1 .eq. pos_plus2) THEN
              ! just one "+" is present
              IF (pos_plus1 .ne. 1) THEN
+                ! it seems not at the start of the string
                 IF (pos_E1 .eq. 0) THEN
                    ! no "E" char present, so no valid number
                    string_is_a_real = .false.
+                   return ! no use doing anymore tests
                 ELSE
                    IF (pos_plus1 .ne. pos_E1+1) THEN
                       ! the "+" char does not follow the "E" char
                       ! so no valid number
                        string_is_a_real = .false.
+                       return ! no use doing anymore tests
                    END IF
                 END IF
              END IF
           ELSE
              ! at least 2 "+" chars are present
-             IF (pos_plus1 .ne. 1)  string_is_a_real = .false.
+             IF (pos_plus1 .ne. 1) THEN
+                string_is_a_real = .false.
+                return ! no use doing anymore tests
+             END IF
 
              IF (pos_E1 .eq. 0) THEN
                 ! no "E" char present, so no valid number
                 string_is_a_real = .false.
+                return ! no use doing anymore tests
              ELSE
                 IF (pos_plus2 .ne. pos_E1+1) THEN
                    ! the "+" char does not follow the "E" char
                    ! so no valid number
                    string_is_a_real = .false.
+                   return ! no use doing anymore tests
                 END IF
-                ! at this point I could check if there is a third "E"
-                ! in the string (not yet implemented)
+                ! a third '+' sign might be present so check for that
+                IF (pos_plus2-1 .ge. pos_plus1+1) THEN
+                   if (scan(trim(word_output(pos_plus1+1:pos_plus2-1)),"+") .gt. 0) then
+                      ! a third '+' sign seems present, so no valid number
+                      string_is_a_real = .false.
+                      return ! no use doing anymore tests
+                   end if
+                END IF
              END IF
-             
           END IF
           !  #]
        END IF
@@ -1165,60 +1631,89 @@ contains
           IF (pos_min1 .eq. pos_min2) THEN
              ! just one "-" is present
              IF (pos_min1 .ne. 1) THEN
+                ! it seems not at the start of the string
                 IF (pos_E1 .eq. 0) THEN
                    ! no "E" char present, so no valid number
                    string_is_a_real = .false.
+                   return ! no use doing anymore tests
                 ELSE
                    IF (pos_min1 .ne. pos_E1+1) THEN
                       ! the "-" char does not follow the "E" char
                       ! so no valid number
                        string_is_a_real = .false.
+                       return ! no use doing anymore tests
                    END IF
                 END IF
              END IF
           ELSE
              ! at least 2 "-" chars are present
-             IF (pos_min1 .ne. 1)  string_is_a_real = .false.
+             IF (pos_min1 .ne. 1)  THEN
+                string_is_a_real = .false.
+                return ! no use doing anymore tests
+             END IF
 
              IF (pos_E1 .eq. 0) THEN
                 ! no "E" char present, so no valid number
                 string_is_a_real = .false.
+                return ! no use doing anymore tests
              ELSE
                 IF (pos_min2 .ne. pos_E1+1) THEN
                    ! the "-" char does not follow the "E" char
                    ! so no valid number
                    string_is_a_real = .false.
+                   return ! no use doing anymore tests
                 END IF
-                ! at this point I could check if there is a third "E"
-                ! in the string (not yet implemented)
+                ! a third '-' sign might be present so check for that
+                IF (pos_min2-1 .ge. pos_min1+1) THEN
+                   if (scan(trim(word_output(pos_min1+1:pos_min2-1)),"-") .gt. 0) then
+                      ! a third '-' sign seems present, so no valid number
+                      string_is_a_real = .false.
+                      return ! no use doing anymore tests
+                   end if
+                END IF
              END IF
-             
           END IF
           !  #]
        END IF
 
     END IF
 
-  end subroutine determine_is_real
+    !IF (LocalVerbosity .ge. VerbosityReport) THEN
+    !   if (string_is_a_real) then
+    !      print *,"string word_input ["//trim(word_input)//"] is a real number"
+    !   else
+    !      print *,"string word_input ["//trim(word_input)//"] is NOT a real number"
+    !   end if
+    !   print *,"word_output = ["//trim(word_output)//"]"
+    !END IF
 
+  end subroutine determine_is_real
     !  #]
   subroutine determine_is_complex(word_input,word_output_part1,word_output_part2, &
-                                  string_is_a_complex_nr,flag_necsx)
+                                  string_is_a_complex_nr)
     !  #[
+    ! WARNING:
+    ! when calling this routine MAKE SURE that the size of word_output_part1 and
+    ! word_output_part2 REALLY are 1 char larger than the size of word_input !!!!
+    ! If this is not the case, almost no compiler detects the error, but this may lead to
+    ! memory corruption (last char of word_input may overwrite 1st char of word_output_part1)
+    ! in an inpredictable place ......
+
     character(len=*),  intent(in)  :: word_input
     character(len=len(word_input)+1),  intent(out) :: word_output_part1
     character(len=len(word_input)+1),  intent(out) :: word_output_part2
     logical,           intent(out) :: string_is_a_complex_nr
-    logical, optional, intent(in)  :: flag_necsx ! optional input
 
     ! REMARK: complex real numbers seem to be printed by default
     !         as (real,real) without any intermediate spaces
+    ! EXCEPTION: gfortran seems not to follow this rule !!!!
+    ! to make our code reproducable:
+    ! use the write_complex_number() function available
+    ! in the support/stringtools.F90 module,
 
     ! local parameter
     character(len=*), parameter :: allowed_cmplx_characters = &
-         "0123456789-+Ee.(,)"
-    character(len=*), parameter :: allowed_cmplx_characters_necsx = &
-         "0123456789-+ED.(,)"
+         "0123456789-+EeDd.(,)"
 
     ! local variable
     integer                  :: result
@@ -1226,21 +1721,13 @@ contains
     character(len=len(word_input)) :: word_part2
     logical                  :: succes
     logical                  :: is_real_part1, is_real_part2
-    logical                  :: do_necsx
 
     !print *,"testjos inside is_complex()"
     !print *,"complex test for word = ",word
 
-    do_necsx=.FALSE.
-    if (present(flag_necsx)) do_necsx=flag_necsx
-
     ! first inspect the whole word
     string_is_a_complex_nr = .true.
-    IF (do_necsx) THEN
-       result = verify(trim(word_input),allowed_cmplx_characters_necsx)
-    ELSE
-       result = verify(trim(word_input),allowed_cmplx_characters)
-    ENDIF
+    result = verify(trim(word_input),allowed_cmplx_characters)
 
     IF (result .ne. 0) string_is_a_complex_nr = .false.
 
@@ -1250,8 +1737,8 @@ contains
        return
     end if
 
-    call determine_is_real(word_part1,word_output_part1,is_real_part1,flag_necsx)
-    call determine_is_real(word_part2,word_output_part2,is_real_part2,flag_necsx)
+    call determine_is_real(word_part1,word_output_part1,is_real_part1)
+    call determine_is_real(word_part2,word_output_part2,is_real_part2)
     if (.not. is_real_part1 .or. .not. is_real_part2) then
        string_is_a_complex_nr = .false.
        return
@@ -1289,11 +1776,18 @@ contains
        return
     end if
 
+    ! note: if the open bracket or comma are not found,
+    ! then the reported position is 0. Since the string splitting below
+    ! adds 1 first, this will always run fine it seems
+    !if (pos_open_bracket.lt.1)  print *,"pos_open_bracket=",pos_open_bracket
+    !if (pos_comma.lt.1)         print *,"pos_comma=",pos_comma
+    !if (pos_close_bracket.lt.1) print *,"pos_close_bracket=",pos_close_bracket
+
     part1 = word(pos_open_bracket+1:pos_comma-1)
     part2 = word(pos_comma+1:pos_close_bracket-1)
 
-    !print *,"part1 = ",trim(part1)
-    !print *,"part2 = ",trim(part2)
+    !print *,"TESTJOS: part1 = ",trim(part1)
+    !print *,"TESTJOS: part2 = ",trim(part2)
 
   end subroutine split_complex_word
     !  #]

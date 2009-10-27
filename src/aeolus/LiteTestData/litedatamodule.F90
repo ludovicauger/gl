@@ -21,6 +21,7 @@ module LiteDataModule
   !                              are read from file but never used, to 
   !                              suppress warnings issued by g95
   !     16-Jan-2008 J. de Kloe   phase out integer kind i_
+  !     17-Jul-2008 J. de Kloe   make some constants double precision (r8_)
   !
   !  #]
   !  #[ Modules used:
@@ -293,6 +294,7 @@ contains
 
        meas_loop: DO p=1,nr_of_measurements_in_file 
           !  #[ read the Rayleigh data
+
           rangegate_loop1: DO a_r=1,nr_of_range_gates_in_file
              read(fileunit,*,iostat=ios) data(1:7)
              IF (ios .ne. 0) goto 98
@@ -308,7 +310,7 @@ contains
 
                 ! copy the data into the "WorkingData" datastructure and
                 ! round the altitudes to integer numbers to prevent the checks
-                ! below to fail in case of numerical un-accuracies
+                ! below to fail in case of numerical inaccuracies
                 WD_RayleighRangeGate%alt_start        = 1._r8_*nint(data(1))
                 WD_RayleighRangeGate%alt_end          = 1._r8_*nint(data(2))
                 WD_RayleighRangeGate%obs_signal_level = data(6)
@@ -325,6 +327,7 @@ contains
 
              END IF
           END DO rangegate_loop1
+
           !  #]
           !  #[ read the Mie data
           rangegate_loop2: DO a_m=1,nr_of_range_gates_in_file
@@ -342,14 +345,14 @@ contains
 
                 ! copy the data into the "WorkingData" datastructure and
                 ! round the altitudes to integer numbers to prevent the checks
-                ! below to fail in case of numerical un-accuracies
-                WD_MieRangeGate%alt_start            = 1.*nint(data(1))
-                WD_MieRangeGate%alt_end              = 1.*nint(data(2))
+                ! below to fail in case of numerical inaccuracies
+                WD_MieRangeGate%alt_start            = 1._r8_*nint(data(1))
+                WD_MieRangeGate%alt_end              = 1._r8_*nint(data(2))
                 WD_MieRangeGate%obs_signal_level     = data(5)
                 
                 ! take missing values into account
                 ! (typically happens if we are below the orography)
-                IF (WD_MieRangeGate%obs_signal_level .le. -0.5) &
+                IF (WD_MieRangeGate%obs_signal_level .le. -0.5_r8_) &
                      WD_MieRangeGate%obs_signal_level = missing_indicator_real
 
                 ! suppress the -0.00 values that are in the test datafile

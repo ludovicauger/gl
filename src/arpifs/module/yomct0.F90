@@ -238,10 +238,6 @@ SAVE
 !           = 2 ===> Bi-cubic Rinterpolation
 !           = 3 ===> Conserving interpolation
 ! For Conserving interpolation the style is defined by:
-! NINTERPTRAJORDER : order of interpolation for trajectories
-! NINTERPINCRORDER : order of interpolation for increments
-! NINTERPTRAJLIMIT : 0 if limiter is NOT used (default), 1 if used for trajectory interpolation
-! NINTERPINCRLIMIT : 0 if limiter is NOT used (default), 1 if used for increment interpolation
 
 !========== ALADIN SWITCHES ===================================================
 
@@ -369,7 +365,7 @@ LOGICAL :: LRGPTCNORM(3)
 LOGICAL :: LNF
 LOGICAL :: LSMSSIG
 LOGICAL :: LOPDIS
-INTEGER(KIND=JPIM) :: NCYCLE=132
+INTEGER(KIND=JPIM) :: NCYCLE=135
 CHARACTER (LEN = 16) ::  CNMEXP
 CHARACTER (LEN = 2) ::  CFCLASS
 CHARACTER (LEN = 2) ::  CTYPE
@@ -440,10 +436,6 @@ LOGICAL :: LOLDPP
 INTEGER(KIND=JPIM) :: NSTEPINI
 INTEGER(KIND=JPIM) :: NINTERPTRAJ
 INTEGER(KIND=JPIM) :: NINTERPINCR
-INTEGER(KIND=JPIM) :: NINTERPTRAJLIMIT
-INTEGER(KIND=JPIM) :: NINTERPINCRLIMIT
-INTEGER(KIND=JPIM) :: NINTERPTRAJORDER
-INTEGER(KIND=JPIM) :: NINTERPINCRORDER
 
 ! * ALADIN:
 LOGICAL :: LELAM

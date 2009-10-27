@@ -61,6 +61,7 @@ SUBROUTINE ESPCSI(&
 !     --------------
 !        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
 !        A. Bogatchev: (Jun 2008). Phasing cy34
+!        F. Vana and NEC: (September 2008) - optimization 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -151,11 +152,15 @@ IF (LSITRIC) CALL ABOR1(' ESPCSI: LSITRIC=T not yet available in ALADIN')
 !              ----------------
 
 IF (LL3D) THEN
-  IF (LIMPF.OR.LVERFLT) ZZSPVORG(1:NFLEVG,KSTA:KEND)=&
-   & PSPVORG(1:NFLEVG,KSTA:KEND)
-  ZZSPDIVG(1:NFLEVG,KSTA:KEND)=PSPDIVG(1:NFLEVG,KSTA:KEND)
-  ZZSPTG  (1:NFLEVG,KSTA:KEND)=PSPTG  (1:NFLEVG,KSTA:KEND)
-  ZZSPSPG (         KSTA:KEND)=PSPSPG (         KSTA:KEND)
+!$OMP PARALLEL DO PRIVATE(JLEV)
+  DO JLEV=1,NFLEVG
+    IF (LIMPF.OR.LVERFLT) ZZSPVORG(JLEV,KSTA:KEND)=&
+     & PSPVORG(JLEV,KSTA:KEND)
+    ZZSPDIVG(JLEV,KSTA:KEND)=PSPDIVG(JLEV,KSTA:KEND)
+    ZZSPTG  (JLEV,KSTA:KEND)=PSPTG  (JLEV,KSTA:KEND)
+  ENDDO
+!$OMP END PARALLEL DO
+    ZZSPSPG (     KSTA:KEND)=PSPSPG (     KSTA:KEND)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -199,6 +204,8 @@ IF (LLDOSI) THEN
     !  km such as "n can be 0": zsdiv=zzspdivg-zbdt*rlepdim*zsdiv
   ELSE
 
+!cdir noloopchg
+!$OMP PARALLEL DO PRIVATE(JLEV,JSP,IN,IM,ISP)
     DO JLEV=1,NFLEVG
 !cdir nodep
       DO JSP=KSTA,KEND
@@ -208,6 +215,7 @@ IF (LLDOSI) THEN
         ZSDIV(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)-ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
       ENDDO
     ENDDO
+!$OMP END PARALLEL DO
 
   ENDIF
 
@@ -241,6 +249,8 @@ IF (LLDOSI) THEN
         !                 Inversion of a diagonal system (Helmholtz equation)
         !                 --> (SIMI*DIVprim(t+dt)).
 
+!cdir noloopchg
+!$OMP PARALLEL DO PRIVATE(JLEV,JSP,IN,IM,ISP)
         DO JLEV=1,NFLEVG
 !cdir nodep
           DO JSP=KSTA,KEND
@@ -251,6 +261,7 @@ IF (LLDOSI) THEN
              & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
           ENDDO
         ENDDO
+!$OMP END PARALLEL DO
       ENDIF
     ENDIF
 
@@ -271,12 +282,15 @@ IF (LLDOSI) THEN
     !       ZZSPDIVG=(DIVprim(t+dt)) --> ZHELP=(GMBAR**2 * DIVprim(t+dt)) .
     !       where GMBAR=max(M)
 
+!cdir noloopchg
+!$OMP PARALLEL DO PRIVATE(JLEV,JSP)
     DO JLEV=1,NFLEVG
 !cdir nodep
       DO JSP=KSTA,KEND
         ZHELP(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)*RSTRET*RSTRET
       ENDDO
     ENDDO
+!$OMP END PARALLEL DO
 
   ENDIF
 
@@ -292,12 +306,15 @@ IF (LLDOSI) THEN
 
   !*       2.5  Increment Temperature and surface pressure
     
+!cdir noloopchg
+!$OMP PARALLEL DO PRIVATE(JLEV,JSP)
   DO JLEV=1,NFLEVG
 !cdir nodep
     DO JSP=KSTA,KEND
       ZZSPTG(JLEV,JSP)=ZZSPTG(JLEV,JSP)-ZBDT*ZST(JLEV,JSP)
     ENDDO
   ENDDO
+!$OMP END PARALLEL DO
 !cdir nodep
   DO JSP=KSTA,KEND
     ZZSPSPG(JSP)=ZZSPSPG(JSP)-ZBDT*ZSP(JSP)
@@ -315,11 +332,15 @@ ENDIF
 !              ----------------
 
 IF (LL3D) THEN
-  IF (LIMPF.OR.LVERFLT) PSPVORG(1:NFLEVG,KSTA:KEND)=&
-   & ZZSPVORG(1:NFLEVG,KSTA:KEND)
-  PSPDIVG(1:NFLEVG,KSTA:KEND)=ZZSPDIVG(1:NFLEVG,KSTA:KEND)
-  PSPTG  (1:NFLEVG,KSTA:KEND)=ZZSPTG  (1:NFLEVG,KSTA:KEND)
-  PSPSPG (         KSTA:KEND)=ZZSPSPG (         KSTA:KEND)
+!$OMP PARALLEL DO PRIVATE(JLEV)
+  DO JLEV = 1, NFLEVG
+    IF (LIMPF.OR.LVERFLT) PSPVORG(JLEV,KSTA:KEND)=&
+     & ZZSPVORG(JLEV,KSTA:KEND)
+    PSPDIVG(JLEV,KSTA:KEND)=ZZSPDIVG(JLEV,KSTA:KEND)
+    PSPTG  (JLEV,KSTA:KEND)=ZZSPTG  (JLEV,KSTA:KEND)
+  ENDDO
+!$OMP END PARALLEL DO
+  PSPSPG (     KSTA:KEND)=ZZSPSPG (     KSTA:KEND)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -336,6 +357,7 @@ IF (LLDOVERFLT) THEN
    & +ZCT*REPSVFVO*(ZZSPVORG(2,KSTA:KEND)-ZZSPVORG(1,KSTA:KEND))
   PSPDIVG(1,KSTA:KEND)=  ZZSPDIVG(1,KSTA:KEND)&
    & +ZCT*REPSVFDI*(ZZSPDIVG(2,KSTA:KEND)-ZZSPDIVG(1,KSTA:KEND))
+!cdir noloopchg
   DO JLEV=2,NLEVVF
     PSPVORG(JLEV,KSTA:KEND)=  ZZSPVORG(JLEV,KSTA:KEND)&
      & + ZCT*REPSVFVO*(ZZSPVORG(JLEV-1,KSTA:KEND)&

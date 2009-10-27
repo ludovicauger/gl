@@ -7,17 +7,18 @@ Subroutine rttov_scatt_tl( &
      & channels,           &! in
      & frequencies,        &! in
      & lprofiles,          &! in
-     & profiles,           &! inout  
+     & profiles,           &! in 
      & cld_profiles,       &! in
      & coef_rttov,         &! in
      & coef_scatt,         &! in
      & calcemiss,          &! in
-     & emissivity_in,      &! inout
-     & profiles_tl,        &! in
+     & emissivity_in,      &! in
+     & profiles_tl,        &! inout
      & cld_profiles_tl,    &! in
      & emissivity_in_tl,   &! inout
      & radiance,           &! inout
-     & radiance_tl)         ! inout 
+     & radiance_tl,        &! inout 
+     & lnewcld)             ! in, optional
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
   Use rttov_const, Only :   &
        & errorstatus_success ,&
@@ -46,13 +47,14 @@ Subroutine rttov_scatt_tl( &
   Logical,             Intent (in)  :: calcemiss        (nchannels)         ! Switch for emmissivity calculation
   Real    (Kind=jprb), Intent (in)  :: emissivity_in    (nchannels)         ! Surface emmissivity 
   Real    (Kind=jprb), Intent (in)  :: emissivity_in_tl (nchannels)         ! Surface emmissivity 
-  Type (profile_Type),        Intent (inout) :: profiles        (nprofiles) ! Atmospheric profiles
-  Type (profile_Type),        Intent (inout) :: profiles_tl     (nprofiles)    
+  Type (profile_Type),        Intent (in) :: profiles        (nprofiles) ! Atmospheric profiles
+  Type (profile_Type),        Intent (inout) :: profiles_tl  (nprofiles)    
   Type (rttov_coef),          Intent (in)    :: coef_rttov                  ! RTTOV Coefficients
   Type (rttov_scatt_coef),    Intent (in)    :: coef_scatt                  ! RTTOV_SCATT Coefficients
   Type (profile_cloud_Type),  Intent (in)    :: cld_profiles    (nprofiles) ! Cloud profiles 
   Type (profile_cloud_Type),  Intent (in)    :: cld_profiles_tl (nprofiles)   
   Type (radiance_Type),       Intent (inout) :: radiance                    ! Radiances
   Type (radiance_Type),       Intent (inout) :: radiance_tl          
+  Logical, optional, Intent(in)   :: lnewcld ! Switch on revised cloud/rain treatment
 End Subroutine
 End Interface

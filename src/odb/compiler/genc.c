@@ -55,17 +55,17 @@ static const double mdi = ABS(RMDI);
 #define FPINF_KEYSTR(num,str)     if (fpinf) ODB_fprintf(fpinf, "%d,%d %s\n", num, STRLEN(str), str)
 #define FPINF_NUMITEM_TYPE_VAR_MEM_TABLE(num, ptype, pvar, pmem, ptable, poslen) \
 if (fpinf) \
- pmem ? ODB_fprintf(fpinf, "%d %s:%s.%s@%s %s 0\n", \
+ pmem ? ODB_fprintf(fpinf, "%d %s:%s.%s@%s\t%s 0\n", \
                     num, ptype, pvar, pmem, ptable, poslen ? poslen : "0 0") \
-      : ODB_fprintf(fpinf, "%d %s:%s@%s %s 0\n"   , \
+      : ODB_fprintf(fpinf, "%d %s:%s@%s\t%s 0\n"   , \
                     num, ptype, pvar      , ptable, poslen ? poslen : "0 0")
 #define FPINF_NUMITEM_TYPE_LINK_VAR_TABLE(num, ptype, plink, pvar, ptable) \
-if (fpinf) ODB_fprintf(fpinf, "%d %s:%s(%s)@%s 0 0 0\n", num, ptype, #plink, pvar, ptable)
+if (fpinf) ODB_fprintf(fpinf, "%d %s:%s(%s)@%s\t0 0 0\n", num, ptype, #plink, pvar, ptable)
 #define FPINF_ITEMFLP(x,val)      if (fpinf) ODB_fprintf(fpinf, "%s %.14g\n", x, val)
 #define FPINF_NICKNAME(num,x)     if (fpinf) ODB_fprintf(fpinf, "%d %s\n", num, x)
 #define FPINF_NUMITEM(num,x,poslen,offset) \
 if (fpinf) { int _sign = GetSign(offset); const char *_tmp = offset; \
-  ODB_fprintf(fpinf, "%d %s %s %s%s\n", \
+  ODB_fprintf(fpinf, "%d %s\t%s %s%s\n", \
 	      num, x, \
 	      poslen ? poslen : "0 0", \
               (_sign < 0) ? "-" : "", \
@@ -815,6 +815,17 @@ assign_USD_symbols(FILE *cfp,
     case ODB_WHERE_SYMBOL:
       break;
 
+    case ODB_MATCH:
+      {
+	int j, nummatch = pnode->argc; /* Ought to be 1 */
+	for (j=0; j<nummatch; j++) {
+	  ODB_Match_t *match = pnode->argv[j];
+	  ODB_Tree *expr = match->expr;
+	  rc += assign_USD_symbols(cfp, expr, numtabs, phase, name, viewname);
+	} /* for (j=0; j<nummatch; j++) */
+      }
+      break;
+
     case ODB_USDNAME:
       {
 	ODB_Symbol *psym = pnode->argv[0];
@@ -1046,6 +1057,17 @@ tmp_symbols(FILE *cfp, ODB_Tree *pnode, Boolean done[],
       }
       break;
 
+    case ODB_MATCH:
+      {
+	int j, nummatch = pnode->argc; /* Ought to be 1 */
+	for (j=0; j<nummatch; j++) {
+	  ODB_Match_t *match = pnode->argv[j];
+	  ODB_Tree *expr = match->expr;
+	  rc += tmp_symbols(cfp, expr, done, level, numtabs, nfrom_start);
+	} /* for (j=0; j<nummatch; j++) */
+      }
+      break;
+
     case ODB_COND:
       {
 	int j, numargs = pnode->argc;
@@ -1133,6 +1155,20 @@ where_cond(FILE *cfp, const ODB_Tree *pnode)
     int what = pnode->what;
 
     switch (what) {
+    case ODB_MATCH:
+      {
+	int j, nummatch = pnode->argc; /* Ought to be 1 */
+	ODB_fprintf(cfp,"MATCH(");
+	for (j=0; j<nummatch; j++) {
+	  ODB_Match_t *match = pnode->argv[j];
+	  ODB_Tree *expr = match->expr;
+	  ODB_fprintf(cfp,"%s",(j>0) ? "," : ",");
+	  where_cond(cfp, expr);
+	} /* for (j=0; j<nummatch; j++) */
+	ODB_fprintf(cfp,")");
+      }
+      break;
+
     case ODB_FUNC:
       {
 	int j, jstart, numargs = pnode->argc - 1;
@@ -1216,6 +1252,7 @@ where_cond(FILE *cfp, const ODB_Tree *pnode)
     case ODB_NAME:
     case ODB_HASHNAME:
     case ODB_USDNAME:
+    case ODB_BSNUM:
       {
 	ODB_Symbol *psym = pnode->argv[0];
 	char *name = psym->name;
@@ -1383,7 +1420,7 @@ write_sql(FILE *cfp, ODB_View *v, int start_bit)
     ODB_fprintf(cfp,"static const char *Sql[] = {\n");
   }
 
-  if (ODB_copyfile(cfp, odb_source, "  \"", "\",", 1) <= 0) {
+  if (ODB_copyfile(cfp, odb_source, "  \"", "\",", 1, 1) <= 0) {
     write_sql_old(cfp, v, 0);
   }
   else {
@@ -1399,7 +1436,7 @@ write_sql_for_info()
   if (fpinf) {
     extern char *odb_source;
     FPINF_KEY(sql_query);
-    (void) ODB_copyfile(fpinf, odb_source, "  ", "", 0);
+    (void) ODB_copyfile(fpinf, odb_source, "  ", "", 0, 1);
     FPINF_KEYEND(sql_query);
   }
 }
@@ -1428,6 +1465,7 @@ write_macros(FILE *cfp)
 
       if (IS_HASH(pview->where[j-(nselect_all)]->name)) continue;
       if (IS_DOLLAR(pview->where[j-(nselect_all)]->name)) continue;
+      if (IS_BSNUM(pview->where[j-(nselect_all)]->name)) continue;
       
       plen = strlen(pview->def_put[j]) + strlen(pview->alias_put[j]) + 80;
       ALLOC(p, plen);
@@ -1446,6 +1484,7 @@ write_macros(FILE *cfp)
 
       if (IS_HASH(pview->selsym[k]->name)) continue;
       if (IS_DOLLAR(pview->selsym[k]->name)) continue;
+      if (IS_BSNUM(pview->selsym[k]->name)) continue;
       
       plen = strlen(pview->def_put[j]) + strlen(pview->alias_put[j]) + 80;
       ALLOC(p, plen);
@@ -1475,8 +1514,7 @@ write_hollerith(FILE *cfp)
     int j = 0;
     NL(1);
     for (psym = ODB_start_symbol(); psym != NULL; psym = psym->next) {
-      if (psym->kind == ODB_STRING ||
-	  psym->kind == ODB_WC_STRING) {
+      if (psym->kind == ODB_STRING || psym->kind == ODB_WC_STRING) {
 	ODB_fprintf(cfp, "#define %s \"%s\" /* [%d] */\n",psym->name,psym->sorig,j);
 	FPINF_KEYSTR(j,psym->sorig);
 	j++;
@@ -1573,6 +1611,28 @@ dump_s(char *in, ODB_Tree *pnode, int flag, Boolean *subexpr_is_aggrfunc)
     int what = pnode->what;
 
     switch (what) {
+
+    case ODB_MATCH:
+      {
+	int j, nummatch = pnode->argc; /* Ought to be 1 */
+	int slen = len + 1;
+	ALLOC(s,slen);
+	*s = '\0';
+	if (in) strcat(s,in);
+	for (j=0; j<nummatch; j++) {
+	  ODB_Match_t *match = pnode->argv[j];
+	  ODB_Tree *expr = match->expr;
+	  char *formula = dump_s(NULL,expr,flag,NULL);
+	  slen += STRLEN(formula) + 20;
+	  REALLOC(s,slen);
+	  if (j>0) strcat(s,",");
+	  strcat(s,"'");
+	  strcat(s,formula);
+	  strcat(s,"'");
+	  FREE(formula);
+	} /* for (j=0; j<nummatch; j++) */
+      }
+      break;
 
     case ODB_COND:
       { /* left ? middle : right */
@@ -1687,7 +1747,17 @@ dump_s(char *in, ODB_Tree *pnode, int flag, Boolean *subexpr_is_aggrfunc)
 	snprintf(s,slen,"%s '%s'",in?in:"",name);
 	FREE(name);
       }
+      break;
  
+    case ODB_BSNUM:
+      {
+	ODB_Symbol *psym = pnode->argv[0];
+	int slen = len + strlen(psym->name) + 20;
+	ALLOC(s,slen);
+	snprintf(s,slen,"%s%s",in?in:"",psym->name);
+      }
+      break;
+
     case ODB_HASHNAME:
       {
 	ODB_Symbol *psym = pnode->argv[0];
@@ -1822,6 +1892,27 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 
     switch (what) {
 
+    case ODB_MATCH:
+      {
+	int j, nummatch = pnode->argc; /* Ought to be 1 */
+	for (j=0; j<nummatch; j++) {
+	  ODB_Match_t *match = pnode->argv[j];
+#if 0
+	  char *formula = match->formula; /* We don't need this, actually */
+	  ODB_Symbol *psym = match->symexpr->argv[0]; /* This is formula's S2D_<number>-massagee!! */
+	  if (j>0) ODB_fprintf(cfp, ", ");
+	  ODB_fprintf(cfp, "EvalMe(%s)", psym->name);
+#else
+	  ODB_Tree *expr = match->expr;
+	  if (j>0) ODB_fprintf(cfp, ", ");
+	  ODB_fprintf(cfp, "EvalMe(");
+	  dump_c(cfp,lineno,expr);
+	  ODB_fprintf(cfp, ")");
+#endif
+	} /* for (j=0; j<nummatch; j++) */
+      }
+      break;
+
     case ODB_EQ:
     case ODB_NE:
     case ODB_GT:
@@ -1866,6 +1957,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
     case ODB_STRING:
     case ODB_WC_STRING:
     case ODB_NAME:
+    case ODB_BSNUM:
       {
 	ODB_Symbol *psym = pnode->argv[0];
 	ODB_fprintf(cfp,"%s",psym->name);
@@ -3252,7 +3344,7 @@ dump_c(FILE *cfp, int lineno, ODB_Tree *pnode)
 	      for (i=0; i<ncols_aux; i++) {
 		TAB(1);
 		ODB_fprintf(cfp,"{ \"Formula:ColAux_%d@Formula\", 0, 0, NULL },\n",i+1);
-		FPINF_FMT2("%d %d 0 0 0\n", flag, i+1); /* Output an auxiliary column# >= 1 */
+		FPINF_FMT2("%d %d\t0 0 0\n", flag, i+1); /* Output an auxiliary column# >= 1 */
 	      }
 	    }
 
@@ -5175,7 +5267,7 @@ genc(Boolean views_only)
     ODB_fprintf(cfp,"/* Start of include '%s' */\n",ODB_H);
     NL(1);
     {
-      if (ODB_copyfile(cfp, ODB_H, NULL, NULL, 0) <= 0) {
+      if (ODB_copyfile(cfp, ODB_H, NULL, NULL, 0, 1) <= 0) {
 	SETMSG1("Problems with master include file '%s'",ODB_H);
 	YYerror(msg);
       }
@@ -5365,7 +5457,7 @@ genc(Boolean views_only)
       /* grep for lines starting with "-A" */
       if (ODB_grepfile(cfp, "^-A",
 		       "$ODB_COMPILER_FLAGS", 
-		       "  fprintf(fp,\"%s\\n\",\"", "\");", 1) < 0) { 
+		       "  fprintf(fp,\"%s\\n\",\"", "\");", 1, 0) < 0) { 
 	/* < 0, not <= 0 to allow file '/dev/null' in $ODB_COMPILER_FLAGS */
 	char *env = getenv("ODB_COMPILER_FLAGS");
 	SETMSG1("Problems accessing $ODB_COMPILER_FLAGS-file '%s'", env ? env : "");
@@ -5376,7 +5468,7 @@ genc(Boolean views_only)
       /* grep for lines starting with "-1" */
       if (ODB_grepfile(cfp, "^-1",
 		       "$ODB_COMPILER_FLAGS", 
-		       "  fprintf(fp,\"%s\\n\",\"", "\");", 1) < 0) { 
+		       "  fprintf(fp,\"%s\\n\",\"", "\");", 1, 0) < 0) { 
 	/* < 0, not <= 0 to allow file '/dev/null' in $ODB_COMPILER_FLAGS */
 	char *env = getenv("ODB_COMPILER_FLAGS");
 	SETMSG1("Problems accessing $ODB_COMPILER_FLAGS-file '%s'", env ? env : "");
@@ -5532,10 +5624,7 @@ genc(Boolean views_only)
     TAB(2); ODB_fprintf(cfp,"*ntables = %d;\n",ntables);
   }
 
-  if (insert_drhook) {
-    TAB(2); ODB_fprintf(cfp,"DRHOOK_END(0);\n");
-  }
-  TAB(2); ODB_fprintf(cfp,"return NULL;\n");
+  TAB(2); ODB_fprintf(cfp,"goto finish;\n");
   TAB(1); ODB_fprintf(cfp,"}\n");
 
   TAB(1); ODB_fprintf(cfp,"func->create_funcs = Create_Funcs;\n");
@@ -5563,6 +5652,7 @@ genc(Boolean views_only)
   }
   TAB(1);  ODB_fprintf(cfp,"} /* if (add_vars) */\n");
       
+  TAB(1); ODB_fprintf(cfp,"finish:\n");
   if (insert_drhook) {
     TAB(1); ODB_fprintf(cfp,"DRHOOK_END(0);\n");
   }

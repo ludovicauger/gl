@@ -39,6 +39,7 @@ SUBROUTINE PKSURFA (KN,P2,KL,P3)
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 16-Oct-2006
+!     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,6 +51,8 @@ USE YOMMP    , ONLY : MYPROC
 USE YOMDIM    ,ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: KN 
@@ -57,7 +60,17 @@ INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: KL
 REAL(KIND=JPRB)   ,INTENT(INOUT), OPTIONAL :: P2(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT), OPTIONAL :: P3(:,:,:,:)
 
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM), PARAMETER :: JPFAOVRSZ=2
+
+!     ------------------------------------------------------------------
+
+!     IASPIO(j): Processor number which packs fields #j
+!     IFIELDS  : Number of fields packed by MYPROC
+!     ZREALG   : global array of fields
+!     ZREALL   : local  array of fields
+
 REAL(KIND=JPRB),ALLOCATABLE :: ZREALG(:,:),ZREALL(:,:)
 REAL(KIND=JPRB) :: ZVALCO(NGPTOTG+JPFAOVRSZ)
 INTEGER(KIND=JPIM), ALLOCATABLE :: IASPIO(:)
@@ -67,17 +80,15 @@ CHARACTER(LEN=16) :: CLSCRTCH, CLNOMA
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     IASPIO(j): Processor number which packs fields #j
-!     IFIELDS  : Number of fields packed by MYPROC
-!     ZREALG   : global array of fields
-!     ZREALL   : local  array of fields
-
-#include "disgrid_c.intfb.h"
-#include "diwrgrid.intfb.h"
-#include "abor1.intfb.h"
 !     ------------------------------------------------------------------
 
+#include "disgrid.intfb.h"
+#include "diwrgrid.intfb.h"
+#include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PKSURFA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !        1.  CONTROL ARGUMENTS
 !            -----------------
@@ -162,7 +173,7 @@ DO JF=1,IFLDS
      & ZVALCO,ILONGA)  
     CALL FADECO(IREP,NSCRTCH,'S',0,'FIELD',.FALSE.,CLNOMA,INOMA,ZVALCO,&
      & ILONGA,ZREALG(1,1))  
-    CALL DISGRID_C(IASPIO(JF),JF,0,NGPTOTG,ZREALG(1,1))
+    CALL DISGRID(JF,0,NGPTOTG,ZREALG(1,1),LDC=.TRUE.,KIOPROC=IASPIO(JF))
     ZREALL(1:NGPTOT,JF)=ZREALG(1:NGPTOT,1)
   ENDIF
 ENDDO
@@ -171,7 +182,7 @@ ENDDO
 
 DO JF=1,IFLDS
   IF (IASPIO(JF) /= MYPROC) THEN
-    CALL DISGRID_C(IASPIO(JF),JF,1,NGPTOT,ZREALL(1,JF))
+    CALL DISGRID(JF,1,NGPTOT,ZREALL(1,JF),LDC=.TRUE.,KIOPROC=IASPIO(JF))
   ENDIF
 ENDDO
 
@@ -206,5 +217,6 @@ IF (IFIELDS > 0) THEN
 ENDIF
 DEALLOCATE(IASPIO)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PKSURFA',1,ZHOOK_HANDLE)
 END SUBROUTINE PKSURFA

@@ -23,6 +23,7 @@ module RayleighBrillouinProcessing
   !     16-Oct-2007 P. Poli    Change RBC default date
   !     18-Oct-2007 J. de Kloe added a nullify statement and fixed some intents
   !     16-Jan-2008 J. de Kloe phase out integer kind i_
+  !     12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
   !  #]
   !  #[ modules used
 
@@ -62,7 +63,8 @@ module RayleighBrillouinProcessing
   !  #]
 contains
   !-----------------------------------
-  subroutine Rayl_Brill_Proc_Single(RBC, Pmod_in,Tmod_in,RRmes_in,rho_in,&
+  subroutine Rayl_Brill_Proc_Single(standalone_version,&
+                                    RBC, Pmod_in,Tmod_in,RRmes_in,rho_in,&
                                     corr0_out,corr0dR_out,corr0dT_out,&
                                     corr0dP_out,corr0drho_out,error_flag)
     !  #[
@@ -70,6 +72,7 @@ contains
     ! an array of observations, which makes the interface even more simple
 
     ! interface
+    logical,            intent(in)    :: standalone_version
     TYPE(RBC_DataType), intent(inout) :: RBC ! input/output
     real(r8_), intent(in)  :: Pmod_in,Tmod_in,RRmes_in,rho_in     ! input
     real(r8_), intent(out) :: corr0_out, corr0dR_out, corr0dT_out ! output
@@ -111,7 +114,8 @@ contains
     rho(1)   = rho_in
 
     ! call the multiple measurement version
-    call Rayl_Brill_Proc(RBC, Pmod,Tmod,RRmes,rho,corr0,corr0dR,&
+    call Rayl_Brill_Proc(standalone_version,&
+                         RBC, Pmod,Tmod,RRmes,rho,corr0,corr0dR,&
                          corr0dT,corr0dP,corr0drho,error_flag)
 
     ! copy the output data
@@ -127,10 +131,12 @@ contains
 
   end subroutine Rayl_Brill_Proc_Single
   !  #]
-  subroutine Rayl_Brill_Proc(RBC,Pmod,Tmod,RRmes,rho,corr0,corr0dR,&
+  subroutine Rayl_Brill_Proc(standalone_version, &
+                             RBC,Pmod,Tmod,RRmes,rho,corr0,corr0dR,&
                              corr0dT,corr0dP,corr0drho,error_flag)
     !  #[
     ! interface
+    logical,            intent(in)    :: standalone_version
     TYPE(RBC_DataType), intent(inout) :: RBC           ! input/output
     real(r8_), dimension(:), pointer :: Pmod,Tmod,RRmes,rho     ! input
     real(r8_), dimension(:), pointer :: corr0, corr0dR, corr0dT ! output
@@ -167,7 +173,8 @@ contains
 
        filename(:) = ' '
        filename = 'AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001'
-       call Load_Rayl_Brill_Tables(RBC, filename, error_flag)
+       call Load_Rayl_Brill_Tables(RBC, filename, standalone_version, &
+                                   error_flag)
        if (error_flag .ne. no_error) return
 
     end IF
@@ -185,12 +192,14 @@ contains
 
   end subroutine Rayl_Brill_Proc
   !  #]
-  subroutine Load_Rayl_Brill_Tables(RBC, filename, error_flag)
-  !  #[
+  subroutine Load_Rayl_Brill_Tables(RBC, filename, standalone_version, &
+                                    error_flag)
+    !  #[
 
-  TYPE(RBC_DataType), intent(out) :: RBC
-  character(len=*),   intent(in) :: filename ! without extension
-  integer,            intent(out):: error_flag
+    TYPE(RBC_DataType), intent(out) :: RBC
+    character(len=*),   intent(in)  :: filename ! without extension
+    logical,            intent(in)  :: standalone_version
+    integer,            intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -199,7 +208,8 @@ contains
          call program_abort(error_flag,"Init_RBC_DataStructure")  
     print *,"Load_Rayl_Brill_Tables: Initialized RBC_DS"
 
-    call InitReadRBCfileModule(error_flag,ChoosenVerbosity=VerbosityError)
+    call InitReadRBCfileModule(standalone_version,&
+                               error_flag,ChoosenVerbosity=VerbosityError)
     IF (error_flag .ne. no_error) &
          call program_abort(error_flag,"InitReadRBCfileModule")
 

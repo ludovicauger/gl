@@ -17,6 +17,8 @@ module Construct_Obs
   !   05-Oct-2007 J. de Kloe taken out the filling of the weights and moved 
   !                          it to the new Meas_Selection_Weighting module
   !   16-Jan-2008 J. de Kloe phase out integer kind i_
+  !   23-Oct-2008 J. de Kloe added some code to fill nr of pulses fields
+  !                          in the Mie and Rayleigh MDS
   !  #]
   !  #[ Modules used:
 
@@ -57,7 +59,7 @@ contains
   !---------------------------------------------
   subroutine Construct_Rayleigh_Obs(WorkingData, L2B, error_flag)
     !  #[
-    TYPE(WorkingDataType),   intent(inout) :: WorkingData ! input/output
+    TYPE(WorkingDataType),   intent(in)    :: WorkingData ! input
     TYPE(L2BC_BRC_DataType), intent(inout) :: L2B         ! input/output
     integer,                 intent(out)   :: error_flag  ! output
 
@@ -102,6 +104,8 @@ contains
           ! so create a new observation for it.
           L2B%Rayleigh_MDS%N_Obs_Rayleigh_Actual = &
                L2B%Rayleigh_MDS%N_Obs_Rayleigh_Actual + 1_IntAs
+          L2B%Rayleigh_MDS%P = WorkingData%nr_of_pulses
+
           ! copy this Observation nr. for sake of shorter notation
           o = L2B%Rayleigh_MDS%N_Obs_Rayleigh_Actual
 
@@ -172,7 +176,7 @@ contains
     !  #]
   subroutine Construct_Mie_Obs(WorkingData, L2B, error_flag)
     !  #[
-    TYPE(WorkingDataType),   intent(inout) :: WorkingData ! input
+    TYPE(WorkingDataType),   intent(in)    :: WorkingData ! input
     TYPE(L2BC_BRC_DataType), intent(inout) :: L2B         ! input/output
     integer,                 intent(out)   :: error_flag  ! output
 
@@ -218,6 +222,8 @@ contains
           ! on some level and for some measurement, somewhere in this BRC
           ! so create a new observation for it.
           L2B%Mie_MDS%N_Obs_Mie_Actual = L2B%Mie_MDS%N_Obs_Mie_Actual + 1_IntAs
+          L2B%Mie_MDS%P = WorkingData%nr_of_pulses
+
           ! copy this Observation nr. for sake of shorter notation
           o = L2B%Mie_MDS%N_Obs_Mie_Actual
 
@@ -427,8 +433,8 @@ contains
   ! dito, but now matching rangebins properly to each other
   subroutine Print_Constr_Obs_Matched(WorkingData,L2B)
     !  #[
-    TYPE(WorkingDataType), intent(in) :: WorkingData ! input
-    TYPE(L2BC_BRC_DataType),   intent(in) :: L2B         ! input
+    TYPE(WorkingDataType),   intent(in) :: WorkingData ! input
+    TYPE(L2BC_BRC_DataType), intent(in) :: L2B         ! input
 
     ! local variables
     character(len=9) :: txt_Mie_Meas

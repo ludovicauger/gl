@@ -17,6 +17,8 @@ program TestAuxiliaryModule
   !                              returns multiple profiles
   !     18-Oct-2007 J. de Kloe   added a nullify statement
   !     16-Jan-2008 J. de Kloe   phase out integer kind i_
+  !     12-Mar-2008 J. de Kloe   adapted to changed interface of DirectBinaryIO
+  !     22-Jul-2008 D. Tan       Pass column_widths for different ODB rpt files
   !
   !  #]
   !  #[ Modules used:
@@ -43,6 +45,11 @@ program TestAuxiliaryModule
   integer        :: num_profiles_in_file  ! nr of profiles in_file
                                           ! TODO: deduce from file
                                           !       or commandline arg?
+  integer        :: col_width_std         ! Column width, standard field
+  integer        :: col_width_date        ! Column width, date     field
+  integer        :: col_width_time        ! Column width, time     field
+  integer        :: col_width_hdrflag     ! Column width, aeolus_hdrflag
+
   integer        :: nprofiles             ! output from GetAUxiliaryData
                                           !  = copy of nr of profiles in_file
   integer        :: error_flag ! to be able to report errors in subroutines
@@ -53,7 +60,9 @@ program TestAuxiliaryModule
 
   nullify(profiles)
 
-  call InitAuxiliaryModule(error_flag,ChoosenVerbosity=VerbosityError)
+  call InitAuxiliaryModule(standalone_version=.true.,&
+                           error_flag=error_flag,&
+                           ChoosenVerbosity=VerbosityError)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitAuxiliaryModule")
 
@@ -63,12 +72,20 @@ program TestAuxiliaryModule
 
 num_model_layers     = 60
 num_profiles_in_file = 38 ! 19
+col_width_std        = 20
+col_width_date       = 12
+col_width_time       = 12
+col_width_hdrflag    = 34
 
   ! call the get_aux routine to request the NWP data
   call GetAuxiliaryData( &
                          in_file,             & ! input
                          num_model_layers,    & ! input
                          num_profiles_in_file,& ! input
+                         col_width_std,       & ! input
+                         col_width_date,      & ! input
+                         col_width_time,      & ! input
+                         col_width_hdrflag,   & ! input
                          nprofiles,profiles,  & ! output
                          error_flag) !,          & ! output
 

@@ -14,5 +14,6 @@ USE PARKIND1  ,ONLY : JPRB
   Integer(Kind=jpim) , Intent (in) ::      ErrStatus     ! +ve => fatal error, -ve => warning
   Character (len=*) , Intent (in) :: ErrMessage    ! ..to output
   Character (len=*) , Intent (in) :: NameOfRoutine ! ..calling this one
+  Logical :: print_checkinput_warnings
 End Subroutine
 End Interface

@@ -178,7 +178,7 @@ REAL(KIND=JPRH) :: Z_G
 type(control_vector) :: YL_B, YL_Q, YL_V, YL_RM, YL_AUX, YL_NUL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "n1cga.intfb.h"
+#include "n1cga.h"
 
 IF (LHOOK) CALL DR_HOOK('N1CG1',0,ZHOOK_HANDLE)
 call allocate_ctlvec(YL_B)

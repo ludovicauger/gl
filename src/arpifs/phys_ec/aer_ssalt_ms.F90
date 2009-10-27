@@ -36,7 +36,7 @@ SUBROUTINE AER_SSALT_MS &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOEAERSRC ,ONLY : RSSFLX  
+!USE YOEAERSRC ,ONLY : RSSFLX  
 
 IMPLICIT NONE
 
@@ -60,7 +60,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLXSS(KLON,10)
 !--------unit kg m**-2 s-1 
 
 ! fine bin 0.03 - 0.5 um wet radius
-REAL(KIND=JPRB), parameter :: mass1flux(0:80) = (/ &
+REAL(KIND=JPRB), parameter :: zmass1flux(0:80) = (/ &
  & 0.000E+00, 5.386E-16, 5.725E-15, 2.282E-14, 6.085E-14, 1.302E-13, 2.425E-13, &
  & 4.102E-13, 6.468E-13, 9.665E-13, 1.384E-12, 1.916E-12, 2.578E-12, 3.387E-12, &
  & 4.361E-12, 5.517E-12, 6.875E-12, 8.454E-12, 1.027E-11, 1.235E-11, 1.471E-11, &
@@ -75,7 +75,7 @@ REAL(KIND=JPRB), parameter :: mass1flux(0:80) = (/ &
  & 1.459E-09, 1.525E-09, 1.593E-09, 1.663E-09 /)
 
 ! middle bin 0.5 - 5 um wet radius
-REAL(KIND=JPRB), parameter :: mass2flux(0:80) = (/ &
+REAL(KIND=JPRB), parameter :: zmass2flux(0:80) = (/ &
  & 0.000E+00, 4.428E-14, 4.727E-13, 1.888E-12, 5.046E-12, 1.082E-11, 2.016E-11, &
  & 3.415E-11, 5.389E-11, 8.059E-11, 1.155E-10, 1.600E-10, 2.154E-10, 2.831E-10, &
  & 3.647E-10, 4.617E-10, 5.756E-10, 7.081E-10, 8.609E-10, 1.036E-09, 1.234E-09, &
@@ -90,7 +90,7 @@ REAL(KIND=JPRB), parameter :: mass2flux(0:80) = (/ &
  & 1.237E-07, 1.293E-07, 1.350E-07, 1.410E-07 /)
 
 ! coarse bin 5 - 20 um wet radius
-REAL(KIND=JPRB), parameter :: mass3flux(0:80) = (/ &
+REAL(KIND=JPRB), parameter :: zmass3flux(0:80) = (/ &
  & 0.000E+00, 2.842E-13, 2.688E-12, 1.014E-11, 2.619E-11, 5.483E-11, 1.005E-10, &
  & 1.680E-10, 2.624E-10, 3.892E-10, 5.541E-10, 7.632E-10, 1.023E-09, 1.339E-09, &
  & 1.719E-09, 2.169E-09, 2.697E-09, 3.311E-09, 4.017E-09, 4.823E-09, 5.739E-09, &
@@ -104,52 +104,49 @@ REAL(KIND=JPRB), parameter :: mass3flux(0:80) = (/ &
  & 4.122E-07, 4.328E-07, 4.541E-07, 4.761E-07, 4.989E-07, 5.224E-07, 5.467E-07, &
  & 5.718E-07, 5.978E-07, 6.245E-07, 6.521E-07 /)
 
-REAL(KIND=JPRB), SAVE :: dmass1(0:80),dmass2(0:80),dmass3(0:80) = 0.
-LOGICAL, SAVE :: entered = .false.
-INTEGER(KIND=JPIM) :: WCL(KLON)
-REAL(KIND=JPRB) :: dzspeed(KLON)
-INTEGER(KIND=JPIM) :: I
+REAL(KIND=JPRB), SAVE :: zdmass1(0:80),zdmass2(0:80),zdmass3(0:80) = 0.
+LOGICAL, SAVE :: LENTERED = .false.
+INTEGER(KIND=JPIM) :: IWCL(KLON)
+REAL(KIND=JPRB) :: ZDZSPEED(KLON)
 
 !*       0.5   LOCAL VARIABLES
 !              ---------------
 
-INTEGER(KIND=JPIM) :: JL, JBIN
+INTEGER(KIND=JPIM) :: JL
 REAL(KIND=JPRB) :: ZFROC, ZOCEA
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_SSALT_MS',0,ZHOOK_HANDLE)
 
-
-if (.not. entered) then
-  dmass1(0:79) = mass1flux(1:80)-mass1flux(0:79) 
-  dmass2(0:79) = mass2flux(1:80)-mass2flux(0:79) 
-  dmass3(0:79) = mass3flux(1:80)-mass3flux(0:79) 
-  entered = .true.
-endif
+IF (.NOT. LENTERED) THEN
+  zdmass1(0:79) = zmass1flux(1:80)-zmass1flux(0:79) 
+  zdmass2(0:79) = zmass2flux(1:80)-zmass2flux(0:79) 
+  zdmass3(0:79) = zmass3flux(1:80)-zmass3flux(0:79) 
+  LENTERED = .TRUE.
+ENDIF
 
 ! windclass computation, tabulation of mass fluxes is linear, equidistant f(u)
-wcl=int(PWIND*2)
-wcl=max(0,min(wcl,80))
-dzspeed=PWIND*2-wcl
+DO JL=KIDIA,KFDIA   
+  IWCL(JL)=INT(PWIND(JL)*2)
+  IWCL(JL)=MAX(0,MIN(IWCL(JL),80))
+  ZDZSPEED(JL)=PWIND(JL)*2-IWCL(JL)
+ENDDO
 
 PFLXSS = 0._JPRB
 DO JL=KIDIA,KFDIA
-
   ZOCEA= 1._JPRB-PLSM(JL)
   ZFROC= ZOCEA*(1._JPRB-PCI(JL))
 !-- flux is considered only over full ocean grids, and for their open ocean fraction
   IF (PLSM(JL) == 0._JPRB) THEN
 
-!   code is for three sea salt bins!!!
-!   assuming bin 1 is the finest bin, 3 the coarsest
-    PFLXSS(JL,1)=  ZFROC * (mass1flux(wcl(JL))+dmass1(wcl(JL))*dzspeed(JL))
-    PFLXSS(JL,2)=  ZFROC * (mass2flux(wcl(JL))+dmass2(wcl(JL))*dzspeed(JL))
-    PFLXSS(JL,3)=  ZFROC * (mass3flux(wcl(JL))+dmass3(wcl(JL))*dzspeed(JL))
-
+! code is for three sea salt bins!!!
+! assuming bin 1 is the finest bin, 3 the coarsest
+    PFLXSS(JL,1)=  ZFROC * (zmass1flux(iwcl(JL))+zdmass1(iwcl(JL))*zdzspeed(JL))
+    PFLXSS(JL,2)=  ZFROC * (zmass2flux(iwcl(JL))+zdmass2(iwcl(JL))*zdzspeed(JL))
+    PFLXSS(JL,3)=  ZFROC * (zmass3flux(iwcl(JL))+zdmass3(iwcl(JL))*zdzspeed(JL))
 !   original IFS SS source line: Did not understand 3.41_JPRB factor, omitted
 !   PFLXSS(JL,JBIN) = ZFROC * RSSFLX() * (PWIND(JL)**3.41_JPRB)
-
   ENDIF
 ENDDO
 

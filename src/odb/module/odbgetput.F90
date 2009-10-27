@@ -2,6 +2,7 @@ MODULE odbgetput
 
 USE PARKIND1  ,ONLY : JPIM,JPIB,JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE OML_MOD    ,ONLY : OML_IN_PARALLEL
 
 USE odbshared ! The shared (mainly internal) stuff
 USE odbmp ! The message passing module

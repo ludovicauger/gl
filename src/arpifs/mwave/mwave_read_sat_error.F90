@@ -10,6 +10,7 @@ subroutine mwave_read_sat_error(yd_mwaveid, kfile_id)
 
 ! 24-Aug-2007   Alan Geer   Read a channel/sat dependent departure threshold
 ! 15-Apr-2008   Alan Geer   Modified to use in the 4D-Var code 
+! 23-Sep-2008   Alan Geer   Read channel for adjoint sensitivity test
 
 !**** Modules
 use parkind1  , only: jpim, jprb
@@ -24,16 +25,11 @@ type (mwave_ids), intent(inout)           :: yd_mwaveid ! struct containing sat 
 Integer(Kind=jpim), Optional, Intent (in) :: kfile_id   ! file logical unit number
 
 ! local variables
-Character (len=256):: clerrname  ! file name for the bias file
+Character (len=256):: clerrname  ! file name 
 integer(kind=jpim) :: ioerr, ifileid, ichannel_number, instrument(3), ichan
 real(kind=jprb)    :: zhook_handle
 
 if (lhook) call dr_hook ('MWAVE_READ_SAT_ERROR',0,zhook_handle)
-
-! 1. Construct file name based on id information. Use RTTOV method as a template.
-! 2. Open file for reading.  Error if doesn't open correctly.
-! 3. Read biases & place in yd_oneid struct.
-! 4. Close file.
 
 ifileid = 10
 if (present(kfile_id)) ifileid = kfile_id
@@ -61,6 +57,8 @@ if (ioerr /= 0) then
 endif
 
 !* Read error and FG departure thresholds
+read (ifileid,*) ! read header line
+read (ifileid,*) yd_mwaveid % nchan_sens ! Channel to use for adjoint sens test
 read (ifileid,*) ! read header line
 do ichan = 1, yd_mwaveid % nchannels
   read (ifileid,*) ichannel_number, &

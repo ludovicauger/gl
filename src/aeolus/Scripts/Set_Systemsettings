@@ -12,6 +12,8 @@
 # J. de Kloe, 13-Feb-2007 remove a csh incompatibility between linux/unix
 # J. de Kloe, 23-Apr-2007 remove interactive part in case simple_xml is 
 #                         selected for use.
+# J. de Kloe, 22-May-2008 upgrade to BUFR library version 000351
+# J. de Kloe, 01-Oct-2008 upgrade to BUFR library version 000360
 
 ##############################################################
 # set the defaults
@@ -23,9 +25,14 @@ set EE_XML_INC = ${EE_DIR}aux_tools/libxml/include/libxml2/
 set EE_XML_LIB = ${EE_DIR}aux_tools/libxml/LINUX/lib/
 
 # directories should be relative to the BUFR_file_handling 
-set BUFR_VERSION=000310
+set BUFR_VERSION=000360
 set BUFR_INSTALL_DIR=../BUFR_install
 set BUFR_TABLE_DIR=../BUFR_tables
+
+# having this number in a variable is usefull to allow
+# printing it to the logfile. This may come in very usefull when
+# external users start to send us logfiles with errors/problems ....
+set L2BP_VERSION=`grep software_version support/aeolusconstants.F90 | cut -s -d'"' -f2`
 
 # The following settings may need to be activated/modified for
 # compiling the ee2bufr convertor
@@ -161,20 +168,46 @@ endif
 # end of the interactive part
 
 ##############################################################
+# for now just have some hardcoded mpi settings here to use
+# the dummympi module in the DirectbinaryIO directory.
+# If a user wishes to use MPI he should manually edit the
+# generated Systemsettings file
+# Note that on systems with mpi capability, usually a command
+# like mpif90 for compilation is available, which can be set
+# using the Scripts/use_mpif90 file, so we do not need a special
+# library switch for mpi at the moment.
+
+set OBJECTS_DUMMY_MPI = ../DirectBinaryIO/dummympi.o
+
+##############################################################
 # then build the Systemsettings file
 ##############################################################
 
 set file = "Systemsettings"
 
-echo "#Some system path settings:"   >  ${file}
-echo "EE_DIR  = ${EE_DIR}"           >> ${file}
-echo "EE_XML_INC = ${EE_XML_INC}"    >> ${file}
-echo "EE_XML_LIB = ${EE_XML_LIB}"    >> ${file}
+# remove any old version of this file, to prevent trouble
+# for users that have the noclobber setting switched on
+\rm -f ${file}
 
-echo "#     BUFR settings:"          >> ${file}
-echo "BUFR_VERSION     = ${BUFR_VERSION}"     >> ${file}
-echo "BUFR_INSTALL_DIR = ${BUFR_INSTALL_DIR}" >> ${file}
-echo "BUFR_TABLE_DIR   = ${BUFR_TABLE_DIR}"   >> ${file}
+# NOTE: the following variable definitons should not contain
+#       spaces around the '=' assignment, because otherwise
+#       it is impossible to include them in a .sh script !
+
+echo "#Some system path settings:"              >  ${file}
+echo "EE_DIR=${EE_DIR}"                         >> ${file}
+echo "EE_XML_INC=${EE_XML_INC}"                 >> ${file}
+echo "EE_XML_LIB=${EE_XML_LIB}"                 >> ${file}
+echo " "                                        >> ${file}
+echo "#     BUFR settings:"                     >> ${file}
+echo "BUFR_VERSION=${BUFR_VERSION}"             >> ${file}
+echo "BUFR_INSTALL_DIR=${BUFR_INSTALL_DIR}"     >> ${file}
+echo "BUFR_TABLE_DIR=${BUFR_TABLE_DIR}"         >> ${file}
+echo " "                                        >> ${file}
+echo "#     MPI settings:"                      >> ${file}
+echo "OBJECTS_DUMMY_MPI=${OBJECTS_DUMMY_MPI}"   >> ${file}
+echo " "                                        >> ${file}
+echo "#     Software Version:"                  >> ${file}
+echo "L2BP_VERSION=${L2BP_VERSION}"             >> ${file}
 
 #echo "using the following System settings:"
 #cat ${file}

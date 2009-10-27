@@ -14,6 +14,13 @@ program application_client_example
   !     Modifications:
   !        18-Dec-2007 P. Poli     Initial version
   !        16-Jan-2008 J. de Kloe  phase out integer kind i_
+  !        12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !        11-Aug-2008 Tan/Poli    Optional args for aeolus_l2bp_import_one_[AMD/L1B]_BRC
+  !        13-Feb-2009 J. de Kloe  add the now obliged standalone_version parameter
+  !                                to the aeolus_l2bp_unsetup call
+  !        13-Feb-2009 J. de Kloe  add a print at the end to catch problems with crashing
+  !                                executable after the last print in the future (this
+  !                                should make our testsuite sensitive to this)
   !  #]
   !  #[ modules used
 
@@ -144,9 +151,11 @@ program application_client_example
           IF (AllocStatus.ne.0) error_flag=error_allocate
           call catch_error(error_flag,"allocate AMD(Num_AMD_BRC)")
           DO AMD_iBRC = 1, Num_AMD_BRC
-                  call aeolus_l2bp_import_one_AMD_BRC (AMD_Headers,  &
-                          AMD(AMD_iBRC),  &
-                          AMD_iBRC, error_flag,  &
+                  call aeolus_l2bp_import_one_AMD_BRC &
+                         (AMD(AMD_iBRC),  &
+                          error_flag,  &
+                          AMD_Headers=AMD_Headers,  &
+                          AMD_iBRC=AMD_iBRC, &
                           iAMD_file=AMD_file)
                   call catch_error(error_flag,"aeolus_l2bp_import_one_AMD_BRC")
           ENDDO
@@ -158,8 +167,8 @@ program application_client_example
           brc_loop: DO iBRC = 1, Num_BRC
 
                   ! 2.2.1 get the instrument data for that particular BRC, and verify time matching
-                  call aeolus_l2bp_import_one_L1B_BRC (L1B_Headers, L1B, iBRC, &
-                          error_flag) !, L1B_filename=L2BP_Settings%L1Bfile%name)
+                  call aeolus_l2bp_import_one_L1B_BRC (L1B, &
+                          error_flag, L1B_Headers=L1B_Headers, iBRC=iBRC) 
                   call catch_error(error_flag,"aeolus_l2bp_import_one_L1B_BRC")
                   ProcessBRC = .TRUE.
                   call CheckWithinTimeRange &
@@ -265,7 +274,10 @@ program application_client_example
 
   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
   ! 3.0 clean-up remaining items from memory
-  call aeolus_l2bp_unsetup (JobOrderData, L2BP_Settings, RBC)
+  call aeolus_l2bp_unsetup (JobOrderData, L2BP_Settings, RBC, &
+                            error_flag, &
+                            standalone_version=do_standalone_processing)
+  call catch_error(error_flag,"aeolus_l2bp_unsetup")
   
   ! 3.1 clear virtual data assimilation system (module virtual_das)
   call aeolus_l2bp_clear_vdas (error_flag)
@@ -273,6 +285,7 @@ program application_client_example
 
   ! if you manage to get there, you (probably) did not encounter 
   ! any visible error... good for you!
+  print *,"end of application_client_example"
 
   !  #]
 end program application_client_example

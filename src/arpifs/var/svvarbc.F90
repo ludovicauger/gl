@@ -30,7 +30,8 @@ SUBROUTINE svvarbc(pcvparam,knparam)
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : YVARBC, NOBGROUP, NOBPARAM, MPREDXHST
+USE varbc_setup, ONLY : YVARBC, NOBGROUP, NOBPARAM, JPMXNPARAM, &
+                      & varbc_save, varbc_print
 USE yomvar,   ONLY : LINITCV, LTOVSCV
 USE yomancs , ONLY : RMDI
 
@@ -39,13 +40,12 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN) :: knparam 
 REAL(KIND=JPRB)   ,INTENT(IN) :: pcvparam(knparam) 
 
-INTEGER(KIND=JPIM) :: jg, ibeg, iend
+INTEGER(KIND=JPIM) :: jg, ibeg, iend, jp, inp
+REAL(KIND=JPRB)    :: zp(JPMXNPARAM)
 REAL(KIND=JPRB)    :: zhook_handle
 
 #include "abor1.intfb.h"
 #include "cvarbcin.intfb.h"
-#include "prvarbc.intfb.h"
-#include "wrvarbc.intfb.h"
 
 IF (lhook) CALL dr_hook('SVVARBC',0,zhook_handle)
 
@@ -81,11 +81,28 @@ ENDDO
 
 ! Write to file
 ! -------------
-CALL wrvarbc('VARBC.cycle',YVARBC,NOBGROUP,NOBPARAM,MPREDXHST)
+!CALL wrvarbc('VARBC.cycle',YVARBC,NOBGROUP,NOBPARAM,MPREDXHST(1:NOBGROUP,:))
+CALL varbc_save
+
+! Transform gradient values to parameter space, for printing
+! ----------------------------------------------------------
+DO jg = 1, NOBGROUP
+  inp = YVARBC(jg)%NPARAM
+  DO jp = 1, inp
+    zp(jp) = SUM(YVARBC(jg)%ACVARIN(jp,:) * YVARBC(jg)%AGRAD(1:inp))
+  ENDDO
+  YVARBC(jg)%AGRAD = zp(1:inp)  
+  DO jp = 1, inp
+    zp(jp) = SUM(YVARBC(jg)%ACVARIN(jp,:) * YVARBC(jg)%AGRAD0(1:inp))
+  ENDDO
+  YVARBC(jg)%AGRAD0 = zp(1:inp)  
+ENDDO
 
 ! Print the table
 ! ---------------
-CALL prvarbc(1)
+CALL varbc_print(1)  ! Final parameter values
+CALL varbc_print(3)  ! Final gradient values
+CALL varbc_print(4)  ! Final gradient reductions
 
 IF (lhook) CALL dr_hook('SVVARBC',1,zhook_handle)
 

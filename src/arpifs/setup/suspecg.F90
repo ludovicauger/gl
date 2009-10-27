@@ -6,7 +6,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   , NFLEVG ,&
  & NS3D     ,NS2D     , NFTHER
 USE YOMOP    , ONLY : CFNISH   ,CFNPL    ,CFNRF    ,CFNGSH   ,&
- & CFNFGI   ,CFNANI  
+ & CFNFGI   ,CFNANI   ,CFNBGHRSH
 USE YOMGRB   , ONLY : NGRBZ    ,NGRBLNSP ,NGRBSP3  
 USE YOMVFP   , ONLY : LSPINT
 USE YOM_YGFL , ONLY : YGFL, YGFLC
@@ -35,6 +35,7 @@ USE TRAJECTORY_MOD, ONLY: LTRAJHR
 !               KFILE = 5 the CFNPL file is read
 !               KFILE = 6 the CFNFGI file is read
 !               KFILE = 7 the CFNANI file is read
+!               KFILE =12 the CFNBGHRSH file is read
 !               PSPVOR etc. - spectral fields
 !               LDINOR - switch for initializing the orography
 !               LDSPOR - switch indicating whether spectral orography
@@ -78,6 +79,8 @@ USE TRAJECTORY_MOD, ONLY: LTRAJHR
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !        J.Haseler     27-Feb-2007 LTRAJIO controls writes to trajectory
+!        E.Holm        13-Nov-2008 Add high resolution background=12, used
+!                                  by rdfpinc for adding increments
 !     ------------------------------------------------------------------
 #endif
 
@@ -165,6 +168,10 @@ IF(IFILE /= 1 .OR. (IFILE == 1 .AND. .NOT.LTRAJHR)) THEN
     CLFN=CFNANI
     WRITE(UNIT=NULOUT,FMT='(A,A)')&
      & ' LOW RESOLUTION AN TO BE READ FROM FILE ',CLFN  
+  ELSEIF (IFILE == 12) THEN
+    CLFN=CFNBGHRSH
+    WRITE(UNIT=NULOUT,FMT='(A,A)')&
+     & ' HIGH RES SH BG TO BE READ FROM FILE ',CLFN  
   ELSEIF (IFILE == -99) THEN
     WRITE(UNIT=NULOUT,FMT='(A,A)')&
      & ' DATA TO BE READ FROM FILE ',CLFN  
@@ -230,7 +237,7 @@ IF(IFILE /= 1 .OR. (IFILE == 1 .AND. .NOT.LTRAJHR)) THEN
     ALLOCATE(ZSPA3(NFLEVL,NSPEC2,I3D+ISPTOGP))
   ENDIF
   CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFN),CDMODE='r',KIOMASTER=1)
-  CALL SETUP_IOREQUEST(YL_IOREQUEST,'SPECTRAL_FIELDS_MOD',LDGRIB=.TRUE.,&
+  CALL SETUP_IOREQUEST(YL_IOREQUEST,'SPECTRAL_FIELDS',LDGRIB=.TRUE.,&
    & KGRIB3D=IGRIB3D(1:I3D+ISPTOGP),KGRIB2D=IGRIB2D(1:I2D),&
    & LDINTERP=LLINCR)
   CALL IO_GET(YL_IOSTREAM,YL_IOREQUEST,PR2=PSPA2(:,1:I2D),PR3=ZSPA3,LDMISSING_3D=LLMISSING_3D)

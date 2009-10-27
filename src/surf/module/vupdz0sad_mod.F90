@@ -23,6 +23,7 @@ USE YOS_EXCS  , ONLY : JPRITBL  ,RITBL    ,RCHBA    ,RCHBB    ,&
  & RCHETB   ,RCHBHDL  ,RCDHALF  ,RCDHPI2  ,DRITBL  
 USE YOS_CST   , ONLY : RG       ,RD       ,RCPD     ,RETV  
 USE YOS_VEG   , ONLY : RVZ0M    ,RVZ0H
+USE YOS_FLAKE , ONLY : LEFLAKE
 
 !     ------------------------------------------------------------------
 
@@ -44,7 +45,7 @@ USE YOS_VEG   , ONLY : RVZ0M    ,RVZ0H
 !                                      (as used in non-linear VUPDZ0 routine)
 !    M. Janiskova          22/05/2007  clean-up of z0 initialization
 !                                      (as done in vupdz0)
-
+!    G. Balsamo            16/10/2008  lake tile
 
 !     PURPOSE
 !     -------
@@ -195,7 +196,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('VUPDZ0SAD_MOD:VUPDZ0SAD',0,ZHOOK_HANDLE)
 
-IF (KTILES .NE. 8) THEN
+IF (KTILES.LT.8) THEN
   STOP "Wrong number of tiles in VDFUPDZ0SAD"
 ENDIF
 
@@ -253,6 +254,10 @@ IF (LLINIT) THEN
     ZZ0MTI5(JL,7) = RVZ0M(KTVH(JL))
 !       - Bare soil
     ZZ0MTI5(JL,8) = RVZ0M(0)
+    IF (LEFLAKE) THEN
+!       - Preliminatry value for lakes
+      ZZ0MTI5(JL,9) = 1.E-4_JPRB
+    ENDIF
   ENDDO
 
   DO JTILE=1,KTILES
@@ -380,6 +385,15 @@ DO JL=KIDIA,KFDIA
   PZ0QTI5(JL,JTILE) = PZ0HTI5(JL,JTILE)
 ENDDO
 
+IF (LEFLAKE) THEN
+  JTILE = 9
+!   - Lake
+  DO JL=KIDIA,KFDIA
+    PZ0MTI5(JL,JTILE) = 1.E-4_JPRB
+    PZ0HTI5(JL,JTILE) = 1.E-4_JPRB
+    PZ0QTI5(JL,JTILE) = 1.E-4_JPRB
+  ENDDO
+ENDIF
 !*        7.   COMPUTE PRELIMINARY AERODYNAMIC RESISTANCE FOR COMPUTATION
 !*             OF APPARENT SURFACE HUMIDITY IN VDFSURF
 
@@ -499,6 +513,15 @@ ENDDO
 
 !*         5.    SETTING OF ROUGHNESS LENGTHS
 !                ----------------------------
+IF (LEFLAKE) THEN
+  JTILE = 9
+!   - Lake
+  DO JL=KIDIA,KFDIA  
+    PZ0QTI(JL,JTILE) = 0.0_JPRB
+    PZ0HTI(JL,JTILE) = 0.0_JPRB
+    PZ0MTI(JL,JTILE) = 0.0_JPRB
+  ENDDO
+ENDIF
 
 JTILE = 8
 !   - Bare soil
@@ -676,6 +699,10 @@ IF (LLINIT) THEN
   ENDDO
 
   DO JL=KIDIA,KFDIA
+    IF (LEFLAKE) THEN
+!       - Preliminatry value for lake
+      PZ0MTI(JL,9) = 0.0_JPRB
+    ENDIF
 !       - Bare soil
     PZ0MTI(JL,8) = 0.0_JPRB
 !       - Sheltered snow

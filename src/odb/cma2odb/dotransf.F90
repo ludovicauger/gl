@@ -45,6 +45,8 @@ if (LDfwd) then
 !-- Update (lat,lon) & statid : degrees -> radians & right shift of statid
 !   Also, get ident@hdr in place
 
+#ifndef BOM
+! degs for BoM
   do j=1,iret
     ROBHDR(j, MDBLAT) = DEG2RAD(ROBHDR(j, MDBLAT))
     ROBHDR(j, MDBLON) = DEG2RAD(ROBHDR(j, MDBLON))
@@ -55,6 +57,7 @@ if (LDfwd) then
     &ROBHDR(j, MDB_LIMB_AZIMUTH) = DEG2RAD(ROBHDR(j, MDB_LIMB_AZIMUTH))
       
   enddo
+#endif
 
   do j=1,iret
     CLstatid = stransfer(ROBHDR(j, MDBSID), CLstatid)

@@ -1,6 +1,6 @@
 MODULE ELTDIR_MOD
 CONTAINS
-SUBROUTINE ELTDIR(KM,KMLOC,KF_FS,KF_UV,KF_SCALARS,KLED2,&
+SUBROUTINE ELTDIR(KF_FS,KF_UV,KF_SCALARS,KLED2,&
  & PSPVOR,PSPDIV,PSPSCALAR,&
  & PSPSC3A,PSPSC3B,PSPSC2 , &
  & KFLDPTRUV,KFLDPTRSC,PSPMEANU,PSPMEANV)  
@@ -9,6 +9,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_DIM
+USE TPM_DISTR
 USE TPMALD_DIM
 USE PRLE2_MOD
 USE PREPSNM_MOD
@@ -76,13 +77,12 @@ USE EUPDSP_MOD
 !            01-03-14 G. Radnoti aladin version
 !     01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F. Vana + NEC 28-Apr-2009 MPI-OpenMP fix
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM), INTENT(IN)  :: KM
-INTEGER(KIND=JPIM), INTENT(IN)  :: KMLOC
 INTEGER(KIND=JPIM),INTENT(IN)   :: KF_FS,KF_UV,KF_SCALARS,KLED2
 
 REAL(KIND=JPRB)  ,OPTIONAL, INTENT(OUT) :: PSPVOR(:,:)
@@ -97,45 +97,75 @@ REAL(KIND=JPRB)    ,OPTIONAL, INTENT(OUT) :: PSPMEANU(:)
 REAL(KIND=JPRB)    ,OPTIONAL, INTENT(OUT) :: PSPMEANV(:)
 
 INTEGER(KIND=JPIM) :: IFC
+INTEGER(KIND=JPIM) :: KM
+INTEGER(KIND=JPIM) :: KMLOC
 
-REAL(KIND=JPRB) :: ZFFT(RALD%NDGLSUR,KLED2), ZVODI(RALD%NDGLSUR,MAX(4*KF_UV,1))
+REAL(KIND=JPRB) :: ZFFT(RALD%NDGLSUR,KLED2,D%NUMP), ZVODI(RALD%NDGLSUR,MAX(4*KF_UV,1),D%NUMP)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('ELTDIR_MOD:ELTDIR',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
+
+! pushed loop was inserted and split up into three parts
+! the first and third one can be parallelized
+! the second part must not be parallelized because it does include communication
+
+!$OMP PARALLEL DO PRIVATE(KMLOC,KM)
+DO KMLOC=1,D%NUMP
+  KM = D%MYMS(KMLOC)
 
 !*     1.    PREPARE WORK ARRAYS.
 !        --------------------
-IF (LHOOK) CALL DR_HOOK('ELTDIR_MOD:ELTDIR',0,ZHOOK_HANDLE)
-ZFFT=0.0_JPRB
-ZVODI=0.0_JPRB
-CALL EPRFI2(KM,KMLOC,KF_FS,ZFFT)
+
+  ZFFT(:,:,KMLOC)=0.0_JPRB
+  ZVODI(:,:,KMLOC)=0.0_JPRB
+  CALL EPRFI2(KM,KMLOC,KF_FS,ZFFT(:,:,KMLOC))
 
 !     ------------------------------------------------------------------
 
 !*     2.    DIRECT LEGENDRE TRANSFORM.
 !        --------------------------
-IFC = 2*KF_FS
-CALL ELEDIR(KM,IFC,KLED2,ZFFT)
+
+  IFC = 2*KF_FS
+  CALL ELEDIR(KM,IFC,KLED2,ZFFT(:,:,KMLOC))
+
+END DO
+!$OMP END PARALLEL DO
 
 !     ------------------------------------------------------------------
 
 !*       5.    COMPUTE VORTICITY AND DIVERGENCE.
 !              ---------------------------------
 
-IF( KF_UV > 0 ) THEN
-  CALL ELDSPC2(KM,KMLOC,KF_UV,KFLDPTRUV,ZFFT,ZVODI,PSPMEANU,PSPMEANV)
-ENDIF
+  IF( KF_UV > 0 ) THEN
+
+DO KMLOC=1,D%NUMP
+  KM = D%MYMS(KMLOC)
+
+    CALL ELDSPC2(KM,KMLOC,KF_UV,KFLDPTRUV,ZFFT(:,:,KMLOC), &
+ &   ZVODI(:,:,KMLOC),PSPMEANU,PSPMEANV)
+
+END DO
+
+  ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       6.    UPDATE SPECTRAL ARRAYS.
 !              -----------------------
-CALL EUPDSP(KM,KF_UV,KF_SCALARS,ZFFT,ZVODI, &
- & PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2 ,KFLDPTRUV,KFLDPTRSC)  
-IF (LHOOK) CALL DR_HOOK('ELTDIR_MOD:ELTDIR',1,ZHOOK_HANDLE)
 
+!$OMP PARALLEL DO PRIVATE(KMLOC,KM)
+DO KMLOC=1,D%NUMP
+  KM = D%MYMS(KMLOC)
+
+  CALL EUPDSP(KM,KF_UV,KF_SCALARS,ZFFT(:,:,KMLOC),ZVODI(:,:,KMLOC), &
+ & PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2 ,KFLDPTRUV,KFLDPTRSC)  
+
+END DO
+!$OMP END PARALLEL DO
+
+IF (LHOOK) CALL DR_HOOK('ELTDIR_MOD:ELTDIR',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 END SUBROUTINE ELTDIR
 END MODULE ELTDIR_MOD
-

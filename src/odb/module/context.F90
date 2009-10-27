@@ -1,7 +1,7 @@
 MODULE context
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
+USE YOMDB, ONLY     : JPMAX_AUX_CASES
 USE odbshared, only : dbnamelen, maxvarlen
 
 implicit none
@@ -31,7 +31,11 @@ INTEGER(KIND=JPIM), parameter :: JPCASE_ROBSU   =  6
 
 INTEGER(KIND=JPIM), parameter :: JPCASE_ROBDDR  =  7
 
-INTEGER(KIND=JPIM), parameter :: JPMAXCASE = 7
+!-- To address increased need of *simultaneous* ROB-arrays
+!   Covers ROBAUX1, ROBAUX2, ..., ROBAUX5
+INTEGER(KIND=JPIM), parameter :: JPCASE_ROBAUX(JPMAX_AUX_CASES) = (/8, 9, 10, 11, 12/)
+
+INTEGER(KIND=JPIM), parameter :: JPMAXCASE = 7 + JPMAX_AUX_CASES
 
 INTEGER(KIND=JPIM), parameter :: JP_TSTAMP_ADDVIEW = 1
 INTEGER(KIND=JPIM), parameter :: JP_TSTAMP_SELECT  = 2
@@ -110,14 +114,19 @@ FUNCTION case2str(icase) RESULT(str)
 implicit none
 INTEGER(KIND=JPIM), intent(in) :: icase
 character(len=STR7) str
-character(len=STR7), save :: names(JPMAXCASE) = (/ &
+character(len=STR7), parameter :: names(JPMAXCASE) = (/ &
    'ROBHDR ', &
    'ROBODY ', &
    'SATHDR ', &
    'SATBODY', &
    'SATPRED', &
    'ROBSU  ', &
-   'ROBDDR ' /)
+   'ROBDDR ', &
+   'ROBAUX1', &
+   'ROBAUX2', &
+   'ROBAUX3', &
+   'ROBAUX4', &
+   'ROBAUX5'  /)
 if (icase >= 1 .and. icase <= JPMAXCASE) then
   str = names(icase)
 else

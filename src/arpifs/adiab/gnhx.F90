@@ -17,7 +17,7 @@ SUBROUTINE GNHX( &
 !  - The structure of this routine must remain consistent with the
 !    one of CPG_GP.
 !  - When LRWSDLR=T, PSP, PSPL, PSPM contain log(presim) and its derivatives,
-!    where d presim/d prehyd = r**2/a**2.
+!    where d presim/d prehyd = (r**2/a**2)*(G/g).
 ! -----
 
 ! GNHX - Diagnose NHX-term
@@ -84,6 +84,7 @@ SUBROUTINE GNHX( &
 !   21-Aug-2007 K. Yessad     remove useless calculations.
 !   09-Oct-2007 J. Vivoda and K. Yessad: VFE in NH model
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (March 2009): correct false comments for LRWSDLG=T
 ! End Modifications
 !---------------------------------------------------------------------
 

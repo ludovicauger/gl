@@ -20,11 +20,12 @@ SUBROUTINE COUPLO4_GRG_INPUT( CNAME, PLOCGP, LDFIRST)
 !     2006-05-24  J. Flemming
 
  
+
   USE PARKIND1  ,ONLY : JPIM, JPRB
 
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-  USE YOMLUN   , ONLY : NULERR, NULOUT
+  USE YOMLUN   , ONLY : NULERR
 
   USE YOMGEM   , ONLY : NGPTOT, VAH, VBH    
 
@@ -34,19 +35,17 @@ SUBROUTINE COUPLO4_GRG_INPUT( CNAME, PLOCGP, LDFIRST)
 
   USE YOMGFL   , ONLY : GFL, GFLT1
  
-  USE YOMCOUPLO4, ONLY : CTM, LDIA_GRG,   LDIFFGRG
-
-  USE YOM_GRGCTM, ONLY : QLOSSRGRG,  QPROGRG , QCONCTMGRG 
+  USE YOMCOUPLO4, ONLY : CTM, LDIA_GRG
 
   USE YOMGMV   , ONLY : GMVS, YT0
 
-  USE SURFACE_FIELDS_MIX, ONLY : SD_XA, YSD_XAD,  YSD_VF, SD_VF
+  USE SURFACE_FIELDS_MIX, ONLY : SD_XA, YSD_XAD, YSD_XA, YSD_VF, SD_VF
 
   IMPLICIT NONE 
 
 !-----------------------------------------------------------------------
 
-REAL (KIND=JPRB), INTENT(IN)      :: PLOCGP(:,:,:)  
+REAL (KIND=JPRB), INTENT(IN)      :: PLOCGP(NPROMA,NFLEVG,NGPBLKS)  
 CHARACTER(LEN=128), INTENT(IN)    :: CNAME
 LOGICAL, INTENT(IN)               :: LDFIRST 
 
@@ -61,8 +60,8 @@ REAL (KIND=JPRB), ALLOCATABLE ::  ZDELP(:,:,:)  ! (NPROMA,NFLEVG+1,IBLK)
 REAL (KIND=JPRB), ALLOCATABLE ::  ZTC(:,:)  ! (NPROMA,IBLK) 
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZFACTOR
 
-!#include "gpnorm3.intfb.h"
 #include "gppre.intfb.h"
 #include "gptco3.intfb.h"
 
@@ -135,38 +134,37 @@ IF (IGRG == 0 ) THEN
 
    IEXTRA  =  IGRG + 2 *NGRG_CPLO4 
 
-!   QPROGRG(:,:,IGRG,:)=0.0_JPRB
-!   QPROGRG(:,:,IGRG,:) = PLOCGP(:,:,:) ! = chem tend, not used in grg_tendctm 
-
-!   IF (LLCUT_TOP) THEN
-!       DO JLEV = 1, ICUTTOP-1  
-!         QPROGRG(:,JLEV,IGRG,:) = QPROGRG(:,ICUTTOP,IGRG,:)  
-!       ENDDO 
-!   ENDIF 
-
 ! calculate total column of pchem field as surface flux of coupled species
 ! allocate half and full level pressures for convertions
 
- IF( LGRGSFC .AND. LDIFFGRG(IGRG) ) THEN
+ IF( YGRG_NL(IGRG)%LDIFF ) THEN
+
+  IF (.NOT. LGRGSFC) CALL ABOR1(' LGRGSFC MUST BE TRUE IF LDIFF')
 
   IF(.NOT.(ALLOCATED(ZPRESH)))ALLOCATE(ZPRESH(NPROMA,0:NFLEVG,NGPBLKS))
   IF(.NOT.(ALLOCATED(ZPRESF)))ALLOCATE(ZPRESF(NPROMA,1:NFLEVG,NGPBLKS))
   IF(.NOT.(ALLOCATED(ZDELP)))ALLOCATE(ZDELP(NPROMA,0:NFLEVG+1,NGPBLKS))
   IF(.NOT.(ALLOCATED(ZTC)))  ALLOCATE( ZTC(NPROMA,NGPBLKS))
 
+   ZPRESH(:,:,:)  = 0.0_JPRB
+   ZTC(:,:) = 0.0_JPRB
+   ZDELP(:,:,:) = 0.0_JPRB
+   ZPRESH(:,:,:) = 0.0_JPRB
+   ZPRESF(:,:,:) = 0.0_JPRB
+ 
 ! calculate p and delta p
    DO JSTGLO=1,NGPTOT,NPROMA
        ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
        ISTC=1
        IBL=(JSTGLO-1)/NPROMA+1
-       ZPRESH(:,NFLEVG,IBL)  =  EXP(GMVS(:, YT0%MSP,IBL)) 
+       ZPRESH(ISTC:ICEND,NFLEVG,IBL)  =  EXP(GMVS(ISTC:ICEND, YT0%MSP,IBL)) 
        CALL GPPRE(NPROMA,ISTC,ICEND, NFLEVG, VAH, VBH,  ZPRESH(:,:,IBL), ZPRESF(:,:,IBL))
        DO I=1, NFLEVG
          ZDELP(:,I,IBL)=  ZPRESH(:,I,IBL) -  ZPRESH(:,I-1,IBL)
        ENDDO
    ENDDO
 
-     ZTC=0.0
+     ZTC(:,:)=0.0_JPRB
 ! caluclate total col
        DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
@@ -176,51 +174,59 @@ IF (IGRG == 0 ) THEN
            & PLOCGP(:,:,IBL),ZTC(:,IBL))
        ENDDO
 
-       SD_VF(:,YSD_VF%YGRGFLX(IGRG)%MP,:) = ZTC(:,:) 
+      SD_VF(:,YSD_VF%YGRGFLX(IGRG)%MP,:) = ZTC(:,:) 
 
+  WRITE(NULERR,*) ' GRG FLUX ', IGFL_TEND, MINVAL(ZTC),MAXVAL(ZTC)
   IF((ALLOCATED(ZPRESH)))DEALLOCATE(ZPRESH)
   IF((ALLOCATED(ZPRESF)))DEALLOCATE(ZPRESF)
   IF((ALLOCATED(ZDELP)))DEALLOCATE(ZDELP)
   IF((ALLOCATED(ZTC)))  DEALLOCATE(ZTC)
 
-
- ENDIF 
-
- CASE('ifs_lchem' )
-
-   IEXTRA=   IGRG +NGRG_CPLO4 
-  
-!   QLOSSRGRG(:,:,IGRG,:) = 0.0_JPRB 
-!   QLOSSRGRG(:,:,IGRG,:) = PLOCGP(:,:,:) ! total tendency (grg_tendctm)
-  
-!   IF (LLCUT_TOP) THEN
-!       DO JLEV = 1, ICUTTOP-1  
-!           QLOSSRGRG(:,JLEV,IGRG,:) =  QLOSSRGRG(:,ICUTTOP,IGRG,:)
-!       ENDDO 
-!   ENDIF 
-
- IF(IGFL_TEND > 0 ) THEN
-! tendency total in gfl field 
-     DO JSTGLO=1,NGPTOT,NPROMA
+  IF(IGFL_TEND > 0 ) THEN 
+! tendency in in glf field to be substracted from lchem  
+!   IF (CTM /= 'MOZ' ) THEN
+      DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         ISTC=1
         IBL=(JSTGLO-1)/NPROMA+1
          DO JLEV=1,NFLEVG
           DO J=ISTC,ICEND
-!           GFL(J,JLEV,YGFLC(IGFL_TEND)%MP,IBL) = QLOSSRGRG(J,JLEV,IGRG,IBL)   
-           GFL(J,JLEV,YGFLC(IGFL_TEND)%MP,IBL) = PLOCGP(J,JLEV,IBL)
+           GFL(J,JLEV,YGFLC(IGFL_TEND)%MP,IBL) = -1.0_JPRB * PLOCGP(J,JLEV,IBL)
           ENDDO
          ENDDO
-       ENDDO
+      ENDDO
+!     ELSE
+!       GFL(:,:,YGFLC(IGFL_TEND)%MP,:) = 0.0_JPRB
+!     ENDIF
+  ENDIF 
+ ELSE
 
-!WRITE(NULOUT,'(A)') ' COUPLO4_GRG_INPUT : STATISTICS FOR ALL GFL FIELDS'
-!DO JGFL=1,YGFL%NUMFLDS
-!  IF(YGFLC(JGFL)%LGP) THEN
-!    CALL GPNORM3 (GFL,YGFL%NDIM,JGFL,YGFLC(JGFL)%CNAME)
-!  ENDIF
-!ENDDO
+  IF (LGRGSFC) SD_VF(:,YSD_VF%YGRGFLX(IGRG)%MP,:) = 0.0_JPRB
+  
+  IF(IGFL_TEND > 0 ) THEN 
+   GFL(:,:,YGFLC(IGFL_TEND)%MP,:) = 0.0_JPRB 
+  ENDIF
 
- WRITE(NULERR,*) 'TEND IN GFL', IGFL_TEND, MINVAL(PLOCGP),MAXVAL(PLOCGP)
+ ENDIF ! (ELSE LDIFF) 
+
+ CASE('ifs_lchem' )
+
+ IEXTRA=   IGRG +NGRG_CPLO4 
+  
+ IF(IGFL_TEND > 0 ) THEN 
+! tendency total in gfl field 
+     DO JSTGLO=1,NGPTOT,NPROMA
+      ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+      ISTC=1
+      IBL=(JSTGLO-1)/NPROMA+1
+      DO JLEV=1,NFLEVG
+          DO J=ISTC,ICEND
+           GFL(J,JLEV,YGFLC(IGFL_TEND)%MP,IBL) = GFL(J,JLEV,YGFLC(IGFL_TEND)%MP,IBL) + PLOCGP(J,JLEV,IBL)
+          ENDDO
+      ENDDO
+    ENDDO
+ 
+   WRITE(NULERR,*) 'TEND IN GFL', IGFL_TEND, MINVAL(PLOCGP),MAXVAL(PLOCGP)
 
   ENDIF 
 
@@ -228,16 +234,6 @@ IF (IGRG == 0 ) THEN
 
    IEXTRA=IGRG
 
-!  QCONCTMGRG(:,:,IGRG,:)=0.0_JPRB
-!  QCONCTMGRG(:,:,IGRG,:) = PLOCGP(:,:,:)
-
-!  IF (LLCUT_TOP) THEN
-!      DO JLEV = 1, ICUTTOP-1  
-!          QCONCTMGRG(:,JLEV,IGRG,:) = QCONCTMGRG(:,ICUTTOP,IGRG,:)
-!      ENDDO 
-!  ENDIF 
-
- 
  ! Initial conditions from CTM into GFL fields if not from MARS  
       IF (LDFIRST.AND.( YGRG_NL(IGRG)%NREQIN == 0 ) ) THEN
        DO JSTGLO=1,NGPTOT,NPROMA
@@ -246,13 +242,9 @@ IF (IGRG == 0 ) THEN
         IBL=(JSTGLO-1)/NPROMA+1
           DO JLEV=1,NFLEVG
            DO J=ISTC,ICEND
-! is this suficient, do we also have to set tendecies = 0 
-!           GFL(J,JLEV,YGFLC(IGFL)%MP, IBL)     = QCONCTMGRG(J,JLEV,IGRG,IBL) 
-!           GFL(J,JLEV,YGFLC(IGFL)%MP9,IBL)     = QCONCTMGRG(J,JLEV,IGRG,IBL) 
-!           GFLT1(J,JLEV,YGFLC(IGFL)%MP1,IBL)    = QCONCTMGRG(J,JLEV,IGRG,IBL)
-            GFL(J,JLEV,YGFLC(IGFL)%MP, IBL)     = PLOCGP(J,JLEV,IBL) 
-            GFL(J,JLEV,YGFLC(IGFL)%MP9,IBL)     = PLOCGP(J,JLEV,IBL) 
-            GFLT1(J,JLEV,YGFLC(IGFL)%MP1,IBL)    = PLOCGP(J,JLEV,IBL)
+           GFL(J,JLEV,YGFLC(IGFL)%MP, IBL)     = MAX(PLOCGP(J,JLEV,IBL),0.0_JPRB) 
+           GFL(J,JLEV,YGFLC(IGFL)%MP9,IBL)     = MAX(PLOCGP(J,JLEV,IBL),0.0_JPRB) 
+           GFLT1(J,JLEV,YGFLC(IGFL)%MP1,IBL)   = MAX(PLOCGP(J,JLEV,IBL),0.0_JPRB)
            ENDDO
          ENDDO
        ENDDO
@@ -262,23 +254,26 @@ IF (IGRG == 0 ) THEN
  END SELECT 
 
 ! Put into extra arrays
-  IF (YSD_XAD%NDIM >= IEXTRA .AND. LDIA_GRG )THEN 
-! additinally in extra array 
+  IF (YSD_XAD%NDIM >= IEXTRA .AND. LDIA_GRG ) THEN 
+! additionally in extra array
+   ZFACTOR= 1.0E10
+   IF (CNAME(1:9) == 'ifs_conc_' ) ZFACTOR= 1.0_JPRB
+   WRITE(NULERR,*)  CNAME, ' IN ',IEXTRA,' GRIB ',YSD_XA%YXA(IEXTRA)%IGRBCODE,' FACTOR ', ZFACTOR
    DO JSTGLO=1,NGPTOT,NPROMA
       ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
       ISTC=1
       IBL=(JSTGLO-1)/NPROMA+1
       DO JLEV=1,NFLEVG
           DO J=ISTC,ICEND
-          SD_XA(J,JLEV,IEXTRA, IBL)   =  PLOCGP (J,JLEV,IBL) 
+          SD_XA(J,JLEV,IEXTRA, IBL)   =  PLOCGP (J,JLEV,IBL) * ZFACTOR 
         ENDDO
       ENDDO
     ENDDO
-   IF (LLCUT_TOP) THEN
-       DO JLEV = 1, ICUTTOP-1  
-         SD_XA(:,JLEV,IEXTRA,:) = SD_XA(:,ICUTTOP,IEXTRA,:)
-       ENDDO 
-   ENDIF 
+!   IF (LLCUT_TOP) THEN
+!       DO JLEV = 1, ICUTTOP-1  
+!         SD_XA(:,JLEV,IEXTRA,:) = SD_XA(:,ICUTTOP,IEXTRA,:)
+!       ENDDO 
+!   ENDIF 
   ENDIF
 
 

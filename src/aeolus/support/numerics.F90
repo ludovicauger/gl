@@ -35,6 +35,8 @@ MODULE numerics
   !    23-Jan-2008 P. Poli    changed definitions of integer*8 for NEC-SX
   !                           removed missing_int1 from generic missing_int
   !                           (never called as such)
+  !    07-Oct-2008 J. de Kloe removed some unused constants that caused
+  !                           ansi warnings on SUNOS.
   !
   !---------------------------------------------------
   !  #]
@@ -469,12 +471,6 @@ CONTAINS
     integer(i8_) :: bit_pattern_PosInf_i8_hex
     integer(i8_) :: bit_pattern_NegInf_i8_hex
 
-
-    integer(i4_), parameter :: pos_nan_lower = z"7F800001"
-    integer(i4_), parameter :: pos_nan_upper = z"7FFFFFFF"
-    !integer(i4_), parameter :: neg_nan_lower = z"FF800001"
-    !integer(i4_), parameter :: neg_nan_upper = z"FFFFFFFF"
-
     ! some conversions fail
     ! when following the strict fortran95 standard (which is what newer
     ! versions of gfortran use). See the discussion at:
@@ -482,6 +478,7 @@ CONTAINS
     ! The constants are stored in 8 byte integers (or whatever the highest
     ! precision integer is on the platform), so z"FF800001" gets converted
     ! to z"FFFFFFFFFF800001" which cannot be stored anymore in a 4 byte
+    ! therefore a little trick is needed (raising the 31st bit)
 
     data pos_nan_lower_i4_hex /z"7F800001"/
     data pos_nan_upper_i4_hex /z"7FFFFFFF"/
@@ -491,6 +488,12 @@ CONTAINS
     neg_nan_lower_i4_hex = ibset(pos_nan_lower_i4_hex,31)
     neg_nan_upper_i4_hex = ibset(pos_nan_upper_i4_hex,31)
 
+    ! remark: the next data statements give some ANSI warnings on SUNOS
+    ! complaining about a type mismatch
+    ! I have no idea how to solve them, since giving the type i8_ to
+    ! this hexadecimal constant seems impossible to do in a portable way.
+    ! However, since this code is accepted by, and runs on all compilers I
+    ! know of, it seems no problem. JK. 07-Oct-2008
     data pos_nan_lower_i8_hex /z"7FF0000000000001"/
     data pos_nan_upper_i8_hex /z"7FFFFFFFFFFFFFFF"/
     !data neg_nan_lower_i8_hex /z"FFF0000000000001"/

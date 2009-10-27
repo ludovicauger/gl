@@ -158,7 +158,7 @@ char * namebuff, * modebuff;
 
     strcpy(flags,"");
 
-    *unit = (fortint) NULL;
+    *unit = 0;
     *iret = 0;
 
 /*

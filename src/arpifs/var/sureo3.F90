@@ -68,6 +68,7 @@ SUBROUTINE SUREO3
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Dethof      06-Aug-2004 Introduce reo thinning
+!        R. Dragani    20 Feb 2009 Fill a SATREO3GRP_TABLE (defined in yomtvrad.F90)  
 !---------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -76,14 +77,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yom_reo3_bcor, ONLY : reo3_bc_info,o3bc_info,ch4bc_info,nbc_info, &
 &  nch4bc_info, jpmax_nam_len, jpmax_npreds
 USE yom_reo3_thin, ONLY : reo3_thin_info,o3thin_info,n_reo3_thin_info
-USE YOMTVRAD , ONLY : SATGRP_TABLE
+USE YOMTVRAD , ONLY : SATGRP_TABLE, SATREO3GRP_TABLE, NSATREO3GRP
 USE YOMCOCTP , ONLY : NSTRO3
 USE yomlun   , ONLY : nulout
 USE yomana   , ONLY : nandat
 USE YOMVAR   , ONLY : lreo3_bcor, lch4_bcor
 USE YOMOBS   , ONLY : LREO3THIN_NO_SQ
 USE GRG_PHOTOLYSIS_MIX , ONLY : FINT
-USE YOM_YGFL, ONLY : NGRG
+USE YOM_YGFL, ONLY : NGRG, NGHG
 USE YOMDB
 
 IMPLICIT NONE
@@ -110,6 +111,7 @@ LOGICAL, ALLOCATABLE, DIMENSION(:)   :: llgood_o3thin_info
 LOGICAL, ALLOCATABLE, DIMENSION(:)   :: llgood_ch4_info
 
 ! Namelist variables
+INTEGER(KIND=JPIM)           :: IRET,INFO(1), J, ILEN
 INTEGER(KIND=JPIM)           :: isensor       ! SENSOR for which bcor is valid
 INTEGER(KIND=JPIM)           :: isat_id       ! SATID for which bcor is valid
 INTEGER(KIND=JPIM)           :: ipreds        ! Number of predictors
@@ -123,6 +125,7 @@ REAL(KIND=JPRB), &
 INTEGER(KIND=JPIM)           :: ivarno        ! varno ID for which thinning is valid
 REAL(KIND=JPRB)              :: zmind         ! size of first thinning box in degrees    
 REAL(KIND=JPRB)              :: zfind         ! size of 2nd thinning box in degrees    
+REAL(KIND=JPRB)              :: ZINFO(1)
 REAL(KIND=JPRB)              :: ZHOOK_HANDLE
 !                                                for bcor
 
@@ -137,6 +140,11 @@ NAMELIST  /reo3_thin_in/  isensor,ivarno,zmind,zfind
 NAMELIST  /ch4_bcor_in/  isat_id,isensor,ivarno,ipreds,clpred_names, &
  & zpred_min,zpred_max,clbcor_inst  
 
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+END INTERFACE
+
 #include "openmp_obs.h"
 
 !========================================================
@@ -147,6 +155,54 @@ NAMELIST  /ch4_bcor_in/  isat_id,isensor,ivarno,ipreds,clpred_names, &
 !       1.1 Open file and set up
    
 IF (LHOOK) CALL DR_HOOK('SUREO3',0,ZHOOK_HANDLE)
+
+! ===========================
+!  Fill SATREO3GRP_TABLE: 
+IRET = 0
+NSATREO3GRP=0
+
+!     1.1.1 ODB is asked to deliver a unique list of
+!           satid, codetype, sensor, and retrtype for obstype=satem.
+
+CALL GSTATS(1784,0)
+CALL GETDB('GETSATID_REO3', 0, IRET, INFO, 0, ZINFO,0,&
+ & -1, -1, -1, -1, -1, -1)  
+CALL GSTATS(1784,1)
+
+
+!     1.1.2 The ROBSU-array may contain duplicates; one per PE
+!           The duplicates are removed in this loop.
+ILEN=0
+IF(IRET > 0) ILEN=1
+DO J=2,IRET
+    IF(ROBSU(J,MDB_SATID_AT_SAT) /= ROBSU(ILEN,MDB_SATID_AT_SAT) .OR. &
+       & ROBSU(J,MDBSSIA)        /= ROBSU(ILEN,MDBSSIA) .OR. &
+       & ROBSU(J,MDB_RETRTYPE_AT_HDR) /= ROBSU(ILEN,MDB_RETRTYPE_AT_HDR)) THEN
+      ILEN=ILEN+1
+      ROBSU(ILEN,MDB_SATID_AT_SAT)=ROBSU(J,MDB_SATID_AT_SAT)
+      ROBSU(ILEN,MDB_RETRTYPE_AT_HDR)    =ROBSU(J,MDB_RETRTYPE_AT_HDR)
+      ROBSU(ILEN,MDBSSIA)         =ROBSU(J,MDBSSIA)
+      ROBSU(ILEN,MDBRO3PT)        =ROBSU(J,MDBRO3PT) 
+    ENDIF
+ENDDO
+NSATREO3GRP=ILEN
+
+ALLOCATE(SATREO3GRP_TABLE(NSATREO3GRP))
+
+do j=1,NSATREO3GRP
+   SATREO3GRP_TABLE(J)%retrtype = ROBSU(j,MDB_RETRTYPE_AT_HDR)
+   SATREO3GRP_TABLE(J)%prodtype = ROBSU(j,MDBRO3PT)
+   SATREO3GRP_TABLE(J)%bufrid   = ROBSU(j,MDB_SATID_AT_SAT) 
+   SATREO3GRP_TABLE(J)%sensor   = ROBSU(j,MDBSSIA)
+   SATREO3GRP_TABLE(J)%satgroup = j
+enddo
+
+CALL GSTATS(1784,0)
+CALL PUTDB('GETSATID_REO3', 0, IRET, INFO, 0, ZINFO, 0)
+CALL GSTATS(1784,1)
+
+! ===========================
+
 IF(.NOT. lreo3_bcor) THEN
   WRITE(nulout,*) 'INFO SUREO3: No bias correction for REO3.'
   nbc_info = 0
@@ -417,11 +473,13 @@ IF (NGRG > 0) THEN
 ENDIF
 
 
-!*      4.  READ file with reo3 bias correction information
-!       ---------------------------------------------------
+!*      4.  READ file with reo3 bias correction information for methane
+!       ---------------------------------------------------------------
 
 !       4.1 Open file and set up
    
+IF (NGHG > 0) THEN
+
 IF(.NOT. lch4_bcor) THEN
   WRITE(nulout,*) 'INFO SUREO3: No bias correction for CH4.'
   nch4bc_info = 0
@@ -577,6 +635,7 @@ ENDDO
 
 3 CONTINUE
 
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUREO3',1,ZHOOK_HANDLE)
 

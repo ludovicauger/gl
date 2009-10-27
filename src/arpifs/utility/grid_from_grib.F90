@@ -30,7 +30,6 @@ SUBROUTINE GRID_FROM_GRIB(YD_GRIB_HEAD,KLATS,KLONS,PLATS,KGP,KMAXLAT)
 !-----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
-USE PARKIND2, ONLY: JPRH
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE GRIB_HEADER_MIX
 
@@ -49,7 +48,14 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KGP
 
 INTEGER(KIND=JPIM) :: jlat
 REAL(KIND=JPRB), ALLOCATABLE :: zpl(:),zwe(:)
-REAL(KIND=JPRH), ALLOCATABLE :: zdd(:)
+REAL(KIND=JPRB), ALLOCATABLE :: zdd(:)
+
+! -- ky: for call to SUGAWA --------------
+INTEGER(KIND=JPIM) :: IDGLG,ISTART,IK,IODD,JN
+REAL(KIND=JPRB),ALLOCATABLE :: ZFN(:,:), ZFNLAT(:)
+REAL(KIND=JPRB) :: ZFNN
+! ----------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -102,9 +108,48 @@ ALLOCATE(zpl(klats))
 ALLOCATE(zdd(klats))
 ALLOCATE(zwe(klats))
 
-CALL SUGAWA(klats,zpl,zdd,zwe)
+! ky: Calls a version of SUGAW which should be the mirror of the
+!     current version of tfl/module/sugaw_mod.F90.
+!     We can probably call tfl/module/sugaw_mod.F90 there
+!     but this must be checked (modification planned after CY36).
+
+! * preliminary calculations to compute input quantity ZFNLAT
+!   (k.y.: coded after what I found in tfl/module/suleg_mod.F90).
+IDGLG=KLATS
+ISTART=1
+ALLOCATE(ZFN(0:IDGLG,0:IDGLG))
+ALLOCATE(ZFNLAT(0:IDGLG/2))
+! Belousov, Swarztrauber use ZFN(0,0)=SQRT(2._JPRB)
+! IFS normalisation chosen to be 0.5*Integral(Pnm**2) = 1
+ZFN(0,0)=2._JPRB
+DO JN=ISTART,IDGLG
+  ZFNN=ZFN(0,0)
+  DO JLAT=1,JN
+    ZFNN=ZFNN*SQRT(1._JPRB-0.25_JPRB/REAL(JLAT**2,JPRB))
+  ENDDO
+  IODD=MOD(JN,2)
+  ZFN(JN,JN)=ZFNN
+  DO JLAT=2,JN-IODD,2
+    ZFN(JN,JN-JLAT)=ZFN(JN,JN-JLAT+2) &
+     & *REAL((JLAT-1)*(2*JN-JLAT+2),JPRB)/REAL(JLAT*(2*JN-JLAT+1),JPRB)
+  ENDDO
+ENDDO
+IODD=MOD(IDGLG,2)
+IK=IODD
+DO JLAT=IODD,IDGLG,2
+  ZFNLAT(IK)=ZFN(IDGLG,JLAT)
+  IK=IK+1
+ENDDO
+
+! * call to SUGAWA:
+CALL SUGAWA(klats,ZFNLAT,zpl,zdd,zwe)
+
+! * deallocations:
+DEALLOCATE(ZFN)
+DEALLOCATE(ZFNLAT)
+
 DO jlat=1,klats
-  plats(jlat)=ASIN( REAL(zdd(jlat),JPRB) )
+  plats(jlat)=ASIN(zdd(jlat))
 ENDDO
 
 DEALLOCATE(zpl)

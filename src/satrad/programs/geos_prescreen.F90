@@ -172,6 +172,7 @@ CHARACTER*80 CVAL(KVALS)
 INTEGER(KIND=JPIM), PARAMETER :: FirstRec = 0
 INTEGER(KIND=JPIM), PARAMETER :: Highest = 1
 INTEGER(KIND=JPIM), PARAMETER :: Lowest = 2
+INTEGER(KIND=JPIM), PARAMETER :: NoSat = 3
 
 CHARACTER(LEN=80)  :: bufr_input,bufr_output    ! input/output files
 
@@ -247,6 +248,7 @@ IF (ierr /= 0) THEN
 ENDIF
 
 ALLOCATE(RankMethod(nsat),STAT=ierr)
+RankMethod=NoSat
 
 IF (ierr /= 0) THEN
   CALL ABOR1('GEOS_PRESCREEN: Error allocating fields ')
@@ -586,6 +588,8 @@ ENDIF
 DO isat=1,nsat
   boxindex(:,:) = -1
   SELECT CASE(RankMethod(isat))
+  CASE(NoSat)
+    boxrank(:,:) = 0
   CASE(FirstRec)
     boxrank(:,:) = 0
   CASE(Highest)

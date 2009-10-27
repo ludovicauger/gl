@@ -1,8 +1,8 @@
 FUNCTION FCGENERALIZED_GAMMA(PX)  
 
 !****  *FCGENERALIZED_GAMMA * -  Gamma  function
-!
-!
+
+
 !    PURPOSE
 !    -------
 !       The purpose of this function is to compute the Generalized gamma
@@ -11,23 +11,23 @@ FUNCTION FCGENERALIZED_GAMMA(PX)
 
 !**  METHOD
 !    ------
-!
+
 !    EXTERNAL
 !    --------
 !      NONE
-!
+
 !    IMPLICIT ARGUMENTS
 !    ------------------
 !      None
-!
+
 !    REFERENCE
 !    ---------
 !      Press, Teukolsky, Vetterling and Flannery: Numerical Recipes, 206-207
-!
+
 !    AUTHOR
 !    ------
 !      Jean-Pierre Pinty *LA/OMP*
-!
+
 !    MODIFICATIONS
 !    -------------
 !      Original     7/11/95

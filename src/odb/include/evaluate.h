@@ -4,6 +4,7 @@
 /* evaluate.h */
 
 #include "alloc.h"
+#include "symtab.h"
 
 typedef enum {
   EMPTY = -255, INCR = -1, DECR = -2  /* not supported */
@@ -60,18 +61,6 @@ typedef struct _thsafe_parse_t {
   FprintF(StderR,"***Error#%d: ",fatal); FprintF(StderR,s,arg1,arg2,arg3); \
   FprintF(StderR," (%s:%d)\n",__FILE__,__LINE__); \
   if (fatal > 0) { RAISE(SIGABRT); } else { rc = fatal; goto finish; } }
-
-/* from symtab.c */
-
-extern void initsym();
-extern double *putsym(const char *s, double value);
-extern double *putsymvec(const char *s, double value, double *vec, int nvec);
-extern double  getsym(const char *s, Bool *on_error);
-extern double *getsymaddr(const char *s);
-extern double *getsymvec(const char *s, int *nvec);
-extern void printsym(void *fp, int it);
-extern double delsym(const char *s, int it);
-extern void delallsym();
 
 /* from funcs.c */
 

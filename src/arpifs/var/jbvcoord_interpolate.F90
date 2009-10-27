@@ -1,6 +1,4 @@
-SUBROUTINE JBVCOORD_INTERPOLATE (CDCONF,KNUMB,KSTGLO,&
- & PVORT0,PDIVT0,PHGTT0,PQT0,PO3T0,PSPT0,&
- & PVORT1,PDIVT1,PHGTT1,PQT1,PO3T1,PSPT1)  
+SUBROUTINE JBVCOORD_INTERPOLATE (CDCONF,KNUMB,KSTGLO,PGP3JB,PGP2JB)
 
 !      JBVCOORD_INTERPOLATE - Interpolation to and from Jb vertical levels
 
@@ -13,19 +11,9 @@ SUBROUTINE JBVCOORD_INTERPOLATE (CDCONF,KNUMB,KSTGLO,&
 !               are performed (used in message passing version)
 !       KSTGLO - global offset
 
-!     Input:
-!       PVORT0 - vorticity
-!       PDIVT0 - divergence
-!       PHGT0  - temperature
-!       PQT0   - specific humidity
-!       PO3T0  - ozone
-
-!     Output:
-!       PVORT1 - vorticity
-!       PDIVT1 - divergence
-!       PHGT1  - temperature
-!       PQT1   - specific humidity
-!       PO3T1  - ozone
+!     Input/output:
+!       PGP3JB - 3d gridpoint fields (=transform of SPA3JB)
+!       PGP2JB - 2d gridpoint fields (=transform of SPA2JB)
 
 !     Author:  M. Fisher    *ECMWF*
 !     -------
@@ -35,13 +23,15 @@ SUBROUTINE JBVCOORD_INTERPOLATE (CDCONF,KNUMB,KSTGLO,&
 !     ORIGINAL 2000-03-09.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        E.Holm        20-Oct-2005 Simplify call using same variables in/out
+!                                  and introduce PGP3JB and PGP2JB
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMFCEB  , ONLY : GPBUF_JBVCOORD
-USE YOM_YGFL , ONLY : YO3
+USE YOMCVA  , ONLY : NVA3D, NVA2D
 
 !     ------------------------------------------------------------------
 
@@ -50,23 +40,13 @@ IMPLICIT NONE
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PHGTT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3T0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVORT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIVT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHGTT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO3T1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPT1(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP3JB(NPROMA,NFLEVG,NVA3D)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP2JB(NPROMA,NVA2D)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IEND, IENDC, IPCT, IST, ISTC, IDIRECTION
-REAL(KIND=JPRB) :: Z_LEVEL(NPROMA,NFLEVG,2)
+INTEGER(KIND=JPIM) :: JFLD, IST, ISTC, IEND, IENDC, IPCT, IDIRECTION
+REAL(KIND=JPRB) :: ZINTER(NPROMA,NFLEVG), Z_LEVEL(NPROMA,NFLEVG,2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -98,19 +78,12 @@ IPCT  = 1
 
 CALL SC2RDG(GPBUF_JBVCOORD,IPCT,KSTGLO,ISTC,IENDC,Z_LEVEL)
 
-!       Interpolate
+!       Interpolate all fields in PGP3JB
 
-CALL TE_INTERP (PVORT0,PVORT1)
-CALL TE_INTERP (PDIVT0,PDIVT1)
-CALL TE_INTERP (PHGTT0,PHGTT1)
-
-! == this part must probably be updated with a loop on 'jgfl' ==
-! == quid in a dry model ??? ===================================
-CALL TE_INTERP (PQT0  ,PQT1  )
-IF (YO3%LSP) CALL TE_INTERP (PO3T0,PO3T1)
-! ==============================================================
-
-PSPT1(IST:IEND) = PSPT0(IST:IEND)
+DO JFLD = 1, NVA3D
+  CALL TE_INTERP (PGP3JB(:,:,JFLD),ZINTER)
+  PGP3JB(:,:,JFLD)=ZINTER(:,:)
+ENDDO
 
 IF (LHOOK) CALL DR_HOOK('JBVCOORD_INTERPOLATE',1,ZHOOK_HANDLE)
 

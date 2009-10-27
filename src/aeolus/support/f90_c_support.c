@@ -4,12 +4,15 @@
    ---------------------------------------------
    this is a small collection of wrappers to the
    standard c library to get access to functions
-    that are normally not available for fortran90
+   that are normally not available for fortran90
 
    Modifications:
      27-Oct-2005 J. de Kloe added this module to the L2BP (copy from genscat)
      03-Apr-2006 J. de Kloe added wrapper for gethostname and get_pid
      27-Jul-2006 J. de Kloe added wrapper for remove()
+     08-Jan-2009 J. de Kloe added is_dir() function
+     23-Jan-2009 J. de Kloe added system_c4/c8 function
+     27-Feb-2009 J. de Kloe small bugfix in is_dir() function
    ---------------------------------------------
 */
 /* #] */
@@ -200,6 +203,32 @@ int get_stat_result_c8_(char *name,         /* input: filename */
 }
 /* #] */
 
+int is_dir_c4_(char *name,                  /* input: filename */
+               long len_name)               /* hidden input: length filename */
+/* #[ request stat to see if name is a directory */
+{
+  long stat_result[13];
+  int err, flag;
+
+  err = get_stat_result_c4_(name, stat_result, len_name) ;
+  if (err < 0) return err;
+
+  flag = S_ISDIR(stat_result[2]);
+  return flag;
+}
+/* #] */
+
+int is_dir_c8_(char *name,                  /* input: filename */
+               long len_name)               /* hidden input: length filename */
+/* #[ wrapper to the is_dir_c4_ function */
+{
+/* a one-liner calling the above routine, needed to be able to
+   have two Fortran90 interfaces to basically the same piece of c-code,
+   needed to cope with sizeof(long)=4 and sizeof(long)=8 */
+  return is_dir_c4_(name,len_name);
+}
+/* #] */
+
 int gethostname_c4_(char *hostname, long len_hostname)
 /* #[ request the hostname */
 {
@@ -234,6 +263,7 @@ int get_pid_c8_()
 
 /* see for details:
    http://www.opengroup.org/onlinepubs/009695399/functions/remove.html
+   or "man 3 remove"
 */
 int remove_file_c4_(char *filename, long len_filename)
 /* #[ wrapper to the remove function */
@@ -269,5 +299,48 @@ int remove_file_c8_(char *filename, long len_filename)
    have two Fortran90 interfaces to basically the same piece of c-code,
    needed to cope with sizeof(long)=4 and sizeof(long)=8 */
   return remove_file_c4_(filename, len_filename);
+}
+/* #] */
+
+/* see for details:
+http://www.opengroup.org/onlinepubs/009695399/functions/system.html
+   or "man 3 system"
+*/
+int system_c4_(char *command, long len_command)
+/* #[ wrapper to the system function */
+{
+#define COMMANDBUFFLEN 257
+  char commandbuff[COMMANDBUFFLEN];
+  char *cmd;
+
+  /* Put the character strings into buffers and ensure that there is a
+     null terminator. The filename string has 256 elements (0..255) so
+     in case this name is full upto the right end with characters 
+     we need a 257 th element (with index 256) to put the \0 in.   */
+  strncpy( commandbuff, command, COMMANDBUFFLEN - 1);
+  if (len_command >= COMMANDBUFFLEN) { return -1; }
+  commandbuff[COMMANDBUFFLEN-1] = '\0';
+
+  /* convert fortran to c string : command */
+  cmd = string_f90_to_c(commandbuff);
+  if(cmd == (char*)0 ) 
+    { 
+      printf("string_f90_to_c returned with an error\n"); 
+      return -1;
+    }
+
+  return system(cmd);
+  /* return value will be -1 if the fork failed, 
+     or the return status of the command otherwise */
+}
+/* #] */
+
+int system_c8_(char *command, long len_command)
+/* #[ wrapper to the system function */
+{
+/* a one-liner calling the above routine, needed to be able to
+   have two Fortran90 interfaces to basically the same piece of c-code,
+   needed to cope with sizeof(long)=4 and sizeof(long)=8 */
+  return system_c4_(command, len_command);
 }
 /* #] */

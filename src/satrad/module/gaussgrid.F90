@@ -4,6 +4,7 @@
 ! BUFR grid pre-screening (but completely independent of that).
 
 ! 01-Aug-2007  Alan Geer   First version, for BUFR grid pre-screening
+! 11-Jul-2008  Alan Geer   Superobbing version
 
 !--------------------------------------------------------------------------
 
@@ -18,16 +19,27 @@ TYPE YGRID  ! Information on the gaussian grid layout
   INTEGER (KIND=JPIM) :: INLATS, INPTS
   INTEGER (KIND=JPIM), POINTER :: INLONS(:)
   REAL    (KIND=JPRB), POINTER :: ZLAT(:)
+  REAL    (KIND=JPRB), POINTER :: ZDLON(:)
+  REAL    (KIND=JPRB), POINTER :: ZFIRSTLON(:)
 END TYPE
+
+REAL (KIND=JPRB), ALLOCATABLE, PRIVATE :: MZDLAT(:)
 
 CONTAINS
 
 !--------------------------------------------------------------------------
 ! Determine the gaussian grid parameters. This relies on functions from 
 ! EMOSLIB.
+!
+! It is also possible to subsample the gaussian grid, keeping only every 
+! every Nthlat and Mth lon point 
    
 ! Inputs
 !   KTRUNC  - spectral truncation number, e.g. 799
+
+! Optional inputs
+!   KLATTHIN       - keep only every Nth latitude pt on the gaussian grid
+!   KLONTHIN       - keep only every Mth longitude pt on the gaussian grid
 
 ! Outputs
 !   YD_GRID - parameters of gaussian grid
@@ -36,9 +48,10 @@ CONTAINS
 ! end of play by calling ENDGRID
 !--------------------------------------------------------------------------
 
-SUBROUTINE GETGRID( KTRUNC, YD_GRID)
+SUBROUTINE GETGRID( KTRUNC, YD_GRID, KLATTHIN, KLONTHIN)
 
 INTEGER(KIND=JPIM), INTENT(IN)  :: KTRUNC 
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KLATTHIN, KLONTHIN 
 TYPE(YGRID),        INTENT(OUT) :: YD_GRID
 
 ! Interface to EMOSLIB function for generating gaussian grids
@@ -46,6 +59,7 @@ TYPE(YGRID),        INTENT(OUT) :: YD_GRID
 ! as the truncation - this should be lots more than needed.
 INTEGER(KIND=JPIM), EXTERNAL :: HSP2GG   
 INTEGER(KIND=JPIM)           :: IGAUSS, IPTS((KTRUNC+1)*2), ISIZE, IRET
+INTEGER(KIND=JPIM)           :: ISTAGGER, I, J, ILATTHIN
 REAL(KIND=JPRB)              :: ZLATS((KTRUNC+1)*2)
 
 ! Generate the appropriate gaussian grid
@@ -73,15 +87,50 @@ IF ( (IRET /= 0) .OR. (MINVAL(ZLATS(1:IGAUSS*2)) < -90.0_JPRB) .OR. &
 
 ENDIF
 
+IF (PRESENT(KLATTHIN)) THEN
+  ILATTHIN = KLATTHIN 
+ELSE 
+  ILATTHIN = 1 
+ENDIF
+
 ! Number of latitudes
-YD_GRID%INLATS = IGAUSS*2  
+YD_GRID%INLATS = IGAUSS * 2 / ILATTHIN 
 
 ! Allocate storage
-ALLOCATE( YD_GRID%ZLAT( YD_GRID%INLATS), YD_GRID%INLONS( YD_GRID%INLATS) )
+ALLOCATE( YD_GRID%ZLAT( YD_GRID%INLATS), YD_GRID%INLONS( YD_GRID%INLATS), &
+  YD_GRID%ZFIRSTLON( YD_GRID%INLATS), YD_GRID%ZDLON( YD_GRID%INLATS) ,    &
+  MZDLAT(YD_GRID%INLATS) )
 
-YD_GRID%INPTS     = ISIZE                   ! Total number of points in grid
-YD_GRID%INLONS(:) = IPTS(1:YD_GRID%INLATS)  ! Number of lon points at each lat
-YD_GRID%ZLAT(:)   = ZLATS(1:YD_GRID%INLATS) ! Latitude in degrees
+IF ( .NOT. PRESENT(KLONTHIN) ) THEN 
+
+  ! Normal gaussian grid
+  YD_GRID%INPTS     = ISIZE                   ! Total number of points in grid
+  YD_GRID%INLONS(:) = IPTS(1:YD_GRID%INLATS)  ! Number of lon points at each lat
+  YD_GRID%ZLAT(:)   = ZLATS(1:YD_GRID%INLATS) ! Latitude in degrees
+  YD_GRID%ZFIRSTLON(:) = 0.0_JPRB             ! First longitude is always 0W
+  YD_GRID%ZDLON(:)  = 360.0_JPRB / YD_GRID%INLONS(1:YD_GRID%INLATS)           
+
+ELSE
+
+  IF ( KLONTHIN < 0 ) THEN
+    ISTAGGER = 1 
+  ELSE 
+    ISTAGGER = 0
+  ENDIF
+
+  ! Store a sub-sampled gaussian grid
+  DO I = 1, IGAUSS * 2, ILATTHIN
+    J = 1 + (I - 1)/ ILATTHIN
+    YD_GRID%ZLAT(J)      = ZLATS(I) ! Latitude in degrees
+    YD_GRID%ZDLON(J)     = ABS(KLONTHIN) * 360.0_JPRB / IPTS(I)   
+    YD_GRID%INLONS(J)    = IPTS(I) / ABS(KLONTHIN) ! Reduced number of longitudes
+    YD_GRID%ZFIRSTLON(J) = 0.0_JPRB + &
+      & ISTAGGER * MOD (J, ABS(KLONTHIN)) * 360.0_JPRB / IPTS(I)
+  ENDDO
+
+  YD_GRID%INPTS = SUM(YD_GRID%INLONS)
+
+ENDIF
 
 END SUBROUTINE
 
@@ -96,7 +145,8 @@ SUBROUTINE ENDGRID( YD_GRID)
 TYPE(YGRID), INTENT(INOUT) :: YD_GRID
 
 ! Deallocate storage
-DEALLOCATE(YD_GRID%ZLAT, YD_GRID%INLONS)
+DEALLOCATE(YD_GRID%ZLAT, YD_GRID%ZFIRSTLON, YD_GRID%ZDLON, &
+  & YD_GRID%INLONS, MZDLAT )
 
 END SUBROUTINE
 
@@ -118,8 +168,7 @@ TYPE(YGRID), INTENT (IN) :: YD_GRID
 REAL    (KIND=JPRB) :: GAUSSLON
 INTEGER (KIND=JPIM), INTENT(IN) :: KLAT, KLON
 
-!
-GAUSSLON = 360.0_JPRB*(KLON-1)/YD_GRID%INLONS(KLAT)
+GAUSSLON = YD_GRID%ZFIRSTLON(KLAT) + (KLON-1) * YD_GRID%ZDLON(KLAT)
 
 END FUNCTION
 
@@ -169,21 +218,17 @@ TYPE(YGRID),        INTENT(IN)  :: YD_GRID
 REAL(KIND=JPRB),    INTENT(IN)  :: PLAT, PLON
 INTEGER(KIND=JPIM), INTENT(OUT) :: KGRIB_LAT, KGRIB_LON
 
-REAL    (KIND=JPRB), ALLOCATABLE :: ZDLAT(:)
 INTEGER (KIND=JPIM) :: IMINLOC_RET(1)
-REAL    (KIND=JPRB) :: ZDLON
 
 ! Find nearest latitude 
-ALLOCATE( ZDLAT(YD_GRID%INLATS) )
-ZDLAT(:) = ABS(PLAT - YD_GRID%ZLAT(:))
-IMINLOC_RET = MINLOC(ZDLAT(:))
+MZDLAT(:) = ABS(PLAT - YD_GRID%ZLAT(:))
+IMINLOC_RET = MINLOC(MZDLAT(:))
 KGRIB_LAT = IMINLOC_RET(1) !* minloc annoyingly returns an array
-DEALLOCATE( ZDLAT)
 
 ! Find nearest longitude, assuming equally spaced points starting at 0W
 ! The modulo gathers together points closest to the 0 longitude point.
-ZDLON = 360.0_JPRB / YD_GRID%INLONS(KGRIB_LAT)
-KGRIB_LON = 1 + MOD( NINT( PLON / ZDLON), YD_GRID%INLONS(KGRIB_LAT) )
+KGRIB_LON = 1 + MOD( NINT( ( PLON - YD_GRID%ZFIRSTLON(KGRIB_LAT) ) / &
+ & YD_GRID%ZDLON(KGRIB_LAT)), YD_GRID%INLONS(KGRIB_LAT) )
 
 END SUBROUTINE
 

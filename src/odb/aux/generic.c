@@ -11,6 +11,8 @@
 #include "magicwords.h"
 #include "bits.h"
 #include "idx.h"
+#include <sys/types.h>
+#include <sys/stat.h>
 
 static const int def_maxhandle = 10; /* As in module/odbshared.F90 */
 static int maxhandle = 0;     /* Actual max no. of handles; increase/decrease via export ODB_MAXHANDLE */
@@ -69,8 +71,9 @@ ODBc_get_free_handles(int *Maxhandle)
 
 
 PUBLIC int 
-ODBc_open(const char *dbname, const char *mode, int *npools, int *ntables)
+ODBc_open(const char *dbname, const char *mode, int *npools, int *ntables, const char *poolmask)
 {
+  Bool on_error = false;
   int handle = -1;
   DRHOOK_START(ODBc_open);
   if (dbname) {
@@ -83,7 +86,7 @@ ODBc_open(const char *dbname, const char *mode, int *npools, int *ntables)
     char *datapath_dbname = NULL;
     char *idxpath_dbname = NULL;
     char *env;
-    Boolean first_time = false;
+    Bool first_time = false;
     
     if (!free_handles) {
       env = getenv("ODB_MAXHANDLE");
@@ -97,7 +100,7 @@ ODBc_open(const char *dbname, const char *mode, int *npools, int *ntables)
 	iostuff_debug = false;
       }
 
-      env = STRDUP("ODB_IO_METHOD=5"); /* Remains allocated ; cannot be free'd */
+      env = STRDUP("ODB_IO_METHOD=5"); /* Remains allocated ; cannot be free'd due to putenv() below */
       putenv(env);
       first_time = true;
     }
@@ -123,27 +126,73 @@ ODBc_open(const char *dbname, const char *mode, int *npools, int *ntables)
 
     { /* Check if database name contains an '/' */
       char *pdot = NULL;
+      char *slash = NULL;
       char *p = STRDUP(dbname);
-      char *slash = strrchr(p, '/');
+      char *pdollar = strchr(p, '$');
+
+      if (pdollar) {
+	/* Resolve possible environment variable(s) in the "dbname" i.e. "p" */
+	char *tmp = IOresolve_env(p);
+	FREE(p);
+	p = tmp;
+      }
+
+      if (strequ(p,".")) {
+	/* "dbname" points to the current directory ? */
+	char curpath[4096];
+	FREE(p);
+	p = STRDUP(getcwd(curpath, sizeof(curpath)));
+      }
+
+      {
+	/* If last char(s) is/are '/', remove it/them from "dbname" i.e. "p" */
+	int len = STRLEN(p);
+	while (len >= 0 && p[len-1] == '/') {
+	  p[len-1] = '\0';
+	  --len;
+	}
+      }
+
+      {
+	/* Is "dbname" i.e. "p" a (schema-)file or a directory ? */
+	struct stat buf;
+	int exist = (stat(p, &buf) == -1) ? 0 : 1;
+	Bool is_dir = (exist && S_ISDIR(buf.st_mode)) ? true : false;
+	if (is_dir) {
+	  /* Directory --> Append <db>.sch to "p" */
+	  int len;
+	  char *tmp = STRDUP(p);
+	  char *db = NULL;
+	  const char suffix[] = ".sch";
+	  slash = strrchr(tmp, '/');
+	  if (slash) {
+	    db = STRDUP(slash+1);
+	  }
+	  else {
+	    db = STRDUP(tmp);
+	  }
+	  pdot = strchr(db, '.');
+	  if (pdot) *pdot = '\0';
+	  len = STRLEN(tmp) + 1 + STRLEN(db) + STRLEN(suffix) + 1;
+	  FREE(p);
+	  ALLOC(p, len);
+	  snprintf(p, len, "%s/%s%s", tmp, db, suffix);
+	  FREE(tmp);
+	} /* if (is_dir) */
+      }
+
+      slash = strrchr(p, '/');
       if (slash) {
 	*slash = '\0';
 	p_dbname = STRDUP(slash+1);
 	pdot = strchr(p_dbname, '.');
 	if (pdot) *pdot = '\0';
-	{ 
-	  char *pdollar = strchr(p, '$');
-	  if (pdollar) {
-	    char *tmp = IOresolve_env(p);
-	    FREE(p);
-	    p = tmp;
-	  }
-	}
 	srcpath_dbname = STRDUP(p); 
 	datapath_dbname = STRDUP(p); 
 	idxpath_dbname = STRDUP(p);
       }
       else {
-	char *pdot = strchr(p, '.');
+	pdot = strchr(p, '.');
 	if (pdot) *pdot = '\0';
 	p_dbname = STRDUP(p);
       }
@@ -180,7 +229,17 @@ ODBc_open(const char *dbname, const char *mode, int *npools, int *ntables)
 
       /* Let poolmasking know what's the maxhandle */
       codb_alloc_poolmask_(&maxhandle);
-    }
+    } /* if (first_time) */
+
+    if (poolmask) { /* Set poolmask explicitly for this database */
+      char *env = NULL;
+      const char str[] = "ODB_PERMANENT_POOLMASK";
+      int len = STRLEN(str) + 1 + STRLEN(p_dbname) + 1 + STRLEN(poolmask) + 1;
+      ALLOC(env,len);
+      snprintf(env, len, "%s_%s=%s", str, p_dbname, poolmask);
+      putenv(env);
+      /* FREE(env); (cannot be freed due to putenv()) */ 
+    } /* if (poolmask) */
 
     ph->tblname = NULL;
 
@@ -220,6 +279,57 @@ ODBc_open(const char *dbname, const char *mode, int *npools, int *ntables)
       }
       cma_close_(&iounit, &iret);
     }
+
+    { /* Check whether $ODB_SRCPATH_<dbname>/dca -directory exists;
+	 if not, try to run "dcagen"-tool from within this code ;
+         Note: the srcpath must be writable by you !! */
+      if (access(ph->srcpath, W_OK | R_OK | X_OK) == 0) {
+	struct stat buf;
+	int exist;
+	Bool is_dir;
+	char *dcadir = NULL;
+	int len = STRLEN(ph->srcpath) + STRLEN("/dca") + 1;
+	ALLOCX(dcadir, len);
+	snprintf(dcadir, len, "%s/dca", ph->srcpath);
+	exist = (stat(dcadir, &buf) == -1) ? 0 : 1;
+	is_dir = (exist && S_ISDIR(buf.st_mode)) ? true : false;
+	if (!is_dir) {
+	  char *binpath = getenv("ODB_FEBINPATH");
+	  if (binpath) {
+	    const char dcagen[] = "dcagen";
+	    char *dcagen_cmd = NULL;
+	    len = STRLEN(binpath) + 1 + STRLEN(dcagen) + 1;
+	    ALLOCX(dcagen_cmd, len);
+	    snprintf(dcagen_cmd, len, "%s/%s", binpath, dcagen);
+	    if (access(dcagen_cmd, X_OK | R_OK) == 0) {
+	      int iret = 0;
+	      extern Bool odbdump_on;
+	      const char *dcagen_fmt = 
+		odbdump_on ? "%s -i %s -F -n -q -N 1 -z -E odbdump.stderr" : "%s -i %s -F -n -q -N 1 -z";
+	      char *cmd = NULL;
+	      len = STRLEN(dcagen_fmt) + STRLEN(dcagen_cmd) + STRLEN(ph->srcpath) + 1;
+	      ALLOCX(cmd, len);
+	      snprintf(cmd, len, dcagen_fmt, dcagen_cmd, ph->srcpath);
+	      fprintf(stderr,"***Warning: Generating dca-indices into directory '%s' ...\n", dcadir);
+	      fprintf(stderr,"***Warning: The command used is : %s\n", cmd);
+	      if (odbdump_on) fflush(stderr);
+	      iret = system(cmd);
+	      if (iret != 0) {
+		fprintf(stderr,
+			"***Error [iret=%d]: Unable to create dca-indices !!\n",
+			iret);
+		on_error = true;
+	      }
+	      FREEX(cmd);
+	    }
+	    FREEX(dcagen_cmd);
+	  } /* if (binpath) */
+	} /* if (!is_dir) */
+	FREEX(dcadir);
+      } /* if (access(ph->srcpath, ... ) */
+    }
+
+    /* Initialize poolmask for this database */
     
     codb_init_poolmask_(&handle, p_dbname, &Npools, strlen(p_dbname));
 
@@ -230,6 +340,7 @@ ODBc_open(const char *dbname, const char *mode, int *npools, int *ntables)
     if (ntables) *ntables = Ntables;
   }
  finish:
+  if (on_error && handle >= 1) handle = ODBc_close(handle);
   DRHOOK_END(0);
   return handle;
 }
@@ -300,18 +411,20 @@ ODBc_get_tablenames(int handle, int *ntables)
   return rc;
 }
 
+
 PUBLIC void *
-ODBc_sql_prepare(int handle, const char *sql_query)
+ODBc_sql_prepare_via_sqlfile(int handle, const char *sql_query_file, const set_t *setvar, int nsetvar)
 {
   void *Info = NULL;
-  DRHOOK_START(ODBc_sql_prepare);
-  if (sql_query) {
+  DRHOOK_START(ODBc_sql_prepare_via_sqlfile);
+  if (sql_query_file) {
     if (free_handles && handle >= 1 && handle <= maxhandle) {
       DB_t *ph = &free_handles[handle-1];
       if (ph->h == handle) {
 	char *dbname = ph->dbname;
 	if (dbname) {
 	  info_t *info = NULL;
+	  char *odb98_info = getenv("ODB98_INFO");
 #ifdef NECSX
 	  char *binpath = getenv("ODB_BINPATH");
 	  const char odb98x[] = "odb98be.x";
@@ -320,32 +433,39 @@ ODBc_sql_prepare(int handle, const char *sql_query)
 	  const char odb98x[] = "odb98.x";
 #endif
 	  char *cmd = NULL;
-	  char *srcpath = ph->srcpath;
-	  char *exe = NULL;
-	  int len, lenexe;
-	  if (!binpath) binpath = ".";
-	  if (!srcpath) srcpath = ".";
-	  lenexe = STRLEN(binpath) + STRLEN(odb98x) + 2;
-	  ALLOC(exe, lenexe);
-	  snprintf(exe, lenexe, "%s/%s", binpath, odb98x);
-	  if (access(exe, X_OK) != 0) {
-	    fprintf(stderr,"***Error: Unable to execute '%s'\n",exe);
-	    FREE(exe);
-	    Info = NULL;
-	    goto finish;
+
+	  if (odb98_info && STRLEN(odb98_info) > 0) {
+	    /* Info was extracted in advance and put into file $ODB98_INFO */
+	    cmd = STRDUP(odb98_info);
+	    putenv("ODB98_INFO="); /* Discard after it was used once */
 	  }
-	  len = 2*STRLEN(srcpath) + STRLEN(exe) + STRLEN(dbname) + STRLEN(sql_query) + 256;
-	  ALLOC(cmd, len);
-	  snprintf(cmd,len,
-		   "| %s -F2 -q '%s' %s/%s.sch"
-		   "; \\echo '/dir=%s'"
-		   "; \\echo '/host='`\\hostname`"
-		   "; \\echo '/tstamp='`\\date`"
-		   ,exe, sql_query, srcpath, dbname
-		   ,srcpath);
-	  FREE(exe);
-	  info = ODBc_get_info(cmd);
-	  Info = info;
+	  else {
+	    char *srcpath = ph->srcpath;
+	    char *exe = NULL;
+	    int len, lenexe;
+	    if (!binpath) binpath = ".";
+	    if (!srcpath) srcpath = ".";
+	    lenexe = STRLEN(binpath) + STRLEN(odb98x) + 2;
+	    ALLOC(exe, lenexe);
+	    snprintf(exe, lenexe, "%s/%s", binpath, odb98x);
+	    if (access(exe, X_OK) != 0) {
+	      fprintf(stderr,"***Error: Unable to execute '%s'\n",exe);
+	      FREE(exe);
+	      Info = NULL;
+	      goto finish;
+	    }
+	    len = 2*STRLEN(srcpath) + STRLEN(exe) + STRLEN(dbname) + STRLEN(sql_query_file) + 256;
+	    ALLOC(cmd, len);
+	    snprintf(cmd,len,
+		     "| %s -F2 -Q %s %s/%s.sch"
+		     "; \\echo '/dir=%s'"
+		     "; \\echo '/host='`\\hostname`"
+		     "; \\echo '/tstamp='`\\date`"
+		     ,exe, sql_query_file, srcpath, dbname
+		     ,srcpath);
+	    FREE(exe);
+	  }
+	  Info = info = ODBc_get_info(cmd, setvar, nsetvar);
 	  FREE(cmd);
 
 	  /* Patch up */
@@ -367,6 +487,47 @@ ODBc_sql_prepare(int handle, const char *sql_query)
 
 	} /* if (dbname) */
       }
+    }
+  } 
+  else { /* if (sql_query_file) ... else ... */
+    fprintf(stderr,
+	    "***Error in ODBc_sql_prepare_via_sqlfile(): The ODB/SQL-query file is not given !!\n");
+    RAISE(SIGABRT);
+  }
+ finish:
+  DRHOOK_END(0);
+  return Info;
+}
+
+
+PUBLIC void *
+ODBc_sql_prepare(int handle, const char *sql_query, const set_t *setvar, int nsetvar)
+{
+  void *Info = NULL;
+  DRHOOK_START(ODBc_sql_prepare);
+  if (sql_query) {
+    FILE *fp;
+    int pid = (int)getpid();
+    int len = 80;
+    char *tmpfile;
+    char *tmpdir = getenv("TMPDIR");
+    if (!tmpdir) tmpdir = "/tmp";
+    len += STRLEN(tmpdir);
+    ALLOCX(tmpfile,len);
+    snprintf(tmpfile,len,"%s/myview_%d.sql",tmpdir,pid);
+    (void) remove_file_(tmpfile);
+    fp = fopen(tmpfile,"w");
+    if (fp) {
+      fprintf(fp,"%s\n;\n",sql_query);
+      fclose(fp);
+      Info = ODBc_sql_prepare_via_sqlfile(handle, tmpfile, setvar, nsetvar);
+      (void) remove_file_(tmpfile);
+    }
+    else {
+      fprintf(stderr,
+	      "***Error in ODBc_sql_prepare(): Unable to create temporary ODB/SQL-file '%s'\n",
+	      tmpfile);
+      RAISE(SIGABRT);
     }
   } 
   else { /* if (sql_query) ... else ... */
@@ -496,6 +657,8 @@ InitNrowsNcols(const DB_t *ph, info_t *info, table_t *t, int poolno)
 }
 
 
+#define DEPTH_TABS(fp,num) ODB_fprintf(fp,"%*.*s[%d]",2*(num),2*(num),"  ",num)
+
 #define LINK_FETCH_ERROR(what) \
 fprintf(stderr, \
 	"***Error in %s:%d: Unable to fetch %s '%s' for pool#%d. " \
@@ -518,7 +681,7 @@ fprintf(stderr, \
 
 
 PRIVATE int
-PrefetchData(const DB_t *ph, col_t *colthis, int poolno)
+PrefetchData(const DB_t *ph, col_t *colthis, int poolno, const int depth)
 {
   int errflg = 0;
   DRHOOK_START(PrefetchData);
@@ -558,8 +721,9 @@ PrefetchData(const DB_t *ph, col_t *colthis, int poolno)
 	else {
 	  Bool thesame = strequ(s,sf) ? true : false;
 	  FILE *fp_echo = ODBc_get_debug_fp();
+	  DEPTH_TABS(fp_echo, depth);
 	  ODB_fprintf(fp_echo,
-		      "  %s:%d: Successfully fetched (double) %s%s%s (Nrows=%d/%d) : poolno#%d\n",
+		      "%s:%d: Successfully fetched (double) %s%s%s (Nrows=%d/%d) : poolno#%d\n",
 		      __FILE__, __LINE__,
 		      thesame ? s : sf,
 		      thesame ? "" : " alias ",
@@ -588,68 +752,69 @@ PrefetchData(const DB_t *ph, col_t *colthis, int poolno)
 #define FILL_SKIPROW(OP) for (j=0; j<Nrows; j++) t->skiprow[j] = (lhs[j] OP rhs) ? 0 : 1
 #define FILL_SKIPROW_USING_ROWID(OP) for (j=0; j<Nrows; j++) t->skiprow[j] = ((j+1) OP rhs) ? 0 : 1
 
+#define FETCH_ME(what) \
+{ \
+  int Nrows = 0; \
+  t->what = DCA_fetch_int(ph->h, ph->dbname, tp_off->name, t->link##what, \
+			  poolno, NULL, 0, &Nrows); \
+  if (Nrows != tp_off->nrows) { \
+    LINK_FETCH_ERROR(link##what); \
+    RAISE(SIGABRT); \
+  } \
+  else if (fp_echo) { \
+    if (!done) { ODB_fprintf(fp_echo,"\n"); done++; } \
+    DEPTH_TABS(fp_echo, depth); \
+    ODB_fprintf(fp_echo, \
+		"%s:%d: Successfully fetched (int) %s (Nrows=%d/%d) [linkcase=%d, '%s'] : poolno#%d\n", \
+		__FILE__, __LINE__, \
+		t->link##what, Nrows, tp_off->nrows, t->linkcase, \
+		(t->linkcase >= 1 && t->linkcase <= NLINKCASES) ? linkcase_name[t->linkcase] : NIL, \
+		poolno); \
+  } \
+}
+
 PRIVATE int /* Recursive */
-HSL(const DB_t *ph, info_t *info, table_t *t, int poolno, Bool *immed_return)
+HSL(const DB_t *ph, info_t *info, table_t *t, int poolno, Bool *immed_return, const int depth)
 { /* HSL = HierarchicalSearchLoop */
   int rc = 0;
   if (t && ph && info) {
     FILE *fp_echo = ODBc_get_debug_fp();
-    table_t *tp = t->parent;
+    table_t *tp_link = t->linkparent;
     table_t *tp_off = t->offset_parent;
     int jr, lo=0, hi=0;
     int done = 0;
-    static int indent = 0; /* not thread safe */
     if (fp_echo) {
-      ODB_fprintf(fp_echo, "  %s:%d: HSL#<%d> :",__FILE__, __LINE__, indent);
+      DEPTH_TABS(fp_echo, depth);
+      ODB_fprintf(fp_echo, "%s:%d: HSL-depth#%d :",__FILE__, __LINE__, depth);
       if (t->name) {
-	ODB_fprintf(fp_echo, " tbl=[%s #%d lo=%d jr=%d]",t->name,t->nrows,t->lo,t->jr);
+	ODB_fprintf(fp_echo, " t=['%s' #%d lo=%d ob=%d jr=%d]",
+		    t->name,t->nrows,t->lo,t->ob,t->jr);
       }
-      if (tp && tp->name) {
-	ODB_fprintf(fp_echo, " par=[%s #%d lo=%d jr=%d]",tp->name,tp->nrows,tp->lo,tp->jr);
+      if (tp_link && tp_link->name) {
+	ODB_fprintf(fp_echo, " tp_link=['%s' #%d lo=%d ob=%d jr=%d]",
+		    tp_link->name,tp_link->nrows,tp_link->lo,tp_link->ob,tp_link->jr);
       }
-      if (tp && tp->name) {
-	ODB_fprintf(fp_echo, " off=[%s #%d lo=%d jr=%d]",tp_off->name,tp_off->nrows,tp_off->lo,tp_off->jr);
+      if (tp_off && tp_off->name) {
+	ODB_fprintf(fp_echo, " tp_off=['%s' #%d lo=%d ob=%d jr=%d]",
+		    tp_off->name,tp_off->nrows,tp_off->lo,tp_off->ob,tp_off->jr);
       }
       fflush(fp_echo);
     }
 
+    if (t->linkcase == 1 || t->linkcase == 4 || t->linkcase == 2) {
+      if (!t->offset) FETCH_ME(offset);
+      if (!t->len) FETCH_ME(len);
+    }
+
     switch (t->linkcase) {
     case 1: /* ONELOOPER - link */
-    case 4: /* a regular link */
-      if (!t->offset) {
-	int Nrows = 0;
-	t->offset = DCA_fetch_int(ph->h, ph->dbname, tp_off->name, t->linkoffset,
-				  poolno, NULL, 0, &Nrows);
-	if (Nrows != tp_off->nrows) {
-	  LINK_FETCH_ERROR(linkoffset);
-	  RAISE(SIGABRT);
-	}
-	else if (fp_echo) {
-	  if (!done) { ODB_fprintf(fp_echo,"\n"); done++; }
-	  ODB_fprintf(fp_echo,
-		      "  %s:%d: Successfully fetched (int) %s (Nrows=%d/%d) : poolno#%d\n",
-		      __FILE__, __LINE__,
-		      t->linkoffset, Nrows, tp_off->nrows, poolno);
-	}
-      }
-      if (!t->len) {
-	int Nrows = 0;
-	t->len = DCA_fetch_int(ph->h, ph->dbname, tp_off->name, t->linklen,
-			       poolno, NULL, 0, &Nrows);
-	if (Nrows != tp_off->nrows) {
-	  LINK_FETCH_ERROR(linklen);
-	  RAISE(SIGABRT);
-	}
-	else if (fp_echo) {
-	  if (!done) { ODB_fprintf(fp_echo,"\n"); done++; }
-	  ODB_fprintf(fp_echo,
-		      "  %s:%d: Successfully fetched (int) %s (Nrows=%d/%d) : poolno#%d\n",
-		      __FILE__, __LINE__,
-		      t->linklen, Nrows, tp_off->nrows, poolno);
-	}
-      }
+    case 4: /* A regular link */
       if (tp_off->jr >= 0 && tp_off->jr < tp_off->nrows) {
 	/* Extra safeguard : Make sure we stay within the array bounds */
+	if (tp_off->jr != t->ob) {
+	  t->ob = tp_off->jr;
+	  t->lo = t->offset[tp_off->jr];
+	}
 	lo = t->offset[tp_off->jr];
 	if (t->linkcase == 1) {
 	  /* Remember safeguarding */
@@ -667,93 +832,82 @@ HSL(const DB_t *ph, info_t *info, table_t *t, int poolno, Bool *immed_return)
 	lo = hi = 0;
       }
       break;
+
     case 2: /* ALIGNed table */
-      if (tp_off == tp) {
-	lo = tp_off->lo + (tp->jr - tp->lo);
-      }
-      else {
-	if (!t->offset) {
-	  int Nrows = 0;
-	  t->offset = DCA_fetch_int(ph->h, ph->dbname, tp_off->name, t->linkoffset,
-				    poolno, NULL, 0, &Nrows);
-	  if (Nrows != tp_off->nrows) {
-	    LINK_FETCH_ERROR(linkoffset);
-	    RAISE(SIGABRT);
-	  }
-	  else if (fp_echo) {
-	    if (!done) { ODB_fprintf(fp_echo,"\n"); done++; }
-	    ODB_fprintf(fp_echo,
-			"  %s:%d: Successfully fetched (int) %s (Nrows=%d/%d) : poolno#%d\n",
-			__FILE__, __LINE__,
-			t->linkoffset, Nrows, tp_off->nrows, poolno);
-	  }
-	}
+      {
+	Bool range_ok = false;
+
 	if (tp_off->jr >= 0 && tp_off->jr < tp_off->nrows) {
 	  /* Extra safeguard : Make sure we stay within the array bounds */
-	  lo = t->offset[tp_off->jr] + (tp->jr - tp->lo);
+	  if (tp_off->jr != t->ob) {
+	    t->ob = tp_off->jr;
+	    t->lo = t->offset[tp_off->jr];
+	  }
+	  lo = t->offset[tp_off->jr] + (tp_link->jr - tp_link->lo);
+	  range_ok = true;
 	}
 	else {
 	  lo = -1; /* Out of bounds */
 	}
-      }
-      if (lo < 0 || lo >= t->nrows) {
-	/* Disallow insane values straight away */
-	lo = hi = 0;
-	break;
-      }
-      if (!t->len) {
-	int Nrows = 0;
-	t->len = DCA_fetch_int(ph->h, ph->dbname, tp_off->name, t->linklen,
-			       poolno, NULL, 0, &Nrows);
-	if (Nrows != tp_off->nrows) {
-	  LINK_FETCH_ERROR(linklen);
-	  RAISE(SIGABRT);
+
+	if (lo < 0 || lo >= t->nrows) {
+	  /* Disallow insane values straight away */
+	  lo = hi = 0;
+	  break;
 	}
-	else if (fp_echo) {
-	  if (!done) { ODB_fprintf(fp_echo,"\n"); done++; }
-	  ODB_fprintf(fp_echo,
-		      "  %s:%d: Successfully fetched (int) %s (Nrows=%d/%d) : poolno#%d\n",
-		      __FILE__, __LINE__,
-		      t->linklen, Nrows, tp_off->nrows, poolno);
+	
+	if (range_ok) {
+	  /* Extra safeguard : Make sure we stay within the array bounds */
+	  /* Remember safeguarding */
+	  int add = ((t->len[tp_off->jr] > 0) ? 1 : 0); /* One-by-one */
+	  hi = lo + add;
 	}
-      }
-      if (tp_off->jr >= 0 && tp_off->jr < tp_off->nrows) {
-	/* Extra safeguard : Make sure we stay within array bounds */
-	/* Remember safeguarding */
-	hi = lo + ((t->len[tp_off->jr] > 0) ? 1 : 0); /* One-by-one */
-      }
-      else {
-	lo = hi = 0;
-      }
-      if (lo < 0 || lo >= t->nrows || hi < 0 || hi > t->nrows) {
-	/* Disallow insane values */
-	lo = hi = 0;
+	else {
+	  /* Disallow insane values */
+	  lo = hi = 0;
+	}
+
+	if (lo < 0 || lo >= t->nrows || hi < 0 || hi > t->nrows) {
+	  /* Disallow insane values */
+	  lo = hi = 0;
+	}
       }
       break;
-    case 3: /* ALIGNed, but orphaned table */
-      lo = tp->jr;
+
+    case 3: /* ALIGNed, but orphaned table (i.e. no link-parent available/specified) */
+      lo = tp_link ? tp_link->jr : 0;
       hi = lo + 1;
       if (lo < 0 || lo >= t->nrows || hi < 0 || hi > t->nrows) {
 	/* Disallow insane values */
 	lo = hi = 0;
       }
       break;
-    case 5: /* The very first table in FROM-stmt or 
-	       a completely disconnected/isolated table w.r.t. other tables in FROM-stmt */
+
+    case 5: /* The very first table in FROM-stmt */
+    case 6: /* A completely disconnected/isolated table w.r.t. other tables in FROM-stmt */
       lo = 0;
       hi = t->nrows;
       break;
+
     default:
       fprintf(stderr,
 	      "***Error: Fatal programming error : Invalid linkcase #%d."
-	      " Must be in {1,2,3,4,5}\n",t->linkcase);
+	      " Must be one between 1 and %d, inclusive\n",t->linkcase,1,NLINKCASES);
       RAISE(SIGABRT);
       break;
     } /* switch (t->linkcase) */
 
     if (fp_echo) {
-      if (done) ODB_fprintf(fp_echo, "  %s:%d:",__FILE__,__LINE__);
-      ODB_fprintf(fp_echo, " ==> [%d, %d)\n", lo, hi);
+      if (!done) { ODB_fprintf(fp_echo,"\n"); done++; }
+      DEPTH_TABS(fp_echo, depth);
+      ODB_fprintf(fp_echo, "%s:%d:",__FILE__,__LINE__);
+      ODB_fprintf(fp_echo, " ==> tbl='%s' @ jr=%d; lo=%d; ob=%d [lo=%d, hi=%d)", 
+		  t->name, t->jr, t->lo, t->ob, lo, hi);
+      if (tp_link) ODB_fprintf(fp_echo, ", linkparent '%s' @ jr=%d", 
+			  tp_link->name, tp_link->jr);
+      if (tp_off) ODB_fprintf(fp_echo, ", offset_parent '%s' @ jr=%d", 
+			      tp_off->name, tp_off->jr);
+      ODB_fprintf(fp_echo, "\n");
     }
 
     if (info && info == t->info && lo >= 0 && hi > lo) {
@@ -789,7 +943,7 @@ HSL(const DB_t *ph, info_t *info, table_t *t, int poolno, Bool *immed_return)
 	  }
 
 	  if (!pp) {
-	    errflg = PrefetchData(ph, wl->wcol, poolno);
+	    errflg = PrefetchData(ph, wl->wcol, poolno, depth);
 	  }
 	  else {
 	    nwl_index++;
@@ -941,7 +1095,6 @@ HSL(const DB_t *ph, info_t *info, table_t *t, int poolno, Bool *immed_return)
 	} /* if (errlfg == 0) ... else ... */
       }
 
-      t->lo = lo;
       for (jr=lo; jr<hi; jr++) {
 	double val = 1; /* The same as if WHERE was empty i.e. "true" all the time */
 	t->jr = jr;
@@ -984,8 +1137,9 @@ HSL(const DB_t *ph, info_t *info, table_t *t, int poolno, Bool *immed_return)
 		}
 		else {
 		  Bool thesame = strequ(s,sf) ? true : false;
+		  DEPTH_TABS(fp_echo, depth);
 		  ODB_fprintf(fp_echo,
-			      "  %s:%d: Successfully fetched (double) %s%s%s (Nrows=%d/%d) : poolno#%d\n",
+			      "%s:%d: Successfully fetched (double) %s%s%s (Nrows=%d/%d) : poolno#%d\n",
 			      __FILE__, __LINE__,
 			      thesame ? s : sf,
 			      thesame ? "" : " alias ",
@@ -1040,13 +1194,12 @@ HSL(const DB_t *ph, info_t *info, table_t *t, int poolno, Bool *immed_return)
       go_deeper:
 	if (val != 0) {
 	  /* Go deeper ... */
+	  DEPTH_TABS(fp_echo, depth);
 	  ODB_fprintf(fp_echo, 
-		      "  %s:%d: val=%.14g, tbl=[%s #%d lo=%d jr=%d]\n",
+		      "%s:%d: val=%.14g, tbl=[%s #%d lo=%d ob=%d jr=%d]\n",
 		      __FILE__, __LINE__,
-		      val, t->name, t->nrows, t->lo, t->jr);
-	  indent++;
-	  rc += HSL(ph, info, t->next, poolno, immed_return);
-	  indent--;
+		      val, t->name, t->nrows, t->lo, t->ob, t->jr);
+	  rc += HSL(ph, info, t->next, poolno, immed_return, depth+1);
 	}
 	if (immed_return && *immed_return) break; /* Stop searching now !! */
       } /* for (jr=lo; jr<hi; jr++) */
@@ -1070,12 +1223,14 @@ HSL(const DB_t *ph, info_t *info, table_t *t, int poolno, Bool *immed_return)
 	  if (t->in_select_clause) {
 	    if (idxalloc <= idxlen) REALLOC(t->idx, idxalloc + ichunk);
 	    t->idx[idxlen] = t->jr;
-	    if (fp_echo) {
-	      ODB_fprintf(fp_echo, 
-			  "  %s:%d: #<%d> tbl(%d)=[%s #%d lo=%d jr=%d]\n",
-			  __FILE__, __LINE__, icnt,
-			  idxlen, t->name, t->nrows, t->lo, t->jr);
-	    }
+	  }
+	  if (fp_echo) {
+	    DEPTH_TABS(fp_echo, depth);
+	    ODB_fprintf(fp_echo, 
+			"%s:%d: #<%d> tbl(idx=%d)=[%s #%d lo=%d ob=%d jr=%d]\n",
+			__FILE__, __LINE__, icnt,
+			t->in_select_clause ? idxlen : -1,
+			t->name, t->nrows, t->lo, t->ob, t->jr);
 	  }
 	  t = t->next;
 	  if (fp_echo) ++icnt;
@@ -1136,7 +1291,8 @@ InitTables(table_t *t)
   DRHOOK_START(InitTables);
   while (t) {
     t->jr = -1;
-    t->lo = -1;
+    t->lo =  0;
+    t->ob = -1;
     t->nrows = 0;
     t->ncols = 0;
     FREE(t->offset);
@@ -1206,6 +1362,7 @@ GetMinMax(const double d[], int n, double *Min, double *Max)
   DRHOOK_END(0);
 }
 
+
 PUBLIC int
 ODBc_sql_exec(int handle, void *Info, int poolno, int *Begin_row, int *End_row)
 {
@@ -1217,6 +1374,7 @@ ODBc_sql_exec(int handle, void *Info, int poolno, int *Begin_row, int *End_row)
     if (free_handles && handle >= 1 && handle <= maxhandle) {
       DB_t *ph = &free_handles[handle-1];
       if (ph->h == handle) {
+	int ntables = ph->ntables;
 	int begin_row = Begin_row ? *Begin_row : 0;
 	int end_row = End_row ? *End_row : -1;
 	Bool immed_return = false;
@@ -1249,7 +1407,10 @@ ODBc_sql_exec(int handle, void *Info, int poolno, int *Begin_row, int *End_row)
 	  }
 	  info->dca_alloc = true;
 
-	  delallsym(); /* Clean-up symbol table (for now: ALL threads; fix this) */
+	  {
+	    DEF_IT; /* see privpub.h; defines "it" as current (my) YOMOML thread id >= 1 && <= inumt */
+	    delallsym(&it); /* Clean-up symbol table for this thread only */
+	  }
 
 	  info->__maxcount__ = putsym("$__maxcount__", mdi);  /* ODBTk's $__maxcount__ */
 	  if (info->s && info->nset > 0) {
@@ -1269,20 +1430,17 @@ ODBc_sql_exec(int handle, void *Info, int poolno, int *Begin_row, int *End_row)
 	    }
 	  }
 
-	  if (!info->has_ll && 
-	      (ODBc_test_format_1("odbtool") || 
-	       ODBc_test_format_1("plotobs") ||
-	       ODBc_test_format_1("wplotobs"))) {
+	  if (!info->has_ll && info->odb_lat->t && info->odb_lon->t) {
 	    info->has_ll = true;
 	  }
 
-	  if (info->has_ll && !getenv("ODB_LATLON_RAD")) {
-	    /* Handle lldegrees()/llradians() setup */
+	  if (info->has_ll /* && (info->latlon_rad == -1 || !getenv("ODB_LATLON_RAD")) */) {
+	    /* Handle setup for use of lldegrees()/llradians() */
 	    if (info->odb_lat->t && info->odb_lon->t) {
 	      /* References to $ODB_LAT & $ODB_LON indeed exists;
 		 Now poll their raw value range (for this poolno only) and (reset) latlon_rad */
 	      int j, errflg = 0;
-	      const double abs_range[2] = { half_pi, pi }; /* For lat & lon, respectively */
+	      const double abs_range[2] = { half_pi, pi }; /* [0] for lat & [1] for lon, respectively */
 	      const double eps = (double)0.01e0;
 	      int rad_score = 0;
 	      int deg_score = 0;
@@ -1309,7 +1467,7 @@ ODBc_sql_exec(int handle, void *Info, int poolno, int *Begin_row, int *End_row)
 		  double Min, Max;
 		  Bool thesame = strequ(s,sf) ? true : false;
 		  ODB_fprintf(fp_echo,
-			      "  %s:%d: Successfully fetched (double) %s%s%s (Nrows=%d/%d) : poolno#%d\n",
+			      "%s:%d: Successfully fetched (double) %s%s%s (Nrows=%d/%d) : poolno#%d\n",
 			      __FILE__, __LINE__,
 			      thesame ? s : sf,
 			      thesame ? "" : " alias ",
@@ -1317,20 +1475,22 @@ ODBc_sql_exec(int handle, void *Info, int poolno, int *Begin_row, int *End_row)
 			      Nrows, tc->nrows, poolno);
 		  colthis->dinp_len = Nrows;
 		  colthis->dinp_alloc = true;
-		  colthis->dsym = putsymvec(s, *colthis->dinp, colthis->dinp, Nrows);
-		  GetMinMax(colthis->dinp, Nrows, &Min, &Max);
-		  if (Min > Max) {
-		    /* Values do not make sense */
-		    errflg++;
-		    break; /* for (j=0; j<2; j++) */
-		  }
-		  if (ABS(Min) < abs_range[j] && ABS(Max) < abs_range[j]) {
-		    /* We have radians */
-		    rad_score++;
-		  }
-		  else {
-		    deg_score++;
-		  }
+		  colthis->dsym = putsymvec(s, colthis->dinp ? *colthis->dinp : mdi, colthis->dinp, Nrows);
+		  if (Nrows > 0) {
+		    GetMinMax(colthis->dinp, Nrows, &Min, &Max);
+		    if (Min > Max) {
+		      /* Values do not make sense */
+		      errflg++;
+		      break; /* for (j=0; j<2; j++) */
+		    }
+		    if (ABS(Min) < abs_range[j] && ABS(Max) < abs_range[j]) {
+		      /* We have radians */
+		      rad_score++;
+		    }
+		    else {
+		      deg_score++;
+		    }
+		  } /* if (Nrows > 0) */
 		}
 	      } /* for (j=0; j<2; j++) */
 
@@ -1351,8 +1511,10 @@ ODBc_sql_exec(int handle, void *Info, int poolno, int *Begin_row, int *End_row)
 			"***Warning: Unable to determine whether"
 			" latitudes/longitudes were in degrees or radians\n");
 	      }
-	      ODB_fprintf(fp_echo,"ODBc_sql_exec() : info->latlon_rad = %d\n",info->latlon_rad);
 	    } /* if (info->odb_lat->t && info->odb_lon->t) */
+	  } /* if (info->has_ll && !getenv("ODB_LATLON_RAD")) */
+	  if (info->has_ll) {
+	    ODB_fprintf(fp_echo,"ODBc_sql_exec() : info->latlon_rad = %d\n",info->latlon_rad);
 	  }
 	} /* if (!info->dca_alloc) */
 
@@ -1383,6 +1545,9 @@ ODBc_sql_exec(int handle, void *Info, int poolno, int *Begin_row, int *End_row)
 	(void) putsym("$#", poolno); /* POOLNO */
 	(void) putsym(_POOLNO, poolno); /* POOLNO as well (an alias) */
 
+	(void) putsym(_NPOOLS, npools); /* NPOOLS */
+	(void) putsym(_NTABLES, ntables); /* NTABLES */
+
 	(void) putsym(_UNIQNUM, 0);
 
 	/*
@@ -1411,8 +1576,8 @@ ODBc_sql_exec(int handle, void *Info, int poolno, int *Begin_row, int *End_row)
 	    /* 
 	       Look for the first table in FROM-hierarchy which has nrows > 0.
 	       This becomes the starting table for this "poolno".
-	       Note: The generated C-code -approach currently differs and bases
-	       its search on full FROM-hierarchy i.e. also for tables nrows == 0
+	       Note: The generated C-code -approach currently differs and it bases
+	       its search from full FROM-hierarchy i.e. also for tables nrows == 0
 	    */
 	    if (t->nrows > 0) break;
 	    /* Since t->nrows == 0 ... */
@@ -1421,12 +1586,12 @@ ODBc_sql_exec(int handle, void *Info, int poolno, int *Begin_row, int *End_row)
 	    t = t->next;
 	  }
 	  immed_return = false;
-	  nrows = t ? HSL(ph, info, t, poolno, &immed_return) : 0;
+	  nrows = t ? HSL(ph, info, t, poolno, &immed_return, 0) : 0;
 	}
 	else {
 	  /* TABLE-less query */
 	  immed_return = false;
-	  nrows = HSL(ph, info, NULL, poolno, &immed_return);
+	  nrows = HSL(ph, info, NULL, poolno, &immed_return, 0);
 	}
 
 	ODB_fprintf(fp_echo,

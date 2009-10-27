@@ -127,7 +127,7 @@ DO i = 1, klen
 
 ! include 6 microradian ionospheric lower limit
 
-      Z_OBERROR = MAX(MIN(Z_FRAC*Z_ALPHA,0.01_JPRB),6.0E-6_JPRB)
+      Z_OBERROR = MAX(MIN(Z_FRAC*Z_ALPHA,0.01_JPRB),3.0E-6_JPRB)
 
 ! Final observation error
 

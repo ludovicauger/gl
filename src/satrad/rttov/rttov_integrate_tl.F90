@@ -233,7 +233,7 @@ Real(Kind=jprb) :: fac5_3_tl
 Real(Kind=jprb) :: fac6_3_tl
 Real(Kind=jprb) :: fac7_3_tl
 
-Integer(Kind=jpim) :: i,j,lev,prof,chan,ist
+Integer(Kind=jpim) :: i,j,lev,lev1,prof,chan,ist
 Integer(Kind=jpim) :: pol_id       ! polarisation indice
 
 ! Type(profile_aux),   Pointer   :: aux
@@ -1447,6 +1447,13 @@ Do i=1,nchannels
   prof=lprofiles(i)
   chan=channels(i)
   lev=iv3(i)
+
+  if(pfraction(i)<0)then
+    lev1=iv3(i)
+  else
+    lev1=iv3(i)+1
+  endif
+
   If(coef % id_sensor == sensor_id_po)Then
     pol_id = coef % fastem_polar(chan) + 1_jpim
   Else
@@ -1655,8 +1662,8 @@ Do i=1,nchannels
 
           !--------------Downward single scattering of the solar beam-------------------------------
 
-          if(raytracing%pathsat(lev+1,prof) /=                                     &
-           & raytracing%pathsun(lev+1,prof))then 
+          if(raytracing%pathsat(lev1,prof) /=                                     &
+           & raytracing%pathsun(lev1,prof))then 
 
             if(transmission %tau_layer(lev,ist,i)>min_tau)then
             meanrad_down=meanrad_down+auxrad_stream%fac6_3(ist,i)           * &
@@ -1675,9 +1682,9 @@ Do i=1,nchannels
             endif
 
             fac7_3_tl=                                   &
-             & (raytracing%pathsun(lev+1,prof)*raytracing_tl%pathsat(lev+1,prof) - &
-             & raytracing_tl%pathsun(lev+1,prof)*raytracing%pathsat(lev+1,prof))/ &
-             & (raytracing%pathsun(lev+1,prof)-raytracing%pathsat(lev+1,prof))**2 
+             & (raytracing%pathsun(lev1,prof)*raytracing_tl%pathsat(lev1,prof) - &
+             & raytracing_tl%pathsun(lev1,prof)*raytracing%pathsat(lev1,prof))/ &
+             & (raytracing%pathsun(lev1,prof)-raytracing%pathsat(lev1,prof))**2 
 
             if(transmission %tau_layer(lev,ist,i)>min_tau)then
             meanrad_down_tl=meanrad_down_tl                                     + &
@@ -1902,6 +1909,12 @@ Do i=1,nchannels
   prof=lprofiles(i)
   chan=channels(i)
   lev=iv3(i)
+  if(pfraction(i)<0)then
+    lev1=iv3(i)
+  else
+    lev1=iv3(i)+1
+  endif
+
   If(coef % id_sensor == sensor_id_po)Then
     pol_id = coef % fastem_polar(chan) + 1_jpim
   Else
@@ -2106,8 +2119,8 @@ Do i=1,nchannels
 
             !--------------Downward single scattering of the solar beam-------------------------------
 
-            if(raytracing%pathsat(lev+1,prof) /=                                     &
-             & raytracing%pathsun(lev+1,prof))then 
+            if(raytracing%pathsat(lev1,prof) /=                                     &
+             & raytracing%pathsun(lev1,prof))then 
 
               if(transmission %tau_layer(lev,ist,i)>min_tau)then
               meanrad_down=meanrad_down+auxrad_stream%fac6_3(ist,i)           * &
@@ -2126,9 +2139,9 @@ Do i=1,nchannels
               endif
 
               fac7_3_tl=                                   &
-               & (raytracing%pathsun(lev+1,prof)*raytracing_tl%pathsat(lev+1,prof) - &
-               & raytracing_tl%pathsun(lev+1,prof)*raytracing%pathsat(lev+1,prof))/ &
-               & (raytracing%pathsun(lev+1,prof)-raytracing%pathsat(lev+1,prof))**2 
+               & (raytracing%pathsun(lev1,prof)*raytracing_tl%pathsat(lev1,prof) - &
+               & raytracing_tl%pathsun(lev1,prof)*raytracing%pathsat(lev1,prof))/ &
+               & (raytracing%pathsun(lev1,prof)-raytracing%pathsat(lev1,prof))**2 
 
               if(transmission %tau_layer(lev,ist,i)>min_tau)then
               meanrad_down_tl=meanrad_down_tl                                     + &

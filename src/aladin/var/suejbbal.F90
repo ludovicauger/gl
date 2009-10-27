@@ -1,18 +1,5 @@
 SUBROUTINE SUEJBBAL(CDJBTYPE,KPRT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   ,ONLY : NFLEVG   ,NSMAX  ,NMSMAX ,NUMP   ,NSPEC2G
-USE YOMCT0   ,ONLY : NPROC
-USE YOMJG    ,ONLY : STPS     ,SDIV     ,SHUM     ,BFACT    ,&
-                     & LJBBALBETA, NSMAX_JB, NMSMAX_JB
-USE YOMLUN   ,ONLY : NULOUT   ,NULTMP
-USE YOMLAP   ,ONLY : MYMS
-USE YOMMP    ,ONLY : MYPROC
-USE YEMLAP   ,ONLY : NESM0    ,NESM0G   ,NCPL4M
-
-#ifdef DOC
 !**** *SUEJBBAL* - Prepare balance specifications for background constraint Jb
 
 !     Purpose. Prepare the error covariance model.
@@ -50,7 +37,18 @@ USE YEMLAP   ,ONLY : NESM0    ,NESM0G   ,NCPL4M
 !        B.Chapnik     20-aug-2008 truncate statistics for minim 
 !                                  in reduced space.
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   ,ONLY : NFLEVG   ,NSMAX  ,NMSMAX ,NUMP   ,NSPEC2G
+USE YOMCT0   ,ONLY : NPROC
+USE YOMJG    ,ONLY : STPS     ,SDIV     ,SHUM     ,BFACT    ,&
+                     & LJBBALBETA, NSMAX_JB, NMSMAX_JB
+USE YOMLUN   ,ONLY : NULOUT   ,NULTMP
+USE YOMLAP   ,ONLY : MYMS
+USE YOMMP    ,ONLY : MYPROC
+USE YEMLAP   ,ONLY : NESM0    ,NESM0G   ,NCPL4M
 
 IMPLICIT NONE
 
@@ -172,8 +170,8 @@ ISPEC2=ISPEC2+4*(ISIDOR2(III)+1)
 ENDDO 
 
 
-WRITE(MYPROC+200,*) 'file geometry : ',&
- & ' nsmax(file)=',ITRUNC,' nflev(file)=',iflev,' NSPECG2(file)=',ISPEC2 
+!WRITE(NULOUT,*) 'file geometry : ',&
+! & ' nsmax(file)=',ITRUNC,' nflev(file)=',iflev,' NSPECG2(file)=',ISPEC2 
 
 ALLOCATE(ZSDIV(IFLEV,IFLEV,0:ITRUNC),&
  & ZSTPS(IFLEV+1,2*IFLEV,0:ITRUNC),&
@@ -334,7 +332,7 @@ ISTOP2=4*(ISIDOR2(III)+1)
 IF (KPRT>1)THEN
 write(nulout,*)'merid nB0 ', III, 'Rank of coef. in trunc. array', ICONT1,':',ICONT1+ISTOP1-1,&
  &'Rang of coef. in full array ',ICONT2,':',ICONT2+ISTOP1-1
-END IF
+ENDIF
 ZIBFACT(ICONT1:ICONT1+ISTOP1-1)=ZBFACT(ICONT2:ICONT2+ISTOP1-1)
 ICONT1=ICONT1+ISTOP1
 ICONT2=ICONT2+ISTOP2

@@ -58,6 +58,8 @@ SUBROUTINE SUEMP
 !        A.Bogatchev: May-2005 rm lsprt from call setup_spec
 !        A.Bogatchev: Oct-2006  Generalized IO scheme
 !        K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
+!        Y. Seity 05-04-2009 : Bf for B-level parallelisation
+!        R. El Khatib 03-Jul-2009 Bugfix for vertical distribution (monkey business)
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -251,14 +253,14 @@ ENDIF
 NDGLL  = IULTPP(MYSETW)
 NDGSAL = 1
 NDGENL = NLSTLAT(MY_REGION_NS)-NFRSTLOFF
-! ?? /MH  !! /RG
-IF (NFRSTLAT(MY_REGION_NS)+IULTPP(MY_REGION_NS) <= NDGUXG) THEN
-  NDGUXL=NDGENL
+
+!IF (NFRSTLAT(MY_REGION_NS)+IULTPP(MYSETW) <= NDGUXG) THEN
+!  NDGUXL= NDGENL
+!  NDGUNL  = 1
+!ELSE
+  NDGUXL=NDGUXG-NFRSTLAT(MY_REGION_NS)+1
   NDGUNL  = 1
-ELSE
-  NDGUXL=NDGUXG-NFRSTLOFF
-  NDGUNL  = 1
-ENDIF
+!ENDIF
 CALL SUEZONE
 MYFRSTACTLAT = NFRSTLAT(MY_REGION_NS)
 MYLSTACTLAT  = NLSTLAT (MY_REGION_NS)

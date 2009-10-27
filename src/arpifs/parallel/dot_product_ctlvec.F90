@@ -32,13 +32,13 @@ USE YOMMP , ONLY: MYSETV, MYPROC
 USE YOMLAP, ONLY: MYMS
 USE YOMCVA, ONLY: NVATOVV, NVATOV,YSCALP
 USE YOMDIM, ONLY: NFLEVL, NFLEVG, NPROMA
-USE YOMTVRAD, ONLY: NVATOVOFF, NVATOVINDX,NVATOVLEN,NVATOVLENP
+USE YOMTVRAD, ONLY: NVATOVOFF, NVATOVINDX,NVATOVLEN,NVATOVLENP,NVATOVLENG
 USE YOMDIMO, ONLY: NOBNTV
 USE YOMWAVELET, ONLY: N_WAVELET_SCALES, GRID_DEFINITION
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, INQ_SPEC, DEALLOCATE_SPEC
 USE MPL_MODULE, ONLY : MPL_ALLGATHERV, MPL_ALL_LEVS_COMM, MPL_ALL_MS_COMM, &
-                     & MPL_BARRIER, MPL_ALLREDUCE
+                     & MPL_ALLREDUCE,MPL_BROADCAST
 
 IMPLICIT NONE
 
@@ -71,7 +71,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC',0,ZHOOK_HANDLE)
 
-  CALL GSTATS_BARRIER(781)
 
 CALL GSTATS(255,0)
 CALL GSTATS(1962,0)
@@ -97,7 +96,7 @@ IF (ydcv1%linitcv .AND. .not.ydcv1%lwaveletjb) THEN
 ENDIF
 
 IF (ydcv1%nmoderr>0) THEN
-  CALL inq_spec(ylme,ydcv1%nserr,ydcv1%nserr,ydcv1%ns3d,ydcv1%ns2d,ydcv1%ns1d)
+  CALL inq_spec(ylme,ydcv1%nserr,ydcv1%nserr,ydcv1%nve3d,ydcv1%nve2d,0)
   ifldme=ylme%nflevl
   IF (ylme%ns2d>0) ifldme=ifldme+1
   ilme=ifldme*ylme%NUMP
@@ -201,10 +200,12 @@ ENDIF
 ileng=SUM(ilenr(:))
 ALLOCATE(zallms(ileng))
 
+CALL GSTATS_BARRIER(781)
 CALL GSTATS(656,0)
 CALL MPL_ALLGATHERV(PSENDBUF=zprodms(1:ilens),PRECVBUF=zallms,&
  & KRECVCOUNTS=ilenr,KCOMM=MPL_ALL_MS_COMM,CDSTRING='DOT_PRODUCT_CTLVEC')
 CALL GSTATS(656,1)
+CALL GSTATS_BARRIER2(781)
 
 IF (ALLOCATED(zprodms)) DEALLOCATE(zprodms)
 idisp(1)=0
@@ -245,12 +246,13 @@ ENDIF
 ! ----------------------------
 ALLOCATE(zalllevs(ilevg))
 
+CALL GSTATS_BARRIER(746)
 CALL GSTATS(656,0)
 CALL MPL_ALLGATHERV(PSENDBUF=zloclevs(1:ilevl),PRECVBUF=zalllevs, &
  & KRECVCOUNTS=inumlev,KCOMM=MPL_ALL_LEVS_COMM,CDSTRING='DOT_PRODUCT_CTLVEC')
 CALL GSTATS(656,1)
+CALL GSTATS_BARRIER2(746)
 
-!! CALL GSTATS(1963,0)
 IF (ALLOCATED(zloclevs)) DEALLOCATE(zloclevs)
 jdisp(1)=0
 DO jb=2,NPRTRV
@@ -362,7 +364,6 @@ IF (ydcv1%lwaveletjb .AND. .NOT. lelam) THEN
 
 !--- Finally, we sum over wavelet scales
 
-    CALL GSTATS(1960,0)
     IF (NPROC==1) THEN
       zprodarr(1) = SUM(zprodarr(:))
     ELSE
@@ -371,12 +372,16 @@ IF (ydcv1%lwaveletjb .AND. .NOT. lelam) THEN
         zprodarr(1) = SUM(zprodarr(:))
       ENDIF
       ITAG=99
-      CALL BROADCREAL (zprodarr,1,IOMASTER,ITAG)
+      CALL GSTATS_BARRIER(747)
+      CALL GSTATS(657,0)
+      CALL MPL_BROADCAST(zprodarr(1:1),KROOT=IOMASTER,KTAG=ITAG, &
+       & CDSTRING='DOT_PRODUCT_CTLVEC')
+      CALL GSTATS(657,1)
+      CALL GSTATS_BARRIER2(747)
     ENDIF
 
     prod1 = zprodarr(1)
     DEALLOCATE (zprodarr)
-    CALL GSTATS(1960,1)
 
   ELSE ! non reproducible
 
@@ -410,10 +415,12 @@ IF (ydcv1%lwaveletjb .AND. .NOT. lelam) THEN
 !$OMP END PARALLEL DO
     ZZLOCGP=SUM(ZZLOCGPX(1,:))
     CALL GSTATS(1232,1)
-    CALL GSTATS(1960,0)
+    CALL GSTATS_BARRIER(747)
+    CALL GSTATS(657,0)
     CALL MPL_ALLREDUCE(ZZLOCGP,'SUM',LDREPROD=.TRUE.,CDSTRING='DOT_PRODUCT_CTLVEC:')
     prod1 = ZZLOCGP
-    CALL GSTATS(1960,1)
+    CALL GSTATS(657,1)
+    CALL GSTATS_BARRIER2(747)
 
   ENDIF
 ELSEIF (ydcv1%lwaveletjb .AND. lelam) THEN
@@ -432,6 +439,7 @@ ELSE
   ENDIF
 ENDIF
 
+CALL GSTATS(1963,0)
 IF (ydcv1%nmoderr>0) THEN
   CALL sum_all_levs(ylme,zalllevs,jdisp,prod2)
 ELSE
@@ -472,7 +480,7 @@ IF (ydcv1%ltscv) THEN
 IF (ydcv1%linitcv .AND. .not.ydcv1%lwaveletjb) CALL deallocate_spec(ylic)
 IF (ydcv1%nmoderr>0) CALL deallocate_spec(ylme)
 IF (ALLOCATED(zalllevs)) DEALLOCATE(zalllevs)
-!! CALL GSTATS(1963,1)
+CALL GSTATS(1963,1)
 
 CALL GSTATS(255,1)
 
@@ -822,7 +830,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:SUM_ALL_TOVS',0,ZHOOK_HANDLE)
 prod=0.0_JPRB
 IF (LTOVSREP) THEN
-  ALLOCATE(zalltovs(NVATOV))
+  ALLOCATE(zalltovs(NVATOVLENG))
   DO jb=1,NPRTRV
     DO ja=1,NPRTRW
       CALL SET2PE(jp,0,0,ja,jb)
@@ -832,7 +840,7 @@ IF (LTOVSREP) THEN
       kdisp(jb)=kdisp(jb)+NVATOVLENP(jp)
     ENDDO
   ENDDO
-  DO jj=1,NVATOV
+  DO jj=1,NVATOVLENG
     prod = prod + zalltovs(NVATOVINDX(jj))
   ENDDO
   DEALLOCATE(zalltovs)

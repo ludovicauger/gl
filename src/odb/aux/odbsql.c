@@ -6,11 +6,11 @@
 #include "cdrhook.h"
 #include "cargs.h" /* from ifsaux/include/ */
 
-#define USAGE_1 "Usage: %s /dir/database.sch 'ODB/SQL-query' begin_row end_row {debug_on=1|off=0} \\\n"
+#define USAGE_1 "Usage: %s /dir/database.sch ODB/SQL-query_file begin_row end_row {debug_on=1|off=0} \\\n"
 #define USAGE_2 "       {konvert_latlon_to_degrees=1|no_conversion=0} output_format output_file\n"
 #define USAGE_3 "       {write_title_header=1|do_not_write=0} {global_row_count_on=1|off=0}\n"
 #define USAGE_4 "       {progress_bar_on=1|off=0} {launch_report_viewer_on=1|off=0} cmap-file\n"
-#define USAGE_5 "       {fmt_string=[-|%%15.7g (for example)]} {joinstr_on=1|off=0}\n"
+#define USAGE_5 "       {fmt_string=[-|%%15.7g (for example)]} {joinstr_on=1|off=0} {comma_separated_varvalues|-}\n"
 
 extern double util_walltime_();
 
@@ -146,7 +146,7 @@ odbsql_(int *iret)
     int argc = ec_argc();
     char **argv = ec_argv();
     char *dbname = NULL;
-    char *sql_query = NULL;
+    char *sql_query_file = NULL;
     int begin_row = 1;
     int end_row = 0;
     int debug_on = false;
@@ -161,10 +161,13 @@ odbsql_(int *iret)
     char *cmapfile = "/dev/null";
     char *fmt_string = NULL;
     int joinstr = 0;
+    char *varvalue = NULL;
+    int nsetvar = 0;
+    set_t *setvar = NULL;
 
     int numargs = argc-1;
     
-    if (numargs != 15) {
+    if (numargs != 16) {
       fprintf(stderr,USAGE_1,argv[0]);
       fprintf(stderr,USAGE_2);
       fprintf(stderr,USAGE_3);
@@ -182,11 +185,13 @@ odbsql_(int *iret)
       int save_write_title;
       int save_global_row_count;
       int save_progress_bar;
-      Bool need_global_picture;
-      Bool is_odb, is_plotobs, is_binary, is_odbtool, warrow;
+      Bool need_global_view;
+      Bool is_odb, is_plotobs, is_binary, is_odbtool, warrow, is_geo;
+      Bool is_netcdf;
+      Bool trigger_odbtool_write = false;
 
       dbname = argv[1];
-      sql_query = argv[2];
+      sql_query_file = argv[2];
       begin_row = atoi(argv[3]);
       end_row = atoi(argv[4]);
       debug_on = atoi(argv[5]);
@@ -200,6 +205,9 @@ odbsql_(int *iret)
       cmapfile = argv[13];
       fmt_string = argv[14];
       joinstr = atoi(argv[15]);
+      varvalue = strequ(argv[16],"-") ? NULL : argv[16];
+
+      setvar = ODBc_make_setvars(varvalue, &nsetvar);
 
       save_begin_row = begin_row;
       save_end_row = end_row;
@@ -209,7 +217,7 @@ odbsql_(int *iret)
 
       if (debug_on) (void) ODBc_debug_fp(stderr);
       
-      handle = ODBc_open(dbname, "r", &npools, &ntables);
+      handle = ODBc_open(dbname, "r", &npools, &ntables, NULL);
       
       ODB_fprintf(ODBc_get_debug_fp(),
 		  "%s: handle = %d, npools = %d, ntables = %d\n",
@@ -220,8 +228,10 @@ odbsql_(int *iret)
       is_odb = ODBc_test_format_1("odb");
       is_plotobs = ODBc_test_format_1("plotobs");
       warrow = ODBc_test_format_1("wplotobs");
-      is_binary = ODBc_test_format_1("binary");
+      is_binary = (ODBc_test_format_1("binary") || ODBc_test_format_1("bindump"));
       is_odbtool = ODBc_test_format_1("odbtool");
+      is_geo = ODBc_test_format_3(NULL, "geo", 3);
+      is_netcdf = ODBc_test_format_1("netcdf");
 
       if (handle >= 1) {
 	int npools_saved = npools;
@@ -232,7 +242,7 @@ odbsql_(int *iret)
 	FILE *fp_out = NULL;
 	int fpunit = -1;
 	int ip;
-	info_t *info = ODBc_sql_prepare(handle, sql_query);
+	info_t *info = ODBc_sql_prepare_via_sqlfile(handle, sql_query_file, setvar, nsetvar);
 
 	/* The following returns the effective list of pools in poolmask
 	   and the length of this list == npools i.e. npools gets changed */
@@ -277,21 +287,17 @@ odbsql_(int *iret)
 	/* Ignore ORDERBY-clause when plotting */ 
 	if ((is_plotobs || warrow) && info->o && info->norderby > 0) info->norderby  = -info->norderby;
 
-	if ((info->u && info->nuniqueby > 0) || 
-	    info->has_select_distinct ||
-	    info->has_aggrfuncs || 
-	    (info->o && info->norderby > 0) ||
-	    ((info->optflags & 0x1) == 0x1) ||
-	    info->create_index > 0) {
-	  need_global_picture = true;
+	if (info->need_global_view ||
+	    is_netcdf) {
+	  need_global_view = true;
 	}
 	else {
-	  need_global_picture = false;
+	  need_global_view = false;
 	}
 
 	if (progress_bar) {
 	  if (debug_on) progress_bar = 0;
-	  else if (fp_out == stdout && !need_global_picture) progress_bar = 0;
+	  else if (fp_out == stdout && !need_global_view) progress_bar = 0;
 	  save_progress_bar = progress_bar;
 	}
 
@@ -300,10 +306,10 @@ odbsql_(int *iret)
 	}
       
 	while (info) {
+	  int the_first_print = 1;
 	  double walltot[2];
 	  void *next_info = ODBc_next(info);
 	  result_t *res = NULL;
-	  Bool hash_lock_set = false;
 	  int totalrows = 0;
 	  const char *ascii_file = is_odbtool ? "temp_ascii.000001" : NULL;
 	  info_t *infoaux = NULL;
@@ -315,7 +321,7 @@ odbsql_(int *iret)
 
 	  ODBc_print_info(ODBc_get_debug_fp(), info);
 
-	  if ((is_plotobs || warrow || is_odbtool) && ODBc_nothing_to_plot(info)) {
+	  if ((is_plotobs || warrow || is_odbtool || is_geo) && ODBc_nothing_to_plot(info)) {
 	    /* Check if $ODB_LAT & $ODB_LON present in SELECT-columns */
 	    goto next;
 	  }
@@ -338,7 +344,7 @@ odbsql_(int *iret)
 	    }
 	  }
 
-	  if (is_odbtool) write_title = 1; /* Triggers write of the ASCII-file */
+	  if (is_odbtool) trigger_odbtool_write = true; /* Triggers write of the ASCII-file */
 
 	  fp_out = ODBc_print_file(fp_out, &fpunit,
 				   outfile, format,
@@ -352,16 +358,12 @@ odbsql_(int *iret)
 	  if ((is_plotobs || warrow) && info->o && info->norderby  > 0) 
 	    info->norderby  = -info->norderby;
 
-	  if ((info->u && info->nuniqueby > 0) || 
-	      info->has_select_distinct ||
-	      info->has_aggrfuncs || 
-	      (info->o && info->norderby > 0) ||
-	      ((info->optflags & 0x1) == 0x1) ||
-	      info->create_index > 0) {
-	    need_global_picture = true;
+	  if (info->need_global_view ||
+	      is_netcdf) {
+	    need_global_view = true;
 	  }
 	  else {
-	    need_global_picture = false;
+	    need_global_view = false;
 	  }
 
 	  begin_row = save_begin_row;
@@ -370,13 +372,7 @@ odbsql_(int *iret)
 	  global_row_count = save_global_row_count;
 	  progress_bar = save_progress_bar;
 
-	  if (info->has_select_distinct &&
-	      !info->has_aggrfuncs &&
-	      !(info->o && info->norderby > 0) &&
-	      (info->create_index == 0) &&
-	      (info->ncols == info->ncols_true) &&
-	      (info->nwhere == 0) &&
-	      (info->wherecond && strnequ(info->wherecond,"Unique(",7))) {
+	  if (info->is_bc) {
 	    /* This must be a basic calculator (bc) mode !! */
 	    is_bc = true;
 	    progress_bar = 0; /* Switch progress bar off in bc-mode */
@@ -386,14 +382,13 @@ odbsql_(int *iret)
 	    is_bc = false;
 	  }
 
-	  if ((info->u && info->nuniqueby > 0) || info->has_select_distinct) {
+	  if (info->need_hash_lock) {
 	    /* UNIQUEBY-clause present (or has SELECT DISTINCT) */
 	    codb_hash_set_lock_();
 	    codb_hash_init_();
-	    hash_lock_set = true;
 	  }
 
-	  if (global_row_count && need_global_picture) global_row_count = 0;
+	  if (global_row_count && need_global_view && !is_netcdf) global_row_count = 0;
 	  
 	  PROGRESS_INIT();
 
@@ -409,9 +404,10 @@ odbsql_(int *iret)
 	      if (info->has_thin) codb_thin_reset_(&it);
 	      nrows = ODBc_sql_exec(handle, info, jp, &begin_row, &end_row);
 	      if (nrows > 0) {
-		res = ODBc_get_data(handle, res, info, jp, begin_row, end_row, false);
+		const Bool row_wise_preference = true;
+		res = ODBc_get_data(handle, res, info, jp, begin_row, end_row, false, &row_wise_preference);
 		PROGRESS_END(wall, ip);
-		if (!need_global_picture && res) {
+		if (!need_global_view && res) {
 		  fp_out = ODBc_print_file(fp_out, &fpunit,
 					   outfile, format,
 					   jp, info->view,
@@ -419,13 +415,15 @@ odbsql_(int *iret)
 					   &reopen_per_view,
 					   &reopen_per_pool,
 					   &use_gzip_pipe);
-		  res = ODBc_print_data(fp_out, res,
+		  res = ODBc_print_data(outfile, fp_out, res,
 					format, fmt_string,
 					konvert, write_title, joinstr,
+					the_first_print, (ip == npools-1) ? 1 : 0, 
 					NULL);
-		  if (is_odbtool && write_title) {
+		  the_first_print = 0;
+		  if (is_odbtool && trigger_odbtool_write) {
 		    (void) ODBc_ODBtool(NULL, NULL, ascii_file, true, res, info);
-		    write_title = 0;
+		    trigger_odbtool_write = false;
 		  }
 		  else if (!is_odb) write_title = 0;
 		  res = ODBc_unget_data(res);
@@ -483,29 +481,33 @@ odbsql_(int *iret)
 	    FREE(filename);
 	  }
 
-	  if (hash_lock_set) {
+	  if (info->need_hash_lock) {
 	    /* UNIQUEBY-clause present (or has SELECT DISTINCT) */
 	    codb_hash_init_();
 	    codb_hash_unset_lock_();
 	  }
 
-	  if (need_global_picture && res) {
+	  if (need_global_view && res) {
 	    if (info->has_aggrfuncs) res = ODBc_aggr(res, 1);
 	    res = ODBc_operate(res, "count(*)");
 	    res = ODBc_sort(res, NULL, 0);
+	    if (is_netcdf) res = ODBc_merge_res("Final merge for NetCDF",
+						__FILE__, __LINE__,
+						res, res->ncols_out, info, false);
 	    if (!launch_b4x) PROGRESS_NL();
-	    res = ODBc_print_data(fp_out, res,
+	    res = ODBc_print_data(outfile, fp_out, res,
 				  format, fmt_string,
 				  konvert, write_title, joinstr,
+				  the_first_print, 1, 
 				  NULL);
 	    if (progress_bar) {
 	      int nrows = res->nrows_out;
 	      totalrows = 0;
 	      PROGRESS_END(walltot, npools);
 	    }
-	    if (is_odbtool && write_title) {
+	    if (is_odbtool && trigger_odbtool_write) {
 	      (void) ODBc_ODBtool(NULL, NULL, ascii_file, true, res, info);
-	      write_title = 0;
+	      trigger_odbtool_write = false;
 	    }
 	    res = ODBc_unget_data(res);
 	  }

@@ -167,7 +167,8 @@ USE YOMSLREP , ONLY : NSLMAP   ,RSASIGN
 !        A. Bogatchev (April 2002): fixed bug for IALFGLO in LELAM case
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Vana  (August 2007): optimized size of SL buffer for NEC SX
-
+!        Y. Seity (May 2009): bf for B-level parrallelisation for LAMs (ZDIST)
+!        R. El Khatib 02-Jul-2009 Bugfix for Aladin
 !     ------------------------------------------------------------------
 #endif
 
@@ -252,13 +253,14 @@ LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 KMAPLEN=0
 
-IF (LELAM .AND. CDSL == 'SL') THEN
-  IDGENG=KDGUXG
-  IGPTOT=KGPTOT_CAP
-ELSE
+!IF (LELAM .AND. CDSL == 'SL') THEN
+!  Wrong : KGPTOT_CAP is a global variable
+!  IDGENG=KDGUXG
+!  IGPTOT=KGPTOT_CAP
+!ELSE
   IDGENG=KDGENG
   IGPTOT=KGPTOT
-ENDIF
+!ENDIF
 
 !     IDLSURWEST: number of extra points at start of complete latitude.
 !     IDLSUREAST: number of extra points at end of complete latitude.
@@ -298,7 +300,7 @@ ZISLWM2=REAL(ISLWM2,JPRB)
 
 !OCL  NOPREEX
 IF (LELAM) THEN
-  ZDIST=(MIN(EDELX,EDELY)*ZISLWM2)/RA
+  ZDIST=ZISLWM2/REAL(KDLON,JPRB)
 ELSE
   ZDIST=(RPI*ZISLWM2)/(REAL(KDGLG,JPRB)+0.5_JPRB)
 ENDIF

@@ -1,6 +1,6 @@
 SUBROUTINE CUBASEN2 &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & LDRAIN,   LDCVOPT,  LDLAND,&
+ & LDRAIN1D,   LDCVOPT,  LDLAND,&
  & PTENH,    PQENH,    PGEOH,    PAP,      PAPH,&
  & PQHFL,    PAHFS,    PSSTRU,   PSSTRV,&
  & PTEN,     PQEN,     PQSEN,    PGEO,&
@@ -115,6 +115,7 @@ SUBROUTINE CUBASEN2 &
 !          P. Lopez     11-01-2007  Added LDRAIN switch       
 !          P.Lopez      11-Apr-2007 Optimization (LDCVOPT)
 !          P.Lopez      19-Oct-2007 Revised version to improve match to Tiedtke scheme
+!          A.Geer       01-OCt-2008 LDRAIN1D name change to reflect usage
 
 !----------------------------------------------------------------------
 
@@ -132,7 +133,7 @@ INTEGER(KIND=JPIM) ,INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM) ,INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM) ,INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM) ,INTENT(IN)    :: KTDIA 
-LOGICAL            ,INTENT(IN)    :: LDRAIN 
+LOGICAL            ,INTENT(IN)    :: LDRAIN1D 
 LOGICAL            ,INTENT(IN)    :: LDCVOPT
 LOGICAL            ,INTENT(IN)    :: LDLAND(KLON)
 REAL(KIND=JPRB)    ,INTENT(IN)    :: PTENH(KLON,KLEV) 
@@ -497,7 +498,7 @@ DO JK=KLEV-1,JKT1,-1
 
     CALL CUPDRA &
      & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     & IKSTART,  LLGO_ON,  LDRAIN,&
+     & IKSTART,  LLGO_ON,  LDRAIN1D,&
      & PQENH,    PGEOH,    PQSEN,    PAP,      PAPH,     PGEO,&
      & ZTU,      ZQU,      ZLU,&
      & ZSENH,    ZZWU2H,   ZZSUH,&

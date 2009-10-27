@@ -5,14 +5,14 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] ReadJobOrderFile:
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Check_Global_Configuration(): this JobOrder requests a Stderr_Log_Level of: [NOOP] which is not one of the allowed types, according to the Generic Interface Guidelines. Allowing this for now, since L1BP also uses this
  test: this JobOrder file calls proc_count =             2  programs (or Tasks)
  Task_Name = [IPF2B_L1B_L2B]
- Task_Name = [IPF2B_REP_GEN]
+ Task_Name = [IPF2_REP_GEN]
  loading settings for task nr.             1  named: IPF2B_L1B_L2B
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] ReadJobOrderFile: finished loading JobOrder xml file
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Joborder file: JobOrder.test14.xml loaded
 JobOrderData%Global_Configuration%Processor_Name      = AE_L1B_L2B_WIND
-JobOrderData%Global_Configuration%Version             = 01.33
+JobOrderData%Global_Configuration%Version             = 01.40
 JobOrderData%Global_Configuration%Order_Type          = RPRO
-JobOrderData%Global_Configuration%Stdout_Log_Level    = INFO
+JobOrderData%Global_Configuration%Stdout_Log_Level    = DEBUG
 JobOrderData%Global_Configuration%Stderr_Log_Level    = NOOP
 JobOrderData%Global_Configuration%Test                = true
 JobOrderData%Global_Configuration%Breakpoint_Enable   = false
@@ -21,7 +21,7 @@ JobOrderData%Global_Configuration%Processing_Station  = LOCAL
 JobOrderData%Global_Configuration%Sensing_Time_Start  = 20071002_000000000000
 JobOrderData%Global_Configuration%Sensing_Time_Stop   = 20071002_000441000000
 JobOrderData%Proc_Instructions(1)%Task_Name         = IPF2B_L1B_L2B
-JobOrderData%Proc_Instructions(1)%Task_Version      = 01.33
+JobOrderData%Proc_Instructions(1)%Task_Version      = 01.40
 JobOrderData%Proc_Instructions(1)%Input(01)%File_Type      = ALD_U_N_1B
 JobOrderData%Proc_Instructions(1)%Input(01)%File_Name_Type = Stem
 JobOrderData%Proc_Instructions(1)%Input(01)%File_Name(01)  = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
@@ -30,10 +30,10 @@ JobOrderData%Proc_Instructions(1)%Input(01)%Time_Interval(01)%Stop      = 200710
 JobOrderData%Proc_Instructions(1)%Input(01)%Time_Interval(01)%File_Name = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
 JobOrderData%Proc_Instructions(1)%Input(02)%File_Type      = AUX_PAR_2B
 JobOrderData%Proc_Instructions(1)%Input(02)%File_Name_Type = Physical
-JobOrderData%Proc_Instructions(1)%Input(02)%File_Name(01)  = AE_TEST_AUX_PAR_2B_20050112T000000_20110112T000000_0012.EEF
+JobOrderData%Proc_Instructions(1)%Input(02)%File_Name(01)  = AE_TEST_AUX_PAR_2B_20050114T000000_20110114T000000_0014.EEF
 JobOrderData%Proc_Instructions(1)%Input(02)%Time_Interval(01)%Start     = 20040704_000000000000
 JobOrderData%Proc_Instructions(1)%Input(02)%Time_Interval(01)%Stop      = 20040704_235959000000
-JobOrderData%Proc_Instructions(1)%Input(02)%Time_Interval(01)%File_Name = AE_TEST_AUX_PAR_2B_20050112T000000_20110112T000000_0012.EEF
+JobOrderData%Proc_Instructions(1)%Input(02)%Time_Interval(01)%File_Name = AE_TEST_AUX_PAR_2B_20050114T000000_20110114T000000_0014.EEF
 JobOrderData%Proc_Instructions(1)%Input(03)%File_Type      = AUX_MET_12
 JobOrderData%Proc_Instructions(1)%Input(03)%File_Name_Type = Stem
 JobOrderData%Proc_Instructions(1)%Input(03)%File_Name(01)  = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
@@ -60,13 +60,13 @@ JobOrderData%Special_Settings%File_Name = ./etc/Processor_Configuration_AE_L1B_L
  copying items to the MPH datastructure
  copying items to the SPH datastructure
  copying items to the Data datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] L2B_AuxPar file: AE_TEST_AUX_PAR_2B_20050112T000000_20110112T000000_0012.EEF loaded
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] L2B_AuxPar file: AE_TEST_AUX_PAR_2B_20050114T000000_20110114T000000_0014.EEF loaded
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Reading commandline options
  using Lite test data
  using dummy lat-lon values
  using NWP metadata input/outputfile: 
  NWPmetaData
-L2BP_Settings%Stdout_Log_Level   = INFO
+L2BP_Settings%Stdout_Log_Level   = DEBUG
 L2BP_Settings%Stderr_Log_Level   = NOOP
 L2BP_Settings%LogFilename        = [undefined]
 L2BP_Settings%L1Bfile%name  = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
@@ -74,7 +74,7 @@ L2BP_Settings%L1Bfile%start = 02-OCT-2007 00:00:00.000000
 L2BP_Settings%L1Bfile%stop  = 02-OCT-2007 23:59:59.000000
 L2BP_Settings%L2Bresultdir       = ./
 L2BP_Settings%RBCfilename        = AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001
-L2BP_Settings%L2BAuxPar_filename = AE_TEST_AUX_PAR_2B_20050112T000000_20110112T000000_0012.EEF
+L2BP_Settings%L2BAuxPar_filename = AE_TEST_AUX_PAR_2B_20050114T000000_20110114T000000_0014.EEF
 L2BP_Settings%AuxClm_filename    = AE_TEST_AUX_CLM_L2_20050331T000000_20111231T000000_0000
 L2BP_Settings%AuxCal_filename    = [undefined]
 L2BP_Settings%NumNWPfiles        = 1
@@ -83,13 +83,13 @@ L2BP_Settings%NWPfile(1)%start = 04-JUL-2004 00:00:00.000000
 L2BP_Settings%NWPfile(1)%stop  = 04-JUL-2009 23:59:59.000000
 L2BP_Settings%System             = LOCAL
 L2BP_Settings%Creator            = AE_L1B_L2B_WIND/IPF2B_L1B_L2B
-L2BP_Settings%Creator_Version    = 01.33
-L2BP_Settings%Notes              = L2B_processor, version: 01.33
+L2BP_Settings%Creator_Version    = 01.40
+L2BP_Settings%Notes              = L2B_processor, version: 01.40
 L2BP_Settings%File_Class         = TEST
 ==================================
 contents of the L2BP_Settings%L2B_AuxPar datastructure:
 ==================================
-L2BP_Settings%L2B_AuxPar%FH%File_Name                      = AE_TEST_AUX_PAR_2B_20050112T000000_20110112T000000_0012
+L2BP_Settings%L2B_AuxPar%FH%File_Name                      = AE_TEST_AUX_PAR_2B_20050114T000000_20110114T000000_0014
 L2BP_Settings%L2B_AuxPar%FH%File_Description               = L2B Processing Parameters file
 L2BP_Settings%L2B_AuxPar%FH%Notes                          = File used for L2B testing
 L2BP_Settings%L2B_AuxPar%FH%Mission                        = Aeolus
@@ -102,9 +102,9 @@ L2BP_Settings%L2B_AuxPar%FH%Source%System                  = LOCAL
 L2BP_Settings%L2B_AuxPar%FH%Source%Creator                 = Aeolus L2BP
 L2BP_Settings%L2B_AuxPar%FH%Source%Creator_Version         = 01.00
 L2BP_Settings%L2B_AuxPar%FH%Source%Creation_Date           = UTC=2005-03-25T11:15:00
-L2BP_Settings%L2B_AuxPar%MPH%Product             = AE_TEST_AUX_PAR_2B_20050112T000000_20110112T000000_0012
+L2BP_Settings%L2B_AuxPar%MPH%Product             = AE_TEST_AUX_PAR_2B_20050114T000000_20110114T000000_0014
 L2BP_Settings%L2B_AuxPar%MPH%Proc_Stage          = N
-L2BP_Settings%L2B_AuxPar%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.32
+L2BP_Settings%L2B_AuxPar%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.40
 L2BP_Settings%L2B_AuxPar%MPH%Acquisition_Station = [empty]
 L2BP_Settings%L2B_AuxPar%MPH%Proc_Center         = LOCAL
 L2BP_Settings%L2B_AuxPar%MPH%Proc_Time           = 09-OCT-2007 11:39:53.000000
@@ -147,7 +147,7 @@ L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%File_Version     = 0001
 L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%System           = obsolete
 L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%Creator          = obsolete
 L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%Creator_Version  = obsolete
-L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Ref_Doc      = L2B/L2C IODD Iss. 01.32
+L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Ref_Doc      = L2B/L2C IODD Iss. 01.40
 L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Software_Ver = AE_L2BP_V1.0
 L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Proc_Center  = obsole
 REALACC(12)
@@ -156,8 +156,6 @@ L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Sph_Descriptor                  = AEOLU
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Warmup_Pulse_Min_Height         = 0.000000000000000 [m]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Rangebin_Mismatch_Tolerance     = 1.000000000000000 [m]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Line_of_Sight_Wind_Flag         = true (so reporting LOS wind)
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_GroundCorr_WeightingFactor  = 0.000000000000000
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Rayl_GroundCorr_WeightingFactor = 0.000000000000000
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%N_Obs_Mie_Max                   = +00005
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%N_Obs_Rayleigh_Max              = +00005
 ENDREALACC
@@ -202,6 +200,17 @@ L2BP_Settings%L2B_AuxPar%Data%WVM_Params%AMD_Matchup_Params%Matchup_Method      
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%AMD_Matchup_Params%Max_Allowed_Time_Diff = +0315360000 [s]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%AMD_Matchup_Params%Max_Allowed_Distance  = +0000040000 [km]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%CLM_Matchup_Params%Matchup_Method        = Nearest_Neighbour
+REALACC(12)
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%ZWC_scheme_Mie                  = use total L1B correction
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%ZWC_scheme_Rayleigh             = use total L1B correction
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%mie_ground_corr_weighting       = 1.000000000000000
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%mie_HBE_ground_corr_weighting   = 0.000000000000000
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%rayleigh_ground_corr_weighting  = 1.000000000000000
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%rayl_HBE_ground_corr_weighting  = 0.000000000000000
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%mie_rayl_ground_corr_weighting  = 0.000000000000000
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%mie_rayl_HBE_ground_corr_wghtng = 0.000000000000000
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%mie_rayl_ground_corr_offset     = 0.000000000000000
+ENDREALACC
 L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Laser_Freq_Unlocked_Thresh  = +0000000000
 L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Ref_Pulses_Unlocked_Thresh  = +0000000000
 REALACC(12)
@@ -278,8 +287,13 @@ do_preprocessing_step     = .true.
 do_primary_processing     = .false.
 Extinction_Needed         = .false.
 BackscatterRatio_Needed   = .false.
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: INFO
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: DEBUG
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stderr log level set to: NOOP
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] InitBuffering: no mpi capabilities available
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] InitBuffering called twice! The buffering module was already initialised, not initialising it again...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] InitBuffering called twice! The buffering module was already initialised, not initialising it again...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] InitBuffering called twice! The buffering module was already initialised, not initialising it again...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] JobOrder loaded and initialisation was successfull
  initialising MolScat Module
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Starting preprocessing
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] start of L2BP_preprocess ...
@@ -288,12 +302,14 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] start of L2BP_pre
  (not using binary datasets)
  (except for the Geolocation Dataset, which is used)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002.HDR
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: the xml file was successfully read
  copying items to the FH datastructure
  copying items to the MPH datastructure
  copying items to the SPH datastructure
  Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
  Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Read_MPH_KVT(): Actual filesize for L1B DBL file does not match the expected value as given inside this file!!! Found actual_product_size = 713552 Expected total_product_size = 707130 (ignoring this problem for now)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_DBL: calling Read_L1B_SPH_KVT
  Read_DSD_from_KVT: reading and comparing DSD-KVT items 
  for Geolocation_ADS DSD with the XML items in memory
  Read_DSD_from_KVT: reading and comparing DSD-KVT items 

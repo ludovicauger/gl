@@ -74,12 +74,15 @@ if [[ $errflg -eq 0 ]] ; then
   if [[ ! -f $lib ]] ; then
     cmd="$arcrea $lib"
     echo "$cmd"
-          $cmd
+          $cmd 2>/dev/null || :
     cmd=""
   fi
 
   libsave=${lib}.save
-  cp -p $lib $libsave
+ 
+  if [[ -f $lib ]] ; then
+    cp -p $lib $libsave
+  fi
 
   olist=""
   doupd=0

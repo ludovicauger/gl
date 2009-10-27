@@ -22,6 +22,7 @@ SUBROUTINE VDFEXCUSTL (KIDIA, KFDIA, KLON, KLEV, PTMST,&
 !     M. Janiskova     03/10/07  add mixed layer
 !                                reduce K towards MO higher up (as in NL code)
 !     M. Janiskova     19/12/07  modified wind shear for Ri computation
+!     M. Janiskova     08/08/08  bug correction
 
 !     PURPOSE
 !     -------
@@ -87,9 +88,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
 USE YOEVDF   , ONLY : RLAM     ,RKAP     ,RVDIFTS  ,REPDU2
-USE YOEVDFS  , ONLY : JPRITBL  ,RITBL    ,ARITBL   ,RCHBA    ,&
-                    & RCHBB    ,RCHBD    ,RCHB23A  ,RCHBBCD  ,RCHBCD   ,&
-                    & RCHETA   ,RCHETB   ,RCDHALF  ,RCDHPI2  ,RIMAX    ,&
+USE YOEVDFS  , ONLY : JPRITBL  ,RITBL    ,ARITBL   ,&
+                    & RCHETA   ,RCHETB   ,RIMAX    ,&
                     & DRITBL   ,DRI26 
 USE YOEPHLI  , ONLY : RLPCC    ,RLPMIXL  ,RLPBETA
 USE YOPHNC   , ONLY : LEKPERT
@@ -367,7 +367,8 @@ DO JK = KLEV-1, 1, -1
 
       ZPHIM (JL) = RCHETA*ZETA
       ZPHIM5(JL) = 1.0_JPRB+RCHETA*ZETA5
-      ZPHIH (JL) = 2.0_JPRB*RCHETB*ZETA*(1.0_JPRB+RCHETB*ZETA5)**2
+!err      ZPHIH (JL) = 2.0_JPRB*RCHETB*ZETA*(1.0_JPRB+RCHETB*ZETA5)**2
+      ZPHIH (JL) = 2.0_JPRB*RCHETB*ZETA*(1.0_JPRB+RCHETB*ZETA5)
       ZPHIH5(JL) =  (1.0_JPRB+RCHETB*ZETA5)**2
     ENDIF
 
@@ -645,7 +646,9 @@ DO JK = KLEV-1, 1, -1
           ZDDD2 = 1.0_JPRB/ZDDD2
 
           PCFM(JL,JK) = PCFM(JL,JK)*ZDDD2
-          PCFH(JL,JK) = PCFH(JL,JK)*ZDDD
+!or          PCFH(JL,JK) = PCFH(JL,JK)*ZDDD
+
+          PCFH(JL,JK) = PCFH(JL,JK)*ZDDD1
 
         ENDIF
       ENDIF

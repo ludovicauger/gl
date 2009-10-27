@@ -89,6 +89,7 @@ DO JLEV=1,KFLEV
   II=0
   DO JN=0,NSMAX
     IF (LD_FILE_TO_MODEL) THEN
+!cdir nodep
       DO JM=0,NISMAX(JN)
         ISP=IDIM0GG(JM)+4*JN
         II=II+4

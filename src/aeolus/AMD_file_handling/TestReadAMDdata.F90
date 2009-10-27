@@ -17,6 +17,7 @@ program TestReadAMDdata
   !                            AMD_HDR_DataType and AMD_BRC_DataType
   !     16-Jan-2008 J. de Kloe phase out integer kind i_
   !     17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
+  !     12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
   !
   !  #]
   !  #[ Modules used
@@ -66,11 +67,14 @@ program TestReadAMDdata
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_AMD_BRC_DataStructure")  
 
-  call InitReadAMDfileModule(error_flag,ChoosenVerbosity=VerbosityReport)
+  call InitReadAMDfileModule(standalone_version=.true.,&
+                             error_flag=error_flag,&
+                             ChoosenVerbosity=VerbosityReport)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadAMDfileModule")
 
-  call InitAuxiliaryModule(error_flag)!,ChoosenVerbosity=VerbosityReport)
+  call InitAuxiliaryModule(standalone_version=.true.,&
+                           error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitAuxiliaryModule")
 

@@ -6,13 +6,15 @@
 */
 
 #include "odb.h"
+#include "regcache.h"
+#include "result.h"
 #include "cdrhook.h"
 
 #define swap(T, vi, vj) { register T temp = vi; vi = vj; vj = temp; }
 
 #define NINT(x) F90nint(x)
 
-#define ERROR(msg) { fprintf(stderr,"%s\n",msg); RAISE(SIGABRT); }
+#define ERROR(msg) { if (msg) fprintf(stderr,"%s\n",msg); RAISE(SIGABRT); }
 
 PRIVATE int
 gcd(int a, int b)
@@ -613,8 +615,7 @@ eq_regions(int recur, int dim, int n, double regs[])
       ! regions(:,:,1)=sphere_region(dim)
     */
     sphere_region(dim,&regions(1,1,1));
-    DRHOOK_END_RECUR(n,recur);
-    return;
+    goto finish;
   }
 
   /*
@@ -823,6 +824,7 @@ eq_regions(int recur, int dim, int n, double regs[])
 
   FREE(s_cap);
   FREE(n_regions);
+ finish:
   DRHOOK_END_RECUR(n,recur);
 }
 
@@ -831,78 +833,90 @@ static const int dim = 2;
 
 /* Cached regs, per each resolution encountered, per thread-id */
 
-#define DEF_IT    int it = get_thread_id_()
-#define IT        (it-1)
-#define DEF_INUMT int inumt = get_max_threads_()
-
-typedef struct _eq_cache_t {
-  int n; /* # of eq_region patches */
-  int nb; /* number of latitude bands */
-  double *latband; /* starting latitudes for each latitude band : size nb+1 */
-  double *stlon; /* starting longitudes : size n+1 */
-  int *loncnt; /* # of starting longitudes for each latitude band : size nb */
-  int *jband; /* offset to each latitude band : size nb+1 */
-  struct {
-    int jb;
-    int boxid;
-    const double *lat; /* Pointer to lower bound of the latband i.e. lat[0] ; lat[1] is the upper bound */
-    double lon[2]; /* Lower and uppers bounds of the lonbox (with correct sign for lon[1] due to wrap_around) */
-  } last; /* Results from the last find_latband, find_lonbox */
-  struct _eq_cache_t *left;
-  struct _eq_cache_t *right;
-} eq_cache_t;
+#define eq_cache_t regcache_t
 
 static eq_cache_t **eq_cache = NULL;
 
-PUBLIC void
-init_eq_cache()
+PUBLIC eq_cache_t **
+ODBc_init_eq_cache()
 {
   if (!eq_cache) {
     DEF_INUMT;
     CALLOC(eq_cache, inumt);
   }
+  return eq_cache;
 }
 
 
-PRIVATE eq_cache_t *
-put_eq_cache(int n, int nb,
-	     double *latband, double *stlon,
-	     int *loncnt, int *jband)
+PUBLIC regcache_t *
+ODBc_put_regcache(regcache_kind kind,
+		  int n, int nb,
+		  double *latband, double *midlat,
+		  double *stlon, double *deltalon, 
+		  int *loncnt,
+		  regcache_t **(*init_code)(void), regcache_t **regcache)
 {
   DEF_IT;
-  eq_cache_t *p;
-  DRHOOK_START(put_eq_cache);
-  CALLOC(p,1);
-  p->n = n;
-  p->nb = nb;
-  p->latband = latband;
-  p->stlon = stlon;
-  p->loncnt = loncnt;
-  p->jband = jband;
-  p->last.jb = -1;
-  p->last.boxid = -1;
-  p->last.lat = NULL;
-  p->last.lon[0] =  ABS(RMDI);
-  p->last.lon[1] = -ABS(RMDI);
-#ifdef TESTING
+  regcache_t *p;
+  DRHOOK_START(ODBc_put_regcache);
   {
-    FILE *fp = stdout;
-    fprintf(fp,"put_eq_cache(n=%d, nb=%d, latband=0x%x, stlon=0x%x, cnt=0x%x, jband=0x%x)\n",
-	    n, nb, latband, stlon, cnt, jband);
-    {
+    FILE *fp = ODBc_get_debug_fp();
+    if (fp) {
       int jb;
       for (jb=0; jb<nb; jb++) {
-	fprintf(fp,"Band#%d = [ %10.4f .. %10.4f ] , loncnt = %d, jband = [ %d .. %d )\n",
-		jb+1,latband[jb],latband[jb+1],loncnt[jb],jband[jb],jband[jb+1]);
+	fprintf(fp, "[%d] latband=[%.14g .. %.14g%s, midlat=%.14g, "
+		"stlon=%.14g, deltalon=%.14g, loncnt=%d\n",
+		jb, latband[jb], latband[jb+1],
+		(jb < nb-1) ? ")" : "]", midlat[jb],
+		stlon[jb], deltalon[jb], loncnt[jb]);
       }
     }
   }
-#endif
-  if (!eq_cache) init_eq_cache(); /* Normally not called */
-  if (eq_cache[IT]) {
-    eq_cache_t *top = eq_cache[IT];
+  CALLOC(p,1);
+  p->kind = kind;
+  p->n = n;
+  p->nb = nb;
+  p->latband = latband;
+  p->midlat = midlat;
+  p->stlon = stlon;
+  p->deltalon = deltalon;
+  p->loncnt = loncnt;
+  {
+    int jb, sum = 0;
+    CALLOC(p->sum_loncnt, nb);
+    for (jb=0; jb<nb; jb++) {
+      p->sum_loncnt[jb] = sum;
+      sum += loncnt[jb];
+    }
+    p->nboxes = sum;
+  }
+  p->last.jb = -1;
+  p->last.lonbox = -1;
+  p->last.boxid = -1;
+  {
+    FILE *fp = ODBc_get_debug_fp();
+    if (fp) {
+      int jb;
+      fprintf(fp,
+	      "ODBc_put_regcache(kind=%d ('%s'), n=%d, nb=%d, p->nboxes=%d, latband=0x%x, "
+	      "midlat=0x%x, stlon=0x%x, deltalon=0x%x, loncnt=0x%x)\n",
+	      (int)kind, regcache_names[(int)kind], n, nb, p->nboxes, latband, 
+	      midlat, stlon, deltalon, loncnt);
+
+      for (jb=0; jb<nb; jb++) {
+	fprintf(fp,"Band#%d = [ %.4f .. %.4f ] with midlat=%.4f, loncnt = %d, sum_loncnt = %d, "
+		"lon-starts at %.4f with delta = %.4f\n",
+		jb+1,latband[jb],latband[jb+1],midlat[jb],
+		loncnt[jb],p->sum_loncnt[jb],
+		stlon[jb],deltalon[jb]);
+      }
+    }
+  }
+  if (!regcache) regcache = init_code(); /* Normally not called */
+  if (regcache[IT]) {
+    regcache_t *top = regcache[IT];
     while (top) {
-      eq_cache_t *next = NULL;
+      regcache_t *next = NULL;
       if (n < top->n) {
 	if (!top->left) { top->left = p; } else { next = top->left; }
       }
@@ -913,50 +927,53 @@ put_eq_cache(int n, int nb,
     } /* while (top) */
   }
   else {
-    eq_cache[IT] = p;
+    regcache[IT] = p;
   }
   DRHOOK_END(n);
   return p;
 }
 
 
-PRIVATE eq_cache_t *
-get_eq_cache(int n)
+PUBLIC eq_cache_t *
+ODBc_get_eq_cache(int n)
 {
   DEF_IT;
   eq_cache_t *p = NULL;
-  DRHOOK_START(get_eq_cache);
+  DRHOOK_START(ODBc_get_eq_cache);
   {
-    if (!eq_cache) init_eq_cache(); /* Normally not called */
+    if (!eq_cache) eq_cache = ODBc_init_eq_cache(); /* Normally not called */
     p = eq_cache[IT];
+
     while (p) {
-      if (n == p->n) {
+      if (n == p->n || p->kind == eq_cache_kind) {
 	/* Matched */
 	break;
       }
       p = (n < p->n) ? p->left : p->right;
     } /* while (p) */
+
     if (!p) {
 
-      /* This is done once only per "n", per "it" */
+      /* This is done only once per "n", per "it" */
 
       double *regs = NULL;
-      int nb = 0;
+      int jb, nb = 0;
       double *latband = NULL;
-      int *jband = NULL;
+      double *midlat = NULL;
       int *loncnt = NULL;
       double *stlon = NULL;
+      double *deltalon = NULL;
 
       CALLOC(regs,dim*2*n);
       eq_regions(0, dim,n,&regions(1,1,1));
 
       {
 	/* 
-	   After eq_regions-call, latitudes & longitudes are in radians
+	   After eq_regions() function call, latitudes & longitudes are in radians
 	   and between [ 0 .. pi ] and [ 0 .. two_pi ], respectively.
 
 	   Pay special attention to cap regions (j=1 & j=n), where starting and
-	   ending longitude has the samea constant value; make them -180 and +180, respectively .
+	   ending longitude has the same constant value; make them -180 and +180, respectively .
 	*/
 
 	int j;
@@ -975,20 +992,23 @@ get_eq_cache(int n)
 	    endlon = startlon;
 	  }
 
-	  /* Replace values in regions, now in degrees */
+	  /* Replace values in regions, still in radians */
 	  regions(1,1,j) = startlon;
 	  regions(2,1,j) = startlat;
 	  regions(1,2,j) = endlon;
 	  regions(2,2,j) = endlat;
 	}
       }
+
       {
 	/*
-	  Derive how many latitude bands we have i.e. keep track how often 
+	  Derive how many (nb) latitude bands we have i.e. keep track how often 
 	  the consecutive (startlat,endlat)-pairs change their value.
 	*/
 	
-	int jb, j = 1;
+	int j = 1;
+	int ncnt;
+	double three_sixty = 360;
 	double last_startlat = regions(2,1,j);
 	double last_endlat   = regions(2,2,j);
 
@@ -1002,13 +1022,13 @@ get_eq_cache(int n)
 	  }
 	  else {
 	    /* New latitude band */
-	    nb++;
+	    ++nb;
 	    last_startlat = startlat;
 	    last_endlat   = endlat;
 	  }
 	} /* for (j=2; j<n; j++) */
 	if (n > 1) { /* Northern polar cap */
-	  nb++;
+	  ++nb;
 	}
 
 	/* 
@@ -1017,16 +1037,17 @@ get_eq_cache(int n)
 	*/
 
 	ALLOC(latband, nb + 1);
-	ALLOC(jband, nb + 1);
 	CALLOC(loncnt, nb);
+	CALLOC(stlon, nb);
+	CALLOC(deltalon, nb);
+
 	jb = -1;
 
 	j = 1;
 	last_startlat = regions(2,1,j);
 	last_endlat   = regions(2,2,j);
 	loncnt[++jb] = 1;
-	latband[jb] = R2D(last_startlat);
-	jband[jb] = j-1;
+	latband[jb] = -R2D(last_startlat); /* Reverse latitudes from S->N to N->S pole */
 
 	for (j=2; j<n; j++) { /* All but caps */
 	  double startlat = regions(2,1,j);
@@ -1036,104 +1057,58 @@ get_eq_cache(int n)
 	    loncnt[jb]++;
 	  }
 	  else {
+	    /* For previous latitude band ... */
+	    ncnt = loncnt[jb];
+	    deltalon[jb] = three_sixty/ncnt;
+	    stlon[jb] = -deltalon[jb]/2; /* Starting longitude at 0 GMT minus half longitudinal delta */
 	    /* New latitude band */
 	    last_startlat = startlat;
 	    last_endlat   = endlat;
 	    loncnt[++jb] = 1;
-	    latband[jb] = R2D(last_startlat);
-	    jband[jb] = j-1;
+	    latband[jb] = -R2D(last_startlat); /* Reverse latitudes from S->N to N->S pole */
 	  }
 	} /* for (j=2; j<n; j++) */
 
-	if (n > 1) { /* Northern polar cap */
+	if (n > 1) { /* Northern polar cap (mapped to be the South pole, in fact) */
+	  ncnt = loncnt[jb];
+	  deltalon[jb] = three_sixty/ncnt;
+	  stlon[jb] = -deltalon[jb]/2; /* Starting longitude at 0 GMT minus half longitudinal delta */
 	  j = n;
 	  last_startlat = regions(2,1,j);
 	  last_endlat   = regions(2,2,j);
 	  loncnt[++jb] = 1;
-	  latband[jb] = R2D(last_startlat);
-	  jband[jb] = j-1;
+	  latband[jb] = -R2D(last_startlat); /* Reverse latitudes from S->N to N->S pole */
 	}
 
-	j = n+1;
-	jb++;
-	latband[jb] = R2D(last_endlat);
-	jband[jb] = j-1;
+	{
+	  ncnt = loncnt[jb];
+	  deltalon[jb] = three_sixty/ncnt;
+	  stlon[jb] = -deltalon[jb]/2; /* Starting longitude at 0 GMT minus half longitudinal delta */
+	  j = n+1;
+	  latband[++jb] = -R2D(last_endlat); /* Reverse latitudes from S->N to N->S pole */
+	}
       }
 
-      {
-	/*
-	  Finally, store starting longitudes in a contiguous vector
-	  and release regs[]
-	*/
+      /* Release space allocated by regs */
 
-	int jb, boxid = 0;
+      FREE(regs);
 
-	ALLOC(stlon,n+1);
+      /* Calculate mid latitudes for each band by a simple averaging process */
 
-	for (jb=0; jb<nb; jb++) {
-	  int j;
-	  int j1 = jband[jb]+1;
-	  int j2 = jband[jb+1];
-	  int boxid_1 = boxid;
-	  double offset = regions(1,1,j1);
-	  int jmin = j1;
-	  /* Rotate longitudes */
-	  for (j=j1+1; j<=j2; j++) {
-	    if (regions(1,1,j) < regions(1,1,j-1)) {
-	      offset = regions(1,1,j);
-	      jmin = j;
-	      break;
-	    }
-	  }
-	  for (j=jmin; j<=j2; j++) {
-	    regions(1,1,j) -= offset + pi;
-	    regions(1,2,j) -= offset + pi;
-	    stlon[boxid++] = R2D(regions(1,1,j));
-	  }
-	  for (j=j1; j<jmin; j++) {
-	    regions(1,1,j) -= offset + pi;
-	    regions(1,2,j) -= offset + pi;
-	    stlon[boxid++] = R2D(regions(1,1,j));
-	  }
-	} /* for (jb=0; jb<nb; jb++) */
-
-	stlon[boxid++] = 180;
-	
-	if (boxid != n+1) 
-	  ERROR("Programming error in get_eq_cache at stlon: boxid != n+1");
-
-	FREE(regs);
+      ALLOC(midlat, nb);
+      for (jb=0; jb<nb; jb++) {
+	midlat[jb] = (latband[jb] + latband[jb+1])/2;
       }
-
-#ifdef TESTING
-      {
-	/* Debug output */
-	int jb;
-	FILE *fp = stdout;
-	fprintf(fp,"--- n = %d, nb = %d ---\n",n,nb);
-	for (jb=0; jb<nb; jb++) {
-	  int k, j;
-	  int j1 = jband[jb];
-	  int j2 = jband[jb+1]-1;
-	  fprintf(fp,
-		  "  band#%d/%d : loncnt = %d, latband = [ %10.4f .. %10.4f ]",
-		  jb+1,nb,loncnt[jb],latband[jb],latband[jb+1]);
-	  fprintf(fp,", stlon[%d .. %d] =\n",j1,j2);
-	  k = 0;
-	  for (j=j1; j<=j2; j++) {
-	    fprintf(fp," [%d]=%10.4f",j,stlon[j]);
-	    if (++k%4 == 0) fprintf(fp,"\n");
-	  } /* for (j=j1; j<=j2; j++) */
-	  j = j2+1;
-	  fprintf(fp," [%d]#%10.4f\n",j,stlon[j]);
-	} /* for (jb=0; jb<nb; jb++) */
-      }
-#endif
 
       /* Store in cache */
-      p = put_eq_cache(n, nb, 
-		       latband, stlon,
-		       loncnt, jband);
+      p = ODBc_put_regcache(eq_cache_kind,
+			    n, nb, 
+			    latband, midlat,
+			    stlon, deltalon, 
+			    loncnt,
+			    ODBc_init_eq_cache, eq_cache);
+
+      p->resol = ODB_eq_resol(n);
     }
   }
   DRHOOK_END(n);
@@ -1141,51 +1116,129 @@ get_eq_cache(int n)
 }
 
 
-PRIVATE int
-interval_bsearch(double key, 
-		 int n, 
-		 const double x[ /* n+1 */ ])
+PUBLIC int
+ODBc_bsearch(const double key,
+	     const int n, 
+	     const double x[ /* with n elements */ ],
+	     const double sign /* +1 forward and -1 for reverse search */)
 {
   int lo = 0;
   int hi = n-1;
   while (lo <= hi) {
     int k = (lo+hi)/2;
-    double xk   = x[k];
-    double xkp1 = (k+1 == n && x[k+1] < x[k]) ? x[k+1]+360 : x[k+1];
-    if (key < xk) {
+    double xk = sign*x[k];
+    if (key == xk) {
+      /* A match has been found */
+      return k;
+    }
+    else if (key < xk) {
       /* Search the lower section */
       hi = k-1;
     }
-    else if (key > xkp1) {
+    else {
       /* Search the upper section */
       lo = k+1;
     }
+  } /* while (lo <= hi) */
+  /* No EXACT match */
+  return -1;
+}
+
+
+PUBLIC int
+ODBc_interval_bsearch(const double key, 
+		      const int n, 
+		      const double x[ /* with n+1 elements */ ],
+		      const double *delta, /* if present, only x[0] will be used */
+		      const double add,
+		      const double sign /* +1 forward and -1 for reverse search */)
+{
+  const double eps = 1.0e-7;
+  double Delta = delta ? *delta : 0;
+  Bool wrap_around = (delta && add != 0) ? true : false;  
+  double halfDelta = Delta/2;
+  double x0 = x[0] + halfDelta;
+  double Key = wrap_around ? sign*fmod(key + halfDelta + add, add) : sign*(key + halfDelta);
+  int lo = 0, hi = n-1;
+  while (lo <= hi) {
+    int k = (lo+hi)/2;
+    double xk = wrap_around ? sign*fmod(x0 + k*Delta + add, add) : sign*(x[k] + halfDelta);
+    if (wrap_around && k > 0 && ABS(xk) < eps) xk = add;
+    if (Key < xk) {
+      /* Search the lower section */
+      hi = k-1;
+    }
     else {
-      /* Match found */
-      return k;
+      int kp1 = k+1;
+      double xkp1 = wrap_around ? sign*fmod(x0 + kp1*Delta + add, add) : sign*(x[kp1] + halfDelta);
+      if (wrap_around && ABS(xkp1) < eps) xkp1 = add;
+      if (Key > xkp1) {
+	/* Search the upper section */
+	lo = kp1;
+      }
+      else {
+	/* The interval has been found */
+	return k;
+      }
     }
   } /* while (lo <= hi) */
-  /* No match */
+#if 0
+  if (wrap_around) {
+    /* Check if between [-halfDelta,0] */
+    FILE *fp = ODBc_get_debug_fp();
+    Key = fmod(key + add, add);
+    ODB_fprintf(fp, "key = %.14g, add = %.14g --> Key = %.14g\n",key,add,Key);
+    halfDelta = -Delta/2;
+    ODB_fprintf(fp, "halfDelta = %.14g --> ",halfDelta);
+    halfDelta = fmod(halfDelta + add, add);
+    ODB_fprintf(fp, "halfDelta = %.14g\n",halfDelta);
+    if (Key >= halfDelta && Key <= add) return 0; /* First box */
+    ODB_fprintf(fp, "\t%.14g not between %.14g and %.14g\n",Key,halfDelta,add);
+    halfDelta = Delta/2;
+    if (Key >= 0 && Key <= halfDelta) return 0; /* First box */
+    ODB_fprintf(fp, "\t%.14g not between %.14g and %.14g\n",Key,(double)0,halfDelta);
+  }
+#endif
+  /* No INTERVAL match */
   return -1;
 }
 
 
 PRIVATE int
-find_latband(eq_cache_t *p, double lat)
+find_latband(regcache_t *p, const double lat)
 {
-  int jb;
-  if (p->last.jb >= 0 && p->last.lat && 
-      lat >= p->last.lat[0] && lat <= p->last.lat[1]) {
-    jb = p->last.jb;
+  int jb, lastjb = p->last.jb;
+  if (lastjb >= 0 &&
+      /* Note: In the following we go from N->S pole, not S->N ==> thus the minus sign!! */
+      -lat >= -p->latband[lastjb] && -lat < -p->latband[lastjb+1]) {
+    jb = lastjb;
+  }
+  else if (lastjb == p->nb - 1 && lat == p->latband[lastjb+1]) {
+    /* Exactly at the South pole */
+    jb = lastjb;
   }
   else {
-    jb = interval_bsearch(lat, p->nb, p->latband);
+    jb = ODBc_interval_bsearch(lat, p->nb, p->latband, NULL, 0, -1);
     if (jb != -1) {
       /* New latitude band found */
       p->last.jb = jb;
-      p->last.lat = &p->latband[jb];
-      /* Invalidate saved longitude bounds */
+      /* Don't know anything about the final box numbers yet */
+      p->last.lonbox = -1;
       p->last.boxid = -1;
+    }
+    {
+      FILE *fp = ODBc_get_debug_fp();
+      if (fp) {
+	fprintf(fp,"find_latband: jb = %d",jb);
+	fprintf(fp,", p->nb = %d, lat = %.4f", p->nb, lat);
+	if (jb != -1) {
+	  fprintf(fp,", p->midlat[jb] = %.4f", p->midlat[jb]);
+	  if (jb > 0) fprintf(fp,", p->latband[jb-1] = %.4f",p->latband[jb-1]);
+	  fprintf(fp,", p->latband[jb] = %.4f",p->latband[jb]);
+	  if (jb < p->nb-1) fprintf(fp,", p->latband[jb+1] = %.4f",p->latband[jb+1]);
+	}
+	fprintf(fp,"\n");
+      }
     }
   }
   return jb;
@@ -1193,26 +1246,75 @@ find_latband(eq_cache_t *p, double lat)
 
 
 PRIVATE int
-find_lonbox(eq_cache_t *p, const int *jband, int jb, double lon)
+find_lonbox(regcache_t *p, const int jb, const double lon, 
+	    double *midlon,
+	    double *leftlon, double *rightlon)
 {
+  const double three_sixty = 360;
+  double mid   = RMDI;
+  double left  = RMDI;
+  double right = RMDI;
   int boxid = -1;
   if (jb >= 0 && jb < p->nb) {
-    if (p->last.boxid >= 0 && lon >= p->last.lon[0] && lon <= p->last.lon[1]) {
-      boxid = p->last.boxid;
-    }
-    else {
-      const double *stlon = &p->stlon[jband[jb]];
-      int loncnt = p->loncnt[jb];
-      if (lon > 180) lon -= 360;
-      boxid = interval_bsearch(lon, loncnt, stlon);
-      if (boxid != -1) {
-	p->last.lon[0] = stlon[boxid];
-	p->last.lon[1] = (boxid + 1 == loncnt) ? stlon[0] + 360 : stlon[boxid+1];
-	boxid += jband[jb];
-	p->last.boxid = boxid;
+    double Lon = fmod(lon + three_sixty, three_sixty);
+    double deltalon = p->deltalon[jb];
+
+    if (p->last.boxid >= 0) {
+      int k = p->last.lonbox;
+      double startlon = p->stlon[jb] + k * deltalon;
+      double endlon = p->stlon[jb] + (k+1) * deltalon;
+      startlon = fmod(startlon + three_sixty, three_sixty);
+      endlon = fmod(endlon + three_sixty, three_sixty);
+      if (endlon >= startlon) {
+	if (Lon >= startlon && Lon < endlon) boxid = p->last.boxid;
+      }
+      else {
+	if ((Lon >= 0 && Lon < endlon) || (Lon >= startlon && Lon < three_sixty)) boxid = p->last.boxid;
       }
     }
+
+    if (boxid == -1) {
+      const double *stlon = &p->stlon[jb];
+      int loncnt = p->loncnt[jb];
+      int lonbox = ODBc_interval_bsearch(lon, loncnt, stlon, &deltalon, three_sixty, +1);
+      if (lonbox != -1) {
+	int k = lonbox;
+	left = (*stlon) + k * deltalon;
+	mid = (*stlon) + (k+0.5) * deltalon;
+	right = (*stlon) + (k+1) * deltalon;
+
+	p->last.left  = left  = fmod(left + three_sixty, three_sixty);
+	p->last.mid   = mid   = fmod(mid + three_sixty, three_sixty);
+	p->last.right = right = fmod(right + three_sixty, three_sixty);
+	
+	p->last.jb = jb;
+	p->last.lonbox = k;
+	p->last.boxid = boxid = p->sum_loncnt[jb] + k;
+      }
+      {
+	FILE *fp = ODBc_get_debug_fp();
+	if (fp) {
+	  fprintf(fp,"find_lonbox: boxid = %d, jb = %d",boxid, jb);
+	  fprintf(fp,", loncnt = %d, lon/Lon = %.4f/%.4f", loncnt, lon, Lon);
+	  fprintf(fp,", *stlon = %.4f, deltalon = %.4f, lonbox = %d, left/mid/right = %.14g/%.14g/%.14g\n", 
+		  *stlon, deltalon, lonbox, 
+		  left, mid, right); 
+	}
+      }
+    }
+    else {
+      left  = p->last.left;
+      mid   = p->last.mid;
+      right = p->last.right;
+    }
   }
+  if (midlon) {
+    const double one_eighty = 180;
+    if (mid > one_eighty) mid -= three_sixty;
+    *midlon = mid;
+  }
+  if (leftlon) *leftlon = left;
+  if (rightlon) *rightlon = right;
   return boxid;
 }
 
@@ -1221,7 +1323,7 @@ find_lonbox(eq_cache_t *p, const int *jband, int jb, double lon)
    are all assumed to be in degrees, not radians */
 
 const double sphere_area = four_pi; /* Actually: 4 * pi * R^2 */
-const double min_resol = 0.1e0; /* => Smallest patch = 0.1-by-0.1 degree^2 */
+const double min_resol = 0.1e0; /* => Smallest patch ~ 0.1-by-0.1 degree^2 */
 
 PUBLIC double ODB_eq_min_resol() { return min_resol; }
 
@@ -1264,15 +1366,16 @@ ODB_eq_n(double resol)
 PUBLIC double ODB_eq_max_n() { return ODB_eq_n(min_resol); }
 
 
-PRIVATE int
-eq_boxid(double lat, double lon, int n, eq_cache_t *ptr)
+PUBLIC int
+ODBc_get_boxid(double lat, double lon, int n, 
+	      regcache_t *ptr, regcache_t *(*get_cache)(int))
 {
   int boxid = -1; 
-  DRHOOK_START(eq_boxid);
+  DRHOOK_START(ODBc_get_boxid);
   {
-    eq_cache_t *p = ptr ? ptr : get_eq_cache(n);
+    regcache_t *p = ptr ? ptr : get_cache(n);
     int jb = find_latband(p, lat);
-    boxid = find_lonbox(p, p->jband, jb, lon);
+    boxid = find_lonbox(p, jb, lon, NULL, NULL, NULL);
   }
   DRHOOK_END(0);
   return boxid;
@@ -1282,7 +1385,7 @@ eq_boxid(double lat, double lon, int n, eq_cache_t *ptr)
 PUBLIC double
 ODB_eq_boxid(double lat, double lon, double rn)
 {
-  return eq_boxid(lat, lon, rn, NULL);
+  return ODBc_get_boxid(lat, lon, rn, NULL, ODBc_get_eq_cache);
 }
 
 
@@ -1294,22 +1397,28 @@ ODB_eq_boxid_with_resol(double lat, double lon, double resol)
 
 
 PUBLIC double
-ODB_eq_boxlat(double lat, double lon, double rn)
+ODBc_get_boxlat(double lat, double lon, double rn,
+		regcache_t *(*get_cache)(int))
 {
   double res = RMDI;
-  DRHOOK_START(ODB_eq_boxlat);
+  DRHOOK_START(ODBc_get_boxlat);
   {
     int n = rn;
-    eq_cache_t *p = get_eq_cache(n);
+    regcache_t *p = get_cache(n);
     int jb = find_latband(p, lat);
     if (jb >= 0 && jb < p->nb) {
-      double startlat = p->latband[jb];   /* Starting latitude, range = [ -90 .. 90 ] */
-      double   endlat = p->latband[jb+1]; /* Ending latitude  , range = [ -90 .. 90 ] */
-      res = (startlat + endlat)/2;
+      res = p->midlat[jb];
     }
   }
   DRHOOK_END(0);
   return res;
+}
+
+
+PUBLIC double
+ODB_eq_boxlat(double lat, double lon, double rn)
+{
+  return ODBc_get_boxlat(lat, lon, rn, ODBc_get_eq_cache);
 }
 
 
@@ -1321,24 +1430,26 @@ ODB_eq_boxlat_with_resol(double lat, double lon, double resol)
 
 
 PUBLIC double
-ODB_eq_boxlon(double lat, double lon, double rn)
+ODBc_get_boxlon(double lat, double lon, double rn,
+		regcache_t *(*get_cache)(int))
 {
   double res = RMDI;
-  DRHOOK_START(ODB_eq_boxlon);
+  DRHOOK_START(ODBc_get_boxlon);
   {
     int n = rn;
-    eq_cache_t *p = get_eq_cache(n);
-    int boxid = eq_boxid(lat, lon, n, p);
-    if (boxid >= 0 && boxid < n) {
-      double startlon = p->stlon[boxid];   /* Starting longitude, range = [ -180 .. 180 ] */
-      double   endlon = p->stlon[boxid+1]; /* Ending longitude  , range = [ -180 .. 180 ] */
-      if (endlon < startlon) endlon += 360;
-      res = (startlon + endlon)/2;
-      if (res > 180) res -= 360;
-    }
+    regcache_t *p = get_cache(n);
+    int jb = find_latband(p, lat);
+    int boxid = find_lonbox(p, jb, lon, &res, NULL, NULL);
   }
   DRHOOK_END(0);
   return res;
+}
+
+
+PUBLIC double
+ODB_eq_boxlon(double lat, double lon, double rn)
+{
+  return ODBc_get_boxlon(lat, lon, rn, ODBc_get_eq_cache);
 }
 
 
@@ -1354,16 +1465,17 @@ ODB_eq_truearea(double lat, double lon, double rn)
 {
   double truearea = RMDI;
   int n = rn;
-  eq_cache_t *p = get_eq_cache(n);
+  double startlon;
+  double   endlon;
+  eq_cache_t *p = ODBc_get_eq_cache(n);
   int jb = find_latband(p, lat);
-  int boxid = find_lonbox(p, p->jband, jb, lon);
+  int boxid = find_lonbox(p, jb, lon, NULL, &startlon, &endlon);
   if (jb >= 0 && jb < p->nb &&
       boxid >= 0 && boxid < n) {
     double startlat = p->latband[jb];    /* Starting latitude, range = [ -90 .. 90 ] */
     double   endlat = p->latband[jb+1];  /* Ending latitude  , range = [ -90 .. 90 ] */
-    double startlon = p->stlon[boxid];   /* Starting longitude, range = [ -180 .. 180 ] */
-    double   endlon = p->stlon[boxid+1]; /* Ending longitude  , range = [ -180 .. 180 ] */
-    if (endlon < startlon) endlon += 360;
+    const double three_sixty = 360;
+    if (endlon < startlon) endlon += three_sixty;
     truearea = 
       (sin(pi_over_180 * endlat) - sin(pi_over_180 * startlat)) *
       (endlon - startlon) * pi_over_180; /* Note: R^2 left away */
@@ -1385,7 +1497,7 @@ ODB_eq_latband(double bandnum, double rn)
   double res = RMDI;
   int band_no = bandnum;
   int n = rn;
-  eq_cache_t *p = get_eq_cache(n);
+  eq_cache_t *p = ODBc_get_eq_cache(n);
   if (band_no >= 1 && band_no <= p->nb + 1) {
     res = p->latband[--band_no];
   } 
@@ -1480,6 +1592,7 @@ double ODB_boxid(double lat, double lon, double deltalat, double deltalon)
 }
 
 
+#if 0
 #ifdef TESTING
 
 /* Testing, testing, ... */
@@ -1504,7 +1617,7 @@ prt(FILE *fp, double resol, eq_cache_t *p)
 	  double startlon = p->stlon[j];
 	  double endlon   = (p->stlon[j+1] < startlon) ? p->stlon[j+1] + 360 : p->stlon[j+1];
 	  double avglon = (startlon + endlon)/2;
-	  int boxid = ODB_eq_boxid(avglat, avglon, resol, p->n, p);
+	  int boxid = ODB_eq_boxid(avglat, avglon, resol);
 	  if (avglon > 180) avglon -= 360;
 	  fprintf(fp,"regions(:,:,%d) = [boxid=%d, avg (lat,lon)=(%10.4f,%10.4f)]\n",
 		  j+1,boxid,avglat,avglon);
@@ -1518,7 +1631,7 @@ prt(FILE *fp, double resol, eq_cache_t *p)
       for (j=1; j<=n; j++) {
 	double avglat = (regions(2,1,j) + regions(2,2,j))/2;
 	double avglon = (regions(1,1,j) + regions(1,2,j))/2;
-	int boxid = ODB_eq_boxid(avglat, avglon, resol, n, p);
+	int boxid = ODB_eq_boxid(avglat, avglon, resol);
 	fprintf(fp,"regions(:,:,%d) = [boxid=%d, avg (lat,lon)=(%10.4f,%10.4f)]\n",
 		j,boxid,avglat,avglon);
 	fprintf(fp,"\tlat = [%10.4f .. %10.4f]\tlon = [%10.4f .. %10.4f]\n",
@@ -1551,16 +1664,18 @@ int main(int argc, char *argv[])
       double resol = atof(argv[jj]);
       int n = ODB_eq_n(resol);
       double eq_area = ODB_eq_area(n);
-      eq_cache_t *p = get_eq_cache(n);
-      prt(stdout, resol, p);
+      eq_cache_t *p = ODBc_get_eq_cache(n);
+#if 0
+      prt(stderr, resol, p);
+#endif
 #ifdef INPUT_FILE
-      printf(">>> np = %d <<<\n",np);
+      printf(">>> np = %d, resol = %.14g, n = %d <<<\n",np,resol,n);
       for (jp=0; jp<np; jp++) {
 	printf("(lat,lon) = (%10.4f,%10.4f)\n",lat[jp],lon[jp]);
 	{
-	  int boxid = ODB_eq_boxid3(lat[jp], lon[jp], resol);
-	  double boxlat = ODB_eq_boxlat3(lat[jp], lon[jp], resol);
-	  double boxlon = ODB_eq_boxlon3(lat[jp], lon[jp], resol);
+	  int boxid = ODB_eq_boxid_with_resol(lat[jp], lon[jp], resol);
+	  double boxlat = ODB_eq_boxlat_with_resol(lat[jp], lon[jp], resol);
+	  double boxlon = ODB_eq_boxlon_with_resol(lat[jp], lon[jp], resol);
 	  printf("(lat,lon) = (%10.4f,%10.4f) --> boxid=%d, box (lat,lon) = (%10.4f,%10.4f)\n",
 		 lat[jp],lon[jp],boxid,boxlat,boxlon);
 	}
@@ -1574,8 +1689,8 @@ int main(int argc, char *argv[])
       int n = ilist[jj];
       double resol = ODB_eq_resol(n);
       double eq_area = ODB_eq_area(n);
-      eq_cache_t *p = get_eq_cache(n);
-      prt(stdout, resol, p);
+      eq_cache_t *p = ODBc_get_eq_cache(n);
+      prt(stderr, resol, p);
     } /* for (jj=0; jj<nlist; jj++) */
   }
   return 0;
@@ -1583,3 +1698,4 @@ int main(int argc, char *argv[])
 
 #endif
 
+#endif

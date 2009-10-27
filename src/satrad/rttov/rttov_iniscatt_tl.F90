@@ -16,6 +16,7 @@ Subroutine rttov_iniscatt_tl (&
       & transmission,      &! in
       & transmission_tl,   &! in
       & calcemiss,         &! in
+      & usenewcld,         &! in
       & angles,            &! out
       & scatt_aux,         &! inout
       & scatt_aux_tl)       ! inout 
@@ -50,7 +51,9 @@ Subroutine rttov_iniscatt_tl (&
   !   1.5    10/2005      Fixes for rttov8 indexing   (U. O'Keeffe)
   !   1.6    11/2005      Add errorstatus to arguments (J. Cameron)   
   !   1.7    09/2006      Use zccmax_tl instead of iccmax index (A. Doherty)
-  !   1.8    11/2007      RTTOV9 / cleanup    (A. Geer)   
+  !   1.8    11/2007      RTTOV9 / cleanup    (A. Geer) 
+  !   1.9    03/2008      Revised cloud partitioning (A. Geer)  
+  !   1.10   03/2009      Safety check on cloud fraction (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -97,6 +100,7 @@ Subroutine rttov_iniscatt_tl (&
   Integer (Kind=jpim), Intent (in) :: channels    (nchannels) ! Channel indices
   Integer (Kind=jpim), Intent (in) :: lprofiles   (nchannels) ! Profile indices
   Logical            , Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
+  Logical            , Intent (in) :: usenewcld               ! New or old cloud partition
 
   Type (profile_Type),        Intent (in)    :: profiles        (nprofiles)   ! Atmospheric profiles
   Type (profile_Type),        Intent (in)    :: profiles_tl     (nprofiles)   ! Atmospheric profiles
@@ -110,10 +114,8 @@ Subroutine rttov_iniscatt_tl (&
   Type (profile_scatt_aux),   Intent (inout) :: scatt_aux                     ! Auxiliary profile variables
   Type (profile_scatt_aux),   Intent (inout) :: scatt_aux_tl                  ! Auxiliary profile variables
 
-!INTF
-
 !* Local variables
-  Integer (Kind=jpim) :: ilayer, iprof, ichan, iccmax
+  Integer (Kind=jpim) :: ilayer, iprof, ichan
   Real    (Kind=jprb) :: p1, p2, pm, p1_tl, p2_tl, pm_tl, dp2dz, de2mr, zccmax, zccmax_tl
 
   Real (Kind=jprb), Dimension (nprofiles,nlevels)   :: presf  ! Pressure levels [hPa]
@@ -136,6 +138,9 @@ Subroutine rttov_iniscatt_tl (&
   Real (Kind=jprb), Dimension (nchannels)           :: zod_up_cld_tl    ! Optical depth from top of the atmosphere 
   Real (Kind=jprb), Dimension (nchannels)           :: emissivity_tl    ! Surface emissivity
   Real (Kind=jprb), Dimension (nchannels)           :: reflectivity_tl  ! Surface reflectivity
+
+  Real    (Kind=jprb) :: hydro_weights(nlevels), hydro_column              ! Total hydrometeor amounts [g m^-2]
+  Real    (Kind=jprb) :: hydro_weights_tl(nlevels), hydro_column_tl        
 
   Type (transmission_Type) :: transmissioncld, transmissioncld_tl             ! Clear+cloud transmittances with cloud
 
@@ -234,86 +239,92 @@ Subroutine rttov_iniscatt_tl (&
      Enddo
   Enddo
 
-!* Horizontal clear-sky fraction
-  scatt_aux_tl % clw  (:,:) = 0.0_JPRB
-  scatt_aux_tl % ciw  (:,:) = 0.0_JPRB
-  scatt_aux_tl % totalice (:,:) = 0.0_JPRB
-  scatt_aux_tl % rain (:,:) = 0.0_JPRB
-  scatt_aux_tl % sp   (:,:) = 0.0_JPRB
-  scatt_aux    % clw  (:,:) = 0.0_JPRB
-  scatt_aux    % ciw  (:,:) = 0.0_JPRB
-  scatt_aux    % totalice (:,:) = 0.0_JPRB
-  scatt_aux    % rain (:,:) = 0.0_JPRB
-  scatt_aux    % sp   (:,:) = 0.0_JPRB
+!* Initialise cloud and rain properties of the cloudy/rainy column
+  scatt_aux % clw   (:,:) = 0.0_JPRB
+  scatt_aux % ciw   (:,:) = 0.0_JPRB
+  scatt_aux % totalice   (:,:) = 0.0_JPRB
+  scatt_aux % rain  (:,:) = 0.0_JPRB
+  scatt_aux % sp    (:,:) = 0.0_JPRB
+  scatt_aux_tl % clw   (:,:) = 0.0_JPRB
+  scatt_aux_tl % ciw   (:,:) = 0.0_JPRB
+  scatt_aux_tl % totalice   (:,:) = 0.0_JPRB
+  scatt_aux_tl % rain  (:,:) = 0.0_JPRB
+  scatt_aux_tl % sp    (:,:) = 0.0_JPRB
 
-  scatt_aux_tl % ccmax (:) = 0.0_JPRB
-  scatt_aux    % ccmax (:) = 0.0_JPRB
-  
-  Do iprof = 1, nprofiles  
-     zccmax = 0.0_JPRB
-     zccmax_tl = 0.0_JPRB
-     
-     Do ilayer = 1, nlevels
+  if(usenewcld) then
+
+    ! Weighted average partitioning between "cloudy" and "clear" columns
+    Do ilayer=1,nlevels
+      Do iprof = 1, nprofiles  
+        scatt_aux % clw  (iprof,ilayer) = cld_profiles (iprof) % clw  (ilayer) 
+        scatt_aux_tl % clw  (iprof,ilayer) = cld_profiles_tl (iprof) % clw  (ilayer) 
+        if ( cld_profiles (iprof) % use_totalice ) then
+          scatt_aux % totalice (iprof,ilayer) = cld_profiles (iprof) % totalice (ilayer) 
+          scatt_aux_tl % totalice (iprof,ilayer) = cld_profiles_tl (iprof) % totalice (ilayer) 
+        else
+          scatt_aux % ciw  (iprof,ilayer) = cld_profiles (iprof) % ciw  (ilayer) 
+          scatt_aux % sp   (iprof,ilayer) = cld_profiles (iprof) % sp   (ilayer) 
+          scatt_aux_tl % ciw  (iprof,ilayer) = cld_profiles_tl (iprof) % ciw  (ilayer) 
+          scatt_aux_tl % sp   (iprof,ilayer) = cld_profiles_tl (iprof) % sp   (ilayer) 
+        endif 
+        scatt_aux % rain (iprof,ilayer) = cld_profiles (iprof) % rain (ilayer) 
+        scatt_aux_tl % rain (iprof,ilayer) = cld_profiles_tl (iprof) % rain (ilayer) 
+      Enddo
+    Enddo
+
+  else
+
+    ! Maximum cloud fraction partitioning between "cloudy" and "clear" columns
+    Do iprof = 1, nprofiles  
+      zccmax    = 0.0_JPRB
+      zccmax_tl = 0.0_JPRB
+
+      Do ilayer = 1, nlevels
         if (cld_profiles (iprof) % cc (ilayer) > zccmax) then
-            zccmax = cld_profiles (iprof) % cc (ilayer)
-            zccmax_tl = cld_profiles_tl (iprof) % cc (ilayer)
-        endif
-     end do
-     scatt_aux    % ccmax (iprof) = zccmax
-     scatt_aux_tl % ccmax (iprof) = zccmax_tl
+          zccmax    = cld_profiles    (iprof) % cc (ilayer)
+          zccmax_tl = cld_profiles_tl (iprof) % cc (ilayer) 
+        end if 
+      end do 
+      scatt_aux % cfrac (iprof) = zccmax
+      scatt_aux_tl % cfrac (iprof) = zccmax_tl
+    Enddo
 
-     If (scatt_aux % ccmax (iprof) > ccthres) Then
-         scatt_aux_tl % clw  (iprof,:) = (cld_profiles_tl (iprof) % clw  (:)  &
-                                      & *  scatt_aux % ccmax (iprof) - scatt_aux_tl % ccmax (iprof) &
-                                      & *  cld_profiles    (iprof) % clw  (:)) &
-                                      & / (scatt_aux % ccmax (iprof) * scatt_aux    % ccmax (iprof)) 
-         scatt_aux    % clw  (iprof,:) =  cld_profiles    (iprof) % clw  (:)  &
-                                      & /  scatt_aux % ccmax (iprof)
-         scatt_aux_tl % rain (iprof,:) = (cld_profiles_tl (iprof) % rain (:)  &
-                                      & *  scatt_aux % ccmax (iprof) - scatt_aux_tl % ccmax (iprof) &
-                                      & *  cld_profiles    (iprof) % rain (:)) &
-                                      & / (scatt_aux % ccmax (iprof) * scatt_aux    % ccmax (iprof)) 
-         scatt_aux    % rain (iprof,:) =  cld_profiles    (iprof) % rain (:)  &
-                                      & /  scatt_aux % ccmax (iprof)
+    do ilayer=1,nlevels
+      do iprof = 1, nprofiles  
+        If (scatt_aux % cfrac (iprof) > ccthres) Then
+          scatt_aux_tl % clw  (iprof,ilayer) = &
+            &  (cld_profiles_tl (iprof) % clw (ilayer) * scatt_aux % cfrac (iprof)  &
+            & - scatt_aux_tl % cfrac (iprof) * cld_profiles (iprof) % clw (ilayer)) &
+            & /(scatt_aux % cfrac (iprof) * scatt_aux % cfrac (iprof)) 
+          scatt_aux % clw  (iprof,ilayer) = cld_profiles (iprof) % clw  (ilayer) / scatt_aux % cfrac (iprof)
+          scatt_aux_tl % rain (iprof,ilayer) = &
+            &  (cld_profiles_tl (iprof) % rain (ilayer) * scatt_aux % cfrac (iprof)  &
+            & - scatt_aux_tl % cfrac (iprof) * cld_profiles (iprof) % rain (ilayer)) &
+            & /(scatt_aux % cfrac (iprof) * scatt_aux % cfrac (iprof)) 
+          scatt_aux % rain (iprof,ilayer) = cld_profiles (iprof) % rain (ilayer) / scatt_aux % cfrac (iprof)
+          if ( cld_profiles (iprof) % use_totalice ) then
+            scatt_aux_tl % totalice (iprof,ilayer) = &
+              &  (cld_profiles_tl (iprof) % totalice (ilayer) * scatt_aux % cfrac (iprof) & 
+              & - scatt_aux_tl % cfrac (iprof) * cld_profiles (iprof) %totalice (ilayer)) &
+              & /(scatt_aux % cfrac (iprof) * scatt_aux % cfrac (iprof)) 
+            scatt_aux % totalice (iprof,ilayer) = cld_profiles (iprof) % totalice (ilayer) / scatt_aux % cfrac (iprof)
+          else
+            scatt_aux_tl % ciw  (iprof,ilayer) = &
+              &  (cld_profiles_tl (iprof) % ciw (ilayer) * scatt_aux % cfrac (iprof)  &
+              & - scatt_aux_tl % cfrac (iprof) * cld_profiles (iprof) % ciw (ilayer)) &
+              & / (scatt_aux % cfrac (iprof) * scatt_aux % cfrac (iprof)) 
+            scatt_aux % ciw (iprof,ilayer) = cld_profiles (iprof) % ciw  (ilayer) / scatt_aux % cfrac (iprof)
+            scatt_aux_tl % sp (iprof,ilayer) = &
+              &  (cld_profiles_tl (iprof) % sp (ilayer) * scatt_aux % cfrac (iprof)  &
+              & - scatt_aux_tl % cfrac (iprof) * cld_profiles (iprof) % sp (ilayer)) &
+              & / (scatt_aux % cfrac (iprof) * scatt_aux % cfrac (iprof)) 
+            scatt_aux % sp   (iprof,ilayer) = cld_profiles (iprof) % sp   (ilayer) / scatt_aux % cfrac (iprof)
+          endif
+        Endif
+      enddo
+    enddo
 
-         if ( cld_profiles (iprof) % use_totalice ) then
-
-           scatt_aux_tl % totalice (iprof,:) = (cld_profiles_tl (iprof) % totalice  (:)  &
-                                      & *  scatt_aux % ccmax (iprof) - scatt_aux_tl % ccmax (iprof) &
-                                      & *  cld_profiles    (iprof) %totalice  (:)) &
-                                      & / (scatt_aux % ccmax (iprof) * scatt_aux    % ccmax (iprof)) 
-           scatt_aux    % totalice (iprof,:) =  cld_profiles    (iprof) % totalice  (:)  &
-                                      & /  scatt_aux % ccmax (iprof)
-
-         else
-
-           scatt_aux_tl % ciw  (iprof,:) = (cld_profiles_tl (iprof) % ciw  (:)  &
-                                      & *  scatt_aux % ccmax (iprof) - scatt_aux_tl % ccmax (iprof) &
-                                      & *  cld_profiles    (iprof) % ciw  (:)) &
-                                      & / (scatt_aux % ccmax (iprof) * scatt_aux    % ccmax (iprof)) 
-           scatt_aux    % ciw  (iprof,:) =  cld_profiles    (iprof) % ciw  (:)  &
-                                      & /  scatt_aux % ccmax (iprof)
-           scatt_aux_tl % sp   (iprof,:) = (cld_profiles_tl (iprof) % sp   (:)  &
-                                      & *  scatt_aux % ccmax (iprof) - scatt_aux_tl % ccmax (iprof) &
-                                      & *  cld_profiles    (iprof) % sp   (:)) &
-                                      & / (scatt_aux % ccmax (iprof) * scatt_aux    % ccmax (iprof)) 
-           scatt_aux    % sp   (iprof,:) =  cld_profiles    (iprof) % sp   (:)  &
-                                      & /  scatt_aux % ccmax (iprof)
-
-         endif
-     else
-         scatt_aux_tl % clw  (iprof,:) = 0.0_JPRB
-         scatt_aux    % clw  (iprof,:) = 0.0_JPRB
-         scatt_aux_tl % ciw  (iprof,:) = 0.0_JPRB
-         scatt_aux    % ciw  (iprof,:) = 0.0_JPRB
-         scatt_aux_tl % totalice (iprof,:) = 0.0_JPRB
-         scatt_aux    % totalice (iprof,:) = 0.0_JPRB
-         scatt_aux_tl % rain (iprof,:) = 0.0_JPRB
-         scatt_aux    % rain (iprof,:) = 0.0_JPRB
-         scatt_aux_tl % sp   (iprof,:) = 0.0_JPRB
-         scatt_aux    % sp   (iprof,:) = 0.0_JPRB
-     Endif
-  Enddo
+  endif
 
 !* Nadir heights (km)
   Do ilayer = nlevels, 1, -1
@@ -496,7 +507,105 @@ Subroutine rttov_iniscatt_tl (&
          endif     
      end do   
   Enddo
-  
+
+  if(usenewcld) then 
+
+    !* Calculate a hydrometeor-weighted average cloudy sky fraction 
+    scatt_aux % cfrac (:)   = 0.0_JPRB
+    scatt_aux_tl % cfrac (:)   = 0.0_JPRB
+
+    Do iprof = 1, nprofiles  
+
+      !* Partial column of hydrometeors in g/m^2
+      hydro_weights(:) = &
+        & ( scatt_aux % rain (iprof,:) + scatt_aux % sp (iprof,:) &
+        & + scatt_aux % ciw (iprof,:)  + scatt_aux % clw (iprof,:) &
+        & + scatt_aux % totalice (iprof,:) ) &
+        & * scatt_aux % dz (iprof,:)
+      hydro_column = sum(hydro_weights)
+
+      hydro_weights_tl(:) = &
+        & ( scatt_aux_tl % rain (iprof,:) + scatt_aux_tl % sp (iprof,:) &
+        & + scatt_aux_tl % ciw (iprof,:)  + scatt_aux_tl % clw (iprof,:) &
+        & + scatt_aux_tl % totalice (iprof,:) ) &
+        & * scatt_aux % dz (iprof,:) &
+        & + ( scatt_aux % rain (iprof,:) + scatt_aux % sp (iprof,:) &
+        & + scatt_aux % ciw (iprof,:)  + scatt_aux % clw (iprof,:) &
+        & + scatt_aux % totalice (iprof,:) ) &
+        & * scatt_aux_tl % dz (iprof,:) 
+      hydro_column_tl = sum(hydro_weights_tl)
+
+      !* Weighted mean cloud fraction    
+      if (hydro_column > 1e-10_JPRB) then
+
+        scatt_aux % cfrac (iprof) = &
+          & sum(hydro_weights(:) * cld_profiles (iprof) % cc (:)) / hydro_column 
+
+        scatt_aux_tl % cfrac (iprof) = &
+          & + sum(hydro_weights_tl(:) * cld_profiles (iprof) % cc (:)) / hydro_column &
+          & + sum(hydro_weights(:) * cld_profiles_tl (iprof) % cc (:)) / hydro_column &
+          & - hydro_column_tl * sum(hydro_weights(:) * cld_profiles (iprof) % cc (:)) &
+          & / ( hydro_column**2 )
+
+        if ( scatt_aux % cfrac (iprof) < 0.0_JPRB ) then
+          scatt_aux    % cfrac (iprof) = 0.0_JPRB
+          scatt_aux_tl % cfrac (iprof) = 0.0_JPRB
+        endif
+
+        if ( scatt_aux % cfrac (iprof) > 1.0_JPRB ) then
+          scatt_aux    % cfrac (iprof) = 1.0_JPRB
+          scatt_aux_tl % cfrac (iprof) = 0.0_JPRB
+        endif
+
+      else
+        scatt_aux % cfrac (iprof)    = 0.0_JPRB
+        scatt_aux_tl % cfrac (iprof) = 0.0_JPRB
+      endif
+
+      !* Partition all cloud and rain into the cloudy column
+      If (scatt_aux % cfrac (iprof) > ccthres) Then
+
+        scatt_aux_tl % clw  (iprof,:) = &
+          &   scatt_aux_tl % clw  (iprof,:) / scatt_aux % cfrac (iprof) &
+          & - scatt_aux_tl % cfrac (iprof) * scatt_aux % clw  (iprof,:) &
+          & / (scatt_aux % cfrac (iprof)**2)
+        scatt_aux_tl % ciw  (iprof,:) = &
+          &   scatt_aux_tl % ciw  (iprof,:) / scatt_aux % cfrac (iprof) &
+          & - scatt_aux_tl % cfrac (iprof) * scatt_aux % ciw  (iprof,:) &
+          & / (scatt_aux % cfrac (iprof)**2)
+        scatt_aux_tl % totalice  (iprof,:) = &
+          &   scatt_aux_tl % totalice  (iprof,:) / scatt_aux % cfrac (iprof) &
+          & - scatt_aux_tl % cfrac (iprof) * scatt_aux % totalice  (iprof,:) &
+          & / (scatt_aux % cfrac (iprof)**2)
+        scatt_aux_tl % rain  (iprof,:) = &
+          &   scatt_aux_tl % rain  (iprof,:) / scatt_aux % cfrac (iprof) &
+          & - scatt_aux_tl % cfrac (iprof) * scatt_aux % rain  (iprof,:) &
+          & / (scatt_aux % cfrac (iprof)**2)
+        scatt_aux_tl % sp  (iprof,:) = &
+          &   scatt_aux_tl % sp  (iprof,:) / scatt_aux % cfrac (iprof) &
+          & - scatt_aux_tl % cfrac (iprof) * scatt_aux % sp  (iprof,:) &
+          & / (scatt_aux % cfrac (iprof)**2)
+
+        scatt_aux % clw  (iprof,:) = scatt_aux % clw  (iprof,:) / scatt_aux % cfrac (iprof)
+        scatt_aux % ciw  (iprof,:) = scatt_aux % ciw  (iprof,:) / scatt_aux % cfrac (iprof)
+        scatt_aux % totalice  (iprof,:) = scatt_aux % totalice  (iprof,:) / scatt_aux % cfrac (iprof)
+        scatt_aux % rain (iprof,:) = scatt_aux % rain (iprof,:) / scatt_aux % cfrac (iprof) 
+        scatt_aux % sp   (iprof,:) = scatt_aux % sp   (iprof,:) / scatt_aux % cfrac (iprof) 
+
+      else 
+        scatt_aux % clw  (iprof,:) = 0.0_JPRB
+        scatt_aux % ciw  (iprof,:) = 0.0_JPRB
+        scatt_aux % totalice  (iprof,:) = 0.0_JPRB
+        scatt_aux % rain (iprof,:) = 0.0_JPRB
+        scatt_aux % sp   (iprof,:) = 0.0_JPRB
+        scatt_aux_tl % clw  (iprof,:) = 0.0_JPRB
+        scatt_aux_tl % ciw  (iprof,:) = 0.0_JPRB
+        scatt_aux_tl % totalice  (iprof,:) = 0.0_JPRB
+        scatt_aux_tl % rain (iprof,:) = 0.0_JPRB
+        scatt_aux_tl % sp   (iprof,:) = 0.0_JPRB
+      Endif
+    Enddo
+  endif 
   
 !* Cloud/rain absorption/scattering parameters
   Call rttov_mieproc_tl (   &

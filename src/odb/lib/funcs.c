@@ -9,6 +9,15 @@
 #define FUNCS_C 1
 #include "funcs.h"
 
+#define CHASE_A_BUG 0
+
+#if CHASE_A_BUG == 1
+/* export from ../include/info.h */
+extern FILE *ODBc_get_debug_fp(); /* Returns current debug file pointer */
+#else
+#undef CHASE_A_BUG
+#endif
+
 PRIVATE int
 cmpstr(const void *A, const void *B)
 {
@@ -125,26 +134,28 @@ callfunc(void *pnode, int *retcode)
   double *d = NULL;
   Node_t *p = pnode;
   if (p) {
+#if defined(CHASE_A_BUG)
+    FILE *fp_echo = ODBc_get_debug_fp();
+#endif
     const char *s = p->name;
     int numargs = p->numargs;
     const funcs_t *pf = p->funcptr ? p->funcptr : getfunc(s, numargs);
-#if 0
-    FprintF(StderR,"callfunc: '%s' %d pf=0x%x\n",s,numargs,pf);
+#if defined(CHASE_A_BUG)
+    ODB_fprintf(fp_echo, "callfunc: '%s' %d pf=0x%x\n",s,numargs,pf);
 #endif
     if (pf) {
       Bool funcresult_to_degrees = (pf->deg2rad > 0 && ((pf->deg2rad & 0x2) == 0x2)) ? true : false;
       int j, nargs = (pf->numargs == -1) ? numargs : pf->numargs;
       Bool use_vararg = (pf->numargs == -1) ? true : false;
-#if 0
-      FprintF(StderR,
-	      "callfunc('%s', numargs=%d) : expected # of args = %d\n",
-	      s, numargs, nargs);
+#if defined(CHASE_A_BUG)
+      ODB_fprintf(fp_echo, "callfunc('%s', numargs=%d) : expected # of args = %d\n",
+		  s, numargs, nargs);
 #endif
       if (numargs != nargs) {
 	ERROR1("callfunc() : # of args mismatch in function %s",-1,s);
       }
-#if 0
-      FprintF(StderR,"callfunc: --> %s(",s);
+#if defined(CHASE_A_BUG)
+      ODB_fprintf(fp_echo, "callfunc: --> %s(",s);
 #endif
       if (nargs > 0) {
 	Bool arg_to_radians = (pf->deg2rad > 0 && ((pf->deg2rad & 0x1) == 0x1)) ? true : false;
@@ -156,13 +167,13 @@ callfunc(void *pnode, int *retcode)
 	  else if (pf->deg2rad < 0 && ABS(pf->deg2rad) != j+1) { /* [hack] */
 	    d[j] = D2R(d[j]);
 	  }
-#if 0
-	  FprintF(StderR,"%s%.12g",(j>0) ? "," : "",d[j]); 
+#if defined(CHASE_A_BUG)
+	  ODB_fprintf(fp_echo, "%s%.14g",(j>0) ? "," : "",d[j]); 
 #endif
 	}
       }
-#if 0
-      FprintF(StderR,")");
+#if defined(CHASE_A_BUG)
+      ODB_fprintf(fp_echo, ")");
 #endif
       if (use_vararg) {
 	value = pf->u.vararg(nargs, d);
@@ -180,8 +191,8 @@ callfunc(void *pnode, int *retcode)
 	} /* switch (nargs) */
       }
       if (funcresult_to_degrees) value = R2D(value);
-#if 0
-      FprintF(StderR," = %.12g\n",value);
+#if defined(CHASE_A_BUG)
+      ODB_fprintf(fp_echo, " = %.14g\n",value);
 #endif
     }
     else {
@@ -274,6 +285,14 @@ ODB_lldegrees(double d)
 }
 
 PUBLIC double
+ODB_degrees(double d)
+{
+  /* Convert argument 'd' to degrees, unconditionally */
+  d = R2D(d);
+  return d;
+}
+
+PUBLIC double
 ODB_llradians(double d)
 {
   /* Convert argument 'd' to radians, unless 
@@ -286,6 +305,14 @@ ODB_llradians(double d)
 }
 
 PUBLIC double
+ODB_radians(double d)
+{
+  /* Convert argument 'd' to radians, unconditionally */
+  d = D2R(d);
+  return d;
+}
+
+PUBLIC double
 ODB_timestamp(double indate, double intime)
 { /* Merge "YYYYMMDD" and "HHMMSS" into "YYYYMMDDHHMMSS" */
   double outstamp = RMDI; /* Initialized to missing data indicator ; indicates error */
@@ -294,6 +321,21 @@ ODB_timestamp(double indate, double intime)
     long long int lldate = (long long int)indate;
     long long int lltime = (long long int)intime;
     long long int tstamp = lldate * 1000000ll + lltime;
+    outstamp = tstamp;
+    outstamp = trunc(outstamp);
+  }
+  return outstamp;
+}
+
+PUBLIC double
+ODB_basetime(double indate, double intime)
+{ /* Merge "YYYYMMDD" and "HHMMSS" into "YYYYMMDDHH" */
+  double outstamp = RMDI; /* Initialized to missing data indicator ; indicates error */
+  if (indate >= 0 && indate <= INT_MAX &&
+      intime >= 0 && intime <= 240000) {
+    long long int lldate = (long long int)indate;
+    long long int lltime = (long long int)intime;
+    long long int tstamp = lldate * 1000000ll + (lltime/10000ll);
     outstamp = tstamp;
     outstamp = trunc(outstamp);
   }
@@ -391,4 +433,50 @@ PUBLIC double
 ODB_vcom(double dd, double ff)
 {
   return Vcom(dd,ff);
+}
+
+PUBLIC double
+ODB_myproc()
+{ /* Thread-safe, since static variable initialized once, outside the OpenMP parallel region */
+  static int myproc = -1;
+  if (myproc == -1) codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
+  return myproc;
+}
+
+PUBLIC double
+ODB_nproc()
+{ /* Thread-safe, since static variable initialized once, outside the OpenMP parallel region */
+  static int nproc = -1;
+  if (nproc == -1) codb_procdata_(NULL, &nproc, NULL, NULL, NULL);
+  return nproc;
+}
+
+PUBLIC double
+ODB_pid()
+{ /* Thread-safe, since static variable initialized once, outside the OpenMP parallel region */
+  static int pid = -1;
+  if (pid == -1) codb_procdata_(NULL, NULL, &pid, NULL, NULL);
+  return pid;
+}
+
+PUBLIC double
+ODB_tid()
+{ /* Thread-safe */
+  int tid = get_thread_id_();
+  return tid;
+}
+
+PUBLIC double
+ODB_nthreads()
+{ /* Thread-safe */
+  int nthreads = get_max_threads_();
+  return nthreads;
+}
+
+PUBLIC void
+init_proc_funcs()
+{
+  (void) ODB_myproc();
+  (void) ODB_nproc();
+  (void) ODB_pid();
 }

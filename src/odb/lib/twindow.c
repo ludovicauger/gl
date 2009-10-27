@@ -9,6 +9,8 @@
 #define PUBLIC
 #define PRIVATE static
 #define ABS(x) ( (x) >= 0 ? (x) : -(x) )
+extern int get_thread_id_();
+extern int get_max_threads_();
 #else
 #include "odb.h"
 #endif
@@ -42,7 +44,18 @@ secdiff(const _int32_t *const year1,
 	_int32_t *const seconds,
 	_int32_t *const ret);
 
-PRIVATE _int32_t RC_tdiff = 0;
+
+PRIVATE _int32_t *RC_tdiff = NULL; /* Used to be thread unsafe */
+
+PUBLIC void
+codb_init_twindow_()
+{
+  if (!RC_tdiff) {
+    int max_omp_threads = get_max_threads_();
+    RC_tdiff = (_int32_t *)calloc(max_omp_threads , sizeof(*RC_tdiff));
+  }
+}
+
 
 PUBLIC void
 codb_allow_time_error_(int *p_allow_errors) /* when set to HHMMSS , then allow errors
@@ -111,10 +124,14 @@ ODB_tdiff(double dtarget_date,  /* Date to be checked */
     if (sec_anal > 59) sec_anal = 59;
   }
 
-  secdiff(&yyyy_target, &month_target, &day_target, &hour_target, &min_target, &sec_target,
-	  &yyyy_anal, &month_anal, &day_anal, &hour_anal, &min_anal, &sec_anal,
-	  &diff,
-	  &RC_tdiff);
+  {
+    int it = get_thread_id_();
+    if (!RC_tdiff) codb_init_twindow_();
+    secdiff(&yyyy_target, &month_target, &day_target, &hour_target, &min_target, &sec_target,
+	    &yyyy_anal, &month_anal, &day_anal, &hour_anal, &min_anal, &sec_anal,
+	    &diff,
+	    &RC_tdiff[--it]);
+  }
 
   return (double)diff;
 }
@@ -203,8 +220,9 @@ ODB_twindow(double dtarget_date,  /* Date to be checked */
   }
 
   if (rc == 0) {
+    int it = get_thread_id_();
     diff = ODB_tdiff(target_date, target_time, anal_date, anal_time);
-    rc = RC_tdiff;
+    rc = RC_tdiff[--it];
   }
   else {
     fprintf(stderr,"ODB_twindow: Invalid left and/or right margins\n");
@@ -279,6 +297,36 @@ codb_tdiff_(const int *target_date,
 		    *anal_time);
 }
 
+
+PUBLIC double
+ODB_jd(double Date, double Time)
+{
+  /* Borrowed from http://www.macho.mcmaster.ca/JAVA/JD.html ; view source */
+  int Iyyyymmdd = Date;
+  int Ihhmmss = Time;
+  double y = Iyyyymmdd/10000;
+  double m = (Iyyyymmdd % 10000)/100;
+  double d = Iyyyymmdd % 100;
+  double uh = Ihhmmss/10000;
+  double um = (Ihhmmss % 10000)/100;
+  double us = Ihhmmss % 100;
+  double extra = 100.0*y + m - 190002.5;
+  double rjd = 367.0*y;
+  rjd -= floor(7.0*(y+floor((m+9.0)/12.0))/4.0);
+  rjd += floor(275.0*m/9.0);
+  rjd += d;
+  rjd += (uh + (um + us/60.0)/60.)/24.0;
+  rjd += 1721013.5;
+  rjd -= 0.5*extra/abs(extra);
+  rjd += 0.5;
+  return rjd;
+}
+
+PUBLIC void
+codb_jd_(const double *Date, const double *Time, double *Result)
+{
+  if (Date && Time && Result) *Result = ODB_jd(*Date, *Time);
+}
 
 PUBLIC double
 ODB_datenum(double Date) /* Assumed format YYYYMMDD */

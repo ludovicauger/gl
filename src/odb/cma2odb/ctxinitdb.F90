@@ -14,6 +14,7 @@ USE yomct0, only : LSCREEN, NCONF
 USE yomvar, only : NUPTRA, LTOVSCV
 USE yomcma, only : NRESUPD
 USE YOMCT0B, ONLY : LECMWF
+USE OML_MOD , ONLY : OML_MAX_THREADS
 
 implicit none
 INTERFACE
@@ -35,7 +36,7 @@ END TYPE nameid_t
 
 INTEGER(KIND=JPIM), parameter :: imult = 100
 
-INTEGER(KIND=JPIM) :: idctx, j, jj, jjssa
+INTEGER(KIND=JPIM) :: idctx, j, jj, jjssa, inumt_actual
 
 TYPE(nameid_t) :: tables(20 + knmxupd)
 logical :: LLretr
@@ -45,6 +46,7 @@ logical :: LLminim, LLtraj
 
 character(len=*), parameter ::    obsort_ = 'OBSORT_'
 character(len=*), parameter ::    obsortca_ = 'OBSORTCA_'
+character(len=6)            ::    matchup_prefix_ = '' ! set to ecmwf_ string at ECMWF
 character(len=4) ssa_case(2)
 character(len=5) ssa_retr(2)
 logical ssa_putdb(size(ssa_retr))
@@ -70,6 +72,8 @@ LLretr = .FALSE.
 if (len(cdretr) > 0) then
   LLretr = (cdretr(1:1) /= ' ')
 endif
+
+inumt_actual = inumt
 
 if (.not.allocated(ctx)) then
   CALL obsproc_init(0)
@@ -185,7 +189,7 @@ if (LLssa) then
   do jjssa=1,size(ssa_retr)
     do j=1,size(ssa_case)
       CALL next_context(trim(ssa_retr(jjssa)), version=j, nviews=2) ! SSA-analysis
-      do it=1,inumt
+      do it=1,inumt_actual
         ctx(idctx,it)%view(1)%name = 'ssa_robhdr_'//ssa_case(j)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#4, where ROBODY exists
@@ -194,7 +198,7 @@ if (LLssa) then
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
 
         ctx(idctx,it)%view(1:2)%putdb = ssa_putdb(jjssa)
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo ! do j=1,size(ssa_case)
   enddo ! do jjssa=1,size(ssa_retr)
 endif
@@ -203,7 +207,7 @@ endif
 
 if (LLdbifs) then
   CALL next_context('SETTC', version=0, nviews=2)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'robhdr_tc'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#4, where ROBODY exists
@@ -219,7 +223,7 @@ endif
 
 if (LLdbifs) then
   CALL next_context('MKGLOBSTAB', nviews=2)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'mkglobstab'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
     ctx(idctx,it)%view(2)%name = 'mkglobstab_atovs'
@@ -232,7 +236,7 @@ endif
 
 if (LLdbifs) then
   CALL next_context('ECSET')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'ecset'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
   enddo
@@ -242,7 +246,7 @@ endif
 
 if (LLdbifs) then
   CALL next_context('OBATABS', version=0)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'obatabs_robhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo
@@ -253,7 +257,7 @@ endif
 if (LLdbifs_METEO) then
 
   CALL next_context('MANDALAY', version=0, nviews=2)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'manda_gene_hdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2
@@ -263,13 +267,13 @@ if (LLdbifs_METEO) then
   enddo
 
   CALL next_context('SMALL',version=0)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'small'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo
 
   CALL next_context('EXTRTOVS', version=0, nviews=2)  ! French O/I only
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'extrtovs_robhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
@@ -279,7 +283,7 @@ if (LLdbifs_METEO) then
   enddo
 
   CALL next_context('MONITOR',version=0,nviews=3)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'moni_loco'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
@@ -292,7 +296,7 @@ if (LLdbifs_METEO) then
   enddo
 
   CALL next_context('CYCLE_BIASPREP', version=0, nviews=4)  ! French O/I only
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'cycle_biasprep_robhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
@@ -313,7 +317,7 @@ endif  ! fin special METEO_FRANCE
 
 if (LLdbifs_METEO) then
   CALL next_context('CAEXCO')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'caexco'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
     ctx(idctx,it)%view(1)%putdb = .FALSE.
@@ -324,7 +328,7 @@ endif
 
 if (LLdbifs_METEO) then
   CALL next_context('CAMELO', version=0, nviews=2)   ! French O/I only
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'camelo_robhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2
@@ -338,7 +342,7 @@ endif
 
 if (LLdbifs_METEO) then
   CALL next_context('CASTOR')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'castor'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
   enddo
@@ -348,7 +352,7 @@ endif
 
 if (LLdbifs_METEO) then
   CALL next_context('HRETR_CA', version=0, nviews=2)   ! French O/I only
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'robhdr_screen'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2
@@ -363,7 +367,7 @@ endif
 
 if (LLdbifs_METEO) then
   CALL next_context('HOP_CA', version=0, nviews=2)   ! French O/I only
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'hop_canari_robhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2
@@ -378,7 +382,7 @@ endif
 
 if (LLdbifs_METEO) then
   CALL next_context('CANCER', version=0, nviews=2)   ! French O/I only
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'cancer_robhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2
@@ -392,7 +396,7 @@ endif
 
 if (LLdbifs_METEO) then
   CALL next_context('CAIFC1', version=0, nviews=2)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'caifc1'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2
@@ -406,7 +410,7 @@ endif
 
 if (LLdbifs_METEO) then
   CALL next_context('CAVISO', version=0, nviews=2)   ! French O/I only
-  do it=1,inumt  
+  do it=1,inumt_actual  
     ctx(idctx,it)%view(1)%name = 'caviso_robhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2
@@ -420,7 +424,7 @@ endif
 
 if (LLdbifs_METEO) then
   CALL next_context('CANTIK', version=0, nviews=2)   ! French O/I only
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'cantik_robhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2
@@ -435,7 +439,7 @@ endif
 if (LLdbifs_METEO) then
   do j=0,1
     CALL next_context('CANACO', version=j, nviews=2)   ! French O/I quality control only
-    do it=1,inumt
+    do it=1,inumt_actual
       ctx(idctx,it)%replicate_PE = -1
       ctx(idctx,it)%view(1)%name = 'canaco_robhdr'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
@@ -454,7 +458,7 @@ endif
 if (LLdbifs_METEO) then
   do j=0,1
     CALL next_context('CAVODK', version=j, nviews=2)   ! French O/I quality control only
-    do it=1,inumt
+    do it=1,inumt_actual
       ctx(idctx,it)%view(1)%name = 'cavodk_robhdr'          !  base updating
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
       ctx(idctx,it)%view(1)%mlnkh2b = 2
@@ -471,7 +475,7 @@ endif
 
 if (LLdbifs_METEO) then
   CALL next_context('CARCFO')   ! French O/I only
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'carcfo'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
   enddo
@@ -481,7 +485,7 @@ endif
 
 if (LLdbifs) then
   CALL next_context('OBS_BOXES')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'obs_boxes'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
     ctx(idctx,it)%view(1)%putdb = .FALSE.
@@ -492,7 +496,7 @@ endif
 
 if (LLdbifs) then
   CALL next_context('SUOBSADDR')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'suobsaddr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
   enddo
@@ -502,7 +506,7 @@ endif
 
 if (LLdbifs) then
   CALL next_context('OBSHOR')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'obshor'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
     ctx(idctx,it)%view(1)%putdb = .FALSE.
@@ -513,7 +517,7 @@ endif
 
 if (LLdbifs) then
   CALL next_context('GETSATID')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%replicate_PE = -1
     ctx(idctx,it)%view(1)%name = 'getsatid'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
@@ -521,7 +525,7 @@ if (LLdbifs) then
   enddo
 
   CALL next_context('GETSATOBID')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%replicate_PE = -1
     ctx(idctx,it)%view(1)%name = 'getsatobid'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
@@ -529,9 +533,17 @@ if (LLdbifs) then
   enddo
 
   CALL next_context('GETLIMBID')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%replicate_PE = -1
     ctx(idctx,it)%view(1)%name = 'getlimbid'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+    ctx(idctx,it)%view(1)%putdb = .FALSE.
+  enddo
+
+  CALL next_context('GETSATID_REO3')
+  do it=1,inumt_actual
+    ctx(idctx,it)%replicate_PE = -1
+    ctx(idctx,it)%view(1)%name = 'getsatid_reo3'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
@@ -542,25 +554,25 @@ endif
 
 if (LLdbifs) then
   CALL next_context('SUOBAREA')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'suobarea'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
   enddo
 
   CALL next_context('SUOBAREA_SAT')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'suobarea_sat'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
   enddo
 
   CALL next_context('SUOBAREA_SATOB')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'suobarea_satob'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
   enddo
 
   CALL next_context('SUOBAREA_LIMB')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'suobarea_limb'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
   enddo
@@ -570,14 +582,14 @@ endif
 
 if ((LLdbifs .or. LLssa).or.(.not.LECMWF).or.(LLtranslator)) then
   CALL next_context('DDRS', version=0) ! for READOBA
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'ddrdata'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBDDR
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 
   CALL next_context('DDRS', version=1) ! for WRITEOBA
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'ddrdata'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBDDR
   enddo
@@ -587,7 +599,7 @@ endif
 
 if (LLdbifs) then
   CALL next_context('PRTGOM')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'prtgom'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%putdb = .FALSE.
@@ -599,7 +611,7 @@ endif
 if (LLdbifs) then
   do j=1,2
     CALL next_context('POOLMASK', version=j)
-    do it=1,inumt
+    do it=1,inumt_actual
       CALL append_num(ctx(idctx,it)%view(1)%name, 'poolmask_', j)
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
       ctx(idctx,it)%view(1)%putdb = .FALSE.
@@ -611,7 +623,7 @@ endif
 
 if (LLtranslator) then
   CALL next_context('GATHER4POOLMASK', nviews=2)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'gather4poolmask'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%putdb = .FALSE.
@@ -622,7 +634,7 @@ if (LLtranslator) then
   enddo
 
   CALL next_context('UPDATE_DESC', version=1)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'update_desc_1'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
   enddo
@@ -632,7 +644,7 @@ endif
 
 if (LLtranslator) then
   CALL next_context('TSLOT')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'tslot'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
     ctx(idctx,it)%view(1)%putdb = .FALSE.
@@ -644,7 +656,7 @@ endif
 if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
   do j=1,4
     CALL next_context('REPROD_SEQNO', version=j)
-    do it=1,inumt
+    do it=1,inumt_actual
       ctx(idctx,it)%replicate_PE = -1
       CALL append_num(ctx(idctx,it)%view(1)%name, 'reprod_seqno_', j);
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
@@ -656,7 +668,7 @@ endif
 
 if (LLtranslator) then
   CALL next_context('DATE_AND_TIME')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'date_time'
     CALL tolower(ctx(idctx,it)%view(1)%name)
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
@@ -668,18 +680,32 @@ endif
 
 if (LLtranslator .and. (LLCCMA .or. LLECMA .or. LLECMASCR)) then
   CALL next_context('UPDATE_DDRS')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'update_ddrs'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 endif
 
+!== OBSCOUNT(s)
+if (LLECMA) then
+  do j=1,2
+    CALL next_context('OBSCOUNT', version=j)
+    do it=1,inumt_actual
+      CALL append_num(ctx(idctx,it)%view(1)%name, 'obscount_', j);
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+      ctx(idctx,it)%replicate_PE = -1
+      ctx(idctx,it)%view(1)%putdb = .FALSE.
+    enddo
+  enddo
+endif
+
 !== 'MATCHUP' related views (only CCMA & ECMA involved)
 
 if (LLtranslator .and. LLCCMA) then
+  if (LECMWF) matchup_prefix_ = 'ecmwf_'
   CALL next_context('MATCHUP_SENSORLIST')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'matchup_sensorlist'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
     ctx(idctx,it)%replicate_PE = -1
@@ -687,42 +713,51 @@ if (LLtranslator .and. LLCCMA) then
   enddo
 
   CALL next_context('MATCHUP_HDR')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%PEvar = '$pe'
-    ctx(idctx,it)%view(1)%name = 'matchup_hdr'
+    ctx(idctx,it)%view(1)%name = trim(matchup_prefix_)//'matchup_hdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 
   CALL next_context('MATCHUP_BODY')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%PEvar = '$pe'
-    ctx(idctx,it)%view(1)%name = 'matchup_body'
+    ctx(idctx,it)%view(1)%name = trim(matchup_prefix_)//'matchup_body'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 
   CALL next_context('MATCHUP_SAT', version=NGTHRB*imult + NSATEM)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%PEvar = '$pe'
-    ctx(idctx,it)%view(1)%name = 'matchup_atovs_pred'
+    ctx(idctx,it)%view(1)%name = trim(matchup_prefix_)//'matchup_atovs_pred'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+    ctx(idctx,it)%view(1)%putdb = .FALSE.
+  enddo
+
+  CALL next_context('MATCHUPSINK', version=NGTHRB*imult + NSATEM)
+  do it=1,inumt_actual
+    ctx(idctx,it)%PEvar = '$pe'
+    ctx(idctx,it)%view(1)%name = trim(matchup_prefix_)//'matchupsink'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 
   do j=1,knmxupd
     CALL next_context('MATCHUP_UPDATE', version=j)
-    do it=1,inumt
+    do it=1,inumt_actual
       ctx(idctx,it)%PEvar = '$pe'
-      CALL append_num(ctx(idctx,it)%view(1)%name, 'matchup_update_', j)
+      CALL append_num(ctx(idctx,it)%view(1)%name, trim(matchup_prefix_)//'matchup_update_', j)
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
       ctx(idctx,it)%view(1)%putdb = .FALSE.
     enddo
   enddo
 
 else if (LLtranslator .and. LLECMA) then
+  if (LECMWF) matchup_prefix_ = 'ecmwf_'
   CALL next_context('MATCHUP_PROCID')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'matchup_procid'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
     ctx(idctx,it)%replicate_PE = -1
@@ -730,27 +765,33 @@ else if (LLtranslator .and. LLECMA) then
   enddo
 
   CALL next_context('MATCHUP_HDR')
-  do it=1,inumt
-    ctx(idctx,it)%view(1)%name = 'matchup_hdr'
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = trim(matchup_prefix_)//'matchup_hdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo
 
   CALL next_context('MATCHUP_BODY')
-  do it=1,inumt
-    ctx(idctx,it)%view(1)%name = 'matchup_body'
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = trim(matchup_prefix_)//'matchup_body'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
   enddo
 
   CALL next_context('MATCHUP_SAT', version=NGTHRB*imult + NSATEM)
-  do it=1,inumt
-    ctx(idctx,it)%view(1)%name = 'matchup_atovs_pred'
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = trim(matchup_prefix_)//'matchup_atovs_pred'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+  enddo
+
+  CALL next_context('MATCHUPSINK', version=NGTHRB*imult + NSATEM)
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = trim(matchup_prefix_)//'matchupsink'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo
 
   do j=1,knmxupd
     CALL next_context('MATCHUP_UPDATE', version=j)
-    do it=1,inumt
-      CALL append_num(ctx(idctx,it)%view(1)%name, 'matchup_update_', j)
+    do it=1,inumt_actual
+      CALL append_num(ctx(idctx,it)%view(1)%name, trim(matchup_prefix_)//'matchup_update_', j)
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
     enddo
   enddo
@@ -761,7 +802,7 @@ endif
 
 if (LLtranslator .and. LLECMA) then
   CALL next_context('REVMATCHUP_HDR')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%PEvar = '$pe'
     ctx(idctx,it)%view(1)%name = 'revmatchup_hdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
@@ -769,7 +810,7 @@ if (LLtranslator .and. LLECMA) then
   enddo
 
   CALL next_context('REVMATCHUP_BODY')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%PEvar = '$pe'
     ctx(idctx,it)%view(1)%name = 'revmatchup_body'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
@@ -778,13 +819,13 @@ if (LLtranslator .and. LLECMA) then
 
 else if (LLtranslator .and. LLCCMA) then
   CALL next_context('REVMATCHUP_HDR')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'revmatchup_hdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo
 
   CALL next_context('REVMATCHUP_BODY')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'revmatchup_body'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
   enddo
@@ -795,7 +836,7 @@ endif
 if (LLtranslator .and. (LLECMASCR .or. LLECMA)) then
   j = 0
   CALL next_context('BUFRDATA_PRESENCE', version=j)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%replicate_PE = -1
     ctx(idctx,it)%view(1)%name = 'bufrdata_presence'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
@@ -804,14 +845,14 @@ if (LLtranslator .and. (LLECMASCR .or. LLECMA)) then
 
   j = 1
   CALL next_context('UPDATE_HDR', version=j)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'update_hdr_1'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo
 
   j = 0
   CALL next_context('CHECK_LINKSDB', version=j)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'check_linksdb'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
     ctx(idctx,it)%view(1)%putdb = .FALSE.
@@ -821,14 +862,14 @@ endif
 if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
   j = 2
   CALL next_context('UPDATE_HDR', version=j)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'update_hdr_2'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo
 
   j = 3
   CALL next_context('UPDATE_HDR', version=j, nviews=2)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'update_hdr_3'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = -2          ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
@@ -842,7 +883,7 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
 
   j = 4
   CALL next_context('UPDATE_HDR', version=j)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'update_hdr_4'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo
@@ -851,7 +892,7 @@ endif
 if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
   j = 1
   CALL next_context('SATLINKS', version=j)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'update_links_atovs'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
   enddo
@@ -861,7 +902,7 @@ endif
 
 if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
   CALL next_context('OBSORT', version=0, nviews=2)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%replicate_PE = -1
     ctx(idctx,it)%view(1)%name = 'robhdr_obsort'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
@@ -878,7 +919,7 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
     if (.not.tables(j)%obsort_mask) cycle
     if (tables(j)%hdr2body_view /= ' ') then
       CALL next_context(obsort_//trim(tables(j)%name), version=tables(j)%version, nviews=2)
-      do it=1,inumt
+      do it=1,inumt_actual
         ctx(idctx,it)%PEvar     = '$pe'
         ctx(idctx,it)%view(1)%name  = 'obsort_'//trim(tables(j)%viewname)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
@@ -891,7 +932,7 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
       enddo
     else if (tables(j)%name == 'DDRS') then
       CALL next_context(obsort_//trim(tables(j)%name), version=tables(j)%version)
-      do it=1,inumt
+      do it=1,inumt_actual
         ctx(idctx,it)%replicate_PE = -1
         ctx(idctx,it)%view(1)%name = obsort_//trim(tables(j)%viewname)
         CALL tolower(ctx(idctx,it)%view(1)%name)
@@ -900,7 +941,7 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
       enddo
     else
       CALL next_context(obsort_//trim(tables(j)%name), version=tables(j)%version)
-      do it=1,inumt
+      do it=1,inumt_actual
         ctx(idctx,it)%PEvar     = '$pe'
         ctx(idctx,it)%view(1)%name = obsort_//trim(tables(j)%viewname)
         CALL tolower(ctx(idctx,it)%view(1)%name)
@@ -910,7 +951,7 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
     endif
   enddo
   CALL next_context('POOLRAD',version=0)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'numpool_radar'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo
@@ -920,7 +961,7 @@ endif
 
 if (LLtranslator .and. (LLECMA .or. LLECMASCR) .and. (.not.LECMWF)) then
   CALL next_context('OBSORT',version=1, nviews=2)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%replicate_PE = -1
     ctx(idctx,it)%view(1)%name = 'robhdrca_obsort'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
@@ -937,7 +978,7 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR) .and. (.not.LECMWF)) then
     if (.not.tables(j)%obsort_mask) cycle
     if (tables(j)%name == 'HDR') then
       CALL next_context(obsortca_//tables(j)%name, version=tables(j)%version, nviews=2)
-      do it=1,inumt
+      do it=1,inumt_actual
         ctx(idctx,it)%PEvar     = '$pe'
         ctx(idctx,it)%view(1)%name  = 'obsortca_hdr'
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
@@ -947,7 +988,7 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR) .and. (.not.LECMWF)) then
       enddo
     else if (tables(j)%name == 'DDRS') then
       CALL next_context(obsortca_//tables(j)%name, version=tables(j)%version)
-      do it=1,inumt
+      do it=1,inumt_actual
         ctx(idctx,it)%replicate_PE = -1
         ctx(idctx,it)%view(1)%name = obsort_//tables(j)%viewname
         CALL tolower(ctx(idctx,it)%view(1)%name)
@@ -957,7 +998,7 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR) .and. (.not.LECMWF)) then
     else
       if (tables(j)%version /= 0) cycle
       CALL next_context(obsortca_//tables(j)%name, version=tables(j)%version)
-      do it=1,inumt
+      do it=1,inumt_actual
         ctx(idctx,it)%PEvar     = '$pe'
         ctx(idctx,it)%view(1)%name = obsortca_//tables(j)%viewname
         CALL tolower(ctx(idctx,it)%view(1)%name)
@@ -972,7 +1013,7 @@ endif
 
 if ((LLdbifs).and.(.not.LECMWF)) then
   CALL next_context('FLAGO', version=0, nviews=2)  ! French O/I only
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'flago_mobhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
@@ -986,7 +1027,7 @@ endif
 
 if ((LLdbifs).and.(.not.LECMWF)) then
   CALL next_context('PRTDPST', version=0, nviews=2)  ! French O/I only
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'prtdpst_robhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
@@ -1000,12 +1041,25 @@ endif
 !antje
 if (LLECMA .OR. LLCCMA) then
   CALL next_context('FIXREO3LEN',version=0, nviews=1)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'fixreo3len'
     ctx(idctx,it)%view(1)%ncase = JPCASE_SATHDR
   enddo
 endif
 
+!== Retrieval ADJUST_SEQNOS    
+! AF [31/10/2008] to copy seqno to subseqno and revert it back
+if (LLCCMA) then
+  do j=1,2
+    CALL next_context('ADJUST_SEQNOS',version=j, nviews=1)
+    do it=1,inumt
+      ctx(idctx,it)%view(1)%name = 'adjust_seqnos'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+      if (j == 1) ctx(idctx,it)%replicate_PE = -1
+    end do
+  end do
+  
+end if
 9999 continue
 
 IF (LHOOK) CALL DR_HOOK('CTXINITDB',1,ZHOOK_HANDLE)
@@ -1080,6 +1134,7 @@ idctx = NMAXCTX
 
 !== check if context is already present
 
+inumt_actual = inumt
 icurctx = 0
 ifailmsg = 0
 CALL ctxid(cdname, retrieval, iversion, icurctx, ifailmsg, rc)
@@ -1087,6 +1142,7 @@ if (rc < 0 .OR. icurctx <= 0) then
   idctx = idctx + 1
 else
   idctx = icurctx ! re-use
+  inumt_actual = 0
   IF (LHOOK) CALL DR_HOOK('NEXT_CONTEXT',1,ZHOOK_HANDLE)
   return
 endif
@@ -1102,7 +1158,7 @@ endif
 CALL ctxreg(cdname, retrieval, iversion, idctx, rc)
 if (rc < 0) then
   CALL abortdb('CTXINITDB', &
-   & 'Registration failed for retr="'//trim(retrieval)//'"', rc) 
+   & 'Registration failed for retr="'//trim(retrieval)//'"', rc)
 endif
 
 do it=1,inumt
@@ -1136,24 +1192,26 @@ SUBROUTINE delayed_init()
 !   variables that were NOT initially set
 !
 implicit none
-INTEGER(KIND=JPIM), save :: black_nviews(9)  = (/4,4,4,4,4,4,4,4,4/)
-INTEGER(KIND=JPIM), save :: screen_nviews(3) = (/2,2,2/)
-INTEGER(KIND=JPIM), save :: decis_nviews(4) = (/2,2,2,2/)
-INTEGER(KIND=JPIM), save :: redun_nviews(7) = (/2,2,2,2,2,2,2/)
-INTEGER(KIND=JPIM), save :: sufger_nviews(1) = (/2/)
-INTEGER(KIND=JPIM), save :: pertobs_uncorr_nviews(1) = (/2/)
-INTEGER(KIND=JPIM), save :: pertobs_corr_nviews(1) = (/2/)
-INTEGER(KIND=JPIM), save :: thinn_nviews(9) = (/2,2,2,2,2,2,2,2,2/)
-INTEGER(KIND=JPIM), save :: pre_thinn_nviews(10) = (/2,2,2,2,2,2,2,2,2,2/)
-INTEGER(KIND=JPIM), save :: new_thinn_nviews(10) = (/1,1,1,2,2,1,1,2,1,2/)
-INTEGER(KIND=JPIM), save :: post_thinn_nviews(9) = (/2,2,2,2,2,2,2,2,2/)
-INTEGER(KIND=JPIM), save :: conventional_nviews(1) = (/2/)
-INTEGER(KIND=JPIM), save :: satem_nviews(1) = (/3/)
-INTEGER(KIND=JPIM), save :: satob_nviews(1) = (/3/)
-INTEGER(KIND=JPIM), save :: ssmitrmm_nviews(1) = (/4/)
-INTEGER(KIND=JPIM), save :: level1cgeos_nviews(1) = (/4/)
-INTEGER(KIND=JPIM), save :: scat_nviews(1) = (/4/)
-INTEGER(KIND=JPIM), save :: ozone_nviews(1) = (/4/)
+INTEGER(KIND=JPIM), parameter :: black_nviews(9)  = (/5,5,5,5,5,5,5,5,5/)
+INTEGER(KIND=JPIM), parameter :: screen_nviews(3) = (/2,2,2/)
+INTEGER(KIND=JPIM), parameter :: decis_nviews(4) = (/2,2,2,2/)
+INTEGER(KIND=JPIM), parameter :: redun_nviews(7) = (/2,2,2,2,2,2,2/)
+INTEGER(KIND=JPIM), parameter :: sufger_nviews(1) = (/2/)
+INTEGER(KIND=JPIM), parameter :: pertobs_uncorr_nviews(1) = (/2/)
+INTEGER(KIND=JPIM), parameter :: pertobs_corr_nviews(1) = (/2/)
+INTEGER(KIND=JPIM), parameter :: thinn_nviews(9) = (/2,2,2,2,2,2,2,2,2/)
+INTEGER(KIND=JPIM), parameter :: pre_thinn_nviews(10) = (/2,2,2,2,2,2,2,2,2,2/)
+INTEGER(KIND=JPIM), parameter :: new_thinn_nviews(10) = (/1,1,1,2,2,1,1,2,1,2/)
+INTEGER(KIND=JPIM), parameter :: post_thinn_nviews(9) = (/2,2,2,2,2,2,2,2,2/)
+INTEGER(KIND=JPIM), parameter :: conventional_nviews(1) = (/2/)
+INTEGER(KIND=JPIM), parameter :: satem_nviews(1) = (/3/)
+INTEGER(KIND=JPIM), parameter :: satob_nviews(1) = (/3/)
+INTEGER(KIND=JPIM), parameter :: ssmitrmm_nviews(1) = (/4/)
+INTEGER(KIND=JPIM), parameter :: level1cgeos_nviews(1) = (/4/)
+INTEGER(KIND=JPIM), parameter :: scat_nviews(1) = (/4/)
+INTEGER(KIND=JPIM), parameter :: ozone_nviews(1) = (/4/)
+INTEGER(KIND=JPIM), parameter :: ascatsm_nviews(1) = (/2/)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DELAYED_INIT',0,ZHOOK_HANDLE)
@@ -1167,7 +1225,7 @@ if (cdretr == 'COMTC') then
 
   if (LLdbifs) then
     CALL next_context('COMTC', version=kversion, nviews=2)
-    do it=1,inumt
+    do it=1,inumt_actual
       ctx(idctx,it)%view(1)%name = 'robhdr_tc'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
       ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
@@ -1177,14 +1235,14 @@ if (cdretr == 'COMTC') then
 
       ctx(idctx,it)%view(1)%putdb = .FALSE.
       ctx(idctx,it)%view(2)%putdb = .TRUE.
-    enddo ! do it=1,inumt
+    enddo ! do it=1,inumt_actual
   endif
 
 else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
 
   if (LLdbifs) then
     CALL next_context(cdretr, version=kversion, nviews=10) ! *** Note: kversion means NUPTRA
-    do it=1,inumt
+    do it=1,inumt_actual
       if (LLECMA) ctx(idctx,it)%needs_poolmask = .TRUE.
 
       ctx(idctx,it)%view(1)%name = 'robhdr'
@@ -1224,18 +1282,18 @@ else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
       ctx(idctx,it)%view(9)%ncase = JPCASE_SATBODY
       ctx(idctx,it)%view(9)%putdb = .FALSE.
 
-     ctx(idctx,it)%view(10)%name = 'get_soe_reo3'
-     ctx(idctx,it)%view(10)%ncase = JPCASE_SATHDR
+      ctx(idctx,it)%view(10)%name = 'get_soe_reo3'
+      ctx(idctx,it)%view(10)%ncase = JPCASE_SATHDR
 !     ctx(idctx,it)%view(10)%putdb = .FALSE.
 
-   enddo ! do it=1,inumt
+   enddo ! do it=1,inumt_actual
   endif
 
 else if (cdretr == 'HRETR') then
 
   if (LLdbifs) then
-    CALL next_context(cdretr, version=kversion, nviews=13) ! *** Note: kversion means NUPTRA
-    do it=1,inumt
+    CALL next_context(cdretr, version=kversion, nviews=14) ! *** Note: kversion means NUPTRA
+    do it=1,inumt_actual
       if (LLECMA) ctx(idctx,it)%needs_poolmask = .TRUE.
 
       ctx(idctx,it)%view(1)%name = 'robhdr_screen'
@@ -1245,6 +1303,9 @@ else if (cdretr == 'HRETR') then
 
       ctx(idctx,it)%view(2)%name = 'robody_screen'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+
+!      ctx(idctx,it)%view(3)%name = 'satbody_screen_atovs'
+!      ctx(idctx,it)%view(3)%ncase = JPCASE_SATBODY
 
       ctx(idctx,it)%view(3)%name = 'sathdr_screen_atovs'
       ctx(idctx,it)%view(3)%ncase = JPCASE_SATHDR
@@ -1265,6 +1326,7 @@ else if (cdretr == 'HRETR') then
       ctx(idctx,it)%view(8)%ncase = JPCASE_SATBODY
 
       ctx(idctx,it)%view(9)%name = 'sathdr_screen_aeolus_hdr'
+      ctx(idctx,it)%view(9)%ncase = JPCASE_SATHDR
       ctx(idctx,it)%view(9)%ncase = JPCASE_ROBSU
 
       ctx(idctx,it)%view(10)%name = 'sathdr_screen_aeolus_auxmet'
@@ -1276,15 +1338,15 @@ else if (cdretr == 'HRETR') then
       ctx(idctx,it)%view(12)%name = 'sathdr_screen_aeolus_sat'
       ctx(idctx,it)%view(12)%ncase = JPCASE_ROBDDR
 
-!      ctx(idctx,it)%view(12)%name = 'sathdr_screen_aeolus_1b'
-!      ctx(idctx,it)%view(12)%ncase = JPCASE_ROBDDR
-
-!      ctx(idctx,it)%view(13)%name = 'sathdr_screen_aeolus_hdr_cal'
-!      ctx(idctx,it)%view(13)%ncase = JPCASE_SATPRED
-     
       ctx(idctx,it)%view(13)%name = 'satbody_screen_atovs'
       ctx(idctx,it)%view(13)%ncase = JPCASE_SATBODY
-    enddo ! do it=1,inumt
+
+      ctx(idctx,it)%view(14)%name = 'sathdr_screen_aeolus_1b'
+      ctx(idctx,it)%view(14)%ncase = JPCASE_SATPRED
+!      ctx(idctx,it)%view(15)%name = 'sathdr_screen_aeolus_hdr_calib'
+!      ctx(idctx,it)%view(15)%ncase = JPCASE_SATPRED
+     
+    enddo ! do it=1,inumt_actual
   endif
 
 
@@ -1297,7 +1359,7 @@ else if (cdretr == 'BLACK') then
       write (strj,'(I4)') j
       if (j == 5) cycle ! we don't have rtovs anymore
       CALL next_context('BLACK', version=j, nviews=black_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         ctx(idctx,it)%needs_poolmask = .TRUE.
 
         write(ctx(idctx,it)%view(1)%name,'(a,a)') 'black_robhdr_',adjustl(strj)
@@ -1309,9 +1371,10 @@ else if (cdretr == 'BLACK') then
 
         ctx(idctx,it)%view(3)%name = 'black_atovs'
         ctx(idctx,it)%view(4)%name = 'black_satob'
-        ctx(idctx,it)%view(3:4)%ncase = JPCASE_SATHDR
-        ctx(idctx,it)%view(3:4)%putdb = .FALSE.
-      enddo !do it=1,inumt
+        ctx(idctx,it)%view(5)%name = 'black_scatt'
+        ctx(idctx,it)%view(3:5)%ncase = JPCASE_SATHDR
+        ctx(idctx,it)%view(3:5)%putdb = .FALSE.
+      enddo !do it=1,inumt_actual
     enddo
   endif
 
@@ -1323,14 +1386,14 @@ else if (cdretr == 'SCREEN') then
     do j=1,size(screen_nviews)
       write (strj,'(I4)') j
       CALL next_context('SCREEN', version=j, nviews=screen_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         write(ctx(idctx,it)%view(1)%name,'(a,a)') 'screen_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
         write(ctx(idctx,it)%view(2)%name,'(a,a)') 'screen_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo
   endif
 
@@ -1342,7 +1405,7 @@ else if (cdretr == 'DECIS') then
     do j=1,size(decis_nviews)
       write (strj,'(I4)') j
       CALL next_context('DECIS', version=j, nviews=decis_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         if (j == 3) then
           ctx(idctx,it)%replicate_PE = -1
           ctx(idctx,it)%needs_poolmask = .TRUE.
@@ -1353,7 +1416,7 @@ else if (cdretr == 'DECIS') then
 
         write(ctx(idctx,it)%view(2)%name,'(a,a)') 'decis_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo
   endif
 
@@ -1363,14 +1426,14 @@ else if (cdretr == 'PERTOBS_UNCORR') then
 
   if (LSCREEN .and. LLECMA) then
     CALL next_context('PERTOBS_UNCORR', version=1, nviews=pertobs_uncorr_nviews(1))
-    do it=1,inumt
+    do it=1,inumt_actual
       ctx(idctx,it)%view(1)%name  = 'pertobs_uncorr_robhdr'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
       ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
       ctx(idctx,it)%view(2)%name  = 'pertobs_uncorr_robody'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-    enddo ! do it=1,inumt
+    enddo ! do it=1,inumt_actual
   endif
 
 else if (cdretr == 'PERTOBS_CORR') then
@@ -1379,14 +1442,14 @@ else if (cdretr == 'PERTOBS_CORR') then
 
   if (LSCREEN .and. LLECMA) then
     CALL next_context('PERTOBS_CORR', version=1, nviews=pertobs_corr_nviews(1))
-    do it=1,inumt
+    do it=1,inumt_actual
       ctx(idctx,it)%view(1)%name  = 'pertobs_corr_robhdr'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
       ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
       ctx(idctx,it)%view(2)%name  = 'pertobs_corr_robody'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-    enddo ! do it=1,inumt
+    enddo ! do it=1,inumt_actual
   endif
 
 else if (cdretr == 'REDUN') then
@@ -1397,7 +1460,7 @@ else if (cdretr == 'REDUN') then
     do j=1,size(redun_nviews)
       write (strj,'(I4)') j
       CALL next_context('REDUN', version=j, nviews=redun_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         if (j == 1 .or. &
            &j == 3 .or. &
            &j == 4 .or. &
@@ -1412,7 +1475,7 @@ else if (cdretr == 'REDUN') then
 
         write(ctx(idctx,it)%view(2)%name,'(a,a)') 'redun_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo
   endif
 
@@ -1424,14 +1487,14 @@ else if (cdretr == 'SUFGER') then
     do j=1,size(sufger_nviews)
       write (strj,'(I4)') j
       CALL next_context('SUFGER', version=j, nviews=sufger_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         write(ctx(idctx,it)%view(1)%name,'(a,a)') 'sufger_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
         write(ctx(idctx,it)%view(2)%name,'(a,a)') 'sufger_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo
   endif
 
@@ -1444,7 +1507,7 @@ else if (cdretr == 'THINN') then
       write (strj,'(I4)') j
       if (j == 1) cycle ! we don't have rtovs anymore
       CALL next_context('THINN', version=j, nviews=thinn_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         ctx(idctx,it)%needs_poolmask = .TRUE.
 
         ctx(idctx,it)%replicate_PE = -1
@@ -1454,7 +1517,7 @@ else if (cdretr == 'THINN') then
 
         write(ctx(idctx,it)%view(2)%name,'(a,a)') 'thinn_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo
   endif
 
@@ -1467,7 +1530,7 @@ else if (cdretr == 'PRE_THINN') then
       write (strj,'(I4)') j
       if (j == 1) cycle ! we don't have rtovs anymore
       CALL next_context('PRE_THINN', version=j, nviews=pre_thinn_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         ctx(idctx,it)%needs_poolmask = .TRUE.
 
 !       ctx(idctx,it)%replicate_PE = -1
@@ -1477,7 +1540,7 @@ else if (cdretr == 'PRE_THINN') then
 
         write(ctx(idctx,it)%view(2)%name,'(a,a)') 'pre_thinn_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo
   endif
 
@@ -1490,7 +1553,7 @@ else if (cdretr == 'NEW_THINN') then
       write (strj,'(I4)') j
       if (j == 1) cycle ! we don't have rtovs anymore
       CALL next_context('NEW_THINN', version=j, nviews=new_thinn_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         ctx(idctx,it)%needs_poolmask = .TRUE.
 
         ctx(idctx,it)%replicate_PE = -1
@@ -1503,7 +1566,7 @@ else if (cdretr == 'NEW_THINN') then
            write(ctx(idctx,it)%view(2)%name,'(a,a)') 'new_thinn_robody_',adjustl(strj)
            ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
         endif
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo
   endif
 
@@ -1516,7 +1579,7 @@ else if (cdretr == 'POST_THINN') then
       write (strj,'(I4)') j
       if (j == 1) cycle ! we don't have rtovs anymore
       CALL next_context('POST_THINN', version=j, nviews=post_thinn_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         ctx(idctx,it)%needs_poolmask = .TRUE.
 
 !       ctx(idctx,it)%replicate_PE = -1
@@ -1526,7 +1589,7 @@ else if (cdretr == 'POST_THINN') then
 
         write(ctx(idctx,it)%view(2)%name,'(a,a)') 'post_thinn_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo
   endif
 
@@ -1534,14 +1597,14 @@ else if (cdretr == 'REINI') then
 
   if (LSCREEN .and. LLECMA) then
     CALL next_context('REINI', nviews=2)
-    do it=1,inumt
+    do it=1,inumt_actual
       ctx(idctx,it)%view(1)%name = 'reini_hdr'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
       ctx(idctx,it)%view(1)%mlnkh2b = 2 ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
       ctx(idctx,it)%view(2)%name = 'reini_body'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-    enddo ! do it=1,inumt
+    enddo ! do it=1,inumt_actual
   endif
 
 else if (cdretr == 'UPDATE_DESC' .and. kversion == 2) then
@@ -1549,7 +1612,7 @@ else if (cdretr == 'UPDATE_DESC' .and. kversion == 2) then
 !== Update modification times to @desc table upon CLOSEDB()-time
 
   CALL next_context('UPDATE_DESC', version=2)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'update_desc_2'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
   enddo
@@ -1562,14 +1625,14 @@ else if (cdretr == 'CONVENTIONAL') then
     do j=1,size(conventional_nviews)
       write (strj,'(I4)') j
       CALL next_context('CONVENTIONAL', version=j, nviews=conventional_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         write(ctx(idctx,it)%view(1)%name,'(a,a)') 'conventional_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
         write(ctx(idctx,it)%view(2)%name,'(a,a)') 'conventional_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo
   endif
 
@@ -1581,7 +1644,7 @@ else if (cdretr == 'SATEM') then
     do j=1,size(satem_nviews)
       write (strj,'(I4)') j
       CALL next_context('SATEM', version=j, nviews=satem_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         write(ctx(idctx,it)%view(1)%name,'(a,a)') 'satem_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
@@ -1591,7 +1654,7 @@ else if (cdretr == 'SATEM') then
 
         ctx(idctx,it)%view(3)%name = 'sathdr_satem'
         ctx(idctx,it)%view(3)%ncase = JPCASE_SATHDR
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo
   endif
 
@@ -1603,7 +1666,7 @@ else if (cdretr == 'SATOB') then
     do j=1,size(satob_nviews)
       write (strj,'(I4)') j
       CALL next_context('SATOB', version=j, nviews=satob_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         write(ctx(idctx,it)%view(1)%name,'(a,a)') 'satob_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
@@ -1613,7 +1676,7 @@ else if (cdretr == 'SATOB') then
 
         ctx(idctx,it)%view(3)%name = 'sathdr_satob'
         ctx(idctx,it)%view(3)%ncase = JPCASE_SATHDR
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo
   endif
 
@@ -1625,7 +1688,7 @@ else if (cdretr == 'SSMITRMM') then
     do j=1,size(ssmitrmm_nviews)
       write (strj,'(I4)') j
       CALL next_context('SSMITRMM', version=j, nviews=ssmitrmm_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         write(ctx(idctx,it)%view(1)%name,'(a,a)') 'ssmitrmm_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
@@ -1638,7 +1701,7 @@ else if (cdretr == 'SSMITRMM') then
 
         ctx(idctx,it)%view(4)%name = 'satbody_ssmitrmm'
         ctx(idctx,it)%view(4)%ncase = JPCASE_SATBODY
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo
   endif
 
@@ -1650,7 +1713,7 @@ else if (cdretr == 'LEVEL1CGEOS') then
     do j=1,size(level1cgeos_nviews)
       write (strj,'(I4)') j
       CALL next_context('LEVEL1CGEOS', version=j, nviews=level1cgeos_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         write(ctx(idctx,it)%view(1)%name,'(a,a)') 'level1cgeos_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
@@ -1663,7 +1726,7 @@ else if (cdretr == 'LEVEL1CGEOS') then
 
         ctx(idctx,it)%view(4)%name = 'satpred_level1cgeos'
         ctx(idctx,it)%view(4)%ncase = JPCASE_SATPRED
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo
   endif
 
@@ -1675,7 +1738,7 @@ else if (cdretr == 'SCAT') then
     do j=1,size(scat_nviews)
       write (strj,'(I4)') j
       CALL next_context('SCAT', version=j, nviews=scat_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         write(ctx(idctx,it)%view(1)%name,'(a,a)') 'scat_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
@@ -1688,7 +1751,7 @@ else if (cdretr == 'SCAT') then
 
         ctx(idctx,it)%view(4)%name = 'satbody_scat'
         ctx(idctx,it)%view(4)%ncase = JPCASE_SATBODY
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo
   endif
 
@@ -1700,7 +1763,7 @@ else if (cdretr == 'OZONE') then
     do j=1,size(ozone_nviews)
       write (strj,'(I4)') j
       CALL next_context('OZONE', version=j, nviews=ozone_nviews(j))
-      do it=1,inumt
+      do it=1,inumt_actual
         write(ctx(idctx,it)%view(1)%name,'(a,a)') 'ozone_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
@@ -1713,7 +1776,7 @@ else if (cdretr == 'OZONE') then
 
         ctx(idctx,it)%view(4)%name = 'nak_reo3_body'
         ctx(idctx,it)%view(4)%ncase = JPCASE_SATBODY
-      enddo ! do it=1,inumt
+      enddo ! do it=1,inumt_actual
     enddo
   endif
 
@@ -1721,7 +1784,7 @@ else if (cdretr == 'OZONE') then
 
 else if (cdretr == 'FCQ') then
   CALL next_context('FCQ',version=kversion, nviews=2)  
-  do it=1,inumt
+  do it=1,inumt_actual
     write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'fcq_robhdr_',kversion
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
@@ -1730,20 +1793,70 @@ else if (cdretr == 'FCQ') then
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo
 
-else if (cdretr == 'SUVARBC') then
+else if (cdretr == 'VARBC_SETUP') then
 
-!== Retrievals for "SUVARBC"
+!== Retrievals for "VARBC_SETUP"
 
-CALL next_context('SUVARBC', version=0, nviews=2)
-do it=1,inumt
-  ctx(idctx,it)%view(1)%name  = 'suvarbc_robhdr_0'
-  ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-  ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
+  CALL next_context('VARBC_SETUP', nviews=2)
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = 'varbc_setup_robhdr'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    ctx(idctx,it)%view(1)%mlnkh2b = 2    ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
+    ctx(idctx,it)%view(2)%name = 'varbc_setup_robody'
+    ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+  enddo ! do it=1,inumt_actual
+else if (cdretr == 'VARBC_RAD') then
 
-  ctx(idctx,it)%view(2)%name  = 'suvarbc_robody_0'
-  ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-  write(99,*) ' AT MENTTTTT !!! suvarbc_robody_0 ', it,inumt
-enddo ! do it=1,inumt
+!== Retrievals for "VARBC_RAD"
+
+  CALL next_context('VARBC_RAD', nviews=2)
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = 'varbc_rad_robhdr'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    ctx(idctx,it)%view(1)%mlnkh2b = 2    ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
+    ctx(idctx,it)%view(2)%name = 'varbc_rad_robody'
+    ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+  enddo ! do it=1,inumt_actual
+
+else if (cdretr == 'VARBC_ALLSKY') then
+
+!== Retrievals for "VARBC_ALLSKY"
+
+  CALL next_context('VARBC_ALLSKY', nviews=2)
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = 'varbc_allsky_robhdr'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    ctx(idctx,it)%view(1)%mlnkh2b = -2 
+    ctx(idctx,it)%view(2)%name = 'varbc_allsky_robody'
+    ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+  enddo ! do it=1,inumt_actual
+
+else if (cdretr == 'VARBC_TO3') then
+
+!== Retrievals for "VARBC_TO3"
+
+  CALL next_context('VARBC_TO3', nviews=2)
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = 'varbc_to3_robhdr'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    ctx(idctx,it)%view(1)%mlnkh2b = 2    ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
+    ctx(idctx,it)%view(2)%name = 'varbc_to3_robody'
+    ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+  enddo ! do it=1,inumt_actual
+
+else if (cdretr == 'VARBC_TCWV') then
+
+!== Retrievals for "VARBC_TCWV"
+
+  CALL next_context('VARBC_TCWV', nviews=2)
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = 'varbc_tcwv_robhdr'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    ctx(idctx,it)%view(1)%mlnkh2b = -2 
+    ctx(idctx,it)%view(2)%name = 'varbc_tcwv_robody'
+    ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+  enddo ! do it=1,inumt_actual
+
 else if (cdretr == 'SUOBSCOR') then
 
 !== Retrievals for "SUOBSCOR"
@@ -1757,16 +1870,17 @@ do it=1,inumt
   ctx(idctx,it)%view(2)%name  = 'suobscor_robody'
   ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
 enddo ! do it=1,inumt
+
 else if (cdretr == 'WINDAUX') then
   CALL next_context('WINDAUX')
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'windaux'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
   enddo
 
 else if (cdretr == 'MAP_SSMI_RAIN') then
   CALL next_context('MAP_SSMI_RAIN',nviews=2)
-  do it=1,inumt
+  do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'map_ssmi_rain_ssmi'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     !-- by the way: no links/ties between these SQLs !
@@ -1779,7 +1893,7 @@ else if (cdretr == 'GP_GET_SSMI') then
 
   if (LLECMA) then
     CALL next_context(cdretr, version=0, nviews=2)
-    do it=1,inumt
+    do it=1,inumt_actual
       ctx(idctx,it)%view(1)%name = 'robhdr_gp_get_ssmi'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
       ctx(idctx,it)%view(1)%mlnkh2b = -2
@@ -1789,28 +1903,28 @@ else if (cdretr == 'GP_GET_SSMI') then
                                 ! see also file ctxgetdb.F90 for more discussion of whether + or -
       ctx(idctx,it)%view(2)%name = 'robody_gp_get_ssmi'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-    enddo ! do it=1,inumt
+    enddo ! do it=1,inumt_actual
   endif
 
 else if (cdretr == 'GP_PUT_SSMI') then
 
   if (LLECMA) then
     CALL next_context(cdretr, version=0, nviews=2)
-    do it=1,inumt
+    do it=1,inumt_actual
       ctx(idctx,it)%view(1)%name = 'robhdr_gp_put_ssmi'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
       ctx(idctx,it)%view(1)%mlnkh2b = 2
 
       ctx(idctx,it)%view(2)%name = 'robody_gp_put_ssmi'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-    enddo ! do it=1,inumt
+    enddo ! do it=1,inumt_actual
   endif
 
 else if (cdretr == 'MWAVE_GET_SSMI') then
 
   if (LLECMA .OR. LLCCMA ) then
     CALL next_context(cdretr, version=0, nviews=2)
-    do it=1,inumt
+    do it=1,inumt_actual
       ctx(idctx,it)%view(1)%name = 'robhdr_mwave_get_ssmi'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
       ctx(idctx,it)%view(1)%mlnkh2b = -2
@@ -1820,42 +1934,42 @@ else if (cdretr == 'MWAVE_GET_SSMI') then
 
       ctx(idctx,it)%view(2)%name = 'robody_mwave_get_ssmi'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-    enddo ! do it=1,inumt
+    enddo ! do it=1,inumt_actual
   endif
 
 else if (cdretr == 'MWAVE_PUT_SSMI') then
 
   if (LLECMA .OR. LLCCMA ) then
     CALL next_context(cdretr, version=0, nviews=2)
-    do it=1,inumt
+    do it=1,inumt_actual
       ctx(idctx,it)%view(1)%name = 'robhdr_mwave_put_ssmi'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
       ctx(idctx,it)%view(1)%mlnkh2b = -2
 
       ctx(idctx,it)%view(2)%name = 'robody_mwave_put_ssmi'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-    enddo ! do it=1,inumt
+    enddo ! do it=1,inumt_actual
   endif
 
 else if (cdretr == 'MWAVE_PUT_SCREEN_SSMI') then
 
   if (LLECMA ) then
     CALL next_context(cdretr, version=0, nviews=2)
-    do it=1,inumt
+    do it=1,inumt_actual
       ctx(idctx,it)%view(1)%name = 'robhdr_mwave_put_screen_ssmi'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
       ctx(idctx,it)%view(1)%mlnkh2b = -2
   
       ctx(idctx,it)%view(2)%name = 'robody_mwave_put_screen_ssmi'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-    enddo ! do it=1,inumt
+    enddo ! do it=1,inumt_actual
   endif
 
 else if (cdretr == 'MWAVE_GET_SCREEN_SSMI') then
 
   if (LLECMA ) then
     CALL next_context(cdretr, version=0, nviews=2)
-    do it=1,inumt
+    do it=1,inumt_actual
       ctx(idctx,it)%view(1)%name = 'robhdr_mwave_get_screen_ssmi'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
       ctx(idctx,it)%view(1)%mlnkh2b = -2
@@ -1865,8 +1979,31 @@ else if (cdretr == 'MWAVE_GET_SCREEN_SSMI') then
 
       ctx(idctx,it)%view(2)%name = 'robody_mwave_get_screen_ssmi'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-    enddo ! do it=1,inumt
+    enddo ! do it=1,inumt_actual
   endif
+
+else if (cdretr == 'ASCATSM') then
+
+!== Retrievals for ascat soil moisture
+
+  if (LSCREEN .and. LLECMA) then
+    do j=1,size(ascatsm_nviews)
+      write (strj,'(I4)') j
+      CALL next_context('ASCATSM', version=j, nviews=ascatsm_nviews(j))
+      do it=1,inumt
+        ctx(idctx,it)%replicate_PE = -1
+
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'ascatsm_robhdr_',adjustl(strj)
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+        ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
+
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'ascatsm_robody_',adjustl(strj)
+        ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+
+      enddo ! do it=1,inumt
+    enddo
+  endif
+
 
 !--else if (cdretr == 'xxx') then
 

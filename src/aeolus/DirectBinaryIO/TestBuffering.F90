@@ -7,6 +7,7 @@ program TestBuffering
   !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     18-Oct-2007  J. de Kloe   added a nullify statement
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
+  !     11-Mar-2008  J. de Kloe   phase out the verbosity module
   !
   !  #]
   !  #[ Timing results for reading
@@ -31,12 +32,11 @@ program TestBuffering
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Buffering
   USE DirectBinaryIO, only: OpenDirectBinaryFile, CloseDirectBinaryFile, &
-                            Init_DirectBinaryIO_module, LittleEndian, &
+                            Init_DirectBinaryIO_module, &
+                            Close_DirectBinaryIO_module, LittleEndian, &
                             read_int4_from_bin_file, read_int1_from_bin_file,&
                             write_int4_to_bin_file,  write_int1_to_bin_file
   USE ErrorHandler, only: no_error, program_abort
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE DateTimeMod, only: get_current_date_time, time2string_sep_ms, &
                          date2string_sep,date_type, time_type, &
                          convert_time_to_real
@@ -74,8 +74,15 @@ program TestBuffering
   allocate(data(filesize),stat=AllocStatus)
   IF (AllocStatus .ne. 0) call program_abort(error_flag,"TestBuffering")
 
+  ! Init_DirectBinaryIO_module in turn calls InitBuffering
+  ! so a separate call to that init is not needed
+  call Init_DirectBinaryIO_module(FileByteOrder=LittleEndian,&
+                                  standalone_version=.true.,&
+                                  error_flag=error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Init_DirectBinaryIO_module")
+
   !  #[ buffered reading test
-  call InitBuffering!(ChoosenVerbosity=VerbosityReport)
   allocate(BufferedFile,stat=AllocStatus)
   IF (AllocStatus .ne. 0) &
        call program_abort(error_flag,"TestBuffering")
@@ -150,7 +157,6 @@ program TestBuffering
   ! to be able to compare the run time
   print *,"DirectBinaryIO: reading data from binary file: ",trim(filename)
 
-  call Init_DirectBinaryIO_module(error_flag, FileByteOrder=LittleEndian)
   call OpenDirectBinaryFile(filename,"read",fileunit,error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_opening_file,"OpenDirectBinaryFile")
@@ -347,8 +353,16 @@ program TestBuffering
   !  #]
 
   deallocate(data)
-  stop
+
+  call Close_DirectBinaryIO_module(standalone_version=.true.,&
+                                   error_flag=error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Close_DirectBinaryIO_module")
+
+  goto 111
 
 998 call program_abort(error_flag,"opening file")
+
+111 continue
 
 end program TestBuffering

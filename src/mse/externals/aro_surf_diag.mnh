@@ -30,6 +30,7 @@
 !!      July 2007 : A.Alias ajout du traitement de la grille de GAUSS
 !!      June 2008 : Y.Seity codage sur 4 chiffres de l'echeance du AROMOUT
 !!      Dec  2008 : A.Alias modifications to write surface files in FA format
+!!      Juin 2009 : B. Decharme Bug calcul NKPROMA at NBLOCK=0
 !-------------------------------------------------------------------------------
 
 USE MODD_SURF_PAR, ONLY : XUNDEF
@@ -76,6 +77,7 @@ INTEGER            :: IRESP, ININAR, IOUT, INB
 LOGICAL            :: LLPGD_FIX
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
 REAL, DIMENSION(:),   ALLOCATABLE :: ZGPG! work array read in the file
+INTEGER            :: IWORK
 ! Variables for FA files
 INTEGER            :: ITYPTR, ITRONC, INLATI, INXLON
 INTEGER, DIMENSION(:), ALLOCATABLE   :: INLOPA, INOZPA
@@ -474,8 +476,9 @@ DO NBLOCK = 0,NBLOCKTOT
   LREAD      = (NBLOCK<=2)
   IF (LCOUNTR) NCOUNTR_TOT = 0
 
-  NINDX1=1+(NBLOCK-1)*NPROMA
-  NINDX2=MIN(NBLOCK*NPROMA,IGPCOMP)
+  IWORK=MAX(1,NBLOCK)
+  NINDX1=1+(IWORK-1)*NPROMA
+  NINDX2=MIN(IWORK*NPROMA,IGPCOMP)
   NKPROMA=NINDX2-NINDX1+1
 
   IF (NBLOCK==1) THEN

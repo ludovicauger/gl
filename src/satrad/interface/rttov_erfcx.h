@@ -1,9 +1,16 @@
 Interface
       FUNCTION RTTOV_ERFCX(X)
+
       Use parkind1   , Only :   &
-     & jpim,jprb  
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+!     Imported parameters:
+     &jpim,jprb 
+
       IMPLICIT NONE
+
+!     Function arguments:
+
+!       Scalar arguments with intent in:
       REAL (Kind=jprb)   ,INTENT(IN) :: X         ! Interpolation argument.
-End Function
+
+      END FUNCTION RTTOV_ERFCX 
 End Interface

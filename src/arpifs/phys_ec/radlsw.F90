@@ -103,6 +103,7 @@ SUBROUTINE RADLSW &
 !        Y.Seity       04-11-18 : add 4 arguments for AROME externalized surface
 !        Y.Seity       05-10-10 : add 3 optional arg. for dust SW properties
 !        JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation 
+!        M.Janiskova : 22-Nov-2006 Modified call for LW
 !        JJMorcrette 20080424 3D input fields for CO2, CH4, N2O, CFC11, 12, 22 and CCL4 (not here)
 !-----------------------------------------------------------------------
 
@@ -131,6 +132,8 @@ USE YOERDU   , ONLY : NUAER    ,NTRAER   ,REPLOG   ,REPSC    ,REPSCW   ,DIFF
 USE YOETHF   , ONLY : RTICE
 USE YOEPHLI  , ONLY : LPHYLIN
 USE YOERRTWN , ONLY :                     DELWAVE   ,TOTPLNK   
+USE YOPHNC   , ONLY : LH2OCO2
+USE YOELWRAD , ONLY : NLEVLWC  ,LWLCLHR
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT3   , ONLY : NSTEP
@@ -237,6 +240,7 @@ REAL(KIND=JPRB) ::&
  & , ZTICE(KLON)        , ZEMIT(KLON),  ZBICFU(KLON)&
  & , ZKICFU(KLON)
 REAL(KIND=JPRB) :: ZSUDU(KLON)   , ZPARF(KLON)       , ZUVDF(KLON), ZPARCF(KLON)
+REAL(KIND=JPRB) :: ZCOND(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZCO2(KLON,KLEV), ZCH4(KLON,KLEV), ZN2O(KLON,KLEV), &
  & ZNO2(KLON,KLEV), ZC11(KLON,KLEV), ZC12(KLON,KLEV), ZC22(KLON,KLEV), ZCL4(KLON,KLEV)
@@ -258,6 +262,7 @@ REAL(KIND=JPRB) :: ZALND, ZASEA, ZD, ZDEN, ZNTOT, ZNUM, ZRATIO, Z1RADI, &
 REAL(KIND=JPRB) :: ZAVTO(KLON), ZSQTO(KLON)
 REAL(KIND=JPRB) :: ZSQUAR(KLON,KLEV), ZVARIA(KLON,KLEV)
 INTEGER(KIND=JPIM) :: IKI, JKI, JEXPLR, JXPLDN
+INTEGER(KIND=JPIM) :: IUAER, ITOPC, ILEV(KLON), ILEVR
 
 REAL(KIND=JPRB) :: ZBICFU_INIT
 INTEGER(KIND=JPIM) :: ICE_WATER_CLOUD_TOT_EMIS
@@ -364,7 +369,6 @@ ENDDO
 !*         2.     CLOUD AND AEROSOL PARAMETERS
 !                 ----------------------------
 
-
 DO JK = 1 , KLEV
   IKL = KLEV + 1 - JK
 
@@ -386,7 +390,6 @@ DO JK = 1 , KLEV
 
 !          2.2    CLOUD ICE AND LIQUID CONTENT AND PATH
 !                 -------------------------------------
-
 
   DO JL = KIDIA,KFDIA
 
@@ -899,14 +902,15 @@ DO JK = 1 , KLEV
             Z1RADI = 1.0_JPRB / ZDESR(JL)
             ZRSAIE = RFUETA(JRTM,1) + Z1RADI &
              &*(RFUETA(JRTM,2) + Z1RADI * RFUETA(JRTM,3)) 
-            ZRSAIA = Z1RADI*(RFUETB(JRTM,1) +ZDESR(JL)*( RFUETB(JRTM,2) +&
-                                           &ZDESR(JL)*( RFUETB(JRTM,3) +&
-                                           &ZDESR(JL)* RFUETB(JRTM,4))))
-            ZRSAIG = RFUETC(JRTM,1) +ZDESR(JL)*( RFUETC(JRTM,2) +&
-                                   &ZDESR(JL)*( RFUETC(JRTM,3) +&
-                                   &ZDESR(JL)* RFUETC(JRTM,4))) 
-            ZRSAIF = 0.5_JPRB + ZRSAIG*( 0.3738_JPRB + ZRSAIG*( 0.0076_JPRB + ZRSAIG*0.1186_JPRB ) )
-            ZRSAID = (1.0_JPRB - ZRSAIA/ZRSAIE * ZRSAIF) * ZRSAIE
+            ZRSAIA = Z1RADI*(RFUETB(JRTM,1) &
+             & +ZDESR(JL)*( RFUETB(JRTM,2) &
+             & +ZDESR(JL)*( RFUETB(JRTM,3) +ZDESR(JL)* RFUETB(JRTM,4))))
+            ZRSAIG = RFUETC(JRTM,1) +ZDESR(JL)*( RFUETC(JRTM,2) &
+             & +ZDESR(JL)*( RFUETC(JRTM,3) +ZDESR(JL)* RFUETC(JRTM,4))) 
+            ZRSAIF = 0.5_JPRB + ZRSAIG*( 0.3738_JPRB &
+             & + ZRSAIG*( 0.0076_JPRB + ZRSAIG*0.1186_JPRB ) )
+!            ZRSAID = (1.0_JPRB - ZRSAIA/ZRSAIE * ZRSAIF) * ZRSAIE
+            ZRSAID = ZRSAIE - ZRSAIA*ZRSAIF
          
             ZTAUCLD(JL,JK,JRTM) = ZRSALD*ZFLWP(JL)+ZRSAID*ZFIWP(JL)
 
@@ -1298,19 +1302,52 @@ ENDDO
 !*         3.1    FULL LONGWAVE RADIATION COMPUTATIONS
 !                 ------------------------------------
 
-IF (.NOT.LPHYLIN) THEN
-  IF ( .NOT. LRRTM) THEN
+IF ( .NOT. LRRTM .OR. LPHYLIN) THEN
+!* Computation of the cloud top level up to which cloud contribution
+!  is computed in lwc.F90
+  IF (LPHYLIN .AND. LWLCLHR) THEN
 
-    CALL LW &
-     & ( KIDIA , KFDIA , KLON  , KLEV , KMODE,&
-     & PCCO2 , ZCLDLD, ZCLDLU,&
-     & PDP   , ZDT0  , ZEMIS , ZEMIW,&
-     & ZPMB  , POZON , ZTL,&
-     & PAER  , ZTAVE , ZVIEW , PQ,&
-     & ZEMIT , ZFLUX , ZFLUC &
-     & )  
+    DO JL = KIDIA,KFDIA
+      ILEV(JL)=KLEV
+    ENDDO
+    DO JK = 1 , KLEV
+      DO JL = KIDIA,KFDIA
+        ZCOND(JL,JK) = PQLWP(JL,JK)+PQIWP(JL,JK)
+        IF (PCLFR(JL,JK)>=1.E-04_JPRB &
+         & .AND. ZCOND(JL,JK)>=0.5E-08_JPRB) THEN
+          ILEV(JL) = MIN(ILEV(JL),JK)
+        ENDIF
+      ENDDO
+    ENDDO
 
+    ILEVR=KLEV
+    DO JL = KIDIA,KFDIA
+      ILEVR = MAX(NLEVLWC,MIN(ILEVR,ILEV(JL)))
+    ENDDO
+!orig    ITOPC = KLEV-ILEVR
+    ITOPC = KLEV-ILEVR+5
   ELSE
+    ITOPC = KLEV
+  ENDIF
+!* End of the cloud top computation
+
+!or   IF (LPHYLIN .AND. LH2OCO2) THEN
+  IF (LH2OCO2) THEN
+    IUAER  = 9
+  ELSE
+    IUAER  = NUAER
+  ENDIF
+
+  CALL LW &
+   & ( KIDIA , KFDIA , KLON  , KLEV , KMODE, ITOPC,IUAER,&
+   & PCCO2 , PCLFR , ZCLDLD, ZCLDLU,&
+   & PDP   , ZDT0  , ZEMIS , ZEMIW,&
+   & ZPMB  , POZON , ZTL,&
+   & PAER  , ZTAVE , ZVIEW , PQ,&
+   & ZEMIT , ZFLUX , ZFLUC &
+   & )  
+
+ELSE
 
 !*         3.2    FULL LONGWAVE RADIATION COMPUTATIONS - RRTM
 !                 ------------------------------------   ----
@@ -1323,34 +1360,28 @@ IF (.NOT.LPHYLIN) THEN
 !  iv) pass ECRT arrays to RRTM arrays in interface routine ECRTATM
 !      in module rrtm_ecrt.f
 
-    DO JL = KIDIA,KFDIA
-      DO JK = 1, KLEV
-        ZOZN(JL,JK) = POZON(JL,JK)/PDP(JL,JK)
-        ZCO2(JL,JK) = PCCO2
-        ZCH4(JL,JK) = RCH4
-        ZN2O(JL,JK) = RN2O
-        ZNO2(JL,JK) = 0._JPRB
-        ZC11(JL,JK) = RCFC11
-        ZC12(JL,JK) = RCFC12
-        ZC22(JL,JK) = RCFC22
-        ZCL4(JL,JK) = RCCL4
-      ENDDO
+  DO JL = KIDIA,KFDIA
+    DO JK = 1, KLEV
+      ZOZN(JL,JK) = POZON(JL,JK)/PDP(JL,JK)
+      ZCO2(JL,JK) = PCCO2
+      ZCH4(JL,JK) = RCH4
+      ZN2O(JL,JK) = RN2O
+      ZNO2(JL,JK) = 0._JPRB
+      ZC11(JL,JK) = RCFC11
+      ZC12(JL,JK) = RCFC12
+      ZC22(JL,JK) = RCFC22
+      ZCL4(JL,JK) = RCCL4
     ENDDO
+  ENDDO
 
-    CALL RRTM_RRTM_140GP &
-     & ( KIDIA , KFDIA , KLON  , KLEV,&
-     & PAER  , PAPH , PAP  ,&
-     & PTS   , PTH  , PT   ,&
-     & ZEMIS , ZEMIW,&
-     & PQ    , ZCO2 , ZCH4 , ZN2O   , ZNO2, ZC11, ZC12, ZC22, ZCL4, ZOZN, ZCLDSW, ZTAUCLD,&
-     & ZEMIT , ZFLUX, ZFLUC, ZTCLEAR &
-     & )  
-
-  ENDIF
-ELSE
-  ZEMIT (:)   = 0.0_JPRB
-  ZFLUX(:,:,:)= 0.0_JPRB
-  ZFLUC(:,:,:)= 0.0_JPRB
+  CALL RRTM_RRTM_140GP &
+   & ( KIDIA , KFDIA , KLON  , KLEV,&
+   & PAER  , PAPH , PAP  ,&
+   & PTS   , PTH  , PT   ,&
+   & ZEMIS , ZEMIW,&
+   & PQ    , ZCO2 , ZCH4 , ZN2O   , ZNO2, ZC11, ZC12, ZC22, ZCL4, ZOZN, ZCLDSW, ZTAUCLD,&
+   & ZEMIT , ZFLUX, ZFLUC, ZTCLEAR &
+   & )  
 ENDIF
 
 !     ------------------------------------------------------------------

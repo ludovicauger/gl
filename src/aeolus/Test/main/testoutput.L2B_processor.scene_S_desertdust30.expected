@@ -5,14 +5,14 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] ReadJobOrderFile:
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Check_Global_Configuration(): this JobOrder requests a Stderr_Log_Level of: [NOOP] which is not one of the allowed types, according to the Generic Interface Guidelines. Allowing this for now, since L1BP also uses this
  test: this JobOrder file calls proc_count =             2  programs (or Tasks)
  Task_Name = [IPF2B_L1B_L2B]
- Task_Name = [IPF2B_REP_GEN]
+ Task_Name = [IPF2_REP_GEN]
  loading settings for task nr.             1  named: IPF2B_L1B_L2B
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] ReadJobOrderFile: finished loading JobOrder xml file
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Joborder file: JobOrder.test09.xml loaded
 JobOrderData%Global_Configuration%Processor_Name      = AE_L1B_L2B_WIND
-JobOrderData%Global_Configuration%Version             = 01.33
+JobOrderData%Global_Configuration%Version             = 01.40
 JobOrderData%Global_Configuration%Order_Type          = RPRO
-JobOrderData%Global_Configuration%Stdout_Log_Level    = INFO
+JobOrderData%Global_Configuration%Stdout_Log_Level    = DEBUG
 JobOrderData%Global_Configuration%Stderr_Log_Level    = NOOP
 JobOrderData%Global_Configuration%Test                = true
 JobOrderData%Global_Configuration%Breakpoint_Enable   = false
@@ -21,7 +21,7 @@ JobOrderData%Global_Configuration%Processing_Station  = LOCAL
 JobOrderData%Global_Configuration%Sensing_Time_Start  = 20071002_000000000000
 JobOrderData%Global_Configuration%Sensing_Time_Stop   = 20071002_000441000000
 JobOrderData%Proc_Instructions(1)%Task_Name         = IPF2B_L1B_L2B
-JobOrderData%Proc_Instructions(1)%Task_Version      = 01.33
+JobOrderData%Proc_Instructions(1)%Task_Version      = 01.40
 JobOrderData%Proc_Instructions(1)%Input(01)%File_Type      = ALD_U_N_1B
 JobOrderData%Proc_Instructions(1)%Input(01)%File_Name_Type = Stem
 JobOrderData%Proc_Instructions(1)%Input(01)%File_Name(01)  = AE_TEST_ALD_U_N_1B_20071002T000007536_000028000_000004_0001
@@ -64,7 +64,7 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] L2B_AuxPar file: 
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Reading commandline options
  using Lite test data
  using dummy lat-lon values
-L2BP_Settings%Stdout_Log_Level   = INFO
+L2BP_Settings%Stdout_Log_Level   = DEBUG
 L2BP_Settings%Stderr_Log_Level   = NOOP
 L2BP_Settings%LogFilename        = [undefined]
 L2BP_Settings%L1Bfile%name  = AE_TEST_ALD_U_N_1B_20071002T000007536_000028000_000004_0001
@@ -81,8 +81,8 @@ L2BP_Settings%NWPfile(1)%start = 04-JUL-2004 00:00:00.000000
 L2BP_Settings%NWPfile(1)%stop  = 04-JUL-2009 23:59:59.000000
 L2BP_Settings%System             = LOCAL
 L2BP_Settings%Creator            = AE_L1B_L2B_WIND/IPF2B_L1B_L2B
-L2BP_Settings%Creator_Version    = 01.33
-L2BP_Settings%Notes              = L2B_processor, version: 01.33
+L2BP_Settings%Creator_Version    = 01.40
+L2BP_Settings%Notes              = L2B_processor, version: 01.40
 L2BP_Settings%File_Class         = TEST
 ==================================
 contents of the L2BP_Settings%L2B_AuxPar datastructure:
@@ -102,7 +102,7 @@ L2BP_Settings%L2B_AuxPar%FH%Source%Creator_Version         = 01.00
 L2BP_Settings%L2B_AuxPar%FH%Source%Creation_Date           = UTC=2005-03-25T11:15:00
 L2BP_Settings%L2B_AuxPar%MPH%Product             = AE_TEST_AUX_PAR_2B_20050109T000000_20110109T000000_0009
 L2BP_Settings%L2B_AuxPar%MPH%Proc_Stage          = N
-L2BP_Settings%L2B_AuxPar%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.32
+L2BP_Settings%L2B_AuxPar%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.40
 L2BP_Settings%L2B_AuxPar%MPH%Acquisition_Station = [empty]
 L2BP_Settings%L2B_AuxPar%MPH%Proc_Center         = LOCAL
 L2BP_Settings%L2B_AuxPar%MPH%Proc_Time           = 09-OCT-2007 11:39:53.000000
@@ -145,7 +145,7 @@ L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%File_Version     = 0001
 L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%System           = obsolete
 L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%Creator          = obsolete
 L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%Creator_Version  = obsolete
-L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Ref_Doc      = L2B/L2C IODD Iss. 01.32
+L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Ref_Doc      = L2B/L2C IODD Iss. 01.40
 L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Software_Ver = AE_L2BP_V1.0
 L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Proc_Center  = obsole
 REALACC(12)
@@ -154,8 +154,6 @@ L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Sph_Descriptor                  = AEOLU
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Warmup_Pulse_Min_Height         = 0.000000000000000 [m]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Rangebin_Mismatch_Tolerance     = 1.000000000000000 [m]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Line_of_Sight_Wind_Flag         = true (so reporting LOS wind)
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_GroundCorr_WeightingFactor  = 0.000000000000000
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Rayl_GroundCorr_WeightingFactor = 0.000000000000000
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%N_Obs_Mie_Max                   = +00005
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%N_Obs_Rayleigh_Max              = +00005
 ENDREALACC
@@ -200,6 +198,17 @@ L2BP_Settings%L2B_AuxPar%Data%WVM_Params%AMD_Matchup_Params%Matchup_Method      
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%AMD_Matchup_Params%Max_Allowed_Time_Diff = +0315360000 [s]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%AMD_Matchup_Params%Max_Allowed_Distance  = +0000040000 [km]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%CLM_Matchup_Params%Matchup_Method        = Nearest_Neighbour
+REALACC(12)
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%ZWC_scheme_Mie                  = use total L1B correction
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%ZWC_scheme_Rayleigh             = use total L1B correction
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%mie_ground_corr_weighting       = 1.000000000000000
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%mie_HBE_ground_corr_weighting   = 0.000000000000000
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%rayleigh_ground_corr_weighting  = 1.000000000000000
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%rayl_HBE_ground_corr_weighting  = 0.000000000000000
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%mie_rayl_ground_corr_weighting  = 0.000000000000000
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%mie_rayl_HBE_ground_corr_wghtng = 0.000000000000000
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%ZWC_Params%mie_rayl_ground_corr_offset     = 0.000000000000000
+ENDREALACC
 L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Laser_Freq_Unlocked_Thresh  = +0000000000
 L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Ref_Pulses_Unlocked_Thresh  = +0000000000
 REALACC(12)
@@ -276,12 +285,19 @@ do_preprocessing_step     = .false.
 do_primary_processing     = .true.
 Extinction_Needed         = .false.
 BackscatterRatio_Needed   = .true.
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: INFO
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: DEBUG
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stderr log level set to: NOOP
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] InitBuffering: no mpi capabilities available
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] InitBuffering called twice! The buffering module was already initialised, not initialising it again...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] InitBuffering called twice! The buffering module was already initialised, not initialising it again...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] InitBuffering called twice! The buffering module was already initialised, not initialising it again...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] JobOrder loaded and initialisation was successfull
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Loading EE-auxiliary files
  Load_Rayl_Brill_Tables: Initialized RBC_DS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] InitBuffering called twice! The buffering module was already initialised, not initialising it again...
  Load_Rayl_Brill_Tables: Attempting to read RBC_DS from file
  AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadRBCfile_HDR: the xml file was successfully read
  copying items to the FH datastructure
  copying items to the MPH datastructure
  copying items to the SPH datastructure
@@ -295,16 +311,57 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Loading EE-auxili
  for Fabry_Perot_MDS DSD with the XML items in memory
  Load_Rayl_Brill_Tables: Read RBC_DS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] RBC file: AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001 loaded
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] RBC screening starting
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%P_grid done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%T_grid done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%F_Gridtmp done
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 2 j= 92 k= 33 val= -2.7858749974853785E-018
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 2 j= 92 k= 905 val= -2.7858749974853785E-018
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 4 j= 69 k= 52 val= -1.1246409454180706E-016
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 4 j= 69 k= 886 val= -1.1246409454180706E-016
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 4 j= 126 k= 5 val= -7.7379058385225035E-018
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 4 j= 126 k= 933 val= -7.7379058385225035E-018
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 6 j= 90 k= 35 val= -2.8231325539494891E-016
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] negative spectral response value found in array Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ...  for i= 6 j= 90 k= 903 val= -2.8231325539494891E-016
+ ENDREALACC
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%Spec_Grid_PTF done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%F_FP done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%TA_FP done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%TB_FP done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%Fd done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%RR done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%Fcalib_PTR done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%Nab_PTFd done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] stepping in array Fint_R is inconsistent! positive/negative steps are mixed or a zero step did occur. step= +00000000000000000000 prev_Step= +09223372036854775807
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%Fint_R done
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] RBC screening done
  initialising MolScat Module
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Starting primary L2B processing
  initialising L1B HDR datastructure ...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20071002T000007536_000028000_000004_0001.HDR
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: the xml file was successfully read
  copying items to the FH datastructure
  copying items to the MPH datastructure
  copying items to the SPH datastructure
  Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
  Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Read_MPH_KVT(): Actual filesize for L1B DBL file does not match the expected value as given inside this file!!! Found actual_product_size = 335338 Expected total_product_size = 328916 (ignoring this problem for now)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_DBL: calling Read_L1B_SPH_KVT
  Read_DSD_from_KVT: reading and comparing DSD-KVT items 
  for Geolocation_ADS DSD with the XML items in memory
  Read_DSD_from_KVT: reading and comparing DSD-KVT items 
@@ -353,6 +410,7 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Read_M
  all L1B headers have been read succesfully
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Headers from L1B file: AE_TEST_ALD_U_N_1B_20071002T000007536_000028000_000004_0001 loaded
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] aeolus_l2bp_import_AMD_Headers: reading aux met data from EE(.hdr, .dbl): AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadAMDfile_HDR: the xml file was successfully read
  copying items to the FH datastructure
  copying items to the MPH datastructure
  copying items to the AMD_Headers%SPH datastructure
@@ -601,7 +659,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] processing BRC nr
  trying to read the binary Geoloc_ADS nr.             1
  done reading L1B%Geoloc_ADS
  trying to read the binary PCD_ADS nr.             1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    146 for element: Mie_Core_Char%Error_Flag at byte:      70877
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:      72860
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:      72861
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:      74882
@@ -1231,21 +1288,105 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Selected AMD prof
     100951.0000000000       ENDREALACC
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] end of aeolus_l2bp_prepare_primary ...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] start of L2BP_primary ...
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Select_And_Weigh_Rayleigh_Meas
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Select_And_Weigh_Mie_Meas
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Construct_Rayleigh_Obs
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] calling: CheckWarmupPulsesUsed
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] calling: Select_And_Weigh_Rayleigh_Meas
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Rayleigh selection result, Legend Rayleigh selection map: '.' : measurement is ok, and was used.
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Rayleigh selection result, Legend Rayleigh selection map: 'C' : classification failed on this measurement (no reason given)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Rayleigh selection result, Legend Rayleigh selection map: 'R' : classification failed on this measurement because of invalid backscatter ratio
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Rayleigh selection result, Legend Rayleigh selection map: 'W' : warmup pulses are present in this measurement and the bin is below the threshold Warmup_Pulse_Min_Height
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Rayleigh selection result, Legend Rayleigh selection map: 'Q' : bin_QC not ok
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Rayleigh selection result:
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Meas:  000000000111111111122222222223
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      123456789012345678901234567890
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  1:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  2:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  3:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  4:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  5:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  6:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  7:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  8:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  9:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 10:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 11:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 12:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 13:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 14:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 15:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 16:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 17:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 18:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 19:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 20:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 21:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 22:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 23:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 24:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Meas:  000000000111111111122222222223
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      123456789012345678901234567890
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] calling: Select_And_Weigh_Mie_Meas
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Mie selection result, Legend Mie selection map: '.' : measurement is ok, and was used.
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Mie selection result, Legend Mie selection map: 'C' : classification failed on this measurement (no reason given)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Mie selection result, Legend Mie selection map: 'R' : classification failed on this measurement because of invalid backscatter ratio
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Mie selection result, Legend Mie selection map: 'W' : warmup pulses are present in this measurement and the bin is below the threshold Warmup_Pulse_Min_Height
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Mie selection result, Legend Mie selection map: 'Q' : bin_QC not ok
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Mie selection result:
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Meas:  000000000111111111122222222223
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      123456789012345678901234567890
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  1:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  2:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  3:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  4:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  5:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  6:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  7:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  8:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  9:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 10:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 11:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 12:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 13:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 14:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 15:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 16:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 17:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 18:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 19:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 20:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 21:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 22:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 23:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 24:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Meas:  000000000111111111122222222223
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      123456789012345678901234567890
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] calling: Construct_Rayleigh_Obs
  Not added a Rayleigh observation for: class:             1  = 
  classified_as_cloud
  Succesfully added a Rayleigh observation for class:             2  = 
  classified_as_no_cloud
  L2B%Rayleigh_MDS%N_Obs_Actual =        1
  L2B%Rayleigh_MDS%N_Obs_Max    =             2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Construct_Mie_Obs
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] calling: Construct_Mie_Obs
  Not added a Mie observation for: class:             1  = classified_as_cloud
  Succesfully added a Mie observation for class:             2  = 
  classified_as_no_cloud
  L2B%Mie_MDS%N_Obs_Actual =        1
  L2B%Mie_MDS%N_Obs_Max    =             2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] using ZWC_scheme_Rayleigh: ZWC_scheme_use_total_L1B_corr
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] ZWC input: Rayl_ch_tot_zero_wind_corr = 0.000000000000000
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calculated ZWC value: rayleigh_ground_corr_velocity = 0.000000000000000
+ ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin             1
@@ -1310,19 +1451,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    42.59781133110755      T=    208.0281486074119     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    1.962548577676670      ENDREALACC
+ REALACC(6)    1.962548577676669      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     1.962548577676670     
+ corr0     =     1.962548577676669     
  corr0dR   =    -273.3602879123687     
  corr0dT   =    5.4579782842171909E-003
  corr0dP   =   -2.7421304466521526E-004
- corr0drho =    9.4965096253514591E-002
+ corr0drho =    9.4965096253514041E-002
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -1339,7 +1476,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     208.0281486074119     
  Ref_p    =     4259.781133110755     
- hlos_cog =     3.218174659823364     
+ hlos_cog =     3.218174659823363     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -1355,19 +1492,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    59.52936174848164      T=    198.8678129128448     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    1.888417477366621      ENDREALACC
+ REALACC(6)    1.888417477366620      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     1.888417477366621     
+ corr0     =     1.888417477366620     
  corr0dR   =    -268.5688973203960     
  corr0dT   =    5.1937931441820266E-003
  corr0dP   =   -2.6554899110053367E-004
- corr0drho =    0.1035715254859516     
+ corr0drho =    0.1035715254859515     
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -1400,19 +1533,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    84.82614833502621      T=    189.4816641755527     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    1.921728034056716      ENDREALACC
+ REALACC(6)    1.921728034056714      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     1.921728034056716     
+ corr0     =     1.921728034056714     
  corr0dR   =    -263.5423217678759     
  corr0dT   =    4.8559127603926111E-003
  corr0dP   =   -2.5323171880886988E-004
- corr0drho =    0.1194779370166170     
+ corr0drho =    0.1194779370166160     
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -1429,14 +1558,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     189.4816641755527     
  Ref_p    =     8482.614833502621     
- hlos_cog =     3.150246432282803     
+ hlos_cog =     3.150246432282801     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
  Rayl_Brill_Proc_Single: inputs
  Pmod =     110.8956868654560     
  Tmod =     194.6070254916576     
- RRmes =   -8.6872699655313426E-002
+ RRmes =   -8.6872699655313443E-002
  rho =     2.898186996009525     
  ENDREALACC
 correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
@@ -1445,19 +1574,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    110.8956868654560      T=    194.6070254916576     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    2.251468168628739      ENDREALACC
+ REALACC(6)    2.251468168628731      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     2.251468168628739     
+ corr0     =     2.251468168628731     
  corr0dR   =    -265.2378238464612     
  corr0dT   =    5.0056318723155586E-003
  corr0dP   =   -2.5374879957096925E-004
- corr0drho =    0.1100249899263064     
+ corr0drho =    0.1100249899263004     
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -1474,7 +1599,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     194.6070254916576     
  Ref_p    =     11089.56868654560     
- hlos_cog =     3.690255392234436     
+ hlos_cog =     3.690255392234424     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -1490,19 +1615,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    131.8081745925128      T=    200.9541571863762     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    2.250125511079172      ENDREALACC
+ REALACC(6)    2.250125511079169      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     2.250125511079172     
+ corr0     =     2.250125511079169     
  corr0dR   =    -268.2999453899491     
  corr0dT   =    5.2048923818777872E-003
  corr0dP   =   -2.6023387966432612E-004
- corr0drho =    6.6115728250660073E-002
+ corr0drho =    6.6115728250659425E-002
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -1519,14 +1640,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     200.9541571863762     
  Ref_p    =     13180.81745925128     
- hlos_cog =     3.687478073571650     
+ hlos_cog =     3.687478073571646     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
  Rayl_Brill_Proc_Single: inputs
  Pmod =     155.8113957341444     
  Tmod =     207.6990383011480     
- RRmes =   -8.5674529552080561E-002
+ RRmes =   -8.5674529552080578E-002
  rho =     2.625753689028826     
  ENDREALACC
 correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
@@ -1535,19 +1656,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    155.8113957341444      T=    207.6990383011480     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    1.903438794941999      ENDREALACC
+ REALACC(6)    1.903438794942003      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     1.903438794941999     
+ corr0     =     1.903438794942003     
  corr0dR   =    -270.7067205942404     
  corr0dT   =    5.3756744316305287E-003
  corr0dP   =   -2.5946788525916040E-004
- corr0drho =    8.9760916401351096E-002
+ corr0drho =    8.9760916401351487E-002
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -1564,7 +1681,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     207.6990383011480     
  Ref_p    =     15581.13957341444     
- hlos_cog =     3.118799576706932     
+ hlos_cog =     3.118799576706939     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -1587,12 +1704,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  corr0dR   =    -275.0943107671403     
  corr0dT   =    5.6018596822687794E-003
  corr0dP   =   -2.6517968288996689E-004
- corr0drho =    0.1042588875310793     
+ corr0drho =    0.1042588875310796     
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -1634,10 +1747,6 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  corr0dP   =   -2.6265125491861543E-004
  corr0drho =    8.3230873815335329E-002
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -1670,19 +1779,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    248.5064593100549      T=    232.0314047192617     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    2.261994159273804      ENDREALACC
+ REALACC(6)    2.261994159273806      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     2.261994159273804     
+ corr0     =     2.261994159273806     
  corr0dR   =    -281.7167773765260     
  corr0dT   =    5.9541794703036457E-003
  corr0dP   =   -2.5924323700947207E-004
- corr0drho =    9.1407507462209896E-002
+ corr0drho =    9.1407507462210962E-002
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -1699,7 +1804,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     232.0314047192617     
  Ref_p    =     24850.64593100549     
- hlos_cog =     3.704612300886735     
+ hlos_cog =     3.704612300886736     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -1715,19 +1820,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    287.1936485319492      T=    240.0688127275743     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    2.140686094560219      ENDREALACC
+ REALACC(6)    2.140686094560218      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     2.140686094560219     
+ corr0     =     2.140686094560218     
  corr0dR   =    -285.2590722716981     
  corr0dT   =    6.1210594599758554E-003
  corr0dP   =   -2.5512521753076558E-004
- corr0drho =    8.0416266474157254E-002
+ corr0drho =    8.0416266474157041E-002
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -1744,7 +1845,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     240.0688127275743     
  Ref_p    =     28719.36485319492     
- hlos_cog =     3.505374519276509     
+ hlos_cog =     3.505374519276508     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -1760,19 +1861,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    330.3916452099861      T=    247.4013882385171     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    2.357553236994551      ENDREALACC
+ REALACC(6)    2.357553232208995      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     2.357553236994551     
+ corr0     =     2.357553232208995     
  corr0dR   =    -289.5869143095156     
  corr0dT   =    6.2663741143158775E-003
  corr0dP   =   -2.5612229619846230E-004
- corr0drho =    3.6685683712969106E-002
+ corr0drho =    3.6685682804976243E-002
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -1789,7 +1886,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     247.4013882385171     
  Ref_p    =     33039.16452099860     
- hlos_cog =     3.859920452130340     
+ hlos_cog =     3.859920444294561     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
@@ -1871,8 +1968,13 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
- dt: WARNING: frequency_to_wind_factor is placeholder
- in Process_Mie_Observations
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] using ZWC_scheme_Mie: ZWC_scheme_use_total_L1B_corr
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] ZWC input: Mie_ch_tot_zero_wind_corr = 0.000000000000000
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calculated ZWC value: mie_ground_corr_velocity = 0.000000000000000
+ ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
  No alt_bin Mie response computed because SNR_Threshold not met.
@@ -1897,16 +1999,14 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -201.4189860182773     
  spacecraft_los_velocity =    1.7805898821416490E-004
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    92.14288550114304     
+ PeakHeight    92.14288550114301     
  ENDREALACC
  REALACC(6)
  fac1   2.9130591798712455E-007
- alpha_term1    3041673462930.949     
+ alpha_term1    3041673462930.951     
  lid_term   2.0831130352691862E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
@@ -1945,17 +2045,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -198.6287976072431     
  spacecraft_los_velocity =    1.7805898821416490E-004
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    44.52229730251093     
+ PeakHeight    44.52229730251094     
  ENDREALACC
  REALACC(6)
  fac1   2.9121490089747462E-007
  alpha_term1    12188059843761.05     
- lid_term   7.8818927558593268E-006
+ lid_term   7.8818927558593286E-006
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     780.0000000000000         750.0000000000000         750.0000000000000      
@@ -1993,8 +2091,6 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -202.7595111723898     
  spacecraft_los_velocity =    1.7805898821416490E-004
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
@@ -2002,8 +2098,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  ENDREALACC
  REALACC(6)
  fac1   2.9116939863780571E-007
- alpha_term1    3826066061988.248     
- lid_term   1.4832023986984659E-005
+ alpha_term1    3826066061988.250     
+ lid_term   1.4832023986984657E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     869.9999999999999         810.0000000000000         810.0000000000000      
@@ -2020,8 +2116,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     48.89643016187874     
- Mie_err =     16.52336943502335     
+ Mie_hls =     48.89643016187875     
+ Mie_err =     16.52336943502336     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -2041,17 +2137,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -203.8405458206465     
  spacecraft_los_velocity =    1.7805898821416490E-004
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    86.11944425876072     
+ PeakHeight    86.11944425876075     
  ENDREALACC
  REALACC(6)
- fac1   2.9112390057085835E-007
- alpha_term1    3398286404689.280     
- lid_term   1.6545359099540384E-005
+ fac1   2.9112390057085844E-007
+ alpha_term1    3398286404689.278     
+ lid_term   1.6545359099540389E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     930.0000000000001         900.0000000000000         900.0000000000000      
@@ -2068,7 +2162,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     50.66183200197831     
+ Mie_hls =     50.66183200197832     
  Mie_err =     16.36869426385533     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
@@ -2095,17 +2189,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -204.7785507228991     
  spacecraft_los_velocity =    1.7805898821416490E-004
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    114.7307409674620     
+ PeakHeight    114.7307409674619     
  ENDREALACC
  REALACC(6)
  fac1   2.9103291702299203E-007
- alpha_term1    1743416729951.661     
- lid_term   2.5144183045057740E-005
+ alpha_term1    1743416729951.665     
+ lid_term   2.5144183045057718E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     1110.000000000000         1050.000000000000         1050.000000000000      
@@ -2122,8 +2214,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     52.18397244146169     
- Mie_err =     12.75794868668466     
+ Mie_hls =     52.18397244146166     
+ Mie_err =     12.75794868668467     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -2141,17 +2233,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -206.8281478737197     
+ mie_los_velocity =    -206.8281478737196     
  spacecraft_los_velocity =    1.7805898821416490E-004
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    76.11896138090296     
+ PeakHeight    76.11896138090297     
  ENDREALACC
  REALACC(6)
- fac1   2.9098743154600544E-007
+ fac1   2.9098743154600548E-007
  alpha_term1    4618495464351.605     
  lid_term   1.5954086920346222E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
@@ -2170,7 +2260,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     55.53585611519745     
+ Mie_hls =     55.53585611519742     
  Mie_err =     21.44108242869989     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
@@ -2189,10 +2279,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -202.5184759236704     
+ mie_los_velocity =    -202.5184759236705     
  spacecraft_los_velocity =    1.7805898821416490E-004
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
@@ -2201,7 +2289,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  fac1   2.9094195026960765E-007
  alpha_term1    237207021.8174215     
- lid_term   4.9252242372423618E-003
+ lid_term   4.9252242372423645E-003
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     1440.000000000000         1410.000000000000         1470.000000000000      
@@ -2218,8 +2306,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     48.46315129657309     
- Mie_err =    0.3399068326011330     
+ Mie_hls =     48.46315129657318     
+ Mie_err =    0.3399068326011333     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -2239,17 +2327,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -202.6062784683651     
  spacecraft_los_velocity =    1.7805898821416490E-004
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    43112.40642237178     
+ PeakHeight    43112.40642237179     
  ENDREALACC
  REALACC(6)
  fac1   2.9089647319576755E-007
- alpha_term1    13121997.72199158     
- lid_term   3.9391315426862574E-002
+ alpha_term1    13121997.72199157     
+ lid_term   3.9391315426862592E-002
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     1680.000000000000         1740.000000000000         1980.000000000000      
@@ -2266,8 +2352,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     48.59947152806681     
- Mie_err =    0.1503622783729121     
+ Mie_hls =     48.59947152806686     
+ Mie_err =    0.1503622783729120     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -2287,17 +2373,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -195.1659396151646     
  spacecraft_los_velocity =    1.7805898821416490E-004
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    54.32911751559739     
+ PeakHeight    54.32911751559738     
  ENDREALACC
  REALACC(6)
  fac1   2.9085100032645537E-007
- alpha_term1    7934543100402.896     
- lid_term   1.0286460953721714E-005
+ alpha_term1    7934543100402.903     
+ lid_term   1.0286460953721712E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     869.9999999999999         840.0000000000000         840.0000000000000      
@@ -2315,7 +2399,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
  Mie_hls =     36.40015617009680     
- Mie_err =     23.73878391612803     
+ Mie_err =     23.73878391612805     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -2333,19 +2417,17 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -208.5886803411775     
+ mie_los_velocity =    -208.5886803411774     
  spacecraft_los_velocity =    1.7805898821416490E-004
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    66.04797095804104     
+ PeakHeight    66.04797095804102     
  ENDREALACC
  REALACC(6)
  fac1   2.9080553166364278E-007
- alpha_term1    3865179470429.955     
- lid_term   1.5246129967835165E-005
+ alpha_term1    3865179470429.958     
+ lid_term   1.5246129967835158E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     930.0000000000001         869.9999999999999         869.9999999999999      
@@ -2362,7 +2444,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     58.38549252160819     
+ Mie_hls =     58.38549252160814     
  Mie_err =     17.13688747941210     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
@@ -2381,19 +2463,17 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -204.9829644419069     
+ mie_los_velocity =    -204.9829644419070     
  spacecraft_los_velocity =    1.7805898821416490E-004
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    58.03533766674460     
+ PeakHeight    58.03533766674458     
  ENDREALACC
  REALACC(6)
- fac1   2.9076006720930203E-007
- alpha_term1    6851441406314.803     
- lid_term   1.1678368885547787E-005
+ fac1   2.9076006720930208E-007
+ alpha_term1    6851441406314.798     
+ lid_term   1.1678368885547794E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     960.0000000000000         900.0000000000000         900.0000000000000      
@@ -2410,8 +2490,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     52.46989583359334     
- Mie_err =     23.26477720016072     
+ Mie_hls =     52.46989583359345     
+ Mie_err =     23.26477720016071     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -2420,7 +2500,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    10.37274225182546     
+ nonlin_response_alt_bin =    10.37274225182547     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
@@ -2429,19 +2509,17 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -200.0242213048059     
+ mie_los_velocity =    -200.0242213048060     
  spacecraft_los_velocity =    1.7805898821416490E-004
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    88.89545493463139     
+ PeakHeight    88.89545493463142     
  ENDREALACC
  REALACC(6)
- fac1   2.9071460696540581E-007
- alpha_term1    3002398067587.882     
- lid_term   1.7782274634077138E-005
+ fac1   2.9071460696540576E-007
+ alpha_term1    3002398067587.896     
+ lid_term   1.7782274634077100E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     990.0000000000000         930.0000000000001         930.0000000000001      
@@ -2450,7 +2528,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     990.0000000000000         990.0000000000000         990.0000000000000      
     990.0000000000000         990.0000000000000         990.0000000000000      
     990.0000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    10.37274225182546     
+ PeakLoc    10.37274225182547     
  FWHM_pixel_index    1.453721837902162     
  ENDREALACC
  Mie Obs. nr.             1
@@ -2458,8 +2536,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     44.34012000099532     
- Mie_err =     15.52109791461092     
+ Mie_hls =     44.34012000099545     
+ Mie_err =     15.52109791461095     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -2479,8 +2557,6 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -200.8936007205389     
  spacecraft_los_velocity =    1.7805898821416490E-004
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
@@ -2506,8 +2582,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     45.75685897667017     
- Mie_err =     13.69798312148293     
+ Mie_hls =     45.75685897667018     
+ Mie_err =     13.69798312148292     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -2721,215 +2797,64 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] processing BRC nr
  trying to read the binary Geoloc_ADS nr.             2
  done reading L1B%Geoloc_ADS
  trying to read the binary PCD_ADS nr.             2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    139 for element: Mie_Core_Char%Error_Flag at byte:     135336
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     136969
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     137046
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     137123
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     137200
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     137277
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     137319
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     137320
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     138991
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     139068
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     139145
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     139222
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     139299
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     139341
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     139342
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     141013
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     141090
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     141167
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     141244
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     141321
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     141363
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     141364
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     143035
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     143112
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     143189
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     143266
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     143343
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     143385
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     143386
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     145057
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     145134
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     145211
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     145288
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     145365
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     145407
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     145408
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     147079
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     147156
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     147233
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     147310
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     147387
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     147429
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     147430
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     149101
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     149178
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     149255
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     149332
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     149409
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     149451
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     149452
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     151123
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     151200
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     151277
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     151354
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     151431
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     151473
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     151474
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     153145
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     153222
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     153299
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     153376
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     153453
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     153495
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     153496
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     155167
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     155244
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     155321
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     155398
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     155475
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     155517
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     155518
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     157189
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     157266
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     157343
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     157420
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     157497
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     157539
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     157540
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     159211
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     159288
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     159365
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     159442
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     159519
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     159561
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     159562
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     161233
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     161310
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     161387
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     161464
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     161541
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     161583
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     161584
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     163255
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     163332
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     163409
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     163486
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     163563
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     163605
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     163606
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     165277
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     165354
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     165431
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     165508
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     165585
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     165627
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     165628
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     167299
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     167376
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     167453
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     167530
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     167607
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     167649
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     167650
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     169321
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     169398
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     169475
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     169552
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     169629
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     169671
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     169672
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     171343
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     171420
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     171497
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     171574
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     171651
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     171693
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     171694
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     173365
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     173442
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     173519
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     173596
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     173673
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     173715
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     173716
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     175387
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     175464
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     175541
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     175618
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     175695
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     175737
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     175738
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     177409
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     177486
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     177563
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     177640
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     177717
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     177759
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     177760
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     179431
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     179508
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     179585
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     179662
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     179739
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     179781
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     179782
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     181453
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     181530
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     181607
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     181684
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     181761
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     181803
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     181804
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     183475
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     183552
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     183629
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     183706
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     183783
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     183825
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     183826
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     185497
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     185574
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     185651
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     185728
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     185805
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     185847
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     185848
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     187519
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     187596
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     187673
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     187750
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     187827
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     187869
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     187870
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     189541
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     189618
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     189695
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     189772
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     189849
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     189891
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     189892
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     191563
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     191640
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     191717
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     191794
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     191871
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     191913
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     191914
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     193585
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     193662
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     193739
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     193816
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     193893
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     193935
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     193936
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     195607
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      2 for element: Mie_Core_Char%Error_Flag at byte:     195684
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:     16 for element: Mie_Core_Char%Error_Flag at byte:     195761
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     195838
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    160 for element: Mie_Core_Char%Error_Flag at byte:     195915
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:    176 for element: Meas_Alt_Bin_PCD%Mie_meas_invalid at byte:     195957
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING  in read_logical1_from_bin_file(): a 1byte logical should have a value of 0 or 1, but the current value is:      8 for element: Meas_Alt_Bin_PCD%Rayleigh_meas_invalid at byte:     195958
  done reading L1B%PCD_ADS
@@ -3502,21 +3427,105 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Selected AMD prof
     100995.0000000000       ENDREALACC
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] end of aeolus_l2bp_prepare_primary ...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] start of L2BP_primary ...
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Select_And_Weigh_Rayleigh_Meas
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Select_And_Weigh_Mie_Meas
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Construct_Rayleigh_Obs
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] calling: CheckWarmupPulsesUsed
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] calling: Select_And_Weigh_Rayleigh_Meas
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Rayleigh selection result, Legend Rayleigh selection map: '.' : measurement is ok, and was used.
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Rayleigh selection result, Legend Rayleigh selection map: 'C' : classification failed on this measurement (no reason given)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Rayleigh selection result, Legend Rayleigh selection map: 'R' : classification failed on this measurement because of invalid backscatter ratio
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Rayleigh selection result, Legend Rayleigh selection map: 'W' : warmup pulses are present in this measurement and the bin is below the threshold Warmup_Pulse_Min_Height
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Rayleigh selection result, Legend Rayleigh selection map: 'Q' : bin_QC not ok
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Rayleigh selection result:
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Meas:  000000000111111111122222222223
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      123456789012345678901234567890
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  1:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  2:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  3:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  4:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  5:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  6:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  7:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  8:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  9:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 10:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 11:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 12:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 13:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 14:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 15:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 16:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 17:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 18:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 19:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 20:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 21:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 22:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 23:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 24:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Meas:  000000000111111111122222222223
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      123456789012345678901234567890
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] calling: Select_And_Weigh_Mie_Meas
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Mie selection result, Legend Mie selection map: '.' : measurement is ok, and was used.
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Mie selection result, Legend Mie selection map: 'C' : classification failed on this measurement (no reason given)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Mie selection result, Legend Mie selection map: 'R' : classification failed on this measurement because of invalid backscatter ratio
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Mie selection result, Legend Mie selection map: 'W' : warmup pulses are present in this measurement and the bin is below the threshold Warmup_Pulse_Min_Height
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Mie selection result, Legend Mie selection map: 'Q' : bin_QC not ok
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Mie selection result:
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Meas:  000000000111111111122222222223
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      123456789012345678901234567890
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  1:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  2:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  3:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  4:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  5:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  6:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  7:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  8:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin  9:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 10:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 11:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 12:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 13:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 14:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 15:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 16:..............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 17:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 18:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 19:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 20:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 21:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 22:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 23:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] bin 24:QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Meas:  000000000111111111122222222223
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      123456789012345678901234567890
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .      ------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] calling: Construct_Rayleigh_Obs
  Not added a Rayleigh observation for: class:             1  = 
  classified_as_cloud
  Succesfully added a Rayleigh observation for class:             2  = 
  classified_as_no_cloud
  L2B%Rayleigh_MDS%N_Obs_Actual =        1
  L2B%Rayleigh_MDS%N_Obs_Max    =             2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calling: Construct_Mie_Obs
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] calling: Construct_Mie_Obs
  Not added a Mie observation for: class:             1  = classified_as_cloud
  Succesfully added a Mie observation for class:             2  = 
  classified_as_no_cloud
  L2B%Mie_MDS%N_Obs_Actual =        1
  L2B%Mie_MDS%N_Obs_Max    =             2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] using ZWC_scheme_Rayleigh: ZWC_scheme_use_total_L1B_corr
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] ZWC input: Rayl_ch_tot_zero_wind_corr = 0.000000000000000
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calculated ZWC value: rayleigh_ground_corr_velocity = 0.000000000000000
+ ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
  results for Rayleigh Obs. nr.             1  rangebin             1
@@ -3581,19 +3590,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    42.59582937499854      T=    207.9669230584053     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    2.303772633864322      ENDREALACC
+ REALACC(6)    2.303772637484924      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     2.303772633864322     
+ corr0     =     2.303772637484924     
  corr0dR   =    -273.3602879123687     
  corr0dT   =    5.4579782842171909E-003
  corr0dP   =   -2.7421304466521526E-004
- corr0drho =    0.1126134117556880     
+ corr0drho =    0.1126134143506949     
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -3610,7 +3615,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     207.9669230584053     
  Ref_p    =     4259.582937499854     
- hlos_cog =     3.778188726268933     
+ hlos_cog =     3.778188732206696     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -3633,12 +3638,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  corr0dR   =    -268.5688973203960     
  corr0dT   =    5.1937931441820266E-003
  corr0dP   =   -2.6554899110053367E-004
- corr0drho =    0.1165856778563917     
+ corr0drho =    0.1165856778563912     
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -3671,19 +3672,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    84.81399472999126      T=    189.5250478178393     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    2.365992393312143      ENDREALACC
+ REALACC(6)    2.365992393312142      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     2.365992393312143     
+ corr0     =     2.365992393312142     
  corr0dR   =    -264.0296047597775     
  corr0dT   =    4.8920210975611509E-003
  corr0dP   =   -2.5460046509974452E-004
- corr0drho =    0.1482574120104059     
+ corr0drho =    0.1482574120104049     
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -3700,7 +3697,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     189.5250478178393     
  Ref_p    =     8481.399472999124     
- hlos_cog =     3.879015868849786     
+ hlos_cog =     3.879015868849784     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -3716,19 +3713,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    110.8801366244826      T=    194.5841430967024     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    1.958606676520121      ENDREALACC
+ REALACC(6)    1.958606676520106      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     1.958606676520121     
+ corr0     =     1.958606676520106     
  corr0dR   =    -265.2378238464612     
  corr0dT   =    5.0056318723155586E-003
  corr0dP   =   -2.5374879957096925E-004
- corr0drho =    9.4956682841559843E-002
+ corr0drho =    9.4956682841552187E-002
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -3745,7 +3738,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     194.5841430967024     
  Ref_p    =     11088.01366244826     
- hlos_cog =     3.210612734708014     
+ hlos_cog =     3.210612734707990     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -3761,19 +3754,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    131.7929254663288      T=    200.8911921077376     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    2.216432218639115      ENDREALACC
+ REALACC(6)    2.216432218639114      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     2.216432218639115     
+ corr0     =     2.216432218639114     
  corr0dR   =    -268.2999453899491     
  corr0dT   =    5.2048923818777872E-003
  corr0dP   =   -2.6023387966432612E-004
- corr0drho =    6.5082370968668730E-002
+ corr0drho =    6.5082370968668490E-002
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -3790,7 +3779,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     200.8911921077376     
  Ref_p    =     13179.29254663288     
- hlos_cog =     3.632678793654470     
+ hlos_cog =     3.632678793654469     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -3806,19 +3795,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    155.7989593595465      T=    207.6398408403538     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    2.015090699420231      ENDREALACC
+ REALACC(6)    2.015090699420232      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     2.015090699420231     
+ corr0     =     2.015090699420232     
  corr0dR   =    -270.7067205942404     
  corr0dT   =    5.3756744316305287E-003
  corr0dP   =   -2.5946788525916040E-004
- corr0drho =    9.5415548832988328E-002
+ corr0drho =    9.5415548832988772E-002
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -3835,7 +3820,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     207.6398408403538     
  Ref_p    =     15579.89593595465     
- hlos_cog =     3.302170041963805     
+ hlos_cog =     3.302170041963806     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -3851,19 +3836,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    183.1128194027369      T=    215.6095518351258     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    2.117034150753569      ENDREALACC
+ REALACC(6)    2.117034150753578      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     2.117034150753569     
+ corr0     =     2.117034150753578     
  corr0dR   =    -275.0943107671403     
  corr0dT   =    5.6018596822687794E-003
  corr0dP   =   -2.6517968288996689E-004
- corr0drho =    9.6146603756076878E-002
+ corr0drho =    9.6146603756082882E-002
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -3880,7 +3861,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     215.6095518351258     
  Ref_p    =     18311.28194027369     
- hlos_cog =     3.468683634508837     
+ hlos_cog =     3.468683634508852     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -3903,12 +3884,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  corr0dR   =    -278.3281926164114     
  corr0dT   =    5.7811712601543865E-003
  corr0dP   =   -2.6265125491861543E-004
- corr0drho =    9.4417442641605405E-002
+ corr0drho =    9.4417442641604961E-002
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -3925,7 +3902,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     223.9350727815453     
  Ref_p    =     21391.39862301877     
- hlos_cog =     3.605145560624120     
+ hlos_cog =     3.605145560624119     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -3948,12 +3925,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  corr0dR   =    -281.7167773765260     
  corr0dT   =    5.9541794703036457E-003
  corr0dP   =   -2.5924323700947207E-004
- corr0drho =    8.6477538021154583E-002
+ corr0drho =    8.6477538021154636E-002
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -3986,19 +3959,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    287.1804658313546      T=    240.0788540611727     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    2.086022290496111      ENDREALACC
+ REALACC(6)    2.086022290496110      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     2.086022290496111     
+ corr0     =     2.086022290496110     
  corr0dR   =    -285.2590722716981     
  corr0dT   =    6.1210594599758554E-003
  corr0dP   =   -2.5512521753076558E-004
- corr0drho =    7.8238476033454702E-002
+ corr0drho =    7.8238476033454312E-002
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -4015,7 +3984,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     240.0788540611727     
  Ref_p    =     28718.04658313546     
- hlos_cog =     3.416268995926253     
+ hlos_cog =     3.416268995926252     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  REALACC(6)
@@ -4031,19 +4000,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  fspec_tenti4grid P=    330.3732332428035      T=    247.4185317821239     
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    2.386026752885103      ENDREALACC
+ REALACC(6)    2.386026752885100      ENDREALACC
  REALACC(6)
  Rayl_Brill_Proc_Single: outputs
- corr0     =     2.386026752885103     
+ corr0     =     2.386026752885100     
  corr0dR   =    -289.5869143095156     
  corr0dT   =    6.2663741143158775E-003
  corr0dP   =   -2.5612229619846230E-004
- corr0drho =    3.7064100268357576E-002
+ corr0drho =    3.7064100268357061E-002
  ENDREALACC
- dt: WARNING: geoid height                    
- is placeholder in Ray-Br processing
- dt: WARNING: scattering ratio (rho)          
- is placeholder in Ray-Br processing
  dt: WARNING: nonlin_response_int_ref         
  is placeholder in Ray-Br processing
  dt: WARNING: rayleigh_nonlin_offset          
@@ -4060,7 +4025,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lon_cog  =     5.108108108108108     
  Ref_T    =     247.4185317821239     
  Ref_p    =     33037.32332428035     
- hlos_cog =     3.906971512047330     
+ hlos_cog =     3.906971512047325     
  ENDREALACC
  processing Rayleigh Obs. nr.             1
  no Rayleigh signal available
@@ -4142,8 +4107,13 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  Ref_p    =    1.7000000000000000E+038
  hlos_cog =    1.7000000000000000E+038
  ENDREALACC
- dt: WARNING: frequency_to_wind_factor is placeholder
- in Process_Mie_Observations
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] using ZWC_scheme_Mie: ZWC_scheme_use_total_L1B_corr
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] ZWC input: Mie_ch_tot_zero_wind_corr = 0.000000000000000
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] calculated ZWC value: mie_ground_corr_velocity = 0.000000000000000
+ ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
  No alt_bin Mie response computed because SNR_Threshold not met.
@@ -4157,7 +4127,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    10.48560187076487     
+ nonlin_response_alt_bin =    10.48560187076488     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
@@ -4168,17 +4138,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -202.2005655006853     
  spacecraft_los_velocity =   -9.7860203162394335E-006
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    81.87337992057328     
+ PeakHeight    81.87337992057335     
  ENDREALACC
  REALACC(6)
  fac1   2.9131505817109162E-007
- alpha_term1    4491388500871.728     
- lid_term   1.7171809906804987E-005
+ alpha_term1    4491388500871.719     
+ lid_term   1.7171809906805005E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     1350.000000000000         1290.000000000000         1290.000000000000      
@@ -4187,7 +4155,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     1380.000000000000         1350.000000000000         1380.000000000000      
     1350.000000000000         1350.000000000000         1350.000000000000      
     1350.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    10.48560187076487     
+ PeakLoc    10.48560187076488     
  FWHM_pixel_index    3.265327503586402     
  ENDREALACC
  Mie Obs. nr.             1
@@ -4195,8 +4163,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     48.00385111976373     
- Mie_err =     22.46775238675334     
+ Mie_hls =     48.00385111976378     
+ Mie_err =     22.46775238675332     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -4216,8 +4184,6 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -202.1753213873778     
  spacecraft_los_velocity =   -9.7860203162394335E-006
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
@@ -4225,8 +4191,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  ENDREALACC
  REALACC(6)
  fac1   2.9122402731004513E-007
- alpha_term1    2490337169199.246     
- lid_term   1.7674523573180589E-005
+ alpha_term1    2490337169199.247     
+ lid_term   1.7674523573180587E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     780.0000000000000         750.0000000000000         750.0000000000000      
@@ -4243,7 +4209,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     47.94743277076630     
+ Mie_hls =     47.94743277076634     
  Mie_err =     12.81837787285276     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
@@ -4264,8 +4230,6 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -202.6709056539441     
  spacecraft_los_velocity =   -9.7860203162394335E-006
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
@@ -4273,8 +4237,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  ENDREALACC
  REALACC(6)
  fac1   2.9117851816644431E-007
- alpha_term1    4589787030521.195     
- lid_term   1.3540527000744691E-005
+ alpha_term1    4589787030521.193     
+ lid_term   1.3540527000744693E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     869.9999999999999         810.0000000000000         810.0000000000000      
@@ -4292,7 +4256,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
  Mie_hls =     48.75291751886715     
- Mie_err =     18.09620191854847     
+ Mie_err =     18.09620191854846     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -4310,17 +4274,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -201.0765030220146     
+ mie_los_velocity =    -201.0765030220145     
  spacecraft_los_velocity =   -9.7860203162394335E-006
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
  PeakHeight    102.8390719255445     
  ENDREALACC
  REALACC(6)
- fac1   2.9113301321674596E-007
+ fac1   2.9113301321674592E-007
  alpha_term1    2266797107377.069     
  lid_term   2.0207287843391262E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
@@ -4339,8 +4301,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     46.13018162553045     
- Mie_err =     13.33558687439940     
+ Mie_hls =     46.13018162553039     
+ Mie_err =     13.33558687439939     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -4355,7 +4317,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    10.58992416152360     
+ nonlin_response_alt_bin =    10.58992416152361     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
@@ -4364,10 +4326,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -204.2122789383807     
+ mie_los_velocity =    -204.2122789383808     
  spacecraft_los_velocity =   -9.7860203162394335E-006
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
@@ -4375,8 +4335,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  ENDREALACC
  REALACC(6)
  fac1   2.9104201590691892E-007
- alpha_term1    2168502206705.855     
- lid_term   2.2526343354619689E-005
+ alpha_term1    2168502206705.852     
+ lid_term   2.2526343354619702E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     1110.000000000000         1050.000000000000         1050.000000000000      
@@ -4385,7 +4345,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     1140.000000000000         1110.000000000000         1110.000000000000      
     1110.000000000000         1110.000000000000         1110.000000000000      
     1110.000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    10.58992416152360     
+ PeakLoc    10.58992416152361     
  FWHM_pixel_index    2.259522025108049     
  ENDREALACC
  Mie Obs. nr.             1
@@ -4393,8 +4353,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     51.25741118908075     
- Mie_err =     14.21694416547984     
+ Mie_hls =     51.25741118908079     
+ Mie_err =     14.21694416547983     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -4414,17 +4374,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -202.9268177306052     
  spacecraft_los_velocity =   -9.7860203162394335E-006
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    126.1137996306186     
+ PeakHeight    126.1137996306185     
  ENDREALACC
  REALACC(6)
  fac1   2.9099652355072614E-007
- alpha_term1    1514889810385.227     
- lid_term   2.7993572289655204E-005
+ alpha_term1    1514889810385.228     
+ lid_term   2.7993572289655195E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     1200.000000000000         1140.000000000000         1140.000000000000      
@@ -4442,7 +4400,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
  Mie_hls =     49.14199221665091     
- Mie_err =     12.34034120220220     
+ Mie_err =     12.34034120220221     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -4462,17 +4420,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -202.5368141067969     
  spacecraft_los_velocity =   -9.7860203162394335E-006
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    10144.62144198742     
+ PeakHeight    10144.62144198741     
  ENDREALACC
  REALACC(6)
  fac1   2.9095103539630545E-007
- alpha_term1    236605353.8693146     
- lid_term   4.9385427057596827E-003
+ alpha_term1    236605353.8693147     
+ lid_term   4.9385427057596818E-003
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     1440.000000000000         1410.000000000000         1470.000000000000      
@@ -4490,7 +4446,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
  Mie_hls =     48.49503177422170     
- Mie_err =    0.3399721081115372     
+ Mie_err =    0.3399721081115374     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -4510,15 +4466,13 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -202.6007958507186     
  spacecraft_los_velocity =   -9.7860203162394335E-006
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
  PeakHeight    43116.30496003837     
  ENDREALACC
  REALACC(6)
- fac1   2.9090555144562744E-007
+ fac1   2.9090555144562749E-007
  alpha_term1    13086297.51348340     
  lid_term   3.9484177064270654E-002
  mie_response_slope_alt_bin  -9.2046939999999999E-009
@@ -4558,17 +4512,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -199.9414835611165     
  spacecraft_los_velocity =   -9.7860203162394335E-006
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    53.66105336925538     
+ PeakHeight    53.66105336925543     
  ENDREALACC
  REALACC(6)
- fac1   2.9086007170066357E-007
- alpha_term1    11172840680776.73     
- lid_term   8.7515620631566851E-006
+ fac1   2.9086007170066353E-007
+ alpha_term1    11172840680776.71     
+ lid_term   8.7515620631566922E-006
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     869.9999999999999         840.0000000000000         840.0000000000000      
@@ -4585,8 +4537,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     44.22703619619325     
- Mie_err =     28.44024215178521     
+ Mie_hls =     44.22703619619329     
+ Mie_err =     28.44024215178518     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -4606,17 +4558,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -208.1091467943751     
  spacecraft_los_velocity =   -9.7860203162394335E-006
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    56.57239260317163     
+ PeakHeight    56.57239260317161     
  ENDREALACC
  REALACC(6)
  fac1   2.9081459616338612E-007
- alpha_term1    5634416287378.198     
- lid_term   1.2639676265932318E-005
+ alpha_term1    5634416287378.202     
+ lid_term   1.2639676265932311E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     930.0000000000001         869.9999999999999         869.9999999999999      
@@ -4633,8 +4583,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     57.60195620904151     
- Mie_err =     20.71100062389869     
+ Mie_hls =     57.60195620904155     
+ Mie_err =     20.71100062389870     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -4654,17 +4604,15 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -200.9478030188478     
  spacecraft_los_velocity =   -9.7860203162394335E-006
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    95.63248570470531     
+ PeakHeight    95.63248570470527     
  ENDREALACC
  REALACC(6)
  fac1   2.9076912483576822E-007
- alpha_term1    4716474526564.657     
- lid_term   1.3953676432945801E-005
+ alpha_term1    4716474526564.658     
+ lid_term   1.3953676432945799E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     960.0000000000000         930.0000000000001         930.0000000000001      
@@ -4681,7 +4629,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     45.86169521958533     
+ Mie_hls =     45.86169521958532     
  Mie_err =     19.13614400622212     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
@@ -4691,7 +4639,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  dt: WARNING: spectral_nonlinearity_correction not yet
  implemented for alt_bin Mie processing
   REALACC(6)
- nonlin_response_alt_bin =    10.39143578435700     
+ nonlin_response_alt_bin =    10.39143578435701     
  ENDREALACC
  Mie response for internal reference ...
  dt: WARNING: spectral_nonlinearity_correction not yet
@@ -4700,19 +4648,17 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  nonlin_response_int_ref =    10.37747940030042     
  ENDREALACC
  REALACC(6)
- mie_los_velocity =    -200.3847006454932     
+ mie_los_velocity =    -200.3847006454933     
  spacecraft_los_velocity =   -9.7860203162394335E-006
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
- PeakHeight    89.68221002972083     
+ PeakHeight    89.68221002972088     
  ENDREALACC
  REALACC(6)
- fac1   2.9072365771978497E-007
- alpha_term1    3631755265804.927     
- lid_term   1.6150729211884998E-005
+ fac1   2.9072365771978492E-007
+ alpha_term1    3631755265804.975     
+ lid_term   1.6150729211884896E-005
  mie_response_slope_alt_bin  -9.2046939999999999E-009
  accd    0.000000000000000         0.000000000000000      
     990.0000000000000         944.9999999999999         960.0000000000000      
@@ -4721,7 +4667,7 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
     990.0000000000000         990.0000000000000         990.0000000000000      
     990.0000000000000         990.0000000000000         990.0000000000000      
     990.0000000000000         0.000000000000000         0.000000000000000     
- PeakLoc    10.39143578435700     
+ PeakLoc    10.39143578435701     
  FWHM_pixel_index    1.123122472610027     
  ENDREALACC
  Mie Obs. nr.             1
@@ -4729,8 +4675,8 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
   REALACC(6)
  lat_cog =     55.08108108108108     
  lon_cog =     5.108108108108108     
- Mie_hls =     44.93222991646645     
- Mie_err =     17.05254030232555     
+ Mie_hls =     44.93222991646658     
+ Mie_err =     17.05254030232567     
  ENDREALACC
  dt: WARNING: makeshift test for whether Mie 
  processing is required
@@ -4750,8 +4696,6 @@ correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
  REALACC(6)
  mie_los_velocity =    -200.8936007205389     
  spacecraft_los_velocity =   -9.7860203162394335E-006
- mie_ground_corr_velfactor =    -2.757244000000000     
- mie_ground_corr_weighting =     0.000000000000000     
  internal_reference_los_velocity =    -172.9515428911547     
  ENDREALACC
  REALACC(6)
@@ -4987,7 +4931,7 @@ Meas:  000000000111111111122222222223
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] end of L2BP_primary ...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] finished primary processing for L2B BRC nr.: 2
  Fill_L2BC_Headers: Filled FH
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Fill_Remaining_L2BC_MPH_Items: the AuxPar input file specifies the software_version in MPH_Default_Fields%Software_Ver as AE_L2BP_V1.0 while the current software has version 01.33. Ignoring the AuxPar value, and using 01.33 instead
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Fill_Remaining_L2BC_MPH_Items: the AuxPar input file specifies the software_version in MPH_Default_Fields%Software_Ver as AE_L2BP_V1.0 while the current software has version 01.40. Ignoring the AuxPar value, and using 01.40 instead
  Fill_L2BC_Headers: Filled MPH
  Fill_L2BC_Headers: Filled SPH
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] L2BP_primary: Writing output

@@ -18,19 +18,25 @@ SUBROUTINE CVAR3INAD(YDCV,YDSPEC,PGP3,PGP2,KCOMP,LDJBBAL)
 !        R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
 !        R. El khatib  04-08-05 Simplified interface to ebalbetaad
 !        G. Faure      20-Jan-2006 Non linear and omega balances for LELAM
+!        Elias Holm    08-10-20   Add jbchvariad call for variable              
+!                                 transform (normalized humidity etc). 
+!                                 Move Jb coordinate transform besides
+!                                 fc-error denormalization in cvargpad.
+!        Y.Tremolet    27-Nov-2008 Option for no balance in stratosphere 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD, &
+USE YOMJG    , ONLY : LJBENER , &
  & RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
  & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE, &
- & LJBBALBETA, LJB_UNIVARIATE
+ & LJBBALBETA, LJB_UNIVARIATE, LBALSTRATO, NLEVBAL0, NLEVBAL1, LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3
 USE YOMSPJB  , ONLY : SP7VOR, SP7T
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
-USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
+USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2, NFLEVG
+USE YOMMP    , ONLY : MYLEVS
 USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS_MOD
 
@@ -47,9 +53,11 @@ LOGICAL, OPTIONAL, INTENT(IN) :: LDJBBAL
 !     ------------------------------------------------------------------
 
 LOGICAL :: LLJBBAL
+TYPE(SPECTRAL_FIELD) :: YLUNBAL
+INTEGER(KIND=JPIM) :: ii, il, jl
+REAL(KIND=JPRB) :: zb,zu
 REAL(KIND=JPRB) :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-INTEGER(KIND=JPIM) :: ISCALE, ii, il
 
 !     ------------------------------------------------------------------
 
@@ -62,28 +70,52 @@ INTEGER(KIND=JPIM) :: ISCALE, ii, il
 #include "ebalbetaad.intfb.h"
 #include "ebalstatad.intfb.h"
 #include "ebalvertad.intfb.h"
-#include "cvargpad.intfb.h"
 #include "ebalnonlinad.intfb.h"
 #include "ebalomegaad.intfb.h"
-
+#include "jbchvariad.intfb.h"
+#include "sualspajb.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CVAR3INAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+!     1.    Gridpoint variable 'balance' transform and normalization
+!           --------------------------------------------------------
+
+IF (LJB_NONLINEAR_CVHUM .OR. LJB_NONLINEAR_CVO3) THEN
+  CALL JBCHVARIAD(YDSPEC%TEM,PGP3)
+ENDIF
+
+!     ------------------------------------------------------------------
+
 LLJBBAL=.true.
 IF (PRESENT(LDJBBAL)) LLJBBAL=LDJBBAL
-
 IF (LLJBBAL) THEN
+! Switch off balance in stratosphere
+  IF (.NOT.LBALSTRATO) THEN
+    CALL SUALSPAJB(YLUNBAL)
+
+    DO jl=1,NFLEVL
+      il=MYLEVS(jl)
+      IF (il<=NLEVBAL0) THEN
+        YLUNBAL%SP3D(jl,:,:) = YDSPEC%SP3D(jl,:,:)
+        YDSPEC%SP3D(jl,:,:) = 0.0_JPRB
+      ELSEIF (il<NLEVBAL1) THEN
+        zb=SQRT(REAL(il-NLEVBAL0)/REAL(NLEVBAL1-NLEVBAL0))
+        zu=1.0_JPRB-zb
+        YLUNBAL%SP3D(jl,:,:) = zu * YDSPEC%SP3D(jl,:,:)
+        YDSPEC%SP3D(jl,:,:) = zb * YDSPEC%SP3D(jl,:,:)
+      ENDIF
+    ENDDO
+  ENDIF
 
 !     2.    P to (T,ps) and balance transforms
 !           ----------------------------------
-  IF (.NOT.LJB_UNIVARIATE .AND. .NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
 
+  IF (.NOT.LJB_UNIVARIATE .AND. .NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
 !         Integrated statistical balance option :
 !         Infer balanced part of (T,ps) and divergence from vorticity
-
     IF (LELAM) THEN
       IF (LJB_OMEGA_BALANCE) THEN
         ZDIV(:,:) = YDSPEC%DIV(:,:)
@@ -112,10 +144,28 @@ IF (LLJBBAL) THEN
     ENDIF
   ENDIF
 
-!     2.5   Interpolate from Jb vertical coordinate to model levels
+! Switch off balance in stratosphere
+  IF (.NOT.LBALSTRATO) THEN
+    DO jl=1,NFLEVL
+      il=MYLEVS(jl)
+      IF (il<=NLEVBAL0) THEN
+        YDSPEC%SP3D(jl,:,:) = 0.0_JPRB
+      ELSEIF (il<NLEVBAL1) THEN
+        zb=SQRT(REAL(il-NLEVBAL0)/REAL(NLEVBAL1-NLEVBAL0))
+        YDSPEC%SP3D(jl,:,:) = zb*YDSPEC%SP3D(jl,:,:)
+      ENDIF
+    ENDDO
 
-  ISCALE=0
-  IF (L_JBVCOORD) CALL CVARGPAD('M',ISCALE,YDSPEC%SP3D,YDSPEC%SP2D,YDSPEC%SP1D)
+    DO jl=1,NFLEVL
+      il=MYLEVS(jl)
+      IF (il<=NLEVBAL1) THEN
+        YDSPEC%SP3D(jl,:,:) = YDSPEC%SP3D(jl,:,:) + YLUNBAL%SP3D(jl,:,:)
+      ENDIF
+    ENDDO
+
+    CALL DEALLOCATE_SPEC(YLUNBAL)
+  ENDIF
+
 ENDIF
 
 !     ------------------------------------------------------------------

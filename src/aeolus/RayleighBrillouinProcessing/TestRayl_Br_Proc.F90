@@ -21,6 +21,7 @@ program Test_Rayl_Br_Proc
   !     18-Oct-2007  J. de Kloe   added a nullify statement
   !     19-Dec-2007  P. Poli      added a nullify statement
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_
+  !     12-Mar-2008  J. de Kloe   adapt to changed interface of DirectBinaryIO
   !
   !  #]
   !  #[ modules used
@@ -42,6 +43,7 @@ program Test_Rayl_Br_Proc
                                       corr0dP,corr0drho
   integer                          :: error_flag
   TYPE(RBC_DataType)               :: RBC         ! input/output
+  logical                          :: standalone_version
   !  #]
   !  #[ program code
   ! init 
@@ -67,7 +69,9 @@ program Test_Rayl_Br_Proc
   ! call the subroutine Rayl_Brill_Proc whichn loads all tables at the first
   ! call and then calls correction()
   error_flag = no_error
-  call Rayl_Brill_Proc(RBC,Pmod,Tmod,RRmes,rho,corr0,corr0dR,&
+  standalone_version=.true.
+  call Rayl_Brill_Proc(standalone_version,&
+                       RBC,Pmod,Tmod,RRmes,rho,corr0,corr0dR,&
                        corr0dT,corr0dP,corr0drho,error_flag)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"correction")

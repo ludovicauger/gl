@@ -6,35 +6,40 @@ program Test_L1B_Cal_ADS
   !     Modifications:
   !      12-May-2006 D. Tan     Null use of ParKind1 module
   !      16-Jan-2008 J. de Kloe phase out integer kind i_
+  !      27-Oct-2008 J. de Kloe adapted to new interface of Init_L1B_Cal_ADS
   !
   !  #]
-
+  !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_Cal_ADS
   USE ErrorHandler, only: no_error, program_abort
-
+  !  #]
+  !  #[ variables
   implicit none
 
   integer :: error_flag
   TYPE(L1B_Cal_ADS_type), pointer :: Cal_ADS
-
+  !  #]
+  !  #[ program code
   print *,"testing L1B_Cal_ADS"
   nullify(Cal_ADS)
 
   print *,"printing datastructure before allocation: "
-  call Print_L1B_Cal_ADS(Cal_ADS, error_flag)
+  call Print_L1B_Cal_ADS(Cal_ADS, prefix="L1B_Cal_ADS",&
+                         PrintAll=.false.,error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Print_L1B_Cal_ADS")
 
   allocate(Cal_ADS)
 
   print *,"initialising"
-  call Init_L1B_Cal_ADS(Cal_ADS, error_flag)
+  call Init_L1B_Cal_ADS(Cal_ADS, NF_Order=5_IntAul, error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_L1B_Cal_ADS")
 
   print *,"printing datastructure: "
-  call Print_L1B_Cal_ADS(Cal_ADS, error_flag)
+  call Print_L1B_Cal_ADS(Cal_ADS, prefix="L1B_Cal_ADS",&
+                         PrintAll=.false., error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Print_L1B_Cal_ADS")
 
@@ -43,5 +48,5 @@ program Test_L1B_Cal_ADS
   
   deallocate(Cal_ADS)
   print *,"test ended succesfull"
-
+  !  #]
 end program Test_L1B_Cal_ADS

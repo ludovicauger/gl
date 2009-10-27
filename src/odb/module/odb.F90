@@ -3,7 +3,7 @@ MODULE odb
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE MPL_MODULE, ONLY : MPL_GETARG
-USE OML_MOD    ,ONLY : OML_IN_PARALLEL
+USE OML_MOD    ,ONLY : OML_IN_PARALLEL, OML_NUM_THREADS
 
 #ifdef NAG
 use f90_unix_io,  only: flush
@@ -348,6 +348,7 @@ INTEGER(KIND=JPIM) :: j, k, npoolidx
 INTEGER(KIND=JPIM) :: iounit, ntables, glbNpools, locNpools
 character(len=maxvarlen), allocatable :: ctable(:)
 INTEGER(KIND=JPIM) :: isave(1), tmp, jtbl, io_openmp, ichunk, iret, inumt
+INTEGER(KIND=JPIM) :: iprevious_numt
 INTEGER(KIND=JPIM), external :: get_max_threads
 character(len=dbnamelen) dbname
 REAL(KIND=JPRB) ZHOOK_HANDLE, zwaltim(2), zsum_datavolume
@@ -421,16 +422,18 @@ if (odbHcheck(handle, 'ODB_close')) then
 
         allocate(io_order(db(handle)%ntables))
         
+        iprevious_numt = OML_NUM_THREADS('OML_MSGPASS_OBSDATA_WRITE')
+
         if (associated(db(handle)%io_volume)) then
           CALL keysort(iret, db(handle)%io_volume, db(handle)%ntables, &
-                     & descending=.TRUE., & ! Write most time consuming tables first
+                     & descending=.TRUE., & ! Write the most time consuming tables first
                      & index=io_order, init=.TRUE.)
           ichunk = 1
         else
           do jtbl=1,db(handle)%ntables
             io_order(jtbl) = jtbl
           enddo
-          inumt = get_max_threads()
+          inumt = OML_NUM_THREADS()
           ichunk = (db(handle)%ntables + inumt - 1)/inumt
         endif
 
@@ -447,8 +450,9 @@ if (odbHcheck(handle, 'ODB_close')) then
         ENDDO
 !$OMP END DO
 !$OMP END PARALLEL
-
         zwaltim(2) = util_walltime()
+
+        inumt = OML_NUM_THREADS(iprevious_numt) ! Reset back to normal
 
         deallocate(io_order)
 
@@ -1738,6 +1742,7 @@ INTEGER(KIND=JPIM) :: j, npoolidx, is_new, is_readonly, jtbl, iret
 INTEGER(KIND=JPIM) :: glbNpools, locNpools, ntables, naid, io_grpsize
 INTEGER(KIND=JPIM) :: tmp(2), io_openmp, ichunk, iadd_vars
 INTEGER(KIND=JPIM) :: pool_excess, io_method_updated
+INTEGER(KIND=JPIM) :: inumt, iprevious_numt
 REAL(KIND=JPRB) ZHOOK_HANDLE, zwaltim(2), zsum_datavolume
 REAL(KIND=JPRB), allocatable :: zdv(:)
 INTEGER(KIND=JPIM), allocatable :: io_order(:)
@@ -1747,6 +1752,10 @@ REAL(KIND=JPRB), external    :: util_walltime
 INTEGER(KIND=JPIM), external :: get_max_threads
 logical :: LLrewrite_flags
 INTEGER(KIND=JPIM) idummy
+character(len=256) CLsrcpath
+character(len=256) CLdatapath
+character(len=256) CLidxpath
+character(len=256) pwd
 IF (LHOOK) CALL DR_HOOK('ODB:OPEN_DB',0,ZHOOK_HANDLE)
 
 rc = 0
@@ -1887,6 +1896,16 @@ endif
 if (ODBMP_myproc == 1) then
   write(0,*) 'OPEN_DB: handle=',handle
   write(0,*) 'DataBase-name="'//trim(db(handle)%name)//'"'
+  call codb_getcwd(pwd)
+  call util_cgetenv('ODB_SRCPATH_'//trim(db(handle)%name), &
+       & trim(pwd), CLsrcpath, idummy)
+  write(0,*) 'ODB_SRCPATH_'//trim(db(handle)%name)//'="'//CLsrcpath(1:idummy)//'"'
+  call util_cgetenv('ODB_DATAPATH_'//trim(db(handle)%name), &
+       & trim(CLsrcpath), CLdatapath, idummy)
+  write(0,*) 'ODB_DATAPATH_'//trim(db(handle)%name)//'="'//CLdatapath(1:idummy)//'"'
+  call util_cgetenv('ODB_IDXPATH_'//trim(db(handle)%name), &
+       & trim(CLsrcpath)//'/idx', CLidxpath, idummy)
+  write(0,*) 'ODB_IDXPATH_'//trim(db(handle)%name)//'="'//CLidxpath(1:idummy)//'"'
   write(0,*) 'inuse ? ',db(handle)%inuse
   write(0,*) 'newdb ? ',db(handle)%newdb
   write(0,*) 'readonly ? ',db(handle)%readonly
@@ -1995,7 +2014,7 @@ if (.NOT.db(handle)%newdb) then
       enddo
 
       CALL keysort(iret, zdv, db(handle)%ntables, &
-                  & descending=.TRUE., & ! Read most time consuming tables first
+                  & descending=.TRUE., & ! Read the most time consuming tables first
                   & index=io_order, init=.TRUE.)
       ichunk = 1
 
@@ -2006,6 +2025,8 @@ if (.NOT.db(handle)%newdb) then
 !      enddo
 
       zdv(:) = 0
+
+      iprevious_numt = OML_NUM_THREADS('OML_MSGPASS_OBSDATA_READ')
 
       zwaltim(1) = util_walltime()
 
@@ -2023,6 +2044,8 @@ if (.NOT.db(handle)%newdb) then
 !$OMP END PARALLEL
 
       zwaltim(2) = util_walltime()
+
+      inumt = OML_NUM_THREADS(iprevious_numt) ! Reset back to normal
 
       if (ODBMP_myproc == 1) then
         zsum_datavolume = sum(zdv)

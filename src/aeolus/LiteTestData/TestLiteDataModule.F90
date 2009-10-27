@@ -11,6 +11,7 @@ program TestLiteDataModule
   !     03-Nov-2006 J. de Kloe   added call to AddDummyLatLonData()
   !                              and testprint for DateTime
   !     16-Jan-2008 J. de Kloe   phase out integer kind i_
+  !     23-Oct-2008 J. de Kloe   adapted to changed InitWorkingdata call
   !
   !  #]
   !  #[ Modules used:
@@ -43,6 +44,7 @@ program TestLiteDataModule
   integer(IntAs), parameter :: N_Obs_Mie_Max      = 5
   integer(IntAs), parameter :: N_Obs_Rayleigh_Max = 5
   integer(IntAs), parameter :: N_Meas             = 67
+  integer(IntAs), parameter :: P                  = 15
   integer(IntAs), parameter :: N_Range_Gates      = 24
 
   ! a struct to hold all necessary data for the processor
@@ -53,7 +55,7 @@ program TestLiteDataModule
   print *,"running testprogram: TestLiteDataModule"
 
   ! initialise the modules used by the program
-  call InitWorkingData(WorkingData, N_range_gates, N_meas, &
+  call InitWorkingData(WorkingData, N_range_gates, N_meas, P, &
                        N_Obs_Mie_Max, N_Obs_Rayleigh_Max, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWorkingData")

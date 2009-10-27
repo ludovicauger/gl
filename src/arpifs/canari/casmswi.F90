@@ -20,8 +20,6 @@ USE SURFACE_FIELDS_MIX, ONLY : &
 USE QACVEG   , ONLY : NR_SM_WP ,RA_SM_WP
 USE YOMGC    , ONLY : GM
 
-#ifdef DOC
-
 !**** **  - Spatial smoothing of SWI (Soil Wetness Index) for changing Wp
 
 !     Purpose.
@@ -48,7 +46,7 @@ USE YOMGC    , ONLY : GM
 !        ACSOLW
 !        DIWRGRID
 !        LISLAP &(OR) ELISLAP
-!        DISGRID_C
+!        DISGRID
 
 !     Reference.
 !     ----------
@@ -66,9 +64,8 @@ USE YOMGC    , ONLY : GM
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        A. Trojakova : 30/05/2006 new argument for ELISLAP
 !               due to Bf for map factor addressing on multiproc
-
+!     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 REAL(KIND=JPRB) :: ZBO(NDGLG)
@@ -88,17 +85,22 @@ LOGICAL :: LLHMT
 CHARACTER (LEN = 7) ::  CLLOCK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "acsolw.intfb.h"
 #include "diwrgrid.intfb.h"
-#include "disgrid_c.intfb.h"
+#include "disgrid.intfb.h"
 #include "elislap.intfb.h"
 #include "lislap.intfb.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CASMSWI',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
 !*       1.    READ BUFFER AND COMPUTATION OF SWI AND MASK FOR SMOOTHING
 !              ---------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CASMSWI',0,ZHOOK_HANDLE)
 WRITE (NULOUT,*) ' #######  SUBROUTINE CASMSWI  ####### '
 ZEPW = 1.E-3_JPRB
 ZOCE(:)=1.0_JPRB
@@ -110,7 +112,7 @@ DO JKGLO=1,NGPTOT,NPROMA
   IBLK=(JKGLO-1)/NPROMA+1
   DO JROF=IST,IEND
 !   Land/sea mask
-    ZLSM=SD_VF(JROF,YSD_VF%YITM%MP  ,IBLK)
+    ZLSM=SD_VF(JROF,YSD_VF%YLSM%MP  ,IBLK)
 !   Snow water content
     ZSD=SP_SG(JROF,YSP_SG%YF%MP0 ,IBLK)
 !   Total soil frozen water content
@@ -133,7 +135,7 @@ DO JKGLO=1,NGPTOT,NPROMA
   IIST=IST+JKGLO-1
   IIEND=IEND+JKGLO-1
   CALL ACSOLW(IST,IEND,IEND,SD_VV(IST:IEND,YSD_VV%YARG%MP,IBLK),&
-   & SD_VV(IST:IEND,YSD_VV%YD2%MP,IBLK),SD_VF(IST:IEND,YSD_VF%YITM%MP,IBLK),&
+   & SD_VV(IST:IEND,YSD_VV%YD2%MP,IBLK),SD_VF(IST:IEND,YSD_VF%YLSM%MP,IBLK),&
    & SD_VV(IST:IEND,YSD_VV%YIVEG%MP,IBLK),SD_VV(IST:IEND,YSD_VV%YSAB%MP,IBLK),&
    & LLHMT,ZWFC(IIST:IIEND),ZWPMX(IIST:IIEND),&
    & ZWSAT(IIST:IIEND),ZWSMX(IIST:IIEND),ZWWILT(IIST:IIEND),CLLOCK)  
@@ -216,7 +218,7 @@ IF (MYPROC == 1) THEN
 
   JFLD=1
   ZSWI(1:NGPTOT)=ZGSWI(1:NGPTOT)
-  IF (NPROC /= 1) CALL DISGRID_C(1,JFLD,0,NGPTOTG,ZGSWI(1:NGPTOTG))
+  IF (NPROC /= 1) CALL DISGRID(JFLD,0,NGPTOTG,ZGSWI(1:NGPTOTG),LDC=.TRUE.,KIOPROC=1)
   DEALLOCATE(ZGSWI)
   DEALLOCATE(ZGOCE)
   DEALLOCATE(ZGM)
@@ -227,7 +229,7 @@ ELSE
 !              -------------------------
 
   JFLD=1
-  CALL DISGRID_C(1,JFLD,1,NGPTOT,ZSWI(1:NGPTOT))
+  CALL DISGRID(JFLD,1,NGPTOT,ZSWI(1:NGPTOT),LDC=.TRUE.,KIOPROC=1)
 
 ENDIF
 
@@ -262,5 +264,6 @@ DO JKGLO=1,NGPTOT,NPROMA
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASMSWI',1,ZHOOK_HANDLE)
 END SUBROUTINE CASMSWI

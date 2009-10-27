@@ -47,6 +47,7 @@ Subroutine rttov_boundaryconditions (&
   !  1.3       08/2004   Polarimetry fixes   (U. O'Keefe)
   !  1.4       11/2004   Clean-up            (P. Bauer)
   !  1.5       11/2007   RTTOV9 compatible   (A. Geer)
+  !  1.6       07/2008   Clear sky speed-ups (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -65,6 +66,8 @@ Subroutine rttov_boundaryconditions (&
   Use rttov_types, Only :    &
        & profile_Type       ,&
        & profile_scatt_aux 
+
+  Use rttov_const, Only : ccthres
 
   Use parkind1, Only : jpim     ,jprb
 
@@ -133,23 +136,31 @@ Subroutine rttov_boundaryconditions (&
   dm (:,:) = 0.0_JPRB
 
 !* Channels * Profiles      
+ do ilayer=1,nlevels
   do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
-     
-     bh   (ichan,:) = scatt_aux % b1 (iprof,:) / scatt_aux % h (ichan,:)
-     lh_p (ichan,:) = (1.0_JPRB + scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:))
-     lh_m (ichan,:) = (1.0_JPRB - scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:))
+    iprof = lprofiles (ichan)
+    if( scatt_aux % cfrac (iprof) > ccthres ) then 
+      bh   (ichan,ilayer) = scatt_aux % b1 (iprof,ilayer) / scatt_aux % h (ichan,ilayer)
+      lh_p (ichan,ilayer) = (1.0_JPRB + scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer))
+      lh_m (ichan,ilayer) = (1.0_JPRB - scatt_aux % lambda (ichan,ilayer) / scatt_aux % h (ichan,ilayer))
+    endif
+  enddo
+ enddo
 
-     mcly = scatt_aux % mclayer (ichan)
+  do ichan = 1, nchannels
+    iprof = lprofiles (ichan)
+    if( scatt_aux % cfrac (iprof) > ccthres ) then 
 
-     ndim = 2 * (nlevels - mcly + 1)
+      mcly = scatt_aux % mclayer (ichan)
 
-     a    (:,:) = 0.0_JPRB
-     b    (:  ) = 0.0_JPRB
-     ab   (:,:) = 0.0_JPRB
-     ipiv (:)   = 0
+      ndim = 2 * (nlevels - mcly + 1)
 
-     do ilayer = 2, ndim - 2, 2
+      a    (:,:) = 0.0_JPRB
+      b    (:  ) = 0.0_JPRB
+      ab   (:,:) = 0.0_JPRB
+      ipiv (:)   = 0
+
+      do ilayer = 2, ndim - 2, 2
         jlayer = nlevels - ilayer / 2 + 1
         klayer = jlayer - 1
 
@@ -173,58 +184,58 @@ Subroutine rttov_boundaryconditions (&
         a (ilin+1,icol+3) = -1.0_JPRB * lh_p (ichan,klayer) 
 
         b (ilin+1) = bh (ichan,jlayer) - bh (ichan,klayer)
-     end do
+      end do
 
 !* From boundary conditions at bottom of the atmosphere with r_sfc=1-e_sfc
-     ztmp = (2.0_JPRB - scatt_aux % ems_bnd (ichan)) &
+      ztmp = (2.0_JPRB - scatt_aux % ems_bnd (ichan)) &
        & * scatt_aux % lambda (ichan,nlevels) / scatt_aux % h (ichan,nlevels)
 
-     a (1,1) = scatt_aux % ems_bnd (ichan) - ztmp
-     a (1,2) = scatt_aux % ems_bnd (ichan) + ztmp
+      a (1,1) = scatt_aux % ems_bnd (ichan) - ztmp
+      a (1,2) = scatt_aux % ems_bnd (ichan) + ztmp
 
-     b (1)   = scatt_aux % ems_bnd (ichan) * (profiles (iprof) % skin % t &
+      b (1)   = scatt_aux % ems_bnd (ichan) * (profiles (iprof) % skin % t &
            & - scatt_aux % b0 (iprof,nlevels)) &
            & + (2.0_JPRB - scatt_aux % ems_bnd (ichan)) * bh (ichan,nlevels)  
      
 !* From boundary conditions at top of the atmosphere 
-     ztmp = exp (scatt_aux % lambda (ichan,mcly) * scatt_aux % dz (iprof,mcly))
+      ztmp = exp (scatt_aux % lambda (ichan,mcly) * scatt_aux % dz (iprof,mcly))
      
-     a (ndim,ndim-1) = lh_p (ichan,mcly) * ztmp
-     a (ndim,ndim  ) = lh_m (ichan,mcly) / ztmp
+      a (ndim,ndim-1) = lh_p (ichan,mcly) * ztmp
+      a (ndim,ndim  ) = lh_m (ichan,mcly) / ztmp
      
-     b (ndim) = ftop (ichan) - scatt_aux % bn (iprof,mcly) - bh (ichan,mcly)
+      b (ndim) = ftop (ichan) - scatt_aux % bn (iprof,mcly) - bh (ichan,mcly)
 
 !* Solve equations A * DX = B          
-     do jj = 1, ndim
+      do jj = 1, ndim
         do ii = max(1,jj-ku), min(ndim,jj+kl)
            ab (kl+ku+ii-jj+1,jj) = a (ii,jj)
         end do
-     end do
-
+      end do
+ 
 #ifdef _RTTOV_ECMWF 
-     call dgbf   (ab, ldab, ndim, kl, ku, ipiv)
-     if (info /= 0) write (NULERR,*) ' DGBF boundary_conditions: ', info
+      call dgbf   (ab, ldab, ndim, kl, ku, ipiv)
+      if (info /= 0) write (NULERR,*) ' DGBF boundary_conditions: ', info
 #else
-     call dgbtrf (ndim, ndim, kl, ku, ab, ldab, ipiv, info)
+      call dgbtrf (ndim, ndim, kl, ku, ab, ldab, ipiv, info)
 #endif
       
-     dx (:) = b (:)
+      dx (:) = b (:)
      
 #ifdef _RTTOV_ECMWF 
-     call dgbs   (ab, ldab, ndim, kl, ku, ipiv, dx)
-     if (info /= 0) write (NULERR,*) ' DGBS boundary_conditions: ', info
+      call dgbs   (ab, ldab, ndim, kl, ku, ipiv, dx)
+      if (info /= 0) write (NULERR,*) ' DGBS boundary_conditions: ', info
 #else
-     call dgbtrs (trans, ndim, kl, ku, nrhs, ab, ldab, ipiv, dx, ndim, info)
+      call dgbtrs (trans, ndim, kl, ku, nrhs, ab, ldab, ipiv, dx, ndim, info)
 #endif
 
 !* Decompose D+ and D-
-     do ilayer = 2, ndim, 2
+      do ilayer = 2, ndim, 2
         jlayer = nlevels - ilayer / 2 + 1
         
         dp (ichan,jlayer) = dx (ilayer-1)
         dm (ichan,jlayer) = dx (ilayer  )
-     end do
-
+      end do
+    endif
   end do
 
   deallocate (a,b,dx,ab,ipiv)

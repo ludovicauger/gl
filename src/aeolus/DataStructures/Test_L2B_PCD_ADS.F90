@@ -4,12 +4,15 @@ program TestL2B_PCD_ADS
   !     Modifications:
   !     09-Mar-2007 J. de Kloe completely reorganised
   !     16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !
+  !     12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
+  !     29-May-2008 J. de Kloe update call to print_L2B_PCD_ADS to 
+  !                            changed parameter list
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_PCD_ADS
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
+       Close_DirectBinaryIO_module, &
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
   USE EE_CFI_Datatypes, only: IntAs, IntAl
   ! support modules
@@ -50,7 +53,9 @@ program TestL2B_PCD_ADS
   N_Obs_Rayleigh_to_write =  2_IntAs
 
   ! this automatically selects the proper byteswapping to be used if needed
-  call Init_DirectBinaryIO_module(error_flag,FileByteOrder=BigEndian)
+  call Init_DirectBinaryIO_module(standalone_version=.true.,&
+                                  FileByteOrder=BigEndian,&
+                                  error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_opening_file,"Init_DirectBinaryIO_module")
   !  #]
@@ -551,10 +556,15 @@ program TestL2B_PCD_ADS
   !     call program_abort(error_opening_file,"Init_L2B_PCD_ADS")
 
   print *,"=== test printing nulpointer"
+  print *,"(this should also trigger an error...)"
   print *,"printing ProdConfData_ADS:"
-  call print_L2B_PCD_ADS(test_L2B_PCD_ADS)
-  if (error_flag .ne. no_error) &
-       call program_abort(error_opening_file,"print_L2B_PCD_ADS")
+  call print_L2B_PCD_ADS(test_L2B_PCD_ADS,prefix="test_L2B_PCD_ADS",&
+                         PrintAll=.false.,error_flag=error_flag)
+  ! this error was provoked, so ignore it
+  error_flag = no_error
+  !if (error_flag .ne. no_error) &
+  !     call program_abort(error_opening_file,"print_L2B_PCD_ADS")
+  
 
   allocate(test_L2B_PCD_ADS)
   print *,"next try, after allocating this ADS"
@@ -642,6 +652,12 @@ program TestL2B_PCD_ADS
   deallocate(test_L2B_PCD_ADS)
 
   print *,"Done testing type: Rayleigh_Processing_QC_Type"
+  !  #]
+  !  #[ close down
+  call Close_DirectBinaryIO_module(standalone_version=.true.,&
+                                   error_flag=error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_opening_file,"Close_DirectBinaryIO_module")
   !  #]
   print *,"test ended succesfull"
 

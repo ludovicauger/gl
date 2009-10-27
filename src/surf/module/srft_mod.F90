@@ -14,7 +14,8 @@ USE YOS_CST   , ONLY : RLVTT
 USE YOS_SOIL  , ONLY : RLAMBDADRY,RLAMSAT1 ,RLAMBDAICE,&
  & RLAMBDAWAT,RKERST1  ,RKERST2  ,RKERST3,&
  & RWSAT     ,RDAT     ,RSIMP    ,RRCSOIL,&
- & RLAMSAT1M, RWSATM, RLAMBDADRYM, LEVGEN
+ & RLAMSAT1M, RWSATM, RLAMBDADRYM, LEVGEN, RFRSMALL
+USE YOS_FLAKE , ONLY : LEFLAKE
 
 USE SRFWDIF_MOD
 
@@ -91,6 +92,7 @@ USE SRFWDIF_MOD
 !     J.F. Estrade *ECMWF* 03-10-01 move in surf vob
 !     P. Viterbo    24-05-2004      Change surface units
 !     G. Balsamo    08-01-2006      Include Van Genuchten Hydro.
+!     E. Dutra      21/11/2008      change ground heat flux ! account for new lake tile
 !     ------------------------------------------------------------------
 #endif
 
@@ -168,7 +170,19 @@ DO JL=KIDIA,KFDIA
      & +PFRTI(JL,4)*(PAHFSTI(JL,4)+RLVTT*PEVAPTI(JL,4))&
      & +PFRTI(JL,6)*(PAHFSTI(JL,6)+RLVTT*PEVAPTI(JL,6))&
      & +PFRTI(JL,8)*(PAHFSTI(JL,8)+RLVTT*PEVAPTI(JL,8))  
+     
     ZSURFL(JL)=ZSSRFL+ZSLRFL+ZTHFL+PGSN(JL)
+
+    IF ( LEFLAKE ) THEN
+      IF ( PFRTI(JL,9) > RFRSMALL ) THEN
+        ZSURFL(JL)=PGSN(JL)
+        IF ( (PFRTI(JL,3)+PFRTI(JL,4)+PFRTI(JL,6)+PFRTI(JL,8)) > RFRSMALL ) THEN
+          ZSURFL(JL)=PGSN(JL)+(ZSSRFL+ZSLRFL+ZTHFL) & 
+                  & / (PFRTI(JL,3)+PFRTI(JL,4)+PFRTI(JL,6)+PFRTI(JL,8))
+        ENDIF
+      ENDIF
+    ENDIF
+    
   ELSE
     ZSURFL(JL)=0.0_JPRB
   ENDIF

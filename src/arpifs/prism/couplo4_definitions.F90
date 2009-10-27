@@ -1,6 +1,5 @@
 SUBROUTINE COUPLO4_DEFINITIONS 
-
-! * CUOPL04_DEFINITIONS * - ASSIGNS AND PROVIDES .... 
+! * COUPL04_DEFINITIONS * - ASSIGNS AND PROVIDES .... 
 !                            VARIABLE DEFINITION FOR OASIS4 COUPLED RUNS 
 
 !     PURPOSE
@@ -41,12 +40,6 @@ SUBROUTINE COUPLO4_DEFINITIONS
 
 !              *GATH_GRID
 !              *POSNAM   
-!     Method:
-!     ------
-!         replace PRISM_DUMMY with PRISM and link & include to OASIS4 libs 
-!         for coupled runs
-
-!         PRISM_DUMMY will call MPL_ABORT if LCOUPLO4_ENV
 !          
 !               
 !     REFERENCE.
@@ -65,12 +58,12 @@ SUBROUTINE COUPLO4_DEFINITIONS
   &   JP_FIELDS, NBR_FIELDS, YFIELD_CPL, &
   &   YMODEL_TIME, YMODEL_TIME_BOUNDS,  EINCR1, EINCR2, EINCRMODEL, &
   &   LGLOBALEXCHANGEGP,  MEX_PROCGP, LGLOBALEXCHANGESP,  MEX_PROCSP, &
-  &   ICOMP_ID, COMP_NAME
+  &   ICOMP_ID, COMP_NAME, INDEX_RPREVACC, RPREVACC, TRANSIENT
 
   USE YOMCOUPLO4, ONLY : LCOUPLO4_CTM, NFRCOUPLO4, LOUT_SPC, &
     &  LOUT_FLUX,LOUT_COOR, LIN_GRG, LIN_COOR, &
     &  LGLOBALGP, LGLOBALSP,  MPROCGPG, MPROCSPG, &
-    &  CTM, LDIFF_GRG, LCONV_GRG, LDIFFGRG, LCONVGRG, LDIA_GRG, &
+    &  CTM, LDIFF_GRG, LCONV_GRG, LDIA_GRG, &
     &  LOUT_CO, LOUT_NOX, LOUT_GO3, &
     &  LOUT_SO2, LOUT_HCHO, LNOX2NO2
 
@@ -84,9 +77,9 @@ SUBROUTINE COUPLO4_DEFINITIONS
 
   USE YOMMP    , ONLY : LSPLIT, MYPROC, MYSETW, MYSETV, NPTRLL, NPSP  
 
-  USE YOMDIM   , ONLY :       NDGLG    ,&
-       & NDGENL   ,NFLEVL   ,NFLEVG   ,NPROMA,  NSPEC2, NSPEC2G, &
-       & NSPEC2MX, NGPBLKS
+  USE YOMDIM   , ONLY :       NDGLG ,&
+       & NDGENL   ,NFLEVL ,NFLEVG , NSPEC2, NSPEC2G, &
+       & NSPEC2MX
 
   USE YOMLUN   , ONLY : NULERR, NULNAM
 
@@ -96,23 +89,23 @@ SUBROUTINE COUPLO4_DEFINITIONS
 
   USE YOMGMV   , ONLY : YT0
 
-  USE YOM_YGFL , ONLY :  YQ,  NGRG, YGRG, YGRG_NL, NGRG_CPLO4
+  USE YOM_YGFL , ONLY :  YQ,  NGRG, YGRG, YGRG_NL, YI, YL, YA , YERA40
 
-  USE MPL_MODULE   , ONLY : MPL_BROADCAST
+  USE MPL_MODULE   , ONLY : MPL_BROADCAST, MPL_BARRIER
 
-  USE SURFACE_FIELDS_MIX  , ONLY :YSD_VD , YSD_VF
+  USE SURFACE_FIELDS_MIX  , ONLY :YSD_VD , YSD_VF, YSP_RR, YSP_SG, YSP_SB
 
   USE YOMLEG   , ONLY : RMU
 
 !  USE YOM_GRGCTM, ONLY : QLOSSRGRG,  QPROGRG , QCONCTMGRG
 
-  USE YOMCT0   , ONLY : NSTOP, NPRTRV, NPROC, LCOUPLO4, LCOUPLO4_ENV
+  USE YOMCT0   , ONLY :  NPRTRW, NPROC, LCOUPLO4, LCOUPLO4_ENV
 
   USE GRG_PHOTOLYSIS_MIX , ONLY : FINT
 
   USE YOMTAG, ONLY : MTAGRAD
 
-  USE PRISM_DUMMY_MOD 
+  USE PRISM_DUMMY_MOD
 
   IMPLICIT NONE
 
@@ -168,13 +161,17 @@ SUBROUTINE COUPLO4_DEFINITIONS
   INTEGER(KIND=JPIM), ALLOCATABLE  :: ITO(:)
   LOGICAL                          :: LLCALLPSMILEGP
   LOGICAL                          :: LLCALLPSMILESP
-  INTEGER(KIND=JPIM)    :: IK11, IK12, IGR, JGFL 
+  INTEGER(KIND=JPIM)    :: IK11, IK12,IK1, IGR, JGFL, ICOUNT_ACC, ICOUNT_ORDER, IORDERMET
   CHARACTER(LEN=4)      :: CLSPEZ_O4
+
+  INTEGER(KIND=JPIM), DIMENSION(5)  :: IORDERCTM
 
 !GRG photolysis info file
   CHARACTER(LEN=10)  :: clgrg_fint='grg_fintwb'
   LOGICAL            :: llfileok
   INTEGER(KIND=JPIM), PARAMETER  :: IUTMP=737
+
+  TYPE(TRANSIENT) :: YLFIELD_CPL_D
   
 
  REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -215,10 +212,8 @@ IF (LHOOK) CALL DR_HOOK('COUPLO4_DEFINITIONS',0,ZHOOK_HANDLE)
   MPROCGPG=-1             ! number of mpi tasks if  LGLOBALGP
   MPROCSPG=-1             ! number of mpi tasks if  LGLOBALSP
   CTM='TOY'               ! default Name of coupled CTM assume toy
-  LDIFF_GRG = .FALSE.      ! IFS with Diffusion for GRG coupled 
-  LCONV_GRG = .FALSE.      ! IFS with Convection for GRG coupled
-  LCONVGRG(:) = .TRUE.      ! IFS with Convection for individual GRG species
-  LDIFFGRG(:) = .TRUE.      ! IFS with Convection for individual GRG species
+  LDIFF_GRG = .TRUE.      ! IFS with Diffusion for GRG coupled 
+  LCONV_GRG = .TRUE.      ! IFS with Convection for GRG coupled
   LNOX2NO2 = .FALSE.
 
   IF (LCOUPLO4 .NEQV. LCOUPLO4_ENV) THEN
@@ -241,9 +236,6 @@ IF (LHOOK) CALL DR_HOOK('COUPLO4_DEFINITIONS',0,ZHOOK_HANDLE)
   &                LIN_GRG, LGLOBALSP, LGLOBALGP
 
 
-! Make sure that interpolation runs with only 1 time step do not change fields
-  IF(NSTOP <= 1) LCOUPLO4_CTM = .FALSE.
-  
   WRITE(NULERR,*) 'IFS is coupled to ',CTM
   WRITE(NULERR,*) 'IFS applied CTM tendencies ', LCOUPLO4_CTM 
   WRITE(NULERR,*) 'IFS Diffusion  for GRG fields ',  LDIFF_GRG 
@@ -768,14 +760,17 @@ ENDIF  ! LCALPSMILEGP
 IF(LOUT_SPC .AND. LLCALLPSMILESP) THEN 
    DO I_GRIDS=3,4 ! spectral grids 
 
-      IF (NPSP /= 1 .AND. I_GRIDS ==4 ) THEN
-         IF (LGLOBALEXCHANGESP ) THEN
-! gathering in exchnage of 2d sp field with send recv with NSPEC2MX
-           YIFS_GRID(I_GRIDS)%ISHAPE(2,1) = NPRTRV * NSPEC2MX 
-         ELSE
-             CYCLE ! no grid if no surface spectral data and multi pe exchange
-          ENDIF
-      ENDIF
+!  no grid if no surface spectral data and multi pe exchange
+        IF (NPSP == 0 .AND. I_GRIDS ==4 .AND. .NOT. LGLOBALEXCHANGESP )CYCLE 
+        YIFS_GRID(4)%ISHAPE(2,1) = NPRTRW * NSPEC2MX 
+!      IF (NPSP /= 1 .AND. I_GRIDS ==4 ) THEN
+!         IF (LGLOBALEXCHANGESP ) THEN
+!! gathering in exchnage of 2d sp field with send recv with NSPEC2MX
+!           YIFS_GRID(I_GRIDS)%ISHAPE(2,1) = NPRTRV * NSPEC2MX 
+!         ELSE
+!             CYCLE ! no grid if no surface spectral data and multi pe exchange
+!          ENDIF
+!      ENDIF
      ISHAPE_D(1:2,3)  = 1 ! needed since PRISM_gridless always requires 3d 
      ISHAPE_D(1:2,1:2)= YIFS_GRID(I_GRIDS)%ISHAPE(1:2,1:2)
 
@@ -810,12 +805,15 @@ ENDIF  ! LCALLPSMILESP
   YFIELD_CPL(1:JP_FIELDS)%MASK      =  PRISM_undefined 
   YFIELD_CPL(1:JP_FIELDS)%CMEM      =  ''   
   YFIELD_CPL(1:JP_FIELDS)%L_SPEC    =  .FALSE. 
+  YFIELD_CPL(1:JP_FIELDS)%L_IC      =  .FALSE. 
+  IF( CTM == 'MOC') YFIELD_CPL(1:JP_FIELDS)%L_IC =  .TRUE. 
+  YFIELD_CPL(1:JP_FIELDS)%L_ACC     =  .FALSE. 
+  YFIELD_CPL(1:JP_FIELDS)%IORDER    =  -1_JPIM 
 
 ! output fields 
   I=0
 
 ! spectral fields
-
  IF (LOUT_SPC) THEN 
   I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_spinf2d' ! spectral info 2d 
@@ -823,6 +821,15 @@ ENDIF  ! LCALLPSMILESP
   YFIELD_CPL(I)%IGRID     =  4 ! single level spec
   YFIELD_CPL(I)%CMEM      =  'SPA'
   YFIELD_CPL(I)%L_SPEC    =  .TRUE.
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=1
+
+  I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_spinf3d'  ! spectral info 3D 
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IGRID     =  3 ! Multi level
+  YFIELD_CPL(I)%CMEM      =  'SPA'
+  YFIELD_CPL(I)%L_SPEC   =  .TRUE.
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=2
   
   I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_spsp' ! spectral surface pressure 
@@ -830,12 +837,7 @@ ENDIF  ! LCALLPSMILESP
   YFIELD_CPL(I)%IGRID     =  4  ! single level spec
   YFIELD_CPL(I)%CMEM      =  'SPA'
   YFIELD_CPL(I)%L_SPEC    =  .TRUE.
-  I=I+1
-  YFIELD_CPL(I)%CNAME = 'ifs_spinf3d'  ! spectral info 3D 
-  YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IGRID     =  3 ! Multi level
-  YFIELD_CPL(I)%CMEM      =  'SPA'
-  YFIELD_CPL(I)%L_SPEC   =  .TRUE.
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=3
 
   I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_spdiv' ! spectral divergence 
@@ -843,6 +845,8 @@ ENDIF  ! LCALLPSMILESP
   YFIELD_CPL(I)%IGRID     =  3 ! Multi level
   YFIELD_CPL(I)%CMEM      =  'SPA'
   YFIELD_CPL(I)%L_SPEC    =  .TRUE.
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=5
+
 
   I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_spvor' ! spectral divergence 
@@ -850,45 +854,9 @@ ENDIF  ! LCALLPSMILESP
   YFIELD_CPL(I)%IGRID     =  3 ! Multi level
   YFIELD_CPL(I)%CMEM      =  'SPA'
   YFIELD_CPL(I)%L_SPEC    =  .TRUE.
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=4
 
  ENDIF
-
- IF (CTM /= 'MOC' ) THEN 
-  I=I+1
-  YFIELD_CPL(I)%CNAME = 'ifs_oro' ! level
-  YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IGRID     =  2 ! single 
-  YFIELD_CPL(I)%CMEM      =  'COR'
-
-! land sea mask is cmem GPP
-  I=I+1
-  YFIELD_CPL(I)%CNAME = 'ifs_lsm' ! level
-  YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IGRID     =  2 ! single level
-  YFIELD_CPL(I)%CMEM      =  'SVF'
-  YFIELD_CPL(I)%IPOINTER  =  YSD_VF%YITM%MP 
- ENDIF
-
-  I=I+1
-  YFIELD_CPL(I)%CNAME = 'ifs_t' ! temperature
-  YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  YT0%MT
-  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
-  YFIELD_CPL(I)%CMEM     =  'GMV'  
-
-  I=I+1
-  YFIELD_CPL(I)%CNAME = 'ifs_sp' ! surface pressure 
-  YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  YT0%MSP
-  YFIELD_CPL(I)%IGRID     =  2 ! single level
-  YFIELD_CPL(I)%CMEM     =   'GMS'  
-
-  I=I+1
-  YFIELD_CPL(I)%CNAME = 'ifs_q' ! humidity
-  YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  YQ%MP
-  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
-  YFIELD_CPL(I)%CMEM      =  'GFL'  
 
 IF ( .NOT. LOUT_SPC) THEN
   I=I+1
@@ -906,14 +874,247 @@ IF ( .NOT. LOUT_SPC) THEN
   YFIELD_CPL(I)%CMEM      =  'GMV'  
 ENDIF
  
+  I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_t' ! temperature
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YT0%MT
+  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
+  YFIELD_CPL(I)%CMEM     =  'GMV'  
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=7
+
+  I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_sp' ! surface pressure 
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YT0%MSP
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM     =   'GMS'  
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=8
+
+  I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_q' ! humidity
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YQ%MP
+  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
+  YFIELD_CPL(I)%CMEM      =  'GFL'  
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=9
+
+
+ IF (CTM /= 'MOC' ) THEN 
+  I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_oro' ! level
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IGRID     =  2 ! single 
+  YFIELD_CPL(I)%CMEM      =  'COR'
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=6
+
+! land sea mask is cmem GPP
+  I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_lsm' ! level
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SVF'
+  YFIELD_CPL(I)%IPOINTER  =  YSD_VF%YLSM%MP 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=18
+ ENDIF
+
+IF (CTM == 'TM5' ) THEN
+ I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_clwc' ! cloud liquid water content
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YL%MP
+  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
+  YFIELD_CPL(I)%CMEM      =  'GFL'  
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=10
+
+ I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_ciwc' !  cloud ice water content 
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YI%MP
+  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
+  YFIELD_CPL(I)%CMEM      =  'GFL'  
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=11
+
+ I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_cc'  !  cloud cover
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YA%MP
+  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
+  YFIELD_CPL(I)%CMEM      =  'GFL'
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=12
+
+I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_mfu'  !  mass flux updraft 
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YERA40(1)%MP
+  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
+  YFIELD_CPL(I)%CMEM      =  'GFL'  
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=13
+
+I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_mfd'  !  mass flux downdraft 
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YERA40(2)%MP
+  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
+  YFIELD_CPL(I)%CMEM      =  'GFL'  
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=14
+
+I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_udr'  !  detrainment updraft 
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YERA40(3)%MP
+  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
+  YFIELD_CPL(I)%CMEM      =  'GFL'  
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=15
+
+I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_ddr'  !  detrainment downdraft 
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YERA40(4)%MP
+  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
+  YFIELD_CPL(I)%CMEM      =  'GFL'  
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=16
+
+ENDIF
+
 
  IF (LOUT_FLUX) THEN
+
+IF (CTM == 'TM5'  ) THEN
+ I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_u10m' ! 10m wind u  
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YSD_VD%Y10U%MP  ! does this work ??
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SVD' 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=22
+
+ I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_v10m' ! 10m wind v  
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YSD_VD%Y10V%MP  ! does this work ??
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SVD' 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=23
+
+ I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_d2m' ! 2m dew point   
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YSD_VD%Y2D%MP  ! does this work ??
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SVD' 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=25
+
+ I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_t2m' ! 2m temperature   
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YSD_VD%Y2T%MP  ! does this work ??
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SVD' 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=26
+
+ I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_ssr' ! surface solar radiation  
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YSSR%MP  ! does this work ??
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SVD' 
+  YFIELD_CPL(I)%L_ACC     =  .TRUE. 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=33
+
+ I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_skt' ! skin temperature on  
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YSP_RR%YT%MP  ! does this work ??
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SRR' 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=34
+
+ I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_src' ! skin water content n  
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YSP_RR%YW%MP  ! does this work ??
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SRR' 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=24
+
+ I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_cp' ! convecive precipitation   
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YCP%MP  ! does this work ??
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SVD' 
+  YFIELD_CPL(I)%L_ACC     =  .TRUE. 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=31
+
+ I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_lsp' ! large scale  precipitation   
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YLSP%MP  ! does this work ??
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SVD' 
+  YFIELD_CPL(I)%L_ACC     =  .TRUE. 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=32
+
+ I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_alb' ! albedo   
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YALB%MP  ! does this work ??
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SVD' 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=17
+
+  I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_ci' !sea ice 
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SVF'
+  YFIELD_CPL(I)%IPOINTER  =  YSD_VF%YCI%MP 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=20
+
+  I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_sst' ! sea surface temperature    
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YSD_VF%YSST%MP  ! does this work ??
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SVF' 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=21
+
+
+  I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_fsr' ! forecast rougness length    
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YZ0F%MP  ! does this work ??
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SVD' 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=19
+
+  I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_sw1' ! soil water layer 1    
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YSP_SB%YQ%MP  ! does this work ??
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SSB' 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=36
+
+
+ENDIF
+
+  I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_sd' ! snow depth    
+  YFIELD_CPL(I)%L_OUT     = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  YSP_SG%YF%MP  ! does this work ??
+  YFIELD_CPL(I)%IGRID     =  2 ! single level
+  YFIELD_CPL(I)%CMEM      =  'SSG' 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=35
+
   I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_qflx' ! latent heat flux 
   YFIELD_CPL(I)%L_OUT     = .TRUE.
   YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YSLHF%MP ! does this work ??
   YFIELD_CPL(I)%IGRID     =  2 ! single level
-  YFIELD_CPL(I)%CMEM      =  'SVD'  
+  YFIELD_CPL(I)%CMEM      =  'SVD' 
+  YFIELD_CPL(I)%L_ACC     =  .TRUE. 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=27
 
   I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_shflx' ! sensible  heat flux 
@@ -921,6 +1122,8 @@ ENDIF
   YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YSSHF%MP ! does this work ??
   YFIELD_CPL(I)%IGRID     =  2 ! single level
   YFIELD_CPL(I)%CMEM      =  'SVD' 
+  YFIELD_CPL(I)%L_ACC     =  .TRUE. 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=28
 
   I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_ewss' ! x component surface stress 
@@ -928,6 +1131,7 @@ ENDIF
   YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YIEWSS%MP  ! does this work ??
   YFIELD_CPL(I)%IGRID     =  2 ! single level
   YFIELD_CPL(I)%CMEM      =  'SVD' 
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=29
 
   I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_nsss' ! y component surface stress 
@@ -935,8 +1139,9 @@ ENDIF
   YFIELD_CPL(I)%IPOINTER  =  YSD_VD%YINSSS%MP  ! does this work ??
   YFIELD_CPL(I)%IGRID     =  2 ! single level
   YFIELD_CPL(I)%CMEM      =  'SVD' 
- ENDIF
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=30
 
+ ENDIF
  ! >>> new transient containing lat/lon/lev/oro/lsm information
 
  IF (LOUT_COOR .OR. LIN_COOR) THEN 
@@ -963,6 +1168,79 @@ ENDIF
 
 ENDIF
 
+   IORDERCTM=(/1,2,3,4,5/) 
+   IF (CTM=='TM5') IORDERCTM=(/3,5,1,4,2/)
+   IORDERMET=I
+
+! Chemistry fields
+IF (LIN_GRG) THEN 
+ DO JGFL = 1, NGRG 
+
+  IF ( YGRG_NL(JGFL)%NCOUPLO4 >= 1 ) THEN
+
+      YGRG_NL(JGFL)%LDIFF = LDIFF_GRG
+      YGRG(JGFL)%LDIFF = LDIFF_GRG
+      YGRG_NL(JGFL)%LCONV = LCONV_GRG
+      YGRG(JGFL)%LCONV = LCONV_GRG
+
+     CLSPEZ_O4 ='XXXX'
+
+     IF (YGRG_NL(JGFL)%IGRBCODE == 210123 ) CLSPEZ_O4 ='co  '
+     IF (YGRG_NL(JGFL)%IGRBCODE == 210129 ) CLSPEZ_O4 ='nox '
+     IF (YGRG_NL(JGFL)%IGRBCODE == 210122 ) CLSPEZ_O4 ='so2 '
+     IF (YGRG_NL(JGFL)%IGRBCODE == 210203 ) CLSPEZ_O4 ='o3  '
+     IF (YGRG_NL(JGFL)%IGRBCODE == 210124 ) CLSPEZ_O4 ='ch2o'
+
+     IF (  CLSPEZ_O4 == 'XXXX' ) THEN
+            CALL ABOR1('ERROR IN PRISM_DEF, NOT IN SMIOC'//TRIM(YGRG_NL(JGFL)%CNAME) )
+     ENDIF
+
+  I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_conc_'//TRIM(CLSPEZ_O4)   ! ctm concentartion
+  YFIELD_CPL(I)%L_IN      = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  HUGE(JPIM)
+  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
+  YFIELD_CPL(I)%CMEM      =  'GRG'
+  YFIELD_CPL(I)%L_IC      =  .TRUE.  
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=IORDERMET+(IORDERCTM(JGFL)-1)*3+1
+
+ I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_pchem_'//TRIM(CLSPEZ_O4)   ! ctm production chem
+  YFIELD_CPL(I)%L_IN      = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  HUGE(JPIM)
+  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
+  YFIELD_CPL(I)%CMEM      =  'GRG'
+  YFIELD_CPL(I)%L_IC      =  .TRUE.  
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=IORDERMET+(IORDERCTM(JGFL)-1)*3+2
+
+  I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_lchem_'//TRIM(CLSPEZ_O4)   ! ctm loss rates chem
+  YFIELD_CPL(I)%L_IN      = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  HUGE(JPIM)
+  YFIELD_CPL(I)%IGRID     =  1  ! Multi level
+  YFIELD_CPL(I)%CMEM      =  'GRG'
+  YFIELD_CPL(I)%L_IC      =  .TRUE.  
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=IORDERMET+(IORDERCTM(JGFL)-1)*3+3
+
+  ENDIF
+
+ ENDDO
+
+ IF (LNOX2NO2) THEN
+  I=I+1
+  YFIELD_CPL(I)%CNAME = 'ifs_conc_no2'   ! ctm conc
+  YFIELD_CPL(I)%L_IN      = .TRUE.
+  YFIELD_CPL(I)%IPOINTER  =  HUGE(JPIM)
+  YFIELD_CPL(I)%IGRID     =  1           ! Multi level
+  YFIELD_CPL(I)%CMEM      =  'GRG'
+  YFIELD_CPL(I)%L_IC      =  .TRUE.  
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=YFIELD_CPL(I-1)%IORDER+1
+ ENDIF
+
+
+ENDIF
+
+
 DO JGFL=1,NGRG   
 ! only for fields with IC from FDB ! see grg_input
   IF(YGRG_NL(JGFL)%NREQIN  == 1 .AND. YGRG_NL(JGFL)%NCOUPLO4 == 2 ) THEN 
@@ -979,84 +1257,67 @@ DO JGFL=1,NGRG
    YFIELD_CPL(I)%IPOINTER  =  YGRG(JGFL)%MP
    YFIELD_CPL(I)%IGRID     =  1 ! Multi level
    YFIELD_CPL(I)%CMEM      =  'GFL'  
+   YFIELD_CPL(I)%L_IC      =  .TRUE.  
+  IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=MAXVAL(YFIELD_CPL(1:I)%IORDER)+1
   ENDIF
 
 ENDDO  
 
-! input fields
-IF (LIN_GRG) THEN 
- DO JGFL = 1, NGRG 
+  NBR_FIELDS=I
 
-  IF ( YGRG_NL(JGFL)%NCOUPLO4 >= 1 ) THEN
-      LDIFFGRG(JGFL)=LDIFF_GRG
-      LCONVGRG(JGFL)=LCONV_GRG
-
-     CLSPEZ_O4 ='XXXX'
-
-     IF (YGRG_NL(JGFL)%IGRBCODE == 210123 ) CLSPEZ_O4 ='co  '
-     IF (YGRG_NL(JGFL)%IGRBCODE == 210129 ) CLSPEZ_O4 ='nox '
-     IF (YGRG_NL(JGFL)%IGRBCODE == 210122 ) CLSPEZ_O4 ='so2 '
-     IF (YGRG_NL(JGFL)%IGRBCODE == 210203 ) CLSPEZ_O4 ='o3  '
-     IF (YGRG_NL(JGFL)%IGRBCODE == 210124 ) CLSPEZ_O4 ='ch2o'
-
-     IF (  CLSPEZ_O4 == 'XXXX' ) THEN
-            CALL ABOR1('ERROR IN PRISM_DEF, NOT IN SMIOC'//TRIM(YGRG_NL(JGFL)%CNAME) )
-     ENDIF
-
- I=I+1
-  YFIELD_CPL(I)%CNAME = 'ifs_pchem_'//TRIM(CLSPEZ_O4)   ! ctm production chem
-  YFIELD_CPL(I)%L_IN      = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  HUGE(JPIM)
-  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
-  YFIELD_CPL(I)%CMEM      =  'GRG'
-
-  I=I+1
-  YFIELD_CPL(I)%CNAME = 'ifs_lchem_'//TRIM(CLSPEZ_O4)   ! ctm loss rates chem
-  YFIELD_CPL(I)%L_IN      = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  HUGE(JPIM)
-  YFIELD_CPL(I)%IGRID     =  1  ! Multi level
-  YFIELD_CPL(I)%CMEM      =  'GRG'
-
-  I=I+1
-  YFIELD_CPL(I)%CNAME = 'ifs_conc_'//TRIM(CLSPEZ_O4)   ! ctm concentartion
-  YFIELD_CPL(I)%L_IN      = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  HUGE(JPIM)
-  YFIELD_CPL(I)%IGRID     =  1 ! Multi level
-  YFIELD_CPL(I)%CMEM      =  'GRG'
-
-  ENDIF
-
- ENDDO
-
- IF (LNOX2NO2) THEN
-  I=I+1
-  YFIELD_CPL(I)%CNAME = 'ifs_conc_no2'   ! ctm conc
-  YFIELD_CPL(I)%L_IN      = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  HUGE(JPIM)
-  YFIELD_CPL(I)%IGRID     =  1           ! Multi level
-  YFIELD_CPL(I)%CMEM      =  'GRG'
+! determine order if undefined
+ IF (CTM/='TM5') THEN 
+  DO IK=1,NBR_FIELDS
+   YFIELD_CPL(IK)%IORDER = IK  
+  ENDDO 
  ENDIF
 
+!re-arange order
+ ICOUNT_ORDER=0
+ DO IK=1,NBR_FIELDS
+  IF (YFIELD_CPL(IK)%IORDER < 1 .OR. YFIELD_CPL(IK)%IORDER > NBR_FIELDS) CALL ABOR1(' Re-arrange mismatch') 
+  DO IK1=1,NBR_FIELDS
+   IF (YFIELD_CPL(IK1)%IORDER==IK) THEN 
+    YLFIELD_CPL_D=YFIELD_CPL(IK)
+    YFIELD_CPL(IK)=YFIELD_CPL(IK1)
+    YFIELD_CPL(IK1)=YLFIELD_CPL_D
+    ICOUNT_ORDER=ICOUNT_ORDER+1
+    EXIT 
+   ENDIF  
+  ENDDO 
+ ENDDO 
 
-ENDIF
+ DO IK=1,NBR_FIELDS
+  WRITE(NULERR,*) ' IORDER AFTER ', IK , YFIELD_CPL(IK)%CNAME 
+ ENDDO
 
+  IF (ICOUNT_ORDER /=  NBR_FIELDS) CALL ABOR1(' Re-arrange mismatch total') 
 
-  NBR_FIELDS=I
+! Number of fields wich need to de-accumulated
+  ALLOCATE (INDEX_RPREVACC(COUNT(YFIELD_CPL(:)%L_ACC)))
+  ICOUNT_ACC=0
+
 
   IVAR_TYPE = PRISM_Double_Precision
 
-
   DO IK=1,NBR_FIELDS
 
-  IF(YFIELD_CPL(IK)%CMEM     ==  'SPA' ) CYCLE
+  CALL MPL_BARRIER(CDSTRING='COUPLO4_DEFINITIONS LOOP FIELDS ')
+
 ! Test for invalid  pointer 
      IF(YFIELD_CPL(IK)%IPOINTER < 0 ) THEN
        YFIELD_CPL(IK)%L_IN      = .FALSE.
-       YFIELD_CPL(IK)%L_OUT     = .FALSE.
+       
        WRITE(NULERR,*) 'NOT AVAILAIBLE IN RUN ', TRIM(YFIELD_CPL(IK)%CNAME) 
        CYCLE      
       ENDIF  
 
+! Number of fields wich need to de-accumulated
+   IF ( YFIELD_CPL(IK)%L_ACC ) THEN 
+    ICOUNT_ACC=ICOUNT_ACC+1
+    
+   ENDIF
+ 
 ! Test if process is included in exchange
     IF  (.NOT.LLCALLPSMILEGP  .AND. (.NOT. YFIELD_CPL(IK)%L_SPEC)) CYCLE
     IF  (.NOT.LLCALLPSMILESP  .AND.        YFIELD_CPL(IK)%L_SPEC)  CYCLE
@@ -1078,13 +1339,13 @@ ENDIF
     
     IGR = YFIELD_CPL(IK)%IGRID
 
-    CALL PRISM_DEF_VAR ( YFIELD_CPL(IK)%ID,  &
+     CALL PRISM_DEF_VAR ( YFIELD_CPL(IK)%ID,  &
           & YFIELD_CPL(IK)%CNAME,  YIFS_GRID(IGR)%ID, & 
           & YIFS_GRID(IGR)%ID_POINTS, YFIELD_CPL(IK)%MASK, &
           & IVAR_NODIMS, ISHAPE_D(1:2,1:IVAR_NODIMS(1)), IVAR_TYPE, IERROR )
 
-      WRITE(NULERR,*) ' AFTER CALL PRISM_DEF_VAR ID ', &
-     &   TRIM(YFIELD_CPL(IK)%CNAME),YFIELD_CPL(IK)%ID, IERROR
+      WRITE(NULERR,*) ' AFTER CALL PRISM_DEF_VAR ID ', IK, IK1,&
+     &   TRIM(YFIELD_CPL(IK)%CNAME),YFIELD_CPL(IK)%ID,YFIELD_CPL(IK)%L_ACC, IERROR
 
      IF (IERROR /= 0 .OR. YFIELD_CPL(IK)%ID < 0 ) THEN
       WRITE(NULERR,*) ' VARIABLE ',TRIM(YFIELD_CPL(IK)%CNAME), & 
@@ -1135,23 +1396,10 @@ IF (ALLOCATED(ZLOCAL))  DEALLOCATE(ZLOCAL)
 IF (ALLOCATED(ZGLOBAL))  DEALLOCATE(ZGLOBAL)
 IF (ALLOCATED(ITO))  DEALLOCATE(ITO)
 
-
-
-!----------------------------------------------------------------------
-!                  6.   Appendix 1 ALLOCATE GRG AUXILIARY FIELDS  
-! ----------------------------------------------------------------------
-
-!   Define auxiliary array for GRG   
-!  we later want to move this to a specific GRG_prep_routine
-!  IF ( NGRG_CPLO4 > 0 ) THEN
-!    IF(.NOT.ALLOCATED(QLOSSRGRG))ALLOCATE(QLOSSRGRG(NPROMA,NFLEVG,NGRG_CPLO4,NGPBLKS))
-!    IF(.NOT.ALLOCATED(QPROGRG))  ALLOCATE(QPROGRG(NPROMA,NFLEVG,NGRG_CPLO4,NGPBLKS))
-!    IF(.NOT.ALLOCATED(QCONCTMGRG))ALLOCATE(QCONCTMGRG(NPROMA,NFLEVG,NGRG_CPLO4,NGPBLKS)) 
-!    QLOSSRGRG  = 0.0_JPRB
-!    QPROGRG    = 0.0_JPRB
-!    QCONCTMGRG = 0.0_JPRB
-!  ENDIF
-
+IF (ICOUNT_ACC > 0 ) THEN 
+ ALLOCATE( RPREVACC ( NGPTOT, ICOUNT_ACC)) 
+ RPREVACC = 0.0_JPRB
+ENDIF
 
 
 !----------------------------------------------------------------------
@@ -1192,7 +1440,6 @@ fint=999.99
 !enddo
 
 ENDIF
-
 
 IF (LHOOK) CALL DR_HOOK('COUPLO4_DEFINITIONS',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLO4_DEFINITIONS

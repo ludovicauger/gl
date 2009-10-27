@@ -182,6 +182,7 @@ DO JLEV=KTDIA,KLEV
   ENDDO
 ENDDO
 !MT shear linked convection modification
+!cdir unroll=8
 DO JLEV=KLEV,KTDIA,-1
   DO JLON=KIDIA,KFDIA
     ZTHETAVS(JLON,JLEV)=ZTHETAVS(JLON,JLEV+1)&
@@ -272,6 +273,7 @@ ENDDO
 ! SECOND VERTICAL LOOP: WIND AT THE TOP OF PBL.
 !-------------------------------------------------
 
+!cdir unroll=8
 DO JLEV=KLEV,KTDIA,-1
   DO JLON=KIDIA,KFDIA
     ZPSI=MAX(0.0_JPRB,MIN(1.0_JPRB,(PCLPH(JLON)+PAPHI(JLON,KLEV)-ZPHI(JLON,JLEV+1)) &

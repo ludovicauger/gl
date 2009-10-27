@@ -329,7 +329,7 @@ IF(LEVOLC .AND. LECMWF) THEN
 !                 output svevo where to write SVs(t=tend)
 
   IOMASTER=1
-  CALL SETUP_IOSTREAM(YL_IOSTR_SVIFS,'CIO','svifs',CDMODE='r',KIOMASTER=IOMASTER)
+  CALL SETUP_IOSTREAM(YL_IOSTR_SVIFS,'CIO','svifs',CDMODE='r',KIOMASTER=IOMASTER,LDNOHELP=.TRUE.)
   CALL SETUP_IOSTREAM(YL_IOSTR_SVEVO,'CIO','svevo',CDMODE='w',KIOMASTER=IOMASTER)
 
 !       Set IRITZREAD equal to the number of computed singular vectors

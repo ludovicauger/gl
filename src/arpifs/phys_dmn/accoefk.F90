@@ -314,6 +314,7 @@ ZGLT=ZGLU*ZRLTLU
 
 !           PASSIVE LOOP ON VERTICAL LEVELS.
 
+!cdir outerunroll=4
 DO JLEV=KTDIA,KLEV-1
 
 !*

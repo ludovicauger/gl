@@ -123,7 +123,7 @@ integer (kind=jpim), parameter :: iallocate = 1, ideallocate = 0
 !- End of header ------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT_TEST',0_jpim,ZHOOK_HANDLE)
-threshold = 1.0E-9_JPRB 
+threshold = 1.0E-8_JPRB 
   
 !* FORWARD-MODEL TEST ***********************************************************************************
 !* Set-up

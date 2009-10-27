@@ -29,14 +29,14 @@ Author: Dr. Umberto Modigliani, User Support.
 #include <ctype.h>
 #include <time.h>
 #include <unistd.h>
-#if !defined(__alpha) && !defined(LINUX) && !defined(_AIX43) && !defined(SV2)
+#if !defined(__alpha) && !defined(LINUX) && !defined(_AIX43) && !defined(linux) && !defined(CYGWIN)
 #include <pfmt.h>
 #endif
 #include <limits.h>
 
 #include "myhdr.h"
 
-#if defined(LINUX)
+#if defined(LINUX) || defined(linux)
 #include <stdint.h>
 #endif
 

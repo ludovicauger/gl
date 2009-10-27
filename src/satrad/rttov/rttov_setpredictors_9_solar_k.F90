@@ -331,6 +331,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
       sum2_twr ( level,j ) =  sum2
       twr ( level,j ) = sum1 / sum2
     End Do
+  Else
+    twr ( :, : )=1._JPRB
   Endif
 
   sum1 = 0._JPRB
@@ -359,6 +361,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
         sum2_ow( level,j ) = sum2
         ow ( level,j ) = sum1 / sum2
      End Do
+  Else
+     ow(:,:) = 1._JPRB
   Endif
 
   If ( prof(j) % co2_Data .And. coef % nco2 > 0 ) Then
@@ -370,6 +374,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
         sum2_co2w ( level,j ) = sum2
         co2w( level,j ) =sum1/sum2
      End Do
+  Else
+     co2w(:,:) = 1._JPRB
   Endif
 
 !-N2O---------------------------------------------------------------------------
@@ -390,6 +396,9 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
        sum2_n2owr(level,j)=sum2
        n2owr ( level,j ) = sum1 / sum2
      End Do
+  Else
+     n2ow(:,:) = 1._JPRB
+     n2owr(:,:) = 1._JPRB
   Endif
 
 !-CO---------------------------------------------------------------------------
@@ -410,6 +419,9 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
        sum2_cowr(level,j)=sum2
        cowr ( level,j ) = sum1 / sum2
      End Do
+  Else
+     cow(:,:) = 1._JPRB
+     cowr(:,:) = 1._JPRB
   Endif
 
 !-CH4---------------------------------------------------------------------------
@@ -430,6 +442,9 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
        sum2_ch4wr(level,j)=sum2
        ch4wr ( level,j ) = sum1 / sum2
      End Do
+  Else
+     ch4w(:,:) = 1._JPRB
+     ch4wr(:,:) = 1._JPRB
   Endif
  Enddo
   !-------------------------------------------------------------------------
@@ -475,7 +490,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
    Do i = 1, nchannels
     j = lprofiles( i )
     If( .not. prof(j) % addsolar ) cycle
-    If ( prof(j) % ch4_Data .And. coef % nch4 > 0 ) Then
+    If ( coef % nch4 > 0 ) Then
     Do level = 1,prof_k(i) % nlevels
       ch4r_k(level,i) = ch4r_k(level,i)+predictors_k%ch4_sun(11,level,i) *1.5* &
                  & predictors%ch4_sun(2,level,j)/ ch4w(level,j)    
@@ -536,7 +551,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
    Do i = 1, nchannels
      j = lprofiles( i )
      If( .not. prof(j) % addsolar ) cycle
-     If ( prof(j) % co_Data .And. coef % nco > 0 ) Then
+     If ( coef % nco > 0 ) Then
      Do level = 1,prof_k(i) % nlevels
       cowr_k(level,i) = cowr_k(level,i)+predictors_k%co_sun(12,level,i)*0.25*  &
           & raytracing%patheff(level,j)*(raytracing%patheff(level,j)*cowr(level,j))**(-0.75) 
@@ -612,7 +627,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
    Do i = 1, nchannels
      j = lprofiles( i )
      If( .not. prof(j) % addsolar ) cycle
-     If ( prof(j) % n2o_Data .And. coef % nn2o > 0 ) Then
+     If ( coef % nn2o > 0 ) Then
      Do level = 1,prof_k(i) % nlevels
       dt_k(level,i) = dt_k(level,i)+predictors_k%n2o_sun(12,level,i)* &
          & raytracing%patheff(level,j)**2 * n2owr(level,j) 
@@ -676,7 +691,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
    Do i = 1, nchannels
      j = lprofiles( i )
      If( .not. prof(j) % addsolar ) cycle
-     If ( prof(j) % co2_Data .And. coef % nco2 > 0 ) Then
+     If ( coef % nco2 > 0 ) Then
      Do level = 1,prof_k(i) % nlevels
        tr_k(level,i) = tr_k(level,i)+predictors_k % co2_sun(14,level,i)*2  * &
           & SQRT(predictors% co2_sun(14,level,j))*twr(level,j) 
@@ -738,12 +753,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
   !----------------------------------------------------------------------------------
   !5.4 ozone
   !----------------------------------------------------------------------------------
-  If ( coef % nozone > 0 ) Then
-     ! One can pack all ow_k lines in one longer statement
-     ! same for sec_or_k and dto_k
+  ! One can pack all ow_k lines in one longer statement
+  ! same for sec_or_k and dto_k
    Do i = 1, nchannels
      j = lprofiles( i )
      If( .not. prof(j) % addsolar ) cycle
+     If ( coef % nozone > 0 ) Then
      Do level = 1,prof_k(i) % nlevels
        raytracing_k%patheff(level,i) = raytracing_k%patheff(level,i)+  &
           & predictors_k % ozone_sun(13,level,i)*tro(level,j)**3 
@@ -810,8 +825,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
        raytracing_k%patheff(level,i)=raytracing_k%patheff(level,i)+&
           & sec_or_k(level,i)*or(level,j) 
      Enddo
-    Enddo
-   Endif
+    Endif
+  Enddo
   !-------------------------------------------------
   !5.3 Water Vapour Continuum based on RTIASI
   !-------------------------------------------------
@@ -982,7 +997,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
          t_k( level,i ) = t_k( level,i ) + sum1 * coef % dpp( level ) * ch4( level,j )
        End Do
      Else
-      ch4_k(level,i) = 0._JPRB
+      ch4_k(:,i) = 0._JPRB
      Endif
 
      If ( prof(j) % co_Data .And. coef % nco > 0 ) Then
@@ -998,7 +1013,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
         t_k( level,i ) = t_k( level,i ) + sum1 * coef % dpp( level ) * co( level,j )
       End Do
      Else
-      co_k(level,i) = 0._JPRB
+      co_k(:,i) = 0._JPRB
      Endif
 
      If ( prof(j) % n2o_Data .And. coef % nn2o > 0 ) Then
@@ -1014,7 +1029,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
         t_k( level,i ) = t_k( level,i ) + sum1 * coef % dpp( level ) * n2o( level,j )
       End Do
      Else
-      n2o_k(level,i) = 0._JPRB
+      n2o_k(:,i) = 0._JPRB
      Endif
 
      If ( prof(j) % co2_Data .And. coef % nco2 > 0 ) Then
@@ -1024,7 +1039,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
         co2_k( level,i ) = co2_k( level,i ) + sum1 * coef % dpp( level )
       End Do
      Else
-      co2_k(level,i) = 0._JPRB
+      co2_k(:,i) = 0._JPRB
      Endif
  !
      sum1 = 0._JPRB
@@ -1034,7 +1049,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
         o_k( level,i ) = o_k( level,i ) + sum1 * coef % dpp( level )
        End Do
      Else
-       o_k(level,i) = 0._JPRB
+       o_k(:,i) = 0._JPRB
      Endif
  !
      sum1 = 0._JPRB
@@ -1060,7 +1075,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_9_SOLAR_K',0_jpim,ZHOOK_HANDLE)
         t_k ( level,i )=t_k ( level,i )+sum1*coef % dpp( level )
       Enddo
     Else
-      twr_k(level,i) = 0._JPRB
+      twr_k(:,i) = 0._JPRB
     Endif
 
     tuw_k (2:prof(j) % nlevels,i)=tuw_k (2:prof(j) % nlevels,i)+tuwr_k(2:prof(j) % nlevels,i)

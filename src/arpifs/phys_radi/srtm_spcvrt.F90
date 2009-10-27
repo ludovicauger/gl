@@ -57,6 +57,7 @@ SUBROUTINE SRTM_SPCVRT &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        JJMorcrette 20070614 bug-fix for solar duration
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
+!        JJMorcrette/MJIacono 20080724 Look-up table replacing exponential
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -66,10 +67,7 @@ USE PARSRTM  , ONLY : JPLAY, JPB1, JPB2, JPGPT
 
 USE YOESRTWN , ONLY : NGC
 USE YOERDI   , ONLY : REPCLC
-
-!USE YOERAD   , ONLY : NSW
-!USE YOERDU   , ONLY : RCDAY
-!USE YOESWN   , ONLY : NTBANDS, NBANDS, NGS, NUV, NVS, RWGT, NDBUG
+USE YOESRTAB , ONLY : BPADE, TRANS, RODLOW, RTBLINT
 
 IMPLICIT NONE
 
@@ -165,6 +163,11 @@ REAL(KIND=JPRB) :: ZTAUG(KIDIA:KFDIA,JPLAY,16), ZTAUR(KIDIA:KFDIA,JPLAY,16), ZSF
 REAL(KIND=JPRB) :: &
  & ZCD(KIDIA:KFDIA,JPLAY+1,JPGPT), ZCU(KIDIA:KFDIA,JPLAY+1,JPGPT) &
  & ,  ZFD(KIDIA:KFDIA,JPLAY+1,JPGPT), ZFU(KIDIA:KFDIA,JPLAY+1,JPGPT)  
+
+!--  Use of exponential look-up table
+REAL(KIND=JPRB) :: ZE1, ZE2, ZTBLIND
+INTEGER(KIND=JPIM) :: ITIND
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -507,8 +510,29 @@ DO JB = IB1, IB2
 
           !-- direct beam transmittance        
 
-          ZDBTMC     = EXP(-ZTAUC(JL,JK)/PRMU0(JL))
-          ZDBTMO     = EXP(-ZTAUO(JL,JK)/PRMU0(JL))
+!          ZDBTMC     = EXP(-ZTAUC(JL,JK)/PRMU0(JL))
+!          ZDBTMO     = EXP(-ZTAUO(JL,JK)/PRMU0(JL))
+
+!-- Use exponential look-up table for transmittance, or expansion of exponential for 
+!   low optical thickness
+          ZE1 = ZTAUC(JL,JK)/PRMU0(JL)
+          IF (ZE1 <= RODLOW) THEN
+            ZDBTMC = 1._JPRB - ZE1 + 0.5_JPRB*ZE1*ZE1
+          ELSE
+            ZTBLIND = ZE1 / (BPADE+ZE1)
+            ITIND = RTBLINT * ZTBLIND + 0.5_JPRB
+            ZDBTMC = TRANS(ITIND)
+          ENDIF
+
+          ZE2 = ZTAUO(JL,JK)/PRMU0(JL)
+          IF (ZE2 <= RODLOW) THEN
+            ZDBTMO = 1._JPRB - ZE2 + 0.5_JPRB*ZE2*ZE2
+          ELSE
+            ZTBLIND = ZE2 / (BPADE+ZE2)
+            ITIND = RTBLINT * ZTBLIND + 0.5_JPRB
+            ZDBTMO = TRANS(ITIND)
+          ENDIF
+!---
           ZDBT(JL,JK)   = ZCLEAR*ZDBTMC+ZCLOUD*ZDBTMO
           ZTDBT(JL,JK+1)= ZDBT(JL,JK)*ZTDBT(JL,JK)
 

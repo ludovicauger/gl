@@ -33,12 +33,12 @@ REAL(KIND=JPRB) :: ALPHAQ           ! Coef. model error term in cost function
 REAL(KIND=JPRB) :: TSTEP_ERR        ! Forcing time-step
 LOGICAL :: LBGMODERR                ! Compute Jq from background (not zero)
 LOGICAL :: LFGMODERR                ! Use first guess for model error
-LOGICAL :: LMODERR_PERIODIC         ! Periodic forcing
 LOGICAL :: LSCALERR                 ! Scale model error for I/O
 
 INTEGER(KIND=JPIM) :: NCOMP_MODERR  ! Number of components in model error
 INTEGER(KIND=JPIM) :: NSTEP_MODERR  ! Number of intervals  in model error
 INTEGER(KIND=JPIM) :: NDIM_MODERR   ! Total number of components in model error
+INTEGER(KIND=JPIM) :: NORDER_MODERR ! Order of model error forcing
 
 INTEGER(KIND=JPIM) :: NSERR         ! Spectral truncation for model error
 INTEGER(KIND=JPIM) :: NVE3D         ! Number of model error 3D fields
@@ -74,6 +74,15 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: MERRSP2(:)       ! Index model error in SPA2
 INTEGER(KIND=JPIM), ALLOCATABLE :: MERRSP3(:)       ! Index model error in SPA3
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: MSTEPERR(:)      ! Index model error steps
+REAL(KIND=JPRB), ALLOCATABLE    :: FSTEPERR(:,:)    ! Coef. periodic forcing
 LOGICAL, ALLOCATABLE :: LOVERLAPPING4D(:)           ! Overlapping steps
 LOGICAL              :: L_WARM_START_MODERR         ! Not first cycle 
+INTEGER(KIND=JPIM) :: N_COUPLED_WINDOWS             ! Number of coupled (sub)windows
+
+REAL(KIND=JPRB) :: ALPHAQ_T         ! Coef. temperature model error term
+REAL(KIND=JPRB) :: ALPHAQ_D         ! Coef. divergence  model error term
+REAL(KIND=JPRB) :: ALPHAQ_V         ! Coef. vorticity   model error term
+REAL(KIND=JPRB) :: ALPHAQ_Q         ! Coef. humidity    model error term
+REAL(KIND=JPRB) :: ALPHAQ_O         ! Coef. ozone       model error term
+
 END MODULE YOMMODEL_ERROR

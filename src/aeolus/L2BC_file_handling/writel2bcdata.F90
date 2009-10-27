@@ -67,7 +67,12 @@ module WriteL2BCdata
   !    25-Jan-2008 J. de Kloe fix a last small 64-bit incompatibility
   !    21-Feb-2008 J. de Kloe removed the workaround again since it was
   !                           caused by a misunderstanding on L1B side
-  !
+  !    12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
+  !    27-Mar-2008 J. de Kloe fix a little bug which leads to reporting the
+  !                           filesize of the binary file to be -1 when
+  !                           the product file is not written in the current
+  !                           directory
+  !    17-Jul-2008 J. de Kloe make some conversions to IntAl explicit
   !  #]
   !  #[ Modules used:
 
@@ -154,9 +159,10 @@ module WriteL2BCdata
   !  #]
 contains
   !---------------------------------
-  subroutine InitWriteL2BCfileModule(error_flag, ChoosenVerbosity)
+  subroutine InitWriteL2BCfileModule(standalone_version, error_flag, &
+                                     ChoosenVerbosity)
     !  #[
-
+    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
     integer, optional, intent(in)  :: ChoosenVerbosity
 
@@ -169,7 +175,9 @@ contains
 
     call Init_KVT_module()
 
-    call Init_DirectBinaryIO_module(error_flag,FileByteOrder=BigEndian)
+    call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
+                                    standalone_version=standalone_version,&
+                                    error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
     call Init_XML(error_flag) ! (ChoosenVerbosity=VerbosityReport)
@@ -219,6 +227,7 @@ contains
     logical            :: L2C_flag_local
     character(len=3)   :: L2BC_string
     character(len=12)  :: filesize_string
+    integer            :: filesize
     character(len=256) :: L2Bfilename_local     ! only needed for L2C products
     character(len=256) :: Param2Cfilename_local ! only needed for L2C products
     character(len=256) :: xml_namespace_L2BC
@@ -336,8 +345,17 @@ contains
 
     call logmsg(log_progress,"Successfully written productfile: "//&
                 trim(L2BC_Headers%FH%File_Name))
-    write(filesize_string,"(i12)",err=999) &
-         get_filesize(trim(L2BC_Headers%FH%File_Name)//".DBL")
+    
+    filesize = get_filesize(filename_dbl)
+    if (filesize .eq.-1) then
+       call logmsg(log_error,"ERROR in WriteL2BCfile: filesize after "//&
+            "writing the binary product file is -1. This indicates a "//&
+            "programming error in the writel2bcdata module.")
+       error_flag = error_programming
+       return
+    end if
+
+    write(filesize_string,"(i12)",err=999) filesize
     call logmsg(log_progress,"Size of binary productfile was: "//&
                              trim(filesize_string)//" bytes")
 
@@ -1093,7 +1111,7 @@ contains
        endpos   = endpos-1
        loc_size = endpos-begpos+1
        IF (iBRC.eq.1) THEN
-          L2BC_Headers%SPH%PCD_DSD%size_of_one_dsr=loc_size
+          L2BC_Headers%SPH%PCD_DSD%size_of_one_dsr=int(loc_size,IntAl)
        ELSE
           IF (loc_size.ne.L2BC_Headers%SPH%PCD_DSD%size_of_one_dsr) THEN
              print *,'WriteL2BCtoBinaryFile: WARNING: PCD_ADS DSRs have variable sizes'
@@ -1131,7 +1149,7 @@ contains
        endpos   = endpos-1
        loc_size = endpos-begpos+1
        IF (iBRC.eq.1) THEN
-          L2BC_Headers%SPH%Mie_DSD%size_of_one_dsr=loc_size
+          L2BC_Headers%SPH%Mie_DSD%size_of_one_dsr=int(loc_size,IntAl)
        ELSE
           IF (loc_size.ne.L2BC_Headers%SPH%Mie_DSD%size_of_one_dsr) THEN
              print *,'WriteL2BCtoBinaryFile: WARNING: Mie_MDS DSRs have variable sizes'
@@ -1170,7 +1188,7 @@ contains
        endpos   = endpos-1
        loc_size = endpos-begpos+1
        IF (iBRC.eq.1) THEN
-          L2BC_Headers%SPH%Rayleigh_DSD%size_of_one_dsr=loc_size
+          L2BC_Headers%SPH%Rayleigh_DSD%size_of_one_dsr=int(loc_size,IntAl)
        ELSE
           IF (loc_size.ne.L2BC_Headers%SPH%Rayleigh_DSD%size_of_one_dsr) THEN
              print *,'WriteL2BCtoBinaryFile: WARNING: '//&
@@ -1211,7 +1229,7 @@ contains
           endpos   = endpos-1
           loc_size = endpos-begpos+1
           IF (iBRC.eq.1) THEN
-             L2BC_Headers%SPH%Assim_PCD_DSD%size_of_one_dsr=loc_size
+             L2BC_Headers%SPH%Assim_PCD_DSD%size_of_one_dsr=int(loc_size,IntAl)
           ELSE
              IF (loc_size.ne.L2BC_Headers%SPH%Assim_PCD_DSD%size_of_one_dsr) THEN
                 print *,'WriteL2BCtoBinaryFile: WARNING: '//&
@@ -1251,7 +1269,7 @@ contains
           endpos   = endpos-1
           loc_size = endpos-begpos+1
           IF (iBRC.eq.1) THEN
-             L2BC_Headers%SPH%Mie_VecWind_DSD%size_of_one_dsr=loc_size
+             L2BC_Headers%SPH%Mie_VecWind_DSD%size_of_one_dsr=int(loc_size,IntAl)
           ELSE
              IF (loc_size.ne.L2BC_Headers%SPH%Mie_VecWind_DSD%size_of_one_dsr) THEN
                 print *,'WriteL2BCtoBinaryFile: WARNING: MieVec_MDS DSRs have variable sizes'
@@ -1290,7 +1308,7 @@ contains
           endpos   = endpos-1
           loc_size = endpos-begpos+1
           IF (iBRC.eq.1) THEN
-             L2BC_Headers%SPH%Rayleigh_VecWind_DSD%size_of_one_dsr=loc_size
+             L2BC_Headers%SPH%Rayleigh_VecWind_DSD%size_of_one_dsr=int(loc_size,IntAl)
           ELSE
              IF (loc_size.ne.L2BC_Headers%SPH%Rayleigh_VecWind_DSD%size_of_one_dsr) THEN
                 print *,'WriteL2BCtoBinaryFile: WARNING: Rayleigh_VecWind_MDS DSRs have variable sizes'

@@ -3,7 +3,7 @@
 <!--=========================================================================
     A schema to define the structure of the generic DataSetDescriptor
 
-    This file defined the following datatype:
+    This file defines the following datatype:
     -Dsd
 
     And for local use only it defines:
@@ -15,40 +15,46 @@
                               changed include into import, added ee: 
                               to all items imported from EE_DataTypes.xsd
                               added dsd: to subtypes defined in this file
+      C. Caspar   29-Aug-2008 changed types to types with "unit" attribute
+                              were needed.
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
-           xmlns:ee="http://www.esa.int/schemas/ae/EEdataTypes"
-           xmlns:dsd="http://www.esa.int/schemas/ae/DataSetDescriptor"
-           targetNamespace="http://www.esa.int/schemas/ae/DataSetDescriptor"
            elementFormDefault="qualified" attributeFormDefault="unqualified">
 
-<!-- include the schema definition for the standard Earth Explorer types -->
-<xs:import namespace="http://www.esa.int/schemas/ae/EEdataTypes"
-           schemaLocation="EE_DataTypes.xsd"/>
-
-<!-- the byteorder is fixed to "3210" for the Earth Explorer format -->
-<xs:simpleType name="ByteOrderType">
-  <xs:restriction base="xs:string">
-    <xs:pattern value="3210"/>
-    <xs:whiteSpace value="collapse"/>
-  </xs:restriction>
-</xs:simpleType>
-
-<xs:element name="Dsd">
-  <xs:complexType>
+  <!-- include the schema definition for the standard Earth Explorer types -->
+  <xs:include schemaLocation="EE_DataTypes.xsd"/>
+  
+  <!-- the byteorder is fixed to "3210" for the Earth Explorer format -->
+  <xs:simpleType name="ByteOrderType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="3210"/>
+      <xs:whiteSpace value="collapse"/>
+    </xs:restriction>
+  </xs:simpleType>
+  
+  <!-- the DS_type may be one of M/A/G/R -->
+  <xs:simpleType name="DsType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="M|A|G|R"/>
+      <xs:whiteSpace value="collapse"/>
+    </xs:restriction>
+  </xs:simpleType>
+  
+  <xs:complexType name="DsdType">
     <xs:sequence>
-      <xs:element name="Ds_Name"    type="ee:String"       />
-      <xs:element name="Ds_Type"    type="ee:Enum"         />
-      <xs:element name="Filename"   type="ee:StringOrEmpty"/>
-      <xs:element name="Ds_Offset"  type="ee:IntAd"        />
-      <xs:element name="Ds_Size"    type="ee:IntAl"        />
-      <xs:element name="Num_Dsr"    type="ee:IntAl"        />
-      <xs:element name="Dsr_Size"   type="ee:IntAl"        />
-      <xs:element name="Byte_Order" type="dsd:ByteOrderType"/>
-      <xs:element name="Spare_1"    type="ee:Spare"        />
+      <xs:element name="Ds_Name"    type="String"        />
+      <xs:element name="Ds_Type"    type="DsType"        />
+      <xs:element name="Filename"   type="StringOrEmpty" />
+      <xs:element name="Ds_Offset"  type="IntAd"         />
+      <xs:element name="Ds_Size"    type="IntAl"         />
+      <xs:element name="Num_Dsr"    type="IntAl"         />
+      <xs:element name="Dsr_Size"   type="IntAl"         />
+      <xs:element name="Byte_Order" type="ByteOrderType" />
+      <xs:element name="Spare_1"    type="Spare"         />
     </xs:sequence>
   </xs:complexType>
-</xs:element>
+
+  <xs:element name="Dsd" type="DsdType"/>
 
 </xs:schema>

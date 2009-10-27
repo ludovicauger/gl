@@ -5,9 +5,6 @@
  
  the optional [options] may be:
     [-b/--binary    ]
-    [-i1/--ifort1   ]
-    [-i2/--ifort2   ]
-    [-n1/--necsx1   ]
     [-v/--verbose   ]
     [-h/--help      ]
  

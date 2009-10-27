@@ -3,8 +3,8 @@ SUBROUTINE CVA1
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMVAR   , ONLY : LAVCGL   ,L3DFGAT
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LOBS     ,NPRINTLEV, &
+USE YOMVAR   , ONLY : LAVCGL   ,L3DFGAT, LFCOBS
+USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LOBS , &
  & LOBSREF    
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,LRFILAF
@@ -16,7 +16,7 @@ USE YOPHNC   , ONLY : LETRAJP  ,LERADSW2 ,LENCLD2
 USE YOMVRTL  , ONLY : L131TL   ,LDRYTL
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
  & LHMTO    ,LNEBCO   ,LRAY     ,LSFHYD  ,&
- & LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP   
+ & LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP
 USE YOMPHY0  , ONLY : ECMNP    ,GWDCD    ,GWDSE
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
@@ -104,6 +104,7 @@ USE YOM_YGFL , ONLY : YA, YL, YI
 !        M.Janiskova : 14-Dec-2005 - Set cloud related perturbations to zero 
 !        C. Fischer  : 24-Nov-2005 - Do not DEACT_CLOUD_GFL if 3DVAR FGAT for ARP/ALD
 !        F. Bouyssel : 30-10-06 - changed set-up of MF simplified physics for GWD
+!        Y.Tremolet  : 17-Feb-2009 - Call SUVAZX inside SU1YOM
 !        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !     ------------------------------------------------------------------
 
@@ -120,10 +121,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "su1yom.intfb.h"
 #include "suaersn.intfb.h"
 #include "suclopn.intfb.h"
+#include "spnorm.intfb.h"
 #include "sucos.intfb.h"
 #include "suobs.intfb.h"
 #include "suswn.intfb.h"
-#include "suvazx.intfb.h"
+#include "cfcsens2obs.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CVA1',0,ZHOOK_HANDLE)
@@ -156,7 +158,7 @@ IF (LOBS) CALL SUOBS
 WRITE(NULOUT,*) '--- Variational job : setup initial fields ',&
  & '----------------------------'  
 
-CALL SU1YOM  ! Does not call SUVAZX for ECMWF
+CALL SU1YOM
 
 !     ------------------------------------------------------------------
 
@@ -260,14 +262,6 @@ IF(NCONF == 131) THEN
     GFL(:,:,YI%MP,:) = 0.0_JPRB
   ENDIF
 
-  IF(LECMWF)THEN
-    CALL SUVAZX
-    IF (NPRINTLEV >=2) THEN
-      WRITE(NULOUT,*) ' CVA1: SUVAZX called '
-      CALL FLUSH(NULOUT)
-    ENDIF
-  ENDIF
-
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -275,10 +269,14 @@ ENDIF
 !      5.  Do the job
 !          ----------
 
+WRITE(NULOUT,*) '--- CVA1 call cfcsens2obs 0.0-------------------'
+call spnorm(0)
 IF (LAVCGL) THEN
   CALL FORECAST_ERROR
 ELSEIF (LROKF) THEN
   CALL ROKFCOVAR
+ELSEIF (LFCOBS) THEN
+  CALL CFCSENS2OBS
 ELSE
   CALL CVA2
 ENDIF

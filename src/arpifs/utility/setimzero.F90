@@ -58,7 +58,7 @@ IF ((MYSETW==NPROCM(0)).AND.(.NOT.LELAM)) THEN   ! IFS imaginary coeffs
   ENDIF
 
   IF (ydcv%nmoderr>0) THEN
-    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
     icomp=0
     DO jcomp=1,ydcv%nmoderr
       DO jf=1,ylsp%ns2d
@@ -110,7 +110,7 @@ ELSEIF ((MYSETW==NPROCM(0)).AND.(LELAM)) THEN   ! Aladin imaginary coeffs m=0
   ENDIF
 
   IF (ydcv%nmoderr>0) THEN
-    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
     DO jf=1,ylsp%ns2d
       ii=(jf-1)*ylsp%nspec2
       DO jn=0,ylsp%NSMAX
@@ -165,7 +165,7 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
   ENDIF
 
   IF (ydcv%nmoderr>0) THEN
-    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
+    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
     DO jf=1,ylsp%ns2d
       ii=(jf-1)*ylsp%nspec2
       DO jm=1,ylsp%NUMP

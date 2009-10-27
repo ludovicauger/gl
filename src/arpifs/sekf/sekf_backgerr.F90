@@ -59,6 +59,7 @@ USE YOMSEKF   ,ONLY : NREF_GP, NREF_BLOCK
 
 !     Modifications.
 !     --------------
+!        2009-02-10 P. de Rosnay ECMWF coding standard
 
 !     ------------------------------------------------------------------
 #endif
@@ -77,7 +78,7 @@ REAL(KIND=JPRB), INTENT(IN)    ::  PVARGT(KVAR,KVAR)
 REAL(KIND=JPRB), INTENT(INOUT) ::  PCANER(KVAR,KVAR)
 
 INTEGER(KIND=JPIM)  ::  J1, J2, J3
-REAL(KIND=JPRB)     ::  ZDIFT, ZDIF0
+REAL(KIND=JPRB)     ::  ZDIFT, ZDIF0, ZEPS
 REAL(KIND=JPRB)     ::  ZMMAT(KVAR,KVAR)
 REAL(KIND=JPRB)     ::  ZQMAT(KVAR,KVAR)
 REAL(KIND=JPRB)     ::  ZIMAT(KVAR,KVAR)
@@ -87,18 +88,20 @@ REAL(KIND=JPRB)     ::  ZCANER(KVAR,KVAR)
 
 IF (LHOOK) CALL DR_HOOK('SEKF_BACKGERR',0,ZHOOK_HANDLE)
 
+ZEPS=100._JPRB*tiny(1._JPRB)
+
 !*    1.0 Set up state transition matrix M
 !     ------------------------------------
 
 DO J1 = 1, KVAR
-  ZDIFT = 0.
+  ZDIFT = 0.0_JPRB
   ZDIF0 = PVARG(J1)-PVARB(J1)
   DO J2 = 1, KVAR 
     ZDIFT = PVARGT(J1,J2)-PVARBT(J2)
-    IF (ABS(ZDIF0) > 1.E-14) THEN
+    IF (ABS(ZDIF0) > ZEPS) THEN
       ZMMAT(J1,J2) = ZDIFT / ZDIF0
     ELSE
-      ZMMAT(J1,J2) = 0.
+      ZMMAT(J1,J2) = 0.0_JPRB
     ENDIF
   ENDDO
 ENDDO
@@ -114,7 +117,7 @@ ENDIF
 !*    2.0 Set up model (diagonal) error matrix Q
 !     ------------------------------------------
 
-ZQMAT(:,:) = 0.00
+ZQMAT(:,:) = 0.0_JPRB
 DO J1 = 1, KVAR
   ZQMAT(J1,J1) = PBERR(J1)**2.
 ENDDO
@@ -126,7 +129,7 @@ ENDDO
 !*    3.1 M * A
 !     ---------
 
-ZIMAT(:,:) = 0.00
+ZIMAT(:,:) = 0.0_JPRB
 DO J1 = 1, KVAR
   DO J2 = 1, KVAR
     DO J3 = 1, KVAR
@@ -138,7 +141,7 @@ ENDDO
 !*    3.2 (M * A) * Mt
 !     ----------------
 
-ZCANER(:,:) = 0.00
+ZCANER(:,:) = 0.0_JPRB
 DO J1 = 1, KVAR
   DO J2 = 1, KVAR
     DO J3 = 1, KVAR

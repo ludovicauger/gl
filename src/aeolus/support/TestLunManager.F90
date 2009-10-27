@@ -5,6 +5,8 @@ PROGRAM TestLunManager
   !   12-May-2006 D. Tan      Null use of ParKind1 module
   !   21-Mar-2007 J. de Kloe  Added test call to inspect_luns_at_program_end
   !   19-Apr-2007 J. de Kloe  Updated to new range of valid unit numbers
+  !   03-Oct-2008 J. de Kloe  removed testing for unit -1 since that one
+  !                           gave inpredictable results for ifort
   !
   !---------------------------------------------------
   !  ! normal use of the lun_manager module would be:
@@ -52,6 +54,12 @@ PROGRAM TestLunManager
   CALL disable_lun(31)
 
   test_unit2 = get_lun()
+  if (test_unit2 .lt. 0) then
+     print *,"ERROR: get_lun() returned with negative unit number: "
+     print *,"test_unit2=",test_unit2
+     stop 1
+  end if
+
   in_use = inquire_lun_in_use(test_unit2)
   print *,"unit: ",test_unit2," is used?: ",in_use
   open(unit=test_unit2, file="TestLunManager.F90",status="old",&
@@ -66,6 +74,11 @@ PROGRAM TestLunManager
 
   CALL free_lun(test_unit1)
   test_unit1 = get_lun()
+  if (test_unit1 .lt. 0) then
+     print *,"ERROR: get_lun() returned with negative unit number: "
+     print *,"test_unit1=",test_unit1
+     stop 1
+  end if
 
   CALL print_used_lun
 !  CALL print_disabled_lun
@@ -79,9 +92,20 @@ PROGRAM TestLunManager
 !  CALL print_used_lun
 
   test_unit1 = get_lun()
+  if (test_unit1 .lt. 0) then
+     print *,"ERROR: get_lun() returned with negative unit number: "
+     print *,"test_unit1=",test_unit1
+     stop 1
+  end if
   open(unit=test_unit2, file="TestLunManager.F90",status="old",&
        action="read",err=99)
+
   test_unit2 = get_lun()
+  if (test_unit2 .lt. 0) then
+     print *,"ERROR: get_lun() returned with negative unit number: "
+     print *,"test_unit2=",test_unit2
+     stop 1
+  end if
   open(unit=test_unit2, file="dummy.txt",status="replace",&
        action="write",err=99)
 

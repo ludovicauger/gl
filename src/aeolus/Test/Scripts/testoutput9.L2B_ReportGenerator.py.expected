@@ -1,0 +1,11 @@
+Current settings for the ReportGenerator:
+ProductDir                =  ./
+LogFile                   =  testlog2b_IFS.log
+ListDir                   =  ./
+ProductListFileName       =  ./IFS_Test.LIST
+ProductReportFileName     =  ./AE_RPRO_ALD_REP_2B_20081002T000002_20081002T000040_0001.EEF
+ProductReportFileBaseName =  AE_RPRO_ALD_REP_2B_20081002T000002_20081002T000040_0001
+L2AorL2BorL2C             =  L2B
+parsed:    5 lines
+discarded: 11 lines
+done

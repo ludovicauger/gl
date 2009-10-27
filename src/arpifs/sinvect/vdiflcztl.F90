@@ -1,7 +1,7 @@
 !-----------------------------------------------------------------------
 SUBROUTINE VDIFLCZTL (KIDIA, KFDIA, KLON, KLEV,&
  & PTSTEP,&
- & PITM,&
+ & PLSM,&
  ! TIME 5 VARIABLES:
  & PAPHI5,&
  & PAPHIF5, PCP5, PR5, PRDELP5,&
@@ -57,7 +57,7 @@ SUBROUTINE VDIFLCZTL (KIDIA, KFDIA, KLON, KLEV,&
 !     PRDELP        INVERSE OF PDELP (LAYER THICKNESS IN PRESSURE UNITS)
 !     PCP           SPECIFIC HEAT AT CONSTANT PRESSURE FOR AIR (Cpd(1-q)+Cpv*q)
 !     PR            GAS CONSTANT FOR AIR (Rd(1-q)+Rv*q)
-!     PITM          LAND/SEA MASK
+!     PLSM          LAND/SEA MASK
 
 !     LOCAL VARIABLES (REAL):
 
@@ -134,7 +134,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI5(KLON,0:KLEV) 
 REAL(KIND=JPRB)                  :: PAPHIF5(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PCP5(KLON,KLEV) ! Argument NOT used
@@ -184,7 +184,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 
-#include "tridia.intfb.h"
+#include "tridia.h"
 #include "abor1.intfb.h"
 
 !     -----------------------------------------------------------------
@@ -337,7 +337,7 @@ IF(LVDFLC) THEN
 
 !     COMPUTE THE REFERENCE VALUE FOR USTAR
 
-      ZUSTAR=PITM(JLON)*USTARL+(1.0_JPRB-PITM(JLON))*USTARS
+      ZUSTAR=PLSM(JLON)*USTARL+(1.0_JPRB-PLSM(JLON))*USTARS
 
       IF(.NOT.LKEXP) THEN
 
@@ -416,8 +416,8 @@ IF(LSDRLC) THEN
 
 !     SURFACE DRAG WITH CONSTANT COEFFICIENT
 
-    ZUSTAR=PITM(JLON)*USTARL+(1.0_JPRB-PITM(JLON))*USTARS
-    ZZ0=PITM(JLON)*ALANDZ0+(1.0_JPRB-PITM(JLON))*ASEAZ0
+    ZUSTAR=PLSM(JLON)*USTARL+(1.0_JPRB-PLSM(JLON))*USTARS
+    ZZ0=PLSM(JLON)*ALANDZ0+(1.0_JPRB-PLSM(JLON))*ASEAZ0
     ZRZ0 = 1.0_JPRB/ZZ0
     ZL=RKAP*ZZLEVF(JLON,KLEV)/LOG(1.0_JPRB+ZZLEVF(JLON,KLEV)*ZRZ0)
     ZRDELZF  = 1.0_JPRB/ZZLEVF(JLON,KLEV)

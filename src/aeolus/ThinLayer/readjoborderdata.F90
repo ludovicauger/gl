@@ -19,7 +19,7 @@ module ReadJobOrderData
   !                            ThinLayer emulator
   !     18-Oct-2007 J. de Kloe added a nullify statement
   !     13-Nov-2007 J. de Kloe added a remark on the checking of xmlns
-  !
+  !     01-Oct-2008 J. de Kloe remove a no longer used workaround
   !  #]
   !  #[ Modules used:
 
@@ -44,14 +44,13 @@ module ReadJobOrderData
 contains
   !-------------------------------------------------
   subroutine ReadJobOrderFile(JobOrderData,filename_JobOrder,&
-                              Task_Number, error_flag, workaround)
+                              Task_Number, error_flag)
     !  #[
 
     TYPE(JobOrderData_type), intent(out) :: JobOrderData
     character(len=*),        intent(in)  :: filename_JobOrder
     integer,                 intent(out) :: Task_Number
     integer,                 intent(out) :: error_flag
-    logical, optional,       intent(in)  :: workaround
 
     ! local variables
     TYPE(xml_node_type), pointer :: xml_tree
@@ -118,7 +117,7 @@ contains
     ! copy and check xml items
 
     call Get_JobOrderData_from_xml(xml_tree, JobOrderData, Task_Number, &
-                                   error_flag, workaround)
+                                   error_flag)
     IF (error_flag .ne. no_error) return
 
     ! cleaning up

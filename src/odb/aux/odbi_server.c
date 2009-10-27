@@ -27,6 +27,9 @@ typedef struct _askodb_t {
   char *exe;
   char *clihost;
   char *cliaddr;
+  char *binary;
+  char *ncpus;
+  char *outfil;
   int byteswap;
   int start_row;
   int maxrows;
@@ -37,7 +40,6 @@ typedef struct _askodb_t {
   int io_method;
   int keep;
   int data_only;
-  int binary;
   int bufsize;
   int timeout;
   int version;
@@ -61,6 +63,7 @@ init_askodb_t(askodb_t *in)
   if (!in->exe)          in->exe          = STRDUP("");
   if (!in->clihost)      in->clihost      = STRDUP("");
   if (!in->cliaddr)      in->cliaddr      = STRDUP("");
+  if (!in->ncpus)        in->ncpus        = STRDUP("1");
   return in;
 }
 
@@ -83,6 +86,9 @@ create_askodb_t(const askodb_t *in)
   if (in->exe)          out->exe          = STRDUP(in->exe);
   if (in->clihost)      out->clihost      = STRDUP(in->clihost);
   if (in->cliaddr)      out->cliaddr      = STRDUP(in->cliaddr);
+  if (in->binary)       out->binary       = STRDUP(in->binary);
+  if (in->ncpus)        out->ncpus        = STRDUP(in->ncpus);
+  if (in->outfil)       out->outfil       = STRDUP(in->outfil);
   return out;
 }
 
@@ -103,6 +109,9 @@ free_askodb_t(askodb_t *in, int free_all)
     if ((free_all && in->exe)          || STRLEN(in->exe) == 0)          FREE(in->exe);
     if ((free_all && in->clihost)      || STRLEN(in->clihost) == 0)      FREE(in->clihost);
     if ((free_all && in->cliaddr)      || STRLEN(in->cliaddr) == 0)      FREE(in->cliaddr);
+    if ((free_all && in->binary)       || STRLEN(in->binary) == 0)       FREE(in->binary);
+    if ((free_all && in->ncpus)        || STRLEN(in->ncpus) == 0)        FREE(in->ncpus);
+    if ((free_all && in->outfil)       || STRLEN(in->outfil) == 0)       FREE(in->outfil);
     if (free_all) FREE(in);
   }
 }
@@ -170,6 +179,9 @@ vparam(const askodb_t *ask, char *fmt, va_list ap)
 	else if (strcaseequ(lhs,"exe"))          a->exe          = STRDUP(rhs);
 	else if (strcaseequ(lhs,"clihost"))      a->clihost      = STRDUP(rhs);
 	else if (strcaseequ(lhs,"cliaddr"))      a->cliaddr      = STRDUP(rhs);
+	else if (strcaseequ(lhs,"binary"))       a->binary       = STRDUP(rhs);
+	else if (strcaseequ(lhs,"ncpus"))        a->ncpus        = STRDUP(rhs);
+	else if (strcaseequ(lhs,"outfil"))       a->outfil       = STRDUP(rhs);
 	else if (strcaseequ(lhs,"start_row"))    a->start_row    = atoi(rhs);
 	else if (strcaseequ(lhs,"maxrows"))      a->maxrows      = atoi(rhs);
 	else if (strcaseequ(lhs,"silent"))       a->silent       = atoi(rhs);
@@ -180,7 +192,6 @@ vparam(const askodb_t *ask, char *fmt, va_list ap)
 	else if (strcaseequ(lhs,"iomethod"))     a->io_method    = atoi(rhs);
 	else if (strcaseequ(lhs,"keep"))         a->keep         = atoi(rhs);
 	else if (strcaseequ(lhs,"data_only"))    a->data_only    = atoi(rhs);
-	else if (strcaseequ(lhs,"binary"))       a->binary       = atoi(rhs);
 	else if (strcaseequ(lhs,"bufsize"))      a->bufsize      = atoi(rhs);
 	else if (strcaseequ(lhs,"timeout"))      a->timeout      = atoi(rhs);
 	else if (strcaseequ(lhs,"version"))      a->version      = atoi(rhs);
@@ -194,7 +205,6 @@ vparam(const askodb_t *ask, char *fmt, va_list ap)
 	  else if (strcaseequ(lhs,"clean"))        a->clean     = 1;
 	  else if (strcaseequ(lhs,"keep"))         a->keep      = 1;
 	  else if (strcaseequ(lhs,"data_only"))    a->data_only = 1;
-	  else if (strcaseequ(lhs,"binary"))       a->binary    = 1;
 	  else if (strcaseequ(lhs,"odbsql"))       a->odbsql    = 1;
 	}
 	else {
@@ -204,7 +214,6 @@ vparam(const askodb_t *ask, char *fmt, va_list ap)
 	  else if (strcaseequ(lhs,"noclean"))      a->clean     = 0;
 	  else if (strcaseequ(lhs,"nokeep"))       a->keep      = 0;
 	  else if (strcaseequ(lhs,"nodata_only"))  a->data_only = 0;
-	  else if (strcaseequ(lhs,"nobinary"))     a->binary    = 0;
 	  else if (strcaseequ(lhs,"noodbsql"))     a->odbsql    = 0;
 	}
       }
@@ -251,20 +260,22 @@ run_askodb(const askodb_t *ask, int rawform, int dorun,
   if (a) {
     /* run askodb with the requested parameters */
     
-    const char *askodb_cmd = "$ODB_BINPATH/askodb";
+    const char *askodb_cmd = "$ODB_BINPATH/askodb -C";
     char *cmd = NULL;
     int n, pipefd, len = STRLEN(askodb_cmd);
     FILE *fp;
     int istat = 0;
     free_askodb_t(a,0); /* Release char strings with STRLEN == 0 */
-    if (a->binary) len += STRLEN(" -b");
+    if (a->ncpus) len += STRLEN(" -# ") + STRLEN(a->ncpus);
+    if (a->binary) len += STRLEN(" -b ") + STRLEN(a->binary);
+    if (a->outfil) len += STRLEN(" -O ") + STRLEN(a->outfil);
     if (a->clean) len += STRLEN(" -c");
     if (a->data_only) len += STRLEN(" -D");
     if (a->keep) len += STRLEN(" -k");
     if (!verbose || a->silent) len += STRLEN(" -s");
     if (verbose && a->verbose) len += STRLEN(" -v");
     if (a->io_method > 0 && a->io_method != 5) len += STRLEN(" -5");
-    if (a->datapath) len += STRLEN(" -i ") + STRLEN(a->datapath);
+    if (a->datapath) len += STRLEN(" -i ") + STRLEN(a->datapath) + 2;
     if (a->workdir) len += STRLEN(" -o ") + STRLEN(a->workdir);
     if (a->exe) len += STRLEN(" -x ") + STRLEN(a->exe);
     if (a->user) len += STRLEN(" -u ") + STRLEN(a->user);
@@ -282,7 +293,14 @@ run_askodb(const askodb_t *ask, int rawform, int dorun,
 
     ALLOC(cmd,len);
     strcpy(cmd,askodb_cmd);
-    if (a->binary) strcat(cmd," -b");
+    if (a->binary) {
+      strcat(cmd," -b ");
+      strcat(cmd,a->binary);
+    }
+    if (a->outfil) {
+      strcat(cmd," -O ");
+      strcat(cmd,a->outfil);
+    }
     if (a->clean) strcat(cmd," -c");
     if (a->data_only) strcat(cmd," -D");
     if (a->keep) strcat(cmd," -k");
@@ -290,8 +308,9 @@ run_askodb(const askodb_t *ask, int rawform, int dorun,
     if (verbose && a->verbose) strcat(cmd," -v");
     if (a->io_method > 0 && a->io_method != 5) strcat(cmd," -5");
     if (a->datapath) {
-      strcat(cmd," -i ");
+      strcat(cmd," -i '");
       strcat(cmd,a->datapath);
+      strcat(cmd,"'");
     }
     if (a->workdir) {
       strcat(cmd," -o ");
@@ -362,9 +381,11 @@ run_askodb(const askodb_t *ask, int rawform, int dorun,
     pipefd = fileno(fp);
     if (verbose) fprintf(stderr,"%s: pipe fp=0x%x, fd=%d\n",Server,fp,pipefd);
     if (fp) {
+      int errno_save = 0;
       char buf[ODBCS_MAXLINE];
       int first_time = 1;
-      while ( (n = Readn_timeo(pipefd, buf, ODBCS_MAXLINE, timeout)) > 0) {
+      errno = 0;
+      while ( (n = Readn_timeo(pipefd, buf, sizeof(buf), timeout)) > 0) {
 	if (!rawform || first_time) {
 	  Writen(sockfd, &n, sizeof(n));
 	  if (verbose) fprintf(stderr,"%s: written %slength = %d\n",
@@ -372,16 +393,26 @@ run_askodb(const askodb_t *ask, int rawform, int dorun,
 	}
 	first_time = 0;
 	Writen(sockfd, buf, n);
-	if (verbose) fprintf(stderr,"%s: echoed from pipe, %d bytes\n",Server,n);
+	if (verbose) {
+	  fprintf(stderr,"%s: echoed from pipe to client: %d bytes\n",Server,n);
+	  fflush(stderr);
+	}
       }
       if (verbose) fprintf(stderr,"%s: Last n = %d\n",Server,n);
+      if (n == 0) errno = 0;
       istat = pclose(fp);
-      if (verbose) fprintf(stderr,"%s: pclose status = %d\n",Server,istat);
-      if (istat != 0) {
-	fprintf(stdout,
-		"%s : status = %d : Unidentified error(s) in \"%s\"\n",
-		odb_resource_stamp_(Server),istat,cmd);
-	fflush(stdout);
+      errno_save = errno;
+      if (verbose) fprintf(stderr,"%s: pclose status = %d, errno = %d\n",Server,istat,errno_save);
+      if (istat != 0 && errno_save == 0) istat = 0; /* Since nothing bad, I presume */
+      if (istat != 0 || errno_save != 0) {
+	FILE *errout = (istat != 0) ? stdout : stderr;
+	char *errmsg = strerror(errno_save);
+	fprintf(errout,
+		"%s : status = %d [errno=%d: %s] : %s error(s) in \"%s\"\n",
+		odb_resource_stamp_(Server),istat,errno_save,errmsg,
+		(istat != 0) ? "Unidentified" : "Watch these",
+		cmd);
+	fflush(errout);
       }
     }
     else { /* failed to popen() altogether */
@@ -420,8 +451,8 @@ read_str(const char *what, int sockfd, int timeout, int verbose, int byteswap)
   if (nbytes != n)
     err_sys("read_str(%s;%s): unable to read info from client (expected %d, got %d bytes)",
 	    Server, what, n, nbytes);
-  if (verbose) fprintf(stderr,"%s;%s: obtained info from client, %d bytes\n",Server,what,n);
   buf[n] = '\0';
+  if (verbose) fprintf(stderr,"%s;%s: obtained info from client, %d bytes : %s\n",Server,what,n,buf);
   return buf;
 }
 
@@ -429,12 +460,14 @@ read_str(const char *what, int sockfd, int timeout, int verbose, int byteswap)
 PUBLIC int
 odbi_server(int sockfd, int timeout, int verbose)
 {
+  int rc = 0;
   ssize_t    n;
   const unsigned int expected_magic_word = ODBI;
   unsigned int magic_word;
   askodb_t *a = NULL;
   int array[ODBCS_INFO];
   int connect_count = 0;
+  int server_version = 0;
 
   memset(array,0,sizeof(array));
 
@@ -446,8 +479,9 @@ odbi_server(int sockfd, int timeout, int verbose)
   a->silent = verbose ? 0 : 1;
   a->verbose = verbose;
   a->timeout = timeout;
-  a->version = 0;
-  a->odbsql= 1; /* By default *do use* fast odbsql -approach (no compilations) */
+  (void) codb_versions_(NULL, NULL, &server_version, NULL);
+  a->version = server_version;
+  a->odbsql = 1; /* By default *do use* the fast odbsql -approach (no compilations) */
 
   Signal(SIGCHLD,SIG_DFL);
   /* Signal(SIGCHLD,sig_chld); */
@@ -467,6 +501,7 @@ odbi_server(int sockfd, int timeout, int verbose)
   array[0] = expected_magic_word;
   array[1] = timeout;
   array[2] = verbose;
+  array[3] = server_version;
 
   Writen(sockfd, array, sizeof(array));
 
@@ -474,7 +509,6 @@ odbi_server(int sockfd, int timeout, int verbose)
     const int one = 1;
     const int two = 2;
     const int three = 3;
-    const int narray = ODBCS_INFO;
     int limits[3];
     int nbytes, tag = -1;
     double value;
@@ -507,11 +541,11 @@ odbi_server(int sockfd, int timeout, int verbose)
 
       fprintf(stdout,
 	      "%s : Connect user=%s@%s;ip_addr=%s;pw=%s;db=%s;mode=%s;datapath=%s;"
-	      "workdir=%s;poolmask=%s;exe=%s;version=%d;odbsql=%d;\n",
+	      "workdir=%s;poolmask=%s;exe=%s;version=%d;odbsql=%d;timeout=%d\n",
 	      odb_resource_stamp_(Server),
 	      a->user, a->clihost, a->cliaddr,
 	      a->password, a->dbname, a->mode, a->datapath, a->workdir,
-	      a->poolmask, a->exe, a->version, a->odbsql);
+	      a->poolmask, a->exe, a->version, a->odbsql, a->timeout);
       fflush(stdout);
 
       /* server imposed restrictions for defaults */
@@ -547,6 +581,7 @@ odbi_server(int sockfd, int timeout, int verbose)
 		 "maxrows=0; nometadata");
       break;
 
+    case ODBCS_TAG_FETCHFILE:
     case ODBCS_TAG_EXECUTE_QUERY:
       nbytes = Readn_timeo(sockfd, limits, sizeof(limits), timeout);
       if (nbytes != sizeof(limits))
@@ -561,10 +596,29 @@ odbi_server(int sockfd, int timeout, int verbose)
       if (verbose)
 	fprintf(stderr,"%s: limits are now as follows: start_row=%d, maxrows=%d, bufsize=%d\n",
 		Server, a->start_row, a->maxrows, a->bufsize);
+	
+      if (tag == ODBCS_TAG_FETCHFILE) {
 
-      run_askodb(a, 1, 1,
-		 sockfd,timeout,verbose,
-		 "nometadata; data_only; binary");
+	FREE(a->outfil);
+	a->outfil = read_str("outfil",sockfd,timeout,verbose,a->byteswap);
+	FREE(a->binary);
+	a->binary = read_str("binary",sockfd,timeout,verbose,a->byteswap);
+	
+	if (verbose)
+	  fprintf(stderr,"%s: Fetching file='%s', format='%s'\n",
+		  Server, a->outfil, a->binary);
+	
+	run_askodb(a, 1, 1,
+		   sockfd,timeout,verbose,
+		   "nometadata; data_only;");
+
+      } 
+      else if (tag == ODBCS_TAG_EXECUTE_QUERY) {
+	run_askodb(a, 1, 1,
+		   sockfd,timeout,verbose,
+		   "nometadata; data_only; binary=%s",
+		   a->binary ? a->binary : "binary");
+      }
       break;
 
     case ODBCS_TAG_BIND_PARAM:
@@ -589,24 +643,61 @@ odbi_server(int sockfd, int timeout, int verbose)
     case ODBCS_TAG_BYEBYE:
       fprintf(stdout,
 	      "%s : Bye,bye user=%s@%s;ip_addr=%s;pw=%s;db=%s;mode=%s;datapath=%s;"
-	      "workdir=%s;poolmask=%s;exe=%s;version=%d;odbsql=%d;\n",
+	      "workdir=%s;poolmask=%s;exe=%s;version=%d;odbsql=%d;timeout=%d\n",
 	      odb_resource_stamp_(Server),
 	      a->user, a->clihost, a->cliaddr,
 	      a->password, a->dbname, a->mode, a->datapath, a->workdir,
-	      a->poolmask, a->exe, a->version, a->odbsql);
+	      a->poolmask, a->exe, a->version, a->odbsql, a->timeout);
       fflush(stdout);
       /* Finished */
       goto finish;
 
+    case ODBCS_TAG_TIMEOUT:
+      {
+	int new_timeout = timeout;
+	nbytes = Readn_timeo(sockfd, &new_timeout, sizeof(new_timeout), timeout);
+	if (nbytes != sizeof(new_timeout))
+	  err_sys("odbi_server(%s): unable to read new timeout value (expected %d, got %d bytes)",
+		  Server, sizeof(new_timeout), nbytes);
+	if (a->byteswap) swap4bytes_(&new_timeout, &one);
+	if (new_timeout > 0) {
+	  int old_timeout = timeout;
+	  a->timeout = timeout = new_timeout;
+	  if (verbose)
+	    fprintf(stderr,"%s: new timeout is now %d secs (was %d)\n",
+		    Server, a->timeout, old_timeout);
+	}
+      }
+      break;
+
+    case ODBCS_TAG_VERBOSE:
+      {
+	int new_verbose = verbose;
+	nbytes = Readn_timeo(sockfd, &new_verbose, sizeof(new_verbose), timeout);
+	if (nbytes != sizeof(new_verbose))
+	  err_sys("odbi_server(%s): unable to read new verbose value (expected %d, got %d bytes)",
+		  Server, sizeof(new_verbose), nbytes);
+	if (a->byteswap) swap4bytes_(&new_verbose, &one);
+	if (new_verbose == 0 || new_verbose == 1) {
+	  int old_verbose = verbose;
+	  a->verbose = verbose = new_verbose;
+	  a->silent = verbose ? 0 : 1;
+	  if (verbose || old_verbose)
+	    fprintf(stderr,"%s: verbose is now turned %s\n",
+		    Server, a->verbose ? "ON" : "OFF");
+	}
+      }
+      break;
+
     default:
       fprintf(stderr,"%s: Unrecognized tag '%d'\n", Server, tag);
-      return 1;
-      break;
-    }
-  }
+      rc = 1;
+      goto finish;
+    } /* switch (tag) */
+  } /* for ( ; ; ) */
 
  finish:
-  return 0;
+  return rc;
 }
 
 #else

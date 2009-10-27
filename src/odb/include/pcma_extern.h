@@ -72,6 +72,11 @@ pcma(        FILE *fp_in,
               int *bytes_out);
 
 
+extern void *
+PackDoubles(const double v[],
+	    const int nv,
+	    int *nbytes);
+
 /* CMA-unpacking */
 
 extern int
@@ -108,6 +113,12 @@ upcmaTOcma(const          int *can_swp_data,
                        double  cma[],
                     const int *lencma,
                           int *retcode);
+
+extern double *
+UnPackDoubles(const void *pk,
+	      const int nbytes,
+	      int *nv);
+
 
 /* Fortran callable routines */
 

@@ -1,75 +1,135 @@
 PROGRAM BLEND
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMRIP   , ONLY : RTIMST
-USE YOMCST   , ONLY : RDAY
-USE YOMLUN    ,ONLY : NULOUT, NULNAM
+! Purpose :
+! -------
+!   *BLEND*  - program for blending two aladin files
 
-!**** *BLEND*  - program for blending two aladin files
-! before running this program copy fnam1 onto fname3!
+! Interface :
+! ---------
+!        *MAIN PROGRAM* *BLEND*
+
+! Externals :
+! ---------
+!   FALIMU
+!   FAITOU
+!   FADIES
+!   FANDAR
+!   FACILE
+!   FAIENC
+!   FAIRME
+!   ECHIEN 
+!   UPDCAL
+!   ABOR1
+!   POSNAM
+!   ELLIPS
+
+! Method :
+! ------
+! Before running this program copy fnam1 onto fname3!
 ! On output fname3 will contain the linear combination fnam1+z_nsign*fnam2
 ! for all 3D model fields (spectral and gridpoint) and surface pressure
 
-!**   Interface.
-!     ----------
-!        *MAIN PROGRAM* *BLEND*
+! Reference :
+! ---------
 
-!     Externals.  FAITOU,FADIES,UPDCAL,SUCST,ECHIEN,FANDAR,FACILE,FAIENC,FAIRME
-!     ----------
+! Author :
+! ------
+!   ??-??-2000 LACE Team  *Aladin Project*
 
-!     Original: LACE Team  *Aladin Project*
+! Modifications :
+! -------------
+!     C. Fischer 29-Apr-2005 - include Lopez microphysics fields
+!     O. Spaniel 04-Nov-2007 - removing of severe breaks of coding norms 
+!     R. El Khatib 17-Jun-2009 Replace parameters by allocatable arrays + cleanings
+! End Modifications
+!-----------------------------------------------------------------------------
 
-!     Modifications.
-!     --------------
-!     2000-??-??: Original
-!     2005-04-29: C. Fischer - include Lopez microphysics fields
-!     2007-Nov-04 O.Spaniel - removing of severe breaks of coding norms 
-!     ------------------------------------------------------------------
+USE PARKIND1   , ONLY : JPIM     ,JPRB
+USE YOMHOOK    , ONLY : LHOOK    ,DR_HOOK
+USE YOMCST     , ONLY : RDAY     ,RPI      ,RA
 
 IMPLICIT NONE
 
-CHARACTER(len=14)         ::   CL_FNAME1,CL_FNAME2,CL_FNAME3
 
-INTEGER(KIND=JPIM), PARAMETER      ::   JPMXSPEC2=400000
-INTEGER(KIND=JPIM), PARAMETER      ::   JPMXGPTOT=400000
-INTEGER(KIND=JPIM), PARAMETER      ::   JPMXLEV=200
-INTEGER(KIND=JPIM)                 ::   IDATEF1(11),IDATEF2(11),IDATEF3(11),ILMO(12)
-INTEGER(KIND=JPIM)                 ::   INLOPA(322),INOZPA(322)
-INTEGER(KIND=JPIM)                 ::   ISSSS,IUSSSS,ISHOUR,ISDAY,INC,IUDATE
-INTEGER(KIND=JPIM)                 ::   IDATEF(11)
-INTEGER(KIND=JPIM)                 ::   IA,IM,ID,IH,j
-INTEGER(KIND=JPIM)                 ::   IREP,INMAX
-INTEGER(KIND=JPIM)                 ::   INLATI, INXLON, INIVER,ITRONC,jlev,ITYPTR
+INTEGER(KIND=JPIM), PARAMETER :: JPFILES=3      ! Number of FA files to read
+INTEGER(KIND=JPIM), PARAMETER :: JPLENFNAME=14  ! Max.length of a FA filename
+INTEGER(KIND=JPIM), PARAMETER :: JPLENFRAME=16  ! length of a FA file frame
+INTEGER(KIND=JPIM), PARAMETER :: JPULOUT=6      ! Output logical unit number
+INTEGER(KIND=JPIM), PARAMETER :: JPULNAM=4      ! Namelist logical unit number
 
-REAL(KIND=JPRB)                    ::   zsinla(322)
-REAL(KIND=JPRB)                    ::   ZPEPS
-REAL(KIND=JPRB)                    ::   zvalh(0:100),zvbh(0:100)
-REAL(KIND=JPRB)                    ::   zspec1(JPMXSPEC2),zspec2(JPMXSPEC2),zspec3(JPMXSPEC2)
-REAL(KIND=JPRB)                    ::   zgp1(JPMXGPTOT),zgp2(JPMXGPTOT),zgp3(JPMXGPTOT)
-REAL(KIND=JPRB)                    ::   Z_NSIGN,Z_RINC,ZVT1,ZVT2,ZVT3
-REAL(KIND=JPRB)                    ::     ZREF
-LOGICAL :: llmap,L_SPEC_HYDRO,L_SPEC_NH,L_Q,L_Q_SPEC,LAROME,L_TKE,LOPEZ,L_NOCHKDAT
+INTEGER(KIND=JPIM), PARAMETER :: JPXGEO=18      ! FA software parameters
+INTEGER(KIND=JPIM), PARAMETER :: JPXIND=1       ! FA software parameters
+INTEGER(KIND=JPIM), PARAMETER :: JPXPAH=8       ! FA software parameters 
+INTEGER(KIND=JPIM), PARAMETER :: JPLENDATE=11   ! FA software parameters
+
+INTEGER(KIND=JPIM) :: ISSSS,IUSSSS,ISHOUR,INC,IUDATE
+INTEGER(KIND=JPIM) :: IA,IM,ID,IH,J,JF,IDAY,IMONTH,IYEAR,ILMO(12)
+INTEGER(KIND=JPIM) :: IREP,IMAX,IINF,IRDAY
+INTEGER(KIND=JPIM) :: INLATI,INXLON,INIVER,ITRONC,JLEV,ITYPTR
+INTEGER(KIND=JPIM) :: IUL(JPFILES)
+INTEGER(KIND=JPIM) :: IDATEFILE(JPLENDATE,JPFILES), IDATEF(JPLENDATE)
+INTEGER(KIND=JPIM) :: INLOPA(JPXPAH)
+INTEGER(KIND=JPIM) :: INOZPA(JPXIND)
+INTEGER(KIND=JPIM) :: IMAXLEV,IMAXTRUNC,IMAXGL,IMAXLON,IGPTOTG,ISPEC2G
+INTEGER(KIND=JPIM) :: ISMAX,IMSMAX
+
+INTEGER(KIND=JPIM), ALLOCATABLE :: IISMAX(:), IISNAX(:)
+
+REAL(KIND=JPRB) :: ZREF,ZVT(JPFILES),ZSCAL,ZEPS
+REAL(KIND=JPRB) :: ZSINLA(JPXGEO)
+REAL(KIND=JPRB) :: Z_NSIGN
+
+REAL(KIND=JPRB), ALLOCATABLE :: ZVALH(:),ZVBH(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGP1(:),ZGP2(:),ZGP3(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPEC1(:),ZSPEC2(:),ZSPEC3(:)
+
+CHARACTER(LEN=JPLENFRAME) :: CLFRAME(JPFILES)
+CHARACTER(LEN=JPLENFNAME) :: CLFNAME(JPFILES), CLF
+CHARACTER(LEN=JPLENFNAME) :: CL_FNAME1,CL_FNAME2,CL_FNAME3
+
+LOGICAL :: LLMAP,L_SPEC_HYDRO,L_SPEC_NH,L_Q,L_Q_SPEC,LAROME,L_TKE,LOPEZ,L_NOCHKDAT
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-namelist/namblend/ CL_FNAME1,CL_FNAME2,CL_FNAME3,Z_NSIGN,L_SPEC_HYDRO,L_SPEC_NH,L_Q,L_Q_SPEC, &
+
+NAMELIST/NAMBLEND/ CL_FNAME1,CL_FNAME2,CL_FNAME3,Z_NSIGN,L_SPEC_HYDRO,L_SPEC_NH,L_Q,L_Q_SPEC, &
                  & LOPEZ,LAROME,L_TKE,L_NOCHKDAT
 
-#include "sudyncore.intfb.h"
 #include "echien.intfb.h"
-#include "sucst.intfb.h"
+#include "abor1.intfb.h"
 #include "updcal.intfb.h"
+#include "posnam.intfb.h"
 
 #include "fcttim.h"
-!      -----------------------------------------------------------------
 
-!     ------------------------------------------------------------------
-!*       1.  Defaults and namelist initialization
-!            ---------------------------------------
+!-----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('BLEND',0,ZHOOK_HANDLE)
-ZPEPS=REAL(1.e-07,JPRB)
+
+!        0.  Defaults and namelist initialization
+!            ------------------------------------
+
+DO JF=1,JPFILES
+  IUL(JF)=10+JF
+  WRITE(CLFRAME(JF),'(''CADRE_LECTURE'',I3.3)') JF
+  WRITE(CLFNAME(JF),'(''FA_FILENAME'',I3.3)') JF
+ENDDO
+
 ISHOUR=3600
-ISDAY=3600*24
+ZSCAL=100.
+ZEPS=1.E-6_JPRB
+
+CALL FALIMU(IMAXLEV,IMAXTRUNC,IMAXGL,IMAXLON)
+
+!CALL SUCST() ! Still needed for at least RPI RA and RDAY.
+! However these variables are used only to check the files frames with a threshold
+! => instead of getting into trouble calling SUCST, RPI RA and RDAY are hard-coded
+! later a low-level module should setup and initialize these variables.
+RPI=2.0_JPRB*ASIN(1.0_JPRB)
+!RCORIOI=1._JPRB ! This program is not yet supposed to run on an exoplanet ;-)
+!RPLRADI=1._JPRB ! This program is not yet supposed to run on an exoplanet ;-)
+RA=6371229._JPRB
+IRDAY=ISHOUR*24
+RDAY=REAL(IRDAY) !needed for fcttim :-(
 
 CL_FNAME1=''
 CL_FNAME2=''
@@ -85,200 +145,89 @@ L_TKE=.FALSE.
 L_NOCHKDAT=.FALSE.
 
 ! reading namelist (file names and nsign to have adding or subtracting)
+CALL POSNAM(JPULNAM,'NAMBLEND')
+READ(JPULNAM,NAMBLEND)
 
-NULNAM=4
-
-OPEN (NULNAM,FILE='fort.4',STATUS='OLD',FORM='FORMATTED',ERR=904) 
-
-read (nulnam,namblend)
-close(nulnam)
-
-!     ------------------------------------------------------------------
-!*       2.  Opening the Arpege/Aladin files - various checks
-!            ---------------------------------------
-
-inmax=1
-CALL faitou(IREP,11,.true.,CL_FNAME1,'OLD',.false.,&
- & .false.,0,inmax,inmax,'CADRE LECTURE   ')
-
-IF (IREP/=0) THEN
-
-  write(*,*) 'pb with opening ',CL_FNAME1,' error code:',IREP
-  stop
-
+IF (L_NOCHKDAT) THEN
+  WRITE(JPULOUT,*) "L_NOCHKDAT=.TRUE., DIFFERENCES OF DATES BETWEEN FILES WILL BE &
+ & SHOWN BUT WON'T CAUSE A FATAL ERROR"
 ENDIF
 
-inmax=1
-CALL faitou(IREP,12,.true.,CL_FNAME2,'OLD',.false.,&
- & .false.,0,inmax,inmax,'CADRE LECTURE1  ')
+!-----------------------------------------------------------------------------
 
-IF (IREP/=0) THEN
+!*       1.  Opening the Arpege/Aladin files - various checks
+!            ------------------------------------------------
 
-  write(*,*) 'pb with opening ',CL_FNAME2,' error code:',IREP
-  stop
+CLFNAME(1)=CL_FNAME1 !Better change the namelist variable
+CLFNAME(2)=CL_FNAME2 !Better change the namelist variable
+CLFNAME(3)=CL_FNAME3 !Better change the namelist variable
 
+INIVER=IMAXLEV
+ALLOCATE(ZVALH(0:IMAXLEV),ZVBH(0:IMAXLEV))
+
+DO JF=1,JPFILES
+! Open file
+  IMAX=1
+  CALL FAITOU(IREP,IUL(JF),.TRUE.,CLFNAME(JF),'OLD',.FALSE.,.FALSE.,0,IMAX,&
+   & IMAX,CLFRAME(JF))
+  IF (IREP/=0) THEN
+    CLF=CLFNAME(JF)
+    WRITE(JPULOUT,*) 'PROBLEM WITH OPENING ',CLF,' ERROR CODE:',IREP
+    CALL ABOR1('BLEND : PROBLEM OPENING A FILE')
+  ENDIF
+! Check date
+  CALL FADIES(IREP,IUL(JF),IDATEFILE(1,JF))
+  IF (IREP/=0) THEN
+    WRITE(JPULOUT,*) 'PROBLEM WITH THE DATE IN FILE',CLF,' ERROR CODE:',IREP
+    CALL ABOR1('BLEND : PROBLEM IN DATE')
+  ENDIF
+  ISSSS=IDATEFILE(7,JF)*ISHOUR+IDATEFILE(4,JF)*ISHOUR+IDATEFILE(5,JF)*60
+  IUSSSS=MOD(ISSSS,IRDAY)
+  INC=INT(REAL(ISSSS,JPRB)/RDAY)
+  IF (INC /= 0) THEN
+    CALL UPDCAL(IDATEFILE(3,JF),IDATEFILE(2,JF),IDATEFILE(1,JF),INC,IDAY,&
+     & IMONTH,IYEAR,ILMO,JPULOUT)
+!   overwrite the date:
+    IDATEFILE(3,JF)=IDAY
+    IDATEFILE(2,JF)=IMONTH
+    IDATEFILE(1,JF)=IYEAR
+  ENDIF
+  IUDATE=IDATEFILE(1,JF)*10000+IDATEFILE(2,JF)*100+IDATEFILE(3,JF)
+  ID=NDD(IUDATE)
+  IM=NMM(IUDATE)
+  IA=NCCAA(IUDATE)
+  ZVT(JF)=RTIME(IA,IM,ID,IUSSSS,RDAY)
+! Check framework
+  IF (JF == 1) THEN
+!   Get dimensionnings from file #1
+    IINF=1
+  ELSE
+!   Check dimensionnings against file #1
+    IINF=0
+  ENDIF
+  CALL ECHIEN(CLFRAME(JF),IUL(JF),ITYPTR,LLMAP,ITRONC,INLATI,INXLON,INLOPA,&
+ & INOZPA,ZSINLA,INIVER,ZREF,ZVALH,ZVBH,IINF,ZEPS,JPULOUT)
+ENDDO
+
+DEALLOCATE(ZVALH,ZVBH)
+
+
+WRITE(JPULOUT,*) 'VALIDITY TIMES:'
+WRITE(JPULOUT,*) (ZVT(JF),JF=1,JPFILES)
+
+IF ( ABS(ZVT(1)-ZVT(2)) >= ZSCAL*SPACING(ZVT(1)) .OR. &
+  &  ABS(ZVT(1)-ZVT(3)) >= ZSCAL*SPACING(ZVT(1)) ) THEN
+  IF (L_NOCHKDAT) THEN
+    WRITE(JPULOUT,*) &
+     & 'VALIDITY TIMES ARE NOT THE SAME. HOPE YOU KNOW WHAT YOU ARE DOING !'
+  ELSE
+    CALL ABOR1('BLEND : DATES DO NOT MATCH')
+  ENDIF
 ENDIF
+!-----------------------------------------------------------------------------
 
-inmax=1
-CALL faitou(IREP,13,.true.,CL_FNAME3,'OLD',.false.,&
- & .false.,0,inmax,inmax,'CADRE LECTURE2  ')
-
-IF (IREP/=0) THEN
-
-  write(*,*) 'pb with opening ',CL_FNAME3,' error code:',IREP
-  stop
-
-ENDIF
-
-!      checking validity time of files
-
-write(*,*) 'L_NOCHKDAT= ', L_NOCHKDAT
-if (L_NOCHKDAT ) then
-  write(*,*) "L_NOCHKDAT=.TRUE., differences of dates between files will be &
-   & shown but won't cause a fatal error"
-endif
-
-
-CALL FADIES(IREP,11,IDATEF1)
-
-IF (IREP/=0) THEN
-
-  write(*,*) 'pb with FADIES ',CL_FNAME1,' error code:',IREP
-  stop
-
-ENDIF
-
-ISSSS=IDATEF1(7)*ISHOUR+IDATEF1(4)*ISHOUR+IDATEF1(5)*60
-IUSSSS=MOD(ISSSS,ISDAY)
-Z_RINC=REAL(ISSSS,JPRB)/REAL(ISDAY,JPRB)
-INC=INT(Z_RINC)
-
-IF (INC /= 0) THEN
-  CALL UPDCAL(IDATEF1(3),IDATEF1(2),IDATEF1(1),INC,&
-   & IDATEF1(3),IDATEF1(2),IDATEF1(1),ILMO,6)
-ENDIF
-
-IUDATE=IDATEF1(1)*10000+IDATEF1(2)*100+IDATEF1(3)
-
-OPEN (NULNAM,FILE='fort.4',STATUS='OLD',FORM='FORMATTED',ERR=904)
-CALL SUDYNCORE          ! yomdyncore
-CALL SUCST(NULOUT,IUDATE,IUSSSS,0)
-CLOSE(NULNAM)
-GO TO 500
-
-904  CONTINUE
-WRITE(NULOUT,'(''blend : namelist - erreur d overture fort.4'')')
-STOP 1
-
-500 CONTINUE
-
-ZVT1 = RTIMST
-
-CALL FADIES (IREP,12,IDATEF2)
-
-IF (IREP/=0) THEN
-
-  write(*,*) 'pb with FADIES ',CL_FNAME2,' error code:',IREP
-  stop
-
-ENDIF
-
-ISSSS=IDATEF2(7)*ISHOUR+IDATEF2(4)*ISHOUR+IDATEF2(5)*60
-IUSSSS=MOD(ISSSS,ISDAY)
-Z_RINC=REAL(ISSSS,JPRB)/REAL(ISDAY,JPRB)
-INC=INT(Z_RINC)
-
-IF (INC /= 0) THEN
-  CALL UPDCAL(IDATEF2(3),IDATEF2(2),IDATEF2(1),INC,&
-   & IDATEF2(3),IDATEF2(2),IDATEF2(1),ILMO,6)
-ENDIF
-
-IUDATE=IDATEF2(1)*10000+IDATEF2(2)*100+IDATEF2(3)
-ID=NDD(IUDATE)
-IM=NMM(IUDATE)
-IA=NCCAA(IUDATE)
-
-ZVT2 = RTIME(IA,IM,ID,IUSSSS,RDAY)
-
-CALL FADIES(IREP,13,IDATEF3)
-
-IF (IREP/=0) THEN
-
-  write(*,*) 'pb with FADIES ',CL_FNAME3,' error code:',IREP
-  stop
-
-ENDIF
-
-ISSSS=IDATEF3(7)*ISHOUR+IDATEF3(4)*ISHOUR+IDATEF3(5)*60
-IUSSSS=MOD(ISSSS,ISDAY)
-Z_RINC=REAL(ISSSS,JPRB)/REAL(ISDAY,JPRB)
-INC=INT(Z_RINC)
-
-IF (INC /= 0) THEN
-
-  CALL UPDCAL(IDATEF3(3),IDATEF3(2),IDATEF3(1),INC,&
-   & IDATEF3(3),IDATEF3(2),IDATEF3(1),ILMO,6)
-
-ENDIF
-
-IUDATE=IDATEF3(1)*10000+IDATEF3(2)*100+IDATEF3(3)
-ID=NDD(IUDATE)
-IM=NMM(IUDATE)
-IA=NCCAA(IUDATE)
-
-ZVT3 = RTIME(IA,IM,ID,IUSSSS,RDAY)
-
-write(*,*) 'validity times:'
-
-write(*,*) ZVT1
-write(*,*) ZVT2
-write(*,*) ZVT3
-
-IF (ZVT1/=ZVT2.or.ZVT1/=ZVT3) THEN
- write(*,*) 'validity times are not the same'
- IF (L_NOCHKDAT) then
-  write(*,*) 'hope you know what you are doing'
- ELSE
- stop
- ENDIF
-ENDIF
-
-!     checking cadre
-
-iniver=JPMXLEV
-
-CALL echien('CADRE LECTURE   ',11,ityptr,llmap,itronc,inlati,inxlon,INLOPA,&
- & INOZPA,zsinla,iniver,zref,zvalh,zvbh,1,ZPEPS,6)
-
-IF ((inlati*inxlon) > JPMXGPTOT) THEN
-
-  write(*,*) 'caution: nlat times nlon exceeds the prescribed size jpmxgptot'
-  write(*,*) 'this is considered a fatal error'
-  stop
-
-ENDIF
-
-CALL echien('CADRE LECTURE1  ',12,ityptr,llmap,itronc,inlati,inxlon,INLOPA,&
- & INOZPA,zsinla,iniver,zref,zvalh,zvbh,0,ZPEPS,6)
-
-IF ((inlati*inxlon) > JPMXGPTOT) THEN
-
-  write(*,*) 'caution: nlat times nlon exceeds the prescribed size jpmxgptot'
-  write(*,*) 'this is considered a fatal error'
-  stop
-
-ENDIF
-
-CALL echien('CADRE LECTURE2  ',13,ityptr,llmap,itronc,inlati,inxlon,INLOPA,&
- & INOZPA,zsinla,iniver,zref,zvalh,zvbh,0,ZPEPS,6)
-
-IF ((inlati*inxlon) > JPMXGPTOT) THEN
-
-  write(*,*) 'caution: nlat times nlon exceeds the prescribed size jpmxgptot'
-  write(*,*) 'this is considered a fatal error'
-  stop
-
-ENDIF
+!*       2.  Date correction & allocations
+!            -----------------------------
 
 ! correct date/hours and cadre ("analysis")
 
@@ -293,31 +242,50 @@ IDATEF(3)=ID            ! day
 IDATEF(4)=IH            ! hour
 IDATEF(5)=0             ! minute
 IDATEF(6) = 1
-IDATEF(7) = 0           ! echeance
+IDATEF(7) = 0           ! forecast range
 IDATEF(8) = 0
 IDATEF(9) = 1
 IDATEF(10) = 0
 IDATEF(11) = 0
 
-write(*,*) 'corrected date: ',IDATEF
+WRITE(*,*) 'CORRECTED DATE: ',IDATEF
 
 ! correct only for final summation (NSIGN = 1)
 
-IF (Z_NSIGN == 1) CALL FANDAR(IREP,13,IDATEF)
+IF (Z_NSIGN == 1) CALL FANDAR(IREP,IUL(JPFILES),IDATEF)
 
-!     ------------------------------------------------------------------
+ISMAX=ITRONC
+IMSMAX=ITYPTR
+ALLOCATE(IISMAX(0:ISMAX),IISNAX(0:IMSMAX))
+CALL ELLIPS(ISMAX,IMSMAX,IISNAX,IISMAX)
+ISPEC2G=0
+DO J=0,IMSMAX
+  ISPEC2G=ISPEC2G+4*(IISNAX(J)+1)
+ENDDO
+DEALLOCATE(IISMAX,IISNAX)
+ALLOCATE(ZSPEC1(ISPEC2G),ZSPEC2(ISPEC2G),ZSPEC3(ISPEC2G))
+DO J=1,ISPEC2G
+  ZSPEC1(J)=0._JPRB
+  ZSPEC2(J)=0._JPRB
+  ZSPEC3(J)=0._JPRB
+ENDDO  
+
+IGPTOTG=INLATI*INXLON
+ALLOCATE(ZGP1(IGPTOTG),ZGP2(IGPTOTG),ZGP3(IGPTOTG))
+DO J=1,IGPTOTG
+  ZGP1(J)=0._JPRB
+  ZGP2(J)=0._JPRB
+  ZGP3(J)=0._JPRB
+ENDDO
+
+!-----------------------------------------------------------------------------
+
 !*       3.  Read/write fields and combine them
-!            ---------------------------------------
-
-50    continue
+!            ----------------------------------
 
 IF (L_SPEC_HYDRO) THEN
 
 !*       3.1. Surface pressure (2D spectral field)
-
-zspec1=0._JPRB
-zspec2=0._JPRB
-zspec3=0._JPRB
 
 CALL facile(IREP,11,'SURF',0,'PRESSION',ZSPEC1,.TRUE.)
 
@@ -339,7 +307,7 @@ IF (IREP/=0) THEN
 
 ENDIF
 
-DO j=1,JPMXSPEC2
+DO j=1,ISPEC2G
 
   zspec3(j)=zspec1(j)+Z_NSIGN*zspec2(j)
 
@@ -358,10 +326,6 @@ ENDIF
 !*       3.2. Classical hydrostatic 3D spectral fields
 
 DO jlev=1,iniver
-
-  zspec1=0._JPRB
-  zspec2=0._JPRB
-  zspec3=0._JPRB
 
   CALL facile(IREP,11,'S',jlev,'WIND.U.PHYS',ZSPEC1,.TRUE.)
 
@@ -383,7 +347,7 @@ DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,JPMXSPEC2
+  DO j=1,ISPEC2G
 
     zspec3(j)=zspec1(j)+Z_NSIGN*zspec2(j)
 
@@ -398,10 +362,6 @@ DO jlev=1,iniver
     stop
 
   ENDIF
-
-  zspec1=0._JPRB
-  zspec2=0._JPRB
-  zspec3=0._JPRB
 
   CALL facile(IREP,11,'S',jlev,'WIND.V.PHYS',ZSPEC1,.TRUE.)
 
@@ -423,7 +383,7 @@ DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,JPMXSPEC2
+  DO j=1,ISPEC2G
 
     zspec3(j)=zspec1(j)+Z_NSIGN*zspec2(j)
 
@@ -438,10 +398,6 @@ DO jlev=1,iniver
     stop
 
   ENDIF
-
-  zspec1=0._JPRB
-  zspec2=0._JPRB
-  zspec3=0._JPRB
 
   CALL facile(IREP,11,'S',jlev,'TEMPERATURE',ZSPEC1,.TRUE.)
 
@@ -463,7 +419,7 @@ DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,JPMXSPEC2
+  DO j=1,ISPEC2G
 
     zspec3(j)=zspec1(j)+Z_NSIGN*zspec2(j)
 
@@ -487,10 +443,6 @@ IF (L_SPEC_NH)  THEN
         
 LOOP_PRESS_DEPART : DO jlev=1,iniver   
 
-  zspec1=0._JPRB
-  zspec2=0._JPRB
-  zspec3=0._JPRB
-
   CALL facile(IREP,11,'S',jlev,'PRESS.DEPART',ZSPEC1,.TRUE.) 
 
   IF (IREP/=0) THEN
@@ -513,7 +465,7 @@ LOOP_PRESS_DEPART : DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,JPMXSPEC2
+  DO j=1,ISPEC2G
 
     zspec3(j)=zspec1(j)+Z_NSIGN*zspec2(j)
 
@@ -532,10 +484,6 @@ LOOP_PRESS_DEPART : DO jlev=1,iniver
 ENDDO LOOP_PRESS_DEPART
 
 LOOP_VERTIC_DIVER : DO jlev=1,iniver   
-
-  zspec1=0._JPRB
-  zspec2=0._JPRB
-  zspec3=0._JPRB
 
   CALL facile(IREP,11,'S',jlev,'VERTIC.DIVER',ZSPEC1,.TRUE.) 
 
@@ -559,7 +507,7 @@ LOOP_VERTIC_DIVER : DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,JPMXSPEC2
+  DO j=1,ISPEC2G
 
     zspec3(j)=zspec1(j)+Z_NSIGN*zspec2(j)
 
@@ -590,10 +538,6 @@ IF (L_Q) THEN
 LOOP_HUMI_SPECIFI : DO jlev=1,iniver  
 
   IF (L_Q_SPEC) THEN
-    zspec1=0._JPRB
-    zspec2=0._JPRB
-    zspec3=0._JPRB
-
 
     CALL facile(IREP,11,'S',jlev,'HUMI.SPECIFI',ZSPEC1,.TRUE.)
 
@@ -615,7 +559,7 @@ LOOP_HUMI_SPECIFI : DO jlev=1,iniver
 
     ENDIF
 
-    DO j=1,JPMXSPEC2
+    DO j=1,ISPEC2G
 
       zspec3(j)=zspec1(j)+Z_NSIGN*zspec2(j)
 
@@ -632,10 +576,6 @@ LOOP_HUMI_SPECIFI : DO jlev=1,iniver
     ENDIF
 
   ELSE 
-
-    zgp1=0._JPRB
-    zgp2=0._JPRB
-    zgp3=0._JPRB
 
     CALL facile(IREP,11,'S',jlev,'HUMI.SPECIFI',ZGP1,.FALSE.) 
 
@@ -657,7 +597,7 @@ LOOP_HUMI_SPECIFI : DO jlev=1,iniver
 
     ENDIF
 
-    DO j=1,JPMXGPTOT
+    DO j=1,IGPTOTG
 
       zgp3(j)=zgp1(j)+Z_NSIGN*zgp2(j)
 
@@ -687,9 +627,6 @@ IF (LOPEZ) THEN
 
 LOOP_LIQUID_WATER : DO jlev=1,iniver
 
-  zgp1=0._JPRB
-  zgp2=0._JPRB
-  zgp3=0._JPRB
   CALL facile(IREP,11,'S',jlev,'LIQUID_WATER',ZGP1,.FALSE.)
   
   IF (IREP/=0) THEN
@@ -711,7 +648,7 @@ LOOP_LIQUID_WATER : DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,JPMXGPTOT
+  DO j=1,IGPTOTG
 
     zgp3(j)=zgp1(j)+Z_NSIGN*zgp2(j)
 
@@ -731,9 +668,6 @@ ENDDO LOOP_LIQUID_WATER
 
 LOOP_SOLID_WATER : DO jlev=1,iniver
 
-  zgp1=0._JPRB
-  zgp2=0._JPRB
-  zgp3=0._JPRB
   CALL facile(IREP,11,'S',jlev,'SOLID_WATER',ZGP1,.FALSE.)
   
   IF (IREP/=0) THEN
@@ -754,7 +688,7 @@ LOOP_SOLID_WATER : DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,JPMXGPTOT
+  DO j=1,IGPTOTG
 
     zgp3(j)=zgp1(j)+Z_NSIGN*zgp2(j)
 
@@ -773,10 +707,6 @@ LOOP_SOLID_WATER : DO jlev=1,iniver
 ENDDO LOOP_SOLID_WATER
 
 LOOP_RAIN : DO jlev=1,iniver
-
-  zgp1=0._JPRB
-  zgp2=0._JPRB
-  zgp3=0._JPRB
 
   CALL facile(IREP,11,'S',jlev,'RAIN',ZGP1,.FALSE.)
 
@@ -799,7 +729,7 @@ LOOP_RAIN : DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,JPMXGPTOT
+  DO j=1,IGPTOTG
 
     zgp3(j)=zgp1(j)+Z_NSIGN*zgp2(j)
 
@@ -818,10 +748,6 @@ LOOP_RAIN : DO jlev=1,iniver
 ENDDO LOOP_RAIN
 
 LOOP_SNOW : DO jlev=1,iniver
-
-  zgp1=0._JPRB
-  zgp2=0._JPRB
-  zgp3=0._JPRB
 
   CALL facile(IREP,11,'S',jlev,'SNOW',ZGP1,.FALSE.)
 
@@ -844,7 +770,7 @@ LOOP_SNOW : DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,JPMXGPTOT
+  DO j=1,IGPTOTG
 
     zgp3(j)=zgp1(j)+Z_NSIGN*zgp2(j)
 
@@ -871,9 +797,6 @@ IF (LAROME) THEN
 
 LOOP_CLOUD_WATER : DO jlev=1,iniver
 
-  zgp1=0._JPRB
-  zgp2=0._JPRB
-  zgp3=0._JPRB
   CALL facile(IREP,11,'S',jlev,'CLOUD_WATER',ZGP1,.FALSE.)
 
   IF (IREP/=0) THEN
@@ -895,7 +818,7 @@ LOOP_CLOUD_WATER : DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,JPMXGPTOT
+  DO j=1,IGPTOTG
 
     zgp3(j)=zgp1(j)+Z_NSIGN*zgp2(j)
 
@@ -915,9 +838,6 @@ ENDDO LOOP_CLOUD_WATER
 
 LOOP_ICE_CRYSTAL : DO jlev=1,iniver
 
-  zgp1=0._JPRB
-  zgp2=0._JPRB
-  zgp3=0._JPRB
   CALL facile(IREP,11,'S',jlev,'ICE_CRYSTAL',ZGP1,.FALSE.)
 
   IF (IREP/=0) THEN
@@ -938,7 +858,7 @@ LOOP_ICE_CRYSTAL : DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,JPMXGPTOT
+  DO j=1,IGPTOTG
 
     zgp3(j)=zgp1(j)+Z_NSIGN*zgp2(j)
 
@@ -957,10 +877,6 @@ LOOP_ICE_CRYSTAL : DO jlev=1,iniver
 ENDDO LOOP_ICE_CRYSTAL
 
 LOOP_RAIN_AROME : DO jlev=1,iniver
-
-  zgp1=0._JPRB
-  zgp2=0._JPRB
-  zgp3=0._JPRB
 
   CALL facile(IREP,11,'S',jlev,'RAIN',ZGP1,.FALSE.)
 
@@ -983,7 +899,7 @@ LOOP_RAIN_AROME : DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,JPMXGPTOT
+  DO j=1,IGPTOTG
 
     zgp3(j)=zgp1(j)+Z_NSIGN*zgp2(j)
 
@@ -1002,10 +918,6 @@ LOOP_RAIN_AROME : DO jlev=1,iniver
 ENDDO LOOP_RAIN_AROME
 
 LOOP_SNOW_AROME : DO jlev=1,iniver
-
-  zgp1=0._JPRB
-  zgp2=0._JPRB
-  zgp3=0._JPRB
 
   CALL facile(IREP,11,'S',jlev,'SNOW',ZGP1,.FALSE.)
 
@@ -1028,7 +940,7 @@ LOOP_SNOW_AROME : DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,JPMXGPTOT
+  DO j=1,IGPTOTG
 
     zgp3(j)=zgp1(j)+Z_NSIGN*zgp2(j)
 
@@ -1048,10 +960,6 @@ ENDDO LOOP_SNOW_AROME
 
 
 LOOP_GRAUPEL : DO jlev=1,iniver
-
-  zgp1=0._JPRB
-  zgp2=0._JPRB
-  zgp3=0._JPRB
 
   CALL facile(IREP,11,'S',jlev,'GRAUPEL',ZGP1,.FALSE.)
 
@@ -1074,7 +982,7 @@ LOOP_GRAUPEL : DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,JPMXGPTOT
+  DO j=1,IGPTOTG
 
     zgp3(j)=zgp1(j)+Z_NSIGN*zgp2(j)
 
@@ -1102,10 +1010,6 @@ IF (L_TKE) THEN
 
 LOOP_TKE : DO jlev=1,iniver  
 
-  zgp1=0._JPRB
-  zgp2=0._JPRB
-  zgp3=0._JPRB
-
   CALL facile(IREP,11,'S',jlev,'TKE',ZGP1,.FALSE.) 
 
   IF (IREP/=0) THEN
@@ -1127,7 +1031,7 @@ LOOP_TKE : DO jlev=1,iniver
 
   ENDIF
 
-  DO j=1,JPMXGPTOT
+  DO j=1,IGPTOTG
 
     zgp3(j)=zgp1(j)+Z_NSIGN*zgp2(j)
 
@@ -1146,14 +1050,21 @@ LOOP_TKE : DO jlev=1,iniver
 ENDDO LOOP_TKE
 ENDIF
 
-!     ------------------------------------------------------------------
-!*       4.  Close all files / Deallocate
-!            ---------------------------------------
+!-----------------------------------------------------------------------------
 
-CALL fairme(IREP,11,'KEEP')
-CALL fairme(IREP,12,'KEEP')
-CALL fairme(IREP,13,'KEEP')
+!*       4.  Close all files / Deallocate
+!            ----------------------------
+
+DO JF=1,JPFILES
+  CALL FAIRME(IREP,IUL(JF),'KEEP')
+ENDDO
+
+DEALLOCATE(ZGP1,ZGP2,ZGP3)
+DEALLOCATE(ZSPEC1,ZSPEC2,ZSPEC3)
+
+!-----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('BLEND',1,ZHOOK_HANDLE)
+
 
 END PROGRAM BLEND

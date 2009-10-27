@@ -1,4 +1,4 @@
-SUBROUTINE gpscalc_refrac2dTL(K_NLEV,        &
+SUBROUTINE gpscalc_refrac2dTL(KLEV,        &
  & KHORIZ, &
  & pres,       &
  & pres_prime, &
@@ -22,8 +22,8 @@ SUBROUTINE gpscalc_refrac2dTL(K_NLEV,        &
 !     ---------
 
 !     CALL gpscalc_refrac2dTL
-!     (K_NLEV,pres,pres_prime,P_TEMP,P_TEMP_PRIME,P_Q,P_Q_PRIME,P_REFRAC,P_REFRAC_PRIME)  
-!     WHERE K_NLEV         = number of full model levels
+!     (KLEV,pres,pres_prime,P_TEMP,P_TEMP_PRIME,P_Q,P_Q_PRIME,P_REFRAC,P_REFRAC_PRIME)  
+!     WHERE KLEV         = number of full model levels
 !           pres           = pressure on the full model levels
 !           pres_prime     = perturbed pressure on the full model levels
 !           P_TEMP         = temperature on the full model levels
@@ -60,16 +60,16 @@ USE YOMCST, ONLY : rmv, &
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: K_NLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHORIZ
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(K_NLEV,KHORIZ) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES_PRIME(K_NLEV,KHORIZ) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TEMP(K_NLEV,KHORIZ) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TEMP_PRIME(K_NLEV,KHORIZ) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Q(K_NLEV,KHORIZ) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Q_PRIME(K_NLEV,KHORIZ) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_REFRAC(K_NLEV,KHORIZ) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_REFRAC_PRIME(K_NLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES_PRIME(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TEMP(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TEMP_PRIME(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Q(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Q_PRIME(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_REFRAC(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_REFRAC_PRIME(KLEV,KHORIZ) 
 
 ! local variables
 
@@ -98,7 +98,7 @@ Z_NWET = 0.0_JPRB
 
 DO j = 1, KHORIZ
 
-   DO i = 1, K_NLEV
+   DO i = 1, KLEV
 
      Z_NDRY = aval*pres(i,j)/P_TEMP(i,j)
    
@@ -116,6 +116,7 @@ DO j = 1, KHORIZ
      P_REFRAC(i,j) = Z_NDRY + Z_NWET
    
      P_REFRAC_PRIME(i,j) = Z_NDRY_PRIME + Z_NWET_PRIME
+
    
    ENDDO
    

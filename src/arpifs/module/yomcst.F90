@@ -1,6 +1,6 @@
 MODULE YOMCST
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 
 IMPLICIT NONE
 
@@ -73,6 +73,7 @@ REAL(KIND=JPRB) :: RI0
 ! * RMHCHO       : HCHO molar mass
 ! * RMNO2        : NO2 (nitrogen dioxyde) molar mass
 ! * RMSO2        : SO2 (sulfur dioxyde) molar mass
+! * RMSO4        : SO4 (sulphate) molar mass
 REAL(KIND=JPRB) :: R
 REAL(KIND=JPRB) :: RMD
 REAL(KIND=JPRB) :: RMV
@@ -94,6 +95,7 @@ REAL(KIND=JPRB) :: RMCO
 REAL(KIND=JPRB) :: RMHCHO
 REAL(KIND=JPRB) :: RMNO2
 REAL(KIND=JPRB) :: RMSO2
+REAL(KIND=JPRB) :: RMSO4
 
 ! A1.5,6 Thermodynamic liquid,solid phases
 ! * RCW          : Cw (calorific capacity of liquid water)

@@ -39,16 +39,17 @@ SUBROUTINE GATHERCOSTO
 !     D. Dent      : 00-09-01 MPE to MPL conversion
 !     E. Andersson : 00-11-14 Changes to Jo-table
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Y.Tremolet    29-May-2008 Print Jo table by bins
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIMO  , ONLY : JPXVAR   
+USE YOMANCS  , ONLY : RMDI
 USE YOMCT0   , ONLY : NPROC
 USE YOMMP    , ONLY : MYPROC
 USE MPL_MODULE
-USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ
+USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ, NPRTBINS
 USE YOMCMA   , ONLY : NMXOTP
 
 IMPLICIT NONE
@@ -58,7 +59,7 @@ REAL(KIND=JPRB) :: ZCOMSEND(NJOTTSZ)
 REAL(KIND=JPRB),ALLOCATABLE :: ZCOMRECV(:)
 
 INTEGER(KIND=JPIM) :: ISZSEND,  IOFF
-INTEGER(KIND=JPIM) :: JROC, JOTP, JCTP
+INTEGER(KIND=JPIM) :: JROC, JOTP, JCTP, jbin
 INTEGER(KIND=JPIM) :: IRECVCOUNTS(NPROC)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -87,10 +88,14 @@ ELSE
   IOFF=0
   DO JOTP=1,NMXOTP
     DO JCTP=1,JOT(JOTP)%size
-      ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%jost(JCTP)%cost(:)
-      IOFF=IOFF+JPXVAR
-      ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%jost(JCTP)%count(:)
-      IOFF=IOFF+JPXVAR
+      DO jbin=1,NPRTBINS
+        ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%jost(JCTP)%cost(:,jbin)
+        IOFF=IOFF+JPXVAR
+        ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%jost(JCTP)%count(:,jbin)
+        IOFF=IOFF+JPXVAR
+        ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%jost(JCTP)%obimpact(:,jbin)
+        IOFF=IOFF+JPXVAR
+      ENDDO
       ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%jost(JCTP)%obserr(:)
       IOFF=IOFF+JPXVAR
       ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%jost(JCTP)%bgerr(:)
@@ -102,11 +107,13 @@ ELSE
   DO JROC=1,NPROC
     IRECVCOUNTS(JROC)=NJOTTSZ
   ENDDO
-
+  
+  CALL GSTATS_BARRIER(712)
   CALL GSTATS(610,0)
   CALL MPL_GATHERV(PSENDBUF=ZCOMSEND,PRECVBUF=ZCOMRECV,&
    & KRECVCOUNTS=IRECVCOUNTS,KROOT=1,CDSTRING='GATHERCOSTO:')  
   CALL GSTATS(610,1)
+  CALL GSTATS_BARRIER2(712)
   
   IF(MYPROC == 1) THEN
     IOFF=0
@@ -115,17 +122,26 @@ ELSE
         CALL GSTATS(1826,0)
         DO JOTP=1,NMXOTP
           DO JCTP=1,JOT(JOTP)%size
-            JOT(JOTP)%jost(JCTP)%cost(:)  = &
-             & JOT(JOTP)%jost(JCTP)%cost(:) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)  
-            IOFF=IOFF+JPXVAR
-            JOT(JOTP)%jost(JCTP)%count(:) = &
-             & JOT(JOTP)%jost(JCTP)%count(:) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)  
-            IOFF=IOFF+JPXVAR
+            DO jbin=1,NPRTBINS
+              JOT(JOTP)%jost(JCTP)%cost(:,jbin)  = &
+               & JOT(JOTP)%jost(JCTP)%cost(:,jbin) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
+              IOFF=IOFF+JPXVAR
+              JOT(JOTP)%jost(JCTP)%count(:,jbin) = &
+               & JOT(JOTP)%jost(JCTP)%count(:,jbin) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
+              IOFF=IOFF+JPXVAR
+              JOT(JOTP)%jost(JCTP)%obimpact(:,jbin) = &
+               & JOT(JOTP)%jost(JCTP)%obimpact(:,jbin) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)  
+              IOFF=IOFF+JPXVAR
+            ENDDO
             JOT(JOTP)%jost(JCTP)%obserr(:) = &
-             & JOT(JOTP)%jost(JCTP)%obserr(:) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)  
+             & JOT(JOTP)%jost(JCTP)%obserr(:) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
             IOFF=IOFF+JPXVAR
-            JOT(JOTP)%jost(JCTP)%bgerr(:) = &
-             & JOT(JOTP)%jost(JCTP)%bgerr(:) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)  
+            WHERE(ZCOMRECV(IOFF+1:IOFF+JPXVAR) == RMDI)
+               JOT(JOTP)%jost(JCTP)%bgerr(:) = RMDI
+            ELSEWHERE
+               JOT(JOTP)%jost(JCTP)%bgerr(:) = &
+             &   JOT(JOTP)%jost(JCTP)%bgerr(:) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
+            ENDWHERE
             IOFF=IOFF+JPXVAR
           ENDDO
         ENDDO

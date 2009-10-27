@@ -18,6 +18,7 @@ SUBROUTINE VDFINCR(KIDIA  , KFDIA  , KLON   , KLEV  , KTOP  ,PTMST  , &
 !     OCEAN CURRENT B.C.    ACMB          12/11/02.
 !     P. Lopez         02/06/2005 Removed option for linearized
 !                                 physics (now called separately)
+!     P.de Rosnay/G.Balsamo   07/03/2009 Offline Jacobians EKF      
 !                                  
 !     PURPOSE
 !     -------
@@ -94,6 +95,7 @@ USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOMCST   , ONLY : RG
 USE YOEVDF   , ONLY : RVDIFTS
+USE YOMSEKF  , ONLY : N_SEKF_PT, LUSEKF_REF, LUSE_JATM
 
 IMPLICIT NONE
 
@@ -141,7 +143,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOFDV(KLON)
 
 !*         0.2    LOCAL VARIABLES
 
-INTEGER(KIND=JPIM) :: JK, JL
+INTEGER(KIND=JPIM) :: JK, JL, ILEV
 
 REAL(KIND=JPRB) ::    ZCONS1, ZCONS2, &
                     & ZDUDT, ZDVDT, ZVDFDIS, ZSODIS, ZTPFAC2, ZTPFAC3, ZTPFAC4,&
@@ -168,6 +170,13 @@ ZCONS2  = 1.0_JPRB/(RG*PTMST)
 ZRG     = 1.0_JPRB/RG
 LLOCONS  = .TRUE.
 
+IF (.NOT.LUSEKF_REF.OR.LUSE_JATM.OR.N_SEKF_PT==0) THEN
+! Coupled surface
+  ILEV=1 
+ELSEIF (N_SEKF_PT>0) THEN
+! Offline EKF surface analysis perturbed runs for the Jacobians
+  ILEV=KLEV !loop calculation only on lowest model level 
+ENDIF
 !     ------------------------------------------------------------------
 
 !*         2.    COMPUTE TENDENCIES AND BUDGETS
@@ -186,7 +195,7 @@ ENDDO
 
 !*         2.1  VERTICAL LOOP
 
-DO JK=1,KLEV
+DO JK=ILEV,KLEV
   DO JL=KIDIA,KFDIA
 
 !   Compute total tendencies (dynamics + vertical diffusion + SO) 

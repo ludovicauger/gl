@@ -105,6 +105,8 @@ Subroutine rttov_ad( &
   !              --    Calculate transmittance and integrate RT on USER levs
   !  1.11   11/10/2007 Move iaernum & iaertyp profile members to aux_prof P.Marguinaud
   !  1.12   16/01/2008 Facility to apply regression limits (N. Bormann)
+  !  1.13   03/10/2008 Fix bug in checking addsolar
+  !        10/02/2009  Flexible interface for tracers (R. Engelen)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -120,6 +122,10 @@ Subroutine rttov_ad( &
          & errorstatus_success ,&
          & errorstatus_warning ,&
          & errorstatus_fatal   ,&
+         & gas_id_n2o          ,&
+         & gas_id_co2          ,&
+         & gas_id_ch4          ,&
+         & gas_id_co           ,&
          & max_optical_depth   ,&
          & sensor_id_mw        ,&
          & sensor_id_ir        ,&
@@ -236,11 +242,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 #include "rttov_check_temp.h"
 #include "rttov_init_predictor.h"
 #include "rttov_init_raytracing.h"
+#include "rttov_checkargs.h"
 
   !local variables:
 
 
-  Integer(Kind=jpim) :: i, j, prof                 ! loop index
+  Integer(Kind=jpim) :: i, j, prof, chan           ! loop index
   Integer(Kind=jpim) :: nstreams
   Logical            :: addcosmic         ! switch for adding temp of cosmic background
   Integer(Kind=jpim) :: alloc_status(111)
@@ -344,7 +351,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Type(rttov_temp), Pointer :: temp0
   Type(rttov_temp), Target  :: temp1_ad
   Type(rttov_temp), Pointer :: temp0_ad
-  Integer(Kind=jpim)        :: temp_status
+  Integer(Kind=jpim)        :: temp_status, checkargs_status
+  Integer(Kind=jpim) :: n
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -360,6 +368,24 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   alloc_status(:) = 0
   Nullify(temp0)
   Nullify(temp0_ad)
+
+
+  Call rttov_checkargs(  &
+      & addinterp,       &
+      & addsun,          &
+      & addaerosl,       &
+      & addclouds,       &
+      & checkargs_status &
+  )
+  
+  If( checkargs_status .eq. errorstatus_fatal ) Then
+     Write( errMessage, '( "checkargs fatal error")' )
+     Call Rttov_ErrorReport( errorstatus_fatal, errMessage, NameOfRoutine )
+     errorstatus(:)  = errorstatus_fatal
+     IF (LHOOK) CALL DR_HOOK('RTTOV_AD',1_jpim,ZHOOK_HANDLE)
+     Return
+  EndIf
+
 
   !-----------------------------------------------------------------------
   !1. interpolator first call - input profiles from USER levs to COEF levs
@@ -430,12 +456,37 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 ! complete profiles on COEF levs for surf, skin, cloud, aerosol, solar, angle
   Do i = 1, nprofiles
     temp0%profiles_COEF(i) % ozone_data = profiles(i) % ozone_data
-    temp0%profiles_COEF(i) % co2_data   = profiles(i) % co2_data
     temp0%profiles_COEF(i) % clw_data   = profiles(i) % clw_data
 
-    temp0%profiles_COEF(i) % n2o_data   = profiles(i) % n2o_data
-    temp0%profiles_COEF(i) % co_data    = profiles(i) % co_data
-    temp0%profiles_COEF(i) % ch4_data   = profiles(i) % ch4_data
+    If (coef % nco2 > 0 .and. .Not. profiles(i) % co2_data) then
+      n = coef % fmv_gas_pos(gas_id_co2)
+      temp0%profiles_COEF(i) % co2  (:) = coef % ref_prfl_mr(:,n)
+      temp0%profiles_COEF(i) % co2_data    = .true.
+    else
+      temp0%profiles_COEF(i) % co2_data    = profiles(i) % co2_data
+    end if
+    If (coef % nn2o > 0 .and. .Not. profiles(i) % n2o_data) then
+      n = coef % fmv_gas_pos(gas_id_n2o)
+      temp0%profiles_COEF(i) % n2o  (:) = coef % ref_prfl_mr(:,n)
+      temp0%profiles_COEF(i) % n2o_data    = .true.
+    else
+      temp0%profiles_COEF(i) % n2o_data    = profiles(i) % n2o_data
+    end if
+    If (coef % nch4 > 0 .and. .Not. profiles(i) % ch4_data) then
+      n = coef % fmv_gas_pos(gas_id_ch4)
+      temp0%profiles_COEF(i) % ch4  (:) = coef % ref_prfl_mr(:,n)
+      temp0%profiles_COEF(i) % ch4_data    = .true.
+    else
+      temp0%profiles_COEF(i) % ch4_data    = profiles(i) % ch4_data
+    end if
+    If (coef % nco > 0 .and. .Not. profiles(i) % co_data) then
+      n = coef % fmv_gas_pos(gas_id_co)
+      temp0%profiles_COEF(i) % co  (:) = coef % ref_prfl_mr(:,n)
+      temp0%profiles_COEF(i) % co_data    = .true.
+    else
+      temp0%profiles_COEF(i) % co_data    = profiles(i) % co_data
+    end if
+
     temp0%profiles_COEF(i) % aer_data   = profiles(i) % aer_data
     temp0%profiles_COEF(i) % cld_data   = profiles(i) % cld_data
 
@@ -733,11 +784,21 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 ! at present, only solar switch
     do j=1,nchannels
       prof=lprofiles(j)
-      sun(j) = profiles(prof) % addsolar         
+      chan=channels(j)
+      If(profiles(prof)%addsolar)Then
+        If(coef%ss_val_chn(chan) .ne. 0_jpim)Then
+          sun(j)=.true.     
+        Else
+          sun(j)=.false.   
+        Endif
+      Else
+        sun(j)=.false.     
+      Endif
     enddo
         Call rttov_intavg_chan(               &
            & nchannels,                       & !in
            & sun,                             & !in
+           & coef%IncTop,                        & !in
            & temp0%profiles_COEF(1)%nlevels,  & !in
            & profiles(1)%nlevels,             & !in
            & nprofiles,                       &
@@ -1501,6 +1562,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       Call rttov_intavg_chan_ad(                 &
 	   & nchannels,                          & !in 
            & sun,                                & !in
+           & coef%IncTop,                        & !in
            & temp0%profiles_COEF(1)%nlevels,     & !in
            & profiles(1)%nlevels,                & !in
            & nprofiles,                          &! in

@@ -1,19 +1,10 @@
 
 /* symtab.c */
 
+#include "alloc.h"
+#include "symtab.h"
 #include "evaluate.h"
 #include "info.h"
-
-typedef struct _symtab_t {
-  /* Binary tree */
-  char *name;
-  Bool active;
-  double value;
-  double *vec;
-  int nvec;
-  struct _symtab_t *left;  /* strcmp() > 0 */
-  struct _symtab_t *right; /* strcmp() < 0 */
-} symtab_t;
 
 static symtab_t **begin_sym = NULL;
 
@@ -214,14 +205,41 @@ delentry(symtab_t *p)
 
 
 PUBLIC void
-delallsym()
+delallsym(const int *specific_it)
 {
   if (begin_sym) {
     DEF_INUMT;
     int it;
-    for (it=1; it<=inumt; it++) {
+    int it_start = 1, it_end = inumt;
+    if (specific_it) {
+      int sit = *specific_it;
+      if (sit < 1 || sit > inumt) return;
+      it_start = it_end = sit;
+    }
+    for (it=it_start; it<=it_end; it++) {
       symtab_t *p = begin_sym[IT];
       delentry(p);
     }
   } /* if (begin_sym) */
+}
+
+
+PUBLIC symtab_t *
+getsymtab(const char *s)
+{
+  symtab_t *stab = NULL;
+  if (s) {
+    DEF_IT;
+    symtab_t *p = begin_sym[IT];
+    while (p) {
+      int cmp = strcmp(p->name,s);
+      if (cmp == 0) { /* A match */
+	if (!p->active) p = NULL;
+	break;
+      }
+      p = (cmp < 0) ? p->left : p->right;
+    }
+    stab = p;
+  }
+  return stab;
 }

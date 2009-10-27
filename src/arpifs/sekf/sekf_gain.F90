@@ -63,6 +63,9 @@ USE YOMSEKF   ,ONLY : NREF_BLOCK, NREF_GP
 !     Modifications.
 !     --------------
 
+!         2008-08-03 - K. Scipal - changed calc. of increments from 
+!                              SCM setting to gain matrix setting
+
 !     ------------------------------------------------------------------
 #endif
 
@@ -110,38 +113,33 @@ IF (LHOOK) CALL DR_HOOK('SEKF_GAIN',0,ZHOOK_HANDLE)
 !*    1.0 Initialize dummy matrices and PINC
 !     --------------------------------------
 
-DO J1 = 1,KVAR
-  DO J2 = 1,KOBS
-    ZMAT(J1,J2) = 0.0_JPRB
-    ZMAT3(J1,J2) = 0.0_JPRB
-    PKMAT(J1,J2) = 0.0_JPRB
-  ENDDO
-  PINC(J1) = 0.0_JPRB
-  ZINC2(J1) = 0.0_JPRB
-  ZMAT2(J1) = 0.0_JPRB
-ENDDO
+KINFO = 0
+ZEPS = 100.0_JPRB * tiny (1.0_JPRB)
+
+ZMAT(:,:) = 0.0_JPRB
+ZMAT3(:,:) = 0.0_JPRB
+PKMAT(:,:) = 0.0_JPRB
+PINC(:) = 0.0_JPRB
+ZINC2(:) = 0.0_JPRB
+ZMAT2(:) = 0.0_JPRB
+ZMAT1(:) = 0.0_JPRB
+ZAERRM(:,:) = 0.0_JPRB
+
+ZOERR_I(:,:) = 0.0_JPRB
 DO J1 = 1,KOBS
-  ZMAT1 = 0.0_JPRB
+  ZOERR_I(J1,J1) = POERR(J1)
 ENDDO
+
+ZBACK_I(:,:) = 0.0_JPRB
 DO J1 = 1,KVAR
   DO J2 = 1,KVAR
-    ZAERRM(J1,J2) = 0.0_JPRB
+    ZBACK_I(J1,J2) = PBACK(J1,J2)
   ENDDO
 ENDDO
 
-KINFO = 0
-
-ZEPS = 100.0_JPRB * tiny (1.0_JPRB)
 
 !*    2.0 Invert error matrices R and B
 !     ---------------------------------
-
-DO J1 = 1,KOBS
-  DO J2 = 1,KOBS
-    ZOERR_I(J1,J2) = 0.0_JPRB
-  ENDDO
-  ZOERR_I(J1,J1) = POERR(J1)
-ENDDO
 
 IF (KL==NREF_GP .AND. KBLOCK==NREF_BLOCK) THEN
   WRITE(NULOUT,*) 'R ... (KOBS*KOBS):'
@@ -160,8 +158,6 @@ IF (KL==NREF_GP .AND. KBLOCK==NREF_BLOCK) THEN
   ENDDO
 ENDIF
 
-!CALL SEKF_MATINV(ZOERR_I,INFO)
-
 IF (INFO /= 0) THEN
   KINFO = 1
   PINC(:) = 0._JPRB
@@ -169,11 +165,6 @@ IF (INFO /= 0) THEN
   GOTO 666
 ENDIF
 
-DO J1 = 1,KVAR
-  DO J2 = 1,KVAR
-    ZBACK_I(J1,J2) = PBACK(J1,J2)
-  ENDDO
-ENDDO
 
 IF (KL==NREF_GP .AND. KBLOCK==NREF_BLOCK) THEN
   WRITE(NULOUT,*) 'Background error B ... (NVAR*NVAR):'
@@ -224,8 +215,6 @@ DO J1 = 1,KVAR
 ENDDO
 
 CALL MATRIXIN ("CHOLESKI", .false., ZAERRM(:,:), KVAR, KVAR, ZEPS, INFO)
-
-!CALL SEKF_MATINV(ZAERRM,INFO)
 
 IF (INFO /= 0) THEN
   KINFO = 3
@@ -284,38 +273,38 @@ ENDIF
 !*    6.0 Compute analysis increments (SCM set up)
 !     --------------------------------------------
 
-DO J1 = 1,KOBS
-  DO J2 = 1,KOBS
-      ZMAT1(J1) = ZMAT1(J1) + ZMMO(J2) * ZOERR_I(J1,J2)
-  ENDDO
-ENDDO
+!DO J1 = 1,KOBS
+!  DO J2 = 1,KOBS
+!      ZMAT1(J1) = ZMAT1(J1) + ZMMO(J2) * ZOERR_I(J1,J2)
+!  ENDDO
+!ENDDO
 
-DO J1 = 1,KVAR
-  DO J2 = 1,KOBS
-      ZMAT2(J1) = ZMAT2(J1) + ZMAT1(J2) * POCGR(J2,J1)
-  ENDDO
-ENDDO
+!DO J1 = 1,KVAR
+!  DO J2 = 1,KOBS
+!      ZMAT2(J1) = ZMAT2(J1) + ZMAT1(J2) * POCGR(J2,J1)
+!  ENDDO
+!ENDDO
 
-DO J1 = 1,KVAR
-  DO J2 = 1,KVAR
-      PINC(J1) = PINC(J1) + ZAERRM(J1,J2) * ZMAT2(J2)
-  ENDDO
-ENDDO
+!DO J1 = 1,KVAR
+!  DO J2 = 1,KVAR
+!      PINC(J1) = PINC(J1) + ZAERRM(J1,J2) * ZMAT2(J2)
+!  ENDDO
+!ENDDO
 
 !*    7.0 Compute analysis increments from gain matrix
 !     ------------------------------------------------
 
 DO J1 = 1,KVAR
   DO J2 = 1,KOBS
-    ZINC2(J1) = ZINC2(J1) + PKMAT(J1,J2) * ZMMO(J2)
+    PINC(J1) = PINC(J1) + PKMAT(J1,J2) * ZMMO(J2)
   ENDDO
 ENDDO
 
 666 CONTINUE
 
 IF (KL==NREF_GP .AND. KBLOCK==NREF_BLOCK) THEN
-  WRITE(NULOUT,*) 'Soil moisture increments (ZINC2):'
-  WRITE(NULOUT,*) (ZINC2(J1),J1=1,KVAR)
+  WRITE(NULOUT,*) 'Soil moisture increments (PINC):'
+  WRITE(NULOUT,*) (PINC(J1),J1=1,KVAR)
   WRITE(NULOUT,*) 'Status of matrix inversion is:',KINFO
 ENDIF
 

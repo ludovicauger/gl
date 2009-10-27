@@ -13,6 +13,9 @@ program ConvertKnmiAscToAMD
   !                              AMD_HDR_DataType and AMD_BRC_DataType
   !     17-Jan-2008  J. de Kloe  removed a last few 64bit incompatibilities
   !     22-Feb-2008  J. de Kloe  added FillNadir/FillOffNadir flags
+  !     12-Mar-2008  J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !     07-Apr-2008  J. de Kloe  added a commandline option to enable forcing
+  !                              the T-profile to a given value
   !  #]
   !  #[ Modules used
 
@@ -21,9 +24,8 @@ program ConvertKnmiAscToAMD
        profile_type, GetAuxiliaryDataKnmi, &
        RawProfile_to_AMD_DataStructure, &
        DeallocAuxiliaryData
-       
 
-  USE EE_CFI_Datatypes, only: IntAus, IntAl
+  USE EE_CFI_Datatypes, only: IntAus, IntAl, FAdoxy
 
   ! define a module to hold the AMD_DataStructure
   USE AMD_DataStructure, only: AMD_HDR_DataType, AMD_BRC_DataType, &
@@ -55,12 +57,15 @@ program ConvertKnmiAscToAMD
   integer            :: nlevels_nadir, nlevels_offnadir
   integer            :: num_profiles_nadir, num_profiles_offnadir
   character(len=256) :: current_argument, txt_count
+  character(len=256) :: txt_temperature
   character(len=256) :: knmi_file ! filename to read aux data from
   TYPE(profile_type), dimension(:), pointer :: profiles
   TYPE(AMD_HDR_DataType)                            :: AMD_Headers
   TYPE(AMD_BRC_DataType), dimension(:), allocatable :: AMD
   logical            :: fill_off_nadir_flag
   logical            :: FillNadir, FillOffNadir
+  logical            :: ForceTemperature
+  real(FAdoxy)       :: Temperature
   !  #]
   !  #[ program code
 
@@ -71,12 +76,16 @@ program ConvertKnmiAscToAMD
   nullify(profiles)
   FillNadir    = .true.
   FillOffNadir = .true.
+  ForceTemperature = .false.
+  Temperature      = 0._FAdoxy ! [K]
 
-  call InitWriteAMDfileModule(error_flag)
+  call InitWriteAMDfileModule(standalone_version=.true.,&
+                              error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteAMDfileModule()")
 
-  call InitAuxiliaryModule(error_flag)
+  call InitAuxiliaryModule(standalone_version=.true.,&
+                           error_flag=error_flag)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitAuxiliaryModule")
 
@@ -154,6 +163,21 @@ program ConvertKnmiAscToAMD
         FillNadir    = .true.
         FillOffNadir = .true.
          !  #]
+     CASE("-t","--temperature")
+        !  #[
+        current_argument_nr = current_argument_nr+1
+        IF (current_argument_nr .gt. nr_of_arguments) THEN
+           print *,"============================================"
+           print *,"temperature (in [K]) is missing after "//&
+                trim(current_argument)//" option !!!"
+           print *,"============================================"
+           goto 999
+        END IF
+        call getarg_aeolus(current_argument_nr,txt_temperature)
+        read(txt_temperature,"(f10.3)",err=998) Temperature
+        ForceTemperature = .true.
+        print *,'setting switch ForceTemperature; using T= ',Temperature
+         !  #]
      CASE("-h","--help")
         !  #[
         CALL Print_Usage
@@ -161,6 +185,7 @@ program ConvertKnmiAscToAMD
         !  #]
      CASE DEFAULT
         !  #[
+
         print *,"============================================"
         print *,"unrecognised commandline option: ",trim(current_argument)
         IF (current_argument(1:1) .ne. '-') THEN
@@ -171,6 +196,7 @@ program ConvertKnmiAscToAMD
         END IF
         print *,"============================================"
         goto 999
+
         !  #]
      END SELECT
      !  #]
@@ -264,6 +290,12 @@ program ConvertKnmiAscToAMD
      if (error_flag .ne. no_error) &
           call Program_Abort(error_flag,"Init_AMD_Met_MDS")
 
+     if (ForceTemperature) then
+        ! Force the temperature profile to a given value
+        ! (usefull for testing with the E2S!)
+        profiles(p)%T_nom(:) = temperature
+     end if
+
      !call Print_AMD_DataStructure(AMD(i), error_flag)
 
      ! Transfer from raw profiles to AMD_DataStructure
@@ -296,9 +328,10 @@ program ConvertKnmiAscToAMD
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_AMD_HDR_DataStructure")
 
-  call InitWriteAMDfileModule(error_flag)
-  IF (error_flag .ne. no_error) &
-       & call program_abort(error_flag,"InitWriteAMDfile")
+  ! there is no need to call this routine twice !
+  !call InitWriteAMDfileModule(error_flag)
+  !IF (error_flag .ne. no_error) &
+  !     & call program_abort(error_flag,"InitWriteAMDfile")
 
   num_profiles_nadir = 0
   if (FillNadir) num_profiles_nadir = num_profiles_to_convert
@@ -361,6 +394,7 @@ contains
     print *,"   [-on/--onlynadir   ]"
     print *,"   [-oo/--onlyoffnadir]"
     print *,"   [-fb/--fillboth    ]"
+    print *,"   [-t/--temperature <T [K]>]"
     print *,"   [-h/--help         ]"
   end subroutine Print_Usage
     !  #]

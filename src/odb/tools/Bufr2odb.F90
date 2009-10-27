@@ -73,12 +73,9 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     INTEGER(KIND=JPIM)                 :: narg
     INTEGER(KIND=JPIM)                 :: iunit
     INTEGER(KIND=JPIM)                 :: idb_len
-    INTEGER(KIND=JPIM)                 :: pool_size,pool_no
     INTEGER(KIND=JPIM)                 :: myproc,nproc,pid
     INTEGER(KIND=JPIM)                 :: thinning
-    INTEGER(KIND=JPIM)                 :: total_pools
     INTEGER(KIND=JPIM)                 :: excess_pools
-    INTEGER(KIND=JPIM)                 :: add_pool
 
     INTEGER(KIND=JPIM)                 :: IBIGVAL1, ISPEEDUP, INEWKEY, IBIGVAL2
     INTEGER(KIND=JPIM)                 :: IDUMMY1, IDUMMY2, IDUMMY3, IDUMMY4
@@ -102,8 +99,8 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     INTEGER(KIND=JPIM)                 :: INDENT, IMODLEV
     INTEGER(KIND=JPIM)                 :: INUMT, IT, number_of_pools_actual, izero
     INTEGER(KIND=JPIM), allocatable    :: pool_list(:)
-    INTEGER(KIND=OML_LOCK_KIND), allocatable :: ilock(:) 
-    
+    INTEGER(KIND=OML_LOCK_KIND), allocatable :: ilock(:)
+
     IF (LHOOK) CALL DR_HOOK('BUFR2ODB',0,ZHOOK_HANDLE)
 
 !----------------------------------------------------------------------------------
@@ -163,18 +160,15 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     copen='UNKNOWN'
 
     thinning=1
-    total_pools=1
 
+  number_of_pools = 1
   j = 1
   do while (j <= narg)
     if(carg(j) == '-i' .AND. j < narg) then
        input_file=carg(j+1)
        j = j + 1
     elseif(carg(j) == '-s' .AND. j < narg) then
-       read(carg(j+1),*) number_of_pools
-       j = j + 1
-    elseif(carg(j) == '-p' .AND. j < narg) then
-       read(carg(j+1),*) add_pool
+       read(carg(j+1),*) number_of_pools  ! Total no. of pools requested for 'NEW' or 'UNKNOWN'
        j = j + 1
     elseif(carg(j) == '-d' .AND. j < narg) then
        read(carg(j+1),*) thinning
@@ -200,34 +194,35 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !-- Open new database for creation (set it to use number_of_pools )
 !   ---------------------------------------------------------------
 
-    npools = 1 !0
-    h = ODB_open(dbase, copen,npools, old_npools)
-    if(h <= 0) then
-      write(0,*) 'Invalid handle=',h,' from ODB_open'
+100 continue
+    old_npools = 0
+    excess_pools = 0
+    npools = number_of_pools
+    if (copen == 'NEW') then
+       h = ODB_open(dbase, 'NEW', npools)
+       if (h <= 0) then
+          write(0,*) '***Error: Unable to ODB_open, invalid handle=',h
+          call ODB_abort('MAIN','Unable to ODB_open',h)
+          call bexit(2)
+       endif
+    else
+       h = ODB_open(dbase, 'UNKNOWN', npools, old_npools=old_npools)
+       if (h <= 0) then
+          write(0,*) '***Warning: Invalid handle=',h,' from ODB_open('//&
+               & trim(dbase)//',"'//trim(copen)//'")'
+          copen = 'NEW'
+          goto 100
+       endif
+       excess_pools = number_of_pools - old_npools
+    endif
 
-      h = ODB_open(dbase, 'NEW', npools,old_npools)
-      if(h <= 0) then
-         write(0,*) 'Invalid handle=',h,' from ODB_open'
-         call ODB_abort('MAIN','Invalid handle',h)
-         call bexit(2)
-      end if
-    end if
+    if (excess_pools > 0) npools = ODB_addpools(h, excess_pools)
+
 
     call getmemstat(0, 'BUFR2ODB after ODB_OPEN')
 
-!   if(copen == 'UNKNOWN') then
-!      excess_pools= number_of_pools
-!   else
-       excess_pools= number_of_pools - ( npools - old_npools)
-!   end if
-
-    if(add_pool == 1 ) then
-       npools = ODB_addpools(h, excess_pools)
-    end if
-
-    pool_number=npools - number_of_pools+1
-
     if (myproc == 1) write(0,*) 'Opened database="'//trim(dbase)//'" : npools=',npools
+    if (myproc == 1) write(0,*) 'old_npools, excess_pools = ',old_npools, excess_pools 
 
 !-- Do not remember anything from previous messages
 
@@ -256,16 +251,16 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     call getval(h)
 
     n=0
-    pool_no=pool_number
 
     allocate(pool_list(number_of_pools))
     pool_list(:) = 0
     number_of_pools_actual = 0
 
     do jj=1,number_of_pools
+      if (jj <= old_npools) cycle
       if (ODBMP_physproc(jj) /= myproc) cycle
       number_of_pools_actual = number_of_pools_actual + 1
-      pool_list(number_of_pools_actual) = jj + pool_no - 1
+      pool_list(number_of_pools_actual) = jj
     enddo
 
     allocate(ilock(number_of_pools_actual))
@@ -285,9 +280,9 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !$OMP MASTER
   POOL_LOOP: do jj=1,number_of_pools_actual
 
-    pool_number = pool_list(jj)
+    pool_number = pool_list(jj)  ! Note: From module/init_module.F90 !! ;-(
 
-    write(cdigit,'(i20)') pool_number
+    write(cdigit,'(i20)') pool_number - old_npools
     write(file,'(a,".",a)') trim(input_file),trim(adjustl(cdigit))
 
 !-- Read in bufr file 
@@ -346,6 +341,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
       istype = ksec1(7) ! this is the bufr message subtype
       if (istype /= istype_prev) then
+!        write(0,*) myproc,': New subtype=',istype,' found ; previous=',istype_prev
         istype_prev = istype
       endif
 
@@ -364,7 +360,12 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
         end if
 
 
+#ifdef BOM
+! subtype 60 = atovs from UKMO, 61 = local atovs
+      case ( 54:55, 60:61 )
+#else
       case ( 54:55 )
+#endif
 
 !       Atovs, tovs1b
 !       -------------
@@ -387,7 +388,12 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
         end if
 
 
+#ifdef BOM
+! BOM satob subtype 85 = JMA, 86 = NOAA, 87 = EUMETSAT
+      case ( 82:87 )
+#else
       case ( 82:83,87 )
+#endif
 
 !       Satob winds and HD winds
 !       ------------------------
@@ -579,6 +585,28 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
            call bexit(2)
         end if
 
+      case ( 216 )
+
+!       GEMS volumetric mixing ratio with averaging kernels and a priori profile
+!       ------------------------------------------------------------------------
+
+        call bufr2odb_gch4(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_gch4'
+           call bexit(2)
+        end if
+
+!      case ( 217 )
+
+!       GEMS integrated mass denisty with averaging kernels and a priori profile
+!       ------------------------------------------------------------------------
+
+!        call bufr2odb_gch5(h,n,thinning,ierr)
+!        if(ierr /= 0) then
+!           print*,'Error in bufr2odb_gch5'
+!           call bexit(2)
+!        end if
+
       case ( 57 )
 
 !       AIRS brightness temperatures for 324 channels
@@ -605,6 +633,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
              call bexit(2)
           end if
         endif
+
 
       case ( 59 )
 
@@ -780,10 +809,9 @@ CONTAINS
 SUBROUTINE usage()
 implicit none
 if (myproc == 1) then
-  write(0,*)'Usage -- bufr2odb -i inputfile -p add_pool -s number_of_pools'
+  write(0,*)'Usage -- bufr2odb -i inputfile -s number_of_pools'
   write(0,*)'                  -n -d thinning -l db'
   write(0,*)'      inputfile   -- input file name'
-  write(0,*)'      add_pool    -- 0 no additional pools; 1 add new pools'
   write(0,*)'      number_of_pools -- number of pools default=1'
   write(0,*)'      -n          -- new db created, default=unknown'
   write(0,*)'      db          -- data base name, default=ECMA'

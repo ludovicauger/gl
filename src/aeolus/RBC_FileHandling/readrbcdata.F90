@@ -23,6 +23,7 @@ module ReadRBCdata
   !     21-Jan-2008 J. de Kloe   added (temporary) workaround switch in the
   !                              call to Read_MPH_from_KVT
   !     21-Feb-2008 J. de Kloe   removed the workaround again
+  !     12-Mar-2008 J. de Kloe   adapted to changed interface of DirectBinaryIO
   !
   !  #]
   !  #[ Modules used:
@@ -73,9 +74,10 @@ module ReadRBCdata
   !  #]
 contains
   !---------------------------------
-  subroutine InitReadRBCfileModule(error_flag, ChoosenVerbosity)
+  subroutine InitReadRBCfileModule(standalone_version, error_flag, &
+                                   ChoosenVerbosity)
     !  #[
-
+    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
     integer, optional, intent(in)  :: ChoosenVerbosity
 
@@ -88,7 +90,9 @@ contains
 
     call Init_KVT_module()
 
-    call Init_DirectBinaryIO_module(error_flag,FileByteOrder=BigEndian)
+    call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
+                                    standalone_version=standalone_version,&
+                                    error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
     call Init_XML(error_flag) !(ChoosenVerbosity=VerbosityReport)

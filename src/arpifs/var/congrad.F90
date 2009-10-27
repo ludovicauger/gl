@@ -1,5 +1,6 @@
 subroutine CONGRAD (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
                   & kminit,pgolubu_inv,pgolubl_inv,pgolubu_log,pgolubl_log, &
+                  & YDCGLWK,pwork, &
                   & ldevecs,ldsolve,LD_LGOLUB,LD_INFO_CONVERGENCE)  
 
 !-----------------------------------------------------------------------
@@ -87,6 +88,8 @@ subroutine CONGRAD (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Fisher     17-Mar-2004 Optimizations (OpenMP and loop unrolling)
 !        M.Fisher     04-Mar-2005 Added L_CHECK_GRADIENT
+!        Y.Tremolet   22-Feb-2008 Added YDCGLWK,pwork as arguments
+!        D.Dee        04-Mar-2008 Added VarBC gradient diagnostics
 !       R. El Khatib  19-Sep-2007 Add a missing PARALLEL directive for OMP
 
 !-----------------------------------------------------------------------
@@ -96,10 +99,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NCONF
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT
-USE YOMVAR   , ONLY : LMPCGL, L_OPENMP_CV, L_CHECK_GRADIENT, RTOL_CHECK_GRADIENT
+USE YOMVAR   , ONLY : LMPCGL, L_OPENMP_CV, L_CHECK_GRADIENT, RTOL_CHECK_GRADIENT, LVARBC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLCZ   , ONLY : XMIN_RITZ
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
+USE VARBC_SETUP, ONLY : YVARBC, NOBGROUP    
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, DOT_PRODUCT, &
                           & ASSIGNMENT(=)
 
@@ -121,19 +125,21 @@ LOGICAL           ,INTENT(IN)    :: LDEVECS
 LOGICAL           ,INTENT(IN)    :: LDSOLVE 
 LOGICAL           ,INTENT(IN)    :: LD_LGOLUB 
 LOGICAL           ,INTENT(IN)    :: LD_INFO_CONVERGENCE
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDCGLWK(kmaxit+1)
+REAL(KIND=JPRB), INTENT(OUT) :: pwork(kmaxit+1,4)
 REAL(KIND=JPRB) :: zbeta(2:kmaxit+1),zdelta(kmaxit),zv(kmaxit+1,kmaxit+1),&
  & zbnds(kmaxit),zritz(kmaxit+1),zwork(kmaxit+1,4),ztheta(kmaxit),&
  & zqg0(kmaxit+1),zdummy, zsstwrk(2*kmaxit)  
 
 REAL(KIND=JPRB) :: Z_DLA, ZTOL
-REAL(KIND=JPRB) :: zbetad
 
-type(control_vector) :: YL_ZX0,YL_ZGRAD0,YL_ZW,YL_ZCGLWK(kmaxit+1),YL_ZLANC1
+type(control_vector) ::YL_ZX0,YL_ZGRAD0,YL_ZW,YL_ZLANC1
 
 LOGICAL :: ll_inv_ok, ll_log_ok
 
 INTEGER(KIND=JPIM) :: i, idum, indic, ing, ingood, idprob, iter, itheta1, j, jm, imaxevecs, &
                     & ji, istart, jj
+INTEGER(KIND=JPIM) :: ibeg, iend, incount, inparam
 
 REAL(KIND=JPRB) ::   zbndlm, zeta, zgnorm, znorm2l1, zreqrd, ztheta1, za, &
  & zl_inv, zu_inv, zl_log, zu_log, zdfi, zdfi_old
@@ -158,12 +164,6 @@ call allocate_ctlvec(YL_ZX0)
 call allocate_ctlvec(YL_ZGRAD0)
 call allocate_ctlvec(YL_ZW)
 call allocate_ctlvec(YL_ZLANC1)
-
-!--- assign IO buffers, etc.
-
-DO i=1,kmaxit+1
-  CALL allocate_ctlvec(YL_ZCGLWK(i))
-ENDDO
 
 !--- 'zeta' is an upper bound on the relative error of the gradient.
 
@@ -199,24 +199,34 @@ if (ldsolve) then
    & zgnorm, zgnorm  
 endif
 
+if (lvarbc) then
+  ! store initial gradient w/r to the varbc bias parameters, for diagnostics
+  ibeg = 1
+  do i = 1, nobgroup
+    incount = yvarbc(i)%ncount
+    inparam = yvarbc(i)%nparam
+    iend = ibeg + inparam - 1
+    if (incount/=0) yvarbc(i)%agrad0(1:inparam) = yd_pgrad%params(ibeg:iend)
+    ibeg = iend + 1
+  enddo
+endif
+
 if (LMPCGL) call precond(YD_PGRAD,-2)
 if (LMPCGL) call precond(YL_ZLANC1,-2)
 
-
-YL_ZCGLWK(1)%data = -YL_ZLANC1%data 
-znorm2l1 = DOT_PRODUCT(YL_ZCGLWK(1),YL_ZCGLWK(1))
-YL_ZCGLWK(1)%data = YL_ZCGLWK(1)%data / SQRT(znorm2l1)
+YDCGLWK(1)%data = -YL_ZLANC1%data 
+znorm2l1 = DOT_PRODUCT(YDCGLWK(1),YDCGLWK(1))
+YDCGLWK(1)%data = YDCGLWK(1)%data / SQRT(znorm2l1)
 
 write (NULOUT,'('' GREPMIN: Starting point : scalar product znorm2l1='',1X,E22.16)') &
    & znorm2l1
-
 
 !--- save initial control vector and gradient
 
 YL_ZGRAD0 = YD_PGRAD
 YL_ZX0    = YD_PX
 
-zqg0(1) = DOT_PRODUCT (YL_ZCGLWK(1),YL_ZLANC1)
+zqg0(1) = DOT_PRODUCT (YDCGLWK(1),YL_ZLANC1)
 
 !--- Start timer
 
@@ -231,10 +241,10 @@ Lanczos_loop : DO
 !--- evaluate the Hessian applied to the latest Lanczos vector
 
   CALL GSTATS(1233,0)
-! YL_ZW%data = YL_ZX0%data + YL_ZCGLWK(iter)%data
+! YL_ZW%data = YL_ZX0%data + YDCGLWK(iter)%data
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
   do jj=1,YL_ZW%nsizel
-    YL_ZW%data(jj) = YL_ZX0%data(jj) + YL_ZCGLWK(iter)%data(jj)
+    YL_ZW%data(jj) = YL_ZX0%data(jj) + YDCGLWK(iter)%data(jj)
   enddo
 !$OMP END PARALLEL DO
   CALL GSTATS(1233,1)
@@ -278,7 +288,7 @@ Lanczos_loop : DO
 
 !--- calculate zdelta
 
-  zdelta(iter) = DOT_PRODUCT (YL_ZCGLWK(iter),YD_PGRAD)
+  zdelta(iter) = DOT_PRODUCT (YDCGLWK(iter),YD_PGRAD)
 
   if (zdelta(iter) <= 0.0_JPRB) then
     write(NULOUT,*)'congrad stopping: J" not positive definite',zdelta(iter)
@@ -289,19 +299,19 @@ Lanczos_loop : DO
 !--- Calculate the new Lanczos vector (This is the Lanczos recurrence)
 
   CALL GSTATS(1233,0)
-! YD_PGRAD%data = YD_PGRAD%data - zdelta(iter) * YL_ZCGLWK(iter)%data
-! if (iter > 1) YD_PGRAD%data = YD_PGRAD%data -zbeta(iter) * YL_ZCGLWK(iter-1)%data
+! YD_PGRAD%data = YD_PGRAD%data - zdelta(iter) * YDCGLWK(iter)%data
+! if (iter > 1) YD_PGRAD%data = YD_PGRAD%data -zbeta(iter) * YDCGLWK(iter-1)%data
   if(iter <= 1 ) then
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
     do jj=1,YD_PGRAD%nsizel
-      YD_PGRAD%data(jj) = YD_PGRAD%data(jj) - zdelta(iter) * YL_ZCGLWK(iter)%data(jj)
+      YD_PGRAD%data(jj) = YD_PGRAD%data(jj) - zdelta(iter) * YDCGLWK(iter)%data(jj)
     enddo
 !$OMP END PARALLEL DO
   else
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
     do jj=1,YD_PGRAD%nsizel
-      YD_PGRAD%data(jj) = (YD_PGRAD%data(jj) - zdelta(iter) * YL_ZCGLWK(iter)%data(jj)) &
-                        &  - zbeta(iter)  * YL_ZCGLWK(iter-1)%data(jj)
+      YD_PGRAD%data(jj) = (YD_PGRAD%data(jj) - zdelta(iter) * YDCGLWK(iter)%data(jj)) &
+                        &  - zbeta(iter)  * YDCGLWK(iter-1)%data(jj)
     enddo
 !$OMP END PARALLEL DO
   endif
@@ -311,32 +321,44 @@ Lanczos_loop : DO
 !--- orthonormalize gradient against previous gradients
 
   do jm=iter,1,-1
-    Z_DLA = DOT_PRODUCT(YD_PGRAD,YL_ZCGLWK(jm))
+    Z_DLA = DOT_PRODUCT(YD_PGRAD,YDCGLWK(jm))
 
     CALL GSTATS(1233,0)
-!   YD_PGRAD%data = YD_PGRAD%data - Z_DLA*YL_ZCGLWK(jm)%data
+!   YD_PGRAD%data = YD_PGRAD%data - Z_DLA*YDCGLWK(jm)%data
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
     do jj=1,YD_PGRAD%nsizel
-      YD_PGRAD%data(jj) = YD_PGRAD%data(jj) - Z_DLA*YL_ZCGLWK(jm)%data(jj)
+      YD_PGRAD%data(jj) = YD_PGRAD%data(jj) - Z_DLA*YDCGLWK(jm)%data(jj)
     enddo
 !$OMP END PARALLEL DO
     CALL GSTATS(1233,1)
   enddo
 
+  if (lvarbc) then
+!   store gradient w/r to the VarBC bias parameters, for diagnostics
+    ibeg = 1
+    do i = 1, nobgroup
+      incount = yvarbc(i)%ncount
+      inparam = yvarbc(i)%nparam
+      iend = ibeg + inparam - 1
+      if (incount/=0) yvarbc(i)%agrad(1:inparam) = yd_pgrad%params(ibeg:iend)
+      ibeg = iend + 1
+    enddo
+  endif
+
   zbeta(iter+1) = SQRT(DOT_PRODUCT(YD_PGRAD,YD_PGRAD))
 
   CALL GSTATS(1233,0)
-! YL_ZCGLWK(iter+1)%data = YD_PGRAD%data / zbeta(iter+1)
+! YDCGLWK(iter+1)%data = YD_PGRAD%data / zbeta(iter+1)
 ! zbetad=1.0_JPRB/zbeta(iter+1)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
   do jj=1,YD_PGRAD%nsizel
-!   YL_ZCGLWK(iter+1)%data(jj) = YD_PGRAD%data(jj) * zbetad
-    YL_ZCGLWK(iter+1)%data(jj) = YD_PGRAD%data(jj) / zbeta(iter+1)
+!   YDCGLWK(iter+1)%data(jj) = YD_PGRAD%data(jj) * zbetad
+    YDCGLWK(iter+1)%data(jj) = YD_PGRAD%data(jj) / zbeta(iter+1)
   enddo
 !$OMP END PARALLEL DO
   CALL GSTATS(1233,1)
 
-  zqg0(iter+1) = DOT_PRODUCT (YL_ZCGLWK(iter+1),YL_ZLANC1)
+  zqg0(iter+1) = DOT_PRODUCT (YDCGLWK(iter+1),YL_ZLANC1)
 
 !--- calculate the reduction in the gradient norm and cost
 
@@ -354,12 +376,12 @@ Lanczos_loop : DO
     endif
 
     if (L_CHECK_GRADIENT .or. .not.ld_info_convergence) then
-      CALL GSTATS(1233,0)
       YD_PX = YL_ZX0
-!     YL_ZW%data = -YL_ZLANC1%data + (zbeta(iter+1)*zwork(iter,3))*YL_ZCGLWK(iter+1)%data
+      CALL GSTATS(1233,0)
+!     YL_ZW%data = -YL_ZLANC1%data + (zbeta(iter+1)*zwork(iter,3))*YDCGLWK(iter+1)%data
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
       do jj=1,YL_ZW%nsizel
-        YL_ZW%data(jj) = -YL_ZLANC1%data(jj) + (zbeta(iter+1)*zwork(iter,3))*YL_ZCGLWK(iter+1)%data(jj)
+        YL_ZW%data(jj) = -YL_ZLANC1%data(jj) + (zbeta(iter+1)*zwork(iter,3))*YDCGLWK(iter+1)%data(jj)
       enddo
 !$OMP END PARALLEL DO
       CALL GSTATS(1233,1)
@@ -371,8 +393,8 @@ Lanczos_loop : DO
     if (istart==2) then
 !$OMP DO SCHEDULE(STATIC)
       do ji=1,YL_ZW%nsizel
-        YL_ZW%data(ji) = YL_ZW%data(ji) + YL_ZCGLWK(1)%data(ji)*zqg0(1)
-        YD_PX%data(ji)  = YD_PX%data(ji) + YL_ZCGLWK(1)%data(ji)*zwork(1,3)
+        YL_ZW%data(ji) = YL_ZW%data(ji) + YDCGLWK(1)%data(ji)*zqg0(1)
+        YD_PX%data(ji) = YD_PX%data(ji) + YDCGLWK(1)%data(ji)*zwork(1,3)
       enddo
 !$OMP END DO NOWAIT
 !     Warning: NOWAIT is correct here for STATIC scheduling only.
@@ -380,10 +402,10 @@ Lanczos_loop : DO
       do j=istart,iter-1,2
 !$OMP DO SCHEDULE(STATIC)
         do ji=1,YL_ZW%nsizel
-          YD_PX%data(ji) = YD_PX%data(ji) + YL_ZCGLWK(j  )%data(ji) * zwork(j  ,3) &
-                      &                   + YL_ZCGLWK(j+1)%data(ji) * zwork(j+1,3)
-          YL_ZW%data(ji) = YL_ZW%data(ji) + YL_ZCGLWK(j  )%data(ji)*zqg0(j  ) &
-                        &                 + YL_ZCGLWK(j+1)%data(ji)*zqg0(j+1)
+          YD_PX%data(ji) = YD_PX%data(ji) + YDCGLWK(j  )%data(ji) * zwork(j  ,3) &
+                      &                   + YDCGLWK(j+1)%data(ji) * zwork(j+1,3)
+          YL_ZW%data(ji) = YL_ZW%data(ji) + YDCGLWK(j  )%data(ji)*zqg0(j  ) &
+                        &                 + YDCGLWK(j+1)%data(ji)*zqg0(j+1)
         enddo
 !$OMP END DO NOWAIT
 !     Warning: NOWAIT is correct here for STATIC scheduling only.
@@ -455,7 +477,7 @@ Lanczos_loop : DO
       if (istart==2) then
 !$OMP DO SCHEDULE(STATIC)
         do ji=1,YD_PX%nsizel
-          YD_PX%data(ji)  = YD_PX%data(ji) + YL_ZCGLWK(1)%data(ji)*zwork(1,3)
+          YD_PX%data(ji)  = YD_PX%data(ji) + YDCGLWK(1)%data(ji)*zwork(1,3)
         enddo
 !$OMP END DO NOWAIT
 !     Warning: NOWAIT is correct here for STATIC scheduling only.
@@ -463,8 +485,8 @@ Lanczos_loop : DO
       do j=istart,iter-1,2
 !$OMP DO SCHEDULE(STATIC)
         do ji=1,YD_PX%nsizel
-          YD_PX%data(ji)    = YD_PX%data(ji) + YL_ZCGLWK(j  )%data(ji) * zwork(j  ,3) &
-                      &                      + YL_ZCGLWK(j+1)%data(ji) * zwork(j+1,3)
+          YD_PX%data(ji)    = YD_PX%data(ji) + YDCGLWK(j  )%data(ji) * zwork(j  ,3) &
+                      &                      + YDCGLWK(j+1)%data(ji) * zwork(j+1,3)
         enddo
 !$OMP END DO NOWAIT
 !     Warning: NOWAIT is correct here for STATIC scheduling only.
@@ -626,7 +648,7 @@ if (ldevecs) then
   zbnds(1:iter) = zbnds(1:iter)/zritz(1:iter)
 
   call wrevecs(iter,kmaxit,zritz,zbnds,zbndlm,xmin_ritz,&
-   & zv,YL_ZCGLWK,ingood,ztheta)  
+   & zv,YDCGLWK,ingood,ztheta)  
 
   if (ingood == 0) then
     write (NULOUT,*) 'Warning: congrad found no eigenpairs'
@@ -746,12 +768,14 @@ if (ldsolve) then
 
   call ptsv
 
-CALL GSTATS(1233,0)
   YD_PX = YL_ZX0
-! YD_PGRAD%data = -YL_ZLANC1%data + zbeta(iter+1)*YL_ZCGLWK(iter+1)%data*zwork(iter,3)
+  pwork=zwork
+
+CALL GSTATS(1233,0)
+! YD_PGRAD%data = -YL_ZLANC1%data + zbeta(iter+1)*YDCGLWK(iter+1)%data*zwork(iter,3)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
   do jj=1,YD_PGRAD%nsizel
-    YD_PGRAD%data(jj) = -YL_ZLANC1%data(jj) + zbeta(iter+1)*YL_ZCGLWK(iter+1)%data(jj)*zwork(iter,3)
+    YD_PGRAD%data(jj) = -YL_ZLANC1%data(jj) + zbeta(iter+1)*YDCGLWK(iter+1)%data(jj)*zwork(iter,3)
   enddo
 !$OMP END PARALLEL DO
 CALL GSTATS(1233,1)
@@ -768,8 +792,8 @@ CALL GSTATS(1231,0)
   if (istart==2) then
 !$OMP DO SCHEDULE(STATIC)
     do ji=1,YD_PX%nsizel
-      YD_PX%data(ji)    = YD_PX%data(ji) + YL_ZCGLWK(1)%data(ji) * zwork(1,3)
-      YD_PGRAD%data(ji) = YD_PGRAD%data(ji) + YL_ZCGLWK(1)%data(ji)*zqg0(1)
+      YD_PX%data(ji)    = YD_PX%data(ji) + YDCGLWK(1)%data(ji) * zwork(1,3)
+      YD_PGRAD%data(ji) = YD_PGRAD%data(ji) + YDCGLWK(1)%data(ji)*zqg0(1)
     enddo
 !$OMP END DO NOWAIT
 !     Warning: NOWAIT is correct here for STATIC scheduling only.
@@ -778,10 +802,10 @@ CALL GSTATS(1231,0)
   do j=istart,iter-1,2
 !$OMP DO SCHEDULE(STATIC)
     do ji=1,YD_PX%nsizel
-      YD_PX%data(ji)    = YD_PX%data(ji) + YL_ZCGLWK(j  )%data(ji) * zwork(j  ,3) &
-                       &                 + YL_ZCGLWK(j+1)%data(ji) * zwork(j+1,3)
-      YD_PGRAD%data(ji) = YD_PGRAD%data(ji) + YL_ZCGLWK(j  )%data(ji)*zqg0(j  ) &
-                       &                    + YL_ZCGLWK(j+1)%data(ji)*zqg0(j+1)
+      YD_PX%data(ji)    = YD_PX%data(ji) + YDCGLWK(j  )%data(ji) * zwork(j  ,3) &
+                       &                 + YDCGLWK(j+1)%data(ji) * zwork(j+1,3)
+      YD_PGRAD%data(ji) = YD_PGRAD%data(ji) + YDCGLWK(j  )%data(ji)*zqg0(j  ) &
+                       &                    + YDCGLWK(j+1)%data(ji)*zqg0(j+1)
     enddo
 !$OMP END DO NOWAIT
 !     Warning: NOWAIT is correct here for STATIC scheduling only.
@@ -793,11 +817,8 @@ CALL GSTATS(1231,1)
 else
   YD_PGRAD = YL_ZGRAD0
   YD_PX    = YL_ZX0
+  pwork=0.0_JPRB
 endif
-
-DO i=1,kmaxit+1
-  call deallocate_ctlvec(YL_ZCGLWK(i))
-ENDDO
 
 !--- transform control variable and gradient back to space with scalar
 !--- product SCAAS

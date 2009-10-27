@@ -44,6 +44,8 @@ Subroutine rttov_iniedd_tl (&
   !  1.3       08/2004   Polarimetry fixes   (U. O'Keefe)
   !  1.4       11/2004   Clean-up            (P. Bauer)
   !  1.5       11/2007   RTTOV9 version      (A. Geer)
+  !  1.6       07/2008   Consistent mininimum SSA (A. Geer)
+  !  1.7       07/2008   Clear sky speed-ups (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -60,6 +62,8 @@ Subroutine rttov_iniedd_tl (&
        & geometry_Type        ,&
        & rttov_scatt_coef     ,&
        & profile_scatt_aux 
+
+  Use rttov_const, Only : min_ssa, ccthres
 
   Use parkind1, Only : jpim     ,jprb
 
@@ -79,7 +83,7 @@ Subroutine rttov_iniedd_tl (&
 !INTF
 
 !* Local variables
-  Integer(Kind=jpim) :: ilayer, iprof, ichan
+  Integer(Kind=jpim) :: ilayer, iprof, ichan, ii
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -101,105 +105,114 @@ Subroutine rttov_iniedd_tl (&
 
 !* Layer interface temperatures, lapse rates
   do ilayer = 1, nlevels
-     scatt_aux_tl % b0 (:,ilayer) =  scatt_aux_tl % tbd (:,ilayer+1)
-     scatt_aux    % b0 (:,ilayer) =  scatt_aux    % tbd (:,ilayer+1)
-     scatt_aux_tl % bn (:,ilayer) =  scatt_aux_tl % tbd (:,ilayer  )
-     scatt_aux    % bn (:,ilayer) =  scatt_aux    % tbd (:,ilayer  )
-     scatt_aux_tl % b1 (:,ilayer) = (scatt_aux_tl % bn  (:,ilayer)  -  scatt_aux_tl % b0 (:,ilayer)) &
-                                & /  scatt_aux    % dz  (:,ilayer)  - (scatt_aux    % bn (:,ilayer)  &
-                                & -  scatt_aux    % b0  (:,ilayer)) *  scatt_aux_tl % dz (:,ilayer)  &
-                                & /  scatt_aux    % dz  (:,ilayer)  /  scatt_aux    % dz (:,ilayer) 
-     scatt_aux    % b1 (:,ilayer) = (scatt_aux    % bn  (:,ilayer)  -  scatt_aux    % b0 (:,ilayer)) &
-                               &  /  scatt_aux    % dz  (:,ilayer)
+   do ii=1,nprofiles
+     scatt_aux_tl % b0 (ii,ilayer) =  scatt_aux_tl % tbd (ii,ilayer+1)
+     scatt_aux    % b0 (ii,ilayer) =  scatt_aux    % tbd (ii,ilayer+1)
+     scatt_aux_tl % bn (ii,ilayer) =  scatt_aux_tl % tbd (ii,ilayer  )
+     scatt_aux    % bn (ii,ilayer) =  scatt_aux    % tbd (ii,ilayer  )
+     scatt_aux_tl % b1 (ii,ilayer) = (scatt_aux_tl % bn  (ii,ilayer)  -  scatt_aux_tl % b0 (ii,ilayer)) &
+                                & /  scatt_aux    % dz  (ii,ilayer)  - (scatt_aux    % bn (ii,ilayer)  &
+                                & -  scatt_aux    % b0  (ii,ilayer)) *  scatt_aux_tl % dz (ii,ilayer)  &
+                                & /  scatt_aux    % dz  (ii,ilayer)  /  scatt_aux    % dz (ii,ilayer)
+     scatt_aux    % b1 (ii,ilayer) = (scatt_aux    % bn  (ii,ilayer)  -  scatt_aux    % b0 (ii,ilayer)) &
+                               &  /  scatt_aux    % dz  (ii,ilayer)
+   end do
   end do
-  
-!* Delta-scaling
-  do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
 
-     scatt_aux_tl % ext  (ichan,:) = (1.0_JPRB - scatt_aux % ssa (ichan,:) * scatt_aux % asm (ichan,:) &
-                                 & * scatt_aux % asm (ichan,:)) * scatt_aux_tl % ext  (ichan,:) &
-                                 & + scatt_aux % ext (ichan,:) * scatt_aux % asm (ichan,:) &
-                                 & * (-1.0_JPRB * scatt_aux_tl % ssa  (ichan,:) * scatt_aux % asm (ichan,:) &
-                                 & -2.0_JPRB * scatt_aux % ssa (ichan,:) * scatt_aux_tl % asm  (ichan,:)) 
-     scatt_aux    % ext  (ichan,:) = (1.0_JPRB - scatt_aux % ssa (ichan,:) * scatt_aux % asm (ichan,:) &
-                                 & * scatt_aux % asm (ichan,:)) * scatt_aux % ext (ichan,:) 
-     scatt_aux_tl % ssa  (ichan,:) = (1.0_JPRB /  (1.0_JPRB - scatt_aux % asm (ichan,:) * scatt_aux % asm (ichan,:) &
-                                 & * scatt_aux % ssa (ichan,:))**2.0_JPRB ) * ( (1.0_JPRB - scatt_aux % asm (ichan,:) &
-                                 & * scatt_aux % asm (ichan,:) * scatt_aux % ssa (ichan,:))         &
-                                 & * (( 1.0_JPRB - scatt_aux % asm (ichan,:) * scatt_aux % asm (ichan,:)) *&
-                                 & scatt_aux_tl % ssa (ichan,:) &
-                                 & +  (-2.0_JPRB * scatt_aux % asm (ichan,:) * scatt_aux_tl % asm (ichan,:) * &
-                                 &scatt_aux % ssa (ichan,:)) ) &
-                                 & - (1.0_JPRB - scatt_aux % asm (ichan,:) * scatt_aux % asm (ichan,:)) * &
-                                 &scatt_aux % ssa (ichan,:) &
-                                 & * (  (-1.0_JPRB * scatt_aux % asm (ichan,:) * scatt_aux % asm (ichan,:) * &
-                                 &scatt_aux_tl % ssa  (ichan,:)) &
-                                 & +  (-2.0_JPRB * scatt_aux % asm (ichan,:) * scatt_aux_tl % asm  (ichan,:) * &
-                                 &scatt_aux % ssa (ichan,:)) ) ) 
-     scatt_aux    % ssa  (ichan,:) = (1.0_JPRB - scatt_aux % asm (ichan,:) * scatt_aux % asm (ichan,:)) &
-                                 & * scatt_aux % ssa (ichan,:) / (1.0_JPRB - scatt_aux % asm (ichan,:)  &
-                                 & * scatt_aux % asm (ichan,:) * scatt_aux % ssa (ichan,:)) 
-     scatt_aux_tl % asm  (ichan,:) = scatt_aux_tl % asm (ichan,:) / (1.0_JPRB + scatt_aux % asm (ichan,:)) &
-                                 & - scatt_aux % asm (ichan,:) * scatt_aux_tl % asm (ichan,:) / &
-                                 &(1.0_JPRB + scatt_aux % asm (ichan,:)) &
-                                 & / (1.0_JPRB + scatt_aux % asm (ichan,:)) 
-     scatt_aux    % asm  (ichan,:) = scatt_aux % asm (ichan,:) / (1.0_JPRB + scatt_aux % asm (ichan,:))
+!* Delta-scaling
+  do ilayer = 1, nlevels
+    do ichan = 1, nchannels
+      iprof = lprofiles (ichan)
+      if ( scatt_aux % cfrac(iprof) > ccthres ) then 
+   
+        scatt_aux_tl % ext  (ichan,ilayer) = (1.0_JPRB - scatt_aux % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer) &
+                                 & * scatt_aux % asm (ichan,ilayer)) * scatt_aux_tl % ext  (ichan,ilayer) &
+                                 & + scatt_aux % ext (ichan,ilayer) * scatt_aux % asm (ichan,ilayer) &
+                                 & * (-1.0_JPRB * scatt_aux_tl % ssa  (ichan,ilayer) * scatt_aux % asm (ichan,ilayer) &
+                                 & -2.0_JPRB * scatt_aux % ssa (ichan,ilayer) * scatt_aux_tl % asm  (ichan,ilayer)) 
+        scatt_aux    % ext  (ichan,ilayer) = (1.0_JPRB - scatt_aux % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer) &
+                                 & * scatt_aux % asm (ichan,ilayer)) * scatt_aux % ext (ichan,ilayer) 
+        scatt_aux_tl % ssa  (ichan,ilayer) = (1.0_JPRB /  (1.0_JPRB - scatt_aux % asm (ichan,ilayer) &
+                                 & * scatt_aux % asm (ichan,ilayer) &
+                                 & * scatt_aux % ssa (ichan,ilayer))**2.0_JPRB ) * ( (1.0_JPRB - scatt_aux % asm (ichan,ilayer) &
+                                 & * scatt_aux % asm (ichan,ilayer) * scatt_aux % ssa (ichan,ilayer))         &
+                                 & * (( 1.0_JPRB - scatt_aux % asm (ichan,ilayer) * scatt_aux % asm (ichan,ilayer)) *&
+                                 & scatt_aux_tl % ssa (ichan,ilayer) &
+                                 & +  (-2.0_JPRB * scatt_aux % asm (ichan,ilayer) * scatt_aux_tl % asm (ichan,ilayer) * &
+                                 &scatt_aux % ssa (ichan,ilayer)) ) &
+                                 & - (1.0_JPRB - scatt_aux % asm (ichan,ilayer) * scatt_aux % asm (ichan,ilayer)) * &
+                                 &scatt_aux % ssa (ichan,ilayer) &
+                                 & * (  (-1.0_JPRB * scatt_aux % asm (ichan,ilayer) * scatt_aux % asm (ichan,ilayer) * &
+                                 &scatt_aux_tl % ssa  (ichan,ilayer)) &
+                                 & +  (-2.0_JPRB * scatt_aux % asm (ichan,ilayer) * scatt_aux_tl % asm  (ichan,ilayer) * &
+                                 &scatt_aux % ssa (ichan,ilayer)) ) ) 
+        scatt_aux    % ssa  (ichan,ilayer) = (1.0_JPRB - scatt_aux % asm (ichan,ilayer) * scatt_aux % asm (ichan,ilayer)) &
+                                 & * scatt_aux % ssa (ichan,ilayer) / (1.0_JPRB - scatt_aux % asm (ichan,ilayer)  &
+                                 & * scatt_aux % asm (ichan,ilayer) * scatt_aux % ssa (ichan,ilayer)) 
+        scatt_aux_tl % asm  (ichan,ilayer) = scatt_aux_tl % asm (ichan,ilayer) / (1.0_JPRB + scatt_aux % asm (ichan,ilayer)) &
+                                 & - scatt_aux % asm (ichan,ilayer) * scatt_aux_tl % asm (ichan,ilayer) / &
+                                 &(1.0_JPRB + scatt_aux % asm (ichan,ilayer)) &
+                                 & / (1.0_JPRB + scatt_aux % asm (ichan,ilayer)) 
+        scatt_aux    % asm  (ichan,ilayer) = scatt_aux % asm (ichan,ilayer) / (1.0_JPRB + scatt_aux % asm (ichan,ilayer))
      
 
-     scatt_aux_tl % delta (ichan,:) = (scatt_aux_tl % ext (ichan,:) * scatt_aux    % dz (iprof,:) &
-                                  & +  scatt_aux    % ext (ichan,:) * scatt_aux_tl % dz (iprof,:)) / &
+        scatt_aux_tl % delta (ichan,ilayer) = (scatt_aux_tl % ext (ichan,ilayer) * scatt_aux    % dz (iprof,ilayer) &
+                                  & +  scatt_aux    % ext (ichan,ilayer) * scatt_aux_tl % dz (iprof,ilayer)) / &
                                   &angles (iprof) % coszen 
-     scatt_aux    % delta (ichan,:) = (scatt_aux    % ext (ichan,:) * scatt_aux    % dz (iprof,:)) /&
-      & angles (iprof) % coszen
+        scatt_aux    % delta (ichan,ilayer) = (scatt_aux    % ext (ichan,ilayer) * scatt_aux    % dz (iprof,ilayer)) /&
+         & angles (iprof) % coszen
 
-     where (scatt_aux    % delta (:,:) >= 30.0_JPRB) 
-            scatt_aux    % delta (:,:)  = 30.0_JPRB
-            scatt_aux_tl % delta (:,:)  =  0.0_JPRB
-     endwhere
+        if (scatt_aux    % delta (ichan,ilayer) >= 30.0_JPRB) then
+            scatt_aux    % delta (ichan,ilayer)  = 30.0_JPRB
+            scatt_aux_tl % delta (ichan,ilayer)  =  0.0_JPRB
+        endif
   
-     scatt_aux    % tau    (ichan,:) =  1.0_JPRB / exp (scatt_aux % delta (ichan,:))
-     scatt_aux_tl % tau    (ichan,:) = -1.0_JPRB * scatt_aux_tl % delta (ichan,:) * scatt_aux % tau    (ichan,:)
-     scatt_aux_tl % lambda (ichan,:) = (1.0_JPRB / ( 2._JPRB * sqrt (3.0_JPRB * scatt_aux % ext (ichan,:) *&
-                                   &scatt_aux % ext (ichan,:)  &
-                                   & * (1.0_JPRB - scatt_aux % ssa (ichan,:)) &
-                                   & * (1.0_JPRB - scatt_aux % ssa (ichan,:) * scatt_aux % asm (ichan,:))))) &
-                                   & * ( 6.0_JPRB * scatt_aux % ext (ichan,:) * scatt_aux_tl % ext (ichan,:) &
-                                   & * (1.0_JPRB - scatt_aux % ssa (ichan,:)) * &
-                                   &(1.0_JPRB - scatt_aux % ssa (ichan,:) * scatt_aux % asm (ichan,:)) &
-                                   & - 3.0_JPRB * scatt_aux % ext (ichan,:) * scatt_aux % ext(ichan,:) &
-                                   & * scatt_aux_tl % ssa (ichan,:) *  &
-                                   &(1.0_JPRB - scatt_aux % ssa (ichan,:) * scatt_aux % asm (ichan,:)) &
-                                   & - 3.0_JPRB * scatt_aux % ext (ichan,:) * scatt_aux % ext (ichan,:) * &
-                                   &(1.0_JPRB - scatt_aux % ssa (ichan,:)) &
-                                   & * (scatt_aux % ssa (ichan,:) * scatt_aux_tl % asm (ichan,:)+ &
-                                   &scatt_aux_tl % ssa (ichan,:) &
-                                   & * scatt_aux % asm (ichan,:)) ) 
+        scatt_aux    % tau    (ichan,ilayer) =  1.0_JPRB / exp (scatt_aux % delta (ichan,ilayer))
+        scatt_aux_tl % tau    (ichan,ilayer) = -1.0_JPRB * scatt_aux_tl % delta (ichan,ilayer) * scatt_aux % tau    (ichan,ilayer)
+        scatt_aux_tl % lambda (ichan,ilayer) = (1.0_JPRB / ( 2._JPRB * sqrt (3.0_JPRB * scatt_aux % ext (ichan,ilayer) *&
+                                   &scatt_aux % ext (ichan,ilayer)  &
+                                   & * (1.0_JPRB - scatt_aux % ssa (ichan,ilayer)) &
+                                   & * (1.0_JPRB - scatt_aux % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer))))) &
+                                   & * ( 6.0_JPRB * scatt_aux % ext (ichan,ilayer) * scatt_aux_tl % ext (ichan,ilayer) &
+                                   & * (1.0_JPRB - scatt_aux % ssa (ichan,ilayer)) * &
+                                   &(1.0_JPRB - scatt_aux % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer)) &
+                                   & - 3.0_JPRB * scatt_aux % ext (ichan,ilayer) * scatt_aux % ext(ichan,ilayer) &
+                                   & * scatt_aux_tl % ssa (ichan,ilayer) *  &
+                                   &(1.0_JPRB - scatt_aux % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer)) &
+                                   & - 3.0_JPRB * scatt_aux % ext (ichan,ilayer) * scatt_aux % ext (ichan,ilayer) * &
+                                   &(1.0_JPRB - scatt_aux % ssa (ichan,ilayer)) &
+                                   & * (scatt_aux % ssa (ichan,ilayer) * scatt_aux_tl % asm (ichan,ilayer)+ &
+                                   &scatt_aux_tl % ssa (ichan,ilayer) &
+                                   & * scatt_aux % asm (ichan,ilayer)) ) 
 
-     scatt_aux    % lambda (ichan,:) = sqrt (3.0_JPRB * scatt_aux % ext (ichan,:) * scatt_aux % ext (ichan,:) &
-                                   & * (1.0_JPRB - scatt_aux % ssa (ichan,:)) &
-                                   & * (1.0_JPRB - scatt_aux % ssa (ichan,:) * scatt_aux % asm (ichan,:))) 
-     scatt_aux_tl % h      (ichan,:) = 1.5_JPRB * scatt_aux_tl % ext (ichan,:) &
-                                   & * (1.0_JPRB - scatt_aux % ssa (ichan,:) * scatt_aux % asm (ichan,:)) &
-                                   & -1.5_JPRB * scatt_aux % ext (ichan,:) &
-                                   & * (scatt_aux_tl % ssa (ichan,:) * scatt_aux % asm (ichan,:) + &
-                                   &scatt_aux % ssa (ichan,:) * scatt_aux_tl % asm (ichan,:)) 
-     scatt_aux    % h      (ichan,:) = 1.5_JPRB * scatt_aux % ext (ichan,:) &
-                                   & * (1.0_JPRB - scatt_aux % ssa (ichan,:) * scatt_aux % asm (ichan,:)) 
+        scatt_aux    % lambda (ichan,ilayer) = sqrt (3.0_JPRB * scatt_aux % ext (ichan,ilayer) * scatt_aux % ext (ichan,ilayer) &
+                                   & * (1.0_JPRB - scatt_aux % ssa (ichan,ilayer)) &
+                                   & * (1.0_JPRB - scatt_aux % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer))) 
+        scatt_aux_tl % h      (ichan,ilayer) = 1.5_JPRB * scatt_aux_tl % ext (ichan,ilayer) &
+                                   & * (1.0_JPRB - scatt_aux % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer)) &
+                                   & -1.5_JPRB * scatt_aux % ext (ichan,ilayer) &
+                                   & * (scatt_aux_tl % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer) + &
+                                   &scatt_aux % ssa (ichan,ilayer) * scatt_aux_tl % asm (ichan,ilayer)) 
+        scatt_aux    % h      (ichan,ilayer) = 1.5_JPRB * scatt_aux % ext (ichan,ilayer) &
+                                   & * (1.0_JPRB - scatt_aux % ssa (ichan,ilayer) * scatt_aux % asm (ichan,ilayer)) 
                                    
-     where (scatt_aux    % h (ichan,:) < 0.00001_JPRB)
-            scatt_aux_tl % h (ichan,:) = 0.0_JPRB
-            scatt_aux    % h (ichan,:) = 0.00001_JPRB
-     endwhere
+        if (scatt_aux    % h (ichan,ilayer) < 0.00001_JPRB) then
+            scatt_aux_tl % h (ichan,ilayer) = 0.0_JPRB
+            scatt_aux    % h (ichan,ilayer) = 0.00001_JPRB
+        endif
 
+      endif
+    end do
+  end do
 !* Cloud top level index
+  do ichan = 1, nchannels
      scatt_aux % mclayer (ichan) = nlevels - 2
      do ilayer = 1, nlevels - 2
-        if (scatt_aux % ssa (ichan,ilayer) > 0.0_JPRB .and. ilayer < scatt_aux % mclayer(ichan)) &
+        if (scatt_aux % ssa (ichan,ilayer) > min_ssa .and. ilayer < scatt_aux % mclayer(ichan)) &
           & scatt_aux % mclayer(ichan) = ilayer
      end do
   end do
-  
+ 
   if (lhook) call dr_hook('RTTOV_INIEDD_TL',1,zhook_handle)
   
 End subroutine rttov_iniedd_tl

@@ -17,9 +17,10 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMJG    , ONLY : LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0L    ,RLAPDI   , &
  &                    RLAPIN
-USE STOPH_MIX , ONLY : LSTOPH_SPBS, LSTOPH_CASBS, GPSTREAM, & 
- &                    GPDIFF, GPTOTDISS, GPTOTDISS_SMOOTH, PSMOOTH, SLDISSFAC,&
- &                    SPSTREAM, NFRSTOPH_SPBS
+USE STOPH_MIX , ONLY : LSTOPH_SPBS, LSTOPH_CASBS,  & 
+ &                    GPSTREAM,  GPTOTDISS, GPTOTDISS_SMOOTH, RSMOOTH, &
+ &                    SPSTREAM, SPSTREAM_FORC, NFRSTOPH_SPBS, &
+ &                    GPVORTGRAD
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP     ,NBSETLEV
 USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   , &
  &                    LNUDSH   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,XNUDLP   , &
@@ -154,22 +155,23 @@ REAL(KIND=JPRB) :: ZSPTOTDISS(NFLEVL,KSTA:KEND)  ! spectral coeffs of total diss
 REAL(KIND=JPRB) :: ZSPSTREAM(NFLEVL,KSTA:KEND)  ! spectral coeffs of streamfunction tendency
 
 REAL(KIND=JPRB) :: ZZP(NFLEVL,KSTA:KEND)
-REAL(KIND=JPRB) :: ZSPVORPERT(NFLEVL,KSTA:KEND) 
+REAL(KIND=JPRB) :: ZSPVORPERT(NFLEVL,KSTA:KEND)   ! spectral vorticity  increment due to backscatter
+!REAL(KIND=JPRB) :: ZSPDIVPERT(NFLEVL,KSTA:KEND)   ! spectral divergence increment due to backscatter
 REAL(KIND=JPRB) :: ZSPDIVBALPERT(NFLEVL,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSPDIVOMEGAPERT(NFLEVL,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSPTPERT(NFLEVL,KSTA:KEND) 
 REAL(KIND=JPRB) :: ZSPSPPERT(KSTA:KEND) 
+
 !     ------------------------------------------------------------------
 INTERFACE
 #include "inv_trans.h"
 #include "dir_trans.h"
 END INTERFACE
 
-#include "mxturhd.intfb.h"
+#include "mxturhd.h"
 #include "balnonlintl.intfb.h"
 #include "balvert.intfb.h"
 #include "balomegatl.intfb.h"
-
 
 !     ------------------------------------------------------------------
 
@@ -192,31 +194,6 @@ IF (NCONF == 1 &
    & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)THEN  
 
   IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
-
-!     ------------------------------------------------------------------
-
-!*        2.A   STOCHASTIC PHYSICS: PART BEFORE MAIN HORIZONTAL DIFFUSION.
-!              -----------------------------------------------------------
-
-    IF (CDCONF == 'A') THEN
-      IF (LSTOPH_SPBS.OR.LSTOPH_CASBS.AND.(MOD(NSTEP,NFRSTOPH_SPBS) == 0)) THEN
-        ! k.y.: these direct spectral transforms should be moved under
-        !       STEPO -> TRANSDIRH -> (new) TRANSDIR_STOPH in the future,
-        !       SPCHOR is not the right place to put spectral transforms!
-        CALL DIR_TRANS(PSPSCALAR=ZSPTOTDISS,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPTOTDISS)
-        CALL DIR_TRANS(PSPSCALAR=ZSPSTREAM,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPSTREAM)
-
-        DO JSP=KSTA,KEND
-          IN=NVALUE(JSP)
-          DO JLEV=1,NFLEVL
-            ZSPDELVOR(JLEV,JSP) = PSPVOR(JLEV,JSP) ! store pre-diffusion value
-            ZSPDELDIV(JLEV,JSP) = PSPDIV(JLEV,JSP)
-            ZSPTOTDISS(JLEV,JSP)= ZSPTOTDISS(JLEV,JSP)*PSMOOTH(IN)
-          ENDDO
-        ENDDO
-
-      ENDIF
-    ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -395,7 +372,7 @@ IF (NCONF == 1 &
 
         ENDDO
 
-        IF (LSLHD_W.OR.LSLHD_SVD.AND.(.NOT.LSLHD_STATIC)) THEN
+        IF ((LSLHD_W.OR.LSLHD_SVD).AND.(.NOT.LSLHD_STATIC)) THEN
 
           ! * Additional diffusion done in the direct integration only.
           !   The order in ZSPX_HDS, ZSPY_HDS and also in RDHS is assumed to be
@@ -605,34 +582,35 @@ IF (NCONF == 1 &
 
 !     ------------------------------------------------------------------
 
-!*        2.B   STOCHASTIC PHYSICS: PART AFTER MAIN HORIZONTAL DIFFUSION.
-!               ---------------------------------------------------------
+!*        2.B   UPDATE STOCHASTIC BACKSCATTER VORTICITY INCREMENT
+!               -------------------------------------------------
 
+    ! * Update stochastic backscatter vorticity increment every NFSTOPH_SPBS steps
 
     IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP,NFRSTOPH_SPBS) == 0)) THEN
-      ZCON1= RA**(-2)
-
-      DO JSP=KSTA,KEND
-        IN=NVALUE(JSP)
-        DO JLEV=1,NFLEVL
-          ZSPDELVOR(JLEV,JSP)    = SLDISSFAC*(PSPVOR(JLEV,JSP) - ZSPDELVOR(JLEV,JSP))
-          ZSPDELDIV(JLEV,JSP)    = SLDISSFAC*(PSPDIV(JLEV,JSP) - ZSPDELDIV(JLEV,JSP))
-          ZSPVORPERT(JLEV,JSP)   = -ZSPSTREAM(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
-        ENDDO
-      ENDDO
+      CALL DIR_TRANS(PSPSCALAR=SPSTREAM_FORC,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPSTREAM)
+      ! CALL DIR_TRANS(PSPSCALAR=SPVELPOT_FORC,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPVELPOT)
 
       IF (LSPBSBAL) THEN
+        ZCON1= RA**(-2)
+        DO JSP=KSTA,KEND
+          IN=NVALUE(JSP)
+          DO JLEV=1,NFLEVL
+            ZSPVORPERT(JLEV,JSP)   = -SPSTREAM_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
+            ! ZSPDIVPERT(JLEV,JSP)   = -SPVELPOT_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
+          ENDDO
+        ENDDO
         IF (LJB_NONLINEAR_BALANCE) THEN
-!                           In         In     out
+          !                 In         In     out
           CALL BALNONLINTL (ZSPVORPERT,PSPVOR,ZZP)
-!                      In                  out                  out
+          !            In                  out                  out
           CALL BALVERT(ZZP,LDJBBAL=.FALSE.,PSPDIV=ZSPDIVBALPERT,PSPT=ZSPTPERT, &
-!                      out
-                     & PSPSP=ZSPSPPERT)
+          !            out
+           & PSPSP=ZSPSPPERT)
         ENDIF
         IF (LJB_OMEGA_BALANCE) THEN
           IF (.NOT.LJB_NONLINEAR_BALANCE) ZSPTPERT(:,:)=0.0_JPRB
-!                          In         In       In     In   Out
+          !                In         In       In     In   Out
           CALL BALOMEGATL (ZSPVORPERT,ZSPTPERT,PSPVOR,PSPT,ZSPDIVOMEGAPERT)
         ENDIF
 
@@ -645,9 +623,22 @@ IF (NCONF == 1 &
           PSPDIV(:,:) = PSPDIV(:,:) + ZSPDIVOMEGAPERT(:,:)
         ENDIF
       ENDIF
+    ENDIF
 
-      PSPVOR(:,:) = PSPVOR(:,:) + ZSPVORPERT(:,:)
+    ! * Apply spectral stochastic vorticity increment at every step.
 
+    IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS)) THEN
+      ZCON1= RA**(-2)
+      DO JSP=KSTA,KEND
+        IN=NVALUE(JSP)
+        DO JLEV=1,NFLEVL
+          ! convert streamfunction and velocity potential forcing to vorticity and divergence forcing
+          ZSPVORPERT(JLEV,JSP)   = -SPSTREAM_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
+          ! ZSPDIVPERT(JLEV,JSP)   = -SPVELPOT_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
+        ENDDO
+      ENDDO
+      PSPVOR(:,:) = PSPVOR(:,:) + ZSPVORPERT(:,:)   !  add spectral stochastic vorticity increment
+      ! PSPDIV(:,:) = PSPDIV(:,:) + ZSPDIVPERT(:,:)   !  add spectral stochastic divergence increment
     ENDIF
 
 !     ------------------------------------------------------------------
@@ -840,26 +831,44 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*        4.    STOCHASTIC PHYSICS: FINAL PART.
-!               -------------------------------
+!*        4.    INVERSE SPECTRAL TRANSFORMS REQUIRED FOR STOCHASTIC BACKSCATTER
+!               ---------------------------------------------------------------
 
 ! k.y.: these inverse spectral transforms should be moved under
 !       STEPO -> TRANSINVH -> (new) TRANSINV_STOPH in the future,
 !       SPCHOR is not the right place to put spectral transforms!
 
-! Transform spectral fields to gridpoint fields
-IF (CDCONF == 'A'.AND.LSTOPH_SPBS) THEN
-    CALL INV_TRANS(PSPSCALAR=SPSTREAM,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPSTREAM)
+IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP+2,NFRSTOPH_SPBS) == 0)) THEN
+  ! compute horizontal vorticity gradients for +ve definite numerical diffusion scheme
+  CALL INV_TRANS(PSPSCALAR=PSPVOR,KPROMA=NPROMA,LDSCDERS=.TRUE.,&
+   &KVSETSC=NBSETLEV,PGP=GPVORTGRAD)
 ENDIF
 
-! every NFRSTOPH_SPBS timestep
-! get the gridpoint increment fields of u and v due to horizontal diffusion
-IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS).AND. (MOD(NSTEP,NFRSTOPH_SPBS) == 0)) THEN
-  CALL INV_TRANS(PSPVOR=ZSPDELVOR,PSPDIV=ZSPDELDIV,KPROMA=NPROMA,KVSETUV=NBSETLEV,PGP=GPDIFF)
+! Transform spectral 'pattern' fields to gridpoint fields
+IF (CDCONF == 'A'.AND.LSTOPH_SPBS.AND.(MOD(NSTEP+1,NFRSTOPH_SPBS) == 0)) THEN
+  ! WRITE(NULOUT,*) 'spchor: convert psi forcing pattern to gridpoint space  at NSTEP=',NSTEP
+  CALL INV_TRANS(PSPSCALAR=SPSTREAM,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPSTREAM)
+  ! CALL INV_TRANS(PSPSCALAR=SPVELPOT,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPVELPOT)
+ENDIF
 
-  ! transform smoothed total dissipation field back to gridpoint space
+IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP+1,NFRSTOPH_SPBS) == 0)) THEN
+
+  ! convert unsmoothed dissipation rate to spectral space
+
+  CALL DIR_TRANS(PSPSCALAR=ZSPTOTDISS,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPTOTDISS)
+
+  ! spectral  smoothing of the  total dissipation rate field
+
+  DO JSP=KSTA,KEND
+    IN=NVALUE(JSP)
+    DO JLEV=1,NFLEVL
+      ZSPTOTDISS(JLEV,JSP)= ZSPTOTDISS(JLEV,JSP)*RSMOOTH(IN)
+    ENDDO
+  ENDDO
+
+  ! transform smoothed total dissipation field back to gridpoint space (for use in callpar.F90)
+
   CALL INV_TRANS(PSPSCALAR=ZSPTOTDISS,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPTOTDISS_SMOOTH)
-
 ENDIF
 
 !     ------------------------------------------------------------------

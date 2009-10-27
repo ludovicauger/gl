@@ -26,23 +26,35 @@ module Select_And_Weigh_Measurements
   ! created:      04-Oct-2007, by: J. de Kloe (KNMI)
   ! 
   ! Modifications: 
-  !   04-Oct-2007 J. de Kloe, initial version, using code removed
+  !   04-Oct-2007 J. de Kloe  initial version, using code removed
   !                           from the Classification module
+  !   17-Jul-2008 J. de Kloe  make some conversions to IntAus explicit
+  !   17-Jul-2008 J. de Kloe  reject measurements that have used warmup pulses,
+  !                           but only if they are below the 
+  !                           Warmup_Pulse_Min_Height threshold
+  !   08-Sep-2008 J. de Kloe  added subroutines LogWrite_RayleighSelectionMap
+  !                           and LogWrite_MieSelectionMap
+  !   01-Dec-2008 J. de Kloe  add writing a little legend to the routines
+  !                           LogWrite_RayleighSelectionMap and
+  !                           LogWrite_MieSelectionMap
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2BC_DataStructure, only: L2BC_BRC_DataType
+  USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, Class_Backscat_Ratio
   USE Meas_Map, only: Meas_Map_type
   USE Working_DataStructure, only: WorkingDataType
   USE L2B_Parameters, only: no_classification_possible, &
                             classified_as_cloud, classified_as_no_cloud, &
                             not_yet_classified
   USE L2B_PCD_ADS, only: L1B_Rayl_Bin_OK, L1B_Mie_Bin_OK
+  USE EE_CFI_Datatypes, only: IntAus
+
   !support modules
   USE Numerics, only: r8_
-  USE ErrorHandler, only: no_error, error_programming
+  USE ErrorHandler, only: no_error, error_programming, error_writing_file
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
-
+  USE AeolusConstants, only: N_Meas_Max
   !  #]
   !  #[ Parameter/Variable/Type declarations
   implicit none
@@ -56,10 +68,12 @@ contains
   !---------------------------------------------
   ! public subroutines
   !---------------------------------------------
-  subroutine Select_And_Weigh_Rayleigh_Meas(WorkingData, L2B, error_flag)
+  subroutine Select_And_Weigh_Rayleigh_Meas(WorkingData, L2B, L2B_AuxPar, &
+                                            error_flag)
     !  #[
     TYPE(WorkingDataType),   intent(inout) :: WorkingData ! input
     TYPE(L2BC_BRC_DataType), intent(inout) :: L2B         ! input/output
+    TYPE(L2B_AuxPar_Type),   intent(in)    :: L2B_AuxPar  ! input
     integer,                 intent(out)   :: error_flag  ! output
 
     ! local variables
@@ -99,6 +113,14 @@ contains
              return
           END IF
 
+          ! reject measurements that have used warmup pulses,
+          ! but only if they are below the Warmup_Pulse_Min_Height threshold
+          if (WorkingData%RayleighMeas(m)%WarmupPulsesUsed) then
+             if ( WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start .lt. &
+                  L2B_AuxPar%Data%WVM_Params%Warmup_Pulse_Min_Height ) &
+                  weight = 0._r8_
+          end if
+
           ! reject all measurements that have Bin_QC not OK
           IF ( L2B%PCD_ADS%L1B_Input_Screening%Rayl_Meas(m)%&
                    Bin_Screening(r)%Bin_QC .ne. L1B_Rayl_Bin_OK) weight = 0._r8_
@@ -109,7 +131,7 @@ contains
           ! contributed to the L2B Observation to which it will be assigned, 
           ! This is the weight, and is a value between 0-1000.
           ! (or 0 if it was not assigned)
-          Map%Row(m)%Bin(r)%Weight = floor(weight)
+          Map%Row(m)%Bin(r)%Weight = int(floor(weight),IntAus)
           ! store also the real value, since we cannot be sure yet if 
           ! we can afford the precision loss caused by the above 
           ! floor() statement
@@ -121,11 +143,173 @@ contains
 
   end subroutine Select_And_Weigh_Rayleigh_Meas
     !  #]
-  subroutine Select_And_Weigh_Mie_Meas(WorkingData, L2B, error_flag)
+  subroutine LogWrite_RayleighSelectionMap(WorkingData, L2B, L2B_AuxPar, &
+                                           prefix,error_flag)
     !  #[
+    ! a routine to print a map to the logfile to indicate:
+    ! ==>which measurements where not used because the
+    !    classification failed
+    ! ==>which measurements where not used because they contain
+    !    warmup pulses
+    ! ==>which measurements where not used because they contain
+    !    an invalid L1B scattering ratio
+    ! it is similar to LogWrite_Meas_Map/AsciiWrite_Meas_Map defined
+    ! in DataStructures/meas_map.F90 but prints a different type of data
+    ! it should make clear what selection and weighting decisions have
+    ! been taken in the routine Select_And_Weigh_Rayleigh_Meas defined above
 
+    ! interface
+    TYPE(WorkingDataType),   intent(in)  :: WorkingData ! input
+    TYPE(L2BC_BRC_DataType), intent(in)  :: L2B         ! input
+    TYPE(L2B_AuxPar_Type),   intent(in)  :: L2B_AuxPar  ! input
+    character(len=*),        intent(in)  :: prefix      ! input
+    integer,                 intent(out) :: error_flag  ! output
+
+    ! local variables
+    character(len=N_Meas_Max) :: BinRowString
+    character(len=N_Meas_Max) :: MeasString1
+    character(len=N_Meas_Max) :: MeasString2
+    character(len=N_Meas_Max) :: MeasString3
+    character(len=1)          :: c
+    character(len=2)          :: r_txt
+    integer                   :: r,m,a
+    integer                   :: N_Meas0
+    integer                   :: N_Range_Gates0
+
+    ! init
+    error_flag = no_error
+
+    ! print the map in 2 dimensional layout
+
+    ! init
+    BinRowString(:)=' '
+    MeasString1(:)=' '
+    MeasString2(:)=' '
+    MeasString3(:)=' '
+    N_Meas0        = WorkingData%nr_of_measurements
+    N_Range_Gates0 = WorkingData%nr_of_range_gates
+    
+    ! extra check
+    IF (N_Meas0 .gt. N_Meas_Max) THEN
+       print *,"ERROR in LogWrite_RayleighSelectionMap():"
+       print *,"N_Meas0 in this Map seems larger than ",N_Meas_Max," !!!"
+       error_flag = error_programming
+       return
+    END IF
+    
+    DO m=1,N_Meas0
+       a=m/10
+       write(MeasString1(m:m),"(i1)",err=998) a
+       a=m-10*a
+       write(MeasString2(m:m),"(i1)",err=998) a
+       write(MeasString3(m:m),"(a1)",err=998) '-'
+    END DO
+
+    ! legend:
+    ! "." : measurement is ok, and was used
+    ! "C" : classification failed on this measurement (no reason given)
+    ! "R" : classification failed on this measurement because of 
+    !       invalid backscatter ratio
+    ! "W" : warmup pulses are present in this measurement
+    !       and the bin is below the threshold Warmup_Pulse_Min_Height
+    ! "Q" : bin_QC not ok
+
+    call logmsg(log_debug,trim(prefix)//", Legend Rayleigh selection map: "//&
+         "'.' : measurement is ok, and was used.")
+    call logmsg(log_debug,trim(prefix)//", Legend Rayleigh selection map: "//&
+         "'C' : classification failed on this measurement (no reason given)")
+    call logmsg(log_debug,trim(prefix)//", Legend Rayleigh selection map: "//&
+         "'R' : classification failed on this measurement because "//&
+         "of invalid backscatter ratio")
+    call logmsg(log_debug,trim(prefix)//", Legend Rayleigh selection map: "//&
+         "'W' : warmup pulses are present in this measurement "//&
+         "and the bin is below the threshold Warmup_Pulse_Min_Height")
+    call logmsg(log_debug,trim(prefix)//", Legend Rayleigh selection map: "//&
+         "'Q' : bin_QC not ok")
+
+    ! NOTE: the dot is needed in the following string to prevent
+    ! the spaces being removed by the adjustl() command inside logmsg()
+    call logmsg(log_debug,trim(prefix)//":")
+    call logmsg(log_debug,".      "//MeasString3(1:N_Meas0))
+    call logmsg(log_debug,"Meas:  "//MeasString1(1:N_Meas0))
+    call logmsg(log_debug,".      "//MeasString2(1:N_Meas0))
+    call logmsg(log_debug,".      "//MeasString3(1:N_Meas0))
+    
+    DO r=1,N_Range_Gates0
+       DO m=1,N_Meas0
+          ! do not use measurements for which classification
+          ! was not possible
+          c="."
+          IF ( WorkingData%RayleighMeas(m)%RangeGate(r)%class .eq. &
+               no_classification_possible) THEN
+             c="C"
+             IF ( L2B_AuxPar%Data%WVM_Params%Classification_Params%&
+                  Classification_Type_Rayleigh .eq. Class_Backscat_Ratio) THEN
+                ! this next element is not yet in use
+                !WorkingData%RayleighMeas(m)%Bin(r)%rho_L1B_Mie_ok 
+                if (.not. WorkingData%RayleighMeas(m)%RangeGate(r)%rho_ok) THEN
+                   c="R"
+                END if
+             END if
+          END if
+
+          ! a sanity check
+          IF ( WorkingData%RayleighMeas(m)%RangeGate(r)%class .eq. &
+               not_yet_classified) THEN
+             ! this should never happen !
+             call logmsg(log_error,"Error in LogWrite_RayleighSelectionMap: "//&
+                  "no classification seems to be performed for this "//&
+                  "measurement. This should never happen! Please call "//&
+                  "this printing routine only after classification has "//&
+                  "been performed.")
+             error_flag = error_programming
+             return
+          END IF
+
+          ! reject measurements that have used warmup pulses,
+          ! but only if they are below the Warmup_Pulse_Min_Height threshold
+          if (WorkingData%RayleighMeas(m)%WarmupPulsesUsed) then
+             if ( WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start .lt. &
+                  L2B_AuxPar%Data%WVM_Params%Warmup_Pulse_Min_Height ) &
+                  c="W"
+          end if
+
+          ! reject all measurements that have Bin_QC not OK
+          IF ( L2B%PCD_ADS%L1B_Input_Screening%Rayl_Meas(m)%&
+                   Bin_Screening(r)%Bin_QC .ne. L1B_Rayl_Bin_OK) c="Q"
+
+          ! store the character to be printed later, outside this inner DO loop
+          BinRowString(m:m) = c
+       END DO
+       write(r_txt,"(i2)",err=999) r
+       call logmsg(log_debug,"bin "//r_txt//":"//BinRowString(1:N_Meas0))
+    END DO
+    
+    call logmsg(log_debug,".      "//MeasString3(1:N_Meas0))
+    call logmsg(log_debug,"Meas:  "//MeasString1(1:N_Meas0))
+    call logmsg(log_debug,".      "//MeasString2(1:N_Meas0))
+    call logmsg(log_debug,".      "//MeasString3(1:N_Meas0))
+    
+    return
+
+998 print *,"conversion error in LogWrite_RayleighSelectionMap:"
+    print *,"could not write data to the MeasString variable ..."
+    error_flag = error_writing_file
+    return
+
+999 print *,"conversion error in LogWrite_RayleighSelectionMap:"
+    print *,"could not write r to the r_txt variable ..."
+    error_flag = error_writing_file
+    return
+
+  end subroutine LogWrite_RayleighSelectionMap
+    !  #]
+  subroutine Select_And_Weigh_Mie_Meas(WorkingData, L2B, L2B_AuxPar, &
+                                       error_flag)
+    !  #[
     TYPE(WorkingDataType),   intent(inout) :: WorkingData ! input
     TYPE(L2BC_BRC_DataType), intent(inout) :: L2B         ! input/output
+    TYPE(L2B_AuxPar_Type),   intent(in)    :: L2B_AuxPar  ! input
     integer,                 intent(out)   :: error_flag  ! output
 
     ! local variables
@@ -165,6 +349,14 @@ contains
              return
           END IF
 
+          ! reject measurements that have used warmup pulses,
+          ! but only if they are below the Warmup_Pulse_Min_Height threshold
+          if (WorkingData%MieMeas(m)%WarmupPulsesUsed) then
+             if ( WorkingData%MieMeas(m)%RangeGate(r)%alt_start .lt. &
+                  L2B_AuxPar%Data%WVM_Params%Warmup_Pulse_Min_Height ) &
+                  weight = 0._r8_
+          end if
+
           ! reject all measurements that have Bin_QC not OK
           IF ( L2B%PCD_ADS%L1B_Input_Screening%Mie_Meas(m)%&
                    Bin_Screening(r)%Bin_QC .ne. L1B_Mie_Bin_OK) weight = 0._r8_
@@ -175,7 +367,7 @@ contains
           ! contributed to the L2B Observation to which it will be assigned, 
           ! This is the weight, and is a value between 0-1000.
           ! (or 0 if it was not assigned)
-          Map%Row(m)%Bin(r)%Weight = floor(weight)
+          Map%Row(m)%Bin(r)%Weight = int(floor(weight),IntAus)
           ! store also the real value, since we cannot be sure yet if 
           ! we can afford the precision loss caused by the above 
           ! floor() statement
@@ -187,6 +379,167 @@ contains
 
   end subroutine Select_And_Weigh_Mie_Meas
 
+    !  #]
+  subroutine LogWrite_MieSelectionMap(WorkingData, L2B, L2B_AuxPar, &
+                                      prefix,error_flag)
+    !  #[
+    ! a routine to print a map to the logfile to indicate:
+    ! ==>which measurements where not used because the
+    !    classification failed
+    ! ==>which measurements where not used because they contain
+    !    warmup pulses
+    ! ==>which measurements where not used because they contain
+    !    an invalid L1B scattering ratio
+    ! it is similar to LogWrite_Meas_Map/AsciiWrite_Meas_Map defined
+    ! in DataStructures/meas_map.F90 but prints a different type of data
+    ! it should make clear what selection and weighting decisions have
+    ! been taken in the routine Select_And_Weigh_Mie_Meas defined above
+
+    ! interface
+    TYPE(WorkingDataType),   intent(in)  :: WorkingData ! input
+    TYPE(L2BC_BRC_DataType), intent(in)  :: L2B         ! input
+    TYPE(L2B_AuxPar_Type),   intent(in)  :: L2B_AuxPar  ! input
+    character(len=*),        intent(in)  :: prefix      ! input
+    integer,                 intent(out) :: error_flag  ! output
+
+    ! local variables
+    character(len=N_Meas_Max) :: BinRowString
+    character(len=N_Meas_Max) :: MeasString1
+    character(len=N_Meas_Max) :: MeasString2
+    character(len=N_Meas_Max) :: MeasString3
+    character(len=1)          :: c
+    character(len=2)          :: r_txt
+    integer                   :: r,m,a
+    integer                   :: N_Meas0
+    integer                   :: N_Range_Gates0
+
+    ! init
+    error_flag = no_error
+
+    ! print the map in 2 dimensional layout
+
+    ! init
+    BinRowString(:)=' '
+    MeasString1(:)=' '
+    MeasString2(:)=' '
+    MeasString3(:)=' '
+    N_Meas0        = WorkingData%nr_of_measurements
+    N_Range_Gates0 = WorkingData%nr_of_range_gates
+    
+    ! extra check
+    IF (N_Meas0 .gt. N_Meas_Max) THEN
+       print *,"ERROR in LogWrite_MieSelectionMap():"
+       print *,"N_Meas0 in this Map seems larger than ",N_Meas_Max," !!!"
+       error_flag = error_programming
+       return
+    END IF
+    
+    DO m=1,N_Meas0
+       a=m/10
+       write(MeasString1(m:m),"(i1)",err=998) a
+       a=m-10*a
+       write(MeasString2(m:m),"(i1)",err=998) a
+       write(MeasString3(m:m),"(a1)",err=998) '-'
+    END DO
+
+    ! legend:
+    ! "." : measurement is ok, and was used
+    ! "C" : classification failed on this measurement (no reason given)
+    ! "R" : classification failed on this measurement because of 
+    !       invalid backscatter ratio
+    ! "W" : warmup pulses are present in this measurement
+    !       and the bin is below the threshold Warmup_Pulse_Min_Height
+    ! "Q" : bin_QC not ok
+
+    call logmsg(log_debug,trim(prefix)//", Legend Mie selection map: "//&
+         "'.' : measurement is ok, and was used.")
+    call logmsg(log_debug,trim(prefix)//", Legend Mie selection map: "//&
+         "'C' : classification failed on this measurement (no reason given)")
+    call logmsg(log_debug,trim(prefix)//", Legend Mie selection map: "//&
+         "'R' : classification failed on this measurement because "//&
+         "of invalid backscatter ratio")
+    call logmsg(log_debug,trim(prefix)//", Legend Mie selection map: "//&
+         "'W' : warmup pulses are present in this measurement "//&
+         "and the bin is below the threshold Warmup_Pulse_Min_Height")
+    call logmsg(log_debug,trim(prefix)//", Legend Mie selection map: "//&
+         "'Q' : bin_QC not ok")
+
+    ! NOTE: the dot is needed in the following string to prevent
+    ! the spaces being removed by the adjustl() command inside logmsg()
+    call logmsg(log_debug,trim(prefix)//":")
+    call logmsg(log_debug,".      "//MeasString3(1:N_Meas0))
+    call logmsg(log_debug,"Meas:  "//MeasString1(1:N_Meas0))
+    call logmsg(log_debug,".      "//MeasString2(1:N_Meas0))
+    call logmsg(log_debug,".      "//MeasString3(1:N_Meas0))
+    
+    DO r=1,N_Range_Gates0
+       DO m=1,N_Meas0
+          ! do not use measurements for which classification
+          ! was not possible
+          c="."
+          IF ( WorkingData%MieMeas(m)%RangeGate(r)%class .eq. &
+               no_classification_possible) THEN
+             c="C"
+             IF ( L2B_AuxPar%Data%WVM_Params%Classification_Params%&
+                  Classification_Type_Mie .eq. Class_Backscat_Ratio) THEN
+                ! this next element is not yet in use
+                !WorkingData%MieMeas(m)%Bin(r)%rho_L1B_Mie_ok 
+                if (.not. WorkingData%MieMeas(m)%RangeGate(r)%rho_ok) THEN
+                   c="R"
+                END if
+             END if
+          END if
+
+          ! a sanity check
+          IF ( WorkingData%MieMeas(m)%RangeGate(r)%class .eq. &
+               not_yet_classified) THEN
+             ! this should never happen !
+             call logmsg(log_error,"Error in LogWrite_MieSelectionMap: "//&
+                  "no classification seems to be performed for this "//&
+                  "measurement. This should never happen! Please call "//&
+                  "this printing routine only after classification has "//&
+                  "been performed.")
+             error_flag = error_programming
+             return
+          END IF
+
+          ! reject measurements that have used warmup pulses,
+          ! but only if they are below the Warmup_Pulse_Min_Height threshold
+          if (WorkingData%MieMeas(m)%WarmupPulsesUsed) then
+             if ( WorkingData%MieMeas(m)%RangeGate(r)%alt_start .lt. &
+                  L2B_AuxPar%Data%WVM_Params%Warmup_Pulse_Min_Height ) &
+                  c="W"
+          end if
+
+          ! reject all measurements that have Bin_QC not OK
+          IF ( L2B%PCD_ADS%L1B_Input_Screening%Mie_Meas(m)%&
+                   Bin_Screening(r)%Bin_QC .ne. L1B_Mie_Bin_OK) c="Q"
+
+          ! store the character to be printed later, outside this inner DO loop
+          BinRowString(m:m) = c
+       END DO
+       write(r_txt,"(i2)",err=999) r
+       call logmsg(log_debug,"bin "//r_txt//":"//BinRowString(1:N_Meas0))
+    END DO
+    
+    call logmsg(log_debug,".      "//MeasString3(1:N_Meas0))
+    call logmsg(log_debug,"Meas:  "//MeasString1(1:N_Meas0))
+    call logmsg(log_debug,".      "//MeasString2(1:N_Meas0))
+    call logmsg(log_debug,".      "//MeasString3(1:N_Meas0))
+    
+    return
+
+998 print *,"conversion error in LogWrite_MieSelectionMap:"
+    print *,"could not write data to the MeasString variable ..."
+    error_flag = error_writing_file
+    return
+
+999 print *,"conversion error in LogWrite_MieSelectionMap:"
+    print *,"could not write r to the r_txt variable ..."
+    error_flag = error_writing_file
+    return
+
+  end subroutine LogWrite_MieSelectionMap
     !  #]
   !---------------------------------------------
 end module Select_And_Weigh_Measurements

@@ -1,0 +1,89 @@
+ Starting numerics test program
+ ===== representation tests ======
+ REALACC(6)
+ r4: digits                24
+ r4: epsilon       1.1920929E-07
+ r4: huge          3.4028235E+38
+ r4: minexponent         -125
+ r4: maxexponent          128
+ r4: precision              6
+ r4: radix                  2
+ r4: range                 37
+ r4: tiny          1.1754944E-38
+ ENDREALACC
+ REALACC(12)
+ r8: digits                53
+ r8: epsilon       2.2204460492503131E-016
+ r8: huge          1.7976931348623167E+308
+ r8: minexponent        -1021
+ r8: maxexponent         1024
+ r8: precision             15
+ r8: radix                  2
+ r8: range                307
+ r8: tiny          2.2250738585072010E-308
+ ENDREALACC
+ ===== numerics tests ======
+ int1 =    127
+ int2 =    32767
+ int4 =    2147483647
+ int8 =       9223372036854775807
+ huge(int1) =           127
+ huge(int2) =         32767
+ huge(int4) =    2147483647
+ huge(int8) =       9223372036854775807
+ REALACC(6)  r4   =    1.7000000E+38  ENDREALACC
+ REALACC(12) r8   =    1.7000000000000000E+038  ENDREALACC
+ ===== check variable sizes  ======
+ Variable sizes are as expected
+ ===== detect and print variable sizes ======
+var_type nr_of_bytes range precision
+      di           4     9
+     i1_           1     2
+     i2_           2     4
+     i4_           4     9
+     i8_           8    18
+      dr           4    37         6
+      s_           4    37         6
+      l_           4    37         6
+     r4_           4    37         6
+     r8_           8   307        15
+    char           1
+ ===== dB conversion test ======
+ REALACC(6)
+ input test number:           1.2300000000000002E-004
+ converted to dB:             -39.10094888560602     
+ converted back to a real:    1.2299999999999989E-004
+ ENDREALACC
+ ===== Nan detection test ======
+ REALACC(6)
+ r4 = 1234.000 is_NaN(r4) =   F
+ r4 = [not-a-number] is_NaN(r4) =   T
+ ENDREALACC
+ REALACC(12)
+ r8 = 1234.000000000000 is_NaN(r8) =   F
+ r8 = [not-a-number] is_NaN(r8) =   T
+ ENDREALACC
+ ===== Inf detection test ======
+ REALACC(6)
+ r4 = 1234.000 is_PosInf(r4) =   F  is_NegInf(r4) =   F
+ r4 = [+Infinite] is_PosInf(r4) =   T  is_NegInf(r4) =   F
+ r4 = [-Infinite] is_PosInf(r4) =   F  is_NegInf(r4) =   T
+ ENDREALACC
+ REALACC(12)
+ r8 = 1234.000000000000 is_PosInf(r8) =   F  is_NegInf(r8) =   F
+ r8 = [+Infinite] is_PosInf(r8) =   T  is_NegInf(r8) =   F
+ r8 = [-Infinite] is_PosInf(r8) =   F  is_NegInf(r8) =   T
+ ENDREALACC
+ ===== check hexadecimal numbers ======
+ Hexadecimal values are as expected
+ ===== check Inf real-to-int conversion ======
+ test: convert Neg Inf to int r4 =             str_NegInf  int4 =   val_NegInf_Int4
+ test: convert Pos Inf to int r4 =             str_PosInf  int4 =   val_PosInf_Int4
+ test: convert Neg Inf to int r8 =             str_NegInf  int8 =   val_NegInf_Int8
+ test: convert Pos Inf to int r8 =             str_PosInf  int8 =   val_PosInf_Int8
+ ===== check NaN real-to-int conversion ======
+ test: convert Neg NaN to int r4 =             str_NegNan  int4 =   val_NegNan_Int4
+ test: convert Pos NaN to int r4 =             str_PosNan  int4 =   val_PosNan_Int4
+ test: convert Neg NaN to int r8 =             str_NegNan  int8 =   val_NegNan_Int8
+ test: convert Pos NaN to int r8 =             str_PosNan  int8 =   val_PosNan_Int8
+ ===== done ======

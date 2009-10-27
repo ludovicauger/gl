@@ -28,7 +28,8 @@ SUBROUTINE SUPHEC(KULOUT)
 
 !          *SUECRAD*, *SUCUMF*, *SUCUMF2*,*SUVDFS*, *SUSURF*
 !          *SUECRAD15*, *SUCLOP15*
-!          *SUGWD*, *SUCLD*, *SUCOND*, *SUPHLI*, *SUMETHOX*
+!          *SUGWD*, *SUGWWMS*, *SUCLD*, *SUCOND*, *SUPHLI*, *SUMETHOX*
+!          *SU_AERW*
 
 !     REFERENCE.
 !     ----------
@@ -56,6 +57,9 @@ SUBROUTINE SUPHEC(KULOUT)
 !        JJMorcrette   20060525    MODIS albedo
 !        G. Balsamo    20070115    New Hydrology 
 !                                 (Van Genuchten + Orog. runoff)
+!        G. Balsamo    20080407    Lake model (FLAKE)
+!        P. Bechtold   04-Oct-2008 Added call to SUGWWMS
+!        G. Balsamo    20081013    Switch for snow liquid water
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,7 +86,8 @@ USE YOERAD   , ONLY : NSW      ,NTSW     ,&
  & RCCNSEA  ,RCCNLND
 USE YOE_TILE_PROP, ONLY : RUSTRTI, RVSTRTI, RAHFSTI, REVAPTI, RTSKTI
 USE YOEPHY   , ONLY : RTHRFRTI ,LEOCWA   ,LEOCCO   ,LEOCSA, &
- & LEVGEN   ,LESSRO
+ & LEVGEN   ,LESSRO   ,LEFLAKE ,LEOCML   ,LESNWD,&
+ & LESNRF   ,LESNRSN  ,LESNWP  ,LESNCF   ,LESNFA   ,LESNAS
 USE YOEVDF   , ONLY : NVTYPES
 USE YOMCT0  , ONLY  : LSCMEC   ,LROUGH   ,REXTZ0M  ,REXTZ0H
 USE YOM_PHYS_GRID ,ONLY : PHYS_GRID
@@ -107,11 +112,13 @@ END INTERFACE
 #include "suecrad.intfb.h"
 #include "suecrad15.intfb.h"
 #include "sugwd.intfb.h"
+#include "sugwwms.intfb.h"
 #include "sumethox.intfb.h"
 #include "suphli.intfb.h"
 #include "suvdf.intfb.h"
 #include "suvdfs.intfb.h"
 #include "suwcou.intfb.h"
+#include "su_aerw.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -203,10 +210,15 @@ CALL SUCUMF(ISMAX)
 CALL SUCUMF2(ISMAX)
 
 !     ------------------------------------------------------------------
-!*         4.     SETTING CONSTANTS FOR GRAVITY WAVE DRAG SCHEME
+!*         4a.     SETTING CONSTANTS FOR GRAVITY WAVE DRAG SCHEME
 !                 ----------------------------------------------
 
 CALL SUGWD (KULOUT, NFLEVG, VAH, VBH )
+
+!*         4b.   SETTING CONSTANTS FOR WARNER-MCINTYRE-SCINOCCA NON-OROGRAPHIC GW SCHEME
+!                -----------------------------------------------------------------------
+
+CALL SUGWWMS(ISMAX)
 
 !     ------------------------------------------------------------------
 
@@ -238,14 +250,18 @@ CALL GSTATS(1811,3)
 
 IF (LRAYFM15) THEN
    CALL SUSURF(KSW=NSW,KCSS=YSP_SBD%NLEVS,KSIL=NSIL,KTILES=NTILES,KTSW=NTSW,&
-    & LD_LLCCNL=LCCNL,LD_LLCCNO=LCCNO,LD_LEVGEN=LEVGEN,LD_LESSRO=LESSRO,&
+    & LD_LEFLAKE=LEFLAKE, LD_LEOCML=LEOCML,& 
+    & LD_LLCCNL=LCCNL,LD_LLCCNO=LCCNO,LD_LEVGEN=LEVGEN,LD_LESSRO=LESSRO,LD_LESNWD=LESNWD,&
+    & LD_LESNRF=LESNRF,LD_LESNRSN=LESNRSN,LD_LESNWP=LESNWP,LD_LESNFA=LESNFA,LD_LESNCF=LESNCF,LD_LESNAS=LESNAS,&
     & LD_LEOCWA=LEOCWA,LD_LEOCCO=LEOCCO,LD_LEOCSA=LEOCSA,LD_LLE4ALB=LEMODAL,&
     & LD_LSCMEC=LSCMEC,LD_LROUGH=LROUGH,PEXTZ0M=REXTZ0M,PEXTZ0H=REXTZ0H,&
     & PTHRFRTI=RTHRFRTI,PTSTAND=TSTAND,PXP=XP,PRCCNSEA=RCCNSEA,PRCCNLND=RCCNLND,&
     & PRSUN=RSUN15)
 ELSE
    CALL SUSURF(KSW=NSW,KCSS=YSP_SBD%NLEVS,KSIL=NSIL,KTILES=NTILES,KTSW=NTSW,&
-    & LD_LLCCNL=LCCNL,LD_LLCCNO=LCCNO,LD_LEVGEN=LEVGEN,LD_LESSRO=LESSRO,&
+    & LD_LEFLAKE=LEFLAKE, LD_LEOCML=LEOCML,& 
+    & LD_LLCCNL=LCCNL,LD_LLCCNO=LCCNO,LD_LEVGEN=LEVGEN,LD_LESSRO=LESSRO,LD_LESNWD=LESNWD,&
+    & LD_LESNRF=LESNRF,LD_LESNRSN=LESNRSN,LD_LESNWP=LESNWP,LD_LESNFA=LESNFA,LD_LESNCF=LESNCF,LD_LESNAS=LESNAS,&
     & LD_LEOCWA=LEOCWA,LD_LEOCCO=LEOCCO,LD_LEOCSA=LEOCSA,LD_LLE4ALB=LEMODAL,&
     & LD_LSCMEC=LSCMEC,LD_LROUGH=LROUGH,PEXTZ0M=REXTZ0M,PEXTZ0H=REXTZ0H,&
     & PTHRFRTI=RTHRFRTI,PTSTAND=TSTAND,PXP=XP,PRCCNSEA=RCCNSEA,PRCCNLND=RCCNLND,&
@@ -313,6 +329,12 @@ CALL SUPHLI
 !                ---------------------------------------
 
 CALL SUMETHOX
+
+!     ------------------------------------------------------------------
+!*         13.   SETTING CONSTANTS FOR PROGNOSTIC AEROSOLS
+!                -----------------------------------------
+
+CALL SU_AERW
 
 !     ------------------------------------------------------------------
 

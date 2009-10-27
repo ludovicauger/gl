@@ -71,8 +71,9 @@ SET  $NUMAUX = 9; // No. of auxiliary obsvalue's per body; aux1 ==> aux[$NUMAUX]
 SET  $NUMTHBOX = 3; // No. of thinning boxes (see also ifs/module/yomdb.F90)
 SET  $NUMEV = 1;  // Maximum number of retained eigenvectors of obs. err. corr. matrix
 SET  $NUMAEOLUSCALIBSTEPS = 60; // No. of Aeolus calibration steps, ideally 60.
+SET  $NUMAEOLUSSPECTROM   = 20; // No. of Aeolus spectrometer lines, was 18, now 20.
 
-SET  $NUMRAINTBDIAG = 14; // No. of diagnostic output variables for cloud/rain assimilation, 
+SET  $NUMRAINTBDIAG = 16; // No. of diagnostic output variables for cloud/rain assimilation, 
                           // see JP_NMWAVE_DIAG in IFS/MODULE/YOMDB.F90
 
 // Aligned tables (contain the same no. of rows when requested over the @LINK)
@@ -288,8 +289,9 @@ CREATE TYPE datum_event1_t AS (
   combined_flagging bit1,  
   report_rejected bit1,  
   varQC_performed bit1,
-  contam_cld_flag bit1,  // cloud contamination
-  contam_rain_flag bit1, // rain contamination
+  obserror_increased bit1,
+  contam_cld_flag bit1,
+  contam_rain_flag bit1,
 );
 
 #ifdef ECMA
@@ -333,6 +335,7 @@ CREATE TYPE varno_presence_t AS (
 CREATE TYPE aeolus_hdrflag_t AS ( 
   nadir_location    bit1, //  bit#0 = 1 for location at nadir (calibration mode)
   orbit_predicted   bit1, //      1         location from orbit predictor
+  omit_from_EE      bit1, //      2         predicted location to omit from EE product
 );
 
 //
@@ -404,6 +407,7 @@ CREATE TABLE index AS (
 
 CREATE TABLE hdr AS (
   seqno pk1int,                         // OBSERVATION SEQUENCE
+  subseqno pk1int,                      // OBSERVATION SEQUENCE for SUB-WINDOWS
   obstype pk1int,                       // OBSERVATION TYPE
 //  obschar OBSCHAR_t,                  // OBSERVATION CHARACTERISTICS
   codetype pk1int,                      // OBSERVATION CODE TYPE
@@ -427,15 +431,17 @@ CREATE TABLE hdr AS (
   stalt pk9real,                        // ALTITUDE
   sea_ice pk9real,                       // MODEL'S SEA ICE FRACTION
   modoro pk9real,                       // MODEL'S OROGRAPHY
+  modlsm pk9real,                       // MODEL'S LAND/SEA MASK
   trlat pk9real,                        // TRANSFORMED LAT.
   trlon pk9real,                        // TRANSFORMED LON.
   instspec INSTRM_t,                    // INST. SPEC. WORD POSITIONS
   anemoht pk9real,                      // HEIGHT OF ANEMOMETER
   baroht pk9real,                       // HEIGHT OF BAROMETRE
-  tbflag pk1int,                        // BRIGHTNESS TEMP FLAG
-  tbdiag[$NUMRAINTBDIAG] pk9real,       // TB-diagnostix
-  tbgnorm pk9real,                      // TB gradient-norm diagnostix
-  tb_dist pk9real,                      // DIST TO NEAREST GP
+  tbflag pk1int,                        // BRIGHTNESS TEMP FLAG - MWAVE
+  tbdiag[$NUMRAINTBDIAG] pk9real,       // TB-diagnostix - MWAVE
+  tbgnorm pk9real,                      // TB gradient-norm diagnostix - MWAVE
+  tbcloud pk1int,                       // Cloud and rain determined from TB - MWAVE
+  tb_dist pk9real,                      // DIST TO NEAREST GP - MWAVE
   ifovnumb pk1int,                      // FOV
   sat_zenith pk9real,                   // SATELLITE INSTRUMENT ZENITH ANGLE (pb 12/03/2008)
   sat_azimuth pk9real,                  // SATELLITE INSTRUMENT AZIMUTH ANGLE (pb 12/03/2008)
@@ -518,12 +524,14 @@ CREATE TABLE reo3 AS (
   snow_ice_indicator pk1int,            // SNOW/ICE INDICATOR 
   surface_type_indicator pk1int,        // SURFACE TYPE 
   methane_correction pk9real,           // SCIAMACHY METHANE CORRECTION FACTOR
+  surface_height pk9real,               // SURFACE HEIGHT
 );
 
 CREATE TABLE reo3_body AS (
   nak pk1int,                           // number of averaging kernel elements
   wak[$mx_ak] pk9real,                 // averaging kernel weights
   pak[$mx_ak] pk9real,                 // averaging kernel pressures
+  apak[$mx_ak] pk9real,                 // averaging kernel prior profile
 );
 
 -- The following depends on RTTOV, so watch for it!
@@ -534,6 +542,7 @@ CREATE TABLE satob AS (
   instdata pk1int,                      // INS. DATA USED IN PROC.
   dataproc pk1int,                      // DATA PROC. TECHNIQUE USED
   QI[3] pk1int,                         // Quality indicators
+  ht_assgn_mthd pk1int,                 // 002231 HEIGHT ASSIGNMENT METHOD
   segment_size_x pk9real,               // RESOLUTION, x-direction
   segment_size_y pk9real,               // RESOLUTION, y-direction
   chan_freq pk9real,                    // Satellite Channel Centre Frequency [Hz] (02197) for subtype=87 only
@@ -549,6 +558,8 @@ CREATE TABLE satob AS (
   p_best pk9real,                       // "Best fit" pressure
   u_best pk9real,                       // U at "best fit" pressure
   v_best pk9real,                       // V at "best fit" pressuree
+  dd_best pk9real,                      // wind direction at "best fit" pressure
+  ff_best pk9real,                      // wind speed at "best fit" pressure
   p_old pk9real,                        // Originally assigned pressure
   u_old pk9real,                        // U at old pressure
   v_old pk9real,                        // V at old pressure
@@ -564,12 +575,16 @@ CREATE TABLE atovs AS (
   station_height pk9real,               // HEIGHT OF STATION         
   zenith pk9real,                       // SATELLITE ZENITH ANGLE 
   bearing_azimuth pk9real,              // BEARING OR AZIMUTH
-  solar_zenith pk9real,                 // SOLAR ZENITH ANGLE     
+  solar_zenith pk9real,                 // SOLAR ZENITH ANGLE
   solar_azimuth pk9real,                // SOLAR AZIMUTH
   cldcover pk1int,                      // CLOUD PERCENTAGE FROM VISNIR FOR AIRS
   vertsign[3:4] pk1int,  
   landsea pk1int,                       // LAND/SEA QUALIFIER
   landsurf_height pk9real,              // HEIGHT OF LAND SURFACE
+  scanline_status pk1int,               // scanline status
+  water_fraction  pk9real,              // water fraction
+  land_type       pk1int,               // main land type
+  land_fraction   pk9real,              // main type type fraction
   skintemp pk9real,                     // SKIN TEMPERATURE
   press[2:2] pk9real,  
   iterno_1dvar pk1int,                  // 1D VAR ITERATION NUMBER
@@ -580,6 +595,17 @@ CREATE TABLE atovs AS (
   failure_1dvar pk1int,                 // 1D VAR FAILURE INDICATOR
   landsea_obs pk1int,                   //  land/sea surface from obs report
   provider_qc pk1int,                   //  QC as determined by data provider
+  clw pk9real,                          // model integrated cloud liquid water (kg/m**2)
+  ciw pk9real,                          // model integrated cloud ice water (kg/m**2)
+  avhrr_mean_vis pk9real,               //  Mean AVHRR Ch 1 radiances in FOV
+  avhrr_stddev_vis pk9real,             //  Std. Dev. of AVHRR Ch 1 radiances in FOV
+  avhrr_mean_ir pk9real,                //  Mean AVHRR Ch 5 radiances in FOV
+  avhrr_stddev_ir pk9real,              //  Std. Dev. of AVHRR Ch 5 radiances in FOV
+  avhrr_max_cluster pk9real,            //  Fractional size of maximum AVHRR Cluster (IASI)
+  avhrr_coldest_cluster_ir pk9real,     //  Mean AVHRR Ch 5 radiances for coldest cluster
+  avhrr_warmest_cluster_ir pk9real,     //  Mean AVHRR Ch 5 radiances for warmest cluster
+  avhrr_largest_cluster_ir pk9real,     //  Mean AVHRR Ch 5 radiances for largest cluster
+  avhrr_num_clusters pk9real,           //  Number of AVHRR clusters
 #endif //* ECMA *//
 #ifdef CCMA
   cldptop[1:3] pk9real,                 // CLOUD TOP PRESS. FROM HIRS RADIANCES
@@ -592,6 +618,9 @@ CREATE TABLE atovs AS (
   solar_zenith pk9real,                 // SOLAR ZENITH ANGLE
   solar_azimuth pk9real,                // SOLAR AZIMUTH
   provider_qc pk1int,                   //  QC as determined by data provider
+  avhrr_mean_ir pk9real,                //  Mean AVHRR Ch 5 radiances in FOV
+  avhrr_stddev_ir pk9real,              //  Std. Dev. of AVHRR Ch 5 radiances in FOV
+  avhrr_num_clusters pk9real,           //  Number of AVHRR clusters FOV
 #endif //* CCMA *//
   atovs_pred @LINK,  
   atovs_body @LINK, 
@@ -663,7 +692,6 @@ CREATE TABLE ssmi AS (
   cwp[4] pk9real,
   iwp[4] pk9real,  
   ssmi_body @LINK,  
-
 #endif //* ECMA *//
 );
 
@@ -682,7 +710,7 @@ SET $mx_radar_niv = 15;
 CREATE TABLE radar AS (
   iternoconv_1dv     pk1int,          // Nbre iterations du 1Dvar
   failure_1dv        pk1int,          // Indicateur d'erreurs du 1Dvar
-  qmod[$mx_radar_niv]   pk9real,         // humidite sur niveaux modèle
+  qmod[$mx_radar_niv]   pk9real,         // humidite sur niveaux modle
   zsimp[$mx_radar_niv]  pk9real,         // reflectivite simple          
   radar_body  @LINK, 
 );
@@ -720,6 +748,7 @@ CREATE TABLE body AS (
   aux[$NUMAUX] pk9real,                 // Auxiliary obsvalues; 
                                         //   say aux[1:2] := (ff,dd) foreach u or v,
                                         //   or aux_1 i.e. aux[1] could be Td for T & vice versa
+  varbc_ix pk1int,                      // VarBC group index
   biascorr pk9real,                     // RADIANCE BIAS CORRECTION
   biasctrl pk9real,                     // VARIATIONAL BIAS CORRECTION
   rdbflag DATUM_RDBFLAG_t,              // OBSERVATION FLAGS (RDB)
@@ -733,6 +762,7 @@ CREATE TABLE body AS (
   an_depar pk9real,                     // OBSERVED MINUS ANALYSED VALUE
   fg_depar pk9real,                     // OBSERVED MINUS FIRST GUESS VALUE
   fg_check[2] pk9real,  
+  fc_sens_obs pk9real,                  // forecast sensitivity to the observations
   an_sens_obs pk9real,                  // analysis sensitivity to the obs
 // The following 4 entries will be moved into @atovs_body-table, when it becomes available
   cld_fg_depar pk9real,                 //  FG departure for cloudy radiances
@@ -748,6 +778,7 @@ CREATE TABLE body AS (
   mf_log_p pk9real,                     // pressure used in CANARI (Log P)
   mf_stddev pk9real,                    // obs. std dev at bottom layer
 #endif //* CANARI *//
+  nlayer pk1int,                        // layer number used in reo3 varbc  
 );
 
 CREATE TABLE errstat AS (
@@ -772,6 +803,7 @@ CREATE TABLE update[1:$NMXUPD] AS (
   hires pk9real,               // OBS. MINUS UPD. U HIGH RES. VALUE
   lores pk9real,               // OBS. MINUS UPD. U LOW RES. VALUE
   final pk9real,               // OBS. MINUS UPD. U FINAL VALUE
+  obsens[1:2] pk9real,        // Yannick - Note: hardcoded #2 ;-(
 );
 
 CREATE TABLE atovs_body AS (
@@ -824,6 +856,10 @@ CREATE TABLE scatt_body AS (
   soilmoist_cf  pk1int,                 // SOIL MOISTURE CORRECTION FLAG
   soilmoist_pf  pk1int,                 // SOIL MOISTURE PROCESSING FLAG
   land_fraction pk9real,                // ASCAT LAND FRACTION
+#ifdef BOM
+  sel_wnd_indx pk1int,                  // 021102 INDEX OF SELECTED WIND VECTOR
+  prcp_prob pk9real,                    // 021120 PROBABILITY OF RAIN
+#endif
   wetland_fraction pk9real,             // ASCAT WETLAND FRACTION
   topo_complex pk9real,                 // ASCAT TOPOGRAPHIC COMPLEXITY
 );
@@ -850,38 +886,42 @@ CREATE TABLE radar_body AS (
 CREATE TABLE aeolus_hdr AS (
   aeolus_hdrflag aeolus_hdrflag_t,      // Aeolus header flags
 
-  aeolus_1b      @LINK,  
-  aeolus_auxmet  @LINK,  
-  aeolus_2b      @LINK,  
+  aeolus_1b     @LINK,  
+  aeolus_auxmet @LINK,  
+  aeolus_2b     @LINK,  
 
   productname[8] string,                // productname of originating L1B data
-  geoid_separation                  pk9real,
+  geoid_seprtn  pk9real,
 
-  mie_gwd_hlos            pk9real,
-  mie_gwd_hlos_weight     pk9real,
-  ray_gwd_hlos            pk9real,
-  ray_gwd_hlos_weight     pk9real,
+  mie_gwdhls    pk9real,
+  mie_gwdhlswt  pk9real,
+  ray_gwdhls    pk9real,
+  ray_gwdhlswt  pk9real,
 
-  laser_wavelength        pk9real,
-  mie_error_quantifier[3] pk9real,
-  ray_error_quantifier[4] pk9real,
-  tripod_correction[16]   pk9real,
+  laser_wavlen  pk9real,
+  mie_errquant[3]  pk9real,
+  ray_errquant[4]  pk9real,
+  tripod_corrn[16] pk9real,
 
   mie_calib_valid                   pk1int,
 
-  mie_meas_mean_sensitivity         pk9real,
-  mie_meas_zero_frequency           pk9real,
-  mie_meas_response_err_stdev       pk9real,
-  mie_ref_pulse_mean_sensitivity    pk9real,
+  mie_msmnsens  pk9real,
+  mie_mszrfreq  pk9real,
+  mie_msrspesd  pk9real,
+  mie_rpmnsens  pk9real,
 
   ray_calib_valid                   pk1int,
 
-  ray_meas_mean_sensitivity         pk9real,
-  ray_meas_zero_frequency           pk9real,
-  ray_meas_response_err_stdev       pk9real,
-  ray_ref_pulse_mean_sensitivity    pk9real,
+  ray_msmnsens  pk9real,
+  ray_mszrfreq  pk9real,
+  ray_msrspesd  pk9real,
+  ray_rpmnsens  pk9real,
 
   aeolus_hdr_cal @LINK,
+
+  dem_int_lat   pk9real,
+  dem_int_lon   pk9real,
+  dem_int_alt   pk9real,
 );
 
 CREATE TABLE aeolus_hdr_cal AS (
@@ -909,17 +949,22 @@ CREATE TABLE aeolus_1b AS (
   lon                  pk9real,         // Longitude of measurement bin
   altitude             pk9real,         // Altitude of measurement bin
 
-  aocs_los_velocity    pk9real,
-  scattering_ratio     pk9real,
+  aocs_los_veloc       pk9real,
+  scat_ratio           pk9real,
 
-  mie_ref_pulse[18]    pk9real,
-  ray_a_ref_pulse      pk9real,
-  ray_b_ref_pulse      pk9real,
-  mie_meas_data[18]    pk9real,
+  mie_ref_pulse[$NUMAEOLUSSPECTROM]    pk9real,
+  raya_refpulse                        pk9real,
+  rayb_refpulse                        pk9real,
+  mie_meas_data[$NUMAEOLUSSPECTROM]    pk9real,
 
-  mie_useful_signal    pk9real,
-  ray_a_useful_signal  pk9real,
-  ray_b_useful_signal  pk9real,
+  mie_usefulsig        pk9real,
+  raya_usefulsig       pk9real,
+  rayb_usefulsig       pk9real,
+
+  msbininvalid pk1int,
+  mie_snr      pk9real,
+  raya_snr     pk9real,
+  rayb_snr     pk9real,
 );
 
 CREATE TABLE aeolus_auxmet AS (

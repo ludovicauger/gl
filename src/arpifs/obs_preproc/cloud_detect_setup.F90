@@ -69,8 +69,10 @@ INTEGER(KIND=JPIM)  :: N__GradChkInterval(JP__Max_Bands)
 INTEGER(KIND=JPIM)  :: N__Band_Size(JP__Max_Bands)
 INTEGER(KIND=JPIM)  :: N__Bands(JP__Max_Channels,JP__Max_Bands) 
 INTEGER(KIND=JPIM)  :: N__Window_Width(JP__Max_Bands)
+INTEGER(KIND=JPIM)  :: N__Window_Bounds(JP__Max_Bands,2)
 REAL(KIND=JPRB)     :: R__BT_Threshold(JP__Max_Bands) 
 REAL(KIND=JPRB)     :: R__Grad_Threshold(JP__Max_Bands)
+REAL(KIND=JPRB)     :: R__Window_Grad_Threshold(JP__Max_Bands)
 LOGICAL             :: L__Do_Quick_Exit  
 LOGICAL             :: L__Do_CrossBand
 INTEGER(KIND=JPIM)  :: N__BandToUse(JP__Max_Bands)
@@ -84,8 +86,8 @@ REAL(KIND=JPRB)    :: R__Aerosol_Threshold(JP__Max_Bands)
 REAL(KIND=JPRB)    :: R__AerosolMinNorm(JP__Max_Bands)
 
 ! Buffers used in broadcasting between processing elements.
-INTEGER(KIND=JPIM) :: IBUF(6,JP__Max_Bands)
-REAL(KIND=JPRB)    :: ZBUF(4,JP__Max_Bands)
+INTEGER(KIND=JPIM) :: IBUF(8,JP__Max_Bands)
+REAL(KIND=JPRB)    :: ZBUF(5,JP__Max_Bands)
 
 
 #include "abor1.intfb.h"
@@ -179,6 +181,9 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       N__Window_Width(:) = 0
       N__Window_Width(1:N__Num_Bands) = (/ 10,6,8,5,8 /)
 
+      N__Window_Bounds(:,:) = 0
+      N__Window_Bounds(1,1) = 475
+      N__Window_Bounds(1,2) = 950
 
       R__BT_Threshold(:) = 0.
       R__BT_Threshold(1:N__Num_Bands) = (/ 0.5, 0.5, 0.5, 0.5, 0.5/)
@@ -186,12 +191,14 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       R__Grad_Threshold(:) = 0.
       R__Grad_Threshold(1:N__Num_Bands) = (/ 0.02, 0.02, 0.02, 0.02, 0.02 /)
 
+      R__Window_Grad_Threshold(:) = 0.
+      R__Window_Grad_Threshold(1) = 0.4
 
       L__Do_Quick_Exit = .TRUE.
 
       ! This is cross-band:
       
-      L__Do_CrossBand = .FALSE.
+      L__Do_CrossBand = .TRUE.
 
       N__BandToUse(:) = 0
       N__BandToUse(1:N__Num_Bands) = (/ 1,2,1,4,5 /)
@@ -291,6 +298,9 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       N__Window_Width(:) = 0
       N__Window_Width(1:N__Num_Bands) = (/ 10,6,8,5,8 /)
 
+      N__Window_Bounds(:,:) = 0
+      N__Window_Bounds(1,1) = 573
+      N__Window_Bounds(1,2) = 2239
 
       R__BT_Threshold(:) = 0.
       R__BT_Threshold(1:N__Num_Bands) = (/ 0.5, 0.5, 0.5, 0.5, 0.5/)
@@ -298,6 +308,8 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       R__Grad_Threshold(:) = 0.
       R__Grad_Threshold(1:N__Num_Bands) = (/ 0.02, 0.02, 0.02, 0.02, 0.02 /)
 
+      R__Window_Grad_Threshold(:) = 0.
+      R__Window_Grad_Threshold(1) = 0.4
 
       L__Do_Quick_Exit = .TRUE.
 
@@ -391,11 +403,14 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
          IBUF(4,:) = N__GradChkInterval
          IBUF(5,:) = N__BandToUse
          IBUF(6,:) = N__Num_Aerosol_Chans
+         IBUF(7,:) = N__Window_Bounds(:,1)
+         IBUF(8,:) = N__Window_Bounds(:,2)
          
          ZBUF(1,:)                = R__BT_Threshold  
          ZBUF(2,:)                = R__Grad_Threshold 
          ZBUF(3,:)                = R__Aerosol_Threshold 
          ZBUF(4,:)                = R__AerosolMinNorm
+         ZBUF(5,:)                = R__Window_Grad_Threshold 
       ENDIF
       
    ENDIF MasterProcessor
@@ -435,17 +450,20 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       ELSE
          L__Do_AerosolDetection = .FALSE.
       ENDIF
-      N__Num_Aerosol_Tests = IBUF(1,7)  
-      N__Band_Size         = IBUF(2,:)
-      N__Window_Width      = IBUF(3,:)
-      N__GradChkInterval   = IBUF(4,:)
-      N__BandToUse         = IBUF(5,:)  
-      N__Num_Aerosol_Chans = IBUF(6,:)
+      N__Num_Aerosol_Tests  = IBUF(1,7)  
+      N__Band_Size          = IBUF(2,:)
+      N__Window_Width       = IBUF(3,:)
+      N__GradChkInterval    = IBUF(4,:)
+      N__BandToUse          = IBUF(5,:)  
+      N__Num_Aerosol_Chans  = IBUF(6,:)
+      N__Window_Bounds(:,1) = IBUF(7,:)
+      N__Window_Bounds(:,2) = IBUF(8,:)
 
       R__BT_Threshold      = ZBUF(1,:)
       R__Grad_Threshold    = ZBUF(2,:)
       R__Aerosol_Threshold = ZBUF(3,:)
       R__AerosolMinNorm    = ZBUF(4,:)
+      R__Window_Grad_Threshold = ZBUF(5,:)
      
       ITAG=5557
       CALL MPL_BROADCAST(  &
@@ -520,9 +538,18 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
    S__Cloud_Detect_Setup(J__SENSOR) % R__Grad_Threshold(:) = &
 &        R__Grad_Threshold(1:N__Num_Bands) 
       
+   ALLOCATE(S__Cloud_Detect_Setup(J__SENSOR) % &
+&        R__Window_Grad_Threshold(N__Num_Bands))
+   S__Cloud_Detect_Setup(J__SENSOR) % R__Window_Grad_Threshold(:) = &
+&        R__Window_Grad_Threshold(1:N__Num_Bands) 
+      
    ALLOCATE(S__Cloud_Detect_Setup(J__SENSOR) % N__GradChkInterval(N__Num_Bands))
    S__Cloud_Detect_Setup(J__SENSOR) % N__GradChkInterval(:) = &
 &        N__GradChkInterval(1:N__Num_Bands) 
+      
+   ALLOCATE(S__Cloud_Detect_Setup(J__SENSOR) % N__Window_Bounds(N__Num_Bands,2))
+   S__Cloud_Detect_Setup(J__SENSOR) % N__Window_Bounds(:,:) = &
+&        N__Window_Bounds(1:N__Num_Bands,:) 
       
    S__Cloud_Detect_Setup(J__SENSOR) % L__Do_Quick_Exit = L__Do_Quick_Exit
    

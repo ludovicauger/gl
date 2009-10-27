@@ -17,6 +17,7 @@ Subroutine rttov_iniscatt_ad (&
       & transmission,      &! in
       & transmission_ad,   &! inout
       & calcemiss,         &! in
+      & usenewcld,         &! in
       & angles,            &! out
       & scatt_aux,         &! inout
       & scatt_aux_ad)       ! inout 
@@ -52,6 +53,7 @@ Subroutine rttov_iniscatt_ad (&
   Integer (Kind=jpim), Intent (in) :: frequencies (nchannels) ! Frequency indices
   Integer (Kind=jpim), Intent (in) :: lprofiles   (nchannels) ! Profile indices
   Logical            , Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
+  Logical            , Intent (in) :: usenewcld               ! New or old cloud partition
   Type (profile_Type),        Intent (in)    :: profiles        (nprofiles)   ! Atmospheric profiles
   Type (profile_Type),        Intent (inout) :: profiles_ad     (nprofilesad) ! Atmospheric profiles
   Type (rttov_coef),          Intent (in)    :: coef_rttov                    ! RTTOV Coefficients

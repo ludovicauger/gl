@@ -48,6 +48,7 @@ Subroutine rttov_calcemis_mw_tl ( &
   !                        Fixing bug in azimuth angles > 270 (J Cameron)
   !  1.6       09/02/2007  Removed  polarisation indexing (R Saunders)
   !  1.7       14/03/2007  Added abs to windratio (R Saunders)
+  !  1.8       08/10/2008  Fixed adjoint/k bug for v < 0.0001; tidied (A Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -93,6 +94,8 @@ USE YOMANCS   ,ONLY : RMDI
 !INTF
 
   !local constants:
+  Real(Kind=jprb), Parameter :: windscale = 999999.0_JPRB
+  Real(Kind=jprb), Parameter :: windlimit = 0.0001_JPRB
   Real(Kind=jprb), Parameter :: quadcof(4,2) = Reshape( &
         & (/ 0.0_JPRB, 1.0_JPRB, 1.0_JPRB, 2.0_JPRB, &
         & 1.0_JPRB, -1.0_JPRB, 1.0_JPRB, -1.0_JPRB  /), (/4,2/) ) 
@@ -313,8 +316,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_TL',0_jpim,ZHOOK_HANDLE)
         sigma        = 2.906_JPRB + 0.09437_JPRB * tcelsius
         perm_imag3   = sigma / (2.0_JPRB * c(20) * perm_free * freq_ghz)
         perm_Real    = perm_real1 + perm_real2 + einf
-!        perm_imag    = perm_imag1 + perm_imag2 + perm_imag3
-        perm_imag    = perm_imag1 + perm_imag2
+        perm_imag    = perm_imag1 + perm_imag2 + perm_imag3
         permittivity = Cmplx(perm_Real,perm_imag,jprb)
 
         den1_tl         = 2 * fen_sq * f1 * f1_tl
@@ -328,8 +330,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_TL',0_jpim,ZHOOK_HANDLE)
         sigma_tl        = 0.09437_JPRB * tcelsius_tl
         perm_imag3_tl   = sigma_tl / (2.0_JPRB * c(20) * perm_free * freq_ghz)
         perm_Real_tl    = perm_real1_tl + perm_real2_tl + einf_tl
-!        perm_imag_tl    = perm_imag1_tl + perm_imag2_tl + perm_imag3_tl
-        perm_imag_tl    = perm_imag1_tl + perm_imag2_tl
+        perm_imag_tl    = perm_imag1_tl + perm_imag2_tl + perm_imag3_tl
         permittivity_tl = Cmplx(perm_Real_tl,perm_imag_tl,jprb)
 
         !-------------------------------------------------------------
@@ -466,12 +467,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_TL',0_jpim,ZHOOK_HANDLE)
            if (prof % s2m % u < 0.0_JPRB .AND. prof % s2m % v >= 0.0_JPRB) iquadrant=4
            if (prof % s2m % u < 0.0_JPRB .AND. prof % s2m % v < 0.0_JPRB) iquadrant=3
 
-           if (abs(prof % s2m % v) >= 0.0001_JPRB) then
+           if (abs(prof % s2m % v) >= windlimit) then
               windratio=prof % s2m % u/prof % s2m % v
            else
               windratio=0.0_JPRB
-              if (abs(prof % s2m % u) > 0.0001_JPRB) then
-                 windratio=999999.0_JPRB*prof % s2m % u
+              if (abs(prof % s2m % u) > windlimit) then
+                 windratio=windscale*prof % s2m % u
               endif
            endif
 
@@ -479,13 +480,13 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_TL',0_jpim,ZHOOK_HANDLE)
            wind10_direction = quadcof(iquadrant,1)*pi+windangle*quadcof(iquadrant,2)
            windratio_tl = 0.0_JPRB
 
-           If (abs(prof % s2m % v) >= 0.0001_JPRB) then
+           If (abs(prof % s2m % v) >= windlimit) then
               windratio_tl=(prof%s2m%v * prof_tl%s2m%u - prof_tl%s2m%v * prof%s2m%u)/&
                           & (prof % s2m % v *prof % s2m % v) 
            Else
               windratio_tl=0.0_JPRB
-              if (abs(prof % s2m % u) > 0.0001_JPRB) then
-                 windratio_tl=999999.0_JPRB*prof_tl % s2m % u
+              if (abs(prof % s2m % u) > windlimit) then
+                 windratio_tl=windscale*prof_tl % s2m % u
               endif
            Endif
 

@@ -189,14 +189,14 @@ CONTAINS
     !  #[ Solves set of linear equations Ax=b 
     !
     ! INPUT
-    !			a    : LU decomposition of A
-    !			indx : permutation vector from ludcmp
-    !			b    : RHS vector 
-    !			n    : size of b
-    !		 	np   : dimension of square matrix A		
+    !                   a    : LU decomposition of A
+    !                   indx : permutation vector from ludcmp
+    !                   b    : RHS vector 
+    !                   n    : size of b
+    !                   np   : dimension of square matrix A
     !
     ! OUTPUT
-    !			b    : returns solution vector x 
+    !                   b    : returns solution vector x 
     !
     ! See numerical recipes
     
@@ -244,14 +244,14 @@ CONTAINS
   SUBROUTINE LUDCMP(A,N,NP,INDX,D)
     !  #[ Performs LU decomposition
     ! INPUT
-    !			a    : input matrix to decompose
-    !			n    : size of 2D square matrix a
-    !		 	np   : physical dimensions of a
+    !                   a    : input matrix to decompose
+    !                   n    : size of 2D square matrix a
+    !                   np   : physical dimensions of a
     !
     ! OUTPUT
-    !			indx : records row permutation
-    !			d    : +/-1 depending on whether # row 
-    !				interchanges even or odd
+    !                   indx : records row permutation
+    !                   d    : +/-1 depending on whether # row 
+    !                          interchanges even or odd
     !
     ! See numerical recipes
     

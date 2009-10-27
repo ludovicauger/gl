@@ -48,7 +48,8 @@ SUBROUTINE SWTTAD ( KIDIA, KFDIA, KLON, KNU, KA , PU5, PTR5, PU, PTR)
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 96-10-17
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud     01-Oct-2003 CY28 Cleaning
+!        M.Janiskova  18-Mar-2008 code optimization
 
 !-----------------------------------------------------------------------
 
@@ -79,6 +80,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTR(KLON)
 
 REAL(KIND=JPRB) :: ZR15(KLON), ZR25(KLON)
 REAL(KIND=JPRB) :: ZR1 (KLON), ZR2 (KLON)
+REAL(KIND=JPRB) :: ZDIV5
 
 INTEGER(KIND=JPIM) :: JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -105,7 +107,8 @@ DO JL = KIDIA,KFDIA
 
 ! 200 CONTINUE
 
-  PTR5(JL) = (ZR15(JL)/ZR25(JL)) * (1.0_JPRB-D(KNU,KA)) + D(KNU,KA)
+  ZDIV5 = 1.0_JPRB/ZR25(JL)
+  PTR5(JL) = (ZR15(JL)*ZDIV5) * (1.0_JPRB-D(KNU,KA)) + D(KNU,KA)
 
 !     ==================================================================
 
@@ -117,25 +120,25 @@ DO JL = KIDIA,KFDIA
 
 !*         2.      ADD THE BACKGROUND TRANSMISSION
 
-  ZR1(JL) = ZR1(JL) + (1.0_JPRB-D(KNU,KA))*PTR(JL)/ZR25(JL)
-  ZR2(JL) = ZR2(JL) - (1.0_JPRB-D(KNU,KA))*PTR(JL)*ZR15(JL)/(ZR25(JL)**2)
+  ZR1(JL) = ZR1(JL) + (1.0_JPRB-D(KNU,KA))*PTR(JL)*ZDIV5
+  ZR2(JL) = ZR2(JL) - (1.0_JPRB-D(KNU,KA))*PTR(JL)*ZR15(JL)*ZDIV5**2
   PTR(JL) = 0.0_JPRB
 
 !*         1.      HORNER'S ALGORITHM TO COMPUTE TRANSMISSION FUNCTION
 
-  PU(JL) = PU(JL) + ZR2(JL)           *( 1*BPAD(KNU,KA,2) +&
+  PU(JL) = PU(JL) + ZR2(JL)           *( BPAD(KNU,KA,2) +&
    & PU5(JL)&
    & * ( 2*BPAD(KNU,KA,3) + PU5(JL)*( 3*BPAD(KNU,KA,4) + PU5(JL)&
    & * ( 4*BPAD(KNU,KA,5) + PU5(JL)*( 5*BPAD(KNU,KA,6) + PU5(JL)&
    & * ( 6*BPAD(KNU,KA,7) ))))))  
-  ZR2(JL) = 0.0_JPRB
+!  ZR2(JL) = 0.0_JPRB
 
-  PU(JL) = PU(JL) + ZR1(JL)           *( 1*APAD(KNU,KA,2) +&
+  PU(JL) = PU(JL) + ZR1(JL)           *( APAD(KNU,KA,2) +&
    & PU5(JL)&
    & * ( 2*APAD(KNU,KA,3) + PU5(JL)*( 3*APAD(KNU,KA,4) + PU5(JL)&
    & * ( 4*APAD(KNU,KA,5) + PU5(JL)*( 5*APAD(KNU,KA,6) + PU5(JL)&
    & * ( 6*APAD(KNU,KA,7) ))))))  
-  ZR1(JL) = 0.0_JPRB
+!  ZR1(JL) = 0.0_JPRB
 
 ENDDO
 

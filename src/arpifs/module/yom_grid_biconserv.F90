@@ -2,19 +2,15 @@ MODULE YOM_GRID_BICONSERV
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 IMPLICIT NONE
 SAVE
-
 ! ----------------------------------------------------------------------------
 
-! Pressure fields for interpolation "high resolution towards low resolution"
-! conservation.
-! * RHRDELP     : grid-point high resolution pressure depths
-! * RLRDELP     : grid-point low resolution pressure depths
-! * SPSP_G_B    : spectral logarithm of surface pressure
+! Global surface ln pressure fields for conserving interpolation of trajectory
+! and increments. 
+! * RGPPRS_HR    : grid-point high resolution (outer loop) lnps
+! * RGPPRS_LR    : grid-point low resolution (inner loop) lnps
 
-REAL(KIND=JPRB),ALLOCATABLE :: RHRDELP (:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: RLRDELP (:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: SPSP_G_B (:)
+REAL(KIND=JPRB),ALLOCATABLE :: RGPPRS_HR (:)
+REAL(KIND=JPRB),ALLOCATABLE :: RGPPRS_LR (:)
 
 ! ----------------------------------------------------------------------------
-
 END MODULE YOM_GRID_BICONSERV

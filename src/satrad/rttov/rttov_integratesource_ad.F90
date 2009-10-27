@@ -53,6 +53,7 @@ Subroutine rttov_integratesource_ad (&
   !  1.3       08/2004   Polarimetry fixes   (U. O'Keefe)
   !  1.4       11/2004   Clean-up            (P. Bauer)
   !  1.5       11/2007   RTTOV9 version      (A. Geer)
+  !  1.6       07/2008   Clear sky speed-ups (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -67,7 +68,7 @@ Subroutine rttov_integratesource_ad (&
        & profile_scatt_aux    ,&
        & geometry_Type 
 
-  Use rttov_const, Only: adk_adjoint, adk_k
+  Use rttov_const, Only: adk_adjoint, adk_k, min_ssa, ccthres
       
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
 
@@ -98,11 +99,11 @@ Subroutine rttov_integratesource_ad (&
 !INTF
 
 !* Local variables
-  Real    (Kind=jprb), dimension (nlevels) :: ja1, jb1, jc1, jd1, aa, bb, cp, cm, ztmp
-  Real    (Kind=jprb), dimension (nlevels) :: ja2, jb2, jc2, jd2
-  Real    (Kind=jprb), dimension (nlevels) :: ja_ad, jb_ad, jc_ad, jd_ad, aa_ad, bb_ad, cp_ad, cm_ad, ztmp_ad
+  Real    (Kind=jprb) :: ja1, jb1, jc1, jd1, aa, bb, cp, cm, ztmp
+  Real    (Kind=jprb) :: ja2, jb2, jc2, jd2
+  Real    (Kind=jprb) :: ja_ad, jb_ad, jc_ad, jd_ad, aa_ad, bb_ad, cp_ad, cm_ad, ztmp_ad
   Integer (Kind=jpim) :: iprof, ichan
-  Integer (Kind=jpim) :: iprofad, adk
+  Integer (Kind=jpim) :: iprofad, adk, ii
   
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -117,6 +118,7 @@ Subroutine rttov_integratesource_ad (&
   endif 
 
 !* Channels * Profiles      
+ do ii=1,nlevels
   do ichan = 1, nchannels
      iprof = lprofiles (ichan)
      if (adk == adk_adjoint) then
@@ -125,272 +127,260 @@ Subroutine rttov_integratesource_ad (&
        iprofad = ichan  
      endif
 
+     if (scatt_aux % ssa   (ichan,ii) > min_ssa .and. &  ! limit depends on mie tables 
+       & scatt_aux % cfrac (iprof)    > ccthres ) then    
+
 !* Reset      
-     aa_ad (:) = 0.0_JPRB
-     bb_ad (:) = 0.0_JPRB
-     cp_ad (:) = 0.0_JPRB
-     cm_ad (:) = 0.0_JPRB
-     ja_ad (:) = 0.0_JPRB
-     jb_ad (:) = 0.0_JPRB
-     jc_ad (:) = 0.0_JPRB
-     jd_ad (:) = 0.0_JPRB  
+     aa_ad  = 0.0_JPRB
+     bb_ad  = 0.0_JPRB
+     cp_ad  = 0.0_JPRB
+     cm_ad  = 0.0_JPRB
+     ja_ad  = 0.0_JPRB
+     jb_ad  = 0.0_JPRB
+     jc_ad  = 0.0_JPRB
+     jd_ad  = 0.0_JPRB  
 
 !* Coefficients
-     aa (:) = scatt_aux % b0 (iprof,:) - 1.5_JPRB * scatt_aux % asm (ichan,:) * scatt_aux % ssa (ichan,:) &
-          & * angles (iprof) % coszen * scatt_aux % b1 (iprof,:) / scatt_aux % h (ichan,:) 
-     bb (:) = scatt_aux % b1 (iprof,:)
-     cp (:) = dp (ichan,:) * scatt_aux % ssa (ichan,:) * (1.0_JPRB - 1.5_JPRB * scatt_aux % asm (ichan,:) &
-          & * angles (iprof) % coszen * scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:)) 
-     cm (:) = dm (ichan,:) * scatt_aux % ssa (ichan,:) * (1.0_JPRB + 1.5_JPRB * scatt_aux % asm (ichan,:) &
-          & * angles (iprof) % coszen * scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:)) 
+     aa  = scatt_aux % b0 (iprof,ii) - 1.5_JPRB * scatt_aux % asm (ichan,ii) * scatt_aux % ssa (ichan,ii) &
+          & * angles (iprof) % coszen * scatt_aux % b1 (iprof,ii) / scatt_aux % h (ichan,ii) 
+     bb  = scatt_aux % b1 (iprof,ii)
+     cp  = dp (ichan,ii) * scatt_aux % ssa (ichan,ii) * (1.0_JPRB - 1.5_JPRB * scatt_aux % asm (ichan,ii) &
+          & * angles (iprof) % coszen * scatt_aux % lambda (ichan,ii) / scatt_aux % h (ichan,ii)) 
+     cm  = dm (ichan,ii) * scatt_aux % ssa (ichan,ii) * (1.0_JPRB + 1.5_JPRB * scatt_aux % asm (ichan,ii) &
+          & * angles (iprof) % coszen * scatt_aux % lambda (ichan,ii) / scatt_aux % h (ichan,ii)) 
 
-     ja1 (:) = 0.0_JPRB
-     jb1 (:) = 0.0_JPRB
-     jc1 (:) = 0.0_JPRB
-     jd1 (:) = 0.0_JPRB
+     ja1  = 0.0_JPRB
+     jb1  = 0.0_JPRB
+     jc1  = 0.0_JPRB
+     jd1  = 0.0_JPRB
      
-     ja2 (:) = 0.0_JPRB
-     jb2 (:) = 0.0_JPRB
-     jc2 (:) = 0.0_JPRB
-     jd2 (:) = 0.0_JPRB
+     ja2  = 0.0_JPRB
+     jb2  = 0.0_JPRB
+     jc2  = 0.0_JPRB
+     jd2  = 0.0_JPRB
 
 !* Downward radiance source terms    
-     where (scatt_aux % ssa (ichan,:) > 1.0E-08_JPRB)    ! limit depends on mie tables 
 !* FORWARD PART
-        ja1  (:) = 1.0_JPRB - scatt_aux % tau (ichan,:)
-        jb1  (:) = angles (iprof) % coszen / scatt_aux % ext (ichan,:) * (1.0_JPRB - scatt_aux % tau (ichan,:)) &
-               & - scatt_aux % tau (ichan,:) * scatt_aux % dz (iprof,:) 
+        ja1   = 1.0_JPRB - scatt_aux % tau (ichan,ii)
+        jb1   = angles (iprof) % coszen / scatt_aux % ext (ichan,ii) * (1.0_JPRB - scatt_aux % tau (ichan,ii)) &
+               & - scatt_aux % tau (ichan,ii) * scatt_aux % dz (iprof,ii) 
 
-        ztmp (:) = exp (scatt_aux % dz (iprof,:) * (scatt_aux % lambda (ichan,:) - scatt_aux % ext (ichan,:) / &
+        ztmp  = exp (scatt_aux % dz (iprof,ii) * (scatt_aux % lambda (ichan,ii) - scatt_aux % ext (ichan,ii) / &
          &angles (iprof) % coszen))
-        jc1  (:) = scatt_aux % ext (ichan,:) &
-              & / (scatt_aux % lambda (ichan,:) * angles (iprof) % coszen - scatt_aux % ext (ichan,:)) *&
-              & (ztmp(:) - 1.0_JPRB) 
+        jc1   = scatt_aux % ext (ichan,ii) &
+              & / (scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen - scatt_aux % ext (ichan,ii)) *&
+              & (ztmp - 1.0_JPRB) 
 
-        ztmp (:) = exp (scatt_aux % dz (iprof,:) * (scatt_aux % lambda (ichan,:) + scatt_aux % ext (ichan,:) / &
+        ztmp  = exp (scatt_aux % dz (iprof,ii) * (scatt_aux % lambda (ichan,ii) + scatt_aux % ext (ichan,ii) / &
          &angles (iprof) % coszen))
-        jd1  (:) = scatt_aux % ext (ichan,:) &
-              & / (scatt_aux % lambda (ichan,:) * angles (iprof) % coszen + scatt_aux % ext (ichan,:)) * &
-              &(1.0_JPRB - 1.0_JPRB / ztmp(:)) 
+        jd1   = scatt_aux % ext (ichan,ii) &
+              & / (scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen + scatt_aux % ext (ichan,ii)) * &
+              &(1.0_JPRB - 1.0_JPRB / ztmp) 
 
-        j_do (ichan,:) = ja1 (:) * aa (:) + jb1 (:) * bb (:) + jc1 (:) * cp (:) + jd1 (:) * cm (:)
+        j_do (ichan,ii) = ja1  * aa  + jb1  * bb  + jc1  * cp  + jd1  * cm 
 
 !* Upward radiance source terms    
-        ja2  (:) = 1.0_JPRB - scatt_aux % tau (ichan,:)
-        jb2  (:) = scatt_aux % dz (iprof,:) - angles (iprof) % coszen / scatt_aux % ext (ichan,:) &
-              & * (1.0_JPRB - scatt_aux % tau (ichan,:)) 
+        ja2   = 1.0_JPRB - scatt_aux % tau (ichan,ii)
+        jb2   = scatt_aux % dz (iprof,ii) - angles (iprof) % coszen / scatt_aux % ext (ichan,ii) &
+              & * (1.0_JPRB - scatt_aux % tau (ichan,ii)) 
 
-        ztmp (:) = exp (scatt_aux % dz (iprof,:) * scatt_aux % lambda (ichan,:))
-        jc2  (:) = scatt_aux % ext (ichan,:) / (scatt_aux % ext (ichan,:) + scatt_aux % lambda (ichan,:) &
-               & * angles (iprof) % coszen) * (ztmp (:) - scatt_aux % tau (ichan,:)) 
-        jd2  (:) = scatt_aux % ext (ichan,:) / (scatt_aux % ext (ichan,:) - scatt_aux % lambda (ichan,:) &
-               & * angles (iprof) % coszen) * (1.0_JPRB / ztmp (:) - scatt_aux % tau (ichan,:)) 
+        ztmp  = exp (scatt_aux % dz (iprof,ii) * scatt_aux % lambda (ichan,ii))
+        jc2   = scatt_aux % ext (ichan,ii) / (scatt_aux % ext (ichan,ii) + scatt_aux % lambda (ichan,ii) &
+               & * angles (iprof) % coszen) * (ztmp  - scatt_aux % tau (ichan,ii)) 
+        jd2   = scatt_aux % ext (ichan,ii) / (scatt_aux % ext (ichan,ii) - scatt_aux % lambda (ichan,ii) &
+               & * angles (iprof) % coszen) * (1.0_JPRB / ztmp  - scatt_aux % tau (ichan,ii)) 
 
-        j_up (ichan,:) = ja2 (:) * aa (:) + jb2 (:) * bb (:) + jc2 (:) * cp (:) + jd2 (:) * cm (:)    
+        j_up (ichan,ii) = ja2  * aa  + jb2  * bb  + jc2  * cp  + jd2  * cm     
 
 !* ADJOINT PART
 !* Upward radiance source terms    
-        ja_ad (:) = ja_ad (:) + j_up_ad (ichan,:) * aa  (:)
-        aa_ad (:) = aa_ad (:) + j_up_ad (ichan,:) * ja2 (:)
-        jb_ad (:) = jb_ad (:) + j_up_ad (ichan,:) * bb  (:)
-        bb_ad (:) = bb_ad (:) + j_up_ad (ichan,:) * jb2 (:)
-        jc_ad (:) = jc_ad (:) + j_up_ad (ichan,:) * cp  (:)
-        cp_ad (:) = cp_ad (:) + j_up_ad (ichan,:) * jc2 (:)
-        jd_ad (:) = jd_ad (:) + j_up_ad (ichan,:) * cm  (:)
-        cm_ad (:) = cm_ad (:) + j_up_ad (ichan,:) * jd2 (:)
-        
-        j_up_ad (ichan,:) = 0.0_JPRB
 
-        scatt_aux_ad % ext (ichan,:) = scatt_aux_ad % ext (ichan,:) &
-             & + jd_ad (:) / (scatt_aux % ext (ichan,:) - scatt_aux % lambda (ichan,:) * angles (iprof) % coszen) &
-             & * (1.0_JPRB/ ztmp (:) - scatt_aux % tau (ichan,:)) &
-             & * (1.0_JPRB - scatt_aux % ext (ichan,:) / (scatt_aux % ext (ichan,:) - &
-             &scatt_aux % lambda (ichan,:) * angles (iprof) % coszen)) 
-        scatt_aux_ad % lambda (ichan,:) = scatt_aux_ad % lambda (ichan,:) &
-             & + jd_ad (:) * angles (iprof) % coszen * scatt_aux % ext (ichan,:) &
-             & / (scatt_aux % ext (ichan,:) - scatt_aux % lambda (ichan,:) * angles (iprof) % coszen) &
-             & / (scatt_aux % ext (ichan,:) - scatt_aux % lambda (ichan,:) * angles (iprof) % coszen) &
-             & * (1.0_JPRB / ztmp (:) - scatt_aux % tau (ichan,:))  
-        ztmp_ad (:) = -1.0_JPRB * jd_ad (:) / ztmp (:) / ztmp (:) * scatt_aux % ext (ichan,:) /&
-         & (scatt_aux % ext (ichan,:) &
-             & - scatt_aux % lambda (ichan,:) * angles (iprof) % coszen) 
-        scatt_aux_ad % tau    (ichan,:) = scatt_aux_ad % tau    (ichan,:) &
-             & - jd_ad (:) * scatt_aux % ext (ichan,:) / (scatt_aux % ext (ichan,:) - &
-             &scatt_aux % lambda (ichan,:) * angles (iprof) % coszen) 
-        jd_ad (:) = 0.0_JPRB
+        ja_ad  = ja_ad  + j_up_ad (ichan,ii) * aa  
+        aa_ad  = aa_ad  + j_up_ad (ichan,ii) * ja2 
+        jb_ad  = jb_ad  + j_up_ad (ichan,ii) * bb  
+        bb_ad  = bb_ad  + j_up_ad (ichan,ii) * jb2 
+        jc_ad  = jc_ad  + j_up_ad (ichan,ii) * cp  
+        cp_ad  = cp_ad  + j_up_ad (ichan,ii) * jc2 
+        jd_ad  = jd_ad  + j_up_ad (ichan,ii) * cm  
+        cm_ad  = cm_ad  + j_up_ad (ichan,ii) * jd2 
         
-        scatt_aux_ad % ext (ichan,:) = scatt_aux_ad % ext (ichan,:) &
-             & + jc_ad (:) / (scatt_aux % ext (ichan,:) + scatt_aux % lambda (ichan,:) * angles (iprof) % coszen) &
-             & * (ztmp (:) - scatt_aux % tau (ichan,:)) &
-             & * (1.0_JPRB - scatt_aux % ext (ichan,:) / (scatt_aux % ext (ichan,:) + &
-             &scatt_aux % lambda (ichan,:) * angles (iprof) % coszen)) 
-        scatt_aux_ad % lambda (ichan,:) = scatt_aux_ad % lambda (ichan,:) &
-             & - jc_ad (:) * angles (iprof) % coszen * scatt_aux % ext (ichan,:) &
-             & / (scatt_aux % ext (ichan,:) + scatt_aux % lambda (ichan,:) * angles (iprof) % coszen) &
-             & / (scatt_aux % ext (ichan,:) + scatt_aux % lambda (ichan,:) * angles (iprof) % coszen) &
-             & * (ztmp (:) - scatt_aux % tau (ichan,:))  
-        ztmp_ad (:) = ztmp_ad (:) + jc_ad (:) * scatt_aux % ext (ichan,:) / (scatt_aux % ext (ichan,:) + &
-         &scatt_aux % lambda (ichan,:) &
-             & * angles (iprof) % coszen) 
-        scatt_aux_ad % tau (ichan,:) = scatt_aux_ad % tau (ichan,:) &
-             & - jc_ad (:) * scatt_aux % ext (ichan,:) / (scatt_aux % ext (ichan,:) + &
-             &scatt_aux % lambda (ichan,:) * angles (iprof) % coszen) 
-        jc_ad   (:) = 0.0_JPRB
-        
-        scatt_aux_ad % dz     (iprofad,:) = scatt_aux_ad % dz     (iprofad,:) + ztmp_ad (:) * &
-         &scatt_aux % lambda (ichan,:) * ztmp (:)
-        scatt_aux_ad % lambda (ichan,:) = scatt_aux_ad % lambda (ichan,:) + ztmp_ad (:) * &
-         &scatt_aux % dz     (iprof,:) * ztmp (:)
-        ztmp_ad (:) = 0.0_JPRB
+        j_up_ad (ichan,ii) = 0.0_JPRB
 
-        scatt_aux_ad % dz  (iprofad,:) = scatt_aux_ad % dz  (iprofad,:) + jb_ad (:)
-        scatt_aux_ad % ext (ichan,:) = scatt_aux_ad % ext (ichan,:) + jb_ad (:) / &
-         &scatt_aux % ext (ichan,:) / scatt_aux % ext (ichan,:) &
-                                   & * angles (iprof) % coszen * (1.0_JPRB - scatt_aux % tau (ichan,:)) 
-        scatt_aux_ad % tau (ichan,:) = scatt_aux_ad % tau (ichan,:) + jb_ad (:) * &
-         &angles (iprof) % coszen / scatt_aux % ext (ichan,:)
-        jb_ad (:) = 0.0_JPRB
+        scatt_aux_ad % ext (ichan,ii) = scatt_aux_ad % ext (ichan,ii) &
+             & - jd_ad * scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen &
+             & / ( (scatt_aux % ext (ichan,ii) - scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen) ** 2) &
+             & * (1.0_JPRB/ ztmp  - scatt_aux % tau (ichan,ii)) 
+        scatt_aux_ad % lambda (ichan,ii) = scatt_aux_ad % lambda (ichan,ii) &
+             & + jd_ad  * angles (iprof) % coszen * scatt_aux % ext (ichan,ii) &
+             & / ( (scatt_aux % ext (ichan,ii) - scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen) ** 2) &
+             & * (1.0_JPRB/ ztmp  - scatt_aux % tau (ichan,ii)) 
+        ztmp_ad  = -1.0_JPRB * jd_ad  / ztmp  / ztmp  * scatt_aux % ext (ichan,ii) &
+             & / (scatt_aux % ext (ichan,ii) - scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen) 
+        scatt_aux_ad % tau (ichan,ii) = scatt_aux_ad % tau (ichan,ii) &
+            & - jd_ad  * scatt_aux % ext (ichan,ii) &
+             & / (scatt_aux % ext (ichan,ii) - scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen) 
+        jd_ad  = 0.0_JPRB
 
-        scatt_aux_ad % tau (ichan,:)  = scatt_aux_ad % tau (ichan,:)  - ja_ad (:)
-        ja_ad (:) = 0.0_JPRB
+        scatt_aux_ad % ext (ichan,ii) = scatt_aux_ad % ext (ichan,ii) &
+             & + jc_ad * (ztmp  - scatt_aux % tau (ichan,ii)) &
+             & * scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen & 
+             & / ( (scatt_aux % ext (ichan,ii) + scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen) ** 2)
+        scatt_aux_ad % lambda (ichan,ii) = scatt_aux_ad % lambda (ichan,ii) &
+             & - jc_ad * (ztmp  - scatt_aux % tau (ichan,ii)) &
+             & * scatt_aux % ext (ichan,ii) * angles (iprof) % coszen  &
+             & / ( (scatt_aux % ext (ichan,ii) + scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen) ** 2) 
+        ztmp_ad  = ztmp_ad  + jc_ad  * scatt_aux % ext (ichan,ii) &
+             & / (scatt_aux % ext (ichan,ii) + scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen) 
+        scatt_aux_ad % tau (ichan,ii) = scatt_aux_ad % tau (ichan,ii) - jc_ad  * scatt_aux % ext (ichan,ii) &
+             & / (scatt_aux % ext (ichan,ii) + scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen) 
+        jc_ad    = 0.0_JPRB
+    
+        scatt_aux_ad % dz     (iprofad,ii) = scatt_aux_ad % dz     (iprofad,ii) + ztmp_ad  * &
+         &scatt_aux % lambda (ichan,ii) * ztmp 
+        scatt_aux_ad % lambda (ichan,ii) = scatt_aux_ad % lambda (ichan,ii) + ztmp_ad  * &
+         &scatt_aux % dz     (iprof,ii) * ztmp 
+        ztmp_ad  = 0.0_JPRB
+
+        scatt_aux_ad % dz  (iprofad,ii) = scatt_aux_ad % dz  (iprofad,ii) + jb_ad 
+        scatt_aux_ad % ext (ichan,ii) = scatt_aux_ad % ext (ichan,ii) + jb_ad  / &
+         &scatt_aux % ext (ichan,ii) / scatt_aux % ext (ichan,ii) &
+                                   & * angles (iprof) % coszen * (1.0_JPRB - scatt_aux % tau (ichan,ii)) 
+        scatt_aux_ad % tau (ichan,ii) = scatt_aux_ad % tau (ichan,ii) + jb_ad  * &
+         &angles (iprof) % coszen / scatt_aux % ext (ichan,ii)
+        jb_ad  = 0.0_JPRB
+
+        scatt_aux_ad % tau (ichan,ii)  = scatt_aux_ad % tau (ichan,ii)  - ja_ad 
+        ja_ad  = 0.0_JPRB
 
 !* Downward radiance source terms    
-        ja_ad (:) = ja_ad (:) + j_do_ad (ichan,:) * aa  (:)
-        aa_ad (:) = aa_ad (:) + j_do_ad (ichan,:) * ja1 (:)
-        jb_ad (:) = jb_ad (:) + j_do_ad (ichan,:) * bb  (:)
-        bb_ad (:) = bb_ad (:) + j_do_ad (ichan,:) * jb1 (:)
-        jc_ad (:) = jc_ad (:) + j_do_ad (ichan,:) * cp  (:)
-        cp_ad (:) = cp_ad (:) + j_do_ad (ichan,:) * jc1 (:)
-        jd_ad (:) = jd_ad (:) + j_do_ad (ichan,:) * cm  (:)
-        cm_ad (:) = cm_ad (:) + j_do_ad (ichan,:) * jd1 (:)
-        j_do_ad (ichan,:) = 0.0_JPRB
 
-        ztmp (:) = exp (scatt_aux % dz (iprof,:) * (scatt_aux % lambda (ichan,:) + scatt_aux % ext (ichan,:) / &
+        ja_ad  = ja_ad  + j_do_ad (ichan,ii) * aa  
+        aa_ad  = aa_ad  + j_do_ad (ichan,ii) * ja1 
+        jb_ad  = jb_ad  + j_do_ad (ichan,ii) * bb  
+        bb_ad  = bb_ad  + j_do_ad (ichan,ii) * jb1 
+        jc_ad  = jc_ad  + j_do_ad (ichan,ii) * cp  
+        cp_ad  = cp_ad  + j_do_ad (ichan,ii) * jc1 
+        jd_ad  = jd_ad  + j_do_ad (ichan,ii) * cm  
+        cm_ad  = cm_ad  + j_do_ad (ichan,ii) * jd1 
+        j_do_ad (ichan,ii) = 0.0_JPRB
+
+        ztmp  = exp (scatt_aux % dz (iprof,ii) * (scatt_aux % lambda (ichan,ii) + scatt_aux % ext (ichan,ii) / &
          &angles (iprof) % coszen))
 
-        scatt_aux_ad % ext    (ichan,:) = scatt_aux_ad % ext    (ichan,:) &
-             & + jd_ad (:) / (scatt_aux % lambda (ichan,:) * angles (iprof) % coszen + scatt_aux % ext (ichan,:)) *&
-             & (1.0_JPRB - 1.0_JPRB / ztmp (:)) &
-             & * (1.0_JPRB - scatt_aux % ext (ichan,:) / &
-             &(scatt_aux % lambda (ichan,:) * angles (iprof) % coszen + scatt_aux % ext (ichan,:))) 
-        scatt_aux_ad % lambda (ichan,:) = scatt_aux_ad % lambda (ichan,:) &
-             & - jd_ad (:) * angles (iprof) % coszen * scatt_aux % ext (ichan,:) * (1.0_JPRB - 1.0_JPRB / ztmp (:)) &
-             & / (scatt_aux % lambda (ichan,:) * angles (iprof) % coszen + scatt_aux % ext (ichan,:)) &
-             & / (scatt_aux % lambda (ichan,:) * angles (iprof) % coszen + scatt_aux % ext (ichan,:))  
-        ztmp_ad (:) = jd_ad (:) * scatt_aux % ext (ichan,:) &
-             & / (scatt_aux % lambda (ichan,:) * angles (iprof) % coszen + scatt_aux % ext (ichan,:)) / &
-             &ztmp (:) / ztmp (:) 
-        jd_ad (:) = 0.0_JPRB
+        scatt_aux_ad % ext (ichan,ii) = scatt_aux_ad % ext (ichan,ii) &
+             & + jd_ad * (1.0_JPRB - 1.0_JPRB / ztmp ) * scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen &
+             & / ( (scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen + scatt_aux % ext (ichan,ii)) ** 2)
+        scatt_aux_ad % lambda (ichan,ii) = scatt_aux_ad % lambda (ichan,ii) &
+             & - jd_ad * angles (iprof) % coszen * scatt_aux % ext (ichan,ii) * (1.0_JPRB - 1.0_JPRB / ztmp ) &
+             & / ( (scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen + scatt_aux % ext (ichan,ii)) ** 2)
+        ztmp_ad  = jd_ad  * scatt_aux % ext (ichan,ii) / ztmp / ztmp &
+             & / (scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen + scatt_aux % ext (ichan,ii)) 
+        jd_ad  = 0.0_JPRB
         
-        scatt_aux_ad % dz     (iprofad,:) = scatt_aux_ad % dz     (iprofad,:) &
-             & + ztmp_ad (:) * (scatt_aux % lambda (ichan,:) + scatt_aux % ext (ichan,:) / &
-             &angles (iprof) % coszen) * ztmp (:) 
-        scatt_aux_ad % lambda (ichan,:) = scatt_aux_ad % lambda (ichan,:) &
-             & + ztmp_ad (:) * scatt_aux % dz (iprof,:) * ztmp (:) 
-        scatt_aux_ad % ext    (ichan,:) = scatt_aux_ad % ext    (ichan,:) &
-             & + ztmp_ad (:) * scatt_aux % dz (iprof,:) / angles (iprof) % coszen * ztmp (:) 
-        ztmp_ad (:) = 0.0_JPRB
+        scatt_aux_ad % dz (iprofad,ii) = scatt_aux_ad % dz (iprofad,ii) &
+             & + ztmp_ad * (scatt_aux % lambda (ichan,ii) + scatt_aux % ext (ichan,ii) / &
+             & angles (iprof) % coszen) * ztmp  
+        scatt_aux_ad % lambda (ichan,ii) = scatt_aux_ad % lambda (ichan,ii) &
+             & + ztmp_ad  * scatt_aux % dz (iprof,ii) * ztmp  
+        scatt_aux_ad % ext    (ichan,ii) = scatt_aux_ad % ext    (ichan,ii) &
+             & + ztmp_ad  * scatt_aux % dz (iprof,ii) / angles (iprof) % coszen * ztmp  
+        ztmp_ad  = 0.0_JPRB
 
-        ztmp(:) = exp (scatt_aux % dz (iprof,:) * (scatt_aux % lambda (ichan,:) - scatt_aux % ext (ichan,:) / &
+        ztmp = exp (scatt_aux % dz (iprof,ii) * (scatt_aux % lambda (ichan,ii) - scatt_aux % ext (ichan,ii) / &
          &angles (iprof) % coszen))
 
-        scatt_aux_ad % ext    (ichan,:) = scatt_aux_ad % ext    (ichan,:) &
-            & + jc_ad (:) / (scatt_aux % lambda (ichan,:) * angles (iprof) % coszen - &
-            &scatt_aux % ext (ichan,:)) * (ztmp (:) - 1.0_JPRB) &
-            & * (1.0_JPRB + scatt_aux % ext (ichan,:) / (scatt_aux % lambda (ichan,:) * &
-            &angles (iprof) % coszen - scatt_aux % ext (ichan,:)) ) 
-        scatt_aux_ad % lambda (ichan,:) = scatt_aux_ad % lambda (ichan,:) &
-            & - jc_ad (:) * angles (iprof) % coszen * scatt_aux % ext (ichan,:) * (ztmp(:) - 1.0_JPRB) &
-            & / (scatt_aux % lambda (ichan,:) * angles (iprof) % coszen - scatt_aux % ext (ichan,:)) &
-            & / (scatt_aux % lambda (ichan,:) * angles (iprof) % coszen - scatt_aux % ext (ichan,:))  
-        ztmp_ad (:) = jc_ad (:) * scatt_aux % ext (ichan,:) &
-            & / (scatt_aux % lambda (ichan,:) * angles (iprof) % coszen - scatt_aux % ext (ichan,:))  
-        jc_ad (:) = 0.0_JPRB
-        
-        scatt_aux_ad % dz (iprofad,:) = scatt_aux_ad % dz (iprofad,:) &
-            & + ztmp_ad (:) * (scatt_aux % lambda (ichan,:) - scatt_aux % ext (ichan,:) / &
-            &angles (iprof) % coszen) * ztmp (:) 
-        scatt_aux_ad % lambda(ichan,:) = scatt_aux_ad % lambda( ichan,:) &
-            & + ztmp_ad (:) *  scatt_aux % dz     (iprof,:) * ztmp (:) 
-        scatt_aux_ad % ext(ichan,:) = scatt_aux_ad % ext(ichan,:) &
-            & - ztmp_ad (:) *  scatt_aux % dz     (iprof,:) / angles (iprof) % coszen * ztmp (:) 
-        ztmp_ad (:) = 0.0_JPRB
+        scatt_aux_ad % ext    (ichan,ii) = scatt_aux_ad % ext    (ichan,ii) &
+            & + jc_ad  / (scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen - &
+            &scatt_aux % ext (ichan,ii)) * (ztmp  - 1.0_JPRB) &
+            & * (1.0_JPRB + scatt_aux % ext (ichan,ii) / (scatt_aux % lambda (ichan,ii) * &
+            &angles (iprof) % coszen - scatt_aux % ext (ichan,ii)) ) 
+        scatt_aux_ad % lambda (ichan,ii) = scatt_aux_ad % lambda (ichan,ii) &
+            & - jc_ad  * angles (iprof) % coszen * scatt_aux % ext (ichan,ii) * (ztmp - 1.0_JPRB) &
+            & / (scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen - scatt_aux % ext (ichan,ii)) &
+            & / (scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen - scatt_aux % ext (ichan,ii))  
+        ztmp_ad  = jc_ad  * scatt_aux % ext (ichan,ii) &
+            & / (scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen - scatt_aux % ext (ichan,ii))  
+        jc_ad  = 0.0_JPRB
 
-        scatt_aux_ad % ext (ichan,:) = scatt_aux_ad % ext (ichan,:) &
-            & - jb_ad (:) / scatt_aux % ext (ichan,:) / scatt_aux % ext (ichan,:) * &
-            &angles (iprof) % coszen * (1.0_JPRB - scatt_aux % tau (ichan,:)) 
-        scatt_aux_ad % tau(ichan,:) = scatt_aux_ad % tau(ichan,:)  &
-            & - jb_ad (:) * (angles (iprof) % coszen / scatt_aux % ext (ichan,:) + scatt_aux % dz (iprof,:)) 
-        scatt_aux_ad % dz (iprofad,:) = scatt_aux_ad % dz (iprofad,:) - jb_ad (:) * scatt_aux % tau (ichan,:)
-        jb_ad (:) = 0.0_JPRB
+        scatt_aux_ad % dz (iprofad,ii) = scatt_aux_ad % dz (iprofad,ii) &
+            & + ztmp_ad  * (scatt_aux % lambda (ichan,ii) - scatt_aux % ext (ichan,ii) / &
+            &angles (iprof) % coszen) * ztmp  
+        scatt_aux_ad % lambda(ichan,ii) = scatt_aux_ad % lambda( ichan,ii) &
+            & + ztmp_ad  *  scatt_aux % dz     (iprof,ii) * ztmp  
+        scatt_aux_ad % ext(ichan,ii) = scatt_aux_ad % ext(ichan,ii) &
+            & - ztmp_ad  *  scatt_aux % dz     (iprof,ii) / angles (iprof) % coszen * ztmp  
+        ztmp_ad  = 0.0_JPRB
 
-        scatt_aux_ad % tau (ichan,:)  = scatt_aux_ad % tau (ichan,:) - ja_ad (:)
-        ja_ad (:) = 0.0_JPRB       
-     endwhere
+        scatt_aux_ad % ext (ichan,ii) = scatt_aux_ad % ext (ichan,ii) &
+            & - jb_ad  / scatt_aux % ext (ichan,ii) / scatt_aux % ext (ichan,ii) * &
+            &angles (iprof) % coszen * (1.0_JPRB - scatt_aux % tau (ichan,ii)) 
+        scatt_aux_ad % tau(ichan,ii) = scatt_aux_ad % tau(ichan,ii)  &
+            & - jb_ad  * (angles (iprof) % coszen / scatt_aux % ext (ichan,ii) + scatt_aux % dz (iprof,ii)) 
+        scatt_aux_ad % dz (iprofad,ii) = scatt_aux_ad % dz (iprofad,ii) - jb_ad  * scatt_aux % tau (ichan,ii)
+        jb_ad  = 0.0_JPRB
 
-     dm_ad (ichan,:) = dm_ad (ichan,:) + cm_ad (:) * scatt_aux % ssa (ichan,:) * &
-      &(1.0_JPRB + 1.5_JPRB * scatt_aux % asm (ichan,:) &
-                   & * angles (iprof) % coszen * scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:)) 
+        scatt_aux_ad % tau (ichan,ii)  = scatt_aux_ad % tau (ichan,ii) - ja_ad 
+        ja_ad  = 0.0_JPRB       
+
+     dm_ad (ichan,ii) = dm_ad (ichan,ii) + cm_ad  * scatt_aux % ssa (ichan,ii) * &
+      &(1.0_JPRB + 1.5_JPRB * scatt_aux % asm (ichan,ii) &
+                   & * angles (iprof) % coszen * scatt_aux % lambda (ichan,ii) / scatt_aux % h (ichan,ii)) 
                    
-     scatt_aux_ad % ssa    (ichan,:) = scatt_aux_ad % ssa    (ichan,:) + cm_ad (:) * &
-      &dm (ichan,:) * (1.0_JPRB + 1.5_JPRB * scatt_aux % asm (ichan,:) &
-                                   & * angles (iprof) % coszen * scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:)) 
-     scatt_aux_ad % asm    (ichan,:) = scatt_aux_ad % asm    (ichan,:) + cm_ad (:) * &
-      &dm (ichan,:) * scatt_aux % ssa (ichan,:) * 1.5_JPRB &
-                                   & * angles (iprof) % coszen * scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:) 
-     scatt_aux_ad % lambda (ichan,:) = scatt_aux_ad % lambda (ichan,:) + cm_ad (:) * &
-      &dm (ichan,:) * scatt_aux % ssa (ichan,:) &
-                                   & * 1.5_JPRB * scatt_aux % asm(ichan,:) * angles(iprof)%coszen/scatt_aux % h(ichan,:) 
-     scatt_aux_ad % h      (ichan,:) = scatt_aux_ad % h      (ichan,:) - cm_ad (:) * dm (ichan,:) * &
-      &scatt_aux % ssa (ichan,:) &
-                                   & * 1.5_JPRB * scatt_aux % asm (ichan,:) * angles (iprof) % coszen * &
-                                   &scatt_aux % lambda (ichan,:) &
-                                   & / scatt_aux % h (ichan,:) / scatt_aux % h (ichan,:) 
-     cm_ad (:) = 0.0_JPRB        
+     scatt_aux_ad % ssa    (ichan,ii) = scatt_aux_ad % ssa    (ichan,ii) + cm_ad  * &
+      &dm (ichan,ii) * (1.0_JPRB + 1.5_JPRB * scatt_aux % asm (ichan,ii) &
+                                   & * angles (iprof) % coszen * scatt_aux % lambda (ichan,ii) / scatt_aux % h (ichan,ii)) 
+     scatt_aux_ad % asm    (ichan,ii) = scatt_aux_ad % asm    (ichan,ii) + cm_ad  * &
+      &dm (ichan,ii) * scatt_aux % ssa (ichan,ii) * 1.5_JPRB &
+                                   & * angles (iprof) % coszen * scatt_aux % lambda (ichan,ii) / scatt_aux % h (ichan,ii) 
+     scatt_aux_ad % lambda (ichan,ii) = scatt_aux_ad % lambda (ichan,ii) + cm_ad  * &
+      &dm (ichan,ii) * scatt_aux % ssa (ichan,ii) &
+                                   & * 1.5_JPRB * scatt_aux % asm(ichan,ii) * angles(iprof)%coszen/scatt_aux % h(ichan,ii) 
+     scatt_aux_ad % h      (ichan,ii) = scatt_aux_ad % h      (ichan,ii) - cm_ad  * dm (ichan,ii) * &
+      &scatt_aux % ssa (ichan,ii) &
+                                   & * 1.5_JPRB * scatt_aux % asm (ichan,ii) * angles (iprof) % coszen * &
+                                   &scatt_aux % lambda (ichan,ii) &
+                                   & / scatt_aux % h (ichan,ii) / scatt_aux % h (ichan,ii) 
+     cm_ad  = 0.0_JPRB        
 
-     dp_ad (ichan,:) = dp_ad (ichan,:) + cp_ad (:) * scatt_aux % ssa (ichan,:) * (1.0_JPRB - 1.5_JPRB * &
-      &scatt_aux % asm(ichan,:) &
-                   & * angles (iprof) % coszen * scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:)) 
+     dp_ad (ichan,ii) = dp_ad (ichan,ii) + cp_ad  * scatt_aux % ssa (ichan,ii) * (1.0_JPRB - 1.5_JPRB * &
+      &scatt_aux % asm(ichan,ii) &
+                   & * angles (iprof) % coszen * scatt_aux % lambda (ichan,ii) / scatt_aux % h (ichan,ii)) 
                    
-     scatt_aux_ad % ssa    (ichan,:) = scatt_aux_ad % ssa    (ichan,:) + cp_ad (:) * dp (ichan,:) * &
-      &(1.0_JPRB - 1.5_JPRB * scatt_aux % asm (ichan,:) &
-                                   & * angles (iprof) % coszen * scatt_aux % lambda (ichan,:) / &
-                                   &scatt_aux % h (ichan,:)) 
-     scatt_aux_ad % asm    (ichan,:) = scatt_aux_ad % asm    (ichan,:) - cp_ad (:) * dp (ichan,:) * &
-      &scatt_aux % ssa (ichan,:) * 1.5_JPRB &
-                                   & * angles (iprof) % coszen * scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:) 
-     scatt_aux_ad % lambda (ichan,:) = scatt_aux_ad % lambda (ichan,:) - cp_ad (:) * dp (ichan,:) * &
-      &scatt_aux % ssa (ichan,:) * 1.5_JPRB * scatt_aux % asm (ichan,:) &
-                                   & * angles (iprof) % coszen / scatt_aux % h      (ichan,:) 
-     scatt_aux_ad % h      (ichan,:) = scatt_aux_ad % h      (ichan,:) + cp_ad (:) * dp (ichan,:) * &
-      &scatt_aux % ssa (ichan,:) * 1.5_JPRB * scatt_aux % asm (ichan,:) &
-                                   & * angles (iprof) % coszen * scatt_aux % lambda (ichan,:) / &
-                                   &scatt_aux % h (ichan,:) / scatt_aux % h (ichan,:) 
-     cp_ad (:) = 0.0_JPRB
+     scatt_aux_ad % ssa    (ichan,ii) = scatt_aux_ad % ssa    (ichan,ii) + cp_ad  * dp (ichan,ii) * &
+      &(1.0_JPRB - 1.5_JPRB * scatt_aux % asm (ichan,ii) &
+                                   & * angles (iprof) % coszen * scatt_aux % lambda (ichan,ii) / &
+                                   &scatt_aux % h (ichan,ii)) 
+     scatt_aux_ad % asm    (ichan,ii) = scatt_aux_ad % asm    (ichan,ii) - cp_ad  * dp (ichan,ii) * &
+      &scatt_aux % ssa (ichan,ii) * 1.5_JPRB &
+                                   & * angles (iprof) % coszen * scatt_aux % lambda (ichan,ii) / scatt_aux % h (ichan,ii) 
+     scatt_aux_ad % lambda (ichan,ii) = scatt_aux_ad % lambda (ichan,ii) - cp_ad  * dp (ichan,ii) * &
+      &scatt_aux % ssa (ichan,ii) * 1.5_JPRB * scatt_aux % asm (ichan,ii) &
+                                   & * angles (iprof) % coszen / scatt_aux % h      (ichan,ii) 
+     scatt_aux_ad % h      (ichan,ii) = scatt_aux_ad % h      (ichan,ii) + cp_ad  * dp (ichan,ii) * &
+      &scatt_aux % ssa (ichan,ii) * 1.5_JPRB * scatt_aux % asm (ichan,ii) &
+                                   & * angles (iprof) % coszen * scatt_aux % lambda (ichan,ii) / &
+                                   &scatt_aux % h (ichan,ii) / scatt_aux % h (ichan,ii) 
+     cp_ad  = 0.0_JPRB
 
-     scatt_aux_ad % b1 (iprofad,:) = scatt_aux_ad % b1 (iprofad,:) + bb_ad (:)
-     bb_ad (:) = 0.0_JPRB
+     scatt_aux_ad % b1 (iprofad,ii) = scatt_aux_ad % b1 (iprofad,ii) + bb_ad 
+     bb_ad  = 0.0_JPRB
 
-     scatt_aux_ad % b0  (iprofad,:) = scatt_aux_ad % b0  (iprofad,:) + aa_ad (:)
-     scatt_aux_ad % asm (ichan,:) = scatt_aux_ad % asm (ichan,:) - aa_ad (:) * 1.5_JPRB * scatt_aux % ssa (ichan,:) &
-                                & * angles (iprof) % coszen * scatt_aux % b1 (iprof,:) / scatt_aux % h (ichan,:) 
-     scatt_aux_ad % ssa (ichan,:) = scatt_aux_ad % ssa (ichan,:) - aa_ad (:) * 1.5_JPRB * scatt_aux % asm (ichan,:) &
-                                & * angles (iprof) % coszen * scatt_aux % b1 (iprof,:) / scatt_aux % h (ichan,:) 
-     scatt_aux_ad % b1  (iprofad,:) = scatt_aux_ad % b1  (iprofad,:) - aa_ad (:) * 1.5_JPRB * &
-      &scatt_aux % asm (ichan,:) * scatt_aux % ssa (ichan,:) &
-                                & * angles (iprof) % coszen / scatt_aux % h  (ichan,:) 
-     scatt_aux_ad % h   (ichan,:) = scatt_aux_ad % h    (ichan,:) + aa_ad (:) * 1.5_JPRB * &
-      &scatt_aux % asm (ichan,:) * scatt_aux % ssa (ichan,:) &
-                                & * angles (iprof) % coszen * scatt_aux % b1 (iprof,:) / &
-                                &scatt_aux % h( ichan,:) / scatt_aux % h (ichan,:) 
-     aa_ad(:) = 0._JPRB
+     scatt_aux_ad % b0  (iprofad,ii) = scatt_aux_ad % b0  (iprofad,ii) + aa_ad 
+     scatt_aux_ad % asm (ichan,ii) = scatt_aux_ad % asm (ichan,ii) - aa_ad  * 1.5_JPRB * scatt_aux % ssa (ichan,ii) &
+                                & * angles (iprof) % coszen * scatt_aux % b1 (iprof,ii) / scatt_aux % h (ichan,ii) 
+     scatt_aux_ad % ssa (ichan,ii) = scatt_aux_ad % ssa (ichan,ii) - aa_ad  * 1.5_JPRB * scatt_aux % asm (ichan,ii) &
+                                & * angles (iprof) % coszen * scatt_aux % b1 (iprof,ii) / scatt_aux % h (ichan,ii) 
+     scatt_aux_ad % b1  (iprofad,ii) = scatt_aux_ad % b1  (iprofad,ii) - aa_ad  * 1.5_JPRB * &
+      &scatt_aux % asm (ichan,ii) * scatt_aux % ssa (ichan,ii) &
+                                & * angles (iprof) % coszen / scatt_aux % h  (ichan,ii) 
+     scatt_aux_ad % h   (ichan,ii) = scatt_aux_ad % h    (ichan,ii) + aa_ad  * 1.5_JPRB * &
+      &scatt_aux % asm (ichan,ii) * scatt_aux % ssa (ichan,ii) &
+                                & * angles (iprof) % coszen * scatt_aux % b1 (iprof,ii) / &
+                                &scatt_aux % h( ichan,ii) / scatt_aux % h (ichan,ii) 
+     aa_ad = 0._JPRB
+     endif
   end do
-
-!* Reset      
-  ja_ad (:) = 0.0_JPRB
-  jb_ad (:) = 0.0_JPRB
-  jc_ad (:) = 0.0_JPRB
-  jd_ad (:) = 0.0_JPRB
+ end do
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE_AD',1_jpim,ZHOOK_HANDLE)
 

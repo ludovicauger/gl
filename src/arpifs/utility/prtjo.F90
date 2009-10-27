@@ -29,6 +29,7 @@ SUBROUTINE PRTJO
 !     Erik Andersson - 980818 : Introduced total ozone
 !     Erik Andersson - 001003 : JOT Jo table
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Y.Tremolet    29-May-2008 Print Jo table by bins
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -39,14 +40,14 @@ USE YOMDIM   , ONLY : NSMAX
 USE YOMANCS  , ONLY : RMDI
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCOSJO , ONLY : JOT      ,CVAR_NAME
+USE YOMCOSJO , ONLY : JOT      ,CVAR_NAME, NPRTBINS
 USE YOMCT0   , ONLY : LSCREEN  ,LOBSC1   ,NCONF   ,LGUESS
 USE YOMVAR   , ONLY : NSIM4D   ,NUPTRA
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB)    :: ZJOSUM,ZCOST,ZRMS_OBSERR,ZRMS_BGERR,ZJOTOT
-INTEGER(KIND=JPIM) :: JOTP, JCTP, JVAR, IJOSUM,ICOUNT,IJOTOT
+INTEGER(KIND=JPIM) :: JOTP, JCTP, JVAR, IJOSUM,ICOUNT,IJOTOT,jbin
 CHARACTER(LEN=16) ::  CLJOB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -61,7 +62,85 @@ ELSEIF(LOBSC1) THEN
 ELSE
   CLJOB='MINIMISATION JOB'
 ENDIF
-ZRMS_BGERR=0.0_JPRB
+
+IF (NPRTBINS>1) THEN
+  DO jbin=1,NPRTBINS
+    WRITE(NULOUT,'(/,A,I2,A,A,A,I4.4,3(A,I4))') &
+     & ' Jo sub-table (sub-window ',jbin,'),',CLJOB,' T',NSMAX,&
+     & ' NCONF= ',NCONF,' NSIM4D= ',NSIM4D,' NUPTRA= ',NUPTRA  
+    WRITE(NULOUT,*) &
+     & '====================================================================='//&
+     & '===================='
+    
+    ZRMS_BGERR=0.0_JPRB
+    ZJOTOT=0.0_JPRB
+    IJOTOT=0
+    DO JOTP=1,NMXOTP
+      ZJOSUM=0.0_JPRB
+      IJOSUM=0
+      WRITE(NULOUT,*)
+      WRITE(NULOUT,'(8X,A,I5,A,A32)') &
+       & 'Obstype ',JOTP,' === ',JOT(JOTP)%name  
+      WRITE(NULOUT,'(8X,A)') &
+       & '--------------------------------------------------'  
+    
+      DO JCTP=1,JOT(JOTP)%size
+        IF(ANY(JOT(JOTP)%jost(JCTP)%count(:,jbin) /= 0)) THEN
+          WRITE(NULOUT,'(13X,A,I5,A,A32)') &
+           & 'Codetype ',JOT(JOTP)%jost(JCTP)%codetype,' === ',&
+           & JOT(JOTP)%jost(JCTP)%sname  
+          WRITE(NULOUT,'(16X,2A)') &
+           & 'Variable      DataCount          Jo_Costfunction'&
+           & ,'       JO/n       ObsErr      BgErr'  
+        ENDIF
+        DO JVAR=1,JPXVAR
+          ICOUNT  =     JOT(JOTP)%jost(JCTP)%count(JVAR,jbin)
+          ZCOST   =     JOT(JOTP)%jost(JCTP)%cost(JVAR,jbin)
+          ZRMS_OBSERR = JOT(JOTP)%jost(JCTP)%obserr(JVAR)
+          IF(LGUESS) ZRMS_BGERR  = JOT(JOTP)%jost(JCTP)%bgerr(JVAR)
+          IF(ICOUNT /= 0) THEN
+            IF(ZRMS_OBSERR /= 0) &
+             & ZRMS_OBSERR = SQRT(ZRMS_OBSERR/ICOUNT)
+            IF(LGUESS .AND. ZRMS_BGERR > 0.0_JPRB .AND. ZRMS_BGERR /= RMDI) &
+             & ZRMS_BGERR  = SQRT(ZRMS_BGERR /ICOUNT)
+            IF(ZRMS_BGERR /= RMDI) THEN
+              WRITE(NULOUT,'(19X,A3,3X,I10,3X,G27.13,3X,F8.2,1X,2(2X,E10.3))') &
+             &  CVAR_NAME(JVAR),ICOUNT,ZCOST,ZCOST/ICOUNT,ZRMS_OBSERR,ZRMS_BGERR
+            ELSE
+              WRITE(NULOUT,'(19X,A3,3X,I10,3X,G27.13,3X,F8.2,3X,E10.3,4X,A4))') &
+             &  CVAR_NAME(JVAR),ICOUNT,ZCOST,ZCOST/ICOUNT,ZRMS_OBSERR,'RMDI'
+            ENDIF
+            IJOSUM=IJOSUM + ICOUNT
+            ZJOSUM=ZJOSUM + ZCOST
+          ENDIF
+        ENDDO
+      ENDDO
+      ZJOTOT=ZJOTOT+ZJOSUM
+      IJOTOT=IJOTOT+IJOSUM
+      IF(IJOSUM /= 0) THEN
+        WRITE(NULOUT,'(25X,A)') &
+         & '----------   ---------------------------   --------'  
+        WRITE(NULOUT,'(7X,A,I2,A,I10,3X,G27.13,3X,F8.2)') &
+         & 'ObsType ',JOTP,' Total: ',IJOSUM,ZJOSUM,ZJOSUM/IJOSUM  
+      ENDIF
+    ENDDO
+    WRITE(NULOUT,*)
+    WRITE(NULOUT,*) &
+     & ' ---------------------------------------------------------------------------'  
+    IF (IJOTOT > 0) THEN
+      WRITE(NULOUT,'(13X,A,I10,3X,G27.13,3X,F8.2)') &
+       & 'Jo Global : ',IJOTOT,ZJOTOT,ZJOTOT/IJOTOT  
+    ELSE
+      WRITE(NULOUT,'(13X,A,I10,3X,G27.13,3X,A8)') &
+       & 'Jo Global : ',IJOTOT,ZJOTOT,'********'  
+    ENDIF
+    WRITE(NULOUT,*) &
+     & ' ==========================================================================='  
+    WRITE(NULOUT,*)
+  ENDDO
+  WRITE(NULOUT,*)
+  WRITE(NULOUT,*) ' End of Jo sub-tables'
+ENDIF
 
 WRITE(NULOUT,'(/,A,A,A,I4.4,3(A,I5))') &
  & ' Diagnostic JO-table (JOT) ',CLJOB,' T',NSMAX,&
@@ -70,6 +149,7 @@ WRITE(NULOUT,*) &
  & '====================================================================='//&
  & '===================='
 
+ZRMS_BGERR=0.0_JPRB
 ZJOTOT=0.0_JPRB
 IJOTOT=0
 DO JOTP=1,NMXOTP
@@ -82,7 +162,7 @@ DO JOTP=1,NMXOTP
    & '--------------------------------------------------'  
 
   DO JCTP=1,JOT(JOTP)%size
-    IF(ANY(JOT(JOTP)%jost(JCTP)%count(:) /= 0)) THEN
+    IF(ANY(JOT(JOTP)%jost(JCTP)%count(:,:) /= 0)) THEN
       WRITE(NULOUT,'(13X,A,I5,A,A32)') &
        & 'Codetype ',JOT(JOTP)%jost(JCTP)%codetype,' === ',&
        & JOT(JOTP)%jost(JCTP)%sname  
@@ -91,18 +171,22 @@ DO JOTP=1,NMXOTP
        & ,'       JO/n       ObsErr      BgErr'  
     ENDIF
     DO JVAR=1,JPXVAR
-      ICOUNT      = JOT(JOTP)%jost(JCTP)%count(JVAR)
-      ZCOST       = JOT(JOTP)%jost(JCTP)%cost(JVAR)
+      ICOUNT  = SUM(JOT(JOTP)%jost(JCTP)%count(JVAR,:))
+      ZCOST   = SUM(JOT(JOTP)%jost(JCTP)%cost(JVAR,:))
       ZRMS_OBSERR = JOT(JOTP)%jost(JCTP)%obserr(JVAR)
       IF(LGUESS) ZRMS_BGERR  = JOT(JOTP)%jost(JCTP)%bgerr(JVAR)
       IF(ICOUNT /= 0) THEN
-        IF (ZRMS_OBSERR /= 0) THEN
-          ZRMS_OBSERR = SQRT(ZRMS_OBSERR/ICOUNT)
-        ENDIF
+        IF(ZRMS_OBSERR /= 0) &
+         & ZRMS_OBSERR = SQRT(ZRMS_OBSERR/ICOUNT)
         IF(LGUESS .AND. ZRMS_BGERR > 0.0_JPRB .AND. ZRMS_BGERR /= RMDI) &
-         & ZRMS_BGERR  = SQRT(ZRMS_BGERR /ICOUNT)  
-        WRITE(NULOUT,'(19X,A3,3X,I10,3X,G27.13,3X,F8.2,1X,2(2x,E10.3))') &
-         & CVAR_NAME(JVAR),ICOUNT,ZCOST,ZCOST/ICOUNT,ZRMS_OBSERR,ZRMS_BGERR  
+         & ZRMS_BGERR  = SQRT(ZRMS_BGERR /ICOUNT)
+        IF(ZRMS_BGERR /= RMDI) THEN
+          WRITE(NULOUT,'(19X,A3,3X,I10,3X,G27.13,3X,F8.2,1X,2(2x,E10.3))') &
+         & CVAR_NAME(JVAR),ICOUNT,ZCOST,ZCOST/ICOUNT,ZRMS_OBSERR,ZRMS_BGERR
+        ELSE
+          WRITE(NULOUT,'(19X,A3,3X,I10,3X,G27.13,3X,F8.2,1X,3X,E10.3,4X,A4))') &
+         & CVAR_NAME(JVAR),ICOUNT,ZCOST,ZCOST/ICOUNT,ZRMS_OBSERR,'RMDI'
+        ENDIF
         IJOSUM=IJOSUM + ICOUNT
         ZJOSUM=ZJOSUM + ZCOST
       ENDIF

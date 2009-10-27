@@ -50,7 +50,7 @@ elif [[ $NPES -ge 1 && -d $MPICH_ROOT && -x $mpargs ]] ; then
 
   if [[ $defhere -eq 1 ]] ; then
     TMPDIR=${TMPDIR:=/dev/shm}
-    USER=${USER:=$(whoami)}
+    USER=${USER:=$(id -un)}
     hostname=$(hostname)
     if [[ -d $TMPDIR ]] ; then
       hostfile=$TMPDIR/hostfile.$hostname.$USER.$$

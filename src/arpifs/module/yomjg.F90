@@ -48,13 +48,17 @@ SAVE
 !     LJB_NONLINEAR_CVO3: .T. => use the nonlinearly normalized ozone
 !                                 control variable
 !                                 (linearized in the inner loops)
-!     LJB_SPINDOWN: .T. => limit q-increments to reduce spindown
+!     LJB_SUPSAT: .T. => humidity cv with supersaturation and q-T balance
 !     LJBBALBETA: .T. => use the beta-plane balance for Aladin Jb
 !     NPSMAX: truncation of the bi-Fourier f for the beta-plane in Aladin Jb
 !     TMEANUVER: Vertical profiles of std dev for Aladin mean wind components (U,V)
 !     ELC is a length-scale at which the omega and non-linear balances
 !     are (optionally) relaxed to a zero value
-
+!     LJB_TLBALSTAT: .T. => Use TL instead of full balance operators when 
+!                           generating BG statistics
+!     RJB_CSLEN: Compact support length scale when generating BG statistics
+!     LBALSTRATO: .T. => use the balance operators in stratosphere
+!     NLEVBAL0, NLEVBAL1: levels for switching off balance in the stratoshere
 !     --------------------  Jb Internal arrays ------------------------
 
 !     FGSCNM3D: INVERSE HORIZONTAL PREDICTION ERROR CORRELATION MATRIX
@@ -143,22 +147,30 @@ LOGICAL :: LJB_NONLINEAR_BALANCE
 LOGICAL :: LJB_NONLINEAR_BALANCE_RELAX
 LOGICAL :: LJB_NONLINEAR_CVHUM
 LOGICAL :: LJB_NONLINEAR_CVO3
-LOGICAL :: LJB_SPINDOWN
+LOGICAL :: LJB_SUPSAT
 LOGICAL :: LJBBALBETA
+LOGICAL :: LJB_TLBALSTAT
 
 INTEGER(KIND=JPIM) :: NGEOBAL
 INTEGER(KIND=JPIM) :: NGEOCOR
 INTEGER(KIND=JPIM) :: NJBVERB
 INTEGER(KIND=JPIM) :: NPSMAX
 
+LOGICAL :: LBALSTRATO
+INTEGER(KIND=JPIM) :: NLEVBAL0, NLEVBAL1
+
 REAL(KIND=JPRB) :: REDNMC
 REAL(KIND=JPRB) :: REDQGLOLAM
 REAL(KIND=JPRB) :: RAMENER
 REAL(KIND=JPRB) :: RSCENER
+REAL(KIND=JPRB) :: RJB_CSLEN
 REAL(KIND=JPRB) :: ELC
 
 LOGICAL :: LEVSREDNMC
 INTEGER(KIND=JPIM) :: NLEVREDNMC
+
+INTEGER(KIND=JPIM) :: NLEV_REDINC
+REAL(KIND=JPRB),ALLOCATABLE:: REDINC(:)
 
 REAL(KIND=JPRB),ALLOCATABLE:: SIBI(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: FP2TPS(:,:,:)

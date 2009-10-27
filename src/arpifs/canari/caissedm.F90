@@ -48,6 +48,7 @@ SUBROUTINE CAISSEDM (KGUESS)
 !     03-10-01  M. Hamrud       CY28 Cleaning
 !     04-08-04  F. Taillefer    Back to gridpoint file
 !        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
+!     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !****------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -73,9 +74,14 @@ USE QACOST   , ONLY : QPOVZ
 USE QASSET   , ONLY : ESIG
 USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 
+!****------------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGUESS 
+
+!****------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZEPHI(NGPTOT,NFLEVG), ZEHU(NGPTOT,NFLEVG)
 REAL(KIND=JPRB) :: ZIPHI(NFLSUR,NSPEC2), ZIHU(NFLSUR,NSPEC2)
 REAL(KIND=JPRB) :: ZGESIG(NGPTOTG,NFLEVG), ZZEPHI(0:NDLSM,NFLEVG,NDGSAG:NDGENG)
@@ -89,7 +95,7 @@ INTEGER(KIND=JPIM) :: ICPB(12,NFLEVG),ICPBL(12),ICPBV(NFLEVG)
 INTEGER(KIND=JPIM) , ALLOCATABLE :: ISTAGP(:)
 CHARACTER (LEN = 1) ::  CLVAR(10)
 
-INTEGER(KIND=JPIM) :: I, ICAGLN, ICAGLS, ICALOE, ICALOW, ICPBT,&
+INTEGER(KIND=JPIM) :: ICAGLN, ICAGLS, ICALOE, ICALOW, ICPBT,&
  & ICPHT, IEND, IGPTSK, IILA, ILEVHU, ILVMNS, &
  & ILVPLS, IM, IND, INUM, IPROC, IREP, IROF, &
  & ISTART, ITOTT, J, JGL, JIND, JJL, JLA, JLEV, &
@@ -101,6 +107,8 @@ REAL(KIND=JPRB) :: Z1MALP, ZALPHA, ZARG, ZB, ZCST, ZFONC, ZKZ,&
  & ZKZ1, ZLAT, ZPOTOT, ZRBELL, ZTLUM  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!****------------------------------------------------------------------------
+
 INTERFACE
 #include "etibihie.h"
 END INTERFACE
@@ -109,7 +117,6 @@ END INTERFACE
 #include "cainsu.intfb.h"
 #include "capdgu.intfb.h"
 #include "disgrid.intfb.h"
-#include "disgrid_c.intfb.h"
 #include "diwrgrid.intfb.h"
 #include "ereespe.intfb.h"
 #include "esperee.intfb.h"
@@ -120,12 +127,15 @@ END INTERFACE
 
 #include "qastat.h"
 
+!****------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CAISSEDM',0,ZHOOK_HANDLE)
+!****------------------------------------------------------------------------
+
 !**--------------------------------------------------------------------------
 !**   0.    Initialisation provisoire pour le domaine d'impression
 !**         (en attendant la refonte de CAPDGU selon le masque d'analyse).
 !**         -------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CAISSEDM',0,ZHOOK_HANDLE)
 ICALOW = NDLUNG
 ICALOE = NDLUXG
 ICAGLN = 1
@@ -519,12 +529,12 @@ IF ( LELAM ) THEN
       DO J = 1 , NGPTOT
         ESIG(JLEV,J)=ZGESIG(J,JLEV)
       ENDDO
-      CALL DISGRID_C(IPROC,JLEV,0,NGPTOTG,ZGESIG(1,JLEV))
+      CALL DISGRID(JLEV,0,NGPTOTG,ZGESIG(1,JLEV),LDC=.TRUE.,KIOPROC=IPROC)
     ENDDO
   ENDIF
   DO JLEV = 1 , NFLEVG
     IF (MYPROC /= IPROC) THEN
-      CALL DISGRID_C(IPROC,JLEV,1,NGPTOT,ZAEPHI)
+      CALL DISGRID(JLEV,1,NGPTOT,ZAEPHI,LDC=.TRUE.,KIOPROC=IPROC)
       ESIG(JLEV,:)=ZAEPHI(:)
     ENDIF
   ENDDO

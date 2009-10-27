@@ -118,6 +118,13 @@ module AuxiliaryModule
   !                              the line: use xml_module 
   !      16-Jan-2008 J. de Kloe  phase out integer kind i_ and real kind r_
   !      17-Jan-2008 J. de Kloe  removed a last few 64bit incompatibilities
+  !      12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !      22-Jul-2008 D. Tan      Pass column_widths for different ODB rpt files
+  !      23-Jul-2008 D. Tan      Introduce FakeAnDate optional argument
+  !      07-Nov-2008 J. de Kloe  rename Geoid_Separation_of_Height_Bin to
+  !                              Geoid_Separation
+  !      03-Feb-2009 D. Tan      Introduce FakeYear optional argument
+  !
   !  #]
   !  #[ Modules used:
 
@@ -127,6 +134,7 @@ module AuxiliaryModule
   USE L2B_AMD_SPH, only: L2B_AMD_SPH_type
   USE EE_CFI_Datatypes, only: DateTimeType,SetDateTime, IncrementDateTime, &
                          InitDateTime,&
+                         Get_Date_from_DateTime, &
                          TestDateTime, write_DateTime_to_bin_file, &
                          read_DateTime_from_bin_file, maxval_IntAl, &
                          IntAuc, IntAul,IntAl, IntAus, IntAs, FAdoxy, &
@@ -134,6 +142,7 @@ module AuxiliaryModule
                          format_IntAl, format_IntAus, format_IntAs, &
                          FAdoxy_to_IntAuc, FAdoxy_to_IntAs, FAdoxy_to_IntAus, &
                          FAdoxy_to_IntAl, FAdoxy_to_IntAul, IntAd
+  USE DateTimeMod, only: date_type
 
  ! define the default integer and real to be used by the module
   USE Compiler_Features, only: newline
@@ -265,8 +274,10 @@ module AuxiliaryModule
   !  #]
 contains
   !------------------------------------------
-  subroutine InitAuxiliaryModule(error_flag,ChoosenVerbosity)
+  subroutine InitAuxiliaryModule(standalone_version,error_flag,&
+                                 ChoosenVerbosity)
     !  #[
+    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
     integer, optional, intent(in)  :: ChoosenVerbosity
 
@@ -283,7 +294,9 @@ contains
 
     call Init_KVT_module ! (ChoosenVerbosity=VerbosityReport)
 
-    call Init_DirectBinaryIO_module(error_flag,FileByteOrder=BigEndian)
+    call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
+                                    standalone_version=standalone_version,&
+                                    error_flag=error_flag)
     IF (error_flag .ne. no_error) return
 
   end subroutine InitAuxiliaryModule
@@ -302,8 +315,14 @@ contains
   subroutine GetAuxiliaryData( in_file,             & ! input
                                num_model_layers,    & ! input
                                num_ecmwf_profiles,  & ! input
+                               col_width_std,       & ! input
+                               col_width_date,      & ! input
+                               col_width_time,      & ! input
+                               col_width_hdrflag,   & ! input
                                nprofiles, profiles, & ! output
-                               error_flag           ) ! output
+                               error_flag,          & ! output
+                               FakeAnDate,          & ! optional input
+                               FakeYear )             ! optional input
     !  #[
 
     ! TODO:    Clearly we need to do some cleaning-up here
@@ -316,12 +335,20 @@ contains
     character(len=*),intent(in) :: in_file
     integer,         intent(in) :: num_model_layers
     integer,         intent(in) :: num_ecmwf_profiles
+    integer,         intent(in) :: col_width_std
+    integer,         intent(in) :: col_width_date
+    integer,         intent(in) :: col_width_time
+    integer,         intent(in) :: col_width_hdrflag
 
     ! outputs
     integer,                          intent(out) :: nprofiles
     TYPE(profile_type), dimension(:), pointer     :: profiles
     integer,                          intent(out) :: error_flag
-    
+
+    ! Optional inputs
+    TYPE(DateTimeType), optional, intent(in) :: FakeAnDate
+    integer,            optional, intent(in) :: FakeYear
+
     ! local variables
     integer     :: AllocStatus
     integer     :: nlevels
@@ -330,7 +357,9 @@ contains
     integer     :: i
 
     ! For reading ODB report file
-    integer, parameter          :: len_dataline = 525
+    integer, parameter          :: len_dataline = 561
+                                   ! For f1qv_20080722.rpt
+                                   ! Was 525 for elwl_20050621_extended.rpt
     character(len=len_dataline) :: data_line
     integer          :: in_unit
     character        :: dummy_character
@@ -376,11 +405,12 @@ contains
     integer            :: slot_seconds ! in seconds    
     integer            :: tslot_at_index
     integer            :: tslot_analysis
-    character(len=12)  :: an_date_string
-    character(len=12)  :: an_time_string
+    character(len=8)   :: an_date_string
+    character(len=6)   :: an_time_string
     integer            :: an_year, an_month, an_day
     integer            :: an_hour, an_minute
     real(r8_)          :: an_second
+    Type(date_type)    :: date ! to override an_date_string
 
 !   The following values should be set in a setup routine.
 !   They are assimilation dependent.
@@ -515,31 +545,31 @@ contains
              IF (ios .ne. 0) goto 997
 
              read_statement_number = 9
-             col_width = 20
+             col_width = col_width_std
              call update_odbrpt_read_parameters(col_start, col_end, col_width)
              read( data_line(col_start:col_end), *, iostat=ios ) lat_at_hdr
              IF (ios .ne. 0) goto 997
 
              read_statement_number = 10
-             col_width = 20
+             col_width = col_width_std
              call update_odbrpt_read_parameters(col_start, col_end, col_width)
              read( data_line(col_start:col_end), *, iostat=ios ) lon_at_hdr
              IF (ios .ne. 0) goto 997
 
              read_statement_number = 11
-             col_width = 20
+             col_width = col_width_std
              call update_odbrpt_read_parameters(col_start, col_end, col_width)
              read( data_line(col_start:col_end), *, iostat=ios ) lat_at_auxmet
              IF (ios .ne. 0) goto 997
 
              read_statement_number = 12
-             col_width = 20
+             col_width = col_width_std
              call update_odbrpt_read_parameters(col_start, col_end, col_width)
              read( data_line(col_start:col_end), *, iostat=ios ) lon_at_auxmet
              IF (ios .ne. 0) goto 997
 
              read_statement_number = 13
-             col_width = 20
+             col_width = col_width_std
              call update_odbrpt_read_parameters(col_start, col_end, col_width)
              read( data_line(col_start:col_end), *, iostat=ios ) model_level
              IF (ios .ne. 0) goto 997
@@ -559,37 +589,37 @@ contains
                 !  #[ Proper layers, i.e. not surface
              
                 read_statement_number = 14
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) ptop
                 IF (ios .ne. 0) goto 997
 
                 read_statement_number = 15
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) pnom
                 IF (ios .ne. 0) goto 997
 
                 read_statement_number = 16
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) ztop
                 IF (ios .ne. 0) goto 997
 
                 read_statement_number = 17
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) znom
                 IF (ios .ne. 0) goto 997
 
 !       u and v are NULL
 !                read_statement_number = 18
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
 !                read( data_line(col_start:col_end), *, iostat=ios ) u
 !                IF (ios .ne. 0) goto 997
 !                read_statement_number = 19
-                 col_width = 20
+                 col_width = col_width_std
                  call update_odbrpt_read_parameters(col_start, col_end, col_width)
 !                read( data_line(col_start:col_end), *, iostat=ios ) v
 !                IF (ios .ne. 0) goto 997
@@ -599,7 +629,7 @@ contains
                 v = missing_indicator_real
 
                 read_statement_number = 20
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) t
                 IF (ios .ne. 0) goto 997
@@ -608,48 +638,48 @@ contains
 !       RH is NULL
 !       for elwl.  TODO: read non-null when input_rpt upgraded to etpm or later.
 !                read_statement_number = 21
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
 !                read( data_line(col_start:col_end), *, iostat=ios ) rh
 !                IF (ios .ne. 0) goto 997
                 rh = missing_indicator_real
 
                 read_statement_number = 22
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) q
                 IF (ios .ne. 0) goto 997
 
                 read_statement_number = 23
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) cc
                 IF (ios .ne. 0) goto 997
 
                 read_statement_number = 24
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) clwc
                 IF (ios .ne. 0) goto 997
 
                 read_statement_number = 25
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) ciwc
                 IF (ios .ne. 0) goto 997
    
-                ! Skip columns of 16 + 13 + 4 * 12
-                col_width = 16 + 13 + 4 * 12
+                ! Skip columns of 16 + 13 + 2 * ( date + time )
+                col_width = 16 + 13 + 2 * ( col_width_date + col_width_time )
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
 
                 read_statement_number = 251
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) err_T
                 IF (ios .ne. 0) goto 997
 
                 read_statement_number = 252
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) err_rh
                 IF (ios .ne. 0) goto 997
@@ -657,15 +687,15 @@ contains
 !      
 !       err_ps is NULL for non-surface layers
                 read_statement_number = 253
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
 !                read( data_line(col_start:col_end), *, iostat=ios ) err_ps
 !                IF (ios .ne. 0) goto 997
                 err_ps = missing_indicator_real
 
-                ! Skip 2 blank characters
+                ! Skip blank characters before aeolus_hdrflag
                 read_statement_number = 254
-                col_width = 2
+                col_width = col_width_hdrflag - len_hdrflag_string
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
 
                 ! Take the aeolus_hdrflag as a character string
@@ -683,6 +713,9 @@ contains
                       print *,'GetAuxiliaryData: hdrflag found    '//hdrflag_string
                    end if
                 end if
+
+                ! TODO: sonde_type@hdr
+                read_statement_number = 255
 
                 ! Convert from geopotential to geopotential height
                 znom = znom / Rg
@@ -731,39 +764,39 @@ contains
                 !  #[ model level eq 0, so we are on the surface 
    
                 read_statement_number = 26
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) ps
                 IF (ios .ne. 0) goto 997
 
                 ! Skip pnom column
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
 
                 read_statement_number = 27
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) zs
                 IF (ios .ne. 0) goto 997
 
                 ! Skip znom column
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
 
                 read_statement_number = 28
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) u10
                 IF (ios .ne. 0) goto 997
 
                 read_statement_number = 29
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) v10
                 IF (ios .ne. 0) goto 997
 
-                ! Skip 6 columns of 20 = 120
-                col_width = 20 * 6
+                ! Skip 6 columns of std length ( e.g. 6 * 20 = 120 or 6 * 22 = 132 )
+                col_width = col_width_std * 6
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
 
 !                read_statement_number = 30
@@ -778,28 +811,51 @@ contains
                 read( data_line(col_start:col_end), *, iostat=ios ) tslot_at_index
                 IF (ios .ne. 0) goto 997
 
-                col_width = 12
+                col_width = col_width_date
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
 !                obs_date_string = data_line(col_start:col_end)
-                col_width = 12
+                col_width = col_width_time
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
 !                obs_time_string = data_line(col_start:col_end)
 
-                col_width = 12
+!               Skip blanks before 8-character date string
+                col_width = col_width_date - 8
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+
+                col_width = 8 ! For yyyymmdd
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 an_date_string = data_line(col_start:col_end)
 
                 read_statement_number = 36
-                read( an_date_string(1:col_width), '(4X,I4,I2,I2)', iostat=ios ) &
+                read( an_date_string(1:col_width), '(I4,I2,I2)', iostat=ios ) &
                    an_year, an_month, an_day
                 IF (ios .ne. 0) goto 997
 
-                col_width = 12
+                ! Check whether FakeAnDate should override an_date_string
+                if (present(FakeAnDate)) then
+                   date = Get_Date_from_DateTime( FakeAnDate )
+                   an_year  = date%year
+                   an_month = date%month
+                   an_day   = date%day
+                endif
+
+                ! Check whether FakeYear should override an_date_string/an_year
+                if (present(FakeYear)) then
+                   an_year  = FakeYear
+                   !an_month = unchanged
+                   !an_day   = unchanged
+                endif
+
+!               Skip blanks before 6-character time string
+                col_width = col_width_time - 6
+                call update_odbrpt_read_parameters(col_start, col_end, col_width)
+
+                col_width = 6 ! For hhmmss
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 an_time_string = data_line(col_start:col_end)
 
                 read_statement_number = 39
-                read( an_time_string(1:col_width), '(6X,I2,I2,F2.0)', iostat=ios ) &
+                read( an_time_string(1:col_width), '(I2,I2,F2.0)', iostat=ios ) &
                    an_hour, an_minute, an_second
                 IF (ios .ne. 0) goto 997
 
@@ -809,27 +865,27 @@ contains
 
 !       err_T is NULL for surface layers
                 read_statement_number = 451
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
 !                read( data_line(col_start:col_end), *, iostat=ios ) err_T
 !                IF (ios .ne. 0) goto 997
 
 !       err_rh is NULL for surface layers
                 read_statement_number = 452
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
 !                read( data_line(col_start:col_end), *, iostat=ios ) err_rh
 !                IF (ios .ne. 0) goto 997
 
                 read_statement_number = 453
-                col_width = 20
+                col_width = col_width_std
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
                 read( data_line(col_start:col_end), *, iostat=ios ) err_ps
                 IF (ios .ne. 0) goto 997
 
-                ! Skip 2 blank characters
+                ! Skip blank characters before aeolus_hdrflag
                 read_statement_number = 454
-                col_width = 2
+                col_width = col_width_hdrflag - len_hdrflag_string
                 call update_odbrpt_read_parameters(col_start, col_end, col_width)
 
                 ! Take the aeolus_hdrflag as a character string
@@ -847,6 +903,9 @@ contains
                       print *,'GetAuxiliaryData: hdrflag found    '//hdrflag_string
                    end if
                 end if
+
+                ! TODO: sonde_type@hdr
+                read_statement_number = 455
 
                 ! Display these even though we do not save them in profiles
                 ! for debugging purposes
@@ -1757,7 +1816,7 @@ contains
     ! Get the geoid offset from L1B data for conversion of
     ! L1B altitudes to NWP geopotential height in interpolations
     !
-    geoid_above_wgs84 = L1B%Geoloc_ADS%Obs_Geoloc%Geoid_Separation_of_Height_Bin
+    geoid_above_wgs84 = L1B%Geoloc_ADS%Obs_Geoloc%Geoid_Separation
 
     IF (.not. associated(raw_profile%z)) THEN
        print *,"ERROR in Interp_RawProf_to_WorkingData():"

@@ -11,10 +11,8 @@ USE YOMMP    , ONLY : MYPROC   ,NSTRIN
 USE YOMCT0   , ONLY : NPROC    ,LOUTPUT
 USE YOMTAG   , ONLY : MTAGPART
 USE YOMRIP   , ONLY : NINDAT
-USE QACLIM
-USE MPL_MODULE
-
-#ifdef DOC
+USE QACLIM   , ONLY : LCLIM
+USE MPL_MODULE, ONLY : MPL_BROADCAST
 
 !**** *SUGRCLIA*  - Initialize the clim. gridpoint fields from *FA*
 
@@ -60,15 +58,16 @@ USE MPL_MODULE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        F.Taillefer   20-Jan-2009 Use in CANARI (instead of SUCACLIA)
+!     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-! * INPUT:
 LOGICAL           ,INTENT(IN)    :: LDINT 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLI 
-! * OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JSTGLO,IEND,IBL,JL 
 INTEGER(KIND=JPIM) :: INDEX, IREP, JV, J, IDEB, IFIN
 INTEGER(KIND=JPIM) :: IDIM                      ! Number of files to read
@@ -88,7 +87,9 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IMMCLI(:)    ! month of the files
 REAL(KIND=JPRB),    ALLOCATABLE :: ZFIELDG(:,:) ! global field read from climatology files
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "disgrid_c.intfb.h"
+!     ------------------------------------------------------------------
+
+#include "disgrid.intfb.h"
 #include "openfa.intfb.h"
 #include "rdgpfa.intfb.h"
 #include "sutimincli.intfb.h"
@@ -96,11 +97,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttim.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUGRCLIA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    OPEN AND CHECK FILES
 !              --------------------
-
-IF (LHOOK) CALL DR_HOOK('SUGRCLIA',0,ZHOOK_HANDLE)
 
 LCLIM=.TRUE.
 
@@ -186,10 +187,10 @@ DO JV=1,YSD_VXD%NUMFLDS
       LCLIM=.FALSE.
     ENDIF
     IF (NPROC > 1) THEN
-      CALL DISGRID_C(IAGPIO(JV),JV,0,NGPTOTG,ZFIELDBUF)
+      CALL DISGRID(JV,0,NGPTOTG,ZFIELDBUF,LDC=.TRUE.,KIOPROC=IAGPIO(JV))
     ENDIF
   ELSE 
-    CALL DISGRID_C(IAGPIO(JV),JV,1,NGPTOT,ZFIELDBUF)
+    CALL DISGRID(JV,1,NGPTOT,ZFIELDBUF,LDC=.TRUE.,KIOPROC=IAGPIO(JV))
   ENDIF
   DO JSTGLO=1,NGPTOT,NPROMA
     IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
@@ -215,5 +216,6 @@ IF (MYPROC <= NSTRIN) THEN
   DEALLOCATE(ZFIELDG)
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRCLIA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRCLIA

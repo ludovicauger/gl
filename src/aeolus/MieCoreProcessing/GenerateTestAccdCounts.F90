@@ -11,13 +11,16 @@ program GenerateTestAccdCounts
   !    -------------
   !    30-JAN-2008  D. Tan     Remove sqrt from parameter
   !    31-JAN-2008  D. Tan     Add one IntAus type conversion
+  !    25-Aug-2008  J. de Kloe moved some functions/subroutines to a new
+  !                            module, to enable reusing them
   !---------------------------------------------------
   !  #]
   !  #[ Modules used
-  !
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE EE_CFI_Datatypes, only: IntAus, IntAuc, FAdoxy, maxval_IntAus
   USE numerics, only: r8_
+  USE random_gaussian, only: init_random_nr_generator, gaussian_rnd_nr
+  USE gaussian_module, only: gaussian
   !  #]
   !  #[ variables
   implicit none 
@@ -95,84 +98,4 @@ program GenerateTestAccdCounts
   print *,"case: "//trim(case_text)
   print "(20(i5,1x))",(AccdInt(i),i=1,numACCDCols)
   !  #]
-contains
-  !-------------------
-  subroutine init_random_nr_generator(s1,s2)
-    !  #[
-    integer, intent(in) :: s1,s2
-
-    ! local variables
-    integer :: nrandomseeds, i
-    integer, dimension(:), allocatable :: randomseeds
-
-    ! prepare the default Fortran90 random generator
-    call random_seed(size=nrandomseeds)
-    !print *,"size of seeds array for this compiler: n=",nrandomseeds
-    allocate(randomseeds(nrandomseeds))
-    do i=1,nrandomseeds
-       randomseeds(i) = s1 + s2*i
-    end do
-    CALL random_seed(put=randomseeds(1:nrandomseeds))
-    deallocate(randomseeds)
-
-  end subroutine init_random_nr_generator
-    !  #]
-  function gaussian_rnd_nr() result(r)
-    !  #[
-    !-------------------------------------------
-    ! a function, inspired on gasdev from numerical recipes
-    ! to calculate a gaussian distributed random number
-    !-------------------------------------------
-    ! see http://www.bearcave.com/misl/misl_tech/wavelets/hurst/random.html
-    ! or  http://www.taygeta.com/random/gaussian.html
-    ! which make clear that this algorithm is only used by,
-    ! and certainly not invented by numerical recipes.
-    !-------------------------------------------
-    real(r8_) :: r ! result
-
-    integer,   save :: iset = 0
-    real(r8_), save :: gset
-    real(r8_) :: v1,v2,rsq,fac,u1,u2
-
-    if (iset.eq.0) then
-1      call random_number(u1)
-       call random_number(u2)
-       v1  = u1*2 - 1.0_r8_
-       v2  = u2*2 - 1.0_r8_
-       rsq = v1*v1 + v2*v2
-       if ((rsq .ge. 1.0_r8_) .or. (rsq .eq. 0.0_r8_) ) goto 1
-       fac  = sqrt(-2.0_r8_*log(rsq)/rsq)
-       gset = v1*fac
-       r    = v2*fac
-       iset = 1
-    else
-       r    = gset
-       iset = 0
-    end if
-
-    return
-
-  end function gaussian_rnd_nr
-    !  #]
-  function gaussian(x,dx,sigma) result(y)
-    !  #[
-    real(r8_), intent(in) :: x,dx,sigma ! input
-    real(r8_)             :: y          ! result
-    
-    ! local variable
-    real(r8_) :: fac
-
-    ! local parameters
-    real(r8_), parameter :: pi  = 3.14159265358979323846264338328_r8_
-    real(r8_), parameter :: two_pi      = pi*2._r8_
-    real(r8_)            :: sqrt_two_pi
-
-    sqrt_two_pi = sqrt(two_pi)
-
-    fac = -0.5_r8_*(x-dx)*(x-dx)/(sigma*sigma)
-    y = exp(fac)/(sigma*sqrt_two_pi)
-
-  end function gaussian
-    !  #]
-  !-------------------
 end program GenerateTestAccdCounts

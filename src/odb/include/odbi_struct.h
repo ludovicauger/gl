@@ -3,8 +3,12 @@
 
 typedef struct _ODBI_col_t {
   char *name;
+  char *nickname;
   char *type;
   unsigned int dtnum; /* see "privpub.h" */
+  /* the following 2: see "info.h" */
+  int bitpos;
+  int bitlen;
 } ODBI_col_t;
 
 typedef struct _ODBI_query_t {
@@ -28,13 +32,19 @@ typedef struct _ODBI_query_t {
   int is_table;
   int string_count;
   /* For odbi_direct only */
-  void *info; /* see info_t */
+  /* Only applicable to fast_odbsql == 1 */
+  void *info; /* see info_t in "info.h" */
+  int need_global_picture;
+  int first_time;
+  int all_processed;
+  int re_eval_info;
 } ODBI_query_t;
 
 /* start client specific */
 typedef struct _ODBI_db_cli_t {
   int   port;
-  char *host;
+  char *host; /* hostname or ip-address */
+  char *hostname; /* normally meant to be the hostname, not ip-address */
   char *datapath;
   char *poolmask;
   char *user;

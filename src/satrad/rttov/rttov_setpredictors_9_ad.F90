@@ -495,7 +495,7 @@ Do iprof = 1, nprofiles
   !-------------------------------------------------
   !
 
-  If ( prof(iprof) % ch4_Data .And. coef % nch4 > 0 ) Then
+  If ( coef % nch4 > 0 ) Then
 
     ch4r_ad(:) = ch4r_ad(:) +predictors_ad%ch4(11,:,iprof) *1.5*predictors%ch4(2,:,iprof)/ &
                  & ch4w(:)    
@@ -555,7 +555,7 @@ Do iprof = 1, nprofiles
   !-------------------------------------------------
   !
 
-  If ( prof(iprof) % co_Data .And. coef % nco > 0 ) Then
+  If ( coef % nco > 0 ) Then
 
     cowr_ad(:)= cowr_ad(:)+predictors_ad%co(13,:,iprof)*0.25*raytracing%pathsat(:,iprof) * &
                 & (raytracing%pathsat(:,iprof)*cowr(:))**(-0.75) 
@@ -646,7 +646,7 @@ Do iprof = 1, nprofiles
   !-------------------------------------------------
   !
 
-  If ( prof(iprof) % n2o_Data .And. coef % nn2o > 0 ) Then
+  If ( coef % nn2o > 0 ) Then
     dt_ad(:)   = dt_ad(:)+predictors_ad%n2o(13,:,iprof)*raytracing%pathsat(:,iprof)**2   * &
                  & n2owr(:) 
     n2owr_ad(:)= n2owr_ad(:)+predictors_ad%n2o(13,:,iprof)*raytracing%pathsat(:,iprof)**2* &
@@ -716,7 +716,7 @@ Do iprof = 1, nprofiles
 
   !5.6 CO2
   !-------
-  If ( prof(iprof) % co2_Data .And. coef % nco2 > 0 ) Then
+  If ( coef % nco2 > 0 ) Then
 !    co2r_ad(:)    = 0._JPRB
 !    co2w_ad(:)    = 0._JPRB
 !    twr_ad(:)     = 0._JPRB

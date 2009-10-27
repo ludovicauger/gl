@@ -17,6 +17,11 @@ SUBROUTINE CLOUDSC &
  & PL,       PI,       PA,&
  & PTENL,    PTENI,    PTENA,&
  & PLIOLD,   PLINEW,   PSUPSAT,&
+!-- arrays for aerosol-cloud interactions
+!!! & PQAER,    KAER, &
+ & PLCRIT_AER,PICRIT_AER,&
+ & PRE_LIQ,  PRE_ICE,&
+ & PCCN,     PNICE,&
  !---diagnostic output
  & PCOVPTOT,&
  !---resulting fluxes
@@ -75,6 +80,7 @@ SUBROUTINE CLOUDSC &
 !        03-10-01 : M.Hamrud    Cleaning
 !        04-12-14 : A.Tompkins  New implicit solver and physics changes
 !        04-12-03 : A.Tompkins & M.Ko"hler  moist PBL
+!        19-01-09 : P.Bechtold  Changed increased RCLDIFF value for KTYPE=2
 
 !     G.Mozdzynski  09-Jan-2006  EXP security fix
 
@@ -108,14 +114,32 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R,&
  & RKOOP1   ,RKOOP2
-USE YOECLDP  , ONLY : RAMID     ,RCLDIFF   ,RKCONV   ,&
+USE YOECLDP  , ONLY : RAMID     ,RCLDIFF  ,RKCONV   ,&
  & RPRC1    ,RPRC2    ,RCLDMAX  ,RPECONS  ,RTAUMEL  ,&
  & RAMIN    ,RLMIN    ,&
  & RLCRITSNOW         ,RCLCRIT  ,RSNOWLIN1,RSNOWLIN2,&
- & RKOOPTAU ,NSSOPT   ,RVICE    ,RCLDTOPP
+ & RKOOPTAU ,NSSOPT   ,RVICE    ,RCLDTOPP ,&
+ & RNICE    ,RCCN     ,&
+ & LAERLIQAUTOLSP, LAERLIQCOLL, LAERICESED, LAERICEAUTO    
 USE YOMJFH   , ONLY : N_VMASS
 
 IMPLICIT NONE
+
+! -   INPUT ARGUMENTS.
+!     -------------------
+! PLCRIT_AER : critical liquid mmr for rain autoconversion process
+! PICRIT_AER : critical liquid mmr for snow autoconversion process
+! PRE_LIQ : liq Re
+! PRE_ICE : ice Re
+! PCCN    : liquid cloud condensation nuclei
+! PNICE   : ice number concentration (cf. CCN)
+
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLCRIT_AER(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PICRIT_AER(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE_LIQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE_ICE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCN(KLON,KLEV)     ! liquid cloud condensation nuclei
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNICE(KLON,KLEV)    ! ice number concentration (cf. CCN)
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -264,7 +288,8 @@ REAL(KIND=JPRB) ::  &
  & ZZCO, ZZDL, ZZRH, ZZZDT, ZQAD, &
  & ZQNEW, ZTNEW, &
  & ZRG_R,ZGDPH_R,ZCONS1,ZCOND,ZCONS1A, &
- & ZCDMAX, ZLFINAL, ZQTDNEW
+ & ZCDMAX, ZLFINAL, ZQTDNEW, &
+ & ZRE_ICE
 
 REAL(KIND=JPRB) :: Z_TMP1(KFDIA-KIDIA+1)
 REAL(KIND=JPRB) :: Z_TMP2(KFDIA-KIDIA+1)
@@ -274,6 +299,17 @@ REAL(KIND=JPRB) :: Z_TMP6(KFDIA-KIDIA+1)
 REAL(KIND=JPRB) :: Z_TMP7(KFDIA-KIDIA+1)
 REAL(KIND=JPRB) :: ZCON1,ZCON2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! Numerical fit to wet bulb temperature
+REAL(KIND=JPRB),PARAMETER :: ZTW1 = 1329.31_JPRB
+REAL(KIND=JPRB),PARAMETER :: ZTW2 = 0.0074615_JPRB
+REAL(KIND=JPRB),PARAMETER :: ZTW3 = 0.85E5_JPRB
+REAL(KIND=JPRB),PARAMETER :: ZTW4 = 40.637_JPRB
+REAL(KIND=JPRB),PARAMETER :: ZTW5 = 275.0_JPRB
+
+REAL(KIND=JPRB) :: ZSUBSAT  ! Subsaturation for snow melting term         
+REAL(KIND=JPRB) :: ZTDMTW0  ! Diff between dry-bulb temperature and 
+                            ! temperature when wet-bulb = 0degC 
 
 #include "cuadjtq.intfb.h"
 
@@ -358,7 +394,7 @@ DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     ZLDIFDT(JL,JK)=RCLDIFF*PTSPHY !original version
     IF(KTYPE(JL) == 2.AND.PLUDE(JL,JK) > ZEPSEC)&
-       & ZLDIFDT(JL,JK)=10._JPRB*ZLDIFDT(JL,JK)  
+       & ZLDIFDT(JL,JK)=5._JPRB*ZLDIFDT(JL,JK)  
   ENDDO
   IF(N_VMASS > 0) THEN ! Using Vector VMASS
     DO JL=KIDIA,KFDIA
@@ -942,10 +978,19 @@ DO JK=ICLDTOP,KLEV
     ZSEDFLX(JL)=0.0_JPRB
     ZRHO=PAP(JL,JK)/(RD*ZTP1(JL,JK))
 
+!   if aerosol effect then override 
+!   note that for T>233K this is the same as above.
+    IF (LAERICESED) THEN
+      ZRE_ICE=PRE_ICE(JL,JK) 
+!     The exponent value is from 
+!     Morrison et al. JAS 2005 Appendix
+      ZVICE=0.002*ZRE_ICE**1.0_JPRB
+    ELSE 
 !-------------------------------
 !  constant fall speed of RVICE
 !-------------------------------
-    ZVICE=RVICE
+      ZVICE=RVICE
+    ENDIF
 
 !----------------------------------------------
 !  modified by Heymsfield and Iaquinta JAS 2000
@@ -973,7 +1018,15 @@ DO JK=ICLDTOP,KLEV
 !------------------------------------------------
       IF (ZICECLD(JL)>ZEPSEC) THEN
         ZZCO=PTSPHY*RSNOWLIN1*EXP(RSNOWLIN2*(ZTP1(JL,JK)-RTT))
-        ZLCRIT=RLCRITSNOW
+
+        IF (LAERICEAUTO) THEN
+          ZLCRIT=PICRIT_AER(JL,JK)
+          ! 0.3 = N**0.333 with N=0.027 
+          ZZCO=ZZCO*(RNICE/PNICE(JL,JK))**0.333_JPRB
+        ELSE
+          ZLCRIT=RLCRITSNOW
+        ENDIF
+
         ZSNOWAUT(JL)=ZZCO*(1.0_JPRB-EXP(-(ZICECLD(JL)/ZLCRIT)**2))
         ZSOLLB(JL)=ZSOLLB(JL)+ZSNOWAUT(JL)
       ENDIF
@@ -989,12 +1042,25 @@ DO JK=ICLDTOP,KLEV
         ZZCO=RKCONV*PTSPHY
         ZLCRIT=RCLCRIT
 
+        IF (LAERLIQAUTOLSP) THEN
+          ZLCRIT=PLCRIT_AER(JL,JK)
+          ! 0.3 = N**0.333 with N=125 cm-3 
+          ZZCO=ZZCO*(RCCN/PCCN(JL,JK))**0.333_JPRB
+        ELSE
+          ZLCRIT=RCLCRIT
+        ENDIF
+
 !-------------------------------------------------------
 ! parameters for cloud collection by rain and snow drops
 !-------------------------------------------------------
         ZPRECIP=ZPRECLD(JL)/MAX(ZEPSEC,ZCOVPCLD(JL))
         ZCFPR=1.0_JPRB+RPRC1*SQRT(MAX(ZPRECIP,0.0_JPRB))*&
          &ZCOVPCLD(JL)/(MAX(ZA(JL,JK),ZEPSEC))
+
+        IF (LAERLIQCOLL) THEN 
+          ! 5.0 = N**0.333 with N=125 cm-3 
+          ZCFPR=ZCFPR*(RCCN/PCCN(JL,JK))**0.333_JPRB
+        ENDIF
 
         ZZCO=ZZCO*ZCFPR
         ZLCRIT=ZLCRIT/MAX(ZCFPR,ZEPSEC)
@@ -1091,15 +1157,38 @@ DO JK=ICLDTOP,KLEV
 ! 6.1b   MELTING OF SNOW 
 !----------------------------------------------------------------------
   DO JL=KIDIA,KFDIA
+    ! If there is snow precip, and dry-bulb temperature > 0degC  
     LLO1=PFPLSN(JL,JK+1) > 0.0_JPRB.AND.ZTP1(JL,JK) > RTT
     IF(LLO1) THEN
-      ZCONS1=ZCONS1A*(1.0_JPRB+0.5_JPRB*(ZTP1(JL,JK)-RTT))
-      ZFAC=ZCONS1*(PAPH(JL,JK+1)-PAPH(JL,JK))*(ZCOVPCLD(JL)+ZCOVPCLR(JL))
-      ZSNMLT=MIN(PFPLSN(JL,JK+1),ZFAC*(ZTP1(JL,JK)-RTT))
-      ZSMELT(JL)=ZSMELT(JL)+ZSNMLT*ZDTGDP(JL)
-      PFPLSN(JL,JK+1)=PFPLSN(JL,JK+1)-ZSNMLT
-      PFPLSL(JL,JK+1)=PFPLSL(JL,JK+1)+ZSNMLT
+      ! Calculate subsaturation
+      ZSUBSAT = MAX(ZQS(JL,JK)-ZQP1(JL,JK),0.0_JPRB)
+      
+      ! Calculate difference between dry-bulb (ZTP1) and the temperature 
+      ! at which the wet-bulb = 0degC (RTT-ZSUBSAT*....) using an approx.
+      ZTDMTW0  = ZTP1(JL,JK)-RTT-ZSUBSAT* &
+                & (ZTW1+ZTW2*(PAP(JL,JK)-ZTW3)-ZTW4*(ZTP1(JL,JK)-ZTW5))
+      
+      ! If the above difference is positive, then warming of ice particle
+      ! due to melting > cooling due to evaporation and melting begins.
+      LLO2=ZTDMTW0 > 0.0_JPRB
+      IF(LLO2) THEN
+       ZCONS1=ZCONS1A*(1.0_JPRB+0.5_JPRB*(ZTDMTW0))
+       ZFAC=ZCONS1*(PAPH(JL,JK+1)-PAPH(JL,JK))*(ZCOVPCLD(JL)+ZCOVPCLR(JL))
+       ZSNMLT=MIN(PFPLSN(JL,JK+1),ZFAC*(ZTDMTW0))
+       ZSMELT(JL)=ZSMELT(JL)+ZSNMLT*ZDTGDP(JL)
+       PFPLSN(JL,JK+1)=PFPLSN(JL,JK+1)-ZSNMLT
+       PFPLSL(JL,JK+1)=PFPLSL(JL,JK+1)+ZSNMLT
+      ENDIF
     ENDIF
+!    Version using dry-bulb temperature for onset of snow melt
+!    IF(LLO1) THEN
+!      ZCONS1=ZCONS1A*(1.0_JPRB+0.5_JPRB*(ZTP1(JL,JK)-RTT))
+!      ZFAC=ZCONS1*(PAPH(JL,JK+1)-PAPH(JL,JK))*(ZCOVPCLD(JL)+ZCOVPCLR(JL))
+!      ZSNMLT=MIN(PFPLSN(JL,JK+1),ZFAC*(ZTP1(JL,JK)-RTT))
+!      ZSMELT(JL)=ZSMELT(JL)+ZSNMLT*ZDTGDP(JL)
+!      PFPLSN(JL,JK+1)=PFPLSN(JL,JK+1)-ZSNMLT
+!      PFPLSL(JL,JK+1)=PFPLSL(JL,JK+1)+ZSNMLT
+!    ENDIF
   ENDDO
 
 !----------------------------------------------------------------------

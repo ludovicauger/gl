@@ -41,7 +41,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !     Modifications.
 !     --------------
-!         10-09-2007 - K. Scipal - read in ASCAT soil moisture & flags
+!         10-09-2007 - K. Scipal   - read in ASCAT soil moisture & flags
+!         24-02-2009 - H. Hersbach - add sat@gen_centre, sat@gen_subcentre
 !---------------------------------------------------------------------------
 
 USE odb_module
@@ -119,7 +120,7 @@ REAL(KIND=JPRB), dimension(:), allocatable  :: values1
 INTEGER(KIND=JPIM)                 :: jobsdd,jobsff,jobsu,jobsv
 
 
-INTEGER(KIND=JPIM)                                :: i_001007, i_002019
+INTEGER(KIND=JPIM)                                :: i_001007, i_002019, i_001033, i_001034
 INTEGER(KIND=JPIM)                                :: i_004001, i_004002, i_004003
 INTEGER(KIND=JPIM)                                :: i_004004, i_004005, i_004006
 INTEGER(KIND=JPIM)                                :: i_005001, i_006001, i_005002, i_006002
@@ -214,6 +215,9 @@ INTEGER(KIND=JPIM)              , intent(inout)    :: thinning
 INTEGER(KIND=JPIM)              , intent(inout)    :: kerr
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! External function
+
+REAL(KIND=JPRB) :: DATASTREAM
 
 !--------------------------------------------------------------------------------------
 
@@ -565,6 +569,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   if( i == 1 ) then
 
     i_001007=0  ! satellite id
+    i_001033=0  ! generating centre
+    i_001034=0  ! generating subcentre
     i_002019=0  ! instrument type
     i_004001=0  ! year
     i_004002=0  ! month
@@ -643,6 +649,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
     do ix=1,last !kbox
       if(kboxr(ix) == 001007) i_001007=ix
+      if(kboxr(ix) == 001033) i_001033=ix
+      if(kboxr(ix) == 001034) i_001034=ix
       if(kboxr(ix) == 002019) i_002019=ix
       if(kboxr(ix) == 004001) i_004001=ix
       if(kboxr(ix) == 004002) i_004002=ix
@@ -880,7 +888,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   else
     hdr(iobs,i_subsetno)= 0
   ENDIF
-  hdr(iobs,i_sensor)= nvind
+  hdr(iobs,i_sensor)= 190
   hdr(iobs,i_satinst)= vals(i_002019)
       
   if(feedback) then
@@ -1464,6 +1472,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
 
   sat(iobs,k_satid           ) = ibst
+  sat(iobs,k_gen_centre      ) = vals(i_001033)
+  sat(iobs,k_gen_subcentre   ) = vals(i_001034)
+  sat(iobs,k_datastream      ) = datastream(hdr(iobs,i_bufrtype),&
+   &   hdr(iobs,i_subtype),sat(iobs,k_gen_centre),sat(iobs,k_gen_subcentre),&
+   &   sat(iobs,k_satid))
 
   if(i == 1 ) then
     scatt_offset=scatt_offset 

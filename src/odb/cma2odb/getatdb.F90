@@ -30,11 +30,17 @@ INTEGER(KIND=JPIM) :: iset, j
 logical :: llget
 character(len=80) ::  cltable
 character(len=128), allocatable :: clvar(:)
+character(len=len(cdretr)+20) clhook
+INTEGER(KIND=JPIM) :: ilen_clhook
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "activedb.h"
 #include "openmp_obs.h"
 
-IF (LHOOK) CALL DR_HOOK('GETATDB',0,ZHOOK_HANDLE)
+ilen_clhook = len(clhook)
+IF (LHOOK) CALL APPEND_NUM(CLHOOK, 'GETATDB:'//trim(cdretr), kset, &
+                          &cdelim=',', kdoutlen=ilen_clhook)
+IF (LHOOK) CALL DR_HOOK(CLHOOK(1:ilen_clhook),0,ZHOOK_HANDLE)
 
 !$ CALL OML_SET_LOCK
 
@@ -104,7 +110,6 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
       ', obstype=',iobt,', codetype=',icdt, &
       ', sizes=',inrow,ildrow,incol,', llget=',llget, &
       ', cltable='//trim(cltable)//')'
-  call flush(6)
 endif
 
 if (LACTIVERETR) then
@@ -441,6 +446,6 @@ LACTIVERETR = .TRUE.
 
 !$ CALL OML_UNSET_LOCK
 
-IF (LHOOK) CALL DR_HOOK('GETATDB',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK(CLHOOK(1:ilen_clhook),1,ZHOOK_HANDLE)
 
 END SUBROUTINE getatdb

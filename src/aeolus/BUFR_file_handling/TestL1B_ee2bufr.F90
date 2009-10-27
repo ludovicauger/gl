@@ -88,7 +88,6 @@ program TestL1B_ee2bufr
   if(error_flag.ne.0) then
     print*,'Open error on ', filename_bufr
     stop 2
-!    call exit(2)
   end if
   !  #]
   !  #[ 3.0 read requested message
@@ -97,7 +96,6 @@ program TestL1B_ee2bufr
     if(error_flag.lt.0) then
       print*,'Read error on ', filename_bufr
       stop 2
-!      call exit(2)
     end if
   enddo
   !  #]
@@ -109,7 +107,6 @@ program TestL1B_ee2bufr
   if(error_flag.ne.0) then
     print*,'error bus012 ', error_flag
     stop 2
-!    call exit(2)
   end if
 
   ! 4.2 message
@@ -119,7 +116,6 @@ program TestL1B_ee2bufr
   if(error_flag.ne.0) then
     print*,'error bufrex ', error_flag
     stop 2
-!    call exit(2)
   end if
 
   ! 4.3 descriptor list
@@ -127,7 +123,6 @@ program TestL1B_ee2bufr
   if(error_flag.ne.0) then
     print*,'error busel ', error_flag
     stop 2
-!    call exit(2)
   end if
   !  #]
   !  #[ 5.0 print 
@@ -153,7 +148,6 @@ program TestL1B_ee2bufr
     print*,' Number of subsets encoded : ', ksup(6)
     print*,' Requested subset too large: ', isubset
     stop 2
-!    call exit(2)
   endif
 
   write(*, *)
@@ -261,7 +255,6 @@ program TestL1B_ee2bufr
   if(error_flag.ne.0) then
     print*,'Close error on ', filename_bufr
     stop 2
-!    call exit(2)
   end if
   !  #]
   !  #[ 7.0 format definition

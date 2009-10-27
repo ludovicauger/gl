@@ -14,9 +14,6 @@ IMPLICIT NONE
 SAVE
 PRIVATE
 
-logical :: LLdebug_mode = .FALSE.
-logical :: LLnopacking  = .FALSE.
-
 INTERFACE ODB_to_netcdf
 MODULE PROCEDURE & 
   & ODB_to_netcdf_dtname
@@ -33,6 +30,8 @@ REAL(KIND=JPRB), parameter :: too_big4float = 1.7E+38_JPRB
 REAL(KIND=JPRB), parameter :: too_tiny = 1E-15_JPRB
 
 PUBLIC :: ODB_to_netcdf
+PUBLIC :: to_netcdf
+PUBLIC :: init_cdf
 
 CONTAINS
 
@@ -52,13 +51,14 @@ endif
 END SUBROUTINE init_cdf
 
 
-SUBROUTINE modify_type(pd, mdi, itype, ipack, scale_factor, add_offset, pref_out)
+SUBROUTINE modify_type(pd, mdi, itype, ipack, scale_factor, add_offset, pref_out, LDnopacking)
 implicit none
 REAL(KIND=JPRB), intent(in) :: pd(:)
 REAL(KIND=JPRB), intent(in) :: mdi
 INTEGER(KIND=JPIM), intent(inout) :: itype
 INTEGER(KIND=JPIM), intent(out) :: ipack
 REAL(KIND=JPRB), intent(out) :: scale_factor, add_offset, pref_out
+logical, intent(in) :: LDnopacking
 INTEGER(KIND=JPIM) j, nrows, count_mdis, count_zeros, count_thesame, count_ints, iref
 REAL(KIND=JPRB)    :: zmin, zmax, zref
 REAL(KIND=JPRB), parameter :: rmax_byte_dist  =   127_JPRB
@@ -69,7 +69,7 @@ add_offset = 0
 pref_out = abs(mdi)
 nrows = size(pd)
 if (nrows == 0) return
-if (LLnopacking) then
+if (LDnopacking) then
   if (itype /= icdf_char) itype = icdf_double ! full precision preserved; and on strings by definition
   return
 endif
@@ -147,15 +147,19 @@ else if (count_mdis < nrows .AND. &
 endif
 END SUBROUTINE modify_type
 
-
-SUBROUTINE to_netcdf(title, ncfile, namecfg, &
-                     d, itype, odb_type, odb_name, mdi, ipoolno)
+SUBROUTINE to_netcdf(title, ncfile, namecfg, sql_query, &
+     & d, &
+     & itype, &
+     & odb_type, odb_name, odb_nickname, &
+     & mdi, ipoolno, LDnopacking, LDdebug_mode)
 implicit none
-character(len=*), intent(in) :: title, ncfile, namecfg, odb_name(:), odb_type(:)
+character(len=*), intent(in) :: title, ncfile, namecfg, sql_query
+character(len=*), intent(in) :: odb_type(:), odb_name(:), odb_nickname(:)
 REAL(KIND=JPRB), intent(in) :: d(:,:)
 INTEGER(KIND=JPIM), intent(inout) :: itype(:)
 REAL(KIND=JPRB), intent(in) :: mdi
 INTEGER(KIND=JPIM), intent(in) :: ipoolno
+logical, intent(in) :: LDnopacking, LDdebug_mode
 INTEGER(KIND=JPIM) i, j, nrows, ncols, iret, ncid, icnt, ios, ii_cnt
 INTEGER(KIND=JPIM) icolid(size(itype)), ipack(size(itype)), idx(size(itype))
 REAL(KIND=JPRB) :: scale_factor(size(itype)), add_offset(size(itype))
@@ -168,7 +172,7 @@ character(len=4096) CL_namecfg
 character(len=4096), save :: CL_namecfg_last = ' '
 
 nrows = size(d, dim=1)
-ncols = min(size(d, dim=2), size(itype), size(odb_name))
+ncols = min(size(d, dim=2), size(itype), size(odb_type), size(odb_name), size(odb_nickname))
 
 icnt = 0
 
@@ -178,7 +182,7 @@ if (CL_namecfg == CL_namecfg_last) then
   goto 999
 endif
 
-if (LLdebug_mode) &
+if (LDdebug_mode) &
   write(0,*) ODBMP_myproc,&
              ': Opening name-configuration file "'//trim(CL_namecfg(1:iret))//'" (if available)'
 open(1,file=CL_namecfg(1:iret),status='old',err=888)
@@ -227,7 +231,7 @@ if (icnt > 0) then
     read(cline,*,iostat=ios,err=97,end=97) refname(i),mapname(i),long_name(i),units(i),a(i),b(i)
  97 continue
     if (mapname(i) /= '-' .AND. long_name(i) == '-') long_name(i) = mapname(i)
-    if (LLdebug_mode .AND. ODBMP_myproc == 1) then
+    if (LDdebug_mode .AND. ODBMP_myproc == 1) then
       write(0,*)'>> i,a(i),b(i) & names=',&
              i, a(i), b(i), &
              ',refname="'//trim(refname(i))//'"',&
@@ -241,7 +245,7 @@ endif
 close(1)
 goto 999
  888  continue
- if (LLdebug_mode) &
+ if (LDdebug_mode) &
     write(0,*) ODBMP_myproc,': Name-configuration file could not be opened'
  999  continue
 
@@ -274,10 +278,11 @@ LOOP_i: do i=icnt,1,-1
   if (ii_cnt >= ncols) exit LOOP_i
 enddo LOOP_i
 
-write(0,*) 'Writing NetCDF-file "'//trim(ncfile)//'"'
+write(0,'(a,i10,1x,i5)') '*** Writing to NetCDF-file "'//trim(ncfile)//'" : nrows, ncols =',nrows,ncols
+
 CALL codb_open_netcdf(ncid, trim(ncfile), 'w', iret)
 
-CALL codb_begindef_netcdf(ncid, trim(title), nrows, ncols, mdi, ipoolno, iret)
+CALL codb_begindef_netcdf(ncid, trim(title), trim(sql_query), nrows, ncols, mdi, ipoolno, iret)
 
 allocate(zbuf(1:nrows))
 
@@ -302,10 +307,10 @@ do j=1,ncols
 
   CALL modify_type(zbuf(1:nrows), &
                    mdi, itype(j), ipack(j), &
-                   scale_factor(j), add_offset(j), mdi_out(j))
+                   scale_factor(j), add_offset(j), mdi_out(j), Ldnopacking)
 
-  CALL codb_putheader_netcdf(ncid, &
-                   odb_type(j), odb_name(j), &
+  CALL codb_putheader_netcdf(ncid, j, &
+                   odb_type(j), odb_name(j), odb_nickname(j), &
                    mapname(i), long_name(i), units(i), &
                    mdi_out(j), itype(j), ipack(j), &
                    scale_factor(j), add_offset(j), iret)
@@ -351,7 +356,7 @@ INTEGER(KIND=JPIM), intent(in)         :: handle
 ! dtname = view or table name to be executed and converted into NETCDF format
 character(len=*), intent(in)  :: dtname
 ! file = NETCDF output file
-!        if not given, defaults to trim(dtname)//'.nc.%d', where %d turns to poolno
+!        if not given, defaults to trim(dtname)//'.nc.%d', where %d is turned into a poolno
 !        if poolno not given, then %d indicates my MPL-task id , i.e. one of 1..NPES
 character(len=*), intent(in), optional :: file
 ! poolno = Pool number in concern (default = -1 i.e. all *local* pools)
@@ -376,6 +381,7 @@ character(len=maxvarlen)  dbname, env
 INTEGER(KIND=JPIM) :: idummy, idummy_arr(0), idx
 REAL(KIND=JPRB) mdi_out
 logical is_table
+logical LLnopacking, LLdebug_mode
 
 CALL codb_has_netcdf(rc)
 if (rc == 0) then
@@ -386,11 +392,11 @@ endif
 is_table = .FALSE.
 if (len(dtname) >= 1) is_table = (dtname(1:1) == '@')
 
-CALL codb_getenv('ODB_NETCDF_DEBUG', env)
-LLdebug_mode = (env == '1')
-
 CALL codb_getenv('ODB_NETCDF_NOPACKING', env) ! set ODB_NETCDF_NOPACKING=1 to see all in double or string
 LLnopacking = (env == '1')
+
+CALL codb_getenv('ODB_NETCDF_DEBUG', env)
+LLdebug_mode = (env == '1')
 
 CALL cODB_trace(handle, 1, 'ODB_to_netcdf:'//dtname,idummy_arr, 0)
 
@@ -472,9 +478,11 @@ if (odbHcheck(handle, 'ODB_to_netcdf')) then
     if (CL_namecfg == ' ') CALL codb_getenv('ODB_NAMECFG',CL_namecfg)
     if (CL_namecfg == ' ') CL_namecfg = trim(dbname)//'.namecfg'
 
-    CALL to_netcdf(trim(CL_title), trim(CL_file), trim(CL_namecfg), &
-                  &d(1:nrows, 1:ncols), &
-                  &itype(1:ncols), types(1:ncols), names(1:ncols), mdi_out, ipoolno)
+    CALL to_netcdf(trim(CL_title), trim(CL_file), trim(CL_namecfg), 'N/A', &
+                  & d(1:nrows, 1:ncols), &
+                  & itype(1:ncols), &
+                  & types(1:ncols), names(1:ncols), names(1:ncols), &
+                  & mdi_out, ipoolno, LLnopacking, LLdebug_mode)
 
     deallocate(d)
     deallocate(itype)

@@ -100,7 +100,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "gathert.intfb.h"
-#include "mxturhd.intfb.h"
+#include "mxturhd.h"
 
 !     ------------------------------------------------------------------
 

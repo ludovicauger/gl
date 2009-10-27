@@ -12,9 +12,11 @@
 # 
 # Written by: J. de Kloe, based on the script used in the 
 #                         KNMI scatterometry software GENSCAT
-# Last change: 23 Jan 2008
 #
-# 23 Jan 2008  P. Poli    Mods for NEC SX
+# Modifications:
+#   23-Jan-2008 P. Poli     Mods for NEC SX
+#   24-Oct-2008 J. de Kloe  added some notes on gfortran options
+#
 ##############################################################
 
 ##############################################################
@@ -273,6 +275,11 @@ case "LINUX":
   if ( ${F90} == "gfortran" ) then
     # detect integer overflows
     set F90FLAGS = "${F90FLAGS} -ftrapv "
+    # other usefull options:
+    # -ffpe-trap= means do not stop when a floating point exception occurs
+    #             but keep on running with an Infinite or NaN value
+    # -fbacktrace means a backtrace should be displayed in case of a
+    #             runtime error
   endif
 
   # some flags used by the NAGware f95 compiler  
@@ -321,6 +328,12 @@ case "LINUX":
     #             /message?board.id=11&message.id=1414
     # (maybe only applicable to ifort8?)
     set F90FLAGS = "${F90FLAGS} -assume byterecl "
+
+    # this flag should switch on buffering for ifort compiled code
+    # when doing direct-access I/O. Note that this was only added
+    # for ifort v9.1, so if you run an older version you may wish to
+    # disable this switch.
+    set F90FLAGS = "${F90FLAGS} -assume buffered_io"
   endif
 
   # settings for the sxmpif90 compiler
@@ -367,7 +380,13 @@ case "SUNOS":
   # set code optimalisation
   # force errors in case non-standard fortran code is used, 
   # to increase portability of the code 
-  set F90FLAGS = "-O -ansi "
+  # the -ftrap option lets the program continue when a floating point
+  # overflow occurs, and sets the result to Inf (this is needed by
+  # the difftool!). If absent the program will stop with an
+  # Arithmetic Exception when reading an out of range real from a string 
+  # (and this will happen since huge() on the SUNOS is a little smaller than
+  # huge() on Linux/pgf90 which we use to produce the expected outputs)
+  set F90FLAGS = "-O -ansi -ftrap=%none "
   set F77FLAGS = "-O "
   set CFLAGS   = "-O "
   # the shared option is named -G for the sun compiler !!
@@ -426,6 +445,11 @@ case "LINUX":
   breaksw
   case "gfortran":
   # another one that needs special treatment
+  set CMP_EXT=gfortran
+  breaksw
+  case "mpif90":
+  # note that mpif90 is just a modified gfortran, so using the
+  # gfortran compiler features is just fine in this case.
   set CMP_EXT=gfortran
   breaksw
   endsw

@@ -1,69 +1,75 @@
  starting TestWriteAMDdata
  -------------------------------------
- TestWriteAMDdata: assuming  60  model layers
- TestWriteAMDdata: assuming  38  ecmwf profiles
+ TestWriteAMDdata: assuming            60  model layers
+ TestWriteAMDdata: assuming            38  ecmwf profiles
+ TestWriteAMDdata: assuming col_width_std     =            20
+ TestWriteAMDdata: assuming col_width_date    =            12
+ TestWriteAMDdata: assuming col_width_time    =            12
+ TestWriteAMDdata: assuming col_width_hdrflag =            34
+ TestWriteAMDdata: Ref_NWP_Suite_txt  = CY31R1_hlosdir_reint
+ TestWriteAMDdata: ForceSystemString  = LOCAL              
  TestWriteAMDdata: using geolocation and met data from ./infile.dat
  -------------------------------------
  opening aux met datafile: ./infile.dat
- Reading profile number  1
- Reading profile number  2
- Reading profile number  3
- Reading profile number  4
- Reading profile number  5
- Reading profile number  6
- Reading profile number  7
- Reading profile number  8
- Reading profile number  9
- Reading profile number  10
- Reading profile number  11
- Reading profile number  12
- Reading profile number  13
- Reading profile number  14
- Reading profile number  15
- Reading profile number  16
- Reading profile number  17
- Reading profile number  18
- Reading profile number  19
- Reading profile number  20
- Reading profile number  21
- Reading profile number  22
- Reading profile number  23
- Reading profile number  24
- Reading profile number  25
- Reading profile number  26
- Reading profile number  27
- Reading profile number  28
- Reading profile number  29
- Reading profile number  30
- Reading profile number  31
- Reading profile number  32
- Reading profile number  33
- Reading profile number  34
- Reading profile number  35
- Reading profile number  36
- Reading profile number  37
- Reading profile number  38
- TestWriteAMDdata: initialized AMD( 1 )
- TestWriteAMDdata: initialized AMD( 2 )
- TestWriteAMDdata: initialized AMD( 3 )
- TestWriteAMDdata: initialized AMD( 4 )
- TestWriteAMDdata: initialized AMD( 5 )
- TestWriteAMDdata: initialized AMD( 6 )
- TestWriteAMDdata: initialized AMD( 7 )
- TestWriteAMDdata: initialized AMD( 8 )
- TestWriteAMDdata: initialized AMD( 9 )
- TestWriteAMDdata: initialized AMD( 10 )
- TestWriteAMDdata: initialized AMD( 11 )
- TestWriteAMDdata: initialized AMD( 12 )
- TestWriteAMDdata: initialized AMD( 13 )
- TestWriteAMDdata: initialized AMD( 14 )
- TestWriteAMDdata: initialized AMD( 15 )
- TestWriteAMDdata: initialized AMD( 16 )
- TestWriteAMDdata: initialized AMD( 17 )
- TestWriteAMDdata: initialized AMD( 18 )
- TestWriteAMDdata: initialized AMD( 19 )
- Pre-conversion result, profile number  1
- contents of profile  1
+ Reading profile number             1
+ Reading profile number             2
+ Reading profile number             3
+ Reading profile number             4
+ Reading profile number             5
+ Reading profile number             6
+ Reading profile number             7
+ Reading profile number             8
+ Reading profile number             9
+ Reading profile number            10
+ Reading profile number            11
+ Reading profile number            12
+ Reading profile number            13
+ Reading profile number            14
+ Reading profile number            15
+ Reading profile number            16
+ Reading profile number            17
+ Reading profile number            18
+ Reading profile number            19
+ Reading profile number            20
+ Reading profile number            21
+ Reading profile number            22
+ Reading profile number            23
+ Reading profile number            24
+ Reading profile number            25
+ Reading profile number            26
+ Reading profile number            27
+ Reading profile number            28
+ Reading profile number            29
+ Reading profile number            30
+ Reading profile number            31
+ Reading profile number            32
+ Reading profile number            33
+ Reading profile number            34
+ Reading profile number            35
+ Reading profile number            36
+ Reading profile number            37
+ Reading profile number            38
+ TestWriteAMDdata: initialized AMD(            1 )
+ TestWriteAMDdata: initialized AMD(            2 )
+ TestWriteAMDdata: initialized AMD(            3 )
+ TestWriteAMDdata: initialized AMD(            4 )
+ TestWriteAMDdata: initialized AMD(            5 )
+ TestWriteAMDdata: initialized AMD(            6 )
+ TestWriteAMDdata: initialized AMD(            7 )
+ TestWriteAMDdata: initialized AMD(            8 )
+ TestWriteAMDdata: initialized AMD(            9 )
+ TestWriteAMDdata: initialized AMD(           10 )
+ TestWriteAMDdata: initialized AMD(           11 )
+ TestWriteAMDdata: initialized AMD(           12 )
+ TestWriteAMDdata: initialized AMD(           13 )
+ TestWriteAMDdata: initialized AMD(           14 )
+ TestWriteAMDdata: initialized AMD(           15 )
+ TestWriteAMDdata: initialized AMD(           16 )
+ TestWriteAMDdata: initialized AMD(           17 )
+ TestWriteAMDdata: initialized AMD(           18 )
+ TestWriteAMDdata: initialized AMD(           19 )
+ Pre-conversion result, profile number             1
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,     0.000000000000000      , 
     0.000000000000000       ENDREALACC
  z = 
@@ -245,8 +251,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  2
- contents of profile  1
+ Pre-conversion result, profile number             2
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,     0.000000000000000      , 
     0.000000000000000       ENDREALACC
  z = 
@@ -428,8 +434,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  3
- contents of profile  1
+ Pre-conversion result, profile number             3
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    5.2099299902500000E-003 , 
   -1.1448487228500002E-003  ENDREALACC
  z = 
@@ -611,8 +617,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  4
- contents of profile  1
+ Pre-conversion result, profile number             4
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    5.2099299902500000E-003 , 
   -1.1448487228500002E-003  ENDREALACC
  z = 
@@ -794,8 +800,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  5
- contents of profile  1
+ Pre-conversion result, profile number             5
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    1.0419912340399999E-002 , 
   -2.2897498055699996E-003  ENDREALACC
  z = 
@@ -977,8 +983,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  6
- contents of profile  1
+ Pre-conversion result, profile number             6
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    1.0419912340399999E-002 , 
   -2.2897498055699996E-003  ENDREALACC
  z = 
@@ -1160,8 +1166,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  7
- contents of profile  1
+ Pre-conversion result, profile number             7
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    1.5629947050399999E-002 , 
   -3.4347556080500001E-003  ENDREALACC
  z = 
@@ -1343,8 +1349,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  8
- contents of profile  1
+ Pre-conversion result, profile number             8
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    1.5629947050399999E-002 , 
   -3.4347556080500001E-003  ENDREALACC
  z = 
@@ -1526,8 +1532,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  9
- contents of profile  1
+ Pre-conversion result, profile number             9
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    2.0840016666999999E-002 , 
   -4.5798835835700000E-003  ENDREALACC
  z = 
@@ -1709,8 +1715,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  10
- contents of profile  1
+ Pre-conversion result, profile number            10
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    2.0840016666999999E-002 , 
   -4.5798835835700000E-003  ENDREALACC
  z = 
@@ -1892,8 +1898,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  11
- contents of profile  1
+ Pre-conversion result, profile number            11
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    2.6050138643400000E-002 , 
   -5.7252035453200003E-003  ENDREALACC
  z = 
@@ -2075,8 +2081,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  12
- contents of profile  1
+ Pre-conversion result, profile number            12
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    2.6050138643400000E-002 , 
   -5.7252035453200003E-003  ENDREALACC
  z = 
@@ -2258,8 +2264,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  13
- contents of profile  1
+ Pre-conversion result, profile number            13
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    3.1260278073199999E-002 , 
   -6.8707329465700004E-003  ENDREALACC
  z = 
@@ -2441,8 +2447,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  14
- contents of profile  1
+ Pre-conversion result, profile number            14
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    3.1260278073199999E-002 , 
   -6.8707329465700004E-003  ENDREALACC
  z = 
@@ -2624,8 +2630,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  15
- contents of profile  1
+ Pre-conversion result, profile number            15
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    3.6470452409599998E-002 , 
   -8.0165066939199985E-003  ENDREALACC
  z = 
@@ -2807,8 +2813,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  16
- contents of profile  1
+ Pre-conversion result, profile number            16
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    3.6470452409599998E-002 , 
   -8.0165066939199985E-003  ENDREALACC
  z = 
@@ -2990,8 +2996,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  17
- contents of profile  1
+ Pre-conversion result, profile number            17
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    4.1680644199200003E-002 , 
   -9.1626120538299993E-003  ENDREALACC
  z = 
@@ -3173,8 +3179,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  18
- contents of profile  1
+ Pre-conversion result, profile number            18
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    4.1680644199200003E-002 , 
   -9.1626120538299993E-003  ENDREALACC
  z = 
@@ -3356,8 +3362,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  19
- contents of profile  1
+ Pre-conversion result, profile number            19
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    4.6890835988799999E-002 , 
   -1.0309031573000000E-002  ENDREALACC
  z = 
@@ -3539,8 +3545,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  20
- contents of profile  1
+ Pre-conversion result, profile number            20
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    4.6890835988799999E-002 , 
   -1.0309031573000000E-002  ENDREALACC
  z = 
@@ -3722,8 +3728,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  21
- contents of profile  1
+ Pre-conversion result, profile number            21
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    5.2101045231800001E-002 , 
   -1.1455869971199999E-002  ENDREALACC
  z = 
@@ -3905,8 +3911,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  22
- contents of profile  1
+ Pre-conversion result, profile number            22
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    5.2101045231800001E-002 , 
   -1.1455869971199999E-002  ENDREALACC
  z = 
@@ -4088,8 +4094,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  23
- contents of profile  1
+ Pre-conversion result, profile number            23
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    5.7311237021399997E-002 , 
   -1.2603109795099998E-002  ENDREALACC
  z = 
@@ -4271,8 +4277,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  24
- contents of profile  1
+ Pre-conversion result, profile number            24
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    5.7311237021399997E-002 , 
   -1.2603109795099998E-002  ENDREALACC
  z = 
@@ -4454,8 +4460,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  25
- contents of profile  1
+ Pre-conversion result, profile number            25
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    6.2521428810999993E-002 , 
   -1.3750838311200000E-002  ENDREALACC
  z = 
@@ -4637,8 +4643,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  26
- contents of profile  1
+ Pre-conversion result, profile number            26
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    6.2521428810999993E-002 , 
   -1.3750838311200000E-002  ENDREALACC
  z = 
@@ -4820,8 +4826,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  27
- contents of profile  1
+ Pre-conversion result, profile number            27
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    6.7731603147399992E-002 , 
   -1.4899072972800000E-002  ENDREALACC
  z = 
@@ -5003,8 +5009,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  28
- contents of profile  1
+ Pre-conversion result, profile number            28
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    6.7731603147399992E-002 , 
   -1.4899072972800000E-002  ENDREALACC
  z = 
@@ -5186,8 +5192,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  29
- contents of profile  1
+ Pre-conversion result, profile number            29
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    7.2941760030399996E-002 , 
   -1.6047866139800000E-002  ENDREALACC
  z = 
@@ -5369,8 +5375,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  30
- contents of profile  1
+ Pre-conversion result, profile number            30
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    7.2941760030399996E-002 , 
   -1.6047866139800000E-002  ENDREALACC
  z = 
@@ -5552,8 +5558,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  31
- contents of profile  1
+ Pre-conversion result, profile number            31
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    7.8151864553600001E-002 , 
   -1.7197252718699998E-002  ENDREALACC
  z = 
@@ -5735,8 +5741,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  32
- contents of profile  1
+ Pre-conversion result, profile number            32
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    7.8151864553600001E-002 , 
   -1.7197252718699998E-002  ENDREALACC
  z = 
@@ -5918,8 +5924,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  33
- contents of profile  1
+ Pre-conversion result, profile number            33
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    8.3361951623500001E-002 , 
   -1.8347285069400001E-002  ENDREALACC
  z = 
@@ -6101,8 +6107,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  34
- contents of profile  1
+ Pre-conversion result, profile number            34
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    8.3361951623500001E-002 , 
   -1.8347285069400001E-002  ENDREALACC
  z = 
@@ -6284,8 +6290,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  35
- contents of profile  1
+ Pre-conversion result, profile number            35
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    8.8572003786800000E-002 , 
   -1.9497998098499998E-002  ENDREALACC
  z = 
@@ -6467,8 +6473,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  36
- contents of profile  1
+ Pre-conversion result, profile number            36
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    8.8572003786800000E-002 , 
   -1.9497998098499998E-002  ENDREALACC
  z = 
@@ -6650,8 +6656,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  37
- contents of profile  1
+ Pre-conversion result, profile number            37
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    9.3781986136899995E-002 , 
   -2.0649444165999999E-002  ENDREALACC
  z = 
@@ -6833,8 +6839,8 @@
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
- Pre-conversion result, profile number  38
- contents of profile  1
+ Pre-conversion result, profile number            38
+ contents of profile             1
  REALACC(6) profile, lat, lon =             1 ,    9.3781986136899995E-002 , 
   -2.0649444165999999E-002  ENDREALACC
  z = 

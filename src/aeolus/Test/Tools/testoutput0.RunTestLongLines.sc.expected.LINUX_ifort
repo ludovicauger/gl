@@ -1,0 +1,16 @@
+executing: ./TestLongLines > testfile_longlines2.txt
+-----------------------------------
+content of testfile_longlines2.txt:
+-----------------------------------
+ 1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij1234567890abcdefghi
+ j1234567890abcdefghij1234567890abcdefghij
+ 1111111111aaaaaaaaaa2222222222bbbbbbbbbb3333333333cccccccccc4444444444ddddddddd
+ d5555555555eeeeeeeeee6666666666ffffffffff
+1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij
+1111111111aaaaaaaaaa2222222222bbbbbbbbbb3333333333cccccccccc4444444444dddddddddd5555555555eeeeeeeeee
+ 1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij1234567890abcdefghi
+ j1234567890abcdefghij1234567890abcdefghij
+ 1111111111aaaaaaaaaa2222222222bbbbbbbbbb3333333333cccccccccc4444444444ddddddddd
+ d5555555555eeeeeeeeee6666666666ffffffffff
+1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij
+1111111111aaaaaaaaaa2222222222bbbbbbbbbb3333333333cccccccccc4444444444dddddddddd5555555555eeeeeeeeee

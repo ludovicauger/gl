@@ -109,11 +109,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "mxptma.intfb.h"
-#include "mxture.intfb.h"
-#include "mxturhd.intfb.h"
-#include "mxturs.intfb.h"
-#include "simplico.intfb.h"
+#include "mxptma.h"
+#include "mxture.h"
+#include "mxturhd.h"
+#include "mxturs.h"
+#include "simplico.h"
 
 !     ------------------------------------------------------------------
 

@@ -1,6 +1,10 @@
 #!/bin/csh
 
-set datapackname = L2BP_Release1.33_datapack_20080226.tar.gz
+set datapackname = L2BP_Release1.40_datapack_20081214.tar.gz
+# old              L2BP_Release1.33_datapack_20080930.tar.gz
+# old              L2BP_Release1.33_datapack_20080626.tar.gz
+# old              L2BP_Release1.33_datapack_20080522.tar.gz
+# old              L2BP_Release1.33_datapack_20080226.tar.gz
 # old              L2BP_Release1.32_datapack_20080225.tar.gz
 # old              L2BP_Release1.32_datapack_20080220.tar.gz
 # old              L2BP_Release1.32_datapack_20080118.tar.gz

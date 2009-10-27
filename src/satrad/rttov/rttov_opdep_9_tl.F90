@@ -585,6 +585,32 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_9_TL',0_jpim,ZHOOK_HANDLE)
            opticaldepth_tl(lev,j)= opticaldepth_tl(lev,j) + t1 + t2
           End Do
 
+        else if(chanx>=690.5.and.chanx<=1100)then
+
+          Do lev=1,nlevels
+           t1= &
+              & coef%co2(lev,chan,1) * predictors_tl % co2(1,lev,prof) + &
+              & coef%co2(lev,chan,2) * predictors_tl % co2(2,lev,prof) + &
+              & coef%co2(lev,chan,3) * (predictors_tl % co2(5,lev,prof)* &
+                                       predictors % co2(6,lev,prof)**2 + &
+                                       predictors_tl % co2(6,lev,prof)*2*&
+                                       predictors % co2(6,lev,prof)     *&
+                                       predictors % co2(5,lev,prof))    +&
+              & coef%co2(lev,chan,4) * 2 * predictors % co2(3,lev,prof)* &
+                                       predictors_tl % co2(3,lev,prof) 
+           t2= &
+              & coef%co2(lev,chan,5) * predictors_tl % co2(5,lev,prof) + &
+              & coef%co2(lev,chan,6) * 2 * predictors % co2(6,lev,prof)* &
+                                       predictors_tl % co2(6,lev,prof) + &
+              & coef%co2(lev,chan,7) * 2 * predictors % co2(7,lev,prof)* &
+                                       predictors_tl % co2(7,lev,prof) + &
+              & coef%co2(lev,chan,8) * predictors_tl % co2(8,lev,prof) + &
+              & coef%co2(lev,chan,9) * predictors_tl % co2(9,lev,prof)
+
+           opticaldepth_tl(lev,j)= opticaldepth_tl(lev,j) + t1 + t2
+         End Do
+
+
         else
 
           Do lev=1,nlevels

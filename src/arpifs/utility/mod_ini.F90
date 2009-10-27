@@ -50,11 +50,13 @@ SUBROUTINE MOD_INI(KUDATE,KUSSSS,KSTEP,KUCONF,KUSTOP,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Fisher : 2004-08-18 Increment date correctly when KSTEPINI>=48
 !        M.Hamrud      01-May-2006 Generalized IO scheme
+!        Carla Cardinali    13 January 2009 KUDATE not update for 801
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMCT0B   ,ONLY : LECMWF
 
 IMPLICIT NONE
 
@@ -125,8 +127,8 @@ IF(KUCONF == 2.OR. (KUCONF/100) == 1) THEN
 ENDIF
 
 !*        3. Set initial date for sensitivity calculations
-
 IF (IABS(KUCONF)/100 == 8) THEN
+WRITE (KULOUT,*)' 801 mod_ini NINDAT=', kudate, 'HOUR= ',KUSSSS
   IF (KUSTOP < 0.OR. PTSTEP < ZEPS) THEN
     WRITE (KULOUT,*)'TIME STEP AND LENGTH OF INTEGRATION MUST BE SET'
     WRITE (KULOUT,*)'ON THE COMMAND LINE FOR THIS CONFIGURATION.'
@@ -152,8 +154,13 @@ IF (IABS(KUCONF)/100 == 8) THEN
 
   IYMD = ICD2YMD(ICD,IRET)
   IF(IRET /= 0) CALL ABOR1('MOD_INI:CALL TO ICD2YMD FAILED')
-  KUDATE = IYMD
-  KUSSSS = ISSS
+  WRITE (KULOUT,*)'801 mod_ini LECMWF= ',LECMWF
+  IF(.NOT.LECMWF) THEN
+!   KUDATE = IYMD
+!   KUSSSS = ISSS
+  WRITE (KULOUT,*)'801 mod_ini WHYYYYYYYYYY'
+  ENDIF
+  WRITE (KULOUT,*)'801 mod_ini NINDAT= ', KUDATE, 'HOUR= ',KUSSSS 
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('MOD_INI',1,ZHOOK_HANDLE)

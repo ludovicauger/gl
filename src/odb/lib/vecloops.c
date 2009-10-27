@@ -310,9 +310,9 @@ ODB_get_packing_consts(uint *magic, uint *hdrlen, uint *maxshift,
 double *
 ODB_unpack_DBL(const uint pd[],
                const int  pdlen,
-                     int *dlen,
-	             int *method_used,
-	            uint  datatype)
+	       int *dlen,
+	       int *method_used,
+	       uint  datatype)
 {
   int rc = 0;
   const uint *hdr  = pd;
@@ -418,28 +418,32 @@ ODB_unpack_DBL(const uint pd[],
 
 uint *
 ODB_pack_DBL(const double d[],
-               const int  dlen,
-                     int *method,
-                     int *pdlen)
+	     const int  dlen,
+	     int *method,
+	     int *pdlen,
+	     Bool avoid_copy)
 {
   int rc = 0;
   Packbuf pbuf;
   int bytes_in, bytes_out;
   int Method = *method;
-  double *cma = NULL;
+  double *cma = avoid_copy ? (double *)&d[-1] : NULL; /* A trique */
   int lencma = dlen + 1;
 
-  if (dlen == 0) { 
+  if (dlen <= 0) { 
     /* Empty column */
     uint *oneword;
     CALLOC(oneword, 1);
-    *pdlen = 0;
+    if (pdlen) *pdlen = 0;
+    if (method) *method = 0;
     return oneword;
   }
 
-  ALLOC(cma, lencma);
-  cma[0] = lencma;
-  dbl2dbl(&cma[1], d, dlen);
+  if (!avoid_copy) {
+    ALLOC(cma,lencma);
+    cma[0] = lencma;
+    dbl2dbl(&cma[1],d,dlen);
+  }
 
   pbuf.counter = 0;
   pbuf.maxalloc = 0;
@@ -466,7 +470,7 @@ ODB_pack_DBL(const double d[],
 	  rc, method, lencma, bytes_in, bytes_out, *pdlen, pbuf.p);
 	  */
 
-  FREE(cma);
+  if (!avoid_copy) FREE(cma);
 
   if (rc == 0) {
     /* Extract true method from the packed stream */
@@ -520,22 +524,25 @@ uint *
 ODB_pack_INT(const int  d[],
 	     const int  dlen,
                    int *method,
-                   int *pdlen)
+	           int *pdlen,
+                   Bool avoid_copy)
 {
-  uint *p;
+  uint *p = NULL;
 
-  if (dlen == 0) { 
-    /* Empty column */
+  if (dlen <= 0) { 
+    /* An empty column */
     CALLOC(p, 1);
-    *pdlen = 0;
+    if (pdlen) *pdlen = 0;
+    if (method) *method = 0;
   }
-  else {
+  else if (dlen > 0) {
     double *tmp = NULL;
     
-    ALLOC(tmp, dlen);
-    int2dbl(tmp, d, dlen);
+    ALLOC(tmp, dlen + 1);
+    tmp[0] = dlen + 1;
+    int2dbl(&tmp[1], d, dlen);
     
-    p = ODB_pack_DBL(tmp, dlen, method, pdlen);
+    p = ODB_pack_DBL(&tmp[1], dlen, method, pdlen, true);
     
     FREE(tmp);
   }
@@ -565,24 +572,28 @@ ODB_unpack_UINT(const uint pd[],
 
 
 uint *
-ODB_pack_UINT(const uint d[],
-	      const int  dlen,
-                    int *method,
-                    int *pdlen)
+ODB_pack_UINT(const uint  d[],
+	      const int   dlen,
+                    int  *method,
+                    int  *pdlen,
+	            Bool  avoid_copy)
 {
   uint *p;
 
-  if (dlen == 0) { 
+  if (dlen <= 0) { 
     /* Empty column */
     CALLOC(p, 1);
-    *pdlen = 0;
+    if (pdlen) *pdlen = 0;
+    if (method) *method = 0;
   }
-  else {
+  else if (dlen > 0) {
     double *tmp = NULL;
-    ALLOC(tmp, dlen);
-    uint2dbl(tmp, d, dlen);
+
+    ALLOC(tmp, dlen + 1);
+    tmp[0] = dlen + 1;
+    uint2dbl(&tmp[1], d, dlen);
     
-    p = ODB_pack_DBL(tmp, dlen, method, pdlen);
+    p = ODB_pack_DBL(&tmp[1], dlen, method, pdlen, true);
 
     FREE(tmp);
   }

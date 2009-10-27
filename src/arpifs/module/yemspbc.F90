@@ -24,11 +24,6 @@ REAL(KIND=JPRB),ALLOCATABLE:: SPA2BC(:,:)
 
 REAL(KIND=JPRB),ALLOCATABLE:: SPA1BC(:,:)
 
-! -   
-
-REAL(KIND=JPRB) :: SPUBBC
-REAL(KIND=JPRB) :: SPVBBC
-
 !     ------------------------------------------------------------------
 !     Spectral arrays for radiative upper boundary condition        
 

@@ -140,6 +140,7 @@ SUBROUTINE LATTEX5(&
 !     --------------
 !        Original : 28 Mar 2007.
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!        P. Bechtold+A. Untch 26-10-2008: add LEGWWMS switch for non-orogr. GWD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -149,6 +150,7 @@ USE YOMCVER  , ONLY : LVERTFE
 USE YOM_YGFL , ONLY : YGFL    ,YGFLC
 USE YOMCT0   , ONLY : LRFRIC
 USE YOMDYN   , ONLY : RKRF
+USE YOEPHY   , ONLY : LEGWWMS
 
 !     ------------------------------------------------------------------
 
@@ -273,7 +275,7 @@ DO JLEV=1,KFLEV
        & PDTS2*(PRCORI(JROF)*PVT5(JROF,JLEV)-PSGRT5L(JROF,JLEV))
     ENDDO
   ENDIF
-  IF (LRFRIC) THEN
+  IF (LRFRIC .AND. .NOT.LEGWWMS) THEN
     DO JROF=KSTART,KPROF 
       ZMOY1U5(JROF,JLEV)=ZMOY1U5(JROF,JLEV)-PDTS2*RKRF(JLEV)*PUT5(JROF,JLEV)
     ENDDO

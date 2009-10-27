@@ -7,6 +7,7 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
  & PAPHM1 , PAPM1  , PGEOM1 , PGEOH  , PTSKM1M, PTSAM1M, PWSAM1M, &
  & PSSRFL , PSLRFL , PEMIS  , PHRLW  , PHRSW  , &
  & PTSNOW , PTICE  , &
+ & PHLICE , PTLICE , PTLWML , &
  & PSST   , KSOTY  , PFRTI  , PALBTI , PWLMX  , &
  & PCHAR  , PUCURR , PVCURR , PTSKRAD, PCFLX  , &
  & PSOTEU , PSOTEV , PSOBETA, &
@@ -14,7 +15,7 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
  & PZ0M   , PZ0H   , &
  & PVDIS  , PVDISG , PDISGW3D, PAHFLEV, PAHFLSB, PFWSB  , PBIR   , PVAR   , &
  & PU10M  , PV10M  , PT2M   , PD2M   , PQ2M   , PZINV  , PBLH   , KHPBLN , &
- & PSSRFLTI,PEVAPSNW,PGUST  , PZIDLWV, PWUAVG , LDNODECP,KPBLTYPE,&
+ & PSSRFLTI,PEVAPSNW,PGUST  , PWUAVG , LDNODECP,KPBLTYPE,&
  ! OUTPUT TENDENCIES
  & PTE    , PQE    , PLE    , PIE    , PAE    , PVOM   , PVOL   , &
  & PTENC  , PTSKE1 , &
@@ -44,6 +45,8 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
 !     A.Beljaars (12-11-02) Introduction of ocean current b.c.
 !     A. Beljaars      30/09/2005 Include Subgr. Oro. in solver
 !     G. Balsamo       15/01/2007 Include soil type
+!     A. Beljaars      27/02/2009 Delete PZIDLWV
+!     G. Balsamo       18/04/2008 Include lake tile
 
 !     PURPOSE.
 !     --------
@@ -135,6 +138,9 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
 !    *PHRSW*        SHORTWAVE HEATING RATE                        K/s
 !    *PTSNOW*       SNOW TEMPERATURE                              K
 !    *PTICE*        ICE TEMPERATURE (TOP SLAB)                    K
+!    *PTLICE*       LAKE ICE TEMPERATURE                          K
+!    *PHLICE*       LAKE ICE THICKNESS                            m
+!    *PTLWML*       LAKE MEAN WATER TEMPERATURE                   K
 !    *PSST*         (OPEN) SEA SURFACE TEMPERATURE                K
 !    *PFRTI*        TILE FRACTIONS                                (0-1)
 !            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
@@ -193,8 +199,6 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
 !    *PD2M*         DEW POINT TEMPERATURE AT 2M                   K
 !    *PQ2M*         SPECIFIC HUMIDITY AT 2M                       KG/KG
 !    *PGUST*        GUST AT 10 M                                  M/S
-!    *PZIDLWV*      Zi/L used for gustiness in wave model         M/M
-!                   (NOTE: Positive values of Zi/L are set to ZERO)
 !    *PBLH*         PBL HEIGHT (dry diagnostic based on Ri#)      M
 !    *PZINV*        PBL HEIGHT (moist parcel, not for stable PBL) M
 !    *PSSRFLTI*     NET SHORTWAVE RADIATION FLUX AT SURFACE, FOR
@@ -334,6 +338,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PHRLW(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHRSW(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNOW(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTICE(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLICE(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLWML(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBTI(KLON,KTILES) 
@@ -367,7 +374,6 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KHPBLN(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSSRFLTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPSNW(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGUST(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZIDLWV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWUAVG(KLON) 
 LOGICAL           ,INTENT(OUT)   :: LDNODECP(KLON) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KPBLTYPE(KLON) 
@@ -425,7 +431,6 @@ REAL(KIND=JPRB) ::    ZTSKM1M(KLON)
 REAL(KIND=JPRB) ::    ZT2M(KLON)       ,ZD2M(KLON)       ,ZQ2M(KLON)       ,&
  & ZBLH(KLON)       ,ZU10M(KLON)      ,ZV10M(KLON)      ,&
  & ZGUST(KLON)  
-REAL(KIND=JPRB) ::    ZZIDLWV(KLON)
 REAL(KIND=JPRB) ::    ZAHFLEV(KLON)    ,ZAHFLSB(KLON)
 REAL(KIND=JPRB) ::    ZFWSB(KLON)      ,ZEVAPSNW(KLON)
 REAL(KIND=JPRB) ::    ZKH(KLON,KLEV)
@@ -576,6 +581,7 @@ INNER_TIME_LOOP: DO JCNT=1,INVDF
    & PAPHM1 , PAPM1  , PGEOM1 , PGEOH  , ZTSKM1M, PTSAM1M, PWSAM1M, &
    & PSSRFL , PSLRFL , PEMIS  , PHRLW  , PHRSW  , &
    & PTSNOW , PTICE  , &
+   & PHLICE , PTLICE , PTLWML , &
    & PSST   , KSOTY  , PFRTI  , PALBTI , PWLMX  , &
    & PCHAR  , PUCURR , PVCURR , PTSKRAD, PCFLX  , &
    & PSOTEU , PSOTEV , PSOBETA, &
@@ -583,7 +589,7 @@ INNER_TIME_LOOP: DO JCNT=1,INVDF
    & PZ0M   , PZ0H   , &
    & ZVDIS  , ZVDISG , PDISGW3D, ZAHFLEV, ZAHFLSB, ZFWSB  , PBIR   , PVAR   , &
    & ZU10M  , ZV10M  , ZT2M   , ZD2M   , ZQ2M   , PZINV  , ZBLH   , KHPBLN , &
-   & PSSRFLTI,ZEVAPSNW,ZGUST  , ZZIDLWV, PWUAVG , LDNODECP,KPBLTYPE,&
+   & PSSRFLTI,ZEVAPSNW,ZGUST  , PWUAVG , LDNODECP,KPBLTYPE,&
    ! OUTPUT TENDENDCIES
    & ZTE(1,1,J1)     , ZQE(1,1,J1)     , ZLE(1,1,J1)     , ZIE(1,1,J1)     , &
    & ZAE(1,1,J1)     , ZVOM(1,1,J1)    , ZVOL(1,1,J1)    , ZTENC(1,1,1,J1) , &
@@ -793,7 +799,6 @@ INNER_TIME_LOOP: DO JCNT=1,INVDF
     PQ2M(KIDIA:KFDIA)=ZQ2M(KIDIA:KFDIA)
     PBLH(KIDIA:KFDIA)=ZBLH(KIDIA:KFDIA)
     PGUST(KIDIA:KFDIA)=ZGUST(KIDIA:KFDIA)
-    PZIDLWV(KIDIA:KFDIA)=ZZIDLWV(KIDIA:KFDIA)
     PKH(KIDIA:KFDIA,1:KLEV)=ZKH(KIDIA:KFDIA,1:KLEV)
 ! DDH diagnostics
     PDHTLS(KIDIA:KFDIA,:,1)=ZDHTLS(KIDIA:KFDIA,:,1)*ZINVDF

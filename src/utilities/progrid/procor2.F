@@ -76,6 +76,8 @@
 !       06/08/2007 rajout champ mocage ( dust  sec humide)
 !       30/01/2008 rajout grele stress (AROME test numero Modele),Humidite (niveau modele)
 !       13/02/2008 rajout nouvelle cape et niveau d equilibre (surf)
+!       13/06/2008 rajout champ image satellitaire simulees
+!        1/09/2008 rajout niveaux hauteurs 
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -94,7 +96,7 @@
 	INTEGER :: KNIV	
 !                                    nombre de niveau 	 
          INTEGER,PARAMETER :: JPNZP=25
-    	 INTEGER,PARAMETER :: JPNZH=9 
+    	 INTEGER,PARAMETER :: JPNZH=12
 !             nombre des niveaux pression hauteur
 !
      	 INTEGER, DIMENSION(JPNZP) ::  INIVP =
@@ -107,10 +109,10 @@
 !     
     	 INTEGER, DIMENSION(JPNZH) ::  INIVH=
      &     (/   20,   50,  100,  250,  500,  750, 1000
-     &             , 1250, 1500 /)		
+     &             , 1250, 1500,2000,2500,3000 /)		
 !
 
-	INTEGER :: ICO,JJ
+	INTEGER :: ICO,JJ,INIVC
 !
 !	0./ INITIALISATION
 !
@@ -1769,6 +1771,44 @@
 	 KSEC1(6)=-999
            ENDIF 
           ENDIF            
+        
+         ELSEIF(CDNOMA(1:1).EQ.'C') THEN
+!
+!     3.1/  CHAMP CANAL Satellite   AROME
+!
+          CDPREF=CDNOMA(1:4)
+          READ(UNIT=CDNOMA(2:),FMT='(I3.3)',ERR=300) INIVC
+          CDSUFF=CDNOMA(5:)//'    '
+!   attention  5 est un  _
+
+          KSEC1(1)=129
+          KSEC1(8)=0
+          KSEC1(9)=0
+          KFCC=12
+          KNIV=0
+
+          IF(CDSUFF.EQ.'_METEOSAT_09') THEN
+          KSEC1(6)=1
+!   on considere que c'est une temperature 
+          KSEC1(7)=100
+!     theoriquement identifiant de satellite
+!     INIVC canal du satellite 
+          SELECT CASE(INIVC)
+            CASE (1) ; KSEC1(8)=39
+            CASE (2) ; KSEC1(8)=62
+            CASE (3) ; KSEC1(8)=73
+            CASE (4) ; KSEC1(8)=87
+            CASE (5) ; KSEC1(8)=97
+            CASE (6) ; KSEC1(8)=108
+            CASE (7) ; KSEC1(8)=120
+            CASE (8) ; KSEC1(8)=134
+!        autre satellite possible rentree ici 
+          END SELECT 
+         ELSE
+!        Autres champs non referencee
+         KSEC1(6)=-999
+          ENDIF
+
 !           
 !        EXOTISME !!!!
 !	  

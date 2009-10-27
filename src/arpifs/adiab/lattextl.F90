@@ -113,6 +113,7 @@ SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 !        K.Yessad  Mar-2007: make the code more modular, cf. the direct code.
 !        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!        P. Bechtold+A. Untch 26-10-2008: add LEGWWMS switch for non-orogr. GWD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -130,6 +131,7 @@ USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB15,NFLDSLB2
 USE YOMSTA   , ONLY : RTSUR
 USE YOMTRSL  , ONLY : NTRSLTYPE
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+USE YOEPHY   , ONLY : LEGWWMS
 USE PTRSLB1  , ONLY : MSLB1U0  ,MSLB1V0  ,MSLB1T0  ,MSLB1U9  ,MSLB1V9  , &
  & MSLB1T9  ,MSLB1GFL9
 USE PTRSLB15 , ONLY : MSLB1U05 ,MSLB1V05 ,MSLB1T05 ,MSLB1U95 ,MSLB1V95 , &
@@ -269,7 +271,7 @@ DO JLEV=1,NFLEVG
        & (PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)-PSGRTL(JROF,JLEV))
     ENDDO
   ENDIF
-  IF (LRFRIC) THEN
+  IF (LRFRIC .AND. .NOT.LEGWWMS) THEN
     DO JROF=KST,KPROF
       ZMOY1U(JROF,JLEV)=ZMOY1U(JROF,JLEV) &
        & -PDTS2*RKRF(JLEV)*PGMV(JROF,JLEV,YT0%MU)

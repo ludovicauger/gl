@@ -1,7 +1,7 @@
 SUBROUTINE LARMES(KST,KPROF,KSTABUF,LDSETTLS,PB1,PB2,&
  & PLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PNORDL,PNORDM,&
  & KVSEPC,KVSEPL,&
- & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,PR,PS,PUF,PVF,&
+ & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,PR,PS,PUF,PVF,PWF,&
  & KL0,KLH0,PDLO,PCLO,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS)  
 
 !**** *LARMES - semi-LAgrangian scheme:
@@ -73,6 +73,7 @@ SUBROUTINE LARMES(KST,KPROF,KSTABUF,LDSETTLS,PB1,PB2,&
 !          PVF     - V-comp of "(a/rs)*wind" at the medium point necessary to
 !                    find the positions of the medium and origin points,
 !                    in a local repere linked to computational sphere.
+!          PWF     - interpolated etadot used to find the vertical displacement.
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
@@ -221,7 +222,7 @@ USE YOMCT0    , ONLY : NCONF    ,LPC_NESCT,LVERCOR
 USE YOMCVER   , ONLY : LSVTSM
 USE YOMDIM    , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NDGSAH   ,&
  & NDGENH   ,NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,NRLEVX
-USE YOMDYNA   , ONLY : LRWSDLR
+USE YOMDYNA   , ONLY : LRWSDLR  ,LSLDIA
 USE YOMDYN    , ONLY : NITMP    ,VMAX1    ,VMAX2    ,LELTRA   ,NCURRENT_ITER,&
  & VETAON   ,VETAOX
 USE YOMGEM    , ONLY : VBH      ,VETAH    ,VETAF
@@ -265,6 +266,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWF(NPROMA,NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(NPROMA,NFLEVG,0:3) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLH0(NPROMA,NFLEVG,0:3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(NPROMA,NFLEVG,0:3) 
@@ -604,6 +606,11 @@ DO JITER=1,NITMP
           PLEV(JROF,JLEV)=ZLEVO
         ELSE
           PLEV(JROF,JLEV)=0.5_JPRB*(ZLEVO+VETAF(JLEV))
+        ENDIF
+
+        IF( LSLDIA.AND.(JITER==NITMP) ) THEN
+          ! trajectory vertical velocity
+          PWF(JROF,JLEV)=ZWF(JROF,JLEV)
         ENDIF
 
       ENDDO

@@ -80,7 +80,6 @@ MAGLIB=-L$(ROOTDIR) -lodbdummy
 #-- Lex & Yacc
 YACC=bison --yacc -d
 #YACC=yacc -d
-LEX=flex -lv
 YACCLEX_LIBS=-lm
 
 #-- MPI

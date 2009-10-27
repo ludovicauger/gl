@@ -12,6 +12,8 @@ J. de Kloe  29-Apr-2007 added L2B_HDR test
 J. de Kloe  14-May-2007 added L2B_AUX_PAR test
 J. de Kloe  16-May-2007 added L2B_HDR_SplittedSchema.xml test
 J. de Kloe  23-Jan-2008 removed test for splitted schema
+J. de Kloe  22-Sep-2008 added new tests for data types with unit
+J. de Kloe  11-Dec-2008 added some more tests with units
 """
 #  #]
 #  #[ modules used
@@ -20,7 +22,7 @@ from minixsv import *   # imports XsvalError
 import unittest
 #  #]
 
-#  #[ separate tests for each Earth Explorer datatype
+#  #[ 30 test classes for each Earth Explorer datatype defining 104 tests
 class CheckDateTime(unittest.TestCase):
     #  #[ 2 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
@@ -106,7 +108,7 @@ class CheckBoolean(unittest.TestCase):
                  "its simply not True</BooleanTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testBooleanWrongCase(self):
-        XmlTxt = "<BooleanTest "+self.XmlNs+">false</BooleanTest>"
+        XmlTxt = "<BooleanTest "+self.XmlNs+">fAlse</BooleanTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
         XmlTxt = "<BooleanTest "+self.XmlNs+">falsE</BooleanTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
@@ -139,6 +141,8 @@ class CheckIntAuc(unittest.TestCase):
         XmlTxt = "<IntAucTest "+self.XmlNs+">0</IntAucTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         XmlTxt = "<IntAucTest "+self.XmlNs+">255</IntAucTest>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        XmlTxt = "<IntAucTest "+self.XmlNs+">+005</IntAucTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
@@ -183,6 +187,8 @@ class CheckIntAus(unittest.TestCase):
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testIntAusOk(self):
         XmlTxt = "<IntAusTest "+self.XmlNs+">+0</IntAusTest>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        XmlTxt = "<IntAusTest "+self.XmlNs+">+12345</IntAusTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         XmlTxt = "<IntAusTest "+self.XmlNs+">+65535</IntAusTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
@@ -318,6 +324,9 @@ class CheckFAdoxy(unittest.TestCase):
     def testFAdoxyEmpty(self):
         XmlTxt = "<FAdoxyTest "+self.XmlNs+"></FAdoxyTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxyNotNumeric(self):
+        XmlTxt = "<FAdoxyTest "+self.XmlNs+">abc</FAdoxyTest>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)        
     def testFAdoxyOk(self):
         XmlTxt = "<FAdoxyTest "+self.XmlNs+">2.0e-308</FAdoxyTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
@@ -331,7 +340,10 @@ class CheckSpare(unittest.TestCase):
     XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     def testSpareEmpty(self):
         XmlTxt = "<SpareTest "+self.XmlNs+"></SpareTest>"
-        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # according to CC empty spare elements are allowed,
+        # so this should not generate any errors
+        #self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testSpareHasText(self):
         XmlTxt = "<SpareTest "+self.XmlNs+">some text</SpareTest>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
@@ -346,11 +358,361 @@ class CheckSpare(unittest.TestCase):
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
+
+class CheckIntAus_PixelLevel(unittest.TestCase):
+    #  #[ 2 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    def testIntAus_PixelLevel_missing_unit(self):
+        XmlTxt = "<IntAusTest_PixelLevel "+self.XmlNs+">0</IntAusTest_PixelLevel>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testIntAus_PixelLevel_Ok(self):
+        XmlTxt = "<IntAusTest_PixelLevel unit='PixelLevel' "+self.XmlNs+">0</IntAusTest_PixelLevel>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckIntAs_PixelLevel(unittest.TestCase):
+    #  #[ 2 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    def testIntAs_PixelLevel_missing_unit(self):
+        XmlTxt = "<IntAsTest_PixelLevel "+self.XmlNs+">0</IntAsTest_PixelLevel>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testIntAs_PixelLevel_Ok(self):
+        XmlTxt = "<IntAsTest_PixelLevel unit='PixelLevel' "+self.XmlNs+">0</IntAsTest_PixelLevel>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckIntAul_s(unittest.TestCase):
+    #  #[ 2 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    def testIntAul_s_missing_unit(self):
+        XmlTxt = "<IntAulTest_s "+self.XmlNs+">0</IntAulTest_s>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testIntAul_s_Ok(self):
+        XmlTxt = "<IntAulTest_s unit='s' "+self.XmlNs+">0</IntAulTest_s>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckIntAul_km(unittest.TestCase):
+    #  #[ 2 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    def testIntAul_km_missing_unit(self):
+        XmlTxt = "<IntAulTest_km "+self.XmlNs+">0</IntAulTest_km>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testIntAul_km_Ok(self):
+        XmlTxt = "<IntAulTest_km unit='km' "+self.XmlNs+">0</IntAulTest_km>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckIntAul_a_u(unittest.TestCase):
+    #  #[ 2 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    def testIntAul_a_u_missing_unit(self):
+        XmlTxt = "<IntAulTest_a_u "+self.XmlNs+">0</IntAulTest_a_u>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testIntAul_a_u_wrong_case_unit(self):
+        XmlTxt = "<IntAulTest_a_u unit='a.u.' "+self.XmlNs+">0</IntAulTest_a_u>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testIntAul_a_u_Ok(self):
+        XmlTxt = "<IntAulTest_a_u unit='A.U.' "+self.XmlNs+">0</IntAulTest_a_u>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckIntAl_bytes(unittest.TestCase):
+    #  #[ 2 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    def testIntAl_bytes_missing_unit(self):
+        XmlTxt = "<IntAlTest_bytes "+self.XmlNs+">0</IntAlTest_bytes>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testIntAl_bytes_Ok(self):
+        XmlTxt = "<IntAlTest_bytes unit='bytes' "+self.XmlNs+">0</IntAlTest_bytes>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckIntAd_bytes(unittest.TestCase):
+    #  #[ 2 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    def testIntAd_bytes_missing_unit(self):
+        XmlTxt = "<IntAdTest_bytes "+self.XmlNs+">0</IntAdTest_bytes>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testIntAd_bytes_Ok(self):
+        XmlTxt = "<IntAdTest_bytes unit='bytes' "+self.XmlNs+">0</IntAdTest_bytes>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+
+class CheckFAdoxy_GigaHertz(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "GigaHertz"
+    def testFAdoxy_GigaHertz_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_GigaHertz "+self.XmlNs+">1.0</FAdoxyTest_GigaHertz>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_GigaHertz_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_GigaHertz unit='m/s' "+self.XmlNs+">1.0</FAdoxyTest_GigaHertz>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_GigaHertz_missing_value(self):
+        XmlTxt = "<FAdoxyTest_GigaHertz unit='GigaHertz' "+self.XmlNs+"></FAdoxyTest_GigaHertz>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_GigaHertz_Ok(self):
+        XmlTxt = "<FAdoxyTest_GigaHertz unit='GigaHertz' "+self.XmlNs+">1.234</FAdoxyTest_GigaHertz>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckFAdoxy_m(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "m"
+    def testFAdoxy_m_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_m "+self.XmlNs+">1.0</FAdoxyTest_m>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_m_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_m unit='GigaHertz' "+self.XmlNs+">1.0</FAdoxyTest_m>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_m_missing_value(self):
+        XmlTxt = "<FAdoxyTest_m unit='m' "+self.XmlNs+"></FAdoxyTest_m>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_m_Ok(self):
+        XmlTxt = "<FAdoxyTest_m unit='m' "+self.XmlNs+">1.234</FAdoxyTest_m>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckFAdoxy_s(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "s"
+    def testFAdoxy_s_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_s "+self.XmlNs+">1.0</FAdoxyTest_s>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_s_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_s unit='m/s' "+self.XmlNs+">1.0</FAdoxyTest_s>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_s_missing_value(self):
+        XmlTxt = "<FAdoxyTest_s unit='s' "+self.XmlNs+"></FAdoxyTest_s>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_s_Ok(self):
+        XmlTxt = "<FAdoxyTest_s unit='s' "+self.XmlNs+">1.234</FAdoxyTest_s>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckFAdoxy_km(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "km"
+    def testFAdoxy_km_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_km "+self.XmlNs+">1.0</FAdoxyTest_km>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_km_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_km unit='m/s' "+self.XmlNs+">1.0</FAdoxyTest_km>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_km_missing_value(self):
+        XmlTxt = "<FAdoxyTest_km unit='km' "+self.XmlNs+"></FAdoxyTest_km>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_km_Ok(self):
+        XmlTxt = "<FAdoxyTest_km unit='km' "+self.XmlNs+">1.234</FAdoxyTest_km>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckFAdoxy_mJ(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "mJ"
+    def testFAdoxy_mJ_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_mJ "+self.XmlNs+">1.0</FAdoxyTest_mJ>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_mJ_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_mJ unit='m/s' "+self.XmlNs+">1.0</FAdoxyTest_mJ>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_mJ_missing_value(self):
+        XmlTxt = "<FAdoxyTest_mJ unit='mJ' "+self.XmlNs+"></FAdoxyTest_mJ>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_mJ_Ok(self):
+        XmlTxt = "<FAdoxyTest_mJ unit='mJ' "+self.XmlNs+">1.234</FAdoxyTest_mJ>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckFAdoxy_Pa(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "Pa"
+    def testFAdoxy_Pa_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_Pa "+self.XmlNs+">1.0</FAdoxyTest_Pa>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_Pa_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_Pa unit='m/s' "+self.XmlNs+">1.0</FAdoxyTest_Pa>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_Pa_missing_value(self):
+        XmlTxt = "<FAdoxyTest_Pa unit='Pa' "+self.XmlNs+"></FAdoxyTest_Pa>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_Pa_Ok(self):
+        XmlTxt = "<FAdoxyTest_Pa unit='Pa' "+self.XmlNs+">1.234</FAdoxyTest_Pa>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckFAdoxy_K(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "K"
+    def testFAdoxy_K_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_K "+self.XmlNs+">1.0</FAdoxyTest_K>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_K_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_K unit='m/s' "+self.XmlNs+">1.0</FAdoxyTest_K>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_K_missing_value(self):
+        XmlTxt = "<FAdoxyTest_K unit='K' "+self.XmlNs+"></FAdoxyTest_K>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_K_Ok(self):
+        XmlTxt = "<FAdoxyTest_K unit='K' "+self.XmlNs+">1.234</FAdoxyTest_K>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckFAdoxy_PixelIndex(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "PixelIndex"
+    def testFAdoxy_PixelIndex_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_PixelIndex "+self.XmlNs+">1.0</FAdoxyTest_PixelIndex>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_PixelIndex_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_PixelIndex unit='m/s' "+self.XmlNs+">1.0</FAdoxyTest_PixelIndex>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_PixelIndex_missing_value(self):
+        XmlTxt = "<FAdoxyTest_PixelIndex unit='PixelIndex' "+self.XmlNs+"></FAdoxyTest_PixelIndex>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_PixelIndex_Ok(self):
+        XmlTxt = "<FAdoxyTest_PixelIndex unit='PixelIndex' "+self.XmlNs+">1.234</FAdoxyTest_PixelIndex>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckFAdoxy_ACCD_Pixel(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "ACCD Pixel"
+    def testFAdoxy_ACCD_Pixel_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_ACCD_Pixel "+self.XmlNs+">1.0</FAdoxyTest_ACCD_Pixel>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_ACCD_Pixel_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_ACCD_Pixel unit='m/s' "+self.XmlNs+">1.0</FAdoxyTest_ACCD_Pixel>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_ACCD_Pixel_missing_value(self):
+        XmlTxt = "<FAdoxyTest_ACCD_Pixel unit='ACCD pixel' "+self.XmlNs+"></FAdoxyTest_ACCD_Pixel>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_ACCD_Pixel_Ok(self):
+        XmlTxt = "<FAdoxyTest_ACCD_Pixel unit='ACCD pixel' "+self.XmlNs+">1.234</FAdoxyTest_ACCD_Pixel>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckFAdoxy_ACCD_counts(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "ACCD counts"
+    def testFAdoxy_ACCD_counts_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_ACCD_counts "+self.XmlNs+">1.0</FAdoxyTest_ACCD_counts>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_ACCD_counts_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_ACCD_counts unit='m/s' "+self.XmlNs+">1.0</FAdoxyTest_ACCD_counts>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_ACCD_counts_missing_value(self):
+        XmlTxt = "<FAdoxyTest_ACCD_counts unit='ACCD counts' "+self.XmlNs+"></FAdoxyTest_ACCD_counts>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_ACCD_counts_Ok(self):
+        XmlTxt = "<FAdoxyTest_ACCD_counts unit='ACCD counts' "+self.XmlNs+">1.234</FAdoxyTest_ACCD_counts>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckFAdoxy_m_1(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "m_1"
+    def testFAdoxy_m_1_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_m_1 "+self.XmlNs+">1.0</FAdoxyTest_m_1>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_m_1_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_m_1 unit='m/s' "+self.XmlNs+">1.0</FAdoxyTest_m_1>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_m_1_missing_value(self):
+        XmlTxt = "<FAdoxyTest_m_1 unit='m-1' "+self.XmlNs+"></FAdoxyTest_m_1>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_m_1_Ok(self):
+        XmlTxt = "<FAdoxyTest_m_1 unit='m-1' "+self.XmlNs+">1.234</FAdoxyTest_m_1>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckFAdoxy_m_s(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "m_s"
+    def testFAdoxy_m_s_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_m_s "+self.XmlNs+">1.0</FAdoxyTest_m_s>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_m_s_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_m_s unit='Pa' "+self.XmlNs+">1.0</FAdoxyTest_m_s>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_m_s_missing_value(self):
+        XmlTxt = "<FAdoxyTest_m_s unit='m/s' "+self.XmlNs+"></FAdoxyTest_m_s>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_m_s_Ok(self):
+        XmlTxt = "<FAdoxyTest_m_s unit='m/s' "+self.XmlNs+">1.234</FAdoxyTest_m_s>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckFAdoxy_a_u(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "A.U."
+    def testFAdoxy_a_u_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_a_u "+self.XmlNs+">1.0</FAdoxyTest_a_u>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_a_u_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_a_u unit='Pa' "+self.XmlNs+">1.0</FAdoxyTest_a_u>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_a_u_missing_value(self):
+        XmlTxt = "<FAdoxyTest_a_u unit='A.U.' "+self.XmlNs+"></FAdoxyTest_a_u>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_a_u_Ok(self):
+        XmlTxt = "<FAdoxyTest_a_u unit='A.U.' "+self.XmlNs+">1.234</FAdoxyTest_a_u>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
 #  #]
 
 # tests for xsd files
 class CheckXsdFiles(unittest.TestCase):
-    #  #[ 10 tests
+    #  #[ 17 tests
+
     # note that the name MUST start with the 4 characters "test"
     # otherwise the unittest system will not recognise the test
     # note also that the docstring provided after each def is used
@@ -405,11 +767,46 @@ class CheckXsdFiles(unittest.TestCase):
         # no errors should occur when validating this file
         TestXsdFile = "L2B_AUX_PAR.xsd"
         ValidateFile(TestXsdFile)
+    def testValidate_AUX_CLM_SpecificProductHeader(self):
+        """testing ValidateFile('AUX_CLM_SpecificProductHeader.xsd') """
+        # no errors should occur when validating this file
+        TestXsdFile = "AUX_CLM_SpecificProductHeader.xsd"
+        ValidateFile(TestXsdFile)
+    def testValidate_AUX_CLM_HDR(self):
+        """testing ValidateFile('AUX_CLM_HDR.xsd') """
+        # no errors should occur when validating this file
+        TestXsdFile = "AUX_CLM_HDR.xsd"
+        ValidateFile(TestXsdFile)
+    def testValidate_AUX_MET_SpecificProductHeader(self):
+        """testing ValidateFile('AUX_MET_SpecificProductHeader.xsd') """
+        # no errors should occur when validating this file
+        TestXsdFile = "AUX_MET_SpecificProductHeader.xsd"
+        ValidateFile(TestXsdFile)
+    def testValidate_AUX_MET_HDR(self):
+        """testing ValidateFile('AUX_MET_HDR.xsd') """
+        # no errors should occur when validating this file
+        TestXsdFile = "AUX_MET_HDR.xsd"
+        ValidateFile(TestXsdFile)
+    def testValidate_AUX_RBC_SpecificProductHeader(self):
+        """testing ValidateFile('AUX_RBC_SpecificProductHeader.xsd') """
+        # no errors should occur when validating this file
+        TestXsdFile = "AUX_RBC_SpecificProductHeader.xsd"
+        ValidateFile(TestXsdFile)
+    def testValidate_AUX_RBC_HDR(self):
+        """testing ValidateFile('AUX_RBC_HDR.xsd') """
+        # no errors should occur when validating this file
+        TestXsdFile = "AUX_RBC_HDR.xsd"
+        ValidateFile(TestXsdFile)
+    def testValidate_PROD_REPORT(self):
+        """testing ValidateFile('PROD_REPORT.xsd') """
+        # no errors should occur when validating this file
+        TestXsdFile = "PROD_REPORT.xsd"
+        ValidateFile(TestXsdFile)
     #  #]
 
 # tests for xml files
 class CheckXmlFiles(unittest.TestCase):
-    #  #[ 19 tests
+    #  #[ 33 tests
     def testValidateTest_EE_DataTypes(self):
         """testing ValidateFile('Test_EE_DataTypes.xml') """
         # no errors should occur when validating this file
@@ -429,7 +826,7 @@ class CheckXmlFiles(unittest.TestCase):
         """testing ValidateFile('FixedHeader_WrongSchemaReference.xml') """
         # this file should raise an IOError
         TestXmlFile = "FixedHeader_WrongSchemaReference.xml"
-        self.assertRaises(IOError,ValidateFile,TestXmlFile)
+        self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
     def testValidateMainProductHeader(self):
         """testing ValidateFile('MainProductHeader.xml') """
         # no errors should occur when validating this file
@@ -480,6 +877,8 @@ class CheckXmlFiles(unittest.TestCase):
         # this file should raise several errors
         TestXmlFile = "L2B_HDR_invalid.xml"
         self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
+# this is an experiment, in using multiple namespaces in a single
+# xml file, which should call mutliple schemas
 #    def testValidateL2B_HDR_Splitted(self):
 #        """testing ValidateFile('L2B_HDR_SplittedSchema.xml') """
 #        # no errors should occur when validating this file
@@ -495,6 +894,9 @@ class CheckXmlFiles(unittest.TestCase):
         # this file should raise several errors
         TestXmlFile = "L2C_HDR_invalid.xml"
         self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
+# AUX_PAR: this is a test file of the currently used L2B AuxPar file
+# the one used for the schema, is a modified one, with trimmed down
+# variable header, as I would like to have it.
     def testValidateL2B_AUX_PAR(self):
         """testing ValidateFile('L2B_AUX_PAR.xml') """
         # no errors should occur when validating this file
@@ -505,24 +907,160 @@ class CheckXmlFiles(unittest.TestCase):
         # this file should raise several errors
         TestXmlFile = "L2B_AUX_PAR_invalid.xml"
         self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
+    def testValidate_AUX_MET_SPH(self):
+        """testing ValidateFile('AUX_MET_SpecificProductHeader.xml') """
+        # no errors should occur when validating this file
+        TestXmlFile = "AUX_MET_SpecificProductHeader.xml"
+        ValidateFile(TestXmlFile)
+    def testValidate_AUX_MET_SPH_invalid(self):
+        """testing ValidateFile('AUX_MET_SpecificProductHeader_invalid.xml') """
+        # this file should raise several errors
+        TestXmlFile = "AUX_MET_SpecificProductHeader_invalid.xml"
+        self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
+    def testValidate_AUX_MET(self):
+        """testing ValidateFile('AUX_MET_HDR.xml') """
+        # no errors should occur when validating this file
+        TestXmlFile = "AUX_MET_HDR.xml"
+        ValidateFile(TestXmlFile)
+    def testValidate_AUX_MET_HDR_invalid(self):
+        """testing ValidateFile('AUX_MET_HDR_invalid.xml') """
+        # this file should raise several errors
+        TestXmlFile = "AUX_MET_HDR_invalid.xml"
+        self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
+    def testValidate_AUX_RBC_SPH(self):
+        """testing ValidateFile('AUX_RBC_SpecificProductHeader.xml') """
+        # no errors should occur when validating this file
+        TestXmlFile = "AUX_RBC_SpecificProductHeader.xml"
+        ValidateFile(TestXmlFile)
+    def testValidate_AUX_RBC_SPH_invalid(self):
+        """testing ValidateFile('AUX_RBC_SpecificProductHeader_invalid.xml') """
+        # this file should raise several errors
+        TestXmlFile = "AUX_RBC_SpecificProductHeader_invalid.xml"
+        self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
+    def testValidate_AUX_RBC(self):
+        """testing ValidateFile('AUX_RBC_HDR.xml') """
+        # no errors should occur when validating this file
+        TestXmlFile = "AUX_RBC_HDR.xml"
+        ValidateFile(TestXmlFile)
+    def testValidate_AUX_RBC_HDR_invalid(self):
+        """testing ValidateFile('AUX_RBC_HDR_invalid.xml') """
+        # this file should raise several errors
+        TestXmlFile = "AUX_RBC_HDR_invalid.xml"
+        self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
+    def testValidate_AUX_CLM_SPH(self):
+        """testing ValidateFile('AUX_CLM_SpecificProductHeader.xml') """
+        # no errors should occur when validating this file
+        TestXmlFile = "AUX_CLM_SpecificProductHeader.xml"
+        ValidateFile(TestXmlFile)
+    def testValidate_AUX_CLM_SPH_invalid(self):
+        """testing ValidateFile('AUX_CLM_SpecificProductHeader_invalid.xml') """
+        # this file should raise several errors
+        TestXmlFile = "AUX_CLM_SpecificProductHeader_invalid.xml"
+        self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
+    def testValidate_AUX_CLM(self):
+        """testing ValidateFile('AUX_CLM_HDR.xml') """
+        # no errors should occur when validating this file
+        TestXmlFile = "AUX_CLM_HDR.xml"
+        ValidateFile(TestXmlFile)
+    def testValidate_AUX_CLM_HDR_invalid(self):
+        """testing ValidateFile('AUX_CLM_HDR_invalid.xml') """
+        # this file should raise several errors
+        TestXmlFile = "AUX_CLM_HDR_invalid.xml"
+        self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
+    def testValidate_PROD_REPORT(self):
+        """testing ValidateFile('PROD_REPORT.xml') """
+        # no errors should occur when validating this file
+        TestXmlFile = "PROD_REPORT.xml"
+        ValidateFile(TestXmlFile)
+    def testValidate_PROD_REPORT_invalid(self):
+        """testing ValidateFile('PROD_REPORT_invalid.xml') """
+        # this file should raise several errors
+        TestXmlFile = "PROD_REPORT_invalid.xml"
+        self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
     #  #]
 
 if __name__ == "__main__":
+    #  #[ execute the tests
+
     # this just runs all tests
     print "Running unit tests:"
-    # 82 defined at the moment, running them
-    # takes 321 seconds running time on my laptop
-    # and   163 seconds running time on my KNMI workstation
-    unittest.main()
-
-#
-# This is how to run some of the tests separately:
-#
-#import TestValidate, unittest
-#suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckBoolean)
-#unittest.TextTestRunner(verbosity=2).run(suite)
+    # 154 defined at the moment, running them
+    # takes ... seconds running time on my laptop
+    # and    83 seconds running time on my KNMI workstation
+    #unittest.main()
 
 
-#.....................................................XsdFile:           DataSetDe
-#12345678901234567890123456789012345678901234567890123
-#0        1         2         3         4         5
+    #if (unittest.wasSuccessful()):
+    #    print "testjos: all seems ok"
+    #else:
+    #    print "testjos: some errors occurred..."
+    
+    #
+    # This is how to run some of the tests separately:
+    #
+    import TestValidate, unittest
+    # load all tests of all classes at once
+    suite = unittest.TestLoader().loadTestsFromModule(TestValidate)
+
+    # load just a single class of tests
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckDateTime)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckString)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckStringOrEmpty)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckEnum)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckBoolean)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckIntAuc)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckIntAc)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckIntAus)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckIntAs)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckIntAul)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckIntAl)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckIntAd)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckSpare)
+    
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckIntAus_PixelLevel)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckIntAs_PixelLevel)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckIntAul_s)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckIntAul_km)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckIntAl_bytes)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckIntAd_bytes)
+
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_GigaHertz)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_m)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_s)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_km)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_mJ)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_Pa)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_K)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_PixelIndex)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_m_1)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_m_s)
+    
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckXsdFiles)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckXmlFiles)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.)
+
+    # run the test suite
+    results = unittest.TextTestRunner(verbosity=1).run(suite)
+    # verbosity=0 prints nothing
+    # verbosity=1 prints a dot for each successfull test
+    # verbosity=3 prints the test name as it is executed
+
+    print "nr of tests: ",suite.countTestCases()
+    if (not results.wasSuccessful()):
+        print "some errors occurred"
+    if (len(results.errors)>0):
+        print "Failed tests:"
+        for (test,traceback) in results.errors:
+            print "test: ",test
+        for (test,traceback) in results.failures:
+            print "test: ",test
+
+    #results = unittest.TestResult()
+    #print "results=",results
+    #for t in results.errors:
+    #print "num errors:   ",len(t)
+    #print "num failures: ",len(testresult.failures)
+    #print "name: ",t._testMethodName
+
+    #  #]

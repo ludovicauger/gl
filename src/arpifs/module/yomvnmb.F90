@@ -101,10 +101,12 @@ SAVE
 !     NVNUMB( 88)   I     Aerosol optical depth multi-channel (ODA) 
 !     NVNUMB( 89)   I     NORMALIZED SOIL MOISTURE (0-100%) 
 !     NVNUMB( 90)   I     SOIL MOISTURE 
-!     NVNUMB( 91)   I     GHG1: CO2
-!     NVNUMB( 92)   I     GHG2: CH4
+!     NVNUMB( 91)   I     Phase of aircraft flight (from BUFR-code 008004/BoM)
+!     NVNUMB( 92)   I     Height assignment method (from BUFR-code 002231/BoM)
 !     NVNUMB( 93)   I     RADAR RADIAL WIND
-
+!     NVNUMB( 94)   I     GHG1: CO2
+!     NVNUMB( 95)   I     GHG2: CH4
+!     NVNUMB( 96)   I     GHG3: N2O
 
 INTEGER(KIND=JPIM) :: NOVARIB  ,NVNUMAX
 INTEGER(KIND=JPIM) :: NVNUMB(JPMXVAR)

@@ -12,6 +12,8 @@ SUBROUTINE SUCUMF(KSMAX)
 !          MODIFICATIONS
 !          -------------
 !          P. Lopez, ECMWF (Oct 2007)  Put reading of NAMCUMF back in.
+!          R. Forbes, May 2008         Changed factor in RTAUMEL from 
+!                                      1.5 to 0.66
 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -114,7 +116,7 @@ RPRCON =1.4E-3_JPRB
 
 RCUCOV=0.05_JPRB
 RCPECONS=5.44E-4_JPRB/RG
-RTAUMEL=5._JPRB*3.6E3_JPRB*1.5_JPRB
+RTAUMEL=5._JPRB*3.6E3_JPRB*0.66_JPRB
 RHEBC=0.8_JPRB
 
 !     NEXT VALUE IS RELATIVE SATURATION IN DOWNDRAFRS
@@ -142,7 +144,6 @@ IF (KSMAX > 511) RTAU=600.0_JPRB
 !     WHERE RTAU (unitless) NOW ONLY REPRESENTS THE RESOLUTION DEPENDENT PART
 
 RTAU=1.0_JPRB+0.33_JPRB*RPLRADI*REAL(799)/REAL(KSMAX)
-!rtau=max(0.5_jprb,2.7_jprb-0.34*real(ksmax-159)/real(159))
 RTAU=MIN(3.0_JPRB,RTAU)
 
 !     LOGICAL SWITCHES

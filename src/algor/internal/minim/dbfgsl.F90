@@ -42,7 +42,7 @@ REAL(KIND=JPRB) :: Z_R
 REAL(KIND=JPRH) :: Z_S
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "dpseuclid.intfb.h"
+#include "dpseuclid.h"
 
 ! --- return if there is no pair (y,s) in ybar and sbar
 

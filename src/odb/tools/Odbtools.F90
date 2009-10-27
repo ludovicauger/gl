@@ -1,3 +1,4 @@
+!OPTION! -O nodarg
 PROGRAM odbtools
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -14,6 +15,7 @@ USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 !       (a) CCMA    -> ECMA update ("matchup", before Feedback)
 !       (d) ECMA    -> ECMA update (after "bufr2odb" also known as "mergeodb"-step)
 !
+! E. Sevault 18-May-2009 : SX9 compiler de-optimisation for safety reasons.
 !
 USE odb_module
 USE mpl_module

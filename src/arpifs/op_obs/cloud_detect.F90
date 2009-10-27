@@ -53,8 +53,8 @@ SUBROUTINE CLOUD_DETECT( &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT   
-USE ECSORT_MIX   , ONLY : KEYSORT
+USE YOMLUN    , ONLY : NULOUT   
+USE ECSORT_MIX, ONLY : KEYSORT
 
 USE YOMIASI, ONLY : S__Cloud_Detect_Setup, &
 &                   JP__Digital_Filter,    &
@@ -87,6 +87,8 @@ INTEGER(KIND=JPIM)              :: I__Num_Bands      ! # of bands
 INTEGER(KIND=JPIM)              :: I__NumFoundChans  ! # of useable chans
 INTEGER(KIND=JPIM)       :: I__BandNumber(K__NChans) ! Channel band indicator
 INTEGER(KIND=JPIM), ALLOCATABLE :: INDEX(:),IDCHAN(:),I__Cloud_Flag(:)
+INTEGER(KIND=JPIM)       :: I__WindowBounds(2)  ! Boundary of window
+INTEGER(KIND=JPIM)       :: I__Window_Chans(2)  ! Boundary of longwave window
 
 LOGICAL  :: LL__Do_CrossBand
 
@@ -115,8 +117,7 @@ I__Band_Size      => S__Cloud_Detect_Setup(K__SENSOR) % N__Band_Size
 I__Bands          => S__Cloud_Detect_Setup(K__SENSOR) % N__Bands
 I__Window_Width   => S__Cloud_Detect_Setup(K__SENSOR) % N__Window_Width
 I__BandToUse      => S__Cloud_Detect_Setup(K__SENSOR) % N__BandToUse
-LL__Do_CrossBand   =  S__Cloud_Detect_Setup(K__SENSOR) % L__Do_CrossBand
-
+LL__Do_CrossBand  =  S__Cloud_Detect_Setup(K__SENSOR) % L__Do_CrossBand
 
 ! Initialise
 K__CLOUD_FLAG(:)=1       ! intialise ALL channels to cloudy
@@ -124,6 +125,7 @@ K__CLOUD_FLAG(:)=1       ! intialise ALL channels to cloudy
 ! If using cross-band, set up an array indicating which channels correspond 
 ! to which bands in K__CHANID
 IF (LL__Do_CrossBand) THEN
+   I__BandNumber(:)=-1  ! Initialise     
    DO JBAND = 1, I__Num_Bands  
       DO I_K=1,K__NCHANS
          IF (ANY(I__BANDS(:,JBAND) == K__CHANID(I_K))) &
@@ -153,8 +155,13 @@ BAND_LOOP: DO JBAND = 1, I__Num_Bands         ! Loop over bands
   ALLOCATE (IDCHAN(I__Band_Size(JBAND)))
   IDCHAN(:)   = 1
 
+  I__WindowBounds(:)   = &
+&      S__Cloud_Detect_Setup(K__SENSOR) % N__Window_Bounds(JBand,:)
+
 !1.1 find channels within current band --------------------------------------
   I__NumFoundChans = 0
+  I__Window_Chans(:) = -1
+
   DO J=1,I__Band_Size(JBAND)
     DO I_K=1,K__NCHANS
       IF (K__CHANID(I_K) == I__BANDS(J,JBAND)) THEN
@@ -164,6 +171,10 @@ BAND_LOOP: DO JBAND = 1, I__Num_Bands         ! Loop over bands
         Z__LEVEL(I__NumFoundChans)=P__CHAN_LEVEL(I_K)
         INDEX(I__NumFoundChans)=I__NumFoundChans
         IDCHAN(I__NumFoundChans)=I_K
+        IF (K__CHANID(I_K) == I__WindowBounds(1)) &
+&             I__Window_Chans(1) = I__NumFoundChans
+        IF (K__CHANID(I_K) == I__WindowBounds(2)) &
+&             I__Window_Chans(2) = I__NumFoundChans
       ENDIF
     ENDDO
   ENDDO
@@ -213,6 +224,8 @@ BAND_LOOP: DO JBAND = 1, I__Num_Bands         ! Loop over bands
 &        Z__DBT(1:I__NumFoundChans), &
 &        INDEX(1:I__NumFoundChans),  &
 &        I__CHAN_HIGH,               &
+&        I__CHAN_LOW,                &
+&        I__Window_Chans,            &
 &        I__Window_Width(JBAND),     &
 &        I__Cloud_Flag,              &
 &        I__FirstCloudyChannel)  

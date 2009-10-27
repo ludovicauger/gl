@@ -1,3 +1,6 @@
+!OPTION! -O nodarg
+! E. Sevault 18-May-2009 : SX9 compiler de-optimisation for safety reasons.
+
 SUBROUTINE cODB_idistribute(s, slen, with, rc)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE odbmp, only : ODBMP_distribute

@@ -74,6 +74,13 @@ module L2BC_DataStructure
   !                             the JobOrder.Processing_Station field
   !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !      17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
+  !      29-May-2008 J. de Kloe adapted GetStatisticsL2BMieDS to fill the 
+  !                             field Num_Mie_Prof_Warm_Pulses
+  !      30-May-2008 J. de Kloe adapted GetStatisticsL2BRayleighDS to fill the 
+  !                             field Num_Rayleigh_Prof_Warm_Pulses
+  !      02-Jun-2008 J. de Kloe added a forgotten initialisation
+  !      01-Oct-2008 J. de Kloe make a string truncation explicit to prevent
+  !                             a warning from the gfortran compiler
   !
   !  #]
   !  #[ modules used
@@ -100,11 +107,14 @@ module L2BC_DataStructure
   USE L2B_PCD_ADS, only: L2B_PCD_ADS_type, Init_L2B_PCD_ADS, &
                          Delete_L2B_PCD_ADS, Print_L2B_PCD_ADS, &
                          AsciiWrite_L2B_PCD_ADS, &
-                         L1B_Mie_Meas_Screening_Type, &
-                         L1B_Mie_Bin_Contains_Surface, &
-                         L1B_Mie_Contains_Surface_DEM, &
-                         L1B_Mie_Bin_Below_Surface,    &
-                         L1B_Mie_Below_Surface_DEM
+                         L1B_Mie_Meas_Screening_Type,  L1B_Rayl_Meas_Screening_Type,  &
+                         L1B_Mie_Bin_Contains_Surface, L1B_Rayl_Bin_Contains_Surface, &
+                         L1B_Mie_Contains_Surface_DEM, L1B_Rayl_Contains_Surface_DEM, &
+                         L1B_Mie_Bin_Below_Surface,    L1B_Rayl_Bin_Below_Surface,    &
+                         L1B_Mie_Below_Surface_DEM,    L1B_Rayl_Below_Surface_DEM,    &
+                         SetFlags_Obs_Mie_Bin_QC,      SetFlags_Obs_Rayleigh_Bin_QC,  &
+                         GetFlag_Obs_Mie_Bin_QC,       GetFlag_Obs_Rayleigh_Bin_QC
+
   USE L2B_Mie_MDS, only: L2B_Mie_MDS_type, Init_L2B_Mie_MDS, &
                          Delete_L2B_Mie_MDS, Print_L2B_Mie_MDS, &
                          AsciiWrite_L2B_Mie_hlos_profile, &
@@ -1060,7 +1070,8 @@ contains
   end subroutine AsciiWrite_L2BC_hlos_Data
   !  #]
   !---------------------------------------------
-  subroutine GetStatisticsL2BMieDS(L2B,Num_L2B_BRCs,&
+  subroutine GetStatisticsL2BMieDS(L2B,&
+                          Num_L2B_BRCs,&
                           M_Mie0,&
                           Num_Valid_Mie_Profiles,        &
                           Num_Clear_Mie_Profiles,        &
@@ -1088,7 +1099,7 @@ contains
 
     ! local variables
     integer :: iBRC, Obs_Type, o, m, r, N_Meas
-    logical :: valid, ground_present 
+    logical :: valid, ground_present, warmup_pulses_used, flag_value
 
     TYPE(Mie_Profile_type),            pointer :: Mie_Profile
     TYPE(Meas_Map_Type),               pointer :: Map
@@ -1098,7 +1109,7 @@ contains
     ! init 
     error_flag = no_error
 
-    ! max nr of mie profiles present in any BRC in the L2B output
+    ! max nr of Mie profiles present in any BRC in the L2B output
     M_Mie0 = 0_IntAuc
 
     ! total nr of valid mie profiles in the L2B output
@@ -1111,8 +1122,7 @@ contains
     Num_Cloud_Mie_Profiles = 0_IntAus
 
     ! nr of mie profiles using warm-up pulses
-    ! NOTE: I need to add some WorkingData fields to determine this one
-    Num_Mie_Prof_Warm_Pulses = 0_IntAus ! todo
+    Num_Mie_Prof_Warm_Pulses = 0_IntAus
 
     ! nr of mie profiles in L2B output extending down to the surface
     Num_Profiles_Surface_Mie = 0_IntAus
@@ -1133,9 +1143,15 @@ contains
     ! and differs from what we are used to within the ADM-Aeolus project
     Num_Valid_Obs_L2B_Mie = 0_IntAus
 
-    ! loop over all BRC's and all observations per BRC
-    ! to determine nr of valid clear and cloud profiles
+    ! Loop over all BRC's and all observations per BRC
+    ! to determine nr of valid clear and cloud profiles.
+    ! This brc loop fills: 
+    !    Num_Clear_Mie_Profiles,   Num_Cloud_Mie_Profiles,
+    !    Num_Valid_Obs_L2B_Mie,    Num_Profiles_Surface_Mie,
+    !    Num_Mie_Prof_Warm_Pulses, M_Mie0
     BrcLoop: DO iBRC=1,Num_L2B_BRCs
+       !  #[
+
        MieAss: IF (associated(L2B(iBRC)%Mie_MDS)) THEN
           Map =>L2B(iBRC)%Mie_MDS%Map_of_L1B_Measurements_Used
           N_Meas = size(Map%Row)
@@ -1151,8 +1167,8 @@ contains
              end select
 
              ! now loop over the rangebins of this observation
-             ! and count howmany have a valid result
-             ! and datect which profiles extend down to the ground
+             ! and count how many have a valid result
+             ! and detect which profiles extend down to the ground
              ground_present = .false.
              DO r=1,N_range_gates
                 valid = Mie_Profile%Height_Bin(r)% Validity_Flag
@@ -1162,15 +1178,16 @@ contains
 
                 ! loop over the L1B bins used to construct this Obs.bin
                 GroundDetLoop: DO m=1,N_Meas
+                   !  #[
                    IF (Map%Row(m)%Bin(r)%Which_L2B_Obs .eq. o) then
-                      ! ok, this L1B bin was used, no see if it had
+                      ! ok, this L1B bin was used, so see if it had
                       ! ground in it
                       L1B_Mie_Meas_Scr => &
                            L2B(iBRC)%PCD_ADS%L1B_Input_Screening%Mie_Meas(m)
                       Bin_QC = L1B_Mie_Meas_Scr%Bin_Screening(r)%Bin_QC
                       ! WARNING: this will not always work as expected
                       ! We fill Bin_QC with the first problem encountered,
-                      ! so when scat-ratio is bas for example, no information
+                      ! so when scat-ratio is bad for example, no information
                       ! on ground detection is stored here.
                       ! TODO: We should define one of the flags in Bin_QC_Flags
                       ! to store the ground detection information:
@@ -1187,33 +1204,57 @@ contains
                          exit GroundDetLoop
                       end select
                    END IF
+                   !  #]
                 END DO GroundDetLoop
              END DO
              IF (ground_present) THEN
                 Num_Profiles_Surface_Mie = Num_Profiles_Surface_Mie + 1_IntAus
              END IF
+
+             ! check the PCD flag that holds the warmup_pulses_used info
+             ! this information is stored on bin level, so we have
+             ! to loop over the bins and collect the info
+             warmup_pulses_used = .false.
+
+             WarmupCheckBinLoop: DO r=1,N_range_gates
+                ! check to see if this bin of this obs has used warmup pulses
+                flag_value = GetFlag_Obs_Mie_Bin_QC(&
+                                 L2B(iBRC)%PCD_ADS%Mie_Processing_QC% &
+                                 Obs_Mie_QC(o)%Obs_Mie_Bin_QC(r), &
+                                 get_warmup_pulses_used=.true.)
+                if (flag_value) then
+                   warmup_pulses_used = .true.
+                   exit WarmupCheckBinLoop;
+                end if
+             END DO WarmupCheckBinLoop
+
+             if (warmup_pulses_used) then
+                Num_Mie_Prof_Warm_Pulses = Num_Mie_Prof_Warm_Pulses + 1_IntAus
+             end if
+
              !  #]
           END DO ObsLoop
-          MeasLoop: DO m=1,N_Meas
-             ! check if this L1B Meas was valid
-             L1B_Mie_Meas_Scr => &
-                  L2B(iBRC)%PCD_ADS%L1B_Input_Screening%Mie_Meas(m)
 
-             ! this checks whether the L2B processing lets this meas. pass
-             !IF (L1B_Mie_Meas_Scr%Meas_QC .eq. L1B_Mie_Meas_OK)
-
-             ! there seems to be no general flag to indicate that a L1B 
-             ! measurement was valid or not, so we have to scan all rangebins
-             ! and only if all of them are invalid the measurement itself
-             ! also will be invalid:
-             !   fields to check: Mie_Measurement_Invalid
-             !                    Mie_Peak_Invalid?????
-
-             ! not yet used
-             ! L1B_Mie_Meas_Scr%Meas_QC_Flags
-
-             ! check if the L2B processing did flag any of them as invalid
-          END DO MeasLoop
+          !MeasLoop: DO m=1,N_Meas
+          !   ! check if this L1B Meas was valid
+          !   L1B_Mie_Meas_Scr => &
+          !        L2B(iBRC)%PCD_ADS%L1B_Input_Screening%Mie_Meas(m)
+          !
+          !   ! this checks whether the L2B processing lets this meas. pass
+          !   !IF (L1B_Mie_Meas_Scr%Meas_QC .eq. L1B_Mie_Meas_OK)
+          !
+          !   ! there seems to be no general flag to indicate that a L1B 
+          !   ! measurement was valid or not, so we have to scan all rangebins
+          !   ! and only if all of them are invalid the measurement itself
+          !   ! also will be invalid:
+          !   !   fields to check: Mie_Measurement_Invalid
+          !   !                    Mie_Peak_Invalid?????
+          !
+          !   ! not yet used
+          !   ! L1B_Mie_Meas_Scr%Meas_QC_Flags
+          !
+          !   ! check if the L2B processing did flag any of them as invalid
+          !END DO MeasLoop
 
           ! WARNING: using maxval() on 
           ! (/(M_Mie0,L2B(iBRC)%Mie_MDS%N_Obs_Mie_Actual/))
@@ -1222,13 +1263,12 @@ contains
           ! use that construct if just calling max() is possible as well
           M_Mie0 = max(M_Mie0,L2B(iBRC)%Mie_MDS%N_Obs_Mie_Actual)
        END IF MieAss
+
+       !  #]
     END DO BrcLoop
     Num_Valid_Mie_Profiles = Num_Clear_Mie_Profiles + &
                              Num_Cloud_Mie_Profiles
         
-    ! This is just a filler for now. To do: replace by adequate value.
-    Num_Mie_Prof_Warm_Pulses      = 0
-
   end subroutine GetStatisticsL2BMieDS
     !  #]
   subroutine GetStatisticsL2BRayleighDS(L2B,Num_L2B_BRCs,&
@@ -1258,15 +1298,31 @@ contains
     integer,         intent(out) :: error_flag                    ! output
     
     ! local variables
-    integer :: iBRC, Obs_Type, o
+    integer :: iBRC, Obs_Type, o, m, r, N_Meas
+    logical :: valid, ground_present, warmup_pulses_used, flag_value
+
+    TYPE(Rayleigh_Profile_type),        pointer :: Rayleigh_Profile
+    TYPE(Meas_Map_Type),                pointer :: Map
+    TYPE(L1B_Rayl_Meas_Screening_Type), pointer :: L1B_Rayl_Meas_Scr
+    integer(IntAuc) :: Bin_QC
 
     ! init 
     error_flag = no_error
 
-    ! these lines replace the Update_L2B_Rayleigh_SummaryVars() routine
-    Num_Clear_Rayleigh_Profiles = 0_IntAus
-    Num_Cloud_Rayleigh_Profiles = 0_IntAus
+    ! max nr of Rayleigh profiles present in any BRC in the L2B output
     M_Rayleigh0                 = 0_IntAuc
+
+    ! nr of clear (no cloud) Rayleigh profiles in the L2B output
+    Num_Clear_Rayleigh_Profiles = 0_IntAus
+
+    ! nr of cloudy Rayleigh profiles in the L2B output
+    Num_Cloud_Rayleigh_Profiles = 0_IntAus
+
+    ! nr of Rayleigh profiles using warm-up pulses
+    Num_Rayleigh_Prof_Warm_Pulses = 0_IntAus
+
+    ! nr of Rayleigh profiles in L2B output extending down to the surface
+    Num_Profiles_Surface_Ray = 0_IntAus ! todo
 
     ! Note: profiles without any valid results will probably not be reported
     ! in the L2B product, so counting them in a do loop is not possible
@@ -1281,37 +1337,109 @@ contains
     ! I will look at this again after I determined the L1B statistics
     Num_Invalid_Meas_Bins_L2B_Ray = 0_IntAus
 
-    ! nr of mie profiles in L2B output extending down to the surface
-    Num_Profiles_Surface_Ray = 0_IntAus ! todo
-
     ! this should report the nr of valid rangebins in all valid profiles
     ! the name Num_Valid_Obs_Bins_L2B_Ray would be more descriptive for that
     Num_Valid_Obs_L2B_Ray = 0_IntAus
 
-    ! This is just a filler for now. To do: replace by adequate value.
-    DO iBRC=1,Num_L2B_BRCs
-       IF (associated(L2B(iBRC)%Rayleigh_MDS)) THEN
-          DO o=1,L2B(iBRC)%Rayleigh_MDS%N_Obs_Rayleigh_Actual
-             Obs_Type = L2B(iBRC)%Rayleigh_MDS%Rayleigh_Profile(o)%Obs_Type
+    ! Loop over all BRC's and all observations per BRC
+    ! to determine nr of valid clear and cloud profiles.
+    ! This brc loop fills: 
+    !    Num_Clear_Rayleigh_Profiles,   Num_Cloud_Rayleigh_Profiles,
+    !    Num_Valid_Obs_L2B_Ray,         Num_Profiles_Surface_Ray,
+    !    Num_Rayleigh_Prof_Warm_Pulses, M_Rayleigh0
+    BrcLoop: DO iBRC=1,Num_L2B_BRCs
+       !  #[
+       RaylAss: IF (associated(L2B(iBRC)%Rayleigh_MDS)) THEN
+          Map =>L2B(iBRC)%Rayleigh_MDS%Map_of_L1B_Measurements_Used
+          N_Meas = size(Map%Row)
+          ObsLoop: DO o=1,L2B(iBRC)%Rayleigh_MDS%N_Obs_Rayleigh_Actual
+             !  #[
+             Rayleigh_Profile => L2B(iBRC)%Rayleigh_MDS%Rayleigh_Profile(o)
+             Obs_Type = Rayleigh_Profile%Obs_Type
              select case (Obs_Type)
              case(Obs_Type_clear_returns)
-                Num_Clear_Rayleigh_Profiles = &
-                     Num_Clear_Rayleigh_Profiles + 1_IntAus
+                Num_Clear_Rayleigh_Profiles = Num_Clear_Rayleigh_Profiles + 1_IntAus
              case(Obs_Type_cloudy_returns)
-                Num_Cloud_Rayleigh_Profiles = &
-                     Num_Cloud_Rayleigh_Profiles + 1_IntAus
+                Num_Cloud_Rayleigh_Profiles = Num_Cloud_Rayleigh_Profiles + 1_IntAus
              end select
-          END DO
+
+             ! now loop over the rangebins of this observation
+             ! and count how many have a valid result
+             ! and detect which profiles extend down to the ground
+             ground_present = .false.
+             DO r=1,N_range_gates
+                valid = Rayleigh_Profile%Height_Bin(r)% Validity_Flag
+                IF (valid) THEN
+                   Num_Valid_Obs_L2B_Ray = Num_Valid_Obs_L2B_Ray + 1_IntAus
+                END IF
+
+                ! loop over the L1B bins used to construct this Obs.bin
+                GroundDetLoop: DO m=1,N_Meas
+                   !  #[
+                   IF (Map%Row(m)%Bin(r)%Which_L2B_Obs .eq. o) then
+                      ! ok, this L1B bin was used, so see if it had
+                      ! ground in it
+                      L1B_Rayl_Meas_Scr => &
+                           L2B(iBRC)%PCD_ADS%L1B_Input_Screening%Rayl_Meas(m)
+                      Bin_QC = L1B_Rayl_Meas_Scr%Bin_Screening(r)%Bin_QC
+                      ! WARNING: this will not always work as expected
+                      ! We fill Bin_QC with the first problem encountered,
+                      ! so when scat-ratio is bad for example, no information
+                      ! on ground detection is stored here.
+                      ! TODO: We should define one of the flags in Bin_QC_Flags
+                      ! to store the ground detection information:
+                      !L1B_Rayleigh_Meas_Scr%Bin_Screening(r)%Bin_QC_Flags
+! note that the working data is not suitable to store this information because
+! is is only kept for the duration of the processing of one BRC, while at
+! this point in the code we need the information for all processed BRC's
+                      select case (Bin_QC)
+                      case(L1B_Rayl_Bin_Contains_Surface, &
+                           L1B_Rayl_Contains_Surface_DEM, &
+                           L1B_Rayl_Bin_Below_Surface,    &
+                           L1B_Rayl_Below_Surface_DEM     )
+                         ground_present = .true.
+                         exit GroundDetLoop
+                      end select
+                   END IF
+                   !  #]
+                END DO GroundDetLoop
+
+             END DO
+             IF (ground_present) THEN
+                Num_Profiles_Surface_Ray = Num_Profiles_Surface_Ray + 1_IntAus
+             END IF
+
+             ! check the PCD flag that holds the warmup_pulses_used info
+             ! this information is stored on bin level, so we have
+             ! to loop over the bins and collect the info
+             warmup_pulses_used = .false.
+
+             WarmupCheckBinLoop: DO r=1,N_range_gates
+                ! check to see if this bin of this obs has used warmup pulses
+                flag_value = GetFlag_Obs_Rayleigh_Bin_QC(&
+                                 L2B(iBRC)%PCD_ADS%Rayleigh_Processing_QC% &
+                                 Obs_Rayleigh_QC(o)%Obs_Rayleigh_Bin_QC(r), &
+                                 get_warmup_pulses_used=.true.)
+                if (flag_value) then
+                   warmup_pulses_used = .true.
+                   exit WarmupCheckBinLoop;
+                end if
+             END DO WarmupCheckBinLoop
+
+             if (warmup_pulses_used) then
+                Num_Rayleigh_Prof_Warm_Pulses = Num_Rayleigh_Prof_Warm_Pulses + 1_IntAus
+             end if
+
+             !  #]
+          END DO ObsLoop
           M_Rayleigh0 = max(M_Rayleigh0,&
                             L2B(iBRC)%Rayleigh_MDS%N_Obs_Rayleigh_Actual)
-       END IF
-    END DO
+       END IF RaylAss
+       !  #]
+    END DO BrcLoop
     Num_Valid_Rayleigh_Profiles = Num_Clear_Rayleigh_Profiles + &
                                   Num_Cloud_Rayleigh_Profiles
   
-    ! This is just a filler for now. To do: replace by adequate value.
-    Num_Rayleigh_Prof_Warm_Pulses = 0
-
   end subroutine GetStatisticsL2BRayleighDS
     !  #]
   subroutine Fill_L2BC_FH(L2BC_Headers, FH_Default_Fields, &
@@ -1456,7 +1584,7 @@ contains
     ! Spare 1
 
     ! use the JobOrder.Processing_Station field as required by SPR 28
-    proc_center             = L2BP_Settings%System
+    proc_center             = L2BP_Settings%System(1:maxlen_Proc_Center)
     ! Proc_Time ! is filled using computer clock
     software_version_auxpar = MPH_Default_Fields%Software_Ver
     ! Spare 2
@@ -1616,6 +1744,38 @@ contains
     ELSE
        SPH_Descriptor = "AEOLUS_L2B_SPECIFIC_HEADER"
     END IF
+
+    ! some temporary debugging code, usefull to see which item is out of range!!!
+    ! (this may happen if wwe forget to initialise a variable)
+    !if (Num_Valid_Mie_Profiles        .gt. 65535) print *,"PROBLEM in: Num_Valid_Mie_Profiles"
+    !if (Num_Valid_Rayleigh_Profiles   .gt. 65535) print *,"PROBLEM in: Num_Valid_Rayleigh_Profiles"
+    !if (Num_Clear_Mie_Profiles        .gt. 65535) print *,"PROBLEM in: Num_Clear_Mie_Profiles"
+    !if (Num_Clear_Rayleigh_Profiles   .gt. 65535) print *,"PROBLEM in: Num_Clear_Rayleigh_Profiles"
+    !if (Num_Cloud_Mie_Profiles        .gt. 65535) print *,"PROBLEM in: Num_Cloud_Mie_Profiles"
+    !if (Num_Cloud_Rayleigh_Profiles   .gt. 65535) print *,"PROBLEM in: Num_Cloud_Rayleigh_Profiles"
+    !if (Num_Mie_Prof_Warm_Pulses      .gt. 65535) print *,"PROBLEM in: Num_Mie_Prof_Warm_Pulses"
+    !if (Num_Rayleigh_Prof_Warm_Pulses .gt. 65535) print *,"PROBLEM in: Num_Rayleigh_Prof_Warm_Pulses"
+    !if (Num_Profiles_Surface_Mie      .gt. 65535) print *,"PROBLEM in: Num_Profiles_Surface_Mie"
+    !if (Num_Profiles_Surface_Ray      .gt. 65535) print *,"PROBLEM in: Num_Profiles_Surface_Ray"
+    !if (Num_Valid_Obs_Prof_L1B_Mie    .gt. 65535) print *,"PROBLEM in: Num_Valid_Obs_Prof_L1B_Mie"
+    !if (Num_Valid_Obs_Prof_L1B_Ray    .gt. 65535) print *,"PROBLEM in: Num_Valid_Obs_Prof_L1B_Ray"
+    !if (Num_Valid_Meas_Prof_L1B_Mie   .gt. 65535) print *,"PROBLEM in: Num_Valid_Meas_Prof_L1B_Mie"
+    !if (Num_Valid_Meas_Prof_L1B_Ray   .gt. 65535) print *,"PROBLEM in: Num_Valid_Meas_Prof_L1B_Ray"
+    !if (Num_Valid_Obs_Bins_L1B_Mie    .gt. 65535) print *,"PROBLEM in: Num_Valid_Obs_Bins_L1B_Mie"
+    !if (Num_Valid_Obs_Bins_L1B_Ray    .gt. 65535) print *,"PROBLEM in: Num_Valid_Obs_Bins_L1B_Ray"
+    !if (Num_Valid_Meas_Bins_L1B_Mie   .gt. 65535) print *,"PROBLEM in: Num_Valid_Meas_Bins_L1B_Mie"
+    !if (Num_Valid_Meas_Bins_L1B_Ray   .gt. 65535) print *,"PROBLEM in: Num_Valid_Meas_Bins_L1B_Ray"
+    !if (Num_Invalid_Meas_Prof_L1B_Mie .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Prof_L1B_Mie"
+    !if (Num_Invalid_Meas_Prof_L1B_Ray .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Prof_L1B_Ray"
+    !if (Num_Invalid_Meas_Prof_L2B_Mie .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Prof_L2B_Mie"
+    !if (Num_Invalid_Meas_Prof_L2B_Ray .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Prof_L2B_Ray"
+    !if (Num_Invalid_Meas_Bins_L1B_Mie .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Bins_L1B_Mie"
+    !if (Num_Invalid_Meas_Bins_L1B_Ray .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Bins_L1B_Ray"
+    !if (Num_Invalid_Meas_Bins_L2B_Mie .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Bins_L2B_Mie"
+    !if (Num_Invalid_Meas_Bins_L2B_Ray .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Bins_L2B_Ray"
+    !if (Num_Valid_Obs_L2B_Mie         .gt. 65535) print *,"PROBLEM in: Num_Valid_Obs_L2B_Mie"
+    !if (Num_Valid_Obs_L2B_Ray         .gt. 65535) print *,"PROBLEM in: Num_Valid_Obs_L2B_Ray"
+
 
     ! there is just one call now for this fill function,
     ! so all optional inputs should be converted back now into

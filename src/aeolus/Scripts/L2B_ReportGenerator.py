@@ -70,6 +70,16 @@
 #                            added consistency check for TaskVersion
 #   26-Feb-2008 J. de Kloe   changed xmlns reference to point to the
 #                            Thinlayer Generic Interface Guidelines doc
+#   04-Dec-2008 J. de Kloe   added some workarounds to allow old File_Class
+#                            definitions for L2A usage only
+#   04-Dec-2008 J. de Kloe   added generation of L2C reports
+#   10-Dec-2008 J. de Kloe   added IFS_Mode option and change task name
+#                            of the L2B report generator from
+#                            IPF2B_REP_GEN to IPF2_REP_GEN in order to make
+#                            the task name identical for L2A, L2B and L2C stage
+#   28-Jan-2009 J. de Kloe   added explicit setting for dst flag in
+#                            DecodeStartStopDateTime to prevent trouble for
+#                            python 2.2 versions (as Finn has)
 #
 # General remark:
 #         the "#  #[" and "#  #]" marks are used by the folding feature of the
@@ -269,8 +279,12 @@ def PrintUsage():
     print "nr. of commandline arguments differs from what was expected"
     print "usage:"
     print "  "+ScriptName+" JobOrder.xml"
+    print "or on an IFS logfile:"
+    print "  "+ScriptName+" JobOrder.xml -IFS_Mode"
     print "or for manual testing:"
     print "  "+ScriptName+" -l LogFile"
+    print "or for manual testing on an IFS file:"
+    print "  "+ScriptName+" -l LogFile -IFS_Mode"
     #  #]
 def RaiseError(msg):
     #  #[
@@ -347,26 +361,68 @@ def DecodeStartStopDateTime(StartStopDateTimeStr):
         StopSecond  = StartStopDateTimeStr[29:31]
     else:
         # ok, this is the L2A/L1B datetime format
+
         StartMilliSeconds = StartStopDateTimeStr[15:18]
         Duration          = StartStopDateTimeStr[19:28]
         DateTimeFormat    = "%Y%m%dT%H%M%S"
         StartDateTimeString    = StartStopDateTimeStr[0:15]
         # convert the StartDateTime to pythons internal
         # date-time structure (tuple)
-        StartDateTimeTuple = time.strptime(StartDateTimeString,DateTimeFormat)
+        StartDateTimeTupleTmp = time.strptime(StartDateTimeString,
+                                              DateTimeFormat)
+
+        # NOTE: this one defaults to 0 (=no dst) for python 2.2,
+        # but to -1 (dst unknown) for python 2.4.
+        # This causes all trouble we have had with Finn's installation.
+        # Force it to be -1, and the system default will be used
+        # for both the mktime and localtime functions.
+        #print "StartDateTimeTupleTmp.dst_flag = ",StartDateTimeTupleTmp[8]
+
+        StartDateTimeTuple = (StartDateTimeTupleTmp[0],
+                              StartDateTimeTupleTmp[1],
+                              StartDateTimeTupleTmp[2],
+                              StartDateTimeTupleTmp[3],
+                              StartDateTimeTupleTmp[4],
+                              StartDateTimeTupleTmp[5],
+                              StartDateTimeTupleTmp[6],
+                              StartDateTimeTupleTmp[7],
+                              -1) # force dst flag for reproducability
+        
+        dst_flag = StartDateTimeTuple[8]
+        #print "StartDateTimeTuple.dst_flag = ",dst_flag
+
         # convert to seconds since the Epoch (in local time not gmt/utc!).
         StartDateTimeFloat = time.mktime(StartDateTimeTuple)
         # convert to a float in seconds
         DurationFloat     = float(Duration)*1.e-3
+
         # calculate Stop datetime
         StopDateTimeFloat = StartDateTimeFloat + DurationFloat
+
+        # apply the TZ correction
+        #StopDateTimeFloat = StopDateTimeFloat - TZ_Difference
+
         # round upwards to whole seconds, as agreed for the ValidityStop time
         StopDateTimeFloat = math.ceil(StopDateTimeFloat)
+
         # convert from seconds to pythons internal date-time structure (tuple)
         # again use localtime, since mktime() above did this also.
-        StopDateTimeTuple = time.localtime(StopDateTimeFloat)
+        StopDateTimeTupleTmp = time.localtime(StopDateTimeFloat)
+        #print "StopDateTimeTupleTmp.dst_flag = ",StopDateTimeTupleTmp[8]
+        StopDateTimeTuple = (StopDateTimeTupleTmp[0],
+                             StopDateTimeTupleTmp[1],
+                             StopDateTimeTupleTmp[2],
+                             StopDateTimeTupleTmp[3],
+                             StopDateTimeTupleTmp[4],
+                             StopDateTimeTupleTmp[5],
+                             StopDateTimeTupleTmp[6],
+                             StopDateTimeTupleTmp[7],
+                             dst_flag) # force dst flag for reproducability
+
         # convert to a string 
         StopDateTime      = time.strftime(DateTimeFormat,StopDateTimeTuple)
+        #print "StopDateTimeTuple.dst_flag = ",StopDateTimeTupleTmp[8]
+        
         StopYear    = StopDateTime[0:4]
         StopMonth   = StopDateTime[4:6]
         StopDay     = StopDateTime[6:8]
@@ -457,7 +513,7 @@ def ParseJobOrder(JobOrderFile):
                    "This file seems not to have proper xml formatting!")
     return xmldoc
     #  #]
-def JobOrderExtractConfSettings(xmldoc):
+def JobOrderExtractConfSettings(xmldoc,L2AorL2BorL2C):
     #  #[
     # there should be only one Ipf_Conf block in a JobOrder,
     # so no need for looping here
@@ -469,14 +525,28 @@ def JobOrderExtractConfSettings(xmldoc):
     JO_TestSwitch    = IpfConf.getElementsByTagName('Test')[0].firstChild.data
     JO_ProcStation   = IpfConf.getElementsByTagName('Processing_Station')[0].firstChild.data
 
-    return (JO_ProcessorName, JO_Version, JO_OrderType, JO_TestSwitch, JO_ProcStation)
+    # a few workarounds, to allow some old type FileClass settings for L2A
+    if (L2AorL2BorL2C == "L2A"):
+        Tmp_OrderType=JO_OrderType
+        if (Tmp_OrderType=='Systematic'):
+            JO_OrderType = "OPER"
+        elif (Tmp_OrderType=='Reprocess'):
+            JO_OrderType = "RPRO"
+        elif (Tmp_OrderType=='Backlog_process'):
+            JO_OrderType = "RPRO"
+
+    # a sanity check
+    if (len(JO_OrderType) <> 4):
+            RaiseError("OrderType is wrong: "+OrderType)
+
+    return (JO_ProcessorName, JO_Version, JO_OrderType,
+            JO_TestSwitch, JO_ProcStation)
     #  #]
 def JobOrderExtract(xmldoc):
     #  #[
-    InputDir  = "[undefined]"
-    OutputDir = "[undefined]"
-    L2AorL2B  = "[undefined]"
-    LogFile   = "[undefined]"
+    InputDir       = "[undefined]"
+    OutputDir      = "[undefined]"
+    LogFile        = "[undefined]"
     ProductReportFileType     = "[undefined]"
     ProductReportFileName     = "[undefined]"
     ProductReportFileNameType = "[undefined]"
@@ -486,12 +556,9 @@ def JobOrderExtract(xmldoc):
         TaskName = Proc.getElementsByTagName('Task_Name')[0].firstChild.data
         TaskVersion = Proc.getElementsByTagName('Task_Version')[0].firstChild.data
 
-        if (TaskName=='IPF2_REP_GEN'):  L2AorL2B = "L2A"
-        if (TaskName=='IPF2B_REP_GEN'): L2AorL2B = "L2B"
-
         # extract the name of the ProductDir and ListDir 
         # and the LogFile, ProductReportFileName, ProductReportFileNameType
-        if ((TaskName=='IPF2_REP_GEN') | (TaskName=='IPF2B_REP_GEN')):
+        if (TaskName=='IPF2_REP_GEN'):
             #  #[ check the task version number
             if (TaskVersion != ScriptVersion):
                 print "WARNING: RepGen ScriptVersion is not equal to TaskVersion"
@@ -523,7 +590,8 @@ def JobOrderExtract(xmldoc):
                 FileType = Output.getElementsByTagName('File_Type')[0].firstChild.data
                 if ((FileType == "ALD_REP_2A") |
                     (FileType == "RP_PRO_2A")  |
-                    (FileType == "ALD_REP_2B")  ):
+                    (FileType == "ALD_REP_2B") |
+                    (FileType == "ALD_REP_2C")  ):
                     FileNameType = Output.\
                                    getElementsByTagName('File_Name_Type')[0].\
                                    firstChild.data
@@ -558,7 +626,8 @@ def JobOrderExtract(xmldoc):
                 FileType = Output.getElementsByTagName('File_Type')[0].firstChild.data
                 if ((FileType == "ALD_REP_2A") |
                     (FileType == "RP_PRO_2A")  |
-                    (FileType == "ALD_REP_2B")  ):
+                    (FileType == "ALD_REP_2B") |
+                    (FileType == "ALD_REP_2C")  ):
                     ProductReportFileType = FileType
                     ProductReportFileNameType = \
                         Output.getElementsByTagName('File_Name_Type')[0].\
@@ -581,7 +650,7 @@ def JobOrderExtract(xmldoc):
                    "not properly defined in the JobOrder file. \n"+\
                    "InputDir =["+InputDir +"]\n"+\
                    "OutputDir=["+OutputDir+"]\n"+\
-                   "for one of the tasks 'IPF2_L1B_L2A' or 'IPF2B_REP_GEN'\n"+\
+                   "for one of the tasks 'IPF2_L1B_L2A' or 'IPF2_REP_GEN'\n"+\
                    "Something seems wrong in this JobOrder file, please fix it ...")
 
     if (os.path.abspath(InputDir) != os.path.abspath(OutputDir)):
@@ -592,8 +661,9 @@ def JobOrderExtract(xmldoc):
                    "Something seems wrong in this JobOrder file, please fix it ...")
 
     if (ProductReportFileName == "[undefined]"):
-        RaiseError("no task named IPF2B_REP_GEN or IPF2_REP_GEN found\n"+\
-                   "with an outputfile type of ALD_REP_2A or RP_PRO_2A or ALD_REP_2B\n"+\
+        RaiseError("no task named IPF2_REP_GEN found\n"+\
+                   "with an outputfile type of ALD_REP_2A or RP_PRO_2A or\n"+\
+                   "ALD_REP_2B or ALD_REP_2C\n"+\
                    "Something seems wrong in this JobOrder file, please fix it ...")
 
     #  #]
@@ -604,8 +674,77 @@ def JobOrderExtract(xmldoc):
     ProductDir = OutputDir
     ListDir    = ProductDir
 
-    return (ProductDir,ListDir,LogFile,L2AorL2B,
+    return (ProductDir,ListDir,LogFile,
             ProductReportFileType,ProductReportFileName,ProductReportFileNameType)
+    #  #]
+def ExtractReportType(ProductListFileName):
+    #  #[
+    # init
+    L2AorL2BorL2C         = "[undefined]"
+    L2AorL2BorL2C_product = "[undefined]"
+    
+    # some constants
+    FileType_L2A     = "ALD_U_N_2A"
+    FileType_L2B     = "ALD_U_N_2B"
+    FileType_L2C     = "ALD_U_N_2C"
+
+    # determine what type of report to create
+    # based on the name of this script.
+    # Possible names are:
+    #     L2A_ReportGenerator.py
+    #     L2B_ReportGenerator.py
+    #     L2C_ReportGenerator.py
+    
+    ScriptPathAndName = sys.argv[0]
+    (ScriptPath,ScriptName) = os.path.split(ScriptPathAndName)
+
+    if   (ScriptName == "L2A_ReportGenerator.py"):
+        L2AorL2BorL2C = "L2A"
+    elif (ScriptName == "L2B_ReportGenerator.py"):
+        L2AorL2BorL2C = "L2B"
+    elif (ScriptName == "L2C_ReportGenerator.py"):
+        L2AorL2BorL2C = "L2C"
+    else:
+        RaiseError("Illegal name for the report generator!!!! "+\
+                   "Allowed names are L2A_ReportGenerator.py, L2B_ReportGenerator.py "+\
+                   "or L2C_ReportGenerator.py; please rename your script copy or "+\
+                   "symbolic name to one of these names before using it...")
+
+    if (os.path.exists(ProductListFileName)):
+        #  #[
+        # try to read the ProductListFile to extract whether an
+        # L2A or L2B or L2C product is listed
+        for line in file(ProductListFileName):
+            #  #[ try L2A file type
+            pos = line.find(FileType_L2A)
+            if (pos != -1):
+                L2AorL2BorL2C_product = "L2A"
+            #  #]
+            #  #[ try L2B file type
+            pos = line.find(FileType_L2B)
+            if (pos != -1):
+                L2AorL2BorL2C_product = "L2B"
+            #  #]
+            #  #[ try L2C file type
+            # see remarks for L2B file type
+            pos = line.find(FileType_L2C)
+            if (pos != -1):
+                L2AorL2BorL2C_product = "L2C"
+            #  #]
+        #  #]
+
+    if (L2AorL2BorL2C_product == "[undefined]"):
+        print "WARNING: this list file: "+ProductListFileName
+        print "WARNING: did not contain any "+L2AorL2BorL2C+" product filenames !!!"
+        print "WARNING: probably something is wrong with your processor !!!"
+
+    if (L2AorL2BorL2C_product != L2AorL2BorL2C):
+        print "WARNING: this list file: "+ProductListFileName
+        print "WARNING: contains "+L2AorL2BorL2C_product+" product filenames !!!"
+        print "WARNING: but your report generator was renamed/linked to: "+ScriptName
+        print "WARNING: are you sure this is the way you wish to use this script???"
+
+    return L2AorL2BorL2C
     #  #]
 def ExtractProductDateTimes(ProductListFileName):
     #  #[
@@ -618,6 +757,7 @@ def ExtractProductDateTimes(ProductListFileName):
     # some constants
     FileType_L2A     = "ALD_U_N_2A"
     FileType_L2B     = "ALD_U_N_2B"
+    FileType_L2C     = "ALD_U_N_2C"
 
     # initialisations
     Product1DateTime = "[undefined]"
@@ -633,6 +773,22 @@ def ExtractProductDateTimes(ProductListFileName):
         # (see email 05-04-07 15:33 by Christophe)
         for line in file(ProductListFileName):
             #print "line = ["+line+"]"
+            #  #[ try L2A file type
+            pos = line.find(FileType_L2A)
+            if (pos != -1):
+                #print "string contains "+FileType_L2A+"..."
+                # expected filename format:
+                # AE_OPER_ALD_U_N_2A_20071010T080005036_005376000_000123_0001.HDR
+                # 012345678901234567890123456789012345678901234567890123456789
+                # 0         1         2         3         4         5
+                #print line[19:47]
+                # see remark on multiple files for L2B
+                # (does this also apply for L2A?)
+                if (Product1DateTime == "[undefined]"):
+                    Product1DateTime = line[19:47]
+                Product2DateTime = line[19:47]
+            #  #]
+            #  #[ try L2B file type
             pos = line.find(FileType_L2B)
             if (pos != -1):
                 #print "string contains "+FileType_L2B+"..."
@@ -654,19 +810,16 @@ def ExtractProductDateTimes(ProductListFileName):
                 if (Product1DateTime == "[undefined]"):
                     Product1DateTime = line[19:50]
                 Product2DateTime = line[19:50]
-            pos = line.find(FileType_L2A)
+            #  #]
+            #  #[ try L2C file type
+            # see remarks for L2B file type
+            pos = line.find(FileType_L2C)
             if (pos != -1):
-                #print "string contains "+FileType_L2A+"..."
-                # expected filename format:
-                # AE_OPER_ALD_U_N_2A_20071010T080005036_005376000_000123_0001.HDR
-                # 012345678901234567890123456789012345678901234567890123456789
-                # 0         1         2         3         4         5
-                #print line[19:47]
-                # see remark on multiple files for L2B
-                # (does this also apply for L2A?)
+                #print "string contains "+FileType_L2C+"..."
                 if (Product1DateTime == "[undefined]"):
-                    Product1DateTime = line[19:47]
-                Product2DateTime = line[19:47]
+                    Product1DateTime = line[19:50]
+                Product2DateTime = line[19:50]
+            #  #]
         #  #]
     if (Product1DateTime != "[undefined]"):
         #  #[
@@ -682,7 +835,6 @@ def ExtractProductDateTimes(ProductListFileName):
         #  #]
 
     return (StartDateTime, StopDateTime)
-
     #  #]
 def ConstructProductReportFileName(StartDateTime, StopDateTime,CurrentDateTime,
                                    FileClass,ProductReportFileType):
@@ -793,9 +945,10 @@ def WriteToXmlFile(node, file_object, indent="  "):
 # and I'll keep a separate version number for this RepGen script for now
 # Note that the Task_Version in the JobOrder file should correspond to this
 # version number, otherwise a warning will be issued
-ScriptVersion = "00.34" # only used in case the script is run without JobOrder
+ScriptVersion = "00.35" # CheckVersionTag [please leave this tag here]
 FileClass     = "TEST"  # only used in case the script is run without JobOrder
-L2AorL2B      = "L2B"   # only used in case the script is run without JobOrder
+L2AorL2BorL2C = "L2B"   # only used in case the script is run without JobOrder
+IFS_Mode      = False
 
 # some initilisations
 JobOrderFile          = "[undefined]"
@@ -815,11 +968,11 @@ StopDateTime  = GetUndefinedDateTime()
 nameSpace = "http://www.esa.int/schemas/ae/Product_Report_02.20"
 
 # some JobOrder (JO) items that we need
-JO_ProcessorName      = "[undefined]"
-JO_Version            = "[undefined]"
-JO_OrderType          = "[undefined]"
-JO_TestSwitch         = "[undefined]"
-JO_ProcStation        = "[undefined]"
+JO_ProcessorName      = "[undefined]" # <IPF_Conf><Processor_Name>
+JO_Version            = "[undefined]" # <IPF_Conf><Version>
+JO_OrderType          = "[undefined]" # <IPF_Conf><OrderType>
+JO_TestSwitch         = "[undefined]" # <IPF_Conf><Test>
+JO_ProcStation        = "[undefined]" # <IPF_Conf><Processing_Station>
 
 # get the current gmt date-time value
 CurrentDateTime = GetCurrentDateTime()
@@ -854,20 +1007,38 @@ $                    # end of the line
 
 #  #]
 #  #[ commandline handling
-if ( (len(sys.argv) != 2) and (len(sys.argv) != 3)):
+num_args   = len(sys.argv)
+if ( (num_args< 2) or (num_args > 4)    ):
     PrintUsage()
     os._exit(1)
 
-if (len(sys.argv) == 2):
-    UseJobOrder  = True
-    JobOrderFile = sys.argv[1]
+first_arg  = sys.argv[1]
 
-if (len(sys.argv) == 3):
-    if (sys.argv[1] != '-l'):
+if (first_arg != '-l'):
+    UseJobOrder  = True
+    JobOrderFile = first_arg
+    if (num_args > 2):
+        second_arg = sys.argv[2]
+        if (second_arg == "-IFS_Mode"):
+            IFS_Mode = True
+        else:
+            PrintUsage()
+            os._exit(1)
+else:
+    if (num_args > 2):
+        second_arg = sys.argv[2]
+        UseJobOrder = False
+        LogFile     = second_arg
+        if (num_args > 3):
+            third_arg = sys.argv[3]
+            if (third_arg == "-IFS_Mode"):
+                IFS_Mode = True
+            else:
+                PrintUsage()
+                os._exit(1)
+    else:
         PrintUsage()
         os._exit(1)
-    UseJobOrder   = False
-    LogFile = sys.argv[2] 
 #  #]
 
 if (UseJobOrder):
@@ -878,29 +1049,37 @@ if (UseJobOrder):
     # parse the xml
     xmldoc = ParseJobOrder(JobOrderFile)
 
-    (JO_ProcessorName,
-     JO_Version, 
-     JO_OrderType,
-     JO_TestSwitch,
-     JO_ProcStation) = JobOrderExtractConfSettings(xmldoc)
-    
-
-    if (JO_TestSwitch.lower() == "true"):
-        FileClass = "TEST"
-    else:
-        FileClass = JO_OrderType.upper()
-
     # remark: the ProductReportFileName field in the Output block of the
     # report generator should actually contain the specification of the
     # output directory where the product report should be written.
     # This setting is returned in ProductDir.
     # Therefore the result is stored in the dummy variable
     # DummyProductReportFileName is not used at the moment
-    (ProductDir,ListDir,LogFile,L2AorL2B,
+    (ProductDir,ListDir,LogFile,
      ProductReportFileType,DummyProductReportFileName,
      ProductReportFileNameType) = JobOrderExtract(xmldoc)
 
-    if (L2AorL2B == "L2A"):
+    # this one is constructed using the name of the JobOrder file,
+    # even though it is given in the L2A JobOrder file
+    # (it should be removed there I think, JK)
+    ProductListFileName = os.path.join(ListDir,
+                                       JobOrderFilenameCenterpart+".LIST")    
+
+    # find out what type of product report we have to make
+    L2AorL2BorL2C = ExtractReportType(ProductListFileName)
+
+    (JO_ProcessorName,
+     JO_Version, 
+     JO_OrderType,
+     JO_TestSwitch,
+     JO_ProcStation) = JobOrderExtractConfSettings(xmldoc,L2AorL2BorL2C)
+    
+    if (JO_TestSwitch.lower() == "true"):
+        FileClass = "TEST"
+    else:
+        FileClass = JO_OrderType.upper()
+
+    if (L2AorL2BorL2C == "L2A"):
         # construct the name of the LogFile since it is not (yet)
         # present in the L2A JobOrder file
         # (it should be added there I think, JK)
@@ -912,12 +1091,6 @@ if (UseJobOrder):
                    JobOrderFile+"\n"+
                    "Something seems wrong in this JobOrder file, "+\
                    "please fix it ...")
-
-    # this one is constructed using the name of the JobOrder file,
-    # even though it is given in the L2A JobOrder file
-    # (it should be removed there I think, JK)
-    ProductListFileName = os.path.join(ListDir,
-                                       JobOrderFilenameCenterpart+".LIST")    
 
     (StartDateTime, StopDateTime) = \
                     ExtractProductDateTimes(ProductListFileName)
@@ -945,6 +1118,7 @@ else:
     #  #]
 
 #  #[ set ProductReportFileBaseName and ProductListFileName
+
 (PRpath,PRname) = os.path.split(ProductReportFileName)
 (ProductReportFileBaseName,PRextension) = os.path.splitext(PRname)
 
@@ -955,10 +1129,11 @@ print "ListDir                   = ",ListDir
 print "ProductListFileName       = ",ProductListFileName
 print "ProductReportFileName     = ",ProductReportFileName
 print "ProductReportFileBaseName = ",ProductReportFileBaseName
-print "L2AorL2B                  = ",L2AorL2B
+print "L2AorL2BorL2C             = ",L2AorL2BorL2C
 
 # do some sanity tests on the input file (existence, read permission etc.)
 CheckInputFile(LogFile,"logfile")
+
 #  #]
 #  #[ start a new xml document for the output xml file
 if (use_xml_dom_ext):
@@ -992,6 +1167,7 @@ FHmission         = doc.createElement("Mission")
 FHfileClass       = doc.createElement("File_Class")
 FHfileType        = doc.createElement("File_Type")
 FHvalidityPeriod  = doc.createElement("Validity_Period")
+FHfileVersion     = doc.createElement("File_Version")
 FHsource          = doc.createElement("Source")
 
 # append the Fixed Header items
@@ -1002,13 +1178,14 @@ Fixedheader.appendChild(FHmission)
 Fixedheader.appendChild(FHfileClass)
 Fixedheader.appendChild(FHfileType)
 Fixedheader.appendChild(FHvalidityPeriod)
+Fixedheader.appendChild(FHfileVersion)
 Fixedheader.appendChild(FHsource)
 
 # fill the Fixed Header items
 ScriptPathAndName = sys.argv[0]
 (ScriptPath,ScriptName) = os.path.split(ScriptPathAndName)
 
-FHfileDescriptionValue   = L2AorL2B+" Product Report"
+FHfileDescriptionValue   = L2AorL2BorL2C+" Product Report"
 FHnotesValue             = "This product report was generated by the script: "+\
                            ScriptName+", version nr: "+ScriptVersion
 DefaultFHmission         = "Aeolus"
@@ -1047,6 +1224,10 @@ else:
 ValidityStart.appendChild(doc.createTextNode(ValidityStartString))
 ValidityStop.appendChild(doc.createTextNode(ValidityStopString))
 
+# fill the file version
+ProductReportFileVersion = "0001"
+FHfileVersion.appendChild(doc.createTextNode(ProductReportFileVersion))
+
 # define the Source items
 SourceSystem         = doc.createElement("System")
 SourceCreator        = doc.createElement("Creator")
@@ -1061,14 +1242,7 @@ FHsource.appendChild(SourceCreationDate)
 
 # fill the Source items
 SourceSystemValue  = JO_ProcStation
-# remark: the TaskName is currently different for l2A and L2B
-# todo: make them equal
-if   (L2AorL2B=="L2A"):
-    TaskName = "IPF2_REP_GEN"
-elif (L2AorL2B=="L2B"):
-    TaskName = "IPF2B_REP_GEN"
-else:
-    RaiseError("L2AorL2B switch seems not properly set. ")
+TaskName = "IPF2_REP_GEN"
     
 SourceCreatorValue        = JO_ProcessorName+"/"+TaskName
 if (JO_Version=="[undefined]"):
@@ -1110,8 +1284,17 @@ n_ok     = 0
 n_not_ok = 0
 for line in file(LogFile):
     #  #[ parse the log file and convert to xml
-
-    result = LogPattern.match(line)
+    if (IFS_Mode):
+        # the IFS logfiles are exceptional, since the IFS system prepends
+        # a string like "  13:" before the actual processor output. We need
+        # to remove that string first before interpreting the lines
+        colon_pos = line.find(':')
+        first_part  = line[:colon_pos]
+        second_part = line[colon_pos+1:]
+        result = LogPattern.match(second_part)
+    else:
+        result = LogPattern.match(line)
+        
     if (result):
         n_ok+=1
         #print "n_ok = ",n_ok
@@ -1123,6 +1306,13 @@ for line in file(LogFile):
         ProcID      = result.groups()[4]
         MsgType     = result.groups()[5]
         LogText     = result.groups()[6]
+
+        if (IFS_Mode):
+            # another exception for IFS:
+            # the number before the colon represents the processor/node on which the
+            # processor ran, and we would like to export this information to the
+            # report file as well, therefore it is added to the NodeName string
+            NodeName = NodeName+"_"+first_part.lstrip()
         
         Message = ConstructMessage(doc,DateTime,NodeName,ProcName,ProcVersion,
                                    ProcID,MsgType,LogText)
@@ -1161,14 +1351,14 @@ file_object = open(ProductReportFileName, "w")
 line_count=0
 for line in file(ProductReportFileName+".temp2"):
     line_count=line_count+1
-    if (line_count <= 28):
+    if (line_count <= 29):
         file_object.write(line)
 for line in file(ProductReportFileName+".temp1"):
     file_object.write("        "+line)
 line_count=0
 for line in file(ProductReportFileName+".temp2"):
     line_count=line_count+1
-    if (line_count > 28):
+    if (line_count > 29):
         file_object.write(line)
 file_object.close()
 

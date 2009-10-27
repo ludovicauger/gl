@@ -1,4 +1,4 @@
-SUBROUTINE DIGFILAD(KSTEP, KDIGLST, PSPA3, PSPA2, PSPA1, LDIAB)
+SUBROUTINE DIGFILAD(KSTEP, KDIGLST, KSUB, PSPA3, PSPA2, PSPA1, LDIAB)
 
 !     PURPOSE
 !     -------
@@ -12,15 +12,15 @@ SUBROUTINE DIGFILAD(KSTEP, KDIGLST, PSPA3, PSPA2, PSPA1, LDIAB)
 !     ------------------
 !        KSTEP: actual timestep
 !        KDIGLST: number of integration steps in one direction
-!        PDSPA3...: QNORM *B_n
-!        LDIAB: .TRUE. (kept
+!        KSUB:
+!        PSPA3...: QNORM *B_n
+!        LDIAB: .TRUE. (kept)
 
 !     IMPLICIT ARGUMENTS : none
 !     ------------------
 
 !     EXTERNALS:
 !     ----------
-!        ADD2SPA3
 
 !     REFERENCE
 !     ---------
@@ -35,18 +35,18 @@ SUBROUTINE DIGFILAD(KSTEP, KDIGLST, PSPA3, PSPA2, PSPA1, LDIAB)
 !         Original: 1999-01-12
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P. Termonia : 15-Dec-2008 modifs for SSDFI + cleanings
+!        Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
-USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,HWF0     ,HWFA0
-USE YOMVAR   , ONLY : LUSEJCDFI
 USE YOMCT0   , ONLY : LELAM
+USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
+USE YOMDFI   , ONLY : NSTDFI   ,HWOPF    ,HWOPFA   ,HWF0     ,HWFA0
+USE YOMVAR   , ONLY : LJCDFI
+USE YOMJCDFI , ONLY : RACCSPA3, RACCSPA2, RACCSPA1
 USE YOMMP    , ONLY : MYSETV   ,NBSETSP
-USE YOMSP    , ONLY : SPA3, SPA2, SPA1
 
 !     ------------------------------------------------------------------
 
@@ -54,84 +54,76 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIGLST 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPA3(NFLSUR,NSPEC2,NS3D) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPA2(NSPEC2,NFD2D) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPA1(NFLEVL,2) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSUB
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3(NFLSUR,NSPEC2,NS3D) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA2(NSPEC2,NFD2D) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA1(NFLEVL,2)
 LOGICAL           ,INTENT(IN)    :: LDIAB 
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZH(NSPEC2), ZHAV, ZONE
+REAL(KIND=JPRB) :: ZH(NSPEC2), ZHAV
 INTEGER(KIND=JPIM) :: JK, JF, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DIGFILAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-IF(.NOT.LUSEJCDFI) THEN
+CALL GSTATS(1898,0)
 
-  WRITE(NULOUT,*)' DFI used only for diagnostic purpose',KSTEP &
-   & ,' KDIGLST = ', KDIGLST  
+IF (KSUB>SIZE(RACCSPA3,4).OR.KSTEP>KDIGLST) CALL ABOR1('DIGFILAD: Index error')
 
+!     Actual value of filter weights
+
+IF (LDIAB) THEN
+  ZH(1:NSPEC2)=HWOPF(1:NSPEC2,KDIGLST+1-KSTEP)
+  ZHAV=HWF0(KDIGLST+1-KSTEP)
 ELSE
-
-  !     Actual value of filter weights
-
-  IF(KSTEP > KDIGLST) THEN
-    ZH(1:NSPEC2) = 0.0_JPRB
-    ZHAV = 0.0_JPRB
-  ELSE
-    IF (LDIAB) THEN
-      ZH(1:NSPEC2) = - HWOPF(1:NSPEC2,KDIGLST+1-KSTEP)
-      ZHAV = - HWF0(KDIGLST+1-KSTEP)
-    ELSE
-      ZH(1:NSPEC2) = - HWOPFA(1:NSPEC2,KDIGLST+1-KSTEP)
-      ZHAV = - HWFA0(KDIGLST+1-KSTEP)
-    ENDIF
-  ENDIF
-  IF(KSTEP == KDIGLST/2) THEN
-    DO J=1,NSPEC2
-      ZH(J) = 1.0_JPRB + ZH(J)
-    ENDDO
-    ZHAV = 1.0_JPRB + ZHAV
-  ENDIF
-  !WRITE(NULOUT,*)' DIGFILAD- No. Time Step: ',KSTEP,' KDIGLST = '&
-  !     &, KDIGLST,' Weight = ',ZH
-
-  !     Add the contribution to SPA3 and SPA2
-
-  ZONE = 1.0_JPRB
-
-  IF (LELAM) THEN
-    DO JK=1,NFLEVL
-      SPA1(JK,1) = ZONE*SPA1(JK,1)+ ZHAV*PSPA1(JK,1)
-      SPA1(JK,2) = ZONE*SPA1(JK,2)+ ZHAV*PSPA1(JK,2)
-    ENDDO
-  ENDIF
-
-  IF (MYSETV  ==  NBSETSP) THEN
-    DO JF=1,NFD2D
-      DO J=1,NSPEC2
-        SPA2(J,JF) = ZONE*SPA2(J,JF)+ ZH(J)*PSPA2(J,JF)
-      ENDDO
-    ENDDO
-  ENDIF
-
-  CALL GSTATS(1898,0)
-  !cjfe pb omp...
-  DO JF=1,NS3D
-  !cjfe!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J,JK)
-    DO J=1,NSPEC2
-      DO JK=1,NFLEVL
-        SPA3(JK,J,JF) = ZONE*SPA3(JK,J,JF)+ ZH(J)*PSPA3(JK,J,JF)
-      ENDDO
-    ENDDO
-  !cjfe!$OMP END PARALLEL DO
-  ENDDO
-  CALL GSTATS(1898,1)
-
+  ZH(1:NSPEC2)=HWOPFA(1:NSPEC2,KDIGLST+1-KSTEP)
+  ZHAV=HWFA0(KDIGLST+1-KSTEP)
 ENDIF
+IF (LJCDFI.AND.KSTEP==NSTDFI) THEN
+  ! ky: valid at least for non-scale dependent DFI (constant ZH).
+  !     I don't know what to put there for scale dependent DFI.
+  DO J=1,NSPEC2
+    ZH(J)=ZH(J)-1.0_JPRB
+  ENDDO
+  ZHAV=ZHAV-1.0_JPRB
+ENDIF
+
+!     Add the contribution to SPA3 and SPA2
+
+IF (LELAM) THEN
+  DO JK=1,NFLEVL
+    PSPA1(JK,1)=PSPA1(JK,1)+ZHAV*RACCSPA1(JK,1)
+    PSPA1(JK,2)=PSPA1(JK,2)+ZHAV*RACCSPA1(JK,2)
+  ENDDO
+ENDIF
+
+IF (MYSETV  ==  NBSETSP) THEN
+  DO JF=1,NFD2D
+    DO J=1,NSPEC2
+      PSPA2(J,JF)=PSPA2(J,JF)+ZH(J)*RACCSPA2(J,JF,KSUB)
+    ENDDO
+  ENDDO
+ENDIF
+
+!cjfe pb omp...
+DO JF=1,NS3D
+!cjfe!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J,JK)
+  DO J=1,NSPEC2
+    DO JK=1,NFLEVL
+      PSPA3(JK,J,JF)=PSPA3(JK,J,JF)+ZH(J)*RACCSPA3(JK,J,JF,KSUB)
+    ENDDO
+  ENDDO
+!cjfe!$OMP END PARALLEL DO
+ENDDO
+CALL GSTATS(1898,1)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DIGFILAD',1,ZHOOK_HANDLE)

@@ -1,0 +1,1 @@
+../ddl/smon_mwimg_allsky.sql

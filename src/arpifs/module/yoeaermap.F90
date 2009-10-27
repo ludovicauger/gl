@@ -12,7 +12,7 @@ SAVE
 
 INTEGER(KIND=JPIM) :: NAERMAP
 
-REAL(KIND=JPRB)    :: RDDUAER(30)
+REAL(KIND=JPRB)    :: RDDUAER(0:35)
 
 REAL(KIND=JPRB),ALLOCATABLE :: RAERMAP(:,:,:)
 !     ------------------------------------------------------------------

@@ -105,13 +105,13 @@ DO JA = 1,KABS
   DO JL = KIDIA,KFDIA
     ZU (JL) = PU (JL,JA)
     ZU5(JL) = PU5(JL,JA)
-    ZR1 (JL) = ZU(JL)                   *( 1*APAD(KNU,IA,2) +&
+    ZR1 (JL) = ZU(JL)                   *( APAD(KNU,IA,2) +&
      & ZU5(JL)&
      & * ( 2*APAD(KNU,IA,3) + ZU5(JL)*( 3*APAD(KNU,IA,4) + ZU5(JL)&
      & * ( 4*APAD(KNU,IA,5) + ZU5(JL)*( 5*APAD(KNU,IA,6) + ZU5(JL)&
      & * ( 6*APAD(KNU,IA,7) ))))))  
 
-    ZR2 (JL) = ZU(JL)                   *( 1*BPAD(KNU,IA,2) +&
+    ZR2 (JL) = ZU(JL)                   *( BPAD(KNU,IA,2) +&
      & ZU5(JL)&
      & * ( 2*BPAD(KNU,IA,3) + ZU5(JL)*( 3*BPAD(KNU,IA,4) + ZU5(JL)&
      & * ( 4*BPAD(KNU,IA,5) + ZU5(JL)*( 5*BPAD(KNU,IA,6) + ZU5(JL)&

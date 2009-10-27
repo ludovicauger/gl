@@ -52,6 +52,7 @@ SUBROUTINE TESTLIEVOL
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !        M.Janiskova:  14-Dec-2005 Set cloud related perturbations to zero
+!        M.Janiskova:  12-Mar-2009 Initialize switch for grid-point cloud diag.
 !        R. El Khatib  26-Nov-2008  Cleaning
 !     ------------------------------------------------------------------
 
@@ -59,7 +60,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMCT1   , ONLY : N1HIS
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT1   , ONLY : N1HIS,   N1GDI 
 USE YOMCVA   , ONLY : YVAZX
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMSP    , ONLY : SPA3, SPA2, SPA1,SPOR
@@ -80,9 +82,9 @@ IMPLICIT NONE
 TYPE(control_vector) :: YL_ZVATRA(8)
 
 INTEGER(KIND=JPIM) ::  JJ, JLAMDA
-INTEGER(KIND=JPIM) ::  ISW
+INTEGER(KIND=JPIM) ::  ISW, I1GDI
 
-LOGICAL :: LLINOR, LLSPOR, LLPCLD, LLSWR2
+LOGICAL :: LLINOR, LLSPOR, LLPCLD, LLSWR2, LLDIAG
 
 REAL(KIND=JPRB) :: ZVALU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -110,8 +112,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ----------------
  
 IF (LHOOK) CALL DR_HOOK('TESTLIEVOL',0,ZHOOK_HANDLE)
+
 LLPCLD=.FALSE.
 LLSWR2=.FALSE.
+LLDIAG=.FALSE.
 
 DO JJ=1,8
   CALL ALLOCATE_CTLVEC(YL_ZVATRA(JJ))
@@ -147,8 +151,19 @@ IF (LEPCLD) THEN
   CALL SUGRIDU(0)
 ENDIF
 
+IF (LECMWF .AND. (LEPCLD .OR. LENCLD2)) THEN
+  LLDIAG=.TRUE.
+  I1GDI = N1GDI
+  N1GDI = 1
+ENDIF
+
 CALL CNT3
 CALL CAININ(YL_ZVATRA(1))
+
+IF (LLDIAG) THEN
+  N1GDI = I1GDI
+  LLDIAG=.FALSE.
+ENDIF
 
 !*       1.6   COMPUTATION OF THE PERTURBATION
 
@@ -183,6 +198,8 @@ IF (LENCLD2) THEN
   GFL(:,:,YA%MP,:) = 0.0_JPRB
   GFL(:,:,YL%MP,:) = 0.0_JPRB
   GFL(:,:,YI%MP,:) = 0.0_JPRB
+
+  N1GDI = 1
 ENDIF
 
 ! Change to just 2 spectral intervals for shortwave radiation
@@ -241,6 +258,7 @@ JLAMDA=0
 !*       3.2   COMPUTATION OF ( STATE + PERT )
 
 IF (LEPCLD .OR. LENCLD2) THEN
+  N1GDI = 1
   CALL SUGRIDU(0)
 ENDIF
 

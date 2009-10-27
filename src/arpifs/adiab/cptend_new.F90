@@ -450,6 +450,7 @@ IF (LLDPSFI) THEN
   ENDDO
 ENDIF
 
+!CDIR UNROLL=8
 DO JLEV = 1, KFLEV
   DO JROF = KSTART, KPROF
 
@@ -499,6 +500,8 @@ IF (LCONDWT) THEN
   ! - - - - - - - - - - - - - - - - - -
   ! Usual equation for QL=suspended liquid water
   ! - - - - - - - - - - - - - - - - - -
+
+!cdir unroll=8
   DO JLEV = 1, KFLEV
     DO JROF = KSTART, KPROF
       PTENDQL(JROF,JLEV) = ZGSDP(JROF,JLEV)*(&
@@ -515,6 +518,8 @@ IF (LCONDWT) THEN
   ! - - - - - - - - - - - - - - - - - -
   ! equation for QI=suspended ice water
   ! - - - - - - - - - - - - - - - - - -
+
+!cdir unroll=8
   DO JLEV = 1, KFLEV
     DO JROF = KSTART, KPROF
       PTENDQI(JROF,JLEV) = ZGSDP(JROF,JLEV)*(&
@@ -531,6 +536,8 @@ IF (LCONDWT) THEN
   ! -----------------------------------
   ! Equation for QR=rain water
   ! -----------------------------------
+
+!cdir unroll=8
   DO JLEV = 1, KFLEV
     DO JROF = KSTART, KPROF
       PTENDQR(JROF,JLEV) = ZGSDP(JROF,JLEV)*(&
@@ -546,6 +553,8 @@ IF (LCONDWT) THEN
   ! ---------------------------------
   ! Equation for QS=snow water
   ! --------------------------------
+
+!cdir unroll=8
   DO JLEV = 1, KFLEV
     DO JROF = KSTART, KPROF
       PTENDQS(JROF,JLEV) = ZGSDP(JROF,JLEV)*(&

@@ -28,6 +28,8 @@ module RBC_SPH
   !    07-Jun-2007 J. de Kloe adapted to changed xml interface
   !    03-Dec-2007 D. Tan     String "Sph_Descriptor", not "SPH_..."
   !    16-Jan-2008 J. de Kloe phase out integer kind i_
+  !    01-Oct-2008 J. de Kloe make a number of string truncations 
+  !                           explicit to avoid warnings with gfortran
   !
   !  #] 
   !  #[ Modules used
@@ -1144,7 +1146,7 @@ contains
                                     "RBC_SPH%Sph_Descriptor",error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%SPH_Descriptor = value
+       RBC_SPH%SPH_Descriptor = value(1:maxlen_SPH_Descriptor)
     END IF
 
     ! Spare_1: this is a spare value without content
@@ -1164,7 +1166,7 @@ contains
                                     "RBC_SPH%Ref_RBC_Suite",error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Ref_RBC_Suite = value
+       RBC_SPH%Ref_RBC_Suite = value(1:maxlen_Ref_RBC_Suite)
     END IF
 
     ! read the Num_P
@@ -1179,7 +1181,7 @@ contains
             "RBC_SPH%Num_P",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Num_P = value
+       RBC_SPH%Num_P = value(1:maxlen_IntAs)
     END IF
 
     ! read the Num_T
@@ -1194,7 +1196,7 @@ contains
             "RBC_SPH%Num_T",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Num_T = value
+       RBC_SPH%Num_T = value(1:maxlen_IntAs)
     END IF
 
     ! read the Num_F
@@ -1209,7 +1211,7 @@ contains
             "RBC_SPH%Num_F",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Num_F = value
+       RBC_SPH%Num_F = value(1:maxlen_IntAs)
     END IF
 
     ! read the Num_FP
@@ -1224,7 +1226,7 @@ contains
             "RBC_SPH%Num_FP",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Num_FP = value
+       RBC_SPH%Num_FP = value(1:maxlen_IntAs)
     END IF
 
     ! read the Num_Fd
@@ -1239,7 +1241,7 @@ contains
             "RBC_SPH%Num_Fd",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Num_Fd = value
+       RBC_SPH%Num_Fd = value(1:maxlen_IntAs)
     END IF
 
     ! read the Num_RR
@@ -1254,7 +1256,7 @@ contains
             "RBC_SPH%Num_RR",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Num_RR = value
+       RBC_SPH%Num_RR = value(1:maxlen_IntAs)
     END IF
 
     ! Spare_2: this is a spare value without content
@@ -1276,7 +1278,7 @@ contains
             "RBC_SPH%P_min",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%P_min = value
+       RBC_SPH%P_min = value(1:maxlen_IntAul)
     END IF
 
     ! read the P_max
@@ -1293,7 +1295,7 @@ contains
             "RBC_SPH%P_max",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%P_max = value
+       RBC_SPH%P_max = value(1:maxlen_IntAul)
     END IF
 
     ! read the T_min
@@ -1310,7 +1312,7 @@ contains
             "RBC_SPH%T_min",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%T_min = value
+       RBC_SPH%T_min = value(1:maxlen_IntAus)
     END IF
 
     ! read the T_max
@@ -1327,7 +1329,7 @@ contains
             "RBC_SPH%T_max",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%T_max = value
+       RBC_SPH%T_max = value(1:maxlen_IntAus)
     END IF
 
     !
@@ -1345,7 +1347,7 @@ contains
             "RBC_SPH%Laser_Freq_Offset_Start",error_flag,CompareAsReal=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Laser_Freq_Offset_Start = value
+       RBC_SPH%Laser_Freq_Offset_Start = value(1:maxlen_FAdo56)
     END IF
 
     ! read the Laser_Freq_Offset_Stop
@@ -1362,7 +1364,7 @@ contains
             "RBC_SPH%Laser_Freq_Offset_Stop",error_flag,CompareAsReal=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Laser_Freq_Offset_Stop = value
+       RBC_SPH%Laser_Freq_Offset_Stop = value(1:maxlen_FAdo56)
     END IF
 
     ! read the Total_Num_of_Observations
@@ -1377,7 +1379,7 @@ contains
             "RBC_SPH%Total_Num_of_Observations",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Total_Num_of_Observations = value
+       RBC_SPH%Total_Num_of_Observations = value(1:maxlen_IntAl)
     END IF
 
     ! read the Total_Num_of_Measurements
@@ -1392,7 +1394,7 @@ contains
             "RBC_SPH%Total_Num_of_Measurements",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Total_Num_of_Measurements = value
+       RBC_SPH%Total_Num_of_Measurements = value(1:maxlen_IntAl)
     END IF
 
     ! read the Total_Num_of_Reference_Pulses
@@ -1407,7 +1409,7 @@ contains
             "RBC_SPH%Total_Num_of_Reference_Pulses",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Total_Num_of_Reference_Pulses = value
+       RBC_SPH%Total_Num_of_Reference_Pulses = value(1:maxlen_IntAl)
     END IF
 
     ! read the Total_Num_of_Corrupt_Mie_Meas
@@ -1422,7 +1424,7 @@ contains
             "RBC_SPH%Total_Num_of_Corrupt_Mie_Meas",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Total_Num_of_Corrupt_Mie_Meas = value
+       RBC_SPH%Total_Num_of_Corrupt_Mie_Meas = value(1:maxlen_IntAl)
     END IF
 
     ! read the Total_Num_of_Corrupt_Ray_Meas
@@ -1437,7 +1439,7 @@ contains
             "RBC_SPH%Total_Num_of_Corrupt_Ray_Meas",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Total_Num_of_Corrupt_Ray_Meas = value
+       RBC_SPH%Total_Num_of_Corrupt_Ray_Meas = value(1:maxlen_IntAl)
     END IF
 
     ! read the Total_Num_of_Corrupt_Mie_RefP
@@ -1452,7 +1454,7 @@ contains
             "RBC_SPH%Total_Num_of_Corrupt_Mie_RefP",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Total_Num_of_Corrupt_Mie_RefP = value
+       RBC_SPH%Total_Num_of_Corrupt_Mie_RefP = value(1:maxlen_IntAl)
     END IF
 
     ! read the Total_Num_of_Corrupt_Ray_RefP
@@ -1467,7 +1469,7 @@ contains
             "RBC_SPH%Total_Num_of_Corrupt_Ray_RefP",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Total_Num_of_Corrupt_Ray_RefP = value
+       RBC_SPH%Total_Num_of_Corrupt_Ray_RefP = value(1:maxlen_IntAl)
     END IF
 
     ! read the Average_Error_FP_Response_A
@@ -1484,7 +1486,7 @@ contains
             "RBC_SPH%Average_Error_FP_Response_A",error_flag,CompareAsReal=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Average_Error_FP_Response_A = value
+       RBC_SPH%Average_Error_FP_Response_A = value(1:maxlen_FAdo36)
     END IF
 
     ! read the Average_Error_FP_Response_B
@@ -1501,7 +1503,7 @@ contains
             "RBC_SPH%Average_Error_FP_Response_B",error_flag,CompareAsReal=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       RBC_SPH%Average_Error_FP_Response_B = value
+       RBC_SPH%Average_Error_FP_Response_B = value(1:maxlen_FAdo36)
     END IF
 
     ! Spare_3: this is a spare value without content

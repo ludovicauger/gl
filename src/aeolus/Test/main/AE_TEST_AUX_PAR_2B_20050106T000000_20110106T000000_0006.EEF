@@ -18,7 +18,7 @@ D. Tan             05-Jun-2007   remove unit(UTC) from absolute times
 D. Tan             07-Aug-2007   Fix SPR#20 (extra underscores)
 D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
 =========================================================================-->
-<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.32">
+<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.40">
   <Earth_Explorer_Header>
     <Fixed_Header>
       <File_Name>AE_TEST_AUX_PAR_2B_20050106T000000_20110106T000000_0006</File_Name>
@@ -43,7 +43,7 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
       <Main_Product_Header>
         <Product>AE_TEST_AUX_PAR_2B_20050106T000000_20110106T000000_0006</Product>
         <Proc_Stage>N</Proc_Stage>
-        <Ref_Doc>L2B/L2C IODD Iss. 01.32</Ref_Doc>
+        <Ref_Doc>L2B/L2C IODD Iss. 01.40</Ref_Doc>
         <Spare_1></Spare_1>
         <Acquisition_Station></Acquisition_Station>
         <Proc_Center>LOCAL</Proc_Center>
@@ -58,43 +58,42 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
         <Rel_Orbit>+00000</Rel_Orbit>
         <Abs_Orbit>+00000</Abs_Orbit>
         <State_Vector_Time></State_Vector_Time>
-        <Delta_UT1 unit="s">+.000000</Delta_UT1>
-        <X_Position unit="m">+0000000.000</X_Position>
-        <Y_Position unit="m">+0000000.000</Y_Position>
-        <Z_Position unit="m">+0000000.000</Z_Position>
-        <X_Velocity unit="m/s">+0000.000000</X_Velocity>
-        <Y_Velocity unit="m/s">+0000.000000</Y_Velocity>
-        <Z_Velocity unit="m/s">+0000.000000</Z_Velocity>
+        <Delta_UT1>+.000000</Delta_UT1>
+        <X_Position>+0000000.000</X_Position>
+        <Y_Position>+0000000.000</Y_Position>
+        <Z_Position>+0000000.000</Z_Position>
+        <X_Velocity>+0000.000000</X_Velocity>
+        <Y_Velocity>+0000.000000</Y_Velocity>
+        <Z_Velocity>+0000.000000</Z_Velocity>
         <Vector_Source></Vector_Source>
         <Spare_4></Spare_4>
         <Utc_Sbt_Time></Utc_Sbt_Time>
         <Sat_Binary_Time>+0000000000</Sat_Binary_Time>
-        <Clock_Step unit="ps">+0000000000</Clock_Step>
+        <Clock_Step>+0000000000</Clock_Step>
         <Spare_5></Spare_5>
         <Leap_Utc></Leap_Utc>
         <Leap_Sign>+000</Leap_Sign>
         <Leap_Err>false</Leap_Err>
         <Spare_6></Spare_6>
         <Product_Err>false</Product_Err>
-        <Tot_Size unit="bytes">+619001</Tot_Size>
-        <Sph_Size unit="bytes">+5144</Sph_Size>
+        <Tot_Size>+619001</Tot_Size>
+        <Sph_Size>+5144</Sph_Size>
         <Num_Dsd>+1</Num_Dsd>
-        <Dsd_Size unit="bytes">+288</Dsd_Size>
+        <Dsd_Size>+288</Dsd_Size>
         <Num_Data_Sets>+1</Num_Data_Sets>
         <Spare_7></Spare_7>
       </Main_Product_Header>
       <Specific_Product_Header>
         <Sph_Descriptor>AUX_PAR_2B_SPECIFIC_HEADER</Sph_Descriptor>
-        <Spare></Spare>
         <List_of_Dsds count="1">
           <Dsd>
             <Ds_Name>Level_2B_Proc_Params</Ds_Name>
             <Ds_Type>G</Ds_Type>
             <Filename>Unused</Filename>
-            <Ds_Offset unit="bytes">0</Ds_Offset>
-            <Ds_Size unit="bytes">6240</Ds_Size>
+            <Ds_Offset>0</Ds_Offset>
+            <Ds_Size>6240</Ds_Size>
             <Num_Dsr>1</Num_Dsr>
-            <Dsr_Size unit="bytes">6240</Dsr_Size>
+            <Dsr_Size>6240</Dsr_Size>
             <Byte_Order>3210</Byte_Order>
             <Spare_1></Spare_1>
           </Dsd>
@@ -122,7 +121,7 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
         <Creator_Version>obsolete</Creator_Version>
       </FH_Default_Fields>
       <MPH_Default_Fields>
-        <Ref_Doc>L2B/L2C IODD Iss. 01.32</Ref_Doc>
+        <Ref_Doc>L2B/L2C IODD Iss. 01.40</Ref_Doc>
         <Software_Ver>AE_L2BP_V1.0</Software_Ver>
         <Proc_Center>obsolete</Proc_Center>
       </MPH_Default_Fields>
@@ -132,8 +131,6 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
         <Warmup_Pulse_Min_Height unit="m">0.0</Warmup_Pulse_Min_Height>
         <Rangebin_Mismatch_Tolerance unit="m">1.0</Rangebin_Mismatch_Tolerance>
         <Line_of_Sight_Wind_Flag>true</Line_of_Sight_Wind_Flag>
-        <Mie_Ground_Correction_Weighting_Factor>0.0</Mie_Ground_Correction_Weighting_Factor>
-        <Rayleigh_Ground_Correction_Weighting_Factor>0.0</Rayleigh_Ground_Correction_Weighting_Factor>
         <N_Obs_Mie_Max>5</N_Obs_Mie_Max>
         <N_Obs_Rayleigh_Max>5</N_Obs_Rayleigh_Max>
         <Classification_Params>
@@ -159,17 +156,14 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
               <Altitude unit="km">30.0</Altitude>
             </Extinction_Threshold>
           </List_of_Extinction_Thresholds>
-          <Spare></Spare>
         </Classification_Params>
         <Optical_Properties_Params>
           <ScatRatio_Method>Scat_Ratio_from_MieRayl</ScatRatio_Method>
           <ScatRatio_Method2>Scat_Ratio_Dont_Use</ScatRatio_Method2>
-          <Spare></Spare>
         </Optical_Properties_Params>
         <Error_Quantifier_Params>
           <ErrorQuantMethod_Mie>ErrorQuantMethod_Mie_1Bweighted</ErrorQuantMethod_Mie>
           <ErrorQuantMethod_Rayleigh>ErrorQuantMethod_Ray_1Bweighted</ErrorQuantMethod_Rayleigh>
-          <Spare></Spare>
         </Error_Quantifier_Params>
         <Common_Processing_Params>
           <Mie_PCD_Params>
@@ -197,19 +191,26 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
         </Common_Processing_Params>
         <RBC_Algorithm_Params>
           <Do_Mie_Decontamination>true</Do_Mie_Decontamination>
-          <Spare></Spare>
         </RBC_Algorithm_Params>
         <AMD_Matchup_Params>
           <Matchup_Method>Dummy</Matchup_Method>
           <Max_Allowed_Time_Diff unit="s">315360000</Max_Allowed_Time_Diff>
           <Max_Allowed_Distance unit="km">40000</Max_Allowed_Distance>
-          <Spare></Spare>
         </AMD_Matchup_Params>
         <CLM_Matchup_Params>
           <Matchup_Method>Nearest_Neighbour</Matchup_Method>
-          <Spare></Spare>
         </CLM_Matchup_Params>
-        <Spare></Spare>
+        <ZWC_Params>
+          <ZWC_Scheme_Mie>ZWC_scheme_use_total_L1B_correction</ZWC_Scheme_Mie>
+          <ZWC_Scheme_Rayleigh>ZWC_scheme_use_total_L1B_correction</ZWC_Scheme_Rayleigh>
+          <Mie_Ground_Correction_Weighting>1.0</Mie_Ground_Correction_Weighting>
+          <Mie_HBE_Ground_Correction_Weighting>0.0</Mie_HBE_Ground_Correction_Weighting>
+          <Rayleigh_Ground_Correction_Weighting>1.0</Rayleigh_Ground_Correction_Weighting>
+          <Rayleigh_HBE_Ground_Correction_Weighting>0.0</Rayleigh_HBE_Ground_Correction_Weighting>
+          <Mie_Rayleigh_Ground_Correction_Weighting>0.0</Mie_Rayleigh_Ground_Correction_Weighting>
+          <Mie_Rayleigh_HBE_Ground_Correction_Weighting>0.0</Mie_Rayleigh_HBE_Ground_Correction_Weighting>
+          <Mie_Rayleigh_Ground_Correction_Offset unit="m/s">0.0</Mie_Rayleigh_Ground_Correction_Offset>
+        </ZWC_Params>
       </WVM_Params>
       <Screening_Params>  
         <L1B_Screening_Params>
@@ -235,7 +236,6 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
             <L1B_Mie_Invalid_Ref_Pulses_Threshold>0</L1B_Mie_Invalid_Ref_Pulses_Threshold>
             <L1B_Rayl_Invalid_Meas_Threshold>0</L1B_Rayl_Invalid_Meas_Threshold>
             <L1B_Rayl_Invalid_Ref_Pulses_Threshold>0</L1B_Rayl_Invalid_Ref_Pulses_Threshold>
-            <Spare></Spare>
           </L1B_Obs_Screening_Params>
           <L1B_Mie_Meas_Screening_Params>
             <L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold>0</L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold>
@@ -258,7 +258,6 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
             <Mie_Ground_Bin_Thickness_Threshold unit="m">0.0</Mie_Ground_Bin_Thickness_Threshold>
             <Max_Signal_Derivative unit="PixelLevel">0</Max_Signal_Derivative>
             <Pixel_Saturation_Threshold unit="PixelLevel">0</Pixel_Saturation_Threshold>
-            <Spare></Spare>
           </L1B_Mie_Meas_Screening_Params>
           <L1B_Rayleigh_Meas_Screening_Params>
             <L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold>0</L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold>
@@ -277,7 +276,6 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
             <L1B_Rayleigh_SNR_Max>400.0</L1B_Rayleigh_SNR_Max>
             <Rayleigh_Ground_Bin_Thickness_Threshold unit="m">0.0</Rayleigh_Ground_Bin_Thickness_Threshold>
             <Pixel_Saturation_Threshold unit="PixelLevel">0</Pixel_Saturation_Threshold>
-            <Spare></Spare>
           </L1B_Rayleigh_Meas_Screening_Params>
         </L1B_Screening_Params>
         <L2B_AMD_Screening_Params>
@@ -285,9 +283,7 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
           <L2B_AMD_p_max unit="Pa">1100.0</L2B_AMD_p_max>
           <L2B_AMD_T_min unit="K">150.0</L2B_AMD_T_min>
           <L2B_AMD_T_max unit="K">400.0</L2B_AMD_T_max>
-          <Spare></Spare>
         </L2B_AMD_Screening_Params>
-        <Spare></Spare>
       </Screening_Params>  
     </Level_2B_Proc_Params>
   </Data_Block>

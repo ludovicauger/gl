@@ -65,6 +65,10 @@ SUBROUTINE PREGRBENC(KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 !         - adapt option LTRAJHR to METEO-FRANCE configurations.
 !        S. Serrar     07-Sep-2006 scaling for a few tracers (table 210)
 !        S. Serrar : 22-03-2007 GRIB parameters for table 162 
+!        P. Lopez : 11-11-2008 Bitmap representation for ducting diagnostics
+!                              (table 228, codes 015 to 019)
+!        Y. Takaya : 29-01-2009 GRIB parameters for table 151
+!        P. Bechtold + Nils Wedi : 13-03-2009 Add extended 128 table 228
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -97,6 +101,7 @@ USE YOMGEM   , ONLY : NLOENG
 USE YOMLCZ   , ONLY : NRITZREAD, NRITZNUMB, NRITZGBH1, NRITZGBH2
 USE YOMVAREPS, ONLY : NFCHO_TRUNC_INI, NFCLENGTH_INI, LVAREPS,&
                      &NAFVAREPS,NAFVAREPSGC
+USE YOMDYNCORE, ONLY: LPPSTEPS
 USE FITSPECTRUM_MOD, ONLY: FITSPECTRUM
 
 !     ------------------------------------------------------------------
@@ -313,7 +318,11 @@ IF (PRESENT(PLASTLAT))  KSEC2(7)=180._JPRB/RPI*1000._JPRB*PLASTLAT
 
 !*       1.1   TIME INDICATORS
 
-ISEC  = NSTEP*TSTEP
+IF( LPPSTEPS ) THEN
+  ISEC  = NSTEP*3600._JPRB  
+ELSE
+  ISEC  = NSTEP*TSTEP
+ENDIF
 
 IF(CTYPE == 'fc'.AND.LOBSC1) THEN
   ISEC=ISEC+NSTEPINI*ISHOUR
@@ -645,14 +654,25 @@ IF(KGRIBCD < 256) THEN
 ELSEIF(KGRIBCD >= 162100 .AND. KGRIBCD <= 162113) THEN
   KSEC1(1)=162              ! ERA40 GFL fields 
   KSEC1(6) = KGRIBCD-162000
-ELSEIF(KGRIBCD > 210000) THEN
+ELSEIF(KGRIBCD >= 151000 .AND. KGRIBCD <= 151255) THEN
+  KSEC1(1)=151              ! OCEAN FIELDS
+  KSEC1(6) = KGRIBCD-151000
+ELSEIF(KGRIBCD > 210000 .AND. KGRIBCD < 228000) THEN
   KSEC1(1)=210              ! Code table for GFL extra-fields
   IF((KGRIBCD >= 210067 .AND. KGRIBCD <= 210070) .OR.  KGRIBCD == 210185) KSEC1(5)=192
   IF(KGRIBCD == 210185 .OR. KGRIBCD == 210182 .OR. KGRIBCD == 210181) KSEC1(23)=18
   KSEC1(6) = KGRIBCD-210000
+
+! Beware when adding a new table - the next IF needs to be changed - DJS
+
+ELSEIF(KGRIBCD >= 228000) THEN
+  KSEC1(1)=228              ! extended table for 128 parameters
+  KSEC1(6) = KGRIBCD-228000
 ELSE
   WRITE(NULERR,*)'pregrbenc: INVALID GRIB CODE SUPPLIED!',KGRIBCD
-  WRITE(NULERR,*)'PLEASE USE <256  OR FROM 162100 TO 162113 OR FROM 210000 TO 210255.'
+  WRITE(NULERR,*)'PLEASE USE <256  OR FROM 162100 TO 162113'
+  WRITE(NULERR,*)'                 OR FROM 151000 TO 151255'
+  WRITE(NULERR,*)'                 OR > 210000'
   CALL ABOR1('')
 ENDIF
 

@@ -7,8 +7,6 @@ implicit none
 
 save
 
-real    (kind=jprb), parameter :: zenangle  = 53.1_JPRB   ! SSM/I zenith angle
-
 real    (kind=jprb), parameter :: fastem_land_coeff (5) = (/ 3.0_JPRB, 5.0_JPRB, 15.0_JPRB, 0.1_JPRB, 0.3_JPRB /)
 real    (kind=jprb), parameter :: fastem_ocean          = 0.0_JPRB
 

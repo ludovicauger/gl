@@ -71,8 +71,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "suher.intfb.h"
-#include "suhes.intfb.h"
+#include "suher.h"
+#include "suhes.h"
 
 !     ------------------------------------------------------------------
 

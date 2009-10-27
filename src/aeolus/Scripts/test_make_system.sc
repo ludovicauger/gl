@@ -1,5 +1,8 @@
 #!/bin/csh
 
+\rm testresult.txt
+touch testresult.txt
+
 # test root
 #make clean
 #make -t

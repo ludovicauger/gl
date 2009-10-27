@@ -48,6 +48,7 @@ module DataSetDescriptor
   !    16-Jan-2008  J. de Kloe phase out integer kind i_ 
   !    18-Jan-2008  J. de Kloe implement workaround to adapt to the changed 
   !                            DSD tagname in L1B v1.08 products
+  !    11-Jun-2008  J. de Kloe made Read_DSD_from_KVT generic
   !
   !  #] 
   !  #[ Modules used
@@ -129,17 +130,15 @@ module DataSetDescriptor
 
   !  #]
   !  #[ interfaces for overloading functions
-  ! TODO: phase out use of Print_DSD_old
-!  INTERFACE Print_DSD
-!     module procedure Print_DSD_old, Print_DSD_new
-!  END INTERFACE
-  ! TODO: Then phase out use of 
-  !       Write_DSD_to_KVT_Jos_unbuff and Write_DSD_to_KVT_Jos_buff. 
-  !       After that rename Write_DSD_to_KVT_Jos_gen to Write_DSD_to_KVT
   INTERFACE Write_DSD_to_KVT
      module procedure Write_DSD_to_KVT_unbuff, & ! old direct type
                       Write_DSD_to_KVT_buff,   & ! old buffered type
                       Write_DSD_to_KVT_gen       ! new generic type
+  END INTERFACE
+  INTERFACE Read_DSD_from_KVT
+     module procedure Read_DSD_from_KVT_unbuff, & ! old direct type
+                      Read_DSD_from_KVT_buff,   & ! old buffered type
+                      Read_DSD_from_KVT_gen       ! new generic type
   END INTERFACE
   !  #]
   !  #[ Module interface
@@ -1013,14 +1012,14 @@ contains
 
   end subroutine Write_DSD_to_KVT_buff
     !  #]
-  subroutine Read_DSD_from_KVT(DSD, fileunit, exp_ds_name, exp_ds_type, &
-                               error_flag, Compare)
+  subroutine Read_DSD_from_KVT_gen(DSD, fileunit, exp_ds_name, exp_ds_type, &
+                                   error_flag, Compare)
     !  #[
     ! Reads a DataSetDescriptor (KVT values).
     ! and compares with the already loaded values from the xml header
 
     TYPE(DSD_type),    pointer     :: DSD
-    integer,           intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit
     character(len=*),  intent(in)  :: exp_ds_name
     character(len=*),  intent(in)  :: exp_ds_type
     integer,           intent(out) :: error_flag
@@ -1314,7 +1313,55 @@ contains
 998 print *,"ABORTING subroutine Read_DSD_from_KVT"
     return
 
-  end subroutine Read_DSD_from_KVT
+  end subroutine Read_DSD_from_KVT_gen
+    !  #]
+  subroutine Read_DSD_from_KVT_unbuff(DSD, fileunit, exp_ds_name, &
+                                      exp_ds_type, error_flag, Compare)
+    !  #[
+    TYPE(DSD_type),    pointer     :: DSD
+    integer,           intent(in)  :: fileunit
+    character(len=*),  intent(in)  :: exp_ds_name
+    character(len=*),  intent(in)  :: exp_ds_type
+    integer,           intent(out) :: error_flag
+    logical, optional, intent(in)  :: Compare
+
+    ! local variable
+    TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
+
+    error_flag = no_error
+
+    call Init_DirectBinaryIO_fileunit(local_fileunit)
+    local_fileunit%use_buffering = .false.
+    local_fileunit%fileunit      = fileunit
+
+    call Read_DSD_from_KVT_gen(DSD, local_fileunit, exp_ds_name, &
+                               exp_ds_type, error_flag, Compare)
+
+  end subroutine Read_DSD_from_KVT_unbuff
+    !  #]
+  subroutine Read_DSD_from_KVT_buff(DSD, fileunit, exp_ds_name, &
+                                    exp_ds_type, error_flag, Compare)
+    !  #[
+    TYPE(DSD_type),          pointer     :: DSD
+    TYPE(BufferedFile_type), pointer     :: fileunit
+    character(len=*),  intent(in)  :: exp_ds_name
+    character(len=*),  intent(in)  :: exp_ds_type
+    integer,           intent(out) :: error_flag
+    logical, optional, intent(in)  :: Compare
+
+    ! local variable
+    TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
+
+    error_flag = no_error
+
+    call Init_DirectBinaryIO_fileunit(local_fileunit)
+    local_fileunit%use_buffering     =  .true.
+    local_fileunit%buffered_fileunit => fileunit
+
+    call Read_DSD_from_KVT_gen(DSD, local_fileunit, exp_ds_name, &
+                               exp_ds_type, error_flag, Compare)
+
+  end subroutine Read_DSD_from_KVT_buff
     !  #]
   !-------------------------
 end module DataSetDescriptor

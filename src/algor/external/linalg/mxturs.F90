@@ -95,7 +95,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PX(KVXS,KLX,KIX)
 !     OUTPUT:
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "mxture.intfb.h"
+#include "mxture.h"
 !      ----------------------------------------------------------------
 
 !*       1.    INVERSION OF THE TWO TRIANGULAR TRIDIAGONAL MATRIXES.

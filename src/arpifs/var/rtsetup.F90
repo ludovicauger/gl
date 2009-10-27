@@ -39,6 +39,8 @@ SUBROUTINE RTSETUP
 !     A Geer         : 140408 - Multiple sensors for 4D-Var
 !     N Bormann      : 070808 - RTTOV9
 !     V Guidard      : 070223 - Add IASI (after A Collard)
+!     N Bormann      : 081002 - Attempt to remove awful hardcoding of 
+!                               max channel numbers
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -46,28 +48,26 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMVAR   , ONLY : LCO2
 USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR  ,NPROC    ,LSCREEN
-USE YOMDIMO  , ONLY : NLSAT    ,NMXTCH   ,NMXTCHU  ,NPNAV   ,&
+USE YOMDIMO  , ONLY : NLSAT    ,NMXTCH   ,NPNAV   ,&
  & NPTNAV   ,NPNSAV   ,NPNSSV   ,NPNCV      
 USE YOMLUN   , ONLY : NULERR   ,NULOUT   ,NULRAD
-USE YOMTVRAD , ONLY : NJPPF    ,NJPNSAT , O3CLRT   ,NVALCHAN,RADPRE  ,&
+USE YOMTVRAD , ONLY : NJPPF    ,NJPNSAT , O3CLRT   ,NVALCHAN, RADPRE  ,&
  & SATGRP_TABLE  , CO2BGE_S, CO2CLRT_S, CO2BGE_T, CO2CLRT_T, &
  & MSENSOR_AIRS, MSENSOR_IASI, M__NumAIRSChans, M__NumIASIChans, &
- & AIRSCHAN, IASICHAN, AIRSCHAN_BACK, IASICHAN_BACK, MSENSOR_CHANCOUNT
+ & MSENSOR_CHANCOUNT, M__MaxIASIChans
 USE YOEPHY   , ONLY : LERAIN , LEMWAVE
+USE YOMDIMO  , ONLY : NMXTCHU
 USE YOMMP    , ONLY : MYPROC
 USE YOM_YGFL, ONLY : JPGHG, NGHG
-USE YOMANCS, ONLY  : NMDI 
-USE YOMANCS, ONLY  : NMDI 
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
-
 
 INTEGER(KIND=JPIM), PARAMETER :: JPL100=43
 REAL(KIND=JPRB), DIMENSION(JPL100) :: ZLEVS
 INTEGER(KIND=JPIM) :: I, ICH
 INTEGER(KIND=JPIM) :: IPPF,IPNSAT,IPLEV,IPCH,IPCHUS,IPNAV,IPNSSV,IPNCV,IPNSAV
-INTEGER(KIND=JPIM) :: IMXCHAN
-INTEGER(KIND=JPIM), ALLOCATABLE :: IVALCHAN(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: INUMCHS(:)
 INTEGER(KIND=JPIM) :: IU, IIU1,ISATGRP_DIM,IERROR
 INTEGER(KIND=JPIM) :: IERR(SIZE(SATGRP_TABLE(:)))
@@ -75,20 +75,23 @@ LOGICAL, ALLOCATABLE :: LLCLOUD(:),LLAEROSOL(:)
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "mwave_setup.intfb.h"
 #include "onedvar_setup.intfb.h"
 ! #include "sunne.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('RTSETUP',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*     1.  LOAD RT COEFFICIENTS
 
-IF (LHOOK) CALL DR_HOOK('RTSETUP',0,ZHOOK_HANDLE)
 IERR = 0
 IIU1=NULRAD
 
 ISATGRP_DIM=SIZE(SATGRP_TABLE(:))
-ALLOCATE(INUMCHS(ISATGRP_DIM))
-INUMCHS(:)=0
 ALLOCATE(LLCLOUD(ISATGRP_DIM))
 LLCLOUD=.False.
 ALLOCATE(LLAEROSOL(ISATGRP_DIM))
@@ -100,51 +103,36 @@ IPNAV=NPNAV
 IF (NGHG > 0) IPNAV=4+JPGHG
 NPTNAV=IPNAV
 
-
-IMXCHAN=MAXVAL(MSENSOR_CHANCOUNT)
-!ALLOCATE(IVALCHAN(IMXCHAN,ISATGRP_DIM))   !This does not work (too small)
-ALLOCATE(IVALCHAN(8461,50)) ! This is rubbish   !!
-IVALCHAN(:,:)=0
-
 ! Restrict initialised channels for kilochannel sounders:
+ALLOCATE(INUMCHS(ISATGRP_DIM))
+INUMCHS(:)=0
 DO I=1,ISATGRP_DIM
   SELECT CASE (SATGRP_TABLE(I)%sensor)
    CASE (MSENSOR_AIRS)
      INUMCHS(I) = M__NumAIRSChans
-      IVALCHAN(1:M__NumAIRSChans,I) = AIRSCHAN(1:M__NumAIRSChans)
-      AIRSCHAN_BACK(:) = -NMDI
-      DO ICH = 1, M__NumAIRSChans
-         AIRSCHAN_BACK(AIRSCHAN(ICH)) = ICH
-      ENDDO
-  CASE (MSENSOR_IASI)
+   CASE (MSENSOR_IASI)
      INUMCHS(I) = M__NumIASIChans
-     IVALCHAN(1:M__NumIASIChans,I) = IASICHAN(1:M__NumIASIChans)
-     IASICHAN_BACK(:) = -NMDI
-     DO ICH = 1, M__NumIASIChans
-        IASICHAN_BACK(IASICHAN(ICH)) = ICH
-     ENDDO
   END SELECT
 ENDDO
 
 CALL RTTVI(NPROC,MYPROC,IERR,IPPF,IPNSAT,IPLEV,IPCH,IPCHUS, &
  & IPNAV,IPNSAV,IPNSSV,IPNCV, &
- & ISATGRP_DIM,JPL100,8461,  & ! hahaha 
+ & ISATGRP_DIM,JPL100,NMXTCH,  & 
  & SATGRP_TABLE(:)%rtcoef_pos,SATGRP_TABLE(:)%rtseries,                     &
  & SATGRP_TABLE(:)%rtid,SATGRP_TABLE(:)%sensor, INUMCHS,                    &
- & IVALCHAN,                                                                &
+ & NVALCHAN,                                                                &
  & ZLEVS,IIU1,LLAEROSOL,&
  & (SATGRP_TABLE(:)%cld_rtcalc_screen .AND. LSCREEN) &
  &  .OR.SATGRP_TABLE(:)%cld_rtcalc_assim)  
 
-! Reset IPCH to the maximum number of channels that have been initialised
-IPCH=MAX(8461,MAXVAL(INUMCHS(:)))
-NMXTCHU=IPCH
+IPCH=MAX(M__MaxIASIChans,MAXVAL(INUMCHS(:)))
+NMXTCHU=IPCH 
 
 IF (ANY(IERR /= 0)) THEN
   DO I=1,ISATGRP_DIM
     IF(IERR(I) /= 0)THEN
-      WRITE(NULERR,*) ' RTTVI error for ',&
-       & SATGRP_TABLE(I)%rtseries,SATGRP_TABLE(I)%rtid,SATGRP_TABLE(I)%sensor
+      WRITE(NULERR,*) ' RTTVI error for satid sensor:',&
+       & SATGRP_TABLE(I)%bufrid,SATGRP_TABLE(I)%sensor 
       WRITE(NULERR,*) ' RTTVI IERR=',IERR(I)
     ENDIF
   ENDDO
@@ -191,14 +179,11 @@ ALLOCATE(RADPRE(NLSAT))
 IF(LLP)WRITE(IU,9) 'RADPRE   ',SIZE(RADPRE   ),SHAPE(RADPRE   )
 ALLOCATE(O3CLRT(NLSAT))
 IF(LLP)WRITE(IU,9) 'O3CLRT   ',SIZE(O3CLRT   ),SHAPE(O3CLRT   )
-ALLOCATE(NVALCHAN(IPCH,IPNSAT))
-IF(LLP)WRITE(IU,9) 'NVALCHAN   ',SIZE(NVALCHAN   ),SHAPE(NVALCHAN   )
 
 !*     2.  ASSIGN STATEMENTS USING OUTPUT FROM RTTVI.F
 
 RADPRE(1:NLSAT)=ZLEVS(1:NLSAT)
 
-NMXTCH = IPCH
 NJPNSAT = IPNSAT
 NJPPF = IPPF
 NPNSAV = IPNSAV
@@ -207,9 +192,6 @@ NPNCV = IPNCV
 WRITE(NULOUT,*)' RTSETUP ', &
  & IPCH,IPNSAT,IPPF,IPNAV,IPNSAV,IPNSSV,IPNCV   
 CALL FLUSH(NULOUT)
-
-NVALCHAN(1:IPCH,1:IPNSAT) = IVALCHAN(1:IPCH,1:IPNSAT)
-DEALLOCATE(IVALCHAN)
 
 !*     3.  OTHER ASSIGN STATEMENTS *NOT* USING OUTPUT FROM RTTVI.F
 
@@ -239,5 +221,6 @@ IF(LCO2) THEN
 ENDIF
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RTSETUP',1,ZHOOK_HANDLE)
 END SUBROUTINE RTSETUP

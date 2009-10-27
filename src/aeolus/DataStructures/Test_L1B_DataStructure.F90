@@ -9,8 +9,11 @@ program TestL1B_DataStructure
   !      04-Sep-2007  P. Poli      change L1B_DataType to L1B_BRC_DataType
   !                                and L1B_HDR_DataType
   !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
-  !
+  !      27-Oct-2008  J. de Kloe   adapted to new interface 
+  !                                of Init_L1B_BRC_DataStructure
+  !      07-Nov-2008  J. de Kloe   updated to changed Print_L1B_Geoloc_ADS
   !  #]
+  !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_Datastructure
   USE L1B_Geoloc_ADS
@@ -18,16 +21,22 @@ program TestL1B_DataStructure
   USE L1B_GWD_ADS
   USE L1B_US_MDS
   USE ErrorHandler, only: no_error, program_abort
-
+  USE ee_cfi_datatypes, only: IntAul
+  !  #]
+  !  #[ variables
   implicit none
 
   TYPE(L1B_BRC_DataType) :: L1B
   TYPE(L1B_HDR_DataType) :: L1B_Headers
   integer                :: error_flag
+  logical, parameter :: workaround_pre_5_00 = .true.
 
+  !  #]
+  !  #[ program code
   print *,"test L1B_BRC_DataStructure"
 
   call Init_L1B_BRC_DataStructure(L1B,error_flag, &
+                                  NF_Order=5_IntAul,&
 !                              use_binary_datasets = .true.)
                               use_binary_datasets = .false., &
 !                              use_Geoloc_dataset  = .true., &
@@ -38,9 +47,12 @@ program TestL1B_DataStructure
        call program_abort(error_flag,"Init_L1B_BDR_DataStructure")
   print *,"BRC structure is initialised"
 
-  call Print_L1B_Geoloc_ADS(L1B%Geoloc_ADS)
-  call Print_L1B_PCD_ADS(L1B%PCD_ADS)
-  call Print_L1B_GWD_ADS(L1B%GWD_ADS)
+  ! stick to printing the 1.10 format (for compatibility reasons)
+  call Print_L1B_Geoloc_ADS(L1B%Geoloc_ADS,&
+                            workaround_pre_1_11=.true.)
+
+  call Print_L1B_PCD_ADS(L1B%PCD_ADS,workaround_pre_5_00)
+  call Print_L1B_GWD_ADS(L1B%GWD_ADS,workaround_pre_5_00)
   call Print_L1B_US_MDS(L1B%US_MDS)
 !  call Print_L1B_WV_MDS(L1B%WV_MDS)
 
@@ -60,5 +72,5 @@ program TestL1B_DataStructure
   print *,"second delete call successfull"
 
   print *,"test ended succesfull"
-
+  !  #]
 end program TestL1B_DataStructure

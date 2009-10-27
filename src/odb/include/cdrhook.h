@@ -10,8 +10,8 @@ extern int drhook_lhook;
 
 extern void
 Dr_Hook(const char *name, int option, double *handle, 
-	const char *filename, int sizeinfo,
-	int name_len, int filename_len);
+        const char *filename, int sizeinfo,
+        int name_len, int filename_len);
 
 #define DRHOOK_START_RECUR(name,recur) \
   static const char *drhook_name = #name; \
@@ -20,8 +20,8 @@ Dr_Hook(const char *name, int option, double *handle,
   static const int drhook_filename_len = sizeof(__FILE__) - 1; /* Compile time eval */ \
   double zhook_handle; \
   if (!recur && drhook_lhook) Dr_Hook(drhook_name, 0, &zhook_handle, \
-      			              drhook_filename, 0, \
-			              drhook_name_len, drhook_filename_len)
+                                      drhook_filename, 0, \
+                                      drhook_name_len, drhook_filename_len); {
 
 #define DRHOOK_START(name) DRHOOK_START_RECUR(name,0)
 
@@ -32,15 +32,19 @@ Dr_Hook(const char *name, int option, double *handle,
   static const int drhook_filename_len = sizeof(__FILE__) - 1; /* Compile time eval */ \
   double zhook_handle; \
   if (!recur && drhook_lhook) Dr_Hook(drhook_name, 0, &zhook_handle, \
-			              drhook_filename, 0, \
-			              drhook_name_len, drhook_filename_len)
+                                      drhook_filename, 0, \
+                                      drhook_name_len, drhook_filename_len); {
 
 #define DRHOOK_START_BY_STRING(name) DRHOOK_START_BY_STRING_RECUR(name,0)
 
-#define DRHOOK_END_RECUR(sizeinfo,recur) \
+#define DRHOOK_RETURN_RECUR(sizeinfo,recur) \
   if (!recur && drhook_lhook) Dr_Hook(drhook_name, 1, &zhook_handle, \
-			              drhook_filename, sizeinfo, \
-			              drhook_name_len, drhook_filename_len)
+                                      drhook_filename, sizeinfo, \
+                                      drhook_name_len, drhook_filename_len)
+
+#define DRHOOK_RETURN(sizeinfo) DRHOOK_RETURN_RECUR(sizeinfo,0)
+
+#define DRHOOK_END_RECUR(sizeinfo,recur) ; } DRHOOK_RETURN_RECUR(sizeinfo,recur)
 
 #define DRHOOK_END(sizeinfo) DRHOOK_END_RECUR(sizeinfo,0) 
 

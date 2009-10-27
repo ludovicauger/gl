@@ -77,6 +77,11 @@ program L2B_processor
   !        07-Dec-2007  D. Tan     Adapt to new FH/MPH interface
   !        16-Jan-2008  J. de Kloe phase out integer kind i_
   !        17-Jan-2008  J. de Kloe removed a last few 64bit incompatibilities
+  !        12-Mar-2008  J. de Kloe adapt to changed interface of DirectBinaryIO
+  !        11-Aug-2008  Tan/Poli   Optional args for aeolus_l2bp_import_one_[AMD/L1B]_BRC
+  !        27-Jan-2009  J. de Kloe moved the Close_Logging() routine to be at the 
+  !                                bottom of the main program in L2B_processor.F90
+  !                                (but only in standalone mode)
   !
   !  #]
   !  #[ modules used
@@ -122,7 +127,8 @@ program L2B_processor
                               IntAl, GetIntAus, GetIntAuc, CheckWithinTimeRange, &
                               DateTimeType
   ! support modules
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,&
+                     log_error, Close_Logging
   USE ErrorHandler, only: no_error, program_abort,&
                           error_allocate, error_reading_file
   USE Numerics, only: r8_
@@ -337,9 +343,11 @@ program L2B_processor
         ! import AMD BRC information
         DO AMD_iBRC = 1, Num_AMD_BRC
 
-           call aeolus_l2bp_import_one_AMD_BRC (AMD_Headers, &
-              AMD(AMD_iBRC), &
-              AMD_iBRC, error_flag, &
+           call aeolus_l2bp_import_one_AMD_BRC &
+             (AMD(AMD_iBRC), &
+              error_flag, &
+              AMD_Headers=AMD_Headers, &
+              AMD_iBRC=AMD_iBRC, &
               AMD_filename = L2BP_Settings%NWPfile(AMD_file)%name)
         IF (error_flag .ne. no_error) THEN
               call logmsg(log_error,"aborted aeolus_l2bp_import_one_AMD_BRC")
@@ -361,8 +369,9 @@ program L2B_processor
                 trim(adjustl(iBRC_txt)))
 
            ! 2.2.1 get the instrument data for that particular BRC, and verify time matching
-           call aeolus_l2bp_import_one_L1B_BRC (L1B_Headers, L1B, iBRC, &
-                error_flag, L1B_filename=L2BP_Settings%L1Bfile%name)
+           call aeolus_l2bp_import_one_L1B_BRC (L1B, error_flag, &
+                L1B_Headers=L1B_Headers, iBRC=iBRC, &
+                L1B_filename=L2BP_Settings%L1Bfile%name)
            IF (error_flag .ne. no_error) THEN
               call logmsg(log_error,"aborted aeolus_l2bp_import_one_L1B_BRC")
               call program_abort(error_flag,"aeolus_l2bp_import_one_L1B_BRC")
@@ -443,7 +452,8 @@ program L2B_processor
 
               ! Do the actual L2B processing
               call L2BP_primary(L1B,L2B(L2B_iBRC),WorkingData,RBC,&
-                                L2BP_Settings%L2B_Auxpar,error_flag)
+                                L2BP_Settings%L2B_Auxpar,error_flag,&
+                                standalone_version=.true.)
               IF (error_flag .ne. no_error) THEN
                  call logmsg(log_error,"aborted L2BP_primary")
                  call program_abort(error_flag,"L2B_processor_primary")
@@ -628,11 +638,12 @@ program L2B_processor
   ! 3.0 clean-up remaining items from memory
 
   ! clean up, free allocated memory
-  call aeolus_l2bp_unsetup(JobOrderData, L2BP_settings, RBC)
-  !IF (error_flag .ne. no_error) THEN
-  !   call logmsg(log_error,"aborted aeolus_l2bp_unsetup")
-  !   call program_abort(error_flag,"aeolus_l2bp_unsetup")
-  !END IF
+  call aeolus_l2bp_unsetup(JobOrderData, L2BP_settings, RBC,&
+                           error_flag, standalone_version=.true.)
+  IF (error_flag .ne. no_error) THEN
+     call logmsg(log_error,"aborted aeolus_l2bp_unsetup")
+     call program_abort(error_flag,"aeolus_l2bp_unsetup")
+  END IF
 
   !  #]
   !  #[ Error handlers
@@ -642,25 +653,30 @@ program L2B_processor
                 "Could not convert Num_BRC_processed_this_AMD_file "//&
                 "counter to a 6 digit string")
   call program_abort(error_reading_file,"L2B_processor")
+  ! note: this abort call contains a stop 1 command and will stop the program
 
 996 call logmsg(log_error,"Error in L2B_processor: "//&
                 "Could not convert Num_BRC_not_proc_this_AMD_file "//&
                 "counter to a 6 digit string")
   call program_abort(error_reading_file,"L2B_processor")
+  ! note: this abort call contains a stop 1 command and will stop the program
 
 997 call logmsg(log_error,"Error in L2B_processor: "//&
                 "Could not convert Num_BRC_processed counter "//&
                 "to a 6 digit string")
   call program_abort(error_reading_file,"L2B_processor")
+  ! note: this abort call contains a stop 1 command and will stop the program
 
 998 call logmsg(log_error,"Error in L2B_processor: "//&
                 "Could not convert Num_BRC_not_processed counter "//&
                 "to a 6 digit string")
   call program_abort(error_reading_file,"L2B_processor")
+  ! note: this abort call contains a stop 1 command and will stop the program
 
 999 call logmsg(log_error,"Error in L2B_processor: "//&
                 "Could not convert BRC counter to a 6 digit string")
   call program_abort(error_reading_file,"L2B_processor")
+  ! note: this abort call contains a stop 1 command and will stop the program
 
 111 continue
   !  #]
@@ -671,5 +687,11 @@ program L2B_processor
                trim(lun_message)//". This looks like a programming mistake...")
 
   call logmsg(log_progress,"Finished L2B-Processor")
+
+  ! this one must be closed as last one, since it closes the optional
+  ! logfile, that the other close routines might write to. No code should
+  ! follow this statement (at least no code that might issue a log message)
+  call Close_Logging()
+
   !  #]
 end program L2B_processor

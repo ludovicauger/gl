@@ -133,11 +133,11 @@ INTERFACE
 #include "mxmaop.h"
 END INTERFACE
 
-#include "mxptma.intfb.h"
-#include "mxture.intfb.h"
-#include "mxturs.intfb.h"
+#include "mxptma.h"
+#include "mxture.h"
+#include "mxturs.h"
 #include "sigamad.intfb.h"
-#include "simplico.intfb.h"
+#include "simplico.h"
 #include "sitnuad.intfb.h"
 
 !     ------------------------------------------------------------------

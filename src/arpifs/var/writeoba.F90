@@ -65,7 +65,7 @@ logical, save :: LLfirst_time = .TRUE.
 LOGICAL   :: LLSAVE, LLSWAPOUT
 REAL(KIND=JPRB) :: ZINFO(0)
 character(len=1) ::  CL_print_ddrs
-INTEGER(KIND=JPIM) :: inproca, inprocb, iWTMETHOD
+INTEGER(KIND=JPIM) :: inproca, inprocb, iWTMETHOD, inpes_ccma
 logical :: LLWTINDEP, LLWTREMAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -95,7 +95,7 @@ CALL CONVDDR(-1,ZDDRS,&
  & MOBDD1(1),ROBDD1(1),COBDD1,&
  & MOBDD2(1),ROBDD2(1),COBDD2)  
 
-CALL getenv('ODB_PRINT_DDRS', CL_print_ddrs)
+CALL ec_getenv('ODB_PRINT_DDRS', CL_print_ddrs)
 if (CL_print_ddrs == '1') then
   write(nulout,*) '*** WRITEOBA: print of ddrs on pe#',myproc,' ***'
   write(nulout,*) 'start of ddr#1:'
@@ -152,48 +152,64 @@ LLSAVE = .TRUE.
 !== fce-calc : do NOT update into the file <-- this is obsolete...
 ! if (LAVCGL .and. .NOT. (LANOBS)) LLSAVE = .FALSE.
 
+1000 format(i20) ! 20 is the length of the clenv
+
 if (LSCREEN) then
 !-- Create CCMA directly while in Screening & ECMA is still 
 !   (partially perhaps) in memory
 
-  CALL getenv('ODB_CCMA_CREATE_DIRECT', clenv)
+  CALL ec_getenv('ODB_CCMA_CREATE_DIRECT', clenv)
   ienv = 0
-  if (clenv /= ' ') read(clenv,*) ienv
+  if (clenv /= ' ') read(clenv,1000) ienv
 
   if (ienv == 1) then
 !--   Do create CCMA
 
-    CALL getenv('ODB_CCMA_TSLOTS', clenv)
+    CALL ec_getenv('ODB_CCMA_TSLOTS', clenv)
     itslots = 1
-    if (clenv /= ' ') read(clenv,*) itslots
+    if (clenv /= ' ') read(clenv,1000) itslots
     
-    CALL getenv('ODB_CCMA_IGNORE_TSLOTS', clenv)
+    CALL ec_getenv('ODB_CCMA_IGNORE_TSLOTS', clenv)
     ignore_tsl = 0
-    if (clenv /= ' ') read(clenv,*) ignore_tsl
+    if (clenv /= ' ') read(clenv,1000) ignore_tsl
     if (ignore_tsl /= 0) itslots = -abs(itslots)
     
-    CALL getenv('ODB_CCMA_LEFT_MARGIN', clenv)
+    CALL ec_getenv('ODB_CCMA_LEFT_MARGIN', clenv)
     ileft_margin = 0
-    if (clenv /= ' ') read(clenv,*) ileft_margin
+    if (clenv /= ' ') read(clenv,1000) ileft_margin
     
-    CALL getenv('ODB_CCMA_RIGHT_MARGIN', clenv)
+    CALL ec_getenv('ODB_CCMA_RIGHT_MARGIN', clenv)
     iright_margin = 0
-    if (clenv /= ' ') read(clenv,*) iright_margin
+    if (clenv /= ' ') read(clenv,1000) iright_margin
 
-    CALL getenv('ODB_CCMA_WTMETHOD', clenv)
-    iwtmethod = 107
-    if (clenv /= ' ') read(clenv,*) iwtmethod
+    CALL ec_getenv('ODB_CCMA_WTMETHOD', clenv)
+    iwtmethod = 407 ! Changed from 107 for CY33R1/CY32R4 on 7/11/2007 by SS 
+    if (clenv /= ' ') read(clenv,1000) iwtmethod
     
-    CALL getenv('ODB_CCMA_OBS_RANDOMIZE', clenv)
+    CALL ec_getenv('ODB_CCMA_OBS_RANDOMIZE', clenv)
     LLWTREMAP = (clenv == '1')
 
-    CALL getenv('NPROCA', clenv)
-    inproca = NPROC
-    if (clenv /= ' ') read(clenv,*) inproca
+    CALL ec_getenv('NPES_CCMA', clenv)
+    inpes_ccma = 0
+    if (clenv /= ' ') read(clenv,1000) inpes_ccma
 
-    CALL getenv('NPROCB', clenv)
-    inprocb = 1
-    if (clenv /= ' ') read(clenv,*) inprocb
+    !-- When NPES_CCMA is set, then that number of pools will be created
+    !   for CCMA.
+    !   This allows to run traj0 will less MPI-tasks, and more OpenMP-threads 
+    !   (say 2X less & more, respectively)
+
+    if (inpes_ccma > 0) then
+      inproca = inpes_ccma
+      inprocb = 1
+    else
+      CALL ec_getenv('NPROCA', clenv)
+      inproca = NPROC
+      if (clenv /= ' ') read(clenv,1000) inproca
+      
+      CALL ec_getenv('NPROCB', clenv)
+      inprocb = 1
+      if (clenv /= ' ') read(clenv,1000) inprocb
+    endif
     
     CALL GSTATS(1792,0)
     CALL STOREDB(-1) ! Save ECMA (whatever was still in memory; all pools)
@@ -203,13 +219,15 @@ if (LSCREEN) then
     LLSWAPOUT = .TRUE.
     imxupd = NRESUPD
     LLWTINDEP = (mod(iwtmethod,100) == 7) ! "7" stands for NSATEM number (hist.reasons)
+
     CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'CCMA', &
      & LLSAVE, LLSWAPOUT, &
      & NANDAT, NANTIM, imxupd, &
      & ileft_margin, iright_margin, &
      & itslots, &
      & inproca, inprocb, &
-     & iWTMETHOD, LLWTINDEP, LLWTREMAP)  
+     & iWTMETHOD, LLWTINDEP, LLWTREMAP)
+
   endif
 endif! if (LSCREEN) then ...
 

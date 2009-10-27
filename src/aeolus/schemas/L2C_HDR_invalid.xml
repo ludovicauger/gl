@@ -9,14 +9,11 @@
     J. de Kloe  29-Apr-2007 initial version
 ==========================================================================-->
 
-<Earth_Explorer_Header
-   xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'
-   xsi:noNamespaceSchemaLocation='L2C_HDR.xsd'>
+<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/ALD_U_N_2C_01.40">
   <Fixed_Header>
     <File_Name>AE_TEST_ALD_U_N_2C_20010312T123456_20010312T123700_0001</File_Name>
     <File_Description>Level 2C Product</File_Description>
-    <Notes>Room for some
-additional remarks</Notes>
+    <Notes>L2C_processor, version: 01.32</Notes>
     <Mission>Aeolus</Mission>
     <File_Class>TEST</File_Class>
     <File_Type>ALD_U_N_2C</File_Type>
@@ -28,8 +25,8 @@ additional remarks</Notes>
     <Source>
       <System>LOCAL</System>
       <Creator>L2BP</Creator>
-      <Creator_Version>01.30</Creator_Version>
-      <Creation_Date>UTC=2007-04-26T08:57:56</Creation_Date>
+      <Creator_Version>01.32</Creator_Version>
+      <Creation_Date>UTC=2008-01-23T08:47:08</Creation_Date>
     </Source>
   </Fixed_Header>
   <Variable_Header>
@@ -39,46 +36,46 @@ additional remarks</Notes>
       <Ref_Doc>See L2B TN2.1, sec.4.4</Ref_Doc>
       <Spare_1>
 </Spare_1>
-      <Acquisition_Station>Empty</Acquisition_Station>
-      <Proc_Center>L2_MF</Proc_Center>
-      <Proc_Time>UTC=2007-04-26T08:57:56</Proc_Time>
-      <Software_Ver>01.30</Software_Ver>
+      <Acquisition_Station></Acquisition_Station>
+      <Proc_Center>LOCAL</Proc_Center>
+      <Proc_Time>UTC=2008-01-23T08:47:08.241000</Proc_Time>
+      <Software_Ver>01.32</Software_Ver>
       <Spare_2>
 </Spare_2>
-      <Sensing_Start>UTC=2007-04-29T11:12:13</Sensing_Start>
-      <Sensing_Stop>UTC=2007-04-29T11:12:13</Sensing_Stop>
+      <Sensing_Start>UTC=2001-03-12T12:34:56.000000</Sensing_Start>
+      <Sensing_Stop>UTC=2001-03-12T12:36:59.999000</Sensing_Stop>
       <Spare_3>
 </Spare_3>
       <Phase>X</Phase>
       <Cycle>255</Cycle>
       <Rel_Orbit>32767</Rel_Orbit>
-      <Abs_Orbit>32767</Abs_Orbit>
-      <State_Vector_Time>UTC=2007-04-26T08:57:56</State_Vector_Time>
-      <Delta_UT1>.999999</Delta_UT1>
-      <X_Position>9999999.999</X_Position>
-      <Y_Position>9999999.999</Y_Position>
-      <Z_Position>9999999.999</Z_Position>
-      <X_Velocity>9999.999999</X_Velocity>
-      <Y_Velocity>9999.999999</Y_Velocity>
-      <Z_Velocity>zero</Z_Velocity>
-      <Vector_Source>Bla</Vector_Source>
+      <Abs_Orbit>65535</Abs_Orbit>
+      <State_Vector_Time></State_Vector_Time>
+      <Delta_UT1 unit="s">.999999</Delta_UT1>
+      <X_Position unit="m">9999999.999</X_Position>
+      <Y_Position unit="m">9999999.999</Y_Position>
+      <Z_Position unit="m">9999999.999</Z_Position>
+      <X_Velocity unit="m/s">9999.999999</X_Velocity>
+      <Y_Velocity unit="m/s">9999.999999</Y_Velocity>
+      <Z_Velocity unit="m/s">9999.999999</Z_Velocity>
+      <Vector_Source></Vector_Source>
       <Spare_4>
 </Spare_4>
-      <Utc_Sbt_Time>UTC=2007-04-29T11:12:13</Utc_Sbt_Time>
+      <Utc_Sbt_Time></Utc_Sbt_Time>
       <Sat_Binary_Time>4294967295</Sat_Binary_Time>
       <Clock_Step>4294967295</Clock_Step>
       <Spare_5>
 </Spare_5>
-      <Leap_Utc>UTC=2007-04-29T11:12:13</Leap_Utc>
+      <Leap_Utc></Leap_Utc>
       <Leap_Sign>127</Leap_Sign>
-      <Leap_Err>false</Leap_Err>
+      <Leap_Err>False</Leap_Err>
       <Spare_6>
 </Spare_6>
       <Product_Err>False</Product_Err>
-      <Tot_Size>73190</Tot_Size>
-      <Sph_Size>5799</Sph_Size>
+      <Tot_Size unit="bytes">73190</Tot_Size>
+      <Sph_Size unit="bytes">5799</Sph_Size>
       <Num_Dsd>15</Num_Dsd>
-      <Dsd_Size>288</Dsd_Size>
+      <Dsd_Size unit="bytes">288</Dsd_Size>
       <Num_Data_Sets>7</Num_Data_Sets>
       <Spare_7>
 </Spare_7>
@@ -126,8 +123,8 @@ additional remarks</Notes>
       <Num_Invalid_Meas_Bins_L2B_Ray>0</Num_Invalid_Meas_Bins_L2B_Ray>
       <Spare_3>
 </Spare_3>
-      <Num_Valid_Obs_L2B_Mie>0</Num_Valid_Obs_L2B_Mie>
-      <Num_Valid_Obs_L2B_Ray>0</Num_Valid_Obs_L2B_Ray>
+      <Num_Valid_Obs_L2B_Mie>2</Num_Valid_Obs_L2B_Mie>
+      <Num_Valid_Obs_L2B_Ray>2</Num_Valid_Obs_L2B_Ray>
       <Num_Invalid_Obs_L2C_Mie>0</Num_Invalid_Obs_L2C_Mie>
       <Num_Invalid_Obs_L2C_Ray>0</Num_Invalid_Obs_L2C_Ray>
       <Spare_4>
@@ -137,11 +134,11 @@ additional remarks</Notes>
           <Ds_Name>Geolocation_ADS</Ds_Name>
           <Ds_Type>A</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset>+00000000000000007046</Ds_Offset>
-          <Ds_Size>+0000011656</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000007046</Ds_Offset>
+          <Ds_Size unit="bytes">+0000011656</Ds_Size>
           <Num_Dsr>+0000000002</Num_Dsr>
-          <Dsr_Size>+0000005828</Dsr_Size>
-          <Byte_Order>0123</Byte_Order>
+          <Dsr_Size unit="bytes">+0000005828</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
         </Dsd>
@@ -149,10 +146,10 @@ additional remarks</Notes>
           <Ds_Name>Product_Confidence_Data_ADS</Ds_Name>
           <Ds_Type>A</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset>+00000000000000018702</Ds_Offset>
-          <Ds_Size>+0000024176</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000018702</Ds_Offset>
+          <Ds_Size unit="bytes">+0000024176</Ds_Size>
           <Num_Dsr>+0000000002</Num_Dsr>
-          <Dsr_Size>+0000012088</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000012088</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -161,10 +158,10 @@ additional remarks</Notes>
           <Ds_Name>Mie_HLOSwind_MDS</Ds_Name>
           <Ds_Type>M</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset>+00000000000000042878</Ds_Offset>
-          <Ds_Size>+0000002200</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000042878</Ds_Offset>
+          <Ds_Size unit="bytes">+0000002200</Ds_Size>
           <Num_Dsr>+0000000002</Num_Dsr>
-          <Dsr_Size>+0000001100</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000001100</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -173,10 +170,10 @@ additional remarks</Notes>
           <Ds_Name>Rayleigh_HLOSwind_MDS</Ds_Name>
           <Ds_Type>M</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset>+00000000000000045078</Ds_Offset>
-          <Ds_Size>+0000003736</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000045078</Ds_Offset>
+          <Ds_Size unit="bytes">+0000003736</Ds_Size>
           <Num_Dsr>+0000000002</Num_Dsr>
-          <Dsr_Size>+0000001868</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000001868</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -185,10 +182,10 @@ additional remarks</Notes>
           <Ds_Name>Assim_PCD_ADS</Ds_Name>
           <Ds_Type>A</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset>+00000000000000048814</Ds_Offset>
-          <Ds_Size>+0000018448</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000048814</Ds_Offset>
+          <Ds_Size unit="bytes">+0000018448</Ds_Size>
           <Num_Dsr>+0000000002</Num_Dsr>
-          <Dsr_Size>+0000009224</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000009224</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -197,10 +194,10 @@ additional remarks</Notes>
           <Ds_Name>Mie_VecWind_MDS</Ds_Name>
           <Ds_Type>M</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset>+00000000000000067262</Ds_Offset>
-          <Ds_Size>+0000002964</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000067262</Ds_Offset>
+          <Ds_Size unit="bytes">+0000002964</Ds_Size>
           <Num_Dsr>+0000000002</Num_Dsr>
-          <Dsr_Size>+0000001482</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000001482</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -209,10 +206,10 @@ additional remarks</Notes>
           <Ds_Name>Rayleigh_VecWind_MDS</Ds_Name>
           <Ds_Type>M</Ds_Type>
           <Filename></Filename>
-          <Ds_Offset>+00000000000000070226</Ds_Offset>
-          <Ds_Size>+0000002964</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000070226</Ds_Offset>
+          <Ds_Size unit="bytes">+0000002964</Ds_Size>
           <Num_Dsr>+0000000002</Num_Dsr>
-          <Dsr_Size>+0000001482</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000001482</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -221,10 +218,10 @@ additional remarks</Notes>
           <Ds_Name>Aeolus_Level_1B_Product</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -233,10 +230,10 @@ additional remarks</Notes>
           <Ds_Name>Aux_Met_Product</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -245,10 +242,10 @@ additional remarks</Notes>
           <Ds_Name>Aeolus_RBC</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -257,10 +254,10 @@ additional remarks</Notes>
           <Ds_Name>Clim_Product</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -269,10 +266,10 @@ additional remarks</Notes>
           <Ds_Name>Cal_Product</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -281,10 +278,10 @@ additional remarks</Notes>
           <Ds_Name>Level_2B_Proc_Params</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -293,10 +290,10 @@ additional remarks</Notes>
           <Ds_Name>Aeolus_Level_2B_Product</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>AE_TEST_ALD_U_N_2B_20010312T123456_20010312T123700_0001</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>
@@ -305,10 +302,10 @@ additional remarks</Notes>
           <Ds_Name>Level_2C_Proc_Params</Ds_Name>
           <Ds_Type>R</Ds_Type>
           <Filename>[Undefined]</Filename>
-          <Ds_Offset>+00000000000000000000</Ds_Offset>
-          <Ds_Size>+0000000000</Ds_Size>
+          <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
           <Num_Dsr>+0000000000</Num_Dsr>
-          <Dsr_Size>+0000000000</Dsr_Size>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>

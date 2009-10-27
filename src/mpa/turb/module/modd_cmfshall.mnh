@@ -41,23 +41,19 @@ REAL,SAVE          :: XALP_PERT   ! coefficient for the perturbation of
 REAL,SAVE          ::    XABUO    ! coefficient of the buoyancy term in the w_up equation
 REAL,SAVE          ::    XBENTR   ! coefficient of the entrainment term in the w_up equation
 REAL,SAVE          ::    XBDETR   ! coefficient of the detrainment term in the w_up equation
-
-!
 REAL,SAVE          ::    XCMF     ! coefficient for the mass flux at the first level 
                                 ! of the updraft (closure)
-
 REAL,SAVE          :: XENTR_MF    ! entrainment constant (m/Pa) = 0.2 (m) 
 REAL,SAVE          :: XCRAD_MF    ! cloud radius in cloudy part
-REAL,SAVE          :: XMIN_ENTR   ! threshold for entrainment in cloudy part
 REAL,SAVE          :: XENTR_DRY   ! coefficient for entrainment in dry part 
 REAL,SAVE          :: XDETR_DRY   ! coefficient for detrainment in dry part
-
+REAL,SAVE          :: XDETR_LUP   ! coefficient for detrainment in dry part
 REAL,SAVE          :: XKCF_MF     ! coefficient for cloud fraction
-
-REAL,SAVE          :: XEXCES      ! Excess of THL and RT for the air
-                                ! parcel at the ground
-REAL,SAVE          :: XTKE_W2     ! TKE diagnosed from WUP2
-
+REAL,SAVE          :: XKRC_MF     ! coefficient for convective rc
 REAL,SAVE          :: XTAUSIGMF
+REAL,SAVE          :: XPRES_UV    ! coefficient for pressure term in wind
+                                  ! mixing
+
+REAL,SAVE          :: XFRAC_UP_MAX! maximum Updraft fraction
 !
 END MODULE MODD_CMFSHALL

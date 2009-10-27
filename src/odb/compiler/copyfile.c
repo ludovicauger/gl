@@ -10,7 +10,8 @@ PRIVATE void
 shared_code(int *rc,
 	    FILE *fpout, FILE *fp,
 	    const char *start_mark, const char *end_mark,
-	    Boolean backslash_dblquote)
+	    Boolean backslash_dblquote,
+	    Boolean keep_backslash)
 {
   int c;
   int newline = 1;
@@ -18,7 +19,7 @@ shared_code(int *rc,
   int end_mark_printed = 0;
   
   while ((c = fgetc(fp)) != EOF) {
-    if (c != '\\') {
+    if (keep_backslash || c != '\\') {
       (*rc)++;
       if (newline && start_mark) {
 	fprintf(fpout,"%s", start_mark);
@@ -45,7 +46,8 @@ shared_code(int *rc,
 int 
 ODB_copyfile(FILE *fpout, const char *file,
 	     const char *start_mark, const char *end_mark,
-	     Boolean backslash_dblquote)
+	     Boolean backslash_dblquote,
+	     Boolean keep_backslash)
 {
   int rc = 0;
   if (fpout && file) {
@@ -54,7 +56,8 @@ ODB_copyfile(FILE *fpout, const char *file,
       shared_code(&rc,
 		  fpout, fp,
 		  start_mark, end_mark,
-		  backslash_dblquote);
+		  backslash_dblquote,
+		  keep_backslash);
       FCLOSE(fp);
     }
     else {
@@ -70,7 +73,8 @@ ODB_copyfile(FILE *fpout, const char *file,
 int 
 ODB_grepfile(FILE *fpout, const char *pattern, const char *file,
 	     const char *start_mark, const char *end_mark,
-	     Boolean backslash_dblquote)
+	     Boolean backslash_dblquote,
+	     Boolean keep_backslash)
 {
   int rc = 0;
   char *truefile = (fpout && file && pattern) ? IOtruename(file,NULL) : NULL;
@@ -86,7 +90,8 @@ ODB_grepfile(FILE *fpout, const char *pattern, const char *file,
       shared_code(&rc,
 		  fpout, fp,
 		  start_mark, end_mark,
-		  backslash_dblquote);
+		  backslash_dblquote,
+		  keep_backslash);
       pclose(fp);
     }
     else {

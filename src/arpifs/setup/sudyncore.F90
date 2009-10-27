@@ -49,6 +49,9 @@ IF (LHOOK) CALL DR_HOOK('SUDYNCORE',0,ZHOOK_HANDLE)
 ! master switch
 LDYNCORE=.FALSE.
 
+! postprocessing in steps (emulating hours for fdb)
+LPPSTEPS=.FALSE.
+
 ! vertical level distribution from namelist
 LVERTINI=.FALSE.
 
@@ -93,6 +96,10 @@ RTHSW_0=200._JPRB
 ! RPHSW_PL=200._JPRB
 RPHSW_PL=10._JPRB
 RPHSW_D = 10000._JPRB
+
+! default thresholds for semi-Lagrangian diagnostics
+RJACSLDIA=1.5_JPRB
+RLIPSLDIA=5.0_JPRB
 
 CALL POSNAM(NULNAM,'NAMDYNCORE')
 READ(NULNAM,NAMDYNCORE)

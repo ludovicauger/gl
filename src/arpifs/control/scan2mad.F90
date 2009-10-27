@@ -75,6 +75,8 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !        C Soci & C Fischer 04-06-18 GMVs set to zero up to NGPTOT for aladin/ifs compliency
 !        Y.Tremolet    01-Aug-2005 Number sections consistently with SCAN2M
 !        D Salmond 21-09-05 Fix for LSPRT=.true.
+!        E. Holm   06-07-11 Move NSTEP=0 to CVARGPAD and remove unused option 
+!                           CDCONF(6)=W.
 !        K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !    -------------------------------------------------------------------
 
@@ -100,7 +102,7 @@ USE YOMGMV , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,GMV_DEPART,GMVS_DEPART,&
  & YT0,YT1,YT5,NDIMGMV
 USE YOMGFL     , ONLY : GFL,GFL5,GFLT1,GFL_DEPART
 USE YOM_YGFL , ONLY : YGFL,YQ,YGFLC
-USE TESTVAR_MIX, ONLY: LTESTADJ
+USE TESTVAR_MIX, ONLY: LTESTADJM
 USE YOMVAR, ONLY: LMODERR
 USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR
 
@@ -115,7 +117,7 @@ CHARACTER(LEN=9), INTENT(IN) :: CDCONF
 REAL(KIND=JPRB), ALLOCATABLE :: ZOBBUF1(:,:)
 REAL(KIND=JPRB) :: ZPARITY(NFLDOBB1)
 INTEGER(KIND=JPIM) :: IBL, ICEND, IEND,ICSTA,IOFF,JKGLO,IGPCOMP,ICENDE,IST
-INTEGER(KIND=JPIM) :: JGFL, JFLD
+INTEGER(KIND=JPIM) :: JGFL, JFLD, J
 LOGICAL :: LLMODEL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -162,11 +164,10 @@ ENDIF
 !       (If LSLAG.AND.NTRSLTYPE.LE.1 then this has
 !       already been done)
   IF(CDCONF(4:4) /= '0'.OR. CDCONF(6:6) == 'G' &
-     & .OR. CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X' ) THEN
+     & .OR. CDCONF(6:6) == 'X' ) THEN
 
     IF( LTRAJGP )THEN
 !             retrieve grid-point trajectory
-      IF (CDCONF(6:6)=='G'.OR.CDCONF(6:6)=='W'.OR.CDCONF(6:6)=='X') NSTEP = 0
       IF (.NOT.ALLOCATED(GMV5)) ALLOCATE(GMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
       IF (.NOT.ALLOCATED(GMV5S)) ALLOCATE(GMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
       IF (.NOT.ALLOCATED(GFL5)) ALLOCATE(GFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
@@ -182,7 +183,8 @@ ENDIF
 ! If LSPRT=.T. trajectory temperature contains Tv, so it is converted to T here
 
 IF (LSPRT) THEN
-!$OMP PARALLEL DO PRIVATE(JKGLO,IBL,IST,IEND)
+  CALL GSTATS(1044,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IBL,IST,IEND)
   DO JKGLO=1,NGPTOT,NPROMA
     IBL=(JKGLO-1)/NPROMA+1
     IST =1
@@ -190,6 +192,7 @@ IF (LSPRT) THEN
     CALL CTVTOT5(1,IEND,GMV5(1,1,YT5%MT,IBL),GFL5(1,1,YQ%MP5,IBL))
   ENDDO
 !$OMP END PARALLEL DO
+  CALL GSTATS(1044,1)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -197,17 +200,25 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (CDCONF(7:7) /= '0') THEN
-  DO JGFL=1,YGFL%NUMFLDS
-    IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
-      IF (YGFLC(JGFL)%NCOUPLING==0) THEN
-        GFLT1(:,:,YGFLC(JGFL)%MP1,:) = GFL(:,:,YGFLC(JGFL)%MP,:)
-        GFL(:,:,YGFLC(JGFL)%MP,:)= 0._JPRB
+  CALL GSTATS(1044,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IBL,JGFL)
+  DO JKGLO=1,NGPTOT,NPROMA
+    IBL=(JKGLO-1)/NPROMA+1
+    DO JGFL=1,YGFL%NUMFLDS
+      IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
+        IF (YGFLC(JGFL)%NCOUPLING==0) THEN
+          GFLT1(:,:,YGFLC(JGFL)%MP1,IBL) = GFL(:,:,YGFLC(JGFL)%MP,IBL)
+          GFL(:,:,YGFLC(JGFL)%MP,IBL)= 0._JPRB
+        ENDIF
       ENDIF
-    ENDIF
+    ENDDO
   ENDDO
+!$OMP END PARALLEL DO
+  CALL GSTATS(1044,1)
 ENDIF
 
 ! Following loop moved from gp_model_ad
+CALL GSTATS(1044,0)
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,IBL,JGFL)
 DO JKGLO=1,NGPTOT,NPROMA
   IBL=(JKGLO-1)/NPROMA+1
@@ -215,7 +226,7 @@ DO JKGLO=1,NGPTOT,NPROMA
   GMVS(:,1:YT0%NDIMS,IBL)=0.0_JPRB
   DO JGFL=1,YGFL%NUMFLDS
     IF(YGFLC(JGFL)%LT1) THEN
-      IF (LTESTADJ .AND. YGFLC(JGFL)%LGP .AND. CDCONF(7:7) == '0') THEN
+      IF (LTESTADJM .AND. YGFLC(JGFL)%LGP .AND. CDCONF(7:7) == '0') THEN
 !        GR: in test of adjoint we start from a non-zero state so
 !        we must avoid zeroing if there was no swapping to GFLT1 before...      
 !        to be cleaned...
@@ -230,6 +241,7 @@ DO JKGLO=1,NGPTOT,NPROMA
   ENDDO
 ENDDO
 !$OMP END PARALLEL DO
+CALL GSTATS(1044,1)
 
 !    -------------------------------------------------------------------
 !*    7. NORM LOCALIZATION
@@ -264,22 +276,22 @@ IF (CDCONF(4:4) /= '0') THEN
   CALL GP_MODEL_AD(CDCONF)
 ENDIF
 
+CALL GSTATS(35,1)
 !     ------------------------------------------------------------------
 !*       4.    COMPARISON WITH OBSERVATIONS
 !     ------------------------------------------------------------------
 
 IF (CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
 
-  CALL GSTATS(35,1)
 
 !*       4.3 LAGGED PART OF COMPUTATIONS.
 
   IF (LOBS) THEN
     ALLOCATE(ZOBBUF1(NASLB1,NFLDOBB1))
     CALL GSTATS(1042,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD)
-    DO JFLD=1,NFLDOBB1
-      ZOBBUF1(:,JFLD) = 0.0_JPRB
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+    DO J=1,NFLDOBB1
+      ZOBBUF1(:,J) = 0.0_JPRB
     ENDDO
 !$OMP END PARALLEL DO
     CALL GSTATS(1042,1)
@@ -299,7 +311,7 @@ IF (CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
 
     CALL GSTATS(35,0)
 
-    IF (LTESTADJ) THEN
+    IF (LTESTADJM) THEN
       ZOBBUF1(:,:) = 0.0_JPRB
     ENDIF
 
@@ -333,6 +345,9 @@ IF (CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
       GFL_DEPART(:,:,1:YGFL%NDIM0,:) = GFL_DEPART(:,:,1:YGFL%NDIM0,:)+ &
        & GFL(:,:,1:YGFL%NDIM0,:)
     ENDIF
+
+    CALL GSTATS(35,1)
+
   ENDIF
 ENDIF
 
@@ -342,8 +357,11 @@ ENDIF
 
 !*       3.2 CONVERSION OF TTx ARRAY FROM 'TV' TO T
 
+CALL GSTATS(35,0)
+
 IF (LSPRT) THEN
-!$OMP PARALLEL DO PRIVATE(JKGLO,IBL,IST,IEND)
+  CALL GSTATS(1047,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IBL,IST,IEND)
   DO JKGLO=1,NGPTOT,NPROMA
     IBL=(JKGLO-1)/NPROMA+1
     IST =1
@@ -353,6 +371,7 @@ IF (LSPRT) THEN
      & GMV5(1,1,YT5%MT,IBL),GFL5(1,1,YQ%MP5,IBL))
   ENDDO
 !$OMP END PARALLEL DO
+  CALL GSTATS(1047,1)
 ENDIF
 
 CALL GSTATS(35,1)

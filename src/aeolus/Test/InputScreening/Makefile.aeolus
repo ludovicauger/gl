@@ -4,7 +4,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     12-Jun-2006                          #
-#    last change: 27-Feb-2008                          #
+#    last change: 31-Oct-2008                          #
 #------------------------------------------------------#
 
 # General settings and compiler options
@@ -15,10 +15,14 @@ TESTINGDIR  = ../../InputScreening/
 
 # executable to be used for testing
 EXECUTABLE1 = Test_Screening_L1B_Data
-TESTNAME1   = Test_Screening_L1B_Data
+EXECUTABLE2 = Test_Screening_RBC_Data
+TESTNAME1   = $(EXECUTABLE1)
+TESTNAME2   = $(EXECUTABLE2)
 
 TESTOUTPUT1         = testoutput1.$(EXECUTABLE1)
+TESTOUTPUT2         = testoutput2.$(EXECUTABLE2)
 EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
+EXPECTEDTESTOUTPUT2 = $(TESTOUTPUT2).expected
 
 # L1B v1.04, N=67, NumBRC=2
 DATADIR_L1B = ../../input_data/l1bv104_postfat_example01_20061121_N_67/
@@ -26,12 +30,19 @@ DATAFILEA   = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
 DATAFILE1   = $(DATAFILEA).HDR
 DATAFILE2   = $(DATAFILEA).DBL
 
+DATADIR_RBC = ../../RayleighBrillouinProcessing/
+DATAFILEB   = AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001
+DATAFILE3   = $(DATAFILEB).HDR
+DATAFILE4   = $(DATAFILEB).DBL
+
 DATADIR_L2B_AUXPAR = ../../InputScreening/
 DATAFILE_AUXPAR = AE_TEST_AUX_PAR_2B_20060707T000000_20111231T000000_0000.EEF
 
 OPTIONSFILE1 = testinput.$(TESTNAME1)
+OPTIONSFILE2 = testinput.$(TESTNAME2)
 
 TEST1 = test1.done
+TEST2 = test2.done
 
 # this .phony target protects the makefile from the mistake of
 # not building the software, in case a recent file named "all" would exist.
@@ -40,12 +51,19 @@ TEST1 = test1.done
 # so I'll disable it for now
 #.PHONY: all
 
-all: $(DATAFILE1) $(DATAFILE2) $(DATAFILE_AUXPAR)
+all: $(TEST1) $(TEST2)
+
+$(TEST1): $(DATAFILE1) $(DATAFILE2) $(DATAFILE_AUXPAR)
 	@-make -k -f ../Makefile.TestOneExecutable \
               TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE1) \
               TESTNAME=$(TESTNAME1)    OPTIONSFILE=$(OPTIONSFILE1) \
-              COUNT=1 > /dev/null
-	@-cat test1.done; 
+              COUNT=1 > /dev/null; touch $(TEST1);
+
+$(TEST2): $(DATAFILE3) $(DATAFILE4)
+	@-make -k -f ../Makefile.TestOneExecutable \
+              TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE2) \
+              TESTNAME=$(TESTNAME2)    OPTIONSFILE=$(OPTIONSFILE2) \
+              COUNT=2 > /dev/null; touch $(TEST2);
 
 #--------------------------------------------------------------------
 # make a symlink to the datafiles
@@ -56,6 +74,12 @@ $(DATAFILE1):
 $(DATAFILE2):
 	@-../check_datafile_exists $(DATADIR_L1B)$(DATAFILE2)
 	@$(LN) $(LNFLAGS) $(DATADIR_L1B)$(DATAFILE2) $(DATAFILE2)
+$(DATAFILE3):
+	@-../check_datafile_exists $(DATADIR_RBC)$(DATAFILE3)
+	@$(LN) $(LNFLAGS) $(DATADIR_RBC)$(DATAFILE3) $(DATAFILE3)
+$(DATAFILE4):
+	@-../check_datafile_exists $(DATADIR_RBC)$(DATAFILE4)
+	@$(LN) $(LNFLAGS) $(DATADIR_RBC)$(DATAFILE4) $(DATAFILE4)
 $(DATAFILE_AUXPAR):
 	@$(LN) $(LNFLAGS) $(DATADIR_L2B_AUXPAR)$(DATAFILE_AUXPAR) .
 
@@ -65,9 +89,13 @@ $(DATAFILE_AUXPAR):
 .PHONY : clean
 clean:
 	@$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2)
+	@$(RM) $(RMFLAGS) $(DATAFILE3) $(DATAFILE4)
 	@$(RM) $(RMFLAGS) $(DATAFILE_AUXPAR)
 	@-make -k -f ../Makefile.TestOneExecutable clean \
               TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE1) \
               TESTNAME=$(TESTNAME1)    COUNT=1 > /dev/null
+	@-make -k -f ../Makefile.TestOneExecutable clean \
+              TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE2) \
+              TESTNAME=$(TESTNAME2)    COUNT=2 > /dev/null
 
 #--------------------------------------------------------------------
