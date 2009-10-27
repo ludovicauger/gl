@@ -244,8 +244,8 @@ USE YOMCST   , ONLY : RG       ,RCPD     ,RD       ,RATM     ,RTT      , &
    &        RBETD    ,RALPD    ,RETV     ,RV
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NSW      ,NOZOCL
 USE YOERDI   , ONLY : RCARDI
-USE YOMPHY   , ONLY : LRAYFM   ,LO3ABC   ,LRNUMX
-USE YOMPHY2  , ONLY : NTSHM    ,NTSML  
+USE YOMPHY   , ONLY : LRAYFM   ,LO3ABC   ,LRNUMX ,LWMOCLOUD
+USE YOMPHY2  , ONLY : NTSHM    ,NTSML ,ZMEANHIGH ,ZLOWMEAN  
 USE YOMLDDH  , ONLY : LFLEXDIA
 USE SURFACE_FIELDS_MIX     , ONLY : YSD_VAD
 USE YOMTOPH  , ONLY : NTQSAT  
@@ -665,8 +665,6 @@ ZSFU=0.0_JPRB
 ZSFV=0.0_JPRB
 ZSFSV=0.0_JPRB
 ZNEBMNH=0.0_JPRB
-ZZI_SIGS=0.0_JPRB
-ZFLXZTHVMF_SUM=0.0_JPRB
 ZSRCS=0.0_JPRB
 ZZI_MFM=0.0_JPRB
 ZZI_MFS=0.0_JPRB
@@ -1455,7 +1453,10 @@ IF (LRAYFM) THEN
     
     !initialisation of aerosols
     !as in Meteo-France ( in clim files)
-    IF((NAER /= 0).AND.YSD_VAD%NUMFLDS >= 4) THEN
+    IF((NAER /= 0).AND.(YSD_VAD%NUMFLDS < 4)) THEN
+        CALL ABOR1('APL_AROME: PB AEROSOLS!')
+    ENDIF
+    IF(YSD_VAD%NUMFLDS >= 4) THEN
       DO JLON = KIDIA,KFDIA
         ZAESEA(JLON) = PAESEA(JLON)
         ZAELAN(JLON) = PAELAN(JLON)
@@ -1469,22 +1470,20 @@ IF (LRAYFM) THEN
         ZAESOO(JLON) = 0.0_JPRB
         ZAEDES(JLON) = 0.0_JPRB
       ENDDO
-      IF (NAER /= 0) THEN
-        ZDUM=1._JPRB
-        CALL  RADACT (KIDIA ,KFDIA   , KLON, KTDIA, KLEV,&
+      ZDUM=1._JPRB
+      CALL  RADACT (KIDIA ,KFDIA   , KLON, KTDIA, KLEV,&
        & 1 , NGPTOT , NGPTOT+2  ,0 , 1,&
        & PAPRSM , PGELAM, PGEMU , PCLON , PSLON, ZCHTIX,&
        & ZDUM   , ZDUM  ,&
        & ZRAER , ZROZ  )  
    
-        DO JJ=1,6
-          DO JK=1,KLEV
-            DO JL=KIDIA,KFDIA
-              ZAER(JL,JK,JJ)=ZRAER(JL,JJ,JK)
-            ENDDO
+      DO JJ=1,6
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            ZAER(JL,JK,JJ)=ZRAER(JL,JJ,JK)
           ENDDO
         ENDDO
-      ENDIF
+      ENDDO
     ENDIF
     IF(LRAYFM.AND.NAER /= 0.AND.((YSD_VAD%NUMFLDS >= 4))) THEN
         CALL RADAER ( KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
@@ -1912,100 +1911,6 @@ IF (LMFSHAL) THEN
   ENDIF
 
 
-  IF (CMF_UPDRAFT=='DUAL') THEN
-    ! Updraft computation from EDMF/ECMWF dual proposal
-    ! Version May 2007
-    ! 
-    ! The following routine  are using arrays with the vertical Arpege/IFS fashion (as in the radiation scheme)
-
-    IDRAFT = 2 ! beginning of the loop for MF tendency equation
-               ! only 2 and 3 are used for tendency computation in ARO_SHALLOW_MF
-    NDRAFT=3   ! 1 for test, 2 for dry, 3 for wet
-    ALLOCATE(ZMF_UP(KLON,0:KLEV,NDRAFT))
-    ALLOCATE(ZTHETAL_UP(KLON,0:KLEV,NDRAFT))
-    ALLOCATE(ZQT_UP(KLON,0:KLEV,NDRAFT))
-    ALLOCATE(ZTHTV_UP(KLON,0:KLEV,NDRAFT))
-    ALLOCATE(ZQC_UP(KLON,0:KLEV,NDRAFT))
-    ALLOCATE(ZQI_UP(KLON,0:KLEV,NDRAFT))
-    ALLOCATE(ZU_UP(KLON,0:KLEV,NDRAFT))
-    ALLOCATE(ZV_UP(KLON,0:KLEV,NDRAFT))
-
-    ZZSFTH(:)=-1._JPRB*ZSFTH(:,1)*(PAPRSM(:,KLEV)*ZINVATM)**(ZRSCP)
-    ZZSFRV(:)=-1._JPRB*ZSFRV(:,1)
-    ZZSFU(:)=ZSFU(:,1)
-    ZZSFV(:)=ZSFV(:,1)
-
-    CALL ARO_VDFHGHT(KSTEP,KIDIA,KFDIA,KLON,KLEV,NDRAFT,&
-     & ZDT, PUM, PVM,  &   
-     & ZTM,ZQVM,ZQCM,ZQIM,PCLFS, &
-     & PAPRSM, PAPRSFM, ZZI_APHIFM,ZZI_APHIM, &
-     & ZZSFTH(KIDIA:KFDIA),ZZSFRV(KIDIA:KFDIA), &
-     & ZZSFU(KIDIA:KFDIA),ZZSFV(KIDIA:KFDIA), &
-     & ZMF_UP,ZTHETAL_UP,ZQT_UP,ZTHTV_UP,ZQC_UP,ZQI_UP, & 
-     & ZU_UP, ZV_UP,&
-     & NGFL_EZDIAG, PEZDIAG, &
-     & ZTENDQVUP,ZTENDTUP,ZSURFPREP,ZSURFSNOW)
-
-    !  ztendtup, ztendqvup  tendencies for non-conserved AROME
-    !  variables due to updraft precipitation/snow (and its evaporation)
-    DO JLEV = 2 ,KLEV
-      DO JLON = KIDIA,KFDIA
-        PTENDT(JLON,JLEV)=PTENDT(JLON,JLEV) + ZTENDTUP(JLON,JLEV)
-        PTENDR(JLON,JLEV,1)=PTENDR(JLON,JLEV,1) + ZTENDQVUP(JLON,JLEV)
-      ENDDO
-    ENDDO
-
-    !  add surface updraft precipitation to precipitation
-    !  devide zsurfprep and zsurfsnow by rho to go from kg/(m2s) to m/s
-    DO JLON =KIDIA, KFDIA
-      ZSURFRHO(JLON)=PAPRSFM(JLON,KLEV)/(PRM(JLON,KLEV)*ZTM(JLON,KLEV))
-      ZINPRR(JLON,1)=ZINPRR(JLON,1)+ZSURFPREP(JLON)/ZSURFRHO(JLON)
-      ZACPRR(JLON,1)=ZACPRR(JLON,1)+(ZSURFPREP(JLON)/ZSURFRHO(JLON))*PDT
-      ZINPRS(JLON,1)=ZINPRS(JLON,1)+ZSURFSNOW(JLON)/ZSURFRHO(JLON)
-      ZACPRS(JLON,1)=ZACPRS(JLON,1)+(ZSURFSNOW(JLON)/ZSURFRHO(JLON))*PDT
-    ENDDO
-  ELSE
-    NDRAFT=1
-    IDRAFT=3 ! only a wet updraft
-  ENDIF
-
-  DO JDRAFT=IDRAFT,3
-  !!! Call mass fluxes computations
-  ! If CMF_UPDRAFT='DUAL', the updraft characteritics are already computed and will be passed as inputs of SHALLOW_MF
-  ! if not, they will be computed in SHALLOW_MF itself (from Méso-NH type routines)
-
-  ! JDRAFT=2 : dry updraft
-  ! JDRAFT=3 : wet updraft
-
-  IF (CMF_UPDRAFT=='DUAL') THEN
-    ! Goes from one of the updraft from the IFS level world to the Méso-NH level world 
-    ! (put levels upside down, go from q to r)
-    DO JLEV = 2 , KLEV+2
-      DO JLON = KIDIA,KFDIA
-         ZZI_MF_UP(JLON,1,JLEV) = ZMF_UP(JLON,KLEV+1+1-JLEV,JDRAFT)
-         ZZI_ZU_UP(JLON,1,JLEV) = ZU_UP(JLON,KLEV+1+1-JLEV,JDRAFT)
-         ZZI_ZV_UP(JLON,1,JLEV) = ZV_UP(JLON,KLEV+1+1-JLEV,JDRAFT)
-         ZZI_THETAL_UP(JLON,1,JLEV) = ZTHETAL_UP(JLON,KLEV+1+1-JLEV,JDRAFT)
-         ZZI_THETAV_UP(JLON,1,JLEV) = ZTHTV_UP(JLON,KLEV+1+1-JLEV,JDRAFT)
-         ZZI_RT_UP(JLON,1,JLEV)  = ZQT_UP(JLON,KLEV+1+1-JLEV,JDRAFT)/ &
-          &                         (1.-ZQT_UP(JLON,KLEV+1+1-JLEV,JDRAFT))
-         ZZI_RC_UP(JLON,1,JLEV)  = ZQC_UP(JLON,KLEV+1+1-JLEV,JDRAFT) / &
-          &                         (1.-ZQT_UP(JLON,KLEV+1+1-JLEV,JDRAFT))
-         ZZI_RI_UP(JLON,1,JLEV)  = ZQI_UP(JLON,KLEV+1+1-JLEV,JDRAFT)/ &
-          &                         (1.-ZQT_UP(JLON,KLEV+1+1-JLEV,JDRAFT))
-      ENDDO
-    ENDDO
-    DO JLON = KIDIA,KFDIA
-      ZZI_MF_UP(JLON,1,1) = ZZI_MF_UP(JLON,1,2) 
-      ZZI_ZU_UP(JLON,1,1) = ZZI_ZU_UP(JLON,1,2) 
-      ZZI_ZV_UP(JLON,1,1) = ZZI_ZV_UP(JLON,1,2) 
-      ZZI_THETAL_UP(JLON,1,1) = ZZI_THETAL_UP(JLON,1,2)
-      ZZI_THETAV_UP(JLON,1,1) = ZZI_THETAV_UP(JLON,1,2)
-      ZZI_RT_UP(JLON,1,1)  =  ZZI_RT_UP(JLON,1,2)
-      ZZI_RC_UP(JLON,1,1)  = ZZI_RC_UP(JLON,1,2)
-      ZZI_RI_UP(JLON,1,1)  = ZZI_RI_UP(JLON,1,2) 
-    ENDDO
-  ENDIF
   ! sauvegarde pour le calcul des tendances
   ZZI_USAVE=ZZI_US
   ZZI_VSAVE=ZZI_VS
@@ -2045,7 +1950,8 @@ IF (CMF_CLOUD=='DIRE'.AND.JDRAFT==3) THEN
       PEZDIAG(JLON,JLEV,1)=ZRC_MF(JLON,1,KLEV+2-JLEV)
       PEZDIAG(JLON,JLEV,2)=ZCF_MF(JLON,1,KLEV+2-JLEV)
     ENDDO
-  ENDIF
+  ENDDO
+ENDIF
 
   !calcul de tendance et inversion des niveaux pour le vent horizontal
   DO JLEV = 1 ,KLEV

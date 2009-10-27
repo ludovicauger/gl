@@ -233,18 +233,6 @@ ZTHVM(:,:,:) = PTHM(:,:,:)*((1.+XRV / XRD *PRM(:,:,:,1))/(1.+ZRTM(:,:,:)))
        ENDIF
 
 
-
-! security in the case HMF_UPDRAFT = 'DUAL'
-! to be modified is 'DUAL' is evolving (momentum mixing for example)
-
-       IF ( HMF_UPDRAFT == 'DUAL') THEN
-         ! Now thetav_up from vdfhghtnn is used!
-         PFLXZTHVMF=0.
-         ! No UV mixing!
-         ZUDT=0.
-         ZVDT=0.
-       ENDIF
-
 !!! 4. Externalised LES Diagnostic for Mass Flux Scheme
 
 !      CALL DIAGNOS_LES_MF(ZTHL_UP,ZRT_UP,ZRV_UP,ZRC_UP,ZRI_UP, &

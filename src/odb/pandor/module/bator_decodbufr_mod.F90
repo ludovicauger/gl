@@ -3528,6 +3528,9 @@ iret=0
   subset : do j=1,ksup(6)
 
 ! controle nbchannels
+  if(LIASILOC) then 
+    nbchannels=I__number_of_channels
+  else
     if (values((j-1)*kel+58) /= RABSI .and. nint(values((j-1)*kel+58)) == 314) then
       nbchannels=nint(values((j-1)*kel+58))
     else

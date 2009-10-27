@@ -1,4 +1,4 @@
-static char adSid[]="$Id: adStack.c 2158 2007-10-24 11:51:52Z llh $";
+static char adSid[]="$Id$";
 
 #include <stdlib.h>
 #include <stdio.h>

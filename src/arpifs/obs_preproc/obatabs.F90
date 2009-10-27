@@ -258,10 +258,10 @@ ELSE
       IOBNUMA(IOBS) = JOBS
       Z_PGY(IOBS)     = ZLAT
       Z_PGX(IOBS)     = ZLON
-!    ELSE
-!      WRITE(NULOUT,*) 'GREPGEOM Obs at position lat = ',ROBHDR(IAD,MDBLAT),&
-!                     &' lon = ',ROBHDR(IAD,MDBLON),' not found in between corners.'
-!    ENDIF
+    ELSE
+      WRITE(NULOUT,*) 'GREPGEOM Obs at position lat = ',ROBHDR(IAD,MDBLAT),&
+                     &' lon = ',ROBHDR(IAD,MDBLON),' not found in between corners.'
+    ENDIF
   ENDDO
   ILEN = IOBS
 
