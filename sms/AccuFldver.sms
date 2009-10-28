@@ -1,0 +1,26 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+default.sms:  the default SMS container
+%end
+
+[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
+
+ # First check the extracted files
+
+ DTG=$DTGBEG
+
+ while [ $DTG -le $DTGEND ] ; do
+    Fldver -d $DTG -f no
+    DTG=$( mandtg $DTG + $FCINT )
+ done
+
+ # Run the accumulation
+ AccuFldver -s $DTGBEG -e $DTGEND
+
+%include <end.h>
+
+%comment
+$Id$
+%end

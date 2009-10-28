@@ -167,6 +167,8 @@ USE_STNLIST=yes                         # Use predefined station list or use wha
 VERITIMES=$WRITUPTIMES                  # Verification interval in hours (01|03|06)
 VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
 
+FLDVER_HOURS="06 12 18 24 30 36 42 48"  # Hours for field verification
+                                        # Yet only active for the endofmonth suite
 # *** Observation monitoring ***
 OBSMONITOR=yes                          # Create Observation usage maps and departures
                                         # Only active if ANAATMO != none 
@@ -451,7 +453,7 @@ export NLON NLAT LONC LATC LON0 LAT0 GSIZE NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE 
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM
 export VERITIMES OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
-export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES
+export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS
 
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR ECMWF_SST

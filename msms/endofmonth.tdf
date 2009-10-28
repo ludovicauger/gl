@@ -1,0 +1,68 @@
+! $Id$
+<PRE>
+
+suite $ENV{EXP}
+
+edit USER $ENV{USER}
+set OWNER $ENV{USER}
+
+edit SMSINCLUDE $ENV{HM_LIB}/sms
+edit SMSFILES   $ENV{HM_LIB}/sms
+edit EXP $ENV{EXP}
+edit ARGS ""		             # default arguments to a script
+edit ENVT ""		             # default environment to a script
+edit YMD ""		             # YMD not yet set
+edit HH "0"		             # hour not yet set, assume 0
+edit Env_system $ENV{ENV_SYSTEM}     # default
+edit TARGETNODE %SMSHOST%            # default is to compile native
+edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
+edit R_HOST ""		             # remote host (for file copies etc)
+edit SRC_DIR ""		             # directory on remote host (for file copies etc)
+edit PP ""		                 # for progress.log and progressPP.log
+edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
+edit SMSTRIES 1
+edit HM_WD $ENV{HM_WD}
+edit DTGBEG $ENV{DTGBEG}
+edit DTGEND $ENV{DTGEND}
+ifeq($ENV{FULLSMS},yes)
+edit _mSMS_DocURL ""
+endif
+
+edit SMSJOBOUT $ENV{JOBOUTDIR}%SMSNAME%.%SMSTRYNO%
+edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
+edit SKIPifDONE 0  # default is 1 to skip a component if the output file exists
+
+   task InitRun
+   family Build
+ifeq($ENV{BUILD},no)
+      complete 1
+endif
+      trigger ( InitRun == complete )
+      task Build_pack
+      family Utilities
+         task Make_gl
+         task Make_monitor
+         task Make_oulan
+ifeq($ENV{HOST0},ecgate)
+         task Make_gl_ecgate
+endif
+      endfamily # Utilities
+      task Archive_log
+         trigger (Build_pack == complete and Utilities == complete )
+   endfamily # Build
+
+   family Postprocessing
+         trigger ( Build == complete )
+         edit YMD $ENV{EndDate} 
+         edit HH  $ENV{EndHour} 
+         task Prepare_cycle
+         task AccuFldver
+            trigger ( Prepare_cycle == complete )
+         task Cleancycle
+            trigger ( AccuFldver == complete )
+         task Archive_log
+            trigger ( Cleancycle == complete )
+   endfamily # Postprocessing
+endsuite
+
+</PRE>

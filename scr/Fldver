@@ -1,0 +1,85 @@
+#!/bin/sh
+
+set -x 
+
+. header.sh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+FORCE=yes
+
+while getopts d:f: opt; do
+   case $opt in
+      d)   DTG=$OPTARG  ;;
+      f) FORCE=$OPTARG  ;;
+   esac
+done
+
+#
+# Extract data for field verification and analysis increment
+#
+
+YYYY=$( mandtg -year  $DTG )
+  MM=$( mandtg -month $DTG )
+  DD=$( mandtg -day   $DTG )
+  HH=$( mandtg -hour  $DTG )
+
+export DR_HOOK_NOT_MPI=1
+
+if [ ! "$HM_DATA" = "" ] ; then
+   AN_FILE=$ARCHIVE/ANAB1999+0000
+   FC_FILE=$ARCHIVE/ICMSH${CNMEXP}+0@LLL@
+   FILE_FLAG="-f -p"
+elif [ ! "$HL_DATA" = "" ] ; then
+   AN_FILE=XXXX/an${YYYY}${MM}${DD}${HH}+000
+   FC_FILE=XXXX/fc${YYYY}${MM}${DD}${HH}+@LLL@
+   FILE_FLAG=""
+else
+   echo "Error finding out HIRLAM or HARMONIE"
+   exit 1
+fi
+
+
+# Create namelist
+
+cat > namefld << EOF
+&naminterp
+ readkey%ppp = 001,
+ readkey%lll = 000,
+ readkey%ttt = 105,
+/
+EOF
+
+# Analysis
+
+if [ $FORCE = "yes" -o ! -s $ARCHIVE/fld_an_${DTG}+000 ] ; then
+   [[ -s $AN_FILE ]] && \
+   $BINDIR/gl $FILE_FLAG -n namefld -o fld_an_${DTG}+000 $AN_FILE
+fi
+
+# Forecasts
+for LL in $FLDVER_HOURS ; do
+
+   LLL=`perl -e "printf('%3.3i', '$LL')"` 
+
+   if [ $FORCE = "yes" -o ! -s $ARCHIVE/fld_fc_${DTG}+$LLL ] ; then
+      FILE=$( echo $FC_FILE | sed "s/@LLL@/$LLL/g" )
+      if [ -s $FILE ] ; then
+         $BINDIR/gl $FILE_FLAG -n namefld -o fld_fc_${DTG}+$LLL $FILE
+         
+      fi 
+   fi 
+
+done
+
+mv fld_* $ARCHIVE || true
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+exit
