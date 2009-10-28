@@ -133,7 +133,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
 USE YOEVDF   , ONLY : RKAP
 USE YOECUMF  , ONLY : RTAUMEL
 
-USE YDUALM_TKE , ONLY :  CCSTAT
+USE YDUALM_TKE , ONLY :  RCCSTAT
 
 IMPLICIT NONE
 
@@ -323,14 +323,14 @@ ZRICUCRIT    = 5.0_JPRB  !critical Richardson number of Cu inversion
 ! optimization
 ZRG         = 1.0_JPRB/RG
 
-!  ccstat from t-1 is needed for (mini)statistical cloud scheme
+!  rccstat from t-1 is needed for (mini)statistical cloud scheme
 !  This cc is used for the Mb closure (Roel Neggers et al. MWR 2004)
 
-IF (.NOT. ALLOCATED(CCSTAT))  ALLOCATE(CCSTAT(KLON,0:KLEV))
+IF (.NOT. ALLOCATED(RCCSTAT))  ALLOCATE(RCCSTAT(KLON,0:KLEV))
 ! set some stuff to zero
 IF (KSTEP == 0) THEN
   ! to start shallow convection (exact value is unimportant)
-  CCSTAT(:,:)=0.01_JPRB
+  RCCSTAT(:,:)=0.01_JPRB
 ENDIF
 
 DO JL=KIDIA,KFDIA
@@ -934,9 +934,9 @@ ENDIF
           IF (JD == 3 .AND. JK >= KPLCL(JL,3) ) THEN
             ! do only below LCL !!
             ! Now include a robust mini statistical cloud scheme (Lenderink & Siebesma 2000)
-            ! Use CCSTAT that comes from t-1 timestep
+            ! Use RCCSTAT that comes from t-1 timestep
 
-            PMFLX(JL,JK,JD)  = 0.3_JPRB * CCSTAT(JL,KPLCL(JL,3))* ZWSTAR(JL) *  &
+            PMFLX(JL,JK,JD)  = 0.3_JPRB * RCCSTAT(JL,KPLCL(JL,3))* ZWSTAR(JL) *  &
      &                         ZRHOH(JL,JK)*PGEOH(JL,JK)/PGEOH(JL,KPLCL(JL,3))
  
            !CGL cloud depth correction, if cloud thin then limit 
@@ -1182,17 +1182,17 @@ ENDIF
            &         ( SQRT(ZVARQ(JL,JK))+0.02_JPRB*ZQSATH(JL,JK))
         ENDIF
 
-        CCSTAT(JL,JK)=0.5_JPRB+0.36_JPRB*ATAN(1.55_JPRB*ZQ1(JL,JK))
+        RCCSTAT(JL,JK)=0.5_JPRB+0.36_JPRB*ATAN(1.55_JPRB*ZQ1(JL,JK))
 
-        IF (CCSTAT(JL,JK) <= 0._JPRB) THEN
+        IF (RCCSTAT(JL,JK) <= 0._JPRB) THEN
           !  Watch out!
           !  because the convective parameterization must be able to start up
-          !  again after a timestep with ccstat=0 we here prescribe a small minimum
-          !  value. Of course the "real" ccstat (used for radiation etc.)
-          !  should be put in a seperate array, however here ccstat is only used
+          !  again after a timestep with rccstat=0 we here prescribe a small minimum
+          !  value. Of course the "real" rccstat (used for radiation etc.)
+          !  should be put in a seperate array, however here rccstat is only used
           !  in the Mb closure.
 
-          CCSTAT(JL,JK) = 0.01_JPRB
+          RCCSTAT(JL,JK) = 0.01_JPRB
         ENDIF
       ENDDO
     ENDIF
