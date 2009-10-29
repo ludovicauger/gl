@@ -248,6 +248,8 @@ case $DOMAIN in
       NMSMAX_LINE=399
       NSMAX_QUAD=266
       NSMAX_LINE=399
+      BDNLON=900                              # Number of points in intermediate area (x)
+      BDNLAT=900                              # Number of points in intermediate area (y)
    ;;
    TEST_2.5)
       TSTEP=60                                # Time step
