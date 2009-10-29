@@ -4,7 +4,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
      u10m,v10m,                           &
      accprt,ntotal,vis,                   &
      
-     tmin,tmax,gust,gus6,wmax,            &
+     tmax,tmin,gust,gus6,wmax,            &
      
      mask,land_limit,                     &
      t,q,u,v,                             &
