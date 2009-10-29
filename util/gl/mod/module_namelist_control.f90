@@ -46,6 +46,8 @@ MODULE namelist_control
                                            ! thresh_scale<=0, 
                                            ! threshold=abs(thresh_scale) 
 
+ INTEGER :: imisval                        ! Missing value number for bitmap (en)coding
+ REAL    :: rmisval                        ! Missing value number for bitmap (en)coding
  REAL    :: misval                         ! Missing value number for SAL verification
  INTEGER :: salff                          ! Forecast length for SAL verification, 
                                            ! if GRIB file does not contain proper information. 
@@ -113,6 +115,7 @@ MODULE namelist_control
            vint_z_order,                           &
            operator,                               &
            thres_scale,rvalue,                     &
+           imisval,rmisval,                        &
            outkey,misval,salff,salmaxobj,          &
            mars_oro_param,lmisval,                 &
            change_keys
@@ -189,6 +192,8 @@ MODULE namelist_control
   lmisval       = .FALSE.
 
   ! SAL settings
+  rmisval   = -99999.
+  imisval   = -99999
   misval    = -99.
   salff     = -1
   salmaxobj = 500

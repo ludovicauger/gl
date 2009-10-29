@@ -8,7 +8,7 @@ SUBROUTINE mgread(lunit,nlon,nlat,inkey,fld)
 
  USE sections
  USE griblist,         ONLY : gribkey,lmakemean,print_gribkey
- USE namelist_control, ONLY : printlev
+ USE namelist_control, ONLY : printlev,imisval,rmisval
 
  IMPLICIT NONE
 
@@ -46,6 +46,9 @@ SUBROUTINE mgread(lunit,nlon,nlat,inkey,fld)
 
  CALL pbseek(lunit,inkey%pos,0,iret)
  CALL pbgrib(lunit,grib,ilen,olen,iret)
+
+ isec3 = (/0 ,imisval/)
+ zsec3 = (/0.,rmisval/)
 
  CALL gribex(isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,      &
              fld,ilen,grib,olen,word,'D',iret)

@@ -12,7 +12,8 @@ SUBROUTINE output_2_grib(inkey,         &
  ! Modules
 
  USE types,            ONLY : geometry,gribkey
- USE namelist_control, ONLY : readkey,outgeo,printlev,lffmin,ffmin
+ USE namelist_control, ONLY : readkey,outgeo,printlev,lffmin,ffmin,   &
+                              rmisval,imisval
  USE griblist,         ONLY : do_set_ksec,print_gribkey
 
  IMPLICIT NONE
@@ -26,9 +27,11 @@ SUBROUTINE output_2_grib(inkey,         &
  ! Local
 
  INTEGER :: j,iret,ounit
+ LOGICAL :: lbitmap
  
  ! ----------------------------------------------------------------
 
+ lbitmap = .FALSE.
 
  !        
  ! Create a new gribfile
@@ -49,6 +52,17 @@ SUBROUTINE output_2_grib(inkey,         &
 
  do_set_ksec = .TRUE.
 
+ !
+ ! Check if we have any missing data
+ !
+
+ DO j=1,nreadkey
+    IF ( ANY(ABS(allfld(:,:,j)-rmisval)<1.e-6)) THEN
+       lbitmap = .TRUE.
+       EXIT
+    ENDIF
+ ENDDO
+
  DO j=1,nreadkey
 
     IF (       readkey(j)%ppp == 0 .OR.      &
@@ -60,7 +74,7 @@ SUBROUTINE output_2_grib(inkey,         &
     inkey%lll  = readkey(j)%lll
 
     IF ( do_set_ksec ) THEN
-       CALL set_ksec(inkey,outgeo,lffmin,ffmin)
+       CALL set_ksec(inkey,outgeo,lffmin,ffmin,lbitmap,imisval,rmisval)
        CALL set_zsec2(outgeo)
        do_set_ksec = .FALSE.
     ENDIF
