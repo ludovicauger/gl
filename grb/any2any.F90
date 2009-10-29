@@ -25,7 +25,8 @@ SUBROUTINE any2any(infile,outfile)
 
  USE interpol,  ONLY : clear_interpol,setup_interpol,setup_weights,     &
                        interpolate,resample, is_a_field,demand_inside,  &
-                       gp_lat,gp_lon,lat_ind,lon_ind,int_print
+                       gp_lat,gp_lon,lat_ind,lon_ind,int_print,         &
+                       missing_data
 
  USE rotations, ONLY : rotate_winds,rotate_a_field,rp_lat,rp_lon,       &
                        clear_rotation 
@@ -35,7 +36,8 @@ SUBROUTINE any2any(infile,outfile)
                               input_format,output_format,               &
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lpp_2d,               &
-                              write_gmt,ldemand_inside,lresample
+                              write_gmt,ldemand_inside,lresample,       &
+                              rmisval
 
  USE output_control, ONLY : setup_output
 
@@ -171,6 +173,7 @@ SUBROUTINE any2any(infile,outfile)
 
     ! Setup the interpolation weights
     CALL clear_interpol
+    missing_data = rmisval
 
     ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
     ltmp = .TRUE.
@@ -285,6 +288,8 @@ SUBROUTINE any2any(infile,outfile)
        ENDIF
     CASE('LFI')
        CALL lfiread(lunit,filegeo%nlon,filegeo%nlat,inkey,infld(1:filegeo%nlon,:))
+       ! Set missing field indicator
+       WHERE(ABS(infld(1:filegeo%nlon,:)-999.0)<1.e-4) infld(1:filegeo%nlon,:) = rmisval
 #endif
     CASE DEFAULT
        WRITE(6,*)'This should not happen when reading in any2any'

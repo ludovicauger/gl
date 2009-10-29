@@ -60,7 +60,7 @@ MODULE interpol
 
  ! Missing data indicator
 
- REAL, PARAMETER :: missing_data = -9999.
+ REAL :: missing_data = -9999.
 
  ! Debug
 
@@ -110,6 +110,8 @@ MODULE interpol
   demand_inside = .TRUE.
 
   iex = 0
+
+  missing_data = -9999.
 
  END SUBROUTINE clear_interpol
 

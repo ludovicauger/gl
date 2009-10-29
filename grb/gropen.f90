@@ -2,6 +2,7 @@ SUBROUTINE gropen (lunit,gribfile)
 
  USE sections
  USE griblist
+ USE namelist_control, ONLY : imisval,rmisval
                
  !
  ! Open gribfile using emoslib and fill table of content
@@ -78,6 +79,9 @@ SUBROUTINE gropen (lunit,gribfile)
     CALL pbseek(lunit,offset,start,retnew)
     ! Decode sections 1 and 2
     olen = olen / jpbyte
+
+    isec3 = (/0 ,imisval/)
+    zsec3 = (/0.,rmisval/)
 
     IF (lmakemean) CF='D'
     CALL gribex(isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,      &

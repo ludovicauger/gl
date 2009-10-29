@@ -1,4 +1,5 @@
-SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin)
+SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
+                    lbitmap,imisval,rmisval)
 
   USE types
   USE sections
@@ -7,8 +8,9 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin)
 
   TYPE(gribkey),  INTENT(IN   ) :: inkey
   TYPE(geometry), INTENT(INOUT) :: ingeo
-  LOGICAL,        INTENT(IN   ) :: lffmin
-  INTEGER,        INTENT(IN   ) :: ffmin
+  LOGICAL,        INTENT(IN   ) :: lffmin,lbitmap
+  INTEGER,        INTENT(IN   ) :: ffmin,imisval
+  REAL,           INTENT(IN   ) :: rmisval
 
   !------------------------------------------------
 
@@ -40,7 +42,11 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin)
   !  KSEC1(4)  : grid definition
   oisec1(04) = 255
   !  KSEC1(5)  : flag indication
-  oisec1(05) = 128
+  IF ( lbitmap ) THEN
+     oisec1(05) = 196
+  ELSE
+     oisec1(05) = 128
+  ENDIF
   !  KSEC1(6)  : indicator of parameter
   oisec1(06) = inkey%ppp
   !  KSEC1(7)  : indicator of type of level
@@ -259,6 +265,18 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin)
   END SELECT
 
   !
+  ! Section 3
+  !
+
+  IF ( lbitmap ) THEN
+     oisec3 = (/0 ,imisval/)
+     ozsec3 = (/0.,rmisval/)
+  ELSE
+     oisec3 = 0
+     ozsec3 = 0.
+  ENDIF
+
+  !
   ! Section 4
   !
 
@@ -283,7 +301,6 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin)
   ! Clear real sections
 
   ozsec2 = 0.
-  ozsec3 = 0.
 
   RETURN
 

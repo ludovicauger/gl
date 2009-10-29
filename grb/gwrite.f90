@@ -2,7 +2,8 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
 
  USE griblist
  USE sections
- USE namelist_control, ONLY : printlev,lffmin,ffmin
+ USE namelist_control, ONLY : printlev,lffmin,ffmin,   &
+                              lmisval,imisval,rmisval
 
  IMPLICIT NONE
 
@@ -30,46 +31,8 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
 
  IF (do_set_ksec) THEN
 
-    CALL set_ksec(key,geo,lffmin,ffmin)
-
-    !
-    ! Set vertical levels
-    !
-
-    IF (.NOT. ASSOCIATED(glist%ahalf) .OR. .NOT. ASSOCIATED(glist%bhalf)) THEN
-
-       IF (ASSOCIATED(glist%afull) .AND. ASSOCIATED(glist%bfull)) THEN
-
-          ALLOCATE(glist%ahalf(geo%nlev + 1))
-          ALLOCATE(glist%bhalf(geo%nlev + 1))
-
-          glist%ahalf(geo%nlev+1) = 0.
-          glist%bhalf(geo%nlev+1) = 1.
-
-          DO i=geo%nlev,1,-1
-             glist%ahalf(i) = 2. * glist%afull(i) - glist%ahalf(i+1)
-             glist%bhalf(i) = 2. * glist%bfull(i) - glist%bhalf(i+1)
-          ENDDO
-
-          oisec2(12) = (geo%nlev+1) * 2 
-          ozsec2(10+1         :10+   geo%nlev+1 ) = glist%ahalf
-          ozsec2(10+geo%nlev+2:10+2*(geo%nlev+1)) = glist%bhalf
-   
-       ELSE
-
-          IF (printlev > 1 ) WRITE(6,*)'No levels given, set nlev = 0'
-          oisec2(12) = 0
-
-       ENDIF
-    
-    ELSE
-
-       oisec2(12) = (geo%nlev+1) * 2 
-       ozsec2(10+1         :10+   geo%nlev+1 ) = glist%ahalf
-       ozsec2(10+geo%nlev+2:10+2*(geo%nlev+1)) = glist%bhalf
-
-    ENDIF
-
+    CALL set_ksec(key,geo,lffmin,ffmin,lmisval,imisval,rmisval)
+    CALL set_zsec2(geo)
     do_set_ksec = .FALSE.
 
  ELSE
