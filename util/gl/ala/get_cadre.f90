@@ -248,9 +248,9 @@ SUBROUTINE get_cadre(geo,key)
            WRITE(6,*)i,icad7(i)
         ENDDO
      ENDIF
-     key = gribkey(0,0,0,0,icad7(1),icad7(2),icad7(3),icad7(4),00,icad7(7),0,0,0,0.,0.,0.,'#',.TRUE.)
+     key = gribkey(0,0,0,0,icad7(1),icad7(2),icad7(3),icad7(4),00,icad7(7),0,0,0,0,0,0.,0.,0.,'#',.TRUE.)
   ELSE
-     key = gribkey(0,0,0,0,2000,01,01,00,00,00,0,0,0,0.,0.,0.,'#',.TRUE.)
+     key = gribkey(0,0,0,0,2000,01,01,00,00,00,0,0,0,0,0,0.,0.,0.,'#',.TRUE.)
   ENDIF
 
   geo%arakawa = 'A'

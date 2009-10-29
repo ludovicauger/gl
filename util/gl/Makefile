@@ -1,4 +1,4 @@
-ARCH    := ibmecmwf
+ARCH    := gimle
 ROOTDIR := $(PWD)
 
 export ARCH ROOTDIR

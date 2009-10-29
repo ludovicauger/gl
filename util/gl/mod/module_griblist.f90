@@ -50,7 +50,7 @@ MODULE griblist
     IF (glist%allocated) DEALLOCATE(glist%key)
     ALLOCATE(glist%key(maxkey))
 
-    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0.,0.,0.,'#',.TRUE.)
+    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0.,0.,0.,'#',.TRUE.)
 
     glist%nkey       = 0
     glist%allocated  = .true.
