@@ -1,4 +1,4 @@
-ARCH    := gimle
+ARCH    := ecgate
 ROOTDIR := $(PWD)
 
 export ARCH ROOTDIR
