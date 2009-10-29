@@ -36,7 +36,8 @@ PROGRAM xtool
             fcint,ll(mid),     &
             tdate,ttime,       &
             ndate,ntime,       &
-            nacc,nmiss,nid
+            nacc,nmiss,nid,    &
+            accu_input_unit
 
  REAL    :: insize,outsize,bias,rms,maxdiff,     &
             thresmod,thresobs
@@ -57,11 +58,14 @@ PROGRAM xtool
                      iform(mid)
  CHARACTER(LEN=150) :: arg,               &
                        outfile='test.grb',&
-                       path(mid)
+                       path(mid),         &
+                       accu_input_file ='#'
  
  LOGICAL :: do_interpol(mid) = .FALSE.,    &
             print_first,rot_diff,          & 
-            found_file,ldum
+            found_file,ldum,               &
+            lsetup_readkey,                &
+            bookkeeping
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:),lmap(:,:),ltmp_resample(:,:)
 
@@ -91,6 +95,9 @@ PROGRAM xtool
  nacc   = 0
  nmiss  = 0
 
+ lsetup_readkey = .TRUE.
+ bookkeeping    = .FALSE.
+
  ! Nullify pointers
  DO id = 1,mid
    NULLIFY(fhead(id)%key)
@@ -114,6 +121,11 @@ PROGRAM xtool
     CALL getarg(i,arg)
 
     SELECT CASE(arg)
+
+    CASE('-a')
+       i = i+1
+       CALL getarg(i,accu_input_file)
+       bookkeeping = .TRUE.
 
     CASE('-h','--help','-help')
       CALL xtool_help
@@ -239,14 +251,14 @@ PROGRAM xtool
        OPEN(nunit,FILE=TRIM(arg),STATUS='OLD')
        READ(nunit,naminterp,IOSTAT=iret)
        IF (iret /= 0 ) THEN
-          WRITE(6,*)'Could not open or read nameinterp ',TRIM(arg)
+          WRITE(6,'(2A)')'Could not open or read nameinterp ',TRIM(arg)
           WRITE(6,naminterp)
           CALL abort
        ENDIF
 
        IF ( printlev > 0 ) THEN
           WRITE(6,*)
-          WRITE(6,*)'Using namelist :',TRIM(arg)
+          WRITE(6,'(2A)')'Using namelist :',TRIM(arg)
           WRITE(6,*)
        ENDIF
 
@@ -258,7 +270,7 @@ PROGRAM xtool
     CASE DEFAULT
 
        i = i+1
-       WRITE(6,*)'Unknown handle:',TRIM(arg)
+       WRITE(6,'(2A)')'Unknown handle:',TRIM(arg)
 
     END SELECT
 
@@ -334,6 +346,76 @@ PROGRAM xtool
  ! Set current dtg
  cdtg = sdtg
 
+ IF ( TRIM(accu_input_file) /= '#' ) THEN
+
+    INQUIRE(FILE=accu_input_file,EXIST=found_file)
+    IF (.NOT. found_file) THEN
+       WRITE(6,'(2A)')'Could not find ',TRIM(accu_input_file)
+       CALL abort
+    ENDIF
+
+    CALL gropen(accu_input_unit,accu_input_file)
+    IF ( outgeo%projection == -1 ) THEN
+       outgeo = glist%geo
+    ELSE
+       CALL same_geo(outgeo,glist%geo,do_interpol(1),rot_diff)
+       IF ( do_interpol(1) .OR. rot_diff ) THEN
+          WRITE(6,*)'Accumulation and output geometry differ'
+          CALL abort
+       ENDIF
+    ENDIF
+    WRITE(6,*)
+    WRITE(6,*)'Accumulation field '
+    CALL print_geo(outgeo)
+
+    CALL setup_readkey(nreadkey,npppkey,ldum)
+    lsetup_readkey = .FALSE.
+
+    ALLOCATE(accfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
+    accfld = 0.
+
+    DO j=1,nreadkey
+
+       key=readkey(j)
+
+       ! Copy date information
+       CALL soft_check_key(key,glist%key,glist%nkey)
+
+       key=glist%key(key%pos)
+       CALL mgread(accu_input_unit,      &
+                   outgeo%nlon,  &
+                   outgeo%nlat,  &
+                   key,accfld(:,:,j))
+
+    ENDDO
+
+    CALL pbclose(accu_input_unit,iret)
+
+    nacc  = key%nacc
+    nmiss = key%nmiss
+    WRITE(6,*)'Accumulation information in file (accumulated/missing)',nacc,nmiss
+    WRITE(6,*)
+
+    SELECT CASE(TRIM(operator))
+
+       CASE('RMSE','RMS')
+   
+          accfld = nacc * accfld**2
+   
+       CASE('DIFF','AVE')
+        
+          accfld = nacc * accfld 
+
+       CASE DEFAULT
+
+          WRITE(6,'(2A)')'Unknown operator for accumulation file',TRIM(operator)
+          CALL abort
+   
+       END SELECT 
+   
+
+ ENDIF
+
  TIME_LOOP : DO
 
   DO id = 1,nid
@@ -347,7 +429,7 @@ PROGRAM xtool
     IF (.NOT. found_file) THEN
 
        nmiss = nmiss + 1
-       WRITE(6,*)'Could not find  :',TRIM(fhead(id)%file)
+       WRITE(6,'(2A)')'Could not find  :',TRIM(fhead(id)%file)
        WRITE(6,*)'Skip this time '
 
        DO i = 1,id-1
@@ -382,6 +464,9 @@ PROGRAM xtool
 
     ENDIF
 
+    IF ( bookkeeping ) &
+    WRITE(6,'(2A)'),'BOOKKEEPING Use ',TRIM(fhead(id)%file)
+
     SELECT CASE(TRIM(iform(id)))
 
     CASE('GRIB')
@@ -409,7 +494,10 @@ PROGRAM xtool
 
     fhead(id)%geo = glist%geo
 
-    IF ( print_first .AND. id == 1 ) CALL setup_readkey(nreadkey,npppkey,ldum)
+    IF ( print_first .AND. id == 1 .AND. lsetup_readkey ) THEN
+       CALL setup_readkey(nreadkey,npppkey,ldum)
+       lsetup_readkey = .FALSE.
+    ENDIF
 
  ENDDO
 
@@ -882,6 +970,9 @@ PROGRAM xtool
        outkey=fhead(1)%key(1)
     ENDIF
  ENDIF
+ outkey%nacc  = nacc
+ outkey%nmiss = nmiss
+
 
  IF ( TRIM(operator) /= 'SAL' ) THEN
 
@@ -911,7 +1002,8 @@ PROGRAM xtool
           WHERE( .NOT. lmap ) accfld(:,:,i) = missing_data
        ENDDO
         
-       IF ( TRIM(output_format) == 'GRIB' ) CALL output_2_grib(outkey,nreadkey,outfile,accfld)
+       IF ( TRIM(output_format) == 'GRIB' ) &
+       CALL output_2_grib(outkey,nreadkey,outfile,accfld)
 
     ELSE
 
@@ -980,9 +1072,12 @@ SUBROUTINE xtool_help
        WRITE(6,*)'                         xtool                                 '
        WRITE(6,*)
        WRITE(6,*)'Simple usage:                                                  '
-       WRITE(6,*)' xtool -f1 FILE1 -f2 FILE2 -op OPERATOR [ -o OFILE ]           '
-       WRITE(6,*)' i.e. apply OPERATOR on FILE1 and FILE2 and output to OFILE    '
+       WRITE(6,*)' xtool -f1 FILE1 [ -fN FILEN ] -op OPERATOR [ -o OFILE ]       '
+       WRITE(6,*)' i.e. apply OPERATOR on FILEN and output to OFILE              '
        WRITE(6,*)' operator is one of SUM/DIFF/AVE/STDV/RMS                      '
+       WRITE(6,*)' 1 file : SUM/AVE/SQR                                          '
+       WRITE(6,*)' 2 files: SUM/AVE/PROD/DIFF/RMSE/STDV/SAL                      '
+       WRITE(6,*)' 3 files: DIFF/SAL                                             '
        WRITE(6,*)
        WRITE(6,*)'Accumulated usage:                                             '
        WRITE(6,*)' xtool -sdtg1 YYYYMMDDHH -edtg1 YYYYMMDDHH -LL1 LLL -LL2 LLL \ '
@@ -994,6 +1089,9 @@ SUBROUTINE xtool_help
        WRITE(6,*)'Time information in the path should be given as                '
        WRITE(6,*)' -p1 /data/test/fc@YYYY@@MM@@DD@@HH@+@LLL@ or something like   '
        WRITE(6,*)' -p2 /data/@YYYY@/@MM@/@DD@/@HH@/fc@YYYY@@MM@@DD@_@HH@+@LLL@   '
+       WRITE(6,*)
+       WRITE(6,*)'Different parameters can be compared by using the xkey         '
+       WRITE(6,*)'variable in the namelist                                       '
        WRITE(6,*)
        WRITE(6,*)'Flag summary :                                                 '
        WRITE(6,*)' -h                : Print this help                           '
@@ -1008,6 +1106,7 @@ SUBROUTINE xtool_help
        WRITE(6,*)' -of               : Output format GRIB/SCREEN                 '
        WRITE(6,*)' -g                : Prints ksec/cadre/lfi info                '
        WRITE(6,*)' -p                : Use FA file without extension zone        '
+       WRITE(6,*)' -a FILE           : Accumulation file to be read              '
        WRITE(6,*)' -n namelist       : Use namelist to set additional options    '
        WRITE(6,*)
 

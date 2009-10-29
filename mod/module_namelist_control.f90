@@ -163,9 +163,9 @@ MODULE namelist_control
   ahalf = 0.
   bhalf = 0.
 
-   outkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
-  readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
-   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
+   outkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0.,0.,0.,'#',.TRUE.)
+  readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0.,0.,0.,'#',.TRUE.)
+   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0.,0.,0.,'#',.TRUE.)
    atmkey = shortkey(-1,-1,0,'#')
   mlevkey = shortkey(-1,-1,0,'#')
 
@@ -200,7 +200,7 @@ MODULE namelist_control
   ! Extra keys
   !
   change_keys = .FALSE.
-  xkey        = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
+  xkey        = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0.,0.,0.,'#',.TRUE.)
 
   RETURN
 

@@ -94,6 +94,8 @@ MODULE types
     INTEGER :: F0  ! 11. Time range one, normally = 0
     INTEGER :: NNN ! 12. Gridpoint or spectral field 0 = gridpoint, 1 = spectral
     INTEGER :: POS ! 13. Position in gribfile
+    INTEGER :: NACC! 14. Number of accumulated fields
+    INTEGER :: NMISS! 15. Number of missing fields
 
     REAL    :: fmin,fmen,fmax
 

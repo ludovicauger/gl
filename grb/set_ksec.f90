@@ -86,9 +86,9 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin)
   ENDIF
 
   !  KSEC1(19) : number included in average
-  oisec1(19) = 0
+  oisec1(19) = inkey%nacc
   !  KSEC1(20) : number missing from average (=0)
-  oisec1(20) = 0
+  oisec1(20) = inkey%nmiss
   !  KSEC1(21) : century of reference time of data
   oisec1(21) = inkey%yy/100 + 1
   !  KSEC1(22) : Subcenter ID

@@ -12,7 +12,7 @@ SUBROUTINE output_2_grib(inkey,         &
  ! Modules
 
  USE types,            ONLY : geometry,gribkey
- USE namelist_control, ONLY : readkey,outgeo,printlev
+ USE namelist_control, ONLY : readkey,outgeo,printlev,lffmin,ffmin
  USE griblist,         ONLY : do_set_ksec,print_gribkey
 
  IMPLICIT NONE
@@ -58,6 +58,12 @@ SUBROUTINE output_2_grib(inkey,         &
     inkey%ppp  = readkey(j)%ppp
     inkey%ttt  = readkey(j)%ttt
     inkey%lll  = readkey(j)%lll
+
+    IF ( do_set_ksec ) THEN
+       CALL set_ksec(inkey,outgeo,lffmin,ffmin)
+       CALL set_zsec2(outgeo)
+       do_set_ksec = .FALSE.
+    ENDIF
 
     CALL gwrite(ounit,outgeo,inkey,allfld(:,:,j))
 
