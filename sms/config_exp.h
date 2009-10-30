@@ -82,7 +82,7 @@ BUILD=yes                               # Turn on or off the compilation and bin
 BUILD_ROOTPACK=yes                       # Build your own ROOTPACK if it doesn't exists (yes|no)
                                         # This may take several hours! 
                                         # Make sure you have write permissions in ROOTPACK directory defined in Env_system
-REVISION=35h2                           # Revision ( or cycle ) number, has to be set even for the trunk!
+REVISION=36h0                           # Revision ( or cycle ) number, has to be set even for the trunk!
 BRANCH=trunk
 VERSION=01                              # Version of revision/branch to use
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 

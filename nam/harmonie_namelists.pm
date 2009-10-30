@@ -987,7 +987,6 @@ NAMPHY2=>{
 'ALMAV' => '200.,',
 'BEDIFV' => '0.1,',
 'EDD' => '1.,',
-'GAMTKE' => '0.5,',
 'GCISMIN' => '5.5E-04,',
 'GCOMOD' => '0.,',
 'GCVACHI' => '20.,',
@@ -1371,7 +1370,6 @@ NAMXFU=>{
   'CFPFMT' => '\'LELAM\',',
   'NRFP3S' => 'NRFP3S,',
   'LTRACEFP' => '.TRUE.,',
-  'LFPSPEC' => '.TRUE.,',
  },
 ) ;
 
@@ -1437,9 +1435,9 @@ NAMXFU=>{
 %e927_aladin=(
  NAMAFN=>{
   'TFP_RR%LLGP' => '.TRUE.,',
-  'TFP_S%LLGP' => '.TRUE.,',
+  'TFP_I%LLGP' => '.TRUE.,',
   'TFP_SN%LLGP' => '.TRUE.,',
-  'TFP_W%LLGP' => '.TRUE.,',
+  'TFP_L%LLGP' => '.TRUE.,',
  },
  NAMARPHY=>{
   'LMSE' => '.FALSE.,',
@@ -1505,12 +1503,12 @@ NAMXFU=>{
 'TFP_GR%LLGP' => '.TRUE.,',
 'TFP_Q%LLGP' => '.TRUE.,',
 'TFP_RR%LLGP' => '.TRUE.,',
-'TFP_S%CLNAME' => '\'SOLID_WATER\',',
-'TFP_S%LLGP' => '.TRUE.,',
+'TFP_I%CLNAME' => '\'SOLID_WATER\',',
+'TFP_I%LLGP' => '.TRUE.,',
 'TFP_SN%LLGP' => '.TRUE.,',
 'TFP_TKE%LLGP' => '.TRUE.,',
-'TFP_W%CLNAME' => '\'LIQUID_WATER\',',
-'TFP_W%LLGP' => '.TRUE.,',
+'TFP_L%CLNAME' => '\'LIQUID_WATER\',',
+'TFP_L%LLGP' => '.TRUE.,',
 },
  NAMARPHY=>{
   'LMSE' => '.FALSE.,',
@@ -2055,12 +2053,12 @@ NAMXFU=>{
 'NUPTRA' => '0,',
 'RCVGE' => '1.E-3,',
 },
- NAMVARBC=>{
+ NAMVARBC_RAD=>{
 'LBC_AMSUA' => '.TRUE.,',
 'LBC_AMSUB' => '.TRUE.,',
 'LBC_IASI' => '.TRUE.,',
 'LBC_MHS' => '.TRUE.,',
-'NCS_CONFIG' => '0,',
+'YCONFIG' => '0,',
 },
  NAMVRTL=>{
 'L131TL' => '.TRUE.,',
@@ -2112,8 +2110,6 @@ NAMXFU=>{
 'NSDITS(1)' => '0,',
 },
  NAMFPIOS=>{
-'LIOFPED' => '.FALSE.,',
-'LIOFPEP' => '.FALSE.,',
 },
  NAMGFL=>{
 'YI_NL%LADV' => '.TRUE.,',
@@ -2248,12 +2244,12 @@ NAMXFU=>{
 'NUPTRA' => '-1,',
 'RCVGE' => '1.E-3,',
 },
- NAMVARBC=>{
+ NAMVARBC_RAD=>{
 'LBC_AMSUA' => '.TRUE.,',
 'LBC_AMSUB' => '.TRUE.,',
 'LBC_IASI' => '.TRUE.,',
 'LBC_MHS' => '.TRUE.,',
-'NCS_CONFIG' => '0,',
+'YCONFIG' => '0,',
 },
  NEMCT0=>{
 'LEQLIMSAT' => '.TRUE.,',

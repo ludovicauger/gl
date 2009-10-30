@@ -1,5 +1,7 @@
  # MY OPTION empty 
 %empty=(
+CLOUD_DETECT_COEFFS=>{
+},
  NACOBS=>{
 },
  NACTAN=>{
@@ -35,6 +37,8 @@
  NAMCHK=>{
 },
  NAMCLA=>{
+},
+ NAMCLDP=>{
 },
  NAMCLI=>{
 },
@@ -218,6 +222,8 @@
 },
  NAMSKF=>{
 },
+ NAMSPSDT=>{
+},
  NAMSSMI=>{
 },
  NAMSTA=>{
@@ -235,8 +241,6 @@
  NAMTRAJP=>{
 },
  NAMTRANS=>{
-},
- NAMTRM=>{
 },
  NAMTS=>{
 },

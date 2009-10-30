@@ -58,8 +58,10 @@ for SYNC_DIR in $HM_LIB/rep_src $HM_LIB ; do
   fi
 done
 
-# Create one AEOLUS dummy file
+# Create three AEOLUS dummy files
 touch $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/unsxref/verbose/aeolus_l2bp_primary_ec_
+touch $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/unsxref/verbose/aeolus_l2bp_setup_ec_
+touch $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/unsxref/verbose/aeolus_l2bp_unsetup_ec_
 
 #
 # Run the compilation

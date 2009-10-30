@@ -103,10 +103,12 @@ LLMRT=${LLMRT-.FALSE.}
 
 if [ "${SPSMORO-no}" = "yes" ]; then
    LSPSMORO=".TRUE."
+   LNEWORO=".FALSE."
    NSMAX=$LNSMAX_LINE
    NMSMAX=$LNMSMAX_LINE
 else
    LSPSMORO=".FALSE."
+   LNEWORO=".TRUE."
    NSMAX=$LNSMAX_QUAD
    NMSMAX=$LNMSMAX_QUAD
 fi
@@ -121,7 +123,7 @@ cat << EOF > nam923_quad_description
    FACZ0=0.53,
    FENVN=1.,
    LKEYF=.TRUE.,
-   LNEWORO=.TRUE.,
+   LNEWORO=$LNEWORO,
    LNEWORO2=.FALSE.,
    LNORO=.FALSE.,
    LSPSMORO=$LSPSMORO,
