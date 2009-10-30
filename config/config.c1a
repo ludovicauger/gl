@@ -56,7 +56,7 @@ FAINC   :=                      -I$(FAPATH)/src/local/tal/interface \
                                 -I$(FAPATH)/src/local/odb/interface \
                                 -I$(FAPATH)/src/local/.intfb/arp
 
-FALIB   := -L$(FAPATH)/lib -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -lald.local -ldummyodb.local -L/c1a/ms_perm/hirald/lib -lfdbdummy
+FALIB   := -L$(FAPATH)/lib -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -lald.local -ldummyodb.local -L/c1a/ms_perm/hirald/lib -lfdbdummy -lmpidummy
 
 endif
 
