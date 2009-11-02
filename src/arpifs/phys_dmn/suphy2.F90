@@ -69,7 +69,7 @@ USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMUCVPP  ,LMULAF   ,&
  & RIPBLC   ,&
  & LRAFTUR  ,GZ0RAF   ,FACRAF   ,&
  & HVCLS    ,HTSHM    ,HTSML    ,&
- & TSPHY, ZMEANHIGH, ZLOWMEAN  
+ & TSPHY  
 
 IMPLICIT NONE
 
@@ -105,8 +105,6 @@ LRAFTUR=.FALSE.
 GZ0RAF=10.0_JPRB
 FACRAF=15.0_JPRB
 LMULAF=.FALSE.
-ZMEANHIGH=5000._JPRB
-ZLOWMEAN=2500._JPRB
 
 !        1.2 Modify default values according to LECMWF
 
@@ -128,6 +126,7 @@ READ(NULNAM,NAMPHY2)
 
 !*       3.    Compute cloud transition indexes.
 !              ---------------------------------
+
 NTSHM=0
 NTSML=0
 DO JLEV=1,NFLEVG
@@ -154,14 +153,12 @@ WRITE(UNIT=KULOUT,FMT='('' XMUCVPP = '',E10.4,'' XMULAF = '',E10.4 &
  & ,'' LRAFTUR = '',L2,'' GZ0RAF = '',E10.4,'' FACRAF = '',E10.4 &
  & ,'' HTSHM = '',F8.4,'' NTSHM = '',I3,'' HTSML = '',F8.4 &
  & ,'' NTSML = '',I3 &
- & ,'' ZMEANHIGH = '',E10.4,'' ZLOWMEAN = '',E10.4 &
  & )')&
  & XMUCVPP,XMULAF,XDAMP,LMULAF,&
  & HTCLS,HVCLS,HCLP,&
  & RIPBLC,&
  & LRAFTUR,GZ0RAF,FACRAF,&
- & HTSHM,NTSHM,HTSML,NTSML,&
- & ZMEANHIGH,ZLOWMEAN
+ & HTSHM,NTSHM,HTSML,NTSML  
 
 !*       5.    Control
 !              -------
