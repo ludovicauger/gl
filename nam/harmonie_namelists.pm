@@ -76,9 +76,6 @@
 # Global settings
 ######################
 %global=(
- NAMPHY=>{
-  'LWMOCLOUD' => '.TRUE.,',
- },
 );
 
 ######################
