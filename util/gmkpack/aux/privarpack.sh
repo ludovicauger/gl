@@ -5,7 +5,7 @@
 #    -----------------
 #
 #    Purpose : In the framework of a pack : to make the list of "export" statements
-#    -------   for private environment variables used by a compîlation script.
+#    -------   for private environment variables used by a compilation script.
 #
 #    Usage : privarpack
 #    -----
@@ -14,16 +14,14 @@
 #
 ########################################################################
 
-\rm -f $GMKWRKDIR/gmkpack_private_variables
+\rm -f $GMKWRKDIR/gmkpack_private_variables $GMKWRKDIR/gmkpack_all_projects 
 
-# Ordered list of projects :
-PROJECTS_LIST="$(echo $(cat $GMKROOT/conf/projects))"
-# Add possibly missing ones at the end :
-for prj in $(cat $GMKROOT/link/*/projlist $HOME/.gmkpack/link/*/projlist 2>/dev/null | sort -u) ; do
-  if [ $(grep -c $prj $GMKROOT/conf/projects) -eq 0 ] ; then
-    PROJECTS_LIST="$PROJECTS_LIST $prj"
-  fi
-done
+# List of projects present in this pack:
+# List leading directories in each branch:
+\ls -1dp $TARGET_PACK/$GMKSRC/$GMKMAIN/* 2>/dev/null | grep /$ | sed "s/\/$//" | $AWK -F "/" '{print $NF}' >> $GMKWRKDIR/gmkpack_all_projects
+\ls -1dp $TARGET_PACK/$GMKSRC/${GMKINTER}*/* 2>/dev/null | grep /$ | sed "s/\/$//" | $AWK -F "/" '{print $NF}' >> $GMKWRKDIR/gmkpack_all_projects
+\ls -1dp $TARGET_PACK/$GMKSRC/$GMKLOCAL/* 2>/dev/null | grep /$ | sed "s/\/$//" | $AWK -F "/" '{print $NF}' >> $GMKWRKDIR/gmkpack_all_projects
+PROJECTS_LIST="$(echo $(sort -u $GMKWRKDIR/gmkpack_all_projects))"
 
 echo "export ICS_PRJS=\"$(echo $PROJECTS_LIST)\"" >> $GMKWRKDIR/gmkpack_private_variables
 echo "export MKLINK=$TARGET_PACK/$GMKBIN" >> $GMKWRKDIR/gmkpack_private_variables
@@ -35,4 +33,4 @@ echo "export F77Flags=\"$OPT_FRTFLAGS\"" >> $GMKWRKDIR/gmkpack_private_variables
 echo "export VccFlags=\"$OPT_VCCFLAGS\"" >> $GMKWRKDIR/gmkpack_private_variables
 
 cat $GMKWRKDIR/gmkpack_private_variables
-\rm $GMKWRKDIR/gmkpack_private_variables
+\rm $GMKWRKDIR/gmkpack_private_variables $GMKWRKDIR/gmkpack_all_projects

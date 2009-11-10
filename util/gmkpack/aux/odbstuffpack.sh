@@ -280,7 +280,7 @@ if [ -s ddlfiles.list ] ; then
         ODB_COMPILER_FLAGS=$(\ls -1t $MKTOP/*/odb/*/odb98.flags 2>/dev/null | head -1)
       fi
       if [  "$ODB_COMPILER_FLAGS" ] ; then
-	       echo ODB_COMPILER_FLAGS is $ODB_COMPILER_FLAGS
+        echo ODB_COMPILER_FLAGS is $ODB_COMPILER_FLAGS
         export ODB_COMPILER_FLAGS
       else
         cd $GMKWRKDIR
@@ -442,7 +442,7 @@ if [ -s sql_requests ] ; then
         ODB_COMPILER_FLAGS=$(\ls -1t $MKTOP/*/odb/*/odb98.flags 2>/dev/null | head -1)
       fi
       if [  "$ODB_COMPILER_FLAGS" ] ; then
-       	echo ODB_COMPILER_FLAGS is $ODB_COMPILER_FLAGS
+        echo ODB_COMPILER_FLAGS is $ODB_COMPILER_FLAGS
         export ODB_COMPILER_FLAGS
       else
         cd $GMKWRKDIR

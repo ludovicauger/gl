@@ -10,11 +10,10 @@
 #              are already selected elements, in order to limit the time 
 #              spent for splitting.
 #
-#    Usage : splitpack $1 $2 $3
+#    Usage : splitpack $1 $2
 #    -----
-#               $1 : (input) list of independent files
-#               $2 : (input) list of dependent files
-#               $3 : (output) tar file of sorted lists
+#               $1 : (input) list of dependent files
+#               $2 : (output) tar file of sorted lists
 #
 #    Environment variables :
 #    ---------------------
@@ -25,20 +24,17 @@
 #
 ########################################################################
 #
+echo "Sort all projects together ..."
+
 MyTmp=$GMKWRKDIR/splitpack
 mkdir -p $MyTmp 2> /dev/null
 cd $MyTmp
 #
 \rm -f previousmodules ics_list.*
-if [ -s $1 ] ; then
-  \cp $1 ics_list.1
-  i=2
-else
-  i=1
-fi
+i=1
 SPLIT="yes"
 #
-for element in $(cat $2 2>/dev/null) ; do
+for element in $(cat $1 2>/dev/null) ; do
 #
   if [ $ICS_ECHO -gt 2 ] ; then
     echo " ----------- " $element
@@ -47,14 +43,14 @@ for element in $(cat $2 2>/dev/null) ; do
   if [ "$SPLIT" ] ; then
     file=$(echo $element | cut -d"@" -f2)
     ext=$(echo $element | $AWK -F"." '{print $NF}')
-    grep $file $MKTOP/.gmak/view > gmak.pl.sng
+    grep $file $GMAKDIR/view > gmak.pl.sng
     \rm -f usedlist
     INC=0
 #   Update breakpoint level :
     if [ -s previousmodules ] ; then
 #     need to compute usedlist : the list of modules/interfaces used by the current element
 #     I would have used cut but some lines are too long for cut ; $AWK is working for long lines.
-      for usedmod in $($AWK -F"(" '{print $2}' gmak.pl.sng | $AWK -F")" '{print $1}' | sed "s/,/ /g" | sed "s/'//g") ; do
+      for usedmod in $($AWK -F"(" '{print $2}' gmak.pl.sng | $AWK -F")" '{print $1}' | sed -e "s/,/ /g" -e "s/'//g") ; do
         echo $usedmod >> usedlist
       done
       if [ -s usedlist ] ; then
@@ -116,6 +112,6 @@ if [ $ICS_ECHO -gt 2 ] ; then
     j=$((j+1))
   done
 fi
-tar cf $3 ics_list.*
+tar cf $2 ics_list.*
 cd $GMKWRKDIR
 \rm -rf splitpack

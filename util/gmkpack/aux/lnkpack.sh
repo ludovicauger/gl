@@ -31,6 +31,11 @@ mkdir $MyTmp 2>/dev/null
 # A dirty trick I will get rid of later :
 export ICS_ERROR=$GMKWRKDIR/ics_error
 
+if [ "$ICS_BL_GENERATOR" ] ; then
+  if [ ! -f $ICS_BL_GENERATOR ] ; then
+    unset ICS_BL_GENERATOR
+  fi
+fi
 
 echo
 echo ------ Links editions -----------------------------------------------
@@ -47,7 +52,7 @@ for binary in $(\ls -a $GMKWRKDIR 2> /dev/null | grep ^[.] | grep _link$ | cut -
 #     Select local libraries for this binary
       \rm -f $MyTmp/all_libs.list
 #     Local libraries
-      for project in $(echo $($GMKROOT/aux/depspack.sh $binary)) ; do
+      for project in $(cat $GMKROOT/link/$binary/projlist) ; do
         \ls -1 $GMKROOT/libs/$project 2> /dev/null | sort -u > $MyTmp/all_sections
         if [ -f $GMKROOT/link/${binary}/excluded_libs/${project} ] ; then
           sort -u $GMKROOT/link/${binary}/excluded_libs/${project} > $MyTmp/excluded_sections
@@ -69,48 +74,63 @@ for binary in $(\ls -a $GMKWRKDIR 2> /dev/null | grep ^[.] | grep _link$ | cut -
       BL95NAME=$TARGET_PACK/$GMKSYS/bl95.x
       if [ -s $BL95NAME ] ; then
         BLACKLIST_CODE=$(cat $HOME/.gmkpack/link/${binary}/blacklist $GMKROOT/link/${binary}/blacklist 2>/dev/null | head -1)
+        export BLACKLIST_CODE
         if [ "$BLACKLIST_CODE" ] ; then
+#         Preprocessing via external script ; otherwise taken form source code:
           echo Blacklist runtime library:
-          NEWEST_BLACKLIST=$(\ls -1t $MKTOP/*/$BLACKLIST_CODE 2>/dev/null | head -1)
-          if [ "$NEWEST_BLACKLIST" ] ; then
-            if [ -s $NEWEST_BLACKLIST ] ; then
-#             too complicated for a start:
-#             BLACKLIST=$(\ls -l $NEWEST_BLACKLIST | $AWK '{print $NF}')
-#             echo "Blacklist file name : $NEWEST_BLACKLIST"
-              BLACKLIST=$NEWEST_BLACKLIST
-              if [ -s $BLACKLIST ] ; then
-                echo "File: $BLACKLIST"
-                export BL_GEN_C=yes
-                export BL_CC="$VCCNAME"
-                export BL_CFLAGS="$MACROS_CC"
-                cd $MyTmp
-                \rm -f *.a *.o *.h *.c
-                $BL95NAME $BLACKLIST
-                if [ -s C_code.o ] ; then
-                  LIBRARY=$MyTmp/libC_code.a
-                  $AR q $LIBRARY C_code.o
-                  if [ -f $LIBRARY ] ; then
-                    echo "${LIBRARY}" >> $MyTmp/all_libs.list
-                  else
-	                   echo "ERROR : archive failed !"
-                  fi
-                else
-                  if [ "$LD_USR07" ] ; then
-                    echo "WARNING : compilation failed ! The background library below will be used:"
-                    echo "$LD_USR07"
-              		  else
-                    echo "ERROR : compilation failed !"
-                  fi
-	               fi
-	               cd ..
-              else
-                echo "ERROR : no blacklist file \"${BLACKLIST}\" could be found"
-              fi
-	           else
-              echo "WARNING : no blacklist file \"${BLACKLIST_CODE}\" in pack"
-            fi
+          BLACKLIST=blacklist
+          \rm -f $MyTmp/$BLACKLIST
+										if [ "$ICS_BL_GENERATOR" ] ; then
+            $ICS_BL_GENERATOR > $MyTmp/$BLACKLIST
+												NEWEST_BLACKLIST=$MyTmp/$BLACKLIST
           else
-            echo "WARNING : blacklist file \"${BLACKLIST_CODE}\" could not be found"
+            NEWEST_BLACKLIST=$(\ls -1t $MKTOP/*/$BLACKLIST_CODE 2>/dev/null | head -1)
+            if [ "$NEWEST_BLACKLIST" ] ; then
+              if [ ! -s $NEWEST_BLACKLIST ] ; then
+                unset NEWEST_BLACKLIST
+              fi
+            fi
+            if [ "$NEWEST_BLACKLIST" ] ; then
+              echo "File: $NEWEST_BLACKLIST"
+              cd $MyTmp
+#             In-situ preprocessing: 
+              BL_PROJECT_NAME=$(basename $(dirname $NEWEST_BLACKLIST))
+              unset BL_INCPATH
+              for branch in $(cat $TARGET_PACK/$GMK_VIEW) ; do
+                BL_INCPATH="${BL_INCPATH} -I${TARGET_PACK}/${GMKSRC}/${branch}/${BL_PROJECT_NAME}"
+              done
+              $CPP -P $BL_INCPATH $NEWEST_BLACKLIST > $BLACKLIST
+            else
+              echo "WARNING : non-existent or empty blacklist file \"${BLACKLIST_CODE}\" in pack"
+            fi
+          fi
+#         Compilation:
+          if [ -s $MyTmp/$BLACKLIST ] ; then
+            cd $MyTmp
+            rm -f *.a *.o *.h *.c
+            export BL_GEN_C=yes
+            export BL_CC="$VCCNAME"
+            export BL_CFLAGS="$MACROS_CC"
+            $BL95NAME $BLACKLIST
+            if [ -s C_code.o ] ; then
+              LIBRARY=$MyTmp/libC_code.a
+              $AR q $LIBRARY C_code.o
+              if [ -f $LIBRARY ] ; then
+                echo "${LIBRARY}" >> $MyTmp/all_libs.list
+              else
+                echo "ERROR : archive failed !"
+              fi
+            else
+              if [ "$LD_USR07" ] ; then
+                echo "WARNING : compilation failed ! The background library below will be used:"
+                echo "$LD_USR07"
+              else
+                echo "ERROR : compilation failed !"
+              fi
+            fi
+            cd ..
+          else
+            echo "ERROR : blacklist file \"${BLACKLIST}\" does not exist or is empty."
           fi
           echo
         fi

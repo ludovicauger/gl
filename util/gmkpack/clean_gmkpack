@@ -12,7 +12,6 @@
 # Position myself in this bottom directory :
 cd $(dirname $0)
 
-\rm -f home/exenames
 \rm -f mpsh/bin/*
 \rm -f man/cat1/*
 \rm -f doc/man1/*

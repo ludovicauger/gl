@@ -25,114 +25,53 @@
 ########################################################################
 
 #
-# ls -1RF * | grep :$ 
-# a tester
-#
 echo "Include/source paths ..."
 
 MyTmp=$GMKWRKDIR/pathpack
 mkdir -p $MyTmp
 cd $MyTmp
 \rm -f *
-#
-# local module paths :
-# ------------------
+
+# Prepare local-modset directories to receive links to modules/headers:
+# Modules:
 touch modpath
-cat $MKTOP/.modpath.local 1> modpath 2>/dev/null
-for module in $(cat $2 2>/dev/null) ;  do
-  dir=$(dirname $module)
-  if [ $(grep -c ^${MODINC}${MKTOP}/${GMKLOCAL}/${dir}$ modpath) -eq 0 ] ; then
-    echo ${MODINC}${MKTOP}/${GMKLOCAL}/${dir} >> modpath
-  fi
-done
+if [ -s $2 ] ; then
+  for vob in $(cat $2 | cut -d "/" -f1 | sort -u) ; do
+    mkdir -p $MKMAIN/.include/$vob/modules
+    echo ${MODINC}${MKMAIN}/.include/$vob/modules >> modpath
+  done
+fi
 \mv modpath $MKTOP/.modpath.local
-#
-# local include paths :
-# -------------------
+# Headers:
 touch incpath
-cat $MKTOP/.incpath.local 1> incpath 2>/dev/null
-for file in $(egrep "(\.h$|\.inc$)" $1) ; do
-  dir=$(dirname $file)
-  if [ $(grep -c ^${MODINC}${MKTOP}/${GMKLOCAL}/${dir}$ incpath) -eq 0 ] ; then
-    echo ${MODINC}${MKTOP}/${GMKLOCAL}/${dir} >> incpath
-  fi
+for vob in $(egrep "(\.h$|\.inc$)" $1 | grep -v "^${GMKINTFB}" | cut -d "/" -f1 | sort -u) ; do
+  mkdir -p $MKMAIN/.include/$vob/headers
+  echo ${MODINC}${MKMAIN}/.include/$vob/headers >> incpath
 done
-# Add explicit interface blocs directories anyhow :
-for prj in $(\ls -1 $MKTOP/$GMKLOCAL/$GMKINTFB 2>/dev/null) ; do
-  if [ $(grep -c ^${MODINC}${MKTOP}/${GMKLOCAL}/${GMKINTFB}/${prj}$ incpath) -eq 0 ] ; then
-    if [ $(\ls -1 ${MKTOP}/${GMKLOCAL}/${GMKINTFB}/${prj} | wc -l) -ne 0 ] ; then
-      echo ${MODINC}${MKTOP}/${GMKLOCAL}/${GMKINTFB}/${prj} >> incpath
+for vob in $(grep "^${GMKINTFB}" $1 | cut -d "/" -f2 | sort -u) ; do
+  mkdir -p $MKMAIN/${GMKINTFB}/$vob
+  echo ${MODINC}${MKMAIN}/${GMKINTFB}/$vob >> incpath
+done
+# Need to know where the included C files stand ; the other links can be done later.
+find $MKMAIN -name "*.c" | xargs grep -h '[ ]*[^I]*[#]\{0,1\}include[ ]*[^I]*\.c"' | cut -d '"' -f2 | grep "\.c$" | sort -u > included_C
+if [ -s included_C ] ; then
+  for file in $(cat included_C) ; do
+    element=$(grep "/${file}$" $1)
+    vob=$(echo $element | cut -d "/" -f1)
+    mkdir -p $MKMAIN/.include/$vob/headers
+    if [ $(grep -c ^${MODINC}${MKMAIN}/.include/$vob/headers$ incpath) -eq 0 ] ; then
+      echo ${MODINC}${MKMAIN}/.include/$vob/headers >> incpath
     fi
-  fi
-done
+    if [ ! -h $MKMAIN/.include/$vob/headers/$file ] ; then
+      \ln -s ../../../$(echo $element) $MKMAIN/.include/$vob/headers/$file
+    fi
+  done
+fi
 \mv incpath $MKTOP/.incpath.local
 #
 # Local source paths :
 # ------------------
-\rm -f $MKTOP/.srcpath
-touch $MKTOP/.srcpath
-for file in $(egrep "(\.F90$|\.F$|\.f90$|\.f$|\.c$|\.mnh$)" $1) ; do
-  dir=$(dirname $file)
-  if [ $(grep -c $dir $MKTOP/.srcpath) -eq 0 ] ; then
-    echo $dir >> $MKTOP/.srcpath
-  fi
-done
-#
-#
-# Background include/module paths (for those who uses very old packs) :
-# -------------------------------------------------------------------
-# Default last branch in case there is only 1 branch (main) :
-lastbranch=$GMKLOCAL
-# Find true last branch
-for branch in $GMKVIEW ; do
-  if [ "$branch" != "$GMKLOCAL" ] ; then
-    lastbranch=$branch
-  fi
-done
-if [ ! -f $MKTOP/.incpath ] && [ ! -f $MKTOP/.modpath ] && [ "$lastbranch" != "$GMKLOCAL" ] && [ -f $MKTOP/$lastbranch/gmak.inc ] ; then
-###
-  for dir in $(cat $MKTOP/$lastbranch/gmak.inc | tr " " "[\012*]" | sed "1,2 d" | cut -d"/" -f2-) ; do
-    branch=$(echo $dir | cut -d'/' -f1)
-    path=$(echo $dir | cut -d'/' -f2-)
-    root=$(\ls -ld $MKTOP/$branch | $AWK '{print $NF}')
-#   Select actually used directories and interface blocks directories :
-    if [ -d $MKTOP/$GMKLOCAL/$path ] || [ "$(dirname $path)" = "$GMKINTFB" ] ; then
-      if [ $(\ls -1 ${root}/${path} 2>/dev/null | grep -c "\.h$") -gt 0 ] ; then
-        echo "${MODINC}${root}/${path}" >> $MKTOP/.incpath
-      else
-        echo "${MODINC}${root}/${path}" >> $MKTOP/.modpath
-      fi
-    fi
-  done
-###
-elif [ ! -f $MKTOP/.intfbpathflag ] && [ "$lastbranch" != "$GMKLOCAL" ] && [ -f $MKTOP/$lastbranch/gmak.inc ] ; then
-# (case of a pack made with version 5.1 or bugged beta 5.2)
-  for dir in $(cat $MKTOP/$lastbranch/gmak.inc | tr " " "[\012*]" | sed "1,2 d" | cut -d"/" -f2-) ; do
-    branch=$(echo $dir | cut -d'/' -f1)
-    path=$(echo $dir | cut -d'/' -f2-)
-    root=$(\ls -ld $MKTOP/$branch | $AWK '{print $NF}')
-#   Select only interface blocks directories :
-    if [ "$(dirname $path)" = "$GMKINTFB" ] ; then
-      if [ $(\ls -1 ${root}/${path} 2>/dev/null | grep -c "\.h$") -gt 0 ] ; then
-        echo "${MODINC}${root}/${path}" >> $MKTOP/.incpath
-      fi
-    fi
-  done
-fi
-#
-# Signal this pack is now up-to-date for background explicit interfaces pathes :
-# (useful for compatibility with the previous versions of gmkpack)
-if [ ! -f $MKTOP/.intfbpathflag ] ; then
-  touch $MKTOP/.intfbpathflag
-fi
-#
-# Add external references directories if missing (for compatibility with older versions)
-for dir in ${GMKUNSX_QUIET} ${GMKUNSX_VERBOOSE} ; do
-  if [ ! -d $MKTOP/${GMKUNSX}/${dir} ] ; then
-    mkdir -p $MKTOP/${GMKUNSX}/${dir}
-    echo directory $MKTOP/${GMKUNSX}/${dir} created
-  fi 
-done
+egrep "(\.F90$|\.F$|\.f90$|\.f$|\.c$|\.mnh$|\.MNH$)" $1 | sed -e "s/\/[^/]*$//" | sort -u > $MKTOP/.srcpath
 #
 if [ $ICS_ECHO -gt 1 ] ; then
   echo Include path :

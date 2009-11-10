@@ -32,7 +32,7 @@ codb_procdata_(int *myproc,
 
 extern void 
 ODB_add2funclist(const char *dbname,
-		 void (*func)(),
+   void (*func)(),
                  int funcno);
 
 #define Static_Init(db) \
@@ -44,8 +44,8 @@ else { /* fprintf(stderr,"***Warning: Not initializing '%s'\n",#db); */ }
 
 void
 codb_set_entrypoint_(const char *dbname
-	             /* Hidden arguments */
-	             , int dbname_len)
+              /* Hidden arguments */
+              , int dbname_len)
 {
   int myproc = 0;
   codb_procdata_(&myproc, NULL, NULL, NULL, NULL);

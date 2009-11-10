@@ -41,7 +41,7 @@ else
 fi
 
 if [ $ICS_NPROC -eq 1 ] ; then
-  $GMKROOT/aux/updpack.sh $4 $5 $1 $2 $3
+  $GMKROOT/aux/updpack.sh $4 $5 $1 $2 $3 ${MyTmp}.1 
 else
   List=$MyTmp/list
   Outsrc=$MyTmp/outsrc
@@ -69,7 +69,7 @@ else
     \cp $5 $5.$i
   done
 # Submit parallel update :
-  $GMKROOT/aux/Psystem.sh $GMKROOT/aux/updpack.sh $4 $5 $List $Outsrc $Outobj
+  $GMKROOT/aux/Psystem.sh $GMKROOT/aux/updpack.sh $4 $5 $List $Outsrc $Outobj $MyTmp
   cat ${Outsrc}.* 1> $2 2>/dev/null
   cat ${Outobj}.* 1> $3 2>/dev/null
 fi

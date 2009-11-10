@@ -16,7 +16,7 @@ if [ "$ROOTPACK" = "$HOMEPACK" ] ; then
   if [ "$MAINPACK" ] ; then
     BASENAME=${RELEASE_NUMBER}_${BRANCH}.${VERSUS}
   else
-    BASENAME=${RELATIVE_TARGET_PACK}.${LATEST}@${RELEASE_NUMBER}_${BRANCH}.${VERSUS}
+    BASENAME=${RELATIVE_TARGET_PACK}.${VERSUS}@${RELEASE_NUMBER}_${BRANCH}.${LATEST}
   fi
   NAME=${BASENAME}.tgz
   DIRNAME="http://webdav.cnrm.meteo.fr/public/algo/khatib/src"

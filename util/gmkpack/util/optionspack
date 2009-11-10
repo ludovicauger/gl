@@ -18,6 +18,7 @@
 #
 export GMKTMP=${GMKTMP:=/tmp}
 GMK_SUPPORT=/home/khatib/bin/gmkpack_support
+
 if [ ! -d $HOME/.gmkpack/arch ] ; then
   mkdir -p $HOME/.gmkpack/arch
 fi

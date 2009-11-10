@@ -17,7 +17,7 @@
 #            GMKWRKDIR    : main working directory
 #            AR        : ar command
 #            GMKROOT   : gmkpack root directory
-#            ICS_PRJS  : list of all projects (ordered from bottom to top)
+#            ICS_PROJLIBS  : list of projects
 #
 ########################################################################
 
@@ -31,9 +31,9 @@ mkdir -p $MyTmp
 #
 cd $MyTmp
 
-for project in $(echo $ICS_PRJS) ; do
+for project in $ICS_PROJLIBS ; do
   if [ -s $GMKROOT/dummy/$project ] ; then
-				find . -name "*" -type f -exec \rm -f {} \;
+    find . -name "*" -type f -exec \rm -f {} \;
 #    \rm -f $MyTmp/*
     mylib=libdummy${project}.${GMKLOCAL}.a
     for dir in $(cat $GMKROOT/dummy/$project) ; do

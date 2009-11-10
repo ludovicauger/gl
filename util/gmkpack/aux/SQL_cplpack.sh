@@ -1,0 +1,97 @@
+#!/bin/bash
+########################################################################
+#
+#    Script cplpack
+#    --------------
+#
+#    Purpose : In the framework of a pack : to compile in a local
+#    -------   (ie distributed) framework
+#
+#    Usage : cplpack $1 $2
+#    -----
+#              $1 : file list of element to compile
+#              $2 : directory for compilation
+#              $3 : branch name
+#
+#    Environment variables :
+#    ---------------------
+#            ICS_ECHO      : Verboose level (0 or 1 or 2 or 3)
+#            ICS_INCPATH   : Paths for inclusions
+#            LIST_VCCFLAGS : cc flags for listing
+#            ICS_LIST      : switch for listings
+#            AWK           : awk program 
+#            LIST_EXTENSION: filename extension for listings
+#            GMKROOT       : gmkpack root directory
+#            ICS_CC         : .c flags
+#
+########################################################################
+#
+cd $2
+branch=$3
+if [ "$branch" = "$GMKLOCAL" ] ; then
+  if [ "$ICS_LIST" = "yes" ] ; then
+    FLAGS="$ICS_CC $MyVccFlags $LIST_VCCFLAGS"
+  else
+    FLAGS="$ICS_CC $MyVccFlags"
+  fi
+else
+  FLAGS="$ICS_CC $VccFlags"
+fi
+if [ $ICS_ECHO -le 2 ] ; then
+  ODBCplOpts="$ODB98NAME $ODBFLAGS $MACROS_CC -w -l"
+else
+  ODBCplOpts="$ODB98NAME $ODBFLAGS $MACROS_CC -V -w -l"
+fi
+PRECOMPILER="$(basename $ODB98NAME) $ODBFLAGS -w -l"
+
+for vob in $(cut -d "/" -f1 $1 | sort -u) ; do
+  VOBNAME=$(echo $vob | tr [a-z] [A-Z])
+  OPTVOB=GMK_CFLAGS_${VOBNAME}
+#  CplOpts="$FLAGS ${!OPTVOB}"
+# "${!OPTVOB}" is for bash on some advanced ksh ; typeset -n is not supported everywhere neither
+  CplOpts="$FLAGS $(env | grep "^${OPTVOB}=" | cut -d"=" -f2-)"
+  for file in $(grep "^${vob}/" $1) ; do
+    base=$(basename $file)
+    dir=$(dirname $file)
+#   ddl base MUST be identified to get the proper object name:
+#   odb/ddl.${BASE}/request.sql => odb/ddl.${BASE}/${BASE}_request.o
+    label=$(echo $(basename $dir)| sed "s/^ddl\.//")
+    obj=${label}_$(basename $base .sql).o
+    list=$(basename $obj .o).$LIST_EXTENSION
+    echo "$PRECOMPILER $label || ${FLAGS} ${ICS_ECHO_INCDIR}${branch}/${file}"
+    \ln -s $MKTOP/$branch/$file $base
+#   Precompile:
+    ddl_file=$(\ls -1t $MKTOP/*/$dir/${label}.ddl_ | head -1)
+    \ln -s $ddl_file $(basename $ddl_file)
+#   Search the latest compilation flags in the current database
+#   should rather be a search in gmkview (orderded)
+    export ODB_COMPILER_FLAGS=$(\ls -1t $MKTOP/*/$dir/odb98.flags 2>/dev/null | head -1)
+    if [ ! "$ODB_COMPILER_FLAGS" ] ; then
+#     Else, search the latest compilation flags in the general ddl directory
+      export ODB_COMPILER_FLAGS=$(\ls -1t $MKTOP/*/odb/ddl/odb98.flags 2>/dev/null | head -1)
+      if [ ! "$ODB_COMPILER_FLAGS" ] ; then
+#       Else, give a chance to any exotic directory :-(
+        export ODB_COMPILER_FLAGS=$(\ls -1t $MKTOP/*/odb/*/odb98.flags 2>/dev/null | head -1)
+      fi
+    fi
+    $ODBCplOpts $label $base
+#   Hard-code in odb98 with extension "lst":
+    if [ -f *.lst ] ; then
+      \mv *.lst 1> $list 2>/dev/null
+    fi
+    if [ "$ICS_LIST" = "no" ] ; then
+      cat $list 2>/dev/null
+      \rm -f $list
+    fi
+    \rm -f *.ddl_ $base
+    locbase=$(basename $obj .o).c
+    if [ -f $locbase ] ; then
+#     Compile:
+      $CplOpts $ICS_INCPATH $locbase
+      \rm -f $locbase
+#     Fetch back everything produced but filter the symbolic links and the hideen files
+      \mv $(find * -name "*" -type f -print 2>/dev/null) $MKMAIN/$dir 2> /dev/null
+    fi
+  done
+done
+

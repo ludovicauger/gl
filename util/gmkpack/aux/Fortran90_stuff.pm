@@ -1801,7 +1801,6 @@ sub get_inc_lines{
   my ($VPATH,@vpath,@tmp_lines);
 
   $VPATH=$ENV{VPATH} or die "VPATH not defined ";
-# IFS VPATH /tmp/27/ifs/function:/tmp/27/ifs/common:/tmp/27/ifs/interface:/tmp/27/ifs/namelist:/tmp/27/ifsaux/include:/tmp/27/trans/interface:/tmp/27/obsort/interface:/tmp/27/ifs/ald_inc/function:/tmp/27/ifs/ald_inc/interface:/tmp/27/ifs/ald_inc/namelist
   @vpath=split(":",$VPATH);
 # Look for include file in VPATH
   foreach my $path (@vpath) {
@@ -2488,8 +2487,6 @@ sub add_interface_blocks {
 # Check that routine exists in IFS
   @call_names_found=();
   find(\&calls_wanted,'/tmp/27/ifs/');
-#  find(\&calls_wanted,'/home/mats/work/cy28/ifs/');
-#  find(\&calls_wanted,'/tmp/27/trans/');
   @call_names_found=sort(@call_names_found);
 #  print "P2 @call_names_found \n";
   @call_names=@call_names_found;

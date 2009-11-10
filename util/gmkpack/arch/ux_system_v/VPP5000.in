@@ -66,8 +66,13 @@ DBG_FRTFLAGS = -g0 -sc -O0
 
 # Bound checking compilation flag
 # -------------------------------
-
+#
 BCD_FRTFLAGS = -Dusa
+
+# NaN pre-initialisation flag
+# ---------------------------
+
+NAN_FRTFLAGS = 
 
 # Listing compilation flag
 # ------------------------
@@ -83,10 +88,17 @@ LIST_EXTENSION = list
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -Wp,-DVPP5000,-DVPP,-DADDRESS64,-DHIGHRES -D_RTTOV_DO_DISTRIBCOEF
+MACROS_FRT = -Wp,-DVPP5000,-DVPP,-DADDRESS64,-DHIGHRES
 MACROS_CC = -DVPP5000 -DVPP -DCANARI -DSTATIC_LINKING
 MACROS_ODB98 = -DVPP5000 -DVPP
 MACROS_BL95 = -DVPP5000 -DVPP -DIS_MAIN_PROG -DSTATIC_LINKING
+
+GMK_FCFLAGS_MPA = -Ad
+GMK_FCFLAGS_MSE = -Ad
+GMK_FCFLAGS_SURFEX = -Ad
+
+GMK_FCFLAGS_SATRAD = -Wp,-D_RTTOV_DO_DISTRIBCOEF
+GMK_FCFLAGS_SAT = -Wp,-D_RTTOV_DO_DISTRIBCOEF
 
 # Fortran (cross-)linker
 # ----------------------
@@ -114,11 +126,6 @@ LNK_FLAGS = -KA64 -Hl,/usr/ccs/bin -Wl,-t
 LNK_STARTG = -Wl,-zorder
 LNK_ENDG   =
 
-# Fortran Flag for allowing multiple defined symbols (if the loader as one)
-# -------------------------------------------------------------------------
-
-LNK_MULDEFS = -Wl,-zmuldefs,-zdummy_verbose
-
 # Load map flag
 # -------------
 
@@ -145,6 +152,19 @@ LD_USR07 =
 LD_USR08 = nag
 # "OASIS":
 LD_USR09 = oasis
+# "Grib_api":
+LD_USR_GRIB_API_F90 = grib_api_f90
+LD_USR_GRIB_API = grib_api
+# "JPEG library":
+LD_USR_JPEG = jpeg2000
+# "EECFI" for aeolus:
+LD_USR_EECFI = eecfi
+# "Netcdf :"
+LD_USR_NETCDF = netcdf
+# "Meteo-France dummies library (IFS only):"
+LD_USR_MF_DUMMY = mf_dummy
+# "Magics :"
+LD_USR_MAGICS = magics
 
 # Language libraries (absolute filename or short name) :
 # ----------------------------------------------------
@@ -170,6 +190,9 @@ LD_SYS07 =
 
 LD_MPI01 = mpi
 LD_MPI02 = mp
+LD_MPI03 =
+
+LD_MPI_DUMMY = mpi_dummy
 
 
 # Precompiler libraries
@@ -229,6 +252,11 @@ MODEXT = mod
 # ----------------------------------
 
 GGET =
+
+# External script used to generate and pre-process th blacklist file
+# ------------------------------------------------------------------
+
+GMK_BL_GENERATOR =
 
 # Epilog of script
 # ----------------
@@ -329,11 +357,6 @@ GMK_ICS = ics_
 # ----------------------------------
 
 GMK_NQS_NODES = # @$-lP 0
-
-# Submission cards : small memory
-# -------------------------------
-
-GMK_NQS_SMALL = # @$-lM 128mb
 
 # Submission cards : large memory
 # -------------------------------

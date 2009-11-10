@@ -13,6 +13,9 @@
 #
 export GMKTMP=${GMKTMP:=/tmp}
 export GMKWRKDIR=$GMKTMP/gmktmp.$$
+
+trap "cd $GMKTMP ; \rm -rf gmktmp.$$ ; echo Working directory removed ; exit 1" 2 6 9 14 15 20
+
 mkdir -p $GMKWRKDIR 2> /dev/null
 if [ ! -d $GMKWRKDIR ] ; then
   echo directory $GMKWRKDIR could not be created

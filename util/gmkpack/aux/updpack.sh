@@ -14,6 +14,7 @@
 #            $3 : (input) file containing the list of elements to update
 #            $4 : (output) restricted list of element to compile
 #            $5 : (output) restricted list of object file to get
+#            $6 : (input) thread-private working directory
 #
 #    Environment variables :
 #    ---------------------
@@ -24,7 +25,169 @@
 #
 ########################################################################
 #
-for element in $(cat $3) ; do
+WORKING_DIR=$6
+mkdir -p $WORKING_DIR
+cd $WORKING_DIR
+
+\rm -f input_list exclude_list excluded.loc input_list.tmp ok_list vob_list o_list sql_list sql_outofdate c_list c_outofdate $4 $5
+
+# Select files: this block look useless, actually.
+if [ -s $GMKWRKDIR/.ignored_files ] ; then
+  sort -u $GMKWRKDIR/.ignored_files > exclude_list
+  cat $3 | cut -d "@" -f2 | sort -u > input_list
+  comm -12 input_list exclude_list > excluded.loc
+		if [ -s excluded.loc ] ; then
+    comm -13 input_list exclude_list | sed "s/^/Not compiled : /"
+    cp $3 input_list.tmp
+				for file in $(cat excluded.loc) ; do
+      grep -v "@${file}$" input_list.tmp >  input_list.loc
+      \mv input_list.loc input_list.tmp
+    done
+    \mv input_list.tmp input_list.loc
+  else
+    \cp $3 input_list.loc
+  fi
+  \rm -f excluded.loc exclude_list
+else
+  \cp $3 input_list.loc
+fi
+
+# Select & treat headers: - skip auto-generated interfaces and make relative links to .include directory:
+egrep "(\.h$|\.inc$)" input_list.loc | sed -e "s/h$/ok/" -e "s/inc$/ok/" | cut -d "@" -f2 > ok_list
+if [ -s ok_list ] ; then
+# prepare list of intfb projects:
+  touch $WORKING_DIR/vob_list
+  for vob in $INTFBLIST ; do
+    echo $vob >> $WORKING_DIR/vob_list
+  done
+# Remove out-of-date object file :
+  cd $MKMAIN
+  for file in $(cut -d "@" -f2 $WORKING_DIR/input_list.loc | egrep "(\.h$|\.inc$)") ; do
+    dir=$(dirname $file)
+    base=$(basename $file)
+    radical=$(basename $base .ok)
+    object=$dir/${radical}.ok
+#   Recursive destruction of dependencies for headers:
+    if [ -f $object ] ; then
+      find $dir -name "$base" -newer "$object" -exec \rm -f $object \; 2> /dev/null
+    fi
+#   Remove out-of-date dependencies :
+#   Position of the file in the list:
+    N0=$(grep -nh "@${file}" $2 | cut -d":" -f1)
+#   Only things below should/could be deleted:
+#   The next sed contains a tabulation !! The trick is because cut/awk failed for too long lines
+    for nextfile in $(grep "${radical}\.ok" $GMAKDIR/view | sed "s/[	]*=.*$//" | cut -d"'" -f2) ; do
+      N1=$(grep -nh "@${nextfile}" $2 | cut -d":" -f1)
+      if [ $N1 -gt $N0 ] ; then
+        nextdir=$(dirname $nextfile)
+        nextext=$(echo $nextfile | $AWK -F"." '{print $NF}')
+        nextobj=$(dirname $nextfile)/$(basename $nextfile .${nextext}).o
+        if [ -f $object ] ; then
+          if [ -f $nextobj ] ; then
+            if [ "$(find $dir -name "$(basename $object)" -newer "$nextobj" -print 2> /dev/null)" ] ; then
+              \rm -f $nextobj
+              echo $nextobj removed by newer $object
+            fi 
+          fi
+        elif [ -f $nextobj ] ; then
+          \rm -f $nextobj
+          echo $nextobj removed by missing $object
+        fi
+      fi
+    done
+    if [ -f $object ] ; then
+      if [ $ICS_ECHO -gt 1 ] ; then
+        echo Up to date : $file
+      fi
+    else
+      touch $MKMAIN/$object
+      vob=$(echo $file | cut -d"/" -f1)
+      if [ "$vob" != ".intfb" ] ; then
+        ii=$(echo $file | grep -c "\.intfb\.h$")
+        if [ $ii -eq 0 ] ; then
+          \ln -s -f ../../../$file .include/$vob/headers/$(basename $file)
+        elif [ $(grep -c "${vob}" $WORKING_DIR/vob_list) -eq 0 ] ; then
+          \ln -s -f ../../../$file .include/$vob/headers/$(basename $file)
+        fi
+        if [ $ICS_ECHO -gt 1 ] || [ $ii -eq 0 ] ; then
+          echo "touched : $file"
+        fi
+      else
+        if [ $ICS_ECHO -gt 1 ] ; then
+          echo "touched : $file"
+        fi
+      fi
+    fi
+  done
+  cd $WORKING_DIR
+fi
+
+# Select sql requests :
+grep "\.sql$" input_list.loc > sql_list
+if [ -s sql_list ] ; then
+  cd $MKMAIN
+  for element in $(cat $WORKING_DIR/sql_list) ; do
+#   Define characteristics :
+    file=$(echo $element | cut -d"@" -f2)
+    dir=$(dirname $file)
+    base=$(basename $file)
+#   ddl base MUST be identified to get the proper object name:
+#   odb/ddl.${BASE}/request.sql => odb/ddl.${BASE}/${BASE}_request.o
+    label=$(echo $(basename $dir)) | sed "s/^ddl\.//"
+    object=$dir/${label}_$(basename $base .sql).o
+#   Remove out-of-date object file :
+    if [ -f $object ] ; then
+      find $dir -name "$base" -newer "$object" -exec \rm -f $object \; 2> /dev/null
+    fi
+    if [ -f $object ] ; then
+      if [ $ICS_ECHO -gt 1 ] ; then
+        echo Up to date : $file
+      fi
+    else
+      echo $element >> $WORKING_DIR/sql_outofdate
+    fi
+  done
+  cd $WORKING_DIR
+		if [ -s sql_outofdate ] ; then
+    cat sql_outofdate >> $4
+    cut -d "@" -f2 sql_outofdate | sed -e "s/sql$/o/" -e "s/\/ddl\.\(.*\)\//\/ddl\.\1\/\1_/" >> $5
+  fi
+fi
+
+# Select C code :
+grep "\.c$" input_list.loc > c_list
+if [ -s c_list ] ; then
+  cd $MKMAIN
+  for element in $(cat $WORKING_DIR/c_list) ; do
+#   Define characteristics :
+    file=$(echo $element | cut -d"@" -f2)
+    dir=$(dirname $file)
+    base=$(basename $file)
+    object=$dir/$(basename $base .c).o
+#   Remove out-of-date object file :
+    if [ -f $object ] ; then
+      find $dir -name "$base" -newer "$object" -exec \rm -f $object \; 2> /dev/null
+    fi
+    if [ -f $object ] ; then
+      if [ $ICS_ECHO -gt 1 ] ; then
+        echo Up to date : $file
+      fi
+    else
+      echo $element >> $WORKING_DIR/c_outofdate
+    fi
+  done
+  cd $WORKING_DIR
+		if [ -s c_outofdate ] ; then
+    cat c_outofdate >> $4
+    cut -d "@" -f2 c_outofdate | sed -e "s/c$/o/" >> $5
+  fi
+fi
+
+# Select compilable elements :
+egrep "(\.f$|\.F$|\.f90$|\.F90$|\.mnh$|\.MNH$)" input_list.loc > o_list
+if [ -s o_list ] ; then
+
+for element in $(cat o_list) ; do
 # Define characteristics :
   branch=$(echo $element | cut -d"@" -f1)
   file=$(echo $element | cut -d"@" -f2)
@@ -33,26 +196,16 @@ for element in $(cat $3) ; do
   ext=$(echo $element | $AWK -F"." '{print $NF}')
   radical=$(basename $base .${ext})
   gmkname=$(grep "${dir}/${radical}\.${ext}" $1 | $AWK -F"'" '{print $4}')
-  if [ "$ext" = "h" ] || [ "$ext" = "inc" ] ; then
-    kind="include"
-    object=$MKMAIN/$dir/${radical}.ok
-    modext=ok
-  elif [ "$gmkname" ] ; then
+  if [ "$gmkname" ] ; then
     kind="module"
     modext=mod
-    object=$MKMAIN/$dir/${radical}.o
+    object=$dir/${radical}.o
   else
     kind="procedure"
-    if [ "$ext" != "sql" ] ; then
-      object=$MKMAIN/$dir/${radical}.o
-    else
-#     File *.ddl_ MUST be identified to get the proper label
-      ddl_file=$(\ls -1t $MKTOP/*/$dir/*.ddl_ | head -1)
-      label=$(basename $ddl_file .ddl_)
-      object=$MKMAIN/$dir/${label}_$(basename $base .${ext}).o
-    fi
+    object=$dir/${radical}.o
   fi
 # Remove out-of-date object file :
+  cd $MKMAIN
   if [ -f $object ] ; then
     find $MKMAIN/$(dirname $file) -name "$(basename $file)" -newer "$object" -exec \rm -f $object \; 2> /dev/null
   fi
@@ -61,25 +214,14 @@ for element in $(cat $3) ; do
     N0=$(grep -nh "@${dir}/${radical}\.${ext}" $2 | cut -d":" -f1)
 #   Only things below should/could be deleted:
 #   The next sed contains a tabulation !! The trick is because cut/awk failed for too long lines
-    for nextfile in $(grep "${radical}\.${modext}" $MKTOP/.gmak/view | sed "s/[	]*=.*$//" | cut -d"'" -f2) ; do
+    for nextfile in $(grep "${radical}\.${modext}" $GMAKDIR/view | sed "s/[	]*=.*$//" | cut -d"'" -f2) ; do
       nextbase=$(basename $nextfile)
       nextdir=$(dirname $nextfile)
       nextext=$(echo $nextbase | $AWK -F"." '{print $NF}')
       nextrad=$(basename $nextbase .${nextext})
       N1=$(grep -nh "@${nextdir}/${nextrad}\.${nextext}" $2 | cut -d":" -f1)
       if [ $N1 -gt $N0 ] ; then
-        if [ "$nextext" != "sql" ] ; then
-          if [ "$nextext" != "h" ] && [ "$nextext" != "inc" ] ; then
-            nextobj=$MKMAIN/$nextdir/$(basename $nextbase .${nextext}).o
-          else
-            nextobj=$MKMAIN/$nextdir/$(basename $nextbase .${nextext}).o
-          fi
-        else
-#         File *.ddl_ MUST be identified to get the proper label
-          nextddl_file=$(\ls -1t $MKTOP/*/$nextdir/*.ddl_ | head -1)
-          nextlabel=$(basename $nextddl_file .ddl_)
-          nextobj=$MKMAIN/$nextdir/${nextlabel}_$(basename $nextbase .${nextext}).o
-        fi
+        nextobj=$nextdir/$(basename $nextbase .${nextext}).o
         if [ -f $object ] ; then
           if [ -f $nextobj ] ; then
             if [ "$(find $(dirname $object) -name "$(basename $object)" -newer "$nextobj" -print 2> /dev/null)" ] ; then
@@ -95,21 +237,18 @@ for element in $(cat $3) ; do
     done
   fi
 #
-  if [ $(grep -c "${dir}/${radical}\.${ext}" $GMKWRKDIR/.ignored_files) -eq 0 ] ; then
-    if [ -f $object ] ; then
-      if [ $ICS_ECHO -gt 1 ] ; then
-        echo Up to date : $file
-      fi
-    elif [ "$kind" = "include" ] ; then
-      touch $object
-      if [ $ICS_ECHO -gt 1 ] || [ $(echo $file | grep -c "\.intfb\.h$") -eq 0 ] ; then
-        echo "touched : $file"
-      fi
-    else
-      echo $element >> $4
-      echo $object >> $5
+  if [ -f $object ] ; then
+    if [ $ICS_ECHO -gt 1 ] ; then
+      echo Up to date : $file
     fi
   else
-    echo Not compiled : ${dir}/${radical}.${ext}
+    echo $element >> $4
+    echo $object >> $5
   fi
+  cd $WORKING_DIR
 done
+
+fi
+
+cd $MKMAIN
+\rm -rf $WORKING_DIR

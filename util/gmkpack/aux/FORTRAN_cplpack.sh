@@ -1,0 +1,122 @@
+#!/bin/bash
+########################################################################
+#
+#    Script FORTRAN_cplpack
+#    --------------
+#
+#    Purpose : In the framework of a pack : to compile in a local
+#    -------   (ie distributed) framework
+#
+#    Usage : FORTRAN_cplpack $1 $2
+#    -----
+#              $1 : file list of element to compile
+#              $2 : directory for compilation
+#              $3 : branch name
+#
+#    Environment variables :
+#    ---------------------
+#            ICS_ECHO      : Verboose level (0 or 1 or 2 or 3)
+#            ICS_INCPATH   : Paths for inclusions
+#            LIST_FRTFLAGS : Fortran flags for listing
+#            ICS_LIST      : switch for listings
+#            AWK           : awk program 
+#            LIST_EXTENSION: filename extension for listings
+#            GMKROOT       : gmkpack root directory
+#            INTFBLIST     : Interface blocks projects list
+#            ICS_NC_DIR     : directory for norms reports
+#            ICS_NC_SEVERITY: norms checker severity level
+#            ICS_F90_CPP    : .F90 flags
+#            ICS_F90_EXP    : .f90 flags
+#            ICS_F77_CPP    : .F flags
+#            ICS_F77_EXP    : .f flags
+#
+########################################################################
+#
+
+cd $2
+branch=$3
+if [ "$branch" = "$GMKLOCAL" ] ; then
+  if [ "$ICS_LIST" = "yes" ] ; then
+    OPT_F90="$ICS_F90_CPP $MyF90Flags $LIST_FRTFLAGS"
+    OPT_F90_NOCPP="$ICS_F90_EXP $MyF90Flags $LIST_FRTFLAGS"
+    OPT_F77="$ICS_F77_CPP $DBL_FRTFLAGS $MyF77Flags $LIST_FRTFLAGS"
+    OPT_F77_NOCPP="$ICS_F77_EXP $DBL_FRTFLAGS $MyF77Flags $LIST_FRTFLAGS"
+  else
+    OPT_F90="$ICS_F90_CPP $MyF90Flags"
+    OPT_F90_NOCPP="$ICS_F90_EXP $MyF90Flags"
+    OPT_F77="$ICS_F77_CPP $DBL_FRTFLAGS $MyF77Flags"
+    OPT_F77_NOCPP="$ICS_F77_EXP $DBL_FRTFLAGS $MyF77Flags"
+  fi
+else
+  OPT_F90="$ICS_F90_CPP $F90Flags "
+  OPT_F90_NOCPP="$ICS_F90_EXP $F90Flags"
+  OPT_F77="$ICS_F77_CPP $DBL_FRTFLAGS $F77Flags"
+  OPT_F77_NOCPP="$ICS_F77_EXP $DBL_FRTFLAGS $F77Flags"
+fi
+
+for vob in $(cut -d "/" -f1 $1 | sort -u) ; do
+  if [ "$branch" = "$GMKLOCAL" ] ; then
+    Intfb=$(echo $INTFBLIST | grep -c $vob)
+  else
+    Intfb=0
+  fi
+  VOBNAME=$(echo $vob | tr [a-z] [A-Z])
+  OPTVOB=GMK_FCFLAGS_${VOBNAME}
+#  SPECIFIC="${!OPTVOB}" is for bash on some advanced ksh ; typeset -n is not supported everywhere neither
+  SPECIFIC="$(env | grep "^${OPTVOB}=" | cut -d"=" -f2-)"
+# The next double-nested conditional block is here until .mnh/MNH files have disappeared and GMK_FCFLAGS_{MSE,SURFEX,MPA} are set
+  if [ "$VOBNAME" = "MSE" ] || [ "$VOBNAME" = "SURFEX" ] || [ "$VOBNAME" = "MPA" ] ; then
+#   Implicit typing:
+    if [ ! "$SPECIFIC" ] ; then
+      SPECIFIC="$DBL_FRTFLAGS"
+    fi
+  fi
+  for file in $(grep "^${vob}/" $1) ; do
+    base=$(basename $file)
+    ext=$(echo $base | $AWK -F"." '{print $NF}')
+    dir=$(dirname $file)
+    obj=$(basename $base .$ext).o
+    if [ "$ext" = "F90" ] || [ "$ext" = "MNH" ] ; then
+      CplOpts="$OPT_F90 $SPECIFIC"
+    elif [ "$ext" = "f90" ] || [ "$ext" = "mnh" ] ; then
+      CplOpts="$OPT_F90_NOCPP $SPECIFIC"
+    elif [ "$ext" = "F" ] ; then
+      CplOpts="$OPT_F77 $SPECIFIC"
+    elif [ "$ext" = "f" ] ; then
+      CplOpts="$OPT_F77_NOCPP $SPECIFIC"
+    fi
+    echo "${CplOpts} ${ICS_ECHO_INCDIR}$branch/$file"
+    if [ "$ext" = "F90" ] && [ $Intfb -ne 0 ] ; then
+      \ln -s $MKTOP/$branch/$file $base
+      if [ $ICS_NC_SEVERITY -gt 0 ] ; then
+        norms=$ICS_NC_DIR/$file
+      else
+        norms="norms"
+      fi
+      list=$(basename $obj .o).$LIST_EXTENSION
+      $GMKROOT/aux/intfbF90.sh $base $list "$CplOpts $ICS_INCPATH" $norms
+      \rm -f $base
+    elif [ "$ext" = "mnh" ] ; then
+      locbase=$(basename $base mnh)f90
+      \ln -s $MKTOP/$branch/$file $locbase
+      $CplOpts $ICS_INCPATH $locbase
+      \rm -f $locbase
+    elif [ "$ext" = "MNH" ] ; then
+      locbase=$(basename $base MNH)F90
+      \ln -s $MKTOP/$branch/$file $locbase
+      $CplOpts $ICS_INCPATH $locbase
+      \rm -f $locbase
+    else
+      \ln -s $MKTOP/$branch/$file $base 2>/dev/null
+      $CplOpts $ICS_INCPATH $base
+      \rm -f $base
+    fi
+# Link modules to .include/ directory
+# make it silent, because missing target directory should just mean a change of gmkpack to version >= 6.4.0
+    for module in $(find * -name "*.$MODEXT" -type f -print 2>/dev/null) ; do
+      \ln -s -f ../../../$dir/$module $MKMAIN/.include/$vob/modules/$module 2>/dev/null
+    done
+# Fetch back everything produced but filter the symbolic links and the hidden files :
+    \mv $(find * -name "*" -type f -print 2>/dev/null) $MKMAIN/$dir 2> /dev/null
+  done
+done

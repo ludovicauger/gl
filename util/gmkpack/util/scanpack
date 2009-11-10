@@ -6,6 +6,7 @@
 #
 #    Purpose : In the framework of a pack : to recursively list all files 
 #    -------   with extensions .F90 .F .f90 .f .h .sql .c .ddl .inc .mnh .b
+#              .MNH
 #              preprocessed files from NEC compilers (i.$file) are filtered.
 #
 #    Usage :  scanpack
@@ -16,4 +17,4 @@
 # No use of projectlist : slower, but we can use this command in an external environment and store
 # files in the current directory (a vary unsafe manner but external software can do so).
 
-find * \( -name "*.F90" -o -name "*.F" -o -name "*.f90" -o -name "*.f" -o -name "*.h" -o -name "*.inc" -o -name "*.sql" -o -name "*.c" -o -name "*.ddl" -o -name "*.mnh" -o -name "*.b" \) \( ! -type d \) -follow -depth -print 2> /dev/null | egrep -v "(^i\..*\.|/i\..*\.)"
+find * \( -name "*.F90" -o -name "*.F" -o -name "*.f90" -o -name "*.f" -o -name "*.h" -o -name "*.inc" -o -name "*.sql" -o -name "*.c" -o -name "*.ddl" -o -name "*.mnh" -o -name "*.MNH" -o -name "*.b" \) \( ! -type d \) -follow -depth -print 2> /dev/null | egrep -v "(^i\..*\.|/i\..*\.)"

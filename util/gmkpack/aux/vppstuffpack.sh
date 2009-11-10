@@ -22,7 +22,7 @@ packlist=$1
 # "Shrink" packlist by removing what is not-used
 # ----------------------------------------------
 #
-if [ $(grep -c ".vpp.F$" $packlist) -ne 0 ] ; then
+if [ $(grep -c "\.vpp\.F$" $packlist) -ne 0 ] ; then
 
 # Set wrk directory
   MyTmp=$GMKWRKDIR/vppstuffpack
@@ -38,13 +38,16 @@ if [ $(grep -c ".vpp.F$" $packlist) -ne 0 ] ; then
 
   \cp $packlist packlist.bak
   if [ ! "$VPP" ] ; then
-    grep -v ".vpp.F$" packlist.bak > $packlist
-    echo WARNING : VPP-specific files are now ignored :
-    comm -23 packlist.bak $packlist
+    grep "\.vpp\.F$" packlist.bak > packlist.vpp
+    if [ -s packlist.vpp ] ; then
+      echo WARNING : VPP-specific files are now ignored :
+      cat packlist.vpp
+      grep -v "\.vpp\.F$" packlist.bak > $packlist
+    fi
   else
-		for file in $(grep ".vpp.F$" $packlist | sed "s/.vpp.F$//" | $AWK -F"/" '{print $NF}') ; do
+    for file in $(grep "\.vpp\.F$" $packlist | sed "s/\.vpp\.F$//" | $AWK -F"/" '{print $NF}') ; do
       grep "/${file}\.F$" $packlist >> novpplist
-		done
+    done
     echo WARNING : non-VPP-specific files are now ignored :
     cat novpplist
     comm -13 novpplist packlist.bak > $packlist

@@ -59,6 +59,9 @@ else
   done
 # Submit parallel compilation :
   $GMKROOT/aux/Psystem.sh $GMKROOT/aux/cplpack.sh $List $Dirwork
+# NN=$(wc -l $1 | cut -d" " -f1)
+# LL=$((((NN-1)/ICS_NPROC)+1))
+# split -l $LL $1 
 fi
 #
 \rm -rf $MyTmp

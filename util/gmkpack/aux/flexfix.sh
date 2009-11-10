@@ -3,18 +3,18 @@
 # Tries to fix "flex" problems
 #
 # Instead of using
-# 	flex -lv lex.l
-# 	flex -l -v lex.l
+# flex -lv lex.l
+# flex -l -v lex.l
 #
 # use
-# 	flexfix -l -v lex.l
+# flexfix -l -v lex.l
 #
 # Note: Some flex'es do not even understand "-lv", but "-l -v" !!
 #
 # You can try out different flex-executables, by redefining
 # environment variable FLEX_EXE first. By default it is defined as:
 #
-# 	export FLEX_EXE=flex
+# export FLEX_EXE=flex
 #
 #-- flex from version 2.5.33 (as far as I know/have been told)
 #   stopped correctly parsing our lex.l

@@ -9,7 +9,7 @@
 #              by default the whole branch is exported
 #
 #    Usage :  cc_export [-b |-a ] -n label | -f source-file | -l list-of-files | -v | -s ]
-#    -----              [-P remote-pack ] [-c [-p program]] [ -i ] [ -t ] [ -o ]
+#    -----              [-P remote-pack ] [-c [-p program]] [ -i ] [ -t ] [ -o ] [ -L compiler ]
 #
 #    Parameters :  -b = export the current branch
 #                  -v = export the current view
@@ -27,6 +27,8 @@
 #                  -t = change the target directory of pack : to HOMEPACK if
 #                       the default is ROOTPACK (ie : if the user's view is CCHOME) and vice-versa 
 #                  -o = architecture file flavour for gmkpack
+#                  -L = architecture file label for gmkpack
+#                  -F = explicit ROOTPACK
 #
 #    Externals : cleartool
 #    ---------
@@ -47,6 +49,10 @@
 #                29/04/08  Modified by R. El Khatib : Recover a default value for HOMEPACK if not set
 #                04/05/08  Modified by R. El Khatib : support for the webdav (cc_exort -h webdav ...)
 #                                                     support for exporting aeolus (when ready)
+#                17/06/08  Modified by R. El Khatib : -L 
+#                21/07/09  Modified by R. El Khatib : -F
+#                11/09/09  Modified by R. El Khatib : Default target = yuki
+#                                                     Enable -c without modifications to export.
 #
 ########################################################################
 #
@@ -84,13 +90,14 @@ if [ "$RELEASE_AND_PACK" = "$PACKNAME" ] ; then
   MAINPACK=yes
   PACKNAME=main
 fi
-HOST=tori
+HOST=yuki
 CREATE=
 VOBS=
 IGNORE=
 TARGET=
 OPTION=
-USAGE1="Usage: cc_export -f filename | -l list | -v [-d \"vob1 vob2 ... vobn\"] -b | -s [-P packname] [-c [-p program]] [-a [-n label]] [-i] [-h host] [-t] [-o]"
+GMK_F_OPTION=
+USAGE1="Usage: cc_export -f filename | -l list | -v [-d \"vob1 vob2 ... vobn\"] -b | -s [-P packname] [-c [-p program]] [-a [-n label]] [-i] [-h host] [-t] [-o] [-L compiler] [ -F alternative-rootpack]"
 cc_log $0 $* || \exit 1
 #
 errflg=0
@@ -100,7 +107,7 @@ errflg=0
 #     2. Crack parameters
 #        ----------------
 #
-while getopts h:P:o:l:f:p:d:n:bvscait option
+while getopts h:P:L:F:o:l:f:p:d:n:bvscait option
 do
    case $option in
    b)  CPBR=yes;;
@@ -116,6 +123,8 @@ do
    d)  VOBS=$OPTARG;;
    n)  LABEL=$OPTARG;;
    o)  OPTION=$OPTARG;;
+   L)  COMPILER=$OPTARG;;
+   F)  GMK_F_OPTION=$OPTARG;;
    i)  IGNORE=yes;;
    t)  TARGET=yes;;
    \?) errflg=1;;
@@ -157,11 +166,7 @@ fi
 if [ "$ALLBR" ] ; then
   ii=$(($ii+1))
 fi
-if [ $ii -eq 0 ] ; then
-  echo $USAGE1 >&2
-  echo " -f filename, -l listfile, -v, -s, -b or -a must be supplied"
-  \exit 1
-elif [ $ii -gt 1 ] ; then
+if [ $ii -gt 1 ] ; then
   echo $USAGE1 >&2
   echo " -f filename, -l listfile, -v, -s, -b and -a are exclusive"
   \exit 1
@@ -234,7 +239,6 @@ if [ $(echo $HOST | grep -c "^lxgmap[0-9][0-9]$") -eq 1 ] ; then
   SUFFIX=""
   PREFIX=""
   ENVIRO="BATCH"
-  GMK_F_OPTION=""
 elif [ $(echo $HOST | grep -c "^lxgmap[0-9]$") -eq 1 ] ; then
   SHORT_HOST=$HOST
   HOST=${SHORT_HOST}.cnrm.meteo.fr
@@ -250,7 +254,6 @@ elif [ $(echo $HOST | grep -c "^lxgmap[0-9]$") -eq 1 ] ; then
   SUFFIX=""
   PREFIX=""
   ENVIRO="BATCH"
-  GMK_F_OPTION=""
 elif [ "$HOST" = "c1a" ] ; then
   USERNAME=
   HOSTSHELL=
@@ -260,7 +263,6 @@ elif [ "$HOST" = "c1a" ] ; then
   SUFFIX=
   PREFIX=""
   ENVIRO="BATCH"
-  GMK_F_OPTION=""
 elif [ "$HOST" = "ash" ] ; then
   USERNAME=$LOGNAME
   HOSTSHELL="bash_"
@@ -270,7 +272,6 @@ elif [ "$HOST" = "ash" ] ; then
   SUFFIX=".pack"
   PREFIX="cy"
   ENVIRO="BATCH"
-  GMK_F_OPTION=""
 elif [ "$HOST" = "tori" ] || [ "$HOST" = "Otori" ] ; then
   USERNAME=$LOGNAME
   HOSTSHELL=""
@@ -280,11 +281,15 @@ elif [ "$HOST" = "tori" ] || [ "$HOST" = "Otori" ] ; then
   SUFFIX=".pack"
   PREFIX="cy"
   ENVIRO="BATCH"
-  if [ "$HOST" = "Otori" ] ; then
-    GMK_F_OPTION=""
-  else
-    GMK_F_OPTION="-f /mf/dp/marp/marp001/packs"
-  fi
+elif [ "$HOST" = "yuki" ] || [ "$HOST" = "Oyuki" ] ; then
+  USERNAME=$LOGNAME
+  HOSTSHELL=""
+  MYHOSTNAME=yuki
+  USRBIN=/usr/bin
+  LIBFRT=$(echo SX$(rsh $MYHOSTNAME -l $USERNAME -n "/SX/opt/sxf90/inst/bin/sxf90 -V 2>&1 | tr -cs '[A-Z][a-z][0-9]'\/\.\*-_ '[\012*]' | grep '\.'  | sed 's/Rev/r/' | sed 's/\.//' | head -2") | sed 's/ //')
+  SUFFIX=".pack"
+  PREFIX="cy"
+  ENVIRO="BATCH"
 elif [ "$HOST" = "webdav" ] ; then
   MYHOSTNAME=$(echo $DISPLAY | cut -d':' -f1)
   USERNAME=$LDAPLOGNAME
@@ -300,6 +305,9 @@ else
 fi
 OPT="x"
 PROFILE=./.${HOSTSHELL}profile
+if [ ! "$COMPILER" ] ; then
+  COMPILER=$LIBFRT
+fi
 
 #-----------------------------------------------------------------------
 #
@@ -358,39 +366,39 @@ fi
 
 if [ "$ACCOUNT" = "$(basename $CCHOME)" ] ; then
   if [ ! "$TARGET" ] ; then
-    if [ "$HOST" = "tori" ] ; then
+    if [ "$HOST" = "yuki" ] ; then
       sethomepack=""
     else
       sethomepack="; . berootpack 1>/dev/null 2>&1"
     fi
-    FINALNAME=${PREFIX}${RELEASE}_${PACKNAME}.${LABEL}.${LIBFRT}.${OPT}${SUFFIX}
+    FINALNAME=${PREFIX}${RELEASE}_${PACKNAME}.${LABEL}.${COMPILER}.${OPT}${SUFFIX}
   else
-    if [ "$HOST" = "tori" ] ; then
+    if [ "$HOST" = "yuki" ] ; then
       sethomepack=""
       FINALNAME=${PACKNAME}
     else
       sethomepack="; . behomepack 1>/dev/null 2>&1"
-      FINALNAME=${PREFIX}${RELEASE}_${PACKNAME}.${VERSION}.${LIBFRT}.${OPT}${SUFFIX}
+      FINALNAME=${PREFIX}${RELEASE}_${PACKNAME}.${VERSION}.${COMPILER}.${OPT}${SUFFIX}
     fi
   fi
 else
   if [ ! "$TARGET" ] ; then
-    if [ "$HOST" = "tori" ] ; then
+    if [ "$HOST" = "yuki" ] ; then
       sethomepack=""
     else
       sethomepack="; . behomepack 1>/dev/null 2>&1"
     fi
     FINALNAME=${PACKNAME}
   else
-    if [ "$HOST" = "tori" ] ; then
+    if [ "$HOST" = "yuki" ] ; then
       sethomepack=""
       FINALNAME=${PACKNAME}
     else
       sethomepack="; . berootpack 1>/dev/null 2>&1"
       if [ $(echo ${PACKNAME} | grep -c "\.") -eq 0 ] ; then 
-        FINALNAME=${PREFIX}${RELEASE}_${PACKNAME}.${VERSION}.${LIBFRT}.${OPT}${SUFFIX}
+        FINALNAME=${PREFIX}${RELEASE}_${PACKNAME}.${VERSION}.${COMPILER}.${OPT}${SUFFIX}
       else
-        FINALNAME=${PREFIX}${RELEASE}_${PACKNAME}.${LIBFRT}.${OPT}${SUFFIX}
+        FINALNAME=${PREFIX}${RELEASE}_${PACKNAME}.${COMPILER}.${OPT}${SUFFIX}
       fi
     fi
   fi
@@ -400,25 +408,27 @@ if [ "$MAINPACK" ] || [ "$CPVIEW" ] ; then
   if [ "$HOST" = "ecgate" ] || [ "$HOST" = "webdav" ] ; then
     THISTMPDIR=/tmp/$LOGNAME/${RELEASE}_${PACKNAME}.${LABEL}
   else
-    THISTMPDIR=/tmp/$LOGNAME/${RELEASE}_${PACKNAME}.${LABEL}.${LIBFRT}.${OPT}
+    THISTMPDIR=/tmp/$LOGNAME/${RELEASE}_${PACKNAME}.${LABEL}.${COMPILER}.${OPT}
   fi
 elif [ "$ACCOUNT" = "$(basename $CCHOME)" ] ; then
   if [ "$HOST" = "ecgate" ] || [ "$HOST" = "webdav" ] ; then
     THISTMPDIR=/tmp/$LOGNAME/${PACKNAME}.${LABEL}@${RELEASE}_${BRANCH}.${VERSION}
   else
-    THISTMPDIR=/tmp/$LOGNAME/${PACKNAME}.${LABEL}@${RELEASE}_${BRANCH}.${VERSION}.${LIBFRT}.${OPT}
+    THISTMPDIR=/tmp/$LOGNAME/${PACKNAME}.${LABEL}@${RELEASE}_${BRANCH}.${VERSION}.${COMPILER}.${OPT}
   fi
 else
   if [ "$HOST" = "ecgate" ] || [ "$HOST" = "webdav" ] ; then
     THISTMPDIR=/tmp/$LOGNAME/${PACKNAME}@${RELEASE}_${BRANCH}.${VERSION}
   else
-    THISTMPDIR=/tmp/$LOGNAME/${PACKNAME}@${RELEASE}_${BRANCH}.${VERSION}.${LIBFRT}.${OPT}
+    THISTMPDIR=/tmp/$LOGNAME/${PACKNAME}@${RELEASE}_${BRANCH}.${VERSION}.${COMPILER}.${OPT}
   fi
 fi
 
 if [ "$HOST" = "webdav" ] ; then
   ihost=2
-elif [ "$(nslookup $MYHOSTNAME 2>/dev/null  | grep Address | grep -v "#")" ] ; then
+elif [ "$(nslookup $MYHOSTNAME 2>/dev/null  | grep Address | head -1 | awk '{print $NF}')" ] ; then
+  ADDRESS=$(nslookup $MYHOSTNAME 2>/dev/null  | grep Address | head -1 | awk '{print $NF}')
+  echo Address: $ADDRESS
   ihost=1
   HOMEPACK="$(rsh $MYHOSTNAME -l $USERNAME -n " ENVIRONMENT=$ENVIRO ; . $PROFILE 1>/dev/null 2>&1 $sethomepack ; env | grep HOMEPACK | cut -d'=' -f2")"
   if [ ! "$HOMEPACK" ] ; then
@@ -436,16 +446,14 @@ elif [ "$(nslookup $MYHOSTNAME 2>/dev/null  | grep Address | grep -v "#")" ] ; t
       \exit 1
     fi
     if [ "$MAINPACK" ] || [ "$CPVIEW" ] ; then
-      GMKPACK="gmkpack -a -r $RELEASE -b $PACKNAME -n $LABEL -l $LIBFRT"
+      GMKPACK="gmkpack -a -r $RELEASE -b $PACKNAME -n $LABEL -l $COMPILER"
       if [ ! "$PROGRAM" ] ; then
         PROGRAM=$GMK_ADM_DFLTPROG
       fi
     else
-      GMKPACK="gmkpack -u $PACKNAME -r $RELEASE -b $BRANCH -v $VERSION -l $LIBFRT"
+      GMKPACK="gmkpack -u $PACKNAME -r $RELEASE -b $BRANCH -v $VERSION -l $COMPILER"
       if [ "$ACCOUNT" = "$(basename $CCHOME)" ] ; then
         GMKPACK="$GMKPACK -n$LABEL"
-      else
-        GMKPACK="$GMKPACK $GMK_F_OPTION"
       fi
       if [ ! "$PROGRAM" ] ; then
         PROGRAM=$GMK_USR_DFLTPROG
@@ -453,6 +461,9 @@ elif [ "$(nslookup $MYHOSTNAME 2>/dev/null  | grep Address | grep -v "#")" ] ; t
     fi
     if [ "$OPTION" ] ; then
       GMKPACK="$GMKPACK -o $OPTION"
+    fi
+    if [ "$GMK_F_OPTION" ] ; then
+      GMKPACK="$GMKPACK -f $GMK_F_OPTION"
     fi
     if [ "$PROGRAM" ] ; then
       GMKPACK="$GMKPACK -p $PROGRAM"
@@ -499,10 +510,17 @@ if [ "$CPVIEW" ] ; then
     if [ $ihost = 1 ] ; then
       TMPHOST=$HOST
       GMKROOT="$(rsh $MYHOSTNAME -l $USERNAME -n "ENVIRONMENT=$ENVIRO ; . $PROFILE 1>/dev/null 2>&1 $sethomepack ; env | grep GMKROOT | cut -d'=' -f2")"
-      LIST_OF_VOBS="$(echo $(rsh $MYHOSTNAME -l $USERNAME -n "cat $GMKROOT/conf/projects"))"
+      LIST_OF_VOBS="$(echo $(rsh $MYHOSTNAME -l $USERNAME -n "cat $GMKROOT/link/*/projlist | sort -u"))"
     else
-      LIST_OF_VOBS="$(echo $(cat /home/mrpm602/bin/gmkpack/conf/projects))"
+      LIST_OF_VOBS="$(echo $(cat /home/mrpm602/bin/gmkpack/link/*/projlist | sort -u))"
     fi
+    \rm -rf $THISTMPDIR/actual_vobslist
+    for vob in $LIST_OF_VOBS ; do
+      if [ -d $vob ] ; then
+        echo $vob >> $THISTMPDIR/actual_vobslist
+      fi
+    done
+    LIST_OF_VOBS=$(echo $(cat $THISTMPDIR/actual_vobslist))
     if [ $ihost != 1 ] ; then
       echo Assumed list of vobs to export : $LIST_OF_VOBS
     fi
@@ -817,12 +835,24 @@ cd $THISTMPDIR
 # 3. Tar & Zip :
 #    ---------
 #
+
 if [ ! "$CPVIEW" ] ; then
   if [ $ihost -eq 2 ] ; then
-    tar cvfz allvobs.tgz *
+    tar cvfz allvobs.tgz * 2>/dev/null
+    if [ $? -ne 0 ] ; then
+      echo Nothing to export.
+      echo End cc_export.
+      exit 2
+    fi
   else
-    tar cvf allvobs.tar *
-    gzip allvobs.tar
+    tar cvf allvobs.tar * 2>/dev/null
+    if [ $? -ne 0 ] ; then
+      echo Nothing to export.
+      echo End cc_export.
+      exit 2
+    else
+      gzip allvobs.tar
+    fi
   fi
 fi
 #

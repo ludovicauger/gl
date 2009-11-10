@@ -1,4 +1,4 @@
-#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.3.2/aux
+#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.4.0B6/aux
 
 use File::Find;
 
@@ -120,7 +120,7 @@ sub getdeps {
   ( $modname ) = ( $content =~ /^\s*module\s+([\w\-]+)/im );
 
   if ( $modname ) { $isModule = 1 }
-  else { ( $modname ) = ( $base =~ /^(.*)\.(c|f|F|f90|F90|mnh|h|inc|sql|ddl)$/ ) }
+  else { ( $modname ) = ( $base =~ /^(.*)\.(c|f|F|f90|F90|mnh|MNH|h|inc|sql|ddl)$/ ) }
 
   $modname =~ tr/A-Z/a-z/;
 
@@ -249,7 +249,7 @@ sub deps {
 
   print "    > $fullname from '$GMKFPROP{$fullname}{branch}'\n";
 
-  if ( $deck =~ /^(.*)\.(f|F|f90|F90|mnh|h|inc)$/ ) {
+  if ( $deck =~ /^(.*)\.(f|F|f90|F90|mnh|MNH|h|inc)$/ ) {
 
     $base = $1;
     $suff = $2;
@@ -335,24 +335,10 @@ sub get_gmk_env {
 #
 
 sub ord_top_list {
-
-  my $dir;
-  my $branch;
-
-  foreach $file ( @GMKTOPLIST ) {
-
-    $dir     = &dirname( $file );
-    $branch  = $GMKFPROP{$file}{branch};
-
-    if ( $GMKFLAGCOMP{$file} ne "1" ) {
-      &find_and_flag( $file );
-      push( @COMP_LIST, "$file $branch" );
-    }
-
+  foreach my $file ( @GMKTOPLIST ) {
+    &find_and_flag($file) if $GMKFLAGCOMP{$file} ne "1";
     $GMKFLAGCOMP{$file} = "1";
-
   }
-
 }
 
 
@@ -361,44 +347,26 @@ sub ord_top_list {
 #
 
 sub ord_dep_list {
-
-  my $dir;
-  my $branch;
-
-  foreach $file ( @GMKOTHERLIST ) {
-
-    $dir     = &dirname( $file );
-    $branch  = $GMKFPROP{$file}{branch};
-
+  my $branch = '';
+  foreach my $file ( @GMKOTHERLIST ) {
+    $branch = $GMKFPROP{$file}{branch};
     if ( $GMKFLAGCOMP{$file} ne "1" ) {
       push( @COMP_LIST, "$file $branch" );
     }
-
     $GMKFLAGCOMP{$file} = "1"; 
-
   }
-
 }
 
 
 sub ord_other_list {
-
-  my $dir;
-  my $branch;
-
+  my $branch = '';
   foreach $file ( @GMKOTHERLIST ) {
-
-    $dir     = &dirname( $file );
-    $branch  = $GMKFPROP{$file}{branch};
-
+    $branch = $GMKFPROP{$file}{branch};
     if ( $GMKFLAGCOMP{$file} ne "1" ) {
       push( @COMP_LIST, "$file $branch" );
     }
-
     $GMKFLAGCOMP{$file} = 1;
-
   }
-
 }
 
 
@@ -408,33 +376,31 @@ sub ord_other_list {
 
 sub find_and_flag {
 
-  my $file    = shift;
+  my $file = shift;
+  return unless $file;
 
-  my $dir;
-  my $branch;
+  my $base = '';
+  my $modf = '';
 
-  foreach $dep ( @{$GMKFPROP{$file}{deps}} ) {
+  LOOP_DEPS: foreach my $dep ( @{$GMKFPROP{$file}{deps}} ) {
 
     if ( $dep =~ /\.ok$/ ) {
       $base = &basename( $dep, '.ok' );
-#
       ( $modf ) = grep /\/$base\.(?:h|inc)/, @GMKTOPLIST;
     }
-
     elsif ( $dep =~ /\.$MODEXT$/ ) {
       $base = &basename( $dep, ".$MODEXT" );
       ( $base = &basename( $GMKNAME{$base} ) ) =~ s/\./\\\./g;
       ( $modf ) = grep /\/$base$/, @GMKTOPLIST;
     }
+    else { next LOOP_DEPS }
 
-    $dir     = &dirname( $modf );
-    $branch  = $GMKFPROP{$modf}{branch};
+    next LOOP_DEPS unless $modf;
+    next LOOP_DEPS if ( $modf eq $file );
 
-    if ( $GMKFLAGCOMP{$modf} ne "1" ) { &find_and_flag( $modf ) }
+    if ( $GMKFLAGCOMP{$modf} ne "1" ) { find_and_flag($modf) }
 
   }
-
-  $dir     = &dirname( $file );
 
   if ( $GMKFLAGCOMP{$file} ne "1" ) {
     push( @COMP_LIST, "$file $GMKFPROP{$file}{branch}" );
@@ -450,8 +416,9 @@ sub find_and_flag {
 
 sub get_comp_list {
 
-  &mk_files_properties( @_ );
+  my %tmp = ();	
 
+  &mk_files_properties( @_ );
   @COMPLIST = @_ if @_;
 
   for ( @COMPLIST ) {
@@ -471,7 +438,6 @@ sub get_comp_list {
 
         my @TMPLIST = @GMKOTHERLIST;
 
-        @GMKTOPLIST   = ();
         @GMKOTHERLIST = ();
 
 	for ( @GMKDEPLIST ) {
@@ -479,13 +445,18 @@ sub get_comp_list {
           else { push( @GMKOTHERLIST, $_ ) }
         }
 
+	@GMKTOPLIST = grep { $tmp{$_}++ == 0 } @GMKTOPLIST;
+
         $OLD_DEPSEARCH = $DEPSEARCH;
         $DEPSEARCH     = 0;
 
-        if ( @GMKTOPLIST ) {
-          for ( @GMKTOPLIST ) { $GMKFLAGCOMP{$_} = "0" if $GMKFLAGCOMP{$_} ne "1" }
-          &ord_top_list;
-        }
+	unless ( $MKBRANCHES eq $GMKLOCAL ) {
+          if ( @GMKTOPLIST ) {
+            %GMKFLAGCOMP = ();
+	    foreach my $item ( @GMKTOPLIST ) { @COMP_LIST = grep !/^$item /, @COMP_LIST }
+            &ord_top_list;
+          }
+	}
 
         $DEPSEARCH = $OLD_DEPSEARCH;
 
@@ -504,8 +475,9 @@ sub get_comp_list {
   &ord_other_list if @GMKOTHERLIST && $GETCOMPLIST eq "c";
 
   %tmp = ();
-  @COMP_LIST = grep { $_ ne "" && $tmp{$_}++ == 0 } @COMP_LIST;
-  @COMP_LIST = grep !/^\s*$/, @COMP_LIST;
+  #@COMP_LIST = grep { $_ ne "" && $tmp{$_}++ == 0 } @COMP_LIST;
+  #@COMP_LIST = grep !/^\s*$/, @COMP_LIST;
+  @COMP_LIST = grep { $tmp{$_}++ == 0 } @COMP_LIST;
 
   my $listname;
 

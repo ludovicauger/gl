@@ -19,7 +19,7 @@
 #            AWK       : awk program
 #            AR        : ar command
 #            GMKROOT   : gmkpack root directory
-#            ICS_PRJS  : list of all projects (ordered from bottom to top)
+#            ICS_PRJS  : list of all projects
 #
 ########################################################################
 
@@ -27,6 +27,8 @@ $GMKROOT/aux/licensepack.sh
 if [ $? -ne 0 ] ; then
   exit 1
 fi
+
+export ICS_PROJLIBS="$ICS_PRJS"
 
 # Check mode (keep "yes" and "no" for compatibility with the previous versions) :
 if [ "$ICS_UPDLIBS" != "yes" ] && [ "$ICS_UPDLIBS" != "full" ] && [ "$ICS_UPDLIBS" != "user" ] && [ "$ICS_UPDLIBS" != "dummy" ] && [ "$ICS_UPDLIBS" != "off" ] && [ "$ICS_UPDLIBS" != "no" ] && [ "$ICS_UPDLIBS" != "unsx" ] ; then

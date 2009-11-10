@@ -25,22 +25,35 @@
 ########################################################################
 #
 packlist=$1
+
+if [ $(grep ^bla\/ $packlist | wc -l) -ne 0 ] ; then
+# Meteo-France naming convention
+  VOB=bla
+elif [ $(grep ^bl\/ $packlist | wc -l) -ne 0 ] ; then
+# ECMWF naming convention
+  VOB=bl
+else
+# No blacklist stuff
+  exit 0
+fi
+
 MyTmp=$GMKWRKDIR/bl95stuffpack
 mkdir -p $MyTmp
 cd $MyTmp
 #
+
 # "Shrink" packlist by removing what is not-used
 # ----------------------------------------------
 #
-echo Check bla content ...
+echo Check $VOB project content ...
 \cp $packlist packlist.bak
 for dir in \
   compiler \
   ; do
-  if [ $(grep ^bla\/${dir}\/ $packlist | wc -l) -ne 0 ] ; then
-    echo WARNING : Content of directory bla/$dir is now ignored :
-    grep ^bla\/${dir}\/ $packlist
-    grep -v ^bla\/${dir}\/ $packlist > mylist
+  if [ $(grep ^${VOB}\/${dir}\/ $packlist | wc -l) -ne 0 ] ; then
+    echo WARNING : Content of directory ${VOB}/$dir is now ignored :
+    grep ^${VOB}\/${dir}\/ $packlist
+    grep -v ^${VOB}\/${dir}\/ $packlist > mylist
     \mv mylist $packlist
   fi
 done
@@ -48,9 +61,9 @@ done
 cmp -s $packlist packlist.bak
 if [ $? -ne 0 ] ; then
   echo
-  echo bla final content :
+  echo ${VOB} final content :
   echo =================
-  grep ^bla\/ $packlist
+  grep ^${VOB}\/ $packlist
   echo
 fi
 
@@ -62,7 +75,7 @@ export BL95NAME=$TARGET_PACK/$GMKSYS/bl95.x
 # Build precompiler if source code has been detected and binary is absent :
 # -----------------------------------------------------------------------
 echo
-if [ $(grep -c ^bla\/compiler\/ packlist.bak) -ne 0 ] ; then
+if [ $(grep -c ^${VOB}\/compiler\/ packlist.bak) -ne 0 ] ; then
   if [ ! -f $BL95NAME ] ; then
     echo Build precompiler ...
     $GMKROOT/aux/syspack.sh bl95

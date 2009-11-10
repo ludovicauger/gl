@@ -38,7 +38,7 @@ elif [ -d .gmkfile ] ; then
   GMKFILEPATH=.gmkfile
   FLAVOUR=$(\ls -1t $GMKFILEPATH | tail -1)
 else
-		echo "Internal error : GMKFILE is not set and no configuration file could be found."
+  echo "Internal error : GMKFILE is not set and no configuration file could be found."
   exit 1
 fi
 if [ "$1" ] ; then

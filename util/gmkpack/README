@@ -113,8 +113,77 @@
    - remove the current directory
    - remove the possibly existing hidden directory ".gmkpack" in your $HOME directory
    - remove the environment variables related to gmkpack in your profile.
+   - remove the directory corresponding to  $GMK_SUPPORT
 
 
+Changes in version 6.4.0 :
+------------------------
+- Systematic abort on compilation error, regardless of the variable ICS_RECURSIVE_UPDATE.
+  To ignore a compilation error, the corresponding source file should be ignored.
+  However, compilation errors can be ignored up to the end of the compilation step
+  if the variable ICS_POSTPONE_ABORT is set to 'yes' (needs to re-generate the
+  compilation script)
+- Support for ODB-related executables adjust_seqnos.x, revert_seqnos.x, create_odb.x,
+  fscheduler.x, split_bufr_data.x, split_timeslot_bufr_data.x, bufr2odb.x,
+  odb2bufr.x, simulobs2odb.x, obstat_merge.x, obstat_plot.x, obstat_calc.x,
+  dcagen.x, odbsql.x and hcat.
+- Support for IFS executable (executable name : ifs.x).
+- Support for an external blacklist file generator
+- trap interrution signals to clean the working directory before leaving
+- Support for compilation options with NaN preinitialisation in fortran code
+  in the compilation script (needs to re-generate the compilation script and
+  fill the variable NAN_FRTFLAGS in the configuration file). 
+- Authorise duplicated modules if they are used by themselves only.
+- partial optimisation of compilation procedures
+- Support for the split of mse projects into mse + surfex projects
+- Enable specific compilation options per project : this options should be set
+  as the following variables in the configuration file : 
+  - Fortran code : GMK_FCFLAGS_$(NAME) ; C code : GMK_CFLAGS_$(NAME)
+  where $(NAME) is the project name as capitalized letters.
+  Update configuration file templates consequently :
+  - for Aeolus on NEC/SX (use xint option) 
+  - for Sat/Satrad on IBM (define the cpp macro RTTOV_ECMWF to use essl subroutines)
+  - for Sat/Satrad in general : move specific macros from MACROS_FRT
+  - for mpa, mse and Surfex : promote reals to 64 bits.
+- Reduce the list of include/module directories : the include files (excepting
+  auto-generated interfaces) and modules are now linked to a permanent directories
+  after the first time they are compiled. There is one directory per project and
+  per kind of file (headers, modules) below ~/src/local/.include
+- Executables can now be requested as predefined lists of executables.
+  The lists should be files in $HOME/.gmkpack/list/ or in $GMK_SUPPORT/list/ and
+  should contain a list of existing executables. A few default lists are provided
+  (see $GMK_SUPPORT/list after installation).
+- Each executable name is now defined in the file ~/link/$(executable)/name
+- Enable blacklist file CPP-preprocessing.
+- Remove LNK_MULDEFS and GMK_NQS_SMALL that are now useless
+- Improve the flexibility of projects management (less constraints with project names)
+  A few modifications break the possibility to build cycles older than cycle 27. 
+- Enable exit on error in the script 'do_aeolus_setup_for_gmkpack' driving
+  aeolus package
+- Make ccp macro CANARI optional while building the configuration file with
+  gmkfilemaker
+- gmkfilemaker now ask where to find fortint.h (optional, needed in some aeolus
+  test programs)
+- Support for Magics library (needed for obstat_plot)
+- Support for a dummmy mpi library (for serial executions)
+- Support for a dummmy Meteo-France library (needed for Ifs)
+- Support for EECFI library (possibly needed for aeolus)
+- Support for Netcdf library (needed for Surfex)
+- Support for grib_api libraries (including jpeg)
+- Library essl linked prior to lapack in IBM configuration file template
+  (should improve the performance)
+- Support for Intel Fortran compiler + either icc or gcc
+- Support for Portland Group Fortran compiler + either pgcc or gcc
+- Template for Pathscale compiler
+- Add -lm when linking ioassign (needed since cycle 36)
+- Add system libraries when linking cabias (missed)
+- Specify -qnohot in IBM aix template (needed since compiler version 11 or 12 ?)
+- new version of gmak.pl to fix dependency research failures (credit : S. Martinez)
+- Support for pre-processable .mnh files : extension should be .MNH
+Changes in version 6.3.2 :
+------------------------
+- Support for a 3rd MPI library 
+- Remove blas library from IBM aix template (essl is used instead)
 Changes in version 6.3.2 :
 ------------------------
 - fix a bug concerning the handling of mpi in 'gmkfilemaker'

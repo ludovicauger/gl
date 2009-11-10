@@ -88,6 +88,6 @@ if [ $IERR -eq 0 ] ; then
     NLINE=-2
   fi
   for arg in $* ; do
-    find $(cat ../$GMK_VIEW) -type f \( -name "$arg.F90" -o -name "$arg.F" -o -name "$arg.f90" -o -name "$arg.f" -o -name "$arg.sql" -o -name "$arg.c" -o -name "$arg.ddl" -o -name "$arg.mnh" -o -name "$arg.b" -o -name "$arg" \) \( ! -type d \) -follow -depth -print 2> /dev/null | egrep -v "(^i\..*\.|/i\..*\.)" | head $NLINE
+    find $(cat ../$GMK_VIEW) -type f \( -name "$arg.F90" -o -name "$arg.F" -o -name "$arg.f90" -o -name "$arg.f" -o -name "$arg.sql" -o -name "$arg.c" -o -name "$arg.ddl" -o -name "$arg.mnh" -o -name "$arg.MNH" -o -name "$arg.b" -o -name "$arg" \) \( ! -type d \) -follow -depth -print 2> /dev/null | egrep -v "(^i\..*\.|/i\..*\.)" | head $NLINE
   done
 fi

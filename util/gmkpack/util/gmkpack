@@ -36,7 +36,7 @@
 #        ---------------------------
 #
 THESE_OPTIONS="$*"
-THIS_GMKPACK=/home/khatib/bin/gmkpack.6.3.2/util/gmkpack
+THIS_GMKPACK=/home/khatib/bin/gmkpack.6.4.0B6/util/gmkpack
 THIS_COMMAND="$THIS_GMKPACK $THESE_OPTIONS"
 #
 GMK_SUPPORT=/home/khatib/bin/gmkpack_support
@@ -60,6 +60,7 @@ if [ ! "$SHELL" ] ; then
   echo Environment variable SHELL is not set
 fi
 export GMKWRKDIR=$GMKTMP/gmktmp.$$
+trap "cd $GMKTMP ; \rm -rf gmktmp.$$ ; echo Working directory removed ; exit 1" 2 6 9 14 15 20
 mkdir -p $GMKWRKDIR 2> /dev/null
 if [ ! -d $GMKWRKDIR ] ; then
   echo directory $GMKWRKDIR could not be created
@@ -382,7 +383,7 @@ export ROOTPACK
 #
 #     6. Evaluate target pack name
 #        -------------------------
-#	
+#
 if [ "$RELATIVE_TARGET_PACK" ] ; then
   OPTION_U="u"
 else
@@ -497,7 +498,7 @@ if [ ! "$MAINPACK" ] ; then
             echo "Configuration file of reference pack broken with respect to -l $LIBFRT" >&2 
             \rm -rf $GMKWRKDIR
             exit 1
-	  fi
+   fi
 #         If GMKFILE was not in the environment, take the source pack one:
           if [ ! "$GMKFILE" ] ; then
             export GMKFILE=$(\ls -1t $SOURCE_PACK/.gmkfile | head -1)
@@ -532,19 +533,6 @@ else
 fi
 #-----------------------------------------------------------------------
 #
-# Ordered list of projects :
-if [ $(echo $RELEASE_NUMBER | cut -c1-2) -le 30 ] ; then
-  PROJECTS_LIST="$(echo $(cat $GMKROOT/conf/projects))"
-else
-  PROJECTS_LIST="$(echo $(cat $GMKROOT/conf/projects | egrep -v "(coh|ost)"))"
-fi
-# Add possibly missing ones at the end :
-for prj in $(cat $GMKROOT/link/*/projlist $HOME/.gmkpack/link/*/projlist 2>/dev/null | sort -u) ; do
-  if [ $(grep -c $prj $GMKROOT/conf/projects) -eq 0 ] ; then
-    PROJECTS_LIST="$PROJECTS_LIST $prj"
-  fi
-done
-#
 #     8. Make target pack
 #        ----------------
 
@@ -577,7 +565,7 @@ if [ "$MODE" = "normal" ] ; then
       echo "Creating pack ${TARGET_PACK} upon ${SOURCE_PACK} ..." | tee -a $GMK_LOG
     fi
 #   Local arch file business
-				echo Architecture file directory : | tee -a $GMK_LOG
+    echo Architecture file directory : | tee -a $GMK_LOG
     mkdir -p $TARGET_PACK/.gmkfile
     echo .gmkfile/ | tee -a $GMK_LOG
     if [ "$(\ls -1t $SOURCE_PACK/.gmkfile 2>/dev/null | tail -1)" ] ; then
@@ -605,18 +593,18 @@ if [ "$MODE" = "normal" ] ; then
       mkdir -p $TARGET_PACK/$GMKSYS
       echo $GMKSYS | tee -a $GMK_LOG
       if [ ! "$MAINPACK" ] ; then
-       	for PRECOMPILER in $PRECOMPILER_LIST ; do
+        for PRECOMPILER in $PRECOMPILER_LIST ; do
           precompilerlink=$(\ls -l ${SOURCE_PACK}/$GMKSYS/${PRECOMPILER}.x 2> /dev/null | $AWK '{print $NF}')
           ###############
           # Special gco :
           if [ "$GCO" = "gmak" ] ; then
-      	     if [ "$PRECOMPILER" = "odb98" ] ; then
-	             gcodir=${SOURCE_PACK}/$GMKSRC/$GMKMAIN/odb
+            if [ "$PRECOMPILER" = "odb98" ] ; then
+              gcodir=${SOURCE_PACK}/$GMKSRC/$GMKMAIN/odb
               precompilerlink=$(\ls -l ${gcodir}/*/odb98.x 2> /dev/null | $AWK '{print $NF}' | tail -1)
-      	     elif [ "$PRECOMPILER" = "bl95" ] ; then 
+            elif [ "$PRECOMPILER" = "bl95" ] ; then 
               gcodir=${SOURCE_PACK}/$GMKSRC/$GMKMAIN/bla
               precompilerlink=$(\ls -l ${gcodir}/*/bla95.x 2> /dev/null | $AWK '{print $NF}' | tail -1)
-	           fi
+            fi
           fi
           if [ "$precompilerlink" ] ; then
             if [ -f $precompilerlink ] ; then
@@ -877,26 +865,37 @@ fi
 #     12. Select binaries
 #         ---------------
 #
-# preliminary test :
-\ls -1 $GMKROOT/link 2> /dev/null > $GMKWRKDIR/rootlinks
-\ls -1 $HOME/.gmkpack/link 2> /dev/null > $GMKWRKDIR/homelinks
-if [ $(comm -12 $GMKWRKDIR/rootlinks $GMKWRKDIR/homelinks | wc -l) -ne 0 ] ; then
-  echo "Ambiguous binaries :"
-  comm -12 $GMKWRKDIR/rootlinks $GMKWRKDIR/homelinks
-  \rm -f  $GMKWRKDIR/rootlinks $GMKWRKDIR/homelinks
-fi
-\rm -f  $GMKWRKDIR/rootlinks $GMKWRKDIR/homelinks
-#
+# Search in user preferences first, then in administration support :
 \rm -f $GMKWRKDIR/binary_list
-#
 if [ "$PROGRAMS" = "?" ] ; then
 # Select all binaries
   for dir in  $GMKROOT/link $HOME/.gmkpack/link ; do
     \ls -1 $dir 2>/dev/null 1>>$GMKWRKDIR/binary_list
   done
 elif [ "$PROGRAMS" ] ; then
-# "PROGRAMS" can be a list of binary names :
-  echo $PROGRAMS | tr -cs "[A-Z][a-z][0-9]"_ "[\012*]" > $GMKWRKDIR/binary_list
+# "PROGRAMS" can be a file list of binary names
+# or a list of binary names separated with a special character:
+  echo $PROGRAMS | tr -cs "[A-Z][a-z][0-9]"_. "[\012*]" > $GMKWRKDIR/binary_list
+  if [ $(cat $GMKWRKDIR/binary_list | wc -l) -gt 1 ] ; then
+    SCRIPT_SUFFIX="_etc"
+  fi
+# Expand lists :
+  \rm -f $GMKWRKDIR/binary_list.expanded
+  for binary in $(cat $GMKWRKDIR/binary_list) ; do
+    if [ -s $HOME/.gmkpack/support/list/$binary ] ; then
+      echo expand list $binary from $HOME/.gmkpack/support/list :
+      echo $(cat $HOME/.gmkpack/support/list/$binary)
+      cat $HOME/.gmkpack/support/list/$binary >> $GMKWRKDIR/binary_list.expanded
+    elif [ -s $GMK_SUPPORT/list/$binary ] ; then
+      echo expand list $binary :
+      echo $(cat $GMK_SUPPORT/list/$binary)
+      cat $GMK_SUPPORT/list/$binary >> $GMKWRKDIR/binary_list.expanded
+    else
+      echo $binary >> $GMKWRKDIR/binary_list.expanded
+    fi
+  done
+  sort -u $GMKWRKDIR/binary_list.expanded >  $GMKWRKDIR/binary_list
+# Check existence of executables :
   unset BINARY_ERROR
   for binary in $(cat $GMKWRKDIR/binary_list) ; do
     if [ ! -d $GMKROOT/link/$binary ] && [ ! -d $HOME/.gmkpack/link/$binary ] ; then
@@ -937,9 +936,6 @@ else
   chmod 644 $GMKWRKDIR/gmkview
 fi
 #
-# Sorted list of observations-related projects :
-sort -u $GMKROOT/conf/obs_projects > $GMKWRKDIR/obs_projlist
-#
 if [ "$PROGRAMS" = "?" ] ; then
   ICS=$GMKWRKDIR/${GMK_ICS}usr_
 else
@@ -947,9 +943,9 @@ else
     if [ $(cat $GMKWRKDIR/binary_list | wc -l) -eq 1 ] ; then
       ICS=$GMKWRKDIR/${GMK_ICS}${PROGRAMS}
     else
-      ICS=$GMKWRKDIR/${GMK_ICS}$(echo $PROGRAMS | tr -cs "[A-Z][a-z][0-9]"_ "[\012*]" | head -1)_etc
+      ICS=$GMKWRKDIR/${GMK_ICS}$(echo $PROGRAMS | tr -cs "[A-Z][a-z][0-9]"_ "[\012*]" | head -1)$SCRIPT_SUFFIX
     fi
-		else
+  else
     ICS=$GMKWRKDIR/${GMK_ICS}
   fi
 fi
@@ -963,31 +959,11 @@ if [ "$CARD" ] ; then
   echo $CARD | tee -a $ICS_SYS >> $ICS
 fi
 #
-# Evaluate memory to be used :
-\rm -f $GMKWRKDIR/memory
-for binary in $(cat $GMKWRKDIR/binary_list 2>/dev/null) ; do
-  if [ -d $GMKROOT/link/$binary ] ; then
-    dir=$GMKROOT/link/$binary
-  else
-    dir=$HOME/.gmkpack/link/$binary
-  fi
-  cat $dir/projlist >> $GMKWRKDIR/memory 2>/dev/null
-done 
-if [ -s $GMKWRKDIR/memory ] ; then
-  sort -u $GMKWRKDIR/memory > $GMKWRKDIR/memory.su
-  if [ $(comm -12 $GMKWRKDIR/memory.su $GMKWRKDIR/obs_projlist | wc -l) -eq 0 ] ; then
-    CARD="$(readpack GMK_NQS_SMALL | cut -d'"' -f2)"
-  else
-    CARD="$(readpack GMK_NQS_LARGE | cut -d'"' -f2)"
-  fi
-else
-  CARD="$(readpack GMK_NQS_SMALL | cut -d'"' -f2)"
-fi
-if [ "$CARD" ] ; then
-  echo $CARD | tee -a $ICS_SYS >> $ICS
-fi
-\rm -f $GMKWRKDIR/memory.su $GMKWRKDIR/memory $GMKWRKDIR/obs_projlist
+# Memory:
+CARD="$(readpack GMK_NQS_LARGE | cut -d'"' -f2)"
+echo $CARD | tee -a $ICS_SYS >> $ICS
 #
+# Time:
 CARD="$(readpack GMK_NQS_TIME | cut -d'"' -f2)"
 if [ "$CARD" ] ; then
   echo $CARD | tee -a $ICS_SYS >> $ICS
@@ -1004,7 +980,7 @@ if [ "$Var" ] ; then
       if [ $(cat $GMKWRKDIR/binary_list | wc -l) -eq 1 ] ; then
         Var="$Var $PROGRAMS"
       else
-        Var="$Var $(echo $PROGRAMS | tr -cs "[A-Z][a-z][0-9]"_ "[\012*]" | head -1 )_etc"
+        Var="$Var $(echo $PROGRAMS | tr -cs "[A-Z][a-z][0-9]"_ "[\012*]" | head -1 )$SCRIPT_SUFFIX"
       fi
     fi
   else
@@ -1029,7 +1005,7 @@ if [ "$Var" ] ; then
       if [ $(cat $GMKWRKDIR/binary_list | wc -l) -eq 1 ] ; then
         Var="$Var $PROGRAMS"
       else
-        Var="$Var $(echo $PROGRAMS | tr -cs "[A-Z][a-z][0-9]"_ "[\012*]" | head -1 )_etc"
+        Var="$Var $(echo $PROGRAMS | tr -cs "[A-Z][a-z][0-9]"_ "[\012*]" | head -1 )$SCRIPT_SUFFIX"
       fi
     fi
   else
@@ -1097,15 +1073,16 @@ SUBMISSION_CARDS
 if [ ! "$MAINPACK" ] ; then
   /bin/cat <<COMPILING_OPTIONS | tee -a $ICS_SYS >> $ICS
 # Fortran compiler options :
-# optfrt[3] = Optimal, as  operations    : $OPT_FRTFLAGS
-# optfrt[2] = Debugging                  : $DBG_FRTFLAGS
-# optfrt[1] = Debugging + Bound checking : $DBG_FRTFLAGS $BCD_FRTFLAGS
+# optfrt[4] = Optimal, as for operations : $OPT_FRTFLAGS
+# optfrt[3] = Debugging                  : $DBG_FRTFLAGS
+# optfrt[2] = Debugging + Bound checking : $DBG_FRTFLAGS $BCD_FRTFLAGS
+# optfrt[1] = Preinitialisations to NaN  : $NAN_FRTFLAGS
 # optfrt[0] = User-defined options
 optfrt[0]=""
 #
 # Choose subscript (0/1/2/3) :
 # --------------------------
-Ofrt=3
+Ofrt=4
 #
 # C compiler options :
 optvcc="$OPT_VCCFLAGS"
@@ -1133,7 +1110,6 @@ ICS_TMP_HEADER
 #     13. Select libraries & potential dependencies for each binary
 #         ---------------------------------------------------------
 #
-MKPROJECT="$PROJECTS_LIST"
 
 if [ -s $GMKWRKDIR/binary_list ] ; then
   ###############
@@ -1145,20 +1121,15 @@ if [ -s $GMKWRKDIR/binary_list ] ; then
   fi
   ###############
   for binary in $(cat $GMKWRKDIR/binary_list) ; do
-    if [ -d $GMKROOT/link/$binary ] ; then
-      dir=$GMKROOT/link/$binary
-    else
+    if [ -d $HOME/.gmkpack/link/$binary ] ; then
       dir=$HOME/.gmkpack/link/$binary
+    else
+      dir=$GMKROOT/link/$binary
     fi
     echo "# Binary \"${binary}\" :" >> $ICS_TMP
-    $GMKROOT/aux/depspack.sh $binary > $GMKWRKDIR/dependencies
     echo "cat <<end_of_${binary}_link> \$GMKWRKDIR/.${binary}_link" >> $ICS_TMP
-    if [ -s $HOME/.gmkpack/exenames ] ; then
-      if [ $(grep -c $binary $HOME/.gmkpack/exenames) -ne 0 ] ; then
-        echo EXEC=$(grep $binary $HOME/.gmkpack/exenames | cut -d "=" -f2) >> $ICS_TMP
-      else
-        echo EXEC=$(echo $binary | tr [a-z] [A-Z]) >> $ICS_TMP 
-      fi
+    if [ -s $GMKROOT/link/$binary/name ] ; then
+      echo EXEC=$(echo $(cat $GMKROOT/link/$binary/name)) >> $ICS_TMP
     else
       echo EXEC=$(echo $binary | tr [a-z] [A-Z]) >> $ICS_TMP
     fi
@@ -1170,7 +1141,7 @@ if [ -s $GMKWRKDIR/binary_list ] ; then
 #   Branches to be scanned : all but the local one
     SRCBRANCHES="$(echo $(grep -v ^${GMKLOCAL}$ $GMKWRKDIR/gmkview))"
 #   Projects loop before branch loop for a proper treatment of the "duplicated" subroutines
-    for project in $(cat $GMKWRKDIR/dependencies 2>/dev/null) ; do
+    for project in $(cat $GMKROOT/link/${binary}/projlist 2>/dev/null) ; do
       ###############
       # Special gco :
       if [ "$GCO" = "gmak" ] ; then
@@ -1305,30 +1276,30 @@ if [ -s $GMKWRKDIR/binary_list ] ; then
     unset MyLibSeq
     for var in $(cat $dir/system_libs) ; do
       unset VAR
-      VAR=$(grep "^export $var" $GMKWRKDIR/gmkpack_env_variables | cut -d "=" -f2- | cut -d '"' -f2)
+      VAR=$(grep "^export ${var}=" $GMKWRKDIR/gmkpack_env_variables | cut -d "=" -f2- | cut -d '"' -f2)
       if [ "$VAR" ] ; then
-	extension=$(echo $VAR | $AWK -F "." '{print $NF}')
+        extension=$(echo $VAR | $AWK -F "." '{print $NF}')
         if [ "$extension" = "a" ] || [ "$extension" = "so" ] ; then
-	  MyLibPath=$(dirname $VAR)
-	  MyLibName=$(echo $(basename $VAR) | sed "s/^lib//" | sed "s/\.$extension$//")
-	  if [ "$MyLibPath" = "$MyLastLibPath" ] ; then
+          MyLibPath=$(dirname $VAR)
+          MyLibName=$(echo $(basename $VAR) | sed "s/^lib//" | sed "s/\.$extension$//")
+          if [ "$MyLibPath" = "$MyLastLibPath" ] ; then
 #           Increment libraries sequence
-	    MyLibSeq="$MyLibSeq -l${MyLibName}"
-	  else
+            MyLibSeq="$MyLibSeq -l${MyLibName}"
+          else
 #           New libraries sequence
             if [ "$MyLibSeq" ] ; then
               echo "$MyLibSeq" >> $ICS_TMP
-	    fi
-	    MyLibSeq="-L${MyLibPath} -l${MyLibName}"
-	    MyLastLibPath=$MyLibPath
-	  fi
-	else
+            fi
+            MyLibSeq="-L${MyLibPath} -l${MyLibName}"
+            MyLastLibPath=$MyLibPath
+          fi
+        else
 #         New libraries sequence
           if [ "$MyLibSeq" ] ; then
             echo "$MyLibSeq" >> $ICS_TMP
             unset MyLastLibPath
-	    unset MyLibSeq
-	  fi
+            unset MyLibSeq
+          fi
           echo "-l${VAR}" >> $ICS_TMP
         fi
       fi
@@ -1342,9 +1313,7 @@ if [ -s $GMKWRKDIR/binary_list ] ; then
     if [ "$GCO" = "gmak" ] ; then
 #     On ajoute la librairie de "dummies" (qui est hors des packs) si odb est charge
 #     (situation anormale de la lib odb qui contient justement ces dummies)
-      if [ $(grep -c odb $GMKWRKDIR/dependencies 2> /dev/null) -ne 0 ] ; then
-        echo "-L$(dirname $ROOTPACK)/public/lib -ldummy" >> $ICS_TMP
-      fi
+      echo "-L$(dirname $ROOTPACK)/public/lib -ldummy" >> $ICS_TMP
     fi
 #
     echo "end_of_${binary}_sys" >> $ICS_TMP
@@ -1365,7 +1334,7 @@ if [ -s $GMKWRKDIR/binary_list ] ; then
   \rm -f $GMKWRKDIR/racines
 fi
 #
-\rm -f $GMKWRKDIR/binary_list $GMKWRKDIR/dependencies
+\rm -f $GMKWRKDIR/binary_list
 #
 #
 echo "#" >> $ICS
@@ -1375,43 +1344,20 @@ echo "cat <<end_of_ignored_files> \$GMKWRKDIR/.ignored_files" >> $ICS
 echo "bla/old2new/bl_old2new.c " >> $ICS
 echo "end_of_ignored_files" >> $ICS
 echo "#" >> $ICS
-if [ "$MAINPACK" ] ; then
-  echo "# Projects to be handled with explicit interface blocks :" >> $ICS
-  echo "# -----------------------------------------------------  " >> $ICS
-  unset INTFB_PROJLIST
-  for prj in $PROJECTS_LIST ; do
-    INTFB=$prj
-    if [ -s $GMKROOT/intfb/$prj ] ; then
-      rr_intfb=$(cat $GMKROOT/intfb/$prj)
-      rr=$RELEASE_NUMBER
-      if [ "$rr_intfb" != "$rr" ] ; then
-        if [ "$(echo $rr_intfb $rr | tr " " "[\012*]" | sort | head -1)" = "$rr" ] ; then
-          unset INTFB
-        fi
-      fi
-    else
-      unset INTFB
-    fi
-    if [ "$INTFB" ] ; then
-      if [ "$INTFB_PROJLIST" ] ; then
-        INTFB_PROJLIST="$INTFB_PROJLIST $INTFB"
-      else
-        INTFB_PROJLIST="$INTFB"
-      fi
-    fi 
-  done
-  echo "export INTFB_PROJLIST=\"$(echo $INTFB_PROJLIST)\"" >> $ICS
-else
+if [ ! "$MAINPACK" ] ; then
   echo "# Do you want to compile dependencies ? (yes/no)" >> $ICS
   echo "# -----------------------------------" >> $ICS
   echo "export DEP=yes" >> $ICS
   echo "# If you compile dependencies, approve the following projects list :" >> $ICS
-  echo "export MKPROJECT=\"$(echo $MKPROJECT)\"" >> $ICS
+  \ls -1dp $TARGET_PACK/$GMKSRC/$GMKMAIN/* 2>/dev/null | grep /$ | sed "s/\/$//" | $AWK -F "/" '{print $NF}' > $GMKWRKDIR/gmkpack_all_projects
+  \ls -1dp $TARGET_PACK/$GMKSRC/${GMKINTER}*/* 2>/dev/null | grep /$ | sed "s/\/$//" | $AWK -F "/" '{print $NF}' >> $GMKWRKDIR/gmkpack_all_projects
+  echo "export MKPROJECT=\"$(echo $(sort -u $GMKWRKDIR/gmkpack_all_projects))\"" >> $ICS
+  \rm -f $GMKWRKDIR/gmkpack_all_projects
   echo "#" >> $ICS
-  echo "# Supplementary projects to be handled with explicit interface blocks :" >> $ICS
-  echo "# -------------------------------------------------------------------  " >> $ICS
-  echo "export INTFB_PROJLIST=\"\"" >> $ICS
 fi
+echo "# Supplementary projects with autogenerated explicit interface blocks :" >> $ICS
+echo "# -------------------------------------------------------------------  " >> $ICS
+echo "export INTFB_PROJLIST=\"\"" >> $ICS
 echo "#" >> $ICS
 echo "# Do you want to enable the recursive update control ? (yes/no) ?" >> $ICS
 echo "# --------------------------------------------------" >> $ICS
@@ -1420,10 +1366,11 @@ if [ "$MAINPACK" ] ; then
 else
   ICS_RECURSIVE_UPDATE=yes
 fi
-#if [ ! "$GMK_DEFAULT_ICFMODE" ] ; then
-GMK_DEFAULT_ICFMODE=full
-#fi
 echo "export ICS_RECURSIVE_UPDATE=$ICS_RECURSIVE_UPDATE" >> $ICS
+echo "#" >> $ICS
+echo "# Do you want to postpone the aborts on compilation errors to the end of the compilation step ? (yes/no) ?" >> $ICS
+echo "# -------------------------------------------------------------------------------------------" >> $ICS
+echo "export ICS_POSTPONE_ABORT=no" >> $ICS
 echo "#" >> $ICS
 echo "# Three compilation modes are possible : " >> $ICS
 echo "# full = full compilation (default value)" >> $ICS
@@ -1431,7 +1378,7 @@ echo "# incr = incremental compilation (from a starting to an ending level)" >> 
 echo "# off  = No compilation at all" >> $ICS
 echo "# Choose compilation mode (full/incr/off) : " >> $ICS
 echo "# ---------------------------------------" >> $ICS
-echo "export ICS_ICFMODE=$GMK_DEFAULT_ICFMODE" >> $ICS
+echo "export ICS_ICFMODE=full" >> $ICS
 echo "# If you use the incremental compilation facility, select the top and bottom levels :" >> $ICS
 echo "export ICS_START=" >> $ICS
 echo "export ICS_STOP=" >> $ICS
@@ -1475,12 +1422,18 @@ else
 fi
 /bin/cat <<STUFF1 | tee -a $ICS_SYS >> $ICS
 #
+# Blacklist file generator
+# ------------------------
+
+export ICS_BL_GENERATOR=$GMK_BL_GENERATOR
+
+
 # Verboose level (0 or 1 or 2 or 3) :
 # --------------
 
 export ICS_ECHO=$ICS_ECHO
-#
-#
+
+
 export TARGET_PACK=$TARGET_PACK
 export GMKVIEW="$(echo $(cat $GMKWRKDIR/gmkview | sed '1!G;h;$!d'))"
 # ----------------------------------------------------------------------------------
@@ -1515,9 +1468,10 @@ STUFF1
 \rm -f $GMKWRKDIR/gmkview
 if [ ! "$MAINPACK" ] ; then
   /bin/cat <<STUFF2A  | tee -a $ICS_SYS >> $ICS
-optfrt[3]="\$OPT_FRTFLAGS" 
-optfrt[2]="\$DBG_FRTFLAGS"
-optfrt[1]="\$DBG_FRTFLAGS \$BCD_FRTFLAGS"
+optfrt[4]="\$OPT_FRTFLAGS" 
+optfrt[3]="\$DBG_FRTFLAGS"
+optfrt[2]="\$DBG_FRTFLAGS \$BCD_FRTFLAGS"
+optfrt[1]="\$OPT_FRTFLAGS \$NAN_FRTFLAGS"
 export MyF90Flags="\${optfrt[\$Ofrt]}"
 export MyF77Flags="\${optfrt[\$Ofrt]}"
 export MyVccFlags="\$optvcc"

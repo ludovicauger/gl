@@ -42,14 +42,26 @@
 # Aeolus.
 
 packlist=$1
+
+if [ $(grep ^aeo\/ $packlist | wc -l) -ne 0 ] ; then
+# Meteo-France naming convention
+  VOB=aeo
+elif [ $(grep ^aeolus\/ $packlist | wc -l) -ne 0 ] ; then
+# ECMWF naming convention
+  VOB=aeolus
+else
+# No aeolus stuff
+  exit 0
+fi
+
 MyTmp=$GMKWRKDIR/aeostuffpack
 mkdir -p $MyTmp
 cd $MyTmp
 
 echo Check aeolus content ...
 
-grep "^aeo\/" $packlist | sort -u > packlist.aeo
-grep -v "^aeo\/" $packlist > packlist.others
+grep "^${VOB}\/" $packlist | sort -u > packlist.aeo
+grep -v "^${VOB}\/" $packlist > packlist.others
 
 ierr=0
 if [ -s packlist.aeo ] ; then
@@ -74,17 +86,27 @@ if [ -s packlist.aeo ] ; then
   fi
   if [ $ierr -eq 0 ] ; then
     export GMK_TMPDIR=$MyTmp
-    INPUT_LIST=$(\ls -1t $MKTOP/*/aeo/Scripts/arpifs_excluded_files 2>/dev/null | head -1)
-    SETUP_SCRIPT=$(\ls -1t $MKTOP/*/aeo/Scripts/do_aeolus_setup_for_gmkpack 2>/dev/null | head -1)
+    INPUT_LIST=$(\ls -1t $MKTOP/*/${VOB}/Scripts/arpifs_excluded_files 2>/dev/null | head -1)
+    SETUP_SCRIPT=$(\ls -1t $MKTOP/*/${VOB}/Scripts/do_aeolus_setup_for_gmkpack 2>/dev/null | head -1)
+#    unset INPUT_LIST SETUP_SCRIPT
+#    for branch in $(cat 
+#    while [ ! "$INPUT_LIST" ] ; do
+#    done
     \cp $SETUP_SCRIPT setup_aeolus
     chmod 755 setup_aeolus
-    ./setup_aeolus $INPUT_LIST | sed "s/^/aeo\//" > outputlist
-    comm -12 packlist.aeo outputlist > ignored
-    if [ -s ignored ] ; then
-      echo WARNING : following files are now ignored :
-      cat ignored
-      comm -23 packlist.aeo outputlist > packlist.aeo.new
-      cat packlist.others packlist.aeo.new > $packlist
+    ./setup_aeolus $INPUT_LIST >  outputlist
+    ierr=$?
+    if [ $ierr -ne 0 ] ; then
+      cat outputlist
+    else
+      sed "s/^/${VOB}\//" outputlist > outputlist.new
+      comm -12 packlist.aeo outputlist.new > ignored
+      if [ -s ignored ] ; then
+        echo WARNING : following files are now ignored :
+        cat ignored
+        comm -23 packlist.aeo outputlist.new > packlist.aeo.new
+        cat packlist.others packlist.aeo.new > $packlist
+      fi
     fi
   fi
 fi

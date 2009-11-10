@@ -1,8 +1,7 @@
-#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.3.2/aux
+#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.4.0B6/aux
 
 use strict;
 use warnings;
-#use lib "/home/rd/rdx/bin/ccscripts/perl";
 use Fortran90_stuff;
 use Data::Dumper;
 

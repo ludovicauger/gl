@@ -61,9 +61,15 @@ if [ "$1" = "odb98" ] ; then
   export ODB_SETUP_SHELL=$SHELL
 elif  [ "$1" = "bl95" ] ; then
   if [ -d $MKMAIN/bla/compiler ] ; then
+#   Meteo-France naming convention
     srcdir=$MKMAIN/bla/compiler
     srcdir_aux=$MKMAIN/bla/library
     srcdir_inc=$MKMAIN/bla/include
+  elif [ -d $MKMAIN/bl/compiler ] ; then
+#   ECMWF naming convention
+    srcdir=$MKMAIN/bl/compiler
+    srcdir_aux=$MKMAIN/bl/library
+    srcdir_inc=$MKMAIN/bl/include
   else
     echo "No source code directory found for $1 !!"
     cd $GMKWRKDIR
@@ -137,7 +143,7 @@ if [ "$1" = "odb98" ] ; then
   for file in $(\ls *.l 2>/dev/null) ; do
     object=$SYSDIR/lex.yy.c
     if [ ! -f $object ] || [ "$(find $srcdir -name "$file" -newer "$object" -print 2>/dev/null)" ] ; then
-		    if [ "$LEX_ACTUAL_EXE" = "flex" ] ; then
+      if [ "$LEX_ACTUAL_EXE" = "flex" ] ; then
         export FLEX_EXE=$LEX_EXE
         lex_command="$GMKROOT/aux/flexfix.sh -l -v $file"
       else
@@ -153,9 +159,9 @@ if [ "$1" = "odb98" ] ; then
         newobject=$SYSDIR/$(basename $newfile .c).o
         c_command="$CCNATIVE -c $CPPMACROS $INCLUDE $newfile"
         echo "test compilation of $(basename $newfile) :"
-		      echo $c_command
+        echo $c_command
         $c_command
-		      if [ -f $(basename $newobject) ] ; then
+        if [ -f $(basename $newobject) ] ; then
           echo "compilation is successful with flexfix"
           \rm $(basename $newobject)
         else
@@ -165,9 +171,9 @@ if [ "$1" = "odb98" ] ; then
           $lex_command
           \cp -p $(basename $object) $(dirname $object) 2> /dev/null
           echo "test compilation of $newfile :"
-		        echo $c_command
+          echo $c_command
           $c_command
-		        if [ -f $(basename $newobject) ] ; then
+          if [ -f $(basename $newobject) ] ; then
             echo "compilation is successful with $LEX_EXE"
             \rm $newobject
           else

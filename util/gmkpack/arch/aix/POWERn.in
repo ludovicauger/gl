@@ -25,7 +25,7 @@ LNK_MPCCNATIVE =
 # Fortran compiler default version (stamp)
 # ----------------------------------------
 
-LIBFRT = echo $(xlf90 -qversion | awk '{print $NF}' | sed 's/\.//' | sed 's/V/XLF/')
+LIBFRT = echo $(xlf90 -qversion | awk '{print $NF}' | head -1 | sed 's/\.//' | sed 's/V/XLF/')
 
 # Basic compilation flags
 # -----------------------
@@ -56,8 +56,8 @@ FIXED_FRTFLAG = -qfixed
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -O3 -qmaxmem=-1 -qstrict -g
-OPT_VCCFLAGS = -O3 -qmaxmem=-1 -qstrict
+OPT_FRTFLAGS = -O3 -qmaxmem=-1 -qstrict -qnohot -g
+OPT_VCCFLAGS = -O3 -qmaxmem=-1 -qstrict -qnohot
 
 # Debugging compilation flag
 # --------------------------
@@ -66,8 +66,13 @@ DBG_FRTFLAGS = -g -O0
 
 # Bound checking compilation flag
 # -------------------------------
-
+#
 BCD_FRTFLAGS = -C
+
+# NaN pre-initialisation flag
+# ---------------------------
+
+NAN_FRTFLAGS = -qinitauto=7FF77777 -qsigtrap -qflttrap=inv:en
 
 # Listing compilation flag
 # ------------------------
@@ -83,15 +88,22 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -WF,-DRS6K,-DADDRESS64,-DHIGHRES,-D_RTTOV_DO_DISTRIBCOEF
+MACROS_FRT = -WF,-DRS6K,-DADDRESS64,-DHIGHRES
 MACROS_CC = -DRS6K -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DHPM -DHAS_LAPACK
 MACROS_ODB98 = -DRS6K -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
 MACROS_BL95 = -DRS6K -DIS_MAIN_PROG -DSTATIC_LINKING
 
+GMK_FCFLAGS_MPA = -qautodbl=dbl4 -qdpc=e
+GMK_FCFLAGS_MSE = -qautodbl=dbl4 -qdpc=e
+GMK_FCFLAGS_SURFEX = -qautodbl=dbl4 -qdpc=e
+
+GMK_FCFLAGS_SATRAD = -WF,-D_RTTOV_DO_DISTRIBCOEF,-DRTTOV_ECMWF
+GMK_FCFLAGS_SAT = -WF,-D_RTTOV_DO_DISTRIBCOEF,-DRTTOV_ECMWF
+
 # Fortran (cross-)linker
 # ----------------------
 
-LNK_STD = mpxlf90_r
+LNK_STD = xlf90_r
 
 # Message Passing Fortran (cross-)linker
 # --------------------------------------
@@ -113,11 +125,6 @@ LNK_FLAGS = -b64 -qsmp=omp -bbigtoc -bmaxstack:0x8000000000
 
 LNK_STARTG = -breorder
 LNK_ENDG   =
-
-# Fortran Flag for allowing multiple defined symbols (if the loader as one)
-# -------------------------------------------------------------------------
-
-LNK_MULDEFS = -bobjreorder
 
 # Load map flag
 # -------------
@@ -145,23 +152,36 @@ LD_USR07 =
 LD_USR08 = nag
 # "OASIS":
 LD_USR09 = oasis
+# "Grib_api":
+LD_USR_GRIB_API_F90 = grib_api_f90
+LD_USR_GRIB_API = grib_api
+# "JPEG library":
+LD_USR_JPEG = jpeg2000
+# "EECFI" for aeolus:
+LD_USR_EECFI = eecfi
+# "Netcdf :"
+LD_USR_NETCDF = netcdf
+# "Meteo-France dummies library (IFS only):"
+LD_USR_MF_DUMMY = mf_dummy
+# "Magics :"
+LD_USR_MAGICS = magics
 
 # language libraries (absolute filename or short name) :
 # ----------------------------------------------------
 
 # Lapack:
-LD_LANG01 = lapack
+LD_LANG01 =
 # Blas:
-LD_LANG02 = blas
+LD_LANG02 =
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 # ------------------------------------------------------------------------------
 
 LD_SYS01 = essl
-LD_SYS02 = mass
-LD_SYS03 = massv
-LD_SYS04 = pmapi
-LD_SYS05 =
+LD_SYS02 = lapack
+LD_SYS03 = mass
+LD_SYS04 = massv
+LD_SYS05 = pmapi
 LD_SYS06 =
 LD_SYS07 =
 
@@ -170,6 +190,9 @@ LD_SYS07 =
 
 LD_MPI01 = mpi
 LD_MPI02 =
+LD_MPI03 =
+
+LD_MPI_DUMMY = mpi_dummy
 
 # Precompiler libraries
 # ----------------------
@@ -228,6 +251,11 @@ MODEXT = mod
 # ----------------------------------
 
 GGET =
+
+# External script used to generate and pre-process th blacklist file
+# ------------------------------------------------------------------
+
+GMK_BL_GENERATOR =
 
 # Epilog of script
 # ----------------
@@ -328,11 +356,6 @@ GMK_ICS = ics_
 # ----------------------------------
 
 GMK_NQS_NODES = # @ node             = 1
-
-# Submission cards : small memory
-# -------------------------------
-
-GMK_NQS_SMALL = # @ resources        = ConsumableCPUs(1) ConsumableMemory(512 MB)
 
 # Submission cards : large memory
 # -------------------------------

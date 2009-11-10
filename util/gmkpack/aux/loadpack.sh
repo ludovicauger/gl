@@ -40,13 +40,6 @@ else
   unset MY_MAP
 fi
 
-# A fix for Fujitsu's option -z muldefs
-# Later this could be cleaned.
-if [ $(echo $LNK_MULDEFS | grep -c zmuldefs) -ne 0 ] ; then
-  VPP_CONSTRAINT=1
-else
-  VPP_CONSTRAINT=0
-fi
 jj=0
 if [ -s $2 ] ; then
   echo "Top libraries actually used :"
@@ -89,7 +82,7 @@ for file in $1 ; do
   done
   if [ -s $(basename $file) ] && [ $(grep -c $(basename $file .o) entry_list) -eq 0 ] ; then
 #   This entry_list file enables not to count a given object file (basename) more than once
-				echo $(basename $file .o) >> entry_list
+    echo $(basename $file .o) >> entry_list
     ii=$(($ii+1))
     entry[$ii]=./$(basename $file)
   elif [ -f $(basename $file) ] ; then
@@ -133,15 +126,6 @@ if [ ! -f $MKTOP/*/odb/lib/PREODB_static_init.c ] ; then
     echo glue bases $list_of_labels
     export ODB_CC=$VCCNAME
     $GMKROOT/aux/create_odbglue.sh $list_of_labels
-  elif [ $VPP_CONSTRAINT -eq 1 ] ; then
-    ii=$(($ii+1))
-    entry[$ii]=./_odb_glue.o
-    if [ -f $MKTOP/$GMKMAIN/odb/*/_odb_glue.o ] ; then
-      echo Copy _odb_glue.o from main pack.
-      cp $MKTOP/$GMKMAIN/odb/*/_odb_glue.o .
-    else
-      echo Cannot find any _odb_glue.o !!
-    fi
   fi
 fi
 fi
@@ -158,7 +142,6 @@ fi
 
 echo
 ii=0
-if [ ! "$LNK_MULDEFS" ] ; then
 #   Basic mix of user libraries :
 #   Remove an object when already in a previous library
   echo "scan for multiple defined symbols:"
@@ -189,7 +172,7 @@ if [ ! "$LNK_MULDEFS" ] ; then
 #         later all this filtering of multiplied defined objects should be replaced
 #         by a true filtering of multiplied defined symbols ... as far as possible.
           if [ $($NMOPTS -p $object | grep " T " | grep -c "_$") -eq 1 ] ; then
-	           symbol=$($NMOPTS -p $object | grep " T " | grep "_$" | $AWK '{print $NF}' | sed "s/_$//" | sed "s/^\.//")
+            symbol=$($NMOPTS -p $object | grep " T " | grep "_$" | $AWK '{print $NF}' | sed "s/_$//" | sed "s/^\.//")
             if [ "${symbol}.o" != "$object" ] && [ "$symbol" != "MAIN" ] && [ "$symbol" != "_MAIN" ] && [ "${symbol}.o" != "_${object}" ] ; then
               echo mv $object ${symbol}.o
               \mv $object ${symbol}.o
@@ -234,11 +217,7 @@ if [ ! "$LNK_MULDEFS" ] ; then
       $RANLIB lib[${ii}].a
     fi
     if [ $ii -eq 0 ] ; then
-      if [ $VPP_CONSTRAINT -eq 1 ] ; then
-        listoflibs="./lib[0].a"
-      else
-        listoflibs="${entry[*]}"
-      fi
+      listoflibs="${entry[*]}"
       if [ -s $2 ] ; then
         listoflibs="$listoflibs -L."
       fi
@@ -254,37 +233,15 @@ if [ ! "$LNK_MULDEFS" ] ; then
     fi
     ii=$(($ii+1))
   done
-else
-  echo "use loader option $LNK_MULDEFS"
-  while [ $ii -le $jj ] ; do
-    if [ $ii -eq 0 ] ; then
-      if [ $VPP_CONSTRAINT -eq 1 ] ; then
-        listoflibs="./lib[0].a"
-      else
-        listoflibs="${entry[*]}"
-      fi
-      if [ -s $2 ] ; then
-        listoflibs="$listoflibs -L."
-      fi
-    else
-      listoflibs="$listoflibs -l[${ii}]"
-    fi
-    ii=$(($ii+1))
-  done
-fi
 
 if [ ! "$LNK_STARTG" ] && [ ! "$LNK_ENDG" ] ; then
   echo
   echo "Mix user libraries ..."
   mkdir mixdir
   \mv lib*.a mixdir
-  if [ $VPP_CONSTRAINT -eq 1 ] ; then
-    listoflibs=""
-  else
-    listoflibs="${entry[*]}"
-    \mv mixdir/lib[0].a .
-    $AR x ./lib[0].a
-  fi
+  listoflibs="${entry[*]}"
+  \mv mixdir/lib[0].a .
+  $AR x ./lib[0].a
   if [ -s $2 ] ; then
     listoflibs="$listoflibs -L. -lmix"
     cd mixdir
@@ -306,7 +263,7 @@ else
   $AR x ./lib[0].a
 fi
 
-MYLOAD="$MYLOAD $MY_MAP $LNK_MULDEFS $LNK_STARTG $listoflibs $LNK_ENDG $(echo $(cat $4))"
+MYLOAD="$MYLOAD $MY_MAP $LNK_STARTG $listoflibs $LNK_ENDG $(echo $(cat $4))"
 echo
 echo $MYLOAD
 #

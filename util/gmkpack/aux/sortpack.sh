@@ -29,8 +29,6 @@ mkdir -p $MyTmp
 \rm -f $MyTmp/*
 cd $MyTmp
 
-GMAKDIR=$MKTOP/.gmak
-
 # List of all files:
 # gmak.pl is able to make and sort the compilation list, even if it is huge:
 if [ $(cat $TARGET_PACK/.gmkview | wc -l) -eq 1 ] || [ "$DEP" = "yes" ] ; then
@@ -49,13 +47,12 @@ else
 fi
 # Select files which use nobody, to go faster:
 # does not work :
-touch comp_list.nodeps
 export MKTMP=$MyTmp
 # Input file:
 \cp $GMAKDIR/${GMKLOCAL}.sds ${GMKLOCAL}.sds
 $GMKROOT/aux/gmak.pl comp_list > /dev/null
 $AWK '{print $2 "@" $1}' comp_list > comp_list.deps
-cat comp_list.nodeps comp_list.deps 1> $2 2>/dev/null
+cat comp_list.deps 1> $2 2>/dev/null
 
 # Sources view: 
 if [ $(cat $TARGET_PACK/.gmkview | wc -l) -eq 1 ] ; then
@@ -96,10 +93,24 @@ if [ -s modules.dupli ] ; then
       fi
     done
     if [ "$TEST" ] ; then
-      echo Fatal error : modules are actually DIFFERENT !
-      ERR=1
+#     Modules contents are actually different.
+#     However, if the module is used by the source file itself,
+#     and no other files use this module,
+#     In other words : each module is private to its own file, then
+#     we can go on :
+#     List of files using this module :
+      grep "'${module}\.${MODEXT}'" $1 | cut -d"'" -f2 | sort -u > module_users
+#     List of clones of this module :
+      grep "GMKNAME{'${module}'}" $1 | cut -d"'" -f2 | sort -u > module_clones
+      cmp -s module_users module_clones
+      if [ $? -ne 0 ] ; then
+        ERR=1
+        echo Fatal error : multiple modules conflict !
+      else
+        echo Each module is private to its own file, going on ... 
+      fi
     else
-      echo Modules are actually identical, going on ...
+      echo Modules source code is identical, going on ...
     fi
   done
 fi
@@ -110,46 +121,8 @@ if [ "$ERR" ] ; then
   exit 1
 fi
 
-# Compilation lists:
-# Notice : next test = 1000 to be always false.
-# I would have preferred a projects sorting but for the sake of the administrators ...
-# However the compilation is not faster with projects sorting.
-if [ $(cat $TARGET_PACK/.gmkview 2>/dev/null | wc -l) -eq 1000 ] ; then
-# This is a main pack : do it by project sorting
-# there is a tiny risk of crossed-dependencies between projects : 
-# to prevent this, a whole main pack must compile at once.
-  echo "Split and sort per project ..."
-  for prj in $ICS_PRJS ; do
-    egrep "(@${prj}/|@${GMKINTFB}/${prj}/)" comp_list.nodeps > comp_list.nodeps.$prj
-    egrep "(@${prj}/|@${GMKINTFB}/${prj}/)" comp_list.deps   > comp_list.deps.$prj
-    if [ -s comp_list.nodeps.$prj ] || [ -s comp_list.deps.$prj ] ; then
-      $GMKROOT/aux/splitpack.sh $MyTmp/comp_list.nodeps.$prj $MyTmp/comp_list.deps.$prj $MyTmp/ics_lists.$prj.tar
-    fi
-  done
-  echo "parallel lists ..."
-  mkdir wrkdir
-  cd wrkdir
-  i=0
-  for prj in $ICS_PRJS ; do
-    if [ -s $MyTmp/ics_lists.$prj.tar ] ; then
-      tar xf $MyTmp/ics_lists.$prj.tar
-      Nfiles=$(\ls | wc -l)
-      ii=1
-      while [ $ii -le $Nfiles ] ; do
-        i=$((i+1))
-        \mv ics_list.$ii $MyTmp/ics_list.$i
-        ii=$((ii+1))
-      done
-    fi
-  done
-  cd ..
-  tar cf $GMAKDIR/ics_list.tar ics_list.*
-else
-# Other packs : do it altogether :
-# so there are no risk of crossed-dependencies between projects
-  echo "Sort all projects together ..."
-  $GMKROOT/aux/splitpack.sh $MyTmp/comp_list.nodeps $MyTmp/comp_list.deps $MyTmp/ics_lists.tar
-  \mv $MyTmp/ics_lists.tar $GMAKDIR/ics_list.tar
-fi
+$GMKROOT/aux/splitpack.sh $MyTmp/comp_list.deps $MyTmp/ics_lists.tar
+\mv $MyTmp/ics_lists.tar $GMAKDIR/ics_list.tar
+
 cd $GMKWRKDIR
 \rm -rf sortpack

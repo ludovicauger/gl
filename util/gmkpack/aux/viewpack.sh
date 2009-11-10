@@ -23,9 +23,9 @@ touch $2
 for element in $(cat $1) ; do
   branch=$(echo $element | cut -d"@" -f1)
   file=$(echo $element | cut -d"@" -f2)
-  if [ -f $MKTOP/.gmak/${branch}.sds ] ; then
-    grep $file $MKTOP/.gmak/${branch}.sds >> $2
+  if [ -f $GMAKDIR/${branch}.sds ] ; then
+    grep $file $GMAKDIR/${branch}.sds >> $2
   else
-   echo viewpack error : no file $MKTOP/.gmak/${branch}.sds
+   echo viewpack error : no file $GMAKDIR/${branch}.sds
   fi
 done

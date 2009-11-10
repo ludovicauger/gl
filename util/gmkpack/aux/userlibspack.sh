@@ -19,7 +19,7 @@
 #            AWK       : awk program
 #            AR        : ar command
 #            GMKROOT   : gmkpack root directory
-#            ICS_PRJS  : list of all projects (ordered from bottom to top)
+#            ICS_PROJLIBS  : list of projects
 #            ICS_UPDLIBS : libraries update mode
 #
 ##########################################################################
@@ -33,7 +33,7 @@ mkdir -p $MyTmp
 \rm -f $MyTmp/*
 #
 cd $MyTmp
-for project in $(echo $ICS_PRJS) ; do
+for project in $ICS_PROJLIBS ; do
 # prepare background section :
   \rm -f all_dirs
   for dir in $(\ls -1 $MKTOP/$GMKLOCAL/$project 2> /dev/null) ; do

@@ -11,7 +11,6 @@
 #    -----
 #               $1 : (input) descriptors for all modules in compilation list
 #               $2 : (input) list of all files (main flow)
-#               $3 : (input) list of all plugins files
 #
 #    Environment variables :
 #    ---------------------
@@ -34,7 +33,7 @@ mkdir -p $MyTmp
 cd $MyTmp
 \rm -f *
 
-tar xf $MKTOP/.gmak/ics_list.tar
+tar xf $GMAKDIR/ics_list.tar
 imax=$(\ls -1 ics_list.* | wc -l)
 if [ $ICS_ECHO -gt 0 ] ; then
   i=1
@@ -55,8 +54,8 @@ if [ "$ICS_ICFMODE" = "incr" ] ; then
     elif [ $ICS_START -eq 0 ] ; then
       ii=0 
     fi
-  elif [ -f $MKTOP/.gmak/istart ] ; then
-    ii=$(cat $MKTOP/.gmak/istart)
+  elif [ -f $GMAKDIR/istart ] ; then
+    ii=$(cat $GMAKDIR/istart)
   fi
   if [ "$ICS_STOP" ] ; then
     if [ $ICS_STOP -gt 0 ] ; then
@@ -98,12 +97,61 @@ if [ -s $GMKWRKDIR/.reduced_starting_list ] ; then
 fi
   
 echo
-echo ------ Start compilation of -----------------------------------
+echo ------ Start compilation --------------------------------------
+
+\rm -f errorlog
+
+\rm -f intfbvob_list
+for vob in $INTFBLIST ; do
+  echo $vob >> intfbvob_list
+done
+if [ ! -s intfbvob_list ] ; then
+  unset INTFBLIST
+fi
+if [ "$INTFBLIST" ] ; then
+  echo
+  echo "Prepare for norms report & auto-generated interfaces for projects: $INTFBLIST"
+  echo
+  if [ $ICS_NC_SEVERITY -gt 0 ] ; then
+    export ICS_NC_DIR=$MyTmp/norms_report
+    mkdir $ICS_NC_DIR
+    for dir in $(cat $MKTOP/.srcpath) ; do
+      mkdir -p $ICS_NC_DIR/$dir
+    done
+    export SUPRESS_MESSAGE="$ICS_NC_SUPPRESS"
+    export WCHECK_OFF=0
+    if [ $ICS_NC_SEVERITY -gt 1 ] ; then
+      export ICHECK_OFF=0
+    else
+      export ICHECK_OFF=1
+    fi
+  else
+    export ICHECK_OFF=1
+    export WCHECK_OFF=1
+    unset SUPRESS_MESSAGE
+  fi
+  for vob in $INTFBLIST ; do
+    \mkdir -p $MKMAIN/.intfb/$vob
+  done
+  sort intfbvob_list > intfblist
+  \rm -f intfbvob_list
+  for vob in $ICS_PRJS ; do
+    echo $vob >> vob_list
+  done
+  sort vob_list >  allvoblist
+  \rm -f vob_list
+  export STDLIST="$(echo $(comm -23 allvoblist intfblist))"
+  \rm -f allvoblist intfblist
+else
+  export STDLIST="$ICS_PRJS"
+fi
 
 # First user include pathes :
 INCDIR_LIST=$MyTmp/list_of_dirs
 # 1/list of all dirs containing include files:
 # Current include directories :
+\rm -f $INCDIR_LIST
+touch $INCDIR_LIST
 cat $MKTOP/.modpath.local $MKTOP/.incpath.local $MKTOP/.modpath $MKTOP/.incpath 2>/dev/null | sed "s/^$MODINC//g" >> $INCDIR_LIST
 # Add unsatisfied externals directory if relevent :
 for uxdir in ${GMKUNSX_QUIET} ${GMKUNSX_VERBOOSE} ; do
@@ -119,7 +167,7 @@ if [ "$INCLUDEPATH" ] ; then
   done
 else
 # For continuity with existing pack, take into account the previous pair of 
-# variable now repalced by INCLUDEPATH :
+# variable now replaced by INCLUDEPATH :
   if [ "$INC_MPI" ] ; then
     for path in $(echo $INC_MPI | sed "s/:/ /g") ; do
       echo $path >> $INCDIR_LIST
@@ -139,10 +187,14 @@ export ICS_F90_EXP="$FRTNAME $FRTFLAGS $FREE_FRTFLAG $F90_NOCPPFLAG"
 export ICS_F77_CPP="$FRTNAME $FRTFLAGS $FIXED_FRTFLAG $F77_CPPFLAG $MACROS_FRT"
 export ICS_F77_EXP="$FRTNAME $FRTFLAGS $FIXED_FRTFLAG $F77_NOCPPFLAG"
 export ICS_CC="$VCCNAME $VCCFLAGS $MACROS_CC"
+
 i=0
-unset ICS_INCPATH
-unset ICS_VPATH
+unset ICS_INCPATH ICS_VPATH
 if [ -s $INCDIR_LIST ] ; then
+  echo "Actual list of directories for include files & modules :"
+  echo
+  cat $INCDIR_LIST
+#  Still need shortened names:
   for absdir in $(cat $INCDIR_LIST) ; do
     i=$(($i+1))
     if [ "$ICS_INCPATH" ] ; then
@@ -158,41 +210,33 @@ if [ -s $INCDIR_LIST ] ; then
   done
   export ICS_INCPATH
   export ICS_VPATH
-fi
-
-\rm -f errorlog
-
-# set norms report
-if [ $ICS_NC_SEVERITY -gt 0 ] ; then
-  export ICS_NC_DIR=$MyTmp/norms_report
-  mkdir $ICS_NC_DIR
-  for dir in $(cat $MKTOP/.srcpath) ; do
-    mkdir -p $ICS_NC_DIR/$dir
-  done
-  export SUPRESS_MESSAGE="$ICS_NC_SUPPRESS"
-  export WCHECK_OFF=0
-  if [ $ICS_NC_SEVERITY -gt 1 ] ; then
-    export ICHECK_OFF=0
-  else
-    export ICHECK_OFF=1
+  if [ $ICS_ECHO -gt 2 ] ; then
+    export ICS_ECHO_INCDIR="ICS_INCPATH"
   fi
-else
-  export ICHECK_OFF=1
-  export WCHECK_OFF=1
-  unset SUPRESS_MESSAGE
+#  Wish we could initialise ICS_INCPATH and ICS_VPATH in a fast way :
+#  sed -e "s/^/${MODINC}/" -e "s/$/ /" $INCDIR_LIST > ${INCDIR_LIST}.tmp
+#  export ICS_INCPATH="$(cat ${INCDIR_LIST}.tmp)"
+#  export ICS_VPATH="$(echo $ICS_INCPATH | sed -e "s/^-I//" -e "s/ -I/:/")"
+#  \rm ${INCDIR_LIST}.tmp
+#  echo
+#echo ICS_INCPATH=$ICS_INCPATH
+#echo ICS_VPATH=$ICS_VPATH
+#  echo 
 fi
 
 while [ ! -f $ICS_ERROR ] && [ $ii -le $ICS_STOP ] && [ $ii -le $imax ] ; do
+
 #
-  echo $ii > $MKTOP/.gmak/istart
+  echo $ii > $GMAKDIR/istart
   echo ----------- Level $ii / $imax ---------------------------------------
 #
+
   if [ "$ICS_RECURSIVE_UPDATE" != "no" ] ; then
 #   Parallel update of elements
-    $GMKROOT/aux/Pupdpack.sh ics_list.$ii $MyTmp/compile $MyTmp/objects.list.$ii $1 $2
+    $GMKROOT/aux/Pupdpack.sh $MyTmp/ics_list.$ii $MyTmp/compile $MyTmp/objects.list.$ii $1 $2
   else
 #   No update : compile everything
-    $GMKROOT/aux/noupdpack.sh ics_list.$ii $MyTmp/compile $MyTmp/objects.list.$ii
+    $GMKROOT/aux/noupdpack.sh $MyTmp/ics_list.$ii $MyTmp/compile $MyTmp/objects.list.$ii
   fi
 #
 # Parallel compilation
@@ -201,30 +245,31 @@ while [ ! -f $ICS_ERROR ] && [ $ii -le $ICS_STOP ] && [ $ii -le $imax ] ; do
 #
   \rm -f errorlog.$ii
   for file in $(cat objects.list.$ii 2>/dev/null) ; do
-    if [ ! -f $file ] ; then
-      listing=$(echo $file | sed "s/o$/$LIST_EXTENSION/")
+    if [ ! -f $MKMAIN/$file ] ; then
+      listing=$(echo $MKMAIN/$file | sed "s/o$/$LIST_EXTENSION/")
       if [ -f $listing ] ; then
         echo $listing >> errorlog.$ii
       else
 #       Research the source file in the local branch (most common case)
-        unknown_filename=$(\ls -1t $(dirname $file)/$(basename $file o)* 2>/dev/null | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.sql$|\.mnh$)" | head -1)
-	if [ "$unknown_filename" = "" ] ; then
+        unknown_filename=$(\ls -1t $(dirname $MKMAIN/$file)/$(basename $file o)* 2>/dev/null | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.sql$|\.mnh$|\.MNH$)" | head -1)
+        if [ "$unknown_filename" = "" ] ; then
 #         Research the source file in all branches and choose the most recent one
-          unknown_filename=$(\ls -1t $(echo $(dirname $file)/$(basename $file o) | sed "s/\/${GMKLOCAL}\//\/\*\//")* | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.sql$|\.mnh$)" | head -1)
-	fi
+          unknown_filename=$(\ls -1t $(echo $(dirname $MKMAIN/$file)/$(basename $file o) | sed "s/\/${GMKLOCAL}\//\/\*\//")* | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.sql$|\.mnh$|\.MNH$)" | head -1)
+        fi
         if [ "$unknown_filename" ] ; then
           if [ -f $unknown_filename ] ; then
             echo $unknown_filename >> errorlog.$ii
           else
-	    echo file ?? from object $file >> errorlog.$ii
+            echo file ?? from object $file >> errorlog.$ii
           fi
         else
-	  echo file ?? from object $file >> errorlog.$ii
+          echo file ?? from object $file >> errorlog.$ii
         fi
       fi
-      if [ "$ICS_RECURSIVE_UPDATE" != "no" ] ; then
-        touch $ICS_ERROR
-      fi
+#      if [ "$ICS_RECURSIVE_UPDATE" != "no" ] ; then
+#     From now : abort on error. To go throut it, the source file should be ignored.
+      touch $ICS_ERROR
+#      fi
     fi
   done
   if [ -s errorlog.$ii ] ; then
@@ -239,18 +284,14 @@ while [ ! -f $ICS_ERROR ] && [ $ii -le $ICS_STOP ] && [ $ii -le $imax ] ; do
   ii=$((ii+1))
 done
 
-if [ "$ICS_RECURSIVE_UPDATE" = "no" ] && [ -s errorlog ] ; then
+if [ -s errorlog ] ; then
   touch $ICS_ERROR
 fi
 
 echo ------ End compilation of -------------------------------------
 echo
 
-if [ -s $3 ] ; then
-  $GMKROOT/aux/pluginspack.sh
-fi
-
-if [ $ICS_NC_SEVERITY -gt 0 ] ; then
+if [ $ICS_NC_SEVERITY -gt 0 ] && [ "$INTFBLIST" ] ; then
   echo ------ Norms checker report -----------------------------------
   cd $ICS_NC_DIR
   icount=0
