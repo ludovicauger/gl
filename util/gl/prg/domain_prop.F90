@@ -18,7 +18,7 @@ PROGRAM domain_prop
  USE types
  USE fa_and_grib
  USE griblist
- USE namelist_control
+ USE namelist_control, ONLY : printlev,input_format
  USE interpol
 
  IMPLICIT NONE
@@ -31,7 +31,7 @@ PROGRAM domain_prop
  INTEGER :: numarg,klun,ierr,     &
             iminlat,iminlon,      &
             imaxlat,imaxlon,      &
-            ioption,i,j
+            i,j
 
  REAL :: minlat,minlon,maxlat,maxlon
 
@@ -43,9 +43,11 @@ PROGRAM domain_prop
 
  lgribprint   = .false.
  input_format = 'GRIB'
- config       = '#'
+ config       = ' '
 
- ioption = -1
+ ! Turn off all diagnostic printing
+ printlev = 0
+
 
  numarg = iargc()
 
@@ -139,7 +141,7 @@ PROGRAM domain_prop
 
  CASE DEFAULT
 
-    WRITE(6,*)'No such option in domain_prop',ioption
+    WRITE(6,*)'No such option in domain_prop ',TRIM(config)
     CALL abort
 
  END SELECT

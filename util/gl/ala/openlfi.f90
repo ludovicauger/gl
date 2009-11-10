@@ -11,7 +11,8 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
  USE types
  USE griblist
  USE fa_and_grib
- USE namelist_control, ONLY : lfihh,lfiyy,lfimm,lfidd,lfill
+ USE namelist_control, ONLY : lfihh,lfiyy,lfimm,lfidd,lfill, &
+                              printlev
 
  IMPLICIT NONE
 
@@ -61,7 +62,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
  !      Open LFI file
  !
 
- WRITE(6,'(2A)')'Open:', TRIM(infile)
+ IF ( printlev > 0 ) WRITE(6,'(2A)')'Open:', TRIM(infile)
 
  CALL lfiouv(iret,klun,.true.,TRIM(infile),'OLD',.true.,.false.,0,1,knrec)
 
