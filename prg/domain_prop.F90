@@ -31,18 +31,19 @@ PROGRAM domain_prop
  INTEGER :: numarg,klun,ierr,     &
             iminlat,iminlon,      &
             imaxlat,imaxlon,      &
-            ioption,i
+            ioption,i,j
 
  REAL :: minlat,minlon,maxlat,maxlon
 
  LOGICAL :: lget_nlev = .FALSE.
 
- CHARACTER(LEN=200) :: file = ' ',flag = ' '
+ CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' '
 
  !------------------------------------------------------------
 
  lgribprint   = .false.
  input_format = 'GRIB'
+ config       = '#'
 
  ioption = -1
 
@@ -60,14 +61,8 @@ PROGRAM domain_prop
     CALL getarg(i,flag)
 
     SELECT CASE(TRIM(flag))
-       CASE('-MAX_EXT')
-         ioption = 0 
-       CASE('-NLEV')
-         ioption = 1 
-       CASE('-LOW_LEFT')
-         ioption = 2 
-       CASE('-DATE')
-         ioption = 3 
+       CASE('-MAX_EXT','-NLEV','-LOW_LEFT','-DATE','-LATLON')
+         config = TRIM(flag(2:))
        CASE('-f')
           input_format = 'FA'
        CASE('-l')
@@ -85,9 +80,9 @@ PROGRAM domain_prop
  ! Open GRIB/FA/lfi file
  CALL aopen(klun,file)
  
- SELECT CASE(ioption)
+ SELECT CASE(TRIM(config))
  
- CASE(0)
+ CASE('MAX_EXT')
 
     ! Setup interpolation to get lat/lon field
     CALL setup_interpol(glist%geo,glist%geo)
@@ -109,16 +104,16 @@ PROGRAM domain_prop
 
     CALL clear_interpol
  
- CASE(1)
+ CASE('NLEV')
 
     WRITE(6,'(I3.3)')glist%geo%nlev
 
- CASE(2)
+ CASE('LOW_LEFT')
 
     WRITE(6,*)glist%geo%west
     WRITE(6,*)glist%geo%south
 
- CASE(3)
+ CASE('DATE')
 
     i=1
     IF ( glist%key(2)%yy /= 0 ) i=2
@@ -128,6 +123,19 @@ PROGRAM domain_prop
     WRITE(6,'(A,I2.2)')'HOUR   ',glist%key(i)%hh
     WRITE(6,'(A,I2.2)')'MINUTE ',glist%key(i)%mn
     WRITE(6,'(A,I2.2)')'LL     ',glist%key(i)%ff
+
+ CASE('LATLON')
+
+    ! Setup interpolation to get lat/lon field
+    CALL setup_interpol(glist%geo,glist%geo)
+
+    DO j=1,glist%geo%nlat
+       DO i=1,glist%geo%nlon
+          WRITE(6,*)lat(i,j),lon(i,j)
+       ENDDO
+    ENDDO
+
+    CALL clear_interpol
 
  CASE DEFAULT
 
