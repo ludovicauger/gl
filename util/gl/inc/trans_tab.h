@@ -47,7 +47,7 @@ trans_tab( i ) = trans('SPECSURFGEOPOTEN','SPEC','SURFGEOPOTEN' ,1,1,6,0,105,'Ge
 ! CUF1
 
 i = i + 1
-trans_tab( i ) = trans('CUF1PRESSURE','CUF1','PRESSURE',1,1,1,0,106,'Some pressure') 
+trans_tab( i ) = trans('CUF1PRESSURE','CUF1','PRESSURE',1,1,1,0,106,'Coupling Error Field') 
 
 ! PROF
 
