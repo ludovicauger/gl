@@ -2,6 +2,7 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
 
  USE types
  USE cadre
+ USE namelist_control, ONLY : printlev 
 
  IMPLICIT NONE
 
@@ -21,7 +22,7 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
  !      Open LFI file and set diagnostics
  !
 
- WRITE(6,'(2A)')'Open:', TRIM(infile)
+ IF ( printlev > 0 ) WRITE(6,'(2A)')'Open:', TRIM(infile)
 
  CALL lfiouv(iret,klun,.true.,TRIM(infile),'OLD',.true.,.false.,0,1,knrec)
 

@@ -7,6 +7,7 @@ SUBROUTINE ll(infile,klun)
  !
 
  USE types
+ USE namelist_control, ONLY : printlev
 
  IMPLICIT NONE 
 
