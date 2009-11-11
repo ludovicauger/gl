@@ -45,10 +45,13 @@ PROGRAM domain_prop
  input_format = 'GRIB'
  config       = ' '
 
- ! Turn off all diagnostic printing
- printlev = 0
+ ! Setup translations and turn off warnings and diagnostics
+ 
+ CALL init_trans
+ trans_printlev = 0
+ printlev       = 0
 
-
+ ! Get the number of arguments
  numarg = iargc()
 
  IF ( numarg == 0 ) THEN
