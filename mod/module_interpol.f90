@@ -101,8 +101,7 @@ MODULE interpol
   IF (ALLOCATED(mrgp_ii)  ) DEALLOCATE(mrgp_ii)
   IF (ALLOCATED(mrgp_jj)  ) DEALLOCATE(mrgp_jj)
 
-  IF (ASSOCIATED(inside)  )    NULLIFY(inside)
-  IF (ASSOCIATED(inside)  ) DEALLOCATE(inside)
+  IF (ASSOCIATED(inside)  ) NULLIFY(inside)
 
   done_setup    = .FALSE.
   done_weights  = .FALSE.
@@ -436,8 +435,6 @@ MODULE interpol
     WRITE(6,*)'Call setup_interpol before setup_weights'
     CALL abort
  ENDIF
- 
- IF (.NOT. ASSOCIATED(inside)) ALLOCATE(inside(outgeo%nlon,outgeo%nlat))
 
  ! Check that we are inside the grid
  SELECT CASE(order)

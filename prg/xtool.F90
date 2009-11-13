@@ -16,6 +16,10 @@ PROGRAM xtool
  USE namelist_control
  USE griblist
  USE interpol
+#ifdef ALADIN
+ USE cadre,       ONLY : clear_cadre
+ USE spectral,    ONLY : clear_spectral
+#endif
 
  IMPLICIT NONE
 
@@ -1056,12 +1060,25 @@ PROGRAM xtool
 
  ENDIF
 
+ !
  ! Clear the rest of the fields
+ !
 
  DEALLOCATE(lmap,fld,allfld)
  IF (ALLOCATED(accfld )) DEALLOCATE(accfld)
  IF (ALLOCATED(accfld2)) DEALLOCATE(accfld2)
  IF (ALLOCATED(allfld2)) DEALLOCATE(allfld2)
+
+ DO id=1,nid
+    IF (ASSOCIATED(fhead(id)%key)) DEALLOCATE(fhead(id)%key)
+ ENDDO
+
+ CALL clear_interpol
+ CALL clear_gribhead(glist)
+#ifdef ALADIN
+ CALL clear_cadre
+ CALL clear_spectral
+#endif
 
 END PROGRAM xtool
 SUBROUTINE xtool_help
