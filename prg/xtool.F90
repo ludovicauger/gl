@@ -469,7 +469,7 @@ PROGRAM xtool
     ENDIF
 
     IF ( bookkeeping ) &
-    WRITE(6,'(2A)'),'BOOKKEEPING Use ',TRIM(fhead(id)%file)
+    WRITE(6,'(2A)')'BOOKKEEPING Use ',TRIM(fhead(id)%file)
 
     SELECT CASE(TRIM(iform(id)))
 
