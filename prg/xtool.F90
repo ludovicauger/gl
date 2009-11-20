@@ -13,6 +13,7 @@ PROGRAM xtool
  ! Ulf Andrae, SMHI, 2008
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE namelist_control
  USE griblist
  USE interpol
@@ -24,14 +25,14 @@ PROGRAM xtool
  IMPLICIT NONE
 
  ! Parameters
- INTEGER, PARAMETER :: nunit = 9   ! Namelist unit
- INTEGER, PARAMETER :: mid   = 3   ! Maximum number of different fields
+ INTEGER(KIND=jpim), PARAMETER :: nunit = 9   ! Namelist unit
+ INTEGER(KIND=jpim), PARAMETER :: mid   = 3   ! Maximum number of different fields
 
  ! External
- INTEGER :: iargc
+ INTEGER(KIND=jpim) :: iargc
 
  ! Local
- INTEGER :: numarg,i,j,id,     &
+ INTEGER(KIND=jpim) :: numarg,i,j,id,     &
             nreadkey,npppkey,  &
             iret,              &
             sdtg(mid),         &
@@ -43,13 +44,13 @@ PROGRAM xtool
             nacc,nmiss,nid,    &
             accu_input_unit
 
- REAL    :: insize,outsize,bias,rms,maxdiff,     &
+ REAL(KIND=jprb)    :: insize,outsize,bias,rms,maxdiff,     &
             thresmod,thresobs
 
  TYPE(gribhead) :: fhead(mid)
  TYPE(gribkey)  :: key
 
- REAL, ALLOCATABLE ::     tmp(:,:),       &
+ REAL(KIND=jprb), ALLOCATABLE ::     tmp(:,:),       &
                           fld(:,:,:),     &
                        allfld(:,:,:),     &
                       allfld2(:,:,:),     &

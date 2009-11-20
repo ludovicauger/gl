@@ -3,14 +3,15 @@ c Library:xtr $Id$
       subroutine rdtemplist(unit,n_dim,n_l,
      x                  nam_l,stnr_l,lat_l,lon_l)
 c
+      use glkind, only: jpim,jprb
       implicit none
 c
-      integer unit,n_dim,n_l
+      integer(kind=jpim) unit,n_dim,n_l
       character*20 nam_l(n_dim)
-      integer stnr_l(n_dim)
-      real lat_l(n_dim),lon_l(n_dim)
+      integer(kind=jpim) stnr_l(n_dim)
+      real(kind=jprb) lat_l(n_dim),lon_l(n_dim)
 c
-      integer jlat,jlon
+      integer(kind=jpim) jlat,jlon
 c
       open(unit,file='temp.list',form='formatted',status='old')
       n_l = 1

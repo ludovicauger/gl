@@ -12,12 +12,13 @@ c
 C<A NAME="header"> 
       SUBROUTINE GPOCOM(FIS,ps,T,Q,FI,ah,bh,NLON,NLAT,NLEV)
 C
+      USE glkind, ONLY: jpim,jprb
       IMPLICIT NONE
 C
 C--------------------------------------------------------------------
 C
-      INTEGER NLON,NLAT,NLEV
-      REAL           FIS(NLON*NLAT),
+      INTEGER(KIND=jpim) NLON,NLAT,NLEV
+      REAL(KIND=jprb)           FIS(NLON*NLAT),
      x                ps(nlon*nlat), 
      X            T(NLON*NLAT,NLEV),
      X            Q(NLON*NLAT,NLEV),
@@ -27,8 +28,8 @@ C
 C
 C-----------------------------------------------------------------------
 C
-      INTEGER KHOR,KLEV
-      REAL RAIR,EPSILO,ZTV,ZEPSM1,zphp,zphm
+      INTEGER(KIND=jpim) KHOR,KLEV
+      REAL(KIND=jprb) RAIR,EPSILO,ZTV,ZEPSM1,zphp,zphm
 C
 C-----------------------------------------------------------------------
 C
@@ -58,7 +59,7 @@ c
             zphp = ah(klev+1)  + bh(klev+1)*ps(khor)
             zphm = ah(klev)    + bh(klev)  *ps(khor)
             FI(KHOR,KLEV) = FI(KHOR,KLEV+1) +
-     X             ALOG(zphp/zphm)*rair*ztv
+     X             LOG(zphp/zphm)*rair*ztv
 c
          end do
 c

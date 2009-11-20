@@ -1,5 +1,6 @@
 subroutine mflux(geo,ah,bh,zprefer,allfld,readkey,nreadkey,write_gmt)
 
+ use glkind, only: jpim,jprb
  use types, only: geometry
  use griblist
  use mod_aux, only: rg
@@ -7,34 +8,34 @@ subroutine mflux(geo,ah,bh,zprefer,allfld,readkey,nreadkey,write_gmt)
  IMPLICIT NONE
 
  TYPE(geometry), INTENT(IN   ) :: geo
- REAL,           INTENT(IN   ) :: ah(0:geo%nlev)
- REAL,           INTENT(IN   ) :: bh(0:geo%nlev)
- REAL,           INTENT(IN   ) :: zprefer
- INTEGER,        INTENT(INOUT) :: nreadkey
+ REAL(KIND=jprb),           INTENT(IN   ) :: ah(0:geo%nlev)
+ REAL(KIND=jprb),           INTENT(IN   ) :: bh(0:geo%nlev)
+ REAL(KIND=jprb),           INTENT(IN   ) :: zprefer
+ INTEGER(KIND=jpim),        INTENT(INOUT) :: nreadkey
  TYPE(gribkey),  INTENT(INOUT) :: readkey(nreadkey)
- REAL,           INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
+ REAL(KIND=jprb),           INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
  LOGICAL,        INTENT(IN   ) :: write_gmt
 
 ! -----
 ! parameters
 ! -----
 
-integer, parameter :: nulgmt = 11  ! GMT file
+integer(kind=jpim), parameter :: nulgmt = 11  ! GMT file
 
-!integer ::  lnblnk
+!integer(kind=jpim) ::  lnblnk
 
 ! -----
 ! local variables
 ! -----
 
-integer :: jlev, jrof
-integer :: nx, nx1, nx2, nz, nz1, nz2
-integer :: ndgl, ndlon, nflevg, nmsmax, nsmax, nsefre,nulout
+integer(kind=jpim) :: jlev, jrof
+integer(kind=jpim) :: nx, nx1, nx2, nz, nz1, nz2
+integer(kind=jpim) :: ndgl, ndlon, nflevg, nmsmax, nsmax, nsefre,nulout
 
-real :: edely, ely
-real :: zcodil, zclopo, zslapo, zslopo
-real :: vah(0:geo%nlev)
-real :: vbh(0:geo%nlev)
+real(kind=jprb) :: edely, ely
+real(kind=jprb) :: zcodil, zclopo, zslapo, zslopo
+real(kind=jprb) :: vah(0:geo%nlev)
+real(kind=jprb) :: vbh(0:geo%nlev)
 
 character(len =  2) :: cxunit='', czunit=''
 character(len = 20) :: csuff ='.gmt'
@@ -50,10 +51,10 @@ TYPE(gribkey) :: key
 ! local arrays
 ! -----
 
-integer :: ifax(20)
+integer(kind=jpim) :: ifax(20)
 
-real :: vc    (  geo%nlev)
-real :: vdelb (  geo%nlev)
+real(kind=jprb) :: vc    (  geo%nlev)
+real(kind=jprb) :: vdelb (  geo%nlev)
 
 ! arrays for spectral computations
 real(kind=8), allocatable :: trigs (:)
@@ -63,47 +64,47 @@ real(kind=8), allocatable :: zspecm(:)
 ! 1D gridpoint fields
 real(kind=8), allocatable :: zorog (:)
 real(kind=8), allocatable :: zorogm(:)
-real, allocatable :: zpim_s(:)
-real, allocatable :: zx    (:)
+real(kind=jprb), allocatable :: zpim_s(:)
+real(kind=jprb), allocatable :: zx    (:)
 
 ! 2D gridpoint fields
-real, allocatable :: zdelp  (:, :)
-real, allocatable :: zrdelp (:, :)
-real, allocatable :: zlnpr  (:, :)
-real, allocatable :: zalph  (:, :)
-real, allocatable :: zrtgr  (:, :)
-real, allocatable :: zrpref (:, :)
-real, allocatable :: zrpp   (:, :)
-real, allocatable :: zcp    (:, :)
-real, allocatable :: zr     (:, :)
-real, allocatable :: zkap   (:, :)
-real, allocatable :: zrt    (:, :)
-real, allocatable :: ztheta (:, :)
-real, allocatable :: zvvel  (:, :)
-real, allocatable :: zphi_h (:, :)
-real, allocatable :: zphil_h(:, :)
-real, allocatable :: zphim_h(:, :)
-real, allocatable :: zphi_f (:, :)
-real, allocatable :: zpi_h  (:, :)
-real, allocatable :: zpi_f  (:, :)
-real, allocatable :: zp     (:, :)
-real, allocatable :: zq     (:, :)
-real, allocatable :: zqi    (:, :)
-real, allocatable :: zql    (:, :)
-real, allocatable :: zqr    (:, :)
-real, allocatable :: zqs    (:, :)
-real, allocatable :: zqg    (:, :)
-real, allocatable :: zt     (:, :)
-real, allocatable :: zu     (:, :)
-real, allocatable :: zv     (:, :)
-real, allocatable :: zvm    (:, :)
-real, allocatable :: zpd    (:, :)
-real, allocatable :: zvd    (:, :)
-real, allocatable :: zvd_hy (:, :)
-real, allocatable :: zw     (:, :)
-real, allocatable :: zw_hy  (:, :)
-real, allocatable :: zz_h   (:, :)
-real, allocatable :: zz_f   (:, :)
+real(kind=jprb), allocatable :: zdelp  (:, :)
+real(kind=jprb), allocatable :: zrdelp (:, :)
+real(kind=jprb), allocatable :: zlnpr  (:, :)
+real(kind=jprb), allocatable :: zalph  (:, :)
+real(kind=jprb), allocatable :: zrtgr  (:, :)
+real(kind=jprb), allocatable :: zrpref (:, :)
+real(kind=jprb), allocatable :: zrpp   (:, :)
+real(kind=jprb), allocatable :: zcp    (:, :)
+real(kind=jprb), allocatable :: zr     (:, :)
+real(kind=jprb), allocatable :: zkap   (:, :)
+real(kind=jprb), allocatable :: zrt    (:, :)
+real(kind=jprb), allocatable :: ztheta (:, :)
+real(kind=jprb), allocatable :: zvvel  (:, :)
+real(kind=jprb), allocatable :: zphi_h (:, :)
+real(kind=jprb), allocatable :: zphil_h(:, :)
+real(kind=jprb), allocatable :: zphim_h(:, :)
+real(kind=jprb), allocatable :: zphi_f (:, :)
+real(kind=jprb), allocatable :: zpi_h  (:, :)
+real(kind=jprb), allocatable :: zpi_f  (:, :)
+real(kind=jprb), allocatable :: zp     (:, :)
+real(kind=jprb), allocatable :: zq     (:, :)
+real(kind=jprb), allocatable :: zqi    (:, :)
+real(kind=jprb), allocatable :: zql    (:, :)
+real(kind=jprb), allocatable :: zqr    (:, :)
+real(kind=jprb), allocatable :: zqs    (:, :)
+real(kind=jprb), allocatable :: zqg    (:, :)
+real(kind=jprb), allocatable :: zt     (:, :)
+real(kind=jprb), allocatable :: zu     (:, :)
+real(kind=jprb), allocatable :: zv     (:, :)
+real(kind=jprb), allocatable :: zvm    (:, :)
+real(kind=jprb), allocatable :: zpd    (:, :)
+real(kind=jprb), allocatable :: zvd    (:, :)
+real(kind=jprb), allocatable :: zvd_hy (:, :)
+real(kind=jprb), allocatable :: zw     (:, :)
+real(kind=jprb), allocatable :: zw_hy  (:, :)
+real(kind=jprb), allocatable :: zz_h   (:, :)
+real(kind=jprb), allocatable :: zz_f   (:, :)
 
 ! Copy from geo
 
@@ -229,16 +230,16 @@ CALL soft_check_key(key,readkey,nreadkey)
 zpi_h(:,nflevg) = allfld(1,:,key%pos)
 
 ! compute derivative of surface pressure pi_S
-call real2spec(trigs, ifax, zpi_h(:, nflevg), zspec)
+call real(kind=jprb)2spec(trigs, ifax, zpi_h(:, nflevg), zspec)
 call specder(zspec, zspecm)
-call spec2real(trigs, ifax, zspecm, zpim_s)
+call spec2real(kind=jprb)(trigs, ifax, zspecm, zpim_s)
 
 zorog(:) = zphi_h(:, nflevg)/rg
 
 ! compute derivative of orography
-call real2spec(trigs, ifax, zorog, zspec)
+call real(kind=jprb)2spec(trigs, ifax, zorog, zspec)
 call specder(zspec, zspecm)
-call spec2real(trigs, ifax, zspecm, zorogm)
+call spec2real(kind=jprb)(trigs, ifax, zspecm, zorogm)
 
 ! loop through vertical levels
 key%ttt = 109
@@ -266,11 +267,11 @@ do jlev = 1, nflevg
   key%ppp = 034
   CALL soft_check_key(key,readkey,nreadkey)
   zv(:,jlev) = allfld(1,:,key%pos)
-  call real2spec(trigs, ifax, zv(:,jlev), zspec)
+  call real(kind=jprb)2spec(trigs, ifax, zv(:,jlev), zspec)
 
   ! compute horizontal divergence
   call specder(zspec, zspecm)
-  call spec2real(trigs, ifax, zspecm, zvm(:, jlev))
+  call spec2real(kind=jprb)(trigs, ifax, zspecm, zvm(:, jlev))
 
   ! NH fields
   if ( lnhdyn ) then
@@ -372,9 +373,9 @@ call gpgeo(ndgl, 1, ndgl, nflevg, zphi_h, zphi_f, zt, zr, zlnpr, zalph)
 ! grad(phi) on half levels
 zphil_h(:, :) = 0.0
 do jlev = 0, nflevg
-  call real2spec(trigs, ifax, zphi_h(:, jlev), zspec)
+  call real(kind=jprb)2spec(trigs, ifax, zphi_h(:, jlev), zspec)
   call specder(zspec, zspecm)
-  call spec2real(trigs, ifax, zspecm, zphim_h(:, jlev))
+  call spec2real(kind=jprb)(trigs, ifax, zspecm, zphim_h(:, jlev))
 enddo
 
 ! omega/pi (array zvvel)
@@ -464,8 +465,8 @@ if ( czunit == '' ) then
   do jrof = 1, ndgl
     zz_h(jrof, 0) = 0.
     do jlev = 1, nflevg
-      zz_h(jrof, jlev) = real(jlev)
-      zz_f(jrof, jlev) = real(jlev)
+      zz_h(jrof, jlev) = real(kind=jprb)(jlev)
+      zz_f(jrof, jlev) = real(kind=jprb)(jlev)
     enddo
   enddo
 

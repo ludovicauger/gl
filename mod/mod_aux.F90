@@ -11,6 +11,7 @@ module mod_aux
 !
 ! -----
 
+use glkind, only: jpim,jprb
 implicit none
 
 ! -----
@@ -25,11 +26,11 @@ end type type_gfl_comp
 ! global variables
 ! -----
 
-integer :: ndgl, ndlnpr, nflevg, nsefre, nsmax, nulout
+integer(kind=jpim) :: ndgl, ndlnpr, nflevg, nsefre, nsmax, nulout
 
-real :: edely, ely
-real :: ratm, rcpd, rcpv, rcs, rcvd, rcw, rd, rg, rhydr0, rpi, rv
-real :: toppres
+real(kind=jprb) :: edely, ely
+real(kind=jprb) :: ratm, rcpd, rcpv, rcs, rcvd, rcw, rd, rg, rhydr0, rpi, rv
+real(kind=jprb) :: toppres
 
 logical :: laprxpk, lnhdyn, lrubc, lvercor
 

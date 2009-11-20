@@ -4,23 +4,24 @@ SUBROUTINE new_domain(ounit,geo,file,afull,bfull,ahalf,bhalf,maxl)
  ! Create new domain with geometry given in geo
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE griblist, ONLY : glist,geometry,gribkey,check_geo
 
  IMPLICIT NONE
 
  ! Input
- INTEGER,          INTENT(IN   ) :: ounit,maxl
- REAL,             INTENT(IN   ) :: afull(maxl),bfull(maxl),    &
+ INTEGER(KIND=jpim),          INTENT(IN   ) :: ounit,maxl
+ REAL(KIND=jprb),             INTENT(IN   ) :: afull(maxl),bfull(maxl),    &
                                     ahalf(maxl),bhalf(maxl)
  TYPE (geometry),  INTENT(INOUT) :: geo
  CHARACTER(LEN=*), INTENT(IN   ) :: file
 
  ! Local
 
- INTEGER :: iret
+ INTEGER(KIND=jpim) :: iret
  TYPE (gribkey)  :: key
 
- REAL, ALLOCATABLE :: fld(:,:)
+ REAL(KIND=jprb), ALLOCATABLE :: fld(:,:)
 
  ! -----------------------------------------------------
  ! Set key

@@ -13,18 +13,19 @@ C  reference level or nlev-3, whichever is closer to the ground.
 
       subroutine nabla2hlev(nlon,nlat,nlev,reflev,reffld,f,del_f)
 
+      use glkind, only: jpim,jprb
       implicit none
 
-      integer 
+      integer(kind=jpim) 
      $     nlon,nlat,nlev,nhor,i,i2,ilev,jlev,j,k
 
-      real
+      real(kind=jprb)
      $     reflev,zref,z1
-      real
+      real(kind=jprb)
      $     reffld(nlon*nlat,nlev),
      $     f(nlon*nlat,nlev),
      $     del_f(nlon*nlat)
-      real
+      real(kind=jprb)
      $     dfdx(nlon*nlat),
      $     dfdy(nlon*nlat),
      $     d2fdx2(nlon*nlat),

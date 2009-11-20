@@ -11,7 +11,7 @@ subroutine sutrans3D(dimx,dimy,ndgux,truncx,truncy,ispecini,ispecfin,nspec)
 !   Remarks:
 !         In the Aladin spectral ordering, m is the zonal (i.e. x) wavenumber,
 !       n is the meridian (i.e. y) wavenumber. Spectral values are grouped
-!       per blocks of 4 real values, (cn,sn,cm,sm) where cx/sx are
+!       per blocks of 4 real(kind=jprb) values, (cn,sn,cm,sm) where cx/sx are
 !       respectively the cosine and sine coeffs in the FFT.
 !         The truncation of m for each n is defined internally to the transform
 !       by subroutine ELLIPS (that provides an isotropic spectral resolution)
@@ -19,14 +19,14 @@ subroutine sutrans3D(dimx,dimy,ndgux,truncx,truncy,ispecini,ispecfin,nspec)
 !         The gridpoint values are ordered starting from the SW corner.
 
 
-use parkind1, only : jpim,jprb
+use glkind, only: jpim,jprb
 use yomhook, only : lhook
 
 implicit none
 
-integer dimx,dimy,ndgux,truncx,truncy
-integer ispecini(0:truncy),ispecfin(0:truncy)
-integer nspec,ngptot,jj,ii,jn,jm
+integer(kind=jpim) dimx,dimy,ndgux,truncx,truncy
+integer(kind=jpim) ispecini(0:truncy),ispecfin(0:truncy)
+integer(kind=jpim) nspec,ngptot,jj,ii,jn,jm
 integer(kind=jpim),allocatable :: kloen(:),kesm0(:)
 
 !

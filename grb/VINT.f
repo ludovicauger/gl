@@ -11,16 +11,17 @@ C<A NAME="header">
      x                                   fout, ndfout, jsfout,
      x                                  vcout,ndvcout,jsvcout)
 c
+      use glkind, only: jpim,jprb
       implicit none
 c
-      integer jstart,jstop,nlev,   ndfin,   jsfin,
+      integer(kind=jpim) jstart,jstop,nlev,   ndfin,   jsfin,
      x                            ndvcin,  jsvcin,
      x                            ndfout,  jsfout,
      x                           ndvcout, jsvcout
-      real vcin(ndvcin,nlev),fin(ndfin,nlev),
+      real(kind=jprb) vcin(ndvcin,nlev),fin(ndfin,nlev),
      x    vcout(ndvcout),   fout(ndfout)
 c
-      integer jlev,khor
+      integer(kind=jpim) jlev,khor
 c
       do 100 khor=jstart,jstop
       if( vcout(khor-jsvcout).le.vcin(khor-jsvcin,1) ) then

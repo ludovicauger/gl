@@ -22,6 +22,7 @@ subroutine setup_aux(&
 !
 ! -----
 
+use glkind, only: jpim,jprb
 use mod_aux, only: edely, ely,  &
   &  laprxpk, lnhdyn, lrubc, lvercor,  &
   &  ndgl, ndlnpr, nflevg, nsefre, nsmax, nulout,  &
@@ -35,9 +36,9 @@ implicit none
 ! I/O arguments
 ! -----
 
-integer, intent(in) :: kulout, kdgl, kflevg, ksefre, knsmax
+integer(kind=jpim), intent(in) :: kulout, kdgl, kflevg, ksefre, knsmax
 
-real, intent(in) :: ply, pdely
+real(kind=jprb), intent(in) :: ply, pdely
 
 logical, intent(in) :: ldnhdyn
 

@@ -16,20 +16,22 @@ C
 C     Author: H. Wernli                               Date: January 2006
 C------------------------------------------------------------------------
 
+      use glkind, only: jpim,jprb
       implicit none
 
-      integer   nx,ny,maxobj,maxgp
-      real      var(nx,ny)
-      real      value,mdv
-      integer   nobj
-      integer   iobj(maxobj,maxgp),jobj(maxobj,maxgp),sobj(maxobj)
+      integer(kind=jpim)   nx,ny,maxobj,maxgp
+      real(kind=jprb)      var(nx,ny)
+      real(kind=jprb)      value,mdv
+      integer(kind=jpim)   nobj
+      integer(kind=jpim)   iobj(maxobj,maxgp),jobj(maxobj,maxgp),
+     &                     sobj(maxobj)
       
-      integer   maxdim,imax,jmax
+      integer(kind=jpim)   maxdim,imax,jmax
       parameter (maxdim=900*900,imax=900,jmax=900)
       integer   checkind(maxdim)
-      integer   checkfl(imax,jmax)
-      integer   ncheck,in,iin
-      integer   i,j,ii,jj
+      integer(kind=jpim)   checkfl(imax,jmax)
+      integer(kind=jpim)   ncheck,in,iin
+      integer(kind=jpim)   i,j,ii,jj
 
 C     Reset variables
       checkfl=0

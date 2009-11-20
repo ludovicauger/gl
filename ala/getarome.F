@@ -7,6 +7,7 @@
      X                    LUNARC,ERR_IND)
 C
 
+      USE glkind, ONLY: jpim,jprb
       USE TYPES
       USE GRIBLIST
       USE SPECTRAL
@@ -17,12 +18,12 @@ C-------------------------------------------------------------------
 C
 C    0.1  INPUT AND OUTPUT PARAMETERS
 C
-      INTEGER ntyp,ityp
+      INTEGER(KIND=jpim) ntyp,ityp
       PARAMETER(ntyp=5)
-      INTEGER NLEV,NX,NY
+      INTEGER(KIND=jpim) NLEV,NX,NY
 
-      REAL ERR_IND
-      REAL FIS(NX,NY),         PS(NX,NY),
+      REAL(KIND=jprb) ERR_IND
+      REAL(KIND=jprb) FIS(NX,NY),         PS(NX,NY),
      X       T(NX,NY,NLEV),     Q(NX,NY,NLEV),
      X       u(NX,NY,NLEV),     v(NX,NY,NLEV),
      x      ts(nx,ny),       rh2m(nx,ny),
@@ -32,11 +33,11 @@ C
      x      qs(nx,ny),     ntotal(nx,ny),
      x  twork(nx,ny,ntyp),fwork(nx,ny,ntyp),work(nx,ny)
 
-      REAL, ALLOCATABLE :: fldwrk(:,:)
+      REAL(KIND=jprb), ALLOCATABLE :: fldwrk(:,:)
 
-      REAL    AFULL(NLEV),BFULL(NLEV),
+      REAL(KIND=jprb)    AFULL(NLEV),BFULL(NLEV),
      x        AHALF(nlev+1),BHALF(nlev+1),land_limit
-      INTEGER LUNARC,LUNARC2,KNREC,ibari,ibari2
+      INTEGER(KIND=jpim) LUNARC,LUNARC2,KNREC,ibari,ibari2
       LOGICAL LISBA
       LOGICAL mask(nx,ny)
 
@@ -47,7 +48,7 @@ C-----------------------------------------------------------------------
 C
 C    0.3  LOCAL DECLARATIONS
 C
-      INTEGER ILEV,IERR
+      INTEGER(KIND=jpim) ILEV,IERR
 C
 C-------------------------------------------------------------------
 C

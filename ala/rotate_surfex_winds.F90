@@ -7,6 +7,7 @@ SUBROUTINE rotate_surfex_winds(nkey,geo,key,fld)
  ! components.
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE griblist
  USE rotations
@@ -15,16 +16,16 @@ SUBROUTINE rotate_surfex_winds(nkey,geo,key,fld)
 
  ! Input
 
- INTEGER, INTENT(IN)           :: nkey
+ INTEGER(KIND=jpim), INTENT(IN)           :: nkey
  TYPE(geometry), INTENT(IN)    :: geo
  TYPE(gribkey),  INTENT(IN)    :: key(nkey)
- REAL,           INTENT(INOUT) :: fld(geo%nlon,geo%nlat,nkey)
+ REAL(KIND=jprb),           INTENT(INOUT) :: fld(geo%nlon,geo%nlat,nkey)
 
  ! Local
  
- INTEGER                       :: j,jj
+ INTEGER(KIND=jpim)                       :: j,jj
  TYPE(geometry)                :: surfexgeo
- REAL                          :: uout(geo%nlon,geo%nlat),	&
+ REAL(KIND=jprb)                          :: uout(geo%nlon,geo%nlat),	&
                                   vout(geo%nlon,geo%nlat)
  
  !--------------------------------------------------------------

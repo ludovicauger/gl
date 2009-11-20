@@ -43,7 +43,7 @@ subroutine suhlcond(kulout)
 !     Original : 01/09 2005
 !     ----------------------------------------------------------------
 
-use parkind1  ,only : jpim,    jprb
+use glkind, only: jpim,jprb
 !     use yomhook   ,only : lhook,   dr_hook
 !use yhloption ,only : hlprt
 !use yhlconst  ,only : levap,    rair,     cpair,    epsilo,   & 
@@ -94,7 +94,7 @@ implicit none
       todpmx = 299._JPRB
       tscale = (todpmx - tci)*sqrt(2._JPRB)
 
-!               the table look up is done by finding the integer
+!               the table look up is done by finding the integer(kind=jpim)
 !               it = 1 + int((t- h273)/dttabl)
 
       dttabl = 0.1_JPRB

@@ -2,12 +2,13 @@
      x                  rh,lhave_rh,af,bf,ah,bh,
      x                  nlev_t,pres,fip,tp,tdp,rhp,up,vp,qp)
 c
+      use glkind, only: jpim,jprb
       implicit none
 c
 c-------------------------------------------------------------------------------
 c
-      integer nlon,nlat,nlev
-      real fis(nlon,nlat),
+      integer(kind=jpim) nlon,nlat,nlev
+      real(kind=jprb) fis(nlon,nlat),
      x      ps(nlon,nlat),
      x      ts(nlon,nlat),
      x       t(nlon,nlat,nlev),
@@ -15,12 +16,12 @@ c
      x       q(nlon,nlat,nlev),
      x       u(nlon,nlat,nlev),
      x       v(nlon,nlat,nlev)
-      real af(nlev),
+      real(kind=jprb) af(nlev),
      x     bf(nlev),
      x     ah(nlev+1),
      x     bh(nlev+1)
-      integer nlev_t_max,nlev_t
-      real   pres(nlev_t),
+      integer(kind=jpim) nlev_t_max,nlev_t
+      real(kind=jprb)   pres(nlev_t),
      x        fip(nlon,nlat,nlev_t),
      x         tp(nlon,nlat,nlev_t),
      x         tdp(nlon,nlat,nlev_t),
@@ -33,8 +34,8 @@ c
 c-------------------------------------------------------------------------------c
 c local declarations
 c
-      integer jlev
-      real fi(nlon,nlat,nlev+1),
+      integer(kind=jpim) jlev
+      real(kind=jprb) fi(nlon,nlat,nlev+1),
      x     rh(nlon,nlat,nlev)
 c
 c-------------------------------------------------------------------------------
@@ -59,19 +60,19 @@ c
       do jlev=1,nlev_t
 c
          call xpint(ps,u,nlon,nlat,nlev,
-     x              100.*pres(jlev),up(1,1,jlev),1.0,
+     x              100.*pres(jlev),up(:,:,jlev),1.0_jprb,
      x              af,bf)
 c
          call xpint(ps,v,nlon,nlat,nlev,
-     x              100.*pres(jlev),vp(1,1,jlev),1.0,
+     x              100.*pres(jlev),vp(1,1,jlev),1.0_jprb,
      x              af,bf)
 c
          call xpint(ps,q,nlon,nlat,nlev,
-     x              100.*pres(jlev),qp(1,1,jlev),1.0,
+     x              100.*pres(jlev),qp(1,1,jlev),1.0_jprb,
      x              af,bf)
 c
          call xpint(ps,rh,nlon,nlat,nlev,
-     x              100.*pres(jlev),rhp(1,1,jlev),1.0,
+     x              100.*pres(jlev),rhp(1,1,jlev),1.0_jprb,
      x              af,bf)
 c
          call tpint(t,ps,ts,fis,nlon,nlat,nlev,

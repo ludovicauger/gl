@@ -2,6 +2,7 @@
 !
 ! * setup umoznujuci spustenie rutiny apache 
 !
+       USE glkind, ONLY: jpim,jprb
        USE YOMDYN   , ONLY : NDLNPR, RHYDR0
        USE YOMLUN   , ONLY : NULOUT
        USE YOMCT0   , ONLY : LAPRXPK
@@ -11,7 +12,7 @@
 !     #include "tsmbkind.h"
 
        LOGICAL LNHDYN
-       INTEGER KDAT,KSSS,IPRINTLEV,KFLEVG
+       INTEGER(KIND=jpim) KDAT,KSSS,IPRINTLEV,KFLEVG
 
 
 !

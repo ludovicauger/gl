@@ -15,30 +15,31 @@ c
 C<A NAME="header"> 
       SUBROUTINE QTORH(Q,RH,T,PS,AFULL,BFULL,NLON,NLAT,NLEV)
 C
+      USE glkind, ONLY: jpim,jprb
       IMPLICIT NONE
 C
 C-------------------------------------------------------------------
 C
-      INTEGER NLON,NLAT,NLEV
-      REAL Q(NLON*NLAT,NLEV),RH(NLON*NLAT,NLEV),
+      INTEGER(KIND=jpim) NLON,NLAT,NLEV
+      REAL(KIND=jprb) Q(NLON*NLAT,NLEV),RH(NLON*NLAT,NLEV),
      X     T(NLON*NLAT,NLEV),PS(NLON*NLAT)
-      REAL AFULL(NLEV), BFULL(NLEV)
+      REAL(KIND=jprb) AFULL(NLEV), BFULL(NLEV)
 C
 C-----------------------------------------------------------------
 c
-      real xndegr
-      integer nstart,nstop
+      real(kind=jprb) xndegr
+      integer(kind=jpim) nstart,nstop
 c
       parameter (xndegr=100.,nstart=1316,nstop=37316)
 c
-      real estab,destab,estab_water
+      real(kind=jprb) estab,destab,estab_water
 c
       common/comtab/estab(nstart:nstop),destab(nstart:nstop),
      x              estab_water(nstart:nstop)
 c
 c--------------------------------------------------------------------
 c
-      real esat,esat_water,desdt,tt
+      real(kind=jprb) esat,esat_water,desdt,tt
 c
       esat(tt)=estab(nint(xndegr*tt))
       esat_water(tt)=estab_water(nint(xndegr*tt))
@@ -48,8 +49,8 @@ C-----------------------------------------------------------------
 C
 C     LOCAL VARIABLES
 C
-      INTEGER KHOR,NHOR,KLEV
-      REAL EPSILO,ZEPSI,ZPP,ZES
+      INTEGER(KIND=jpim) KHOR,NHOR,KLEV
+      REAL(KIND=jprb) EPSILO,ZEPSI,ZPP,ZES
 C
 C-----------------------------------------------------------------
 C

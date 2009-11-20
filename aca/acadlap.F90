@@ -13,6 +13,11 @@ SUBROUTINE ACADLAP
 !        Explicit arguments :
 !        --------------------
 
+!        Implicit arguments :use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :use glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :use glkind, only: jpim,jprb
 !        Implicit arguments :
 !        --------------------
 
@@ -38,7 +43,6 @@ SUBROUTINE ACADLAP
 
 !   #include "tsmbkind.h"
 
-USE PARKIND1, ONLY : JPRB,JPIM
 USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NSPEC2G  ,NSEFRE
 USE YOMLAP   , ONLY : NSPINDX  ,NSPINDXG ,NSPNSUM  
 USE YEMLAP   , ONLY : NCPL2M   ,NCPL4M   ,NCPLM    ,NCPL2N   ,&
@@ -52,7 +56,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IKNTMP(0:NMSMAX),IKMTMP(0:NSMAX)
 
-!     LOCAL INTEGER SCALARS
+!     LOCAL INTEGER(KIND=jpim) SCALARS
 INTEGER(KIND=JPIM) :: I, IC, ICONF, IEWR, IM, ISEFRE, JJ, JJP, JM, JMLOC, JN
 
 !      -----------------------------------------------------------------

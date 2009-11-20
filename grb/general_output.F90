@@ -8,20 +8,21 @@ SUBROUTINE general_output(ounit,okey,ofld,otype)
 
  ! Modules
 
+ USE glkind, ONLY: jpim,jprb
  USE types,            ONLY : geometry,gribkey
  USE output_control
 
  IMPLICIT NONE
 
  ! Input
- INTEGER,          INTENT(INOUT) :: ounit
+ INTEGER(KIND=jpim),          INTENT(INOUT) :: ounit
  TYPE (gribkey),   INTENT(INOUT) :: okey
- REAL,             INTENT(IN   ) :: ofld(ohead%geo%nlon,ohead%geo%nlat)
+ REAL(KIND=jprb),             INTENT(IN   ) :: ofld(ohead%geo%nlon,ohead%geo%nlat)
  CHARACTER(LEN=*), INTENT(IN)    :: otype
 
  ! Local
 
- INTEGER :: i,j,iret
+ INTEGER(KIND=jpim) :: i,j,iret
  
  ! ----------------------------------------------------------------
 

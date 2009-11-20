@@ -20,6 +20,7 @@ MODULE interpol
  ! Ulf Andrae, 2005-2008, SMHI
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types
 
  IMPLICIT NONE
@@ -27,26 +28,26 @@ MODULE interpol
  SAVE
 
  ! Nearest gridpoint index
- INTEGER, ALLOCATABLE :: ii_0(:,:),jj_0(:,:)
+ INTEGER(KIND=jpim), ALLOCATABLE :: ii_0(:,:),jj_0(:,:)
 
  ! Output grid lat lon
- REAL,    ALLOCATABLE :: lat(:,:),lon(:,:)
+ REAL(KIND=jprb),    ALLOCATABLE :: lat(:,:),lon(:,:)
 
  ! Index in the input geometry
- REAL,    ALLOCATABLE :: lat_ind(:,:),lon_ind(:,:)
+ REAL(KIND=jprb),    ALLOCATABLE :: lat_ind(:,:),lon_ind(:,:)
 
  ! Bi linear index/weights
- REAL,    ALLOCATABLE :: w00(:,:),w01(:,:),w10(:,:),w11(:,:)
- INTEGER, ALLOCATABLE :: ii_1(:,:),jj_1(:,:)
+ REAL(KIND=jprb),    ALLOCATABLE :: w00(:,:),w01(:,:),w10(:,:),w11(:,:)
+ INTEGER(KIND=jpim), ALLOCATABLE :: ii_1(:,:),jj_1(:,:)
 
  ! Most representative grid point arrays
- INTEGER, ALLOCATABLE :: mrgp_ii(:,:),mrgp_jj(:,:)
+ INTEGER(KIND=jpim), ALLOCATABLE :: mrgp_ii(:,:),mrgp_jj(:,:)
 
  ! Gridpoint values
- REAL,    ALLOCATABLE :: gp_lat(:),gp_lon(:)
+ REAL(KIND=jprb),    ALLOCATABLE :: gp_lat(:),gp_lon(:)
 
  ! Exclude index 1 + iex < i < nlon - iex
- INTEGER :: iex = 0
+ INTEGER(KIND=jpim) :: iex = 0
 
  ! Inside domain flag
  LOGICAL,              POINTER ::  inside(:,:)
@@ -60,11 +61,11 @@ MODULE interpol
 
  ! Missing data indicator
 
- REAL :: missing_data = -9999.
+ REAL(KIND=jprb) :: missing_data = -9999.
 
  ! Debug
 
- INTEGER :: int_print = 0
+ INTEGER(KIND=jpim) :: int_print = 0
 
  CONTAINS
 
@@ -134,10 +135,10 @@ MODULE interpol
  TYPE(geometry) :: ingeo,outgeo
 
  ! Local
- INTEGER :: i,j
+ INTEGER(KIND=jpim) :: i,j
 
- REAL :: x0,y0
- REAL :: rat(outgeo%nlon,outgeo%nlat),ron(outgeo%nlon,outgeo%nlat)
+ REAL(KIND=jprb) :: x0,y0
+ REAL(KIND=jprb) :: rat(outgeo%nlon,outgeo%nlat),ron(outgeo%nlon,outgeo%nlat)
 
 
  ! Allocat lat lon array
@@ -416,15 +417,15 @@ MODULE interpol
 
  !Input
 
- INTEGER,        INTENT(IN) :: order
+ INTEGER(KIND=jpim),        INTENT(IN) :: order
  TYPE(geometry), INTENT(IN) :: outgeo,ingeo
  LOGICAL,        INTENT(IN) :: mask(ingeo%nlon,ingeo%nlat)
 
  ! Local
 
- INTEGER :: i,j,k,l
+ INTEGER(KIND=jpim) :: i,j,k,l
 
- REAL    :: wx,wy,wsum,                 &
+ REAL(KIND=jprb)    :: wx,wy,wsum,                 &
             lat_ind_min,lat_ind_max,    &
             lon_ind_min,lon_ind_max
 
@@ -662,16 +663,16 @@ MODULE interpol
 
  ! Input
 
- INTEGER, INTENT(IN) :: order,          &
+ INTEGER(KIND=jpim), INTENT(IN) :: order,          &
                         ilon,ilat,      &
                         olon,olat
 
- REAL, INTENT(IN ) :: ifld(ilon,ilat)
- REAL, INTENT(OUT) :: ofld(olon,olat)
+ REAL(KIND=jprb), INTENT(IN ) :: ifld(ilon,ilat)
+ REAL(KIND=jprb), INTENT(OUT) :: ofld(olon,olat)
 
  ! Local
 
- INTEGER :: i,j,k,l
+ INTEGER(KIND=jpim) :: i,j,k,l
 
  !-------------------------------------------------------------
 
@@ -774,18 +775,18 @@ MODULE interpol
  ! Input 
 
  TYPE(geometry), INTENT(   IN) :: ingeo,outgeo
- REAL,           INTENT(   IN) ::  infld(ingeo%nlon,ingeo%nlat)
+ REAL(KIND=jprb),           INTENT(   IN) ::  infld(ingeo%nlon,ingeo%nlat)
  LOGICAL,        INTENT(   IN) ::   mask(ingeo%nlon,ingeo%nlat)
- REAL,           INTENT(  OUT) :: outfld(outgeo%nlon,outgeo%nlat)
+ REAL(KIND=jprb),           INTENT(  OUT) :: outfld(outgeo%nlon,outgeo%nlat)
 
  ! Local
 
- INTEGER :: i,j,k,l,m
+ INTEGER(KIND=jpim) :: i,j,k,l,m
 
- REAL    :: insize,outsize
+ REAL(KIND=jprb)    :: insize,outsize
 
- INTEGER, ALLOCATABLE :: itmp(:,:)
- REAL,    ALLOCATABLE :: rtmp(:,:)
+ INTEGER(KIND=jpim), ALLOCATABLE :: itmp(:,:)
+ REAL(KIND=jprb),    ALLOCATABLE :: rtmp(:,:)
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
  !--------------------------------------------------------------------------
@@ -911,14 +912,14 @@ MODULE interpol
 
   TYPE(geometry), INTENT(IN) :: ingeo,outgeo
 
-  INTEGER,        INTENT(IN) :: scan_radius
+  INTEGER(KIND=jpim),        INTENT(IN) :: scan_radius
   
-  REAL,           INTENT(IN) :: mod_hgt( ingeo%nlon, ingeo%nlat),  &
+  REAL(KIND=jprb),           INTENT(IN) :: mod_hgt( ingeo%nlon, ingeo%nlat),  &
                                 obs_hgt(outgeo%nlon,outgeo%nlat)
 
   ! Local
 
-  INTEGER :: i,j,k,l,minpos(2),     &
+  INTEGER(KIND=jpim) :: i,j,k,l,minpos(2),     &
              istart,istop,          &
              jstart,jstop
 

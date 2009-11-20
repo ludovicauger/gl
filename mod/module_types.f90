@@ -1,21 +1,24 @@
 MODULE types
 
+ USE glkind, ONLY: jpim,jprb
+
  !
+ ! Definition of types use glkind, only: jpim,jprb
  ! Definition of types used in the gl software
  !
 
  TYPE levels
-    REAL, POINTER ::  af(:),bf(:),ah(:),bh(:)
+    REAL(KIND=jprb), POINTER ::  af(:),bf(:),ah(:),bh(:)
  END TYPE levels
 
  TYPE point
-    REAL    :: ilat,ilon
-    REAL    :: lat,lon
+    REAL(KIND=jprb)    :: ilat,ilon
+    REAL(KIND=jprb)    :: lat,lon
     LOGICAL :: inside = .false.
  END TYPE point
 
  TYPE points
-    INTEGER :: maxpoint
+    INTEGER(KIND=jpim) :: maxpoint
     LOGICAL :: nearest   = .true.
     LOGICAL :: calculate = .true.
     LOGICAL :: allocated = .false.
@@ -30,15 +33,15 @@ MODULE types
     ! Geometry definition
     !
 
-    INTEGER :: nlon,nlat,nlev,projection
-    INTEGER :: center,subcenter,process
+    INTEGER(KIND=jpim) :: nlon,nlat,nlev,projection
+    INTEGER(KIND=jpim) :: center,subcenter,process
 
     ! General
-    REAL    :: west,south,east,north
-    REAL    :: dlon,dlat
-    REAL    :: polat,polon
-    REAL    :: lonc,latc
-    REAL    :: projlat,projlat2,projlon
+    REAL(KIND=jprb)    :: west,south,east,north
+    REAL(KIND=jprb)    :: dlon,dlat
+    REAL(KIND=jprb)    :: polat,polon
+    REAL(KIND=jprb)    :: lonc,latc
+    REAL(KIND=jprb)    :: projlat,projlat2,projlon
 
 
     ! Staggering
@@ -49,11 +52,11 @@ MODULE types
     ! Aladin specific
     !
 
-    INTEGER :: truncx,truncy   ! Spectral truncation
-    INTEGER :: cie             ! Flag fort CI (0), CIE gridpoint (1)
+    INTEGER(KIND=jpim) :: truncx,truncy   ! Spectral truncation
+    INTEGER(KIND=jpim) :: cie             ! Flag fort CI (0), CIE gridpoint (1)
                                ! or CIE spectral (-1)
-    INTEGER :: nlat_i,nlon_i   ! I length in Y and X direction
-    INTEGER :: nlat_e ,nlon_e  ! E length in Y and X direction
+    INTEGER(KIND=jpim) :: nlat_i,nlon_i   ! I length in Y and X direction
+    INTEGER(KIND=jpim) :: nlat_e ,nlon_e  ! E length in Y and X direction
 
     ! Flag 
 
@@ -68,9 +71,9 @@ MODULE types
     ! used for namelist options
     !
 
-    INTEGER           :: PPP !  2. Parameter
-    INTEGER           :: NNN ! 12. Gridpoint or spectral field 0 = gridpoint, 1 = spectral
-    INTEGER           :: INTPM
+    INTEGER(KIND=jpim)           :: PPP !  2. Parameter
+    INTEGER(KIND=jpim)           :: NNN ! 12. Gridpoint or spectral field 0 = gridpoint, 1 = spectral
+    INTEGER(KIND=jpim)           :: INTPM
     CHARACTER(LEN=16) :: name
 
  END TYPE shortkey
@@ -81,23 +84,23 @@ MODULE types
     ! Gribkey
     !
 
-    INTEGER :: GGG !  1. Table
-    INTEGER :: PPP !  2. Parameter
-    INTEGER :: LLL !  3. Level
-    INTEGER :: TTT !  4. Level type
-    INTEGER :: YY  !  5. Year
-    INTEGER :: MM  !  6. Month
-    INTEGER :: DD  !  7. Day
-    INTEGER :: HH  !  8. Hour
-    INTEGER :: MN  !  9. Minute
-    INTEGER :: FF  ! 10. Time range two
-    INTEGER :: F0  ! 11. Time range one, normally = 0
-    INTEGER :: NNN ! 12. Gridpoint or spectral field 0 = gridpoint, 1 = spectral
-    INTEGER :: POS ! 13. Position in gribfile
-    INTEGER :: NACC! 14. Number of accumulated fields
-    INTEGER :: NMISS! 15. Number of missing fields
+    INTEGER(KIND=jpim) :: GGG !  1. Table
+    INTEGER(KIND=jpim) :: PPP !  2. Parameter
+    INTEGER(KIND=jpim) :: LLL !  3. Level
+    INTEGER(KIND=jpim) :: TTT !  4. Level type
+    INTEGER(KIND=jpim) :: YY  !  5. Year
+    INTEGER(KIND=jpim) :: MM  !  6. Month
+    INTEGER(KIND=jpim) :: DD  !  7. Day
+    INTEGER(KIND=jpim) :: HH  !  8. Hour
+    INTEGER(KIND=jpim) :: MN  !  9. Minute
+    INTEGER(KIND=jpim) :: FF  ! 10. Time range two
+    INTEGER(KIND=jpim) :: F0  ! 11. Time range one, normally = 0
+    INTEGER(KIND=jpim) :: NNN ! 12. Gridpoint or spectral field 0 = gridpoint, 1 = spectral
+    INTEGER(KIND=jpim) :: POS ! 13. Position in gribfile
+    INTEGER(KIND=jpim) :: NACC! 14. Number of accumulated fields
+    INTEGER(KIND=jpim) :: NMISS! 15. Number of missing fields
 
-    REAL    :: fmin,fmen,fmax
+    REAL(KIND=jprb)    :: fmin,fmen,fmax
 
     CHARACTER(LEN=16) :: name
 
@@ -111,10 +114,10 @@ MODULE types
     ! Grib header
     !
 
-    INTEGER :: nkey = 0
-    INTEGER :: unit = 0
+    INTEGER(KIND=jpim) :: nkey = 0
+    INTEGER(KIND=jpim) :: unit = 0
 
-    REAL, POINTER :: ahalf(:),bhalf(:),     &
+    REAL(KIND=jprb), POINTER :: ahalf(:),bhalf(:),     &
                      afull(:),bfull(:)
 
     LOGICAL :: allocated    = .FALSE.
@@ -126,25 +129,25 @@ MODULE types
     TYPE(geometry)         :: geo
     TYPE(gribkey), POINTER :: key(:)
 
-    REAL, POINTER          :: fld(:,:,:)
+    REAL(KIND=jprb), POINTER          :: fld(:,:,:)
 
  END TYPE gribhead
 
 
  ! FA 2 GRIB translation
 
- INTEGER, PARAMETER :: full_name_len = 100
- INTEGER, PARAMETER :: clen          = 16
+ INTEGER(KIND=jpim), PARAMETER :: full_name_len = 100
+ INTEGER(KIND=jpim), PARAMETER :: clen          = 16
 
  TYPE trans 
          CHARACTER(LEN=clen) :: full_name =' '
          CHARACTER(LEN=clen) :: cpar =' '
          CHARACTER(LEN=clen) :: ctyp =' '
-         INTEGER             :: flev = 1
-         INTEGER             :: tab = 0
-         INTEGER             :: par = 0
-         INTEGER             :: lev = 0
-         INTEGER             :: typ = 0
+         INTEGER(KIND=jpim)             :: flev = 1
+         INTEGER(KIND=jpim)             :: tab = 0
+         INTEGER(KIND=jpim)             :: par = 0
+         INTEGER(KIND=jpim)             :: lev = 0
+         INTEGER(KIND=jpim)             :: typ = 0
          CHARACTER(LEN=full_name_len) :: txt =' '
 
  END TYPE trans 

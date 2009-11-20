@@ -21,21 +21,22 @@ SUBROUTINE get_zweights(nlon,nlat,nlev,     &
  ! Ulf Andrae, SMHI, 2008
  ! 
 
+ USE glkind, ONLY: jpim,jprb
  IMPLICIT NONE
 
  ! Input
- INTEGER, INTENT( IN) :: nlon,nlat,nlev,nheights,order
- REAL,    INTENT( IN) :: fi(nlon,nlat,nlev),heights(nheights)
+ INTEGER(KIND=jpim), INTENT( IN) :: nlon,nlat,nlev,nheights,order
+ REAL(KIND=jprb),    INTENT( IN) :: fi(nlon,nlat,nlev),heights(nheights)
 
  ! Output
- REAL,    INTENT(OUT) :: zweights(nlon,nlat,nheights)
- INTEGER, INTENT(OUT) :: zindex(nlon,nlat,nheights)
+ REAL(KIND=jprb),    INTENT(OUT) :: zweights(nlon,nlat,nheights)
+ INTEGER(KIND=jpim), INTENT(OUT) :: zindex(nlon,nlat,nheights)
 
  ! Local
 
- INTEGER :: i,j,k,l
+ INTEGER(KIND=jpim) :: i,j,k,l
 
- REAL    :: zh
+ REAL(KIND=jprb)    :: zh
 
  !----------------------------------------------------------------
  

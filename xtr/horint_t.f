@@ -10,6 +10,7 @@
      x                    fis_obs,tdp_obs,
      x                    modgeo,obsgeo,iexclude)
 c
+      use glkind, only: jpim,jprb
       use types, only : geometry
       use interpol
 
@@ -17,8 +18,8 @@ c
 c
 c     Input and output parameters
 c
-      integer nx,ny,nlev_t,iexclude
-      real  fis(nx,ny),
+      integer(kind=jpim) nx,ny,nlev_t,iexclude
+      real(kind=jprb)  fis(nx,ny),
      x      fip(nx,ny,nlev_t),
      x      ttp(nx,ny,nlev_t),
      x      tdp(nx,ny,nlev_t),
@@ -27,10 +28,10 @@ c
      x      ddp(nx,ny,nlev_t),
      x      ffp(nx,ny,nlev_t)
       logical mask(nx,ny)
-      integer maxobs,nobs
+      integer(kind=jpim) maxobs,nobs
       logical inside_obs(maxobs)
-      real  llat(maxobs),llon(maxobs)
-      real  fis_obs(maxobs),
+      real(kind=jprb)  llat(maxobs),llon(maxobs)
+      real(kind=jprb)  fis_obs(maxobs),
      x      fip_obs(maxobs,nlev_t),
      x      ttp_obs(maxobs,nlev_t),
      x      tdp_obs(maxobs,nlev_t),
@@ -40,7 +41,7 @@ c
      x      ffp_obs(maxobs,nlev_t)
 
       type(geometry) :: modgeo,obsgeo
-      integer :: order,klev
+      integer(kind=jpim) :: order,klev
 c
 c-------------------------------------------------------------------------------
       CALL clear_interpol

@@ -4,6 +4,7 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
  ! Read a field from a fa file
  ! There are two ways of reading a field :
  !
+ ! - Set inkey%name = '#' to use glkind, only: jpim,jprb
  ! - Set inkey%name = '#' to use the grib parameters
  !   inkey%ppp : parameter
  !   inkey%lll : level
@@ -16,7 +17,7 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
  ! Ulf Andrae, SMHI, 2005,2006
  !
 
- USE parkind1, ONLY : jprb
+ USE glkind, ONLY: jpim,jprb
  USE cadre
  USE types
  USE constants
@@ -28,21 +29,20 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
  IMPLICIT NONE 
 
  ! Input
- INTEGER,       INTENT(IN   ) :: lunit
- INTEGER,       INTENT(INOUT) :: nlon,nlat
+ INTEGER(KIND=jpim),       INTENT(IN   ) :: lunit
+ INTEGER(KIND=jpim),       INTENT(INOUT) :: nlon,nlat
  TYPE(gribkey), INTENT(INOUT) :: inkey
- REAL,          INTENT(OUT  ) :: fld(nlon,nlat)
+ REAL(KIND=jprb),          INTENT(OUT  ) :: fld(nlon,nlat)
 
  ! Local
 
- INTEGER iret,i,lev,	&
+ INTEGER(KIND=jpim) iret,i,lev,	&
          kngrib,knbits,kstron,puila,ibari,ibari2
 
 
  CHARACTER(len=30) :: txt
 
- REAL(KIND=JPRB) :: wrk(nspec),gpread(nlon,nlat)
- REAL   :: wrk2(nspec),wrk3(nspec)
+ REAL(KIND=JPRB) :: wrk(nspec),wrk2(nspec),wrk3(nspec)
 
  LOGICAL :: lexists,lspectral
 
@@ -82,17 +82,14 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
  IF (lspectral .AND. lexists) THEN
 
     CALL facile(iret,lunit,t%cpar,t%flev,t%ctyp,wrk,lspectral)
-    wrk3=wrk
-    CALL espareord(1,nspec,wrk3,wrk2,.TRUE. )
+    CALL espareord(1,nspec,wrk,wrk2,.TRUE. )
     CALL spg(wrk2,nspec,fld,nlon,nlat)
     inkey%nnn = 1
     inkey%pos = 0
 
  ELSEIF (lexists) THEN
 
-    gpread = 0.
-    CALL facile(iret,lunit,t%cpar,t%flev,t%ctyp,gpread,lspectral)
-    fld = gpread
+    CALL facile(iret,lunit,t%cpar,t%flev,t%ctyp,fld,lspectral)
     inkey%nnn = 0
     inkey%pos = 0
 

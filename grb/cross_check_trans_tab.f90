@@ -11,11 +11,12 @@
   ! Ulf Andrae, SMHI, 2007
   !
 
+  USE glkind, ONLY: jpim,jprb
   USE fa_and_grib
 
   IMPLICIT NONE
  
-  INTEGER :: i,j,nfound
+  INTEGER(KIND=jpim) :: i,j,nfound
   LOGICAL, ALLOCATABLE :: itrans(:)
 
   !-----------------------------------------

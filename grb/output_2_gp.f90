@@ -8,6 +8,7 @@ SUBROUTINE output_2_gp(allfld,nreadkey,outfile)
 
  ! Modules
 
+ USE glkind, ONLY: jpim,jprb
  USE griblist, ONLY : print_gribkey
  USE namelist_control, ONLY : outgeo,readkey,gplat,gplon,order
  USE interpol,         ONLY : ii_0,jj_0
@@ -16,18 +17,18 @@ SUBROUTINE output_2_gp(allfld,nreadkey,outfile)
 
  ! Input
 
- INTEGER,         INTENT(IN) :: nreadkey
- REAL,            INTENT(IN) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
+ INTEGER(KIND=jpim),         INTENT(IN) :: nreadkey
+ REAL(KIND=jprb),            INTENT(IN) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
  CHARACTER(LEN=*),INTENT(IN) :: outfile
 
  ! Local
 
- INTEGER :: i,j,nwrite
+ INTEGER(KIND=jpim) :: i,j,nwrite
 
  CHARACTER(LEN=200) :: filename =' '
  CHARACTER(LEN= 13) :: form  = '(xxxen15.5e2)'
 
- REAL, ALLOCATABLE :: tmp(:,:)
+ REAL(KIND=jprb), ALLOCATABLE :: tmp(:,:)
 
  ! ----------------------------------------------------------------
 

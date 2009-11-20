@@ -2,6 +2,7 @@
      &     delta)
       
 c------------------------------------------------------------------------
+c     to be filled by the use glkind, only: jpim,jprb
 c     to be filled by the user
 !     
 !     nx         number of gridpoints in x-direction (longitude)
@@ -15,12 +16,13 @@ c     to be filled by the user
 !     mdv        missing data value within the precipitation field      
 c------------------------------------------------------------------------
       
+      use glkind, only: jpim,jprb
       implicit none
       
 !!!   data-variables
-      integer i,j,nx,ny
-      real pmod(nx,ny),pobs(nx,ny)
-      real mdv,delta
+      integer(kind=jpim) i,j,nx,ny
+      real(kind=jprb) pmod(nx,ny),pobs(nx,ny)
+      real(kind=jprb) mdv,delta
       character year*4,month*2,day*2,accu*2
 
       stop '*** no data field input ***'

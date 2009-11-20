@@ -11,6 +11,7 @@ subroutine write_1d(&
 
 ! -----
 ! PURPOSE:
+!   Write 1D field into ascii file (use glkind, only: jpim,jprb
 !   Write 1D field into ascii file (use GMT format).
 !
 ! ORIGINAL:
@@ -22,6 +23,7 @@ subroutine write_1d(&
 !
 ! -----
 
+use glkind, only: jpim,jprb
 use mod_aux, only: nulout
 
 implicit none
@@ -30,9 +32,9 @@ implicit none
 ! subroutine argumnents
 ! -----
 
-integer, intent(in) :: kulgmt, kx
+integer(kind=jpim), intent(in) :: kulgmt, kx
 
-real, intent(in) :: p1d(kx), px(kx)
+real(kind=jprb), intent(in) :: p1d(kx), px(kx)
 
 character(len = *), intent(in) :: cdpref, cdbase, cdsuff, cdform
 
@@ -40,8 +42,8 @@ character(len = *), intent(in) :: cdpref, cdbase, cdsuff, cdform
 ! local variables
 ! -----
 
-integer :: iret
-integer :: jx
+integer(kind=jpim) :: iret
+integer(kind=jpim) :: jx
 
 character(len = 120) :: clfile
 

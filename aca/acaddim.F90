@@ -12,6 +12,11 @@ SUBROUTINE ACADDIM
 !        Explicit arguments :
 !        --------------------
 
+!        Implicit arguments :   Common YOMDIMuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :   Common YOMDIMuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :   Common YOMDIMuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :   Common YOMDIMuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :   Common YOMDIMuse glkind, only: jpim,jprb
 !        Implicit arguments :   Common YOMDIM
 !        --------------------   
 
@@ -27,7 +32,6 @@ SUBROUTINE ACADDIM
 
 !     #include "tsmbkind.h"
 
-USE PARKIND1, ONLY : JPRB,JPIM
 
 USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR
 USE YOMCT0B  , ONLY : LECMWF

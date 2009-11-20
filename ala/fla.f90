@@ -8,7 +8,7 @@ SUBROUTINE fla(infile,klun,framework)
  !
 
 
- USE parkind1, ONLY : jpim,jprb
+ USE glkind, ONLY: jpim,jprb
  USE cadre
  USE types
  USE constants
@@ -22,13 +22,13 @@ SUBROUTINE fla(infile,klun,framework)
  ! Input
  CHARACTER(LEN=*), INTENT(IN   ) :: infile
  CHARACTER(LEN=*), INTENT(INOUT) :: framework
- INTEGER,          INTENT(INOUT) :: klun
+ INTEGER(KIND=jpim),          INTENT(INOUT) :: klun
 
  ! Local
 
- INTEGER :: knrec          ! number of records in LFI file
+ INTEGER(KIND=jpim) :: knrec          ! number of records in LFI file
 
- INTEGER ilen,ipos,iret,i,header_type,          &
+ INTEGER(KIND=jpim) ilen,ipos,iret,i,header_type,          &
          par,typ,lev,hc,idummy,			&
          kngrib,knbits,kstron,			&
          puila,ibari,ibari2,ii,			&
@@ -43,10 +43,10 @@ SUBROUTINE fla(infile,klun,framework)
  TYPE(trans)    :: t
 
  REAL(KIND=JPRB), ALLOCATABLE :: wrk(:),gpread(:)
- REAL, ALLOCATABLE :: gpwrk(:),wrk2(:),wrk3(:),wrk0(:)
+ REAL(KIND=jprb), ALLOCATABLE :: gpwrk(:),wrk2(:),wrk3(:),wrk0(:)
 
  LOGICAL :: lexists,lspectral
- INTEGER :: trans_i
+ INTEGER(KIND=jpim) :: trans_i
 
  !---------------------------------------------------------------
  ! klun = 53

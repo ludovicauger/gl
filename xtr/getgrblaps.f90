@@ -18,6 +18,7 @@ SUBROUTINE getgrblaps(lunarc,nlev,nlon,nlat,               &
   ! Read pressure level data for verification
   !
 
+  USE glkind, ONLY: jpim,jprb
   USE types
   USE griblist
   USE constants
@@ -28,9 +29,9 @@ SUBROUTINE getgrblaps(lunarc,nlev,nlon,nlat,               &
   ! Input/output
   !
 
-  INTEGER, INTENT(IN ) :: lunarc,nlev,nlon,nlat
+  INTEGER(KIND=jpim), INTENT(IN ) :: lunarc,nlev,nlon,nlat
 
-  REAL,    INTENT(OUT) ::                          &
+  REAL(KIND=jprb),    INTENT(OUT) ::                          &
                                 ! 2D
        fis(nlon,nlat),     &
        ps(nlon,nlat),     &
@@ -64,9 +65,9 @@ SUBROUTINE getgrblaps(lunarc,nlev,nlon,nlat,               &
        up(nlon,nlat,nlev_t),&
        vp(nlon,nlat,nlev_t)
 
-  INTEGER, INTENT(IN) :: nlev_t
-  REAL   , INTENT(IN) :: pres_t(nlev_t)
-  REAL   , INTENT(IN) :: err_ind,land_limit
+  INTEGER(KIND=jpim), INTENT(IN) :: nlev_t
+  REAL(KIND=jprb)   , INTENT(IN) :: pres_t(nlev_t)
+  REAL(KIND=jprb)   , INTENT(IN) :: err_ind,land_limit
 
   LOGICAL, INTENT(OUT) :: found_any_plev
   LOGICAL, INTENT(OUT) :: mask(nlon,nlat)
@@ -77,10 +78,10 @@ SUBROUTINE getgrblaps(lunarc,nlev,nlon,nlat,               &
   ! Local
   !
 
-  INTEGER,PARAMETER :: ntyp = 5
+  INTEGER(KIND=jpim),PARAMETER :: ntyp = 5
 
-  INTEGER :: ierr,ilev,ityp
-  REAL :: accprl(nlon,nlat),accprc(nlon,nlat),    &
+  INTEGER(KIND=jpim) :: ierr,ilev,ityp
+  REAL(KIND=jprb) :: accprl(nlon,nlat),accprc(nlon,nlat),    &
        twork(nlon,nlat,ntyp),                  &
        fwork(nlon,nlat,ntyp),work(nlon,nlat)
 

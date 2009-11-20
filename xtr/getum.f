@@ -15,6 +15,7 @@ C<A NAME="header">
      x                 ntotal,lunarc)
 C
 
+      USE glkind, ONLY: jpim,jprb
       USE TYPES
       USE GRIBLIST
 
@@ -24,16 +25,16 @@ C-------------------------------------------------------------------
 C
 C    0.1  INPUT AND OUTPUT PARAMETERS
 C
-      INTEGER ntyp,ityp
+      INTEGER(KIND=jpim) ntyp,ityp
       PARAMETER(ntyp=5)
-      INTEGER NX,NY
-      REAL ps(NX*NY),        pmsl(nx*ny),
+      INTEGER(KIND=jpim) NX,NY
+      REAL(KIND=jprb) ps(NX*NY),        pmsl(nx*ny),
      x     t2m(nx*ny),        r2m(nx*ny),
      x    u10m(nx*ny),       v10m(nx*ny),
      x  accprl(nx*ny),     accprc(nx*ny),
      x  ntotal(nx*ny)
 
-      INTEGER LUNARC
+      INTEGER(KIND=jpim) LUNARC
 
       TYPE(gribkey)  :: key
       TYPE(geometry) :: geo
@@ -43,7 +44,7 @@ C-----------------------------------------------------------------------
 C
 C    0.3  LOCAL DECLARATIONS
 C
-      INTEGER IERR
+      INTEGER(KIND=jpim) IERR
 C
 C-----------------------------------------------------------------------
 C

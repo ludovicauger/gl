@@ -8,7 +8,7 @@ SUBROUTINE hl2ald(infile,outfile)
 
  ! Modules
 
- USE parkind1,  ONLY : jprb
+ USE glkind, ONLY: jpim,jprb
  USE types,     ONLY : geometry,gribkey,levels
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
@@ -32,7 +32,7 @@ SUBROUTINE hl2ald(infile,outfile)
 
  ! Local
 
- INTEGER :: ii,j,jj,iret,                  &
+ INTEGER(KIND=jpim) :: ii,j,jj,iret,                  &
             lunit,faunit,                  &
             nreadkey,nsurfkey,             &
             knrec,ntyp,                    &
@@ -43,15 +43,13 @@ SUBROUTINE hl2ald(infile,outfile)
             ps_pos
 
 
- REAL,    ALLOCATABLE :: uout(:,:),vout(:,:),                    &
+ REAL(KIND=jprb),    ALLOCATABLE :: uout(:,:),vout(:,:),                    &
                           allfld(:,:,:),                         &
                          fracfld(:,:,:),                         &
                          surffld(:,:,:),                         &
                          fullfld(:,:),                           &
                          wfrsum(:,:),climoro(:,:)
  
- REAL(KIND=jprb), ALLOCATABLE :: gptmp(:,:)
-
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
  LOGICAL :: read_external_surface = .FALSE.,                     &
@@ -144,8 +142,7 @@ SUBROUTINE hl2ald(infile,outfile)
 
  ! Allocate fields
  ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey),            & 
-          fullfld(ingeo%nlon, ingeo%nlat),                     &
-           gptmp(outgeo%nlon,outgeo%nlat))
+          fullfld(ingeo%nlon, ingeo%nlat))
 
 
   allfld = 0.
@@ -570,7 +567,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 000
  surfkey%ttt = 105
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos) * rd1 * gconv)
+ allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos) * rd1 * gconv)
  IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
 
  !
@@ -587,7 +584,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 999
  surfkey%ttt = 105
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv)
+ allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv)
  IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
 
  ! Snow
@@ -690,8 +687,8 @@ SUBROUTINE hl2ald(infile,outfile)
        ! Partition between cloud ice and water
        DO jj=1,intpgeo%nlat
        DO ii=1,intpgeo%nlon
-          tt_ind = MAX(1, 1 + INT((ht273 - allfld(ii,jj,tt_pos))/dttabl))
-          tt_ind = MIN(tt_ind,1750)
+          tt_ind = MAX(1_JPIM, 1 + INT((ht273 - allfld(ii,jj,tt_pos))/dttabl))
+          tt_ind = MIN(tt_ind,1750_JPIM)
           allfld(ii,jj,ci_pos) = allfld(ii,jj,cw_pos) *        prbice(tt_ind)
           allfld(ii,jj,cw_pos) = allfld(ii,jj,cw_pos) * ( 1. - prbice(tt_ind))
        ENDDO
@@ -711,13 +708,11 @@ SUBROUTINE hl2ald(infile,outfile)
 
     IF (readkey(j)%nnn == 1) CYCLE
 
-    gptmp = allfld(:,:,j)
     CALL ETIBIHIE(outgeo%nlon,outgeo%nlat, &
          1,outgeo%nlon-outgeo%nlon_e,      &
          outgeo%nlat-outgeo%nlat_e,1,      &
-         outgeo%nlon,gptmp,                &
+         outgeo%nlon,allfld(:,:,j),        &
          .TRUE.,.TRUE.,0)
-    allfld(:,:,j) = gptmp 
 
     IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
 
@@ -742,7 +737,7 @@ SUBROUTINE hl2ald(infile,outfile)
                    allfld(:,:,1:nreadkey))
 
  ! Clear memory
- DEALLOCATE(allfld,climoro,ltmp,gptmp)
+ DEALLOCATE(allfld,climoro,ltmp)
 
  RETURN
 

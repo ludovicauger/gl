@@ -7,17 +7,18 @@
      X                  PSPREL,FI500,LPRINT,IPRINT,JPRINT,LUNPRN,
      X                  INTPM)
 C
+      USE glkind, ONLY: jpim,jprb
       USE CONSTANTS, ONLY : gravit,rair,cpair,epsilo
       USE INTEGRATION
 
       IMPLICIT NONE
 C
-      INTEGER KDIM1,NLON,NLAT,NSCA
+      INTEGER(KIND=jpim) KDIM1,NLON,NLAT,NSCA
       CHARACTER*1 ARAKAWA
-      REAL REFPRE
+      REAL(KIND=jprb) REFPRE
       LOGICAL LPSMOD
-      INTEGER NLEVEC
-      REAL    AFEC(NLEVEC),BFEC(NLEVEC),
+      INTEGER(KIND=jpim) NLEVEC
+      REAL(KIND=jprb)    AFEC(NLEVEC),BFEC(NLEVEC),
      X         FISEC(KDIM1),
      X          PSEC(KDIM1),
      X           TEC(KDIM1,NLEVEC),
@@ -25,9 +26,9 @@ C
      X           VEC(KDIM1,NLEVEC),
      X           QEC(KDIM1,NLEVEC),
      X          SCAEC(KDIM1,NLEVEC,NSCA)
-      INTEGER NLEV,
+      INTEGER(KIND=jpim) NLEV,
      X        INTPM(NSCA)
-      REAL    AF(NLEV),BF(NLEV),
+      REAL(KIND=jprb)    AF(NLEV),BF(NLEV),
      X         FIS(KDIM1),
      X          PS(KDIM1),
      X           T(KDIM1,NLEV),
@@ -38,17 +39,17 @@ C
      X      PSPREL(KDIM1),
      X       FI500(KDIM1)
       LOGICAL LPRINT
-      INTEGER IPRINT,JPRINT,LUNPRN
+      INTEGER(KIND=jpim) IPRINT,JPRINT,LUNPRN
 C
 C-----------------------------------------------------------------------
 C
 C*  WORK SPACE
 
 C
-      INTEGER JPHOR,JSCA
+      INTEGER(KIND=jpim) JPHOR,JSCA
       PARAMETER (JPHOR=1000)
 C
-      REAL, ALLOCATABLE ::
+      REAL(KIND=jprb), ALLOCATABLE ::
      X       ETAEC(:),   AHEC(:),   BHEC(:),
      X       ETA(:),       AH(:),       BH(:),
      X       PSU(:),    PSV(:),
@@ -66,19 +67,19 @@ C
      X         PEH(:,:),  PEHL(:,:),
      X          RH(:,:),      FI(:,:)
 C
-      INTEGER,ALLOCATABLE :: JBLTXX(:)
+      INTEGER(KIND=jpim),ALLOCATABLE :: JBLTXX(:)
 C
 C     USE DOUBLE PRECISION IN CASE OF 32 BITS ONLY
 C
       DOUBLE PRECISION ZSUMP,ZSUMT,ZSUMPP,ZSUMTP,ZB,ZC,ZLPSLS
 C
-      INTEGER JLEV,JBLTEC,JPSCEC,JBLT,NHOR,JHOR,JHORP,JX,JY,
+      INTEGER(KIND=jpim) JLEV,JBLTEC,JPSCEC,JBLT,NHOR,JHOR,JHORP,JX,JY,
      X        JL1,NOVBLT,JSBLT,JBLTX,JLEVEC,JSTART,JSTOP,JSUB,
      X        IERR,JLEN
-      REAL QSAT,ETAPBL,ETAPSC,EPSM1I,W1,W2,ZTV
-      REAL    ZMDI
+      REAL(KIND=jprb) QSAT,ETAPBL,ETAPSC,EPSM1I,W1,W2,ZTV
+      REAL(KIND=jprb)    ZMDI
 
-      real ztvsec,ztvs,zps,zp
+      real(kind=jprb) ztvsec,ztvs,zps,zp
 
 
 C
@@ -204,8 +205,8 @@ C
        AH(NLEV+1) = 0.
        BH(NLEV+1) = 1.
        DO 130 JLEV=NLEV,1,-1
-      AH(JLEV) = MAX(2.*AF(JLEV) - AH(JLEV+1), 0.)
-  130 BH(JLEV) = MAX(2.*BF(JLEV) - BH(JLEV+1), 0.)
+      AH(JLEV) = MAX(2.*AF(JLEV) - AH(JLEV+1), 0.0_JPRB)
+  130 BH(JLEV) = MAX(2.*BF(JLEV) - BH(JLEV+1), 0.0_JPRB)
 C
 C-----------------------------------------------------------------------
 C
@@ -324,7 +325,7 @@ c
         end if
       end do
 c
-      do jlev=nlevec-1,max(jpscec-1,1),-1
+      do jlev=nlevec-1,max(jpscec-1_jpim,1_jpim),-1
         do jhor= jstart,jstop
           if( fis(jhor).le.fiec(jhor-jsub,jlev) .and.
      x        fis(jhor).gt.fiec(jhor-jsub,jlev+1)     ) then
@@ -512,9 +513,10 @@ C
       DO 330 JLEV=1,NLEVEC
       DO 330 JHOR=JSTART,JSTOP
       RHEC(JHOR-JSUB,JLEV)=1.0E-05
-      QSAT = EPSILO*ESAT(MAX(TEC(JHOR,JLEV),100.))/PEC(JHOR-JSUB,JLEV)
+      QSAT = EPSILO*ESAT(MAX(TEC(JHOR,JLEV),100.0_JPRB))/
+     X       PEC(JHOR-JSUB,JLEV)
       IF (QSAT.GT.1.0E-05) RHEC(JHOR-JSUB,JLEV)=
-     =    MAX(MIN(QEC(JHOR,JLEV)/QSAT,1.),RHEC(JHOR-JSUB,JLEV))
+     = MAX(MIN(QEC(JHOR,JLEV)/QSAT,1._JPRB),RHEC(JHOR-JSUB,JLEV))
   330 CONTINUE
 C
 C***********************************************************************
@@ -546,7 +548,7 @@ C***********************************************************************
 C*       5. INTERPOLATE IN BOUNDARY LAYER WITH ETA
 C*          AS VERTICAL COORDINATE
 C
-      JSBLT = MAX(1,JBLT-NOVBLT)
+      JSBLT = MAX(1_JPIM,JBLT-NOVBLT)
       DO 590 JLEV=JSBLT,NLEV
 C
       IF( ETA(JLEV).LE.ETAEC(1) ) THEN

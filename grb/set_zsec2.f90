@@ -1,5 +1,6 @@
 SUBROUTINE set_zsec2(geo)
 
+  USE glkind, ONLY: jpim,jprb
   USE types
   USE sections
   USE griblist
@@ -10,7 +11,7 @@ SUBROUTINE set_zsec2(geo)
 
   ! Local
 
-  INTEGER :: i
+  INTEGER(KIND=jpim) :: i
 
   !------------------------------------------------
 

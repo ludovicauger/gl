@@ -12,10 +12,11 @@ c
 C<A NAME="header"> 
       SUBROUTINE PMSLCOM(PS,FIS,T,TS,PSL,NLON,NLAT,NLEV)
 C
+      USE glkind, ONLY: jpim,jprb
       IMPLICIT NONE
 C
-      INTEGER NLON,NLAT,NLEV
-      REAL PS(NLON*NLAT),FIS(NLON*NLAT),
+      INTEGER(KIND=jpim) NLON,NLAT,NLEV
+      REAL(KIND=jprb) PS(NLON*NLAT),FIS(NLON*NLAT),
      X      T(NLON*NLAT,NLEV),
      X     TS(NLON*NLAT),
      X     PSL(NLON*NLAT)
@@ -23,8 +24,8 @@ C
 C-----------------------------------------------------------------------
 C
 C
-      REAL TLAPSE,TSTAR,ALFA,TZERO,ARG,RAIR,GRAVIT
-      INTEGER KHOR,NHOR
+      REAL(KIND=jprb) TLAPSE,TSTAR,ALFA,TZERO,ARG,RAIR,GRAVIT
+      INTEGER(KIND=jpim) KHOR,NHOR
 C
 C-----------------------------------------------------------------------
 C

@@ -6,6 +6,7 @@ SUBROUTINE ll(infile,klun)
  ! Ulf Andrae, SMHI, 2006
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE namelist_control, ONLY : printlev
 
@@ -13,16 +14,16 @@ SUBROUTINE ll(infile,klun)
 
  ! Input
  CHARACTER(LEN=*), INTENT(IN   ):: infile
- INTEGER,          INTENT(INOUT) :: klun
+ INTEGER(KIND=jpim),          INTENT(INOUT) :: klun
 
  ! Local
 
- INTEGER :: iret,knrec          ! number of records in LFI file
+ INTEGER(KIND=jpim) :: iret,knrec          ! number of records in LFI file
 
  TYPE(geometry) :: geo
  TYPE(gribkey)  :: key
 
- REAL, ALLOCATABLE :: fld(:,:)
+ REAL(KIND=jprb), ALLOCATABLE :: fld(:,:)
 
 
  !---------------------------------------------------------------

@@ -14,6 +14,7 @@ PROGRAM gl
  ! Ulf Andrae, 2004-2006, SMHI
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE griblist
  USE namelist_control
@@ -30,7 +31,7 @@ PROGRAM gl
  ! External 
  !
 
- INTEGER :: iargc
+ INTEGER(KIND=jpim) :: iargc
 
  !
  ! Local
@@ -41,15 +42,15 @@ PROGRAM gl
                         arg    = ' '
  CHARACTER(LEN= 10) ::  action = 'DEFAULT'
 
- INTEGER, PARAMETER :: nunit = 09
- INTEGER, PARAMETER :: npar  = 1
+ INTEGER(KIND=jpim), PARAMETER :: nunit = 09
+ INTEGER(KIND=jpim), PARAMETER :: npar  = 1
 
- INTEGER :: i,j,k,kk,iret,              &
+ INTEGER(KIND=jpim) :: i,j,k,kk,iret,              &
             numarg,ierr,                &
             lunit = 30,			&
             ounit = 31
 
- REAL,    ALLOCATABLE :: infld(:,:),outfld(:,:)
+ REAL(KIND=jprb),    ALLOCATABLE :: infld(:,:),outfld(:,:)
 
  LOGICAL :: found_namelist = .false.,   &
             found_file     = .false.

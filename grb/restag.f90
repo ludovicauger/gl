@@ -7,18 +7,19 @@ SUBROUTINE restag(f,nlon,nlat,s_stag,t_stag,par)
  ! Ulf Andrae, SMHI, 2005
  !
 
+ USE glkind, ONLY: jpim,jprb
  IMPLICIT NONE
 
  ! Input
- INTEGER         , INTENT(IN   ) :: nlon,nlat,par
- REAL            , INTENT(INOUT) :: f(nlon,nlat)
+ INTEGER(KIND=jpim)         , INTENT(IN   ) :: nlon,nlat,par
+ REAL(KIND=jprb)            , INTENT(INOUT) :: f(nlon,nlat)
  CHARACTER(LEN=1), INTENT(IN   ) :: s_stag,t_stag
 
  ! Local
 
- INTEGER :: i,j
+ INTEGER(KIND=jpim) :: i,j
 
- REAL :: wrk(nlon,nlat)
+ REAL(KIND=jprb) :: wrk(nlon,nlat)
 
  ! -----------------------------------
 

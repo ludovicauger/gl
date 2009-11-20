@@ -1,18 +1,19 @@
 SUBROUTINE zint(nlon,nlat,nlev,zw,zi,nz,xin,xout)
 
+ USE glkind, ONLY: jpim,jprb
  IMPLICIT NONE
 
- INTEGER, INTENT( IN) :: nlon,nlat,nlev,nz,    &
+ INTEGER(KIND=jpim), INTENT( IN) :: nlon,nlat,nlev,nz,    &
                           zi(nlon,nlat,nz)
- REAL,    INTENT( IN) ::  zw(nlon,nlat,nz),    &
+ REAL(KIND=jprb),    INTENT( IN) ::  zw(nlon,nlat,nz),    &
                          xin(nlon,nlat,nlev)
 
- REAL,    INTENT(OUT) :: xout(nlon,nlat,nz)
+ REAL(KIND=jprb),    INTENT(OUT) :: xout(nlon,nlat,nz)
 
  ! Local
 
- INTEGER :: i,j,k,l
- REAL    :: w
+ INTEGER(KIND=jpim) :: i,j,k,l
+ REAL(KIND=jprb)    :: w
 
  !-------------------------------------------------
 

@@ -1,4 +1,4 @@
-subroutine spec2real3D(kx,ky,ksp,truncx,truncy,ispecini,ispecfin,p2d,p1d)
+subroutine spec2real(kind=jprb)3D(kx,ky,ksp,truncx,truncy,ispecini,ispecfin,p2d,p1d)
 
 !   Purpose: does an Aladin spectral-to-gridpoint transform
 !           This routine is a simple wrapper for the TAL Arpege/IFS
@@ -17,6 +17,7 @@ subroutine spec2real3D(kx,ky,ksp,truncx,truncy,ispecini,ispecfin,p2d,p1d)
 !           We set up one single transform configuration on one processor.
 !           Routine etrans_inq provides the allocation information for gridpoint
 !         and spectral arrays.
+!           Some spectral array reordering is necessary because glkind, only: jpim,jprb
 !           Some spectral array reordering is necessary because the TAL internal
 !         order is not the one use din Aladin files. We use the Aladin file
 !         index arrays here, but we could also get the information from
@@ -38,7 +39,7 @@ subroutine spec2real3D(kx,ky,ksp,truncx,truncy,ispecini,ispecfin,p2d,p1d)
 !   Remarks:
 !         In the Aladin spectral ordering, m is the zonal (i.e. x) wavenumber,
 !       n is the meridian (i.e. y) wavenumber. Spectral values are grouped
-!       per blocks of 4 real values, (cn,sn,cm,sm) where cx/sx are
+!       per blocks of 4 real(kind=jprb) values, (cn,sn,cm,sm) where cx/sx are
 !       respectively the cosine and sine coeffs in the FFT.
 !         The truncation of m for each n is defined internally to the transform
 !       by subroutine ELLIPS (that provides an isotropic spectral resolution)
@@ -49,16 +50,16 @@ subroutine spec2real3D(kx,ky,ksp,truncx,truncy,ispecini,ispecfin,p2d,p1d)
 !       p2d(1:kx-extx,1:ky-exty)
 
 
-use parkind1, only : jpim,jprb
+use glkind, only: jpim,jprb
 use yomhook, only : lhook
 
 implicit none
-integer, intent(in) :: ksp,kx,ky,truncx,truncy
-real, intent(inout) :: p1d(ksp)
-real, intent(out) :: p2d(kx,ky)
-integer dimx,dimy
-integer ispecini(0:truncy),ispecfin(0:truncy)
-integer nspec,ngptot,jj,ii,jn,jm
+integer(kind=jpim), intent(in) :: ksp,kx,ky,truncx,truncy
+real(kind=jprb), intent(inout) :: p1d(ksp)
+real(kind=jprb), intent(out) :: p2d(kx,ky)
+integer(kind=jpim) dimx,dimy
+integer(kind=jpim) ispecini(0:truncy),ispecfin(0:truncy)
+integer(kind=jpim) nspec,ngptot,jj,ii,jn,jm
 integer(kind=jpim),allocatable :: kloen(:)
 real(kind=jprb),allocatable :: zspbuf(:,:),zgpbuf(:,:,:)
 integer(kind=jpim),allocatable :: kesm0(:)  ! optional
@@ -85,8 +86,8 @@ print*,'nspec=',nspec,'     ngptot=',ngptot
 if(allocated(zspbuf)) deallocate(zspbuf) ; allocate(zspbuf(1,nspec))
 if(nspec>ksp) call abor1('esperee error: too small input spectral array')
 
-! reorder Aladin :  file ordering = coeffs per blocks of m, 4 reals per coeff
-!           Aladin array ordering = coeffs per blocks of n, 4 reals per coeff
+! reorder Aladin :  file ordering = coeffs per blocks of m, 4 real(kind=jprb)s per coeff
+!           Aladin array ordering = coeffs per blocks of n, 4 real(kind=jprb)s per coeff
 zspbuf(1,1:nspec)=p1d(1:nspec)
 ii=1
 do jm=0,truncx*4+4,4

@@ -18,6 +18,11 @@ SUBROUTINE GPPREH(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PRESH)
 !                              KFLEV     : vert. dimensioning
 !                              PRESH(KPROMA,0:KFLEV) - HALF LEVEL PRESSURE
 !                              PVAH(KFLEV),PVBH(KFLEV)- vertical coordinate
+!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  NONE.use glkind, only: jpim,jprb
 !        Implicit arguments :  NONE.
 !        --------------------
 
@@ -46,14 +51,14 @@ SUBROUTINE GPPREH(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PRESH)
 
 IMPLICIT NONE
 
-INTEGER,INTENT(IN)    :: KPROMA 
-INTEGER,INTENT(IN)    :: KFLEV 
-INTEGER,INTENT(IN)    :: KSTART 
-INTEGER,INTENT(IN)    :: KPROF 
-REAL   ,INTENT(IN)    :: PVAH(0:KFLEV) 
-REAL   ,INTENT(IN)    :: PVBH(0:KFLEV) 
-REAL   ,INTENT(INOUT) :: PRESH(KPROMA,0:KFLEV) 
-INTEGER :: JLEV, JLON
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=jpim),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=jpim),INTENT(IN)    :: KSTART 
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROF 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PVAH(0:KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PVBH(0:KFLEV) 
+REAL(KIND=jprb)   ,INTENT(INOUT) :: PRESH(KPROMA,0:KFLEV) 
+INTEGER(KIND=jpim) :: JLEV, JLON
 
 !     ------------------------------------------------------------------
 

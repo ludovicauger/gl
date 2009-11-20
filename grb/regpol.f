@@ -18,26 +18,27 @@ C
 
 C     Modules
 
+      use glkind, only: jpim,jprb
       use constants, only : rearth,radi
 
       implicit none
 
 C     Input
 
-      integer, intent(in   ) ::  nx,ny
+      integer(kind=jpim), intent(in   ) ::  nx,ny
 
-      real,    intent(in   ) :: lonm ,latm ,
+      real(kind=jprb),    intent(in   ) :: lonm ,latm ,
      +                       lono,lato,dsm
-      real,    intent(inout) :: lon(nx,ny),lat(nx,ny),
+      real(kind=jprb),    intent(inout) :: lon(nx,ny),lat(nx,ny),
      +                            x(nx,ny),  y(nx,ny)
 
       logical lfindll,lindex
 
 C     Local
 
-      integer i,j
+      integer(kind=jpim) i,j
 
-      real sinlat1,
+      real(kind=jprb) sinlat1,
      +     sinlatm1,
      +     sinlato1,
      +     sinlswlm,coslswlm,
@@ -88,8 +89,8 @@ C        Find lat,lon as function of gridpoint
          wrk = 1/(rearth * sinlatm1)**2 * r2
 
          c_angle = dyp/sqrt(r2)
-         c_angle = MAX(c_angle,-1.0)
-         c_angle = MIN(c_angle,1.0)
+         c_angle = MAX(c_angle,-1.0_JPRB)
+         c_angle = MIN(c_angle,1.0_JPRB)
  
          if ( dxp > 0 ) then
             lon(i,j) = lonm + acos(c_angle)/radi

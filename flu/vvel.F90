@@ -30,6 +30,7 @@ subroutine vvel(&
 !
 ! -----
 
+use glkind, only: jpim,jprb
 use mod_aux, only: lrubc, lvercor, ndgl, nflevg
 
 implicit none
@@ -38,40 +39,40 @@ implicit none
 ! I/O arguments
 ! -----
 
-real, intent(in)  :: pvbh  (0:nflevg)
-real, intent(in)  :: pvdelb(  nflevg)
+real(kind=jprb), intent(in)  :: pvbh  (0:nflevg)
+real(kind=jprb), intent(in)  :: pvdelb(  nflevg)
 
-real, intent(in)  :: pim_s(ndgl)
+real(kind=jprb), intent(in)  :: pim_s(ndgl)
 
-real, intent(in)  :: pv    (ndgl,   nflevg)
-real, intent(in)  :: pvm   (ndgl,   nflevg)
-real, intent(in)  :: pdelp (ndgl,   nflevg)
-real, intent(in)  :: prdelp(ndgl,   nflevg)
-real, intent(in)  :: plnpr (ndgl,   nflevg)
-real, intent(in)  :: palph (ndgl,   nflevg)
-real, intent(in)  :: prtgr (ndgl,   nflevg)
-real, intent(in)  :: prpref(ndgl,   nflevg)
+real(kind=jprb), intent(in)  :: pv    (ndgl,   nflevg)
+real(kind=jprb), intent(in)  :: pvm   (ndgl,   nflevg)
+real(kind=jprb), intent(in)  :: pdelp (ndgl,   nflevg)
+real(kind=jprb), intent(in)  :: prdelp(ndgl,   nflevg)
+real(kind=jprb), intent(in)  :: plnpr (ndgl,   nflevg)
+real(kind=jprb), intent(in)  :: palph (ndgl,   nflevg)
+real(kind=jprb), intent(in)  :: prtgr (ndgl,   nflevg)
+real(kind=jprb), intent(in)  :: prpref(ndgl,   nflevg)
 
-real, intent(out) :: pvvel (ndgl,   nflevg)
+real(kind=jprb), intent(out) :: pvvel (ndgl,   nflevg)
 
 ! -----
 ! local arrays
 ! -----
 
-real :: zevt  (ndgl)
-real :: zpil_s(ndgl)
+real(kind=jprb) :: zevt  (ndgl)
+real(kind=jprb) :: zpil_s(ndgl)
 
-real :: zu       (ndgl,   nflevg)
-real :: zvcrssaf (ndgl,   nflevg)
-real :: zvcrssah (ndgl, 0:nflevg)
-real :: zvcasrsf (ndgl,   nflevg)
-real :: zvcasrsh (ndgl, 0:nflevg)
-real :: zvcrssafl(ndgl,   nflevg)
-real :: zvcrssafm(ndgl,   nflevg)
-real :: zevel    (ndgl, 0:nflevg)
-real :: zsdiv    (ndgl, 0:nflevg)
-real :: zsdvbc   (ndgl, 0:nflevg)
-real :: zdivdp   (ndgl,   nflevg)
+real(kind=jprb) :: zu       (ndgl,   nflevg)
+real(kind=jprb) :: zvcrssaf (ndgl,   nflevg)
+real(kind=jprb) :: zvcrssah (ndgl, 0:nflevg)
+real(kind=jprb) :: zvcasrsf (ndgl,   nflevg)
+real(kind=jprb) :: zvcasrsh (ndgl, 0:nflevg)
+real(kind=jprb) :: zvcrssafl(ndgl,   nflevg)
+real(kind=jprb) :: zvcrssafm(ndgl,   nflevg)
+real(kind=jprb) :: zevel    (ndgl, 0:nflevg)
+real(kind=jprb) :: zsdiv    (ndgl, 0:nflevg)
+real(kind=jprb) :: zsdvbc   (ndgl, 0:nflevg)
+real(kind=jprb) :: zdivdp   (ndgl,   nflevg)
 
 ! =====
 

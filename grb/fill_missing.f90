@@ -2,6 +2,7 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
                         mask1,mask2,fld,  &
                         fill_all)
 
+ USE glkind, ONLY: jpim,jprb
  IMPLICIT NONE
 
  ! 
@@ -18,16 +19,16 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
 
  ! Input 
 
- INTEGER, INTENT(IN ) :: nlon,nlat,mr
+ INTEGER(KIND=jpim), INTENT(IN ) :: nlon,nlat,mr
  LOGICAL, INTENT(IN ) :: mask1(nlon,nlat),mask2(nlon,nlat)
- REAL,    INTENT(OUT) :: fld(nlon,nlat)
+ REAL(KIND=jprb),    INTENT(OUT) :: fld(nlon,nlat)
  LOGICAL, INTENT(IN ) :: fill_all
 
  ! Local
 
- INTEGER :: i,j,k,l,ii,jj,lmr
+ INTEGER(KIND=jpim) :: i,j,k,l,ii,jj,lmr
 
- REAL    :: tf,tw,w
+ REAL(KIND=jprb)    :: tf,tw,w
 
  LOGICAL :: found_none
 

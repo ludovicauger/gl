@@ -9,6 +9,7 @@ C<A NAME="header">
       SUBROUTINE REGROT(PXREG,PYREG,PXROT,PYROT,KXDIM,KYDIM,KX,KY,
      +                  PXCEN,PYCEN,KCALL)
 C
+      USE glkind, ONLY: jpim,jprb
       IMPLICIT NONE
 C
 C-----------------------------------------------------------------------
@@ -35,16 +36,16 @@ C*    J.E. HAUGEN   HIRLAM   JUNE -92
 C
 C-----------------------------------------------------------------------
 C
-      INTEGER KXDIM,KYDIM,KX,KY,KCALL
-      REAL PXREG(KXDIM,KYDIM),PYREG(KXDIM,KYDIM),
+      INTEGER(KIND=jpim) KXDIM,KYDIM,KX,KY,KCALL
+      REAL(KIND=jprb) PXREG(KXDIM,KYDIM),PYREG(KXDIM,KYDIM),
      +     PXROT(KXDIM,KYDIM),PYROT(KXDIM,KYDIM),
      +     PXCEN,PYCEN
 C
 C-----------------------------------------------------------------------
 C
-      REAL PI,ZRAD,ZSYCEN,ZCYCEN,ZXMXC,ZSXMXC,ZCXMXC,ZSYREG,ZCYREG,
-     X     ZSYROT,ZCYROT,ZCXROT,ZSXROT,ZRADI
-      INTEGER JY,JX
+      REAL(KIND=jprb) PI,ZRAD,ZSYCEN,ZCYCEN,ZXMXC,ZSXMXC,ZCXMXC,ZSYREG,
+     X     ZCYREG,ZSYROT,ZCYROT,ZCXROT,ZSXROT,ZRADI
+      INTEGER(KIND=jpim) JY,JX
 C
 C-----------------------------------------------------------------------
 C
@@ -65,16 +66,16 @@ C
       ZSYREG = SIN(ZRAD*PYREG(JX,JY))
       ZCYREG = COS(ZRAD*PYREG(JX,JY))
       ZSYROT = ZCYCEN*ZSYREG - ZSYCEN*ZCYREG*ZCXMXC
-      ZSYROT = MAX(ZSYROT,-1.0)
-      ZSYROT = MIN(ZSYROT,+1.0)
+      ZSYROT = MAX(ZSYROT,-1.0_JPRB)
+      ZSYROT = MIN(ZSYROT,+1.0_JPRB)
 C
       PYROT(JX,JY) = ASIN(ZSYROT)*ZRADI
 C
       ZCYROT = COS(PYROT(JX,JY)*ZRAD)
       ZCXROT = (ZCYCEN*ZCYREG*ZCXMXC +
      +          ZSYCEN*ZSYREG)/ZCYROT
-      ZCXROT = MAX(ZCXROT,-1.0)
-      ZCXROT = MIN(ZCXROT,+1.0)
+      ZCXROT = MAX(ZCXROT,-1.0_JPRB)
+      ZCXROT = MIN(ZCXROT,+1.0_JPRB)
       ZSXROT = ZCYREG*ZSXMXC/ZCYROT
 C
       PXROT(JX,JY) = ACOS(ZCXROT)*ZRADI
@@ -94,16 +95,16 @@ C
       ZSYROT = SIN(ZRAD*PYROT(JX,JY))
       ZCYROT = COS(ZRAD*PYROT(JX,JY))
       ZSYREG = ZCYCEN*ZSYROT + ZSYCEN*ZCYROT*ZCXROT
-      ZSYREG = MAX(ZSYREG,-1.0)
-      ZSYREG = MIN(ZSYREG,+1.0)
+      ZSYREG = MAX(ZSYREG,-1.0_JPRB)
+      ZSYREG = MIN(ZSYREG,+1.0_JPRB)
 C
       PYREG(JX,JY) = ASIN(ZSYREG)*ZRADI
 C
       ZCYREG = COS(PYREG(JX,JY)*ZRAD)
       ZCXMXC = (ZCYCEN*ZCYROT*ZCXROT -
      +          ZSYCEN*ZSYROT)/ZCYREG
-      ZCXMXC = MAX(ZCXMXC,-1.0)
-      ZCXMXC = MIN(ZCXMXC,+1.0)
+      ZCXMXC = MAX(ZCXMXC,-1.0_JPRB)
+      ZCXMXC = MIN(ZCXMXC,+1.0_JPRB)
       ZSXMXC = ZCYROT*ZSXROT/ZCYREG
       ZXMXC  = ACOS(ZCXMXC)*ZRADI
       IF (ZSXMXC.LT.0.0) ZXMXC = -ZXMXC

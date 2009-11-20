@@ -14,13 +14,13 @@ c Created from phys.apl, HIRLAM version 2.5.8, by Gerard Cats
 c
 C<A NAME="header">
 C
-      real zc5p,zc6e,zfracp,pp,pecor
+      real(kind=jprb) zc5p,zc6e,zfracp,pp,pecor
 c-------------------------------------------------------------------
       parameter (
-     +    zc5p=10000.
-     +   ,zc6e=0.378
+     +    zc5p=10000._JPRB
+     +   ,zc6e=0.378_JPRB
      +)
-      real esatw,desdtw,esati,desdti,esat,desdt,tt
+      real(kind=jprb) esatw,desdtw,esati,desdti,esat,desdt,tt
 c
       esat(tt)=estab(nint(xndegr*tt))
 c     desdt(tt)=destab(nint(xndegr*tt))

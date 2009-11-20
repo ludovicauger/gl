@@ -1,5 +1,6 @@
 MODULE namelist_control
 
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE griblist, ONLY : maxkey
 
@@ -7,51 +8,51 @@ MODULE namelist_control
 
  SAVE
 
- INTEGER, PARAMETER :: maxxkey    = 10   ! Maximum number of levels to be read from namelist
- INTEGER, PARAMETER :: maxl       = 200  ! Maximum number of levels to be read from namelist
- INTEGER, PARAMETER :: maxp       = 1000 ! Maximum number of points to be read from namelist
- INTEGER, PARAMETER :: max_atmkey = 15   ! Maximum number of extra fields in the
+ INTEGER(KIND=jpim), PARAMETER :: maxxkey    = 10   ! Maximum number of levels to be read from namelist
+ INTEGER(KIND=jpim), PARAMETER :: maxl       = 200  ! Maximum number of levels to be read from namelist
+ INTEGER(KIND=jpim), PARAMETER :: maxp       = 1000 ! Maximum number of points to be read from namelist
+ INTEGER(KIND=jpim), PARAMETER :: max_atmkey = 15   ! Maximum number of extra fields in the
                                          ! atmosphere
 
  ! Namelist
- INTEGER :: order                          ! Interpolation order, 0 is nearest ,1 is bilinear
- INTEGER :: vint_z_order                   ! Vertical interpolation to z levels
+ INTEGER(KIND=jpim) :: order                          ! Interpolation order, 0 is nearest ,1 is bilinear
+ INTEGER(KIND=jpim) :: vint_z_order                   ! Vertical interpolation to z levels
                                            ! 0 is nearest, 1 is bilinear
- INTEGER :: printlev                       ! Print level 0,1,2
- INTEGER :: istart,istop,jstart,jstop      ! Start and end points of sub area
+ INTEGER(KIND=jpim) :: printlev                       ! Print level 0,1,2
+ INTEGER(KIND=jpim) :: istart,istop,jstart,jstop      ! Start and end points of sub area
 
- INTEGER :: mars_oro_param(3)              ! GRIB (PAR,TYPE,LEV) parameters used for 
+ INTEGER(KIND=jpim) :: mars_oro_param(3)              ! GRIB (PAR,TYPE,LEV) parameters used for 
                                            ! IFS orography extracted from MARS
 
  ! LFI files does not (yet) contain start time of forecast
  !
  LOGICAL :: lffmin       = .FALSE.         ! Time unit in minutes 
- INTEGER :: lfiyy                          ! lfi year
- INTEGER :: lfimm                          ! lfi month
- INTEGER :: lfidd                          ! lfi day
- INTEGER :: lfihh                          ! lfi hour
- INTEGER :: lfimn                          ! lfi minute
- INTEGER :: lfill                          ! lfi forecast length in hours
- INTEGER :: ffmin                          ! lfi forecast length in minutes used if lffmin = .TRUE.
+ INTEGER(KIND=jpim) :: lfiyy                          ! lfi year
+ INTEGER(KIND=jpim) :: lfimm                          ! lfi month
+ INTEGER(KIND=jpim) :: lfidd                          ! lfi day
+ INTEGER(KIND=jpim) :: lfihh                          ! lfi hour
+ INTEGER(KIND=jpim) :: lfimn                          ! lfi minute
+ INTEGER(KIND=jpim) :: lfill                          ! lfi forecast length in hours
+ INTEGER(KIND=jpim) :: ffmin                          ! lfi forecast length in minutes used if lffmin = .TRUE.
 
- REAL    :: afull(maxl),bfull(maxl),    &
+ REAL(KIND=jprb)    :: afull(maxl),bfull(maxl),    &
             ahalf(maxl),bhalf(maxl),    &
             gplat(maxp),gplon(maxp),    &
             polster_projlat
 
- REAL    :: rvalue                         ! Percentile value for SAL verification
- REAL    :: thres_scale                    ! Thereshold scaling number for SAL verification
+ REAL(KIND=jprb)    :: rvalue                         ! Percentile value for SAL verification
+ REAL(KIND=jprb)    :: thres_scale                    ! Thereshold scaling number for SAL verification
                                            ! thresh_scale>0, 
                                            ! threshold=("rvalue" percentile of maxval)/thresh_scale
                                            ! thresh_scale<=0, 
                                            ! threshold=abs(thresh_scale) 
 
- INTEGER :: imisval                        ! Missing value number for bitmap (en)coding
- REAL    :: rmisval                        ! Missing value number for bitmap (en)coding
- REAL    :: misval                         ! Missing value number for SAL verification
- INTEGER :: salff                          ! Forecast length for SAL verification, 
+ INTEGER(KIND=jpim) :: imisval                        ! Missing value number for bitmap (en)coding
+ REAL(KIND=jprb)    :: rmisval                        ! Missing value number for bitmap (en)coding
+ REAL(KIND=jprb)    :: misval                         ! Missing value number for SAL verification
+ INTEGER(KIND=jpim) :: salff                          ! Forecast length for SAL verification, 
                                            ! if GRIB file does not contain proper information. 
- INTEGER :: salmaxobj                      ! Maximum objects for SAL
+ INTEGER(KIND=jpim) :: salmaxobj                      ! Maximum objects for SAL
  LOGICAL :: lmisval                        ! Use misval as missing value for basic 
                                            ! xtool operators 
                                            ! (statistics is not calculated in misval points)
@@ -266,7 +267,7 @@ MODULE namelist_control
   CHARACTER(LEN=*), INTENT(INOUT) :: s
 
   ! Output
-  INTEGER :: i,j
+  INTEGER(KIND=jpim) :: i,j
   CHARACTER(LEN=26) :: lc='abcdefghijklmnopqrstuvwxyz'
   CHARACTER(LEN=26) :: uc='ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 

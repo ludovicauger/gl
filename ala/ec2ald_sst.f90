@@ -9,6 +9,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  ! Modules
 
+ USE glkind, ONLY: jpim,jprb
  USE types,     ONLY : geometry,gribkey
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,                      &
                        soft_check_key,print_geo,print_gribkey
@@ -27,17 +28,17 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  ! Local
 
- INTEGER :: j,iret,               &
+ INTEGER(KIND=jpim) :: j,iret,               &
             lunit,faunit,         &
             nreadkey,             &
             knrec,                &
             ksst,kice,            &
             mr
 
- REAL   :: wx,wy
- REAL   :: FMIN, FMAX, FMEAN
+ REAL(KIND=jprb)   :: wx,wy
+ REAL(KIND=jprb)   :: FMIN, FMAX, FMEAN
 
- REAL,    ALLOCATABLE ::  allfld(:,:,:),                         &
+ REAL(KIND=jprb),    ALLOCATABLE ::  allfld(:,:,:),                         &
                          fullfld(:,:,:)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:), mask1(:,:)

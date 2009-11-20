@@ -6,6 +6,7 @@ SUBROUTINE postprocess
  ! Ulf Andrae, SMHI, Dec 2005
  !
 
+ USE glkind, ONLY: jpim,jprb
  IMPLICIT NONE
 
  RETURN

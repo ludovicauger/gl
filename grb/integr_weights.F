@@ -4,24 +4,25 @@
      x                          maxlev_ilev,
      x                          mlev_out,ilev_out,weights_out)
 c
+      use glkind, only: jpim,jprb
       implicit none
 c
-      integer nhor,nlev_in,nlev_out
-      real   logp_full_in(nhor,nlev_in),
+      integer(kind=jpim) nhor,nlev_in,nlev_out
+      real(kind=jprb)   logp_full_in(nhor,nlev_in),
      x       logp_half_in(nhor,nlev_in+1)
-      real  logp_full_out(nhor,nlev_out),
+      real(kind=jprb)  logp_full_out(nhor,nlev_out),
      x      logp_half_out(nhor,nlev_out+1)
-      integer maxlev_ilev
-      integer mlev_out(nhor,nlev_out),
+      integer(kind=jpim) maxlev_ilev
+      integer(kind=jpim) mlev_out(nhor,nlev_out),
      x        ilev_out(nhor,nlev_out,maxlev_ilev) 
-      real weights_out(nhor,nlev_out,maxlev_ilev)
+      real(kind=jprb) weights_out(nhor,nlev_out,maxlev_ilev)
 c
 c-------------------------------------------------------------------------------
 c
-      integer jhor,jlev_out,jlev_in,klev
-      real logp_up_out,logp_dn_out,logp_up_in,logp_dn_in
+      integer(kind=jpim) jhor,jlev_out,jlev_in,klev
+      real(kind=jprb) logp_up_out,logp_dn_out,logp_up_in,logp_dn_in
       logical l_infl_middle,l_infl_above,l_infl_below
-      real wgt_middle,wgt_above,wgt_below,logp_ave_layer
+      real(kind=jprb) wgt_middle,wgt_above,wgt_below,logp_ave_layer
       logical l_added
 c
 c-------------------------------------------------------------------------------

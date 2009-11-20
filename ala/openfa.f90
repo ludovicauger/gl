@@ -1,18 +1,19 @@
 SUBROUTINE openfa(klun,infile,geo,key,knrec)
 
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE cadre
  USE namelist_control, ONLY : printlev 
 
  IMPLICIT NONE
 
- INTEGER,          INTENT(IN )  :: klun
+ INTEGER(KIND=jpim),          INTENT(IN )  :: klun
  CHARACTER(LEN=*), INTENT(IN )  :: infile
  TYPE(geometry),   INTENT(OUT)  :: geo
  TYPE(gribkey),    INTENT(OUT)  :: key
- INTEGER,          INTENT(OUT ) :: knrec
+ INTEGER(KIND=jpim),          INTENT(OUT ) :: knrec
 
- INTEGER :: iret,ilen,ipos
+ INTEGER(KIND=jpim) :: iret,ilen,ipos
  CHARACTER(LEN=16) :: cname
  
 

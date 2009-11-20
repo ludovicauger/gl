@@ -3,14 +3,24 @@ SUBROUTINE adddtg(kdi,kti,kfp,kd,kt)
   !     returns new date yyyymmdd and time hhmmss by adding kfp (seconds,
   !     may be negative) to old values
 
+  USE glkind, ONLY: jpim,jprb
 
+  IMPLICIT NONE
 
-  INTEGER, INTENT(IN OUT)                  :: kdi
-  INTEGER, INTENT(IN)                      :: kti
-  INTEGER, INTENT(IN)                      :: kfp
-  INTEGER, INTENT(OUT)                     :: kd
-  INTEGER, INTENT(OUT)                     :: kt
-  PARAMETER(ispd=86400)
+  INTEGER(KIND=jpim), INTENT(IN OUT)                  :: kdi
+  INTEGER(KIND=jpim), INTENT(IN)                      :: kti
+  INTEGER(KIND=jpim), INTENT(IN)                      :: kfp
+  INTEGER(KIND=jpim), INTENT(OUT)                     :: kd
+  INTEGER(KIND=jpim), INTENT(OUT)                     :: kt
+
+  ! Local
+  INTEGER(KIND=jpim), PARAMETER ::ispd=86400
+
+  INTEGER(KIND=jpim) :: ic,iy,id,ih,is,im,ir
+
+  ! Functions
+
+  INTEGER(KIND=jpim) :: idat2c,ic2dat
 
   !     convert to century date
   ic=idat2c(kdi)

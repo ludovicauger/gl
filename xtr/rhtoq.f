@@ -1,5 +1,6 @@
       SUBROUTINE rhtoq(t,q,p,rh,nlon,nlat)
 
+      USE glkind, ONLY: jpim,jprb
       USE constants
 C
       IMPLICIT NONE
@@ -7,20 +8,20 @@ C
 C
 C-------------------------------------------------------------------
 C
-      integer nlon,nlat
+      integer(kind=jpim) nlon,nlat
 c
-      real   t(nlon*nlat),
+      real(kind=jprb)   t(nlon*nlat),
      x       q(nlon*nlat),
      x      rh(nlon*nlat),p
 C
 C-----------------------------------------------------------------
 C
-      real xndegr
-      integer nstart,nstop
+      real(kind=jprb) xndegr
+      integer(kind=jpim) nstart,nstop
 c
       parameter (xndegr=100.,nstart=1316,nstop=37316)
 c
-      real estab,destab,estab_water
+      real(kind=jprb) estab,destab,estab_water
 c
       common/comtab/estab(nstart:nstop),destab(nstart:nstop),
      x              estab_water(nstart:nstop)
@@ -28,7 +29,7 @@ c
 C--------------------------------------------------------------------
 C
 c
-      real esat,esat_water,desdt,tt
+      real(kind=jprb) esat,esat_water,desdt,tt
 c
       esat(tt)=estab(nint(xndegr*tt))
       esat_water(tt)=estab_water(nint(xndegr*tt))
@@ -36,8 +37,8 @@ c
 C
 C-----------------------------------------------------------------
 C
-      integer nhor,khor
-      real zepsm1,zes,p2m,tvirt
+      integer(kind=jpim) nhor,khor
+      real(kind=jprb) zepsm1,zes,p2m,tvirt
 c
 c-----------------------------------------------------------------
 c

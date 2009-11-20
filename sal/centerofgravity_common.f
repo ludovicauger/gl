@@ -9,16 +9,18 @@ c
 c     Author: M.Paulat                               Date: February 2007
 c-----------------------------------------------------------------------
       
+      use glkind, only: jpim,jprb
       implicit none
       
-      integer   nx,ny
-      real      rr(nx,ny),sumrr
-      integer	i,n,maxobj,maxgp
-      integer	iobj(maxobj,maxgp),jobj(maxobj,maxgp),sobj(maxobj)
+      integer(kind=jpim)   nx,ny
+      real(kind=jprb)      rr(nx,ny),sumrr
+      integer(kind=jpim)   i,n,maxobj,maxgp
+      integer(kind=jpim)   iobj(maxobj,maxgp),
+     &                     jobj(maxobj,maxgp),sobj(maxobj)
 !!!   ------------->(nobj,sobj)--->(nobj,sobj)--->(nobj)             
 
-      real rat(nx,ny)
-      real locx,locy
+      real(kind=jprb) rat(nx,ny)
+      real(kind=jprb) locx,locy
       
       locx=0.
       locy=0.

@@ -8,9 +8,10 @@ c
 
 C<A NAME="header"> 
       SUBROUTINE SWAB(MREC, LENGTH)
+      USE glkind, ONLY: jpim,jprb
       IMPLICIT NONE
-      INTEGER I, LENGTH
-      INTEGER MREC(LENGTH)
+      INTEGER(KIND=jpim) I, LENGTH
+      INTEGER(KIND=jpim) MREC(LENGTH)
       DO I = 1, LENGTH
 #ifdef PREC32
          MREC(I) =

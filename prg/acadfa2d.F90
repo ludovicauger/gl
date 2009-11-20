@@ -22,6 +22,7 @@
 !                        the geostrophic balance
 !     RX0        Index of X point fixing the reference vertical column
 !     RY0        Index of Y point fixing the reference vertical column
+!     LSIGMA     if T then purely sigma system is use glkind, only: jpim,jprb
 !     LSIGMA     if T then purely sigma system is used
 !                if F then normal hybrid system is used
 !     LCETA      if T then coeff A and B are calculated
@@ -108,7 +109,7 @@
 !
 !
 
-      USE PARKIND1, ONLY : JPRB,JPIM
+      USE glkind, ONLY: jpim,jprb
       USE YOMCST, ONLY : RG, RPI, RCPD, RD, RCVD, RKAPPA
       USE YOMCT0, ONLY : LELAM,NCONF,NPROC,LOUTPUT,LWRTCFOU,NPRTRV
       USE YOMSTA, ONLY : RDTDZ1
@@ -136,7 +137,7 @@
 INTEGER(KIND=JPIM) :: JPLL,ISTART,IEND, ILON0, ILAT0, NEPONBT, IPROMA
 INTEGER(KIND=JPIM) :: IULIN, IULOUT, IULORO,ILEVPP, IPRUSED, IREST
 !
-!     LOCAL INTEGER SCALARS
+!     LOCAL INTEGER(KIND=jpim) SCALARS
 !
 INTEGER(KIND=JPIM) :: JM, JN, IKN, IFAX, JGL, JLON, JLEV, IROF, ILSUR1, JS                       
 INTEGER(KIND=JPIM) :: IDGLSUR, IFRKUK,KULNAM
@@ -287,7 +288,7 @@ REAL(KIND=JPRB) ::    ZKY,ZKYD,ZKYD2,ZKYD3,ZKYD4,ZKYD5,RWIDTH2
 !      Names of articles
 !
        CHARACTER CLMCA*16,CLFILEOUT*40,CLMCO*16
-       REAL      RBRVAF
+       REAL(KIND=jprb)      RBRVAF
        LOGICAL   LNHDYN, LIZOT, LPRECOORD, LAPACHE, LROROG
        LOGICAL   LDENS, LGEOST, LRORFA, LSIGMA, LCETA, LKROKP1, LTROPO                            
 !
@@ -661,14 +662,14 @@ ENDIF
         ALLOCATE(ZSPEC(NSEFRE))
         ALLOCATE(ZSPEC_OUT(NSEFRE))
         ALLOCATE(ZSPOROG(NSEFRE))
-        ALLOCATE(ZREAL(NGPTOTG))
+        ALLOCATE(ZREAL(KIND=jprb)(NGPTOTG))
         ALLOCATE(ZOROG2(NDLON,NDGLG))
  
-        ZREAL(:) = ZOROG_UNFIT(:)
+        ZREAL(KIND=jprb)(:) = ZOROG_UNFIT(:)
 
-CALL EREESPE(1,1,ZSPEC,ZREAL)
+CALL EREESPE(1,1,ZSPEC,ZREAL(KIND=jprb))
         ZSPOROG(:)=ZSPEC(:)
-CALL ESPEREE(1,1,ZSPEC,ZREAL)
+CALL ESPEREE(1,1,ZSPEC,ZREAL(KIND=jprb))
 
 
 IROF=0
@@ -676,7 +677,7 @@ ILSUR1=0
 DO JGL=1,NDGLG
   DO JLON=1,NDLON
     IROF=IROF+1
-    ZOROG2(JLON,JGL) = ZREAL(IROF)
+    ZOROG2(JLON,JGL) = ZREAL(KIND=jprb)(IROF)
   ENDDO
   IROF=IROF+ILSUR1
 ENDDO
@@ -977,44 +978,44 @@ ENDIF
   ENDIF
           
 ! biper surface pressure
-            ZREAL(:)=0.0_JPRB
+            ZREAL(KIND=jprb)(:)=0.0_JPRB
             IROF=0
             ILSUR1=0
             DO JGL=1,NDGUXG
               DO JLON=1,NDLUXG
                 IROF=IROF+1
-                ZREAL(IROF)=ZPS1(JLON,JGL)
+                ZREAL(KIND=jprb)(IROF)=ZPS1(JLON,JGL)
               ENDDO
               IROF=IROF+ILSUR1+(NDLON-NDLUXG)
             ENDDO
             CALL ETIBIHIE(NDLON,NDGLG,1,NDLUXG,NDGUXG,0,NDLSM,&
-            &ZREAL,.TRUE.,.TRUE.,NULOUT)
+            &ZREAL(KIND=jprb),.TRUE.,.TRUE.,NULOUT)
 ! spectral fit of surface pressure
-            CALL EREESPE(1,1,ZSPEC,ZREAL)
-            CALL ESPEREE(1,1,ZSPEC,ZREAL)
+            CALL EREESPE(1,1,ZSPEC,ZREAL(KIND=jprb))
+            CALL ESPEREE(1,1,ZSPEC,ZREAL(KIND=jprb))
 ! initialize ps_1 variable everywhere
             IROF=0
             ILSUR1=0
             DO JGL=1,NDGLG
               DO JLON=1,NDLON
                 IROF=IROF+1
-                ZPS1(JLON,JGL) = ZREAL(IROF)
+                ZPS1(JLON,JGL) = ZREAL(KIND=jprb)(IROF)
               ENDDO
               IROF=IROF+ILSUR1
             ENDDO
 ! biper surface temperature
-            ZREAL(:)=0.0_JPRB
+            ZREAL(KIND=jprb)(:)=0.0_JPRB
             IROF=0
             ILSUR1=0
             DO JGL=1,NDGUXG
               DO JLON=1,NDLUXG
                 IROF=IROF+1
-                ZREAL(IROF)=ZTS1(JLON,JGL)
+                ZREAL(KIND=jprb)(IROF)=ZTS1(JLON,JGL)
               ENDDO
               IROF=IROF+ILSUR1+(NDLON-NDLUXG)
             ENDDO
             CALL ETIBIHIE(NDLON,NDGLG,1,NDLUXG,NDGUXG,0,NDLSM,&
-            &ZREAL,.TRUE.,.TRUE.,NULOUT)
+            &ZREAL(KIND=jprb),.TRUE.,.TRUE.,NULOUT)
             IROF=0
             ILSUR1=0
             DO JGL=1,NDGLG
@@ -1023,7 +1024,7 @@ ENDIF
                 IF(LIZOT) THEN
                    ZTS1(JLON,JGL) = RT00
                 ELSE
-                   ZTS1(JLON,JGL) = ZREAL(IROF)
+                   ZTS1(JLON,JGL) = ZREAL(KIND=jprb)(IROF)
                 ENDIF
               ENDDO
               IROF=IROF+ILSUR1
@@ -1517,19 +1518,19 @@ ZSPEC_OUT(:)=0.
 
 ! 6.1.2 Surface Pressure
 
-ZREAL(:)=0.0_JPRB
+ZREAL(KIND=jprb)(:)=0.0_JPRB
 ZSPEC(:)=0.0_JPRB
 ZSPEC_OUT(:)=0.0_JPRB
 IROF=0
 DO JGL=1,NDGLG
   DO JLON=1,NDLON
     IROF=IROF+1
-    ZREAL(IROF) = LOG(ZPS1(JLON,JGL))
+    ZREAL(KIND=jprb)(IROF) = LOG(ZPS1(JLON,JGL))
   ENDDO
 ! IROF=IROF+NDSUR1
 ENDDO
 !transf 
-  CALL EREESPE(1,1,ZSPEC,ZREAL)
+  CALL EREESPE(1,1,ZSPEC,ZREAL(KIND=jprb))
       DO JS = 1,NSEFRE
         ZSPEC_OUT(JS)=ZSPEC(NSPINDX(JS))
       ENDDO
@@ -1550,19 +1551,19 @@ ENDDO
       
 ! 7.1.1 U-Wind
    
-ZREAL(:)=0.0_JPRB
+ZREAL(KIND=jprb)(:)=0.0_JPRB
 ZSPEC(:)=0.0_JPRB
 ZSPEC_OUT(:)=0.0_JPRB
 IROF=0
 DO JGL=1,NDGLG
   DO JLON=1,NDLON
     IROF=IROF+1
-    ZREAL(IROF) = ZU1(JLON,JGL,JLEV)
+    ZREAL(KIND=jprb)(IROF) = ZU1(JLON,JGL,JLEV)
   ENDDO
 ! IROF=IROF+NDSUR1
 ENDDO
 !transf 
-  CALL EREESPE(1,1,ZSPEC,ZREAL)
+  CALL EREESPE(1,1,ZSPEC,ZREAL(KIND=jprb))
       DO JS = 1,NSEFRE
         ZSPEC_OUT(JS)=ZSPEC(NSPINDX(JS))
       ENDDO
@@ -1572,19 +1573,19 @@ ENDDO
        
 ! 7.1.2 V-Wind
    
-ZREAL(:)=0.0_JPRB
+ZREAL(KIND=jprb)(:)=0.0_JPRB
 ZSPEC(:)=0.0_JPRB
 ZSPEC_OUT(:)=0.0_JPRB
 IROF=0
 DO JGL=1,NDGLG
   DO JLON=1,NDLON
     IROF=IROF+1
-    ZREAL(IROF) = ZV1(JLON,JGL,JLEV)
+    ZREAL(KIND=jprb)(IROF) = ZV1(JLON,JGL,JLEV)
   ENDDO
 ! IROF=IROF+NDSUR1
 ENDDO
 !transf 
-  CALL EREESPE(1,1,ZSPEC,ZREAL)
+  CALL EREESPE(1,1,ZSPEC,ZREAL(KIND=jprb))
       DO JS = 1,NSEFRE
         ZSPEC_OUT(JS)=ZSPEC(NSPINDX(JS))
       ENDDO
@@ -1595,22 +1596,22 @@ ENDDO
        
 ! 7.1.3 Temperature
 
-ZREAL(:)=0.0_JPRB
+ZREAL(KIND=jprb)(:)=0.0_JPRB
 ZSPEC(:)=0.0_JPRB
 ZSPEC_OUT(:)=0.0_JPRB
 IROF=0
 DO JGL=1,NDGLG
   DO JLON=1,NDLON
     IROF=IROF+1
-    ZREAL(IROF) = ZT1(JLON,JGL,JLEV)
+    ZREAL(KIND=jprb)(IROF) = ZT1(JLON,JGL,JLEV)
   ENDDO
 ! IROF=IROF+NDSUR1
 ENDDO
 ! biper
             CALL ETIBIHIE(NDLON,NDGLG,1,NDLUXG,NDGUXG,0,NDLSM,&
-            &ZREAL,.TRUE.,.TRUE.,NULOUT)
+            &ZREAL(KIND=jprb),.TRUE.,.TRUE.,NULOUT)
 !transf 
-  CALL EREESPE(1,1,ZSPEC,ZREAL)
+  CALL EREESPE(1,1,ZSPEC,ZREAL(KIND=jprb))
       DO JS = 1,NSEFRE
         ZSPEC_OUT(JS)=ZSPEC(NSPINDX(JS))
       ENDDO
@@ -1620,19 +1621,19 @@ ENDDO
      
 ! 7.1.4 specific humidity
    
-ZREAL(:)=0.0_JPRB
+ZREAL(KIND=jprb)(:)=0.0_JPRB
 ZSPEC(:)=0.0_JPRB
 ZSPEC_OUT(:)=0.0_JPRB
 IROF=0
 DO JGL=1,NDGLG
   DO JLON=1,NDLON
     IROF=IROF+1
-    ZREAL(IROF) = ZQ1(JLON,JGL,JLEV)
+    ZREAL(KIND=jprb)(IROF) = ZQ1(JLON,JGL,JLEV)
   ENDDO
 ! IROF=IROF+NDSUR1
 ENDDO
 !transf 
-  CALL EREESPE(1,1,ZSPEC,ZREAL)
+  CALL EREESPE(1,1,ZSPEC,ZREAL(KIND=jprb))
       DO JS = 1,NSEFRE
         ZSPEC_OUT(JS)=ZSPEC(NSPINDX(JS))
       ENDDO
@@ -1647,17 +1648,17 @@ ENDDO
       
 ! 7.2.1 Pressure Departure
       
-ZREAL(:)=0.
+ZREAL(KIND=jprb)(:)=0.
 IROF=0
 DO JGL=1,NDGLG
   DO JLON=1,NDLON
     IROF=IROF+1
-    ZREAL(IROF) = ZPD1(JLON,JGL,JLEV)
+    ZREAL(KIND=jprb)(IROF) = ZPD1(JLON,JGL,JLEV)
   ENDDO
 ! IROF=IROF+NDSUR1
 ENDDO
 !transf 
-  CALL EREESPE(1,1,ZSPEC,ZREAL)
+  CALL EREESPE(1,1,ZSPEC,ZREAL(KIND=jprb))
       DO JS = 1,NSEFRE
         ZSPEC_OUT(JS)=ZSPEC(NSPINDX(JS))
       ENDDO
@@ -1668,17 +1669,17 @@ ENDDO
      
 ! 7.2.2 Vertical divergence
 
-ZREAL(:)=0.
+ZREAL(KIND=jprb)(:)=0.
 IROF=0
 DO JGL=1,NDGLG
   DO JLON=1,NDLON
     IROF=IROF+1
-    ZREAL(IROF) = ZVD1(JLON,JGL,JLEV)
+    ZREAL(KIND=jprb)(IROF) = ZVD1(JLON,JGL,JLEV)
   ENDDO
 ! IROF=IROF+NDSUR1
 ENDDO
 !transf 
-  CALL EREESPE(1,1,ZSPEC,ZREAL)
+  CALL EREESPE(1,1,ZSPEC,ZREAL(KIND=jprb))
       DO JS = 1,NSEFRE
         ZSPEC_OUT(JS)=ZSPEC(NSPINDX(JS))
       ENDDO

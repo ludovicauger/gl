@@ -22,6 +22,11 @@ SUBROUTINE GPTET(KPROMA,KSTART,KPROF,KFLEV,PRESF,PT,PKAP,PTETA)
 
 !         PTETA(KPROMA,KFLEV)   - POTENTIAL TEMPERATURE          (OUTPUT)
 
+!        USE glkind, ONLY: jpim,jprb
+!        USE glkind, ONLY: jpim,jprb
+!        USE glkind, ONLY: jpim,jprb
+!        USE glkind, ONLY: jpim,jprb
+!        USE glkind, ONLY: jpim,jprb
 !        IMPLICIT ARGUMENTS : CONSTANTS FROM YOMCST.
 !        --------------------
 
@@ -54,19 +59,19 @@ USE MOD_AUX, ONLY : RATM
 
 IMPLICIT NONE
 
-INTEGER,INTENT(IN)    :: KPROMA 
-INTEGER,INTENT(IN)    :: KFLEV 
-INTEGER,INTENT(IN)    :: KSTART 
-INTEGER,INTENT(IN)    :: KPROF 
-REAL   ,INTENT(IN)    :: PRESF(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PT(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PKAP(KPROMA,KFLEV) 
-REAL   ,INTENT(OUT)   :: PTETA(KPROMA,KFLEV) 
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=jpim),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=jpim),INTENT(IN)    :: KSTART 
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROF 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PRESF(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PT(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PKAP(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(OUT)   :: PTETA(KPROMA,KFLEV) 
 !     INPUT:
 !     OUTPUT
-INTEGER :: JLEV, JROF
+INTEGER(KIND=jpim) :: JLEV, JROF
 
-REAL :: ZUSRATM
+REAL(KIND=jprb) :: ZUSRATM
 
 !     ------------------------------------------------------------------
 

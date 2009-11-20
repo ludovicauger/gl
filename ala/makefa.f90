@@ -7,6 +7,7 @@ SUBROUTINE makefa(ounit,outfile,inrec,  &
  ! Ulf Andrae, SMHI, 2005
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE cadre
  USE griblist
@@ -15,8 +16,8 @@ SUBROUTINE makefa(ounit,outfile,inrec,  &
 
  ! Input
 
- INTEGER,          INTENT(IN   ) :: ounit
- INTEGER,          INTENT(INOUT) :: inrec
+ INTEGER(KIND=jpim),          INTENT(IN   ) :: ounit
+ INTEGER(KIND=jpim),          INTENT(INOUT) :: inrec
  CHARACTER(LEN=*), INTENT(IN   ) :: outfile
 
  TYPE(geometry),   INTENT(INOUT) :: outgeo
@@ -24,7 +25,7 @@ SUBROUTINE makefa(ounit,outfile,inrec,  &
 
  ! Local
 
- INTEGER :: iret,knrec,i,outrec
+ INTEGER(KIND=jpim) :: iret,knrec,i,outrec
 
  !-------------------------------------------------------------------------
 

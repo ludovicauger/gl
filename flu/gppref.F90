@@ -21,6 +21,11 @@ SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PALPH,PRESH,PRESF)
 !                              PRESH(KPROMA,0:KFLEV) - HALF LEVEL PRESSURE
 !                              PRESF(KPROMA,KFLEV)   - FULL LEVEL PRESSURE
 !
+!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  NONE.use glkind, only: jpim,jprb
 !        Implicit arguments :  NONE.
 !        --------------------
 
@@ -70,20 +75,20 @@ USE MOD_AUX, ONLY: LAPRXPK, NDLNPR, RCVD, RD, TOPPRES
 
 IMPLICIT NONE
 
-INTEGER,INTENT(IN)    :: KPROMA 
-INTEGER,INTENT(IN)    :: KFLEV 
-INTEGER,INTENT(IN)    :: KSTART 
-INTEGER,INTENT(IN)    :: KPROF 
-REAL                  :: PVAH(0:KFLEV) ! Argument NOT used
-REAL                  :: PVBH(0:KFLEV) ! Argument NOT used
-REAL   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PRESH(KPROMA,0:KFLEV) 
-REAL   ,INTENT(OUT)   :: PRESF(KPROMA,KFLEV) 
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=jpim),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=jpim),INTENT(IN)    :: KSTART 
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROF 
+REAL(KIND=jprb)                  :: PVAH(0:KFLEV) ! Argument NOT used
+REAL(KIND=jprb)                  :: PVBH(0:KFLEV) ! Argument NOT used
+REAL(KIND=jprb)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PRESH(KPROMA,0:KFLEV) 
+REAL(KIND=jprb)   ,INTENT(OUT)   :: PRESF(KPROMA,KFLEV) 
 
 !     ------------------------------------------------------------------
 
-INTEGER :: IFIRST, JLEV, JLON
-REAL :: ZMUL
+INTEGER(KIND=jpim) :: IFIRST, JLEV, JLON
+REAL(KIND=jprb) :: ZMUL
 
 !     ------------------------------------------------------------------
 

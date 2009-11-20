@@ -65,4 +65,4 @@ CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)
 MODEXTS=-E F90 -E F -E f90 
 
 # EMOSLIB
-EMOSLIB := -L/usr/local/lib -lemos.R32.D64.I32
+EMOSLIB := -L/usr/local/lib -lemos.R64.D64.I32

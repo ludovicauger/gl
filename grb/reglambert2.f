@@ -76,22 +76,23 @@ C---- Comment End ---------------------------------
       subroutine reglambert2(lon,lat,alon,alat,nx,ny,
      +                      lov,lat1,lat2,kcall)
 c
+      USE glkind, ONLY: jpim,jprb
       USE constants, ONLY : pi,rearth
 
       implicit none
 c
-      integer nx,ny,kcall
-      real lon(nx,ny),lat(nx,ny),alon(nx,ny),alat(nx,ny)
-      real lov,lat1,lat2
+      integer(kind=jpim) nx,ny,kcall
+      real(kind=jprb) lon(nx,ny),lat(nx,ny),alon(nx,ny),alat(nx,ny)
+      real(kind=jprb) lov,lat1,lat2
 c
 c-------------------------------------------------------------------------------
 c
 
-      integer i,j
-      real rad,radi,F
-      real rho,rho0,n,theta,x,y
+      integer(kind=jpim) i,j
+      real(kind=jprb) rad,radi,F
+      real(kind=jprb) rho,rho0,n,theta,x,y
 
-      real tang,cosd,sind,atan2d,atand,phi
+      real(kind=jprb) tang,cosd,sind,atan2d,atand,phi
 c
 c-------------------------------------------------------------------------------
 c
@@ -121,7 +122,7 @@ c
 
       x=alon(i,j)
       y=alat(i,j)
-      rho=sign(1.,n)*sqrt(x*x+(rho0-y)*(rho0-y))
+      rho=sign(1._JPRB,n)*sqrt(x*x+(rho0-y)*(rho0-y))
       theta=atan2d(x,(rho0-y))
 
       lon(i,j)=theta/n+lov

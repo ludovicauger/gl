@@ -4,13 +4,14 @@ C  (copied from JUJ's comfis3d.f)
 
       subroutine geopot3d(nhor,nlev,ph,pf,t,q,fis,phi)
 
+      use glkind, only: jpim,jprb
       use constants, only : epsilo,rair
 
       implicit none
 
-      integer :: nhor,nlev,jk,i
+      integer(kind=jpim) :: nhor,nlev,jk,i
 
-      real
+      real(kind=jprb)
      $     fis(nhor),
      $     pf(nhor,nlev),
      $     ph(nhor,nlev+1),
@@ -18,7 +19,7 @@ C  (copied from JUJ's comfis3d.f)
      $     q(nhor,nlev),
      $     phi(nhor,nlev)
 
-      real :: zepsm1,tlapse,tv
+      real(kind=jprb) :: zepsm1,tlapse,tv
 
       zepsm1 = 1./epsilo - 1.
       tlapse = 0.0065

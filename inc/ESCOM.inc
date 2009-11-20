@@ -13,12 +13,12 @@ C<A NAME="header">
 #ifndef ESATSFUN
 c--------------------------------------------------------------------
 c
-      real xndegr
-      integer nstart,nstop
+      real(kind=jprb) xndegr
+      integer(kind=jpim) nstart,nstop
 c
       parameter (xndegr=100.,nstart=1316,nstop=37316)
 c
-      real estab,destab,estabw,destabw,estabi,destabi
+      real(kind=jprb) estab,destab,estabw,destabw,estabi,destabi
 c
       common/comtab/estab(nstart:nstop),destab(nstart:nstop)
      +,estabw(nstart:nstop),destabw(nstart:nstop),

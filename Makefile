@@ -37,6 +37,7 @@ clean:
 	-$(RM) -rf $(ARCH)
 
 GENLIBS   := mod grb 
+XTRLIBS   := xtr
 ifeq ($(ALADINFLAG),-DALADIN)
 ifeq ($(FLUXFLAG),-DFLUX)
    GLLIBS := flu ala xtr
@@ -48,7 +49,7 @@ else
 endif
 
 ACADLIBS   := aca
-XTOOLLIBS  := sal $(GLLIBS)
+XTOOLLIBS  := sal
 
 $(GENLIBS): depf90mod.x ./$(ARCH)/lib 
 	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@

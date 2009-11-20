@@ -11,6 +11,7 @@ SUBROUTINE scum_2_ascii(inkey,         &
 
  ! Modules
 
+ USE glkind, ONLY: jpim,jprb
  USE types,            ONLY : geometry,gribkey
  USE namelist_control, ONLY : readkey,outgeo,printlev
 
@@ -18,14 +19,14 @@ SUBROUTINE scum_2_ascii(inkey,         &
 
  ! Input
  TYPE (gribkey),   INTENT(INOUT) :: inkey
- INTEGER,          INTENT(IN   ) :: nreadkey
+ INTEGER(KIND=jpim),          INTENT(IN   ) :: nreadkey
  CHARACTER(LEN=*), INTENT(INOUT) :: outfile
- REAL,             INTENT(IN   ) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
+ REAL(KIND=jprb),             INTENT(IN   ) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
 
  ! Local
 
- INTEGER,PARAMETER  :: ounit = 31
- INTEGER            :: i,j,k
+ INTEGER(KIND=jpim),PARAMETER  :: ounit = 31
+ INTEGER(KIND=jpim)            :: i,j,k
 
  CHARACTER(LEN=200) :: ctmp
  CHARACTER(LEN=003) :: cnum

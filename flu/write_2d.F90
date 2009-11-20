@@ -13,6 +13,7 @@ subroutine write_2d(&
 
 ! -----
 ! PURPOSE:
+!   Write 2D field into ascii file (use glkind, only: jpim,jprb
 !   Write 2D field into ascii file (use GMT format).
 !
 ! ORIGINAL:
@@ -24,6 +25,7 @@ subroutine write_2d(&
 !
 ! -----
 
+use glkind, only: jpim,jprb
 use mod_aux, only: nulout
 
 implicit none
@@ -32,9 +34,9 @@ implicit none
 ! subroutine argumnents
 ! -----
 
-integer, intent(in) :: kulgmt, kx, kz
+integer(kind=jpim), intent(in) :: kulgmt, kx, kz
 
-real, intent(in) :: p2d(kx, kz), px(kx), pz(kx, kz)
+real(kind=jprb), intent(in) :: p2d(kx, kz), px(kx), pz(kx, kz)
 
 character(len = *), intent(in) :: cdpref, cdbase, cdsuff, cdform
 
@@ -42,8 +44,8 @@ character(len = *), intent(in) :: cdpref, cdbase, cdsuff, cdform
 ! local variables
 ! -----
 
-integer :: iret
-integer :: jx, jz
+integer(kind=jpim) :: iret
+integer(kind=jpim) :: jx, jz
 
 character(len = 120) :: clfile
 

@@ -17,6 +17,7 @@ c     fort.10    model level data (history file)
 c     fort.11    md-file from postprocessing 
 c
 c
+      use glkind, only: jpim,jprb
       use constants,        only : pi,gravit
       use types,            only : geometry,gribkey
       use rotations,        only : rotate_winds,do_prepare_rotation,
@@ -26,10 +27,10 @@ c
 
       implicit none
 
-      real, parameter :: err_ind = -99.
-      integer, parameter :: version_flag = 2
+      real(kind=jprb), parameter :: err_ind = -99.
+      integer(kind=jpim), parameter :: version_flag = 2
 c
-      real, allocatable ::
+      real(kind=jprb), allocatable ::
      x      fis(:,:),
      x       ps(:,:),
      x       ts(:,:),
@@ -64,30 +65,30 @@ c
      x       ph(:,:,:),
      x       pf(:,:,:)
 c
-      real, allocatable :: afull(:),bfull(:),
+      real(kind=jprb), allocatable :: afull(:),bfull(:),
      x                     ahalf(:),bhalf(:)
 c
-      integer :: lunarc, lunin=9, lun
+      integer(kind=jpim) :: lunarc, lunin=9, lun
       logical lhave_rh,lfile
 c
-      integer n_dim_s,n_s,n_s_inside
+      integer(kind=jpim) n_dim_s,n_s,n_s_inside
       parameter (n_dim_s=8500)
       character*40 nam_s(n_dim_s)
-      integer     stnr_s(n_dim_s)
-      real         lat_s(n_dim_s),
+      integer(kind=jpim)     stnr_s(n_dim_s)
+      real(kind=jprb)         lat_s(n_dim_s),
      x             lon_s(n_dim_s),
      x          height_s(n_dim_s)
       logical   inside_s(n_dim_s)
 c
-      integer n_dim_t,n_t,n_t_inside
+      integer(kind=jpim) n_dim_t,n_t,n_t_inside
       parameter (n_dim_t=750)
       character*20 nam_t(n_dim_t)
-      integer     stnr_t(n_dim_t)
-      real         lat_t(n_dim_t),
+      integer(kind=jpim)     stnr_t(n_dim_t)
+      real(kind=jprb)         lat_t(n_dim_t),
      x             lon_t(n_dim_t)
       logical   inside_t(n_dim_t)
 c
-      real     NN_s(n_dim_s),
+      real(kind=jprb)     NN_s(n_dim_s),
      x         DD_s(n_dim_s),
      x         FF_s(n_dim_s),
      x         TT_s(n_dim_s),
@@ -107,10 +108,10 @@ c
 c
 c
 c
-      integer, parameter :: nlev_t_max = 15
+      integer(kind=jpim), parameter :: nlev_t_max = 15
 
 c
-      real, ALLOCATABLE ::
+      real(kind=jprb), ALLOCATABLE ::
      x     fip(:,:,:),
      x     ttp(:,:,:),
      x     tdp(:,:,:),
@@ -131,7 +132,7 @@ c
      x  v_reg_t(:,:),
      x    fis_t(:)
 c
-      real     pmsl_s(n_dim_s),
+      real(kind=jprb)     pmsl_s(n_dim_s),
      x          t2m_s(n_dim_s),
      x         td2m_s(n_dim_s),
      x          q2m_s(n_dim_s),
@@ -146,12 +147,12 @@ c
      x     v10m_reg_s(n_dim_s)
 c
 
-      integer i,j,jlev,knrec
+      integer(kind=jpim) i,j,jlev,knrec
 c
       character*100 filnam
       character*7 filex
 c
-      real zdd
+      real(kind=jprb) zdd
 
       LOGICAL, ALLOCATABLE :: mask(:,:)
       LOGICAL :: found_any_plev = .FALSE.
@@ -174,12 +175,12 @@ c
       CHARACTER(LEN=50)  :: exp   = 'EXP'
       CHARACTER(LEN=12)  :: cdate = 'YYYYMMDDHHLL'
       CHARACTER(LEN=20)  :: fldname = 'fldextr.dat'
-      real               :: pres_t(nlev_t_max)
-      real               :: land_limit
-      INTEGER            :: nlev_t
-      INTEGER            :: um_fclen 
-      INTEGER            :: model
-      INTEGER            :: scan_radius
+      real(kind=jprb)               :: pres_t(nlev_t_max)
+      real(kind=jprb)               :: land_limit
+      INTEGER(KIND=jpim)            :: nlev_t
+      INTEGER(KIND=jpim)            :: um_fclen 
+      INTEGER(KIND=jpim)            :: model
+      INTEGER(KIND=jpim)            :: scan_radius
 
       ! model choices
       !-1,0 = HIRLAM 
@@ -189,7 +190,7 @@ c
       ! 4 = HIRLAM-MET.NO
       ! 5 = IFS
       ! 6 = LAPS
-      INTEGER            :: iexclude
+      INTEGER(KIND=jpim)            :: iexclude
 c
       namelist/namfld/lum,laladin,exp,nlev_t,pres_t,um_fclen,
      c                model,iexclude,land_limit,lmrgp,
@@ -790,6 +791,7 @@ c        c
      x            afull,bfull,ahalf,bhalf,
      x            nlev_t,pres_t(1:nlev_t),
      x            fip,ttp,tdp,rhp,uup,vvp,qqp)
+
       ENDIF
 c
       DEALLOCATE(ps,ts,ts_t,t,q,u,v,
@@ -812,7 +814,6 @@ c
      x              modgeo,temgeo,iexclude)
 
       DEALLOCATE(fip,ttp,tdp,rhp,uup,vvp,qqp)
-
 
       ENDIF ! do_temp
 
@@ -918,6 +919,7 @@ c
 
                   ff_t(j,jlev)   = sqrt( u_reg_t(j,jlev)**2 +
      x                                   v_reg_t(j,jlev)**2     )
+
                   zdd       = atan2(u_reg_t(j,jlev),v_reg_t(j,jlev))
                   dd_t(j,jlev) = zdd*180./pi + 180.
 

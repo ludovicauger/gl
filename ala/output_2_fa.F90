@@ -9,7 +9,7 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
 
  ! Modules
 
- USE parkind1,         ONLY : jprb
+ USE glkind, ONLY: jpim,jprb
  USE types,            ONLY : gribkey
  USE namelist_control, ONLY : outkey,outgeo,readkey,printlev,mars_oro_param
  USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,espareord,sp_oro,spg
@@ -21,16 +21,15 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
  ! Input
 
  ! Input
- INTEGER,          INTENT(INOUT) :: nreadkey
- CHARACTER(LEN=*), INTENT(INOUT) :: outfile
- REAL,             INTENT(INOUT) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
+ INTEGER(KIND=jpim),          INTENT(INOUT) :: nreadkey
+ CHARACTER(LEN=*),            INTENT(INOUT) :: outfile
+ REAL(KIND=jprb),             INTENT(INOUT) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
 
  ! Local
 
- INTEGER :: j,iret,ounit
+ INTEGER(KIND=jpim) :: j,iret,ounit
 
- REAL,             ALLOCATABLE :: spfld(:),spout(:)
- REAL(KIND=jprb),  ALLOCATABLE :: spout_b(:),gpout_b(:,:)
+ REAL(KIND=jprb),  ALLOCATABLE :: spfld(:),spout(:),gpout(:,:)
 
  ! This kind should be the same as in the lfi libraries
  CHARACTER(LEN=40) :: prefix = ' '
@@ -89,8 +88,7 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
  CALL makefa(ounit,outfile,nreadkey,outgeo,key)
 
  ALLOCATE(spout(nspec))
- ALLOCATE(spout_b(nspec))
- ALLOCATE(gpout_b(outgeo%nlon,outgeo%nlat))
+ ALLOCATE(gpout(outgeo%nlon,outgeo%nlat))
 
  DO j=1,nreadkey
 
@@ -120,8 +118,9 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
        !
        IF ( readkey(j)%ppp == 001 .OR.                                &
             readkey(j)%ppp == 152) allfld(:,:,j) = LOG(allfld(:,:,j))
-       gpout_b = allfld(:,:,j)
-       CALL faienc(iret,ounit,trim(t%cpar),t%flev,trim(t%ctyp),gpout_b,.FALSE.)
+
+       CALL faienc(iret,ounit,trim(t%cpar),t%flev,trim(t%ctyp),    &
+                   allfld(:,:,j),.FALSE.)
 
     CASE(1)
 
@@ -130,20 +129,17 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
        !
        IF ( readkey(j)%ppp == 001 ) allfld(:,:,j) = LOG(allfld(:,:,j))
 
-       gpout_b = allfld(:,:,j)
        CALL ETIBIHIE(outgeo%nlon,outgeo%nlat, &
             1,outgeo%nlon-outgeo%nlon_e,      &
             outgeo%nlat-outgeo%nlat_e,1,      &
-            outgeo%nlon,gpout_b,              &
+            outgeo%nlon,allfld(:,:,j),        &
             .TRUE.,.TRUE.,0)
-       allfld(:,:,j) = gpout_b
 
        IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
        CALL gps(spfld,nspec,allfld(:,:,j),outgeo%nlon,outgeo%nlat)
        IF (printlev > 1 ) CALL print_gribkey('Transform:',readkey(j))
 
        CALL espareord(1,nspec,spout,spfld,.FALSE.)     
-       spout_b = spout
 
        IF (( readkey(j)%ppp == 006 .OR. readkey(j)%ppp == mars_oro_param(1) )  & 
                .AND. ALLOCATED(sp_oro)) THEN
@@ -151,7 +147,7 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
           CALL faienc(iret,ounit,'SPECSURF',0,'GEOPOTENTIEL',sp_oro,.TRUE.)
           DEALLOCATE(sp_oro) 
        ELSE
-          CALL faienc(iret,ounit,trim(t%cpar),t%flev,trim(t%ctyp),spout_b,.TRUE.)
+          CALL faienc(iret,ounit,trim(t%cpar),t%flev,trim(t%ctyp),spout,.TRUE.)
        ENDIF
 
     CASE DEFAULT
@@ -166,8 +162,6 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
  ENDDO
 
  DEALLOCATE(spout)
- DEALLOCATE(spout_b)
- DEALLOCATE(gpout_b)
 
  IF(ALLOCATED(spfld)) DEALLOCATE(spfld)
 

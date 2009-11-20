@@ -6,6 +6,7 @@ SUBROUTINE mgread(lunit,nlon,nlat,inkey,fld)
  ! Ulf Andrae, SMHI, 2005
  ! 
 
+ USE glkind, ONLY: jpim,jprb
  USE sections
  USE griblist,         ONLY : gribkey,lmakemean,print_gribkey
  USE namelist_control, ONLY : printlev,imisval,rmisval
@@ -13,17 +14,17 @@ SUBROUTINE mgread(lunit,nlon,nlat,inkey,fld)
  IMPLICIT NONE
 
  ! Input
- INTEGER,       INTENT(IN   ) :: lunit
- INTEGER,       INTENT(IN   ) :: nlon,nlat
+ INTEGER(KIND=jpim),       INTENT(IN   ) :: lunit
+ INTEGER(KIND=jpim),       INTENT(IN   ) :: nlon,nlat
  TYPE(gribkey), INTENT(INOUT) :: inkey
- REAL,          INTENT(OUT  ) :: fld(nlon,nlat)
+ REAL(KIND=jprb),          INTENT(OUT  ) :: fld(nlon,nlat)
 
  ! Local
 
- INTEGER :: i,j,iret,word
- INTEGER :: ilen,olen,grib(jpack)
+ INTEGER(KIND=jpim) :: i,j,iret,word
+ INTEGER(KIND=jpim) :: ilen,olen,grib(jpack)
 
- REAL    :: fmin,fmen,fmax,tmp(nlon,nlat)
+ REAL(KIND=jprb)    :: fmin,fmen,fmax,tmp(nlon,nlat)
 
  !-------------------------------------
 
@@ -47,8 +48,8 @@ SUBROUTINE mgread(lunit,nlon,nlat,inkey,fld)
  CALL pbseek(lunit,inkey%pos,0,iret)
  CALL pbgrib(lunit,grib,ilen,olen,iret)
 
- isec3 = (/0 ,imisval/)
- zsec3 = (/0.,rmisval/)
+ isec3 = (/  0_jpim,imisval/)
+ zsec3 = (/0.0_jprb,rmisval/)
 
  CALL gribex(isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,      &
              fld,ilen,grib,olen,word,'D',iret)

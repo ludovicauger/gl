@@ -1,5 +1,6 @@
 MODULE mars
 
+ USE glkind, ONLY: jpim,jprb
  IMPLICIT NONE
 
  SAVE
@@ -9,10 +10,10 @@ MODULE mars
    CHARACTER(LEN=50 ) :: name
  END TYPE mars_list
 
- INTEGER, PARAMETER :: maxtype   = 300
- INTEGER, PARAMETER :: maxclass  = 200
- INTEGER, PARAMETER :: minstream = 1000
- INTEGER, PARAMETER :: maxstream = 2300
+ INTEGER(KIND=jpim), PARAMETER :: maxtype   = 300
+ INTEGER(KIND=jpim), PARAMETER :: maxclass  = 200
+ INTEGER(KIND=jpim), PARAMETER :: minstream = 1000
+ INTEGER(KIND=jpim), PARAMETER :: maxstream = 2300
 
 
  TYPE (mars_list) ::   type_list(maxtype)
@@ -82,7 +83,7 @@ MODULE mars
   type_list(257) = mars_list('fb','Feedback ') 
   type_list(1) = mars_list('fg','First guess ') 
   type_list(71) = mars_list('fx','Flux forcing ') 
-  type_list(25) = mars_list('ff','Flux forcing realtime ') 
+  type_list(25) = mars_list('ff','Flux forcing real(kind=jprb)time ') 
   type_list(9) = mars_list('fc','Forecast ') 
   type_list(19) = mars_list('fa','Forecast accumulation ') 
   type_list(81) = mars_list('fcmax','Forecast maximum ') 
@@ -209,7 +210,7 @@ MODULE mars
   stream_list(1070) = mars_list('msdc','Monthly standard deviation and covariance ') 
   stream_list(1074) = mars_list('msda','Monthly standard deviation and covariance of Daily means ') 
   stream_list(1073) = mars_list('mnvr','Monthly variance and covariance data using G. Boer s step function ') 
-  stream_list(1055) = mars_list('cwao','Montreal ') 
+  stream_list(1055) = mars_list('cwao','Montreal(kind=jprb) ') 
   stream_list(1037) = mars_list('maed','Multianalysis ensemble data ') 
   stream_list(1083) = mars_list('mawv','Multianalysis wave data ') 
   stream_list(1230) = mars_list('mmaf','Multi-model Multi-annual Forecast ') 
@@ -251,8 +252,8 @@ MODULE mars
   stream_list(1095) = mars_list('wamf','Wave monthly forecast ') 
   stream_list(1096) = mars_list('wmfm','Wave monthly forecast means ') 
   stream_list(1080) = mars_list('wamo','Wave monthly means ') 
-  stream_list(1203) = mars_list('mnfw','Wave real-time ') 
-  stream_list(1209) = mars_list('mfwm','Wave real-time means ') 
+  stream_list(1203) = mars_list('mnfw','Wave real(kind=jprb)-time ') 
+  stream_list(1209) = mars_list('mfwm','Wave real(kind=jprb)-time means ') 
   stream_list(1082) = mars_list('wasf','Wave seasonal forecast ') 
   stream_list(1032) = mars_list('efho','') 
   stream_list(1033) = mars_list('enfh','  ') 
@@ -270,10 +271,10 @@ MODULE mars
   IMPLICIT NONE
 
   CHARACTER(LEN=*)  :: cc
-  INTEGER           :: ii
+  INTEGER(KIND=jpim)           :: ii
   CHARACTER(LEN=10) :: ct
 
-  INTEGER :: i
+  INTEGER(KIND=jpim) :: i
   
   IF ( ii < 1 .OR. ii > maxclass ) THEN
      DO i = 1,maxclass
@@ -298,9 +299,9 @@ MODULE mars
   IMPLICIT NONE
 
   CHARACTER(LEN=*) :: cc
-  INTEGER          :: ii
+  INTEGER(KIND=jpim)          :: ii
 
-  INTEGER :: i
+  INTEGER(KIND=jpim) :: i
   
   IF ( ii < minstream .OR. ii > maxstream ) THEN
      DO i = minstream,maxstream
@@ -324,9 +325,9 @@ MODULE mars
   IMPLICIT NONE
 
   CHARACTER(LEN=*) :: cc
-  INTEGER          :: ii
+  INTEGER(KIND=jpim)          :: ii
 
-  INTEGER :: i
+  INTEGER(KIND=jpim) :: i
   
   
   IF ( ii < 1 .OR. ii > maxtype ) THEN

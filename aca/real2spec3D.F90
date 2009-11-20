@@ -1,9 +1,10 @@
 !-------------------------------------------------------------------
-subroutine real2spec3D(kx,ky,ksp,truncx,truncy,ispecini,ispecfin,p2d,p1d)
+subroutine real(kind=jprb)2spec3D(kx,ky,ksp,truncx,truncy,ispecini,ispecfin,p2d,p1d)
 
 !   Purpose: does an Aladin gridpoint-to-spectral transform
 !            see the doc in subroutine esperee
 
+!   Remarks: esperee use glkind, only: jpim,jprb
 !   Remarks: esperee uses index tables from Aladin file header, here we
 !            get them from etrans_inq.
 
@@ -21,7 +22,7 @@ subroutine real2spec3D(kx,ky,ksp,truncx,truncy,ispecini,ispecfin,p2d,p1d)
 !   Remarks:
 !         In the Aladin spectral ordering, m is the zonal (i.e. x) wavenumber,
 !       n is the meridian (i.e. y) wavenumber. Spectral values are grouped
-!       per blocks of 4 real values, (cn,sn,cm,sm) where cx/sx are
+!       per blocks of 4 real(kind=jprb) values, (cn,sn,cm,sm) where cx/sx are
 !       respectively the cosine and sine coeffs in the FFT.
 !         The truncation of m for each n is defined internally to the transform
 !       by subroutine ELLIPS (that provides an isotropic spectral resolution)
@@ -29,15 +30,15 @@ subroutine real2spec3D(kx,ky,ksp,truncx,truncy,ispecini,ispecfin,p2d,p1d)
 !         The gridpoint values are ordered starting from the SW corner.
 
 
-use parkind1, only : jpim,jprb
+use glkind, only: jpim,jprb
 use yomhook, only : lhook
 implicit none
-integer, intent(in) :: ksp,kx,ky,truncx,truncy
-real, intent(out) :: p1d(ksp)
-real, intent(in) :: p2d(kx,ky)
-integer dimx,dimy
-integer ispecini(0:truncy),ispecfin(0:truncy)
-integer nspec,ngptot,jj,ii,jn,jm
+integer(kind=jpim), intent(in) :: ksp,kx,ky,truncx,truncy
+real(kind=jprb), intent(out) :: p1d(ksp)
+real(kind=jprb), intent(in) :: p2d(kx,ky)
+integer(kind=jpim) dimx,dimy
+integer(kind=jpim) ispecini(0:truncy),ispecfin(0:truncy)
+integer(kind=jpim) nspec,ngptot,jj,ii,jn,jm
 integer(kind=jpim),allocatable :: kloen(:),kesm0(:)
 real(kind=jprb),allocatable,save :: zspbuf(:,:),zgpbuf(:,:,:)
 !
@@ -81,8 +82,8 @@ zspbuf(:,:)=0.
 call edir_trans(pspscalar=zspbuf(:,:),pgp=zgpbuf(:,:,:))
 print*,'ereespe: spectral values=',zspbuf
 !stop
-! reorder Aladin :  file ordering = coeffs per blocks of m, 4 reals per coeff
-!           Aladin array ordering = coeffs per blocks of n, 4 reals per coeff
+! reorder Aladin :  file ordering = coeffs per blocks of m, 4 real(kind=jprb)s per coeff
+!           Aladin array ordering = coeffs per blocks of n, 4 real(kind=jprb)s per coeff
 ii=1
 p1d=0.
 do jm=0,truncx*4+4,4

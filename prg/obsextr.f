@@ -1,5 +1,6 @@
       PROGRAM obsextr
 c 
+      use glkind, only: jpim,jprb
       implicit none
 c
 c     Extraction of synop and radiosonde data for verification purposes
@@ -10,21 +11,21 @@ c     19 February 1999
 c
 c-----------------------------------------------------------------------
 
-      integer, parameter :: version_flag = 2
+      integer(kind=jpim), parameter :: version_flag = 2
 c
 c     Look-up tables for water vapour satuartion pressure
 c
-      real xndegr
-      integer nstart,nstop
+      real(kind=jprb) xndegr
+      integer(kind=jpim) nstart,nstop
 c
       parameter (xndegr=100.,nstart=1316,nstop=37316)
 c
-      real estab,estab_water,destab
+      real(kind=jprb) estab,estab_water,destab
 c
       common/comtab/estab(nstart:nstop),destab(nstart:nstop),
      x              estab_water(nstart:nstop)
 c
-      real esat,desdt,tt,esat_water
+      real(kind=jprb) esat,desdt,tt,esat_water
 c
       esat(tt)=estab(nint(xndegr*tt))
       esat_water(tt)=estab_water(nint(xndegr*tt))
@@ -34,11 +35,11 @@ c----------------------------------------------------------------------
 c
 c     namelist variables : Date and radiosonde data levels
 c
-      integer nlev_t_max
+      integer(kind=jpim) nlev_t_max
       parameter (nlev_t_max=15)
-      real pres_t(nlev_t_max)
-      integer nlev_t
-      integer year,month,day,hour,synop_win,temp_win
+      real(kind=jprb) pres_t(nlev_t_max)
+      integer(kind=jpim) nlev_t
+      integer(kind=jpim) year,month,day,hour,synop_win,temp_win
       logical lonlywater,luse_list
       namelist/oextr/year,month,day,hour,nlev_t,pres_t,
      x               lonlywater,luse_list,synop_win,temp_win
@@ -47,14 +48,14 @@ c-----------------------------------------------------------------------
 c
 c     arrays for SYNOP data
 c
-      integer n_dim_s,n_s,n_s_useful
+      integer(kind=jpim) n_dim_s,n_s,n_s_useful
       parameter (n_dim_s=7500)
       character*40 nam_s(n_dim_s)
-      integer stnr_s(n_dim_s)
+      integer(kind=jpim) stnr_s(n_dim_s)
 
-      real lat_s(n_dim_s),lon_s(n_dim_s),
+      real(kind=jprb) lat_s(n_dim_s),lon_s(n_dim_s),
      x     height_s(n_dim_s)
-      real Ntotal_s(n_dim_s),DD_s(n_dim_s),
+      real(kind=jprb) Ntotal_s(n_dim_s),DD_s(n_dim_s),
      x         FF_s(n_dim_s),TT_s(n_dim_s),
      x         TD_s(n_dim_s),RH_s(n_dim_s),
      x         PP_s(n_dim_s),RR_s(n_dim_s),
@@ -72,13 +73,13 @@ c-------------------------------------------------------------------------------
 c
 c     arrays for radiosonde (TEMP) data
 c
-      integer n_dim_t,n_t,n_t_useful
+      integer(kind=jpim) n_dim_t,n_t,n_t_useful
 cc      parameter (n_dim_t=650)
       parameter (n_dim_t=2000)
       character*20 nam_t(n_dim_t)
-      integer stnr_t(n_dim_t)
-      real lat_t(n_dim_t),lon_t(n_dim_t),height_t(n_dim_t)
-      real fi_t(nlev_t_max,n_dim_t),
+      integer(kind=jpim) stnr_t(n_dim_t)
+      real(kind=jprb) lat_t(n_dim_t),lon_t(n_dim_t),height_t(n_dim_t)
+      real(kind=jprb) fi_t(nlev_t_max,n_dim_t),
      x     tt_t(nlev_t_max,n_dim_t),
      x     td_t(nlev_t_max,n_dim_t),
      x     qq_t(nlev_t_max,n_dim_t),
@@ -92,11 +93,11 @@ c-------------------------------------------------------------------------------
 c
 c     various declarations
 c
-      integer ierr,stnr
-      integer numobs
-      real lat,lon
-      integer unit
-      integer j,jlev
+      integer(kind=jpim) ierr,stnr
+      integer(kind=jpim) numobs
+      real(kind=jprb) lat,lon
+      integer(kind=jpim) unit
+      integer(kind=jpim) j,jlev
       character*20 filnam
 c
 c-------------------------------------------------------------------------------

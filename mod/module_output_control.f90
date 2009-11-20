@@ -4,6 +4,7 @@ MODULE output_control
  ! 
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types,       ONLY : gribhead,geometry
  USE griblist,    ONLY : clear_gribhead,glist
 
@@ -42,14 +43,14 @@ MODULE output_control
   IMPLICIT NONE
 
   TYPE(geometry),   INTENT(IN   ) :: geo
-  INTEGER,          INTENT(IN   ) :: nlev
-  REAL,             INTENT(IN   ) :: ahalf(nlev+1),bhalf(nlev+1)
+  INTEGER(KIND=jpim),          INTENT(IN   ) :: nlev
+  REAL(KIND=jprb),             INTENT(IN   ) :: ahalf(nlev+1),bhalf(nlev+1)
   CHARACTER(LEN=*), INTENT(INOUT) :: ofile
   CHARACTER(LEN=*), INTENT(IN   ) :: ifile,otype
-  INTEGER,          INTENT(INOUT) :: ounit
+  INTEGER(KIND=jpim),          INTENT(INOUT) :: ounit
 
 
-  INTEGER :: iret
+  INTEGER(KIND=jpim) :: iret
 
   !--------------------------------------------------------------
 

@@ -8,20 +8,21 @@ c
 c     Author: M.Paulat                               Date: December 2005
 c-----------------------------------------------------------------------
 
+      use glkind, only: jpim,jprb
       implicit none
       
-      integer i,j,ii,nn
-      integer nx,ny
-      real pmod(nx,ny),pobs(nx,ny)
-      real delta
+      integer(kind=jpim) i,j,ii,nn
+      integer(kind=jpim) nx,ny
+      real(kind=jprb) pmod(nx,ny),pobs(nx,ny)
+      real(kind=jprb) delta
 
-      real x(nx*ny),y(nx*ny)
-      real distx,disty,distxy
-      real summod,sumobs
-      real ratmod(nx,ny),ratobs(nx,ny)    
-      real locmodx,locmody,locobsx,locobsy
-      real modcoord,obscoord
-      real dist,maxdist,mdv
+      real(kind=jprb) x(nx*ny),y(nx*ny)
+      real(kind=jprb) distx,disty,distxy
+      real(kind=jprb) summod,sumobs
+      real(kind=jprb) ratmod(nx,ny),ratobs(nx,ny)    
+      real(kind=jprb) locmodx,locmody,locobsx,locobsy
+      real(kind=jprb) modcoord,obscoord
+      real(kind=jprb) dist,maxdist,mdv
       
 !!!   calculate maximum distance in the chosen area
       ii=0
