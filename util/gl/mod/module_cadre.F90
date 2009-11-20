@@ -8,7 +8,7 @@ MODULE cadre
  ! Ulf Andrae, SMHI, 2005
  !
 
- USE parkind1, ONLY : jpib,jprb
+ USE glkind, ONLY: jpib,jpim,jprb
 
  IMPLICIT NONE
 

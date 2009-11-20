@@ -1,23 +1,25 @@
        SUBROUTINE RTMERCATOR(lon,lat,plon,plat,nx,ny,
      +                               lon0,lat0,Beta,kcall)
 
+       USE glkind, ONLY: jpim,jprb
        USE constants, ONLY : rearth, pi, radi
 
        implicit none
 
-       INTEGER kcall, nx, ny
-       real :: lon(nx,ny), lat(nx,ny), plon(nx,ny), plat(nx,ny)
+       INTEGER(KIND=jpim) kcall, nx, ny
+       real(kind=jprb) :: lon(nx,ny), lat(nx,ny), plon(nx,ny), 
+     +                    plat(nx,ny)
     
-       real :: lon0, lat0, Beta
+       real(kind=jprb) :: lon0, lat0, Beta
 
 ! -------
-       real :: rlon0
-       real :: clam, slam, s_lat0, c_lat0
-       real :: c_Beta, s_Beta, taux, laux
-       real :: s_taux, c_taux, s_laux, c_laux
-       real :: s_angle
+       real(kind=jprb) :: rlon0
+       real(kind=jprb) :: clam, slam, s_lat0, c_lat0
+       real(kind=jprb) :: c_Beta, s_Beta, taux, laux
+       real(kind=jprb) :: s_taux, c_taux, s_laux, c_laux
+       real(kind=jprb) :: s_angle
 
-       INTEGER i,j
+       INTEGER(KIND=jpim) i,j
 
 !      a = rearth        
       
@@ -50,8 +52,8 @@
          s_taux = sin(taux)
        
          s_angle = c_lat0*s_taux - s_lat0*c_taux*c_laux
-         s_angle = MAX(s_angle,-1.0)
-         s_angle = MIN(s_angle,1.0)
+         s_angle = MAX(s_angle,-1.0_JPRB)
+         s_angle = MIN(s_angle,1.0_JPRB)
  
          taux = asin(s_angle)
          if ((taux.LT.1.0e-6) .and. (taux.GT.-1.0e-6)) taux = 0.
@@ -85,8 +87,8 @@
         s_taux = sin(taux)
        
         s_angle = c_Beta*s_taux + s_Beta*c_taux*s_laux
-        s_angle = MAX(s_angle,-1.0)
-        s_angle = MIN(s_angle,1.0)
+        s_angle = MAX(s_angle,-1.0_JPRB)
+        s_angle = MIN(s_angle,1.0_JPRB)
  
         taux = asin(s_angle)
          if ((taux.LT.1.0e-6) .and. (taux.GT.-1.0e-6)) taux = 0.
@@ -139,8 +141,8 @@
 
          if ((taux .NE. 0. ) .or. (laux .NE. 0.)) then
          s_angle = c_Beta*s_taux - s_Beta*c_taux*s_laux
-         s_angle = MAX(s_angle,-1.0)
-         s_angle = MIN(s_angle,1.0)
+         s_angle = MAX(s_angle,-1.0_JPRB)
+         s_angle = MIN(s_angle,1.0_JPRB)
 
          taux = asin(s_angle)
          
@@ -173,8 +175,8 @@
         c_laux = cos(laux)
 
         s_angle = c_lat0*s_taux + s_lat0*c_taux*c_laux
-        s_angle = MAX(s_angle,-1.0)
-        s_angle = MIN(s_angle,1.0)
+        s_angle = MAX(s_angle,-1.0_JPRB)
+        s_angle = MIN(s_angle,1.0_JPRB)
 
         taux = asin(c_lat0*s_taux + s_lat0*c_taux*c_laux)
         if ((taux.LT.1.0e-6) .and. (taux.GT.-1.0e-6)) taux = 0.

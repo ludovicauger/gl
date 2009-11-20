@@ -14,16 +14,17 @@ c     the maximum precipitation value.
 c     new variable: rvalue (given in namelist, 95 percentile default)     
 c     -------------------------------------------------------------------
       
+      use glkind, only: jpim,jprb
       implicit none
       
-      integer i,j
-      integer nx,ny,cmod,cobs,iobs,imod,nmod,nobs
-      real pmod(nx,ny),pobs(nx,ny)
-      real summod,sumobs,sobs(nx*ny),smod(nx*ny)
-      real amp,model,beob  
-      real threshmod,threshobs,thresh_scale
-      integer A,B,C,D
-      real rvalue
+      integer(kind=jpim) i,j
+      integer(kind=jpim) nx,ny,cmod,cobs,iobs,imod,nmod,nobs
+      real(kind=jprb) pmod(nx,ny),pobs(nx,ny)
+      real(kind=jprb) summod,sumobs,sobs(nx*ny),smod(nx*ny)
+      real(kind=jprb) amp,model,beob  
+      real(kind=jprb) threshmod,threshobs,thresh_scale
+      integer(kind=jpim) A,B,C,D
+      real(kind=jprb) rvalue
       
       summod=0.
       sumobs=0.
@@ -128,13 +129,14 @@ C     calculation of the amount per gp within a chosen area (catchment)
 c     -------------------------------------------------------------------
       SUBROUTINE sort(n,arr)
 c     -------------------------------------------------------------------
+      use glkind, only: jpim,jprb
       implicit none
 
-      INTEGER n,M,NSTACK
-      REAL  arr(n)
+      INTEGER(KIND=jpim) n,M,NSTACK
+      REAL(KIND=jprb)  arr(n)
       PARAMETER (M=7,NSTACK=50)
-      INTEGER i,ir,j,jstack,k,l,istack(NSTACK)
-      REAL a,temp
+      INTEGER(KIND=jpim) i,ir,j,jstack,k,l,istack(NSTACK)
+      REAL(KIND=jprb) a,temp
 
       jstack=0
       l=1

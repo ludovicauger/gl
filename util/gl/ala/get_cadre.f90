@@ -1,5 +1,6 @@
 SUBROUTINE get_cadre(geo,key)
 
+  USE glkind, ONLY: jpib,jpim,jprb
   USE types 
   USE cadre 
   USE constants 
@@ -13,10 +14,10 @@ SUBROUTINE get_cadre(geo,key)
   TYPE(gribkey ), INTENT(INOUT) :: key
 
   ! Local
-  INTEGER :: i,imax
-  INTEGER, ALLOCATABLE :: fspecini(:),fspecfin(:)
+  INTEGER(KIND=jpim) :: i,imax
+  INTEGER(KIND=jpim), ALLOCATABLE :: fspecini(:),fspecfin(:)
 
-  REAL :: wx,wy
+  REAL(KIND=jprb) :: wx,wy
   ! ---------------------------------------------------
 
   !
@@ -225,8 +226,8 @@ SUBROUTINE get_cadre(geo,key)
         glist%bfull(i) = 0.5 * SUM(glist%bhalf(i:i+1))
      ENDDO
 
-     glist%afull = MAX(0.,glist%afull)
-     glist%bfull = MAX(0.,glist%bfull)
+     glist%afull = MAX(0._JPRB,glist%afull)
+     glist%bfull = MAX(0._JPRB,glist%bfull)
 
   ELSE
      ALLOCATE(glist%ahalf(geo%nlev+1),glist%bhalf(geo%nlev+1))

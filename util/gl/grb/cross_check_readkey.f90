@@ -8,14 +8,15 @@
   ! Ulf Andrae, SMHI, 2009
   !
 
+  USE glkind, ONLY: jpim,jprb
   USE griblist
 
   IMPLICIT NONE
 
-  INTEGER,       INTENT(IN) :: nreadkey
+  INTEGER(KIND=jpim),       INTENT(IN) :: nreadkey
   TYPE(gribkey), INTENT(IN) :: readkey(nreadkey)
  
-  INTEGER :: i,j,nfound
+  INTEGER(KIND=jpim) :: i,j,nfound
   LOGICAL, ALLOCATABLE :: lreadk(:)
 
   !-----------------------------------------

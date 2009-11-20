@@ -7,6 +7,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  ! Ulf Andrae, SMHI, 2005
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE namelist_control, ONLY : afull,bfull,mlevkey,mars_oro_param
  USE griblist,         ONLY : soft_check_key
@@ -15,19 +16,19 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  IMPLICIT NONE
 
  ! Input
- INTEGER,       INTENT(IN   ) :: npar_mlev,nreadkey,nlevin
+ INTEGER(KIND=jpim),       INTENT(IN   ) :: npar_mlev,nreadkey,nlevin
  TYPE(gribkey), INTENT(INOUT) :: readkey(nreadkey)
  TYPE(geometry),INTENT(INOUT) :: intpgeo
- REAL, TARGET,  INTENT(INOUT) :: allfld(intpgeo%nlon,intpgeo%nlat,nreadkey)
- REAL,          INTENT(IN   ) :: inafull(nlevin),inbfull(nlevin)
- REAL,          INTENT(INOUT) :: fiout(intpgeo%nlon,intpgeo%nlat)
+ REAL(KIND=jprb), TARGET,  INTENT(INOUT) :: allfld(intpgeo%nlon,intpgeo%nlat,nreadkey)
+ REAL(KIND=jprb),          INTENT(IN   ) :: inafull(nlevin),inbfull(nlevin)
+ REAL(KIND=jprb),          INTENT(INOUT) :: fiout(intpgeo%nlon,intpgeo%nlat)
 
  ! Local
- INTEGER :: i,ii,ierr,nsca
+ INTEGER(KIND=jpim) :: i,ii,ierr,nsca
  
- INTEGER, ALLOCATABLE :: intpm(:)
+ INTEGER(KIND=jpim), ALLOCATABLE :: intpm(:)
 
- REAL, POINTER ::               &
+ REAL(KIND=jprb), POINTER ::               &
           fiin(:,:),		&
           psin(:,:),		&
            tin(:,:,:),		&
@@ -35,7 +36,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
            uin(:,:,:),		&
            vin(:,:,:)
 
- REAL, ALLOCATABLE ::           &
+ REAL(KIND=jprb), ALLOCATABLE ::           &
           psout(:,:),		&
            tout(:,:,:),	        &
            uout(:,:,:),	        &

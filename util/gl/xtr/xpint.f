@@ -14,16 +14,17 @@ C<A NAME="header">
      X           PRES,XPRES,SCALE,
      X           AF,BF)
 C
+      USE glkind, ONLY: jpim,jprb
       IMPLICIT NONE
 C
 C----------------------------------------------------------------
 C
-      INTEGER NLON,NLAT,NLEV
-      REAL     PS(NLON*NLAT),
+      INTEGER(KIND=jpim) NLON,NLAT,NLEV
+      REAL(KIND=jprb)     PS(NLON*NLAT),
      X          X(NLON*NLAT,NLEV),
      X         PRES,
      X     XPRES(NLON*NLAT),SCALE
-      REAL AF(NLEV),BF(NLEV)
+      REAL(KIND=jprb) AF(NLEV),BF(NLEV)
 C
 C-----------------------------------------------------------------------
 C
@@ -31,15 +32,15 @@ C     0.1 LOCAL WORK SPACE AND LOCAL VARIABLES
 C
 C-------------------------------------------------------------------
 C
-      REAL ETAF(NLEV),ALETAF(NLEV),DALETA(NLEV),ZALETA
+      REAL(KIND=jprb) ETAF(NLEV),ALETAF(NLEV),DALETA(NLEV),ZALETA
 C
-      INTEGER JHOR,KLEV
+      INTEGER(KIND=jpim) JHOR,KLEV
 C
-      real refpre,zpf1,zpfm,zpf0,zpfn
+      real(kind=jprb) refpre,zpf1,zpfm,zpf0,zpfn
 c
 c----------------------------------------------------------------------
 c
-      refpre = 101350.0
+      refpre = 101350.0_jprb
 c
 C----------------------------------------------------------------------
 C
@@ -83,7 +84,7 @@ C
                IF( PRES .GT. zpfm  .AND.
      X             PRES .LE. zpf0           ) THEN
 C
-                  ZALETA =  ALOG( ETAF(KLEV-1) +
+                  ZALETA =  LOG( ETAF(KLEV-1) +
      X                   ( PRES - zpfm )/
      X                   ( zpf0 - zpfm )*
      X                ( ETAF(KLEV) - ETAF(KLEV-1) )   )

@@ -5,21 +5,22 @@
 !         CHARACTER(LEN=clen) :: full_name =' '      ! Full FA/lfi name
 !         CHARACTER(LEN=clen) :: cpar =' '           ! FA prefix for fanion
 !         CHARACTER(LEN=clen) :: ctyp =' '           ! FA suffix for fanion
-!         INTEGER             :: flev = 1            ! FA level  for fanion
-!         INTEGER             :: tab = 0             ! GRIB table
-!         INTEGER             :: par = 0             ! GRIB parameter
-!         INTEGER             :: lev = 0             ! GRIB level
-!         INTEGER             :: typ = 0             ! GRIB type
+!         INTEGER(KIND=jpim)             :: flev = 1            ! FA level  for fanion
+!         INTEGER(KIND=jpim)             :: tab = 0             ! GRIB table
+!         INTEGER(KIND=jpim)             :: par = 0             ! GRIB parameter
+!         INTEGER(KIND=jpim)             :: lev = 0             ! GRIB level
+!         INTEGER(KIND=jpim)             :: typ = 0             ! GRIB type
 !         CHARACTER(LEN=full_name_len) :: txt =' '   ! Description
 ! END TYPE trans 
 !
 ! NB Grib definitions may be duplicated !
+!  glkind, only: jpim,jprb
 ! Use 'gl -q to check'
 ! For  FA conversion search from top
 ! For lfi conversion search from bottom
 !
 
- INTEGER :: i
+ INTEGER(KIND=jpim) :: i
 
  i=0
 

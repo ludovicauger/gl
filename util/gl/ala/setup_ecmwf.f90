@@ -6,6 +6,7 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  ! Ulf Andrae, SMHI, 2006
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE namelist_control
  USE griblist, ONLY : check_geo,glist,print_allkeys,soft_check_key
@@ -14,18 +15,18 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
 
  ! Input 
 
- INTEGER,        INTENT(INOUT) :: npar_surf_clim
- INTEGER,        INTENT(INOUT) :: npar_surf
- INTEGER,        INTENT(INOUT) :: npar_mlev
- INTEGER,        INTENT(  OUT) :: nreadkey
+ INTEGER(KIND=jpim),        INTENT(INOUT) :: npar_surf_clim
+ INTEGER(KIND=jpim),        INTENT(INOUT) :: npar_surf
+ INTEGER(KIND=jpim),        INTENT(INOUT) :: npar_mlev
+ INTEGER(KIND=jpim),        INTENT(  OUT) :: nreadkey
  TYPE(geometry), INTENT(  IN ) :: climgeo
 
 
  ! Local
 
- INTEGER, PARAMETER :: klun = 23
+ INTEGER(KIND=jpim), PARAMETER :: klun = 23
 
- INTEGER :: i,j,iis,iie,iret,knrec,nlev,ii_geo,nnnq
+ INTEGER(KIND=jpim) :: i,j,iis,iie,iret,knrec,nlev,ii_geo,nnnq
 
  CHARACTER(LEN=03) :: ci = ''
 
@@ -65,8 +66,8 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
           bhalf(i) = 2. * bfull(i) - bhalf(i+1)
        ENDDO
    
-       ahalf = MAX(0.,ahalf)
-       bhalf = MAX(0.,bhalf)
+       ahalf = MAX(0._JPRB,ahalf)
+       bhalf = MAX(0._JPRB,bhalf)
                                                     
     ELSEIF (SUM(afull)< 1.e-6 .AND.          &
             SUM(bfull)< 1.e-6  ) THEN
@@ -76,8 +77,8 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
           bfull(i) = 0.5 * SUM(bhalf(i:i+1))
        ENDDO
    
-       afull = MAX(0.,afull)
-       bfull = MAX(0.,bfull)
+       afull = MAX(0._JPRB,afull)
+       bfull = MAX(0._JPRB,bfull)
    
     ELSE
        WRITE(6,*)'NO A or B given in namelist'

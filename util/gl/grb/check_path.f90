@@ -1,13 +1,14 @@
 SUBROUTINE check_path(dtg,ll,path,fname)
 
+ USE glkind, ONLY: jpim,jprb
  IMPLICIT NONE
 
- INTEGER,          INTENT(IN   ) :: dtg,ll
+ INTEGER(KIND=jpim),          INTENT(IN   ) :: dtg,ll
 
  CHARACTER(LEN=*), INTENT(IN   ) :: path
  CHARACTER(LEN=*), INTENT(INOUT) :: fname
  
- INTEGER :: yy,mm,dd,hh,ind,plen
+ INTEGER(KIND=jpim) :: yy,mm,dd,hh,ind,plen
 
  !------------------------------------------------
 

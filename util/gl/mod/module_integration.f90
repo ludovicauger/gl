@@ -5,17 +5,18 @@ MODULE integration
  ! Method from Nils Gustafsson, SMHI, 2007
  !
 
+ USE glkind, ONLY: jpim,jprb
  IMPLICIT NONE
 
  SAVE
 
-      real, allocatable    :: logp_full_in(:,:)
-      real, allocatable    :: logp_half_in(:,:)
-      real, allocatable    :: logp_full_out(:,:)
-      real, allocatable    :: logp_half_out(:,:)
-      integer, allocatable :: mlev_out(:,:)
-      integer, allocatable :: ilev_out(:,:,:)
-      real, allocatable    :: weights_out(:,:,:)
+      real(kind=jprb), allocatable    :: logp_full_in(:,:)
+      real(kind=jprb), allocatable    :: logp_half_in(:,:)
+      real(kind=jprb), allocatable    :: logp_full_out(:,:)
+      real(kind=jprb), allocatable    :: logp_half_out(:,:)
+      integer(kind=jpim), allocatable :: mlev_out(:,:)
+      integer(kind=jpim), allocatable :: ilev_out(:,:,:)
+      real(kind=jprb), allocatable    :: weights_out(:,:,:)
 
       logical              :: do_prep_vintgr = .TRUE.
 
@@ -33,19 +34,19 @@ MODULE integration
 ! 
       implicit none
 !
-      integer kdim1,nlev,nlevec
-      real af(nlev),bf(nlev),afec(nlevec),bfec(nlevec)
-      real ps(kdim1),psec(kdim1)
+      integer(kind=jpim) kdim1,nlev,nlevec
+      real(kind=jprb) af(nlev),bf(nlev),afec(nlevec),bfec(nlevec)
+      real(kind=jprb) ps(kdim1),psec(kdim1)
 !
 !-------------------------------------------------------------------------------
 !
-      integer nlev_in,nlev_out
-      integer maxlev_ilev
+      integer(kind=jpim) nlev_in,nlev_out
+      integer(kind=jpim) maxlev_ilev
 !
-      real ah(nlev+1),bh(nlev+1),ahec(nlevec+1),bhec(nlevec+1)
+      real(kind=jprb) ah(nlev+1),bh(nlev+1),ahec(nlevec+1),bhec(nlevec+1)
 !
-      integer jhor,jlev,ilev
-      real wsum
+      integer(kind=jpim) jhor,jlev,ilev
+      real(kind=jprb) wsum
 !
 !-------------------------------------------------------------------------------
 !
@@ -86,25 +87,25 @@ MODULE integration
 !
       do jlev=1,nlev_out
          do jhor=1,kdim1
-            logp_full_out(jhor,jlev) = alog(af(jlev)+bf(jlev)*ps(jhor)  )
+            logp_full_out(jhor,jlev) = log(af(jlev)+bf(jlev)*ps(jhor)  )
          end do
       end do
 !
       do jlev=1,nlev_out+1
          do jhor=1,kdim1
-            logp_half_out(jhor,jlev) = alog(ah(jlev)+bh(jlev)*ps(jhor) )
+            logp_half_out(jhor,jlev) = log(ah(jlev)+bh(jlev)*ps(jhor) )
          end do
       end do
 !
       do jlev=1,nlev_in
          do jhor=1,kdim1
-            logp_full_in(jhor,jlev) = alog(afec(jlev)+bfec(jlev)*psec(jhor) )
+            logp_full_in(jhor,jlev) = log(afec(jlev)+bfec(jlev)*psec(jhor) )
          end do
       end do
 !
       do jlev=1,nlev_in+1
          do jhor=1,kdim1
-            logp_half_in(jhor,jlev) = alog(ahec(jlev)+bhec(jlev)*psec(jhor) )
+            logp_half_in(jhor,jlev) = log(ahec(jlev)+bhec(jlev)*psec(jhor) )
          end do
       end do
 !
@@ -142,10 +143,10 @@ SUBROUTINE vintgr(kdim1,nlev,nlevec,t,tec)
 !
       implicit none
 !
-      integer kdim1,nlev,nlevec
-      real t(kdim1,nlev),tec(kdim1,nlevec)
+      integer(kind=jpim) kdim1,nlev,nlevec
+      real(kind=jprb) t(kdim1,nlev),tec(kdim1,nlevec)
 !
-      integer jhor,ilev,jlev
+      integer(kind=jpim) jhor,ilev,jlev
 !
 !-------------------------------------------------------------------------------
 !

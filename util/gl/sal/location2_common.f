@@ -8,18 +8,21 @@ c
 c     Author: M.Paulat                                Date: February 2007
 c--------------------------------------------------------------------------
       
+      use glkind, only: jpim,jprb
       implicit none
       
-      integer   nx,ny
-      real      rr(nx,ny),delta
+      integer(kind=jpim)   nx,ny
+      real(kind=jprb)      rr(nx,ny),delta
 
-      integer	nobj,i,n,maxobj,maxgp
-      integer	iobj(maxobj,maxgp),jobj(maxobj,maxgp),sobj(maxobj)
+      integer(kind=jpim)   nobj,i,n,maxobj,maxgp
+      integer(kind=jpim)   iobj(maxobj,maxgp),
+     &                     jobj(maxobj,maxgp),
+     &                     sobj(maxobj)
 !!!   ------------->(nobj,sobj)--->(nobj,sobj)--->(nobj)             
       
-      real cglon(nobj),cglat(nobj),cgx,cgy
-      real distobj(nobj),distx,disty
-      real sumobj(nobj),sumrr,dmom
+      real(kind=jprb) cglon(nobj),cglat(nobj),cgx,cgy
+      real(kind=jprb) distobj(nobj),distx,disty
+      real(kind=jprb) sumobj(nobj),sumrr,dmom
       
 ccc   Initialize counters
       sumrr = 0.

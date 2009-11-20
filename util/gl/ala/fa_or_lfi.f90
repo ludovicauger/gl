@@ -4,17 +4,18 @@ SUBROUTINE fa_or_lfi(infile,klun)
  ! Examine if a file is a fa or lfi file
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE namelist_control, ONLY : input_format
 
  IMPLICIT NONE
 
  ! Input
  CHARACTER(LEN=*), INTENT(IN   ) :: infile
- INTEGER,          INTENT(INOUT) :: klun
+ INTEGER(KIND=jpim),          INTENT(INOUT) :: klun
 
  ! Local
 
- INTEGER :: iret,knrec,ipos,ilen
+ INTEGER(KIND=jpim) :: iret,knrec,ipos,ilen
  
  !---------------------------------------------------
  

@@ -1,5 +1,6 @@
 SUBROUTINE gropen (lunit,gribfile)
 
+ USE glkind, ONLY: jpim,jprb
  USE sections
  USE griblist
  USE namelist_control, ONLY : imisval,rmisval
@@ -13,12 +14,12 @@ SUBROUTINE gropen (lunit,gribfile)
  IMPLICIT NONE
 
  ! Input
- INTEGER,          INTENT(OUT) :: lunit
+ INTEGER(KIND=jpim),          INTENT(OUT) :: lunit
 
  CHARACTER(LEN=*), INTENT(IN ) :: gribfile
 
  ! Local
- INTEGER :: i,iret,                     &
+ INTEGER(KIND=jpim) :: i,iret,                     &
             olen,ilen,                  &
             word,                       &
             grib(jpack),                &
@@ -27,7 +28,7 @@ SUBROUTINE gropen (lunit,gribfile)
  
  CHARACTER(LEN=01) :: CF='I'
 
- REAL :: zsec4 (jpack * jpbyte)
+ REAL(KIND=jprb) :: zsec4 (jpack * jpbyte)
 
  ! -----------------------------------------------------------------
 
@@ -80,8 +81,8 @@ SUBROUTINE gropen (lunit,gribfile)
     ! Decode sections 1 and 2
     olen = olen / jpbyte
 
-    isec3 = (/0 ,imisval/)
-    zsec3 = (/0.,rmisval/)
+    isec3 = (/  0_jpim,imisval/)
+    zsec3 = (/0.0_jprb,rmisval/)
 
     IF (lmakemean) CF='D'
     CALL gribex(isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,      &

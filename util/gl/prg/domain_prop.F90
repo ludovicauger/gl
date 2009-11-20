@@ -10,11 +10,13 @@ PROGRAM domain_prop
  ! Where availabled FLAGs are defined in the 
  ! cases below
  ! 
+ ! glkind, only: jpim,jprb
  ! Use -f for FA files and -l for lfi files
  ! 
  ! Ulf Andrae, SMHI, 2009
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE fa_and_grib
  USE griblist
@@ -24,16 +26,16 @@ PROGRAM domain_prop
  IMPLICIT NONE
 
  ! External
- INTEGER :: iargc
+ INTEGER(KIND=jpim) :: iargc
 
  ! Local
 
- INTEGER :: numarg,klun,ierr,     &
+ INTEGER(KIND=jpim) :: numarg,klun,ierr,     &
             iminlat,iminlon,      &
             imaxlat,imaxlon,      &
             i,j
 
- REAL :: minlat,minlon,maxlat,maxlon
+ REAL(KIND=jprb) :: minlat,minlon,maxlat,maxlon
 
  LOGICAL :: lget_nlev = .FALSE.
 

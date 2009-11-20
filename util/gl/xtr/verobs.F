@@ -11,17 +11,18 @@
      x                  pres_t,fi_t,tt_t,td_t,dd_t,ff_t,
      x                  ierror)
  
+      use glkind, only: jpim,jprb
       implicit none
 
 c Input and output parameters
 
       logical luse_list 
-      integer year,month,day,hour,synop_win,temp_win
-      integer    n_dim_s,
+      integer(kind=jpim) year,month,day,hour,synop_win,temp_win
+      integer(kind=jpim)    n_dim_s,
      x               n_s,
      x               n_s_found,
      x        stnr_s(n_dim_s)
-      real      nn_s(n_dim_s),
+      real(kind=jprb)      nn_s(n_dim_s),
      x          dd_s(n_dim_s),
      x          ff_s(n_dim_s),
      x          tt_s(n_dim_s),
@@ -38,74 +39,77 @@ c Input and output parameters
      $         gm_s(n_dim_s),
      $         wx_s(n_dim_s),
      x      height_s(n_dim_s)
-      integer    n_dim_t,
+      integer(kind=jpim)    n_dim_t,
      x               n_t,
      x               n_t_found,
      x        nlev_t_max,
      x            nlev_t,
      x        stnr_t(n_dim_t)
-      real     pres_t(nlev_t_max),
+      real(kind=jprb)     pres_t(nlev_t_max),
      x         lat_t(n_dim_t),
      x         lon_t(n_dim_t),
      x      height_t(n_dim_t)
 
-      real       fi_t(nlev_t_max,n_dim_t),
+      real(kind=jprb)       fi_t(nlev_t_max,n_dim_t),
      x           tt_t(nlev_t_max,n_dim_t),
      x           td_t(nlev_t_max,n_dim_t),
      x           dd_t(nlev_t_max,n_dim_t),
      x           ff_t(nlev_t_max,n_dim_t)
-      integer ierror
+      integer(kind=jpim) ierror
 
 c-------------------------------------------------------------------------------
 
 c Local declarations
 
-      integer stnr
+      integer(kind=jpim) stnr
 
-      real Ntotal,DD,FF,TT,TD,PP,PS,RR,FI,VIS,PRES,
+      real(kind=jprb) Ntotal,DD,FF,TT,TD,PP,PS,RR,FI,VIS,PRES,
      $     TMIN,TMAX,GWIND1,GWIND2,XWIND2
 
       character*16 filnam
 
       character*1 mode
 
-      integer ipoint
+      integer(kind=jpim) ipoint
 
-      integer idim,idimc,ilen
+      integer(kind=jpim) idim,idimc,ilen
       parameter (idim=300000)
-      integer ibuf(idim)
+      integer(kind=jpim) ibuf(idim)
 
-      integer jsup,jsec0,jsec1,jsec2,jsec3,jsec4
+      integer(kind=jpim) jsup,jsec0,jsec1,jsec2,jsec3,jsec4
       parameter (jsup=9,jsec0=3,jsec1=40,jsec2=4096,jsec3=4,jsec4=2)
-      integer  ksup(jsup),ksec0(jsec0),ksec1(jsec1),ksec2(jsec2),
+      integer(kind=jpim)  ksup(jsup),ksec0(jsec0),ksec1(jsec1),
+     x                    ksec2(jsec2),
      x                    ksec3(jsec3),ksec4(jsec4)
-      integer kelem
+      integer(kind=jpim) kelem
       parameter (kelem=80000)
       character*24 cunits(kelem)
-      integer kvals
+      integer(kind=jpim) kvals
       parameter (kvals=80000)
       character*80 cvals(kvals)
-      real values(kvals)
+      real(kind=jprb) values(kvals)
       character*64 cnames(kvals)
 
-      integer jpelem,iqcfis
+      integer(kind=jpim) jpelem,iqcfis
       parameter (jpelem=20000)
-      integer ntdlst(jpelem),ntdlen,ntdexp(jpelem),ntdexl
+      integer(kind=jpim) ntdlst(jpelem),ntdlen,ntdexp(jpelem),ntdexl
 
-      integer i_bl,i_nr,i_hh,stn_s_ind(1000000),stn_t_ind(1000000)
+      integer(kind=jpim) i_bl,i_nr,i_hh,stn_s_ind(1000000),
+     x                   stn_t_ind(1000000)
 
-      integer j,jj,j_stn,j_l,ierr,jlev,nlev_obs
+      integer(kind=jpim) j,jj,j_stn,j_l,ierr,jlev,nlev_obs
 
-      integer difftime_s(n_dim_s),difftime,difftime_t(n_dim_s),
+      integer(kind=jpim) difftime_s(n_dim_s),
+     x        difftime,difftime_t(n_dim_s),
      x        odate,otime,cdate,ctime
 
 
-      real zeps,gravit
+      real(kind=jprb) zeps,gravit
 
 
       logical lsynop,ltemp,found_any,skipthis,is_an_update
 
-      integer difdtg
+      integer(kind=jpim) difdtg
 
 c-------------------------------------------------------------------------------
 

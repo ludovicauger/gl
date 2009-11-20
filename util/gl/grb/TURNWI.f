@@ -10,6 +10,7 @@ C<A NAME="header">
      +                  PXREG,PYREG,PXROT,PYROT,KXDIM,KYDIM,KX,KY,
      +                  PXCEN,PYCEN,KCALL)
 C
+      USE glkind, ONLY: jpim,jprb
       IMPLICIT NONE
 C
 C-----------------------------------------------------------------------
@@ -51,20 +52,20 @@ C*    J.E. HAUGEN   HIRLAM   JUNE -92
 C
 C-----------------------------------------------------------------------
 C
-      INTEGER KXDIM,KYDIM,KX,KY,KCALL
-      REAL PUARG(KXDIM,KYDIM),PVARG(KXDIM,KYDIM),
+      INTEGER(KIND=jpim) KXDIM,KYDIM,KX,KY,KCALL
+      REAL(KIND=jprb) PUARG(KXDIM,KYDIM),PVARG(KXDIM,KYDIM),
      +     PURES(KXDIM,KYDIM),PVRES(KXDIM,KYDIM),
      +        PA(KXDIM,KYDIM),   PB(KXDIM,KYDIM),
      +        PC(KXDIM,KYDIM),   PD(KXDIM,KYDIM),
      +     PXREG(KXDIM,KYDIM),PYREG(KXDIM,KYDIM),
      +     PXROT(KXDIM,KYDIM),PYROT(KXDIM,KYDIM)
-      REAL PXCEN,PYCEN
+      REAL(KIND=jprb) PXCEN,PYCEN
 C
 C-----------------------------------------------------------------------
 C
-      INTEGER JY,JX
-      REAL PI,ZRAD,ZSYC,ZCYC,ZSXREG,ZCXREG,ZSYREG,ZCYREG,ZXMXC,
-     X     ZSXMXC,ZCXMXC,ZSXROT,ZCXROT,ZSYROT,ZCYROT
+      INTEGER(KIND=jpim) JY,JX
+      REAL(KIND=jprb) PI,ZRAD,ZSYC,ZCYC,ZSXREG,ZCXREG,ZSYREG,ZCYREG,
+     X     ZXMXC,ZSXMXC,ZCXMXC,ZSXROT,ZCXROT,ZSYROT,ZCYROT
 C
 C-----------------------------------------------------------------------
 C

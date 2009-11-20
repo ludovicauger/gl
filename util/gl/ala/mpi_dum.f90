@@ -129,8 +129,9 @@ SUBROUTINE mpi_cart_rank
  RETURN
 END
 SUBROUTINE mpi_cart_create(i1,i2,i3,i4,i5,i6,i7)
+ USE glkind, ONLY: jpim,jprb
  IMPLICIT NONE
- INTEGER i1,i2,i3,i4,i5,i6,i7
+ INTEGER(KIND=jpim) i1,i2,i3,i4,i5,i6,i7
  i6 = 0 
  i7 = 0
  RETURN

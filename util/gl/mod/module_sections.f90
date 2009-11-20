@@ -1,4 +1,6 @@
 MODULE sections
+
+USE glkind, ONLY: jpim,jprb
 !
 !     Reference.
 !     ----------
@@ -15,56 +17,56 @@ MODULE sections
 !     -----------------------------------------------------------------
  
 !     Arrays are dimensioned to accommodate T213/N160 data volumes.
-!     JPBYTE is number of bytes per REAL
+!     JPBYTE is number of bytes per REAL(KIND=jprb)
 !
 
-      INTEGER, PARAMETER :: JPACK  = 2000000
-      INTEGER, PARAMETER :: JPBYTE = 4
+      INTEGER(KIND=jpim), PARAMETER :: JPACK  = 2000000
+      INTEGER(KIND=jpim), PARAMETER :: JPBYTE = 4
 
 !
-!     Array for integer parameters from section 0 of GRIB message.
+!     Array for integer(kind=jpim) parameters from section 0 of GRIB message.
 !
-      INTEGER, PARAMETER :: KSEC0 = 2
-      INTEGER :: ISEC0 (KSEC0)
-      INTEGER :: OISEC0 (KSEC0)
+      INTEGER(KIND=jpim), PARAMETER :: KSEC0 = 2
+      INTEGER(KIND=jpim) :: ISEC0 (KSEC0)
+      INTEGER(KIND=jpim) :: OISEC0 (KSEC0)
 !
-!     Array for integer parameters from section 1 of GRIB message.
+!     Array for integer(kind=jpim) parameters from section 1 of GRIB message.
 !
-      INTEGER, PARAMETER :: KSEC1 = 1024
-      INTEGER :: ISEC1(KSEC1)
-      INTEGER :: OISEC1(KSEC1)
+      INTEGER(KIND=jpim), PARAMETER :: KSEC1 = 1024
+      INTEGER(KIND=jpim) :: ISEC1(KSEC1)
+      INTEGER(KIND=jpim) :: OISEC1(KSEC1)
 !
-!     Array for integer parameters from section 2 of GRIB message.
+!     Array for integer(kind=jpim) parameters from section 2 of GRIB message.
 ! 
-      INTEGER, PARAMETER :: KSEC2 = 1024
-      INTEGER :: ISEC2(KSEC2)
-      INTEGER :: OISEC2(KSEC2)
+      INTEGER(KIND=jpim), PARAMETER :: KSEC2 = 1024
+      INTEGER(KIND=jpim) :: ISEC2(KSEC2)
+      INTEGER(KIND=jpim) :: OISEC2(KSEC2)
 !
-!     Array for integer parameters from section 3 of GRIB message.
+!     Array for integer(kind=jpim) parameters from section 3 of GRIB message.
 !
-      INTEGER, PARAMETER :: KSEC3 = 2
-      INTEGER :: ISEC3(KSEC3)
-      INTEGER :: OISEC3(KSEC3)
+      INTEGER(KIND=jpim), PARAMETER :: KSEC3 = 2
+      INTEGER(KIND=jpim) :: ISEC3(KSEC3)
+      INTEGER(KIND=jpim) :: OISEC3(KSEC3)
 !
-!     Array for integer parameters from section 4 of GRIB message.
+!     Array for integer(kind=jpim) parameters from section 4 of GRIB message.
 !
-      INTEGER, PARAMETER :: KSEC4 = 512
-      INTEGER :: ISEC4(KSEC4)
-      INTEGER :: OISEC4(KSEC4)
+      INTEGER(KIND=jpim), PARAMETER :: KSEC4 = 512
+      INTEGER(KIND=jpim) :: ISEC4(KSEC4)
+      INTEGER(KIND=jpim) :: OISEC4(KSEC4)
 !
-!     Array for real parameters from section 2 of GRIB message.
+!     Array for real(kind=jprb) parameters from section 2 of GRIB message.
 !
-      INTEGER, PARAMETER :: RSEC2 = 512
-      REAL :: ZSEC2 (RSEC2)
-      REAL :: OZSEC2 (RSEC2)
+      INTEGER(KIND=jpim), PARAMETER :: RSEC2 = 512
+      REAL(KIND=jprb) :: ZSEC2 (RSEC2)
+      REAL(KIND=jprb) :: OZSEC2 (RSEC2)
 !
-!     Array for real parameters from section 3 of GRIB message.
+!     Array for real(kind=jprb) parameters from section 3 of GRIB message.
 !
-      INTEGER, PARAMETER :: RSEC3 = 2
-      REAL :: ZSEC3 (RSEC3)
-      REAL :: OZSEC3 (RSEC3)
+      INTEGER(KIND=jpim), PARAMETER :: RSEC3 = 2
+      REAL(KIND=jprb) :: ZSEC3 (RSEC3)
+      REAL(KIND=jprb) :: OZSEC3 (RSEC3)
 !
-!     Array for real parameters from section 4 of GRIB message.
+!     Array for real(kind=jprb) parameters from section 4 of GRIB message.
 !     This is the binary data section and the array to hold
 !     the unpacked data may need to be 4 times as long as that
 !     for the packed data.
@@ -80,7 +82,7 @@ MODULE sections
 
   IMPLICIT NONE
 
-  REAL :: zsec4(*)
+  REAL(KIND=jprb) :: zsec4(*)
 
   !
   !     Print section 0 , 1 , 2 and 3 (if present) and 4.
@@ -119,7 +121,7 @@ MODULE sections
 
    IMPLICIT NONE
 
-   INTEGER :: i 
+   INTEGER(KIND=jpim) :: i 
 
    WRITE(6,*)'isec0'
    DO i=1,ksec0

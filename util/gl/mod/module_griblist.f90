@@ -4,6 +4,7 @@ MODULE griblist
  ! Subroutines and variables for grib ksec handling
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types,       ONLY : gribkey,gribhead,geometry,init_geo
  USE sections
  USE fa_and_grib, ONLY : grib_text
@@ -13,7 +14,7 @@ MODULE griblist
 
  SAVE
 
- INTEGER,PARAMETER :: maxkey = 2000
+ INTEGER(KIND=jpim),PARAMETER :: maxkey = 2000
 
  TYPE (gribhead) :: glist
  SAVE glist
@@ -27,9 +28,9 @@ MODULE griblist
 
  LOGICAL :: set_mars = .TRUE.
 
- INTEGER :: mclass   = 0
- INTEGER :: mtype    = 0
- INTEGER :: mstream  = 0
+ INTEGER(KIND=jpim) :: mclass   = 0
+ INTEGER(KIND=jpim) :: mtype    = 0
+ INTEGER(KIND=jpim) :: mstream  = 0
 
  CHARACTER(LEN=4) :: mexp =''
 
@@ -110,10 +111,10 @@ MODULE griblist
 
     IMPLICIT NONE
 
-    INTEGER,       INTENT(IN) :: n
+    INTEGER(KIND=jpim),       INTENT(IN) :: n
     TYPE(gribkey), INTENT(IN) :: k(n)
 
-    INTEGER :: i
+    INTEGER(KIND=jpim) :: i
 
     CHARACTER(LEN=20) :: prefix = ' '
 
@@ -146,7 +147,7 @@ MODULE griblist
     TYPE(geometry), INTENT(INOUT) :: geo
 
     ! Local
-    REAL :: wx,wy
+    REAL(KIND=jprb) :: wx,wy
     !------------------------------------------------
 
     SELECT CASE(geo%projection)
@@ -282,10 +283,10 @@ MODULE griblist
 
  SUBROUTINE print_vlev(nlev,a,b)
 
- INTEGER, INTENT(IN) :: nlev
- REAL   , INTENT(IN) :: a(nlev),b(nlev)
+ INTEGER(KIND=jpim), INTENT(IN) :: nlev
+ REAL(KIND=jprb)   , INTENT(IN) :: a(nlev),b(nlev)
 
- INTEGER :: i
+ INTEGER(KIND=jpim) :: i
 
  WRITE(6,*)'Vertical levels'
  DO i=1,nlev
@@ -302,7 +303,7 @@ MODULE griblist
 
     TYPE(geometry), INTENT(IN) :: geo
 
-    INTEGER :: i
+    INTEGER(KIND=jpim) :: i
 
     CHARACTER(LEN=10) :: cmclass,cmstream,cmtype
 
@@ -395,12 +396,12 @@ MODULE griblist
     IMPLICIT NONE
 
     ! Input
-    INTEGER,       INTENT(IN   ) :: n
+    INTEGER(KIND=jpim),       INTENT(IN   ) :: n
     TYPE(gribkey), INTENT(IN   ) :: g(n)
     TYPE(gribkey), INTENT(INOUT) :: k
 
     ! Local
-    INTEGER :: i
+    INTEGER(KIND=jpim) :: i
     LOGICAL :: found
 
     !--------------------------------------------
@@ -440,12 +441,12 @@ MODULE griblist
     IMPLICIT NONE
 
     ! Input
-    INTEGER,       INTENT(IN   ) :: n
+    INTEGER(KIND=jpim),       INTENT(IN   ) :: n
     TYPE(gribkey), INTENT(IN   ) :: g(n)
     TYPE(gribkey), INTENT(INOUT) :: k
 
     ! Local
-    INTEGER :: i,nnn
+    INTEGER(KIND=jpim) :: i,nnn
     LOGICAL :: found,lwrite
     CHARACTER(LEN=16) cname
 
@@ -491,12 +492,12 @@ MODULE griblist
     IMPLICIT NONE
 
     ! Input
-    INTEGER,       INTENT(IN   ) :: n
+    INTEGER(KIND=jpim),       INTENT(IN   ) :: n
     TYPE(gribkey), INTENT(IN   ) :: g(n)
     TYPE(gribkey), INTENT(INOUT) :: k
 
     ! Local
-    INTEGER :: i,nnn
+    INTEGER(KIND=jpim) :: i,nnn
     LOGICAL :: found,lwrite
 
     !--------------------------------------------
@@ -553,7 +554,7 @@ MODULE griblist
 
   IMPLICIT NONE
 
-  INTEGER :: j,zstart,zlength
+  INTEGER(KIND=jpim) :: j,zstart,zlength
 
   !
   ! Check the length of section 2
@@ -688,8 +689,8 @@ MODULE griblist
           glist%bhalf(j) = 2. * glist%bfull(j) - glist%bhalf(j+1)
        ENDDO
 
-       glist%ahalf = MAX(0.,glist%ahalf)
-       glist%bhalf = MAX(0.,glist%bhalf)
+       glist%ahalf = MAX(0._jprb,glist%ahalf)
+       glist%bhalf = MAX(0._jprb,glist%bhalf)
 
     ELSEIF (ASSOCIATED(glist%ahalf) .AND. .NOT. ASSOCIATED(glist%afull) )  THEN
 
@@ -704,8 +705,8 @@ MODULE griblist
           glist%bfull(j) = 0.5 * SUM(glist%bhalf(j:j+1))
        ENDDO
 
-       glist%afull = MAX(0.,glist%afull)
-       glist%bfull = MAX(0.,glist%bfull)
+       glist%afull = MAX(0._jprb,glist%afull)
+       glist%bfull = MAX(0._jprb,glist%bfull)
 
     ENDIF
 

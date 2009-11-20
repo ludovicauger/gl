@@ -27,6 +27,7 @@ subroutine specder(&
 !
 ! -----
 
+use glkind, only: jpim,jprb
 use mod_aux, only: ely, nsefre, nsmax, rpi
 
 implicit none
@@ -35,16 +36,16 @@ implicit none
 ! I/O arguments
 ! -----
 
-real, intent(in)  :: pspec (nsefre)
-real, intent(out) :: pspecm(nsefre)
+real(kind=jprb), intent(in)  :: pspec (nsefre)
+real(kind=jprb), intent(out) :: pspecm(nsefre)
 
 ! -----
 ! local variables
 ! -----
 
-integer :: i1, i2, jn
+integer(kind=jpim) :: i1, i2, jn
 
-real :: zcoef
+real(kind=jprb) :: zcoef
 
 ! =====
 

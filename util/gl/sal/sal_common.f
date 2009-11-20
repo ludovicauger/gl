@@ -11,43 +11,45 @@ c     author: M.Paulat          Version: 1.0 (July 2007)
 c     date: December 2005 / Modifications: 2006, 2007
 c-----------------------------------------------------------------------
       
+      use glkind, only: jpim,jprb
       implicit none
 
 !!!   input
-      integer,   intent(in) :: nx,ny
-      real,      intent(in) :: pmod(nx,ny),pobs(nx,ny),
+      integer(kind=jpim),   intent(in) :: nx,ny
+      real(kind=jprb),      intent(in) :: pmod(nx,ny),pobs(nx,ny),
      +                         mdv,delta,
      +                         thresh_scale,rvalue
       character, intent(in) :: year*4,month*2,day*2,accu*2
       
 !!!   data-variables
-      integer i,j
+      integer(kind=jpim) i,j
 
 !!!   miscs
-      integer   A,B,C,D
-      integer cmod,cobs
+      integer(kind=jpim)   A,B,C,D
+      integer(kind=jpim) cmod,cobs
 
 !!!   calculated in amplitude_prog
-      real summod,sumobs
-      real threshmod,threshobs
+      real(kind=jprb) summod,sumobs
+      real(kind=jprb) threshmod,threshobs
 
 !!!   calculated in location_prog
-      real cgxmod,cgymod,cgxobs,cgyobs
-      real distance,dist
+      real(kind=jprb) cgxmod,cgymod,cgxobs,cgyobs
+      real(kind=jprb) distance,dist
 
 !!!   calculated in subroutine 'objects'
-      integer	nobjmod,nobjobs,maxobj,maxgp
-      integer	iobj(maxobj,nx*ny),jobj(maxobj,nx*ny),sobj(maxobj)
+      integer(kind=jpim) nobjmod,nobjobs,maxobj,maxgp
+      integer(kind=jpim) iobj(maxobj,nx*ny),jobj(maxobj,nx*ny),
+     &                   sobj(maxobj)
 !!!   ------------->(nobj,sobj)------->(nobj,sobj)------->(nobj)                  
 
 !!!   calculated in structure_prog
-      real volmod,volobs
+      real(kind=jprb) volmod,volobs
       
 !!!   calculated in location_prog2
-      real dmomod,dmoobs,sumrrmod,sumrrobs
+      real(kind=jprb) dmomod,dmoobs,sumrrmod,sumrrobs
       
 !!!   SAL-variables
-      real amp,loc,struc,obj_amp
+      real(kind=jprb) amp,loc,struc,obj_amp
 
 c-------------------------------------------------------------------
       if (nx .eq. 1 .or. ny .eq. 1) then

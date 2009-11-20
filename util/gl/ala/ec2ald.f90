@@ -8,7 +8,7 @@ SUBROUTINE ec2ald(infile,outfile)
 
  ! Modules
 
- USE parkind1,  ONLY : jprb
+ USE glkind, ONLY: jpim,jprb
  USE types,     ONLY : geometry,gribkey,levels
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
@@ -29,7 +29,7 @@ SUBROUTINE ec2ald(infile,outfile)
 
  ! Local
 
- INTEGER :: i,j,jj,iret,                   &
+ INTEGER(KIND=jpim) :: i,j,jj,iret,                   &
             lunit,faunit,                  &
             nreadkey,nsurfkey,             &
             knrec,                         &
@@ -37,15 +37,13 @@ SUBROUTINE ec2ald(infile,outfile)
             npar_surf_clim,                &
             npar_mlev
 
- REAL   :: wx,wy
+ REAL(KIND=jprb)   :: wx,wy
 
- REAL,    ALLOCATABLE ::    uout(:,:),                           &
+ REAL(KIND=jprb),    ALLOCATABLE ::    uout(:,:),                           &
                             vout(:,:),                           &
                           allfld(:,:,:),                         &
                          fullfld(:,:),                           &
                          climoro(:,:)
-
- REAL(KIND=jprb), ALLOCATABLE :: gptmp(:,:)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
@@ -191,8 +189,7 @@ SUBROUTINE ec2ald(infile,outfile)
  ! Allocate and initialize fields
  !
  ALLOCATE( allfld(outgeo%nlon,outgeo%nlat,nreadkey),            &
-          fullfld(ingeo%nlon, ingeo%nlat),                      &
-            gptmp(outgeo%nlon, outgeo%nlat))
+          fullfld(ingeo%nlon, ingeo%nlat))
 
   allfld = 0.
  fullfld = 0.
@@ -452,7 +449,7 @@ SUBROUTINE ec2ald(infile,outfile)
           surfkey%lll = readkey(j)%lll
           surfkey%ttt = readkey(j)%ttt
           CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-          allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos))
+          allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos))
           CALL print_gribkey('Modified:',surfkey)
        ENDIF
 
@@ -464,7 +461,7 @@ SUBROUTINE ec2ald(infile,outfile)
           surfkey%lll = readkey(j)%lll
           surfkey%ttt = readkey(j)%ttt
           CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-          allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos))
+          allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos))
           CALL print_gribkey('Modified:',surfkey)
     ENDIF
 
@@ -481,7 +478,7 @@ SUBROUTINE ec2ald(infile,outfile)
  surfkey%lll = 000
  surfkey%ttt = 112
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos)*rd1*gconv)
+ allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos)*rd1*gconv)
  IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
 
  ! Deep soil wetness
@@ -489,7 +486,7 @@ SUBROUTINE ec2ald(infile,outfile)
  surfkey%lll = 007
  surfkey%ttt = 112
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos))
+ allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos))
  allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv
  IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
 
@@ -498,7 +495,7 @@ SUBROUTINE ec2ald(infile,outfile)
  surfkey%lll = 000
  surfkey%ttt = 001
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos)*gconv)
+ allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos)*gconv)
  IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
 
  ! Canopy water
@@ -506,7 +503,7 @@ SUBROUTINE ec2ald(infile,outfile)
  surfkey%lll = 000
  surfkey%ttt = 001
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos))
+ allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos))
  IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
 
  ! 
@@ -518,13 +515,11 @@ SUBROUTINE ec2ald(infile,outfile)
 
     IF (readkey(j)%nnn == 1) CYCLE
 
-    gptmp = allfld(:,:,j)
     CALL ETIBIHIE(outgeo%nlon,outgeo%nlat, &
          1,outgeo%nlon-outgeo%nlon_e,      &
          outgeo%nlat-outgeo%nlat_e,1,      &
-         outgeo%nlon,gptmp,                &
+         outgeo%nlon,allfld(:,:,j),        &
          .TRUE.,.TRUE.,0)
-    allfld(:,:,j) = gptmp
 
     IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
 
@@ -550,6 +545,6 @@ SUBROUTINE ec2ald(infile,outfile)
 
  RETURN
 
- DEALLOCATE(allfld,climoro,ltmp,gptmp)
+ DEALLOCATE(allfld,climoro,ltmp)
 
 END SUBROUTINE ec2ald

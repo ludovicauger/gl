@@ -4,15 +4,16 @@ MODULE uv_buffer
  ! Store u/v components for future rotation
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types
 
  IMPLICIT NONE
 
  SAVE
 
- INTEGER :: nuvkey
+ INTEGER(KIND=jpim) :: nuvkey
 
- REAL, ALLOCATABLE :: uvfld(:,:,:)
+ REAL(KIND=jprb), ALLOCATABLE :: uvfld(:,:,:)
 
  TYPE(gribkey), ALLOCATABLE  :: uvkey(:)
 
@@ -30,15 +31,15 @@ MODULE uv_buffer
 
 
   ! Input/output
-  INTEGER, INTENT(IN) :: nlon,nlat,nkey
+  INTEGER(KIND=jpim), INTENT(IN) :: nlon,nlat,nkey
   TYPE(gribkey), INTENT(IN) :: key(nkey)
 
   ! Parameters
-  INTEGER, PARAMETER :: nuvlist        = 2
-  INTEGER, PARAMETER :: uvlist(nuvlist)=(/033,034/)
+  INTEGER(KIND=jpim), PARAMETER :: nuvlist        = 2
+  INTEGER(KIND=jpim), PARAMETER :: uvlist(nuvlist)=(/033,034/)
 
   ! Local variables
-  INTEGER :: i,j
+  INTEGER(KIND=jpim) :: i,j
 
   !-------------------------------------------------------
 

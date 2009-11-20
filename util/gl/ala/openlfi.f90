@@ -1,13 +1,14 @@
 SUBROUTINE openlfi(klun,infile,geo,key,knrec)
 
  !
+ ! Open lfi file of type PGD.lfi, use glkind, only: jpim,jprb
  ! Open lfi file of type PGD.lfi, used in SURFEX
  ! Examine and extract useful geographical info
  !
  ! Ulf Andrae, SMHI, 2005
  !
 
- USE parkind1
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE griblist
  USE fa_and_grib
@@ -19,23 +20,23 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
 
  ! Input
  
- INTEGER,          INTENT(IN )  :: klun
+ INTEGER(KIND=jpim),          INTENT(IN )  :: klun
  CHARACTER(LEN=*), INTENT(IN )  :: infile
  TYPE(geometry),   INTENT(OUT)  :: geo
  TYPE(gribkey),    INTENT(OUT)  :: key
- INTEGER,          INTENT(OUT ) :: knrec
+ INTEGER(KIND=jpim),          INTENT(OUT ) :: knrec
 
 
  ! Local
  
- INTEGER :: iret,ilen,ipos,ii,jj,n,i,j
+ INTEGER(KIND=jpim) :: iret,ilen,ipos,ii,jj,n,i,j
  CHARACTER(LEN=16 ) :: cname
  CHARACTER(LEN=120) :: com
 
  INTEGER(KIND=JPRB), ALLOCATABLE :: zz(:)
- REAL,               ALLOCATABLE :: yy(:,:)
+ REAL(KIND=jprb),               ALLOCATABLE :: yy(:,:)
 
- REAL :: wx,wy,wxi,wyi,lato,lono
+ REAL(KIND=jprb) :: wx,wy,wxi,wyi,lato,lono
 
  TYPE(trans  ) :: t
  TYPE(gribkey) :: k
@@ -177,7 +178,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
         ! 9XX9
         ! 9999
         !
-        ! where 9 is a dummy value and X a real value
+        ! where 9 is a dummy value and X a real(kind=jprb) value
         !
 
         ii=zz(2)+2+1+glist%geo%nlon+1+1

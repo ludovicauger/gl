@@ -11,8 +11,8 @@ MODULE spectral
  ! Ulf Andrae, SMHI, 2005
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types,     ONLY : geometry
- USE parkind1,  ONLY : jprb,jpim
  USE yomgstats, ONLY : lbarrier_stats
 
 
@@ -79,7 +79,7 @@ SUBROUTINE setup_spectral(geo)
  TYPE(geometry), INTENT(IN) :: geo
 
  ! Local
- INTEGER :: jn
+ INTEGER(KIND=jpim) :: jn
  INTEGER(KIND=JPIM) ,ALLOCATABLE :: kloen(:),kesm0(:)
  REAL(KIND=jprb) :: z_exwn=1.,z_eywn=1.
 
@@ -150,8 +150,8 @@ INTERFACE
 #include "edir_trans.h"
 END INTERFACE
 
- INTEGER, INTENT(INOUT) :: kx,ky,ksp
- REAL, INTENT(INOUT) :: p1d(ksp),p2d(dimx,dimy) 
+ INTEGER(KIND=jpim), INTENT(INOUT) :: kx,ky,ksp
+ REAL(KIND=jprb), INTENT(INOUT) :: p1d(ksp),p2d(dimx,dimy) 
 
  ! Local
 
@@ -190,8 +190,8 @@ SUBROUTINE spg(p1d,ksp,p2d,kx,ky)
 #include "einv_trans.h"
  END INTERFACE
 
- INTEGER, INTENT(INOUT) :: kx,ky,ksp
- REAL, INTENT(INOUT) :: p1d(ksp),p2d(dimx,dimy) 
+ INTEGER(KIND=jpim), INTENT(INOUT) :: kx,ky,ksp
+ REAL(KIND=jprb), INTENT(INOUT) :: p1d(ksp),p2d(dimx,dimy) 
 
  ! Local
 
@@ -237,8 +237,8 @@ IMPLICIT NONE
 
 ! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV,NSPEC
-REAL   ,INTENT(INOUT) :: PSPFILE(KFLEV,NSPEC) 
-REAL   ,INTENT(INOUT) ::  PSPBUF(KFLEV,NSPEC) 
+REAL(KIND=jprb)   ,INTENT(INOUT) :: PSPFILE(KFLEV,NSPEC) 
+REAL(KIND=jprb)   ,INTENT(INOUT) ::  PSPBUF(KFLEV,NSPEC) 
 LOGICAL           ,INTENT(IN)    :: LD_FILE_TO_MODEL 
 
 INTEGER(KIND=JPIM) :: INSNAX(0:truncx),INSMAX(0:truncy)
@@ -287,7 +287,7 @@ SUBROUTINE reorder_spectral
 
  ! Local
 
- INTEGER :: i,jn,jm,isp,ii
+ INTEGER(KIND=jpim) :: i,jn,jm,isp,ii
 
  IF (ALLOCATED(fspecini)) DEALLOCATE(fspecini)
  IF (ALLOCATED(fspecfin)) DEALLOCATE(fspecfin)

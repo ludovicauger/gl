@@ -21,6 +21,7 @@ SUBROUTINE GPXX( &
 !             [ grad[gz]_[lbar-1] (V_[l] - V[lbar-1])
 !             + grad[gz]_[lbar] (V_[lbar] - V_[l]) ]
 
+!   This routine can also be use glkind, only: jpim,jprb
 !   This routine can also be used in a hydrostatic model: in this case
 !   the ratio (pre/prehyd) is equal to 1.
 
@@ -66,27 +67,28 @@ SUBROUTINE GPXX( &
 
 ! -----------------------------------------------------------------------------
 
+USE glkind, ONLY: jpim,jprb
 IMPLICIT NONE
 
-INTEGER,INTENT(IN)    :: KFLEV
-INTEGER,INTENT(IN)    :: KPROMA 
-INTEGER,INTENT(IN)    :: KSTART 
-INTEGER,INTENT(IN)    :: KEND 
-REAL   ,INTENT(IN)    :: PHIHL(KPROMA,0:KFLEV) 
-REAL   ,INTENT(IN)    :: PHIHM(KPROMA,0:KFLEV) 
-REAL   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PNHPPI(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PT(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PR(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PUF(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PVF(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PUH(KPROMA,0:KFLEV) 
-REAL   ,INTENT(IN)    :: PVH(KPROMA,0:KFLEV) 
-REAL   ,INTENT(OUT)   :: PX(KPROMA,KFLEV) 
+INTEGER(KIND=jpim),INTENT(IN)    :: KFLEV
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=jpim),INTENT(IN)    :: KSTART 
+INTEGER(KIND=jpim),INTENT(IN)    :: KEND 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PHIHL(KPROMA,0:KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PHIHM(KPROMA,0:KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PNHPPI(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PT(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PR(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PUF(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PVF(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PUH(KPROMA,0:KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PVH(KPROMA,0:KFLEV) 
+REAL(KIND=jprb)   ,INTENT(OUT)   :: PX(KPROMA,KFLEV) 
 
 ! -----------------------------------------------------------------------------
 
-INTEGER :: JLEV, JROF
+INTEGER(KIND=jpim) :: JLEV, JROF
 
 ! -----------------------------------------------------------------------------
 

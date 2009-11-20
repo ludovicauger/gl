@@ -2,7 +2,7 @@ SUBROUTINE get_aladin_climate(nclimkey,climkey,nlon,nlat,	&
                               climfld,climoro,climfil,		&
                               read_surface_fields )
 
- USE parkind1,  ONLY : jprb
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE cadre
  USE griblist
@@ -13,17 +13,17 @@ SUBROUTINE get_aladin_climate(nclimkey,climkey,nlon,nlat,	&
 
  IMPLICIT NONE
 
- INTEGER,          INTENT(INOUT) :: nclimkey,nlon,nlat
+ INTEGER(KIND=jpim),          INTENT(INOUT) :: nclimkey,nlon,nlat
  TYPE(gribkey),    INTENT(INOUT) :: climkey(nclimkey)
- REAL,             INTENT(INOUT) :: climfld(nlon,nlat,nclimkey)
- REAL,             INTENT(OUT  ) :: climoro(nlon,nlat)
+ REAL(KIND=jprb),             INTENT(INOUT) :: climfld(nlon,nlat,nclimkey)
+ REAL(KIND=jprb),             INTENT(OUT  ) :: climoro(nlon,nlat)
  CHARACTER(LEN=*), INTENT(IN   ) :: climfil
  LOGICAL         , INTENT(OUT  ) :: read_surface_fields
 
- INTEGER, PARAMETER :: klun = 23
+ INTEGER(KIND=jpim), PARAMETER :: klun = 23
 
- INTEGER :: knrec,iret,ibari,ibari2,i,lev
- INTEGER :: kngrib,knbits,kstron,puila,cb(2)
+ INTEGER(KIND=jpim) :: knrec,iret,ibari,ibari2,i,lev
+ INTEGER(KIND=jpim) :: kngrib,knbits,kstron,puila,cb(2)
 
  TYPE(geometry) :: climgeo
  TYPE(gribkey)  :: key
@@ -35,7 +35,7 @@ SUBROUTINE get_aladin_climate(nclimkey,climkey,nlon,nlat,	&
 
  LOGICAL :: lexist,lspectral
 
- REAL, ALLOCATABLE :: wrk(:,:),wrk2(:),wrk3(:)
+ REAL(KIND=jprb), ALLOCATABLE :: wrk(:,:),wrk2(:),wrk3(:)
 
  ! ---------------------------------------------------------------------------
 

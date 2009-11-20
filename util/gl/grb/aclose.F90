@@ -6,9 +6,10 @@ SUBROUTINE aclose(lunit,file_format,oper,ierr)
  ! Ulf Andrae, SMHI 2006
  !
 
+ USE glkind, ONLY: jpim,jprb
  IMPLICIT NONE
 
- INTEGER,          INTENT(INOUT) :: lunit,ierr
+ INTEGER(KIND=jpim),          INTENT(INOUT) :: lunit,ierr
  CHARACTER(LEN=*), INTENT(IN   ) :: file_format,oper
 
  SELECT CASE(TRIM(oper))

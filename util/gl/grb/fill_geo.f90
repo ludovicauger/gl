@@ -1,12 +1,13 @@
  SUBROUTINE fill_geo
 
+    USE glkind, ONLY: jpim,jprb
     USE griblist
     USE namelist_control
 
     IMPLICIT NONE
 
 
-    REAL :: wx,wy
+    REAL(KIND=jprb) :: wx,wy
 
 
     ! Set center and process

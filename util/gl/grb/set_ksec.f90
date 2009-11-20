@@ -1,6 +1,7 @@
 SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
                     lbitmap,imisval,rmisval)
 
+  USE glkind, ONLY: jpim,jprb
   USE types
   USE sections
 
@@ -9,8 +10,8 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
   TYPE(gribkey),  INTENT(IN   ) :: inkey
   TYPE(geometry), INTENT(INOUT) :: ingeo
   LOGICAL,        INTENT(IN   ) :: lffmin,lbitmap
-  INTEGER,        INTENT(IN   ) :: ffmin,imisval
-  REAL,           INTENT(IN   ) :: rmisval
+  INTEGER(KIND=jpim),        INTENT(IN   ) :: ffmin,imisval
+  REAL(KIND=jprb),           INTENT(IN   ) :: rmisval
 
   !------------------------------------------------
 
@@ -269,8 +270,8 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
   !
 
   IF ( lbitmap ) THEN
-     oisec3 = (/0 ,imisval/)
-     ozsec3 = (/0.,rmisval/)
+     oisec3 = (/  0_jpim,imisval/)
+     ozsec3 = (/0.0_jprb,rmisval/)
   ELSE
      oisec3 = 0
      ozsec3 = 0.
@@ -298,7 +299,7 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
   !  KSEC4(8) : number of bits for second order values (=0 for HIRLAM-file
   oisec4(08) = 0
 
-  ! Clear real sections
+  ! Clear real(kind=jprb) sections
 
   ozsec2 = 0.
 

@@ -6,11 +6,12 @@ c     formulae and hence forth relative humidity and Q from td, t
 c    
 c     Xiaohua Yang, 2008
 c
+      use glkind, only: jpim,jprb
       implicit none
 
-      integer i,j,nlon,nlat,nlev
+      integer(kind=jpim) i,j,nlon,nlat,nlev
       logical found_any_plev
-      real    ps(nlon*nlat),
+      real(kind=jprb)    ps(nlon*nlat),
      x        t2m(nlon*nlat),
      x        td2m(nlon*nlat),
      x        q2m(nlon*nlat),
@@ -21,23 +22,23 @@ c
      x        q(nlon*nlat,nlev),
      x        rh(nlon*nlat,nlev)
 c
-      real tdpre,afull(nlev),bfull(nlev)
+      real(kind=jprb) tdpre,afull(nlev),bfull(nlev)
 c
 c-------------------------------------------------------------------------------
 c
 c     Look-up tables for water vapour satuartion pressure
 c
-      real xndegr
-      integer nstart,nstop
+      real(kind=jprb) xndegr
+      integer(kind=jpim) nstart,nstop
 c
       parameter (xndegr=100.,nstart=1316,nstop=37316)
 c
-      real estab,estab_water,destab
+      real(kind=jprb) estab,estab_water,destab
 c
       common/comtab/estab(nstart:nstop),destab(nstart:nstop),
      x              estab_water(nstart:nstop)
 c
-      real esat,desdt,tt,esat_water
+      real(kind=jprb) esat,desdt,tt,esat_water
 c
       esat(tt)=estab(nint(xndegr*tt))
       esat_water(tt)=estab_water(nint(xndegr*tt))
@@ -51,14 +52,14 @@ C   FUNCTION TO COMPUTE DEW POINT TEMPERATURE (BOLTON'S FORMULA)
 C
 C  !! WARNING: EVERYTHING IN MKS UNITS !!
 C
-      real t2es, q2e,targ, ptarg, qtarg, earg, es2t
+      real(kind=jprb) t2es, q2e,targ, ptarg, qtarg, earg, es2t
       T2ES(TARG)=100.*(6.112*EXP(17.67*(TARG-273.16)/
      X                ((TARG-273.16)+243.5)))
  
       Q2E(PTARG,QTARG)=PTARG*QTARG/(0.622+QTARG*(1.-0.622))
  
-      ES2T(EARG)=273.16+243.5*LOG((MAX(EARG,1.E-10)/100.)/6.112)
-     X           /(17.67-LOG((MAX(EARG,1.E-10)/100.)/6.112))
+      ES2T(EARG)=273.16+243.5*LOG((MAX(EARG,1.E-10_JPRB)/100.)/6.112)
+     X           /(17.67-LOG((MAX(EARG,1.E-10_JPRB)/100.)/6.112))
  
 c
 c-------------------------------------------------------------------------------

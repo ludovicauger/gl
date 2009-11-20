@@ -10,31 +10,32 @@ PROGRAM htbextr
  !
  !
 
+ USE glkind, ONLY: jpim,jprb
  IMPLICIT NONE
 
  !
  !     arrays for HTB data
  !
- INTEGER :: n_s, n_stations, lun, lun2, j
+ INTEGER(KIND=jpim) :: n_s, n_stations, lun, lun2, j
 
- INTEGER, PARAMETER :: n_dim_s=5000
+ INTEGER(KIND=jpim), PARAMETER :: n_dim_s=5000
 
- INTEGER :: stnr_s(n_dim_s)
- REAL    :: lat_s(n_dim_s),lon_s(n_dim_s), &
+ INTEGER(KIND=jpim) :: stnr_s(n_dim_s)
+ REAL(KIND=jprb)    :: lat_s(n_dim_s),lon_s(n_dim_s), &
             height_s(n_dim_s)
 
 
- REAL    :: ntotal_s(n_dim_s), dd_s(n_dim_s), &
+ REAL(KIND=jprb)    :: ntotal_s(n_dim_s), dd_s(n_dim_s), &
             ff_s(n_dim_s), tt_s(n_dim_s),     &
             rh_s(n_dim_s), pmsl_s(n_dim_s),   &
             rr_s(n_dim_s), qq_s(n_dim_s),     &
             ps_s(n_dim_s), vis_s(n_dim_s),    &
             td_s(n_dim_s)
 
- REAL    :: tt_tmp(n_dim_s), ps_tmp(n_dim_s), &
+ REAL(KIND=jprb)    :: tt_tmp(n_dim_s), ps_tmp(n_dim_s), &
             rh_tmp(n_dim_s), fis_tmp(n_dim_s)
 
- REAL    :: t_dummy(n_dim_s,1)   
+ REAL(KIND=jprb)    :: t_dummy(n_dim_s,1)   
 
  CHARACTER(LEN=50) :: filnam
 

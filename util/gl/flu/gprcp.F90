@@ -30,6 +30,11 @@ SUBROUTINE GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQ,PQI,PQL,PQR,PQS,PQG,PCP,PR,PKAP)
 !          PR(KPROMA,KFLEV)     - R
 !          PKAP(KPROMA,KFLEV)   - KAPPA
 
+!        Implicit arguments :  Physical constants from YOMCSTuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  Physical constants from YOMCSTuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  Physical constants from YOMCSTuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  Physical constants from YOMCSTuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  Physical constants from YOMCSTuse glkind, only: jpim,jprb
 !        Implicit arguments :  Physical constants from YOMCST
 !        --------------------
 
@@ -64,23 +69,23 @@ USE MOD_AUX, ONLY: RCPD, RCPV, RCS, RCW, RD, RV,  &
 
 IMPLICIT NONE
 
-INTEGER,INTENT(IN)    :: KPROMA 
-INTEGER,INTENT(IN)    :: KFLEV 
-INTEGER,INTENT(IN)    :: KSTART 
-INTEGER,INTENT(IN)    :: KPROF 
-REAL   ,INTENT(IN)    :: PQ(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PQI(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PQL(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PQR(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PQS(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PQG(KPROMA,KFLEV) 
-REAL   ,INTENT(OUT)   :: PCP(KPROMA,KFLEV) 
-REAL   ,INTENT(OUT)   :: PR(KPROMA,KFLEV) 
-REAL   ,INTENT(OUT)   :: PKAP(KPROMA,KFLEV) 
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=jpim),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=jpim),INTENT(IN)    :: KSTART 
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROF 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PQ(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PQI(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PQL(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PQR(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PQS(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PQG(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(OUT)   :: PCP(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(OUT)   :: PR(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(OUT)   :: PKAP(KPROMA,KFLEV) 
 
 !     ------------------------------------------------------------------
 
-INTEGER :: JLEV, JLON
+INTEGER(KIND=jpim) :: JLEV, JLON
 
 !     ------------------------------------------------------------------
 

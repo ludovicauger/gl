@@ -6,12 +6,13 @@ subroutine biper(pgp,dimx,dimy,extx,exty)
 ! Interface: see arguments below
 ! Externals: none
 
+USE glkind, ONLY: jpim,jprb
 USE constants, only : pi
 implicit none
-integer, intent(in) :: dimx,dimy,extx,exty  ! internal domain size and extension size
-real, intent(inout) :: pgp(dimx,dimy)  ! 2-D field to process
+integer(kind=jpim), intent(in) :: dimx,dimy,extx,exty  ! internal domain size and extension size
+real(kind=jprb), intent(inout) :: pgp(dimx,dimy)  ! 2-D field to process
 ! local variables
-integer jx,jy,nx,ny
+integer(kind=jpim) jx,jy,nx,ny
 
 nx=dimx-extx ; ny=dimy-exty
 

@@ -21,6 +21,7 @@
      x                    modgeo,obsgeo,iexclude,
      x                    n_s,height_s,lmrgp,scan_radius)
 c
+      use glkind, only: jpim,jprb
       use types, only : geometry
       use interpol
       use griblist
@@ -29,9 +30,9 @@ c
 c
 c     Input and output parameters
 c
-      integer nx,ny,nlev,kobs,iexclude,n_s,
+      integer(kind=jpim) nx,ny,nlev,kobs,iexclude,n_s,
      x        scan_radius
-      real pmsl(nx,ny),
+      real(kind=jprb) pmsl(nx,ny),
      x      fis(nx,ny),
      x      t2m(nx,ny),
      x    td2m(nx,ny),
@@ -52,10 +53,10 @@ c
 
 
       logical mask(nx,ny),lmrgp
-      integer maxobs,nobs
+      integer(kind=jpim) maxobs,nobs
       logical inside_obs(maxobs)
-      real llat(maxobs),llon(maxobs)
-      real  fis_obs(maxobs),
+      real(kind=jprb) llat(maxobs),llon(maxobs)
+      real(kind=jprb)  fis_obs(maxobs),
      x     pmsl_obs(maxobs),
      x      t2m_obs(maxobs),
      x     td2m_obs(maxobs),
@@ -75,7 +76,7 @@ c
      $     wx_obs(maxobs)
 
       type(geometry) :: modgeo,obsgeo
-      integer :: order
+      integer(kind=jpim) :: order
 c
 c-------------------------------------------------------------------------------
 c
@@ -83,7 +84,7 @@ c
 
       int_print = 0
 c
-      pmsl = alog( pmsl )
+      pmsl = log( pmsl )
 c
 c     Horizontal interpolation to observation positions
 

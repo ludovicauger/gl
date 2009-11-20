@@ -102,6 +102,7 @@ SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH,&
 !        * INPUT:
 !          LDVERCOR     : .T./.F.: thin layer hypothesis relaxed/applied
 !          KPROMA       : horizontal dimensioning
+!          KPROMVC      : hor. dimension for arrays use glkind, only: jpim,jprb
 !          KPROMVC      : hor. dimension for arrays used only if "lvercor=T".
 !          KD           : start of work
 !          KF           : depth of work
@@ -145,6 +146,10 @@ SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH,&
 !          PDIVDP       : "rssavnabla( (rs/a) * vec(V) * (Delta prehyd) )"
 !                         on layers
 
+!        Implicit arguments :   None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :   None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :   None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :   None.use glkind, only: jpim,jprb
 !        Implicit arguments :   None.
 !        --------------------
 
@@ -184,44 +189,44 @@ SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH,&
 IMPLICIT NONE
 
 ! * INPUT:
-INTEGER,INTENT(IN)    :: KPROMA 
-INTEGER,INTENT(IN)    :: KPROMVC 
-INTEGER,INTENT(IN)    :: KFLEV 
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROMVC 
+INTEGER(KIND=jpim),INTENT(IN)    :: KFLEV 
 LOGICAL,INTENT(IN)    :: LDVERCOR 
-INTEGER,INTENT(IN)    :: KD 
-INTEGER,INTENT(IN)    :: KF 
-REAL   ,INTENT(IN)    :: PVDELB(KFLEV) 
-REAL   ,INTENT(IN)    :: PVBH(0:KFLEV) 
-REAL   ,INTENT(IN)    :: PU(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PV(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PD(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PEVT(KPROMA) 
+INTEGER(KIND=jpim),INTENT(IN)    :: KD 
+INTEGER(KIND=jpim),INTENT(IN)    :: KF 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PVDELB(KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PVBH(0:KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PU(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PV(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PD(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PEVT(KPROMA) 
 LOGICAL,INTENT(IN)    :: LDRUBC 
-REAL   ,INTENT(IN)    :: PDELP(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PRDELP(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PRTGR(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PSPL(KPROMA) 
-REAL   ,INTENT(IN)    :: PSPM(KPROMA) 
-REAL   ,INTENT(IN)    :: PVCRSSAF(KPROMVC,KFLEV) 
-REAL   ,INTENT(IN)    :: PVCRSSAH(KPROMVC,0:KFLEV) 
-REAL   ,INTENT(IN)    :: PVCASRSF(KPROMVC,KFLEV) 
-REAL   ,INTENT(IN)    :: PVCASRSH(KPROMVC,0:KFLEV) 
-REAL   ,INTENT(IN)    :: PVCRSSAFL(KPROMVC,KFLEV) 
-REAL   ,INTENT(IN)    :: PVCRSSAFM(KPROMVC,KFLEV) 
-REAL   ,INTENT(OUT)   :: PEVEL(KPROMA,0:KFLEV) 
-REAL   ,INTENT(INOUT) :: PVVEL(KPROMA,KFLEV) 
-REAL   ,INTENT(OUT)   :: PSDIV(KPROMA,0:KFLEV) 
-REAL   ,INTENT(INOUT) :: PSDVBC(KPROMA,0:KFLEV) 
-REAL   ,INTENT(OUT)   :: PDIVDP(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PRPREF(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PDELP(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PRDELP(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PRTGR(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PSPL(KPROMA) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PSPM(KPROMA) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PVCRSSAF(KPROMVC,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PVCRSSAH(KPROMVC,0:KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PVCASRSF(KPROMVC,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PVCASRSH(KPROMVC,0:KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PVCRSSAFL(KPROMVC,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PVCRSSAFM(KPROMVC,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(OUT)   :: PEVEL(KPROMA,0:KFLEV) 
+REAL(KIND=jprb)   ,INTENT(INOUT) :: PVVEL(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(OUT)   :: PSDIV(KPROMA,0:KFLEV) 
+REAL(KIND=jprb)   ,INTENT(INOUT) :: PSDVBC(KPROMA,0:KFLEV) 
+REAL(KIND=jprb)   ,INTENT(OUT)   :: PDIVDP(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PRPREF(KPROMA,KFLEV) 
 CHARACTER(LEN=5)  ,INTENT(IN)    :: CDLOCK 
 ! * OUTPUT:
 ! * INPUT-TEST:
-REAL :: ZVP(KPROMA,KFLEV)
+REAL(KIND=jprb) :: ZVP(KPROMA,KFLEV)
 
-INTEGER :: JLEV
+INTEGER(KIND=jpim) :: JLEV
 
 !     ------------------------------------------------------------------
 

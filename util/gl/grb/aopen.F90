@@ -6,11 +6,12 @@ SUBROUTINE aopen(lunit,name)
  ! Ulf Andrae, SMHI 2006
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE namelist_control, ONLY : input_format
 
  IMPLICIT NONE
 
- INTEGER :: lunit
+ INTEGER(KIND=jpim) :: lunit
  CHARACTER(LEN=*) :: name
 
  lunit=30

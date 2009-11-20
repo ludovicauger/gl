@@ -6,7 +6,7 @@ SUBROUTINE lfiread(lunit,nlon,nlat,inkey,fld)
  ! Ulf Andrae, SMHI, 2005
  !
 
- USE parkind1, ONLY : jprm,jprb
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE fa_and_grib
  USE griblist
@@ -15,14 +15,14 @@ SUBROUTINE lfiread(lunit,nlon,nlat,inkey,fld)
  IMPLICIT NONE 
 
  ! Input
- INTEGER,       INTENT(IN   ) :: lunit
- INTEGER,       INTENT(INOUT) :: nlon,nlat
+ INTEGER(KIND=jpim),       INTENT(IN   ) :: lunit
+ INTEGER(KIND=jpim),       INTENT(INOUT) :: nlon,nlat
  TYPE(gribkey), INTENT(INOUT) :: inkey
- REAL,          INTENT(OUT  ) :: fld(nlon,nlat)
+ REAL(KIND=jprb),          INTENT(OUT  ) :: fld(nlon,nlat)
 
  ! Local
 
- INTEGER i,j,iret,ipos,ilen,istart
+ INTEGER(KIND=jpim) i,j,iret,ipos,ilen,istart
 
  CHARACTER(len=30) :: txt
 

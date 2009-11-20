@@ -1,5 +1,6 @@
 SUBROUTINE set_cadre(geo,key)
 
+  USE glkind, ONLY: jpim,jprb
   USE types,     ONLY : gribkey,geometry
   USE cadre
   USE constants, ONLY : pi,refpres,radi
@@ -8,8 +9,8 @@ SUBROUTINE set_cadre(geo,key)
 
   IMPLICIT NONE
 
-  REAL :: ii,jj,i
-  REAL :: wx,wy,lonc,latc,wxi,wyi
+  REAL(KIND=jprb) :: ii,jj,i
+  REAL(KIND=jprb) :: wx,wy,lonc,latc,wxi,wyi
 
   TYPE(geometry), INTENT(IN) :: geo
   TYPE(gribkey ), INTENT(IN) :: key

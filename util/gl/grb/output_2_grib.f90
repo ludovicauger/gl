@@ -11,6 +11,7 @@ SUBROUTINE output_2_grib(inkey,         &
 
  ! Modules
 
+ USE glkind, ONLY: jpim,jprb
  USE types,            ONLY : geometry,gribkey
  USE namelist_control, ONLY : readkey,outgeo,printlev,lffmin,ffmin,   &
                               rmisval,imisval
@@ -20,13 +21,13 @@ SUBROUTINE output_2_grib(inkey,         &
 
  ! Input
  TYPE (gribkey),   INTENT(INOUT) :: inkey
- INTEGER,          INTENT(IN   ) :: nreadkey
+ INTEGER(KIND=jpim),          INTENT(IN   ) :: nreadkey
  CHARACTER(LEN=*), INTENT(INOUT) :: outfile
- REAL,             INTENT(IN   ) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
+ REAL(KIND=jprb),             INTENT(IN   ) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
 
  ! Local
 
- INTEGER :: j,iret,ounit
+ INTEGER(KIND=jpim) :: j,iret,ounit
  LOGICAL :: lbitmap
  
  ! ----------------------------------------------------------------

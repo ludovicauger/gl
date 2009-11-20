@@ -2,10 +2,13 @@ FUNCTION ic2dat(kd)
 
   ! converts julian daynumber since 19000101 into gregorian yyyymmdd
 
+  USE glkind, ONLY: jpim,jprb
 
-  INTEGER, INTENT(IN) :: kd
-  INTEGER :: ic2dat
-  INTEGER :: iy, im, id, l, n
+  IMPLICIT NONE
+
+  INTEGER(KIND=jpim), INTENT(IN) :: kd
+  INTEGER(KIND=jpim) :: ic2dat
+  INTEGER(KIND=jpim) :: iy, im, id, l, n
 
   l  = kd + 68569 + 2415020
   n  = 4*l / 146097

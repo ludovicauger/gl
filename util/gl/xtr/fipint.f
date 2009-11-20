@@ -14,14 +14,15 @@ C<A NAME="header">
      X                  PRES,FIPRES,
      X                  AH,BH,BF)
 C
+      USE glkind, ONLY: jpim,jprb
       IMPLICIT NONE
 C
 C---------------------------------------------------------------------
 C
 C*    0.1 INPUT AND OUTPUT VARIABLES
 C
-      INTEGER NLON,NLAT,NLEV
-      REAL      FI(NLON*NLAT,NLEV+1),
+      INTEGER(KIND=jpim) NLON,NLAT,NLEV
+      REAL(KIND=jprb)      FI(NLON*NLAT,NLEV+1),
      X          PS(NLON*NLAT),
      X         FIS(NLON*NLAT),
      X          TS(NLON*NLAT),
@@ -36,12 +37,12 @@ C-----------------------------------------------------------------------
 C
 C*     0.3 WORK SPACE AND LOCAL VARIABLES
 C
-      REAL ETAH(NLEV+1),ALETAH(NLEV+1),DALEHI(NLEV)
+      REAL(KIND=jprb) ETAH(NLEV+1),ALETAH(NLEV+1),DALEHI(NLEV)
 C
-      INTEGER JHOR,JLEV
-      REAL REFPRE,ALETA,TSTAR,ALFA,TZERO,TLAPSE,ALSINT
-      real zph1,zph0,zphm,zphn,zph2
-      real gravit,rair
+      INTEGER(KIND=jpim) JHOR,JLEV
+      REAL(KIND=jprb) REFPRE,ALETA,TSTAR,ALFA,TZERO,TLAPSE,ALSINT
+      real(kind=jprb) zph1,zph0,zphm,zphn,zph2
+      real(kind=jprb) gravit,rair
 C
 C-----------------------------------------------------------------------
 C

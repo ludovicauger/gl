@@ -7,22 +7,23 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
  ! Karl-Ivar Ivarsson, SMHI, 2007 add surface temperature
  ! Lisa Bengtsson, SMHI dec 2007 add snow 
 
+ USE glkind, ONLY: jpim,jprb
  USE types,            ONLY : geometry,gribkey
  USE griblist,         ONLY : glist,soft_check_key,maxkey
 
  IMPLICIT NONE
 
  ! Input
- INTEGER,        INTENT(IN   ) :: par_ind,nreadkey
+ INTEGER(KIND=jpim),        INTENT(IN   ) :: par_ind,nreadkey
  TYPE(gribkey),  INTENT(IN   ) :: readkey(nreadkey)
  TYPE(geometry), INTENT(IN   ) :: geo
- REAL,TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
+ REAL(KIND=jprb),TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
- INTEGER :: i,ii
+ INTEGER(KIND=jpim) :: i,ii
  LOGICAL :: lci, lsnow
 
- REAL    ::  ps(geo%nlon,geo%nlat),              &
+ REAL(KIND=jprb)    ::  ps(geo%nlon,geo%nlat),              &
             t0m(geo%nlon,geo%nlat),              &
           coast(geo%nlon,geo%nlat),              &
               t(geo%nlon,geo%nlat,geo%nlev),     &

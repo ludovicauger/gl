@@ -33,6 +33,11 @@ SUBROUTINE GPHLUV(&
 !        * INPUT-TEST:
 !          CDLOCK  - control character
 
+!        Implicit arguments : none.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments : none.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments : none.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments : none.use glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments : none.use glkind, only: jpim,jprb
 !        Implicit arguments : none.
 !        --------------------
 
@@ -77,19 +82,19 @@ USE MOD_AUX, ONLY: NFLEVG
 
 IMPLICIT NONE
 
-INTEGER,INTENT(IN)    :: KPROMA 
-INTEGER,INTENT(IN)    :: KSTART 
-INTEGER,INTENT(IN)    :: KPROF 
-REAL   ,INTENT(IN)    :: PWW0(KPROMA,NFLEVG) 
-REAL   ,INTENT(IN)    :: PUT0(KPROMA,NFLEVG) 
-REAL   ,INTENT(IN)    :: PVT0(KPROMA,NFLEVG) 
-REAL   ,INTENT(OUT)   :: PLHU0(KPROMA,0:NFLEVG) 
-REAL   ,INTENT(OUT)   :: PLHV0(KPROMA,0:NFLEVG) 
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=jpim),INTENT(IN)    :: KSTART 
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROF 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PWW0(KPROMA,NFLEVG) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PUT0(KPROMA,NFLEVG) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PVT0(KPROMA,NFLEVG) 
+REAL(KIND=jprb)   ,INTENT(OUT)   :: PLHU0(KPROMA,0:NFLEVG) 
+REAL(KIND=jprb)   ,INTENT(OUT)   :: PLHV0(KPROMA,0:NFLEVG) 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
-INTEGER :: JLEV
+INTEGER(KIND=jpim) :: JLEV
 
 !     ------------------------------------------------------------------
 

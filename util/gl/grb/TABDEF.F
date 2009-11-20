@@ -15,6 +15,8 @@ c Created from phys.apl, HIRLAM version 2.5.8, by Gerard Cats
 c
 C<A NAME="header">
       subroutine tabdef
+
+      use glkind 
 #ifndef ESATSFUN
 c
 c     give values to table for saturation pressure and for d(es)/dt
@@ -24,16 +26,16 @@ c
 c
 c--------------------------------------------------------------------
 c
-      integer jk
-      real zdiv,ztemp
+      integer(kind=jpim) jk
+      real(kind=jprb) zdiv,ztemp
 c
 c-------------------------------------------------------------------
 c
 c define saturation pressure function to make vectorisation possible
 c      Gerard Cats  KNMI    24 September 1992
 c
-      real esatw,desdtw,esati,desdti,esat,desdt,tt,zc2,zc4,zes
-      real c1es,c2es,c2is,c3es,c4es,c4is
+      real(kind=jprb) esatw,desdtw,esati,desdti,esat,desdt,tt,zc2,zc4,zes
+      real(kind=jprb) c1es,c2es,c2is,c3es,c4es,c4is
 
 c     constants used in saturation vapour pressure calculations
 
@@ -46,10 +48,12 @@ c     constants used in saturation vapour pressure calculations
      ,    c4is=7.66
      +)
 c
-cgj080304  zc2(tt)=c2is + min(1.,max(0.,(tt-c3es+15)/15.))*( c2es-c2is )
-cgj080304  zc4(tt)=c4is + min(1.,max(0.,(tt-c3es+15)/15.))*( c4es-c4is )
-      zc2(tt)=c2is + min(1.,max(0.,(tt-c3es+23)/23.))*( c2es-c2is )
-      zc4(tt)=c4is + min(1.,max(0.,(tt-c3es+23)/23.))*( c4es-c4is )
+cgj080304  zc2(tt)=c2is + min(1.,max(0._jprb,(tt-c3es+15)/15.))*( c2es-c2is )
+cgj080304  zc4(tt)=c4is + min(1.,max(0._jprb,(tt-c3es+15)/15.))*( c4es-c4is )
+      zc2(tt)=c2is + 
+     x min(1._jprb,max(0._jprb,(tt-c3es+23)/23.))*( c2es-c2is )
+      zc4(tt)=c4is +
+     z min(1._jprb,max(0._jprb,(tt-c3es+23)/23._jprb))*( c4es-c4is )
 
       esatw(tt)=c1es*exp(c2es*(tt-c3es)/(tt-c4es))
       esati(tt)=c1es*exp(c2is*(tt-c3es)/(tt-c4is))

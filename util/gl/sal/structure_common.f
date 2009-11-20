@@ -8,18 +8,20 @@ c
 c     Author: M.Paulat                                 Date: January 2006
 c------------------------------------------------------------------------
       
+      use glkind, only: jpim,jprb
       implicit none
       
-      integer   nx,ny
-      real      rr(nx,ny)
+      integer(kind=jpim)   nx,ny
+      real(kind=jprb)      rr(nx,ny)
 
-      integer	nobj,i,n,maxobj,maxgp
-      integer	iobj(maxobj,maxgp),jobj(maxobj,maxgp),sobj(maxobj)
+      integer(kind=jpim)   nobj,i,n,maxobj,maxgp
+      integer(kind=jpim)   iobj(maxobj,maxgp),jobj(maxobj,maxgp),
+     &                     sobj(maxobj)
 !!!   ------------->(nobj,sobj)--->(nobj,sobj)--->(nobj)             
-      real thresh,sumab,sumbe
-      real vol                  ! scaled and object-averaged prec.volume
-      real maxrr(nobj),volrr(nobj),sumrobj(nobj)
-      real scalerr(nx,ny) 
+      real(kind=jprb) thresh,sumab,sumbe
+      real(kind=jprb) vol                  ! scaled and object-averaged prec.volume
+      real(kind=jprb) maxrr(nobj),volrr(nobj),sumrobj(nobj)
+      real(kind=jprb) scalerr(nx,ny) 
       
       vol=0.
       do n=1,nobj

@@ -13,6 +13,7 @@ SUBROUTINE any2any(infile,outfile)
 
  ! Modules
 
+ USE glkind, ONLY: jpim,jprb
  USE types,     ONLY : geometry,gribkey,trans
 
  USE constants, ONLY : refpres,degm
@@ -54,14 +55,14 @@ SUBROUTINE any2any(infile,outfile)
 
  ! Local
 
- INTEGER :: i,j,jj,iret,                &
+ INTEGER(KIND=jpim) :: i,j,jj,iret,                &
             lunit,ounit,                &
             nreadkey,npppkey,           &
             ikey,u_ind,v_ind 
 
- REAL    :: insize,outsize
+ REAL(KIND=jprb)    :: insize,outsize
 
- REAL,    ALLOCATABLE :: infld(:,:),uout(:,:),vout(:,:), &
+ REAL(KIND=jprb),    ALLOCATABLE :: infld(:,:),uout(:,:),vout(:,:), &
                          allfld(:,:,:),tmpfld(:,:,:)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:),ltmp_resample(:,:)

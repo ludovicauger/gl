@@ -11,7 +11,7 @@ CCFLAGS := -O3 -g  $(MACHINECPP)
 
 # Fortran
 FC := gfortran
-MYFCFLAGS := -O3 -g -fbacktrace -fdefault-real-8 -fdefault-double-8  -fconvert=swap -DLITTLE_ENDIAN 
+MYFCFLAGS := -O3 -g -fbacktrace -fconvert=swap -DLITTLE_ENDIAN
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -52,7 +52,7 @@ FAINC   :=                      -I$(FAPATH)/src/local/tal/interface \
                                 -I$(FAPATH)/src/local/odb/interface \
                                 -I$(FAPATH)/src/local/.intfb/arp
 
-FALIB   := -L$(FAPATH)/lib -Wl,--start-group -lbip.local -larp.local -lald.local -ltal.local -ltfl.local -lbip.local -ldummyodb.local -lxla.local -larp.local -lxrd.local -larp.local -Wl,--end-group -lunsxref-verbose.local -L$(AUXLIBS) -lfdbdummyR64
+FALIB   := -L$(FAPATH)/lib -Wl,--start-group -lbip.local -larp.local -ltal.local -ltfl.local -lbip.local -ldummyodb.local -lxla.local -larp.local -lxrd.local -larp.local -Wl,--end-group -lunsxref-verbose.local -L$(AUXLIBS) 
 
 endif
 

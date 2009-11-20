@@ -12,9 +12,17 @@ C  Gauss-Seidel iteration at boundaries (1d) and in the interior
 C  of the domain (2d).
 
       subroutine gausiter1d(nlon,nlat,del_f,f)
-      real
+
+      use glkind, only: jpim,jprb
+      implicit none
+
+      integer(kind=jpim) nlon,nlat
+
+      real(kind=jprb)
      $     del_f(nlon*nlat),
      $     f(nlon*nlat)
+
+      integer(kind=jpim) i,nhor
 
       nhor=nlon*nlat
       do i=2,nlon-1
@@ -35,10 +43,16 @@ C  of the domain (2d).
 
 
       subroutine gausiter2d(nlon,nlat,del_f,f)
-      real
+
+      use glkind, only: jpim,jprb
+      implicit none
+
+      integer(kind=jpim) nlon,nlat
+      real(kind=jprb)
      $     del_f(nlon*nlat),
      $     f(nlon*nlat)
 
+      integer(kind=jpim) nhor,i,j,k
       nhor=nlon*nlat
       do j=2,nlat-1
          do i=2,nlon-1

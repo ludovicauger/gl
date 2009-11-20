@@ -6,17 +6,18 @@ PROGRAM dumpfld
  ! Ulf Andrae, SMHI, 2006
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE griblist
 
  IMPLICIT NONE
 
  ! External
- INTEGER :: iargc
+ INTEGER(KIND=jpim) :: iargc
 
  ! Local
 
- INTEGER :: numarg,klun,ierr
+ INTEGER(KIND=jpim) :: numarg,klun,ierr
 
  CHARACTER(LEN=100) :: file = ' '
  CHARACTER(LEN=100) :: cpar = ' '
@@ -26,7 +27,7 @@ PROGRAM dumpfld
  TYPE(geometry) :: geo
  TYPE(gribkey ) :: key
 
- REAL, ALLOCATABLE :: fld(:,:)
+ REAL(KIND=jprb), ALLOCATABLE :: fld(:,:)
  !------------------------------------------------------------
 
  lgribprint = .false.

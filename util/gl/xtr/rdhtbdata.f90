@@ -1,29 +1,30 @@
 SUBROUTINE rdhtbdata(unit,unit2,n_dim,n_l,lat_l,lon_l, &
                      tt_l,ps_l,rh_l,rr_l)
  !
+ USE glkind, ONLY: jpim,jprb
  IMPLICIT NONE
  !
- INTEGER, INTENT(IN)  :: unit
- INTEGER, INTENT(IN)  :: unit2
- INTEGER, INTENT(IN)  :: n_dim
- INTEGER, INTENT(IN)  :: n_l
- REAL,    INTENT(IN)  :: lat_l(n_dim)
- REAL,    INTENT(IN)  :: lon_l(n_dim)
+ INTEGER(KIND=jpim), INTENT(IN)  :: unit
+ INTEGER(KIND=jpim), INTENT(IN)  :: unit2
+ INTEGER(KIND=jpim), INTENT(IN)  :: n_dim
+ INTEGER(KIND=jpim), INTENT(IN)  :: n_l
+ REAL(KIND=jprb),    INTENT(IN)  :: lat_l(n_dim)
+ REAL(KIND=jprb),    INTENT(IN)  :: lon_l(n_dim)
 
- REAL, INTENT(INOUT)  :: tt_l(n_dim)
- REAL, INTENT(INOUT)  :: ps_l(n_dim)
- REAL, INTENT(INOUT)  :: rh_l(n_dim)
- REAL, INTENT(INOUT)  :: rr_l(n_dim)
+ REAL(KIND=jprb), INTENT(INOUT)  :: tt_l(n_dim)
+ REAL(KIND=jprb), INTENT(INOUT)  :: ps_l(n_dim)
+ REAL(KIND=jprb), INTENT(INOUT)  :: rh_l(n_dim)
+ REAL(KIND=jprb), INTENT(INOUT)  :: rr_l(n_dim)
 
  LOGICAL            :: lexist, lfound, lnewstation, &
                        linlist
- INTEGER            :: istat,j
+ INTEGER(KIND=jpim)            :: istat,j
  CHARACTER(LEN=100) :: line,parname,firstpar
  CHARACTER(LEN=10)  :: filenam
 
- REAL :: tt,ps,rh,rr,prev_rr,lat,lon,parvalue,height, &
+ REAL(KIND=jprb) :: tt,ps,rh,rr,prev_rr,lat,lon,parvalue,height, &
          lon_old,lat_old
- REAL :: rr_2(n_dim)
+ REAL(KIND=jprb) :: rr_2(n_dim)
 
  DO j=1,n_l
     rr_2(j)     = -99.
@@ -136,7 +137,7 @@ SUBROUTINE rdhtbdata(unit,unit2,n_dim,n_l,lat_l,lon_l, &
        ENDIF
        IF (TRIM(parname)=="rainamount") THEN
           IF (lexist.AND.(rr_2(j) > -99.0)) THEN
-             rr_l(j) = MAX(parvalue-rr_2(j),0.0)
+             rr_l(j) = MAX(parvalue-rr_2(j),0.0_JPRB)
           ENDIF
        ENDIF
        IF (TRIM(parname)=="relativehumidity") THEN

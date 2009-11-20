@@ -32,6 +32,11 @@ SUBROUTINE GPXYB(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
 !     PRPRES(KPROMA,KFLEV)   : inverse of HALF LEVEL PRESSURE     (output)
 !     PRPP  (KPROMA,KFLEV)   : inverse of PRES(J)*PRES(J-1)       (output)
 
+!        Implicit arguments :  None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :  None.use glkind, only: jpim,jprb
 !        Implicit arguments :  None.
 !        --------------------
 
@@ -72,26 +77,26 @@ USE MOD_AUX, ONLY: NDLNPR, RCVD, RD, RHYDR0, TOPPRES
 
 IMPLICIT NONE
 
-INTEGER,INTENT(IN)    :: KPROMA 
-INTEGER,INTENT(IN)    :: KFLEV 
-INTEGER,INTENT(IN)    :: KSTART 
-INTEGER,INTENT(IN)    :: KPROF 
-REAL   ,INTENT(IN)    :: PVDELB(KFLEV) 
-REAL   ,INTENT(IN)    :: PVC(KFLEV) 
-REAL   ,INTENT(IN)    :: PRES(KPROMA,0:KFLEV) 
-REAL   ,INTENT(INOUT) :: PDELP(KPROMA,KFLEV) 
-REAL   ,INTENT(INOUT) :: PRDELP(KPROMA,KFLEV) 
-REAL   ,INTENT(INOUT) :: PLNPR(KPROMA,KFLEV) 
-REAL   ,INTENT(OUT)   :: PALPH(KPROMA,KFLEV) 
-REAL   ,INTENT(OUT)   :: PRTGR(KPROMA,KFLEV) 
-REAL   ,INTENT(OUT)   :: PRPRES(KPROMA,KFLEV) 
-REAL   ,INTENT(INOUT) :: PRPP(KPROMA,KFLEV) 
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=jpim),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=jpim),INTENT(IN)    :: KSTART 
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROF 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PVDELB(KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PVC(KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PRES(KPROMA,0:KFLEV) 
+REAL(KIND=jprb)   ,INTENT(INOUT) :: PDELP(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(INOUT) :: PRDELP(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(INOUT) :: PLNPR(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(OUT)   :: PALPH(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(OUT)   :: PRTGR(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(OUT)   :: PRPRES(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(INOUT) :: PRPP(KPROMA,KFLEV) 
 
 !     ------------------------------------------------------------------
 
-INTEGER :: IFIRST, JLEV, JLON, JJ, JTEMP, JM
+INTEGER(KIND=jpim) :: IFIRST, JLEV, JLON, JJ, JTEMP, JM
 
-REAL :: ZRPRES(KPROMA,2)
+REAL(KIND=jprb) :: ZRPRES(KPROMA,2)
 
 !     ------------------------------------------------------------------
 

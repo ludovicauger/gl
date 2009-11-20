@@ -5,6 +5,7 @@
      X                  LUNARC)
 C
 
+      USE glkind, ONLY: jpim,jprb
       USE TYPES
       USE GRIBLIST
 
@@ -14,10 +15,10 @@ C-------------------------------------------------------------------
 C
 C    0.1  INPUT AND OUTPUT PARAMETERS
 C
-      INTEGER ntyp,ityp
+      INTEGER(KIND=jpim) ntyp,ityp
       PARAMETER(ntyp=5)
-      INTEGER NLEV,NX,NY
-      REAL FIS(NX*NY),         PS(NX*NY),
+      INTEGER(KIND=jpim) NLEV,NX,NY
+      REAL(KIND=jprb) FIS(NX*NY),         PS(NX*NY),
      X       T(NX*NY,NLEV),     Q(NX*NY,NLEV),
      X       u(NX*NY,NLEV),     v(NX*NY,NLEV),
      x      ts(nx*ny),
@@ -28,11 +29,11 @@ C
      x      vis(nx*ny), 
      x      pmslp(nx*ny),     ntotal(nx*ny),fmask(nx*ny),
      x  twork(nx*ny,ntyp),fwork(nx*ny,ntyp),work(nx*ny)
-      REAL    AFULL(NLEV),BFULL(NLEV),
+      REAL(KIND=jprb)    AFULL(NLEV),BFULL(NLEV),
      x        AHALF(nlev+1),BHALF(nlev+1),land_limit
-      INTEGER LUNARC
+      INTEGER(KIND=jpim) LUNARC
 
-      INTEGER ifclength
+      INTEGER(KIND=jpim) ifclength
 
       LOGICAL mask(nx*ny)
 
@@ -44,7 +45,7 @@ C-----------------------------------------------------------------------
 C
 C    0.3  LOCAL DECLARATIONS
 C
-      INTEGER IERR,ILEV
+      INTEGER(KIND=jpim) IERR,ILEV
 C
 C-----------------------------------------------------------------------
 C

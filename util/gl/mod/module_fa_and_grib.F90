@@ -1,17 +1,18 @@
 MODULE fa_and_grib
 
+ USE glkind, ONLY: jpim,jprb
  USE types, ONLY : trans,gribkey,clen,full_name_len
 
  IMPLICIT NONE
 
- INTEGER, PARAMETER :: maxtrans = 1000
- INTEGER            :: numtrans = 0
+ INTEGER(KIND=jpim), PARAMETER :: maxtrans = 1000
+ INTEGER(KIND=jpim)            :: numtrans = 0
 
  TYPE(trans), SAVE :: trans_tab(maxtrans)
 
  LOGICAL :: set_trans_tab = .TRUE.
 
- INTEGER :: trans_printlev = 1
+ INTEGER(KIND=jpim) :: trans_printlev = 1
 
  CONTAINS
 
@@ -56,9 +57,9 @@ MODULE fa_and_grib
 
   ! Local
   CHARACTER(LEN=full_name_len) :: full_name_local
-  INTEGER :: trans_index(maxtrans)
-  INTEGER :: trans_i_loc(1)
-  INTEGER :: i
+  INTEGER(KIND=jpim) :: trans_index(maxtrans)
+  INTEGER(KIND=jpim) :: trans_i_loc(1)
+  INTEGER(KIND=jpim) :: i
 
   !----------------------------------------------
 
@@ -145,11 +146,11 @@ MODULE fa_and_grib
 
   TYPE(gribkey) :: k
   TYPE(trans)   :: t
-  INTEGER       :: order
+  INTEGER(KIND=jpim)       :: order
  
   ! Local
 
-  INTEGER :: i,ii,istart,iend
+  INTEGER(KIND=jpim) :: i,ii,istart,iend
 
   ! Init table if not already done
   IF (set_trans_tab) CALL init_trans
@@ -239,7 +240,7 @@ MODULE fa_and_grib
   
   IMPLICIT NONE
   
-  INTEGER :: i
+  INTEGER(KIND=jpim) :: i
 
   IF (set_trans_tab) CALL init_trans
 

@@ -4,7 +4,7 @@ module yhlcond
 
 #ifdef ALADIN
 
-use parkind1 ,only : jprb
+use glkind, only: jpim,jprb
 
 implicit none 
 

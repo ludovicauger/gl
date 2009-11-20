@@ -13,13 +13,14 @@ C<A NAME="header">
       SUBROUTINE TPINT(T,PS,TS,FIS,NLON,NLAT,NLEV,
      X                 PRES,TPRES,AF,BF)
 C
+      USE glkind, ONLY: jpim,jprb
       IMPLICIT NONE
 C
 C----------------------------------------------------------------------
 C
-      INTEGER NLON,NLAT,NLEV
-      REAL PRES
-      REAL      T(NLON*NLAT,NLEV),
+      INTEGER(KIND=jpim) NLON,NLAT,NLEV
+      REAL(KIND=jprb) PRES
+      REAL(KIND=jprb)      T(NLON*NLAT,NLEV),
      X         PS(NLON*NLAT),
      X         TS(NLON*NLAT),
      X        FIS(NLON*NLAT),
@@ -31,12 +32,13 @@ C-----------------------------------------------------------------------
 C
 c     local declararations
 c
-      REAL ETAF(NLEV),ALETAF(NLEV),DALEFI(NLEV-1)
+      REAL(KIND=jprb) ETAF(NLEV),ALETAF(NLEV),DALEFI(NLEV-1)
 C
-      INTEGER JHOR,JLEV
-      REAL TSTAR,ALSINT,FISDVG,ALFA,TZERO,TPLAT,TZPRIM,ZALETA,TLAPSE
-      real refpre,zpf1,zpfn,zpfm,zpf0
-      real gravit,rair
+      INTEGER(KIND=jpim) JHOR,JLEV
+      REAL(KIND=jprb) TSTAR,ALSINT,FISDVG,ALFA,TZERO,TPLAT,TZPRIM,
+     x                ZALETA,TLAPSE
+      real(kind=jprb) refpre,zpf1,zpfn,zpfm,zpf0
+      real(kind=jprb) gravit,rair
 C
 C-----------------------------------------------------------------------
 C
@@ -107,7 +109,7 @@ C
             ALFA = TLAPSE*RAIR/GRAVIT
             IF( FISDVG.GT.2000. ) THEN
                TZERO = TSTAR + TLAPSE*FISDVG
-               TPLAT =   MIN(TZERO,298.)
+               TPLAT =   MIN(TZERO,298._JPRB)
                IF( FISDVG.GT.2500 ) THEN
                   TZPRIM = TPLAT
                ELSE

@@ -7,6 +7,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  ! Ulf Andrae, SMHI, 2007
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types,            ONLY : geometry,gribkey
  USE griblist,         ONLY : soft_check_key
  USE constants,        ONLY : tzero,gravit
@@ -15,22 +16,22 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  IMPLICIT NONE
 
  ! Input
- INTEGER,        INTENT(IN   ) :: nreadkey
+ INTEGER(KIND=jpim),        INTENT(IN   ) :: nreadkey
  TYPE(gribkey),  INTENT(IN   ) :: readkey(nreadkey)
  TYPE(geometry), INTENT(IN   ) :: geo
- REAL,           INTENT(IN   ) :: ah(geo%nlev+1),bh(geo%nlev+1),   &
+ REAL(KIND=jprb),           INTENT(IN   ) :: ah(geo%nlev+1),bh(geo%nlev+1),   &
                                   af(geo%nlev  ),bf(geo%nlev  )
- REAL,TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
+ REAL(KIND=jprb),TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
- INTEGER :: i,ii,npar,ntyp,     &
+ INTEGER(KIND=jpim) :: i,ii,npar,ntyp,     &
             parpos(999),        &
             parind(999),        &
             mslp_ind
 
- INTEGER, ALLOCATABLE :: zindex(:,:,:)
+ INTEGER(KIND=jpim), ALLOCATABLE :: zindex(:,:,:)
 
- REAL, ALLOCATABLE ::    &
+ REAL(KIND=jprb), ALLOCATABLE ::    &
   mslp(:,:),             &
    fis(:,:),             &
     ps(:,:),             &
@@ -48,7 +49,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  zweights(:,:,:),        &
     xx(:,:,:,:)
 
- REAL :: zh(1)
+ REAL(KIND=jprb) :: zh(1)
 
  LOGICAL :: do_t,do_q,do_fi,do_rh,do_mslp,   &
             do_z,do_p,input_is_ecmwf 

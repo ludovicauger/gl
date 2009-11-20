@@ -1,5 +1,6 @@
 SUBROUTINE gwrite(ounit,geo,key,fld)
 
+ USE glkind, ONLY: jpim,jprb
  USE griblist
  USE sections
  USE namelist_control, ONLY : printlev,lffmin,ffmin,   &
@@ -8,17 +9,17 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
  IMPLICIT NONE
 
  ! Input
- INTEGER,        INTENT(IN   ) :: ounit
+ INTEGER(KIND=jpim),        INTENT(IN   ) :: ounit
 
  TYPE(geometry), INTENT(INOUT) :: geo
  TYPE(gribkey),  INTENT(INOUT) :: key
 
- REAL,           INTENT(IN) :: fld(geo%nlon,geo%nlat)
+ REAL(KIND=jprb),           INTENT(IN) :: fld(geo%nlon,geo%nlat)
 
  ! Local
 
- INTEGER :: grib(jpack),word,ilen,olen,iret,i
- REAL, ALLOCATABLE :: tmp(:,:)
+ INTEGER(KIND=jpim) :: grib(jpack),word,ilen,olen,iret,i
+ REAL(KIND=jprb), ALLOCATABLE :: tmp(:,:)
 
  ! ---------------------------------------------------
 

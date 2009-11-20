@@ -1,11 +1,13 @@
 SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
  !
+ ! Setup readkey and pppkey depending on use glkind, only: jpim,jprb
  ! Setup readkey and pppkey depending on users choice
  !
  ! Ulf Andrae, SMHI, 2007
  !
- 
+
+ USE glkind, ONLY: jpim,jprb
  USE types,            ONLY : gribkey,trans
  USE namelist_control, ONLY : readkey,pppkey,maxkey,printlev,         &
                               lpp_2d,lwrite_pponly,                   &
@@ -18,11 +20,11 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
 
  ! Input
- INTEGER, INTENT(INOUT) :: nreadkey,npppkey
+ INTEGER(KIND=jpim), INTENT(INOUT) :: nreadkey,npppkey
  LOGICAL, INTENT(INOUT) :: do_plev
 
  ! Local
- INTEGER       :: i,j,k,nloop
+ INTEGER(KIND=jpim)       :: i,j,k,nloop
  TYPE(gribkey) :: tmpkey(maxkey)
  TYPE(trans)   :: t
 

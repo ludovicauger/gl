@@ -9,6 +9,7 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
  
  ! Modules
 
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE griblist, ONLY : print_geo,check_geo
  USE namelist_control
@@ -18,7 +19,7 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
  TYPE(geometry), INTENT(INOUT) :: ingeo,newgeo
  LOGICAL,        INTENT(OUT  ) :: lwrap
 
- REAL :: wx,wy,west,south
+ REAL(KIND=jprb) :: wx,wy,west,south
 
  !-----------------------------------------------
 

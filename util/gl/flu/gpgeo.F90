@@ -20,6 +20,7 @@ SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH)
 
 !      It is important to note that when relaxing the thin layer hypothesis
 !      the geopotential height "gz" is different from the total geopotential
+!      "Phi" (use glkind, only: jpim,jprb
 !      "Phi" (used in the RHS of the horizontal wind equation), except
 !      at the surface where Phi_s can still be defined by Phi_s = g z[surf].
 
@@ -54,6 +55,10 @@ SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH)
 !                   (= logarithm of ratio of pressure if "ndlnpr=0")
 !          PALPH  : term "alpha" on layers                           (input)
 
+!        Implicit arguments :    None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :    None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :    None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprb
+!        Implicit arguments :    None.use glkind, only: jpim,jprb
 !        Implicit arguments :    None.
 !        --------------------
 
@@ -86,18 +91,18 @@ SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH)
 
 IMPLICIT NONE
 
-INTEGER,INTENT(IN)    :: KPROMA 
-INTEGER,INTENT(IN)    :: KFLEV 
-INTEGER,INTENT(IN)    :: KSTART 
-INTEGER,INTENT(IN)    :: KPROF 
-REAL   ,INTENT(INOUT) :: PHI(KPROMA,0:KFLEV) 
-REAL   ,INTENT(OUT)   :: PHIF(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PT(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PR(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
-REAL   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROMA 
+INTEGER(KIND=jpim),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=jpim),INTENT(IN)    :: KSTART 
+INTEGER(KIND=jpim),INTENT(IN)    :: KPROF 
+REAL(KIND=jprb)   ,INTENT(INOUT) :: PHI(KPROMA,0:KFLEV) 
+REAL(KIND=jprb)   ,INTENT(OUT)   :: PHIF(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PT(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PR(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
+REAL(KIND=jprb)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
 
-INTEGER :: JLEV, JLON
+INTEGER(KIND=jpim) :: JLEV, JLON
 
 !     ------------------------------------------------------------------
 

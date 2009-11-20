@@ -1,17 +1,18 @@
 SUBROUTINE rdhtb(unit,n_dim,n_l,stnr_l,lat_l,lon_l,height_l)
  !
+ USE glkind, ONLY: jpim,jprb
  IMPLICIT NONE
  !
- INTEGER, INTENT(IN)  :: unit
- INTEGER, INTENT(IN)  :: n_dim
+ INTEGER(KIND=jpim), INTENT(IN)  :: unit
+ INTEGER(KIND=jpim), INTENT(IN)  :: n_dim
 
- INTEGER, INTENT(OUT) :: n_l
- INTEGER, INTENT(OUT) :: stnr_l(n_dim)
- REAL, INTENT(OUT)    :: lat_l(n_dim)
- REAL, INTENT(OUT)    :: lon_l(n_dim)
- REAL, INTENT(OUT)    :: height_l(n_dim)
+ INTEGER(KIND=jpim), INTENT(OUT) :: n_l
+ INTEGER(KIND=jpim), INTENT(OUT) :: stnr_l(n_dim)
+ REAL(KIND=jprb), INTENT(OUT)    :: lat_l(n_dim)
+ REAL(KIND=jprb), INTENT(OUT)    :: lon_l(n_dim)
+ REAL(KIND=jprb), INTENT(OUT)    :: height_l(n_dim)
 
- INTEGER            :: lstat
+ INTEGER(KIND=jpim)            :: lstat
  CHARACTER(LEN=100) :: line
 
  !

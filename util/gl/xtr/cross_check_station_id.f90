@@ -1,13 +1,14 @@
 SUBROUTINE cross_check_station_id(n,id)
 
+ USE glkind, ONLY: jpim,jprb
  IMPLICIT NONE
  
- INTEGER, INTENT(IN) :: n
- INTEGER, INTENT(IN) :: id(n)
+ INTEGER(KIND=jpim), INTENT(IN) :: n
+ INTEGER(KIND=jpim), INTENT(IN) :: id(n)
 
  ! Local
 
- INTEGER :: i,j,ierr
+ INTEGER(KIND=jpim) :: i,j,ierr
 
  ierr = 0
  DO i=1,n

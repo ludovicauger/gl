@@ -8,23 +8,24 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
  ! Ulf Andrae, SMHI 2008
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types 
  USE uv_buffer 
  USE rotations
 
  IMPLICIT NONE
 
- INTEGER,          INTENT(IN   ) :: ounit
+ INTEGER(KIND=jpim),          INTENT(IN   ) :: ounit
  CHARACTER(LEN=*), INTENT(IN   ) :: output_format
  TYPE(geometry),   INTENT(IN   ) :: ingeo,outgeo
  TYPE(gribkey),    INTENT(INOUT) :: inkey
- REAL,             INTENT(INOUT) :: fld(outgeo%nlon,outgeo%nlat)
+ REAL(KIND=jprb),             INTENT(INOUT) :: fld(outgeo%nlon,outgeo%nlat)
 
- INTEGER :: i,j,find_par
+ INTEGER(KIND=jpim) :: i,j,find_par
 
  LOGICAL found_pair
 
- REAL, ALLOCATABLE :: u(:,:),v(:,:)
+ REAL(KIND=jprb), ALLOCATABLE :: u(:,:),v(:,:)
 
  !-----------------------------------------------
 

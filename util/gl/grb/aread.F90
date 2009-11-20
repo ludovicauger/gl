@@ -8,6 +8,7 @@ SUBROUTINE aread(lunit,nlon,nlat,key,fld)
 
  ! Modules
 
+ USE glkind, ONLY: jpim,jprb
  USE types,            ONLY : gribkey
  USE namelist_control, ONLY : input_format
 
@@ -15,9 +16,9 @@ SUBROUTINE aread(lunit,nlon,nlat,key,fld)
 
  ! Input
 
- INTEGER       :: lunit,nlon,nlat
+ INTEGER(KIND=jpim)       :: lunit,nlon,nlat
  TYPE(gribkey) :: key
- REAL          :: fld(nlon,nlat)
+ REAL(KIND=jprb)          :: fld(nlon,nlat)
 
  !-----------------------------------------------------
 

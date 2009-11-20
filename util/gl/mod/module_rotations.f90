@@ -13,6 +13,7 @@ MODULE rotations
 
  ! Load modules
 
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE constants
 
@@ -20,7 +21,7 @@ MODULE rotations
 
  SAVE
 
- REAL, ALLOCATABLE ::                   & 
+ REAL(KIND=jprb), ALLOCATABLE ::                   & 
 
     lat(:,:),lon(:,:),                  & ! Position for output grid
 
@@ -87,8 +88,8 @@ MODULE rotations
 
  ! Local
 
- INTEGER :: i,j
- REAL    :: x0,y0,n,phi,rho,                    &
+ INTEGER(KIND=jpim) :: i,j
+ REAL(KIND=jprb)    :: x0,y0,n,phi,rho,                    &
             tang,sind,cosd,                     &
             ron(outgeo%nlon,outgeo%nlat),       &
             rat(outgeo%nlon,outgeo%nlat),       &
@@ -96,7 +97,7 @@ MODULE rotations
            wrk(outgeo%nlon,outgeo%nlat)
 
  ! for RTMercator
- REAL    :: c_lat0,s_lat0,c_beta,s_beta,        &
+ REAL(KIND=jprb)    :: c_lat0,s_lat0,c_beta,s_beta,        &
             c_alpha,s_alpha,                    &
             lon2(outgeo%nlon,outgeo%nlat),      &
             lat2(outgeo%nlon,outgeo%nlat),      &
@@ -266,7 +267,7 @@ MODULE rotations
     WHERE ( diff >  180. ) diff = diff - 360.
     WHERE ( diff < -180. ) diff = diff + 360.
 
-    in_alpha = diff * n * radi * SIGN(1.,ingeo%projlat)
+    in_alpha = diff * n * radi * SIGN(1.0_jprb,ingeo%projlat)
 
  CASE(5)
 
@@ -286,7 +287,7 @@ MODULE rotations
     WHERE ( diff >  180. ) diff = diff - 360.
     WHERE ( diff < -180. ) diff = diff + 360.
 
-    in_alpha = diff * radi * SIGN(1.,ingeo%projlat)
+    in_alpha = diff * radi * SIGN(1.0_jprb,ingeo%projlat)
 
  CASE(10)
 
@@ -355,9 +356,9 @@ MODULE rotations
           s_alpha = - (c_beta*s_lat0*sind(diff(i,j)) +  &
                     s_beta*cosd(diff(i,j)) ) / cosd(thet(i,j))
 
-          c_alpha = MAX(c_alpha,-1.0)
-          c_alpha = MIN(c_alpha,1.0)
-          in_alpha(i,j) = sign(acos(c_alpha),s_alpha)
+          c_alpha = MAX(c_alpha,-1.0_jprb)
+          c_alpha = MIN(c_alpha,1.0_jprb)
+          in_alpha(i,j) = sign(1.0_jprb,s_alpha)*acos(c_alpha)
        ENDDO
     ENDDO
 
@@ -397,7 +398,7 @@ MODULE rotations
     WHERE ( diff >  180. ) diff = diff - 360.
     WHERE ( diff < -180. ) diff = diff + 360.
 
-    out_alpha = diff * n * radi * SIGN(1.,outgeo%projlat)
+    out_alpha = diff * n * radi * SIGN(1.0_jprb,outgeo%projlat)
 
  CASE(5)
 
@@ -414,7 +415,7 @@ MODULE rotations
     WHERE ( diff >  180. ) diff = diff - 360.
     WHERE ( diff < -180. ) diff = diff + 360.
 
-    out_alpha = diff * radi * SIGN(1.,outgeo%projlat)
+    out_alpha = diff * radi * SIGN(1.0_jprb,outgeo%projlat)
 
  CASE(10)
 
@@ -473,9 +474,9 @@ MODULE rotations
           s_alpha = - (c_beta*s_lat0*sind(diff(i,j)) +  &
                     s_beta*cosd(diff(i,j)) ) / cosd(lat2(i,j))
 
-          c_alpha = MAX(c_alpha,-1.0)
-          c_alpha = MIN(c_alpha,1.0)
-          out_alpha(i,j) = - sign(acos(c_alpha),s_alpha)
+          c_alpha = MAX(c_alpha,-1.0_jprb)
+          c_alpha = MIN(c_alpha,1.0_jprb)
+          out_alpha(i,j) = - sign(1.0_jprb,s_alpha)*acos(c_alpha)
        ENDDO
     ENDDO
 
@@ -507,18 +508,18 @@ MODULE rotations
  ! Input
 
  TYPE(geometry), INTENT(IN   ) :: ingeo,outgeo
- REAL,           INTENT(INOUT) :: uin(outgeo%nlon,outgeo%nlat),     &
+ REAL(KIND=jprb),INTENT(INOUT) :: uin(outgeo%nlon,outgeo%nlat),     &
                                   vin(outgeo%nlon,outgeo%nlat),     &
                                  uout(outgeo%nlon,outgeo%nlat),     &
                                  vout(outgeo%nlon,outgeo%nlat)
 
  ! Local
 
- INTEGER :: i,j
+ INTEGER(KIND=jpim) :: i,j
 
- REAL    :: x0,y0
+ REAL(KIND=jprb)    :: x0,y0
 
- REAL    :: rat(outgeo%nlon,outgeo%nlat),     &
+ REAL(KIND=jprb)    :: rat(outgeo%nlon,outgeo%nlat),     &
             ron(outgeo%nlon,outgeo%nlat),     &
            uwrk(outgeo%nlon,outgeo%nlat),     &
            vwrk(outgeo%nlon,outgeo%nlat)

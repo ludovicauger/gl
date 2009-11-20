@@ -19,6 +19,7 @@ FUNCTION idat2c(kd)
 
   ! the above code is more efficient than the one below, so
   ! the latter is commented out.  It is kept here for reference if
+  ! ever the above code has to be extended for use glkind, only: jpim,jprb
   ! ever the above code has to be extended for use with years
   ! BC: the code below is known to be correct even for years<0
   ! (but year 0 exists, and no Gregorian change in Oct 1582).

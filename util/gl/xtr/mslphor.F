@@ -3,14 +3,22 @@ C  Calculation of mean sea level pressure using horizontal inter-
 C  polation; a simplification of the code in fiscoflt.f.
 
       subroutine mslphor(nlon,nlat,nlev,fis,pf,ph,t,q,pmsl)
-      real
+
+      use glkind, only: jpim,jprb
+      implicit none
+
+      integer(kind=jpim) nlon,nlat,nlev
+      real(kind=jprb)
      $     fis(nlon*nlat),
      $     pf(nlon*nlat,nlev),
      $     ph(nlon*nlat,nlev+1),
      $     t(nlon*nlat,nlev),
      $     q(nlon*nlat,nlev),
      $     pmsl(nlon*nlat)
-      real
+
+
+      integer(kind=jpim) nhor,i,j
+      real(kind=jprb)
      $     phi(nlon*nlat,nlev),
      $     reflev,
      $     del_pf(nlon*nlat)

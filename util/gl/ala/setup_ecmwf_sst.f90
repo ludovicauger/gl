@@ -8,6 +8,7 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
  ! Ulf Andrae, SMHI, 2006
  !
 
+ USE glkind, ONLY: jpim,jprb
  USE types
  USE namelist_control
  USE griblist, ONLY : glist,print_allkeys,soft_check_key
@@ -16,15 +17,15 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
 
  ! Input/output 
 
- INTEGER,        INTENT(  OUT) :: nreadkey
+ INTEGER(KIND=jpim),        INTENT(  OUT) :: nreadkey
  TYPE(geometry), INTENT(  IN ) :: climgeo
 
 
  ! Local
 
- INTEGER, PARAMETER :: klun = 23
+ INTEGER(KIND=jpim), PARAMETER :: klun = 23
 
- INTEGER :: i,iis,iie
+ INTEGER(KIND=jpim) :: i,iis,iie
 
  !--------------------------------------------------------------------------------
 

@@ -18,19 +18,21 @@ c
 c computes a gridaverage field from values in specified subareas
 cc input:
 c if1,if2,if3,if4 if5 = 0 or 1 gives what subareas to be averaged
+cc varave - value use glkind, only: jpim,jprb
 cc varave - value used as output if averaged subareas are zero
 cc fini - field to be averaged; fraci - subarea fractions
 cc output:
 cc fout - averaged field
 cc work area: wfrsum
 
+      use glkind, only: jpim,jprb
       implicit none
-      integer nx,ny,ntyp,if1,if2,if3,if4,if5,il,im,it
-      real fini(nx,ny,ntyp),fraci(nx,ny,ntyp),
+      integer(kind=jpim) nx,ny,ntyp,if1,if2,if3,if4,if5,il,im,it
+      real(kind=jprb) fini(nx,ny,ntyp),fraci(nx,ny,ntyp),
      +     fout(nx,ny),wfrsum(nx,ny),varave
-      integer mtyp
+      integer(kind=jpim) mtyp
       parameter (mtyp=5)
-      integer if(mtyp)
+      integer(kind=jpim) if(mtyp)
 c
       if(ntyp.ne.5)then
          write(0,'(a)')'error ntyp.ne.5 in grweight'
