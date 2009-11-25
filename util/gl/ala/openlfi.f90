@@ -195,7 +195,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
 
          IF (lgribinfo) WRITE(6,*)'FIELD ',TRIM(cname)
       ELSE
-         IF (lgribinfo) WRITE(6,*)'UNKNOWN HEADER ',TRIM(cname)
+         IF (lgribinfo) WRITE(6,*)'UNKNOWN HEADER ',TRIM(cname),' ',zz(ii)
       ENDIF
    END SELECT
 
