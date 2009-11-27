@@ -9,18 +9,6 @@ SUBROUTINE RDCSET(CDSL,KSLWIDEN,KSLWIDES,KSLWIDEW,KSLWIDEE,&
  & KSLPROCS,KSLRPT,KSLSPT,&
  & KSLSENDPOS,KSLRECVPOS,KSENDPTR,KRECVPTR,KSLCOMM,KMAP,KMAPLEN)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LOUTPUT  ,LMPDIAG  ,LALLOPR  ,&
- & LELAM    ,N_REGIONS_NS    ,N_REGIONS_EW
-USE YOMMP    , ONLY : MY_REGION_NS   ,MY_REGION_EW   ,NSLPAD   ,NAPSETS
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCST   , ONLY : RPI      ,RA
-USE YEMGEO   , ONLY : EDELX    ,EDELY
-
-#ifdef DOC
-
 !**** *RDCSET * - Routine to initialize parallel environment
 !                 necessary for horizontal interpolations. 
 !                 Based on SLCSET but with arguements for halo width in each of the
@@ -45,6 +33,8 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !          CDSL        - two letter code, ex:
 !                        'RO': initialisation of environment based on NRIWIDE.
 !                        'RI': initialisation of environment based on NROWIDE.
+!                        'PO': init of environment based on PHYS_SL%NSLWIDE[N,S].
+!                        'PI': init of environment based on DYN_SL%NSLWIDE[N,S].
 !          KSLWIDEN    - number of grid points required for halo (north)
 !          KSLWIDES    - number of grid points required for halo (south)
 !          KSLWIDEW    - number of grid points required for halo (west)
@@ -130,8 +120,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 
 !     Externals.
 !     ----------
-!      Calls RDRSET if NPROC > 1.
-!      Is called by SUECRAD.
+!      Calls SLRSET if NPROC > 1.
 
 !     Reference.
 !     ----------
@@ -146,13 +135,23 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !     Modifications.
 !     --------------
 !        G.Mozdzynski  15-May-2005 Original
+!        K.Yessad (Jun 2009): unify RDCSET+PHCSET -> RDCSET
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LOUTPUT  ,LMPDIAG  ,LALLOPR  ,&
+ & LELAM    ,N_REGIONS_NS    ,N_REGIONS_EW
+USE YOMMP    , ONLY : MY_REGION_NS   ,MY_REGION_EW   ,NSLPAD   ,NAPSETS
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCST   , ONLY : RPI      ,RA
+USE YEMGEO   , ONLY : EDELX    ,EDELY
 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-!     DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSLWIDEN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSLWIDES
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSLWIDEW
@@ -201,6 +200,9 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KRECVPTR(NPROC+1)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KSLCOMM(NPROC) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KMAP(4,KDGLG) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KMAPLEN 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZLSA(1:KDGENL)
 REAL(KIND=JPRB) :: ZLFA(1:KDGENL)
 
@@ -228,15 +230,18 @@ REAL(KIND=JPRB) :: Z1GP, ZBIG, ZDEN, Z1GPMAX,&
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-#include "rdrset.intfb.h"
+!     ------------------------------------------------------------------
 
+#include "abor1.intfb.h"
+#include "slrset.intfb.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('RDCSET',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1. COMPUTATION OF KSLSTA,KSLONL,KSLOFF.
 !        ---------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('RDCSET',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 KMAPLEN=0
@@ -261,7 +266,6 @@ ELSE
   IPERIOD=IDLSURWEST+IDLSUREAST
 ENDIF
 IF (IPERIOD /= (KDLSUR-KDLON)) THEN
-!  WRITE(NULOUT,*) KDLSUR,KDLON,IPERIOD,IDLSURWEST,IDLSUREAST 
   CALL ABOR1(' RDCSET: IPERIOD AND KDLSUR ARE NOT CONSISTENT')
 ENDIF
 
@@ -544,10 +548,12 @@ DO JGLGLO=MAX(KDGSAG,KFRSTLAT(MY_REGION_NS)-KSLWIDEN)&
       ILON=ILON+KLOENG(JGLGLO)/2
     ENDIF
     ILON=MOD(ILON-KSLSTA(IGLLOC)+KLOENG(JGLGLO),KLOENG(JGLGLO))+1
-    IF (KSLSTA(IGLLOC) == 1.AND.&
-       & KSLONL(IGLLOC) == KLOENG(JGLGLO).AND.&
-       & ILON == KLOENG(JGLGLO)) THEN  
-      ILON=0
+    IF ( CDSL == 'RI' .OR. CDSL == 'RO' )THEN
+      IF (KSLSTA(IGLLOC) == 1.AND.&
+         & KSLONL(IGLLOC) == KLOENG(JGLGLO).AND.&
+         & ILON == KLOENG(JGLGLO)) THEN  
+        ILON=0
+      ENDIF
     ENDIF
     KSLEXT(JLON,IGLLOC)=ILON
 !   IF (LOUTPUT.AND.LMPDIAG) THEN
@@ -562,14 +568,14 @@ IF (LOUTPUT.AND.LMPDIAG) CALL FLUSH(NULOUT)
 !     ------------------------------------------------------------------
 
 !*       4. COMPUTATION OF KASLB1:
-!           THEN CALL RDRSET IF NPROC > 1.
+!           THEN CALL SLRSET IF NPROC > 1.
 !        ---------------------------------------------
 
 KASLB1=IPTSET
 IF(LLP) WRITE(NULOUT,'(" NA",A2,"B1 = ",I7)') CDSL,KASLB1
 
 IF (NPROC > 1) THEN
-  CALL RDRSET(CDSL,KSLWIDEN,KSLWIDES,&
+  CALL SLRSET(CDSL,KSLWIDEN,KSLWIDES,&
    & KASLB1,KSLRPTSUR,KSLSPTSUR,&
    & KSLSTA,KSLONL,KSLOFF,&
    & KDGLG,KDLON,KDGSAG,KDGENG,KDGUXL,KDGUXG,KDGSAL,KDGENL,&

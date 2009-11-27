@@ -1,14 +1,12 @@
 SUBROUTINE ACEVOLET (  KIDIA,  KFDIA,  KLON,  KTDIAT, KTDIAN, KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
- & PAPHI,  PAPHIF, PAPRS, PAPRSF, PECT, &
+ & PAPHI,  PAPHIF, PAPRS, PAPRSF, PDELP, PECT, &
  & PKUROV, PR,PT,  PU, PV, PUSLE, PPRODTH,&
  ! - INPUT  1D .
  & PKCLS,  PECTCLS,&
  ! - OUTPUT 2D .
- & PFECT, PECT1, &
- ! - LOCK ARGUMENTS .
- & CDLOCK)
+ & PFECT, PECT1)
 
 !**** *ACEVOLET* - EVOLUTION DE L'ENERGIE CINETIQUE TURBULENTE.
 
@@ -55,6 +53,7 @@ SUBROUTINE ACEVOLET (  KIDIA,  KFDIA,  KLON,  KTDIAT, KTDIAN, KLEV,&
 ! PAPHIF     : GEOPOTENTIEL AUX NIVEAUX DES COUCHES.
 ! PLSCPE     : RAPPORT EFECTIF DES L ET CP EN CONDENSATION/EVAPORATION.
 ! PAPRSF     : PRESSION AU NIVEAU DES COUCHES.
+! PDELP      : EPAISSEUR EN PRESSION DE LA COUCHE.
 ! PR         : CONSTANTE DES GAZ POUR L'AIR.
 ! PT         : TEMPERATURE.
 ! PU         : COMPOSANTE EN X DU VENT.
@@ -123,7 +122,10 @@ SUBROUTINE ACEVOLET (  KIDIA,  KFDIA,  KLON,  KTDIAT, KTDIAN, KLEV,&
 !      2004-05  P. Marquet - Change KTDIAT into KTDIAN (at the end)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      2007-04  Y. Bouteloup - a debug for ZD2 computations
-
+!      2009-11  F. Bouyssel - Security value on TKE (ECTMAX)
+!      2009-11  E. Bazile - Use of PDELP for the flux computations
+!                            (Corr. problem in case of  VFE) 
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -131,8 +133,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       
 USE YOMPHY0  , ONLY : ADISE     ,ADISI    ,ALPHAE   ,&
- & ECTMIN 
+ & ECTMIN, ECTMAX
 USE YOMPHY2  , ONLY : TSPHY
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -146,6 +150,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKUROV(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) 
@@ -158,7 +163,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PECTCLS(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFECT(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PECT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PECT1(KLON,KLEV) 
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK
+
+!-----------------------------------------------------------------------
 
 REAL(KIND=JPRB) ::ZANKP1(KLON)
 
@@ -170,21 +176,15 @@ REAL(KIND=JPRB) :: ZA(KLON,KLEV),ZE(KLON,KLEV),ZPA(KLON,KLEV)&
 INTEGER(KIND=JPIM) :: JLEV, JLON
 
 REAL(KIND=JPRB) :: ZB, ZCIS, ZD, ZD1,&
- & ZD2, ZD3, ZDPAPRS, ZDPHI, ZDPHISRO, &
+ & ZD2, ZD3, ZDPHI, ZDPHISRO, &
  & ZGSDP, ZMDP, ZRHOF, ZRTI, ZUSGDT, ZX, ZY, &
  & ZZDIS, ZZGKEF, ZDPHI2
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
-!*
 !-----------------------------------------------------------------------
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-!-----------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('ACEVOLET',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACEVOLET') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !*
 !-----------------------------------------------------------------------
@@ -425,15 +425,15 @@ ENDDO   ! JLEV
 !-----------------------------------------------------------------------
 
 DO JLON = KIDIA,KFDIA
-  ZDET(JLON,KLEV) = MAX( (   ECTMIN    -PECT(JLON,KLEV))/TSPHY ,&
-                &        (PECTCLS(JLON)-PECT(JLON,KLEV))/TSPHY   )
+  ZDET(JLON,KLEV)=(MIN(ECTMAX,MAX(ECTMIN,PECTCLS(JLON)))-PECT(JLON,KLEV))/TSPHY
 ENDDO ! JLON
 
 DO JLEV = KTDIAN,KLEV-1
   DO JLON = KIDIA,KFDIA
-    ZDET(JLON,JLEV) = MAX( (ECTMIN-PECT(JLON,JLEV))/TSPHY ,&
+    ZDET(JLON,JLEV) = MIN( (ECTMAX-PECT(JLON,JLEV))/TSPHY ,&
+                    & MAX( (ECTMIN-PECT(JLON,JLEV))/TSPHY ,&
                     &       ZDIF (JLON,JLEV)+ZDISS(JLON,JLEV)&
-                    &      +ZPRDY(JLON,JLEV)+ZPRTH(JLON,JLEV))
+                    &      +ZPRDY(JLON,JLEV)+ZPRTH(JLON,JLEV)))
   ENDDO ! JLON
 ENDDO   ! JLEV
 
@@ -468,16 +468,10 @@ ENDDO   ! JLEV
 
 DO JLEV = KTDIAN,KLEV
   DO JLON = KIDIA,KFDIA
-    ZDPAPRS=PAPRS(JLON,JLEV)-PAPRS(JLON,JLEV-1)
-    ZFET(JLON,JLEV)=ZFET(JLON,JLEV-1)- ZDET(JLON,JLEV)*ZDPAPRS/RG
+    PFECT(JLON,JLEV)=PFECT(JLON,JLEV-1)- ZDET(JLON,JLEV)*PDELP(JLON,JLEV)/RG
   ENDDO ! JLON
 ENDDO   ! JLEV
  
-DO JLEV = KTDIAN,KLEV
-  DO JLON = KIDIA,KFDIA
-    PFECT(JLON,JLEV)=PFECT(JLON,JLEV)+ZFET(JLON,JLEV)
-  ENDDO ! JLON
-ENDDO   ! JLEV
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACEVOLET',1,ZHOOK_HANDLE)
 END SUBROUTINE ACEVOLET

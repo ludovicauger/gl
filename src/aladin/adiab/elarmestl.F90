@@ -1,9 +1,9 @@
 SUBROUTINE ELARMESTL(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
  & PB1,PB15,PB2,&
  & PLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
- & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,PR,PS,&
+ & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,PQX,PQY,&
  & KL0,KLH0,PDLO,PDLAT,PCLA,KLEV,PDVER,PVINTW,&
- & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PR5,PS5,&
+ & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PQX5,PQY5,&
  & PDLO5,PDLAT5,PCLA5,PDVER5,PVINTW5,POUT5)
 
 !**** *ELARMESTL - semi-LAgrangian scheme:
@@ -65,8 +65,8 @@ SUBROUTINE ELARMESTL(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 !          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
-!          PR      - first element of the wind displacement matrix.
-!          PS      - second element of the wind displacement matrix.
+!          PQX     - first element of the wind displacement matrix (p,q).
+!          PQY     - second element of the wind displacement matrix (p,q).
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
@@ -90,8 +90,8 @@ SUBROUTINE ELARMESTL(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 !          PSINLA5 - cf. PSINLA                                     (in)
 !          PCOPHI5 - cf. PCOPHI                                     (in)
 !          PLEV5   - cf. PLEV                                       (in)
-!          PR5     - cf. PR                                         (out)
-!          PS5     - cf. PS                                         (out)
+!          PQX5    - cf. PQX                                        (out)
+!          PQY5    - cf. PQY                                        (out)
 !          PDLO5   - cf. PDLO                                       (out)
 !          PDLAT5  - cf. PDLAT                                      (out)
 !          PCLA5   - cf. PCLA5                                      (out)
@@ -131,6 +131,7 @@ SUBROUTINE ELARMESTL(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 !        Original : MAY 2006
 !        Modified 08-Jun-27 by F. Vana: update of arguments for LARCINATL
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
@@ -176,8 +177,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINCO(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINLA(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOPHI(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PR(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PS(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY(NPROMA,NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(NPROMA,NFLEVG,0:3,NITMP) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLH0(NPROMA,NFLEVG,0:3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO(NPROMA,NFLEVG,0:3) 
@@ -193,8 +194,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO5(NPROMA,NFLEVG,NITMP)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA5(NPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI5(NPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV5(NPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR5(NPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQX5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQY5(NPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO5(NPROMA,NFLEVG,0:3,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT5(NPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA5(NPROMA,NFLEVG,3) 
@@ -261,10 +262,6 @@ LLO=LDSETTLS
 LLSLHD     =.FALSE.
 LLSLHDQUAD =.FALSE.
 
-!*** The displacement matrix PR, PS is set here.
-!    If ever, PR and PS needs to be
-!    calculated by ELARCHE (analog to PP, PQ matrix).
-
 ZDLUN=REAL(NDLUNG,JPRB)
 ZDLUX=REAL(NDLUXG,JPRB)
 ZDGUN=REAL(NDGUNG,JPRB)
@@ -278,8 +275,8 @@ ENDDO
 
 DO JLEV=1,NFLEVG
   DO JROF=KST,KPROF
-    PR(JROF,JLEV)=0.0_JPRB
-    PS(JROF,JLEV)=0.0_JPRB
+    PQX(JROF,JLEV)=0.0_JPRB
+    PQY(JROF,JLEV)=0.0_JPRB
   ENDDO
 ENDDO
 
@@ -448,9 +445,9 @@ DO JITER=1,NITMP
      & ZUN_KAPPA,ZUN_KAPPA5,&
      & PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),&
      & PB15(1,MSLB1UR05),PB15(1,MSLB1VR05),PB15(1,MSLB1WR05),&
-     & PLON,PLAT,PR,PS,&
+     & PLON,PLAT,PQX,PQY,&
      & ZUF,ZVF,ZWF,&
-     & PLON5(1,1,JITER),PLAT5(1,1,JITER),PR5(1,1,JITER),PS5(1,1,JITER),&
+     & PLON5(1,1,JITER),PLAT5(1,1,JITER),PQX5(1,1,JITER),PQY5(1,1,JITER),&
      & KL0(1,1,0,JITER),KLH0,PDLO,ZUN_CLO,ZUN_CLOSLD,&
      & PDLAT,PCLA,ZUN_CLASLD,KLEV,PDVER,PVINTW,ZUN_VINTWSLD,&
      & PDLO5(1,1,0,JITER),ZUN_CLO5,ZUN_CLOSLD5,&

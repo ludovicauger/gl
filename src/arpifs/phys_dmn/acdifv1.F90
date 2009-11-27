@@ -11,9 +11,7 @@ SUBROUTINE ACDIFV1 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !
  & PCFAQ,PCFAS,PCFATH,PCFAU,&
  & PCFBQ,PCFBS,PCFBTH,PCFBU,PCFBV,&
- & PDSE,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PDSE)
 
 !**** *ACDIFV1 * - CALCULS PRELIMINAIRES POUR LA DIFFUSION VERTICALE.
 
@@ -136,7 +134,7 @@ SUBROUTINE ACDIFV1 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        2008-02, Introduction of pTKE - R. Brozkova
 !        F. Vana  01-Sep-2008 moving all pTKE related stuff to ACPTKE
 !        2008-10, Suppresion correction humidite negative - F. Bouyssel
-
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -150,6 +148,8 @@ USE YOMCST   , ONLY :  RATM     ,RG       ,RKAPPA   ,&
  & RALPD    ,RBETD    ,RGAMD 
    
 USE YOMPHY2  , ONLY :  TSPHY    ,LMULAF
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -193,7 +193,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFBV(KLON,KLEV)
 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDSE(KLON,KLEV) 
 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+!-----------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZIPOI(KLON,KLEV),ZPOID(KLON,KLEV),ZQT(KLON,KLEV)&
  & ,ZTHETA(KLON,KLEV),ZTL(KLON,KLEV)
@@ -205,16 +205,13 @@ REAL(KIND=JPRB) :: ZELIM, ZELIM1, ZGDT, ZGDTI, ZMUL
 REAL(KIND=JPRB) :: ZLV, ZLS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
+!-----------------------------------------------------------------------
 
-!     FUNCTIONS THERMODYNAMIQUES DE BASE
 #include "fcttrm.h"
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDIFV1',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACDIFV1') CALL ABOR1('BAD NUMBER OF ARGUMENTS : ACDIFV1 !')
-
+!-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
 !     I - VERT DIFF DES VARIABLES CONSERV.

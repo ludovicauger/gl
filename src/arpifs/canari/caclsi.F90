@@ -16,6 +16,7 @@ SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PSPT,PGM,&
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        A. Alias : 2007-10-11 New Output in ACHMT (ZRTI=1/R*T) 
 !        C.Payan  : 2008-11 Neutral Wind (ACHMT)
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !****-------------------------------------------------------------------
 !*** Arguments d'entree :
 !*** ------------------
@@ -240,22 +241,21 @@ IF ( LSOLV ) THEN
     IF (LFGEL) ZWSI(JROF) = PSP_RR(JROF,YSP_RR%YRR(4)%MP0)
   ENDDO
   CALL ACSOLW(1,KNBPT,KPROMA,ZARG,ZD2,ZFLSM,ZIVEG,ZSAB,LLDHMT,&
-   & ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,'ACSOLW ')  
+   & ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT)  
 ENDIF
 
 !**---------------------------------------------------------------------
 !**  - 2 - Appel pour le calcul des parametres aux hauteurs meteo.
 !**        ------------------------------------------------------
 
-CALL ACHMT(1,KNBPT,KPROMA,0,NFLEVG,YSD_VVD%NUMFLDS,&
+CALL ACHMT(1,KNBPT,KPROMA,NFLEVG,YSD_VVD%NUMFLDS,&
  & ZPHIH,ZPHIF,ZPRESH,ZPRESF,ZCP,ZQ,ZR,ZT,ZU,ZV,ZFPLSH,ZFPLCH,&
  & ZDPHIT,ZDPHIV,ZZ0F,ZZ0H,ZGZ0R,ZHV,ZFLSM,ZNEIJG,ZNEIJV,ZSNS,&
  & ZTS,ZVEG,ZWFC,ZWS,ZWSI,LLDCLS,LLDHMT,ZNBVNO,&
  & ZCD,ZCDN,ZCDROV,ZCH,ZCHROV,ZCPS,ZDQSTS,ZGWDCS,&
  & ZGZ0,ZGZ0H,ZHQ,ZHU,ZNEIJ,ZQCLS,ZQS,ZQSATS,ZRHCLS,ZRS,ZRTI,ZSTAB,&
  & ZTCLS,ZUCLS,ZVCLS,ZUCLN,ZVCLN,ZPCLS,ZVEG0,ZXDROV,ZXHROV,&
- & ZURAF,ZVRAF,&
- & 'ACHMT  ')  
+ & ZURAF,ZVRAF)
 
 ! Initialisation et stockage des champs diagnostics necessaires a l'analyse
 IF (.NOT. LDIRCLSMOD) THEN

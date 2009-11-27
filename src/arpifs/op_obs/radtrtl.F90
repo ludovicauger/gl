@@ -73,7 +73,8 @@ USE YOMVAR   , ONLY : LTOVSCV  , LCO2, LCLDSINK
 USE YOMDIMO  , ONLY :     NLSAT    ,NMXTCHU  ,&
  & NPNAV    ,NPTNAV    ,NPNSAV   ,NPNSSV   ,NPNCV   
 USE YOMTVRAD , ONLY : NJPPF    ,RADPRE    , MSENSOR_AIRS, MSENSOR_IASI, &
- & AIRSCHAN_BACK, IASICHAN_BACK, LCO2_DIAG_AIRS
+ & AIRSCHAN_BACK, IASICHAN_BACK
+USE SATS_MIX , ONLY : LCO2_DIAG_AIRS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : RMDI, NMDI
 USE YOM_YGFL , ONLY : NGHG
@@ -144,7 +145,7 @@ REAL(KIND=JPRB), DIMENSION(NJPPF)            :: ZLAT,ZOROG
 REAL(KIND=JPRB), DIMENSION(NJPPF)            :: ZZENANG,ZAZIANG
 REAL(KIND=JPRB), DIMENSION(NJPPF)            :: ZSOLZENANG,ZSOLAZIANG
 
-INTEGER(KIND=JPIM) :: IPACK,IFIN,IEND,IDONE,ICHPF
+INTEGER(KIND=JPIM) :: IPACK,IFIN,IEND,IDONE,ICHPF,IMXCHPF
 INTEGER(KIND=JPIM) :: JJPACK,JJPF,JCH,JLEV,JF, JP
 LOGICAL :: LL_LCLOUD, LL_LINTERP
 LOGICAL, DIMENSION(4) :: LLTRACER
@@ -156,6 +157,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !========================================================================
 IF (LHOOK) CALL DR_HOOK('RADTRTL',0,ZHOOK_HANDLE)
+
+LL_LCLOUD  = .FALSE.
+LL_LINTERP = .FALSE.
 
 !*    1.0  Number of packets
 !*    ------------------------------------------------------------------
@@ -173,6 +177,13 @@ DO JJPF=1,NJPPF
   ZPPRES5(:,JJPF)=RADPRE(:)/100._JPRB
   ZPPRES(:,JJPF) =0._JPRB
 ENDDO
+
+!*    1.2  Allocate RTTOV temporary arrays
+
+IMXCHPF=KMXCH*NJPPF
+CALL RTTOV_EC_ALLOC_TL(IFAIL, KSAT, IMXCHPF, NJPPF, NLSAT, &
+ &    LL_LCLOUD, LL_LINTERP,                               &
+ &    1_JPIM)
 
 !*    2.0  Make packets, Call RT-code.
 !*    ------------------------------------------------------------------
@@ -354,9 +365,6 @@ PACKET_LOOP: DO JJPACK=1,IPACK
   IF (ANY(ICHID(1:ICHPF) == -NMDI)) &
        & CALL ABOR1('Error in channel subsetting for RTTOV')
 
-  LL_LCLOUD  = .FALSE.
-  LL_LINTERP = .FALSE.
-
   CALL RTTOV_EC_TL(IFAIL, KSAT, ICHPF, IEND, NLSAT,           &
    &    ICHID, IPFID,                                         &
    &    ZPPRES5,ZPROF5,ZPROFS5,ZPROFSS5,ISURF,ZEM5,ZPROFCV5,  &
@@ -390,8 +398,11 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 
 ENDDO PACKET_LOOP
 
-!*    3.0  Return
-!*    ------------------------------------------------------------------
+!*    3.0  Deallocate RTTOV temporary arrays
+
+CALL RTTOV_EC_ALLOC_TL(IFAIL, KSAT, IMXCHPF, NJPPF, NLSAT, &
+ &    LL_LCLOUD, LL_LINTERP,                               &
+ &    0_JPIM)
 
 IF (LHOOK) CALL DR_HOOK('RADTRTL',1,ZHOOK_HANDLE)
 END SUBROUTINE RADTRTL

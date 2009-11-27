@@ -121,17 +121,24 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMDB
 USE YOMOBS
 USE YOMCT0B  , ONLY : LECMWF
-USE OML_MOD, ONLY : OML_SET_LOCK, OML_UNSET_LOCK
+! USE OML_MOD, ONLY : OML_SET_LOCK, OML_UNSET_LOCK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KTSLOT ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN) :: KTSLOT
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: INFO(1), IRET
 INTEGER(KIND=JPIM) :: ILEN
 
 LOGICAL :: LLSHIP
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "fcobs.h"
 
@@ -156,7 +163,9 @@ END INTERFACE
 #include "redsm_no_sq.intfb.h"
 
 #include "openmp_obs.h"
-!*
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('REDUN',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !        1.       INITIALIZE
@@ -164,7 +173,6 @@ END INTERFACE
 
 !*          1.0   INFORM
 
-IF (LHOOK) CALL DR_HOOK('REDUN',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'('' *** REDUNDANCY CHECK '')')
 !*
 !     ------------------------------------------------------------------
@@ -327,5 +335,6 @@ IF(IRET /= 0) THEN
   CALL PUTDB('REDUN',7,IRET,INFO,0,ZINFO,0)
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('REDUN',1,ZHOOK_HANDLE)
 END SUBROUTINE REDUN

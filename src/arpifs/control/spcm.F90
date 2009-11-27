@@ -13,6 +13,11 @@ USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,NSPEC2V  , &
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSPD    ,SPSVD    , &
  &                    SPNHX    ,SPSP     ,SPGFL  
 USE YOMMASS  , ONLY : LMASCOR 
+USE YOMSPDDH , ONLY : SPTNDHD_VOR      ,SPTNDHD_DIV      ,SPTNDHD_T    , &
+ &                    SPTNDHD_GFL      ,SPTNDSI_VOR      ,SPTNDSI_DIV  , &
+ &                    SPTNDSI_T
+USE YOMLDDH  , ONLY : LRDDHDYN
+
 
 !------------------------------------------------------------------------------
 ! SPCM* - Multi tasking interface to SPC
@@ -78,6 +83,9 @@ REAL(KIND=JPRB),ALLOCATABLE ::  ZSPTG  (:,:)
 REAL(KIND=JPRB),ALLOCATABLE ::  ZSPSPDG(:,:)
 REAL(KIND=JPRB),ALLOCATABLE ::  ZSPSVDG(:,:)
 REAL(KIND=JPRB),ALLOCATABLE ::  ZSPSPG (:)
+REAL(KIND=JPRB), ALLOCATABLE ::  ZSPTNDSI_VORG(:,:)
+REAL(KIND=JPRB), ALLOCATABLE ::  ZSPTNDSI_DIVG(:,:)
+REAL(KIND=JPRB), ALLOCATABLE ::  ZSPTNDSI_TG(:,:)
 
 REAL(KIND=JPRB) ::  Z
 
@@ -100,6 +108,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPCM',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!*       0.    ALLOCATIONS SPECTRAL DDH ARRAYS
+!              -------------------------------
+
+IF (LRDDHDYN) THEN
+  ALLOCATE(ZSPTNDSI_VORG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
+  ALLOCATE(ZSPTNDSI_DIVG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
+  ALLOCATE(ZSPTNDSI_TG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -171,7 +190,8 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
             ENDIF
           ELSE
             CALL SPCSI(CDCONF,IM,JMLOCF,ISTA,IEND,LLONEM,&
-             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)  
+             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+             & ZSPTNDSI_DIVG,ZSPTNDSI_TG)  
           ENDIF
         ENDDO
 !$OMP END PARALLEL DO
@@ -194,7 +214,8 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
             ENDIF
           ELSE
             CALL SPCSI(CDCONF,IM,IMLOC,1,NSPEC2V,LLONEM,&
-             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)  
+             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+             & ZSPTNDSI_DIVG,ZSPTNDSI_TG)  
           ENDIF
         ENDIF
 
@@ -210,7 +231,14 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
        & PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,PSPSPD=SPSPD,&
        & PSPSVD=SPSVD,PSPSP=SPSP,&
        & LDFULLM=LLONEM,LDNEEDPS=.TRUE.)  
-    
+      
+      IF (LRDDHDYN) THEN
+        CALL TRSTOM(&
+         & PSPVORG=ZSPTNDSI_VORG,PSPDIVG=ZSPTNDSI_DIVG,PSPTG=ZSPTNDSI_TG,&
+         & PSPVOR=SPTNDSI_VOR,PSPDIV=SPTNDSI_DIV,PSPT=SPTNDSI_T,&
+         & LDFULLM=LLONEM,LDNEEDPS=.FALSE.)
+      ENDIF     
+
       CALL GSTATS(54,1)
       CALL GSTATS(9,3)
 
@@ -230,7 +258,7 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
     IF (NSPEC2 > 0) THEN
 
       CALL SPCHOR(CDCONF,1,NSPEC2,SPVOR,SPDIV,SPT,SPSPD,SPSVD,SPNHX, &
-       & SPGFL,SPSP)
+       & SPGFL,SPSP,SPTNDHD_VOR,SPTNDHD_DIV,SPTNDHD_T,SPTNDHD_GFL)
     
 !     * To make sure SPSP(:) is not used inadvertently if NPSP.NE.1
       IF (NPSP /= 1) SPSP(:)=HUGE(Z)
@@ -241,6 +269,10 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I' &
   ENDIF
 
 ENDIF
+
+IF (ALLOCATED(ZSPTNDSI_VORG)) DEALLOCATE(ZSPTNDSI_VORG)
+IF (ALLOCATED(ZSPTNDSI_DIVG)) DEALLOCATE(ZSPTNDSI_DIVG)
+IF (ALLOCATED(ZSPTNDSI_TG)) DEALLOCATE(ZSPTNDSI_TG)
 
 !     ------------------------------------------------------------------
 

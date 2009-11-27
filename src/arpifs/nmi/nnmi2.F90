@@ -4,24 +4,19 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NCMAX    ,NCPEC    ,&
- & NCPEC2   ,NTMAX    ,NTPEC2   ,NUMCP    ,NUMTP  
+ & NCPEC2   ,NTMAX    ,NTPEC2   ,NUMCP
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP
-USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,NCVALUE  ,&
- & NTVALUE  ,NSTREL   ,MYMS     ,RCAPDI   ,RCAPIN   ,&
- & RTAPDI   ,RTAPIN  
+USE YOMLAP   , ONLY : NASM0    ,NSTREL
 USE YOMDYN   , ONLY : TSTEP    ,TDT
-USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMOD    ,NVMODPP  ,LRPIMP   ,LTRANS   ,LSPNDG   ,&
- & LRGENE  
-USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT  ,NULROTC
-USE YOMGEM   , ONLY : NSTTYP   ,RLOCEN
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,&
- & LTWOTL  
+USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMOD    ,NVMODPP  ,LRPIMP   ,&
+ & LTRANS   ,LSPNDG   ,LRGENE  
+USE YOMLUN   , ONLY : NULOUT
+USE YOMGEM   , ONLY : NSTTYP
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,LTWOTL  
 USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMUL   , ONLY : N
 USE YOMMP    , ONLY : MYPROC   ,NUMVMO
-
-#ifdef DOC
 
 !**** *NNMI2* - Linear or non-linear 2D normal mode initialization for S.W.M.
 
@@ -49,8 +44,6 @@ USE YOMMP    , ONLY : MYPROC   ,NUMVMO
 
 !     Externals.  STEPO  - compute the tendencies
 !     ----------  MOPRJM - project on gravity modes
-!                 TRAGEO - transformation between the two spheres
-!                          (real to transformed, or reverse path)
 !                 SPNORM - compute norms in spectral space (one level)
 !                 MVTEND - COPYING TENDENCIES TO ARGUMENTS OF MO3DPRJ
 !                 SUALLTT- ALLOCATE SPACE FOR SPECTRAL TENDENCIES
@@ -58,8 +51,8 @@ USE YOMMP    , ONLY : MYPROC   ,NUMVMO
 !                 RDPINMI- READ HELP ARRAYS FOR IMPLICIT NMI
 !                 USER_CLOCK- timing
 
-! (Subroutines TRAGEO and MOPRJ are 3D routines which are used in this part
-!  as degenerated 2D subroutines, provided REFGEO is put in SIVP(1) in the
+! (Subroutine MOPRJ is a 3D routine which is used in this part
+!  as degenerated 2D subroutine, provided REFGEO is put in SIVP(1) in the
 !  comdeck YOMDYN. This is done in SUDYN.)
 
 !     Reference.
@@ -85,37 +78,23 @@ USE YOMMP    , ONLY : MYPROC   ,NUMVMO
 !        M.Hamrud   : 95-10-30 : Changed CLCONF def.
 !        D.Dent     : 97-10-03 : Changed SECOND to USER_CLOCK
 !        L.Isaksen  : 98-01-19 : Bugfix
-!        R. El Khatib : 01-08-07 Pruning options
-!***************************************************************************
-#endif
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib : 01-08-07 Pruning options
+!        K. Yessad (Aug 2009): prune TRAGEO.
+!***************************************************************************
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE 
-INTEGER(KIND=JPIM) :: I, ICONF, IDIRTR, IFIELD, IFLAG, IFLDSUR,&
- & IK, IMO, IMODES, IOMASTER, ISPACE, ISPORTS, &
- & ITERMAX, ITYPFLD, J, JITER  
+
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: I, ICONF, IFLAG, IK, IMO, IMODES, IOMASTER, ISPACE, &
+ & ITERMAX, J, JITER  
 
 LOGICAL :: LLPRINT, LLSLAGX, LLTRAGEO, LLTWOTLX
 
 REAL(KIND=JPRB) :: ZT1
-
-INTERFACE
-#include "user_clock.h"
-END INTERFACE
-
-#include "abor1.intfb.h"
-#include "moprjm.intfb.h"
-#include "mvtend.intfb.h"
-#include "rdpinmi.intfb.h"
-#include "spnorm.intfb.h"
-#include "stepo.intfb.h"
-#include "sualltt.intfb.h"
-#include "dealltt.intfb.h"
-#include "trageo.intfb.h"
-#include "updtim.intfb.h"
-#include "vmodeenergy.intfb.h"
 
 !*******************************************************
 !**  ARRAYS ON THE T"NSMAX" OF THE TRANSFORMED SPHERE **
@@ -125,7 +104,6 @@ REAL(KIND=JPRB) :: ZVOR(1,NSPEC2),ZDIV(1,NSPEC2),ZSP(NSPEC2)
 !**  ARRAYS ON THE T"NTMAX" OF THE TRANSFORMED SPHERE **
 !*******************************************************
 REAL(KIND=JPRB) :: ZVORDI(1,NTPEC2),ZDIVDI(1,NTPEC2),ZSPDI(NTPEC2)
-REAL(KIND=JPRB) :: ZVDTT(NTPEC2,1,3)
 !***********************************************************
 !**  ARRAYS ON THE T"NCMAX" OF THE REAL GEOGRAPHIC SPHERE **
 !***********************************************************
@@ -139,9 +117,27 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "user_clock.h"
+END INTERFACE
+
+#include "abor1.intfb.h"
+#include "moprjm.intfb.h"
+#include "mvtend.intfb.h"
+#include "rdpinmi.intfb.h"
+#include "spnorm.intfb.h"
+#include "stepo.intfb.h"
+#include "sualltt.intfb.h"
+#include "dealltt.intfb.h"
+#include "updtim.intfb.h"
+#include "vmodeenergy.intfb.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('NNMI2',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*    0.    PREAMBLE.
 !           ---------
-IF (LHOOK) CALL DR_HOOK('NNMI2',0,ZHOOK_HANDLE)
 IOMASTER=MIN(NPROC,1)
 LLPRINT=MYPROC == IOMASTER
 
@@ -173,10 +169,10 @@ ENDIF
 !*      0.2   SET UP CONFIGURATION FOR STEPO
 
 IF (KTYPE == 2) THEN
-! Compute the tendencies with CLCONF(4:4)='E' (see CPG) :
-! - an adiabatic time step of 1 second for dynamics (ZDT =1)
-! - variables at T+DT are all set up to 0 at the begining of CPG (due to ZTE=0),
-! therefore CPG computes the tendencies (increments with a time step of 1s)
+  ! Compute the tendencies with CLCONF(4:4)='E' (see CPG) :
+  ! - an adiabatic time step of 1 second for dynamics (ZDT =1)
+  ! - variables at T+DT are all set up to 0 at the begining of CPG (due to ZTE=0),
+  ! therefore CPG computes the tendencies (increments with a time step of 1s)
   CLCONF(1:9)='?AAE00A?0'
   ICONF=NCONF/100
   IF(ICONF == 1.OR.ICONF == 4.OR.ICONF == 5.OR.ICONF == 6) THEN
@@ -189,7 +185,7 @@ IF (KTYPE == 2) THEN
   ELSE
     CLCONF(8:8)='T'
   ENDIF
-! Change to EULARIAN scheme  
+  ! Change to EULARIAN scheme  
   LLSLAGX= LSLAG
   LSLAG= .FALSE.
   LLTWOTLX= LTWOTL
@@ -242,7 +238,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
   IF (KTYPE == 2) THEN
     CALL USER_CLOCK(PTOTAL_CP=ZT1)
 
-!*        1.1   SAVE STATE VARIABLES. (SPxx --> Zxx)
+    !*    1.1   SAVE STATE VARIABLES. (SPxx --> Zxx)
 
     SPVOR(IK,NASM0(0))= 0.0_JPRB
     SPDIV(IK,NASM0(0))= 0.0_JPRB
@@ -252,14 +248,14 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
       ZSP (J)   = SPSP (J)
     ENDDO
 
-!*        1.2   COMPUTE TENDENCIES.
+    !*    1.2   COMPUTE TENDENCIES.
 
     NSTEP= NSTART-ITERMAX-1+JITER
     CALL UPDTIM(0,1.0_JPRB,1.0_JPRB,.FALSE.)
     IF (NTMAX > NSMAX) CALL SUALLTT
     CALL STEPO(CLCONF)
 
-!*        1.3   COPY TENDENCIES (non-linear NMI). (SPxx --> ZxxDI)
+    !*    1.3   COPY TENDENCIES (non-linear NMI). (SPxx --> ZxxDI)
 
     IF (NTMAX == NSMAX) THEN
       SPVOR(IK,NASM0(0))= 0.0_JPRB
@@ -276,7 +272,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 
   ENDIF
 
-!*      1.4   COPY STATE VARIABLES (linear NMI). (SPxx --> ZxxDI)
+  !*      1.4   COPY STATE VARIABLES (linear NMI). (SPxx --> ZxxDI)
 
   IF (KTYPE == 1) THEN
     IF (NTMAX > NSMAX) THEN
@@ -298,61 +294,21 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
     ENDIF
   ENDIF
 
-!*      1.5   TRANSFORM OF VARIABLES (KTYPE=1) OR TENDENCIES (KTYPE=2),
-!*            ON THE CURRENT SPHERE: ZxxDI --> ZVDTR 
+  !*      1.5   TRANSFORM OF VARIABLES (KTYPE=1) OR TENDENCIES (KTYPE=2),
+  !*            ON THE CURRENT SPHERE: ZxxDI --> ZVDTR 
 
-  IF (LTRANS .OR. .NOT.LLTRAGEO) THEN
-! We are on on the real geographic sphere (NSMAX=NTMAX=NCMAX) or
-! we want to remain on the transformed sphere (NTMAX=NCMAX>NSMAX)
+  IF (LLTRAGEO.AND.(.NOT.LTRANS)) THEN
+    ! case no longer supported.    
+    ! do not use NNMI2 with variable mesh ARPEGE/IFS.
+    CALL ABOR1('NNMI2 1: LLTRAGEO DEAD')
+  ELSE
+    ! We are on on the real geographic sphere (NSMAX=NTMAX=NCMAX) or
+    ! we want to remain on the transformed sphere (NTMAX=NCMAX>NSMAX)
     DO J=1,NTPEC2
       ZVDTR(J,IK,1)= ZVORDI(IK,J)
       ZVDTR(J,IK,2)= ZDIVDI(IK,J)
       ZVDTR(J,IK,3)= ZSPDI (J)
     ENDDO
-
-!*      1.6   FROM "TRANSFORMED" TO "GEOGRAPHIC" SPHERE:
-!*            ZxxDI --> ZVDTT --> ZVDTR
-
-  ELSE
-
-! Goto the real geographic sphere : ZxxDI --> ZVDTT --> ZVDTR
-
-    WRITE(NULOUT,'('' GOTO THE REAL GEOGRAPHIC SPHERE :'' )')
-
-! Vorticity and divergence (transformed sphere) are first transformed into
-! stream function and velocity potential : ZxxDI --> ZVDTT
-    WRITE(NULOUT,'(''   COMPUTE STREAM FUNCTION AND VELOCITY'',&
-     & '' POTENTIAL ON THE TRANSFORMED SPHERE'' )')  
-    DO J=1,NTPEC2
-      ZVDTT(J,IK,1)= RTAPIN(NTVALUE(J))* ZVORDI(IK,J)
-      ZVDTT(J,IK,2)= RTAPIN(NTVALUE(J))* ZDIVDI(IK,J)
-      ZVDTT(J,IK,3)=                     ZSPDI (J)
-    ENDDO
-
-! Goto the real geographic sphere : ZVDTT --> ZVDTR
-
-    IFIELD  = 3
-    IFLDSUR = 3
-    ISPORTS = NSTTYP-1
-    ITYPFLD = 2
-    IDIRTR  = 1
-    WRITE(NULOUT,'(''   CALL TO TRAGEO, IDIR = +1 '' )')
-
-    CALL TRAGEO(NULROTC,NULDILA,NULOUT,&
-     & IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,NCMAX,&
-     & NACM0,NCPEC2,NUMCP,MYMS,ISPORTS,ITYPFLD,IDIRTR,&
-     & RLOCEN,0.0_JPRB,ZVDTT,ZVDTR)  
-
-! Vorticity and divergence on the real sphere are obtained using the
-! stream function and the velocity potential : ZVDTR --> ZVDTR
-
-    WRITE(NULOUT,'(''   COMPUTE VORTICITY AND DIVERGENCE'',&
-     & '' ON THE REAL SPHERE'' )')  
-    DO J=1,NCPEC2
-      ZVDTR(J,IK,1)= RCAPDI(NCVALUE(J))* ZVDTR(J,IK,1)
-      ZVDTR(J,IK,2)= RCAPDI(NCVALUE(J))* ZVDTR(J,IK,2)
-    ENDDO
-
   ENDIF
 
 !     ------------------------------------------------------------------
@@ -362,7 +318,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 !*          (we are on the correct sphere with a truncation NCMAX)
 !           -------------------------------------------------------
 
-!*      2.1   DIAGNOSTICS : IF LRGENE (ENERGY OF GRAVITY MODE TENDENCIES)
+  !*      2.1   DIAGNOSTICS : IF LRGENE (ENERGY OF GRAVITY MODE TENDENCIES)
 
   IF (LRGENE) THEN
     IF (LLPRINT) THEN
@@ -379,14 +335,14 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
     CALL MOPRJM(ZVDTR,ZC,ZB,ZUP,ZDIAG,ZLOW,ZFQ,ZFP,ZENERS,&
      & NVMOD,NVMODPP,2,ISPACE,IFLAG)  
 
-!   Gather vertical mode energy in a reproducible manner
+    ! Gather vertical mode energy in a reproducible manner
 
     CALL VMODEENERGY(IOMASTER,NVMOD,NVMODPP,NCMAX,NUMCP,NUMVMO,ZENERS,ZENER)
 
   ENDIF
 
-!*      2.2   PROJECT TENDENCIES ONTO ROSSBY SUBSPACE (KTYPE=1).
-!*            COMPUTE THE MACHENHAUER INCREMENTS      (KTYPE=2).
+  !*      2.2   PROJECT TENDENCIES ONTO ROSSBY SUBSPACE (KTYPE=1).
+  !*            COMPUTE THE MACHENHAUER INCREMENTS      (KTYPE=2).
 
   IF (KTYPE == 2) THEN
     IMO = 3
@@ -409,58 +365,20 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 !*    3.    COME BACK TO THE CORRECT SPHERE.
 !           --------------------------------
 
-!*      3.1   TRANSFORM OF VARIABLES (KTYPE=1) OR INCREMENTS (KTYPE=2),
-!*            ON THE CURRENT SPHERE: ZVDTR --> ZxxDI 
+  !*      3.1   TRANSFORM OF VARIABLES (KTYPE=1) OR INCREMENTS (KTYPE=2),
+  !*            ON THE CURRENT SPHERE: ZVDTR --> ZxxDI 
 
-  IF (LTRANS .OR. .NOT.LLTRAGEO) THEN
-
-! We remain on the real geographic or on the transformed sphere
-
+  IF (LLTRAGEO.AND.(.NOT.LTRANS)) THEN
+    ! case no longer supported.
+    ! do not use NNMI2 with variable mesh ARPEGE/IFS.
+    CALL ABOR1('NNMI2 3: LLTRAGEO DEAD')
+  ELSE
+    ! We remain on the real geographic or on the transformed sphere
     DO J=1,NTPEC2
       ZVORDI(IK,J)= ZVDTR(J,IK,1)
       ZDIVDI(IK,J)= ZVDTR(J,IK,2)
       ZSPDI (J)   = ZVDTR(J,IK,3)
     ENDDO
-
-!*      3.2   FROM "GEOGRAPHIC" TO "TRANSFORMED" SPHERE:
-!*            ZVDTR --> ZVDTT --> ZxxDI
-
-  ELSE
-
-! Goto the transformed sphere : ZVDTR --> ZVDTT --> ZxxDI
-
-    WRITE(NULOUT,'('' COME BACK TO THE TRANSFORMED SPHERE :'' )')
-
-! Vorticity and divergence on the real sphere are transformed into
-! stream function and velocity potential : ZVDTR --> ZVDTR
-
-    WRITE(NULOUT,'(''   COMPUTE STREAM FUNCTION AND VELOCITY'',&
-     & '' POTENTIAL ON THE REAL SPHERE'' )')  
-    DO J=1,NCPEC2
-      ZVDTR(J,IK,1)= RCAPIN(NCVALUE(J))* ZVDTR(J,IK,1)
-      ZVDTR(J,IK,2)= RCAPIN(NCVALUE(J))* ZVDTR(J,IK,2)
-    ENDDO
-
-! Goto the transformed sphere : ZVDTR --> ZVDTT
-
-    WRITE(NULOUT,'(''   CALL TO TRAGEO, DIR = -1 '' )')
-    IDIRTR = -1
-    CALL TRAGEO(NULROTC,NULCONT,NULOUT,&
-     & IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,NCMAX,&
-     & NACM0,NCPEC2,NUMCP,MYMS,ISPORTS,ITYPFLD,IDIRTR,&
-     & RLOCEN,0.0_JPRB,ZVDTT,ZVDTR)  
-
-! Vorticity and divergence (transformed sphere) are obtained using the
-! stream function and the velocity potential :  ZVDTT --> ZxxDI
-
-    WRITE(NULOUT,'(''   COMPUTE VORTICITY AND DIVERGENCE'',&
-     & '' ON THE TRANSFORMED SPHERE'' )')  
-    DO J=1,NTPEC2
-      ZVORDI(IK,J)= RTAPDI(NTVALUE(J))* ZVDTT(J,IK,1)
-      ZDIVDI(IK,J)= RTAPDI(NTVALUE(J))* ZVDTT(J,IK,2)
-      ZSPDI (J)   =                     ZVDTT(J,IK,3)
-    ENDDO
-
   ENDIF
 
 !     ------------------------------------------------------------------
@@ -468,8 +386,8 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 !*    4.    UPDATE STATE VARIABLES.
 !           -----------------------
 
-!*      4.1   STATE VARIABLES ARE UPTATED WITH THE NNMI INCREMENTS:
-!*            Zxx - ZxxDI --> SPxx
+  !*      4.1   STATE VARIABLES ARE UPTATED WITH THE NNMI INCREMENTS:
+  !*            Zxx - ZxxDI --> SPxx
 
   IF (KTYPE == 2) THEN
     IF (NSMAX < NTMAX) THEN
@@ -486,8 +404,8 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
     ENDIF
   ENDIF
 
-!*      4.2   STATE VARIABLES ARE UPDATED WITH THE LNMI VALUES:
-!*            ZxxDI --> SPxx
+  !*      4.2   STATE VARIABLES ARE UPDATED WITH THE LNMI VALUES:
+  !*            ZxxDI --> SPxx
 
   IF (KTYPE == 1) THEN
     IF (NSMAX < NTMAX) THEN
@@ -507,7 +425,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
   SPVOR(IK,NASM0(0))= 0.0_JPRB
   SPDIV(IK,NASM0(0))= 0.0_JPRB
 
-!*      4.3   WRITE THE ENERGY OF GRAVITY COMPONENTS
+  !*      4.3   WRITE THE ENERGY OF GRAVITY COMPONENTS
 
   IF (MYPROC == IOMASTER) THEN
     IF (KTYPE == 1) THEN
@@ -521,7 +439,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
     ENDIF
   ENDIF
 
-!*      4.4   SPECTRAL DIAGNOSTICS , TIME SPENT
+  !*      4.4   SPECTRAL DIAGNOSTICS , TIME SPENT
 
   IF ((N1SDI == 1) .AND. LSPNDG) THEN
     IF (KTYPE == 1) THEN

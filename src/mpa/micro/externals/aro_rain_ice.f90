@@ -1,0 +1,358 @@
+!     ######spl
+      SUBROUTINE  ARO_RAIN_ICE(KLON,KLEV,  KRR, KTCOUNT, KSPLITR,  &
+                                  OSUBG_COND, OSUBG_AUCV,OSEDIC, &
+                                  PTSTEP, PZZ, PRHODJ, PRHODREF, PEXNREF,&
+                                  PPABSM, PTHT, PRT, PSIGS, &
+                                  PTHS, PRS, PEVAP,  &
+                                  PCIT, OWARM,    &
+                                  PINPRR,PACPRR,PINPRS,PACPRS,                 &
+                                  PINPRG,PACPRG,PINPRH                  )
+!     ##########################################################################
+!
+!!****  * -  compute the  resolved clouds and precipitation
+!!
+!!    PURPOSE
+!!    -------
+!!      The purpose of this routine is to compute the  microphysical sources
+!!    related to the resolved clouds and precipitation
+!!
+!!
+!!**  METHOD
+!!    ------
+!!      The main actions of this routine is to call the routines computing the
+!!    microphysical sources. Before that:
+!!        - it computes the real absolute pressure,
+!!        - negative values of the current guess of all mixing ratio are removed.
+!!          This is done by a global filling algorithm based on a multiplicative
+!!          method (Rood, 1987), in order to conserved the total mass in the 
+!!          simulation domain. 
+!!        - Sources are transformed in physical tendencies, by removing the 
+!!          multiplicative term Rhod*J.
+!!        - External points values are filled owing to the use of cyclic 
+!!          l.b.c., in order to performe computations on the full domain.
+!!      After calling to microphysical routines, the physical tendencies are
+!!    switched back to prognostic variables.
+!!      
+!!
+!!    EXTERNAL
+!!    --------
+!!      Subroutine FMLOOK: to recover the logical unit number linked to a FMfile
+!!      Subroutine SLOW_TERMS: Computes the explicit microphysical sources
+!!      Subroutine FAST_TERMS: Performs the saturation adjustment for l
+!!      Subroutine RAIN_ICE  : Computes the explicit microphysical sources for i
+!!      Subroutine ICE_ADJUST: Performs the saturation adjustment for i+l
+!!      MIN_ll,SUM3D_ll : distributed functions equivalent to MIN and SUM
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!      Module MODD_PARAMETERS : contains declarations of parameter variables
+!!         JPHEXT       : Horizontal external points number
+!!         JPVEXT       : Vertical external points number
+!!      Module MODD_CST
+!!          XP00               ! Reference pressure
+!!          XRD                ! Gaz  constant for dry air
+!!          XCPD               ! Cpd (dry air)
+!!
+!!    REFERENCE 
+!!    ---------
+!!
+!!      Documentation AROME
+!!
+!!    AUTHOR
+!!    ------
+!!    S.Malardel and Y.Seity
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    10/03/03
+!!      15/05/05 T. Kovacic, budgets for negative correction 
+!!      29/09/08 Y. Seity, add PEVAP for chemistry
+!!                                  
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_CONF
+USE MODD_CST
+USE MODD_PARAMETERS
+USE MODD_RAIN_ICE_DESCR
+!
+USE MODD_BUDGET
+USE MODDB_BUDGET
+USE MODI_BUDGET
+!
+USE MODI_RAIN_ICE
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of dummy arguments :
+!
+!
+
+!
+INTEGER,                  INTENT(IN)   :: KLON     !NPROMA under CPG
+INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels 
+INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables 
+INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
+INTEGER,                  INTENT(IN)   :: KSPLITR  ! Number of small time step 
+                                       ! integrations for  rain sedimendation
+LOGICAL,                  INTENT(IN)   :: OSUBG_COND ! Switch for Subgrid Cond.
+LOGICAL,                  INTENT(IN)   :: OSUBG_AUCV 
+                                        ! Switch for calling ice_adjust here
+LOGICAL,                  INTENT(IN)   :: OSEDIC ! Switch for cloud sedim.
+REAL,                     INTENT(IN)   :: PTSTEP   ! Time step          
+!
+!
+REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PZZ     ! Height (z)
+REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PRHODJ  !Dry density * Jacobian
+REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PRHODREF! Reference dry air density 
+REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PEXNREF ! Reference Exner function
+!
+!
+REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PPABSM  ! abs. pressure at time t-dt
+REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PTHT    ! Theta at time t
+REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT):: PRT   ! Moist variables at time t
+REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PSIGS   ! Sigma_s at time t
+!
+!
+REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(INOUT) :: PTHS    ! Theta source
+REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT) :: PRS   ! Moist  variable sources
+REAL, DIMENSION(KLON,1,KLEV+2), INTENT(INOUT) :: PEVAP ! Rain evap profile
+!
+!
+
+REAL, DIMENSION(KLON,1,KLEV+2), INTENT(INOUT)   :: PCIT  ! Pristine ice number
+                                                 ! concentration at time t
+LOGICAL,                  INTENT(IN)    :: OWARM ! Control of the rain formation
+                                                 !  by slow warm microphysical
+                                                 !         processes
+REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRR! Rain instant precip
+REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRR! Rain accumulated precip
+REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRS! Snow instant precip
+REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRS! Snow accumulated precip
+REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRG! Graupel instant precip
+REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRH! Hail instant precip
+REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRG! Graupel accumulated precip
+!
+!
+!*       0.2   Declarations of local variables :
+
+CHARACTER(LEN=4)            :: HCLOUD   ! kind of cloud
+                                                   ! paramerization
+
+INTEGER                   :: KMI      ! Model index 
+
+!
+INTEGER :: JRR           ! Loop index for the moist and scalar variables             
+INTEGER :: IKB           !  Define the physical domain
+INTEGER :: IKE           !
+!
+!
+!
+REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2),SIZE(PZZ,3)):: ZT,ZLV,ZLS,ZCPH
+REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2),SIZE(PZZ,3)):: ZCOR,ZDUM3D 
+REAL, DIMENSION(KLON,1):: ZDUM1D 
+                                    ! for the correction of negative rv
+REAL  :: ZMASSTOT                   ! total mass  for one water category
+                                    ! including the negative values
+REAL  :: ZMASSPOS                   ! total mass  for one water category
+                                    ! after removing the negative values
+REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
+CHARACTER(LEN=4)      :: HSUBG_AUCV! Kind of Subgrid autoconversion met
+!
+!  
+!------------------------------------------------------------------------------
+!
+!*       1.     PRELIMINARY COMPUTATIONS
+!   	        ------------------------
+!
+IKB=1+JPVEXT
+IKE=SIZE(PZZ,3) - JPVEXT
+IF (KRR==7) THEN
+  HCLOUD='ICE4'
+ELSE
+  HCLOUD='ICE3'
+ENDIF
+KMI=1
+ZDUM1D=0.
+ZDUM3D=0.
+PINPRH=0.
+
+IF (OSUBG_COND) THEN
+  HSUBG_AUCV='SIGM'
+ENDIF
+
+
+!
+!*       2.     TRANSFORMATION INTO PHYSICAL TENDENCIES
+!               ---------------------------------------
+!
+!
+!  complete the vertical boundaries
+!
+PTHS(:,:,IKB-1) = PTHS(:,:,IKB)
+PTHS(:,:,IKE+1) = PTHS(:,:,IKE)
+!
+PRS(:,:,IKB-1,1) = PRS(:,:,IKB,1)
+PRS(:,:,IKE+1,1) = PRS(:,:,IKE,1)
+PRS(:,:,IKB-1,2:) = 0.0
+PRS(:,:,IKE+1,2:) = 0.0
+!
+PRT(:,:,IKB-1,1) = PRT(:,:,IKB,1)
+PRT(:,:,IKB-1,1) = PRT(:,:,IKB,1)
+PRT(:,:,IKE+1,2:) = 0.0
+PRT(:,:,IKE+1,2:) = 0.0
+!
+!
+! personal comment:  tranfering these variables to the
+!                    microphysical routines would save
+!                    computing time
+!
+ZT(:,:,:)= PTHT(:,:,:)*PEXNREF(:,:,:)
+ZLV(:,:,:)=XLVTT +(XCPV-XCL) *(ZT(:,:,:)-XTT)
+ZLS(:,:,:)=XLSTT +(XCPV-XCI) *(ZT(:,:,:)-XTT)
+ZCPH(:,:,:)=XCPD +XCPV*2.*PTSTEP*PRS(:,:,:,1) 
+!
+!
+!*       3.     REMOVE NEGATIVE VALUES
+!               ----------------------
+!
+!*       3.1    Non local correction for precipitating species (Rood 87)
+!
+IF (HCLOUD == 'KESS' .OR. HCLOUD == 'ICE3' .OR. HCLOUD == 'ICE2' &
+    .OR.  HCLOUD == 'C2R2' .OR. HCLOUD == 'C3R5'.OR. HCLOUD == 'ICE4' ) THEN
+
+  DO JRR = 3,KRR
+    SELECT CASE (JRR)
+      CASE(3,5,6,7) ! rain, snow, graupel and hail 
+
+        IF ( MINVAL( PRS(:,:,:,JRR)) < 0.0 ) THEN
+! For AROME, we cannot use MAX_ll so that according to JPP's advises
+!  we only correct negative values but not the total mass
+! compute the total water mass computation 
+!
+!          ZMASSTOT = MAX( 0. , SUM( PRS(:,:,:,JRR) ))
+!
+! remove the negative values
+!
+          PRS(:,:,:,JRR) = MAX( 0., PRS(:,:,:,JRR) )
+!
+! compute the new total mass
+!
+!          ZMASSPOS = MAX(1.E-60,SUM( PRS(:,:,:,JRR) ))
+!
+! correct again in such a way to conserve the total mass 
+!
+!          ZRATIO = ZMASSTOT / ZMASSPOS
+!          PRS(:,:,:,JRR) = PRS(:,:,:,JRR) * ZRATIO
+
+        END IF
+    END SELECT
+  END DO
+END IF
+!
+!*       3.2    Adjustement for liquid and solid cloud
+!
+SELECT CASE ( HCLOUD )
+!
+!
+  CASE('ICE2','ICE3','ICE4')
+    WHERE (PRS(:,:,:,4) < 0.)
+      PRS(:,:,:,1) = PRS(:,:,:,1) + PRS(:,:,:,4)
+      PTHS(:,:,:) = PTHS(:,:,:) - PRS(:,:,:,4) * ZLS(:,:,:) /  &
+           ZCPH(:,:,:) / PEXNREF(:,:,:)
+      PRS(:,:,:,4) = 0.
+    END WHERE
+!
+!   cloud
+    WHERE (PRS(:,:,:,2) < 0.)
+      PRS(:,:,:,1) = PRS(:,:,:,1) + PRS(:,:,:,2)
+      PTHS(:,:,:) = PTHS(:,:,:) - PRS(:,:,:,2) * ZLV(:,:,:) /  &
+           ZCPH(:,:,:) / PEXNREF(:,:,:)
+      PRS(:,:,:,2) = 0.
+    END WHERE
+!
+! if rc or ri are positive, we can correct negative rv
+!   cloud
+    WHERE ((PRS(:,:,:,1) <0.) .AND. (PRS(:,:,:,2)> 0.) )
+      PRS(:,:,:,1) = PRS(:,:,:,1) + PRS(:,:,:,2)
+      PTHS(:,:,:) = PTHS(:,:,:) - PRS(:,:,:,2) * ZLV(:,:,:) /  &
+           ZCPH(:,:,:) / PEXNREF(:,:,:)
+      PRS(:,:,:,2) = 0.
+    END WHERE
+!   ice
+    IF(KRR > 3) THEN
+      WHERE ((PRS(:,:,:,1) < 0.).AND.(PRS(:,:,:,4) > 0.))
+        ZCOR(:,:,:)=MIN(-PRS(:,:,:,1),PRS(:,:,:,4))
+        PRS(:,:,:,1) = PRS(:,:,:,1) + ZCOR(:,:,:)
+        PTHS(:,:,:) = PTHS(:,:,:) - ZCOR(:,:,:) * ZLS(:,:,:) /  &
+             ZCPH(:,:,:) / PEXNREF(:,:,:)
+        PRS(:,:,:,4) = PRS(:,:,:,4) -ZCOR(:,:,:)
+      END WHERE
+    END IF
+!
+END SELECT
+!
+!
+!*       3.3  STORE THE BUDGET TERMS
+!            ----------------------
+IF (LBUDGET_RV) CALL BUDGET (PRS(:,:,:,1) * PRHODJ(:,:,:), 6,'NEGA_BU_RRV')
+IF (LBUDGET_RC) CALL BUDGET (PRS(:,:,:,2) * PRHODJ(:,:,:), 7,'NEGA_BU_RRC')
+IF (LBUDGET_RR) CALL BUDGET (PRS(:,:,:,3) * PRHODJ(:,:,:), 8,'NEGA_BU_RRR')
+IF (LBUDGET_RI) CALL BUDGET (PRS(:,:,:,4) * PRHODJ(:,:,:) ,9,'NEGA_BU_RRI')
+IF (LBUDGET_RS) CALL BUDGET (PRS(:,:,:,5) * PRHODJ(:,:,:),10,'NEGA_BU_RRS')
+IF (LBUDGET_RG) CALL BUDGET (PRS(:,:,:,6) * PRHODJ(:,:,:),11,'NEGA_BU_RRG')
+IF (LBUDGET_RH) CALL BUDGET (PRS(:,:,:,7) * PRHODJ(:,:,:),12,'NEGA_BU_RRH')
+IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH')
+
+!
+!
+!-------------------------------------------------------------------------------
+!
+
+!*       9.     MIXED-PHASE MICROPHYSICAL SCHEME (WITH 3 ICE SPECIES)
+!               -----------------------------------------------------
+!
+!*                   Compute the explicit microphysical sources
+!
+!
+!
+IF (KRR==7) THEN
+    CALL RAIN_ICE( OSEDIC=OSEDIC, HSUBG_AUCV=HSUBG_AUCV,&
+                 &  OWARM=OWARM, KSPLITR=1, PTSTEP=2*PTSTEP, &
+                 &  KMI=KMI, KRR=KRR,                              &
+                 &  PZZ=PZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF, PEXNREF=PEXNREF,&
+                 &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=ZDUM3D,  &
+                 &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
+                 &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
+                 &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &
+                 &  PRGT=PRT(:,:,:,6),PRGM=PRT(:,:,:,6),       &
+                 &  PTHS=PTHS, PRVS=PRS(:,:,:,1),PRCS=PRS(:,:,:,2),&
+                 &  PRRS=PRS(:,:,:,3),&
+                 &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
+                 &  PINPRC=ZDUM1D,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=PEVAP,&
+                 &  PINPRS=PINPRS, PINPRG=PINPRG, &
+                 &  PSIGS=PSIGS  ,PRHT=PRT(:,:,:,7),PRHM=PRT(:,:,:,7),&
+                 &  PRHS=PRS(:,:,:,7), PINPRH=PINPRH    )
+ELSE
+      CALL RAIN_ICE ( OSEDIC=OSEDIC, HSUBG_AUCV=HSUBG_AUCV, &
+                 &  OWARM=OWARM, KSPLITR=1, PTSTEP=2*PTSTEP, &
+                 &  KMI=KMI, KRR=KRR,                              &
+                 &  PZZ=PZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF,PEXNREF=PEXNREF,&
+                 &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=ZDUM3D,  &
+                 &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
+                 &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
+                 &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &
+                 &  PRGT=PRT(:,:,:,6),PRGM=PRT(:,:,:,6),       &
+                 &  PTHS=PTHS, PRVS=PRS(:,:,:,1),PRCS=PRS(:,:,:,2),&
+                 &  PRRS=PRS(:,:,:,3),&
+                 &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
+                 &  PINPRC=ZDUM1D,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=PEVAP,&
+                 &  PINPRS=PINPRS, PINPRG=PINPRG, &
+                 &  PSIGS=PSIGS      )          
+ENDIF
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE ARO_RAIN_ICE

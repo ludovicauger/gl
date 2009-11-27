@@ -1,25 +1,5 @@
 SUBROUTINE OPENFPFA(KD,KULFP,CDFPFN,KFILE,KDATE,KNLATI,KNXLON,LDFICP,LDFILAF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMFPC   , ONLY : CFPFMT
-USE YOMCT0   , ONLY : LELAM
-USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,&
- & RDELX   ,RDELY    ,&
- & NFPLUX  ,NFPGUX  
-USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,LFPMAP   ,&
- & RFPMU   ,NFPMEN   ,NFPLEV   ,&
- & NFPHTYP ,NFPTTYP  ,NMFPMAX  ,&
- & FPMUCEN ,FPLOCEN  ,FPSTRET  ,&
- & FPLX    ,FPLY     ,&
- & FPLON0  ,FPLAT0   ,LFPMRT   ,FPRPK    ,FPVALH   ,&
- & FPVBH  
-USE YOMCST   , ONLY : RPI
-USE YOMGEM   , ONLY : VP00
-#ifdef DOC
-
 !**** *OPENFPFA*  - OPEN AN EXISTING POST-PROCESSING FILE
 
 !     PURPOSE.
@@ -74,7 +54,23 @@ USE YOMGEM   , ONLY : VP00
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        JD. Gril : 10-02-2005 Mercator Rotated/Tilted
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMFPC   , ONLY : CFPFMT   ,NFPCHKDAT
+USE YOMCT0   , ONLY : LELAM
+USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,&
+ & RDELX   ,RDELY    ,NFPLUX  ,NFPGUX
+USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,LFPMAP   ,&
+ & RFPMU   ,NFPMEN   ,NFPLEV   ,NFPHTYP ,NFPTTYP  ,NMFPMAX  ,&
+ & FPMUCEN ,FPLOCEN  ,FPSTRET  ,FPLX    ,FPLY     ,&
+ & FPLON0  ,FPLAT0   ,LFPMRT   ,FPRPK    ,FPVALH   ,FPVBH
+USE YOMCST   , ONLY : RPI
+USE YOMGEM   , ONLY : VP00
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -87,6 +83,9 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KNLATI
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KNXLON 
 LOGICAL           ,INTENT(INOUT) :: LDFICP 
 LOGICAL           ,INTENT(IN)    :: LDFILAF 
+
+!     ------------------------------------------------------------------
+
 ! ITEST : level of test for framework
 ! CLLEC : file frame name
 
@@ -105,23 +104,26 @@ REAL(KIND=JPRB)    :: ZFPVAH(0:NFPLEV)
 INTEGER(KIND=JPIM) :: INBARI, INIVER, IREP, JLEV,&
  & IFPMAX, ITRUN, ITYPTR, JI, ITEST, INFPMAX,IQUAD  
 
-LOGICAL :: LLMAP, LLGARD
+LOGICAL :: LLMAP, LLGARD, LLDATEOK
 
 REAL(KIND=JPRB) :: ZCLOPO, ZCODIL, ZEPS, ZREF, ZSLAPO, ZSLOPO
 
 CHARACTER (LEN = 16) ::  CLLEC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "chien.intfb.h"
 #include "echien.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('OPENFPFA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1. PREPARATIONS
 !           ------------
 
-IF (LHOOK) CALL DR_HOOK('OPENFPFA',0,ZHOOK_HANDLE)
 INLOP(:)=0
 INOZP(:)=0
 ZSIN (:)=0.0_JPRB
@@ -129,6 +131,7 @@ ZEPS=EPSILON(1.0_JPRB)*10000._JPRB
 DO JLEV=0,NFPLEV
   ZFPVAH(JLEV)=FPVALH(JLEV)/VP00
 ENDDO
+LLDATEOK=.TRUE.
 
 !*       2. OPEN AND CHECK FILE
 !           -------------------
@@ -167,12 +170,19 @@ ELSE
 !   Full date check : 
     DO JI=1,11
       IF (IDATEF(JI) /= KDATE(JI)) THEN
-        WRITE(NULOUT,*) 'DATES ARE DIFFERENT !'
-        WRITE(NULOUT,*) 'DATE IN FILE  : ',IDATEF
-        WRITE(NULOUT,*) 'DATE COMPUTED : ',KDATE
-        CALL ABOR1(' OPENFPFA : ERROR IN DATE')
+        LLDATEOK=.FALSE.
       ENDIF
     ENDDO
+    IF (.NOT.LLDATEOK) THEN
+      WRITE(NULOUT,*) 'DATES ARE DIFFERENT !'
+      WRITE(NULOUT,*) 'DATE IN FILE  : ',IDATEF
+      WRITE(NULOUT,*) 'DATE COMPUTED : ',KDATE
+      IF (NFPCHKDAT == 0) THEN
+        WRITE(NULOUT,*) 'WARNING : DATES ARE DIFFERENT'
+      ELSE  
+        CALL ABOR1(' OPENFPFA : ERROR IN DATE')
+      ENDIF
+    ENDIF
   ELSE
     WRITE(NULOUT,*) ' INTERNAL ERROR KFILE : ', KFILE
     CALL ABOR1('OPENFPFA : ABOR1 CALLED')
@@ -260,12 +270,13 @@ ELSE
   ELSE
     CALL ABOR1('INTERNAL ERROR CFPFMT')
   ENDIF
-  CALL ECHIEN(CLLEC,KULFP,INFPMAX,LLMAP,IFPMAX,NLAT(KD),NLON(KD),INLOP,INOZP,&
+  CALL ECHIEN(CLLEC,INFPMAX,LLMAP,IFPMAX,NLAT(KD),NLON(KD),INLOP,&
    & ZSIN,NFPLEV,VP00,ZFPVAH,FPVBH,ITEST,ZEPS,NULOUT)  
   LLGARD=.FALSE.
   CALL FACIES(CLLEC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRUN,KNLATI,KNXLON,&
    & INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH,ZVBH,LLGARD)  
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OPENFPFA',1,ZHOOK_HANDLE)
 END SUBROUTINE OPENFPFA

@@ -1,7 +1,5 @@
 SUBROUTINE MXPTMA(KLX,KVX,KVXS,KIX,PA,PBI,PCI,PBS,PCS,PX,PY)
 
-#ifdef DOC
-
 !**** *MXPTMA*   - Multiplication of a pentadiagonal matrix by a matrix.
 
 !     Purpose.    Multiplication of a pentadiagonal matrix by a matrix.
@@ -48,7 +46,6 @@ SUBROUTINE MXPTMA(KLX,KVX,KVXS,KIX,PA,PBI,PCI,PBS,PCS,PX,PY)
 !     Externals.
 !     ----------
 !        None.
-!        Called by SPHDG.
 
 !     Reference.
 !     ----------
@@ -61,12 +58,12 @@ SUBROUTINE MXPTMA(KLX,KVX,KVXS,KIX,PA,PBI,PCI,PBS,PCS,PX,PY)
 !     Modifications.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -81,17 +78,19 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PBS(KLX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCS(KLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PX(KVXS,KLX,KIX) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PY(KVXS,KLX,KIX) 
-!     INPUT:
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JI, JL, JV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!      ----------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MXPTMA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PY.
 !              ------------------
 
-IF (LHOOK) CALL DR_HOOK('MXPTMA',0,ZHOOK_HANDLE)
 IF (KLX >= 4) THEN
 
   DO JI=1,KIX

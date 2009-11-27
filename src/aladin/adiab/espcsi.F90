@@ -2,7 +2,8 @@ SUBROUTINE ESPCSI(&
  ! --- INPUT -----------------------------------------------------------------
  & CDCONF,KM,KSTA,KEND,LDONEM,&
  ! --- INOUT -----------------------------------------------------------------
- & PSPVORG,PSPDIVG,PSPTG,PSPSPG)  
+ & PSPVORG,PSPDIVG,PSPTG,PSPSPG,&
+ & PSPTNDSI_VORG,PSPTNDSI_DIVG,PSPTNDSI_TG)  
 
 !**** *ESPCSI* - SPECTRAL SPACE COMPUTATIONS FOR ALADIN
 !                 SEMI-IMPLICIT SCHEME (HYDROSTATIC MODEL)
@@ -13,7 +14,6 @@ SUBROUTINE ESPCSI(&
 !    * use of RLEPINM instead of RLAPIN.
 !    * for geometries with significant variations of the mapping factor M,
 !      use the ALADIN designed option LESIDG instead of LSIDG.
-!    * LSITRIC currently not coded, but probably easily adaptable to ALADIN.
 !    * LIMPF currently not coded; this option has probably a sense for LAM
 !      domains where the zonal coordinate exactly follows geographic latitudes,
 !      and only in this case.
@@ -41,6 +41,9 @@ SUBROUTINE ESPCSI(&
 !          PSPDIVG   - divergence columns
 !          PSPTG     - temperature columns
 !          PSPSPG    - surface pressure
+!          PSPTNDSI_VORG -vorticity   SI tendencies
+!          PSPTNDSI_DIVG -Divergence  SI tendencies
+!          PSPTNDSI_TG -Temperature SI tendencies
 
 !     Method.
 !     -------
@@ -62,6 +65,7 @@ SUBROUTINE ESPCSI(&
 !        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
 !        A. Bogatchev: (Jun 2008). Phasing cy34
 !        F. Vana and NEC: (September 2008) - optimization 
+!        K. Yessad (Aug 2009): remove LSITRIC option.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,7 +73,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSITRIC
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,&
  & SIVP     ,&
  & TDT      ,BETADT   ,VESL     ,&
@@ -78,6 +82,7 @@ USE YOMDYN   , ONLY : SIMO     ,SIMI     ,&
 USE YOMLAP   , ONLY : NVALUE   
 USE YEMLAP   , ONLY : RLEPDIM  ,NPME     ,MVALUE
 USE YOMGEM   , ONLY : RSTRET
+USE YOMLDDH   , ONLY : LRDDHDYN, LOPTSIDH
 
 !     ------------------------------------------------------------------
 
@@ -92,6 +97,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVORG(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(NFLEVG,KSTA:KEND) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(NFLEVG,KSTA:KEND) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(KSTA:KEND) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDSI_VORG(NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDSI_DIVG(NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDSI_TG(NFLEVG,KSTA:KEND)
 
 !     ------------------------------------------------------------------
 
@@ -111,7 +119,7 @@ INTEGER(KIND=JPIM) :: IM, IN, IOFF, ISP, ISPCOL, JLEV, JSP
 
 REAL(KIND=JPRB) :: ZBDT, ZBDT2, ZCT
 
-LOGICAL :: LL3D,LLDOSI,LLDOVERFLT,LLESIDG
+LOGICAL :: LL3D,LLDOSI,LLDOVERFLT,LLESIDG,LLDDHSI,LLOPTDDH
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -136,6 +144,8 @@ LL3D=(NCONF == 1.OR.NCONF == 131.OR.NCONF == 401 &
 LLDOSI=LL3D.AND.(CDCONF == 'A'.OR.CDCONF == 'I'.OR.&
  & CDCONF == 'S' .OR. CDCONF == 'T')
 LLDOVERFLT=LL3D.AND.LVERFLT.AND.CDCONF == 'A'
+LLDDHSI=LL3D.AND.LRDDHDYN
+LLOPTDDH=LLDDHSI.AND.LOPTSIDH
 
 ! future LESIDG: like LSIDG but for ALADIN in the case where:
 !  - large domain where the variations of the mapping factor M are large.
@@ -144,7 +154,6 @@ LLDOVERFLT=LL3D.AND.LVERFLT.AND.CDCONF == 'A'
 LLESIDG=.FALSE.
 
 IF (LIMPF) CALL ABOR1(' ESPCSI: LIMPF=T not yet available in ALADIN')
-IF (LSITRIC) CALL ABOR1(' ESPCSI: LSITRIC=T not yet available in ALADIN')
 
 !     ------------------------------------------------------------------
 
@@ -161,6 +170,13 @@ IF (LL3D) THEN
   ENDDO
 !$OMP END PARALLEL DO
     ZZSPSPG (     KSTA:KEND)=PSPSPG (     KSTA:KEND)
+ENDIF
+IF (LLOPTDDH) THEN
+  IF (LIMPF.OR.LVERFLT) PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND)=&
+    & - PSPVORG(1:NFLEVG,KSTA:KEND)
+  PSPTNDSI_DIVG(1:NFLEVG,KSTA:KEND)=-PSPDIVG(1:NFLEVG,KSTA:KEND)
+  PSPTNDSI_TG  (1:NFLEVG,KSTA:KEND)=-PSPTG  (1:NFLEVG,KSTA:KEND)
+  !the case of surface pressure has not been treated yet
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -223,53 +239,48 @@ IF (LLDOSI) THEN
 
   !*        2.4  Solve Helmholtz equation
 
-  IF (LSITRIC) THEN
-    ! LSITRIC not yet coded in ALADIN.
+  !        Current space --> vertical eigenmodes space.
+
+  CALL MXMAOP(SIMI,1,NFLEVG,ZSDIV,1,NFLEVG,ZSDIVP,1,NFLEVG,&
+   & NFLEVG,NFLEVG,ISPCOL)
+
+  IF (LLESIDG) THEN
+    ! LESIDG not yet coded.
+    ! - memory transfer zsdivp -> zsdivpl
+    ! - km such as "n always >0": call to MXTURS, result in zspdivpl
+    ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
+    ! - memory transfer zspdivpl -> zspdivp
   ELSE
 
-    !        Current space --> vertical eigenmodes space.
+    !             Case with NO Stretching :
 
-    CALL MXMAOP(SIMI,1,NFLEVG,ZSDIV,1,NFLEVG,ZSDIVP,1,NFLEVG,&
-     & NFLEVG,NFLEVG,ISPCOL)
-
-    IF (LLESIDG) THEN
-      ! LESIDG not yet coded.
-      ! - memory transfer zsdivp -> zsdivpl
-      ! - km such as "n always >0": call to MXTURS, result in zspdivpl
-      ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
-      ! - memory transfer zspdivpl -> zspdivp
+    IF (LIMPF) THEN
+      ! LIMPF not yet coded in ALADIN.
     ELSE
 
-      !             Case with NO Stretching :
-
-      IF (LIMPF) THEN
-        ! LIMPF not yet coded in ALADIN.
-      ELSE
-
-        !                 Inversion of a diagonal system (Helmholtz equation)
-        !                 --> (SIMI*DIVprim(t+dt)).
+      !                 Inversion of a diagonal system (Helmholtz equation)
+      !                 --> (SIMI*DIVprim(t+dt)).
 
 !cdir noloopchg
 !$OMP PARALLEL DO PRIVATE(JLEV,JSP,IN,IM,ISP)
-        DO JLEV=1,NFLEVG
+      DO JLEV=1,NFLEVG
 !cdir nodep
-          DO JSP=KSTA,KEND
-            IN=NVALUE(JSP+IOFF)
-            IM=MVALUE(JSP+IOFF)
-            ISP=NPME(IM)+IN
-            ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
-             & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
-          ENDDO
+        DO JSP=KSTA,KEND
+          IN=NVALUE(JSP+IOFF)
+          IM=MVALUE(JSP+IOFF)
+          ISP=NPME(IM)+IN
+          ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
+           & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
         ENDDO
+      ENDDO
 !$OMP END PARALLEL DO
-      ENDIF
     ENDIF
-
-    !           Vertical eigenmodes space --> current space.
-
-    CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPDIVG,1,&
-     & NFLEVG,NFLEVG,NFLEVG,ISPCOL)
   ENDIF
+
+  !           Vertical eigenmodes space --> current space.
+
+  CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPDIVG,1,&
+   & NFLEVG,NFLEVG,NFLEVG,ISPCOL)
 
   IF (LLESIDG) THEN
     ! LESIDG not yet coded.
@@ -344,8 +355,23 @@ IF (LL3D) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+    
+!*       4.    MEMORY TRANSFER FOR DDH SI.
+!              ----------------
+  
 
-!*       4.    VERTICAL FILTER.
+IF (LLDDHSI) THEN
+  IF (LIMPF.OR.LVERFLT) PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND)=&
+   & PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND) + PSPVORG(1:NFLEVG,KSTA:KEND)
+  PSPTNDSI_DIVG(1:NFLEVG,KSTA:KEND)=PSPTNDSI_DIVG(1:NFLEVG,KSTA:KEND)&
+   & + PSPDIVG(1:NFLEVG,KSTA:KEND)
+  PSPTNDSI_TG(1:NFLEVG,KSTA:KEND)=PSPTNDSI_TG(1:NFLEVG,KSTA:KEND)&
+   & + PSPTG(1:NFLEVG,KSTA:KEND)
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       5.    VERTICAL FILTER.
 !              ----------------
 
 ! 2-del-eta filter:  eps*f_(i-1) +(1-2*eps)*f_i + eps*f_(i+1)

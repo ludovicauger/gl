@@ -52,7 +52,6 @@ SUBROUTINE VERCO(KSET)
 !**   EXTERNALS
 !     ---------
 
-!        RDBFLD  - GET THE (MAXIMUM) RDB-FLAG FOR DATUM
 !        FLGDMX  - GET THE MAXIMUM DATUM FLAG
 !        FINDL   - FIND INDEX OF THE CLOSEST STD-PRESS LEVEL
 !        NGEDSTA - GET DATUM STATUS
@@ -60,6 +59,7 @@ SUBROUTINE VERCO(KSET)
 !**   MODIFICATIONS
 !     -------------
 !     97-10-30 Per Unden - Add vertical consistency check for temperature
+!     09-08-28 R. El Kathib - Optimizations. Inlining of RDBFLD (Get the maximun RDB-FLAG for datum)
 
 !     ------------------------------------------------------------------
 
@@ -77,6 +77,7 @@ USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMDB
 USE YOMSCC   , ONLY : LSCDPR
 USE OML_MOD, ONLY : OML_MY_THREAD
+USE YOMCMBDY , ONLY : NCMBPFBP, NCMBVFBP, NCMBFLBP, NCMBFLOC
 
 IMPLICIT NONE
 
@@ -90,7 +91,7 @@ LOGICAL :: LLGEO (NSTDPL)  ,LLTHI (NSTDPL)  ,LLPWC (NSTDPL)&
 INTEGER(KIND=JPIM) :: ICMVNM, IDFLMX, IFDPRE,&
  & IFDVAR, IGEO, IHUM, ILAYER, ILEV, INSTA, &
  & IOBTYP, IPWC, IRDBMX, ITEM, &
- & ITHI, IWND, J, JINN, JNLV, JOBS, ITID
+ & ITHI, IWND, J, JINN, JNLV, JOBS, ITID, ICMRDFL
 
 REAL(KIND=JPRB) :: ZCMPPP, ZDIFF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -98,7 +99,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "findl.intfb.h"
 #include "flgdmx.intfb.h"
 #include "ngedsta.intfb.h"
-#include "rdbfld.intfb.h"
 
 #include "fcobs.h"
 
@@ -165,8 +165,14 @@ OBS_LOOP: DO JOBS = 1, OBSET(ITID)%MLNSET(KSET)
     
 !*
 !              3.1.1   GET THE (MAXIMUM) RDB-FLAG FOR DATUM
+!   Inlining of RDBFLD
+    IRDBMX=0
+    ICMRDFL=ROBODY(ILEV,MDBRDFL)
+    IFDPRE=IBITS(ICMRDFL,NCMBPFBP+NCMBFLBP,NCMBFLOC)
+    IF(IFDPRE > IRDBMX) IRDBMX = IFDPRE
+    IFDVAR = IBITS(ICMRDFL,NCMBVFBP+NCMBFLBP,NCMBFLOC)
+    IF(IFDVAR > IRDBMX) IRDBMX = IFDVAR
 
-    CALL RDBFLD(ILEV,IRDBMX,IFDPRE,IFDVAR)
 !*
 !              3.1.2   GET THE MAXIMUM DATUM FLAG
 

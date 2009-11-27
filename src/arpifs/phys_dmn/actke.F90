@@ -1,11 +1,11 @@
 SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
-            & PAPHI, PAPHIF, PAPRS, PAPRSF, PR, PT,&
+            & PAPHI, PAPHIF, PAPRS, PAPRSF, PDELP, PR, PT,&
             & PU, PV, PQ, PLSCPE, &
             & PCD, PCH, PGZ0, PTS, PQS, &
             & PQICE, PQLI, PECT, PPRODTH, PNLAB, PNLABCVP ,&
             & PKTROV, PKUROV, PXTROV, PXUROV, PNBVNO,&
             & PNEBS, PQCS, PNEBS0, PQCS0, PCOEFN , PFECT, &
-            & PBLH, KCLPH, CDLOCK)
+            & PBLH, KCLPH)
 
 !**** *ACTKE * - SCHEMA DE TURBULENCE TKE
 
@@ -30,6 +30,8 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
 !                             (LECTFL) pour l'advection.
 !      2007-05-10 E. Bazile : PXTXX en sortie, PQC0, PNEBS0 pour rayt.
 !      2008-04-28 E. Bazile : Introduction of PPROTH and removal PRS, PSTAB
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      2009-11-10 E. Bazile : Input of PDELP for ACEVOLET.
 !-----------------------------------------------------------------------
 
 
@@ -57,6 +59,7 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
 
 ! PAPHIF     : GEOPOTENTIEL AUX NIVEAUX DES COUCHES.
 ! PAPRSF     : PRESSION AUX NIVEAUX DES COUCHES.
+! PDELP      : EPAISSEUR EN PRESSION DE LA COUCHE.
 ! PR         : CONSTANTE DES GAZ POUR L'AIR.
 ! PT         : TEMPERATURE (APRES AJUSTEMENT CONVECTIF).
 ! PU         : COMPOSANTE EN X DU VENT.
@@ -123,6 +126,8 @@ USE YOMPHY   , ONLY : LECTFL, LNSMLIS
 USE YOMPHY0  , ONLY : ECTMIN, RPRTH
 USE YOMPHY2  , ONLY : TSPHY
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -135,6 +140,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KLON,KLEV) 
@@ -166,7 +172,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFECT(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBLH(KLON) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KCLPH(KLON)
 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK
+!-----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JLON
 REAL(KIND=JPRB) :: ZUSLE  (KLON,KLEV), ZLMECT(KLON,KLEV), ZPHI3(KLON,KLEV)
 REAL(KIND=JPRB) :: ZPRODTH(KLON,KLEV)
@@ -176,18 +183,15 @@ REAL(KIND=JPRB) :: ZKCLS(KLON), ZECTCLS(KLON)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "acbl89.intfb.h"
 #include "acturb.intfb.h"
 #include "acevolet.intfb.h"
-#include "abor1.intfb.h"
 
-!     ------------------------------------------------------------------
-
-!   CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKE',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACTKE  ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
-
+!-----------------------------------------------------------------------
 !     ------------------------------------------------------------------
 ! 0.   Passage eventuel sur les demi-niveaux dans le cas ou LECTFL=.TRUE.
 !      en effet en sortie d'ACTKE on a passe l'ECT sur les niveaux pleins pour 
@@ -239,7 +243,6 @@ DO JLEV=KTDIAT,KLEV
     ZECT(JLON,JLEV) = MAX( ECTMIN, ZECT(JLON,JLEV) )
   ENDDO
 ENDDO
-
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! 1.1   Calculs : des longueurs de melange (ZLMECT, ZUSLE)
 !       de l'ect en surface (ZECTCLS)
@@ -252,7 +255,7 @@ CALL ACBL89   ( KIDIA, KFDIA, KLON, KTDIAN, KLEV,&
               & PAPHI, PAPHIF, PAPRS, PAPRSF, PT,&
               & ZECT, PQ, PQICE, PQLI, PNLAB, PNLABCVP,&
               & PGZ0, PTS,&
-              & ZUSLE, ZLMECT, ZPHI3, 'ACBL89 ' )
+              & ZUSLE, ZLMECT, ZPHI3)
 
 CALL ACTURB   ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
               & PAPHI, PAPHIF, PAPRS, PAPRSF, PR, PT,&
@@ -262,7 +265,7 @@ CALL ACTURB   ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
               & PQICE, PQLI,&
               & PKTROV, PKUROV, PNBVNO,&
               & ZPRODTH, PNEBS, PQCS, PCOEFN,&
-              & ZKCLS, ZECTCLS , PBLH, KCLPH, 'ACTURB ' )
+              & ZKCLS, ZECTCLS , PBLH, KCLPH)
 
 PNEBS0(:,:)=PNEBS(:,:)
 PQCS0(:,:)=PQCS(:,:)
@@ -298,10 +301,10 @@ DO JLEV = KTDIAT, KLEV-1
 ENDDO
 
 CALL ACEVOLET ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV, &
-              & PAPHI, PAPHIF, PAPRS, PAPRSF, ZECT, &
+              & PAPHI, PAPHIF, PAPRS, PAPRSF, PDELP, ZECT, &
               & PKUROV, PR, PT, PU, PV, ZUSLE, ZPRODTH,&
               & ZKCLS, ZECTCLS,&
-              & PFECT, ZECT1, 'ACEVOLET')
+              & PFECT, ZECT1)
 
 !     ------------------------------------------------------------------
 ! 2.   Passage eventuel sur les niveaux pleins dans le cas ou LECTFL=.TRUE.
@@ -320,13 +323,17 @@ IF (LECTFL) THEN
       ENDDO
    ENDDO
    DO JLON = KIDIA,KFDIA
-      ZECT1FL(JLON,KTDIAT)=ECTMIN
-      ZDET(JLON,KTDIAT)=0._JPRB
+      ZECT1FL(JLON,KTDIAT)=((ZECT1(JLON,KTDIAT)-ECTMIN) &
+                & *PAPRSF(JLON,KTDIAT) &
+                & + ECTMIN *PAPRS(JLON,KTDIAT) &
+                & - ZECT1(JLON,KTDIAT)*PAPRS(JLON,KTDIAT-1)) &
+                & / (PAPRS(JLON,KTDIAT)-PAPRS(JLON,KTDIAT-1))
+      ZDET(JLON,KTDIAT)=(ZECT1FL(JLON,KTDIAT)-PECT(JLON,KTDIAT))/TSPHY
    ENDDO
    DO JLEV = KTDIAT, KLEV
       DO JLON = KIDIA,KFDIA
          PFECT(JLON,JLEV)=PFECT(JLON,JLEV-1)- ZDET(JLON,JLEV) &
-               & * (PAPRS(JLON,JLEV)-PAPRS(JLON,JLEV-1))/RG
+               & * PDELP(JLON,JLEV)/RG
       ENDDO
    ENDDO
 ELSE
@@ -337,5 +344,7 @@ ELSE
       ENDDO
    ENDDO 
 ENDIF
+
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKE',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTKE

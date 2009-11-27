@@ -41,8 +41,8 @@ SUBROUTINE CASGQA (KMXGQ, KMXGSL, PLAT, PLON, KTYPO, KH, KTSK)
 
 !  MODIFICATIONS:   07/96 F. Taillefer : suppression NIQSELG
 !  -------------    11/00 F. Taillefer : CMAFOC --> ODB
-!****------------------------------------------------------------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!****------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -52,17 +52,21 @@ USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 USE YOMCST   , ONLY : RA
 USE YOMDB
 
+!----------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXGQ 
-INTEGER(KIND=JPIM)               :: KMXGSL ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMXGSL
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPO 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KH 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTSK 
-INTEGER(KIND=JPIM), EXTERNAL :: ISMAX
+
+!----------------------------------------------------------------------
+
+INTEGER(KIND=JPIM), EXTERNAL :: IFC_SMAX
 
 INTEGER(KIND=JPIM) :: IASEL(KMXGQ,JPQUAD), INSEL(JPQUAD), IQSEL(KMXGSL)
 REAL(KIND=JPRB) ::    ZDSEL(KMXGQ,JPQUAD)
@@ -72,14 +76,19 @@ INTEGER(KIND=JPIM) :: IAD, IFTQA1, IFTQA2, II, IDEC, IQ, JTYPO, JOB, JQ
 REAL(KIND=JPRB) :: ZLA1, ZLA2, ZLO1, ZLO2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!----------------------------------------------------------------------
+
 #include "qadits.h"
 #include "openmp_obs.h"
+
+!----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CASGQA',0,ZHOOK_HANDLE)
+!----------------------------------------------------------------------
 
 !**---------------------------------------------------------------------
 !**  - 1 - INITIALISATION PREALABLE.
 !**        ------------------------
 
-IF (LHOOK) CALL DR_HOOK('CASGQA',0,ZHOOK_HANDLE)
 INSEL = 0
 
 IDEC = 0
@@ -118,7 +127,7 @@ DO JOB = 1 , NINSELG(KTYPO,KH,KTSK)
     IASEL(INSEL(IQ),IQ) = NIASELG(IDEC+JOB,KH,KTSK)
     ZDSEL(INSEL(IQ),IQ) = RZDSELG(IDEC+JOB,KH,KTSK)
   ELSE
-    II = ISMAX(INSEL(IQ), ZDSEL(1,IQ), 1)
+    II = IFC_SMAX(INSEL(IQ), ZDSEL(1,IQ), 1)
     IF (RZDSELG(IDEC+JOB,KH,KTSK) < ZDSEL(II,IQ)) THEN
       IASEL(II,IQ) = NIASELG(IDEC+JOB,KH,KTSK)
       ZDSEL(II,IQ) = RZDSELG(IDEC+JOB,KH,KTSK)

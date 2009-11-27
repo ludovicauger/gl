@@ -57,12 +57,13 @@ USE YOMVNMB  , ONLY : NVNUMB
 USE ECSORT_MIX   , ONLY : KEYSORT
 USE RANDOM_NUMBERS_MIX
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     DUMMY VARIABLES
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAUX 
-CHARACTER(LEN=*)                 :: CD_MODE ! Argument NOT used
+CHARACTER(LEN=*),INTENT(IN)      :: CD_MODE
 REAL(KIND=JPRB),INTENT(OUT)      :: PKEY(KLEN,KCOL)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KP 
@@ -71,7 +72,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KRN 
-!     LOCAL VARIABLES
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB)   , ALLOCATABLE :: ZRAND0(:,:)
 REAL(KIND=JPRB)   , ALLOCATABLE :: ZRAND (:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: IRAND (:)
@@ -91,13 +94,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 
+!     ------------------------------------------------------------------
+
 #include "p_4_sort.intfb.h"
 #include "setran.intfb.h"
 
 #include "fcobs.h"
 
 #include "openmp_obs.h"
-!*
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('THIN_RED_PRESORT',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !        0.       INITIALIZE
@@ -105,7 +112,6 @@ TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 !*
 !           0.1   LOCAL VARIABLES
 
-IF (LHOOK) CALL DR_HOOK('THIN_RED_PRESORT',0,ZHOOK_HANDLE)
 ILEN    = KLEN
 I_MKEY(1) = KDT
 I_MKEY(2) = KTM
@@ -219,8 +225,5 @@ DEALLOCATE(ZRAND0)
 DEALLOCATE(IRAND)
 
 !     ------------------------------------------------------------------
-
-!        4.       RETURN
-!                 ------
 IF (LHOOK) CALL DR_HOOK('THIN_RED_PRESORT',1,ZHOOK_HANDLE)
 END SUBROUTINE THIN_RED_PRESORT

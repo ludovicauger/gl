@@ -7,10 +7,7 @@ SUBROUTINE ACVEG ( KIDIA,KFDIA,KLON,KLEV,&
  & PD2,PLSM,PIVEG,PLAI,PNEIJ,PVEG,PRSMIN,&
  & PCHROV,PGWDCS,PWFC,PWL,PWWILT,PWP,PQSATS,&
  ! - OUTPUT 1D .
- & PHQ,PHTR,PHU,PHV,PWLMX,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
-! PHU EST EGALEMENT EN INPUT 1D.
+ & PHQ,PHTR,PHU,PHV,PWLMX)
 
 !**** *ACVEG   * - DETERMINATION DES CARACTERISTIQUES DE LA VEGETATION.
 
@@ -122,7 +119,7 @@ SUBROUTINE ACVEG ( KIDIA,KFDIA,KLON,KLEV,&
 !        97-06, E. Bazile & D. Giard : Nettoyage 
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -131,6 +128,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMPHY   , ONLY : LNEIGE
 USE YOMPHY1  , ONLY : GF3      ,GF4      ,TREF4    ,RGL      ,&
  & GCONV    ,GF1      ,GWLEX    ,GWLMX    ,RSMAX  
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -161,20 +160,19 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHTR(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWLMX(KLON) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-REAL(KIND=JPRB) ::ZDELTA(KLON),ZRSTO(KLON)
+
+!-----------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZDELTA(KLON),ZRSTO(KLON)
 
 INTEGER(KIND=JPIM) :: IVEG, JLON
 
 REAL(KIND=JPRB) :: ZEPS, ZF, ZF1, ZF2, ZF3, ZF4, ZLAI, ZWL, ZWP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACVEG',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACVEG  ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 ZEPS=1.E-5_JPRB
 
@@ -235,5 +233,6 @@ DO JLON=KIDIA,KFDIA
 
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACVEG',1,ZHOOK_HANDLE)
 END SUBROUTINE ACVEG

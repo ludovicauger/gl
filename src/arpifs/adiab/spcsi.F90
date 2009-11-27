@@ -2,22 +2,22 @@ SUBROUTINE SPCSI(&
  ! --- INPUT -----------------------------------------------------------------
  & CDCONF,KM,KMLOC,KSTA,KEND,LDONEM, &
  ! --- INOUT -----------------------------------------------------------------
- & PSPVORG,PSPDIVG,PSPTG,PSPSPG)  
+ & PSPVORG,PSPDIVG,PSPTG,PSPSPG, &
+ & PSPTNDSI_VORG,PSPTNDSI_DIVG,PSPTNDSI_TG)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : MYSETV   ,MYSETW   ,NPROCM   ,NPTRSV   ,NPTRSVF
+USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMCST   , ONLY : ROMEGA
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSITRIC
-USE YOMDYN   , ONLY : SCGMAP   ,SIRDEL   ,SIMO     ,SIMI     ,&
- & SIVP     ,SIHEG    ,SIHEG2   ,SITRICA  ,SITRICB  ,&
- & SITRICC  ,TDT      ,BETADT   ,VESL     ,LSIDG    ,&
- & XIDT     ,LIMPF    ,LVERFLT  ,REPSVFVO ,REPSVFDI ,&
- & NLEVVF  
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
+USE YOMDYN   , ONLY : SCGMAP   ,SIMO     ,SIMI     ,&
+ & SIVP     ,SIHEG    ,SIHEG2   ,TDT      ,BETADT   ,VESL     ,LSIDG    ,&
+ & XIDT     ,LIMPF    ,LVERFLT  ,REPSVFVO ,REPSVFDI ,NLEVVF  
 USE YOMLAP   , ONLY : NVALUE   ,NSE0L    ,RLAPDI   ,RLAPIN
 USE YOMGEM   , ONLY : RSTRET
+USE YOMLDDH   , ONLY : LRDDHDYN, LOPTSIDH
 
 !**** *SPCSI* - SPECTRAL SPACE SEMI-IMPLICIT COMPUTATIONS FOR HYD MODEL.
 
@@ -82,6 +82,7 @@ USE YOMGEM   , ONLY : RSTRET
 !        K.Yessad 09-Dec-2004: move mass correction in SPCMASCOR + cleanings.
 !        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Aug 2009): remove LSITRIC option.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -96,6 +97,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVORG(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDSI_VORG(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDSI_DIVG(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDSI_TG(:,:)
 
 !     ------------------------------------------------------------------
 
@@ -121,11 +125,11 @@ REAL(KIND=JPRB) :: ZFPLUS (KM:NSMAX+1)
 REAL(KIND=JPRB) :: ZFMINUS(KM:NSMAX+1)
 
 INTEGER(KIND=JPIM) :: II, ILO, IMSP, IN, IOFF, IRSP, IS0, IS02,&
- & ISE, ISPCOL, ISTART, JL, JLEV, JN, JSP  
+ & ISE, ISPCOL, JL, JLEV, JN, JSP  
 
 REAL(KIND=JPRB) :: ZAL, ZBDT, ZBDT2, ZEM, ZEN, ZF, ZTEMP, ZCT
 
-LOGICAL :: LL3D,LLDOSI,LLDOVERFLT
+LOGICAL :: LL3D,LLDOSI,LLDOVERFLT,LLDDHSI,LLOPTDDH
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -141,7 +145,6 @@ END INTERFACE
 #include "sigam.intfb.h"
 #include "simplico.h"
 #include "sitnu.intfb.h"
-#include "tricsi.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -154,6 +157,8 @@ LL3D=(NCONF == 1.OR.NCONF == 131.OR.NCONF == 302.OR.NCONF == 401 &
 LLDOSI=LL3D.AND.(CDCONF == 'A'.OR.CDCONF == 'I'.OR.&
  & CDCONF == 'S' .OR. CDCONF == 'T')
 LLDOVERFLT=LL3D.AND.LVERFLT.AND.CDCONF == 'A'
+LLDDHSI=LL3D.AND.LRDDHDYN
+LLOPTDDH=LLDDHSI.AND.LOPTSIDH
 
 !     ------------------------------------------------------------------
 
@@ -166,6 +171,13 @@ IF (LL3D) THEN
   ZZSPDIVG(1:NFLEVG,KSTA:KEND)=PSPDIVG(1:NFLEVG,KSTA:KEND)
   ZZSPTG  (1:NFLEVG,KSTA:KEND)=PSPTG  (1:NFLEVG,KSTA:KEND)
   ZZSPSPG (         KSTA:KEND)=PSPSPG (         KSTA:KEND)
+ENDIF
+IF (LLOPTDDH) THEN
+  IF (LIMPF.OR.LVERFLT) PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND)=&
+    & - PSPVORG(1:NFLEVG,KSTA:KEND)
+  PSPTNDSI_DIVG(1:NFLEVG,KSTA:KEND)=-PSPDIVG(1:NFLEVG,KSTA:KEND)
+  PSPTNDSI_TG  (1:NFLEVG,KSTA:KEND)=-PSPTG  (1:NFLEVG,KSTA:KEND)
+  !the case of surface pressure has not been treated yet
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -310,93 +322,80 @@ IF (LLDOSI) THEN
 
   !*        2.4  Solve Helmholtz equation
 
-  IF (LSITRIC) THEN
+  !           Current space --> vertical eigenmodes space.
 
-    ! Tricky: The PE that owns wavenumber 0 starts at (m,n)=(1,1), so istart=3
+  CALL MXMAOP(SIMI,1,NFLEVG,ZSDIV,1,NFLEVG,ZSDIVP,1,NFLEVG,&
+   & NFLEVG,NFLEVG,ISPCOL)  
+  IF (LSIDG) THEN
 
-    IF ((KM == 0.AND.LDONEM).OR.(MYSETW == NPROCM(0).AND..NOT.LDONEM)) THEN
-      ISTART=KSTA+2
+    !             Inversion of two tridiagonal systems (Helmholtz equation)
+    !                --> (SIMI*DIVprim(t+dt)).
+
+    !             Reorganisation of divergence
+
+    IS0=NSE0L(KMLOC)
+    IS02=0
+    II=MIN(KM,1)+1
+    ZSDIVPL(:,:,:)=0.0_JPRB
+    ZSPDIVPL(:,:,:)=0.0_JPRB
+
+    DO JN=KM,NSMAX
+      ISE=KSTA+2*(JN-KM)
+      ZSDIVPL(:,JN,1:2)=ZSDIVP(:,ISE:ISE+1)
+    ENDDO
+    IF (KM > 0) THEN
+
+      !               Inversion of a symmetric matrix.
+
+      CALL MXTURS(NSMAX+1-KM,NFLEVG,NFLEVG,II,&
+       & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+       & ZSDIVPL,ZSPDIVPL)  
     ELSE
-      ISTART=KSTA
+
+      !               Inversion of a non-symmetric matrix.
+
+      CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,-2,.TRUE.,&
+       & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+       & ZSDIVPL,ZSPDIVPL)  
+      CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,3,.FALSE.,&
+       & SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
+       & SIHEG2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)  
     ENDIF
-    CALL TRICSI(ZZSPDIVG(1,ISTART),ZSDIV(1,ISTART),&
-     & SITRICA,SITRICB,SITRICC,SIRDEL,ISTART,KEND)  
+
+    DO JN=KM,NSMAX
+      ISE=KSTA+2*(JN-KM)
+      ZSPDIVP(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)
+    ENDDO
   ELSE
 
-    !           Current space --> vertical eigenmodes space.
+    !             Case with NO Stretching :
 
-    CALL MXMAOP(SIMI,1,NFLEVG,ZSDIV,1,NFLEVG,ZSDIVP,1,NFLEVG,&
-     & NFLEVG,NFLEVG,ISPCOL)  
-    IF (LSIDG) THEN
+    IF (LIMPF) THEN
 
-      !             Inversion of two tridiagonal systems (Helmholtz equation)
-      !                --> (SIMI*DIVprim(t+dt)).
+      !               Solve complex pentadiagonal system
 
-      !             Reorganisation of divergence
-
-      IS0=NSE0L(KMLOC)
-      IS02=0
-      II=MIN(KM,1)+1
-      ZSDIVPL(:,:,:)=0.0_JPRB
-      ZSPDIVPL(:,:,:)=0.0_JPRB
-
-      DO JN=KM,NSMAX
-        ISE=KSTA+2*(JN-KM)
-        ZSDIVPL(:,JN,1:2)=ZSDIVP(:,ISE:ISE+1)
-      ENDDO
-      IF (KM > 0) THEN
-
-        !               Inversion of a symmetric matrix.
-
-        CALL MXTURS(NSMAX+1-KM,NFLEVG,NFLEVG,II,&
-         & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
-         & ZSDIVPL,ZSPDIVPL)  
-      ELSE
-
-        !               Inversion of a non-symmetric matrix.
-
-        CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,-2,.TRUE.,&
-         & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
-         & ZSDIVPL,ZSPDIVPL)  
-        CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,3,.FALSE.,&
-         & SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
-         & SIHEG2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)  
-      ENDIF
-
-      DO JN=KM,NSMAX
-        ISE=KSTA+2*(JN-KM)
-        ZSPDIVP(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)
-      ENDDO
+      CALL SIMPLICO(KM,NSMAX,NFLEVG,NFLEVG,ZALPHA(KM),&
+       & ZDENIM(KM),ZFPLUS(KM),ZFMINUS(KM),SIVP,RLAPDI(0),&
+       & ZBDT2,ZSDIVP,ZSPDIVP)  
     ELSE
 
-      !             Case with NO Stretching :
+      !                 Inversion of a diagonal system (Helmholtz equation)
+      !                 --> (SIMI*DIVprim(t+dt)).
 
-      IF (LIMPF) THEN
-
-        !               Solve complex pentadiagonal system
-
-        CALL SIMPLICO(KM,NSMAX,NFLEVG,NFLEVG,ZALPHA(KM),&
-         & ZDENIM(KM),ZFPLUS(KM),ZFMINUS(KM),SIVP,RLAPDI(0),&
-         & ZBDT2,ZSDIVP,ZSPDIVP)  
-      ELSE
-
-        !                 Inversion of a diagonal system (Helmholtz equation)
-        !                 --> (SIMI*DIVprim(t+dt)).
-
-        DO JLEV=1,NFLEVG
-          DO JSP=KSTA,KEND
-            ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
-             & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLAPDI(NVALUE(JSP+IOFF)))  
-          ENDDO
+      DO JLEV=1,NFLEVG
+        DO JSP=KSTA,KEND
+          ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
+           & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLAPDI(NVALUE(JSP+IOFF)))  
         ENDDO
-      ENDIF
+      ENDDO
     ENDIF
-
-    !           Vertical eigenmodes space --> current space.
-
-    CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPDIVG,1,&
-     & NFLEVG,NFLEVG,NFLEVG,ISPCOL)  
   ENDIF
+
+  !           Vertical eigenmodes space --> current space.
+
+  CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPDIVG,1,&
+   & NFLEVG,NFLEVG,NFLEVG,ISPCOL)  
+
   IF (LSIDG) THEN
 
     !           ZSPDIV=(DIVprim(t+dt)) --> ZSPDIVG=(GM**2 * DIVprim(t+dt)) .
@@ -514,7 +513,21 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       4.    VERTICAL FILTER.
+!*       4.    MEMORY TRANSFER FOR DDH SI.
+!              ----------------
+
+IF (LLDDHSI) THEN
+  IF (LIMPF.OR.LVERFLT) PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND)=&
+   & PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND) + PSPVORG(1:NFLEVG,KSTA:KEND)
+  PSPTNDSI_DIVG(1:NFLEVG,KSTA:KEND)=PSPTNDSI_DIVG(1:NFLEVG,KSTA:KEND)&
+   & + PSPDIVG(1:NFLEVG,KSTA:KEND)
+  PSPTNDSI_TG(1:NFLEVG,KSTA:KEND)=PSPTNDSI_TG(1:NFLEVG,KSTA:KEND)&
+   & + PSPTG(1:NFLEVG,KSTA:KEND)
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       5.    VERTICAL FILTER.
 !              ----------------
 
 ! 2-del-eta filter:  eps*f_(i-1) +(1-2*eps)*f_i + eps*f_(i+1)

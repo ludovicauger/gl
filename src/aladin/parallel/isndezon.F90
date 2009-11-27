@@ -1,6 +1,6 @@
 SUBROUTINE ISNDEZON(PSND,PFLD,KPARAM,KLEVEL)
 
-!**** *isndgpf * - Routine to distribute an input grid point field
+!**** *ISNDEZON* - Routine to distribute an input grid point field
 !                  EZONE dimensions
 
 !     Purpose.
@@ -54,16 +54,24 @@ USE YOMFPG   , ONLY : NFPLEV
 USE YOMFPEZO , ONLY : NFPEG, NFPEX, NSTREFP, NFPSTAE
 USE MPL_MODULE
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSND(NFPEG) 
-REAL(KIND=JPRB)                  :: PFLD(NFPEX) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLD(NFPEX)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPARAM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVEL 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IEND, ILEN, ISND, IST, ITAG, J, JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ISNDEZON',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 DO J=1,NSTREFP
   IF( NSTREFP > 1 ) THEN
     ISND=J
@@ -93,5 +101,7 @@ DO J=1,NSTREFP
     ENDDO
   ENDIF
 ENDDO
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ISNDEZON',1,ZHOOK_HANDLE)
 END SUBROUTINE ISNDEZON

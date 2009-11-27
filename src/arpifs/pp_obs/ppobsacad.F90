@@ -62,6 +62,7 @@ SUBROUTINE PPOBSACAD(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KSET,KOBSTYPE,KCOUNT,&
 !     R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !     C. Payan  2008/11    : Neutral Wind
+!     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -79,12 +80,13 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VVD
 USE YOMCOCTP , ONLY : NSYNOP   ,NSCATT
 USE GOMS_MIX , ONLY : YGOMEC
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-INTEGER(KIND=JPIM)               :: KDCOUNT ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT
 CHARACTER(LEN=3)  ,INTENT(IN)    :: CDPAR 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PINTH(KDLEN) 
 INTEGER(KIND=JPIM)               :: KSET ! Argument NOT used
@@ -106,7 +108,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWS(KDLEN)
 REAL(KIND=JPRB)                  :: PVEG(KDLEN) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSN(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0(KDLEN) 
-INTEGER(KIND=JPIM)               :: KDPP ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDPP
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXPP(KDLEN,KDCOUNT,KDPP) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KDLEN,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG) 
@@ -125,6 +127,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSN5(KDLEN)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLM5(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ05(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRH2M5(KDLEN,KDCOUNT) 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZDPHIT(KDLEN),                ZDPHIV(KDLEN)
 REAL(KIND=JPRB) :: ZARG(KDLEN),                  ZHV5(KDLEN)
 REAL(KIND=JPRB) :: ZZ0H(KDLEN),                  ZWFC(KDLEN)
@@ -156,15 +161,20 @@ INTEGER(KIND=JPIM) :: ILEN,JROF,IPOSM,IMXCNT
 LOGICAL :: LLDCLS,LLDHMT,LLDZ0H
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "achmtad.intfb.h"
 
 #include "openmp_obs.h"
+
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PPOBSACAD',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 
 !**---------------------------------------------------------------------
 !**  1.  PREPARATION DU CALCUL DES PARAMETRES AUX HAUTEURS METEOS.
 !**      --------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('PPOBSACAD',0,ZHOOK_HANDLE)
 ILEN=KLEN
 IMXCNT = MAXVAL(KCOUNT(1:ILEN))
 IF(IMXCNT == 0 .AND. LHOOK) CALL DR_HOOK('PPOBSACAD',1,ZHOOK_HANDLE)
@@ -270,7 +280,7 @@ DO JROF = 1 , ILEN
 
 ENDDO
 
-CALL ACHMTAD(1,ILEN,KDLEN,0,NFLEVG,&
+CALL ACHMTAD(1,ILEN,KDLEN,NFLEVG,&
  & PGEOPH5,PGEOPF5,PRESH5,PRESF5,PCP5,PQF5(1,1),PRF5,PTF5(1,1),&
  & PUF5(1,1),PVF5(1,1),PZ05,ZHV5,&
  & ZNEIJG5,ZNEIJV5,PSN5,PTS5,PWS5,ZWSI5,&
@@ -280,8 +290,7 @@ CALL ACHMTAD(1,ILEN,KDLEN,0,NFLEVG,&
  & LLDCLS,LLDHMT,LLDZ0H,&
  & ZNBVNO,ZCD,ZCDN,ZCDROV,ZCH,ZCHROV,ZCPS,ZDQSTS,ZGWDCS,&
  & ZGZ0,ZHQ,ZHU,ZNEIJ,ZQCLS,ZQS,ZQSATS,ZRHCLS,ZRS,&
- & ZSTAB,ZTCLS,ZUCLS,ZVCLS,ZUCLN,ZVCLN,ZPCLS,ZVEG,ZXDROV,ZXHROV,&
- & 'ACHMTAD')  
+ & ZSTAB,ZTCLS,ZUCLS,ZVCLS,ZUCLN,ZVCLN,ZPCLS,ZVEG,ZXDROV,ZXHROV)
 
 !**---------------------------------------------------------------------
 !**  - 3 - Stockage/initialisation des champs diagnostics

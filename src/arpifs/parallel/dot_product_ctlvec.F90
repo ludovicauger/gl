@@ -22,6 +22,7 @@ SUBROUTINE DOT_PRODUCT_CTLVEC(ydcv1,ydcv2,prod1,prod2,prod3,prod4,prod5, &
 !        Y.Tremolet    23-Mar-2004 Made initial condition optional
 !        Y.Tremolet    29-Sep-2004 Model error
 !        A.Deckmyn     01-Oct-2008 LAM wavelet Jb
+!     R. El Kathib     28-Aug-2009 Optimizations of PACK_LOS_MS
 ! ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,8 +53,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)  :: PROD5
 REAL(KIND=JPRB)   ,INTENT(OUT)  :: PROD6 
 LOGICAL           ,INTENT(IN)   :: LDNORM 
 TYPE(SPECTRAL_FIELD) :: ylic, ylme
-INTEGER(KIND=JPIM) :: ioff,ilic,ilme,iltv,ilens,ja,jb,jp,ilevl,ilevg,itvw, &
-                    & ileng,ii,jj,IOMASTER, ITAG, JSCALE, JPT, JFLD, JKGLO, &
+INTEGER(KIND=JPIM) :: ioff,ilic,ilme,iltv,ilens,ja,jp,jj,jb,ilevl,ilevg,itvw, &
+                    & ileng,ii,IOMASTER, ITAG, JSCALE, JPT, JFLD, JKGLO, &
                     & IGP, IPT, IPT2, IBL, ICEND, IOFFGP, IOFFPT, &
                     & ifldic,ifldme,is,jcomp,ilts,itsw
 INTEGER(KIND=JPIM) :: IOFFPTA(N_WAVELET_SCALES+1)
@@ -489,14 +490,15 @@ IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC',1,ZHOOK_HANDLE)
 ! ------------------------------------------------------------------
 CONTAINS
 ! ------------------------------------------------------------------
-
+!option! -O extendreorder
 SUBROUTINE PACK_LOC_MS(ydspec,psp1,psp2,prodms)
 
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydspec
 REAL(KIND=JPRB), INTENT(IN)  :: psp1(:), psp2(:)
 REAL(KIND=JPRB), INTENT(OUT) :: prodms(:)
 
-INTEGER(KIND=JPIM) :: jf, jm, jl, js, js1, iflds, im, ilen, jmoff, jfoff, jsoff, j2d,j3d
+INTEGER(KIND=JPIM) :: jf3d, jm, jl3d, js3d, js13d, iflds, im, ilen, jmoff3d, jfoff3d, jsoff3d, j3d
+INTEGER(KIND=JPIM) :: jf2d, js2d,jmoff2d,jfoff2d, jsoff2d,j2d
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------
@@ -514,80 +516,81 @@ IF (SIZE(psp2)/=ydspec%nspsizel) CALL ABOR1('psp2 wrong size')
 ! For OpenMP, parallelisation on jf loop will NOT give
 ! reproducible results, parallelisation on jm will. YT
 j2d=ydspec%ns2d*ydspec%nspec2
+j3d=0
+jmoff2d=ydspec%nflevl*ydspec%NUMP
 
 CALL GSTATS(1054,0)
 IF (.NOT.LELAM) THEN
 !$OMP PARALLEL DO SCHEDULE(STATIC)&
-!$OMP&PRIVATE(JM,JF,JFOFF,JMOFF,IM,JS1,ILEN,JS,JSOFF,JL)
+!$OMP&PRIVATE(JM,JF3d,JF2D,JFOFF2D,JFOFF3D,JMOFF3D,IM,JS13D,ILEN,JS2D,JS3D,JSOFF2D,JSOFF3D,JL2D,JL3D)
   DO jm=1,ydspec%NUMP
-    DO jf=1,ydspec%ns3d
-      jfoff=j2d+(jf-1)*ydspec%nspec2*ydspec%nflevl
-      jmoff=(jm-1)*ydspec%nflevl
-      im=MYMS(jm)
-      js1=ydspec%NASM0(im)-1
-      ilen=2*(ydspec%NSMAX-im+1)
-      DO js=js1+1,js1+ilen
-        jsoff=jfoff+(js-1)*ydspec%nflevl
-        DO jl=1,ydspec%nflevl
-          prodms(jmoff+jl) = prodms(jmoff+jl) + psp1(jsoff+jl)*psp2(jsoff+jl)
-        ENDDO
+    im=MYMS(jm)
+    ilen=2*(ydspec%NSMAX-im+1)
+
+    jmoff3d=(jm-1)*ydspec%nflevl
+    js13d=ydspec%NASM0(im)-1
+    DO jf3d=1,ydspec%ns3d
+      jfoff3d=j2d+(jf3d-1)*ydspec%nspec2*ydspec%nflevl
+      DO js3d=js13d+1,js13d+ilen
+        jsoff3d=jfoff3d+(js3d-1)*ydspec%nflevl
+        DO jl3d=1,ydspec%nflevl
+          prodms(jmoff3d+jl3d) = prodms(jmoff3d+jl3d) + psp1(jsoff3d+jl3d)*psp2(jsoff3d+jl3d)
+        END DO
       ENDDO
+    ENDDO
+  END DO
+
+  DO jm=1,ydspec%NUMP
+    im=MYMS(jm)
+    ilen=2*(ydspec%NSMAX-im+1)  
+    DO jf2d=1,ydspec%ns2d
+      jfoff2d=j3d+(jf2d-1)*ydspec%nspec2
+      jsoff2d=jfoff2d+ydspec%NASM0(im)-1
+      DO js2d=1,ilen
+        prodms(jmoff2d+jm) = prodms(jmoff2d+jm) + psp1(jsoff2d+js2d) * psp2(jsoff2d+js2d)
+      END DO
     ENDDO
   ENDDO
 !$OMP END PARALLEL DO
+
 ELSE
+
 !$OMP PARALLEL DO SCHEDULE(STATIC)&
-!$OMP&PRIVATE(JM,JF,JFOFF,JMOFF,IM,JS1,ILEN,JS,JSOFF,JL)
+!$OMP&PRIVATE(JM,JF3d,JF2D,JFOFF2D,JFOFF3D,JMOFF3D,IM,JS13D,ILEN,JS2D,JS3D,JSOFF2D,JSOFF3D,JL2D,JL3D)
   DO jm=1,ydspec%NUMP
-    DO jf=1,ydspec%ns3d
-      jfoff=j2d+(jf-1)*ydspec%nspec2*ydspec%nflevl
-      jmoff=(jm-1)*ydspec%nflevl
-      im=MYMS(jm)
-      js1=ydspec%NESM0(im)-1
-      ilen=ydspec%NCPL4M(im)
-      DO js=js1+1,js1+ilen
-        jsoff=jfoff+(js-1)*ydspec%nflevl
-        DO jl=1,ydspec%nflevl
-          prodms(jmoff+jl) = prodms(jmoff+jl) + psp1(jsoff+jl)*psp2(jsoff+jl)
-        ENDDO
+    im=MYMS(jm)
+    ilen=ydspec%NCPL4M(im)
+
+    jmoff3d=(jm-1)*ydspec%nflevl
+    js13d=ydspec%NESM0(im)-1
+    DO jf3d=1,ydspec%ns3d
+      jfoff3d=j2d+(jf3d-1)*ydspec%nspec2*ydspec%nflevl
+      DO js3d=js13d+1,js13d+ilen
+        jsoff3d=jfoff3d+(js3d-1)*ydspec%nflevl
+        DO jl3d=1,ydspec%nflevl
+          prodms(jmoff3d+jl3d) = prodms(jmoff3d+jl3d) + psp1(jsoff3d+jl3d)*psp2(jsoff3d+jl3d)
+        END DO
       ENDDO
     ENDDO
+  END DO
+
+  DO jm=1,ydspec%NUMP
+    im=MYMS(jm)
+    ilen=ydspec%NCPL4M(im)
+    DO jf2d=1,ydspec%ns2d
+      jfoff2d=j3d+(jf2d-1)*ydspec%nspec2
+      jsoff2d=jfoff2d+ydspec%NESM0(im)-1
+      DO js2d=1,ilen
+        prodms(jmoff2d+jm) = prodms(jmoff2d+jm) + psp1(jsoff2d+js2d) * psp2(jsoff2d+js2d)
+      END DO
+    ENDDO
+
   ENDDO
 !$OMP END PARALLEL DO
 ENDIF
 
-j3d=0
-jmoff=ydspec%nflevl*ydspec%NUMP
-IF (.NOT.LELAM) THEN
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JM,JF,JFOFF,IM,ILEN,JS,JSOFF)
-  DO jm=1,ydspec%NUMP
-    DO jf=1,ydspec%ns2d
-      jfoff=j3d+(jf-1)*ydspec%nspec2
-      im=MYMS(jm)
-      jsoff=jfoff+ydspec%NASM0(im)-1
-      ilen=2*(ydspec%NSMAX-im+1)
-      DO js=1,ilen
-        prodms(jmoff+jm) = prodms(jmoff+jm) + psp1(jsoff+js) * psp2(jsoff+js)
-      ENDDO
-    ENDDO
-  ENDDO
-!$OMP END PARALLEL DO
-ELSE
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JM,JF,JFOFF,IM,ILEN,JS,JSOFF)
-  DO jm=1,ydspec%NUMP
-    DO jf=1,ydspec%ns2d
-      jfoff=j3d+(jf-1)*ydspec%nspec2
-      im=MYMS(jm)
-      jsoff=jfoff+ydspec%NESM0(im)-1
-      ilen=ydspec%NCPL4M(im)
-      DO js=1,ilen
-        prodms(jmoff+jm) = prodms(jmoff+jm) + psp1(jsoff+js) * psp2(jsoff+js)
-      ENDDO
-    ENDDO
-  ENDDO
-!$OMP END PARALLEL DO
-ENDIF
 CALL GSTATS(1054,1)
+
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_LOC_MS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE PACK_LOC_MS

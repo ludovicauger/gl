@@ -47,25 +47,32 @@ USE YEMSPBC  , ONLY : SPA3BC   ,SPA2BC   ,SPA1BC
 USE YOMGEM , ONLY : NGPTOT
 USE YOM_YGFL , ONLY : YGFL ,YGFLC
 USE YOMGFL , ONLY : GFL
+
+!----------------------------------------------------------------------
+
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KFILE ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN) :: KFILE
+
+!----------------------------------------------------------------------
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZGPF(:,:)   ! data fields to be stored
-!*
+
 INTEGER(KIND=JPIM) :: JGFL, IGFL, JLEV, IOFF, JKGLO, IBL, IST, IEND, JROF
 INTEGER(KIND=JPIM) :: IGPFIELDS
 LOGICAL :: LLFIRST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!----------------------------------------------------------------------
 
 #include "elsirf.intfb.h"
 #include "elswa3.intfb.h"
 
 !----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ERLBC',0,ZHOOK_HANDLE)
+!----------------------------------------------------------------------
 !*    1.a  Allocate SPA3BC, SPA2BC, SPA1BC
 !    -----------------------------------
-IF (LHOOK) CALL DR_HOOK('ERLBC',0,ZHOOK_HANDLE)
 ALLOCATE(SPA3BC(NFLSUR,NSPEC2,NS3D))
 ALLOCATE(SPA2BC(NSPEC2,NS2D))
 ALLOCATE(SPA1BC(NFLEVL,2))

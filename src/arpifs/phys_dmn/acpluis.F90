@@ -5,9 +5,7 @@ SUBROUTINE ACPLUIS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & PAPRSF,PDELP,PNEBS,PQ,PQLIS,PQW,PR,PT,&
  ! - OUTPUT 2D .
  & PFCSQL,PFCSQN,PFPLSL,PFPLSN,&
- & PFPEVPL,PFPEVPN,PFPFPL,PFPFPN,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PFPEVPL,PFPEVPN,PFPFPL,PFPFPN)
 
 !**** *ACPLUIS * - CALCUL DES FLUX DE PRECIPITATIONS STRATIFORMES.
 
@@ -112,18 +110,19 @@ SUBROUTINE ACPLUIS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        05-03, Change due to Lopez microphysics - F. Bouyssel
 !        06-07, Mise en conformite des flux pour la nouv interface
 !               PFPEVP (evap) et PFPFP(generation)
-
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RG       ,RTT      ,RDT      ,RLVZER   ,RLSZER
+USE YOMCST   , ONLY : RG       ,RTT      ,RDT
 USE YOMPHY   , ONLY : LNEIGE   ,LCONDWT  ,LNEBGY
 USE YOMPHY0  , ONLY : EVAP     ,FONT     ,QSMIN    ,REVGSL   ,&
  & TCA      ,TCT     ,TCW      ,TVF      ,RDTFAC
 USE YOMPHY2  , ONLY : TSPHY
 
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -148,7 +147,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLSL(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLSN(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCSQL(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCSQN(KLON,0:KLEV)
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZNEIGE(KLON),ZPLH(KLON),ZRME(KLON)
 REAL(KIND=JPRB) :: ZFONTE(KLON,KLEV)
 
@@ -162,13 +163,13 @@ REAL(KIND=JPRB) :: ZCLTEND, ZDELTAQ, ZEPS, ZEPS1, ZEPS2, ZEVA,&
  & ZZC,ZINEBGY,ZIWTNEBGY  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
+!-----------------------------------------------------------------------
+
 #include "fctdoi.h"
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACPLUIS',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACPLUIS') CALL ABOR1('ACPLUIS: BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !*
 !     ------------------------------------------------------------------
@@ -391,5 +392,6 @@ DO JLEV=KTDIA,KLEV
   ENDDO
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACPLUIS',1,ZHOOK_HANDLE)
 END SUBROUTINE ACPLUIS

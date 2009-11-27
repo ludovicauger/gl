@@ -8,8 +8,6 @@ USE YEMLAP, ONLY: MVALUE
 USE SPECTRAL_FIELDS_MOD
 USE CONTROL_VECTORS
 
-#ifdef DOC
-
 !**** *ESPTRLCZ*
 
 !     Purpose.
@@ -53,21 +51,24 @@ USE CONTROL_VECTORS
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C.Soci     07-Oct-2004 CY29 number of arguments in allocate_spec updated 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
-TYPE(CONTROL_VECTOR)               :: YD_PVIN ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM),INTENT(IN)    :: KWTRMIN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KWTRMAX 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PVIN
+INTEGER(KIND=JPIM),INTENT(IN)      :: KWTRMIN 
+INTEGER(KIND=JPIM),INTENT(IN)      :: KWTRMAX 
+
+!     ------------------------------------------------------------------
+
 TYPE(spectral_field) :: YL_ZSPEC
 INTEGER(KIND=JPIM) :: jf, im, jnm, in, ikstar
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 #include "fkstar.h"
-
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ESPTRLCZ',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ESPTRLCZ',0,ZHOOK_HANDLE)
 CALL allocate_spec(YL_ZSPEC,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,NGRBVAR)
 YL_ZSPEC=YD_PVIN%initcv(:)
 
@@ -106,5 +107,6 @@ ENDIF
 
 CALL DEALLOCATE_SPEC(YL_ZSPEC)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESPTRLCZ',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPTRLCZ

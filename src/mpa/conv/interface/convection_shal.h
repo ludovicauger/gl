@@ -1,10 +1,10 @@
 INTERFACE
 SUBROUTINE CONVECTION_SHAL( KLON, KLEV, KIDIA, KFDIA, KBDIA, KTDIA,             &
  & PDTCONV, LD_OREFRESH_ALL, LD_ODOWN, KICE,   &
- & LD_OSETTADJ, PTADJS,                           &
- & PA25, PCRAD, PCDEPTH, PCDEPTH_D, PDTPERT, PENTR, &
- & PZLCL, PZPBL, PWTRIG, PNHGAM, PTFRZ1, PTFRZ2, PSTABT, PSTABC, &
- & PPABS, PZZ,                            &
+ & LD_OSETTADJ, PTADJS, LSMOOTH,                  &
+ & PA25, PCRAD, PCDEPTH, PCDEPTH_D, PDTPERT, PATPERT, PBTPERT, PENTR, &
+ & PZLCL, PZPBL, PWTRIG, PNHGAM, PTFRZ1, PTFRZ2, PSTABT, PSTABC, PAW, PBW, &
+ & PPABS, PZZ, PTKECLS,                           &
  & PT, PRV, PRC, PRI, PU, PV, PW,                      &
  & KCOUNT, PTTEN, PRVTEN, PRCTEN, PRITEN,              &
  & PUMF, PCAPE, KCLTOP, KCLBAS, &
@@ -27,10 +27,13 @@ LOGICAL           ,INTENT(IN)    :: LD_ODOWN ! take or not convective
 INTEGER(KIND=JPIM),INTENT(IN)    :: KICE ! flag for ice ( 1 = yes, 
 LOGICAL           ,INTENT(IN)    :: LD_OSETTADJ ! logical to set convective
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTADJS ! user defined shal. adjustment time (s)
-REAL (KIND=JPRB)  ,INTENT(IN)    :: PA25, PCRAD, PCDEPTH, PCDEPTH_D, PDTPERT, PENTR, &
-& PZLCL, PZPBL, PWTRIG, PNHGAM, PTFRZ1, PTFRZ2, PSTABT, PSTABC
+LOGICAL           ,INTENT(IN)    :: LSMOOTH ! Supposed to be necessary ...
+REAL (KIND=JPRB)  ,INTENT(IN)    :: PA25, PCRAD, PCDEPTH, PCDEPTH_D, PDTPERT, &
+& PATPERT, PBTPERT,PENTR, &
+& PZLCL, PZPBL, PWTRIG, PNHGAM, PTFRZ1, PTFRZ2, PSTABT, PSTABC, PAW , PBW
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPABS(KLON,KLEV) ! grid scale pressure (Pa)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZZ(KLON,KLEV) ! geopotential (m2/s2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTKECLS(KLON) ! TKE in CLS (m2/s2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) ! grid scale T at time t  (K)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRV(KLON,KLEV) ! grid scale water vapor  (kg/kg)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRC(KLON,KLEV) ! grid scale r_c (kg/kg)

@@ -72,28 +72,29 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "gersta_v.intfb.h"
 #include "ngedsta.intfb.h"
-#include "thin_red_presort.intfb.h"
+!#include "thin_red_presort.intfb.h"
 
 #include "fcobs.h"
 #include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('NEW_THINN_RADAR',0,ZHOOK_HANDLE)
+WRITE(NULOUT,*) "====>> NEW_THINN_RADAR"
 
 !        0.       INITIALIZE
 !                 ----------
 !*
 !           0.1   LOCAL VARIABLES
 
+IF (LHOOK) CALL DR_HOOK('NEW_THINN_RADAR',0,ZHOOK_HANDLE)
 ILEN= KLEN
 
 !           0.2  PRESORT OBS PER DATE, TIME, LAT, LON AND ...
 
 ALLOCATE(ZKEYPRE(ILEN,icolumns0))
 
-CALL THIN_RED_PRESORT(ILEN,'RADAR',ZKEYPRE,icolumns0,&
- & IPO,IDT0,ITM0,ILT,ILN,ICOM,IRN0 )
+!CALL THIN_RED_PRESORT(ILEN,'RADAR',ZKEYPRE,icolumns0,&
+! & IPO,IDT0,ITM0,ILT,ILN,ICOM,IRN0 )
 
 !     ------------------------------------------------------------------
 
@@ -118,7 +119,8 @@ LL_ACTIVE(1:ILEN)=.FALSE.
 CALL GERSTA_V(ROBHDR(1:ILEN,MDBRST),ICV,IRSTA)
 
 OBS_LOOP1: DO JOBS = 1,ILEN
-  IOBS    = ZKEYPRE(JOBS,1)
+!  IOBS    = ZKEYPRE(JOBS,1)
+    IOBS = JOBS
   IF(.NOT.LL_TYPE(JOBS)) THEN
     CYCLE OBS_LOOP1
   ENDIF
@@ -149,10 +151,16 @@ OBS_LOOP1: DO JOBS = 1,ILEN
     IF (ROBODY(JBODY,MDBVNM) == 195) THEN
        IELEV = IELEV + 1
        IF(IDSTA(2) == 1 .OR. IDSTA(3) == 1 .OR. IDSTA(4) == 1) IREJ = IREJ + 1
+!    ELSEIF (ROBODY(JBODY,MDBVNM) == 192) THEN
+!       IELEV = IELEV + 1 
+!       IF(IDSTA(2) == 1 .OR. IDSTA(3) == 1 .OR. IDSTA(4) == 1) IREJ = IREJ + 1
+!    ELSEIF (ROBODY(JBODY,MDBVNM) == 29) THEN
+!       IELEV = IELEV + 1
+!       IF(IDSTA(2) == 1 .OR. IDSTA(3) == 1 .OR. IDSTA(4) == 1) IREJ = IREJ + 1
     ENDIF
   ENDDO
   IF(IREJ == IELEV) THEN
-     WRITE(NULOUT,*) "IOBS, ELEV,  OBS REJECTED:", JOBS,IELEV,IREJ
+!     WRITE(NULOUT,*) "IOBS, ELEV,  OBS REJECTED:", JOBS,IELEV,IREJ
     !WRITE(NULOUT,*) "#OBS:",JOBS,"  ONLY NON-ACTIVE DATA IN THE REPORT: REPORT REJECTED"
     CYCLE OBS_LOOP1
   ENDIF
@@ -187,11 +195,16 @@ ZKEY(:,:) = 0.0_JPRB
 
 IACTIVE = 0
 DO JOBS = 1, ILEN
-  IOBS      = ZKEYPRE(JOBS,1)
+!  IOBS      = ZKEYPRE(JOBS,1)
+ IOBS = JOBS
   IF(LL_ACTIVE(JOBS)) THEN
     IACTIVE = IACTIVE + 1
     ZKEY(IACTIVE,ijo) = JOBS
     ZKEY(IACTIVE,irn) = ZKEYPRE(JOBS,IRN0)
+  IF (IACTIVE <= 10)  THEN
+          WRITE(NULOUT,'(''     NEW_THINN_RADAR_DEBUG: - '',I5,1x,(F15.2,1X))')&
+          &  IOBS, ROBHDR(IOBS,MDB_THINNINGKEY_AT_HDR(KBOXNO))
+    ENDIF
   ELSE
     ROBHDR(IOBS,MDBRST ) = ZCHSTAT_REJECT(ROBHDR(IOBS,MDBRST))
     ROBHDR(IOBS,MDBREV1) = ZCHEV1(ROBHDR(IOBS,MDBREV1),NR1EVENT(10))
@@ -221,7 +234,7 @@ DO JACTIVE = 1,ICOUNT
 ENDDO
 
 !     ------------------------------------------------------------------
-
+!
 !        5.       SORT THE OBSERVATIONS
 !                 ---------------------
 !*
@@ -233,10 +246,11 @@ CALL KEYSORT(IRET,ZKEY,ICOUNT,multikey=I_MKEY)
 !WRITE(NULOUT,*) "    INDEX       #OBS        BOX_INDEX         #ELEV          TOT_INNOV"
 !DO JPR=1,ICOUNT
 !  IOBS = ZKEY(JPR,1)
-!  WRITE(NULOUT,'('' '',I5,1x,4(F15.2,1X))') JPR,&
-!   & ZKEY(JPR,1),ZKEY(JPR,2),ZKEY(JPR,3),ZKEY(JPR,4)
+!  WRITE(NULOUT,'('' '',I5,1x,5(F15.2,1X))') JPR,&
+!   & ZKEY(JPR,1),ZKEY(JPR,2),ROBHDR(IOBS,MDB_THINNINGKEY_AT_HDR(KBOXNO)),&
+!&   ZKEY(JPR,3),ZKEY(JPR,4)
 !ENDDO
-!CALL FLUSH(NULOUT)
+CALL FLUSH(NULOUT)
 
 
 !*       6.       PERFORM THE THINNING
@@ -276,14 +290,14 @@ DO JACTIVE = 1,ICOUNT
 !     ENDDO
   ELSE  ! remove reflectivity data for the moment
 !     WRITE(NULOUT,*) "===> ACTIVE OBS:",IOBS
-     DO JBODY=MLNKH2B(IOBS),MLNKH2B(IOBS+1)-1
-        IF (ROBODY(JBODY,MDBVNM) == 192) THEN
-          ROBODY(JBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(JBODY,MDBDSTA))
-          ROBODY(JBODY,MDBDEV1)= ZCHEV1(ROBODY(JBODY,MDBDEV1),ND1EVENT(13))
-        ENDIF
+!     DO JBODY=MLNKH2B(IOBS),MLNKH2B(IOBS+1)-1
+!        IF (ROBODY(JBODY,MDBVNM) == 192) THEN
+!          ROBODY(JBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(JBODY,MDBDSTA))
+!          ROBODY(JBODY,MDBDEV1)= ZCHEV1(ROBODY(JBODY,MDBDEV1),ND1EVENT(13))
+!        ENDIF
 !        WRITE(NULOUT,*) "     DATA:",ROBODY(JBODY,MDBESQN)," STATUS:",ROBODY(JBODY,MDBDSTA),&
 !          &"  VARNO:",ROBODY(JBODY,MDBVNM)
-     ENDDO
+!     ENDDO
   ENDIF
 ENDDO
 

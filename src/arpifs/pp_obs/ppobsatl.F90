@@ -101,11 +101,14 @@ USE YOMCOCTP , ONLY : NSATEM
 USE GOMS_MIX     , ONLY : LGOMUA ,YGOMV
 USE TYPE_GEMS_PROFILES
 USE YOM_YGFL , ONLY : NGRG,YGRG_NL
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-INTEGER(KIND=JPIM)               :: KDCOUNT ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT
 CHARACTER(LEN=3)  ,INTENT(IN)    :: CDPAR 
 INTEGER(KIND=JPIM)               :: KOBSTYPE ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
@@ -168,6 +171,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGEMSMODEL5(:,:),ZGEMSRTTOV5(:,:)
 TYPE (TYPE_GEMSPROF), INTENT(INOUT), OPTIONAL :: YDGEMSPROF(KDLEN,NGEMS)
 TYPE (TYPE_GEMSPROF), INTENT(IN), OPTIONAL :: YDGEMSPROF5(KDLEN,NGEMS)
 INTEGER(KIND=JPIM) :: JGEMS,JGRG
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "gprcp.intfb.h"
@@ -537,5 +542,6 @@ IF(ALLOCATED(ZLNPRESO)) DEALLOCATE(ZLNPRESO)
 
 9 CONTINUE
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPOBSATL',1,ZHOOK_HANDLE)
 END SUBROUTINE PPOBSATL

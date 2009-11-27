@@ -19,6 +19,7 @@ SUBROUTINE CPDYDDH (&
  & PQVS, PTSFC, PRH, PNEB,&
  & PQL,PQN,PQLL,PQLM,PQNL,PQNM,&
  & PGFL, &
+ & PGMVTNDSI,PGMVTNDHD,PGFLTNDHD,&
  !     OUTPUT .
  & PUZ, PVM, PDHCV, PENTRA, PENTRV)
 !---------------------------------------------------------------------------
@@ -314,6 +315,12 @@ SUBROUTINE CPDYDDH (&
 !                       water "grad q_l" on layers.
 !      PQNL ,PQNM     : components of the semi-reduced gradient of ice
 !                       water "grad q_i" on layers.
+!      PGMVTNDSI      : tendencies of the semi-implicit scheme for the 
+!                       horizontal wind components and for temperature
+!      PGMVTNDHD      : tendencies of the horizontal diffusion scheme for the 
+!                       horizontal wind components and for temperature
+!      PGFLTNDHD      : tendencies of the horizontal diffusion scheme for the 
+!                       specific humidity spectrally treated
 
 !     SORTIES / OUTPUT
 !     ----------------
@@ -356,6 +363,7 @@ SUBROUTINE CPDYDDH (&
 !   17-09-08   O. Riviere New data flux for diag. if LFLEXDIA=.TRUE.
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (March 2009): correct false comments for LRWSDLG=T
+!   O.Riviere (Sept 09) : add Hail for DDH under LFLEXDIA
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -374,13 +382,15 @@ USE YOMCVER  , ONLY : LVERTFE
 USE YOMLDDH  , ONLY : LHDHKS   ,LHDMCI   ,LHDENT   ,LHDLIST,LFLEXDIA
 
 USE YOMMDDH  , ONLY : NDHCVSU  ,NDHVV    ,NDHVHK   ,NDHVMC   ,&
- & NDHAVD   ,NDHAHKD  ,NDHBHKD  ,NDHAMCD  ,NDHBMCD  
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+ & NDHAVD   ,NDHAHKD  ,NDHBHKD  ,NDHAMCD  ,NDHBMCD ,NTNDHD_GFL ,&
+ & MTNDSI_DDH_U ,MTNDSI_DDH_V  ,MTNDSI_DDH_T  ,MTNDHD_DDH_Q    ,&
+ & MTNDHD_DDH_U ,MTNDHD_DDH_V  ,MTNDHD_DDH_T
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFTHER
 USE YOMSDDH  , ONLY : NHDQLNVA ,NHDPASVA ,LHDQLN   
-USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YR, YS, YG, YTKE
+USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YR, YS, YG,YH, YTKE
 USE PAR_RDLR , ONLY : JP_ASRF  ,JP_RSAF  ,JP_DIMR
 USE DDH_MIX,ONLY :ADD_FIELD_3D
-
+USE YOMLDDH , ONLY : LRDDHDYN
 
 !     ------------------------------------------------------------------
 
@@ -471,6 +481,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLM(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQNL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQNM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVTNDSI(NPROMA,NFLEVG,2+NFTHER)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVTNDHD(NPROMA,NFLEVG,2+NFTHER)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLTNDHD(NPROMA,NFLEVG,1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUZ(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDHCV(KPROMA,0:KFLEV,NDHCVSU) 
@@ -897,6 +910,9 @@ IF ( LHDHKS ) THEN
         ZTMPAF(KSTART:KPROF,1:KFLEV)= &
          & ZDELPREV(KSTART:KPROF,1:KFLEV)*PGFL(KSTART:KPROF,1:KFLEV,YG%MP)
         CALL ADD_FIELD_3D(ZTMPAF,'VQG','V','ARP',.TRUE.,.TRUE.)
+        ZTMPAF(KSTART:KPROF,1:KFLEV)= &
+         & ZDELPREV(KSTART:KPROF,1:KFLEV)*PNEB(KSTART:KPROF,1:KFLEV)
+        CALL ADD_FIELD_3D(ZTMPAF,'VQH','V','ARP',.TRUE.,.TRUE.)
         ZTMPAF(KSTART:KPROF,1:KFLEV)= &
          & ZDELPREV(KSTART:KPROF,1:KFLEV)*PNEB(KSTART:KPROF,1:KFLEV)
         CALL ADD_FIELD_3D(ZTMPAF,'VNT','V','ARP',.TRUE.,.TRUE.)
@@ -1914,7 +1930,39 @@ IF ( LHDENT ) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-!*    4.- VERIFICATION/MAINTENANCE EVENTUELLE
+!*    4.- TENDANCES DYNAMIQUES DU SEMI-IMPLICITES/
+!         SEMI-IMPLICIT DYNAMICAL TENDENCIES
+
+IF (LRDDHDYN) THEN
+  IF (LFLEXDIA) THEN
+    ZTMPAF(KSTART:KPROF,1:KFLEV)=PGMVTNDSI(KSTART:KPROF,1:KFLEV,MTNDSI_DDH_U)
+    CALL ADD_FIELD_3D(ZTMPAF,'TUUSI','T','ARP',.TRUE.,.TRUE.)
+    ZTMPAF(KSTART:KPROF,1:KFLEV)=PGMVTNDSI(KSTART:KPROF,1:KFLEV,MTNDSI_DDH_V)
+    CALL ADD_FIELD_3D(ZTMPAF,'TVVSI','T','ARP',.TRUE.,.TRUE.)
+    ZTMPAF(KSTART:KPROF,1:KFLEV)=PGMVTNDSI(KSTART:KPROF,1:KFLEV,MTNDSI_DDH_T)
+    CALL ADD_FIELD_3D(ZTMPAF,'TTTSI','T','ARP',.TRUE.,.TRUE.)
+  ENDIF
+ENDIF
+
+!     ------------------------------------------------------------------
+!*    5.- TENDANCES DYNAMIQUES DE LA DIFFUSION HORIZONTALE/
+!         DYNAMICAL TENDENCIES OF HORIZONTAL DIFFUSION
+
+IF (LRDDHDYN) THEN
+  IF (LFLEXDIA) THEN
+    ZTMPAF(KSTART:KPROF,1:KFLEV)=PGMVTNDHD(KSTART:KPROF,1:KFLEV,MTNDHD_DDH_U)
+    CALL ADD_FIELD_3D(ZTMPAF,'TUUHD','T','ARP',.TRUE.,.TRUE.)
+    ZTMPAF(KSTART:KPROF,1:KFLEV)=PGMVTNDHD(KSTART:KPROF,1:KFLEV,MTNDHD_DDH_V)
+    CALL ADD_FIELD_3D(ZTMPAF,'TVVHD','T','ARP',.TRUE.,.TRUE.)
+    ZTMPAF(KSTART:KPROF,1:KFLEV)=PGMVTNDHD(KSTART:KPROF,1:KFLEV,MTNDHD_DDH_T)
+    CALL ADD_FIELD_3D(ZTMPAF,'TTTHD','T','ARP',.TRUE.,.TRUE.)
+    ZTMPAF(KSTART:KPROF,1:KFLEV)=PGFLTNDHD(KSTART:KPROF,1:KFLEV,MTNDHD_DDH_Q)
+    CALL ADD_FIELD_3D(ZTMPAF,'TQVHD','T','ARP',.TRUE.,.TRUE.)
+  ENDIF
+ENDIF
+
+!     ------------------------------------------------------------------
+!*    6.- VERIFICATION/MAINTENANCE EVENTUELLE
 !         ADDITIONAL CHECK
 
 IF ( LHDLIST ) THEN

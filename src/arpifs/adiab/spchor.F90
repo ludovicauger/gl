@@ -1,5 +1,6 @@
 SUBROUTINE SPCHOR(CDCONF,KSTA,KEND, &
- & PSPVOR,PSPDIV,PSPT,PSPSPD,PSPSVD,PSPSNHX,PSPGFL,PSPSP)
+ & PSPVOR,PSPDIV,PSPT,PSPSPD,PSPSVD,PSPSNHX,PSPGFL,PSPSP, &
+ & PSPTNDHD_VOR,PSPTNDHD_DIV,PSPTNDHD_T,PSPTNDHD_GFL)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 
@@ -7,7 +8,7 @@ USE YOMCST   , ONLY : RA
 USE YOMCT0   , ONLY : NCONF    ,LNHDYN   ,LSPBSBAL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NFTHER   ,LSPT     ,NUMP     , &
- &                    NS3D     ,NPROMA   
+ &                    NS3D     ,NPROMA   ,NFLEVG
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
  &                    RDIPD    ,RDIVD    , &
  &                    RCORDIT  ,RDHI     ,TDT      ,LSTRHD   , &
@@ -28,6 +29,7 @@ USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   , &
 USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,TNUDVO   , &
  &                    TNUDLP   ,XWNUDG
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
+USE YOMLDDH  , ONLY : LRDDHDYN
 
 !     ------------------------------------------------------------------
 
@@ -52,6 +54,11 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !                              PSPSNHX - NH "X" part divergence var.
 !                              PSPGFL - GFL
 !                              PSPSP  - Surface Pressure
+!                              PSPTNDHD_VOR - Vorticity   HD tendencies
+!                              PSPTNDHD_DIV - Divergence  HD tendencies
+!                              PSPTNDHD_T   - Temperature HD tendencies
+!                              PSPTNDHD_GFL - GFL         HD tendencies
+
 
 !     Method.
 !     -------
@@ -132,6 +139,10 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVD(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSNHX(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPGFL(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_VOR(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_DIV(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_T(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_GFL(:,:,:) 
 
 !     ------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZSPX(NFLEVL*NS3D+1,0:NSMAX,2)
@@ -201,6 +212,15 @@ IF (NCONF == 1 &
 !              ---------------------------
 
     IF (CDCONF == 'A') THEN
+
+      ! I.0 Memory transfert for spectral HD tendencies
+      IF (LRDDHDYN) THEN
+        PSPTNDHD_VOR(1:NFLEVG,KSTA:KEND)=-PSPVOR(1:NFLEVG,KSTA:KEND)
+        PSPTNDHD_DIV(1:NFLEVG,KSTA:KEND)=-PSPDIV(1:NFLEVG,KSTA:KEND)
+        PSPTNDHD_T(1:NFLEVG,KSTA:KEND)=-PSPT(1:NFLEVG,KSTA:KEND)
+        IF (YGFLC(JGFL)%LSP) PSPTNDHD_GFL(1:NFLEVG,KSTA:KEND,1)=&
+         & - PSPGFL(1:NFLEVG,KSTA:KEND,1)
+      ENDIF
 
       IF (LSTRHD) THEN
 
@@ -577,7 +597,17 @@ IF (NCONF == 1 &
         CALL GSTATS(1031,1)
 
       ENDIF
-
+      ! I.1 Memory transfert for spectral HD tendencies
+      IF (LRDDHDYN) THEN
+        PSPTNDHD_VOR(1:NFLEVG,KSTA:KEND)=PSPTNDHD_VOR(1:NFLEVG,KSTA:KEND)&
+         & + PSPVOR(1:NFLEVG,KSTA:KEND)
+        PSPTNDHD_DIV(1:NFLEVG,KSTA:KEND)=PSPTNDHD_DIV(1:NFLEVG,KSTA:KEND)&
+         & + PSPDIV(1:NFLEVG,KSTA:KEND)
+        PSPTNDHD_T(1:NFLEVG,KSTA:KEND)=PSPTNDHD_T(1:NFLEVG,KSTA:KEND)&
+         & + PSPT(1:NFLEVG,KSTA:KEND)
+        IF (YGFLC(JGFL)%LSP) PSPTNDHD_GFL(1:NFLEVG,KSTA:KEND,1)=&
+         & PSPTNDHD_GFL(1:NFLEVG,KSTA:KEND,1) + PSPGFL(1:NFLEVG,KSTA:KEND,1)
+      ENDIF
     ENDIF
 
 !     ------------------------------------------------------------------

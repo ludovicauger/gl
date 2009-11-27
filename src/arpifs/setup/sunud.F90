@@ -41,13 +41,15 @@ SUBROUTINE SUNUD(KULOUT)
 !        A.Alias       31-Oct-2006 Modified setup of LNUDST(=LNUDG, even if XNUDST=0.0)
 !        A.Alias       07-Mar-2007 nudging with wavenumber-variable coefficients(M.Deque)
 !        A.Alias       19-Oct-2007 mv setup of NTOTFNUDG to sudim1
+!        A.Alias       07-Aug-2008 NFRNUDG (frequency of nudging) : added properly
+!        F.Chauvin     08-Aug-2008 bugfix LNUDST=LNUDG even if XNUDST=0.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
-USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG  ,LNUDG    ,LNUDDI   ,&
+USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG  ,NFRNUDG  ,LNUDG    ,LNUDDI   ,&
  & LNUDLP   ,LNUDRM   ,LNUDSD   ,LNUDSH   ,LNUDSM   ,&
  & LNUDST   ,LNUDSV   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,&
  & XNUDLP   ,XNUDRM   ,XNUDSD   ,XNUDSH   ,XNUDSM   ,&
@@ -92,6 +94,7 @@ LNUDST =.FALSE.
 LWNUDG =.FALSE.
 LNDRIV =.FALSE.
 NFNUDG=0
+NFRNUDG=999
 NTNUDG=1
 NSPNU1=998
 NSPNU2=999
@@ -140,12 +143,13 @@ LNUDUG=(XNUDUG /= 0.0_JPRB)
 LNUDVG=(XNUDVG /= 0.0_JPRB)
 LNUDPG=(XNUDPG /= 0.0_JPRB)
 
+LNUDST=LNUDG
+
 LNUDG=(LNUDG.AND.(LNUDTE.OR.LNUDSH.OR.LNUDDI &
  & .OR.LNUDVO.OR.LNUDSV.OR.LNUDLP &
  & .OR.LNUDST.OR.LNUDSM.OR.LNUDRM.OR.LNUDSD  &
  & .OR.LNUDTG.OR.LNUDQG.OR.LNUDUG.OR.LNUDVG.OR.LNUDPG))  
 
-LNUDST=LNUDG
  
 !      -----------------------------------------------------------
 
@@ -155,6 +159,7 @@ LNUDST=LNUDG
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMNUD '')')
 WRITE(UNIT=KULOUT,FMT='(&
  & '' LNUDG  ='',L2,9X,'' NFNUDG ='',I2,9X,'' NTNUDG ='',I2,9X,/,&
+ & '' NFRNUDG='',I3,9X,/,&
  & '' XNUDDI ='',E11.4,'' XNUDLP ='',E11.4,'' XNUDRM ='',E11.4, &
  & '' XNUDSD ='',E11.4,'' XNUDSH ='',E11.4,'' XNUDSM ='',E11.4,/,&
  & '' XNUDST ='',E11.4,&
@@ -165,7 +170,7 @@ WRITE(UNIT=KULOUT,FMT='(&
  & '' LNUDSV ='',L2,9X,'' LNUDTE ='',L2,9X,'' LNUDVO ='',L2,9X,/,&
  & '' LWNUDG ='',L2,9X &
  & )')&
- & LNUDG,  NFNUDG, NTNUDG,&
+ & LNUDG,  NFNUDG, NTNUDG, NFRNUDG,&
  & XNUDDI, XNUDLP, XNUDRM, XNUDSD, XNUDSH, XNUDSM, XNUDST,&
  & XNUDSV, XNUDTE, XNUDVO,&
  & LNUDDI, LNUDLP, LNUDRM, LNUDSD, LNUDSH, LNUDSM, LNUDST,&

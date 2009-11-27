@@ -38,15 +38,20 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM2! UNDETERMINED INTENT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM2
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDMETHOD 
 LOGICAL           ,INTENT(IN)    :: LDCHECK 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMATRIX(KDIM2,KDIM2) ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM1 ! UNDETERMINED INTENT
-REAL(KIND=JPRB),INTENT(IN)       :: PEPS ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMATRIX(KDIM2,KDIM2)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM1
+REAL(KIND=JPRB),INTENT(IN)       :: PEPS
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT) :: KFLAG
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZMATRIX(KDIM2,KDIM2)
 REAL(KIND=JPRB) :: ZREZULT(KDIM2,KDIM2)
 REAL(KIND=JPRB) :: ZSCRAT (3*KDIM2)
@@ -55,6 +60,8 @@ INTEGER(KIND=JPIM) :: J1, J2, JC1, JC2
 REAL(KIND=JPRB) :: ZCOND, ZDET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "mxmaop.h"
 END INTERFACE
@@ -62,11 +69,11 @@ END INTERFACE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MATRIXIN',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !        1.       MATRIX INVERTION
 !                 ----------------
-
-IF (LHOOK) CALL DR_HOOK('MATRIXIN',0,ZHOOK_HANDLE)
 
 IF (PRESENT(KFLAG)) KFLAG = 0
 
@@ -127,5 +134,6 @@ IF(LDCHECK)        THEN
   ENDDO
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MATRIXIN',1,ZHOOK_HANDLE)
 END SUBROUTINE MATRIXIN

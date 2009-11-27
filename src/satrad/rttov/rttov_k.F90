@@ -363,7 +363,6 @@ Subroutine rttov_k( &
     & temp_status,                             &
     & nprofiles,                               &
     & nchannels,                               &
-    & channels,                                &
     & addinterp,                               &
     & profiles(1)%nlevels,                     &
     & coef,                                    &
@@ -2574,7 +2573,6 @@ enddo
     & temp_status,                             &
     & nprofiles,                               &
     & nchannels,                               &
-    & channels,                                &
     & addinterp,                               &
     & profiles(1)%nlevels,                     &
     & coef,                                    &

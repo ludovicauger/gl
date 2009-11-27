@@ -1,7 +1,5 @@
 SUBROUTINE SUHES(KLX,KVX,KVXS,PD,PE,PF,PA,PB,PC)
 
-#ifdef DOC
-
 !**** *SUHES*   - Decomposition of a set of symmetric pentadiagonal matrixes.
 
 !     Purpose.    Decomposition of a set of symmetric pentadiagonal matrixes
@@ -68,12 +66,12 @@ SUBROUTINE SUHES(KLX,KVX,KVXS,PD,PE,PF,PA,PB,PC)
 !     Modifications.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -86,17 +84,19 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PF(KVXS,KLX)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PA(KVXS,KLX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB(KVXS,KLX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PC(KVXS,KLX) 
-!     INPUT:
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IL, JL, JV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!      ----------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUHES',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PA,PB,PC.
 !              ------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUHES',0,ZHOOK_HANDLE)
 IF (KLX >= 4) THEN
 
   DO JV=1,KVX

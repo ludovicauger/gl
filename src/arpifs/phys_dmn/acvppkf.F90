@@ -4,14 +4,12 @@ SUBROUTINE ACVPPKF( KIDIA,KFDIA,KLON,KTDIA,KLEV, &
  !-----------------------------------------------------------------
  ! - INPUT  2D .
  & PAPRSF, PAPHIF, PDELP, PR, PT, PQ, &
- & PQL, PQI, PU, PV, PVERVEL, PCP, &
+ & PQL, PQI, PU, PV, PVERVEL, PCP, PTKE, &
  ! - OUTPUT 2D .
  & PDIFCQ, PDIFCS, PFCCQL, PFCCQN, PPRODTH, &
  & KNLAB, PQCPP, PNEBPP,&
  ! - OUTPUT 1D .
- & KNND , &
- ! - LOCK ARGUMENTS .
- & CDLOCK )  
+ & KNND)
 
 !-----------------------------------------------------------------
 
@@ -34,6 +32,9 @@ SUBROUTINE ACVPPKF( KIDIA,KFDIA,KLON,KTDIA,KLEV, &
 !                       uniquement
 !  04/2008  E. Bazile : calcul du terme de production thermique PPROTH
 !  10/2008  Y. Bouteloup & F. Bouyssel : Correction of bugs in initialization
+!  07/2009  E. Bazile : TKE en entree de KFB et W fct de W_conv
+!  K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!  10/2009  F. Bouyssel : Limitation on maximal TKE value
 
 !  Peter.Bechtold@ecmwf.int
 
@@ -65,14 +66,15 @@ USE YOMCST  , ONLY :  RG       ,RV       ,RATM     ,&
  & RGAMD    ,RCPD     ,RLVZER   ,RLSZER   ,RKAPPA
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMPHY   , ONLY : LCVDD 
-USE YOMPHY0  , ONLY : RPRTH    ,RKFBTAU  ,RKFBNBX   ,RQLCR
-USE YOMCVMNH , ONLY : LSETTADJ, OTADJS,& 
- & XA25, XCRAD, XCDEPTH, XCDEPTH_D, XDTPERT, XENTR, &
- & XZLCL, XZPBL, XWTRIG, XNHGAM, XTFRZ1, XTFRZ2, XSTABT, XSTABC
-
-IMPLICIT NONE
+USE YOMPHY0  , ONLY : RPRTH    ,RKFBTAU  ,RKFBNBX   ,RQLCR,&
+ & AECLS4, ECTMIN
+USE YOMCVMNH , ONLY : LSETTADJ, OTADJS, LSMOOTH,& 
+ & XA25, XCRAD, XCDEPTH, XCDEPTH_D, XDTPERT, XATPERT, XBTPERT,XENTR, &
+ & XZLCL, XZPBL, XWTRIG, XNHGAM, XTFRZ1, XTFRZ2, XSTABT, XSTABC,XAW,XBW
 
 !-----------------------------------------------------------------
+
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM) ,INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM) ,INTENT(IN)    :: KFDIA 
@@ -91,6 +93,7 @@ REAL(KIND=JPRB)    ,INTENT(IN)    :: PU     (KLON,KLEV)
 REAL(KIND=JPRB)    ,INTENT(IN)    :: PV     (KLON,KLEV) 
 REAL(KIND=JPRB)    ,INTENT(IN)    :: PVERVEL(KLON,KLEV) 
 REAL(KIND=JPRB)    ,INTENT(IN)    :: PCP    (KLON,KLEV)
+REAL(KIND=JPRB)    ,INTENT(IN)    :: PTKE   (KLON,KLEV)
 REAL(KIND=JPRB)    ,INTENT(INOUT) :: PDIFCQ (KLON,0:KLEV) 
 REAL(KIND=JPRB)    ,INTENT(INOUT) :: PDIFCS (KLON,0:KLEV) 
 REAL(KIND=JPRB)    ,INTENT(INOUT) :: PFCCQL (KLON,0:KLEV) 
@@ -100,7 +103,8 @@ REAL(KIND=JPRB)    ,INTENT(INOUT) :: PQCPP  (KLON,KLEV)
 REAL(KIND=JPRB)    ,INTENT(INOUT) :: PNEBPP (KLON,KLEV)
 INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KNLAB  (KLON,KLEV) 
 INTEGER(KIND=JPIM) ,INTENT(OUT)   :: KNND   (KLON) 
-CHARACTER(LEN=7)   ,INTENT(IN)    :: CDLOCK
+
+!-----------------------------------------------------------------
 
 LOGICAL :: LLREFRESH_ALL, LLDOWN, LLUVTRANS, LLOCHTRANS, LLCONDWT
 
@@ -138,14 +142,14 @@ REAL(KIND=JPRB) :: ZRHO   (KLON,0:KLEV+1)
 REAL(KIND=JPRB) :: ZCH1   (KLON,KLEV,0)
 REAL(KIND=JPRB) :: ZCH1TEN(KLON,KLEV,0)
 
-#include "abor1.intfb.h"
+!-----------------------------------------------------------------
+
 #include "convection_shal.h"
 #include "fcttrm.h"
 
-!     ------------------------------------------------------------------
-
+!-----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACVPPKF',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACVPPKF') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------
 
 ZVMD=RCPV-RCPD
 ZWMD=RCW-RCPD
@@ -153,11 +157,9 @@ ZSMD=RCS-RCPD
 
 DO JLEV=1,KLEV
   DO JLON=KIDIA,KFDIA
-    ZW    (JLON,JLEV) = -PVERVEL(JLON,JLEV)*PR(JLON,JLEV)*PT(JLON,JLEV)/RG
+    ZW    (JLON,JLEV) = -PVERVEL(JLON,JLEV)*PR(JLON,JLEV)*PT(JLON,JLEV)/RG & 
+                    &   + SQRT(MIN(3.,MAX(ECTMIN,PTKE(JLON,JLEV)))/AECLS4)
     ZDPSG (JLON,JLEV) = PDELP(JLON,JLEV)/RG
-    ZLV   (JLON,JLEV) = FOLH(PT(JLON,JLEV),0.0_JPRB)
-    ZLS   (JLON,JLEV) = FOLH(PT(JLON,JLEV),1.0_JPRB)
-    ZQC   (JLON,JLEV) = PQL(JLON,JLEV)+PQI(JLON,JLEV)
     ZAPHIF(JLON,JLEV) = PAPHIF(JLON,JLEV)/RG
   ENDDO
 ENDDO
@@ -246,10 +248,10 @@ ZDTCONV=TSPHY
 
 CALL  CONVECTION_SHAL( KLON, KLEV, KIDIA, KFDIA, I_KBDIA, KTDIA, &
  & ZDTCONV, LLREFRESH_ALL, LLDOWN, IKICE, &
- & LSETTADJ, OTADJS, &
- & XA25, XCRAD, XCDEPTH, XCDEPTH_D, XDTPERT, XENTR, &
- & XZLCL, XZPBL, XWTRIG, XNHGAM, XTFRZ1, XTFRZ2, XSTABT, XSTABC, &
- & PAPRSF, ZAPHIF, &
+ & LSETTADJ, OTADJS, LSMOOTH,&
+ & XA25, XCRAD, XCDEPTH, XCDEPTH_D, XDTPERT, XATPERT, XBTPERT,XENTR, &
+ & XZLCL, XZPBL, XWTRIG, XNHGAM, XTFRZ1, XTFRZ2, XSTABT, XSTABC, XAW, XBW,&
+ & PAPRSF, ZAPHIF, PTKE(:,KLEV),&
  & PT, PQ, PQL, PQI, PU, PV, ZW, &
  & I_KCOUNT, ZDTDT, ZDQVDT, ZDQLDT, ZDQIDT, &
  & ZUMF, ZCAPE, I_KCLTOP, I_KCLBAS, &
@@ -353,5 +355,6 @@ DO JLEV=1,KLEV
   ENDDO
 ENDDO
 
+!-----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACVPPKF',1,ZHOOK_HANDLE)
 END SUBROUTINE ACVPPKF

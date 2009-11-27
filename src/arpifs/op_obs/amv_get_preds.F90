@@ -62,12 +62,13 @@ USE yomlun   , ONLY : nulout
 USE yomdim   , ONLY : nflevg, nppm
 USE yomcst   , ONLY : rg, rpi
 
+!----------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! Arguments
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN ! Number of obs
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN ! Number of obs in set
-INTEGER(KIND=JPIM)               :: KOBSTYPE ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYPE
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSATLAT ! Satellite latitude
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSATLON ! Satellite longitude
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSATALT ! Satellite altitude (above Earth)
@@ -93,12 +94,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KDLEN) ! Longitude of profile/obs
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KDLEN) ! U of AMV/SATOB
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KDLEN) ! V of AMV/SATOB
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDP(KDLEN) ! Assigned pressure of obs [Pa]
-! End arguments
 
-! Local parameters
+!----------------------------------------------------------------------
+
 REAL(KIND=JPRB), PARAMETER                     :: zdeltap = 5000._JPRB  ! [Pa]
 
-! Local variables
 !REAL(KIND=JPRB), DIMENSION(kdlen)              :: za, zb    ! Used for zenith angle 
 REAL(KIND=JPRB), DIMENSION(kdlen)              :: zff, zdd  ! Speed/direction of AMV
 REAL(KIND=JPRB), DIMENSION(kdlen,nflevg)       :: zvdf5     ! Vector difference (AMV-FG)
@@ -118,9 +118,15 @@ INTEGER(KIND=JPIM)                             :: jobs
 LOGICAL, DIMENSION(nflevg-2)          :: llmin_mask
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!----------------------------------------------------------------------
+
 #include "ppobsa.intfb.h"
 
 #include "openmp_obs.h"
+
+!----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('AMV_GET_PREDS',0,ZHOOK_HANDLE)
+!----------------------------------------------------------------------
 
 !====================================================
 
@@ -129,7 +135,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !   1.1 Calculate speed and direction for obs and model
 
-IF (LHOOK) CALL DR_HOOK('AMV_GET_PREDS',0,ZHOOK_HANDLE)
 zff(1:klen) = SQRT( pu(1:klen)**2 + pv(1:klen)**2)
 WHERE(pu(1:klen) == 0.0_JPRB)
   zdd(1:klen) = rpi/2._JPRB + SIGN(1._JPRB,pv(1:klen))*rpi/2._JPRB
@@ -380,5 +385,6 @@ SATHDR(1:klen,MDB_U_OLD_AT_SATOB) = zresult(1:klen,1,1)
 SATHDR(1:klen,MDB_V_OLD_AT_SATOB) = zresult(1:klen,1,2)
 DEALLOCATE(zpres,zresult)
 
+!----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AMV_GET_PREDS',1,ZHOOK_HANDLE)
 END SUBROUTINE amv_get_preds

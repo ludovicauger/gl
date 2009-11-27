@@ -4,9 +4,7 @@ SUBROUTINE ACTQSAT ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - INPUT  2D .
  & PAPRSF,PCP,PQ,PT,&
  ! - OUTPUT 2D .
- & PGEOSLC,PLH,PLSCPE,PQSAT,PQW,PRH,PTW,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PGEOSLC,PLH,PLSCPE,PQSAT,PQW,PRH,PTW)
 
 !**** *ACTQSAT * - CALCUL DE SATURATION ET DU THERMOMETRE MOUILLE.
 
@@ -88,7 +86,7 @@ SUBROUTINE ACTQSAT ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        92-04, Diagnostic de l'humidite relative - J.M. Piriou.
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -99,6 +97,8 @@ USE YOMCST   , ONLY : RD       ,RV       ,RCPV     ,RETV     ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -118,7 +118,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQSAT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQW(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTW(KLON,KLEV) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZCP(KLON),ZLH(KLON),ZQWI(KLON)
 
 INTEGER(KIND=JPIM) :: JIT, JLEV, JLON
@@ -126,14 +128,13 @@ INTEGER(KIND=JPIM) :: JIT, JLEV, JLON
 REAL(KIND=JPRB) :: ZCPVMS, ZCPVMW, ZDCP, ZDELQ, ZDELT, ZDELTA, ZDQW, ZESP, ZEW, ZQW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
+!-----------------------------------------------------------------------
 
 #include "fcttrm.h"
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTQSAT',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACTQSAT') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !*
 !     ------------------------------------------------------------------
@@ -278,5 +279,6 @@ DO JLEV=KTDIA,KLEV
 
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTQSAT',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTQSAT

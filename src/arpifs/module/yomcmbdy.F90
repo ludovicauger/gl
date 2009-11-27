@@ -17,54 +17,25 @@ SAVE
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
 !     SELF-DEF. NCMFBL       I     FIXED PART OF BODY ENTRY LENGTH
-!         "     NCMFIBL      I     FIXED PART BODY ENTRY INT. SEC. LEN.
-!         "     NCMFRBL      I     FIXED PART BODY ENTRY REAL SEC. LEN.
 
 !         1     NCMVNM       I     VARIABLE NUMBER
 !         2     NCMVCO       I     VERTICAL COORDINATE TYPE
-!         3     NCMRDFL      IP    OBSERVATION FLAGS (RDB)
 !         4     NCMFLG       IP    OBSERVATION FLAGS
 !         5     NCMDSTA      IP    OBSERVATION STATUS
 !         6     NCMDEV1      IP    OBSERVATION EVENTS (PART 1)
-!         7     NCMDBLE      IP    OBSERVATION BLACKLIST EVENTS
 !         8     NCMESQN      I     ENTRY SQ. NO. 
 !         9     NCMPPP       R     VERTICAL COORDINATE REFERENCE 1
-!        10     NCMPRL       R     VERTICAL COORDINATE REFERENCE 2
 !        11     NCMVAR       R     OBSERVED VARIABLE
-!        12     NCMOMN       R     OBSERVED MINUS ANALYSED VALUE
-!        13     NCMOMF       R     OBSERVED MINUS FIRST GUESS VALUE
-!        14     NCMFOE       R     FINAL OBSERVATION ERROR
-!        15     NCMOER       R     OBSERVATION ERROR
-!        16     NCMRER       R     REPRESENTATIVENESS ERROR
-!        17     NCMPER       R     PERSISTENCE ERROR
-!        18     NCMFGE       R     FIRST GUESS ERROR
-!        19     NCMFGC1      R     FIRST GUESS CHECK CONSTANT 1
-!        20     NCMFGC2      I     FIRST GUESS CHECK CONSTANT 2
 
 INTEGER(KIND=JPIM) :: NCMFBL            ! LENGTH ignore:this@please
-INTEGER(KIND=JPIM) :: NCMFIBL           ! LENGTH ignore:this@please
-INTEGER(KIND=JPIM) :: NCMFRBL           ! LENGTH ignore:this@please
 INTEGER(KIND=JPIM) :: NCMVNM            ! ROBODY pk5int:varno@body
 INTEGER(KIND=JPIM) :: NCMVCO            ! ROBODY pk5int:vertco_type@body
-INTEGER(KIND=JPIM) :: NCMRDFL           ! ROBODY DATUM_RDBFLAG_t:rdbflag@body
 INTEGER(KIND=JPIM) :: NCMFLG            ! ROBODY DATUM_FLAG_t:anflag@body
 INTEGER(KIND=JPIM) :: NCMDSTA           ! ROBODY STATUS_t:status@body
 INTEGER(KIND=JPIM) :: NCMDEV1           ! ROBODY DATUM_EVENT1_t:event1@body
-INTEGER(KIND=JPIM) :: NCMDBLE           ! ROBODY DATUM_BLACKLIST_t:blacklist@body
 INTEGER(KIND=JPIM) :: NCMESQN           ! ROBODY pk5int:entryno@body
 INTEGER(KIND=JPIM) :: NCMPPP            ! ROBODY pk9real:press@body
-INTEGER(KIND=JPIM) :: NCMPRL            ! ROBODY pk9real:press_rl@body
 INTEGER(KIND=JPIM) :: NCMVAR            ! ROBODY real8:obsvalue@body
-!ODB pk9real:aux1@body AS ROBODY
-INTEGER(KIND=JPIM) :: NCMOMN            ! ROBODY pk9real:an_depar@update
-INTEGER(KIND=JPIM) :: NCMOMF            ! ROBODY pk9real:fg_depar@update
-INTEGER(KIND=JPIM) :: NCMFOE            ! ROBODY pk9real:final_obs_error@errstat
-INTEGER(KIND=JPIM) :: NCMOER            ! ROBODY pk9real:obs_error@errstat
-INTEGER(KIND=JPIM) :: NCMRER            ! ROBODY pk9real:repres_error@errstat
-INTEGER(KIND=JPIM) :: NCMPER            ! ROBODY pk9real:pers_error@errstat
-INTEGER(KIND=JPIM) :: NCMFGE            ! ROBODY pk9real:fg_error@errstat
-INTEGER(KIND=JPIM) :: NCMFGC1           ! ROBODY pk9real:fg_check_1@update
-INTEGER(KIND=JPIM) :: NCMFGC2           ! ROBODY pk9real:fg_check_2@update
 
 !-----------------------------------------------------------------------
 
@@ -180,60 +151,6 @@ INTEGER(KIND=JPIM) :: NCMDBLOC ! BITMAP bit1:blacklisted@STATUS_t
 
 !-----------------------------------------------------------------------
 
-!*     YOMCMBR - CMA RUN DEPENDENT PART BODY ENTRY FORMAT
-
-!     INCREMENTAL RUN (REPEATED FOR NO. OF UPDATES):
-
-!     WORD NO./ VARIABLE / TYPE /                MEANING               /
-!     --------  --------   ----                  -------
-!     SELF-DEF. NCMRBLN      I     RUN DEPENDENT PART BODY ENTRY LEN.
-!         "     NCMRBIN      I     R. D. BODY ENTRY PART INT. SEC. LEN.
-!         "     NCMRBRN      I     R. D. BODY ENTRY PART REAL SEC. LEN.
-
-!               NCMIOM0      R     OBS. MINUS UPD. U INITIAL VALUE
-!               NCMIFC1      R     OBS. MINUS UPD. U HIGH RES. VALUE
-!               NCMIFC2      R     OBS. MINUS UPD. U LOW RES. VALUE
-!               NCMIOMN      R     OBS. MINUS UPD. U FINAL VALUE
-!               NCMIOMSN     R     OBS. MINUS UPD. U SIMULATION N VALUE
-
-!     NON-INCREMENTAL RUN:
-
-!     WORD NO./ VARIABLE / TYPE /                MEANING               /
-!     --------  --------   ----                  -------
-!               NCMIOMSN     R     OBS. MINUS UPD. U SIMULATION N VALUE
-
-!     CANARI RUN (french OI):
-
-!     WORD NO./ VARIABLE / TYPE /                MEANING               /
-!     --------  --------   ----                  -------
-!               NCMRBVC      I     vertical coordonate type
-!               NCMRBPIO     R     pressure used in CANARI (Log P)
-!               NCMRBOE      R     obs. std dev at bottom layer
-
-INTEGER(KIND=JPIM) :: NCMRBLN           ! LENGTH ignore:this@please
-INTEGER(KIND=JPIM) :: NCMRBIN           ! LENGTH ignore:this@please
-INTEGER(KIND=JPIM) :: NCMRBRN           ! LENGTH ignore:this@please
-INTEGER(KIND=JPIM) :: NCMIOM0(JPMXUP)   ! ROBODY pk9real:initial[$NMXUPD]@update
-INTEGER(KIND=JPIM) :: NCMIFC1(JPMXUP)   ! ROBODY pk9real:hires[$NMXUPD]@update
-INTEGER(KIND=JPIM) :: NCMIFC2(JPMXUP)   ! ROBODY pk9real:lores[$NMXUPD]@update
-INTEGER(KIND=JPIM) :: NCMIOMN(JPMXUP)   ! ROBODY pk9real:final[$NMXUPD]@update
-INTEGER(KIND=JPIM) :: NCMIOMSN(JPMXAD,JPMXUP) ! OMIT_ROBSIM pk9real:value[$JPMXAD*$NMXUPD]@simul
-INTEGER(KIND=JPIM) :: NCMRBVC           ! ROBODY pk9int:mf_vertco_type@update
-INTEGER(KIND=JPIM) :: NCMRBPIO          ! ROBODY pk9real:mf_log_p@update
-INTEGER(KIND=JPIM) :: NCMRBOE           ! ROBODY pk9real:mf_stddev@update
-
-!-----------------------------------------------------------------------
-
-!*     YOMCMBRP- CMA RUN DEPENDENT PART PACKED INFO BODY ENTRY
-!                      FORMAT
-
-!     WORD NO./ VARIABLE / TYPE /                MEANING               /
-!     --------  --------   ----                  -------
-
-!                            /YOMCMBRP/
-
-!-----------------------------------------------------------------------
-
 !*     YOMCMBT - CMA OPTIONAL (OBS./CODE TYPE DEPENDENT) DEPENDENT
 !                      PART BODY ENTRY FORMAT
 
@@ -241,8 +158,7 @@ INTEGER(KIND=JPIM) :: NCMRBOE           ! ROBODY pk9real:mf_stddev@update
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
-!     SELF-DEF. NCMTBLN      I     OPTIONAL PART BODY ENTRY LENGTHS
-!         "     NCMTBLNI     I     OPT. PART BODY ENTRY INT. SEC. LEN.
+!     SELF-DEF.
 
 !               NCMDEV2      I     DATUM EVENTS (PART 2) WORD POS.
 
@@ -256,94 +172,23 @@ INTEGER(KIND=JPIM) :: NCMRBOE           ! ROBODY pk9real:mf_stddev@update
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
-!               NCMTELID     I     TEMP LEVEL ID.
 !               NCMTETII     R     TEMP TIME INCREMENT
 !               NCMTELTI     R     TEMP LATITUDE INCREMENT
 !               NCMTELNI     R     TEMP LONGITUDE INCREMENT
-
-!     PILOT:
-
-!     WORD NO./ VARIABLE / TYPE /                MEANING               /
-!     --------  --------   ----                  -------
-!               NCMPILID     I     PILOT LEVEL ID.
-!               NCMPITII     R     PILOT TIME INCREMENT
-!               NCMPILTI     R     PILOT LATITUDE INCREMENT
-!               NCMPILNI     R     PILOT LONGITUDE INCREMENT
 
 !     SATEM (TOVS RADIANCE):
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
 !               NCMTORB      R     RADIANCE BIAS CORRECTION
-!               NCM1DVC      R     1D VAR RADIANCE COST 
-!               NCMTORDE     R     RADIANCE DEPARTURE
 
-!     SATEM (ATOVS; LEVEL 1C/GEOS RADIANCE):
-
-!     WORD NO./ VARIABLE / TYPE /                MEANING               /
-!     --------  --------   ----                  -------
-!               NCMTORBA     R     RADIANCE BIAS CORRECTION
-!               NCM1DVCA     R     1D VAR RADIANCE COST 
-!               NCMTORDEA    R     RADIANCE DEPARTURE
-
-!     SATEM (SSMI/TRMM):
-
-!     WORD NO./ VARIABLE / TYPE /                MEANING               /
-!     --------  --------   ----                  -------
-!               NCMSSRB      R     RADIANCE BIAS CORRECTION
-!               NCMS1DVC     R     1D VAR RADIANCE COST 
-!               NCMSSRDE     R     RADIANCE DEPARTURE
-!               NCMSSCCF     R     CHANNEL CENTRE FREQUENCY
-!               NCMSSCBW     R     CHANNEL BAND WIDTH
-!               NCMSSANP     R     ANTENNA POLARISATION
-
-!     SATEM (RETRIEVED OZONE LAYERS):
-
-!     WORD NO./ VARIABLE / TYPE /                MEANING               /
-!     --------  --------   ----                  -------
-!               NCMRO3HEI    R     (TANGENT) HEIGHT
-
-!     SCATT.:
-
-!     WORD NO./ VARIABLE / TYPE /                MEANING               /
-!     --------  --------   ----                  -------
-!               NCMSCBAA     R     BEAM AZIMUTH ANGLE
-!               NCMSCBIA     R     BEAM INCIDENCE ANGLE
-!               NCMSCKP      R     Kp (INSTRUMENT NOISE)
-!               NCMSCRES     R     INVERSION RESIDUAL
-!               NCMSCDIS     R     DIRECTIONAL SKILL  
-
-INTEGER(KIND=JPIM) :: NCMTBLN(JPMXOCT,JPMXOTP)  ! LENGTH ignore:this@please
-INTEGER(KIND=JPIM) :: NCMTBLNI(JPMXOCT,JPMXOTP) ! LENGTH ignore:this@please
 INTEGER(KIND=JPIM) :: NCMDEV2            &! ROBODY DATUM_EVENT2_t:event2@body     
  & (JPMXOCT,JPMXOTP)  
 INTEGER(KIND=JPIM) :: NCMSYPC           ! ROBODY pk9int:ppcode@body
-INTEGER(KIND=JPIM) :: NCMTELID          ! ROBODY LEVEL_t:level@body
 INTEGER(KIND=JPIM) :: NCMTETII          ! OMIT_SATBODY pk9real:time_inc@tempilot_body
 INTEGER(KIND=JPIM) :: NCMTELTI          ! OMIT_SATBODY pk9real:lat_inc@tempilot_body
 INTEGER(KIND=JPIM) :: NCMTELNI          ! OMIT_SATBODY pk9real:lon_inc@tempilot_body
-INTEGER(KIND=JPIM) :: NCMPILID          ! ROBODY LEVEL_t:level@body
-INTEGER(KIND=JPIM) :: NCMPITII          ! OMIT_SATBODY pk9real:time_inc@tempilot_body
-INTEGER(KIND=JPIM) :: NCMPILTI          ! OMIT_SATBODY pk9real:lat_inc@tempilot_body
-INTEGER(KIND=JPIM) :: NCMPILNI          ! OMIT_SATBODY pk9real:lon_inc@tempilot_body
 INTEGER(KIND=JPIM) :: NCMTORB           ! ROBODY pk9real:biascorr@body
-INTEGER(KIND=JPIM) :: NCM1DVC           ! SATBODY pk9real:radcost@rtovs_body
-INTEGER(KIND=JPIM) :: NCMTORDE          ! SATBODY pk9real:depar@rtovs_body
-INTEGER(KIND=JPIM) :: NCMTORBA          ! ROBODY pk9real:biascorr@body
-INTEGER(KIND=JPIM) :: NCM1DVCA          ! OMIT_SATBODY pk9real:radcost@atovs_body
-INTEGER(KIND=JPIM) :: NCMTORDEA         ! OMIT_SATBODY pk9real:depar@atovs_body
-INTEGER(KIND=JPIM) :: NCMSSRB           ! ROBODY pk9real:biascorr@body
-INTEGER(KIND=JPIM) :: NCMS1DVC          ! SATBODY pk9real:radcost@ssmi_body
-INTEGER(KIND=JPIM) :: NCMSSRDE          ! SATBODY pk9real:depar@ssmi_body
-INTEGER(KIND=JPIM) :: NCMSSCCF          ! SATBODY pk9real:frequency@ssmi_body
-INTEGER(KIND=JPIM) :: NCMSSCBW          ! SATBODY pk9real:bandwidth@ssmi_body
-INTEGER(KIND=JPIM) :: NCMSSANP          ! SATBODY pk9real:polarisation@ssmi_body
-INTEGER(KIND=JPIM) :: NCMSCBAA          ! SATBODY pk9real:azimuth@scatt_body
-INTEGER(KIND=JPIM) :: NCMSCBIA          ! SATBODY pk9real:incidence@scatt_body
-INTEGER(KIND=JPIM) :: NCMSCKP           ! SATBODY pk9real:Kp@scatt_body
-INTEGER(KIND=JPIM) :: NCMSCRES          ! SATBODY pk9real:invresid@scatt_body
-INTEGER(KIND=JPIM) :: NCMSCDIS          ! SATBODY pk9real:dirskill@scatt_body
-INTEGER(KIND=JPIM) :: NCMRO3HEI         ! ROBODY  pk9real:aux1@body
 
 !-----------------------------------------------------------------------
 

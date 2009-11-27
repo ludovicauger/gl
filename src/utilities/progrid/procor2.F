@@ -78,6 +78,7 @@
 !       13/02/2008 rajout nouvelle cape et niveau d equilibre (surf)
 !       13/06/2008 rajout champ image satellitaire simulees
 !        1/09/2008 rajout niveaux hauteurs 
+!        1/10/2009 changement num grib pour la CAPE SURFCAPE.MOD.XFU(154)
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -317,8 +318,9 @@
                  KSEC1(6)=73
                  KFCC=8
 	  ELSEIF(CDSUFF.EQ.'CAPE.MOD.XFU') THEN
-!		Energie potentielle instantane convective
-                 KSEC1(6)=160
+!		Energie potentielle instantane convective anciennement 160--> 154
+                KSEC1(1)=159
+                KSEC1(6)=154
                  KFCC=16
           ELSEIF(CDSUFF.EQ.'CAPE.POS.F00') THEN
 !           Energie potentielle instantane convective Aladin trihoraire et AROME

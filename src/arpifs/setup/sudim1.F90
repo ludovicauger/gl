@@ -250,6 +250,9 @@ SUBROUTINE SUDIM1
 !      Y.Tremolet    27-Jan-2009 Model error for stratosphere
 !   30-Jun-2008 J. Masek   New SLHD interpolators.
 !      Modified by K Yessad : 15-Sep-08 Prune conf 951.
+!      K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
+!      15-Oct-2009 Y. Bouteloup : add radiative cloud water and ice (YIRAD and YLRAD)
+!      Modified by A. Alias : 15-Oct-09 new keys in MCC : LCURR , LGELATO
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -277,10 +280,10 @@ USE YOMDPHY  , ONLY : NVXP     ,NVXP2    ,NCXP     ,NCSI     ,NCOM      ,&
  & NTOZ3D   ,NTSSG    ,NTVG     ,NLOA     ,NLOE     ,NVEXTRDYN,LTPROF   ,&
  & LDIRCLSMOD
 USE YOMGEMS  , ONLY : NCO2
-USE YOMVAR   , ONLY : LJC      ,LJCNMI   ,LJCNMTL  ,LMODERR  ,NUPTRA  ,LREPRO4DVAR
+USE YOMVAR   , ONLY : LJC      ,LJCNMI   ,LJCNMTL  ,LMODERR  ,LREPRO4DVAR
 USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
  & LMCCEC   ,LMCCIEC  ,LMCCICEIC,LMCC12   ,LMCC19   ,LN923    ,NOACOMM  ,&
- & LMCC05   ,NFRCPL
+ & LMCC05   ,NFRCPL   ,LCURR   ,LGELATO
 USE YOMPHY   , ONLY : LMPHYS   ,LGWDC    ,LNEBCO   ,LNEBN    ,LOZONE   ,&
  & LSOLV
 USE YOMPHYDS , ONLY : JPVXP    ,JPCXP
@@ -301,7 +304,9 @@ USE YOM_YGFL , ONLY : YQ_NL    ,YI_NL    ,YL_NL    ,YS_NL    ,YR_NL    , &
  & YSPF_NL  , YSRC_NL,YCVGQ_NL ,YAERO_NL ,YGHG_NL  ,YGRG_NL  ,YTRAC_NL , &
  & YSDSAT_NL, YCVV_NL,YFORC_NL ,YQVA_NL  ,YEZDIAG_NL, YUOM_NL  ,YUAL_NL, &
  & YDOM_NL  , YDAL_NL,YUEN_NL  ,YUNEBH_NL,YERA40_NL ,NGFL_EXT  ,YNOGW_NL, NACTAERO,&
+ & YIRAD_NL    ,YLRAD_NL    , &
  & NAERO    , NGHG   ,NGRG     ,NTRAC    ,NGFL_FORC ,NGFL_EZDIAG,NERA40, &
+ & YRKTH_NL ,YRKTQV_NL,YRKTQC_NL, &
  & LAEROSFC ,LAERODIU,LFIRE    ,LSF6SFC, LGRGSFC, LCO2SFC, YGRGTEND_NL , &
  & LCH4, YLRCH4_NL, YCH4S_NL, LTRCMFIX, NGRG_ASSIM, NGRG_CPLO4 , &
  & NSLDIA, NSLDIAGP, YSLDIA_NL, YAEROUT_NL, YUVP_NL, NAEROUT, NUVP, LAEROUT, LUVPOUT
@@ -315,7 +320,6 @@ USE YOMGRB, ONLY : NGRBGRG, NGRBGRGSFC, NGRBTCGRG, NGRBTRAC, NGRBTRACSFC, NGRBTC
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: IUNDGLG
 INTEGER(KIND=JPIM),SAVE :: IPROM2
 INTEGER(KIND=JPIM) :: INS_ZON
 INTEGER(KIND=JPIM) :: IPROMA
@@ -323,7 +327,7 @@ INTEGER(KIND=JPIM) :: JGFL
 
 LOGICAL :: LLCON, LLNMI
  
-REAL(KIND=JPRB) :: ZDGL,ZDLON,ZEPS,ZNCS,ZSEUIL
+REAL(KIND=JPRB) :: ZEPS,ZSEUIL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -344,7 +348,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suctrl_gflattr.intfb.h"
 #include "sudefo_gflattr.intfb.h"
 #include "sudimo.intfb.h"
-#include "suncmax.intfb.h"
 #include "aroini_nsv0.h"
 
 !     ------------------------------------------------------------------
@@ -515,9 +518,6 @@ IF (LECMWF) THEN
     NCSNEC=1
     NTILES=8
     NCOM=35 !KPP
-  ELSEIF ((NCONF == 911).OR.(NCONF == 912)) THEN
-    NFLEVG = 1
-    NUFLEV = 1
   ENDIF
   IF ((NCONF == 1.OR.NCONF == 302).AND.LEO3CH) THEN
     NTOZ3D=0
@@ -544,42 +544,6 @@ ELSE
     ELSEIF (NCONF == 701) THEN
       NCMAX = NUSMAX
       NUCMAX = NUSMAX
-    ELSEIF ((NCONF == 911).OR.(NCONF == 912)) THEN
-      ! * compute RSTRET:
-      IF (NCONF == 911) THEN
-        RSTRET=USTRET
-      ENDIF
-      ! * compute NSMIN:
-      NSMIN = NUSMAX
-      ! * compute NSMAX:
-      IF (NCONF == 911) THEN
-        ! * Call SUNCMAX to compute NUCMAX (NUCMAX is unknown in this case!!).
-        CALL SUNCMAX(NSMIN,USTRET,ZSEUIL,NUCMAX)
-        NSMAX=NUCMAX
-      ELSEIF ((NCONF == 912).AND.(USTRET == 1.0_JPRB)) THEN
-        ! * No dilatation matrix has been made in this case, and NSMAX=NSMIN.
-        NSMAX=NSMIN
-      ELSEIF ((NCONF == 912).AND.(USTRET > 1.0_JPRB)) THEN
-        ! * A dilatation matrix file has been previously made, which provides
-        !   NUCMAX.
-        NSMAX=NUCMAX
-      ENDIF
-        ! * compute NDGLG; for a given couple (NSMIN,NSMAX), the same value of
-        !   NDGLG is used for dilatation matrices and rotation matrices.
-        !   Save NDGLG in IUNDGLG.
-      IF (USTRET > 1.0_JPRB) THEN
-        ZNCS=3._JPRB
-      ELSE
-        ZNCS=1._JPRB
-      ENDIF
-      ZDLON=3._JPRB*REAL(NSMAX,JPRB)+ZNCS
-      ZDGL=0.5_JPRB*ZDLON
-      NDGLG=NINT(ZDGL)
-      NDGLG=NDGLG+MOD(NDGLG,2)
-      IUNDGLG=NDGLG
-      ! * compute NFLEVG and NUFLEV.
-      NFLEVG = 1
-      NUFLEV = 1
     ENDIF
     IF (LELAM) THEN
       NMSMAX=NUSTTYP
@@ -612,9 +576,6 @@ ELSE
     IF (LSOLV) THEN
       NVXP2=NVXP2+3
     ENDIF
-  ELSEIF (NCONF == 911.OR.NCONF == 912) THEN
-    NFLEVG = 1
-    NXMAX=1
   ENDIF
 ENDIF
 
@@ -675,14 +636,6 @@ NMTCMAX=NTCMAX
 
 !        1.2.4  Read NAMGEM, NAMDPHY and NAMMCC.
 
-IF ((NCONF == 911) .AND. (NARGS == 0)) THEN
-  ! * one needs RSTRET to compute a correct default value for (NSMAX,NDGLG)
-  !   once known NSMIN, if command line is not activated (default=1).
-  RSTRET=1._JPRB
-  CALL POSNAM(NULNAM,'NAMGEM')
-  READ(NULNAM,NAMGEM)
-ENDIF
-
 CALL POSNAM(NULNAM,'NAMDPHY')
 READ(NULNAM,NAMDPHY)
 
@@ -697,7 +650,7 @@ READ(NULNAM,NAMMCC)
 !        1.2.5  Some consistency checks and resettings for command line
 !               variables.
 
-IF ((NARGS /= 0.OR.LFPART2).AND..NOT.((NCONF == 911).OR.(NCONF == 912))) THEN
+IF (NARGS /= 0.OR.LFPART2) THEN
   IF (NSMAX /= NUSMAX) THEN
     NSMAX=NUSMAX
     WRITE(NULOUT,*) 'NSMAX   OVERWRITTEN BY COMMAND LINE'
@@ -746,104 +699,9 @@ IF ((NARGS /= 0.OR.LFPART2).AND..NOT.((NCONF == 911).OR.(NCONF == 912))) THEN
       WRITE(NULOUT,*) 'NDGUXG  OVERWRITTEN BY COMMAND LINE'
     ENDIF
   ENDIF
-ELSEIF ((NARGS /= 0).AND.(NCONF == 911)) THEN
-  IF (RSTRET /= USTRET) THEN
-    RSTRET=USTRET
-    WRITE(NULOUT,*) 'RSTRET   OVERWRITTEN BY COMMAND LINE'
-  ENDIF
-  IF (NSMIN /= NUSMAX) THEN
-    NSMIN=NUSMAX
-    WRITE(NULOUT,*) 'NSMIN   OVERWRITTEN BY COMMAND LINE'
-  ENDIF
-  IF (NSMAX /= NUCMAX) THEN
-    NSMAX=NUCMAX
-    WRITE(NULOUT,*) 'NSMAX   OVERWRITTEN BY COMMAND LINE'
-  ENDIF
-  IF (NDGLG /= IUNDGLG) THEN
-    NDGLG=IUNDGLG
-    WRITE(NULOUT,*) 'NDGLG  OVERWRITTEN BY COMMAND LINE'
-  ENDIF
-ELSEIF ((NARGS /= 0).AND.(NCONF == 912)) THEN
-  IF (NSMIN /= NUSMAX) THEN
-    NSMIN=NUSMAX
-    WRITE(NULOUT,*) 'NSMIN   OVERWRITTEN BY COMMAND LINE'
-  ENDIF
-  IF (NSMAX /= NUCMAX) THEN
-    NSMAX=NUCMAX
-    WRITE(NULOUT,*) 'NSMAX   OVERWRITTEN BY COMMAND LINE'
-  ENDIF
-  IF (NDGLG /= IUNDGLG) THEN
-    NDGLG=IUNDGLG
-    WRITE(NULOUT,*) 'NDGLG  OVERWRITTEN BY COMMAND LINE'
-  ENDIF
 ENDIF
 
 !*       1.3 MISCELLANEOUS CHECKINGS AND RESETTINGS.
-
-!        1.3.1  Check and reset dimensions for configurations 911 and 912.
-
-IF ((NARGS == 0) .AND. (NCONF == 911)) THEN
-  ! * For configuration 911, if the command line is not activated,
-  !   RSTRET and NSMIN are compulsory (if not specified the above
-  !   defined default value is taken).
-  !   For NSMAX and NDGLG:
-  !   - if a negative value is specified in the namelist for NSMAX, but not
-  !     for NDGLG, the code recomputes a "good" value of NSMAX but does not
-  !     modify NDGLG.
-  !   - if a negative value is specified in the namelist for NDGLG, but not
-  !     for NSMAX, the code recomputes a "good" value of NDGLG according to 
-  !     NSMAX, but does not modify NSMAX.
-  !   - if a negative value is specified in the namelist for NSMAX and
-  !     NDGLG, the code recomputes a "good" value of NSMAX, then a value of
-  !     NDGLG consistent with NSMAX.
-  !   - in the other cases, the (positive) default value (computed above)
-  !     or the (>=0) namelist value (if present) is taken into account,
-  !     even if the value of NDGLG is not consistent with the value of NSMAX;
-  !     if NSMAX < NSMIN, then abort.
-  IF ((NSMAX >= 0) .AND. (NSMIN > NSMAX)) THEN
-    WRITE(NULERR,*) ' SUDIM1: NSMIN HAS TO BE < OR = NSMAX for conf 911'
-    CALL ABOR1(' SUDIM1: NSMIN HAS TO BE < OR = NSMAX for conf 911')
-  ENDIF
-  IF (NSMAX < 0) THEN 
-    CALL SUNCMAX(NSMIN,RSTRET,ZSEUIL,NSMAX)
-  ENDIF 
-  IF (NDGLG < 0) THEN
-    IF (RSTRET > 1.0_JPRB) THEN
-      ZNCS=3._JPRB
-    ELSE
-      ZNCS=1._JPRB
-    ENDIF
-    ZDLON=3._JPRB*REAL(NSMAX,JPRB)+ZNCS
-    ZDGL=0.5_JPRB*ZDLON
-    NDGLG=NINT(ZDGL)
-    NDGLG=NDGLG+MOD(NDGLG,2)
-  ENDIF
-ENDIF
-
-IF ((NARGS == 0) .AND. (NCONF == 912)) THEN
-  ! * For configuration 912, if the command line is not activated:
-  !   - if NSMIN <= NSMAX nothing else to do.
-  !     if NSMIN > NSMAX, then abort.
-  !   - no negative value specified in namelist for NDGLG:
-  !     nothing else to do.
-  !   - a negative value is given in namelist for NDGLG.
-  !     NDGLG is recomputed consistently with NSMIN and NSMAX.
-  IF (NSMIN > NSMAX) THEN
-    WRITE(NULERR,*) ' SUDIM1: NSMIN HAS TO BE < OR = NSMAX for conf 912'
-    CALL ABOR1(' SUDIM1: NSMIN HAS TO BE < OR = NSMAX for conf 912')
-  ENDIF
-  IF (NDGLG < 0) THEN
-    IF (NSMIN < NSMAX) THEN
-      ZNCS=3._JPRB
-    ELSE
-      ZNCS=1._JPRB
-    ENDIF
-    ZDLON=3._JPRB*REAL(NSMAX,JPRB)+ZNCS
-    ZDGL=0.5_JPRB*ZDLON
-    NDGLG=NINT(ZDGL)
-    NDGLG=NDGLG+MOD(NDGLG,2)
-  ENDIF
-ENDIF
 
 !        1.3.2  Model error setup, and reading of namelist NAMMODERR.
 
@@ -984,22 +842,6 @@ ELSEIF(ANY(SPREAD(NCONF,1,6) == (/201,202,421,422,521,522/))) THEN
   LVOR=.TRUE.
   LADER=.TRUE.
   LUVDER=.NOT.LSLAG
-ELSEIF(ANY(SPREAD(NCONF,1,2) == (/911,912/))) THEN
-  NFLEVG=1
-  NRLEVX=1
-  NDLON =1
-  NCMAX=NSMAX
-  NTMAX=NSMAX
-  LSPT = .FALSE.
-  NFC2D =0
-  NVCLIS=0
-  NTSSG=0
-  NTOZ1D=0
-  NTOZ2D=0
-  NTOZ3D=0
-  LVOR=.FALSE.
-  LADER=.FALSE.
-  LUVDER=.FALSE.
 ELSEIF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
   LSPT = .FALSE.
   NFC2D =0

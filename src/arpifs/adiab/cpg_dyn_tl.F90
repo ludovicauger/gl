@@ -10,7 +10,7 @@ SUBROUTINE CPG_DYN_TL( &
  & PSLHDA,PSLHDD0, &
  & PGM,PRCORI,PGOMVRL,PGOMVRM,PRATATX,PRATATH, &
  & POROG,POROGL,POROGM, &
- & PRE0,PDELP0,PRDELP0, &
+ & PRE0,PRDELP0, &
  & PHI0,PHIF0,PCP0,PR0, &
  & PKAP0,PEVEL0,PVVEL0,PSDVBC0,PKENE0, &
  & PSGRTL,PSGRTM, &
@@ -19,15 +19,13 @@ SUBROUTINE CPG_DYN_TL( &
  & PGMV,PGMVS,&
  & PB1,PB2,PGMVT1,PGMVT1S,PGFLT1, &
  ! --- TRAJECTORY-INPUT -----------------------------------------------
- & PRE5,PDELP5,PRDELP5, &
+ & PRE5,PRDELP5, &
  & PHI5,PHIF5, &
  & PCP5,PR5,PKAP5, &
  & PEVEL5,PVVEL5,PSDVBC5, &
  & PSGRT5L,PSGRT5M, &
  & PSD_VF5,&
- & PUT95,PVT95, &
  ! --- TRAJECTORY-INOUT -----------------------------------------------
- & PEDOTT95,PUNLT95,PVNLT95,PTNLT95,PSPNLT95, &
  & PB15,PGMV5,PGMV5S,PGFL5)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -35,7 +33,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDIM   , ONLY : NFLSA    ,NFLEVG   ,NPROMA
 USE YOMDIMT  , ONLY : NPROMT
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LPC_OLD  ,LPC_FULL 
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LPC_FULL 
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYNA  , ONLY : LSLHD    ,LSLHD_STATIC
 USE YOMDYN   , ONLY : NCURRENT_ITER  
@@ -95,7 +93,6 @@ USE TRAJ_SEMILAG_MOD, ONLY : GET_TRAJ_SLAG
 !        POROGL    : zonal component of "rssavnabla(surf orography)"
 !        POROGM    : meridian component of "rssavnabla(surf orography)"
 !        PRE0      : hydrostatic pressure "prehyd" at half levels at time t.
-!        PDELP0    ! hydrostatic pressure depth of layers at t.
 !        PRDELP0   : 1/(hydrostatic pressure depth of layers) at t.
 !        PHI0      : geopotential height "gz" at t at half levels.
 !        PHIF0     : geopotential height "gz" at t at full levels.
@@ -126,7 +123,7 @@ USE TRAJ_SEMILAG_MOD, ONLY : GET_TRAJ_SLAG
 
 !     TRAJECTORY (INPUT):
 !     -------------------
-!       PRE5,PDELP5,PRDELP5,
+!       PRE5,PRDELP5,
 !       PHI5,PHIF5,
 !       PCP5,PR5,PKAP5,
 !       PEVEL5,PVVEL5,PSDVBC5,
@@ -136,11 +133,6 @@ USE TRAJ_SEMILAG_MOD, ONLY : GET_TRAJ_SLAG
 
 !     TRAJECTORY (INOUT):
 !     -------------------
-!       PEDOTT95  : etadot at t-dt (trajectory).
-!       PUNLT95   : nonlinear term in U-equn at t-dt (trajectory).
-!       PVNLT95   : nonlinear term in V-equn at t-dt (trajectory).
-!       PTNLT95   : nonlinear term in T-equn at t-dt (trajectory).
-!       PSPNLT95  : nonlinear term in continuity equn at t-dt (trajectory).
 !       PB15      : Semi-Lagrangian buffer 15 (cf. PB1 but for trajectory).
 !       PGMV5     : GMV variables at t-dt and t (trajectory).
 !       PGMV5S    : GMVS variables at t-dt and t (trajectory).
@@ -173,6 +165,8 @@ USE TRAJ_SEMILAG_MOD, ONLY : GET_TRAJ_SLAG
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2008): remove dummy CDLOCK and some useless dummy arg
 !   F. Vana  13-Jan-2009: TL/AD of SLHD
+!   K. Yessad (Aug 2009): remove NTRSLTYPE/=2 cases
+!   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -196,7 +190,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)       :: POROG(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: POROGL(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: POROGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PRE0(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PDELP0(NPROMA,0:NFLEVG+1)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PRDELP0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PHI0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PHIF0(NPROMA,NFLEVG)
@@ -218,7 +211,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMVT1S(NPROMA,YT1%NDIMS)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PRE5(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PDELP5(NPROMA,0:NFLEVG+1)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PRDELP5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PHI5(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PHIF5(NPROMA,NFLEVG)
@@ -231,13 +223,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)       :: PSDVBC5(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PSGRT5L(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PSGRT5M(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PSD_VF5(NPROMA,YSD_VFD%NDIM5)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PUT95(NPROMT,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PVT95(NPROMT,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PEDOTT95(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PUNLT95(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PVNLT95(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PTNLT95(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PSPNLT95(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PB15(NPROMA,NFLDSLB15)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMV5S(NPROMA,YT5%NDIMS)
@@ -250,7 +235,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "cpeuldyntl.intfb.h"
 #include "lacdyntl.intfb.h"
 #include "vdiflcztl.intfb.h"
@@ -258,15 +242,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPG_DYN_TL',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!*       1.    NHS iteration: corrective step for LPC_OLD.
-!              -------------------------------------------
-
-IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
-  CALL ABOR1('CPG_DYN_TL 1: LPC_OLD not coded')
-ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -281,15 +256,13 @@ IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
 
   CALL LACDYNTL(CDCONF,KST,KEND,PDT,&
    & PSLHDA,PSLHDD0,&
-   & PUT95,PVT95,&
    & PGFL,&
-   & PRE0,PKAP0,PDELP0,PRDELP0,PEVEL0,PVVEL0,PSGRTL,PSGRTM,&
+   & PRE0,PKAP0,PRDELP0,PEVEL0,PVVEL0,PSDVBC0,PSGRTL,PSGRTM,&
    & PGFL5,&
-   & PRE5,PKAP5,PDELP5,PRDELP5,PEVEL5,PVVEL5,PSGRT5L,PSGRT5M,&
+   & PRE5,PKAP5,PRDELP5,PEVEL5,PVVEL5,PSDVBC5,PSGRT5L,PSGRT5M,&
    & PGM,PRCORI,PGOMVRL,PGOMVRM,&
    & POROG,POROGL,POROGM,&
    & PGMV(1,1,1),PGMVS(1,1),PB1(1,1),PB2(1,1),PGMVT1(1,1,1),PGMVT1S(1,1),&
-   & PEDOTT95,PUNLT95,PVNLT95,PTNLT95,PSPNLT95,&
    & PGMV5(1,1,1),PGMV5S(1,1),PB15(1,1))  
 
 !*       2.2   simplified physics.
@@ -346,7 +319,6 @@ IF (&
 !*       3.2   Simple physics.
 
   IF ((.NOT.LDLADNMI).AND.((.NOT.LMPHYS).OR.LEPHYS).AND.LSPHLC) THEN
-! IF ((.NOT.LDLADNMI).AND.(.NOT.(LMPHYS.OR.LEPHYS)).AND.LSPHLC) THEN
     CALL VDIFLCZTL (KST,KEND,NPROMA,NFLEVG,&
      & PDT,&
      & PSD_VF5(1,YSD_VF%YLSM%MP5),&
@@ -386,6 +358,10 @@ IF (NTRSLTYPE == 2) THEN
     ! KAPPA becomes trivial, hence no need to save it from NL model.
     PB2(KST:KEND,MSLB2KAPPA5:MSLB2KAPPA5+NFLEVG-1)=1._JPRB
   ENDIF
+
+  ! ky: top and bottom values of PB15 are currently filled in LACDYNTL->LAVABOTL
+  ! but for ntrsltype=2 I think that it is more logical to fill them here.
+
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -1,7 +1,8 @@
 SUBROUTINE CUMCPL(KLEVCO,KSTA,KEND,KSTGLO,KTS,&
  & PSTRTU,PSTRTV,PFRTH,PFRSO,PFCLL,PFCLN,PFCS,PFEVL,PFEVN,&
  & PFPLCL,PFPLCN,PFPLSL,PFPLSN,&
- & PRUISS,PRUISP,PTSUR,PDNSHF,PALB)
+ & PRUISS,PRUISP,PTSUR,PDNSHF,PALB,&
+ & PUCLS, PVCLS)
 
 !**** *CUMCPL* - CUMUL OF COUPLED FIELDS.
 
@@ -41,6 +42,8 @@ SUBROUTINE CUMCPL(KLEVCO,KSTA,KEND,KSTGLO,KTS,&
 !       PTSUR(NPROMM)               - TEMPERATURE SURFACE              (INPUT)
 !       PDNSHF(NPROMM)              - DERIVATIVE OF NONSOLAR FLUX      (INPUT)
 !       PALB(NPROMM)                - SURFACE ALBEDO                   (INPUT)
+!       PUCLS(NPROMM)               - U-COMPONENT OF WIND AT 10 METERS (INPUT)
+!       PVCLS(NPROMM)               - V-COMPONENT OF WIND AT 10 METERS (INPUT)
 !        --------------------
 
 !     Method.
@@ -64,6 +67,7 @@ SUBROUTINE CUMCPL(KLEVCO,KSTA,KEND,KSTGLO,KTS,&
 !        Original : 00-11-29 from CUMCODM
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
+!        A.Alias    13-Oct-2009 Add fields for IPCC AR5 (E.Maisonnave)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,7 +78,8 @@ USE YOMCST   , ONLY : RTT
 USE YOMDYN   , ONLY : TSTEP
 USE YOMCPL   , ONLY : FCSTSU   ,FCSTSV    ,FCCHAS    ,&
  & FCRSOS   ,FCHUMS   ,FCRUIS    ,FCCHSS    ,&
- & FCHUML   ,FCHUMN   ,FCTSUR2   ,FCTSTS    ,FCTSFL  
+ & FCHUML   ,FCHUMN   ,FCTSUR2   ,FCTSTS    ,FCTSFL  ,& 
+ & FCWIMO   ,FCSUBL
 USE YOMPHY   , ONLY : LSOLV
 
 !     ------------------------------------------------------------------
@@ -104,6 +109,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRUISP(NPROMM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSUR(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDNSHF(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALB(NPROMM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCLS(NPROMM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCLS(NPROMM)
 
 !     ------------------------------------------------------------------
 
@@ -146,6 +153,9 @@ DO JROF=ISTA,IEND
      & *(PFRTH(JROF,KLEVCO,1)+PFCLL(JROF,1)+PFCLN(JROF,1)&
      & +PFCS(JROF,1))*TSTEP  
   ENDIF
+  FCWIMO(IBEG+JROF)=FCWIMO(IBEG+JROF)+TSTEP*SQRT(PUCLS(JROF)*PUCLS(JROF)+&
+                                             &  PVCLS(JROF)*PVCLS(JROF))
+  FCSUBL(IBEG+JROF)=FCSUBL(IBEG+JROF)+TSTEP*PFEVN(JROF,1)
 ENDDO
 
 DO JTS=1,KTS+1

@@ -1,2 +1,0 @@
-SUBROUTINE write_surfl0_ol
-END SUBROUTINE write_surfl0_ol

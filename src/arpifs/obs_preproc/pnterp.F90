@@ -1,4 +1,4 @@
-SUBROUTINE PNTERP (KLEVLIST,KLEV,PP,POS,CDPUNIT)
+SUBROUTINE PNTERP (KLEVLIST,KLEV,PLP,POSI,CDPUNIT)
 
 !**** *PNTERP*
 
@@ -11,16 +11,16 @@ SUBROUTINE PNTERP (KLEVLIST,KLEV,PP,POS,CDPUNIT)
 !       INTERFACE.
 !      ------------
 
-!         CALL PNTERP (KLEVLIST,KLEV,PP,POS,CDPUNIT)
+!         CALL PNTERP (KLEVLIST,KLEV,PLP,POSI,CDPUNIT)
 
 !        INPUT
 !         KLEVLIST   - TABLE OF STANDARD PRESSURE OR HEIGHT LEVELS
 !         KLEV       - DIMENSION OF KLEVLIST
-!         PP         - PRESSURE LEVEL
+!         PLP         - PRESSURE LEVEL
 !         CDPUNIT    - PRESSURE UNIT
 
 !        OUTPUT
-!         POS        - INTERPOLATED POSITION WITHIN TABLE
+!         POSI       - INTERPOLATED POSITION WITHIN TABLE
 
 !       METHOD.
 !      ---------
@@ -46,34 +46,40 @@ SUBROUTINE PNTERP (KLEVLIST,KLEV,PP,POS,CDPUNIT)
 !       MODIFICATIONS.
 !      ----------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!         NONE
+!        K.Yessad (Aug 2009): rename some variables
+!    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVLIST(KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PP 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: POS 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLP 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: POSI
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPUNIT 
+
+!    -------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: Z_EPS, ZP, ZPUNIT
 
 INTEGER(KIND=JPIM) :: ILEV(KLEV)
 LOGICAL :: LLDOWN
 DATA Z_EPS/0.000001_JPRB/
 
-INTEGER(KIND=JPIM) :: JLEV, JPOS
+INTEGER(KIND=JPIM) :: JLEV, JJPOS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!    -------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PNTERP',0,ZHOOK_HANDLE)
 !    -------------------------------------------------------------------
 
 !                       1.  SETUP
 !                           -----
 
-IF (LHOOK) CALL DR_HOOK('PNTERP',0,ZHOOK_HANDLE)
 100 CONTINUE
 
 !         1.0   PRESSURE unit
@@ -88,7 +94,7 @@ IF(KLEVLIST(1) > KLEVLIST(KLEV)) LLDOWN=.TRUE.
 
 !         1.1.1 PRESSURE LEVELS
 
-ZP      = PP          / ZPUNIT
+ZP      = PLP          / ZPUNIT
 ILEV(:) = KLEVLIST(:) / ZPUNIT
 
 
@@ -100,20 +106,20 @@ ILEV(:) = KLEVLIST(:) / ZPUNIT
 200 CONTINUE
 IF(LLDOWN) THEN
   IF(ZP >= REAL(ILEV(1))) THEN
-    POS=1.0_JPRB+Z_EPS
+    POSI=1.0_JPRB+Z_EPS
     GO TO 400
   ENDIF
   IF(ZP <= REAL(ILEV(KLEV))) THEN
-    POS=REAL(KLEV)-Z_EPS
+    POSI=REAL(KLEV)-Z_EPS
     GO TO 400
   ENDIF
 ELSE
   IF(ZP <= REAL(ILEV(1))) THEN
-    POS=1.0_JPRB+Z_EPS
+    POSI=1.0_JPRB+Z_EPS
     GO TO 400
   ENDIF
   IF(ZP >= REAL(ILEV(KLEV))) THEN
-    POS=REAL(KLEV)-Z_EPS
+    POSI=REAL(KLEV)-Z_EPS
     GO TO 400
   ENDIF
 ENDIF
@@ -130,12 +136,12 @@ ENDIF
 DO JLEV=1,KLEV-1
   IF(LLDOWN) THEN
     IF(ZP <= REAL(ILEV(JLEV)).AND.ZP >= REAL(ILEV(JLEV+1)))THEN
-      JPOS=JLEV
+      JJPOS=JLEV
       GO TO 324
     ENDIF
   ELSE
     IF(ZP >= REAL(ILEV(JLEV)).AND.ZP <= REAL(ILEV(JLEV+1)))THEN
-      JPOS=JLEV
+      JJPOS=JLEV
       GO TO 324
     ENDIF
   ENDIF
@@ -145,13 +151,13 @@ ENDDO
 !           3.3   INTERPOLATE
 
 IF(LLDOWN) THEN
-  POS=REAL(JPOS)+&
-   & (LOG(REAL(ILEV(JPOS)))-LOG(ZP))/&
-   & (LOG(REAL(ILEV(JPOS)))-LOG(REAL(ILEV(JPOS+1))))  
+  POSI=REAL(JJPOS)+&
+   & (LOG(REAL(ILEV(JJPOS)))-LOG(ZP))/&
+   & (LOG(REAL(ILEV(JJPOS)))-LOG(REAL(ILEV(JJPOS+1))))  
 ELSE
-  POS=REAL(JPOS)+&
-   & (REAL(ILEV(JPOS))-ZP)/&
-   & (REAL(ILEV(JPOS))-REAL(ILEV(JPOS+1)))  
+  POSI=REAL(JJPOS)+&
+   & (REAL(ILEV(JJPOS))-ZP)/&
+   & (REAL(ILEV(JJPOS))-REAL(ILEV(JJPOS+1)))  
 ENDIF
 
 !    ------------------------------------------------------------------
@@ -160,5 +166,6 @@ ENDIF
 !                        ----
 
 400 CONTINUE
+!    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PNTERP',1,ZHOOK_HANDLE)
 END SUBROUTINE PNTERP

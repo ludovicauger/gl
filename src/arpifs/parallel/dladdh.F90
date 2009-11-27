@@ -50,15 +50,25 @@ USE YOMMDDH  , ONLY : NDHKD
 USE YOMPADDH , ONLY : NGLALIST
 USE MPL_MODULE
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KLALIST(NDHKD+1) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN) :: KLALIST(NDHKD+1)
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: I, IBFLEN, IMSGLEN, ITAG1, JROC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DLADDH',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IBFLEN=NDHKD+1
 
 ITAG1=MTAGDDH2
@@ -101,6 +111,7 @@ ELSE
   ENDIF
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DLADDH',1,ZHOOK_HANDLE)
 END SUBROUTINE DLADDH
 

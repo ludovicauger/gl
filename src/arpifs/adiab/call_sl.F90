@@ -128,6 +128,7 @@ USE YOMGMV   , ONLY : GMVT1,GMVT1S
 !   K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
 !   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !   M. Hortal 05-02-2009: Introduction of IGPCOMP
+!   K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -164,12 +165,10 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IL0H (:,:,:,:)     ! index for interp. grid.
 REAL(KIND=JPRB) :: ZUF (NPROMA,NFLEVG,NGPBLKS)       ! cf. PUF in LAPINEA.
 REAL(KIND=JPRB) :: ZVF (NPROMA,NFLEVG,NGPBLKS)       ! cf. PVF in LAPINEA.
 ! * weights, interpolation grid, geometry.
-REAL(KIND=JPRB) :: ZLON(NPROMA,NFLEVG,NGPBLKS)        ! cf. PLON in LAPINEB.
-REAL(KIND=JPRB) :: ZLAT(NPROMA,NFLEVG,NGPBLKS)        ! cf. PLAT in LAPINEB.
-REAL(KIND=JPRB) :: ZQX(NPROMA,NFLEVG,NGPBLKS)        ! cf. PQX in LAPINEB.
-REAL(KIND=JPRB) :: ZQY(NPROMA,NFLEVG,NGPBLKS)        ! cf. PQY in LAPINEB.
-REAL(KIND=JPRB) :: ZR(NPROMA,NFLEVG)                 ! cf. PR in LAPINEB.
-REAL(KIND=JPRB) :: ZS(NPROMA,NFLEVG)                 ! cf. PS in LAPINEB.
+REAL(KIND=JPRB) :: ZLON(NPROMA,NFLEVG,NGPBLKS)       ! cf. PLON in LAPINEB.
+REAL(KIND=JPRB) :: ZLAT(NPROMA,NFLEVG,NGPBLKS)       ! cf. PLAT in LAPINEB.
+REAL(KIND=JPRB) :: ZQX(NPROMA,NFLEVG,NGPBLKS)        ! cf. PQX in LAPINEA.
+REAL(KIND=JPRB) :: ZQY(NPROMA,NFLEVG,NGPBLKS)        ! cf. PQY in LAPINEA.
 REAL(KIND=JPRB) :: ZVDERW(NPROMA,NFLEVG,2,2,NGPBLKS) ! cf. PVDERW in LAPINEB.
 REAL(KIND=JPRB) :: ZHVW(NPROMA,NFLEVG,4,NGPBLKS)     ! cf. PHVW in LAPINEB.
 
@@ -365,7 +364,7 @@ ENDIF
 
 
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
-!$OMP&PRIVATE(JSTGLO,IST,IEND,IBL,IOFF,ZR,ZS)
+!$OMP&PRIVATE(JSTGLO,IST,IEND,IBL,IOFF)
   DO JSTGLO=1,IGPCOMP,NPROMA
     IST=1
     IEND=MIN(NPROMA,IGPCOMP-JSTGLO+1)
@@ -383,7 +382,7 @@ ENDIF
      & KVSEPC(IBL),KVSEPL(IBL),&
      ! --- OUTPUT -------------------------------------------------------------
      & ZLON(1,1,IBL),ZLAT(1,1,IBL),&
-     & ZQX(1,1,IBL),ZQY(1,1,IBL),ZR,ZS,&
+     & ZQX(1,1,IBL),ZQY(1,1,IBL),&
      & ZUF(1,1,IBL),ZVF(1,1,IBL),&
      & IL0(1,1,0,IBL),ILH0(1,1,0,IBL),&
      & ZDLO(1,1,0,IBL),ZCLO(1,1,1,1,IBL),ZCLOSLD(1,1,1,1,IBL),&

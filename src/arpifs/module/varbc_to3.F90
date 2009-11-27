@@ -18,7 +18,6 @@ MODULE varbc_to3
 USE parkind1  , ONLY : JPIM, JPRB
 USE yomhook   , ONLY : LHOOK, DR_HOOK
 USE yomlun    , ONLY : NULOUT, NULNAM
-USE yomcoctp  , ONLY : NSTRO3
 USE yomtvrad  , ONLY : SATREO3GRP_TABLE, NSATREO3GRP
 USE varbc_pred, ONLY : NPREDCS_TO3
 USE yomdb
@@ -591,8 +590,6 @@ DO is = 1, size(yconfig) ! For each sensor, ..
   DO j = 1, NROWS_ROBSU ! .. find all distinct bufrid's
     IF (ROBSU(j,MDBSSIA            )/=isensor) CYCLE
     
-!! The "IF ... CYCLE" below is redundant as GETSATID_REO3 extracts only data "WHERE codetype=$reo3" (i.e. 206)   
-!    IF (ROBSU(j,MDB_CODETYPE_AT_HDR)/= NSTRO3) CYCLE
     IF (ROBSU(j,MDB_SATID_AT_SAT) == ibufrid .AND. ROBSU(j,MDBRO3PT) == iprod_type) CYCLE ! duplicate
     IF (ROBSU(j,MDBRO3PT) /= ipt ) CYCLE   ! avoid data type no longer available in ODB 
     ibufrid = ROBSU(j,MDB_SATID_AT_SAT)

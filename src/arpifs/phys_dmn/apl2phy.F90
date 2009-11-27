@@ -58,9 +58,7 @@ SUBROUTINE APL2PHY ( KIDIA , KFDIA  , KLON   ,&
  & P1FEVI  ,P1FEVL  ,P1FEVN  ,P1FEVV  ,P1FTR   ,P1FLWSP ,P1FONTE ,&
  & P1FGEL  ,&
  & P1FGELS ,P1VEG   ,&
- & P1RUISL ,P1RUISP ,P1RUISS ,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & P1RUISL ,P1RUISP ,P1RUISS)
 
 !**** *APL2PHY *
 
@@ -551,7 +549,7 @@ SUBROUTINE APL2PHY ( KIDIA , KFDIA  , KLON   ,&
 !     31-03-2000: Appel a APLPAR pour sortir la CAPE (E. Bazile)
 !     13-06-2000: hauteur de la cls & rafales (R. El khatib)
 !     2004-07-06 K. Yessad: use GFL ozone instead of obsolete pas. scalar one.
-
+!     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 ! -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -820,7 +818,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P1VEG(NPROMB)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P1RUISL(NPROMB) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P1RUISP(NPROMB) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P1RUISS(NPROMB) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 ! -----------------------------------------------------------------------------
 
@@ -1006,11 +1003,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! -----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('APL2PHY',0,ZHOOK_HANDLE)
-
-! -----------------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-IF(CDLOCK /= 'APL2PHY ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 ! -----------------------------------------------------------------------------
 

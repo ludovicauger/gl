@@ -79,6 +79,8 @@ USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST,  &
  & CLOSE_IOREQUEST
 USE MPL_MODULE, ONLY : MPL_BROADCAST,MPL_ALLGATHERV
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IDATEF(11), ILMO(12)
@@ -97,7 +99,7 @@ CHARACTER (LEN =16), PARAMETER :: CDSUFF='PRESSION        '
 
 REAL(KIND=JPRB) :: ZGEMU(JPMXGL), ZVALH(0:JPMXLE), ZVBH (0:JPMXLE)
 
-INTEGER(KIND=JPIM) :: IABORT, IDGNH, IIAUX, ILEN, ILEN1, &
+INTEGER(KIND=JPIM) :: IABORT, IDGNH, ILEN, ILEN1, &
  & ILEN2, ILEN4, ILENR2, ILEVMN, ILEVMX, INBARI, INC, IOPTVAL, IREP, &
  & ISDAY, ISHOUR, ISSSS, ITAG, IUDATE, IUDGL, IUDLON, IUFLEV, &
  & IUNTIN, IUQUAD, IUSMAX, IUSSSS, IUSTTYP, JGL, JLEV,ISTEP  ,&
@@ -117,11 +119,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "chien.intfb.h"
 #include "echien.intfb.h"
 #include "mod_ini.intfb.h"
 #include "updcal.intfb.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUARG',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !   c: configuration (default=1)
 !   v: version of model (no default)
@@ -136,7 +144,6 @@ TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 !*       1.    DEFAULT VALUES FOR PARAMETERS ARE IN DATA
 !              -----------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUARG',0,ZHOOK_HANDLE)
 LLARGBROADCAST=.FALSE.
 ZEPS=EPSILON(1.0_JPRB)*10000._JPRB
 ISHOUR=3600
@@ -352,8 +359,8 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
           NUMEN(JGL) =IUMEN(JGL)
         ENDDO
       ELSE
-        CALL ECHIEN(CLLEC,IIAUX,NUSTTYP,LLMAP,NUSMAX,NUDGL,&
-         & NUDLON,IULIM,IUMEN,UGEMU,NUFLEV,ZPREF,UVALH,UVBH,&
+        CALL ECHIEN(CLLEC,NUSTTYP,LLMAP,NUSMAX,NUDGL,&
+         & NUDLON,IULIM,UGEMU,NUFLEV,ZPREF,UVALH,UVBH,&
          & 1,ZEPS,NULOUT)  
         UMUCEN=1._JPRB
         ULOCEN=0._JPRB
@@ -669,5 +676,7 @@ IF(NARGS > 0 .OR. NFPCT0==0) THEN
      & UGEMU(7), UGEMU(8)  
   ENDIF
 ENDIF
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUARG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUARG

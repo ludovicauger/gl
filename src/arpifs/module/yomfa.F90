@@ -43,6 +43,8 @@ TYPE(FAD) :: YFAVD   ! Vertical divergence (NH)
 TYPE(FAD) :: YFAQ    ! Specific humidity
 TYPE(FAD) :: YFAL    ! Liquid water
 TYPE(FAD) :: YFAI    ! Ice
+TYPE(FAD) :: YFALRAD ! Radiative Liquid water
+TYPE(FAD) :: YFAIRAD ! Radiative Ice
 TYPE(FAD) :: YFAS    ! Snow
 TYPE(FAD) :: YFAR    ! Rain
 TYPE(FAD) :: YFAG    ! Graupels
@@ -55,6 +57,9 @@ TYPE(FAD) :: YFASPF  ! Stratiform precipitation flux
 TYPE(FAD) :: YFACVGQ ! CVGQ for French physics
 TYPE(FAD) :: YFASDSAT ! Standard deviation of the Saturation Depression
 TYPE(FAD) :: YFACVV  ! Convective Vertical Velocity
+TYPE(FAD) :: YFARKTH ! Rasch-Kristjansson - tendency of enthalpy
+TYPE(FAD) :: YFARKTQV ! Rasch-Kristjansson - tendency of water vapour
+TYPE(FAD) :: YFARKTQC ! Rasch-Kristjansson - tendency of condensed water&ice
 
 ! Pronostic convection variables
 TYPE(FAD) :: YFAUOM  ! Updraught vertic velocity

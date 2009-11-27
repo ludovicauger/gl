@@ -17,6 +17,7 @@ SUBROUTINE CACSTS(KPROMA,KNBPT,KTASK,PT2INC,PH2INC,&
 !****      Mod : E. Bazile 01/2007 : Parametre pour la correction PSNS et WPI
 !        M.Hamrud      01-Jul-2006  Revised surface fields
 !        A.Trojakova   27-Jun-2007 bugfixing ZV10M (surface pointers)
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !****---------------------------------------------------------------------------
 !**  BUT : INITIALISE LES CHAMPS DE SURFACE PROGNOSTIQUES
 !**  ---
@@ -90,6 +91,7 @@ USE SURFACE_FIELDS_MIX, ONLY : YSP_SGD, YSP_SG,YSP_RRD, YSP_RR,YSD_VVD, YSD_VV,&
  & YSD_VFD, YSD_VF, YSP_CID, YSP_CI, YSP_X2D, YSP_X2, YSP_SBD, YSP_SB,&
  & YSD_VXD, YSD_VX
 
+!--------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -109,6 +111,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VX(KPROMA,YSD_VXD%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAT(KNBPT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KNBPT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KNBPT)
+
+!--------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZITS(KNBPT), ZITP(KNBPT), ZIWS(KNBPT), ZIWP(KNBPT)
 REAL(KIND=JPRB) :: ZIVEG(KPROMA), ZWFC(KPROMA), ZWWILT(KPROMA)
 REAL(KIND=JPRB) :: ZWSMX(KPROMA), ZWPMX(KPROMA), ZWPI(KPROMA), ZWSAT(KPROMA)
@@ -127,11 +132,17 @@ REAL(KIND=JPRB) :: ZCLIM, ZCLIMCA, ZCOEF, ZCWPH, ZCWPT, ZCWSH,&
  & ZWSR, ZZH, ZZT, ZDACW, ZMU0, ZPDM, ZPDV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!--------------------------------------------------------------------
+
 #include "acsolw.intfb.h"
 #include "cacdgu.intfb.h"
 #include "tsl.intfb.h"
 
 #include "fctveg.h"
+
+!--------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CACSTS',0,ZHOOK_HANDLE)
+!--------------------------------------------------------------------
 
 !**-----------------------------------------------------------------------
 !**  - 1 - Initialisations, diagnostics.
@@ -139,7 +150,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*   1.1  Constantes
 
-IF (LHOOK) CALL DR_HOOK('CACSTS',0,ZHOOK_HANDLE)
 ZEPS   = 1.E-13_JPRB
 ZEPW   = 1.E-3_JPRB
 ZECHGU = REAL(NECHGU,JPRB) * 3600._JPRB
@@ -160,7 +170,7 @@ IF ( LSOLV ) THEN
   LLDHMT = .FALSE.
   CALL ACSOLW (1,KNBPT,KPROMA,PSD_VV(1,YSD_VV%YARG%MP),PSD_VV(1,YSD_VV%YD2%MP), &
    & PSD_VF(1,YSD_VF%YLSM%MP),ZIVEG,PSD_VV(1,YSD_VV%YSAB%MP),LLDHMT, &
-   & ZWFC, ZWPMX, ZWSAT, ZWSMX, ZWWILT,'ACSOLW ')  
+   & ZWFC, ZWPMX, ZWSAT, ZWSMX, ZWWILT)  
 ENDIF
 
 !*   1.3  Diagnostics sur les champs du guess

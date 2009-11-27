@@ -1,15 +1,19 @@
 PROGRAM CHECK_LIMITS 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-! program for checking limits in aladin files 
+!      -----------------------------------------------------------------
+! program for checking limits in aladin files
 ! before running this program copy fnam1 onto FNAME3!
 ! On output FNAME3 will contain the checking values of FNAME1
 ! for some surface variables
+!      -----------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMRIP   , ONLY : RTIMST
 USE YOMCST   , ONLY : RDAY
+
+!      -----------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -18,7 +22,7 @@ CHARACTER (LEN = 14) ::  CL_FNAME1,CL_FNAME3
 INTEGER(KIND=JPIM) :: I_SSABN
 INTEGER(KIND=JPIM) :: inxlon,i
 INTEGER(KIND=JPIM) :: IDATEF1(11),IDATEF3(11),ILMO(12)
-INTEGER(KIND=JPIM) :: inlopa(322),inozpa(322)  
+INTEGER(KIND=JPIM) :: inlopa(322)
 INTEGER(KIND=JPIM) :: ITYPTR, ITRONC
 INTEGER(KIND=JPIM) :: INLATI, INIVER
 INTEGER(KIND=JPIM) :: ISSSS, IUSSSS, ISHOUR, ISDAY, INC, IUDATE
@@ -39,16 +43,20 @@ ALLOCATABLE :: zsur1,zsur3,Z_WSAT,ZLSM,ZIVEG,ZD2,Z_SAB,Z_VEG,Z_LAI,Z_WPMX,Z_WSMX
 LOGICAL :: llmap
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
          
+!      -----------------------------------------------------------------
 namelist/namcheck_limits/ CL_FNAME1,CL_FNAME3 
+!      -----------------------------------------------------------------
 
 #include "echien.intfb.h"
 #include "sucst.intfb.h"
 #include "updcal.intfb.h"
 
 #include "fcttim.h"
+
+!      -----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CHECK_LIMITS',0,ZHOOK_HANDLE)
 !      -----------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CHECK_LIMITS',0,ZHOOK_HANDLE)
 ISHOUR=3600
 ISDAY=3600*24
 
@@ -175,16 +183,16 @@ endif
 
 !      checking cadre
        
-call echien('CADRE LECTURE   ',11,ityptr,llmap,itronc,inlati,&
- & inxlon,inlopa,inozpa,zsinla,iniver,zref,zvalh,zvbh,1,ZPEPS,6)  
+call echien('CADRE LECTURE   ',ityptr,llmap,itronc,inlati,&
+ & inxlon,inlopa,zsinla,iniver,zref,zvalh,zvbh,1,ZPEPS,6)  
       
 I_NDGL=inlati
 I_NDLON=inxlon
            
 write(*,*) 'Pass echien CADRE LECTURE '
        
-call echien('CADRE LECTURE1  ',13,ityptr,llmap,itronc,inlati,&
- & inxlon,inlopa,inozpa,zsinla,iniver,zref,zvalh,zvbh,0,ZPEPS,6)  
+call echien('CADRE LECTURE1  ',ityptr,llmap,itronc,inlati,&
+ & inxlon,inlopa,zsinla,iniver,zref,zvalh,zvbh,0,ZPEPS,6)  
 
 write(*,*) 'Pass echien CADRE LECTURE1 '
 
@@ -527,7 +535,7 @@ call fairme(irep,13,'KEEP')
 
 write(*,*) 'all files are checked'
 stop
+
+!      -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CHECK_LIMITS',1,ZHOOK_HANDLE)
-
 end
-

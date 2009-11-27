@@ -896,9 +896,11 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_9',0_jpim,ZHOOK_HANDLE)
   End Where
 
   ! level to space
-  opdp_path % atm_layer(1,:) = opticaldepth(1,:)
-  Do lev = 2, nlevels
-     opdp_path % atm_layer(lev,:) = opdp_path % atm_layer(lev-1,:) + opticaldepth(lev,:)
+  Do j = 1, nchannels
+    opdp_path % atm_layer(1,j) = opticaldepth(1,j)
+    Do lev = 2, nlevels
+      opdp_path % atm_layer(lev,j) = opdp_path % atm_layer(lev-1,j) + opticaldepth(lev,j)
+    End Do
   End Do
 
 IF (LHOOK) CALL DR_HOOK('RTTOV_OPDEP_9',1_jpim,ZHOOK_HANDLE)

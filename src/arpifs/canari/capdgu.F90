@@ -68,7 +68,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KZF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
 CHARACTER         ,INTENT(IN)    :: CDVAR(10)*1 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC(KX,KY,KZ) 
-LOGICAL                          :: LD ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LD
+
+!--------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) ::           IKXD2, IKYD2, IKZD2, IKXF2, IKYF2, IKZF2
 LOGICAL ::           LLD2
 
@@ -77,12 +80,15 @@ INTEGER(KIND=JPIM) :: ILONW, INBPT, ITOT, ITOTU, IXU, IYU, JX, JY, JZ
 REAL(KIND=JPRB) :: ZECTY, ZLAMAX, ZLAMIN, ZLOMAX, ZLOMIN, ZMAX, ZMEAN, ZMIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!--------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CAPDGU',0,ZHOOK_HANDLE)
+!--------------------------------------------------------------------
+
 !**---------------------------------------------------------------------
 !**  - 1 -  TRAITEMENT DU CHAMP
 !**         -------------------
 !**
 
-IF (LHOOK) CALL DR_HOOK('CAPDGU',0,ZHOOK_HANDLE)
 WRITE (KOUT,201) CDVAR
 
 IXU   = KXF - KXD + 1

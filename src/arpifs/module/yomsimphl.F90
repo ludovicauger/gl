@@ -24,10 +24,12 @@ SAVE
 !               phys. parametrization (ACCONV)
 !    LGWDSP   : key for calling the gravity wave drag of simpl.
 !               phys. parametrization (ACDRAGL)
+!    LGWDSP   : key for retrieving ZRAPP from nonlinear traj
 !    LRAYSP   : key for calling radiation scheme of simplified
 !               phys. parametrization (ACRADS)
 !    LSTRASP  : key for calling stratiform precipitation of simpl.
 !               phys. parametrization (ACQWLSR)
+!    LSTRASPN : key for calling strat precip based on Smith scheme(ACLSPS)
 !    LVDIFSP  : key for calling the vertical turbulent diffusion
 !               of simpl. phys. param. (ACTSEC,ACDIFSP)
 !    LVDIFSPNL: key for using Km/h from the non linear model as trajectory 
@@ -50,6 +52,8 @@ LOGICAL :: LVDIFSP
 LOGICAL :: LVDIFSPNL
 LOGICAL :: LRRMESSP
 LOGICAL :: LCLOUDS
+LOGICAL :: LGWDSPNL
+LOGICAL :: LSTRASPN
 
 !   ----------------------------------------------------------------
 END MODULE YOMSIMPHL

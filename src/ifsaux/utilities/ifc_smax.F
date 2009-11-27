@@ -1,0 +1,48 @@
+      INTEGER FUNCTION IFC_SMAX ( KNELEM, PCHAMP, KINCRE )
+
+      ! Search for maximum value in array PCHAMP.
+      ! Modified 2009-11-18 - GCO - Portability with gfortran
+
+#include "precision.h"
+
+      INTEGER KNELEM, KINCRE, LG, INDICE
+      INTEGER IFC_SMAX
+
+      REAL (KIND=JPDBLR) PCHAMP (*)
+      REAL (KIND=JPDBLR), ALLOCATABLE, DIMENSION(:) :: ZCHAMP
+      LOGICAL, ALLOCATABLE, DIMENSION(:) :: MASQUE, LMASQUE
+
+      IF (KNELEM <= 0) THEN
+        IFC_SMAX=0
+        RETURN
+      ENDIF
+      IF ( KINCRE == 0 ) THEN
+        IFC_SMAX=KNELEM
+        RETURN
+      ENDIF
+      LG=1+ABS(KINCRE)*(KNELEM-1)
+
+      ALLOCATE ( MASQUE(1:LG) )
+      ALLOCATE( ZCHAMP(1:LG) )
+      MASQUE(1:LG)             = .FALSE.
+      MASQUE(1:LG:ABS(KINCRE)) = .TRUE.
+
+      IF ( KINCRE < 0 ) THEN
+       ALLOCATE( LMASQUE(1:LG) )
+       ZCHAMP = PCHAMP(LG:1:-1)
+       LMASQUE = MASQUE(LG:1:-1)
+       INDICE=MAXLOC(ARRAY=ZCHAMP,DIM=1,MASK=LMASQUE)
+       IFC_SMAX = 1 - (INDICE-1)/KINCRE
+       DEALLOCATE ( LMASQUE )
+      ENDIF
+      IF ( KINCRE > 0 ) THEN
+       ZCHAMP = PCHAMP(1:LG)
+       INDICE=MAXLOC(ARRAY=ZCHAMP,DIM=1,MASK=MASQUE)
+       IFC_SMAX = 1 + (INDICE-1)/KINCRE
+      ENDIF
+
+      DEALLOCATE ( MASQUE )
+      DEALLOCATE ( ZCHAMP )
+
+      RETURN
+      END

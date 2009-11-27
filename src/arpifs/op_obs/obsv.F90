@@ -35,6 +35,7 @@ SUBROUTINE OBSV(CDOBJOB)
 !     F. Veerse :      97-12-04 No call to SUOBAREA at low-resolution
 !                               for DMN 4D-Var
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     R. El Kathib  :  28-Aug-2009 Optimization.
 !----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -42,7 +43,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMO  , ONLY : NACTIM   ,NOBTOT
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LSCREEN  ,LOBSC1   ,LOBSREF  
+USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LSCREEN  ,LOBSC1   ,LOBSREF ,NPRINTLEV 
 USE YOMCOSJO , ONLY : LTC
 USE YOMECTAB , ONLY : NTSLTOB  ,NTSLOTNO ,NTSLTOBOFF
 USE YOMOBSET , ONLY : NSETOT
@@ -128,7 +129,7 @@ ENDIF
 !!mf  IF(MOD(NSIM4D,10).EQ.0) WRITE(NULERR,*) ' OBSV TIMING: '
 !!mf &         ,MYPROC,ZTIME,(NOOPOT(J),J=1,10)
 
-IF((NCONF/100 == 1 .OR. LSCREEN) .AND. NDIAG /= 0 .AND. &
+IF((NCONF/100 == 1 .OR. LSCREEN) .AND. NDIAG /= 0 .AND. NPRINTLEV/= 0 .AND. &
    & (NSIM4D == 0 .OR. NSIM4D == NSIM4DL) ) THEN  
   CALL PRTGOM(1,NSETOT)
 ENDIF

@@ -397,7 +397,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
     & temp_status,                             &
     & nprofiles,                               &
     & nchannels,                               &
-    & channels,                                &
     & addinterp,                               &
     & profiles(1)%nlevels,                     &
     & coef,                                    &
@@ -2031,7 +2030,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
     & temp_status,                             &
     & nprofiles,                               &
     & nchannels,                               &
-    & channels,                                &
     & addinterp,                               &
     & profiles(1)%nlevels,                     &
     & coef,                                    &

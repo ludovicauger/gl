@@ -72,12 +72,14 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KCPEC2 ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCPEC2
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCPEC2V 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPTRCV(NPRTRV+1) 
-INTEGER(KIND=JPIM)               :: KVMOD ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVMOD
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVMODPP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KUMVMO(NPRTRV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVOR(KCPEC2,KVMODPP) 
@@ -88,6 +90,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(KCPEC2V,KVMOD)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(KCPEC2V,KVMOD) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBUFLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSIGN 
+
+!     ------------------------------------------------------------------
+
 ! Fields are INput or OUTput depending on KSIGN
 REAL(KIND=JPRB) :: ZCOMBUF(KBUFLEN)
 
@@ -95,19 +100,21 @@ INTEGER(KIND=JPIM) ::  IL, ILRECV, INSFREC, IOFF, IPOS, IRECV,&
  & IRECVSET, ISEND, ISENDSET, ITAG, &
  & JL, JLOC, JNVMO, JROC, JSP  
 
-!     INTEGER FUNCTIONS
 INTEGER(KIND=JPIM) :: MYSENDSET,MYRECVSET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "set2pe.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('TRVTOH',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    GATHER VERTICAL COLUMNS OF NORMAL MODE COEFFICIENTS
 !              ---------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('TRVTOH',0,ZHOOK_HANDLE)
 IF( KSIGN == +1 )THEN
 
 !  Transpose data treated on local processor
@@ -280,9 +287,8 @@ ELSEIF( KSIGN == -1 )THEN
     CALL MPL_BARRIER(CDSTRING='TRVTOH:')
   ENDIF
 
-!     ------------------------------------------------------------------
-
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRVTOH',1,ZHOOK_HANDLE)
 END SUBROUTINE TRVTOH

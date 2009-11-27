@@ -81,6 +81,7 @@ SUBROUTINE GP_KAPPA( &
 !   27-Aug-2008 F. Vana     LSLHD_STATIC case
 !   27-Aug-2008 K. Yessad   rationalisation of dummy argument + renaming
 !   09-Sep-2008 J. Masek    Flow deformation along pressure levels
+!   16-Oct-2009 F. Vana     Different triggering for D2, SLHDDIVTR
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -88,7 +89,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDYNA  , ONLY : LSLHD_STATIC
-USE YOMDYN   , ONLY : SLHDB    ,SLHDDIV  ,SLHDRATDDIV,SLHDHOR
+USE YOMDYN   , ONLY : SLHDB    ,SLHDDIV  ,SLHDRATDDIV ,SLHDHOR  ,SLHDDIVTR
 USE YOMGEM   , ONLY : VBH
 
 !     ------------------------------------------------------------------
@@ -151,7 +152,7 @@ ELSE
 
       ! compute kappa function
       PKAPPA(JROF,JLEV)=(1.0_JPRB-SLHDDIV)*SQRT((ZUX-ZVY)**2+(ZVX+ZUY)**2)+ &
-       & SLHDDIV*SLHDRATDDIV*ABS(ZUX+ZVY)
+       & SLHDDIV*MAX(SLHDDIVTR,SLHDRATDDIV*(ZUX+ZVY))
       PKAPPA(JROF,JLEV)=2.0_JPRB*ZABSDTS2* &
         & PSLHDA(JROF)*PKAPPA(JROF,JLEV)* &
         & (MAX(1.0_JPRB,PKAPPA(JROF,JLEV)/PSLHDD0(JROF)))**SLHDB

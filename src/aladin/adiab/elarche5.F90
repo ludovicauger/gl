@@ -3,7 +3,7 @@
 SUBROUTINE ELARCHE5(KPROMA,KSTART,KPROF ,KFLEV ,KLEV, &
  & LDCOMPUTE_OMVAK_O, &
  & PGEMU ,PGSQM2,PGECLO,PGESLO,&
- & PIX5  ,PJY5  ,PO5   ,PQ5   ,&
+ & PIX5  ,PJY5  ,PQX5   ,PQY5   ,&
  & PXX5, PYY5, PRR25, PRR5, PAA5, PSINLAT5, PCOSLAT5,&
  & PSINLATS5, PCOSLATS5, PSINLATP5, PCOSLATP5,&
  & PSINLON5, PCOSLON5, PSINLONS5, PCOSLONS5, PSINLONP5, PCOSLONP5,&
@@ -69,8 +69,8 @@ SUBROUTINE ELARCHE5(KPROMA,KSTART,KPROF ,KFLEV ,KLEV, &
 !                   - output: y-component of the 2 omega x R
 
 !     OUTPUT:
-!       PO5         - first element of the wind displacement matrix
-!       PQ5         - second element of the wind displacement matrix
+!       PQX5         - first element of the wind displacement matrix (p,q)
+!       PQY5         - second element of the wind displacement matrix (p,q)
 !       PXX5, PYY5, PRR25, PRR5, PAA5, PSINLAT5, PCOSLAT5, 
 !       PSINLON5, PCOSLON5, PNORDX5, PNORDY5, PCOSCO5, PSINSI5,
 !       PCODLAM5, PSIDLAM5, PCOPHI5, PPP5, PQQ5
@@ -115,6 +115,7 @@ SUBROUTINE ELARCHE5(KPROMA,KSTART,KPROF ,KFLEV ,KLEV, &
 !     --------------
 !       Original : MAY 2006.
 !       F. Vana  24-Apr-2009: LMRT code + small fix for lambert/stereo proj.
+!       K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 ! ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -176,8 +177,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSIDLAM5(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOPHI5(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPP5(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQQ5(KPROMA)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRL5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRM5(KPROMA,KFLEV) 
 
@@ -260,8 +261,8 @@ IF(REGPK > 0) THEN
     PQQ5(JROF)     = ((PGEMU(JROF)+PSINLAT5(JROF))*PSIDLAM5(JROF)) &
      &   /(1.0_JPRB+PCOPHI5(JROF))
 
-    PO5(JROF,KLEV) = PPP5(JROF) * PNORDY5(JROF) + PQQ5(JROF) * PNORDX5(JROF)
-    PQ5(JROF,KLEV) =-PPP5(JROF) * PNORDX5(JROF) + PQQ5(JROF) * PNORDY5(JROF)
+    PQX5(JROF,KLEV) = PPP5(JROF) * PNORDY5(JROF) + PQQ5(JROF) * PNORDX5(JROF)
+    PQY5(JROF,KLEV) =-PPP5(JROF) * PNORDX5(JROF) + PQQ5(JROF) * PNORDY5(JROF)
 
     !   * calculation of the 2 omega x R vector
 
@@ -377,8 +378,8 @@ ELSEIF ((REGPK == 0).AND.LMRT) THEN
     PQQ5(JROF)     = ((PGEMU(JROF)+PSINLAT5(JROF))*PSIDLAM5(JROF)) &
      &      /(1.0_JPRB+PCOPHI5(JROF))
 
-    PO5(JROF,KLEV) = PPP5(JROF)*PNORDY5(JROF) + PQQ5(JROF)*PNORDX5(JROF)
-    PQ5(JROF,KLEV) =-PPP5(JROF)*PNORDX5(JROF) + PQQ5(JROF)*PNORDY5(JROF)
+    PQX5(JROF,KLEV) = PPP5(JROF)*PNORDY5(JROF) + PQQ5(JROF)*PNORDX5(JROF)
+    PQY5(JROF,KLEV) =-PPP5(JROF)*PNORDX5(JROF) + PQQ5(JROF)*PNORDY5(JROF)
 
     ! * calculation of the 2 omega x R vector
 
@@ -435,8 +436,8 @@ ELSEIF((REGPK == 0).AND.(.NOT.LMRT)) THEN
     PQQ5(JROF)     = ((PGEMU(JROF)+PSINLAT5(JROF))*PSIDLAM5(JROF)) &
      &  /(1.0_JPRB+PCOPHI5(JROF))
 
-    PO5(JROF,KLEV) = PPP5(JROF)
-    PQ5(JROF,KLEV) = PQQ5(JROF)
+    PQX5(JROF,KLEV) = PPP5(JROF)
+    PQY5(JROF,KLEV) = PQQ5(JROF)
 
     !  * calculation of the 2 omega x R vector
 

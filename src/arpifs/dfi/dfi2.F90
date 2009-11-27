@@ -90,13 +90,16 @@ USE YOMLUN   , ONLY : NULOUT
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDFITYP 
-LOGICAL                          :: LDIAB ! UNDETERMINED INTENT
+LOGICAL           ,INTENT(IN)    :: LDIAB
 LOGICAL           ,INTENT(IN)    :: LDCOR 
-INTEGER(KIND=JPIM)               :: KSTDFI ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PSTEP ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM)               :: KSTDFIA ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PSTEPA ! UNDETERMINED INTENT
-LOGICAL                          :: LDIFH ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTDFI
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTEP
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTDFIA
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTEPA
+LOGICAL           ,INTENT(IN)    :: LDIFH
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZDSPA3(NFLSUR,NSPEC2,NS3D),   ZCSPA3(NFLSUR,NSPEC2,NS3D)
 REAL(KIND=JPRB) :: ZDSPD2D(NSPEC2,NFD2D),   ZCSPD2D(NSPEC2,NFD2D)
 REAL(KIND=JPRB) :: ZDSPA1(NFLEVL,2),   ZCSPA1(NFLEVL,2),   ZUVAVG(NFLEVL,2)
@@ -109,6 +112,8 @@ REAL(KIND=JPRB) :: ZEPS, ZTSTEP, ZEPL
 REAL(KIND=JPRB),POINTER :: ZSPUB(:), ZSPVB(:)
 REAL(KIND=JPRB),TARGET :: ZSPA1(NFLSUR,2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "copsp.intfb.h"
@@ -124,10 +129,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sugridf.intfb.h"
 #include "suspec.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DFI2',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 
 !*       0.    Initialize local variables and arrays
 !              -------------------------------------
-IF (LHOOK) CALL DR_HOOK('DFI2',0,ZHOOK_HANDLE)
+
 ZEPS= 1.E-14_JPRB
 ZEPL= 1._JPRB
 LLINOR =.FALSE.

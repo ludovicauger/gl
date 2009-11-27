@@ -6,9 +6,7 @@ SUBROUTINE ACCOLL ( KIDIA,KFDIA,KLON,&
  ! - INPUT/OUTPUT 1D .
  & PQIST,PQLST,PQNST,PQRST,PTST,&
  ! - OUTPUT 1D .
- & PCOLNI,PCOLNL,PCOLRI,PCOLRL,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PCOLNI,PCOLNL,PCOLRI,PCOLRL)
 
 !**** *ACCOLL* - CALCULS DE COLLECTION.
 
@@ -101,16 +99,17 @@ SUBROUTINE ACCOLL ( KIDIA,KFDIA,KLON,&
 !     Modifications.
 !     --------------
 !        07-03, Option of the ARPEGE scheme - J.-F. Geleyn & J.-M. Piriou
-
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : NPHYREP
 USE YOMCST   , ONLY : RTT
 USE YOMPHY0  , ONLY : EFFCOLL  ,RACCEF   ,RAGGEF   ,RRIMEF
 USE YOMPHY2  , ONLY : TSPHY
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -135,7 +134,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOLNI(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOLNL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOLRI(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOLRL(KLON) 
-CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLON
 
@@ -146,12 +146,9 @@ REAL(KIND=JPRB) :: ZEXCOLL, ZCOLLN, ZCOLLI, ZFPLSL, ZFPLSN, ZPOWFL, ZPOWFN, &
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCOLL',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACCOLL') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 LLA0MPS=.TRUE.
 LLARPSC=.FALSE.
@@ -211,7 +208,7 @@ IF (LLARPSC) THEN
 
 ENDIF
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCOLL',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCOLL
-
 

@@ -73,9 +73,10 @@ USE YOM_YGFL , ONLY : NGHG
 USE YOMCST   , ONLY : RG
 USE TYPE_GEMS_PROFILES
 USE YOMDB
-IMPLICIT NONE
 
-!*    0.1  Global arrays
+!*    ------------------------------------------------------------------
+
+IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZENANG(KDPROF) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAZIANG(KDPROF)
@@ -85,10 +86,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KDPROF)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KDPROF) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSAT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSENSOR
-INTEGER(KIND=JPIM)               :: KMXCH ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMXCH
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNCH(KDPROF) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCH(KDPROF,KMXCH) 
-INTEGER(KIND=JPIM)               :: KDPROF ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDPROF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTQOSAT5(KDPROF,NLSAT,NPNAV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPSSAT5(KDPROF) 
@@ -100,6 +101,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSSAT5(KDPROF)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSSAT5(KDPROF) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS5(KDPROF,KMXCH) 
 TYPE (TYPE_GEMSPROF)   ,INTENT(IN) :: YDGEMSPROF5(KDPROF,NGEMS)
+
+!*    ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM), DIMENSION(NJPPF*NMXTCHU) :: ICHID,IPFID
 INTEGER(KIND=JPIM), DIMENSION(NJPPF)         :: ISURF
@@ -125,20 +128,25 @@ REAL(KIND=JPRB), DIMENSION(NPNCV,NJPPF*NMXTCHU)      :: ZPROFCV
 REAL(KIND=JPRB), DIMENSION(NJPPF*NMXTCHU)    :: ZEM5
 REAL(KIND=JPRB), DIMENSION(NJPPF*NMXTCHU)    :: ZEM
 
-INTEGER(KIND=JPIM) :: IPACK,IFIN,IEND,IDONE,ICHPF,JP
-INTEGER(KIND=JPIM) :: JJPACK,JJPF,JCH,JF,JLEV
+INTEGER(KIND=JPIM) :: IPACK,IFIN,IEND,IDONE,ICHPF,IMXCHPF
+INTEGER(KIND=JPIM) :: JJPACK,JJPF,JCH,JF,JLEV,JP
 INTEGER(KIND=JPIM), DIMENSION(KDPROF) :: ILTROP
 REAL(KIND=JPRB) :: ZERROR_T
 REAL(KIND=JPRB), DIMENSION(KMXCH) :: ZK_T
 LOGICAL :: LL_LCLOUD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!*    ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "tropopause.intfb.h"
 
 #include "openmp_obs.h"
 
+!*    ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RADTRK',0,ZHOOK_HANDLE)
+!*    ------------------------------------------------------------------
+
 LL_LCLOUD = .FALSE.
 
 !*    1.0  Number of packets
@@ -156,6 +164,13 @@ CALL TROPOPAUSE(KDPROF,KPROF,PTQOSAT5,ILTROP)
 !*    1.1  Pressure Pa--> hPa
 
 ZPPRES(:)=RADPRE(:)/100._JPRB
+
+!*    1.2  Allocate RTTOV temporary arrays
+
+IMXCHPF=KMXCH*NJPPF
+CALL RTTOV_EC_ALLOC_K(IFAIL, KSAT, IMXCHPF, NJPPF, NLSAT, &
+ &    LL_LCLOUD,                                          &
+ &    1_JPIM)
 
 !*    2.0  Make packets, Call RT-code.
 !*    ------------------------------------------------------------------
@@ -283,8 +298,11 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 
 ENDDO PACKET_LOOP
 
-!*    3.0  Return
-!*    ------------------------------------------------------------------
+!*    3.0  Deallocate RTTOV temporary arrays
+
+CALL RTTOV_EC_ALLOC_K(IFAIL, KSAT, IMXCHPF, NJPPF, NLSAT, &
+ &    LL_LCLOUD,                                          &
+ &    0_JPIM)
 
 IF (LHOOK) CALL DR_HOOK('RADTRK',1,ZHOOK_HANDLE)
 END SUBROUTINE RADTRK

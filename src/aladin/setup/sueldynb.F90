@@ -45,7 +45,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD ,LSLHD
+USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD
 USE YEMDIM   , ONLY : NSECPLG
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&
  & RDIGFLE   ,RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE  ,RDSDIVE  ,RDSVDE
@@ -104,10 +104,11 @@ IF(LNHDYN.AND.LSLHD_SVD) THEN
 ENDIF
 
 ! * SLHD
-IF(LSLHD) THEN
-  ALLOCATE(SLHDA(NGPTOT))
-  ALLOCATE(SLHDD0(NGPTOT))
-ENDIF
+! ky: for SLHD.. arrays it is recommended to allocate them even if LSLHD=F,
+!     to avoid false alarms in "bound checking" runs,
+!     because they are passed to SLag routines via dummy arg.
+ALLOCATE(SLHDA(NGPTOT))
+ALLOCATE(SLHDD0(NGPTOT))
 
 !     ------------------------------------------------------------------
 

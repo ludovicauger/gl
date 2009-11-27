@@ -9,7 +9,7 @@ SUBROUTINE LARCINAAD(KDIM,KSTGLO,KST,KPROF, &
  & PKAPPA,PKAPPA5,PURL0,PVRL0,PWRL0,PURL05,PVRL05,PWRL05,&
  & KVSEPC,KVSEPL,KLOCK, &
  & PINC,KINC,KDIM1,KDIM2,&
- & PLON,PLAT,PO,PQ,&
+ & PLON,PLAT,PQX,PQY,&
  & PUF0,PVF0,PWF0,&
  & PLON5,PLAT5,&
  & KL0,PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,&
@@ -105,8 +105,8 @@ SUBROUTINE LARCINAAD(KDIM,KSTGLO,KST,KPROF, &
 !          PINC    - interpolation increments to global buffer (vector only)
 !          PLON    - computational sphere longitude of interpolation point.
 !          PLAT    - computational sphere latitude of interpolation point.
-!          PO      - first element of the wind displacement matrix.
-!          PQ      - second element of the wind displacement matrix.
+!          PQX     - first element of the wind displacement matrix (p,q).
+!          PQY     - second element of the wind displacement matrix (p,q).
 !          PUF0    - Interpolated U-wind for SL trajectory research.
 !          PVF0    - Interpolated V-wind for SL trajectory research.
 !          PWF0    - Interpolated "etadot"-wind for SL trajectory research.
@@ -180,6 +180,8 @@ SUBROUTINE LARCINAAD(KDIM,KSTGLO,KST,KPROF, &
 !                             useless KDEP, NEC optim. (following LARCINBAD)
 !      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !      F. Vana :     11-Dec-2008 OpenMP for vector platforms
+!      K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
+!      K. Yessad (Aug 2009): use RIPI, RSLD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -188,8 +190,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RPI
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NDGSAH   ,&
  & NDGENH   ,NDLUNG   ,NDLUXG   ,NRLEVX
-USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2    ,RSLD1    ,&
- & RSLD2    ,RSLD3    ,RSLDW
+USE YOMLEG   , ONLY : RLATI    ,RIPI     ,RSLD     ,RSLDW
 USE YOMGEM   , ONLY : VETAF    ,VCUICO   ,VSLD     ,VSLDW    ,&
  & NVAUTF   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,&
  & RC2M1    ,VRLEVX
@@ -253,8 +254,8 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KINC(KDIM1,KDIM2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PINC(KDIM1,KDIM2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQX(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQY(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWF0(NPROMA,NFLEVG)
@@ -481,9 +482,9 @@ ENDIF
 !              IF KROT=1 COMPUTATION OF THE WIND DISPLACEMENT MATRIX
 !              FROM THE INTERPOLATION POINT TO THE FINAL POINT.
 !              ( T FOR LATITUDE THETA, L FOR LONGITUDE LAMBDA).
-!              PO = ( 1 / (1+cos(PHI)) )
+!              PQX= ( 1 / (1+cos(PHI)) )
 !                  *( cos(TG)*cos(T) + (1+sin(TG)*sin(T))*cos(L-LG) )
-!              PQ = (-1 / (1+cos(PHI)) )
+!              PQY= (-1 / (1+cos(PHI)) )
 !                  *( sin(TG)+sin(T) ) * sin(L-LG)
 !     ------------------------------------------------------------------
 
@@ -500,7 +501,7 @@ IF (LDPLANE) THEN
   IF (KROT == 1) THEN
     CALL ELARCHEAD(NPROMA,KST,KPROF,NFLEVG,&
      & PGEMU,PGSQM2,PGECLO,PGESLO,&
-     & PCOSCO,PSINCO,PO,PQ,PLON,PLAT,&
+     & PCOSCO,PSINCO,PQX,PQY,PLON,PLAT,&
      & PCOSCO5,PSINCO5,PLON5,PLAT5)
   ENDIF
 
@@ -510,8 +511,7 @@ ELSE
    & NFLSA,IWIS,IHOR,&
    & LDSLHD,LDSLHDQUAD,&
    & R4JP,ZPIS2,PLSDEPI,RLATI(NDGSAH),&
-   & RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH),&
-   & RSLD1(NDGSAH),RSLD2(NDGSAH),RSLD3(NDGSAH),RSLDW(1,1,NDGSAH),&
+   & RIPI(NDGSAH:NDGENH,1:3),RSLD(NDGSAH:NDGENH,1:3),RSLDW(1,1,NDGSAH),&
    & PLON,PLAT,PLEV,PKAPPA,PLON5,PLAT5,PLEV5,PKAPPA5,&
    & VETAF,NVAUTF,VCUICO,VSLD,VSLDW,NRLEVX,VRLEVX,&
    & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,PDVER,PVINTW,PVINTWSLD)
@@ -522,7 +522,7 @@ ELSE
    & PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PCOSCO,PSINCO,PSINLA,PCOPHI,&
    & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
-   & KROT,PLON,PLAT,PO,PQ)
+   & KROT,PLON,PLAT,PQX,PQY)
 
 ENDIF
 

@@ -7,6 +7,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,LELAM    ,NPROC&
                     &,NCONF
+USE SATS_MIX , ONLY : SUSATS
 USE MPL_MODULE,ONLY : MPL_BARRIER
 
 !**** *SU0YOMA*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 1)
@@ -112,6 +113,8 @@ USE MPL_MODULE,ONLY : MPL_BARRIER
 !        R. El Khatib  : 04-08-05 suedim moved inside sudim2
 !        15-Mar-2005 R. El Khatib SUJFH
 !        C. Temperton  : 06-09-05 avoid calling SUJB if NCONF=201
+!        R. El Khatib  24-Jul-2009 Setup satellite sensors if .not.LOBS
+!        K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -266,9 +269,7 @@ CALL SUGFL
 
 !*    Set up for surface grid-point fields
 WRITE(NULOUT,*) '---- Set up for surface grid-point fields ----',CLINE
-IF (NCONF /= 911 .AND. NCONF /= 912) THEN
-  CALL SU_SURF_FLDS
-ENDIF
+CALL SU_SURF_FLDS
 
 !*    Initialize Arpege field names and descriptors
 WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE
@@ -315,6 +316,12 @@ ENDIF
 WRITE(NULOUT,*) '------ Set up gridpoint diagnostics ----',CLINE
 CALL SUECHK
 
+!*    Initialize Satellites sensors
+IF (.NOT.LOBS) THEN
+  WRITE(NULOUT,*) '------ Set up satellites sensors -------',CLINE
+  CALL SUSATS 
+! For now, if (LOBS) SUSATS is still called in GETSATID
+ENDIF
 
 !*    Initialize diagnostics on physical tendencies
 WRITE(NULOUT,*) '------ Set up diagnostics on phys. tendencies -',CLINE

@@ -10,7 +10,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD     ,RG       ,ROMEGA
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSITRIC  
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMDYN   , ONLY : SCGMAP   ,SIMO     ,SIMI     ,SIFACI   ,&
  & SITR     ,SITRA    ,SIVP     ,SIHEG    ,SIHEG2   ,&
  & SIHEGB   ,SIHEGB2  ,&
@@ -85,6 +85,7 @@ USE YOMCVER  , ONLY : LRNHC1
 !   K. Yessad Aug-2007: iterative algorithm to relax the C1 constraint
 !   K. Yessad Aug-2007: LIMPF in NH model.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Aug 2009): remove LSITRIC option
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -511,83 +512,77 @@ IF (LLDOSI) THEN
 
     !*        2.4  Solve Helmholtz equation (compute dver(t+dt))
 
-    IF (LSITRIC) THEN
-      ! LSITRIC not yet coded in the NH model.
-    ELSE
+    ! Current space --> vertical eigenmodes space
+    ! (multiply by matrix Q stored in SIMI).
+    CALL MXMAOP(SIMI,1,NFLEVG,ZSRHS,1,NFLEVG,ZSDIVP,1,NFLEVG,&
+     & NFLEVG,NFLEVG,ISPCOL)  
 
-      ! Current space --> vertical eigenmodes space
-      ! (multiply by matrix Q stored in SIMI).
-      CALL MXMAOP(SIMI,1,NFLEVG,ZSRHS,1,NFLEVG,ZSDIVP,1,NFLEVG,&
-       & NFLEVG,NFLEVG,ISPCOL)  
+    ! Inversion of Helmholtz equation itself.
 
-      ! Inversion of Helmholtz equation itself.
+    IF (LSIDG) THEN
 
-      IF (LSIDG) THEN
+      ! Case designed for stretching :
+      ! Use ZSDIVPL and ZSPDIVPL as intermediate work arrays.
 
-        ! Case designed for stretching :
-        ! Use ZSDIVPL and ZSPDIVPL as intermediate work arrays.
-
-        ZSDIVPL(:,:,:)=0.0_JPRB
-        ZSPDIVPL(:,:,:)=0.0_JPRB
+      ZSDIVPL(:,:,:)=0.0_JPRB
+      ZSPDIVPL(:,:,:)=0.0_JPRB
+      DO JN=KM,NSMAX
+        ISE=KSTA+2*(JN-KM)
+        ZSDIVPL(:,JN,1:2)=ZSDIVP(:,ISE:ISE+1)
+      ENDDO
+      IF (KM > 0) THEN
+        ! Inversion of a symmetric penta-diagonal matrix,
+        !  provides grad'**2*Q*dver(t+dt).
+        CALL MXTURS(NSMAX+1-KM,NFLEVG,NFLEVG,II,&
+         & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+         & ZSDIVPL,ZSPDIVPL)  
+        ! Multiply by grad'**(-2) and put the result in ZSPDIVP.
         DO JN=KM,NSMAX
           ISE=KSTA+2*(JN-KM)
-          ZSDIVPL(:,JN,1:2)=ZSDIVP(:,ISE:ISE+1)
+          ZSPDIVP(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)*RLAPIN(JN)
         ENDDO
-        IF (KM > 0) THEN
-          ! Inversion of a symmetric penta-diagonal matrix,
-          !  provides grad'**2*Q*dver(t+dt).
-          CALL MXTURS(NSMAX+1-KM,NFLEVG,NFLEVG,II,&
-           & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
-           & ZSDIVPL,ZSPDIVPL)  
-          ! Multiply by grad'**(-2) and put the result in ZSPDIVP.
-          DO JN=KM,NSMAX
-            ISE=KSTA+2*(JN-KM)
-            ZSPDIVP(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)*RLAPIN(JN)
-          ENDDO
-        ELSE
-          ! Inversion of a non-symmetric penta-diagonal matrix,
-          !  provides Q*dver(t+dt).
-          CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,-2,.TRUE.,&
-           & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
-           & ZSDIVPL,ZSPDIVPL)  
-          CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,3,.FALSE.,&
-           & SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
-           & SIHEG2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)  
-          ! Put the result in ZSPDIVP.
-          DO JN=KM,NSMAX
-            ISE=KSTA+2*(JN-KM)
-            ZSPDIVP(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)
-          ENDDO
-        ENDIF
-
       ELSE
-
-        ! Case designed when no stretching :
-
-        IF (LIMPF) THEN
-          ! Solve complex pentadiagonal system
-          CALL SIMPLICO(KM,NSMAX,NFLEVG,NFLEVG,ZALPHA(KM),&
-           & ZDENIM(KM),ZFPLUS(KM),ZFMINUS(KM),SIVP,RLAPDI(0),&
-           & ZBDT2,ZSDIVP,ZSPDIVP)
-        ELSE
-          ! Inversion of a diagonal matrix, provides Q*dver(t+dt).
-          DO JLEV=1,NFLEVG
-            DO JSP=KSTA,KEND
-              ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
-               & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLAPDI(NVALUE(JSP+IOFF)))  
-            ENDDO
-          ENDDO
-        ENDIF
-
+        ! Inversion of a non-symmetric penta-diagonal matrix,
+        !  provides Q*dver(t+dt).
+        CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,-2,.TRUE.,&
+         & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+         & ZSDIVPL,ZSPDIVPL)  
+        CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,3,.FALSE.,&
+         & SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
+         & SIHEG2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)  
+        ! Put the result in ZSPDIVP.
+        DO JN=KM,NSMAX
+          ISE=KSTA+2*(JN-KM)
+          ZSPDIVP(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)
+        ENDDO
       ENDIF
 
-      ! Vertical eigenmodes space --> current space.
-      ! (multiply by matrix Q**(-1) stored in SIMO).
-      ! Provides dver(t+dt).
-      CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPSVDG,1,&
-       & NFLEVG,NFLEVG,NFLEVG,ISPCOL)  
+    ELSE
+
+      ! Case designed when no stretching :
+
+      IF (LIMPF) THEN
+        ! Solve complex pentadiagonal system
+        CALL SIMPLICO(KM,NSMAX,NFLEVG,NFLEVG,ZALPHA(KM),&
+         & ZDENIM(KM),ZFPLUS(KM),ZFMINUS(KM),SIVP,RLAPDI(0),&
+         & ZBDT2,ZSDIVP,ZSPDIVP)
+      ELSE
+        ! Inversion of a diagonal matrix, provides Q*dver(t+dt).
+        DO JLEV=1,NFLEVG
+          DO JSP=KSTA,KEND
+            ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
+             & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLAPDI(NVALUE(JSP+IOFF)))  
+          ENDDO
+        ENDDO
+      ENDIF
 
     ENDIF
+
+    ! Vertical eigenmodes space --> current space.
+    ! (multiply by matrix Q**(-1) stored in SIMO).
+    ! Provides dver(t+dt).
+    CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPSVDG,1,&
+     & NFLEVG,NFLEVG,NFLEVG,ISPCOL)  
 
     !*        2.5  Recover the other prognostic variables
     !              (successively D, T, "spd" and log(prehyds)).

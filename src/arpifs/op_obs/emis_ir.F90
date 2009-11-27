@@ -41,6 +41,7 @@ SUBROUTINE EMIS_IR(K_ISERIES,K_ISATID,K_ISENSOR,PANGL,P_ZANGL,PU10,PV10,PLS,PTS,
 !     Christina Ko"pken - Nov 2002 : add regression coefs for MET 1-4
 !     Matthew Szyndel   - Oct 2003 : add regression coefs for MET 8 and redesign
 !     Matthew Szyndel   - Mar 2005 : add regression coefs for MET 9, MTSAT-1R and FY-2C
+!     Vincent Guidard   - Jul 2009 : add NOAA 19
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning

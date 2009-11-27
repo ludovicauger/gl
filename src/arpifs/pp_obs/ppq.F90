@@ -1,8 +1,8 @@
-SUBROUTINE PPQ(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
+SUBROUTINE PPQ(KPROMA,KST,KPROF,KFLEV,KLEVP,KLOLEV,&
  & KLEVB,PRPRES,LDBELO,LDBLOW,&
- & PRXP,PRXPD,PQF,PQPP)  
+ & PRXP,PRXPD,PQF,PQPP,LDBOB)  
 
-!**** *PPQ* - POST-PROCESS SPECIFIC HUMIDITY.
+!**** *PPQ* - POST-PROCESS VARIABLES LIKE SPECIFIC HUMIDITY.
 
 !     PURPOSE.
 !     --------
@@ -11,33 +11,32 @@ SUBROUTINE PPQ(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *PPQ(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV
-!    1              ,KLEVB,PRPRES,LDBELO,LDBLOW
-!    2              ,PRXP,PRXPD,PQF,PQPP)
+!        *CALL* *PPQ*
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
 
-!        KPROMA                    - HORIZONTAL DIMENSION.             (INPUT-C)
-!        KSTART                    - START OF WORK.                    (INPUT-C)
-!        KPROF                     - DEPTH OF WORK.                    (INPUT-C)
-!        KFLEV                     - NUMBER OF INPUT PRESSURE LEVELS   (INPUT-C)
-!        KLEVP                     - NUMBER OF OUTPUT PRESSURE LEVELS  (INPUT-C)
-!        KLOLEV                    - BEGINING FOR THE INTERPOLATION    (INPUT-C)
-!        KLEVB(KPROMA,KLEVP,NPPM)  - INPUT LEVEL BELOW PRPRES          (INPUT-C)
-!                                    (SEE PPFLEV)
-!        PRPRES(KPROMA,KLEVP)      - POST PROCESS LEVEL PRESSURES       (INPUT_C)
-!        LDBELO(KPROMA,KLEVP)      - .TRUE. IF PRESSURE IS UNDER
-!                                     LOWEST (FULL) MODEL LEVEL        (INPUT-C)
-!        LDBLOW(KLEVP)             - .TRUE. IF LDBELO(J) IS CONTAINING
-!                                    AT LEAST ONE .TRUE.               (INPUT-C)
-!        PRXP(KPROMA,0:KFLEV,NPPM) - HALF,FULL AND LN HALF,FULL LEVEL
-!                                    PRESSURES (SEE PPINIT)            (INPUT)
-!        PRXPD(KPROMA,0:KFLEV,NPPM)- 1./D(P) AND 1./D(LN(P))           (INPUT)
-!        PQF(KPROMA,0:KFLEV)       - SPECIFIC HUMIDITY ON FULL INPUT
-!                                    LEVELS.                           (INPUT)
+!        * INPUT:
+!         KPROMA    - horizontal dimension.
+!         KST       - start of work.
+!         KPROF     - depth of work.
+!         KFLEV     - number of input pressure levels.
+!         KLEVP     - number of output pressure levels.
+!         KLOLEV    - beginning for the interpolation.
+!         KLEVB     - input level below PRPRES (see routine PPFLEV).
+!         PRPRES    - post-processing level pressures.
+!         LDBELO    - .TRUE. if pressure is under lowest model level.
+!         LDBLOW    - .TRUE. if LOBELO(J) is containing at least one .TRUE.
+!         PRXP      - contains "prehyd" and ln(prehyd) at half and full levels.
+!                     (see routine PPINIT).
+!         PRXPD     - contains 1/[Delta prehyd] and  1/[Delta log(prehyd)].
+!         PQF       - full level input quantity to be interpolated.
 
-!        PQPP(KPROMA,KLEVP)        - POST-PROCESSED SPECIFIC HUMIDITY  (OUTPUT)
+!        * OUTPUT:
+!         PQPP      - post-processed quantity.
+
+!        * OPTIONAL INPUT:
+!         LDBOB     - Simulates former routine BOB if T.
 
 !        IMPLICIT ARGUMENTS :  NONE.
 !        --------------------
@@ -61,6 +60,7 @@ SUBROUTINE PPQ(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 !     --------------
 !        ORIGINAL : 89-01-26
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Apr 2009): merge BOB in PPQ.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,12 +68,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPPM
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVP 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLOLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVB(KPROMA,KLEVP,NPPM) 
@@ -84,26 +86,46 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP(KPROMA,0:KFLEV,NPPM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXPD(KPROMA,0:KFLEV,NPPM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQF(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQPP(KPROMA,KLEVP) 
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDBOB
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ISLCT, JL, JLEVP
+LOGICAL :: LLBOB
+REAL(KIND=JPRB) :: ZS(KPROMA) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "ppintp.intfb.h"
 
 !     ------------------------------------------------------------------
-
-!*       1.    POST-PROCESS SPECIFIC HUMIDITY.
-!              -------------------------------
-
-!*       1.1   PREPARE FOR EXTRAPOLATION ABOVE TOP
-
 IF (LHOOK) CALL DR_HOOK('PPQ',0,ZHOOK_HANDLE)
-DO JL=KSTART,KPROF
-  PQF(JL,0)=PQF(JL,1)
-ENDDO
+!     ------------------------------------------------------------------
+
+!*       1.    VERTICAL INTERPOLATION.
+!              -----------------------
+
+!*       1.1   PRELIMINARY CALCULATIONS.
+
+IF (PRESENT(LDBOB)) THEN
+  LLBOB=LDBOB
+ELSE
+  LLBOB=.FALSE.
+ENDIF
+
+IF (LLBOB) THEN
+  ZS(KST:KPROF)=1.0_JPRB
+  ISLCT=1
+ELSE
+  PQF(KST:KPROF,0)=PQF(KST:KPROF,1)
+  ZS(KST:KPROF)=PQF(KST:KPROF,KFLEV)
+  ISLCT=2
+ENDIF
 
 !*       1.2   INTERPOLATE SPECIFIC HUMIDITY.
-ISLCT=2
-CALL PPINTP(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
+
+CALL PPINTP(KPROMA,KST,KPROF,KFLEV,KLEVP,KLOLEV,&
  & KLEVB,ISLCT,&
  & LDBELO,LDBLOW,PRPRES,PRXP,PRXPD,&
  & PQF,PQPP)  
@@ -112,9 +134,9 @@ CALL PPINTP(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 
 DO JLEVP=KLOLEV,KLEVP
   IF (LDBLOW(JLEVP)) THEN
-    DO JL=KSTART,KPROF
+    DO JL=KST,KPROF
       IF(LDBELO(JL,JLEVP)) THEN
-        PQPP(JL,JLEVP)=PQF(JL,KFLEV)
+        PQPP(JL,JLEVP)=ZS(JL)
       ENDIF
     ENDDO
   ENDIF

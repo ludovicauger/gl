@@ -1,4 +1,4 @@
-SUBROUTINE CPXFU(KST,KND,KSTC,KENDC,KPCT,KSTGLO,LDRESET,&
+SUBROUTINE CPXFU(KST,KND,KSTC,KENDC,KPCT,KSTGLO,LDRESET,KMEANSTEPS,&
  & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFPLCL, PFPLCN,  PFPLCG, PFPLCH,&
  & PFPLSL, PFPLSN, PFPLSG, PFPLSH, PFRSO,&
  & PFRTH  ,PCLCT,  PSTRCU, PSTRCV, PSTRDU, PSTRDV, PSTRTU, PSTRTV, PNEB,&
@@ -10,7 +10,7 @@ SUBROUTINE CPXFU(KST,KND,KSTC,KENDC,KPCT,KSTGLO,LDRESET,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMXFU   , ONLY : NFDXFU   ,NTYPXFU  ,TYPE_XFU
+USE YOMXFU   , ONLY : NFDXFU   ,NTYPXFU  ,TYPE_XFU,RMWINDCALC,LXMWINDCLS,LXXGST
 USE YOMXFUB  , ONLY : XFUBUF
 USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,MXDICQ   ,&
  & MXDICS   ,MXTRTU   ,MXTRTV   ,MXDITQ   ,MXDITS   ,MXPLCL   ,&
@@ -21,8 +21,7 @@ USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,MXDICQ   ,&
  & MXNBMOY  ,MXCAPE   ,MXMOCON  ,MXNBBAS  ,MXCLPH   ,&
  & MXUGST   ,MXVGST   ,MXUCLS   ,MXVCLS   ,MXTCLS   ,MXQCLS   ,&
  & MXRHCLS  ,MXTN     ,MXTX     ,MXHUN    ,MXHUX    ,MXTHW    ,&
- & MXQICE   ,MXQLI
-#ifdef DOC
+ & MXQICE   ,MXQLI    
 
 !**** *CPXFU* - INTERFACE FOR INSTANTANEOUS FLUXES.
 
@@ -73,8 +72,8 @@ USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,MXDICQ   ,&
 !        F.Bouyssel    10-Nov-2005 introduction of PQLI,PQICE
 !        Y.Seity       15-Jan-2007 introduction of Graupel and Hail
 !        Y.Seity       30-Jan-2008 introduction of Theta'w' flux
+!        S. Riette    : 05-may-2009 extreme gusts and mean cls wind added
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -82,8 +81,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC 
-INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMEANSTEPS
 LOGICAL           ,INTENT(IN)    :: LDRESET 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFCQ(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFCS(NPROMA,0:NFLEVG) 
@@ -133,24 +133,37 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PXVGST(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFEVV(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFTR(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRUISL(NPROMA) 
-!     local array
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZGFU(NPROMA,NFDXFU)
+REAL(KIND=JPRB) :: ZGST(NPROMA)
+REAL(KIND=JPRB) :: ZUMEAN(NPROMA)
+REAL(KIND=JPRB) :: ZVMEAN(NPROMA)
+REAL(KIND=JPRB) :: ZMEANMODULE
+REAL(KIND=JPRB) :: ZMEANANGLE
+REAL(KIND=JPRB) :: ZANGLE
+REAL(KIND=JPRB) :: ZMEANCANGLE
+REAL(KIND=JPRB) :: ZMEANSANGLE
+REAL(KIND=JPRB) :: ZEPS
 
-INTEGER(KIND=JPIM) :: IJLEV, JLEV, JF, IFLD, IOFF, IADD
+INTEGER(KIND=JPIM) :: IJLEV, JLEV, JF, IFLD, IOFF, IADD, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPXFU',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*    1.    READ IN INST. FIELDS
 
 !*    1.1   READ IN FIELDS
 
-IF (LHOOK) CALL DR_HOOK('CPXFU',0,ZHOOK_HANDLE)
 IF (.NOT.LDRESET) THEN
   CALL SC2RDG(XFUBUF,KPCT,KSTGLO,KSTC,KENDC,ZGFU)
 ELSE
@@ -161,6 +174,61 @@ ENDIF
 
 !*    2.    COPY FLUXES
 !           -----------
+
+!*    2.1   Extreme gusts
+IF (LXXGST) THEN
+  IF (LDRESET) THEN
+    ZGST(KST:KND)=-1.0_JPRB
+  ELSE
+    DO J=KST,KND
+      ZGST(J)=ZGFU(J,MXUGST)**2+ZGFU(J,MXVGST)**2
+    ENDDO
+  ENDIF
+ENDIF
+
+!*    2.2   Mean cls wind
+! The algortihm is the same as the one used to compute observed mean wind
+IF (LXMWINDCLS .AND. KMEANSTEPS/=0) THEN
+  ZEPS=1.E-12
+  IF (KMEANSTEPS==1) THEN
+    ZUMEAN(KST:KND)=PXUCLS(KST:KND)
+    ZVMEAN(KST:KND)=PXVCLS(KST:KND)
+    RMWINDCALC(KST:KND)=1.0_JPRB
+  ELSE
+    DO J=KST,KND
+      ! Module of mean wind is the mean of the modules
+      ZMEANMODULE=(SQRT(ZGFU(J,MXUCLS)**2+ZGFU(J,MXVCLS)**2)* &
+       & REAL(KMEANSTEPS-1,JPRB) + SQRT(PXUCLS(J)**2+PXVCLS(J)**2))/ &
+       & REAL(KMEANSTEPS,JPRB)
+      ! We compute mean of COS and mean of SIN
+      ! Direction of mean wind is the direction of vector [mean COS, mean SIN]
+      IF (ABS(ZGFU(J,MXVCLS))<ZEPS.AND.ABS(ZGFU(J,MXUCLS))<ZEPS) THEN
+        ZMEANANGLE=0.0_JPRB
+      ELSE
+        ZMEANANGLE=ATAN2(ZGFU(J,MXVCLS),ZGFU(J,MXUCLS))
+      ENDIF
+      IF (ABS(PXVCLS(J))<ZEPS.AND.ABS(PXUCLS(J))<ZEPS) THEN
+        ZANGLE=0.0_JPRB
+      ELSE
+        ZANGLE=ATAN2(PXVCLS(J),PXUCLS(J))
+      ENDIF
+      ZMEANCANGLE=( COS(ZMEANANGLE)*REAL(KMEANSTEPS-1,JPRB)*RMWINDCALC(J)+ &
+       & COS(ZANGLE) ) / REAL(KMEANSTEPS,JPRB)
+      ZMEANSANGLE=( SIN(ZMEANANGLE)*REAL(KMEANSTEPS-1,JPRB)*RMWINDCALC(J)+ &
+       & SIN(ZANGLE) ) / REAL(KMEANSTEPS,JPRB)
+      RMWINDCALC(J)=SQRT(ZMEANCANGLE**2+ZMEANSANGLE**2)
+      IF (ABS(ZMEANSANGLE)<ZEPS.AND.ABS(ZMEANCANGLE)<ZEPS) THEN
+        ZMEANANGLE=0.0_JPRB
+      ELSE
+        ZMEANANGLE=ATAN2(ZMEANSANGLE,ZMEANCANGLE)
+      ENDIF
+      ZUMEAN(J)=ZMEANMODULE*COS(ZMEANANGLE)
+      ZVMEAN(J)=ZMEANMODULE*SIN(ZMEANANGLE)
+    ENDDO
+  ENDIF
+ENDIF
+
+!*    2.3   All fields
 
 IOFF=0
 DO JF=1,NTYPXFU
@@ -251,13 +319,45 @@ DO JF=1,NTYPXFU
     ELSEIF (IADD == MXCLPH) THEN
       ZGFU(KST:KND,IFLD)=PXCLPH(KST:KND) 
     ELSEIF (IADD == MXUGST) THEN
-      ZGFU(KST:KND,IFLD)=PXUGST(KST:KND) 
+      !case raf max
+      IF (LXXGST) THEN
+        DO J=KST,KND
+          IF (PXUGST(J)**2+PXVGST(J)**2>ZGST(J)) THEN
+            ZGFU(J,IFLD)=PXUGST(J)
+          ENDIF
+        ENDDO
+      ELSE 
+      !case raf inst
+        ZGFU(KST:KND,IFLD)=PXUGST(KST:KND) 
+      ENDIF
     ELSEIF (IADD == MXVGST) THEN
-      ZGFU(KST:KND,IFLD)=PXVGST(KST:KND) 
+      !case raf max
+      IF (LXXGST) THEN
+        DO J=KST,KND
+          IF (PXUGST(J)**2+PXVGST(J)**2>ZGST(J)) THEN
+            ZGFU(J,IFLD)=PXVGST(J)
+          ENDIF
+        ENDDO
+      ELSE
+        !case raf inst
+        ZGFU(KST:KND,IFLD)=PXVGST(KST:KND) 
+      ENDIF
     ELSEIF (IADD == MXUCLS) THEN
-      ZGFU(KST:KND,IFLD)=PXUCLS(KST:KND) 
+      IF (LXMWINDCLS) THEN
+        ! case mean wind
+        ZGFU(KST:KND,IFLD)=ZUMEAN(KST:KND)
+      ELSE
+        ! case inst wind
+        ZGFU(KST:KND,IFLD)=PXUCLS(KST:KND) 
+      ENDIF
     ELSEIF (IADD == MXVCLS) THEN
-      ZGFU(KST:KND,IFLD)=PXVCLS(KST:KND) 
+      IF (LXMWINDCLS) THEN
+        ! case mean wind
+        ZGFU(KST:KND,IFLD)=ZVMEAN(KST:KND)
+      ELSE
+        ! case inst wind
+        ZGFU(KST:KND,IFLD)=PXVCLS(KST:KND) 
+      ENDIF
     ELSEIF (IADD == MXTCLS) THEN
       ZGFU(KST:KND,IFLD)=PXTCLS(KST:KND) 
     ELSEIF (IADD == MXQCLS) THEN

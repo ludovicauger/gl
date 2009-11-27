@@ -1,3 +1,4 @@
+!option! -O extendreorder
 SUBROUTINE ELASCAW(&
  ! --- INPUT -------------------------------------------------
  & KPROMA,KPROMB,KST,KPROF,KSLEV,KFLEV,KGLN,KGLX,&
@@ -163,6 +164,7 @@ SUBROUTINE ELASCAW(&
 !        F. Vana  23-Jul-2008 support for vectorization
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !        K. Yessad (Feb 2009): split loops, rewrite in a shorter way.
+!        R. El Khatib 07-08-2009 Optimisation directive for NEC
 ! End Modifications
 !-------------------------------------------------------------------------------
 

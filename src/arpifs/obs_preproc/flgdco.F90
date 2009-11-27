@@ -33,23 +33,26 @@ SUBROUTINE FLGDCO(KOBS,KBODY,KRDBMX,KDFLMX,KFLAGS)
 !     ---------
 
 !        FLGDMX  - GET THE MAXIMUM DATUM FLAG
-!        NFLGDSE - SET DATUM FLAG
+
 
 !**   MODIFICATIONS
 !     -------------
 !        H. Jarvinen 12 Dec 1996 : A modified subroutine call
+!        R. E. Kathib 28 Aug 2009 : Optimization (Inlining of NFLGDSE: keyword=first and depar)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMANCS  , ONLY : RDEGREES
 USE YOMALIM  , ONLY : NFLLIM
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMDB
+USE YOMCMBDY , ONLY : NCMAGFOC, NCMAGFBP, NCMADFOC, NCMADFBP
+USE YOMSCREE , ONLY : NDFLMX, NDFLMN 
 
 IMPLICIT NONE
 
@@ -62,7 +65,7 @@ INTEGER(KIND=JPIM) :: IDSTA(4), IFLAGS(5)
 
 INTEGER(KIND=JPIM) :: IDFLMX, IHUM, INSTA, IOTP,&
  & IVCO, IVNM, IVRF, &
- & JBODY  
+ & JBODY, ICMFLG  
 
 LOGICAL :: LLPRINT
 
@@ -70,7 +73,7 @@ REAL(KIND=JPRB) :: ZLAT, ZLON, ZPPP, ZPRF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "flgdmx.intfb.h"
-#include "nflgdse.intfb.h"
+
 #include "ngedsta.intfb.h"
 
 #include "fcobs.h"
@@ -135,7 +138,20 @@ DAT_LOOP: DO JBODY = KBODY+1,MLNKH2B(KOBS+1)-1
 !           2.8   REPLACE FIRST GUESS DATUM FLAG
 
     IF(IFLAGS(2) < KFLAGS(2)) THEN
-      CALL NFLGDSE(JBODY,'FIRST',KFLAGS(2))
+!     Inlining of NFLGDSE
+!     Initialize and test the flag value before inserting
+      ICMFLG=ROBODY(JBODY,MDBFLG)
+      IF(KFLAGS(2) < NDFLMN .OR. KFLAGS(2) > NDFLMX) THEN
+        WRITE(NULERR,'('' *** DATUM FLAG OUT OF RANGE '')')
+        WRITE(NULERR,'(''     - flag value '',I4)') KFLAGS(2)
+        WRITE(NULERR,'(''     - min.limit  '',I4)') NDFLMN
+        WRITE(NULERR,'(''     - max.limit  '',I4)') NDFLMX
+        CALL ABOR1('FLGDCO: DATUM FLAG OUT OF RANGE')
+      END IF
+      CALL MVBITS(KFLAGS(2),0,NCMAGFOC,ICMFLG,NCMAGFBP)
+!     Update the datum flag word 
+      ROBODY(JBODY,MDBFLG)=ICMFLG
+
       ROBODY(JBODY,MDBDEV1) = ZCHEV1( ROBODY(JBODY,MDBDEV1), ND1EVENT(25))
       LLPRINT = .TRUE.
     ENDIF
@@ -143,7 +159,20 @@ DAT_LOOP: DO JBODY = KBODY+1,MLNKH2B(KOBS+1)-1
 !           2.9   REPLACE DEPARTURE DATUM FLAG
 
     IF(IFLAGS(3) < KFLAGS(3)) THEN
-      CALL NFLGDSE(JBODY,'DEPAR',KFLAGS(3))
+!     Inlining of NFLGDSE
+!     Initialize and test the flag value before inserting
+      ICMFLG=ROBODY(JBODY,MDBFLG)
+      IF(KFLAGS(3) < NDFLMN .OR. KFLAGS(3) > NDFLMX) THEN
+        WRITE(NULERR,'('' *** DATUM FLAG OUT OF RANGE '')')
+        WRITE(NULERR,'(''     - flag value '',I4)') KFLAGS(3)
+        WRITE(NULERR,'(''     - min.limit  '',I4)') NDFLMN
+        WRITE(NULERR,'(''     - max.limit  '',I4)') NDFLMX
+        CALL ABOR1('FLGDCO: DATUM FLAG OUT OF RANGE')
+      END IF
+      CALL MVBITS(KFLAGS(3),0,NCMADFOC,ICMFLG,NCMADFBP)
+!     Update the datum flag word
+      ROBODY(JBODY,MDBFLG)=ICMFLG
+
       ROBODY(JBODY,MDBDEV1) = ZCHEV1( ROBODY(JBODY,MDBDEV1), ND1EVENT(25))
       LLPRINT = .TRUE.
     ENDIF

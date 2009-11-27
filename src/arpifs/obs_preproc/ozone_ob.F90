@@ -39,10 +39,15 @@ USE YOMDB
 USE YOMCOCTP , ONLY : NSATEM   ,NSTRO3
 USE YOMLUN   , ONLY : NULOUT   
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KTSLOT ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM)               :: KPOOLNO ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN) :: KTSLOT
+INTEGER(KIND=JPIM),INTENT(IN) :: KPOOLNO
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: INFO(1), IRET
 
 INTEGER(KIND=JPIM) :: ILEN, IOBTYP, ICDTYPE, IOBS
@@ -55,6 +60,7 @@ REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
@@ -66,12 +72,15 @@ END INTERFACE
 
 #include "openmp_obs.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('OZONE_OB',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*       1.       OZONE OBS
 !                 ---------
 
 !*          1.1   INITIALIZE DB (LOCALL; ALL OZONE REPs)
 
-IF (LHOOK) CALL DR_HOOK('OZONE_OB',0,ZHOOK_HANDLE)
 IRET = 0
 CALL GETDB('OZONE',1,IRET,INFO,0,ZINFO,0,&
  & -1, KTSLOT, KPOOLNO, -1, -1, -1)  
@@ -125,11 +134,6 @@ ENDDO OBS_LOOP
 
 CALL PUTDB('OZONE',1,IRET,INFO,0,ZINFO,0)
 
-!*
 !     ------------------------------------------------------------------
-
-!        2.       RETURN
-!                 ------
-
 IF (LHOOK) CALL DR_HOOK('OZONE_OB',1,ZHOOK_HANDLE)
 END SUBROUTINE OZONE_OB

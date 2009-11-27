@@ -1,2 +1,0 @@
-SUBROUTINE read_surft0_ol
-END SUBROUTINE read_surft0_ol

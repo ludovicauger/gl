@@ -1,7 +1,5 @@
 SUBROUTINE MXTRMA(KLX,KVX,KVXS,KIX,PA,PBI,PBS,PX,PY)
 
-#ifdef DOC
-
 !**** *MXTRMA*   - Multiplication of a tridiagonal matrix by a matrix.
 
 !     Purpose.    Multiplication of a tridiagonal matrix by a matrix.
@@ -48,7 +46,6 @@ SUBROUTINE MXTRMA(KLX,KVX,KVXS,KIX,PA,PBI,PBS,PX,PY)
 !     Externals.
 !     ----------
 !        None.
-!        Called by SPC, SPC2.
 
 !     Reference.
 !     ----------
@@ -61,12 +58,12 @@ SUBROUTINE MXTRMA(KLX,KVX,KVXS,KIX,PA,PBI,PBS,PX,PY)
 !     Modifications.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -79,17 +76,19 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PBI(KLX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBS(KLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PX(KVXS,KLX,KIX) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PY(KVXS,KLX,KIX) 
-!     INPUT:
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JI, JL, JV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!      ----------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MXTRMA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PY.
 !              ------------------
 
-IF (LHOOK) CALL DR_HOOK('MXTRMA',0,ZHOOK_HANDLE)
 IF (KVX >= KIX) THEN
 
   IF (KLX >= 2) THEN

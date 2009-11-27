@@ -13,6 +13,7 @@
 !                KDEC   (Sortie) ==> Facteur d'echelle decimal optimal;
 !
 !     Modifications:
+!      R. El Khatib 12-Aug-2009 Bugfix for compatibility with Gribex
 !
       IMPLICIT NONE
 #include "precision.h"
@@ -74,7 +75,7 @@
 !
 ! 0/ PA * 10**JDEC > 1.E-12
 !    Du fait d'un test exagere dans gribex 
-!       IF (PA * 10._JPDBLR**JDEC .LE. 1.E-12) CYCLE
+        IF (PA * 10._JPDBLR**JDEC .LE. 1.E-12) CYCLE
 ! 1/ PMIN * 10**JDEC > TINY(real*4) pour decodage eventuel
 !    de la valeur de reference en arithmetique 32 bits IEEE.
         IF (ABS(PMIN) .GT. TINY(PMIN)) THEN

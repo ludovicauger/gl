@@ -7,7 +7,7 @@ SUBROUTINE LAPINEA( &
  & KVSEPC,KVSEPL,&
  ! --- OUTPUT -----------------------------------------------------------------
  & PLON,PLAT,&
- & PQX,PQY,PR,PS,&
+ & PQX,PQY,&
  & PUF,PVF,&
  & KL0,KLH0,&
  & PDLO,PCLO,PCLOSLD,&
@@ -64,15 +64,13 @@ SUBROUTINE LAPINEA( &
 !        OUTPUT:
 !          PLON      - computational sphere longitude of interpolation point.
 !          PLAT      - computational sphere latitude of interpolation point.
-!          PQX       - first element of the wind displacement matrix for O.
-!          PQY       - second element of the wind displacement matrix for O.
-!          PR        - first element of the wind displacement matrix for M.
-!          PS        - second element of the wind displacement matrix for M.
-!          PUF       - U-comp of "(a/rs)*wind" at the medium point necessary to
-!                      find the positions of the medium and origin points,
+!          PQX       - first element of the wind displacement matrix (p,q).
+!          PQY       - second element of the wind displacement matrix (p,q).
+!          PUF       - U-comp of "(a/rs)*wind" necessary to
+!                      find the position of the origin point,
 !                      in a local repere linked to computational sphere.
-!          PVF       - V-comp of "(a/rs)*wind" at the medium point necessary to
-!                      find the positions of the medium and origin points,
+!          PVF       - V-comp of "(a/rs)*wind" necessary to
+!                      find the position of the origin point,
 !                      in a local repere linked to computational sphere.
 !          KL0       - index of the four western points
 !                      of the 16 points interpolation grid.
@@ -84,10 +82,8 @@ SUBROUTINE LAPINEA( &
 !                      longitude (latitude rows 1, 2)
 !          PCLOSLD   - weights for horizontal cubic interpolations in
 !                      longitude, SLHD case (latitude rows 1, 2)
-!          PDLAT     - distance for horizontal linear interpolations
-!                      in latitude
-!          PCLA      - weights for horizontal cubic interpolations
-!                      in latitude
+!          PDLAT     - distance for horizontal linear interpolations in latitude
+!          PCLA      - weights for horizontal cubic interpolations in latitude
 !          PCLASLD   - weights for horizontal cubic interpolations
 !                      in latitude, SLHD case
 !          KLEV      - lower level of the vertical interpolation
@@ -254,6 +250,7 @@ SUBROUTINE LAPINEA( &
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   30-Jun-2008 J. Masek    New dataflow for SLHD scheme.
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!   K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -302,8 +299,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PR(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PS(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF(NPROMA,NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(NPROMA,NFLEVG,0:3) 
@@ -356,7 +351,7 @@ REAL(KIND=JPRB) :: ZUF0(1), ZURL0(1), ZVF0(1)
 REAL(KIND=JPRB) :: ZVRL0(1), ZWF0(1), ZWFSM(1), ZWRL0(1)
 
 ! SL diagnostics
-REAL(KIND=JPRB), ALLOCATABLE  :: ZWF(:,:)
+REAL(KIND=JPRB) :: ZWF(NPROMA,NFLEVG)
 
 REAL(KIND=JPRB) :: ZDEPI                     ! Now only used by ELARMES
 REAL(KIND=JPRB) :: ZGMDTX(NPROMA)
@@ -423,19 +418,15 @@ IF (LRPLANE) THEN
   CALL ELARMES(KST,KPROF,ISTALAT,LLSETTLST,PINDX,PINDY,ZGMDTX,ZGMDTY,PB1,PB2,&
    & ZLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
    & KVSEPC,KVSEPL,&
-   & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,PR,PS,PUF,PVF,&
+   & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,PQX,PQY,PUF,PVF,&
    & KL0,KLH0,PDLO,PCLO,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS)  
 
 ELSE
 
-  IF( LSLDIA ) THEN
-    IF(.NOT.ALLOCATED(ZWF)) ALLOCATE(ZWF(NPROMA,NFLEVG))
-  ENDIF
-
   CALL LARMES(KST,KPROF,ISTALAT,LLSETTLST,PB1,PB2,&
    & ZLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PGNORDL,PGNORDM,&
    & KVSEPC,KVSEPL,&
-   & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,PR,PS,PUF,PVF,ZWF,&
+   & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,PQX,PQY,PUF,PVF,ZWF,&
    & KL0,KLH0,PDLO,PCLO,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS)
 
   ! diagnostics for semi-Lagrangian scheme
@@ -469,8 +460,6 @@ ELSE
       ENDIF
     ENDDO
   ENDIF
-
-  IF(ALLOCATED(ZWF)) DEALLOCATE(ZWF)
 
 ENDIF
 

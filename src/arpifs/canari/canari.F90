@@ -27,6 +27,8 @@ SUBROUTINE CANARI
 !  MODIFICATIONS :
 !  -------------
 !        M.Hamrud      01-Jul-2006 Revised surface fields
+!        F.Taillefer   10-Aug-2009 Blacklisting of the duplicated SHIPs
+!        F.Taillefer   12-Nov-2009 Use LOBS to run without any obs file
 !---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -35,7 +37,7 @@ USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCMA   , ONLY : LECFIO
 USE YOMDB
-USE YOMCT0   , ONLY : NTASKS   ,LCASIG   
+USE YOMCT0   , ONLY : NTASKS   ,LCASIG   ,LOBS
 USE YOMLUN   , ONLY : NULOUT   ,NULASS   ,NULERR
 USE YOMMP    , ONLY : MYPROC   ,NSTROUT
 USE YOMGEM   , ONLY : NGPTOT
@@ -49,10 +51,10 @@ USE QACTEX   , ONLY : LAEINC   ,LAEOMF   ,&
  & LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
  & LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
  & LAEICS   ,LAECDS   ,LAESTA   ,LAEWIO   ,LAERFO   ,&
- & LVERAL   ,NAEINC  
+ & LVERAL   ,NAEINC   ,RCLISST
 USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,LAVOAN   ,&
  & NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,NBTPVO   ,&
- & NBPLVO   ,NBSTVO  
+ & NBPLVO   ,NBSTVO
 USE QALBAR   , ONLY : LRESCPL  ,NRESECR
 USE QACVEG   , ONLY : LISSEW   ,L_SM_WP
 USE QACTAN   , ONLY : LANMASK  ,ALATNB   ,ALATSB   ,ALONWB   ,ALONEB
@@ -68,6 +70,7 @@ INTEGER(KIND=JPIM) :: IDLON, IREP, IREPN, IREPO
 INTEGER(KIND=JPIM) :: IBLK, IEND, IOFF, IPCT, IST, JSTGLO, JL
 LOGICAL :: LLANA
 CHARACTER :: CLDAT*8, CLTIM*10, CLCONF*9
+CHARACTER(len=20) :: CL_dbname
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -82,6 +85,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "calincw.intfb.h"
 #include "camelo.intfb.h"
 #include "canaco.intfb.h"
+#include "caredo.intfb.h"
 #include "cantik.intfb.h"
 #include "caohis.intfb.h"
 #include "carcfo.intfb.h"
@@ -140,17 +144,21 @@ CALL FLUSH(NULOUT)
 !  - 3 -  Initialisations supplementaires sur les observations
 !         ----------------------------------------------------
 
-CALL DATE_AND_TIME (CLDAT,CLTIM)
-WRITE(NULERR,'(A2,A1,A2,A1,A2,A33)') CLTIM(1:2),':',CLTIM(3:4), &
- & ':',CLTIM(5:6),'         Initialisations sur obs.'  
+IF (LOBS) THEN
+  CALL DATE_AND_TIME (CLDAT,CLTIM)
+  WRITE(NULERR,'(A2,A1,A2,A1,A2,A33)') CLTIM(1:2),':',CLTIM(3:4), &
+   & ':',CLTIM(5:6),'         Initialisations sur obs.'  
 
-CALL CASINO
-CALL CAMELO
+  CALL CASINO
+  CALL CAMELO
+  CALL getenv('ODB_CMA', CL_dbname)
+  IF (CL_dbname == 'ECMA') CALL CAREDO
 
-CALL DATE_AND_TIME (CLDAT,CLTIM)
-WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':', &
- & CLTIM(3:4),':',CLTIM(5:6), &
- & ' Fin initialisation sur obs. '  
+  CALL DATE_AND_TIME (CLDAT,CLTIM)
+  WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':', &
+   & CLTIM(3:4),':',CLTIM(5:6), &
+   & ' Fin initialisation sur obs. '  
+ENDIF
 
 IF ( LAVOLO ) THEN
   CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
@@ -176,7 +184,7 @@ ENDIF
 
 !  - 4.3 -  Fabrication du champ de rappel climatologique de SST
 
-CALL CACLSST
+IF (RCLISST>0.0_JPRB) CALL CACLSST
 
 !  - 4.4 -  Mise a jour du masque d'analyse
 
@@ -286,7 +294,7 @@ ENDIF
 
 !  - 6.2 -  Synthese des codes qualite
 
-IF (.NOT.LVERAL) CALL CANTIK
+IF (.NOT.LVERAL .AND. LOBS) CALL CANTIK
 
 !  - 6.3 -  Impressions
 

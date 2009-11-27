@@ -716,7 +716,19 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_AD',0_jpim,ZHOOK_HANDLE)
     EndDo
   EndDo
 
-
+#ifdef NECSX
+!those two loops were changed because of a compiler bug on NEC
+if (coef % nco2 > 0 ) Then
+!CDIR NOLOOPCHG
+  Do level=1,prof(1)%nlevels
+    Do i=1,nprofiles
+      If ( prof(i) % co2_Data ) Then
+        co2_ad(i,level ) =  co2_ad(i,level) + co2r_ad(i,level) / coef % co2star(level)
+      Endif
+    EndDo
+  EndDo
+  EndIf
+#else
 !CDIR NOLOOPCHG
   Do level=1,prof(1)%nlevels
     Do i=1,nprofiles
@@ -725,7 +737,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_AD',0_jpim,ZHOOK_HANDLE)
       Endif
     EndDo
   EndDo
-
+#endif
 
 !CDIR NOLOOPCHG
   Do level=1,prof(1)%nlevels

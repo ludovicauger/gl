@@ -230,7 +230,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: ptab(:,:,:)   ! Decoded files
 REAL(KIND=JPRB),ALLOCATABLE :: values(:,:,:) ! Decoded files
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER(KIND=JPIM) NBMODE,iloop,isat
+INTEGER(KIND=JPIM) NBMODE,iloop,isat,iretalloc
 INTEGER(KIND=JPIM) ierr,jfic, nbfovtot, nbscantot, nsatid, nbfov, nbscan
 INTEGER(KIND=JPIM) jfov,jscan,iflg, jc, inbdat, iret, nbchannels
 
@@ -264,7 +264,11 @@ endif
 
 nbfov = int(nbfovtot/NFREQ_SEV)
 nbscan = int(nbscantot/NFREQ_SEV)
-allocate (values(nbfov,nbscan,nbfic))
+allocate (values(nbfov,nbscan,nbfic),STAT=iretalloc)
+IF (iretalloc /= 0) THEN
+  WRITE(batout,*) "** ERROR : bator_lgrib_sev() cannot allocate memory for values(:,:,:)"
+  STOP 1
+ENDIF
 write(BATOUT,101) nbfov,nbscan,NFREQ_SEV
 
 !* Initialisations
@@ -332,8 +336,11 @@ do jfic=1,nbfic
   inbdat=0; iret=-1
 
   if (allocated(ptab)) deallocate(ptab)
-  allocate(ptab(nbfovtot, nbscantot, 1))
-
+  allocate(ptab(nbfovtot, nbscantot, 1),STAT=iretalloc)
+  IF (iretalloc /= 0) THEN
+    WRITE(batout,*) "** ERROR : bator_lgrib_sev() cannot allocate memory for ptab(:,:,:)"
+    STOP 1
+  ENDIF
   write(BATOUT,301) jfic,ctparam(jfic),ctniv(jfic),itnivau(jfic)
   call wdhdat(inbdat, cgrid, iopzon, itcorsg, cmodl, itdatdeb, itdatfin, &
   & itdtime, 0.0, ctparam(jfic), ctniv(jfic), itnivau(jfic),   &
@@ -459,7 +466,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: values(:,:,:) ! Decoded files
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM) jfic, nbfovtot, nbscantot, nbfov, nbscan
-INTEGER(KIND=JPIM) jfov,jscan,iflg, jc, nbchannels
+INTEGER(KIND=JPIM) jfov,jscan,iflg, jc, nbchannels,iretalloc
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LGRIB_SEV',0,ZHOOK_HANDLE)
 
@@ -477,10 +484,20 @@ nbscantot=NLAT_GRIB
 nbfov = int(nbfovtot/NFREQ_SEV)
 nbscan = int(nbscantot/NFREQ_SEV)
 if (allocated(values)) deallocate(values)
-allocate (values(nbfov,nbscan,nbfic))
+allocate (values(nbfov,nbscan,nbfic),STAT=iretalloc)
+IF (iretalloc /= 0) THEN
+  WRITE(batout,*) "** ERROR : bator_lgrib_sevb() cannot allocate memory for values(:,:,:)"
+  STOP 1
+ENDIF
+
 write(BATOUT,101) nbfov,nbscan,NFREQ_SEV
 if (allocated(ptab)) deallocate(ptab)
-allocate(ptab(nbfovtot,nbscantot,nbfic))
+allocate(ptab(nbfovtot,nbscantot,nbfic),STAT=iretalloc)
+IF (iretalloc /= 0) THEN
+  WRITE(batout,*) "** ERROR : bator_lgrib_sevb() cannot allocate memory for ptab(:,:,:)"
+  STOP 1
+ENDIF
+
 call decodegrib(nomfic,nbfovtot,nbscantot,ptab)
 
 ! thinning
