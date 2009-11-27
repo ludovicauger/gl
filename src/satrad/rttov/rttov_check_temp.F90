@@ -2,6 +2,7 @@ Subroutine rttov_check_temp( &
       & errorstatus,     &
       & nprofiles,       &
       & nchannels,       &
+      & channels,        &
       & addinterp,       &
       & nlevels,         &
       & coef,            &
@@ -41,6 +42,7 @@ Subroutine rttov_check_temp( &
 
   Integer(Kind=jpim),       Intent(in)    :: nprofiles                    
   Integer(Kind=jpim),       Intent(in)    :: nchannels                    
+  Integer(Kind=jpim),       Intent(in)    :: channels       (nchannels)   
   Logical,                  Intent(in)    :: addsolar
   Logical,                  Intent(in)    :: addaerosl                    
   Logical,                  Intent(in)    :: addclouds                    
@@ -64,6 +66,7 @@ Subroutine rttov_check_temp( &
       & errorstatus,        &
       & nprofiles,          &
       & nchannels,          &
+      & channels,           &
       & addinterp,          &
       & nlevels,            &
       & coef,               &
@@ -84,6 +87,7 @@ Subroutine rttov_check_temp( &
       & errorstatus,        &
       & nprofiles,          &
       & nchannels,          &
+      & channels,           &
       & addinterp,          &
       & nlevels,            &
       & coef,               &
@@ -104,6 +108,7 @@ Subroutine rttov_check_temp( &
       & errorstatus,        &
       & nprofiles,          &
       & nchannels,          &
+      & channels,           &
       & addinterp,          &
       & nlevels,            &
       & coef,               &
@@ -122,8 +127,9 @@ Subroutine rttov_check_temp( &
   If( present( temp0_k ) )  &
     Call check_temp(        &
       & errorstatus,        &
-      & nprofiles,          &
       & nchannels,          &
+      & nchannels,          &
+      & channels,           &
       & addinterp,          &
       & nlevels,            &
       & coef,               &
@@ -143,6 +149,7 @@ Subroutine rttov_check_temp( &
       & errorstatus,     &
       & nprofiles,       &
       & nchannels,       &
+      & channels,        &
       & addinterp,       &
       & nlevels,         &
       & coef,            &
@@ -158,6 +165,7 @@ Subroutine rttov_check_temp( &
 
   Integer(Kind=jpim),       Intent(in)    :: nprofiles                    
   Integer(Kind=jpim),       Intent(in)    :: nchannels                    
+  Integer(Kind=jpim),       Intent(in)    :: channels       (nchannels)   
   Logical,                  Intent(in)    :: addsolar
   Logical,                  Intent(in)    :: addaerosl                    
   Logical,                  Intent(in)    :: addclouds                    
@@ -187,7 +195,7 @@ Subroutine rttov_check_temp( &
       If( ( .not. associated( temp2%coef, coef ) )                   .or. &
       &   ( .not. associated( temp2%coef_scatt_ir, coef_scatt_ir ) ) .or. &
       &   ( .not. associated( temp2%optp, optp ) )                   .or. &
-      &   ( temp2%nchannels .lt. nchannels )                         .or. &
+      &   ( temp2%nchannels .ne. nchannels )                         .or. &
       &   ( temp2%addsolar  .neqv. addsolar  )                       .or. &
       &   ( temp2%addaerosl .neqv. addaerosl )                       .or. &
       &   ( temp2%addclouds .neqv. addclouds )                       .or. &
@@ -204,6 +212,7 @@ Subroutine rttov_check_temp( &
         & errorstatus,       &
         & nprofiles,         &
         & nchannels,         &
+        & channels,          &
         & addinterp,         &
         & nlevels,           &
         & coef,              &
@@ -229,6 +238,7 @@ Subroutine rttov_check_temp( &
         & errorstatus,       &
         & nprofiles,         &
         & nchannels,         &
+        & channels,          &
         & addinterp,         &
         & nlevels,           &
         & coef,              &

@@ -329,8 +329,8 @@ DO JTSLOT = 1,NACTIM
       Z_PGY(IOBS)     = ZLAT
       Z_PGX(IOBS)     = ZLON
     ELSE
-!      WRITE(NULOUT,*) 'GREPGEOM Obs at position lat = ',ZLAT_2D(JCOUNT),&
-!                     &' lon = ',ZLON_2D(JCOUNT),' not found in between corners.'
+      WRITE(NULOUT,*) 'GREPGEOM Obs at position lat = ',ZLAT_2D(JCOUNT),&
+                     &' lon = ',ZLON_2D(JCOUNT),' not found in between corners.'
       ZTLAT_2D(JCOUNT)=ROBSU(IOBSPO,MDBLAT) ! initialisation of profiles corners
       ZTLON_2D(JCOUNT)=ROBSU(IOBSPO,MDBLON) ! initialisation of profiles corners
     ENDIF
@@ -345,7 +345,7 @@ DO JTSLOT = 1,NACTIM
     ZLON1=ELON1*Z180SPI ; ZLAT1=ELAT1*Z180SPI
     ZLONC=ELONC*Z180SPI ; ZLATC=ELATC*Z180SPI
 
-!    WRITE(NULOUT,*) 'Call ELALO2XY by MKGLOBSTAB for radar vicinity'
+    WRITE(NULOUT,*) 'Call ELALO2XY by MKGLOBSTAB for radar vicinity'
 
     CALL ELALO2XY(ILEN,ZLON0,ZLAT0,ZLON1,ZLAT1,ZLONC,ZLATC,LMRT,ZGELAM,ZGELAT,&
      & Z_PGX,Z_PGY,ZGNORX,ZGNORY)  
@@ -366,12 +366,10 @@ DO JTSLOT = 1,NACTIM
       ZTLAT_2D(JCOUNT) = ZY
       ZTLON_2D(JCOUNT) = ZX
     ELSE
-!      WRITE(NULOUT,*) 'GREPGEOM Obs at position lat = ',ZLAT_2D(JCOUNT),&
-!       & ' lon = ',ZLON_2D(JCOUNT),' not found in C+I in mkglob for radar'
-!      ZTLAT_2D(JCOUNT) = ZY1
-!      ZTLON_2D(JCOUNT) = ZX1
-       ZTLAT_2D(JCOUNT) =ROBSU(IOBSPO,MDBTLA)+(JCOUNT-1.0_JPRB)/512._JPRB
-       ZTLON_2D(JCOUNT) =ROBSU(IOBSPO,MDBTLO)+(JCOUNT-1.0_JPRB)/512._JPRB
+      WRITE(NULOUT,*) 'GREPGEOM Obs at position lat = ',ZLAT_2D(JCOUNT),&
+       & ' lon = ',ZLON_2D(JCOUNT),' not found in C+I in mkglob for radar'
+      ZTLAT_2D(JCOUNT) = ZY1
+      ZTLON_2D(JCOUNT) = ZX1
     ENDIF
   ENDDO
   DEALLOCATE(Z_PGX)
@@ -380,10 +378,8 @@ DO JTSLOT = 1,NACTIM
 ! end of transform of my lat, lon of my vicinity in X,Y
 
         DO JROF=1,NOBSPROFS(IOBSTYPE) 
-!           ZTLAT_2D(JROF)=ROBSU(IOBSPO,MDBTLA)+1.0_JPRB+(JROF-1.0_JPRB)/2._JPRB
-!           ZTLON_2D(JROF)=ROBSU(IOBSPO,MDBTLO)+1.0_JPRB+(JROF-1.0_JPRB)/2._JPRB
-            ZTLAT_2D(JROF)= ZTLAT_2D(JROF) + 1.0_JPRB
-            ZTLON_2D(JROF)= ZTLON_2D(JROF) + 1.0_JPRB
+           ZTLAT_2D(JROF)=ROBSU(IOBSPO,MDBTLA)+1.0_JPRB+(JROF-1.0_JPRB)/2._JPRB
+           ZTLON_2D(JROF)=ROBSU(IOBSPO,MDBTLO)+1.0_JPRB+(JROF-1.0_JPRB)/2._JPRB
 !            ZLAT_2D(JROF)=ROBSU(IOBSPO,MDBTLA)+1.0_JPRB
 !            ZLON_2D(JROF)=ROBSU(IOBSPO,MDBTLO)+1.0_JPRB
 !           IF (JROF==1 .OR. JROF==NOBSPROFS(IOBSTYPE)) THEN 

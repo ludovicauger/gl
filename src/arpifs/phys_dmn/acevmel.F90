@@ -7,7 +7,9 @@ SUBROUTINE ACEVMEL ( KIDIA,KFDIA,KLON,&
  & PDQ,PHPLSL,PHPLSN,PIPB,PIPH,PIPOI,PLPLSL,PLPLSN,PPOID,PQNST,PQRST,&
  & PQVST,PSTAL3,PSTAN3,PTST,PLPRSF,PLSCP,PRHOAIR,&
  ! - OUTPUT 1D .
- & PEVAN,PEVAR,PFONT,PTEST)
+ & PEVAN,PEVAR,PFONT,PTEST,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACEVMEL* - CALCULS D'AUTO-CONVERSION.
 
@@ -108,20 +110,19 @@ SUBROUTINE ACEVMEL ( KIDIA,KFDIA,KLON,&
 !        07-12, Full evaporation simplification - R. Brozkova
 !        08-02, ARPEGE limitation of the evaporation rate - J.-F. Geleyn
 !        08-10, Correction (ZQS-ZQ rather than ZDQ) in ARPEGE case - B. Catry
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMPHY   , ONLY : NPHYREP
 USE YOMCST   , ONLY : RTT      ,RV       ,RCS      ,RCW      ,RCPV     ,&
  &                    RLVTT    ,RLSTT    ,RETV     ,RALPW    ,RALPS    ,&
  &                    RALPD    ,RBETW    ,RBETS    ,RBETD    ,RGAMW    ,&
  &                    RGAMS    ,RGAMD
 USE YOMPHY0  , ONLY : EVAP     ,FONT     ,RNINTR   ,RNINTS
 USE YOMPHY2  , ONLY : TSPHY
-
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -151,8 +152,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAN(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAR(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFONT(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTEST(KLON) 
-
-!-----------------------------------------------------------------------
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 INTEGER(KIND=JPIM) :: JLON
 
@@ -166,13 +166,14 @@ REAL(KIND=JPRB) :: ZEVA, ZFON, ZRPTH, ZRPTB, &
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
-
+#include "abor1.intfb.h"
+! -------------------------
 #include "fcttrm.h"
 
-!-----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACEVMEL',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACEVMEL') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 LLA0MPS=.TRUE.
 LLARPSC=.FALSE.
@@ -311,6 +312,7 @@ DO JLON=KIDIA,KFDIA
   PEVAN(JLON)=PEVAN(JLON)-PFONT(JLON)
 ENDDO
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACEVMEL',1,ZHOOK_HANDLE)
 END SUBROUTINE ACEVMEL
+
+

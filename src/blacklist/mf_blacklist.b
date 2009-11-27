@@ -7,13 +7,12 @@
 !  Modification:   
 !
 !	 09/07/2006  A. Trojakova : bf for msg_hr,amsua(chanel 13) and synop rh2m check
-!    07/03/2007  P. Poli : added blacklisting capability for GPSRO
-!    17/07/2007  P. Poli : blacklisting GPSRO data below 6km in NH
-!    18/12/2007  P. Poli : remove blacklisting of GPSRO below 6km in NH
+!        07/03/2007  P. Poli : added blacklisting capability for GPSRO
+!        17/07/2007  P. Poli : blacklisting GPSRO data below 6km in NH
+!        18/12/2007  P. Poli : remove blacklisting of GPSRO below 6km in NH
 !                              use data up to 25 km altitude
-!    19/06/2008  A.Dziedzic & I.Lelatko : added external variable names (index 35-41)
+!        19/06/2008  A.Dziedzic & I.Lelatko : added external variable names (index 35-41)
 !                                           : and special external variable name (index 13)
-!    23/10/2009  C.Payan : Polar Winds (satob case) from NOAA added
 !                                          
 !
 
@@ -423,29 +422,19 @@ if (OBSTYP = satem) then
 
         if (PRESS = 1) then fail(CONSTANT); endif;
         if (PRESS = 2) then fail(CONSTANT); endif;
-
-        if (RLSMASK < 0.1) then  ! mer
-            if (PRESS in (3,4,5)) and (MODTS < 278.) then fail(CONSTANT);endif;
-            if (PRESS in (3,4,5)) and (abs(WINCHAN_DEP) > 5.) then fail(CONSTANT);endif;
-        endif;
-
         if (RLSMASK >= 0.1) then  ! terre
-          if (abs(LAT) > 55.) then
-             if (PRESS = 5) then fail(CONSTANT); endif;
-             if (PRESS = 4) and (MODORO > 1000 ) then fail(CONSTANT); endif;
-             if (PRESS = 3) and (MODORO > 1500 ) then fail(CONSTANT); endif;
-             if (PRESS in (3,4)) and (abs(WINCHAN_DEP) > 5.) then fail(CONSTANT);endif;
-          else
-            if (PRESS = 5) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+            if (PRESS = 5) then fail(CONSTANT); endif;
             if (PRESS = 4) and (MODORO > 1000 ) then fail(CONSTANT); endif;
             if (PRESS = 3) and (MODORO > 1500 ) then fail(CONSTANT); endif;
-            if (PRESS in (3,4,5)) and (abs(WINCHAN_DEP) > 5.) then fail(CONSTANT);endif;
-          endif;
         endif;
 
-        if (STATID in ("     223")) then fail(EXPERIMENTAL); endif;
+        if PRESS in (3,4,5) then
+            if (MODTS < 278.) then fail(CONSTANT);endif;
+            if (abs(WINCHAN_DEP) > 5.) then fail(CONSTANT);endif;
+        endif;
 
     endif;     ! SENSOR amsub/mhs
+
 
 !      SSMI selection ----------------------------------------------------
 
@@ -558,7 +547,6 @@ if (OBSTYP = satem) then
         if (abs(WINCHAN_DEP) > 10.) and (PRESS = 12) then fail(CONSTANT); endif;
 
         if  STATID in ("     207") then fail(EXPERIMENTAL); endif;
-        if (STATID in ("     223")) then fail(EXPERIMENTAL); endif;
 
     endif;       ! SENSOR = HIRS
 
@@ -585,8 +573,6 @@ if (OBSTYP = satem) then
             if PRESS in (5,6,7) then fail(MONTHLY); endif;
             if (abs(LAT) <= 30.) and (PRESS = 8) then fail(CONSTANT); endif;
         endif;
-
-        if (STATID in ("     223")) then fail(EXPERIMENTAL); endif;
 
     endif;   ! SENSOR = AMSUA
 
@@ -636,7 +622,6 @@ if (OBSTYP = satob) then
 !  052 - MET 5,      053 - MET 6,      054 - MET 7,     055 - MET 8,    056 - MET 9
 !  171 - MTSAT-1R    172 - MTSAT-2
 !  253 - GOES 9,     254 - GOES 10,    255 - GOES 11,   256 - GOES 12,  257 - GOES-13
-!  206 - NOAA 15,    207 - NOAA 16,    208 - NOAA 17,   209 - NOAA 18,  223 - NOAA 19
 !  783 - MODIS (TERRA, NOAA/NESDIS),   784 - MODIS (AQUA, NOAA/NESDIS),
 !  773 - MODIS (TERRA, CIMSS),         774 - MODIS (AQUA, CIMSS)
 
@@ -645,7 +630,7 @@ if (OBSTYP = satob) then
 !     RETR_TYP (comp_method@satob) are fixed by satellites in odb/bufr2odb/satofreq.F90
 
 !  Blacklist by satellites
-    if (STATID) notin ("     053","     054","     055","     056","     171","     172","     206","     207","     208","     209","     223","     254","     255","     256","     257","     783","     784") then  
+    if (STATID) notin ("     054","     171","     254","     255","     256","     783","     784") then  
                 fail(CONSTANT); 
     endif;
 
@@ -662,11 +647,6 @@ if (OBSTYP = satob) then
     if (STATID = "     257") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (STATID = "     783") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
     if (STATID = "     784") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
-    if (STATID = "     206") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
-    if (STATID = "     207") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
-    if (STATID = "     208") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
-    if (STATID = "     209") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
-    if (STATID = "     223") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
 
 ! Geographical blacklist by satellites
     if (STATID) in ("     053") and (abs(LAT)>50. or LON<17.5 or LON>117.5) then fail(CONSTANT); endif;
@@ -681,7 +661,7 @@ if (OBSTYP = satob) then
     if (STATID) in ("     257") and (abs(LAT)>50. or LON<-155. or LON>-55.) then fail(CONSTANT); endif;
 
 ! Others
-    if STATID  in ("     783", "     784","     206","     207","     208","     209","     223") then  !  vents polaires
+    if STATID  in ("     783", "     784") then  !  vents modis
         if (RLSMASK > 0.1) then
             if (PRESS > 700.) then fail(CONSTANT); endif;
         else
@@ -751,18 +731,11 @@ endif;  ! GPSRO
 
        if (PRESS >= 0) then
           if (RLSMASK >= 0.1) then ! land
-             if PRESS notin (109, 116, 122, 128, 135, 141, 148, 154, 159, 161, 167, 173, 179, 180, 185, 187, 193, 199, 205, 207, 210, 212, 214, 217, 219, 222, 224, 226, 230, 232, 236, 239, 242, 243, 246, 249, 252, 254, 260, 262, 265, 267, 269, 275, 280, 282, 294, 296, 299, 306,2701,2819,2910,2991,2993,3002,3008,3014,3027) then ! not assimilated
-                fail(CONSTANT);
-             endif;
+             fail(CONSTANT);
           else ! sea
-             if (MODTS < 271.45) then ! seaice
-                if PRESS notin (109, 116, 122, 128, 135, 141, 148, 154, 159, 161, 167, 173, 179, 180, 185, 187, 193, 199, 205, 207, 212, 214, 219, 226, 239, 246, 260, 265, 269, 275, 294, 306,2701,2819,2910,2991,2993,3002,3008,3014,3027) then ! not assimilated
-                   fail(CONSTANT);
-                endif;
-             else ! open sea
-                if PRESS notin (109, 116, 122, 128, 135, 141, 148, 154, 159, 161, 167, 173, 179, 180, 185, 187, 193, 199, 205, 207, 210, 212, 214, 217, 219, 222, 224, 226, 230, 232, 236, 239, 242, 243, 246, 249, 252, 254, 260, 262, 265, 267, 269, 275, 280, 282, 294, 296, 299, 306, 323, 329, 335, 347, 354, 360, 366, 373, 379, 381, 386, 389, 414, 426, 515, 1191, 1194,1271,2701,2819,2910,2991,2993,3002,3008,3014,3027) then ! not assimilated
-                   fail(EXPERIMENTAL);
-                endif;
+             if (MODTS < 271.45) then fail(CONSTANT); endif;  ! seaice
+             if PRESS notin (185, 187, 193, 199, 205, 207, 210, 212, 214, 217, 219, 222, 224, 226, 230, 232, 236, 239, 242, 243, 246, 249, 252, 254, 260, 262, 265, 267, 269, 275, 280, 282, 294, 296, 299, 306, 323, 329, 335, 347, 354, 360, 366, 372, 373, 379, 381, 386, 389, 414, 426) then ! not assimilated
+                fail(EXPERIMENTAL);
              endif;
           endif;
        endif;
@@ -775,11 +748,11 @@ if (OBSTYP = radar)  then
  
  ! remove reflectivity
 
-!    if ( VARIAB = refl ) then  fail(CONSTANT); endif;
+    if ( VARIAB = refl ) then  fail(CONSTANT); endif;
 
  ! remove humitity from radar
 
-!   if ( VARIAB = rh ) then  fail(CONSTANT); endif;
+   if ( VARIAB = rh ) then  fail(CONSTANT); endif;
 
  ! remove bad stations for doppler wind
 

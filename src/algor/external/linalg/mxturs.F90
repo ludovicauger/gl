@@ -1,5 +1,7 @@
 SUBROUTINE MXTURS(KLX,KVX,KVXS,KIX,PA,PB,PC,PY,PX)
 
+#ifdef DOC
+
 !**** *MXTURS*   - Resolution of a set of pentadiagonal symmetric systems.
 
 !     Purpose.    Resolution of a set of pentadiagonal symmetric systems,
@@ -58,6 +60,7 @@ SUBROUTINE MXTURS(KLX,KVX,KVXS,KIX,PA,PB,PC,PY,PX)
 !     Externals.
 !     ----------
 !        Calls MXTURE.
+!        Called by SPC,SPCAD,SPC2,SPC2AD.
 
 !     Reference.
 !     ----------
@@ -70,12 +73,12 @@ SUBROUTINE MXTURS(KLX,KVX,KVXS,KIX,PA,PB,PC,PY,PX)
 !     Modifications.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
 !     ------------------------------------------------------------------
+#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -88,22 +91,17 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PB(KVX,KLX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC(KVX,KLX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PY(KVXS,KLX,KIX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PX(KVXS,KLX,KIX) 
-
-!     ------------------------------------------------------------------
-
+!     INPUT:
+!     OUTPUT:
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "mxture.h"
-
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MXTURS',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
+!      ----------------------------------------------------------------
 
 !*       1.    INVERSION OF THE TWO TRIANGULAR TRIDIAGONAL MATRIXES.
 !              -----------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('MXTURS',0,ZHOOK_HANDLE)
 CALL MXTURE(KLX,KVX,KVXS,KIX,-2,.TRUE. ,PA,PB,PC,PY,PX)
 CALL MXTURE(KLX,KVX,KVXS,KIX, 1,.FALSE.,PA,PB,PC,PY,PX)
 

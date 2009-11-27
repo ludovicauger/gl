@@ -61,7 +61,6 @@ SUBROUTINE SPECFITA
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        P. Marquet    22 fev 2008 : set ZMAXPHI=4000._JPRB*RG (previous value 3000._JPRB*RG)
 !        R. El Khatib  26-Nov-2008  Cleaning
-!        K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -85,9 +84,7 @@ USE YOM_YGFL , ONLY : YGFL    ,YGFLC
 USE YOMGFL   , ONLY : GFL     ,GFLT1
 USE YOMGMV   , ONLY : GMVT1   ,GMVT1S   ,YT1
 USE PARFPOS  , ONLY : JPOSDYN
-USE YOMMCUF  , ONLY : RMCUFGP  ,NCUFNR
-
-!     ------------------------------------------------------------------
+USE YOMMCUF  , ONLY : RMCUFGP1  ,RMCUFGP2  ,RMCUFGP3  ,RMCUFGP4  ,RMCUFGP5 
 
 IMPLICIT NONE
 
@@ -98,7 +95,7 @@ CHARACTER(LEN=12), ALLOCATABLE :: CLSUFF(:)
 LOGICAL :: LLINOR, LLSPOR
 
 INTEGER(KIND=JPIM) :: IPT, IFILE, IPCT, JL, JI, JGFL, IEND, IGFL, JF, JBLK, IOFF, IBLK
-INTEGER(KIND=JPIM) :: JKGLO, IST ,JROF, JCUFNR
+INTEGER(KIND=JPIM) :: JKGLO, IST ,JROF
 
 INTEGER(KIND=JPIM) :: IGPSP   ! pointers for gridpoint Ln(Ps)
 INTEGER(KIND=JPIM) :: IGPU    ! pointers for gridpoint zonal wind
@@ -107,7 +104,11 @@ INTEGER(KIND=JPIM) :: IGPT    ! pointers for gridpoint temperature
 INTEGER(KIND=JPIM) :: IGPPD   ! pointers for gridpoint NH pressure departure
 INTEGER(KIND=JPIM) :: IGPVD   ! pointers for gridpoint NH vertical divergence
 INTEGER(KIND=JPIM) :: IGPWW   ! pointers for gridpoint NH true surface velocity
-INTEGER(KIND=JPIM) :: IGPCUF(NCUFNR) ! pointers for gridpoint filtred ln(Ps)
+INTEGER(KIND=JPIM) :: IGPCUF1 ! pointers for gridpoint filtred ln(Ps), NCUFNR=1
+INTEGER(KIND=JPIM) :: IGPCUF2 ! pointers for gridpoint filtred ln(Ps), NCUFNR=2
+INTEGER(KIND=JPIM) :: IGPCUF3 ! pointers for gridpoint filtred ln(Ps), NCUFNR=3
+INTEGER(KIND=JPIM) :: IGPCUF4 ! pointers for gridpoint filtred ln(Ps), NCUFNR=4
+INTEGER(KIND=JPIM) :: IGPCUF5 ! pointers for gridpoint filtred ln(Ps), NCUFNR=5
 INTEGER(KIND=JPIM) :: IGPOR   ! pointers for gridpoint interpolated orography
 INTEGER(KIND=JPIM) :: IFLDGP  ! number of gridpoint pseudo-spectral fields to read
 
@@ -126,8 +127,6 @@ REAL(KIND=JPRB) :: ZXFU(NPROMA,XFUBUF%IFIELDS)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGPFIELDS(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "ereespe.intfb.h"
 #include "especrt.intfb.h"
@@ -145,12 +144,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suorog.intfb.h"
 #include "transdirh.intfb.h"
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SPECFITA',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
+!      -----------------------------------------------------------
 
 !*       1.    SETUP DIMENSIONS AND ALLOCATE DESCRIPTORS ARRAYS
 !              ------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SPECFITA',0,ZHOOK_HANDLE)
 
 IFLDGP=0
 DO JF=1,JPOSDYN
@@ -158,7 +157,11 @@ DO JF=1,JPOSDYN
 ENDDO
 
 ALLOCATE(CLPREF(IFLDGP),CLSUFF(IFLDGP),ILEV(IFLDGP))
-IF (.NOT. ALLOCATED(RMCUFGP)) ALLOCATE(RMCUFGP(1:NGPTOT,MAX(1,NCUFNR)))
+IF (.NOT. ALLOCATED(RMCUFGP1))  ALLOCATE(RMCUFGP1(1:NGPTOT))
+IF (.NOT. ALLOCATED(RMCUFGP2))  ALLOCATE(RMCUFGP2(1:NGPTOT))
+IF (.NOT. ALLOCATED(RMCUFGP3))  ALLOCATE(RMCUFGP3(1:NGPTOT))
+IF (.NOT. ALLOCATED(RMCUFGP4))  ALLOCATE(RMCUFGP4(1:NGPTOT))
+IF (.NOT. ALLOCATED(RMCUFGP5))  ALLOCATE(RMCUFGP5(1:NGPTOT))
 
 !*       1.    SETUP DESCRIPTORS AND POINTERS
 !              ------------------------------
@@ -196,11 +199,11 @@ IGPT   =IPPMP(TFP_T%ICOD)
 IGPPD  =IPPMP(TFP_PD%ICOD)
 IGPVD  =IPPMP(TFP_VW%ICOD)
 IGPWW  =IPPMP(TFP_WWS%ICOD)
-IF (NCUFNR>=1) IGPCUF(1)=IPPMP(TFP_CUF1%ICOD)
-IF (NCUFNR>=2) IGPCUF(2)=IPPMP(TFP_CUF2%ICOD)
-IF (NCUFNR>=3) IGPCUF(3)=IPPMP(TFP_CUF3%ICOD)
-IF (NCUFNR>=4) IGPCUF(4)=IPPMP(TFP_CUF4%ICOD)
-IF (NCUFNR>=5) IGPCUF(5)=IPPMP(TFP_CUF5%ICOD)
+IGPCUF1=IPPMP(TFP_CUF1%ICOD)
+IGPCUF2=IPPMP(TFP_CUF2%ICOD)
+IGPCUF3=IPPMP(TFP_CUF3%ICOD)
+IGPCUF4=IPPMP(TFP_CUF4%ICOD)
+IGPCUF5=IPPMP(TFP_CUF5%ICOD)
 
 !*       2.    READ AND DISTRIBUTE GRID-POINT PRE-PROCESSED FIELDS
 !              ---------------------------------------------------
@@ -240,7 +243,7 @@ ENDIF
 !*       3.    PRE-COMPUTATIONS
 !              ----------------
 
-!*       3.2     Convert NH half level vertical velocity "w" into -G*(Delta w)
+!*       3.2     Convert NH half level vertical velocity into pseudo-vertical divergence
 
 IF (IGPWW > 0 .AND. IGPVD > 0) THEN
   DO JL=IGPVD+1,IGPVD+NFLEVG-1
@@ -280,9 +283,11 @@ DO JBLK=1,NGPBLKS
     IF (IGPSP > 0)   GMVT1S(JI,YT1%MSP,JBLK)=ZGPFIELDS(JI+IOFF,IGPSP)
   ENDDO
 ENDDO
-DO JCUFNR=1,NCUFNR
-  IF (IGPCUF(JCUFNR) > 0) RMCUFGP(1:NGPTOT,JCUFNR)=ZGPFIELDS(1:NGPTOT,IGPCUF(JCUFNR))
-ENDDO
+IF (IGPCUF1 > 0) RMCUFGP1(1:NGPTOT)=ZGPFIELDS(1:NGPTOT,IGPCUF1)
+IF (IGPCUF2 > 0) RMCUFGP2(1:NGPTOT)=ZGPFIELDS(1:NGPTOT,IGPCUF2)
+IF (IGPCUF3 > 0) RMCUFGP3(1:NGPTOT)=ZGPFIELDS(1:NGPTOT,IGPCUF3)
+IF (IGPCUF4 > 0) RMCUFGP4(1:NGPTOT)=ZGPFIELDS(1:NGPTOT,IGPCUF4)
+IF (IGPCUF5 > 0) RMCUFGP5(1:NGPTOT)=ZGPFIELDS(1:NGPTOT,IGPCUF5)
 
 !        4.2 gfl 
 

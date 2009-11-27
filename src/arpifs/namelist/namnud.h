@@ -1,7 +1,7 @@
 
 !     ------------------------------------------------------------
 NAMELIST/NAMNUD/&
- & LNUDG,  NFNUDG, NTNUDG, NFRNUDG &
+ & LNUDG,  NFNUDG, NTNUDG &
  & ,XNUDDI, XNUDLP, XNUDRM, XNUDSD, XNUDSH, XNUDSM, XNUDST &
  & ,XNUDSV, XNUDTE, XNUDVO &
  & ,LNDRIV &

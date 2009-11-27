@@ -10,6 +10,8 @@ USE YOMLUN   , ONLY : NULOUT   ,NULUSR4
 USE CONTROL_VECTORS_COMM_MOD
 USE CONTROL_VECTORS
 
+#ifdef DOC
+
 !**** *CHSYMEIG* - 
 
 !     Purpose.
@@ -44,16 +46,16 @@ USE CONTROL_VECTORS
 !      Original : 97-02-04
 !      02-08-08 Y.Tremolet   Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     -----------------------------------------------------------------
+
+#endif
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLENP 
-TYPE(CONTROL_VECTOR),INTENT(IN)  :: YD_PVEIG
+TYPE(CONTROL_VECTOR)               :: YD_PVEIG ! UNDETERMINED INTENT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRITZ(KLENP) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KJEIG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNEIG 
-
 !     -----------------------------------------------------------------
 
 TYPE(control_vector) :: YL_ZDV1,YL_ZDV2
@@ -66,8 +68,6 @@ INTEGER(KIND=JPIM) :: IUIT, J, JLIN, ivadim
 REAL(KIND=JPRB) ::  ZFACTOR, ZNORM1, ZNORM2, ZNORM3, ZNORM4
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     -----------------------------------------------------------------
-
 #include "cain.intfb.h"
 #include "cainad.intfb.h"
 #include "cainin.intfb.h"
@@ -76,10 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "opk.intfb.h"
 #include "opm.intfb.h"
 
-!     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CHSYMEIG',0,ZHOOK_HANDLE)
-!     -----------------------------------------------------------------
-
 CALL ALLOCATE_CTLVEC(YL_ZDV1)
 CALL ALLOCATE_CTLVEC(YL_ZDV2)
 CALL ALLOCATE_CTLVEC(YL_ZVAZX)
@@ -270,7 +267,6 @@ DEALLOCATE(ZWRK2)
 DEALLOCATE(ZWRK3)
 DEALLOCATE(ZWRK4)
 
-!     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CHSYMEIG',1,ZHOOK_HANDLE)
 END SUBROUTINE CHSYMEIG
 

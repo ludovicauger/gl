@@ -9,9 +9,9 @@ SUBROUTINE LARCINATL( &
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,&
  & PKAPPA,PKAPPA5,PURL0,PVRL0,PWRL0,PURL05,PVRL05,PWRL05,&
  ! --- OUTPUT --------------------------------------------------------
- & PLON,PLAT,PQX,PQY,&
+ & PLON,PLAT,PO,PQ,&
  & PUF0,PVF0,PWF0,&
- & PLON5,PLAT5,PQX5,PQY5,&
+ & PLON5,PLAT5,PO5,PQ5,&
  & KL0,KLH0,PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,&
  & KLEV,PDVER,PVINTW,PVINTWSLD,&
  & PDLO5,PCLO5,PCLOSLD5,PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5)  
@@ -98,15 +98,15 @@ SUBROUTINE LARCINATL( &
 !        OUTPUT:
 !          PLON    - computational sphere longitude of interpolation point.
 !          PLAT    - computational sphere latitude of interpolation point.
-!          PQX     - first element of the wind displacement matrix (p,q).
-!          PQY     - second element of the wind displacement matrix (p,q).
-!          PUF0    - Interpolated U-wind.
-!          PVF0    - Interpolated V-wind.
-!          PWF0    - Interpolated "etadot"-wind.
+!          PO      - first element of the wind displacement matrix.
+!          PQ      - second element of the wind displacement matrix.
+!          PUF0    - Interpolated U-wind at the medium point.
+!          PVF0    - Interpolated V-wind at the medium point.
+!          PWF0    - Interpolated "etadot"-wind at the medium point.
 !          PLON5   - cf. PLON (trajectory)
 !          PLAT5   - cf. PLAT (trajectory)
-!          PQX5    - cf. PQX (trajectory)
-!          PQY5    - cf. PQY (trajectory)
+!          PO5     - cf. PO (trajectory)
+!          PQ5     - cf. PQ (trajectory)
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
@@ -174,8 +174,6 @@ SUBROUTINE LARCINATL( &
 !        Modified 06-06-13 by F. Vana: LDPLANE=.T.
 !        Modified 08-Jun-27 by F. Vana: weights driven interpolation
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
-!        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
-!        K. Yessad (Aug 2009): use RIPI, RSLD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -184,7 +182,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST    ,ONLY : RPI
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NDGSAH   ,&
  & NDGENH   ,NDLUNG   ,NDLUXG   ,NDGUXG   ,NRLEVX
-USE YOMLEG   , ONLY : RLATI    ,RIPI     ,RSLD     ,RSLDW
+USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2    ,RSLD1    ,&
+ & RSLD2    ,RSLD3    ,RSLDW
 USE YOMGEM   , ONLY : VETAF    ,VCUICO   ,VSLD     ,VSLDW    ,&
  & NVAUTF   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,&
  & RC2M1    ,VRLEVX
@@ -230,15 +229,15 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL05(NASLB1,NFLSA:NFLEN)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL05(NASLB1,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWF0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ5(NPROMA,NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(NPROMA,NFLEVG,0:3) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLH0(NPROMA,NFLEVG,0:3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(NPROMA,NFLEVG,0:3) 
@@ -311,9 +310,9 @@ ENDIF
 !              IF KROT=1 COMPUTATION OF THE WIND DISPLACEMENT MATRIX
 !              FROM THE INTERPOLATION POINT TO THE FINAL POINT.
 !              ( T FOR LATITUDE THETA, L FOR LONGITUDE LAMBDA).
-!              PQX = ( 1 / (1+cos(PHI)) )
+!              PO = ( 1 / (1+cos(PHI)) )
 !                  *( cos(TG)*cos(T) + (1+sin(TG)*sin(T))*cos(L-LG) )
-!              PQY= (-1 / (1+cos(PHI)) )
+!              PQ = (-1 / (1+cos(PHI)) )
 !                  *( sin(TG)+sin(T) ) * sin(L-LG)
 !     ------------------------------------------------------------------
 
@@ -322,8 +321,8 @@ IF (LDPLANE) THEN
   IF (KROT == 1) THEN
     CALL ELARCHETL(NPROMA,KST,KPROF,NFLEVG,&
      & PGEMU,PGSQM2,PGECLO,PGESLO,&
-     & PCOSCO,PSINCO,PQX,PQY,PLON,PLAT,&
-     & PCOSCO5,PSINCO5,PQX5,PQY5,PLON5,PLAT5)
+     & PCOSCO,PSINCO,PO,PQ,PLON,PLAT,&
+     & PCOSCO5,PSINCO5,PO5,PQ5,PLON5,PLAT5)
   ENDIF
 
   ! Unlike in global model, here we don't need (yet) to use
@@ -349,8 +348,8 @@ ELSE
    & PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PCOSCO,PSINCO,PSINLA,PCOPHI,&
    & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
-   & KROT,PLON,PLAT,PQX,PQY,&
-   & PLON5,PLAT5,PQX5,PQY5)  
+   & KROT,PLON,PLAT,PO,PQ,&
+   & PLON5,PLAT5,PO5,PQ5)  
 
   ! This strange duplication has the only meaning to avoid
   ! memory problems when PKAPPA and PKAPPA5 are not defined.
@@ -361,7 +360,8 @@ ELSE
      & NFLSA,KSTABUF,IWIS,IHOR,&
      & LDSLHD,LDSLHDQUAD,&
      & R4JP,ZPIS2,PLSDEPI,RLATI(NDGSAH),&
-     & RIPI(NDGSAH:NDGENH,1:3),RSLD(NDGSAH:NDGENH,1:3),RSLDW(1,1,NDGSAH),&
+     & RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH),&
+     & RSLD1(NDGSAH),RSLD2(NDGSAH),RSLD3(NDGSAH),RSLDW(1,1,NDGSAH),&
      & PLON,PLAT,PLEV,&
      & PLON5,PLAT5,PLEV5,&
      & VETAF,NVAUTF,&
@@ -375,7 +375,8 @@ ELSE
      & NFLSA,KSTABUF,IWIS,IHOR,&
      & LDSLHD,LDSLHDQUAD,&
      & R4JP,ZPIS2,PLSDEPI,RLATI(NDGSAH),&
-     & RIPI(NDGSAH:NDGENH,1:3),RSLD(NDGSAH:NDGENH,1:3),RSLDW(1,1,NDGSAH),&
+     & RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH),&
+     & RSLD1(NDGSAH),RSLD2(NDGSAH),RSLD3(NDGSAH),RSLDW(1,1,NDGSAH),&
      & PLON,PLAT,PLEV,&
      & PLON5,PLAT5,PLEV5,&
      & VETAF,NVAUTF,&

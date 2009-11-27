@@ -8,7 +8,9 @@ SUBROUTINE ACNEBR ( KIDIA,KFDIA,KLON,KTDIAT,KTDIAN,KLEV,&
  & PGZ0,PFPLCH,PPBLH,PQS,PTS,&
  ! - OUTPUT 2D .
  & PKTROV,PKUROV,PNBVNO,PNEB,PNEBS,PQICE,PQLI,&
- & PQLIS)
+ & PQLIS,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACNEBR * - CALCUL DES DIAGNOSTICS NUAGEUX .
 
@@ -147,7 +149,7 @@ SUBROUTINE ACNEBR ( KIDIA,KFDIA,KLON,KTDIAT,KTDIAN,KLEV,&
 !        07-10, Use of Louis scheme if ZRI >= ZRICRIT  - P. Marquet/A. Alias
 !               Remove KTURB argument - A. Alias
 !        08-02, include the code for LMLH - P. Marquet
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -161,7 +163,7 @@ USE YOMPHY0  , ONLY : TYM      ,ALMAV    ,GALP     ,&
  & QSSUSC   ,QSNEBC   ,QSUSXC   ,&
  & AHCLPV   ,RDTFAC   ,&
  & RLMLH1
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,TSPHY
 USE YOMCST   , ONLY : RG       ,RV       ,RCPV     ,&
  & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
  & RTT      ,RDT      ,RALPW    ,RBETW    ,RGAMW    ,&
@@ -170,7 +172,6 @@ USE YOMCST   , ONLY : RG       ,RV       ,RCPV     ,&
 USE YOERAD   , ONLY : NOVLP
 USE YOMRAD15 , ONLY : NOVLP15
 
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -206,9 +207,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNEBS(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQICE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLI(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLIS(KLON,KLEV) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB) :: ZA(KLON,KLEV),ZDELTQ(KLON,KLEV),ZDTL(KLON,KLEV)&
  & ,ZGKT(KLON,KLEV),ZGKU(KLON,KLEV),ZIGMAS(KLON,KLEV)&
  & ,ZQ11(KLON,KLEV),ZRI(KLON,KLEV),ZTV(KLON,KLEV)
@@ -220,9 +219,21 @@ REAL(KIND=JPRB) :: ZNBVNO(KLON)
 REAL(KIND=JPRB) :: ZHCLPV(KLON),ZGHU2(KLON),ZC2U(KLON),ZC3U(KLON),ZI0(KLON)
 REAL(KIND=JPRB) ::              ZGHT2(KLON),ZC2T(KLON),ZC3T(KLON)
 
+#include "fcttrm.h"
+#include "fctdoi.h"
+
+!   LOCAL FUNCTIONS
+REAL(KIND=JPRB) :: PA, PB, PRF, PRI
+REAL(KIND=JPRB) :: FOEXP, FOF0, FOF1, FOF2
+REAL(KIND=JPRB) :: FODD, FORF
+REAL(KIND=JPRB) :: FOGAMMA
+REAL(KIND=JPRB) :: FOSH
+REAL(KIND=JPRB) :: FOSM0, FOSM
+
+
 INTEGER(KIND=JPIM) :: IJLEVM1, IJLEVP1, INIV, INIVN, ITER, JJ, JLEV, JLON
 
-REAL(KIND=JPRB) :: Z2B, Z3B, Z3BCF, ZALPHA, ZBETA0, ZBETA1,&
+REAL(KIND=JPRB) :: Z2B, Z3B, Z3BCF, ZALPHA, ZB1, ZBETA0, ZBETA1,&
  & ZBETA2, ZBETA3, ZCIS, ZCK, ZCNCP, ZCTO, ZDD, &
  & ZDELTA, ZDI, ZDPHI0, ZDQW, ZDS, ZDT, ZDTETA, &
  & ZEPDELT, ZEPNEBS, ZEPS, ZEPS1, ZEPSQ, ZEW, &
@@ -237,25 +248,13 @@ REAL(KIND=JPRB) :: Z2B, Z3B, Z3BCF, ZALPHA, ZBETA0, ZBETA1,&
  & ZU, ZZA, ZROSDPHI, ZZDPHI, ZZRTV  
 REAL(KIND=JPRB) :: ZGHT1, ZULOUIS, ZTLOUIS
 REAL(KIND=JPRB) :: ZS2, ZN2
-REAL(KIND=JPRB) :: ZLMCS, ZGLMIN, ZGLMIN2, ZGLINT
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+! LOCAL REAL SCALARS (LMLH option) :
+REAL(KIND=JPRB) :: ZLMCS, ZGLMIN, ZGLMIN2, ZGLINT
 
 !   INTRODUCTION DE FONCTIONS.
 !   INTRODUCTION OF FUNCTIONS.
-
-#include "fcttrm.h"
-#include "fctdoi.h"
-
-!   LOCAL FUNCTIONS
-REAL(KIND=JPRB) :: PA, PB, PRF, PRI
-REAL(KIND=JPRB) :: FOEXP, FOF0, FOF1, FOF2
-REAL(KIND=JPRB) :: FODD, FORF
-REAL(KIND=JPRB) :: FOGAMMA
-REAL(KIND=JPRB) :: FOSH
-REAL(KIND=JPRB) :: FOSM0, FOSM
 
 !     FUNCTIONS F0, F1 ET F2 (ASYMETRIQUES)
 FOEXP(PA,PB)=EXP(SIGN(1.0_JPRB,PA-PB)*MIN(ABS(PA-PB),100._JPRB))
@@ -285,9 +284,12 @@ FOSM0(PRF)=TYM(1)/TYM(2)*(ZGAMMA1-TYM(5)-(3._JPRB*TYM(2)&
  & *FOGAMMA(PRF))*FOSH(PRF)  
 FOSM(PRF)=MAX(FOSM0(PRF),ZSMCRIT)
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACNEBR',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACNEBR ') CALL ABOR1('ACNEBR: BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------
@@ -997,6 +999,5 @@ DO JLON=KIDIA,KFDIA
   PNBVNO(JLON,KLEV)=ZNBVNO(JLON)
 ENDDO
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNEBR',1,ZHOOK_HANDLE)
 END SUBROUTINE ACNEBR

@@ -4,6 +4,8 @@ USE PARKIND1   , ONLY : JPIM, JPRB
 USE YOMLUN     , ONLY : NULOUT
 USE YOMHOOK    , ONLY : LHOOK, DR_HOOK
 
+#ifdef DOC
+
 !**** *SEKF_MATINV*  - invert matrices
 
 !     Input parameters.
@@ -42,13 +44,14 @@ USE YOMHOOK    , ONLY : LHOOK, DR_HOOK
 !     --------------
 
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB),INTENT(INOUT)  :: P_ZMAT(:,:)
-INTEGER(KIND=JPIM),INTENT(OUT) :: KINFO
+REAL(KIND=JPRB)     ::  ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
+REAL(KIND=JPRB),INTENT(INOUT) :: P_ZMAT(:,:)
+INTEGER(KIND=JPIM) :: KINFO ! UNDETERMINED INTENT
 
 INTEGER(KIND=JPIM) :: IDIM,ILWORK,INB
 INTEGER(KIND=JPIM) :: ILAENV
@@ -56,11 +59,8 @@ EXTERNAL           :: ILAENV
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: IPIV(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZWORK(:)
-REAL(KIND=JPRB)     ::  ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SEKF_MATINV',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
 IDIM = SIZE(P_ZMAT,1)
 
@@ -104,6 +104,6 @@ ENDIF
 IF (ALLOCATED(IPIV)) DEALLOCATE(IPIV)
 IF (ALLOCATED(ZWORK)) DEALLOCATE(ZWORK)
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SEKF_MATINV',1,ZHOOK_HANDLE)
+
 END SUBROUTINE SEKF_MATINV

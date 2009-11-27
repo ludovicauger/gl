@@ -13,6 +13,8 @@ USE YOMMP    , ONLY : NPRCIDS  ,MY_REGION_NS   ,MY_REGION_EW ,NGPSET2PE
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE MPL_MODULE
 
+#ifdef DOC
+
 !**** *MAXGPFV*  - COMPUTE MAXIMUM VALUE OF A GRIDPOINT FIELD
 
 !     PURPOSE.
@@ -72,16 +74,16 @@ USE MPL_MODULE
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !    R. El Khatib & J-F Estrade : 04-08-03 No comminication if 1 proc only.
 !        M.Hamrud      01-Jul-2006  Revised surface fields
-!    K.Yessad (Oct 2009) Use DIWRGRID for DM communications.
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 
+! * INPUT:
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLD(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMAX 
-
-!     ------------------------------------------------------------------
-
+! * OUTPUT:
+REAL(KIND=JPRB) :: ZREAL(NGPTOTG)
 REAL(KIND=JPRB) :: ZREALG(NGPTOTG)
 REAL(KIND=JPRB) :: ZMAX(1)
 REAL(KIND=JPRB),ALLOCATABLE :: ZREALL(:)
@@ -94,17 +96,16 @@ INTEGER(KIND=JPIM) :: IEND, IGL1, IGL2, ILEN, ILRECV,&
 LOGICAL :: LLPROC1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
-#include "diwrgrid.intfb.h"
-
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MAXGPFV',0,ZHOOK_HANDLE)
+#include "orcvgpf.intfb.h"
+#include "osndgpf.intfb.h"
 !     ------------------------------------------------------------------
 
 !*    1.  EXTRACT FIELD AND COMPUTE MAXIMUM VALUE
 !         ---------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('MAXGPFV',0,ZHOOK_HANDLE)
+
 
 ! * Define "main" processor IPROC1.
 
@@ -131,17 +132,17 @@ LLPROC1=(MY_REGION_NS == IPROCA1).AND.(MY_REGION_EW == IPROCB1)
   ENDDO
 
 ! * Communicate DM-local data ZREALL to the DM-global array 
-!   ZREALG in the "main" processor IPROC1.
+!   ZREAL in the "main" processor IPROC1.
 
-  IF (.NOT.LLPROC1) THEN
-    CALL DIWRGRID(IPROC1,1,0,NGPTOT,ZREALL)
-  ELSE
+  CALL OSNDGPF(ZREALL,IPROC1)
+
+  IF (LLPROC1) THEN
     IF (NPROC == 1) THEN
-      ! NGPTOT=NGPTOTG in this case.
-      ZREALG(1:NGPTOTG)=ZREALL(1:NGPTOTG)
+!     NGPTOT=NGPTOTG in this case.
+      ZREAL(1:NGPTOTG)=ZREALL(1:NGPTOTG)
     ELSE
-      ZREALG(1:NGPTOT)=ZREALL(1:NGPTOT)
-      CALL DIWRGRID(IPROC1,1,1,NGPTOTG,ZREALG)
+      CALL ORCVGPF(ZREALG,ZREALL(1))
+      ZREAL(1:NGPTOTG)=ZREALG(1:NGPTOTG)
     ENDIF
   ENDIF
 
@@ -151,21 +152,21 @@ LLPROC1=(MY_REGION_NS == IPROCA1).AND.(MY_REGION_EW == IPROCB1)
 
   DEALLOCATE(ZREALL)
 
-! First and last rows in ZREALG: 
+! First and last rows in ZREAL : 
   IGL1=1
   IGL2=NDGLG
 
   IF (LLPROC1) THEN
 
-!   * Computes the maximum PMAX of field ZREALG in the "main" processor
+!   * Computes the maximum PMAX of field ZREAL in the "main" processor
 !     IPROC1 and prints it.
 
     ILEN=0
-    PMAX=ZREALG(ILEN+MAX(NDLUNG,1))
+    PMAX=ZREAL(ILEN+MAX(NDLUNG,1))
 
     DO JGL=MAX(NDGUNG,IGL1),MIN(NDGUXG,IGL2)
       DO JLON=MAX(NDLUNG,1),MIN(NDLUXG,NLOENG(JGL))
-        PMAX=MAX(PMAX,ZREALG(ILEN+JLON))
+        PMAX=MAX(PMAX,ZREAL(ILEN+JLON))
       ENDDO
       ILEN=ILEN+NLOENG(JGL)
     ENDDO
@@ -206,6 +207,7 @@ LLPROC1=(MY_REGION_NS == IPROCA1).AND.(MY_REGION_EW == IPROCB1)
     CALL MPL_BARRIER(CDSTRING='MAXGPFV:')
 
   ENDIF
+
 
 !     ------------------------------------------------------------------
 

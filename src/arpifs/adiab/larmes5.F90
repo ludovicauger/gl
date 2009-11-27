@@ -1,6 +1,6 @@
 SUBROUTINE LARMES5(KST,KPROF,KSTABUF,LDSETTLS,PB15,PB2,&
  & PLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PNORDL,PNORDM,&
- & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PQX5,PQY5,PUF5,PVF5,&
+ & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PR5,PS5,PUF5,PVF5,&
  & KL0,KLH0,PDLO5,PDLAT5,KLEV,PDVER5)  
 
 !**** *LARMES5 - semi-LAgrangian scheme:
@@ -11,7 +11,7 @@ SUBROUTINE LARMES5(KST,KPROF,KSTABUF,LDSETTLS,PB15,PB2,&
 !     Purpose.
 !     --------
 
-!      The computation of the location of the interpolation point of
+!      The computation of the location of the medium point "M" of
 !     the lagrangian trajectory is performed by an iterative
 !     method described by Robert and adapted to the sphere by M. Rochas.
 !     Trajectories are great circles.
@@ -62,13 +62,13 @@ SUBROUTINE LARMES5(KST,KPROF,KSTABUF,LDSETTLS,PB15,PB2,&
 !          PCOPHI5 - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV5   - vertical coordinate of the interpolation point.
-!          PQX5    - first element of the wind displacement matrix (p,q).
-!          PQY5    - second element of the wind displacement matrix (p,q).
-!          PUF5    - U-comp of "(a/rs)*wind" necessary to
-!                    find the position of the origin point,
+!          PR5     - first element of the wind displacement matrix.
+!          PS5     - second element of the wind displacement matrix.
+!          PUF5    - U-comp of "(a/rs)*wind" at the medium point necessary to
+!                    find the positions of the medium and origin points,
 !                    in a local repere linked to computational sphere.
-!          PVF5    - V-comp of "(a/rs)*wind" necessary to
-!                    find the position of the origin point,
+!          PVF5    - V-comp of "(a/rs)*wind" at the medium point necessary to
+!                    find the positions of the medium and origin points,
 !                    in a local repere linked to computational sphere.
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
@@ -116,7 +116,6 @@ SUBROUTINE LARMES5(KST,KPROF,KSTABUF,LDSETTLS,PB15,PB2,&
 !        F.Vana  28-Aug-2007 update of arguments for LARCINA
 !   30-Jun-2008 J. Masek      Updated arguments of LARCINA.
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
-!   K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -159,8 +158,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO5(NPROMA,NFLEVG,NITMP)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA5(NPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI5(NPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV5(NPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQX5(NPROMA,NFLEVG,NITMP-1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQY5(NPROMA,NFLEVG,NITMP-1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR5(NPROMA,NFLEVG,NITMP-1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS5(NPROMA,NFLEVG,NITMP-1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF5(NPROMA,NFLEVG,NITMP-1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF5(NPROMA,NFLEVG,NITMP-1) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(NPROMA,NFLEVG,0:3,NITMP)
@@ -306,20 +305,20 @@ DO JITER=1,NITMP
         !   related to F.
 
         IF(LLO) THEN
-          ZPU5= 0.5_JPRB*(PQX5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
-           & +PQY5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)&
+          ZPU5= 0.5_JPRB*(PR5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
+           & +PS5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)&
            & +PB2(JROF,MSLB2URL5+JLEV-1)*PNORDM(JROF)&
            & -PB2(JROF,MSLB2VRL5+JLEV-1)*PNORDL(JROF))  
-          ZPV5=0.5_JPRB*(-PQY5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
-           & +PQX5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)&
+          ZPV5=0.5_JPRB*(-PS5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
+           & +PR5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)&
            & +PB2(JROF,MSLB2URL5+JLEV-1)*PNORDL(JROF)&
            & +PB2(JROF,MSLB2VRL5+JLEV-1)*PNORDM(JROF))  
           ZPW5=0.5_JPRB*(ZWF5(JROF,JLEV,JITER-1)+PB2(JROF,MSLB2WRL5+JLEV-1))
         ELSE
-          ZPU5=PQX5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
-           & +PQY5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)  
-          ZPV5=-PQY5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
-           & +PQX5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)  
+          ZPU5=PR5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
+           & +PS5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)  
+          ZPV5=-PS5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
+           & +PR5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)  
           ZPW5=ZWF5(JROF,JLEV,JITER-1)
         ENDIF
         ZNOR25            =(ZPU5*ZPU5+ZPV5*ZPV5)
@@ -371,7 +370,7 @@ DO JITER=1,NITMP
      & PLEV5(1,1,JITER),&
      & ZUN_KAPPA,PB15(1,MSLB1UR05),PB15(1,MSLB1VR05),PB15(1,MSLB1WR05),&
      & IUN_VSEPC,IUN_VSEPL,&
-     & PLON5(1,1,JITER),PLAT5(1,1,JITER),PQX5(1,1,JITER),PQY5(1,1,JITER),&
+     & PLON5(1,1,JITER),PLAT5(1,1,JITER),PR5(1,1,JITER),PS5(1,1,JITER),&
      & PUF5(1,1,JITER),PVF5(1,1,JITER),ZWF5(1,1,JITER),ZUN_WFSM,&
      & KL0(1,1,0,JITER),KLH0(1,1,0),PDLO5(1,1,0,JITER),ZUN_CLO,ZUN_CLOSLD,&
      & PDLAT5(1,1,JITER),ZUN_CLA,ZUN_CLASLD,&

@@ -38,25 +38,16 @@ USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMOMPDIST , ONLY : LOMPDIST, GPP
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
-CHARACTER(LEN=9),INTENT(IN) :: CDCONF
-
-!     ------------------------------------------------------------------
-
+CHARACTER(LEN=9)                 :: CDCONF ! UNDETERMINED INTENT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
 
 #include "etransdir_fp.intfb.h"
 #include "etransdir_mdl.intfb.h"
 #include "abor1.intfb.h"
-
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('ETRANSDIRH',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
 IF(CDCONF(8:8) == 'T') THEN
   CALL ABOR1('TRANSDIRH:CDCONF=T NOT CATERDE FOR YET')
 ENDIF
@@ -67,8 +58,9 @@ ELSE
 ENDIF
 
 IF (ALLOCATED(GPP).AND..NOT.LOMPDIST) DEALLOCATE(GPP)
+IF (LHOOK) CALL DR_HOOK('ETRANSDIRH',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ETRANSDIRH',1,ZHOOK_HANDLE)
+
 END SUBROUTINE ETRANSDIRH
 

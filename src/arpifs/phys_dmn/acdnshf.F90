@@ -4,7 +4,9 @@ SUBROUTINE ACDNSHF(KIDIA, KFDIA, KLON, &
  ! - INPUT .
  & PEMIS, PLSM, PNEIJ, PQ, PQS, PTS, PCHROV, PDQSTS, &
  ! - OUTPUT .
- & PDERNSHF)
+ & PDERNSHF, &
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** ACDNSHF ** -
 
@@ -86,9 +88,7 @@ SUBROUTINE ACDNSHF(KIDIA, KFDIA, KLON, &
 !        Original : 99-07-16
 !        Modified : 01-12-07 P. Marquet - Modifications for Climat-V4
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !     ------------------------------------------------------------------
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -99,8 +99,6 @@ USE YOMCST   , ONLY :  RSIGMA   ,RCPD     ,RV       ,&
  & RBETD    ,RGAMD    ,&
  & RTT , RLVTT, RLSTT, RALPW, RGAMS, RBETS, RALPS, RALPD, RETV  
 USE YOMPHY1  , ONLY : TMERGL
-
-!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -118,9 +116,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHROV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDQSTS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDERNSHF(KLON) 
-
-!     ------------------------------------------------------------------
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB) :: ZZDLS(KLON), ZZDLLW(KLON), ZZDLLS(KLON),ZZDRCN(KLON), ZZPN(KLON)
 
 INTEGER(KIND=JPIM) :: JLEV, JLON
@@ -128,13 +124,16 @@ INTEGER(KIND=JPIM) :: JLEV, JLON
 REAL(KIND=JPRB) :: ZCPVMD, ZCPVMS, ZCPVMW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
+#include "abor1.intfb.h"
 
 #include "fcttrm.h"
 
 !     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACDNSHF',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
+IF(CDLOCK /= 'ACDNSHF') CALL ABOR1('ACDNSHF: BAD NUMBER OF ARGUMENTS!')
 
 !* ca2 PB 22/11/96 Calcul de dQ/dT
 
@@ -190,6 +189,5 @@ DO JLEV=KTDIA,KLEV
   ENDDO
 ENDDO
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDNSHF',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDNSHF

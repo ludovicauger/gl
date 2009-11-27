@@ -1,235 +1,132 @@
 MODULE BATOR_MODULE
 
-!**************************************************************************************************
-! Source Filename  | bator_module.F90 
-! Author           | D. Puech (CNRM/GMAP/AAD)
-! Creation Date    | 01/2000
-!--------------------------------------------------------------------------------------------------
-! Description : Declaration des variables
-!
-!==================================================================================================
-! History :
-!          10/04/2007 Trojakova A. : adding of NLON_GRIB,NLAT_GRIB
-!          07/07/2009 Guillaume F. : adding SSMIS_Select type
-!**************************************************************************************************
+!-------------------------------------------------------------
+!  D. Puech   CNRM/GMAP/AAD    01/2000
+!-------------------------------------------------------------
+!  Modifications
+!  10/04/2007 : Trojakova A. : adding of NLON_GRIB,NLAT_GRIB
+!-------------------------------------------------------------
 
-USE PARKIND1, ONLY : JPIM, JPRB, JPIB
-USE PARDIMO,  ONLY : JPNOTP
-USE YOMLUN,   ONLY : NULOUT, NULNAM
+USE PARKIND1 ,ONLY : JPIM     ,JPRB   , JPIB
+USE PARDIMO  ,ONLY : JPNOTP
+USE YOMLUN , ONLY   : NULOUT   ,NULNAM
 
-IMPLICIT NONE
+implicit none
 
 ! definitions liste noire locale
 TYPE TAB_LN
-  INTEGER(KIND=JPIM)            :: iaction
-  INTEGER(KIND=JPIM)            :: iotp
-  INTEGER(KIND=JPIM)            :: icodmes
-  INTEGER(KIND=JPIM)            :: iprod
-  INTEGER(KIND=JPIM)            :: ivarno
-  CHARACTER(LEN=8)              :: cident
-  CHARACTER(LEN=4)              :: code
-  REAL(KIND=JPRB),DIMENSION(20) :: vref
+INTEGER(KIND=JPIM) :: iaction,iotp,icodmes,iprod,ivarno
+character :: cident*8, code*4
+REAL(KIND=JPRB) :: vref(20)
 END TYPE TAB_LN
 
 ! definition reference radar
 TYPE REF_RADAR
-  INTEGER(KIND=JPIM)            :: ident
-  CHARACTER(LEN=8)              :: type
-  REAL(KIND=JPRB)               :: lat
-  REAL(KIND=JPRB)               :: lon
-  REAL(KIND=JPRB)               :: stalt
-  REAL(KIND=JPRB)               :: antenht
-  REAL(KIND=JPRB)               :: beamwidth
-  REAL(KIND=JPRB)               :: frequency
+INTEGER(KIND=JPIM) :: ident
+character :: type*8
+REAL(KIND=JPRB) :: lat, lon, stalt, antenht, beamwidth, frequency
 END TYPE REF_RADAR
 
 ! definition type de fichier
 TYPE REF_FICOBS
-  INTEGER(KIND=JPIM)            :: nbobs
-  INTEGER(KIND=JPIM)            :: ilwag
-  INTEGER(KIND=JPIM)            :: ilsup
-  INTEGER(KIND=JPIM)            :: date
-  INTEGER(KIND=JPIM)            :: heure
-  INTEGER(KIND=JPIB)            :: nbwag
-  CHARACTER(LEN=8)              :: nomfic
-  CHARACTER(LEN=8)              :: format
-  CHARACTER(LEN=16)             :: type
-  INTEGER(KIND=JPIM)            :: coobs  ! uniquement dans le programme - pas dans refdata
-  INTEGER(KIND=JPIM)            :: nbsubset
+INTEGER(KIND=JPIM) :: nbobs, ilwag, ilsup, date, heure
+INTEGER(KIND=JPIB) :: nbwag
+character :: nomfic*8, format*8, type*16
+INTEGER(KIND=JPIM) :: coobs  ! uniquement dans le programme - pas dans refdata
+INTEGER(KIND=JPIM) :: nbsubset
 END TYPE REF_FICOBS
 
-INTEGER(KIND=JPIM),PARAMETER    :: JPNVAS  =    9   ! atmosphere standard
-INTEGER(KIND=JPIM),PARAMETER    :: JPNVS   =   19   ! mod stat
-INTEGER(KIND=JPIM),PARAMETER    :: JPEOTO  =    5   ! mod stat
-INTEGER(KIND=JPIM),PARAMETER    :: JPMXVNM =  220
-INTEGER(KIND=JPIM),PARAMETER    :: JPNBWM  = 1162   ! nb max de wagons par obs 
-INTEGER(KIND=JPIM),PARAMETER    :: JPNBSUP =   12   ! nb max de donnees sup (3 blocs 200)
-INTEGER(KIND=JPIM)              :: JPXRADS          ! nb max radar - saisies
+INTEGER(KIND=JPIM), PARAMETER :: JPNVAS = 9  ! atmosphere standard
+INTEGER(KIND=JPIM), PARAMETER :: JPNVS=19, JPEOTO=5 ! mod stat
+INTEGER(KIND=JPIM), PARAMETER :: JPMXVNM=220
+INTEGER(KIND=JPIM), PARAMETER :: JPNBWM = 1162! nb max de wagons par obs 
+INTEGER(KIND=JPIM), PARAMETER :: JPNBSUP = 12 ! nb max de donnees sup (3 blocs 200)
+INTEGER(KIND=JPIM) :: JPXRADS   ! nb max radar - saisies
 
 ! unites logiques
-INTEGER(KIND=JPIM)              :: NULOBI, NULOBO, NULFLN, BATOUT, BATNAM
+INTEGER(KIND=JPIM) :: NULOBI,NULOBO,NULFLN,BATOUT,BATNAM
 
 ! valeurs manquantes
-INTEGER(KIND=JPIM)              :: NABSI, NABSO
-REAL(KIND=JPRB)                 :: RABSI, RABSO
+INTEGER(KIND=JPIM) :: NABSI, NABSO
+REAL(KIND=JPRB) :: RABSI, RABSO
 
 
 ! namelist
-LOGICAL                                              :: LLPRINT
-INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NBSAUT
-INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB
+logical :: LLPRINT
+logical :: LSEVIRIBIN
+! Use of IASI in full spectra
+logical :: LIASILOC
+! Since in HARMONIE pre-processing chaine choice of observations
+! is done before oulan and bator, at this level there is no need 
+! any more of bufr coding ckeck. The following parameter was 
+! created to distingush between MF bufrs and "HARMONIE" bufrs.
+logical :: LMFBUFR 
+
+INTEGER(KIND=JPIM) :: NFREQ_SEV, NBSAUT
+INTEGER(KIND=JPIM) :: NLON_GRIB,NLAT_GRIB
+INTEGER(KIND=JPIM) :: AQUA_FOV_SAUT, AQUA_SCL_SAUT, AQUA_FOV_BEGI
+INTEGER(KIND=JPIM) :: AQUA_SCL_BEGI, AQUA_FOV_END, AQUA_SCL_END
+INTEGER(KIND=JPIM) :: AIRS_FOV_SAUT, AIRS_SCL_SAUT, AIRS_FOV_BEGI
+INTEGER(KIND=JPIM) :: AIRS_SCL_BEGI, AIRS_FOV_END, AIRS_SCL_END
+INTEGER(KIND=JPIM) :: AMSUA_FOV_SAUT, AMSUA_SCL_SAUT, AMSUA_FOV_BEGI
+INTEGER(KIND=JPIM) :: AMSUA_SCL_BEGI, AMSUA_FOV_END, AMSUA_SCL_END
+INTEGER(KIND=JPIM) :: AMSUB_FOV_SAUT, AMSUB_SCL_SAUT, AMSUB_FOV_BEGI
+INTEGER(KIND=JPIM) :: AMSUB_SCL_BEGI, AMSUB_FOV_END, AMSUB_SCL_END
+INTEGER(KIND=JPIM) :: HIRS_FOV_SAUT, HIRS_SCL_SAUT, HIRS_FOV_BEGI
+INTEGER(KIND=JPIM) :: HIRS_SCL_BEGI, HIRS_FOV_END, HIRS_SCL_END
+INTEGER(KIND=JPIM) :: SSMI_FOV_SAUT, SSMI_SCL_SAUT, SSMI_FOV_BEGI
+INTEGER(KIND=JPIM) :: SSMI_SCL_BEGI, SSMI_FOV_END, SSMI_SCL_END
+
+LOGICAL            :: LAMVMAP_SATBYCH(1:999,1:7)
 
 ! passif/actif
-INTEGER(KIND=JPIM),DIMENSION(JPMXVNM) :: IPACTIF, IPPASSIF
+INTEGER(KIND=JPIM) :: IPACTIF(JPMXVNM), IPPASSIF(JPMXVNM)
 
 ! constantes - yomnumnc
-REAL(KIND=JPRB)                 :: RADIANS
+REAL(KIND=JPRB) :: RADIANS
 
 ! constante type yomcst interne
-REAL(KIND=JPRB)                 :: RCOEF
+REAL(KIND=JPRB) :: RCOEF
 
 ! tableaux et constantes atmosphere standard
-REAL(KIND=JPRB),DIMENSION(JPNVAS) :: RATMSZ, RATMST, RATMSP, RDTDZ
+REAL(KIND=JPRB) :: RATMSZ(JPNVAS),RATMST(JPNVAS),RATMSP(JPNVAS),RDTDZ(JPNVAS)
 
 ! niveaux pressions paob
-REAL(KIND=JPRB),DIMENSION(3)    :: PRPAOB
+REAL(KIND=JPRB) :: PRPAOB(3)
 
 ! indices tableaux pointeurs fichier oulan
-INTEGER(KIND=JPIM) :: NCILET, NCILBO, NCIRLN, NCIOTP, NCIOCH, NCILAT, NCILON, NCIDAT
-INTEGER(KIND=JPIM) :: NCIETM, NCISID, NCIALT, NCINLV, NCIRFL, NCISTD, NCIVNM, NCIPPP
-INTEGER(KIND=JPIM) :: NCIPRL, NCIVAR, NCIFLG, NCITLA, NCITLO, NCIZON
+INTEGER(KIND=JPIM) :: NCILET,NCILBO,NCIRLN,NCIOTP,NCIOCH,NCILAT,NCILON,NCIDAT
+INTEGER(KIND=JPIM) :: NCIETM,NCISID,NCIALT,NCINLV,NCIRFL,NCISTD,NCIVNM,NCIPPP
+INTEGER(KIND=JPIM) :: NCIPRL,NCIVAR,NCIFLG,NCITLA,NCITLO,NCIZON
 
 ! modele statistique
-REAL(KIND=JPRB),DIMENSION(JPNVS,6)                     :: REF_STAT    
-REAL(KIND=JPRB),DIMENSION(JPNOTP,JPEOTO,JPMXVNM,JPNVS) :: ECTERO 
-
-! modification sigmao par un facteur uniforme
-REAL(KIND=JPRB) :: SIGMAO_COEF
+REAL(KIND=JPRB) :: REF_STAT(JPNVS,6)    
+REAL(KIND=JPRB) :: ECTERO(JPNOTP,JPEOTO,JPMXVNM,JPNVS) 
 
 ! tableaux de donnees
-INTEGER(KIND=JPIM) :: NDATE, NRESO
-LOGICAL            :: lexsup
-REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZENT, ZENTSUP, ZWAGON  ! donnes entrees
-CHARACTER(LEN=8),DIMENSION(:),ALLOCATABLE  :: CLSID ! indicatif des obs
-REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZDATALOC, ZDATAWAG  ! tableaux de sauvegardes
+INTEGER(KIND=JPIM) :: NDATE,NRESO
+REAL(KIND=JPRB), allocatable :: ZENT(:,:), ZENTSUP(:,:), ZWAGON(:,:) ! donnees entrees 
+LOGICAL :: lexsup
+character(8), allocatable :: CLSID(:) ! indicatif des obs
+REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATALOC  ! tableaux de sauvegardes
+REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATAWAG
 
 ! pointeurs, compteurs de donnees
 INTEGER(KIND=JPIM) :: INBOBS, INBWAG, INBSLOT, INBPOOL, NUMPOOL
 INTEGER(KIND=JPIB) :: INBWTOT  ! nb par proc   INBWAG par proc et par pool
+INTEGER(KIND=JPIM), allocatable :: ITNBOPO(:)
+INTEGER(KIND=JPIM), allocatable :: IT_DATE_SLOT(:,:) 
 INTEGER(KIND=JPIM) :: IDATDEB, IDATFIN
-INTEGER(KIND=JPIM),DIMENSION(JPNOTP)          :: INBOTP        ! nb d'obs par type d'obs
-INTEGER(KIND=JPIM),DIMENSION(:),ALLOCATABLE   :: ITNBOPO
-INTEGER(KIND=JPIM),DIMENSION(:,:),ALLOCATABLE :: IT_DATE_SLOT 
+INTEGER(KIND=JPIM) :: INBOTP(JPNOTP)        ! nb d'obs par type d'obs
 
 ! listes noires - lamflag
-INTEGER(KIND=JPIM),DIMENSION(JPNOTP) :: NBLNDIAP
-INTEGER(KIND=JPIM),DIMENSION(3)      :: NBLNLOC
-INTEGER(KIND=JPIM)                   :: NBLOCMAX
-TYPE(TAB_LN),DIMENSION(5000)         :: LN_DIAP
-TYPE(TAB_LN),DIMENSION(1000)         :: LN_LOC
-LOGICAL                              :: LELIM, LAMFLAG
+INTEGER(KIND=JPIM) :: NBLNDIAP(JPNOTP), NBLNLOC(3), NBLOCMAX
+TYPE(TAB_LN) :: LN_DIAP(5000), LN_LOC(1000)
+LOGICAL :: LELIM, LAMFLAG
 
 ! decodage 
-TYPE(REF_RADAR),DIMENSION(30)    :: TREF_RADAR
-TYPE(REF_FICOBS),DIMENSION(30)   :: TREF_FICOBS
-INTEGER(KIND=JPIM),DIMENSION(40) :: ITNBSAUT  ! num sensor
-TYPE bufrfileconfig
-  INTEGER(KIND=jpim),DIMENSION(:,:), POINTER :: ictrlcodage => NULL()
-  INTEGER(KIND=jpim),DIMENSION(:),   POINTER :: icheck => NULL()
-  INTEGER(KIND=jpim),DIMENSION(:),   POINTER :: ioffset => NULL()
-  INTEGER(KIND=jpim),DIMENSION(:),   POINTER :: iindice => NULL()
-END TYPE bufrfileconfig
-
-
-! definitions des parametres pour la selection des observations BUFR
-INTEGER(KIND=JPIM),PARAMETER :: NMxFov  =  1000  ! nombre maximum de Fov / scanline
-INTEGER(KIND=JPIM),PARAMETER :: NMxChan = 10000  ! nombre maximum de canaux
-INTEGER(KIND=JPIM),PARAMETER :: NMxSat  =  1024  ! nombre maximum de satellites (limite OMM)
-INTEGER(KIND=JPIM),PARAMETER :: NMxPro  =   256  ! nombre maximum de producteurs
-INTEGER(KIND=JPIM),PARAMETER :: NMxCan  =    16  ! nombre maximum de canaux (geowind)
-INTEGER(KIND=JPIM),PARAMETER :: NMxSur  =    10  ! nombre maximum de type de surface
-
-! declaration des structures de base pour la selection des observations BUFR
-TYPE SATOBSSEL
-  INTEGER(KIND=JPIM)                      :: SclStart          ! Scl de depart
-  INTEGER(KIND=JPIM)                      :: SclJump           ! saut en Scl
-  INTEGER(KIND=JPIM),DIMENSION(1:NMxFov)  :: TabFov            ! tableau des Fov
-  INTEGER(KIND=JPIM),DIMENSION(1:NMxFov)  :: TabFovInterlace   ! tableau des Fov entrelaces
-  LOGICAL                                 :: FovInterlace      ! active/desactive l'entrelacement
-  INTEGER(KIND=JPIM)                      :: NbChannels        ! nombre de canaux dans le fichier
-  INTEGER(KIND=JPIM),DIMENSION(1:NMxChan) :: ChannelsList      ! liste des canaux a recuperer
-  LOGICAL                                 :: LPrint            ! impression de la structure
-END TYPE SATOBSSEL
-
-TYPE SATOBSSID
-  INTEGER(KIND=JPIM)                      :: ModSid            ! Sid de substitution dans ODB
-  LOGICAL                                 :: LPrint            ! impression de la substitution
-END TYPE SATOBSSID
-
-TYPE SATOBSSENS
-  INTEGER(KIND=JPIM)                      :: ModSensor         ! Sensor de substitution dans ODB
-  LOGICAL                                 :: LPrint            ! impression de la substitution
-END TYPE SATOBSSENS
-
-TYPE SATOBSSURF
-  LOGICAL,DIMENSION(0:NMxsur-1)           :: SurfList          ! liste des types de surface a prendre
-  LOGICAL                                 :: LPrint            ! impression de la liste
-END TYPE SATOBSSURF
-
-! lcanal(:,n) : 1=IR, 2=VIS, 3=cloudy WV, 4=combined channels, 5=clear sky WV, 6=ozone, 7=cloudy or clear sky WV
-TYPE SATOBSWIND
-  LOGICAL,DIMENSION(0:NMxCan-1)           :: lcanal            ! liste des canaux a retenir
-  INTEGER(KIND=JPIM),DIMENSION(0:NMxCan-1):: icepcanal         ! canal de substitution CEP
-  INTEGER(KIND=JPIM),DIMENSION(0:NMxPro-1):: Qitemplate        ! QI harmonisation by originating centre
-  LOGICAL                                 :: LPrint
-END TYPE SATOBSWIND
-  
-! declaration des structures de selection pour chaque type d'observations BUFR
-TYPE S_SSMI
-  TYPE(SATOBSSEL)                         :: t_select
-  TYPE(SATOBSSID)                         :: t_satsid
-  TYPE(SATOBSSURF)                        :: t_surf
-END TYPE S_SSMI
-
-TYPE S_SSMIS
-  TYPE(SATOBSSEL)                         :: t_select
-  TYPE(SATOBSSID)                         :: t_satsid
-END TYPE S_SSMIS
-
-TYPE S_IASI
-  TYPE(SATOBSSEL)                         :: t_select
-END TYPE S_IASI
-
-TYPE S_HIRS
-  TYPE(SATOBSSEL)                         :: t_select
-END TYPE S_HIRS
-
-TYPE S_AMSUA
-  TYPE(SATOBSSEL)                         :: t_select
-  TYPE(SATOBSSID)                         :: t_satsid
-END TYPE S_AMSUA
-
-TYPE S_AMSUB
-  TYPE(SATOBSSEL)                         :: t_select
-  TYPE(SATOBSSENS)                        :: t_satsens
-END TYPE S_AMSUB
-
-TYPE S_AIRS
-  TYPE(SATOBSSEL)                         :: t_select
-END TYPE S_AIRS
-
-TYPE S_GEOWIND
-  TYPE(SATOBSWIND)                        :: t_select
-END TYPE S_GEOWIND
-
-
-TYPE(S_SSMIS),DIMENSION(-1:NMxSat)       :: TS_SSMIS
-TYPE(S_SSMI),DIMENSION(-1:NMxSat)        :: TS_SSMI
-TYPE(S_IASI),DIMENSION(-1:NMxSat)        :: TS_IASI
-TYPE(S_HIRS),DIMENSION(-1:NMxSat)        :: TS_HIRS
-TYPE(S_AMSUA),DIMENSION(-1:NMxSat)       :: TS_AMSUA
-TYPE(S_AMSUB),DIMENSION(-1:NMxSat)       :: TS_AMSUB
-TYPE(S_AIRS),DIMENSION(-1:NMxSat)        :: TS_AIRS
-TYPE(S_GEOWIND),DIMENSION(-1:NMxSat)     :: TS_GEOWIND
+TYPE(REF_RADAR) :: TREF_RADAR(30)
+TYPE(REF_FICOBS) :: TREF_FICOBS(30)
+INTEGER(KIND=JPIM) :: ITNBSAUT(40)  ! num sensor
 
 END MODULE BATOR_MODULE

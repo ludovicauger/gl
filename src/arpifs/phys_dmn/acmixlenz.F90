@@ -1,12 +1,14 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACMIXLENZ ( KIDIA,KFDIA,KLON,KTDIA,KLEV,LDEML,&
+SUBROUTINE ACMIXLENZ ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PAPHI,PAPHIF,&
  ! - INPUT 1D .
  & PBLH,PGZ0,PGZ0H,&
  ! - OUTPUT 2D .
- & PLMU,PLMT)
+ & PLMU,PLMT,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACMIXLENZ * - CALCUL DE LA LONGUEUR DE MELANGE .
 !                 COMPUTE THE MIXING LENGTHS.
@@ -23,7 +25,6 @@ SUBROUTINE ACMIXLENZ ( KIDIA,KFDIA,KLON,KTDIA,KLEV,LDEML,&
 !              POUR LES CALCULS DE TURBULENCE.
 ! KTDIA     : START OF THE VERTICAL LOOP FOR THE TURBUL COMPUTATIONS.
 ! KLEV       : DIMENSION VERTICALE DES TABLEAUX "FULL LEVEL".
-! LDEML     : KEY FOR e-MIXING LENGTH PROFILE.
 
 ! - NOM DES VARIABLES DE LA PHYSIQUE (PAR ORDRE ALPHABETIQUE DANS CHAQUE
 !   CATEGORIE).
@@ -77,21 +78,16 @@ SUBROUTINE ACMIXLENZ ( KIDIA,KFDIA,KLON,KTDIA,KLEV,LDEML,&
 !        E. BAZILE     30-06-2004 Correction for USURID=0. and possible use of interactive PBL heigth.
 !        J. CEDILNIK   03-03-2006 Reunification of computation of mixig lengths
 !                                 for momentum and heat.
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
-!        F. Vana + I. Bastak Duran 07-Oct-2009 C3 computation in case of TKE
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       
-USE YOMPHY   , ONLY : LPRGML 
+USE YOMPHY   , ONLY : LPRGML
 USE YOMPHY0  , ONLY : ALMAV    ,BEDIFV   ,&
  & EDD      ,VKARMN  ,USURID   , &
- & A0ML_AU  ,A0ML_AT ,A0ML_BU  ,A0ML_BT, C3TKEFREE
-
-!-----------------------------------------------------------------------
-
+ & A0ML_AU  ,A0ML_AT ,A0ML_BU  ,A0ML_BT
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -99,18 +95,16 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
-LOGICAL           ,INTENT(IN)    :: LDEML
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIF(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBLH(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)   :: PBLH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGZ0(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGZ0H(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLMU(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLMT(KLON,0:KLEV) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDLOCK 
 INTEGER(KIND=JPIM) :: JLEV, JLON
+
 
 REAL(KIND=JPRB) :: ZRLTLU,ZGLU,ZGLT,ZZ,ZPFD,ZZT,ZEDIFV,ZPFH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -118,9 +112,12 @@ REAL(KIND=JPRB) :: ZDIFV(KLON),ZDIFT(KLON)
 
 REAL(KIND=JPRB) :: ZEXPU,ZEXPT
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACMIXLENZ',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(TRIM(CDLOCK) /= 'ACMIXLENZ') CALL ABOR1('BAD NUMBER OF ARGUMENTS! ACMIXLENZ')
 
 ! *
 ! ------------------------------------------------------------------
@@ -133,15 +130,8 @@ IF (LHOOK) CALL DR_HOOK('ACMIXLENZ',0,ZHOOK_HANDLE)
 PLMU(:,:)=0.0_JPRB
 PLMT(:,:)=0.0_JPRB
 
-     IF (LDEML) THEN 
-!      vertical profile of PLMU/PLMT goes from 1 at surf. to C3TKEFREE above PBL 
-       ZEDIFV=BEDIFV
-       ZRLTLU=C3TKEFREE
-     ELSE
-!      This is the old version of Mixing length computation
-       ZEDIFV=BEDIFV/SQRT(3._JPRB)
-       ZRLTLU=1.5_JPRB*EDD
-     ENDIF
+ZEDIFV=BEDIFV/SQRT(3._JPRB)
+ZRLTLU=1.5_JPRB*EDD
 
 DO JLON=KIDIA,KFDIA
   ZDIFV(JLON)=1.0_JPRB/(RG*VKARMN*PBLH(JLON))
@@ -210,7 +200,6 @@ DO JLEV=KTDIA,KLEV-1
      ENDIF
   ENDDO
 ENDDO
-
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACMIXLENZ',1,ZHOOK_HANDLE)
+
 END SUBROUTINE ACMIXLENZ

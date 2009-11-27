@@ -1,0 +1,12 @@
+!     ######spl
+      MODULE MODI_INI_CSTS
+!     ###################
+!
+INTERFACE
+!
+SUBROUTINE INI_CSTS
+END SUBROUTINE INI_CSTS 
+!
+END INTERFACE
+!
+END MODULE MODI_INI_CSTS

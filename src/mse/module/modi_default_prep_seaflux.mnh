@@ -1,0 +1,18 @@
+!     ######spl
+    MODULE MODI_DEFAULT_PREP_SEAFLUX
+!   #########################
+!
+INTERFACE
+!
+SUBROUTINE DEFAULT_PREP_SEAFLUX
+!
+!*      0.1    declarations of arguments
+!
+!
+END SUBROUTINE DEFAULT_PREP_SEAFLUX
+!
+!
+END INTERFACE
+!
+!
+END MODULE MODI_DEFAULT_PREP_SEAFLUX

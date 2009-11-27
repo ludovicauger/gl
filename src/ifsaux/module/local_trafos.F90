@@ -4,8 +4,6 @@ MODULE LOCAL_TRAFOS
 !     Purpose.
 !     --------
 !     Transform wind speed, direction to components and vice versa
-!     Other functions also: value extracted from an array with an index
-!        defined from a second array
 
 !**   Interface.
 !     ----------
@@ -19,25 +17,19 @@ MODULE LOCAL_TRAFOS
 !     --------------
 !        Original: 2007-04-11
 
-!        2009-09-04 C. Payan IVALFROMIDX added
-!            allows to match an integer in an array from the index of an 
-!            other integer's array
-
 !     ------------------------------------------------------------------
 
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
 PRIVATE
-PUBLIC UCOM, VCOM, UV2FF, UV2DD, IVALFROMIDX
+PUBLIC UCOM, VCOM, UV2FF, UV2DD
 
 REAL(KIND=JPRB) ,   PARAMETER :: PARC=360._JPRB
 REAL(KIND=JPRB) ,   PARAMETER :: DEGCON=3.14159265358979_JPRB/180._JPRB
-
-INTEGER(KIND=JPIM)            :: JJ ,IMXIDX
 
 CONTAINS
 
@@ -94,27 +86,5 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK('LOCAL_TRAFOS:UV2DD',1,ZHOOK_HANDLE)
 END FUNCTION UV2DD
 
-!***********************************************************************
-FUNCTION IVALFROMIDX(KTABVAL,KTABIDX,KCOND,KDEFAULT)
-INTEGER(KIND=JPIM)               :: IVALFROMIDX
-INTEGER(KIND=JPIM) ,DIMENSION(:) ,INTENT(IN)  :: KTABVAL ,KTABIDX
-INTEGER(KIND=JPIM) ,INTENT(IN)   :: KCOND ,KDEFAULT
-REAL(KIND=JPRB)                  :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('LOCAL_TRAFOS:IVALFROMIDX',0,ZHOOK_HANDLE)
-
-IVALFROMIDX=KDEFAULT
-IMXIDX=MIN(SIZE(KTABIDX),SIZE(KTABVAL))
-
-DO JJ=1,IMXIDX
-  IF (KTABIDX(JJ)==KCOND) THEN
-    IVALFROMIDX=KTABVAL(JJ)
-    EXIT
-  ENDIF
-ENDDO
-
-IF (LHOOK) CALL DR_HOOK('LOCAL_TRAFOS:IVALFROMIDX',1,ZHOOK_HANDLE)
-END FUNCTION IVALFROMIDX
-
-!***********************************************************************
 END MODULE LOCAL_TRAFOS

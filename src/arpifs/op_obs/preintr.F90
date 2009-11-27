@@ -46,11 +46,13 @@ USE YOMVRTL  , ONLY : LTLINT   ,LOBSTL
 USE YOMDB
 USE GOMS_MIX     , ONLY : YGOMS,YGOMS5,YGOMEC,NUSE_ECCI
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN
+INTERFACE
+#include "surf_inq.h"
+END INTERFACE
+
+INTEGER(KIND=JPIM)               :: KDLEN ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLS5(KDLEN) 
@@ -59,29 +61,17 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAL5(KDLEN)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS5(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWS5(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSN5(KDLEN) 
-
-!     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: IOBSTYPE,IPOSM,ILEN,JOBS
 REAL(KIND=JPRB) :: ZRTFREEZSICE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
-INTERFACE
-#include "surf_inq.h"
-END INTERFACE
-
 #include "openmp_obs.h"
-
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PREINTR',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
 !*
 !        1.       PREPARATION OF INTERPOLATION
 !                 ----------------------------
 
+IF (LHOOK) CALL DR_HOOK('PREINTR',0,ZHOOK_HANDLE)
 CALL SURF_INQ(PRTFREEZSICE=ZRTFREEZSICE)
 ILEN     = KLEN
 IOBSTYPE = MOD(MTYPOB(KSET),100)
@@ -110,6 +100,11 @@ DO JOBS = 1,ILEN
   ENDIF
 ENDDO
 
+!*
 !     ------------------------------------------------------------------
+
+!        9.       RETURN
+!                 ------
+
 IF (LHOOK) CALL DR_HOOK('PREINTR',1,ZHOOK_HANDLE)
 END SUBROUTINE PREINTR

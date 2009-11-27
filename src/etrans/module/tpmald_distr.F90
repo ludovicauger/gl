@@ -1,7 +1,4 @@
 MODULE TPMALD_DISTR
-
-! Module for distributed memory environment.
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
@@ -11,8 +8,8 @@ SAVE
 TYPE ALDDISTR_TYPE
 
 INTEGER(KIND=JPIM) ,POINTER :: NESM0(:)  ! Address in a spectral array of (m, n=m)
-INTEGER(KIND=JPIM) ,POINTER :: NCPL2M(:) ! Number of complex Laplace coefficient for m given
-INTEGER(KIND=JPIM) ,POINTER :: NPME(:)   ! Address for the Laplace operator and its inverse
+INTEGER(KIND=JPIM) ,POINTER :: NCPL2M(:)
+INTEGER(KIND=JPIM) ,POINTER :: NPME(:)
 
 END TYPE ALDDISTR_TYPE
 

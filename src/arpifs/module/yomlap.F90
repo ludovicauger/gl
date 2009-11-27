@@ -36,6 +36,8 @@ SAVE
 !                    of the non-zero diagonals of these operators for each
 !                    zonal wave number m. DM-local
 !  NSPNSUM(0:NSMAX): Spectral coeffients up to and incl. a total wavenumber
+!  NATCM0(0:NTCMAX): address in a spectral array of (m, n=m) corresponding
+!                    to truncation NTCMAX (transmission coefficients).
 !  NTCINDX         : index relationship between spectral control variables
 !                    and spectral state variables for transmission
 !                    coefficients.
@@ -62,6 +64,7 @@ INTEGER(KIND=JPIM),ALLOCATABLE:: NSPINDXG(:)
 INTEGER(KIND=JPIM),ALLOCATABLE,TARGET:: NSPZERO(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NSE0L(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NSPNSUM(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NATCM0(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NTCINDX(:)
 
 !  RLAPDI(-1:NSMAX+2) :  eigen-values of the Laplace operator

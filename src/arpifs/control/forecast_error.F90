@@ -13,7 +13,7 @@ USE YOMVAR   , ONLY : CFNSIGF  ,NSIM4D   ,NBGVECS  ,NITER    ,&
  & L_INFO_CONTENT, N_INFO_CONTENT_METHOD, N_INFO_CONTENT_SEED ,&
  & N_DIAGS_CONVERGENCE, N_DIAGS_EIGENVECS, &
  & EVBCGL, LVARBC,  LPROPTL, L_ABS_CONVERGENCE, L_INFO_CONVERGENCE ,&
- & RTOL_CHECK_GRADIENT, LTSCV, LBACKGE, LBACKGECV
+ & RTOL_CHECK_GRADIENT, LTSCV, LBACKGE
 USE YOMCMA   , ONLY : NRESUPD
 USE YOMCVA   , ONLY : YVAZX     ,YVAZG     ,YSCALPSQRT ,YRSCALPSQRT
 USE YOMCT0   , ONLY : LBACKG   ,LOBS     ,LSIMOB   ,LELAM
@@ -127,7 +127,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "save_evecs.intfb.h"
 #include "tlprop.intfb.h"
 #include "write_ctlvec_grib.intfb.h"
-#include "sujbvarens.intfb.h"
 #include "adjotest.intfb.h"
 #include "adjobsens.intfb.h"
 !     ------------------------------------------------------------------
@@ -141,9 +140,6 @@ IF (LBACKG) THEN
     WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
      & 'error variance from ensemble vectors ----------------------------'
     CALL BGEVECS
-    IF (LBACKGECV) THEN
-     CALL SUJBVARENS
-    ENDIF
   ELSE
     WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
      & 'error setup ----------------------------'  

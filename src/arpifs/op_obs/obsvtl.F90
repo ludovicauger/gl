@@ -25,7 +25,6 @@ SUBROUTINE OBSVTL
 !     F. Veerse 97-12-04 : No call to SUOBAREA at low-resolution
 !                          for DMN 4D-Var
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     R. El Kathib     28-Aug-2009 Optimizations.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -33,7 +32,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMO  , ONLY : NACTIM   ,NOBTOT
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV
+USE YOMCT0   , ONLY : NCONF    
 USE YOMCOSJO , ONLY : LTC
 USE YOMECTAB , ONLY :      NTSLOTNO
 USE YOMOBSET , ONLY : NSETOT
@@ -101,7 +100,7 @@ ENDIF
 !*       NDIAG.NE.0 avoids print during GRTEST
 !        ---------------------------------------------------------
 
-IF(NCONF/100 == 1.AND. NDIAG /= 0.AND.NPRINTLEV/=0.AND. &
+IF(NCONF/100 == 1.AND. NDIAG /= 0.AND.&
    & (NSIM4D == 1.OR. NSIM4D == NSIM4DL) ) THEN  
   WRITE(NULOUT,*)' - OBSVTL CALLING PRTGOM,NSIM4D=',NSIM4D
   CALL PRTGOM(1,NSETOT)

@@ -1,0 +1,11 @@
+!     ######spl
+      MODULE MODI_DEFAULT_DST_n
+!     #############################
+INTERFACE
+      SUBROUTINE DEFAULT_DST_n
+!
+!
+END SUBROUTINE DEFAULT_DST_n
+!
+END INTERFACE
+END MODULE MODI_DEFAULT_DST_n

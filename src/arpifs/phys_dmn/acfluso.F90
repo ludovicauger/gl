@@ -9,7 +9,9 @@ SUBROUTINE ACFLUSO (KIDIA,KFDIA,KLON,KLEV,&
  ! - OUTPUT 1D .
  & PCD,PCDN,PCDROV,PCE,PCEROV,PCH,PCHROV,&
  & PQCLS,PRHCLS,PTCLS,PUCLS,PVCLS,&
- & PURAF,PVRAF)
+ & PURAF,PVRAF,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !     Sujet.
 !     ------
@@ -137,7 +139,7 @@ SUBROUTINE ACFLUSO (KIDIA,KFDIA,KLON,KLEV,&
 !      2008-09, F. Bouyssel : Vectorisation de la routine
 !                             Suppression LFLCHCE, LFLWEG. Ajout RFLCHCE
 !      2009-02, E. Bazile: Bug correction for wind gust.
-!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -152,8 +154,6 @@ USE YOMCST   , ONLY :       RG       ,RV       ,&
 USE YOMPHY0  , ONLY : VKARMN   ,GCISMIN  ,RFLCHCE
 USE YOMPHY1  , ONLY : TMERGL 
 USE YOMPHY2  , ONLY : LRAFTUR  ,GZ0RAF   ,FACRAF
-
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -191,8 +191,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUCLS(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCLS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURAF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRAF(KLON) 
-
-!-----------------------------------------------------------------------
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 REAL(KIND=JPRB) :: ZCEN(KLON),ZCHN(KLON),ZDELTAQ10N(KLON),ZDELTAT10N(KLON)&
  & ,ZDELTAU10N(KLON),ZDQ(KLON),ZDTH(KLON),ZDU(KLON),ZHT(KLON)&
@@ -208,13 +207,12 @@ REAL(KIND=JPRB) :: ZDELTA,ZDQCLS,ZDTCLS,ZDUCLS,ZEPS,ZEPS1,ZEW,ZLMO&
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
-
 #include "fcttrm.h"
 
-!-----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACFLUSO',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACFLUSO') CALL ABOR1('BAD NUMBER OF ARGUMENTS : ACFLUSO !')
 
 !     ------------------------------------------------------------------
 
@@ -437,7 +435,6 @@ IF (LRAFTUR) THEN
   ENDDO
 ENDIF
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACFLUSO',1,ZHOOK_HANDLE)
 END SUBROUTINE ACFLUSO
 

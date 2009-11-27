@@ -5,7 +5,9 @@ SUBROUTINE ACTCPNF ( KIDIA,KFDIA,KLON,KLEV, &
  !  Variables 1D Input
  & PCPS,PTS,&
  !  Variables 2D Out
- & PCPF,PTF)
+ & PCPF,PTF,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !     ------------------------------------------------------------------
 !     CALCUL DE T ET CP AUX NIVEAUX DES FLUX POUR LA
@@ -43,13 +45,10 @@ SUBROUTINE ACTCPNF ( KIDIA,KFDIA,KLON,KLEV, &
 !     Auteur.
 !     -------
 !        02-09, J.F. GUEREMY.
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -63,16 +62,17 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCPS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPF(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTF(KLON,0:KLEV) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 INTEGER(KIND=JPIM) :: JLON, JLEV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACTCPNF',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACTCPNF') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 ! --- LIMITE SUPERIEURE.
 !     -----------------.
@@ -97,6 +97,5 @@ DO JLON=KIDIA,KFDIA
   PCPF(JLON,KLEV) = PCPS(JLON)
 ENDDO
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTCPNF',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTCPNF

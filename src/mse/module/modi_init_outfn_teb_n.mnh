@@ -1,0 +1,13 @@
+!     ######spl
+MODULE MODI_INIT_OUTFN_TEB_n
+!###############################
+!
+INTERFACE
+!
+   SUBROUTINE INIT_OUTFN_TEB_n
+   !
+   END SUBROUTINE INIT_OUTFN_TEB_n
+!
+END INTERFACE
+!
+END MODULE MODI_INIT_OUTFN_TEB_n

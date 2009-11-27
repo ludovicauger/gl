@@ -2,7 +2,6 @@ SUBROUTINE EGGMLT (PRPI, KDLUX, KDLUN, KDGUX, KDGUN, KULOUT,&
  & KPRINT, PRPK, PLON0U, PLON1U, PLON2U, KSOTRP, PLAT1R, PLAT2R,&
  & PHSUD,PBETA)  
 
-!--------------------------------------------------------------------------
 !     GEOGRAPHY OF GRID-POINTS AUXILLARY ROUTINE
 !     LATITUDE FOR ISOTROPIC GRID
 !     ARPEGE-ALADIN
@@ -45,12 +44,11 @@ SUBROUTINE EGGMLT (PRPI, KDLUX, KDLUN, KDGUX, KDGUN, KULOUT,&
 
 !     ORIGINAL NORTHERN HEMISPHERE VERSION : 31/1/92
 !     SOUTH HEMISPEHER VERSION : 27/1/93
-!--------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-!--------------------------------------------------------------------------
+USE YEMGGCM
 
 IMPLICIT NONE
 
@@ -70,17 +68,11 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT1R
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT2R 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHSUD 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBETA 
-
-!--------------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZCS, ZCS1, ZCS2, ZDCLA1, ZDCLA2, ZPIS2, ZPIS4,&
  & ZRAPP, ZTG1, ZTG2, ZTGK1, ZTGK2  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EGGMLT',0,ZHOOK_HANDLE)
-!--------------------------------------------------------------------------
-
 IF ( KPRINT == 1 ) THEN
   WRITE (KULOUT,*) ' '
   WRITE (KULOUT,*) ' --- EGGMLT --- '
@@ -91,7 +83,7 @@ ZPIS4 = PRPI*0.25_JPRB
 
 IF ( KSOTRP >= 1.AND. PRPK /= 0.0_JPRB ) THEN
 
-  ! * STEREO LAMBERT PROJECTION
+!      STEREO LAMBERT PROJECTION
   ZRAPP = PHSUD*(REAL( KDLUX-KDLUN ,JPRB)/REAL( KDGUX-KDGUN ,JPRB))
   ZCS1 = COS( PRPK*(PLON1U-PLON0U)-PBETA )*ZRAPP +&
    & SIN( PRPK*(PLON1U-PLON0U)-PBETA )  
@@ -129,7 +121,7 @@ IF ( KSOTRP >= 1.AND. PRPK /= 0.0_JPRB ) THEN
   ENDIF
 ELSEIF ( KSOTRP >= 1.AND. PRPK == 0.0_JPRB ) THEN
 
-  ! * MERCATOR PROJECTION
+!      MERCATOR PROJECTION
   ZRAPP = REAL( KDGUX-KDGUN ,JPRB)/REAL( KDLUX-KDLUN ,JPRB)
   ZCS = ( PLON2U - PLON1U )*(ZRAPP*COS(PBETA)+SIN(PBETA))&
    & /(COS(PBETA)-ZRAPP*SIN(PBETA))  
@@ -158,12 +150,9 @@ ELSEIF ( KSOTRP >= 1.AND. PRPK == 0.0_JPRB ) THEN
 ELSEIF (KSOTRP == 0 ) THEN
   WRITE (KULOUT,*) ' EGGMLT USELESSLY CALLED '
 ENDIF
-
 IF ( KPRINT == 1 ) THEN
   WRITE (KULOUT,*) ' EGGMLT OVER '
   WRITE (KULOUT,*) ' '
 ENDIF
-
-!--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EGGMLT',1,ZHOOK_HANDLE)
 END SUBROUTINE EGGMLT

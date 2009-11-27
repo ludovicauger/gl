@@ -7,7 +7,9 @@ SUBROUTINE ACCONV ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - INPUT  1D .
  & PTS,&
  ! - OUTPUT 2D .
- & PDIFCQ,PDIFCS,PFPLCL,PFPLCN,PSTRCU,PSTRCV)
+ & PDIFCQ,PDIFCS,PFPLCL,PFPLCN,PSTRCU,PSTRCV,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACCONV * - MASS-FLUX DEEP CONVECTION SCHEME.
 
@@ -102,7 +104,7 @@ SUBROUTINE ACCONV ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        99-12, modification in the condition related to negative
 !               precipitations at the surface -  F. Bouyssel.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -116,8 +118,6 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
  & RGAMD  
 USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,USDMLT
 USE YOMPHY2  , ONLY : TSPHY
-
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -143,9 +143,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLCL(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLCN(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRCU(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRCV(KLON,0:KLEV) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 INTEGER(KIND=JPIM) :: I_KNLAB(KLON,KLEV),I_KNND(KLON)
 
 REAL(KIND=JPRB) :: ZSNP(KLON,0:KLEV),ZLHN(KLON,0:KLEV),ZLHL(KLON,0:KLEV)&
@@ -177,13 +175,14 @@ REAL(KIND=JPRB) :: ZCORIN, ZCPSMD, ZCPVMD, ZCPVMS, ZCPVMW, ZCPWMD,&
  & ZZQW, ZZVAL  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
 
 #include "fcttrm.h"
 
-!-----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACCONV',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACCONV ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------
@@ -899,6 +898,5 @@ IF (ITOP < KLEV+1) THEN
 ENDIF
 ! -------------
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCONV',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCONV

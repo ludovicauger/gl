@@ -1,0 +1,107 @@
+!     ######spl
+      SUBROUTINE WRITE_SURFT0(HPROGRAM,HREC,TFIELD,KRESP,HCOMMENT)
+!     #############################################################
+!
+!!****  *WRITET0* - routine to write a MESO-NH date_time scalar
+!!
+!!    PURPOSE
+!!    -------
+!
+!       The purpose of WRITET0 is
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      V. MASSON      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     18/08/97
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+USE MODD_TYPE_DATE_SURF
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM ! calling program
+CHARACTER(LEN=*),   INTENT(IN)  :: HREC     ! name of the article to be written
+TYPE (DATE_TIME),   INTENT(IN)  :: TFIELD   ! array containing the data field
+INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
+!
+!*      0.2   Declarations of local variables
+!
+CHARACTER(LEN=16)  :: YREC
+REAL    :: ZTIME
+INTEGER :: IDAY
+INTEGER :: IMONTH
+INTEGER :: IYEAR
+!-------------------------------------------------------------------------------
+YREC = HREC
+!
+IYEAR  = TFIELD%TDATE%YEAR
+IMONTH = TFIELD%TDATE%MONTH
+IDAY   = TFIELD%TDATE%DAY
+ZTIME  = TFIELD%TIME
+!
+CALL TEST_RECORD_LEN(HPROGRAM,YREC)
+!
+!-------------------------------------------------------------------------------
+!
+IF (HPROGRAM=='MESONH') THEN
+  CALL WRITE_SURFT0_MNH(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+ENDIF
+!
+IF (HPROGRAM=='OFFLIN') THEN
+  CALL WRITE_SURFT0_OL(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+ENDIF
+!
+IF (HPROGRAM=='ASCII ') THEN
+  CALL WRITE_SURFT0_ASC(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+ENDIF
+!
+IF (HPROGRAM=='TEXTE ') THEN
+  CALL WRITE_SURFT0_TXT(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+ENDIF
+!
+IF (HPROGRAM=='BINARY') THEN
+  CALL WRITE_SURFT0_BIN(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+ENDIF
+!
+IF (HPROGRAM=='AROME ') THEN
+  CALL WRITE_SURFT0_ARO(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+ENDIF
+!
+IF (HPROGRAM=='FA    ') THEN
+  CALL WRITE_SURFT0_FA(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+ENDIF
+!
+IF (HPROGRAM=='LFI   ') THEN
+  CALL WRITE_SURFT0_LFI(YREC,IYEAR,IMONTH,IDAY,ZTIME,KRESP,HCOMMENT)
+ENDIF
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE WRITE_SURFT0

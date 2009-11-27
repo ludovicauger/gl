@@ -44,7 +44,6 @@ SUBROUTINE FPFILLB(KST,KND,PGIN,KCOD,PCLI,PAUX,CDCONF,POUT)
 !    R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,8 +62,6 @@ USE YOMPHY   , ONLY : LSOLV
 USE YOMARPHY , ONLY : LMSE
 USE YOMFPG   , ONLY : LFPOSHOR
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
@@ -75,13 +72,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLI(NFPROMA,NRFPOS)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAUX(NFPROMA,NFPVT0) 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(NFPROMA,NFPBFOUT) 
-
-!     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZWSMX(NFPROMA), ZWPMX(NFPROMA)
 REAL(KIND=JPRB) :: ZWFC(NFPROMA), ZWSAT(NFPROMA), ZWWILT(NFPROMA)
 REAL(KIND=JPRB) :: ZSAB(NFPROMA), ZIVG(NFPROMA), ZD2(NFPROMA), ZLSM(NFPROMA)
 REAL(KIND=JPRB) :: ZARG(NFPROMA), ZRHS(NFPROMA), ZTS(NFPROMA)
+
+CHARACTER(LEN=7) :: CL_ACSOLW
 
 INTEGER(KIND=JPIM) :: JF, JI, IC, IANO
 INTEGER(KIND=JPIM) :: IXTS0, IXHS0, IATS0, IAHS0, IXSST, IASST
@@ -94,15 +90,12 @@ LOGICAL :: LLHMT
 LOGICAL :: LLARG, LLSAB, LLD2, LLSM, LLIVG, LLTS0, LLHS0
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "acsolw.intfb.h"
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('FPFILLB',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
+! --------------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('FPFILLB',0,ZHOOK_HANDLE)
 SELECT CASE (CDCONF)
 
 CASE ('A') ! Fill row with fields from dynamics
@@ -333,9 +326,10 @@ CASE ('G','P') ! Fill row with fields from physics
         IF (LSOLV.OR.LMSE) THEN
 !           ISBA option
           IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
+            CL_ACSOLW='ACSOLW '
             LLHMT=.FALSE.
             CALL ACSOLW(KST,KND,NFPROMA,ZARG,ZD2,ZLSM,ZIVG,ZSAB,LLHMT,ZWFC, &
-             & ZWPMX,ZWSAT,ZWSMX,ZWWILT)  
+             & ZWPMX,ZWSAT,ZWSMX,ZWWILT,CL_ACSOLW)  
           ELSE
             CALL ABOR1('FPFILLB : MISSING FIELDS TO CALL ACSOLW !')
           ENDIF
@@ -369,9 +363,10 @@ CASE ('G','P') ! Fill row with fields from physics
         IF (LSOLV.OR.LMSE) THEN
 !           ISBA option
           IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
+            CL_ACSOLW='ACSOLW '
             LLHMT=.FALSE.
             CALL ACSOLW(KST,KND,NFPROMA,ZARG,ZD2,ZLSM,ZIVG,ZSAB,LLHMT,ZWFC, &
-             & ZWPMX,ZWSAT,ZWSMX,ZWWILT)  
+             & ZWPMX,ZWSAT,ZWSMX,ZWWILT,CL_ACSOLW)  
           ELSE
             CALL ABOR1('FPFILLB : MISSING FIELDS TO CALL ACSOLW !')
           ENDIF
@@ -393,9 +388,10 @@ CASE ('G','P') ! Fill row with fields from physics
         IF (LSOLV.OR.LMSE) THEN
 !           ISBA option
           IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
+            CL_ACSOLW='ACSOLW '
             LLHMT=.FALSE.
             CALL ACSOLW(KST,KND,NFPROMA,ZARG,ZD2,ZLSM,ZIVG,ZSAB,LLHMT,ZWFC, &
-             & ZWPMX,ZWSAT,ZWSMX,ZWWILT)  
+             & ZWPMX,ZWSAT,ZWSMX,ZWWILT,CL_ACSOLW)  
           ELSE
             CALL ABOR1('FPFILLB : MISSING FIELDS TO CALL ACSOLW !')
           ENDIF
@@ -429,9 +425,10 @@ CASE ('G','P') ! Fill row with fields from physics
         IF (LSOLV.OR.LMSE) THEN
 !           ISBA option
           IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
+            CL_ACSOLW='ACSOLW '
             LLHMT=.FALSE.
             CALL ACSOLW(KST,KND,NFPROMA,ZARG,ZD2,ZLSM,ZIVG,ZSAB,LLHMT,ZWFC, &
-             & ZWPMX,ZWSAT,ZWSMX,ZWWILT)  
+             & ZWPMX,ZWSAT,ZWSMX,ZWWILT,CL_ACSOLW)  
           ELSE
             CALL ABOR1('FPFILLB : MISSING FIELDS TO CALL ACSOLW !')
           ENDIF
@@ -502,6 +499,5 @@ CASE DEFAULT
 
 END SELECT
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPFILLB',1,ZHOOK_HANDLE)
 END SUBROUTINE FPFILLB

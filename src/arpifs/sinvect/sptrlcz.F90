@@ -26,24 +26,18 @@ USE CONTROL_VECTORS
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-TYPE(CONTROL_VECTOR),INTENT(INOUT)  :: YD_PVIN
-INTEGER(KIND=JPIM),INTENT(IN)       :: KWTRMIN 
-INTEGER(KIND=JPIM),INTENT(IN)       :: KWTRMAX 
-
-!     ------------------------------------------------------------------
-
+TYPE(CONTROL_VECTOR)               :: YD_PVIN ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KWTRMIN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KWTRMAX 
 TYPE(spectral_field) :: YL_ZSPEC
 INTEGER(KIND=JPIM) :: jf, jm, im, js0, js1, jn
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SPTRLCZ',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SPTRLCZ',0,ZHOOK_HANDLE)
 CALL allocate_spec(YL_ZSPEC,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,NGRBVAR)
 
 ! This limitation could be removed to allow for model error SVs
@@ -83,6 +77,5 @@ YD_PVIN%initcv(:)=YL_ZSPEC
 
 CALL DEALLOCATE_SPEC(YL_ZSPEC)
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPTRLCZ',1,ZHOOK_HANDLE)
 END SUBROUTINE SPTRLCZ

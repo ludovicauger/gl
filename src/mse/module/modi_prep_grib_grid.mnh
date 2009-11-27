@@ -1,0 +1,18 @@
+!     ######spl
+      MODULE MODI_PREP_GRIB_GRID
+!     #################################
+INTERFACE
+SUBROUTINE PREP_GRIB_GRID(HGRIB,KLUOUT,HINMODEL,HGRIDTYPE,TPTIME_GRIB)
+!
+USE MODD_TYPE_DATE_SURF
+!
+CHARACTER(LEN=28),INTENT(IN)    :: HGRIB     ! Grib file name
+INTEGER,          INTENT(IN)    :: KLUOUT    ! logical unit of output listing
+CHARACTER(LEN=6), INTENT(OUT)   :: HINMODEL  ! Grib originating model
+CHARACTER(LEN=10), INTENT(OUT)  :: HGRIDTYPE ! Grid type
+TYPE (DATE_TIME)                :: TPTIME_GRIB    ! current date and time
+
+END SUBROUTINE PREP_GRIB_GRID
+!
+END INTERFACE
+END MODULE MODI_PREP_GRIB_GRID

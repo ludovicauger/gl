@@ -8,7 +8,9 @@ SUBROUTINE ACDRMETL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & PFRMH5,PSTRMU5,PSTRMV5,&
  & PFRMH,PSTRMU,PSTRMV,&
  ! - CONSTANTES .
- & PMESOT,PMESOU,PSTAT)
+ & PMESOT,PMESOU,PSTAT,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACDRMETL* TANGENT LINEAIRE DU FLUX MESOSPHERIQUE DE QUANTITE DE 
 !                MOUVEMENT ET ENTHALPIE
@@ -107,7 +109,7 @@ SUBROUTINE ACDRMETL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     Modifications :
 !    ----------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -115,8 +117,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
 USE YOMPHY2  , ONLY : TSPHY
-
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -144,9 +144,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRMV(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMESOT(KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMESOU(KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTAT(KLEV) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB) :: ZTENU5(KLON,KLEV),ZTENV5(KLON,KLEV),ZTENT5(KLON,KLEV)
 REAL(KIND=JPRB) :: ZTENU(KLON,KLEV),ZTENV(KLON,KLEV),ZTENT(KLON,KLEV)&
  & ,ZUREL(KLEV),ZVREL(KLEV),ZTREL(KLEV)  
@@ -156,9 +154,12 @@ INTEGER(KIND=JPIM) :: JLEV, JLON
 REAL(KIND=JPRB) :: ZALPHA, ZEPS, ZRGI, ZUNMAL, ZMESOU, ZMESOT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACDRMETL',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'DRMETL ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------
@@ -270,6 +271,5 @@ DO JLEV=KLEV,KTDIA,-1
   ENDDO
 ENDDO
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRMETL',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDRMETL

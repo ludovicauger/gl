@@ -35,19 +35,18 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
 USE YOMGEM   , ONLY : VBH      ,VAH      ,NGPTOT
 USE YOMPHY   , ONLY : LNEIGE
 USE YOMCT0   , ONLY : NPRGPEW
+IMPLICIT NONE
 
-!     ------------------------------------------------------------------
-
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFTDAT(NSPEC2)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFQDAT(NSPEC2)
+! * DUMMY:
+REAL(KIND=JPRB)                  :: PFTDAT(NSPEC2) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PFQDAT(NSPEC2) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPGP(NGPTOT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDQREF(NGPTOT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTREF(NGPTOT) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQOLD(NSPEC2)
+REAL(KIND=JPRB)                  :: PQOLD(NSPEC2) ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVEL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVI 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTMIN(NGPTOT) 
-
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZREET(NGPTOT), ZREEQ(NGPTOT), ZRQOLD(NGPTOT)
@@ -60,8 +59,6 @@ INTEGER(KIND=JPIM) :: IIND,IST,IEND,IPROF,JROF,JST
 REAL(KIND=JPRB) :: ZDELTA, ZDELTA1, ZDELTA2, ZESLEV, ZPRESS, ZQSAT, ZT, ZTMINI, ZTREF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "gppre.intfb.h"
 #include "reespe.intfb.h"
@@ -70,12 +67,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttrm.h"
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUSPQLIM',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
 !*       1.  RE-ORDER AND CONVERT TO GRIDPOINT SPACE.
 !            ---------------------------------------
-
+IF (LHOOK) CALL DR_HOOK('SUSPQLIM',0,ZHOOK_HANDLE)
 IF(NPRGPEW > 1 ) THEN
   ! NPRGPEW > 1 has to be validated.
   CALL ABOR1 ('SUSPQLIM:(NPRGPEW > 1')

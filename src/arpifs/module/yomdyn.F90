@@ -145,8 +145,6 @@ REAL(KIND=JPRB) :: HDTIME_STRHD
 ! SLHDD0  :    Treshold for deformation tensor enhancement
 ! SLHDDIV :    Weight for including horizontal divergence into deformation
 ! SLHDRATDDIV: Nondimensional enhancer of divergence based diffusion
-! SLHDDIVTR  : Treshold for horizontal divergence enhancement 
-!              multiplied by SLHDRATDDIV
 ! SLHDHOR :    Switch for computing flow deformation:
 !                0 - along eta levels (sloped)
 !                1 - along pressure levels (quasi horizontal)
@@ -185,7 +183,6 @@ REAL(KIND=JPRB) :: SLHDB
 REAL(KIND=JPRB),ALLOCATABLE :: SLHDD0(:)
 REAL(KIND=JPRB) :: SLHDDIV
 REAL(KIND=JPRB) :: SLHDRATDDIV
-REAL(KIND=JPRB) :: SLHDDIVTR
 REAL(KIND=JPRB) :: SLHDHOR
 REAL(KIND=JPRB) :: HDSRVOR
 REAL(KIND=JPRB) :: HDSRDIV
@@ -334,6 +331,9 @@ INTEGER(KIND=JPIM) :: NRUBC
 !  Helmholtz operator in case of SI computations with not reduced divergence. 
 ! SIHEGB(NFLEVG,(NSMAX+1)*(NSMAX+2)/2,3), SIHEGB2(NFLEVG,NSMAX+1,2:3):
 !  Additional operators in case of LSIDG=T SI computations in the NH model.
+! SITRICA(NSMAX,NFLEVG):   )  coefficients used in tridiagonal solver
+! SITRICB(NSMAX,NFLEVG):   )  for the vertically-coupled semi-implicit
+! SITRICC(NSMAX,NFLEVG):   )  equations (case LSITRIC=T).
 
 ! SIRUB(0:NFLEVG)             :  Kernel of the operator
 !                  SIGAM    SITNU
@@ -391,6 +391,9 @@ REAL(KIND=JPRB),ALLOCATABLE:: SIHEG(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIHEG2(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIHEGB(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIHEGB2(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SITRICA(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SITRICB(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SITRICC(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIRUB(:)
 REAL(KIND=JPRB),ALLOCATABLE:: S2ETA(:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIFAC(:,:)
@@ -413,27 +416,17 @@ LOGICAL :: LSLINL
 ! Remarks about NxLAG:
 ! a) possible value for NxLAG:
 !    NxLAG=1 -> interpolation of R.H.S. of the corresponding eq.
-!               to the middle of the trajectory (DISCONTINUED !)
+!               to the middle of the trajectory
 !    NxLAG=2 -> averaging of R.H.S. of the corresponding eq.
 !               along the trajectory with the part corresponding
 !               to the departure point added to the t-dt term
 !    NxLAG=3 -> averaging of R.H.S. of the corresponding eq.
 !               along the trajectory with the part corresponding
 !               to the departure point interpolated linearly
-! b) For NVLAG and 2D model: 
+! c) For NVLAG and 2D model: 
 !    NVLAG>0 stands for the conventional formulation of continuity equation.
 !    NVLAG<0 stands for the Lagrangian formulation of continuity equation:
 !     in this case the remark a) is valid for ABS(NVLAG).
-
-! NSPLTHOI : key to SPLiT High Order Interpolation
-!            if NSPLTHOI /= 0 the quantity to be interpolated by high order
-!            interpolation is split into:
-!            i/  the field itself (note: for d4 it may contain d3 only) and
-!            ii/ the remaining part (mostly tendency from physics)
-!            if NSPLTHOI = 1 : i/ can use the diffusive interpolation while
-!                              the ii/ part uses the non-diffusive int. only
-!            if NSPLTHOI = -1: i/ and ii/ are interpolated by the same
-!                              interpolation operator.
 
 ! * Research of semi-Lagrangian trajectory:
 ! NITMP   : Number of iterations for computing the medium point of the
@@ -511,7 +504,6 @@ INTEGER(KIND=JPIM) :: NWLAG
 INTEGER(KIND=JPIM) :: NTLAG
 INTEGER(KIND=JPIM) :: NSPDLAG
 INTEGER(KIND=JPIM) :: NSVDLAG
-INTEGER(KIND=JPIM) :: NSPLTHOI
 INTEGER(KIND=JPIM) :: NITMP
 REAL(KIND=JPRB) :: VETAON
 REAL(KIND=JPRB) :: VETAOX

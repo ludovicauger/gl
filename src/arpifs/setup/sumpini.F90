@@ -58,8 +58,6 @@ subroutine sumpini(kulnam)
 !   R. El Khatin  11-May-2007 LIMP_NOOLAP=.T. as default
 !   R. El Khatib 27-Apr-2007   LIMP_NOOLAP=.F. if no message passing
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   A. Alias (Aug 2009): Change NSHISTS to NSFXHISTS and add NFRSFXHIS
-!                        LCALLSFX added
 ! End Modifications
 !------------------------------------------------------------------
 USE PARDIM   , ONLY : JPNULNAM
@@ -69,7 +67,6 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    CNMEXP   ,CFCLASS  ,CTYPE    ,CNPPATH  ,CFDIRLST , &
  &                    CFPNCF , &
  &                    NCONF    ,NSTOP    ,N2DINI   ,NSPPR    ,NFRPOS   , &
- &                    NFRSFXHIS, &
  &                    NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,NFRSDI   , &
  &                    NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   , &
  &                    NFRCO    ,NPROC    ,NOUTPUT  ,NPRINTLEV,           &
@@ -83,15 +80,15 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    LOLDPP   ,LGUESS   ,LOBS     ,LOBSC1   ,LSIMOB   , &
  &                    LELAM    ,LRPLANE  ,LFBDAP   ,LMPOFF   ,LBACKG   , &
  &                    LSCREEN  ,LREFOUT  ,LRUBC    ,LRFRIC   ,LMPDIAG  , &
- &                    L_SCREEN_CALL, L_SPLIT_SCREEN, &
- &                    LALLOPR  ,LNOBGON  ,LREFGEN  ,LRETCFOU , &
+ &                    L_SCREEN_CALL, L_SPLIT_SCREEN,NFSRHIS  , &
+ &                    LALLOPR  ,LSITRIC  ,LNOBGON  ,LREFGEN  ,LRETCFOU , &
  &                    LWRTCFOU ,LRFOUTCNORM        ,LRGPTCNORM         , &
  &                    LVERCOR  ,LPC_OLD  ,LPC_NESC ,LPC_FULL ,LPC_CHEAP, &
  &                    LPC_NESCT,LTENC    ,LALLTC   ,RTENC    ,NINTERPTRAJ, &
  &                    NINTERPINCR,  LSCREEN_OPENMP, &
  &                    LAROME   ,NFRCORM, LSFORC, LSCMEC, LCOUPLO4, LSPBSBAL, &
- &                    NSFXHISTS,LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR, &
- &                    LARPEGEF_RDGP_TRAJBG,LCALLSFX
+ &                    NSHISTS, LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR, &
+ &                    LARPEGEF_RDGP_TRAJBG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK

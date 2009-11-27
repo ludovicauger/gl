@@ -6,7 +6,7 @@ SUBROUTINE LARMES25(KASLB1,KPROMA,KSTART,KPROF,KGLN,&
  & PURL05,PVRL05,PURL5,PVRL5,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
  & PDTSA,PDTS62,PDTS22,&
- & PLOCEN,PMUCEN,PLSDEPI,PLATI,&
+ & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PNORDL,PNORDM,&
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
@@ -80,6 +80,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          PMUCEN  - sine of the geographical latitude of the pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
+!          PIPI0   - coefficients for the bicubic interpolations.
+!          PIPI1   -      "
+!          PIPI2   -      "
 !          PCOLON  - cosine of the grid-point longitude on the
 !                    computational sphere.
 !          PSILON  - sine of the grid-point longitude on the
@@ -178,6 +181,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI0(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI1(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI2(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
@@ -335,7 +341,7 @@ DO JITER=1,KITER
      & IWISA,IXLAG,IROT,LDPLANE,&
      & LLQMHW,LLQMHP,&
      & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
-     & PLOCEN,PMUCEN,PLSDEPI,PLATI,&
+     & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
      & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
      & PCOSCO5(1,JITER),PSINCO5(1,JITER),&
      & PSINLA5(1,JITER),PCOPHI5(1,JITER),&

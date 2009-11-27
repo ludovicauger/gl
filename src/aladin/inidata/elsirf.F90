@@ -76,8 +76,8 @@ USE YEMDYN   , ONLY : TEFRCL
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KFIC
-LOGICAL,INTENT(IN)            :: LDFIRST
+INTEGER(KIND=JPIM)               :: KFIC ! UNDETERMINED INTENT
+LOGICAL                          :: LDFIRST ! UNDETERMINED INTENT
 
 !----------------------------------------------------------------------
 

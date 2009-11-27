@@ -65,7 +65,6 @@ SUBROUTINE IOPACK(CDCONF)
 !    R. El Khatib : 03-04-18 Move aladin fullpos computations into stepo.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Seity      11-Jan-2008 add surfex output files (LLS)
-!        A.Alias      07-Aug-2009 modify LLA/LLR/LLS for surfex output files ('L'/'Q')
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,17 +82,13 @@ USE YOMVAR   , ONLY : LTRREF
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1),INTENT(IN) :: CDCONF
-
-!     ------------------------------------------------------------------
-
+! * INPUT:
+CHARACTER(LEN=1)                 :: CDCONF ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM) :: IOUTTYPE
 
 LOGICAL :: LL801, LLA, LLB, LLC, LLFDBOP, LLHS,&
  & LLI, LLJ, LLL, LLR, LLS, LLT, LLV  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "add3to5.intfb.h"
@@ -118,20 +113,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "aro_surf_diagh.intfb.h"
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('IOPACK',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
 !*       1.    WRITE TRAJECTORY.
 !              -----------------
 
+IF (LHOOK) CALL DR_HOOK('IOPACK',0,ZHOOK_HANDLE)
 CALL GSTATS(11,0)
-LLA  = CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'D'.OR.CDCONF == 'Q'
+LLA  = CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'D'.OR.CDCONF == 'S'
 LLB  = CDCONF == 'B'
 LLC  = CDCONF == 'C'
 LLI  = CDCONF == 'I'
 LLJ  = CDCONF == 'J'
-LLR  = CDCONF == 'F'.OR.CDCONF == 'R'.OR.CDCONF == 'L'
-LLS  = CDCONF == 'S'.OR.CDCONF == 'Q'.OR.CDCONF == 'L'
+LLR  = CDCONF == 'F'.OR.CDCONF == 'R'
+LLS  = CDCONF == 'S'
 LLT  = CDCONF == 'T'
 LLL  = CDCONF == 'L'
 LLV  = CDCONF == 'V'

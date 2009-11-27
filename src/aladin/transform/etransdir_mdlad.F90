@@ -1,6 +1,6 @@
 SUBROUTINE ETRANSDIR_MDLAD(CDCONF)
 
-!**** *ETRANSDIR_MDLAD * - Direct transforms for model (adjoint)
+!**** *TRANSDIR_MDLAD * - Direct transforms for model (adjoint)
 
 !     Purpose.  Perform direct transform (gridpoint to spectral)
 !     --------
@@ -11,6 +11,8 @@ SUBROUTINE ETRANSDIR_MDLAD(CDCONF)
 !     Explicit arguments : 
 !     --------------------
 !        CDCONF - configuration of work
+
+!        Called by TRANSDIRHAD
 
 !     Externals.
 !     ----------
@@ -31,7 +33,6 @@ SUBROUTINE ETRANSDIR_MDLAD(CDCONF)
 !                            remove call Ini1scan2m
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 phasing for AL29
-!        K. Yessad (Aug 2009): cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,22 +44,14 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSP,  SPGFL,SPA3,SPUB      
 USE YOMGFL   , ONLY : GFLT1
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV   , ONLY : GMVT1,GMVT1S,YT1
-
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
-CHARACTER(LEN=1),INTENT(IN) :: CDCONF
-
-!     ------------------------------------------------------------------
-
+CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 REAL(KIND=JPRB)    :: ZSP(1,NSPEC2)
 INTEGER(KIND=JPIM) :: IVSETSC(1)
 INTEGER(KIND=JPIM) :: IST,IOFF,IDIM3
 LOGICAL :: LLOK, LLG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
 
 INTERFACE
 #include "edir_transad.h"
@@ -67,9 +60,8 @@ END INTERFACE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ETRANSDIR_MDLAD',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ETRANSDIR_MDLAD',0,ZHOOK_HANDLE)
 LLOK=CDCONF == 'A'.OR.CDCONF == 'G'
 IF(.NOT.LLOK)THEN
   CALL ABOR1('TRANSDIR_MDLAD - UNKNOWN CONFIGURATION ')
@@ -133,7 +125,8 @@ IF(NBSETSP == MYSETV) THEN
   SPSP(:) = ZSP(IST,:)
 ENDIF
 CALL GSTATS(1867,1)
+IF (LHOOK) CALL DR_HOOK('ETRANSDIR_MDLAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ETRANSDIR_MDLAD',1,ZHOOK_HANDLE)
+
 END SUBROUTINE ETRANSDIR_MDLAD

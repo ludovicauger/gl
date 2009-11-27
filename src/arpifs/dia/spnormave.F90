@@ -1,5 +1,7 @@
 SUBROUTINE SPNORMAVE(KSMAX,PMFG,KDIM1,KLEVXG,LDKINER,PNORM,PAVE)
 
+#ifdef DOC
+
 !**** *SPNORMAVE* - Compute averages of norms in spectral space
 
 !     Purpose.
@@ -47,33 +49,28 @@ SUBROUTINE SPNORMAVE(KSMAX,PMFG,KDIM1,KLEVXG,LDKINER,PNORM,PAVE)
 !        Modified : 99-02-09 R. El Khatib NSMAX => arg KSMAX
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
+#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM1 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFG(KDIM1,0:KSMAX)
+REAL(KIND=JPRB)                  :: PMFG(KDIM1,0:KSMAX) ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVXG 
 LOGICAL           ,INTENT(IN)    :: LDKINER 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNORM(KDIM1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAVE 
-
-!     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SPNORMAVE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    Computes norm.
 !              --------------
 
 !CDIR NOVECTOR
+IF (LHOOK) CALL DR_HOOK('SPNORMAVE',0,ZHOOK_HANDLE)
 CALL GSTATS(1950,0)
 PNORM(1:KLEVXG)=SUM(PMFG(1:KLEVXG,:),DIM=2)
 IF (.NOT.LDKINER) THEN

@@ -3,7 +3,46 @@ subroutine n1cg1 (simul,K_N,YD_X,P_EPSNEG,P_EPS,K_ITER,K_IMP,K_IO,K_MODE,&
  & K_BFGSB,K_M1,K_ILM1,K_NILM1,YD_YBAR1,YD_SBAR1,P_SIZE1,&
  & K_SELECT,K_NUPTRA,P_F,YD_R,YD_YS,YD_YRS)  
 
-!-----------------------------------------------------------------------
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND2  ,ONLY : JPRH
+
+use CONTROL_VECTORS
+
+IMPLICIT NONE
+external simul
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_NILM0 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_NILM1 
+INTEGER(KIND=JPIM)               :: K_N ! UNDETERMINED INTENT
+TYPE(CONTROL_VECTOR)               :: YD_X ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_EPSNEG 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_EPS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_ITER 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_IMP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_IO 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K_MODE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_PRECO 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_M0 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_ILM0(K_NILM0) 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_YBAR0(K_M0) 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_SBAR0(K_M0) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SIZE0 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_BFGSB 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_M1 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_ILM1(K_NILM1) 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_YBAR1(K_M1) 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_SBAR1(K_M1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_SIZE1 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_SELECT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_NUPTRA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_F 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_R 
+INTEGER(KIND=JPIM) ::indic
+REAL(KIND=JPRB) ::Z_OL1(K_M1)
+TYPE(CONTROL_VECTOR) ,INTENT(IN)    :: YD_YS
+TYPE(CONTROL_VECTOR) ,INTENT(IN)    :: YD_YRS
+
+!----
 
 !     This routine solves for x the linear system (LS)
 
@@ -132,68 +171,21 @@ subroutine n1cg1 (simul,K_N,YD_X,P_EPSNEG,P_EPS,K_ITER,K_IMP,K_IO,K_MODE,&
 
 !       Version 1.0: J.Ch. Gilbert, Inria, July 1998
 
-!-----------------------------------------------------------------------
+!----
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND2  ,ONLY : JPRH
-
-use CONTROL_VECTORS
-
-!-----------------------------------------------------------------------
-
-IMPLICIT NONE
-
-EXTERNAL SIMUL
-INTEGER(KIND=JPIM),INTENT(IN)       :: K_NILM0 
-INTEGER(KIND=JPIM),INTENT(IN)       :: K_NILM1  
-INTEGER(KIND=JPIM),INTENT(IN)       :: K_N
-TYPE(CONTROL_VECTOR),INTENT(INOUT)  :: YD_X
-REAL(KIND=JPRB)   ,INTENT(IN)       :: P_EPSNEG 
-REAL(KIND=JPRB)   ,INTENT(IN)       :: P_EPS 
-INTEGER(KIND=JPIM),INTENT(INOUT)    :: K_ITER 
-INTEGER(KIND=JPIM),INTENT(IN)       :: K_IMP
-INTEGER(KIND=JPIM),INTENT(IN)       :: K_IO 
-INTEGER(KIND=JPIM),INTENT(OUT)      :: K_MODE
-INTEGER(KIND=JPIM),INTENT(IN)       :: K_PRECO 
-INTEGER(KIND=JPIM),INTENT(IN)       :: K_M0 
-INTEGER(KIND=JPIM),INTENT(IN)       :: K_ILM0(K_NILM0) 
-TYPE(CONTROL_VECTOR),INTENT(IN)     :: YD_YBAR0(K_M0) 
-TYPE(CONTROL_VECTOR),INTENT(IN)     :: YD_SBAR0(K_M0) 
-REAL(KIND=JPRB)   ,INTENT(IN)       :: P_SIZE0
-INTEGER(KIND=JPIM),INTENT(IN)       :: K_BFGSB 
-INTEGER(KIND=JPIM),INTENT(INOUT)    :: K_M1 
-INTEGER(KIND=JPIM),INTENT(INOUT)    :: K_ILM1(K_NILM1) 
-TYPE(CONTROL_VECTOR),INTENT(INOUT)  :: YD_YBAR1(K_M1) 
-TYPE(CONTROL_VECTOR),INTENT(INOUT)  :: YD_SBAR1(K_M1)
-REAL(KIND=JPRB)   ,INTENT(OUT)      :: P_SIZE1 
-INTEGER(KIND=JPIM),INTENT(IN)       :: K_SELECT 
-INTEGER(KIND=JPIM),INTENT(IN)       :: K_NUPTRA 
-REAL(KIND=JPRB)   ,INTENT(IN)       :: P_F 
-TYPE(CONTROL_VECTOR),INTENT(INOUT)  :: YD_R
-TYPE(CONTROL_VECTOR) ,INTENT(IN)    :: YD_YS
-TYPE(CONTROL_VECTOR) ,INTENT(IN)    :: YD_YRS
-
-!-----------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: INDIC
-REAL(KIND=JPRB) :: Z_OL1(K_M1)
 REAL(KIND=JPRB) :: Z_EPS2,Z_F0,Z_RHO(K_M0)
-type(control_vector) :: YL_B, YL_Q, YL_V, YL_RM, YL_NUL
+REAL(KIND=JPRH) :: Z_G
+type(control_vector) :: YL_B, YL_Q, YL_V, YL_RM, YL_AUX, YL_NUL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!-----------------------------------------------------------------------
 
 #include "n1cga.h"
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('N1CG1',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
-
 call allocate_ctlvec(YL_B)
 call allocate_ctlvec(YL_Q)
 call allocate_ctlvec(YL_V)
 call allocate_ctlvec(YL_RM)
+call allocate_ctlvec(YL_AUX)
 
 !---- initial printings and check the arguments
 
@@ -273,7 +265,7 @@ call n1cga (simul,K_N,YD_X,YL_B,YL_Q,YD_R,YL_V,YL_RM,P_EPSNEG,Z_EPS2,&
  & K_BFGSB,&
  & K_M1,K_ILM1(1),K_ILM1(2),K_ILM1(3),K_ILM1(4),YD_YBAR1,&
  & YD_SBAR1,P_SIZE1,Z_OL1,K_SELECT,&
- & Z_RHO,Z_F0,&
+ & Z_RHO,YL_AUX,Z_F0,&
  & YD_YS,YD_YRS)  
 
 !---- final printings
@@ -295,7 +287,7 @@ call deallocate_ctlvec(YL_B)
 call deallocate_ctlvec(YL_Q)
 call deallocate_ctlvec(YL_V)
 call deallocate_ctlvec(YL_RM)
+call deallocate_ctlvec(YL_AUX)
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('N1CG1',1,ZHOOK_HANDLE)
 end subroutine n1cg1

@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACHMTTL ( KIDIA,KFDIA,KLON,KLEV,&
+SUBROUTINE ACHMTTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - TRAJECTORY .
  & PAPHI5,PAPHIF5,PAPRS5,PAPRSF5,PCP5,PQ5,PR5,PT5,&
@@ -25,7 +25,9 @@ SUBROUTINE ACHMTTL ( KIDIA,KFDIA,KLON,KLEV,&
  & PGWDCS5,&
  & PGZ05,PHQ5,PHU5,PNEIJ5,PQCLS5,PQS5,PQSATS5,&
  & PRHCLS5,PRS5,PTCLS5,PUCLS5,PVCLS5,PZPCLS5,PVEG5,&
- & PXDROV5,PXHROV5)
+ & PXDROV5,PXHROV5,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACHMTTL   * - DETERMINATION DES CARACTERISTIQUES DE SURFACE.
 !**** *ACHMTTL   * - INTERP. DES PARAMETRES U,V,T,Q AUX HAUTEURS CHOISIES.
@@ -72,6 +74,7 @@ SUBROUTINE ACHMTTL ( KIDIA,KFDIA,KLON,KLEV,&
 ! KIDIA      : INDICE DE DEPART DES BOUCLES VECTORISEES SUR L'HORIZONT..
 ! KFDIA      : INDICE DE FIN DES BOUCLES VECTORISEES SUR L'HORIZONTALE.
 ! KLON       : DIMENSION HORIZONTALE DES TABLEAUX.
+! KTDIA      : INDICE DE DEPART DES BOUCLES VERTICALES (1 EN GENERAL).
 ! KLEV       : DIMENSION VERTICALE DES TABLEAUX "FULL LEVEL".
 
 ! - NOM DES VARIABLES DE LA PHYSIQUE (PAR ORDRE ALPHABETIQUE DANS CHAQUE
@@ -200,7 +203,6 @@ SUBROUTINE ACHMTTL ( KIDIA,KFDIA,KLON,KLEV,&
 !        R. El Khatib : 01-08-07 Pruning options
 !        04-06, introduction of EDK for Fm and Fh in stable case - F Bouyssel
 !      2008-11, Neutral Wind - C Payan
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -217,14 +219,13 @@ USE YOMPHY0  , ONLY : EDB      ,EDC      ,EDD      ,USURIC   ,VKARMN,&
 USE YOMPHY1  , ONLY : GCZ0H    ,ALRCN1   ,ALRCN2   ,GCONV    ,&
  & RD1      ,WCRIN    ,WSMX     ,RZHZ0M  
 
-!-----------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI5(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIF5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS5(KLON,0:KLEV) 
@@ -324,9 +325,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZPCLS5(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVEG5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXDROV5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXHROV5(KLON) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB) :: ZCDNH(KLON),ZDELT(KLON),ZDPHI(KLON),ZESP(KLON)&
  & ,ZRTI(KLON),ZSTA(KLON),ZU(KLON),ZWSMX(KLON),ZGZ0H(KLON)&
  & ,ZSTAC(KLON),ZSTABV(KLON),ZSTAH(KLON),ZSTAHC(KLON)  
@@ -351,16 +350,16 @@ REAL(KIND=JPRB) :: Z0CR, Z2B, Z3B, Z3BC,&
  & ZUSURIC, ZHS, ZHS5, ZIXP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
-
+#include "abor1.intfb.h"
 #include "acntclstl.intfb.h"
 
 #include "fcttrm.h"
 #include "fcttrmtl.h"
 
-!-----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACHMTTL',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACHMTTL') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------
@@ -938,7 +937,7 @@ ENDIF
 
 IF (LDHMT) THEN
 
-  CALL ACNTCLSTL ( KIDIA,KFDIA,KLON,KLEV,&
+  CALL ACNTCLSTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
    & PAPRS5,PAPRSF5,PCP5,PQ5,PT5,PU5,PV5,&
    & PCD5,PCDN5,ZCDNH5,PCH5,PCPS5,ZDPHI5,PQS5,PTS5,&
    & PAPRS,PAPRSF,PCP,PQ,PT,PU,PV,&
@@ -946,10 +945,9 @@ IF (LDHMT) THEN
    & PQS,PSTAB,PTS,&
    & LDZ0H,&
    & PQCLS,PRHCLS,PTCLS,PUCLS,PVCLS,PUCLN,PVCLN,PZPCLS,&
-   & PQCLS5,PRHCLS5,PTCLS5,PUCLS5,PVCLS5,PZPCLS5)  
+   & PQCLS5,PRHCLS5,PTCLS5,PUCLS5,PVCLS5,PZPCLS5,'ACNTCLSTL' )  
 
 ENDIF
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACHMTTL',1,ZHOOK_HANDLE)
 END SUBROUTINE ACHMTTL

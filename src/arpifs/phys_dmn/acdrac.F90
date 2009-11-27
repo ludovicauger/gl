@@ -6,7 +6,9 @@ SUBROUTINE ACDRAC ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - INPUT  1D .
  & PFPLCL,PFPLCN,PSCCH,PBCCH,&
  ! - INPUT-OUTPUT 2D .
- & PSTRCU,PSTRCV)
+ & PSTRCU,PSTRCV,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACDRAC * - EFFET DES ONDES DE GRAVITE FORCEES PAR LA CONVECTION.
 
@@ -97,7 +99,7 @@ SUBROUTINE ACDRAC ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !   2003-04-20, M. Bellus: new pseudo-historical arrays PSCCH and
 !        PBCCH (previously contained in PNEBH), cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -106,8 +108,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RG
 USE YOMPHY0  , ONLY : GWDCCO
 USE YOMPHY2  , ONLY : TSPHY
-
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -127,9 +127,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCCH(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBCCH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTRCU(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTRCV(KLON,0:KLEV) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 INTEGER(KIND=JPIM) :: IUPC(KLON), IDWC(KLON)
 REAL(KIND=JPRB) ::ZIPOI(KLON,KLEV),ZRAPP(KLON,0:KLEV)&
  & ,ZSTRCU(KLON,0:KLEV),ZSTRCV(KLON,0:KLEV)&
@@ -142,10 +140,12 @@ INTEGER(KIND=JPIM) :: IAUPC, IBUPC, IIDWC, IIUPC, INDCO, IZGWC, JLEV, JLON
 REAL(KIND=JPRB) :: ZALPHA, ZDX, ZEPS1, ZEPS2, ZGDT, ZLINP, ZPRRAP, ZUSU, ZUSUS, ZX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ACDRAC',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
 
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF (LHOOK) CALL DR_HOOK('ACDRAC',0,ZHOOK_HANDLE)
+IF(CDLOCK /= 'ACDRAC ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 !*
 !     ------------------------------------------------------------------
 !     I - CALCUL DES PARAMETRES DERIVES ET CONSTANTES DE SECURITE (POUR
@@ -358,6 +358,5 @@ DO JLEV=KTDIA,KLEV
   ENDDO
 ENDDO
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRAC',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDRAC

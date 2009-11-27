@@ -1,0 +1,105 @@
+!     ######spl
+      SUBROUTINE WRITE_SURFN1(HPROGRAM,HREC,KFIELD,KRESP,HCOMMENT,HDIR)
+!     #############################################################
+!
+!!****  *WRITEN0* - routine to write an integer
+!!
+!!    PURPOSE
+!!    -------
+!
+!       The purpose of WRITEN0 is
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      S.Malardel      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=6),      INTENT(IN)  :: HPROGRAM ! calling program
+CHARACTER(LEN=*),      INTENT(IN)  :: HREC     ! name of the article to be written
+INTEGER, DIMENSION(:), INTENT(IN)  :: KFIELD   ! integer to be written
+INTEGER,               INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100),    INTENT(IN)  :: HCOMMENT ! Comment string
+CHARACTER(LEN=1),OPTIONAL,INTENT(IN)  :: HDIR ! type of field :
+!                                             ! 'H' : field with
+!                                             !       horizontal spatial dim.
+!                                             ! '-' : no horizontal dim.
+!
+!*      0.2   Declarations of local variables
+!
+CHARACTER(LEN=16)  :: YREC
+INTEGER            :: IL
+CHARACTER(LEN=1)   :: YDIR
+!-------------------------------------------------------------------------------
+YREC = HREC
+YDIR = 'H'
+IF (PRESENT(HDIR)) YDIR = HDIR
+IL = SIZE(KFIELD)
+!
+CALL TEST_RECORD_LEN(HPROGRAM,YREC)
+!
+!-------------------------------------------------------------------------------
+
+IF (HPROGRAM=='MESONH') THEN
+  CALL WRITE_SURFN1_MNH(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+ENDIF
+!
+IF (HPROGRAM=='OFFLIN') THEN
+  CALL WRITE_SURFN1_OL(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+ENDIF
+!
+IF (HPROGRAM=='ASCII ') THEN
+  CALL WRITE_SURFN1_ASC(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+ENDIF
+!
+IF (HPROGRAM=='TEXTE ') THEN
+  CALL WRITE_SURFN1_TXT(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+ENDIF
+!
+IF (HPROGRAM=='BINARY') THEN
+  CALL WRITE_SURFN1_BIN(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+ENDIF
+!
+IF (HPROGRAM=='AROME ') THEN
+  CALL WRITE_SURFN1_ARO(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+ENDIF
+!
+IF (HPROGRAM=='FA    ') THEN
+  CALL WRITE_SURFN1_FA(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+ENDIF
+!
+IF (HPROGRAM=='LFI   ') THEN
+  CALL WRITE_SURFN1_LFI(YREC,IL,KFIELD,KRESP,HCOMMENT,YDIR)
+ENDIF
+!
+!-------------------------------------------------------------------------------
+END SUBROUTINE WRITE_SURFN1

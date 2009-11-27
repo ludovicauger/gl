@@ -1,10 +1,9 @@
 !     ------------------------------------------------------------------
 NAMELIST/NAMPHY2/&
-  &XMUCVPP,XMULAF,XDAMP,LMULAF,LWMOCLOUD,&
+  &XMUCVPP,XMULAF,XDAMP,LMULAF,&
   &HCLP,&
   &RIPBLC,&
-  &GZ0RAF,FACRAF,LRAFTUR,LRAFTKE,&
-  &HTSHM,HTSML,&
-  &HTKERAF
+  &GZ0RAF,FACRAF,LRAFTUR,&
+  &HTSHM,HTSML
 !     ------------------------------------------------------------------
 

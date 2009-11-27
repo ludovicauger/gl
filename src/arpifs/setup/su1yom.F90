@@ -59,20 +59,17 @@ SUBROUTINE SU1YOM
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !        K.Yessad  : June 2006   Possibility to read purely gp ARPEGE files
 !        R. El Khatib  26-Nov-2008  Cleaning
-!        A. Alias : 07-Aug-2009 N1SFXHIS added
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMARPHY , ONLY : LMSE
-USE YOMCT0   , ONLY : NCONF    ,LSIMOB   ,NPRINTLEV,LARPEGEF_RDGP_INIT,&
- & NFRSFXHIS
+USE YOMCT0   , ONLY : NCONF    ,LSIMOB   ,NPRINTLEV,LARPEGEF_RDGP_INIT
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,&
  & N1SDI    ,N1DHP    ,N1ISP    ,N1RES    ,N1XFU    ,&
  & N1MASS   ,N1DHFG   ,N1DHFZ   ,N1DHFD   ,N1CFU    ,&
- & LRFILAF  ,N1SFXHIS
+ & LRFILAF  
 USE YOMSP    , ONLY : SPA3, SPA2, SPA1, SPOR
 USE YOMLDDH  , ONLY : LSDDH    ,LHDPR    ,LHDEFG   ,LHDEFZ   ,LHDEFD
 USE YOMVRTL  , ONLY : L801TL
@@ -184,7 +181,6 @@ N1XFU=1
 N1ISP=0
 N1MASS=1
 N1RES=1
-N1SFXHIS=0
 LRFILAF=.TRUE.
 
 !        2.2 Modify default values according to LECMWF
@@ -201,7 +197,7 @@ ENDIF
 CALL POSNAM(NULNAM,'NAMCT1')
 READ(NULNAM,NAMCT1)
 
-!*       2.4.1    CONTROLE SORTIES DDH
+!*       2.4    CONTROLE SORTIES DDH
 
 IF ( LSDDH ) THEN
   IF ( LHDPR ) N1DHP = 1
@@ -215,23 +211,15 @@ ELSE
   N1DHFD=0
 ENDIF
 
-!*       2.4.2    CONTROLE SORTIES SURFEX
-
-IF ( .NOT.LMSE.AND.N1SFXHIS==1_JPIM ) THEN
-   WRITE(NULOUT,*) ' INCONSISTENCY BETWEEN LMSE/N1SFXHIS/NFRSFXHIS :&
-    & LMSE=',LMSE,' N1SFXHIS=',N1SFXHIS,' NFRSFXHIS=',NFRSFXHIS
-   CALL ABOR1('CALLED IN SU1YOM')
-ENDIF
-
 !*       2.5   PRINT VALUES
 
 WRITE(UNIT=NULOUT,FMT='('' N1POS = '',I1,'' N1HIS = '',I1,&
  & '' N1GDI = '',I1,'' N1SDI = '',I1,'' N1DHP = '',I1,&
  & '' N1DHFG= '',I1,'' N1DHFZ= '',I1,'' N1DHFD= '',I1,&
  & '' N1CFU = '',I1,'' N1XFU = '',I1,'' N1ISP = '',I1,&
- & '' N1MASS= '',I1,'' N1RES = '',I1,'' N1SFXHIS = '',I1)') &
+ & '' N1MASS= '',I1,'' N1RES = '',I1)') &
  & N1POS,N1HIS,N1GDI,N1SDI,N1DHP,N1DHFG,N1DHFZ,N1DHFD,N1CFU,N1XFU,&
- & N1ISP,N1MASS,N1RES,N1SFXHIS  
+ & N1ISP,N1MASS,N1RES  
 WRITE(UNIT=NULOUT,FMT='('' LRFILAF = '',L2)') LRFILAF
 
 !     ------------------------------------------------------------------

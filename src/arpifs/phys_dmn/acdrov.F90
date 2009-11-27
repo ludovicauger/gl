@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACDROV ( KIDIA,KFDIA,KLON,KLEV,KCSS,&
+SUBROUTINE ACDROV ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KCSS,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PFPLCL,PFPLCN,PFPLSL,PFPLSN,PFRSO,PFRTH,&
@@ -10,7 +10,9 @@ SUBROUTINE ACDROV ( KIDIA,KFDIA,KLON,KLEV,KCSS,&
  & PLSM,PSNS,&
  & PTP,PTS,PWP,PWPI,PWS,PWSI,&
  ! - OUTPUT 1D .
- & PFGEL,PFGELS,PFLWSP,PFONTE,PRUISP,PRUISL,PRUISS)
+ & PFGEL,PFGELS,PFLWSP,PFONTE,PRUISP,PRUISL,PRUISS,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACDROV  * - CALCUL DES FLUX D'EAU DANS LE SOL.
 
@@ -39,6 +41,7 @@ SUBROUTINE ACDROV ( KIDIA,KFDIA,KLON,KLEV,KCSS,&
 ! KIDIA      : INDICE DE DEPART DES BOUCLES VECTORISEES SUR L'HORIZONT..
 ! KFDIA      : INDICE DE FIN DES BOUCLES VECTORISEES SUR L'HORIZONTALE.
 ! KLON       : DIMENSION HORIZONTALE DES TABLEAUX.
+! KTDIA      : INDICE DE DEPART DES BOUCLES VERTICALES (1 EN GENERAL).
 ! KLEV       : DIMENSION VERTICALE DES TABLEAUX "FULL LEVEL".
 ! KCSS       : NBRE DE NIVEAUX DANS LE SOL PROFOND.
 
@@ -145,7 +148,6 @@ SUBROUTINE ACDROV ( KIDIA,KFDIA,KLON,KLEV,KCSS,&
 !        2001-02, Cor. d'une petite erreur dans PFONTE - E.Bazile.
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -160,8 +162,6 @@ USE YOMPHY1  , ONLY : SODELX   ,TMERGL   ,WCRINC   , RCTGLA,&
  & GNEIMXS  
 USE YOMPHY0  , ONLY : USUPRC
 
-!-----------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -169,6 +169,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCSS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLCL(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLCN(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLSL(KLON,0:KLEV) 
@@ -214,9 +215,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFONTE(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRUISP(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRUISL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRUISS(KLON) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB) :: ZITS(KLON)
 
 INTEGER(KIND=JPIM) :: JLON
@@ -228,9 +227,12 @@ REAL(KIND=JPRB) :: ZBFLO, ZCI, ZCONV, ZEPS1, ZFGEL, ZFGELS,&
  & ZWSP, ZZ, ZZK  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACDROV',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACDROV ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 !     I - CALCUL DES PARAMETRES DERIVES ET CONSTANTE DE SECURITE (POUR
@@ -404,7 +406,5 @@ DO JLON=KIDIA,KFDIA
    & -PWP(JLON),MAX(-PWP(JLON),ZFLDT)))&
    & +PC3(JLON)*ZITS(JLON)*MAX(0.0_JPRB,PWP(JLON)-ZWFC)  
 ENDDO
-
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDROV',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDROV

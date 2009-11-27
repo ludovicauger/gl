@@ -7,8 +7,8 @@ SUBROUTINE LARCHETL(KPROMA,KSTART,KPROF,KFLEV,&
  & PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
- & KROT,PLON,PLAT,PQX,PQY,&
- & PLON5,PLAT5,PQX5,PQY5)  
+ & KROT,PLON,PLAT,PO,PQ,&
+ & PLON5,PLAT5,PO5,PQ5)  
 
 !**** *LARCHETL - semi-LAgrangian scheme:   (tangent-linear version)
 !                 Research of the Coordinates (of the medium or origin
@@ -75,15 +75,15 @@ SUBROUTINE LARCHETL(KPROMA,KSTART,KPROF,KFLEV,&
 !                    computational sphere.
 !          PLAT    - latitude of the interpolation point in the
 !                    computational sphere.
-!          PQX     - first element of the wind displacement matrix (p,q).
-!          PQY     - second element of the wind displacement matrix (p,q).
+!          PO      - first element of the wind displacement matrix.
+!          PQ      - second element of the wind displacement matrix.
 ! ----------------------- trajectory variables -------------------------
 !          PLON5   - longitude of the interpolation point in the
 !                    computational sphere.
 !          PLAT5   - latitude of the interpolation point in the
 !                    computational sphere.
-!          PQX5    - first element of the wind displacement matrix (p,q).
-!          PQY5    - second element of the wind displacement matrix (p,q).
+!          PO5     - first element of the wind displacement matrix.
+!          PQ5     - second element of the wind displacement matrix.
 ! ----------------------------------------------------------------------
 
 !        Implicit arguments :
@@ -118,7 +118,6 @@ SUBROUTINE LARCHETL(KPROMA,KSTART,KPROF,KFLEV,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad: Aug 2005 : code AD+TL for variable mesh.
 !      K. Yessad (Sep 2008): update comments + cleanings.
-!      K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -157,12 +156,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI5(KPROMA,KFLEV)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ5(KPROMA,KFLEV) 
 
 !     ------------------------------------------------------------------
 
@@ -221,10 +220,10 @@ IF (LHOOK) CALL DR_HOOK('LARCHETL',0,ZHOOK_HANDLE)
 !              IF KROT=1 COMPUTATION OF THE WIND DISPLACEMENT MATRIX
 !              FROM THE INTERPOLATION POINT TO THE FINAL POINT.
 !              ( T FOR LATITUDE THETA, L FOR LONGITUDE LAMBDA).
-!              PQX= ( 1 / (1+cos(PHI)) )
+!              PO = ( 1 / (1+cos(PHI)) )
 !                  *( cos(TG)*cos(T) + (1+sin(TG)*sin(T))*cos(L-LG) )
 
-!              PQY= (-1 / (1+cos(PHI)) )
+!              PQ = (-1 / (1+cos(PHI)) )
 !                  *( sin(TG)+sin(T) ) * sin(L-LG)
 !     ------------------------------------------------------------------
 
@@ -243,7 +242,7 @@ IF(KSTTYP == 1.AND.(.NOT.LLSTR)) THEN
      & PLOCEN,PMUCEN,PCOLON,PSILON,&
      & PGEMU,PGSQM2,PGECLO,PGESLO,&
      & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
-     & KROT,PLON5,PLAT5,PQX5,PQY5,&
+     & KROT,PLON5,PLAT5,PO5,PQ5,&
      & ZCOSLR5,ZCOSLA5,ZCOSL25,ZXX5,ZYY5,ZZW5,ZZA5,ZDECO5,Z1ST5,&
      & ZFACT5,ZZSINLA5,ZZCOSLA5,ZZSILON5,&
      & ZZY5,ZZX5,ZDI5,ZZZ5,ZZP5,Z1STT5,ZRP5,ZRQ5,ZCA5,ZSA5)
@@ -276,7 +275,7 @@ IF(KSTTYP == 1.AND.(.NOT.LLSTR)) THEN
         ZDECO =-PCOPHI(JROF,JLEV)*ZDECO5(JROF)*ZDECO5(JROF)
         Z1ST  =-ZCOSLA(JROF)*Z1ST5(JROF)*Z1ST5(JROF)
 
-        PQX(JROF,JLEV)=(PGSQM2(JROF)*ZCOSLA5(JROF) &
+        PO(JROF,JLEV)=(PGSQM2(JROF)*ZCOSLA5(JROF) &
          & +(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF,JLEV))&
          & *PCOSCO5(JROF,JLEV)*Z1ST5(JROF))*ZDECO &
          & +ZDECO5(JROF)*(PGSQM2(JROF)*ZCOSLA(JROF)+(1.0_JPRB+PGEMU(JROF)*&
@@ -284,7 +283,7 @@ IF(KSTTYP == 1.AND.(.NOT.LLSTR)) THEN
          & +Z1ST5(JROF)*((1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF,JLEV))*&
          & PCOSCO(JROF,JLEV)+PCOSCO5(JROF,JLEV)*PGEMU(JROF)&
          & *PSINLA(JROF,JLEV)))
-        PQY(JROF,JLEV)=-PSINCO5(JROF,JLEV)*Z1ST5(JROF)*ZDECO5(JROF)*&
+        PQ(JROF,JLEV)=-PSINCO5(JROF,JLEV)*Z1ST5(JROF)*ZDECO5(JROF)*&
          & PSINLA(JROF,JLEV)-(PGEMU(JROF)+PSINLA5(JROF,JLEV))*&
          & (PSINCO5(JROF,JLEV)*Z1ST5(JROF)*ZDECO &
          & +PSINCO5(JROF,JLEV)*Z1ST*ZDECO5(JROF) &
@@ -308,7 +307,7 @@ ELSEIF(KSTTYP == 1.AND.LLSTR) THEN
      & PLOCEN,PMUCEN,PCOLON,PSILON,&
      & PGEMU,PGSQM2,PGECLO,PGESLO,&
      & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
-     & KROT,PLON5,PLAT5,PQX5,PQY5,&
+     & KROT,PLON5,PLAT5,PO5,PQ5,&
      & ZCOSLR5,ZCOSLA5,ZCOSL25,ZXX5,ZYY5,ZZW5,ZZA5,ZDECO5,Z1ST5,&
      & ZFACT5,ZZSINLA5,ZZCOSLA5,ZZSILON5,&
      & ZZY5,ZZX5,ZDI5,ZZZ5,ZZP5,Z1STT5,ZRP5,ZRQ5,ZCA5,ZSA5)
@@ -342,12 +341,12 @@ ELSEIF(KSTTYP == 1.AND.LLSTR) THEN
     ENDDO
 
     IF (KROT == 1) THEN
-      ! * Compute PQX and PQY when required:
+      ! * Compute PO and PQ when required:
       DO JROF=KSTART,KPROF
         ZDECO=-ZDECO5(JROF)*ZDECO5(JROF)*PCOPHI(JROF,JLEV)
         Z1ST=-Z1ST5(JROF)*Z1ST5(JROF)*ZCOSLR(JROF)
 
-        PQX(JROF,JLEV)=(PGSQM2(JROF)*ZCOSLR5(JROF) &
+        PO(JROF,JLEV)=(PGSQM2(JROF)*ZCOSLR5(JROF) &
          & +(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF,JLEV)) &
          & *PCOSCO5(JROF,JLEV)*Z1ST5(JROF) )*ZDECO &
          & +ZDECO5(JROF)*PGSQM2(JROF)*ZCOSLR(JROF) &
@@ -358,7 +357,7 @@ ELSEIF(KSTTYP == 1.AND.LLSTR) THEN
          & +ZDECO5(JROF)*(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF,JLEV))&
          & *PCOSCO5(JROF,JLEV)*Z1ST
 
-        PQY(JROF,JLEV)= &
+        PQ(JROF,JLEV)= &
          & -PSINCO5(JROF,JLEV)*Z1ST5(JROF)*ZDECO5(JROF)*PSINLA(JROF,JLEV) &
          & -(PGEMU(JROF)+PSINLA5(JROF,JLEV)) &
          & *Z1ST5(JROF)*ZDECO5(JROF)*PSINCO(JROF,JLEV) &
@@ -387,7 +386,7 @@ ELSEIF(KSTTYP == 2) THEN
      & PLOCEN,PMUCEN,PCOLON,PSILON,&
      & PGEMU,PGSQM2,PGECLO,PGESLO,&
      & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
-     & KROT,PLON5,PLAT5,PQX5,PQY5,&
+     & KROT,PLON5,PLAT5,PO5,PQ5,&
      & ZCOSLR5,ZCOSLA5,ZCOSL25,ZXX5,ZYY5,ZZW5,ZZA5,ZDECO5,Z1ST5,&
      & ZFACT5,ZZSINLA5,ZZCOSLA5,ZZSILON5,&
      & ZZY5,ZZX5,ZDI5,ZZZ5,ZZP5,Z1STT5,ZRP5,ZRQ5,ZCA5,ZSA5)
@@ -460,8 +459,8 @@ ELSEIF(KSTTYP == 2) THEN
          & +ZDI5(JROF) &
          & *(ZPSLAP*ZCOSL25(JROF)-ZPCLAP*PSINLA5(JROF,JLEV)*ZZZ5(JROF))*Z1STT )
         ZSA=-ZPCLAP*(ZYY5(JROF)*Z1STT+Z1STT5(JROF)*ZYY(JROF))
-        PQX(JROF,JLEV)=ZRP5(JROF)*ZCA+ZRQ5(JROF)*ZSA+ZCA5(JROF)*ZP+ZSA5(JROF)*ZQ
-        PQY(JROF,JLEV)=ZRQ5(JROF)*ZCA-ZRP5(JROF)*ZSA-ZSA5(JROF)*ZP+ZCA5(JROF)*ZQ
+        PO(JROF,JLEV)=ZRP5(JROF)*ZCA+ZRQ5(JROF)*ZSA+ZCA5(JROF)*ZP+ZSA5(JROF)*ZQ
+        PQ(JROF,JLEV)=ZRQ5(JROF)*ZCA-ZRP5(JROF)*ZSA-ZSA5(JROF)*ZP+ZCA5(JROF)*ZQ
 
       ENDDO
     ENDIF

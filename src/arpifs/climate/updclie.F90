@@ -65,7 +65,6 @@ SUBROUTINE UPDCLIE(PTSTEP)
 !        JJMorcrette   20060605    MODIS albedo
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        JJMorcrette   20060925    DU, BC, OM, SU, VOL, SOA climatological fields
-!        K. Yessad (Oct 2009): use DISGRID for DM-communications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,7 +76,8 @@ USE YOMCT0   , ONLY : NSTOP    ,CNMEXP   ,LTWOTL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGNH    ,&
  & NFLEVG   ,NPROMA  ,NDLON  
-USE YOMGEM   , ONLY : NGPTOT   ,NHTYP    ,NLOENG   ,NGPTOTG  
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTMX ,NHTYP    ,&
+ & NLOENG   ,NGPTOTG  
 USE YOMLUN   , ONLY : NULOUT   ,NULCO    ,NULERR
 USE YOMMCC   , ONLY : NCLIMR   ,NCLIGC   ,NDIFC    ,&
  & NJDCR    ,NP1      ,NP2      ,NUNITC   ,CLIMR    ,&
@@ -86,20 +86,25 @@ USE YOMCOU   , ONLY : NCULF
 USE YOMMP    , ONLY : MYPROC
 USE YOMMSC   , ONLY : NINTLEN  ,NREALEN
 USE YOMRIP   , ONLY : NINDAT   ,NSTADD
-USE YOMGC    , ONLY : GELAT
+USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOM_YGFL , ONLY : NACTAERO
 USE SURFACE_FIELDS_MIX, ONLY : &
  & SP_SB, YSP_SB, SP_RR, YSP_RR , SD_VF, YSD_VF, SP_OM, YSP_OM
 USE MPL_MODULE, ONLY : MPL_BROADCAST
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
+INTERFACE
+#include "surf_inq.h"
+END INTERFACE
+
+#include "abor1.intfb.h"
+#include "ircvgpf.intfb.h"
+#include "isndgpf.intfb.h"
+#include "updcal.intfb.h"
+#include "gathergpf.intfb.h"
+
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
-
-!     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: ILMOIS(12),IDM(3)
 INTEGER(KIND=JPIM) :: IINFO(10000,2,NCLIMR)
 INTEGER(KIND=JPIM) :: IGRIG(NGPTOTG)
@@ -109,6 +114,8 @@ REAL(KIND=JPRB) ::      ZSEC2(10+2*(NFLEVG+1)),ZSEC3(2)
 REAL(KIND=JPRB) :: ZBUF (NGPTOTG)
 REAL(KIND=JPRB) :: ZSST (NGPTOTG), ZICE (NGPTOTG)
 REAL(KIND=JPRB) :: ZUCURR (NGPTOTG), ZVCURR (NGPTOTG)
+REAL(KIND=JPRB) :: ZFLD (NGPTOTMX)  , ZFLDB (NGPTOTMX)
+REAL(KIND=JPRB) :: ZFLDC (NGPTOTMX)  , ZFLDD (NGPTOTMX)
 REAL(KIND=JPRB) :: ZINIICE(NGPTOT)  , ZINIICEG(NGPTOTG,1)
 REAL(KIND=JPRB) :: ZREAL(NDLON*NDGLG)
 CHARACTER :: CLNOMF*13
@@ -137,35 +144,19 @@ INTEGER(KIND=JPIM) :: IDATE
 REAL(KIND=JPRB) :: ZPOID1, ZPOID2, ZTS, ZCI, ZDSST0
 REAL(KIND=JPRB) :: ZCU, ZCV
 REAL(KIND=JPRB) :: ZRTFREEZSICE,ZRTMELTSICE,ZRCIMIN
-REAL(KIND=JPRB) :: ZR2D, ZLAT, ZW
+REAL(KIND=JPRB) :: ZR2D, ZLAT, ZLON, ZW
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
-INTERFACE
-#include "surf_inq.h"
-END INTERFACE
-
-#include "abor1.intfb.h"
-#include "disgrid.intfb.h"
-#include "updcal.intfb.h"
-#include "gathergpf.intfb.h"
-
 #include "fcttim.h"
 
-!     ------------------------------------------------------------------
-
 DATA LLFIRST /.TRUE./
-
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('UPDCLIE',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
 !*
 !     1. SETTING CONSTANT VALUES.
 !     ---------------------------
 
+IF (LHOOK) CALL DR_HOOK('UPDCLIE',0,ZHOOK_HANDLE)
 CALL SURF_INQ(PRTFREEZSICE=ZRTFREEZSICE,PRTMELTSICE=ZRTMELTSICE,&
  & PRCIMIN=ZRCIMIN)  
 
@@ -570,15 +561,16 @@ READIF: IF(NCLIMR >= 1) THEN
            & IYYMD,' READ FROM CLIMATE FILE'  
 
           IDATEREF=IYYMD
+
+!        distribute field to nodes
+
+          CALL ISNDGPF(ZBUF,ZFLD)
+
         ENDIF
 
-        ! DM communications.
-        IF (MYPROC == 1) THEN
-          CALL DISGRID(JCL,0,NGPTOTG,ZBUF)
-          CLIMR(1:NGPTOT,NP2,JCL)=ZBUF(1:NGPTOT)
-        ELSE
-          CALL DISGRID(JCL,1,NGPTOT,CLIMR(1,NP2,JCL))
-        ENDIF
+! ALL PROCESSORS SHOULD NOW RECEIVE
+
+        CALL IRCVGPF(CLIMR(1,NP2,JCL),ZFLD,1)
 
       ENDDO READ
     ENDDO FIRST
@@ -732,28 +724,21 @@ OASISGET: IF(LMCC04) THEN
       WRITE(NULERR,'("UPDCLIE: Not coded for NOACOMM=",I2)') NOACOMM
       CALL ABOR1('UPDCLIE: No code written')
     ENDIF
+!           * ZFLDB needed for case NPROC=1, to prevent overwrite of ZFLDB
+    CALL ISNDGPF(ZSST,ZFLD )
+    CALL ISNDGPF(ZICE,ZFLDB)
+    IF (LECURR) THEN
+      CALL ISNDGPF(ZUCURR,ZFLDC)
+      CALL ISNDGPF(ZVCURR,ZFLDD)
+    ENDIF
     WRITE(NULOUT,'("UPDCLIE: data read from OASIS")')
   ENDIF
 
-  ! DM communications.
-  IF(MYPROC == 1)THEN
-    CALL DISGRID(NCLIMR+1,0,NGPTOTG,ZSST)
-    CLIMR(1:NGPTOT,NP2,NCLIMR+1)=ZSST(1:NGPTOT)
-    CALL DISGRID(NCLIMR+2,0,NGPTOTG,ZICE)
-    CLIMR(1:NGPTOT,NP2,NCLIMR+2)=ZICE(1:NGPTOT)
-    IF (LECURR) THEN
-      CALL DISGRID(NCLIMR+3,0,NGPTOTG,ZUCURR)
-      CLIMR(1:NGPTOT,NP2,NCLIMR+3)=ZUCURR(1:NGPTOT)
-      CALL DISGRID(NCLIMR+4,0,NGPTOTG,ZVCURR)
-      CLIMR(1:NGPTOT,NP2,NCLIMR+4)=ZVCURR(1:NGPTOT)
-    ENDIF
-  ELSE
-    CALL DISGRID(NCLIMR+1,1,NGPTOT,CLIMR(1,NP2,NCLIMR+1))
-    CALL DISGRID(NCLIMR+2,1,NGPTOT,CLIMR(1,NP2,NCLIMR+2))
-    IF (LECURR) THEN
-      CALL DISGRID(NCLIMR+3,1,NGPTOT,CLIMR(1,NP2,NCLIMR+3))
-      CALL DISGRID(NCLIMR+4,1,NGPTOT,CLIMR(1,NP2,NCLIMR+4))
-    ENDIF
+  CALL IRCVGPF(CLIMR(1,NP2,NCLIMR+1),ZFLD ,1)
+  CALL IRCVGPF(CLIMR(1,NP2,NCLIMR+2),ZFLDB,1)
+  IF (LECURR) THEN
+    CALL IRCVGPF(CLIMR(1,NP2,NCLIMR+3),ZFLDC,1)
+    CALL IRCVGPF(CLIMR(1,NP2,NCLIMR+4),ZFLDD,1)
   ENDIF
 
   NCLIGC(NCLIMR+1)=IPARAM1
@@ -932,6 +917,7 @@ DO JSTGLO=1,NGPTOT,NPROMA
          & +CLIMR(JSTGLO+JROF-1,NP2,IPAR31)*ZPOID2  
       ELSEIF(LEOCML) THEN
         ZLAT = GELAT(JSTGLO+JROF-1)*ZR2D 
+!       ZLON = GELAM(JSTGLO+JROF-1)*ZR2D
         IF( ZLAT <= 30.0_JPRB .AND. ZLAT >= -30.0_JPRB ) THEN ! 30N-30S 
           ZTS=SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT  ! degC -> K
         ELSEIF( ( ZLAT >= -40.0_JPRB .AND. ZLAT < -30.0_JPRB ) .OR. &
@@ -1038,6 +1024,5 @@ LLFIRST=.FALSE.
 WRITE(NULOUT,*) 'UPDCLIE finished'
 CALL FLUSH(NULOUT)
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDCLIE',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDCLIE

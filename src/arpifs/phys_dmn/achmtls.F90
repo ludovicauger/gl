@@ -10,7 +10,9 @@ SUBROUTINE ACHMTLS ( KIDIA,KFDIA,KLON,KLEV,&
  ! - OUTPUT 2D .
  & PNBVNO,&
  ! - OUTPUT 1D .
- & PCPS,PGWDCS,PLHS,PZPCLS)
+ & PCPS,PGWDCS,PLHS,PZPCLS,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACHMTLS   * - DETERMINATION DES CARACTERISTIQUES DE SURFACE.
 
@@ -127,7 +129,7 @@ SUBROUTINE ACHMTLS ( KIDIA,KFDIA,KLON,KLEV,&
 !     Modifications.
 !     --------------
 !        2007-05, F. Bouyssel : add PZPCLS + Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -138,8 +140,6 @@ USE YOMCST   , ONLY :  RD       ,RV       ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD     
-
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -162,21 +162,21 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPS  (KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWDCS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHS  (KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZPCLS(KLON)
-
-!-----------------------------------------------------------------------
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 INTEGER(KIND=JPIM) :: JLON
 REAL(KIND=JPRB) :: ZDPHI(KLON), ZRTI(KLON), ZSTABV(KLON), ZRS(KLON) 
 REAL(KIND=JPRB) :: ZCPVMD, ZRVMD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
 
 #include "fcttrm.h"
 
-!-----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACHMTLS',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACHMTLS') CALL ABOR1('BAD NUMBER OF ARGUMENTS : ACHMTLS !')
 
 !     ------------------------------------------------------------------
 !     I - CONSTANTES AUXILIAIRES.
@@ -248,6 +248,5 @@ IF (LDCLS) THEN
   ENDDO
 ENDIF
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACHMTLS',1,ZHOOK_HANDLE)
 END SUBROUTINE ACHMTLS

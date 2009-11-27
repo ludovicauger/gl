@@ -88,13 +88,11 @@ USE YOMOBS   , ONLY : LSCATT_NEUTRAL
 USE YOMSTA   , ONLY : STZ
 USE YOMCOCTP , ONLY : NSCATT
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT
+INTEGER(KIND=JPIM)               :: KDCOUNT ! Argument NOT used
 CHARACTER(LEN=3)  ,INTENT(IN)    :: CDPAR 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PINTH(KDLEN) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYPE 
@@ -131,28 +129,21 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PBM5(KDLEN)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBH5(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU05(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV05(KDLEN) 
-
-!     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: ILEN,IMXCNT,INPP
 INTEGER(KIND=JPIM) :: J
 REAL(KIND=JPRB) :: ZRHMAX,ZRHMIN,Z10,ZLLH,ZLOGC
 LOGICAL :: LLH2,LLU10,LLT2,LLAUV,LLNEUTRAL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "pprh2mad.intfb.h"
 #include "ppt2mad.intfb.h"
 #include "ppuv10mad.intfb.h"
-
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PPOBSASAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 !*    1.  PREPARATION
 !*    1.1 MAX. NO. OF DATA
 
+IF (LHOOK) CALL DR_HOOK('PPOBSASAD',0,ZHOOK_HANDLE)
 ILEN=KLEN
 IMXCNT = MAXVAL(KCOUNT(1:ILEN))
 IF(IMXCNT == 0) GOTO 9
@@ -235,7 +226,5 @@ ENDIF
 !     9.  RETURN
 
 9 CONTINUE
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPOBSASAD',1,ZHOOK_HANDLE)
 END SUBROUTINE PPOBSASAD

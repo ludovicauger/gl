@@ -62,7 +62,6 @@ SUBROUTINE WRSPECA(KUNIT)
 !                  general tests on LREQOUT
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   R. El Khatib : 15-Sep-2008 I/O savings
-!   R. El Khatib : 07-Aug-2009 Bugfix for GRIB 1 encoding
 !     ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -367,7 +366,7 @@ IF (IFLDSPG > 0) THEN
     IRECV=1
   ENDIF
 
-  ISIZPK=NSPEC2G+2 ! Overdimension enables to write non-packed data
+  ISIZPK=NSEFRE+2 ! Overdimension enables to write non-packed data
 
 !        2.3 Distribute and write data
 

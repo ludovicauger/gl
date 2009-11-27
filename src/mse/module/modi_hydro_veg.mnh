@@ -1,0 +1,58 @@
+!     ######spl
+      MODULE MODI_HYDRO_VEG
+!     #################
+!
+!
+!
+INTERFACE
+!
+!
+!
+      SUBROUTINE HYDRO_VEG(HRAIN, PTSTEP, PMUF, PRR, PLEV, PLETR,    &
+                            PVEG, PPSNV, PWR, PWRMAX, PPG, PDRIP      )
+!
+!
+!*      0.1    declarations of arguments
+!
+!
+CHARACTER(LEN=*),     INTENT(IN)   :: HRAIN   ! Rainfall spatial distribution
+                                             ! 'DEF' = No rainfall spatial distribution
+                                              ! 'SGH' = Rainfall exponential spatial distribution
+                                              ! 
+!
+REAL, INTENT(IN)                    :: PTSTEP
+!                                      timestep of the integration
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PRR,  PLEV, PLETR, PMUF
+!                                      PRR   = rain rate
+!                                      PLEV = latent heat of evaporation over vegetation
+!                                      PLETR = evapotranspiration of the vegetation
+!                                      PMUF   = fraction of the grid cell reached by the precipitation
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PVEG, PWRMAX
+!                                      PVEG   = fraction of vegetation
+!                                      PWRMAX = maximum equivalent water content
+!                                               in the vegetation canopy
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PPSNV
+!                                      PPSNV = vegetation covered by snow
+!
+REAL, DIMENSION(:), INTENT(INOUT) ::  PPG, PWR
+!                                      PWR = liquid water retained on the foliage
+!                                             of the vegetation at time 't+dt'
+!                                      PPG = total water reaching the ground
+!
+REAL, DIMENSION(:), INTENT(OUT)  ::  PDRIP
+!                                    PDRIP = Dripping from the vegetation
+!
+!
+!
+END SUBROUTINE HYDRO_VEG
+!
+!
+!
+END INTERFACE
+!
+!
+!
+END MODULE MODI_HYDRO_VEG

@@ -1,0 +1,92 @@
+!     ######spl
+      SUBROUTINE READ_SURFX2_FA(HREC,KL1,KL2,PFIELD,KRESP,HCOMMENT,HDIR)
+!     #############################################################
+!
+!!****  *READX2* - routine to fill a real 2D array for the externalised surface 
+!!
+!!    PURPOSE
+!!    -------
+!
+!       The purpose of READ_SURFX2 is
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      S.Malardel      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+USE MODE_POS_SURF
+USE MODI_ERROR_READ_SURF_FA
+USE MODI_PACK_SAME_RANK
+!
+USE MODD_IO_SURF_FA,        ONLY : NUNIT_FA, NLUOUT, NMASK, NFULL
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=16),        INTENT(IN)  :: HREC     ! name of the article to be read
+INTEGER,                  INTENT(IN)  :: KL1      ! number of points
+INTEGER,                  INTENT(IN)  :: KL2      ! 2nd dimension
+REAL, DIMENSION(KL1,KL2), INTENT(OUT) :: PFIELD   ! array containing the data field
+INTEGER,                  INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100),       INTENT(OUT) :: HCOMMENT ! comment
+CHARACTER(LEN=1),         INTENT(IN)  :: HDIR     ! type of field :
+                                                  ! 'H' : field with
+                                                  !       horizontal spatial dim.
+                                                  ! '-' : no horizontal dim.
+!
+!*      0.2   Declarations of local variables
+! 
+LOGICAL                           :: GFOUND
+CHARACTER(LEN=50):: YCOMMENT
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK   ! work array read in the file
+CHARACTER(LEN=4)  :: YSUFFIX
+CHARACTER(LEN=2)  :: YPATCH
+
+INTEGER :: JL ! loop counter
+!-------------------------------------------------------------------------------
+!
+KRESP=0
+!
+ALLOCATE(ZWORK(NFULL,SIZE(PFIELD,2)))
+DO JL=1,SIZE(ZWORK,2)
+  WRITE(YPATCH,'(I2.2)')JL
+  YSUFFIX='S'//YPATCH//'_'
+  CALL FACILE(KRESP,NUNIT_FA,YSUFFIX,JL,HREC,ZWORK(:,JL),.FALSE.)
+END DO
+!
+HCOMMENT = '   '
+!
+CALL PACK_SAME_RANK(NMASK,ZWORK(:,:),PFIELD)
+!  
+DEALLOCATE(ZWORK)
+RETURN
+100 CALL ERROR_READ_SURF_FA(HREC,KRESP)
+!
+!-------------------------------------------------------------------------------
+END SUBROUTINE READ_SURFX2_FA

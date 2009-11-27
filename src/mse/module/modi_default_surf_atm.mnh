@@ -1,0 +1,34 @@
+!     ######spl
+      MODULE MODI_DEFAULT_SURF_ATM
+!     #############################
+INTERFACE
+      SUBROUTINE DEFAULT_SURF_ATM(POUT_TSTEP, PCISMIN, PVMODMIN, OALDTHRES,           &
+                                  ODRAG_COEF_ARP, OALDZ0H, ONOSOF,                    &
+                                  PEDB, PEDC, PEDD, PEDK, PUSURIC, PUSURID, PUSURICL, &
+                                  PVCHRNK, PVZ0CM, PRIMAX, PDELTA_MAX, PWINDMIN       )
+!
+!
+REAL,              INTENT(OUT) :: POUT_TSTEP! time step for writing
+REAL,              INTENT(OUT) :: PCISMIN   ! minimum wind shear
+REAL,              INTENT(OUT) :: PVMODMIN  ! minimum wind module
+LOGICAL,           INTENT(OUT) :: OALDTHRES ! flag to activate aladin formulation
+LOGICAL,           INTENT(OUT) :: ODRAG_COEF_ARP ! flag to activate aladin formulation for Cd and Ch
+LOGICAL,           INTENT(OUT) :: OALDZ0H
+LOGICAL,           INTENT(OUT) :: ONOSOF ! flag to deactivate the Subgrid Orography effects on Forcing
+REAL,              INTENT(OUT) :: PEDB
+REAL,              INTENT(OUT) :: PEDC
+REAL,              INTENT(OUT) :: PEDD
+REAL,              INTENT(OUT) :: PEDK
+REAL,              INTENT(OUT) :: PUSURIC
+REAL,              INTENT(OUT) :: PUSURID
+REAL,              INTENT(OUT) :: PUSURICL
+REAL,              INTENT(OUT) :: PVCHRNK
+REAL,              INTENT(OUT) :: PVZ0CM
+REAL,              INTENT(OUT) :: PRIMAX
+REAL,              INTENT(OUT) :: PDELTA_MAX ! Maximum fraction of the foliage covered by intercepted water
+REAL,              INTENT(OUT) :: PWINDMIN  ! minimum wind module (canopy)
+!
+END SUBROUTINE DEFAULT_SURF_ATM
+!
+END INTERFACE
+END MODULE MODI_DEFAULT_SURF_ATM

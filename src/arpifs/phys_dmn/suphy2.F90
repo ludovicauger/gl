@@ -54,8 +54,6 @@ SUBROUTINE SUPHY2(KULOUT)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        E. Bazile    : 07-05-07 Allowed  XMULAF>=1 for TKE (LECT)
 !        F. Bouyssel  : 07-05-07 Remove control on XMULAF>0
-!        S. Riette    : 2009-03-25 HTKERAF is added
-!        E. Bazile    : 2009-07-20 LRAFTKE is added
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,11 +67,9 @@ USE YOMPHY   , ONLY : LECT
 USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMUCVPP  ,LMULAF   ,&
  & XMULAF   ,XDAMP    ,HCLP     ,HTCLS    ,&
  & RIPBLC   ,&
- & LRAFTUR  , LRAFTKE, GZ0RAF   ,FACRAF   ,&
+ & LRAFTUR  ,GZ0RAF   ,FACRAF   ,&
  & HVCLS    ,HTSHM    ,HTSML    ,&
- & LWMOCLOUD,HWMOHIGH ,HWMOLOW    ,&
- & TSPHY    ,&
- & HTKERAF  
+ & TSPHY  
 
 IMPLICIT NONE
 
@@ -106,14 +102,9 @@ HTSML=0.785_JPRB
 TSPHY=1._JPRB
 RIPBLC=0.5_JPRB
 LRAFTUR=.FALSE.
-LRAFTKE=.FALSE.
 GZ0RAF=10.0_JPRB
 FACRAF=15.0_JPRB
 LMULAF=.FALSE.
-LWMOCLOUD=.FALSE.
-HWMOHIGH=5000._JPRB
-HWMOLOW=2500._JPRB
-HTKERAF=20.0_JPRB
 
 !        1.2 Modify default values according to LECMWF
 
@@ -159,19 +150,15 @@ WRITE(UNIT=KULOUT,FMT='('' XMUCVPP = '',E10.4,'' XMULAF = '',E10.4 &
  & ,'' LMULAF = '',L2,/,'' HTCLS = '',E10.4 &
  & ,'' HVCLS = '',E10.4,'' HCLP = '',E10.4,/&
  & ,'' RIPBLC  = '',F8.4 &
- & ,'' LWMOCLOUD = '',L2,'' HWMOHIGH = '',E10.4,'' HWMOLOW = '',E10.4 &
  & ,'' LRAFTUR = '',L2,'' GZ0RAF = '',E10.4,'' FACRAF = '',E10.4 &
  & ,'' HTSHM = '',F8.4,'' NTSHM = '',I3,'' HTSML = '',F8.4 &
  & ,'' NTSML = '',I3 &
- & ,'' LRAFTKE = '',L2,'' HTKERAF = '',E10.4 &
  & )')&
  & XMUCVPP,XMULAF,XDAMP,LMULAF,&
  & HTCLS,HVCLS,HCLP,&
  & RIPBLC,&
- & LWMOCLOUD,HWMOHIGH,HWMOLOW,&
  & LRAFTUR,GZ0RAF,FACRAF,&
- & HTSHM,NTSHM,HTSML,NTSML,&
- & LRAFTKE,HTKERAF
+ & HTSHM,NTSHM,HTSML,NTSML  
 
 !*       5.    Control
 !              -------

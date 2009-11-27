@@ -1,0 +1,44 @@
+!     ######spl
+      MODULE MODI_ICE_SOILDIF
+!     #######################
+!
+!
+INTERFACE
+!
+!
+      SUBROUTINE ICE_SOILDIF(PTSTEP, PTAUICE, PKSFC_IVEG,                       &
+                          PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ,               &
+                          PTG, PWGI, PWG                                        )
+                          
+!
+!
+!*      0.1    declarations of arguments
+!
+REAL, INTENT(IN)                    :: PTSTEP  ! Model time step (s)
+!
+REAL, DIMENSION(:), INTENT(IN)      :: PTAUICE, PKSFC_IVEG
+!                                      PKSFC_IVEG = effect of surface layer insolation on phase changes
+!                                                    Giard and Bazile (2000): non-dimensional
+!                                      PTAUICE    = soil phase change characteristic time scale (s)
+!
+REAL, DIMENSION(:,:), INTENT(IN)    :: PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ
+!                                      PSOILHCAPZ = soil heat capacity [J/(m3 K)]
+!                                      PWSATZ     = soil porosity (m3/m3)
+!                                      PMPOTSATZ  = matric potential at saturation (m)
+!                                      PBCOEFZ    = slope of the water retention curve (-)
+!
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PTG, PWGI, PWG
+!                                      PTG    = soil temperature (K)
+!                                      PWGI   = soil volumetric ice content (m3/m3)
+!                                      PWGI   = soil volumetric liquid water content (m3/m3)
+!
+!
+!
+END SUBROUTINE ICE_SOILDIF
+!
+!
+END INTERFACE
+!
+!
+!
+END MODULE MODI_ICE_SOILDIF

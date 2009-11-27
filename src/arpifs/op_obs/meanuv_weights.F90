@@ -47,18 +47,17 @@ SUBROUTINE MEANUV_WEIGHTS(KDLEN,KLEN,KDCOUNT,KLEV,CD_COBS_OPER,PTAU,PVPOBS,PPRES
 !     Niels Bormann   2001/02/19: Original
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!-----------------------------------------------------------------------------
+!----------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomlun   , ONLY : nulout
 
-!-----------------------------------------------------------------------------
-
 IMPLICIT none
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN
+! Arguments
+INTEGER(KIND=JPIM)               :: KDLEN ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN ! 1st dimension, number of obs
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT ! Data per observations
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV ! Number of pressure levels
@@ -68,22 +67,17 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVPOBS(KDLEN,KDCOUNT) ! Pressure of obs
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRES(KDLEN,KLEV) ! Pres. of model/RTTOV levels
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIGMA ! Sigma of Gaussian [Pa]
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PW(KDLEN,KLEV) ! Weights
-
-!-----------------------------------------------------------------------------
-
+! Local parameters 
 REAL(KIND=JPRB)       :: ZMXNSIGMA = 3._JPRB
+
+! Local variables
 REAL(KIND=JPRB)       :: ZSIGMA
 INTEGER(KIND=JPIM)    :: JOBS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------------
-
 #include "abor1.intfb.h"
-
-!-----------------------------------------------------------------------------
+!==================================================================
 IF (LHOOK) CALL DR_HOOK('MEANUV_WEIGHTS',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------------
-
 IF(KDCOUNT > 1)&
  & CALL ABOR1('MEANUV_WEIGHTS: MULTISPECTRAL WINDS NOT YET IMPLEMENTED')  
 
@@ -150,6 +144,5 @@ IF(ANY(PW < 0.0_JPRB))THEN
   CALL ABOR1('MEANUV_WEIGHTS: NEGATIVE WEIGHT')
 ENDIF
 
-!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MEANUV_WEIGHTS',1,ZHOOK_HANDLE)
 END SUBROUTINE MEANUV_WEIGHTS

@@ -1,15 +1,21 @@
 SUBROUTINE CPG_END_TL( &
  !---------------------------------------------------------------------
  ! - INPUT .
- & KST,KEND,KSTC,KENDC,KPCT,KSTGLO,PGM, &
+ & KST,KEND,KSTC,KENDC,KPCT,KSTGLO, &
+ & PGM, &
+ & PD3Y0,PRRED0,PGPHL,PGPHM,PWW0, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
- & PGFL,PGMV,PGMVS)
+ & PGFL,PGPPC,PGMV,PGMVS)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE PTRGPPC  , ONLY : MGPPCO_Y ,MGPPCO_GL,MGPPCO_GM,MGPPCO_RR,MGPPCO_WW
+USE YOMGPPCB  , ONLY : GPPCBUF
+USE YOMCT0   , ONLY : LSLAG    ,LPC_OLD
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPPC
+USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMGEM   , ONLY : RSTRET
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV
@@ -21,6 +27,7 @@ USE YOMGMV
 !           Grid point calculations: end of non lagged part, TL code.
 !           Note that this routine looks like a subset of CPG_END:
 !           - part 3 is quasi-identical to part 3 of CPG_END.
+!           - part 5 is a subset of the part 5 of CPG_END.
 
 !**   Interface.
 !     ----------
@@ -37,10 +44,18 @@ USE YOMGMV
 !        KPCT      : packet number.
 !        KSTGLO    : global offset.
 !        PGM       : mapping factor.
+!        PD3Y0     : term 'Y' at t.
+!        PRRED0    : reduced gas constant by (1.+Prond) in NH at t.
+!        PGPHL     : semi-reduced zonal component of "gz" gradient
+!                    on interlayers.
+!        PGPHM     : semi-reduced meridian component of "gz" gradient
+!                    on interlayers.
+!        PWW0      : weights to compute (U,V) on interlayers.
 
 !     INPUT/OUTPUT:
 !     -------------
 !        PGFL      : GFL variables at time t-dt and t.
+!        PGPPC     : buffer containing some fields used in the PC schemes.
 !        PGMV      : upper air GMV variables at time t and t-dt.
 !        PGMVS     : surface GMV variables at time t and t-dt.
 
@@ -69,7 +84,6 @@ USE YOMGMV
 !                           checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
-!   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -82,7 +96,13 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PD3Y0(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRRED0(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHL(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHM(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPPC(NPROMA,NFGPPC+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 
@@ -90,7 +110,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 
 LOGICAL :: LLSTR
 
-INTEGER(KIND=JPIM) :: IFLAG
+INTEGER(KIND=JPIM) :: IFLAG, JLEV, JROF
 
 REAL(KIND=JPRB) :: ZDUM(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZEPS
@@ -100,6 +120,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "gpmpfc.intfb.h"
 #include "gpmpfc_gmvs.intfb.h"
+#include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -146,6 +167,33 @@ IF(LLSTR) THEN
    & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
    & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM))
 
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!     5.    "WRITE" TO WORK FILES.
+!           ----------------------
+
+!*  Save the intermediate "strangers" for the corrective NHS
+!   iteration, if needed.
+
+IF(NCURRENT_ITER == 0 .AND. LPC_OLD) THEN
+  IF(.NOT.LSLAG)THEN
+    DO JLEV=1, NFLEVG
+      DO JROF=KST,KEND
+        PGPPC(JROF,MGPPCO_Y+JLEV-1)=PD3Y0(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
+  DO JLEV=1, NFLEVG
+    DO JROF=KST,KEND
+      PGPPC(JROF,MGPPCO_RR+JLEV-1)=PRRED0(JROF,JLEV  )
+      PGPPC(JROF,MGPPCO_GL+JLEV-1)=PGPHL (JROF,JLEV-1)
+      PGPPC(JROF,MGPPCO_GM+JLEV-1)=PGPHM (JROF,JLEV-1)
+      PGPPC(JROF,MGPPCO_WW+JLEV-1)=PWW0  (JROF,JLEV  )
+    ENDDO
+  ENDDO
+  CALL SC2WRG(GPPCBUF,KPCT,KSTGLO,KSTC,KENDC,PGPPC(1:NPROMA,1:NFGPPC))
 ENDIF
 
 !     ------------------------------------------------------------------

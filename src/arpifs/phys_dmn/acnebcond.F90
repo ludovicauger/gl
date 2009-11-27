@@ -5,11 +5,13 @@ SUBROUTINE ACNEBCOND ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & PHUC,PVETAF,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
- & PAPHI,PAPHIF,PAPRSF,PCP,PDELP,PRH,PBLH,PQ,PQI,PQL,PQW,PT,PNCV,&
+ & PAPHI,PAPHIF,PAPRSF,PCP,PDELP,PQ,PQI,PQL,PQW,PT,PNCV,&
  ! - INPUT  1D .
  & PGM,PTS,&
  ! - OUTPUT 2D .
- & PNEBCOND,PHCRICS,PRHOUT,PQSATS,PRMF)
+ & PNEBCOND,PHCRICS,PQSATS,PRMF,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACNEBCOND * - CALCUL DE NEBULOSITE ET HUMIDITE CRITIQUE POUR LA
 !                    CONDENSATION RESOLUE
@@ -62,8 +64,7 @@ SUBROUTINE ACNEBCOND ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PQ         : HUMIDITE SPECIFIQUE DE LA VAPEUR D'EAU.
 ! PQW        : HUMIDITE SPECIFIQUE DU THERMOMETRE MOUILLE.
 ! PT         : TEMPERATURE.
-! PNCV       : CONVECTIVE CLOUDINESS (HISTORIC).
-
+! PNCV       : CONVECTIVE CLOUDINESS (HISTORIC). 
 
 ! ADDITIONAL PROGNOSTIC VARIABLES
 
@@ -111,26 +112,22 @@ SUBROUTINE ACNEBCOND ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Modifications.
 !     --------------
-!        09-10, L. Bengtsson: Rasch Kristjansson scheme
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMGEM   , ONLY : TEQH     ,REFLRHC
-USE YOMPHY   , ONLY : LSMTPS    ,NSMTBOT  ,NSMDNEB ,LSMGCDEV ,LXRCDEV,&
- & LRKCDEV
+USE YOMPHY   , ONLY : L3MT     ,LSMTPS    ,NSMTBOT  ,NSMDNEB ,&
+ & LSMGCDEV ,LXRCDEV
 USE YOMCST   , ONLY : RALPD    ,RDT       ,RGAMD    ,&
  & RV       ,RBETD    ,RCPV    ,RETV      ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT   ,RTT       ,RALPW    ,&
- & RBETW    ,RGAMW    ,RALPS   ,RBETS     ,RGAMS    ,&
- & RG       ,RMV      ,RMD     ,RD        ,RCPD
+ & RBETW    ,RGAMW    ,RALPS   ,RBETS     ,RGAMS    
 USE YOMPHY0  , ONLY : RDTFAC   ,QXRAL     ,SCLESPR  ,SCLESPS ,GRHCMOD,&
  & RHCRIT1  ,RHCRIT2  ,RETAMIN ,RDPHIC    ,NSMTPA   ,NSMTPB  ,RSMDNEBX,&
  & HUCRED
-USE YOMRIP   , ONLY : RSTATI
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -138,7 +135,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHUC(KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KLON,0:KLEV) 
@@ -153,18 +150,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQW(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNCV(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRH(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNEBCOND(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHCRICS(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSATS(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRMF(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBLH(KLON)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRHOUT(KLON,KLEV)
+CHARACTER(LEN=9) ,INTENT(IN)    :: CDLOCK 
 
-REAL(KIND=JPRB) :: ZQTOT(KLON,KLEV),ZRHL(KLON,KLEV),ZS(KLON,KLEV), &
- & ZPRHIN(KLON,KLEV), ZSHALTEMP(KLON,KLEV),&
- & ZHCUTMP(KLON,KLEV), ZLSTMP(KLON,KLEV)
+REAL(KIND=JPRB) :: ZQTOT(KLON,KLEV),ZRHL(KLON,KLEV),ZS(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZDC(KLON),ZAW(KLON),ZX0(KLON),ZSITER(KLON),ZNEB1(KLON),&
  & ZA(KLON),ZB(KLON),ZC(KLON),ZRMF(KLON),ZS1(KLON),ZS2(KLON)
@@ -173,24 +166,24 @@ INTEGER(KIND=JPIM) :: ILIQ(KLON)
 
 INTEGER(KIND=JPIM) :: JLEV, JLON, IITER, JITER, ILEV, JLEV2
 
+LOGICAL :: LLRHXR,LLRHSM,LLNEBXR,LLNEBSM
+
 REAL(KIND=JPRB) :: ZEPS1, ZEPS2, ZEPS3, ZESAT, ZESATL, ZESP,&
  & ZNI, ZNPI, ZDNII, ZFAC, ZXN, ZDXN, ZQXRAL, ZALFI, ZTKLEV, ZZ,&
- & ZLEN0, ZLESEFR, ZLESEFS, ZMESH, ZQCST, ZRHC, ZRATQ, ZNEB0,&
+ & ZLEN0, ZLESEFR, ZLESEFS, ZMESH, ZQCST, ZRHC, ZRATQ, ZNEB0, ZTEST,&
  & ZRAT2, ZDNEB, ZDCRI, ZFACT, ZFACT0, ZFACTA, ZFACTB, ZFACTC, ZDS,&
- & ZDELTAP, ZNCVNEB, ZNIM, ZZRHC,ZTEST, ZSIGMA, ZSIGMASTAB, ZEPSILO, ZCLD,& 
- & ZRHD, ZRHIN, ZDRHDZ, ZSIGMAZ, ZONEMRHCRIT, ZSTIMEINC, ZRHDIF,&
- & ZDESDTM, ZESN, ZDENOM
+ & ZDELTAP, ZNCVNEB, ZNIM, ZZRHC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
-
+#include "abor1.intfb.h"
 #include "fctdoi.h"
 #include "fcttrm.h"
 
-!-----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACNEBCOND',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACNEBCOND') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------
@@ -286,65 +279,6 @@ IF(LSMGCDEV) THEN
 
 ENDIF ! LSMGCDEV
 
-IF(LRKCDEV) THEN
-!     ------------------------------------------------------------------
-!     IIIc - CALCUL DE L'HUMIDITE CRITIQUE (FORMULE RASCH-KRISTJANSSON).
-
-!            CRITICAL HUMIDITY (RASCH-KRISTJANSSON).
-
-  
-  ZSIGMA=4.0E-04_JPRB
-  ZSIGMASTAB=1.6E-02_JPRB
-  ZEPSILO=RMV/RMD
-  ZSIGMAZ=1.6E-2_JPRB
-
-  DO JLEV=1,KLEV
-    DO JLON=KIDIA,KFDIA
-     ZLSTMP(JLON,JLEV)=0._JPRB
-    ENDDO
-  ENDDO
- 
-  DO JLEV=1,KLEV
-    DO JLON=KIDIA,KFDIA
-
-      ZRHIN=MAX(PRH(JLON,JLEV),0.05_JPRB)
-      ZDRHDZ=ZRHIN*RG/(PT(JLON,JLEV)*RD)* &
-     & ( ZEPSILO*(RLVTT+PRMF(JLON,JLEV)*(RLSTT-RLVTT))/ &
-     & (RCPD*PT(JLON,JLEV)) - 1._JPRB)       
-
-      ZMESH=REFLRHC/(TEQH*PGM(JLON))
-
-      ZESAT=FOEW(PT(JLON,JLEV),0.0_JPRB)*(1.0_JPRB-PRMF(JLON,JLEV))&
-     &     +FOEW(PT(JLON,JLEV),1.0_JPRB)*PRMF(JLON,JLEV)
-      ZESP=ZESAT/PAPRSF(JLON,JLEV)
-
-      ZTEST=MAX(0.0_JPRB,SIGN(1.0_JPRB,PAPHIF(JLON,JLEV)-PAPHI(JLON,KLEV)&
-     &        -RG*PBLH(JLON)))
- 
-       PHCRICS(JLON,JLEV)=1.0_JPRB-0.5_JPRB*SQRT(2.0_JPRB*(ZMESH*ZSIGMA)**2&
-      &                   +(1.0_JPRB-ZTEST)*(((PAPHIF(JLON,JLEV)-&
-      &                   PAPHI(JLON,JLEV))/RG)*ZDRHDZ)**2+(ZTEST*&
-      &                   ((PAPHIF(JLON,JLEV)-PAPHI(JLON,JLEV))/RG)*ZSIGMAZ**2))
-    
-     
-      PHCRICS(JLON,JLEV)=MAX(PHCRICS(JLON,JLEV),0.5_JPRB)
-
-!   Decrease spinup of phcrics in the beginning of a forecast. No 
-!   physical relevance:
-
-      ZONEMRHCRIT=MIN(0.075_JPRB,1._JPRB-PHCRICS(JLON,JLEV))
-      ZSTIMEINC=MAX(0._JPRB,MIN(1._JPRB,1._JPRB-RSTATI/ &
-     & (12._JPRB*3600._JPRB)))
-      ZSTIMEINC=ZSTIMEINC**4
-
-     PHCRICS(JLON,JLEV)= PHCRICS(JLON,JLEV)-ZSTIMEINC*ZONEMRHCRIT
-      
-     
-    ENDDO
-  ENDDO
-
-ENDIF ! LRKCDEV
-
 IF(LXRCDEV) THEN
 !*
 !     ------------------------------------------------------------------
@@ -416,17 +350,16 @@ IF(LXRCDEV) THEN
     DO JLON=KIDIA,KFDIA
       PNEBCOND(JLON,JLEV)=1._JPRB-(1._JPRB/ZSITER(JLON))
       PQSATS(JLON,JLEV)=PQW(JLON,JLEV)
-      PRHOUT(JLON,JLEV)=PQ(JLON,JLEV)/PQSATS(JLON,JLEV)
     ENDDO
 
   ENDDO ! JLEV
 
-ENDIF ! LXRCDEV 
+ENDIF ! LXRCDEV
 
 IF(LSMGCDEV) THEN
 !*
 !     ------------------------------------------------------------------
-!     IVb - CALCUL DE LA NEBULOSITE (FORMULE SMITH-GERARD).
+!     IVa - CALCUL DE LA NEBULOSITE (FORMULE SMITH-GERARD).
 
 !           CLOUDINESS DIAGNOSED BY SMITH-GERARD SCHEME.
 
@@ -448,8 +381,6 @@ IF(LSMGCDEV) THEN
 
       ZESP=ZESAT/PAPRSF(JLON,JLEV)
       PQSATS(JLON,JLEV)=FOQS(ZESP)
-      PRHOUT(JLON,JLEV)=PQ(JLON,JLEV)/PQSATS(JLON,JLEV)
-
     ENDDO
   ENDDO
 
@@ -614,80 +545,6 @@ IF(LSMGCDEV) THEN
   ENDIF ! NSMDNEB
 
 ENDIF ! LSMGCDEV
-IF(LRKCDEV) THEN
-!  ------------------------------------------------------------------
-!           IVc - CALCUL DE LA NEBULOSITE (FORMULE RASCH-KRISTJANSSON).
 
-!           CLOUDINESS DIAGNOSED BY MODIFIED RASCH-KRISTJANSSON CAM3.
-! ---------------------------------------------------------------------
-
-!    1. Define some constants for the scheme depending on height
-
-!   ---------------------------------------------------------------------------
-!    2. In HIRLAM this is where shallow and convective cloudiness is computed, 
-!       Need to know what to do with 3MT, and Meteo-France physics for Cu and
-!       shallow convection. Now I use historic PNCV for convective cloudiness.
-!   ---------------------------------------------------------------------------
-
-  DO  JLEV=KTDIA,KLEV
-    DO JLON=KIDIA,KFDIA   
-
-      ZSHALTEMP(JLON,JLEV)=0._JPRB
-      ZHCUTMP(JLON,JLEV)=0._JPRB
-
-    ENDDO
-  ENDDO
-!   ---------------------------------------------------------------------------
-!    3. Compute stratiform cloudiness and merge it which shallow convective 
-!       clouds from (2.) into "total" clouds, excluding deep convective clouds.
-!   ---------------------------------------------------------------------------
-
-  DO  JLEV=2,KLEV
-    DO JLON=KIDIA,KFDIA
-       
-      ZCLD = MIN(0.8_JPRB,ZHCUTMP(JLON,JLEV)+ZSHALTEMP(JLON,JLEV))
-      ZRHD = (PRH(JLON,JLEV)-ZCLD)/(1._JPRB-ZCLD)
-      ZRHDIF = (1._JPRB-ZRHD)/(1._JPRB-PHCRICS(JLON,JLEV))
-      ZRHDIF = 1._JPRB - SQRT(MAX(0._JPRB,ZRHDIF))
-      ZLSTMP(JLON,JLEV)=MIN(0.999_JPRB,MAX(ZRHDIF,0.0_JPRB))
-      ZLSTMP(JLON,JLEV)=ZLSTMP(JLON,JLEV)*(1._JPRB-ZSHALTEMP(JLON,JLEV))&
-     & + ZSHALTEMP(JLON,JLEV)
-
-    ENDDO
-  ENDDO
-
-!     ----------------------------------------------------------------------------
-!     4. Merge deep convective and layered cloud fraction for total cloud.
-!     ----------------------------------------------------------------------------
-
-  DO JLEV=KTDIA,KLEV
-    DO JLON=KIDIA,KFDIA
-
-      IF((ZHCUTMP(JLON,JLEV)+ZLSTMP(JLON,JLEV)) > 1.0_JPRB)THEN
-        ZHCUTMP(JLON,JLEV)=ZHCUTMP(JLON,JLEV)/(ZHCUTMP(JLON,JLEV)&
-       &+ZLSTMP(JLON,JLEV))
-        ZLSTMP(JLON,JLEV)=ZLSTMP(JLON,JLEV)/(ZHCUTMP(JLON,JLEV)&
-       &+ZLSTMP(JLON,JLEV))
-      ENDIF
-
-! Other output variables:
-
-      ZESN=FOEW(PT(JLON,JLEV),1._JPRB)*PRMF(JLON,JLEV)&
-     &+FOEW(PT(JLON,JLEV),0._JPRB)*(1._JPRB-PRMF(JLON,JLEV))
-      ZDESDTM=FOEW(PT(JLON,JLEV),1._JPRB)*FODLEW(PT(JLON,JLEV),1._JPRB)&
-     &*PRMF(JLON,JLEV)+FOEW(PT(JLON,JLEV),0._JPRB)&
-     &*FODLEW(PT(JLON,JLEV),0._JPRB)*(1._JPRB-PRMF(JLON,JLEV))
-      ZDENOM=PAPRSF(JLON,JLEV)-(1._JPRB-ZEPSILO)*ZESN
-
-      PQSATS(JLON,JLEV)=ZEPSILO*ZESN/ZDENOM
-      PNEBCOND(JLON,JLEV) = MAX(0.0_JPRB,MIN(0.999_JPRB,ZLSTMP(JLON,JLEV)))
-      PRHOUT(JLON,JLEV)=PQ(JLON,JLEV)/PQSATS(JLON,JLEV)
-
-    ENDDO
-  ENDDO
-
-ENDIF ! LRKCDEV 
-
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNEBCOND',1,ZHOOK_HANDLE)
 END SUBROUTINE ACNEBCOND

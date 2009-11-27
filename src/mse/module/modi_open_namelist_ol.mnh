@@ -1,0 +1,2 @@
+SUBROUTINE modi_open_namelist_ol
+END SUBROUTINE modi_open_namelist_ol

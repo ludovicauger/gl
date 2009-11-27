@@ -12,6 +12,7 @@ USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
  & SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,SIMI     ,SIVP     ,&
  & SIPR     ,SITR     ,SITIME   ,TDT      ,VNORM    ,LSIDG    ,NDLNPR
+USE YOMCT0   , ONLY : LSITRIC
 USE YOMCST   , ONLY : RD       ,RCVD     ,RCPD
 USE YOMJG    , ONLY : SIBI
 USE YOMCVER  , ONLY : LRNHC1
@@ -162,6 +163,8 @@ IF (LDEB) THEN
   SITLAH(0)=ZPRES(1,0)
 
   SITIME=-1.0_JPRB
+
+  IF (LSITRIC) CALL ABOR1(' SUNHSI: LSITRIC=T not coded in NH model')
 
   ! * Case where the C1 constraint is not matched.
   LLNH_NOC1=LNH_PDVD.AND.(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)

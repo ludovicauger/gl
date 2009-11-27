@@ -1,4 +1,3 @@
-!option! -O extendreorder
 #ifdef RS6K
 @PROCESS NOCHECK
 #endif
@@ -8,7 +7,7 @@ SUBROUTINE LASCAW(&
  & KFLDN,KSTABUF,KWIS,KHOR,KHVI,&
  & LDSLHD,LDSLHDQUAD,&
  & P4JP,PIS2,PLSDEPI,PLATI,&
- & PIPI,PSLD,PSLDW,&
+ & PIPI0,PIPI1,PIPI2,PSLD1,PSLD2,PSLD3,PSLDW,&
  & PLON,PLAT,PLEV,&
  & PVETAF,PVETAH,KVAUT,&
  & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,PKAPPA,&
@@ -68,8 +67,12 @@ SUBROUTINE LASCAW(&
 !          PIS2    - PI / 2
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
-!          PIPI    - coefficients for the bicubic interpolations.
-!          PSLD    - auxiliary quantity for SLHD interpolation in latitude
+!          PIPI0   - coefficients for the bicubic interpolations.
+!          PIPI1   - coefficients for the bicubic interpolations.
+!          PIPI2   - coefficients for the bicubic interpolations.
+!          PSLD1   - auxiliary quantity for SLHD interpolation in latitude
+!          PSLD2   - auxiliary quantity for SLHD interpolation in latitude
+!          PSLD3   - auxiliary quantity for SLHD interpolation in latitude
 !          PSLDW   - weights for SLHD Laplacian smoother in latitude
 !          PLON    - Interpolation point longitude on the computational sphere.
 !          PLAT    - Interpolation point latitude on the computational sphere.
@@ -167,8 +170,6 @@ SUBROUTINE LASCAW(&
 !        F. Vana 26-Aug-2008  vectorization support
 !        K. Yessad (Dec 2008): remove useless dummy arguments
 !        K. Yessad (Feb 2009): split loops, rewrite in a shorter way.
-!        R. El Khatib 07-08-2009 Optimisation directive for NEC
-!        K. Yessad (Aug 2009): use RIPI, RSLD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -206,8 +207,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI(KGLN:KGLX,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD(KGLN:KGLX,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI0(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI1(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI2(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD1(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD2(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD3(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLDW(3,3,KGLN:KGLX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KPROMB,KSLEV:KFLEV+KSLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KPROMB,KSLEV:KFLEV+KSLEV-1) 
@@ -330,24 +335,24 @@ DO J_ = 1, KPDUP
   ZVETAH_ (J_,  0:KFLEV)  =PVETAH (0:KFLEV)
   ZLSDEPI_(J_,KGLN:KGLX)=PLSDEPI(KGLN:KGLX)
   ZRLATI_(J_,KGLN:KGLX)=PLATI(KGLN:KGLX)
-  ZRIPI0_(J_,KGLN:KGLX)=PIPI(KGLN:KGLX,1)
-  ZRIPI1_(J_,KGLN:KGLX)=PIPI(KGLN:KGLX,2)
-  ZRIPI2_(J_,KGLN:KGLX)=PIPI(KGLN:KGLX,3)
-  ZVCUICO_(J_,1:4,0:KFLEV-KSLEV)=PVCUICO(1:4,0:KFLEV-KSLEV)
+  ZRIPI0_(J_,KGLN:KGLX)=PIPI0(KGLN:KGLX)
+  ZRIPI1_(J_,KGLN:KGLX)=PIPI1(KGLN:KGLX)
+  ZRIPI2_(J_,KGLN:KGLX)=PIPI2(KGLN:KGLX)
+    ZVCUICO_(J_,1:4,0:KFLEV-KSLEV)=PVCUICO(1:4,0:KFLEV-KSLEV)
 ENDDO
 IF (LLSLHDQUAD) THEN
   DO J_ = 1, KPDUP
-    ZSLD1_(J_,KGLN:KGLX)=PSLD(KGLN:KGLX,1)
-    ZSLD2_(J_,KGLN:KGLX)=PSLD(KGLN:KGLX,2)
-    ZSLD3_(J_,KGLN:KGLX)=PSLD(KGLN:KGLX,3)
-    ZVSLD_(J_,1:3,0:KFLEV-KSLEV)=PVSLD(1:3,0:KFLEV-KSLEV)
+    ZSLD1_(J_,KGLN:KGLX)=PSLD1(KGLN:KGLX)
+    ZSLD2_(J_,KGLN:KGLX)=PSLD2(KGLN:KGLX)
+    ZSLD3_(J_,KGLN:KGLX)=PSLD3(KGLN:KGLX)
+      ZVSLD_(J_,1:3,0:KFLEV-KSLEV)=PVSLD(1:3,0:KFLEV-KSLEV)
   ENDDO
 ENDIF
 IF ( LLSLHD ) THEN
   DO J_ = 1, KPDUP
     ! this line is not collapsible so it remains same for all platforms
     ZSLDW_(J_,1:3,1:3,KGLN:KGLX)=PSLDW(1:3,1:3,KGLN:KGLX)
-    ZVSLDW_(J_,1:3,1:3,0:KFLEV-KSLEV)=PVSLDW(1:3,1:3,0:KFLEV-KSLEV)
+      ZVSLDW_(J_,1:3,1:3,0:KFLEV-KSLEV)=PVSLDW(1:3,1:3,0:KFLEV-KSLEV)
   ENDDO
   IF (KSLEV==0) THEN
     ! determine half level kappa

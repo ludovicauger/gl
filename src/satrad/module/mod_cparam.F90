@@ -48,11 +48,7 @@ MODULE MOD_CPARAM
   !----------------------------------------------------------------------
   ! Global parameters which users may want to edit to optimise
   ! for their application
-#ifdef NECSX
-  Integer(Kind=jpim), PARAMETER :: jppf   = 256      ! Max no. profiles per RTTOV call
-#else
-  Integer(Kind=jpim), PARAMETER :: jppf   = 8        ! Max no. profiles per RTTOV call
-#endif
+  Integer(Kind=jpim), PARAMETER :: jppf   =  8       ! Max no. profiles per RTTOV call
   Integer(Kind=jpim), PARAMETER :: jpch   = 8461     ! Max. no. of channels 
   Integer(Kind=jpim), PARAMETER :: jpchus = 8461     ! Max. no. of channels computed/call 
   Integer(Kind=jpim), PARAMETER :: jpnsat = 50       ! Max no sensors to be used 

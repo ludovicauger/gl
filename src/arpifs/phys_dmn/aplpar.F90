@@ -1,6 +1,6 @@
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
- & KTDIA  , KLEV   , KSTGLO ,&
+ & KTDIA  , KLEV   , KGL1   , KGL2   ,  KSTGLO ,&
  & KVCLIS , KVCLIV , KSTEP  ,&
  & KSGST  , KCSS   ,&
  & KBL    , KGPCOMP,&
@@ -10,28 +10,27 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
  & PDELP  , PIVEG  , PLAI   , PLNPR  , PRDELP , PRSMIN , PSAB   ,&
  & PGZ0HF , PAESEA , PAELAN , PAESOO , PAEDES , PAESUL , PAEVOL , PRCORI ,&
  & PU     , PV     , PT     , PQ     , PQI    , PQL    ,&
- & PS     , PRR    , PTKE   , PCVV ,&
+ & PS     , PRR    , PTKE   , PSDSAT , PCVV ,&
  & PO3    , PVORT0 , &
  & PCP    , PCVGQ  , PR     , PKOZO  ,&
  & PFPLCH , PFPLSH ,&
  & PDDAL  , PDDOM  , PENTCH , PUDAL  , PUDOM  , PUNEBH, PEVEL0, &
- & PRKTH  , PRKTQV , PRKTQC ,&
  & PTCCH  , PSCCH  , PBCCH  , PFHPS  ,&
  & PPBLH  ,&
  & PGPAR  ,&
  & PSNS   , PALBNS , PRHONS ,&
  & PTP    , PTS    , PWL    , PWP    , PWPI   , PWS    , PWSI   ,&
  & PHV    , PVERVEL, &
- & PEMTD  , PEMTU  , PTRSO  , &
- & PALV   , PALBF  , PALBSF , PEMISF , PGETRL ,&
+ & PEMTD  , PEMTU  , PTRSO  , PCLON  ,&
+ & PSLON  , PALV   , PALBF  , PALBSF , PEMISF , PGETRL ,&
  & PLSM   , PVEG0  ,&
  & PGZ0F  , PGZ0RLF, PVRLAN ,&
- & PVRLDI , PVO3ABC, PVRMOON, PMU0   , PMU0LU , PMU0M  , PGELAM , &
+ & PVRLDI , PVO3ABC, PVRMOON, PMU0   , PMU0LU , PMU0M  , PGAW, PGELAM , &
  & PGEMU  , PGM    , POMPAC , PAC    , PCOR   , PMMU0  , PDHSF  ,&
  & PRAB3C , PRAB3N , PRAB4C , PRAB4N , PRAB6C , PRAB6N ,&
  & PRAT1C , PRAT1N , PRAT2C , PRAT2N , PRAT3C , PRAT3N ,&
  & PRAT4C , PRAT4N , PRAT5C , PRAT5N,&
- & POROG  ,&
+ & POROG  , & 
  ! - OUTPUT .
  & PDIFCQ , PDIFCQI, PDIFCQL, PDIFCS , PDIFTQ , PDIFTQI, PDIFTQL,&
  & PDIFTS , PFCCQL , PFCCQN , PFCSQL , PFCSQN , PFCQVNG , PFCQING,&
@@ -40,9 +39,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
  & PFRTH  , PFRTHC , PSTRCU , PSTRCV , PSTRDU , PSTRDV , PSTRTU ,&
  & PSTRTV , PSTRMU , PSTRMV , PFRMH  , PFRMQ  ,&
  & PFCHOZ , PCPS   , PLHS   ,&
- & PRS    , PLH    , PLSCPE , PNEB   , PQICE  , PQLI   ,&
- & PCLF1  , PQLI1  , PQICE1 , &
- & PQSAT  ,&
+ & PRS    , PLH    , PLSCPE , PNEB   , PQICE  , PQLI   , PQSAT  ,&
  & PQW    , PRH    , PTW    , PALB   , PCD    , PCDN   , PCH    ,&
  & PC1    , PC2    , PCT    , PEMIS  , PFCHSP , PFCLL  , PFCLN  ,&
  & PFCS   , PFEVI  , PFEVL  , PFEVN  , PFEVV  , PFTR   , PFLWSP ,&
@@ -54,7 +51,9 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
  & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  , PCLCC  ,&
  & PCAPE  , KCLPH  , PCLPH  , PUGST  , PVGST  ,&
  & PTENDPTKE,&
- & PDERNSHF)
+ & PDERNSHF, & 
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *APLPAR * - APPEL DES PARAMETRISATIONS PHYSIQUES.
 
@@ -91,6 +90,8 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
 !                     SKIPPED AT THE TOP OF THE MODEL).
 ! KLEV : FIN BOUCLE VERTICE ET DIMENSION VERTICALE (NFLEVG DANS CPG).
 ! KLEV : END OF VERTICAL LOOP AND VERTICAL DIMENSION(NFLEVG IN *CPG*).
+! KGL1, KGL2 : BORNES BANDES LATITUDES CONCATENEES DANS BOUCLE (1,KLON)
+! KGL1, KGL2 : START/END CONCATENATED LATITUDES IN VECTOR OF KLON LENGTH
 ! KSTGLO     : global offset.
 ! KVCLIS     : NOMBRE DE CHAMPS POUR LA PHOTO-CHIMIE DE L'OZONE.
 !                     (NVCLIS DANS CPG).
@@ -145,9 +146,6 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
 ! PUDOM      : UPDRAUGHT VERTICAL VELOCITY
 ! PUNEBH     : FRACTION DETRAINEE (PSEUDO) HISTORIQUE
 ! PUNEBH     : (PSEUDO) HISTORIC DETRAINED FRACTION
-! PRKTH      : RASCH-KRISTJANSSON - TENDENCE D'ENTHALPY
-! PRKTQV     : RASCH-KRISTJANSSON - TENDENCE DE LA VAPEUR D'EAU
-! PRKTQC     : RASCH-KRISTJANSSON - TENDENCE DE CONDENSATS
 ! PV         : COMPOSANTE EN Y DU VENT.
 ! PV         : Y-COMPONENT OF WIND.
 ! PT         : TEMPERATURE.
@@ -167,6 +165,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
 ! PQL        : LIQUID WATER.
 ! PVORT0     : TOURBILLON RELATIF.
 ! PVORT0     : RELATIVE VORTICITY.
+! PSDSAT     : Standard deviation of the Saturation Depression
 ! PCVV       : Convective Vertical Velocity
 ! PO3        : GFL OZONE.
 ! PCP        : CHALEUR MASSIQUE A PRESSION CONSTANTE DE L'AIR.
@@ -748,19 +747,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
 !     2009-Jan-21 F. Vana : new mixing lengths for pTKE + few fixes
 !     2008-11    C. Payan: Neutral Wind (new arg in the call of ACHMT)
 !     2008-11-15 F. Bouyssel: Correction of negative humidities
-!     2009-05-01 Y. Bouteloup : Store radiative cloud water and ice in GFL (YIRAD and YLRAD)
 !     2009-05-25 F. Bouyssel: Cleaning
-!     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
-!     2009-08-07 A. Alias   : LCALLSFX introduced to call only once SURFEX at NSTEP=0 
-!                             Computation of ZRTI (INVERSE DE R*T) added (after ACHMTLS)
-!                             Negatives humidity correction PFCQVNG in acdifus (J.F. Gueremy)
-!                             add ZAESUL/ZAEVOL to CALL RADAER
-!     2009-09-21  D. Banciu: complete the cascade within 3MT frame; 
-!            prepare the environment for Rash and Kristjansson condensation (RK) scheme 
-!            remove some arguments of ACPUM and ACUPD (LUDEN option was removed)
-!     12-Oct-2009 F. Vana : optimization + update of mixing lengths for p/eTKE
-!     2009-10-15 Y. Bouteloup : Store radiative cloud water and ice in GFL (YIRAD and YLRAD)
-!     2009-10-23 O.Riviere Intro. of LGWDSPNL for GWD in simpl. phys.
 !     End Modifications
 
 !-----------------------------------------------------------------------
@@ -795,7 +782,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT   ,&
  &          LPTKE    ,LRPROX   ,LCVGQD   ,LRCVOTT  ,LNEBCV   ,&
  &          LPHSPSH  ,LSTRAPRO ,LNEWSTAT ,&
  &          LAEROSEA ,LAEROLAN ,LAEROSOO ,LAERODES ,&
- &          LAEROSUL ,LAEROVOL ,LRSTAER  ,LRKCDEV  ,&
+ &          LAEROSUL ,LAEROVOL ,&
  &          L3MT     ,LCVPRO   ,LCDDPRO  ,LENTCH   ,&
  &          LCVPPKF  ,LNEBECT  ,LCVGQKF  ,LACDIFUS ,LFLUSO   ,&
  &          LO3FL    ,LECSHAL  ,LECDEEP  
@@ -817,16 +804,17 @@ USE YOMPHY0  , ONLY : NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
 USE YOMPHY1  , ONLY : ALCRIN   ,EMCRIN   ,HSOL     ,HSOLIWR  ,&
  &          HSOLIT0  ,WPMX     ,WSMX    ,ALB1     ,ALB2     ,ALBMED   ,&
  &          RLAIMX   ,RLAI     ,TMERGL   ,EMMGLA   ,EMMMER
-USE YOMPHY2  , ONLY : TSPHY    ,HTCLS    ,HVCLS    ,LRAFTUR ,LRAFTKE
+USE YOMPHY2  , ONLY : TSPHY    ,HCLP     ,HTCLS    ,HVCLS    ,&
+ &          LRAFTUR
 USE YOMPHY3  , ONLY : QCO2     ,RII0     ,FSM_CC   ,FSM_DD   ,FSM_EE   ,&
  &                    FSM_FF   ,FSM_GG   ,FSM_HH   ,FSM_II
 USE YOMTOPH  , ONLY : RMESOU   ,RMESOT   ,NTQSAT   ,NTDIFU   ,&
  &          NTCOEF   ,NTDRAG   ,NTCVIM  ,NTPLUI   ,NTRADI   ,&
  &          NTNEBU   ,NTOZON   ,NTDRME  ,RMESOQ   ,NTCOET
 USE YOMCFU   , ONLY : NFRRC
-USE YOMSTA   , ONLY : STTEM    ,STPRE    ,STPREH
-USE YOMCT0   , ONLY : LCALLSFX ,LWRTCFOU ,NSTOP
-USE YOMSIMPHL, ONLY : LRAYSP   ,LTRAJPST ,LVDIFSPNL,LGWDSPNL
+USE YOMSTA   , ONLY : STPHI    ,STTEM    ,STPRE    ,STPREH
+USE YOMCT0   , ONLY : LWRTCFOU ,NSTOP
+USE YOMSIMPHL, ONLY : LRAYSP   ,LTRAJPST ,LVDIFSPNL
 USE YOMRCOEF , ONLY : LRCOEF
 USE YOMARPHY  ,ONLY : LMSE     ,LMPA     ,CCOUPLING
 USE YOMARAR   ,ONLY : NGPAR    ,MRAIN    ,MSNOW    ,MGZ0     ,&
@@ -836,7 +824,6 @@ USE YOMARAR   ,ONLY : NGPAR    ,MRAIN    ,MSNOW    ,MGZ0     ,&
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RSOVR    ,RCODEC   ,RSIDEC
 USE YOM_YGFL  , ONLY : NGFL_EXT
 USE YOMIOP   , ONLY : NG3DT95 ,NG3PR95 ,NG2DSF5
-USE YOMMTS   , ONLY : LMTS
 
 !     ------------------------------------------------------------------
 
@@ -852,6 +839,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KCSS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGL1 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGL2 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVCLIV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
@@ -884,6 +873,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRR(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKE(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDSAT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVV(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQI(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQL(KLON,KLEV) 
@@ -917,6 +907,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVERVEL(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMTD(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMTU(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTRSO(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLON(KLON) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLON(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALBSF(KLON) 
@@ -933,10 +925,11 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRMOON(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0LU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0M(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAW(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POMPAC(KLON,0:KLEV,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAC(KLEV+1,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOR(KLON,KLEV) 
@@ -1011,9 +1004,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLSCPE(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNEB(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQICE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQLI(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQICE1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLI1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLF1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQSAT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQW(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRH(KLON,KLEV) 
@@ -1027,9 +1017,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PENTCH(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUDAL(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUDOM(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUNEBH(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRKTH(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRKTQV(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRKTQC(KLON,KLEV)
 !---------------------------------------------------
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALB(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCD(KLON) 
@@ -1084,6 +1071,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUGST(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVGST(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDPTKE(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDERNSHF(KLON)
+
+CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
+
 !     ------------------------------------------------------------------
 
 !        ATTENTION SI KVCLIG < 7 LES CHAMPS SUIVANTS NE SONT
@@ -1112,9 +1102,6 @@ REAL(KIND=JPRB) :: ZKNROV(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZATSLC(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZNEBS(KLON,KLEV),ZQLIS(KLON,KLEV)
 REAL(KIND=JPRB) :: ZNEBS0(KLON,KLEV),ZQLIS0(KLON,KLEV)
-REAL(KIND=JPRB) :: ZNEBSD    !RK scheme cloud cover difference
-REAL(KIND=JPRB) :: ZNEBSH(KLON,KLEV)   !RK scheme perturbed cloud cover
-REAL(KIND=JPRB) :: ZNEBTMP(KLON,KLEV)  !-"-
 REAL(KIND=JPRB) :: ZNEBC0(KLON,KLEV)   !Nebulosite convective radiative
 REAL(KIND=JPRB) :: ZNEBDIFF(KLON,KLEV) !Nebulosite: calcul de la diffusion
 REAL(KIND=JPRB) :: ZNEBCH(KLON,KLEV)   !Nebulosite convective condensation
@@ -1126,13 +1113,11 @@ REAL(KIND=JPRB) :: ZERO(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZLMT(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZZLMT(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZLMU(KLON,0:KLEV)
-REAL(KIND=JPRB) :: ZLML(KLON,0:KLEV) ! TKE type mixing length
 REAL(KIND=JPRB) :: ZOME(KLON,KLEV)   ! updraught envt vert vel*dt
 REAL(KIND=JPRB) :: ZFALLR(KLON,KLEV) ! fall velocity of rain
 REAL(KIND=JPRB) :: ZFALLS(KLON,KLEV) ! fall velocity of snow
 REAL(KIND=JPRB) :: ZICEFR1(KLON,KLEV)! Resolved Condensate ice fraction
 REAL(KIND=JPRB) :: ZRHCRI(KLON,KLEV) ! Smith scheme critical RH
-REAL(KIND=JPRB) :: ZRHDFDA(KLON,KLEV)! RK scheme change in RH over cloud
 REAL(KIND=JPRB) :: ZLHS(KLON,KLEV)   ! Sublimation latent heat
 REAL(KIND=JPRB) :: ZLHV(KLON,KLEV)   ! Evaporation latent heat
 REAL(KIND=JPRB) :: ZLH(KLON,KLEV)    ! Temporar storage for updated PLH
@@ -1141,7 +1126,6 @@ REAL(KIND=JPRB) :: ZQSAT(KLON,KLEV)  ! Temporar storage for updated PQSAT
 REAL(KIND=JPRB) :: ZQSATS(KLON,KLEV) ! QSAT of resolved cond./evap. scheme
 REAL(KIND=JPRB) :: ZQW(KLON,KLEV)    ! Temporar storage for updated PQW
 REAL(KIND=JPRB) :: ZRH(KLON,KLEV)    ! Temporar storage for updated PRH
-REAL(KIND=JPRB) :: ZRHIGH(KLON,KLEV) ! RK scheme tmp stroage for RH perturb.
 REAL(KIND=JPRB) :: ZTW(KLON,KLEV)    ! Temporar storage for updated PTW)
 REAL(KIND=JPRB) :: ZDQ(KLON,KLEV)    ! Saturation departure for a given thermodynamic state
 REAL(KIND=JPRB) :: ZDQM(KLON,KLEV)   ! maximum saturation departure 
@@ -1169,16 +1153,6 @@ REAL(KIND=JPRB) :: ZQR(KLON,KLEV)    ! corrected (for negative values) rain
                                      ! updated value for cascading parameterization
 REAL(KIND=JPRB) :: ZQS(KLON,KLEV)    ! corrected (for negative values) snow
                                      ! updated value for cascading parameterization
-REAL(KIND=JPRB) :: ZQVH(KLON,KLEV)   ! RK scheme vapour perturbation
-REAL(KIND=JPRB) :: ZTENHA(KLON,KLEV)
-REAL(KIND=JPRB) :: ZTENHB(KLON,KLEV)
-REAL(KIND=JPRB) :: ZTENHC(KLON,KLEV)
-REAL(KIND=JPRB) :: ZTENQVA(KLON,KLEV)
-REAL(KIND=JPRB) :: ZTENQVB(KLON,KLEV)
-REAL(KIND=JPRB) :: ZTENQVC(KLON,KLEV)
-REAL(KIND=JPRB) :: ZTENQLA(KLON,KLEV)
-REAL(KIND=JPRB) :: ZTENQLB(KLON,KLEV)
-REAL(KIND=JPRB) :: ZTENQLC(KLON,KLEV)
 REAL(KIND=JPRB) :: ZFCQVNG(KLON,0:KLEV) ! correction flux increment for neg vapour
 REAL(KIND=JPRB) :: ZFCQING(KLON,0:KLEV) ! correction flux increment for neg ice
 REAL(KIND=JPRB) :: ZFCQLNG(KLON,0:KLEV) ! correction flux increment for neg liquid water
@@ -1203,16 +1177,10 @@ REAL(KIND=JPRB) :: ZDIFCVPPS(KLON,0:KLEV) ! Flux de CVPP (KFB) sur CpT
 REAL(KIND=JPRB) :: ZCONDCVPPL(KLON,0:KLEV) ! Flux de condensation liquide du a CVVPP (KFB) 
 REAL(KIND=JPRB) :: ZCONDCVPPI(KLON,0:KLEV) ! Flux de condensation glace du a CVVPP (KFB)
 REAL(KIND=JPRB) :: ZPRODTH_CVPP(KLON,0:KLEV) ! Flux de production thermique de TKE du a CVPP(KFB)
-REAL(KIND=JPRB) :: ZDTRAD(KLON,KLEV) ! radiation contribution to T tendency
-REAL(KIND=JPRB) :: ZDTDDC(KLON,KLEV) ! contribution of the enthalpy due to precipitation
-!                          evaporation/melting wich is not used in the downdraft closure 
-REAL(KIND=JPRB) :: ZDQVDIFF(KLON,KLEV) ! turtb.diff contribution to Qv tendency
-REAL(KIND=JPRB) :: ZRKQCTEND(KLON,KLEV) ! Qc input for RK condensation scheme
-REAL(KIND=JPRB) :: ZRKQVTEND(KLON,KLEV) ! Qv input for RK condensation scheme
-REAL(KIND=JPRB) :: ZRKTTEND(KLON,KLEV) ! T input for RK condensation scheme
+
 REAL(KIND=JPRB) :: ZDQV, ZDQI, ZDQL, ZDQR, ZDQS, ZDQC, ZGDT, ZGDTI, &
-                 & ZQV0, ZQX0, ZQX1, &
-                 & ZCONVC, ZTOTC,ZDTURDIFF
+                 & ZQV0, ZQX0, ZQX1, ZDFCQL, ZDFCQI, &
+                 & ZDQIT, ZDQLT, ZCONVC, ZTOTC
 !-----------------------------------------------------------------
 
 ! - 2D (0:KLEV) .
@@ -1440,9 +1408,6 @@ REAL(KIND=JPRB)   :: ZDIFWS (KLON)
 !           ----------------------------
 INTEGER(KIND=JPIM) :: IFIELDS,IPCT
 REAL(KIND=JPRB) :: ZDUM1(KLON,0:KLEV),ZDUM2(KLON,KLEV),ZDUM3(KLON)
-REAL(KIND=JPRB) :: ZCDROV_SAVE(KLON),ZCHROV_SAVE(KLON)
-REAL(KIND=JPRB) :: ZKTROV_SAVE(KLON,0:KLEV),ZKUROV_SAVE(KLON,0:KLEV)
-REAL(KIND=JPRB) :: ZTRAJGWD(KLON,0:KLEV) !Traj buffer saved for TL/AD (LGWDSPNL)
 
 
 LOGICAL            :: LLAERO
@@ -1513,7 +1478,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acptke.intfb.h"
 #include "arp_ground_param.intfb.h"
 #include "wrphtrajtm.intfb.h"
-#include "arocldia.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -1524,6 +1488,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('APLPAR',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+IF(CDLOCK /= 'APLPAR') CALL ABOR1('APLPAR : BAD NUMBER OF ARGUMENTS!')
 
 ! SURFEX  and passive scalar
 ALLOCATE(ZSVM  (KLON,NGFL_EXT))
@@ -1696,82 +1663,71 @@ ENDIF  !LMPHYS
 !     ------------------------------------------------------------------
 ZEPS0=1.E-12_JPRB
 
-! To profitize from the vectorization collapsing the (:,:) form is preferable.
-! (Even better would be to completely avoid any useless initialization.)
+DO JLEV = 0, KLEV
+  DO JLON = KIDIA,KFDIA
+    ZERO    (JLON,JLEV) = 0.0_JPRB
+    ZFPCOR  (JLON,JLEV) = 0.0_JPRB
+    ZFHP    (JLON,JLEV) = 0.0_JPRB
+    ZXTROV  (JLON,JLEV) = 1.0_JPRB
+    ZXUROV  (JLON,JLEV) = 1.0_JPRB
+    ZLMT    (JLON,JLEV) = 0.0_JPRB
+    ZZLMT   (JLON,JLEV) = 0.0_JPRB
+    ZLMU    (JLON,JLEV) = 0.0_JPRB
+    ZKTROV  (JLON,JLEV) = 0.0_JPRB
+    ZKUROV  (JLON,JLEV) = 0.0_JPRB
+    ZFHEVPPC(JLON,JLEV) = 0.0_JPRB
+    ZFHMLTSC(JLON,JLEV) = 0.0_JPRB
+    ZFPEVPPC(JLON,JLEV) = 0.0_JPRB
+    ZFCQL   (JLON,JLEV) = 0.0_JPRB
+    ZFCQLDM (JLON,JLEV) = 0.0_JPRB
+    ZFCQI   (JLON,JLEV) = 0.0_JPRB
+    ZFCQIDM (JLON,JLEV) = 0.0_JPRB
+    ZDIFCVPPQ (JLON,JLEV) = 0.0_JPRB
+    ZDIFCVPPS (JLON,JLEV) = 0.0_JPRB
+    ZCONDCVPPL(JLON,JLEV) = 0.0_JPRB
+    ZCONDCVPPI(JLON,JLEV) = 0.0_JPRB
 
-! arrays dimensioned from 0:KLEV (half level quantities)
-ZERO    (:,:) = 0.0_JPRB
-ZFPCOR  (:,:) = 0.0_JPRB
-ZFHP    (:,:) = 0.0_JPRB
-ZXTROV  (:,:) = 1.0_JPRB
-ZXUROV  (:,:) = 1.0_JPRB
-ZLMT    (:,:) = 0.0_JPRB
-ZZLMT   (:,:) = 0.0_JPRB
-ZLMU    (:,:) = 0.0_JPRB
-ZKTROV  (:,:) = 0.0_JPRB
-ZKUROV  (:,:) = 0.0_JPRB
-ZFHEVPPC(:,:) = 0.0_JPRB
-ZFHMLTSC(:,:) = 0.0_JPRB
-ZFPEVPPC(:,:) = 0.0_JPRB
-ZFCQL   (:,:) = 0.0_JPRB
-ZFCQLDM (:,:) = 0.0_JPRB
-ZFCQI   (:,:) = 0.0_JPRB
-ZFCQIDM (:,:) = 0.0_JPRB
-ZDIFCVPPQ (:,:) = 0.0_JPRB
-ZDIFCVPPS (:,:) = 0.0_JPRB
-ZCONDCVPPL(:,:) = 0.0_JPRB
-ZCONDCVPPI(:,:) = 0.0_JPRB
+    ZXURO   (JLON,JLEV) = 0.0_JPRB
+    ZXQRO   (JLON,JLEV) = 0.0_JPRB
+    ZXTRO   (JLON,JLEV) = 0.0_JPRB
 
-ZXURO   (:,:) = 0.0_JPRB
-ZXQRO   (:,:) = 0.0_JPRB
-ZXTRO   (:,:) = 0.0_JPRB
+    ZALPHA1 (JLON,JLEV) = 0.0_JPRB
+    ZCOEFA  (JLON,JLEV) = 0.0_JPRB
+    ZLVT    (JLON,JLEV) = 0.0_JPRB
+    ZQICE   (JLON,JLEV) = 0.0_JPRB
 
-ZALPHA1 (:,:) = 0.0_JPRB
-ZCOEFA  (:,:) = 0.0_JPRB
-ZLVT    (:,:) = 0.0_JPRB
-ZQICE   (:,:) = 0.0_JPRB
+  ENDDO
+ENDDO
 
+ZDIFWQ  (KIDIA:KFDIA) = 0.0_JPRB 
+ZDIFWS  (KIDIA:KFDIA) = 0.0_JPRB     
 
-! 2D arrays 
-ZDIFWQ  (:) = 0.0_JPRB 
-ZDIFWS  (:) = 0.0_JPRB     
-
-! arrays dimensioned from 1:KLEV (full level quantities)
-ZTENT   (:,:) = 0.0_JPRB
-ZNEBS   (:,:) = ZEPS0
-ZNEBSH  (:,:) = ZEPS0
-ZNEBC   (:,:) = ZEPS0
-ZNEBS0  (:,:) = ZEPS0
-ZNEBC0  (:,:) = 0.0_JPRB
-ZNEBCH  (:,:) = 0.0_JPRB
-ZUNEBH  (:,:) = 0.0_JPRB
-ZDETFI (:,:) = 0.0_JPRB
-ZNEBDIFF(:,:) = 0.0_JPRB
-ZQLIS   (:,:) = 0.0_JPRB
-ZQLIS0  (:,:) = 0.0_JPRB
-ZCFATH  (:,:) = 0.0_JPRB
-ZCFAU   (:,:) = 0.0_JPRB
-ZCFBTH  (:,:) = 0.0_JPRB
-ZCFBU   (:,:) = 0.0_JPRB
-ZCFBV   (:,:) = 0.0_JPRB
-ZQLIC   (:,:) = 0.0_JPRB
-INLAB   (:,:) = 0
-INLAB_CVPP(:,:) = 0
-ICIS    (:,:) = 1
-ZQC_CVPP(:,:) = 0.0_JPRB
-ZNEB_CVPP(:,:) = ZEPS0
-ZTENHA(:,:)   = 0.0_JPRB
-ZTENHB(:,:)   = 0.0_JPRB
-ZTENHC(:,:)   = 0.0_JPRB
-ZTENQVA(:,:)  = 0.0_JPRB
-ZTENQVB(:,:)  = 0.0_JPRB
-ZTENQVC(:,:)  = 0.0_JPRB
-ZTENQLA(:,:)  = 0.0_JPRB
-ZTENQLB(:,:)  = 0.0_JPRB
-ZTENQLC(:,:)  = 0.0_JPRB
-ZRHDFDA(:,:) = 0.0_JPRB
-ZRHIGH (:,:) = 0.0_JPRB
-ZQVH   (:,:) = 0.0_JPRB
+DO JLEV = 1, KLEV
+  DO JLON = KIDIA,KFDIA
+    ZTENT   (JLON,JLEV) = 0.0_JPRB
+    ZNEBS   (JLON,JLEV) = ZEPS0
+    ZNEBC   (JLON,JLEV) = ZEPS0
+    ZNEBS0  (JLON,JLEV) = ZEPS0
+    ZNEBC0  (JLON,JLEV) = 0.0_JPRB
+    ZNEBCH  (JLON,JLEV) = 0.0_JPRB
+    ZUNEBH  (JLON,JLEV) = 0.0_JPRB
+    ZDETFI (JLON,JLEV) = 0.0_JPRB
+    ZNEBDIFF(JLON,JLEV) = 0.0_JPRB
+    ZQLIS   (JLON,JLEV) = 0.0_JPRB
+    ZQLIS0  (JLON,JLEV) = 0.0_JPRB
+    ZCFATH  (JLON,JLEV) = 0.0_JPRB
+    ZCFAU   (JLON,JLEV) = 0.0_JPRB
+    ZCFBTH  (JLON,JLEV) = 0.0_JPRB
+    ZCFBU   (JLON,JLEV) = 0.0_JPRB
+    ZCFBV   (JLON,JLEV) = 0.0_JPRB
+    ZQLIC   (JLON,JLEV) = 0.0_JPRB
+    INLAB   (JLON,JLEV) = 0
+    INLAB_CVPP(JLON,JLEV) = 0
+    ICIS    (JLON,JLEV) = 1
+    ZQC_CVPP(JLON,JLEV) = 0.0_JPRB
+    ZNEB_CVPP(JLON,JLEV) = ZEPS0
+  ENDDO
+ENDDO
 
 !  ---------------------------------------------------------------------
 !  Correction of negative advected humidity and precipitation values
@@ -1863,6 +1819,10 @@ DO JSG = 1, NSW
   ENDDO
 ENDDO
 
+IF (LCVPRO) THEN
+!  PUNEBH(:,:)=MIN(0.9999999999_JPRB,PUNEBH(:,:)+MAX(0._JPRB,PUDAL(:,:)))
+   PUNEBH(KIDIA:KFDIA,:)=MAX(0.0_JPRB,PUNEBH(KIDIA:KFDIA,:))
+ENDIF
 !  -------------------------------------------------------
 !  Security values for pseudo-historical arrays at KSTEP=0
 !  -------------------------------------------------------
@@ -1911,15 +1871,9 @@ ENDIF
 IF(LPHSPSH.AND.KSTEP == 0) THEN
   PFHPS(KIDIA:KFDIA)=0._JPRB
 ENDIF
-IF(LRKCDEV.AND.KSTEP == 0) THEN
-  ZRKTTEND(:,:)=0.0_JPRB
-  ZRKQVTEND(:,:)=0.0_JPRB
-  ZRKQCTEND(:,:)=0.0_JPRB
-ENDIF
 
 IF (L3MT) THEN
   IF (LCVPRO) THEN
-    PUNEBH(:,:)=MAX(0._JPRB,PUNEBH(:,:))
     ZUNEBH(:,:)=MIN(1.0_JPRB-ZEPS0,PUNEBH(:,:)+MAX(0._JPRB,PUDAL(:,:)))
   ELSE
     ZUNEBH(:,:)=PUNEBH(:,:)
@@ -1937,7 +1891,7 @@ IF(LMPHYS) THEN
   IF ( LTHERMO ) THEN
     CALL ACTQSAT ( KIDIA,KFDIA,KLON,NTQSAT,KLEV,&
      & PAPRSF, PCP, ZQV, PT,&
-     & ZGEOSLC, PLH, PLSCPE, PQSAT, PQW, PRH, PTW)  
+     & ZGEOSLC, PLH, PLSCPE, PQSAT, PQW, PRH, PTW, 'ACTQSAT' )  
   ENDIF
 
 !*
@@ -1953,7 +1907,7 @@ IF(LMPHYS) THEN
        & PRHONS,PSAB,PSNS,PTS,PVEG0,PWP,PWPI,PWS,PWSI,&
        & LLHMT,&
        & PC1,PC2,ZC3,ZCG,ZCN,PCT,ZNEIJG,ZNEIJV,&
-       & ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT)  
+       & ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,'ACSOL  ')  
     ELSE
 
 !            INITIALISATION DE L'INERTIE THERMIQUE DU SOL.
@@ -2033,9 +1987,10 @@ IF(LMPHYS) THEN
     IF (LMSE) THEN
       CALL ACHMTLS ( KIDIA,KFDIA,KLON,KLEV,&
        & PAPHI,PAPHIF,PAPRS,PAPRSF,PR,PT,PTS,PQS,ZDPHIT,LLCLS,&
-       & ZNBVNO,PCPS,ZGWDCS,PLHS,ZPCLS)
+       & ZNBVNO,PCPS,ZGWDCS,PLHS,ZPCLS,&
+       & 'ACHMTLS ')  
     ELSE
-      CALL ACHMT ( KIDIA,KFDIA,KLON,KLEV,KVCLIV,&
+      CALL ACHMT ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIV,&
        & PAPHI, PAPHIF, PAPRS, PAPRSF, PCP, ZQV, PR, PT, PU, PV,&
        & PFPLSH,PFPLCH,&
        & ZDPHIT, ZDPHIV, PGZ0F, PGZ0HF, PGZ0RLF, PHV, PLSM,&
@@ -2045,7 +2000,7 @@ IF(LMPHYS) THEN
        & PCD, PCDN, ZCDROV, PCH, ZCHROV, PCPS, ZDQSTS, ZGWDCS,&
        & PGZ0, PGZ0H, ZHQ, ZHU, PNEIJ, PQCLS, PQS, PQSATS, PRHCLS,&
        & PRS, ZRTI, ZSTAB, PTCLS, PUCLS, PVCLS, ZPUCLN, ZPVCLN, ZPCLS, PVEG,&
-       & ZXDROV, ZXHROV,PUGST,PVGST)  
+       & ZXDROV, ZXHROV,PUGST,PVGST,'ACHMT  ')  
     ENDIF
 
     IF (LFLUSO.AND.(.NOT.LMSE)) THEN
@@ -2056,7 +2011,7 @@ IF(LMPHYS) THEN
        & PAPHI,PAPHIF,PAPRS,PAPRSF,PQ,PT,PU,PV,&
        & ZDPHIT,ZDPHIV,PGZ0,PLSM,PQSATS,ZCRTI,PTS,&
        & LLHMT,PCD,PCDN,ZCDROV,ZCE,ZCEROV,PCH,ZCHROV,&
-       & PQCLS,PRHCLS,PTCLS,PUCLS,PVCLS,PUGST,PVGST)
+       & PQCLS,PRHCLS,PTCLS,PUCLS,PVCLS,PUGST,PVGST,'ACFLUSO')
     ELSE
       DO JLON=KIDIA,KFDIA
         ZCE   (JLON) = PCH   (JLON)
@@ -2066,9 +2021,8 @@ IF(LMPHYS) THEN
 
     IF((TRIM(CGMIXLEN) == 'Z')  .OR. (TRIM(CGMIXLEN) == 'EL1').OR. &
       &(TRIM(CGMIXLEN) == 'EL2').OR. (TRIM(CGMIXLEN) == 'EL3').OR. &
-      &(TRIM(CGMIXLEN) == 'EL4').OR. (TRIM(CGMIXLEN) == 'EL5').OR. &
-      &(TRIM(CGMIXLEN) == 'AY') .OR. (TRIM(CGMIXLEN) == 'AYC').AND. &
-      &(.NOT.LECT)) THEN
+      &(TRIM(CGMIXLEN) == 'EL4').OR. (TRIM(CGMIXLEN) == 'AY') .OR. &
+      &(TRIM(CGMIXLEN) == 'AYC').AND.(.NOT.LECT)) THEN
       DO JLEV=KTDIA,KLEV
         DO JLON=KIDIA,KFDIA
           ZTHETAV(JLON,JLEV)=PT(JLON,JLEV)*(1.0_JPRB+RETV*ZQV(JLON,JLEV)) &
@@ -2081,7 +2035,7 @@ IF(LMPHYS) THEN
       ENDDO
       CALL ACCLPH ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
        & ZTHETAV,PAPHI,PAPHIF,PU,PV,ZTHETAVS, &
-       & KCLPH,PCLPH,ZUGST,ZVGST)  
+       & KCLPH,PCLPH,ZUGST,ZVGST,'ACCLPH ')  
       ZBLH(:)=PCLPH(:)
       IF (.NOT.LRAFTUR) THEN
         PUGST(KIDIA:KFDIA)=ZUGST(KIDIA:KFDIA)
@@ -2090,12 +2044,6 @@ IF(LMPHYS) THEN
     ELSE
       ZBLH(:)=PPBLH(:)
     ENDIF
-  ENDIF
-
-  IF (LRAFTKE) THEN
-     CALL AROCLDIA(KIDIA,KFDIA, KLON, KLEV,&
-          & PUCLS, PVCLS, PTKE, PAPHIF, POROG,&
-          & PUGST, PVGST)
   ENDIF
 
 !**
@@ -2114,34 +2062,34 @@ IF(LMPHYS) THEN
       !-------------------------------------------------
 
       ZBLH(:)=1.0_JPRB/UHDIFV
-      CALL ACMIXLENZ ( KIDIA,KFDIA,KLON, 1,KLEV,.FALSE.,&
-       & PAPHI,PAPHIF,ZBLH,PGZ0,PGZ0H,ZLMU,ZLMT)
+      CALL ACMIXLENZ ( KIDIA,KFDIA,KLON, 1,KLEV,&
+       & PAPHI,PAPHIF,ZBLH,PGZ0,PGZ0H,ZLMU,ZLMT,'ACMIXLENZ')
     ELSEIF((TRIM(CGMIXLEN) == 'TMC').OR.(TRIM(CGMIXLEN) == 'AYC')) THEN
 
       ZBLH(:)=MIN(XMAXLM,MAX(XMINLM,ZBLH(:)))
 
 !     Cubique du climat
-      CALL ACMIXLENTM ( KIDIA,KFDIA,KLON,KLEV,&
-       &PAPHI, PAPHIF,PGZ0,PGZ0H,ZBLH,ZLMU,ZLMT)
+      CALL ACMIXLENTM ( KIDIA,KFDIA,KLON, 1,KLEV,&
+       &PAPHI, PAPHIF,PGZ0,PGZ0H,ZBLH,ZLMU,ZLMT,'ACMIXLENTM')
     ELSEIF(TRIM(CGMIXLEN) == 'TM') THEN
       ZBLH(:)=MIN(XMAXLM,MAX(XMINLM,ZBLH(:)))*XKLM
 
 !     Ancienne formulation pour Lm 
-      CALL ACMIXLENZ ( KIDIA,KFDIA,KLON, 1,KLEV,.FALSE.,&
-        & PAPHI,PAPHIF,ZBLH,PGZ0,PGZ0H,ZLMU,ZLMT)
+      CALL ACMIXLENZ ( KIDIA,KFDIA,KLON, 1,KLEV,&
+        & PAPHI,PAPHIF,ZBLH,PGZ0,PGZ0H,ZLMU,ZLMT,'ACMIXLENZ')
 
 !     Cubique du climat pour Lh
       ZBLH(:)=ZBLH(:)/XKLM
-      CALL ACMIXLENTM ( KIDIA,KFDIA,KLON,KLEV,&
-       &PAPHI, PAPHIF,PGZ0,PGZ0H,ZBLH,ZZLMT,ZLMT)
+      CALL ACMIXLENTM ( KIDIA,KFDIA,KLON, 1,KLEV,&
+       &PAPHI, PAPHIF,PGZ0,PGZ0H,ZBLH,ZZLMT,ZLMT,'ACMIXLENTM')
     ELSEIF(TRIM(CGMIXLEN) == 'AY') THEN
 !     new Ayotte-Tudor ZBLH & mixing length
-      CALL ACMIXLENZ ( KIDIA,KFDIA,KLON, 1,KLEV,.FALSE.,&
-        & PAPHI,PAPHIF,ZBLH,PGZ0,PGZ0H,ZLMU,ZLMT)
+      CALL ACMIXLENZ ( KIDIA,KFDIA,KLON, 1,KLEV,&
+        & PAPHI,PAPHIF,ZBLH,PGZ0,PGZ0H,ZLMU,ZLMT,'ACMIXLENZ')
     ELSEIF((CGMIXLEN(1:2) == 'EL').AND.LPTKE) THEN
 !     e-type mixing length converted to Prandtl type
-      CALL ACMIXLENZ ( KIDIA,KFDIA,KLON, 1,KLEV,.TRUE.,&
-        & PAPHI,PAPHIF,ZBLH,PGZ0,PGZ0H,ZLMU,ZLMT)
+      CALL ACMIXLENZ ( KIDIA,KFDIA,KLON, 1,KLEV,&
+        & PAPHI,PAPHIF,ZBLH,PGZ0,PGZ0H,ZLMU,ZLMT,'ACMIXLENZ')
       IF     (TRIM(CGMIXLEN) == 'EL1') THEN
         IMLTYPE=1
       ELSEIF (TRIM(CGMIXLEN) == 'EL2') THEN
@@ -2150,16 +2098,13 @@ IF(LMPHYS) THEN
         IMLTYPE=3
       ELSEIF (TRIM(CGMIXLEN) == 'EL4') THEN
         IMLTYPE=4
-      ELSEIF (TRIM(CGMIXLEN) == 'EL5') THEN
-        IMLTYPE=5
       ELSE
         CLERR='APLPAR: UNEXPECTED VALUE FOR CGMIXLEN: '//TRIM(CGMIXLEN)
         CALL ABOR1(CLERR)
       ENDIF
       CALL ACMIXELEN(KIDIA,KFDIA,KLON, 1,KLEV,IMLTYPE,&
         & PAPHI,PAPHIF,PAPRS,PAPRSF,PT,PQ,PQL,PQI,PRR,PS,PTKE,&
-        & PR,PU,PV,&
-        & PGZ0,PTS,ZLMU,ZLMT,ZLML)
+        & PGZ0,PTS,ZLMU,ZLMT)
     ELSE
       CLERR='APLPAR: UNEXPECTED VALUE FOR CGMIXLEN: '//TRIM(CGMIXLEN)
       CALL ABOR1(CLERR)
@@ -2172,15 +2117,16 @@ IF(LMPHYS) THEN
     CALL ACCOEFK ( KIDIA,KFDIA,KLON,NTCOEF,KLEV,&
      & PAPHI, PAPHIF, PAPRS, PAPRSF, PCP, PDELP, PLSCPE, ZQV, ZQL, ZQI, PQSAT,&
      & PR, PT, PU, PV, PFPLSH, PFPLCH, ZLMU, ZLMT, PGZ0, PGZ0H, ZBLH,&
-     & ZKTROV, ZKUROV, ZKNROV, ZNBVNO, ZXTROV, ZXUROV, ZXPTKEROV)
+     & ZKTROV, ZKUROV, ZKNROV, ZNBVNO, ZXTROV, ZXUROV, ZXPTKEROV,&   
+     & 'ACCOEFK')
   ENDIF
 
   IF (LCVPPKF) THEN
     CALL ACVPPKF( KIDIA, KFDIA, KLON, NTCVIM, KLEV, &
      & PAPRSF, PAPHIF, PDELP, PR, PT, ZQV, &
-     & ZQL, ZQI, PU, PV, PVERVEL, PCP, PTKE, &
+     & ZQL, ZQI, PU, PV, PVERVEL, PCP, &
      & ZDIFCVPPQ, ZDIFCVPPS, ZCONDCVPPL, ZCONDCVPPI, &
-     & ZPRODTH_CVPP, INLAB_CVPP, ZQC_CVPP, ZNEB_CVPP, INND)
+     & ZPRODTH_CVPP, INLAB_CVPP, ZQC_CVPP, ZNEB_CVPP, INND ,'ACVPPKF' )
   ENDIF
 
   IF ( LVDIF.AND.LECT ) THEN
@@ -2208,25 +2154,46 @@ IF(LMPHYS) THEN
     ENDDO   
 
     CALL ACTKE ( KIDIA,KFDIA,KLON,NTCOEF,NTCOET,KLEV,&
-     & PAPHI, PAPHIF, PAPRS, PAPRSF, PDELP, &
+     & PAPHI, PAPHIF, PAPRS, PAPRSF, &
      & PR, PT, PU, PV, ZQV, PLSCPE, &
      & PCD, PCH, PGZ0, PTS, PQS, &
      & PQICE, PQLI, PTKE, ZPRODTH_CVPP, ZNLAB, ZNLABCVP, &
      & ZKTROV, ZKUROV, ZXTROV, ZXUROV, &
      & ZNBVNO, ZNEBS, ZQLIS, ZNEBS0, ZQLIS0, ZCOEFN , PFTKE, &
-     & PCLPH, KCLPH)
+     & PCLPH, KCLPH, 'ACTKE  ')
     PCLPH(:)=MIN(XMAXLM,MAX(XMINLM,PCLPH(:)))
   ENDIF
 
 
      !-------------------------------------------------
-     ! Store diffusion coefficients in trajectory in temporary variables
-     ! before final writing.
+     ! Store diffusion coefficients in trajectory.
      !-------------------------------------------------
-  ZKTROV_SAVE(:,:)=ZKTROV(:,:)
-  ZKUROV_SAVE(:,:)=ZKUROV(:,:)
-  ZCDROV_SAVE(:)=ZCDROV(:)
-  ZCHROV_SAVE(:)=ZCHROV(:)
+
+  IF (LTRAJPST .AND. LVDIFSPNL) THEN
+  
+  
+     IFIELDS=NG3DT95*KLEV+NG3PR95*(KLEV+1)+NG2DSF5 
+     IPCT = 0_JPIM ! <== IPCT is not used in WRPHTRAJTM
+     
+!  Shape of dummy arrays     
+!     ZDUM1 ==> (KLON,0:KLEV)
+!     ZDUM2 ==> (KLON,KLEV)
+!     ZDUM3 ==> (KLON)
+
+     ZDUM1(:,:) = 0.0_JPRB
+     ZDUM2(:,:) = 0.0_JPRB
+     ZDUM3(:)   = 0.0_JPRB
+     CALL WRPHTRAJTM (KSTEP,KIDIA,KFDIA,KSTGLO,IPCT,IFIELDS,&
+                & ZDUM2,&
+                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
+                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
+                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
+                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
+                & ZDUM1,ZDUM1,ZDUM1,&
+                & ZKTROV,ZKUROV,ZDUM1,ZDUM1,&
+                & ZCDROV,ZCHROV,ZDUM3,ZDUM3,&
+                & ZDUM2,ZDUM2,ZDUM2,ZDUM2 )  
+  ENDIF
 
 !**
 !     ------------------------------------------------------------------
@@ -2320,90 +2287,6 @@ IF(LMPHYS) THEN
   ENDIF
   ENDIF
 
-! Appel de la routine d'aerosols
-
-  LLAERO=LAEROSEA.AND.LAEROLAN.AND.LAEROSOO.AND.LAERODES
-
-  IF (LRAYFM) THEN
-    NAER15=0
-    NRADFR15=9999
-  ELSEIF (LRAYFM15) THEN
-    NAER=0
-    NRADFR=9999
-  ELSE
-    NAER15=0
-    NRADFR15=9999
-    NAER=0
-    NRADFR=9999
-  ENDIF
-
-  IF ( (LRAYFM.AND.(MOD(KSTEP,NRADFR) == 0)) .OR.&
-     & (LRAYFM15.AND.(MOD(KSTEP,NRADFR15) == 0)) .OR.&
-     & ((LRAY.OR.LRAYSP).AND.(.NOT.LRSTAER)) ) THEN
-
-    IF ((NAER /= 0.OR.NAER15 /= 0).AND.(.NOT.LLAERO).AND.LRADAER15) THEN
-      CALL ABOR1('APLPAR: PB AEROSOLS!')
-    ENDIF
-
-    IF (LLAERO) THEN
-      DO JLON = KIDIA,KFDIA
-        ZAESEA(JLON) = PAESEA(JLON)
-        ZAELAN(JLON) = PAELAN(JLON)
-        ZAESOO(JLON) = PAESOO(JLON)
-        ZAEDES(JLON) = PAEDES(JLON)
-      ENDDO
-    ELSE
-      DO JLON = KIDIA,KFDIA
-        ZAESEA(JLON) = 0.0_JPRB
-        ZAELAN(JLON) = 0.0_JPRB
-        ZAESOO(JLON) = 0.0_JPRB
-        ZAEDES(JLON) = 0.0_JPRB
-      ENDDO
-    ENDIF
-    IF (LAEROSUL) THEN
-      DO JLON = KIDIA,KFDIA
-        ZAESUL(JLON) = PAESUL(JLON)
-      ENDDO
-    ELSE
-      DO JLON = KIDIA,KFDIA
-        ZAESUL(JLON) = 0.0_JPRB
-      ENDDO
-    ENDIF
-    IF (LAEROVOL) THEN
-       DO JLON = KIDIA,KFDIA
-        ZAEVOL(JLON) = PAEVOL(JLON)
-      ENDDO
-    ELSE
-      DO JLON = KIDIA,KFDIA
-        ZAEVOL(JLON) = 0.0_JPRB
-      ENDDO
-    ENDIF
-
-    IF ( (LRAYFM.AND.NAER /= 0.AND.(LLAERO.OR.(.NOT.LRADAER15))) .OR.&
-       & ((LRAY.OR.LRAYSP).AND.LLAERO) ) THEN
-      CALL RADAER ( KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
-       & PAPRS , PAPRSF, PT    , PTS,&
-       & ZAESEA, ZAELAN, ZAESOO, ZAEDES, ZAESUL, ZAEVOL, &
-       & ZAER                                 )
-    ENDIF
-    IF (LRAYFM15.AND.NAER15 /= 0.AND.(LLAERO.OR.(.NOT.LRADAER15))) THEN
-      CALL RADAER15 ( KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
-       & PAPRS , PAPRSF, PT    , PTS,&
-       & ZAESEA, ZAELAN, ZAESOO, ZAEDES, ZAESUL, ZAEVOL,&
-       & ZAER                                 )
-    ENDIF
-
-  ELSEIF ( (LRAY.OR.LRAYSP).AND.LRSTAER ) THEN
-
-    DO JLEV=KTDIA,KLEV
-      DO JLON=KIDIA,KFDIA
-        ZAER(JLON,JLEV,1)=ZDAER(JLEV)
-        ZAER(JLON,JLEV,2:6)=0._JPRB
-      ENDDO
-    ENDDO
-
-  ENDIF ! FOR AEROSOLS
-
 
 !      7.2 Flux radiatifs par ciel clair (Code Geleyn)
 !          Clear sky radiative fluxes    (Geleyn's scheme)
@@ -2415,8 +2298,8 @@ IF(LMPHYS) THEN
        & ZQV, ZQCO2, PQICE, PQLI, ZQO3, PT,&
        & PALB, PEMIS, PMU0, PGEMU, PGELAM, PMU0LU, PTS,&
        & PFRSO, PFRTH,&
-       & ZFRSOFS, PFRSOPS, PFRSOLU, PFRTHDS, ZAER,&
-       & ZMAK, ZMAN)  
+       & ZFRSOFS, PFRSOPS, PFRSOLU, PFRTHDS, ZDAER,&
+       & ZMAK, ZMAN, 'ACRANEB')  
       DO JLON=KIDIA, KFDIA
         PFRSOC(JLON,0)=PFRSO(JLON,NTRADI-1,1)
         PFRSOC(JLON,1)=PFRSO(JLON,KLEV,1)
@@ -2458,7 +2341,8 @@ IF(LMPHYS) THEN
      & PFPLCL,PFPLCN,ZNEBC,ZQLIC,PSTRCU,PSTRCV,&
      & ICIS,INLAB,&
      & INND,&
-     & PCVV)
+     & PCVV,&
+     & 'ACCVIMPGY' )  
 
     DO JLEV = KTDIA, KLEV
       DO JLON = KIDIA, KFDIA
@@ -2492,52 +2376,11 @@ IF(LMPHYS) THEN
     IF(LCVPRO.AND.LNEBCV) THEN
        ZNEBCH(:,:)=ZUNEBH(:,:)
     ENDIF
-
-    IF(LRKCDEV) THEN
-      DO JLEV=KTDIA,KLEV
-        DO JLON=KIDIA,KFDIA
-          ZQVH(JLON,JLEV)=1.01*ZQV(JLON,JLEV)
-        ENDDO
-      ENDDO
-
-      CALL ACNEBCOND ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,&
-       & ZHUC,ZVETAF,PAPHI,PAPHIF,PAPRSF,PCP,PDELP,PRH,ZBLH,ZQVH,ZQI,ZQL,&
-       & PQW,PT,ZNEBCH,PGM,PTS,&
-       & ZNEBSH,ZRHCRI,ZRHIGH,ZQSATS,ZICEFR1)
-
-!     Compute d(rh)/d(lstmp)=ZRHDFDA for Rash-Kristiansson condensation
-!     Do a humidity perturbation, and call ACNEBCOND twice
-    ENDIF
-
     CALL ACNEBCOND ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,&
-     & ZHUC,ZVETAF,PAPHI,PAPHIF,PAPRSF,PCP,PDELP,PRH,ZBLH,ZQV,ZQI,ZQL,&
-     & PQW,PT,ZNEBCH,PGM,PTS,&
-     & ZNEBS,ZRHCRI,ZRH,ZQSATS,ZICEFR1)
-
-    IF(LRKCDEV) THEN
-      DO JLEV=KTDIA,KLEV
-        DO JLON=KIDIA,KFDIA
-          ZNEBTMP(JLON,JLEV)=0.5_JPRB*(ZNEBSH(JLON,JLEV)+ZNEBS(JLON,JLEV))
-          ZNEBSD=ZNEBSH(JLON,JLEV)-ZNEBS(JLON,JLEV)
-
-          IF(ZRH(JLON,JLEV)<ZRHCRI(JLON,JLEV))THEN
-            ZRHDFDA(JLON,JLEV)=0._JPRB
-          ELSEIF(ZRH(JLON,JLEV)>=1._JPRB)THEN
-            ZRHDFDA(JLON,JLEV)=0._JPRB
-          ELSE
-            IF(ZNEBSD<1.0E-4_JPRB)THEN
-              ZRHDFDA(JLON,JLEV)=0.01_JPRB*ZRH(JLON,JLEV)*1.0E+4_JPRB
-            ELSE
-              ZRHDFDA(JLON,JLEV)=0.01_JPRB*ZRH(JLON,JLEV)/ZNEBSD
-            ENDIF
-          ENDIF
-
-          ZNEBS(JLON,JLEV)=ZNEBTMP(JLON,JLEV)
-        ENDDO
-      ENDDO
-    ENDIF
-
-  ENDIF ! L3MT or LSTRAPRO
+     & ZHUC,ZVETAF,PAPHI,PAPHIF,PAPRSF,PCP,PDELP,ZQV,ZQI,ZQL,PQW,PT,ZNEBCH,&
+     & PGM,PTS,&
+     & ZNEBS,ZRHCRI,ZQSATS,ZICEFR1,'ACNEBCOND')
+  ENDIF
 
   IF (LCVPPKF) THEN
     DO JLEV=KTDIA,KLEV
@@ -2558,7 +2401,7 @@ IF(LMPHYS) THEN
      & ZUNEBH,&
      & ZNEBS0,ZQLIS0,&
      & PNEB,ZNEBC0,PQICE,PQLI,&
-     & ZHUC)  
+     & ZHUC,'ACNEBN ')  
   ENDIF
 
   IF ( LNEBR ) THEN
@@ -2567,13 +2410,14 @@ IF(LMPHYS) THEN
      & PQSAT,PR,PT,PU,PV,PRDELP,PDELP,&
      & PGZ0,PFPLCH,PPBLH,PQS,PTS,&
      & ZKTROV,ZKUROV,ZNBVNO,PNEB,ZNEBS,PQICE,PQLI,&
-     & ZQLIS)
+     & ZQLIS,&
+     & 'ACNEBR ')  
   ENDIF
 
 !         Diagnostique de nebulosite partielle.
   CALL ACNPART ( KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
-   & PNEB,ZNEBC0,PAPHI,&
-   & PCLCC,PCLCH,PCLCL,PCLCM,PCLCT)
+   & PNEB,ZNEBC0,&
+   & PCLCC,PCLCH,PCLCL,PCLCM,PCLCT,'ACNPART')
 
 !     7.3.5 Computation of the equivalent coefficients for simplified
 !           radiation scheme
@@ -2590,24 +2434,25 @@ IF(LMPHYS) THEN
      & PAPRS,PAPRSF,PDELP,ZZNEB,ZQV,ZQCO2,PQICE,PQLI,&
      & ZQO3,PT,&
      & PMMU0,PDHSF,PEMIS,&
-     & ZAER,&
+     & ZDAER,&
      & POMPAC,PAC,PCOR,&
      & PRAB3C,PRAB3N,PRAB4C,PRAB4N,PRAB6C,PRAB6N,&
      & PRAT1C,PRAT1N,PRAT2C,PRAT2N,PRAT3C,PRAT3N,&
-     & PRAT4C,PRAT4N,PRAT5C,PRAT5N)  
+     & PRAT4C,PRAT4N,PRAT5C,PRAT5N,'ACRADCO')  
   ENDIF
 
 !      7.4 Rayonnement Geleyn
 !          Geleyn's radiation
 
+  LLAERO=LAEROSEA.AND.LAEROLAN.AND.LAEROSOO.AND.LAERODES
   IF ( LRAY ) THEN
     CALL ACRANEB ( KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,&
      & PAPHIF, PAPRS, PAPRSF, PCP, PR, PDELP, PNEB,&
      & ZQV, ZQCO2, PQICE, PQLI, ZQO3, PT,&
      & PALB, PEMIS, PMU0, PGEMU, PGELAM, PMU0LU, PTS,&
      & PFRSO, PFRTH,&
-     & ZFRSOFS, PFRSOPS, PFRSOLU, PFRTHDS, ZAER,&  
-     & ZMAK, ZMAN)
+     & ZFRSOFS, PFRSOPS, PFRSOLU, PFRTHDS, ZDAER,&  
+     & ZMAK, ZMAN, 'ACRANEB' )
 
     DO JLON=KIDIA,KFDIA
       PFRSODS(JLON)=ZFRSOFS(JLON)+PFRSOPS(JLON)
@@ -2627,6 +2472,59 @@ IF(LMPHYS) THEN
     ENDIF
     IF (MOD(KSTEP,NRADFR) == 0.OR.MOD(KSTEP,NRADFR15) == 0) THEN
 
+! Appel de la routine d'aerosols
+
+      IF((NAER /= 0.OR.NAER15 /= 0).AND.(.NOT.LLAERO).AND.LRADAER15) THEN
+        CALL ABOR1('APLPAR: PB AEROSOLS!')
+      ENDIF
+
+      IF(LLAERO) THEN
+        DO JLON = KIDIA,KFDIA
+          ZAESEA(JLON) = PAESEA(JLON)
+          ZAELAN(JLON) = PAELAN(JLON)
+          ZAESOO(JLON) = PAESOO(JLON)
+          ZAEDES(JLON) = PAEDES(JLON)
+        ENDDO
+      ELSE
+        DO JLON = KIDIA,KFDIA
+          ZAESEA(JLON) = 0.0_JPRB
+          ZAELAN(JLON) = 0.0_JPRB
+          ZAESOO(JLON) = 0.0_JPRB
+          ZAEDES(JLON) = 0.0_JPRB
+        ENDDO
+      ENDIF
+      IF(LAEROSUL) THEN
+        DO JLON = KIDIA,KFDIA
+          ZAESUL(JLON) = PAESUL(JLON)
+        ENDDO
+      ELSE
+        DO JLON = KIDIA,KFDIA
+          ZAESUL(JLON) = 0.0_JPRB
+        ENDDO
+      ENDIF 
+      IF(LAEROVOL) THEN
+         DO JLON = KIDIA,KFDIA
+          ZAEVOL(JLON) = PAEVOL(JLON)
+        ENDDO
+      ELSE
+        DO JLON = KIDIA,KFDIA
+          ZAEVOL(JLON) = 0.0_JPRB
+        ENDDO
+      ENDIF 
+
+      IF(LRAYFM.AND.NAER /= 0.AND.(LLAERO.OR.(.NOT.LRADAER15))) THEN
+        CALL RADAER ( KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
+         & PAPRS , PAPRSF, PT    , PTS,&
+         & ZAESEA, ZAELAN, ZAESOO, ZAEDES,&
+         & ZAER                                 )  
+      ENDIF
+      IF(LRAYFM15.AND.NAER15 /= 0.AND.(LLAERO.OR.(.NOT.LRADAER15))) THEN
+        CALL RADAER15 ( KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
+         & PAPRS , PAPRSF, PT    , PTS,&
+         & ZAESEA, ZAELAN, ZAESOO, ZAEDES, ZAESUL, ZAEVOL,&
+         & ZAER                                 )  
+      ENDIF
+
 ! Appel de l'interface rayonnement
 
       IF (LRAYFM) THEN
@@ -2641,7 +2539,7 @@ IF(LMPHYS) THEN
 
       CALL ACRADIN &
        & ( KIDIA , KFDIA,&
-       & KLON  , KLEV,&
+       & KLON  , KGL1 , KGL2     , KTDIA , KLEV,&
        & IMODE , IFLUX, IRAD,&
        & ZALBD , ZALBP, PAPRS    , PAPRSF,&
        & ZCARDI, PNEB , ZQO3(1,1), ZAER,&
@@ -2651,7 +2549,8 @@ IF(LMPHYS) THEN
        & PFRTHC, PFRTH, PFRSOC   , PFRSO ,&
        & ZSFSWDIR     , ZSFSWDIF , ZFSDNN , ZFSDNV,&
        & ZCTRSO,ZCEMTR, ZTRSOD ,&
-       & ZPIZA_DST,ZCGA_DST,ZTAUREL_DST)
+       & ZPIZA_DST,ZCGA_DST,ZTAUREL_DST,&
+       & 'ACRADIN')
 
       IF(LMSE) THEN
         DO JSG=1,NSW
@@ -2662,11 +2561,11 @@ IF(LMPHYS) THEN
         ENDDO
       ENDIF
       IF (LRAYLU) THEN
-        CALL ACRALU ( KIDIA,KFDIA,KLON,NTRADI,KLEV,&
+        CALL ACRALU ( KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,&
          & PAPRS, PAPRSF, PDELP, PNEB,&
          & ZQV, ZQCO2, PQICE, PQLI, ZQO3, PT,&
-         & PALB,PMU0LU,&
-         & PFRSOLU, ZAER)  
+         & PALB, PGEMU, PGELAM, PMU0LU,&
+         & PFRSOLU, ZDAER, 'ACRALU' )  
         DO JLON=KIDIA,KFDIA
           PVRMOON(JLON)=PFRSOLU(JLON)
         ENDDO   
@@ -2736,7 +2635,7 @@ IF(LMPHYS) THEN
      & PFRSO,ZQV,PQSAT,PT,&
      & PD2,PLSM,PIVEG,PLAI,PNEIJ,PVEG,PRSMIN,&
      & ZCHROV,ZGWDCS,ZWFC,PWL,ZWWILT,PWP,PQSATS,&
-     & ZHQ,ZHTR,ZHU,PHV,ZWLMX)  
+     & ZHQ,ZHTR,ZHU,PHV,ZWLMX,'ACVEG  ' )  
   ENDIF
 
 !     ------------------------------------------------------------------
@@ -2758,15 +2657,15 @@ IF(LMPHYS) THEN
       CALL ACDIFUS ( KIDIA,KFDIA,KLON,NTDIFU,KLEV,KCSS,&
        & PAPHI, PAPHIF, PCP, PDELP, PFRSO, ZKTROV, ZKUROV, ZKNROV,&
        & ZQV, PRDELP, PT, PU, PV, ZXTROV, ZXUROV, ZXPTKEROV, PALPH,&
-       & PAPRS, PR, ZQL, ZQI, ZNEBDIFF, PTKE, ZLMU, PLNPR,&
+       & PAPRSF, PAPRS, PR, ZQL, ZQI, ZNEBDIFF, PTKE, ZLMU, PLNPR,&
        & PCD, PCDN, ZCDROV, ZCHROV, ZCEROV, PCPS, PCT,ZDQSTS,&
        & PEMIS, PFHPS, ZHQ, ZHTR, ZHU, PHV,&
        & PLSM, PIVEG, PNEIJ, PQS, PQSATS, PTP, PTS, PVEG,&
        & ZXDROV, ZXHROV, PWS, PWSI,&
-       & PDIFTQ, PDIFTS, PFCQVNG, PSTRTU, PSTRTV,&
+       & PDIFTQ, PDIFTS, PSTRTU, PSTRTV,&
        & PDIFTQL, PDIFTQI, PTENDPTKE, &
        & PFCHSP, PFCLL, PFCLN, PFCS, PFEVI, PFEVL, PFEVN, PFEVV,&
-       & PFTR, PLHS, PFRTH, PGZ0F, PGZ0HF)
+       & PFTR, PLHS, PFRTH, PGZ0F, PGZ0HF, 'ACDIFUS' )
 
     ELSE
 
@@ -2777,7 +2676,8 @@ IF(LMPHYS) THEN
           & PAPRS,PR,PTKE,ZLMU,PLNPR,&
           & PCD,PGZ0,&
           & ZKUROV,ZKTROV,ZXPTKEROV,&
-          & PTENDPTKE)
+          & PTENDPTKE,&
+          & 'ACPTKE')
       ENDIF
 
       CALL ACDIFV1 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
@@ -2787,9 +2687,10 @@ IF(LMPHYS) THEN
         & ZXURO,ZXQRO,ZXTRO,&
         & ZCFAQ,ZCFAS,ZCFATH,ZCFAU,&
         & ZCFBQ,ZCFBS,ZCFBTH,ZCFBU,ZCFBV,&
-        & ZDSE)
+        & ZDSE,&
+        & 'ACDIFV1')  
 
-      IF ( LMSE.AND.LCALLSFX ) THEN
+      IF ( LMSE ) THEN
 
         IF (LRAYFM) THEN
           ZCARDI=RCARDI
@@ -2866,7 +2767,7 @@ IF(LMPHYS) THEN
           ENDDO
         ENDDO 
 
-      ELSEIF (.NOT.LMSE) THEN
+      ELSE
 
         IF(NDIFFNEB == 1) THEN
           ZNEBDIFF(:,:)=ZNEBS(:,:)
@@ -2889,21 +2790,23 @@ IF(LMPHYS) THEN
           & PFCHSP,PFCLL,PFCLN,PFCS,PFEVI,PFEVL,PFEVN,&
           & PFEVV,PFTR,PLHS,&
           & PFRTH,&
-          & PGZ0F,PGZ0HF)
+          & PGZ0F,PGZ0HF,&
+          & 'ARP_GROUND_PARAM') 
 
         DO JLON=KIDIA,KFDIA
           PDIFTQ(JLON,KLEV)=ZDIFWQ(JLON)
           PDIFTS(JLON,KLEV)=ZDIFWS(JLON)
         ENDDO
             
-      ENDIF  !LMSE.AND.LCALLSFX
+      ENDIF  !LMSE  
 
       CALL ACDIFV2 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
         & PAPRS,ZCFAQ,ZCFAS,ZCFAU,ZCFBQ,ZCFBS,ZCFBU,ZCFBV,&
         & ZKTROV,ZKUROV,&
         & ZCOEFA,ZALPHA1,ZLVT,ZQICE,&
         & PFCS,ZFEV,ZFMDU,ZFMDV,ZTSN,ZXHROV,&
-        & PDIFTQ,PDIFTS,PSTRTU,PSTRTV,PDIFTQL,PDIFTQI)
+        & PDIFTQ,PDIFTS,PSTRTU,PSTRTV,PDIFTQL,PDIFTQI,&
+        & 'ACDIFV2')   
 
       IF ( LMSE ) THEN
         DO JLON=KIDIA,KFDIA
@@ -2936,13 +2839,6 @@ IF(LMPHYS) THEN
     ! SAVE THE INCREMENTAL PART DUE TO THE TURBULENT DIFFUSION PROCESSES
     ! ------------------------------------------------------------------
 
-!   setup of auxiliary variables for water vapour updating for RK condensation scheme
-
-    IF(LRKCDEV) THEN
-      ZDTURDIFF=1._JPRB
-      IF (LCVGQD) ZDTURDIFF=0._JPRB
-    ENDIF 
-    
 !cdir unroll=8
     DO JLEV = KTDIA,KLEV
       DO JLON = KIDIA,KFDIA
@@ -2975,22 +2871,8 @@ IF(LMPHYS) THEN
           ZQV(JLON,JLEV)=MAX(0.0_JPRB,ZQV0-ZDQC)
         ENDIF
         ZDQV=MAX(0.0_JPRB,ZQV0-ZDQC)-ZQX1
-	ZDQVDIFF(JLON,JLEV)=ZDQV
         ZFCQVNG(JLON,JLEV)=ZFCQVNG(JLON,JLEV-1)-ZDQV*ZPOID(JLON,JLEV)
         PFCQVNG(JLON,JLEV)=PFCQVNG(JLON,JLEV)+ZFCQVNG(JLON,JLEV)
-        IF(LRKCDEV.AND.KSTEP>0) THEN
-          ZDTRAD(JLON,JLEV)=ZIPOI(JLON,JLEV)/PCP(JLON,JLEV)* ( &
-            &  PFRSO(JLON,JLEV-1,1)-PFRSO(JLON,JLEV,1) &
-            & +PFRTH(JLON,JLEV-1,1)-PFRTH(JLON,JLEV,1) )
-          ZRKTTEND(JLON,JLEV)=(PRKTH(JLON,JLEV) &
-            & -ZT(JLON,JLEV)-ZDTRAD(JLON,JLEV))/TSPHY
-          ZRKQVTEND(JLON,JLEV)=(PRKTQV(JLON,JLEV) &
-            & -ZQV(JLON,JLEV)-ZDQVDIFF(JLON,JLEV)*ZDTURDIFF)/TSPHY
-       	  ZRKQCTEND(JLON,JLEV)=(PRKTQC(JLON,JLEV) &
-            & -ZQI(JLON,JLEV)-ZQL(JLON,JLEV))/TSPHY
-!rb : sign not according the minidoc. But Lisa has the same in her code
-!rb : i.e. tendency = old (gflsaved) value minus actual value.
-        ENDIF
       ENDDO
     ENDDO   
 
@@ -3045,7 +2927,7 @@ IF(LMPHYS) THEN
        & PSTRTU, PSTRTV,&
        & ZPCLS, PTCLS,PQCLS,&
        & PFCS,PFCLL,PFCLN,PLHS, PGZ0, &
-       & KCLPH,ZBLH,ZUGST,ZVGST)  
+       & KCLPH,ZBLH,ZUGST,ZVGST,'ACPBLHTM' )  
       PPBLH(:)=ZBLH(:)
       PCLPH(:)=ZBLH(:)
       IF (.NOT.LRAFTUR) THEN
@@ -3060,10 +2942,10 @@ IF(LMPHYS) THEN
       ENDDO
       CALL ACPBLH ( KIDIA,KFDIA,KLON,NTDIFU,KLEV,&
        & PAPHI, PAPHIF, PCP,&
-       & ZQV, PT, PU, PV,PAPRSF,&
+       & ZQV, PT, PU, PV,PAPRSF,PR,&
        & PSTRTU, PSTRTV,&
        & ZPREN, PTS, PQS,&
-       & PFCS,PFCLL,PFCLN,PLHS,ZRTI,PPBLH)  
+       & PFCS,PFCLL,PFCLN,PLHS,ZRTI,PPBLH,'ACPBLH' )  
     ENDIF
 
   ENDIF ! LVDIF
@@ -3089,7 +2971,7 @@ IF(LMPHYS) THEN
   IF(LMCC03)THEN
     CALL ACDNSHF(KIDIA, KFDIA, KLON, KTDIA, KLEV,&
      & PEMIS, PLSM, PNEIJ, ZQV, PQS, PTS, ZCHROV,  ZDQSTS,&
-     & PDERNSHF)  
+     & PDERNSHF, 'ACDNSHF')  
   ENDIF
 
 !*
@@ -3102,44 +2984,7 @@ IF(LMPHYS) THEN
      & PDELP, ZNBVNO, PRDELP, PU, PV,&
      & PRCORI,PGETRL, ZGWDCS,&
      & PVRLAN , PVRLDI,&
-     & PSTRDU, PSTRDV,ZTRAJGWD)  
-  ENDIF
- ! SAVE FOR TL/NL COEFS FROM VERT. DIFF AND GWD
-
-  IF (LTRAJPST .AND. (LVDIFSPNL.OR.LGWDSPNL)) THEN
-  
-  
-     IFIELDS=NG3DT95*KLEV+NG3PR95*(KLEV+1)+NG2DSF5 
-     IPCT = 0_JPIM ! <== IPCT is not used in WRPHTRAJTM
-     
-!  Shape of dummy arrays     
-!     ZDUM1 ==> (KLON,0:KLEV)
-!     ZDUM2 ==> (KLON,KLEV)
-!     ZDUM3 ==> (KLON)
-
-     ZDUM1(:,:) = 0.0_JPRB
-     ZDUM2(:,:) = 0.0_JPRB
-     ZDUM3(:)   = 0.0_JPRB
-     IF(.NOT.LVDIFSPNL) THEN
-       ZKTROV_SAVE(:,:)=0.0_JPRB
-       ZKUROV_SAVE(:,:)=0.0_JPRB
-       ZCDROV_SAVE(:)=0.0_JPRB
-       ZCHROV_SAVE(:)=0.0_JPRB
-     ENDIF
-     IF(.NOT. LGWDSPNL) THEN
-       ZTRAJGWD(:,:)=0.0_JPRB
-     ENDIF
-
-     CALL WRPHTRAJTM (KSTEP,KIDIA,KFDIA,KSTGLO,IPCT,IFIELDS,&
-                & ZDUM2,&
-                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
-                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
-                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
-                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
-                & ZDUM1,ZDUM1,ZDUM1,&
-                & ZKTROV_SAVE,ZKUROV_SAVE,ZDUM1,ZDUM1,&
-                & ZCDROV_SAVE,ZCHROV_SAVE,ZDUM3,ZDUM3,ZTRAJGWD,&
-                & ZDUM2,ZDUM2,ZDUM2,ZDUM2 )  
+     & PSTRDU, PSTRDV, 'ACDRAG ' )  
   ENDIF
 
 !     ------------------------------------------------------------------
@@ -3150,13 +2995,15 @@ IF(LMPHYS) THEN
     CALL ACPLUIE ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,&
      & PAPRS, PDELP,&
      & ZQV, PQW, PT,&
-     & PFPFPSL,PFPFPSN,PFCSQL,PFCSQN,PFPEVPSL,PFPEVPSN,PFPLSL,PFPLSN)
+     & PFPFPSL,PFPFPSN,PFCSQL,PFCSQN,PFPEVPSL,PFPEVPSN,PFPLSL,PFPLSN,&  
+     & 'ACPLUIE' )  
   ENDIF
   
   IF ( LSTRAS ) THEN
     CALL ACPLUIS ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,&
      & PAPRSF,PDELP,ZNEBS,ZQV,ZQLIS,PQW,PR,PT,&
-     & PFCSQL,PFCSQN,PFPLSL,PFPLSN,PFPEVPSL,PFPEVPSN,PFPFPSL,PFPFPSN)
+     & PFCSQL,PFCSQN,PFPLSL,PFPLSN,PFPEVPSL,PFPEVPSN,PFPFPSL,PFPFPSN,&
+     & 'ACPLUIS' )
   ENDIF
   
   IF ( LCONDWT.AND.LPROCLD ) THEN
@@ -3173,9 +3020,9 @@ IF(LMPHYS) THEN
 
     CALL ACCDEV ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,&
      & PAPRS,PAPRSF,PCP,PDELP,ZQV,ZQI,ZQL,ZQS,ZQR,PQW,PR,PT,ZNEBS,&
-     & ZRHCRI,ZICEFR1,ZQSATS,ZNEBCH,ZRHDFDA,ZRKTTEND,ZRKQVTEND,ZRKQCTEND,&
-     & PLSM,PNEIJ,PTS,&
-     & PFPFPSL,PFPFPSN,PFCSQL,PFCSQN,PFPEVPSL,PFPEVPSN,PFPLSL,PFPLSN) 
+     & ZRHCRI,ZICEFR1,ZQSATS,ZNEBCH,PLSM,PNEIJ,PTS,&
+     & PFPFPSL,PFPFPSN,PFCSQL,PFCSQN,PFPEVPSL,PFPEVPSN,PFPLSL,PFPLSN,&
+     & 'ACCDEV')
   ENDIF
 
   IF (L3MT) THEN
@@ -3200,12 +3047,6 @@ IF(LMPHYS) THEN
       ENDDO
     ENDDO
 
-!rb : Store values for next time-step: all cases
-    IF(LRKCDEV) THEN
-      PRKTH(JLON,JLEV)= ZT(JLON,JLEV)+ZDTRAD(JLON,JLEV)
-      PRKTQV(JLON,JLEV)=ZQV(JLON,JLEV)+ZDQVDIFF(JLON,JLEV)*ZDTURDIFF
-      PRKTQC(JLON,JLEV)= ZQI(JLON,JLEV)+ZQL(JLON,JLEV)
-    ENDIF
   ENDIF ! L3MT
 
 !     11.- PRECIPITATIONS SOUS-MAILLES.
@@ -3248,49 +3089,82 @@ IF(LMPHYS) THEN
 
     CALL ACTQSATS ( KIDIA,KFDIA,KLON,NTQSAT,KLEV,&
      & PAPRSF, PCP, ZQV, ZT,&
-     & ZGEOSLC, ZLH, ZLSCPE, ZQSAT, ZQW, ZRH, ZTW)
+     & ZGEOSLC, ZLH, ZLSCPE, ZQSAT, ZQW, ZRH, ZTW,&
+     & 'ACTQSATS' )
 
     CALL ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
      & PALPH, PAPHI, PAPHIF, PAPRS, PAPRSF, PCP,PR,&
      & PCVGQ, PDELP, PLNPR,&
      & ZQV, ZQI, ZQL, ZQSAT, ZQW,&
      & PRDELP, ZT, ZTW, PU, PV, PVORT0,&
-     & PDDAL, &
-     & PTS, ZTAUX, PRCORI,&
+     & PDDAL, PDDOM,&
+     & PQS, PTS, ZTAUX, PRCORI,&
      & PDIFCQ, PDIFCQL, PDIFCQI, PDIFCS,&
      & PFCCQL, PFCCQN, PSTRCU, PSTRCV, ZATSLC,&
      & INLAB, PUNEBH, ZDETFI, ZTU, ZQU, ZUU, ZVU,&
      & INND,PCAPE, &
-     & ZGEOSLC, PENTCH, PUDAL, PUDOM)
+     & ZGEOSLC, PENTCH, PUDAL, PUDOM, &
+     & 'ACCVUD' )
 
     ! Initialize temperature correction
     ZTCORR(:,:)=ZTU(:,:)-ZT(:,:)
     ! Initialize Environment horizontal velocity
     ZU(KIDIA:KFDIA,:)=PU(KIDIA:KFDIA,:)
     ZV(KIDIA:KFDIA,:)=PV(KIDIA:KFDIA,:)
+    !  ------------------------------------------- 
+    !  UPDATE VARIABLES BY UPDRAUGHT CONTRIBUTION
+    !  -------------------------------------------
+!cdir unroll=8
+    DO JLEV=KTDIA,KLEV
+      DO JLON=KIDIA,KFDIA
+        ZDQIT=ZIPOI(JLON,JLEV)*(0.0_JPRB & 
+          & -(PFCCQN(JLON,JLEV)-PFCCQN(JLON,JLEV-1)) )
+        ZQX0=ZQI(JLON,JLEV)
+        ZQX1=ZQX0-ZDQIT-ZIPOI(JLON,JLEV)* &
+          &  (PDIFCQI(JLON,JLEV)-PDIFCQI(JLON,JLEV-1)) 
+        ZQI(JLON,JLEV)=MAX(0.0_JPRB,ZQX1)  
+        ZDQI=MAX(0.0_JPRB,ZQX1)-ZQX1
+        ZFCQING(JLON,JLEV)=ZFCQING(JLON,JLEV-1)-ZDQI*ZPOID(JLON,JLEV)
+        PFCQING(JLON,JLEV)=PFCQING(JLON,JLEV)+ZFCQING(JLON,JLEV)
+
+        ZDQLT=ZIPOI(JLON,JLEV)*(0.0_JPRB &
+           & -(PFCCQL(JLON,JLEV)-PFCCQL(JLON,JLEV-1)) )
+        ZQX0=ZQL(JLON,JLEV)
+        ZQX1=ZQX0-ZDQLT-ZIPOI(JLON,JLEV)* &
+          &  (PDIFCQL(JLON,JLEV)-PDIFCQL(JLON,JLEV-1)) 
+        ZQL(JLON,JLEV)=MAX(0.0_JPRB,ZQX1)
+        ZDQL=MAX(0.0_JPRB,ZQX1)-ZQX1
+        ZFCQLNG(JLON,JLEV)=ZFCQLNG(JLON,JLEV-1)-ZDQL*ZPOID(JLON,JLEV)
+        PFCQLNG(JLON,JLEV)=PFCQLNG(JLON,JLEV)+ZFCQLNG(JLON,JLEV)
+        ZDQC=ZDQI+ZDQL
+
+        ZQX0=ZQV(JLON,JLEV)
+        ZQX1=ZQX0-ZIPOI(JLON,JLEV)*( &
+          &  (PDIFCQ(JLON,JLEV)-PDIFCQ(JLON,JLEV-1)) &  
+          & +(PFCCQN(JLON,JLEV)-PFCCQN(JLON,JLEV-1)) &
+          & +(PFCCQL(JLON,JLEV)-PFCCQL(JLON,JLEV-1)) )
+        ZQV0=ZQX1-ZIPOI(JLON,JLEV)*(0.0_JPRB &
+          & -ZFCQVNG(JLON,JLEV-1)-ZFCQING(JLON,JLEV-1) &
+          & -ZFCQLNG(JLON,JLEV-1))
+        ZQV(JLON,JLEV)=MAX(0.0_JPRB,ZQV0-ZDQC)
+        ZDQV=MAX(0.0_JPRB,ZQV0-ZDQC)-ZQX1
+        ZFCQVNG(JLON,JLEV)=ZFCQVNG(JLON,JLEV-1)-ZDQV*ZPOID(JLON,JLEV)
+        PFCQVNG(JLON,JLEV)=PFCQVNG(JLON,JLEV)+ZFCQVNG(JLON,JLEV)
+
+        ZT(JLON,JLEV)=ZT(JLON,JLEV)-(ZIPOI(JLON,JLEV)* &
+          &  (PDIFCS(JLON,JLEV)-PDIFCS(JLON,JLEV-1)) &
+          &  +ZLHS(JLON,JLEV)*ZDQIT+ZLHV(JLON,JLEV)*ZDQLT)/PCP(JLON,JLEV)
+       ENDDO
+    ENDDO
 
     CALL ACUPU(KIDIA,KFDIA,KLON,KTDIA,KLEV,&
-               & PUDAL,PUNEBH,ZDETFI,&
-               & ZPOID,ZIPOI,ZLHV,ZLHS,PCP,&
-               & PDIFCQ,PDIFCQI,PDIFCQL,PDIFCS,&
-               & PFCCQL,PFCCQN,PFCSQL,PFCSQN,&
+                & PUDAL,PUNEBH,ZDETFI,&
+                & PFCCQL,PFCCQN,PFCSQL,PFCSQN,&
 ! output  1d .
                & ZSIGP, ZSIGPC,&
 !input/output  2d .
-               & ZNEBS,ZQI,ZQL,ZQV,ZT,&
-               & PFCQVNG,PFCQING,PFCQLNG)
-
-!rb store "-B" state: no protection of Ncv
-    IF(LRKCDEV.AND.(.NOT.LNEBCV)) THEN
-      DO JLEV=KTDIA,KLEV
-        DO JLON=KIDIA,KFDIA
-	  PRKTH(JLON,JLEV)=PRKTH(JLON,JLEV)-ZT(JLON,JLEV)
-	  PRKTQV(JLON,JLEV)=PRKTQV(JLON,JLEV)-ZQV(JLON,JLEV)
-	  PRKTQC(JLON,JLEV)=PRKTQC(JLON,JLEV)-ZQI(JLON,JLEV)&
-         &-ZQL(JLON,JLEV)
-        ENDDO
-      ENDDO
-    ENDIF
+               & ZNEBS, &
+               & 'ACUPU')
 
   ENDIF !LCVPRO
 
@@ -3324,7 +3198,8 @@ IF(LMPHYS) THEN
 
     CALL ACTQSATS ( KIDIA,KFDIA,KLON,NTQSAT,KLEV,&
      & PAPRSF, PCP, ZQV, ZT,&
-     & ZGEOSLC, ZLH, ZLSCPE, ZQSAT, ZQW, ZRH, ZTW)
+     & ZGEOSLC, ZLH, ZLSCPE, ZQSAT, ZQW, ZRH, ZTW,&
+     & 'ACTQSATS' )
 
     DO JLEV=KTDIA,KLEV
       DO JLON=KIDIA,KFDIA
@@ -3341,23 +3216,93 @@ IF(LMPHYS) THEN
      & ZFCQL, ZFCQI,& 
      & ZFALLR, ZFALLS,& 
      & PFPFPSL,PFPFPSN, PFPEVPSL, PFPEVPSN, PFPLSL, PFPLSN,&
-     & ZMELNET)
+     & ZMELNET,&
+     & 'APLMPHYS') 
      
+  ! ---------------------------------------------- 
+  !  UPDATE VARIABLES BY MICROPHYSICS CONTRIBUTION
+  ! ----------------------------------------------
+
+!cdir unroll=8
+    DO JLEV=KTDIA,KLEV
+      DO JLON=KIDIA,KFDIA
+        ZQX1=ZQR(JLON,JLEV)-ZIPOI(JLON,JLEV)*(0.0_JPRB &
+          & -(PFPFPSL(JLON,JLEV) - PFPFPSL(JLON,JLEV-1)) &
+          & +(PFPLSL(JLON,JLEV) - PFPLSL(JLON,JLEV-1)) &
+          & +(PFPEVPSL(JLON,JLEV)-PFPEVPSL(JLON,JLEV-1)) ) 
+        ZQR(JLON,JLEV)=MAX(0.0_JPRB,ZQX1)  
+        ZDQR=MAX(0.0_JPRB,ZQX1)-ZQX1
+        ZFCQRNG(JLON,JLEV)=ZFCQRNG(JLON,JLEV-1)-ZDQR*ZPOID(JLON,JLEV)
+        PFCQRNG(JLON,JLEV)=PFCQRNG(JLON,JLEV)+ZFCQRNG(JLON,JLEV)
+        ZQX1=ZQS(JLON,JLEV)-ZIPOI(JLON,JLEV)*(0.0_JPRB  &
+          & -(PFPFPSN(JLON,JLEV) - PFPFPSN(JLON,JLEV-1)) &
+          & +(PFPLSN(JLON,JLEV) - PFPLSN(JLON,JLEV-1)) &
+          & +(PFPEVPSN(JLON,JLEV)-PFPEVPSN(JLON,JLEV-1)) )
+        ZQS(JLON,JLEV)=MAX(0.0_JPRB,ZQX1)
+        ZDQS=MAX(0.0_JPRB,ZQX1)-ZQX1
+        ZFCQSNG(JLON,JLEV)=ZFCQSNG(JLON,JLEV-1)-ZDQS*ZPOID(JLON,JLEV)
+        PFCQSNG(JLON,JLEV)=PFCQSNG(JLON,JLEV)+ZFCQSNG(JLON,JLEV)
+        ZDQC=ZDQR+ZDQS
+
+        ZDFCQL=ZFCQL(JLON,JLEV)-ZFCQL(JLON,JLEV-1)  &
+          & - PFCSQL(JLON,JLEV)+PFCSQL(JLON,JLEV-1) &
+          & - PFCCQL(JLON,JLEV)+PFCCQL(JLON,JLEV-1) 
+        ZFCQLDM(JLON,JLEV)=ZFCQLDM(JLON,JLEV-1)+ZDFCQL
+        ZDFCQI=ZFCQI(JLON,JLEV)-ZFCQI(JLON,JLEV-1)  &
+          & - PFCSQN(JLON,JLEV)+PFCSQN(JLON,JLEV-1) & 
+          & - PFCCQN(JLON,JLEV)+PFCCQN(JLON,JLEV-1)
+        ZFCQIDM(JLON,JLEV)=ZFCQIDM(JLON,JLEV-1)+ZDFCQI
+        ZQX1=ZQV(JLON,JLEV)-ZIPOI(JLON,JLEV)*(0.0_JPRB  &
+          & -(PFPEVPSL(JLON,JLEV)-PFPEVPSL(JLON,JLEV-1)) &
+          & -(PFPEVPSN(JLON,JLEV)-PFPEVPSN(JLON,JLEV-1)) & 
+          & +(ZDFCQL+ZDFCQI) ) 
+        ZQV0=ZQX1-ZIPOI(JLON,JLEV)*(0.0_JPRB &
+          & -ZFCQVNG(JLON,JLEV-1)-ZFCQRNG(JLON,JLEV-1) &
+          & -ZFCQSNG(JLON,JLEV-1))
+        ZQV(JLON,JLEV)=MAX(0.0_JPRB,ZQV0-ZDQC)  
+        ZDQV=MAX(0.0_JPRB,ZQV0-ZDQC)-ZQX1
+        ZFCQVNG(JLON,JLEV)=ZFCQVNG(JLON,JLEV-1)-ZDQV*ZPOID(JLON,JLEV)
+        PFCQVNG(JLON,JLEV)= PFCQVNG(JLON,JLEV)+ZFCQVNG(JLON,JLEV)
+
+        ZQL(JLON,JLEV)=ZQL(JLON,JLEV)-ZIPOI(JLON,JLEV)*( &
+          & (PFPFPSL(JLON,JLEV)-PFPFPSL(JLON,JLEV-1)) &
+          & -ZDFCQL )
+        ZQI(JLON,JLEV)=ZQI(JLON,JLEV)-ZIPOI(JLON,JLEV)*( &
+          & (PFPFPSN(JLON,JLEV)-PFPFPSN(JLON,JLEV-1)) &
+          & -ZDFCQI )
+
+        ZT(JLON,JLEV)=ZT(JLON,JLEV)-ZIPOI(JLON,JLEV)/PCP(JLON,JLEV) &
+         & *(0.0_JPRB-ZLHV(JLON,JLEV)*ZDFCQL-ZLHS(JLON,JLEV)*ZDFCQI)
+
+      ENDDO
+    ENDDO
+
+    !   STRATIFORM CORRECTION OF THE TOTAL CONDENSATION FLUX
+    !   ------------------------------------
+
+    DO JLEV=KTDIA,KLEV
+      DO JLON=KIDIA,KFDIA
+        PFCSQL(JLON,JLEV)=PFCSQL(JLON,JLEV)+ZFCQLDM(JLON,JLEV)
+        PFCSQN(JLON,JLEV)=PFCSQN(JLON,JLEV)+ZFCQIDM(JLON,JLEV)
+      ENDDO
+    ENDDO
+
     !  ------------------------------------------------------------
-    !   UPDATE AFTER MICROPHYSICS - 3MT
+    !   COMPUTE THE TEMPERATURE HEAT FLUX FOR DOWNDRAUGHT CLOSURE
+    !   AND OTHER 3MT SPECIFIC STUFF
     !  ------------------------------------------------------------
 
    CALL ACUPM( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
               & PCP, ZLHS, ZLHV,&
-              & PEVEL0, ZIPOI, ZPOID, PUDAL, PUDOM, &
-              & PFPEVPSL,PFPEVPSN,PFPFPSL,PFPFPSN,PFPLSL,PFPLSN,&
-              & ZFCQL,ZFCQI,PFCCQL,PFCCQN,&
+              & PEVEL0, ZIPOI, ZPOID, &
+              & ZQU,ZTU, ZUU, ZVU, PUDAL, PUDOM,&
+              & PFPEVPSL,PFPEVPSN,&
 ! output 2D
               & ZOME, ZFHP,&
 ! input/output  2d .
-              & ZQV,ZQL,ZQI,ZQR,ZQS,ZT,&
-              & PFCSQL,PFCSQN,&
-              & PFCQVNG,PFCQRNG,PFCQSNG)
+              & ZQV,ZQW,ZT,ZTW, ZU, ZV,&
+              & 'ACUPM')
+
 
   IF (LCDDPRO) THEN
   !  -------------------------
@@ -3373,18 +3318,20 @@ IF(LMPHYS) THEN
 
     CALL ACTQSATS ( KIDIA,KFDIA,KLON,NTQSAT,KLEV,&
      & PAPRSF, PCP, ZQV, ZT,&
-     & ZGEOSLC, ZLH, ZLSCPE, ZQSAT, ZQW, ZRH, ZTW)
+     & ZGEOSLC, ZLH, ZLSCPE, ZQSAT, ZQW, ZRH, ZTW,&
+     & 'ACTQSATS' )
     
     CALL ACMODO(KIDIA,KFDIA,KLON,KTDIA,KLEV,&
-     & PALPH,PAPHIF,PAPRS,PAPRSF,PCP,&
+     & PALPH,PAPHI,PAPHIF,PAPRS,PAPRSF,PCP,&
      & PDELP,PLNPR,ZQV,ZQI,ZQL,ZQW,&
-     & PR,PRDELP,ZSIGP,ZT,ZTW,ZU,ZV,PEVEL0,ZOME,&
+     & PR,PRDELP,ZSIGP,ZT,PTS,ZTW,ZU,ZV,PEVEL0,ZOME,&
      & ZATSLC,ZGEOSLC,ZFHP,&
      & PFPLSL,PFPLSN,&
      & ZDIFCQD,ZDIFCQLD,ZDIFCQID,ZDIFCSD,&
      & PFPEVPCL,PFPEVPCN,&
      & ZSTRCUD,ZSTRCVD,&
-     & PDDAL,PDDOM)
+     & PDDAL,PDDOM,&
+     & 'ACMODO')
 
   !  ---------------------------------------------
   !  UPDATE VARIABLES  BY DOWNDRAUGHT CONTRIBUTION
@@ -3403,32 +3350,53 @@ IF(LMPHYS) THEN
         PDIFCQI(JLON,JLEV)=PDIFCQI(JLON,JLEV)+ZDIFCQID(JLON,JLEV)
         PSTRCU(JLON,JLEV)=PSTRCU(JLON,JLEV)+ZSTRCUD(JLON,JLEV)
         PSTRCV(JLON,JLEV)=PSTRCV(JLON,JLEV)+ZSTRCVD(JLON,JLEV)
+        PFPLSL(JLON,JLEV)=PFPLSL(JLON,JLEV)-PFPEVPCL(JLON,JLEV)
+        PFPLSN(JLON,JLEV)=PFPLSN(JLON,JLEV)-PFPEVPCN(JLON,JLEV)
       ENDDO
     ENDDO  
-
     CALL ACUPD(KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! input  2d .
      & PAPRSF,PCP,ZLHS,ZLHV,PR,&
      & ZIPOI,ZPOID,&
      & ZFALLR,ZFALLS,&
-     & PFPEVPCL,PFPEVPCN,ZFHP,&   
-     & ZDIFCSD,ZDIFCQD,ZDIFCQLD,ZDIFCQID,&
+     & ZQU,ZTU,PUDAL,&   
 ! input/output  2d .
-     & ZQV,ZQL,ZQI,ZQR,ZQS,ZT,&
-     & PFCQVNG,PFCQING,PFCQLNG,PFCQRNG,PFCQSNG,&
-     & PFPLSL,PFPLSN)
+     & ZQV,ZT,&
+     & PFPLSL,PFPLSN,PFPEVPCL,PFPEVPCN,&
+! lock arguments .
+     & 'ACUPD')
 
-!rb  store "+C": case with no protection of Ncv
-    IF((LRKCDEV).AND.(.NOT.LNEBCV)) THEN
-      DO JLEV=KTDIA,KLEV
-        DO JLON=KIDIA,KFDIA
-       	  PRKTH(JLON,JLEV)=PRKTH(JLON,JLEV)+ZT(JLON,JLEV)
-          PRKTQV(JLON,JLEV)=PRKTQV(JLON,JLEV)+ZQV(JLON,JLEV)
-          PRKTQC(JLON,JLEV)=PRKTQC(JLON,JLEV) &
-	    &+ZQI(JLON,JLEV)+ZQL(JLON,JLEV)
-        ENDDO
+!cdir unroll=8
+    DO JLEV=KTDIA,KLEV
+      DO JLON=KIDIA,KFDIA
+
+
+    !   UPDATE NEGATIVE VALUES CORRECTION FLUXES     
+    !   ----------------------------------------
+        ZQX1=ZQI(JLON,JLEV)-ZIPOI(JLON,JLEV)* &
+          & (ZDIFCQID(JLON,JLEV)-ZDIFCQID(JLON,JLEV-1)) 
+        ZDQI=MAX(0.0_JPRB,ZQX1)-ZQX1
+        ZFCQING(JLON,JLEV)=ZFCQING(JLON,JLEV-1)-ZDQI*ZPOID(JLON,JLEV)
+        PFCQING(JLON,JLEV)=PFCQING(JLON,JLEV)+ZFCQING(JLON,JLEV)
+        ZQX1=ZQL(JLON,JLEV)-ZIPOI(JLON,JLEV)* &
+          & (ZDIFCQLD(JLON,JLEV)-ZDIFCQLD(JLON,JLEV-1))
+        ZDQL=MAX(0.0_JPRB,ZQX1)-ZQX1
+        ZFCQLNG(JLON,JLEV)=ZFCQLNG(JLON,JLEV-1)-ZDQL*ZPOID(JLON,JLEV)
+        PFCQLNG(JLON,JLEV)=PFCQLNG(JLON,JLEV)+ZFCQLNG(JLON,JLEV)
+        ZDQC=ZDQI+ZDQL
+
+        ZQX0=ZQV(JLON,JLEV)
+        ZQX1=ZQV(JLON,JLEV)-ZIPOI(JLON,JLEV)* (&
+          &  (ZDIFCQD(JLON,JLEV)-ZDIFCQD(JLON,JLEV-1)) &
+          & -(PFPEVPCL(JLON,JLEV)-PFPEVPCL(JLON,JLEV-1)) &
+          & -(PFPEVPCN(JLON,JLEV)-PFPEVPCN(JLON,JLEV-1)) )
+        ZQV0=ZQX1-ZIPOI(JLON,JLEV)*(0.0_JPRB-ZFCQVNG(JLON,JLEV-1) &
+          & -ZFCQLNG(JLON,JLEV-1)-ZFCQING(JLON,JLEV-1) )
+        ZDQV=MAX(0.0_JPRB,ZQV0-ZDQC)-ZQX1
+        ZFCQVNG(JLON,JLEV)=ZFCQVNG(JLON,JLEV-1)-ZDQV*ZPOID(JLON,JLEV)
+        PFCQVNG(JLON,JLEV)=PFCQVNG(JLON,JLEV)+ZFCQVNG(JLON,JLEV)
       ENDDO
-    ENDIF
+    ENDDO
 
   !  PARTITION CONVECTIVE/STRATIFORM PRECIPITATION
   ! ---------------------------------------------
@@ -3460,10 +3428,10 @@ IF(LMPHYS) THEN
     CALL ACCVIMP ( KIDIA,KFDIA,KLON,NTCVIM,KLEV,&
      & PALPH, PAPHI, PAPHIF, PAPRS, PAPRSF, PCP, PCVGQ, PDELP,&
      & PLNPR, ZQV, PQSAT, PQW, PR, PRDELP, PT, PTW, PU, PV, PVORT0,&
-     & PTS, ZTAUX, PRCORI,&
+     & PQS, PTS, ZTAUX, PRCORI,&
      & PDIFCQ, PDIFCS, PFCCQL, PFCCQN, PFPLCL, PFPLCN, PFPFPCL, PFPFPCN,&
      & PFPEVPCL, PFPEVPCN, PSTRCU, PSTRCV, ZFPCOR, INLAB, PCAPE, INND,&
-     & PDIFTQ, PDIFTS, ZGEOSLC)  
+     & PDIFTQ, PDIFTS, ZGEOSLC, 'ACCVIMP' )  
 
     IF (LSTRAPRO) THEN
       DO JLEV = KTDIA-1, KLEV
@@ -3478,10 +3446,11 @@ IF(LMPHYS) THEN
     CALL ACCVIMP_V3 (KIDIA,KFDIA,KLON,NTCVIM,KLEV,&
      & PALPH, PAPHI, PAPHIF, PAPRS, PAPRSF, PCP, PCVGQ, PDELP,&
      & PLNPR, ZQV, PQW, PR, PRDELP, PT, PTW, PU, PV,&
-     & PTS, PPBLH,&
+     & PQS, PTS, PPBLH,&
      & PDIFCQ, PDIFCS, PFCCQL, PFCCQN, PFPLCL, PFPLCN, PFPFPCL, PFPFPCN,&
      & PFPEVPCL, PFPEVPCN, PSTRCU, PSTRCV, INLAB, INND,&
-     & PDIFTQ, PDIFTS)
+     & PDIFTQ, PDIFTS,&
+     & 'ACCVIMP' )  
 
   ENDIF
 
@@ -3500,13 +3469,13 @@ IF(LMPHYS) THEN
     CALL ACNEBC ( KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
      & PFPLCL,PFPLCN,INLAB,&
      & INND,&
-     & PTCCH,PSCCH,PBCCH)
+     & PTCCH,PSCCH,PBCCH,'ACNEBC ')
   ENDIF
   IF ( LGWDC ) THEN
     CALL ACDRAC ( KIDIA,KFDIA,KLON,NTDRAG,KLEV,&
      & PAPRS, ZNBVNO, PRDELP, PU, PV,&
      & PFPLCL, PFPLCN, PSCCH, PBCCH,&
-     & PSTRCU, PSTRCV)
+     & PSTRCU, PSTRCV, 'ACDRAC ' )
   ENDIF
 
 !*
@@ -3572,14 +3541,14 @@ IF(LMPHYS) THEN
 
   IF ( LSFHYD ) THEN
     IF ( LSOLV ) THEN
-      CALL ACDROV ( KIDIA,KFDIA,KLON,KLEV,KCSS,&
+      CALL ACDROV ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KCSS,&
        & PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO, PFRTH,&
        & PC1, PC2, ZC3, ZCN, PCT, PD2, PFEVV, PFTR, PLAI, PNEIJ,&
        & PVEG, ZWFC, ZWPMX, PWL, ZWLMX, ZWSEQ, ZWSMX,&
        & PFCHSP, PFCLL, PFCLN, PFCS, PFEVI, PFEVL, PFEVN, PLSM, PSNS,&
        & PTP, PTS, PWP, PWPI, PWS, PWSI,&
        & PFGEL, PFGELS,&
-       & PFLWSP, PFONTE, PRUISP, PRUISL, PRUISS)  
+       & PFLWSP, PFONTE, PRUISP, PRUISL, PRUISS,'ACDROV ' )  
     ENDIF
   ENDIF
 
@@ -3594,7 +3563,7 @@ IF(LMPHYS) THEN
     CALL ACDRME ( KIDIA,KFDIA,KLON,NTDRME,KLEV,&
      & PCP,PDELP,PT,ZQV,PU,PV,&
      & PFRMH,PFRMQ,PSTRMU,PSTRMV,&
-     & RMESOT,RMESOQ,RMESOU,STTEM)
+     & RMESOT,RMESOQ,RMESOU,STTEM,'ACDRME ')
   ENDIF
 
 !*
@@ -3604,7 +3573,7 @@ IF(LMPHYS) THEN
   IF ( LOZONE ) THEN
     CALL ACOZONE ( KIDIA,KFDIA,KLON,NTOZON,KLEV,KVCLIS,&
      & PAPRS,PAPRSF,PDELP,PKOZO,ZQO3(1,1),PT,PMU0,&
-     & PFCHOZ)  
+     & PFCHOZ,'ACOZONE')  
 
 !           DIFFUSION TURBULENTE/DEPOT SEC DE L'OZONE
 
@@ -3612,7 +3581,7 @@ IF(LMPHYS) THEN
      & PAPRSF,PDELP,PFPLCL,PFPLSL,PFRSO,&
      & ZKTROV,ZQO3(1,1),PRDELP,PT,ZXTROV,&
      & PNEIJ,PGEMU,PIVEG,&
-     & PFCHOZ)  
+     & PFCHOZ,'ACDIFOZ')  
   ENDIF
 !*
 !     ------------------------------------------------------------------
@@ -3632,13 +3601,6 @@ IF(LMPHYS) THEN
     ENDDO
   ENDIF !LPHSPSH
 
-  IF ( LMTS ) THEN
-! Store radiative cloudiness in GFL structure for ISP
-    PQICE1(:,:) = PQICE(:,:)
-    PQLI1 (:,:) = PQLI (:,:)
-    PCLF1 (:,:) = PNEB (:,:)    
-  ENDIF  
-
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -3647,6 +3609,5 @@ ENDIF
 DEALLOCATE(ZSVM )
 DEALLOCATE(ZSFSV)
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APLPAR',1,ZHOOK_HANDLE)
 END SUBROUTINE APLPAR

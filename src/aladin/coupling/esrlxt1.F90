@@ -49,7 +49,6 @@ SUBROUTINE ESRLXT1(KGALEF,PALFA,PGM,PGT3GMV,PGT3GMVS,PGT3GFL,PGT1GMV, &
 !        C. Moussy    : New GMV, GMVS, GFL structure
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y. Seity     : 26-Sept-2006 OMP from NEC
-!        K. Yessad (Aug 2009): cleaning
 !---------------------------------------------------------------------- 
  
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
@@ -65,23 +64,19 @@ USE YEMDYN   , ONLY : NDIMCPL
 USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV
  
 USE YOMGMV   , ONLY : YT0
-
-!---------------------------------------------------------------------- 
  
 IMPLICIT NONE 
+ 
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGALEF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALFA(NEDLST,KGALEF) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NEDLST)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGT3GMV(NEDLST,NFLEVG,YT0%NDIM)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGT3GMVS(NEDLST,YT0%NDIMS)
+REAL(KIND=JPRB)                  :: PGM(NEDLST) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PGT3GMV(NEDLST,NFLEVG,YT0%NDIM) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PGT3GMVS(NEDLST,YT0%NDIMS) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGT3GFL(NEDLST,NFLEVG,NDIMCPL) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGT1GMV(NEDLST,NFLEVG,YT0%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGT1GMVS(NEDLST,YT0%NDIMS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGT1GFL(NEDLST,NFLEVG,NDIMCPL) 
-
-!---------------------------------------------------------------------- 
-
 REAL(KIND=JPRB) :: ZUSIC(NEDLST,NFLEVG) 
 REAL(KIND=JPRB) :: ZVSIC(NEDLST,NFLEVG) 
 REAL(KIND=JPRB) :: ZTSIC(NEDLST,NFLEVG) 
@@ -95,18 +90,13 @@ INTEGER(KIND=JPIM) :: IALFP, IALFQ,  IALFT, &
 REAL(KIND=JPRB) :: ZDT 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!---------------------------------------------------------------------- 
-
 #include "eseimpls.intfb.h"
-
-!---------------------------------------------------------------------- 
-IF (LHOOK) CALL DR_HOOK('ESRLXT1',0,ZHOOK_HANDLE)
-!---------------------------------------------------------------------- 
  
 !*     MISCELANEOUS INITIALIZATION 
  
 !     POINTERS IN ALPHA FUNCTIONS ARRAYS 
  
+IF (LHOOK) CALL DR_HOOK('ESRLXT1',0,ZHOOK_HANDLE)
 IALFU = MIN(NFALFA(1),KGALEF) 
 IALFT = MIN(NFALFA(2),KGALEF) 
 IALFQ = MIN(NFALFA(3),KGALEF) 
@@ -129,8 +119,9 @@ IF(NCONF/100 /= 7.AND.(NCURRENT_ITER == 0.OR.LPC_FULL)) THEN
  
   ZDT=TDT 
  
-  CALL ESEIMPLS(NEDLST,1,NEDLST,ZDT,PGM, &
-   & PGT3GMV(1,1,YT0%MSPD),PGT3GMV(1,1,YT0%MSVD), &
+  CALL ESEIMPLS(NEDLST,1,NEDLST,ZDT,PGM,PGT3GMV(1,1,YT0%MU), &
+   & PGT3GMV(1,1,YT0%MV),PGT3GMV(1,1,YT0%MT),PGT3GMV(1,1,YT0%MSPD), &
+   & PGT3GMV(1,1,YT0%MSVD),PGT3GMV(1,1,YT0%MUL),PGT3GMV(1,1,YT0%MVL), &
    & PGT3GMV(1,1,YT0%MTL),PGT3GMV(1,1,YT0%MSPDL),PGT3GMVS(1,YT0%MSPL), &
    & PGT3GMV(1,1,YT0%MDIV),PGT3GMV(1,1,YT0%MTM), &
    & PGT3GMV(1,1,YT0%MSPDM),PGT3GMVS(1,YT0%MSPM), &
@@ -236,7 +227,5 @@ DO JFLD=1,NDIMCPL
   ENDDO
 ENDDO
 !$OMP end parallel
-
-!---------------------------------------------------------------------- 
 IF (LHOOK) CALL DR_HOOK('ESRLXT1',1,ZHOOK_HANDLE)
 END SUBROUTINE ESRLXT1 

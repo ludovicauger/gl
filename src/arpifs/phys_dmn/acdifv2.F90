@@ -12,7 +12,9 @@ SUBROUTINE ACDIFV2 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & PTSN,PXHROV,&
  ! - OUTPUT 2D .
  & PDIFTQ,PDIFTS,PSTRTU,PSTRTV,&
- & PDIFTQL,PDIFTQI)
+ & PDIFTQL,PDIFTQI,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACDIFV2 * - DIFFUSION VERTICALE TURBULENTE.
 
@@ -126,7 +128,7 @@ SUBROUTINE ACDIFV2 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        2007-05, Bug correction on antifibrillation - F. Bouyssel
 !        2008-02, Projection sur Ql & Qi si L3MT - R. Brozkova
 !        2008-10, Suppression correction humidite negative - F. Bouyssel
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -143,7 +145,6 @@ USE YOMCST   , ONLY :         &
  & RDT 
 USE YOMARPHY  ,ONLY : LMSE
 
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -174,6 +175,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOEFA(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLVT(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQICE(KLON,0:KLEV)
 
+
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFTQ(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFTS(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRTU(KLON,0:KLEV) 
@@ -182,8 +184,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRTV(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFTQL(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFTQI(KLON,0:KLEV)
 
-!-----------------------------------------------------------------------
 
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB) :: ZKQRV(KLON,0:KLEV)&
  & ,ZKSRV(KLON,0:KLEV),ZN1(KLON,KLEV),ZN2(KLON,KLEV)
 
@@ -193,14 +195,16 @@ REAL(KIND=JPRB) :: ZCPVMD,ZEXNER
 REAL(KIND=JPRB) :: ZDIFTS,ZDIFTQ,ZDIFTQC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
 
+!     FUNCTIONS THERMODYNAMIQUES DE BASE
 #include "fcttrm.h"
 #include "fctdoi.h"
 
-!-----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACDIFV2',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACDIFV2') CALL ABOR1('BAD NUMBER OF ARGUMENTS : ACDIFV2 !')
 
 !*
 !     ------------------------------------------------------------------
@@ -395,6 +399,5 @@ ELSE
 
 ENDIF
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDIFV2',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDIFV2

@@ -1,5 +1,7 @@
 SUBROUTINE SUHERT(KLX,KVX,KVXS,PD,PEI,PES,PA,PB,PG)
 
+#ifdef DOC
+
 !**** *SUHERT*   - Decomposition of a set of tridiagonal matrices.
 
 !     Purpose.    Decomposition of a set of tridiagonal matrices into
@@ -68,7 +70,9 @@ SUBROUTINE SUHERT(KLX,KVX,KVXS,PD,PEI,PES,PA,PB,PG)
 
 !     Modifications.
 !     --------------
+
 !     ------------------------------------------------------------------
+#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -92,8 +96,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PG(KVXS,KLX)
 INTEGER(KIND=JPIM) :: IL, JL, JV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUHERT',0,ZHOOK_HANDLE)
+
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PA,PB,PG.

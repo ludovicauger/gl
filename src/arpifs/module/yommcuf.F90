@@ -26,9 +26,9 @@ SAVE
 
 !------------------------------------------------------------------
 
-REAL(KIND=JPRB), ALLOCATABLE :: RMCUFSP(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: RMCUFFP(:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: RMCUFGP(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: RMCUFSP(:,:)       ,RMCUFFP(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: RMCUFGP1(:),RMCUFGP2(:),RMCUFGP3(:)  , &
+                              & RMCUFGP4(:),RMCUFGP5(:)
 REAL(KIND=JPRB)              :: RMCUFA(0:JPMFOR,1:JPMFNR)  , &
                               & RMCUFB(1:JPMFOR,1:JPMFNR)  , &
                               & RMCUFI(1:JPMFNR)

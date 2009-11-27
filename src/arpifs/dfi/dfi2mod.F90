@@ -72,19 +72,26 @@ USE YOEPHY   , ONLY : LEPHYS
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTDFI
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTEP
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTDFIA
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTEPA
-LOGICAL           ,INTENT(IN)    :: LDIFH
-
-!     ------------------------------------------------------------------
-
+INTEGER(KIND=JPIM)               :: KSTDFI ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PSTEP ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KSTDFIA ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PSTEPA ! UNDETERMINED INTENT
+LOGICAL                          :: LDIFH ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM) :: IDEC, IDFI, ININDAT, INSSSSS, ISTAR2, ISTOP, ISTOP2, IFILE
 
 LOGICAL :: LLDIAB, LLEPHYS, LLINOR, LLMPHYS, LLSPOR
 
 REAL(KIND=JPRB) :: ZTSTEP
+
+
+#include "copsp.intfb.h"
+#include "corsp.intfb.h"
+#include "dfi3.intfb.h"
+#include "difsp.intfb.h"
+#include "eintfac.intfb.h"
+#include "reast.intfb.h"
+#include "zeroacu.intfb.h"
+#include "sugridf.intfb.h"
 
 REAL(KIND=JPRB) :: ZDSPA3(NFLSUR,NSPEC2,NS3D),ZDSPD2D(NSPEC2,NFD2D)
 REAL(KIND=JPRB) :: ZDSPA1(NFLEVL,2)
@@ -96,24 +103,9 @@ REAL(KIND=JPRB) :: ZCSPA3(NFLSUR,NSPEC2,NS3D),ZCSPD2D(NSPEC2,NFD2D)
 REAL(KIND=JPRB) :: ZCSPA1(NFLEVL,2),ZUVAVG(NFLEVL,2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
-#include "copsp.intfb.h"
-#include "corsp.intfb.h"
-#include "dfi3.intfb.h"
-#include "difsp.intfb.h"
-#include "eintfac.intfb.h"
-#include "reast.intfb.h"
-#include "zeroacu.intfb.h"
-#include "sugridf.intfb.h" 
-
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('DFI2MOD',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
 !*       0.    Initialize local variables and arrays
 !              -------------------------------------
-
+IF (LHOOK) CALL DR_HOOK('DFI2MOD',0,ZHOOK_HANDLE)
 CALL ZEROACU(ZDSPA3,ZDSPD2D,ZDSPA1)
 IF (LELAM)  CALL EINTFAC(ZUVAVG,1)
 CALL COPSP(ZCSPA3,ZCSPD2D,ZCSPA1,SPA3,SPD2D,ZUVAVG)

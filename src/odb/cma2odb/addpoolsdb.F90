@@ -7,7 +7,7 @@ implicit none
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPOOLNO 
 INTEGER(KIND=JPIM) :: ihandle, iret
 INTERFACE
-#include "getactivedb.h"
+include "getactivedb.h"
 END INTERFACE 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ADDPOOLSDB',0,ZHOOK_HANDLE)

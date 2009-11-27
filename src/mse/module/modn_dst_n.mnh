@@ -1,0 +1,35 @@
+!     ######spl
+      MODULE MODN_DST_n
+!!    #####################
+!!
+!!*** *MODN_DUST*
+!!
+!!    PURPOSE
+!!    -------
+!       Namelist for DUST EMISSION SCHEME aerosol scheme parameters 
+!!
+!!**  AUTHOR
+!!    ------
+!!    A. Grini      *CNRM*
+!
+!!    MODIFICATIONS
+!!    -------------
+!!    Original 24/02/05
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!-----------------------------------------------------------------------------
+!
+!*       0.   DECLARATIONS
+!        -----------------
+IMPLICIT NONE
+!
+CHARACTER(LEN=5) :: CEMISPARAM
+
+NAMELIST /NAM_SURF_DSTn/  &
+     CEMISPARAM            !Parameterization type 
+!
+!-----------------------------------------------------------------------------
+!
+END MODULE MODN_DST_n

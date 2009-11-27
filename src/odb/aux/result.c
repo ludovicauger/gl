@@ -1709,8 +1709,7 @@ PrintData(const char *filename, FILE *fp, void *Result,
       goto finish;
     }
     else if (is_binary) {
-      int yyyymmdd;
-      int hhmmss; /* analysis date & time */
+      int yyyymmdd, hhmmss; /* analysis date & time */
       codb_analysis_datetime_(&yyyymmdd, &hhmmss);
 
       if (is_bindump) {

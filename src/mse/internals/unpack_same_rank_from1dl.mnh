@@ -1,0 +1,66 @@
+!     ######spl
+      SUBROUTINE UNPACK_SAME_RANK_FROM1DL(KM,O1D_IN,O1D_OUT,OMISS)
+!     ##############################################
+!
+!!****  *UNPACK_SAME_RANK* - extract the defined data from a 1D field into a 1D field of lower rank
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	F. Habets   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    08/03
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER, DIMENSION(:),   INTENT(IN) :: KM
+LOGICAL, DIMENSION(:),   INTENT(IN) :: O1D_IN
+LOGICAL, DIMENSION(:),   INTENT(OUT):: O1D_OUT
+LOGICAL, OPTIONAL,       INTENT(IN) :: OMISS
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JI ! loop counter
+!
+!-------------------------------------------------------------------------------
+!
+IF(PRESENT(OMISS))THEN
+  O1D_OUT(:) = OMISS      
+ELSE
+  O1D_OUT(:) = .FALSE.
+ENDIF
+!
+DO JI=1,SIZE(O1D_IN,1)
+  O1D_OUT(KM(JI)) = O1D_IN(JI) 
+ENDDO
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE UNPACK_SAME_RANK_FROM1DL

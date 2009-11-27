@@ -4,7 +4,7 @@ SUBROUTINE AC_CLOUD_MODEL(                            &
  & PR       ,PAPRSF   ,PT       ,PBSFSI   ,PBSFSL   , &
  & PBSFTI   ,PBSFTL   ,PEOASI   ,PEOASL   ,PEOATI   , &
  & PEOATL   ,PEODSI   ,PEODSL   ,PEODTI   ,PEODTL   , &
- & PUSAI    ,PUSAL    ,PUSBI    ,PUSBL                &
+ & PUSAI    ,PUSAL    ,PUSBI    ,PUSBL    ,CDLOCK     &
  & )
 
 ! Purpose:
@@ -29,6 +29,7 @@ SUBROUTINE AC_CLOUD_MODEL(                            &
 !   PR      - gas constant of air
 !   PAPRSF  - full level pressure
 !   PT      - temperature
+!   CDLOCK  - lock argument
 
 ! OUTPUT:
 !   PBSF[X][Y] - back scatter fraction beta
@@ -44,6 +45,7 @@ SUBROUTINE AC_CLOUD_MODEL(                            &
 
 ! Externals:
 ! ----------
+!   ABOR1
 
 ! Method:
 ! -------
@@ -60,7 +62,6 @@ SUBROUTINE AC_CLOUD_MODEL(                            &
 ! Modifications:
 ! --------------
 !   28-Jun-2006 R. Brozkova     code optimization
-!   K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -80,8 +81,6 @@ USE YOMPHY3  , ONLY: BSFSI    ,BSFSN    ,BSFTI    ,BSFTN    ,EOASI    , &
  &                   FCM_Q_AL ,FCM_Q_DI ,FCM_Q_DL ,FCM_Q_GI ,FCM_Q_GL , &
  &                   N_SPBAND ,REXP_NEB ,USAI     ,USAN     ,USBI     , &
  &                   USBN
-
-!-------------------------------------------------------------------------------
                    
 IMPLICIT NONE
 
@@ -117,7 +116,7 @@ REAL   (KIND = JPRB), INTENT(OUT) :: PUSAL  (KLON, KLEV)
 REAL   (KIND = JPRB), INTENT(OUT) :: PUSBI  (KLON, KLEV)
 REAL   (KIND = JPRB), INTENT(OUT) :: PUSBL  (KLON, KLEV)
 
-!-------------------------------------------------------------------------------
+CHARACTER(LEN = *)  , INTENT(IN)  :: CDLOCK
 
 INTEGER(KIND = JPIM) :: JB, JLEV, JLEV2, JLON
 
@@ -149,12 +148,18 @@ REAL   (KIND = JPRB) :: ZGEOM    (KLON, KLEV, KLEV)
  
 LOGICAL :: LLQI(KLON, KLEV), LLQL(KLON, KLEV)
 
-!-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('AC_CLOUD_MODEL',0,ZHOOK_HANDLE)
+#include "abor1.intfb.h"
+
 !-------------------------------------------------------------------------------
 
-! 1. Preliminary calculations
-! ---------------------------
+IF (LHOOK) CALL DR_HOOK('AC_CLOUD_MODEL',0,ZHOOK_HANDLE)
+
+! 1. Check number of arguments
+! ----------------------------
+
+IF (CDLOCK /= 'AC_CLOUD_MODEL') THEN
+  CALL ABOR1('AC_CLOUD_MODEL: WRONG NUMBER OF ARGUMENTS!')
+ENDIF
 
 ! logical keys for skipping points without cloud liquid/ice
 LLQI(:, :) = PQI(:, :) > 0._JPRB

@@ -1,0 +1,19 @@
+!     ######spl
+MODULE MODI_HEATCAPZ
+!####################
+!
+INTERFACE
+!
+    SUBROUTINE HEATCAPZ(PSANDZ,PWSATZ,PHCAPSOIL)
+!
+REAL,   DIMENSION(:,:), INTENT(IN) :: PSANDZ     ! soil sand fraction (%)
+REAL,   DIMENSION(:,:), INTENT(IN) :: PWSATZ     ! soil porosity (m3/m3)
+!
+REAL,   DIMENSION(:,:), INTENT(OUT):: PHCAPSOIL ! soil heat capacity [J/(K m3)] 
+!
+!
+END SUBROUTINE HEATCAPZ
+!
+END INTERFACE
+!
+END MODULE MODI_HEATCAPZ

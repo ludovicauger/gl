@@ -50,28 +50,18 @@ USE YOMPADDH , ONLY : NGPUMASK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE MPL_MODULE
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KMALIST(NDHNOM)
-
-!     ------------------------------------------------------------------
-
+INTEGER(KIND=JPIM)               :: KMALIST(NDHNOM) ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM) :: I, IBFLEN, IMSGLEN, ITAG1,&
  & ITYPE, JBOX, JROC  
 
 LOGICAL :: LLFOUND
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DMADDH',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
 IBFLEN = NDHNOM
 
 WRITE(NULOUT,'(" DMADDH CALLED")')
@@ -132,6 +122,5 @@ ELSE
   ENDIF
 ENDIF
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DMADDH',1,ZHOOK_HANDLE)
 END SUBROUTINE DMADDH

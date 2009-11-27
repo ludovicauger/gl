@@ -7,7 +7,7 @@ SUBROUTINE LARCHEAD(KPROMA,KSTART,KPROF,KFLEV,&
  & PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
- & KROT,PLON,PLAT,PQX,PQY)
+ & KROT,PLON,PLAT,PO,PQ)
 
 !**** *LARCHEAD - semi-LAgrangian scheme:   (adjoint version)
 !                 Research of the Coordinates (of the medium or origin
@@ -80,8 +80,8 @@ SUBROUTINE LARCHEAD(KPROMA,KSTART,KPROF,KFLEV,&
 !                    computational sphere.
 !          PLAT    - latitude of the interpolation point in the
 !                    computational sphere.
-!          PQX     - first element of the wind displacement matrix (p,q).
-!          PQY     - second element of the wind displacement matrix (p,q).
+!          PO      - first element of the wind displacement matrix.
+!          PQ      - second element of the wind displacement matrix.
 
 !        Implicit arguments :
 !        --------------------
@@ -111,7 +111,6 @@ SUBROUTINE LARCHEAD(KPROMA,KSTART,KPROF,KFLEV,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad: Aug 2005 : code AD+TL for variable mesh.
 !      K. Yessad (Sep 2008): update comments + cleanings.
-!      K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -150,8 +149,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI5(KPROMA,KFLEV)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQX(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQY(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ(KPROMA,KFLEV) 
 
 !     ------------------------------------------------------------------
 
@@ -215,9 +214,9 @@ IF (LHOOK) CALL DR_HOOK('LARCHEAD',0,ZHOOK_HANDLE)
 !              IF KROT=1 COMPUTATION OF THE WIND DISPLACEMENT MATRIX
 !              FROM THE INTERPOLATION POINT TO THE FINAL POINT.
 !              ( T FOR LATITUDE THETA, L FOR LONGITUDE LAMBDA).
-!              PQX= ( 1 / (1+cos(PHI)) )
+!              PO = ( 1 / (1+cos(PHI)) )
 !                  *( cos(TG)*cos(T) + (1+sin(TG)*sin(T))*cos(L-LG) )
-!              PQY= (-1 / (1+cos(PHI)) )
+!              PQ = (-1 / (1+cos(PHI)) )
 !                  *( sin(TG)+sin(T) ) * sin(L-LG)
 !     ------------------------------------------------------------------
 
@@ -252,30 +251,30 @@ IF(KSTTYP == 1.AND.(.NOT.LLSTR)) THEN
         Z1ST5(JROF) = 1.0_JPRB/ZCOSLA5(JROF)
 
         PSINLA(JROF,JLEV)=PSINLA(JROF,JLEV)&
-         & -PSINCO5(JROF,JLEV)*Z1ST5(JROF)*ZDECO5(JROF)*PQY(JROF,JLEV)  
+         & -PSINCO5(JROF,JLEV)*Z1ST5(JROF)*ZDECO5(JROF)*PQ(JROF,JLEV)  
         ZDECO=-(PGEMU(JROF)+PSINLA5(JROF,JLEV))*&
-         & PSINCO5(JROF,JLEV)*Z1ST5(JROF)*PQY(JROF,JLEV)  
+         & PSINCO5(JROF,JLEV)*Z1ST5(JROF)*PQ(JROF,JLEV)  
         Z1ST=-(PGEMU(JROF)+PSINLA5(JROF,JLEV))*&
-         & PSINCO5(JROF,JLEV)*ZDECO5(JROF)*PQY(JROF,JLEV)  
+         & PSINCO5(JROF,JLEV)*ZDECO5(JROF)*PQ(JROF,JLEV)  
         PSINCO(JROF,JLEV)=PSINCO(JROF,JLEV)&
          & -(PGEMU(JROF)+PSINLA5(JROF,JLEV))&
-         & *Z1ST5(JROF)*ZDECO5(JROF)*PQY(JROF,JLEV)  
+         & *Z1ST5(JROF)*ZDECO5(JROF)*PQ(JROF,JLEV)  
         ZDECO=ZDECO+(PGSQM2(JROF)*ZCOSLR5(JROF) &
          & +(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF,JLEV))&
-         & *PCOSCO5(JROF,JLEV)*Z1ST5(JROF))*PQX(JROF,JLEV)  
-        ZCOSLR(JROF)=ZCOSLR(JROF)+ZDECO5(JROF)*PGSQM2(JROF)*PQX(JROF,JLEV)
+         & *PCOSCO5(JROF,JLEV)*Z1ST5(JROF))*PO(JROF,JLEV)  
+        ZCOSLR(JROF)=ZCOSLR(JROF)+ZDECO5(JROF)*PGSQM2(JROF)*PO(JROF,JLEV)
         Z1ST=Z1ST+ZDECO5(JROF)*(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF,JLEV))&
-         & *PCOSCO5(JROF,JLEV)*PQX(JROF,JLEV)  
+         & *PCOSCO5(JROF,JLEV)*PO(JROF,JLEV)  
         PCOSCO(JROF,JLEV)=PCOSCO(JROF,JLEV)&
          & +ZDECO5(JROF)*Z1ST5(JROF)*(1.0_JPRB+PGEMU(JROF)*&
-         & PSINLA5(JROF,JLEV))*PQX(JROF,JLEV)  
+         & PSINLA5(JROF,JLEV))*PO(JROF,JLEV)  
         PSINLA(JROF,JLEV)=PSINLA(JROF,JLEV)&
          & +ZDECO5(JROF)*Z1ST5(JROF)*PCOSCO5(JROF,JLEV)*PGEMU(JROF)&
-         & *PQX(JROF,JLEV)  
+         & *PO(JROF,JLEV)  
         PCOPHI(JROF,JLEV)=PCOPHI(JROF,JLEV)-ZDECO5(JROF)*ZDECO5(JROF)*ZDECO
         ZCOSLR(JROF)=ZCOSLR(JROF)-Z1ST5(JROF)*Z1ST5(JROF)*Z1ST
-        PQX(JROF,JLEV)=0.0_JPRB
-        PQY(JROF,JLEV)=0.0_JPRB
+        PO(JROF,JLEV)=0.0_JPRB
+        PQ(JROF,JLEV)=0.0_JPRB
       ENDDO
     ENDIF
 
@@ -331,38 +330,38 @@ ELSEIF(KSTTYP == 1.AND.LLSTR) THEN
     ZCOSLA(:) = 0.0_JPRB
 
     IF (KROT == 1) THEN
-      ! * Compute PQX and PQY when required:
+      ! * Compute PO and PQ when required:
       !   (code identical to the ksttyp=1, c=1 case)
       DO JROF=KSTART,KPROF
 
         PSINLA(JROF,JLEV)=PSINLA(JROF,JLEV) &
-         & -PSINCO5(JROF,JLEV)*Z1ST5(JROF)*ZDECO5(JROF)*PQY(JROF,JLEV)
+         & -PSINCO5(JROF,JLEV)*Z1ST5(JROF)*ZDECO5(JROF)*PQ(JROF,JLEV)
         ZDECO=-(PGEMU(JROF)+PSINLA5(JROF,JLEV))* &
-         & PSINCO5(JROF,JLEV)*Z1ST5(JROF)*PQY(JROF,JLEV)
+         & PSINCO5(JROF,JLEV)*Z1ST5(JROF)*PQ(JROF,JLEV)
         Z1ST=-(PGEMU(JROF)+PSINLA5(JROF,JLEV))* &
-         & PSINCO5(JROF,JLEV)*ZDECO5(JROF)*PQY(JROF,JLEV)
+         & PSINCO5(JROF,JLEV)*ZDECO5(JROF)*PQ(JROF,JLEV)
         PSINCO(JROF,JLEV)=PSINCO(JROF,JLEV) &
          & -(PGEMU(JROF)+PSINLA5(JROF,JLEV)) &
-         & *Z1ST5(JROF)*ZDECO5(JROF)*PQY(JROF,JLEV)
+         & *Z1ST5(JROF)*ZDECO5(JROF)*PQ(JROF,JLEV)
 
         ZDECO=ZDECO+(PGSQM2(JROF)*ZCOSLR5(JROF) &
          & +(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF,JLEV)) &
-         & *PCOSCO5(JROF,JLEV)*Z1ST5(JROF))*PQX(JROF,JLEV)
-        ZCOSLR(JROF)=ZCOSLR(JROF)+ZDECO5(JROF)*PGSQM2(JROF)*PQX(JROF,JLEV)
+         & *PCOSCO5(JROF,JLEV)*Z1ST5(JROF))*PO(JROF,JLEV)
+        ZCOSLR(JROF)=ZCOSLR(JROF)+ZDECO5(JROF)*PGSQM2(JROF)*PO(JROF,JLEV)
         Z1ST=Z1ST+ZDECO5(JROF)*(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF,JLEV)) &
-         & *PCOSCO5(JROF,JLEV)*PQX(JROF,JLEV)
+         & *PCOSCO5(JROF,JLEV)*PO(JROF,JLEV)
         PCOSCO(JROF,JLEV)=PCOSCO(JROF,JLEV) &
          & +ZDECO5(JROF)*Z1ST5(JROF)*(1.0_JPRB+PGEMU(JROF)* &
-         & PSINLA5(JROF,JLEV))*PQX(JROF,JLEV)
+         & PSINLA5(JROF,JLEV))*PO(JROF,JLEV)
         PSINLA(JROF,JLEV)=PSINLA(JROF,JLEV) &
          & +ZDECO5(JROF)*Z1ST5(JROF)*PCOSCO5(JROF,JLEV)*PGEMU(JROF) &
-         & *PQX(JROF,JLEV)
+         & *PO(JROF,JLEV)
         
         PCOPHI(JROF,JLEV)=PCOPHI(JROF,JLEV)-ZDECO5(JROF)*ZDECO5(JROF)*ZDECO
         ZCOSLR(JROF)=ZCOSLR(JROF)-Z1ST5(JROF)*Z1ST5(JROF)*Z1ST
 
-        PQX(JROF,JLEV)=0.0_JPRB
-        PQY(JROF,JLEV)=0.0_JPRB
+        PO(JROF,JLEV)=0.0_JPRB
+        PQ(JROF,JLEV)=0.0_JPRB
 
       ENDDO
     ENDIF
@@ -432,13 +431,13 @@ ELSEIF(KSTTYP == 2) THEN
     ZZZ(:) = 0.0_JPRB
 
     IF (KROT == 1) THEN
-      ! * Compute PQX and PQY when required:
+      ! * Compute PO and PQ when required:
       DO JROF=KSTART,KPROF
 
-        ZCA=ZRP5(JROF)*PQX(JROF,JLEV)+ZRQ5(JROF)*PQY(JROF,JLEV)
-        ZSA=ZRQ5(JROF)*PQX(JROF,JLEV)-ZRP5(JROF)*PQY(JROF,JLEV)
-        ZP=ZCA5(JROF)*PQX(JROF,JLEV)-ZSA5(JROF)*PQY(JROF,JLEV)
-        ZQ=ZSA5(JROF)*PQX(JROF,JLEV)+ZCA5(JROF)*PQY(JROF,JLEV)
+        ZCA=ZRP5(JROF)*PO(JROF,JLEV)+ZRQ5(JROF)*PQ(JROF,JLEV)
+        ZSA=ZRQ5(JROF)*PO(JROF,JLEV)-ZRP5(JROF)*PQ(JROF,JLEV)
+        ZP=ZCA5(JROF)*PO(JROF,JLEV)-ZSA5(JROF)*PQ(JROF,JLEV)
+        ZQ=ZSA5(JROF)*PO(JROF,JLEV)+ZCA5(JROF)*PQ(JROF,JLEV)
 
         Z1STT=-ZPCLAP*ZYY5(JROF)*ZSA+PDSTRET*ZDI5(JROF)* &
          & (ZPSLAP*ZCOSL25(JROF)-ZPCLAP*PSINLA5(JROF,JLEV)*ZZZ5(JROF))*ZCA
@@ -475,8 +474,8 @@ ELSEIF(KSTTYP == 2) THEN
         ZCOSLR(JROF)=ZCOSLR(JROF)-Z1ST5(JROF)*Z1ST5(JROF)*Z1ST
         PCOPHI(JROF,JLEV)=PCOPHI(JROF,JLEV)-ZDECO5(JROF)*ZDECO5(JROF)*ZDECO
 
-        PQX(JROF,JLEV)=0.0_JPRB
-        PQY(JROF,JLEV)=0.0_JPRB
+        PO(JROF,JLEV)=0.0_JPRB
+        PQ(JROF,JLEV)=0.0_JPRB
 
       ENDDO
     ENDIF

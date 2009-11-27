@@ -1,0 +1,86 @@
+!     ######spl
+      SUBROUTINE WRITE_SURFT0_TXT(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+!     #############################################################
+!
+!!****  * - routine to write a date
+!!
+!!    PURPOSE
+!!    -------
+!
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      P. LE MOIGNE      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     19/09/06
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+USE MODI_ERROR_WRITE_SURF_TXT
+!
+!USE MODD_IO_SURF_TXT,        ONLY : NUNIT, CMASK
+!
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be read
+INTEGER,            INTENT(IN)  :: KYEAR    ! year
+INTEGER,            INTENT(IN)  :: KMONTH   ! month
+INTEGER,            INTENT(IN)  :: KDAY     ! day
+REAL,               INTENT(IN)  :: PTIME    ! time
+INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! comment string
+
+!*      0.2   Declarations of local variables
+!
+INTEGER, DIMENSION(3) :: ITDATE
+!-------------------------------------------------------------------------------
+!
+KRESP=0
+!
+!plm ITDATE(1) = KYEAR
+!plm ITDATE(2) = KMONTH
+!plm ITDATE(3) = KDAY
+
+!plm WRITE(NUNIT,FMT=*,ERR=100) '&'//CMASK//' '//TRIM(HREC)//'%TDATE'
+!plm WRITE(NUNIT,FMT='(A50)',ERR=100) HCOMMENT(1:50)
+!plm WRITE(NUNIT,FMT=*,ERR=100) ITDATE(:)
+
+!-------------------------------------------------------------------------------
+!
+!plm WRITE(NUNIT,FMT=*,ERR=100) '&'//CMASK//' '//TRIM(HREC)//'%TIME'
+!plm WRITE(NUNIT,FMT='(A50)',ERR=100) HCOMMENT(1:50)
+!plm WRITE(NUNIT,FMT=*,ERR=100) PTIME
+
+!-------------------------------------------------------------------------------
+!
+RETURN
+100 CALL ERROR_WRITE_SURF_TXT(HREC,KRESP)
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE WRITE_SURFT0_TXT

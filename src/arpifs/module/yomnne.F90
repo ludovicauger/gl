@@ -12,6 +12,7 @@ INTEGER(KIND=JPIM)          :: NINPUTS               !number of inputs
 INTEGER(KIND=JPIM)          :: NINPPB                !INPut Plus Bias : accounts for bias to input
 INTEGER(KIND=JPIM)          :: NHIDDEN               !number of neurons on hidden layer
 INTEGER(KIND=JPIM)          :: NDIM                  !Dimension of 1D 'W' and 'GW' arrays
+INTEGER(KIND=JPIM)          :: NOUTPUTS              !number of outputs
 
 !! Logicals for neural network configuration (Namelist Namnn) !!
 LOGICAL            :: LNNWRI                ! .T. = DUMP NEURAL NETWORK LEARNING FILES 
@@ -45,7 +46,10 @@ REAL(KIND=JPRB),ALLOCATABLE :: EIG_VEC(:,:), EIG_VAL(:)
 REAL(KIND=JPRB),ALLOCATABLE :: JAC_MOY(:,:),JAC_STD(:,:)
 
 !! Data for neural_network forward_backward_prop !!
+INTEGER(KIND=JPIM)          :: NPATS                 !number of patterns
 REAL(KIND=JPRB),ALLOCATABLE :: TRAININP(:,:)         !input data set
 REAL(KIND=JPRB),ALLOCATABLE :: TRAINOUT(:)           !output data set
+REAL(KIND=JPRB),ALLOCATABLE :: OUTPRED(:)            !calculated bias (in normalized space)
+REAL(KIND=JPRB),ALLOCATABLE :: GINP(:,:)             !jacobian w/r to inputs (or Principal Components)
 
 END MODULE YOMNNE

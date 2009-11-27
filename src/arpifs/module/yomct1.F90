@@ -26,7 +26,6 @@ SAVE
 !     N1ISP  :     "         "     "  SATELLITE PICTURES MOVIE
 !     N1MASS :     "         "     "  MASS CONSERVATION
 !     N1RES  :     "         "     "  RESTART WRITE-UP
-!     N1SFXHIS :   "         "     " SURFEX HISTORY WRITE-UP (0=FALSE)
 !     LRFILAF: .T. = CALL LFILAF : CATALOG FILE LFI
 
 INTEGER(KIND=JPIM) :: N1POS
@@ -42,7 +41,6 @@ INTEGER(KIND=JPIM) :: N1DHFG
 INTEGER(KIND=JPIM) :: N1DHFZ
 INTEGER(KIND=JPIM) :: N1DHFD
 INTEGER(KIND=JPIM) :: N1CFU
-INTEGER(KIND=JPIM) :: N1SFXHIS
 LOGICAL :: LRFILAF
 
 !     ------------------------------------------------------------------

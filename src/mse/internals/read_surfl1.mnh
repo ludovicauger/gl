@@ -1,0 +1,93 @@
+!     ######spl
+      SUBROUTINE READ_SURFL1(HPROGRAM,HREC,OFIELD,KRESP,HCOMMENT,HDIR)
+!     #############################################################
+!
+!!****  *READL1* - routine to read a logical array
+!!
+!!    PURPOSE
+!!    -------
+!
+!       The purpose of READL1 is
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      S.Malardel      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
+
+CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
+
+LOGICAL, DIMENSION(:), &
+                           INTENT(OUT)::OFIELD ! array containing the data field
+
+INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
+CHARACTER(LEN=1),OPTIONAL,INTENT(IN)  :: HDIR       ! type of field :
+!                                                   ! 'H' : field with
+!                                                   !       horizontal spatial dim.
+!                                                   ! '-' : no horizontal dim.
+!
+!*      0.2   Declarations of local variables
+!
+CHARACTER(LEN=100) :: YCOMMENT
+CHARACTER(LEN=16)  :: YREC
+CHARACTER(LEN=1)   :: YDIR
+INTEGER            :: IL
+!-------------------------------------------------------------------------------
+!
+YREC = HREC
+YDIR = 'H'
+IF (PRESENT(HDIR)) YDIR = HDIR
+!
+IL = SIZE(OFIELD)
+!-------------------------------------------------------------------------------
+!
+IF (HPROGRAM=='MESONH') THEN
+  CALL READ_SURFL1_MNH(YREC,IL,OFIELD,KRESP,YCOMMENT,YDIR)
+ELSE IF (HPROGRAM=='OFFLIN') THEN
+  CALL READ_SURFL1_OL(YREC,IL,OFIELD,KRESP,YCOMMENT,YDIR)
+ELSE IF (HPROGRAM=='ASCII ') THEN
+  CALL READ_SURFL1_ASC(YREC,IL,OFIELD,KRESP,YCOMMENT,YDIR)
+ELSE IF (HPROGRAM=='AROME ') THEN
+  CALL READ_SURFL1_ARO(YREC,IL,OFIELD,KRESP,YCOMMENT,YDIR)
+ELSE IF (HPROGRAM=='FA    ') THEN
+  CALL READ_SURFL1_FA(YREC,IL,OFIELD,KRESP,YCOMMENT,YDIR)
+ELSE IF (HPROGRAM=='LFI   ') THEN
+  CALL READ_SURFL1_LFI(YREC,IL,OFIELD,KRESP,YCOMMENT,YDIR)
+ENDIF
+!
+!-------------------------------------------------------------------------------
+IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
+!-------------------------------------------------------------------------------
+END SUBROUTINE READ_SURFL1

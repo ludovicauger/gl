@@ -47,7 +47,6 @@ SUBROUTINE SUCST(KULOUT,KDAT,KSSS,KPRINTLEV)
 !                    96-08-12 M.Hamrud - Reduce printing
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Alias   : 07-29-11 read values from NAMSCEN
-!        A.Voldoire: 09-08    YOMSCEN removed as NAMSCEN has been modified
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,6 +67,7 @@ USE YOMCST   , ONLY : RPI      ,RCLUM    ,RHPLA    ,RKBOL    ,&
 USE YOMLUN   , ONLY : NULNAM
 USE YOMRIP   , ONLY : RTIMST   ,RTIMTR
 USE YOMDYNCORE, ONLY : LAQUA, RPLRADI, RCORIOI
+USE YOMSCEN  , ONLY : XCARDI, XCH4, XN2O, XCFC11, XCFC12
 
 IMPLICIT NONE
 

@@ -39,7 +39,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
-USE YOMCOSJO , ONLY : SIGMAO_COEF
 
 IMPLICIT NONE
 
@@ -129,9 +128,6 @@ DO i = 1, klen
 ! include 6 microradian ionospheric lower limit
 
       Z_OBERROR = MAX(MIN(Z_FRAC*Z_ALPHA,0.01_JPRB),3.0E-6_JPRB)
-
-! Modify sigmao with coefficient SIGMAO_COEF
-IF(.NOT.LECMWF) Z_OBERROR = Z_OBERROR * SIGMAO_COEF
 
 ! Final observation error
 

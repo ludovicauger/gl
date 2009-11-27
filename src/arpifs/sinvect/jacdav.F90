@@ -8,34 +8,20 @@ SUBROUTINE JACDAV( PRITZ, YD_PV, KEIG, KSTART, KEQ, KINNER,&
 !     Purpose.
 !     --------
 !        Solves generalized eigenproblem OPK(x)=c OPM(x)
-!        with the Jacobi-Davidson method
-!        of Sleijpen and van der Vorst
-
-!        On input the first KSTART columns of YD_PV must be filled with
-!        basis-vectors for an initial space
-!        On output, the largest KEIG eigenvectors are written to disk in
-!        descending order, the corresponding eigenvalues are stored in
-!        the array PRITZ
-!        On output the parameter KEIG contains the number of converged
-!        eigenpairs
 
 !**   Interface.
 !     ----------
-!        *CALL* *JACDAV(...)
+!        *CALL* *JACDAV( PRITZ, PV, KEIG, KSTART, KEQ, KINNER,
+!     $                  KITER, PEPS, PAV, PBV)
 
 !        Explicit arguments :
 !        --------------------
-!        PRITZ  : PRITZ values (eigenvalues)
-!        YD_PV  : ???
-!        KEIG   : input: number of wanted eigenpairs
-!                 output: number of converged eigenpairs
-!        KSTART : number of vectors in start-space
-!        KEQ    : NMAX, dimension of problem
-!        KINNER : number of inner iterations to solve Jacobian system
-!        KITER  : maximum number of outer iterations
-!        PEPS   : tolerance, relative residual norm |Ax - eBx|/|Ax0 - e0 Bx0|
-!        YD_PAV : Eigenvectors
-!        YD_PBV : ???
+!        PRITZ  : PRITZ values
+!        KEIG  : Number of converged eigenpairs
+!        KINNER : Number of inner loops
+!        KITER : Number of outer loops
+!        PAV    : Eigenvectors
+!        PEPS   : Accuracy level
 
 !        Implicit arguments :
 !        --------------------
@@ -65,8 +51,29 @@ SUBROUTINE JACDAV( PRITZ, YD_PV, KEIG, KSTART, KEQ, KINNER,&
 !        97-11-26 : Mike Fisher - Use pcgbfgs for the inner problem
 !        97-12-05 : Mike Fisher - Use precond to precondition
 !        02-08-08 : Y.Tremolet  - Use control_vectors.
+!**********************************************************************
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+
+! Solve generalized eigensystem with the Jacobi-Davidson method
+! of Sleijpen and van der Vorst
+
+! input parameters: KSTART - number of vectors in start-space
+!                   KEQ    - NMAX, dimension of problem
+!                   KEIG   - number of wanted eigenpairs
+!                   PEPS    - tolerance, relative residual norm
+!                               |Ax - eBx|/|Ax0 - e0 Bx0|
+!                   KINNER  - Number of inner iterations to solve 
+!                               Jacobian system
+!                   KITER  - maximum number of outer iterations
+
+! On input the first KSTART columns of PV must be filled with 
+! basis-vectors for an initial space
+! On output, the largest KEIG eigenvectors are written to disk in 
+! descending order, the corresponding eigenvalues are stored in 
+! the array PRITZ
+! On output the parameter KEIG contains the number of converged 
+! eigenpairs
 !**********************************************************************
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,22 +84,17 @@ USE YOMCVA   , ONLY : YSCALP
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR4  ,NULERR
 USE CONTROL_VECTORS
 
-!**********************************************************************
-
 IMPLICIT NONE
-INTEGER(KIND=JPIM),INTENT(INOUT)   :: KITER
-REAL(KIND=JPRB)   ,INTENT(OUT)     :: PRITZ(KITER) 
+INTEGER(KIND=JPIM)               :: KITER! UNDETERMINED INTENT 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRITZ(KITER) 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PV(KITER) 
-INTEGER(KIND=JPIM),INTENT(INOUT)   :: KEIG 
-INTEGER(KIND=JPIM),INTENT(IN)      :: KSTART 
-INTEGER(KIND=JPIM),INTENT(IN)      :: KEQ
-INTEGER(KIND=JPIM),INTENT(IN)      :: KINNER 
-REAL(KIND=JPRB)   ,INTENT(IN)      :: PEPS 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KEIG 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM)               :: KEQ ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KINNER 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PAV(KITER) 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PBV(KITER) 
-
-!**********************************************************************
-
 REAL(KIND=JPRB) ::             ZEI,&
  & ZWORK(KEQ,3), ZHES1(KITER,KITER), &
  & ZHESS1(KITER,KITER), ZRV(KITER,KITER),&
@@ -106,23 +108,21 @@ INTEGER(KIND=JPIM) ::          INFO, ITS, IEIG, IL
 
 LOGICAL ::          LLDOIN
 
+!...     Local variables:
+!...        ieig: number of converged eigenpairs
+
 EXTERNAL OPK,OPM
 TYPE(control_vector), DIMENSION(MEMBFGS,2) :: YL_ZSY
 
 INTEGER(KIND=JPIM) :: i, inp, ip, J, J1, J2, JA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!**********************************************************************
-
 #include "abor1.intfb.h"
 #include "pcgbfgs.intfb.h"
 
 #include "mortho.h"
 
-!**********************************************************************
 IF (LHOOK) CALL DR_HOOK('JACDAV',0,ZHOOK_HANDLE)
-!**********************************************************************
-
 DO i=1,MEMBFGS
   call ALLOCATE_CTLVEC(YL_ZSY(i,1))
   call ALLOCATE_CTLVEC(YL_ZSY(i,2))
@@ -322,6 +322,5 @@ DO i=1,MEMBFGS
   call DEALLOCATE_CTLVEC (YL_ZSY(i,2))
 ENDDO
 
-!**********************************************************************
 IF (LHOOK) CALL DR_HOOK('JACDAV',1,ZHOOK_HANDLE)
 END SUBROUTINE JACDAV

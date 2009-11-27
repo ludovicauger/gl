@@ -38,7 +38,7 @@ SUBROUTINE ETRANSDIR_MDL(CDCONF)
 !        O. Spaniel Oct-2004 phasing for AL29
 !        R. Brozkova Jul-2005 VDAUX structure => standard GMV structures:
 !                             cleaning the specific VDAUX structure
-!        K. Yessad (Aug 2009): cleaning
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,23 +49,17 @@ USE YOMSP     ,ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSP ,SPGFL ,  SPA3,SPUB    
 USE YOMGFL    ,ONLY : GFLT1
 USE YOM_YGFL  ,ONLY : YGFL
 USE YOMGMV    ,ONLY : GMVT1,GMVT1S,YT1
-
-!     ------------------------------------------------------------------
+USE YOMLUN    ,ONLY : NULOUT
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1),INTENT(IN) :: CDCONF
-
-!     ------------------------------------------------------------------
-
+CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 REAL(KIND=JPRB),       ALLOCATABLE :: ZSPU(:,:), ZSPV(:,:)
 REAL(KIND=JPRB)    :: ZSP(1,NSPEC2)
 INTEGER(KIND=JPIM) :: IVSETSC(1)
 INTEGER(KIND=JPIM) :: IST,IOFF,IDIM3,IDIMT1
 LOGICAL :: LLOK, LLG, LLU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
 
 INTERFACE
 #include "edir_trans.h"
@@ -75,9 +69,8 @@ END INTERFACE
 #include "euvgeovd.intfb.h"
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ETRANSDIR_MDL',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ETRANSDIR_MDL',0,ZHOOK_HANDLE)
 LLOK = CDCONF == 'A'.OR.CDCONF == 'G'.OR.CDCONF == 'U'
 IF(.NOT. LLOK)THEN
   CALL ABOR1('TRANSDIR_MDL - UNKNOWN CONFIGURATION ')
@@ -170,6 +163,8 @@ IF(NBSETSP == MYSETV) THEN
 ENDIF
 CALL GSTATS(1859,1)
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_MDL',1,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 END SUBROUTINE ETRANSDIR_MDL

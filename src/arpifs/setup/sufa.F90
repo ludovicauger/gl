@@ -12,8 +12,7 @@ USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
  & YFAO3    ,YFACLF   ,YFAS     ,YFAR     ,YFAG     ,YFAH     ,YFATKE   , &
  & YFACPF   ,YFASPF   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
  & YFAFSP5  ,YFASRC   ,YFASDSAT ,YFACVV   ,YFACVGQ  ,YFAQVA   , &
- & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH , &
- & YFARKTH  ,YFARKTQV ,YFARKTQC ,YFALRAD  ,YFAIRAD
+ & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH
 USE YOMARG   , ONLY : NARGS    ,CUNMEXP
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMOP    , ONLY : CFNPL
@@ -77,7 +76,6 @@ USE TYPE_FADS, ONLY : YSUFAD
 !      A. Alias 06-04-03 SDSAT and CVV added
 !      M. Bellus 29-Sep-2006 add prognostic convection
 !           and MAC scheme (coded by L. Gerard 09-Mar-2005)
-!      Y. Bouteloup  : 01-05-2009 Add Total (radiative) cloud water and ice
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -142,8 +140,6 @@ CASE (.TRUE.)
   YFAQ    =YSUFAD(' HUMIDITY       ',-1)
   YFAL    =YSUFAD(' LIQUID WATER   ',-1)
   YFAI    =YSUFAD(' ICE WATER      ',-1)
-  YFALRAD =YSUFAD('RAD_LIQUID_WATER',-1)
-  YFAIRAD =YSUFAD('RAD_SOLID_WATER ',-1)
   YFAO3   =YSUFAD(' OZONE          ',-1)
   YFACLF  =YSUFAD(' CLOUD FRACTION ',-1)
   YFACPF  =YSUFAD('CV_PREC_FLUX    ',-1)
@@ -164,15 +160,10 @@ CASE (.TRUE.)
   YFADAL  =YSUFAD('                ',-1)
   YFAUEN  =YSUFAD('                ',-1)
   YFAUNEBH=YSUFAD('                ',-1)
-  YFARKTH =YSUFAD('                ',-1)
-  YFARKTQV=YSUFAD('                ',-1)
-  YFARKTQC=YSUFAD('                ',-1)
 CASE DEFAULT
   YFAQ    =YSUFAD('HUMI.SPECIFI    ',-1)
   YFAL    =YSUFAD('LIQUID_WATER    ',-1)
   YFAI    =YSUFAD('SOLID_WATER     ',-1)
-  YFALRAD =YSUFAD('RAD_LIQUID_WATER',-1)
-  YFAIRAD =YSUFAD('RAD_SOLID_WATER ',-1)
   YFAO3   =YSUFAD('OZONE           ',-1)
   YFACLF  =YSUFAD('CLOUD_FRACTI    ',-1)
   YFACPF  =YSUFAD('CV_PREC_FLUX    ',-1)
@@ -193,9 +184,6 @@ CASE DEFAULT
   YFADAL  =YSUFAD('DD_MESH_FRAC    ',-1)
   YFAUEN  =YSUFAD('UD_ENTRAINMENT  ',-1)
   YFAUNEBH=YSUFAD('PSHI_CONV_CLOUD ',-1)
-  YFARKTH =YSUFAD('RK_TEMPTEND     ',-1)
-  YFARKTQV=YSUFAD('RK_QVTEND       ',-1)
-  YFARKTQC=YSUFAD('RK_QCTEND       ',-1)
 END SELECT
 IF (LAROME) THEN
   YFAQ    =YSUFAD('HUMI.SPECIFI    ',-1)
@@ -269,8 +257,7 @@ WRITE(UNIT=NULOUT,FMT='(3(''( '',A16,1X,I3,'') ''))') &
  & YFAR     ,YFAS     ,YFAG     ,YFAH     ,YFATKE   ,YFASRC   , & 
  & YFAO3    ,YFACLF   ,YFACPF   ,YFASPF   ,YFACVGQ  , &
  & YFASDSAT ,YFACVV   ,YFAQVA   , &
- & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH , &
- & YFARKTH  ,YFARKTQV ,YFARKTQC
+ & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFA',1,ZHOOK_HANDLE)

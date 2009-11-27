@@ -36,7 +36,6 @@ SUBROUTINE SUEJBBAL(CDJBTYPE,KPRT)
 !        C.Soci        07-Oct-2004 CY29 cleaning 
 !        B.Chapnik     20-aug-2008 truncate statistics for minim 
 !                                  in reduced space.
-!        K. Yessad (Aug 2009): cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,20 +50,17 @@ USE YOMLAP   ,ONLY : MYMS
 USE YOMMP    ,ONLY : MYPROC
 USE YEMLAP   ,ONLY : NESM0    ,NESM0G   ,NCPL4M
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
+!        Temporary data arrays
 CHARACTER(LEN=10) ,INTENT(IN)    :: CDJBTYPE 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT
-
-!     ------------------------------------------------------------------
-
+INTEGER(KIND=JPIM)               :: KPRT ! Argument NOT used
 REAL(KIND=JPRB),ALLOCATABLE :: ZSTPS(:,:,:),ZSDIV(:,:,:),ZSHUM(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZBFACT(:),ZIBFACT(:)
 !        GSA file-specific data
 CHARACTER :: CLID*10,CLCOM*70
 
+!        Arguments
 INTEGER(KIND=JPIM) :: ICHKWD, IDATE, IDIM1, IDIM2, IFLEV, ILENDEF, &
  & INBMAT, INBSET, IORIG, IPAR1, IPAR2, ISETDIST, &
  & ISPEC2, ITIME, ITRUNC, ITYPDI1, ITYPDI2, &
@@ -77,19 +73,16 @@ INTEGER(KIND=JPIM),ALLOCATABLE :: ISIDOR1(:),ISIDOR2(:),ISOREL1(:),ISOREL2(:)
 REAL(KIND=JPRB) :: ZLAT0, ZLAT1, ZLAT2, ZLON0, ZLON1, ZLON2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "ecommjbbal.intfb.h"
 #include "suejbbalbeta.intfb.h"
 #include "edog.intfb.h"
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUEJBBAL',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------
 
 !        0. Preliminary printouts
 
+IF (LHOOK) CALL DR_HOOK('SUEJBBAL',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) 'SUEJBBAL: Jb balance, config=',CDJBTYPE
 IF(CDJBTYPE=='STABAL96') THEN
   WRITE(NULOUT,*) ' Statistical linear balance (BALSTAT)'
@@ -363,7 +356,5 @@ IF (ALLOCATED(ZSDIV)) DEALLOCATE(ZSDIV)
 IF (ALLOCATED(ZSHUM)) DEALLOCATE(ZSHUM)
 IF (ALLOCATED(ZBFACT)) DEALLOCATE(ZBFACT)
 IF (ALLOCATED(ZIBFACT)) DEALLOCATE(ZIBFACT)
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBBAL',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBBAL

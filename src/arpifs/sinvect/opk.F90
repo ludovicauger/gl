@@ -24,6 +24,8 @@ USE YOMSP    , ONLY : SPQ
 USE YEMCT0   , ONLY : NECRIPL  ,NECOTL   ,NECOAD
 USE CONTROL_VECTORS
 
+#ifdef DOC
+
 !**** *OPK* - Computes resultant control vector for linear operator
 
 !     Purpose.
@@ -79,14 +81,12 @@ USE CONTROL_VECTORS
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M Leutbecher  12-May-2004 subspace singular vectors
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 
-TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PVAZIN
-TYPE(CONTROL_VECTOR),INTENT(INOUT)   :: YD_PVAZOUT
-
-!     ------------------------------------------------------------------
-
+TYPE(CONTROL_VECTOR)               :: YD_PVAZIN ! UNDETERMINED INTENT
+TYPE(CONTROL_VECTOR)               :: YD_PVAZOUT ! UNDETERMINED INTENT
 TYPE(control_vector) :: YL_ZWEIGHTS, YL_ZZERO
 TYPE(control_vector) :: YL_ZVAZX, YL_ZVAZG, YL_ZVAZY, YL_ZVAZH
 
@@ -99,8 +99,6 @@ REAL(KIND=JPRB) ::  ZNORMV0, ZNORMV0LAN, ZNORMV1, ZNORMV2,&
  & ZNORMV7, ZTHETA1, ZTHETA2, ZTHETA3, ZTHETA4, &
  & ZALPHA,ZNORMV8,ZNORMV9,ZNORMV10
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
 
 #include "cain.intfb.h"
 #include "cainad.intfb.h"
@@ -128,11 +126,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suscal.intfb.h"
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('OPK',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
 !*    0. Variable initialization
 
+IF (LHOOK) CALL DR_HOOK('OPK',0,ZHOOK_HANDLE)
 ZNORMV0LAN=9999._JPRB
 ZNORMV0=9999._JPRB
 ZNORMV1=9999._JPRB

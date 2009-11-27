@@ -14,7 +14,8 @@ subroutine hlturb(  kstep  ,                      &
      &              pfev   ,  pfmdu,    pfmdv   , &
      &              ptendu ,  ptendv,   ptendt  , &
      &              ptendtke, ptendq,   ptendql , &
-     &              ptendqi                       )
+     &              ptendqi,                      &
+     &              cdlock )  
 
 !     -------------------------------------------------------------------
 
@@ -78,8 +79,6 @@ subroutine hlturb(  kstep  ,                      &
 !     --------------
 !     13-May-2007  S.Niemela     Renaming from HLVCBR to HLTURB in order not
 !                                to mix this interface to HIRLAM one.
-!     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
-!     -------------------------------------------------------------------
 
 
 !     ==================================================================
@@ -92,12 +91,9 @@ use yhlconst  ,only : cpair    ,ccpq,   latvap,   latice,   tmelt,  rair
 use yhloption ,only : lhltend
 use yomhook   ,only : lhook,   dr_hook
 
-!     -------------------------------------------------------------------
-
 !     1.2 ARGUMENT DECLARATIONS
 !     ----------------------------------------------------
-
-implicit none                                                           
+      implicit none                                                           
 
 integer(kind=jpim),  intent(in)           ::   kstep
 integer(kind=jpim),  intent(in)           ::   knhor
@@ -142,8 +138,8 @@ real(kind=jprb)   ,  intent(inout)        ::   ptendtke(knhor,knlev)
 real(kind=jprb)   ,  intent(inout)        ::   ptendq  (knhor,knlev)
 real(kind=jprb)   ,  intent(inout)        ::   ptendql (knhor,knlev)
 real(kind=jprb)   ,  intent(inout)        ::   ptendqi (knhor,knlev)
- 
-!     -------------------------------------------------------------------
+
+CHARACTER(LEN=6)  ,  INTENT(IN)           ::   cdlock 
 
 !  1.3  OTHER DECLARATIONS
 !  -------------------------
@@ -175,17 +171,16 @@ real(kind=jprb)    ::   zsecur
 real(kind=jprb)    ::   zhook_handle
 integer(kind=jpim) ::   jk, jl
 
-!     -------------------------------------------------------------------
-
 !     1.5  Special include files (interface files):
 !     ---------------------------------------------
+#include "abor1.intfb.h"
 #include "hlvcbr.intfb.h"
 #include "hltend2flx.intfb.h"
 
-!     -------------------------------------------------------------------
 if (lhook) call dr_hook('hlturb',0,zhook_handle)
-!     -------------------------------------------------------------------
 
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+IF(CDLOCK /= 'HLTURB') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !     ----------------------------------------------- 
 !     2.   Call the turbulence scheme 

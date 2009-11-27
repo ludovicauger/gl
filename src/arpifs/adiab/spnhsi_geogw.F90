@@ -49,7 +49,6 @@ SUBROUTINE SPNHSI_GEOGW(&
 !     Modifications.
 !     --------------
 !   Original : Dec 2007
-!   K. Yessad (Aug 2009): remove LSITRIC option
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,7 +57,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMCST   , ONLY : ROMEGA   ,RD       ,RG       ,RCVD     ,RCPD
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSITRIC
 USE YOMDYN   , ONLY : SCGMAP   ,SIMO     ,SIMI     ,SIFACI   ,&
  & SIVP     ,SIHEG    ,SIHEG2   ,SITR     ,SITRA    ,&
  & TDT      ,BETADT   ,VESL     ,LSIDG    ,&
@@ -364,80 +363,87 @@ IF (LLDOSI) THEN
 
   !*        2.4  Solve Helmholtz equation
 
-  !           Current space --> vertical eigenmodes space.
+  IF (LSITRIC) THEN
 
-  CALL MXMAOP(SIMI,1,NFLEVG,ZSDIV,1,NFLEVG,ZSDIVP,1,NFLEVG,&
-   & NFLEVG,NFLEVG,ISPCOL)  
-  IF (LSIDG) THEN
+    ! Not yet coded.
+    CALL ABOR1(' SPNHSI_GEOGW: LSITRIC NOT CODED')
 
-    !             Inversion of two tridiagonal systems (Helmholtz equation)
-    !                --> (SIMI*DIVprim(t+dt)).
-
-    !             Reorganisation of divergence
-
-    IS0=NSE0L(KMLOC)
-    IS02=0
-    II=MIN(KM,1)+1
-    ZSDIVPL(:,:,:)=0.0_JPRB
-    ZSPDIVPL(:,:,:)=0.0_JPRB
-
-    DO JN=KM,NSMAX
-      ISE=KSTA+2*(JN-KM)
-      ZSDIVPL(:,JN,1:2)=ZSDIVP(:,ISE:ISE+1)
-    ENDDO
-    IF (KM > 0) THEN
-
-      !               Inversion of a symmetric matrix.
-
-      CALL MXTURS(NSMAX+1-KM,NFLEVG,NFLEVG,II,&
-       & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
-       & ZSDIVPL,ZSPDIVPL)  
-    ELSE
-
-      !               Inversion of a non-symmetric matrix.
-
-      CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,-2,.TRUE.,&
-       & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
-       & ZSDIVPL,ZSPDIVPL)  
-      CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,3,.FALSE.,&
-       & SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
-       & SIHEG2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)  
-    ENDIF
-
-    DO JN=KM,NSMAX
-      ISE=KSTA+2*(JN-KM)
-      ZSPDIVP(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)
-    ENDDO
   ELSE
 
-    !             Case with NO Stretching :
+    !           Current space --> vertical eigenmodes space.
 
-    IF (LIMPF) THEN
+    CALL MXMAOP(SIMI,1,NFLEVG,ZSDIV,1,NFLEVG,ZSDIVP,1,NFLEVG,&
+     & NFLEVG,NFLEVG,ISPCOL)  
+    IF (LSIDG) THEN
 
-      !               Solve complex pentadiagonal system
+      !             Inversion of two tridiagonal systems (Helmholtz equation)
+      !                --> (SIMI*DIVprim(t+dt)).
 
-      CALL SIMPLICO(KM,NSMAX,NFLEVG,NFLEVG,ZALPHA(KM),&
-       & ZDENIM(KM),ZFPLUS(KM),ZFMINUS(KM),SIVP,RLAPDI(0),&
-       & ZBDT2,ZSDIVP,ZSPDIVP)  
+      !             Reorganisation of divergence
+
+      IS0=NSE0L(KMLOC)
+      IS02=0
+      II=MIN(KM,1)+1
+      ZSDIVPL(:,:,:)=0.0_JPRB
+      ZSPDIVPL(:,:,:)=0.0_JPRB
+
+      DO JN=KM,NSMAX
+        ISE=KSTA+2*(JN-KM)
+        ZSDIVPL(:,JN,1:2)=ZSDIVP(:,ISE:ISE+1)
+      ENDDO
+      IF (KM > 0) THEN
+
+        !               Inversion of a symmetric matrix.
+
+        CALL MXTURS(NSMAX+1-KM,NFLEVG,NFLEVG,II,&
+         & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+         & ZSDIVPL,ZSPDIVPL)  
+      ELSE
+
+        !               Inversion of a non-symmetric matrix.
+
+        CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,-2,.TRUE.,&
+         & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+         & ZSDIVPL,ZSPDIVPL)  
+        CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,3,.FALSE.,&
+         & SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
+         & SIHEG2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)  
+      ENDIF
+
+      DO JN=KM,NSMAX
+        ISE=KSTA+2*(JN-KM)
+        ZSPDIVP(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)
+      ENDDO
     ELSE
 
-      !                 Inversion of a diagonal system (Helmholtz equation)
-      !                 --> (SIMI*DIVprim(t+dt)).
+      !             Case with NO Stretching :
 
-      DO JLEV=1,NFLEVG
-        DO JSP=KSTA,KEND
-          ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
-           & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLAPDI(NVALUE(JSP+IOFF)))  
+      IF (LIMPF) THEN
+
+        !               Solve complex pentadiagonal system
+
+        CALL SIMPLICO(KM,NSMAX,NFLEVG,NFLEVG,ZALPHA(KM),&
+         & ZDENIM(KM),ZFPLUS(KM),ZFMINUS(KM),SIVP,RLAPDI(0),&
+         & ZBDT2,ZSDIVP,ZSPDIVP)  
+      ELSE
+
+        !                 Inversion of a diagonal system (Helmholtz equation)
+        !                 --> (SIMI*DIVprim(t+dt)).
+
+        DO JLEV=1,NFLEVG
+          DO JSP=KSTA,KEND
+            ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
+             & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLAPDI(NVALUE(JSP+IOFF)))  
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
     ENDIF
+
+    !           Vertical eigenmodes space --> current space.
+
+    CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPDIVG,1,&
+     & NFLEVG,NFLEVG,NFLEVG,ISPCOL)  
   ENDIF
-
-  !           Vertical eigenmodes space --> current space.
-
-  CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPDIVG,1,&
-   & NFLEVG,NFLEVG,NFLEVG,ISPCOL)  
-
   IF (LSIDG) THEN
 
     !           ZSPDIV=(DIVprim(t+dt)) --> ZSPDIVG=(GM**2 * DIVprim(t+dt)) .

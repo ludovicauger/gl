@@ -1,0 +1,21 @@
+!     ######spl
+      MODULE MODI_SUBSCALE_AOS
+!     ########################
+INTERFACE
+      SUBROUTINE SUBSCALE_AOS(OZ0EFFI,OZ0EFFJ,PSEA)
+LOGICAL, DIMENSION(:), INTENT(OUT) :: OZ0EFFI! .T. : the z0eff coefficients
+!                                            ! are computed at grid point
+!                                            ! .F. : not enough sub-grid
+!                                            ! information avalaible to
+!                                            ! compute the coefficients
+LOGICAL, DIMENSION(:), INTENT(OUT) :: OZ0EFFJ! .T. : the z0eff coefficients
+!                                            ! are computed at grid point
+!                                            ! .F. : not enough sub-grid
+!                                            ! information avalaible to
+!                                            ! compute the coefficients
+REAL,    DIMENSION(:), INTENT(IN)  :: PSEA   ! sea fraction
+
+!
+END SUBROUTINE SUBSCALE_AOS
+END INTERFACE
+END MODULE MODI_SUBSCALE_AOS

@@ -1,0 +1,16 @@
+!     ######spl
+      MODULE MODI_PREP_BUFFER_GRID
+!     #################################
+INTERFACE
+SUBROUTINE PREP_BUFFER_GRID(KLUOUT,HINMODEL,TPTIME_GRIB)
+!
+USE MODD_TYPE_DATE_SURF
+!
+INTEGER,          INTENT(IN)    :: KLUOUT    ! logical unit of output listing
+CHARACTER(LEN=6), INTENT(OUT)   :: HINMODEL  ! Grib originating model
+TYPE (DATE_TIME)                :: TPTIME_GRIB    ! current date and time
+
+END SUBROUTINE PREP_BUFFER_GRID
+!
+END INTERFACE
+END MODULE MODI_PREP_BUFFER_GRID

@@ -1,0 +1,2 @@
+SUBROUTINE mnhopen_namelist
+END SUBROUTINE mnhopen_namelist

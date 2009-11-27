@@ -4,10 +4,13 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
- & NTIDE    ,NTRJSH   ,NINMSH   ,NINISH   ,NINIGG   ,NFGISH   ,&
- & NPPPSH   ,NULTMP   ,NPODDH   ,NULCL1   ,NULCL2   ,&
+ & NTIDE    ,NTRJSH   ,NINMSH   ,&
+ & NINISH   ,NINIGG   ,NFGISH   ,&
+ & NPPPSH   ,NULTMP   ,&
+ & NPODDH   ,&
+ & NULCL1   ,NULCL2   ,&
  & NULASE   ,NULASS   ,NULDILA  ,NULCONT  ,&
- & NULRCF   ,NULHWF   ,NULUSR1  ,NULUSR2  ,&
+ & NULROTC  ,NULRCF   ,NULHWF   ,NULUSR1  ,NULUSR2  ,&
  & NULUSR3  ,NULUSR4  ,NULUSR5  ,NULCO    ,NEFLS    ,&
  & NEFLSS   ,NBIAS    ,NPDIRL   ,NULSTAT  ,&
  & NULFP01  ,NULFP02  ,NULFP03  ,NULFP04  ,NULFP05  ,&
@@ -16,7 +19,11 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
  & NULFPOS  ,NSCRTCH  ,NULERR   ,NULREF   ,&
  & NULRAD   ,NUO3CH1  ,NUO3CH2  ,NTCSR    ,NULRTL   ,&
  & NSCASPE  ,NSCASIG  ,NSCATAB  ,NEGASH   ,NULTRAJHR,NULTRAJBG
+
+
 USE YOMCT0   , ONLY : LSCMEC
+
+#ifdef DOC
 
 !**** *SULUN * - Routine to initialize the common YOMLUN
 
@@ -94,8 +101,8 @@ USE YOMCT0   , ONLY : LSCMEC
 !                   K. Yessad     01-Mar-2006 add NULTRAJBG.
 !                   C. Larsson    08-May-2006 Added unit for xmlstats
 !                   M. Ko"hler    06-Jun-2006 Single Column Model option (LSCMEC) 
-!                   K. Yessad (Aug 2009): prune conf 912.
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 
@@ -159,6 +166,7 @@ NULFP04    = 30
 NULFP03    = 43
 NULDILA    = 46
 NULCONT    = 47
+NULROTC    = 49
 NULFP02    = 50
 NPOSSH     = 51
 NPODDH     = 53
@@ -218,6 +226,7 @@ WRITE(UNIT=KULOUT,FMT='(&
  & ,NTIDE  
 WRITE(UNIT=KULOUT,FMT='(&
  & '' NULDILA='',I3,'' NULCONT='',I3,&
+ & '' NULROTC='',I3,&
  & '' NINISH='',I3,'' NINIGG='',I3,&
  & '' NFGISH='',I3,/,&
  & '' NTRJSH='',I3,&
@@ -225,7 +234,7 @@ WRITE(UNIT=KULOUT,FMT='(&
  & '' NULCL1='',I3,'' NULCL2='',I3,/,&
  & '' NULASE='',I3,'' NULASS='',I3,&
  & '' NULRCF='',I3,'' NULHWF='',I3)')&
- & NULDILA,NULCONT &
+ & NULDILA,NULCONT,NULROTC &
  & ,NINISH,NINIGG,NFGISH &
  & ,NTRJSH,NPPPSH,NULCL1,NULCL2 &
  & ,NULASE,NULASS,NULRCF,NULHWF  

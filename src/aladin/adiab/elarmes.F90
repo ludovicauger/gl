@@ -2,7 +2,7 @@ SUBROUTINE ELARMES(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
  & PB1,PB2,&
  & PLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & KVSEPC,KVSEPL,&
- & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,PQX,PQY,PUF,PVF,&
+ & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,PR,PS,PUF,PVF,&
  & KL0,KLH0,PDLO,PCLO,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS)  
 
 !     ------------------------------------------------------------------
@@ -68,8 +68,8 @@ SUBROUTINE ELARMES(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 !          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
-!          PQX     - first element of the wind displacement matrix (p,q).
-!          PQY     - second element of the wind displacement matrix (p,q).
+!          PR      - first element of the wind displacement matrix.
+!          PS      - second element of the wind displacement matrix.
 !          PUF     - U-comp of "(a/rs)*wind" at the medium point necessary to
 !                    find the positions of the medium and origin points,
 !                    in a local repere linked to computational sphere.
@@ -159,7 +159,6 @@ SUBROUTINE ELARMES(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 !        F. Vana      : 28-Aug-2007 removing 3D splines
 !        07-Nov-2007 J. Masek      Dataflow for new SLHD interpolators.
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
-!        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
@@ -211,8 +210,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINCO(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINLA(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOPHI(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQX(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQY(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF(NPROMA,NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(NPROMA,NFLEVG,0:3) 
@@ -295,6 +294,10 @@ IF (LHOOK) CALL DR_HOOK('ELARMES',0,ZHOOK_HANDLE)
 
 !*       1.1   Test that wind is not too strong.
 
+!*** The displacement matrix PR, PS is set here.
+!    If ever, PR and PS needs to be
+!    calculated by ELARCHE (analog to PP, PQ matrix).
+
 ZNOR=0.0_JPRB
 ZEW=0.0_JPRB
 ZDLUN=REAL(NDLUNG,JPRB)
@@ -314,8 +317,8 @@ DO JLEV=1,NFLEVG
   DO JROF=KST,KPROF
     ZNOR=MAX(PB2(JROF,MSLB2VRL+JLEV-1)*PB2(JROF,MSLB2VRL+JLEV-1),ZNOR)
     ZEW =MAX(PB2(JROF,MSLB2URL+JLEV-1)*PB2(JROF,MSLB2URL+JLEV-1),ZEW )
-    PQX(JROF,JLEV)=1.0_JPRB
-    PQY(JROF,JLEV)=0.0_JPRB
+    PR(JROF,JLEV)=1.0_JPRB
+    PS(JROF,JLEV)=0.0_JPRB
   ENDDO
 ENDDO
 
@@ -429,7 +432,7 @@ IF(LSVTSM) THEN
    & ZCOSCO,ZSINCO,ZSINLA,ZCOPHI,ZPLEV,&
    & ZUN_KAPPA,PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WRA),&
    & KVSEPC,KVSEPL,&
-   & PLON,PLAT,PQX,PQY,&
+   & PLON,PLAT,PR,PS,&
    & PUF,PVF,ZWF,ZWFASM,&
    & IL0A,KLH0,PDLO,PCLO,ZUN_CLOSLD,PDLAT,PCLA,ZUN_CLASLD,&
    & KLEV,PDVER,PVINTW,ZUN_VINTWSLD,PVINTWS,&
@@ -622,7 +625,7 @@ DO JITER=1,NITMP
      & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
      & ZUN_KAPPA,PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),&
      & KVSEPC,KVSEPL,&
-     & PLON,PLAT,PQX,PQY,&
+     & PLON,PLAT,PR,PS,&
      & PUF,PVF,ZWF,ZWFSM,&
      & KL0,KLH0,PDLO,PCLO,ZUN_CLOSLD,PDLAT,PCLA,ZUN_CLASLD,&
      & KLEV,PDVER,PVINTW,ZUN_VINTWSLD,PVINTWS,&

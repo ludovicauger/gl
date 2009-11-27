@@ -49,6 +49,7 @@ SAVE
 
 !    NULIM      : Limited Area characteristics
 !    UGEMU      : Horizontal geometry characteristics
+!    UBETA      : map orientation characteristics
 
 INTEGER(KIND=JPIM) :: NULOEN(JPMXGL/2)
 INTEGER(KIND=JPIM) :: NUMEN(JPMXGL/2)
@@ -78,5 +79,6 @@ INTEGER(KIND=JPIM) :: NUSSSS
 REAL(KIND=JPRB) :: USTRET
 REAL(KIND=JPRB) :: UMUCEN
 REAL(KIND=JPRB) :: ULOCEN
+REAL(KIND=JPRB) :: UBETA
 !     ------------------------------------------------------------------
 END MODULE YOMARG

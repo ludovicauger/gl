@@ -1,0 +1,16 @@
+!     ######spl
+      MODULE MODI_DEFAULT_ASSIM
+!     #############################
+INTERFACE
+      SUBROUTINE DEFAULT_ASSIM(OASSIM,HASSIM)
+!
+!
+LOGICAL,           INTENT(OUT) :: OASSIM     ! time-step for run
+CHARACTER(LEN=5),  INTENT(OUT) :: HASSIM   ! type of photosynthesis
+!                                          ! 'PLUS '
+!                                          ! '2DVAR'
+END SUBROUTINE DEFAULT_ASSIM
+!
+END INTERFACE
+
+END MODULE MODI_DEFAULT_ASSIM

@@ -1,0 +1,21 @@
+!     ######spl
+    MODULE MODI_PREP_SNOW_UNIF
+!   #########################
+!
+INTERFACE
+!
+SUBROUTINE PREP_SNOW_UNIF(KLUOUT,HSURF,PFIELD)
+!
+!*      0.1    declarations of arguments
+!
+INTEGER,            INTENT(IN)  :: KLUOUT    ! output listing logical unit
+CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
+REAL, POINTER, DIMENSION(:,:,:) :: PFIELD    ! field to interpolate horizontally
+!
+END SUBROUTINE PREP_SNOW_UNIF
+!
+!
+END INTERFACE
+!
+!
+END MODULE MODI_PREP_SNOW_UNIF

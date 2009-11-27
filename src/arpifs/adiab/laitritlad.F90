@@ -116,11 +116,14 @@ SUBROUTINE LAITRITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !      Modified 08-Jul-21 by F. Vana: - weights driven interpolation
 !                            - integrating LAM vector version (ELAITRITLAD)
 !                            - optimization (mainly LDADV55 option)
+!        E.Holm   09/06/03  Top six levels taper off to advection without
+!                           wind increments
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMSLREP  ,ONLY : LSLADREP
 USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
+USE YOMJBCHVAR,ONLY : RQT
 
 !     ------------------------------------------------------------------
 
@@ -170,7 +173,8 @@ REAL(KIND=JPRB) :: ZF1115, ZF2115, ZF1215, ZF2215, ZF1125, ZF2125, &
  & ZCLO315, ZCLO125, ZCLO225, ZCLO325, ZDLAT5, ZCLA15, ZCLA25, ZCLA35, &
  & Z10, Z20, Z01, Z11, Z21, Z31, Z02, Z12, Z22, Z32, Z13, Z23, &
  & Z105, Z205, Z015, Z115, Z215, Z315, Z025, Z125, Z225, Z325, Z135, Z235, &
- & Z0, Z1, Z2, Z3, Z05, Z15, Z25, Z35
+ & Z0, Z1, Z2, Z3, Z05, Z15, Z25, Z35,&
+ & ZREDUC
 
 REAL(KIND=JPRB) :: ZSUM(KPROMB,32,KFLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -206,6 +210,8 @@ IF( LSLADREP )THEN
   IF (.NOT.LDVECADIN) THEN
 
     DO JLEV=1,KFLEV
+      ZREDUC=RQT(MAX(MIN(JLEV-1,6),0))
+      IF (LDADV55) ZREDUC = 0.0_JPRB
 
       DO JROF=KSTART,KPROF
 
@@ -357,66 +363,64 @@ IF( LSLADREP )THEN
         ZSUM(JROF,17,JLEV)=PSIGN(JROF,17,JLEV)*(1.0_JPRB-ZDLO25)*Z20
         ZSUM(JROF,18,JLEV)=PSIGN(JROF,18,JLEV)*ZDLO25*Z20
 
-        IF (.NOT. LDADV55) THEN
-          ! final interpolation in vertical
-          PVINTW(JROF,JLEV,1)=PVINTW(JROF,JLEV,1)+(Z15-Z05)*PXF(JROF,JLEV)
-          PVINTW(JROF,JLEV,2)=PVINTW(JROF,JLEV,2)+(Z25-Z05)*PXF(JROF,JLEV)
-          PVINTW(JROF,JLEV,3)=PVINTW(JROF,JLEV,3)+(Z35-Z05)*PXF(JROF,JLEV)
+        ! final interpolation in vertical
+        PVINTW(JROF,JLEV,1)=PVINTW(JROF,JLEV,1)+(Z15-Z05)*PXF(JROF,JLEV)*ZREDUC
+        PVINTW(JROF,JLEV,2)=PVINTW(JROF,JLEV,2)+(Z25-Z05)*PXF(JROF,JLEV)*ZREDUC
+        PVINTW(JROF,JLEV,3)=PVINTW(JROF,JLEV,3)+(Z35-Z05)*PXF(JROF,JLEV)*ZREDUC
 
-          ! interpolations in latitude, stencil levels 0, 1, 2, 3
-          PDLAT(JROF,JLEV) =PDLAT(JROF,JLEV) +(Z205-Z105)*Z0+(Z235-Z135)*Z3
-          PCLA(JROF,JLEV,1)=PCLA(JROF,JLEV,1)+(Z115-Z015)*Z1+(Z125-Z025)*Z2
-          PCLA(JROF,JLEV,2)=PCLA(JROF,JLEV,2)+(Z215-Z015)*Z1+(Z225-Z025)*Z2
-          PCLA(JROF,JLEV,3)=PCLA(JROF,JLEV,3)+(Z315-Z015)*Z1+(Z325-Z025)*Z2
-  
-          ! interpolations in longitude, stencil level 3
-          PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z13 &
-           & *(PXSL5(KL0(JROF,JLEV,1)+IV3L2)-PXSL5(KL0(JROF,JLEV,1)+IV3L1))
-          PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z23 &
-           & *(PXSL5(KL0(JROF,JLEV,2)+IV3L2)-PXSL5(KL0(JROF,JLEV,2)+IV3L1))
+        ! interpolations in latitude, stencil levels 0, 1, 2, 3
+        PDLAT(JROF,JLEV) =PDLAT(JROF,JLEV) +((Z205-Z105)*Z0+(Z235-Z135)*Z3)*ZREDUC
+        PCLA(JROF,JLEV,1)=PCLA(JROF,JLEV,1)+((Z115-Z015)*Z1+(Z125-Z025)*Z2)*ZREDUC
+        PCLA(JROF,JLEV,2)=PCLA(JROF,JLEV,2)+((Z215-Z015)*Z1+(Z225-Z025)*Z2)*ZREDUC
+        PCLA(JROF,JLEV,3)=PCLA(JROF,JLEV,3)+((Z315-Z015)*Z1+(Z325-Z025)*Z2)*ZREDUC
 
-          ! interpolations in longitude, stencil level 2
-          PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z02 &
-           & *(PXSL5(KL0(JROF,JLEV,0)+IV2L2)-PXSL5(KL0(JROF,JLEV,0)+IV2L1))
-          PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z32 &
-           & *(PXSL5(KL0(JROF,JLEV,3)+IV2L2)-PXSL5(KL0(JROF,JLEV,3)+IV2L1))
-          PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
-           & + (ZF1125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12
-          PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
-           & + (ZF2125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12
-          PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z12 &
-           & *(PXSL5(KL0(JROF,JLEV,1)+IV2L3)-PXSL5(KL0(JROF,JLEV,1)+IV2L0))
-          PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
-           & + (ZF1225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22
-          PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
-           & + (ZF2225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22
-          PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z22 &
-           & *(PXSL5(KL0(JROF,JLEV,2)+IV2L3)-PXSL5(KL0(JROF,JLEV,2)+IV2L0))
+        ! interpolations in longitude, stencil level 3
+        PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z13 &
+         & *(PXSL5(KL0(JROF,JLEV,1)+IV3L2)-PXSL5(KL0(JROF,JLEV,1)+IV3L1))*ZREDUC
+        PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z23 &
+         & *(PXSL5(KL0(JROF,JLEV,2)+IV3L2)-PXSL5(KL0(JROF,JLEV,2)+IV3L1))*ZREDUC
 
-          ! interpolations in longitude, stencil level 1
-          PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z01 &
-           & *(PXSL5(KL0(JROF,JLEV,0)+IV1L2)-PXSL5(KL0(JROF,JLEV,0)+IV1L1))
-          PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z31 &
-           & *(PXSL5(KL0(JROF,JLEV,3)+IV1L2)-PXSL5(KL0(JROF,JLEV,3)+IV1L1))
-          PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
-           & + (ZF1115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11
-          PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
-           & + (ZF2115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11
-          PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z11 &
-           & *(PXSL5(KL0(JROF,JLEV,1)+IV1L3)-PXSL5(KL0(JROF,JLEV,1)+IV1L0))
-          PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
-           & + (ZF1215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21
-          PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
-           & + (ZF2215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21
-          PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z21 &
-           & *(PXSL5(KL0(JROF,JLEV,2)+IV1L3)-PXSL5(KL0(JROF,JLEV,2)+IV1L0))
+        ! interpolations in longitude, stencil level 2
+        PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z02 &
+         & *(PXSL5(KL0(JROF,JLEV,0)+IV2L2)-PXSL5(KL0(JROF,JLEV,0)+IV2L1))*ZREDUC
+        PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z32 &
+         & *(PXSL5(KL0(JROF,JLEV,3)+IV2L2)-PXSL5(KL0(JROF,JLEV,3)+IV2L1))*ZREDUC
+        PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
+         & + (ZF1125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12*ZREDUC
+        PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
+         & + (ZF2125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12*ZREDUC
+        PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z12 &
+         & *(PXSL5(KL0(JROF,JLEV,1)+IV2L3)-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*ZREDUC
+        PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
+         & + (ZF1225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22*ZREDUC
+        PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
+         & + (ZF2225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22*ZREDUC
+        PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z22 &
+         & *(PXSL5(KL0(JROF,JLEV,2)+IV2L3)-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*ZREDUC
 
-          ! interpolations in longitude, stencil level 0
-          PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z10 &
-           & *(PXSL5(KL0(JROF,JLEV,1)+IV0L2)-PXSL5(KL0(JROF,JLEV,1)+IV0L1))
-          PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z20 &
-           & *(PXSL5(KL0(JROF,JLEV,2)+IV0L2)-PXSL5(KL0(JROF,JLEV,2)+IV0L1))
-        ENDIF
+        ! interpolations in longitude, stencil level 1
+        PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z01 &
+         & *(PXSL5(KL0(JROF,JLEV,0)+IV1L2)-PXSL5(KL0(JROF,JLEV,0)+IV1L1))*ZREDUC
+        PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z31 &
+         & *(PXSL5(KL0(JROF,JLEV,3)+IV1L2)-PXSL5(KL0(JROF,JLEV,3)+IV1L1))*ZREDUC
+        PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
+         & + (ZF1115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11*ZREDUC
+        PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
+         & + (ZF2115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11*ZREDUC
+        PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z11 &
+         & *(PXSL5(KL0(JROF,JLEV,1)+IV1L3)-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*ZREDUC
+        PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
+         & + (ZF1215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21*ZREDUC
+        PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
+         & + (ZF2215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21*ZREDUC
+        PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z21 &
+         & *(PXSL5(KL0(JROF,JLEV,2)+IV1L3)-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*ZREDUC
+
+        ! interpolations in longitude, stencil level 0
+        PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z10 &
+         & *(PXSL5(KL0(JROF,JLEV,1)+IV0L2)-PXSL5(KL0(JROF,JLEV,1)+IV0L1))*ZREDUC
+        PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z20 &
+         & *(PXSL5(KL0(JROF,JLEV,2)+IV0L2)-PXSL5(KL0(JROF,JLEV,2)+IV0L1))*ZREDUC
  
       ENDDO
     ENDDO
@@ -464,6 +468,8 @@ IF( LSLADREP )THEN
 
       DO JJLEV=1,KSEP 
         DO JLEV=JJLEV,KFLEV,KSEP
+          ZREDUC=RQT(MAX(MIN(JLEV-1,6),0))
+          IF (LDADV55) ZREDUC = 0.0_JPRB
 
           IB=(ILEV-1)*KDIM
 
@@ -651,66 +657,64 @@ IF( LSLADREP )THEN
             PZINC(IB+17,JROF)=PSIGN(JROF,17,JLEV)*(1.0_JPRB-ZDLO25)*Z20
             PZINC(IB+18,JROF)=PSIGN(JROF,18,JLEV)*ZDLO25*Z20
 
-            IF (.NOT. LDADV55) THEN
-              ! final interpolation in vertical
-              PVINTW(JROF,JLEV,1)=PVINTW(JROF,JLEV,1)+(Z15-Z05)*PXF(JROF,JLEV)
-              PVINTW(JROF,JLEV,2)=PVINTW(JROF,JLEV,2)+(Z25-Z05)*PXF(JROF,JLEV)
-              PVINTW(JROF,JLEV,3)=PVINTW(JROF,JLEV,3)+(Z35-Z05)*PXF(JROF,JLEV)
+            ! final interpolation in vertical
+            PVINTW(JROF,JLEV,1)=PVINTW(JROF,JLEV,1)+(Z15-Z05)*PXF(JROF,JLEV)*ZREDUC
+            PVINTW(JROF,JLEV,2)=PVINTW(JROF,JLEV,2)+(Z25-Z05)*PXF(JROF,JLEV)*ZREDUC
+            PVINTW(JROF,JLEV,3)=PVINTW(JROF,JLEV,3)+(Z35-Z05)*PXF(JROF,JLEV)*ZREDUC
 
-              ! interpolations in latitude, stencil levels 0, 1, 2, 3
-              PDLAT(JROF,JLEV) =PDLAT(JROF,JLEV) +(Z205-Z105)*Z0+(Z235-Z135)*Z3
-              PCLA(JROF,JLEV,1)=PCLA(JROF,JLEV,1)+(Z115-Z015)*Z1+(Z125-Z025)*Z2
-              PCLA(JROF,JLEV,2)=PCLA(JROF,JLEV,2)+(Z215-Z015)*Z1+(Z225-Z025)*Z2
-              PCLA(JROF,JLEV,3)=PCLA(JROF,JLEV,3)+(Z315-Z015)*Z1+(Z325-Z025)*Z2
-  
-              ! interpolations in longitude, stencil level 3
-              PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z13 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV3L2)-PXSL5(KL0(JROF,JLEV,1)+IV3L1))
-              PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z23 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV3L2)-PXSL5(KL0(JROF,JLEV,2)+IV3L1))
+            ! interpolations in latitude, stencil levels 0, 1, 2, 3
+            PDLAT(JROF,JLEV) =PDLAT(JROF,JLEV) +((Z205-Z105)*Z0+(Z235-Z135)*Z3)*ZREDUC
+            PCLA(JROF,JLEV,1)=PCLA(JROF,JLEV,1)+((Z115-Z015)*Z1+(Z125-Z025)*Z2)*ZREDUC
+            PCLA(JROF,JLEV,2)=PCLA(JROF,JLEV,2)+((Z215-Z015)*Z1+(Z225-Z025)*Z2)*ZREDUC
+            PCLA(JROF,JLEV,3)=PCLA(JROF,JLEV,3)+((Z315-Z015)*Z1+(Z325-Z025)*Z2)*ZREDUC
 
-              ! interpolations in longitude, stencil level 2
-              PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z02 &
-               & *(PXSL5(KL0(JROF,JLEV,0)+IV2L2)-PXSL5(KL0(JROF,JLEV,0)+IV2L1))
-              PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z32 &
-               & *(PXSL5(KL0(JROF,JLEV,3)+IV2L2)-PXSL5(KL0(JROF,JLEV,3)+IV2L1))
-              PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
-               & + (ZF1125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12
-              PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
-               & + (ZF2125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12
-              PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z12 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV2L3)-PXSL5(KL0(JROF,JLEV,1)+IV2L0))
-              PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
-               & + (ZF1225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22
-              PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
-               & + (ZF2225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22
-              PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z22 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV2L3)-PXSL5(KL0(JROF,JLEV,2)+IV2L0))
+            ! interpolations in longitude, stencil level 3
+            PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z13 &
+             & *(PXSL5(KL0(JROF,JLEV,1)+IV3L2)-PXSL5(KL0(JROF,JLEV,1)+IV3L1))*ZREDUC
+            PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z23 &
+             & *(PXSL5(KL0(JROF,JLEV,2)+IV3L2)-PXSL5(KL0(JROF,JLEV,2)+IV3L1))*ZREDUC
 
-              ! interpolations in longitude, stencil level 1
-              PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z01 &
-               & *(PXSL5(KL0(JROF,JLEV,0)+IV1L2)-PXSL5(KL0(JROF,JLEV,0)+IV1L1))
-              PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z31 &
-               & *(PXSL5(KL0(JROF,JLEV,3)+IV1L2)-PXSL5(KL0(JROF,JLEV,3)+IV1L1))
-              PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
-               & + (ZF1115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11
-              PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
-               & + (ZF2115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11
-              PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z11 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV1L3)-PXSL5(KL0(JROF,JLEV,1)+IV1L0))
-              PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
-               & + (ZF1215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21
-              PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
-               & + (ZF2215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21
-              PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z21 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV1L3)-PXSL5(KL0(JROF,JLEV,2)+IV1L0))
+            ! interpolations in longitude, stencil level 2
+            PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z02 &
+             & *(PXSL5(KL0(JROF,JLEV,0)+IV2L2)-PXSL5(KL0(JROF,JLEV,0)+IV2L1))*ZREDUC
+            PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z32 &
+             & *(PXSL5(KL0(JROF,JLEV,3)+IV2L2)-PXSL5(KL0(JROF,JLEV,3)+IV2L1))*ZREDUC
+            PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
+             & + (ZF1125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12*ZREDUC
+            PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
+             & + (ZF2125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12*ZREDUC
+            PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z12 &
+             & *(PXSL5(KL0(JROF,JLEV,1)+IV2L3)-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*ZREDUC
+            PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
+             & + (ZF1225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22*ZREDUC
+            PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
+             & + (ZF2225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22*ZREDUC
+            PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z22 &
+             & *(PXSL5(KL0(JROF,JLEV,2)+IV2L3)-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*ZREDUC
 
-              ! interpolations in longitude, stencil level 0
-              PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z10 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV0L2)-PXSL5(KL0(JROF,JLEV,1)+IV0L1))
-              PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z20 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV0L2)-PXSL5(KL0(JROF,JLEV,2)+IV0L1))
-            ENDIF
+            ! interpolations in longitude, stencil level 1
+            PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z01 &
+             & *(PXSL5(KL0(JROF,JLEV,0)+IV1L2)-PXSL5(KL0(JROF,JLEV,0)+IV1L1))*ZREDUC
+            PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z31 &
+             & *(PXSL5(KL0(JROF,JLEV,3)+IV1L2)-PXSL5(KL0(JROF,JLEV,3)+IV1L1))*ZREDUC
+            PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
+             & + (ZF1115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11*ZREDUC
+            PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
+             & + (ZF2115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11*ZREDUC
+            PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z11 &
+             & *(PXSL5(KL0(JROF,JLEV,1)+IV1L3)-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*ZREDUC
+            PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
+             & + (ZF1215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21*ZREDUC
+            PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
+             & + (ZF2215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21*ZREDUC
+            PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z21 &
+             & *(PXSL5(KL0(JROF,JLEV,2)+IV1L3)-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*ZREDUC
+
+            ! interpolations in longitude, stencil level 0
+            PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z10 &
+             & *(PXSL5(KL0(JROF,JLEV,1)+IV0L2)-PXSL5(KL0(JROF,JLEV,1)+IV0L1))*ZREDUC
+            PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z20 &
+             & *(PXSL5(KL0(JROF,JLEV,2)+IV0L2)-PXSL5(KL0(JROF,JLEV,2)+IV0L1))*ZREDUC
  
             ! correction of dependency for mirrored points
             IF (KDEP(JROF,JLEV) == 1) THEN
@@ -752,6 +756,8 @@ IF( LSLADREP )THEN
 
       DO JJLEV=1,KSEP 
         DO JLEV=JJLEV,KFLEV,KSEP
+          ZREDUC=RQT(MAX(MIN(JLEV-1,6),0))
+          IF (LDADV55) ZREDUC = 0.0_JPRB
 
           IB=(ILEV-1)*KDIM
 
@@ -939,66 +945,64 @@ IF( LSLADREP )THEN
             PZINC(IB+17,JROF)=PSIGN(JROF,17,JLEV)*(1.0_JPRB-ZDLO25)*Z20
             PZINC(IB+18,JROF)=PSIGN(JROF,18,JLEV)*ZDLO25*Z20
 
-            IF (.NOT. LDADV55) THEN
-              ! final interpolation in vertical
-              PVINTW(JROF,JLEV,1)=PVINTW(JROF,JLEV,1)+(Z15-Z05)*PXF(JROF,JLEV)
-              PVINTW(JROF,JLEV,2)=PVINTW(JROF,JLEV,2)+(Z25-Z05)*PXF(JROF,JLEV)
-              PVINTW(JROF,JLEV,3)=PVINTW(JROF,JLEV,3)+(Z35-Z05)*PXF(JROF,JLEV)
+            ! final interpolation in vertical
+            PVINTW(JROF,JLEV,1)=PVINTW(JROF,JLEV,1)+(Z15-Z05)*PXF(JROF,JLEV)*ZREDUC
+            PVINTW(JROF,JLEV,2)=PVINTW(JROF,JLEV,2)+(Z25-Z05)*PXF(JROF,JLEV)*ZREDUC
+            PVINTW(JROF,JLEV,3)=PVINTW(JROF,JLEV,3)+(Z35-Z05)*PXF(JROF,JLEV)*ZREDUC
 
-              ! interpolations in latitude, stencil levels 0, 1, 2, 3
-              PDLAT(JROF,JLEV) =PDLAT(JROF,JLEV) +(Z205-Z105)*Z0+(Z235-Z135)*Z3
-              PCLA(JROF,JLEV,1)=PCLA(JROF,JLEV,1)+(Z115-Z015)*Z1+(Z125-Z025)*Z2
-              PCLA(JROF,JLEV,2)=PCLA(JROF,JLEV,2)+(Z215-Z015)*Z1+(Z225-Z025)*Z2
-              PCLA(JROF,JLEV,3)=PCLA(JROF,JLEV,3)+(Z315-Z015)*Z1+(Z325-Z025)*Z2
-  
-              ! interpolations in longitude, stencil level 3
-              PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z13 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV3L2)-PXSL5(KL0(JROF,JLEV,1)+IV3L1))
-              PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z23 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV3L2)-PXSL5(KL0(JROF,JLEV,2)+IV3L1))
+            ! interpolations in latitude, stencil levels 0, 1, 2, 3
+            PDLAT(JROF,JLEV) =PDLAT(JROF,JLEV) +((Z205-Z105)*Z0+(Z235-Z135)*Z3)*ZREDUC
+            PCLA(JROF,JLEV,1)=PCLA(JROF,JLEV,1)+((Z115-Z015)*Z1+(Z125-Z025)*Z2)*ZREDUC
+            PCLA(JROF,JLEV,2)=PCLA(JROF,JLEV,2)+((Z215-Z015)*Z1+(Z225-Z025)*Z2)*ZREDUC
+            PCLA(JROF,JLEV,3)=PCLA(JROF,JLEV,3)+((Z315-Z015)*Z1+(Z325-Z025)*Z2)*ZREDUC
 
-              ! interpolations in longitude, stencil level 2
-              PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z02 &
-               & *(PXSL5(KL0(JROF,JLEV,0)+IV2L2)-PXSL5(KL0(JROF,JLEV,0)+IV2L1))
-              PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z32 &
-               & *(PXSL5(KL0(JROF,JLEV,3)+IV2L2)-PXSL5(KL0(JROF,JLEV,3)+IV2L1))
-              PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
-               & + (ZF1125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12
-              PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
-               & + (ZF2125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12
-              PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z12 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV2L3)-PXSL5(KL0(JROF,JLEV,1)+IV2L0))
-              PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
-               & + (ZF1225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22
-              PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
-               & + (ZF2225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22
-              PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z22 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV2L3)-PXSL5(KL0(JROF,JLEV,2)+IV2L0))
+            ! interpolations in longitude, stencil level 3
+            PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z13 &
+             & *(PXSL5(KL0(JROF,JLEV,1)+IV3L2)-PXSL5(KL0(JROF,JLEV,1)+IV3L1))*ZREDUC
+            PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z23 &
+             & *(PXSL5(KL0(JROF,JLEV,2)+IV3L2)-PXSL5(KL0(JROF,JLEV,2)+IV3L1))*ZREDUC
 
-              ! interpolations in longitude, stencil level 1
-              PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z01 &
-               & *(PXSL5(KL0(JROF,JLEV,0)+IV1L2)-PXSL5(KL0(JROF,JLEV,0)+IV1L1))
-              PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z31 &
-               & *(PXSL5(KL0(JROF,JLEV,3)+IV1L2)-PXSL5(KL0(JROF,JLEV,3)+IV1L1))
-              PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
-               & + (ZF1115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11
-              PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
-               & + (ZF2115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11
-              PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z11 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV1L3)-PXSL5(KL0(JROF,JLEV,1)+IV1L0))
-              PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
-               & + (ZF1215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21
-              PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
-               & + (ZF2215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21
-              PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z21 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV1L3)-PXSL5(KL0(JROF,JLEV,2)+IV1L0))
+            ! interpolations in longitude, stencil level 2
+            PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z02 &
+             & *(PXSL5(KL0(JROF,JLEV,0)+IV2L2)-PXSL5(KL0(JROF,JLEV,0)+IV2L1))*ZREDUC
+            PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z32 &
+             & *(PXSL5(KL0(JROF,JLEV,3)+IV2L2)-PXSL5(KL0(JROF,JLEV,3)+IV2L1))*ZREDUC
+            PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
+             & + (ZF1125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12*ZREDUC
+            PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
+             & + (ZF2125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12*ZREDUC
+            PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z12 &
+             & *(PXSL5(KL0(JROF,JLEV,1)+IV2L3)-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*ZREDUC
+            PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
+             & + (ZF1225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22*ZREDUC
+            PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
+             & + (ZF2225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22*ZREDUC
+            PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z22 &
+             & *(PXSL5(KL0(JROF,JLEV,2)+IV2L3)-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*ZREDUC
 
-              ! interpolations in longitude, stencil level 0
-              PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z10 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV0L2)-PXSL5(KL0(JROF,JLEV,1)+IV0L1))
-              PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z20 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV0L2)-PXSL5(KL0(JROF,JLEV,2)+IV0L1))
-            ENDIF
+            ! interpolations in longitude, stencil level 1
+            PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z01 &
+             & *(PXSL5(KL0(JROF,JLEV,0)+IV1L2)-PXSL5(KL0(JROF,JLEV,0)+IV1L1))*ZREDUC
+            PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z31 &
+             & *(PXSL5(KL0(JROF,JLEV,3)+IV1L2)-PXSL5(KL0(JROF,JLEV,3)+IV1L1))*ZREDUC
+            PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
+             & + (ZF1115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11*ZREDUC
+            PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
+             & + (ZF2115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11*ZREDUC
+            PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z11 &
+             & *(PXSL5(KL0(JROF,JLEV,1)+IV1L3)-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*ZREDUC
+            PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
+             & + (ZF1215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21*ZREDUC
+            PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
+             & + (ZF2215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21*ZREDUC
+            PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z21 &
+             & *(PXSL5(KL0(JROF,JLEV,2)+IV1L3)-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*ZREDUC
+
+            ! interpolations in longitude, stencil level 0
+            PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z10 &
+             & *(PXSL5(KL0(JROF,JLEV,1)+IV0L2)-PXSL5(KL0(JROF,JLEV,1)+IV0L1))*ZREDUC
+            PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z20 &
+             & *(PXSL5(KL0(JROF,JLEV,2)+IV0L2)-PXSL5(KL0(JROF,JLEV,2)+IV0L1))*ZREDUC
  
           ENDDO
           ILEV=ILEV+1
@@ -1014,6 +1018,8 @@ ELSE         !(non-reproducible)
   IF (.NOT.LDVECADIN) THEN
 
     DO JLEV=1,KFLEV
+      ZREDUC=RQT(MAX(MIN(JLEV-1,6),0))
+      IF (LDADV55) ZREDUC = 0.0_JPRB
 
       DO JROF=KSTART,KPROF
 
@@ -1193,66 +1199,64 @@ ELSE         !(non-reproducible)
         PXSL(KL0(JROF,JLEV,2)+IV0L2)=PXSL(KL0(JROF,JLEV,2)+IV0L2) &
          & +ZDLO25*Z20
 
-        IF (.NOT. LDADV55) THEN
           ! final interpolation in vertical
-          PVINTW(JROF,JLEV,1)=PVINTW(JROF,JLEV,1)+(Z15-Z05)*PXF(JROF,JLEV)
-          PVINTW(JROF,JLEV,2)=PVINTW(JROF,JLEV,2)+(Z25-Z05)*PXF(JROF,JLEV)
-          PVINTW(JROF,JLEV,3)=PVINTW(JROF,JLEV,3)+(Z35-Z05)*PXF(JROF,JLEV)
+        PVINTW(JROF,JLEV,1)=PVINTW(JROF,JLEV,1)+(Z15-Z05)*PXF(JROF,JLEV)*ZREDUC
+        PVINTW(JROF,JLEV,2)=PVINTW(JROF,JLEV,2)+(Z25-Z05)*PXF(JROF,JLEV)*ZREDUC
+        PVINTW(JROF,JLEV,3)=PVINTW(JROF,JLEV,3)+(Z35-Z05)*PXF(JROF,JLEV)*ZREDUC
 
-          ! interpolations in latitude, stencil levels 0, 1, 2, 3
-          PDLAT(JROF,JLEV) =PDLAT(JROF,JLEV) +(Z205-Z105)*Z0+(Z235-Z135)*Z3
-          PCLA(JROF,JLEV,1)=PCLA(JROF,JLEV,1)+(Z115-Z015)*Z1+(Z125-Z025)*Z2
-          PCLA(JROF,JLEV,2)=PCLA(JROF,JLEV,2)+(Z215-Z015)*Z1+(Z225-Z025)*Z2
-          PCLA(JROF,JLEV,3)=PCLA(JROF,JLEV,3)+(Z315-Z015)*Z1+(Z325-Z025)*Z2
-  
-          ! interpolations in longitude, stencil level 3
-          PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z13 &
-           & *(PXSL5(KL0(JROF,JLEV,1)+IV3L2)-PXSL5(KL0(JROF,JLEV,1)+IV3L1))
-          PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z23 &
-           & *(PXSL5(KL0(JROF,JLEV,2)+IV3L2)-PXSL5(KL0(JROF,JLEV,2)+IV3L1))
+        ! interpolations in latitude, stencil levels 0, 1, 2, 3
+        PDLAT(JROF,JLEV) =PDLAT(JROF,JLEV) +((Z205-Z105)*Z0+(Z235-Z135)*Z3)*ZREDUC
+        PCLA(JROF,JLEV,1)=PCLA(JROF,JLEV,1)+((Z115-Z015)*Z1+(Z125-Z025)*Z2)*ZREDUC
+        PCLA(JROF,JLEV,2)=PCLA(JROF,JLEV,2)+((Z215-Z015)*Z1+(Z225-Z025)*Z2)*ZREDUC
+        PCLA(JROF,JLEV,3)=PCLA(JROF,JLEV,3)+((Z315-Z015)*Z1+(Z325-Z025)*Z2)*ZREDUC
 
-          ! interpolations in longitude, stencil level 2
-          PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z02 &
-           & *(PXSL5(KL0(JROF,JLEV,0)+IV2L2)-PXSL5(KL0(JROF,JLEV,0)+IV2L1))
-          PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z32 &
-           & *(PXSL5(KL0(JROF,JLEV,3)+IV2L2)-PXSL5(KL0(JROF,JLEV,3)+IV2L1))
-          PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
-           & + (ZF1125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12
-          PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
-           & + (ZF2125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12
-          PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z12 &
-           & *(PXSL5(KL0(JROF,JLEV,1)+IV2L3)-PXSL5(KL0(JROF,JLEV,1)+IV2L0))
-          PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
-           & + (ZF1225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22
-          PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
-           & + (ZF2225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22
-          PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z22 &
-           & *(PXSL5(KL0(JROF,JLEV,2)+IV2L3)-PXSL5(KL0(JROF,JLEV,2)+IV2L0))
+        ! interpolations in longitude, stencil level 3
+        PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z13 &
+         & *(PXSL5(KL0(JROF,JLEV,1)+IV3L2)-PXSL5(KL0(JROF,JLEV,1)+IV3L1))*ZREDUC
+        PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z23 &
+         & *(PXSL5(KL0(JROF,JLEV,2)+IV3L2)-PXSL5(KL0(JROF,JLEV,2)+IV3L1))*ZREDUC
 
-          ! interpolations in longitude, stencil level 1
-          PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z01 &
-           & *(PXSL5(KL0(JROF,JLEV,0)+IV1L2)-PXSL5(KL0(JROF,JLEV,0)+IV1L1))
-          PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z31 &
-           & *(PXSL5(KL0(JROF,JLEV,3)+IV1L2)-PXSL5(KL0(JROF,JLEV,3)+IV1L1))
-          PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
-           & + (ZF1115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11
-          PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
-           & + (ZF2115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11
-          PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z11 &
-           & *(PXSL5(KL0(JROF,JLEV,1)+IV1L3)-PXSL5(KL0(JROF,JLEV,1)+IV1L0))
-          PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
-           & + (ZF1215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21
-          PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
-           & + (ZF2215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21
-          PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z21 &
-           & *(PXSL5(KL0(JROF,JLEV,2)+IV1L3)-PXSL5(KL0(JROF,JLEV,2)+IV1L0))
+        ! interpolations in longitude, stencil level 2
+        PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z02 &
+         & *(PXSL5(KL0(JROF,JLEV,0)+IV2L2)-PXSL5(KL0(JROF,JLEV,0)+IV2L1))*ZREDUC
+        PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z32 &
+         & *(PXSL5(KL0(JROF,JLEV,3)+IV2L2)-PXSL5(KL0(JROF,JLEV,3)+IV2L1))*ZREDUC
+        PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
+         & + (ZF1125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12*ZREDUC
+        PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
+         & + (ZF2125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12*ZREDUC
+        PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z12 &
+         & *(PXSL5(KL0(JROF,JLEV,1)+IV2L3)-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*ZREDUC
+        PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
+         & + (ZF1225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22*ZREDUC
+        PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
+         & + (ZF2225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22*ZREDUC
+        PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z22 &
+         & *(PXSL5(KL0(JROF,JLEV,2)+IV2L3)-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*ZREDUC
 
-          ! interpolations in longitude, stencil level 0
-          PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z10 &
-           & *(PXSL5(KL0(JROF,JLEV,1)+IV0L2)-PXSL5(KL0(JROF,JLEV,1)+IV0L1))
-          PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z20 &
-           & *(PXSL5(KL0(JROF,JLEV,2)+IV0L2)-PXSL5(KL0(JROF,JLEV,2)+IV0L1))
-        ENDIF
+        ! interpolations in longitude, stencil level 1
+        PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z01 &
+         & *(PXSL5(KL0(JROF,JLEV,0)+IV1L2)-PXSL5(KL0(JROF,JLEV,0)+IV1L1))*ZREDUC
+        PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z31 &
+         & *(PXSL5(KL0(JROF,JLEV,3)+IV1L2)-PXSL5(KL0(JROF,JLEV,3)+IV1L1))*ZREDUC
+        PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
+         & + (ZF1115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11*ZREDUC
+        PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
+         & + (ZF2115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11*ZREDUC
+        PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z11 &
+         & *(PXSL5(KL0(JROF,JLEV,1)+IV1L3)-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*ZREDUC
+        PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
+         & + (ZF1215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21*ZREDUC
+        PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
+         & + (ZF2215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21*ZREDUC
+        PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z21 &
+         & *(PXSL5(KL0(JROF,JLEV,2)+IV1L3)-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*ZREDUC
+
+        ! interpolations in longitude, stencil level 0
+        PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z10 &
+         & *(PXSL5(KL0(JROF,JLEV,1)+IV0L2)-PXSL5(KL0(JROF,JLEV,1)+IV0L1))*ZREDUC
+        PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z20 &
+         & *(PXSL5(KL0(JROF,JLEV,2)+IV0L2)-PXSL5(KL0(JROF,JLEV,2)+IV0L1))*ZREDUC
  
       ENDDO
     ENDDO
@@ -1263,6 +1267,8 @@ ELSE         !(non-reproducible)
 
       DO JJLEV=1,KSEP 
         DO JLEV=JJLEV,KFLEV,KSEP
+          ZREDUC=RQT(MAX(MIN(JLEV-1,6),0))
+          IF (LDADV55) ZREDUC = 0.0_JPRB
 
           IB=(ILEV-1)*KDIM
 
@@ -1448,63 +1454,63 @@ ELSE         !(non-reproducible)
 
             IF (.NOT. LDADV55) THEN
               ! final interpolation in vertical
-              PVINTW(JROF,JLEV,1)=PVINTW(JROF,JLEV,1)+(Z15-Z05)*PXF(JROF,JLEV)
-              PVINTW(JROF,JLEV,2)=PVINTW(JROF,JLEV,2)+(Z25-Z05)*PXF(JROF,JLEV)
-              PVINTW(JROF,JLEV,3)=PVINTW(JROF,JLEV,3)+(Z35-Z05)*PXF(JROF,JLEV)
+              PVINTW(JROF,JLEV,1)=PVINTW(JROF,JLEV,1)+(Z15-Z05)*PXF(JROF,JLEV)*ZREDUC
+              PVINTW(JROF,JLEV,2)=PVINTW(JROF,JLEV,2)+(Z25-Z05)*PXF(JROF,JLEV)*ZREDUC
+              PVINTW(JROF,JLEV,3)=PVINTW(JROF,JLEV,3)+(Z35-Z05)*PXF(JROF,JLEV)*ZREDUC
 
               ! interpolations in latitude, stencil levels 0, 1, 2, 3
-              PDLAT(JROF,JLEV) =PDLAT(JROF,JLEV) +(Z205-Z105)*Z0+(Z235-Z135)*Z3
-              PCLA(JROF,JLEV,1)=PCLA(JROF,JLEV,1)+(Z115-Z015)*Z1+(Z125-Z025)*Z2
-              PCLA(JROF,JLEV,2)=PCLA(JROF,JLEV,2)+(Z215-Z015)*Z1+(Z225-Z025)*Z2
-              PCLA(JROF,JLEV,3)=PCLA(JROF,JLEV,3)+(Z315-Z015)*Z1+(Z325-Z025)*Z2
+              PDLAT(JROF,JLEV) =PDLAT(JROF,JLEV) +((Z205-Z105)*Z0+(Z235-Z135)*Z3)*ZREDUC
+              PCLA(JROF,JLEV,1)=PCLA(JROF,JLEV,1)+((Z115-Z015)*Z1+(Z125-Z025)*Z2)*ZREDUC
+              PCLA(JROF,JLEV,2)=PCLA(JROF,JLEV,2)+((Z215-Z015)*Z1+(Z225-Z025)*Z2)*ZREDUC
+              PCLA(JROF,JLEV,3)=PCLA(JROF,JLEV,3)+((Z315-Z015)*Z1+(Z325-Z025)*Z2)*ZREDUC
 
               ! interpolations in longitude, stencil level 3
               PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z13 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV3L2)-PXSL5(KL0(JROF,JLEV,1)+IV3L1))
+               & *(PXSL5(KL0(JROF,JLEV,1)+IV3L2)-PXSL5(KL0(JROF,JLEV,1)+IV3L1))*ZREDUC
               PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z23 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV3L2)-PXSL5(KL0(JROF,JLEV,2)+IV3L1))
+               & *(PXSL5(KL0(JROF,JLEV,2)+IV3L2)-PXSL5(KL0(JROF,JLEV,2)+IV3L1))*ZREDUC
 
               ! interpolations in longitude, stencil level 2
               PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z02 &
-               & *(PXSL5(KL0(JROF,JLEV,0)+IV2L2)-PXSL5(KL0(JROF,JLEV,0)+IV2L1))
+               & *(PXSL5(KL0(JROF,JLEV,0)+IV2L2)-PXSL5(KL0(JROF,JLEV,0)+IV2L1))*ZREDUC
               PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z32 &
-               & *(PXSL5(KL0(JROF,JLEV,3)+IV2L2)-PXSL5(KL0(JROF,JLEV,3)+IV2L1))
+               & *(PXSL5(KL0(JROF,JLEV,3)+IV2L2)-PXSL5(KL0(JROF,JLEV,3)+IV2L1))*ZREDUC
               PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
-               & + (ZF1125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12
+               & + (ZF1125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12*ZREDUC
               PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
-               & + (ZF2125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12
+               & + (ZF2125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12*ZREDUC
               PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z12 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV2L3)-PXSL5(KL0(JROF,JLEV,1)+IV2L0))
+               & *(PXSL5(KL0(JROF,JLEV,1)+IV2L3)-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*ZREDUC
               PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
-               & + (ZF1225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22
+               & + (ZF1225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22*ZREDUC
               PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
-               & + (ZF2225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22
+               & + (ZF2225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22*ZREDUC
               PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z22 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV2L3)-PXSL5(KL0(JROF,JLEV,2)+IV2L0))
+               & *(PXSL5(KL0(JROF,JLEV,2)+IV2L3)-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*ZREDUC
 
               ! interpolations in longitude, stencil level 1
               PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z01 &
-               & *(PXSL5(KL0(JROF,JLEV,0)+IV1L2)-PXSL5(KL0(JROF,JLEV,0)+IV1L1))
+               & *(PXSL5(KL0(JROF,JLEV,0)+IV1L2)-PXSL5(KL0(JROF,JLEV,0)+IV1L1))*ZREDUC
               PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z31 &
-               & *(PXSL5(KL0(JROF,JLEV,3)+IV1L2)-PXSL5(KL0(JROF,JLEV,3)+IV1L1))
+               & *(PXSL5(KL0(JROF,JLEV,3)+IV1L2)-PXSL5(KL0(JROF,JLEV,3)+IV1L1))*ZREDUC
               PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
-               & + (ZF1115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11
+               & + (ZF1115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11*ZREDUC
               PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
-               & + (ZF2115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11
+               & + (ZF2115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11*ZREDUC
               PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z11 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV1L3)-PXSL5(KL0(JROF,JLEV,1)+IV1L0))
+               & *(PXSL5(KL0(JROF,JLEV,1)+IV1L3)-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*ZREDUC
               PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
-               & + (ZF1215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21
+               & + (ZF1215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21*ZREDUC
               PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
-               & + (ZF2215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21
+               & + (ZF2215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21*ZREDUC
               PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z21 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV1L3)-PXSL5(KL0(JROF,JLEV,2)+IV1L0))
+               & *(PXSL5(KL0(JROF,JLEV,2)+IV1L3)-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*ZREDUC
 
               ! interpolations in longitude, stencil level 0
               PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z10 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV0L2)-PXSL5(KL0(JROF,JLEV,1)+IV0L1))
+               & *(PXSL5(KL0(JROF,JLEV,1)+IV0L2)-PXSL5(KL0(JROF,JLEV,1)+IV0L1))*ZREDUC
               PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z20 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV0L2)-PXSL5(KL0(JROF,JLEV,2)+IV0L1))
+               & *(PXSL5(KL0(JROF,JLEV,2)+IV0L2)-PXSL5(KL0(JROF,JLEV,2)+IV0L1))*ZREDUC
             ENDIF
  
             ! correction of dependency for mirrored points
@@ -1547,6 +1553,8 @@ ELSE         !(non-reproducible)
 
       DO JJLEV=1,KSEP 
         DO JLEV=JJLEV,KFLEV,KSEP
+          ZREDUC=RQT(MAX(MIN(JLEV-1,6),0))
+          IF (LDADV55) ZREDUC = 0.0_JPRB
 
           IB=(ILEV-1)*KDIM
 
@@ -1732,63 +1740,63 @@ ELSE         !(non-reproducible)
 
             IF (.NOT. LDADV55) THEN
               ! final interpolation in vertical
-              PVINTW(JROF,JLEV,1)=PVINTW(JROF,JLEV,1)+(Z15-Z05)*PXF(JROF,JLEV)
-              PVINTW(JROF,JLEV,2)=PVINTW(JROF,JLEV,2)+(Z25-Z05)*PXF(JROF,JLEV)
-              PVINTW(JROF,JLEV,3)=PVINTW(JROF,JLEV,3)+(Z35-Z05)*PXF(JROF,JLEV)
+              PVINTW(JROF,JLEV,1)=PVINTW(JROF,JLEV,1)+(Z15-Z05)*PXF(JROF,JLEV)*ZREDUC
+              PVINTW(JROF,JLEV,2)=PVINTW(JROF,JLEV,2)+(Z25-Z05)*PXF(JROF,JLEV)*ZREDUC
+              PVINTW(JROF,JLEV,3)=PVINTW(JROF,JLEV,3)+(Z35-Z05)*PXF(JROF,JLEV)*ZREDUC
 
               ! interpolations in latitude, stencil levels 0, 1, 2, 3
-              PDLAT(JROF,JLEV) =PDLAT(JROF,JLEV) +(Z205-Z105)*Z0+(Z235-Z135)*Z3
-              PCLA(JROF,JLEV,1)=PCLA(JROF,JLEV,1)+(Z115-Z015)*Z1+(Z125-Z025)*Z2
-              PCLA(JROF,JLEV,2)=PCLA(JROF,JLEV,2)+(Z215-Z015)*Z1+(Z225-Z025)*Z2
-              PCLA(JROF,JLEV,3)=PCLA(JROF,JLEV,3)+(Z315-Z015)*Z1+(Z325-Z025)*Z2
+              PDLAT(JROF,JLEV) =PDLAT(JROF,JLEV) +((Z205-Z105)*Z0+(Z235-Z135)*Z3)*ZREDUC
+              PCLA(JROF,JLEV,1)=PCLA(JROF,JLEV,1)+((Z115-Z015)*Z1+(Z125-Z025)*Z2)*ZREDUC
+              PCLA(JROF,JLEV,2)=PCLA(JROF,JLEV,2)+((Z215-Z015)*Z1+(Z225-Z025)*Z2)*ZREDUC
+              PCLA(JROF,JLEV,3)=PCLA(JROF,JLEV,3)+((Z315-Z015)*Z1+(Z325-Z025)*Z2)*ZREDUC
 
               ! interpolations in longitude, stencil level 3
               PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z13 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV3L2)-PXSL5(KL0(JROF,JLEV,1)+IV3L1))
+               & *(PXSL5(KL0(JROF,JLEV,1)+IV3L2)-PXSL5(KL0(JROF,JLEV,1)+IV3L1))*ZREDUC
               PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z23 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV3L2)-PXSL5(KL0(JROF,JLEV,2)+IV3L1))
+               & *(PXSL5(KL0(JROF,JLEV,2)+IV3L2)-PXSL5(KL0(JROF,JLEV,2)+IV3L1))*ZREDUC
 
               ! interpolations in longitude, stencil level 2
               PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z02 &
-               & *(PXSL5(KL0(JROF,JLEV,0)+IV2L2)-PXSL5(KL0(JROF,JLEV,0)+IV2L1))
+               & *(PXSL5(KL0(JROF,JLEV,0)+IV2L2)-PXSL5(KL0(JROF,JLEV,0)+IV2L1))*ZREDUC
               PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z32 &
-               & *(PXSL5(KL0(JROF,JLEV,3)+IV2L2)-PXSL5(KL0(JROF,JLEV,3)+IV2L1))
+               & *(PXSL5(KL0(JROF,JLEV,3)+IV2L2)-PXSL5(KL0(JROF,JLEV,3)+IV2L1))*ZREDUC
               PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
-               & + (ZF1125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12
+               & + (ZF1125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12*ZREDUC
               PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
-               & + (ZF2125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12
+               & + (ZF2125-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*Z12*ZREDUC
               PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z12 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV2L3)-PXSL5(KL0(JROF,JLEV,1)+IV2L0))
+               & *(PXSL5(KL0(JROF,JLEV,1)+IV2L3)-PXSL5(KL0(JROF,JLEV,1)+IV2L0))*ZREDUC
               PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
-               & + (ZF1225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22
+               & + (ZF1225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22*ZREDUC
               PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
-               & + (ZF2225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22
+               & + (ZF2225-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*Z22*ZREDUC
               PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z22 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV2L3)-PXSL5(KL0(JROF,JLEV,2)+IV2L0))
+               & *(PXSL5(KL0(JROF,JLEV,2)+IV2L3)-PXSL5(KL0(JROF,JLEV,2)+IV2L0))*ZREDUC
 
               ! interpolations in longitude, stencil level 1
               PDLO(JROF,JLEV,0)=PDLO(JROF,JLEV,0) + Z01 &
-               & *(PXSL5(KL0(JROF,JLEV,0)+IV1L2)-PXSL5(KL0(JROF,JLEV,0)+IV1L1))
+               & *(PXSL5(KL0(JROF,JLEV,0)+IV1L2)-PXSL5(KL0(JROF,JLEV,0)+IV1L1))*ZREDUC
               PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,3) + Z31 &
-               & *(PXSL5(KL0(JROF,JLEV,3)+IV1L2)-PXSL5(KL0(JROF,JLEV,3)+IV1L1))
+               & *(PXSL5(KL0(JROF,JLEV,3)+IV1L2)-PXSL5(KL0(JROF,JLEV,3)+IV1L1))*ZREDUC
               PCLO(JROF,JLEV,1,1)=PCLO(JROF,JLEV,1,1) &
-               & + (ZF1115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11
+               & + (ZF1115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11*ZREDUC
               PCLO(JROF,JLEV,2,1)=PCLO(JROF,JLEV,2,1) &
-               & + (ZF2115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11
+               & + (ZF2115-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*Z11*ZREDUC
               PCLO(JROF,JLEV,3,1)=PCLO(JROF,JLEV,3,1) + Z11 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV1L3)-PXSL5(KL0(JROF,JLEV,1)+IV1L0))
+               & *(PXSL5(KL0(JROF,JLEV,1)+IV1L3)-PXSL5(KL0(JROF,JLEV,1)+IV1L0))*ZREDUC
               PCLO(JROF,JLEV,1,2)=PCLO(JROF,JLEV,1,2) &
-               & + (ZF1215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21
+               & + (ZF1215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21*ZREDUC
               PCLO(JROF,JLEV,2,2)=PCLO(JROF,JLEV,2,2) &
-               & + (ZF2215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21
+               & + (ZF2215-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*Z21*ZREDUC
               PCLO(JROF,JLEV,3,2)=PCLO(JROF,JLEV,3,2) + Z21 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV1L3)-PXSL5(KL0(JROF,JLEV,2)+IV1L0))
+               & *(PXSL5(KL0(JROF,JLEV,2)+IV1L3)-PXSL5(KL0(JROF,JLEV,2)+IV1L0))*ZREDUC
 
               ! interpolations in longitude, stencil level 0
               PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1) + Z10 &
-               & *(PXSL5(KL0(JROF,JLEV,1)+IV0L2)-PXSL5(KL0(JROF,JLEV,1)+IV0L1))
+               & *(PXSL5(KL0(JROF,JLEV,1)+IV0L2)-PXSL5(KL0(JROF,JLEV,1)+IV0L1))*ZREDUC
               PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2) + Z20 &
-               & *(PXSL5(KL0(JROF,JLEV,2)+IV0L2)-PXSL5(KL0(JROF,JLEV,2)+IV0L1))
+               & *(PXSL5(KL0(JROF,JLEV,2)+IV0L2)-PXSL5(KL0(JROF,JLEV,2)+IV0L1))*ZREDUC
             ENDIF
  
           ENDDO

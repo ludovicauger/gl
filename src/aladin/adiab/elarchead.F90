@@ -2,7 +2,7 @@
 !OCL NOEVAL
 SUBROUTINE ELARCHEAD(KPROMA,KSTART,KPROF ,KFLEV ,&
  & PGEMU ,PGSQM2,PGECLO,PGESLO,&
- & PIX   ,PJY   ,PQX   ,PQY   ,&
+ & PIX   ,PJY   ,PO    ,PQ    ,&
  & POMVRL,POMVRM,&
  & PIX5  ,PJY5  ,&
  & POMVRL5,POMVRM5 )  
@@ -70,14 +70,14 @@ SUBROUTINE ELARCHEAD(KPROMA,KSTART,KPROF ,KFLEV ,&
 ! --------------------------------------------------------------------
 
 !     INOUT (OUTPUT in TL):
-!       PQX         - first element of the wind displacement matrix (p,q)
-!       PQY         - second element of the wind displacement matrix (p,q)
+!       PO          - first element of the wind displacement matrix
+!       PQ          - second element of the wind displacement matrix
 ! --------------------------------------------------------------------
 
 !             W A R N I N G:
 !             ==============
 
-!       The output wind rotation matrix (PQX,PQY) contains in fact product
+!       The output wind rotation matrix (PO,PQ) contains in fact product
 !       of two matrices: A * B, A being the "true" (p,q) rotation
 !       matrix as described in the documentation, B being the
 !       rotation matrix which provides (ug, vg) wind vector (g denotes
@@ -113,7 +113,7 @@ SUBROUTINE ELARCHEAD(KPROMA,KSTART,KPROF ,KFLEV ,&
 !     --------------
 !       Original : 18-Sep 2006.
 !       F. Vana  24-Apr-2009: LMRT code + bugfix
-!       K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
+
 ! ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -144,8 +144,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PIX(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PJY(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIX5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PJY5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQX(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQY(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRL5(KPROMA,KFLEV) 
@@ -274,12 +274,12 @@ IF (LMAP) THEN
         ENDIF
 
         ! * calculation of the matrix (p,q) * the compas matrix
-        ZPP=ZNORDY5(JROF)*PQX(JROF,JLEV)-ZNORDX5(JROF)*PQY(JROF,JLEV)
-        ZQQ=ZNORDX5(JROF)*PQX(JROF,JLEV)+ZNORDY5(JROF)*PQY(JROF,JLEV)
-        ZNORDX=ZNORDX+ZQQ5(JROF)*PQX(JROF,JLEV)-ZPP5(JROF)*PQY(JROF,JLEV)
-        ZNORDY=ZNORDY+ZPP5(JROF)*PQX(JROF,JLEV)+ZQQ5(JROF)*PQY(JROF,JLEV)
-        PQX(JROF,JLEV)=0.0_JPRB
-        PQY(JROF,JLEV)=0.0_JPRB
+        ZPP=ZNORDY5(JROF)*PO(JROF,JLEV)-ZNORDX5(JROF)*PQ(JROF,JLEV)
+        ZQQ=ZNORDX5(JROF)*PO(JROF,JLEV)+ZNORDY5(JROF)*PQ(JROF,JLEV)
+        ZNORDX=ZNORDX+ZQQ5(JROF)*PO(JROF,JLEV)-ZPP5(JROF)*PQ(JROF,JLEV)
+        ZNORDY=ZNORDY+ZPP5(JROF)*PO(JROF,JLEV)+ZQQ5(JROF)*PQ(JROF,JLEV)
+        PO(JROF,JLEV)=0.0_JPRB
+        PQ(JROF,JLEV)=0.0_JPRB
 
         ZCOPHI=-(ZPP5(JROF)*ZPP+ZQQ5(JROF)*ZQQ)/(1.0_JPRB+ZCOPHI5(JROF))
         ZSIDLAM=(PGEMU(JROF)+ZSINLAT5(JROF))*ZQQ &
@@ -382,12 +382,12 @@ IF (LMAP) THEN
 
         ! * calculation of the matrix (p,q) * the compas matrix
 
-        ZPP=ZNORDY5(JROF)*PQX(JROF,JLEV)-ZNORDX5(JROF)*PQY(JROF,JLEV)
-        ZQQ=ZNORDX5(JROF)*PQX(JROF,JLEV)+ZNORDY5(JROF)*PQY(JROF,JLEV)
-        ZNORDX=ZNORDX+ZQQ5(JROF)*PQX(JROF,JLEV)-ZPP5(JROF)*PQY(JROF,JLEV)
-        ZNORDY=ZNORDY+ZPP5(JROF)*PQX(JROF,JLEV)+ZQQ5(JROF)*PQY(JROF,JLEV)
-        PQX(JROF,JLEV)=0.0_JPRB
-        PQY(JROF,JLEV)=0.0_JPRB
+        ZPP=ZNORDY5(JROF)*PO(JROF,JLEV)-ZNORDX5(JROF)*PQ(JROF,JLEV)
+        ZQQ=ZNORDX5(JROF)*PO(JROF,JLEV)+ZNORDY5(JROF)*PQ(JROF,JLEV)
+        ZNORDX=ZNORDX+ZQQ5(JROF)*PO(JROF,JLEV)-ZPP5(JROF)*PQ(JROF,JLEV)
+        ZNORDY=ZNORDY+ZPP5(JROF)*PO(JROF,JLEV)+ZQQ5(JROF)*PQ(JROF,JLEV)
+        PO(JROF,JLEV)=0.0_JPRB
+        PQ(JROF,JLEV)=0.0_JPRB
 
         ZCOPHI=-(ZPP5(JROF)*ZPP+ZQQ5(JROF)*ZQQ)/(1.0_JPRB+ZCOPHI5(JROF))
         ZSIDLAM=(PGEMU(JROF)+ZSINLAT5(JROF))*ZQQ &
@@ -537,10 +537,10 @@ IF (LMAP) THEN
 
         ! * calculation of the matrix (p,q) * the compas matrix
 
-        ZPP = PQX(JROF,JLEV)
-        ZQQ = PQY(JROF,JLEV)
-        PQX(JROF,JLEV)=  0.0_JPRB
-        PQY(JROF,JLEV)=  0.0_JPRB
+        ZPP = PO(JROF,JLEV)
+        ZQQ = PQ(JROF,JLEV)
+        PO(JROF,JLEV)=  0.0_JPRB
+        PQ(JROF,JLEV)=  0.0_JPRB
 
         ZCOPHI=-(ZPP5(JROF)*ZPP+ZQQ5(JROF)*ZQQ)/(1.0_JPRB+ZCOPHI5(JROF))
         ZSIDLAM=(PGEMU(JROF)+ZSINLAT5(JROF))*ZQQ &
@@ -592,8 +592,8 @@ ELSE
   !      3. Academic case.
   !      -----------------
 
-  PQX(KSTART:KPROF,1:KFLEV) = 0.0_JPRB
-  PQY(KSTART:KPROF,1:KFLEV) = 0.0_JPRB
+  PO(KSTART:KPROF,1:KFLEV) = 0.0_JPRB
+  PQ(KSTART:KPROF,1:KFLEV) = 0.0_JPRB
 
 ENDIF
 

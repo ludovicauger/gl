@@ -20,10 +20,6 @@
 !            introduction of thinning parameters for GPSRO
 !        CHRISTOPHE PAYAN    MF        ??/04/2007
 !            NSCAT5_RQC  - /1,2/ Quikscat RainQC based on /raincontamination,dist2cone/
-!        CHRISTOPHE PAYAN    MF        04/09/2009
-!            NSATAM_THINPRODLST: list of producers which are thinned
-!            NSATAM_CHOSENQIBYPROD: QI choice function of producer
-!                /1,2,3/ = /QI1(MPEF FG-QI),QI2(RFF),QI3(MPEF noFG-QI)/
 
 
 NAMELIST/NAMSCC/&
@@ -36,7 +32,7 @@ NAMELIST/NAMSCC/&
 &RMIND_RADAR, RFIND_RADAR, &
 &RMIND_SCATT_ERS, RFIND_SCATT_ERS, NTHINSCA, NICESEAMASK, NSCAT5_RQC, NSCAWSOLMAX,&
 &LQSCATAZI,LPERTURB, NAENSEMBLE, NAEMEMBER, RAIREPTHIN, RAIREPPCENTTHIN,&
-&RAIREPTOPPRES,NSATAM_THINPRODLST,NSATAM_CHOSENQIBYPROD
+&RAIREPTOPPRES
 
 !     ------------------------------------------------------------------
 

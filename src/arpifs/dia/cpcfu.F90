@@ -82,15 +82,13 @@ USE PTRGFU   , ONLY : MSTRDU   ,MSTRDV   ,MSTRCU   ,MSTRCV   ,MFDICQ   ,&
  & MRUISS   ,MNEBCON  ,MNEBHAU  ,MNEBMOY  , &
  & MNEBBAS  ,MFGEL    ,MFGELS   ,MFDUTP  
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT
+INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 LOGICAL           ,INTENT(IN)    :: LDFSTEP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFCQ(NPROMA,0:NFLEVG) 
@@ -155,8 +153,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRSOPS(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRSOPT(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRSOLU(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTHDS(NPROMA) 
-
-!     ------------------------------------------------------------------
+!     local array
 
 REAL(KIND=JPRB) :: ZGFU(NPROMA,NFDCFU)
 REAL(KIND=JPRB) :: ZFPREC9(NPROMA) ! past cumulated flux of total precipitations
@@ -168,20 +165,17 @@ REAL(KIND=JPRB) :: ZEPS
 INTEGER(KIND=JPIM) :: IJLEV, JLEV, JNIV, JF, IFLD, IOFF, ILEVB, JI, IADD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CPCFU',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*    1.    PREPARATIONS
 
 !*    1.1   READ IN FIELDS
 
+IF (LHOOK) CALL DR_HOOK('CPCFU',0,ZHOOK_HANDLE)
 IF (.NOT.LDFSTEP .OR. LREACFU) THEN
   CALL SC2RDG(GFUBUF,KPCT,KSTGLO,KSTC,KENDC,ZGFU)
 ELSE

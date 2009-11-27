@@ -15,7 +15,9 @@ SUBROUTINE ACCVIMPGY ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - OUTPUT 1D .
  & KNND,&
  ! - INPUT/OUTPUT 2D .
- & PVVERDM)
+ & PVVERDM,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACCVIMPGY * - SCHEMA DE CONVECTION PROFONDE A FLUX DE MASSE.
 
@@ -187,7 +189,7 @@ SUBROUTINE ACCVIMPGY ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        06-05, Nettoyage - J.F. GUEREMY
 !        06-07, Facteur d'evap des precip FEVAPC - J.F. GUEREMY
 !        07-02, R. BROZKOVA: cleaning the delta_m option
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -209,8 +211,6 @@ USE YOMPHY0  , ONLY : ECMNP   ,SCO      ,TENTR    ,TENTRX   ,&
  & GAMAP1   ,RKDN    ,VVN     ,VVX      ,FENTRT   ,&
  & FQLIC    ,FNEBC   ,FEVAPC 
 USE YOMPHY2  , ONLY : TSPHY
-
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -266,9 +266,9 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KCIS(KLON,KLEV)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KNLAB(KLON,KLEV)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KNND(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVVERDM(KLON,KLEV) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
+!     DUMMY REAL
+!     DUMMY INTEGER
 INTEGER(KIND=JPIM) ::ILEVTEN(KLON),INCDN(KLON,KLEV)&
  & ,INIVBAC(KLON,KLEV),INLABD(KLON,KLEV)
 
@@ -320,16 +320,16 @@ INTEGER(KIND=JPIM) ::  JLON, JLEV, ICDN, ITOP, JIT, IBAC, INXCIS&
  & , INUA, ISUM, ILEVBAC, IE0  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
-
+#include "abor1.intfb.h"
 #include "actcpnf.intfb.h"
 #include "accvimpdgy.intfb.h"
 
 #include "fcttrm.h"
 
-!-----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACCVIMPGY',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACCVIMP') CALL ABOR1('BAD NUMBER OF ARGUMENTS IN ACCVIMPGY !')
 
 !*
 !     ------------------------------------------------------------------
@@ -425,7 +425,7 @@ ZARLII=0.004_JPRB
 !     CALCUL DE T ET CP AUX NIVEAUX DES FLUX.
 !     T AND CP COMPUTATION AT FLUX LEVELS.
 
-CALL ACTCPNF ( KIDIA,KFDIA,KLON,KLEV,PCP,PT,PCPS,PTS,ZCPF,ZTF)
+CALL ACTCPNF ( KIDIA,KFDIA,KLON,KLEV,PCP,PT,PCPS,PTS,ZCPF,ZTF, 'ACTCPNF' )
 
 DO JLON=KIDIA,KFDIA
 
@@ -1149,7 +1149,8 @@ IF (ITOP < KLEV+1) THEN
      & PDELP,PLH,PLNPR,PQ,PQLIC,PQLIS,PQSAT,PQW,&
      & PR,PT,PTW,PU,PV,&
      & ZBETD,ZDELAD,ZFORD,ZQDND,ZQN2D,ZSDND,ZUMD,ZVMD,&
-     & INLABD)
+     & INLABD,&
+     & 'ACCVIMPD')  
   ENDIF
 
 !*
@@ -1704,6 +1705,5 @@ PFPFPCN(:,:)=PFCCQN(:,:)
 PFPEVPCL(:,:)=0._JPRB
 PFPEVPCN(:,:)=0._JPRB
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCVIMPGY',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCVIMPGY

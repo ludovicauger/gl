@@ -77,7 +77,7 @@ CHARACTER(LEN=21),  PARAMETER :: CPREDDESC(0:JPMXNPRED) = &
                                &    '200-50hPa thickness  ', &
                                &    'T_skin               ', &
                                &    'total column water   ', &
-                               &    '10-2hPa thickness    ', &
+                               &    '10-1hPa thickness    ', &
                                &    '50-5hPa thickness    ', &
                                &    'surface wind speed   ', &
                                &    'nadir viewing angle  ', &
@@ -91,7 +91,7 @@ REAL(KIND=JPRB),    PARAMETER :: PPREDNORM(2,0:JPMXNPRED) = &
                                &     8491.0_JPRB,  387.0_JPRB,    & 
                                &      285.0_JPRB,   20.5_JPRB,    &
                                &       25.0_JPRB,   17.8_JPRB,    &
-                               &    11338.0_JPRB,  467.0_JPRB,    &
+                               &    16622.0_JPRB,  374.0_JPRB,    &
                                &    14975.0_JPRB,  570.0_JPRB,    &
                                &        6.0_JPRB,    3.6_JPRB,    &
                                &        5.5_JPRB,   28.7_JPRB,    &

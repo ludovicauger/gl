@@ -8,6 +8,20 @@ SUBROUTINE SLCSET(CDSL,KSLWIDE,KSLRPTSUR,KSLSPTSUR,KASET,KBSET,&
  & KSLPROCS,KSLRPT,KSLSPT,&
  & KSLSENDPOS,KSLRECVPOS,KSENDPTR,KRECVPTR,KSLCOMM,KMAP,KMAPLEN)  
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LOUTPUT  ,LMPDIAG  ,LALLOPR  ,&
+ & LELAM    ,LSLAG   ,NCONF    ,N_REGIONS_NS    ,N_REGIONS_EW
+USE YOMMP    , ONLY : NSLPAD
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCST   , ONLY : RPI      ,RA
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMSLREP , ONLY : NSLMAP   ,RSASIGN
+
+#ifdef DOC
+
 !**** *SLCSET * - Routine to initialize parallel environment
 !                 necessary for horizontal interpolations. 
 !                 Works with a lateral band of KSLWIDE latitudes in the halo. 
@@ -155,24 +169,12 @@ SUBROUTINE SLCSET(CDSL,KSLWIDE,KSLRPTSUR,KSLSPTSUR,KASET,KBSET,&
 !        F. Vana  (August 2007): optimized size of SL buffer for NEC SX
 !        Y. Seity (May 2009): bf for B-level parrallelisation for LAMs (ZDIST)
 !        R. El Khatib 02-Jul-2009 Bugfix for Aladin
-!        K. Yessad (Jun 2009): unified version of SLRSET.
 !     ------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LOUTPUT  ,LMPDIAG  ,LALLOPR  ,&
- & LELAM    ,LSLAG   ,NCONF    ,N_REGIONS_NS    ,N_REGIONS_EW
-USE YOMMP    , ONLY : NSLPAD
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCST   , ONLY : RPI
-USE YOMSLREP , ONLY : NSLMAP   ,RSASIGN
-
-!     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 
+!     DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSLWIDE 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSLRPTSUR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSLSPTSUR 
@@ -220,9 +222,6 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KRECVPTR(NPROC+1)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KSLCOMM(NPROC) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KMAP(4,KDGLG) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KMAPLEN 
-
-!     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZLSA(1:KDGENL)
 REAL(KIND=JPRB) :: ZLFA(1:KDGENL)
 
@@ -241,18 +240,15 @@ REAL(KIND=JPRB) :: Z1GP, Z1GPMAX, ZANGLE, ZBIG, ZDEN, ZDIST,&
  & ZMAXA, ZMINA, ZNUM, ZRAP  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "slrset.intfb.h"
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SLCSET',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1. COMPUTATION OF KSLSTA,KSLONL,KSLOFF.
 !        ---------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SLCSET',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 KMAPLEN=0
@@ -658,7 +654,7 @@ ENDIF
 IF (KSLWIDE > 0) THEN
 
   IF (NPROC > 1) THEN
-    CALL SLRSET(CDSL,KSLWIDE,KSLWIDE,KASLB1,KSLRPTSUR,KSLSPTSUR,&
+    CALL SLRSET(CDSL,KSLWIDE,KASLB1,KSLRPTSUR,KSLSPTSUR,&
      & KSLSTA,KSLONL,KSLOFF,&
      & KDGLG,KDLON,KDGSAG,KDGENG,KDGUXL,KDGUXG,KDGSAL,KDGENL,&
      & KFRSTLOFF,KYFRSTACTLAT,KYLSTACTLAT,&

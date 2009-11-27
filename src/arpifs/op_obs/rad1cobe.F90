@@ -2,6 +2,7 @@ SUBROUTINE RAD1COBE(KOBS,KSATGRP,&
  & KDATOB,PLASAT,KSENSOR,KFOV,PBOA,PZEN,&
  & PPSAT,PTSAT,PHUSAT,PTSSAT,PUSSAT,PVSSAT,PRED)   
 
+
 ! ROUTINE.
 ! --------
 !    RAD1COBE
@@ -49,7 +50,7 @@ SUBROUTINE RAD1COBE(KOBS,KSATGRP,&
 !    T. Auligne     10/01/07 : Do not calculate H&K bias if running VarBC
 !    A. Collard     06/11/06 : Introduced IASICHAN
 !    V. Guidard     07/02/28 : Introduced IASICHAN (after A. Collard)
-!-----------------------------------------------------------------------------
+
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -69,9 +70,8 @@ USE YOMANCS  , ONLY : RMDI
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMDB
 USE YOMVAR   , ONLY : LVARBC
+USE YOMCT0   , ONLY : LELAM
 USE YOMOBS   , ONLY : LAMSUB_FULL
-
-!-----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -89,10 +89,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PHUSAT(NLSAT)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSSAT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSSAT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSSAT 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRED(8,1)
-
-!-----------------------------------------------------------------------------
-
+REAL(KIND=JPRB)                  :: PRED(8,1) ! UNDETERMINED INTENT
 REAL(KIND=JPRB) :: ZAV(NLSAT,4,1), ZSSV(NPNSSV,1)
 REAL(KIND=JPRB) :: ZDUMMY1D(132)
 REAL(KIND=JPRB), ALLOCATABLE :: ZBIAS(:)
@@ -108,15 +105,12 @@ INTEGER(KIND=JPIM) :: ISENSORCH(0:MXSENSOR)
 INTEGER(KIND=JPIM) :: ICHOFF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------------
-
 #include "fcobs.h"
 
 #include "openmp_obs.h"
 
-!-----------------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('RAD1COBE',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------------
 
 IF (LVARBC) THEN
   ! Load biases and obs err. into ODB
@@ -300,6 +294,5 @@ ELSE
   DEALLOCATE(ICH, ZBIAS)
 ENDIF
 
-!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RAD1COBE',1,ZHOOK_HANDLE)
 END SUBROUTINE RAD1COBE 

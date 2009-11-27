@@ -41,37 +41,27 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NSPEC2   ,NPROMA
 USE YOMFPDIM , ONLY : NFPSCA   ,NFPVEC   ,NFPSCAG  ,NFPVECG
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
-REAL(KIND=JPRB),INTENT(IN) :: PGP(:,:,:)
-
-!     ------------------------------------------------------------------
-
+REAL(KIND=JPRB)                  :: PGP(:,:,:) ! UNDETERMINED INTENT
 REAL(KIND=JPRB) :: ZSPSCA(NFPSCA,NSPEC2), ZSPVOR(NFPVEC,NSPEC2), ZSPDIV(NFPVEC,NSPEC2)
 REAL(KIND=JPRB) :: ZMEANU(NFPVEC), ZMEANV(NFPVEC)
 
 INTEGER(KIND=JPIM) :: IVSETSC(NFPSCAG), IVSETVD(NFPVECG)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 INTERFACE
 #include "edir_trans.h"
 END INTERFACE
-
-!     ------------------------------------------------------------------
 
 #include "fptsa_dir.intfb.h"
 #include "sufpvset_dir.intfb.h"
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ETRANSDIR_FP',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
 !    1. Setups
 
+IF (LHOOK) CALL DR_HOOK('ETRANSDIR_FP',0,ZHOOK_HANDLE)
 CALL SUFPVSET_DIR(IVSETSC,IVSETVD)
 
 !    2. Spectral transforms

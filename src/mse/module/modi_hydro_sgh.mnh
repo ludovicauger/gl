@@ -1,0 +1,81 @@
+!     ######spl
+      MODULE MODI_HYDRO_SGH
+!     ######################
+!
+!
+!
+INTERFACE
+!
+!
+      SUBROUTINE HYDRO_SGH  (HISBA,HRUNOFF,HRAIN,HHORT,                &
+                             PD_G,PTHICK,PWSAT,PWFC,PWG,PWGI,PPG,      &
+                             PPG_MELT,PMUF,PKSAT,PBCOEF,PMPOTSAT,      &
+                             PKSAT_ICE, PD_ICE,PFSAT,PHORTON, PDUNNE,  &
+                             PFFLOOD,PIFLOOD,PIPFLOOD                  )
+!
+!
+!*       DECLARATIONS
+!
+CHARACTER(LEN=*),INTENT(IN)      :: HISBA   ! hydrology/soil:
+!                                           ! '2-L'  = single column
+!                                           ! '3-L'  = root zone/baseflow layer
+!                                           ! 'DIF'  = N-layer diffusion: Richard's Eq.
+!                                               !         (Boone and Etchevers 2001)
+!
+CHARACTER(LEN=*),     INTENT(IN)   :: HRUNOFF ! surface runoff formulation
+!                                             ! 'WSAT'
+!                                             ! 'DT92'
+!                                             ! 'SGH ' Topmodel
+!
+!
+CHARACTER(LEN=*), INTENT(IN)       :: HRAIN   ! Rainfall spatial distribution
+                                              ! 'DEF' = No rainfall spatial distribution
+                                              ! 'SGH' = Rainfall exponential spatial distribution
+                                              ! 
+!
+CHARACTER(LEN=*), INTENT(IN)       :: HHORT   ! Horton runoff
+                                              ! 'DEF' = no Horton runoff
+                                              ! 'SGH' = Horton runoff
+!
+REAL, DIMENSION(:,:), INTENT(IN) :: PWG,PWGI
+!                                   PWG   = layer average liquid volumetric water content (m3 m-3)
+!                                   PWGI  = layer average frozen volumetric water content (m3 m-3)
+!
+REAL, DIMENSION(:,:), INTENT(IN) :: PD_G,PTHICK
+REAL, DIMENSION(:), INTENT(IN)   :: PKSAT,PWSAT,PBCOEF,PFSAT,PMPOTSAT,PWFC
+!                                   PD_G  = layer depth (m)
+!                                   PTHICK= layer thickness (m)
+!                                   PKSAT = surface saturated hydraulic conductivity
+!                                   PWSAT = soil porosity (m3 m-3)
+!                                   PMPOTSAT = surface saturated matric potential
+!                                   PFSAT = satured fraction
+!
+REAL, DIMENSION(:), INTENT(INOUT):: PPG
+REAL, DIMENSION(:), INTENT(IN)   :: PPG_MELT, PMUF
+!                                   PPG      = water reaching the ground
+!                                   PPG_MELT = snowmelt reaching the ground
+!                                   PMUF      = wet fraction reached by rain
+!
+REAL, DIMENSION(:), INTENT(IN)   :: PKSAT_ICE, PD_ICE
+!                                   PKSAT_ICE = hydraulic conductivity at saturation (m s-1)
+!                                               on frozen soil depth (Horton calculation)
+!                                   PD_ICE    = depth of the soil column for
+!                                               fraction of frozen soil calculation (m)
+!
+REAL, DIMENSION(:), INTENT(OUT)  :: PDUNNE, PHORTON
+!                                   PDUNNE  = Dunne runoff
+!                                   PHORTON = Horton runoff
+!
+REAL, DIMENSION(:), INTENT(IN   ) :: PFFLOOD, PIPFLOOD
+REAL, DIMENSION(:), INTENT(INOUT) :: PIFLOOD
+!                                    PIFLOOD = Floodplain infiltration     [kg/m²/s]
+!
+END SUBROUTINE HYDRO_SGH
+!
+!
+!
+END INTERFACE
+!
+!
+!
+END MODULE MODI_HYDRO_SGH

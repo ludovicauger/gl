@@ -1,0 +1,118 @@
+!     ######spl
+      MODULE MODI_SNOW3L
+!     ##################
+!
+!
+INTERFACE
+!
+!
+      SUBROUTINE SNOW3L(HSNOWRES,                                       &
+              PSNOWSWE,PSNOWRHO,PSNOWHEAT,PSNOWALB,                     &
+              PTSTEP,PPS,PSR,PRR,PPSN3L,                                &
+              PTA,PTG,PSW_RAD,PQA,PVMOD,PLW_RAD,PRHOA,                  &
+              PUREF,PEXNS,PDIRCOSZW,                                    &
+              PZREF,PZ0,PZ0EFF,PZ0H,PALB,                               &
+              PSOILCOND,PD_G,                                           &
+              PSNOWLIQ,PSNOWTEMP,PSNOWDZ,                               &
+              PTHRUFAL,PGRNDFLUX,PEVAPCOR,PRNSNOW,PHSNOW,PGFLUXSNOW,    &
+              PHPSNOW,PLES3L,PLEL3L,PEVAP,                              &
+              PEMISNOW,PCDSNOW,PCHSNOW,PSNOWHMASS                       )
+!
+!
+!*      0.1    declarations of arguments
+!
+REAL, INTENT(IN)                  :: PTSTEP
+!                                    PTSTEP    = time step of the integration
+!
+CHARACTER(LEN=*),     INTENT(IN)  :: HSNOWRES
+!                                    HSNOWRES  = ISBA-SNOW3L turbulant exchange option
+!                                    'DEF' = Default: Louis (ISBA: Noilhan and Mahfouf 1996)
+!                                    'RIL' = Limit Richarson number under very stable
+!                                            conditions (currently testing)
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PPS, PTA, PSW_RAD, PQA,                       &
+                                       PVMOD, PLW_RAD, PSR, PRR
+!                                      PSW_RAD = incoming solar radiation (W/m2)
+!                                      PLW_RAD = atmospheric infrared radiation (W/m2)
+!                                      PRR     = rain rate [kg/(m2 s)]
+!                                      PSR     = snow rate (SWE) [kg/(m2 s)]
+!                                      PTA     = atmospheric temperature at level za (K)
+!                                      PVMOD   = modulus of the wind parallel to the orography (m/s)
+!                                      PPS     = surface pressure
+!                                      PQA     = atmospheric specific humidity
+!                                                at level za
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PTG, PSOILCOND, PD_G, PPSN3L
+!                                      PTG       = Surface soil temperature (effective
+!                                                  temperature the of layer lying below snow)
+!                                      PSOILCOND = soil thermal conductivity [W/(m K)]
+!                                      PD_G      = Assumed first soil layer thickness (m)
+!                                                  Used to calculate ground/snow heat flux
+!                                      PPSN3L    = snow fraction
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PZREF, PUREF, PEXNS, PDIRCOSZW, PRHOA, PZ0, PZ0EFF, &
+                                     PALB, PZ0H
+!                                      PZ0EFF    = roughness length for momentum
+!                                      PZ0       = grid box average roughness length
+!                                      PZ0H      = grid box average roughness length for heat
+!                                      PZREF     = reference height of the first
+!                                                  atmospheric level
+!                                      PUREF     = reference height of the wind
+!                                      PRHOA     = air density
+!                                      PEXNS     = Exner function
+!                                      PDIRCOSZW = Cosinus of the angle between the
+!                                                  normal to the surface and the vertical
+!                                      PALB      = soil/vegetation albedo
+!
+REAL, DIMENSION(:), INTENT(INOUT) :: PSNOWALB
+!                                      PSNOWALB = Prognostic surface snow albedo
+!                                                 (does not include anything but
+!                                                 the actual snow cover)
+!
+REAL, DIMENSION(:,:), INTENT(INOUT):: PSNOWHEAT, PSNOWRHO, PSNOWSWE
+!                                      PSNOWHEAT = Snow layer(s) heat content (J/m2)
+!                                      PSNOWRHO  = Snow layer(s) averaged density (kg/m3)
+!                                      PSNOWSWE  = Snow layer(s) liquid Water Equivalent (SWE:kg m-2)
+!
+REAL, DIMENSION(:,:), INTENT(OUT) :: PSNOWLIQ, PSNOWTEMP, PSNOWDZ
+!                                      ZSNOWLIQ  = Snow layer(s) liquid water content (m)
+!                                      ZSNOWTEMP = Snow layer(s) average temperature (K)
+!                                      PSNOWDZ   = Snow layer(s) thickness (m)
+!
+REAL, DIMENSION(:), INTENT(OUT)   :: PTHRUFAL, PGRNDFLUX, PEVAPCOR
+!                                      PTHRUFAL  = rate that liquid water leaves snow pack:
+!                                                  paritioned into soil infiltration/runoff
+!                                                  by ISBA [kg/(m2 s)]
+!                                      PGRNDFLUX = soil/snow interface heat flux (W/m2)
+!                                      PEVAPCOR  = evaporation/sublimation correction term:
+!                                                  extract any evaporation exceeding the
+!                                                  actual snow cover (as snow vanishes)
+!                                                  and apply it as a surface soil water
+!                                                  sink. [kg/(m2 s)]
+!
+REAL, DIMENSION(:), INTENT(OUT)   :: PRNSNOW, PHSNOW, PGFLUXSNOW, PLES3L, PLEL3L, &
+                                       PHPSNOW, PCDSNOW, PEVAP
+!                                      PLES3L      = evaporation heat flux from snow (W/m2)
+!                                      PLEL3L      = sublimation (W/m2)
+!                                      PHPSNOW     = heat release from rainfall (W/m2)
+!                                      PRNSNOW     = net radiative flux from snow (W/m2)
+!                                      PHSNOW      = sensible heat flux from snow (W/m2)
+!                                      PGFLUXSNOW  = net heat flux from snow (W/m2)
+!                                      PCDSNOW     = drag coefficient for momentum over snow
+!                                      PEVAP       = total evaporative flux (kg/m2/s)
+!
+REAL, DIMENSION(:), INTENT(OUT)   :: PCHSNOW, PEMISNOW, PSNOWHMASS
+!                                      PEMISNOW    = snow surface emissivity
+!                                      PCHSNOW     = drag coefficient for heat over snow
+!                                      PSNOWHMASS  = heat content change due to mass
+!                                                    changes in snowpack (J/m2): for budget
+!                                                    calculations only.
+!
+!
+END SUBROUTINE SNOW3L
+!
+!
+END INTERFACE
+!
+!
+END MODULE MODI_SNOW3L

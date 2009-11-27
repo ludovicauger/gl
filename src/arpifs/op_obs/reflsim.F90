@@ -33,7 +33,7 @@ REAL(KIND=JPRB)               :: ZHOOK_HANDLE
 
 REAL(KIND=JPRB),DIMENSION(KDLEN,0:NFLEVG) :: ZREFL,ZLBDA,ZREFL_MELT_CONV
 REAL(KIND=JPRB),DIMENSION(:), ALLOCATABLE :: ZWKREFL ! working array for ZREFL
-REAL(KIND=JPRB) :: ZDTHETA,fcintgtrap ! beamwidth
+REAL(KIND=JPRB) :: ZDTHETA, fcintgtrap ! beamwidth
 REAL(KIND=JPRB) :: ZINTEXP ! intermediate variable
 REAL(KIND=JPRB),DIMENSION(0:NFLEVG) :: ZTHETA ! angle at each model level 
 !(could have more dimensions for parallelization purposes) can be suppressed 
@@ -82,10 +82,8 @@ RAE=4._JPRB/3._JPRB*RA
 ZREFL(:,:)=0._JPRB
 PXPP(:,:,:)=RMDI
 ILEVTOP = 15
-ZTHETA(:) = RPI/2._JPRB
-
 !*       0.1     CHARACTERISTICS OF THE SPECIES
-!   	        ------------------------------
+!                ------------------------------
 
 
 !*       0.1.1    Raindrops characteristics
@@ -125,7 +123,7 @@ XCXG = -0.5_JPRB
 ! XCXG = -1.0 ! Test of Ziegler (1988)
 
 !!*       0.2     DIMENSIONAL DISTRIBUTIONS OF THE SPECIES
-!	            ----------------------------------------
+!                 ----------------------------------------
 
 !*       0.2.1    Raindrops distribution
 
@@ -292,25 +290,13 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !         IF (ZREFL(JLEN,JLEV) > 0) THEN 
 !            ZREFL(JLEN,JLEV)=&
 !           &10.0*LOG10( 1.E18_JPRB*ZREFL(JLEN,JLEV) ) ! Z_e in dBZ
-      IF (DISTANCE(JLEN,JCOUNT) > 0.) THEN
-
-         IF ((((PGEOPF5(JLEN,JLEV)/RG-STALT(JLEN)-ANTENHT(JLEN)+RAE)**2&
-     &-DISTANCE(JLEN,JCOUNT)**2-RAE**2)/2._JPRB/DISTANCE(JLEN,JCOUNT)/RAE)&
-&              < 1._JPRB) THEN
-
-           ZTHETA(JLEV)=&
-&          ASIN(((PGEOPF5(JLEN,JLEV)/RG-STALT(JLEN)-ANTENHT(JLEN)+RAE)**2&
-           &-DISTANCE(JLEN,JCOUNT)**2-RAE**2)/2._JPRB/DISTANCE(JLEN,JCOUNT)/RAE) &
+        IF (DISTANCE(JLEN,JCOUNT) > 0.) THEN
+         ZTHETA(JLEV)=((PGEOPF5(JLEN,JLEV)/RG-STALT(JLEN)-ANTENHT(JLEN)+RAE)**2&
+           &-DISTANCE(JLEN,JCOUNT)**2-RAE**2)/2._JPRB/DISTANCE(JLEN,JCOUNT)/RAE &
              & -ELEVATION(JLEN,JCOUNT)/RDEGREES ! directly from ODB
-         ELSE
-! Level outside the beamwidth for reflectivities simulation. Angle > 1. ---> CYCLE        
-!               WRITE(NULOUT,*)"--------Level outside the beamwidth for&
-!& reflectivities simulation:",JLEV
-               CYCLE
-         ENDIF   
-      ELSE 
+        ELSE 
          ZTHETA(JLEV) = 0.
-      ENDIF
+        ENDIF
          IF((ZTHETA(JLEV)*RDEGREES) >= .5_JPRB*ZCOEF*ZDTHETA) IMIN=JLEV
          IF((ZTHETA(JLEV)*RDEGREES) >= (-0.5_JPRB)*ZCOEF*ZDTHETA) IMAX=JLEV
       ENDDO

@@ -47,16 +47,18 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPPC
 USE YOMDIMT  , ONLY : NPROMT
-USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,LSPRT    ,LPC_FULL
+USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,LSPRT    ,LPC_OLD  ,LPC_FULL
 USE YOMCST   , ONLY : RD       ,RV
 USE YOMDYN   , ONLY : NCURRENT_ITER  
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,RSTRET  
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMSC2   , ONLY : NFLDSLB2
+USE YOMGPPCB , ONLY : GPPCBUF
 USE YOMSIMPHL, ONLY : LSIMPH
 USE YOM_YGFL , ONLY : YGFL ,YQ
 USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9,YT5,YT1
 USE PTRSLB2  , ONLY : MSLB2VVEL
+!NYC-NH USE PTRGPPC  , ONLY : MGPPCO_WW,MGPPCO_WW5
 
 !**** *CPG_GP_TL* - Tan. lin. grid point calculations.
 !                   initial part of not lagged grid-point calculations.
@@ -240,7 +242,6 @@ USE PTRSLB2  , ONLY : MSLB2VVEL
 !                NFGPNH+1, boundary checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
-!   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -425,6 +426,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gptf2.intfb.h"
 !NYC-NH #include "gpuvs.intfb.h"
 #include "gpxybtl.intfb.h"
+#include "sc2rdg.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -524,6 +526,18 @@ CALL GP_SPVTL(LDLADNMI,KST,KEND,&
 
 !     ------------------------------------------------------------------
 
+!*       2.    INTERFACE TO GLOBAL ARRAYS/WORK FILES (CORRECTOR OF LPC_OLD).
+!              -------------------------------------------------------------
+
+!*       2.1  NHS ITERATION: BUFFER.
+
+IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
+  ! * get PGPPC:
+  CALL SC2RDG(GPPCBUF,KPCT,KSTGLO,KSTC,KENDC,PGPPC(1:NPROMA,1:NFGPPC))
+ENDIF
+
+!     ------------------------------------------------------------------
+
 !*       3.    INITIALISE AUXILIARY VARIABLES.
 !*             (PREDICTOR, CORRECTOR OF LPC_FULL)
 !              -------------------------------
@@ -601,10 +615,13 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   CALL GPCTYTL(NPROMA,KST,KEND,NFLEVG,VDELB,VBH,&
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MDIV),&
    & PDELP0(1,1),PRDELP0,PLNPR0,PALPH0,PRTGR0,PRE0L,PRE0M,&
-   & PEVEL0,PVVEL0,PSDIV0,PSDVBC0,PDIVP0,ZRPRE0F,&
+   & PEVEL0,PVVEL0,PSDIV0,PDIVP0,ZRPRE0F,&
    & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MDIV),&
    & PDELP5(1,1),PRDELP5,PLNPR5,PALPH5,PRTGR5,PRE5L,PRE5M,PSDIV5,PRPREF5 &
    & )  
+  ! Since the options LRUBC=T and "delta m=1" are not coded in the TL code,
+  ! PSDVBC0 is set equal to PSDIV0.
+  PSDVBC0(KST:KEND,0:NFLEVG)=PSDIV0(KST:KEND,0:NFLEVG)
 
 !*       3.1.8 COMPUTES THE GEOPOTENTIAL HEIGHT "gz" AND ITS GRADIENT.
 
@@ -676,6 +693,11 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     !NYC-NH  & PUS_L=ZUS0_L,PVS_L=ZVS0_L,PUS_M=ZUS0_M,PVS_M=ZVS0_M)
 
   ENDIF
+
+!*       3.1.11 COMPUTES MAX["(real wind)*(map factor)*(a/rs)"].
+
+  ! * Not done in the TL code: the enhanced diffusion is assumed to be
+  !   always zero in the TL model.
 
 !*       3.1.12 COMPUTES THE PRESSURE FORCE FOR THE RHS OF MOMENTUM EQN.
 
@@ -789,6 +811,21 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
     !NYC-NH  & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),ZUS9,ZVS9)
 
   ENDIF
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       4.    INITIALISE AUXILIARY VARIABLES (CORRECTOR OF LPC_OLD).
+!              ------------------------------------------------------
+
+IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
+
+  ! TL of NH not yet coded.
+  ! To be restored when coding the TL of NH.
+  !NYC-NH CALL GPHLUVTL(NPROMA,KST,KEND,&
+  !NYC-NH  & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGPPC5(1,MGPPCO_WW5),&
+  !NYC-NH  & PGPPC(1,MGPPCO_WW),PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PLHU0,PLHV0)
 
 ENDIF
 

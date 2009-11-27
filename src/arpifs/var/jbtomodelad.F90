@@ -68,6 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "etransinv_jbtomodelad.intfb.h"
 #include "transinv_jbtomodelad.intfb.h"
 
+
 IF (LHOOK) CALL DR_HOOK('JBTOMODELAD',0,ZHOOK_HANDLE)
 
 !-- SPA1 is a special case!

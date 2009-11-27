@@ -6,7 +6,9 @@ SUBROUTINE ACBL89  ( KIDIA,  KFDIA,    KLON,   KTDIAN, KLEV,&
  ! - INPUT  1D .
  & PGZ0,   PTS,&
  ! - OUTPUT 2D .
- & PUSLE,  PLMECT,   PPHI3)
+ & PUSLE,  PLMECT,   PPHI3,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)
 
 !**** *ACBL89 - CALCUL DES LONGUEURS DE MELANGE ET DE DISSIPATION,
 !               D'APRES LA METHODE DE BOUGEAULT-LACARRERRE (1989),
@@ -130,7 +132,6 @@ SUBROUTINE ACBL89  ( KIDIA,  KFDIA,    KLON,   KTDIAN, KLEV,&
 !                                 2) : lup(j) = max(lup(j),lup(j+1)-delta_phi)
 !                                 3) : ldn(j) = max(ldn(j),ldn(j-1)-delta_phi)
 !      2008-10-03 E. Bazile : optimisation du calcul L=Lup**-2/3+Ldw**-2/3
-!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -140,8 +141,6 @@ USE YOMCST   , ONLY :  RG       ,RETV     ,RKAPPA   ,RATM
 USE YOMPHY   , ONLY :  LECSHAL  ,LECDEEP
 USE YOMPHY0  , ONLY :  VKARMN   ,ALD      ,ECTMIN   ,ALMAVE   ,ALMAVX  ,&
  & ARSC1    ,ACBRPHIM  
-
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -166,8 +165,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUSLE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLMECT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPHI3(KLON,KLEV) 
-
-!-----------------------------------------------------------------------
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK
 
 REAL(KIND=JPRB) :: ZGDZF   (KLON,KLEV),ZGDZH  (KLON,KLEV)
 REAL(KIND=JPRB) :: ZTHETAH (KLON,0:KLEV),ZTHETA (KLON,KLEV),ZDTHETA (KLON,KLEV)
@@ -191,9 +189,15 @@ REAL(KIND=JPRB) ::  ZDLDN,  ZDLDN1,  ZDLDN2,   ZQV, &
  & Z2SQRT2, ZLUP, ZLDN,ZLWK0,ZLWK1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
+
+!*
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACBL89',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACBL89 ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------

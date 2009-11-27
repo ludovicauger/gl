@@ -55,33 +55,24 @@ USE YOMCT0   , ONLY : NPRTRV
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMMP    , ONLY : MYSETV
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELD 
-REAL(KIND=JPRB),INTENT(OUT)      :: PSPEC(KFLSUR,NSPEC2)
-REAL(KIND=JPRB),INTENT(IN)       :: PREEL(NGPTOT,KFIELD,1)
-
-!     ------------------------------------------------------------------
+REAL(KIND=JPRB)                  :: PSPEC(KFLSUR,NSPEC2) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PREEL(NGPTOT,KFIELD,1) ! UNDETERMINED INTENT
 
 INTEGER(KIND=JPIM) :: ILF,ISTG,IFLDPP,IREST,IGF
 INTEGER(KIND=JPIM) :: INUMLF(NPRTRV),IVSETSC(KFIELD)
 INTEGER(KIND=JPIM) :: JROCB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 INTERFACE
 #include "dir_trans.h"
 END INTERFACE
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('REESPE',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
 !  Initialisation
+IF (LHOOK) CALL DR_HOOK('REESPE',0,ZHOOK_HANDLE)
 ILF = 0
 IF( KFIELD == 1 )THEN
   IVSETSC(1) = NPRTRV

@@ -1,79 +1,119 @@
-SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,YDKC,&
- & LDPDEP,LDWHALF,LDWFULL,LDGFL,LDOBS,LDSPCH,PRHBNDS,&
- & PORO1,PORO2,PDPBLC,PTS1,PTS2,PEPS2,PEPR2F,PEPR2H,&
- & PT1,PU1,PV1,PSPD1,PWW1,PGFL1,&
- & PRES1H,PRES1F,PLNPR1,PALPH1,PR1,PKAPA1,PRHF1,&
- & PT2,PU2,PV2,PSPD2,PWH2,PWF2,PGFL2,PFI2,PRH2,PEORG)
+SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
+ & PT1,PQ1,PU1,PV1,PEPS1,PORO1,PVAH1,PVBH1,&
+ & PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,PSN1,PRR1,PGR1,PHL1,&
+ & PTKE1,LDPDEP,LDWHALF,LDWFULL,&
+ & LDHUM,LDWAT,LDICE,LDCFR,LDO3,LDSN,LDRR,LDGR,LDHL,&
+ & LDTKE,PT2,PQ2,PU2,PV2,PEPS2,PORO2,PVAH2,PVBH2,&
+ & PQL2,PQI2,PQA2,PO32,PSN2,PRR2,PGR2,PHL2,PTKE2,PSPD2,&
+ & PWH2,PWF2,PFI2,PRH2,PEORG,LDOBS,&
+ & PEPR2F,PPR2H,PTS1,PTS2,PTS00,PDPBLC,PV00,LDSPCH,&
+ & PDTDZSG)  
 
 !**** *APACHE* - Arpege Pour Arpege CHamps Echange.
 
 !     PURPOSE.
 !     --------
-!           VERTICAL INTERPOLATOR.
+!           INTERPOLATION VERTICAL.
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *APACHE (...)
+!        *CALL* *APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,
+!    *           PT1,PQ1,PU1,PV1,PEPS1,PORO1,PVAH1,PVBH1,
+!    *           PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,
+!    *           PSN1,PRR1,PGR1,PHL1,PTKE1,
+!    *           LDPDEP,LDWHALF,LDWFULL,
+!    *           LDHUM,LDWAT,LDICE,LDCFR,LDO3,
+!    *           LDSN,LDRR,LDGR,LDHL,LDTKE,
+!    *           PT2,PQ2,PU2,PV2,PEPS2,PORO2,PVAH2,PVBH2,
+!    *           PQL2,PQI2,PQA2,PO32,PSN2,PRR2,PGR2,PHL2,PTKE2,
+!    *           PSPD2,PWH2,PWF2,
+!    *           PFI2,PRH2,PEORG,LDOBS,
+!    *           PEPR2F,PPR2H,PTS1,PTS2,PTS00,PDPBLC,PV00,LDSPCH,
+!    *           PDTDZSG)
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
-!        * INPUT:
+!        LDNIVP    : Key = .TRUE. Output Pressure System in PEPR2F
+!                        = .FALSE.    Computed in VEINE
 !        KPROMA    : Horizontal Dimension
 !        KSTART    : Starting value for Horizontal Work
 !        KPROF     : Depth of Horizontal Work
 !        KLEV      : Number of Levels in System 1
 !        KOPLEV    : Number of Levels in System 2
-!        KPPGFL    : Number of GFL variables in PGFL1 and PGFL2
-!        YDKC      : allows to localise individual variables in PGFL1 and PGFL2.
-!        LDPDEP    : pp of NH pressure departure requested
-!        LDWHALF   : pp of NH vertic. velocity at half levels requested
-!        LDWFULL   : pp of NH vertic. velocity at full levels requested
-!        LDGFL     : pp of GFL requested
+!        PT1       : Temperature 1
+!        PQ1       : Specific Humidity 1
+!        PU1,PV1   : Wind Components 1
+!        PEPS1     : Surface Pressure 1
+!        PORO1     : Orography 1
+!        PVAH1     : *A* Coefficients 1
+!        PVBH1     : *B* Coefficients 1
+!        PQL1      : Liquid water 1
+!        PQI1      : Ice 1
+!        PQA1      : CLOUD COVER 1
+!        PO31      : ozone mixing ratio 1
+!        PSN1      : snow 1
+!        PRR1      : rain 1
+!        PGR1      : graupel 1
+!        PHL1      : hail 1
+!        PTKE1     : tke 1
+!        PSPD1     : Pressure Departure 1 (unscaled)
+!        PWW1      : Vertical Divergence 1 at half levels
+!        PORO2     : Orography 2
+!        PVAH2     : *A* Coefficients 2  (depending on LDNIVP)
+!        PVBH2     : *B* Coefficients 2  (depending on LDNIVP)
+!        PEPR2F    : "FULL" Pressures 2  (depending on LDNIVP)
+!        PTS1      : Surface Temperature 1
+!        PTS2      : Surface Temperature 2
+!        PTS00     : Surface Temperature Standard ( From PTS1 )
+!        PDPBLC    : Critical Thickness of PBL
+!        PV00      : Standard Reference Pressure
+!        LDSPCH    : .TRUE. : Specific Humidity interpolated
+!                    .FALSE.: Relative Humidity interpolated
+!        PDTDZSG   : - RDTDZ1/RG
 !        LDOBS     : key for outputs needed for obs-operator
 !                    .TRUE. : Additional outputs: PHI2, PEORG
 !                    .FALSE.: Standard output.
+!         !!!        NECESSARY: IF(LDOBS): ALSO LDNIVP       !!!
 !         !!!        NECESSARY: IF(LDOBS): ALSO .NOT. LDSPCH !!!
-!        LDSPCH    : .TRUE. : Specific Humidity interpolated
-!                    .FALSE.: Relative Humidity interpolated
-!        PRHBNDS   : min and max allowed values for relative humidity
-!        PORO1     : Orography 1
-!        PORO2     : Orography 2
-!        PDPBLC    : Critical Thickness of PBL
-!        PTS1      : Surface Temperature 1
-!        PTS2      : Surface Temperature 2
-!        PEPS2     : Surface Pressure 2
-!        PEPR2F    : "FULL" Pressures 2
-!        PEPR2H    : "HALF" Pressures 2
+!        LDHUM     : pp of specific moisture requested
+!        LDWAT     : pp of liquid water requested
+!        LDICE     : pp of ice requested
+!        LDCFR     : pp of cloud fraction requested
+!        LDO3      : pp of ozone mixing ratio requested
+!        LDSN      : pp of snow requested
+!        LDRR      : pp of rain requested
+!        LDGR      : pp of graupel requested
+!        LDHL      : pp of hail requested
+!        LDTKE     : pp of turbulent kinetic energy requested
+!        LDPDEP    : pp of NH pressure departure requested
+!        LDWHALF   : pp of NH vertic. velocity at half levels requested
+!        LDWFULL   : pp of NH vertic. velocity at full levels requested
 
-!        * INPUT (output for jlev=0 for 3D arrays PT1,PU1,PV1,PSPD1,PGFL1):
-!        PT1       : Temperature 1
-!        PU1,PV1   : Wind Components 1
-!        PSPD1     : Pressure Departure 1 (unscaled)
-!                    If LNHDYN=F or if NH effects are ignored in the caller,
-!                    input PSPD1 should contain zero.
-!        PWW1      : Vertical Divergence 1 at half levels
-!        PGFL1     : GFL 1
-!        PRES1H    : Half level hydrostatic pressure 1
-!        PRES1F    : Full level hydrostatic pressure 1
-!        PLNPR1    : "delta" 1 (see GPXYB)
-!        PALPH1    : "alpha" 1 (see GPXYB)
-!        PR1       : Moist air constant 1
-!        PKAPA1    : Kappa 1
-!        PRHF1     : Relative humidity 1
+!  output:
 
-!        * OUTPUT:
 !        PT2       : Temperature 2
-!        PU2,PV2   : Wind Components 2
-!        PSPD2     : Pressure Departure 2 (unscaled)
-!                    Should be filled by zeros if HYD or LDPDEP=F.
-!        PWH2,PWF2 : Vertical velocity w half and full levels 2
-!        PGFL2     : GFL 2
-!        PFI2      : Geopotential 2  (used if LDOBS only)
+!        PQ2       : Specific Humidity 2
 !        PRH2      : Relative Humidity 2
-!        PEORG     : Pressures of data origin (computed if LDOBS=T only)
+!        PU2,PV2   : Wind Components 2
+!        PQL2      : Liquid water 2
+!        PQI2      : Ice 2
+!        PQA2      : CLOUD COVER 2
+!        PO32      : ozone mixing ratio 2
+!        PSN2      : snow 2
+!        PRR2      : rain 2
+!        PGR2      : graupel 2
+!        PHL2      : hail 2
+!        PTKE2     : turbulent kinetic energy 2
+!        PSPD2     : Pressure Departure 2 (unscaled)
+!        PWH2,PWF2 : Vertical velocity w half and full levels 2
+!        PEPS2     : Surface Pressure 2
+!        PFI2      : Geopotential 2  (if LDOBS)
+!        PEORG     : Pressures of data origin (if LDOBS)
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
+!                YOMLUN
+!                YOMCST
 
 !     METHOD.
 !     -------
@@ -81,6 +121,13 @@ SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,YDKC,&
 
 !     EXTERNALS.
 !     ----------
+
+!          GPPRE
+!          GPXYB
+!          GPRCP
+!          PPINIT
+!          VEINE
+!          AVAL
 
 !     REFERENCE.
 !     ----------
@@ -111,224 +158,220 @@ SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,YDKC,&
 !    G. Hello : 05-01-27 snow, rain, graupel and tke
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !    Y. Seity : 07-12-20 hail
-!    K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RATM     ,RV       ,RCPV     ,RETV     ,RCW      ,&
- & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
- & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RGAMD    ,RG
-USE YOMSTA   , ONLY : RDTDZ1
-USE YOMDYNA  , ONLY : LRWSDLR    
-USE YOMDYNCORE,ONLY : LDYNCORE
+USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMPHY   , ONLY : LNEIGE
-USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
-USE YOMPPVI  , ONLY : LESCALE
-USE TYPE_GFLFLDS, ONLY: TYPE_IGFLFLD
 
 !     -----------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOPLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPPGFL
-TYPE(TYPE_IGFLFLD),INTENT(IN)    :: YDKC
-LOGICAL           ,INTENT(IN)    :: LDPDEP
-LOGICAL           ,INTENT(IN)    :: LDWHALF
-LOGICAL           ,INTENT(IN)    :: LDWFULL
-LOGICAL           ,INTENT(IN)    :: LDGFL(KPPGFL)
-LOGICAL           ,INTENT(IN)    :: LDOBS 
-LOGICAL           ,INTENT(IN)    :: LDSPCH 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRHBNDS(2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PORO1(KPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PORO2(KPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPBLC 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS1(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS2(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS2(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPR2F(KPROMA,KOPLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPR2H(KPROMA,KOPLEV,0:1)
+LOGICAL           ,INTENT(IN)    :: LDNIVP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT1(KPROMA,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ1(KPROMA,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PU1(KPROMA,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV1(KPROMA,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEPS1(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PORO1(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVAH1(0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH1(0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQL1(KPROMA,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQI1(KPROMA,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQA1(KPROMA,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO31(KPROMA,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSN1(KPROMA,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRR1(KPROMA,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGR1(KPROMA,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHL1(KPROMA,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKE1(KPROMA,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPD1(KPROMA,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW1(KPROMA,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL1(KPROMA,0:KLEV,KPPGFL) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES1H(KPROMA,0:KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES1F(KPROMA,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR1(KPROMA,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH1(KPROMA,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PR1(KPROMA,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPA1(KPROMA,KLEV)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRHF1(KPROMA,0:KLEV)
+LOGICAL           ,INTENT(IN)    :: LDPDEP 
+LOGICAL           ,INTENT(IN)    :: LDWHALF 
+LOGICAL           ,INTENT(IN)    :: LDWFULL 
+LOGICAL                          :: LDHUM ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDWAT 
+LOGICAL           ,INTENT(IN)    :: LDICE 
+LOGICAL           ,INTENT(IN)    :: LDCFR 
+LOGICAL           ,INTENT(IN)    :: LDO3 
+LOGICAL           ,INTENT(IN)    :: LDSN 
+LOGICAL           ,INTENT(IN)    :: LDRR 
+LOGICAL           ,INTENT(IN)    :: LDGR 
+LOGICAL           ,INTENT(IN)    :: LDHL 
+LOGICAL           ,INTENT(IN)    :: LDTKE
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT2(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PU2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV2(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEPS2(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PORO2(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVAH2(0:KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH2(0:KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQL2(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQI2(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQA2(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO32(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSN2(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRR2(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGR2(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHL2(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKE2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPD2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWH2(KPROMA,KOPLEV,0:1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWF2(KPROMA,KOPLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL2(KPROMA,KOPLEV,KPPGFL) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFI2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRH2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEORG(KPROMA,KOPLEV) 
+LOGICAL           ,INTENT(IN)    :: LDOBS 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEPR2F(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPR2H(KPROMA,KOPLEV,0:1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS1(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS2(KPROMA) 
+REAL(KIND=JPRB)                  :: PTS00(KPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPBLC 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV00 
+LOGICAL           ,INTENT(IN)    :: LDSPCH 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTDZSG 
 
 !     -----------------------------------------------------------------
 
-!  SYSTEM 1:
-REAL(KIND=JPRB) :: ZEPS1(KPROMA)
-REAL(KIND=JPRB) :: ZPXPD1(KPROMA,0:KLEV,4),ZPXP1(KPROMA,0:KLEV,4)
-REAL(KIND=JPRB) :: ZRH1(KPROMA,0:KLEV) ! Relative humidity 1
-REAL(KIND=JPRB) :: ZTHET1(KPROMA,KLEV) ! Potential temperature 1
-REAL(KIND=JPRB) :: ZTHETS1(KPROMA) ! Surf potential temperature 1
-REAL(KIND=JPRB) :: ZVBH1(KPROMA,0:KLEV) ! B-coefficients 1 filled to string
-REAL(KIND=JPRB) :: ZBORG1(KPROMA,KOPLEV) ! B-coefficients 1 int. to output L
-REAL(KIND=JPRB) :: ZTSEA1(KPROMA) ! Standard surf temperature 1 at sea level
-REAL(KIND=JPRB) :: ZTSTAR1(KPROMA)
-REAL(KIND=JPRB) :: ZRRED1(KPROMA,KLEV)
+!  SYSTEM 1 :
 
-! SYSTEM ESCALE:
-REAL(KIND=JPRB) :: ZPESCH(KPROMA,0:KLEV),ZPESCF(KPROMA,KLEV)
-REAL(KIND=JPRB) :: ZLNPRE(KPROMA,KLEV),ZALPHE(KPROMA,KLEV)
-REAL(KIND=JPRB) :: ZPXDES(KPROMA,0:KLEV,4),ZPXES(KPROMA,0:KLEV,4)
-REAL(KIND=JPRB) :: ZGRHLE(KPROMA,0:KLEV)
-REAL(KIND=JPRB) :: ZUE(KPROMA,0:KLEV),ZVE(KPROMA,0:KLEV) 
-REAL(KIND=JPRB) :: ZTE(KPROMA,0:KLEV)
-REAL(KIND=JPRB) :: ZSPDE(KPROMA,0:KLEV),ZWWDE(KPROMA,0:KLEV)
-REAL(KIND=JPRB) :: ZGFLE(KPROMA,0:KLEV,KPPGFL)
-REAL(KIND=JPRB) :: ZZESE(KPROMA,KLEV),ZRHFE(KPROMA,0:KLEV)
-REAL(KIND=JPRB) :: ZRE(KPROMA,KLEV),ZRREDE(KPROMA,KLEV)
+REAL(KIND=JPRB) ::    ZPRESH(KPROMA,0:KLEV),  ZPRESF(KPROMA,KLEV)
+REAL(KIND=JPRB) ::    ZGRHL1(KPROMA,0:KLEV)
+REAL(KIND=JPRB) ::    ZLNPR (KPROMA,KLEV)  ,  ZALPH (KPROMA,KLEV)
+REAL(KIND=JPRB) ::    ZDELP (KPROMA,KLEV)  ,  ZRDELP(KPROMA,KLEV)
+REAL(KIND=JPRB) ::    ZRTGR (KPROMA,KLEV)  ,  ZRPRES(KPROMA,KLEV)
+REAL(KIND=JPRB) ::    ZRPP  (KPROMA,KLEV)
+REAL(KIND=JPRB) ::    ZPXPD (KPROMA,0:KLEV,4),ZPXP(KPROMA,0:KLEV,4)
+REAL(KIND=JPRB) ::    ZR    (KPROMA,KLEV),    ZCP(KPROMA,KLEV)
+REAL(KIND=JPRB) ::    ZKAPA (KPROMA,KLEV)
+REAL(KIND=JPRB) ::    ZVDELB(KLEV),           ZVC(KLEV)
 
-! COMPUTED VIA GP.. ROUTINES BUT NOT USED ELSEWHERE IN THIS ROUTINE:
-REAL(KIND=JPRB) :: ZUSL_DELP(KPROMA,KLEV),ZUSL_RDELP(KPROMA,KLEV)
-REAL(KIND=JPRB) :: ZUSL_RTGR(KPROMA,KLEV),ZUSL_RPRES(KPROMA,KLEV)
-REAL(KIND=JPRB) :: ZUSL_RPP(KPROMA,KLEV)
+! SYSTEM ESCALE     :
 
-! OUTPUT - SYSTEM 2:
-REAL(KIND=JPRB) :: ZWALFAF(KPROMA,KOPLEV),ZWALFAH(KPROMA,KOPLEV,0:1)
-! ZWORK,ZWORKV : WORKING ARRAYS.
-REAL(KIND=JPRB) :: ZWORK(KPROMA,KOPLEV),ZWORKV(KPROMA,KOPLEV)
-REAL(KIND=JPRB) :: ZLNP2F(KPROMA,KOPLEV) ! Log(pressures 2 at full levels)
-REAL(KIND=JPRB) :: ZTHETS2(KPROMA) ! Surf potential temperature 2
-REAL(KIND=JPRB) :: ZCINT(KPROMA) ! Geopotential integration const.
-REAL(KIND=JPRB) :: ZSUM(KPROMA)
-REAL(KIND=JPRB) :: ZSTTF(KPROMA,0:KLEV),ZSTZF(KPROMA,0:KLEV)
+REAL(KIND=JPRB) ::    ZPESCH(KPROMA,0:KLEV),  ZPESCF(KPROMA,KLEV)
+REAL(KIND=JPRB) ::    ZPXDES(KPROMA,0:KLEV,4),ZPXES (KPROMA,0:KLEV,4)
 
-! LLBELO: .TRUE. IF GO UNDER LOWEST FULL LEVEL OF SYSTEM 1.
-! LLBELS: .TRUE. IF GO UNDER PORO1.
-! LLBLOW: TABLE OF OCCURENCE OF LLBELO.
-! LLBLS : TABLE OF OCCURENCE OF LLBELS.
-LOGICAL :: LLBELO(KPROMA,KOPLEV), LLBELOH(KPROMA,KOPLEV,0:1)
-LOGICAL :: LLBELS(KPROMA,KOPLEV), LLBELSH(KPROMA,KOPLEV,0:1)
-LOGICAL :: LLBLOW(KOPLEV)       , LLBLOH(KOPLEV,0:1)
-LOGICAL :: LLBLS (KOPLEV)       , LLBLSH(KOPLEV,0:1)
+! OUTPUT - SYSTEM 2 :
 
-INTEGER(KIND=JPIM) :: ILEVB(KPROMA,KOPLEV,4), ILEVBH(KPROMA,KOPLEV,4,0:1)
+REAL(KIND=JPRB) ::    ZALFAF(KPROMA,KOPLEV), ZALFAH(KPROMA,KOPLEV,0:1)
 
-LOGICAL :: LLEXTR
+REAL(KIND=JPRB) :: ZXLEV(KOPLEV)
 
-REAL(KIND=JPRB) :: ZDELTA, ZES, ZRELH, ZDTDZSG
-INTEGER(KIND=JPIM) :: IPROF, IST, JLEV, JROF, JVAR, ISLCT, JH
-
+INTEGER(KIND=JPIM) :: IPROF, ISTART, JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 
 #include "abor1.intfb.h"
+#include "aval.intfb.h"
+#include "fpps.intfb.h"
 #include "fpview.intfb.h"
+#include "gppre.intfb.h"
 #include "gppref.intfb.h"
 #include "gppreh.intfb.h"
 #include "gprcp.intfb.h"
-#include "gprh.intfb.h"
 #include "gpxyb.intfb.h"
 #include "ppinit.intfb.h"
-#include "pp2dint.intfb.h"
-#include "ppflev.intfb.h"
-#include "ppgeop.intfb.h"
-#include "ppq.intfb.h"
-#include "ppt.intfb.h"
-#include "ppuv.intfb.h"
-#include "ppsta.intfb.h"
-
-#include "fcttrm.h"
+#include "ppleta.intfb.h"
 
 !     -----------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('APACHE',0,ZHOOK_HANDLE)
+
 !     -----------------------------------------------------------------
 
-!*       1.    PRELIMINARY CALCULATIONS.
-!              -------------------------
+!*       1.    PRELIMINARY CALCULATION.
+!              ------------------------
 
 !*    1.1   PREPARATIONS
 
+
+
+IF(LDOBS.AND.(.NOT.LDNIVP)) THEN
+  WRITE(NULOUT,*) 'OBS-OPERATOR OPTION REQUIRES LDNIVP=.TRUE.!'
+  CALL ABOR1('APACHE')
+ENDIF
 IF(LDOBS.AND.LDSPCH) THEN
   WRITE(NULOUT,*) 'OBS-OPERATOR OPTION REQUIRES LDSPCH=.FALSE.!'
-  CALL ABOR1(' APACHE 1.1a: Case LDOBS.AND.LDSPCH not supported in APACHE')
+  CALL ABOR1('APACHE')
 ENDIF
-
-IF ((LRWSDLR.AND.LESCALE).AND.LDYNCORE) THEN
-  ! ky: this configuration cannot work properly in this case because
-  !  part 3 waits for "presims" in input PEPS2, and PEPS2 actually
-  !  contains a post-processed value of "prehyds".
-  ! In LDYNCORE configurations, like small planet configurations,
-  !  "presims" may be very different from "prehyds" and there is no
-  !  simple algorithm to convert "prehyds" into "presims"
-  !  (the only clean solution would be to use the iterative algorithm
-  !  coded in GHN_CONV_PRHS, and adapted to arrays of length KPROMA
-  !  which may be different from NPROMA or NGPTOT).
-  WRITE (NULOUT,*) ' APACHE: not properly adapted for LRWSDLR=T!!'
-  CALL ABOR1(' APACHE 1.1b: Case not supported in APACHE')
+IF(LRWSDLR) THEN
+  WRITE(NULOUT,*) 'APACHE CALLED WITH LRWSDLR=T (IMPROPER CALC PRES)!'
 ENDIF
-
-IF ((LRWSDLR.AND.LESCALE).AND. .NOT.LDYNCORE) THEN
-  ! ky: NH deep-layer model on a real planet.
-  !  "presims" is assumed to be sufficiently close to "prehyds", in
-  !  order to allow to call GPPREF+GPXYB+GPPREH with "prehyds" instead
-  !  of "presims". Difference presim-prehyd is neglected in calculations
-  !  done in part 3. See remarks in ENDPOS.
-  ! Calculations done in part 3 ignore LRWSDLR=T deep-layer effects.
-  WRITE (NULOUT,*) ''
-  WRITE (NULOUT,*) ' APACHE: calculations in part 3 are only approximative for LRWSDLR=T'
-  WRITE (NULOUT,*) ' Configurations calling APACHE are not recommended for LRWSDLR=T'
-  WRITE (NULOUT,*) ''
-ENDIF
-
-IST = KSTART
+ISTART = KSTART
 IPROF = KPROF
-ZDTDZSG=-RDTDZ1/RG
-ZEPS1(IST:IPROF)=PRES1H(IST:IPROF,KLEV)
 
-! compute (pre1/prehyd1)*PR1 for input to PPGEOP.
-DO JLEV=1,KLEV
-  DO JROF=IST,IPROF
-    ZRRED1(JROF,JLEV)= &
-     & (1.0_JPRB+PSPD1(JROF,JLEV)/PRES1F(JROF,JLEV))*PR1(JROF,JLEV)
-  ENDDO
+!*       1.3   COMPUTE MODEL LEVEL PRESSURES - SYSTEM 1.
+
+DO JROF=ISTART,IPROF
+  ZPRESH(JROF,KLEV)=PEPS1(JROF)
 ENDDO
 
-!*    1.2   SYSTEM 1: PREPARE FOR INTERPOLATIONS.
+CALL GPPREH(KPROMA,ISTART,IPROF,KLEV,PVAH1,PVBH1,ZPRESH)
 
-CALL PPINIT(KPROMA,IST,IPROF,KLEV,PRES1H,PRES1F,ZPXP1,ZPXPD1)
+DO JLEV=1,KLEV
+  ZVC(JLEV)=PVAH1(JLEV)*PVBH1(JLEV-1)-PVAH1(JLEV-1)*PVBH1(JLEV)
+  ZVDELB(JLEV)=PVBH1(JLEV)-PVBH1(JLEV-1)
+ENDDO
+
+CALL GPXYB(KPROMA,ISTART,IPROF,KLEV,ZVDELB,ZVC,ZPRESH,ZDELP,&
+ & ZRDELP,ZLNPR,ZALPH,ZRTGR,ZRPRES,ZRPP)  
+
+CALL GPPREF(KPROMA,ISTART,IPROF,KLEV,PVAH1,PVBH1,ZALPH,ZPRESH,ZPRESF)
+
+!*       1.4   PREPARE FOR INTERPOLATIONS.
+
+
+CALL PPINIT(KPROMA,ISTART,IPROF,KLEV,ZPRESH,ZPRESF,ZPXP,ZPXPD)
+
+!*       1.5   COMPUTE HAIL+GRAUPEL
+
+ZGRHL1(ISTART:IPROF,1:KLEV)=PGR1(ISTART:IPROF,1:KLEV)+PHL1(ISTART:IPROF,1:KLEV)
+
+!*       1.6   COMPUTE R, CP AND KAPA.
+
+CALL GPRCP(KPROMA,ISTART,IPROF,KLEV,PQ=PQ1(1,1),PQI=PQI1(1,1),PQL=PQL1(1,1),&
+ & PQG=ZGRHL1(1,1),PCP=ZCP,PR=ZR,PKAP=ZKAPA)  
+
 
 !     -----------------------------------------------------------------
 
-!*       2.    COMPUTE PRESSURES IN SYSTEM 2 AND WEIGHTS WALFA.
+!*       2.    COMPUTE PRESSURES IN SYSTEM 2 AND WEIGHTS ALPHA.
 !              ------------------------------------------------
 
-!*      2.1 Weights
+!*       2.1 Output surface pressure
 
-CALL FPVIEW(KPROMA,IST,IPROF,KOPLEV,ZEPS1,PEPS2,PEPR2F,PDPBLC,ZWALFAF)
+CALL FPPS(KPROMA,ISTART,IPROF,1,PORO1,PORO2,PT1(1,1),PQ1(1,1),PQI1(1,1),&
+ & PQL1(1,1),PRR1(1,1),PSN1(1,1),ZGRHL1(1,1),PEPS1,PTS1,PEPS2)  
+
+!*       2.2 Ouput eta levels
+
+IF (.NOT.LDNIVP) THEN
+  DO JLEV=1,KOPLEV
+    ZXLEV(JLEV)=REAL(JLEV,JPRB)
+  ENDDO
+  CALL PPLETA(KPROMA,ISTART,IPROF,KOPLEV,KOPLEV,ZXLEV,PVAH2,PVBH2,&
+   & PEPS2,PEPR2F,PPR2H(1,1,1),PPR2H(1,1,0))  
+ENDIF
+
+!*      2.3 Weights
+
+CALL FPVIEW(KPROMA,ISTART,IPROF,KOPLEV,PEPS1,PEPS2,PEPR2F,PDPBLC,ZALFAF)
 IF (LDWHALF) THEN
   DO JLEV=0,1
-    CALL FPVIEW(KPROMA,IST,IPROF,KOPLEV,ZEPS1,PEPS2,PEPR2H(1,1,JLEV),PDPBLC,&
-     & ZWALFAH(1,1,JLEV))  
+    CALL FPVIEW(KPROMA,ISTART,IPROF,KOPLEV,PEPS1,PEPS2,PPR2H(1,1,JLEV),PDPBLC,&
+     & ZALFAH(1,1,JLEV))  
   ENDDO
 ENDIF
 
@@ -337,462 +380,37 @@ ENDIF
 !*       3     PREPARE ESCALE SYSTEM.
 !              ----------------------
 
-IF(LESCALE) THEN
+!*       3.1   COMPUTE PRESSURES AT ESCALE LEVELS.
 
-  !*     3.1   COMPUTE PRESSURES AT ESCALE LEVELS.
+DO JROF=ISTART,IPROF
+  ZPESCH(JROF,KLEV) = PEPS2(JROF)
+ENDDO
 
-  DO JROF=IST,IPROF
-    ZPESCH(JROF,KLEV) = PEPS2(JROF)
-  ENDDO
 
-  CALL GPPREH(KPROMA,IST,IPROF,KLEV,VAH,VBH,ZPESCH)
-  CALL GPXYB(KPROMA,IST,IPROF,KLEV,VDELB,VC,ZPESCH,ZUSL_DELP,&
-   & ZUSL_RDELP,ZLNPRE,ZALPHE,ZUSL_RTGR,ZUSL_RPRES,ZUSL_RPP)
-  CALL GPPREF(KPROMA,IST,IPROF,KLEV,VAH,VBH,ZALPHE,ZPESCH,ZPESCF)
+CALL GPPRE(KPROMA,ISTART,IPROF,KLEV,PVAH1,PVBH1,ZPESCH,ZPESCF)
 
-  !*       3.2   INITIALIZATION OF ESCALE SYSTEM.
+!*       3.2   INITIALIZATION OF ESCALE SYSTEM.
 
-  CALL PPINIT(KPROMA,IST,IPROF,KLEV,ZPESCH,ZPESCF,ZPXES,ZPXDES)
-
-ENDIF
+CALL PPINIT(KPROMA,ISTART,IPROF,KLEV,ZPESCH,ZPESCF,ZPXES,ZPXDES)
 
 !     -----------------------------------------------------------------
 
-!*       4     VERTICAL INTERPOLATION (FORMER "AVAL").
-!              ---------------------------------------
+!*       4     VERTICAL INTERPOLATION.
+!              -----------------------
 
-!*       4.1   TRANSFER SYSTEM 1 TO ESCALE SYSTEM.
 
-DO JLEV=0,KLEV
-  DO JROF=IST,IPROF
-    ZVBH1(JROF,JLEV)=VBH(JLEV)
-  ENDDO
-ENDDO
-
-IF (LDOBS) THEN
-  DO JLEV=1,KOPLEV
-    DO JROF=IST,IPROF
-      ZBORG1(JROF,JLEV)=0.0_JPRB
-      PFI2(JROF,JLEV)=0.0_JPRB
-      PEORG(JROF,JLEV)=0.0_JPRB
-    ENDDO
-  ENDDO
-ENDIF
-
-IF(LESCALE) THEN
-
-  !*     4.1.1 PREPARATION FOR TEMPERATURE -  COMPUTE THETA,
-  !            STANDARD SEA LEVEL TEMPERATURE, SCALE VD (NHDYN)
-
-  DO JLEV=1,KLEV
-    DO JROF=IST,IPROF
-      ZTHET1(JROF,JLEV)=PT1(JROF,JLEV)*(RATM/PRES1F(JROF,JLEV))&
-       & **PKAPA1(JROF,JLEV)  
-    ENDDO
-  ENDDO
-
-  DO JROF=IST,IPROF
-    ZTHETS1(JROF)=PTS1(JROF)*(RATM/PRES1H(JROF,KLEV))**PKAPA1(JROF,KLEV)
-    ZTHETS2(JROF)=PTS2(JROF)*(RATM/ZPESCH(JROF,KLEV))**PKAPA1(JROF,KLEV)
-    ZTSEA1(JROF)=PTS1(JROF)+ZDTDZSG*PORO1(JROF)
-    ZTSTAR1(JROF)=PTS1(JROF)
-  ENDDO
-
-  !*     4.1.2 TRANSFER TEMPERATURE.
-
-  DO JLEV=1,KLEV
-    DO JROF=IST,IPROF
-      ZTE(JROF,JLEV)=(ZTHET1(JROF,JLEV)-ZTHETS1(JROF)+ZTHETS2(JROF))&
-       & *(ZPESCF(JROF,JLEV)/RATM)**PKAPA1(JROF,JLEV)  
-    ENDDO
-  ENDDO
-
-  !*     4.1.3 TRANSFER OTHER "GMV" VARIABLES.
-
-  DO JLEV=1,KLEV
-    DO JROF=IST,IPROF
-      ZUE(JROF,JLEV)=PU1(JROF,JLEV)
-      ZVE(JROF,JLEV)=PV1(JROF,JLEV)
-      ZSPDE(JROF,JLEV)=PSPD1(JROF,JLEV)
-    ENDDO
-  ENDDO
-  IF(LDWHALF.OR.LDWFULL) THEN
-    DO JLEV=1,KLEV
-      DO JROF=IST,IPROF
-        ZWWDE(JROF,JLEV)=PWW1(JROF,JLEV)
-      ENDDO
-    ENDDO
-  ENDIF
-
-  !*     4.1.4 GFL: TRANSFER SPECIFIC OR RELATIVE HUMIDITY (KEPT)
-  !            ACCORDING TO THE VALUE OF LDSPCH .
-
-  ! preliminary set ZGFLE to 0.
-  ZGFLE(:,:,:)=0.0_JPRB
-
-  IF(LDSPCH) THEN
-    DO JLEV=1,KLEV
-      DO JROF=IST,IPROF
-        ZGFLE(JROF,JLEV,YDKC%IQ)=PGFL1(JROF,JLEV,YDKC%IQ)
-      ENDDO
-    ENDDO
-  ELSE
-
-    DO JLEV=1,KLEV
-      DO JROF=IST,IPROF
-        IF(LNEIGE) THEN
-          ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PT1(JROF,JLEV)))
-        ELSE
-          ZDELTA=0.0_JPRB
-        ENDIF
-        ZES=FOEW(PT1(JROF,JLEV),ZDELTA)
-        ZRELH=(PRES1F(JROF,JLEV)*PGFL1(JROF,JLEV,YDKC%IQ)*(RETV+1.0_JPRB))&
-         & /((1.0_JPRB+RETV*PGFL1(JROF,JLEV,YDKC%IQ))*ZES)  
-        ZRH1(JROF,JLEV)=MAX(0.0_JPRB,MIN(ZRELH,1.0_JPRB))
-      ENDDO
-    ENDDO
-
-    DO JLEV=1,KLEV
-      DO JROF=IST,IPROF
-        IF(LNEIGE) THEN
-          ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-ZTE(JROF,JLEV)))
-        ELSE
-          ZDELTA=0.0_JPRB
-        ENDIF
-        ZES=FOEW(ZTE(JROF,JLEV),ZDELTA)
-        ZGFLE(JROF,JLEV,YDKC%IQ)=-ZRH1(JROF,JLEV)*ZES/(RETV*&
-         & ZRH1(JROF,JLEV)*ZES-ZPESCF(JROF,JLEV)*(RETV+1.0_JPRB))  
-      ENDDO
-    ENDDO
-
-  ENDIF
-
-  !*     4.1.5 GFL: TRANSFER GFL OTHER THAN HUMIDITY (KEPT).
- 
-  DO JVAR=1,KPPGFL
-    IF(LDGFL(JVAR) .AND. (JVAR /= YDKC%IQ)) THEN
-      DO JLEV=1,KLEV
-        DO JROF=IST,IPROF
-          ZGFLE(JROF,JLEV,JVAR)=PGFL1(JROF,JLEV,JVAR)
-        ENDDO
-      ENDDO
-    ENDIF
-  ENDDO
-  ! Hail+Graupel:
-  ZGRHLE(IST:IPROF,1:KLEV)=ZGFLE(IST:IPROF,1:KLEV,YDKC%IG)+ZGFLE(IST:IPROF,1:KLEV,YDKC%IH)
-
-  !*     4.1.6 DIAGNOSE OTHER QUANTITIES VIA "GP" ROUTINES FROM Z[X]E.
-
-  ! We find there all calls to GP, GNH routines for system "ESCALE".
-
-  ! relative humidity RH:
-  IF(.NOT.LDSPCH) THEN
-    CALL GPRH(.FALSE.,KPROMA,IST,IPROF,KLEV,PRHBNDS(2),PRHBNDS(1),&
-     & ZGFLE(1,1,YDKC%IQ),ZTE(1,1),ZPXES(1,1,2),ZZESE,ZRHFE(1,1))
-  ENDIF
-
-  ! moist air constant R:
-  CALL GPRCP(KPROMA,IST,IPROF,KLEV,PQ=ZGFLE(1,1,YDKC%IQ),PQI=ZGFLE(1,1,YDKC%II),&
-   & PQL=ZGFLE(1,1,YDKC%IL),PQR=ZGFLE(1,1,YDKC%IRR),PQS=ZGFLE(1,1,YDKC%IS),&
-   & PQG=ZGRHLE(1,1),PR=ZRE)
-
-  ! (preE/prehydE)*ZRE (for input to PPGEOP).
-  DO JLEV=1,KLEV
-    DO JROF=IST,IPROF
-      ZRREDE(JROF,JLEV)= &
-       & (1.0_JPRB+ZSPDE(JROF,JLEV)/ZPESCF(JROF,JLEV))*ZRE(JROF,JLEV)
-    ENDDO
-  ENDDO
-
-ELSE
-
-  DO JROF=IST,IPROF
-    ZTSEA1(JROF)=PTS1(JROF)+ZDTDZSG*PORO1(JROF)
-    ZTSTAR1(JROF)=PTS1(JROF)
-  ENDDO
-
-ENDIF
-
-!*       4.2.  LAUNCH.
-!              -------
-
-! From now on no GP.. or GNH.. routine must be called in this routine.
-
-!*       4.2.1 INITIALIZE FLAGS FOR SYSTEM 1 AND LOG(PEPR2F).
-
-CALL PPFLEV(KPROMA,IST,IPROF,KLEV,KOPLEV,&
- & PEPR2F,PRES1H,PRES1F,&
- & ILEVB,LLBELO,LLBELS,LLBLOW,LLBLS)  
-IF (LDWHALF) THEN
-  DO JH=0,1
-    CALL PPFLEV(KPROMA,IST,IPROF,KLEV,KOPLEV,&
-     & PEPR2H(1,1,JH),PRES1H,PRES1F,&
-     & ILEVBH(1,1,1,JH),LLBELOH(1,1,JH),&
-     & LLBELSH(1,1,JH),LLBLOH(1,JH),LLBLSH(1,JH))  
-  ENDDO
-ENDIF
-
-DO JLEV=1,KOPLEV
-  DO JROF=IST,IPROF
-    ZLNP2F(JROF,JLEV)=LOG(PEPR2F(JROF,JLEV))
-  ENDDO
-ENDDO
-
-CALL PPSTA('PPREF',KPROMA,IST,IPROF,KLEV+1,1,ZPXP1(1,0,2),ZPXP1(1,0,4),&
- & ZSTTF,ZSTZF)  
-
-!*       4.2.2 GMV VARIABLES 1 ---> POST PROC. ---> 2
-
-! winds
-CALL PPUV(KPROMA,IST,IPROF,KLEV,KOPLEV,1,ILEVB,&
- & LLBELO,LLBLOW,ZLNP2F,ZPXP1,ZPXPD1,PU1,PV1,PU2,PV2)
-
-! temperature
-LLEXTR = .TRUE.
-CALL PPT(KPROMA,IST,IPROF,KLEV,KOPLEV,1,ILEVB,&
- & PEPR2F,ZLNP2F,LLBELO,LLBELS,LLBLOW,LLBLS,LLEXTR,PORO1,&
- & ZPXP1,ZPXPD1,ZTSTAR1,ZTSEA1,PR1,PT1,PT2,ZSTTF)  
-
-! pressure departure
-IF(LDPDEP) THEN
-  CALL PPQ(KPROMA,IST,IPROF,KLEV,KOPLEV,1,ILEVB,&
-   & PEPR2F,LLBELO,LLBLOW,ZPXP1,ZPXPD1,PSPD1,PSPD2)
-ELSE
-  PSPD2(:,:)=0.0_JPRB
-ENDIF
-
-! vertical velocity
-IF(LDWFULL) THEN
-  ISLCT=1
-  CALL PP2DINT(KPROMA,IST,IPROF,KLEV,KOPLEV,1,KOPLEV,ILEVB,&
-   & ISLCT,LLBELS,LLBLS,PEPR2F,ZPXP1,ZPXPD1,PWW1,PWF2)
-ENDIF
-IF(LDWHALF) THEN
-  ISLCT=1
-  DO JH=0,1
-    CALL PP2DINT(KPROMA,IST,IPROF,KLEV,KOPLEV,1,KOPLEV,&
-     & ILEVBH(1,1,1,JH),ISLCT,LLBELSH(1,1,JH),&
-     & LLBLSH(1,JH),PEPR2H(1,1,JH),ZPXP1,ZPXPD1,PWW1,PWH2(1,1,JH))
-  ENDDO
-ENDIF
-
-!*       4.2.3 OTHER DIAGNOSTIC VARIABLES 1 ---> POST PROC. ---> 2
-
-! geopotential
-IF(LDOBS) THEN
-  LLEXTR = .TRUE.
-  CALL PPGEOP(KPROMA,IST,IPROF,KLEV,KOPLEV,1,ILEVB,&
-   & PEPR2F,ZLNP2F,LLBELO,LLBELS,LLBLOW,LLBLS,LLEXTR,PORO1,&
-   & ZPXP1,ZPXPD1,ZTSTAR1,ZTSEA1,PR1,PLNPR1,PALPH1,PT1,PFI2,&
-   & PSTTF=ZSTTF,PRRED=ZRRED1)
-ENDIF
-
-! relative humidity
-CALL PPQ(KPROMA,IST,IPROF,KLEV,KOPLEV,1,ILEVB,&
- & PEPR2F,LLBELO,LLBLOW,ZPXP1,ZPXPD1,PRHF1,PRH2)
-
-!*       4.2.4 GFL 1 ---> POST PROC. ---> 2
-
-DO JVAR=1,KPPGFL
-  IF(LDGFL(JVAR)) THEN
-    CALL PPQ(KPROMA,IST,IPROF,KLEV,KOPLEV,1,ILEVB,&
-     & PEPR2F,LLBELO,LLBLOW,ZPXP1,ZPXPD1,PGFL1(1,0,JVAR),PGFL2(1,1,JVAR))
-  ENDIF
-ENDDO
-
-!*       4.3.  INTERPOLATE THE SYSTEM ESCALE AND MAKE FINAL PROFILE.
-
-IF(LESCALE) THEN
-
-  !*     4.3.1 INITIALIZE FLAGS FOR SYSTEM ESCALE.
-
-  CALL PPFLEV(KPROMA,IST,IPROF,KLEV,KOPLEV,&
-   & PEPR2F,ZPESCH,ZPESCF,&
-   & ILEVB,LLBELO,LLBELS,LLBLOW,LLBLS)  
-
-  CALL PPSTA('PPREF',KPROMA,IST,IPROF,KLEV+1,1,ZPXES(1,0,2),ZPXES(1,0,4),&
-   & ZSTTF,ZSTZF)  
-
-  ! Interpolate B coefficients ----> 2
-  IF(LDOBS) THEN
-    CALL PPQ(KPROMA,IST,IPROF,KLEV,KOPLEV,1,ILEVB,&
-     & PEPR2F,LLBELO,LLBLOW,ZPXES,ZPXDES,ZVBH1,ZBORG1,LDBOB=.TRUE.)  
-    DO JLEV=1,KOPLEV
-      DO JROF=IST,IPROF
-        PEORG(JROF,JLEV)=PEPR2F(JROF,JLEV)+(1.0_JPRB-ZWALFAF(JROF,JLEV))*&
-         & ZBORG1(JROF,JLEV)*(PRES1H(JROF,KLEV)-PEPS2(JROF))  
-      ENDDO
-    ENDDO
-  ENDIF
-
-  !*     4.3.2 GMV VARIABLES E ---> POST PROC. ---> ZWORK
-  !            call interpolator then combine two GMV profiles to get P[GMV]2.
-
-  ! winds
-  CALL PPUV(KPROMA,IST,IPROF,KLEV,KOPLEV,1,ILEVB,&
-   & LLBELO,LLBLOW,ZLNP2F,ZPXES,ZPXDES,ZUE,ZVE,ZWORK,ZWORKV)
-  DO JLEV=1,KOPLEV
-    DO JROF=IST,IPROF
-      PU2(JROF,JLEV)=ZWALFAF(JROF,JLEV)*PU2(JROF,JLEV)&
-       & +(1.0_JPRB-ZWALFAF(JROF,JLEV))*ZWORK(JROF,JLEV)
-      PV2(JROF,JLEV)=ZWALFAF(JROF,JLEV)*PV2(JROF,JLEV)&
-       & + (1.0_JPRB-ZWALFAF(JROF,JLEV))*ZWORKV(JROF,JLEV)
-    ENDDO
-  ENDDO
-
-  ! temperature
-  LLEXTR=.TRUE.
-  CALL PPT(KPROMA,IST,IPROF,KLEV,KOPLEV,1,ILEVB,&
-   & PEPR2F,ZLNP2F,LLBELO,LLBELS,LLBLOW,LLBLS,LLEXTR,PORO2,&
-   & ZPXES,ZPXDES,PTS2,ZTSEA1,ZRE,ZTE,ZWORK,ZSTTF)  
-  DO JLEV=1,KOPLEV
-    DO JROF=IST,IPROF
-      PT2(JROF,JLEV)=ZWALFAF(JROF,JLEV)*PT2(JROF,JLEV)&
-       & +(1.0_JPRB-ZWALFAF(JROF,JLEV))*ZWORK(JROF,JLEV)  
-    ENDDO
-  ENDDO
-
-  ! pressure departure
-  IF(LDPDEP) THEN
-    CALL PPQ(KPROMA,IST,IPROF,KLEV,KOPLEV,1,ILEVB,&
-     & PEPR2F,LLBELO,LLBLOW,ZPXES,ZPXDES,ZSPDE,ZWORK)
-    DO JLEV=1,KOPLEV
-      DO JROF=IST,IPROF
-        PSPD2(JROF,JLEV)=ZWALFAF(JROF,JLEV)*PSPD2(JROF,JLEV)&
-         & +(1.0_JPRB-ZWALFAF(JROF,JLEV))*ZWORK(JROF,JLEV)
-      ENDDO
-    ENDDO
-  ELSE
-    PSPD2(:,:)=0.0_JPRB
-  ENDIF
-
-  ! vertical velocity "w"
-  IF(LDWFULL) THEN
-    ISLCT=1
-    CALL PP2DINT(KPROMA,IST,IPROF,KLEV,KOPLEV,1,KOPLEV,ILEVB,&
-     & ISLCT,LLBELS,LLBLS,PEPR2F,ZPXES,ZPXDES,ZWWDE,ZWORK)
-    DO JLEV=1,KOPLEV
-      DO JROF=IST,IPROF
-        PWF2(JROF,JLEV) =ZWALFAF(JROF,JLEV)*PWF2(JROF,JLEV)&
-         & +(1.0_JPRB-ZWALFAF(JROF,JLEV))*ZWORK(JROF,JLEV)
-      ENDDO
-    ENDDO
-  ENDIF
-  IF(LDWHALF) THEN
-    DO JH=0,1
-      ISLCT=1
-      CALL PP2DINT(KPROMA,IST,IPROF,KLEV,KOPLEV,1,KOPLEV,&
-       & ILEVBH(1,1,1,JH),ISLCT,LLBELSH(1,1,JH),&
-       & LLBLSH(1,JH),PEPR2H(1,1,JH),ZPXES,ZPXDES,ZWWDE,ZWORK)
-      DO JLEV=1,KOPLEV
-        DO JROF=IST,IPROF
-          PWH2(JROF,JLEV,JH)=&
-           & ZWALFAH(JROF,JLEV,JH)*PWH2(JROF,JLEV,JH)&
-           & +(1.0_JPRB-ZWALFAH(JROF,JLEV,JH))*ZWORK(JROF,JLEV)
-        ENDDO
-      ENDDO
-    ENDDO
-  ENDIF
-
-  !*     4.3.3 OTHER DIAGNOSTIC VARIABLES E ---> POST PROC. ---> ZWORK
-  !            call interpolator then combine two profiles to get P[X]2.
-
-  ! geopotential
-  IF(LDOBS) THEN
-    LLEXTR=.TRUE.
-    CALL PPGEOP(KPROMA,IST,IPROF,KLEV,KOPLEV,1,ILEVB,&
-     & PEPR2F,ZLNP2F,LLBELO,LLBELS,LLBLOW,LLBLS,LLEXTR,PORO2,&
-     & ZPXES,ZPXDES,PTS2,ZTSEA1,ZRE,ZLNPRE,ZALPHE,ZTE,ZWORK,&
-     & PSTTF=ZSTTF,PRRED=ZRREDE)
-    DO JROF=IST,IPROF
-      ZCINT(JROF)=0.0_JPRB
-      ZSUM (JROF)=0.0_JPRB
-      DO JLEV=1,KOPLEV
-        ZCINT(JROF)=ZCINT(JROF)+(PFI2(JROF,JLEV)-&
-         & ZWORK(JROF,JLEV))*(1.0_JPRB-ZWALFAF(JROF,JLEV))*&
-         & (1.0_JPRB-ZWALFAF(JROF,JLEV))  
-        ZSUM(JROF)=ZSUM(JROF)+(1.0_JPRB-ZWALFAF(JROF,JLEV))*&
-         & (1.0_JPRB-ZWALFAF(JROF,JLEV))  
-      ENDDO
-    ENDDO
-    DO JROF=IST,IPROF
-      ZCINT(JROF)=ZCINT(JROF)/MAX(ZSUM(JROF),1.E-12_JPRB)
-    ENDDO
-    DO JLEV=1,KOPLEV
-      DO JROF=IST,IPROF
-        PFI2(JROF,JLEV)=ZWALFAF(JROF,JLEV)*PFI2(JROF,JLEV)&
-         & +(1.0_JPRB-ZWALFAF(JROF,JLEV))*(ZWORK(JROF,JLEV)+&
-         & ZCINT(JROF))  
-      ENDDO
-    ENDDO
-  ENDIF
-
-  !*     4.3.4 SPECIFIC OR RELATIVE HUMIDITY E ---> POST PROC. ---> ZWORK
-  !            call interpolator then combine two profiles to get P[X]2.
-  
-  ! specific or relative humidity according to the value of LDSPCH
-  IF(LDSPCH) THEN
-    CALL PPQ(KPROMA,IST,IPROF,KLEV,KOPLEV,1,ILEVB,&
-     & PEPR2F,LLBELO,LLBLOW,ZPXES,ZPXDES,ZGFLE(1,0,YDKC%IQ),ZWORK)
-    DO JLEV=1,KOPLEV
-      DO JROF=IST,IPROF
-        PGFL2(JROF,JLEV,YDKC%IQ)=ZWALFAF(JROF,JLEV)*PGFL2(JROF,JLEV,YDKC%IQ)&
-         & +(1.0_JPRB-ZWALFAF(JROF,JLEV))*ZWORK(JROF,JLEV)
-      ENDDO
-    ENDDO
-    DO JLEV=1,KOPLEV
-      DO JROF=IST,IPROF
-        IF(LNEIGE) THEN
-          ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PT2(JROF,JLEV)))
-        ELSE
-          ZDELTA=0.0_JPRB
-        ENDIF
-        ZES=FOEW(PT2(JROF,JLEV),ZDELTA)
-        ZRELH=(PEPR2F(JROF,JLEV)*PGFL2(JROF,JLEV,YDKC%IQ)*(RETV+1.0_JPRB))&
-         & /((1.0_JPRB+RETV*PGFL2(JROF,JLEV,YDKC%IQ))*ZES)
-        PRH2(JROF,JLEV)=MAX(0.0_JPRB,MIN(ZRELH,1.0_JPRB))
-      ENDDO 
-    ENDDO
-  ELSE
-    CALL PPQ(KPROMA,IST,IPROF,KLEV,KOPLEV,1,ILEVB,&
-     & PEPR2F,LLBELO,LLBLOW,ZPXES,ZPXDES,ZRHFE,ZWORK)
-    DO JLEV=1,KOPLEV
-      DO JROF=IST,IPROF
-        PRH2(JROF,JLEV)=ZWALFAF(JROF,JLEV)*PRH2(JROF,JLEV)&
-         & +(1.0_JPRB-ZWALFAF(JROF,JLEV))*ZWORK(JROF,JLEV)
-      ENDDO
-    ENDDO
-    DO JLEV=1,KOPLEV
-      DO JROF=IST,IPROF
-        IF(LNEIGE) THEN
-          ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PT2(JROF,JLEV)))
-        ELSE
-          ZDELTA=0.0_JPRB
-        ENDIF
-        ZES=FOEW(PT2(JROF,JLEV),ZDELTA)
-        PGFL2(JROF,JLEV,YDKC%IQ)=-PRH2(JROF,JLEV)*ZES/(RETV*&
-         & PRH2(JROF,JLEV)*ZES-PEPR2F(JROF,JLEV)*(RETV+1.0_JPRB))
-      ENDDO
-    ENDDO
-  ENDIF
-
-  !*     4.3.5 GFL (OTHER THAN SPEC. HUMIDITY) E ---> POST PROC. ---> ZWORK
-  !            call interpolator then combine two GFL profiles to get P[GFL]2.
-
-  DO JVAR=1,KPPGFL
-    IF(LDGFL(JVAR) .AND. (JVAR /= YDKC%IQ)) THEN
-      CALL PPQ(KPROMA,IST,IPROF,KLEV,KOPLEV,1,ILEVB,&
-       & PEPR2F,LLBELO,LLBLOW,ZPXES,ZPXDES,ZGFLE(1,0,JVAR),ZWORK)
-      DO JLEV=1,KOPLEV
-        DO JROF=IST,IPROF
-          PGFL2(JROF,JLEV,JVAR)=ZWALFAF(JROF,JLEV)*PGFL2(JROF,JLEV,JVAR)&
-           & +(1.0_JPRB-ZWALFAF(JROF,JLEV))*ZWORK(JROF,JLEV)
-        ENDDO
-      ENDDO
-    ENDIF
-  ENDDO
-
-ENDIF
+CALL AVAL(KPROMA,ISTART,IPROF,KLEV,KOPLEV,&
+ & ZPRESH,ZPRESF,ZPXP,ZPXPD,PTS1,PTS2,PORO1,&
+ & ZPESCH,ZPESCF,ZPXES,ZPXDES,PVAH1,PVBH1,PEORG,&
+ & PPR2H,PEPR2F,PORO2,ZALFAF,ZALFAH,ZLNPR,ZALPH,ZDELP,&
+ & ZRDELP,ZRTGR,ZRPRES,ZRPP,ZVDELB,ZVC,&
+ & PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,ZR,&
+ & PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,PSN1,PRR1,PGR1,PHL1,PTKE1,&
+ & PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,PWF2,&
+ & PSN2,PRR2,PGR2,PHL2,PTKE2,ZCP,ZKAPA,PV00,PDTDZSG,LDSPCH,&
+ & LDOBS,LDHUM,LDWAT,LDICE,LDCFR,LDO3,LDSN,LDRR,LDGR,LDHL,&
+ & LDTKE,LDPDEP,LDWHALF,LDWFULL,&
+ & PEPS2)  
 
 !     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APACHE',1,ZHOOK_HANDLE)

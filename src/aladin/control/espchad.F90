@@ -3,6 +3,8 @@ SUBROUTINE ESPCHAD(CDCONF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+#ifdef DOC
+
 !**** *ESPCHAD* - Caller for spectral space computations
 !                   in the aladin case - adjoint
 
@@ -44,21 +46,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        Modified : 96-02-15 Multitasking along M
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     -----------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1),INTENT(IN) :: CDCONF
-
-!     -----------------------------------------------------------------
-
+CHARACTER(LEN=1)                 :: CDCONF ! UNDETERMINED INTENT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     -----------------------------------------------------------------
 
 #include "espcmad.intfb.h"
 
-!     -----------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ESPCHAD',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 
 !*       1.    CALL SPECTRAL COMPUTAIONS.
@@ -66,6 +63,7 @@ IF (LHOOK) CALL DR_HOOK('ESPCHAD',0,ZHOOK_HANDLE)
 
 !        1.0  Spectral computations multitasked on N
 
+IF (LHOOK) CALL DR_HOOK('ESPCHAD',0,ZHOOK_HANDLE)
 CALL ESPCMAD(CDCONF)
 
 !     ------------------------------------------------------------------

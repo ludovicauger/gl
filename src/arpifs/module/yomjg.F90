@@ -86,6 +86,9 @@ SAVE
 
 !     FGMWNE : MASS-WEIGHTED NORMALIZED FC ERRORS FROM OI
 
+!     MAPMOCV(NGPTOT) : global mapping of the modification operators on grid.
+!        On each point JJ the matrices to use are FMOCVx(:,:,:,MAPMOCV(JJ))
+
 !     STPS(:,:,:),SDIV(:,:,:),SO3(:,:,:),BFACT1(:),BFACT2(:) : coefficients
 !        of the generalized statistical balance operator (J. Derber)
 !     SHUM(:,:,:),BFACT(:) - extension of new JB for ALADIN
@@ -123,20 +126,6 @@ SAVE
 !     NAEROCV: Number of aerosol-related control variables
 !     JPAEROCV: Max number of aerosol-related control variables
 
-!-------------- Ensemble bg statistics calculation ----------------
-
-!     LFLTBGVARENS  .T. Filter the ensemble variances
-!     LFLTBGCALC    .T. Calculate objectives filters for ens variances
-!     LOBJTRUNC     .T. Calculate objective truncation of the filter
-!     NSMAXT        Calculations are performed on a grid NSMAX, while
-!                   results are truncated to NSMAXT (to avoid aliasing)
-!     NFLEVTR       Vertical geometry of the input truncation file
-
-!-------------- Specific Humidity variances inflation --------------
-!     LREDNMCQ
-!     REDNMC_Q
-
-LOGICAL :: LREDNMCQ
 LOGICAL :: L3DBGERR
 LOGICAL :: LCFCE
 LOGICAL :: LSUBBG
@@ -160,23 +149,17 @@ LOGICAL :: LJB_NONLINEAR_CVHUM
 LOGICAL :: LJB_NONLINEAR_CVO3
 LOGICAL :: LJB_SUPSAT
 LOGICAL :: LJBBALBETA
-LOGICAL :: LFLTBGVARENS
-LOGICAL :: LFLTBGCALC
-LOGICAL :: LOBJTRUNC
 LOGICAL :: LJB_TLBALSTAT
 
 INTEGER(KIND=JPIM) :: NGEOBAL
 INTEGER(KIND=JPIM) :: NGEOCOR
 INTEGER(KIND=JPIM) :: NJBVERB
 INTEGER(KIND=JPIM) :: NPSMAX
-INTEGER(KIND=JPIM) :: NSMAXT
-INTEGER(KIND=JPIM) :: NFLEVTR
 
 LOGICAL :: LBALSTRATO
 INTEGER(KIND=JPIM) :: NLEVBAL0, NLEVBAL1
 
 REAL(KIND=JPRB) :: REDNMC
-REAL(KIND=JPRB) :: REDNMC_Q
 REAL(KIND=JPRB) :: REDQGLOLAM
 REAL(KIND=JPRB) :: RAMENER
 REAL(KIND=JPRB) :: RSCENER
@@ -229,6 +212,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: SHUM(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: BFACT(:)
 REAL(KIND=JPRB),ALLOCATABLE:: SCORI_R(:)
 REAL(KIND=JPRB),ALLOCATABLE:: SCORI_I(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: MAPMOCV(:)
 
 INTEGER(KIND=JPIM) :: NOFCEF
 

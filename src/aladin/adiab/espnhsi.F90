@@ -85,7 +85,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD     ,RG
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSITRIC
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIFACI   ,&
  & SITR     ,SITRA    ,SIVP     ,&
  & TDT      ,BETADT   ,VESL     ,XIDT     ,NITERHELM,&
@@ -191,6 +191,7 @@ ENDIF
 LLESIDG=.FALSE.
 
 IF (LIMPF) CALL ABOR1(' ESPNHSI: LIMPF=T not yet available in ALADIN')
+IF (LSITRIC) CALL ABOR1(' ESPNHSI: LSITRIC=T not yet available in ALADIN')
 
 !     ------------------------------------------------------------------
 
@@ -386,47 +387,53 @@ IF (LLDOSI) THEN
 
     !*        2.4  Solve Helmholtz equation (compute dver(t+dt))
 
-    ! Current space --> vertical eigenmodes space
-    ! (multiply by matrix Q stored in SIMI).
-
-    CALL MXMAOP(SIMI,1,NFLEVG,ZSRHS,1,NFLEVG,ZSDIVP,1,NFLEVG,&
-     & NFLEVG,NFLEVG,ISPCOL)
-
-    ! Inversion of Helmholtz equation itself.
-
-    IF (LLESIDG) THEN
-      ! LESIDG not yet coded.
-      ! - memory transfer zsdivp -> zsdivpl
-      ! - km such as "n always >0": call to MXTURS, result in zspdivpl
-      ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
-      ! - memory transfer zspdivpl -> zzspsvdg
+    IF (LSITRIC) THEN
+      ! LSITRIC not yet coded in ALADIN.
     ELSE
 
-      ! Case designed when no stretching:
+      ! Current space --> vertical eigenmodes space
+      ! (multiply by matrix Q stored in SIMI).
 
-      IF (LIMPF) THEN
-        ! LIMPF not coded for ALADIN-NH.
+      CALL MXMAOP(SIMI,1,NFLEVG,ZSRHS,1,NFLEVG,ZSDIVP,1,NFLEVG,&
+       & NFLEVG,NFLEVG,ISPCOL)
+
+      ! Inversion of Helmholtz equation itself.
+
+      IF (LLESIDG) THEN
+        ! LESIDG not yet coded.
+        ! - memory transfer zsdivp -> zsdivpl
+        ! - km such as "n always >0": call to MXTURS, result in zspdivpl
+        ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
+        ! - memory transfer zspdivpl -> zzspsvdg
       ELSE
 
-        ! Inversion of a diagonal matrix, provides Q*dver(t+dt).
-        DO JLEV=1,NFLEVG
-!cdir nodep
-          DO JSP=KSTA,KEND
-            IN=NVALUE(JSP+IOFF)
-            IM=MVALUE(JSP+IOFF)
-            ISP=NPME(IM)+IN
-            ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
-             & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
-          ENDDO
-        ENDDO
-      ENDIF
-    ENDIF
+        ! Case designed when no stretching:
 
-    ! Vertical eigenmodes space --> current space.
-    ! (multiply by matrix Q**(-1) stored in SIMO).
-    ! Provides dver(t+dt).
-    CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPSVDG,1,&
-     & NFLEVG,NFLEVG,NFLEVG,ISPCOL)
+        IF (LIMPF) THEN
+          ! LIMPF not coded for ALADIN-NH.
+        ELSE
+
+          ! Inversion of a diagonal matrix, provides Q*dver(t+dt).
+          DO JLEV=1,NFLEVG
+!cdir nodep
+            DO JSP=KSTA,KEND
+              IN=NVALUE(JSP+IOFF)
+              IM=MVALUE(JSP+IOFF)
+              ISP=NPME(IM)+IN
+              ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
+               & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
+            ENDDO
+          ENDDO
+        ENDIF
+      ENDIF
+
+      ! Vertical eigenmodes space --> current space.
+      ! (multiply by matrix Q**(-1) stored in SIMO).
+      ! Provides dver(t+dt).
+      CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPSVDG,1,&
+       & NFLEVG,NFLEVG,NFLEVG,ISPCOL)
+
+    ENDIF
 
     !*        2.5  Recover the other prognostic variables
     !              (successively D, T, "spd" and log(prehyds)).

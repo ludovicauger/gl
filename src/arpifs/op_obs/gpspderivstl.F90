@@ -1,21 +1,21 @@
 SUBROUTINE gpspderivstl(klev,   & ! no.of observations
-                  & khoriz, & ! no. of horizontal layers  ODD
-                  & kk, &
-                  & pdsep, &
-                  & ptheta_min, & 
-                  & ptheta_max, & 
-                  & ptheta_tan, & 
-                  & prtan, &
-                  & prtan_prime, &
-                  & pamult, &
-                  & prefrac, &
-                  & prefrac_prime, &
-                  & pradius, &
-                  & pradius_prime,&
-                  & py, &
-                  & py_prime, &
-                  & pdydh, &
-                  & pdydh_prime)
+                   khoriz, & ! no. of horizontal layers  ODD
+                   kk, &
+                   pdsep, &
+                   ptheta_min, & 
+                   ptheta_max, & 
+                   ptheta_tan, & 
+                   prtan, &
+                   prtan_prime, &
+                   pamult, &
+                   prefrac, &
+                   prefrac_prime, &
+                   pradius, &
+                   pradius_prime,&
+                   py, &
+                   py_prime, &
+                   pdydh, &
+                   pdydh_prime)
 
 !**** *gpspderivstl* - part of the GPSRO observation operator.
 
@@ -53,9 +53,9 @@ SUBROUTINE gpspderivstl(klev,   & ! no.of observations
 
 !**   METHOD
 !     ------
-    
+!    
 !     1) calculate the derivs. used in the Runge-Kutta 
-    
+!    
 
 !**   EXTERNALS
 !     ---------
@@ -128,7 +128,7 @@ ENDIF
 
 pdydh(2) = pamult*SIN(py(3))/(py(1)+prtan)
 pdydh_prime(2) = (pamult*COS(py(3))*py_prime(3)-pdydh(2)*&
- & (py_prime(1) + prtan_prime))/(py(1)+prtan)
+(py_prime(1) + prtan_prime))/(py(1)+prtan)
 
 IF ( py(2) >= ptheta_min .AND. py(2) <= ptheta_max) THEN
 
@@ -169,32 +169,32 @@ ENDIF
 zref_up  = zhwt1*prefrac(kk+1,ik)+zhwt2*prefrac(kk+1,ikp1)
 
 zref_up_prime = zhwt1*prefrac_prime(kk+1,ik) + &
-                & prefrac(kk+1,ik)*zhwt1_prime + &
-                & zhwt2*prefrac_prime(kk+1,ikp1) + &
-                & prefrac(kk+1,ikp1)*zhwt2_prime 
+               prefrac(kk+1,ik)*zhwt1_prime + &
+               zhwt2*prefrac_prime(kk+1,ikp1) + &
+               prefrac(kk+1,ikp1)*zhwt2_prime 
 
 
 zref_low = zhwt1*prefrac(kk,ik) + zhwt2*prefrac(kk,ikp1)
 
 zref_low_prime = zhwt1*prefrac_prime(kk,ik) + &
-                 & prefrac(kk,ik)*zhwt1_prime + &
-                 & zhwt2*prefrac_prime(kk,ikp1) + &
-                 & prefrac(kk,ikp1)*zhwt2_prime 
+                prefrac(kk,ik)*zhwt1_prime + &
+                zhwt2*prefrac_prime(kk,ikp1) + &
+                prefrac(kk,ikp1)*zhwt2_prime 
 
 
 zrad_up = zhwt1*pradius(kk+1,ik)+zhwt2*pradius(kk+1,ikp1)
 
 zrad_up_prime = zhwt1*pradius_prime(kk+1,ik) + &
-                & pradius(kk+1,ik)*zhwt1_prime + &
-                & zhwt2*pradius_prime(kk+1,ikp1) + &
-                & pradius(kk+1,ikp1)*zhwt2_prime 
+               pradius(kk+1,ik)*zhwt1_prime + &
+               zhwt2*pradius_prime(kk+1,ikp1) + &
+               pradius(kk+1,ikp1)*zhwt2_prime 
 
 zrad_low = zhwt1*pradius(kk,ik) + zhwt2*pradius(kk,ikp1)
 
 zrad_low_prime = zhwt1*pradius_prime(kk,ik) + &
-                 & pradius(kk,ik)*zhwt1_prime + &
-                 & zhwt2*pradius_prime(kk,ikp1) + &
-                 & pradius(kk,ikp1)*zhwt2_prime 
+                pradius(kk,ik)*zhwt1_prime + &
+                zhwt2*pradius_prime(kk,ikp1) + &
+                pradius(kk,ikp1)*zhwt2_prime 
 
 
 ! radial gradient of refractivity
@@ -203,7 +203,7 @@ zkval = LOG(zref_low/zref_up)/(zrad_up-zrad_low)
 
 
 zkval_prime = (zref_low_prime/zref_low - zref_up_prime/zref_up + &
-               & zkval*(zrad_low_prime - zrad_up_prime))/(zrad_up-zrad_low)
+              zkval*(zrad_low_prime - zrad_up_prime))/(zrad_up-zrad_low)
 
 
 zed = MAX((py(1)+prtan-zrad_low),0.0_JPRB)
@@ -223,8 +223,8 @@ ENDIF
 zdndr = - 1.0E-6_JPRB*zkval*zref_low*EXP(-zkval*zed)
 
 zdndr_prime = zdndr*((1.0_JPRB/zkval - zed)*zkval_prime + &
-                   & zref_low_prime/zref_low - &
-                   & zkval*zed_prime)
+                    zref_low_prime/zref_low - &
+                    zkval*zed_prime)
 
 zdndr2 = MAX(-1.5E-7_JPRB,zdndr)
 
@@ -242,8 +242,8 @@ ENDIF
 pdydh(3) = -SIN(py(3))*(1.0_JPRB/(py(1)+prtan) + zdndr2)
    
 pdydh_prime(3)  = - COS(py(3))*(1.0_JPRB/(py(1)+prtan) + zdndr2)*py_prime(3) - &
-                  & SIN(py(3))*(zdndr2_prime - 1.0_JPRB/(py(1)+prtan)**2* &
-                  & (py_prime(1) + prtan_prime))
+                   SIN(py(3))*(zdndr2_prime - 1.0_JPRB/(py(1)+prtan)**2* &
+                   (py_prime(1) + prtan_prime))
 
 
 pdydh(4) = - SIN(py(3))*zdndr
@@ -253,4 +253,12 @@ pdydh_prime(4)  = - COS(py(3))*zdndr*py_prime(3) - SIN(py(3))*zdndr_prime
 
 IF (LHOOK) CALL DR_HOOK('GPSPDERIVSTL',1,ZHOOK_HANDLE)
 
+
+RETURN
+
+
+
 END SUBROUTINE gpspderivstl
+
+
+

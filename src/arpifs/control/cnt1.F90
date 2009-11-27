@@ -54,7 +54,6 @@ SUBROUTINE CNT1
 !        P.Burton :  29-09-04 P.Burton LVARBC cleanup
 !        Dick Dee : 01-03-08  New VarBC setup
 !        Y.Tremolet    17-Nov-2008 Jc-DFI diagnostics in outer loop
-!     R. El Khatib: 09-08-28  Disable call to  deallocate subroutines  when NFPCT0>0  
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -63,7 +62,6 @@ USE YOMCT0   , ONLY : LOBS, LOBSC1, LSCREEN, L_SCREEN_CALL
 USE YOMVAR   , ONLY : LVARBC, LJCDFI
 USE YOMTVRAD , ONLY : SATGRP_TABLE
 USE YOMSCC,    ONLY : LPERTURB
-USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMLUN,    ONLY : NULOUT
 USE VARBC_SETUP, ONLY : VARBC_SETUP_TRAJ, VARBC_STATS, VARBC_PRINT, VARBC_SAVE
 
@@ -82,6 +80,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sualldfi.intfb.h"
 #include "suprepjcdfi.intfb.h"
 #include "evjcdfi.intfb.h"
+#include "dealldfi.intfb.h"
 
 !      -----------------------------------------------------------------
 
@@ -159,17 +158,15 @@ IF (LJCDFI) CALL EVJCDFI(NULOUT,.true.)
 
 IF(LOBSC1) THEN
   CALL GSTATS(1814,0)
-  IF (NFPCT0<=0) THEN
-    CALL DEALSHU()
-    CALL RTTOV_DEALLOC_ALLCOEF(SIZE(SATGRP_TABLE))
-    CALL DEALSUR()
-  ENDIF
+  CALL DEALSHU()
+  CALL RTTOV_DEALLOC_ALLCOEF(SIZE(SATGRP_TABLE))
+  CALL DEALSUR()
   CALL GSTATS(1814,1)
-
+  CALL SACMAC1
 ENDIF
-IF (LOBSC1) THEN
-  CALL SACMAC1 
-END IF
+
+IF (LJCDFI) CALL DEALLDFI(NULOUT)
+
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,1)
 
 !      -----------------------------------------------------------------

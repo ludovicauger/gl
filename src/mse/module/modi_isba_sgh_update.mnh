@@ -1,0 +1,52 @@
+!     ######spl
+      MODULE MODI_ISBA_SGH_UPDATE
+!     #################
+!
+!
+!
+INTERFACE
+!
+!
+!
+      SUBROUTINE ISBA_SGH_UPDATE(HISBA,HRUNOFF,HRAIN,PRAIN,PMUF,PFSAT,PFWET,PWATERTABLED)
+!
+!*      0.1    declarations of arguments
+!
+CHARACTER(LEN=*), INTENT(IN)     :: HISBA  ! type of ISBA version:
+!                                          ! '2-L' (default)
+!                                          ! '3-L'
+!                                          ! 'DIF'
+!
+CHARACTER(LEN=*), INTENT(IN)     :: HRUNOFF! surface runoff formulation
+!                                          ! 'WSAT'
+!                                          ! 'DT92'
+!                                          ! 'SGH ' Topmodel
+!                                                     
+!
+CHARACTER(LEN=*), INTENT(IN)     :: HRAIN  ! Rainfall spatial distribution
+                                           ! 'DEF' = No rainfall spatial distribution
+                                           ! 'SGH' = Rainfall exponential spatial distribution
+! 
+REAL, DIMENSION(:), INTENT(IN)   :: PRAIN
+!                                   PRAIN   = rain rate (kg/m2/s)
+!
+REAL, DIMENSION(:), INTENT(OUT)  :: PMUF
+!                                   PMUF = fraction of the grid cell reached by the precipitation
+!
+REAL, DIMENSION(:), INTENT(OUT)  :: PFSAT
+REAL, DIMENSION(:), INTENT(OUT)  :: PFWET
+REAL, DIMENSION(:), INTENT(OUT)  :: PWATERTABLED
+!                                   PFSAT   = Topmodel satured fraction
+!                                   PFWET   = Diagnostic wetland fraction
+!                                   PWATERTABLED  = Diagnostic water table depth (m)
+!
+!
+END SUBROUTINE ISBA_SGH_UPDATE
+!
+!
+!
+END INTERFACE
+!
+!
+!
+END MODULE MODI_ISBA_SGH_UPDATE

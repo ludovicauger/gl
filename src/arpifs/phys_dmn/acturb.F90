@@ -12,7 +12,9 @@ SUBROUTINE ACTURB  ( KIDIA,  KFDIA,  KLON,   KTDIAT, KTDIAN, KLEV,&
  & PKTROV, PKUROV, PNBVNO,&
  & PPRODTH,PNEBS,  PQCS,   PL3F2,&
  ! - OUTPUT 1D .
- & PGKCLS, PECTCLS, PBLH, KCLPH)
+ & PGKCLS, PECTCLS, PBLH, KCLPH, &
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)
 
 !**** *ACTURB - CALCUL DES COEFFICIENTS D'ECHANGE VERTICAL TURBULENT ET
 !               DE LA PRODUCTION THERMIQUE HUMIDE <w'(THETA)vl'> (QUI
@@ -171,7 +173,6 @@ SUBROUTINE ACTURB  ( KIDIA,  KFDIA,  KLON,   KTDIAT, KTDIAN, KLEV,&
 !                   A1*[1+A2/d(theta_vl)], with "L*qc/cp" missing...)
 !      2008-10-06, E. Bazile : Computation of a 'unified' PBL height for 
 !                  the TKEcls, the top-entrainment and the diagnostic
-!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -231,6 +232,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGKCLS(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PECTCLS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBLH(KLON) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KCLPH(KLON)
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK
 
 !-----------------------------------------------------------------------
 
@@ -245,7 +247,7 @@ REAL(KIND=JPRB) :: ZLMECTF(KLON,KLEV),ZECTF  (KLON,KLEV)
 REAL(KIND=JPRB) :: ZGKTF  (KLON,KLEV)
 REAL(KIND=JPRB) :: ZGKTH  (KLON,KLEV)
 
-REAL(KIND=JPRB) :: ZH0(KLON),ZTH0(KLON),ZUSTAR(KLON),ZWSTAR(KLON)
+REAL(KIND=JPRB) :: ZUSTAR(KLON),ZWSTAR(KLON)
 
 !- - - - - - - - - - - - - - - -
 ! For the Top-PBL Entrainment :
@@ -301,6 +303,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     FUNCTIONS THERMODYNAMIQUES DE BASE
 #include "fcttrm.h"
+#include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -340,6 +343,12 @@ DATA ZSRC1D /&
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTURB',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
+!*
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'ACTURB ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------

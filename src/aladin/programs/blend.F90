@@ -48,9 +48,8 @@ USE PARKIND1   , ONLY : JPIM     ,JPRB
 USE YOMHOOK    , ONLY : LHOOK    ,DR_HOOK
 USE YOMCST     , ONLY : RDAY     ,RPI      ,RA
 
-!-----------------------------------------------------------------------------
-
 IMPLICIT NONE
+
 
 INTEGER(KIND=JPIM), PARAMETER :: JPFILES=3      ! Number of FA files to read
 INTEGER(KIND=JPIM), PARAMETER :: JPLENFNAME=14  ! Max.length of a FA filename
@@ -59,6 +58,7 @@ INTEGER(KIND=JPIM), PARAMETER :: JPULOUT=6      ! Output logical unit number
 INTEGER(KIND=JPIM), PARAMETER :: JPULNAM=4      ! Namelist logical unit number
 
 INTEGER(KIND=JPIM), PARAMETER :: JPXGEO=18      ! FA software parameters
+INTEGER(KIND=JPIM), PARAMETER :: JPXIND=1       ! FA software parameters
 INTEGER(KIND=JPIM), PARAMETER :: JPXPAH=8       ! FA software parameters 
 INTEGER(KIND=JPIM), PARAMETER :: JPLENDATE=11   ! FA software parameters
 
@@ -69,6 +69,7 @@ INTEGER(KIND=JPIM) :: INLATI,INXLON,INIVER,ITRONC,JLEV,ITYPTR
 INTEGER(KIND=JPIM) :: IUL(JPFILES)
 INTEGER(KIND=JPIM) :: IDATEFILE(JPLENDATE,JPFILES), IDATEF(JPLENDATE)
 INTEGER(KIND=JPIM) :: INLOPA(JPXPAH)
+INTEGER(KIND=JPIM) :: INOZPA(JPXIND)
 INTEGER(KIND=JPIM) :: IMAXLEV,IMAXTRUNC,IMAXGL,IMAXLON,IGPTOTG,ISPEC2G
 INTEGER(KIND=JPIM) :: ISMAX,IMSMAX
 
@@ -93,8 +94,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 NAMELIST/NAMBLEND/ CL_FNAME1,CL_FNAME2,CL_FNAME3,Z_NSIGN,L_SPEC_HYDRO,L_SPEC_NH,L_Q,L_Q_SPEC, &
                  & LOPEZ,LAROME,L_TKE,L_NOCHKDAT
 
-!-----------------------------------------------------------------------------
-
 #include "echien.intfb.h"
 #include "abor1.intfb.h"
 #include "updcal.intfb.h"
@@ -103,8 +102,8 @@ NAMELIST/NAMBLEND/ CL_FNAME1,CL_FNAME2,CL_FNAME3,Z_NSIGN,L_SPEC_HYDRO,L_SPEC_NH,
 #include "fcttim.h"
 
 !-----------------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('BLEND',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------------
 
 !        0.  Defaults and namelist initialization
 !            ------------------------------------
@@ -206,8 +205,8 @@ DO JF=1,JPFILES
 !   Check dimensionnings against file #1
     IINF=0
   ENDIF
-  CALL ECHIEN(CLFRAME(JF),ITYPTR,LLMAP,ITRONC,INLATI,INXLON,INLOPA,&
-   & ZSINLA,INIVER,ZREF,ZVALH,ZVBH,IINF,ZEPS,JPULOUT)
+  CALL ECHIEN(CLFRAME(JF),IUL(JF),ITYPTR,LLMAP,ITRONC,INLATI,INXLON,INLOPA,&
+ & INOZPA,ZSINLA,INIVER,ZREF,ZVALH,ZVBH,IINF,ZEPS,JPULOUT)
 ENDDO
 
 DEALLOCATE(ZVALH,ZVBH)
@@ -1064,5 +1063,8 @@ DEALLOCATE(ZGP1,ZGP2,ZGP3)
 DEALLOCATE(ZSPEC1,ZSPEC2,ZSPEC3)
 
 !-----------------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('BLEND',1,ZHOOK_HANDLE)
+
+
 END PROGRAM BLEND

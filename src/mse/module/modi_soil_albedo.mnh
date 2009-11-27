@@ -1,0 +1,75 @@
+!     ######spl
+MODULE MODI_SOIL_ALBEDO
+!      ###########
+!
+INTERFACE SOIL_ALBEDO
+!
+!
+      SUBROUTINE SOIL_ALBEDO_1D(HALBEDO,                             &
+                           PWSAT,PWG1,                               &
+                           PALBVIS_DRY,PALBNIR_DRY,PALBUV_DRY,       &
+                           PALBVIS_WET,PALBNIR_WET,PALBUV_WET,       &
+                           PALBVIS_SOIL, PALBNIR_SOIL,PALBUV_SOIL    )
+!
+!
+!*      0.1    declarations of arguments
+!              -------------------------
+!
+CHARACTER(LEN=*),       INTENT(IN)   :: HALBEDO
+! SOIL_ALBEDO dependance wxith surface soil water content
+!   "EVOL" = SOIL_ALBEDO evolves with soil wetness
+!   "DRY " = constant SOIL_ALBEDO value for dry soil
+!   "WET " = constant SOIL_ALBEDO value for wet soil
+!   "MEAN" = constant SOIL_ALBEDO value for medium soil wetness
+!
+REAL, DIMENSION(:), INTENT(IN)  :: PWSAT       ! saturation water content
+REAL, DIMENSION(:), INTENT(IN)  :: PWG1        ! surface water content
+REAL, DIMENSION(:), INTENT(IN)  :: PALBVIS_DRY ! visible, near infra-red and UV
+REAL, DIMENSION(:), INTENT(IN)  :: PALBNIR_DRY ! dry soil albedo
+REAL, DIMENSION(:), INTENT(IN)  :: PALBUV_DRY  ! 
+REAL, DIMENSION(:), INTENT(IN)  :: PALBVIS_WET ! visible, near infra-red and UV
+REAL, DIMENSION(:), INTENT(IN)  :: PALBNIR_WET ! wet soil albedo
+REAL, DIMENSION(:), INTENT(IN)  :: PALBUV_WET  ! wet soil albedo
+!
+REAL, DIMENSION(:), INTENT(OUT) :: PALBVIS_SOIL! visible, near infra-red and UV
+REAL, DIMENSION(:), INTENT(OUT) :: PALBNIR_SOIL! soil albedo
+REAL, DIMENSION(:), INTENT(OUT) :: PALBUV_SOIL !
+!
+END SUBROUTINE SOIL_ALBEDO_1D
+!
+      SUBROUTINE SOIL_ALBEDO_1D_PATCH(HALBEDO,                       &
+                           PWSAT,PWG1,                               &
+                           PALBVIS_DRY,PALBNIR_DRY,PALBUV_DRY,       &
+                           PALBVIS_WET,PALBNIR_WET,PALBUV_WET,       &
+                           PALBVIS_SOIL, PALBNIR_SOIL,PALBUV_SOIL    )
+!
+!
+!*      0.1    declarations of arguments
+!              -------------------------
+!
+!
+CHARACTER(LEN=*),       INTENT(IN)   :: HALBEDO
+! SOIL_ALBEDO dependance wxith surface soil water content
+!   "EVOL" = SOIL_ALBEDO evolves with soil wetness
+!   "DRY " = constant SOIL_ALBEDO value for dry soil
+!   "WET " = constant SOIL_ALBEDO value for wet soil
+!   "MEAN" = constant SOIL_ALBEDO value for medium soil wetness
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PWSAT       ! saturation water content
+REAL, DIMENSION(:,:), INTENT(IN)  :: PWG1        ! surface water content
+REAL, DIMENSION(:), INTENT(IN)  :: PALBVIS_DRY ! visible, near infra-red and UV
+REAL, DIMENSION(:), INTENT(IN)  :: PALBNIR_DRY ! dry soil albedo
+REAL, DIMENSION(:), INTENT(IN)  :: PALBUV_DRY  !
+REAL, DIMENSION(:), INTENT(IN)  :: PALBVIS_WET ! visible, near infra-red and UV
+REAL, DIMENSION(:), INTENT(IN)  :: PALBNIR_WET ! wet soil albedo
+REAL, DIMENSION(:), INTENT(IN)  :: PALBUV_WET  !
+!
+REAL, DIMENSION(:,:), INTENT(OUT) :: PALBVIS_SOIL! visible, near infra-red and UV
+REAL, DIMENSION(:,:), INTENT(OUT) :: PALBNIR_SOIL! soil albedo
+REAL, DIMENSION(:,:), INTENT(OUT) :: PALBUV_SOIL !
+!
+END SUBROUTINE SOIL_ALBEDO_1D_PATCH
+!
+END INTERFACE
+!
+END MODULE MODI_SOIL_ALBEDO

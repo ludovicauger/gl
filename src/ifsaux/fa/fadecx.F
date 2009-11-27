@@ -48,7 +48,6 @@ C
       INTEGER IVALC3, IVALC4, IVALC5, IWORD
       INTEGER INUMER, ILENG, IRET, INDEX, JN, JM, JLAT, JLON
       INTEGER IFAORI, IFAMOD, INBIMO
-      INTEGER I7,I10,I16
 C
       LOGICAL LLMLAM, LLCOSP
 C
@@ -146,17 +145,13 @@ C            Avant l'appel a GRIBEX, il faut leur redonner leurs
 C            valeurs d'origine (comprises entre 0 et 1) en ajoutant
 C            2 au facteur d'echelle decimal KSEC1(23) via DECF10.
 C
-      I7 =MIN(7,LEN(TRIM(CDNOMA)))
-      I10=MIN(10,LEN(TRIM(CDNOMA)))
-      I16=MIN(16,LEN(TRIM(CDNOMA)))
       IF (
-     S CDNOMA(1:I10)=='SURFNEBUL.' .OR. 
-     S CDNOMA(1:I10)=='SURFALBEDO' .OR.
+     S CDNOMA(1:10)=='SURFNEBUL.' .OR. CDNOMA(1:10)=='SURFALBEDO' .OR.
      S CDNOMA=='SURFPROP.VEGETAT' .OR.
      S CDNOMA=='CLSHUMI.RELATIVE' .OR. CDNOMA=='CLSMAXI.HUMI.REL' .OR.
      S CDNOMA=='CLSMINI.HUMI.REL' .OR.
-     S (CDNOMA(1:1)=='P'.AND.CDNOMA(I7:I16)=='HUMI_RELAT').OR.
-     S (CDNOMA(1:1)=='H'.AND.CDNOMA(I7:I16)=='HUMI_RELAT')      ) THEN
+     S (CDNOMA(1:1)=='P'.AND.CDNOMA(7:16)=='HUMI_RELAT').OR.
+     S (CDNOMA(1:1)=='H'.AND.CDNOMA(7:16)=='HUMI_RELAT')      ) THEN
         IADD = 2
         INBIMO = 32  ! Nombre de BIts par mot (un mot=INTEGER)
         INDEX = DECF10 ( KVALCO(IDECAL+1), ILENG, IADD,

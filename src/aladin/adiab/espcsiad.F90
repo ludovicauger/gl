@@ -13,6 +13,7 @@ SUBROUTINE ESPCSIAD(&
 !    * use of RLEPINM instead of RLAPIN.
 !    * for geometries with significant variations of the mapping factor M,
 !      use the ALADIN designed option LESIDG instead of LSIDG.
+!    * LSITRIC currently not coded, but probably easily adaptable to ALADIN.
 !    * LIMPF currently not coded; this option has probably a sense for LAM
 !      domains where the zonal coordinate exactly follows geographic latitudes,
 !      and only in this case.
@@ -62,7 +63,6 @@ SUBROUTINE ESPCSIAD(&
 !     Modifications.
 !     --------------
 !        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
-!        K. Yessad (Aug 2009): remove LSITRIC option.
 
 !     ------------------------------------------------------------------
 
@@ -71,7 +71,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSITRIC
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP     ,&
  & TDT      ,BETADT   ,VESL     ,&
  & XIDT     ,LIMPF
@@ -143,6 +143,7 @@ LLDOSI=LL3D.AND.(CDCONF == 'A'.OR.CDCONF == 'I'.OR.&
 LLESIDG=.FALSE.
 
 IF (LIMPF) CALL ABOR1(' ESPCSIAD: LIMPF=T not yet available in ALADIN')
+IF (LSITRIC) CALL ABOR1(' ESPCSIAD: LSITRIC=T not yet available in ALADIN')
 
 !     ------------------------------------------------------------------
 
@@ -243,46 +244,51 @@ IF (LLDOSI) THEN
                                                                                 
   ENDIF
 
-  !        Vertical eigenmodes space --> current space.
-
-  CALL MXMAOP(SIMO,NFLEVG,1,ZZSPDIVG,1,NFLEVG,ZSPDIVP,1,NFLEVG,&
-   & NFLEVG,NFLEVG,ISPCOL)
-
-  IF (LLESIDG) THEN
-    ! LESIDG not yet coded.
-    ! Adjoint of the following operations:
-    ! - memory transfer zsdivp -> zsdivpl
-    ! - km such as "n always >0": call to MXTURS, result in zspdivpl
-    ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
-    ! - memory transfer zspdivpl -> zspdivp
+  IF (LSITRIC) THEN
+    ! LSITRIC not yet coded in ALADIN.
   ELSE
 
-    !             Case with NO Stretching :
+    !        Vertical eigenmodes space --> current space.
 
-    IF (LIMPF) THEN
-      ! LIMPF not yet coded in ALADIN.
+    CALL MXMAOP(SIMO,NFLEVG,1,ZZSPDIVG,1,NFLEVG,ZSPDIVP,1,NFLEVG,&
+     & NFLEVG,NFLEVG,ISPCOL)
+
+    IF (LLESIDG) THEN
+      ! LESIDG not yet coded.
+      ! Adjoint of the following operations:
+      ! - memory transfer zsdivp -> zsdivpl
+      ! - km such as "n always >0": call to MXTURS, result in zspdivpl
+      ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
+      ! - memory transfer zspdivpl -> zspdivp
     ELSE
 
-      !                 Inversion of a diagonal system (Helmholtz equation)
-      !                 --> (SIMI*DIVprim(t+dt)).
+      !             Case with NO Stretching :
 
-      DO JLEV=1,NFLEVG
+      IF (LIMPF) THEN
+        ! LIMPF not yet coded in ALADIN.
+      ELSE
+
+        !                 Inversion of a diagonal system (Helmholtz equation)
+        !                 --> (SIMI*DIVprim(t+dt)).
+
+        DO JLEV=1,NFLEVG
 !cdir nodep
-        DO JSP=KSTA,KEND
-          IN=NVALUE(JSP+IOFF)
-          IM=MVALUE(JSP+IOFF)
-          ISP=NPME(IM)+IN
-          ZSDIVP(JLEV,JSP)=ZSPDIVP(JLEV,JSP)&
-           & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
+          DO JSP=KSTA,KEND
+            IN=NVALUE(JSP+IOFF)
+            IM=MVALUE(JSP+IOFF)
+            ISP=NPME(IM)+IN
+            ZSDIVP(JLEV,JSP)=ZSPDIVP(JLEV,JSP)&
+             & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
     ENDIF
+
+    !        Current space --> vertical eigenmodes space.
+
+    CALL MXMAOP(SIMI,NFLEVG,1,ZSDIVP,1,NFLEVG,ZSDIV,1,NFLEVG,&
+     & NFLEVG,NFLEVG,ISPCOL)
   ENDIF
-
-  !        Current space --> vertical eigenmodes space.
-
-  CALL MXMAOP(SIMI,NFLEVG,1,ZSDIVP,1,NFLEVG,ZSDIV,1,NFLEVG,&
-   & NFLEVG,NFLEVG,ISPCOL)
 
   !*        2.3  Computes right-hand side of Helmholtz equation.
 

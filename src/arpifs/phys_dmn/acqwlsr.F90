@@ -4,7 +4,9 @@ SUBROUTINE ACQWLSR ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - INPUT  2D .
  & PQ,PT,PAPRSF,PDELP,&
  ! - OUTPUT 2D .
- & PFPLSL,PFPLSN)
+ & PFPLSL,PFPLSN,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACQWLSR * - COMPUTATION OF WET-BULB CHARACTERISTICS AND LSR.
 
@@ -81,7 +83,7 @@ SUBROUTINE ACQWLSR ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        99-12, no evaporation under rain (if LSMOOTHB=.T.) - F. Bouyssel.
 !        03-06, move rnlcurv rnegat into yomphy0 (F. Bouyssel, C. Fischer)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -96,8 +98,6 @@ USE YOMCST   , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,&
  & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
 USE YOMSIMPHL, ONLY : LSMOOTHD ,LSMOOTHB
 
-!-----------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -111,9 +111,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLSL(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLSN(KLON,0:KLEV) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB) :: ZCP(KLON),ZZLH(KLON),ZQWI(KLON)&
  & ,ZLH(KLON,KLEV),ZQSAT(KLON,KLEV)&
  & ,ZPQW(KLON,KLEV),ZTW(KLON,KLEV)  
@@ -126,13 +124,14 @@ REAL(KIND=JPRB) :: ZABS, ZCPVMS, ZCPVMW, ZDCP, ZDELQ, ZDELT,&
  & ZNLMINQ, ZQ, ZQW  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
 
 #include "fcttrm.h"
 
-!-----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACQWLSR',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACQWLSR') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------
@@ -335,6 +334,5 @@ DO JLEV=KTDIA,KLEV
   ENDDO
 ENDDO
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACQWLSR',1,ZHOOK_HANDLE)
 END SUBROUTINE ACQWLSR

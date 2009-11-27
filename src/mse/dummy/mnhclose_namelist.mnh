@@ -1,0 +1,2 @@
+SUBROUTINE mnhclose_namelist
+END SUBROUTINE mnhclose_namelist

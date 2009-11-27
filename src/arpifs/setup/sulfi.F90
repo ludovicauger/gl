@@ -1,16 +1,21 @@
-SUBROUTINE SULFI(KULOUT,KNMAX,KNCMAX,PSTRET,LDIMST,KNIMES,KFACTD)
+SUBROUTINE SULFI(KULNAM,KULOUT,KNMAX,KNCMAX,PSTRET,LDIMST,KNIMES,KFACTD,KFACTR)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLFI   , ONLY : NIMES    ,NFACTD
+USE YOMLFI   , ONLY : NIMES    ,NFACTD   ,NFACTR
+
+#ifdef DOC
 
 !**** *SULFI* - Routine to initialize characteristics for LFI files
-!               (designed for contraction/dilatation matrixes)
+!               (designed for rotation and contraction/dilatation matrixes)
+!               Sous-programme de definition de quelques caracteristiques
+!               des fichiers LFI (prevu pour les matrices de contraction,
+!               dilatation ou rotation); a appeler avant l'ouverture
 
 !     Purpose / But
 !     -------------
-!           Read namelist NAMLFI
+!           Read namelist NAMLFI / Lit et verifie la namelist NAMLFI
 
 !**   Interface
 !     ---------
@@ -19,14 +24,25 @@ USE YOMLFI   , ONLY : NIMES    ,NFACTD
 !        Explicit arguments / Arguments explicites :
 !        -------------------------------------------
 ! input / entree :
+!              KULNAM   :  Logical unit for namelists
+!                          Numero d'unite logique pour la lecture des namelists
 !              KULOUT   :  Logical unit for output
+!                          Numero d'unite logique pour les impressions
 !              KNMAX    :  Lower truncation
 !              KNCMAX   :  Upper truncation
 !              PSTRET   :  Stretching coefficient
 ! output / sortie :
 !              LDIMST   :  Option for printing statistics
+!                          Option d'impression de statistiques d'utilisation
+!                            a la fermeture du fichier
 !              KNIMES   :  Level for messages
+!                          Niveau de messagerie attribue au fichier
 !              KFACTD   :  Factor to enhance I/O on contr./dilat. matrixes
+!                          Facteur multiplicatif attribue aux matrices de
+!                            contraction et dilatation (pour accelerer les E/S)
+!              KFACTR   :  Factor to enhance I/O on rotation matrix
+!                          Facteur multiplicatif attribue a la matrice de
+!                            rotation (pour accelerer les E/S)
 
 !        Implicit arguments / Arguments implicites :
 !        -------------------------------------------
@@ -51,9 +67,12 @@ USE YOMLFI   , ONLY : NIMES    ,NFACTD
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 
+! * DUMMY:
+INTEGER(KIND=JPIM)               :: KULNAM ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNCMAX 
@@ -61,45 +80,46 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRET
 LOGICAL           ,INTENT(OUT)   :: LDIMST 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KNIMES 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KFACTD 
-
-!     ------------------------------------------------------------------
-
-REAL(KIND=JPRB) :: ZFACTD,ZFACTDREF,ZSIZE,ZSIZEREF
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KFACTR 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SULFI',0,ZHOOK_HANDLE)
+#include "sufrag.intfb.h"
+
 !     ------------------------------------------------------------------
 
-! Some prints when opening or closing
+! Impressions de quelques lignes a l'ouverture et a la fermeture
+! some prints when opening or closing
 ! (0 : erreurs fatales/fatal errors  ; 2 : bavardages/chatch)
 
+IF (LHOOK) CALL DR_HOOK('SULFI',0,ZHOOK_HANDLE)
 NIMES = 1
 
-! * Granularity factor
-IF (PSTRET > 1.0_JPRB) THEN
-  ZSIZEREF=6232525._JPRB
-  ZFACTDREF=10._JPRB
-  ZSIZE=0.5_JPRB*REAL(KNMAX+1,JPRB)*REAL(KNMAX+2,JPRB)*REAL(KNCMAX+1,JPRB)&
-   & -(1.0_JPRB/6._JPRB)*REAL(KNMAX,JPRB)*REAL(KNMAX+1,JPRB)*REAL(KNMAX+2,JPRB)
-  ZFACTD=ZFACTDREF*ZSIZE/ZSIZEREF
-  NFACTD=MAX(1,NINT(ZFACTD))
-ELSE
-  NFACTD=1
-ENDIF
+! Facteur de granularite/Granularity factor
 
-! * Upper bound to 120 to be consistent with the limits of the LFI software.
+CALL SUFRAG(KNMAX,KNCMAX,PSTRET,NFACTD,NFACTR)
+! * upper bound to 120 to be consistent with the limits of the LFI software.
 NFACTD=MIN(MAX(NFACTD,1),120)
+NFACTR=MIN(MAX(NFACTR,1),120)
 
-! * Checkings.
+! ------------------------------------------------------------------
+
+!*       3.  Verifications/checkings
+!        ---------------------------
+
 WRITE(UNIT=KULOUT,FMT='(/,'' NAMELIST NAMLFI'')')
 WRITE(UNIT=KULOUT,FMT=&
- & '(''   NFACTD ='',I3,''   NIMES ='',I3,/)') NFACTD,NIMES  
+ & '(''   NFACTD ='',I3,''   NFACTR ='',I3,''   NIMES ='',I3,/)')&
+ & NFACTD,NFACTR,NIMES  
 
-! * End.
+! ------------------------------------------------------------------
+
+!*       4.  End / Fin
+!        -------------
+
 LDIMST = .FALSE.
 KNIMES = NIMES
 KFACTD = NFACTD
+KFACTR = NFACTR
 
 ! ------------------------------------------------------------------
 

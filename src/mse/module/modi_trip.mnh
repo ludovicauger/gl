@@ -1,0 +1,72 @@
+!     ######spl
+MODULE MODI_TRIP
+!################
+!
+!
+INTERFACE
+!
+      SUBROUTINE TRIP (KLUOUT,HGROUNDW,HVIT,OFLOOD,OPRINT,PTSTEP,       &
+                       KGRCN,KSEQ,KNEXTX,KNEXTY,KSEQMAX,PTAUG,PAREA,    &
+                       PLEN,PFLOOD_LEN,PSLOPEBED,PWIDTH,PN,PN_FLOOD,    &
+                       PHC_BED,PWFLOOD,PTAB_F,PTAB_VF,PDRAIN,PRUNOFF,   &
+                       PSOURCE,PGROUND_STO,PSURF_STO,PFLOOD_STO,PSOUT,  &
+                       PGOUT,PHS,PHFLOOD,PVEL,PFFLOOD,PQFR,PQRF,KTRIP,  &
+                       KTSEPT,KTSTEP_END)
+!
+!*      0.1    declarations of arguments
+!
+INTEGER, INTENT(IN)                  :: KLUOUT
+INTEGER, INTENT(IN)                  :: KTRIP
+INTEGER, INTENT(IN)                  :: KTSEPT
+INTEGER, INTENT(IN)                  :: KTSTEP_END
+!
+CHARACTER(LEN=3), INTENT(IN)         :: HGROUNDW !Groundwater scheme key
+CHARACTER(LEN=3), INTENT(IN)         :: HVIT     !Variable velocity scheme key
+!
+LOGICAL, INTENT(IN)                  :: OFLOOD   !Flood scheme key
+LOGICAL, INTENT(IN)                  :: OPRINT   !Printable budget key 
+!
+REAL, INTENT(IN)                     :: PTSTEP   !Trip timestep
+!
+INTEGER, INTENT(IN)                  :: KSEQMAX  !maximum down flow
+INTEGER, DIMENSION(:,:),INTENT(IN)   :: KGRCN    !Flow direction (1->8)
+INTEGER, DIMENSION(:,:),INTENT(IN)   :: KSEQ     !River sequence
+INTEGER, DIMENSION(:,:),INTENT(IN)   :: KNEXTX   !returns x and y point
+INTEGER, DIMENSION(:,:),INTENT(IN)   :: KNEXTY   !of destination grid
+!
+REAL, DIMENSION(:,:), INTENT(IN)     :: PTAUG    !ground water transfer time  [s]
+!
+REAL,DIMENSION(:,:), INTENT(IN)      :: PLEN       ! river length       [m] 
+REAL,DIMENSION(:,:), INTENT(IN)      :: PSLOPEBED  ! river bed slopes             [m/m]
+REAL,DIMENSION(:,:), INTENT(IN)      :: PWIDTH     ! river widths                 [m]
+REAL,DIMENSION(:,:), INTENT(IN)      :: PN         ! Manning roughness coeficient [-] (0.03 to 0.065)
+REAL,DIMENSION(:,:), INTENT(IN)      :: PN_FLOOD   ! Manning coeficient over floodplains   [-] (0.1)
+REAL,DIMENSION(:,:), INTENT(IN)      :: PHC_BED    ! River bed depth              [m]
+REAL,DIMENSION(:,:), INTENT(IN)      :: PSOURCE    ! precip-infiltration-evaporation [kg/s]
+REAL,DIMENSION(:,:), INTENT(IN)      :: PAREA      ! Grid-cell area    [m²]
+REAL,DIMENSION(:,:), INTENT(IN)      :: PDRAIN     ! Subsurface runoff from ISBA [kg/s]
+REAL,DIMENSION(:,:), INTENT(IN)      :: PRUNOFF    ! Surface runoff from ISBA    [kg/s]
+!
+REAL,DIMENSION(:,:), INTENT(INOUT)   :: PHFLOOD    ! Floodplain water depth       [m]
+REAL,DIMENSION(:,:), INTENT(INOUT)   :: PWFLOOD    ! Floodplain width             [m]
+REAL,DIMENSION(:,:), INTENT(INOUT)   :: PFLOOD_LEN ! Floodplain length along the river [m]
+REAL,DIMENSION(:,:), INTENT(INOUT)   :: PFFLOOD    ! Fraction of flood [-]
+REAL,DIMENSION(:,:), INTENT(INOUT)   :: PSURF_STO  ! river channel storage at t    [kg]
+REAL,DIMENSION(:,:), INTENT(INOUT)   :: PGROUND_STO! groundwater storage at t    [kg]
+REAL,DIMENSION(:,:), INTENT(INOUT)   :: PFLOOD_STO ! Floodplain water storage at t [kg]
+!
+REAL,DIMENSION(:,:), INTENT(OUT)     :: PSOUT ! Outflow from the surface river reservoir [kg/s]
+REAL,DIMENSION(:,:), INTENT(OUT)     :: PGOUT      ! ground water outflow        [kg/s]
+REAL,DIMENSION(:,:), INTENT(OUT)     :: PHS   ! River height [m]
+REAL,DIMENSION(:,:), INTENT(OUT)     :: PVEL  ! River channel velocity  [m/s]
+REAL,DIMENSION(:,:), INTENT(OUT)     :: PQFR  ! Flood flow to river
+REAL,DIMENSION(:,:), INTENT(OUT)     :: PQRF  ! River flow to floodplain
+!
+REAL,DIMENSION(:,:,:), INTENT(IN)    :: PTAB_F  ! Flood fraction array
+REAL,DIMENSION(:,:,:), INTENT(IN)    :: PTAB_VF ! Flood volume array
+!
+END SUBROUTINE TRIP
+!
+END INTERFACE
+!
+END MODULE MODI_TRIP

@@ -60,17 +60,16 @@ SUBROUTINE LARCINHB( &
 !   28-Aug-2007 F. Vana    removing splines
 !   30-Jun-2008 J. Masek   Dataflow for new SLHD interpolators.
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
-!   F. Vana  15-Oct-2009: option NSPLTHOI
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMDYNA  , ONLY : LSLHD_SVD
-USE YOMDYN   , ONLY : NSVDLAG  ,LQMVD    ,LQMHVD   ,NSPLTHOI
+USE YOMDYN   , ONLY : NSVDLAG  ,LQMVD    ,LQMHVD
 USE YOMMP    , ONLY : NASLB1
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
 USE YOMSC2   , ONLY : NFLDSLB1
-USE PTRSLB1  , ONLY : MSLB1VD9 ,MSLB1VD0 ,MSLB1VDF9
+USE PTRSLB1  , ONLY : MSLB1VD9 ,MSLB1VD0
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 !------------------------------------------------------------------------------
@@ -95,7 +94,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWF(NPROMA,1:NFLEVG)
 !------------------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZGWF(NPROMA,1:NFLEVG)
-LOGICAL :: LLHOI2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
@@ -117,23 +115,6 @@ CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
  & KL0H(1,0,0),PDLOH,PCLOH,PCLOHSLD, &
  & PDLATH,PCLAH,PCLAHSLD,PVINTWH,PVINTWHSLD, &
  & PB1(1,MSLB1VD9),PGWF)
-
-IF (NSPLTHOI /= 0) THEN
-  ! --- part of the RHS requiring a "high order" interpolation
-  !     not affected by a diffusion
-  IF (NSPLTHOI == 1) THEN
-    LLHOI2=.FALSE.
-  ELSE
-    LLHOI2=LSLHD_SVD
-  ENDIF
-  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
-   & LLHOI2,LQMVD,LQMHVD, &
-   & KL0H(1,0,0),PDLOH,PCLOH,PCLOHSLD, &
-   & PDLATH,PCLAH,PCLAHSLD,PVINTWH,PVINTWHSLD, &
-   & PB1(1,MSLB1VDF9),ZGWF)
-  PGWF(KST:KPROF,1:NFLEVG)= &
-   & PGWF(KST:KPROF,1:NFLEVG)+ZGWF(KST:KPROF,1:NFLEVG)  
-ENDIF
 
 IF (NSVDLAG == 3) THEN
   CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&

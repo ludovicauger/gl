@@ -6,7 +6,9 @@ SUBROUTINE ACSOLW ( KIDIA,KFDIA,KLON,&
  ! - INPUT  LOGIQUE
  & LDHMT,&
  ! - OUTPUT 1D .
- & PWFC,PWPMX,PWSAT,PWSMX,PWWILT)
+ & PWFC,PWPMX,PWSAT,PWSMX,PWWILT,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACSOLW  * - DETERMINATION DES CONTENUS EN EAU CARACTERISTIQUES DU SOL
 
@@ -97,7 +99,6 @@ SUBROUTINE ACSOLW ( KIDIA,KFDIA,KLON,&
 !     Modifications.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -105,8 +106,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY1  , ONLY : EWFC     ,EWWILT   ,GCONV    ,GWFC     ,&
  & GWWILT   ,G1WSAT   ,G2WSAT   ,RD1      ,NTVGLA  
-
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -124,17 +123,18 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWPMX(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWSAT(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWSMX(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWWILT(KLON) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 INTEGER(KIND=JPIM) :: JLON
 
 REAL(KIND=JPRB) :: ZARG, ZEPS, ZSAB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACSOLW',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACSOLW ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 ZEPS=1.E-1_JPRB
 
@@ -191,6 +191,5 @@ DO JLON=KIDIA,KFDIA
 
 ENDDO
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACSOLW',1,ZHOOK_HANDLE)
 END SUBROUTINE ACSOLW

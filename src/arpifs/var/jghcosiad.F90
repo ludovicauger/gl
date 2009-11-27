@@ -29,6 +29,7 @@ SUBROUTINE JGHCOSIAD(LDTOUQ,KDIM,KM,KSPSTA,KSPEND,YDSPJB)
 
 !     EXTERNALS.
 !     ----------
+!        SPDICOAD
 
 !     REFERENCE.
 !     ----------
@@ -52,18 +53,16 @@ SUBROUTINE JGHCOSIAD(LDTOUQ,KDIM,KM,KSPSTA,KSPEND,YDSPJB)
 !        M.Hamrud      03-08-01   GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        K. Yessad (Aug 2009): prune TRAGEO and SPDICO.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,&
- & NCPEC2   ,NTPEC2  
-USE YOMLAP   , ONLY : NSTREL
-!! USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
+USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,NCMAX    ,&
+ & NCPEC2   ,NTMAX    ,NTPEC2  
+USE YOMLUN   , ONLY : NULOUT   ,NULDILA  ,NULCONT
+USE YOMLAP   , ONLY : NACM0    ,NATM0    ,NCVALUE  ,NSTREL
+USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
 USE SPECTRAL_FIELDS_MOD
-
-!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -74,30 +73,26 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSPSTA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEND 
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPJB
 
-!     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZTBUF(KDIM,NTPEC2), ZCBUF(KDIM,NCPEC2)
 REAL(KIND=JPRB) :: ZCVOR(NFLSUR,NCPEC2), ZCDIV(NFLSUR,NCPEC2)
 REAL(KIND=JPRB) :: ZCT(NFLSUR,NCPEC2)
 !!REAL(KIND=JPRB) :: ZCGFL(NFLSUR,NCPEC2,YGFL%NUMSPFLDSJB)
-!!REAL(KIND=JPRB) :: ZCSP(NCPEC2)
+REAL(KIND=JPRB) :: ZCSP(NCPEC2)
 
-INTEGER(KIND=JPIM) :: IADD, JL, JS
+INTEGER(KIND=JPIM) :: IADD, ICMXSUR, ITMXSUR, JL, JS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 !#include "jghcori.intfb.h"
+#include "spdicoad.intfb.h"
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('JGHCOSIAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*    1.    TRANSFER COEFFICIENTS TO WORK ARRAYS
 !           ------------------------------------
 
 !       Set top of triangle to zero 
+IF (LHOOK) CALL DR_HOOK('JGHCOSIAD',0,ZHOOK_HANDLE)
 ZTBUF(:,:)=0.0_JPRB
 
 !       Concatenate all fields for vectorization
@@ -131,10 +126,12 @@ IF(IADD > KDIM) CALL ABOR1('ERROR, JGHCOSIAD 100: KDIM')
 !*    2.    GO TO DESTRETCHED SPHERE
 !           ------------------------
 
-! * option NGEOCOR=2 no longer available.
-!   find another (cheaper) algorithm, not using dilatation-contraction 
-!   matrices, to do interpolations on an unstretched sphere.
-CALL ABOR1(' JGHCOSIAD: SPDICOAD no longer supported')
+ITMXSUR=NTMAX+1+MOD(NTMAX,2)
+ICMXSUR=NCMAX+1+MOD(NCMAX,2)
+CALL SPDICOAD(NULCONT,NULOUT,IADD,KDIM,&
+ & NTMAX,ITMXSUR,NATM0,NTPEC2,&
+ & NCMAX,ICMXSUR,NACM0,NCPEC2,&
+ & KM,-1,ZTBUF,ZCBUF)  
 
 !*    3.    MULTIPLY BY CORRELATIONS
 !           ------------------------
@@ -209,10 +206,10 @@ IF(IADD > KDIM) CALL ABOR1('ERROR, JGHCOSIAD 330: KDIM')
 !*    4.    BACK TO WORK SPHERE
 !           -------------------
 
-! * option NGEOCOR=2 no longer available.
-!   find another (cheaper) algorithm, not using dilatation-contraction
-!   matrices, to do interpolations on an unstretched sphere.
-CALL ABOR1(' JGHCOSIAD: SPDICOAD no longer supported')
+CALL SPDICOAD(NULDILA,NULOUT,IADD,KDIM,&
+ & NTMAX,ITMXSUR,NATM0,NTPEC2,&
+ & NCMAX,ICMXSUR,NACM0,NCPEC2,&
+ & KM,1,ZTBUF,ZCBUF)  
 
 !*    5.    BACK FROM WORK ARRAYS
 !           ---------------------
@@ -243,6 +240,5 @@ IF (ASSOCIATED(YDSPJB%OZN)) THEN
 ENDIF
 IF(IADD > KDIM) CALL ABOR1('ERROR, JGHCOSIAD 500: KDIM')
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('JGHCOSIAD',1,ZHOOK_HANDLE)
 END SUBROUTINE JGHCOSIAD

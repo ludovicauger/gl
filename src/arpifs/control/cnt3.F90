@@ -282,7 +282,7 @@ IF (.NOT.LELAM) THEN
 
 ELSE
 
-!*       4.7  LAM INITIALIZATION
+!*       4.7   LAM INITIALIZATION
 !              ------------------
 
   IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&

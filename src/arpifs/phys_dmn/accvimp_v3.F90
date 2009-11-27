@@ -5,7 +5,7 @@ SUBROUTINE ACCVIMP_V3 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & PALPH,PAPHI,PAPHIF,PAPRS,PAPRSF,PCP,PCVGQ,&
  & PDELP,PLNPR,PQ,PQW,PR,PRDELP,PT,PTW,PU,PV,&
  ! - INPUT  1D .
- & PTS,PPBLH,&
+ & PQS,PTS,PPBLH,&
  ! - OUTPUT 2D .
  & PDIFCQ,PDIFCS,PFCCQL,PFCCQN,PFPLCL,PFPLCN,PFPFPCL,PFPFPCN,&
  & PFPEVPCL,PFPEVPCN,PSTRCU,PSTRCV,&
@@ -13,7 +13,9 @@ SUBROUTINE ACCVIMP_V3 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - OUTPUT 1D .
  & KNND,&
  ! - INPUT/OUTPUT 2D .
- & PDIFTQ,PDIFTS)
+ & PDIFTQ,PDIFTS,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACCVIMP_V3 * - SCHEMA DE CONVECTION PROFONDE A FLUX DE MASSE.
 
@@ -83,6 +85,7 @@ SUBROUTINE ACCVIMP_V3 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 ! - 1D (DIAGNOSTIQUE) .
 
+! PQS        : HUMIDITE SPECIFIQUE DE SURFACE.
 ! PPBLH      : HAUTEUR DE LA CLP (CF ACPBLH).
 ! PTAUX      : TEMPS CARACTERISTIQUE DE LA CAPE.
 
@@ -174,7 +177,6 @@ SUBROUTINE ACCVIMP_V3 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        05-09, Replace PLM by PPBLH - A. Alias
 !        06-02, Call to ACCLP replaced by incore initialisation - A. Alias
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -189,8 +191,6 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
 USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,TENTR    ,TENTRX   ,&
  & USDMLT   ,TENTRVL  , TRENTRV
 USE YOMPHY2  , ONLY : TSPHY
-
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -208,15 +208,16 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCP(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVGQ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV)
+REAL(KIND=JPRB)                  :: PQ(KLON,KLEV) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQW(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV)
+REAL(KIND=JPRB)                  :: PT(KLON,KLEV) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTW(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
+REAL(KIND=JPRB)                  :: PQS(KLON) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)                  :: PTS(KLON) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPBLH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFCQ(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFCS(KLON,0:KLEV) 
@@ -234,9 +235,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KNLAB(KLON,KLEV)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KNND(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIFTQ(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIFTS(KLON,0:KLEV) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB) ::Z_PTAUX(KLON)
 REAL(KIND=JPRB) :: ZBET(KLON,KLEV)&
  & ,ZDSE(KLON,KLEV),ZFORM(KLON,0:KLEV),ZFQSC(KLON,KLEV)&
@@ -271,13 +270,17 @@ REAL(KIND=JPRB) ::  ZARLII, ZAUX, ZCPSMD, ZCPVMD, ZCPVMS, ZCPVMW, &
  & ZTMEAN, ZZVAL, ZTQ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
 
 #include "fcttrm.h"
 
-!-----------------------------------------------------------------------
+!*
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACCVIMP_V3',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACCVIMP') CALL ABOR1('ACCVIMP_V3: BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------
@@ -1357,6 +1360,5 @@ PFPFPCN(:,:)=PFPLCN(:,:)
 PFPEVPCL(:,:)=0._JPRB
 PFPEVPCN(:,:)=0._JPRB
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCVIMP_V3',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCVIMP_V3

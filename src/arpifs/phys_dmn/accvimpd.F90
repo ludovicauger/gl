@@ -8,7 +8,9 @@ SUBROUTINE ACCVIMPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & PZATSLC,PALF,PZDSE,PZENTR,PZLHE,PZPOID,PZSNP,PZZLHP,&
  & PZLHSB,&
  ! - INPUT/OUTPUT 2D .
- & PDIFCQ,PDIFCS,PFPLCL,PFPLCN,PSTRCU,PSTRCV)
+ & PDIFCQ,PDIFCS,PFPLCL,PFPLCN,PSTRCU,PSTRCV,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 ! **** *ACCVIMPD * - SCHEMA DE DE COURENTS DESCENDANTS EXTERNS ASSOCIES
 ! A LA CONVECTION PROFONDE.
@@ -164,8 +166,8 @@ SUBROUTINE ACCVIMPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     2002-05, Downdraft intensity limited to that of the updraft. - J.M. Piriou.
 !     2002-11, Correction to assure the stability of the the implicit algorithm
 !              for compesanting subsidence computation. -J.-F. Geleyn/D. Banciu
-!     M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
 ! -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -180,8 +182,6 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
 USE YOMPHY0  , ONLY :     GCVADS   ,GDDEVA   ,GDDSDE   ,&
  & RCIN     ,TDDGP  
 USE YOMPHY2  , ONLY : TSPHY
-
-! -----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -221,9 +221,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLCL(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLCN(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTRCU(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTRCV(KLON,0:KLEV) 
-
-! -----------------------------------------------------------------------
-
+CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 INTEGER(KIND=JPIM) :: INLAB(KLON,KLEV),INND(KLON)
 
 ! 2D LOCALS
@@ -261,14 +259,17 @@ REAL(KIND=JPRB) :: ZAUX, ZCPVMD, ZCPVMS, ZCPVMW, &
  & ZLAB, ZMIX, ZQW, ZRVMD, ZTEST, ZZLAB, ZZFPD, ZFFSLC, ZMIXCIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! -----------------------------------------------------------------------
+#include "abor1.intfb.h"
 
 #include "fcttrm.h"
 
-! -----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ACCVIMPD',0,ZHOOK_HANDLE)
-! -----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
+IF (LHOOK) CALL DR_HOOK('ACCVIMPD',0,ZHOOK_HANDLE)
+IF(CDLOCK /= 'ACCVIMPD') THEN
+  WRITE(0,*) 'CDLOCK=',CDLOCK
+  CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+ENDIF
 ! *
 ! ------------------------------------------------------------------
 
@@ -1271,6 +1272,5 @@ IF(ITOP < KLEV) THEN
 
 ENDIF
 
-! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCVIMPD',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCVIMPD

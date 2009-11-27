@@ -1,0 +1,24 @@
+!     ######spl
+      MODULE MODI_PACK_PGD_ISBA
+!     ########################
+INTERFACE
+      SUBROUTINE PACK_PGD_ISBA(HPROGRAM,                                    &
+                               PAOSIP, PAOSIM, PAOSJP, PAOSJM,              &
+                               PHO2IP, PHO2IM, PHO2JP, PHO2JM,              &
+                               PSSO_SLOPE                                   )
+      
+!
+CHARACTER(LEN=6),        INTENT(IN) :: HPROGRAM  ! Type of program
+REAL,    DIMENSION(:),   INTENT(IN) :: PAOSIP    ! A/S i+ on all surface points
+REAL,    DIMENSION(:),   INTENT(IN) :: PAOSIM    ! A/S i- on all surface points
+REAL,    DIMENSION(:),   INTENT(IN) :: PAOSJP    ! A/S j+ on all surface points
+REAL,    DIMENSION(:),   INTENT(IN) :: PAOSJM    ! A/S j- on all surface points
+REAL,    DIMENSION(:),   INTENT(IN) :: PHO2IP    ! h/2 i+ on all surface points
+REAL,    DIMENSION(:),   INTENT(IN) :: PHO2IM    ! h/2 i- on all surface points
+REAL,    DIMENSION(:),   INTENT(IN) :: PHO2JP    ! h/2 j+ on all surface points
+REAL,    DIMENSION(:),   INTENT(IN) :: PHO2JM    ! h/2 j- on all surface points
+REAL,    DIMENSION(:),   INTENT(IN) :: PSSO_SLOPE! subgrid slope on all surface points
+!
+END SUBROUTINE PACK_PGD_ISBA
+END INTERFACE
+END MODULE MODI_PACK_PGD_ISBA

@@ -96,7 +96,6 @@ USE YOMFPG   , ONLY : FPNLGINC
 !        K. Yessad (Sept 2008): Gaussian lat and weights => dummy arg
 !        K. Yessad (Sept 2008): Prune conf 951.
 !        K.Yessad (Nov 2008): rename arp/SUGAW into arp/SUGAWA.
-!        K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -183,6 +182,8 @@ IF (LECMWF) THEN
   ELSE
     RNLGINC=1._JPRB
   ENDIF
+ELSE
+  IF ((NCONF == 911).OR.(NCONF == 912)) NHTYP=0
 ENDIF
 
 !*    1.2 MODIFY VALUES
@@ -206,9 +207,11 @@ IF (NARGS /= 0.OR.LFPART2) THEN
     RLOCEN=ULOCEN
     WRITE(NULERR,*) 'RLOCEN  OVERWRITTEN BY COMAND LINE'
   ENDIF
-  IF (NHTYP /= NUHTYP) THEN
-    NHTYP=NUHTYP
-    WRITE(NULERR,*) 'NHTYP  OVERWRITTEN BY COMAND LINE'
+  IF ((NCONF /= 911).AND.(NCONF /= 912)) THEN
+    IF (NHTYP /= NUHTYP) THEN
+      NHTYP=NUHTYP
+      WRITE(NULERR,*) 'NHTYP  OVERWRITTEN BY COMAND LINE'
+    ENDIF
   ENDIF
   IF (NSTTYP /= NUSTTYP) THEN
     NSTTYP=NUSTTYP
@@ -223,10 +226,12 @@ IF (LEPHYS.AND.NSTTYP /= 1) THEN
   CALL ABOR1(' SUGEM1A ')
 ENDIF
 
-IF (NSTTYP == 1) THEN
+IF (NCONF /= 911.AND.NCONF /= 912.AND.NSTTYP == 1) THEN
   RMUCEN=1._JPRB
   RLOCEN=0._JPRB
 ENDIF
+
+IF ((NCONF == 911).OR.(NCONF == 912)) NHTYP=0
 
 IF (LFPART2) THEN
   RNLGINC=FPNLGINC

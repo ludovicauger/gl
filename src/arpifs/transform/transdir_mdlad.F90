@@ -44,21 +44,14 @@ USE YOMGFL   , ONLY : GFLT1
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV   , ONLY : GMVT1,GMVT1S,YT1
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
-CHARACTER(LEN=1),INTENT(IN) :: CDCONF
-
-!     ------------------------------------------------------------------
-
+CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 REAL(KIND=JPRB)    :: ZSP(1,NSPEC2)
 INTEGER(KIND=JPIM) :: IVSETSC(1)
 INTEGER(KIND=JPIM) :: IST,IOFF,IDIM3
 LOGICAL :: LLOK, LLG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
 
 INTERFACE
 #include "dir_transad.h"
@@ -67,9 +60,8 @@ END INTERFACE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('TRANSDIR_MDLAD',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('TRANSDIR_MDLAD',0,ZHOOK_HANDLE)
 LLOK=CDCONF == 'A'.OR.CDCONF == 'G'
 IF(.NOT.LLOK)THEN
   CALL ABOR1('TRANSDIR_MDLAD - UNKNOWN CONFIGURATION ')
@@ -132,7 +124,8 @@ IF(NBSETSP == MYSETV) THEN
   SPSP(:) = ZSP(IST,:)
 ENDIF
 CALL GSTATS(1823,1)
+IF (LHOOK) CALL DR_HOOK('TRANSDIR_MDLAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('TRANSDIR_MDLAD',1,ZHOOK_HANDLE)
+
 END SUBROUTINE TRANSDIR_MDLAD

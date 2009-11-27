@@ -90,10 +90,9 @@ USE QAPAVU   , ONLY : JPNVX    ,JPNVY    ,JPNINV
 USE QAPABL   , ONLY : JPNPM    ,JPKZMA
 USE PARDIMO  , ONLY : JPNOTP
 
-!---------------------------------------------------------------------------
-
 IMPLICIT NONE
 
+!     EXTERNAL INTEGER FUNCTIONS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNLX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTASK 
@@ -116,10 +115,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDSELS(JPNVY,JPKZMA)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KNSELS(JPNVY) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDXMB(JPNPM,KNLX,KNBPV) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KNOUT 
-
-!---------------------------------------------------------------------------
-
-INTEGER(KIND=JPIM), EXTERNAL :: IFC_SMAX
+INTEGER(KIND=JPIM), EXTERNAL :: ISMAX
 
 LOGICAL :: LLVERT
 
@@ -128,18 +124,15 @@ INTEGER(KIND=JPIM) :: IN
 REAL(KIND=JPRB) :: ZPRES
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!---------------------------------------------------------------------------
-
 #include "casela.intfb.h"
 #include "caspia.intfb.h"
 
 !---------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CASSVA',0,ZHOOK_HANDLE)
-!---------------------------------------------------------------------------
 !  - 1 -  Selection des predicteurs dans une couche de pression donnee
 !         ------------------------------------------------------------
 
-ZPRES  = PRESS(IFC_SMAX(KNBPV,PRESS,1))
+IF (LHOOK) CALL DR_HOOK('CASSVA',0,ZHOOK_HANDLE)
+ZPRES  = PRESS(ISMAX(KNBPV,PRESS,1))
 LLVERT = KNBPV  /=  1
 CALL CASPIA (KANTY , LLVERT, LDFLAJ, PDELTA, PDELPI, ZPRES,&
  & KH, KTASK, KASELS, KOSELS, PDSELS, KNSELS, IN)  

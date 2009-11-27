@@ -6,10 +6,10 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,NCONF &
               &,LSLAG,LAPRXPK,LTWOTL &
               &,LSCMEC &
-              &,LFPOS,LFPSPEC &
+              &,LSITRIC,LFPOS,LFPSPEC &
               &,NSTOP ,N2DINI &
               &,NSPPR, N3DINI &
-              &,NFRPOS,NFRISP,NFRHIS,NFRSFXHIS,NPOSTS,NPISPS,NHISTS,NSFXHISTS &
+              &,NFRPOS,NFRISP,NFRHIS,NFSRHIS,NPOSTS,NPISPS,NHISTS,NSHISTS &
               &,NFRCO,NFRGDI,NFRSDI,NGDITS,NSDITS &
               &,NFRDHFG,NFRDHFZ,NFRDHFD,NFRDHP &
               &,NDHFGTS,NDHFZTS,NDHFDTS &
@@ -31,7 +31,7 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,LVERTFE,NVSCH,LSLADREP,LVECADIN &
               &,LPC_OLD ,LPC_NESCT,LPC_NESC, LPC_FULL, LPC_CHEAP &
               &,LTENC,LALLTC,RTENC,LBACKG,LSPBSBAL,LAROME &
-              &,NFRCORM,LSFORC,LCALLSFX
+              &,NFRCORM,LSFORC
              
 
 !     ------------------------------------------------------------------

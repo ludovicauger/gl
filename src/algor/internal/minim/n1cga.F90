@@ -5,7 +5,7 @@ subroutine n1cga (simul,K_N,YD_X,YD_B,YD_Q,YD_R,YD_V,YD_RM,P_EPSNEG,P_EPS2,K_ITE
  & K_BFGSB,&
  & K_M1,K_NYS1,K_JMIN1,K_JMAX1,K_JOL,YD_YBAR1,YD_SBAR1,P_SIZE1,P_OL,&
  & K_SELECT,&
- & P_RHO,P_F0,&
+ & P_RHO,YD_AUX,P_F0,&
  & YD_YS,YD_YRS)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -14,7 +14,48 @@ USE PARKIND2  ,ONLY : JPRH
 
 use CONTROL_VECTORS
 
-!-----------------------------------------------------------------------------
+IMPLICIT NONE
+external simul
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_M0 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_M1 
+INTEGER(KIND=JPIM)               :: K_N ! UNDETERMINED INTENT
+TYPE(CONTROL_VECTOR)               :: YD_X ! UNDETERMINED INTENT
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_B 
+TYPE(CONTROL_VECTOR)               :: YD_Q ! UNDETERMINED INTENT
+TYPE(CONTROL_VECTOR)               :: YD_R ! UNDETERMINED INTENT
+TYPE(CONTROL_VECTOR)               :: YD_V ! UNDETERMINED INTENT
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_RM 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_EPSNEG 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_EPS2 
+INTEGER(KIND=JPIM)               :: K_ITER ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_IMP 
+INTEGER(KIND=JPIM)               :: K_IO ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K_MODE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_BFGSP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_NYS0 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_JMIN0 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_JMAX0 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_YBAR0(K_M0) 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_SBAR0(K_M0) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SIZE0 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_BFGSB 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_NYS1 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_JMIN1 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_JMAX1 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_JOL(K_M1) 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_YBAR1(K_M1) 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_SBAR1(K_M1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_SIZE1 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_OL(K_M1) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_SELECT 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_RHO(K_M0) 
+TYPE(CONTROL_VECTOR)               :: YD_AUX ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_F0 
+INTEGER(KIND=JPIM) ::indic
+REAL(KIND=JPRB) ::Z_F
+TYPE(CONTROL_VECTOR) ,INTENT(IN)    :: YD_YS
+TYPE(CONTROL_VECTOR) ,INTENT(IN)    :: YD_YRS
+!----
 
 !     This routine solves the linear system (LS) Ax=b, for x,
 !     by the possibly preconditioned Fletcher-Reeves CG algorithm.
@@ -28,38 +69,39 @@ use CONTROL_VECTORS
 
 !     Input:
 
-!       k_n (integer): dimension of the LS to solve.
-!       ??? (double precision vector): name of the vector storing the
+!       n (integer): dimension of the LS to solve.
+!       a (double precision vector): name of the vector storing the
 !           matrix A, when necessary.
-!       p_epsneg = epsilon for detecting negative curvature directions.
-!       k_iter = max number of iterations
-!       k_imp: printing levels
+!       epsneg = epsilon for detecting negative curvature directions.
+!       iter = max number of iterations
+!       imp: printing levels
 !         <= 0: nothing is printed,
 !          = 1: error, terminal, and stopping messages,
 !          = 2: also, one line per iteration.
-!       k_bfgsb:
+!       bfgsb:
 !         =0: don't build a BFGS preconditioning matrix
 !         =1: build a full BFGS preconditioning matrix in pmat1, if
 !             pmat1(1,1) <= 0., the matrix is re-initialized
 !         =2: build a limited memory BFGS preconditioning matrix
-!       k_bfgsp:
+!       bfgsp:
 !         =0: no BFGS preconditioning
 !         =1: full BFGS preconditioning with pmat0
 !         =2: limited memory BFGS preconditioning
 
 !     Output:
 
-!       yd_x (double precision vector of dim n): approximate solution of
+!       x (double precision vector of dim n): approximate solution of
 !           the (LS).
-!       yd_b (double precision vector of dim n): RHS of the (LS).
-!       yd_q (double precision vector of dim n): auxiliary vector for
+!       b (double precision vector of dim n): RHS of the (LS).
+!       q (double precision vector of dim n): auxiliary vector for
 !           storing Av.
-!       yd_r (double precision vector of dim n): updated residual.
-!       yd_v (double precision vector of dim n): inner CG directions.
-!       yd_rm (double precision vector of dim n): auxiliary vector for
+!       r (double precision vector of dim n): updated residual.
+!       v (double precision vector of dim n): inner CG directions.
+!       rm (double precision vector of dim n): auxiliary vector for
 !           storing Pr.
-!       k_iter = number of iterations
-!       k_mode:
+!>>>>>>>>>>>> a mon avis inutile, pourrait etre stocke dans q.
+!       iter = number of iterations
+!       mode:
 !         =0: normal terminaison (on eps2),
 !         =3: A is probably indefinite (Rayleigh quotient less than
 !             epsneg),
@@ -69,51 +111,7 @@ use CONTROL_VECTORS
 !         =7: bad call to dysave.
 !         =8: stop on a cost increase
 
-!-----------------------------------------------------------------------------
-
-IMPLICIT NONE
-external simul
-INTEGER(KIND=JPIM),INTENT(IN)      :: K_M0 
-INTEGER(KIND=JPIM),INTENT(INOUT)   :: K_M1 
-INTEGER(KIND=JPIM),INTENT(IN)      :: K_N
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_X
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_B 
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_Q
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_R
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_V
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_RM 
-REAL(KIND=JPRB)   ,INTENT(IN)      :: P_EPSNEG 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: P_EPS2 
-INTEGER(KIND=JPIM),INTENT(INOUT)   :: K_ITER
-INTEGER(KIND=JPIM),INTENT(IN)      :: K_IMP 
-INTEGER(KIND=JPIM),INTENT(IN)      :: K_IO
-INTEGER(KIND=JPIM),INTENT(OUT)     :: K_MODE 
-INTEGER(KIND=JPIM),INTENT(IN)      :: K_BFGSP 
-INTEGER(KIND=JPIM),INTENT(IN)      :: K_NYS0 
-INTEGER(KIND=JPIM),INTENT(IN)      :: K_JMIN0 
-INTEGER(KIND=JPIM),INTENT(IN)      :: K_JMAX0 
-TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_YBAR0(K_M0) 
-TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_SBAR0(K_M0) 
-REAL(KIND=JPRB)   ,INTENT(IN)      :: P_SIZE0 
-INTEGER(KIND=JPIM),INTENT(IN)      :: K_BFGSB 
-INTEGER(KIND=JPIM),INTENT(INOUT)   :: K_NYS1 
-INTEGER(KIND=JPIM),INTENT(INOUT)   :: K_JMIN1 
-INTEGER(KIND=JPIM),INTENT(INOUT)   :: K_JMAX1 
-INTEGER(KIND=JPIM),INTENT(INOUT)   :: K_JOL(K_M1) 
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_YBAR1(K_M1) 
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_SBAR1(K_M1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)     :: P_SIZE1 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: P_OL(K_M1) 
-INTEGER(KIND=JPIM),INTENT(IN)      :: K_SELECT 
-REAL(KIND=JPRB)   ,INTENT(OUT)     :: P_RHO(K_M0) 
-REAL(KIND=JPRB)   ,INTENT(IN)      :: P_F0 
-TYPE(CONTROL_VECTOR) ,INTENT(IN)   :: YD_YS
-TYPE(CONTROL_VECTOR) ,INTENT(IN)   :: YD_YRS
-
-!-----------------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) ::indic
-REAL(KIND=JPRB) ::Z_F
+!----
 
 ! --- parameter
 
@@ -142,22 +140,17 @@ REAL(KIND=JPRB) :: Z_DANGLE,Z_AUX1,Z_COST,Z_MCOST,Z_COST0,Z_RR,Z_BETA
 REAL(KIND=JPRH) :: Z_R2I,Z_R2,Z_RM2,Z_PRR,pprr,Z_V2,Z_AVV,Z_X2,Z_BTX,Z_RTX,Z_GPERP,Z_SP,Z_RAYL,Z_ALPHA,Z_T
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------------
-
 #include "dbfgsl.h"
 #include "dpseuclid.h"
 #include "dysave.h"
 
-!-----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('N1CGA',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------------
-
 ! --- initialisation
-!     i_miter = max iterations
-!     i_niter = iteration nbr of the next forced restart
+!     miter = max iterations
+!     niter = iteration nbr of the next forced restart
 !     iterr = iteration nbr of the previous restart
-!     i_biter = bad iteration nbr (will produce failure)
+!     biter = bad iteration nbr (will produce failure)
 
+IF (LHOOK) CALL DR_HOOK('N1CGA',0,ZHOOK_HANDLE)
 I_MITER=K_ITER
 I_NITER=K_N
 iterr=1
@@ -438,6 +431,5 @@ if (K_IMP == 1) write (K_IO,920) K_ITER,sqrt(Z_R2I),sqrt(Z_R2)
 
 YD_X%data = YD_X%data * YD_YRS%data
 
-!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('N1CGA',1,ZHOOK_HANDLE)
 end subroutine n1cga

@@ -44,20 +44,13 @@ USE YOMLUN   , ONLY : NULERR
 USE YOMSCREE , ONLY : NDFLMX   ,NDFLMN
 USE YOMDB
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBODY 
 CHARACTER(LEN=5)  ,INTENT(IN)    :: CDFLAG 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLAG
-
-!     ------------------------------------------------------------------
-
+INTEGER(KIND=JPIM)               :: KFLAG ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM) :: ICMFLG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
@@ -65,14 +58,21 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
+!*
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('NFLGDSE',0,ZHOOK_HANDLE)
+
+!        1.       INITIALIZE
+!                 ----------
+
+!*
 !     ------------------------------------------------------------------
 
 !        2.       SET THE DESIRED DATUM FLAG
 !                 --------------------------
 
 !*          2.0   INTIALIZE AND TEST THE FLAG VALUE BEFORE INSERTING
+
+IF (LHOOK) CALL DR_HOOK('NFLGDSE',0,ZHOOK_HANDLE)
 
 2 CONTINUE
 
@@ -124,6 +124,10 @@ ENDIF
 
 ROBODY(KBODY,MDBFLG) = ICMFLG
 
+!*
 !     ------------------------------------------------------------------
+
+!        3.       RETURN
+!                  ------
 IF (LHOOK) CALL DR_HOOK('NFLGDSE',1,ZHOOK_HANDLE)
 END SUBROUTINE NFLGDSE

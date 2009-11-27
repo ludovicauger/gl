@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACHMTAD ( KIDIA,KFDIA,KLON,KLEV,&
+SUBROUTINE ACHMTAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - TRAJECTORY .
  & PAPHI5,PAPHIF5,PAPRS5,PAPRSF5,PCP5,PQ5,PR5,PT5,&
@@ -18,7 +18,9 @@ SUBROUTINE ACHMTAD ( KIDIA,KFDIA,KLON,KLEV,&
  & PCD,PCDN,PCDROV,PCH,PCHROV,PCPS,PDQSTS,PGWDCS,&
  & PGZ0,PHQ,PHU,PNEIJ,PQCLS,PQS,PQSATS,&
  & PRHCLS,PRS,PSTAB,PTCLS,PUCLS,PVCLS,PUCLN,PVCLN,PZPCLS,PVEG,&
- & PXDROV,PXHROV)
+ & PXDROV,PXHROV,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACHMTAD   * - DETERMINATION DES CARACTERISTIQUES DE SURFACE.
 !**** *ACHMTAD   * - INTERP. DES PARAMETRES U,V,T,Q AUX HAUTEURS CHOISIES.
@@ -65,6 +67,7 @@ SUBROUTINE ACHMTAD ( KIDIA,KFDIA,KLON,KLEV,&
 ! KIDIA      : INDICE DE DEPART DES BOUCLES VECTORISEES SUR L'HORIZONT..
 ! KFDIA      : INDICE DE FIN DES BOUCLES VECTORISEES SUR L'HORIZONTALE.
 ! KLON       : DIMENSION HORIZONTALE DES TABLEAUX.
+! KTDIA      : INDICE DE DEPART DES BOUCLES VERTICALES (1 EN GENERAL).
 ! KLEV       : DIMENSION VERTICALE DES TABLEAUX "FULL LEVEL".
 
 ! - NOM DES VARIABLES DE LA PHYSIQUE (PAR ORDRE ALPHABETIQUE DANS CHAQUE
@@ -177,6 +180,7 @@ SUBROUTINE ACHMTAD ( KIDIA,KFDIA,KLON,KLEV,&
 !     Externes.
 !     ---------
 
+!     *ACNTCLS*
 !     *ACNTCLSAD*
 
 !     Methode.
@@ -192,7 +196,6 @@ SUBROUTINE ACHMTAD ( KIDIA,KFDIA,KLON,KLEV,&
 !        R. El Khatib : 01-08-07 Pruning options
 !        04-06, introduction of EDK for Fm and Fh in stable case - F Bouyssel
 !      2008-11, Vent Neutre - C Payan
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -209,14 +212,13 @@ USE YOMPHY0  , ONLY : EDB      ,EDC      ,EDD      ,USURIC   ,VKARMN,&
 USE YOMPHY1  , ONLY : GCZ0H    ,ALRCN1   ,ALRCN2   ,GCONV    ,&
  & RD1      ,WCRIN    ,WSMX     ,RZHZ0M  
 
-!-----------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI5(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIF5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS5(KLON,0:KLEV) 
@@ -291,9 +293,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZPCLS(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVEG(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXDROV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXHROV(KLON) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB) :: ZCDNH(KLON),ZDELT(KLON),ZDPHI(KLON),ZESP(KLON)&
  & ,ZRTI(KLON),ZSTA(KLON),ZU(KLON),ZWSMX(KLON),ZGZ0H(KLON)&
  & ,ZSTAC(KLON),ZSTABV(KLON),ZSTAH(KLON),ZSTAHC(KLON)  
@@ -327,16 +327,16 @@ REAL(KIND=JPRB) :: Z0CR, Z2B, Z3B, Z3BC, &
  & ZUSURIC, ZHS, ZIXP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
-
+#include "abor1.intfb.h"
 #include "acntclsad.intfb.h"
 
 #include "fcttrm.h"
 #include "fcttrmad.h"
 
-!-----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACHMTAD',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACHMTAD') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------
@@ -716,14 +716,14 @@ ZGZ0H (:) = 0.0_JPRB
 
 IF (LDHMT) THEN
 
-  CALL ACNTCLSAD ( KIDIA,KFDIA,KLON,KLEV,&
+  CALL ACNTCLSAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
    & PAPRS5,PAPRSF5,PCP5,PQ5,PT5,PU5,PV5,&
    & ZPCD5,ZPCDN5,ZCDNH5,ZPCH5,ZPCPS5,ZDPHI5,ZPQS5,PTS5,&
    & PAPRS,PAPRSF,PCP,PQ,PT,PU,PV,&
    & PCD,PCDN,ZCDNH,PCH,PCPS,ZDPHI,PDPHIT,PDPHIV,&
    & PQS,PSTAB,PTS,&
    & LDZ0H,&
-   & PQCLS,PRHCLS,PTCLS,PUCLS,PVCLS,PUCLN,PVCLN,PZPCLS)  
+   & PQCLS,PRHCLS,PTCLS,PUCLS,PVCLS,PUCLN,PVCLN,PZPCLS,'ACNTCLSAD' )  
 
 ENDIF
 
@@ -1346,6 +1346,5 @@ DO JLON=KIDIA,KFDIA
   ZDPHI(JLON)=0.0_JPRB
 ENDDO
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACHMTAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ACHMTAD

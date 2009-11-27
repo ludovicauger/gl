@@ -54,16 +54,11 @@ USE YOMMDDH  , ONLY : NDHCVSU  ,NDHCSSU  ,NDHVV    ,NDHVS ,NDHVFS
 USE YOMPADDH , ONLY : NGLALIST ,NGPUMASK
 USE MPL_MODULE
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
-REAL(KIND=JPRB),INTENT(INOUT) :: PRESULT((NFLEVG+1)*(NDHCVSU+NDHVV)+NDHCSSU+NDHVS+NDHVFS+1)
-INTEGER(KIND=JPIM),INTENT(IN) :: KTID 
-INTEGER(KIND=JPIM),INTENT(IN) :: KMASK 
-
-!     ------------------------------------------------------------------
-
+REAL(KIND=JPRB)                  :: PRESULT((NFLEVG+1)*(NDHCVSU+NDHVV)+NDHCSSU+NDHVS+NDHVFS+1) ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTID 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMASK 
 REAL(KIND=JPRB), ALLOCATABLE :: ZRESULTS(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZBUFFER(:)
 
@@ -73,14 +68,9 @@ INTEGER(KIND=JPIM) :: I, IBFLEN, IMSGLEN, IRCV, ISIZE,&
 LOGICAL :: LLFLAG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DRESDDH',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
 IF(NPROC == 1 .AND. LHOOK) CALL DR_HOOK('DRESDDH',1,ZHOOK_HANDLE)
 IF(NPROC == 1) RETURN
 
@@ -217,6 +207,5 @@ IF( NPROC > 1 )THEN
   CALL MPL_BARRIER(CDSTRING='DRESDDH:')
 ENDIF
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DRESDDH',1,ZHOOK_HANDLE)
 END SUBROUTINE DRESDDH

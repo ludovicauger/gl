@@ -16,8 +16,7 @@ SAVE
 !                integration for  rain
 !                sedimendation
 
-INTEGER(KIND=JPIM) :: NSPLITR     ! Number of time steps for eulerian
-                                  ! sedimentation scheme
+INTEGER(KIND=JPIM) :: NSPLITR     ! ??? (missing comment)
 INTEGER(KIND=JPIM) :: NRR, NRRL, NRRI   !number of microphysical species
 INTEGER(KIND=JPIM) :: NSV         !number of passiv variables in MesoNH,
                                   ! always 0 in AROME
@@ -42,7 +41,19 @@ INTEGER(KIND=JPIM) :: MVTS        !pointer on surface temperature
 INTEGER(KIND=JPIM) :: MVEMIS      !pointer on surface emissivity
 INTEGER(KIND=JPIM) :: MSWDIR      !pointer on SW direct surface flux
 INTEGER(KIND=JPIM) :: MSWDIF      !pointer on SW surface diffuse flux
+INTEGER(KIND=JPIM) :: MSFU        !pointer on U surface flux 
+INTEGER(KIND=JPIM) :: MSFV        !pointer on V surface flux
+INTEGER(KIND=JPIM) :: MSFRV       !pointer on Qv  surface flux
+INTEGER(KIND=JPIM) :: MSFTH       !pointer on Theta surface flux
 INTEGER(KIND=JPIM) :: MFRTHDS     !pointer on IR downward surface flux
+INTEGER(KIND=JPIM) :: MUM         !pointer on U surface wind
+INTEGER(KIND=JPIM) :: MVM         !pointer on V surface wind
+INTEGER(KIND=JPIM) :: MTM         !pointer on T at first model layer
+INTEGER(KIND=JPIM) :: MPABSM      !pointer on Pressure at first model layer
+INTEGER(KIND=JPIM) :: MPSURF      !pointer on surface pressure
+INTEGER(KIND=JPIM) :: MZZ         !pointer on height of first model layer
+INTEGER(KIND=JPIM) :: MRHODREF    !pointer on RHODREF
+INTEGER(KIND=JPIM) :: MSFSV       !pointer on surf. fluxes of scalars
 
 REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE  :: XSW_BANDS  !SW spectral bands
 ! for ext. surface scheme
@@ -80,6 +91,14 @@ INTEGER(KIND=JPIM) :: NDIAGWMAX ! frequency of preceding prints (in time step)
 INTEGER(KIND=JPIM) :: NDTCHEM
 !* for MNH budget anlysis
 LOGICAL :: LAROBU_ENABLE
+
+! for budgets and DDH, number of processes in budget arrays 
+INTEGER(KIND=JPIM),ALLOCATABLE ::  NBUPROC(:)
+INTEGER(KIND=JPIM),ALLOCATABLE ::  NJBUDG1(:)
+INTEGER(KIND=JPIM),ALLOCATABLE ::  NJBUDG2(:)
+
+!* number of budgets used in AROME, without pasive scalars
+INTEGER(KIND=JPIM), PARAMETER ::  JPAROBUD = 11
 
 !     ------------------------------------------------------------------
 END MODULE YOMARAR

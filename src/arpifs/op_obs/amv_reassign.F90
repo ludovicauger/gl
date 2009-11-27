@@ -66,13 +66,12 @@ USE yomdim   , ONLY : nflevg, nppm
 USE yomdb
 USE yomancs  , ONLY : rmdi
 
-!----------------------------------------------------------------------
-
 IMPLICIT NONE
 
+! Arguments
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN ! Number of obs
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN ! Number of obs in set
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYPE
+INTEGER(KIND=JPIM)               :: KOBSTYPE ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGRP ! Correction model to be used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KDLEN) ! Orography
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KDLEN,0:NFLEVG) ! Model half level pressure [Pa]
@@ -96,11 +95,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KDLEN) ! Longitude of profile/obs
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PU(KDLEN) ! U of AMV/SATOB
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV(KDLEN) ! V of AMV/SATOB
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDP(KDLEN) ! Assigned/reassigned pressure of obs [Pa]
-
-!----------------------------------------------------------------------
-
+! Local parameters
 REAL(KIND=JPRB), PARAMETER                     :: zsatalt = 35800000.0_JPRB  ! [m]
 REAL(KIND=JPRB), PARAMETER                     :: zsatlat = 0.0_JPRB
+
+! Local variables
 
 REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:,:)   :: zpreds    ! Predictors needed
 REAL(KIND=JPRB), DIMENSION(kdlen)              :: zp        ! Original pressure
@@ -109,21 +108,16 @@ REAL(KIND=JPRB), DIMENSION(kdlen)              :: zexparg
 INTEGER(KIND=JPIM)                             :: jpred, jcor
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!----------------------------------------------------------------------
-
 #include "amv_get_preds.intfb.h"
 
 #include "openmp_obs.h"
-
-!----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('AMV_REASSIGN',0,ZHOOK_HANDLE)
-!----------------------------------------------------------------------
 
 !====================================================
 
 !*       1   Preparations
 !            ------------
 
+IF (LHOOK) CALL DR_HOOK('AMV_REASSIGN',0,ZHOOK_HANDLE)
 IF(npc_info <= 0 .AND. LHOOK) CALL DR_HOOK('AMV_REASSIGN',1,ZHOOK_HANDLE)
 IF(npc_info <= 0) RETURN
 
@@ -229,6 +223,5 @@ ELSE
   WRITE(nulout,*) 'AMV_REASSIGN: No corrections applied'
 ENDIF
 
-!----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AMV_REASSIGN',1,ZHOOK_HANDLE)
 END SUBROUTINE amv_reassign

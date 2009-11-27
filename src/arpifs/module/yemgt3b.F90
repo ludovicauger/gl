@@ -11,6 +11,8 @@ SAVE
 !             GMV with dimension YT0%NDIM, 
 !             GMVS with dimension YT0%NDIMS,
 !             GFL with dimension NDIMCPL  
+!   GT3GRD (NLENGT3B) : Buffer for gradients of lateral boundary fields.
+!   NLENGT3B : Length of the  buffer for lateral boundary fields.
 !   NEDLST   : Nb. of points in E+I area (local var.) 
 !   NLATGPP,NLONGPP: global lat,lon indx of a jproma,jgpblks point in gp-space 
 !   NLATGT3,NLONGT3: global lat,lon index of coupling points
@@ -23,6 +25,7 @@ INTEGER(KIND=JPIM),ALLOCATABLE:: NLATGPP(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NLONGPP(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NLATGT3(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NLONGT3(:)
+!*   Buffer for Lateral boundary field arrays.
 
 INTEGER(KIND=JPIM) :: NEDLST
 

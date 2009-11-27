@@ -1,0 +1,141 @@
+!     ######spl
+MODULE MODI_ISBA_SNOW_AGR 
+!     ##########
+!
+INTERFACE 
+!
+!
+      SUBROUTINE ISBA_SNOW_AGR( HSNOW_ISBA,                                    &
+                       PEMIS, PALB,                                            &
+                       PPSN, PPSNG, PPSNV,                                     &
+                       PRN, PH, PLE, PLEG, PLEGI, PLEV, PLES, PLER, PLETR,     &
+                       PEVAP, PGFLUX,                                          &
+                       PUSTAR,                                                 &
+                       PLES3L, PLEL3L, PEVAP3L,                                &
+                       PSNOWALB,                                               &
+                       PRNSNOW, PHSNOW,  PHPSNOW,                              &
+                       PGFLUXSNOW, PUSTARSNOW,                                 &
+                       PGRNDFLUX, PLESL,                                       &
+                       PEMISNOW,                                               &
+                       PSNOWTEMP, PTS_RAD, PSNOWHMASS,                         &
+                       PRN_ISBA, PH_ISBA, PLEG_ISBA, PLEGI_ISBA, PLEV_ISBA,    &
+                       PLETR_ISBA, PUSTAR_ISBA, PLER_ISBA, PLE_ISBA,           &
+                       PGFLUX_ISBA, PMELTADV,                                  &
+                       PTG,                                                    &
+                       PEMIST, PALBT, PLE_FLOOD                                )
+
+!
+!*      0.1    declarations of arguments
+!              -------------------------
+!
+!
+!* general variables
+!  -----------------
+!
+CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
+!                                               !         (Douville et al. 1995)
+!                                               ! '3-L' = 3-L snow scheme (option)
+!                                               !         (Boone and Etchevers 2000)
+!
+!* vegetation parameters
+!  ---------------------
+!
+REAL, DIMENSION(:), INTENT(IN)  :: PALB       ! albedo of vegetation
+REAL, DIMENSION(:), INTENT(IN)  :: PEMIS      ! emissivity of natural surfaces
+!                                             ! (without prognostic snow)
+!
+REAL, DIMENSION(:), INTENT(IN)  :: PPSN       ! fraction of the grid covered
+!                                             ! by snow
+REAL, DIMENSION(:), INTENT(IN)  :: PPSNG      ! fraction of the the bare
+!                                             ! ground covered by snow
+REAL, DIMENSION(:), INTENT(IN)  :: PPSNV      ! fraction of the the veg.
+!                                             ! covered by snow
+!
+!
+!* ISBA-SNOW3L variables/parameters:
+!  ---------------------------------
+!
+! Prognostic variables:
+!
+REAL, DIMENSION(:),   INTENT(IN) :: PSNOWALB   ! Snow albedo
+! 
+! Diagnostics:
+!
+REAL, DIMENSION(:), INTENT(INOUT) :: PGRNDFLUX  ! snow/soil-biomass interface flux (W/m2)
+!
+REAL, DIMENSION(:), INTENT(INOUT) :: PHPSNOW    ! heat release from rainfall (W/m2)
+REAL, DIMENSION(:), INTENT(INOUT) :: PSNOWHMASS ! snow heat content change from mass changes (J/m2)
+REAL, DIMENSION(:), INTENT(INOUT) :: PRNSNOW    ! net radiative flux from snow (W/m2)
+REAL, DIMENSION(:), INTENT(INOUT) :: PHSNOW     ! sensible heat flux from snow (W/m2)
+REAL, DIMENSION(:), INTENT(INOUT) :: PGFLUXSNOW ! net heat flux from snow (W/m2)
+REAL, DIMENSION(:), INTENT(IN)    :: PUSTARSNOW ! friction velocity
+REAL, DIMENSION(:), INTENT(OUT)   :: PLESL      ! Evaporation (liquid) from wet snow (W/m2)
+REAL, DIMENSION(:), INTENT(IN)    :: PEMISNOW   ! snow surface emissivity
+REAL, DIMENSION(:), INTENT(OUT)   :: PTS_RAD    ! effective radiative temperature 
+!                                                 of the natural surface (K)
+REAL, DIMENSION(:,:), INTENT(IN)  :: PSNOWTEMP  ! snow layer temperatures (K)
+REAL, DIMENSION(:), INTENT(IN)    :: PLES3L   ! sublimation from ISBA-ES(3L)
+REAL, DIMENSION(:), INTENT(IN)    :: PLEL3L   ! evaporation heat flux of water in the snow (W/m2)
+REAL, DIMENSION(:), INTENT(IN)    :: PEVAP3L  ! evaporation flux over snow from ISBA-ES (kg/m2/s)
+!
+!
+! Prognostic variables:
+!
+REAL, DIMENSION(:,:), INTENT(IN) :: PTG        ! soil layer average temperatures        (K)
+!
+!
+!* diagnostic variables
+!  --------------------
+!
+REAL, DIMENSION(:), INTENT(INOUT) :: PEMIST   ! total surface emissivity
+REAL, DIMENSION(:), INTENT(INOUT) :: PALBT    ! total surface albedo
+!
+!* surface fluxes
+!  --------------
+!
+REAL, DIMENSION(:), INTENT(INOUT) :: PRN      ! net radiation
+REAL, DIMENSION(:), INTENT(INOUT) :: PH       ! sensible heat flux
+REAL, DIMENSION(:), INTENT(INOUT) :: PLE      ! latent heat flux
+REAL, DIMENSION(:), INTENT(INOUT) :: PLEGI    ! latent heat of sublimation over frozen soil
+REAL, DIMENSION(:), INTENT(INOUT) :: PLEG     ! latent heat of evaporation
+!                                             ! over the ground
+REAL, DIMENSION(:), INTENT(INOUT) :: PLEV     ! latent heat of evaporation
+!                                             ! over the vegetation
+REAL, DIMENSION(:), INTENT(INOUT) :: PLES     ! latent heat of sublimation
+!                                             ! over the snow
+REAL, DIMENSION(:), INTENT(INOUT) :: PLER     ! latent heat of the fraction
+!                                             ! delta of water retained on the
+!                                             ! foliage of the vegetation
+REAL, DIMENSION(:), INTENT(INOUT) :: PLETR    ! evapotranspiration of the rest
+!                                             ! of the vegetation
+REAL, DIMENSION(:), INTENT(INOUT) :: PEVAP    ! total evaporative flux (kg/m2/s)
+REAL, DIMENSION(:), INTENT(INOUT) :: PGFLUX   ! flux through the ground
+REAL, DIMENSION(:), INTENT(INOUT) :: PUSTAR   ! friction velocity
+REAL, DIMENSION(:), INTENT(INOUT) :: PMELTADV ! advection heat flux from snowmelt (W/m2)
+!
+! The following surface fluxes are from snow-free portion of grid
+! box when the ISBA-ES option is ON. Otherwise, they are equal
+! to the same variables without the _ISBA extension.
+!
+REAL, DIMENSION(:), INTENT(OUT) :: PRN_ISBA   ! net radiation
+REAL, DIMENSION(:), INTENT(OUT) :: PH_ISBA    ! sensible heat flux
+REAL, DIMENSION(:), INTENT(OUT) :: PLEG_ISBA  ! latent heat of evaporation (ground)
+REAL, DIMENSION(:), INTENT(OUT) :: PLEGI_ISBA ! latent heat of sublimation (ground)
+REAL, DIMENSION(:), INTENT(OUT) :: PLEV_ISBA  ! latent heat of evaporation (vegetation)
+REAL, DIMENSION(:), INTENT(OUT) :: PLETR_ISBA ! latent heat of evaporation (transpiration)
+REAL, DIMENSION(:), INTENT(OUT) :: PUSTAR_ISBA! friction velocity
+REAL, DIMENSION(:), INTENT(OUT) :: PLER_ISBA  ! latent heat of evaporation (plant interception)
+REAL, DIMENSION(:), INTENT(OUT) :: PLE_ISBA   ! latent heat flux 
+REAL, DIMENSION(:), INTENT(OUT) :: PGFLUX_ISBA! flux through the ground
+!
+REAL, DIMENSION(:), INTENT(INOUT) :: PLE_FLOOD ! Flood evaporation
+!
+END SUBROUTINE ISBA_SNOW_AGR
+!
+!
+!
+END INTERFACE
+!
+!
+!
+END MODULE MODI_ISBA_SNOW_AGR

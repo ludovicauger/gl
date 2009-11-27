@@ -1,6 +1,7 @@
 SUBROUTINE ESEIMPLSAD(KPROMA,KSTART,KPROF,PDT,PGM,&
- & PSPD0,PSVD0,PTT0L,PSPD0L,PSP0L,&
- & PDIVT0     ,PTT0M,PSPD0M,PSP0M,&
+ & PUT0 ,PVT0 ,PTT0 ,PSPD0 ,PSVD0,&
+ & PUT0L,PVT0L,PTT0L,PSPD0L,PSP0L,&
+ & PVIDT0     ,PTT0M,PSPD0M,PSP0M,&
  & PUSIC,PVSIC,PTSIC,PSPDSI,PSVDSI,PSPSIC)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -11,6 +12,8 @@ USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMDYN   , ONLY : BETADT   ,SITR     ,VESL     ,XIDT
 USE YOMGEM   , ONLY : RSTRET
+
+#ifdef DOC
 
 !**** *ESEIMPLSAD*
 
@@ -49,22 +52,27 @@ USE YOMGEM   , ONLY : RSTRET
 !                  after eseimpls from cycle AL09
 !        99-11-18 C. Fischer: add non-hydrostatic case
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Aug 2009): cleaning
-!     ------------------------------------------------------------------
+
+#endif
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
+INTEGER(KIND=JPIM)               :: KPROMA! UNDETERMINED INTENT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KPROMA) 
+REAL(KIND=JPRB)                  :: PUT0(KPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVT0(KPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PTT0(KPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPD0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVD0(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)                  :: PUT0L(KPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PVT0L(KPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT0L(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPD0L(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP0L(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVT0(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVIDT0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT0M(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPD0M(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP0M(KPROMA) 
@@ -74,9 +82,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSIC(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDSI(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDSI(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPSIC(KPROMA) 
-
 !     ------------------------------------------------------------------
 
+!*       0.    ARGUMENTS.
+!              ----------
 REAL(KIND=JPRB) :: ZSIT  (KPROMA,NFLEVG), ZSID  (KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSITL (KPROMA,NFLEVG), ZSIDL (KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSITM (KPROMA,NFLEVG), ZSIDM (KPROMA,NFLEVG)
@@ -91,20 +100,15 @@ INTEGER(KIND=JPIM) :: IPROFS, JLEV, JROF
 REAL(KIND=JPRB) :: ZBDT, ZDIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "sisevead.intfb.h"
 #include "siddad.intfb.h"
 #include "sigamad.intfb.h"
 #include "siptpad.intfb.h"
 #include "sitnuad.intfb.h"
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ESEIMPLSAD',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
 !*        0.1. INITIALIZATION TO 0. FOR LOCAL ARRAYS
 
+IF (LHOOK) CALL DR_HOOK('ESEIMPLSAD',0,ZHOOK_HANDLE)
 ZSIT(:,:) = 0.0_JPRB
 ZSID(:,:) = 0.0_JPRB
 ZSITL(:,:) = 0.0_JPRB
@@ -174,7 +178,7 @@ ENDIF
 
 DO JLEV=1,NFLEVG
   DO JROF=KSTART,KPROF
-    PDIVT0(JROF,JLEV)=PDIVT0(JROF,JLEV) -&
+    PVIDT0(JROF,JLEV)=PVIDT0(JROF,JLEV) -&
      & ZSID(JROF,JLEV)&
      & * RSTRET * RSTRET /(PGM(JROF)*PGM(JROF))  
     PTT0L(JROF,JLEV)=PTT0L(JROF,JLEV) - ZSITL(JROF,JLEV)

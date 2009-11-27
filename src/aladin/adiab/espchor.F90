@@ -1,7 +1,6 @@
 SUBROUTINE ESPCHOR(CDCONF,KSTA,KEND,LDONEM,&
  & PSPVORG,PSPDIVG,PSPTG,PSPGFL,PSPSPG,&
- & PSPSPDG,PSPSVDG,PSPSNHXG,&
- & PSPTNDHD_VOR,PSPTNDHD_DIV,PSPTNDHD_T,PSPTNDHD_GFL)  
+ & PSPSPDG,PSPSVDG,PSPSNHXG)  
 
 !**** *ESPCHOR* - SPECTRAL SPACE COMPUTATIONS FOR ALADIN
 !                 HORIZONTAL DIFFUSION
@@ -27,11 +26,6 @@ SUBROUTINE ESPCHOR(CDCONF,KSTA,KEND,LDONEM,&
 !                              PSPSPDG   - nhs pressure departure col.
 !                              PSPSVDG   - nhs vertical divergence col.
 !                              PSPSNHXG  - nhs "X" divergence col.
-!                              PSPTNDHD_VOR - Vorticity   HD tendencies
-!                              PSPTNDHD_DIV - Divergence  HD tendencies
-!                              PSPTNDHD_T   - Temperature HD tendencies
-!                              PSPTNDHD_GFL - GFL         HD tendencies
-
 
 !     Method.
 !     -------
@@ -54,7 +48,6 @@ SUBROUTINE ESPCHOR(CDCONF,KSTA,KEND,LDONEM,&
 !        Modified : 07-12-18 M. Deque isotropic spectral nudging
 !        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !        F. Vana  13-Jan-2009: better treatment for LSLHD_STATIC
-!        F. Vana  13-Oct-2009: Optimization (improved vect., OpenMP)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -76,8 +69,6 @@ USE YEMCT0   , ONLY : LESPCPL
 USE YEMCT3   , ONLY : LESWLS   ,EWB1     ,EWB2
 USE YEMSPCPL , ONLY : NEDLSTSP ,GT3SPBUF ,NEFRSPCPL ,NEK0 ,NEK1,&
             &NEN1,NEN2,SPNUDVOR,SPNUDDIV ,SPNUDT   ,SPNUDQ  ,SPNUDSP
-USE YOMLDDH  , ONLY : LRDDHDYN
-USE OML_MOD  , ONLY : OML_GET_NUM_THREADS
 
 !     ------------------------------------------------------------------
 
@@ -95,18 +86,12 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(KSTA:KEND)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPDG(NFLEVG,KSTA:KEND) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVDG(NFLEVG,KSTA:KEND) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSNHXG(NFLEVG,KSTA:KEND) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_VOR(NFLEVG,KSTA:KEND)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_DIV(NFLEVG,KSTA:KEND)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_T(NFLEVG,KSTA:KEND)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_GFL(:,:,:)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IM, IN, IOFF, JLEV, JSP, JGFL
-INTEGER(KIND=JPIM) :: ITHRDS,IBLKS,JI_KSTA,I_KEND
+INTEGER(KIND=JPIM) :: IM, IN, IOFF, ISP, JLEV, JSP, JGFL
 INTEGER(KIND=JPIM) :: I3SIZE, ISTART,  ISWAP1, ISWAP2, IGT3
 INTEGER(KIND=JPIM) :: IFIELDS 
-INTEGER(KIND=JPIM) :: ISP_VEC(KSTA:KEND)
 
 REAL(KIND=JPRB) ::  ZSPVOR(NFLEVL,KEND)
 REAL(KIND=JPRB) ::  ZSPDIV(NFLEVL,KEND)
@@ -280,108 +265,72 @@ ENDIF
 !              --------------------
 
 IF (CDCONF == 'A') THEN
-  
-  ! I.0 Memory transfert for spectral HD tendencies
-  IF (LRDDHDYN) THEN
-    PSPTNDHD_VOR(1:NFLEVG,KSTA:KEND)=-PSPVORG(1:NFLEVG,KSTA:KEND)
-    PSPTNDHD_DIV(1:NFLEVG,KSTA:KEND)=-PSPDIVG(1:NFLEVG,KSTA:KEND)
-    PSPTNDHD_T(1:NFLEVG,KSTA:KEND)=-PSPTG(1:NFLEVG,KSTA:KEND)
-    IF (YGFLC(JGFL)%LSP) PSPTNDHD_GFL(1:NFLEVG,KSTA:KEND,1)=&
-     & - PSPGFL(1:NFLEVG,KSTA:KEND,1)
-  ENDIF
 
   ZDT=ABS(TDT)
   CALL GSTATS(1031,0)
 
-  DO JSP = KSTA, KEND
-    IN=NVALUE(JSP+IOFF)
-    IM=MVALUE(JSP+IOFF)
-    ISP_VEC(JSP)=NPME(IM)+IN
-  ENDDO
-
 !$OMP PARALLEL&
-!$OMP& PRIVATE(JLEV,JSP,IN,IM,ITHRDS,IBLKS,JI_KSTA,I_KEND)
-  ITHRDS=OML_GET_NUM_THREADS()
-  IBLKS=(KEND-KSTA+ITHRDS)/ITHRDS
+!$OMP& PRIVATE(JLEV,JSP,IN,IM,ISP)
 
 !$OMP DO SCHEDULE(STATIC)
-  
-  DO JI_KSTA =KSTA,KEND,IBLKS
-    I_KEND=MIN(KEND,JI_KSTA+IBLKS-1)
+  DO JSP=KSTA,KEND
+
+    IN=NVALUE(JSP+IOFF)
+    IM=MVALUE(JSP+IOFF)
+    ISP=NPME(IM)+IN
 
     ! * VOR,DIV:
-    DO JSP=JI_KSTA,I_KEND
+    DO JLEV=1,NFLEVG
+!cdir nodep
+      PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVORE(JLEV,ISP))
+      PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIDIVE(JLEV,ISP))
+    ENDDO
+    IF (LSLHD_W.AND.(.NOT.LSLHD_STATIC)) THEN
+      ! * Additional diffusion
       DO JLEV=1,NFLEVG
 !cdir nodep
-        PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP) &
-         & /(1.0_JPRB+ZDT*RDIVORE(JLEV,ISP_VEC(JSP)))
-        PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP) &
-         & /(1.0_JPRB+ZDT*RDIDIVE(JLEV,ISP_VEC(JSP)))
-      ENDDO
-    ENDDO
-    ! * Additional diffusion
-    IF (LSLHD_W.AND.(.NOT.LSLHD_STATIC)) THEN
-      DO JSP=JI_KSTA,I_KEND
-        DO JLEV=1,NFLEVG
-!cdir nodep
-          PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP) &
-           & /(1.0_JPRB+ZDT*RDSVORE(JLEV,ISP_VEC(JSP)))
-          PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP) &
-           & /(1.0_JPRB+ZDT*RDSDIVE(JLEV,ISP_VEC(JSP)))
-        ENDDO
+        PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVORE(JLEV,ISP))
+        PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSDIVE(JLEV,ISP))
       ENDDO
     ENDIF
 
     ! * Temperature:
     IF (LSPT) THEN
-      DO JSP=JI_KSTA,I_KEND
-        DO JLEV=1,NFLEVG
+      DO JLEV=1,NFLEVG
 !cdir nodep
-          PSPTG  (JLEV,JSP)=(PSPTG  (JLEV,JSP)&
-           & +RCORDIT(JLEV)*PSPSPG(JSP)*ZDT*RDITE(JLEV,ISP_VEC(JSP)))&
-           & /(1.0_JPRB+ZDT*RDITE(JLEV,ISP_VEC(JSP)))  
-        ENDDO
+        PSPTG  (JLEV,JSP)=(PSPTG  (JLEV,JSP)&
+         & +RCORDIT(JLEV)*PSPSPG(JSP)*ZDT*RDITE(JLEV,ISP))&
+         & /(1.0_JPRB+ZDT*RDITE(JLEV,ISP))  
       ENDDO
     ENDIF
 
     ! * NH variables:
     IF(LNHDYN) THEN
-      DO JSP=JI_KSTA,I_KEND
-        DO JLEV=1,NFLEVG
+      DO JLEV=1,NFLEVG
 !cdir nodep
-          PSPSPDG(JLEV,JSP)=PSPSPDG(JLEV,JSP) &
-           & /(1.0_JPRB+ZDT*RDIPDE(JLEV,ISP_VEC(JSP)))
-          PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP) &
-           & /(1.0_JPRB+ZDT*RDIVDE(JLEV,ISP_VEC(JSP)))
-        ENDDO
+        PSPSPDG(JLEV,JSP)=PSPSPDG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIPDE(JLEV,ISP))
+        PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVDE(JLEV,ISP))
       ENDDO
       IF(LNHX)THEN
-        DO JSP=JI_KSTA,I_KEND
-          DO JLEV=1,NFLEVG
+        DO JLEV=1,NFLEVG
 !cdir nodep
-            PSPSNHXG(JLEV,JSP)= PSPSNHXG(JLEV,JSP) &
-             & /(1.0_JPRB+ZDT*RDIVDE(JLEV,ISP_VEC(JSP)))
-          ENDDO
+          PSPSNHXG(JLEV,JSP)= &
+           & PSPSNHXG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVDE(JLEV,ISP))
         ENDDO
       ENDIF
-      ! * Additional diffusion of VD done in the direct integration only.
       IF (LSLHD_SVD.AND.(.NOT.LSLHD_STATIC)) THEN
-        DO JSP=JI_KSTA,I_KEND
-          DO JLEV=1,NFLEVG
+      ! * Additional diffusion of VD done in the direct integration only.
+        DO JLEV=1,NFLEVG
 !cdir nodep
-            PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP) &
-             & /(1.0_JPRB+ZDT*RDSVDE(JLEV,ISP_VEC(JSP)))
-          ENDDO
+          PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVDE(JLEV,ISP))
         ENDDO
       ENDIF
-      ! * Additional diffusion of aux VD done in the direct integration only.
       IF (LNHX.AND.LSLHD_SVD.AND.(.NOT.LSLHD_STATIC)) THEN
-        DO JSP=JI_KSTA,I_KEND
-          DO JLEV=1,NFLEVG
+        ! * Additional diffusion of aux VD done in the direct integration only.
+        DO JLEV=1,NFLEVG
 !cdir nodep
-            PSPSNHXG(JLEV,JSP)= PSPSNHXG(JLEV,JSP) &
-             & /(1.0_JPRB+ZDT*RDSVDE(JLEV,ISP_VEC(JSP)))
-          ENDDO
+          PSPSNHXG(JLEV,JSP)= &
+           & PSPSNHXG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVDE(JLEV,ISP))
         ENDDO
       ENDIF
     ENDIF
@@ -389,12 +338,10 @@ IF (CDCONF == 'A') THEN
     ! * GFL variables:
     DO JGFL=1,YGFL%NUMFLDS
       IF(YGFLC(JGFL)%LSP) THEN
-        DO JSP=JI_KSTA,I_KEND
-          DO JLEV=1,NFLEVG
-            PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
-             & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)/ &
-             & (1.0_JPRB+ZDT*RDIGFLE(JLEV,ISP_VEC(JSP),YGFLC(JGFL)%MPSP))
-          ENDDO
+        DO JLEV=1,NFLEVG
+          PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
+           & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)/ &
+           & (1.0_JPRB+ZDT*RDIGFLE(JLEV,ISP,YGFLC(JGFL)%MPSP))
         ENDDO
       ENDIF
     ENDDO
@@ -406,24 +353,15 @@ IF (CDCONF == 'A') THEN
   ! * Log(prehyds):
 !cdir nodep
   DO JSP=KSTA,KEND
-    PSPSPG (JSP)=PSPSPG (JSP)/(1.0_JPRB+ZDT*RDISPE(ISP_VEC(JSP)))
+    IN=NVALUE(JSP+IOFF)
+    IM=MVALUE(JSP+IOFF)
+    ISP=NPME(IM)+IN
+    PSPSPG (JSP)=PSPSPG (JSP)/(1.0_JPRB+ZDT*RDISPE(ISP))
   ENDDO
 !$OMP END DO
 !$OMP END PARALLEL
 
   CALL GSTATS(1031,1)
-  
-  ! I.1 Memory transfert for spectral HD tendencies
-  IF (LRDDHDYN) THEN
-    PSPTNDHD_VOR(1:NFLEVG,KSTA:KEND)=PSPTNDHD_VOR(1:NFLEVG,KSTA:KEND)&
-     & + PSPVORG(1:NFLEVG,KSTA:KEND)
-    PSPTNDHD_DIV(1:NFLEVG,KSTA:KEND)=PSPTNDHD_DIV(1:NFLEVG,KSTA:KEND)&
-     & + PSPDIVG(1:NFLEVG,KSTA:KEND)
-    PSPTNDHD_T(1:NFLEVG,KSTA:KEND)=PSPTNDHD_T(1:NFLEVG,KSTA:KEND)&
-     & + PSPTG(1:NFLEVG,KSTA:KEND)
-    IF (YGFLC(JGFL)%LSP) PSPTNDHD_GFL(1:NFLEVG,KSTA:KEND,1)=&
-     & PSPTNDHD_GFL(1:NFLEVG,KSTA:KEND,1) + PSPGFL(1:NFLEVG,KSTA:KEND,1)
-  ENDIF
 
 ENDIF
 

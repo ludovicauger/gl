@@ -97,14 +97,11 @@ USE TYPE_GEMS_PROFILES
 USE YOM_YGFL , ONLY : NGRG,YGRG_NL
 USE YOECLD   , ONLY : REPSEC
 USE YOERDI   , ONLY : REPCLC
-
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT
+INTEGER(KIND=JPIM)               :: KDCOUNT ! Argument NOT used
 CHARACTER(LEN=3)  ,INTENT(IN)    :: CDPAR 
 INTEGER(KIND=JPIM)               :: KOBSTYPE ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
@@ -143,8 +140,6 @@ INTEGER(KIND=JPIM) :: JLEVP,JLEV,JGRG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB), ALLOCATABLE :: ZCCINT5(:,:)
 INTEGER(KIND=JPIM) :: JGEMS,IND_GO3,IND_NOX,ind_go3_gems,ind_nox_gems
-
-!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "ppflev.intfb.h"
@@ -271,6 +266,5 @@ IF(ALLOCATED(ZLNPRESO)) DEALLOCATE(ZLNPRESO)
 
 9 CONTINUE
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('NOX2NO2AD',1,ZHOOK_HANDLE)
 END SUBROUTINE NOX2NO2AD

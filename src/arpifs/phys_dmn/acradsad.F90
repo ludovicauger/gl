@@ -5,7 +5,7 @@ SUBROUTINE ACRADSAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
  & PT5,PAPRSF5,PQ5,PDELP5,PRDELP5,PFPLC5,&
  & PT,PAPRSF,PQ,PDELP,PRDELP,PFPLC,&
  ! - INPUT  1D .
- & PALB,PMU0,&
+ & PALB,PEMIS,PMU0,&
  & PTS,&
  ! - CONSTANTES.
  & PAC,PCOR,&
@@ -14,7 +14,9 @@ SUBROUTINE ACRADSAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
  & PRAT4C,PRAT4N,PRAT5C,PRAT5N,&
  ! - OUTPUT 2D .
  & PFRSO5,PFRTH5,&
- & PFRSO,PFRTH)
+ & PFRSO,PFRTH,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACRADSAD * - ADJOINT OF COMPUTATION OF RADIATIVE FLUXES.
 
@@ -75,6 +77,7 @@ SUBROUTINE ACRADSAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
 
 ! PMU0       : LOCAL COSINE OF INSTANTENOUS SOLAR ZENITH ANGLE.
 ! PALB       : MODEL SURFACE SHORTWAVE ALBEDO.
+! PEMIS      : MODEL SURFACE LONGWAVE EMISSIVITY.
 
 ! - CONSTANTES
 
@@ -147,7 +150,7 @@ SUBROUTINE ACRADSAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
 !        99-02, modifications in the thermal radiation due to mean
 !               value of matrix PAC - M. Janiskova
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -167,8 +170,6 @@ USE YOMPHY3  , ONLY : RII0
 USE YOMGEM   , ONLY : VALH     ,VBH
 USE YOMSIMPHL, ONLY : LCLOUDS  ,LSMOOTHA
 
-!-----------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -176,7 +177,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KJN
+INTEGER(KIND=JPIM)               :: KJN ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ5(KLON,KLEV) 
@@ -190,6 +191,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDELP(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRDELP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLC(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALB(KLON) 
+REAL(KIND=JPRB)                  :: PEMIS(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAC(KLEV+1,KLEV+1) 
@@ -214,7 +216,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSO5(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTH5(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFRSO(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFRTH(KLON,0:KLEV) 
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZPAC(0:KLEV,0:KLEV)
@@ -265,14 +267,15 @@ REAL(KIND=JPRB) :: ZALPHA, ZDELTA, ZEPS1, ZEPSNEB, ZESP1, ZEW1,&
  & ZZNS1, ZZNS2  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
 
 #include "fcttrm.h"
 #include "fcttrmad.h"
 
-!-----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACRADSAD',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'RADSAD ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------
@@ -1351,6 +1354,5 @@ IF (LCLOUDS) THEN
   ENDDO
 ENDIF
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACRADSAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ACRADSAD

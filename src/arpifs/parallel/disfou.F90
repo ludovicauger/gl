@@ -10,6 +10,8 @@ USE YOMMP    , ONLY : MYPROC   ,NFRSTLAT ,NLSTLAT  ,NPRCIDS ,NGPSET2PE
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG
 USE MPL_MODULE
 
+#ifdef DOC
+
 !**** *DISFOU*  - SEND OR RECEIVE FOURIER SPACE DATA (INPUT)
 
 !     Purpose.
@@ -68,23 +70,22 @@ USE MPL_MODULE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 
+! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGLL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGLG 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGLMX
+INTEGER(KIND=JPIM)               :: KDGLMX ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMTAGDISTFO 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIOPROC 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFO(KDIM) 
-
-!     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: IFOTOT
 INTEGER(KIND=JPIM) :: IFOTOTG
 INTEGER(KIND=JPIM) :: IGL1
@@ -102,13 +103,13 @@ INTEGER(KIND=JPIM) :: JB
 REAL(KIND=JPRB) :: ZFLD(KDGLMX*(2*KNMAX+1)*KNUMF)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('DISFOU',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
+
+! ------------------------------------------------------------------
 
 !*  0. PRELIMINARY INITIALISATIONS.
 !   -------------------------------
 
+IF (LHOOK) CALL DR_HOOK('DISFOU',0,ZHOOK_HANDLE)
 IFOTOT=KDGLL*(2*KNMAX+1)
 IFOTOTG=KDGLG*(2*KNMAX+1)
 

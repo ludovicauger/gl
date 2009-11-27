@@ -40,33 +40,23 @@ USE GOMS_MIX     , ONLY : YGOMS
 USE YOMOBSET , ONLY : MTYPOB
 USE YOMDB
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN
+INTEGER(KIND=JPIM)               :: KDLEN ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWS(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSN(KDLEN) 
-
-!     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: IOBSTYPE,IPOSM,ILEN,JOBS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "openmp_obs.h"
-
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PREINTRAD',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
 !*
 !        1.       PREPARATION OF INTERPOLATION
 !                 ----------------------------
+IF (LHOOK) CALL DR_HOOK('PREINTRAD',0,ZHOOK_HANDLE)
 ILEN     = KLEN
 IOBSTYPE = MOD(MTYPOB(KSET),100)
 
@@ -80,6 +70,11 @@ DO JOBS = 1,ILEN
   PSN(JOBS) = 0.0_JPRB
 ENDDO
 
+!*
 !     ------------------------------------------------------------------
+
+!        9.       RETURN
+!                 ------
+
 IF (LHOOK) CALL DR_HOOK('PREINTRAD',1,ZHOOK_HANDLE)
 END SUBROUTINE PREINTRAD

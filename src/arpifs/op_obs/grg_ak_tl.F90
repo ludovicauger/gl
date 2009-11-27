@@ -76,13 +76,11 @@ USE YOMLUN   , ONLY : NULERR
 USE YOM_YGFL , ONLY : NGRG,YGRG_NL
 USE TYPE_GEMS_PROFILES
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT
+INTEGER(KIND=JPIM)               :: KDCOUNT ! Argument NOT used
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPAR 
 INTEGER(KIND=JPIM)               :: KOBSTYPE ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
@@ -104,8 +102,6 @@ TYPE (TYPE_GEMSPROF),INTENT(IN)  :: YDGEMSPROF5(KDLEN,NGEMS)
 REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL:: PNO2(KDLEN,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL:: PNO25(KDLEN,0:NFLEVG)
 
-!     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM), ALLOCATABLE :: ILEVB_AK(:,:,:),ILEVB(:,:,:,:)
 LOGICAL, ALLOCATABLE :: LLBELO(:,:,:),LLBLOW(:,:),LLBELS(:,:,:),LLBLES(:,:)
 LOGICAL, ALLOCATABLE :: LLBELO_AK(:,:),LLBLOW_AK(:),LLBELS_AK(:,:),LLBLES_AK(:)
@@ -122,18 +118,13 @@ INTEGER(KIND=JPIM) :: JLEVP
 LOGICAL, DIMENSION(NGRG) :: LLGRG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "ppaktl.intfb.h"
 #include "ppflev.intfb.h"
-
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('GRG_AK_TL',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
 !*    1.  PREPARATION
 !*    1.1 MAX. NO. OF LEVELS/obs
 
+IF (LHOOK) CALL DR_HOOK('GRG_AK_TL',0,ZHOOK_HANDLE)
 ILEN   = KLEN
 IMXCNT = MAXVAL(KCOUNT(1:ILEN))
 IF(IMXCNT == 0) GOTO 9
@@ -239,7 +230,6 @@ DEALLOCATE(ILEVB,LLBELO,LLBELS,LLBLOW,LLBLES,ZLNPRESO)
 DEALLOCATE(ILEVB_AK,LLBELO_AK,LLBELS_AK,LLBLOW_AK,LLBLES_AK,ZLNPRESO_AK)
 
 9 CONTINUE
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GRG_AK_TL',1,ZHOOK_HANDLE)
+
 END SUBROUTINE GRG_AK_TL

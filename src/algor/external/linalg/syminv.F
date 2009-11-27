@@ -1,54 +1,11 @@
       SUBROUTINE SYMINV(A,NDIM,N,COND,V,DEPS)
-C
-C**** *SYMINV*   - Inversion of a symmetric positive definite matrix.
-C
-C     Purpose.    Inversion of a symmetric positive definite matrix.
-C     --------
-C     Invert in place the lower triangle of A (i.e. A(i,j) i >= j)
-C     A is a symmetric positive definite matrix.
-C     The upper triangle of A (i.e. A(i,j) i<j) is not used nor altered.
-C
-C**   Interface.
-C     ----------
-C        *CALL* *SYMINV( ... )
-C
-C        Explicit arguments :
-C        --------------------
-C         A:       - in:  symmetric matrix to be inverted        (inout)
-C                    out: its inverse
-C         NDIM:    - dimension for matrices and arrays           (in)
-C         N:       - actual dimension                            (in)
-C         COND:    - matrix conditioning                         (out)
-C         V:       - work array                                  (out)
-C         DEPS:    - "epsilon" for testing positive definiteness (in-opt)
-C
-C        Implicit arguments :
-C        --------------------
-C        none.
-C
-C     Method.
-C     -------
-C        See documentation
-C
-C     Externals.
-C     ----------
-C        None.
-C
-C     Reference.
-C     ----------
-C        ECMWF Research Department documentation of the IFS
-C
-C     Author.
-C     -------
-C        ??? (former SYMINV of ECLIB).
-C
-C     Modifications.
-C     --------------
-C      K. Yessad (Aug 2009): improve comments.
-C     ------------------------------------------------------------------
-C
       DIMENSION A(NDIM,NDIM),V(NDIM)
-C     ------------------------------------------------------------------
+C     INVERT IN PLACE THE LOWER TRIANGLE OF A (I.E. A(I,J) I.GE.J)
+C     A IS A SYMMETRIC POSITIVE DEFINITE MATRIX
+C     THE UPPER TRIANGLE OF A (IE. A(I,J) I.LT.J) IS NOT USED OR ALTERED
+C
+C     THIS VERSION IS OPTIMIZED FOR THE CDC FTN COMPILER.
+C     IT REQUIRES THE FUNCTION 'NUMARG' FROM  'ECLIB'
 C
       IF(N.LT.1)RETURN
         EPS=0.
@@ -125,5 +82,20 @@ C
       RETURN
 C
  91   COND=-FLOAT(J)
+      RETURN
+      END
+      INTEGER FUNCTION ISAMAX(N,A,M)
+C
+C     FIND THE LARGEST ABSOLUTE ELEMENT OF A , SPACED M WORDS APART
+C
+      DIMENSION A(*)
+C
+      LARGE=1
+      IF(N.LE.1) GO TO 9
+      INDEX=1+M
+      DO 1 I=2,N
+      IF(ABS(A(INDEX)).GE.ABS(A(LARGE))) LARGE=I
+1     INDEX=INDEX+M
+9     ISAMAX=LARGE
       RETURN
       END

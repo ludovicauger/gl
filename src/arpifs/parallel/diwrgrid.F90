@@ -11,6 +11,8 @@ USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMCT0   , ONLY : N_REGIONS ,N_REGIONS_NS ,NPRINTLEV
 USE MPL_MODULE
 
+#ifdef DOC
+
 !**** *DIWRGRID*  - SEND OR RECEIVE GRID-POINT DATA (OUTPUT)
 
 !     Purpose.
@@ -49,6 +51,7 @@ USE MPL_MODULE
 !        Modified: 00-09-01 by D.Dent : MPE to MPL conversion
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 
@@ -56,10 +59,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIOPROC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIND 
-REAL(KIND=JPRB),INTENT(INOUT)    :: PREAL(KDIM)
-
-!     ------------------------------------------------------------------
-
+REAL(KIND=JPRB)                  :: PREAL(KDIM) ! UNDETERMINED INTENT
 REAL(KIND=JPRB) :: ZREALTOT(NGPTOTG)
 REAL(KIND=JPRB) :: ZFLD(NGPTOTMX)
 
@@ -67,10 +67,8 @@ INTEGER(KIND=JPIM) ::  IGL1, IGL2, IGLOFF, ILAST, ILEN, ILENB, ILOFF, IOFF, IRCV
  & ITAGR, J, JA, JB, JGL, JLON  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('DIWRGRID',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('DIWRGRID',0,ZHOOK_HANDLE)
 IF (KIND == 0) THEN
 
 !     send fields to output node  :  KIOPROC
@@ -144,6 +142,5 @@ IF (KIND == 1) THEN
 
 ENDIF
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DIWRGRID',1,ZHOOK_HANDLE)
 END SUBROUTINE DIWRGRID

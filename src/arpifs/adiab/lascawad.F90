@@ -1,13 +1,15 @@
 !ocl list_copy(32,PLSDEPI)
 !ocl list_copy(32,PLATI)
-!ocl list_copy(32,PIPI)
+!ocl list_copy(32,PIPI0)
+!ocl list_copy(32,PIPI1)
+!ocl list_copy(32,PIPI2)
 !ocl list_copy(32,PVETAF)
 !ocl list_copy(32,PVCUICO)
 SUBROUTINE LASCAWAD(KPROMB,KST,KPROF,KFLEV,KGLN,KGLX,&
  & KFLDN,KWIS,KHOR,&
  & LDSLHD,LDSLHDQUAD,&
  & P4JP,PIS2,PLSDEPI,PLATI,&
- & PIPI,PSLD,PSLDW,&
+ & PIPI0,PIPI1,PIPI2,PSLD1,PSLD2,PSLD3,PSLDW,&
  & PLON,PLAT,PLEV,PKAPPA,&
  & PLON5,PLAT5,PLEV5,PKAPPA5,&
  & PVETAF,KVAUTF,&
@@ -52,8 +54,12 @@ SUBROUTINE LASCAWAD(KPROMB,KST,KPROF,KFLEV,KGLN,KGLX,&
 !          PIS2    - PI / 2
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the work sphere.
-!          PIPI    - coefficients for the bicubic interpolations.
-!          PSLD    - auxiliary quantity for SLHD interpolation in latitude.
+!          PIPI0   - coefficients for the bicubic interpolations.
+!          PIPI1   - coefficients for the bicubic interpolations.
+!          PIPI2   - coefficients for the bicubic interpolations.
+!          PSLD1   - auxiliary quantity for SLHD interpolation in latitude.
+!          PSLD2   - auxiliary quantity for SLHD interpolation in latitude.
+!          PSLD3   - auxiliary quantity for SLHD interpolation in latitude.
 !          PSLDW   - weights for SLHD Laplacian smoother in latitude.
 ! ------------------ input variables (output in TL) ----------------
 !          PDLAT     - distance for horizontal linear interpolations
@@ -128,7 +134,6 @@ SUBROUTINE LASCAWAD(KPROMB,KST,KPROF,KFLEV,KGLN,KGLX,&
 !        K. Yessad (Dec 2008): remove useless dummy arguments
 !        F. Vana  13-Jan-2009: fixed bug in PKAPPA computation
 !        K. Yessad + F. Vana (Feb 2009): split loops, rewrite in a shorter way.
-!        K. Yessad (Aug 2009): use RIPI, RSLD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -159,8 +164,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI(KGLN:KGLX,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD(KGLN:KGLX,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI0(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI1(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI2(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD1(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD2(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD3(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLDW(3,3,KGLN:KGLX)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(KPROMB,KFLEV) 
@@ -258,9 +267,9 @@ ZVETA(0:KFLEV+1)=PVETAF(0:KFLEV+1)
 DO J_ = 1, KPDUP
   ZLSDEPI_(J_,KGLN:KGLX)=PLSDEPI(KGLN:KGLX)
   ZRLATI_(J_,KGLN:KGLX)=PLATI(KGLN:KGLX)
-  ZRIPI0_(J_,KGLN:KGLX)=PIPI(KGLN:KGLX,1)
-  ZRIPI1_(J_,KGLN:KGLX)=PIPI(KGLN:KGLX,2)
-  ZRIPI2_(J_,KGLN:KGLX)=PIPI(KGLN:KGLX,3)
+  ZRIPI0_(J_,KGLN:KGLX)=PIPI0(KGLN:KGLX)
+  ZRIPI1_(J_,KGLN:KGLX)=PIPI1(KGLN:KGLX)
+  ZRIPI2_(J_,KGLN:KGLX)=PIPI2(KGLN:KGLX)
   IF (LOPT_SCALAR) THEN
     ZVCUICO_(J_,1:4,0:KFLEV-1)=PVCUICO(1:4,0:KFLEV-1)
   ELSE
@@ -272,9 +281,9 @@ DO J_ = 1, KPDUP
 ENDDO
 IF (LLSLHDQUAD) THEN
   DO J_ = 1, KPDUP
-    ZSLD1_(J_,KGLN:KGLX)=PSLD(KGLN:KGLX,1)
-    ZSLD2_(J_,KGLN:KGLX)=PSLD(KGLN:KGLX,2)
-    ZSLD3_(J_,KGLN:KGLX)=PSLD(KGLN:KGLX,3)
+    ZSLD1_(J_,KGLN:KGLX)=PSLD1(KGLN:KGLX)
+    ZSLD2_(J_,KGLN:KGLX)=PSLD2(KGLN:KGLX)
+    ZSLD3_(J_,KGLN:KGLX)=PSLD3(KGLN:KGLX)
     IF (LOPT_SCALAR) THEN
       ZVSLD_(J_,1:3,0:KFLEV-1)=PVSLD(1:3,0:KFLEV-1)
     ELSE

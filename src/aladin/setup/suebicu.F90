@@ -37,7 +37,6 @@ SUBROUTINE SUEBICU
 !                   allow systematically the convergence of the iterative alpha
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !  S.Ivatek-Sahdan : 04-12-08 No need to calc deriv of EALFA for LRPLANE=.F.
-!        Y. Seity  : 13-10-09 Deallocate ZGP ZSPM
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

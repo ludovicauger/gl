@@ -1,0 +1,18 @@
+!     ######spl
+    MODULE MODI_DEFAULT_PREP_WATFLUX
+!   #########################
+!
+INTERFACE
+!
+SUBROUTINE DEFAULT_PREP_WATFLUX
+!
+!*      0.1    declarations of arguments
+!
+!
+END SUBROUTINE DEFAULT_PREP_WATFLUX
+!
+!
+END INTERFACE
+!
+!
+END MODULE MODI_DEFAULT_PREP_WATFLUX

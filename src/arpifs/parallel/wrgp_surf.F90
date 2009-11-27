@@ -1,6 +1,6 @@
 SUBROUTINE WRGP_SURF(PBUF,PGPG,KYPROC,KCOUNTW)
 
-!**** *WRGP_SURF*  - 
+!**** *WRGP2FA*  - 
 
 !     Purpose.
 !     --------
@@ -29,6 +29,9 @@ SUBROUTINE WRGP_SURF(PBUF,PGPG,KYPROC,KCOUNTW)
 
 !     Externals.
 !     ----------
+
+!           Processor communication routines
+!           DIWRGRID
 
 !     Reference.
 !     ----------
@@ -63,7 +66,6 @@ INTEGER(KIND=JPIM),INTENT(IN)   :: KCOUNTW
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRB) :: ZWORK(NGPTOTG) 
 
 !     ------------------------------------------------------------------
 
@@ -82,16 +84,16 @@ KYPROC=MYPROC
 !     2.    SEND FIELD!           -----------
 
 IF (MYPROC /= 1) THEN
-  ZWORK(1:NGPTOT)=PBUF(1:NGPTOT)
-  CALL DIWRGRID_SURF_EXT(1,KCOUNTW,0,NGPTOT,ZWORK(1))
+  CALL DIWRGRID_SURF_EXT(1,KCOUNTW,0,NGPTOT,PBUF(1))
 ENDIF
 
 !     3.    RECIEVE FIELD
 
 IF (MYPROC == 1) THEN
-  ZWORK(1:NGPTOT)=PBUF(1:NGPTOT)
-  CALL DIWRGRID_SURF_EXT(1,KCOUNTW,1,NGPTOTG,ZWORK(1))
-  PGPG(1:NGPTOTG)=ZWORK(1:NGPTOTG)
+
+  PGPG(1:NGPTOT)=PBUF(1:NGPTOT)
+  CALL DIWRGRID_SURF_EXT(1,KCOUNTW,1,NGPTOTG,PGPG(1))
+
 ENDIF
 
 !     ------------------------------------------------------------------

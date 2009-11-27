@@ -7,7 +7,9 @@ SUBROUTINE ACDRAGL (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - INPUT  1D .
  & PGETRL,PVRLAN,PVRLDI,PTS,PQS,&
  ! - OUTPUT 2D .
- & PSTRDU,PSTRDV)
+ & PSTRDU,PSTRDV,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACDRAGL * - SIMPLIFIED EFFECT OF OROGRAPHIC GRAVITY-WAVES.
 
@@ -103,7 +105,7 @@ SUBROUTINE ACDRAGL (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        99-10, suppression of USURIC - F. Bouyssel.
 !        99-12, form drag set to zero (if LSMOOTHB=.T.) :  - F. Bouyssel.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -118,8 +120,6 @@ USE YOMPHY   , ONLY : LCVPP    ,LNEIGE
 USE YOMPHY0  , ONLY : GWDBC    ,GWDCD    ,GWDSE    ,HOBST
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMSIMPHL, ONLY : LSMOOTHB
-
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -145,9 +145,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRDU(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRDV(KLON,0:KLEV) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB) :: ZNBVNO(KLON,0:KLEV),ZNFNO(KLON,0:KLEV),ZRAPP(KLON,0:KLEV)&
  & ,ZWGHT(KLON,0:KLEV)&
  & ,ZLSCPE(KLON,KLEV),ZQSAT(KLON,KLEV),ZLH(KLON,KLEV)&
@@ -171,13 +169,14 @@ REAL(KIND=JPRB) :: ZA, ZALP1, ZALP2, ZALPHA, ZAUSR, ZAUX, ZCIS,&
  & ZVSTAR, ZX  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
 
 #include "fcttrm.h"
 
-!-----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACDRAGL',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'ACDRAGL') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------
@@ -580,6 +579,5 @@ DO JLEV=KTDIA,KLEV
   ENDDO
 ENDDO
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRAGL',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDRAGL

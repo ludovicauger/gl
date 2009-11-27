@@ -1,0 +1,25 @@
+!     ######spl
+MODULE MODI_SLT_DEP 
+  !######################
+  !
+  INTERFACE
+     !
+     !#############################################################
+     SUBROUTINE SLT_DEP (PSVT, PFSVT,  PUSTAR,& 
+                    PRESA, PTA, PRHODREF)
+     !#############################################################
+       !
+       !
+       REAL, DIMENSION(:,:),   INTENT(IN)     :: PSVT       ! friction velocity
+       REAL, DIMENSION(:,:),   INTENT(INOUT)  :: PFSVT      ! flux
+       REAL, DIMENSION(:),     INTENT(IN)  :: PUSTAR       ! friction velocity
+       REAL, DIMENSION(:),     INTENT(IN)  :: PRESA        ! aerodynamical resistance
+       REAL, DIMENSION(:),     INTENT(IN)  :: PTA          ! theta
+       REAL, DIMENSION(:),     INTENT(IN)  :: PRHODREF     ! air density
+       !
+       !
+     END SUBROUTINE SLT_DEP
+     !
+  END INTERFACE
+  !
+END MODULE MODI_SLT_DEP

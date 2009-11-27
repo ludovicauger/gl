@@ -1,0 +1,33 @@
+!     ######spl
+      MODULE MODI_READ_NAM_PGD_ISBA
+!     ########################
+INTERFACE
+      SUBROUTINE READ_NAM_PGD_ISBA(HPROGRAM,KPATCH, KGROUND_LAYER, HISBA, HPHOTO, &
+                                   HCLAY, HCLAYFILETYPE, PUNIF_CLAY,              &
+                                   HSAND, HSANDFILETYPE, PUNIF_SAND,              &
+                                   HRUNOFFB, HRUNOFFBFILETYPE, PUNIF_RUNOFFB,     &
+                                   HWDRAIN,  HWDRAINFILETYPE , PUNIF_WDRAIN         )
+!                                   
+CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM      ! Type of program
+INTEGER,             INTENT(OUT)   :: KPATCH        ! number of patches
+INTEGER,             INTENT(OUT)   :: KGROUND_LAYER ! number of soil layers
+CHARACTER(LEN=3),    INTENT(OUT)   :: HISBA         ! ISBA option
+CHARACTER(LEN=3),    INTENT(OUT)   :: HPHOTO        ! photosynthesis option
+CHARACTER(LEN=28),   INTENT(OUT)   :: HSAND         ! file name for sand fraction
+CHARACTER(LEN=28),   INTENT(OUT)   :: HCLAY         ! file name for clay fraction
+CHARACTER(LEN=28),   INTENT(OUT)   :: HRUNOFFB      ! file name for runoffb parameter
+CHARACTER(LEN=28),   INTENT(OUT)   :: HWDRAIN       ! file name for wdrain parameter
+CHARACTER(LEN=6),    INTENT(OUT)   :: HSANDFILETYPE ! sand data file type
+CHARACTER(LEN=6),    INTENT(OUT)   :: HCLAYFILETYPE ! clay data file type
+CHARACTER(LEN=6),    INTENT(OUT)   :: HRUNOFFBFILETYPE ! subgrid runoff data file type
+CHARACTER(LEN=6),    INTENT(OUT)   :: HWDRAINFILETYPE  ! subgrid drainage data file type
+REAL,                INTENT(OUT)   :: PUNIF_SAND    ! uniform value of sand fraction
+REAL,                INTENT(OUT)   :: PUNIF_CLAY    ! uniform value of clay fraction
+REAL,                INTENT(OUT)   :: PUNIF_RUNOFFB ! uniform value of subgrid runoff coefficient
+REAL,                INTENT(OUT)   :: PUNIF_WDRAIN  ! uniform value of subgrid drainage coefficient
+!
+!
+!
+END SUBROUTINE READ_NAM_PGD_ISBA
+END INTERFACE
+END MODULE MODI_READ_NAM_PGD_ISBA

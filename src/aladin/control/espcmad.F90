@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMCT0   , ONLY : LNHDYN
+USE YOMCT0   , ONLY : LNHDYN   ,LSITRIC
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,&
  & SPGFL   ,SPSPD    ,SPSVD    ,SPNHX    ,SPSP  
 USE YOMMP    , ONLY : NSPEC2V  ,NSPEC2VF
@@ -131,7 +131,7 @@ ALLOCATE(ZSPNHXG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INHX))
 !    M can be written as a low order polynomial of mu=sin(latitude).
 LLESIDG=.FALSE.
                                                                                 
-IF (LLESIDG.OR.LIMPF) THEN
+IF (LLESIDG.OR.LIMPF.OR.LSITRIC) THEN
   LLONEM=.TRUE.
 ELSE
   LLONEM=.FALSE.

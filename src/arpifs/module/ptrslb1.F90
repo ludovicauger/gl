@@ -61,9 +61,6 @@ SAVE
 !     * MSLB1[X]9_SI: cf. MSLB1[X]9 ([X]=U,V,T,PD,VD,C) for cases where linear
 !                   terms must be separately interpolated (contain separate
 !                   linear terms).
-!     * MSLB1[X]F9: pointers (applicable only when NSPLTHOI /= 0) for
-!                   second part of the quantity to be interpolated at O
-!                   by high order interpolation. ([X]=U,V,T,GFL,VD,GFLSP)
 
 REAL(KIND=JPRB),ALLOCATABLE:: RPARSL1(:)
 
@@ -106,10 +103,4 @@ INTEGER(KIND=JPIM) :: MSLB1T9_SI
 INTEGER(KIND=JPIM) :: MSLB1PD9_SI
 INTEGER(KIND=JPIM) :: MSLB1VD9_SI
 INTEGER(KIND=JPIM) :: MSLB1C9_SI
-INTEGER(KIND=JPIM) :: MSLB1UF9
-INTEGER(KIND=JPIM) :: MSLB1VF9
-INTEGER(KIND=JPIM) :: MSLB1TF9
-INTEGER(KIND=JPIM) :: MSLB1GFLF9
-INTEGER(KIND=JPIM) :: MSLB1VDF9
-INTEGER(KIND=JPIM) :: MSLB1GFLSPF9
 END MODULE PTRSLB1

@@ -65,7 +65,6 @@ USE YOMGC    , ONLY : GM
 !        A. Trojakova : 30/05/2006 new argument for ELISLAP
 !               due to Bf for map factor addressing on multiproc
 !     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -83,6 +82,7 @@ INTEGER(KIND=JPIM) :: JFLD, JJ, JKGLO, JROF
 
 LOGICAL :: LLHMT
 
+CHARACTER (LEN = 7) ::  CLLOCK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -105,6 +105,7 @@ WRITE (NULOUT,*) ' #######  SUBROUTINE CASMSWI  ####### '
 ZEPW = 1.E-3_JPRB
 ZOCE(:)=1.0_JPRB
 LLHMT=.TRUE.
+CLLOCK='ACSOLW '
 IST=1
 DO JKGLO=1,NGPTOT,NPROMA
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
@@ -137,7 +138,7 @@ DO JKGLO=1,NGPTOT,NPROMA
    & SD_VV(IST:IEND,YSD_VV%YD2%MP,IBLK),SD_VF(IST:IEND,YSD_VF%YLSM%MP,IBLK),&
    & SD_VV(IST:IEND,YSD_VV%YIVEG%MP,IBLK),SD_VV(IST:IEND,YSD_VV%YSAB%MP,IBLK),&
    & LLHMT,ZWFC(IIST:IIEND),ZWPMX(IIST:IIEND),&
-   & ZWSAT(IIST:IIEND),ZWSMX(IIST:IIEND),ZWWILT(IIST:IIEND))  
+   & ZWSAT(IIST:IIEND),ZWSMX(IIST:IIEND),ZWWILT(IIST:IIEND),CLLOCK)  
   ZWFC(IIST:IIEND)=ZWFC(IIST:IIEND)*GCONV*SD_VV(IST:IEND,YSD_VV%YD2%MP,IBLK)
   ZWWILT(IIST:IIEND)=ZWWILT(IIST:IIEND)*GCONV*SD_VV(IST:IEND,YSD_VV%YD2%MP,IBLK)
 ENDDO

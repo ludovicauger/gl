@@ -10,7 +10,9 @@ SUBROUTINE ACPTKE ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - INPUT/OUTPUT 2D
  & PKUROV,PKTROV,PXPTKEROV,&
  ! - OUTPUT 2D .
- & PTENDPTKE)
+ & PTENDPTKE, &
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 
 !**** *ACPTKE * - Specific p-TKE computation.
@@ -93,7 +95,7 @@ SUBROUTINE ACPTKE ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !      F. Vana  01-Sep-2008: all pTKE specific stuff collected here.
 !      F. Vana  21-Jan-2009: bug fix of PGZ0 + new stabilization of solver
-!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -139,6 +141,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXPTKEROV(KLON,0:KLEV)
 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDPTKE(KLON,KLEV)
 
+CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JLON
@@ -157,7 +161,15 @@ REAL(KIND=JPRB) :: ZIPOI(KLON,KLEV), ZSUB1(KLON,KLEV), ZN1(KLON,KLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
+#include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACPTKE',0,ZHOOK_HANDLE)
+IF(CDLOCK /= 'ACPTKE') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+
 !     ------------------------------------------------------------------
 
 ! * Initialization of constants
@@ -194,6 +206,7 @@ ENDIF
 !*
 !     -----------------------------------------------------------------
 !     COMPUTATION OF PTKE RELATED VALUES
+!     
 
 !cdir unroll=8
 DO JLEV=KTDIA,KLEV-1

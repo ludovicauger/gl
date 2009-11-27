@@ -1,6 +1,6 @@
 SUBROUTINE ELARCHE(KPROMA,KSTART,KPROF ,KFLEV ,&
  & PGEMU ,PGSQM2,PGECLO,PGESLO,&
- & PIX   ,PJY   ,PQX   ,PQY   ,&
+ & PIX   ,PJY   ,PO    ,PQ    ,&
  & POMVRL,POMVRM )  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -35,7 +35,7 @@ USE YOMJFH   , ONLY : N_VMASS
 
 !     *CALL* *ELARCHE(KPROMA,KSTART,KPROF ,KFLEV ,
 !                     PGEMU ,PGSQM2,PGECLO,PGESLO,
-!                     PIX   ,PJY   ,PQX   ,PQY   ,
+!                     PIX   ,PJY   ,PO    ,PQ    ,
 !                     POMVRL,POMVRM )
 
 !     Explicit arguments:
@@ -66,13 +66,13 @@ USE YOMJFH   , ONLY : N_VMASS
 !                   - output: y-component of the 2 omega x R
 
 !     OUTPUT:
-!       PQX         - first element of the wind displacement matrix (p,q)
-!       PQY         - second element of the wind displacement matrix (p,q)
+!       PO          - first element of the wind displacement matrix
+!       PQ          - second element of the wind displacement matrix
 
 !             W A R N I N G:
 !             ==============
 
-!       The output wind rotation matrix (PQX,PQY) contains in fact product
+!       The output wind rotation matrix (PO,PQ) contains in fact product
 !       of two matrices: A * B, A being the "true" (p,q) rotation
 !       matrix as described in the documentation, B being the
 !       rotation matrix which provides (ug, vg) wind vector (g denotes
@@ -117,7 +117,6 @@ USE YOMJFH   , ONLY : N_VMASS
 !    J-D Gril : 2009-Mar-23 adding Mercator Rotated Tilted Case
 !                          (From P. Benard formulae)
 !    F. Vana   28-Apr-2009 small fix in Lambert/Stereo case
-!    K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !     -----------------------------------------------------------------
 
 IMPLICIT NONE
@@ -132,8 +131,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIX(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PJY(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRM(KPROMA,KFLEV) 
 
@@ -234,8 +233,8 @@ IF (LMAP) THEN
         ZPP     = (ZCOSCO+(1.0_JPRB+ZSINSI)   *ZCODLAM)/(1.0_JPRB+ZCOPHI)
         ZQQ     = ((PGEMU(JROF)+ZSINLAT)*ZSIDLAM)/(1.0_JPRB+ZCOPHI)
 
-        PQX(JROF,JLEV) = ZPP * ZNORDY + ZQQ * ZNORDX
-        PQY(JROF,JLEV) =-ZPP * ZNORDX + ZQQ * ZNORDY
+        PO(JROF,JLEV) = ZPP * ZNORDY + ZQQ * ZNORDX
+        PQ(JROF,JLEV) =-ZPP * ZNORDX + ZQQ * ZNORDY
 
 !       * calculation of the 2 omega x R vector
 
@@ -351,8 +350,8 @@ IF (LMAP) THEN
         ZPP     = (ZCOSCO+(1.0_JPRB+ZSINSI) * ZCODLAM)/(1.0_JPRB+ZCOPHI)
         ZQQ     = ((PGEMU(JROF)+ZSINLAT)*ZSIDLAM)/(1.0_JPRB+ZCOPHI)
 
-        PQX(JROF,JLEV) = ZPP * ZNORDY + ZQQ * ZNORDX
-        PQY(JROF,JLEV) =-ZPP * ZNORDX + ZQQ * ZNORDY
+        PO(JROF,JLEV) = ZPP * ZNORDY + ZQQ * ZNORDX
+        PQ(JROF,JLEV) =-ZPP * ZNORDX + ZQQ * ZNORDY
 
 !       * calculation of the 2 omega x R vector
 
@@ -407,8 +406,8 @@ IF (LMAP) THEN
         ZPP     = (ZCOSCO+(1.0_JPRB+ZSINSI) * ZCODLAM)/(1.0_JPRB+ZCOPHI)
         ZQQ     = ((PGEMU(JROF)+ZSINLAT)*ZSIDLAM)/(1.0_JPRB+ZCOPHI)
 
-        PQX(JROF,JLEV) = ZPP
-        PQY(JROF,JLEV) = ZQQ
+        PO(JROF,JLEV) = ZPP
+        PQ(JROF,JLEV) = ZQQ
 
 !       * calculation of the 2 omega x R vector
 
@@ -431,8 +430,8 @@ ELSE
   DO JLEV = 1, KFLEV
     DO JROF = KSTART, KPROF
 
-      PQX(JROF,JLEV) = 1.0_JPRB
-      PQY(JROF,JLEV) = 0.0_JPRB
+      PO(JROF,JLEV) = 1.0_JPRB
+      PQ(JROF,JLEV) = 0.0_JPRB
 
     ENDDO
 

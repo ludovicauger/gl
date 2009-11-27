@@ -1,0 +1,47 @@
+!     ######spl
+MODULE MODI_EMIS_FROM_VEG
+!#######################
+!
+INTERFACE EMIS_FROM_VEG
+!
+    FUNCTION EMIS_FROM_VEG_0D(PVEG,PVEGTYPE) RESULT(PEMIS)
+!
+REAL,                 INTENT(IN) :: PVEG         ! vegetatino fraction
+REAL,   DIMENSION(:), INTENT(IN) :: PVEGTYPE     ! type of vegetation
+!
+REAL                             :: PEMIS        ! emissivity
+!
+END FUNCTION EMIS_FROM_VEG_0D
+!
+!
+    FUNCTION EMIS_FROM_VEG_1D(PVEG,PVEGTYPE) RESULT(PEMIS)
+!
+REAL,   DIMENSION(:),   INTENT(IN) :: PVEG         ! vegetation fraction
+REAL,   DIMENSION(:,:), INTENT(IN) :: PVEGTYPE     ! type of vegetation
+!
+REAL,   DIMENSION(SIZE(PVEG))      :: PEMIS        ! emissivity
+!
+END FUNCTION EMIS_FROM_VEG_1D
+!
+!
+    FUNCTION EMIS_FROM_VEG_2D(PVEG,PVEGTYPE) RESULT(PEMIS)
+!
+REAL,   DIMENSION(:,:),   INTENT(IN) :: PVEG         ! vegetation fraction
+REAL,   DIMENSION(:,:,:), INTENT(IN) :: PVEGTYPE     ! type of vegetation
+!
+REAL,   DIMENSION(SIZE(PVEG,1),SIZE(PVEG,2)) :: PEMIS! emissivity
+!
+END FUNCTION EMIS_FROM_VEG_2D
+!
+   FUNCTION EMIS_FROM_VEG_PATCH(PVEG,PVEGTYPE) RESULT(PEMIS)
+!
+REAL, DIMENSION(:), INTENT (IN)     :: PVEG
+REAL, DIMENSION(:), INTENT (IN)     :: PVEGTYPE  
+!
+REAL, DIMENSION(SIZE(PVEG))         :: PEMIS
+
+END FUNCTION EMIS_FROM_VEG_PATCH
+!
+END INTERFACE
+!
+END MODULE MODI_EMIS_FROM_VEG

@@ -1,0 +1,13 @@
+!     ######spl
+      MODULE MODI_PGD_INLAND_WATER
+!     #######################
+INTERFACE
+      SUBROUTINE PGD_INLAND_WATER(HPROGRAM)
+!
+!
+CHARACTER(LEN=6),                INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+!
+END SUBROUTINE PGD_INLAND_WATER
+!
+END INTERFACE
+END MODULE MODI_PGD_INLAND_WATER

@@ -4,7 +4,7 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
  & KWISA,KXLAG,KROT,LDPLANE,&
  & KDIM,KFLDSLB1,PSLBUF1,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
- & PLOCEN,PMUCEN,PLSDEPI,PLATI,&
+ & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
@@ -91,6 +91,9 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !                    pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
+!          PIPI0   - coefficients for the bicubic interpolations.
+!          PIPI1   -      "
+!          PIPI2   -      "
 !          PCOLON  - cosine of the grid-point longitude on the
 !                    computational sphere.
 !          PSILON  - sine of the grid-point longitude on the
@@ -210,7 +213,6 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !        Modified 28-Aug-2007 by F. Vana: update of arguments for LASCAW
 !   30-Jun-2008 J. Masek     Updated arguments of LASCAW.
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
-!   K. Yessad (Aug 2009): use RIPI, RSLD
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -219,7 +221,6 @@ USE PTRSLB1, ONLY: MSLB1UR0, MSLB1VR0, MSLB1U0, MSLB1V0, MSLB1SP0,  &
  & MSLB1U9, MSLB1V9, MSLB1SP9, RPARSL1  
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMSLREP, ONLY : LSLADREP, LVECADIN
-USE YOMLEG   , ONLY : RIPI
 
 !     ------------------------------------------------------------------
 
@@ -253,6 +254,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI0(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI1(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI2(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
@@ -340,7 +344,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! unused arguments in call to LASCAW/ELASCAW
 ! a) input - array dimensions omitted
 INTEGER(KIND=JPIM) :: IUN_VAUTF(1)
-REAL(KIND=JPRB) :: ZUN_SLD(1,3)
+REAL(KIND=JPRB) :: ZUN_SLD1(1)
+REAL(KIND=JPRB) :: ZUN_SLD2(1)
+REAL(KIND=JPRB) :: ZUN_SLD3(1)
 REAL(KIND=JPRB) :: ZUN_SLDW(1)
 REAL(KIND=JPRB) :: ZUN_LEV(1)
 REAL(KIND=JPRB) :: ZUN_LEV5(1)
@@ -454,7 +460,7 @@ ELSE
    & KFLDN,KSTABUF,IWIS,IHOR,0,&
    & LLSLHD,LLSLHDQUAD,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
-   & RIPI(KGLN:KGLX,1:3),ZUN_SLD,ZUN_SLDW,&
+   & PIPI0,PIPI1,PIPI2,ZUN_SLD1,ZUN_SLD2,ZUN_SLD3,ZUN_SLDW,&
    & PLON5,PLAT5,ZUN_LEV,&
    & ZUN_VETAF,ZUN_VETAH,IUN_VAUTF,&
    & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,ZUN_KAPPA,&
@@ -628,7 +634,7 @@ ELSE
    & KFLDN,IWIS,IHOR,&
    & LLSLHD,LLSLHDQUAD,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
-   & RIPI(KGLN:KGLX,1:3),ZUN_SLD,ZUN_SLDW,&
+   & PIPI0,PIPI1,PIPI2,ZUN_SLD1,ZUN_SLD2,ZUN_SLD3,ZUN_SLDW,&
    & PLON,PLAT,ZLEV,ZUN_KAPPA,PLON5,PLAT5,&
    & ZUN_LEV5,ZUN_KAPPA5,ZUN_VETAF,&
    & IUN_VAUTF,ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,&

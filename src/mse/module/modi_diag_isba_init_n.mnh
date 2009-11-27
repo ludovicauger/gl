@@ -1,0 +1,14 @@
+!     ######spl
+      MODULE MODI_DIAG_ISBA_INIT_n
+!     #######################
+INTERFACE
+!
+      SUBROUTINE DIAG_ISBA_INIT_n(HPROGRAM,KLU,KSW)
+
+INTEGER, INTENT(IN)              :: KLU       ! size of arrays
+INTEGER, INTENT(IN)              :: KSW       ! spectral bands
+CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf
+END SUBROUTINE DIAG_ISBA_INIT_n
+!
+END INTERFACE
+END MODULE MODI_DIAG_ISBA_INIT_n

@@ -5,7 +5,9 @@ SUBROUTINE APLMINI ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & PAPRS,PAPRSF,PCP,PQIMP,PQLMP,PR,PTMP,&
  & PIPOI,PLHS,PLHV,PNEBM,PPOID,PTCORR,&
  ! - OUTPUT 2D .
- & PMELNET)
+ & PMELNET,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *APLMINI * - MINI MICROPHYSIC: CALCUL DU GEL/FONTE
 
@@ -93,15 +95,15 @@ SUBROUTINE APLMINI ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     Modifications.
 !     --------------
 !        08-10, Passing q vapour as argument to ACEVMEL - B. Catry
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMPHY   , ONLY : NPHYREP
 USE YOMCST   , ONLY : RTT
-
-!-----------------------------------------------------------------------
+USE YOMPHY0  , ONLY : FSPRAIN  ,TFVR     ,TFVS
 
 IMPLICIT NONE
 
@@ -124,8 +126,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEBM(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPOID(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTCORR(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMELNET(KLON,KLEV) 
-
-!-----------------------------------------------------------------------
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 REAL(KIND=JPRB) :: ZFPLSL(KLON,0:KLEV), ZFPLSN(KLON,0:KLEV)
 
@@ -153,14 +154,14 @@ LOGICAL :: LLSIMP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
-
 #include "acacon.intfb.h"
 #include "acevmel.intfb.h"
+#include "abor1.intfb.h"
 
-!-----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('APLMINI',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'APLMINI') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------
@@ -297,7 +298,8 @@ DO JLEV=KTDIA,KLEV
 !   INPUT/OUTPUT
     &           ZQIST,ZQLST,ZQNST,ZQRST,ZTST,&
 !   OUTPUT
-    &           ZACONI,ZACONL,ZACORL)
+    &           ZACONI,ZACONL,ZACORL,&
+    &           'ACACON')
 
 !     SEDIMENTATION STATISTIQUE.
 !     STATISTICAL SEDIMENTATION.
@@ -357,7 +359,8 @@ DO JLEV=KTDIA,KLEV
     &            ZDQ,ZHPLSL,ZHPLSN,ZIPB,ZIPH,ZIPOI,ZLPLSL,ZLPLSN,ZPOID,&
     &            ZQNST,ZQRST,ZQVST,ZSTAL3,ZSTAN3,ZTST,ZZPRSF,ZLSCP,ZZRHO,&
 !   OUTPUT
-    &            ZEVAN,ZEVAR,ZFONT,ZTEST)
+    &            ZEVAN,ZEVAR,ZFONT,ZTEST,&
+    &            'ACEVMEL')
 
   DO JLON=KIDIA,KFDIA
     ZOPRSL=MAX(0.0_JPRB,ZLPLSL(JLON)+ZPOID(JLON)*ZFONT(JLON))/&
@@ -422,7 +425,6 @@ DO JLEV=KTDIA,KLEV
 
 ENDDO
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APLMINI',1,ZHOOK_HANDLE)
 END SUBROUTINE APLMINI 
 

@@ -1,5 +1,4 @@
 SUBROUTINE SUECPHYPO
-
 !**** *SUECPHYPO*   - Set up PHYS_GRID, PHYS_SL and DYN_GRID, DYN_SL
 
 !     PURPOSE.
@@ -21,7 +20,7 @@ SUBROUTINE SUECPHYPO
 
 !     EXTERNALS.
 !     ----------
-!        RDCSET
+!        PHCSET
 
 !     REFERENCE.
 !     ----------
@@ -34,8 +33,7 @@ SUBROUTINE SUECPHYPO
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 22-Nov-2005
-!        K.Yessad (Jun 2009): unify RDCSET+PHCSET -> RDCSET
-! -------------------------------------------------------------------------
+
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -61,8 +59,6 @@ USE YOMTAG   , ONLY : MTAGRAD
 USE YOM_PHYS_GRID , ONLY : DYN_SL,PHYS_SL,PHYS_GRID,DYN_GRID,YPHYPOI,YDYNPOI
 USE MPL_MODULE   , ONLY : MPL_BROADCAST, MPL_SEND, MPL_RECV
 USE YOMCOAPHY   , ONLY : NPHYINT,CPTABLEFIL,CPTABLEDIR,NPHYRES
-
-! -------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -109,8 +105,6 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZLATX(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZLONX(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE,ZLAT
 
-! -------------------------------------------------------------------------
-
 INTERFACE
 #include "setup_trans.h"
 #include "trans_inq.h"
@@ -118,15 +112,13 @@ END INTERFACE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "rdcset.intfb.h"
-
-! -------------------------------------------------------------------------
+#include "phcset.intfb.h"
 #include "namrgri.h"
 #include "naecoaphy.h"
 
 !      ----------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUECPHYPO',0,ZHOOK_HANDLE)
-! -------------------------------------------------------------------------
 
 LLDEBUG=.FALSE.
 IPHYRES=0
@@ -145,7 +137,7 @@ ENDIF
 
 
 ! set the default physics grid resolution for the current model resolution
-
+! 
 IF( NPHYINT == 1 ) THEN
   IF( NSMAX == 63 )THEN               
     IF(LLINEAR_GRID) THEN
@@ -761,7 +753,7 @@ ALLOCATE(IPISENDPTR(NPROC+1))
 ALLOCATE(IPIRECVPTR(NPROC+1))
 ALLOCATE(IPICOMM(NPROC))
 ALLOCATE(IPIMAP(4,NDGLG))
-CALL RDCSET('PI',DYN_SL%NSLWIDEN,DYN_SL%NSLWIDES,&
+CALL PHCSET('PI',DYN_SL%NSLWIDEN,DYN_SL%NSLWIDES,&
        &         DYN_SL%NSLWIDEW,DYN_SL%NSLWIDEE,&
        & IRIRPTSUR,IRISPTSUR,&
        & NDGLG,NDLON,NDGSAG,NDGENG,IDUM,IDUM,NDGSAL,NDGENL,&
@@ -810,7 +802,7 @@ ALLOCATE(IPOSENDPTR(NPROC+1))
 ALLOCATE(IPORECVPTR(NPROC+1))
 ALLOCATE(IPOCOMM(NPROC))
 ALLOCATE(IPOMAP(4,PHYS_GRID%NDGLG))
-CALL RDCSET('PO',PHYS_SL%NSLWIDEN,PHYS_SL%NSLWIDES,&
+CALL PHCSET('PO',PHYS_SL%NSLWIDEN,PHYS_SL%NSLWIDES,&
        &               PHYS_SL%NSLWIDEW,PHYS_SL%NSLWIDEE,&
        & IRIRPTSUR,IRISPTSUR,&
        & PHYS_GRID%NDGLG,PHYS_GRID%NDLON,PHYS_GRID%NDGSAG,&

@@ -49,10 +49,8 @@
 !     N. Bormann  300307 : Combined thinning for (SSMI, AMSRE, SSMIS, TMI) and
 !                          (AMSUB, MHS)
 !     A Collard   130207   Add IASI.  Andrew Collard
-!     E. Wattrelot ???     Add relative humidity retrievals from radar reflectivities 
 !     A.Dethof    141008 : Add varno as criterion for reo3 thinning
 !     C Payan     111208   Add IDPTU=173 case (EARS MODIS SATAM)
-!     C Payan     010909   IDPTU list managed now by NSATAM_THINPRODLST
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,14 +80,10 @@ USE YOMOBS   , ONLY : LMFSCREEN,&
  & LSATEMTHIN_NO_SQ, LREO3THIN_NO_SQ , LGPSROTHIN_NO_SQ
 USE yom_reo3_thin, ONLY : O3THIN_INFO,N_REO3_THIN_INFO
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KTSLOT
-
-!     ------------------------------------------------------------------
-
+!     DUMMY SCALARS
+INTEGER(KIND=JPIM)               :: KTSLOT ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM),PARAMETER :: JLMXSENSOR_PER_GROUP=5, IMAXCODETYPE=2
 INTEGER(KIND=JPIM) :: ISENSOR_LIST(JLMXSENSOR_PER_GROUP,MXSENSOR+1)
 INTEGER(KIND=JPIM) :: ICODETYPE_LIST(IMAXCODETYPE),ICODETYPE
@@ -160,8 +154,6 @@ LOGICAL :: LL_RADAR_THINNING
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
@@ -174,16 +166,14 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "pre_thinn_radar.intfb.h"
 #include "new_thinn_radar.intfb.h"
-#include "pre_thinn_rad_reflec.intfb.h"
-#include "new_thinn_rad_reflec.intfb.h"
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('NEW_THINN',0,ZHOOK_HANDLE)
+!*
 !     ------------------------------------------------------------------
 
 !        1.       INITIALIZE
 !                 ----------
 
+IF (LHOOK) CALL DR_HOOK('NEW_THINN',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'(''     NEW_THINN; NEW STYLE THINNING OF OBSERVATIONS '')')
 
 LL_NEW_SATOB_THINNING = LSATOBTHIN_NO_SQ
@@ -837,7 +827,7 @@ ENDDO THREE_SSMI_THINNING_BOXES
 6 CONTINUE
 IF(LL_SATOB_SATOB_THINNING) THEN
   WRITE(NULOUT,'(''     THINN_4; THINNING OF SATOB (NSTBCD, NSTB86 AND'',&
-   &'' NSTB87(where NSATAM_THINPRODLST(:)==.FALSE.) DATA'')')
+   &'' NSTB87(IDPTU/=254  AND IDPTU/=34 AND IDPTU/=160 AND IDPTU/=173) DATA'')')
   CALL FLUSH(NULOUT)
 ELSE
   GO TO 7
@@ -963,7 +953,7 @@ ENDDO TWO_SATOB_THINNING_BOXES
 7 CONTINUE
 IF(LL_SATAM_SATOB_THINNING) THEN
   WRITE(NULOUT,'(''     THINN_5; THINNING OF SATOB (SATAM)'',&
-   &'' (NSTB87 and where NSATAM_THINPRODLST(:)==.TRUE.) DATA '')')
+   &'' (NSTB87 and (IDPTU = 254 OR IDPTU = 34 OR IDPTU = 160 OR IDPTU = 173) ) DATA '')')
   CALL FLUSH(NULOUT)
 ELSE
   GO TO 8
@@ -1626,15 +1616,15 @@ ENDDO TWO_GPSRO_THINNING_BOXES
 !                 -----------------------------
 
 12 CONTINUE
-IF(.NOT.LMFSCREEN) GO TO 14
+IF(.NOT.LMFSCREEN) GO TO 13
 IF(LL_RADAR_THINNING) THEN
   WRITE(NULOUT,'(''     THINN_10; THINNING RADAR DATA '')')
   CALL FLUSH(NULOUT)
 ELSE
-  GO TO 14
+  GO TO 13
 ENDIF
 
-!          12.0       LOOP OVER 2 THINNING BOXES FOR DOPPLER WIND FIRST:
+!          12.0       LOOP OVER 2 THINNING BOXES:
 
 TWO_RADAR_THINNING_BOXES: DO JBOX = 1 , 2
   IBOX  = JBOX
@@ -1703,84 +1693,9 @@ TWO_RADAR_THINNING_BOXES: DO JBOX = 1 , 2
   CALL FLUSH(NULOUT)
 
 ENDDO TWO_RADAR_THINNING_BOXES
-
-!          13.0       LOOP OVER 2 THINNING BOXES FOR RELATIVE HUMIDITY RETRIEVAL:
-! thinning for radar reflectivities, loop over the 2 boxes not in the same time than 
-! thinning for doppler winds (because of new MDB_THINNINGKEY and new MDB_THINNINGTIMEKEY etc.)
-
-TWO_RADREFLEC_THINNING_BOXES: DO JBOX = 1 , 2
-  IBOX  = JBOX
-  IF(IBOX == 1) THEN
-    ZBOX = RMIND_RADAR
-  ELSE
-    ZBOX = RFIND_RADAR
-  ENDIF
-  WRITE(NULOUT,'(''     ----------------------- START RADREFLEC THINNING BOX:'',I3,1X,F10.2)') IBOX,ZBOX
-
-!          13.1       THINN DATA GLOBALY
-
-  ILEN = 0
-
-!          13.1.1     GET DATA
-
-  CALL GETDB('PRE_THINN',11,ILEN,INFO,0,ZINFO,0,&
-   & -1, KTSLOT, -1, NRADAR, -1, -1)
-  WRITE(NULOUT,'(''     PRE_THINN_11; (GETDB) RADAR REPORTS FOUND: '',I10)') ILEN
-  CALL FLUSH(NULOUT)
-  IF(ILEN == 0) GO TO 2130
-
-!          13.1.2     PREPARE
-
-  IF(ZBOX > 0.0_JPRB) THEN
-    CALL PRE_THINN_RAD_REFLEC(ILEN,IBOX,ZBOX,NRADAR)
-  ENDIF
-
-!          13.1.3     PUT THE DB AWAY
-
-  CALL PUTDB('PRE_THINN',11,ILEN,INFO,0,ZINFO,0)
-  WRITE(NULOUT,'(''     PRE_THINN_11; (PUTDB) RADAR REPORTS: '',I10)') ILEN
-  CALL FLUSH(NULOUT)
-
-  2130 CONTINUE
-
-!          13.2       THINN DATA GLOBALY
-
-  ILEN = 0
-
-!          13.2.1     GET DATA
-
-  CALL GETDB('NEW_THINN',11,ILEN,INFO,0,ZINFO,0,&
-   & -1, KTSLOT, -1, NRADAR, -1, -1)
-  WRITE(NULOUT,'(''     NEW_THINN_11; (GETDB) RADAR REPORTS FOUND: '',I10)') ILEN
-  CALL FLUSH(NULOUT)
-  IF(ILEN == 0) GO TO 2135
-
-!          13.2.2     PREPARE
-
-  IF(ZBOX > 0.0_JPRB) THEN
-    CALL NEW_THINN_RAD_REFLEC(ILEN,IBOX,ZBOX,NRADAR)
-  ENDIF
-
-!          13.2.3     PUT THE DB AWAY
-
-  CALL PUTDB('NEW_THINN',11,ILEN,INFO,0,ZINFO,0)
-  WRITE(NULOUT,'(''     NEW_THINN_11; (PUTDB) RADAR REPORTS: '',I10)') ILEN
-  CALL FLUSH(NULOUT)
-
-  2135 CONTINUE
-
-!          13.3       CLOSE TWO BOX LOOP
-
-  WRITE(NULOUT,'(''     ----------------------- END RADREFLEC THINNING BOX LOOP:'',I3,1X,F10.2)') IBOX,ZBOX
-  CALL FLUSH(NULOUT)
-
-ENDDO TWO_RADREFLEC_THINNING_BOXES
-
 !------------------------------------------------------------------------------------------------
 
 !                 ------
-14 CONTINUE
-
-!     ------------------------------------------------------------------
+13 CONTINUE
 IF (LHOOK) CALL DR_HOOK('NEW_THINN',1,ZHOOK_HANDLE)
 END SUBROUTINE NEW_THINN

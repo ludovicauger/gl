@@ -46,7 +46,6 @@ SUBROUTINE WRCOE
 !                   99-12-28 R. El Khatib (remove poles rows)
 !                   00-07-14 T. Stockdale (bugfix for calls to message passing)
 !                   00-08-18 T. Stockdale (bugfix for previous bugfix)
-!                   09-10-13 K. Yessad (use DIWRGRID)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
@@ -64,8 +63,6 @@ USE YOMGEM   , ONLY :    NGPTOTG  ,NGPTOTMX ,NGPTOT
 USE YOMCT0   , ONLY : NFRCO
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMP    , ONLY : MYPROC
-
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -89,20 +86,18 @@ INTEGER(KIND=JPIM) :: IA, IRET, ISND, ISST1,&
 LOGICAL :: LLDONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
-
 #include "abor1.intfb.h"
-#include "diwrgrid.intfb.h"
+#include "orcvgpf.intfb.h"
+#include "osndgpf.intfb.h"
 #include "sugco0.intfb.h"
 
-!-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('WRCOE',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+!     -------------------------------------------------------------
 
 !*       1.    PREPARATIONS.
 !              --------------
 !   WRCOE is called from end of CNT4, so different timekeeping
 
+IF (LHOOK) CALL DR_HOOK('WRCOE',0,ZHOOK_HANDLE)
 ISTEP=NSTEP
 IF(ISTEP <= 0) THEN
   WRITE(NULOUT,*) 'ERROR: WRCOE CALLED AT WRONG TIMESTEP'
@@ -118,51 +113,37 @@ ISND=1
 DO J=1,NGPTOT
   ZWORK(J)=FCHAS(J,1)
 ENDDO
-IF( MYPROC /= ISND )THEN
-  CALL DIWRGRID(ISND,1,0,NGPTOT,ZWORK)
-ELSE
-  ZFCHAS(1:NGPTOT)=ZWORK(1:NGPTOT)
-  CALL DIWRGRID(ISND,1,1,NGPTOTG,ZFCHAS)
+CALL OSNDGPF(FCHAS(1,1),ISND)
+IF( MYPROC == ISND )THEN
+  CALL ORCVGPF(ZFCHAS,ZWORK)
 ENDIF
-
 DO J=1,NGPTOT
   ZWORK(J)=FRSOS(J,1)
 ENDDO
-IF( MYPROC /= ISND )THEN
-  CALL DIWRGRID(ISND,1,0,NGPTOT,ZWORK)
-ELSE
-  ZFRSOS(1:NGPTOT)=ZWORK(1:NGPTOT)
-  CALL DIWRGRID(ISND,1,1,NGPTOTG,ZFRSOS)
+CALL OSNDGPF(FRSOS(1,1),ISND)
+IF( MYPROC == ISND )THEN
+  CALL ORCVGPF(ZFRSOS,ZWORK)
 ENDIF
-
 DO J=1,NGPTOT
   ZWORK(J)=STRSU(J)
 ENDDO
-IF( MYPROC /= ISND )THEN
-  CALL DIWRGRID(ISND,1,0,NGPTOT,ZWORK)
-ELSE
-  ZSTRSU(1:NGPTOT)=ZWORK(1:NGPTOT)
-  CALL DIWRGRID(ISND,1,1,NGPTOTG,ZSTRSU)
+CALL OSNDGPF(STRSU,ISND)
+IF( MYPROC == ISND )THEN
+  CALL ORCVGPF(ZSTRSU,ZWORK)
 ENDIF
-
 DO J=1,NGPTOT
   ZWORK(J)=STRSV(J)
 ENDDO
-IF( MYPROC /= ISND )THEN
-  CALL DIWRGRID(ISND,1,0,NGPTOT,ZWORK)
-ELSE
-  ZSTRSV(1:NGPTOT)=ZWORK(1:NGPTOT)
-  CALL DIWRGRID(ISND,1,1,NGPTOTG,ZSTRSV)
+CALL OSNDGPF(STRSV,ISND)
+IF( MYPROC == ISND )THEN
+  CALL ORCVGPF(ZSTRSV,ZWORK)
 ENDIF
-
 DO J=1,NGPTOT
   ZWORK(J)=FHUMS(J,1)
 ENDDO
-IF( MYPROC /= ISND )THEN
-  CALL DIWRGRID(ISND,1,0,NGPTOT,ZWORK)
-ELSE
-  ZFHUMS(1:NGPTOT)=ZWORK(1:NGPTOT)
-  CALL DIWRGRID(ISND,1,1,NGPTOTG,ZFHUMS)
+CALL OSNDGPF(FHUMS(1,1),ISND)
+IF( MYPROC == ISND )THEN
+  CALL ORCVGPF(ZFHUMS,ZWORK)
 ENDIF
 
 IF( MYPROC == ISND )THEN

@@ -1,0 +1,58 @@
+!     ######spl
+    MODULE MODI_Z0EFF 
+!####################
+!
+!
+!
+INTERFACE
+!
+!
+    SUBROUTINE Z0EFF(HROUGH, PALFA, PZREF, PUREF, PZ0, PZ0REL, PPSN,          &
+                    PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM, PFF, PZ0_FLOOD,      &
+                    PAOSIP,PAOSIM,PAOSJP,PAOSJM,PHO2IP,PHO2IM,PHO2JP,PHO2JM,  &
+                    PZ0_O_Z0H, PZ0_WITH_SNOW, PZ0H_WITH_SNOW, PZ0EFF          )
+!
+!
+!*      0.1    declarations of arguments 
+!
+!
+CHARACTER(LEN=*),   INTENT(IN)  :: HROUGH         ! type of roughness length
+REAL, DIMENSION(:), INTENT(IN)  :: PALFA          ! wind direction from J axis (clockwise)
+REAL, DIMENSION(:), INTENT(IN)  :: PZREF          ! reference height for T, q
+REAL, DIMENSION(:), INTENT(IN)  :: PUREF          ! reference height for wind
+REAL, DIMENSION(:), INTENT(IN)  :: PZ0            ! vegetation roughness length
+REAL, DIMENSION(:), INTENT(IN)  :: PZ0REL         ! 1d orographic roughness length
+REAL, DIMENSION(:), INTENT(IN)  :: PPSN           ! fraction of snow
+REAL, DIMENSION(:), INTENT(IN)  :: PZ0EFFIP       ! z0eff for increasing x
+REAL, DIMENSION(:), INTENT(IN)  :: PZ0EFFIM       ! z0eff for decreasing x
+REAL, DIMENSION(:), INTENT(IN)  :: PZ0EFFJP       ! z0eff for increasing y
+REAL, DIMENSION(:), INTENT(IN)  :: PZ0EFFJM       ! z0eff for decreasing y
+REAL, DIMENSION(:), INTENT(IN)  :: PAOSIP         ! A/S for increasing x
+REAL, DIMENSION(:), INTENT(IN)  :: PAOSIM         ! A/S for decreasing x
+REAL, DIMENSION(:), INTENT(IN)  :: PAOSJP         ! A/S for increasing y
+REAL, DIMENSION(:), INTENT(IN)  :: PAOSJM         ! A/S for decreasing y
+REAL, DIMENSION(:), INTENT(IN)  :: PHO2IP         ! h/2 for increasing x
+REAL, DIMENSION(:), INTENT(IN)  :: PHO2IM         ! h/2 for decreasing x
+REAL, DIMENSION(:), INTENT(IN)  :: PHO2JP         ! h/2 for increasing y
+REAL, DIMENSION(:), INTENT(IN)  :: PHO2JM         ! h/2 for decreasing y
+REAL, DIMENSION(:), INTENT(IN)  :: PZ0_O_Z0H      ! ratio between heat and momentum z0
+!
+REAL, DIMENSION(:), INTENT(IN)  :: PFF            ! fraction of flood
+REAL, DIMENSION(:), INTENT(IN)  :: PZ0_FLOOD      ! floodplains roughness length
+!
+REAL, DIMENSION(:), INTENT(OUT) :: PZ0_WITH_SNOW  ! vegetation z0 modified by snow and flood
+REAL, DIMENSION(:), INTENT(OUT) :: PZ0H_WITH_SNOW ! vegetation z0h modified by snow and flood
+REAL, DIMENSION(:), INTENT(OUT) :: PZ0EFF         ! effective z0
+!
+!
+!
+!
+END SUBROUTINE Z0EFF
+!
+!
+! 
+END INTERFACE
+!
+!
+!
+END MODULE MODI_Z0EFF

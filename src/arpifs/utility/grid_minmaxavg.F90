@@ -16,8 +16,8 @@ SUBROUTINE GRID_MINMAXAVG(kfld,PGRID)
 !    Modifications.
 !    --------------
 !      Original: 29/03/01
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      K.Yessad (Oct 2009) Use DIWRGRID for DM communications.
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -26,33 +26,26 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN, ONLY : NULERR
 USE YOMMP , ONLY : MYPROC
 USE YOMDIM, ONLY : NPROMA, NGPBLKS
-USE YOMGEM, ONLY : NGPTOT   ,NGPTOTG
+USE YOMGEM, ONLY : NGPTOTG
 USE YOMCT0, ONLY : NPROC
 USE MPL_MODULE
-
-!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLD 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGRID(NPROMA,KFLD,NGPBLKS) 
-
-!     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: ii,jb,jj,jf,ioproc
 REAL(KIND=JPRB) :: zbuf(nproma*ngpblks)
 REAL(KIND=JPRB) :: zgrid(NGPTOTG)
 REAL(KIND=JPRB) :: zmin, zmax, zavg, zz
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "orcvgpf.intfb.h"
+#include "osndgpf.intfb.h"
+
 !     ------------------------------------------------------------------
 
-#include "diwrgrid.intfb.h"
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GRID_MINMAXAVG',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
 ioproc=1
 DO jf=1,kfld
   ii=0
@@ -63,11 +56,10 @@ DO jf=1,kfld
     ENDDO
   ENDDO
 
-  IF (MYPROC /= ioproc) THEN
-    CALL DIWRGRID(IOPROC,JF,0,NGPTOT,ZBUF)
-  ELSE
-    ZGRID(1:NGPTOT)=ZBUF(1:NGPTOT)
-    CALL DIWRGRID(IOPROC,JF,1,NGPTOTG,ZGRID)
+  CALL OSNDGPF(zbuf,ioproc)
+
+  IF (MYPROC==ioproc) THEN
+    CALL ORCVGPF(zgrid,zbuf)
 
     zmin=zgrid(1)
     zmax=zgrid(1)
@@ -88,6 +80,5 @@ IF (NPROC>1) CALL MPL_BARRIER(CDSTRING='GRID_MINMAXAVG:')
 
 999 FORMAT(I5,' MIN,MAX,AVG=',3(2X,ES8.1))
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GRID_MINMAXAVG',1,ZHOOK_HANDLE)
 END SUBROUTINE GRID_MINMAXAVG

@@ -80,7 +80,6 @@ USE YOM_YGFL , ONLY : YGFL
 !   K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
 !   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !   F. Vana  13-Jan-2009: TL/AD of SLHD
-!   K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -99,10 +98,10 @@ LOGICAL :: LLINC
 
 ! * trigonometric arrays.
 
-REAL(KIND=JPRB) :: ZQX   (NPROMA,NFLEVG,NGPBLKS)
-REAL(KIND=JPRB) :: ZQY   (NPROMA,NFLEVG,NGPBLKS)
-REAL(KIND=JPRB) :: ZQX5  (NPROMA,NFLEVG,NITMP,NGPBLKS)
-REAL(KIND=JPRB) :: ZQY5  (NPROMA,NFLEVG,NITMP,NGPBLKS)
+REAL(KIND=JPRB) :: ZR    (NPROMA,NFLEVG,NGPBLKS)
+REAL(KIND=JPRB) :: ZS    (NPROMA,NFLEVG,NGPBLKS)
+REAL(KIND=JPRB) :: ZR5   (NPROMA,NFLEVG,NITMP,NGPBLKS)
+REAL(KIND=JPRB) :: ZS5   (NPROMA,NFLEVG,NITMP,NGPBLKS)
 REAL(KIND=JPRB) :: ZUF5  (NPROMA,NFLEVG,NITMP-1,NGPBLKS)
 REAL(KIND=JPRB) :: ZVF5  (NPROMA,NFLEVG,NITMP-1,NGPBLKS)
 REAL(KIND=JPRB) :: ZLON  (NPROMA,NFLEVG,NGPBLKS)
@@ -319,7 +318,7 @@ DO JSTGLO=1,NGPTOT,NPROMA
    & GNORDM(IOFF),RINDX(IOFF),RINDY(IOFF),&
    & PB15(1,1),PB2(1,1,IBL),&
    & ZLON5(1,1,1,IBL),ZLAT5(1,1,1,IBL),&
-   & ZQX5(1,1,1,IBL),ZQY5(1,1,1,IBL),&
+   & ZR5(1,1,1,IBL),ZS5(1,1,1,IBL),&
    & ZUF5(1,1,1,IBL),ZVF5(1,1,1,IBL),&
    & IL0(1,1,0,1,IBL),ILH0(1,1,0,IBL),&
    & ZDLO5(1,1,0,1,IBL),ZCLO5(1,1,1,1,IBL),ZCLOSLD5(1,1,1,1,IBL),&
@@ -349,9 +348,9 @@ DO JSTGLO=1,NGPTOT,NPROMA
    & PB1(1,1),PB2(1,1,IBL),PB15(1,1),&
    ! -----------------------------------------------------------------------
    & ZLON(1,1,IBL),ZLAT(1,1,IBL),&
-   & ZQX(1,1,IBL),ZQY(1,1,IBL),&
+   & ZR(1,1,IBL),ZS(1,1,IBL),&
    & ZLON5(1,1,1,IBL),ZLAT5(1,1,1,IBL),&
-   & ZQX5(1,1,1,IBL),ZQY5(1,1,1,IBL),&
+   & ZR5(1,1,1,IBL),ZS5(1,1,1,IBL),&
    ! -----------------------------------------------------------------------
    & IL0(1,1,0,1,IBL),ILH0(1,1,0,IBL),ZDLO(1,1,0,IBL),&
    & ZCLO(1,1,1,1,IBL),ZCLOSLD(1,1,1,1,IBL),&
@@ -438,9 +437,9 @@ DO JSTGLO=1,NGPTOT,NPROMA
    ! -------------------------------------------------------------------
    & GMVT1(1,1,1,IBL),GMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL),PB2(1,1,IBL),&
    ! -------------------------------------------------------------------
-   & ZLON(1,1,IBL),ZLAT(1,1,IBL),ZQX(1,1,IBL),ZQY(1,1,IBL),&
+   & ZLON(1,1,IBL),ZLAT(1,1,IBL),ZR(1,1,IBL),ZS(1,1,IBL),&
    & ZLON5(1,1,NITMP,IBL),ZLAT5(1,1,NITMP,IBL),&
-   & ZQX5(1,1,NITMP,IBL),ZQY5(1,1,NITMP,IBL),&
+   & ZR5(1,1,NITMP,IBL),ZS5(1,1,NITMP,IBL),&
    ! -------------------------------------------------------------------
    & IL0(1,1,0,NITMP,IBL),ILH0(1,1,0,IBL),ZDLO(1,1,0,IBL),&
    & ZCLO(1,1,1,1,IBL),ZCLOSLD(1,1,1,1,IBL),&

@@ -30,8 +30,8 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
 !           dynamical variables currently set-up in SUCT0.
 !           The variables of YOMCT0/SUCT0/NAMCT0 which would be good candidates
 !           to be moved towards YOMDYNA/SUDYNA/NAMDYNA in the future are:
-!            LSLAG,LAPRXPK,LTWOTL,LSPRT,LRUBC,LREGETA,
-!            LVERTFE,LPC_NESC,LPC_FULL.
+!            LSLAG,LAPRXPK,LTWOTL,LSITRIC,LSPRT,LRUBC,LREGETA,
+!            LVERTFE,LPC_OLD,LPC_NESC,LPC_FULL.
 !           The moving of LRFRIC,LNHDYN,LVERCOR is also questionable. 
 
 !**   Interface.
@@ -83,7 +83,7 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KULOUT
+INTEGER(KIND=JPIM)               :: KULOUT ! UNDETERMINED INTENT
 
 !     ------------------------------------------------------------------
 

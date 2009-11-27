@@ -107,7 +107,6 @@ SUBROUTINE HPOS(CDCONF,KNUMB,KSTGLO,PRCORI,PGM,POROG,PARFP1,PFPBUF1)
 !    Y. Seity     : 07-01-15 Add graupel and hail precipitations 
 !    H. Hersbach  : 20080606 Add ocean current
 !    P. Lopez     : 22-Oct-2008 Added ducting diagnostic fields
-!    K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -215,10 +214,9 @@ USE YOM_YGFL , ONLY : JPGHG,NGHG,YGHG,JPGRG,NGRG,YGRG,JPTRAC,NTRAC,YTRAC
 USE YOMGRB   , ONLY : NGRBGHG,NGRBGRG,NGRBTRAC
 USE YOMLUN   , ONLY : NULOUT
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
+!     DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
@@ -227,10 +225,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KNUMB)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KNUMB) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PARFP1(NFPBFIN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPBUF1(NPROMA,NFPBFIN) 
-
-!     ------------------------------------------------------------------
-
-REAL(KIND=JPRB), ALLOCATABLE :: ZAUX(:,:) ! unfitted fields array
+CHARACTER (LEN = 7) ::  CLLOCK
+REAL(KIND=JPRB), ALLOCATABLE :: ZAUX(:,:)
 REAL(KIND=JPRB) :: ZGFU(NPROMA,NFDCFU)
 REAL(KIND=JPRB) :: ZXFU(NPROMA,NFDXFU)
 REAL(KIND=JPRB) :: ZDIF(NPROMA)
@@ -239,6 +235,7 @@ REAL(KIND=JPRB) :: ZWWILT(NPROMA)
 REAL(KIND=JPRB) :: ZDUMM(NPROMA)
 REAL(KIND=JPRB) :: ZGM2(NPROMA)
 REAL(KIND=JPRB) :: ZRCORI(NPROMA), ZGM(NPROMA), ZOROG(NPROMA)
+
 
 INTEGER(KIND=JPIM) :: INC, I0, IORDER, IG0, IFLD, IPCT, IST, IEND, IJ
 INTEGER(KIND=JPIM) :: INFLEV, IVARSU, IEXTR2, II
@@ -250,23 +247,21 @@ LOGICAL :: LLCONV, LLHMT, LLU, LLV
 REAL(KIND=JPRB) ::  Z1SWSX, ZDIFMAX, ZDTSGDZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "acsolw.intfb.h"
 #include "cvlaniso.intfb.h"
 #include "sc2rdg.intfb.h"
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('HPOS',0,ZHOOK_HANDLE)
+!     IPCT    : model packet pointer
+!     IST     : first adress in post-processing buffers to read
+!     IEND    : last  adress in post-processing buffers to read
+!     ZAUX    : unfitted fields array
 !     ------------------------------------------------------------------
 
 !*       1. PRELIMINARY INITIALISATIONS.
 !           ----------------------------
 
-!     IPCT    : model packet pointer
-!     IST     : first adress in post-processing buffers to read
-!     IEND    : last  adress in post-processing buffers to read
+IF (LHOOK) CALL DR_HOOK('HPOS',0,ZHOOK_HANDLE)
 
 IBL=(KSTGLO-1)/NPROMA+1
 IPCT=1
@@ -605,16 +600,18 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
         IF (LSOLV) THEN
 !         ISBA option
           LLHMT=.FALSE.
+          CLLOCK='ACSOLW '
           CALL ACSOLW(IST,IEND,NPROMA,SD_VV(1,YSD_VV%YARG%MP,IBL),SD_VV(1,YSD_VV%YD2%MP,IBL),          &
            & SD_VF(1,YSD_VF%YLSM%MP,IBL),SD_VV(1,YSD_VV%YIVEG%MP,IBL),SD_VV(1,YSD_VV%YSAB%MP,IBL),LLHMT,ZWFC,ZWPMX, &
-           & ZWSAT,ZWSMX,ZWWILT)  
+           & ZWSAT,ZWSMX,ZWWILT,CLLOCK)  
         ELSEIF (LMSE) THEN
 !         SURFEX option
           LLHMT=.FALSE.
+          CLLOCK='ACSOLW '
           CALL ACSOLW(IST,IEND,NPROMA,SD_VV(1,YSD_VV%YARG%MP,IBL),SD_VV(1,YSD_VV%YD2%MP,IBL),          &
            & SD_VX(1,YSD_VX%YLSM%MP,IBL),SD_VX(1,YSD_VX%YIVEG%MP,IBL),&
            & SD_VV(1,YSD_VV%YSAB%MP,IBL),LLHMT,ZWFC,ZWPMX, &
-           & ZWSAT,ZWSMX,ZWWILT)  
+           & ZWSAT,ZWSMX,ZWWILT,CLLOCK)  
         ELSE
           ZWSMX(IST:IEND)=WSXI
         ENDIF
@@ -638,16 +635,18 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
         IF (LSOLV) THEN
 !         ISBA option
           LLHMT=.FALSE.
+          CLLOCK='ACSOLW '
           CALL ACSOLW(IST,IEND,NPROMA,SD_VV(1,YSD_VV%YARG%MP,IBL),SD_VV(1,YSD_VV%YD2%MP,IBL),          &
            & SD_VF(1,YSD_VF%YLSM%MP,IBL),SD_VV(1,YSD_VV%YIVEG%MP,IBL),SD_VV(1,YSD_VV%YSAB%MP,IBL),LLHMT,ZWFC,ZWPMX, &
-           & ZWSAT,ZWSMX,ZWWILT)  
+           & ZWSAT,ZWSMX,ZWWILT,CLLOCK)  
         ELSEIF (LMSE) THEN
 !         SURFEX option
           LLHMT=.FALSE.
+          CLLOCK='ACSOLW '
           CALL ACSOLW(IST,IEND,NPROMA,SD_VV(1,YSD_VV%YARG%MP,IBL),SD_VV(1,YSD_VV%YD2%MP,IBL),          &
            & SD_VX(1,YSD_VX%YLSM%MP,IBL),SD_VX(1,YSD_VX%YIVEG%MP,IBL),&
            & SD_VV(1,YSD_VV%YSAB%MP,IBL),LLHMT,ZWFC,ZWPMX, &
-           & ZWSAT,ZWSMX,ZWWILT)  
+           & ZWSAT,ZWSMX,ZWWILT,CLLOCK)  
         ELSE
           ZWPMX(IST:IEND)=WDXI
         ENDIF
@@ -675,16 +674,18 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
         IF (LSOLV) THEN
 !         ISBA option
           LLHMT=.FALSE.
+          CLLOCK='ACSOLW '
           CALL ACSOLW(IST,IEND,NPROMA,SD_VV(1,YSD_VV%YARG%MP,IBL),SD_VV(1,YSD_VV%YD2%MP,IBL),          &
            & SD_VF(1,YSD_VF%YLSM%MP,IBL),SD_VV(1,YSD_VV%YIVEG%MP,IBL),SD_VV(1,YSD_VV%YSAB%MP,IBL),LLHMT,ZWFC,ZWPMX, &
-           & ZWSAT,ZWSMX,ZWWILT)  
+           & ZWSAT,ZWSMX,ZWWILT,CLLOCK)  
         ELSEIF (LMSE) THEN
 !         SURFEX option
           LLHMT=.FALSE.
+          CLLOCK='ACSOLW '
           CALL ACSOLW(IST,IEND,NPROMA,SD_VV(1,YSD_VV%YARG%MP,IBL),SD_VV(1,YSD_VV%YD2%MP,IBL),          &
            & SD_VX(1,YSD_VX%YLSM%MP,IBL),SD_VX(1,YSD_VX%YIVEG%MP,IBL),&
            & SD_VV(1,YSD_VV%YSAB%MP,IBL),LLHMT,ZWFC,ZWPMX, &
-           & ZWSAT,ZWSMX,ZWWILT)  
+           & ZWSAT,ZWSMX,ZWWILT,CLLOCK)  
         ELSE
           ZWSMX(IST:IEND)=WSXI
         ENDIF
@@ -705,16 +706,18 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
         IF (LSOLV) THEN
 !         ISBA option
           LLHMT=.FALSE.
+          CLLOCK='ACSOLW '
           CALL ACSOLW(IST,IEND,NPROMA,SD_VV(1,YSD_VV%YARG%MP,IBL),SD_VV(1,YSD_VV%YD2%MP,IBL),          &
            & SD_VF(1,YSD_VF%YLSM%MP,IBL),SD_VV(1,YSD_VV%YIVEG%MP,IBL),SD_VV(1,YSD_VV%YSAB%MP,IBL),LLHMT,ZWFC,ZWPMX, &
-           & ZWSAT,ZWSMX,ZWWILT)  
+           & ZWSAT,ZWSMX,ZWWILT,CLLOCK)  
         ELSEIF (LMSE) THEN
 !         SURFEX option
           LLHMT=.FALSE.
+          CLLOCK='ACSOLW '
           CALL ACSOLW(IST,IEND,NPROMA,SD_VV(1,YSD_VV%YARG%MP,IBL),SD_VV(1,YSD_VV%YD2%MP,IBL),          &
            & SD_VX(1,YSD_VX%YLSM%MP,IBL),SD_VX(1,YSD_VX%YIVEG%MP,IBL),&
            & SD_VV(1,YSD_VV%YSAB%MP,IBL),LLHMT,ZWFC,ZWPMX, &
-           & ZWSAT,ZWSMX,ZWWILT)  
+           & ZWSAT,ZWSMX,ZWWILT,CLLOCK)  
         ELSE
           ZWPMX(IST:IEND)=WDXI
         ENDIF
@@ -924,9 +927,10 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
       ELSE
 !       ISBA option
         LLHMT=.TRUE.
+        CLLOCK='ACSOLW '
         CALL ACSOLW(IST,IEND,NPROMA,SD_VV(1,YSD_VV%YARG%MP,IBL),SD_VV(1,YSD_VV%YD2%MP,IBL), &
          & SD_VF(1,YSD_VF%YLSM%MP,IBL),SD_VV(1,YSD_VV%YIVEG%MP,IBL),SD_VV(1,YSD_VV%YSAB%MP,IBL),LLHMT,ZWFC,ZWPMX, &
-         & ZWSAT,ZWSMX,ZWWILT)  
+         & ZWSAT,ZWSMX,ZWWILT,CLLOCK)  
         DO JROF=IST,IEND
           Z1SWSX=1.0_JPRB/(ZWFC(JROF)*GCONV*RD1)
           PFPBUF1(JROF,JFLD)=0.5_JPRB* &
@@ -1379,9 +1383,10 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
       ELSE
 !       ISBA option
         LLHMT=.TRUE.
+        CLLOCK='ACSOLW '
         CALL ACSOLW(IST,IEND,NPROMA,SD_VV(1,YSD_VV%YARG%MP,IBL),SD_VV(1,YSD_VV%YD2%MP,IBL),          &
          & SD_VF(1,YSD_VF%YLSM%MP,IBL),SD_VV(1,YSD_VV%YIVEG%MP,IBL),SD_VV(1,YSD_VV%YSAB%MP,IBL),LLHMT,ZWFC,ZWPMX, &
-         & ZWSAT,ZWSMX,ZWWILT)  
+         & ZWSAT,ZWSMX,ZWWILT,CLLOCK)  
         DO JROF=IST,IEND
           Z1SWSX=1.0_JPRB/(ZWFC(JROF)*GCONV*RD1)
           PFPBUF1(JROF,IFLD)=ZXFU(JROF,MXRHCLS)- 0.5_JPRB &

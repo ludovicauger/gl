@@ -1,7 +1,7 @@
 SUBROUTINE LAPINEA5(KST,KPROF,LD_AD,&
  & PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,PGNORDL,PGNORDM,PINDX,PINDY,&
  & PB15,PB2,&
- & PLON5,PLAT5,PQX5,PQY5,&
+ & PLON5,PLAT5,PR5,PS5,&
  & PUF5,PVF5,&
  & KL0,KLH0,PDLO5,PCLO5,PCLOSLD5,&
  & PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5,&
@@ -48,13 +48,13 @@ SUBROUTINE LAPINEA5(KST,KPROF,LD_AD,&
 !        OUTPUT:
 !          PLON5   - computational sphere longitude of interpolation point.
 !          PLAT5   - computational sphere latitude of interpolation point.
-!          PQX5    - first element of the wind displacement matrix (p,q).
-!          PQY5    - second element of the wind displacement matrix (p,q).
-!          PUF5    - U-comp of "(a/rs)*wind" necessary to
-!                    find the position of the origin point,
+!          PR5     - first element of the wind displacement matrix for M.
+!          PS5     - second element of the wind displacement matrix for M.
+!          PUF5    - U-comp of "(a/rs)*wind" at the medium point necessary to
+!                    find the positions of the medium and origin points,
 !                    in a local repere linked to computational sphere.
-!          PVF5    - V-comp of "(a/rs)*wind" necessary to
-!                    find the position of the origin point,
+!          PVF5    - V-comp of "(a/rs)*wind" at the medium point necessary to
+!                    find the positions of the medium and origin points,
 !                    in a local repere linked to computational sphere.
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
@@ -66,7 +66,8 @@ SUBROUTINE LAPINEA5(KST,KPROF,LD_AD,&
 !                    longitude (latitude rows 1, 2)
 !          PCLOSLD5  - idem for SLHD
 !          PDLAT5  - distance for horizontal linear interpolation in latitude
-!          PCLA5   - weights for horizontal cubic interpolation in latitude
+!          PCLA5   - weights for horizontal cubic interpolation
+!                    in latitude
 !          PCLASLD5  - idem for SLHD
 !          PDVER5  - distance for vertical linear interpolation
 !          PVINTW5 - weights for vertical cubic interpolation
@@ -136,7 +137,6 @@ SUBROUTINE LAPINEA5(KST,KPROF,LD_AD,&
 !        F. Vana       14-Aug-2008 Weights driven interpolation + KDEP optim.
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !        F. Vana       13-Jan-2009: TL/AD of SLHD
-!        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -179,8 +179,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PB15(NASLB1,NFLDSLB15)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON5(NPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT5(NPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX5(NPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PR5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PS5(NPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF5(NPROMA,NFLEVG,NITMP-1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF5(NPROMA,NFLEVG,NITMP-1) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(NPROMA,NFLEVG,0:3,NITMP) 
@@ -270,14 +270,14 @@ IF(LRPLANE) THEN
 
   CALL ELARMES5(KST,KPROF,ISTALAT,LLSETTLST,PINDX,PINDY,ZGMDTX,ZGMDTY,PB15,PB2,&
    & ZLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
-   & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PQX5,PQY5,PUF5,PVF5,&
+   & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PR5,PS5,PUF5,PVF5,&
    & KL0,KLH0,PDLO5,PDLAT5,ILEV,PDVER5,POUT5)  
 
 ELSE
 
   CALL LARMES5(KST,KPROF,ISTALAT,LLSETTLST,PB15,PB2,&
    & ZLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PGNORDL,PGNORDM,&
-   & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PQX5,PQY5,PUF5,PVF5,&
+   & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PR5,PS5,PUF5,PVF5,&
    & KL0,KLH0,PDLO5,PDLAT5,ILEV,PDVER5)  
 
 ENDIF
@@ -319,7 +319,7 @@ IF(LD_AD)THEN
    & PSINLA5(1,1,NITMP),PCOPHI5(1,1,NITMP),PLEV5(1,1,NITMP),&
    & PB2(1,MSLB2KAPPA5),ZURL0,ZVRL0,ZWRL0,&
    & IVSEPC,IVSEPL,&
-   & PLON5(1,1,NITMP),PLAT5(1,1,NITMP),PQX5(1,1,NITMP),PQY5(1,1,NITMP),&
+   & PLON5(1,1,NITMP),PLAT5(1,1,NITMP),PR5(1,1,NITMP),PS5(1,1,NITMP),&
    & ZUF0,ZVF0,ZWF0,ZWFSM,&
    & KL0(1,1,0,NITMP),KLH0(1,1,0),PDLO5(1,1,0,NITMP),PCLO5,PCLOSLD5,&
    & PDLAT5(1,1,NITMP),PCLA5,PCLASLD5,ILEV,&

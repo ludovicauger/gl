@@ -246,7 +246,6 @@ USE YOMDYNA  , ONLY : LNHX     ,LRWSDLW  ,LRWSDLR  ,LRWSDLR2 ,LRWSDLG
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Sep 2008): prune conf 951.
-!   K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -276,7 +275,9 @@ LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
 LL2D=LLSHW.OR.LLVEQ
 !     IWIND=0 allows to suppress the wind from the model working arrays
 IWIND =1
-IF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
+IF(ANY(SPREAD(NCONF,1,2) == (/911,912/))) THEN
+  IWIND =0
+ELSEIF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
   IWIND =0
 ENDIF
 !     KEEP TRACK OF THE NAMELIST WILL "NPROMA=NPROMB" BEFORE ADAPTING NPROMA
@@ -293,6 +294,9 @@ IF(ANY(SPREAD(NCONF,1,14) == (/1,131,201,302,401,421,&
 ELSEIF(ANY(SPREAD(NCONF,1,4) ==&
    & (/421,422,521,522/))) THEN  
   IFD2DD=1
+  IFD2DU=0
+ELSEIF(ANY(SPREAD(NCONF,1,2) == (/911,912/))) THEN
+  IFD2DD=0
   IFD2DU=0
 ELSEIF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
   IFD2DD=0
@@ -339,7 +343,11 @@ IF (LELAM) THEN
 ELSE
   IDLSUR=MAX(NDLON,2*NSMAX+1)
 ENDIF
-NDSUR1=3-MOD(NDLON,2)
+IF (NCONF == 911.OR.NCONF == 912)THEN
+  NDSUR1=0
+ELSE
+  NDSUR1=3-MOD(NDLON,2)
+ENDIF
 NDLSUR=IDLSUR+NDSUR1
 IF (NPROMC  /=  0) THEN
   NPROMC=NPROMC+1-MOD(NPROMC,2)

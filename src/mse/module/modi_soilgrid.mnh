@@ -1,0 +1,25 @@
+!     ######spl
+      MODULE MODI_SOILGRID
+!     ####################
+!
+!
+INTERFACE
+!
+!
+      SUBROUTINE SOILGRID( PSOILDEPTH, PD_G )
+!
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:),   INTENT(IN)  :: PSOILDEPTH  ! total soil depth            (m)
+!                                   
+REAL, DIMENSION(:,:), INTENT(OUT) :: PD_G        ! depth of base of soil layers (m)
+!
+!
+END SUBROUTINE SOILGRID
+!
+!
+END INTERFACE
+!
+!
+END MODULE MODI_SOILGRID

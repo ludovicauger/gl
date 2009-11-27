@@ -4,15 +4,16 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE PARKIND2  ,ONLY : JPRH
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,&
- & NCMAX    ,NTMAX    ,NUNDEFLD,NDLSUR   ,NDGSAG   ,NDGENG  ,&
+USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,NSMIN    ,&
+ & NCMAX    ,NTMAX    ,NUNDEFLD,&
+ & NDLSUR   ,NDGSAG   ,NDGENG  ,&
  &NPROMA,  NFLEVG, NGPBLKS
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,NULROTC
 USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LSPBSBAL, LFPART2  ,LELAM,&
  & LRETCFOU ,LWRTCFOU ,LOBSC1, LSCREEN, LIFSTRAJ, LSFORC, LIFSMIN
-USE YOMGEM   , ONLY : RSTRET
+USE YOMGEM   , ONLY :    RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
-USE YOMLDDH  , ONLY : LSDDH    ,LRDDHDYN
+USE YOMLDDH  , ONLY : LSDDH
 USE YOMVAR   , ONLY : LMODERR  ,LJCDFI
 USE YOMJG    , ONLY : NJBVERB  ,LJBENER  ,LSPFCE
 USE YOMJQ    , ONLY : LSTATMERR
@@ -79,9 +80,10 @@ USE YOMSPJB  , ONLY : SPJB
 !      SUETRANS -INITIALIZE ALADIN TRANSPACK
 !      SUGEM  - INITIALIZE GEOMETRY
 !      SUGEM2 - INITIALIZE GEOMETRY
-!      SULFI  - READ SOME FEATURES OF LFI FILES.
+!      SULFI  - READ SOME FEATURES OF LFI FILES ( FOR SUDIL OR SUROT).
+!      SUDIL  - INITIALIZE DILATATION AND CONTRACTION MATRIX.
+!      SUROT  - INITIALIZE ROTATION MATRIX.
 !      MATOPEN- OPEN ROTATION, DILATATION AND CONTRACTION MATRIXES
-!      SUALDYN_DDH - ALLOCATE SPECTRAL AND GRIDPOINT ARRAYS FOR DYNAMICAL DDH
 !      SUMDDH - INITIALIZE DOMAINE AND MASKS FOR DDH
 !      SUSIMPR- INITIALIZE COMPUTATION OF THE WEIGHTS AS FOR DDH
 !      SUGRIB - INITIALIZE GRIB CODING PARAMETERS
@@ -213,8 +215,6 @@ USE YOMSPJB  , ONLY : SPJB
 !        A. Deckmyn    : 01-10-08 LAM wavelets
 !        P. Termonia   : 22-12-08 move the call to SUDFI here (from SUINI)
 !        A. Dethof     : 17-11-08 LOG NOX JB
-!        K. Yessad (Aug 2009): add call to SUPPVI.
-!        K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -229,7 +229,7 @@ REAL(KIND=JPRB) :: ZZW(NDGLG)
 
 CHARACTER (LEN = 35) ::  CLINE
 
-INTEGER(KIND=JPIM) :: ICONF, IFACTD, INIMES
+INTEGER(KIND=JPIM) :: ICONF, IFACTD, IFACTR, INIMES
 
 LOGICAL :: LLIMST, LLSHW, LLVEQ, LL2D
 
@@ -239,6 +239,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGFL5(:,:,:,:)
 
+REAL(KIND=JPRB) :: ZLATI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -247,7 +248,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sualcan.intfb.h"
 #include "sualcos.intfb.h"
 #include "sualctv.intfb.h"
-#include "sualdyn_ddh.intfb.h"
 #include "sualfoutc.intfb.h"
 #include "sualges.intfb.h"
 #include "suallr.intfb.h"
@@ -260,6 +260,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "subfpos.intfb.h"
 #include "sucfu.intfb.h"
 #include "sudfi.intfb.h"
+#include "sudil.intfb.h"
 #include "sudyn.intfb.h"
 #include "suebicu.intfb.h"
 #include "suebig.intfb.h"
@@ -308,11 +309,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suoph.intfb.h"
 #include "suphy.intfb.h"
 #include "supp.intfb.h"
-#include "suppvi.intfb.h"
 #include "surand1.intfb.h"
 #include "surcoftc.intfb.h"
 #include "sures.intfb.h"
 #include "surinc.intfb.h"
+#include "surot.intfb.h"
 #include "susc2a.intfb.h"
 #include "susc2b.intfb.h"
 #include "suscal.intfb.h"
@@ -343,10 +344,6 @@ LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
 LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
 LL2D=LLSHW.OR.LLVEQ
 
-!*    Initialize vertical interpolator
-WRITE(NULOUT,*) '---- Set up vertical interpolator ---',CLINE
-CALL SUPPVI
-
 !*    Initialize post-processing
 WRITE(NULOUT,*) '---- Set up post-processing ---------',CLINE
 CALL SUPP(' ')
@@ -358,13 +355,33 @@ CALL SUIOS
 !*    Initialize geometry (very first part)
 IF (.NOT.LELAM) THEN
   WRITE(NULOUT,*) '---- Set up geometry, part 1a -------',CLINE
-  ! ky: SUTRANS, then TRANS_INQ, could be called there.
   CALL SUGEM1A(ZDLMU,ZZW)
 ENDIF
 
 !*    Initialize LFI files parameters
 WRITE(NULOUT,*) '---- Set up lfi files ----',CLINE
-CALL SULFI(NULOUT,NTMAX,NCMAX,RSTRET,LLIMST,INIMES,IFACTD)
+IF (NCONF == 911.OR.NCONF == 912) THEN
+  CALL SULFI(NULNAM,NULOUT,NSMIN,NSMAX,RSTRET,LLIMST,INIMES,IFACTD,IFACTR)
+ELSE
+  CALL SULFI(NULNAM,NULOUT,NTMAX,NCMAX,RSTRET,LLIMST,INIMES,IFACTD,IFACTR)
+ENDIF
+
+!*    Initialize dilatation or rotation matrix
+IF (.NOT.LELAM) THEN
+  IF (NCONF == 911) THEN
+    WRITE(NULOUT,*) '---- Set up dilatation matrix -----',CLINE
+    CALL SUDIL(NSMAX,NSMIN,NDGLG,NDGNH,NULDILA,NULCONT,NULOUT,RSTRET,LLIMST,&
+     & INIMES,IFACTD,ZDLMU,ZZW)  
+    STOP
+  ENDIF
+  IF (NCONF == 912) THEN
+    WRITE(NULOUT,*) '---- Set up rotation matrix -------',CLINE
+    ZLATI=ASIN(RMUCEN)
+    CALL SUROT(NSMIN,NSMAX,NULROTC,NULOUT,ZLATI,'MATROTC',&
+     & LLIMST,INIMES,IFACTR)  
+    STOP
+  ENDIF
+ENDIF
 
 !*    Initialize Aladin geometry (very first part)
 IF (LELAM) THEN
@@ -386,7 +403,6 @@ WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
 IF (LELAM) THEN
   CALL SUETRANS
 ELSE
-  ! ky: could be moved just before the call to SUGEM1A.
   CALL SUTRANS
 ENDIF
 
@@ -400,7 +416,7 @@ ENDIF
 
 !     Allocate spectral arrays
 WRITE(NULOUT,*) '-- Set up spectral arrays allocation-',CLINE
-IF(NCONF /= 901.AND.NCONF /= 923) THEN
+IF(NCONF /= 901.AND.NCONF /= 911.AND.NCONF /= 912.AND.NCONF /= 923) THEN
   CALL SUALSPA
 ENDIF
 CALL SUALSPA1
@@ -449,8 +465,8 @@ IF (LELAM) CALL SUELAP
 !*    Initialize geometry (first part) and Legendre polynomials
 WRITE(NULOUT,*) '---- Set up vertical geometry -------',CLINE
 CALL SUVERT
+WRITE(NULOUT,*) '---- Set up geometry, part 1b -------',CLINE
 IF (.NOT.LELAM) THEN
-  WRITE(NULOUT,*) '---- Set up geometry, part 1b -------',CLINE
   WRITE(NULOUT,*) '---- Set up Legendre polynomials ----',CLINE
   CALL SUGEM
 ENDIF
@@ -598,12 +614,6 @@ CALL SUBFPOS
 !*    Memory allocation for cumulated DDH arrays (horizontal domains diags)
 WRITE(NULOUT,*) '---- Set up DDH diags allocation --',CLINE
 CALL SUALTDH
-
-!*    Memory allocation for dynamical DDH tendencies arrays
-IF (LRDDHDYN) THEN
-  WRITE(NULOUT,*) '---- Set up dynamical DDH arrays allocation --',CLINE
-  CALL SUALDYN_DDH
-ENDIF
 
 !*    Initialize normal modes if initialization code is actually used
 IF (.NOT.LNOINI.AND.(.NOT.LELAM)) THEN

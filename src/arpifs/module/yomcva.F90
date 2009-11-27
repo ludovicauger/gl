@@ -12,7 +12,10 @@ SAVE
 
 ! NVA3SP        : Number of 3D fields in the control vector which
 !                 are spectral fields in the model (ie in SPA3).
-! NVA3D         : Total number of 3D fields in the control vector.
+! NVA3GP        : Number of 3D fields in the control vector which
+!                 are grid point fields in the model (ie in GPUABUF).
+! NVA3D         : Total number of 3D fields in the control vector
+!                 (ie NVA3D=NVA3SP+NVA3GP).
 ! NVA2D         : Total number of 2D fields in the control vector.
 ! NVA1D         : Dimension of LAM Aladin mean wind components in ctl vec
 ! NVATOV        : DIMENSION OF TOVS CONTOL VARIABLE (part of NVADIM)
@@ -21,6 +24,7 @@ SAVE
 ! NGRBVAR       : Grib codes of fields in control variable
 
 INTEGER(KIND=JPIM) :: NVA3SP
+INTEGER(KIND=JPIM) :: NVA3GP
 INTEGER(KIND=JPIM) :: NVA3D
 INTEGER(KIND=JPIM) :: NVA2D
 INTEGER(KIND=JPIM) :: NVA1D

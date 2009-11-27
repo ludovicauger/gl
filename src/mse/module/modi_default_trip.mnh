@@ -1,0 +1,29 @@
+!     ######spl
+      MODULE MODI_DEFAULT_TRIP
+!     #############################
+INTERFACE
+      SUBROUTINE DEFAULT_TRIP(HGROUNDW,HVIT,OFLOODT,ODIAG_DAY, &
+                              ONCPRINT, OPRINT_TRIP,           &
+                              PTSTEP_COUPLING,PTRIP_TSTEP)
+!
+CHARACTER(LEN=3),  INTENT(OUT) :: HGROUNDW      !Use groundwater scheme
+                                                !'DEF' = No groundwater scheme
+                                                !'CST' = Constant transfert time
+                                                !'VAR' = Textural dependence of transfert time
+!                                                
+CHARACTER(LEN=3),  INTENT(OUT) :: HVIT          !Type of stream flow velocity
+                                                !'DEF' = constant and uniforme v=0.5m/s
+                                                !'VAR' = variable velocity
+!                                                
+LOGICAL,  INTENT(OUT)          :: OFLOODT       !if true, use TRIP-FLOOD
+LOGICAL,  INTENT(OUT)          :: ODIAG_DAY     !Dailly output diag
+LOGICAL,  INTENT(OUT)          :: ONCPRINT      !Netcdf read/write messages
+LOGICAL,  INTENT(OUT)          :: OPRINT_TRIP   !Water budget messages                                               
+!
+REAL,     INTENT(OUT)          :: PTSTEP_COUPLING ! Coupling Time Step
+REAL,     INTENT(OUT)          :: PTRIP_TSTEP     ! TRIPTime Step
+!
+END SUBROUTINE DEFAULT_TRIP
+!
+END INTERFACE
+END MODULE MODI_DEFAULT_TRIP

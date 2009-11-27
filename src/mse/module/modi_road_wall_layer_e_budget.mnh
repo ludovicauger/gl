@@ -1,0 +1,109 @@
+!     ######spl
+    MODULE MODI_ROAD_WALL_LAYER_E_BUDGET
+!
+!
+!
+INTERFACE
+!
+!
+    SUBROUTINE ROAD_WALL_LAYER_E_BUDGET(PT_ROAD, PT_WALL, PQSAT_ROAD,          &
+                                      PT_CANYON, PQ_CANYON,                    &
+                                      PT_LOWCAN, PQ_LOWCAN,                    &
+                                      PTA, PQA, PPS,                           &
+                                      PLW_RAD,  PTSTEP,                        &
+                                      PH_TRAFFIC, PLE_TRAFFIC,                 &
+                                      PBLD, PWALL_O_ROAD,                      &
+                                      PEMIS_ROAD, PSVF_ROAD,                   &
+                                      PHC_ROAD,PTC_ROAD,PD_ROAD,               &
+                                      PEMIS_WALL, PSVF_WALL,                   &
+                                      PHC_WALL,PTC_WALL,PD_WALL,               &
+                                      PTI_BLD, PTI_BLDWFR, PAC_BLD,            &
+                                      PDELT_ROAD, PDN_ROAD,                    &
+                                      PTSNOW_ROAD, PESNOW_ROAD,                &
+                                      PGSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD,  &
+                                      PRHOA, PAC_WALL,                         &
+                                      PAC_ROAD, PAC_ROAD_WAT, PAC_TOP,         &
+                                      PABS_SW_ROAD, PABS_SW_WALL,              &
+                                      PABS_LW_ROAD, PABS_LW_WALL,              &
+                                      PLW_S_TO_R, PLW_S_TO_W, PDQS_WALL,       &
+                                      PDQS_ROAD, PQF_WALL, PFLX_BLD_WALL       )
+!
+!
+!*      0.1    declarations of arguments 
+!
+!
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PT_ROAD    ! road layers temperatures
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PT_WALL    ! wall layers temperatures
+REAL, DIMENSION(:), INTENT(INOUT) :: PQSAT_ROAD   ! q_sat(Ts)
+REAL, DIMENSION(:), INTENT(IN)    :: PT_CANYON    ! air canyon temperature
+REAL, DIMENSION(:), INTENT(IN)    :: PQ_CANYON    ! and specific humidity
+REAL, DIMENSION(:), INTENT(IN)    :: PT_LOWCAN    ! low canyon air temperature
+REAL, DIMENSION(:), INTENT(IN)    :: PQ_LOWCAN    ! and specific humidity
+REAL, DIMENSION(:), INTENT(IN)    :: PTA          ! atmospheric air temperature
+REAL, DIMENSION(:), INTENT(IN)    :: PQA          ! and specific humidity at roof level
+REAL, DIMENSION(:), INTENT(IN)    :: PPS          ! pressure at the surface
+REAL, DIMENSION(:), INTENT(IN)    :: PLW_RAD      ! atmospheric infrared radiation
+REAL,               INTENT(IN)    :: PTSTEP     ! time step
+REAL, DIMENSION(:), INTENT(IN)    :: PH_TRAFFIC   ! anthropogenic sensible
+!                                                 ! heat fluxes due to traffic
+REAL, DIMENSION(:), INTENT(IN)    :: PLE_TRAFFIC  ! anthropogenic latent
+!                                                 ! heat fluxes due to traffic
+REAL, DIMENSION(:), INTENT(IN)    :: PBLD         ! fraction of buildings
+REAL, DIMENSION(:), INTENT(IN)    :: PWALL_O_ROAD ! wall Surf. / road Surf.
+REAL, DIMENSION(:), INTENT(IN)    :: PEMIS_ROAD   ! road emissivity
+REAL, DIMENSION(:,:), INTENT(IN)  :: PHC_ROAD     ! heat capacity for road layers
+REAL, DIMENSION(:,:), INTENT(IN)  :: PTC_ROAD     ! thermal conductivity for road layers
+REAL, DIMENSION(:,:), INTENT(IN)  :: PD_ROAD      ! depth of road layers
+REAL, DIMENSION(:), INTENT(IN)    :: PSVF_ROAD    ! road sky view factor
+REAL, DIMENSION(:), INTENT(IN)    :: PEMIS_WALL   ! road emissivity
+REAL, DIMENSION(:,:), INTENT(IN)  :: PHC_WALL     ! heat capacity for wall layers
+REAL, DIMENSION(:,:), INTENT(IN)  :: PTC_WALL     ! thermal conductivity for wall layers
+REAL, DIMENSION(:,:), INTENT(IN)  :: PD_WALL      ! depth of wall layers
+REAL, DIMENSION(:), INTENT(IN)    :: PSVF_WALL    ! road sky view factor
+REAL, DIMENSION(:), INTENT(IN)    :: PTI_BLD      ! inside building temperature
+REAL, DIMENSION(:), INTENT(IN)    :: PTI_BLDWFR   ! inside building temperature without heating
+REAL, DIMENSION(:), INTENT(IN)    :: PAC_BLD      ! aerodynamical conductance
+                                                  ! inside the building itself
+REAL, DIMENSION(:), INTENT(IN)    :: PDELT_ROAD   ! fraction of water
+REAL, DIMENSION(:), INTENT(IN)    :: PDN_ROAD     ! road snow fraction
+REAL, DIMENSION(:), INTENT(IN)    :: PTSNOW_ROAD  ! road snow temperature
+REAL, DIMENSION(:), INTENT(IN)    :: PESNOW_ROAD  ! road snow emissivity
+REAL, DIMENSION(:), INTENT(IN)    :: PGSNOW_ROAD  ! road snow conduction
+!                                                 ! heat fluxes at mantel
+!                                                 ! base
+REAL, DIMENSION(:), INTENT(IN)    :: PHSNOW_ROAD  ! snow sensible heat
+!                                                 ! fluxes at mantel top
+REAL, DIMENSION(:), INTENT(IN)    :: PLESNOW_ROAD ! snow latent heat
+!                                                 ! fluxes at mantel top
+REAL, DIMENSION(:), INTENT(IN)    :: PRHOA        ! rho
+REAL, DIMENSION(:), INTENT(IN)    :: PAC_WALL     ! aerodynamical conductance
+!                                                 ! between wall and canyon
+REAL, DIMENSION(:), INTENT(IN)    :: PAC_ROAD     ! aerodynamical conductance
+!                                                 ! between road and canyon
+REAL, DIMENSION(:), INTENT(IN)    :: PAC_ROAD_WAT ! aerodynamical conductance
+!                                                 ! between road and canyon
+!                                                 ! (for water)
+REAL, DIMENSION(:), INTENT(IN)    :: PAC_TOP      ! aerodynamical conductance
+!                                                 ! between atmosphere and
+!                                                 ! canyon top
+REAL, DIMENSION(:), INTENT(IN)    :: PABS_SW_ROAD ! absorbed solar radiation
+REAL, DIMENSION(:), INTENT(IN)    :: PABS_SW_WALL ! absorbed solar radiation
+REAL, DIMENSION(:), INTENT(OUT)   :: PABS_LW_ROAD ! absorbed infrared rad.
+REAL, DIMENSION(:), INTENT(OUT)   :: PABS_LW_WALL ! absorbed infrared rad.
+!
+REAL, DIMENSION(:), INTENT(OUT)   :: PLW_S_TO_R    ! 
+REAL, DIMENSION(:), INTENT(OUT)   :: PLW_S_TO_W    ! 
+REAL, DIMENSION(:), INTENT(INOUT) :: PDQS_WALL     !heat storage inside the wall 
+REAL, DIMENSION(:), INTENT(INOUT) :: PDQS_ROAD     !heat storage inside the road
+REAL, DIMENSION(:), INTENT(INOUT) :: PQF_WALL      !flux from bld to wall due to space heating
+REAL, DIMENSION(:), INTENT(INOUT) :: PFLX_BLD_WALL !flux from bld to wall
+!
+END SUBROUTINE ROAD_WALL_LAYER_E_BUDGET
+!
+!
+! 
+END INTERFACE
+!
+!
+!
+END MODULE MODI_ROAD_WALL_LAYER_E_BUDGET

@@ -1,0 +1,104 @@
+!     ######spl
+      SUBROUTINE READ_SURFN1(HPROGRAM,HREC,KFIELD,KRESP,HCOMMENT,HDIR)
+!     #############################################################
+!
+!!****  *READN0* - routine to read an integer
+!!
+!!    PURPOSE
+!!    -------
+!
+!       The purpose of READN0 is
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      S.Malardel      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
+
+CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
+
+INTEGER, DIMENSION(:),&
+                           INTENT(OUT)::KFIELD ! the integer to be read
+
+INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
+CHARACTER(LEN=1),OPTIONAL,INTENT(IN)  :: HDIR       ! type of field :
+!                                                   ! 'H' : field with
+!                                                   !       horizontal spatial dim.
+!                                                   ! '-' : no horizontal dim.
+!
+!
+!*      0.2   Declarations of local variables
+!
+CHARACTER(LEN=100) :: YCOMMENT
+CHARACTER(LEN=16)  :: YREC
+CHARACTER(LEN=1)   :: YDIR
+INTEGER            :: IL
+!-------------------------------------------------------------------------------
+!
+YREC = HREC
+YDIR = 'H'
+IF (PRESENT(HDIR)) YDIR = HDIR
+!
+IL = SIZE(KFIELD,1)
+!-------------------------------------------------------------------------------
+!
+IF (HPROGRAM=='MESONH') THEN
+  CALL READ_SURFN1_MNH(YREC,IL,KFIELD,KRESP,YCOMMENT,YDIR)
+ENDIF
+!
+IF (HPROGRAM=='OFFLIN') THEN
+  CALL READ_SURFN1_OL(YREC,IL,KFIELD,KRESP,YCOMMENT,YDIR)
+ENDIF
+!
+IF (HPROGRAM=='ASCII ') THEN
+  CALL READ_SURFN1_ASC(YREC,IL,KFIELD,KRESP,YCOMMENT,YDIR)
+ENDIF
+!
+IF (HPROGRAM=='AROME ') THEN
+  CALL READ_SURFN1_ARO(YREC,IL,KFIELD,KRESP,YCOMMENT,YDIR)
+ENDIF
+!
+IF (HPROGRAM=='FA    ') THEN
+  CALL READ_SURFN1_FA(YREC,IL,KFIELD,KRESP,YCOMMENT,YDIR)
+ENDIF
+!
+IF (HPROGRAM=='LFI   ') THEN
+  CALL READ_SURFN1_LFI(YREC,IL,KFIELD,KRESP,YCOMMENT,YDIR)
+ENDIF
+!
+!-------------------------------------------------------------------------------
+IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
+!-------------------------------------------------------------------------------
+END SUBROUTINE READ_SURFN1

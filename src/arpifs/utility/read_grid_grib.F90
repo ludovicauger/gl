@@ -13,7 +13,6 @@ SUBROUTINE READ_GRID_GRIB(CDFILE,YDGRID)
 !       Original : 12-02-01
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Tremolet    07-Jun-2004 Use type gridpoint_field
-!        K. Yessad (Oct 2009): use DISGRID for DM-communications
 ! ----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -24,14 +23,10 @@ USE YOMMSC, ONLY: nintlen
 USE GRIB_HEADER_MIX
 USE GRIDPOINT_FIELDS_MIX
 
-! ----------------------------------------------------------------------
-
 IMPLICIT NONE
 
 CHARACTER(LEN=*),      INTENT(IN)    :: CDFILE 
 TYPE(GRIDPOINT_FIELD), INTENT(INOUT) :: YDGRID
-
-! ----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ii,jb,jj,jf,jl,ioproc,iunit,ierr,iword,ibyte,ilen
 REAL(KIND=JPRB), ALLOCATABLE :: zglob(:), zlocal(:)
@@ -39,15 +34,13 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: igrib(:)
 TYPE(grib_header) :: YLGRIBH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! ----------------------------------------------------------------------
-
 #include "abor1.intfb.h"
-#include "disgrid.intfb.h"
+#include "ircvgpf.intfb.h"
+#include "isndgpf.intfb.h"
 
 ! ----------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('READ_GRID_GRIB',0,ZHOOK_HANDLE)
-! ----------------------------------------------------------------------
-
 WRITE(nulout,*)'READ_GRID_GRIB: reading file ',CDFILE
 
 ALLOCATE(zlocal(YDGRID%NGPTOT))
@@ -96,15 +89,11 @@ DO jf=1,YDGRID%NG3D
         CALL ABOR1('READ_GRID_GRIB: error grib code')
       ENDIF
       CALL GSTATS(1703,1)
+
+      CALL ISNDGPF(zglob,zlocal)
     ENDIF
 
-    ! DM communications.
-    IF (MYPROC == IOPROC) THEN
-      CALL DISGRID(JL+YDGRID%NFLEVG*(JF-1),0,YDGRID%NGPTOTG,ZGLOB)
-      ZLOCAL(1:YDGRID%NGPTOT)=ZGLOB(1:YDGRID%NGPTOT)
-    ELSE
-      CALL DISGRID(JL+YDGRID%NFLEVG*(JF-1),1,YDGRID%NGPTOT,ZLOCAL)
-    ENDIF
+    CALL IRCVGPF(zlocal,zglob,ioproc)
 
     ii=0
     DO jb=1,YDGRID%NGPBLKS
@@ -145,15 +134,11 @@ DO jf=1,YDGRID%NG2D
       CALL ABOR1('READ_GRID_GRIB: error grib code')
     ENDIF
     CALL GSTATS(1703,1)
+
+    CALL ISNDGPF(zglob,zlocal)
   ENDIF
 
-  ! DM communications.
-  IF (MYPROC == IOPROC) THEN
-    CALL DISGRID(JL+YDGRID%NFLEVG*(JF-1),0,YDGRID%NGPTOTG,ZGLOB)
-    ZLOCAL(1:YDGRID%NGPTOT)=ZGLOB(1:YDGRID%NGPTOT)
-  ELSE
-    CALL DISGRID(JL+YDGRID%NFLEVG*(JF-1),1,YDGRID%NGPTOT,ZLOCAL)
-  ENDIF
+  CALL IRCVGPF(zlocal,zglob,ioproc)
 
   ii=0
   DO jb=1,YDGRID%NGPBLKS
@@ -181,6 +166,5 @@ ENDIF
 DEALLOCATE(zlocal)
 DEALLOCATE(zglob)
 
-! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('READ_GRID_GRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRID_GRIB

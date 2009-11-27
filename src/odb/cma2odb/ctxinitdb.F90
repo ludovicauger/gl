@@ -338,21 +338,6 @@ if (LLdbifs_METEO) then
   enddo
 endif
 
-!== Retrieval "CAREDO"
-
-if (LLdbifs_METEO) then
-  CALL next_context('CAREDO', version=0, nviews=2)   ! French O/I only
-  do it=1,inumt
-    ctx(idctx,it)%replicate_PE = -1
-    ctx(idctx,it)%view(1)%name = 'caredo_robhdr'
-    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-    ctx(idctx,it)%view(1)%mlnkh2b = 2
-
-    ctx(idctx,it)%view(2)%name = 'caredo_robody'
-    ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-  enddo
-endif
-
 !== Retrieval "CASTOR"
 
 if (LLdbifs_METEO) then
@@ -1215,8 +1200,8 @@ INTEGER(KIND=JPIM), parameter :: sufger_nviews(1) = (/2/)
 INTEGER(KIND=JPIM), parameter :: pertobs_uncorr_nviews(1) = (/2/)
 INTEGER(KIND=JPIM), parameter :: pertobs_corr_nviews(1) = (/2/)
 INTEGER(KIND=JPIM), parameter :: thinn_nviews(9) = (/2,2,2,2,2,2,2,2,2/)
-INTEGER(KIND=JPIM), parameter :: pre_thinn_nviews(11) = (/2,2,2,2,2,2,2,2,2,2,2/)
-INTEGER(KIND=JPIM), parameter :: new_thinn_nviews(11) = (/1,1,1,2,2,1,1,2,1,2,2/)
+INTEGER(KIND=JPIM), parameter :: pre_thinn_nviews(10) = (/2,2,2,2,2,2,2,2,2,2/)
+INTEGER(KIND=JPIM), parameter :: new_thinn_nviews(10) = (/1,1,1,2,2,1,1,2,1,2/)
 INTEGER(KIND=JPIM), parameter :: post_thinn_nviews(9) = (/2,2,2,2,2,2,2,2,2/)
 INTEGER(KIND=JPIM), parameter :: conventional_nviews(1) = (/2/)
 INTEGER(KIND=JPIM), parameter :: satem_nviews(1) = (/3/)
@@ -1575,7 +1560,7 @@ else if (cdretr == 'NEW_THINN') then
         write(ctx(idctx,it)%view(1)%name,'(a,a)') 'new_thinn_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
        
-        if(j==4 .or. j==5 .or. j==8 .or. j==10 .or. j==11) then                    ! ROBODY,ROBODY for SATOB,SATAM, RADAR
+        if(j==4 .or. j==5 .or. j==8 .or. j==10) then                    ! ROBODY,ROBODY for SATOB,SATAM, RADAR
            ctx(idctx,it)%view(1)%mlnkh2b = 2 ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
            write(ctx(idctx,it)%view(2)%name,'(a,a)') 'new_thinn_robody_',adjustl(strj)

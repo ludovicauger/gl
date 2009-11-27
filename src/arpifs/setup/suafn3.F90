@@ -75,14 +75,12 @@ SUBROUTINE SUAFN3
 !      G. Balsamo  20070115 Soil type
 !        Y. Seity    : 07-03-06 Add Graupel and Hail
 !      P. Lopez      : 22-10-2008 Added ducting diagnostic fields
-!      K. Yessad (Aug 2009): name TFP_EXT for extra-GFL.
-!      Y. Bouteloup  : 01-05-2009 Add Total (radiative) cloud water and ice
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOM_YGFL  ,ONLY : YLRCH4, YCH4S
+USE YOM_YGFL  ,ONLY : YLRCH4, YCH4S, YGRG, YTRAC
 
 USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU  ,&
  & JPOSAERO  ,JPOSGHG   ,JPOSGRG , JPOSTRAC
@@ -142,8 +140,6 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Stream function..........','TFP_KHI ',TFP_KHI )
   CALL PRINT_TFP('Atmospheric liquid water.','TFP_L   ',TFP_L   )
   CALL PRINT_TFP('Atmospheric solid water..','TFP_I   ',TFP_I   )
-  CALL PRINT_TFP('Atmos total liquid water.','TFP_LRAD',TFP_LRAD)
-  CALL PRINT_TFP('Atmos total solid water..','TFP_IRAD',TFP_IRAD)
   CALL PRINT_TFP('Atmospheric snow.........','TFP_SN  ',TFP_SN  )
   CALL PRINT_TFP('Atmospheric rain.........','TFP_RR  ',TFP_RR  )
   CALL PRINT_TFP('Atmospheric graupel......','TFP_GR  ',TFP_GR  )
@@ -174,9 +170,6 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('UD Vertical Velocity.....','TFP_UOM ',TFP_UOM )
   CALL PRINT_TFP('UD pseudohist entrainment','TFP_UEN ',TFP_UEN )
   CALL PRINT_TFP('Cnv pseudohist cloud frac','TFP_UNEBH ',TFP_UNEBH )
-  CALL PRINT_TFP('RK scheme temper tend ...','TFP_RKTH ',TFP_RKTH )
-  CALL PRINT_TFP('RK scheme vapor  tend ...','TFP_RKTQV',TFP_RKTQV)
-  CALL PRINT_TFP('RK scheme condens tend ..','TFP_RKTQC',TFP_RKTQC)
   CALL PRINT_TFP('Lifting Condensation Level','TFP_LCL ',TFP_LCL )
   CALL PRINT_TFP('Free Convection Level     ','TFP_FCL ',TFP_FCL )
   CALL PRINT_TFP('Equilibrium Level         ','TFP_EL  ',TFP_EL )
@@ -228,8 +221,8 @@ IF (NPRINTLEV >=1) THEN
   ENDDO
   DO JVAR=1,JPOSSCVA
     WRITE(CLTEXT,FMT='(A18,I2.2,A5)') 'Passive scalar nr ',JVAR,'.....'
-    WRITE(CLVARN,FMT='(A9,I2.2,A1)') 'TFP_EXT(',JVAR,')'
-    CALL PRINT_TFP(CLTEXT,CLVARN,TFP_EXT(JVAR))
+    WRITE(CLVARN,FMT='(A9,I2.2,A1)') 'TFP_GFL(',JVAR,')'
+    CALL PRINT_TFP(CLTEXT,CLVARN,TFP_GFL(JVAR))
     IF (JVAR == ILIMIT) THEN
       WRITE(UNIT=NULOUT, &
        & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSSCVA  

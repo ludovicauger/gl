@@ -37,11 +37,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
   INTEGER(KIND=JPIM), PARAMETER :: jpnsav =  5       ! No. of surface air variables
   INTEGER(KIND=JPIM), PARAMETER :: jpnssv =  6       ! No. of skin variables
   INTEGER(KIND=JPIM), PARAMETER :: jpncv  =  2       ! No. of cloud variables
-#ifdef NECSX
-  INTEGER(KIND=JPIM), PARAMETER :: jppf   =  256     ! Max no. profiles
-#else
   INTEGER(KIND=JPIM), PARAMETER :: jppf   =  8       ! Max no. profiles
-#endif
 ! INTEGER_M, PARAMETER :: jpch   = 47       ! Max. no. of tovs channels
   INTEGER(KIND=JPIM), PARAMETER :: jpch   = 8461     ! Max. no. of tovs channels
   INTEGER(KIND=JPIM), PARAMETER :: jphir  = 20       ! Max. no. of hirs channels

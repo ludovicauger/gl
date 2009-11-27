@@ -70,11 +70,9 @@ USE YOMNMIA  , ONLY : NITNMI
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KCPEC2
+INTEGER(KIND=JPIM)               :: KCPEC2 ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCPEC2V 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPTRCV(NPRTRV+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVOR(NFLEVL,KCPEC2) 
@@ -88,9 +86,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(KCPEC2V)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBUFLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSIGN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE 
-
-!     ------------------------------------------------------------------
-
 ! Fields are INput or OUTput depending on KSIGN
 REAL(KIND=JPRB) :: ZCOMBUF(KBUFLEN)
 
@@ -101,18 +96,15 @@ INTEGER(KIND=JPIM) ::  IL, ILRECV, INSFREC, IOFF, IPOS, IRECV,&
 INTEGER(KIND=JPIM) :: MYSENDSET,MYRECVSET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "set2pe.intfb.h"
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('TRMTOV',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    TRANSFORM TO NORMAL MODE SPACE
 !              ------------------------------
 
+IF (LHOOK) CALL DR_HOOK('TRMTOV',0,ZHOOK_HANDLE)
 IF( KSIGN == -1 )THEN
 
 !  Transpose data treated on local processor
@@ -320,8 +312,9 @@ ELSEIF( KSIGN == +1 )THEN
     CALL MPL_BARRIER(CDSTRING='TRMTOV:')
   ENDIF
 
+!     ------------------------------------------------------------------
+
 ENDIF
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRMTOV',1,ZHOOK_HANDLE)
 END SUBROUTINE TRMTOV

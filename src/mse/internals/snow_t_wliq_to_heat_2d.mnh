@@ -1,0 +1,39 @@
+!     ######spl
+SUBROUTINE SNOW_T_WLIQ_TO_HEAT_2D(PHEAT,PRHO,PT,PWLIQ)
+!          ###########################################
+!
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_CSTS,       ONLY : XTT, XLMTT
+USE MODE_SNOW3L
+!
+IMPLICIT NONE
+!
+!
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:,:), INTENT(OUT)          :: PHEAT  ! snow heat density        (J/m3)
+REAL, DIMENSION(:,:), INTENT(IN)           :: PRHO   ! snow density             (kg/m3)
+REAL, DIMENSION(:,:), INTENT(IN)           :: PT     ! snow temperature profile (K)
+REAL, DIMENSION(:,:), INTENT(IN), OPTIONAL :: PWLIQ  ! liquid water profile     (kg/m3)
+!
+!
+!*      0.2    declarations of local variables
+!
+!---------------------------------------------------------------------------
+!
+PHEAT = XUNDEF
+!
+!* effect of temperature on heat
+!
+WHERE(PRHO/=XUNDEF) PHEAT = (PT-XTT)*SNOW3LSCAP(PRHO) - XLMTT * PRHO
+!
+!* effect of liquid water
+!
+IF (PRESENT(PWLIQ)) THEN
+  WHERE(PRHO/=XUNDEF) PHEAT = PHEAT + XLMTT * PWLIQ
+END IF
+!
+!---------------------------------------------------------------------------
+!
+END SUBROUTINE SNOW_T_WLIQ_TO_HEAT_2D

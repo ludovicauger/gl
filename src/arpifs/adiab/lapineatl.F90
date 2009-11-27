@@ -4,8 +4,8 @@ SUBROUTINE LAPINEATL(KST,KPROF,&
 ! -----------------------------------------------------------------------
  & PB1,PB2,PB15,&
 ! -----------------------------------------------------------------------
- & PLON,PLAT,PQX,PQY,&
- & PLON5,PLAT5,PQX5,PQY5,&
+ & PLON,PLAT,PR,PS,&
+ & PLON5,PLAT5,PR5,PS5,&
 ! -----------------------------------------------------------------------
  & KL0,KLH0,PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,& 
  & PDLO5,PCLO5,PCLOSLD5,&
@@ -57,12 +57,12 @@ SUBROUTINE LAPINEATL(KST,KPROF,&
 !        OUTPUT AND TRAJECTORY-OUTPUT:
 !          PLON    - computational sphere longitude of interpolation point.
 !          PLAT    - computational sphere latitude of interpolation point.
-!          PQX     - first element of the wind displacement matrix (p,q).
-!          PQY     - second element of the wind displacement matrix (p,q).
+!          PR      - first element of the wind displacement matrix for O.
+!          PS      - second element of the wind displacement matrix for O.
 !          PLON5   - cf. PLON (trajectory)
 !          PLAT5   - cf. PLAT (trajectory)
-!          PQX5    - cf. PQX (trajectory)
-!          PQY5    - cf. PQY (trajectory)
+!          PR5     - cf. PR (trajectory)
+!          PS5     - cf. PS (trajectory)
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
@@ -73,8 +73,10 @@ SUBROUTINE LAPINEATL(KST,KPROF,&
 !                    longitude (latitude rows 1, 2)
 !          PCLOSLD - weights for horizontal cubic interpolations in
 !                    longitude, SLHD case (latitude rows 1, 2)
-!          PDLAT   - distance for horizontal linear interpolations in latitude
-!          PCLA    - weights for horizontal cubic interpolations in latitude
+!          PDLAT   - distance for horizontal linear interpolations
+!                    in latitude
+!          PCLA    - weights for horizontal cubic interpolations
+!                    in latitude
 !          PCLASLD - weights for horizontal cubic interpolations
 !                    in latitude, SLHD case
 !          PDVER   - distances for vertical linear interpolation
@@ -157,7 +159,6 @@ SUBROUTINE LAPINEATL(KST,KPROF,&
 !        F. Vana       27-Jun-2008 Weights driven interpolation
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !        F. Vana 13-Jan-2009: TL/AD of SLHD
-!        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -199,12 +200,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB15(NASLB1,NFLDSLB15)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PR(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PS(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON5(NPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT5(NPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQX5(NPROMA,NFLEVG,NITMP)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQY5(NPROMA,NFLEVG,NITMP)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR5(NPROMA,NFLEVG,NITMP)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS5(NPROMA,NFLEVG,NITMP)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(NPROMA,NFLEVG,0:3,NITMP) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLH0(NPROMA,NFLEVG,0:3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(NPROMA,NFLEVG,0:3) 
@@ -307,18 +308,18 @@ IF (LRPLANE) THEN
   CALL ELARMESTL(KST,KPROF,ISTALAT,LLSETTLST,PINDX,PINDY,ZGMDTX,ZGMDTY,&
    & PB1,PB15,PB2,&
    & ZLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
-   & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,PQX,PQY,&
+   & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,PR,PS,&
    & KL0,KLH0,PDLO,PDLAT,PCLA,ILEV,PDVER,PVINTW,&
-   & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PQX5,PQY5,&
+   & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PR5,PS5,&
    & PDLO5,PDLAT5,PCLA5,PDVER5,PVINTW5,POUT5)  
 
 ELSE
 
   CALL LARMESTL(KST,KPROF,ISTALAT,LLSETTLST,PB1,PB15,PB2,&
    & ZLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PGNORDL,PGNORDM,&
-   & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,PQX,PQY,&
+   & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,PR,PS,&
    & KL0,KLH0,PDLO,PDLAT,PCLA,ILEV,PDVER,PVINTW,&
-   & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PQX5,PQY5,PUF5,PVF5,&
+   & PLON5,PLAT5,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5,PR5,PS5,PUF5,PVF5,&
    & PDLO5,PDLAT5,PCLA5,PDVER5,PVINTW5)  
 
 ENDIF
@@ -342,9 +343,9 @@ CALL LARCINATL(KST,KPROF,ISTALAT,LSLHD,LSLHDQUAD,ITIP,IROT,LRPLANE,&
  & PSINLA5(1,1,NITMP),PCOPHI5(1,1,NITMP),PLEV5(1,1,NITMP),&
  & PB2(1,MSLB2KAPPA),PB2(1,MSLB2KAPPA5),&
  & ZURL,ZVRL,ZWRL0,ZURL5,ZVRL5,ZWRL05,&
- & PLON,PLAT,PQX,PQY,&
+ & PLON,PLAT,PR,PS,&
  & ZUF0,ZVF0,ZWF0,&
- & PLON5(1,1,NITMP),PLAT5(1,1,NITMP),PQX5(1,1,NITMP),PQY5(1,1,NITMP),&
+ & PLON5(1,1,NITMP),PLAT5(1,1,NITMP),PR5(1,1,NITMP),PS5(1,1,NITMP),&
  & KL0(1,1,0,NITMP),KLH0(1,1,0),PDLO,PCLO,PCLOSLD,&
  & PDLAT,PCLA,PCLASLD,ILEV,PDVER,PVINTW,PVINTWSLD,&
  & PDLO5(1,1,0,NITMP),PCLO5,PCLOSLD5,&

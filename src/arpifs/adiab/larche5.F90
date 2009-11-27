@@ -6,7 +6,7 @@ SUBROUTINE LARCHE5(KPROMA,KSTART,KPROF,KFLEV,KLEV,&
  & PLOCEN,PMUCEN,PCOLON,PSILON,&
  & PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
- & KROT,PLON5,PLAT5,PQX5,PQY5,&
+ & KROT,PLON5,PLAT5,PO5,PQ5,&
  & PCOSLR5,PCOSLA5,PCOSL25,PXX5,PYY5,PZW5,PZA5,PDECO5,P1ST5,&
  & PFACT5,PZSINLA5,PZCOSLA5,PZSILON5,&
  & PZY5,PZX5,PDI5,PZZ5,PZP5,P1STT5,PRP5,PRQ5,PCA5,PSA5)  
@@ -80,8 +80,8 @@ SUBROUTINE LARCHE5(KPROMA,KSTART,KPROF,KFLEV,KLEV,&
 !                    computational sphere.
 !          PLAT5   - latitude of the interpolation point in the
 !                    computational sphere.
-!          PQX5    - first element of the wind displacement matrix (p,q).
-!          PQY5    - second element of the wind displacement matrix (p,q).
+!          PO5     - first element of the wind displacement matrix.
+!          PQ5     - second element of the wind displacement matrix.
 !          And some intermediate quantities which are local variables
 !          (or not computed at all) in LARCHE.
 !          PCOSLR5 -
@@ -138,7 +138,6 @@ SUBROUTINE LARCHE5(KPROMA,KSTART,KPROF,KFLEV,KLEV,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad: Aug 2005 : code AD+TL for variable mesh.
 !        K. Yessad (Sep 2008): update comments + cleanings.
-!        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -176,8 +175,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI5(KPROMA,KFLEV)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOSLR5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSLA5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOSL25(KPROMA) 
@@ -337,10 +336,10 @@ IF(KSTTYP == 1.AND.(.NOT.LLSTR)) THEN
     DO JROF=KSTART,KPROF
       PDECO5(JROF)=1.0_JPRB/(1.0_JPRB+PCOPHI5(JROF,KLEV))
       P1ST5(JROF) = 1.0_JPRB/PCOSLA5(JROF)
-      PQX5(JROF,KLEV)=(PGSQM2(JROF)*PCOSLA5(JROF) &
+      PO5(JROF,KLEV)=(PGSQM2(JROF)*PCOSLA5(JROF) &
        & +(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF,KLEV))&
        & *PCOSCO5(JROF,KLEV)*P1ST5(JROF))*PDECO5(JROF)  
-      PQY5(JROF,KLEV)=-(PGEMU(JROF)+PSINLA5(JROF,KLEV))&
+      PQ5(JROF,KLEV)=-(PGEMU(JROF)+PSINLA5(JROF,KLEV))&
        & *PSINCO5(JROF,KLEV)*P1ST5(JROF)*PDECO5(JROF)  
     ENDDO
   ENDIF
@@ -411,10 +410,10 @@ ELSEIF(KSTTYP == 1.AND.LLSTR) THEN
     DO JROF=KSTART,KPROF
       PDECO5(JROF)=1.0_JPRB/(1.0_JPRB+PCOPHI5(JROF,KLEV))
       P1ST5(JROF) = 1.0_JPRB/PCOSLR5(JROF)
-      PQX5(JROF,KLEV)=(PGSQM2(JROF)*PCOSLR5(JROF) &
+      PO5(JROF,KLEV)=(PGSQM2(JROF)*PCOSLR5(JROF) &
        & +(1.0_JPRB+PGEMU(JROF)*PSINLA5(JROF,KLEV))&
        & *PCOSCO5(JROF,KLEV)*P1ST5(JROF))*PDECO5(JROF)
-      PQY5(JROF,KLEV)=-(PGEMU(JROF)+PSINLA5(JROF,KLEV))&
+      PQ5(JROF,KLEV)=-(PGEMU(JROF)+PSINLA5(JROF,KLEV))&
        & *PSINCO5(JROF,KLEV)*P1ST5(JROF)*PDECO5(JROF)
     ENDDO
   ENDIF
@@ -507,8 +506,8 @@ ELSEIF(KSTTYP == 2) THEN
        &-ZPCLAP*PSINLA5(JROF,KLEV)*PZZ5(JROF))*P1STT5(JROF)
       PSA5(JROF)=-PYY5(JROF)*ZPCLAP*P1STT5(JROF)
 
-      PQX5(JROF,KLEV)=PRP5(JROF)*PCA5(JROF)+PRQ5(JROF)*PSA5(JROF)
-      PQY5(JROF,KLEV)=PRQ5(JROF)*PCA5(JROF)-PRP5(JROF)*PSA5(JROF)
+      PO5(JROF,KLEV)=PRP5(JROF)*PCA5(JROF)+PRQ5(JROF)*PSA5(JROF)
+      PQ5(JROF,KLEV)=PRQ5(JROF)*PCA5(JROF)-PRP5(JROF)*PSA5(JROF)
     ENDDO
   ENDIF
 

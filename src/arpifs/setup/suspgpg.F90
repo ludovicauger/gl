@@ -56,16 +56,11 @@ USE YOMGRB   , ONLY : NGRBQ
 USE YOMGFL , ONLY : GFL
 USE YOMMP    , ONLY : NBSETLEV
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
-
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
-REAL(KIND=JPRB),INTENT(IN)       :: PFPDAT(NFLEVL,NSPEC2)
+! * DUMMY:
+REAL(KIND=JPRB)                  :: PFPDAT(NFLEVL,NSPEC2) ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPARAM 
-
-!     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) ::  IPT,JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -74,12 +69,10 @@ INTERFACE
 END INTERFACE
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUSPGPG',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
 !*       1.  CONVERT TO GRIDPOINT SPACE.
 !            ---------------------------
-
+IF (LHOOK) CALL DR_HOOK('SUSPGPG',0,ZHOOK_HANDLE)
 DO JGFL=1,YGFL%NUMFLDS
   IF(KPARAM == YGFLC(JGFL)%IGRBCODE) THEN
     IPT=YGFLC(JGFL)%MP

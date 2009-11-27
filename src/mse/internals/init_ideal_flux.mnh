@@ -1,0 +1,296 @@
+!     ######spl
+      SUBROUTINE INIT_IDEAL_FLUX(HPROGRAM,HINIT,                            &
+                                 KI,KSV,KSW,                                &
+                                 HSV,PCO2,PRHOA,                            &
+                                 PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                                 PEMIS,PTSRAD,                              &
+                                 HTEST                                      )
+!     ############################################################
+!
+!!****  *INIT_IDEAL_FLUX * - Prescription of the surface fluxes for the temperature, 
+!!    vapor, horizontal components of the wind and the scalar variables.   
+!!
+!!    PURPOSE
+!!    -------
+!       Give prescribed values of the surface fluxes for the potential 
+!     temperature, the vapor, the horizontal components of the wind and the 
+!     scalar variables. These fluxes are unsteady when a diurnal cycle 
+!     is taken into account.
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------ 
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!      
+!!
+!!    AUTHOR
+!!    ------
+!!	    J. Cuxart and J. Stein       * I.N.M. and Meteo France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    06/01/95 
+!!      V. Masson      02/03  split the routine in two (initialization here, and run)
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_CSTS,       ONLY : XTT, XLVTT, XDAY
+USE MODD_IDEAL_FLUX, ONLY : XSFTH, XSFTQ, XSFTS, XSFCO2, CUSTARTYPE, XUSTAR, &
+                            XZ0, XALB, XEMIS, XTSRAD, XFREQ, NFORC
+!
+IMPLICIT NONE
+!
+!*       0.1   declarations of arguments
+! 
+CHARACTER(LEN=6),                 INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+CHARACTER(LEN=3),                 INTENT(IN)  :: HINIT     ! choice of fields to initialize
+INTEGER,                          INTENT(IN)  :: KI        ! number of points
+INTEGER,                          INTENT(IN)  :: KSV       ! number of scalars
+INTEGER,                          INTENT(IN)  :: KSW       ! number of short-wave spectral bands
+CHARACTER(LEN=6), DIMENSION(KSV), INTENT(IN)  :: HSV       ! name of all scalar variables
+REAL,             DIMENSION(KI),  INTENT(IN)  :: PCO2      ! CO2 concentration (kg/m3)
+REAL,             DIMENSION(KI),  INTENT(IN)  :: PRHOA     ! air density
+REAL,             DIMENSION(KI),  INTENT(IN)  :: PZENITH   ! solar zenithal angle
+REAL,             DIMENSION(KI),  INTENT(IN)  :: PAZIM     ! solar azimuthal angle (rad from N, clock)
+REAL,             DIMENSION(KSW), INTENT(IN)  :: PSW_BANDS ! middle wavelength of each band
+REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PDIR_ALB  ! direct albedo for each band
+REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each band
+REAL,             DIMENSION(KI),  INTENT(OUT) :: PEMIS     ! emissivity
+REAL,             DIMENSION(KI),  INTENT(OUT) :: PTSRAD    ! radiative temperature
+!
+CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 'OK'
+!
+!*       0.2   declarations of local variables
+!
+INTEGER :: ISV    ! number of scalar variables
+!
+!----------------------------------------------------------------------------------
+IF (HTEST/='OK') THEN
+  CALL ABOR1_SFX('INIT_IDEAL_FLUX: FATAL ERROR DURING ARGUMENT TRANSFER')
+END IF
+!
+!----------------------------------------------------------------------------------
+CALL INI_CSTS
+!----------------------------------------------------------------------------------
+!
+!*       1.     Frequency of forcing (in sec)
+!               ----------------------------
+!
+!* if XFREQ=3600., then 25 values from 00UTC to 24UTC are needed for the surface fluxes
+!* if XFREQ=1800., then 49 values from 00UTC to 24UTC are needed for the surface fluxes
+!
+XFREQ = 1800.
+NFORC = NINT(XDAY/XFREQ)
+!
+!----------------------------------------------------------------------------------
+!
+!*       1.    HOURLY surface theta flux (NFORC+1 values from 00UTC to 24UTC)
+!               -------------------------
+!
+IF(.NOT. ALLOCATED (XSFTH) )ALLOCATE(XSFTH(0:NFORC))
+!
+!* unit: W/m2
+!
+XSFTH(:) = 0.
+!
+XSFTH( 0) = -10.0
+XSFTH( 1) = -10.0
+XSFTH( 2) = -10.0
+XSFTH( 3) = -10.0
+XSFTH( 4) = -10.0
+XSFTH( 5) = -10.0
+XSFTH( 6) = -10.0
+XSFTH( 7) = -10.0
+XSFTH( 8) = -10.0
+XSFTH( 9) = -10.0
+XSFTH(10) = -10.0
+XSFTH(11) = -10.0
+XSFTH(12) = -10.0
+XSFTH(13) = -10.0
+XSFTH(14) = -10.0
+XSFTH(15) = -10.0
+XSFTH(16) = -10.0
+XSFTH(17) = -10.0
+XSFTH(18) = -10.0
+XSFTH(19) = -10.0
+XSFTH(20) = -10.0
+XSFTH(21) = -10.0
+XSFTH(22) = -10.0
+XSFTH(23) = -30.
+XSFTH(24) = -15.0
+XSFTH(25) = 0.
+XSFTH(26) = 15.0
+XSFTH(27) = 30.0
+XSFTH(28) = 45.0
+XSFTH(29) = 60.0
+XSFTH(30) = 75.0
+XSFTH(31) = 90.0
+XSFTH(32) = 100.0
+XSFTH(33) = 110.0
+XSFTH(34) = 120.0
+XSFTH(35) = 130.0
+XSFTH(36) = 140.0
+XSFTH(37) = 140.0
+XSFTH(38) = 140.0
+XSFTH(39) = 132.0
+XSFTH(40) = 124.0
+XSFTH(41) = 116.0
+XSFTH(42) = 108.0
+XSFTH(43) = 100.0
+XSFTH(44) = 78.0
+XSFTH(45) = 56.0
+XSFTH(46) = 34.0
+XSFTH(47) = 12.0
+!
+XSFTH(48) = XSFTH(0)
+!
+!----------------------------------------------------------------------------------
+!
+!*       2.    HOURLY surface vapor mixing ratio flux (NFORC+1 values from 00UTC to 24UTC)
+!              --------------------------------------
+!
+IF(.NOT. ALLOCATED (XSFTQ) )ALLOCATE(XSFTQ(0:NFORC))
+!
+!* unit: kg/m2/s
+!
+XSFTQ(:) = 0.
+!
+XSFTQ( 0) = 180.000 / XLVTT
+XSFTQ( 1) = 135.000 / XLVTT
+XSFTQ( 2) = 90.000 / XLVTT
+XSFTQ( 3) = 45.000 / XLVTT
+XSFTQ( 4) = 0.000 / XLVTT
+XSFTQ( 5) = -45. / XLVTT
+XSFTQ( 6) = -45. / XLVTT
+XSFTQ( 7) = 0.000 / XLVTT
+XSFTQ( 8) = 0.000 / XLVTT
+XSFTQ( 9) = 0.000 / XLVTT
+XSFTQ(10) = 0.000 / XLVTT
+XSFTQ(11) = 0.000 / XLVTT
+XSFTQ(12) = 0.000 / XLVTT
+XSFTQ(13) = 0.000 / XLVTT
+XSFTQ(14) = 0.000 / XLVTT
+XSFTQ(15) = 0.000 / XLVTT
+XSFTQ(16) = 0.000 / XLVTT
+XSFTQ(17) = 0.000 / XLVTT
+XSFTQ(18) = 0.000 / XLVTT
+XSFTQ(19) = 0.000 / XLVTT
+XSFTQ(20) = 0.000 / XLVTT
+XSFTQ(21) = 0.000 / XLVTT
+XSFTQ(22) = 0.000 / XLVTT
+XSFTQ(23) = 5.000 / XLVTT
+XSFTQ(24) = 35.625 / XLVTT
+XSFTQ(25) = 66.250 / XLVTT
+XSFTQ(26) = 96.875 / XLVTT
+XSFTQ(27) = 127.500 / XLVTT
+XSFTQ(28) = 158.125 / XLVTT
+XSFTQ(29) = 188.750 / XLVTT
+XSFTQ(30) = 219.375 / XLVTT
+XSFTQ(31) = 250.000 / XLVTT
+XSFTQ(32) = 290.000 / XLVTT
+XSFTQ(33) = 330.000 / XLVTT
+XSFTQ(34) = 370.000 / XLVTT
+XSFTQ(35) = 410.000 / XLVTT
+XSFTQ(36) = 450.000 / XLVTT
+XSFTQ(37) = 475.000 / XLVTT
+XSFTQ(38) = 500.000 / XLVTT
+XSFTQ(39) = 484.000 / XLVTT
+XSFTQ(40) = 468.000 / XLVTT
+XSFTQ(41) = 452.000 / XLVTT
+XSFTQ(42) = 436.000 / XLVTT
+XSFTQ(43) = 420.000 / XLVTT
+XSFTQ(44) = 372.000 / XLVTT
+XSFTQ(45) = 324.000 / XLVTT
+XSFTQ(46) = 276.000 / XLVTT
+XSFTQ(47) = 228.000 / XLVTT
+!
+XSFTQ(48) = XSFTQ(0)
+!
+!----------------------------------------------------------------------------------
+!
+!*       3.    HOURLY surface scalar mixing ratio fluxes (NFORC+1 values per scalar from 00UTC to 24UTC)
+!              -----------------------------------------
+!
+ISV = SIZE(HSV)
+!
+IF(.NOT. ALLOCATED (XSFTS) )ALLOCATE(XSFTS(0:NFORC,ISV))
+!
+!* unit: kg/m2/s
+!
+XSFTS = 0.
+!
+!----------------------------------------------------------------------------------
+!
+!*       4.    HOURLY surface CO2 flux (NFORC+1 values from 00UTC to 24UTC)
+!              -----------------------
+!
+IF(.NOT. ALLOCATED (XSFCO2) )ALLOCATE(XSFCO2(0:NFORC))
+!
+!* unit: kg/m2/s
+!
+XSFCO2 = 0.
+!
+!----------------------------------------------------------------------------------
+!
+!*       5.    Type of definition for friction fluxes
+!              --------------------------------------
+!
+!* CUSTARTYPE = 'Z0   '  ! friction is defined using a roughness length formulation
+!*            = 'USTAR'  ! friction is prescribed via the friction velocity u*
+!
+CUSTARTYPE = 'Z0   '
+!
+!----------------------------------------------------------------------------------
+!
+!*       6.    Roughness length (used if XUSTARTYPE = 'Z0   ')
+!              ----------------
+!
+XZ0=0.035              ! unit in meters
+!                                 
+!----------------------------------------------------------------------------------
+!
+!*       6.    Friction (used if XUSTARTYPE = 'USTAR')
+!              --------
+!
+IF(.NOT. ALLOCATED (XUSTAR) )ALLOCATE(XUSTAR(0:NFORC))
+!
+!* unit: m2/s2
+!
+XUSTAR = 0.
+!
+!
+!----------------------------------------------------------------------------------
+!
+!----------------------------------------------------------------------------------
+!
+!*       7.    Radiative fields constant and uniform values
+!              --------------------------------------------
+!
+XALB   = 0.             ! albedo, no unit
+XEMIS  = 1.             ! emissivity, no unit
+XTSRAD = XTT            ! radiative surface temperature, (unit is K)
+!                                 
+!-------------------------------------------------------------------------------
+!
+!*       8.    Radiative outputs
+!              -----------------
+!
+PTSRAD   = XTSRAD
+PDIR_ALB = XALB
+PSCA_ALB = XALB
+PEMIS    = XEMIS
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE INIT_IDEAL_FLUX

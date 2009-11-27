@@ -18,7 +18,6 @@ USE YOMPHY   , ONLY : LMPHYS
 USE YOM_YGFL , ONLY : YGFL
 USE YOMSP    , ONLY : SPA3, SPD2D, SPA1
 USE YOMJCDFI , ONLY : RACCSPA3,RACCSPA2,RACCSPA1
-USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 
 !**** *DFI3*  - Controls integration for digital filter initialization
 !                   on lowest level
@@ -90,24 +89,23 @@ USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 !   Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
 !   F. Vana  13-Jan-2009 : Dummy update for SUHDU
 !   A.Bogatchev&C.Fischer : 09-06-2009 restore accumulation in DF
-!   K. Essaouini & R. El Khatib 23-Jul-2009 Fix restored accumulation in DF
 ! End Modifications
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-LOGICAL           ,INTENT(IN)    :: LDIAB
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDIGLST
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KDFI
+LOGICAL                          :: LDIAB ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KDIGLST ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KDFI ! UNDETERMINED INTENT
 LOGICAL           ,INTENT(IN)    :: LDIFH 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
 LOGICAL           ,INTENT(IN)    :: LDMPHYS 
 LOGICAL           ,INTENT(IN)    :: LDEPHYS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNINDAT
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNSSSSS
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3(NFLSUR,NSPEC2,NS3D)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA2(NSPEC2,NFD2D)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA1(NFLEVL,2)
+INTEGER(KIND=JPIM)               :: KNINDAT ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM)               :: KNSSSSS ! UNDETERMINED INTENT
+REAL(KIND=JPRB), INTENT(OUT)     :: PSPA3(NFLSUR,NSPEC2,NS3D) ! UNDET. INTENT
+REAL(KIND=JPRB), INTENT(OUT)     :: PSPA2(NSPEC2,NFD2D) ! UNDETERMINED INTENT
+REAL(KIND=JPRB), INTENT(OUT)     :: PSPA1(NFLEVL,2) ! UNDETERMINED INTENT
 
 !     ------------------------------------------------------------------
 
@@ -146,7 +144,6 @@ END INTERFACE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DFI3',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
 !* 0.  Allocate ZGFLGP array
 !      ---------------------------------
@@ -300,14 +297,12 @@ DO JSTEP=ISTART,ISTOP
    & (KDFI == 2.AND.(LDIAB.OR.JSTEP > 0)) .OR.&
    & (KDFI == 3.AND.(LDIAB.OR.JSTEP > 0)) .OR.&
    & (KDFI == 4) .OR. (KDFI == 6) ) THEN
-    CALL SUALLDFI(NULOUT)
-    CALL DIGFIL(JST,KDIGLST,ISUB,SPA3,SPD2D,SPA1,LDIAB)  
-    PSPA3(1:NFLEVL,:,:)=PSPA3(1:NFLEVL,:,:) + RACCSPA3(1:NFLEVL,:,:,1)
-    IF (MYSETV  ==  NBSETSP) THEN
-     PSPA2(:,:)=PSPA2(:,:) + RACCSPA2(:,:,1)
-    ENDIF
-    PSPA1(1:NFLEVL,:)=PSPA1(1:NFLEVL,:) + RACCSPA1(1:NFLEVL,:)
-    CALL DEALLDFI(NULOUT)
+   CALL SUALLDFI(NULOUT)
+   CALL DIGFIL(JST,KDIGLST,ISUB,SPA3,SPD2D,SPA1,LDIAB)  
+   PSPA3=PSPA3 + RACCSPA3(:,:,:,1)
+   PSPA2=PSPA2 + RACCSPA2(:,:,1)
+   PSPA1=PSPA1 + RACCSPA1
+   CALL DEALLDFI(NULOUT)
   ENDIF
 
 !    Store GFLGP values at middle time 

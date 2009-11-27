@@ -3,14 +3,13 @@ SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! ----------------------------------------------------------------------
 ! - INPUT  2D .
                 &PUDAL,PUNEBH,PDETFI,&
-                &PDPOID,PIPOI,PLHV,PLHS,PCP,&
-                &PDIFCQ,PDIFCQI,PDIFCQL,PDIFCS,&
                 &PFCCQL,PFCCQN,PFCSQL,PFCSQN, &
 ! - OUTPUT  1D .
                 &PSIGP, PSIGPC,&
 ! - INPUT/OUTPUT  2D .
-                &PNEBE,PZQI,PZQL,PZQV,PZT,&
-                &PFCQVNG,PFCQING,PFCQLNG)
+                &PNEBE,&
+! - LOCK ARGUMENTS .
+                &CDLOCK)
 ! **** *ACUPU * - UPDATE INTERNAL STATE AFTER UPDRAUGHT
 ! **   Interface.
 !      ----------
@@ -33,17 +32,8 @@ SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 ! - 2D (1:KLEV) .
 ! PUDAL:  prognostic updraught mesh fraction
-! PDPOID: DP/(RG*DT) weight.
-! PIPOI:  Inverse of DP/(RG*DT).
-! PLHV :  latent heat evaporation.
-! PLHS :  latent heat sublimation.
-! PCP  :  specific heat at constant pressure.
- 
+! 
 ! - 2D FLUXES (0:KLEV) .
-! PDIFCQ  : water vapour transport by updraft.
-! PDIFCQI : cloud ice transport by updraft.
-! PDIFCQL : cloud water transport by updraft.
-! PDIFCS  : enthalpy transport by updraft.
 ! PFCCQL
 ! PFCCQN
 ! PFCSQL
@@ -63,15 +53,8 @@ SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PUNEBH : pseudo-historic detrainment mesh fraction
 ! PDETFI : instantaneous detrainment mesh fraction
 ! PNEBE  : input=strat cloud fraction, output=equiv cloud fraction.
-! PZQI :  cloud ice of the cascade.
-! PZQL :  cloud water of the cascade.
-! PZQV :  water vapour of the cascade.
-! PZT  :  temperature of the cascade.
- 
+! 
 ! - 2D FLUXES (0:KLEV)
-! PFCQING : cloud ice negative values
-! PFCQLNG : cloud water negative values
-! PFCQVNG : water vapour negative values
 ! ----------------------------------------------------------------------
 !     Author.
 !     -------
@@ -80,65 +63,60 @@ SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     Modifications.
 !     --------------
 !     04-2007, L. Gerard 
-!     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMPHY0  , ONLY : GRRMINA
+USE YOMPHY0  , ONLY : GRRMINA, GCVTAUDE
+USE YOMPHY2  , ONLY : TSPHY
 
-! ----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+! ----------------------------------------------------------------------
+! SUBROUTINE ARGUMENTS
 INTEGER(KIND=JPIM), INTENT(IN) :: KFDIA
 INTEGER(KIND=JPIM), INTENT(IN) :: KIDIA
 INTEGER(KIND=JPIM), INTENT(IN) :: KLEV
 INTEGER(KIND=JPIM), INTENT(IN) :: KLON
 INTEGER(KIND=JPIM), INTENT(IN) :: KTDIA
+
+CHARACTER(LEN=5), INTENT(IN)   :: CDLOCK
+
 REAL(KIND=JPRB) ,INTENT(IN) :: PUDAL(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PDPOID(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PIPOI(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PLHV(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PLHS(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PCP(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PDIFCQ(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PDIFCQI(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PDIFCQL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PDIFCS(KLON,0:KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PFCCQL(KLON,0:KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PFCCQN(KLON,0:KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PFCSQL(KLON,0:KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PFCSQN(KLON,0:KLEV)
+! - OUTPUT  1D .
 REAL(KIND=JPRB) ,INTENT(OUT) :: PSIGP(KLON)
 REAL(KIND=JPRB) ,INTENT(OUT) :: PSIGPC(KLON)
+! - INPUT/OUTPUT  2D .
 REAL(KIND=JPRB) ,INTENT(IN)  :: PUNEBH(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN)  :: PDETFI(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(INOUT) :: PNEBE(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZQI(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZQL(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZQV(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZT(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQING(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQLNG(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQVNG(KLON,0:KLEV)
 
-! ----------------------------------------------------------------------
+!     LOCAL LOGICAL SCALARS
 
 LOGICAL :: LLNEBINS
+! ----------------------------------------------------------------------
+! LOCALS
 INTEGER (KIND=JPIM) :: JLEV, JLON
-REAL (KIND=JPRB) :: ZFCQING(KLON,0:KLEV)
-REAL (KIND=JPRB) :: ZFCQLNG(KLON,0:KLEV)
-REAL (KIND=JPRB) :: ZFCQVNG(KLON,0:KLEV)
 REAL (KIND=JPRB) :: ZPX(KLON), ZCC1(KLON), ZCS1(KLON)
 REAL(KIND=JPRB)  :: ZEPS0, ZFRCO, ZNEBC,ZNEI,ZNEQ,&
-                 &  ZZ,ZZ1,ZZ2, ZCC,ZCS,ZNC,ZNT,ZDQIT,ZDQLT,&
-                 &  ZQX0, ZQX1, ZDQI, ZDQL, ZDQV, ZDQC, ZQV0
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
+                 &  ZZ,ZZ1,ZZ2, ZCC,ZCS,ZNC,ZNT
+ REAL(KIND=JPRB) :: ZHOOK_HANDLE
+! ----------------------------------------------------------------------
+#include "abor1.intfb.h"
 ! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACUPU',0,ZHOOK_HANDLE)
-! ----------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'ACUPU') THEN
+  WRITE(0,*) 'CDLOCK=',CDLOCK
+  CALL ABOR1('ACUPU BAD NUMBER OF ARGUMENTS!')
+ENDIF
 
 ! *
 ! ------------------------------------------------------------------
@@ -147,55 +125,6 @@ IF (LHOOK) CALL DR_HOOK('ACUPU',0,ZHOOK_HANDLE)
 ZEPS0=1.E-12_JPRB
 
 LLNEBINS=.TRUE.
-ZFCQING=0._JPRB
-ZFCQLNG=0._JPRB
-ZFCQVNG=0._JPRB
-
-    !  -------------------------------------------
-    !  UPDATE VARIABLES BY UPDRAUGHT CONTRIBUTION
-    !  -------------------------------------------
-!cdir unroll=8
-DO JLEV=KTDIA,KLEV
-  DO JLON=KIDIA,KFDIA
-    ZDQIT=PIPOI(JLON,JLEV)*(0.0_JPRB &
-      & -(PFCCQN(JLON,JLEV)-PFCCQN(JLON,JLEV-1)) )
-    ZQX0=PZQI(JLON,JLEV)
-    ZQX1=ZQX0-ZDQIT-PIPOI(JLON,JLEV)* &
-      &  (PDIFCQI(JLON,JLEV)-PDIFCQI(JLON,JLEV-1))
-    PZQI(JLON,JLEV)=MAX(0.0_JPRB,ZQX1)
-    ZDQI=MAX(0.0_JPRB,ZQX1)-ZQX1
-    ZFCQING(JLON,JLEV)=ZFCQING(JLON,JLEV-1)-ZDQI*PDPOID(JLON,JLEV)
-    PFCQING(JLON,JLEV)=PFCQING(JLON,JLEV)+ZFCQING(JLON,JLEV)
-
-    ZDQLT=PIPOI(JLON,JLEV)*(0.0_JPRB &
-      & -(PFCCQL(JLON,JLEV)-PFCCQL(JLON,JLEV-1)) )
-    ZQX0=PZQL(JLON,JLEV)
-    ZQX1=ZQX0-ZDQLT-PIPOI(JLON,JLEV)* &
-      &  (PDIFCQL(JLON,JLEV)-PDIFCQL(JLON,JLEV-1))
-    PZQL(JLON,JLEV)=MAX(0.0_JPRB,ZQX1)
-    ZDQL=MAX(0.0_JPRB,ZQX1)-ZQX1
-    ZFCQLNG(JLON,JLEV)=ZFCQLNG(JLON,JLEV-1)-ZDQL*PDPOID(JLON,JLEV)
-    PFCQLNG(JLON,JLEV)=PFCQLNG(JLON,JLEV)+ZFCQLNG(JLON,JLEV)
-    ZDQC=ZDQI+ZDQL
-
-    ZQX0=PZQV(JLON,JLEV)
-    ZQX1=ZQX0-PIPOI(JLON,JLEV)*( &
-      &  (PDIFCQ(JLON,JLEV)-PDIFCQ(JLON,JLEV-1)) &
-      & +(PFCCQN(JLON,JLEV)-PFCCQN(JLON,JLEV-1)) &
-      & +(PFCCQL(JLON,JLEV)-PFCCQL(JLON,JLEV-1)) )
-    ZQV0=ZQX1-PIPOI(JLON,JLEV)*(0.0_JPRB &
-      & -ZFCQVNG(JLON,JLEV-1)-ZFCQING(JLON,JLEV-1) &
-      & -ZFCQLNG(JLON,JLEV-1))
-    PZQV(JLON,JLEV)=MAX(0.0_JPRB,ZQV0-ZDQC)
-    ZDQV=MAX(0.0_JPRB,ZQV0-ZDQC)-ZQX1
-    ZFCQVNG(JLON,JLEV)=ZFCQVNG(JLON,JLEV-1)-ZDQV*PDPOID(JLON,JLEV)
-    PFCQVNG(JLON,JLEV)=PFCQVNG(JLON,JLEV)+ZFCQVNG(JLON,JLEV)
-
-    PZT(JLON,JLEV)=PZT(JLON,JLEV)-(PIPOI(JLON,JLEV)* &
-      &  (PDIFCS(JLON,JLEV)-PDIFCS(JLON,JLEV-1)) &
-      &  +PLHS(JLON,JLEV)*ZDQIT+PLHV(JLON,JLEV)*ZDQLT)/PCP(JLON,JLEV)
-  ENDDO
-ENDDO
 
 ! ------------------------------------------------------------------
 !    II - CALCULATIONS
@@ -205,15 +134,15 @@ PSIGP(KIDIA:KFDIA)=1.0_JPRB
 ZCC1=0.0_JPRB
 ZCS1=0.0_JPRB
 DO JLEV=KTDIA,KLEV
-  DO JLON=KIDIA,KFDIA
+ DO JLON=KIDIA,KFDIA
 
 ! EVALUATION of the Mean Grid Box CONVECTIVE fraction of condensate
 !         based on the ratio of *local* CONDENSATION
 ! ZFRCO = Convective fraction of the condensate at each level
 
-    ZZ=MAX(0.0_JPRB, 1.0_JPRB-PUDAL(JLON,JLEV))
+   ZZ=MAX(0.0_JPRB, 1.0_JPRB-PUDAL(JLON,JLEV))
 ! MIN UD ENVT over vertical
-    PSIGP(JLON)=MIN(PSIGP(JLON),ZZ)
+   PSIGP(JLON)=MIN(PSIGP(JLON),ZZ)
 ! Micro-physical (Current time step)  ZNEBC:
 
    IF (LLNEBINS) THEN
@@ -282,6 +211,7 @@ DO JLON=KIDIA, KFDIA
    PSIGP(JLON)=MIN(PSIGP(JLON), ZPX(JLON))
 ENDDO
 
-! ----------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('ACUPU',1,ZHOOK_HANDLE)
 END SUBROUTINE ACUPU
+

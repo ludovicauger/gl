@@ -178,9 +178,6 @@ INTEGER(KIND=JPIM) :: NTROPOP
 INTEGER(KIND=JPIM) :: NHLSFGOPT
 REAL(KIND=JPRB) :: ZHLSFGOPT 
 
-!* Modification of sigmaos by a global factor
-REAL(KIND=JPRB)            :: SIGMAO_COEF               ! normalization coefficient of sigmaos
-
 !     obs error correlation (general)
 !     LOBSCOR                                         L  MAIN SWITCH TO ACCOUNT FOR OBS ERROR CORRELATIONS
 !     LOBSCORDIAG                                     L  TURN ON SOME DIAGNOSTICS WHEN R MATRIX IS "SMALL"

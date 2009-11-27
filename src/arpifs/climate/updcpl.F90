@@ -40,10 +40,6 @@ SUBROUTINE UPDCPL(KGP)
 !     30-08-2006 by A. Alias   : RZHMER replaced by RZHZ0M*RZ0MER
 !     05-09-2006 by A. Alias   : RZHGLA replaced by RZHZ0G*RZ0GLA
 !     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
-!     Aug 2009 by A.Alias      : ocean currents added (J.F. Gueremy)
-!                                No Correction of SST by the orography
-!                                check pole in case of LELAM (S. Calmanti)
-!                                set in agreement with external updcli (M.Deque)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,7 +47,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY :      NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,&
  & NFLEVG   ,NPROMA   ,NSMAX  
-USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
  & NSTTYP   ,NHTYP    ,NGPTOT   ,NGPTOTG  ,&
@@ -59,15 +54,15 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
 USE YOMLEG   , ONLY : RMU
 USE YOMCST   , ONLY : RG
 USE YOMPHY1  , ONLY : ALBGLA   ,ALBMER   ,EMMGLA   ,EMMMER   ,&
- & RD1      ,RD2GLA   ,RD2MER   ,RZ0GLA   ,RZ0MER   ,RZHZ0G   ,&
+ & RD2GLA   ,RD2MER   ,RZ0GLA   ,RZ0MER   ,RZHZ0G   ,&
  & RZHZ0M   ,TMERGL   ,WPMX     ,WSMX     ,NTVGLA   ,&
  & NTVMER  
 USE YOMPHY   , ONLY : L2PHYS   ,LSOLV
-USE YOMCT0   , ONLY : NQUAD    ,NPROC    ,LELAM
+USE YOMCT0   , ONLY : NQUAD    ,NPROC
 USE YOMCT3   , ONLY : NSTEP
-USE YOMMCC   , ONLY : LCURR    ,LMCC02   ,LMCC03   ,LMCC05    ,&
- & NOACOMM
+USE YOMMCC   , ONLY : LMCC03   ,LMCC05
 USE YOMRIP   , ONLY : NINDAT   ,NSTADD
+USE YOMSTA   , ONLY : RDTDZ1
 USE YOMMP    , ONLY : MYPROC
 USE SURFACE_FIELDS_MIX, ONLY : &
  & SP_SB, YSP_SBD, YSP_SB, SP_SG, YSP_SG, &
@@ -135,12 +130,9 @@ INTEGER(KIND=JPIM) ::      IREP
 INTEGER(KIND=JPIM) ::      IROF
 INTEGER(KIND=JPIM) ::      IST
 INTEGER(KIND=JPIM) ::      ISTEPCPL
-INTEGER(KIND=JPIM) ::      ITIM
 INTEGER(KIND=JPIM) ::      IZOA
 INTEGER(KIND=JPIM) ::      IZOI
 INTEGER(KIND=JPIM) ::      IZOT
-INTEGER(KIND=JPIM) ::      IZOU
-INTEGER(KIND=JPIM) ::      IZOV
 INTEGER(KIND=JPIM) ::      IZST
 
 INTEGER(KIND=JPIM) ::      J
@@ -159,8 +151,6 @@ REAL(KIND=JPRB) ::      ZPOID2
 
 REAL(KIND=JPRB) ::      ZWXMER
 REAL(KIND=JPRB) ::      ZWXSUR
-REAL(KIND=JPRB) ::      ZWXGLA
-REAL(KIND=JPRB) :: ZRANO , ZRDNO
  
 LOGICAL ::      LLERFA
 LOGICAL ::      LLEXIST
@@ -168,7 +158,6 @@ LOGICAL ::      LLFICP
 LOGICAL ::      LLIMST
 LOGICAL ::      LLNOMM
 LOGICAL ::      LLOPENED
-LOGICAL ::      LLMEGL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -195,7 +184,6 @@ IF (LHOOK) CALL DR_HOOK('UPDCPL',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,*)  ' ---------------------- '
 WRITE(NULOUT,*)  ' UPDCPL ON PROC ',MYPROC
-WRITE(NULOUT,*)  ' VERSION CORRIGEE GELATO XCLIM'
 WRITE(NULOUT,*)  ' ---------------------- '
 
 !     1. SETTING CONSTANT VALUES.
@@ -244,9 +232,17 @@ ZPOID2=1.0_JPRB-ZPOID1
 
 !*    1.4 Physics
 
+!        Definition of physical properties of bare sea-ice (GLA) and
+!        open sea (MER). When the sea-ice is considered as sea (LMCC02=.F.),
+!        the snow reservoir is no more used, and thus the physical
+!        properties should include a "mean" snow cover; we introduce
+!        thus the sea-ice properties (BAN).
+
+!       Reservoirs
+ZWXMER=WPMX
+ZWXSUR=WSMX
 
 INUM=0
-ZFIELD=0.0_JPRB
 
 IF (LMCC03) THEN
 
@@ -256,16 +252,6 @@ IF (LMCC03) THEN
   IZOI=2
 ! ALBEDO
   IZOA=3
-! U-CURRENT
-IZOU=4
-! V-CURRENT
-IZOV=5
-!    Define the number of field exchanged from ocean to atmosphere
-IF (LCURR) THEN
-JPFLDO2A=5
-ELSE
-JPFLDO2A=3
-ENDIF
 
 !*        Couplage OASIS
 
@@ -276,13 +262,6 @@ ENDIF
   ISTEPCPL=NSTEP+1
   IF(NSTEP == 0) ISTEPCPL=0
 !ENDCLIM
-!MPI1
-ITIM=(NSTEP+1)*TSTEP
-IF(NSTEP == 0) ITIM=0
-IF (NOACOMM == 5) THEN
-  WRITE(NULOUT,'(A,I8)')'Getting variables from OASIS3 for time : ',ITIM
-ENDIF
-!ENDMPI1
 
 !* 1) Sea-ice surface temperature
 !* 2) sea-ice index or ice fraction
@@ -291,12 +270,6 @@ ENDIF
 ! COUPLAGE A OASIS
 
 ! RECEPTION DES FLUX VENANT D'OASIS
-
-IF (NOACOMM == 5) THEN
-
-   CALL ABOR1('UPDCPL: ABOR1 CALLED OASIS3 NOT IMPLEMENTED')
-
-ELSE
 
   DO JV=1,JPFLDO2A
     INUM=INUM+1
@@ -329,8 +302,6 @@ ELSE
     ENDIF
   ENDDO
 
-ENDIF
-
 !  CORRECTION OF SURFACE TEMPERATURE BY GIBBS OROGRAPHY
 
   INUM=INUM+1
@@ -339,6 +310,9 @@ ENDIF
 !*  Opening the local climatic boundary conditions file
 !*  used by the external module updcli at the beginning
 !*  of the run.
+!*  The geopotentiel information is avaible in the restart
+!*  file but in the spectral mode. That avoids the use of
+!*  a spectral-gridpoint translation....
 
     DO JNULCL=1,99
       INQUIRE(UNIT=JNULCL,OPENED=LLOPENED)
@@ -349,15 +323,10 @@ ENDIF
      & LLERFA,LLIMST,INIMES,INBARP,INBARI,CLNOMC)  
     ZEPS=1.E-10_JPRB
     IINF=0
-    IF (.NOT.LELAM) THEN
-      CALL CHIEN (CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,&
-       & NSMAX,NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG,&
-       & VP00,VALH,VBH,NQUAD,IINF,NDGSAG,NDGENG,&
-       & ZEPS,LLFICP,NULOUT)
-    ELSE
-      LLFICP=.FALSE. 
-    ENDIF 
-
+    CALL CHIEN (CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,&
+     & NSMAX,NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG,&
+     & VP00,VALH,VBH,NQUAD,IINF,NDGSAG,NDGENG,&
+     & ZEPS,LLFICP,NULOUT)  
 !*    Indices for horizontal loops
     IF (LLFICP) THEN
       INDEX=NLOENG(1)+1
@@ -371,6 +340,7 @@ ENDIF
   ELSE
     CALL DISGRID(INUM,1,NGPTOT,ZFIELDBUF,LDC=.TRUE.,KIOPROC=1)
   ENDIF
+  ZFIELD(:,1)=ZFIELD(:,1)+RDTDZ1/RG*ZFIELDBUF(:NGPTOT)
 
 ELSEIF (LMCC05) THEN
 
@@ -847,12 +817,6 @@ ENDIF !LMCC03-LMCC05
 
 !*    3.1   Reads the buffers
 
-! This section is now in agreement with updsst.F90 and external updcli
-ZWXMER=1000._JPRB*RD2MER
-ZWXGLA=1000._JPRB*RD2GLA
-ZWXSUR=1000._JPRB*RD1
-ZRANO=0.70_JPRB
-ZRDNO=0.30_JPRB
 DO JKGLO=1,NGPTOT,NPROMA
 
   IST=1
@@ -862,85 +826,21 @@ DO JKGLO=1,NGPTOT,NPROMA
   DO JROF=IST,IEND
     IROF=JROF+JKGLO-1
 
-    SD_VF(JROF,YSD_VF%YUCUR%MP,IBL)=0._JPRB
-    SD_VF(JROF,YSD_VF%YVCUR%MP,IBL)=0._JPRB
+! no land
+    IF (SD_VF(JROF,YSD_VF%YLSM%MP,IBL) < .999_JPRB) THEN
 
-    LLMEGL=(NINT(SD_VV(JROF,YSD_VV%YIVEG%MP,IBL)) == NTVMER.OR.&
-       & (NINT(10*SD_VV(JROF,YSD_VV%YIVEG%MP,IBL))) == (10*NTVGLA+1))  
-    IF(LLMEGL)THEN
+      IF (L2PHYS) THEN
+        SD_VF(JROF,YSD_VF%YSST%MP,IBL)=ZFIELD(IROF,IZOT)
+      ENDIF
 
       IF (LMCC03) THEN
 
-        IF (ZFIELD(IROF,IZOI) >= 0.5_JPRB) THEN
+        IF (ZFIELD(IROF,IZOI) < 0.5_JPRB) THEN
 
-!     - - - - -
-!     Sea Ice 
-!     - - - - -
-          IF (NINT(SD_VV(JROF,YSD_VV%YIVEG%MP,IBL)) == NTVMER) THEN
-!       New formed Sea Ice
-            SP_RR(JROF,YSP_RR%YT%MP,IBL)=ZFIELD(IROF,IZOT)
-            DO JCSS=1,YSP_SBD%NLEVS
-              SP_SB(JROF,JCSS,YSP_SB%YT%MP,IBL)=TMERGL
-            ENDDO
-            SP_SG(JROF,YSP_SG%YA%MP,IBL)=ZRANO
-            SP_SG(JROF,YSP_SG%YR%MP,IBL)=ZRDNO
-            IF (LMCC02) THEN
-              SD_VF(JROF,YSD_VF%YLSM%MP,IBL)=1.
-            ELSE
-              SD_VF(JROF,YSD_VF%YLSM%MP,IBL)=0.
-            ENDIF
-            SD_VF(JROF,YSD_VF%YZ0F%MP,IBL)=RZ0GLA*RG
-            IF(JPFLDO2A >= 3) THEN
-              SD_VF(JROF,YSD_VF%YALBF%MP,IBL)=ZFIELD(IROF,IZOA)
-            ELSE
-              SD_VF(JROF,YSD_VF%YALBF%MP,IBL)=ALBGLA
-            ENDIF
-            SD_VF(JROF,YSD_VF%YEMISF%MP,IBL)=EMMGLA
-            SP_RR(JROF,YSP_RR%YW%MP,IBL)=0.
-            SP_RR(JROF,YSP_RR%YIC%MP,IBL)=ZWXSUR
-            SP_SB(JROF,1,YSP_SB%YQ%MP,IBL)=0.
-            SP_SB(JROF,1,YSP_SB%YTL%MP,IBL)=ZWXGLA
-            SP_SG(JROF,YSP_SG%YF%MP,IBL)=0.
-            SD_VV(JROF,YSD_VV%YIVEG%MP,IBL)=REAL(NTVGLA)+.1
-            SD_VV(JROF,YSD_VV%YD2%MP,IBL)=RD2GLA
-            IF (YSD_VVD%NUMFLDS >= 8) THEN
-              SD_VV(JROF,YSD_VV%YZ0H%MP,IBL)=RZHZ0G*RZ0GLA*RG
-            ENDIF
-          ELSE
-!       Old Sea Ice
-            IF (LMCC02) THEN
-              SD_VF(JROF,YSD_VF%YLSM%MP,IBL)=1.
-            ELSE
-              SP_RR(JROF,YSP_RR%YT%MP,IBL)=ZFIELD(IROF,IZOT)
-              DO JCSS=1,YSP_SBD%NLEVS
-                SP_SB(JROF,JCSS,YSP_SB%YT%MP,IBL)=SP_RR(JROF,YSP_RR%YT%MP,IBL)
-              ENDDO
-              SD_VF(JROF,YSD_VF%YLSM%MP,IBL)=0.
-            ENDIF
-            SD_VF(JROF,YSD_VF%YZ0F%MP,IBL)=RZ0GLA*RG
-            IF(JPFLDO2A >= 3) THEN
-              SD_VF(JROF,YSD_VF%YALBF%MP,IBL)=ZFIELD(IROF,IZOA)
-            ELSE
-              SD_VF(JROF,YSD_VF%YALBF%MP,IBL)=ALBGLA
-            ENDIF
-            SD_VF(JROF,YSD_VF%YEMISF%MP,IBL)=EMMGLA
-            SP_RR(JROF,YSP_RR%YW%MP,IBL)=0.
-            SP_RR(JROF,YSP_RR%YIC%MP,IBL)=ZWXSUR
-            SP_SB(JROF,1,YSP_SB%YQ%MP,IBL)=0.
-            SP_SB(JROF,1,YSP_SB%YTL%MP,IBL)=ZWXGLA
-            SD_VV(JROF,YSD_VV%YIVEG%MP,IBL)=REAL(NTVGLA)+.1
-            SD_VV(JROF,YSD_VV%YD2%MP,IBL)=RD2GLA
-            IF (YSD_VVD%NUMFLDS >= 8) THEN
-              SD_VV(JROF,YSD_VV%YZ0H%MP,IBL)=RZHZ0G*RZ0GLA*RG
-            ENDIF
-          ENDIF
-        ELSE
-!     - - - - -
-!     Open Sea
-!     - - - - -
+!            Sea to Sea or Sea Ice to Sea or the fluxes are calculated
+!            only over Sea (leads)
 
           SD_VF(JROF,YSD_VF%YLSM%MP,IBL)=0.
-  ! should be updated by Charnock formula
           SD_VF(JROF,YSD_VF%YZ0F%MP,IBL)=RZ0MER*RG
           IF(JPFLDO2A >= 3) THEN
             SD_VF(JROF,YSD_VF%YALBF%MP,IBL)=ZFIELD(IROF,IZOA)
@@ -948,24 +848,59 @@ DO JKGLO=1,NGPTOT,NPROMA
             SD_VF(JROF,YSD_VF%YALBF%MP,IBL)=ALBMER
           ENDIF
           SD_VF(JROF,YSD_VF%YEMISF%MP,IBL)=EMMMER
-          SD_VF(JROF,YSD_VF%YUCUR%MP,IBL)=ZFIELD(IROF,IZOU)
-          SD_VF(JROF,YSD_VF%YVCUR%MP,IBL)=ZFIELD(IROF,IZOV)
           SP_RR(JROF,YSP_RR%YT%MP,IBL)=ZFIELD(IROF,IZOT)
           DO JCSS=1,YSP_SBD%NLEVS
             SP_SB(JROF,JCSS,YSP_SB%YT%MP,IBL)=SP_RR(JROF,YSP_RR%YT%MP,IBL)
           ENDDO
-          SP_SG(JROF,YSP_SG%YA%MP,IBL)=ZRANO
-          SP_SG(JROF,YSP_SG%YR%MP,IBL)=ZRDNO
           SP_RR(JROF,YSP_RR%YW%MP,IBL)=ZWXSUR
-          SP_RR(JROF,YSP_RR%YIC%MP,IBL)=0.
           SP_SB(JROF,1,YSP_SB%YQ%MP,IBL)=ZWXMER
-          SP_SB(JROF,1,YSP_SB%YTL%MP,IBL)=0.
           SP_SG(JROF,YSP_SG%YF%MP,IBL)=0.
-          SD_VV(JROF,YSD_VV%YIVEG%MP,IBL)=REAL(NTVMER)
-          SD_VV(JROF,YSD_VV%YD2%MP,IBL)=RD2MER
-          IF (YSD_VVD%NUMFLDS >= 8) THEN
-            SD_VV(JROF,YSD_VV%YZ0H%MP,IBL)=RZHZ0M*RZ0MER*RG
+          SD_VP(JROF,YSD_VP%YTPC%MP,IBL)=SP_RR(JROF,YSP_RR%YT%MP,IBL)
+          SD_VP(JROF,YSD_VP%YWPC%MP,IBL)=WPMX
+          IF (LSOLV) THEN
+            SD_VV(JROF,YSD_VV%YIVEG%MP,IBL)=REAL(NTVMER)
+            SD_VV(JROF,YSD_VV%YD2%MP,IBL)=RD2MER
+            SD_VV(JROF,YSD_VV%YLAI%MP,IBL)=0.
+            IF (YSD_VVD%NUMFLDS >= 8) THEN
+              SD_VV(JROF,YSD_VV%YZ0H%MP,IBL)=RZHZ0M*RZ0MER*RG
+            ENDIF
           ENDIF
+        ELSEIF (ZFIELD(IROF,IZOI) < 1.5_JPRB) THEN
+!            Sea Ice to Sea Ice
+          SD_VF(JROF,YSD_VF%YLSM%MP,IBL)=1.
+          SD_VF(JROF,YSD_VF%YZ0F%MP,IBL)=RZ0GLA*RG
+          SD_VF(JROF,YSD_VF%YALBF%MP,IBL)=ALBGLA
+          SD_VF(JROF,YSD_VF%YEMISF%MP,IBL)=EMMGLA
+          SD_VP(JROF,YSD_VP%YTPC%MP,IBL)=TMERGL
+          SD_VP(JROF,YSD_VP%YWPC%MP,IBL)=WPMX
+          IF (LSOLV) THEN
+            SD_VV(JROF,YSD_VV%YIVEG%MP,IBL)=REAL(NTVGLA)+.1
+            SD_VV(JROF,YSD_VV%YD2%MP,IBL)=RD2GLA
+            SD_VV(JROF,YSD_VV%YLAI%MP,IBL)=0.
+            IF (YSD_VVD%NUMFLDS >= 8) THEN
+              SD_VV(JROF,YSD_VV%YZ0H%MP,IBL)=RZHZ0G*RZ0GLA*RG
+            ENDIF
+          ENDIF
+        ELSE
+!            Sea to Sea Ice
+          SD_VF(JROF,YSD_VF%YLSM%MP,IBL)=1.
+          SD_VF(JROF,YSD_VF%YZ0F%MP,IBL)=RZ0GLA*RG
+          SD_VF(JROF,YSD_VF%YALBF%MP,IBL)=ALBGLA
+          SD_VF(JROF,YSD_VF%YEMISF%MP,IBL)=EMMGLA
+          SD_VP(JROF,YSD_VP%YTPC%MP,IBL)=TMERGL
+          SD_VP(JROF,YSD_VP%YWPC%MP,IBL)=WPMX
+          IF (LSOLV) THEN
+            SD_VV(JROF,YSD_VV%YIVEG%MP,IBL)=REAL(NTVGLA)+.1
+            SD_VV(JROF,YSD_VV%YD2%MP,IBL)=RD2GLA
+            SD_VV(JROF,YSD_VV%YLAI%MP,IBL)=0.
+            IF (YSD_VVD%NUMFLDS >= 8) THEN
+              SD_VV(JROF,YSD_VV%YZ0H%MP,IBL)=RZHZ0G*RZ0GLA*RG
+            ENDIF
+          ENDIF
+          SP_RR(JROF,YSP_RR%YT%MP,IBL)=TMERGL
+          DO JCSS=1,YSP_SBD%NLEVS
+            SP_SB(JROF,JCSS,YSP_SB%YT%MP,IBL)=TMERGL
+          ENDDO
         ENDIF
 
       ELSEIF (LMCC05) THEN

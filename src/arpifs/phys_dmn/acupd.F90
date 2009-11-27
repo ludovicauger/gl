@@ -4,12 +4,12 @@ SUBROUTINE ACUPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! - INPUT  2D .
                 &PAPRSF,PCP, PLHS, PLHV, PR,&
                 &PIPOI, PPOID, PFALLR, PFALLS, &
-                &PFPEVPCL,PFPEVPCN,PFHP,&
-                &PDIFCSD,PDIFCQD,PDIFCQLD,PDIFCQID,&
+                &PQU, PTU, PUDAL,&
 ! - INPUT/OUTPUT  2D .
-                &PZQV,PZQL,PZQI,PZQR,PZQS,PZT,&
-                &PFCQVNG,PFCQING,PFCQLNG,PFCQRNG,PFCQSNG,&
-                &PFPLSL, PFPLSN)
+                &PQV,PT, &
+                &PFPLSL, PFPLSN, PFPEVPCL,PFPEVPCN,&
+! - LOCK ARGUMENTS .
+                &CDLOCK)
 ! **** *ACUPD * - UPDATE INTERNAL STATE AFTER DOWNDRAUGHT
 ! **   Interface.
 !      ----------
@@ -40,15 +40,11 @@ SUBROUTINE ACUPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PPOID     : delta p/g*dt
 ! PFALLR    : Rain fall velocity
 ! PFALLS    : Snow fall velocity
-
+! PUDAL     : Updraught mesh fraction
+! PQU       : Updraught water vapour
+! PTU       : Updraught temperature
+! 
 ! - 2D FLUXES (0:KLEV) .
-! PFPEVPCL Liquid precipitation evaporation in DD
-! PFPEVPCN Solid precipitation evaporation in DD
-! PFHP   : Latent heat flux associated to precipitation for dd closure
-! PDIFCSD downdraft entalphy flux increment
-! PDIFCQD downdraft water vapour flux increment
-! PDIFCQLD downdraft cloud water flux increment
-! PDIFCQID downdraft cloud ice flux increment
 
 ! ----------------------------------------------------------------------
 ! -   OUTPUT ARGUMENTS (I/O because initialized to zero in aplpar)
@@ -58,21 +54,14 @@ SUBROUTINE ACUPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   INPUT/OUTPUT ARGUMENTS (I/O because update here)
 !     ----------------------
 ! - 2D (1:KLEV)
-! PZQI :  cloud ice of the cascade.
-! PZQL :  cloud water of the cascade.
-! PZQV :  water vapour of the cascade.
-! PZQR :  rain of the cascade.
-! PZQS :  snow of the cascade.
-! PZT  :  temperature of the cascade.
-
+! PQV Water vapour specific content
+! PT  Temperature
+! 
 ! - 2D FLUXES (0:KLEV)
-! PFCQVNG : water vapour negative values
-! PFCQING : cloud ice negative values
-! PFCQLNG : cloud water negative values
-! PFCQRNG : rain negative values
-! PFCQSNG : snow negative values
 ! PFPLSL Total liquid precipitation
 ! PFPLSN Total solid precipitation
+! PFPEVPCL Liquid precipitation evaporation in DD
+! PFPEVPCN Solid precipitation evaporation in DD
 ! ----------------------------------------------------------------------
 !     Author.
 !     -------
@@ -83,23 +72,26 @@ SUBROUTINE ACUPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        2007  J.F. Geleyn, A posteriori Sedimentation
 !     04-2007, L. Gerard , revision of LUDEN concept
 !        A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools 
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMPHY   , ONLY : LCDDEVPRO
-USE YOMPHY0  , ONLY : GCVALMX, GDDEVF
-
-! ----------------------------------------------------------------------
+USE YOMPHY   , ONLY : LUDEN
+USE YOMPHY0  , ONLY : GCVALMX
+USE YOMPHY2  , ONLY : TSPHY
 
 IMPLICIT NONE
 
+! ----------------------------------------------------------------------
+! SUBROUTINE ARGUMENTS
 INTEGER(KIND=JPIM),INTENT(IN) :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN) :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN) :: KLON
 INTEGER(KIND=JPIM),INTENT(IN) :: KTDIA
+
+CHARACTER (LEN=5),INTENT(IN) :: CDLOCK
+
 REAL(KIND=JPRB) ,INTENT(IN) :: PAPRSF(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PCP(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PLHS(KLON,KLEV)
@@ -109,48 +101,37 @@ REAL(KIND=JPRB) ,INTENT(IN) :: PIPOI(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PPOID(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PFALLR(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PFALLS(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PFPEVPCL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PFPEVPCN(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PFHP(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PDIFCSD(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PDIFCQD(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PDIFCQLD(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PDIFCQID(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZQI(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZQL(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZQV(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZQR(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZQS(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZT(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQVNG(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQING(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQLNG(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQRNG(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQSNG(KLON,0:KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PQU(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PTU(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PUDAL(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(INOUT) :: PQV(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(INOUT) :: PT(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(INOUT) :: PFPLSL(KLON,0:KLEV)
 REAL(KIND=JPRB) ,INTENT(INOUT) :: PFPLSN(KLON,0:KLEV)
+REAL(KIND=JPRB) ,INTENT(INOUT) :: PFPEVPCL(KLON,0:KLEV)
+REAL(KIND=JPRB) ,INTENT(INOUT) :: PFPEVPCN(KLON,0:KLEV)
 
 ! ----------------------------------------------------------------------
-
+! LOCALS
 INTEGER (KIND=JPIM) :: JLEV, JLON
 REAL(KIND=JPRB) :: ZEPS1, ZRHOAIR, ZSTAL0, ZSTAL1, ZSTAL2,&
                 &  ZSTAN0, ZSTAN1, ZSTAN2, &
-                &  ZZSLS, ZZSNS
-REAL(KIND=JPRB) :: ZQX1, ZDQR, ZDQS, ZDQL, ZDQI, ZDQC, &
-                &  ZQV0, ZDQV, ZDEVQR, ZDEVQS, ZPHCLOS
+                &  ZUDAL, ZZ, ZZSLS, ZZSNS
 REAL(KIND=JPRB) :: ZFPLSL(KLON,0:KLEV), ZFPLSN(KLON,0:KLEV), &
-                &  ZCFPLSL(KLON,0:KLEV),ZCFPLSN(KLON,0:KLEV), &
                 &  ZSTAL3(KLON), ZSTAN3(KLON)
-REAL(KIND=JPRB) :: ZFCQRNG(KLON,0:KLEV),ZFCQSNG(KLON,0:KLEV),&
-                  &ZFCQVNG(KLON,0:KLEV),ZFCQING(KLON,0:KLEV),&
-                  &ZFCQLNG(KLON,0:KLEV)
 LOGICAL :: LLSTASED, LLLAGSED
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
+! ----------------------------------------------------------------------
+#include "abor1.intfb.h"
 ! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACUPD',0,ZHOOK_HANDLE)
-! ----------------------------------------------------------------------
 
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'ACUPD') THEN
+  WRITE(0,*) 'CDLOCK=',CDLOCK
+  CALL ABOR1('ACUPD BAD NUMBER OF ARGUMENTS!')
+ENDIF
 ! *
 ! ------------------------------------------------------------------
 !     I - INITIALISATIONS
@@ -159,30 +140,21 @@ LLSTASED=.TRUE.
 LLLAGSED=.FALSE.
 ZEPS1=1.E-10_JPRB
 
-IF (LCDDEVPRO) THEN
-   ZPHCLOS=GDDEVF
-ELSE
-   ZPHCLOS=1._JPRB
-ENDIF
-
-ZFCQING(:,:)=0.0_JPRB
-ZFCQLNG(:,:)=0.0_JPRB
-ZFCQRNG(:,:)=0.0_JPRB
-ZFCQSNG(:,:)=0.0_JPRB
-ZFCQVNG(:,:)=0.0_JPRB
 ! ------------------------------------------------------------------
 !    II - CALCULATIONS
+IF (LUDEN) THEN
+ DO JLEV=KTDIA,KLEV
+ DO JLON=KIDIA,KFDIA
+    ZUDAL=MIN(PUDAL(JLON,JLEV),GCVALMX)
+    ZZ=1.0_JPRB-ZUDAL
+    PQV(JLON,JLEV)=ZUDAL*PQU(JLON,JLEV)+ZZ*PQV(JLON,JLEV)
+    PT(JLON,JLEV)=ZUDAL*PTU(JLON,JLEV)+ZZ*PT(JLON,JLEV)
+ ENDDO
+ ENDDO
+ENDIF
 
 ! SEDIMENTATION A POSTERIORI CORRECTION FOR DOWNDRAFTS.
 
-DO JLEV=KTDIA-1,KLEV
-  DO JLON=KIDIA,KFDIA
-    ZCFPLSL(JLON,JLEV)=PFPLSL(JLON,JLEV)
-    ZCFPLSN(JLON,JLEV)=PFPLSN(JLON,JLEV)
-    PFPLSL(JLON,JLEV)=PFPLSL(JLON,JLEV)-PFPEVPCL(JLON,JLEV)
-    PFPLSN(JLON,JLEV)=PFPLSN(JLON,JLEV)-PFPEVPCN(JLON,JLEV)
-  ENDDO
-ENDDO
 DO JLEV=KTDIA-1,KLEV
   DO JLON=KIDIA,KFDIA
     ZFPLSL(JLON,JLEV)=PFPLSL(JLON,JLEV)
@@ -193,7 +165,7 @@ ENDDO
 DO JLEV=KTDIA,KLEV
   DO JLON=KIDIA,KFDIA
 
-    ZRHOAIR=PAPRSF(JLON,JLEV)/(PR(JLON,JLEV)*PZT(JLON,JLEV))
+    ZRHOAIR=PAPRSF(JLON,JLEV)/(PR(JLON,JLEV)*PT(JLON,JLEV))
     ZZSLS=MAX(ZEPS1,(PPOID(JLON,JLEV)/ZRHOAIR)/PFALLR(JLON,JLEV))
     ZZSNS=MAX(ZEPS1,(PPOID(JLON,JLEV)/ZRHOAIR)/PFALLS(JLON,JLEV))
 
@@ -231,75 +203,6 @@ DO JLEV=KTDIA,KLEV
   ENDDO
 ENDDO
 
-!cdir unroll=8
-    DO JLEV=KTDIA,KLEV
-      DO JLON=KIDIA,KFDIA
-
-    !   UPDATE NEGATIVE VALUES CORRECTION FLUXES
-    !   ----------------------------------------
-! rain due to sedimentation and evaporation
-        ZDEVQR=-PIPOI(JLON,JLEV)*&
-          & (PFPEVPCL(JLON,JLEV)-PFPEVPCL(JLON,JLEV-1))
-        ZQX1=PZQR(JLON,JLEV)+ZDEVQR-PIPOI(JLON,JLEV)*(0.0_JPRB &
-          & +(PFPLSL(JLON,JLEV) - PFPLSL(JLON,JLEV-1)) &
-          & -(ZCFPLSL(JLON,JLEV) - ZCFPLSL(JLON,JLEV-1)) )
-        PZQR(JLON,JLEV)=MAX(0.0_JPRB,ZQX1)
-        ZDQR=MAX(0.0_JPRB,ZQX1)-ZQX1
-        ZFCQRNG(JLON,JLEV)=ZFCQRNG(JLON,JLEV-1)-ZDQR*PPOID(JLON,JLEV)
-        PFCQRNG(JLON,JLEV)=PFCQRNG(JLON,JLEV)+ZFCQRNG(JLON,JLEV)
-
-! snow due to sedimentation and evaporation
-        ZDEVQS=-PIPOI(JLON,JLEV)*&
-          & (PFPEVPCN(JLON,JLEV)-PFPEVPCN(JLON,JLEV-1))
-        ZQX1=PZQS(JLON,JLEV)+ZDEVQS-PIPOI(JLON,JLEV)*(0.0_JPRB  &
-          & +(PFPLSN(JLON,JLEV) - PFPLSN(JLON,JLEV-1)) &
-          & -(ZCFPLSN(JLON,JLEV) - ZCFPLSN(JLON,JLEV-1)) )
-        PZQS(JLON,JLEV)=MAX(0.0_JPRB,ZQX1)
-        ZDQS=MAX(0.0_JPRB,ZQX1)-ZQX1
-        ZFCQSNG(JLON,JLEV)=ZFCQSNG(JLON,JLEV-1)-ZDQS*PPOID(JLON,JLEV)
-        PFCQSNG(JLON,JLEV)=PFCQSNG(JLON,JLEV)+ZFCQSNG(JLON,JLEV)
-
-! cloud ice due to downdraft transport
-        ZQX1=PZQI(JLON,JLEV)-PIPOI(JLON,JLEV)* &
-          & (PDIFCQID(JLON,JLEV)-PDIFCQID(JLON,JLEV-1))
-        PZQI(JLON,JLEV)=MAX(0.0_JPRB,ZQX1)
-        ZDQI=MAX(0.0_JPRB,ZQX1)-ZQX1
-        ZFCQING(JLON,JLEV)=ZFCQING(JLON,JLEV-1)-ZDQI*PPOID(JLON,JLEV)
-        PFCQING(JLON,JLEV)=PFCQING(JLON,JLEV)+ZFCQING(JLON,JLEV)
-
-! cloud water due to downdraft transport
-        ZQX1=PZQL(JLON,JLEV)-PIPOI(JLON,JLEV)* &
-          & (PDIFCQLD(JLON,JLEV)-PDIFCQLD(JLON,JLEV-1))
-        PZQL(JLON,JLEV)=MAX(0.0_JPRB,ZQX1)
-        ZDQL=MAX(0.0_JPRB,ZQX1)-ZQX1
-        ZFCQLNG(JLON,JLEV)=ZFCQLNG(JLON,JLEV-1)-ZDQL*PPOID(JLON,JLEV)
-        PFCQLNG(JLON,JLEV)=PFCQLNG(JLON,JLEV)+ZFCQLNG(JLON,JLEV)
-
-        ZDQC=ZDQI+ZDQL+ZDQR+ZDQS
-
-! water vapour due to downdraft transport and evaporation
-!              plus pumping due to negative values corrections
-        ZQX1=PZQV(JLON,JLEV)-PIPOI(JLON,JLEV)* (&
-          &  (PDIFCQD(JLON,JLEV)-PDIFCQD(JLON,JLEV-1)) &
-          & -(PFPEVPCL(JLON,JLEV)-PFPEVPCL(JLON,JLEV-1)) &
-          & -(PFPEVPCN(JLON,JLEV)-PFPEVPCN(JLON,JLEV-1)) )
-        ZQV0=ZQX1-PIPOI(JLON,JLEV)*(0.0_JPRB-ZFCQVNG(JLON,JLEV-1) &
-          & -ZFCQLNG(JLON,JLEV-1)-ZFCQING(JLON,JLEV-1) &
-          & -ZFCQRNG(JLON,JLEV-1)-ZFCQSNG(JLON,JLEV-1) )
-        PZQV(JLON,JLEV)=MAX(0.0_JPRB,ZQV0-ZDQC)
-        ZDQV=MAX(0.0_JPRB,ZQV0-ZDQC)-ZQX1
-        ZFCQVNG(JLON,JLEV)=ZFCQVNG(JLON,JLEV-1)-ZDQV*PPOID(JLON,JLEV)
-        PFCQVNG(JLON,JLEV)=PFCQVNG(JLON,JLEV)+ZFCQVNG(JLON,JLEV)
-
-! temperature due to downdraft transport, resolved evaporation modulated by
-! the downdraft closure and evaporation in downdraft
-        PZT(JLON,JLEV)=PZT(JLON,JLEV)-( PIPOI(JLON,JLEV)* &
-         &  ( PDIFCSD(JLON,JLEV)-PDIFCSD(JLON,JLEV-1) &
-         & +(PFHP(JLON,JLEV)-PFHP(JLON,JLEV-1))*ZPHCLOS ) &
-         & + PLHV(JLON,JLEV)*ZDEVQR+PLHS(JLON,JLEV)*ZDEVQS )/PCP(JLON,JLEV)
-
-      ENDDO
-    ENDDO
 
 IF (LHOOK) CALL DR_HOOK('ACUPD',1,ZHOOK_HANDLE)
 END SUBROUTINE ACUPD

@@ -243,7 +243,6 @@ SUBROUTINE LARCINB( &
 !   17-Sep-2008 F. Vana  updating arguments for LAITRE_GFL
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !   K. Yessad Nov 2008: interpolation routines: merge QM with not-QM version.
-!   F. Vana  15-Oct-2009: option NSPLTHOI
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -255,11 +254,11 @@ USE YOMCVER  , ONLY : LVFE_GW
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN
 USE YOMDYNA  , ONLY : LGWADV   ,LRDBBC   ,NVDVAR   ,LNH_PDVD ,LNH_GEOGW,&
  & LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD,LRWSDLW  ,LRWSDLR  ,ND4SYS
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC  ,YCVGQ
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMDYN   , ONLY : NSITER   ,LSLINLC1 ,LSLINLC2 ,LSLINL   ,NCURRENT_ITER,&
  & LADVFW   ,NVLAG    ,NWLAG    ,NTLAG    ,NSPDLAG  ,NSVDLAG  ,&
  & LQMW     ,LQMHW    ,LQMT     ,LQMHT    ,LQMP     ,LQMHP    ,&
- & LQMPD    ,LQMHPD   ,LQMVD    ,LQMHVD   ,NSPLTHOI
+ & LQMPD    ,LQMHPD   ,LQMVD    ,LQMHVD
 USE YOMMP    , ONLY : NASLB1
 USE YOMSC2   , ONLY : NFLDSLB1
 USE YOMSEP   , ONLY : LFINDVSEP
@@ -268,8 +267,7 @@ USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9,MSLB1GFLSP9,&
  & MSLB1V0  ,MSLB1T0  ,MSLB1PD0 ,MSLB1VD0 ,MSLB1C9  ,MSLB1C9_SI,MSLB1SP9 ,&
  & MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,MSLB1GFLP9,MSLB1RSSA9,&
  & MSLB1GWS9,MSLB1DPHI9,MSLB1DBBC9,MSLB1NHX9,&
- & MSLB1U9_SI,MSLB1V9_SI,MSLB1T9_SI,MSLB1VD9_SI,MSLB1PD9_SI,&
- & MSLB1UF9 ,MSLB1VF9 ,MSLB1TF9 ,MSLB1GFLF9,MSLB1VDF9,MSLB1GFLSPF9
+ & MSLB1U9_SI,MSLB1V9_SI,MSLB1T9_SI,MSLB1VD9_SI,MSLB1PD9_SI
 
 !     ------------------------------------------------------------------
 
@@ -332,15 +330,12 @@ REAL(KIND=JPRB) :: ZUF     (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZVF     (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZTF     (NPROMA,NFLEVG)
 REAL(KIND=JPRB),ALLOCATABLE :: ZNHF(:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZGFL(:,:)
 
 INTEGER(KIND=JPIM) :: JLEV, JROF, IMINSEP, IVSEP, JGFL  
 
 LOGICAL :: LLDONE
-LOGICAL :: LLNOSLHD, LLHOI2
+LOGICAL :: LLNOSLHD
 LOGICAL :: LL1,LL2,LL3
-
-CHARACTER(LEN=12) :: CLINT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -422,7 +417,6 @@ ENDIF
 
 ! * Allocation:
 IF (LNHDYN) ALLOCATE (ZNHF(NPROMA,NFLEVG))
-IF (NSPLTHOI /= 0) ALLOCATE (ZGFL(NPROMA,NFLEVG))
 
 ! * U-Momentum equation:
 
@@ -432,26 +426,6 @@ CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
  & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
  & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
  & PB1(1,MSLB1U9),PUF)
-
-IF (NSPLTHOI /= 0) THEN
-  ! --- part of the RHS requiring a "high order" interpolation
-  !     not affected by a diffusion
-  IF (NSPLTHOI == 1) THEN
-    LLHOI2=LLNOSLHD
-  ELSE
-    LLHOI2=LSLHD_W
-  ENDIF
-  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & LLHOI2,LQMW,LQMHW,&
-   & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-   & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
-   & PB1(1,MSLB1UF9),ZUF)
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KPROF
-      PUF(JROF,JLEV)=PUF(JROF,JLEV) +ZUF(JROF,JLEV)
-    ENDDO
-  ENDDO
-ENDIF
 
 IF(NWLAG == 3) THEN
 
@@ -505,26 +479,6 @@ CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
  & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
  & PB1(1,MSLB1V9),PVF)
 
-IF (NSPLTHOI /= 0) THEN
-  ! --- part of the RHS requiring a "high order" interpolation
-  !     not affected by a diffusion
-  IF (NSPLTHOI == 1) THEN
-    LLHOI2=LLNOSLHD
-  ELSE
-    LLHOI2=LSLHD_W
-  ENDIF
-  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & LLHOI2,LQMW,LQMHW,&
-   & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-   & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
-   & PB1(1,MSLB1VF9),ZVF)
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KPROF
-      PVF(JROF,JLEV)=PVF(JROF,JLEV) +ZVF(JROF,JLEV)
-    ENDDO
-  ENDDO
-ENDIF
-
 IF(NWLAG == 3) THEN
 
   ! --- save V in some cases:
@@ -577,26 +531,6 @@ CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
  & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
  & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
  & PB1(1,MSLB1T9),PTF)
-
-IF (NSPLTHOI /= 0) THEN
-  ! --- part of the RHS requiring a "high order" interpolation
-  !     not affected by a diffusion
-  IF (NSPLTHOI == 1) THEN
-    LLHOI2=LLNOSLHD
-  ELSE
-    LLHOI2=LSLHD_T
-  ENDIF
-  CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & LLHOI2,LQMT,LQMHT,&
-   & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-   & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
-   & PB1(1,MSLB1TF9),ZTF)
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KPROF
-      PTF(JROF,JLEV)=PTF(JROF,JLEV) +ZTF(JROF,JLEV)
-    ENDDO
-  ENDDO
-ENDIF
 
 IF(NTLAG == 3) THEN
 
@@ -681,26 +615,6 @@ IF (LNHDYN) THEN
      & PB1(1,MSLB1VD9),PSVDF)
   ENDIF
 
-  IF (NSPLTHOI /= 0) THEN
-    ! --- part of the RHS requiring a "high order" interpolation
-    !     not affected by a diffusion
-    IF (NSPLTHOI == 1) THEN
-      LLHOI2=LLNOSLHD
-    ELSE
-      LLHOI2=LSLHD_SVD
-    ENDIF
-    CALL LAITRE_GMV(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-     & LLHOI2,LQMVD,LQMHVD,&
-     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
-     & PB1(1,MSLB1VDF9),ZNHF)
-    DO JLEV=1,NFLEVG
-      DO JROF=KST,KPROF
-        PSVDF(JROF,JLEV)=PSVDF(JROF,JLEV) +ZNHF(JROF,JLEV)
-      ENDDO
-    ENDDO
-  ENDIF
-
   ! --- "X" variable requiring a "high order" interpolation,
   !     present only if NVDVAR=4 (the SLHD interpolation is never
   !     applied to this quantity):
@@ -760,39 +674,6 @@ DO JGFL=1,YGFL%NUMFLDS
      & PB1(1,MSLB1GFLSP9+(YGFLC(JGFL)%MP_SPL-1)*(NFLEN-NFLSA+1)), &
      & PGFLF(1,1,JGFL))
 
-    IF ((NSPLTHOI /= 0).AND.(YCVGQ%MP_SL1 /= YGFLC(JGFL)%MP_SL1)) THEN
-      ! --- part of the RHS requiring a "high order" interpolation
-      !     not affected by a diffusion
-      IF (NSPLTHOI == 1) THEN
-        ! Deactivate SLHD in case it is active
-        SELECT CASE (YGFLC(JGFL)%CSLINT)
-          CASE ('LAITQM(SLD) ')
-            CLINT='LAITQM      '
-          CASE ('LAITQMH(SLD)')
-            CLINT='LAITQMH     '
-          CASE ('LAITRI(SLD) ')
-            CLINT='LAITRI      '
-          CASE DEFAULT
-            CLINT=YGFLC(JGFL)%CSLINT
-        END SELECT
-      ELSE
-        CLINT=YGFLC(JGFL)%CSLINT
-      ENDIF
-      CALL LAITRE_GFL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,KHVI, &
-       & CLINT, &
-       & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
-       & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD,PVINTWS, &
-       & PVDERW,PHVW, &
-       & PB1(1,MSLB1GFLF9+(YGFLC(JGFL)%MP_SL1-1)*(NFLEN-NFLSA+1)), &
-       & PB1(1,MSLB1GFLSPF9+(YGFLC(JGFL)%MP_SPL-1)*(NFLEN-NFLSA+1)), &
-       & ZGFL)
-      DO JLEV=1,NFLEVG
-        DO JROF=KST,KPROF
-          PGFLF(JROF,JLEV,JGFL)= PGFLF(JROF,JLEV,JGFL) + ZGFL(JROF,JLEV)
-        ENDDO
-      ENDDO
-    ENDIF
-
     ! --- Split physics requiring a trilinear interpolation:
     IF(LDSLPHY) THEN
       ! The numbering of GFL fields in PGFLSLP should be consistent with
@@ -806,9 +687,6 @@ DO JGFL=1,YGFL%NUMFLDS
 
   ENDIF
 ENDDO
-
-! Deallocation
-IF (ALLOCATED(ZGFL)) DEALLOCATE(ZGFL)
 
 !     ------------------------------------------------------------------
 

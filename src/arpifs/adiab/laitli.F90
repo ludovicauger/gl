@@ -1,6 +1,3 @@
-#ifdef NECSX
-!option! -O extendreorder
-#endif
 SUBROUTINE LAITLI(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
  & KFLDN,KFLDX,&
  & PDLAT,PDLO,KL0,PDVER,&
@@ -73,7 +70,6 @@ SUBROUTINE LAITLI(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !        Original : FEBRUARY 1992.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Vana       26-Aug-2008 optimization for NEC
-!        F. Courteille 16-Sep-2009 optimization for NEC SX-9
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIA
@@ -119,13 +115,8 @@ IV1L2=2+KPROMA
 IV2L1=IV1L1+KPROMA
 IV2L2=IV1L2+KPROMA
 
-#ifdef NECSX
-!CDIR OUTERUNROLL=4
-#endif
+!CDIR OUTERUNROLL=8
 DO JLEV=1,KFLEV
-#ifdef NECSX
-!CDIR GTHREORDER
-#endif
   DO JROF=KSTART,KPROF
 
 !     Computation of coordinates and distances.

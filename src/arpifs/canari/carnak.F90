@@ -70,8 +70,6 @@ USE QACOST   , ONLY : QPOVZ
 USE QAMCOK   , ONLY : RCOEFK
 USE QAVARA   , ONLY : NVXINV
 
-!-----------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOB1 
@@ -82,11 +80,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLNKH2B(KINDSIZ(3))
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POBHDR(KINDSIZ(1),KOB1) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KOBODY(KINDSIZ(2),KOB2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POBODY(KINDSIZ(2),KOB3) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPRE
+INTEGER(KIND=JPIM)               :: KPRE ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP(NOBTOT) 
-
-!-----------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: PPECNIV
 REAL(KIND=JPRB) :: PPRMIN
 
@@ -145,8 +140,6 @@ REAL(KIND=JPRB) :: ZKZ, ZLAT(1), ZLON(1), ZRAPPW, ZVAGUE, ZVARAN, ZVAROB, Zxxx(J
 REAL(KIND=JPRB) :: ZDUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "canaco.intfb.h"
 #include "caneva.intfb.h"
@@ -155,14 +148,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "qavari.h"
 #include "qabitu.h"
 
-!-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CARNAK',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
-
 !--------------------------------------------------------------------
 !  - 1 -  Chargement global des observations
 !         ----------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CARNAK',0,ZHOOK_HANDLE)
 CALL CANACO(-1)
 
 !--------------------------------------------------------------------

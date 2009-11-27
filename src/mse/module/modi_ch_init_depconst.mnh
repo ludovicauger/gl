@@ -1,0 +1,20 @@
+!     ######spl
+      MODULE MODI_CH_INIT_DEPCONST
+!!    ################################ 
+!!
+INTERFACE
+!!
+SUBROUTINE CH_INIT_DEPCONST (KCH,KLUOUT,HSV)
+
+IMPLICIT NONE
+!!
+
+INTEGER,                  INTENT(IN)  :: KCH      ! chemistry input namelist logical unit
+INTEGER,                  INTENT(IN)  :: KLUOUT   ! output listing channel
+CHARACTER(LEN=*), DIMENSION(:),  INTENT(IN)  :: HSV      ! name of chemical species
+!!
+END SUBROUTINE CH_INIT_DEPCONST
+!!
+END INTERFACE
+!!
+END MODULE MODI_CH_INIT_DEPCONST

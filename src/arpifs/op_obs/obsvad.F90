@@ -20,13 +20,12 @@ SUBROUTINE OBSVAD
 !     -------------
 !     Erik Andersson - 990615 : Remove JO from adjoint
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     R. El Kathib     28-Aug-2009 Optimizations.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NCONF, NPRINTLEV
+USE YOMCT0   , ONLY : NCONF
 USE YOMOBSET , ONLY : NSETOT
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL
 IMPLICIT NONE
@@ -51,7 +50,7 @@ CALL GSTATS(42,0)
 
 !*      1.1. COMPUTATION OF THE OBSERVATION SETS
 
-IF(NCONF/100==1.AND. NDIAG/=0.AND. NSIM4D==0 .AND. NPRINTLEV/=0 ) THEN
+IF(NCONF/100==1.AND. NDIAG/=0.AND. NSIM4D==0 ) THEN
   CALL PRTGOM(1,NSETOT)
 ENDIF
 
@@ -85,7 +84,7 @@ CALL TASKOBAD
 !        ---------------------------------------------------------
 
 CALL GSTATS(42,1)
-IF(NCONF/100 == 1.AND. NDIAG /= 0.AND.NPRINTLEV/= 0.AND. &
+IF(NCONF/100 == 1.AND. NDIAG /= 0.AND.&
    & (NSIM4D == 0.OR. NSIM4D == NSIM4DL) ) THEN  
   CALL PRTGOM(1,NSETOT)
 ENDIF

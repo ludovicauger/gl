@@ -1,0 +1,34 @@
+!     ######spl
+MODULE MODI_READ_GR_SNOW 
+!
+INTERFACE
+!
+      SUBROUTINE READ_GR_SNOW(HPROGRAM,HSURFTYPE,       &
+                              KLU,KPATCH,TPSNOW,HDIR  )
+!
+!
+!*       0.1   declarations of arguments
+!
+USE MODD_TYPE_SNOW
+!
+CHARACTER(LEN=6),   INTENT(IN)           :: HPROGRAM  ! calling program
+CHARACTER (LEN=*),  INTENT(IN)           :: HSURFTYPE ! generic name used for
+                                                      ! snow characteristics
+                                                      ! storage in file
+INTEGER,            INTENT(IN)           :: KLU       ! horizontal size of snow var.
+INTEGER,            INTENT(IN)           :: KPATCH    ! number of tiles
+TYPE(SURF_SNOW)                          :: TPSNOW    ! snow characteristics
+CHARACTER (LEN=1),  INTENT(IN), OPTIONAL :: HDIR      ! type of reading
+!                                                     ! HDIR = 'A' : entire field on All processors
+!                                                     ! HDIR = 'H' : distribution on each processor
+!
+!
+END SUBROUTINE READ_GR_SNOW
+!
+!
+!
+END INTERFACE
+!
+!
+!
+END MODULE MODI_READ_GR_SNOW 

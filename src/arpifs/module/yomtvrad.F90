@@ -1,7 +1,6 @@
 MODULE YOMTVRAD
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE SATS_MIX  ,ONLY : JPMXSENSOR
 
 IMPLICIT NONE
 
@@ -52,6 +51,7 @@ SAVE
 !     TVTSBGE_ICE  : TOVS Ts background error, ice
 !     CO2BGE  : CO2 background error
 !     CO2CLRT : CO2 climatology
+!     MEMIS_SW     : switch for new ice /land classif method for emis
 !     AIRSCHAN: used AIRS channels
 !     AIRSCHAN_BACK: AIRS channels
 !     IASICHAN: used IASI channels
@@ -81,16 +81,30 @@ REAL(KIND=JPRB) :: TVTSBGE_ICE
 REAL(KIND=JPRB) :: CO2BGE_S, CO2BGE_T
 REAL(KIND=JPRB) :: CO2CLRT_S, CO2CLRT_T
 
+INTEGER(KIND=JPIM) :: NHULAY
 INTEGER(KIND=JPIM) :: NJPPF , NJPNSAT
 
 ! Define SATOB methods numbering
 INTEGER(KIND=JPIM), PARAMETER :: MXMETHOD         = 5
+INTEGER(KIND=JPIM), PARAMETER :: MMETHOD_WVCL     = 0
+INTEGER(KIND=JPIM), PARAMETER :: MMETHOD_IR       = 1
+INTEGER(KIND=JPIM), PARAMETER :: MMETHOD_VIS      = 2
+INTEGER(KIND=JPIM), PARAMETER :: MMETHOD_WVMIX    = 3
+INTEGER(KIND=JPIM), PARAMETER :: MMETHOD_COM_SPEC = 4
 INTEGER(KIND=JPIM), PARAMETER :: MMETHOD_WVMW     = 5
 CHARACTER(LEN=8), PARAMETER :: CHMETHOD(0:MXMETHOD) = &
  & (/'WVCL    ','IR      ','VIS     ','WVMIX   ','COM_CHAN','WVMW    '/)  
 
 ! Define Geostationary Satellite names
 INTEGER(KIND=JPIM), PARAMETER :: MXGEOSATN         = 7
+INTEGER(KIND=JPIM), PARAMETER :: MGEOSATN_METEOSAT = 0
+INTEGER(KIND=JPIM), PARAMETER :: MGEOSATN_GMS      = 1
+INTEGER(KIND=JPIM), PARAMETER :: MGEOSATN_GOES     = 2
+INTEGER(KIND=JPIM), PARAMETER :: MGEOSATN_MSG      = 3
+INTEGER(KIND=JPIM), PARAMETER :: MGEOSATN_INDSAT   = 4
+INTEGER(KIND=JPIM), PARAMETER :: MGEOSATN_FY       = 5
+INTEGER(KIND=JPIM), PARAMETER :: MGEOSATN_XXXXXX   = 6
+INTEGER(KIND=JPIM), PARAMETER :: MGEOSATN_MODIS    = 7
 CHARACTER(LEN=9), PARAMETER :: CHGEOSATN(0:MXGEOSATN) = &
   & (/'METEOSAT ','GMS      ','GOES/NOAA','MSG      ','INDSAT   ','FY       ',&
   &   'XXXXX    ','MODIS    '/)
@@ -102,6 +116,7 @@ CHARACTER(LEN=9), PARAMETER :: CHGEOSATN(0:MXGEOSATN) = &
 
 INTEGER(KIND=JPIM)  :: MSATDIM, MSUBDIM
 INTEGER(KIND=JPIM)  :: MNSERIES
+INTEGER(KIND=JPIM)  :: MEMIS_SW
 INTEGER(KIND=JPIM), ALLOCATABLE :: MKSERIES(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MNSATID(:),   MNSUBTYPE(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MKSATID(:,:), MKSUBTYPE(:,:)
@@ -130,7 +145,7 @@ CHARACTER(LEN=8), PARAMETER :: CHSERIES(1:MXSERIES) = &
 ! are set as a reminder that RTTOV uses these series numbers. 
 
 ! Define sensor numbering.
-INTEGER(KIND=JPIM), PARAMETER :: MXSENSOR         = JPMXSENSOR
+INTEGER(KIND=JPIM), PARAMETER :: MXSENSOR         =31
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_HIRS     = 0
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSU      = 1
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SSU      = 2
@@ -207,6 +222,43 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IASICHAN(:)
 
 INTEGER(KIND=JPIM) :: IASICHAN_BACK(M__MaxIASIChans)
 
+! Define for which sensors radiance calculations should be performed in hretr
+LOGICAL :: LRTCALC_HRETR(0:MXSENSOR)= &
+ & (/.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,&
+ &   .TRUE. ,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .TRUE. ,.FALSE.,.FALSE.,.FALSE.,.TRUE. ,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE./)  
+! Define for which sensors cloudy radiance calculations should be performed in hretr
+LOGICAL :: LCLD_RTCALC_SCREEN(0:MXSENSOR)= &
+ & (/.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE./)  
+! Define for which sensors cloudy radiance calculations should be performed in the assimilation
+! Note: This is not yet working correctly
+LOGICAL :: LCLD_RTCALC_ASSIM(0:MXSENSOR)= &
+ & (/.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE./)  
+
+!     LCO2_DIAG_AIRS: switch for CO2-slicing on AIRS data
+LOGICAL :: LCO2_DIAG_AIRS = .FALSE.
+
+! Switch for RTTOV-internal interpolation
+LOGICAL  :: LRTTOV_INTERPOL = .TRUE.
+
+! Switch whether a fatal error in RTTOV should trigger an abort 
+LOGICAL   :: LABORT_RTTOV_FAILURE = .FALSE.
 
 ! Define table for administration of sat-ID, sensor and codetype...
 TYPE satgrp_t

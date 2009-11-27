@@ -2,9 +2,9 @@
 SUBROUTINE ACMODO( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -----------------------------------------------------------------------
 ! - INPUT  2D .
-                  &PALPH,PAPHIF,PAPRS,PAPRSF,PCP,&
+                  &PALPH,PAPHI,PAPHIF,PAPRS,PAPRSF,PCP,&
                   &PDELP,PLNPR,PQ,PQI,PQL,PQW,&
-                  &PR,PRDELP,PSIGP,PT,PTW,PU,PV,PEVEL0,POME,&
+                  &PR,PRDELP,PSIGP,PT,PTS,PTW,PU,PV,PEVEL0,POME,&
                   &PZATSLC,PGEOSLC,&
                   &PZFHP,&
                   &PFPLSL,PFPLSN,&
@@ -13,7 +13,9 @@ SUBROUTINE ACMODO( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
                   &PFESL,PFESN,&
                   &PSTRCUD,PSTRCVD,&
 ! - INPUT/OUTPUT  2D .
-                  &PDDAL,PDDOM)
+                  &PDDAL,PDDOM,&
+! - LOCK ARGUMENTS .
+                  &CDLOCK)
 
 ! **** *ACMODO * - MOIST DOWNDRAUGHT SCHEME
 
@@ -22,7 +24,7 @@ SUBROUTINE ACMODO( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     - MASS FLUX DOWNDRAUGHT SCHEME EVAPORATING
 !       CONDENSATE AND PRECIPITATION CONTENT
 !     - ASSOCIATED LARGE SCALE EVAPORATION/SUBLIMATION  FLUX
-       
+!       
 ! **   Interface.
 !      ----------
 ! *CALL* *ACMODO*
@@ -44,6 +46,7 @@ SUBROUTINE ACMODO( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! - 2D (0:KLEV) .
 
 ! PAPRS      : PRESSION AUX DEMI-NIVEAUX.
+! PAPHI      : GEOPOTENTIEL AUX DEMI-NIVEAUX 
 ! PZFHP      : TOTAL PRECIPITATION HEAT FLUX 
 ! ZSNP      : FRACTION OF SOLID PRECIPITATION
 
@@ -122,7 +125,6 @@ SUBROUTINE ACMODO( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !     04-2005 : DIRECT FLUXES CALCULATION  AND NEW FRAME AL28
 !     A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
-!     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 ! -----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM, JPRB
@@ -133,24 +135,28 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
             &RCPV     ,RETV     ,RCW      ,RCS      ,RDT     ,RLVTT ,&
             &RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
             &RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
-            &RGAMD
+            &RGAMD    ,RLSZER   ,RLVZER
 
 USE YOMPHY0  , ONLY : GCVADS  , TDDGP, RDTFAC, TFVR, TFVS  ,&
             &TDDBU    ,TDDFR   ,GCVACHI ,GDDEVF  ,&
             &GDDWPF   ,TENTRD  ,GDDBETA ,GDDDP   ,GDDFXM, RCIN
 USE YOMPHY2  , ONLY : TSPHY
 
-! -----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+
+!     DUMMY INTEGER SCALARS
 INTEGER(KIND=JPIM),INTENT(IN) :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN) :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN) :: KLON
 INTEGER(KIND=JPIM),INTENT(IN) :: KTDIA
 
+CHARACTER (LEN=6),INTENT(IN) :: CDLOCK
+
 REAL(KIND=JPRB) ,INTENT(IN) :: PALPH(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PAPHI(KLON,0:KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PAPHIF(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PAPRS(KLON,0:KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PAPRSF(KLON,KLEV)
@@ -164,6 +170,7 @@ REAL(KIND=JPRB) ,INTENT(IN) :: PQW(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PR(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PRDELP(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PT(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PTS(KLON)
 REAL(KIND=JPRB) ,INTENT(IN) :: PSIGP(KLON)
 REAL(KIND=JPRB) ,INTENT(IN) :: PTW(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PU(KLON,KLEV)
@@ -186,7 +193,6 @@ REAL(KIND=JPRB) ,INTENT(IN)    :: PFPLSN(KLON,0:KLEV)
 REAL(KIND=JPRB) ,INTENT(INOUT) :: PSTRCUD(KLON,0:KLEV)
 REAL(KIND=JPRB) ,INTENT(INOUT) :: PSTRCVD(KLON,0:KLEV)
 
-! -----------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZSNP(KLON,0:KLEV)
 
@@ -220,9 +226,11 @@ REAL(KIND=JPRB) :: ZSIG(KLON),ZSIG9(KLON)&
 
 INTEGER(KIND=JPIM) :: INND(KLON)
 
+!     LOCAL INTEGER SCALARS
 INTEGER(KIND=JPIM) :: II,ILEV, IOLD, ISUM, ITOP, ITRAN, JIT, &
                  &    JLEV, JLON
 
+!     LOCAL REAL SCALARS
 REAL(KIND=JPRB) :: ZA, ZB, ZBAS, ZC, ZD, ZBU, ZCPVMD, ZCPVMS, ZCPVMW, &
           &ZDCP, ZDELQ, ZDELT, ZDELTA, ZDPSGDT, ZDQW, &
           &ZEPSA, ZEPSALN, ZEPSDAL, ZEPSDOM, ZEPSMIX, ZEPSSNP, &
@@ -238,15 +246,20 @@ INTEGER(KIND=JPIM) :: IDIFCQCD
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! -----------------------------------------------------------------------
-
+! ------------------------------------------------------------------
+#include "abor1.intfb.h"
+! ------------------------------------------------------------------
 #include "fcttrm.h"
 #include "fctdoi.h"
 
-! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACMODO',0,ZHOOK_HANDLE)
-! -----------------------------------------------------------------------
 
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'ACMODO') THEN
+  WRITE(0,*) 'CDLOCK=',CDLOCK
+  CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+ENDIF
 ! *
 ! ------------------------------------------------------------------
 
@@ -402,6 +415,7 @@ ENDDO
 
 ! Compute flux coefficients for advection in prognostic equation
 
+! 
 ! Remark: coefficients taken >0 in the formulation!
 ! BUT it could be that PDDOM<ZOMDT 
 ! Because ZOMDT is the mean grid box velocity, including the
@@ -621,7 +635,7 @@ DO JLEV=KTDIA+1,KLEV
     ZTVN=(1.0_JPRB-ZQC+RETV*ZQN(JLON))*ZTN(JLON)
     ZTV=(1.0_JPRB-ZQC+RETV*PQW(JLON,JLEV))*PTW(JLON,JLEV)
     ZKUO1=(ZTVN-ZTV)
-
+! 
 !     DOWNDRAUGHT ACTIVITY DIAGNOSTIC
 
 ! Active IF negatively buoyant 
@@ -1126,7 +1140,6 @@ ELSE ! pseudo return: BUT beware to the prognostic variables !
   PDDAL(KIDIA:KFDIA,:)=0.0_JPRB
 ENDIF !itop pseudo return
 
-! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACMODO',1,ZHOOK_HANDLE)
 END SUBROUTINE ACMODO
 

@@ -54,11 +54,9 @@ USE YOMTVRAD , ONLY : MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,&
 USE YOMDB
 USE YOMCST   , ONLY : RA
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN
+INTEGER(KIND=JPIM)               :: KDLEN ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYPE 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSERIES 
@@ -66,9 +64,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KCDTYP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSATGRP 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNVANG(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZEANG(KDLEN) 
-
-!     ------------------------------------------------------------------
-
 REAL(KIND=JPRB), PARAMETER :: ZPSATALT=825000.0_JPRB  ! Nominal satellite altitude N15
 REAL(KIND=JPRB) :: ZRATOE
 REAL(KIND=JPRB) :: ZSWATH_WIDTH(0:MXSENSOR)
@@ -76,14 +71,9 @@ REAL(KIND=JPRB) :: ZFOV_SPACING(0:MXSENSOR)
 INTEGER(KIND=JPIM) :: ISENSOR,IFOVOB,JOBS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "openmp_obs.h"
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('HSATANG',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
 ZRATOE=(ZPSATALT+RA)/RA
 
 !     ------------------------------------------------------------------
@@ -296,6 +286,5 @@ ELSE
 
 ENDIF
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('HSATANG',1,ZHOOK_HANDLE)
 END SUBROUTINE HSATANG

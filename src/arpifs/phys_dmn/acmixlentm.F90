@@ -1,12 +1,14 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACMIXLENTM ( KIDIA,KFDIA,KLON,KLEV,&
+SUBROUTINE ACMIXLENTM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PAPHI,PAPHIF,&
  ! - INPUT 1D .
  & PGZ0,PGZ0H,PBLH,&
  ! - OUTPUT 2D .
- & PLMU,PLMT)
+ & PLMU,PLMT,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACMIXLENTM * - CALCUL DE LA LONGUEUR DE MELANGE .
 !                 EXTRAIT DU CALCUL FAIT DANS ACNEBR; MODIFICATION EFFECTUEE: T0 CALCULE LOCALEMENT.
@@ -21,6 +23,9 @@ SUBROUTINE ACMIXLENTM ( KIDIA,KFDIA,KLON,KLEV,&
 ! KIDIA      : INDICE DE DEPART DES BOUCLES VECTORISEES SUR L'HORIZONT..
 ! KFDIA      : INDICE DE FIN DES BOUCLES VECTORISEES SUR L'HORIZONTALE.
 ! KLON       : DIMENSION HORIZONTALE DES TABLEAUX.
+! KTDIA     : INDICE DE DEPART DES BOUCLES VERTICALES (1 EN GENERAL)
+!              POUR LES CALCULS DE TURBULENCE.
+! KTDIA     : START OF THE VERTICAL LOOP FOR THE TURBUL COMPUTATIONS.
 ! KLEV       : DIMENSION VERTICALE DES TABLEAUX "FULL LEVEL".
 
 ! - NOM DES VARIABLES DE LA PHYSIQUE (PAR ORDRE ALPHABETIQUE DANS CHAQUE
@@ -59,7 +64,6 @@ SUBROUTINE ACMIXLENTM ( KIDIA,KFDIA,KLON,KLEV,&
 
 !-----------------------------------------------------------------------
 ! -     Auteur copieur de M. Deque : E. BAZILE 29/10/2003
-!       K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,14 +73,13 @@ USE YOMPHY0  , ONLY : ALMAV    ,SENSL    ,VKARMN   ,EDD, BEDIFV       ,&
  & XMAXLM, XMINLM, USURID
 USE YOMCST   , ONLY : RG       
 
-!-----------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGZ0(KLON) 
@@ -84,9 +87,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGZ0H(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBLH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLMU(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLMT(KLON,0:KLEV) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB) ::ZBLH(KLON)
 REAL(KIND=JPRB) :: ZGHU2(KLON),ZC2U(KLON),ZC2T(KLON),ZC3U(KLON),ZC3T(KLON)
 INTEGER(KIND=JPIM) :: JLEV, JLON
@@ -96,9 +97,12 @@ REAL(KIND=JPRB) :: ZRLTLU, ZGLU, ZGLT, ZGLUZ,&
  & ZBIN  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACMIXLENTM',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(TRIM(CDLOCK) /= 'ACMIXLENTM') CALL ABOR1('BAD NUMBER OF ARGUMENTS! ACMIXLENTM')
 
 PLMU(:,:)=0.0_JPRB
 PLMT(:,:)=0.0_JPRB
@@ -141,7 +145,6 @@ DO JLEV=1,KLEV-1
     PLMT(JLON,JLEV)=SENSL*ZGLTZ/RG
   ENDDO
 ENDDO
-
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACMIXLENTM',1,ZHOOK_HANDLE)
+
 END SUBROUTINE ACMIXLENTM

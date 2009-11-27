@@ -54,23 +54,19 @@ USE YEMGEO   , ONLY : ERPK     ,ELONC    ,ELATC    ,ELON1    ,ELAT1    ,&
  & ELON2    ,ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,ELX      ,&
  & ELY      ,EXWN     ,EYWN     ,LMAP     ,LMRT
 
-!-----------------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), PARAMETER :: JPXGEO=18
+INTEGER(KIND=JPIM), PARAMETER :: JPXIND=1
 INTEGER(KIND=JPIM), PARAMETER :: JPXPAH=8
-
-!-----------------------------------------------------------------------------
 
 CHARACTER(LEN=*),   INTENT(IN)    :: CDNOMA
 INTEGER(KIND=JPIM), INTENT(IN)    :: KFILE
 INTEGER(KIND=JPIM), INTENT(INOUT) :: KINF 
 
-!-----------------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: IINF, INIVER, INLATI, INXLON, ITRONC, ITYPTR
 INTEGER(KIND=JPIM) :: IMAXLEV, IMAXTRUNC, IMAXGL, IMAXLON
+INTEGER(KIND=JPIM) :: I2NOZP(JPXIND)
 INTEGER(KIND=JPIM) :: I2NLOP(JPXPAH)
 REAL(KIND=JPRB) :: ZCLOPO, ZCODIL, ZEPS, ZREF, ZSLAPO, ZSLOPO
 REAL(KIND=JPRB) :: Z2SINLA(JPXGEO)
@@ -81,13 +77,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 LOGICAL :: LLFACIES
 
-!-----------------------------------------------------------------------------
-
 #include "echien.intfb.h"
 
 !------------------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('CCHIEN',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------------
 
 !        1. Get software limits
 !           -------------------
@@ -162,9 +156,9 @@ ENDIF
 
 ZEPS=1.E-6_JPRB
 IINF = MAX(KINF,-1)
-CALL ECHIEN(CLNOMA,NMSMAX,LMAP,NSMAX,NDGLG,NDLON,I2NLOP,Z2SINLA,&
+CALL ECHIEN(CLNOMA,KFILE,NMSMAX,LMAP,NSMAX,NDGLG,NDLON,I2NLOP,I2NOZP,Z2SINLA,&
  & NFLEVG,VP00,VALH,VBH,IINF,ZEPS,NULOUT)  
 
-!-----------------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('CCHIEN',1,ZHOOK_HANDLE)
 END SUBROUTINE CCHIEN

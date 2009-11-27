@@ -3,7 +3,7 @@ SUBROUTINE LARCHE(KPROMA,KSTART,KPROF,KFLEV,&
  & PLOCEN,PMUCEN,PCOLON,PSILON,&
  & PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
- & KROT,PLON,PLAT,PQX,PQY)  
+ & KROT,PLON,PLAT,PO,PQ)  
 
 !**** *LARCHE  -  semi-LAgrangian scheme:
 !                 Research of the Coordinates (of the medium or origin
@@ -61,8 +61,8 @@ SUBROUTINE LARCHE(KPROMA,KSTART,KPROF,KFLEV,&
 !                    computational sphere.
 !          PLAT    - latitude of the interpolation point in the
 !                    computational sphere.
-!          PQX     - first element of the wind displacement matrix (p,q).
-!          PQY     - second element of the wind displacement matrix (p,q).
+!          PO      - first element of the wind displacement matrix.
+!          PQ      - second element of the wind displacement matrix.
 
 !        Implicit arguments :
 !        --------------------
@@ -92,7 +92,6 @@ SUBROUTINE LARCHE(KPROMA,KSTART,KPROF,KFLEV,&
 !        D.SALMOND : JUNE  2003.    Remove vdiv for adjoint test
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad : Aug 2005 : Cleaning
-!        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -129,8 +128,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI(KPROMA,KFLEV)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ(KPROMA,KFLEV) 
 
 !     ------------------------------------------------------------------
 
@@ -165,9 +164,9 @@ IF (LHOOK) CALL DR_HOOK('LARCHE',0,ZHOOK_HANDLE)
 !              IF KROT=1 COMPUTATION OF THE WIND DISPLACEMENT MATRIX
 !              FROM THE INTERPOLATION POINT TO THE FINAL POINT.
 !              ( T FOR LATITUDE THETA, L FOR LONGITUDE LAMBDA).
-!              PQX= ( 1 / (1+cos(PHI)) )
+!              PO = ( 1 / (1+cos(PHI)) )
 !                  *( cos(TG)*cos(T) + (1+sin(TG)*sin(T))*cos(L-LG) )
-!              PQY= (-1 / (1+cos(PHI)) )
+!              PQ = (-1 / (1+cos(PHI)) )
 !                  *( sin(TG)+sin(T) ) * sin(L-LG)
 !     ------------------------------------------------------------------
 
@@ -200,10 +199,10 @@ IF(KSTTYP == 1) THEN
         IF (KROT == 1) THEN
           ZDECO =1.0_JPRB/(1.0_JPRB+PCOPHI(JROF,JLEV))
           Z1ST  =1.0_JPRB/ZCOSLR
-          PQX(JROF,JLEV)=(PGSQM2(JROF)*ZCOSLR &
+          PO(JROF,JLEV)=(PGSQM2(JROF)*ZCOSLR &
            & +(1.0_JPRB+PGEMU(JROF)*PSINLA(JROF,JLEV))&
            & *PCOSCO(JROF,JLEV)*Z1ST )*ZDECO  
-          PQY(JROF,JLEV)=-(PGEMU(JROF)+PSINLA(JROF,JLEV))&
+          PQ(JROF,JLEV)=-(PGEMU(JROF)+PSINLA(JROF,JLEV))&
            & *(PSINCO(JROF,JLEV)*Z1ST)*ZDECO  
         ENDIF
       ENDDO
@@ -264,10 +263,10 @@ IF(KSTTYP == 1) THEN
           ZCOSLR=ZTMP5(JROF-KSTART+1)
           ZDECO =ZTMP1(JROF-KSTART+1)
           Z1ST  =ZTMP2(JROF-KSTART+1)
-          PQX(JROF,JLEV)=(PGSQM2(JROF)*ZCOSLR &
+          PO(JROF,JLEV)=(PGSQM2(JROF)*ZCOSLR &
            & +(1.0_JPRB+PGEMU(JROF)*PSINLA(JROF,JLEV))&
            & *PCOSCO(JROF,JLEV)*Z1ST )*ZDECO  
-          PQY(JROF,JLEV)=-(PGEMU(JROF)+PSINLA(JROF,JLEV))&
+          PQ(JROF,JLEV)=-(PGEMU(JROF)+PSINLA(JROF,JLEV))&
            & *(PSINCO(JROF,JLEV)*Z1ST)*ZDECO  
 
         ENDDO
@@ -322,8 +321,8 @@ ELSEIF(KSTTYP == 2) THEN
         ZQ =-(PGEMU(JROF)+PSINLA(JROF,JLEV))*(PSINCO(JROF,JLEV)*Z1ST )*ZDECO
         ZCA=PDSTRET*ZDI*(ZPSLAP*ZCOSL2-ZPCLAP*PSINLA(JROF,JLEV)*ZZZ)*Z1STT
         ZSA=-ZYY*ZPCLAP*Z1STT
-        PQX(JROF,JLEV)=ZP*ZCA+ZQ*ZSA
-        PQY(JROF,JLEV)=ZQ*ZCA-ZP*ZSA
+        PO(JROF,JLEV)=ZP*ZCA+ZQ*ZSA
+        PQ(JROF,JLEV)=ZQ*ZCA-ZP*ZSA
 
       ENDIF
     ENDDO

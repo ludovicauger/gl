@@ -1,0 +1,2 @@
+SUBROUTINE close_namelist_ol
+END SUBROUTINE close_namelist_ol

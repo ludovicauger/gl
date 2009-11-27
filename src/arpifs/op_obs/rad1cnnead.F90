@@ -32,7 +32,7 @@ SUBROUTINE RAD1CNNEAD(KLEN,KMXCOUNT,PVPOBS,PRADM,PPS,PTS,PEM,PTQOPP)
 ! Modifications :
 ! -------------
 
-! -----------------------------------------------------------------------------
+! ---------------------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -40,32 +40,23 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIMO  , ONLY : NLSAT    ,NMXTCHU
 USE YOMLUN   , ONLY : NULOUT 
 USE YOMNNE   , ONLY : NNJAC, TRAINOUT
-
-! -----------------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXCOUNT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVPOBS(KLEN,KMXCOUNT)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRADM(KLEN,KMXCOUNT)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPS(KLEN)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS(KLEN)
-REAL(KIND=JPRB)                  :: PEM(KLEN,KMXCOUNT) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTQOPP(KLEN,NLSAT,3)
-
-! -----------------------------------------------------------------------------
-
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVPOBS(KLEN,KMXCOUNT) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRADM(KLEN,KMXCOUNT) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPS(KLEN) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS(KLEN) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEM(KLEN,KMXCOUNT) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTQOPP(KLEN,NLSAT,3) ! Argument NOT used
 INTEGER(KIND=JPIM)               :: ICHINDEX
 INTEGER(KIND=JPIM)               :: ICHAN(NMXTCHU)
 INTEGER(KIND=JPIM)               :: J
 LOGICAL, ALLOCATABLE             :: LL_MASK1D(:)
 REAL(KIND=JPRB)                  :: ZHOOK_HANDLE
 
-! -----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RAD1CNNEAD',0,ZHOOK_HANDLE)
-! -----------------------------------------------------------------------------
-
 ICHAN=(/   1,   6,   7,  10,  11,  15,  16,  17,  20,  21,  22,  24,  27,  28,  30,  36,  39,  40,  42,  51,&
  & 52,  54,  55,  56,  59,  62,  63,  68,  69,  71,  72,  73,  74,  75,  76,  77,  78,  79,  80,  82,&
  & 83,  84,  86,  92,  93,  98,  99, 101, 104, 105, 108, 110, 111, 113, 116, 117, 123, 124, 128, 129,&
@@ -102,7 +93,6 @@ DO ICHINDEX=1,NMXTCHU                                          !! Loop over AIRS
     ENDDO
 ENDDO
 DEALLOCATE(TRAINOUT,LL_MASK1D)
-
-! -----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RAD1CNNEAD',1,ZHOOK_HANDLE)
+
 END SUBROUTINE RAD1CNNEAD

@@ -6,8 +6,8 @@ SUBROUTINE VDFPARCELHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
                     & PQUH    , PTUH    , PEPS    , &
                     & PZPLCL  , KPLCL   , PZPTOP  , KPTOP  , KPLZB , &
                     & KD      , PUPGENL , PUPGENN , &
-                    & PTAUEPS , PW2THRESH, LDLDONE, KPBLTYPE, &
-                    & KSTEP, KFIRSTTIME, PFRACB)  
+                    & PTAUEPS , PW2THRESH, LLDONE, KPBLTYPE, &
+                    & KSTEP, firsttime, ZFRACB)  
 !     ------------------------------------------------------------------
 
 !**   *VDFPARCELHL* - VERTICAL INTEGRATION FOR PARCEL ASCENT
@@ -71,7 +71,7 @@ SUBROUTINE VDFPARCELHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
 
 
 !     INPUT PARAMETERS (LOGICAL):
-!     *LDLDONE*       PARCEL LIFTOFF CONFIRMATION (.TRUE. means 'don't launch parcel')
+!     *LLDONE*       PARCEL LIFTOFF CONFIRMATION (.TRUE. means 'don't launch parcel')
 
 
 !     OUTPUT PARAMETERS (REAL):
@@ -114,7 +114,7 @@ USE PARKIND1  ,ONLY : JPIM     , JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOETHF   , ONLY : R2ES     , R3LES    , R3IES    , &
-                     &R4LES    , R4IES    , R5LES    , R5IES     , & 
+                     &R4LES    , R4IES    , R5LES    , R5IES     , RVTMP2  , & 
                      &RALVDCP  , RALSDCP  , &
                      &RTWAT    , RTICE    , RTICECU  , R5ALVCP   , R5ALSCP , & 
                      &RTWAT_RTICE_R       , RTWAT_RTICECU_R
@@ -136,7 +136,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDRAFT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KD
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFIRSTTIME 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KPLCL(KLON,KDRAFT)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KPTOP(KLON,KDRAFT)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KPLZB(KLON,KDRAFT)
@@ -160,10 +159,10 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTUH(KLON,0:KLEV,KDRAFT)
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PEPS(KLON,0:KLEV,KDRAFT) 
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZPTOP(KLON,KDRAFT) 
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZPLCL(KLON,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PFRACB(KLON,KDRAFT) 
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: ZFRACB(KLON,KDRAFT) 
 REAL(KIND=JPRB)   ,INTENT(IN)      :: PTAUEPS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)      :: PW2THRESH
-LOGICAL           ,INTENT(INOUT)   :: LDLDONE(KLON,KDRAFT) 
+LOGICAL           ,INTENT(INOUT)   :: LLDONE(KLON,KDRAFT) 
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PBUOF(KLON,KLEV,KDRAFT) 
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PUPGENL(KLON,KLEV,KDRAFT)
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PUPGENN(KLON,KLEV,KDRAFT)
@@ -176,13 +175,14 @@ REAL(KIND=JPRB) ::    ZRG   , ZDZ   , ZTVUF , ZQUF    , ZQCUF   , ZMU, ZB, &
                     & ZQLUF , ZQIUF , ZQTUF , ZTUF  , ZSLGUF  , &
                     & ZMIX  (KLON,0:KLEV), ZMIXW (KLON,0:KLEV) !,ZBUOF(KLON,KLEV)
 
-REAL(KIND=JPRB) ::    ZWUH  (KLON,0:KLEV)   ,  ZPH  (KLON), &
+REAL(KIND=JPRB) ::    ZWUH  (KLON,0:KLEV)   , ZQUH  (KLON,0:KLEV)    , ZPH  (KLON), &
                     & ZTTEMP(KLON,KLEV)     , ZQTEMP(KLON,KLEV)      
                     
-REAL(KIND=JPRB) ::    ZALFAW  , ZTEMP ,&
+REAL(KIND=JPRB) ::    ZALFAW  , ZFACW   , ZFACI   , ZFAC    , ZTEMP ,&
+                    & ZESDP   , ZCOR    , ZDQSDTEMP(KLON)   , ZQS(KLON,0:KLEV), &
                     & ZPGENUP
 
-INTEGER(KIND=JPIM) :: IS, JK, JL, JKMAX, JKMIN
+INTEGER(KIND=JPIM) :: IS, JK, JL, JKMAX, JKMIN, firsttime
 
 REAL(KIND=JPRB) ::    ZDQSUDZ, ZDQTUDZ, ZLCLFAC(KLON), ZEPSCFLFAC, ZQLWORK, ZLCRIT
 
@@ -198,7 +198,7 @@ REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 !*         1.     SET SOME CONSTANTS
 !                 --------------------
 
-IF (LHOOK) CALL DR_HOOK('VDFPARCELHL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('VDFPARCEL',0,ZHOOK_HANDLE)
 
 !Constant of proportionality between updraft pressure gradient term and
 !  updraft vertical acceleration (Siebesma, Soares and Teixeira, JAS 2006?)
@@ -250,11 +250,11 @@ ZLCRIT = 0.0015_JPRB   !cy32r1
     IS = 0
     DO JL=KIDIA,KFDIA
 
-      IF (KPBLTYPE(JL) == 0 .OR. PFRACB(JL,KD) <= 0.) THEN
-        LDLDONE(JL,KD) = .TRUE.
+      IF (KPBLTYPE(JL) .EQ. 0 .OR. ZFRACB(JL,KD) .LE. 0.) THEN
+        LLDONE(JL,KD) = .TRUE.
       ENDIF
 
-      IF (.NOT.LDLDONE(JL,KD)) THEN
+      IF (.NOT.LLDONE(JL,KD)) THEN
         IS = IS+1
 
         !*         3.1  Updraft entrainment
@@ -265,12 +265,12 @@ ZLCRIT = 0.0015_JPRB   !cy32r1
         !--------------------------------------------------------------------------------------------
         !    TEST UPDRAFT
         !--------------------------------------------------------------------------------------------
-        IF (KD == 1) THEN
-          IF (KFIRSTTIME == 0) THEN
+        IF (KD .EQ. 1) THEN
+          IF (FIRSTTIME .EQ. 0) THEN
             PEPS(JL,JK+1,KD) = 1.0_JPRB / ( ZWUH(JL,JK+1) * PTAUEPS(JL) ) ! eps=1/(w,up*tau)
           ELSE
-            IF (KPLCL(JL,1) > 0) THEN
-              IF (JK+1 >= KPLCL(JL,1) ) THEN
+            IF (KPLCL(JL,1) .GT. 0) THEN
+              IF (JK+1 .GE. KPLCL(JL,1) ) THEN
 
                 ! we are now in the sub cloud layer of the moist test updraft
 
@@ -283,13 +283,13 @@ ZLCRIT = 0.0015_JPRB   !cy32r1
                 PEPS(JL,JK+1,KD) =  1._JPRB/((ZRG*PGEOH(JL,JK+1)-ZRG*PGEOH(JL,KPLCL(JL,1)))+500._JPRB)
               ENDIF
             ELSE
-              IF (JK >= KPTOP(JL,1)) THEN
+              IF (JK .GE. KPTOP(JL,1)) THEN
 
                 ! we are now in the dry convective layer test updraft
 
                 PEPS(JL,JK+1,KD)=0.40_JPRB*(RG/PGEOH(JL,JK+1)+1._JPRB/(ZRG*PGEOH(JL,KPTOP(JL,1))-(ZRG*PGEOH(JL,JK+1))))
               ELSE
-                IF (JK+1 == KPTOP(JL,1)) THEN
+                IF (JK+1 .EQ. KPTOP(JL,1)) THEN
 
                   ! we are now at the dry convective layer test updraft top
 
@@ -309,14 +309,14 @@ ZLCRIT = 0.0015_JPRB   !cy32r1
         !--------------------------------------------------------------------------------------------
         !    DRY UPDRAFT
         !--------------------------------------------------------------------------------------------
-        IF (KD == 2) THEN
-          IF (KFIRSTTIME == 0) THEN
-            IF (KPLCL(JL,1) > 0) THEN ! the test updraft was moist
-              IF (JK >= KPLCL(JL,1) ) THEN
+        IF (KD .EQ. 2) THEN
+          IF (FIRSTTIME .EQ. 0) THEN
+            IF (KPLCL(JL,1) .GT. 0) THEN ! the test updraft was moist
+              IF (JK .GE. KPLCL(JL,1) ) THEN
                  PEPS(JL,JK+1,KD) = 0.40_JPRB*(RG/PGEOH(JL,JK+1)+1._JPRB/ &
                   &                 (ZRG*PGEOH(JL,KPLCL(JL,1))-(ZRG*PGEOH(JL,JK+1))))
               ELSE
-                IF (JK+1 == KPLCL(JL,1) ) THEN
+                IF (JK+1 .EQ. KPLCL(JL,1) ) THEN
                   PEPS(JL,JK+1,KD)=1000._JPRB ! value is unimportant and will be set according to CFL criterium
                 ELSE
 
@@ -326,11 +326,11 @@ ZLCRIT = 0.0015_JPRB   !cy32r1
                 ENDIF
               ENDIF
             ELSE  !dry test updraft
-              IF (JK >= KPTOP(JL,1) ) THEN
+              IF (JK .GE. KPTOP(JL,1) ) THEN
                  PEPS(JL,JK+1,KD) = 0.40_JPRB*(RG/PGEOH(JL,JK+1)+1._JPRB/ &
                   &                            (ZRG*PGEOH(JL,KPTOP(JL,1))-(ZRG*PGEOH(JL,JK+1))))
               ELSE
-                IF (JK+1 == KPTOP(JL,1) ) THEN
+                IF (JK+1 .EQ. KPTOP(JL,1) ) THEN
                   PEPS(JL,JK+1,KD)=1000._JPRB ! value is unimportant and will be set according to CFL criterium
                 ELSE
                   PEPS(JL,JK+1,KD)=PEPS(JL,JK+2,KD)
@@ -338,11 +338,11 @@ ZLCRIT = 0.0015_JPRB   !cy32r1
               ENDIF
             ENDIF
           ELSE !second time dry updraft
-            IF (JK >= KPTOP(JL,2) ) THEN
+            IF (JK .GE. KPTOP(JL,2) ) THEN
                PEPS(JL,JK+1,KD) = 0.40_JPRB*(RG/PGEOH(JL,JK+1)+1._JPRB/ &
-                          & (ZRG*PGEOH(JL,KPTOP(JL,2))-(ZRG*PGEOH(JL,JK+1))))
+                                             (ZRG*PGEOH(JL,KPTOP(JL,2))-(ZRG*PGEOH(JL,JK+1))))
             ELSE
-              IF (JK+1 == KPTOP(JL,2) ) THEN
+              IF (JK+1 .EQ. KPTOP(JL,2) ) THEN
                 PEPS(JL,JK+1,KD)=1000._JPRB ! value is unimportant and will be set according to CFL criterium
               ELSE
                 PEPS(JL,JK+1,KD)=PEPS(JL,JK+2,KD)
@@ -355,9 +355,9 @@ ZLCRIT = 0.0015_JPRB   !cy32r1
         !    MOIST UPDRAFT
         !--------------------------------------------------------------------------------------------
 
-        IF (KD == 3) THEN
-          IF (KFIRSTTIME == 0) THEN
-            IF (JK+1 >= KPLCL(JL,1) ) THEN
+        IF (KD .EQ. 3) THEN
+          IF (FIRSTTIME .EQ. 0) THEN
+            IF (JK+1 .GE. KPLCL(JL,1) ) THEN
               PEPS(JL,JK+1,KD) = 0.2_JPRB*(RG/PGEOH(JL,JK+1)+1._JPRB/ &
                &                           (ZRG*PGEOH(JL,KPLCL(JL,1))-ZRG*PGEOH(JL,JK+1)+ &
                &                           (1._JPRB/(0.010_JPRB-1._JPRB/(ZRG*PGEOH(JL,KPLCL(JL,1)))))))
@@ -365,7 +365,7 @@ ZLCRIT = 0.0015_JPRB   !cy32r1
               PEPS(JL,JK+1,KD) = 1._JPRB/((ZRG*PGEOH(JL,JK+1)-ZRG*PGEOH(JL,KPLCL(JL,1)))+500._JPRB)
             ENDIF
           ELSE
-            IF (JK+1 >= KPLCL(JL,3) ) THEN
+            IF (JK+1 .GE. KPLCL(JL,3) ) THEN
               PEPS(JL,JK+1,KD) = 0.2_JPRB*(RG/PGEOH(JL,JK+1)+1._JPRB/ &
                &                           (ZRG*PGEOH(JL,KPLCL(JL,3))-ZRG*PGEOH(JL,JK+1)+ &
                &                           (1._JPRB/(0.010_JPRB-1._JPRB/(ZRG*PGEOH(JL,KPLCL(JL,3)))))))
@@ -420,7 +420,7 @@ ZLCRIT = 0.0015_JPRB   !cy32r1
         
       ENDIF
       
-      LLDOIT(JL)      = .NOT. LDLDONE(JL,KD)
+      LLDOIT(JL)      = .NOT. LLDONE(JL,KD)
       
       IF ( KD==2 ) THEN    ! condensation not done for dry subcloud thermal
         LLDOIT(JL)    = .FALSE.
@@ -491,7 +491,7 @@ ZLCRIT = 0.0015_JPRB   !cy32r1
         ZDQTUDZ = ( PQTUH(JL,JK,KD) - PQTUH(JL,JK+1,KD) ) * RG / ( PGEOH(JL,JK) - PGEOH(JL,JK+1) )
         
         PZPLCL(JL,KD) = PGEOH(JL,JK)*ZRG 
-        IF (ZDQSUDZ-ZDQTUDZ<0._JPRB) THEN
+        IF (ZDQSUDZ-ZDQTUDZ.LT.0._JPRB) THEN
           PZPLCL(JL,KD) = PGEOH(JL,JK)*ZRG + PQCUH(JL,JK,KD)/(ZDQSUDZ-ZDQTUDZ)
         ENDIF
         
@@ -510,7 +510,7 @@ ZLCRIT = 0.0015_JPRB   !cy32r1
 !*         3.6  Updraft buoyancy
 !*         (at full level k+1 from interpolation of slg, q, qc)
 
-      IF ( .NOT. LDLDONE(JL,KD) ) THEN
+      IF ( .NOT. LLDONE(JL,KD) ) THEN
 
         ZSLGUF        = 0.5_JPRB * ( PSLGUH(JL,JK,KD) + PSLGUH(JL,JK+1,KD) )
         ZQTUF         = 0.5_JPRB * ( PQTUH (JL,JK,KD) + PQTUH (JL,JK+1,KD) )
@@ -565,7 +565,7 @@ ZLCRIT = 0.0015_JPRB   !cy32r1
         ENDIF
 
         IF ( PWU2H(JL,JK,KD) < PW2THRESH ) THEN   !allow parcel to overcome layers 
-          LDLDONE(JL,KD)  = .TRUE.                 !with small negative kin. energy
+          LLDONE(JL,KD)  = .TRUE.                 !with small negative kin. energy
         ENDIF                                     !but remember last w(z)=0 (z=PZPTOP)
 
       ENDIF
@@ -579,8 +579,8 @@ ZLCRIT = 0.0015_JPRB   !cy32r1
   !  Now, 2x-iteration is done.
 
   DO JL=KIDIA,KFDIA
-    IF (KFIRSTTIME == 0 .AND. KPBLTYPE(JL) /=  0) THEN
-      LDLDONE(JL,KD) = .FALSE.
+    IF (FIRSTTIME .EQ. 0 .AND. KPBLTYPE(JL) .NE.  0) THEN
+      LLDONE(JL,KD) = .FALSE.
     ENDIF
   ENDDO
 
@@ -588,5 +588,5 @@ ZLCRIT = 0.0015_JPRB   !cy32r1
                     
   PWU2H = MAX(0.0_JPRB,PWU2H)
 
-IF (LHOOK) CALL DR_HOOK('VDFPARCELHL',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('VDFPARCEL',1,ZHOOK_HANDLE)
 END SUBROUTINE VDFPARCELHL

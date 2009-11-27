@@ -50,16 +50,18 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPPC
 USE YOMDIMT  , ONLY : NPROMT
-USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,LSPRT    ,LPC_FULL
+USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,LSPRT    ,LPC_OLD  ,LPC_FULL
 USE YOMCST   , ONLY : RD       ,RV
 USE YOMDYN   , ONLY : NCURRENT_ITER  
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,RSTRET  
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMSC2   , ONLY : NFLDSLB2
+USE YOMGPPCB , ONLY : GPPCBUF
 USE YOMSIMPHL, ONLY : LSIMPH
 USE YOM_YGFL , ONLY : YGFL ,YQ
 USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9,YT5,YT1
 USE PTRSLB2  , ONLY : MSLB2VVEL
+!NYC-NH USE PTRGPPC  , ONLY : MGPPCO_WW,MGPPCO_WW5
 
 !**** *CPG_GP_AD* - Adjoint of grid point calculations.
 !                   initial part of not lagged grid-point calculations.
@@ -246,7 +248,6 @@ USE PTRSLB2  , ONLY : MSLB2VVEL
 !                NFGPNH+1, boundary checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
-!   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -431,6 +432,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gptf2ad.intfb.h"
 !NYC-NH #include "gpuvsad.intfb.h"
 #include "gpxybad.intfb.h"
+#include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -519,6 +521,21 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PGMVT1(1,1,YT1%MSPD),PGMVT1(1,1,YT1%MSVD), &
    & PGMVT1S(1,YT1%MSP), &
    & ZDUM,ZDUM)  
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       4.    INITIALISE AUXILIARY VARIABLES (CORRECTOR OF LPC_OLD).
+!              ------------------------------------------------------
+
+IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
+
+  ! AD of NH not yet coded.
+  ! To be restored when coding the AD of NH.
+  !NYC-NH CALL GPHLUVAD(NPROMA,KST,KEND,&
+  !NYC-NH  & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGPPC5(1,MGPPCO_WW5),&
+  !NYC-NH  & PGPPC(1,MGPPCO_WW),PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PLHU0,PLHV0)
 
 ENDIF
 
@@ -646,6 +663,11 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PHI5FL,PHI5FM &
    & )
 
+!*       3.1.11 COMPUTES MAX["(real wind)*(map factor)*(a/rs)"].
+
+  ! * Not done in the AD code: the enhanced diffusion is assumed to be
+  !   always zero in the AD model.
+
 !*       3.1.10 COMPUTES HALF-LEVEL WINDS FOR NH MODEL.
 
   ! ky: currently put under LNHDYN contrary to the direct code,
@@ -727,10 +749,15 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 !              Computation of the vertical velocities
 !              "etapt (d prehyd / d eta)" and "omega/prehyd".
 
+  ! Since the options LRUBC=T and "delta m=1" are not coded in the AD code,
+  ! PSDVBC0 is set equal to PSDIV0.
+  PSDIV0(KST:KEND,0:NFLEVG)=&
+   & PSDIV0(KST:KEND,0:NFLEVG)+PSDVBC0(KST:KEND,0:NFLEVG)
+  PSDVBC0(KST:KEND,0:NFLEVG)=0.0_JPRB
   CALL GPCTYAD(NPROMA,KST,KEND,NFLEVG,VDELB,VBH,&
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MDIV),&
    & PDELP0(1,1),PRDELP0,PLNPR0,PALPH0,PRTGR0,PRE0L,PRE0M,&
-   & PEVEL0,PVVEL0,PSDIV0,PSDVBC0,PDIVP0,ZRPRE0F,&
+   & PEVEL0,PVVEL0,PSDIV0,PDIVP0,ZRPRE0F,&
    & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MDIV),&
    & PDELP5(1,1),PRDELP5,PLNPR5,PALPH5,PRTGR5,PRE5L,PRE5M,PSDIV5,PRPREF5 &
    & )  
@@ -802,6 +829,17 @@ CALL GPXYBAD(NPROMA,KST,KEND,NFLEVG,VDELB,VC,&
 !*       3.1.1 COMPUTE HALF-LAYER HYDROSTATIC PRESSURE.
 
 CALL GPPREHAD(NPROMA,KST,KEND,NFLEVG,VAH,VBH,PRE0)
+
+!     ------------------------------------------------------------------
+
+!*       2.    INTERFACE TO GLOBAL ARRAYS/WORK FILES (CORRECTOR OF LPC_OLD).
+!              -------------------------------------------------------------
+
+!*       2.1  NHS ITERATION: BUFFER.
+
+IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
+  CALL SC2WRG(GPPCBUF,KPCT,KSTGLO,KSTC,KENDC,PGPPC(1:NPROMA,1:NFGPPC))
+ENDIF
 
 !     ------------------------------------------------------------------
 

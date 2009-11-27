@@ -30,10 +30,6 @@ SUBROUTINE UPDCLIE_AER(PTSTEP)
 !     --------            (see updclie_co2.F90 S. Serrar)
 
 !     modified version for aerosols : JJMorcrette 20070223
-
-!     MODIFICATIONS.
-!     --------------
-!     K. Yessad (Oct 2009): use DISGRID for DM-communications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,22 +49,24 @@ USE YOMMSC   , ONLY : NINTLEN
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS
 USE SURFACE_FIELDS_MIX, ONLY : SD_VF, YSD_VF
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
-
-!     ------------------------------------------------------------------
+#include "abor1.intfb.h"
+#include "ircvgpf.intfb.h"
+#include "isndgpf.intfb.h"
+#include "updcal.intfb.h"
+#include "updcalsec.intfb.h"
 
 INTEGER(KIND=JPIM), PARAMETER :: JPCLIMAER=15
 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
 INTEGER(KIND=JPIM) :: ILMOIS(12)
 INTEGER(KIND=JPIM) :: IGRIG(NGPTOTG)
 INTEGER(KIND=JPIM) ::   ISEC0(2),ISEC1(60),ISEC2(22+(NDGENG-NDGSAG+1)),&
  & ISEC3(2),ISEC4(42)  
 REAL(KIND=JPRB) ::      ZSEC2(10+2*(NFLEVG+1)),ZSEC3(2)
 REAL(KIND=JPRB) :: ZBUF (NGPTOTG)
+REAL(KIND=JPRB) :: ZFLD (NGPTOTMX)
 CHARACTER :: CLNOMF*15
 
 INTEGER(KIND=JPIM) :: IA0, IAE, IAN, ICCYY0, ICCYYE,&
@@ -99,27 +97,16 @@ INTEGER(KIND=JPIM),SAVE :: IINFO(100,3,JPCLIMAER)
 REAL(KIND=JPRB) :: ZPOID1, ZPOID2, ZCO2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
-#include "disgrid.intfb.h"
-#include "updcal.intfb.h"
-#include "updcalsec.intfb.h" 
-
 #include "fcttim.h"
-
-!     ------------------------------------------------------------------
 
 DATA LLFIRST /.TRUE./
 DATA LLSCAN/.TRUE./
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('UPDCLIE_AER',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
 !*
 !     1. SETTING CONSTANT VALUES.
 !     ---------------------------
+
+IF (LHOOK) CALL DR_HOOK('UPDCLIE_AER',0,ZHOOK_HANDLE)
 
 LLOPEN=.FALSE.
 
@@ -499,18 +486,22 @@ READIF: IF(JPCLIMAER >= 1) THEN
 
           IYYM=IYEARG*100+ISEC1(11)
           IDHMN=ISEC1(14)+ISEC1(13)*100+ISEC1(12)*10000
+
+!        distribute field to nodes
+
+          CALL ISNDGPF(ZBUF,ZFLD)
+
         ENDIF
+
+        
 
         IDATEREF1=IAT2*100+IMT2
         IDATEREF2=IMNT2+IHT2*100+IJT2*10000
 
-        ! DM communications.
-        IF (MYPROC == 1) THEN
-          CALL DISGRID(JCL,0,NGPTOTG,ZBUF)
-          CLIMRAER(1:NGPTOT,NPAER_1,JCL)=ZBUF(1:NGPTOT)
-        ELSE
-          CALL DISGRID(JCL,1,NGPTOT,CLIMRAER(1,NPAER_1,JCL))
-        ENDIF
+        
+! ALL PROCESSORS SHOULD NOW RECEIVE
+
+        CALL IRCVGPF(CLIMRAER(1,NPAER_1,JCL),ZFLD,1)
 
       ENDDO READ
     ENDDO FIRST
@@ -600,6 +591,5 @@ ENDIF
 
 CALL FLUSH(NULOUT)
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDCLIE_AER',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDCLIE_AER

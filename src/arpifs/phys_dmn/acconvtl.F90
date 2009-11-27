@@ -11,7 +11,9 @@ SUBROUTINE ACCONVTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - OUTPUT 2D .
  & PDIFCQ5,PDIFCS5,PFPLCL5,PFPLCN5,PSTRCU5,&
  & PSTRCV5,&
- & PDIFCQ,PDIFCS,PFPLCL,PFPLCN,PSTRCU,PSTRCV)
+ & PDIFCQ,PDIFCS,PFPLCL,PFPLCN,PSTRCU,PSTRCV,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACCONVTL * - TANGENT LINEAR COMPUTATION OF MASS-FLUX DEEP
 !                   CONVECTION SCHEME.
@@ -134,7 +136,7 @@ SUBROUTINE ACCONVTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        99-12, perturbations of mass, entrainment and detrainment fluxes
 !               are set to zero (if LSMOOTHB=.T.) - F. Bouyssel.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -149,8 +151,6 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
 USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,USDMLT
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMSIMPHL, ONLY : LSMOOTHB
-
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -192,9 +192,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLCL(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLCN(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRCU(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRCV(KLON,0:KLEV) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 INTEGER(KIND=JPIM) :: I_KNLAB(KLON,KLEV),I_KNND(KLON)
 
 REAL(KIND=JPRB) :: ZSNP(KLON,0:KLEV),ZLHN(KLON,0:KLEV),ZLHL(KLON,0:KLEV)&
@@ -249,14 +247,15 @@ REAL(KIND=JPRB) :: ZCORIN, ZCPSMD, ZCPVMS, ZCPVMW, ZCPWMD, ZCVMCD,&
  & ZZZS, ZZVAL  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
 
 #include "fcttrm.h"
 #include "fcttrmtl.h"
 
-!-----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACCONVTL',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'CONVTL ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------
@@ -1705,6 +1704,5 @@ IF (ITOP < KLEV+1) THEN
 ENDIF
 ! -------------
 
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCONVTL',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCONVTL

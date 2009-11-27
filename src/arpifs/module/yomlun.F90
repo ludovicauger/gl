@@ -29,6 +29,7 @@ SAVE
 
 !     NULDILA:   unit number for dilatation matrix (SUDIL,DILAT,SPDILA)
 !     NULCONT:   unit number for contraction matrix (SUDIL,DILAT,SPDILA)
+!     NULROTC:   unit number for upper troncature rotation matrix (SUROT,SPORTS)
 
 !     NULCO  :   unit number for coupled fields (ICMCO)
 !     NPODDH :   unit number for mask diagnostic files (DDH)
@@ -90,6 +91,7 @@ INTEGER(KIND=JPIM) :: NULASE
 INTEGER(KIND=JPIM) :: NULASS
 INTEGER(KIND=JPIM) :: NULDILA
 INTEGER(KIND=JPIM) :: NULCONT
+INTEGER(KIND=JPIM) :: NULROTC
 INTEGER(KIND=JPIM) :: NULRCF
 INTEGER(KIND=JPIM) :: NULHWF
 INTEGER(KIND=JPIM) :: NULUSR1

@@ -58,7 +58,6 @@ USE YEMLAP   , ONLY : NCPL4M
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !        R. El Ouaraini : 03-Oct-06 :use IDIM0GG instead of NDIM0G
-!        R. El Khatib : 09-08-28 : optimisations
 !       -----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -86,29 +85,25 @@ DO JM=0,NMSMAX
   IPOS=IPOS+NCPL4M(JM)
 ENDDO
 
-
-II=0
-IF (LD_FILE_TO_MODEL) THEN
+DO JLEV=1,KFLEV
+  II=0
   DO JN=0,NSMAX
-    DO JM=0,NISMAX(JN)
-      ISP=IDIM0GG(JM)+4*JN
-      II=II+4
-      DO JLEV=1,KFLEV
+    IF (LD_FILE_TO_MODEL) THEN
+!cdir nodep
+      DO JM=0,NISMAX(JN)
+        ISP=IDIM0GG(JM)+4*JN
+        II=II+4
         PSPBUF(JLEV,ISP:ISP+3)=PSPFILE(JLEV,II-3:II)
       ENDDO
-    ENDDO
-  ENDDO
-ELSE
-  DO JN=0,NSMAX  
-    DO JM=0,NISMAX(JN)
-      ISP=IDIM0GG(JM)+4*JN
-      II=II+4
-      DO JLEV=1,KFLEV
+    ELSE
+      DO JM=0,NISMAX(JN)
+        ISP=IDIM0GG(JM)+4*JN
+        II=II+4
         PSPFILE(JLEV,II-3:II)=PSPBUF(JLEV,ISP:ISP+3)
-      ENDDO  
-    ENDDO
+      ENDDO
+    ENDIF
   ENDDO
-ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 

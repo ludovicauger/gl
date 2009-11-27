@@ -52,6 +52,8 @@ SAVE
 
 !                  901 : set up initial conditions (CPREP1)
 !                  903 : set up initial conditions (CPREP5)
+!                  911 : computes dilatation matrices for spectral space
+!                  912 : computes rotation matrices for spectral space
 !                  923 : initialisation of climatologic files
 !                  931 : creation of an ARPEGE file containing the NESDIS SST (INCLITC).
 !                  932 : interpolates the sea-ice concentration field from
@@ -157,6 +159,10 @@ SAVE
 !             (not available since cycle 12)
 !           : 0 initialization for 3D with real fields
 
+! ----- semi-implicit scheme:
+! LSITRIC   : .T.: if "tridiagonal" solver is used for the vertically
+!             coupled semi-implicit equations
+
 ! ----- control of variables which are transformed in spectral space:
 ! LSPRT     : .T.: if R*T/Rd "virtual temperature" as spectral variable
 
@@ -173,7 +179,7 @@ SAVE
 ! NFRCORM   : mass correction frequency (>0 time-steps, <0 hours, 0 no
 !             correction)
 ! NFRHIS    : frequency of history write_ups (time-steps)
-! NFRSFXHIS   : frequency of history write_ups (time-steps) for surface
+! NFSRHIS   : frequency of history write_ups (time-steps) for surface
 ! NFRMASSCON: frequency of mass conservation fixup (time-steps)
 ! NFRGDI    : frequency of grid-point space diagnostics
 ! NFRSDI    : frequency of spectral space diagnostics
@@ -184,7 +190,7 @@ SAVE
 ! NPOSTS    : array containing postprocessing steps
 ! NPISPS    : array containing isp (animation !) steps
 ! NHISTS    : array containing history write-up steps
-! NSFXHISTS   : array containing history write-up steps for surface
+! NSHISTS   : array containing history write-up steps for surface
 ! NMASSCONS : array containing mass conservation fixup steps
 ! NGDITS    : array containing grid point diagnostics steps
 ! NSDITS    : array containing spectral diagnostics steps
@@ -255,10 +261,6 @@ SAVE
 !========== AROME SWITCH ======================================================
 
 ! LAROME  : .T. = AROME limited area model
-
-!========== SURFEX SWITCH ======================================================
-
-! LCALLSFX : .F. = To prevent SURFEX to be called twice at NSTEP=0
 
 !========== ECMWF Single Column Model =========================================
 ! LSCMEC  : .T. = ECMWF Single Column Model
@@ -386,6 +388,7 @@ INTEGER(KIND=JPIM) :: NQUAD
 LOGICAL :: LNHDYN
 INTEGER(KIND=JPIM) :: N2DINI
 INTEGER(KIND=JPIM) :: N3DINI
+LOGICAL :: LSITRIC
 LOGICAL :: LSPRT
 INTEGER(KIND=JPIM) :: NSPPR
 INTEGER(KIND=JPIM) :: NFRPOS
@@ -393,7 +396,7 @@ INTEGER(KIND=JPIM) :: NFRISP
 INTEGER(KIND=JPIM) :: NFRCORM
 INTEGER(KIND=JPIM) :: NFRCO
 INTEGER(KIND=JPIM) :: NFRHIS
-INTEGER(KIND=JPIM) :: NFRSFXHIS
+INTEGER(KIND=JPIM) :: NFSRHIS
 INTEGER(KIND=JPIM) :: NFRMASSCON
 INTEGER(KIND=JPIM) :: NFRGDI
 INTEGER(KIND=JPIM) :: NFRSDI
@@ -404,7 +407,7 @@ INTEGER(KIND=JPIM) :: NFRDHP
 INTEGER(KIND=JPIM) :: NPOSTS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NPISPS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NHISTS(0:JPNPST)
-INTEGER(KIND=JPIM) :: NSFXHISTS(0:JPNPST)
+INTEGER(KIND=JPIM) :: NSHISTS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NMASSCONS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NGDITS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NSDITS(0:JPNPST)
@@ -443,9 +446,6 @@ REAL(KIND=JPRB) :: RTENC
 
 ! * AROME:
 LOGICAL :: LAROME
-
-! * SURFEX:
-LOGICAL :: LCALLSFX
 
 ! * ECMWF Single Column Model:
 LOGICAL :: LSCMEC

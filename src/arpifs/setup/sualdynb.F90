@@ -6,10 +6,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NPRINTLEV,LNHDYN   ,LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NF3D     ,NSPEC
-USE YOMDYNA  , ONLY : LSLHD_STATIC ,LSLHD_W  ,LSLHD_SVD,LNHX     ,LNH_PDVD
+USE YOMDYNA  , ONLY : LSLHD    ,LSLHD_STATIC ,LSLHD_W  ,LSLHD_SVD,&
+ & LNHX     ,LNH_PDVD
 USE YOMDYN   , ONLY : RDIVOR  ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RDIPD    ,RDIVD    ,RDISP    ,GMR      ,RDHI     ,&
- & SCGMAP   ,SIHEG    ,SIHEG2   ,LSIDG    ,LSTRHD   ,SIHEGB   ,SIHEGB2  ,&
+ & SCGMAP   ,SIHEG    ,SIHEG2   ,LSIDG    ,LSTRHD   ,&
+ & SIHEGB   ,SIHEGB2  ,&
  & RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS     ,SLHDA    ,SLHDD0
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGEM   , ONLY : NGPTOT
@@ -140,11 +142,10 @@ IF((.NOT.LSLHD_STATIC).AND.LSLHD_SVD.AND.LNHDYN) THEN
 ENDIF
 
 ! * SLHD scheme
-! ky: for SLHD.. arrays it is recommended to allocate them even if LSLHD=F,
-!     to avoid false alarms in "bound checking" runs,
-!     because they are passed to SLag routines via dummy arg.
-ALLOCATE(SLHDA(NGPTOT))
-ALLOCATE(SLHDD0(NGPTOT))
+IF((.NOT.LSLHD_STATIC).AND.LSLHD) THEN
+  ALLOCATE(SLHDA(NGPTOT))
+  ALLOCATE(SLHDD0(NGPTOT))
+ENDIF
 
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

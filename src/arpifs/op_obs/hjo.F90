@@ -1,4 +1,4 @@
-!OPTION! -O nochg -O nodarg -O nodiv -O noiodo -O nomove -O overlap -O noshapeprop -Nfusion -i errchk
+!OPTIONS NODEBUG
 SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
  & KVAR,KVNMRQ,PHOFX,KSENSOR,KTIME)
 
@@ -49,7 +49,6 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 !        Y.Tremolet    22-Feb-2008 Obs space adjoint test
 !        Y.Tremolet    29-May-2008 Print Jo table by bins
 !     C.Payan         12/06/06 : bf for scat (LLFIN definition and Jo calculation)
-!     R. El Kathib    28/08/09 : Optimizations - Inlining of NFLGDSE (keyword = VARQC) 
 
 !  -----------------------------------------------------------------------------
 
@@ -73,12 +72,11 @@ USE YOMOBSET , ONLY : MLNSET   ,MMXBDY   ,MTYPOB
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMSCC   , ONLY : LTARGDROP
-USE YOMCMBDY , ONLY : NCMDACBP ,NCMDACOC, NCMAVFOC, NCMAVFBP
+USE YOMCMBDY , ONLY : NCMDACBP ,NCMDACOC
 USE YOMDB
 USE TESTVAR_MIX, ONLY: LTESTADJH
 USE YOMDIMO  , ONLY : JPXVAR
 USE YOMCMA   , ONLY : NRESUPD
-USE YOMSCREE , ONLY : NDFLMX, NDFLMN
 USE OML_MOD  , ONLY :OML_SET_LOCK, OML_UNSET_LOCK
 USE RANDOM_NUMBERS_MIX
 
@@ -101,7 +99,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZRANDOM(:)
 INTEGER(KIND=JPIM) :: JOBS,JBODY
 INTEGER(KIND=JPIM) :: ILEN,IBODY,IIVAR,IIVNM,IADD,IMXBDY,ICMONM,IGRP&
  & ,IFL,IFLAG,IABNOB,IP,ICHAN,IX(1),IXG,ICTPSQ,ICDT,IOBT,ILEVTYPE &
- & ,IOBSTYPE,ICDTYP  ,IMASK,JEV, ICMFLG 
+ & ,IOBSTYPE,ICDTYP  ,IMASK,JEV 
 INTEGER(KIND=JPIM), DIMENSION(KDOBS) :: ICLOSEST
 REAL(KIND=JPRB) :: ZJ1P,ZJ2P&
  & ,ZA,ZL,ZPNGE,ZPGE,ZNORM,ZAOB,ZEMJON&
@@ -113,7 +111,7 @@ TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-
+#include "nflgdse.intfb.h"
 #include "cmoctmap.intfb.h"
 #include "setran.intfb.h"
 #include "fcobs.h"
@@ -541,20 +539,8 @@ IF(LLUPDVQC) THEN
 !        1.6.2    Set VARQC flag in CMA. Reject if > 75% wrong.
       IFL = INT(ZPGE/0.25_JPRB)
       IFLAG = MAX(MIN(IFL,3),0)
-!     Inlining of NFLGDSE
-!     initialize and test the flag value before inserting
-      ICMFLG=ROBODY(IBODY,MDBFLG)
-      IF(IFLAG < NDFLMN .OR. IFLAG > NDFLMX) THEN
-        WRITE(NULERR,'('' *** DATUM FLAG OUT OF RANGE '')')
-        WRITE(NULERR,'(''     - flag value '',I4)') IFLAG
-        WRITE(NULERR,'(''     - min.limit  '',I4)') NDFLMN
-        WRITE(NULERR,'(''     - max.limit  '',I4)') NDFLMX
-        CALL ABOR1('HJO: DATUM FLAG OUT OF RANGE')
-      END IF
-      CALL MVBITS(IFLAG,0,NCMAVFOC,ICMFLG,NCMAVFBP)
-!     update the datum flag word
-      ROBODY(IBODY,MDBFLG)=ICMFLG
 
+      CALL NFLGDSE(IBODY,'VARQC',IFLAG)
       IF(IFLAG == 3) THEN
         ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
       ENDIF

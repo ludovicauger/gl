@@ -106,12 +106,6 @@ SUBROUTINE RTTOV_EC_AD( &
   & coef_scatt_ir,&
   & optp     
 
-  Use rttov_ec_temp, only : &
-    & temp, temp_ad
-! temp and temp_ad are thread private, so we need to add an OpenMP directive prefix,
-! in order for xlf_wrap to enable -qsmp=omp
-!$
-
   !
   Use parkind1, Only : jpim     ,jprb
   USE YOMANCS  , ONLY : RMDI
@@ -210,10 +204,10 @@ SUBROUTINE RTTOV_EC_AD( &
   Real(Kind=jprb), target :: p_ad__ch4 (nlevels,nprofiles)
   Real(Kind=jprb), target :: p_ad__n2o (nlevels,nprofiles)
 
-  Real(Kind=jprb), target :: p__cloud (ncldtyp, nlevels, nprofiles)
-  Real(Kind=jprb), target :: p__cfrac (ncldtyp, nlevels, nprofiles)
-  Real(Kind=jprb), target :: p_ad__cloud (ncldtyp, nlevels, nprofiles)
-  Real(Kind=jprb), target :: p_ad__cfrac (ncldtyp, nlevels, nprofiles)
+  Real(Kind=jprb), Allocatable, Target :: p__cloud (:,:,:)
+  Real(Kind=jprb), Allocatable, Target :: p__cfrac (:,:,:)
+  Real(Kind=jprb), Allocatable, Target :: p_ad__cloud (:,:,:)
+  Real(Kind=jprb), Allocatable, Target :: p_ad__cfrac (:,:,:)
 
   Real(Kind=jprb), target :: t__tau_total        (nchannels)
   Real(Kind=jprb), target :: t__tau_layers       (nlevels, nchannels)
@@ -301,6 +295,10 @@ SUBROUTINE RTTOV_EC_AD( &
   End Do
 
   If ( lcloud ) Then
+    Allocate(p__cloud(ncldtyp, nlevels, nprofiles))
+    Allocate(p__cfrac(ncldtyp, nlevels, nprofiles))
+    Allocate(p_ad__cloud(ncldtyp, nlevels, nprofiles))
+    Allocate(p_ad__cfrac(ncldtyp, nlevels, nprofiles))
     Do j = 1, nprofiles
       profiles(j) % cloud    => p__cloud(:,:,j)
       profiles(j) % cfrac    => p__cfrac(:,:,j)
@@ -669,9 +667,7 @@ SUBROUTINE RTTOV_EC_AD( &
       & transmission,    &! inout
       & transmission_ad, &! inout
       & radiance,        &! inout 
-      & radiance_ad,     &! inout 
-      & temp,            &! inout 
-      & temp_ad )         ! inout
+      & radiance_ad )     ! inout 
 
   ptb = radiance % bt
 

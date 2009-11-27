@@ -81,7 +81,7 @@ C
 C
       IF (LLMLAM) THEN
         IF (LDCOSP) THEN
-          ILONSEC2=21+NOMPAR(2,IRANGC)
+          ILONSEC2=21+ITRONC
         ELSE
           ILONSEC2=22
         ENDIF
@@ -157,8 +157,6 @@ C
 C Number of elements in sub-triangle+axes:IDIMNC
         IDIMNC=ILCHAM-IILCHAM
 C Recherche de l'amplitude et du min du champ
-        ZMIN=ZSEC4(1)
-        ZA=0.
         ZMIN = MINVAL(ZSEC4(1:IILCHAM))
         ZA   = MAXVAL(ZSEC4(1:IILCHAM)) - ZMIN
 C Recherche du facteur decimal optimal pour utiliser
@@ -228,8 +226,6 @@ C
         ENDIF
       ENDIF
 C Recherche de l'amplitude et du min du champ
-        ZMIN=ZSEC4(1)
-        ZA=0.
         ZMIN = MINVAL(ZSEC4(1:IILCHAM))
         ZA   = MAXVAL(ZSEC4(1:IILCHAM)) - ZMIN
 C Recherche du facteur decimal optimal pour utiliser
@@ -343,7 +339,6 @@ C
         GOTO 1001
       ENDIF
 C
-C
 C*
 C     5.  -  CHANGEMENT D'UNITE DE CERTAINS CHAMPS.
 C            Il s'agit de champs dont les valeurs sont comprises
@@ -357,9 +352,10 @@ C
      S      CDSUFF=='PROP.VEGETAT' ) THEN
           INDEX = 1
         ENDIF
-      ELSEIF (CDPREF(1:LEN(TRIM(CDPREF)))=='CLS') THEN
-        IF (CDSUFF=='HUMI.RELATIVE' .OR. CDSUFF=='MAXI.HUMI.REL' .OR.
-     S      CDSUFF=='MINI.HUMI.REL' ) THEN
+      ELSEIF (CDPREF(1:3)=='CLS') THEN
+C        en raison mauvaise concatenation on coupe
+        IF (CDSUFF=='UMI.RELATIVE' .OR. CDSUFF=='AXI.HUMI.REL' .OR.
+     S      CDSUFF=='INI.HUMI.REL' ) THEN
           INDEX = 1
         ENDIF
       ELSEIF (CDPREF(1:1)=='P'.OR.CDPREF(1:1)=='H') THEN
@@ -496,8 +492,6 @@ C
      S               CLACTI,.FALSE.)
         RETURN
       ENDIF
-C
-C
 C
       LLFATA=LLMOER (KREP,KRANG)
 C

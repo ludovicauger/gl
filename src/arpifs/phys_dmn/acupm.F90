@@ -3,18 +3,20 @@ SUBROUTINE ACUPM( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! ----------------------------------------------------------------------
 ! - INPUT  2D .
                 &PCP, PLHS, PLHV,&
-                &PEVEL0, PIPOI, PPOID, PUDAL, PUDOM,& 
-                &PFPEVPSL,PFPEVPSN,PFPFPSL,PFPFPSN,PFPLSL,PFPLSN,&
-                &PZFCQL,PZFCQI,PFCCQL,PFCCQN,&
+                &PEVEL0, PIPOI, PPOID, PQU,PTU,PUU,PVU,PUDAL, PUDOM,& 
+                &PFPEVPL,PFPEVPN,&
 ! - OUTPUT 2D
                 &POME,& 
                 &PFHP, &
 ! - INPUT/OUTPUT  2D .
-                &PZQV,PZQL,PZQI,PZQR,PZQS,PZT,&
-                &PFCSQL,PFCSQN,&
-                &PFCQVNG,PFCQRNG,PFCQSNG)
-! **** *ACUPM * - UPDATE AFTER MICROPHYSICS - 3MT
-
+                &PQV,PQW,PT,PTW, PU, PV,&
+! - LOCK ARGUMENTS .
+                &CDLOCK)
+! **** *ACUPM * - PREPARE INTERNAL STATE BEFORE DOWNDRAUGHT
+!           Prepare Latent heat flux for dd closure
+!               + Correspondent update of PT
+!           (Following LUDEN switch, adapt to ud envt)
+!                 
 ! **   Interface.
 !      ----------
 ! *CALL* *ACUPM*
@@ -43,18 +45,15 @@ SUBROUTINE ACUPM( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PPOID     : delta p/g*dt
 ! PUDAL     : updraught mesh fraction
 ! PUDOM     : relative updraught vertical velocity
+! PQU       : updraught water vapour
+! PTU       : updraught temperature
+! PUU       : updraught zonal wind
+! PVU       : updraught meridian wind
 
+! 
 ! - 2D FLUXES (0:KLEV) .
-! PFPEVPSL  : resolved evaporation of rain.
-! PFPEVPSN  : resolved evaporation of snow.
-! PFPFPSL   : resolved autoconversion to rain.
-! PFPFPSN   : resolved autoconversion to snow.
-! PFPLSL    : flux of rain.
-! PFPLSN    : flux of snow.
-! PZFCQL    : total liquid condensation flux.
-! PZFCQI    : total solid condensation flux.
-! PFCCQL    : convective liquid condensation flux.
-! PFCCQN    : convective solid condensation flux.
+! PFPEVPL
+! PFPEVPN
 
 ! ----------------------------------------------------------------------
 ! -   OUTPUT ARGUMENTS 
@@ -68,20 +67,13 @@ SUBROUTINE ACUPM( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   INPUT/OUTPUT ARGUMENTS 
 !     ----------------------
 ! - 2D (1:KLEV)
-! PZQI :  cloud ice of the cascade.
-! PZQL :  cloud water of the cascade.
-! PZQV :  water vapour of the cascade.
-! PZQR :  rain of the cascade.
-! PZQS :  snow of the cascade.
-! PZT  :  temperature of the cascade.
-
+! PQV  : Internal state water vapour
+! PT   : Internal state temperature
+! PQW  : Internal state Wet bulb moisture
+! PTW  : Internal state Wet bulb temperatore
+! 
 ! - 2D FLUXES (0:KLEV)
-! PFCSQL  : resolved liquid condensation flux.
-! PFCSQN  : resolved solid condensation flux.
-! PFCQVNG : water vapour negative values
-! PFCQRNG : rain negative values
-! PFCQSNG : snow negative values
-
+! 
 ! ----------------------------------------------------------------------
 !     Author.
 !     -------
@@ -91,25 +83,25 @@ SUBROUTINE ACUPM( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !     04-2007, L. Gerard 
 !     A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
-!     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
-!     R.Brozkova  : 29-Sep-2009 cascade update and cleaning LUDEN
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMPHY   , ONLY : LCDDEVPRO
+USE YOMPHY   , ONLY : LCDDEVPRO, LUDEN
 USE YOMPHY0  , ONLY : GDDEVF, GCVALMX
 USE YOMPHY2  , ONLY : TSPHY
-
-! ----------------------------------------------------------------------
-
 IMPLICIT NONE
 
+! ----------------------------------------------------------------------
+! SUBROUTINE ARGUMENTS
 INTEGER(KIND=JPIM),INTENT(IN) :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN) :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN) :: KLON
 INTEGER(KIND=JPIM),INTENT(IN) :: KTDIA
+
+CHARACTER (LEN=5),INTENT(IN) :: CDLOCK
+
 REAL(KIND=JPRB) ,INTENT(IN) :: PCP(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PLHS(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PLHV(KLON,KLEV)
@@ -118,43 +110,38 @@ REAL(KIND=JPRB) ,INTENT(IN) :: PIPOI(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PPOID(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PUDAL(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PUDOM(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PFPEVPSL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PFPEVPSN(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PFPFPSL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PFPFPSN(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PFPLSL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PFPLSN(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PZFCQL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PZFCQI(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PFCCQL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PFCCQN(KLON,0:KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PQU(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PTU(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PUU(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PVU(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PFPEVPL(KLON,0:KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PFPEVPN(KLON,0:KLEV)
+! - OUTPUT  2D .
 REAL(KIND=JPRB) ,INTENT(OUT) :: POME(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(OUT) :: PFHP(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZQI(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZQL(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZQV(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZQR(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZQS(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PZT(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCSQL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCSQN(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQVNG(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQRNG(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQSNG(KLON,0:KLEV)
+! - INPUT/OUTPUT  2D .
+REAL(KIND=JPRB) ,INTENT(INOUT) :: PQV(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(INOUT) :: PQW(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(INOUT) :: PT(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(INOUT) :: PTW(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(INOUT) :: PU(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(INOUT) :: PV(KLON,KLEV)
 
 ! ----------------------------------------------------------------------
-
+! LOCALS
 INTEGER (KIND=JPIM) :: JLEV, JLON
-REAL(KIND=JPRB)  :: ZDDEVC,  ZUDAL, ZQX1, ZDQR, ZDQS, ZDQC,&
-                   &ZDFCQL, ZDFCQI, ZQV0, ZDQV
-REAL(KIND=JPRB)  :: ZFCQRNG(KLON,0:KLEV),ZFCQSNG(KLON,0:KLEV),&
-                   &ZFCQVNG(KLON,0:KLEV),ZFCQIDM(KLON,0:KLEV),&
-                   &ZFCQLDM(KLON,0:KLEV)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB)  :: ZDDEVC,  ZZ, ZUDAL
+ REAL(KIND=JPRB) :: ZHOOK_HANDLE
+! ----------------------------------------------------------------------
+#include "abor1.intfb.h"
 ! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACUPM',0,ZHOOK_HANDLE)
-! ----------------------------------------------------------------------
 
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+IF(CDLOCK /= 'ACUPM') THEN
+  WRITE(0,*) 'CDLOCK=',CDLOCK
+  CALL ABOR1('ACUPM BAD NUMBER OF ARGUMENTS!')
+ENDIF
 ! *
 ! ------------------------------------------------------------------
 !     I - INITIALISATIONS
@@ -166,78 +153,6 @@ IF (LCDDEVPRO) THEN
 ELSE
    ZDDEVC=0.0_JPRB
 ENDIF
-
-ZFCQRNG(:,:)=0.0_JPRB
-ZFCQSNG(:,:)=0.0_JPRB
-ZFCQVNG(:,:)=0.0_JPRB
-ZFCQLDM(:,:)=0.0_JPRB
-ZFCQIDM(:,:)=0.0_JPRB
-  ! ----------------------------------------------
-  !  UPDATE VARIABLES BY MICROPHYSICS CONTRIBUTION
-  ! ----------------------------------------------
-
-!cdir unroll=8
-    DO JLEV=KTDIA,KLEV
-      DO JLON=KIDIA,KFDIA
-        ZQX1=PZQR(JLON,JLEV)-PIPOI(JLON,JLEV)*(0.0_JPRB &
-          & -(PFPFPSL(JLON,JLEV) - PFPFPSL(JLON,JLEV-1)) &
-          & +(PFPLSL(JLON,JLEV) - PFPLSL(JLON,JLEV-1)) &
-          & +(PFPEVPSL(JLON,JLEV)-PFPEVPSL(JLON,JLEV-1)) )
-        PZQR(JLON,JLEV)=MAX(0.0_JPRB,ZQX1)
-        ZDQR=MAX(0.0_JPRB,ZQX1)-ZQX1
-        ZFCQRNG(JLON,JLEV)=ZFCQRNG(JLON,JLEV-1)-ZDQR*PPOID(JLON,JLEV)
-        PFCQRNG(JLON,JLEV)=PFCQRNG(JLON,JLEV)+ZFCQRNG(JLON,JLEV)
-        ZQX1=PZQS(JLON,JLEV)-PIPOI(JLON,JLEV)*(0.0_JPRB  &
-          & -(PFPFPSN(JLON,JLEV) - PFPFPSN(JLON,JLEV-1)) &
-          & +(PFPLSN(JLON,JLEV) - PFPLSN(JLON,JLEV-1)) &
-          & +(PFPEVPSN(JLON,JLEV)-PFPEVPSN(JLON,JLEV-1)) )
-        PZQS(JLON,JLEV)=MAX(0.0_JPRB,ZQX1)
-        ZDQS=MAX(0.0_JPRB,ZQX1)-ZQX1
-        ZFCQSNG(JLON,JLEV)=ZFCQSNG(JLON,JLEV-1)-ZDQS*PPOID(JLON,JLEV)
-        PFCQSNG(JLON,JLEV)=PFCQSNG(JLON,JLEV)+ZFCQSNG(JLON,JLEV)
-        ZDQC=ZDQR+ZDQS
-
-        ZDFCQL=PZFCQL(JLON,JLEV)-PZFCQL(JLON,JLEV-1)  &
-          & - PFCSQL(JLON,JLEV)+PFCSQL(JLON,JLEV-1) &
-          & - PFCCQL(JLON,JLEV)+PFCCQL(JLON,JLEV-1)
-        ZFCQLDM(JLON,JLEV)=ZFCQLDM(JLON,JLEV-1)+ZDFCQL
-        ZDFCQI=PZFCQI(JLON,JLEV)-PZFCQI(JLON,JLEV-1)  &
-          & - PFCSQN(JLON,JLEV)+PFCSQN(JLON,JLEV-1) &
-          & - PFCCQN(JLON,JLEV)+PFCCQN(JLON,JLEV-1)
-        ZFCQIDM(JLON,JLEV)=ZFCQIDM(JLON,JLEV-1)+ZDFCQI
-        ZQX1=PZQV(JLON,JLEV)-PIPOI(JLON,JLEV)*(0.0_JPRB  &
-          & -(PFPEVPSL(JLON,JLEV)-PFPEVPSL(JLON,JLEV-1)) &
-          & -(PFPEVPSN(JLON,JLEV)-PFPEVPSN(JLON,JLEV-1)) &
-          & +(ZDFCQL+ZDFCQI) )
-        ZQV0=ZQX1-PIPOI(JLON,JLEV)*(0.0_JPRB &
-          & -ZFCQVNG(JLON,JLEV-1)-ZFCQRNG(JLON,JLEV-1) &
-          & -ZFCQSNG(JLON,JLEV-1))
-        PZQV(JLON,JLEV)=MAX(0.0_JPRB,ZQV0-ZDQC)
-        ZDQV=MAX(0.0_JPRB,ZQV0-ZDQC)-ZQX1
-        ZFCQVNG(JLON,JLEV)=ZFCQVNG(JLON,JLEV-1)-ZDQV*PPOID(JLON,JLEV)
-        PFCQVNG(JLON,JLEV)= PFCQVNG(JLON,JLEV)+ZFCQVNG(JLON,JLEV)
-        PZQL(JLON,JLEV)=PZQL(JLON,JLEV)-PIPOI(JLON,JLEV)*( &
-          & (PFPFPSL(JLON,JLEV)-PFPFPSL(JLON,JLEV-1)) &
-          & -ZDFCQL )
-        PZQI(JLON,JLEV)=PZQI(JLON,JLEV)-PIPOI(JLON,JLEV)*( &
-          & (PFPFPSN(JLON,JLEV)-PFPFPSN(JLON,JLEV-1)) &
-          & -ZDFCQI )
-
-        PZT(JLON,JLEV)=PZT(JLON,JLEV)-PIPOI(JLON,JLEV)/PCP(JLON,JLEV) &
-         & *(0.0_JPRB-PLHV(JLON,JLEV)*ZDFCQL-PLHS(JLON,JLEV)*ZDFCQI)
-
-      ENDDO
-    ENDDO
-
-    !   STRATIFORM CORRECTION OF THE TOTAL CONDENSATION FLUX
-    !   ------------------------------------
-
-    DO JLEV=KTDIA,KLEV
-      DO JLON=KIDIA,KFDIA
-        PFCSQL(JLON,JLEV)=PFCSQL(JLON,JLEV)+ZFCQLDM(JLON,JLEV)
-        PFCSQN(JLON,JLEV)=PFCSQN(JLON,JLEV)+ZFCQIDM(JLON,JLEV)
-      ENDDO
-    ENDDO
 ! ------------------------------------------------------------------
 !     II - CALCULATIONS
 
@@ -250,11 +165,11 @@ DO JLEV=KTDIA,KLEV
     !  ------------------------------------------------------------
     !
     PFHP(JLON,JLEV)= PFHP(JLON,JLEV-1) + ( &
-      &  PLHV(JLON,JLEV)*(PFPEVPSL(JLON,JLEV)-PFPEVPSL(JLON,JLEV-1)) &
-      & +PLHS(JLON,JLEV)*(PFPEVPSN(JLON,JLEV)-PFPEVPSN(JLON,JLEV-1)) )
+      &  PLHV(JLON,JLEV)*(PFPEVPL(JLON,JLEV)-PFPEVPL(JLON,JLEV-1)) &
+      & +PLHS(JLON,JLEV)*(PFPEVPN(JLON,JLEV)-PFPEVPN(JLON,JLEV-1)) )
 ! Effect of 1-gddevf on profile
 ! if PFHP is bigger at level l than l-1, there is residual cooling of layer l
-    PZT(JLON,JLEV)= PZT(JLON,JLEV)-ZDDEVC*(PIPOI(JLON,JLEV)/PCP(JLON,JLEV))*&
+    PT(JLON,JLEV)= PT(JLON,JLEV)-ZDDEVC*(PIPOI(JLON,JLEV)/PCP(JLON,JLEV))*&
       &(PFHP(JLON,JLEV)-PFHP(JLON,JLEV-1))
     !
     ! Adapt values to updraught environment
@@ -264,9 +179,25 @@ DO JLEV=KTDIA,KLEV
 ! Mean Updraught environment vertical velocity:
     POME(JLON,JLEV)=(PEVEL0(JLON,JLEV)&
          &   -ZUDAL*PUDOM(JLON,JLEV))*TSPHY
+    IF (LUDEN) THEN
+      ZZ=1.0_JPRB-ZUDAL
+      ZZ=1.0_JPRB/ZZ
+      PQV(JLON,JLEV)=(PQV(JLON,JLEV)-PUDAL(JLON,JLEV)*PQU(JLON,JLEV))*ZZ
+      PT(JLON,JLEV)=(PT(JLON,JLEV)-PUDAL(JLON,JLEV)*PTU(JLON,JLEV))*ZZ
+      PU(JLON,JLEV)=(PU(JLON,JLEV)-PUDAL(JLON,JLEV)*PUU(JLON,JLEV))*ZZ
+      PV(JLON,JLEV)=(PV(JLON,JLEV)-PUDAL(JLON,JLEV)*PVU(JLON,JLEV))*ZZ
+! Remark; the cloud condensates have only a passive role in acmodo
+!         and we keep them as mean grid-box values.
+
+! Normally PTW and PQW should be re-computed based on PT, PQV !
+! Do we leave them unchanged ??
+    ENDIF
   ENDDO
 ENDDO
+! *
+! ------------------------------------------------------------------
+!     I - INITIALISATIONS
 
-! ----------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('ACUPM',1,ZHOOK_HANDLE)
 END SUBROUTINE ACUPM

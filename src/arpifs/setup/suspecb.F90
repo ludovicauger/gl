@@ -5,15 +5,17 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,&
- & NBIAS , NULNAM
+ & NULCONT  ,NULROTC  ,NBIAS , NULNAM
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,&
  & NFLEVG   ,NFD2D    ,NFLSUR   ,NSMAX    ,NSPECG   ,&
  & NSPEC2G  ,NSPEC2   ,NS3D     ,NCMAX    ,NCPEC2   ,&
- & NUMP     ,NUMCP
+ & NTMAX    ,NTPEC2   ,NUMP     ,NUMCP    ,NUMTP  
 USE YOMCST   , ONLY : RDAY     ,RG       ,R, RPI, RA, ROMEGA
 USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
  & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  , NGPTOT,RC2P1    ,RC2M1
-USE YOMLAP   , ONLY : NACM0    ,NVALUE   ,NSPINDX  ,RLAPDI
+USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,NVALUE   ,&
+ & NCVALUE  ,MYMS     ,NSPINDX  ,RLAPDI   ,RCAPIN   ,&
+ & RTAPDI  
 USE YOMCT0   , ONLY : NCONF    ,NQUAD    ,N2DINI   ,NPROC    ,&
  & NPRTRW   ,LARPEGEF  
 USE YOMCT3   , ONLY : NSTEP
@@ -30,6 +32,8 @@ USE YOMVODCST , ONLY : CSTVO, CSTDIV
 USE YOMSWE   , ONLY : ALPHASWE, GMUCENSWE
 USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 USE MPL_MODULE
+
+#ifdef DOC
 
 !**** *SUSPECB*  - Initialize the spectral fields of barotropic model.
 
@@ -60,7 +64,7 @@ USE MPL_MODULE
 !     Externals.
 !     ----------
 !        FAITOU,FADIES,FACILE,FAIRME,LFIMST,LFILAF,GRIBEX,
-!        CHIEN,BALADS
+!        CHIEN,BALADS,TRAGEO
 
 !     Reference.
 !     ----------
@@ -99,8 +103,8 @@ USE MPL_MODULE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !        Modified : 06-02-06 C.Temperton (bugfixes for Williamson et al. tests)
-!        K. Yessad (Aug 2009): prune TRAGEO.
 !     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 
@@ -109,10 +113,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVOR(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIV(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPOR(:) 
-
-!     ------------------------------------------------------------------
-
 ! === END OF INTERFACE BLOCK ===
+REAL(KIND=JPRB) :: ZSPVORT(NFLSUR,NTPEC2), ZSPSPT (NTPEC2)
 REAL(KIND=JPRB) :: ZSPVOR(NFLSUR,NCPEC2), ZSPSP (NCPEC2), ZSPEC (NCPEC2)
 REAL(KIND=JPRB),ALLOCATABLE :: ZGPFIELDS(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZU(:), ZV(:), ZDIV(:)
@@ -143,25 +145,25 @@ REAL(KIND=JPRB) :: Z12DAY, ZRADI, ZTC, ZSINTC, ZCOSTC, ZLC, ZSINLC, ZCOSLC, ZREF
 REAL(KIND=JPRB) :: ZU0, ZGH0, ZGHS0
 
 INTEGER(KIND=JPIM) :: IVSETSC(1)
-INTEGER(KIND=JPIM) :: I2SPEC, IDIST, IERR, IFIELD, II, IINC,&
+INTEGER(KIND=JPIM) :: I2SPEC, IDIR, IDIST, IERR, IFIELD, II, IINC,&
  & ILEN, ILENBYT, ILENV, ILEVEL, ILEVTY, ILONS, ILEV,&
  & IM, IN, INBARI, INDAT, INM, IOMASTER, IPARAM, &
- & IRCV, IREP, IREPRM, IRET, ISEFRE, ISP, ITAG, ITAGR, ITAILTAG, &
- & IUNITSH, IUNTIN, IVAR, IWORD, JA, JF, &
- & JFLD, JJ, JM, JN, JNM, JSE, J  , JINT
+ & IRCV, IREP, IREPRM, IRET, ISEFRE, &
+ & ISP, ISPORTS, ITAG, ITAGR, ITAILTAG, ITM, &
+ & ITYP, IUNITSH, IUNTIN, IVAR, IWORD, JA, JF, &
+ & JFLD, JIR, JJ, JM, JMLOC, JN, JNM, JSE, JSP, J  , JINT
 INTEGER(KIND=JPIM) :: INGRIB, INBITS, ISTRON, IPUILA
 
 LOGICAL :: LL2D, LL3D, LLFICP, LLMORE
 LOGICAL   :: LLEXIST
 LOGICAL   :: LLCOSP=.TRUE.
 
-REAL(KIND=JPRB) :: ZEPS, ZDSTRET
+REAL(KIND=JPRB) :: ZEPS, ZRLOREC, ZDSTRET
 REAL(KIND=JPRB) :: ZXE, ZTB, ZTE, ZSILAT, ZLAT, ZCOLAT, ZSILON, ZLON, ZX, ZXEMX
 REAL(KIND=JPRB) :: ZBX, ZBXE, ZUP, ZINTLAP, ZLATP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !       ---------------------------------------------------------------------
-
 #include "namswe.h"
 
 INTERFACE
@@ -173,17 +175,15 @@ END INTERFACE
 #include "balads.intfb.h"
 #include "chien.intfb.h"
 #include "spreord.intfb.h"
+#include "trageo.intfb.h"
 #include "posnam.intfb.h"
 #include "lacone.intfb.h"
 #include "speuv.intfb.h"
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUSPECB',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
 !        0.    RESET ARRAYS
 !              ------------
 
+IF (LHOOK) CALL DR_HOOK('SUSPECB',0,ZHOOK_HANDLE)
 IF (NFLEVG /= 1) CALL ABOR1('SUSPECB: NFLEVG /= 1')
 
 !  Define the PE responsible for the reading of GRIB data
@@ -217,17 +217,18 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
      & ' INITIALIZED WITH ARTIFICIAL INITIAL CONDITIONS'  
 
     IF(N2DINI == 1) THEN
-
-      ! -- Rossby-Haurwitz wave
+!      Rossby-Haurwitz wave
       WRITE(NULOUT,*) ' Rossby-Hurwitz wave'
       IF(NCMAX < NSMAX*RSTRET) THEN
         WRITE(NULOUT,*) ' NCMAX HAS TO BE GREATER OR EQUAL'
         WRITE(NULOUT,*) ' TO NSMAX*RSTRET                 '
         WRITE(NULOUT,*) ' IF STRETCHING AND/OR ROTAION    '
+        WRITE(NULOUT,*) ' 201 HAS TO BE PRECEEDED BY 911 AND 912'
         CALL ABOR1('NCMAX TOO SMALL')
       ENDIF
 
-      ! * DEFINE (4,5) WAVE (ON REAL SPHERE)
+!            1.2.1 DEFINE (4,5) WAVE (ON REAL SPHERE)
+
       IN=5
       IM=4
       DO JJ=1,NCPEC2
@@ -240,7 +241,8 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
         ZSPEC(NACM0(IM)+(IN-IM)*2)=8.E-6_JPRB
       ENDIF
 
-      ! * SOLVE LINEAR BALANCE EQUATION ON REAL SPHERE.
+!            1.2.2 SOLVE LINEAR BALANCE EQUATION ON REAL SPHERE.
+
       CALL BALADS(.FALSE.,1.0_JPRB/RG,1,1,NUMCP,NCMAX,NACM0,NCPEC2,ZSPEC,ZSPSP)
       DO JJ=1,NCPEC2
         ZSPSP(JJ)=ZSPSP(JJ)*RG
@@ -255,19 +257,58 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
       ENDDO
 
       IF(NSTTYP /= 1.OR. ABS(RSTRET-1.0_JPRB) >= 1.E-14_JPRB) THEN
-        ! case no longer supported.    
-        ! do not use SUSPECB case N2DINI=1 with variable mesh ARPEGE/IFS.
-        CALL ABOR1('SUSPECB 1.2.3: TRAGEO DEAD')
+
+!            1.2.3  TRANSFORM TO STRETCHED/ROTATED SPHERE
+
+!           This is done here because 926 does not work for 2D models
+        WRITE(NULOUT,*) 'SUSPECB:TRAGEO IS DONE ON SPVOR and SPSP'
+        DO JSP=1,NCPEC2
+          ZSPVOR(1,JSP)=RCAPIN(NCVALUE(JSP))*ZSPVOR(1,JSP)
+        ENDDO
+        IDIR=-1
+        IFIELD=1
+        IF(NSTTYP == 1)THEN
+          ISPORTS=0
+        ELSE
+          ISPORTS=1
+        ENDIF
+        ITYP=1
+        ZRLOREC=0._JPRB
+        CALL TRAGEO(NULROTC,NULCONT,NULOUT,&
+         & IFIELD,NFLSUR,&
+         & NTMAX,NATM0,NTPEC2,NUMTP,NCMAX,NACM0,NCPEC2,&
+         & NUMCP,MYMS,ISPORTS,ITYP,IDIR,RLOCEN,ZRLOREC,&
+         & ZSPSPT,ZSPSP)  
+        CALL TRAGEO(NULROTC,NULCONT,NULOUT,&
+         & IFIELD,NFLSUR,&
+         & NTMAX,NATM0,NTPEC2,NUMTP,NCMAX,NACM0,NCPEC2,&
+         & NUMCP,MYMS,ISPORTS,ITYP,IDIR,RLOCEN,ZRLOREC,&
+         & ZSPVORT,ZSPVOR)  
+        DO JMLOC=1,NUMP
+          IM=MYMS(JMLOC)
+          DO JIR=0,MIN(1,IM)
+            DO JN=IM,NSMAX
+              INM=NASM0(IM)+(JN-IM)*2+JIR
+              ITM=NATM0(IM)+(JN-IM)*2+JIR
+              PSPVOR(1,INM)=RTAPDI(JN)*ZSPVORT(1,ITM)
+              PSPSP (  INM)=ZSPSPT(ITM)
+            ENDDO
+          ENDDO
+        ENDDO
+
       ELSE
+
+!            1.2.4. DO NOT TRANSFORM THE SPHERE
+
         DO JSE=1,NSPEC2
           PSPVOR(1,JSE)=ZSPVOR(1,JSE)
           PSPSP(JSE)=ZSPSP(JSE)
         ENDDO
-      ENDIF
 
+      ENDIF
     ELSEIF(N2DINI == 11) THEN
 
-      ! -- Advection of cosine bell, including direction over the pole
+!     Advection of cosine bell, including direction over the pole
       WRITE(NULOUT,*) ' Advection of a cosine bell'
       ALLOCATE(CSTVO(1,NSPEC2))
       ALLOCATE(CSTDIV(1,NSPEC2))
@@ -308,8 +349,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
       ENDDO
 
     ELSEIF(N2DINI == 21) THEN
-
-      ! -- Global steady state non-linear zonal geostrophic flow
+!     Global steady state non-linear zonal geostrophic flow
       WRITE(NULOUT,*) ' Global steady state non-linear zonal geostrophic flow'
       ALLOCATE(ZGPFIELDS(NGPTOT,4,1))
       Z12DAY=12._JPRB*RDAY
@@ -342,7 +382,6 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
       ENDDO
 
     ELSEIF(N2DINI == 31) THEN
-
       WRITE(NULOUT,*) ' Steady state nonlinear zonal geostrophic flow'
       WRITE(NULOUT,*) '     with compact support'
       ALLOCATE(ZGPFIELDS(NGPTOT,4,1))
@@ -421,17 +460,15 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
       ENDDO
 
     ELSEIF(N2DINI == 41) THEN
-
       WRITE(NULOUT,*) ' Forced non-linear system with a translating low'
       WRITE(NULOUT,*) ' Not yet implemented'
       CALL ABOR1(' Test No 4 not yet implemented')
 
     ELSEIF(N2DINI == 51) THEN
-
       WRITE(NULOUT,*) ' Zonal flow over an isolated mountain'
       ALLOCATE(ZGPFIELDS(NGPTOT,4,1))
       Z12DAY=12._JPRB*RDAY
-      !  ZONAL FLOW => ALPHA=0.0
+!  ZONAL FLOW => ALPHA=0.0
       ALPHASWE=0.0_JPRB
       ALPHASWE=ALPHASWE*RPI/180.0_JPRB
       GMUCENSWE=SIN(0.5_JPRB*RPI-ALPHASWE)
@@ -471,6 +508,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
         OROGM(J) = ZV(J)
       ENDDO
 
+
     ENDIF
 
 !          1.3. INITIALIZE 2-D FIELDS WITH ARPEGE FILE
@@ -482,7 +520,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
       CALL ABOR1('INCONSISTENCY BETWEEN LARPEGEF AND L2DINI')
     ENDIF
 
-    !      1.3.1 OPEN THE FA FILE
+!          1.3.1 OPEN THE FA FILE
 
     IF (KFILE == 0) THEN
       WRITE(NULOUT,*) 'ARPEGE FILENAME : ',CFNISH
@@ -525,7 +563,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
       CALL LFILAF(IREP,IUNTIN,.FALSE.)
     ENDIF
 
-    !       1.3.2  READ AND TEST SOME FIELDS, CHECK DATE
+!           1.3.2  READ AND TEST SOME FIELDS, CHECK DATE
 
     ZEPS=1.E-10_JPRB
     ILEV=1
@@ -544,7 +582,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
 
     IF (INDAT /= NINDAT) CALL ABOR1('DATE INCOHERENCE')
 
-    !       1.3.3  READ FIELDS & CLOSE FILE
+!           1.3.3  READ FIELDS & CLOSE FILE
 
     CALL FANION(IREP,IUNTIN,'SURF',1,'PRESSION',LLEXIST,LLCOSP,INGRIB,INBITS,&
      & ISTRON,IPUILA)
@@ -600,7 +638,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
     ILENBYT=2*NINTLEN*I2SPEC
     ILENV=2*(1+1)
 
-    ! Only the IOMASTER PE reads the GRIB data and distribute it
+!  Only the IOMASTER PE reads the GRIB data and distribute it
 
     IF (MYPROC == IOMASTER) THEN
       CLMODE='R'
@@ -697,7 +735,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
           ENDIF
         ELSEIF(IREPRM == 2) THEN
 
-          ! Reorder and make sure that imaginary m=0 values are set to zero.
+! Reorder and make sure that imaginary m=0 values are set to zero.
 
           IF (LL3D.OR.LL2D) THEN
             II = 0
@@ -714,7 +752,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
           ENDIF
         ENDIF
 
-        ! Define tag that identify the field type
+! Define tag that identify the field type
 
         IF(LL3D) THEN
           IF(IVAR == 1) THEN
@@ -728,7 +766,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
           ITAG=MTAGDISTSP+111
         ENDIF
 
-        ! Send spectral fields to processors
+! Send spectral fields to processors
 
         IF (LL3D.OR.LL2D) THEN
           DO JA=1,NPRTRW
@@ -742,7 +780,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
           ENDDO
         ENDIF
 
-        ! Send tag to indicate no more fields
+! Send tag to indicate no more fields
 
         IF(NPROC > 1.AND.JFLD == IFIELD) THEN
           DO JA=1,NPRTRW
@@ -754,7 +792,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
         ENDIF
       ENDIF
 
-      ! All PE's receive spectral fields from IOMASTER
+! All PE's receive spectral fields from IOMASTER
 
       IF( NSPEC2 > 0 )THEN
         IF( MYPROC /= IOMASTER ) THEN
@@ -771,21 +809,21 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
         ILEVEL=1
         IF (ITAGR == MTAGDISTSP+333+1) THEN
           DO JJ=1,NSPEC2
-            ! Relative Vorticity
+!                 Relative Vorticity
             PSPVOR(ILEVEL,JJ)=ZFLD(JJ)
           ENDDO
         ELSEIF (ITAGR == MTAGDISTSP+333+2) THEN
           DO JJ=1,NSPEC2
-            ! Divergence
+!                 Divergence
             PSPDIV(ILEVEL,JJ)=ZFLD(JJ)
           ENDDO
         ELSEIF (ITAGR == MTAGDISTSP+222) THEN
           DO JJ=1,NSPEC2
-            ! Pressure
+!                 Pressure
             PSPSP(JJ)=ZFLD(JJ)
           ENDDO
         ELSEIF (ITAGR == MTAGDISTSP+111) THEN
-        ! Do Nothing for this field
+!   Do Nothing for this field
         ELSE
           CALL ABOR1('SUSPECB: INVALID MESSAGE PASSING TAG')
         ENDIF
@@ -800,8 +838,8 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
       ENDIF
     ENDIF
 
+!          Security if N2DINI>3
   ELSE
-    ! Security if N2DINI>3
     WRITE(NULOUT,*) ' N2DINI=',N2DINI
     CALL ABOR1(' INVALID VALUE FOR N2DINI')
   ENDIF
@@ -815,6 +853,7 @@ IF((NCONF == 201).OR.(NCONF == 421).OR.(NCONF == 521).OR.&
   IF((NCONF == 202).OR.(NCONF == 422).OR.(NCONF == 522)) THEN
     DO JJ=1,NSPEC2
       PSPDIV(1,JJ)=0.0_JPRB
+!           PSPSP(JJ)=0.
     ENDDO
   ENDIF
 
@@ -824,7 +863,6 @@ ELSE
   CALL ABOR1('UNKNOWN 2D CONFIGURATION')
 ENDIF
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSPECB',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPECB
 

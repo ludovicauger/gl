@@ -1,0 +1,87 @@
+!     ######spl
+MODULE MODI_AVERAGE_DIAG
+!
+INTERFACE
+!
+      SUBROUTINE AVERAGE_DIAG(K2M, OSURF_BUDGET, OCOEF,                         &
+                              PFRAC_TILE,                                       &
+                              PRN_TILE, PH_TILE, PLE_TILE, PGFLUX_TILE,         &
+                              PRI_TILE, PCD_TILE, PCH_TILE, PCE_TILE,           &
+                              PT2M_TILE, PQ2M_TILE, PHU2M_TILE,                 &
+                              PZON10M_TILE, PMER10M_TILE,                       &
+                              PZ0_TILE, PZ0H_TILE,                              &
+                              PSWD_TILE, PSWU_TILE, PSWBD_TILE, PSWBU_TILE,     &
+                              PLWD_TILE, PLWU_TILE, PFMU_TILE, PFMV_TILE,       &
+                              PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,         &
+                              PT2M, PQ2M, PHU2M, PZON10M, PMER10M,              &
+                              PZ0, PZ0H, PUREF, PZREF,                          &
+                              PSWD, PSWU, PSWBD, PSWBU,PLWD, PLWU, PFMU, PFMV   )
+!
+!
+!*      0.1    declarations of arguments
+!
+INTEGER,              INTENT(IN) :: K2M          ! Flag for 2m and 10m diagnostics
+LOGICAL,              INTENT(IN) :: OSURF_BUDGET ! Flag for surface energy budget
+LOGICAL,              INTENT(IN) :: OCOEF        ! Flag for transfer coefficients
+REAL, DIMENSION(:,:), INTENT(IN) :: PFRAC_TILE   ! Fraction in a mesh-area of 
+!                                                ! a given surface
+!* fields for each tile
+REAL, DIMENSION(:,:), INTENT(IN) :: PRN_TILE      ! Net radiation       (W/m2)
+REAL, DIMENSION(:,:), INTENT(IN) :: PH_TILE       ! Sensible heat flux  (W/m2)
+REAL, DIMENSION(:,:), INTENT(IN) :: PLE_TILE      ! Latent heat flux    (W/m2)
+REAL, DIMENSION(:,:), INTENT(IN) :: PGFLUX_TILE   ! Storage flux        (W/m2)
+REAL, DIMENSION(:,:), INTENT(IN) :: PRI_TILE      ! Richardson number   (-)
+REAL, DIMENSION(:,:), INTENT(IN) :: PCD_TILE      ! drag coefficient for wind (W/s2)
+REAL, DIMENSION(:,:), INTENT(IN) :: PCH_TILE      ! drag coefficient for heat (W/s)
+REAL, DIMENSION(:,:), INTENT(IN) :: PCE_TILE      ! drag coefficient for evaporation (W/s/K)
+REAL, DIMENSION(:,:), INTENT(IN) :: PT2M_TILE     ! temperature at 2m   (K)
+REAL, DIMENSION(:,:), INTENT(IN) :: PQ2M_TILE     ! humidity at 2m      (kg/kg)
+REAL, DIMENSION(:,:), INTENT(IN) :: PHU2M_TILE    ! relative humidity at 2m (-)
+REAL, DIMENSION(:,:), INTENT(IN) :: PZON10M_TILE  ! zonal wind at 10m   (m/s)
+REAL, DIMENSION(:,:), INTENT(IN) :: PMER10M_TILE  ! meridian wind at 10m(m/s)
+REAL, DIMENSION(:,:), INTENT(IN) :: PZ0_TILE      ! roughness lenght for momentum (m)
+REAL, DIMENSION(:,:), INTENT(IN) :: PZ0H_TILE     ! roughness lenght for heat     (m)
+REAL, DIMENSION(:,:), INTENT(IN) :: PSWD_TILE     ! short wave incoming radiation (W/m2)
+REAL, DIMENSION(:,:), INTENT(IN) :: PSWU_TILE     ! short wave outgoing radiation (W/m2)
+REAL, DIMENSION(:,:,:), INTENT(IN) :: PSWBD_TILE  ! short wave incoming radiation for each spectral band (W/m2)
+REAL, DIMENSION(:,:,:), INTENT(IN) :: PSWBU_TILE  ! short wave outgoing radiation for each spectral band (W/m2)
+REAL, DIMENSION(:,:), INTENT(IN) :: PLWD_TILE     ! long wave incoming radiation (W/m2)
+REAL, DIMENSION(:,:), INTENT(IN) :: PLWU_TILE     ! long wave outgoing radiation (W/m2)
+REAL, DIMENSION(:,:), INTENT(IN) :: PFMU_TILE     ! zonal friction
+REAL, DIMENSION(:,:), INTENT(IN) :: PFMV_TILE     ! meridian friction
+!
+REAL, DIMENSION(:), INTENT(IN) :: PUREF      ! reference height for wind  (m)
+REAL, DIMENSION(:), INTENT(IN) :: PZREF      ! reference height for T,q   (m)
+!
+!* aggregated fields
+REAL, DIMENSION(:), INTENT(OUT) :: PRN      ! Net radiation       (W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PH       ! Sensible heat flux  (W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PLE      ! Latent heat flux    (W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PGFLUX   ! Storage flux        (W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PRI      ! Richardson number   (-)
+REAL, DIMENSION(:), INTENT(OUT) :: PCD      ! drag coefficient for wind (W/s2)
+REAL, DIMENSION(:), INTENT(OUT) :: PCH      ! drag coefficient for heat (W/s)
+REAL, DIMENSION(:), INTENT(OUT) :: PCE      ! drag coefficient for evaporation (W/s/K)
+REAL, DIMENSION(:), INTENT(OUT) :: PT2M     ! temperature at 2m   (K)
+REAL, DIMENSION(:), INTENT(OUT) :: PQ2M     ! humidity at 2m      (kg/kg)
+REAL, DIMENSION(:), INTENT(OUT) :: PHU2M    ! relative humidity at 2m (-)
+REAL, DIMENSION(:), INTENT(OUT) :: PZON10M  ! zonal wind at 10m   (m/s)
+REAL, DIMENSION(:), INTENT(OUT) :: PMER10M  ! meridian wind at 10m(m/s)
+REAL, DIMENSION(:), INTENT(OUT) :: PZ0      ! roughness lenght for momentum (m)
+REAL, DIMENSION(:), INTENT(OUT) :: PZ0H     ! roughness lenght for heat     (m)
+REAL, DIMENSION(:), INTENT(OUT) :: PSWD     ! short wave incoming radiation (W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PSWU     ! short wave outgoing radiation (W/m2)
+REAL, DIMENSION(:,:), INTENT(OUT) :: PSWBD  ! short wave incoming radiation for each spectral band (W/m2)
+REAL, DIMENSION(:,:), INTENT(OUT) :: PSWBU  ! short wave outgoing radiation for each spectral band (W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PLWD     ! long wave incoming radiation (W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PLWU     ! long wave outgoing radiation (W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PFMU     ! zonal friction
+REAL, DIMENSION(:), INTENT(OUT) :: PFMV     ! meridian friction
+!
+END SUBROUTINE AVERAGE_DIAG
+!
+END INTERFACE
+!
+!
+!
+END MODULE MODI_AVERAGE_DIAG

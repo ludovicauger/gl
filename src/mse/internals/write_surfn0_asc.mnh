@@ -1,0 +1,79 @@
+!     ######spl
+      SUBROUTINE WRITE_SURFN0_ASC(HREC,KFIELD,KRESP,HCOMMENT)
+!     #############################################################
+!
+!!****  * - routine to write an integer
+!!
+!!    PURPOSE
+!!    -------
+!
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      V. Masson      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+USE MODI_ERROR_WRITE_SURF_ASC
+!
+USE MODD_IO_SURF_ASC,        ONLY : NUNIT, NMASK, CMASK
+USE MODD_SURF_PAR
+!
+!
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=16),  INTENT(IN) :: HREC     ! name of the article to be read
+INTEGER,            INTENT(IN) :: KFIELD   ! the integer to be read
+INTEGER,            INTENT(OUT):: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100), INTENT(IN) :: HCOMMENT ! comment string
+!
+!*      0.2   Declarations of local variables
+!
+LOGICAL          :: GKNOWN
+INTEGER          :: KWORK
+!-------------------------------------------------------------------------------
+!
+KRESP=0
+!
+CALL IO_BUFF_n(HREC,'W',GKNOWN)
+IF (GKNOWN) RETURN
+!
+WRITE(NUNIT,FMT=*,ERR=100) '&'//CMASK//' '//HREC
+WRITE(NUNIT,FMT='(A50)',ERR=100) HCOMMENT(1:50)
+
+KWORK=KFIELD
+IF (KFIELD==NUNDEF) KWORK=999
+WRITE(NUNIT,FMT=*,ERR=100)KWORK
+
+RETURN
+100 CALL ERROR_WRITE_SURF_ASC(HREC,KRESP)
+
+!-------------------------------------------------------------------------------
+END SUBROUTINE WRITE_SURFN0_ASC

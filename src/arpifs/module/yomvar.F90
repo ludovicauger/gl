@@ -90,6 +90,8 @@ SAVE
 ! ALPHAG  : weighting coefficient for the weak constraint term Jc.
 ! ALPHAV  : weighting coefficient to scale the Jr cost function & gradient
 ! NOANEF  : Number of analysis error fields
+! NPCKFANE: Packing factor for analysis error
+! NEXPBANE: Number of bits for exponent of analysis error
 ! NBGVECS : Number of random background vectors to be generated.
 ! LBGTRUNC: .T. ===> filter the randomization estimate of sigma_b.
 ! NBGTRUNC: wavenumber above which sigma_b coefficients are zero.
@@ -201,7 +203,6 @@ SAVE
 ! LAEOLUSL2BP : .F. = include Aeolus L2B processing
 ! LAEROD     : .F. = include Aerosol optical depth processing
 ! LBACKGE    : .T. = compute background error variance from an ensemble
-! LBACKGECV    : .T. = compute background error variance from an ensemble for control variables
 ! LFEMARSF   : .T. = transform full ARPEGE file in GRIB format (to be used in femars)
 ! LFEMARSD   : .T. = transform difference ARPEGE file in GRIB format (to be used in femars)
 INTEGER(KIND=JPIM), PARAMETER :: JPNRFT=40
@@ -233,6 +234,8 @@ INTEGER(KIND=JPIM) :: NSSHEV_COUNT
 INTEGER(KIND=JPIM) :: MCGLVEC
 INTEGER(KIND=JPIM) :: MBGVEC
 INTEGER(KIND=JPIM) :: NOANEF
+INTEGER(KIND=JPIM) :: NPCKFANE
+INTEGER(KIND=JPIM) :: NEXPBANE
 INTEGER(KIND=JPIM) :: NFGFCLEN
 INTEGER(KIND=JPIM) :: NITER4D
 INTEGER(KIND=JPIM) :: NBGTRUNC
@@ -322,7 +325,6 @@ LOGICAL :: LAEOLUSAMD
 LOGICAL :: LAEOLUSL2BP
 LOGICAL :: LAEROD
 LOGICAL :: LBACKGE
-LOGICAL :: LBACKGECV
 LOGICAL :: LFEMARSF
 LOGICAL :: LFEMARSD
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_METHOD

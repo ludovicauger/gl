@@ -71,11 +71,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPPM
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
+INTEGER(KIND=JPIM)               :: KPROMA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -88,14 +86,9 @@ LOGICAL           ,INTENT(OUT)   :: LDBELO(KPROMA,KLEVP)
 LOGICAL           ,INTENT(OUT)   :: LDBELS(KPROMA,KLEVP) 
 LOGICAL           ,INTENT(OUT)   :: LDBLOW(KLEVP) 
 LOGICAL           ,INTENT(OUT)   :: LDBLES(KLEVP) 
-
-!     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: JLEVP,JL,ILB,JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PPZHLEV',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    FIND INPUT GRID LEVELS BELOW OUTPUT GRID LEVELS.
@@ -103,6 +96,7 @@ IF (LHOOK) CALL DR_HOOK('PPZHLEV',0,ZHOOK_HANDLE)
 
 !*       1.1   FIND HALF AND FULL LEVEL BELOW SPECIFIED HEIGHT
 
+IF (LHOOK) CALL DR_HOOK('PPZHLEV',0,ZHOOK_HANDLE)
 KLEVB(:,:,1)=KFLEV
 DO JLEV=1,KFLEV-1
   DO JLEVP=1,KLEVP

@@ -1,0 +1,428 @@
+!     ######spl
+      MODULE MODE_GRIDTYPE_IGN
+!     ##############################
+!
+!############################################################################
+!############################################################################
+!############################################################################
+CONTAINS
+!############################################################################
+!############################################################################
+!############################################################################
+!     ####################################################################
+      SUBROUTINE PUT_GRIDTYPE_IGN(PGRID_PAR,KLAMBERT,PX,PY,PDX,PDY)
+!     ####################################################################
+!
+!!****  *PUT_GRIDTYPE_IGN* - routine to store in PGRID_PAR the horizontal grid
+!!
+!!    AUTHOR
+!!    ------
+!!	E. Martin   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    10/2007 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+IMPLICIT NONE
+!
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER,            INTENT(IN)  :: KLAMBERT ! Lambert type
+                                            ! 1 : Lambert I
+                                            ! 2 : Lambert II
+                                            ! 3 : Lambert III
+                                            ! 4 : Lambert IV
+                                            ! 5 : Extended Lambert II
+                                            ! 6 : Lambert 93
+REAL, DIMENSION(:), INTENT(IN)  :: PX       ! X coordinate of grid mesh center
+REAL, DIMENSION(:), INTENT(IN)  :: PY       ! Y coordinate of grid mesh center
+REAL, DIMENSION(:), INTENT(IN)  :: PDX      ! X grid mesh size
+REAL, DIMENSION(:), INTENT(IN)  :: PDY      ! Y grid mesh size
+REAL, DIMENSION(:), POINTER     :: PGRID_PAR! parameters defining this grid
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: IL ! number of points
+!-------------------------------------------------------------------------------
+IL = SIZE(PX)
+ALLOCATE(PGRID_PAR(2+4*IL))
+PGRID_PAR(1) = FLOAT(KLAMBERT)
+PGRID_PAR(2) = FLOAT(IL)
+PGRID_PAR(3:IL+2)        = PX(:)
+PGRID_PAR(IL+3:2*IL+2)   = PY(:)
+PGRID_PAR(2*IL+3:3*IL+2) = PDX(:)
+PGRID_PAR(3*IL+3:4*IL+2) = PDY(:)
+!
+!-------------------------------------------------------------------------------
+END SUBROUTINE PUT_GRIDTYPE_IGN
+!############################################################################
+!############################################################################
+!############################################################################
+!     ####################################################################
+      SUBROUTINE GET_GRIDTYPE_IGN(PGRID_PAR,KLAMBERT,KL,PX,PY,PDX,PDY)
+!     ####################################################################
+!
+!!****  *GET_GRIDTYPE_IGN* - routine to get from PGRID_PAR the horizontal grid
+!!
+!!    AUTHOR
+!!    ------
+!!	E. Martin   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    10/2007 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+IMPLICIT NONE
+!
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER,            INTENT(OUT), OPTIONAL  :: KL ! number of points
+INTEGER,            INTENT(OUT), OPTIONAL  :: KLAMBERT ! Lambert type
+                                            ! 1 : Lambert I
+                                            ! 2 : Lambert II
+                                            ! 3 : Lambert III
+                                            ! 4 : Lambert IV
+                                            ! 5 : Extended Lambert II
+                                            ! 6 : Lambert 93
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL  :: PX       ! X coordinate of grid mesh center
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL  :: PY       ! Y coordinate of grid mesh center
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL  :: PDX      ! X grid mesh size
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL  :: PDY      ! Y grid mesh size
+REAL, DIMENSION(:), INTENT(IN)            :: PGRID_PAR! parameters defining this grid
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: IL
+!-------------------------------------------------------------------------------
+IF (PRESENT(KLAMBERT))  KLAMBERT = NINT(PGRID_PAR(1))
+IF (PRESENT(KL))        KL       = NINT(PGRID_PAR(2))
+!
+IF (PRESENT(PX)) THEN
+  IL = NINT(PGRID_PAR(2))
+  PX(:) = PGRID_PAR(2+1:2+IL)
+END IF
+
+IF (PRESENT(PY)) THEN
+  IL = NINT(PGRID_PAR(2))
+  PY(:) = PGRID_PAR(2+IL+1:2+2*IL)
+END IF
+
+IF (PRESENT(PDX)) THEN
+  IL = NINT(PGRID_PAR(2))
+  PDX(:)= PGRID_PAR(2+2*IL+1:2+3*IL)
+END IF
+
+IF (PRESENT(PDY)) THEN
+  IL = NINT(PGRID_PAR(2))
+  PDY(:)= PGRID_PAR(2+3*IL+1:2+4*IL)
+END IF
+!
+!-------------------------------------------------------------------------------
+END SUBROUTINE GET_GRIDTYPE_IGN
+!############################################################################
+!############################################################################
+!############################################################################
+!      ###################################################
+       SUBROUTINE LATLON_IGN(KLAMBERT,PX,PY,PLAT,PLON)
+!      ###################################################
+!
+!!****  *LATLON_IGN * - Routine to compute geographical coordinates
+!!
+!!     PURPOSE
+!!     -------
+!        This routine computes the latitude and longitude of
+!      an array given in LAMBERT coordinates
+!
+!
+!!**   METHOD
+!!     ------
+!!
+!!     EXTERNAL
+!!     --------
+!!       None
+!!
+!!     REFERENCE
+!!     ---------
+!!     NOTE TECHNIQUE IGN NT/G 71 : 
+!!        PROJECTION CARTOGRAPHIQUE CONIQUE COMFORME DE LAMBERT
+!!        (www.ign.fr)
+!!       
+!!     AUTHOR
+!!     ------
+!!      E. Martin   *Meteo-France*
+!!
+!!     MODIFICATION
+!!     ------------
+!!       Original  10/2007        
+!       S.Lafont remplace exposant reel 2.0 par exposant entier 2
+!-------------------------------------------------------------------------------
+!
+!*     0.     DECLARATIONS
+!             ------------
+!
+USE MODD_CSTS,ONLY : XPI
+USE MODD_IGN
+!
+IMPLICIT NONE
+!
+!*     0.1    Declarations of arguments and results
+!
+INTEGER,              INTENT(IN) :: KLAMBERT  ! Lambert type           
+REAL, DIMENSION(:),   INTENT(IN) :: PX,PY
+                                           ! given conformal coordinates of the 
+                                           ! processed points (meters);
+REAL, DIMENSION(:),   INTENT(OUT):: PLAT,PLON    
+                                           ! returned geographic latitudes and 
+                                           ! longitudes of the processed points 
+                                           ! (degrees).
+!
+!*     0.2    Declarations of local variables
+REAL, DIMENSION(SIZE(PX)) :: ZGAMMA
+REAL, DIMENSION(SIZE(PX)) :: ZR               ! length of arc meridian line projection
+REAL, DIMENSION(SIZE(PX)) :: ZLATISO          ! Isometric latitude
+REAL, DIMENSION(SIZE(PX)) :: ZLAT0            ! For iteration
+! 
+INTEGER                         :: J
+!
+!
+!*       1.     PRELIMINARY
+!               -----------
+!
+      ZR(:)    =SQRT( (PX(:)-XXS(KLAMBERT))**2 + (PY(:)-XYS(KLAMBERT))**2 ) 
+      ZGAMMA(:)= ATAN ( (PX(:)-XXS(KLAMBERT)) / (XYS(KLAMBERT)-PY(:)) )
+!
+!*       2.     LONGITUDE
+!               ---------
+      PLON(:)=XLONP +ZGAMMA(:)/XN(KLAMBERT) *180./XPI
+!
+!*       3.     LATITUDE
+!               --------
+      ZLATISO(:)=-1./XN(KLAMBERT) * ALOG(ABS(ZR(:)/XC(KLAMBERT)))
+      ZLAT0(:)  =2. * ATAN (EXP(ZLATISO(:))) - XPI/2.
+!      
+      DO J=1, 1000
+         PLAT(:) = 2. * ATAN(                                               &
+         ( (1+XECC*SIN(ZLAT0(:)))/(1-XECC*SIN(ZLAT0(:))) )**(XECC/2.)       &
+           *EXP(ZLATISO(:)) )  -XPI/2.
+!
+         IF (MAXVAL(ABS(PLAT(:) - ZLAT0(:))) < XCVGLAT ) EXIT
+         ZLAT0(:)=PLAT(:)
+      ENDDO
+!      
+      PLAT(:)=PLAT(:) *180./XPI
+!---------------------------------------------------------------------------------
+END SUBROUTINE LATLON_IGN
+!---------------------------------------------------------------------------------
+!
+!############################################################################
+!############################################################################
+!############################################################################
+!
+!      ################################################
+       SUBROUTINE XY_IGN(KLAMBERT,PX,PY,PLAT,PLON)
+!      ################################################
+!
+!!****  *XY_IGN * - Routine to compute Lambert coordinates   
+!!
+!!
+!!     PURPOSE
+!!     -------
+!        This routine computes the Lambert coordinates              
+!      of an array given in latitude-longitude coordinates
+!
+!
+!!**   METHOD
+!!     ------
+!!
+!!       WARNING: ALL INPUT AND OUTPUT ANGLES ARE IN DEGREES...
+!!
+!!     EXTERNAL
+!!     --------
+!!       None
+!!
+!!     REFERENCE
+!!     ---------
+!!     NOTE TECHNIQUE IGN NT/G 71 : 
+!!        PROJECTION CARTOGRAPHIQUE CONIQUE COMFORME DE LAMBERT
+!!        (www.ign.fr)
+!!       
+!!     AUTHOR
+!!     ------
+!!      E. Martin   *Meteo-France*
+!!
+!!     MODIFICATION
+!!     ------------
+!!       Original  10/2007        
+!!       
+!-------------------------------------------------------------------------------
+!
+!*     0.     DECLARATIONS
+!             ------------
+!
+USE MODD_CSTS, ONLY : XPI
+USE MODD_IGN
+!
+IMPLICIT NONE
+!
+!*     0.1    Declarations of arguments and results
+!
+INTEGER,              INTENT(IN) :: KLAMBERT  ! Lambert type           
+REAL, DIMENSION(:),   INTENT(IN) :: PLAT,PLON    
+                                           ! given geographic latitudes and 
+                                           ! longitudes of the processed points 
+                                           ! (degrees).
+REAL, DIMENSION(:),   INTENT(OUT):: PX,PY
+                                           ! returned Lambert coordinates of the 
+                                           ! processed points (meters);
+!
+!*     0.2    Declarations of local variables
+! 
+REAL, DIMENSION(SIZE(PLAT)) :: ZWRK1, ZWRK2     ! working arrays
+REAL, DIMENSION(SIZE(PLAT)) :: ZLATRAD, ZLONRAD ! longitude and latitude in radians
+REAL, DIMENSION(SIZE(PLAT)) :: ZGAMMA
+REAL, DIMENSION(SIZE(PLAT)) :: ZLATFI           ! Isometric latitude
+REAL, DIMENSION(SIZE(PLAT)) :: ZR               ! length of arc meridian line projection
+!
+!
+!-------------------------------------------------------------------------------
+!
+!*       1.     Latitude /Longitude in radian :
+!               -------------------------------
+!
+      WHERE (PLON(:) > 180.) 
+      ZLONRAD(:) = (PLON(:) - 360. - XLONP) * XPI / 180.
+      ELSEWHERE
+      ZLONRAD(:) = (PLON(:) - XLONP) * XPI / 180.
+      ENDWHERE
+      ZLATRAD(:) = PLAT(:) * XPI / 180.
+!
+!*       2.     Calcul of the isometric latitude :
+!               ----------------------------------
+!
+      ZWRK1(:)   = LOG(TAN(XPI / 4. + ZLATRAD(:) / 2.))
+      ZWRK2(:)   = XECC * SIN(ZLATRAD(:))
+      ZWRK2(:)   = (1. - ZWRK2(:)) / (1. + ZWRK2(:))
+      ZWRK2(:)   = XECC / 2. * (LOG(ZWRK2))
+      ZLATFI(:)  = ZWRK1(:) + ZWRK2(:)
+!
+!*       3.     Calcul of the lambert II coordinates X and Y:
+!               ---------------------------------------------
+      ZGAMMA(:)  = XN(KLAMBERT) * ZLONRAD(:)
+      ZWRK1(:)   = 0 - XN(KLAMBERT) * ZLATFI(:)
+      ZR(:)      =  EXP(ZWRK1(:))
+      ZR(:)      = XC(KLAMBERT)*ZR(:)
+      PX(:) = XXS(KLAMBERT) + ZR(:) * SIN(ZGAMMA(:))
+      PY(:) = XYS(KLAMBERT) - ZR(:) * COS(ZGAMMA(:)) 
+!-------------------------------------------------------------------------------
+END SUBROUTINE XY_IGN
+!-------------------------------------------------------------------------------
+!
+!############################################################################
+!############################################################################
+!############################################################################
+!
+!      ################################################
+       SUBROUTINE MAP_FACTOR_IGN(KLAMBERT,PX,PY,PMAP)
+!      ################################################
+!
+!!****  *MAP_FACTOR_IGN * - Routine to compute IGN map factor
+!!
+!!
+!!     PURPOSE
+!!     -------
+!      Calculation of the Map factor 
+!      (ratio dist lambert / dist ellipsoide)
+!
+!!     REFERENCE
+!!     ---------
+!!     IGN formula
+!!       
+!!     AUTHOR
+!!     ------
+!!      E. Martin *Meteo-France*
+!!
+!!     MODIFICATION
+!!     ------------
+!!       Original  10/2007 
+!       S.Lafont remplace exposant reel 2.0 par exposant entier 2
+!!
+!-------------------------------------------------------------------------------
+!
+!*     0.     DECLARATIONS
+!             ------------
+!
+USE MODD_CSTS, ONLY : XPI
+USE MODD_IGN
+!
+IMPLICIT NONE
+!
+!*     0.1    Declarations of arguments and results
+!
+INTEGER,              INTENT(IN) :: KLAMBERT ! Lambert type (1 to 6)
+REAL, DIMENSION(:),   INTENT(IN) :: PX     ! X lambert coordinate
+REAL, DIMENSION(:),   INTENT(IN) :: PY     ! Y lambert coordinate
+                                           ! of the processed points (m).
+REAL, DIMENSION(:),   INTENT(OUT):: PMAP   ! map factor
+!
+!*     0.2    Declarations of local variables
+! 
+!
+REAL, DIMENSION(SIZE(PX))       :: ZLAT0    ! latitude for iteration
+REAL, DIMENSION(SIZE(PX))       :: ZLAT     ! latitude
+REAL, DIMENSION(SIZE(PX))       :: ZLATISO  ! isometric latitude
+REAL, DIMENSION(SIZE(PX))       :: ZR       ! R in the IGN formula
+REAL, DIMENSION(SIZE(PX))       :: ZGRANDN  ! N in the IGN formula
+!
+INTEGER                         :: J
+!
+!-------------------------------------------------------------------------------
+!
+!*       1.     PRELIMINARY
+!               -----------
+!
+      ZR(:)    =SQRT( (PX(:)-XXS(KLAMBERT))**2 + (PY(:)-XYS(KLAMBERT))**2 ) 
+      ZLATISO(:)=-1./XN(KLAMBERT) * ALOG(ABS(ZR(:)/XC(KLAMBERT)))
+      ZLAT0(:)  =2. * ATAN (EXP(ZLATISO(:))) - XPI/2.
+!      
+      DO J=1, 100
+         ZLAT(:) = 2. * ATAN(                                               &
+         ( (1+XECC*SIN(ZLAT0(:)))/(1-XECC*SIN(ZLAT0(:))) )**(XECC/2.)       &
+           *EXP(ZLATISO(:)) )  -XPI/2.
+!
+         IF (MAXVAL(ABS(ZLAT(:) - ZLAT0(:))) < XCVGLAT ) EXIT
+         ZLAT0(:)=ZLAT(:)
+      ENDDO
+!      
+!
+!*       2.     MAP FACTOR
+!               ----------
+!
+      ZGRANDN = XA / SQRT(1-(XECC*SIN(ZLAT(:)))**2)
+      PMAP(:)=XN(KLAMBERT)* ZR(:) / ( ZGRANDN(:)*COS(ZLAT(:)) )
+!
+!-------------------------------------------------------------------------------
+END SUBROUTINE MAP_FACTOR_IGN
+!-------------------------------------------------------------------------------
+!
+
+!############################################################################
+!############################################################################
+!############################################################################
+
+END MODULE MODE_GRIDTYPE_IGN

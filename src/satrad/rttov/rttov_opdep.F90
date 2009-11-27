@@ -376,11 +376,9 @@ Subroutine rttov_opdep( &
   End Where
 
   ! level to space
-  Do j = 1, nchannels
-    opdp_path % atm_layer(1,j) = opticaldepth(1,j)
-    Do lev = 2, nlevels
-      opdp_path % atm_layer(lev,j) = opdp_path % atm_layer(lev-1,j) + opticaldepth(lev,j)
-    End Do
+  opdp_path % atm_layer(1,:) = opticaldepth(1,:)
+  Do lev = 2, nlevels
+     opdp_path % atm_layer(lev,:) = opdp_path % atm_layer(lev-1,:) + opticaldepth(lev,:)
   End Do
   
 

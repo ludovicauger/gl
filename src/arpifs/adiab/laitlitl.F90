@@ -78,10 +78,13 @@ SUBROUTINE LAITLITL(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !        Original : 99/07/06
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Vana       26-Aug-2008 optimization for NEC
+!        E.Holm        03-Jun-2009 Top six levels taper off to advection
+!                                  without wind increments
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMJBCHVAR,ONLY : RQT
 
 !     ------------------------------------------------------------------
 
@@ -113,7 +116,8 @@ INTEGER(KIND=JPIM) :: IV1L1, IV1L2, IV2L1, IV2L2, JLEV, JROF
 REAL(KIND=JPRB) :: ZDLAT, ZDLO1, ZDLO2, ZDVER, ZINF, ZINFLO1,&
  & ZINFLO2, ZSUP, ZSUPLO1, ZSUPLO2,&
  & ZDLAT5, ZDLO15, ZDLO25, ZDVER5, ZINF5, ZINFLO15,&
- & ZINFLO25, ZSUP5, ZSUPLO15, ZSUPLO25  
+ & ZINFLO25, ZSUP5, ZSUPLO15, ZSUPLO25,&
+ & ZREDUC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -130,22 +134,25 @@ IV1L2=2+KPROMA
 IV2L1=IV1L1+KPROMA
 IV2L2=IV1L2+KPROMA
 
+IF(.NOT.ALLOCATED(RQT))ALLOCATE(RQT(0:6))
+
 !CDIR OUTERUNROLL=8
 DO JLEV=1,KFLEV
+  ZREDUC=RQT(MAX(MIN(JLEV-1,6),0))
   DO JROF=KSTART,KPROF
 
 !     Computation of coordinates and distances.
 
     ZDLAT5=PDLAT5(JROF,JLEV)
-    ZDLAT =PDLAT(JROF,JLEV)
+    ZDLAT =PDLAT(JROF,JLEV)*ZREDUC
 
     ZDLO15=PDLO5(JROF,JLEV,1)
-    ZDLO1 =PDLO(JROF,JLEV,1)
+    ZDLO1 =PDLO(JROF,JLEV,1)*ZREDUC
     ZDLO25=PDLO5(JROF,JLEV,2)
-    ZDLO2 =PDLO(JROF,JLEV,2)
+    ZDLO2 =PDLO(JROF,JLEV,2)*ZREDUC
 
     ZDVER5=PDVER5(JROF,JLEV)
-    ZDVER =PDVER(JROF,JLEV)
+    ZDVER =PDVER(JROF,JLEV)*ZREDUC
 
 !     Interpolation.
 

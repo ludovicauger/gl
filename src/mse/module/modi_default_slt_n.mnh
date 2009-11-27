@@ -1,0 +1,11 @@
+!     ######spl
+      MODULE MODI_DEFAULT_SLT_n
+!     #############################
+INTERFACE
+      SUBROUTINE DEFAULT_SLT_n
+!
+!
+END SUBROUTINE DEFAULT_SLT_n
+!
+END INTERFACE
+END MODULE MODI_DEFAULT_SLT_n

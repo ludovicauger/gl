@@ -29,8 +29,6 @@ TYPE(FULLPOS_TYPE) :: TFP_PSI   ! Velocity potential
 TYPE(FULLPOS_TYPE) :: TFP_KHI   ! Stream function
 TYPE(FULLPOS_TYPE) :: TFP_L     ! atmospheric liquid water
 TYPE(FULLPOS_TYPE) :: TFP_I     ! atmospheric solid water
-TYPE(FULLPOS_TYPE) :: TFP_LRAD  ! total atmospheric liquid water for radiation
-TYPE(FULLPOS_TYPE) :: TFP_IRAD  ! total atmospheric solid water for radiation
 TYPE(FULLPOS_TYPE) :: TFP_SN    ! atmospheric snow
 TYPE(FULLPOS_TYPE) :: TFP_RR    ! atmospheric rain (rain + snow in the case LPROCLD)
 TYPE(FULLPOS_TYPE) :: TFP_GR    ! atmospheric graupel
@@ -56,9 +54,6 @@ TYPE(FULLPOS_TYPE) :: TFP_VW    ! true vertical velocity w (NH)
 TYPE(FULLPOS_TYPE) :: TFP_SRE   ! Simulated reflectivity (microphysics)
 TYPE(FULLPOS_TYPE) :: TFP_THV   ! virtual theta (microphysics)
 TYPE(FULLPOS_TYPE) :: TFP_ETAD  ! Etadot (trajectory calculations)
-TYPE(FULLPOS_TYPE) :: TFP_RKTH  ! Rasch-Kristjansson enthalpy tendency
-TYPE(FULLPOS_TYPE) :: TFP_RKTQV ! Rasch-Kristjansson water vapour tendency
-TYPE(FULLPOS_TYPE) :: TFP_RKTQC ! Rasch-Kristjansson condensates tendency
 
 ! Prognostic convection:
 TYPE(FULLPOS_TYPE) :: TFP_DAL   ! Downdraught mesh fraction
@@ -70,7 +65,7 @@ TYPE(FULLPOS_TYPE) :: TFP_UNEBH ! Pseudo historic convective cloud
 !----------------------
 
 TYPE(FULLPOS_TYPE) :: TFP_FUA(JPOSVX2)  ! Free upper air fields
-TYPE(FULLPOS_TYPE) :: TFP_EXT(JPOSSCVA) ! Extra-GFL variables (passive scalars)
+TYPE(FULLPOS_TYPE) :: TFP_GFL(JPOSSCVA) ! Extra-GFL variables (passive scalars)
 TYPE(FULLPOS_TYPE) :: TFP_GHG(JPOSGHG) ! Greenhouse Gases
 TYPE(FULLPOS_TYPE) :: TFP_TRAC(JPOSTRAC) ! tracers (SF6 and Ra)
 TYPE(FULLPOS_TYPE) :: TFP_GRG(JPOSGRG) ! Reactive Gases

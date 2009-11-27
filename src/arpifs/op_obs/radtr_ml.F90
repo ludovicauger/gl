@@ -59,7 +59,6 @@ SUBROUTINE RADTR_ML(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH,&
 !     Richard Engelen  081015 : Archive total transmittance for use in blacklist
 !     Alan Geer      Jul 2008 : Fix units for orography (IFS uses m^2 s^-2)
 !     Richard Engelen  090210 : More flexible interface between tracers and RTTOV input
-!       R. El Khatib 27-Jul-2009 Interface to rttov_ec
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -70,8 +69,7 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMDIMO  , ONLY :   NMXTCHU  ,&
  & NPTNAV    ,NPNSAV   ,NPNSSV   ,NPNCV   
 USE YOMTVRAD , ONLY :NJPPF    , MSENSOR_AIRS, MSENSOR_IASI, &
- & AIRSCHAN_BACK, IASICHAN_BACK
-USE SATS_MIX , ONLY : LABORT_RTTOV_FAILURE
+ & AIRSCHAN_BACK, IASICHAN_BACK, LABORT_RTTOV_FAILURE
 USE YOMANCS  , ONLY : RMDI, NMDI
 USE YOM_YGFL , ONLY : NGHG
 USE YOMCST   , ONLY : RG
@@ -161,8 +159,6 @@ LOGICAL, DIMENSION(4) :: LLTRACER
 CHARACTER(LEN=80) :: CLERROR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "rttov_ec.h"
 
 #include "abor1.intfb.h"
 

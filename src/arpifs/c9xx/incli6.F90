@@ -18,6 +18,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMSTA   , ONLY : RDTDZ1
 
+#ifdef DOC
 !**** *INCLI6*
 
 !     PURPOSE.
@@ -81,13 +82,15 @@ USE YOMSTA   , ONLY : RDTDZ1
 !      F. Taillefer 05-12-05 : add PPV923 to take the nearest point of the dataset
 !                              grid in case of nature conflict for Ts and Tp
 !                              (fixed values for Sn and Water)
-!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
-!     ------------------------------------------------------------------
+
+#endif
 
 IMPLICIT NONE
 
+#ifdef DOC
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
+#endif
 
 INTEGER(KIND=JPIM) :: JPBX
 INTEGER(KIND=JPIM) :: JPBY
@@ -115,7 +118,7 @@ REAL(KIND=JPRB) :: ZBO(NDGLG+1),ZLONG(NDGLG),ZMU(NDGLG*NDLON),ZSLA(NDGLG*NPINT)&
  REAL(KIND=JPRB) :: ZEPS, ZGST, ZNEI4, ZNEI5, ZTR
  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-CHARACTER :: CLNOMC*16,CLNOMF*16,CLFORM*12
+CHARACTER :: CLNOMC*16,CLNOMF*16,CLFORM*12,CLLOCK*7
 
 INTEGER(KIND=JPIM) :: IARI, IARP, ICO, IDATX, IDATY, IINF, ILENE,&
  & ILENT, IMES, INIQ, INIV, INJQ, INUM, IOS, IREP, IZ, J, JJ  
@@ -124,8 +127,6 @@ INTEGER(KIND=JPIM) :: INDMIN(2)
 
 LOGICAL :: LLCOSP, LLHMT, LLIMST, LLOP, LLPOLE, LLRE, LLSOL, &
  & LLSN, LLST, LLTM, LLTP, LLTS, LLWP, LLWS  
-
-!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "acsolw.intfb.h"
@@ -139,11 +140,11 @@ LOGICAL :: LLCOSP, LLHMT, LLIMST, LLOP, LLPOLE, LLRE, LLSOL, &
 #include "coord_dts.intfb.h"
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INCLI6',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
+
+IF (LHOOK) CALL DR_HOOK('INCLI6',0,ZHOOK_HANDLE)
 
 !     1.1 Constants
 
@@ -841,8 +842,9 @@ IF (LLSOL) THEN
   ALLOCATE ( ZWPX(ILENT) )
   ALLOCATE ( ZWSX(ILENT) )
   LLHMT=.FALSE.
+  CLLOCK='ACSOLW '
   CALL ACSOLW(1,ILENE,ILENT,ZAR,ZD2,ZLS,ZIV,ZSA,&
-   & LLHMT,ZWFC,ZWPX,ZWSA,ZWSX,ZWWI)  
+   & LLHMT,ZWFC,ZWPX,ZWSA,ZWSX,ZWWI,CLLOCK)  
 
   DO J=1,ILENE
     IF (ZLS(J) > SMASK) THEN

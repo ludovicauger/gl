@@ -63,6 +63,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA1(NFLSUR,       NVA1D)
 
 !     ------------------------------------------------------------------
 
+LOGICAL            :: LL_SPQ
 INTEGER(KIND=JPIM) :: IOFF,IOFFLEV, JFIELD, JGFL, IRKQ
 INTEGER(KIND=JPIM), ALLOCATABLE :: IVSETSC(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -86,19 +87,25 @@ IF (LHOOK) CALL DR_HOOK('ETRANSINV_JB',0,ZHOOK_HANDLE)
 !*    1. Miscellaneous consistency checks
 !     -----------------------------------
 !!!First get some information
+LL_SPQ=.FALSE.
 JGFL=0
 DO JFIELD=1,N_SPJB_VARS
-  IF ((SPJB_VARS_INFO(JFIELD)%L_IN_SPGFL).OR.(SPJB_VARS_INFO(JFIELD)%L_IN_GPGFL))  THEN 
-    JGFL=JGFL+1
-    IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBQ) THEN 
-      IRKQ=JGFL ! Rank of Q among the GFLs included in the control v.
-    ENDIF
+ IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPGFL) THEN 
+  JGFL=JGFL+1
+  IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBQ) THEN 
+   LL_SPQ=SPJB_VARS_INFO(JFIELD)%L_IN_SPGFL
+   IRKQ=JGFL ! Rank of Q among the GFLs included in the control v.
   ENDIF
+ ENDIF
 ENDDO
 
 IF (KSCALE /= 0) THEN
 !cf waiting for Alex and Loik (and someone nice to code all this...)
   CALL ABOR1('ETRANSDIR_JB: LAM wavelets not yet supported')
+ENDIF
+IF (.NOT. LL_SPQ) THEN
+! if Q were gridpoint, then it should not be transformed below but simply copied
+  CALL ABOR1('ETRANSDIR_JB: Spectral Q in Jb required')
 ENDIF
 IF (JGFL /= 1) THEN
   WRITE(NULOUT,*) ' Number of GFL fields in Jb = ',JGFL,' SUSPICIOUS '

@@ -1,0 +1,96 @@
+!     ######spl
+      SUBROUTINE WRITE_SURFT0_FA(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+!     #############################################################
+!
+!!****  * - routine to write a date
+!!
+!!    PURPOSE
+!!    -------
+!
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      V. MASSON      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     18/08/97
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+USE MODI_ERROR_WRITE_SURF_FA
+!
+USE MODD_IO_SURF_FA,        ONLY : NUNIT_TXT, CMASK, NUNIT_FA
+!
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be read
+INTEGER,            INTENT(IN)  :: KYEAR    ! year
+INTEGER,            INTENT(IN)  :: KMONTH   ! month
+INTEGER,            INTENT(IN)  :: KDAY     ! day
+REAL,               INTENT(IN)  :: PTIME    ! time
+INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! comment string
+
+!*      0.2   Declarations of local variables
+!
+INTEGER, DIMENSION(3) :: ITDATE
+INTEGER               :: IRET
+INTEGER               :: IHOUR, IMIN
+LOGICAL          :: GKNOWN
+!-------------------------------------------------------------------------------
+!
+KRESP=0
+!
+CALL IO_BUFF_n(HREC,'W',GKNOWN)
+IF (GKNOWN) RETURN
+!
+IF (HREC=='DTCUR') THEN
+  IHOUR = NINT(PTIME)/3600
+  IMIN  = NINT(PTIME)/60 - IHOUR * 60
+  CALL FANDAR(IRET,NUNIT_FA,(/ KYEAR, KMONTH, KDAY, IHOUR, IMIN, 1, 0, 0, 0, 0, 0 /))
+END IF
+!
+ITDATE(1) = KYEAR
+ITDATE(2) = KMONTH
+ITDATE(3) = KDAY
+
+WRITE(NUNIT_TXT,FMT=*,ERR=100) '&'//CMASK//' '//TRIM(HREC)//'%TDATE'
+WRITE(NUNIT_TXT,FMT='(A50)',ERR=100) HCOMMENT(1:50)
+WRITE(NUNIT_TXT,FMT=*,ERR=100) ITDATE(:)
+
+!-------------------------------------------------------------------------------
+!
+WRITE(NUNIT_TXT,FMT=*,ERR=100) '&'//CMASK//' '//TRIM(HREC)//'%TIME'
+WRITE(NUNIT_TXT,FMT='(A50)',ERR=100) HCOMMENT(1:50)
+WRITE(NUNIT_TXT,FMT=*,ERR=100) PTIME
+!
+RETURN
+100 CALL ERROR_WRITE_SURF_FA(HREC,KRESP)
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE WRITE_SURFT0_FA

@@ -11,7 +11,9 @@ SUBROUTINE ACTSECTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & PKTROV,PKUROV,PXTROV,PXUROV,&
  ! - OUTPUT 1D .
  & PCDROV5,PCHROV5,PXDROV5,PXHROV5,&
- & PCDROV,PCHROV,PXDROV,PXHROV)
+ & PCDROV,PCHROV,PXDROV,PXHROV,&
+ ! - LOCK ARGUMENTS .
+ & CDLOCK)  
 
 !**** *ACTSECTL* - TANGENT LINEAR OF VERTICAL TURBULENT
 !                  AND SURFACE EXCHANGE COEFFICIENTS.
@@ -149,9 +151,7 @@ SUBROUTINE ACTSECTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        03-12, remove of "Girard-Delage" anti-fibrillation - C Loo
 !        04-06, introduction of EDK for Fm and Fh in stable case - F Bouyssel
 !        07-01, optimisation liee a LSMOOTHA - F Bouyssel - C Loo
-!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -165,8 +165,6 @@ USE YOMPHY0  , ONLY : ALMAV    ,BEDIFV   ,EDB      ,EDC      ,&
  & EDD      ,UHDIFV   ,USURIC   ,VKARMN   ,GRCVPP   ,&
  & USURICL  ,USURICE  ,USURIDE  ,USURID   ,EDK
 USE YOMSIMPHL, ONLY : LSMOOTHA
-
-!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -210,9 +208,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDROV(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCHROV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXDROV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXHROV(KLON) 
-
-!-----------------------------------------------------------------------
-
+CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB) :: ZLSCPE(KLON,KLEV),ZQSAT(KLON,KLEV),ZLH(KLON,KLEV),ZR(KLON,KLEV)
 REAL(KIND=JPRB) :: ZCDNH(KLON),ZDPHI(KLON),ZRTI(KLON),ZSTA(KLON)&
  & ,ZU(KLON),ZRS(KLON),ZSTAB(KLON),ZSTAC(KLON)&
@@ -239,14 +235,15 @@ REAL(KIND=JPRB) :: Z2B, Z3B, Z3BC, Z3BCF, ZAUX, ZAUX5, &
  & ZPFH, ZPFH5, ZUSURIC, ZUSURIC5, ZUSURID, ZUSURID5, ZIXP, ZIXP5  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
+#include "abor1.intfb.h"
 
 #include "fcttrm.h"
 #include "fcttrmtl.h"
 
-!-----------------------------------------------------------------------
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('ACTSECTL',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
+IF(CDLOCK /= 'TSECTL ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !     ----------------------------------------------------------------
 IF (LSMOOTHA) THEN

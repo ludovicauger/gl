@@ -87,8 +87,6 @@ SUBROUTINE SUAFN2
 !        S. Serrar   20070717 methane variables made post-processable (GEMS)
 !        JJMorcrette 20090217 PP of aerosol and UV-processor outputs
 !        P. Lopez    22-10-2008 Added ducting diagnostic fields
-!        K. Yessad (Aug 2009): name TFP_EXT for extra-GFL.
-!        Y. Bouteloup  : 01-05-2009 Add Total (radiative) cloud water and ice
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -102,8 +100,6 @@ USE FULLPOS_MIX, ONLY : TFP_SU   ,CTRL_TFP
 USE TYPE_FPDSPHYS, ONLY : GFP_SU   ,CTRL_GFP
 USE YOMLUN   , ONLY : NULOUT
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: I, JJ, IMAX
@@ -113,12 +109,8 @@ LOGICAL :: LLSF, LL_LRCH4, LL_CH4S
 REAL(KIND=JPRB) :: Z0
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUAFN2',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !        1. Dynamics :
@@ -146,6 +138,8 @@ IF (LHOOK) CALL DR_HOOK('SUAFN2',0,ZHOOK_HANDLE)
 ! Remark : in the following configurations, most things are possible :
 !  'H' = pp. on height levels in the horizontal model geometry 
 !  'S' = pp. on eta    levels in the horizontal model geometry 
+
+IF (LHOOK) CALL DR_HOOK('SUAFN2',0,ZHOOK_HANDLE)
 
 Z0=0.0_JPRB
 
@@ -178,8 +172,6 @@ CALL CTRL_TFP(TFP_Q,   I,'      ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_O3MX,I,'      ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_L,   I,'      ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_I,   I,'      ',LLSF,TFP_DYNDS,IMAX)
-CALL CTRL_TFP(TFP_LRAD,I,'      ',LLSF,TFP_DYNDS,IMAX)
-CALL CTRL_TFP(TFP_IRAD,I,'      ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_CLF, I,'      ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_SN,  I,'      ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_RR,  I,'      ',LLSF,TFP_DYNDS,IMAX)
@@ -207,9 +199,6 @@ CALL CTRL_TFP(TFP_UAL,  I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_UOM,  I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_UEN,  I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_UNEBH,I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)
-CALL CTRL_TFP(TFP_RKTH ,I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)
-CALL CTRL_TFP(TFP_RKTQV,I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)
-CALL CTRL_TFP(TFP_RKTQC,I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)
 !----------------------------------------------------------
 DO JJ=1,JPOSGHG
   CALL CTRL_TFP(TFP_GHG(JJ),I,' ',LLSF,TFP_DYNDS,IMAX)
@@ -242,7 +231,7 @@ DO JJ=1,JPOSUVP
   CALL CTRL_TFP(TFP_UVP(JJ),I,' ',LLSF,TFP_DYNDS,IMAX)
 ENDDO
 DO JJ=1,JPOSSCVA
-  CALL CTRL_TFP(TFP_EXT(JJ),I,' ',LLSF,TFP_DYNDS,IMAX)
+  CALL CTRL_TFP(TFP_GFL(JJ),I,' ',LLSF,TFP_DYNDS,IMAX)
 ENDDO
 DO JJ=1,JPOSVX2
   CALL CTRL_TFP(TFP_FUA(JJ),I,' ',LLSF,TFP_DYNDS,IMAX)
@@ -686,6 +675,6 @@ ELSE
   ENDDO
 ENDIF
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUAFN2',1,ZHOOK_HANDLE)
+
 END SUBROUTINE SUAFN2

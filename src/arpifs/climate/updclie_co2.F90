@@ -8,7 +8,7 @@ SUBROUTINE UPDCLIE_CO2(PTSTEP)
 !     Updates the terrestrial biosphere compound of CO2 surface fluxes
 !     in order to describe a diurnal cycle for the exchange with the
 !     natural biopshere
-
+! 
 !     (ECMWF version, distributed or shared memory)
 
 !     CO2 climatological fields (with fine time resolution) are read
@@ -36,7 +36,6 @@ SUBROUTINE UPDCLIE_CO2(PTSTEP)
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        S.Serrar      23-JUL-2007 routine updated in order to use different 
 !                                  climatologies with different time frequencies 
-!        K. Yessad (Oct 2009): use DISGRID for DM-communications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,22 +56,24 @@ USE YOMMSC   , ONLY : NINTLEN
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS
 USE SURFACE_FIELDS_MIX, ONLY : SD_VF, YSD_VF
 
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
-
-!     ------------------------------------------------------------------
+#include "abor1.intfb.h"
+#include "ircvgpf.intfb.h"
+#include "isndgpf.intfb.h"
+#include "updcal.intfb.h"
+#include "updcalsec.intfb.h"
 
 INTEGER(KIND=JPIM), PARAMETER :: JPCLIMCO2=1
 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
 INTEGER(KIND=JPIM) :: ILMOIS(12)
 INTEGER(KIND=JPIM) :: IGRIG(NGPTOTG)
 INTEGER(KIND=JPIM) ::   ISEC0(2),ISEC1(60),ISEC2(22+(NDGENG-NDGSAG+1)),&
  & ISEC3(2),ISEC4(42)  
 REAL(KIND=JPRB) ::      ZSEC2(10+2*(NFLEVG+1)),ZSEC3(2)
 REAL(KIND=JPRB) :: ZBUF (NGPTOTG)
+REAL(KIND=JPRB) :: ZFLD (NGPTOTMX)
 CHARACTER :: CLNOMF*15
 
 INTEGER(KIND=JPIM) :: IA0, IAE, IAN, ICCYY0, ICCYYE,&
@@ -105,27 +106,16 @@ INTEGER(KIND=JPIM),SAVE :: IINFO(10000,3,JPCLIMCO2)
 REAL(KIND=JPRB) :: ZPOID1, ZPOID2, ZCO2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
-#include "disgrid.intfb.h"
-#include "updcal.intfb.h"
-#include "updcalsec.intfb.h"
-
 #include "fcttim.h"
-
-!     ------------------------------------------------------------------
 
 DATA LLFIRST /.TRUE./
 DATA LLSCAN/.TRUE./
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('UPDCLIE_CO2',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
 !*
 !     1. SETTING CONSTANT VALUES.
 !     ---------------------------
+
+IF (LHOOK) CALL DR_HOOK('UPDCLIE_CO2',0,ZHOOK_HANDLE)
 
 LLOPEN=.FALSE.
 
@@ -497,18 +487,22 @@ READIF: IF(JPCLIMCO2 >= 1) THEN
 
           IYYM=IYEARG*100+ISEC1(11)
           IDHMN=ISEC1(14)+ISEC1(13)*100+ISEC1(12)*10000
+
+!        distribute field to nodes
+
+          CALL ISNDGPF(ZBUF,ZFLD)
+
         ENDIF
+
+        
 
         ILASTREFD=IAT2*100+IMT2
         ILASTREFT=IMNT2+IHT2*100+IJT2*10000
 
-        ! DM communications.
-        IF (MYPROC == 1) THEN
-          CALL DISGRID(JCL,0,NGPTOTG,ZBUF)
-          CLIMRCO2(1:NGPTOT,NPCO2_2,JCL)=ZBUF(1:NGPTOT)
-        ELSE
-          CALL DISGRID(JCL,1,NGPTOT,CLIMRCO2(1,NPCO2_2,JCL))
-        ENDIF
+        
+! ALL PROCESSORS SHOULD NOW RECEIVE
+
+        CALL IRCVGPF(CLIMRCO2(1,NPCO2_2,JCL),ZFLD,1)
 
       ENDDO READ
     ENDDO FIRST
@@ -567,6 +561,5 @@ ENDIF
 
 CALL FLUSH(NULOUT)
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDCLIE_CO2',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDCLIE_CO2

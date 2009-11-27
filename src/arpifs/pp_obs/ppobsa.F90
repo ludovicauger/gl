@@ -98,14 +98,13 @@ USE TYPE_GEMS_PROFILES
 USE YOM_YGFL , ONLY : NGRG,YGRG_NL
 
 !     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT
+INTEGER(KIND=JPIM)               :: KDCOUNT ! Argument NOT used
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPAR 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYPE
+INTEGER(KIND=JPIM)               :: KOBSTYPE ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESO(KDLEN,KDCOUNT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KDLEN) 
@@ -147,8 +146,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGEMSMODEL(:,:),ZGEMSRTTOV(:,:)
 TYPE (TYPE_GEMSPROF), INTENT(INOUT), OPTIONAL :: YDGEMSPROF5(KDLEN,NGEMS)
 INTEGER(KIND=JPIM) :: JGEMS,JGRG
 
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "gprcp.intfb.h"
 #include "ppcc.intfb.h"
@@ -161,7 +158,6 @@ INTEGER(KIND=JPIM) :: JGEMS,JGRG
 #include "ppt.intfb.h"
 #include "pptcc.intfb.h"
 #include "ppuv.intfb.h"
-
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('PPOBSA',0,ZHOOK_HANDLE)

@@ -1,20 +1,20 @@
 SUBROUTINE gpspderivsad(klev,   & ! no.of observations
-                  & khoriz, & ! no. of horizontal layers  ODD
-                  & kk, &
-                  & pdsep, &
-                  & ptheta_min, & 
-                  & ptheta_max, & 
-                  & ptheta_tan, & 
-                  & prtan, &
-                  & prtan_hat, &
-                  & pamult, &
-                  & prefrac, &
-                  & prefrac_hat, &
-                  & pradius, &
-                  & pradius_hat,&
-                  & py, &
-                  & py_hat, &
-                  & pdydh_hat)
+                   khoriz, & ! no. of horizontal layers  ODD
+                   kk, &
+                   pdsep, &
+                   ptheta_min, & 
+                   ptheta_max, & 
+                   ptheta_tan, & 
+                   prtan, &
+                   prtan_hat, &
+                   pamult, &
+                   prefrac, &
+                   prefrac_hat, &
+                   pradius, &
+                   pradius_hat,&
+                   py, &
+                   py_hat, &
+                   pdydh_hat)
                    
 !**** *gpspderivsad* - part of the GPSRO observation operator.
 
@@ -52,9 +52,9 @@ SUBROUTINE gpspderivsad(klev,   & ! no.of observations
 
 !**   METHOD
 !     ------
-    
+!    
 !     1) calculate the derivs. used in the Runge-Kutta 
-    
+!    
 
 !**   EXTERNALS
 !     ---------
@@ -301,4 +301,12 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('GPSPDERIVSAD',1,ZHOOK_HANDLE)
 
+
+RETURN
+
+
+
 END SUBROUTINE gpspderivsad
+
+
+

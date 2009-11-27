@@ -1,0 +1,32 @@
+!     ######spl
+MODULE MODI_CLS_2M
+!#################
+!
+INTERFACE
+!
+       SUBROUTINE CLS_2M( PTA, PQA, PPA, PPS, PHT,    &
+                          PCD, PCH, PRI,              &
+                          PTS, PHU, PZ0H,             &
+                          PT2M, PQ2M, PHU2M           )
+
+REAL, DIMENSION(:), INTENT(IN)       :: PTA    ! atmospheric temperature
+REAL, DIMENSION(:), INTENT(IN)       :: PQA    ! atmospheric humidity
+REAL, DIMENSION(:), INTENT(IN)       :: PPA    ! atmospheric level pressure
+REAL, DIMENSION(:), INTENT(IN)       :: PPS    ! surface pressure
+REAL, DIMENSION(:), INTENT(IN)       :: PHT    ! atmospheric level height (temp)
+REAL, DIMENSION(:), INTENT(IN)       :: PCD    ! drag coefficient for momentum
+REAL, DIMENSION(:), INTENT(IN)       :: PCH    ! drag coefficient for heat
+REAL, DIMENSION(:), INTENT(IN)       :: PRI    ! Richardson number
+REAL, DIMENSION(:), INTENT(IN)       :: PTS    ! surface temperature
+REAL, DIMENSION(:), INTENT(IN)       :: PHU    ! near-surface humidity
+REAL, DIMENSION(:), INTENT(IN)       :: PZ0H   ! roughness length for heat
+!
+REAL, DIMENSION(:), INTENT(OUT)      :: PT2M   ! temperature at 2 meters
+REAL, DIMENSION(:), INTENT(OUT)      :: PQ2M   ! specific humidity at 2 meters
+REAL, DIMENSION(:), INTENT(OUT)      :: PHU2M  ! relative humidity at 2 meters
+!
+END SUBROUTINE CLS_2M
+!
+END INTERFACE
+!
+END MODULE MODI_CLS_2M

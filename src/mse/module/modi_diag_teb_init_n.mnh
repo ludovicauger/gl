@@ -1,0 +1,14 @@
+!     ######spl
+      MODULE MODI_DIAG_TEB_INIT_n
+!     #######################
+INTERFACE
+!
+      SUBROUTINE DIAG_TEB_INIT_n(KLU,KSW)
+
+INTEGER, INTENT(IN) :: KLU   ! size of arrays
+INTEGER, INTENT(IN) :: KSW   ! spectral bands
+
+END SUBROUTINE DIAG_TEB_INIT_n
+!
+END INTERFACE
+END MODULE MODI_DIAG_TEB_INIT_n

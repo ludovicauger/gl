@@ -37,9 +37,9 @@ USE YOMARPHY  , ONLY : LKFBD, LKFBS
 USE YOMPHY    , ONLY : LCVPPKF
 USE YOMCVMNH, ONLY : LDEEP, LSHALLOW, LDIAGCONV, LSETTADJ, &
  & OTADJD, OTADJS, NSETENS, NIICE,&
- & LREFRESH_ALL, LDOWN, LSMOOTH,&
- & XA25, XCRAD, XCDEPTH, XCDEPTH_D, XDTPERT, XATPERT, XBTPERT, XENTR, &
- & XZLCL, XZPBL, XWTRIG, XNHGAM, XTFRZ1, XTFRZ2, XSTABT, XSTABC, XAW,XBW
+ & LREFRESH_ALL, LDOWN,&
+ & XA25, XCRAD, XCDEPTH, XCDEPTH_D, XDTPERT, XENTR, &
+ & XZLCL, XZPBL, XWTRIG, XNHGAM, XTFRZ1, XTFRZ2, XSTABT, XSTABC
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
@@ -58,7 +58,6 @@ LDIAGCONV=.TRUE.
 LSETTADJ=.TRUE.
 LREFRESH_ALL=.TRUE.
 LDOWN=.TRUE.
-LSMOOTH=.TRUE.
 
 OTADJD=3600._JPRB
 OTADJS=3600._JPRB
@@ -68,8 +67,6 @@ XCRAD       = 50._JPRB    ! cloud radius
 XCDEPTH     = 0.5E3_JPRB  ! minimum necessary shallow cloud depth
 XCDEPTH_D   = 2.5E3_JPRB  ! maximum allowed shallow cloud depth
 XDTPERT     = .2_JPRB     ! add small Temp perturbation at LCL
-XATPERT     = 0._JPRB     ! 0.=original scheme , recommended = 1000. 
-XBTPERT     = 1._JPRB     ! 1.=original scheme , recommended = 0.
 XENTR    = 0.02_JPRB      ! entrainment constant (m/Pa) = 0.2 (m)
 XZLCL    = 0.5E3_JPRB   ! maximum allowed allowed height
                      ! difference between the DPL and the surface
@@ -84,9 +81,6 @@ XSTABT   = 0.75_JPRB      ! factor to assure stability in  fractional time
                      ! integration, routine CONVECT_CLOSURE
 XSTABC   = 0.95_JPRB      ! factor to assure stability in CAPE adjustment,
                      !  routine CONVECT_CLOSURE
-XAW      = 0._JPRB   ! 0.= Original scheme , 1 = recommended 
-XBW      = 1._JPRB   ! 1.= Original scheme , 0 = recommended
-
 
 
 !*       2.    Modify default values.
@@ -106,9 +100,8 @@ WRITE(UNIT=KULOUT,FMT='('' LDEEP= '',L5 &
  & ,'' LSETTADJ= '',L5 &
  & ,'' LREFRESH_ALL= '',L5 &
  & ,'' LDOWN= '',L5 &
- & ,'' LSMOOTH= '',L5 &
  & )')&
- & LDEEP,LSHALLOW,LDIAGCONV,LSETTADJ,LREFRESH_ALL,LDOWN,LSMOOTH
+ & LDEEP,LSHALLOW,LDIAGCONV,LSETTADJ,LREFRESH_ALL,LDOWN  
 
 WRITE(UNIT=KULOUT,FMT='('' NSETENS= '',I2 &
  & ,'' NIICE= '',I2 &
@@ -119,17 +112,14 @@ IF (LCVPPKF) THEN
    WRITE(UNIT=KULOUT,FMT='('' OTADJD= '',E14.7 &
      & ,'' OTADJS= '',E14.7, '' XA25= '',E14.7,'' XCRAD= '',E14.7 &
      & ,'' XCDEPTH= '',E14.7, '' XCDEPTH_D= '',E14.7,'' XDTPERT= '',E14.7 &
-     & ,'' XATPERT= '',E14.7, '' XBTPERT= '',E14.7 &
      & ,'' XENTR= '',E14.7, '' XZLCL= '',E14.7,'' XZPBL= '',E14.7 &
      & ,'' XWTRIG= '',E14.7 &
      & ,'' XNHGAM= '',E14.7, '' XTFRZ1= '',E14.7,'' XTFRZ2= '',E14.7 &
      & ,'' XSTABT= '',E14.7, '' XSTABC= '',E14.7 &
-     & ,'' XAW= '',E14.7, '' XBW= '',E14.7 &
      & )')&
      & OTADJD,OTADJS  ,&
-     & XA25, XCRAD, XCDEPTH, XCDEPTH_D, XDTPERT, XATPERT, XBTPERT,XENTR, &
-     & XZLCL, XZPBL, XWTRIG, XNHGAM, XTFRZ1, XTFRZ2, XSTABT, XSTABC, &
-     & XAW, XBW
+     & XA25, XCRAD, XCDEPTH, XCDEPTH_D, XDTPERT, XENTR, &
+     & XZLCL, XZPBL, XWTRIG, XNHGAM, XTFRZ1, XTFRZ2, XSTABT, XSTABC
 ENDIF
 IF (LHOOK) CALL DR_HOOK('SUCVMNH',1,ZHOOK_HANDLE)
 

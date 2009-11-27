@@ -61,10 +61,10 @@ Interface
   Real(Kind=jprb) , INTENT(out)   :: pradtot(nchannels)!total radiance mw/m2/sr/cm-1
   Real(Kind=jprb) , INTENT(out)   :: pradcld(nchannels) ! 100% cloudy radiance at given
                                                 !   cloud top in mw/m2/sr/cm-1
-  Real(Kind=jprb) , INTENT(out)   :: pradcldlev(nlevels,nchannels) 
+  Real(Kind=jprb) , INTENT(out)   :: pradcldlev(nchannels,nlevels) 
     ! 100% cloudy radiance for each level
 
-  Real(Kind=jprb) , INTENT(out)    :: tau(nlevels,nchannels)  ! transmittance from each 
+  Real(Kind=jprb) , INTENT(out)    :: tau(nchannels,nlevels)  ! transmittance from each 
                                                 !   standard pressure level
   Real(Kind=jprb) , INTENT(out)    :: tausfc(nchannels)      ! transmittance from surface
   Real(Kind=jprb) , INTENT(in)     :: pobs(nchannels) !   Observed TB

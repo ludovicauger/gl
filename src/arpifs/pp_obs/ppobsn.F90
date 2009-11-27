@@ -61,14 +61,11 @@ USE YOMANCS  , ONLY : RMDI
 USE QACLIM   , ONLY : LCLIM
 USE YOMDB
 USE GOMS_MIX     , ONLY : YGOMS    ,YGOMCAN
-
-!-----------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT
+INTEGER(KIND=JPIM)               :: KDCOUNT ! Argument NOT used
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPAR 
 INTEGER(KIND=JPIM)               :: KSET ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KOBSTYPE ! Argument NOT used
@@ -82,10 +79,8 @@ REAL(KIND=JPRB)                  :: PVF5(KDLEN,0:NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF5(KDLEN,0:NFLEVG) 
 REAL(KIND=JPRB)                  :: PQF5(KDLEN,0:NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSF5(KDLEN) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDPP
+INTEGER(KIND=JPIM)               :: KDPP ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXPP(KDLEN,KDCOUNT,KDPP) 
-
-!-----------------------------------------------------------------------
 !     ZSNS    : HAUTEUR DE NEIGE.
 !     ZRRRR   : PRECIPITATIONS LIQUIDES
 !     ZRRSN   : PRECIPITATIONS NEIGEUSES
@@ -100,17 +95,13 @@ INTEGER(KIND=JPIM) :: ILEN, IPOSM, IST, JROF, IMXCNT
 
 REAL(KIND=JPRB) :: ZDTDP, ZDTDZ, ZTCLIMA, ZTOBS, ZPXPP1, ZPXPP2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!-----------------------------------------------------------------------
 #include "openmp_obs.h"
-!-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PPOBSN',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
 
 !**---------------------------------------------------------------------
 !**  1.  REMPLISSAGE DES TABLEAUX LOCAUX
 !**      -------------------------------
 
+IF (LHOOK) CALL DR_HOOK('PPOBSN',0,ZHOOK_HANDLE)
 IST = 1
 ILEN=KLEN
 IMXCNT = MAXVAL(KCOUNT(1:ILEN))

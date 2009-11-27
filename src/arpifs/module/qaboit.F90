@@ -2,6 +2,10 @@ MODULE QABOIT
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
+USE PARDIMO
+
+USE QAPABO
+
 IMPLICIT NONE
 
 SAVE
@@ -17,7 +21,10 @@ SAVE
 !              de chaque boite, par type d'observation
 !     MNBOBO : tableau des nombres d'observations  dans chaque boite,
 !              par type d'observation
+!     MBOX   : numero de la boite traitee (multitache CQ)
+!     MBOX   : move to MBOXK
 !***-----------------------------------------------------------------
+INTEGER(KIND=JPIM) :: MBOXK
 INTEGER(KIND=JPIM),ALLOCATABLE :: MPROBO(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE :: MNBOBO(:,:)
 
