@@ -1,27 +1,39 @@
 SUBROUTINE CONVDDR(KFLAG,PDDRS,KDDR1,PDDR1,CDDR1,KDDR2,PDDR2,CDDR2)
 
+! ----------------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMDDR , ONLY : NLENCD1  ,NLEND1I  ,NLEND1R  ,NLEND1C  ,&
  & NLENCD2  ,NLEND2I  ,NLEND2R  ,NLEND2C  
 
+! ----------------------------------------------------------------------------
+
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLAG 
-REAL(KIND=JPRB)                  :: PDDRS(NLENCD1+NLENCD2) ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM)               :: KDDR1(NLEND1I) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDDR1(NLEND1R) 
-CHARACTER(LEN=NLEND1C)               :: CDDR1 ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM)               :: KDDR2(NLEND2I) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDDR2(NLEND2R) 
-CHARACTER(LEN=NLEND2C)               :: CDDR2 ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)        :: KFLAG 
+REAL(KIND=JPRB),INTENT(INOUT)        :: PDDRS(NLENCD1+NLENCD2)
+INTEGER(KIND=JPIM),INTENT(INOUT)     :: KDDR1(NLEND1I)
+REAL(KIND=JPRB)   ,INTENT(INOUT)     :: PDDR1(NLEND1R) 
+CHARACTER(LEN=NLEND1C),INTENT(INOUT) :: CDDR1
+INTEGER(KIND=JPIM),INTENT(INOUT)     :: KDDR2(NLEND2I)
+REAL(KIND=JPRB)   ,INTENT(INOUT)     :: PDDR2(NLEND2R) 
+CHARACTER(LEN=NLEND2C),INTENT(INOUT) :: CDDR2
+
+! ----------------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! ----------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CONVDDR',0,ZHOOK_HANDLE)
+! ----------------------------------------------------------------------------
+
 IF(KFLAG == -1) THEN
   CALL ITOR(KDDR1,PDDRS(1)        ,NLEND1I)
   CALL ITOR(KDDR2,PDDRS(1+NLENCD1),NLEND2I)

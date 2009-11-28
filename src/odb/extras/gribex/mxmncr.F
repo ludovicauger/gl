@@ -32,8 +32,8 @@ C
 C     EXTERNALS
 C     ---------
 C
-C          *ISMAX* - *CAL* FUNCTION TO FIND MAX ARRAY ELEMENT
-C          *ISMIN* - *CAL* FUNCTION TO FIND MIN ARRAY ELEMENT
+C          *IFC_SMAX* - *CAL* FUNCTION TO FIND MAX ARRAY ELEMENT
+C          *IFC_SMIN* - *CAL* FUNCTION TO FIND MIN ARRAY ELEMENT
 C
 C     ------------------------------------------------------------------
 C----<
@@ -56,8 +56,8 @@ C*            1.1       SEARCH THROUGH 4096 ELEMENTS AT A TIME
       I2=KLEN-I1*4096
 C
       DO 115 J=1,I1
-      IX=ISMAX(4096,PARR(ID),1)+ID-1
-      IN=ISMIN(4096,PARR(ID),1)+ID-1
+      IX=IFC_SMAX(4096,PARR(ID),1)+ID-1
+      IN=IFC_SMIN(4096,PARR(ID),1)+ID-1
       ZMAX=AMAX1(ZMAX,PARR(IX))
       ZMIN=AMIN1(ZMIN,PARR(IN))
       ID=ID+4096
@@ -67,8 +67,8 @@ C
 C*            1.2       REMAINING ELEMENTS
   120 CONTINUE
       IF (I2.GT.0) THEN
-           IX=ISMAX(I2,PARR(ID),1)+ID-1
-           IN=ISMIN(I2,PARR(ID),1)+ID-1
+           IX=IFC_SMAX(I2,PARR(ID),1)+ID-1
+           IN=IFC_SMIN(I2,PARR(ID),1)+ID-1
            ZMAX=AMAX1(ZMAX,PARR(IX))
            ZMIN=AMIN1(ZMIN,PARR(IN))
       ENDIF

@@ -4,9 +4,7 @@ SUBROUTINE ACOZONE ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,&
  ! - INPUT  2D .
  & PAPRS,PAPRSF,PDELP,PKOZO,POZONE,PT,PMU0,&
  ! - OUTPUT 2D .
- & PFCHOZ,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PFCHOZ)
 
 !**** *ACOZONE* FLUX PHOTOCHIMIQUE D'OZONE
 
@@ -125,7 +123,7 @@ SUBROUTINE ACOZONE ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,&
 !                 P.Simon  - Colonne et rmm d'ozone MOBIDIC coherents
 !                          - Introduction chimie heterogene
 !                 M. Deque - Bugfix angle zenithal
-
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -135,6 +133,8 @@ USE YOMCST   , ONLY : RG
 USE YOMPHY2  , ONLY : TSPHY
 
 USE YOMTOPH  , ONLY : RCLX, TPSCLIM
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -152,7 +152,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: POZONE(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCHOZ(KLON,0:KLEV) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) ::ZCOLOZ(KLON,KLEV)
 REAL(KIND=JPRB) :: ZCOLO3(KLON,KLEV),ZANEX(KLON,KLEV)&
  & ,ZDELPI(KLON,KLEV),ZDELPS(KLON,KLEV)  
@@ -163,12 +165,9 @@ REAL(KIND=JPRB) :: ZALPHA, ZCOEF, ZEPS, ZGDT, ZGDTI,&
  & ZINCO3, ZINCOZ, ZPCLD, ZRAPP, ZUNMAL, ZVALOZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACOZONE',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACOZONE') CALL ABOR1('ACOZONE: BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !*
 !     ------------------------------------------------------------------
@@ -328,5 +327,6 @@ DO JLEV=KTDIA,KLEV
   ENDDO
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACOZONE',1,ZHOOK_HANDLE)
 END SUBROUTINE ACOZONE

@@ -9,6 +9,7 @@ SAVE
 !     ------------------------------------------------------------------
 !*    Description of Legendre polynomials
 
+! 1/ Gaussian grid and geometry:
 ! RW          : weights of the gaussian quadrature
 ! RMU         : mu              sin(theta)
 ! R1MU2       : 1.-MU*MU        cos(theta)**2
@@ -19,12 +20,13 @@ SAVE
 ! RACTHE      : 1./SQRT(R1MU2) 1/(a*cos(theta))
 ! RLATIG      : arcsin(mu)      theta  GLOBAL VIEW
 ! RLATI       : arcsin(mu)      theta
-! RIPI0       : bi-cubic interpolation coefficients
-! RIPI1       : bi-cubic interpolation coefficients
-! RIPI2       : bi-cubic interpolation coefficients
-! RSLD1       : auxiliary quantity for SLHD interpolation weights
-! RSLD2       : auxiliary quantity for SLHD interpolation weights
-! RSLD3       : auxiliary quantity for SLHD interpolation weights
+! 2/ Help arrays for interpolators
+! RIPI0,RIPI1,RIPI2: bi-cubic interpolation coefficients
+!               (obsolescent, to be progressively replaced by RIPI)
+! RIPI        : bi-cubic interpolation coefficients: RIPI(.,j)=RIPI[j-1](.)
+! RSLD1,RSLD2,RSLD3: auxiliary quantity for SLHD interpolation weights
+!               (obsolescent, to be progressively replaced by RSLD)
+! RSLD        : auxiliary quantity for SLHD interpolation weights: RSLD(.,j)=RSLD[j](.)
 ! RSLDW       : weights for SLHD Laplacian smoother in latitude
 
 REAL(KIND=JPRB),ALLOCATABLE:: RW(:)
@@ -40,9 +42,11 @@ REAL(KIND=JPRB),ALLOCATABLE:: RLATI(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RIPI0(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RIPI1(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RIPI2(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RIPI(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RSLD1(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RSLD2(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RSLD3(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RSLD(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RSLDW(:,:,:)
 
 END MODULE YOMLEG

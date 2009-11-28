@@ -1,0 +1,81 @@
+!   #########################
+    MODULE MODI_DEFAULT_PREP_SEAFLUX
+!   #########################
+!
+INTERFACE
+!
+SUBROUTINE DEFAULT_PREP_SEAFLUX
+!
+!*      0.1    declarations of arguments
+!
+!
+END SUBROUTINE DEFAULT_PREP_SEAFLUX
+!
+!
+END INTERFACE
+!
+!
+END MODULE MODI_DEFAULT_PREP_SEAFLUX
+
+!     ###########################
+      SUBROUTINE DEFAULT_PREP_SEAFLUX
+!     ###########################
+!
+!!****  *DEFAULT_PREP_SEAFLUX* - routine to set default values for the configuration for SEAFLUX field preparation
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	S. Malardel   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    10/2003 
+!!      01/2008     C. Lebeaupin Brossier ! initialization of oceanic var. 
+!!                                        ! from MERCATOR analyses types
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_PREP_SEAFLUX,   ONLY : CFILE_SEAFLX, CTYPE, XSST_UNIF
+
+
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+!-------------------------------------------------------------------------------
+!
+CFILE_SEAFLX = '                          '
+CTYPE        = 'GRIB  '
+!
+XSST_UNIF = XUNDEF
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE DEFAULT_PREP_SEAFLUX

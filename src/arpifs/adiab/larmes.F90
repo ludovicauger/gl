@@ -1,7 +1,7 @@
 SUBROUTINE LARMES(KST,KPROF,KSTABUF,LDSETTLS,PB1,PB2,&
  & PLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,PNORDL,PNORDM,&
  & KVSEPC,KVSEPL,&
- & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,PR,PS,PUF,PVF,PWF,&
+ & PLON,PLAT,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,PQX,PQY,PUF,PVF,PWF,&
  & KL0,KLH0,PDLO,PCLO,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS)  
 
 !**** *LARMES - semi-LAgrangian scheme:
@@ -11,7 +11,7 @@ SUBROUTINE LARMES(KST,KPROF,KSTABUF,LDSETTLS,PB1,PB2,&
 !     Purpose.
 !     --------
 
-!      The computation of the location of the medium point "M" of
+!      The computation of the location of the interpolation point of
 !     the lagrangian trajectory is performed by an iterative
 !     method described by Robert and adapted to the sphere by M. Rochas.
 !     Trajectories are great circles.
@@ -65,13 +65,13 @@ SUBROUTINE LARMES(KST,KPROF,KSTABUF,LDSETTLS,PB1,PB2,&
 !          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
-!          PR      - first element of the wind displacement matrix.
-!          PS      - second element of the wind displacement matrix.
-!          PUF     - U-comp of "(a/rs)*wind" at the medium point necessary to
-!                    find the positions of the medium and origin points,
+!          PQX     - first element of the wind displacement matrix (p,q).
+!          PQY     - second element of the wind displacement matrix.
+!          PUF     - U-comp of "(a/rs)*wind" necessary to
+!                    find the position of the origin point,
 !                    in a local repere linked to computational sphere.
-!          PVF     - V-comp of "(a/rs)*wind" at the medium point necessary to
-!                    find the positions of the medium and origin points,
+!          PVF     - V-comp of "(a/rs)*wind" necessary to
+!                    find the position of the origin point,
 !                    in a local repere linked to computational sphere.
 !          PWF     - interpolated etadot used to find the vertical displacement.
 !          KL0     - index of the four western points
@@ -211,6 +211,7 @@ SUBROUTINE LARMES(KST,KPROF,KSTABUF,LDSETTLS,PB1,PB2,&
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !        30-Jun-2008 J. Masek    Dataflow for new SLHD interpolators.
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -262,8 +263,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQX(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQY(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWF(NPROMA,NFLEVG) 
@@ -482,7 +483,7 @@ IF(LSVTSM) THEN
    & ZCOSCO,ZSINCO,ZSINLA,ZCOPHI,ZPLEV,&
    & ZUN_KAPPA,PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WRA),&
    & KVSEPC,KVSEPL,&
-   & PLON,PLAT,PR,PS,&
+   & PLON,PLAT,PQX,PQY,&
    & PUF,PVF,ZWF,ZWFASM,&
    & IL0A,KLH0,PDLO,PCLO,ZUN_CLOSLD,PDLAT,PCLA,ZUN_CLASLD,&
    & KLEV,PDVER,PVINTW,ZUN_VINTWSLD,PVINTWS,&
@@ -565,12 +566,12 @@ DO JITER=1,NITMP
         !   related to F.
 
         IF(LLO) THEN
-          ZPU= 0.5_JPRB*(PR(JROF,JLEV)*PUF(JROF,JLEV)&
-           & +PS(JROF,JLEV)*PVF(JROF,JLEV)&
+          ZPU= 0.5_JPRB*(PQX(JROF,JLEV)*PUF(JROF,JLEV)&
+           & +PQY(JROF,JLEV)*PVF(JROF,JLEV)&
            & +PB2(JROF,MSLB2URL+JLEV-1)*PNORDM(JROF)&
            & -PB2(JROF,MSLB2VRL+JLEV-1)*PNORDL(JROF))  
-          ZPV=0.5_JPRB*(-PS(JROF,JLEV)*PUF(JROF,JLEV)&
-           & +PR(JROF,JLEV)*PVF(JROF,JLEV)&
+          ZPV=0.5_JPRB*(-PQY(JROF,JLEV)*PUF(JROF,JLEV)&
+           & +PQX(JROF,JLEV)*PVF(JROF,JLEV)&
            & +PB2(JROF,MSLB2URL+JLEV-1)*PNORDL(JROF)&
            & +PB2(JROF,MSLB2VRL+JLEV-1)*PNORDM(JROF))  
           IF(VBH(JLEV) > 1.E-5_JPRB .OR. (NCONF /= 1 .AND. NCONF /= 302) &
@@ -580,8 +581,8 @@ DO JITER=1,NITMP
             ZWF(JROF,JLEV)=0.5_JPRB*(ZWFSM(JROF,JLEV)+ZWFASM(JROF,JLEV))
           ENDIF
         ELSE
-          ZPU= PR(JROF,JLEV)*PUF(JROF,JLEV)+PS(JROF,JLEV)*PVF(JROF,JLEV)
-          ZPV=-PS(JROF,JLEV)*PUF(JROF,JLEV)+PR(JROF,JLEV)*PVF(JROF,JLEV)
+          ZPU= PQX(JROF,JLEV)*PUF(JROF,JLEV)+PQY(JROF,JLEV)*PVF(JROF,JLEV)
+          ZPV=-PQY(JROF,JLEV)*PUF(JROF,JLEV)+PQX(JROF,JLEV)*PVF(JROF,JLEV)
         ENDIF
         ZNOR2             =(ZPU*ZPU+ZPV*ZPV)
         IF(JITER == NITMP) THEN
@@ -665,7 +666,7 @@ DO JITER=1,NITMP
      & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
      & ZUN_KAPPA,PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),&
      & KVSEPC,KVSEPL,&
-     & PLON,PLAT,PR,PS,&
+     & PLON,PLAT,PQX,PQY,&
      & PUF,PVF,ZWF,ZWFSM,&
      & KL0,KLH0,PDLO,PCLO,ZUN_CLOSLD,PDLAT,PCLA,ZUN_CLASLD,&
      & KLEV,PDVER,PVINTW,ZUN_VINTWSLD,PVINTWS,&

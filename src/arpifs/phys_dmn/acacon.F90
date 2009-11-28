@@ -8,9 +8,7 @@ SUBROUTINE ACACON ( KIDIA,KFDIA,KLON,&
  ! - INPUT/OUTPUT 1D .
  & PQIST,PQLST,PQNST,PQRST,PTST,&
  ! - OUTPUT 1D .
- & PACONI,PACONL,PACORL,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PACONI,PACONL,PACORL)
 
 !**** *ACACON* - CALCULS D'AUTO-CONVERSION.
 
@@ -105,19 +103,20 @@ SUBROUTINE ACACON ( KIDIA,KFDIA,KLON,&
 !     --------------
 !        07-03, Option of the ARPEGE scheme - J.-F. Geleyn & J.-M. Piriou
 !        07-12, Full auto-conversion simplification - R. Brozkova
-
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : NPHYREP
 USE YOMCST   , ONLY : RPI      ,RTT
 USE YOMPHY0  , ONLY : RAUTEFR  ,RAUTEFS  ,RQLCR    ,RQICRMAX ,RQICRMIN ,&
  &                    RWBF1    ,RWBF2    ,RAUTSBET ,RQICRT1  ,RQICRT2  ,&
  &                    RQICRSN
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMPHY2  , ONLY : TSPHY
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -139,7 +138,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTST(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PACONI(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PACONL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PACORL(KLON) 
-CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLON
 
@@ -150,12 +150,9 @@ REAL(KIND=JPRB) :: ZEPS1, ZHSEFN, ZHSEFL, ZWBFEF, ZALF, ZQLCR, ZQICR, ZPOISS, &
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACACON',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACACON') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 LLA0MPS=.TRUE.
 LLARPSC=.FALSE.
@@ -246,8 +243,7 @@ IF (LLARPSC) THEN
 
 ENDIF
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACACON',1,ZHOOK_HANDLE)
 END SUBROUTINE ACACON
-
-
 

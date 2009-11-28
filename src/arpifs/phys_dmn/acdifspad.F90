@@ -14,9 +14,7 @@ SUBROUTINE ACDIFSPAD (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & PDIFTQ5,PDIFTS5,PSTRTU5,PSTRTV5,&
  & PDIFTQ,PDIFTS,PSTRTU,PSTRTV,&
  ! - OUTPUT 1D .
- & PFCLL,PFCLN,PFCS,PFEVL,PFEVN,PLHS,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PFCLL,PFCLN,PFCS,PFEVL,PFEVN,PLHS)
 
 !**** *ACDIFSPAD * - ADJOINT COMPUTATION OF VERTICAL TURBULENT
 !                    DIFFUSION - SIMPLIFIED
@@ -171,7 +169,7 @@ SUBROUTINE ACDIFSPAD (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        97-08, introduce CDLOCK - J.M. Piriou.
 !        97-11, double precision changed to single one - M. Janiskova
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -183,6 +181,8 @@ USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RV       ,&
  & RGAMW    ,RBETD    ,RGAMD  
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMPHY2  , ONLY : TSPHY
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -244,7 +244,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFCS(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFEVL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFEVN(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHS(KLON) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZKSRV(KLON,0:KLEV),ZXTRO(KLON,0:KLEV)&
  & ,ZXURO(KLON,0:KLEV),ZFCQNG(KLON,0:KLEV)&
  & ,ZDSE(KLON,KLEV),ZIPOI(KLON,KLEV),ZPOID(KLON,KLEV)&
@@ -275,12 +277,9 @@ REAL(KIND=JPRB) :: ZCPVMD, ZCPVMS, ZCPVMW, ZDLDQ, ZELIM1, ZELIM2,&
  & ZPUL, ZQCORP, ZZ0, ZZ1  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDIFSPAD',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'DIFSPAD') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !*
 !     ------------------------------------------------------------------
@@ -1327,5 +1326,6 @@ DO JLEV=KTDIA,KLEV
   ENDDO
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDIFSPAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDIFSPAD

@@ -1,2 +1,0 @@
-SUBROUTINE prep_ocean_netcdf
-END SUBROUTINE prep_ocean_netcdf

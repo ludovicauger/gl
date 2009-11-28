@@ -1,0 +1,82 @@
+!     #############################
+      MODULE MODI_OPEN_NAMELIST_ASC
+!     #############################
+INTERFACE
+      SUBROUTINE OPEN_NAMELIST_ASC(HPROGRAM,KLUNAM,HFILE)
+!
+CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
+INTEGER,           INTENT(OUT) :: KLUNAM   ! logical unit of namelist
+CHARACTER(LEN=28), INTENT(IN)  :: HFILE ! ASCII file to open
+!
+END SUBROUTINE OPEN_NAMELIST_ASC
+!
+END INTERFACE
+END MODULE MODI_OPEN_NAMELIST_ASC
+!
+!     #######################################################
+      SUBROUTINE OPEN_NAMELIST_ASC(HPROGRAM,KLUNAM,HFILE)
+!     #######################################################
+!
+!!****  *OPEN_NAMELIST_ASC* - opens namelists files for surface (OFFLINE universe)
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODI_GET_LUOUT
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
+INTEGER,           INTENT(OUT) :: KLUNAM   ! logical unit of namelist
+CHARACTER(LEN=28), INTENT(IN)  :: HFILE ! ASCII file to open
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+CHARACTER(LEN=28) :: YNAM
+!
+!-------------------------------------------------------------------------------
+!
+!* reading of namelist
+!  -------------------
+!
+IF (LEN_TRIM(HFILE)>0) THEN
+  YNAM = HFILE
+ELSE
+  YNAM='OPTIONS.nam'
+END IF
+!
+KLUNAM=11
+OPEN(KLUNAM,FILE=YNAM,ACTION='READ',FORM="FORMATTED",POSITION="REWIND")
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE OPEN_NAMELIST_ASC

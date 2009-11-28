@@ -8,9 +8,7 @@ SUBROUTINE ACCOEFK ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - INPUT  1D .
  & PGZ0, PGZ0H, PBLH, &
  ! - OUTPUT 2D .
- & PKTROV,PKUROV,PKNROV,PNBVNO,PXTROV,PXUROV,PXPTKEROV,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PKTROV,PKUROV,PKNROV,PNBVNO,PXTROV,PXUROV,PXPTKEROV)
 
 !**** *ACCOEFK* - COEFFICIENTS D'ECHANGE VERTICAL TURBULENT.
 
@@ -152,6 +150,7 @@ SUBROUTINE ACCOEFK ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        R. El Khatib 28-Jul-2006 Porting to NEC
 !      2007-05, New formulation for XMULAF>0 - F. Bouyssel / J.F. Geleyn.
 !      2007-05, Bugs correction in ZUSURIC,ZUSURID - F. Bouyssel / J.F. Geleyn.
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -168,6 +167,8 @@ USE YOMPHY0  , ONLY : ALMAV    ,BEDIFV   ,EDB      ,EDC      ,&
  & GRCVPP   ,USURICE  ,USURICL  ,USURID   ,USURIDE  ,&
  & UTILGUST ,RRGAMMA  ,RRSCALE  , GCISMIN , EDK  
 USE YOMPHY2  , ONLY : TSPHY    ,XMUCVPP  ,XMULAF   ,XDAMP
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -205,7 +206,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNBVNO   (KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXTROV   (KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXUROV   (KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXPTKEROV(KLON,0:KLEV) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JLON
 
 LOGICAL :: LLAFGD, LLAFAD
@@ -228,14 +231,13 @@ REAL(KIND=JPRB) :: ZCPVMD, ZDAUX, ZDCP, ZDELBI, ZDELT1, ZDELT2, ZDSEPRIM, &
 REAL(KIND=JPRB) :: ZBETA1(KLON,0:KLEV), ZDSE(KLON,1:KLEV), ZQSAT(KLON,1:KLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
+!-----------------------------------------------------------------------
 
 #include "fcttrm.h"
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCOEFK',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACCOEFK') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !*
 !     ------------------------------------------------------------------
@@ -578,5 +580,6 @@ DO JLEV=KTDIA,KLEV-1
 
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCOEFK',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCOEFK

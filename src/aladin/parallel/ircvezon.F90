@@ -1,7 +1,7 @@
 SUBROUTINE IRCVEZON(PRCV,PFLD,KPARAM,KLEVEL,KRCV)
 
-!**** *ircvgpf * - Routine to receive a distributed grid point field
-!                  EZONE Dimensioning
+!**** *IRCVEZON * - Routine to receive a distributed grid point field
+!                   EZONE Dimensioning
 
 !     Purpose.
 !     --------
@@ -55,19 +55,29 @@ USE YOMFPG   , ONLY : NFPLEV
 USE YOMFPEZO, ONLY : NFPEL, NFPEX, NSTREFP
 USE MPL_MODULE
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-REAL(KIND=JPRB)                  :: PRCV(NFPEL) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRCV(NFPEL)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLD(NFPEX) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPARAM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVEL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KRCV 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) ::  ILEN, ISENDER, ITAG, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('IRCVEZON',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IF( NFPEL > 0.AND. MYPROC <= NSTREFP )THEN
   ITAG=MTAGDISTGP+(KPARAM*NFPLEV+KLEVEL)*NSTREFP+MYPROC
   IF( NSTREFP > 1 )THEN
@@ -85,5 +95,6 @@ IF( NFPEL > 0.AND. MYPROC <= NSTREFP )THEN
   ENDIF
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('IRCVEZON',1,ZHOOK_HANDLE)
 END SUBROUTINE IRCVEZON

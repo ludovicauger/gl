@@ -1,7 +1,7 @@
 SUBROUTINE GPCTYTL(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVBH,&
  & PU,PV,PD,&
  & PDELP,PRDELP,PLNPR,PALPH,PRTGR,PSPL,PSPM,&
- & PEVEL,PVVEL,PSDIV,PDIVDP,PRPREF,&
+ & PEVEL,PVVEL,PSDIV,PSDVBC,PDIVDP,PRPREF,&
  & PU5,PV5,PD5,&
  & PDELP5,PRDELP5,PLNPR5,PALPH5,PRTGR5,PSPL5,PSPM5,&
  & PSDIV5,PRPREF5)  
@@ -36,8 +36,11 @@ SUBROUTINE GPCTYTL(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVBH,&
 !     PSPM(KPROMA)          :  COVARIANT N-S DERIVATIVE
 !     PEVEL(KPROMA,0:KFLEV) :  ETADOT DP/DETA
 !     PVVEL(KPROMA,KFLEV)   :  (W/P)
-!     PSDIV(KPROMA,0:KFLEV) :  SUM OF DIVERGENCE
-!     PDIVDP(KPROMA,KFLEV) : DIVERGENCE (V x DELTA P)
+!     PSDIV                 : vertical integral of divergence
+!                             without the "lrubc" contribution
+!     PSDVBC                : vertical integral of divergence
+!                             with the "lrubc" contribution
+!     PDIVDP(KPROMA,KFLEV)  : DIVERGENCE (V x DELTA P)
 !     PRPREF(KPROMA,KFLEV)  :  INVERSE OF FULL LEVEL PRESSURE
 
 !        Implicit arguments :   None.
@@ -64,6 +67,7 @@ SUBROUTINE GPCTYTL(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVBH,&
 !        J.N Thepaut: 92-04-08 . loop indexes (IO scheme)
 !        A. Untch: 2000-11 . Vertical finite elements
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (June 2009): proper calculation of PSDVBC for LVERTFE=T and F
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -95,6 +99,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVEL(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVVEL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDVBC(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIVDP(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPREF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU5(KPROMA,KFLEV) 
@@ -184,6 +189,14 @@ ELSE
       PSDIV(JROF,JLEV)=PSDIV(JROF,JLEV-1) + PDIVDP(JROF,JLEV)
     ENDDO
   ENDDO
+ENDIF
+
+! Valid for LRUBC=F; case LRUBC=T not coded.
+IF(LVERTFE) THEN
+  ! only bottom value is used in this case.
+  PSDVBC(KSTART:KPROF,KFLEV)=ZPSDIV(KSTART:KPROF,KFLEV+1)
+ELSE
+  PSDVBC(KSTART:KPROF,0:KFLEV)=PSDIV(KSTART:KPROF,0:KFLEV)
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -1,0 +1,294 @@
+!     ########################
+      MODULE MODI_PGD_ISBA
+!     ########################
+INTERFACE
+      SUBROUTINE PGD_ISBA(HPROGRAM,OECOCLIMAP)
+      
+!
+CHARACTER(LEN=6), INTENT(IN)  :: HPROGRAM   ! program calling surf. schemes
+LOGICAL,          INTENT(IN)  :: OECOCLIMAP ! T if parameters are computed with ecoclimap
+!                                           ! F if all parameters must be specified
+!
+END SUBROUTINE PGD_ISBA
+END INTERFACE
+END MODULE MODI_PGD_ISBA
+!
+!
+!     ##############################################################
+      SUBROUTINE PGD_ISBA(HPROGRAM,OECOCLIMAP)
+!     ##############################################################
+!
+!!**** *PGD_ISBA* monitor for averaging and interpolations of ISBA physiographic fields
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!    METHOD
+!!    ------
+!!   
+!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    V. Masson        Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!!
+!!    Original    10/12/97
+!!    P. Le Moigne  12/2004 : add type of photosynthesis and correct computation
+!!                            of ground layers number in diffusion case
+!!    P. Le Moigne  09/2005 : AGS modifs of L. Jarlan
+!!    B. Decharme      2008 :  XWDRAIN
+!!    E. Martin     12/2008 : files of data for runoffb and wdrain
+!!
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_PGD_GRID,       ONLY : NL
+USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, JPCOVER
+USE MODD_ISBA_n,         ONLY : NPATCH, NGROUND_LAYER, CISBA, &
+                                XCOVER, LCOVER, XZS,          &
+                                XZ0EFFJPDIR, CPHOTO,          &
+                                XCLAY, XSAND, XRUNOFFB,       &
+                                XWDRAIN, LECOCLIMAP
+USE MODD_ISBA_GRID_n,    ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE
+!
+USE MODI_GET_LUOUT
+USE MODI_READ_NAM_PGD_ISBA
+USE MODI_PGD_FIELD
+USE MODI_TEST_NAM_VAR_SURF
+!
+USE MODI_GET_AOS_n
+USE MODI_GET_SSO_n
+USE MODI_GET_SURF_SIZE_n
+USE MODI_PACK_PGD_ISBA
+USE MODI_PACK_PGD
+USE MODI_WRITE_COVER_TEX_ISBA
+USE MODI_WRITE_COVER_TEX_ISBA_PAR
+!
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of arguments
+!            ------------------------
+!
+CHARACTER(LEN=6), INTENT(IN)  :: HPROGRAM   ! program calling surf. schemes
+LOGICAL,          INTENT(IN)  :: OECOCLIMAP ! T if parameters are computed with ecoclimap
+!                                           ! F if all parameters must be specified
+!
+!
+!*    0.2    Declaration of local variables
+!            ------------------------------
+!
+INTEGER                           :: ILUOUT    ! output listing logical unit
+INTEGER                           :: JLAYER    ! loop counter
+INTEGER                           :: ILU       ! number of points
+REAL, DIMENSION(NL,JPCOVER)       :: ZCOVER    ! cover  on all surface points
+LOGICAL, DIMENSION(JPCOVER)       :: GCOVER    ! list of existing cover
+REAL, DIMENSION(NL)               :: ZZS       ! zs     on all surface points
+REAL, DIMENSION(NL)               :: ZAOSIP    ! A/S i+ on all surface points
+REAL, DIMENSION(NL)               :: ZAOSIM    ! A/S i- on all surface points
+REAL, DIMENSION(NL)               :: ZAOSJP    ! A/S j+ on all surface points
+REAL, DIMENSION(NL)               :: ZAOSJM    ! A/S j- on all surface points
+REAL, DIMENSION(NL)               :: ZHO2IP    ! h/2 i+ on all surface points
+REAL, DIMENSION(NL)               :: ZHO2IM    ! h/2 i- on all surface points
+REAL, DIMENSION(NL)               :: ZHO2JP    ! h/2 j+ on all surface points
+REAL, DIMENSION(NL)               :: ZHO2JM    ! h/2 j- on all surface points
+REAL, DIMENSION(NL)               :: ZSSO_SLOPE! subgrid slope on all surface points
+!
+!*    0.3    Declaration of namelists
+!            ------------------------
+!
+!
+INTEGER                  :: IPATCH           ! number of patches
+INTEGER                  :: IGROUND_LAYER    ! number of soil layers
+CHARACTER(LEN=3)         :: YISBA            ! ISBA option
+CHARACTER(LEN=3)         :: YPHOTO           ! photosynthesis option
+CHARACTER(LEN=28)        :: YSAND            ! file name for sand fraction
+CHARACTER(LEN=28)        :: YCLAY            ! file name for clay fraction
+CHARACTER(LEN=28)        :: YRUNOFFB         ! file name for runoffb parameter
+CHARACTER(LEN=28)        :: YWDRAIN          ! file name for wdrain parameter
+CHARACTER(LEN=6)         :: YSANDFILETYPE    ! sand data file type
+CHARACTER(LEN=6)         :: YCLAYFILETYPE    ! clay data file type
+CHARACTER(LEN=6)         :: YRUNOFFBFILETYPE ! subgrid runoff data file type
+CHARACTER(LEN=6)         :: YWDRAINFILETYPE  ! subgrid drainage data file type
+REAL                     :: XUNIF_SAND       ! uniform value of sand fraction
+REAL                     :: XUNIF_CLAY       ! uniform value of clay fraction
+REAL                     :: XUNIF_RUNOFFB    ! uniform value of subgrid runoff coefficient
+REAL                     :: XUNIF_WDRAIN     ! uniform subgrid drainage parameter
+!
+!-------------------------------------------------------------------------------
+!
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
+!
+!-------------------------------------------------------------------------------
+!
+!*    2.      Reading of namelist
+!             -------------------
+!
+CALL READ_NAM_PGD_ISBA(HPROGRAM,IPATCH, IGROUND_LAYER, YISBA, YPHOTO, &
+                       YCLAY, YCLAYFILETYPE, XUNIF_CLAY,              &
+                       YSAND, YSANDFILETYPE, XUNIF_SAND,              &
+                       YRUNOFFB, YRUNOFFBFILETYPE, XUNIF_RUNOFFB,     &
+                       YWDRAIN,  YWDRAINFILETYPE , XUNIF_WDRAIN         )
+!
+NPATCH        = IPATCH
+NGROUND_LAYER = IGROUND_LAYER
+CISBA         = YISBA
+CPHOTO        = YPHOTO
+!
+!-------------------------------------------------------------------------------
+!
+!*    3.      Coherence of options
+!             --------------------
+!
+CALL TEST_NAM_VAR_SURF(ILUOUT,'CISBA',CISBA,'2-L','3-L','DIF')
+CALL TEST_NAM_VAR_SURF(ILUOUT,'CPHOTO',CPHOTO,'NON','AGS','LAI','AST','LST','NIT')
+!
+SELECT CASE (CISBA)
+  CASE ('2-L')
+    NGROUND_LAYER = 2
+    WRITE(ILUOUT,*) '*****************************************'
+    WRITE(ILUOUT,*) '* With option CISBA = ',CISBA,'               *'
+    WRITE(ILUOUT,*) '* the number of soil layers is set to 2 *'
+    WRITE(ILUOUT,*) '*****************************************'
+  CASE ('3-L')
+    NGROUND_LAYER = 3
+    WRITE(ILUOUT,*) '*****************************************'
+    WRITE(ILUOUT,*) '* With option CISBA = ',CISBA,'               *'
+    WRITE(ILUOUT,*) '* the number of soil layers is set to 3 *'
+    WRITE(ILUOUT,*) '*****************************************'
+  CASE ('DIF')
+    NGROUND_LAYER = MAX(NGROUND_LAYER,3)
+    WRITE(ILUOUT,*) '*****************************************'
+    WRITE(ILUOUT,*) '* With option CISBA = ',CISBA,'               *'
+    WRITE(ILUOUT,*) '* the number of soil layers is set to ', NGROUND_LAYER
+    WRITE(ILUOUT,*) '*****************************************'
+END SELECT
+!
+IF (NPATCH<1 .OR. NPATCH>NVEGTYPE) THEN
+  WRITE(ILUOUT,*) '*****************************************'
+  WRITE(ILUOUT,*) '* Number of patch must be between 1 and ', NVEGTYPE
+  WRITE(ILUOUT,*) '* You have chosen NPATCH = ', NPATCH
+  WRITE(ILUOUT,*) '*****************************************'
+  CALL ABOR1_SFX('PGD_ISBA: NPATCH MUST BE BETWEEN 1 AND NVEGTYPE')
+END IF
+!
+IF ( CPHOTO/='NON' .AND. NPATCH/=12 ) THEN
+  WRITE(ILUOUT,*) '*****************************************'
+  WRITE(ILUOUT,*) '* With option CPHOTO = ', CPHOTO
+  WRITE(ILUOUT,*) '* Number of patch must be equal to 12 '
+  WRITE(ILUOUT,*) '* But you have chosen NPATCH = ', NPATCH
+  WRITE(ILUOUT,*) '*****************************************'
+  CALL ABOR1_SFX('PGD_ISBA: CPHOTO='//CPHOTO//' REQUIRES NPATCH=12')
+END IF
+!-------------------------------------------------------------------------------
+!
+!*    4.      Number of points and packing of general fields
+!             ----------------------------------------------
+!
+CALL GET_SURF_SIZE_n('NATURE',ILU)
+!
+ALLOCATE(LCOVER     (JPCOVER))
+ALLOCATE(XCOVER     (ILU,JPCOVER))
+ALLOCATE(XZS        (ILU))
+ALLOCATE(XLAT       (ILU))
+ALLOCATE(XLON       (ILU))
+ALLOCATE(XMESH_SIZE (ILU))
+ALLOCATE(XZ0EFFJPDIR(ILU))
+!
+CALL PACK_PGD(HPROGRAM, 'NATURE',                    &
+              CGRID,  XGRID_PAR,                     &
+              LCOVER, XCOVER, XZS,                   &
+              XLAT, XLON, XMESH_SIZE, XZ0EFFJPDIR    )
+!
+!-------------------------------------------------------------------------------
+!
+!*    5.      Packing of ISBA specific fields
+!             -------------------------------
+!
+CALL GET_AOS_n(HPROGRAM,NL,ZAOSIP,ZAOSIM,ZAOSJP,ZAOSJM,ZHO2IP,ZHO2IM,ZHO2JP,ZHO2JM)
+CALL GET_SSO_n(HPROGRAM,NL,ZSSO_SLOPE)
+!
+CALL PACK_PGD_ISBA(HPROGRAM,                                    &
+                   ZAOSIP, ZAOSIM, ZAOSJP, ZAOSJM,              &
+                   ZHO2IP, ZHO2IM, ZHO2JP, ZHO2JM,              &
+                   ZSSO_SLOPE                                   )
+!
+!-------------------------------------------------------------------------------
+!
+!*    6.      Sand fraction
+!             -------------
+!
+ALLOCATE(XSAND(ILU,NGROUND_LAYER))
+!
+CALL PGD_FIELD(HPROGRAM,'sand fraction','NAT',YSAND,YSANDFILETYPE,XUNIF_SAND,XSAND(:,1))
+!
+DO JLAYER=1,NGROUND_LAYER
+  XSAND(:,JLAYER) = XSAND(:,1)
+END DO
+!-------------------------------------------------------------------------------
+!
+!*    7.      Clay fraction
+!             -------------
+!
+ALLOCATE(XCLAY(ILU,NGROUND_LAYER))
+!
+CALL PGD_FIELD(HPROGRAM,'clay fraction','NAT',YCLAY,YCLAYFILETYPE,XUNIF_CLAY,XCLAY(:,1))
+!
+DO JLAYER=1,NGROUND_LAYER
+  XCLAY(:,JLAYER) = XCLAY(:,1)
+END DO
+!-------------------------------------------------------------------------------
+!
+!*    8.      Subgrid runoff 
+!             --------------
+!
+ALLOCATE(XRUNOFFB(ILU))
+CALL PGD_FIELD                                                                              &
+     (HPROGRAM,'subgrid runoff','NAT',YRUNOFFB,YRUNOFFBFILETYPE,XUNIF_RUNOFFB,XRUNOFFB(:))
+!
+!-------------------------------------------------------------------------------
+!
+!*    9.      Drainage coefficient
+!             --------------------
+!
+ALLOCATE(XWDRAIN(ILU))
+CALL PGD_FIELD                                                                              &
+     (HPROGRAM,'subgrid drainage','NAT',YWDRAIN,YWDRAINFILETYPE,XUNIF_WDRAIN,XWDRAIN(:))
+!
+!-------------------------------------------------------------------------------
+!
+!*   10.      ISBA specific fields
+!             --------------------
+!
+LECOCLIMAP = OECOCLIMAP
+IF (.NOT. OECOCLIMAP) CALL PGD_ISBA_PAR(HPROGRAM)
+!
+!-------------------------------------------------------------------------------
+!
+!*   11.     Prints of cover parameters in a tex file
+!            ----------------------------------------
+!
+IF (OECOCLIMAP) THEN
+  CALL WRITE_COVER_TEX_ISBA    (NPATCH,NGROUND_LAYER,CISBA)
+  CALL WRITE_COVER_TEX_ISBA_PAR(NPATCH,NGROUND_LAYER,CISBA,CPHOTO)
+END IF
+
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE PGD_ISBA
+

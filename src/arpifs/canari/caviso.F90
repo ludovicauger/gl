@@ -27,6 +27,8 @@ USE QAKEKI   , ONLY : NDBPAF   ,NDBPACQ  ,NDBPAACQ ,NDBPAAU  ,&
  & NCLNIN   ,NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,&
  & NCUH2M   ,NCUV10   ,NCUSN    ,NCUSST  
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSY 
@@ -35,7 +37,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSB
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPL 
-INTEGER(KIND=JPIM)               :: KST ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST
+
+!-----------------------------------------------------------------------
+
 CHARACTER :: CLINDIC*8,CLOCOT*132,CLEBLAN*132
 CHARACTER :: CLWAG1*3,CLWAG2*4,CLWAG3*19,CLWAG4*8,CLWAG5(3)*9
 CHARACTER :: CLWAG6(3)*10,CLWAG7(2)*7,CLWAG8(2)*10
@@ -48,6 +53,8 @@ INTEGER(KIND=JPIM) :: IBODY, IBOX, ICQ, ID, IDAT, IETM, IFLG, IN, &
 REAL(KIND=JPRB) :: ZLAT, ZLON, ZMULTI, ZONM, ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "qabitu.h"
 INTERFACE
 #include "getdb.h"
@@ -57,8 +64,9 @@ END INTERFACE
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('CAVISO',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
+
 CLEBLAN(  1: 40) = '                                        '
 CLEBLAN( 41: 80) = '                                        '
 CLEBLAN( 81:132) = '                                          '

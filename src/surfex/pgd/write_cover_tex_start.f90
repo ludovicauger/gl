@@ -1,0 +1,109 @@
+!     #################################
+      MODULE MODI_WRITE_COVER_TEX_START
+!     #################################
+INTERFACE
+!
+      SUBROUTINE WRITE_COVER_TEX_START(HPROGRAM)
+!
+CHARACTER(LEN=6),                INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+!
+END SUBROUTINE WRITE_COVER_TEX_START
+!
+END INTERFACE
+!
+END MODULE MODI_WRITE_COVER_TEX_START
+
+!     ##########################
+      SUBROUTINE WRITE_COVER_TEX_START(HPROGRAM)
+!     ##########################
+!
+!!**** *WRITE_COVER_TEX* opens the output tex file containing cover data
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!    METHOD
+!!    ------
+!!
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    V. Masson        Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!!
+!!    Original    08/01/98
+!!
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+!
+USE MODD_WRITE_COVER_TEX,ONLY : NTEX
+USE MODD_WRITE_SURF_ATM, ONLY : LNOWRITE_TEXFILE
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of arguments
+!            ------------------------
+!
+CHARACTER(LEN=6),                INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+!
+!*    0.2    Declaration of local variables
+!            ------------------------------
+!
+!-------------------------------------------------------------------------------
+!
+IF (LNOWRITE_TEXFILE) THEN
+   NTEX=0
+   RETURN
+ENDIF   
+!
+!* opening of the file
+!
+IF (HPROGRAM=='MESONH') THEN
+  CALL MNHOPEN_WRITE_COVER_TEX(NTEX)
+END IF
+!
+IF (HPROGRAM=='LFI   ') THEN
+  CALL OPEN_WRITE_COVER_TEX_LFI(NTEX)
+END IF
+!
+IF (HPROGRAM=='ASCII ' .OR. HPROGRAM=='FA    ') THEN
+  NTEX=13
+  OPEN(NTEX,file='class_cover_data.tex',form='formatted')
+ENDIF
+!
+IF (HPROGRAM=='AROME ') THEN
+   CALL AROOPEN_WRITE_COVER_TEX(NTEX)
+END IF
+!
+IF (NTEX==0) RETURN
+!
+!* writing in the file
+!
+WRITE(NTEX,*) '\\documentstyle[11pt]{report}'
+WRITE(NTEX,*) '\\setlength{\\textwidth}{18.0cm}'
+WRITE(NTEX,*) '\\setlength{\\textheight}{24.cm}'
+WRITE(NTEX,*) '\\hoffset=-3.5cm'
+WRITE(NTEX,*) '\\voffset=-3.cm'
+WRITE(NTEX,*) '%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%'
+WRITE(NTEX,*) '\\begin{document}'
+WRITE(NTEX,*) '{\\footnotesize{'
+!
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE WRITE_COVER_TEX_START

@@ -87,6 +87,8 @@ USE YOMARG   , ONLY : NARGS    ,UGEMU
 !        Modified : 05-11-09 S. Martinez (Introduce ATOURX05 domain)
 !        J-D Gril : 06-01-31 Initialization at 0,0 of ELAT0,ELON0
 !                   for latlon cases
+!    R. El Khatib : 24-Aug-2009 preinitialisations for safety
+!        Modified : 09-11-16 S. Martinez (Introduce EURAT01 domain)
 !     ------------------------------------------------------------------
 #endif
 
@@ -401,6 +403,13 @@ ELSE
       RLATC(J)=35._JPRB
       RDELX(J)=0.5_JPRB
       RDELY(J)=0.5_JPRB
+    ELSEIF (CFPDOM(J) == 'EURAT01') THEN
+      NLAT(J)=521
+      NLON(J)=741
+      RLONC(J)=5._JPRB
+      RLATC(J)=46._JPRB
+      RDELX(J)=0.1_JPRB
+      RDELY(J)=0.1_JPRB
     ELSE
       IF (LELAM) THEN
         NLON(J)=NDLUXG
@@ -452,6 +461,11 @@ ELSE
           ZBETA=0._JPRB
           ISOTRP=0_JPIM
           IGIVO=0_JPIM
+!         The next 4 ones are preinitialisation for safety:
+          ZLON1=0._JPRB
+          ZLAT1=0._JPRB
+          ZLON2=0._JPRB
+          ZLAT2=0._JPRB
 
           WRITE(NULOUT,*) 'Call EGGX_N by SUFPD'
 

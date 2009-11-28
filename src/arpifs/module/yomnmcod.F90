@@ -16,7 +16,6 @@ SAVE
 
 !     NAME        TYPE                   MEANING
 !     ----        ----                   -------
-!     NMXPPCD       I     MAX. NO. OF PRESSURE CODES
 !     NPRESCD( 1)   I     SEA LEVEL PRESSURE
 !     NPRESCD( 2)   I     STATION LEVEL PRESSURE
 !     NPRESCD( 3)   I     850MB GEOPOTENTIAL
@@ -35,7 +34,6 @@ SAVE
 
 !     NAME        TYPE                   MEANING
 !     ----        ----                   -------
-!     NMXLID        I     MAX. NO. OF LEVEL ID. CODES
 !     VERTICAL COORDINATE CODES
 
 !     NAME        TYPE                   MEANING
@@ -146,9 +144,7 @@ SAVE
 !     NREALSC      I       REAL SECTION CODE  
 !     NCHARSC      I       CHARACTER SECTION CODE  
 
-INTEGER(KIND=JPIM) :: NMXPPCD
 INTEGER(KIND=JPIM) :: NPRESCD(JPMXPCD)
-INTEGER(KIND=JPIM) :: NMXLID
 INTEGER(KIND=JPIM) :: NPRESVC
 INTEGER(KIND=JPIM) :: NHEIGVC
 INTEGER(KIND=JPIM) :: NTOVCVC

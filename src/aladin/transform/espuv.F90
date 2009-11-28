@@ -42,21 +42,32 @@ USE YOMDIM   , ONLY : NSPEC2
 USE YOMMP    , ONLY : MYSETV
 USE YOMCT0   , ONLY : NPRTRV
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-REAL(KIND=JPRB)                  :: PSPVOR(1,NSPEC2) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PSPDIV(1,NSPEC2) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PSPMEANU(1) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PSPMEANV(1) ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PUVR(NGPTOT,2,1) ! UNDETERMINED INTENT
+REAL(KIND=JPRB),INTENT(IN)  :: PSPVOR(1,NSPEC2)
+REAL(KIND=JPRB),INTENT(IN)  :: PSPDIV(1,NSPEC2)
+REAL(KIND=JPRB),INTENT(IN)  :: PSPMEANU(1)
+REAL(KIND=JPRB),INTENT(IN)  :: PSPMEANV(1)
+REAL(KIND=JPRB),INTENT(OUT) :: PUVR(NGPTOT,2,1)
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ILF,IGF
 INTEGER(KIND=JPIM) :: IVSETUV(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "einv_trans.h"
 END INTERFACE
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESPUV',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IVSETUV(1)=NPRTRV
 ILF=0
 IF(NPRTRV == MYSETV) THEN
@@ -66,5 +77,7 @@ IGF = 1
 CALL EINV_TRANS(PSPVOR=PSPVOR(1:ILF,:),PSPDIV=PSPDIV(1:ILF,:),&
  & PMEANU=PSPMEANU(1:ILF),PMEANV=PSPMEANV(1:ILF),&
  & KPROMA=NGPTOT,PGP=PUVR,KVSETUV=IVSETUV(1:IGF))  
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESPUV',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPUV

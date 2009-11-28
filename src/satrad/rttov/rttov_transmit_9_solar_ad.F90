@@ -461,15 +461,18 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_9_SOLAR_AD',0_jpim,ZHOOK_HANDLE)
   End Do
 
   ! ad of level to space optical depths
-  opdp_path_ad % sun_layer(:,:) = opdp_path_ad % sun_layer(:,:) + od_layer_ad(:,:)
+  Do j = 1, nchannels
+    opdp_path_ad % sun_layer(:,j) = opdp_path_ad % sun_layer(:,j) + od_layer_ad(:,j)
+  End Do
 
   ! ad of single layer optical depths
-  Do lev = nlevels,2,-1
-     opdp_path_ad % sun_layer(lev-1,:) = opdp_path_ad % sun_layer(lev-1,:) + od_singlelayer_ad(lev,:)
-     opdp_path_ad % sun_layer(lev,:)   = opdp_path_ad % sun_layer(lev,:)   - od_singlelayer_ad(lev,:)
+  Do j = 1, nchannels
+    Do lev = nlevels,2,-1
+      opdp_path_ad % sun_layer(lev-1,j) = opdp_path_ad % sun_layer(lev-1,j) + od_singlelayer_ad(lev,j)
+      opdp_path_ad % sun_layer(lev,j)   = opdp_path_ad % sun_layer(lev,j)   - od_singlelayer_ad(lev,j)
+    End Do
+    opdp_path_ad % sun_layer(1,j) = opdp_path_ad % sun_layer(1,j) - od_singlelayer_ad(1,j)
   End Do
-  opdp_path_ad % sun_layer(1,:) = opdp_path_ad % sun_layer(1,:) - od_singlelayer_ad(1,:)
-
 
 IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_9_SOLAR_AD',1_jpim,ZHOOK_HANDLE)
 

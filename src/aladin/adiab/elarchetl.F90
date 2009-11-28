@@ -2,9 +2,9 @@
 !OCL NOEVAL
 SUBROUTINE ELARCHETL(KPROMA,KSTART,KPROF ,KFLEV ,&
  & PGEMU ,PGSQM2,PGECLO,PGESLO,&
- & PIX   ,PJY   ,PO    ,PQ    ,&
+ & PIX   ,PJY   ,PQX   ,PQY   ,&
  & POMVRL,POMVRM,&
- & PIX5  ,PJY5  ,PO5   ,PQ5   ,&
+ & PIX5  ,PJY5  ,PQX5  ,PQY5  ,&
  & POMVRL5,POMVRM5 )  
 
 !**** *ELARCHETL - semi-Lagrangian scheme (tangent-linear version):
@@ -69,17 +69,17 @@ SUBROUTINE ELARCHETL(KPROMA,KSTART,KPROF ,KFLEV ,&
 ! --------------------------------------------------------------------
 
 !     OUTPUT:
-!       PO          - first element of the wind displacement matrix
-!       PQ          - second element of the wind displacement matrix
+!       PQX         - first element of the wind displacement matrix (p,q)
+!       PQY         - second element of the wind displacement matrix (p,q)
 ! --------------------- trajectory variables -------------------------
-!       PO5         - first element of the wind displacement matrix
-!       PQ5         - second element of the wind displacement matrix
+!       PQX5        - first element of the wind displacement matrix
+!       PQY5        - second element of the wind displacement matrix
 ! --------------------------------------------------------------------
 
 !             W A R N I N G:
 !             ==============
 
-!       The output wind rotation matrix (PO,PQ) contains in fact product
+!       The output wind rotation matrix (PQX,PQY) contains in fact product
 !       of two matrices: A * B, A being the "true" (p,q) rotation
 !       matrix as described in the documentation, B being the
 !       rotation matrix which provides (ug, vg) wind vector (g denotes
@@ -115,6 +115,7 @@ SUBROUTINE ELARCHETL(KPROMA,KSTART,KPROF ,KFLEV ,&
 !     --------------
 !       Original : 17-MAY 2006.
 !       F. Vana  24-Apr-2009: LMRT code + bugfix
+!       K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 ! ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -145,10 +146,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PIX(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PJY(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIX5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PJY5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX5(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: POMVRL5(KPROMA,KFLEV) 
@@ -249,7 +250,7 @@ IF (LMAP) THEN
 
       CALL ELARCHE5(KPROMA,KSTART,KPROF,KFLEV,JLEV, &
        & LLCOMPUTE_OMVAK_O,PGEMU,PGSQM2,PGECLO,PGESLO,&
-       & PIX5,PJY5,PO5,PQ5,&
+       & PIX5,PJY5,PQX5,PQY5,&
        & ZXX5, ZYY5, ZRR25, ZRR5, ZAA5, ZSINLAT5, ZCOSLAT5, &
        & ZSINLATS5, ZCOSLATS5, ZSINLATP5, ZCOSLATP5, &
        & ZSINLON5, ZCOSLON5, ZSINLONS5, ZCOSLONS5, ZSINLONP5, ZCOSLONP5, &
@@ -315,9 +316,9 @@ IF (LMAP) THEN
          &        (PGEMU(JROF)+ZSINLAT5(JROF))*ZSIDLAM &
          &       - ZQQ5(JROF)*ZCOPHI) /(1.0_JPRB+ZCOPHI5(JROF))
 
-        PO(JROF,JLEV) = ZPP*ZNORDY5(JROF) + ZPP5(JROF)*ZNORDY &
+        PQX(JROF,JLEV) = ZPP*ZNORDY5(JROF) + ZPP5(JROF)*ZNORDY &
          &            + ZQQ*ZNORDX5(JROF) + ZQQ5(JROF)*ZNORDX
-        PQ(JROF,JLEV) =-ZPP*ZNORDX5(JROF) - ZPP5(JROF)*ZNORDX &
+        PQY(JROF,JLEV) =-ZPP*ZNORDX5(JROF) - ZPP5(JROF)*ZNORDX &
          &            + ZQQ*ZNORDY5(JROF) + ZQQ5(JROF)*ZNORDY
 
         ! * calculation of the 2 omega x R vector
@@ -349,7 +350,7 @@ IF (LMAP) THEN
 
       CALL ELARCHE5(KPROMA,KSTART,KPROF,KFLEV,JLEV, &
        & LLCOMPUTE_OMVAK_O,PGEMU,PGSQM2,PGECLO,PGESLO,&
-       & PIX5,PJY5,PO5,PQ5,&
+       & PIX5,PJY5,PQX5,PQY5,&
        & ZXX5, ZYY5, ZRR25, ZRR5, ZAA5, ZSINLAT5, ZCOSLAT5, &
        & ZSINLATS5, ZCOSLATS5, ZSINLATP5, ZCOSLATP5, &
        & ZSINLON5, ZCOSLON5, ZSINLONS5, ZCOSLONS5, ZSINLONP5, ZCOSLONP5, &
@@ -471,9 +472,9 @@ IF (LMAP) THEN
          &        (PGEMU(JROF)+ZSINLAT5(JROF))*ZSIDLAM &
          &       - ZQQ5(JROF)*ZCOPHI) /(1.0_JPRB+ZCOPHI5(JROF))
 
-        PO(JROF,JLEV) = ZPP*ZNORDY5(JROF) + ZPP5(JROF)*ZNORDY &
+        PQX(JROF,JLEV) = ZPP*ZNORDY5(JROF) + ZPP5(JROF)*ZNORDY &
          &            + ZQQ*ZNORDX5(JROF) + ZQQ5(JROF)*ZNORDX
-        PQ(JROF,JLEV) =-ZPP*ZNORDX5(JROF) - ZPP5(JROF)*ZNORDX &
+        PQY(JROF,JLEV) =-ZPP*ZNORDX5(JROF) - ZPP5(JROF)*ZNORDX &
          &            + ZQQ*ZNORDY5(JROF) + ZQQ5(JROF)*ZNORDY
 
         ! * calculation of the 2 omega x R vector
@@ -498,7 +499,7 @@ IF (LMAP) THEN
 
       CALL ELARCHE5(KPROMA,KSTART,KPROF,KFLEV,JLEV, &
        & LLCOMPUTE_OMVAK_O,PGEMU,PGSQM2,PGECLO,PGESLO,&
-       & PIX5,PJY5,PO5,PQ5,&
+       & PIX5,PJY5,PQX5,PQY5,&
        & ZXX5, ZYY5, ZRR25, ZRR5, ZAA5, ZSINLAT5, ZCOSLAT5, &
        & ZSINLATS5, ZCOSLATS5, ZSINLATP5, ZCOSLATP5, &
        & ZSINLON5, ZCOSLON5, ZSINLONS5, ZCOSLONS5, ZSINLONP5, ZCOSLONP5, &
@@ -552,8 +553,8 @@ IF (LMAP) THEN
         ZQQ     = (ZSINLAT*ZSIDLAM5(JROF) + (PGEMU(JROF)+ZSINLAT5(JROF)) &
          &        *ZSIDLAM -ZQQ5(JROF)*ZCOPHI)/(1.0_JPRB+ZCOPHI5(JROF))
 
-        PO(JROF,JLEV) = ZPP
-        PQ(JROF,JLEV) = ZQQ
+        PQX(JROF,JLEV) = ZPP
+        PQY(JROF,JLEV) = ZQQ
 
         ! * calculation of the 2 omega x R vector
 
@@ -576,10 +577,10 @@ ELSE
   DO JLEV = 1, KFLEV
     DO JROF = KSTART, KPROF
 
-      PO5(JROF,JLEV) = 1.0_JPRB
-      PO(JROF,JLEV) = 0.0_JPRB
-      PQ5(JROF,JLEV) = 0.0_JPRB
-      PQ(JROF,JLEV) = 0.0_JPRB
+      PQX5(JROF,JLEV) = 1.0_JPRB
+      PQX(JROF,JLEV) = 0.0_JPRB
+      PQY5(JROF,JLEV) = 0.0_JPRB
+      PQY(JROF,JLEV) = 0.0_JPRB
 
     ENDDO
   ENDDO

@@ -106,6 +106,10 @@ SUBROUTINE RADAER15 ( KIDIA , KFDIA , KPROMA, KTDIA , KLEV,&
 !               for models with top above 10hPa
 !           ->  Use of ZREPAER=1.E-12 = SECURITY PARAMETER FOR AEROSOLS
 !       A.Alias        Dec-2007 Bug fix in Sulfate aerosol
+!       A.Voldoire     Aug-2009 Use of PAEVOL for volcanic aerosols instead of 
+!                               RCVOBGA=cste
+!                               Use PAEVOL for stratospheric aerosols instead of using them for volcanic aerosols 
+!                               RCVOBGA=cste is then used for volcanic aerosols
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -118,6 +122,7 @@ USE YOMAERD15, ONLY : CVDAES15 ,CVDAEL15 ,CVDAEU15 ,CVDAED15 ,&
  & RCAEOPS15,RCAEOPL15,RCAEOPU15,RCAEOPD15,RCTRBGA15,&
  & RCVOBGA15,RCSTBGA15,RCTRPT15  
 USE SURFACE_FIELDS_MIX,ONLY : YSD_VAD
+USE YOMPHY, ONLY : LAEROVOL
 
 
 IMPLICIT NONE
@@ -136,7 +141,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAELAN(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAESOO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAEDES(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAESUL(KPROMA) 
-REAL(KIND=JPRB)                  :: PAEVOL(KPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAEVOL(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAER(KPROMA,KLEV,6) 
 !     -----------------------------------------------------------------
 
@@ -162,6 +167,7 @@ REAL(KIND=JPRB) :: ZAEQUN(KPROMA),ZAEQUO(KPROMA)
 REAL(KIND=JPRB) :: ZAEQDN(KPROMA),ZAEQDO(KPROMA)
 REAL(KIND=JPRB) :: ZAETRN(KPROMA),ZAETRO(KPROMA)
 REAL(KIND=JPRB) :: ZAEQFN(KPROMA),ZAEQFO(KPROMA)
+REAL(KIND=JPRB) :: ZTOT(KPROMA)
 
 INTEGER(KIND=JPIM) :: JK, JL, JAER, IAER
 
@@ -276,10 +282,13 @@ DO JL=KIDIA,KFDIA
   ZAETRO(JL)=1.0_JPRB
 ENDDO
 
+ZTOT(:)=0.0_JPRB
+
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     ZGRTH= ZTH(JL,JK)/ZTH(JL,JK+1)
     ZDPN(JL)=PAPRS (JL,JK+1)
+    ZDPNMO=ZDPN(JL)-ZDPO(JL)
 
     IF (LNEWAER15) THEN
       ZAEQSN(JL)=PAESEA(JL)*CVDAES15(JK+1)
@@ -297,18 +306,21 @@ DO JK=1,KLEV
       ZAETRN(JL)=1.0_JPRB
       ZAETRO(JL)=1.0_JPRB
     ELSE
-!     ZAETRN(JL)=ZAETRO(JL)*(MIN(1.,ZTH(JL,JK)/ZTH(JL,JK+1)))**RCTRPT15
       ZAETRN(JL)=ZAETRO(JL)*(MIN(1.0_JPRB,     ZGRTH       ))**RCTRPT15
     ENDIF
     ZAETR =SQRT(ZAETRN(JL)*ZAETRO(JL))
-    ZDPNMO=ZDPN(JL)-ZDPO(JL)
+    ZTOT(JL)=ZTOT(JL) + ZAETR * ZDPNMO
     IF (LNEWAER15) THEN
       PAER(JL,JK,1)=(1.0_JPRB-ZAETR)*(RCTRBGA15*ZDPNMO &
        & + ZAEQLN(JL)-ZAEQLO(JL))
       PAER(JL,JK,2)=(1.0_JPRB-ZAETR)*(ZAEQSN(JL)-ZAEQSO(JL))
       PAER(JL,JK,3)=(1.0_JPRB-ZAETR)*(ZAEQDN(JL)-ZAEQDO(JL))
-      PAER(JL,JK,4)= ZAETR * RCVOBGA15*ZDPNMO
-      PAER(JL,JK,5)= ZAETR * RCSTBGA15*ZDPNMO
+      PAER(JL,JK,4)= ZAETR * RCVOBGA15 * ZDPNMO
+      IF (LAEROVOL) THEN
+        PAER(JL,JK,5)= ZAETR * ZDPNMO * PAEVOL(JL)
+      ELSE 
+        PAER(JL,JK,5)= ZAETR * RCSTBGA15*ZDPNMO
+      ENDIF
       PAER(JL,JK,6)=(1.0_JPRB-ZAETR)*(ZAEQFN(JL)-ZAEQFO(JL)) 
     ELSE
       PAER(JL,JK,1)=(1.0_JPRB-ZAETR)*(RCTRBGA15*ZDPNMO &
@@ -333,11 +345,6 @@ DO JK=1,KLEV
          & (ZAEQUN(JL)-ZAEQUO(JL))
       ENDDO
     ENDIF
-    DO JAER=1,IAER
-      DO JL=KIDIA,KFDIA
-        PAER(JL,JK,JAER)=MAX(PAER(JL,JK,JAER),ZREPAER)
-      ENDDO
-    ENDDO
   ENDIF
   DO JL=KIDIA,KFDIA
     ZDPO(JL)=ZDPN(JL)
@@ -350,6 +357,21 @@ DO JK=1,KLEV
   ENDDO
 
 ENDDO
+
+IF (LNEWAER15) THEN
+  IF (LAEROVOL) THEN
+    DO JL=KIDIA,KFDIA
+      PAER(JL,:,5) = PAER(JL,:,5) / ZTOT(JL)
+    ENDDO
+  ENDIF
+  DO JK=1,KLEV
+    DO JAER=1,IAER
+      DO JL=KIDIA,KFDIA
+        PAER(JL,JK,JAER)=MAX(PAER(JL,JK,JAER),ZREPAER)
+      ENDDO
+    ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 

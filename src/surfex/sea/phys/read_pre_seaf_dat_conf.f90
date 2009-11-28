@@ -1,0 +1,107 @@
+!     #############################
+      MODULE MODI_READ_PRE_SEAF_DAT_CONF
+!     #############################
+INTERFACE
+      SUBROUTINE READ_PRE_SEAF_DAT_CONF(HPROGRAM,KLUOUT,TPTIME)
+!
+USE MODD_TYPE_DATE_SURF
+!
+CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM    ! program calling SEAFLUX
+INTEGER,           INTENT(IN ) :: KLUOUT      ! logical unit of output listing
+TYPE (DATE_TIME),  INTENT(OUT) :: TPTIME      ! current date and time
+!
+END SUBROUTINE READ_PRE_SEAF_DAT_CONF
+!
+END INTERFACE
+END MODULE MODI_READ_PRE_SEAF_DAT_CONF
+!
+!     #######################################################
+      SUBROUTINE READ_PRE_SEAF_DAT_CONF(HPROGRAM,KLUOUT,TPTIME)
+!     #######################################################
+!
+!!****  *READ_PRE_SEAF_DAT_CONF* - routine to read the date in namelist
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	S.Malardel   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_TYPE_DATE_SURF
+!
+USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
+USE MODE_POS_SURF
+USE MODI_OPEN_NAMELIST
+USE MODI_CLOSE_NAMELIST
+!
+USE MODN_PREP_SEAFLUX
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM    ! program calling SEAFLUX
+INTEGER,           INTENT(IN)  :: KLUOUT      ! logical unit of output listing
+TYPE (DATE_TIME),  INTENT(OUT) :: TPTIME      ! current date and time
+
+
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER           :: ILUNAM         ! Logical unit of namelist file
+!
+LOGICAL           :: GFOUND         ! Return code when searching namelist
+!-------------------------------------------------------------------------------
+!
+NYEAR=NUNDEF
+NMONTH=NUNDEF
+NDAY=NUNDEF
+XTIME=XUNDEF
+!
+!-------------------------------------------------------------------------------
+!
+!* reading of namelist
+!  -------------------
+!
+CALL OPEN_NAMELIST(HPROGRAM,'SEAFLX',ILUNAM)
+!
+CALL POSNAM(ILUNAM,'NAM_PREP_SEAFLUX',GFOUND,KLUOUT)
+IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_SEAFLUX)
+!
+CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+!
+TPTIME%TDATE%YEAR  = NYEAR
+TPTIME%TDATE%MONTH = NMONTH
+TPTIME%TDATE%DAY   = NDAY
+TPTIME%TIME       = XTIME
+!
+!
+!------------------------------------------------------------------------------
+!
+END SUBROUTINE READ_PRE_SEAF_DAT_CONF

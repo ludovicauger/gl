@@ -60,6 +60,7 @@ SUBROUTINE RAD1CEMIS(KOBS,K_ISERIES,K_ISATID,K_ISENSOR,PANGL,P_ZANGL,&
 ! F Karbou, N Bormann   09/05/07 : to caclucate land emissivities at mw frequencies        
 ! A Geer          9/01/09 : Minor change to MW imager LWP regression function interface      
 ! B Krzeminski   29-Jan-2009 : added mw land emissivity estimations from Kalman Filter atlas
+!-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -70,33 +71,38 @@ USE YOMVNMB  , ONLY : NVNUMB
 USE YOMTVRAD , ONLY : MSENSOR_HIRS, MSENSOR_MSU, MSENSOR_SSU, &
  & MSENSOR_AMSUA, MSENSOR_AMSUB, MSENSOR_MHS, MSENSOR_CHANOFFL, &
  & MSENSOR_VTPR1, MSENSOR_VTPR2, MSENSOR_METEOSAT, &
- & MSENSOR_GOESIMG,MSENSOR_SSMI,MSENSOR_SSMIS,MSENSOR_AIRS, MEMIS_SW, &
+ & MSENSOR_GOESIMG,MSENSOR_SSMI,MSENSOR_SSMIS,MSENSOR_AIRS, &
  & MSENSOR_MTSATIMG, MSENSOR_VISSR, MSENSOR_AMSRE, MSENSOR_TMI, &
  & MSENSOR_MSG,MSENSOR_CHANCOUNT,MSENSOR_MSG_HR, MSENSOR_IASI
 USE YOMEMIS , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, RLSTH
 USE YOMCT0B  , ONLY : LECMWF
+USE SATS_MIX , ONLY : MEMIS_SW
+
+!-----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBS 
-INTEGER(KIND=JPIM)               :: K_ISERIES! UNDETERMINED INTENT
-INTEGER(KIND=JPIM)               :: K_ISATID ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM)               :: K_ISENSOR ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: PANGL ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: P_ZANGL ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: P_ZUF5 ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: P_ZVF5 ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: P_ZLS5 ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: P_ZTS5 ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: P_ZCI5 ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: P_ZSN5 ! UNDETERMINED INTENT
-REAL(KIND=JPRB)                  :: P_ZWS5 ! UNDETERMINED INTENT
-REAL(KIND=JPRB), INTENT(IN)      :: P_ZLAT
-REAL(KIND=JPRB), INTENT(IN)      :: P_ZLON
-INTEGER(KIND=JPIM), INTENT(IN)   :: K_IFOV
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_ISERIES
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_ISATID
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_ISENSOR
+REAL(KIND=JPRB),INTENT(IN)       :: PANGL
+REAL(KIND=JPRB),INTENT(IN)       :: P_ZANGL
+REAL(KIND=JPRB),INTENT(IN)       :: P_ZUF5
+REAL(KIND=JPRB),INTENT(IN)       :: P_ZVF5
+REAL(KIND=JPRB),INTENT(IN)       :: P_ZLS5
+REAL(KIND=JPRB),INTENT(IN)       :: P_ZTS5
+REAL(KIND=JPRB),INTENT(IN)       :: P_ZCI5
+REAL(KIND=JPRB),INTENT(IN)       :: P_ZSN5
+REAL(KIND=JPRB),INTENT(IN)       :: P_ZWS5
+REAL(KIND=JPRB),INTENT(IN)       :: P_ZLAT
+REAL(KIND=JPRB),INTENT(IN)       :: P_ZLON
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_IFOV
 LOGICAL           ,INTENT(IN)    :: LDRADPP 
-INTEGER(KIND=JPIM)               :: K_ISUR_M ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K_ISUR_M
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBATS_VEG
+
+!-----------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER    :: IMWCHANS = 24
 REAL(KIND=JPRB)                  :: ZTB_MWIMAGER(IMWCHANS)
@@ -113,6 +119,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 LOGICAL, EXTERNAL :: MWIMAGER_CLOUD
 
+!-----------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "emis_atlas.intfb.h"
 #include "emis_ir.intfb.h"
@@ -122,7 +130,10 @@ LOGICAL, EXTERNAL :: MWIMAGER_CLOUD
 #include "fcobs.h"
 #include "openmp_obs.h"
 
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RAD1CEMIS',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------------
+
 K_ISUR_M = 0
 ZLWP   = 0.0_JPRB
 IPFOV=K_IFOV
@@ -300,5 +311,6 @@ DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
 
 ENDDO
 
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RAD1CEMIS',1,ZHOOK_HANDLE)
 END SUBROUTINE RAD1CEMIS

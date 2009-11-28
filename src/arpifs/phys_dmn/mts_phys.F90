@@ -43,6 +43,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   ! PTB          : BRIGHTNESS TEMPERATURE (K)
   ! PTBCLD       : CLOUD-AFFECTED BRIGHTNES TEMPERATURE (K)
   
+!       R. El Khatib 27-Jul-2009 Interface to rttov_ec
   
   USE PARKIND1  ,ONLY : JPIM     ,JPRB
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -50,13 +51,17 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   USE YOMCST   , ONLY : RPI,RA
   USE YOMCT0   , ONLY : NPRINTLEV
   USE YOMDIM   , ONLY : NPPM
-  USE YOMMTS   , ONLY : NSAT   ,NTYPE
+  USE YOMMTS   , ONLY : NSAT   ,NTYPE, LUBIQUITAIRE
   USE YOMDIMO  , ONLY : NLSAT , NMXTCHU, NPNSAV   ,NPNSSV
   
   USE YOMTVRAD , ONLY : NJPPF   ,RADPRE  &
        &                    ,NVALCHAN,NVALCHAN_MTS,O3CLRT &
-       &                    ,SATGRP_TABLE, LRTTOV_INTERPOL
+       &                    ,SATGRP_TABLE
+  USE SATS_MIX , ONLY : LRTTOV_INTERPOL
   USE YOMRIP   , ONLY : RCODEC, RSIDEC, RCOVSR, RSIVSR
+  USE YOMLUN_IFSAUX, ONLY : NULOUT, NULERR
+  
+  
   IMPLICIT NONE
   
   !-------------------------------------------------
@@ -186,6 +191,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   REAL(KIND=JPRB) :: ZMASK(KLON)
 
   LOGICAL :: LL_LINTERP, LLCLOUD, LL_RETR_EMIS_TSKIN
+  LOGICAL :: LL_TRACER(4)
 
   !INTEGER(KIND=JPIM) :: ISTYPE(NJPPF)
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -193,6 +199,8 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   INTERFACE
 #include "getcparam.h"
   END INTERFACE
+
+#include "rttov_ec.h"
 
 #include "ppinit.intfb.h"
 #include "ctstar.intfb.h"
@@ -220,6 +228,8 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   PTBGOES11(:,:)=0._JPRB
   PTBGOES12(:,:)=0._JPRB
   PTBMTSAT1(:,:)=0._JPRB
+
+  LL_TRACER(:)=.FALSE.
 
   !                 1. PREPARATION OF INTERPOLATION
   !                 -------------------------------
@@ -425,7 +435,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
         ALLOCATE (ZPAP(ILONLOC,KLEV))
         ALLOCATE (ZPAPH(ILONLOC,KLEV+1))
         ALLOCATE (IFAIL(ILONLOC))
-        ALLOCATE (ZTAU(ICHPF,NLSAT))
+        ALLOCATE (ZTAU(NLSAT,ICHPF))
         ALLOCATE (ZCLDEMIS(ICHPF,KLEV))
         ALLOCATE (ZAIT(ICHPF,KLEV+1))
         ALLOCATE (ZAIS(ICHPF,KLEV+1))
@@ -437,7 +447,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
         ALLOCATE (ZRADCLR(ICHPF))
         ALLOCATE (ZRADTOT(ICHPF))
         ALLOCATE (ZRADCLD(ICHPF))
-        ALLOCATE (ZRADCLDLEV(ICHPF,NLSAT))
+        ALLOCATE (ZRADCLDLEV(NLSAT,ICHPF))
         ALLOCATE (ZOBS(ICHPF))
         ALLOCATE (ZVAROUT(4,ICHPF))
 
@@ -540,9 +550,15 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
               ZANGLRAD=ZGAMMA+ATAN(RA*SIN(ZGAMMA)/(RA+ZHSAT-RA*ZCOSGAMMA))
               ZANGL(JLON)=ZANGLRAD/ZDG2RAD
               ! the maximum value for the zenital angle allowed for RTTOV is 75 degrees
-              IF( ZANGL(JLON) >= 74._JPRB) THEN
-                 ZMASK(JLON+IDONE)=0._JPRB
-                 ZANGL(JLON)=0._JPRB
+              ! elimination de cette contrainte pour avoir un satellite ubiquitaire
+              ! toujours au dessus du point courant
+              IF (LUBIQUITAIRE) THEN
+                ZANGL(JLON)=0._JPRB
+              ELSE
+                IF( ZANGL(JLON) >= 74._JPRB) THEN
+                  ZMASK(JLON+IDONE)=0._JPRB
+                  ZANGL(JLON)=0._JPRB
+                ENDIF
               ENDIF
            ELSE
               ZANGL(JLON)=0._JPRB
@@ -586,7 +602,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
            ! Not yet validated - Vincent Guidard
 
            LL_LINTERP = .FALSE.
-           LLCLOUD = .FALSE.
+           LLCLOUD = .TRUE.
            LL_RETR_EMIS_TSKIN = .FALSE.
            
            ZCV(1,:)=500.0_JPRB
@@ -600,13 +616,16 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
              ENDDO
            ENDIF
 
+           write(NULERR,*) 'Before RTTOV_EC'
            CALL RTTOV_EC(IFAIL, ISAT, ICHPF, ILONLOC, NLSAT,              &
                 &    ICHID, IPFID,                                         &
                 &    TRANSPOSE(ZPRES), ZAV(1:NLSAT,1:INAV+2,1:ILONLOC),ZSAV,ZSSV, ISURF, ZEMIS, ZCV,  &
                 &    ZANGL, ZANGA, ZANGS, ZANGSA, ZZLAT, ZOROG,&
-                &    LLCLOUD, LL_LINTERP,                                  &
+                &    LLCLOUD, LL_LINTERP,LL_TRACER,                        &
                 &    ZTBCLR, ZRADCLR, ZTBTOT, ZRADTOT, ZRADCLD, ZRADCLDLEV,&
                 &    ZTAU, ZTAUSFC, LL_RETR_EMIS_TSKIN, ZOBS, ZVAROUT)
+                
+           write(NULERR,*) 'After RTTOV_EC'     
 
         ENDIF
 

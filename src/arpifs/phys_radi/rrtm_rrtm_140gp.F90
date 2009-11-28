@@ -33,6 +33,7 @@
 !          - to implement generalized maximum/random cloud overlap
 !        NEC           25-Oct-2007 Optimisations
 !        D. Salmond    11-Dec-2007 Optimizations
+!        NEC/FC        05-Oct-2009 Optimisation
 
 SUBROUTINE RRTM_RRTM_140GP &
  & ( KIDIA , KFDIA , KLON , KLEV,&
@@ -100,7 +101,8 @@ REAL(KIND=JPRB) :: Z_TAUCLD(KIDIA:KFDIA,JPLAY,JPBAND)     ! Spectral optical thi
 
 REAL(KIND=JPRB) :: Z_ATR1  (KIDIA:KFDIA,JPGPT,JPLAY)
 
-REAL(KIND=JPRB) :: Z_OD    (JPGPT,JPLAY,KIDIA:KFDIA)
+!REAL(KIND=JPRB) :: Z_OD    (JPGPT,JPLAY,KIDIA:KFDIA)
+REAL(KIND=JPRB) :: Z_OD    (KIDIA:KFDIA,JPGPT,JPLAY)
 
 REAL(KIND=JPRB) :: Z_TF1   (KIDIA:KFDIA,JPGPT,JPLAY)
 

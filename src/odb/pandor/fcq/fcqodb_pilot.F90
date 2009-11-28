@@ -19,7 +19,7 @@ END INTERFACE
 CHARACTER(LEN=4)  ,INTENT(IN)    :: CD_NOMBASE 
 INTEGER(KIND=JPIM) :: icq(30), ilela(30)
 INTEGER(KIND=JPIM) :: info(2), I_NBOBS, jobs, jw, ip, idecod, ictyp(3), jdata
-INTEGER(KIND=JPIM) :: idatobs, iheurobs, iamend, I_NBM, inivt, inbniv, jw0
+INTEGER(KIND=JPIM) :: idatobs, iheurobs, iamend, I_NBM, inivt, inbniv
 INTEGER(KIND=JPIM) :: ivnm, iflg, idsta, icln, icql, icu, ipass
 REAL(KIND=JPRB) :: zinfo(0), zlat, zlon, zprl, znivp
 CHARACTER(LEN=54) :: CL_CENTETE
@@ -58,6 +58,7 @@ boucle_data : do jdata=1,3
       zprl = ROBODY(jw,MDBPRL)
       if (zprl /= znivp) then  ! nouveau niveau de pilot
         if (inivt > 0) then
+!cdir NOVECTOR
           itabniv(jobs,jw-inbniv:jw-1,1) = inbniv
         endif
         I_NBM = I_NBM + 1
@@ -68,9 +69,9 @@ boucle_data : do jdata=1,3
       inivt = inivt + 1
       itabniv(jobs,jw,2) = inivt
       inbniv = inbniv + 1 
-      jw0=jw
       if ((jw == MLNKH2B(jobs+1)-1).and.(inbniv > 0)) then
-        itabniv(jobs,jw0-inbniv+1:jw0,1) = inbniv
+!cdir NOVECTOR
+        itabniv(jobs,jw-inbniv+1:jw,1) = inbniv
       endif
     enddo
   enddo

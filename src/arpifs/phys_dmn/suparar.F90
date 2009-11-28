@@ -42,13 +42,14 @@ SUBROUTINE SUPARAR(KULOUT)
 !        Original : 28-Feb-2006
 !     17-Apr-2007 S.Ivatek-S: Cleaning of not used ZGPAR and ZGPAR2
 !     11-Jan-2008 Y.Seity: delete NDIAGFR for Surfex output replaced by nshists
+!     07-Aug-2009 A.Alias: replace NSHISTS by NSFXHISTS
 ! End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOM_YGFL  ,ONLY : YH 
-USE YOMCT0    ,ONLY : NSHISTS
+USE YOMCT0    ,ONLY : NSFXHISTS
 USE YOMARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          MINPRR   ,MACPRR   ,MINPRS   ,MACPRS   ,MINPRG   ,MACPRG   , &
  &          MALBDIR  ,MALBSCA  ,MVTS     ,MVEMIS   ,MSWDIR   ,MSWDIF   , &
@@ -59,7 +60,6 @@ USE YOMARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          CMF_UPDRAFT, CMF_CLOUD, LMIXUV
 
 USE YOMPHY    ,ONLY : LRAYFM   ,LRAYFM15
-USE YOMDYN    ,ONLY : TSTEP
 USE YOMDIM    ,ONLY : NUNDEFLD
 USE YOMARPHY  ,ONLY : LMPA     ,LMSE
 USE YOMIOS    ,ONLY : NPCKFGP 
@@ -67,24 +67,32 @@ USE YOMLUN    ,ONLY : NULNAM
 USE YOMGPPB   ,ONLY : GPARBUF
 USE GRIDPOINT_BUFFERS_MIX , ONLY : ALLOCATE_GRIDPOINT_BUFFER  
 
-
-IMPLICIT NONE
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM)               :: KULOUT ! UNDETERMINED INTENT
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN) :: KULOUT
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: INDEF
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "posnam.intfb.h"
+#include "namparar.h"
 
 !     ------------------------------------------------------------------
-#include "namparar.h"
+IF (LHOOK) CALL DR_HOOK('SUPARAR',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
+
 !         1. Set implicit default values for YOMARAR
 !  certaines à mettre en namelist ?
 ! for microphysics
-IF (LHOOK) CALL DR_HOOK('SUPARAR',0,ZHOOK_HANDLE)
 IF (YH%LACTIVE) THEN
   NRR=7
   NRRL=2

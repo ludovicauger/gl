@@ -83,6 +83,7 @@ SUBROUTINE FPCORPHY(KBLOC,KST,KEND,KFPROMA,KFIELDS,PROW,KAUX,PAUX,KCLI,PCLI,&
 !      P, Viterbo :  24-05-2004   Change surface units
 !    R. El Khatib :  17-May-2005 SST for Meteo-France
 !    Y. Seity :  06-March-2007 add Graupel and Hail precipitations 
+!    K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -124,16 +125,9 @@ USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,SEMIN    ,&
  & SRSMN    ,SRSMX    ,SZZ0M    ,STHER  
 USE YOMARPHY , ONLY : LMSE
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
-
-INTERFACE
-#include "surf_inq.h"
-END INTERFACE
-
-#include "abor1.intfb.h"
-#include "acsolw.intfb.h"
-#include "fphor12.intfb.h"
-#include "fplake.intfb.h"
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA 
@@ -146,6 +140,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAUX(KFPROMA,KAUX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLI(KFPROMA,KCLI) 
 LOGICAL           ,INTENT(IN)    :: LDUSE 
+
+!     ------------------------------------------------------------------
+
 !     ZTT   : Threshold
 !     ZSCAL : scaling factor
 !     ZMIN  : minimum value of the field
@@ -179,7 +176,6 @@ REAL(KIND=JPRB) :: ZCSN(KFPROMA),ZCSSW(KFPROMA),ZCDSW(KFPROMA),ZTCLS (KFPROMA)
 REAL(KIND=JPRB) :: ZLAI(KFPROMA),ZVEG (KFPROMA),ZTSA (KFPROMA),ZRHCLS(KFPROMA)
 REAL(KIND=JPRB) :: ZRVLAI(0:NVTYPES)
 REAL(KIND=JPRB) :: ZTMP(KFPROMA),ZLAN (KFPROMA),ZSST (KFPROMA)
-CHARACTER(LEN=7) :: CLLOCK
 
 INTEGER(KIND=JPIM) :: IATS0, IAHS0, IAFIS, IALSM, IASDO, IAT2M, IAQ2M, IATSI
 INTEGER(KIND=JPIM) :: IALAN
@@ -201,9 +197,21 @@ REAL(KIND=JPRB) :: ZDTSGDZ
 REAL(KIND=JPRB) :: ZRWSAT,ZRWLMAX,ZRALFMINSN
 REAL(KIND=JPRB) :: ZRALFMAXSN,ZRHOMINSN,ZRHOMAXSN,ZRALBSEAD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "surf_inq.h"
+END INTERFACE
+
+#include "abor1.intfb.h"
+#include "acsolw.intfb.h"
+#include "fphor12.intfb.h"
+#include "fplake.intfb.h"
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPCORPHY',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !        0. POINTERS
 !           --------
@@ -931,9 +939,8 @@ DO JF=1,KFIELDS
 !     even if climatology is not present (pre-interpolated fields)
       IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
         LLHMT=.FALSE.
-        CLLOCK='ACSOLW '
         CALL ACSOLW(KST,KEND,KFPROMA,ZARG,ZD2,ZLSM,ZIVG,ZSAB,LLHMT,ZWFC, &
-         & ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)  
+         & ZWPMX,ZWSAT,ZWSMX,ZWWILT)  
       ELSE
         CALL ABOR1('FPCORPHY : MISSING FIELDS TO CALL ACSOLW !')
       ENDIF
@@ -985,9 +992,8 @@ DO JF=1,KFIELDS
 !         even if climatology is not present (pre-interpolated fields)
           IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
             LLHMT=.FALSE.
-            CLLOCK='ACSOLW '
             CALL ACSOLW(KST,KEND,KFPROMA,ZARG,ZD2,ZLSM,ZIVG,ZSAB,LLHMT,ZWFC, &
-             & ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)  
+             & ZWPMX,ZWSAT,ZWSMX,ZWWILT)  
           ELSE
             CALL ABOR1('FPCORPHY : MISSING FIELDS TO CALL ACSOLW !')
           ENDIF
@@ -1011,9 +1017,8 @@ DO JF=1,KFIELDS
 !     even if climatology is not present (pre-interpolated fields)
       IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
         LLHMT=.FALSE.
-        CLLOCK='ACSOLW '
         CALL ACSOLW(KST,KEND,KFPROMA,ZARG,ZD2,ZLSM,ZIVG,ZSAB,LLHMT,ZWFC, &
-         & ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)  
+         & ZWPMX,ZWSAT,ZWSMX,ZWWILT)  
       ELSE
         CALL ABOR1('FPCORPHY : MISSING FIELDS TO CALL ACSOLW !')
       ENDIF
@@ -1067,9 +1072,8 @@ DO JF=1,KFIELDS
 !         even if climatology is not present (pre-interpolated fields)
           IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
             LLHMT=.FALSE.
-            CLLOCK='ACSOLW '
             CALL ACSOLW(KST,KEND,KFPROMA,ZARG,ZD2,ZLSM,ZIVG,ZSAB,LLHMT,ZWFC, &
-             & ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)  
+             & ZWPMX,ZWSAT,ZWSMX,ZWWILT)  
           ELSE
             CALL ABOR1('FPCORPHY : MISSING FIELDS TO CALL ACSOLW !')
           ENDIF

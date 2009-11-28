@@ -44,8 +44,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NPROMM   ,NFGPPC
 USE YOMDIMT  , ONLY : NPROMT
-USE YOMCT0   , ONLY : LRUBC    ,LNHDYN   ,LTWOTL   ,LSPRT    ,LPC_OLD  ,&
- & LPC_FULL
+USE YOMCT0   , ONLY : LRUBC    ,LNHDYN   ,LTWOTL   ,LSPRT    ,LPC_FULL
 USE YOMIOPNH , ONLY : NG3NH95  ,LTRAJNH
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RD       ,RV
@@ -57,7 +56,6 @@ USE YOMIOP   , ONLY : NG3D95   ,NG2D95   ,NG2DS5
 USE YOPHLC   , ONLY : LSPHLC
 USE YOM_YGFL , ONLY : YGFL     ,YQ
 USE YOMGMV   , ONLY : YT5
-USE PTRGPPC  , ONLY : MGPPCO_Y5,MGPPCO_GL5,MGPPCO_GM5,MGPPCO_RR5,MGPPCO_WW5
 USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD
 USE TRAJECTORY_MOD, ONLY: GET_TRAJ_SFC
 
@@ -236,6 +234,7 @@ USE TRAJECTORY_MOD, ONLY: GET_TRAJ_SFC
 !   S. Ivatek-S.  17-Apr-2007  Over dimensioning of PGPNH5 to NFGPNH+1,
 !                          boundary checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K.Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 !------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -343,7 +342,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNH15M(NPROMA,NFLEVG)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IFLAG, IITFIELDS, INHFIELDS, IPROMVC
+INTEGER(KIND=JPIM) :: IFLAG, INHFIELDS, IPROMVC
 INTEGER(KIND=JPIM) :: IFIELDS, I_KSTEP, IBLK
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
@@ -386,7 +385,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gprt.intfb.h"
 #include "gp_spv.intfb.h"
 #include "gpxyb.intfb.h"
-#include "rdittrajm.intfb.h"
 #include "rdnhtrajm.intfb.h"
 #include "rdphtrajm.intfb.h"
 #include "rdphtrsf.intfb.h"
@@ -432,8 +430,6 @@ ENDIF
 !*       1.2    Initialization of NHS traj array (iteration)
 !               --------------------------------------------
 
-IF (LNHDYN.AND.LPC_OLD) PGPPC5(:,:)=1.0_JPRB
-
 !*       1.2.1  Read stored model trajectory at t-dt.
 
 ! switch off most of T-DT in case where we are in the NHS iteration
@@ -459,20 +455,6 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
      & PSPDT95,PSVDT95,PVORT95,PDIVT95,PUT95L,PVT95L,&
      & PUT95,PVT95,PTT95,ZPSPT95)
   ENDIF
-
-ENDIF
-
-!*       1.2.2  NHS iteration: corrective step for LPC_OLD: read trajectory
-
-IF ((NCURRENT_ITER > 0 .AND. LPC_OLD).AND.LTRAJNH) THEN
-
-  IITFIELDS=13*NFLEVG+1
-  CALL RDITTRAJM(NSTEP,KST,KEND,KSTGLO,KPCT,IITFIELDS,&
-   & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MT),&
-   & PGMV5(1,1,YT5%MSVD),PGPPC5(1,MGPPCO_Y5),PGPPC5(1,MGPPCO_RR5),&
-   & PGPPC5(1,MGPPCO_GL5),PGPPC5(1,MGPPCO_GM5),PGPPC5(1,MGPPCO_WW5),&
-   & PGMV5(1,1,YT5%MVOR),PGMV5(1,1,YT5%MDIV),&
-   & PGMV5(1,1,YT5%MUL),PGMV5(1,1,YT5%MVL),PGMV5S(1,YT5%MSP))
 
 ENDIF
 
@@ -726,19 +708,6 @@ IF (.NOT.LTWOTL) THEN
 
   ENDIF
 
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       4.    INITIALISE AUXILIARY VARIABLES.
-!              -------------------------------
-
-!*       4.1   Compute half-level winds for non-hydrostatic
-
-IF (LNHDYN .AND. NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
-  CALL GPHLUV(NPROMA,KST,KEND, &
-   & PGPPC5(1,MGPPCO_WW5),PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),&
-   & PLHU5,PLHV5)
 ENDIF
 
 !     ------------------------------------------------------------------

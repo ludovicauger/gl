@@ -6,9 +6,7 @@ SUBROUTINE ACDRME ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - OUTPUT 2D .
  & PFRMH,PFRMQ,PSTRMU,PSTRMV,&
  ! - CONSTANTES .
- & PMESOT,PMESOQ,PMESOU,PSTAT,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PMESOT,PMESOQ,PMESOU,PSTAT)
 
 !**** *ACDRME* FLUX MESOSPHERIQUE DE QUANTITE DE MOUVEMENT ET ENTHALPIE
 
@@ -125,7 +123,7 @@ SUBROUTINE ACDRME ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        05-09, A.ALias Introduction du rappel sur l'humidite (P.Simon)
-
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -134,6 +132,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RG
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMTOPH  , ONLY : RFMESOQ
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -156,7 +156,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PMESOT(KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMESOQ(KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMESOU(KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTAT(KLEV) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZTENU(KLON,KLEV),ZTENV(KLON,KLEV),ZTENT(KLON,KLEV)&
  & ,ZTENQ(KLON,KLEV),ZUREL(KLEV),ZVREL(KLEV),ZTREL(KLEV),ZQREL(KLEV)  
 
@@ -165,12 +167,9 @@ INTEGER(KIND=JPIM) :: JLEV, JLON
 REAL(KIND=JPRB) :: ZALPHA, ZRGI, ZUNMAL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRME',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACDRME ') CALL ABOR1('ACDRME: BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !*
 !     ------------------------------------------------------------------
@@ -276,5 +275,6 @@ DO JLEV=KLEV,KTDIA,-1
   ENDDO
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRME',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDRME

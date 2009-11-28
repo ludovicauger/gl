@@ -1,2 +1,0 @@
-SUBROUTINE close_aux_io_surf_lfi
-END SUBROUTINE close_aux_io_surf_lfi

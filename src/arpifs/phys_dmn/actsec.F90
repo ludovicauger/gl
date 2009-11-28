@@ -9,9 +9,7 @@ SUBROUTINE ACTSEC (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & PKTROV,PKUROV,PXTROV,PXUROV,&
  ! - OUTPUT 1D .
  & PCDROV,PCHROV,&
- & PXDROV,PXHROV,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PXDROV,PXHROV)
 
 !**** *ACTSEC* - VERTICAL TURBULENT AND SURFACE EXCHANGE COEFFICIENTS.
 
@@ -119,6 +117,7 @@ SUBROUTINE ACTSEC (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        03-12, remove of Girard-Delage anti-fibrillation - C Loo
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        04-06, introduction of EDK for Fm and Fh in stable case - F Bouyssel
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -133,6 +132,9 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
 USE YOMPHY0  , ONLY : ALMAV    ,BEDIFV   ,EDB      ,EDC      ,&
  & EDD      ,UHDIFV   ,USURIC   ,VKARMN   ,GRCVPP   ,&
  & USURICL  ,USURICE  ,USURIDE  ,USURID   ,EDK
+
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -159,7 +161,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDROV(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCHROV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXDROV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXHROV(KLON) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZLSCPE(KLON,KLEV),ZQSAT(KLON,KLEV),ZLH(KLON,KLEV),ZR(KLON,KLEV)
 REAL(KIND=JPRB) :: ZCDNH(KLON),ZDPHI(KLON),ZRTI(KLON),ZSTA(KLON)&
  & ,ZU(KLON),ZRS(KLON),ZSTAB(KLON),ZSTAC(KLON)&
@@ -178,14 +182,13 @@ REAL(KIND=JPRB) :: Z2B, Z3B, Z3BC, Z3BCF, ZAUX, ZCD, ZCH, ZCIS, ZCK, &
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
+!-----------------------------------------------------------------------
 
 #include "fcttrm.h"
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTSEC',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACTSEC ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !*
 !     ------------------------------------------------------------------
@@ -486,5 +489,6 @@ DO JLEV=KTDIA,KLEV-1
 
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTSEC',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTSEC

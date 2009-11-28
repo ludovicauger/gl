@@ -34,29 +34,36 @@ SUBROUTINE MEANUV_AVERAGEAD(KDLEN,KLEN,KDCOUNT,KLEV,PUV,PW,PXPP)
 !     Niels Bormann   2001/02/19: Original
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!----------------------------------------------------------
+!-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!-----------------------------------------------------------------------------
+
 IMPLICIT none
 
-! Arguments
-INTEGER(KIND=JPIM)               :: KDLEN ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN ! 1st dimension, number of obs
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT ! Data per observations
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV ! Number of levels
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUV(KDLEN,KLEV,2) ! U and V on given levels
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(KDLEN,KLEV) ! Weights for levels
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXPP(KDLEN,KDCOUNT,2) ! Averaged values
-! Local variables
+
+!-----------------------------------------------------------------------------
+
 INTEGER(KIND=JPIM)    :: ILEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-!=============================================================
+!-----------------------------------------------------------------------------
 
+#include "abor1.intfb.h"
+
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MEANUV_AVERAGEAD',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------------
+
 IF(KDCOUNT > 1)&
  & CALL ABOR1('MEANUV_AVERAGEAD: MULTISPECTRAL WINDS NOT YET IMPLEMENTED')  
 
@@ -65,5 +72,6 @@ DO ILEV = 1, KLEV
   PUV(1:KLEN,ILEV,2) = PUV(1:KLEN,ILEV,2) + PW(1:KLEN,ILEV) * PXPP(1:KLEN,1,2)
 ENDDO
 
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MEANUV_AVERAGEAD',1,ZHOOK_HANDLE)
 END SUBROUTINE MEANUV_AVERAGEAD

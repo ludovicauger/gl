@@ -10,9 +10,7 @@ SUBROUTINE ACPBLHTM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & PZPCLS,PTCLS,PQCLS,&
  & PFCS,PFCLL,PFCLN,PLHS,PGZ0,&
  ! - INPUT/OUTPUT 2D .
- & KCLPH,PBLH,PCLPU,PCLPV,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & KCLPH,PBLH,PCLPU,PCLPV)
 
 !     Sujet.
 !     ------
@@ -111,6 +109,7 @@ SUBROUTINE ACPBLHTM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        Modified : 
 !         2004-03-07: E.Bazile calcul des diagnostiques pour le vent au sommet
 !                     de la CLP.
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -123,6 +122,8 @@ USE YOMCST   , ONLY : RG       ,RV       ,&
  & RGAMD    ,RATM     ,RKAPPA  
 USE YOMPHY0  , ONLY : VKARMN &
  & ,       XBLM , XMAXLM, RICRLM,XWSALM,XWSBLM  
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -155,7 +156,9 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KCLPH(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBLH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLPU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLPV(KLON) 
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZXT0(KLON)
 REAL(KIND=JPRB) :: ZTETA(KLEV),ZTETAV(KLON,KLEV),ZXMOD(KLEV),ZTETAS(KLON)
 REAL(KIND=JPRB) :: ZPHI(KLON,KLEV+1)
@@ -170,13 +173,13 @@ REAL(KIND=JPRB) :: ZBS, ZFCVS, ZHT, ZRHO, ZRI, &
  & ZRIBS, ZUSTAR, ZWS, ZWSTAR  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
+!-----------------------------------------------------------------------
 
 #include "fcttrm.h"
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACPBLHTM',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACPBLHTM') CALL ABOR1('BAD NUMBER OF ARGUMENTS ACPBLHTM!')
+!-----------------------------------------------------------------------
 
 !*
 !     ------------------------------------------------------------------
@@ -305,6 +308,7 @@ DO JLEV=KLEV,KTDIA,-1
     KCLPH(JLON)=IBIN*JLEV+(1-IBIN)*KCLPH(JLON)
   ENDDO
 ENDDO
-IF (LHOOK) CALL DR_HOOK('ACPBLHTM',1,ZHOOK_HANDLE)
 
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ACPBLHTM',1,ZHOOK_HANDLE)
 END SUBROUTINE ACPBLHTM

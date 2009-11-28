@@ -1,2 +1,0 @@
-SUBROUTINE init_io_surf_ol_n
-END SUBROUTINE init_io_surf_ol_n

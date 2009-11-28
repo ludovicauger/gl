@@ -42,6 +42,7 @@ SUBROUTINE EMIS_MW_N(K_ISENSOR,PANGL,PLS,PTS,PSN,PWS,PIC, &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P Bauer, G Kelly, N Bormann    05-Feb-2006    Add AMSRE, SSMIS, TMI
 !        N Bormann     17 Feb 2006 Cleaning
+!-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -51,12 +52,14 @@ USE YOMTVRAD  , ONLY : MSENSOR_CHANOFFL,MSENSOR_CHANCOUNT,&
  & MSENSOR_MSU,MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI,MSENSOR_SSMIS,&
  & MSENSOR_AMSRE,MSENSOR_TMI,MSENSOR_MHS
 
+!-----------------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_ISENSOR 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PANGL 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLS 
-REAL(KIND=JPRB)                  :: PTS ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWS 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIC 
@@ -66,14 +69,22 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P50R
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P89R 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: K_ISUR_M 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEM(NMXTCH) 
+
+!-----------------------------------------------------------------------------
+
 REAL(KIND=JPRB) ::Z_TB_ERR(4),ZLPW,Z_ESEA,Z_ELND
 REAL(KIND=JPRB) :: ZFREQ(4),ZE_RET(4), Z_ICE, Z_COS1
 INTEGER(KIND=JPIM) ::ID_SFC,IOFF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EMIS_MW_N',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------------
+
 ZFREQ(1:4)=(/P23R,P31R,P50R,P89R/)
 Z_COS1=COS(PANGL*3.14_JPRB/180.00_JPRB)
 
@@ -208,5 +219,6 @@ IF(PLS >= 0.01_JPRB .AND. PIC < 0.01_JPRB) THEN
   ENDIF
 ENDIF
 
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EMIS_MW_N',1,ZHOOK_HANDLE)
 END SUBROUTINE EMIS_MW_N

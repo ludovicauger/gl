@@ -55,11 +55,6 @@ SAVE
 !   RLON_ACAD                : Longitude for academic experiments
 !                              (LMAP=.F.), for radiation only
 
-!   LEGGNEWC                 : key on the format of the cadre of a new file
-!                  .T.   all new files will have cadres in the new format
-!                                (ELONC,ELATC,ELON0,ELAT0,EDELX,EDELY)
-!                  .F.   all new files will have cadres in the old format
-
 !   LMRT                     : key for using Mercator Rotated Tilted 
 !                              with new eggx cadre format
 !                  .T.   Mercator Rotated Tilted

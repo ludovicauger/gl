@@ -7,13 +7,11 @@ SUBROUTINE ACTSECAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - INPUT  1D .
  & PQS,PTS,PGZ0,&
  ! - OUTPUT 2D .
- & PKTROV5,PKUROV5,PXTROV5,PXUROV5,&
+ & PKTROV5,PKUROV5,&
  & PKTROV,PKUROV,PXTROV,PXUROV,&
  ! - OUTPUT 1D .
- & PCDROV5,PCHROV5,PXDROV5,PXHROV5,&
- & PCDROV,PCHROV,PXDROV,PXHROV,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PCDROV5,PCHROV5,&
+ & PCDROV,PCHROV,PXDROV,PXHROV)
 
 !**** *ACTSECAD* - ADJOINT COMPUTATION OF VERTICAL TURBULENT
 !                  AND SURFACE EXCHANGE COEFFICIENTS.
@@ -98,8 +96,6 @@ SUBROUTINE ACTSECAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! ---------------------------
 ! PKTROV5    : VERTICAL EXCHANGE COEFFICIENT OF T AND Q IN KG/(M*M*S).
 ! PKUROV5    : VERTICAL EXCHANGE COEFFICIENT OF U AND V IN KG/(M*M*S).
-! PXTROV5    : "ANTI-FIBRILLATION" MULTIPLICATOR OF PKTROV.
-! PXUROV5    : "ANTI-FIBRILLATION" MULTIPLICATOR OF PKUROV.
 
 ! - 1D (DIAGNOSTIC) .
 
@@ -112,8 +108,6 @@ SUBROUTINE ACTSECAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! ---------------------------
 ! PCDROV5    : PCD RENORME EN DENSITE FOIS VITESSE.
 ! PCHROV5    : PCH RENORME EN DENSITE FOIS VITESSE.
-! PXDROV5    : "ANTI-FIBRILLATION" MULTIPLICATOR OF PCDROV.
-! PXHROV5    : "ANTI-FIBRILLATION" MULTIPLICATOR OF PCHROV.
 
 !-----------------------------------------------------------------------
 
@@ -151,6 +145,7 @@ SUBROUTINE ACTSECAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        03-12, remove of "Girard-Delage" anti-fibrillation - C Loo
 !        04-06, introduction of EDK for Fm and Fh in stable case - F Bouyssel
 !        07-01, optimisation liee a LSMOOTHA - F Bouyssel - C Loo
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -166,6 +161,8 @@ USE YOMPHY0  , ONLY : ALMAV    ,BEDIFV   ,EDB      ,EDC      ,&
  & EDD      ,UHDIFV   ,USURIC   ,VKARMN   ,GRCVPP   ,&
  & USURICL  ,USURICE  ,USURIDE  ,USURID   ,EDK
 USE YOMSIMPHL, ONLY : LSMOOTHA
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -195,21 +192,19 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGZ0(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKTROV5(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKUROV5(KLON,0:KLEV) 
-REAL(KIND=JPRB)                  :: PXTROV5(KLON,0:KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PXUROV5(KLON,0:KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PKTROV(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PKUROV(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXTROV(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXUROV(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDROV5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCHROV5(KLON) 
-REAL(KIND=JPRB)                  :: PXDROV5(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PXHROV5(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCDROV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCHROV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXDROV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXHROV(KLON) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZLSCPE(KLON,KLEV),ZQSAT(KLON,KLEV),ZLH(KLON,KLEV),ZR(KLON,KLEV)
 REAL(KIND=JPRB) :: ZCDNH(KLON),ZDPHI(KLON),ZRTI(KLON),ZSTA(KLON)&
  & ,ZU(KLON),ZRS(KLON),ZSTAB(KLON)&
@@ -246,15 +241,14 @@ REAL(KIND=JPRB) :: Z2B, Z3B, Z3BC, Z3BCF, ZAUX, ZCD, ZCH, ZCIS, ZCK, &
  & ZTERM7, ZTERM8, ZTERM9   
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
+!-----------------------------------------------------------------------
 
 #include "fcttrm.h"
 #include "fcttrmad.h"
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTSECAD',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'TSECAD ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !*
 !     ----------------------------------------------------------------

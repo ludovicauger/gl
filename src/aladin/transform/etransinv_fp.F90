@@ -40,10 +40,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NSPEC2   ,NPROMA
 USE YOMFPDIM , ONLY : NFPISCA  ,NFPIVEC  ,NFPISCAG ,NFPIVECG
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-REAL(KIND=JPRB)                  :: PGP(:,:,:) ! UNDETERMINED INTENT
-! === END OF INTERFACE BLOCK ===
+REAL(KIND=JPRB),INTENT(OUT) :: PGP(:,:,:)
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZSPSCA(NFPISCA,NSPEC2)
 REAL(KIND=JPRB) :: ZSPVOR(NFPIVEC,NSPEC2), ZSPDIV(NFPIVEC,NSPEC2)
@@ -51,6 +54,8 @@ REAL(KIND=JPRB) :: ZMEANU(NFPIVEC), ZMEANV(NFPIVEC)
 
 INTEGER(KIND=JPIM) :: IVSETSC(NFPISCAG), IVSETVD(NFPIVECG)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "einv_trans.h"
@@ -60,10 +65,11 @@ END INTERFACE
 #include "fptsa_inv.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ETRANSINV_FP',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !    1. Setups
 
-IF (LHOOK) CALL DR_HOOK('ETRANSINV_FP',0,ZHOOK_HANDLE)
 CALL SUFPVSET_INV(IVSETSC,IVSETVD)
 
 !    2. Transfer from the post-processing spectral arrays

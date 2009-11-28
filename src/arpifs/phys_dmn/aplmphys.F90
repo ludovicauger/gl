@@ -11,9 +11,7 @@ SUBROUTINE APLMPHYS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - OUTPUT 2D .
  & PFALLR,PFALLS,&
  & PFASL,PFASN,PFESL,PFESN,PFPLSL,PFPLSN,&
- & PMELNET,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PMELNET)
 
 !**** *APLMPHYS * - CALCUL DES FLUX DE PRECIPITATION.
 
@@ -152,15 +150,16 @@ SUBROUTINE APLMPHYS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        07-12, Consequences of the introduction of APLMINI - R. Brozkova
 !        08-10, Reduction of ZCFLIM by a factor 10 - R. Brozkova
 !        08-10, Passing q vapour as argument to ACEVMEL - B. Catry
-
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : NPHYREP
 USE YOMCST   , ONLY : RTT
 USE YOMPHY0  , ONLY : FSPRAIN  ,TFVR     ,TFVS
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -202,7 +201,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFESN(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLSL(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLSN(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMELNET(KLON,KLEV) 
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZFCSQL(KLON,0:KLEV),ZFCSQN(KLON,0:KLEV)&
  & ,ZIPB(KLON),ZIPH(KLON),ZEVGSL(KLON),ZDQ(KLON),ZTST(KLON)&
@@ -238,15 +238,15 @@ REAL(KIND=JPRB) :: ZEPS1, ZCFLIM, ZEXTMP, ZEXFALL, ZEVGSL0, ZRCOLL0, ZRHOAIR, &
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "acacon.intfb.h"
 #include "accoll.intfb.h"
 #include "acevmel.intfb.h"
-#include "abor1.intfb.h"
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APLMPHYS',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'APLMPHYS') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !*
 !     ------------------------------------------------------------------
@@ -556,8 +556,7 @@ DO JLEV=KTDIA,KLEV
 !   INPUT/OUTPUT
     &           ZQIST,ZQLST,ZQNST,ZQRST,ZTST,&
 !   OUTPUT
-    &           ZACONI,ZACONL,ZACORL,&
-    &           'ACACON')
+    &           ZACONI,ZACONL,ZACORL)
 
 !     SEDIMENTATION STATISTIQUE.
 !     STATISTICAL SEDIMENTATION.
@@ -627,8 +626,7 @@ DO JLEV=KTDIA,KLEV
 !   INPUT/OUTPUT
     &           ZQIST,ZQLST,ZQNST,ZQRST,ZTST,&
 !   OUTPUT
-    &           ZCOLNI,ZCOLNL,ZCOLRI,ZCOLRL,&
-    &           'ACCOLL')
+    &           ZCOLNI,ZCOLNL,ZCOLRI,ZCOLRL)
 
 !     SEDIMENTATION STATISTIQUE.
 !     STATISTICAL SEDIMENTATION.
@@ -669,8 +667,7 @@ DO JLEV=KTDIA,KLEV
 !   INPUT/OUTPUT
     &           ZQIST,ZQLST,ZQNST,ZQRST,ZTST,&
 !   OUTPUT
-    &           ZCOLNI,ZCOLNL,ZCOLRI,ZCOLRL,&
-    &           'ACCOLL')
+    &           ZCOLNI,ZCOLNL,ZCOLRI,ZCOLRL)
 
 !     SEDIMENTATION STATISTIQUE.
 !     STATISTICAL SEDIMENTATION.
@@ -747,8 +744,7 @@ DO JLEV=KTDIA,KLEV
     &            ZDQ,ZHPLSL,ZHPLSN,ZIPB,ZIPH,ZIPOI,ZLPLSL,ZLPLSN,ZPOID,&
     &            ZQNST,ZQRST,ZQVST,ZSTAL3,ZSTAN3,ZTST,ZZPRSF,ZLSCP,ZZRHO,&
 !   OUTPUT
-    &            ZEVAN,ZEVAR,ZFONT,ZTEST,&
-    &            'ACEVMEL')
+    &            ZEVAN,ZEVAR,ZFONT,ZTEST)
 
   DO JLON=KIDIA,KFDIA
     ZSPRPLE(JLON)=ZPRPLE(JLON)
@@ -795,8 +791,7 @@ DO JLEV=KTDIA,KLEV
     &            ZDQ,ZHPLSL,ZHPLSN,ZIPB,ZIPH,ZIPOI,ZLPLSL,ZLPLSN,ZPOID,&
     &            ZQNST,ZQRST,ZQVST,ZSTAL3,ZSTAN3,ZTST,ZZPRSF,ZLSCP,ZZRHO,&
 !   OUTPUT
-    &            ZEVAN,ZEVAR,ZFONT,ZTEST,&
-    &            'ACEVMEL')
+    &            ZEVAN,ZEVAR,ZFONT,ZTEST)
 
   DO JLON=KIDIA,KFDIA
     ZOPLRLE(JLON)=MAX(0.0_JPRB,ZLPLSL(JLON)-ZPOID(JLON)*ZSTAL3(JLON)&
@@ -845,8 +840,7 @@ DO JLEV=KTDIA,KLEV
     &            ZDQ,ZHPLSL,ZHPLSN,ZIPB,ZIPH,ZIPOI,ZLPLSL,ZLPLSN,ZPOID,&
     &            ZQNST,ZQRST,ZQVST,ZSTAL3,ZSTAN3,ZTST,ZZPRSF,ZLSCP,ZZRHO,&
 !   OUTPUT
-    &            ZEVAN,ZEVAR,ZFONT,ZTEST,&
-    &            'ACEVMEL')
+    &            ZEVAN,ZEVAR,ZFONT,ZTEST)
 
   DO JLON=KIDIA,KFDIA
     ZOPLSLO(JLON)=MAX(0.0_JPRB,ZLPLSL(JLON)-ZPOID(JLON)*ZSTAL3(JLON)&
@@ -987,9 +981,6 @@ DO JLEV=KTDIA,KLEV
 
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APLMPHYS',1,ZHOOK_HANDLE)
 END SUBROUTINE APLMPHYS
-
-
-
-

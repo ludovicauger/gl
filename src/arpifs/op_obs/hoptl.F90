@@ -125,6 +125,9 @@ SUBROUTINE HOPTL(KDLEN,KDBDY,KSET,KHORIZ,KSCAN)
 !     P. Bauer        23/01/09 : Add VarBC for TCWV
 !     D. Dee        10-Oct-2008 generalise VarBC
 !     V. Guidard      2009/02/24 : CO2-slicing for AIRS
+!     V. Guidard      2009/07/31 : Prepare cloud information for RADTRBTL
+!     E. Sevault      2009/10/07 : Remove NGEDSTA call / explicit bit mask calculation (vector)
+!     V. Guidard      2009/12/08 : Add ZTBTOT to RADTRTL arguments
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -153,7 +156,8 @@ USE YOMCT0B, ONLY : LECMWF
 USE YOMLUN   , ONLY : NULERR,NULOUT
 USE YOMANCS  , ONLY : RMDI     ,NMDI     ,RDEGREES
 USE YOMTVRAD , ONLY : RADPRE   ,SATGRP_TABLE,SATOBGRP_TABLE,MXSENSOR ,&
- & MSENSOR_AIRS, LRTTOV_INTERPOL, NSENSOR_MERIS, LCO2_DIAG_AIRS
+ & MSENSOR_AIRS, NSENSOR_MERIS
+USE SATS_MIX , ONLY : LRTTOV_INTERPOL, LCO2_DIAG_AIRS
 USE YOMLIMB,   ONLY : Y_LIMBGRP_TABLE
 USE RANDOM_NUMBERS_MIX
 USE YOMDB
@@ -162,6 +166,7 @@ USE TYPE_GEMS_PROFILES
 USE YOM_YGFL , ONLY : NGHG,NGRG,YGHG_NL,YGRG_NL
 USE YOMTS    , ONLY : TSCVX
 USE YOEPHY   ,ONLY  : LERAIN, LEMWAVE 
+USE YOMCMBDY , ONLY : NCMDPABP ,NCMDPAOC 
 USE YOMMKODB , ONLY : NTBMAR, NTFMAR
 
 IMPLICIT NONE
@@ -304,7 +309,7 @@ INTEGER(KIND=JPIM), DIMENSION(KDLEN,KDBDY) :: IVNMRQ,IVAR,IPNLV,INAK
 !   ICOUNT  :  Number of data per obs, for call to PP-routines
 !   ICOUNTA :  Number of non-passive data per obs, for call to RADTRAD
 INTEGER(KIND=JPIM), DIMENSION(KDLEN) :: ICDTYP,ICMBDY,ICOUNT,ICOUNTX,ICOUNTA,INDXTIME
-INTEGER(KIND=JPIM) :: INSTA, IDSTA(4)
+INTEGER(KIND=JPIM) :: IDSTA
 
 !   IXVARBC  :  VarBC group index for bias correction
 INTEGER(KIND=JPIM), ALLOCATABLE :: IXVARBC(:,:)
@@ -333,7 +338,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZEM (:,:),ZPS (:),ZT2M (:),ZQ2M (:),ZCTOP(:),ZCA
 REAL(KIND=JPRB), ALLOCATABLE :: ZEM5(:,:),ZPS5(:),ZT2M5(:),ZQ2M5(:),ZCTOP5(:),ZCAMT5(:),&
  & ZTQOPP5(:,:,:),ZTS5_REF(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZTBTOT(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZOMF(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZOMF(:,:), ZCLD(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZEMIS(:,:), ZEMIS5(:,:),ZRCH(:,:)
 
 ! LLACTIVE : Mask for non-passive data
@@ -448,7 +453,6 @@ END INTERFACE
 #include "rtl_hop_2d_tl.intfb.h"
 #include "setran.intfb.h"
 #include "dopplsim_tl.intfb.h"
-#include "ngedsta.intfb.h"
 #include "timdif.intfb.h"
 #include "fcobs.h"
 #include "openmp_obs.h"
@@ -1147,6 +1151,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
        &             + ZLON(JOBS)/15.0_JPRB + 24.0_JPRB, 24.0_JPRB) 
     ENDDO
     ZTS5_REF(:)=ZTS5(:)
+    ALLOCATE(ZTBTOT(KDLEN,IMXCOUNT))
 
     IF( LRTTOV_INTERPOL )THEN
 
@@ -1157,7 +1162,6 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
        & ZPS,ZTS,ZT2M,ZQ2M,ZCTOP,ZCAMT ,&
        & ZPRESH5,ZTF5,ZQF5,&
        & ZPS5,ZTS5,ZT2M5,ZQ2M5,ZCTOP5,ZCAMT5)  
-      ALLOCATE(ZTBTOT(KDLEN,IMXCOUNT))
 
     ELSE
 
@@ -1222,21 +1226,22 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
     ELSE
       ! Do not compute TL/AD of the radiative transfer for passive data !
       ICOUNTA(:) = 0                                                   !
-      LLACTIVE(:,:) = .FALSE.                                           !
+      LLACTIVE(:,:) = .FALSE.                                          !
       DO JNLV=1,IMXCOUNT                                               !
         DO JOBS=1,ILEN                                                 !
           IF (JNLV>ICOUNT(JOBS)) CYCLE                                 !
           IBDY=IPNLV(JOBS,JNLV)                                        !
           IBODY = MLNKH2B(JOBS)+(IBDY-1)                               !
           ! Get status of data                                         !
-          CALL NGEDSTA(INT(ROBODY(IBODY,MDBDSTA)),INSTA,IDSTA)         !
-          IF (IDSTA(2) == 1) CYCLE  ! Passive data                     !
-          ICOUNTA(JOBS) = ICOUNTA(JOBS) + 1                            !
-          LLACTIVE(JOBS,JNLV) = .TRUE.                                  !
-          ! New arrays for non-passive channels only                   !
-          ZRCH(JOBS,ICOUNTA(JOBS))  = ZVPOBS(JOBS,JNLV)                !
-          ZEMIS(JOBS,ICOUNTA(JOBS)) = ZEM(JOBS,JNLV)                   !
-          ZEMIS5(JOBS,ICOUNTA(JOBS))= ZEM5(JOBS,JNLV)                  !
+          IDSTA = IBITS(INT(ROBODY(IBODY,MDBDSTA)), NCMDPABP, NCMDPAOC)
+          IF ( IDSTA /= 1 ) THEN
+            ICOUNTA(JOBS) = ICOUNTA(JOBS) + 1                            !
+            LLACTIVE(JOBS,JNLV) = .TRUE.                                 !
+            ! New arrays for non-passive channels only                   !
+            ZRCH(JOBS,ICOUNTA(JOBS))  = ZVPOBS(JOBS,JNLV)                !
+            ZEMIS(JOBS,ICOUNTA(JOBS)) = ZEM(JOBS,JNLV)                   !
+            ZEMIS5(JOBS,ICOUNTA(JOBS))= ZEM5(JOBS,JNLV)                  !
+          ENDIF
         ENDDO                                                          !
       ENDDO                                                            !
       !------------------------------------------------------------------!
@@ -1257,7 +1262,9 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
          & ZTQOPP, YLGEMSPROF,ZPS, ZTS,ZT2M, ZQ2M,ZCTOP,ZCAMT ,                      &
          & ZUF (1,NFLEVG),ZVF(1,NFLEVG),ZEMIS,                          &
          & ZTQOPP5,YLGEMSPROF5,ZPS5,ZTS5,ZLS5,ZT2M5,                    &
-         & ZQ2M5,ZCTOP5,ZCAMT5 ,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEMIS5,ZXPP)
+         & ZQ2M5,ZCTOP5,ZCAMT5 ,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEMIS5,   &
+         & ZXPP,ZTBTOT)
+        IF((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) ZXPP(:,:,1) = ZTBTOT
       ENDIF
 
       !------------------------------------------------------------------!
@@ -1288,13 +1295,16 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
         ENDIF
       ENDDO
       ALLOCATE(ZXPPB(KDLEN,IMXCOUNT,1),ZXPRED(0:JPMXNPRED,ILEN), &
-       & ZOMF(KDLEN,IMXCOUNT),IXVARBC(KDLEN,IMXCOUNT))
+       & ZOMF(KDLEN,IMXCOUNT),IXVARBC(KDLEN,IMXCOUNT), &
+       & ZCLD(KDLEN,IMXCOUNT))
       ZOMF(:,:)=RMDI
+      ZCLD(:,:)=RMDI
       DO JNLV=1,IMXCOUNT
         DO JOBS = 1,ILEN
           IF (JNLV > ICOUNT(JOBS)) CYCLE
           IBODY = MLNKH2B(JOBS) + (IPNLV(JOBS,JNLV)-1)
-          ZOMF(JOBS,JNLV) = ROBODY(IBODY,MDBOMF)         
+          ZOMF(JOBS,JNLV) = ROBODY(IBODY,MDBOMF)
+          ZCLD(JOBS,JNLV)=IBITS(INT(ROBODY(MLNKH2B(JOBS)+IPNLV(JOBS,JNLV)-1,MDBDEV1)),28-1,1)      
           IXVARBC(JOBS,JNLV) = ROBODY(IBODY,MDB_VARBC_IX_AT_BODY)
           ix = IXVARBC(JOBS,JNLV)
           IF (ix /= 0) LL_MODE = (LL_MODE .OR. YVARBC(ix)%llmode)
@@ -1316,14 +1326,14 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
            & ZXPP(JOBS,JNLV,1) = ZXPP(JOBS,JNLV,1) + ZXPPB(JOBS,JNLV,1)
         ENDDO
       ENDDO
-      DEALLOCATE(ZXPPB, ZXPRED, ZOMF, IXVARBC)
+      DEALLOCATE(ZXPPB, ZXPRED, ZOMF, ZCLD, IXVARBC)
     ENDIF
 
     !*          4.6.5f Deallocate radiance arrays
 
-    DEALLOCATE(ZPS,ZT2M,ZQ2M,ZPS5,ZT2M5,ZQ2M5,ZCTOP,ZCAMT,ZCTOP5,ZCAMT5)
+    DEALLOCATE(ZPS,ZT2M,ZQ2M,ZPS5,ZT2M5,ZQ2M5,ZCTOP,ZCAMT,ZCTOP5,ZCAMT5,ZTBTOT)
     IF( LRTTOV_INTERPOL )THEN
-      DEALLOCATE(ZTBTOT)
+      ! Nothing specific anymore
     ELSE
       DEALLOCATE(ZPRES,ZTQOPP,ZTQOPP5)
     ENDIF
@@ -1873,4 +1883,5 @@ ENDIF !KSCAN
 CALL PUTDB('HOPTL', NUPTRA, IRET, INFO, 0,ZINFO,0)
 
 IF (LHOOK) CALL DR_HOOK('HOPTL',1,ZHOOK_HANDLE)
+
 END SUBROUTINE HOPTL

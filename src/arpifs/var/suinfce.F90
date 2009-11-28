@@ -50,20 +50,18 @@ SUBROUTINE SUINFCE
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !        B. Strajnar: 06-05-2008 Add Aladin transforms (bi-Fourier), introduce LDLATLONG
-!        R. El Ouaraini & L.Berre: 12-Feb-08 Multiply the sigmab(q) read in the errgrib file by:
-!                                 REDNMC if Arpege and REDNMC*REDQGLOLAM if Aladin
 !        L. Berre      06-Mar-2008 Use LSBLATLONG from YOMJG
+!        S.Martinez    25-Nov-2009 Fix norms violations
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA, NGPBLKS
 USE YOMCT0   , ONLY : NPROC,  LELAM
-USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY : L3DBGERR ,LCFCE    ,LRDQERR  ,LSBLATLONG  ,LJB_UNIVARIATE, &
                     & FCEMN3D, FCEMN2D, FCEMN_DERIVED    ,NOFCEF  ,&
-                    & N_SPJB_VARS, SPJB_VARS_INFO, FGMWNE, REDNMC, REDQGLOLAM
+                    & N_SPJB_VARS, SPJB_VARS_INFO, FGMWNE
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGEM   , ONLY :    VBH      ,VAH      ,NGPTOT
 USE YOMFCEB  , ONLY : FCEBUF
@@ -491,20 +489,6 @@ VARIABLE_LOOP : DO JVAR=1,INVARS
       ENDIF
 
       LLSET(IVARD) = .TRUE.
-    ENDIF
-
-!     MULTIPLY HUMIDITY FORECAST ERROR BY REDNMC IF GLOBAL MODEL, BY REDNMC*REDQGLOLAM IF LAM
-
-    IF (LLFIRST .AND. LLQ .AND. LRDQERR) THEN
-        DO JLEV=1,NFLEVG
-          DO JK=ISTC,IENDC
-            IF (.NOT. LELAM) THEN
-              ZFCE(JK,IFCEBQ+JLEV) = REDNMC * ZFCE(JK,IFCEBQ+JLEV)
-            ELSE
-              ZFCE(JK,IFCEBQ+JLEV) = REDNMC * REDQGLOLAM * ZFCE(JK,IFCEBQ+JLEV)
-            ENDIF
-          ENDDO
-        ENDDO
     ENDIF
 
 !     CALCULATE UNBALANCED TEMPERATURE IF REQUIRED, BUT NOT AVAILABLE

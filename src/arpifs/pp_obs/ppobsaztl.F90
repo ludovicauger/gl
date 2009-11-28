@@ -71,11 +71,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPPM
 USE YOMLUN   , ONLY : NULERR
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-INTEGER(KIND=JPIM)               :: KDCOUNT ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT
 CHARACTER(LEN=3)  ,INTENT(IN)    :: CDPAR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYPE 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
@@ -99,21 +101,27 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOPF5(KDLEN,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KDLEN,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTAR5(KDLEN) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM), ALLOCATABLE :: ILEVB (:,:,:)
 LOGICAL, ALLOCATABLE :: LLBELO(:,:),LLBLOW(:),LLBELS(:,:),LLBLES(:)
 INTEGER(KIND=JPIM) :: ILEN,IMXCNT,INPP
 LOGICAL :: LLEXTR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "pppstl.intfb.h"
 #include "ppzhlev.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PPOBSAZTL',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 !*    1.  PREPARATION
 !*    1.1 MAX. NO. OF LEVELS
 
-IF (LHOOK) CALL DR_HOOK('PPOBSAZTL',0,ZHOOK_HANDLE)
 ILEN   = KLEN
 IMXCNT = MAXVAL(KCOUNT(1:ILEN))
 IF(IMXCNT == 0) GOTO 9
@@ -157,5 +165,7 @@ ENDIF
 DEALLOCATE(ILEVB,LLBELO,LLBELS,LLBLOW,LLBLES)
 
 9 CONTINUE
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPOBSAZTL',1,ZHOOK_HANDLE)
 END SUBROUTINE PPOBSAZTL

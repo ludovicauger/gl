@@ -70,7 +70,7 @@ USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ1D   ,NTOZ2D   ,NTOZ3D
 USE YOMCVER  , ONLY : LVERTFE  ,LVFE_X_TERM,LVFE_Z_TERM,LVFE_GW
 USE YOMPONG  , ONLY : NSPONGE
 USE PTRSLB2  , ONLY : MSLB2VCVWEI
-USE PTRGPPC  , ONLY : MGPPCO_Y ,MGPPCO_GL,MGPPCO_GM,MGPPCO_RR,MGPPCO_WW
+USE PTRGPPC  , ONLY : MGPPCO_WW
 USE YOMGMV   , ONLY : YT0,YT9,YT1,NDIMGMV,NDIMGMVS
 USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER,&
  & SP_SB, YSP_SB, YSP_SBD, SP_RR, YSP_RR, SP_SG, YSP_SG, &
@@ -323,6 +323,7 @@ USE PAR_RDLR , ONLY : JP_ASRF  ,JP_ASRH  ,JP_DIMR0 ,JP_DIMR9
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (March 2009): correct false comments for LRWSDLG=T
+!   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -451,7 +452,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQCHA0M(NPROMNH,NFLEVG)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IFLAG, IITFIELDS, INHFIELDS
+INTEGER(KIND=JPIM) :: IFLAG, INHFIELDS
 INTEGER(KIND=JPIM) :: JLEV, JROF
 LOGICAL :: LLSTR
 LOGICAL :: LLDER
@@ -605,7 +606,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpxyb.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "updsst.intfb.h"
-#include "writtrajm.intfb.h"
 #include "wrnhtrajm.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -752,6 +752,8 @@ IF (NCURRENT_ITER == 0) THEN
      & SP_RR(1,YSP_RR%YT%MP0,KBL),&
      & SP_SB(1,1,YSP_SB%YT%MP0,KBL),SP_RR(1,YSP_RR%YW%MP0,KBL),&
      & SP_SB(1,1,YSP_SB%YQ%MP0,KBL),SP_SG(1,YSP_SG%YF%MP0,KBL),&
+     & SP_SG(1,YSP_SG%YA%MP0,KBL),SP_SG(1,YSP_SG%YR%MP0,KBL),&
+     & SP_RR(1,YSP_RR%YIC%MP0,KBL),SP_SB(1,1,YSP_SB%YTL%MP0,KBL),&
      & SD_VF(1,YSD_VF%YLSM%MP,KBL),SD_VF(1,YSD_VF%YALBF%MP,KBL),&
      & SD_VF(1,YSD_VF%YEMISF%MP,KBL),SD_VF(1,YSD_VF%YZ0F%MP,KBL),&
      & SD_VV(1,YSD_VV%YZ0H%MP,KBL),SD_VV(1,YSD_VV%YD2%MP,KBL),&
@@ -805,21 +807,8 @@ ENDIF
 !*     2.1   NHS ITERATION: BUFFER + TRAJECTORY.
 
 IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
-
   ! * get PGPPC:
   CALL SC2RDG(GPPCBUF,KBL,KSTGLO,KSTC,KENDC,PGPPC(1:NPROMA,1:NFGPPC))
-
-  IF (LTRAJNH) THEN
-    ! * write trajectory:
-    IITFIELDS=13*NFLEVG+1
-    CALL WRITTRAJM(NSTEP,KST,KEND,KSTGLO,KBL,IITFIELDS,&
-     & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MSVD),&
-     & PGPPC(1,MGPPCO_Y),PGPPC(1,MGPPCO_RR),&
-     & PGPPC(1,MGPPCO_GL),PGPPC(1,MGPPCO_GM),PGPPC(1,MGPPCO_WW),&
-     & PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),&
-     & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),&
-     & PGMVS(1,YT0%MSP))  
-  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

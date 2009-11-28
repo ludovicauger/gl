@@ -46,11 +46,8 @@ SAVE
 ! NPROMA : working dimension for grid-point computations
 ! NPROMB : working dimension for a 2nd call to DMN physics
 ! NPROMC : working dimension for a 2nd call to DMN physics
-! NPROME : working dimension for ECMWF physics computations
 ! NPROMM : working dimension for DMN   physics computations
 ! NPROMNH: working dimension for non hydrostatic
-! NPROMP : working dimension for physics computations
-! NPROMV : working dimension for variational gridpoint fields
 ! NPROMVC: working dimension for some g.p. arrays used only when LVERCOR=T
 ! NPROMDLW : working dimension for some g.p. arrays used only when LRWSDLW=T
 ! NPROMDLR : working dimension for some g.p. arrays used only when LRWSDLR=T
@@ -88,11 +85,8 @@ INTEGER(KIND=JPIM),ALLOCATABLE:: NDLUXL(:,:)
 INTEGER(KIND=JPIM) :: NPROMA
 INTEGER(KIND=JPIM) :: NPROMB
 INTEGER(KIND=JPIM) :: NPROMC
-INTEGER(KIND=JPIM) :: NPROME
 INTEGER(KIND=JPIM) :: NPROMM
 INTEGER(KIND=JPIM) :: NPROMNH
-INTEGER(KIND=JPIM) :: NPROMP
-INTEGER(KIND=JPIM) :: NPROMV
 INTEGER(KIND=JPIM) :: NPROMVC
 INTEGER(KIND=JPIM) :: NPROMDLW
 INTEGER(KIND=JPIM) :: NPROMDLR
@@ -176,7 +170,7 @@ LOGICAL :: LSPT
 ! NSPEC  : number of complex spectral coefficients (local, i.e. on this PE)
 ! NSPEC2 = 2*NSPEC
 ! NSPEC2MX : maximun NSPEC2 among all PEs
-! NSMIN  : lower troncature for configurations 911 and 912.
+! NSMIN  : lower truncation for configuration 911.
 ! NTCMAX : truncation order for transmission coefficients.
 ! NMTCMAX: truncation order for transmission coefficients in longitude.
 ! NCMAX  : upper trunc. order for dilatation matrices (used in TRAGEO, fullpos)

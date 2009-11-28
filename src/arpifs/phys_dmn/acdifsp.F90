@@ -10,9 +10,7 @@ SUBROUTINE ACDIFSP (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - OUTPUT 2D .
  & PDIFTQ,PDIFTS,PSTRTU,PSTRTV,&
  ! - OUTPUT 1D .
- & PFCLL,PFCLN,PFCS,PFEVL,PFEVN,PLHS,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PFCLL,PFCLN,PFCS,PFEVL,PFEVN,PLHS)
 
 !**** *ACDIFSP * - VERTICAL TURBULENT DIFFUSION - SIMPLIFIED
 
@@ -137,7 +135,7 @@ SUBROUTINE ACDIFSP (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !               Qs and Ts                                -M.Janiskova
 !        97-08, introduce CDLOCK - J.M. Piriou.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -151,6 +149,8 @@ USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RV       ,&
  & RBETD    ,RGAMD  
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMPHY2  , ONLY : TSPHY
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -192,7 +192,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCS(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFEVL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFEVN(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHS(KLON) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZKSRV(KLON,0:KLEV),ZXTRO(KLON,0:KLEV),ZXURO(KLON,0:KLEV)&
  & ,ZFCQNG(KLON,0:KLEV)&
  & ,ZDSE(KLON,KLEV),ZIPOI(KLON,KLEV),ZPOID(KLON,KLEV)&
@@ -210,14 +212,13 @@ REAL(KIND=JPRB) :: ZCPVMD, ZCPVMS, ZCPVMW, ZDLDQ, ZELIM1, ZELIM2,&
  & ZPUL, ZQCORP  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
+!-----------------------------------------------------------------------
 
 #include "fcttrm.h"
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDIFSP',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACDIFSP') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !*
 !     ------------------------------------------------------------------
@@ -564,5 +565,6 @@ DO JLON=KIDIA,KFDIA
   PDIFTS(JLON,KTDIA-1)=0.0_JPRB
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDIFSP',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDIFSP

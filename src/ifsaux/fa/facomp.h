@@ -53,7 +53,7 @@ C
 C
 C     Setup high resolution parameters 
 C
-      PARAMETER ( JPXTRO=1200, JPXLAT=2400, JPXNIV=200 )
+      PARAMETER ( JPXTRO=1280, JPXLAT=2560, JPXNIV=200 )
 C
 #else
 C 

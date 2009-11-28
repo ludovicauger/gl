@@ -11,7 +11,7 @@ SUBROUTINE LARCINA( &
  ! --- INPUT/OUTPUT --------------------------------------------------
  & KVSEPC,KVSEPL,&
  ! --- OUTPUT --------------------------------------------------------
- & PLON,PLAT,PO,PQ,&
+ & PLON,PLAT,PQX,PQY,&
  & PUF0,PVF0,PWF0,PWFSM,&
  & KL0,KLH0,PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,&
  & KLEV,PDVER,PVINTW,PVINTWSLD,PVINTWS,&
@@ -99,8 +99,8 @@ SUBROUTINE LARCINA( &
 !        OUTPUT:
 !          PLON      - computational sphere longitude of interpolation point.
 !          PLAT      - computational sphere latitude of interpolation point.
-!          PO        - first element of the wind displacement matrix.
-!          PQ        - second element of the wind displacement matrix.
+!          PQX       - first element of the wind displacement matrix (p,q).
+!          PQY       - second element of the wind displacement matrix (p,q).
 !          PUF0      - Interpolated U-"(a/rs)*wind".
 !          PVF0      - Interpolated V-"(a/rs)*wind".
 !          PWF0      - Interpolated "etadot".
@@ -259,6 +259,8 @@ SUBROUTINE LARCINA( &
 !        F. Vana 28-Aug-2007 cleaning of PVINTDS for (E)LASCAW
 !  30-Jun-2008 J. Masek   Dataflow for new SLHD interpolators.
 !  K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!  K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
+!  K. Yessad (Aug 2009): use RIPI, RSLD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -268,8 +270,7 @@ USE YOMCVER  , ONLY : LVSPLIP  ,LSVTSM
 USE YOMCST   , ONLY : RPI
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NDGSAH   ,&
  & NDGENH   ,NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,NRLEVX
-USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2    ,RSLD1    ,&
- & RSLD2    ,RSLD3    ,RSLDW
+USE YOMLEG   , ONLY : RLATI    ,RIPI     ,RSLD     ,RSLDW
 USE YOMGEM   , ONLY : VETAH    ,VETAF    ,VCUICO   ,VSLD     ,VSLDW    ,&
  & NVAUTF   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,&
  & RC2M1    ,VRLEVX
@@ -310,8 +311,8 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQX(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQY(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWF0(NPROMA,NFLEVG) 
@@ -385,9 +386,9 @@ ENDIF
 !              IF KROT=1 COMPUTATION OF THE WIND DISPLACEMENT MATRIX
 !              FROM THE INTERPOLATION POINT TO THE FINAL POINT.
 !              ( T FOR LATITUDE THETA, L FOR LONGITUDE LAMBDA).
-!              PO = ( 1 / (1+cos(PHI)) )
+!              PQX= ( 1 / (1+cos(PHI)) )
 !                  *( cos(TG)*cos(T) + (1+sin(TG)*sin(T))*cos(L-LG) )
-!              PQ = (-1 / (1+cos(PHI)) )
+!              PQY= (-1 / (1+cos(PHI)) )
 !                  *( sin(TG)+sin(T) ) * sin(L-LG)
 !     ------------------------------------------------------------------
 
@@ -396,7 +397,7 @@ IF (LDPLANE) THEN
   IF (KROT == 1) THEN
     CALL ELARCHE(NPROMA,KST,KPROF,NFLEVG,&
      & PGEMU,PGSQM2,PGECLO,PGESLO,&
-     & PCOSCO,PSINCO,PO,PQ,PLON,PLAT)  
+     & PCOSCO,PSINCO,PQX,PQY,PLON,PLAT)  
   ENDIF
 
   CALL ELASCAW( &
@@ -422,13 +423,12 @@ ELSE
    & RLOCEN,RMUCEN,PCOLON,PSILON,&
    & PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PCOSCO,PSINCO,PSINLA,PCOPHI,&
-   & KROT,PLON,PLAT,PO,PQ)  
+   & KROT,PLON,PLAT,PQX,PQY)  
 
   CALL LASCAW(NASLB1,NPROMA,KST,KPROF,1,NFLEVG,NDGSAH,NDGENH,&
    & NFLSA,KSTABUF,IWIS,IHOR,KHVI, &
    & LDSLHD,LDSLHDQUAD,R4JP,ZPIS2,PLSDEPI,RLATI(NDGSAH), &
-   & RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH), &
-   & RSLD1(NDGSAH),RSLD2(NDGSAH),RSLD3(NDGSAH),RSLDW(1,1,NDGSAH),&
+   & RIPI(NDGSAH:NDGENH,1:3),RSLD(NDGSAH:NDGENH,1:3),RSLDW(1,1,NDGSAH),&
    & PLON,PLAT,PLEV, &
    & VETAF,VETAH,NVAUTF, &
    & VCUICO,VSLD,VSLDW,NRLEVX,VRLEVX,PKAPPA, &

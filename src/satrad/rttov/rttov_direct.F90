@@ -155,7 +155,7 @@ Subroutine rttov_direct( &
         & rttov_temp
 
   Use rttov_global, Only: &
-        & verbose_checkinput_warnings
+        & verbose_checkinput_warnings,error_unit
 
   Use parkind1, Only : jpim,jprb
   Implicit None
@@ -311,7 +311,6 @@ Subroutine rttov_direct( &
     & temp_status,                             &
     & nprofiles,                               &
     & nchannels,                               &
-    & channels,                                &
     & addinterp,                               &
     & profiles(1)%nlevels,                     &
     & coef,                                    &
@@ -821,7 +820,7 @@ Subroutine rttov_direct( &
       & addaerosl                   , &
       & addclouds) 
   Endif
-
+!  stop 
 
   !----------------------------------------
   !10. calculate transmittances - USER levs
@@ -1250,7 +1249,6 @@ Subroutine rttov_direct( &
     & temp_status,                             &
     & nprofiles,                               &
     & nchannels,                               &
-    & channels,                                &
     & addinterp,                               &
     & profiles(1)%nlevels,                     &
     & coef,                                    &

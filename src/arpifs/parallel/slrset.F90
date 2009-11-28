@@ -1,4 +1,5 @@
-SUBROUTINE SLRSET(CDSL,KSLWIDE,KASLB1,KSLRPTSUR,KSLSPTSUR,&
+SUBROUTINE SLRSET(CDSL,KSLWIDEN,KSLWIDES,&
+ & KASLB1,KSLRPTSUR,KSLSPTSUR,&
  & KSLSTA,KSLONL,KSLOFF,&
  & KDGLG,KDLON,KDGSAG,KDGENG,KDGUXL,KDGUXG,KDGSAL,KDGENL,&
  & KFRSTLOFF,KYFRSTACTLAT,KYLSTACTLAT,&
@@ -6,22 +7,9 @@ SUBROUTINE SLRSET(CDSL,KSLWIDE,KASLB1,KSLRPTSUR,KSLSPTSUR,&
  & KSLPROCS,KSLRPT,KSLSPT,&
  & KSLSENDPOS,KSLRECVPOS,KSENDPTR,KRECVPTR,KSLCOMM)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NCOMBFLEN ,NGPSET2PE
-USE YOMTAG   , ONLY : MTAGSLAG
-USE YOMCT0   , ONLY : NPROC    ,N_REGIONS   ,N_REGIONS_NS    ,N_REGIONS_EW ,&
- & LOUTPUT  ,LMPDIAG  ,LELAM  
-USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NGPTOTG
-USE MPL_MODULE
-
-#ifdef DOC
-
 !**** *SLRSET * - Routine to initialize parallel environment
 !                 necessary for horizontal interpolations. 
-!                 Works with a lateral band of KSLWIDE latitudes in the halo. 
+!                 Works with a lateral band of KSLWIDE[N,S] latitudes in the halo. 
 
 !                 For distributed memory computations are DM-local.
 !                 This routine is called only if distributed memory.
@@ -44,7 +32,10 @@ USE MPL_MODULE
 !                        'FP': initialisation of environment based on NFPWIDE.
 !                        'RI': initialisation of environment based on NRIWIDE.
 !                        'RO': initialisation of environment based on NROWIDE.
-!          KSLWIDE     - number of rows the model lagged part runs behind.
+!                        'PI': init of environment based on DYN_SL%NSLWIDE[N,S].
+!                        'PO': init of environment based on PHYS_SL%NSLWIDE[N,S].
+!          KSLWIDEN    - number of grid points required for halo (north)
+!          KSLWIDES    - number of grid points required for halo (south)
 !          KASLB1      - local inner dimension of interpolation buffer.
 !          KSLRPTSUR   - integer > or = KSLRPT already computed in SUSC2.
 !          KSLSPTSUR   - integer > or = KSLSPT already computed in SUSC2.
@@ -128,13 +119,27 @@ USE MPL_MODULE
 !        G.Mozdzynski: 01-12-18  support radiation grid
 !        G.Mozdzynski: 02-10-01  support for radiation on-demand comms
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        G.Mozdzynski  15-May-2005 RDRSET
+!        K.Yessad      Jun 2009: Unify RDRSET+PHRSET+SLRSET -> SLRSET
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NGPSET2PE
+USE YOMTAG   , ONLY : MTAGSLAG
+USE YOMCT0   , ONLY : NPROC    ,N_REGIONS   ,N_REGIONS_NS    ,N_REGIONS_EW ,&
+ & LOUTPUT  ,LMPDIAG  ,LELAM
+USE YOMLUN   , ONLY : NULOUT
+USE YOMGEM   , ONLY : NGPTOTG
+USE MPL_MODULE , ONLY : MPL_SEND, MPL_RECV
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     DUMMY:
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLWIDE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLWIDEN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLWIDES
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSLRPTSUR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSLSPTSUR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSAG 
@@ -143,9 +148,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSAL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGENL 
 CHARACTER(LEN=2)  ,INTENT(IN)    :: CDSL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLSTA(KDGSAL-KSLWIDE:KDGENL+KSLWIDE) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLONL(KDGSAL-KSLWIDE:KDGENL+KSLWIDE) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLOFF(KDGSAL-KSLWIDE:KDGENL+KSLWIDE) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLSTA(KDGSAL-KSLWIDEN:KDGENL+KSLWIDES) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLONL(KDGSAL-KSLWIDEN:KDGENL+KSLWIDES) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLOFF(KDGSAL-KSLWIDEN:KDGENL+KSLWIDES) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGLG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUXL 
@@ -167,6 +172,9 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KSLRECVPOS(KSLRPTSUR)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KSENDPTR(NPROC+1) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KRECVPTR(NPROC+1) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KSLCOMM(NPROC) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IRTPRO(KASLB1), ISTPRO(2*NGPTOTG)
 INTEGER(KIND=JPIM) :: IXTPRO(KASLB1), IXTLAT(KASLB1), IXTLON(KASLB1)
 INTEGER(KIND=JPIM) :: ISLBUF(KASLB1), IPPROC(KDLON)
@@ -189,8 +197,12 @@ INTEGER(KIND=JPIM) :: IDF, IDGENG, IDGENL, IDR, IDS, IFL,&
 LOGICAL :: LLNOR, LLSUD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SLRSET',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !        1. PRELIMINARY INITIALISATIONS.
@@ -200,7 +212,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      useless and may abort due to the use of unitialised variables, 
 !      the remaining (scalar) useful variables are computed in SLCSET.
 
-IF (LHOOK) CALL DR_HOOK('SLRSET',0,ZHOOK_HANDLE)
 IF (NPROC == 1) CALL ABOR1(' SLRSET: NPROC MUST BE > 1 ')
 
 !     Quantities depending on LELAM.
@@ -225,8 +236,8 @@ ENDDO
 !     Determine a-set range of interest, beware of split polar mimics,
 !     which might increase the search range.
 
-IFL=MAX(MAX(KDGSAG,KYFRSTACTLAT-KSLWIDE)-KFRSTLOFF,-KSLWIDE)
-ILL=MIN(MIN(IDGENG,KYLSTACTLAT +KSLWIDE)-KFRSTLOFF,IDGENL+KSLWIDE)
+IFL=MAX(MAX(KDGSAG,KYFRSTACTLAT-KSLWIDEN)-KFRSTLOFF,-KSLWIDEN)
+ILL=MIN(MIN(IDGENG,KYLSTACTLAT +KSLWIDES)-KFRSTLOFF,IDGENL+KSLWIDES)
 IF (IFL+KFRSTLOFF < KDGSAG .OR. IFL+KFRSTLOFF > IDGENG) THEN
   CALL ABOR1(' SLRSET: IFL IS OUT OF BOUNDS ')
 ENDIF
@@ -606,6 +617,7 @@ IF( ISLPROCSMX <= 0 )THEN
   CALL ABOR1(' SLRSET: ERROR, ISLPROCSMX <= 0')
 ENDIF
 
+
 IF (LOUTPUT) THEN
   WRITE(NULOUT,'(" SLRSET: N",A2,"PROCS=",I6)') CDSL,KSLPROCS
   WRITE(NULOUT,'(" SLRSET: N",A2,"RPT=",I9)') CDSL,KSLRPT
@@ -642,6 +654,16 @@ IF (LOUTPUT) THEN
     WRITE(NULOUT,'(" SLRSET: NROSENDPTR=")')
     WRITE(NULOUT,'(10(1X,I6))') KSENDPTR(1:KSLPROCS+1)
     WRITE(NULOUT,'(" SLRSET: NRORECVPTR=")')
+    WRITE(NULOUT,'(10(1X,I6))') KRECVPTR(1:KSLPROCS+1)
+  ELSEIF (CDSL == 'PI') THEN
+    WRITE(NULOUT,'(" SLRSET: DYN_SL%NSLSENDPTR=")')
+    WRITE(NULOUT,'(10(1X,I6))') KSENDPTR(1:KSLPROCS+1)
+    WRITE(NULOUT,'(" SLRSET: DYN_SL%NSLRECVPTR=")')
+    WRITE(NULOUT,'(10(1X,I6))') KRECVPTR(1:KSLPROCS+1)
+  ELSEIF (CDSL == 'PO') THEN
+    WRITE(NULOUT,'(" SLRSET: PHYS_SL%NSLSENDPTR=")')
+    WRITE(NULOUT,'(10(1X,I6))') KSENDPTR(1:KSLPROCS+1)
+    WRITE(NULOUT,'(" SLRSET: PHYS_SL%NSLRECVPTR=")')
     WRITE(NULOUT,'(10(1X,I6))') KRECVPTR(1:KSLPROCS+1)
   ENDIF
   IF (LMPDIAG) CALL FLUSH(NULOUT)

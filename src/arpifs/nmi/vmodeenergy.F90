@@ -59,16 +59,21 @@ USE YOMNMIA  , ONLY : NITNMI
 USE YOMTAG   , ONLY : MTAGKE
 USE MPL_MODULE
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVMOD 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVMODPP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KUMCP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIOMASTER 
-INTEGER(KIND=JPIM)               :: KCMAX ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCMAX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KUMVMO(NPRTRV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKENERGYL(KUMCP,KVMODPP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKENERGY(KVMOD) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZGLOBAL(0:KCMAX,KVMOD)
 REAL(KIND=JPRB) :: ZCOMBUF((KCMAX+1)*KVMOD)
 
@@ -78,12 +83,17 @@ INTEGER(KIND=JPIM) :: IA, IB, ICOMLEN, IEXPECTED, IM, IMODE,&
  & JK, JMLOC, JROF  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "pe2set.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('VMODEENERGY',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !       For message passing a gathering of data on KIOMASTER is done
 
-IF (LHOOK) CALL DR_HOOK('VMODEENERGY',0,ZHOOK_HANDLE)
 ITAG=MTAGKE+NITNMI+NSTEP
 IF (MYPROC /= KIOMASTER) THEN
   ISENDLEN=SIZE(PKENERGYL)
@@ -139,6 +149,7 @@ ENDIF
 IF (NPROC > 1) THEN
   CALL MPL_BARRIER(CDSTRING='VMODEENERGY:')
 ENDIF
-IF (LHOOK) CALL DR_HOOK('VMODEENERGY',1,ZHOOK_HANDLE)
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('VMODEENERGY',1,ZHOOK_HANDLE)
 END SUBROUTINE VMODEENERGY

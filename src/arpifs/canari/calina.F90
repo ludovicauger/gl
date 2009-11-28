@@ -6,7 +6,6 @@ SUBROUTINE CALINA ( PMAT, PBBB, POIDS, KDIMAT, KDIBBB, KDIPOI, &
 !****
 !****   Auteurs : MCP 02/90; PB 06/91; PC 12/91; VC 08/92
 !****-------------------------------------------------------------------
-#ifdef DOC
 !***
 !*** But : resolution du systeme lineaire de l'interpolation optimale
 !*** ---   Utilisation  du  sous-programme  MINV. Eventuellement,  on
@@ -75,22 +74,26 @@ SUBROUTINE CALINA ( PMAT, PBBB, POIDS, KDIMAT, KDIBBB, KDIPOI, &
 !***   calcule est plus grand C tabule pour la  valeur N du nombre de
 !***   predicteurs.
 !****-------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!****-------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMAT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIBBB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIPOI 
-INTEGER(KIND=JPIM)               :: KNV! UNDETERMINED INTENT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNV
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMAT(KDIMAT,KDIMAT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBBB(KDIBBB,KNV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POIDS(KDIPOI,KNV) 
-INTEGER(KIND=JPIM)               :: KNPRM ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNPRM
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KITER 
+
+!****-------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZMAT(KNPRM,KNPRM+KNV), ZSCRA(KNPRM,3)
 
 INTEGER(KIND=JPIM) :: JPITER
@@ -153,11 +156,14 @@ INTEGER(KIND=JPIM) :: ILIMIT, J, JC, JJ, JL
 REAL(KIND=JPRB) :: ZDET, ZTRA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!****-------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CALINA',0,ZHOOK_HANDLE)
+!****-------------------------------------------------------------------
+
 !**---------------------------------------------------------------------
 !**  - 1 -  INITIALISATIONS DIVERSES
 !**         ------------------------
 
-IF (LHOOK) CALL DR_HOOK('CALINA',0,ZHOOK_HANDLE)
 KITER = 1
 ZDET  = 0.0_JPRB
 ILIMIT = MIN( KNPRM , 100 )

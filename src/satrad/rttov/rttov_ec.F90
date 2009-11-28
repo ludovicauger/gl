@@ -111,6 +111,12 @@ SUBROUTINE RTTOV_EC( &
   & coef_scatt_ir,&
   & optp     
 
+  Use rttov_ec_temp, only : &
+    & temp 
+! temp is thread private, so we need to add an OpenMP directive prefix,
+! in order for xlf_wrap to enable -qsmp=omp
+!$
+
   !
   Use parkind1, Only : jpim     ,jprb
   USE YOMANCS  , ONLY : RMDI
@@ -165,10 +171,10 @@ SUBROUTINE RTTOV_EC( &
   Real(Kind=jprb) , INTENT(out)   :: pradtot(nchannels)!total radiance mw/m2/sr/cm-1
   Real(Kind=jprb) , INTENT(out)   :: pradcld(nchannels) ! 100% cloudy radiance at given
                                                 !   cloud top in mw/m2/sr/cm-1
-  Real(Kind=jprb) , INTENT(out)   :: pradcldlev(nchannels,nlevels) 
+  Real(Kind=jprb) , INTENT(out)   :: pradcldlev(nlevels,nchannels) 
     ! 100% cloudy radiance for each level
 
-  Real(Kind=jprb) , INTENT(out)    :: tau(nchannels,nlevels)  ! transmittance from each 
+  Real(Kind=jprb) , INTENT(out)    :: tau(nlevels,nchannels)  ! transmittance from each 
                                                 !   standard pressure level
   Real(Kind=jprb) , INTENT(out)    :: tausfc(nchannels)      ! transmittance from surface
   Real(Kind=jprb) , INTENT(in)     :: pobs(nchannels) !   Observed TB
@@ -206,8 +212,8 @@ SUBROUTINE RTTOV_EC( &
   Real(Kind=jprb), target :: p__ch4 (nlevels,nprofiles)
   Real(Kind=jprb), target :: p__n2o (nlevels,nprofiles)
 
-  Real(Kind=jprb), Allocatable, Target :: p__cloud (:,:,:)
-  Real(Kind=jprb), Allocatable, Target :: p__cfrac (:,:,:)
+  Real(Kind=jprb), target :: p__cloud (ncldtyp, nlevels, nprofiles)
+  Real(Kind=jprb), target :: p__cfrac (ncldtyp, nlevels, nprofiles)
 
 
   Real(Kind=jprb), target :: t__tau_total        (nchannels)
@@ -276,8 +282,6 @@ SUBROUTINE RTTOV_EC( &
   End Do
 
   If ( lcloud ) Then
-    Allocate(p__cloud(ncldtyp, nlevels, nprofiles))
-    Allocate(p__cfrac(ncldtyp, nlevels, nprofiles))
     Do j = 1, nprofiles
       profiles(j) % cloud    => p__cloud(:,:,j)
       profiles(j) % cfrac    => p__cfrac(:,:,j)
@@ -519,7 +523,8 @@ SUBROUTINE RTTOV_EC( &
       & calcemis,        &! in
       & emissivity,      &! inout
       & transmission,    &! inout
-      & radiance )        ! inout 
+      & radiance,        &! inout 
+      & temp )            ! inout
 
 
   ! Prepare output
@@ -534,14 +539,9 @@ SUBROUTINE RTTOV_EC( &
 
   tausfc = transmission % tau_total
   Do ilev = 1 , nlevels
-    pradcldlev(:,ilev ) = radiance % overcast (ilev,:)
-    tau(:,ilev)         = transmission % tau_layers(ilev,:)
+    pradcldlev(ilev,:) = radiance % overcast (ilev,:)
+    tau(ilev,:)        = transmission % tau_layers(ilev,:)
   End Do
-
-  If ( lcloud ) Then
-    Deallocate(p__cloud)
-    Deallocate(p__cfrac)
-  End If
 
   ! Emissivity / skin temperature retrievals
 
@@ -577,7 +577,7 @@ SUBROUTINE RTTOV_EC( &
       rdn   = radiance % dnclear(j)
       rtb   = radobs(j)
 
-      If ((trans.gt.0.5)) Then 
+      If ((rtb /= RMDI).AND.(trans.gt.0.5)) Then 
          ss1=(rtb-((1-ee)*trans*rdn)-rup-((1-ee)*trans*trans*rco))
          ss2=ee*trans
          em1=rtb-rup-rdn*trans-(rco*trans*trans)

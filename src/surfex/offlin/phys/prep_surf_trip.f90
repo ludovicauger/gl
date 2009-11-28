@@ -1,0 +1,80 @@
+!     #################################################################################
+SUBROUTINE PREP_SURF_TRIP(HPROGRAM)
+!     #################################################################################
+!
+!!****  *PREP_SURF_TRIP* - driver for TRIP fields preparation
+!!
+!!    PURPOSE
+!!    -------
+!
+!!**  METHOD
+!!    ------
+!!
+!!    REFERENCE
+!!    ---------
+!!      
+!!
+!!    AUTHOR
+!!    ------
+!!     B. Decharme 
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    26/2008
+!!------------------------------------------------------------------
+!
+!
+USE MODI_GET_CONF_ISBA_n
+USE MODI_PREP_TRIP
+USE MODI_PREP_COUPLING_SURF_TRIP
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM    ! program calling surf. schemes
+!
+!
+!*      0.2    declarations of local variables
+!
+CHARACTER(LEN=10) :: YGRID
+!
+LOGICAL :: LTRIP,LFLOOD
+!
+INTEGER :: ILU, ILUOUT
+!
+!-------------------------------------------------------------------------------------
+CALL SURF_VERSION
+!-------------------------------------------------------------------------------------
+!
+!
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
+!
+! * 1. Get ISBA configuration
+!      
+CALL GET_CONF_ISBA_n(LTRIP,LFLOOD,YGRID)
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+! TRIP parameters configuration:
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+!
+IF(.NOT.LTRIP)THEN
+!        
+  IF(LFLOOD)THEN
+    WRITE(ILUOUT,*)'Error : In NAM_SGH_ISBAn, LFLOOD = True but LTRIP = False'
+    CALL ABOR1_SFX('PREP_SURF_TRIP: LFLOOD=T BUT LTRIP=F')
+  ENDIF
+!
+ELSE
+!
+  CALL GET_TYPE_DIM_n('FULL  ',ILU) 
+!
+  CALL PREP_COUPLING_SURF_TRIP(HPROGRAM,ILU,LFLOOD,YGRID)
+!
+  CALL PREP_TRIP(HPROGRAM)
+!
+ENDIF
+!
+!-------------------------------------------------------------------------------------
+!
+END SUBROUTINE PREP_SURF_TRIP

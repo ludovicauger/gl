@@ -48,52 +48,61 @@ SUBROUTINE AROWRGP_SURF(CDHMODE,KGPTOT,PBUF,KGPTOTG,PGPG,KCOUNTW,&
 !        ORIGINAL : 
 !     ------------------------------------------------------------------
 
-!     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE MPL_MODULE ,ONLY : MPL_RECV, MPL_BARRIER, MPL_SEND
 USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
  
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
  
-CHARACTER(LEN=6)                     ,INTENT(IN )   :: CDHMODE
-INTEGER(KIND=JPIM)                   ,INTENT(IN )   :: KGPTOT
+CHARACTER(LEN=6)                     ,INTENT(IN)    :: CDHMODE
+INTEGER(KIND=JPIM)                   ,INTENT(IN)    :: KGPTOT
 REAL(KIND=JPRB)                      ,INTENT(IN)    :: PBUF(KGPTOT) 
-INTEGER(KIND=JPIM)                   ,INTENT(IN )   :: KGPTOTG
+INTEGER(KIND=JPIM)                   ,INTENT(IN)    :: KGPTOTG
 REAL(KIND=JPRB)                      ,INTENT(OUT)   :: PGPG(KGPTOTG)
 INTEGER(KIND=JPIM)                   ,INTENT(IN)    :: KCOUNTW 
-INTEGER(KIND=JPIM)                   ,INTENT(IN )   :: KMYPROC 
-INTEGER(KIND=JPIM)                   ,INTENT(IN )   :: KIOPROC 
+INTEGER(KIND=JPIM)                   ,INTENT(IN)    :: KMYPROC 
+INTEGER(KIND=JPIM)                   ,INTENT(IN)    :: KIOPROC 
 INTEGER(KIND=JPIM)                   ,INTENT(IN)    :: KNPROC
 INTEGER(KIND=JPIM)                   ,INTENT(IN)    :: KNPRCIDS(KNPROC)
 INTEGER(KIND=JPIM)                   ,INTENT(IN)    :: KNTAG
 INTEGER(KIND=JPIM)                   ,INTENT(IN)    :: KGPTOTLS(KNPROC)
 INTEGER(KIND=JPIM)                   ,INTENT(IN)    :: KGPTOTMX
 INTEGER(KIND=JPIM)                   ,INTENT(IN)    :: KLUOUT
+
 !     ------------------------------------------------------------------
-INTEGER(KIND=JPIM)                                  :: JP,J ! loop indexes
-INTEGER(KIND=JPIM)                                  :: ILEN, ITAG, ILENB, ITAGR, ISENDER, IOFFSET
-REAL(KIND=JPRB)                                     :: ZFLD(KGPTOTMX)
-REAL(KIND=JPRB)                                     :: ZHOOK_HANDLE   
+
+INTEGER(KIND=JPIM) :: JP,J ! loop indexes
+INTEGER(KIND=JPIM) :: ILEN, ITAG, ILENB, ITAGR, ISENDER, IOFFSET
+REAL(KIND=JPRB)    :: ZFLD(KGPTOTMX)
+REAL(KIND=JPRB)    :: ZWORK(KGPTOTG)
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE   
+
 !     ------------------------------------------------------------------
+
 #include "diwrgrid_surf_ext.intfb.h"
 #include "abor1.intfb.h"
+
 !     ------------------------------------------------------------------
 IF(LHOOK) CALL DR_HOOK('AROWRGP_SURF',0,ZHOOK_HANDLE)
-
+!     ------------------------------------------------------------------
  
 IF (CDHMODE == 'RUN   ') THEN
 
 !     1.    SEND FIELD!           -----------
 
   IF (KMYPROC /= 1) THEN
-    CALL DIWRGRID_SURF_EXT(1,KCOUNTW,0,KGPTOT,PBUF(1))
+    ZWORK(1:KGPTOT)=PBUF(1:KGPTOT)
+    CALL DIWRGRID_SURF_EXT(1,KCOUNTW,0,KGPTOT,ZWORK(1))
   ENDIF
 
 !     2.    RECIEVE FIELD
 
   IF (KMYPROC == 1) THEN
-    PGPG(1:KGPTOT)=PBUF(1:KGPTOT)
-    CALL DIWRGRID_SURF_EXT(1,KCOUNTW,1,KGPTOTG,PGPG(1))
+    ZWORK(1:KGPTOT)=PBUF(1:KGPTOT)
+    CALL DIWRGRID_SURF_EXT(1,KCOUNTW,1,KGPTOTG,ZWORK(1))
+    PGPG(1:KGPTOTG)=ZWORK(1:KGPTOTG)
   ENDIF
 
 !  IF(KNPROC > 1) CALL MPL_BARRIER(CDSTRING='AROWRGP_SURF:')

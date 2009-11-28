@@ -1,5 +1,5 @@
       SUBROUTINE FADECO ( KREP,   KNUMER, CDPREF, KNIVAU, CDSUFF,
-     S                    LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD,
+     S                    LDCOSP, CDNOMA, KLNOMA, KVALCO, KLONGD,
      S                    PCHAMP )
 #include "facom0.h"
 C****
@@ -17,14 +17,14 @@ C                                    par des coefficients spectraux;
 C                CDNOMA (Sortie) ==> Nom de l'article-champ lu;
 C                KLNOMA (Sortie) ==> Nombre de caracteres utiles dans
 C                                    CDNOMA;
-C    ( Tableau ) PVALCO (Entree) ==> Donnees issues de la lecture;
+C    ( Tableau ) KVALCO (Entree) ==> Donnees issues de la lecture;
 C                KLONGD (Entree) ==> Nombre de valeurs (mots de 64 bits
 C                                    en principe) lues;
 C    ( Tableau ) PCHAMP (Sortie) ==> Valeurs REELLES du champ lu.
 C
 C    Remarques:
 C
-C    - PVALCO est type reel par commodite, et doit avoir une longueur
+C    - KVALCO est type entier, et doit avoir une longueur
 C      suffisante pour stocker les donnees codees. Le dimensionnement
 C      "tous terrains" est (2+ILCHAM), qui permet le cas echeant de
 C      stocker un champ a pleine resolution sans codage effectif.
@@ -43,7 +43,8 @@ C
       INTEGER ILPREF, ILSUFF, ILCDNO, IRANGC, IVALC1
       INTEGER IB1PAR (JPLB1P)
 C
-      REAL (KIND=JPDBLR) PCHAMP (*), PVALCO (*)
+      REAL (KIND=JPDBLR) PCHAMP (*)
+      INTEGER (KIND=JPDBLE) KVALCO(*)
 C
       LOGICAL LLVERF, LLRLFI, LDCOSP, LLNOMU
 C
@@ -105,7 +106,7 @@ C  soit selon des colonnes JM=cst consecutives) et contrairement si compactes
 C  avec NIGRIB= 0,1 ou 2.
 C 
       IRANGC=NUCADR(IRANG)
-      IVALC1=NINT(PVALCO(1))
+      IVALC1=KVALCO(1)
       IF (LDCOSP) THEN
         IF (IVALC1.EQ.-1.OR.IVALC1.EQ.3) THEN
           NRASVE(IRANG)=NRASVE(IRANG)+1
@@ -134,10 +135,10 @@ C
 C
       IF (IVALC1.EQ.3) THEN
 C Cas d'un champ gribe avec GRIBEX
-        CALL FADECX ( IREP,   IRANG,  CDNOMA(1:ILNOMU), PVALCO, KLONGD,
+        CALL FADECX ( IREP,   IRANG,  CDNOMA(1:ILNOMU), KVALCO, KLONGD,
      S              PCHAMP, LDCOSP )
       ELSE
-        CALL FADECI ( IREP,   IRANG,  CDNOMA(1:ILNOMU), PVALCO, KLONGD,
+        CALL FADECI ( IREP,   IRANG,  CDNOMA(1:ILNOMU), KVALCO, KLONGD,
      S              PCHAMP, LDCOSP )
       ENDIF
 C**

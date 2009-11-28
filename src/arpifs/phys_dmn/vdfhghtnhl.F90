@@ -126,12 +126,12 @@ USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,RLVTT    ,&
                     & RLSTT    ,RATM     ,RTT      ,RLMLT
 
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
-                    & R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
+                    & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,&
                     & R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
                     & RTICECU  ,RTWAT_RTICE_R      ,RTWAT_RTICECU_R
 
 
-USE YOEVDF   , ONLY : RKAP     ,RVDIFTS
+USE YOEVDF   , ONLY : RKAP    
 USE YOECUMF  , ONLY : RTAUMEL
 
 USE YDUALM_TKE , ONLY :  RCCSTAT
@@ -202,20 +202,20 @@ REAL(KIND=JPRB) ::    ZUSTAR (KLON)      , ZWSTAR(KLON)       , ZKHVFL(KLON)    
                     & ZSLGENH(KLON,0:KLEV),ZQLENH(KLON,0:KLEV), ZQIENH(KLON,0:KLEV), &
                     & ZQTENH(KLON,0:KLEV), ZUENH(KLON,0:KLEV) , ZVENH(KLON,0:KLEV) , &
                     & ZTVEN(KLON,KLEV),    ZQTM1 (KLON,KLEV)  , &
-                    & ZSLGM1(KLON,KLEV)  , ZMGEOM(KLON,0:KLEV), &
+                    & ZSLGM1(KLON,KLEV)  , &
                     & ZTENH(KLON,0:KLEV) , ZRHOH (KLON,0:KLEV), ZTHVEN(KLON,KLEV)
     
 REAL(KIND=JPRB) ::    ZSTAR(KLON), ZCHICRIT(KLON,0:KLEV),ZMEANCHICRIT(KLON)   , &
-                    & ZDETRSHALLOW(KLON), VARQ(KLON,0:KLEV), Q1(KLON,0:KLEV)  , &
-                    & ZFRACMB(KLON) , ZMINIMUM(KLON) , ZTVUH(KLON,0:KLEV)     , &
-                    & ZTVENH(KLON,0:KLEV), ZEXNERH(KLON,0:KLEV), ZQVENH(KLON,0:KLEV), &
+                    & ZDETRSHALLOW(KLON), ZVARQ(KLON,0:KLEV), ZQ1(KLON,0:KLEV)  , &
+                    & ZFRACMB(KLON) , ZMINIMUM(KLON) ,  &
+                    & ZEXNERH(KLON,0:KLEV), ZQVENH(KLON,0:KLEV), &
                     & ZTHTVENH(KLON,0:KLEV), ZTHTLUH(KLON,0:KLEV), &
                     & ZTHTENH(KLON,0:KLEV), &
                     & ZTHTVUH(KLON,0:KLEV), ZTHTLEH(KLON,0:KLEV), ZESATU(KLON,0:KLEV),&
                     & ZDQSDTU(KLON,0:KLEV),ZGAMMA(KLON,0:KLEV),ZDUMFUNC(KLON,0:KLEV), &
-                    & ZPRES_0, ZKAPPA,ZQSATU(KLON,0:KLEV), DQDZ(KLON,0:KLEV), RHOUP(KLON,0:KLEV)
+                    & ZPRES_0, ZKAPPA,ZQSATU(KLON,0:KLEV), ZDQDZ(KLON,0:KLEV), ZRHOUP(KLON,0:KLEV)
 
-REAL(KIND=JPRB) ::    WSTCLD , DZFULL
+REAL(KIND=JPRB) ::    ZWSTCLD , ZDZFULL
 
 !--- updraft parameters ---
 REAL(KIND=JPRB) ::    ZWU2H (KLON,0:KLEV,KDRAFT), ZWUH, &
@@ -226,8 +226,7 @@ REAL(KIND=JPRB) ::    ZWU2H (KLON,0:KLEV,KDRAFT), ZWUH, &
                     & ZBUOH (KLON,0:KLEV,KDRAFT), &
                     & ZDELTAMINEPS(KLON,0:KLEV), ZQSATH(KLON,0:KLEV), &
                     & ZQSATH2(KLON,0:KLEV), ZESATH2(KLON,0:KLEV),&
-                    & ZMSTAR, ZMSTARLCL, ZMSTARTOP(KLON), ZMSTARTOPMAX, &
-                    & ZRICUCRIT, ZZPLZB(KLON,KDRAFT), ZCAPE1(KLON)
+                    & ZRICUCRIT, ZCAPE1(KLON)
 
 REAL(KIND=JPRB) ::    ZQSATM, ZSATDEF, &
                     & ZUPFLXL(KLON,0:KLEV,KDRAFT), ZUPFLXN(KLON,0:KLEV,KDRAFT), &
@@ -242,12 +241,12 @@ REAL(KIND=JPRB) ::    ZFRACMAX , ZFACMAXEXC , ZFRACTEST , ZFACTESTEXC , &
 LOGICAL ::            LLDONE(KLON,KDRAFT)
 
 
-INTEGER(KIND=JPIM) :: IS, JK, JL, JD, IBASE, ITJE
+INTEGER(KIND=JPIM) :: IS, JK, JL, JD
 
-INTEGER(KIND=JPIM) :: KSTAR(KLON), FIRSTTIME
+INTEGER(KIND=JPIM) :: IKSTAR(KLON), IFIRSTTIME
 
 REAL(KIND=JPRB) ::    ZQEXC   , ZTEXC   , ZDZ     , &
-                    & ZCONS10 , ZCFNC1(KLON,0:KLEV)      , ZTVMEAN     , &
+                    & ZCONS10 , ZTVMEAN     , &
                     & ZRG     , ZMFMAX  , ZMFS(KLON,KDRAFT)
 
 !          REMAINING MODEL PARAMETERS
@@ -269,11 +268,7 @@ REAL(KIND=JPRB) ::    ZGRAD
 
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 LOGICAL :: LLDIAG
-!CGL variables to compute mass flux profile
-REAL(KIND=JPRB) ::    ZMASSFLUXB, ZMASSFLUXH, ZLCL, ZTOP, ZZSCALED, ZALPHA, ZBETA
-REAL(KIND=JPRB) ::    ZZSCALEDH
 
-INTEGER(KIND=JPIM) :: IOPT
 
 INTERFACE
 #include "surf_inq.h"
@@ -337,7 +332,7 @@ ZRG         = 1.0_JPRB/RG
 
 IF (.NOT. ALLOCATED(RCCSTAT))  ALLOCATE(RCCSTAT(KLON,0:KLEV))
 ! set some stuff to zero
-IF (KSTEP .EQ. 0) THEN
+IF (KSTEP == 0) THEN
   ! to start shallow convection (exact value is unimportant)
   RCCSTAT(:,:)=0.01_JPRB
 ENDIF
@@ -401,7 +396,7 @@ DO JD=1,KDRAFT
       ZFRAC(JL,JK,JD)   = 0.0_JPRB
       ZUPFLXL(JL,JK,JD) = 0.0_JPRB
       ZUPFLXN(JL,JK,JD) = 0.0_JPRB
-      VARQ(JL,JK)       = 0.0_JPRB
+      ZVARQ(JL,JK)       = 0.0_JPRB
     ENDDO
   ENDDO
 ENDDO
@@ -504,9 +499,9 @@ ENDIF
     ZEXNERH(JL,JK) = (PAPHM1(JL,JK)/ZPRES_0)**ZKAPPA
     ZTHTENH(JL,JK) = (ZTENH(JL,JK)/ZEXNERH(JL,JK)) 
     ZTHTVENH(JL,JK) = (ZTENH(JL,JK)/ZEXNERH(JL,JK)) &
-              * (1._JPRB + RETV * ZQVENH(JL,JK) & 
+         &     * (1._JPRB + RETV * ZQVENH(JL,JK) & 
     ! add qice correction
-               - ZQLENH(JL,JK) ) 
+         &      - ZQLENH(JL,JK) ) 
 
     ! initialize updraft thetav for dry and moist updraft with environment values
     PTHTVUH(JL,JK,2)=ZTHTVENH(JL,JK)
@@ -590,7 +585,7 @@ ENDIF
   ! estimate of the inversion height (or cloud base height) zi
   ! used in the parameterization of epsilon (entrainment)
   !
-  DO FIRSTTIME=0,1
+  DO IFIRSTTIME=0,1
     CALL VDFPARCELHL (KIDIA  , KFDIA   , KLON    , KLEV   , KDRAFT, &
                 & PGEOH   , PGEOM1  , PAPHM1  , &
                 & PUM1    , PVM1    , ZQTM1   , ZSLGM1  , ZTVEN   , &
@@ -598,7 +593,7 @@ ENDIF
 & ZQUH    , ZTUH    , ZEPS    , &
 & PZPLCL  , KPLCL   , PZPTOP  , KPTOP  , KPLZB , &
 & JD      , ZUPGENL , ZUPGENN , &
-& ZTAUEPS , ZW2THRESH, LLDONE, KPBLTYPE, KSTEP, firsttime,ZFRACB)  
+& ZTAUEPS , ZW2THRESH, LLDONE, KPBLTYPE, KSTEP, IFIRSTTIME ,ZFRACB)  
   ENDDO
 
 
@@ -793,7 +788,7 @@ END SELECT
 ! only done for dry updraft, moist updraft Wu is not used for massflux
 ! thus no problem
 
- IF (JD.EQ.2) THEN
+ IF (JD==2) THEN
             ZWU2H(JL,KLEV-1,JD) = (        0.25_JPRB*ZWSIGMA(JL) )**2  
  ELSE   
             ZWU2H(JL,KLEV-1,JD) = (              ZWSIGMA(JL) )**2  
@@ -821,7 +816,7 @@ END SELECT
     ! estimate of the inversion height (or cloud base height) zi
     ! used in the parameterization of epsilon (entrainment)
 
-    DO FIRSTTIME=0,1
+    DO IFIRSTTIME=0,1
       CALL VDFPARCELHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
                 & PGEOH   , PGEOM1  , PAPHM1  , &
                 & PUM1    , PVM1    , ZQTM1   , ZSLGM1  , ZTVEN   , &
@@ -829,7 +824,7 @@ END SELECT
                 & ZQUH    , ZTUH    , ZEPS    , &
                 & PZPLCL  , KPLCL   , PZPTOP  , KPTOP  , KPLZB , &
                 & JD      , ZUPGENL , ZUPGENN , &
-                & ZTAUEPS , ZW2THRESH, LLDONE, KPBLTYPE, KSTEP, firsttime, ZFRACB)
+                & ZTAUEPS , ZW2THRESH, LLDONE, KPBLTYPE, KSTEP, IFIRSTTIME, ZFRACB)
     ENDDO
 
     !  do some consistency check; to be done    
@@ -846,7 +841,7 @@ END SELECT
 
     IF ( KPBLTYPE(JL)==2 .OR. KPBLTYPE(JL)==3) THEN
 
-      IF (  PZPLCL(JL,3) < 0._JPRB .OR. KPLCL(JL,3).LT.KPTOP(JL,3) .or. KPLCL(JL,3).EQ.0  .or. KPTOP(JL,3).EQ.0 ) THEN
+      IF (  PZPLCL(JL,3) < 0._JPRB .OR. KPLCL(JL,3)<KPTOP(JL,3) .or. KPLCL(JL,3)==0  .or. KPTOP(JL,3)==0 ) THEN
         KPBLTYPE(JL) = 1.
         ZFRACB(JL,2) = ZFRACMAX 
 ZFRACB(JL,3) = 0._JPRB
@@ -942,7 +937,7 @@ KPLCL(JL,3) = 0
        
           PMFLX(JL,JK,JD)  = ZFRACB(JL,JD) * ZWUH * ZRHOH(JL,JK)
   
-  IF (JD .EQ. 3 .AND. JK .GE. KPLCL(JL,3) ) THEN
+  IF (JD == 3 .AND. JK .GE. KPLCL(JL,3) ) THEN
     ! do only below LCL !!
             ! Now include a robust mini statistical cloud scheme (Lenderink & Siebesma 2000)
             ! Use RCCSTAT that comes from t-1 timestep
@@ -952,7 +947,7 @@ KPLCL(JL,3) = 0
  
     !CGL cloud depth correction, if cloud thin then limit 
     ZDZCLOUD(JL) = MAX(PGEOH(JL,KPTOP(JL,3))*ZRG-PGEOH(JL,KPLCL(JL,3))*ZRG,0._JPRB)
-     IF( ZDZCLOUD(JL).LT.400._JPRB ) THEN
+     IF( ZDZCLOUD(JL)<400._JPRB ) THEN
        PMFLX(JL,JK,JD) = PMFLX(JL,JK,JD) * ZDZCLOUD(JL) / 400._JPRB
      ENDIF  
         
@@ -995,7 +990,7 @@ KPLCL(JL,3) = 0
       ENDIF
     ENDDO
 
-    IF (KPBLTYPE(JL) .EQ. 3   .OR. KPBLTYPE(JL) .EQ. 2 ) THEN
+    IF (KPBLTYPE(JL) == 3   .OR. KPBLTYPE(JL) == 2 ) THEN
      
       ZSTAR(JL) = (PGEOH(JL,KPTOP(JL,3))*ZRG+PGEOH(JL,KPLCL(JL,3))*ZRG)/2._JPRB 
       ZMINIMUM(JL) = 10000._JPRB
@@ -1004,14 +999,14 @@ KPLCL(JL,3) = 0
       ! Find level half way the cloud layer
  
       !CGL added security 
-      KSTAR(JL) = KPTOP(JL,3)
+      IKSTAR(JL) = KPTOP(JL,3)
 
       DO JK=KPLCL(JL,3),KPTOP(JL,3),-1
 
  
-        IF (ABS(PGEOH(JL,JK)*ZRG - ZSTAR(JL)) .LT. ZMINIMUM(JL)) THEN
+        IF (ABS(PGEOH(JL,JK)*ZRG - ZSTAR(JL)) < ZMINIMUM(JL)) THEN
           ZMINIMUM(JL) = ABS(PGEOH(JL,JK)*ZRG - ZSTAR(JL))
-          KSTAR(JL) = JK
+          IKSTAR(JL) = JK
         ENDIF
   
       
@@ -1019,7 +1014,7 @@ KPLCL(JL,3) = 0
 
         ZEXNERH(JL,JK) = (PAPHM1(JL,JK)/ZPRES_0)**ZKAPPA
         ZTHTVENH(JL,JK) = (ZTENH(JL,JK)/ZEXNERH(JL,JK)) &
-              * (1._JPRB + RETV * ZQVENH(JL,JK) & 
+           &   * (1._JPRB + RETV * ZQVENH(JL,JK) & 
         ! add qice correction
                         &    - ZQLENH(JL,JK) -ZQIENH(JL,JK) ) 
         ZTHTLUH(JL,JK) = (ZTUH(JL,JK,3) / ZEXNERH(JL,JK)) - &
@@ -1064,12 +1059,12 @@ ZCHICRIT(JL,JK) =  MIN(ZCHICRIT(JL,JK),1._JPRB)
       !   Calculate weighted mean chicrit over lower half cloud layer
       !   Exclude cloud base level (see de Rooy & Siebesma MWR 2008)
 
-      IF (KPLCL(JL,3)-KSTAR(JL) .GT. 1) THEN
-        DO JK= KPLCL(JL,3)-1,KSTAR(JL),-1
+      IF (KPLCL(JL,3)-IKSTAR(JL) > 1) THEN
+        DO JK= KPLCL(JL,3)-1,IKSTAR(JL),-1
           ZMEANCHICRIT(JL)=ZMEANCHICRIT(JL)+ZCHICRIT(JL,JK)* &
             & (PGEOM1(JL,JK)*ZRG-PGEOM1(JL,JK+1)*ZRG)
         ENDDO
-        ZMEANCHICRIT(JL)=ZMEANCHICRIT(JL)/(PGEOM1(JL,KSTAR(JL))*ZRG- &
+        ZMEANCHICRIT(JL)=ZMEANCHICRIT(JL)/(PGEOM1(JL,IKSTAR(JL))*ZRG- &
              &                             PGEOM1(JL,KPLCL(JL,3))*ZRG)
 
         !   Fraction of mass flux that is left half way the cloud layer (ZFRACMB)
@@ -1087,8 +1082,8 @@ ZCHICRIT(JL,JK) =  MIN(ZCHICRIT(JL,JK),1._JPRB)
         ! However we can also use original detr formulation as long as we also
         ! use eps=1/z in the mass flux calculation (the new eps is then only used
         ! for the updraft dilution)
-        ZDETRSHALLOW(JL)=LOG((PGEOH(JL,KSTAR(JL))*ZRG)/(PGEOH(JL,KPLCL(JL,3))*ZRG &
-            &   *ZFRACMB(JL)))/(PGEOH(JL,KSTAR(JL))*ZRG-PGEOH(JL,KPLCL(JL,3))*ZRG)
+        ZDETRSHALLOW(JL)=LOG((PGEOH(JL,IKSTAR(JL))*ZRG)/(PGEOH(JL,KPLCL(JL,3))*ZRG &
+            &   *ZFRACMB(JL)))/(PGEOH(JL,IKSTAR(JL))*ZRG-PGEOH(JL,KPLCL(JL,3))*ZRG)
         ! see below the new consistent formulation (if used also change at determination mass flux)
       ELSE
         !  only for very shallow (less that 2 layers) cloud layers
@@ -1124,7 +1119,7 @@ ZCHICRIT(JL,JK) =  MIN(ZCHICRIT(JL,JK),1._JPRB)
           
            ! ZDELTAMINEPS should be named ZEPSMINDELTA 
       
-           IF (JK+1 .GE. KSTAR(JL)) THEN !lower half cloud layer
+           IF (JK+1 .GE. IKSTAR(JL)) THEN !lower half cloud layer
 
               ! With changed eps formulation change zdeltamineps also
 
@@ -1158,13 +1153,13 @@ ENDIF
   DO JL=KIDIA,KFDIA
     IF ( KPBLTYPE(JL)==3 .AND. ZFRACB(JL,3)> 0._JPRB .and.  &
      & (KPLCL(JL,3)-KPTOP(JL,3)) .gt. 0) THEN
-      WSTCLD = 0._JPRB
+      ZWSTCLD = 0._JPRB
       DO JK=KPLCL(JL,3),KPTOP(JL,3),-1
-        WSTCLD=WSTCLD + (RG/(ZTHTENH(JL,JK))*PMFLX(JL,JK,3)*(ZTHTVUH(JL,JK)- &
+        ZWSTCLD=ZWSTCLD + (RG/(ZTHTENH(JL,JK))*PMFLX(JL,JK,3)*(ZTHTVUH(JL,JK)- &
          &    ZTHTVENH(JL,JK))*(PGEOM1(JL,JK)*ZRG-PGEOM1(JL,JK+1)*ZRG))
-        DZFULL = (PGEOM1(JL,JK) - PGEOM1(JL,JK+1))*ZRG
-        DQDZ(JL,JK) = (ZQTM1(JL,JK)-ZQTM1(JL,JK+1))/DZFULL
-        RHOUP(JL,JK) = PAPHM1(JL,JK)/(RD*ZTHTVUH(JL,JK))
+        ZDZFULL = (PGEOM1(JL,JK) - PGEOM1(JL,JK+1))*ZRG
+        ZDQDZ(JL,JK) = (ZQTM1(JL,JK)-ZQTM1(JL,JK+1))/ZDZFULL
+        ZRHOUP(JL,JK) = PAPHM1(JL,JK)/(RD*ZTHTVUH(JL,JK))
         !-- Saturation of mean state T at half level--
         ZQSATH(JL,JK) = FOEEWM(ZTENH(JL,JK))/PAPHM1(JL,JK)
         ZQSATH(JL,JK) = MIN(0.5_JPRB,ZQSATH(JL,JK))
@@ -1174,28 +1169,28 @@ ENDIF
         ZQSATH2(JL,JK) = 0.622_JPRB * ZESATH2(JL,JK)/ &
                       & ((PAPHM1(JL,JK)/1000._JPRB)-ZESATH2(JL,JK))
       ENDDO
-      IF (WSTCLD .GT. 0.) THEN
-        WSTCLD=WSTCLD**(1._JPRB/3._JPRB)
+      IF (ZWSTCLD > 0.) THEN
+        ZWSTCLD=ZWSTCLD**(1._JPRB/3._JPRB)
       ELSE
-        WSTCLD=0.3_JPRB
+        ZWSTCLD=0.3_JPRB
       ENDIF
       DO JK=KPLCL(JL,3),KPTOP(JL,3),-1
-        VARQ(JL,JK)=PMFLX(JL,JK,3)*(PQTUH(JL,JK,3)-ZQTENH(JL,JK))*ZDZCLOUD(JL)*  &
-         &          ABS(DQDZ(JL,JK))/(WSTCLD*RHOUP(JL,JK))
-        IF (VARQ(JL,JK) .LE. 0._JPRB) THEN
-          IF (ZQTENH(JL,JK)-ZQSATH(JL,JK) .LT. 0._JPRB) THEN
-            Q1(JL,JK) = -9._JPRB
+        ZVARQ(JL,JK)=PMFLX(JL,JK,3)*(PQTUH(JL,JK,3)-ZQTENH(JL,JK))*ZDZCLOUD(JL)*  &
+         &          ABS(ZDQDZ(JL,JK))/(ZWSTCLD*ZRHOUP(JL,JK))
+        IF (ZVARQ(JL,JK) <= 0._JPRB) THEN
+          IF (ZQTENH(JL,JK)-ZQSATH(JL,JK) < 0._JPRB) THEN
+            ZQ1(JL,JK) = -9._JPRB
           ELSE
-            Q1(JL,JK) = 9._JPRB
+            ZQ1(JL,JK) = 9._JPRB
           ENDIF
         ELSE
-          Q1(JL,JK) = (ZQTENH(JL,JK)-ZQSATH(JL,JK))/ &
-           &         ( SQRT(VARQ(JL,JK))+0.02_JPRB*ZQSATH(JL,JK))
+          ZQ1(JL,JK) = (ZQTENH(JL,JK)-ZQSATH(JL,JK))/ &
+           &         ( SQRT(ZVARQ(JL,JK))+0.02_JPRB*ZQSATH(JL,JK))
         ENDIF
 
-        RCCSTAT(JL,JK)=0.5_JPRB+0.36_JPRB*ATAN(1.55_JPRB*Q1(JL,JK))
+        RCCSTAT(JL,JK)=0.5_JPRB+0.36_JPRB*ATAN(1.55_JPRB*ZQ1(JL,JK))
 
-        IF (RCCSTAT(JL,JK) .LE. 0._JPRB) THEN
+        IF (RCCSTAT(JL,JK) <= 0._JPRB) THEN
           !  Watch out!
           !  because the convective parameterization must be able to start up
           !  again after a timestep with ccstat=0 we here prescribe a small minimum

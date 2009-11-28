@@ -43,6 +43,7 @@ MODULE SURFACE_FIELDS_MIX
 !        Jean Bidlot (June 2007):  named pointer for fields to wave model.
 !        S. Serrar (17 Jul 2007) methane surface fields pointers
 !        Y. Takaya (?? Nov 2008): add ocean mixed layer model fields
+!        A. Alias  (07 Aug 2009) move field Nudging mask from group VCLIA to VARSF
 
 !-------------------------------------------------------------------------
 
@@ -245,7 +246,7 @@ TYPE(TYPE_SURF_MTL_2D),POINTER :: YVRLAN  ! anisotropy of the sub-grid scale oro
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YVRLDI  ! angle of the direction of orography with the x axis
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSIG    ! characteristic orographic slope
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YALBSF  ! soil shortwave albedo
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YCONT   ! fraction of land
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YLAN    ! fraction of land
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSST    ! (open) sea surface temperature
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YLZ0H   ! logarithm of roughness length for heat
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YCVL    ! low vegetation cover
@@ -287,6 +288,7 @@ TYPE(TYPE_SURF_MTL_2D),POINTER :: YAERLTS ! dust lifting threshold speed
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YAERSCC ! dust soil clay content 
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YGRGFLX(:) ! GRG emissions 1:NGRG  
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YTRACFLX(:) ! TRAC emissions 1:NTRAC  
+TYPE(TYPE_SURF_MTL_2D),POINTER :: YNUDM   ! nudging mask
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YVF(:)
 END TYPE TYPE_SFL_VARSF
 
@@ -338,7 +340,6 @@ TYPE(TYPE_SURF_MTL_2D),POINTER :: YSOO    ! aerosol: soot
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YDES    ! aerosol: desert
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YSUL    ! aerosol: sulfate
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YVOL    ! aerosol: volcano
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YNUD    ! aerosol: nudging
 TYPE(TYPE_SURF_MTL_2D),POINTER :: YVA(:)
 END TYPE TYPE_SFL_VCLIA
 

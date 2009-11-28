@@ -1,9 +1,29 @@
 MODULE BATOR_INIT_MOD
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
-
+USE PARKIND1, ONLY     : JPIM, JPRB, JPIB
+USE YOMHOOK, ONLY      : LHOOK, DR_HOOK
+USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, &
+                       & TS_AMSUB, TS_HIRS, TS_AIRS, SATOBSSEL, nmxsat, &
+                       & SATOBSSID, SATOBSSURF, SATOBSSENS, SATOBSWIND, &
+                       & inbobs, zdataloc, inbpool, nciotp, &
+                       & zent, ncinlv, ncioch, zwagon, ncivnm, &
+                       & batout, it_date_slot, inbslot, ndate, &
+                       & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
+                       & inbotp, SIGMAO_COEF
+USE BATOR_IMPR_MOD
+USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATTSQ, &
+                       & NSCAT2SQ, NSCAT3SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
+                       & NROCSH,NSCATT
+USE YOMANA, ONLY       : NANDAT, NANTIM
+USE YOMCMA, ONLY       : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
+USE YOMERSCA, ONLY     : ASCAT_RESOL
+USE YOMOBS, ONLY       : LMKCMARPL
+USE YOMVNMB, ONLY      : NVNUMB
+USE YOMCST, ONLY       : RPI, RD, RG
+USE YOMLUN, ONLY       : NULNAM, NULOUT
+USE YOMDYNCORE, ONLY   : RCORIOI
+                         
+IMPLICIT NONE
 !------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    05/2004
 !-------------------------------------------------------------
@@ -38,19 +58,10 @@ SUBROUTINE bator_initloc
 !  04/10/2007 : Samuel Westrelin : ajout ECTERO(NPAOB,vent surface et altitude)
 !-------------------------------------------------------------
 
-USE BATOR_IMPR_MOD
-USE YOMCOCTP, ONLY : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATTSQ, NSCAT2SQ, NSCAT3SQ, NRADAR
-USE YOMCMA, ONLY : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
-USE YOMERSCA, ONLY : ASCAT_RESOL
-USE YOMOBS, ONLY : LMKCMARPL
-USE YOMVNMB, ONLY : NVNUMB
-USE YOMCST, ONLY : RPI, RD, RG
-USE YOMLUN   , ONLY : NULNAM, NULOUT
-USE YOMDYNCORE, ONLY : RCORIOI
 
-implicit none
-REAL(KIND=JPRB) :: Z_VAL
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=JPRB)     :: Z_VAL
+  REAL(KIND=JPRB)     :: ZHOOK_HANDLE
+  INTEGER(KIND=JPIM)  :: xx
 
 #include "bator_namelist.h"
 
@@ -58,46 +69,46 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------
 
 ! unites logiques
-IF (LHOOK) CALL DR_HOOK('BATOR_INITLOC',0,ZHOOK_HANDLE)
-BATOUT   = 6     
-NULOBI   = 11
-NULFLN   = 13
-BATNAM   = 14
-NULNAM   = 4
+  IF (LHOOK) CALL DR_HOOK('BATOR_INITLOC',0,ZHOOK_HANDLE)
+  BATOUT   = 6     
+  NULOBI   = 11
+  NULFLN   = 13
+  BATNAM   = 14
+  NULNAM = BATNAM
 
 ! ------ init arpege ------------------------
-open (NULNAM,STATUS='OLD',FORM='FORMATTED',ERR=904)
-call SETCOMCM(NULOUT)       ! yomcma
-call SUCMOCTP(NULOUT)       ! yomcoctp
-call SUCMAD1                ! yomcmddr
-call SUVNMB(NULOUT)         ! nvnumb
-call SUDYNCORE              ! yomdyncore
-call SUCST(NULOUT,20000101,0,0) ! yomcst
-close(NULNAM)
+  open (BATNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=904)
+  call SETCOMCM(NULOUT)       ! yomcma
+  call SUCMOCTP(NULOUT)       ! yomcoctp
+  call SUCMAD1                ! yomcmddr
+  call SUVNMB(NULOUT)         ! nvnumb
+  call SUDYNCORE          ! yomdyncore
+  call SUCST(NULOUT,20000101,0,0) ! yomcst
+  close(BATNAM)
 
 !--------PASSIF/ACTIF-------------------------------
-IPACTIF(:) = 0 
-IPPASSIF(:) = 0
-IPPASSIF(NVNUMB( 6)) = 1   ! eau precipitable
-IPPASSIF(NVNUMB(34)) = 1   ! RR
-IPPASSIF(NVNUMB(45)) = 1   ! nebulosite totale
-IPPASSIF(NVNUMB(46)) = 1   ! quantite de neige
+  IPACTIF(:) = 0 
+  IPPASSIF(:) = 0
+  IPPASSIF(NVNUMB( 6)) = 1   ! eau precipitable
+  IPPASSIF(NVNUMB(34)) = 1   ! RR
+  IPPASSIF(NVNUMB(45)) = 1   ! nebulosite totale
+  IPPASSIF(NVNUMB(46)) = 1   ! quantite de neige
 
 ! valeurs manquantes
-NABSI    = 999999           !  input
-RABSI    = 1.7000E+38_JPRB  !  input
-NABSO    =  2147483647      ! output = nmdi
-RABSO    = -2147483647_JPRB ! output = rmdi
+  NABSI    = 999999           !  input
+  RABSI    = 1.7000E+38_JPRB  !  input
+  NABSO    =  2147483647      ! output = nmdi
+  RABSO    = -2147483647_JPRB ! output = rmdi
 
 ! constantes yomnumc
-RADIANS = RPI / 180.
+  RADIANS = RPI / 180.
 
 ! init yomdirs
-NO1DVLV = 43; NO1DVVA = 7 ; NO1DVSLV = 16   ! tovs pre-processes
-NO1DVLVS = 40; NO1DVVAS = 7 ; NO1DSLVS = 15 ! ssmi
+  NO1DVLV = 43; NO1DVVA = 7 ; NO1DVSLV = 16   ! tovs pre-processes
+  NO1DVLVS = 40; NO1DVVAS = 7 ; NO1DSLVS = 15 ! ssmi
 
 ! constante interne liee a yomcst
-RCOEF = RD * LOG(10._JPRB) / RG
+  RCOEF = RD * LOG(10._JPRB) / RG
 
 ! tableaux et constantes atmosphere standard
 ! RATMSZ : altitude du changement de gradient vertical de temperature
@@ -120,45 +131,45 @@ RCOEF = RD * LOG(10._JPRB) / RG
 !     endif
 !   enddo
 !-------------------------------------------------------------------
-RATMSZ(1:9)=(/     0._JPRB,  11000._JPRB,  20000._JPRB,  32100._JPRB, &
- & 47400._JPRB,  51400._JPRB,  71700._JPRB,  85700._JPRB, &
- & 100000._JPRB /)  
-RDTDZ(1:9) =(/  -6.5E-3_JPRB,       0._JPRB,    1.E-3_JPRB, &
- & 2.75E-3_JPRB,       0._JPRB, -2.75E-3_JPRB, &
- & -1.97E-3_JPRB,       0._JPRB,       0._JPRB /)  
-RATMST(1:9)=(/  288.15_JPRB , 216.65_JPRB , 216.65_JPRB, 228.75_JPRB, &
- & 270.825_JPRB, 270.825_JPRB, 215._JPRB  , 187.42_JPRB, &
- & 187.42_JPRB /)  
-RATMSP(1:9)=(/  101325._JPRB             , 22632.84416564186_JPRB , 5475.256102080419_JPRB, &
- & 855.242499193597_JPRB,    104.993475601419_JPRB,   63.391525334372_JPRB, &
- & 3.602902265547_JPRB,      0.333210677676_JPRB,    0.024586801041_JPRB /)  
+  RATMSZ(1:9)=(/     0._JPRB,  11000._JPRB,  20000._JPRB,  32100._JPRB, &
+              & 47400._JPRB,  51400._JPRB,  71700._JPRB,  85700._JPRB, &
+              & 100000._JPRB /)  
+  RDTDZ(1:9) =(/  -6.5E-3_JPRB,       0._JPRB,    1.E-3_JPRB, &
+              & 2.75E-3_JPRB,       0._JPRB, -2.75E-3_JPRB, &
+              & -1.97E-3_JPRB,       0._JPRB,       0._JPRB /)  
+  RATMST(1:9)=(/  288.15_JPRB , 216.65_JPRB , 216.65_JPRB, 228.75_JPRB, &
+              & 270.825_JPRB, 270.825_JPRB, 215._JPRB  , 187.42_JPRB, &
+              & 187.42_JPRB /)  
+  RATMSP(1:9)=(/  101325._JPRB             , 22632.84416564186_JPRB , 5475.256102080419_JPRB, &
+              & 855.242499193597_JPRB,    104.993475601419_JPRB,   63.391525334372_JPRB, &
+              & 3.602902265547_JPRB,      0.333210677676_JPRB,    0.024586801041_JPRB /)  
 
 ! niveaux paob
-PRPAOB(1:3)=(/ 99000._JPRB, 96500._JPRB, 93500._JPRB /)
+  PRPAOB(1:3)=(/ 99000._JPRB, 96500._JPRB, 93500._JPRB /)
 
 ! init pointeurs fichier oulan
-NCILET   =   12 + 3 ! longueur partie fixe entete obs (nb valeurs) + lamflag
-NCILBO   =    5  ! longueur d'un wagon (nb valeurs)
-NCIRLN   =    1
-NCIOTP   =    2
-NCIOCH   =    3
-NCILAT   =    4
-NCILON   =    5
-NCIDAT   =    6
-NCIETM   =    7
-NCISID   =    8
-NCIALT   =    9
-NCINLV   =   10
-NCIRFL   =   11
-NCISTD   =   12
-NCITLA   =   13  ! pointeur lamflag
-NCITLO   =   14  ! pointeur lamflag
-NCIZON   =   15
-NCIVNM   =    1
-NCIPPP   =    2
-NCIPRL   =    3
-NCIVAR   =    4
-NCIFLG   =    5
+  NCILET   =   12 + 3 ! longueur partie fixe entete obs (nb valeurs) + lamflag
+  NCILBO   =    5  ! longueur d'un wagon (nb valeurs)
+  NCIRLN   =    1
+  NCIOTP   =    2
+  NCIOCH   =    3
+  NCILAT   =    4
+  NCILON   =    5
+  NCIDAT   =    6
+  NCIETM   =    7
+  NCISID   =    8
+  NCIALT   =    9
+  NCINLV   =   10
+  NCIRFL   =   11
+  NCISTD   =   12
+  NCITLA   =   13  ! pointeur lamflag
+  NCITLO   =   14  ! pointeur lamflag
+  NCIZON   =   15
+  NCIVNM   =    1
+  NCIPPP   =    2
+  NCIPRL   =    3
+  NCIVAR   =    4
+  NCIFLG   =    5
 
 ! init des tableaux statistiques
 !-------------------------------------------------------------------
@@ -172,193 +183,314 @@ NCIFLG   =    5
 !    ref_stat(ji,6)=REAL(NINT(ref_stat(ji,6)*0.0001)) * 10000.
 !-------------------------------------------------------------------
  
-REF_STAT( 1:19,1)=(/100000._JPRB, 95000._JPRB, 90000._JPRB, &
-   & 85000._JPRB, 80000._JPRB, 70000._JPRB, 60000._JPRB, &
-   & 50000._JPRB, 40000._JPRB, 30000._JPRB, 25000._JPRB, &
-   & 20000._JPRB, 15000._JPRB, 10000._JPRB,  7000._JPRB, &
-   & 5000._JPRB,  3000._JPRB,  2000._JPRB,  1000._JPRB /)  
-REF_STAT( 1:19,2)=(/  78.45_JPRB,  80.41_JPRB,  84.34_JPRB, &
-   & 88.26_JPRB,  92.18_JPRB,  97.09_JPRB, 112.78_JPRB, &
-   & 125.53_JPRB, 141.22_JPRB, 160.83_JPRB, 173.58_JPRB, &
-   & 188.29_JPRB, 221.63_JPRB, 245.17_JPRB, 268.70_JPRB, &
-   & 294.20_JPRB, 323.62_JPRB, 348.14_JPRB, 392.27_JPRB /)  
-REF_STAT( 1:19,3)=(/   1.90_JPRB,   1.80_JPRB,   1.70_JPRB, &
-   & 1.60_JPRB,   1.50_JPRB,   1.40_JPRB,   1.40_JPRB, &
-   & 1.40_JPRB,   1.40_JPRB,   1.50_JPRB,   1.60_JPRB, &
-   & 1.70_JPRB,   1.80_JPRB,   1.90_JPRB,   2.00_JPRB,  &
-   & 2.10_JPRB,   2.20_JPRB,   2.30_JPRB,   2.40_JPRB /)  
-REF_STAT( 1:19,4)=(/   2.50_JPRB,   2.50_JPRB,   2.50_JPRB, &
-   & 2.60_JPRB,   2.70_JPRB,   2.80_JPRB,   3.20_JPRB, &
-   & 3.50_JPRB,   3.90_JPRB,   4.20_JPRB,   4.40_JPRB, &
-   & 4.60_JPRB,   4.60_JPRB,   4.60_JPRB,   4.60_JPRB,  &
-   & 4.70_JPRB,   5.00_JPRB,   5.20_JPRB,   5.40_JPRB /)  
-REF_STAT( 1:19,5)=(/  24.17_JPRB,  20.64_JPRB,  16.74_JPRB, &
-   & 13.54_JPRB,  10.91_JPRB,   8.57_JPRB,   6.35_JPRB, &
-   & 5.13_JPRB,   4.05_JPRB,   3.58_JPRB,   3.50_JPRB, &
-   & 3.36_JPRB,   2.72_JPRB,   2.47_JPRB,   2.28_JPRB,  &
-   & 2.10_JPRB,   1.90_JPRB,   1.80_JPRB,   1.54_JPRB /)  
-REF_STAT( 1:19,6)=(/ 430000_JPRB, 440000_JPRB, 460000_JPRB, &
-   & 470000_JPRB, 470000_JPRB, 480000_JPRB, 480000_JPRB, &
-   & 490000_JPRB, 500000_JPRB, 530000_JPRB, 540000_JPRB, &
-   & 560000_JPRB, 660000_JPRB, 730000_JPRB, 800000_JPRB,  &
-   & 860000_JPRB, 890000_JPRB, 920000_JPRB,1000000_JPRB /)  
+  REF_STAT( 1:19,1)=(/100000._JPRB, 95000._JPRB, 90000._JPRB, &
+                    & 85000._JPRB, 80000._JPRB, 70000._JPRB, 60000._JPRB, &
+                    & 50000._JPRB, 40000._JPRB, 30000._JPRB, 25000._JPRB, &
+                    & 20000._JPRB, 15000._JPRB, 10000._JPRB,  7000._JPRB, &
+                    & 5000._JPRB,  3000._JPRB,  2000._JPRB,  1000._JPRB /)  
+  REF_STAT( 1:19,2)=(/  78.45_JPRB,  80.41_JPRB,  84.34_JPRB, &
+                    & 88.26_JPRB,  92.18_JPRB,  97.09_JPRB, 112.78_JPRB, &
+                    & 125.53_JPRB, 141.22_JPRB, 160.83_JPRB, 173.58_JPRB, &
+                    & 188.29_JPRB, 221.63_JPRB, 245.17_JPRB, 268.70_JPRB, &
+                    & 294.20_JPRB, 323.62_JPRB, 348.14_JPRB, 392.27_JPRB /)  
+  REF_STAT( 1:19,3)=(/   1.90_JPRB,   1.80_JPRB,   1.70_JPRB, &
+                    & 1.60_JPRB,   1.50_JPRB,   1.40_JPRB,   1.40_JPRB, &
+                    & 1.40_JPRB,   1.40_JPRB,   1.50_JPRB,   1.60_JPRB, &
+                    & 1.70_JPRB,   1.80_JPRB,   1.90_JPRB,   2.00_JPRB,  &
+                    & 2.10_JPRB,   2.20_JPRB,   2.30_JPRB,   2.40_JPRB /)  
+  REF_STAT( 1:19,4)=(/   2.50_JPRB,   2.50_JPRB,   2.50_JPRB, &
+                    & 2.60_JPRB,   2.70_JPRB,   2.80_JPRB,   3.20_JPRB, &
+                    & 3.50_JPRB,   3.90_JPRB,   4.20_JPRB,   4.40_JPRB, &
+                    & 4.60_JPRB,   4.60_JPRB,   4.60_JPRB,   4.60_JPRB,  &
+                    & 4.70_JPRB,   5.00_JPRB,   5.20_JPRB,   5.40_JPRB /)  
+  REF_STAT( 1:19,5)=(/  24.17_JPRB,  20.64_JPRB,  16.74_JPRB, &
+                    & 13.54_JPRB,  10.91_JPRB,   8.57_JPRB,   6.35_JPRB, &
+                    & 5.13_JPRB,   4.05_JPRB,   3.58_JPRB,   3.50_JPRB, &
+                    & 3.36_JPRB,   2.72_JPRB,   2.47_JPRB,   2.28_JPRB,  &
+                    & 2.10_JPRB,   1.90_JPRB,   1.80_JPRB,   1.54_JPRB /)  
+  REF_STAT( 1:19,6)=(/ 430000_JPRB, 440000_JPRB, 460000_JPRB, &
+                    & 470000_JPRB, 470000_JPRB, 480000_JPRB, 480000_JPRB, &
+                    & 490000_JPRB, 500000_JPRB, 530000_JPRB, 540000_JPRB, &
+                    & 560000_JPRB, 660000_JPRB, 730000_JPRB, 800000_JPRB,  &
+                    & 860000_JPRB, 890000_JPRB, 920000_JPRB,1000000_JPRB /)  
 
-ECTERO(:,:,:,:) = RABSO
-Z_VAL=8.0_JPRB * RG
+  ECTERO(:,:,:,:) = RABSO
+  Z_VAL=8.0_JPRB * RG
 ! ECTERO(iotp, istp, ivnm, niveau)   istp=1,2 pour synop   1 à 5 pour satob  cf ecrerrstat
 ! SYNOP : variables initialisees 1, 11, 39, 41, 42, 58, 80, 92 - non init. 7, 91
-ECTERO(NSYNOP,:,1,1)=Z_VAL                                         ! geopotentiel    itsp=1 ou 2 (ship)
-ECTERO(NSYNOP,:,39,1)=1.4_JPRB                                     ! temperatures    itsp=1 ou 2 (ship)
-ECTERO(NSYNOP,1,41:42,1)=2.0_JPRB                                  ! vents  itsp=1
-ECTERO(NSYNOP,2,41:42,1)=3.0_JPRB                                  ! vents  itsp=2 (ship)
-ECTERO(NSYNOP,:,58,1)=0.1_JPRB                                     ! humidite        itsp=1 ou 2 (ship)
-ECTERO(NSYNOP,:,80,1)=0.1_JPRB ; ECTERO(NSYNOP,:,92,1)=0.1_JPRB    ! RR, q neige     itsp=1 ou 2 (ship)
-ECTERO(NSYNOP,:,11,1)=1.5_JPRB                                     ! Ts  itsp=1 ou 2 (ship)
+  ECTERO(NSYNOP,:,1,1)=Z_VAL                                         ! geopotentiel    itsp=1 ou 2 (ship)
+  ECTERO(NSYNOP,:,39,1)=1.4_JPRB                                     ! temperatures    itsp=1 ou 2 (ship)
+  ECTERO(NSYNOP,1,41:42,1)=2.0_JPRB                                  ! vents  itsp=1
+  ECTERO(NSYNOP,2,41:42,1)=3.0_JPRB                                  ! vents  itsp=2 (ship)
+  ECTERO(NSYNOP,:,58,1)=0.1_JPRB                                     ! humidite        itsp=1 ou 2 (ship)
+  ECTERO(NSYNOP,:,80,1)=0.1_JPRB ; ECTERO(NSYNOP,:,92,1)=0.1_JPRB    ! RR, q neige     itsp=1 ou 2 (ship)
+  ECTERO(NSYNOP,:,11,1)=1.5_JPRB                                     ! Ts  itsp=1 ou 2 (ship)
 
 ! AIREP : variables initialisees 2, 3, 4
-ECTERO(NAIREP,1,2,1:19)=(/ 1.9_JPRB, 1.8_JPRB, 1.7_JPRB, 1.6_JPRB, &    ! airep tempe
- & 1.5_JPRB, 1.4_JPRB, 1.4_JPRB, 1.4_JPRB, 1.4_JPRB, 1.5_JPRB,  &
- & 1.6_JPRB, 1.7_JPRB, 1.8_JPRB, 1.9_JPRB, 2.0_JPRB, 2.1_JPRB, &
- & 2.2_JPRB, 2.3_JPRB, 2.4_JPRB /)  
-ECTERO(NAIREP,1,2,1:19) = ECTERO(NAIREP,1,2,1:19) / 1.1_JPRB
-ECTERO(NAIREP,1,3,1:19)=(/ 2.5_JPRB, 2.5_JPRB, 2.5_JPRB, 2.6_JPRB, &  ! airep vent
- & 2.7_JPRB, 2.8_JPRB, 3.2_JPRB, 3.4_JPRB, 3.8_JPRB, 4.0_JPRB, &
- & 4.1_JPRB, 4.2_JPRB, 4.2_JPRB, 4.2_JPRB, 4.2_JPRB, 4.3_JPRB, &
- & 4.6_JPRB, 4.8_JPRB, 5.0_JPRB /) 
-ECTERO(NAIREP,1,4,1:19) = ECTERO(NAIREP,1,3,1:19)
+  ECTERO(NAIREP,1,2,1:19)=(/ 1.9_JPRB, 1.8_JPRB, 1.7_JPRB, 1.6_JPRB, &    ! airep tempe
+                          & 1.5_JPRB, 1.4_JPRB, 1.4_JPRB, 1.4_JPRB, 1.4_JPRB, 1.5_JPRB,  &
+                          & 1.6_JPRB, 1.7_JPRB, 1.8_JPRB, 1.9_JPRB, 2.0_JPRB, 2.1_JPRB, &
+                          & 2.2_JPRB, 2.3_JPRB, 2.4_JPRB /)  
+  ECTERO(NAIREP,1,2,1:19) = ECTERO(NAIREP,1,2,1:19) / 1.1_JPRB
+  ECTERO(NAIREP,1,3,1:19)=(/ 2.5_JPRB, 2.5_JPRB, 2.5_JPRB, 2.6_JPRB, &  ! airep vent
+                          & 2.7_JPRB, 2.8_JPRB, 3.2_JPRB, 3.4_JPRB, 3.8_JPRB, 4.0_JPRB, &
+                          & 4.1_JPRB, 4.2_JPRB, 4.2_JPRB, 4.2_JPRB, 4.2_JPRB, 4.3_JPRB, &
+                          & 4.6_JPRB, 4.8_JPRB, 5.0_JPRB /) 
+  ECTERO(NAIREP,1,4,1:19) = ECTERO(NAIREP,1,3,1:19)
 
 ! NSATOB : variables initialisees 3, 4
-ECTERO(NSATOB,1,3,1:19)=REF_STAT(1:19,4)*1.1_JPRB  ! Meteosat
-ECTERO(NSATOB,2,3,1:19)=REF_STAT(1:19,4)*1.1_JPRB  ! Goes
-ECTERO(NSATOB,3,3,1:19)=REF_STAT(1:19,4)*1.3_JPRB  ! sat. japonais
-ECTERO(NSATOB,4,3,1:19)=REF_STAT(1:19,4)*1.4_JPRB  ! sat. indien
-ECTERO(NSATOB,5,3,1:19)=REF_STAT(1:19,4)*1.5_JPRB  ! autre
-ECTERO(NSATOB,:,4,1:19)=ECTERO(NSATOB,:,3,1:19)
-ECTERO(NSATOB,1,2,1:19)=(/ 1.7_JPRB, 1.6_JPRB, 1.5_JPRB, 1.4_JPRB, &  ! Meteosat
- & 1.4_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.4_JPRB, &
- & 1.5_JPRB, 1.5_JPRB, 1.6_JPRB, 1.6_JPRB, 1.6_JPRB, 1.7_JPRB, &
- & 1.8_JPRB, 1.9_JPRB, 2.0_JPRB /)
-ECTERO(NSATOB,2,2,1:19)=ECTERO(NSATOB,1,2,1:19) ! Goes
-ECTERO(NSATOB,3,2,1:19)=ECTERO(NSATOB,1,2,1:19) ! sat. japonais
-ECTERO(NSATOB,4,2,1:19)=ECTERO(NSATOB,1,2,1:19) ! sat. indien
-ECTERO(NSATOB,5,2,1:19)=ECTERO(NSATOB,1,2,1:19) ! autre
+  ECTERO(NSATOB,1,3,1:19)=REF_STAT(1:19,4)*1.1_JPRB  ! Meteosat
+  ECTERO(NSATOB,2,3,1:19)=REF_STAT(1:19,4)*1.1_JPRB  ! Goes
+  ECTERO(NSATOB,3,3,1:19)=REF_STAT(1:19,4)*1.3_JPRB  ! sat. japonais
+  ECTERO(NSATOB,4,3,1:19)=REF_STAT(1:19,4)*1.4_JPRB  ! sat. indien
+  ECTERO(NSATOB,5,3,1:19)=REF_STAT(1:19,4)*1.5_JPRB  ! autre
+  ECTERO(NSATOB,:,4,1:19)=ECTERO(NSATOB,:,3,1:19)
+  ECTERO(NSATOB,1,2,1:19)=(/ 1.7_JPRB, 1.6_JPRB, 1.5_JPRB, 1.4_JPRB, &  ! Meteosat
+                          & 1.4_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.4_JPRB, &
+                          & 1.5_JPRB, 1.5_JPRB, 1.6_JPRB, 1.6_JPRB, 1.6_JPRB, 1.7_JPRB, &
+                          & 1.8_JPRB, 1.9_JPRB, 2.0_JPRB /)
+  ECTERO(NSATOB,2,2,1:19)=ECTERO(NSATOB,1,2,1:19) ! Goes
+  ECTERO(NSATOB,3,2,1:19)=ECTERO(NSATOB,1,2,1:19) ! sat. japonais
+  ECTERO(NSATOB,4,2,1:19)=ECTERO(NSATOB,1,2,1:19) ! sat. indien
+  ECTERO(NSATOB,5,2,1:19)=ECTERO(NSATOB,1,2,1:19) ! autre
 
 ! DRIBU (buoy) : variables initialisees 1, 11, 39, 41, 42
-ECTERO(NDRIBU,1,1,1)=Z_VAL                                       ! geopotentiel    buoy
-ECTERO(NDRIBU,1,39,1)=1.4_JPRB                                   ! temperature
-ECTERO(NDRIBU,1,41:42,1)=3.0_JPRB                                ! vents
-ECTERO(NDRIBU,1,11,1)=1.5_JPRB                                   ! Ts
+  ECTERO(NDRIBU,1,1,1)=Z_VAL                                       ! geopotentiel    buoy
+  ECTERO(NDRIBU,1,39,1)=1.4_JPRB                                   ! temperature
+  ECTERO(NDRIBU,1,41:42,1)=3.0_JPRB                                ! vents
+  ECTERO(NDRIBU,1,11,1)=1.5_JPRB                                   ! Ts
 
 ! TEMP : variables initialisees 1, 2, 3, 4, 11, 29, 39, 41, 42, 58   non initialise : 7, 11
-ECTERO(NTEMP,1,1,1:19)=(/  8.0_JPRB,  8.2_JPRB,  8.6_JPRB, &            ! geopotentiel
- & 9.0_JPRB,  9.4_JPRB,  9.9_JPRB, 11.4_JPRB, 12.7_JPRB, &
- & 14.0_JPRB, 16.0_JPRB, 15.7_JPRB, 17.2_JPRB, 20.1_JPRB, &
- & 22.0_JPRB, 24.4_JPRB, 27.0_JPRB, 30.0_JPRB, 31.5_JPRB, &
- & 36.0_JPRB /)  
-ECTERO(NTEMP,1,1,:)=ECTERO(NTEMP,1,1,:)*RG
-ECTERO(NTEMP,1,2,1:19)=(/ 1.0_JPRB, 0.9_JPRB, 0.9_JPRB, 0.9_JPRB, &    ! tempes
- & 0.9_JPRB, 0.9_JPRB, 0.9_JPRB, 0.95_JPRB, 1.0_JPRB, 1.0_JPRB, &
- & 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.05_JPRB, &
- & 1.1_JPRB, 1.2_JPRB, 1.2_JPRB /)  
-ECTERO(NTEMP,1,2,1:19) = ECTERO(NTEMP,1,2,1:19) / 1.2_JPRB
-ECTERO(NTEMP,1,39,1:19) = ECTERO(NTEMP,1,2,1:19)
-ECTERO(NTEMP,1,3,1:19)=(/ 2.3_JPRB, 2.3_JPRB, 2.3_JPRB, 2.4_JPRB, &  ! vents
- & 2.5_JPRB, 2.5_JPRB, 2.8_JPRB, 3.0_JPRB, 3.3_JPRB, 3.6_JPRB, &
- & 3.7_JPRB, 3.8_JPRB, 3.8_JPRB, 3.8_JPRB, 3.8_JPRB, 3.9_JPRB, &
- & 4.1_JPRB, 4.3_JPRB, 4.5_JPRB /)  
-ECTERO(NTEMP,1,4,1:19) = ECTERO(NTEMP,1,3,1:19)
-ECTERO(NTEMP,1,41,1:19) = ECTERO(NTEMP,1,3,1:19)
-ECTERO(NTEMP,1,42,1:19) = ECTERO(NTEMP,1,3,1:19)
-ECTERO(NTEMP,1,29,:) = 0.12_JPRB                           ! temp hum relative
-ECTERO(NTEMP,1,58,:) = 0.12_JPRB                           ! temp hum relative
+  ECTERO(NTEMP,1,1,1:19)=(/  8.0_JPRB,  8.2_JPRB,  8.6_JPRB, &            ! geopotentiel
+                         & 9.0_JPRB,  9.4_JPRB,  9.9_JPRB, 11.4_JPRB, 12.7_JPRB, &
+                         & 14.0_JPRB, 16.0_JPRB, 15.7_JPRB, 17.2_JPRB, 20.1_JPRB, &
+                         & 22.0_JPRB, 24.4_JPRB, 27.0_JPRB, 30.0_JPRB, 31.5_JPRB, &
+                         & 36.0_JPRB /)  
+  ECTERO(NTEMP,1,1,:)=ECTERO(NTEMP,1,1,:)*RG
+  ECTERO(NTEMP,1,2,1:19)=(/ 1.7_JPRB, 1.6_JPRB, 1.5_JPRB, 1.4_JPRB, &    ! tempes
+                         & 1.4_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.4_JPRB, &
+                         & 1.5_JPRB, 1.5_JPRB, 1.6_JPRB, 1.6_JPRB, 1.6_JPRB, 1.7_JPRB, &
+                         & 1.8_JPRB, 1.9_JPRB, 2.0_JPRB /)  
+  ECTERO(NTEMP,1,2,1:19) = ECTERO(NTEMP,1,2,1:19) / 1.2_JPRB
+  ECTERO(NTEMP,1,39,1:19) = ECTERO(NTEMP,1,2,1:19)
+  ECTERO(NTEMP,1,3,1:19)=(/ 2.3_JPRB, 2.3_JPRB, 2.3_JPRB, 2.4_JPRB, &  ! vents
+                         & 2.5_JPRB, 2.5_JPRB, 2.8_JPRB, 3.0_JPRB, 3.3_JPRB, 3.6_JPRB, &
+                         & 3.7_JPRB, 3.8_JPRB, 3.8_JPRB, 3.8_JPRB, 3.8_JPRB, 3.9_JPRB, &
+                         & 4.1_JPRB, 4.3_JPRB, 4.5_JPRB /)  
+  ECTERO(NTEMP,1,4,1:19) = ECTERO(NTEMP,1,3,1:19)
+  ECTERO(NTEMP,1,41,1:19) = ECTERO(NTEMP,1,3,1:19)
+  ECTERO(NTEMP,1,42,1:19) = ECTERO(NTEMP,1,3,1:19)
+  ECTERO(NTEMP,1,29,:) = 0.12_JPRB                           ! temp hum relative
+  ECTERO(NTEMP,1,58,:) = 0.12_JPRB                           ! temp hum relative
 
 ! PILOT : variables initialisees 3, 4, 41, 42
-ECTERO(NPILOT,1,3,:) = ECTERO(NTEMP,1,3,:)     ! vents
-ECTERO(NPILOT,1,4,:) = ECTERO(NPILOT,1,3,:)
-ECTERO(NPILOT,1,41,:) = ECTERO(NTEMP,1,3,:)   
-ECTERO(NPILOT,1,42,:) = ECTERO(NTEMP,1,3,:)   
+  ECTERO(NPILOT,1,3,:) = ECTERO(NTEMP,1,3,:)     ! vents
+  ECTERO(NPILOT,1,4,:) = ECTERO(NPILOT,1,3,:)
+  ECTERO(NPILOT,1,41,:) = ECTERO(NTEMP,1,3,:)   
+  ECTERO(NPILOT,1,42,:) = ECTERO(NTEMP,1,3,:)   
 
 ! PAOB : variables initialisees 1, 3, 4, 41, 42
-ECTERO(NPAOB,1,1,1) = 12.0 * RG   ! cyclone sur NPABCD
-ECTERO(NPAOB,1,1,2) = 20.0 * RG
-ECTERO(NPAOB,1,1,3) = 32.0 * RG
-ECTERO(NPAOB,1,1,4) = 40.0 * RG
-ECTERO(NPAOB,1,3,:) = ECTERO(NTEMP,1,3,:)     ! vents
-ECTERO(NPAOB,1,4,:) = ECTERO(NTEMP,1,4,:)
-ECTERO(NPAOB,1,41,:) = ECTERO(NTEMP,1,41,:)
-ECTERO(NPAOB,1,42,:) = ECTERO(NTEMP,1,42,:)
+  ECTERO(NPAOB,1,1,1) = 12.0 * RG   ! cyclone sur NPABCD
+  ECTERO(NPAOB,1,1,2) = 20.0 * RG
+  ECTERO(NPAOB,1,1,3) = 32.0 * RG
+  ECTERO(NPAOB,1,1,4) = 40.0 * RG
+  ECTERO(NPAOB,1,3,:) = ECTERO(NTEMP,1,3,:)     ! vents
+  ECTERO(NPAOB,1,4,:) = ECTERO(NTEMP,1,4,:)
+  ECTERO(NPAOB,1,41,:) = ECTERO(NTEMP,1,41,:)
+  ECTERO(NPAOB,1,42,:) = ECTERO(NTEMP,1,42,:)
 
 
 ! RADAR : 
-ECTERO(NRADAR,1,192,:) = 1.5_JPRB
-ECTERO(NRADAR,1,195,:) = 1.5_JPRB
+  ECTERO(NRADAR,1,192,:) = 1.5_JPRB
+  ECTERO(NRADAR,1,195,:) = 1.5_JPRB
 
 ! init des tableaux pointeurs, compteurs de donnees
 !-------------------------------------------------------------------
-INBOTP(:) = 0    ! nb d'obs par type d'obs
+  INBOTP(:) = 0    ! nb d'obs par type d'obs
 
 ! init du nombre de stations radar
 !---------------------------------
-JPXRADS = 0
+  JPXRADS = 0
 
 !--------NAMELIST ----------------------------------
 ! initialisation namelist
 
 ! lecture des namelists
-LLPRINT=.false.
-NFREQ_SEV=5
-NLON_GRIB=1150
-NLAT_GRIB=700
-LSEVIRIBIN=.FALSE.
-LIASILOC=.FALSE.
-LMFBUFR=.TRUE.
+  LLPRINT=.false.
+  NFREQ_SEV=5
+  NLON_GRIB=1150
+  NLAT_GRIB=700
 
-LMKCMARPL(:,:)=.FALSE. ! init lmkcmarpl !VOIR coherence ds screening avec declaration commune
-LMKCMARPL(2,9)=.TRUE.
-AQUA_FOV_SAUT  = 0; AQUA_SCL_SAUT  =   0; AQUA_FOV_BEGI  =   1
-AQUA_SCL_BEGI  = 1; AQUA_FOV_END   = 999; AQUA_SCL_END   = 999
-AIRS_FOV_SAUT  = 0; AIRS_SCL_SAUT  =   0; AIRS_FOV_BEGI  =   1
-AIRS_SCL_BEGI  = 1; AIRS_FOV_END   = 999; AIRS_SCL_END   = 999
-AMSUA_FOV_SAUT = 0; AMSUA_SCL_SAUT =   0; AMSUA_FOV_BEGI =   1
-AMSUA_SCL_BEGI = 1; AMSUA_FOV_END  = 999; AMSUA_SCL_END  = 999
-AMSUB_FOV_SAUT = 0; AMSUB_SCL_SAUT =   0; AMSUB_FOV_BEGI =   1
-AMSUB_SCL_BEGI = 1; AMSUB_FOV_END  = 999; AMSUB_SCL_END  = 999
-HIRS_FOV_SAUT  = 0; HIRS_SCL_SAUT  =   0; HIRS_FOV_BEGI  =   1
-HIRS_SCL_BEGI  = 1; HIRS_FOV_END   = 999; HIRS_SCL_END   = 999
-SSMI_FOV_SAUT  = 0; SSMI_SCL_SAUT  =   0; SSMI_FOV_BEGI  =   1
-SSMI_SCL_BEGI  = 1; SSMI_FOV_END   = 999; SSMI_SCL_END   = 999
-ASCAT_RESOL=25000._JPRB
+  LMKCMARPL(:,:)=.FALSE. ! init lmkcmarpl !VOIR coherence ds screening avec declaration commune
+  ASCAT_RESOL=25000._JPRB
 
-LAMVMAP_SATBYCH(:,:)=.FALSE.
-LAMVMAP_SATBYCH(:,1:3)=.TRUE. ! AMV from IR/VIS/cloudy WV
-!LAMVMAP_SATBYCH(:,4)=.TRUE. ! AMV from several combined channels
-!LAMVMAP_SATBYCH(:,5)=.TRUE. ! AMV from clear sky WV
-!LAMVMAP_SATBYCH(:,6)=.TRUE. ! AMV from ozone
-!LAMVMAP_SATBYCH(:,7)=.TRUE. ! AMV from (cloudy or clear sky) WV
+! ----->> structure initialisation for each satellite sensor
+!         default : no data will be extracted
+  DO xx=-1,NMxSat
+    TS_AMSUA(xx)%t_select =  SATOBSSEL(1,0,-9,-9,.TRUE.,15,-9,.TRUE.) 
+    TS_AMSUA(xx)%t_satsid  =  SATOBSSID(-9,.TRUE.) 
+    TS_AMSUB(xx)%t_select =  SATOBSSEL(1,0,-9,-9,.TRUE.,5,-9,.TRUE.) 
+    TS_AMSUB(xx)%t_satsens =  SATOBSSENS(-9,.TRUE.) 
+    TS_SSMIS(xx)%t_select =  SATOBSSEL(66,9,-9,-9,.FALSE.,24,-9,.TRUE.) 
+    TS_SSMIS(xx)%t_satsid  =  SATOBSSID(-9,.TRUE.) 
+    TS_SSMI(xx)%t_select  =  SATOBSSEL(1,2,-9,-9,.TRUE.,7,-9,.TRUE.) 
+    TS_SSMI(xx)%t_satsid  =  SATOBSSID(-9,.TRUE.) 
+    TS_SSMI(xx)%t_surf    =  SATOBSSURF(.FALSE.,.TRUE.) 
+    TS_HIRS(xx)%t_select  =  SATOBSSEL(1,0,-9,-9,.TRUE.,19,-9,.TRUE.) 
+    TS_IASI(xx)%t_select  =  SATOBSSEL(0,0,-9,-9,.TRUE.,314,-9,.TRUE.) 
+    TS_AIRS(xx)%t_select  =  SATOBSSEL(2,1,-9,-9,.FALSE.,324,-9,.TRUE.) 
+    TS_GEOWIND(xx)%t_select = SATOBSWIND(.FALSE.,-9,-9,.TRUE.)
+  ENDDO
 
-open (BATNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=901)
-read (BATNAM,NADIRS,ERR=902,END=903)
-901 continue
-close(BATNAM)
+! ----->> actual (35t2) default values for AMSUA selection structure
+  TS_AMSUA(206)%t_select%ChannelsList(:) = -1
+  TS_AMSUA(206)%t_select%TabFov(1:15) = (/ 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29 /)
+  TS_AMSUA(206)%t_select%TabFovInterlace(1:15) = (/ 2,4,6,8,10,12,14,16,18,20,22,24,26,28,30 /) 
+  TS_AMSUA(206)%t_satsid%ModSid = -1
+  TS_AMSUA(207)%t_select%ChannelsList(:) = -1
+  TS_AMSUA(207)%t_select%TabFov(1:15) = (/ 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29 /)
+  TS_AMSUA(207)%t_select%TabFovInterlace(1:15) = (/ 2,4,6,8,10,12,14,16,18,20,22,24,26,28,30 /)
+  TS_AMSUA(207)%t_satsid%ModSid = -1
+  TS_AMSUA(209)%t_select%ChannelsList(:) = -1
+  TS_AMSUA(209)%t_select%TabFov(1:15) = (/ 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29 /)
+  TS_AMSUA(209)%t_select%TabFovInterlace(1:15) = (/ 2,4,6,8,10,12,14,16,18,20,22,24,26,28,30 /)
+  TS_AMSUA(209)%t_satsid%ModSid = -1
+  TS_AMSUA(223)%t_select%ChannelsList(:) = -1
+  TS_AMSUA(223)%t_select%TabFov(1:15) = (/ 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29 /)
+  TS_AMSUA(223)%t_select%TabFovInterlace(1:15) = (/ 2,4,6,8,10,12,14,16,18,20,22,24,26,28,30 /)
+  TS_AMSUA(223)%t_satsid%ModSid = -1
+  TS_AMSUA(4)%t_select%ChannelsList(:) = -1
+  TS_AMSUA(4)%t_select%TabFov(1:15) = (/ 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29 /)
+  TS_AMSUA(4)%t_select%TabFovInterlace(1:15) = (/ 2,4,6,8,10,12,14,16,18,20,22,24,26,28,30 /)
+  TS_AMSUA(4)%t_satsid%ModSid = -1
+  TS_AMSUA(784)%t_select%ChannelsList(:) = -1
+  TS_AMSUA(784)%t_select%TabFov(1:15) = (/ 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29 /)
+  TS_AMSUA(784)%t_select%TabFovInterlace(1:15) = (/ 2,4,6,8,10,12,14,16,18,20,22,24,26,28,30 /)
+  TS_AMSUA(784)%t_satsid%ModSid = 222
 
-if (LLPRINT) call bator_imprinit
-LLPRINT=.false.
+! ----->> actual (35t2) default values for AMSUB selection structure
+  TS_AMSUB(207)%t_select%ChannelsList(:) = -1
+  TS_AMSUB(207)%t_select%TabFov(1:15) = (/ 2,8,14,20,26,32,38,44,50,56,62,68,74,80,86 /)
+  TS_AMSUB(207)%t_select%TabFovInterlace(1:15) = (/ 5,11,17,23,29,35,41,47,53,59,65,71,77,83,89 /)
+  TS_AMSUB(207)%t_satsens%ModSensor = -1
+  TS_AMSUB(208)%t_select%ChannelsList(:) = -1
+  TS_AMSUB(208)%t_select%TabFov(1:15) = (/ 2,8,14,20,26,32,38,44,50,56,62,68,74,80,86 /)
+  TS_AMSUB(208)%t_select%TabFovInterlace(1:15) = (/ 5,11,17,23,29,35,41,47,53,59,65,71,77,83,89 /)
+  TS_AMSUB(208)%t_satsens%ModSensor = -1
+  TS_AMSUB(209)%t_select%ChannelsList(:) = -1
+  TS_AMSUB(209)%t_select%TabFov(1:15) = (/ 2,8,14,20,26,32,38,44,50,56,62,68,74,80,86 /)
+  TS_AMSUB(209)%t_select%TabFovInterlace(1:15) = (/ 5,11,17,23,29,35,41,47,53,59,65,71,77,83,89 /)
+  TS_AMSUB(209)%t_satsens%ModSensor = -1
+  TS_AMSUB(4)%t_select%ChannelsList(:) = -1
+  TS_AMSUB(4)%t_select%TabFov(1:15) = (/ 2,8,14,20,26,32,38,44,50,56,62,68,74,80,86 /)
+  TS_AMSUB(4)%t_select%TabFovInterlace(1:15) = (/ 5,11,17,23,29,35,41,47,53,59,65,71,77,83,89 /)
+  TS_AMSUB(4)%t_satsens%ModSensor = 15
+  TS_AMSUB(223)%t_select%ChannelsList(:) = -1
+  TS_AMSUB(223)%t_select%TabFov(1:15) = (/ 2,8,14,20,26,32,38,44,50,56,62,68,74,80,86 /)
+  TS_AMSUB(223)%t_select%TabFovInterlace(1:15) = (/ 5,11,17,23,29,35,41,47,53,59,65,71,77,83,89 /)
+  TS_AMSUB(223)%t_satsens%ModSensor = 15
 
-IF (LHOOK) CALL DR_HOOK('BATOR_INITLOC',1,ZHOOK_HANDLE)
-RETURN
+! ----->> actual (35t2) default values for HIRS selection structure
+  TS_HIRS(207)%t_select%ChannelsList(:) = -1
+  TS_HIRS(207)%t_select%TabFov(1:14) = (/ 1,5,9,13,17,21,25,29,33,37,41,45,49,53 /)
+  TS_HIRS(207)%t_select%TabFovInterlace(1:14) = (/ 3,7,11,15,19,23,27,31,35,39,43,47,51,55 /)
+  TS_HIRS(208)%t_select%ChannelsList(:) = -1
+  TS_HIRS(208)%t_select%TabFov(1:14) = (/ 1,5,9,13,17,21,25,29,33,37,41,45,49,53 /)
+  TS_HIRS(208)%t_select%TabFovInterlace(1:14) = (/ 3,7,11,15,19,23,27,31,35,39,43,47,51,55 /)
+  TS_HIRS(4)%t_select%ChannelsList(:) = -1
+  TS_HIRS(4)%t_select%TabFov(1:14) = (/ 1,5,9,13,17,21,25,29,33,37,41,45,49,53 /)
+  TS_HIRS(4)%t_select%TabFovInterlace(1:14) = (/ 3,7,11,15,19,23,27,31,35,39,43,47,51,55 /)
+  TS_HIRS(223)%t_select%ChannelsList(:) = -1
+  TS_HIRS(223)%t_select%TabFov(1:14) = (/ 1,5,9,13,17,21,25,29,33,37,41,45,49,53 /)
+  TS_HIRS(223)%t_select%TabFovInterlace(1:14) = (/ 3,7,11,15,19,23,27,31,35,39,43,47,51,55 /)
+
+! ----->> actual (35t2) default values for SSMI selection structure
+  DO xx=13, 15
+    TS_SSMI(xx)%t_select%ChannelsList(:) = -1
+    TS_SSMI(xx)%t_select%TabFov(1:11) = (/ 1,7,13,19,25,31,37,43,49,55,61 /)
+    TS_SSMI(xx)%t_select%TabFovInterlace(1:11) = (/ 4,10,16,22,28,34,40,46,52,58,64 /)
+    TS_SSMI(xx)%t_satsid%ModSid = xx + 233
+    TS_SSMI(xx)%t_surf%SurfList(5) = .TRUE.
+  ENDDO 
+
+! ----->> actual (35t2) default values for SSMIS selection structure
+  TS_SSMIS(249)%t_select%ChannelsList(:) = -1
+  TS_SSMIS(249)%t_select%TabFov(:) = -1
+  TS_SSMIS(249)%t_select%TabFovInterlace(:) = -1
+  TS_SSMIS(249)%t_satsid%ModSid = -1
+
+! ----->> actual (35t2) default values for IASI selection structure
+  TS_IASI(4)%t_select%ChannelsList(:) = -1
+  TS_IASI(4)%t_select%TabFov(1:15) = (/ 1,9,17,25,33,41,49,57,65,73,81,89,97,105,113 /)
+  TS_IASI(4)%t_select%TabFovInterlace(1:15) = (/ 5,13,21,29,37,45,53,61,69,77,85,93,101,109,117 /)
+
+! ----->> actual (35t2) default values for AIRS selection structure
+  TS_AIRS(784)%t_select%ChannelsList(:) = -1
+  TS_AIRS(784)%t_select%TabFov(1:35) = (/ 13,14,15,19,20,21,25,26,27,31,32,33,37,38,39,43,44,45,&
+                                        & 49,50,51,55,56,57,61,62,63,67,68,69,73,74,75,79,80 /)
+
+! ----->> actual (35t2) default values for GEOWIND selection structure
+  DO xx=54,56
+    TS_GEOWIND(xx)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
+    TS_GEOWIND(xx)%t_select%lcanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
+  ENDDO
+  TS_GEOWIND(171)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
+  TS_GEOWIND(171)%t_select%lcanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
+  TS_GEOWIND(172)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
+  TS_GEOWIND(172)%t_select%lcanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
+  DO xx=254,257
+    TS_GEOWIND(xx)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
+    TS_GEOWIND(xx)%t_select%lcanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
+  ENDDO
+  TS_GEOWIND(783)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
+  TS_GEOWIND(783)%t_select%lcanal(1:5) = (/.TRUE.,.TRUE.,.TRUE.,.FALSE.,.TRUE./)
+  TS_GEOWIND(784)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
+  TS_GEOWIND(784)%t_select%lcanal(1:5) = (/.TRUE.,.TRUE.,.TRUE.,.FALSE.,.TRUE./)
+
+  TS_GEOWIND(:)%t_select%qitemplate(254) = 3
+  TS_GEOWIND(54)%t_select%qitemplate(254) = 1
+  TS_GEOWIND(:)%t_select%qitemplate(34) = 3
+  TS_GEOWIND(:)%t_select%qitemplate(160) = 2
+  TS_GEOWIND(:)%t_select%qitemplate(173) = 2
+  TS_GEOWIND(:)%t_select%qitemplate(176) = 2
+
+! Initialisation du coefficient SIGMAO_COEF
+  SIGMAO_COEF=1._JPRB
+
+  OPEN (BATNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=901)
+  READ (BATNAM,NADIRS,ERR=902,END=903)
+901 CONTINUE
+  CLOSE(BATNAM)
+
+! Modification des sigmaos par le coefficient SIGMAO_COEF
+  ECTERO(NSYNOP,2,41:42,1)    = ECTERO(NSYNOP,2,41:42,1) * SIGMAO_COEF
+  ECTERO(NAIREP,1,2:4,1:19)   = ECTERO(NAIREP,1,2:4,1:19) * SIGMAO_COEF
+  ECTERO(NSATOB,:,3:4,1:19)   = ECTERO(NSATOB,:,3:4,1:19) * SIGMAO_COEF
+  ECTERO(NDRIBU,1,1,1)        = ECTERO(NDRIBU,1,1,1) * SIGMAO_COEF
+  ECTERO(NDRIBU,1,41:42,1)    = ECTERO(NDRIBU,1,41:42,1) * SIGMAO_COEF
+  ECTERO(NTEMP,1,2:4,1:19)    = ECTERO(NTEMP,1,2:4,1:19) * SIGMAO_COEF
+  ECTERO(NTEMP,1,41:42,1:19)  = ECTERO(NTEMP,1,41:42,1:19) * SIGMAO_COEF
+  ECTERO(NPILOT,1,2:4,1:19)   = ECTERO(NPILOT,1,2:4,1:19) * SIGMAO_COEF
+  ECTERO(NPILOT,1,41:42,1:19) = ECTERO(NPILOT,1,41:42,1:19) * SIGMAO_COEF
+
+  IF (LLPRINT) CALL bator_imprinit
+  LLPRINT=.FALSE.
+
+  IF (LHOOK) CALL DR_HOOK('BATOR_INITLOC',1,ZHOOK_HANDLE)
+  RETURN
 
 !---------- Gestion des erreurs ------------------
 902  continue
-WRITE(BATOUT,'(''bator_init : namelist - erreur de lecture '')')
-STOP 1
+  WRITE(BATOUT,'(''bator_init : namelist - erreur de lecture '')')
+  STOP 1
 
 903  continue
-WRITE(BATOUT,'(''bator_init : namelist - fin de fichier sans NADIRS '')')
-STOP 1
+  WRITE(BATOUT,'(''bator_init : namelist - fin de fichier sans NADIRS '')')
+  STOP 1
 
 904  continue
-WRITE(BATOUT,'(''bator_init : namelist - fin de fichier sans NAMDYNCORE et NAMSCEN '')')
-STOP 1
+  WRITE(BATOUT,'(''bator_init : namelist - fin de fichier sans NAMDYNCORE et NAMSCEN '')')
+  STOP 1
 
 END SUBROUTINE bator_initloc
 
@@ -376,79 +508,78 @@ SUBROUTINE bator_initgene
 ! Modifications  ODB
 !-------------------------------------------------------------
 
-USE YOMCOCTP, ONLY : NGTHRB, NSRSCD, NATSCD, NTEMP, &
-              NSHTCD, NROCSH, NSCATT
-USE YOMVNMB, ONLY : NVNUMB
-implicit none
+  INTEGER(KIND=JPIM) :: jobs, jw, inlv, icodmes, inws, iovnm, jwagon
+  INTEGER(KIND=JPIM) :: inbp0, ipool, iotp, isst, iretalloc
+  INTEGER(KIND=JPIM) :: itslot(INBOBS)
+  INTEGER(KIND=JPIM) :: itdate(INBOBS), itheure(INBOBS)
+  LOGICAL            :: LL_FLAG60SEC(INBOBS)
+  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-INTEGER(KIND=JPIM) :: jobs, jw, inlv, icodmes, inws, iovnm, jwagon
-INTEGER(KIND=JPIM) :: inbp0, ipool, iotp, isst
-INTEGER(KIND=JPIM) :: itslot(INBOBS)
-INTEGER(KIND=JPIM) :: itdate(INBOBS), itheure(INBOBS)
-logical :: LL_FLAG60SEC(INBOBS)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('BATOR_INITGENE',0,ZHOOK_HANDLE)
+  ALLOCATE (ZDATALOC(INBOBS,8),STAT=iretalloc)
+  IF (iretalloc /= 0) THEN
+    WRITE(batout,*) "** ERROR :  bator_initgene() cannot allocate memory for ZDATALOC(:,:)"
+    STOP 1
+  ENDIF
+  ZDATALOC(:,:) = 0
 
-IF (LHOOK) CALL DR_HOOK('BATOR_INITGENE',0,ZHOOK_HANDLE)
-allocate ( ZDATALOC(INBOBS,8) )
-ZDATALOC(:,:)=0
+  inbp0 = (INBOBS/INBPOOL)+1
 
-inbp0=(INBOBS/INBPOOL)+1
-
-jwagon=0
-do jobs=1,INBOBS
-  inlv = int(ZENT(jobs,NCINLV))
-  iotp = int(ZENT(jobs,NCIOTP))
-  icodmes = mod( int(ZENT(jobs,NCIOCH)) , 1000 )
-  inws = 0
+  jwagon = 0
+  DO jobs=1,INBOBS
+    inlv = INT(ZENT(jobs,NCINLV))
+    iotp = INT(ZENT(jobs,NCIOTP))
+    icodmes = MOD(INT(ZENT(jobs,NCIOCH)), 1000)
+    inws = 0
 
 ! decompte des vents
-  do jw=1,inlv
-    iovnm = int(ZWAGON(jwagon+jw,NCIVNM))
-    if ( icodmes /= NGTHRB ) THEN  
-      if ( iovnm == NVNUMB( 1) .or. iovnm == NVNUMB( 2) .or. &
-       &  (iovnm == NVNUMB(56) .and. iotp /= NSCATT) ) &
-       & inws = inws + 1  
-    endif
-  enddo
-  ZDATALOC(jobs,1) = inlv + inws
+    DO jw=1,inlv
+      iovnm = INT(ZWAGON(jwagon+jw,NCIVNM))
+      IF ( icodmes /= NGTHRB ) THEN  
+        IF ( iovnm == NVNUMB( 1) .OR. iovnm == NVNUMB( 2) .OR. &
+         &  (iovnm == NVNUMB(56) .AND. iotp /= NSCATT) ) &
+         & inws = inws + 1  
+      ENDIF
+    ENDDO
+    ZDATALOC(jobs,1) = inlv + inws
 
 ! initialisation pour timeslots
-  itdate(jobs)=int(ZENT(jobs,NCIDAT))
-  itheure(jobs)=int(ZENT(jobs,NCIETM))
-  itslot(jobs)=1
-  LL_FLAG60SEC(jobs)=.false.
+    itdate(jobs) = INT(ZENT(jobs,NCIDAT))
+    itheure(jobs) = INT(ZENT(jobs,NCIETM))
+    itslot(jobs) = 1
+    LL_FLAG60SEC(jobs)=.FALSE.
 
 ! determination du pool
-  ipool=(jobs/inbp0)+1  ! numero de pool
-  ZDATALOC(jobs,6)=ipool
-  ITNBOPO(ipool)=ITNBOPO(ipool)+1
-  INBOTP(iotp)=INBOTP(iotp)+1
+    ipool = (jobs/inbp0)+1  ! numero de pool
+    ZDATALOC(jobs,6) = ipool
+    ITNBOPO(ipool) = ITNBOPO(ipool)+1
+    INBOTP(iotp) = INBOTP(iotp)+1
 
 ! initialisation pour sst
-  isst=0
-  if ((icodmes == NSRSCD).or.(icodmes == NATSCD).or. &
-  & ((iotp == NTEMP).and.(icodmes /= NSHTCD).and.(icodmes /= NROCSH))) then
-    do jw=1,inlv
-      if (int(ZWAGON(jwagon+jw,NCIVNM)) == NVNUMB(12)) isst=1
-    enddo 
-  endif    
-  ZDATALOC(jobs,8) = isst
+    isst = 0
+    IF ((icodmes == NSRSCD).OR.(icodmes == NATSCD).OR. &
+      & ((iotp == NTEMP).AND.(icodmes /= NSHTCD).AND.(icodmes /= NROCSH))) THEN
+      DO jw=1,inlv
+        IF (INT(ZWAGON(jwagon+jw,NCIVNM)) == NVNUMB(12)) isst=1
+      ENDDO 
+    ENDIF    
+    ZDATALOC(jobs,8) = isst
 
-  jwagon=jwagon+inlv
-enddo
-write(BATOUT,*) 'Nb de wagons en final : ',int(sum(ZDATALOC(:,1)))
+    jwagon = jwagon+inlv
+  ENDDO
+  WRITE(BATOUT,*) 'Nb de wagons en final : ',INT(SUM(ZDATALOC(:,1)))
 
-if (INBSLOT > 1) then
-  call tslotdb(INBOBS,itdate,itheure,itslot,INBSLOT,IT_DATE_SLOT,LL_FLAG60SEC)
-  do jobs=1,INBOBS
-    ZDATALOC(jobs,7)=itslot(jobs)
-  enddo
-else
-  ZDATALOC(:,7)=1
-endif
+  IF (INBSLOT > 1) THEN
+    CALL tslotdb(INBOBS,itdate,itheure,itslot,INBSLOT,IT_DATE_SLOT,LL_FLAG60SEC)
+    DO jobs=1,INBOBS
+      ZDATALOC(jobs,7)=itslot(jobs)
+    ENDDO
+  ELSE
+    ZDATALOC(:,7)=1
+  ENDIF
 
-IF (LHOOK) CALL DR_HOOK('BATOR_INITGENE',1,ZHOOK_HANDLE)
-RETURN
+  IF (LHOOK) CALL DR_HOOK('BATOR_INITGENE',1,ZHOOK_HANDLE)
+
 END SUBROUTINE bator_initgene
 !===============================================================================
 
@@ -459,58 +590,53 @@ SUBROUTINE bator_initdate
 !       initialisation des dates
 !-------------------------------------------------------------
 
-USE yomana, only : NANDAT, NANTIM
-implicit none
+  INTEGER(KIND=JPIM) :: j
+  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-INTEGER(KIND=JPIM) :: j
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK('BATOR_INITDATE',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('BATOR_INITDATE',0,ZHOOK_HANDLE)
 
 ! initialisation itsl   cf to_odb.F90
-NANDAT = NDATE
-NANTIM = NRESO*10000
-IT_DATE_SLOT(:,:)=0
-open(55,FILE='ficdate')
-do j=0,INBSLOT
-  read(55,'(i8,i6)') IT_DATE_SLOT(j,1),IT_DATE_SLOT(j,2)
-enddo
+  NANDAT = NDATE
+  NANTIM = NRESO*10000
+  IT_DATE_SLOT(:,:)=0
+  OPEN(55,FILE='ficdate')
+  DO j=0,INBSLOT
+    READ(55,'(i8,i6)') IT_DATE_SLOT(j,1),IT_DATE_SLOT(j,2)
+  ENDDO
 !x IDATDEB=IT_DATE_SLOT(0,1)*100+IT_DATE_SLOT(0,2)/10000
 !x IDATFIN=IT_DATE_SLOT(INBSLOT,1)*100+IT_DATE_SLOT(INBSLOT,2)/10000
-IDATDEB=(IT_DATE_SLOT(0,1)-20000000)*10000+IT_DATE_SLOT(0,2)/100
-IDATFIN=(IT_DATE_SLOT(INBSLOT,1)-20000000)*10000+IT_DATE_SLOT(INBSLOT,2)/100
+  IDATDEB = (IT_DATE_SLOT(0,1)-20000000)*10000+IT_DATE_SLOT(0,2)/100
+  IDATFIN = (IT_DATE_SLOT(INBSLOT,1)-20000000)*10000+IT_DATE_SLOT(INBSLOT,2)/100
 
-IF (LHOOK) CALL DR_HOOK('BATOR_INITDATE',1,ZHOOK_HANDLE)
-RETURN
+  IF (LHOOK) CALL DR_HOOK('BATOR_INITDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_initdate
 
 !=============================================================
 
 SUBROUTINE bator_initsoh(kcd1soh)
 
-INTEGER(KIND=JPIM), INTENT(OUT) :: kcd1soh
-INTEGER(KIND=JPIM) :: j
+  INTEGER(KIND=JPIM), INTENT(OUT) :: kcd1soh
+  INTEGER(KIND=JPIM)              :: j
 
 ! initialisation pour tovs  pre-processes
 !----------------------------------------
-kcd1soh = 0
-do j=0,5
-  kcd1soh = IBSET(kcd1soh,j)
-enddo
+  kcd1soh = 0
+  DO j=0,5
+    kcd1soh = IBSET(kcd1soh,j)
+  ENDDO
 
 ! initialisation pour ssmi
 !----------------------------------------
-do j=10,14
-  kcd1soh = IBSET(kcd1soh,j)
-enddo
+  DO j=10,14
+    kcd1soh = IBSET(kcd1soh,j)
+  ENDDO
 
 ! initialisation pour tovs  brut
 !----------------------------------------
-kcd1soh = IBSET(kcd1soh,20)
-kcd1soh = IBSET(kcd1soh,21)
-kcd1soh = IBSET(kcd1soh,25)
+  kcd1soh = IBSET(kcd1soh,20)
+  kcd1soh = IBSET(kcd1soh,21)
+  kcd1soh = IBSET(kcd1soh,25)
 
-RETURN
 END SUBROUTINE bator_initsoh
 
 !=============================================================
@@ -523,59 +649,81 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
 ! kilw = longueur d'un wagon
 ! kilsup = longueur des infos complementaires 
 
-CHARACTER(len=8), INTENT(IN) :: kcdata
-CHARACTER(len=16),  INTENT(IN) :: kctype
-INTEGER(KIND=JPIM), INTENT(OUT) :: kcoobs,kilw,kilsup
-INTEGER(KIND=JPIB) :: knbw
+  CHARACTER(LEN=8), INTENT(IN)    :: kcdata
+  CHARACTER(LEN=16), INTENT(IN)   :: kctype
+  INTEGER(KIND=JPIM), INTENT(OUT) :: kcoobs,kilw,kilsup
+  INTEGER(KIND=JPIB)              :: knbw
 
-kcoobs=1 
-knbw=-9 ; kilw=5 
+  kcoobs =  1 
+  knbw   = -9 
+  kilw   =  5 
 
-if (trim(kcdata) == 'OBSOUL') then 
-  kilsup=-999  ! format variable
-elseif (trim(kcdata) == 'BUFR') then 
-  kilsup=0
-  select case (kctype)
-    case ('airs')
-      knbw=324 ; kilsup=11
-    case ('aqua', 'amsua')
-      knbw=15 ; kilsup=10
-    case ('amsub')
-      knbw=5 ; kilsup=10
-    case ('ascat')
-      knbw=8 ;kilw=14 ; kilsup=5
-    case ('ersuwi')
-      knbw=11 ;kilw=11 ; kilsup=5
-    case ('hirs')
-      knbw=19 ; kilsup=10
-    case ('geowind')
-      knbw=2 ; kilsup=8
-    case ('sev')
-      knbw=8 ; kilsup=9
-    case ('qscat')
-      knbw=16 ; kilsup=5
-    case ('gpsro') ! Allow for a maximum of 300 levels per profile.
-      knbw=1; kilw=9; kilsup=5; kcoobs=300
-    case ('ssmi')
-      knbw=7 ; kilsup=10
-    case ('radarv')
-      knbw=3; kilw=12; kilsup=0; kcoobs=262144
-    case ('iasi')
-      knbw=314 ; kilsup=11 ! for local use "knbw" can be bigger
-                           ! it seems that this value is updated
-                           ! when reading the iasi file (?)-RR
-  end select
-elseif(trim(kcdata) == 'GRIB') then  
-  kilsup=0
-  select case (kctype)
-    case ('sev')
-      knbw=8 ; kilsup=12
-    case ('sevb')
-      knbw=8 ; kilsup=12
-  end select
-endif
+  IF (TRIM(kcdata) == 'OBSOUL') THEN 
+    kilsup = -999  ! format variable
+  ELSEIF (TRIM(kcdata) == 'BUFR') THEN 
+    kilsup = 0
+    SELECT CASE (kctype)
+      CASE ('airs')
+        knbw   = 324
+        kilsup =  11
+      CASE ('aqua', 'amsua')
+        knbw   = 15
+        kilsup = 10
+      CASE ('amsub')
+        knbw   =  5
+        kilsup = 10
+      CASE ('ascat')
+        knbw   =  8
+        kilw   = 14
+        kilsup =  5
+      CASE ('ersuwi')
+        knbw   = 11
+        kilw   = 11
+        kilsup =  5
+      CASE ('hirs')
+        knbw   = 19
+        kilsup = 10
+      CASE ('geowind')
+        knbw   = 2
+        kilsup = 8
+      CASE ('sev')
+        knbw   = 8
+        kilsup = 9
+      CASE ('qscat')
+        knbw   = 16
+        kilsup =  5
+      CASE ('gpsro') ! Allow for a maximum of 300 levels per profile.
+        knbw   =   1
+        kilw   =   9
+        kilsup =   5
+        kcoobs = 300
+      CASE ('ssmi')
+        knbw   =  7
+        kilsup = 10
+      CASE ('ssmis')
+        knbw   = 24
+        kilsup = 10
+      CASE ('radarv')
+        knbw   =      3
+        kilw   =     12
+        kilsup =      0
+        kcoobs = 262144
+      CASE ('iasi')
+        knbw   =  TS_IASI(-1)%t_select%nbchannels 
+        kilsup =  11
+    END SELECT
+  ELSEIF(TRIM(kcdata) == 'GRIB') THEN  
+    kilsup = 0
+    SELECT CASE (kctype)
+      CASE ('sev')
+        knbw   =  8
+        kilsup = 12
+      CASE ('sevb')
+        knbw   =  8
+        kilsup = 12
+    END SELECT
+  ENDIF
 
-RETURN
 END SUBROUTINE bator_initlong
 
 END MODULE BATOR_INIT_MOD

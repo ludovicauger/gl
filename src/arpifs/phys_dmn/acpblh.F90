@@ -4,15 +4,13 @@ SUBROUTINE ACPBLH ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PAPHI,PAPHIF,PCP,&
- & PQ,PT,PU,PV,PAPRSF,PR,&
+ & PQ,PT,PU,PV,PAPRSF,&
  & PSTRTU,PSTRTV,&
  ! - INPUT  1D .
  & PZPCLS,PTCLS,PQCLS,&
  & PFCS,PFCLL,PFCLN,PLHS,PRTI,&
  ! - OUTPUT 2D .
- & PLM,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PLM)
 
 !     Sujet.
 !     ------
@@ -55,7 +53,6 @@ SUBROUTINE ACPBLH ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PAPRSF     : PRESSION AUX NIVEAUX DES COUCHES.
 ! PCP        : CHALEUR MASSIQUE A PRESSION CONSTANTE DE L'AIR.
 ! PQ         : HUMIDITE SPECIFIQUE DE LA VAPEUR D'EAU.
-! PR         : CONSTANTE DES GAZ POUR L'AIR.
 ! PT         : TEMPERATURE.
 ! PU         : COMPOSANTE EN X DU VENT.
 ! PV         : COMPOSANTE EN Y DU VENT.
@@ -109,13 +106,17 @@ SUBROUTINE ACPBLH ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      2006-03-09   P.Marquet : A new version of the Top-PBL height (see APLPAR and ACNEBR)
 !      2008-02-06   P.Marquet : A new use of PQCLS=PQS,  PTCLS=PQS 
 !                               and PZPCLS=PAPRS(KLEV) : see APLPAR
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG     ,RKAPPA      ,RETV     ,     RATM
 USE YOMPHY0  , ONLY : VKARMN &
  & ,       XBLM ,XMINLM, XMAXLM, RICRLM,XWSALM,XWSBLM  
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -132,7 +133,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRTU(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRTV(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZPCLS(KLON) 
@@ -144,7 +144,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFCLN(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLHS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTI(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLM(KLON) 
-CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZTETA(KLEV),ZTETAV(KLON,KLEV)&
  & ,ZXMOD(KLEV),ZTETAS(KLON),ZTETAVS(KLON)  
 REAL(KIND=JPRB) :: ZRIBAS(KLON)
@@ -156,12 +158,9 @@ REAL(KIND=JPRB) :: ZBS, ZFCVS, ZHT, ZRHO, ZRI, &
  & ZRIBS, ZUSTAR, ZWS, ZWSTAR  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACPBLH',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACPBLH') CALL ABOR1('ACPBLH: BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !*
 !     ------------------------------------------------------------------
@@ -242,5 +241,6 @@ DO JLON=KIDIA,KFDIA
   ENDIF
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACPBLH',1,ZHOOK_HANDLE)
 END SUBROUTINE ACPBLH

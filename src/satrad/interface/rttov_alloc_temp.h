@@ -3,7 +3,6 @@ Subroutine rttov_alloc_temp( &
       & errorstatus,     &
       & nprofiles,       &
       & nchannels,       &
-      & channels,        &
       & addinterp,       &
       & nlevels,         &
       & coef,            &
@@ -23,7 +22,6 @@ Subroutine rttov_alloc_temp( &
   Implicit None
   Integer(Kind=jpim),         Intent(in)    :: nprofiles                    
   Integer(Kind=jpim),         Intent(in)    :: nchannels                    
-  Integer(Kind=jpim),         Intent(in)    :: channels(nchannels)   
   Logical,                    Intent(in)    :: addsolar
   Logical,                    Intent(in)    :: addaerosl                    
   Logical,                    Intent(in)    :: addclouds                    

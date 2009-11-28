@@ -35,25 +35,33 @@ SUBROUTINE INI1SCAN2M(CDCONF,KCONF,LDDERR,LD2D,LDVFP,LDHFP,LDJGNR)
 !        Original - 97-05-05
 !        R. El Khatib 00-07-31 Reorganize fullpos conf(5:5)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
-INTEGER(KIND=JPIM)               :: KCONF ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCONF
 LOGICAL           ,INTENT(OUT)   :: LDDERR 
 LOGICAL           ,INTENT(OUT)   :: LD2D 
 LOGICAL           ,INTENT(OUT)   :: LDVFP 
 LOGICAL           ,INTENT(OUT)   :: LDHFP 
 LOGICAL           ,INTENT(OUT)   :: LDJGNR 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INI1SCAN2M',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.1 INITIAL SETUP
 
-IF (LHOOK) CALL DR_HOOK('INI1SCAN2M',0,ZHOOK_HANDLE)
 LDDERR = CDCONF(3:3) /= 'B' .AND. CDCONF(3:3) /= 'D' .AND.&
  & CDCONF(3:3) /= 'P' .AND. CDCONF(3:3) /= '1'  
 
@@ -74,6 +82,7 @@ LDJGNR = CDCONF(6:6) == 'A' .OR. CDCONF(6:6) == 'B' .OR.&
  & CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X' .OR.&
  & CDCONF(6:6) == 'Y' .OR. CDCONF(6:6) == 'Z'  
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('INI1SCAN2M',1,ZHOOK_HANDLE)
 END SUBROUTINE INI1SCAN2M
 

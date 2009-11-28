@@ -132,14 +132,14 @@ SUBROUTINE SCAN2M(CDCONF)
 !                             of C+I+E (RDISTR_E=1.)
 !   K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
 !   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
+!   K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT 
-USE YOMDIM   , ONLY : NFLEVG   ,NDGLG    ,NDGSAG   ,NDGENG   ,&
- & NPROMA   ,NGPBLKS  ,NDGSAL   ,&
- & NDGENL  
+USE YOMDIM   , ONLY : NSPEC2   ,NFLEVG   ,NDGLG    ,NDGSAG   ,NDGENG   ,&
+ & NPROMA   ,NGPBLKS  ,NDGSAL   ,NDGENL  
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NSTOP    ,LIFSMIN  ,LSPRT    ,&
  & LOBS     ,LOBSC1   ,LOBSREF  ,LELAM  ,LPC_FULL, LIFSTRAJ  ,LFPART2
 USE YOMCT3   , ONLY : NSTEP
@@ -178,15 +178,13 @@ USE SURFACE_FIELDS_MIX, ONLY : YSP_SGD, SP_SG, YSP_RRD,SP_RR, YSD_VVD, SD_VV,&
 USE YOMLCZ   , ONLY : LFORCEWR ,GPFORCEU ,GPFORCEV ,GPFORCET ,&
  & GPFORCEQ ,GPFORCESP  
 USE TESTVAR_MIX, ONLY: LTESTINC
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ, YO3, YL, YI, YA,&
- & YS, YR, YG, YH, YTKE, YEXT, NGFL_EXT,YAERO, NAERO,&
- & YDAL, YDOM, YUAL, YUOM, YUEN, YUNEBH,&
- & YGHG, NGHG, YGRG, NGRG,&
- & YTRAC,NTRAC, YERA40 , NERA40, YLRCH4, YCH4S
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ, YL, YI, YS, YR
 USE YOMGMV , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT5
 USE YOMVAR, ONLY: LMODERR
 USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR
 USE YOMFPG , ONLY : LFPOSBUF
+USE TYPE_GFLFLDS, ONLY: TYPE_IGFLFLDD,TYPE_LGFLFLDD
+USE YOMMCUF  , ONLY : RMCUFFP  ,RMCUFGP  ,NCUFNR
 
 !     ------------------------------------------------------------------
 
@@ -209,33 +207,21 @@ REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZPS,ZRCORI,ZGEMU
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZGM,ZGELAT,ZGELAM,ZGNORDL,ZGNORDM
 REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZCAGUE,ZESIG,ZSGPHI,ZSGHUM
 
-REAL(KIND=JPRB) :: ZERA40(NPROMA,NFLEVG,NERA40)
-REAL(KIND=JPRB) :: ZLRCH4(NPROMA,NFLEVG), ZCH4S(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZGHG(NPROMA,NFLEVG,NGHG)
-REAL(KIND=JPRB) :: ZTRAC(NPROMA,NFLEVG,NTRAC)
-REAL(KIND=JPRB) :: ZAERO(NPROMA,NFLEVG,NAERO)
-REAL(KIND=JPRB) :: ZGRG(NPROMA,NFLEVG,NGRG)
-REAL(KIND=JPRB) :: ZGFL(NPROMA,NFLEVG,NGFL_EXT)
-REAL(KIND=JPRB) :: ZGFLL(NPROMA,NFLEVG,NGFL_EXT), ZGFLM(NPROMA,NFLEVG,NGFL_EXT)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGFL5(:,:,:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM) :: IBL, ICEND, IEND, IEND1, INBPT, INDEX, &
- & IOFF, IOFFBL, IPCT, IST, IST1, ITASK, &
- & JKGLO, JROF, JLEV, IBLK, JL, JI, &
- & IGPCOMP, JGFL, ICENDE, IFPCOMP
+ & IOFF, IOFFBL, IPCT, IST, IST1, ITASK, JKGLO, JROF, JLEV, IBLK, JL, &
+ & IGPCOMP, JGFL, ICENDE, IFPCOMP, JCUFNR
 INTEGER(KIND=JPIM) :: IDUMARR(2)
-INTEGER(KIND=JPIM) :: IEXT_MP(NGFL_EXT), IEXT_MPL(NGFL_EXT),IEXT_MPM(NGFL_EXT)
 
 LOGICAL :: LL2D, LLADNMI, LLDERR, LLHFP, LLJGNR, LLINC, LLVFP, LLMODEL
-LOGICAL :: LLEXT_ACTIVE(NGFL_EXT), LLEXT_CDERS(NGFL_EXT)
-LOGICAL :: LLGHG_ACTIVE(NGHG) , LLTRAC_ACTIVE(NTRAC)
-LOGICAL :: LLAERO_ACTIVE(NAERO)
-LOGICAL :: LLGRG_ACTIVE(NGRG)
 LOGICAL :: LLTRAJHR
-LOGICAL :: LLUD, LLDD, LL_LRCH4, LL_CH4S
+
+TYPE(TYPE_IGFLFLDD) :: YLIN
+TYPE(TYPE_LGFLFLDD) :: YLGFL
 
 !     ------------------------------------------------------------------
 
@@ -245,16 +231,14 @@ END INTERFACE
 
 #include "abor1.intfb.h"
 #include "add_modbias_tl.intfb.h"
-#include "suallocuf.intfb.h"
 #include "capotx.intfb.h"
 #include "cobs.intfb.h"
 #include "cobslag.intfb.h"
 #include "ctvtot.intfb.h"
-#include "deallocuf.intfb.h"
 #include "ebipos.intfb.h"
 #include "endvpos.intfb.h"
 #include "eslextpol.intfb.h"
-#include "fpinvtrcuf.intfb.h"
+#include "esperee.intfb.h"
 #include "gpnorm_gfl.intfb.h"
 #include "gp_model.intfb.h"
 #include "hpos.intfb.h"
@@ -263,10 +247,12 @@ END INTERFACE
 #include "save_test4dinc.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
+#include "speree.intfb.h"
 #include "spnorm.intfb.h"
 #include "sufpsc2b.intfb.h"
 #include "sujbvcoord.intfb.h"
 #include "vpos.intfb.h"
+#include "vpos_prep.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -303,9 +289,6 @@ IF (LELAM.AND.LFPOSBUF) THEN
 ELSE
   IFPCOMP=NGPTOT
 ENDIF
-
-LL_LRCH4 = YLRCH4%LACTIVE
-LL_CH4S = YCH4S%LACTIVE
 
 IPCT=1
 
@@ -568,158 +551,49 @@ IF (CDCONF(5:5) /= '0') THEN
 !*       6.1  VERTICAL POST-PROCESSING COMPUTATIONS.
 
   IF (LLVFP) THEN
+
     IF (CDCONF(5:5) /= 'Z'.AND.CDCONF(5:5) /= 'E') THEN
       IF (ALLOCATED(GPP)) DEALLOCATE(GPP)
       ALLOCATE(GPP(NPROMA,NFPGT1,NGPBLKS))
-      DO JGFL=1,NGHG
-        LLGHG_ACTIVE(JGFL)=YGHG(JGFL)%LACTIVE
-      ENDDO
-      DO JGFL=1,NTRAC
-        LLTRAC_ACTIVE(JGFL)=YTRAC(JGFL)%LACTIVE
-      ENDDO
-      DO JGFL=1,NAERO
-        LLAERO_ACTIVE(JGFL)=YAERO(JGFL)%LACTIVE
-      ENDDO
-      DO JGFL=1,NGRG
-          LLGRG_ACTIVE(JGFL)=YGRG(JGFL)%LACTIVE
-      ENDDO
-      DO JGFL=1,NGFL_EXT
-          LLEXT_ACTIVE(JGFL)=YEXT(JGFL)%LACTIVE
-          LLEXT_CDERS(JGFL)=YEXT(JGFL)%LCDERS
-          IEXT_MP(JGFL)=YEXT(JGFL)%MP
-          IEXT_MPL(JGFL)=YEXT(JGFL)%MPL
-          IEXT_MPM(JGFL)=YEXT(JGFL)%MPM
-      ENDDO
+
+      CALL VPOS_PREP(YLIN,YLGFL)
+
       CALL GSTATS(1435,0)
       IF (.NOT. LFPART2)   THEN
-        CALL SUALLOCUF
-        CALL FPINVTRCUF
+        IF (.NOT. ALLOCATED(RMCUFGP)) ALLOCATE(RMCUFGP(NGPTOT,MAX(1,NCUFNR)))
+        RMCUFGP(:,:)=0._JPRB
+        DO JCUFNR=1,NCUFNR
+          IF (LELAM) THEN
+            CALL ESPEREE(1,1,RMCUFFP(1:NSPEC2,0,JCUFNR),RMCUFGP(1:NGPTOT,JCUFNR))
+          ELSE
+            CALL SPEREE(1,1,RMCUFFP(1:NSPEC2,0,JCUFNR),RMCUFGP(1:NGPTOT,JCUFNR))
+          ENDIF
+        ENDDO
       ENDIF
 
-      LLUD=YUOM%LACTIVE.AND.YUAL%LACTIVE
-      LLDD=YDOM%LACTIVE.AND.YDAL%LACTIVE
-
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
-!$OMP&PRIVATE(JKGLO,IBL,IOFF,IST1,IEND1,JGFL,JLEV,JI,ZGFL,ZGFLL,ZGFLM,ZAERO,ZGHG,ZTRAC,ZGRG,ZERA40,ZLRCH4,ZCH4S)
+!$OMP&PRIVATE(JKGLO,IBL,IOFF,IST1,IEND1,JGFL,JLEV)
       DO JKGLO=1,NGPTOT,NPROMA
         IBL=(JKGLO-1)/NPROMA+1
         IOFF=JKGLO
         IST1=1
         IEND1=MIN(NPROMA,NGPTOT-JKGLO+1)
 
-        IF(NGHG > 0 .AND. LL_LRCH4) THEN
-          DO JLEV=1,NFLEVG
-            DO JI=IST1,IEND1
-              ZLRCH4(JI,JLEV)=GFL(JI,JLEV,YLRCH4%MP,IBL)
-            ENDDO
-          ENDDO
-        ENDIF
-        IF(NGHG > 0 .AND. LL_CH4S) THEN
-          DO JLEV=1,NFLEVG
-            DO JI=IST1,IEND1
-              ZCH4S(JI,JLEV)=GFL(JI,JLEV,YCH4S%MP,IBL)
-            ENDDO
-          ENDDO
-        ENDIF
-
-        DO JGFL=1,NERA40
-          DO JLEV=1,NFLEVG
-            DO JI=IST1,IEND1
-              ZERA40(JI,JLEV,JGFL)=GFL(JI,JLEV,YERA40(JGFL)%MP,IBL)
-            ENDDO
-          ENDDO
-        ENDDO
-
-        DO JGFL=1,NGHG
-          DO JLEV=1,NFLEVG
-            DO JI=IST1,IEND1
-              ZGHG(JI,JLEV,JGFL)=GFL(JI,JLEV,YGHG(JGFL)%MP,IBL)
-            ENDDO 
-          ENDDO
-        ENDDO
-
-        DO JGFL=1,NTRAC
-          DO JLEV=1,NFLEVG
-            DO JI=IST1,IEND1
-              ZTRAC(JI,JLEV,JGFL)=GFL(JI,JLEV,YTRAC(JGFL)%MP,IBL)
-            ENDDO
-          ENDDO
-        ENDDO
-
-        DO JGFL=1,NAERO
-          DO JLEV=1,NFLEVG
-            DO JI=IST1,IEND1
-              ZAERO(JI,JLEV,JGFL)=GFL(JI,JLEV,YAERO(JGFL)%MP,IBL)
-            ENDDO 
-          ENDDO
-        ENDDO
-
-        DO JGFL=1,NGRG
-          DO JLEV=1,NFLEVG
-            DO JI=IST1,IEND1
-              ZGRG(JI,JLEV,JGFL)=GFL(JI,JLEV,YGRG(JGFL)%MP,IBL)
-            ENDDO 
-          ENDDO
-        ENDDO
-        
-        IF (NGFL_EXT > 0) THEN
-          DO JGFL=1,NGFL_EXT
-            DO JLEV=1,NFLEVG
-              DO JI=IST1,IEND1
-                ZGFL(JI,JLEV,JGFL)=GFL(JI,JLEV,YEXT(JGFL)%MP,IBL)
-              ENDDO 
-            ENDDO
-            IF (LLEXT_CDERS(JGFL)) THEN
-              DO JLEV=1,NFLEVG
-                DO JI=IST1,IEND1
-                  ZGFLL(JI,JLEV,JGFL)=GFL(JI,JLEV,YEXT(JGFL)%MPL,IBL)
-                  ZGFLM(JI,JLEV,JGFL)=GFL(JI,JLEV,YEXT(JGFL)%MPM,IBL)
-                ENDDO 
-              ENDDO
-            ENDIF
-          ENDDO
-        ENDIF
-
-        CALL VPOS(CDCONF(5:5),IST1,IEND1,IOFF,                                &
+        CALL VPOS(IST1,IEND1,IOFF,YGFL%NDIM,CDCONF(5:5),YLIN,YLGFL,           &
+         & RCORI(IOFF),GM(IOFF),GEMU(IOFF),GELAM(IOFF),OROG(IOFF),OROGL(IOFF),&
+         & OROGM(IOFF),                                                       &
+         & GMV(1,1,YT0%MEDOT,IBL),                                            &
          & GMV(1,1,YT0%MU  ,IBL),GMV(1,1,YT0%MUL ,IBL),GMV(1,1,YT0%MDIV,IBL), &
          & GMV(1,1,YT0%MV  ,IBL),GMV(1,1,YT0%MVL ,IBL),GMV(1,1,YT0%MVOR,IBL), &
          & GMV(1,1,YT0%MT  ,IBL),GMV(1,1,YT0%MTL ,IBL),GMV(1,1,YT0%MTM ,IBL), &
-         & GMV(1,1,YT0%MSPD,IBL),GMV(1,1,YT0%MSVD,IBL),GMV(1,1,YT0%MEDOT,IBL),&
+         & GMV(1,1,YT0%MSPD,IBL),GMV(1,1,YT0%MSPDL,IBL),GMV(1,1,YT0%MSPDM,IBL), &
+         & GMV(1,1,YT0%MSVD,IBL),GMV(1,1,YT0%MNHX,IBL),                       &
          & GMVS(1,YT0%MSP,IBL),GMVS(1,YT0%MSPL,IBL),GMVS(1,YT0%MSPM,IBL),     &
-         & YQ%LACTIVE,  GFL(1,1,YQ%MP   ,IBL),                                &
-         & YQ%LCDERS,   GFL(1,1,YQ%MPL  ,IBL),GFL(1,1,YQ%MPM  ,IBL),          &
-         & YL%LACTIVE,  GFL(1,1,YL%MP   ,IBL),                                &
-         & YL%LCDERS,   GFL(1,1,YL%MPL  ,IBL),GFL(1,1,YL%MPM  ,IBL),          &
-         & YI%LACTIVE,  GFL(1,1,YI%MP   ,IBL),                                &
-         & YI%LCDERS,   GFL(1,1,YI%MPL  ,IBL),GFL(1,1,YI%MPM  ,IBL),          &
-         & YA%LACTIVE,  GFL(1,1,YA%MP   ,IBL),                                &
-         & YA%LCDERS,   GFL(1,1,YA%MPL  ,IBL),GFL(1,1,YA%MPM  ,IBL),          &
-         & YS%LACTIVE,  GFL(1,1,YS%MP   ,IBL),                                &
-         & YS%LCDERS,   GFL(1,1,YS%MPL  ,IBL),GFL(1,1,YS%MPM  ,IBL),          &
-         & YR%LACTIVE,  GFL(1,1,YR%MP   ,IBL),                                &
-         & YR%LCDERS,   GFL(1,1,YR%MPL  ,IBL),GFL(1,1,YR%MPM  ,IBL),          &
-         & YG%LACTIVE,  GFL(1,1,YG%MP   ,IBL),                                &
-         & YG%LCDERS,   GFL(1,1,YG%MPL  ,IBL),GFL(1,1,YG%MPM  ,IBL),          &
-         & YH%LACTIVE,  GFL(1,1,YH%MP   ,IBL),                                &
-         & YH%LCDERS,   GFL(1,1,YH%MPL  ,IBL),GFL(1,1,YH%MPM  ,IBL),          &
-         & YTKE%LACTIVE,GFL(1,1,YTKE%MP ,IBL),                                &
-         & YTKE%LCDERS, GFL(1,1,YTKE%MPL,IBL),GFL(1,1,YTKE%MPM,IBL),          &
-         & YO3%LACTIVE, GFL(1,1,YO3%MP  ,IBL),                                &
-         & YO3%LCDERS,  GFL(1,1,YO3%MPL ,IBL),GFL(1,1,YO3%MPM,IBL),           &
-         & LLUD      ,  GFL(1,1,YUAL%MP,IBL),GFL(1,1,YUOM%MP,IBL),            &
-         & LLDD      ,  GFL(1,1,YDAL%MP,IBL),GFL(1,1,YDOM%MP,IBL),            &
-         & YUEN%LACTIVE, GFL(1,1,YUEN%MP,IBL),                                &
-         & YUNEBH%LACTIVE, GFL(1,1,YUNEBH%MP,IBL),                            &
-         & LLAERO_ACTIVE,ZAERO,&
-         & LLGRG_ACTIVE,ZGRG,&
-         & LLGHG_ACTIVE,ZGHG,LLTRAC_ACTIVE,ZTRAC,&
-         & LLEXT_ACTIVE,ZGFL,LLEXT_CDERS,ZGFLL,ZGFLM, ZERA40, ZLRCH4, ZCH4S,    &
-         & OROG(IOFF),RCORI(IOFF),GM(IOFF),GEMU(IOFF),GELAM(IOFF),OROGL(IOFF),&
-         & OROGM(IOFF))  
+         & GFL(:,:,:,IBL))
 
       ENDDO
 !$OMP END PARALLEL DO
-      IF (LFPART2) CALL DEALLOCUF
+      IF (LFPART2 .AND. ALLOCATED(RMCUFGP)) DEALLOCATE(RMCUFGP)
       CALL GSTATS(1435,1)
       IF (LELAM) THEN
         CALL EBIPOS
@@ -1011,7 +885,8 @@ IF (CDCONF(7:7) /= '0') THEN
     CALL GSTATS(1032,1)
   ENDIF
 ENDIF
-IF (.NOT. LFPART2) CALL DEALLOCUF
+
+IF (.NOT.LFPART2 .AND. ALLOCATED(RMCUFGP)) DEALLOCATE(RMCUFGP)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SCAN2M',1,ZHOOK_HANDLE)

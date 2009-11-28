@@ -5,8 +5,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF
 
-#ifdef DOC
-
 !**** *ESPCH* - Caller for spectral space computations
 
 !     Purpose.
@@ -56,21 +54,25 @@ USE YOMCT0   , ONLY : NCONF
 !        L. Isaksen : 96-12-12 - Merge Message Passing with SH-memory
 !      R. El Khatib : 98-01-13 - New merge with Aladin aspects.
 !      A. Bogatchev : 02-03-25 - Cleaning of unused configurations
-#endif
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)                 :: CDCONF ! UNDETERMINED INTENT
+CHARACTER(LEN=1),INTENT(IN) :: CDCONF
 
+!     ------------------------------------------------------------------
 
 LOGICAL :: LL2D
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "espcm.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ESPCH',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    CALL SPECTRAL COMPUTATIONS.
@@ -78,11 +80,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !        1.1  Spectral computations multitasked on M (ESPCM).
 
-IF (LHOOK) CALL DR_HOOK('ESPCH',0,ZHOOK_HANDLE)
 LL2D= NCONF/100 == 2.OR.NCONF/10 == 42.OR.NCONF/10 == 52 
 
 IF (LL2D) THEN
-!One day, maybe ...CALL ESPC2M(CDCONF)
   CALL ABOR1('ESPCH : ESPC2M DOES NOT EXIST')
 ELSE
   CALL ESPCM(CDCONF)

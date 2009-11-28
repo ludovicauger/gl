@@ -3,16 +3,13 @@ SUBROUTINE SUFW
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-! HWREC,NORDFI,TAUP for RECFIL only
 USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,NTPDFI   ,&
  & NEDFI    ,NSTDFI   ,NSTDFIA  ,TAUS     ,&
- & TAUC     ,RTDFI    ,RTDFIA   ,LRECURS  ,HWF0     ,HWFA0
-
+ & TAUC     ,RTDFI    ,RTDFIA   ,HWF0     ,HWFA0
 USE YOMCT0   , ONLY : LALLOPR
 USE YOMDIM   , ONLY : NSPEC2
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : LJCDFI
-
 
 !**** *SUFW* -  Initialization of DFI weights
 
@@ -31,23 +28,14 @@ USE YOMVAR   , ONLY : LJCDFI
 
 !     Method.
 !     ------
-! recursive filter : y(n)= f[ x(n),x(n-i),y(n-i)  i<=NORDFI ]
-!                        = g[ x(i)  0<=i<=2*NSTDFI ]         
-! HWREC(i)         = weight of x(n-i) in f  i=1,NORDFI+1     
-! HWREC(NORDFI+1+i)= weight of y(n-i) in f  i=1,NORDFI       
-! HWREC(2*NORDFI+2)= delay (theor.)                          
-! HWREC(2*NORDFI+3)= delay (effec.)                          
-! HWOPF(NSPEC2,i)= weight of x(i-1) in g  i=1,2*NSTDFI+1            
-! --> RECFIL (Quick-Start, Flat-Delay, Butterworth)          
 
 ! non-recursive filter : y(n)= f[ x(n+i) -N<=i<=N ]          
 ! HWOPF(NSPEC2,N+1+i)= weight of x(n-i) -N<=i<=N                    
 ! HWF0(N+1+i)= weight of x(n-i) -N<=i<=N
 ! --> SMPFIL (Ideal low-pass, with or without Lanczos window)
-! --> OPTFIL (Optimal)                                       
-! --> DOLFIL (Dolph-Chebyshev, as a filter or a window)                               
+! --> DOLFIL (Dolph-Chebyshev, as a filter or a window)
 
-!     Externals : DOLFIL, OPTFIL, SMPFIL, RECFIL
+!     Externals : DOLFIL, SMPFIL
 !     ---------
 
 !     Reference :     Documentation of ARPEGE/ALADIN
@@ -72,11 +60,10 @@ USE YOMVAR   , ONLY : LJCDFI
 !        P.Gauthier:99-10-07 Dolph-Chebyshev window added (NTPDFI = 5) 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P. Termonia : 08-Dec-2008 modifs for SSDFI
+!        K. Yessad (Aug 2009): remove filters other than DOLFIL
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
-
-!! REAL(KIND=JPRB) :: ZWA(43) ! (for RECFIL only)
 
 INTEGER(KIND=JPIM) :: J, JI
 
@@ -89,8 +76,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "dolfil.intfb.h"
-!! #include "optfil.intfb.h"
-!! #include "recfil.intfb.h"
 #include "smpfil.intfb.h"
 
 !----------------------------------------------------------------------
@@ -131,19 +116,13 @@ ALLOCATE(HWFA0(2*NSTDFIA+1))
 IF (LALLOPR) WRITE(NULOUT,9990) 'HWFA0    ',SIZE(HWFA0),SHAPE(HWFA0)
 
 ! Diabatic steps
-IF (LRECURS) THEN
-  CALL ABOR1(' SUFW: RECFIL NOT IMPLEMENTED')
-  ! CALL RECFIL(NTPDFI,NORDFI,TAUC,RTDFI,2*NSTDFI,HWREC,HWOPF(1,:))
-ELSEIF (NTPDFI == 5) THEN
+IF (NTPDFI == 5) THEN
   CALL DOLFIL(TAUC,RTDFI,NSTDFI,.TRUE.,HWOPF,HWF0)
 ELSEIF (NTPDFI == 4) THEN
   CALL DOLFIL(TAUS,RTDFI,NSTDFI,.FALSE.,HWOPF,HWF0)
-ELSEIF (NTPDFI == 3) THEN
-  CALL ABOR1(' SUFW: OPTFIL NOT IMPLEMENTED')
-  ! CALL OPTFIL(TAUP,TAUS,RTDFI,NSTDFI,LLPRINT,HWOPF(1,:))
 ELSEIF (NTPDFI == 2) THEN
   CALL SMPFIL(RTDFI,NSTDFI,.TRUE.,HWOPF,HWF0)
-ELSE
+ELSEIF (NTPDFI == 1) THEN
   CALL SMPFIL(RTDFI,NSTDFI,.FALSE.,HWOPF,HWF0)
 ENDIF
 
@@ -166,19 +145,13 @@ ENDDO
 LLADFIL= (NSTDFIA /= NSTDFI) .AND.&
  & (NEDFI == 0.OR.NEDFI == 4.OR.NEDFI == 5.OR.NEDFI == 7)  
 IF (LLADFIL) THEN
-  IF (LRECURS) THEN
-    CALL ABOR1(' SUFW: RECFIL NOT IMPLEMENTED')
-    ! CALL RECFIL(NTPDFI,NORDFI,TAUC,RTDFIA,2*NSTDFIA,ZWA,HWOPFA(1,:))
-  ELSEIF (NTPDFI == 5) THEN
+  IF (NTPDFI == 5) THEN
     CALL DOLFIL(TAUC,RTDFIA,NSTDFIA,.TRUE.,HWOPFA,HWFA0)
   ELSEIF (NTPDFI == 4) THEN
     CALL DOLFIL(TAUS,RTDFIA,NSTDFIA,.FALSE.,HWOPFA,HWFA0)
-  ELSEIF (NTPDFI == 3) THEN
-    CALL ABOR1(' SUFW: OPTFIL NOT IMPLEMENTED')
-    ! CALL OPTFIL(TAUP,TAUS,RTDFIA,NSTDFIA,LLPRINT,HWOPFA(1,:))
   ELSEIF (NTPDFI == 2) THEN
     CALL SMPFIL(RTDFI,NSTDFIA,.TRUE.,HWOPFA,HWFA0)
-  ELSE
+  ELSEIF (NTPDFI == 1) THEN
     CALL SMPFIL(RTDFI,NSTDFIA,.FALSE.,HWOPFA,HWFA0)
   ENDIF
 

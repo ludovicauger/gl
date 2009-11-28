@@ -1,0 +1,396 @@
+!     #############################################################
+SUBROUTINE INIT_FLAKE_n(HPROGRAM,HINIT,                            &
+                        KI,KSV,KSW,                                &
+                        HSV,PCO2,PRHOA,                            &
+                        PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                        PEMIS,PTSRAD,                              &
+                        KYEAR, KMONTH,KDAY, PTIME,                 &
+                        HATMFILE,HATMFILETYPE,                     &
+                        HTEST                                     ) 
+!     #############################################################
+!
+!!****  *INIT_FLAKE_n* - routine to initialize FLAKE model
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2003
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_CSTS,           ONLY : XTT, XPI, XOMEGA 
+USE MODD_WATER_PAR,      ONLY : XALBWAT, XEMISWAT
+!?? USE MODD_SNOW_PAR,       ONLY : XANSMAX, XEMISSN
+USE MODD_FLAKE_GRID_n,  ONLY : XLAT
+USE MODD_FLAKE_n,  ONLY : XCOVER        , &
+                          TTIME         , &
+                          XTSTEP        , &
+                          XOUT_TSTEP    , &
+                          XEMIS         , &
+                          XWATER_DEPTH  , &
+                          XWATER_FETCH  , &
+                          XT_BS         , &
+                          XDEPTH_BS     , &
+                          XCOR          , &
+                          XALB_WATER    , &
+                          XALB_ICE      , &
+                          XALB_SNOW     , &
+                          XEXTCOEF_WATER, &
+                          XEXTCOEF_ICE  , &
+                          XEXTCOEF_SNOW , &
+                          XT_SNOW       , &
+                          XT_ICE        , &
+                          XT_MNW        , &
+                          XT_WML        , &
+                          XT_BOT        , &
+                          XT_B1         , &
+                          XCT           , &
+                          XH_SNOW       , &
+                          XH_ICE        , &
+                          XH_ML         , &
+                          XH_B1         , &
+                          XTS           , &
+                          LSEDIMENTS,CFLAKE_SNOW, LWATFLX, &
+                          LSBL
+
+
+
+USE MODD_DIAG_FLAKE_n, ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET, XDIAG_TSTEP, &
+                              L2M_MIN_ZS, LCOEF, LSURF_VARS
+USE MODD_DIAG_MISC_FLAKE_n,    ONLY : LWATER_PROFILE , XZWAT_PROFILE 
+USE MODD_CH_WATFLUX_n,   ONLY : XDEP, CCH_DRY_DEP, CSV, CCH_NAMES, &
+                                NBEQ, NSV_CHSBEG, NSV_CHSEND,  &
+                                NAEREQ, NSV_AERBEG, NSV_AEREND, CAER_NAMES,&
+                                NSV_DSTBEG, NSV_DSTEND, NDSTEQ, CDSTNAMES, &
+                                NSV_SLTBEG, NSV_SLTEND, NSLTEQ, CSLTNAMES
+USE MODD_CHS_AEROSOL,    ONLY: LVARSIGI, LVARSIGJ
+USE MODD_DST_SURF,       ONLY: LVARSIG, CDSTYN, NDSTMDE, NDST_MDEBEG, LRGFIX_DST
+USE MODD_SLT_SURF,       ONLY: LVARSIG_SLT, CSLTYN, NSLTMDE, NSLT_MDEBEG, LRGFIX_SLT
+
+USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
+!
+USE MODI_INIT_IO_SURF_n
+USE MODI_DEFAULT_CH_DEP
+USE MODI_DEFAULT_FLAKE
+USE MODI_DEFAULT_DIAG_FLAKE 
+USE MODI_READ_DEFAULT_FLAKE_n
+USE MODI_READ_FLAKE_CONF_n
+USE MODI_READ_FLAKE_n
+USE MODI_READ_PGD_FLAKE_n
+USE MODI_DIAG_FLAKE_INIT_n
+USE MODI_END_IO_SURF_n
+USE MODI_GET_LUOUT
+USE MODI_READ_SURF
+USE MODI_READ_FLAKE_DATE
+USE MODI_CH_INIT_NAMES
+USE MODI_DST_INIT_NAMES
+USE MODI_DST_INIT_MODES
+USE MODI_SLT_INIT_NAMES
+USE MODI_SLT_INIT_MODES
+USE MODI_PREP_CTRL_FLAKE
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+CHARACTER(LEN=6),                 INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+CHARACTER(LEN=3),                 INTENT(IN)  :: HINIT     ! choice of fields to initialize
+INTEGER,                          INTENT(IN)  :: KI        ! number of points
+INTEGER,                          INTENT(IN)  :: KSV       ! number of scalars
+INTEGER,                          INTENT(IN)  :: KSW       ! number of short-wave spectral bands
+CHARACTER(LEN=6), DIMENSION(KSV), INTENT(IN)  :: HSV       ! name of all scalar variables
+REAL,             DIMENSION(KI),  INTENT(IN)  :: PCO2      ! CO2 concentration (kg/m3)
+REAL,             DIMENSION(KI),  INTENT(IN)  :: PRHOA     ! air density
+REAL,             DIMENSION(KI),  INTENT(IN)  :: PZENITH   ! solar zenithal angle
+REAL,             DIMENSION(KI),  INTENT(IN)  :: PAZIM     ! solar azimuthal angle (rad from N, clock)
+REAL,             DIMENSION(KSW), INTENT(IN)  :: PSW_BANDS ! middle wavelength of each band
+REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PDIR_ALB  ! direct albedo for each band
+REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each band
+REAL,             DIMENSION(KI),  INTENT(OUT) :: PEMIS     ! emissivity
+REAL,             DIMENSION(KI),  INTENT(OUT) :: PTSRAD    ! radiative temperature
+INTEGER,                          INTENT(IN)  :: KYEAR     ! current year (UTC)
+INTEGER,                          INTENT(IN)  :: KMONTH    ! current month (UTC)
+INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
+REAL,                             INTENT(IN)  :: PTIME     ! current time since
+                                                          !  midnight (UTC, s)
+!
+CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
+CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
+CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 'OK'
+!
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+!
+INTEGER           :: ILU    ! sizes of FLAKE arrays
+INTEGER           :: ILUOUT ! unit of output listing file
+INTEGER           :: IRESP  ! return code
+!
+INTEGER           :: ISWB   ! number of shortwave spectral bands
+INTEGER           :: JSWB   ! loop on shortwave spectral bands
+!
+!-------------------------------------------------------------------------------
+!
+!XCOVER=1.
+
+!         Initialisation for IO
+!
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
+!
+IF (HTEST/='OK') THEN
+  CALL ABOR1_SFX('INIT_FLAKEN: FATAL ERROR DURING ARGUMENT TRANSFER')
+END IF
+!
+!         Other little things
+!
+!
+CALL INI_CSTS
+CALL INI_DATA_COVER(HPROGRAM)
+!
+!
+!*       0.     Defaults
+!               --------
+!
+!        0.1. Hard defaults
+!      
+CALL DEFAULT_FLAKE(XTSTEP,XOUT_TSTEP,LSEDIMENTS,CFLAKE_SNOW,LWATFLX)
+CALL DEFAULT_CH_DEP(CCH_DRY_DEP)
+CALL DEFAULT_DIAG_FLAKE(N2M,LSURF_BUDGET,LRAD_BUDGET,XDIAG_TSTEP &
+                       ,LWATER_PROFILE, XZWAT_PROFILE)
+!
+!        0.2. Defaults from file header
+!    
+CALL READ_DEFAULT_FLAKE_n(HPROGRAM)
+
+!
+!*       1.1    Reading of configuration:
+!               -------------------------
+!
+!
+CALL READ_FLAKE_CONF_n(HPROGRAM)
+!
+!-------------------------------------------------------------------------------
+!
+!*       1.     Cover fields and grid:
+!               ---------------------
+!* date
+!
+SELECT CASE (HINIT)
+  CASE ('PGD')
+    TTIME%TDATE%YEAR = NUNDEF
+    TTIME%TDATE%MONTH= NUNDEF
+    TTIME%TDATE%DAY  = NUNDEF
+    TTIME%TIME       = XUNDEF
+
+  CASE ('PRE')
+    CALL PREP_CTRL_FLAKE(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,LCOEF,LSURF_VARS,&
+                           ILUOUT,LWATER_PROFILE )
+    CALL READ_FLAKE_DATE(HPROGRAM,HINIT,ILUOUT,HATMFILE,HATMFILETYPE,KYEAR,KMONTH,KDAY,PTIME,TTIME)
+
+  CASE DEFAULT
+    CALL INIT_IO_SURF_n(HPROGRAM,'WATER ','FLAKE ','READ ')
+    CALL READ_SURF(HPROGRAM,'DTCUR',TTIME,IRESP)
+    CALL END_IO_SURF_n(HPROGRAM)
+END SELECT
+!
+!         Initialisation for IO
+!
+CALL INIT_IO_SURF_n(HPROGRAM,'WATER ','FLAKE ','READ ') !?? repeat?
+!
+!         Reading of the fields
+!
+CALL READ_PGD_FLAKE_n(HPROGRAM)
+!
+XALB_WATER     = XALBWAT
+!
+!-------------------------------------------------------------------------------
+!
+!* if only physiographic fields are to be initialized, stop here.
+!
+CALL WRITE_COVER_TEX_WATER
+!
+IF (HINIT/='ALL') THEN
+  CALL END_IO_SURF_n(HPROGRAM)
+  RETURN
+END IF
+!
+XCOR(:) = 2*XOMEGA*SIN(XLAT(:)*XPI/180.)
+!-------------------------------------------------------------------------------
+!
+!*       2.     Prognostic and cover fields:
+!               ---------------------------
+!
+CALL READ_FLAKE_n(HPROGRAM)
+!
+ILU = SIZE(XCOVER,1)
+!
+!
+!*       3.     Albedo and emissivity on open sea and sea ice
+!               ---------------------------------------------
+!
+!ALLOCATE(XALB (ILU))
+ALLOCATE(XEMIS(ILU))
+!
+WHERE (XTS(:)>XTT)
+!  XALB  (:) = XALB_WATER (:)
+!??  XEMIS (:) = XEMISWAT
+!salgado variable EMIS not used in Flake
+!salgado Only for compatibility:
+     XEMIS (:) = 0.99 !value used by flake (0.98 in modd_water_par)
+ELSEWHERE
+!  XALB  (:) = XALB_ICE (:)
+!??  XEMIS (:) = XEMISSN
+!salgado Only for compatibility:
+     XEMIS (:) = 0.99 !value used by flake (1. in modd_snow_par)
+END WHERE
+!
+!*       4.     Output radiative fields
+!               -----------------------
+!
+ISWB=SIZE(PSW_BANDS)
+!salgado - For the moment, use allways the albedo liquid water values. To change
+DO JSWB=1,ISWB
+  PDIR_ALB(:,JSWB) = XALB_WATER(:)
+  PSCA_ALB(:,JSWB) = XALB_WATER(:)
+END DO
+PEMIS   = XEMIS
+PTSRAD  = XTS
+!
+!-------------------------------------------------------------------------------
+!
+!*       6.     SBL air fields:
+!               --------------
+!
+CALL READ_FLAKE_SBL_n(HPROGRAM)
+!
+!-------------------------------------------------------------------------------
+!
+!salgado no changes in Chemistry code
+!*       6.     Chemistry / dust
+!               ----------------
+!
+IF (KSV /= 0) THEN
+  ALLOCATE(CSV(KSV))
+  CALL CH_INIT_NAMES(ILUOUT,HSV,NBEQ,NAEREQ,CSV,&
+                     NSV_CHSBEG,NSV_CHSEND, &
+                     NSV_AERBEG, NSV_AEREND,&
+                     LVARSIGI, LVARSIGJ)
+
+  IF (NBEQ > 0 ) THEN
+    ALLOCATE(CCH_NAMES(NBEQ))
+    CCH_NAMES(:) = CSV(NSV_CHSBEG:NSV_CHSEND)
+  ELSE
+    ALLOCATE(CCH_NAMES(0))
+  END IF
+
+  IF (NAEREQ > 0 ) THEN
+    ALLOCATE(CAER_NAMES(NAEREQ))
+    CAER_NAMES(:) = CSV(NSV_AERBEG:NSV_AEREND)
+  ELSE
+    ALLOCATE(CAER_NAMES(0))
+  END IF
+
+   CALL DST_INIT_NAMES(         &
+        ILUOUT                  & !I [idx] index of writing unit
+        ,HSV                    & !I [char] list of scalar variables
+        ,NDSTEQ                 & !O [nbr] number of dust related tracers
+        ,NSV_DSTBEG             & !O [idx] first dust related scalar variable
+        ,NSV_DSTEND             & !O [idx] last dust related scalar variable
+        ,LVARSIG                & !O type of standard deviation (fixed or variable)
+        ,LRGFIX_DST             & !O type of mean radius (fixed or variable)
+        ,CDSTYN                 & !O [char] Y/N, are dust related scalars present?
+        )
+
+    IF (NDSTEQ >=1) THEN
+   CALL DST_INIT_MODES(         &
+        NDSTEQ                  & !I [nbr] number of dust related variables in scalar list
+        ,NSV_DSTBEG             & !I [idx] index of first dust related variable in scalar list
+        ,NSV_DSTEND             & !I [idx] index of last dust related variable in scalar list
+        ,LVARSIG                & !I type of standard deviation (fixed or variable)
+        ,LRGFIX_DST             & !I type of mean radius (fixed or variable)
+        ,NDST_MDEBEG            & !O [idx] index of mass for first mode in scalar list
+        ,NDSTMDE                & !O [nbr] number of modes to be transported
+        )
+     IF(.NOT. ASSOCIATED(CDSTNAMES)) ALLOCATE (CDSTNAMES(NDSTEQ))
+     CDSTNAMES(:) = HSV(NSV_DSTBEG:NSV_DSTEND)
+    END IF
+
+
+   CALL SLT_INIT_NAMES(         &
+        ILUOUT                  & !I [idx] index of writing unit
+        ,HSV                    & !I [char] list of scalar variables
+        ,NSLTEQ                 & !O [nbr] number of sea salt related tracers
+        ,NSV_SLTBEG             & !O [idx] first sea salt related scalar variable
+        ,NSV_SLTEND             & !O [idx] last sea salt related scalar variable
+        ,LVARSIG_SLT            & !O type of standard deviation (fixed or variable)
+        ,LRGFIX_SLT             & !O type of mean radius (fixed or variable)
+        ,CSLTYN                 & !O [char] Y/N, are sea salt related scalars present?
+        )
+
+    IF (NSLTEQ >=1) THEN
+   CALL SLT_INIT_MODES(         &
+        NSLTEQ                  & !I [nbr] number of sea salt related variables in scalar list
+        ,NSV_SLTBEG             & !I [idx] index of first sea salt related variable in scalar list
+        ,NSV_SLTEND             & !I [idx] index of last sea salt related variable in scalar list
+        ,LVARSIG_SLT            & !I type of standard deviation (fixed or variable)
+        ,LRGFIX_SLT             & !I type of mean radius (fixed or variable)
+        ,NSLT_MDEBEG            & !O [idx] index of mass for first mode in scalar list
+        ,NSLTMDE                & !O [nbr] number of modes to be transported
+        )
+     IF(.NOT. ASSOCIATED(CSLTNAMES)) ALLOCATE (CSLTNAMES(NSLTEQ))
+     CSLTNAMES(:) = HSV(NSV_SLTBEG:NSV_SLTEND)
+    END IF
+
+ELSE
+  ALLOCATE(CSV      (0))
+ENDIF
+
+!* depositiion scheme
+!
+IF (NBEQ>0 .AND. CCH_DRY_DEP=='WES89') THEN
+  ALLOCATE(XDEP(ILU,NBEQ))
+ELSE
+  ALLOCATE(XDEP(0,0))
+END IF
+
+!
+!-------------------------------------------------------------------------------
+!
+!*       7.     diagnostics initialization
+!               --------------------------
+!
+CALL DIAG_FLAKE_INIT_n(ILU,ISWB)
+!
+!-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
+!
+!         End of IO
+!
+CALL END_IO_SURF_n(HPROGRAM)
+!
+END SUBROUTINE INIT_FLAKE_n

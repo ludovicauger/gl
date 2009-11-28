@@ -102,7 +102,7 @@ USE TRAJECTORY_MOD, ONLY : LTRAJHR
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KFILE ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE
 LOGICAL,OPTIONAL,INTENT(IN)      :: LDRDGRIDSP
 
 !     ------------------------------------------------------------------

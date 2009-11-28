@@ -49,21 +49,21 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDYN, ONLY : TSTEP
 USE YOMARAR, ONLY : NSPLITR,NSV,LOWARM,LAROBU_ENABLE,NRR
-
-USE YOMARPHY, ONLY : LMICRO,LTURB,LKFBCONV,LMFSHAL,LUSECHEM, LRDUST, &
-          & LORILAM,LMPA
-USE YOMPHY, ONLY :LPHCDPI, LCVPPKF
-USE YOMLDDH   , ONLY : LSDDH, LONLYVAR
-USE YOMRIP, ONLY : NINDAT
+USE YOMARPHY, ONLY : LMICRO,LTURB,LKFBCONV,LMFSHAL,LMPA
+USE YOMPHY, ONLY : LCVPPKF
+USE YOMLDDH   , ONLY : LSDDH
 USE YOMCT0 ,ONLY : LTWOTL
 USE YEMGEO, ONLY : LMAP
 USE YOMDIM    ,ONLY : NPROMA   ,NFLEVG   
 
-
-IMPLICIT NONE
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: KULOUT ! UNDETERMINED INTENT
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN) :: KULOUT
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM)   :: ILON
 INTEGER(KIND=JPIM)   :: ILEV
 INTEGER(KIND=JPIM)   :: ISV
@@ -71,7 +71,6 @@ INTEGER(KIND=JPIM)   :: IRR
 
 REAL(KIND=JPRB) :: ZTSTEP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 
 !-- Next five strings are kept in modules in MNH, not in AROME !!!
 !   ( here they are hardcoded for use in AROINI_BUDGET )
@@ -83,6 +82,8 @@ CHARACTER (LEN=4)   :: CLRAD      ! Kind of radiation scheme
 CHARACTER (LEN=4)   :: CLDCONV    ! Kind of deep convection scheme
 CHARACTER (LEN=4)   :: CLCLOUD    ! Kind of microphysical scheme
 
+!     ------------------------------------------------------------------
+
 #include "sucvmnh.intfb.h"
 #include "aroini_cstmnh.h"
 #include "aroini_micro.h"
@@ -93,6 +94,7 @@ CHARACTER (LEN=4)   :: CLCLOUD    ! Kind of microphysical scheme
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHMPA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !       1. Initialisation of MesoNH constantes
 
@@ -111,7 +113,6 @@ ISV  = NSV
 IRR  = NRR
 
 IF (LMPA.AND.LSDDH) THEN
-!LAROBU_ENABLE=LAROBU_ENABLE.OR.(LSDDH.AND..NOT.LONLYVAR).OR.LPHCDPI
 LAROBU_ENABLE=.TRUE.
 CALL ARO_SUBUDGET(ILON,ILEV,ZTSTEP)
 ENDIF

@@ -35,14 +35,14 @@ SUBROUTINE FLGTST(KSET)
 !     ---------
 
 !        RDBFLR  - GET THE (MAXIMUM) RDB-FLAG FOR REPORT
-!        RDBFLD  - GET THE (MAXIMUM) RDB-FLAG FOR DATUM
 !        FLGDMX  - GET THE MAXIMUM DATUM FLAG
 !        FLGDCO  - PERFORM COMBINED FLAGGING
 !        NGENADA - GET THE NUMBER OF ACTIVE DATA IN THE REPORT
 
 !**   MODIFICATIONS
 !     -------------
-
+!     R. El Kathib 28 Aug 2009 : Optimizations.  Inlining of RDBFLD (get te (maximun) RDB-FLAG for datum)
+ 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,10 +50,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCMBDY , ONLY : NTLIDBP  ,NTCPABP  ,NTCPAOC  ,NTAPABP  ,&
  & NTAPAOC  ,NPLIDBP  ,NPCPABP  ,NPCPAOC  ,&
- & NPAPABP  ,NPAPAOC  
+ & NPAPABP  ,NPAPAOC, NCMBPFBP ,NCMBVFBP ,NCMBFLBP ,NCMBFLOC  
 USE YOMOBSET_THSAFE
-USE YOMCOCTP , ONLY : NTEMP    ,NPILOT
+USE YOMCOCTP , ONLY : NTEMP    ,NPILOT, NRADAR
 USE YOMALIM  , ONLY : NFLLIM
+USE YOMANCS  , ONLY : RMDI
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
 USE YOMDB
@@ -70,13 +71,16 @@ INTEGER(KIND=JPIM) :: IAPART, ICDTYP,&
  & ICPART, IDFLMX, IFDPRE, IFDVAR, &
  & IFRALT, IFRDAT, IFRLAT, IFRLON, IFRTIM, &
  & ILEVID, INACD, INLV, IOBTYP, IPOS, IRDBMXD, &
- & IRDBMXR, IVNM, JNLV, JOBS, ITID
+ & IRDBMXR, IVNM, JNLV, JOBS, ITID, ICMRDFL, &
+ & ICOMT, ICCOMT, IDSTA(4), INSTA
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "ngedsta.intfb.h"
 #include "flgdco.intfb.h"
 #include "flgdmx.intfb.h"
 #include "ngenada.intfb.h"
-#include "rdbfld.intfb.h"
+
 #include "rdbflr.intfb.h"
 
 #include "fcobs.h"
@@ -158,6 +162,9 @@ OBS_LOOP: DO JOBS = 1, OBSET(ITID)%MLNSET(KSET)
 
 !*          4.1   START THE LOOP OVER ALL THE DATA
 
+  ICOMT=0
+  ICCOMT=0
+
   DAT_LOOP: DO JNLV = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
     IPOS = JNLV
     IVNM = ROBODY(IPOS,MDBVNM)
@@ -165,8 +172,14 @@ OBS_LOOP: DO JOBS = 1, OBSET(ITID)%MLNSET(KSET)
     ICPART = 0
 !*
 !           4.2   GET THE (MAXIMUM) RDB-FLAG FOR DATUM
+!   Inlining of RDBFLD
+    IRDBMXD=0
+    ICMRDFL = ROBODY(IPOS,MDBRDFL)
+    IFDPRE = IBITS(ICMRDFL,NCMBPFBP+NCMBFLBP,NCMBFLOC)
+    IF(IFDPRE > IRDBMXD) IRDBMXD = IFDPRE
+    IFDVAR = IBITS(ICMRDFL,NCMBVFBP+NCMBFLBP,NCMBFLOC)
+    IF(IFDVAR > IRDBMXD) IRDBMXD = IFDVAR
 
-    CALL RDBFLD(IPOS,IRDBMXD,IFDPRE,IFDVAR)
 !*
 !           4.3   GET THE MAXIMUM DATUM FLAG
 
@@ -232,6 +245,29 @@ OBS_LOOP: DO JOBS = 1, OBSET(ITID)%MLNSET(KSET)
       ENDIF
     ENDIF
 !*
+!
+!           4.8   GET DATUM STATUS FROM COMPARISON OF DATUM INNOVATIONS OF 
+!                 REFLECTIVITIES AND INNOVATIONS OF RELATIVE HUMIDITY
+!                 
+           IF((IOBTYP == NRADAR).AND.(IVNM == NVNUMB(74))) THEN  
+               IF (((ROBODY(IPOS,MDBOMF) > 0) .AND. (ROBODY(IPOS+1,MDBOMF) < 0))&
+&         .OR. ((ROBODY(IPOS,MDBOMF) < 0) .AND. (ROBODY(IPOS+1,MDBOMF) > 0))) THEN
+        ROBODY(IPOS+1,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IPOS+1,MDBDSTA))
+        ROBODY(IPOS,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IPOS,MDBDSTA))
+               ELSE
+        ROBODY(IPOS,MDBDSTA) = ROBODY(IPOS+1,MDBDSTA) ! in particular actif ZZ if actif HURE
+               ENDIF
+               CALL NGEDSTA(INT(ROBODY(IPOS,MDBDSTA)),INSTA,IDSTA)
+               IF ((ROBODY(IPOS,MDBVAR) /= RMDI) .AND. &
+                  & (IDSTA(4) /= 1) .AND. (IDSTA(3) /=1) ) THEN
+     ! above non blacklisted and good value
+                   ICOMT=ICOMT+1
+                   IF ((ROBODY(IPOS,MDBVAR) == 0._JPRB) .AND. &
+   &               ((ROBODY(IPOS,MDBVAR)-ROBODY(IPOS,MDBOMF)) == 0._JPRB))  &
+   &               ICCOMT=ICCOMT+1
+               ENDIF
+           ENDIF
+!*
 !     ------------------------------------------------------------------
 
 !        5.       CLOSE THE LOOP OVER ...
@@ -240,6 +276,21 @@ OBS_LOOP: DO JOBS = 1, OBSET(ITID)%MLNSET(KSET)
 !           5.1   ... THE REPORT
 
   ENDDO DAT_LOOP
+   
+!            5.1. NEW LOOP OVER THE REPORT FOR FINAL CHECK FOR RADAR
+                
+              IF((IOBTYP == NRADAR).AND.(ICOMT == ICCOMT)) THEN
+
+              DAT_LOOP_RADAR: DO JNLV = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
+                         IPOS = JNLV
+                         IVNM = ROBODY(IPOS,MDBVNM)
+                          IF (IVNM == NVNUMB(74)) THEN
+                           ROBODY(IPOS+1,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IPOS+1,MDBDSTA))
+                           ROBODY(IPOS,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IPOS,MDBDSTA))
+                          ENDIF
+              ENDDO DAT_LOOP_RADAR
+          ENDIF
+                  
 
 !*          5.2   CHECK WHETHER ANY ACTIVE DATA IS LEFT
 

@@ -30,12 +30,13 @@ C*
 C     Modifications
 C     -------------
 C        R. El Ouaraini: 03-Oct-06 introduction du new EGGX pour tester ERPK
+C        R. El Khatib : 11-Aug-2009 Bugfix for non-square geometries
 C
 C
 C
       USE FAMODU   , ONLY : LISEC1   ,LISEC2   ,LISC2F   ,NCOGRIF
      S                     ,NSEC1    ,NSEC2SP  ,NSEC2GG  ,NSEC2LL
-     S                     ,NSEC2AL  ,NSEC2LA  ,NSC2ALF
+     S                     ,NSEC2AL  ,NSEC2LA  ,NSC2ALF  ,NOMPAR
      S                     ,XSEC2    ,JPSEC1   ,JPSEC2   ,JPSEC4
 C
 #include "precision.h"
@@ -162,7 +163,8 @@ C  Le champ spectral que l'on doit coder va etre represente sur une
 C  grille lat-lon quasi-reguliere puisque ce type de coeff. spectraux
 C  n'est pas pris en compte dans GRIBEX.
           KSEC2(1:22)=NSEC2AL(1:22,IRANGC)
-          KSEC2(23:21+MTRONC(IRANGC))=NSC2ALF(1:MTRONC(IRANGC)-1,KRANG)
+          KSEC2(23:21+NOMPAR(2,IRANGC))=
+     S     NSC2ALF(1:NOMPAR(2,IRANGC)-1,KRANG)
         ELSE
         IF (SINLAT(1,IRANGC) .GE. 0) THEN
 C Old EGGX

@@ -167,7 +167,7 @@ DO JGPBLKS=1,NGPBLKS
   ICPL=0 
 !cdir noloopchg
   DO JFL=1,YGFL%NUMFLDS 
-    IF (YGFLC(JFL)%NCOUPLING==1) THEN 
+    IF (YGFLC(JFL)%NCOUPLING==1.OR.YGFLC(JFL)%NCOUPLING==-1) THEN 
       ICPL=ICPL+1
 !cdir noloopchg
       DO JLEV=1,NFLEVG
@@ -175,16 +175,6 @@ DO JGPBLKS=1,NGPBLKS
         DO JIND=index_len(JGPBLKS-1)+1,index_len(JGPBLKS)
           IPROMA=index_list(JIND-index_len(JGPBLKS-1),JGPBLKS)
           ZGT1GFL(JIND,JLEV,ICPL)=GFLT1(IPROMA,JLEV,YGFLC(JFL)%MP1,JGPBLKS)   
-        ENDDO          
-      ENDDO 
-    ELSEIF (YGFLC(JFL)%NCOUPLING==-1) THEN
-      ICPL=ICPL+1
-!cdir noloopchg
-      DO JLEV=1,NFLEVG
-!cdir nodep
-        DO JIND=index_len(JGPBLKS-1)+1,index_len(JGPBLKS)
-          IPROMA=index_list(JIND-index_len(JGPBLKS-1),JGPBLKS)
-          ZGT1GFL(JIND,JLEV,ICPL)=YGFLC(JFL)%REFVALC
         ENDDO          
       ENDDO 
     ENDIF 

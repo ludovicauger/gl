@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACDRO ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+SUBROUTINE ACDRO ( KIDIA,KFDIA,KLON,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PFPLCL,PFPLCN,PFPLSL,PFPLSN,PFRSO,PFRTH,&
@@ -7,9 +7,7 @@ SUBROUTINE ACDRO ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & PFCHSP,PFCLL,PFCLN,PFCS,PFEVL,PFEVN,PLSM,PSNS,&
  & PTS,PWP,PWS,PCT,&
  ! - OUTPUT 1D .
- & PFLWSP,PFONTE,PRUISP,PRUISS,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PFLWSP,PFONTE,PRUISP,PRUISS)
 
 !**** *ACDRO  * - CALCUL DES FLUX D'EAU DANS LE SOL.
 
@@ -39,7 +37,6 @@ SUBROUTINE ACDRO ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! KIDIA      : INDICE DE DEPART DES BOUCLES VECTORISEES SUR L'HORIZONT..
 ! KFDIA      : INDICE DE FIN DES BOUCLES VECTORISEES SUR L'HORIZONTALE.
 ! KLON       : DIMENSION HORIZONTALE DES TABLEAUX.
-! KTDIA      : INDICE DE DEPART DES BOUCLES VERTICALES (1 EN GENERAL).
 ! KLEV       : DIMENSION VERTICALE DES TABLEAUX "FULL LEVEL".
 
 ! - NOM DES VARIABLES DE LA PHYSIQUE (PAR ORDRE ALPHABETIQUE DANS CHAQUE
@@ -114,7 +111,7 @@ SUBROUTINE ACDRO ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        97-02, J.M. Piriou: soil inertia.
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -125,13 +122,14 @@ USE YOMCST   , ONLY : RDAY     ,RLMLT    ,RTT
 USE YOMPHY1  , ONLY : TMERGL   ,WPMX     ,WSMX
 USE YOMPHY2  , ONLY : TSPHY
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLCL(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLCN(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLSL(KLON,0:KLEV) 
@@ -154,7 +152,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLWSP(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFONTE(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRUISP(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRUISS(KLON) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZCSDT(KLON),ZITP(KLON),ZITS(KLON),ZWPMX(KLON),ZWSMX(KLON)
 
 INTEGER(KIND=JPIM) :: JLON
@@ -162,12 +162,9 @@ INTEGER(KIND=JPIM) :: JLON
 REAL(KIND=JPRB) :: ZEPS1, ZFLDT, ZIDAY, ZITSP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRO',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACDRO  ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !*
 !     ------------------------------------------------------------------
@@ -253,5 +250,6 @@ DO JLON=KIDIA,KFDIA
    & -PWP(JLON),MAX(-PWP(JLON),ZFLDT)))  
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRO',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDRO

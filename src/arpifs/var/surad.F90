@@ -80,6 +80,7 @@ SUBROUTINE SURAD
 !     Y.Tremolet    29-May-2008 Print Jo table by bins
 !     N Bormann      : 081002 - Attempt to remove awful hardcoding of 
 !                               max channel numbers in rtsetup
+!     R. El Kathib   : 28-08-09 Optimization.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -94,7 +95,6 @@ USE YOMTVRAD , ONLY : NVALCHAN ,NJPPF    ,&
  & MKSERIES ,MKSATID  ,MKSUBTYPE,MBSUBTYPE,&
  & TVTSBGE_LAND,TVTSBGE_SEA,TVTSBGE_ICE,CHSERIES,&
  & NSATOBGRP,SATOBGRP_TABLE,&
- & LRTCALC_HRETR,LCLD_RTCALC_ASSIM,LCLD_RTCALC_SCREEN,&
  & MSENSOR_CHANCOUNT  , MXSENSOR  ,&
  & MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,&
  & MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI, NSENSOR_MERIS, &
@@ -105,6 +105,7 @@ USE YOMDB
 USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTISZ, NPRTBINS
 USE YOMCOCTP , ONLY : NSATEM   ,CCMOOTP  ,NGTHRB   ,NSTRO3   ,NSSMI
 USE YOMANCS, ONLY  : NMDI
+USE SATS_MIX , ONLY : LRTCALC_HRETR,LCLD_RTCALC_ASSIM,LCLD_RTCALC_SCREEN
 
 IMPLICIT NONE
 
@@ -553,7 +554,7 @@ do j=1,NSATGRP
   ENDIF
 enddo
 
-IF ((LELAM).OR.(.NOT. LVARBC)) THEN
+IF (.NOT. LVARBC) THEN
   !*    1.3 Call of suadvar which is the routine setting up the
   !*        constants for the radiative transfer code and calls
   !*        to routines to set satellite specific parameters

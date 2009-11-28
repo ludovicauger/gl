@@ -211,6 +211,8 @@ VIEWS=\
 	cantik_robhdr \
 	cantik_robody \
 	carcfo \
+	caredo_robhdr \
+	caredo_robody \
 	castor \
 	caviso_robhdr \
 	caviso_robody \
@@ -241,5 +243,9 @@ VIEWS=\
 	new_thinn_robhdr_10 \
 	new_thinn_robody_10 \
 	pre_thinn_robody_10 \
-	pre_thinn_robhdr_10
+	pre_thinn_robhdr_10 \
+	new_thinn_robhdr_11 \
+	new_thinn_robody_11 \
+	pre_thinn_robhdr_11 \
+	pre_thinn_robody_11
 

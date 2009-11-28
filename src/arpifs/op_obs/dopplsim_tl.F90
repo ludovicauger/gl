@@ -1,3 +1,4 @@
+
 SUBROUTINE DOPPLSIM_TL(KDLEN,KDBDY,KLEN,KDCOUNT,KCOUNT,KPNLV,PUF,PVF,&
   &   PGEOPH5,KDPP,PXPP)
 
@@ -6,7 +7,7 @@ SUBROUTINE DOPPLSIM_TL(KDLEN,KDBDY,KLEN,KDCOUNT,KCOUNT,KPNLV,PUF,PVF,&
 
 !      T. Montmerle 14/04/06 : Original
 !      C. Faccani   06/02/08 : Read Beamwidth from odb base instead of constant value
-
+!      R. El Kathib 04/09/09 : Optimizations 
 !      ------------------------------------------------------------------------
 
 USE PARKIND1,ONLY : JPIM,  JPRB
@@ -160,7 +161,6 @@ DO JLEN=1,KLEN ! loop over model columns of observations
          !WRITE(NULOUT,*)'LAT:',ROBHDR(JLEN,MDBLAT)*RDEGREES," LON:",ROBHDR(JLEN,MDBLON)*RDEGREES
          !WRITE(NULOUT,*)'DIST:',ZDISTANCE
          !WRITE(NULOUT,*)'IMIN=',IMIN, 'IMAX=',IMAX
-         CALL FLUSH(NULOUT)
 
          IF (IMIN < IMAX) THEN 
 

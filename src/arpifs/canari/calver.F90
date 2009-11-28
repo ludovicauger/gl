@@ -2,6 +2,13 @@ SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX)
 !-----------------------------------------------------------------------
 ! Vertical interpolation of the model errors to observation points.
 !-----------------------------------------------------------------------
+
+!-----------------------------------------------------------------------
+!   PRESF5 :  FULL LEVEL PRESSURE VALUES AT OBS POINTS OF SET KSET
+!   PRES   :  PRESSURE LEVELS OF OBS
+
+!   KCOUNT :  NUMBER OF OBS TO TREAT IN A GIVEN SET
+
 !**   MODIFICATIONS
 !     -------------
 !     P. Moll         99/10/15 : Put Apache and ACHMT in cy22 (for MF)
@@ -22,21 +29,22 @@ USE QALBAR   , ONLY : LRESCPL
 USE QALORI   , ONLY : QCAOBS   ,QCAOBSET
 USE QACOST   , ONLY : QPOHZ    ,QRNU     ,QPOVZ
 USE GOMS_MIX     , ONLY : YGOMEC   ,YGOMCAN  ,YGOMCANA
+
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXCOUNT 
-INTEGER(KIND=JPIM)               :: KDBDY ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPNLV(KDLEN,KDBDY) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KDLEN,KMXCOUNT) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCMXXX 
-!   PRESF5 :  FULL LEVEL PRESSURE VALUES AT OBS POINTS OF SET KSET
-!   PRES   :  PRESSURE LEVELS OF OBS
 
-!   KCOUNT :  NUMBER OF OBS TO TREAT IN A GIVEN SET
+!-----------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZPHI(0:NFLEVG) , ZHUM(0:NFLEVG) , ZSTRET(2)
 
@@ -47,13 +55,18 @@ REAL(KIND=JPRB) :: Z_PRESLOG(1), ZA, ZA2, ZB, ZKZ, ZLAT, ZNU2, ZQVAL, ZRCORI
 REAL(KIND=JPRB) :: ZSST, ZT2, ZSN, ZH2, ZV1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cainsu.intfb.h"
 
 #include "qavari.h"
 #include "openmp_obs.h"
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CALVER',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
+
 IGPTSK = 1
 ZQVAL  = RMDI
 ICMXXX = KCMXXX

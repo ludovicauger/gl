@@ -57,10 +57,12 @@ USE YOMANCS  , ONLY : RMDI
 USE YOMDB
 USE PARDIMO  , ONLY : JPXTIM
 
+!     ------------------------------------------------------------------------
+
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KTSLOTNO ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM)               :: KOBTOT ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTSLOTNO
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBNTV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSCA 
@@ -68,6 +70,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KOFFTOT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOFFTOV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOFFNTV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOFFSCA 
+
+!     ------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSLAR(KOBTOT), ZSLOR(KOBTOT), ZCLOR(KOBTOT)
 REAL(KIND=JPRB) :: ZSLAC(KOBTOT), ZSLOC(KOBTOT), ZCLOC(KOBTOT)
 REAL(KIND=JPRB) :: Z_PGX(KOBTOT), Z_PGY(KOBTOT)
@@ -88,6 +93,8 @@ LOGICAL, SAVE :: LLFIRST_TIME = .TRUE.
 LOGICAL, SAVE :: LLCALLED(-1:JPXTIM)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------------
+
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
@@ -99,13 +106,16 @@ END INTERFACE
 #include "trareca.intfb.h"
 
 #include "openmp_obs.h"
-!     ------------------------------------------------------------------
+
+!     ------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('OBATABS',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------------
+
 !*       1.       CREATE REQUIRED TABLES
 !                 ----------------------
 
 !*          1.0   PRESET
 
-IF (LHOOK) CALL DR_HOOK('OBATABS',0,ZHOOK_HANDLE)
 IF (LLFIRST_TIME) THEN
   LLCALLED(:) = .FALSE.
   LLFIRST_TIME = .FALSE.
@@ -354,5 +364,6 @@ CALL GSTATS(1793,1)
 LLCALLED(KTSLOTNO) = .TRUE.
 IF (KTSLOTNO == -1) LLCALLED(1:NACTIM) = .TRUE.
 
+!     ------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OBATABS',1,ZHOOK_HANDLE)
 END SUBROUTINE OBATABS

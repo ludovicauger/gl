@@ -110,9 +110,9 @@ DO i=1, IINTPROF ! boucle sur les intervalles, nombre de latitudes
   ENDDO  !  end loop  longitude interval 
 ENDDO ! end loop  latitude interval
 ! loop for verification of my vicinity
-DO i = 1, kprof
-  WRITE(NULOUT,*)"lat et lon du profile numero",i,"sont",plat_2d(i),plon_2d(i)
-ENDDO
+!DO i = 1, kprof
+!  WRITE(NULOUT,*)"lat et lon du profile numero",i,"sont",plat_2d(i),plon_2d(i)
+!ENDDO
 
 IF (LHOOK) CALL DR_HOOK('RADAR_PROFS',1,ZHOOK_HANDLE)
 

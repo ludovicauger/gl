@@ -1,16 +1,16 @@
 SUBROUTINE gpspderivs(klev,   & ! no.of observations
-                      khoriz, & ! no. of horizontal layers  ODD
-                      kk, &
-                      pdsep, &
-                      ptheta_min, & 
-                      ptheta_max, & 
-                      ptheta_tan, & 
-                      prtan, &
-                      pamult, &
-                      prefrac, &
-                      pradius, &
-                      py, &
-                      pdydh)
+                    & khoriz, & ! no. of horizontal layers  ODD
+                    & kk, &
+                    & pdsep, &
+                    & ptheta_min, & 
+                    & ptheta_max, & 
+                    & ptheta_tan, & 
+                    & prtan, &
+                    & pamult, &
+                    & prefrac, &
+                    & pradius, &
+                    & py, &
+                    & pdydh)
 
 
 
@@ -46,9 +46,9 @@ SUBROUTINE gpspderivs(klev,   & ! no.of observations
 
 !**   METHOD
 !     ------
-!    
+    
 !     1) calculate the derivs. used in the Runge-Kutta 
-!    
+    
 
 !**   EXTERNALS
 !     ---------
@@ -173,8 +173,5 @@ pdydh(4) = - SIN(py(3))*zdndr
 
 
 IF (LHOOK) CALL DR_HOOK('GPSPDERIVS',1,ZHOOK_HANDLE)
-
-
-RETURN
 
 END SUBROUTINE gpspderivs

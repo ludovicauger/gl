@@ -7,6 +7,7 @@ SUBROUTINE GET_TSLOT_GPSSOL(kmodel,tim0,nmax,n,hhmmss,tslot, &
   !  Jul2006  Paul Poli, METEO FRANCE    Added output timediff
   !  Nov2007  Paul Poli, METEO FRANCE    Allow for 3-hour windows
   !                      Change timeslot rules in accordance with 4DVAR rules
+  !  Nov2009  F. Guillaume, METEO FRANCE check the memory allocations status
   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
   implicit none
 
@@ -20,6 +21,7 @@ SUBROUTINE GET_TSLOT_GPSSOL(kmodel,tim0,nmax,n,hhmmss,tslot, &
   integer(KIND=JPIM), dimension(8) :: tslots_00,tslots_06,tslots_12,tslots_18,&
                                       tslots_03,tslots_09,tslots_15,tslots_21,&
                                       tslots
+  integer(KIND=JPIM) :: iretalloc
   integer(KIND=JPIM) :: i,j,obstime,centraltime
   integer(KIND=JPIM) :: iscreening_windows,iwindow,jwindow
   integer(KIND=JPIM) :: obstime_hh,obstime_mm !,obstime_ss
@@ -30,8 +32,11 @@ SUBROUTINE GET_TSLOT_GPSSOL(kmodel,tim0,nmax,n,hhmmss,tslot, &
   ! determines time window boundaries, given the model type
   IF (kmodel == 2_JPIM) THEN ! 3-hour AROME
      iscreening_windows=8
-     allocate(iscreening_window_bounds(9))
-     allocate(iscreening_window_centraltime(8))
+     allocate(iscreening_window_bounds(9),iscreening_window_centraltime(8),STAT=iretalloc)
+     IF (iretalloc /= 0) THEN
+        PRINT *, "** ERROR : cannot allocate memory for iscreening_window_bounds and iscreening_window_centraltime"
+        STOP 1
+     ENDIF
      iscreening_window_bounds(1:9)=     (/223000,013000,043000,073000,103000,133000,163000,193000,223000/)
      iscreening_window_centraltime(1:8)=(/000000,030000,060000,090000,120000,150000,180000,210000/)
      tslots_00=(/2230,2245,2315,2345,2415,2445,2515,2530/)
@@ -60,8 +65,11 @@ SUBROUTINE GET_TSLOT_GPSSOL(kmodel,tim0,nmax,n,hhmmss,tslot, &
      if (tim0 ==21) tslot_cent=(/1938,2000,2030,2100,2130,2200,2222/)
   ELSE ! 6-hour ARPEGE or 6-hour ALADIN
      iscreening_windows=4
-     allocate(iscreening_window_bounds(5))
-     allocate(iscreening_window_centraltime(4))
+     allocate(iscreening_window_bounds(5),iscreening_window_centraltime(4),STAT=iretalloc)
+     IF (iretalloc /= 0) THEN
+       PRINT *, "** ERROR : cannot allocate memory for iscreening_window_bounds and iscreening_window_centraltime"
+       STOP 1
+     ENDIF
      iscreening_window_bounds(1:5)=     (/210000,030000,090000,150000,210000/)
      iscreening_window_centraltime(1:4)=(/000000,060000,120000,180000/)
      tslots_00=(/2100,2130,2230,2330,2430,2530,2630,2700/)

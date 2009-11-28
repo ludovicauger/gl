@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACNTCLSTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+SUBROUTINE ACNTCLSTL ( KIDIA,KFDIA,KLON,KLEV,&
  !-----------------------------------------------------------------------
  ! - TRAJECTORY .
  & PAPRS5,PAPRSF5,PCP5,PQ5,PT5,PU5,PV5,&
@@ -13,9 +13,7 @@ SUBROUTINE ACNTCLSTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & LDZ0H,&
  ! - OUTPUT 1D .
  & PQCLS,PRHCLS,PTCLS,PUCLS,PVCLS,PUCLN,PVCLN,PZPCLS,&
- & PQCLS5,PRHCLS5,PTCLS5,PUCLS5,PVCLS5,PZPCLS5,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PQCLS5,PRHCLS5,PTCLS5,PUCLS5,PVCLS5,PZPCLS5)
 
 !**** *ACNTCLSTL * - INTERP. DES PARAMETRES U,V,T,Q AUX HAUTEURS CHOISIES.
 !                    CODE TANGENT LINEAIRE DE ACNTCLS
@@ -47,7 +45,6 @@ SUBROUTINE ACNTCLSTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! KIDIA      : INDICE DE DEPART DES BOUCLES VECTORISEES SUR L'HORIZONT..
 ! KFDIA      : INDICE DE FIN DES BOUCLES VECTORISEES SUR L'HORIZONTALE.
 ! KLON       : DIMENSION HORIZONTALE DES TABLEAUX.
-! KTDIA      : INDICE DE DEPART DES BOUCLES VERTICALES (1 EN GENERAL).
 ! KLEV       : DIMENSION VERTICALE DES TABLEAUX "FULL LEVEL".
 
 ! - NOM DES VARIABLES DE LA PHYSIQUE (PAR ORDRE ALPHABETIQUE DANS CHAQUE
@@ -134,7 +131,7 @@ SUBROUTINE ACNTCLSTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     Modifications.
 !     --------------
 !      2008-11, C. Payan, Neutral Wind.
-
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -147,13 +144,14 @@ USE YOMCST   , ONLY : RV       ,RCPD     ,RCPV     ,RETV     ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
 USE YOMPHY0  , ONLY : VKARMN
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS5(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCP5(KLON,KLEV) 
@@ -202,7 +200,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTCLS5(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUCLS5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCLS5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZPCLS5(KLON) 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLON
 
 REAL(KIND=JPRB) :: ZBD, ZBD5, ZBH, ZBH5, ZBN, ZBN5, ZBNH, ZBNH5,&
@@ -211,15 +211,14 @@ REAL(KIND=JPRB) :: ZBD, ZBD5, ZBH, ZBH5, ZBN, ZBN5, ZBNH, ZBNH5,&
  & ZLOGU5, ZRS, ZRS5, ZRU, ZRU5  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
+!-----------------------------------------------------------------------
 
 #include "fcttrm.h"
 #include "fcttrmtl.h"
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNTCLSTL',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACNTCLSTL') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !*
 !     ------------------------------------------------------------------
@@ -394,5 +393,6 @@ DO JLON=KIDIA,KFDIA
    & /(ZEW5*(1.0_JPRB+RETV*PQCLS5(JLON)))  
 ENDDO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNTCLSTL',1,ZHOOK_HANDLE)
 END SUBROUTINE ACNTCLSTL

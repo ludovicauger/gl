@@ -13,8 +13,6 @@ USE CONTROL_VECTORS_COMM_MOD
 USE CONTROL_VECTORS
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM,TYPE_IOSTREAM,CLOSE_IOSTREAM
 
-#ifdef DOC
-
 !**** *NALAN2* - Level 1 control for unstable modes computation
 
 !     Purpose.
@@ -48,27 +46,24 @@ USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM,TYPE_IOSTREAM,CLOSE_IOSTREAM
 !        Y.Tremolet     : 02-08-08 - Use control_vectors.
 !        M.Hamrud      01-May-2006 Generalized IO scheme
 !     -----------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-!     -----------------------------------------------------------------
-
-!  EXTRA ARRAYS
-
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
-INTEGER(KIND=JPIM)               :: KITER ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KITER
 INTEGER(KIND=JPIM),INTENT(IN)    :: KINNER 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWEIG 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPA 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVATRA(KDIM) 
+
+!     -----------------------------------------------------------------
+
 INTEGER(KIND=JPIM) ::          INEIG, INNER, ISTART
 REAL(KIND=JPRB) ::             ZEPS
 REAL(KIND=JPRB) ::             ZRITZ(KITER)
 
 TYPE (control_vector), DIMENSION(KITER) :: YL_ZV,YL_ZAV,YL_ZBV
 
-!     -----------------------------------------------------------------
 TYPE (control_vector) :: YL_ZVEIG, YL_ZWORK
 TYPE(TYPE_IOSTREAM)  ::  YL_IOSTR_SVIFS
 
@@ -78,6 +73,8 @@ INTEGER(KIND=JPIM) :: i, IBND, IEIGOK, IERR,  IMSGLVL, IOMASTER,&
 
 REAL(KIND=JPRB) ::  ZNORM, ZPREC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     -----------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "cainin.intfb.h"
@@ -92,11 +89,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrtllcz.intfb.h"
 
 !     -----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('NALAN2',0,ZHOOK_HANDLE)
+!     -----------------------------------------------------------------
 
 !*    1. Memory check
 !     ---------------
 
-IF (LHOOK) CALL DR_HOOK('NALAN2',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) 'KDIM= ',KDIM
 !     -----------------------------------------------------------------
 

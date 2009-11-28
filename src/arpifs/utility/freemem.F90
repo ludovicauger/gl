@@ -60,6 +60,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dealcos.intfb.h"
 #include "dealctv.intfb.h"
 #include "dealddh.intfb.h"
+#include "dealdyn_ddh.intfb.h"
 #include "dealfpos.intfb.h"
 #include "dealges.intfb.h"
 #include "deallo.intfb.h"
@@ -86,6 +87,7 @@ CALL DEALFPOS
 !*       3.    RELEASE DDH-RELATED ARRAYS 
 !              --------------------------
 
+CALL DEALDYN_DDH
 CALL DEALDDH
 
 !*       4.    RELEASE COST FUNCTION RELATED ARRAYS 

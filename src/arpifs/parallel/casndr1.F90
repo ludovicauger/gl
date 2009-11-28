@@ -45,22 +45,30 @@ USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
 USE YOMTAG   , ONLY : MTAGGSUM
 USE MPL_MODULE
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
-REAL(KIND=JPRB)                  :: PLOC(KDIM) ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOC(KDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOT(KDIM) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTAI 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) ::ZBUF(KDIM)
 
 INTEGER(KIND=JPIM) :: IBFLEN, IMSGLEN, ITAG1, JROC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('CASNDR1',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IBFLEN=KDIM
 
 IF ( NPROC > 1 ) THEN

@@ -1,0 +1,58 @@
+SUBROUTINE DEALDYN_DDH
+
+ !**** *DEALDYN_DDH* - Release additional space for Dynamical DDH tendencies.
+
+ !     Purpose.
+ !     --------
+ !           Release space for Dynamical DDH tendencies.
+
+ !**   Interface.
+ !     ----------
+ !        *CALL* *DEALDYN_DDH*
+
+ !     Author.
+ !     -------
+ !        F. Voitus * METEO-FRANCE *
+
+ !     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOMSPDDH , ONLY : SPTNDSI_VOR     ,SPTNDSI_DIV     ,SPTNDSI_T     ,&
+ & SPTNDHD_VOR   ,SPTNDHD_DIV   ,SPTNDHD_T     ,SPTNDHD_GFL
+USE YOMGPDDH , ONLY : GMV_TNDSI_DDH     ,GFL_TNDHD_DDH     ,GMV_TNDHD_DDH
+
+IMPLICIT NONE
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!     ------------------------------------------------------------------
+
+!*       1.    PREAMBLE.
+!              ---------
+
+IF (LHOOK) CALL DR_HOOK('DEALDYN_DDH',0,ZHOOK_HANDLE)
+WRITE(UNIT=NULOUT,FMT='(''  RELEASE SPACE FOR DYNAMICAL DDH TENDENCIES'')')
+
+!*       2.    DESALLOCATION SPECTRAL ARRAYS.
+!              --------------
+
+IF (ALLOCATED(SPTNDSI_VOR)) DEALLOCATE(SPTNDSI_VOR)
+IF (ALLOCATED(SPTNDSI_DIV)) DEALLOCATE(SPTNDSI_DIV)
+IF (ALLOCATED(SPTNDSI_T)) DEALLOCATE(SPTNDSI_T)
+IF (ALLOCATED(SPTNDHD_VOR)) DEALLOCATE(SPTNDHD_VOR)
+IF (ALLOCATED(SPTNDHD_DIV)) DEALLOCATE(SPTNDHD_DIV)
+IF (ALLOCATED(SPTNDHD_T)) DEALLOCATE(SPTNDHD_T)
+IF (ALLOCATED(SPTNDHD_GFL)) DEALLOCATE(SPTNDHD_GFL)
+ 
+!*       3.    DESALLOCATION GRIDPOINT ARRAYS.
+!              --------------
+
+IF (ALLOCATED(GMV_TNDSI_DDH)) DEALLOCATE(GMV_TNDSI_DDH)
+IF (ALLOCATED(GMV_TNDHD_DDH)) DEALLOCATE(GMV_TNDHD_DDH)
+IF (ALLOCATED(GFL_TNDHD_DDH)) DEALLOCATE(GFL_TNDHD_DDH)
+
+!     ------------------------------------------------------------------
+ 
+IF (LHOOK) CALL DR_HOOK('DEALDYN_DDH',1,ZHOOK_HANDLE)
+END SUBROUTINE DEALDYN_DDH

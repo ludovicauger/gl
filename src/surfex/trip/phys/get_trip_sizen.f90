@@ -1,0 +1,65 @@
+!     ###########################
+      MODULE MODI_GET_TRIP_SIZE_n
+!     ###########################
+INTERFACE
+      SUBROUTINE GET_TRIP_SIZE_n(KX,KY)
+!
+!
+INTEGER,           INTENT(OUT)   :: KX       ! number of X points of this surface type
+INTEGER,           INTENT(OUT)   :: KY       ! number of Y points of this surface type
+!
+END SUBROUTINE GET_TRIP_SIZE_n
+!
+END INTERFACE
+END MODULE MODI_GET_TRIP_SIZE_n
+!
+!     #####################################################
+      SUBROUTINE GET_TRIP_SIZE_n(KX,KY)
+!     #####################################################
+!
+!!****  *GET_TRIP_SIZE_n* - routine to get X/Y size
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    -------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	B. Decharme    *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    05/2008
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_TRIP_GRID_n, ONLY : XAREA
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+!
+INTEGER,           INTENT(OUT)   :: KX       ! number of X points of this surface type
+INTEGER,           INTENT(OUT)   :: KY       ! number of Y points of this surface type
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+!-------------------------------------------------------------------------------
+!
+KX = SIZE(XAREA,1)
+KY = SIZE(XAREA,2)
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE GET_TRIP_SIZE_n

@@ -3,7 +3,8 @@ SUBROUTINE RADTRTL(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
  & PTQOSAT,YDGEMSPROF,PPSSAT,PTSSAT,PT2SAT,PH2SAT,PCTOP,PCAMT ,&
  & PUSSAT,PVSSAT,PEMIS,                                  &
  & PTQOSAT5,YDGEMSPROF5,PPSSAT5,PTSSAT5,PLSSAT5,PT2SAT5,&
- & PH2SAT5 ,PCTOP5,PCAMT5 ,PUSSAT5,PVSSAT5,PEMIS5, PTBCLR)  
+ & PH2SAT5 ,PCTOP5,PCAMT5 ,PUSSAT5,PVSSAT5,PEMIS5, PTBCLR,&
+ & PTBTOT)  
 
 !**** *RADTRTL* - INTERFACE TO TL TOVS RAD. TRANSFER CODE
 
@@ -44,6 +45,7 @@ SUBROUTINE RADTRTL(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
 !           ...5   : Trajectory
 !           PLSSAT5 : MODEL SURFACE TYPE
 !           PTBCLR : Clear brightness temperatures  (output)  (TL)
+!           PTBTOT : Total (i.e. cloudy) BT (output, optional) (TL)
 
 !**   EXTERNALS
 !     ---------
@@ -63,6 +65,7 @@ SUBROUTINE RADTRTL(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
 !     Alan Geer      : 080718   Fix units for orography (IFS uses m^2 s^-2)
 !     Richard Engelen  090210 : More flexible interface between tracers and RTTOV input
 !     Vincent GUidard: 090224 - Add CO2-slicing for AIRS
+!     Vincent Guidard: 091208 - Add optional argument PTBTOT
 !*    ------------------------------------------------------------------
 
 
@@ -73,7 +76,8 @@ USE YOMVAR   , ONLY : LTOVSCV  , LCO2, LCLDSINK
 USE YOMDIMO  , ONLY :     NLSAT    ,NMXTCHU  ,&
  & NPNAV    ,NPTNAV    ,NPNSAV   ,NPNSSV   ,NPNCV   
 USE YOMTVRAD , ONLY : NJPPF    ,RADPRE    , MSENSOR_AIRS, MSENSOR_IASI, &
- & AIRSCHAN_BACK, IASICHAN_BACK, LCO2_DIAG_AIRS
+ & AIRSCHAN_BACK, IASICHAN_BACK
+USE SATS_MIX , ONLY : LCO2_DIAG_AIRS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : RMDI, NMDI
 USE YOM_YGFL , ONLY : NGHG
@@ -116,7 +120,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSSAT5(KDPROF)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSSAT5(KDPROF) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS5(KDPROF,KMXCH) 
 TYPE (TYPE_GEMSPROF)   ,INTENT(IN) :: YDGEMSPROF5(KDPROF,NGEMS)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTBCLR(KDPROF,KMXCH) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTBCLR(KDPROF,KMXCH)
+REAL(KIND=JPRB)   ,OPTIONAL, INTENT(OUT)   :: PTBTOT(KDPROF,KMXCH) 
 
 INTEGER(KIND=JPIM), DIMENSION(NJPPF*NMXTCHU) :: ICHID,IPFID
 INTEGER(KIND=JPIM), DIMENSION(NJPPF)         :: ISURF
@@ -144,7 +149,7 @@ REAL(KIND=JPRB), DIMENSION(NJPPF)            :: ZLAT,ZOROG
 REAL(KIND=JPRB), DIMENSION(NJPPF)            :: ZZENANG,ZAZIANG
 REAL(KIND=JPRB), DIMENSION(NJPPF)            :: ZSOLZENANG,ZSOLAZIANG
 
-INTEGER(KIND=JPIM) :: IPACK,IFIN,IEND,IDONE,ICHPF
+INTEGER(KIND=JPIM) :: IPACK,IFIN,IEND,IDONE,ICHPF,IMXCHPF
 INTEGER(KIND=JPIM) :: JJPACK,JJPF,JCH,JLEV,JF, JP
 LOGICAL :: LL_LCLOUD, LL_LINTERP
 LOGICAL, DIMENSION(4) :: LLTRACER
@@ -156,6 +161,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !========================================================================
 IF (LHOOK) CALL DR_HOOK('RADTRTL',0,ZHOOK_HANDLE)
+
+LL_LCLOUD  = .FALSE.
+LL_LINTERP = .FALSE.
 
 !*    1.0  Number of packets
 !*    ------------------------------------------------------------------
@@ -173,6 +181,13 @@ DO JJPF=1,NJPPF
   ZPPRES5(:,JJPF)=RADPRE(:)/100._JPRB
   ZPPRES(:,JJPF) =0._JPRB
 ENDDO
+
+!*    1.2  Allocate RTTOV temporary arrays
+
+IMXCHPF=KMXCH*NJPPF
+CALL RTTOV_EC_ALLOC_TL(IFAIL, KSAT, IMXCHPF, NJPPF, NLSAT, &
+ &    LL_LCLOUD, LL_LINTERP,                               &
+ &    1_JPIM)
 
 !*    2.0  Make packets, Call RT-code.
 !*    ------------------------------------------------------------------
@@ -354,9 +369,6 @@ PACKET_LOOP: DO JJPACK=1,IPACK
   IF (ANY(ICHID(1:ICHPF) == -NMDI)) &
        & CALL ABOR1('Error in channel subsetting for RTTOV')
 
-  LL_LCLOUD  = .FALSE.
-  LL_LINTERP = .FALSE.
-
   CALL RTTOV_EC_TL(IFAIL, KSAT, ICHPF, IEND, NLSAT,           &
    &    ICHID, IPFID,                                         &
    &    ZPPRES5,ZPROF5,ZPROFS5,ZPROFSS5,ISURF,ZEM5,ZPROFCV5,  &
@@ -377,11 +389,13 @@ PACKET_LOOP: DO JJPACK=1,IPACK
       DO JCH=1,KNCH(JJPF+IDONE)
         ICHPF=ICHPF+1
         PTBCLR(JJPF+IDONE,JCH)=RMDI
+        IF (PRESENT(PTBTOT)) PTBTOT(JJPF+IDONE,JCH)=RMDI
       ENDDO
     ELSE
       DO JCH=1,KNCH(JJPF+IDONE)
         ICHPF=ICHPF+1
         PTBCLR(JJPF+IDONE,JCH)=ZTBCLR(ICHPF)
+        IF (PRESENT(PTBTOT)) PTBTOT(JJPF+IDONE,JCH)=ZTBTOT(ICHPF)
       ENDDO
     ENDIF
   ENDDO PF_LOOP_RO
@@ -390,8 +404,11 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 
 ENDDO PACKET_LOOP
 
-!*    3.0  Return
-!*    ------------------------------------------------------------------
+!*    3.0  Deallocate RTTOV temporary arrays
+
+CALL RTTOV_EC_ALLOC_TL(IFAIL, KSAT, IMXCHPF, NJPPF, NLSAT, &
+ &    LL_LCLOUD, LL_LINTERP,                               &
+ &    0_JPIM)
 
 IF (LHOOK) CALL DR_HOOK('RADTRTL',1,ZHOOK_HANDLE)
 END SUBROUTINE RADTRTL

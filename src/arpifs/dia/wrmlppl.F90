@@ -52,21 +52,29 @@ USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LGRBOP   ,LFPOS
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
+CHARACTER(LEN=1), INTENT(IN) :: CDCONF
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "wrmlfpl.intfb.h"
 #include "wrmlpplg.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRMLPPL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    CALL APPROPRIATE OUTPUT ROUTINE
 !              -------------------------------
 
 !*       1.1   GRIB OUTPUT
-IF (LHOOK) CALL DR_HOOK('WRMLPPL',0,ZHOOK_HANDLE)
 IF(LGRBOP) THEN
   IF (LFPOS) THEN
     CALL WRMLFPL(CDCONF)

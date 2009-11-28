@@ -7,9 +7,7 @@ SUBROUTINE ACNEBN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - OUTPUT 2D .
  & PNEB,PNEBC,PQICE,PQLI,&
  ! - CONSTANTES .
- & PHUC,&
- ! - LOCK ARGUMENTS .
- & CDLOCK)  
+ & PHUC)
 
 !**** *ACNEBN * - CALCUL DES DIAGNOSTICS NUAGEUX .
 
@@ -115,6 +113,7 @@ SUBROUTINE ACNEBN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      2007-02, Externalisation du calcul des nebulosites partielles - R. Brozkova
 !      2007-05, Cloud water from the shallow convection (used with the AROME scheme) - E. Bazile
 !      2008-05, remove the Cloud water from the shallow convection ! - E. Bazile
+!      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -131,6 +130,8 @@ USE YOMPHY0  , ONLY : QSNEBC   ,QSNEBS   ,QSSUSC   ,QSSUSS, &
  & RDTFAC   ,RQLCV   ,RQICVMAX ,RQICVMIN ,RQICRT1  , RQICRT2  ,&
  & SXNBCO   ,QXRAL   ,QXRHX    ,QXRTGH
 USE YOMPHY2  , ONLY : TSPHY
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -158,7 +159,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNEBC(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQICE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLI(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHUC(KLEV) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZS(KLON,KLEV),ZSDELP(KLON,KLEV)&
  & ,ZQSSTPP(KLON,KLEV),ZQS(KLON,KLEV), ZQSC(KLON,KLEV), ZQSS(KLON,KLEV)&
  & ,ZQSAT(KLON,KLEV),ZTGRAD(KLON,KLEV),ZINQ(KLON,KLEV)&
@@ -177,15 +180,15 @@ REAL(KIND=JPRB) :: ZDELTA, ZEPSNEB, ZNEBS, ZPLS &
 LOGICAL :: LLSC, LLSTRAT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
+!-----------------------------------------------------------------------
+
 #include "acnebxrs.intfb.h"
 #include "fcttrm.h"
 #include "fctdoi.h"
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNEBN',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACNEBN ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+!-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
 !     INITIALISATION.
@@ -482,5 +485,6 @@ ELSE
   ENDDO
 ENDIF
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNEBN',1,ZHOOK_HANDLE)
 END SUBROUTINE ACNEBN

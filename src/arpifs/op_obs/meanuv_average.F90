@@ -34,36 +34,41 @@ SUBROUTINE MEANUV_AVERAGE(KDLEN,KLEN,KDCOUNT,KLEV,PUV,PW,PXPP)
 !     Niels Bormann   2001/02/19: Original
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!----------------------------------------------------------
+!-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!-----------------------------------------------------------------------------
+
 IMPLICIT none
 
-! Arguments
-INTEGER(KIND=JPIM)               :: KDLEN ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN ! 1st dimension, number of obs
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT ! Data per observations
-INTEGER(KIND=JPIM)               :: KLEV ! Argument NOT used
-REAL(KIND=JPRB)                  :: PUV(KDLEN,KLEV,2) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PW(KDLEN,KLEV) ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUV(KDLEN,KLEV,2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(KDLEN,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXPP(KDLEN,KDCOUNT,2) ! Averaged values
-! Local variables
+
+!-----------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------------
 #include "abor1.intfb.h"
+!-----------------------------------------------------------------------------
 
-
-!=============================================================
-
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MEANUV_AVERAGE',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------------
 IF(KDCOUNT > 1)&
  & CALL ABOR1('MEANUV_AVERAGE: MULTISPECTRAL WINDS NOT YET IMPLEMENTED')  
 
 PXPP(1:KLEN,1,1) = SUM(PW(1:KLEN,:) * PUV(1:KLEN,:,1), DIM=2)
 PXPP(1:KLEN,1,2) = SUM(PW(1:KLEN,:) * PUV(1:KLEN,:,2), DIM=2)
 
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MEANUV_AVERAGE',1,ZHOOK_HANDLE)
 END SUBROUTINE MEANUV_AVERAGE
 
