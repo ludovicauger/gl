@@ -1,0 +1,2 @@
+SUBROUTINE nf_get_vara_text
+END SUBROUTINE nf_get_vara_text

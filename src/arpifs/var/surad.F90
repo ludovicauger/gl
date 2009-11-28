@@ -554,7 +554,7 @@ do j=1,NSATGRP
   ENDIF
 enddo
 
-IF (.NOT. LVARBC) THEN
+IF ((LELAM).OR.(.NOT. LVARBC)) THEN
   !*    1.3 Call of suadvar which is the routine setting up the
   !*        constants for the radiative transfer code and calls
   !*        to routines to set satellite specific parameters

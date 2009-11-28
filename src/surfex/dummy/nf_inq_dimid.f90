@@ -1,0 +1,2 @@
+SUBROUTINE nf_inq_dimid
+END SUBROUTINE nf_inq_dimid

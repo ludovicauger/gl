@@ -56,7 +56,6 @@ SUBROUTINE SUARG
 !        R. El Ouaraini & JM. Audoin 03-Oct-06: NVGRIB default value is that of
 !                                                              the initial file
 !        R. El Khatib  27-Apr-2007 Re-enable the possibility to switch off MPI
-!        J.Woyciech/R. El Khatib Dec 09 Bf: call to fanion replaced by call to faveur 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -379,8 +378,7 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
       CALL FADIES(IREP,IUNTIN,IDATEF)
       IF (.NOT. LFPART2)  THEN
         CALL FAVORI(IKNGRIB,IKNBPDG,IKNBCSP,IKSTRON,IKPUILA,IKDMOPL)
-!        CALL FANION(IREP,IUNTIN,CDPREF,1,CDSUFF,LLEXIS,LLCOSP,INGRIB,INBITS,ISTRON,IPUILA)
-         CALL FAVEUR(IREP,IUNTIN,INGRIB,IKNBPDG,IKNBCSP,ISTRON,IKPUILA,IKDMOPL)
+        CALL FANION(IREP,IUNTIN,CDPREF,1,CDSUFF,LLEXIS,LLCOSP,INGRIB,INBITS,ISTRON,IPUILA)
         IF (IKNGRIB /= INGRIB) THEN
           CALL FAGIOT(INGRIB,IKNBPDG,IKNBCSP,IKSTRON,IKPUILA,IKDMOPL)
           WRITE(NULOUT,*) 'The default value of NVGRIB is not that given by FAVORI:',&

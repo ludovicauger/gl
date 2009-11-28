@@ -126,7 +126,7 @@ SELECT CASE (CINTERP_TYPE)
 !              ------------------------------
 !
   CASE('BUFFER')
-    CALL HOR_INTERPOL_NONE(KLUOUT,PFIELDIN,PFIELDOUT)
+    CALL HOR_INTERPOL_BUFFER(KLUOUT,PFIELDIN,PFIELDOUT)
 
 !
 !*      4.     no interpolation

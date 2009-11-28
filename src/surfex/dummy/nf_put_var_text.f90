@@ -1,0 +1,2 @@
+SUBROUTINE nf_put_var_text
+END SUBROUTINE nf_put_var_text

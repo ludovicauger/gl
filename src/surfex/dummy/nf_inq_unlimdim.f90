@@ -1,0 +1,2 @@
+SUBROUTINE nf_inq_unlimdim
+END SUBROUTINE nf_inq_unlimdim

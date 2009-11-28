@@ -47,15 +47,12 @@ INTEGER(KIND=JPIM), INTENT(IN)                           :: I
 CHARACTER (LEN=*), INTENT(OUT)                           :: C
 
 CHARACTER                                      :: CT
-INTEGER(KIND=JPIM)                             :: II
 
 CT = CHAR(OFCAS+MOD(I,10_JPIM))
 IF (I<10_JPIM) THEN
   C = TRIM(CT)
 ELSE
-!  C = I/10_JPIM
-  II = I/10_JPIM
-  CALL I2C(C,II)
+  C = I/10_JPIM 
   C = TRIM(C) // CT
 END IF
 END SUBROUTINE I2C

@@ -8,7 +8,7 @@
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-      PARAMETER (JPACK=1000000)
+      PARAMETER (JPACK=280000)
       PARAMETER (JPDIM=5000)
       PARAMETER (JPLEV=150)
       INTEGER(KIND=JPIM) :: IDATEF(11) 
@@ -47,10 +47,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       CDSUFF(2) = 'SOLID_WATER '
       CDSUFF(3) = 'RAIN        '
       CDSUFF(4) = 'SNOW        '
-      CDSUFF(5) = 'TKE         '
 
       ichamp=0
-      DO JPAR=1,5
+      DO JPAR=1,4
       ICOMPT=0
       DO JLEV=1,INIVER
         CALL   FANION(IREP,IFIC,'S',JLEV,CDSUFF(JPAR),LLEXIS,.FALSE.,&

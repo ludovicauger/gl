@@ -1,0 +1,2 @@
+SUBROUTINE nf_get_varm_int
+END SUBROUTINE nf_get_varm_int

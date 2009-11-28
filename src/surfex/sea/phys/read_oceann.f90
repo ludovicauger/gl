@@ -79,16 +79,24 @@ REAL, DIMENSION(:),ALLOCATABLE  :: ZWORK      ! 1D array to write data in file
 INTEGER :: JLEVEL ! loop counter on oceanic levels
 INTEGER :: J      ! loop counter on sea grid points
 !
+INTEGER           :: IVERSION       ! surface version
+!
 !-------------------------------------------------------------------------------
 NOCTCOUNT=0
 !
+YRECFM='VERSION'
+CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+!
 !* flag to use or not Ocean model
 !
-YRECFM='SEA_OCEAN'
-!CALL READ_SURF(HPROGRAM,YRECFM,LMERCATOR,IRESP)
-RETURN
+IF (IVERSION<=3) THEN
+   LMERCATOR=.FALSE.
+ELSE
+   YRECFM='SEA_OCEAN'
+   CALL READ_SURF(HPROGRAM,YRECFM,LMERCATOR,IRESP)
+ENDIF
 !
-!IF (.NOT. LMERCATOR) RETURN
+IF (.NOT. LMERCATOR) RETURN
 !
 !-------------------------------------------------------------------------------
 CALL OCEAN_MERCATORVERGRID

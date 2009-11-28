@@ -42,7 +42,6 @@ SUBROUTINE PREP_SEAFLUX(HPROGRAM,HATMFILE,HATMFILETYPE)
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
-!!      S. Riette   06/2009 PREP_SEAFLUX_SBL has no more argument
 !!------------------------------------------------------------------
 !
 !
@@ -146,7 +145,7 @@ DEALLOCATE(XZS_LS)
 !*      4.     Preparation of SBL air variables
 !
 !
-IF (LSBL) CALL PREP_SEAFLUX_SBL()
+IF (LSBL) CALL PREP_SEAFLUX_SBL(XSST(:))
 !
 !-------------------------------------------------------------------------------------
 !

@@ -1,0 +1,2 @@
+SUBROUTINE nf_inq_format
+END SUBROUTINE nf_inq_format

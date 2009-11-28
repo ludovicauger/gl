@@ -90,11 +90,11 @@ REAL, DIMENSION(:,:), INTENT(INOUT) :: PZ0EFFIM! roughness length for decreasing
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PZ0EFFJP! roughness length for increasing y
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PZ0EFFJM! roughness length for decreasing y
 !
-TYPE(DATE_TIME), DIMENSION(:,:), INTENT(INOUT) :: TPSEED   ! seeding date
-TYPE(DATE_TIME), DIMENSION(:,:), INTENT(INOUT) :: TPREAP   ! seeding date
+TYPE(DATE_TIME), DIMENSION(:,:), INTENT(IN) :: TPSEED   ! seeding date
+TYPE(DATE_TIME), DIMENSION(:,:), INTENT(IN) :: TPREAP   ! seeding date
 !
-REAL, DIMENSION(:,:), INTENT(INOUT) :: PWATSUP  ! water supply during irrigation
-REAL, DIMENSION(:,:), INTENT(INOUT) :: PIRRIG   ! irrigated fraction
+REAL, DIMENSION(:,:), INTENT(IN) :: PWATSUP  ! water supply during irrigation
+REAL, DIMENSION(:,:), INTENT(IN) :: PIRRIG   ! irrigated fraction
 !
 END SUBROUTINE VEGETATION_UPDATE
 !

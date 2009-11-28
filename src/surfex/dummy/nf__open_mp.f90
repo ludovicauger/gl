@@ -1,0 +1,2 @@
+SUBROUTINE nf__open_mp
+END SUBROUTINE nf__open_mp

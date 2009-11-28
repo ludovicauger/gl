@@ -1,0 +1,2 @@
+SUBROUTINE nf_inq_varndims
+END SUBROUTINE nf_inq_varndims

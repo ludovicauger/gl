@@ -1,0 +1,2 @@
+SUBROUTINE nf_put_att_text
+END SUBROUTINE nf_put_att_text

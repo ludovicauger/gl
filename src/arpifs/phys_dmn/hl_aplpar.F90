@@ -1206,6 +1206,7 @@ IF (LHOOK) CALL DR_HOOK('HL_APLPAR',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+
 ! SURFEX  and passive scalar
 IF (ALLOCATED(ZSVM)) DEALLOCATE(ZSVM)
 IF (ALLOCATED(ZSFSV)) DEALLOCATE(ZSFSV)

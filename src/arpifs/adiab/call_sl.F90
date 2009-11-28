@@ -127,6 +127,7 @@ USE YOMGMV   , ONLY : GMVT1,GMVT1S
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !   K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
 !   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
+!   M. Hortal 05-02-2009: Introduction of IGPCOMP
 !   K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 ! End Modifications
 !------------------------------------------------------------------------------
@@ -364,7 +365,7 @@ ENDIF
 
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
 !$OMP&PRIVATE(JSTGLO,IST,IEND,IBL,IOFF)
-  DO JSTGLO=1,NGPTOT,NPROMA
+  DO JSTGLO=1,IGPCOMP,NPROMA
     IST=1
     IEND=MIN(NPROMA,IGPCOMP-JSTGLO+1)
     IBL=(JSTGLO-1)/NPROMA+1

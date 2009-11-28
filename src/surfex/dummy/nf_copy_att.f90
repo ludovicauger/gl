@@ -1,0 +1,2 @@
+SUBROUTINE nf_copy_att
+END SUBROUTINE nf_copy_att

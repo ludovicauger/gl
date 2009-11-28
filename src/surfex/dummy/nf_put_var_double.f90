@@ -1,0 +1,2 @@
+SUBROUTINE nf_put_var_double
+END SUBROUTINE nf_put_var_double

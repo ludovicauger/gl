@@ -267,10 +267,10 @@ SUBROUTINE bator_initloc
                          & 22.0_JPRB, 24.4_JPRB, 27.0_JPRB, 30.0_JPRB, 31.5_JPRB, &
                          & 36.0_JPRB /)  
   ECTERO(NTEMP,1,1,:)=ECTERO(NTEMP,1,1,:)*RG
-  ECTERO(NTEMP,1,2,1:19)=(/ 1.7_JPRB, 1.6_JPRB, 1.5_JPRB, 1.4_JPRB, &    ! tempes
-                         & 1.4_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.4_JPRB, &
-                         & 1.5_JPRB, 1.5_JPRB, 1.6_JPRB, 1.6_JPRB, 1.6_JPRB, 1.7_JPRB, &
-                         & 1.8_JPRB, 1.9_JPRB, 2.0_JPRB /)  
+  ECTERO(NTEMP,1,2,1:19)=(/ 1.0_JPRB, 0.9_JPRB, 0.9_JPRB, 0.9_JPRB, &    ! tempes
+                         & 0.9_JPRB, 0.9_JPRB, 0.9_JPRB, 0.95_JPRB, 1.0_JPRB, 1.0_JPRB, &
+                         & 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.05_JPRB, &
+                         & 1.1_JPRB, 1.2_JPRB, 1.2_JPRB /)  
   ECTERO(NTEMP,1,2,1:19) = ECTERO(NTEMP,1,2,1:19) / 1.2_JPRB
   ECTERO(NTEMP,1,39,1:19) = ECTERO(NTEMP,1,2,1:19)
   ECTERO(NTEMP,1,3,1:19)=(/ 2.3_JPRB, 2.3_JPRB, 2.3_JPRB, 2.4_JPRB, &  ! vents
@@ -452,7 +452,6 @@ SUBROUTINE bator_initloc
   TS_GEOWIND(:)%t_select%qitemplate(34) = 3
   TS_GEOWIND(:)%t_select%qitemplate(160) = 2
   TS_GEOWIND(:)%t_select%qitemplate(173) = 2
-  TS_GEOWIND(:)%t_select%qitemplate(176) = 2
 
 ! Initialisation du coefficient SIGMAO_COEF
   SIGMAO_COEF=1._JPRB

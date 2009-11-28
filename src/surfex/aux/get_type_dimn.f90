@@ -80,9 +80,6 @@ SELECT CASE (HTYPE)
   CASE ('FULL  ')
    KDIM = ILU
    !
-  CASE ('EXTZON')
-   KDIM = ILU
-   !
   CASE ('NATURE')
    KDIM = COUNT(ZNATURE(:) > 0.)
    !

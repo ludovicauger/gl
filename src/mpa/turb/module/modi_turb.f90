@@ -17,7 +17,7 @@ INTERFACE
                 PUT,PVT,PWT,PCEI,PCEI_MIN,PCEI_MAX,PCOEF_AMPL_SAT,    &
                 PTHLM,PRM,                                            &
                 PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS,  &
-                PFLXZTHVMF, PMF_UP )
+                PFLXZTHVMF  )
 !
 INTEGER,                INTENT(IN)   :: KMI           ! model index number  
 INTEGER,                INTENT(IN)   :: KRR           ! number of moist var.
@@ -112,9 +112,6 @@ REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PSIGS
 REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PFLXZTHVMF 
 !                                           MF contribution for vert. turb. transport
 !                                           used in the buoy. prod. of TKE
-!wc
-REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PMF_UP 
-!
 !
 !-------------------------------------------------------------------------------
 !

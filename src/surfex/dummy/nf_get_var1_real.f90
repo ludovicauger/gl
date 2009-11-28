@@ -1,0 +1,2 @@
+SUBROUTINE nf_get_var1_real
+END SUBROUTINE nf_get_var1_real

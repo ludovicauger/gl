@@ -1,0 +1,2 @@
+SUBROUTINE nf_inq_varid
+END SUBROUTINE nf_inq_varid

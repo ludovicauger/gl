@@ -121,7 +121,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMDB
 USE YOMOBS
 USE YOMCT0B  , ONLY : LECMWF
-USE OML_MOD, ONLY : OML_SET_LOCK, OML_UNSET_LOCK
+! USE OML_MOD, ONLY : OML_SET_LOCK, OML_UNSET_LOCK
 
 !     ------------------------------------------------------------------
 

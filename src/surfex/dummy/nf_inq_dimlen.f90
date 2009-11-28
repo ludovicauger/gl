@@ -1,0 +1,2 @@
+SUBROUTINE nf_inq_dimlen
+END SUBROUTINE nf_inq_dimlen

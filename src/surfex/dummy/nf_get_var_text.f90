@@ -1,0 +1,2 @@
+SUBROUTINE nf_get_var_text
+END SUBROUTINE nf_get_var_text

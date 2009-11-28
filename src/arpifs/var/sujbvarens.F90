@@ -12,7 +12,6 @@ SUBROUTINE SUJBVARENS
 !     Modifications.
 !     --------------
 !      Original   09-
-!      Modified   09-11-25 S.Martinez - Fix norms violations
 
 !     ------------------------------------------------------------------
 
@@ -25,7 +24,7 @@ USE YOMLUN,     ONLY : NULOUT
 USE YOMDIM,     ONLY : NFLEVL   ,NSMAX    ,NSPEC2,  &
   & NS3D, NS2D, NPROMA, NFLEVG, NUMP
 USE YOMGEM,     ONLY : NGPTOT, VBH, VAH 
-USE YOMGRB,     ONLY : NGRB21, NGRB22, NGRB23, NGRBVO, NGRBT
+USE YOMGRB,     ONLY : NGRB21, NGRB22, NGRB23
 USE YOMJG,      ONLY : BFACT1,BFACT2,SPJB_VARS_INFO,N_SPJB_VARS,LFLTBGVARENS,&
 & LJB_OMEGA_BALANCE,LJB_NONLINEAR_BALANCE,LJB_UNIVARIATE,NSMAXT,NFLEVTR
 USE YOMWAVELET, ONLY : CINBGSTATES  ,N_BGMEMBERS
@@ -40,8 +39,7 @@ USE MPL_MODULE
 IMPLICIT NONE
  
 INTEGER(KIND=JPIM) :: j, j1, j2, JFIELD, JLEV, INM, IG, IM, JN, JFIE, &
-& IPTJB, ifl, jmember, jdate, infcdiffs, IGPBLKS, IOMASTER, JMLOC, JIR, IPTJBVO, IPTJBT,&
-& ITRUNC_PS
+& IPTJB, ifl, jmember, jdate, infcdiffs, NGPBLKS, IOMASTER, JMLOC, JIR
 INTEGER(KIND=JPIM),ALLOCATABLE :: ITRUNC(:,:),ITRUNC_MODEL(:,:)
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: IVSETSC2(:)
@@ -75,8 +73,8 @@ END INTERFACE
 #include "readvec.intfb.h"
 #include "balstat.intfb.h"
 #include "balverti.intfb.h"
-#include "balomegatl.intfb.h"
-#include "balnonlintl.intfb.h"
+#include "balomega.intfb.h"
+#include "balnonlin.intfb.h"
 #include "fltbgvarens.intfb.h"
 #include "writestd.intfb.h"
 
@@ -98,29 +96,18 @@ ALLOCATE (ZSP2MEM_epsilon(NSPEC2,NS2D,INFCDIFFS))
 ALLOCATE (ZSP3MEAN(NFLEVL,NSPEC2,NS3D))
 ALLOCATE (ZSP2MEAN(NSPEC2,NS2D))
 
-IGPBLKS=(NGPTOT-1)/NPROMA+1
+NGPBLKS=(NGPTOT-1)/NPROMA+1
 
 ALLOCATE(ZSP2MEMR_epsilon(NS2D,NSPEC2,INFCDIFFS))
 
-ALLOCATE(ZGP3MEM_epsilon(NPROMA,NFLEVL,NS3D,IGPBLKS,INFCDIFFS))
-ALLOCATE(ZGP2MEM_epsilon(NPROMA,NS2D,IGPBLKS,INFCDIFFS))
+ALLOCATE(ZGP3MEM_epsilon(NPROMA,NFLEVL,NS3D,NGPBLKS,INFCDIFFS))
+ALLOCATE(ZGP2MEM_epsilon(NPROMA,NS2D,NGPBLKS,INFCDIFFS))
 
-ALLOCATE(ZGP3VAR_epsilon(NPROMA,NFLEVL,NS3D,IGPBLKS))
-ALLOCATE(ZGP2VAR_epsilon(NPROMA,NS2D,IGPBLKS))
+ALLOCATE(ZGP3VAR_epsilon(NPROMA,NFLEVL,NS3D,NGPBLKS))
+ALLOCATE(ZGP2VAR_epsilon(NPROMA,NS2D,NGPBLKS))
 
 ALLOCATE(ZSP3VAR_epsilon(NFLEVL,NSPEC2,NS3D))
 ALLOCATE(ZSP2VAR_epsilon(NS2D,NSPEC2))
-
-IPTJBVO = HUGE(IPTJBVO)
-IPTJBT  = HUGE(IPTJBT)
-
-DO JFIELD=1,N_SPJB_VARS
-  IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBVO) THEN
-    IPTJBVO = SPJB_VARS_INFO(JFIELD)%IPTJB
-  ELSEIF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBT) THEN
-    IPTJBT  = SPJB_VARS_INFO(JFIELD)%IPTJB
-  ENDIF
-ENDDO
 
 !       Calculate the background perturbations
 
@@ -142,7 +129,7 @@ jdate=1
 
 DO jmember=1,N_BGMEMBERS
 
-        !   read a background state
+	!   read a background state
 
   clfile = CINBGSTATES
   WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') jmember,jdate
@@ -150,14 +137,55 @@ DO jmember=1,N_BGMEMBERS
   WRITE (NULOUT,*) 'reading member ',jmember,' from file ',clfile
   
   CALL READVEC(clfile)
+
+  	!   transform balanced surface pressure, temperature and divergence to unbalanced parts
+  	!   apply the balance operator
+
+  IF (.NOT.LJB_UNIVARIATE) THEN
+    IF (LJB_OMEGA_BALANCE) THEN
+      ALLOCATE (ZDIV(NFLEVL,NSPEC2))
+      IF (.NOT.(ASSOCIATED(SPJB%VOR).AND.ASSOCIATED(SPJB%TEM).AND. &
+           &       ASSOCIATED(SPJB%DIV))) THEN
+        CALL ABOR1('SUJBVARENS: LJB_OMEGA_BALANCE REQUIRES VOR, T AND DIV IN JB')
+      ENDIF
+
+      CALL BALOMEGA (SPJB%VOR,SPJB%TEM,ZDIV)
+      SPJB%DIV(:,:) = SPJB%DIV(:,:) - ZDIV(:,:)
+ 
+      DEALLOCATE (ZDIV)
+    ENDIF
+
+    ALLOCATE (ZZP(NFLEVG,NSPEC2))
+
+    IF (LJB_NONLINEAR_BALANCE) THEN
+      IF (.NOT.(ASSOCIATED(SPJB%VOR).AND.ASSOCIATED(SPJB%DIV))) THEN
+        CALL ABOR1('SUJBVARENS: BALSTAT REQUIRES VOR AND DIV IN JB')
+      ENDIF
+      CALL BALNONLIN(SPJB%VOR,ZZP)
+    ELSE
+      IF (.NOT.(ASSOCIATED(SPJB%VOR).AND.ASSOCIATED(SPJB%DIV))) THEN
+        CALL ABOR1('SUJBVARENS: BALSTAT REQUIRES VOR AND DIV IN JB')
+      ENDIF
+      CALL BALSTAT (NFLEVL,NSMAX,NASM0,NSPEC2,SPJB%VOR,SPJB%DIV, &
+                    & ZZP,BFACT1,BFACT2)
+    ENDIF
+
+    IF (.NOT.(ASSOCIATED(SPJB%TEM).AND.ASSOCIATED(SPJB%SPR))) THEN
+      CALL ABOR1('SUJBVARENS: BALVERTI REQUIRES T AND LNSP IN JB')
+    ENDIF
+    IF (NPSP==1) SPJB%SP2D=ZPA2JB
+      CALL BALVERTI (ZZP,SPJB)
+    IF (NPSP==1) ZPA2JB=SPJB%SP2D
+      DEALLOCATE (ZZP)
+  ENDIF
   
-        !   save current background state
+  	!   save current background state
         !   calculate ensemble mean
 
   IF (jmember<N_BGMEMBERS) THEN
     ifl = jmember
     ZSP3MEM_epsilon(:,:,:,ifl) = SPJB%SP3D(:,:,:)
-    IF (NPSP==1) ZSP2MEM_epsilon(:,:,ifl)   = SPJB%SP2D(:,:)
+    ZSP2MEM_epsilon(:,:,ifl) = ZPA2JB(:,:)
     ZSP3MEAN(:,:,:) = ZSP3MEAN(:,:,:) + ZSP3MEM_epsilon(:,:,:,ifl)
     ZSP2MEAN(:,:) = ZSP2MEAN(:,:) + ZSP2MEM_epsilon(:,:,ifl)
   ELSE
@@ -173,9 +201,14 @@ DO j=1,INFCDIFFS
   ifl = j
   ZSP3MEM_epsilon(:,:,:,ifl) = ZSP3MEM_epsilon(:,:,:,ifl) - ZSP3MEAN(:,:,:)
   ZSP2MEM_epsilon(:,:,ifl) = ZSP2MEM_epsilon(:,:,ifl) - ZSP2MEAN(:,:)
+ENDDO
+
+DEALLOCATE (ZSP3MEAN)
+DEALLOCATE (ZSP2MEAN)
 
 ! to avoid aliasing pad with 0
-
+DO j=1,INFCDIFFS
+  ifl=j
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
     DO JIR=0,MIN(1,IM)
@@ -188,55 +221,7 @@ DO j=1,INFCDIFFS
       ENDDO
     ENDDO
   ENDDO
-
-  SPJB%SP3D(:,:,:) = ZSP3MEM_epsilon(:,:,:,ifl)
-  IF (NPSP==1) SPJB%SP2D(:,:) = ZSP2MEM_epsilon(:,:,ifl)
-  
-  !   Apply the TL balance operator
-
-  IF (.NOT.LJB_UNIVARIATE) THEN
-    IF (LJB_OMEGA_BALANCE) THEN
-      ALLOCATE (ZDIV(NFLEVL,NSPEC2))
-      IF (.NOT.(ASSOCIATED(SPJB%VOR).AND.ASSOCIATED(SPJB%TEM).AND. &
-          &       ASSOCIATED(SPJB%DIV))) THEN
-        CALL ABOR1('SUJBVARENS: LJB_OMEGA_BALANCE REQUIRES VOR, T AND DIV IN JB')
-      ENDIF
-      CALL BALOMEGATL (SPJB%VOR,SPJB%TEM,ZSP3MEAN(:,:,IPTJBVO), &
-              & ZSP3MEAN(:,:,IPTJBT),ZDIV)
-      SPJB%DIV(:,:) = SPJB%DIV(:,:) - ZDIV(:,:)
-      DEALLOCATE (ZDIV)
-    ENDIF
- 
-    ALLOCATE (ZZP(NFLEVG,NSPEC2))
-    IF (LJB_NONLINEAR_BALANCE) THEN
-      IF (.NOT.(ASSOCIATED(SPJB%VOR))) THEN
-        CALL ABOR1('SUJBVARENS: BALNONLINTL REQUIRES VORTICITY IN JB')
-      ENDIF
-      CALL BALNONLINTL(SPJB%VOR,ZSP3MEAN(:,:,IPTJBVO),ZZP)
-    ELSE
-      IF (.NOT.(ASSOCIATED(SPJB%VOR).AND.ASSOCIATED(SPJB%DIV))) THEN
-        CALL ABOR1('SUJBVARENS: BALSTAT REQUIRES VOR AND DIV IN JB')
-      ENDIF
-      CALL BALSTAT (NFLEVL,NSMAX,NASM0,NSPEC2,SPJB%VOR,SPJB%DIV, &
-                     & ZZP,BFACT1,BFACT2)
-    ENDIF
- 
-    IF (.NOT.ASSOCIATED(SPJB%TEM).OR. &
-           & (NPSP==1.AND..NOT.ASSOCIATED(SPJB%SPR))) THEN
-      CALL ABOR1('SUJBVARENS: BALVERTI REQUIRES T AND LNSP IN JB')
-    ENDIF
-    CALL BALVERTI (ZZP,SPJB)
-  
-    DEALLOCATE (ZZP)
-  ENDIF
-
-  ZSP3MEM_epsilon(:,:,:,ifl) = SPJB%SP3D(:,:,:)
-  IF (NPSP==1) ZSP2MEM_epsilon(:,:,ifl) = SPJB%SP2D(:,:)
-
 ENDDO
-
-DEALLOCATE (ZSP3MEAN)
-DEALLOCATE (ZSP2MEAN)
 
 ZSP2MEMR_epsilon=0.0_JPRB
 
@@ -314,22 +299,18 @@ IF (LFLTBGVARENS) THEN
 
   ZFILT=0.0_JPRB
   ITRUNC=42_JPIM
-  ITRUNC_PS=42_JPIM
   ! This initialization value 42 is chosen so that if there is a problem in retrieving
   ! ITRUNC, the filtering will be performed at truncation 42, which is known to work 
   ! quite well 
 
   ! Call to subroutine FLTBGVARENS which retrieves the objective truncations from an ascii file
-  CALL FLTBGVARENS(ITRUNC,ITRUNC_PS)
+  CALL FLTBGVARENS(ITRUNC)
   
-  
-  
-
   ! Vertical interpolation of the truncation profiles
   IOMASTER=1
   ZPREF=101325._JPRB
 
-  IF (NFLEVTR /= NFLEVL) THEN
+  IF (NFLEVTR .NE. NFLEVL) THEN
     ALLOCATE(ITRUNC_MODEL(NFLEVL,NS3D))
     ALLOCATE(ZPSTD(NFLEVL))
 
@@ -375,7 +356,6 @@ IF (LFLTBGVARENS) THEN
   DEALLOCATE(ITRUNC)
   
   ! Apply the filter to ensemble spectral variances
-  
   DO JFIELD=1,N_SPJB_VARS
     
     IPTJB = SPJB_VARS_INFO(JFIELD)%IPTJB
@@ -385,10 +365,9 @@ IF (LFLTBGVARENS) THEN
           DO JIR=0,MIN(1,IM)
             DO JN=IM,NSMAX
               INM  = NASM0(IM)+(JN-IM)*2+JIR  
-              IF (JN<(NSMAXT+1)) THEN
-                ZFILT(JN)=COS(0.5_JPRB*RPI*REAL(MIN(JN,ITRUNC_PS),JPRB)/REAL(ITRUNC_PS, &
-                             & JPRB))**2 
-                ZSP2VAR_epsilon(IPTJB,INM)=ZFILT(JN)*ZSP2VAR_epsilon(IPTJB,INM)
+	      IF (JN<(NSMAXT+1)) THEN
+                ! No filter applied to surface pressure
+                ZSP2VAR_epsilon(IPTJB,INM)=ZSP2VAR_epsilon(IPTJB,INM)
               ELSE
                 ZSP2VAR_epsilon(IPTJB,INM)=0
               ENDIF
@@ -402,13 +381,13 @@ IF (LFLTBGVARENS) THEN
           IM=MYMS(JMLOC)
           DO JIR=0,MIN(1,IM)
             DO JN=IM,NSMAX
-              ZFILT(JN)=COS(0.5_JPRB*RPI*REAL(MIN(JN,ITRUNC_MODEL(JLEV,IPTJB)),JPRB)/REAL(ITRUNC_MODEL(JLEV,IPTJB), &
+	      ZFILT(JN)=COS(0.5_JPRB*RPI*REAL(MIN(JN,ITRUNC_MODEL(JLEV,IPTJB)),JPRB)/REAL(ITRUNC_MODEL(JLEV,IPTJB), &
                              & JPRB))**2 
               INM  = NASM0(IM)+(JN-IM)*2+JIR  
               IF (JN<(NSMAXT+1)) THEN
                 ZSP3VAR_epsilon(JLEV,INM,IPTJB)=ZFILT(JN)*ZSP3VAR_epsilon(JLEV,INM,IPTJB)
               ELSE
-                ZSP3VAR_epsilon(JLEV,INM,IPTJB)=0
+ 	        ZSP3VAR_epsilon(JLEV,INM,IPTJB)=0
               ENDIF
             ENDDO
           ENDDO

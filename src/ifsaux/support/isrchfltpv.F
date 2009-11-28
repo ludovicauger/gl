@@ -2,7 +2,7 @@
       REAL             ARRAY(1+INC*(N-1))
 C
       IF (N.LE.0) THEN
-        ISRCHFLTPV=0
+        ISRCHFLT=0
         RETURN
       ELSE
         IF (NBITER.EQ.3) THEN
@@ -38,13 +38,6 @@ C
              ENDIF
           ENDIF
 1       CONTINUE 
-        ELSEIF (NBITER.EQ.0) THEN
-        DO 4 I=1,N
-          IF ( ARRAY(1+INC*(I-1)).LT.TARGET ) THEN
-                      ISRCHFLTPV=I
-                      RETURN
-          ENDIF
-4       CONTINUE
         ELSE 
         CALL ABORT()
         ENDIF

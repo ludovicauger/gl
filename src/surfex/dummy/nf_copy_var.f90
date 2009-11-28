@@ -1,0 +1,2 @@
+SUBROUTINE nf_copy_var
+END SUBROUTINE nf_copy_var

@@ -1,0 +1,2 @@
+SUBROUTINE nf_inq_natts
+END SUBROUTINE nf_inq_natts

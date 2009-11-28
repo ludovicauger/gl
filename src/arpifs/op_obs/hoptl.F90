@@ -127,7 +127,6 @@ SUBROUTINE HOPTL(KDLEN,KDBDY,KSET,KHORIZ,KSCAN)
 !     V. Guidard      2009/02/24 : CO2-slicing for AIRS
 !     V. Guidard      2009/07/31 : Prepare cloud information for RADTRBTL
 !     E. Sevault      2009/10/07 : Remove NGEDSTA call / explicit bit mask calculation (vector)
-!     V. Guidard      2009/12/08 : Add ZTBTOT to RADTRTL arguments
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -1151,7 +1150,6 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
        &             + ZLON(JOBS)/15.0_JPRB + 24.0_JPRB, 24.0_JPRB) 
     ENDDO
     ZTS5_REF(:)=ZTS5(:)
-    ALLOCATE(ZTBTOT(KDLEN,IMXCOUNT))
 
     IF( LRTTOV_INTERPOL )THEN
 
@@ -1162,6 +1160,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
        & ZPS,ZTS,ZT2M,ZQ2M,ZCTOP,ZCAMT ,&
        & ZPRESH5,ZTF5,ZQF5,&
        & ZPS5,ZTS5,ZT2M5,ZQ2M5,ZCTOP5,ZCAMT5)  
+      ALLOCATE(ZTBTOT(KDLEN,IMXCOUNT))
 
     ELSE
 
@@ -1262,9 +1261,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
          & ZTQOPP, YLGEMSPROF,ZPS, ZTS,ZT2M, ZQ2M,ZCTOP,ZCAMT ,                      &
          & ZUF (1,NFLEVG),ZVF(1,NFLEVG),ZEMIS,                          &
          & ZTQOPP5,YLGEMSPROF5,ZPS5,ZTS5,ZLS5,ZT2M5,                    &
-         & ZQ2M5,ZCTOP5,ZCAMT5 ,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEMIS5,   &
-         & ZXPP,ZTBTOT)
-        IF((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) ZXPP(:,:,1) = ZTBTOT
+         & ZQ2M5,ZCTOP5,ZCAMT5 ,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEMIS5,ZXPP)
       ENDIF
 
       !------------------------------------------------------------------!
@@ -1331,9 +1328,9 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
     !*          4.6.5f Deallocate radiance arrays
 
-    DEALLOCATE(ZPS,ZT2M,ZQ2M,ZPS5,ZT2M5,ZQ2M5,ZCTOP,ZCAMT,ZCTOP5,ZCAMT5,ZTBTOT)
+    DEALLOCATE(ZPS,ZT2M,ZQ2M,ZPS5,ZT2M5,ZQ2M5,ZCTOP,ZCAMT,ZCTOP5,ZCAMT5)
     IF( LRTTOV_INTERPOL )THEN
-      ! Nothing specific anymore
+      DEALLOCATE(ZTBTOT)
     ELSE
       DEALLOCATE(ZPRES,ZTQOPP,ZTQOPP5)
     ENDIF

@@ -1,7 +1,7 @@
 !-----------------------------------------------------------------
 !--------------- special set of characters for RCS information
 !-----------------------------------------------------------------
-! $Source: /home/lemonsu/IDEAL_CASE/sources/writesurf_pgd_teb_parn.f90,v $ $Revision: 1.2 $ $Date: 2007/06/22 09:14:32 $
+! $Source: /home/lemonsu/IDEAL_CASE/sources/writesurf_pgd_teb_parn.f90,v $ $Revision: 1.2 $ $Date$
 !-----------------------------------------------------------------
 !     ##########################
       MODULE MODI_WRITESURF_PGD_TEB_PAR_n

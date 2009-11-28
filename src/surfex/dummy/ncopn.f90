@@ -1,0 +1,2 @@
+SUBROUTINE ncopn
+END SUBROUTINE ncopn

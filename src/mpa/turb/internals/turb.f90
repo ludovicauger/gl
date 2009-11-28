@@ -12,7 +12,7 @@
                 PUT,PVT,PWT,PCEI,PCEI_MIN,PCEI_MAX,PCOEF_AMPL_SAT,    &
                 PTHLM,PRM,                                            &
                 PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS, &
-                PFLXZTHVMF, PMF_UP  )
+                PFLXZTHVMF  )
 !     #################################################################
 !
 !
@@ -323,8 +323,7 @@ REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PSIGS
 REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PFLXZTHVMF 
 !                                           MF contribution for vert. turb. transport
 !                                           used in the buoy. prod. of TKE
-! MF for increase diff mixing
-REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PMF_UP 
+!
 !
 !-------------------------------------------------------------------------------
 !
@@ -720,7 +719,7 @@ CALL TURB_VER(KRR, KRRL, KRRI,                           &
           ZFWTH,ZFWR,ZFTH2,ZFR2,ZFTHR,PBL_DEPTH,         &
           PSBL_DEPTH,ZLMO,                               &
           PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,              &
-          ZDP,ZTP,PSIGS )
+          ZDP,ZTP,PSIGS                                  )
 !
 
 IF (LBUDGET_U) CALL BUDGET (PRUS,1,'VTURB_BU_RU')

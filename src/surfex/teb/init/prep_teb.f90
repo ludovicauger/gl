@@ -42,7 +42,6 @@ SUBROUTINE PREP_TEB(HPROGRAM,HATMFILE,HATMFILETYPE)
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
-!!      S. Riette   06/2009 PREP_TEB_CANOPY has no more argument
 !!------------------------------------------------------------------
 !
 !
@@ -60,7 +59,7 @@ USE MODN_PREP_TEB
 !
 USE MODD_PREP,       ONLY : XZS_LS
 USE MODD_SURF_ATM,   ONLY : LNOSOF
-USE MODD_TEB_n,      ONLY : TSNOW_ROOF,TSNOW_ROAD, LCANOPY
+USE MODD_TEB_n,      ONLY : TSNOW_ROOF,TSNOW_ROAD, XT_ROAD, LCANOPY
 USE MODD_TEB_GRID_n, ONLY : CGRID, XGRID_PAR, XLAT, XLON
 !
 !
@@ -151,7 +150,7 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_TEB)
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
 LCANOPY = LTEB_CANOPY
-IF (LCANOPY) CALL PREP_TEB_CANOPY()
+IF (LCANOPY) CALL PREP_TEB_CANOPY(XT_ROAD(:,1))
 !
 !-------------------------------------------------------------------------------------
 !

@@ -1,0 +1,2 @@
+SUBROUTINE close_namelist_lfi
+END SUBROUTINE close_namelist_lfi

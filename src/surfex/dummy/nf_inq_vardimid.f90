@@ -1,0 +1,2 @@
+SUBROUTINE nf_inq_vardimid
+END SUBROUTINE nf_inq_vardimid

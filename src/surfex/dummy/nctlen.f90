@@ -1,0 +1,2 @@
+SUBROUTINE nctlen
+END SUBROUTINE nctlen

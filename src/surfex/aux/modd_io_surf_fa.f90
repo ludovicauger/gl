@@ -37,13 +37,9 @@ INTEGER                 :: IVERBFA=0      ! amount of message from FA lib
 !
 LOGICAL, SAVE           :: LNOCOMPRESS=.TRUE.      
 !      
-INTEGER, DIMENSION(:), POINTER :: NMASK     ! 1D mask to read only interesting
-CHARACTER(LEN=6)               :: CMASK     ! surface mask type
-INTEGER                        :: NFULL     ! total number of points of surface
-INTEGER                        :: NFULL_EXT ! total number of points including the extension zone (ALADIN)
-INTEGER                        :: NDGL,NDLON,NDLUX,NDGUX        ! dimensions of ALADIN domain
-REAL                           :: PERPK,PEBETA,PELON0,PELAT0, & ! grid projection parameters
-                                  PEDELX,PEDELY,PELON1,PELAT1   ! for the ALADIN domain
+INTEGER, DIMENSION(:), POINTER :: NMASK ! 1D mask to read only interesting
+CHARACTER(LEN=6)               :: CMASK ! surface mask type
+INTEGER                        :: NFULL ! total number fo points of surface
 !
 LOGICAL                 :: LOPEN   ! flag to know if the file has been openned during the surface call
 CHARACTER(LEN=6), SAVE  :: CDNOMC ='header'     ! Name of the header

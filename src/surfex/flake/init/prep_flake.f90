@@ -42,7 +42,6 @@ SUBROUTINE PREP_FLAKE(HPROGRAM,HATMFILE,HATMFILETYPE)
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
-!!      S. Riette   06/2009 PREP_FLAKE_SBL has no more argument
 !!------------------------------------------------------------------
 !
 
@@ -191,7 +190,7 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_FLAKE)
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
 LSBL = LWAT_SBL
-IF (LSBL) CALL PREP_FLAKE_SBL()
+IF (LSBL) CALL PREP_FLAKE_SBL(XTS(:))
 !
 !-------------------------------------------------------------------------------------
 !

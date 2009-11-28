@@ -1,0 +1,2 @@
+SUBROUTINE nf_abort
+END SUBROUTINE nf_abort

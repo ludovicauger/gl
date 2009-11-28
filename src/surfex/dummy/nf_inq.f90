@@ -1,0 +1,2 @@
+SUBROUTINE nf_inq
+END SUBROUTINE nf_inq
