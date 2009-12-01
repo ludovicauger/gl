@@ -6,7 +6,6 @@
 #include "precision.h"
 
       INTEGER KNELEM, KINCRE, LG, INDICE
-      INTEGER IFC_SMIN
 
       REAL (KIND=JPDBLR) PCHAMP (*)
       REAL (KIND=JPDBLR), ALLOCATABLE, DIMENSION(:) :: ZCHAMP

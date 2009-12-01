@@ -32,8 +32,10 @@
 
 !*** auxiliary ROBAUX<n>, up to JPMAX_AUX_CASES
 !NB: first, the definition of ROBAUX was the following:
-!#define ROBAUX(n) o_(it)%iml(n)%robaux
 !but it causes compilation problems on NEC SX8R/SX9 ...
+#ifdef __INTEL_COMPILER
+#define ROBAUX(n) o_(it)%iml(n)%robaux
+#else
 #define O_IT_IML(m) o_(it)%iml(m)
 #define ROBAUX(n) O_IT_IML(n)%robaux
 #define ROBAUX1 ROBAUX(1)
@@ -41,6 +43,7 @@
 #define ROBAUX3 ROBAUX(3)
 #define ROBAUX4 ROBAUX(4)
 #define ROBAUX5 ROBAUX(5)
+#endif
 
 #define NROWS_ROBAUX o_(it)%nrows_robaux
 #define NCOLS_ROBAUX o_(it)%ncols_robaux
