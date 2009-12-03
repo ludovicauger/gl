@@ -1,2 +1,0 @@
-SUBROUTINE lfiget_luout
-END SUBROUTINE lfiget_luout

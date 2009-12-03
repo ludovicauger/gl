@@ -1,2 +1,0 @@
-SUBROUTINE write_surfx2_txt
-END SUBROUTINE write_surfx2_txt

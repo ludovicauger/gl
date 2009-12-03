@@ -1,2 +1,0 @@
-SUBROUTINE read_surfn1_lfi
-END SUBROUTINE read_surfn1_lfi
