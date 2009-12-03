@@ -77,7 +77,6 @@
 ######################
 %global=(
  NAMPHY=>{
-  'LWMOCLOUD' => '.TRUE.,',
  },
 );
 

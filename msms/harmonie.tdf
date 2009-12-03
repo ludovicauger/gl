@@ -96,6 +96,7 @@ ifeq($ENV{CREATE_CLIMATE},no)
 endif
             task Prepare_pgd
 if( ("$ENV{CREATE_CLIMATE}" ne yes) || ("$ENV{SURFACE}" ne surfex) )
+               complete 1
 endif
             task ExtractBDclim
 if( ("$ENV{HOST_MODEL}" ne ald) || ("$ENV{COMPCENTRE}" ne ECMWF) )

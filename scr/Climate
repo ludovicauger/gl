@@ -277,6 +277,7 @@ ln -sf ${cdb1}/Dh_over_Dy_square      Dh_over_Dy_square
 ln -sf ${cdb1}/Hmax-HxH-Hmin_ov4      Hmax-HxH-Hmin_ov4
 
 cp nam923_1_quad fort.4
+Cat_logs fort.4
 
 echo "Executing PART 0"
 $MPPEXEC $BINDIR/$MODEL
@@ -294,6 +295,7 @@ mv Const.Clim Neworog
 #      **************
 
 cp nam923_1 fort.4
+Cat_logs fort.4
 
 echo "Executing PART 1"
 $MPPEXEC $BINDIR/$MODEL
@@ -321,6 +323,7 @@ ln -sf ${cdb2}/vgx_GL   vgx_GL
 ln -sf ${cdb2}/dpr_GL   dpr_GL
 
 cp nam923_2 fort.4
+Cat_logs fort.4
 
 echo "Executing PART 2"
 $MPPEXEC $BINDIR/$MODEL
@@ -340,6 +343,7 @@ ls -l
 ln -sf ${cdb3}/N108_GL  N108_GL
 
 cp nam923_3 fort.4
+Cat_logs fort.4
 
 echo "Executing PART 3"
 $MPPEXEC $BINDIR/$MODEL
@@ -378,6 +382,7 @@ do
   ln -sf ${cdb2}/lai${MM}_GL  lai_GL
 
   cp nam923_4 fort.4
+  Cat_logs fort.4
 
   echo "Executing PART 4, month $MM"
   $MPPEXEC $BINDIR/$MODEL
@@ -391,6 +396,7 @@ do
   ln -sf ${cdb5}/lai_${MM}_HR    lai_HR
 
   cp nam923_5 fort.4
+  Cat_logs fort.4
 
   echo "Executing PART 5, month $MM"
   $MPPEXEC $BINDIR/$MODEL
@@ -412,6 +418,7 @@ do
   gunzip snl_GL
 
   cp nam923_6 fort.4
+  Cat_logs fort.4
 
   echo "Executing PART 6, month $MM"
   $MPPEXEC $BINDIR/$MODEL
@@ -425,6 +432,7 @@ do
   ln -sf ${cdb8}/abc_quadra_${MM} abc_coef
 
   cp nam923_8 fort.4
+  Cat_logs fort.4
 
   echo "Executing PART 8, month $MM"
   $MPPEXEC $BINDIR/$MODEL
@@ -438,6 +446,7 @@ do
   ln -sf ${cdb9}/aero.tegen.m${MM}_GL aero_GL
 
   cp nam923_9 fort.4
+  Cat_logs fort.4
 
   echo "Executing PART 9, month $MM"
   $MPPEXEC $BINDIR/$MODEL
