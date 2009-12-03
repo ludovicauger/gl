@@ -36,7 +36,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
            uin(:,:,:),		&
            vin(:,:,:)
 
- REAL(KIND=jprb), ALLOCATABLE ::           &
+ REAL, ALLOCATABLE ::           &
           psout(:,:),		&
            tout(:,:,:),	        &
            uout(:,:,:),	        &

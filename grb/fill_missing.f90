@@ -23,6 +23,7 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
  LOGICAL, INTENT(IN ) :: mask1(nlon,nlat),mask2(nlon,nlat)
  REAL(KIND=jprb),    INTENT(OUT) :: fld(nlon,nlat)
  LOGICAL, INTENT(IN ) :: fill_all
+ LOGICAL, INTENT(IN ) :: fill_all
 
  ! Local
 

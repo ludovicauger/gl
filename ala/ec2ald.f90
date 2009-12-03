@@ -29,7 +29,7 @@ SUBROUTINE ec2ald(infile,outfile)
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,jj,iret,                   &
+ INTEGER(KIND=jpim) :: i,j,jj,iret,        &
             lunit,faunit,                  &
             nreadkey,nsurfkey,             &
             knrec,                         &
@@ -39,7 +39,7 @@ SUBROUTINE ec2ald(infile,outfile)
 
  REAL(KIND=jprb)   :: wx,wy
 
- REAL(KIND=jprb),    ALLOCATABLE ::    uout(:,:),                           &
+ REAL(KIND=jprb),    ALLOCATABLE ::    uout(:,:),                &
                             vout(:,:),                           &
                           allfld(:,:,:),                         &
                          fullfld(:,:),                           &
@@ -487,6 +487,7 @@ SUBROUTINE ec2ald(infile,outfile)
  surfkey%ttt = 112
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos))
+ allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv
  allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv
  IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
 
