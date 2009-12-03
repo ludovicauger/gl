@@ -283,7 +283,6 @@
  },
  NAMDFI=>{
   'TAUS' => 'TAUS,',
-  'TAUP' => 'TAUP,',
   'TAUC' => 'TAUC,',
   'RTDFI' => 'RTDFI,',
   'LDIVONLY' => 'LDIVONLY,',
@@ -546,7 +545,6 @@ NAMPHY2=>{
   'NFRHIS' => '1,',
   'NFRISP' => '2,',
   'NFRSDI' => '15,',
-  'NFSRHIS' => '1,',
  },
  NAMCT1=>{
   'N1POS' => '0,',
@@ -1293,7 +1291,6 @@ NAMXFU=>{
   'LMSE' => '.TRUE.,',
  },
  NAMCT0=>{
-  'NSHISTS' => 'WRITESLIST',
  },
 );
  
@@ -1417,7 +1414,6 @@ NAMXFU=>{
   'LFPQ' => '.FALSE.,',
   'NFPCLI' => '1,',
   'NFPSURFEX' => '1,',
-  'LFPSPEC' => '.FALSE.',
  },
  NAMFPD =>{
    'NLAT'=>"$ENV{NDGUXG}",
@@ -2355,7 +2351,6 @@ NAMXFU=>{
   'N1ISP' => '0,',
  },
  NAMDFI=>{
-  'LRECURS' => '.FALSE.,',
   'NEDFI' => '0,',
   'NTPDFI' => '4,',
   'TAUS' => '10800.,',
@@ -2705,8 +2700,6 @@ NAMXFU=>{
   'YFAS%NBITS' => '12,',
  },
  NAMFPIOS=>{
-  'LIOFPED' => '.FALSE.,',
-  'LIOFPEP' => '.FALSE.,',
  },
  NAMGFL=>{
   'YI_NL%LADV' => '.TRUE.,',
@@ -3025,8 +3018,6 @@ NAMXFU=>{
   'YFAS%NBITS' => '12,',
  },
  NAMFPIOS=>{
-  'LIOFPED' => '.FALSE.,',
-  'LIOFPEP' => '.FALSE.,',
  },
  NAMGFL=>{
   'YI_NL%LADV' => '.TRUE.,',
