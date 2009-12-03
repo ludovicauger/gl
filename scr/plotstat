@@ -45,7 +45,6 @@ t[2]=['gen_date','YYYYMMDDHH',$DTGBEG,$DTG,$FCINT]
 mname=['Plottype','Obstype','Date']
 pdir='obstat/'
 ext='png'
-download=['ps']
 EOF
 
 $WEBCALL -e obstat -f input.js
@@ -71,19 +70,19 @@ JH=`echo $DTG | cut -c 9-10`
 $HM_LIB/util/monitor/scr/rejstat.job 
 $HM_LIB/util/monitor/scr/plotusage.job $JY$JM$JD $JH 
 
-tar cvf fig.tar *.png *.ps
+tar cvf fig.tar *.png
 $WEBCALL -e obstat -f fig.tar
 
-rm -f *.png fig.tar
+rm -f *.ps *.png fig.tar
 
 # Create and display departures
 $HM_LIB/util/monitor/scr/odbstat.job
 $HM_LIB/util/monitor/scr/plothist.job $JY$JM$JD $JH
 
-tar cvf fig.tar *.png *.ps
+tar cvf fig.tar *.png
 $WEBCALL -e obstat -f fig.tar
 
-rm -f *.png fig.tar
+rm -f *.ps *.png fig.tar
 
 # Create a WebgraF tar file
 cd $EXTRARCH

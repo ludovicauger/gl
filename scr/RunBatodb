@@ -62,6 +62,8 @@ unset DR_HOOK_NOT_MPI
 export LON1=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )
 export LAT1=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
 
+rm -f $WRK/foo$$
+
 function lamflag_namelist {
 
  set -x

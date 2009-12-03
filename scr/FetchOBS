@@ -79,12 +79,14 @@ for FF in $VERITIMES; do
         export SOUTHEC WESTEC NORTHEC EASTEC
 
         export DR_HOOK_NOT_MPI=1
-        $BINDIR/domain_prop $CLIMDIR/m$MM -f -MAX_EXT > foo
+        $BINDIR/domain_prop $CLIMDIR/m$MM -f -MAX_EXT > foo$$
 
-         EASTEC=$( tail -1 foo | head -1 | sed 's/ //g' )
-        NORTHEC=$( tail -2 foo | head -1 | sed 's/ //g' )
-         WESTEC=$( tail -3 foo | head -1 | sed 's/ //g' )
-        SOUTHEC=$( tail -4 foo | head -1 | sed 's/ //g' )
+         EASTEC=$( tail -1 foo$$ | head -1 | sed 's/ //g' )
+        NORTHEC=$( tail -2 foo$$ | head -1 | sed 's/ //g' )
+         WESTEC=$( tail -3 foo$$ | head -1 | sed 's/ //g' )
+        SOUTHEC=$( tail -4 foo$$ | head -1 | sed 's/ //g' )
+
+        rm -f foo$$
 
         let " TIMEWINDOW = $SHUFFLE_LMARGIN / 60 "
         set +e

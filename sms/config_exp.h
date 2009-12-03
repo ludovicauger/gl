@@ -36,12 +36,20 @@ MASS_FLUX_SCHEME=edkf                   # Version of EDMF scheme (edkf|edmfm)
 
 
 # **** Assimilation ****
-ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|none)
-ANASURF=CANARI                          # Surface analysis (CANARI|none)
+ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|none)
+ANASURF=CANARI                          # Surface analysis (CANARI|CANARI_OI_MAIN|CANARI_EKF_SURFEX|none)
+                                        # CANARI            : Old style CANARI
+                                        # CANARI_OI_MAIN    : CANARI + SURFEX OI  ( experimental )
+                                        # CANARI_EKF_SURFEX : CANARI + SURFEX EKF ( experimental )
+                                        # none              : No surface assimilation
+
 ECMWF_SST=no                            # USE ECMWF SST fields in surface analysis (yes|no)
 FCINT=06                                # Assimilation cycle interval [h]
 OBDIR=$HM_DATA/observations             # Observation file directory
-
+NOUTERLOOP=1                            # 4DVAR outer loops, need to be 1 at present
+ILRES=2,2                               # Resolution (in parts of full) of outer loops
+TL_TEST=yes                             # Only active for playfile tlad_tests
+AD_TEST=yes                             # Only active for playfile tlad_tests
 
 # **** DFI setting ****
 TAUS=10800                              # cut-off frequency in second 10800/5400
@@ -87,7 +95,7 @@ BRANCH=trunk
 VERSION=01                              # Version of revision/branch to use
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
 PROGRAM=masterodb                       # Main MODEL Program to compile gmkpack
-OTHER_PROGRAMS="pgd blend odbtools bator ioassign mandalay" # Other things to compile with gmkpack
+OTHER_PROGRAMS="pgd blend odbtools bator ioassign mandalay blendsur addsurf" # Other things to compile with gmkpack
 MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
                                         # Forecast model to execute
 
@@ -129,6 +137,7 @@ SWRITUPTIMES="01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 
 OUTINT="-1"                             # Regular output interval if > 0 .
                                         # not used if OUTINT <= 0.
 
+[ "$ANAATMO" = 4DVAR ] && OUTINT="3"
 SURFEXOUTPUT=large                      # Surfex output type (large|small|none).
                                         # large = basic surfex file
                                         # small = surface covers excluded 
@@ -175,7 +184,7 @@ OBSMONITOR=yes                          # Create Observation usage maps and depa
 
 
 
-# Preset some domain values values
+# Preset some domain values
      BDNLON=0
      BDNLAT=0
  NSMAX_QUAD=-1
@@ -459,14 +468,16 @@ export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS
 
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR ECMWF_SST
+export NOUTERLOOP ILRES
 export OBDIR SPSMORO OBSMONITOR
 export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN MASS_FLUX_SCHEME
 export CNMEXP
 export INT_BDFILE INT_SINI_FILE
+export TL_TEST AD_TEST
 
 # Defined your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
-export TESTBED_LIST="ALADIN_RCR_POLAR_3DVAR ALADIN_3DVAR AROME ALARO HIRALD ALADIN_NH ALADIN_SURFEX ALARO_NH ALARO_SURFEX HIRALD_NH HIRALD_SURFEX ALADIN_RCR AROME_RCR ALADIN_NH_BD_ALD "
+export TESTBED_LIST="ALADIN_3DVAR AROME ALADIN_4DVAR ALARO HIRALD ALADIN_NH ALADIN_SURFEX ALARO_NH ALARO_SURFEX HIRALD_NH HIRALD_SURFEX ALADIN_RCR AROME_RCR ALADIN_NH_BD_ALD "
 export TESTBED_CASES=`perl -e '$_ ="'"$TESTBED_LIST"'"; split(/ /); $TMP=scalar(@_) ; print "\$TMP" ; '`
 export TESTBED_MXCDP=ENABLE # Turn on or off mXCdp window for the child experiments (ENABLE|DISABLE)
 export TESTBED_CONT_ON_FAILURE=0  # Let the Follow_exp task (fail/complete) (0/1) if child experiment fails

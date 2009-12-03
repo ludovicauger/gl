@@ -24,8 +24,16 @@ if [ "$DOMAIN" = SCANDINAVIA ]; then
    f_JBCV=stabfiltn_SCANDINAVIA_20060801_89.cv
    f_JBBAL=stabfiltn_SCANDINAVIA_20060801_89.bal
 elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
-   f_JBCV=stabfiltn_SCANDINAVIA_5.5_20060920_168.cv
-   f_JBBAL=stabfiltn_SCANDINAVIA_5.5_20060920_168.bal
+   if [ "$VLEV" = HIRLAM_60 ]; then
+      f_JBCV=stabfiltn_SCANDINAVIA_5.5_20060920_168.cv
+      f_JBBAL=stabfiltn_SCANDINAVIA_5.5_20060920_168.bal
+    elif [ "$VLEV" = 65 ]; then
+      f_JBCV=stabfiltn_ALR65_20060920_168.cv
+      f_JBBAL=stabfiltn_ALR65_20060920_168.bal
+    else
+      f_JBCV=undefined
+      f_JBBAL=undefined
+    fi
 elif [ "$DOMAIN" = NORWAY ]; then
    f_JBCV=stabfiltn_NORWAY_00000000_174.cv
    f_JBBAL=stabfiltn_NORWAY_00000000_174.bal

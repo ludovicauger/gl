@@ -65,7 +65,12 @@ perl -S InitRun.pl %Env_system%
 if [ ! -s $HM_WD/experiment_is_locked ] ; then
   echo "Remove this file to sync your experiment with $HM_REV" > $HM_WD/experiment_is_locked 
   if [ "$SVN" ] ; then
-     echo             >> $HM_WD/experiment_is_locked 
-     $SVN info $HM_REV >> $HM_WD/experiment_is_locked 
+     echo                       >> $HM_WD/experiment_is_locked 
+     echo Status of $HM_REV:    >> $HM_WD/experiment_is_locked 
+     echo                       >> $HM_WD/experiment_is_locked 
+     $SVN info $HM_REV          >> $HM_WD/experiment_is_locked 
+     echo Status of $HM_REV/src:>> $HM_WD/experiment_is_locked 
+     echo                       >> $HM_WD/experiment_is_locked 
+     $SVN info $HM_REV/src      >> $HM_WD/experiment_is_locked 
   fi
 fi

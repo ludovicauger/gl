@@ -17,8 +17,8 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
 
  ! Input
  INTEGER(KIND=jpim),       INTENT(IN   ) :: npar_mlev,nreadkey,nlevin
- TYPE(gribkey), INTENT(INOUT) :: readkey(nreadkey)
- TYPE(geometry),INTENT(INOUT) :: intpgeo
+ TYPE(gribkey),            INTENT(INOUT) :: readkey(nreadkey)
+ TYPE(geometry),           INTENT(INOUT) :: intpgeo
  REAL(KIND=jprb), TARGET,  INTENT(INOUT) :: allfld(intpgeo%nlon,intpgeo%nlat,nreadkey)
  REAL(KIND=jprb),          INTENT(IN   ) :: inafull(nlevin),inbfull(nlevin)
  REAL(KIND=jprb),          INTENT(INOUT) :: fiout(intpgeo%nlon,intpgeo%nlat)
@@ -36,7 +36,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
            uin(:,:,:),		&
            vin(:,:,:)
 
- REAL, ALLOCATABLE ::           &
+ REAL(KIND=jprb), ALLOCATABLE ::           &
           psout(:,:),		&
            tout(:,:,:),	        &
            uout(:,:,:),	        &
@@ -53,12 +53,12 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  ! ---------------------------------------------------------------------------
 
  ALLOCATE(                                              &
-         psout(intpgeo%nlon,intpgeo%nlat),		&
-          tout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev),	&
-          uout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev),	&
-          vout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev),	&
-          qout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev),	&
-        psprel(intpgeo%nlon,intpgeo%nlat),		&
+         psout(intpgeo%nlon,intpgeo%nlat),              &
+          tout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev), &
+          uout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev), &
+          vout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev), &
+          qout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev), &
+        psprel(intpgeo%nlon,intpgeo%nlat),              &
          fi500(intpgeo%nlon,intpgeo%nlat),STAT=ierr)
 
  IF ( ierr /= 0 ) THEN

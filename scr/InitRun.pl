@@ -115,6 +115,8 @@ while ( $ENV{ "HOST$n" } ) {
          $s .= "$RSH $host '" unless $n == 0;	# remote execution
          $s .= "cd $hm_lib[ $n ]\n";
 
+# extract src if we are going to build a rootpack
+      $s .= "$RSYNC -vau $RSYNC_EXCLUDE $HM_REV/src ./rep_src    ; " if ( $n == 0 && $BUILD_ROOTPACK eq 'yes' ) ;
 # on hosts different from HOST0, overwrite with files in HM_LIB on HOST0; these
 # already include the system-wide and user mods
       $s .= "$RSYNC -vau $RSYNC_EXCLUDE $HOST0:$hm_lib[ 0 ]/ .\n" ;

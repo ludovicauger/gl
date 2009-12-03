@@ -129,9 +129,9 @@ fi
 #
 #
 
+echo "fc_start is :"
+ls  -l $WRK/fc_start
 ln -sf $WRK/fc_start ICMSH${CNMEXP}INIT
-
-INT_BDDIR=$( dirname $INT_BDFILE )
 
 II=0
 FF=0

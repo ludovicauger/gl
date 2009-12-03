@@ -16,8 +16,22 @@ export HOMEPACK=$HM_DATA
 export HOMEBIN=$HM_DATA
 export SHELL=/bin/ksh
 
-cd $GMKROOT
 
+#
+# Make a crude check of ROOTPACK health
+#
+
+ROOTDIR=$ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION
+# Existance
+[[ -s $ROOTDIR ]] || { echo "Could not find $ROOTDIR" ; exit 1 ; }
+# Do we have any libraries
+[[ $( ls -1 $ROOTDIR/lib | wc -l ) -eq 0 ]] && { echo "No libraries found in $ROOTDIR/lib" ; exit 1 ; }
+
+#
+# Build gmkpack
+#
+
+cd $GMKROOT
 ./build_gmkpack || exit
 
 #
