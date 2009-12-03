@@ -919,7 +919,6 @@ c
 
                   ff_t(j,jlev)   = sqrt( u_reg_t(j,jlev)**2 +
      x                                   v_reg_t(j,jlev)**2     )
-
                   zdd       = atan2(u_reg_t(j,jlev),v_reg_t(j,jlev))
                   dd_t(j,jlev) = zdd*180./pi + 180.
 

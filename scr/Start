@@ -59,7 +59,6 @@ export BDLLMAX=0
 bdllmax=$(( $LLMAX + $BDINT - 1 ))
 BDLLMAX=$(( $bdllmax - $bdllmax % $BDINT ))
 
-
 #===== preparatory actions
 
 #  make remote directory
@@ -114,21 +113,6 @@ fi  # end if-test on CLEAN
   HM_CLA="`perl -ne 'unless ( m~\bDTG=~ ) { s/export .*$//; print }' $HM_WD/progress.log` $HM_CLA"
 }
 
-# make directories
-if [ "$COMPCENTRE" = ECMWF ]; then
-   emkdir -p ${ECFSLOC}:$HM_EXP > /dev/null 2>&1
-   if [ "$ECFSGROUP" != "default" ]; then
-      echgrp $ECFSGROUP ${ECFSLOC}:$HM_EXP
-   fi
-   echmod 750 ${ECFSLOC}:$HM_EXP
-   if [ "${ECFSLOC}" = ectmp ]; then
-     emkdir -p ec:$HM_EXP > /dev/null 2>&1
-	 if [ "$ECFSGROUP" != "default" ]; then
-		echgrp $ECFSGROUP ec:$HM_EXP
-	 fi
-     echmod 750 ec:$HM_EXP
-   fi
-fi
 # SMS runs in HM_DATA
 cd $HM_DATA
 
@@ -212,7 +196,8 @@ else
      exit
    fi
    ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare --play $PLAYFILE > mSMS.log 2>&1 &
-   echo mSMS.pl started in the background, loggings and error messages go to $HM_DATA:
+   SMS_PROCESS=$!
+   echo mSMS.pl started in the background as process $SMS_PROCESS, loggings and error messages go to $HM_DATA:
 fi
 # nohup perl -S mSMS.pl --prepare $PLAYFILE  > mSMS.log2 2>&1 &
 echo "   mSMS.log contains log of mini-SMS"

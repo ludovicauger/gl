@@ -93,6 +93,7 @@ export ODB_VERBOSE_OUT=0
 # ODB dir names
 #---------------------------------------------------
 export types_BASE="conv"
+export types_BASE_can="conv"
 d_IN_DB=${d_BATOR}/in_db
 d_IN_DB_CAN=${d_BATOR}/in_db_can
 d_IN_DB_VAR=${d_SCREENING}/in_db_var
@@ -136,11 +137,33 @@ export BUOY_OBS=1	# Buoy
 export AMV_OBS=0	# Satob geowind
 export TEMP_OBS=1	# TEMP, TEMPSHIP
 export PILOT_OBS=1	# Pilot, Europrofiler
-export AMSUA_OBS=1	# AMSU-A
-export AMSUB_OBS=1	# AMSU-B, MHS
+export AMSUA_OBS=0	# AMSU-A
+export AMSUB_OBS=0	# AMSU-B, MHS
 export IASI_OBS=0	# IASI
+export IASI_RT_COEF=genln2     # genln2|kcarta
 export PAOB_OBS=0	# PAOB not defined everywhere
 export SCATT_OBS=0	# Scatterometer data not defined everywhere
+
+#-- choice of ODB bases
+# 
+#-- for conventional observations only
+types_BASE="conv"
+if  [[ ( $IASI_OBS -eq 1 ) && ( $AMSUA_OBS -eq 1 || $AMSUB_OBS -eq 1 )  ]]; then
+  #-- For conventional, ATOVS, and IASI
+  types_BASE="conv amsu iasi"
+elif [[  $AMSUA_OBS -eq 1 || $AMSUB_OBS -eq 1  ]]; then
+  #-- For conventional, ATOVS, and IASI
+  types_BASE="conv amsu"
+elif [[ ( $IASI_OBS -eq 1 ) && ( $AMSUA_OBS -eq 0 && $AMSUB_OBS -eq 0 ) ]]; then
+  #-- For conventional and IASI
+  types_BASE="conv iasi"
+fi
+
+#---------------------------------------------------
+# BIAS CORRECTION SETTINGS
+#---------------------------------------------------
+export LVARBC="T"        # T|F
+export EMONTH=WINTER     # WINTER|SUMMER
 
 #---------------------------------------------------
 # Configure OULAN_BUFR

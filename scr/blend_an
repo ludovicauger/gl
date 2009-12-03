@@ -1,0 +1,65 @@
+#!/bin/sh
+
+. header.sh
+. functions.ksh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+#Blendingfields ..
+
+loop=${1-1}
+res=$( echo $ILRES | cut -d, -f$loop )
+
+cp $WRK/ELSCFHARM_${res}x+0003 ELSCFHARM_x
+cp $WRK/MXMINI999_${res}x+0000 MXMINI999_b
+cp $WRK/MXMINI999_${res}x+0000 MXMINI999_x
+
+cat > fort.4 <<EOF
+&NAMSCEN
+/
+&NAMDYNCORE
+/
+&namblendsur
+   CL_FNAME1='ELSCFHARM_x',
+   CL_FNAME2='MXMINI999_x', 
+   CL_FNAME3='MXMINI999_b', 
+   ZSIGNL=0.,
+   ZSIGNS=0.,
+   INIVER=60,
+   I_NVARB=17,
+   CL_CVARB(1)='PROFTEMPERATURE ',
+   CL_CVARB(2)='PROFRESERV.EAU  ',
+   CL_CVARB(3)='SURFTEMPERATURE ',
+   CL_CVARB(4)='SURFRESERV.EAU  ',
+   CL_CVARB(5)='SURFRESERV.INTER',
+   CL_CVARB(6)='SURFRESERV.NEIGE',
+   CL_CVARB(7)='SURFRESERV.GLACE',
+   CL_CVARB(8)='PROFRESERV.GLACE',
+   CL_CVARB(9)='SURFDENSIT.NEIGE',
+   CL_CVARB(10)='SURFRES.EVAPOTRA',
+   CL_CVARB(11)='SURFALBEDO NEIGE',
+   CL_CVARB(12)='SURFALBEDO.SOLNU',
+   CL_CVARB(13)='SURFALBEDO.VEG',
+   CL_CVARB(14)='SURFAEROS.SEA',
+   CL_CVARB(15)='SURFAEROS.LAND',
+   CL_CVARB(16)='SURFAEROS.SOOT',
+   CL_CVARB(17)='SURFAEROS.DESERT',
+/ 
+EOF
+
+export DR_HOOK_NOT_MPI=1
+
+$BINDIR/BLENDSUR
+
+mv MXMINI999_b ../MXMINI999_${res}b+0000 
+
+# Normal exit
+cd ..
+
+rm -fr $WDIR
+trap - 0
+exit

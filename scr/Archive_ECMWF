@@ -2,14 +2,34 @@
 
 . header.sh
 
+# make directories
+if [ "$COMPCENTRE" = ECMWF ]; then
+   emkdir -p ${ECFSLOC}:$HM_EXP > /dev/null 2>&1
+   if [ "$ECFSGROUP" != "default" ]; then
+      echgrp $ECFSGROUP ${ECFSLOC}:$HM_EXP
+   fi
+   echmod 750 ${ECFSLOC}:$HM_EXP
+   if [ "${ECFSLOC}" = ectmp ]; then
+     emkdir -p ec:$HM_EXP > /dev/null 2>&1
+	 if [ "$ECFSGROUP" != "default" ]; then
+		echgrp $ECFSGROUP ec:$HM_EXP
+	 fi
+     echmod 750 ec:$HM_EXP
+   fi
+fi
+
+# Create the mass storage directory if defined
+[[ $HM_EXP == "" ]] || Access_lpfs -mkdir $HM_EXP
+
 cd $ARCHIVE
 
-if [ $ANASURF = CANARI ] ; then
+if [ $ANASURF != none ] ; then
 
    # Archive surface analysis 
-
-   F=ICMSHANAL+0000
-   Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+   [ $ANAATMO = 4DVAR -a $DTG -eq $DTGBEG ] || {
+       F=ICMSHANAL+0000
+       Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+   }
 
 fi 
 
@@ -21,15 +41,20 @@ if [ $ANAATMO = 3DVAR ] ; then
       Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
    done
 
+   if [ $LVARBC = "T" ]; then
+      Access_lpfs -to VARBC.cycle ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/
+   fi
+
 fi 
 
-if [ $ANASURF = CANARI -o $ANAATMO = 3DVAR ] ; then
+if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR ] ; then
 
    # Archive observations and feedback data
-
-   for F in $( ls -1 | grep odb ) ; do
-      Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
-   done
+   [ $ANAATMO = 4DVAR -a $DTG -eq $DTGBEG ] || {
+       for F in $( ls -1 | grep odb ) ; do
+	   Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+       done
+   }
 
 fi
 

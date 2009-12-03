@@ -67,9 +67,9 @@ fi
 #
 cat << EOF > naminterp
  &NAMINTERP
-   atmkey%ppp  = $PARAMETERS
-   atmkey%nnn  = $FIELDTYPE
-   atmkey%name = $FIELDNAME
+   atmkey(1:)%ppp  = $PARAMETERS
+   atmkey(1:)%nnn  = $FIELDTYPE
+   atmkey(1:)%name = $FIELDNAME
 EOF
 
 if [ "$VLEV" != BOUNDARIES ] ; then

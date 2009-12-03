@@ -1,0 +1,273 @@
+#!/bin/sh
+
+#
+# EKF SURFEX 
+#
+
+. header.sh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+set -x
+
+#
+# Get namelists and configuration files
+#
+
+cp $HM_LIB/nam/OPTIONS.nam_VARASSIM OPTIONS_init.nam
+cp -f OPTIONS_init.nam OPTIONS.nam
+
+
+# 
+# Get the SURFEX first guess
+#
+
+cp $WRK/first_guess_sfx PREP_REF.lfi
+touch PREP.des
+touch T2M_DIAG.dat
+
+#
+# Extract current and first guess date
+#
+
+YY=$( mandtg -year  $DTG )
+MM=$( mandtg -month $DTG )
+DD=$( mandtg -day   $DTG )
+HH=$( mandtg -hour  $DTG )
+HH=$(printf "%.2d" "$HH")
+
+FGDTG=$( mandtg $DTG + -$FCINT )
+FGYY=$( mandtg -year  $FGDTG )
+FGMM=$( mandtg -month $FGDTG )
+FGDD=$( mandtg -day   $FGDTG )
+FGHH=$( mandtg -hour  $FGDTG )
+FGHH=$(printf "%.2d" "$FGHH")
+
+
+case $FGHH in
+   00) NT=0;;
+   06) NT=6;;
+   12) NT=12;;
+   18) NT=18;;
+    *) echo "Error in date $1 !!"; exit 1;;
+esac
+
+# Create the config file for OFFLINE run
+AHALF=$( perl -S Vertical_levels.pl $VLEV AHALF )
+BHALF=$( perl -S Vertical_levels.pl $VLEV BHALF )
+ NLEV=$( perl -S Vertical_levels.pl $VLEV NLEV )
+
+cat > naminterp << EOF
+&naminterp
+lfiyy=$FGYY,
+lfimm=$FGMM,
+lfidd=$FGDD,
+lfihh=$FGHH,
+ahalf=$AHALF
+bhalf=$BHALF
+outgeo%nlev=$NLEV,
+/
+EOF
+
+$BINDIR/domain_prop -n naminterp -l -EKF_OFFLINE $CLIMDIR/PGD.lfi > Params_config.txt
+
+# Change the path to the binary ( until we can build this in HARMONIE )
+BINDIR=/c1a/tmp/ms/se/snh/EXPORT_v4.8_VAR/src/exe
+
+#
+# Get atmospheric forcing data 
+#
+
+I=0
+while [ $I -le $FCINT ] ; do
+
+  LLLL=$(printf "%.4d" "$I")
+  FORCING=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLLL
+
+  if [ -s $FORCING ] ; then
+     ln -s $FORCING .
+  else
+     echo "Could not find $FORCING in EKF_SURFEX"
+     exit 1
+  fi
+
+  I=$( expr $I + 1 ) 
+
+done
+
+#
+# Get BGROUND from the previous cycle
+#
+
+if [ -s $HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/BGROUND_$YY$MM$DD$HH.DAT ] ; then
+   cp $HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/BGROUND_$YY$MM$DD$HH.DAT BGROUNDin
+elif [ $( mandtg $DTG - $DTGBEG ) -le $FCINT ] ; then
+   echo "Start EKF SURFEX without BGROUND file"
+else
+   echo "Could not find $HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/BGROUND_$YY$MM$DD$HH.DAT"
+   exit 1
+fi
+
+
+# 
+# Loop on control variables`
+# would be better to have initial OPTIONS file to hold a dummy var to be replaced, 
+# rather than starting with WG2
+#---------------------------------------------------------------------------
+vv=1 
+vm=1
+while [ $vv -le $vm ] ; do
+
+   #
+   # VARASSIM - define perturbed initial conditions
+   #
+
+   cp -f PREP_REF.lfi PREP.lfi
+   sed "s/LPRT        =  F/LPRT        =  T/" OPTIONS.nam > OPTIONS.nam_
+   mv -f OPTIONS.nam_ OPTIONS.nam
+
+   #
+   # Reset variable name to be read/perturbed/written
+   #
+
+   sed "s/IVAR         = 1/IVAR         = $vv/" OPTIONS.nam > OPTIONS.nam_
+   mv -f OPTIONS.nam_ OPTIONS.nam	
+   echo 'define perturbation' $vv
+   $BINDIR/VARASSIM || exit
+   rm -f fort.10   
+
+   sed "s/IVAR         = $vv/IVAR         = 1/" OPTIONS.nam > OPTIONS.nam_
+   mv -f OPTIONS.nam_ OPTIONS.nam
+   sed "s/LPRT        =  T/LPRT        =  F/" OPTIONS.nam > OPTIONS.nam_
+   mv -f OPTIONS.nam_ OPTIONS.nam
+
+   #
+   #  SURFEX run with perturbed initial conditions
+   #
+
+   I=0
+   while [ $I -lt $FCINT ] ; do
+
+      LLLL=$(printf "%.4d" "$I")
+
+	  echo 'SURFEX run with perturbation' $vv
+      ln -sf ICMSH${CNMEXP}+$LLLL SURFIN.fa
+	  $BINDIR/OFFLINE || exit
+	  rm -f *.tex LISTING.txt *TXT
+      mv SURFOUT.lfi PREP.lfi
+
+      I=$( expr $I + 1 ) 
+
+   done
+
+   #
+   # VARASSIM - storage of perturbed simulated observations
+   # 
+
+   sed "s/LSIM        =  F/LSIM        =  T/" OPTIONS.nam > OPTIONS.nam_
+   mv -f OPTIONS.nam_ OPTIONS.nam
+   echo 'store perturbed run' $vv
+   $BINDIR/VARASSIM || exit
+
+   sed "s/LSIM        =  T/LSIM        =  F/" OPTIONS.nam > OPTIONS.nam_
+   mv -f OPTIONS.nam_ OPTIONS.nam
+
+   # mv results to separate PERT file for each var
+   cp -f MDSIMU MDSIMU_PERT_${vv}_$YY$MM${DD}H06.DAT
+   mv -f MDSIMU $WRK/MDSIMU_PERT_${vv}_$YY$DD${DD}H06.DAT
+   mv -f OBSIMU $WRK/OBSIMU_PERT_${vv}_$YY$MM${DD}H06.DAT
+   rm -f fort.10
+
+   # Step control variable
+   (( vv = $vv + 1));
+
+done  # var loop
+
+#
+# SURFEX run with reference initial conditions
+#
+
+cp -f PREP_REF.lfi PREP.lfi
+echo 'SURFEX run with reference vars...'
+I=0
+while [ $I -lt $FCINT ] ; do
+
+   LLLL=$(printf "%.4d" "$I")
+
+   echo 'SURFEX run with reference vars...'
+   ln -sf ICMSH${CNMEXP}+$LLLL SURFIN.fa
+   $BINDIR/OFFLINE || exit
+   rm -f *.tex LISTING.txt *TXT
+   cp SURFOUT.lfi PREP.lfi
+
+   I=$( expr $I + 1 ) 
+
+done
+
+#
+# VARASSIM - storage of reference simulated observations
+#
+
+sed "s/LSIM        =  F/LSIM        =  T/" OPTIONS.nam > OPTIONS.nam_
+mv -f OPTIONS.nam_ OPTIONS.nam
+echo 'Store references vars'
+$BINDIR/VARASSIM || exit
+
+sed "s/LSIM        =  T/LSIM        =  F/" OPTIONS.nam > OPTIONS.nam_
+mv -f OPTIONS.nam_ OPTIONS.nam
+cp -f MDSIMU MDSIMU_REFR_$YY$MM${DD}H06.DAT
+mv -f MDSIMU $WRK/MDSIMU_REFR_$YY$MM${DD}H06.DAT
+mv -f OBSIMU $WRK/OBSIMU_REFR_$YY$MM${DD}H06.DAT
+
+#
+# VARASSIM - evolve B - could be reset to BO periodically (test to be defined)
+#
+
+sed "s/LBEV        =  F/LBEV        =  T/" OPTIONS.nam > OPTIONS.nam_
+mv -f OPTIONS.nam_ OPTIONS.nam
+$BINDIR/VARASSIM || exit
+
+sed "s/LBEV        =  T/LBEV        =  F/" OPTIONS.nam > OPTIONS.nam_
+mv -f OPTIONS.nam_ OPTIONS.nam
+cp -f BGROUNDout $WRK/BGROUND_$YY$MM$DD$HH.DAT
+mv -f BGROUNDout BGROUNDin
+mv LTM_delWG2_delWG2 $WRK/LTM_delWG2_delWG2_$YY$MM$DD$HH.DAT
+
+#
+# VARASSIM - soil analysis
+#
+
+cp -f OBSIMU OBSIMU_BGRD_$YY$MM${DD}${HH}.DAT
+echo 'Soil analysis ...'
+
+ln -sf $WRK/first_guess ICMSHANAL+0000
+
+$BINDIR/VARASSIM || exit
+
+# Store data in $WRK directory 
+mv ANAL_INCR   $WRK/ANAL_INCR_$FGYY$FGMM${FGDD}_r$NT.dat
+mv HO_WG2_v1  $WRK/HO_WG2_T2M_$FGYY$FGMM${FGDD}_r$NT.dat
+mv HO_WG2_v2 $WRK/HO_WG2_HU2M_$FGYY$FGMM${FGDD}_r$NT.dat
+mv HO_WG2_v3  $WRK/HO_WG2_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
+
+mv PREP.lfi $WRK/PREP$YY$MM${DD}_r$NT.lfi # store LFI file
+mv BGROUNDout $WRK/BGROUND_$YY$MM$DD$HH.DAT
+
+# Update the pointer to the first guess / fc start
+ln -sf $WRK/PREP$YY$MM${DD}_r$NT.lfi $WRK/first_guess_sfx
+ln -sf $WRK/PREP$YY$MM${DD}_r$NT.lfi $WRK/fc_start_sfx
+
+#------------------------------- 
+# tidy up and terminate 
+#------------------------------- 
+
+# Normal exit
+cd ..
+#rm -fr $WDIR
+trap - 0
+ 
+exit 0

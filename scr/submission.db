@@ -1,4 +1,4 @@
-# $Id: submission.db 5251 2007-08-08 12:53:28Z ksa $
+# $Id: submission.db 5251 2007-08-08 12:53:28Z ksa $   -*- perl -*-
 # define the  jobs and their submission sequences
 #------------------------------------------------
 # Gerard Cats, July 2004
@@ -44,9 +44,17 @@ EOI
 
 # the following jobs can be skipped
 
-# Task Execute with empty SCRIPT:
-if ( $SMSNAME =~ m~/Execute$~ && $SCRIPT =~ m~/^\s*$~ ) {
-   $complete = 1; exit;
+# No 4D-Var or CANARI_* the first cycle
+my $dtg = sprintf("%08d%02d",$YMD,$HH);
+if ( $dtg eq $ENV{DTGBEG} and 
+    ($ENV{ANAATMO} eq '4DVAR' or 
+     $ENV{ANASURF} eq 'CANARI_OI_MAIN' or
+     $ENV{ANASURF} eq 'CANARI_EKF_SURFEX')
+   ) {
+   $complete = 1 if ($SMSNAME =~ m~Analysis/AnUA~ && ! ($SMSNAME =~ m~Analysis/AnUA/Fetch_assim_data~));
+   $complete = 1 if ($SMSNAME =~ m~Analysis/AnSFC~);
+   $complete = 1 if ($SMSNAME =~ m~Postprocessing/Hour/obsmonitor~);
+   exit if $complete;
 }
 
 # replace a directory structure by a long title, separated by % - signs:
@@ -68,18 +76,18 @@ unless ( defined $jobout ) {
 }
 
 
-   ($submit_commands,$bckgrd) = &get_job($SMSNAME) ;
+($submit_commands,$bckgrd) = &get_job($SMSNAME) ;
 
 
 # several jobs have deviating properties:
 
-# InitRun and LogProgress must be run on the local host, in the background
-if ( $SMSNAME =~ m~InitRun|MakeVerif|LogProgress~ ) {
+# Some jobs must be run on the local host, in the background
+if ( $SMSNAME =~ m~InitRun|LogProgress~ ) {
    $bckgrd = 1;
 }
 
 if ( $bckgrd ) {
-   $SMSHOST     = $SMSNODE;
+   $SMSHOST = $SMSNODE;
    $submit = "$jobfile-q > $jobout 2>&1 &";
    $host = 0;
 }
@@ -108,18 +116,18 @@ $SETENV = ${"HM_LIB$host"} . "/config-sh/PseudoEnvironment";
 
 $headers	= &Headers ( $SMSNAME,$submit_commands );
 
-# Handle different forecast lengths
-# a sample algorithm (how to vary LL with time of day: long forecast at main hours only)
-# note that still LL may be overwritten by a command-line argument
-
-if ( $ENV{LLMAIN} ) {
-   # Run shorter forecasts at 06/18 if LLMAIN is set
-   $llshort = sprintf("%02d", $ENV{FCINT});
-   if ( $HH % 12 ) { $LL = $llshort; } else { $LL = $ENV{LLMAIN}; }
-} else {
-  $LL=$ENV{LL} ;
-} ;
-
+# Handle different forecast lengths 
+# a sample algorithm (how to vary LL with time of day: long forecast at main hours only) 
+# note that still LL may be overwritten by a command-line argument 
+ 
+if ( $ENV{LLMAIN} ) { 
+   # Run shorter forecasts at 06/18 if LLMAIN is set 
+   $llshort = sprintf("%02d", $ENV{FCINT}); 
+   if ( $HH % 12 ) { $LL = $llshort; } else { $LL = $ENV{LLMAIN}; } 
+} else { 
+  $LL=$ENV{LL} ; 
+} ; 
+ 
 $headers.= 'LL='.$LL;
 
 # create trailers

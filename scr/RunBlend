@@ -11,9 +11,16 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 #Blending of cloud water fields ..
 
-ln -s ../first_guess .
-cp  ../MXMIN1999+0000 ANAB1999+0000
-cp  ../MXMIN1999+0000 MXMIN1999+0000
+ln -s ../very_first_guess first_guess
+cp    ../MXMIN1999+0000   ANAB1999+0000
+cp    ../MXMIN1999+0000   MXMIN1999+0000
+
+# Copy NH fields 
+if [ $DYNAMICS = nh ] ; then
+   L_SPEC_NH=T
+else
+   L_SPEC_NH=F
+fi
 
 cat > fort.4 <<EOF
 &NAMBLEND
@@ -25,6 +32,7 @@ cat > fort.4 <<EOF
    LOPEZ=.TRUE.,
    L_Q=.FALSE.,
    L_Q_SPEC=.FALSE.,
+   L_SPEC_NH=$L_SPEC_NH,
 /
 &NAMDYNCORE
 / 

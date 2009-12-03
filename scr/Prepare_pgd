@@ -45,13 +45,31 @@ cat << EOF > PRE_PGD1.nam
 &NAM_CONF_PROJ XLAT0=$LAT0, XLON0=$LON0, XRPK=$SINLAT0, XBETA=0.0 /
 &NAM_CONF_PROJ_GRID XLATCEN=$LATC,  XLONCEN=$LONC,
               NIMAX=$NDLUXG, NJMAX=$NDGUXG, XDX=$GSIZE, XDY=$GSIZE /
-&NAM_PGD_SCHEMES CNATURE='ISBA ', CSEA='SEAFLX', CWATER='WATFLX', CTOWN='TEB ' /
 &NAM_COVER    YCOVER='ecoclimats_v2', YFILETYPE='DIRECT' /
 &NAM_ZS       YZS='gtopo30',    YFILETYPE='DIRECT' /
+&NAM_SEABATHY XUNIF_SEABATHY=0., /
+&NAM_PGD_SCHEMES CNATURE='ISBA ', CSEA='SEAFLX', CWATER='WATFLX', CTOWN='TEB ' /
+EOF
+
+if [ $PHYSICS = arome ] ; then
+
+cat << EOF >> PRE_PGD1.nam
 &NAM_ISBA     YCLAY='clay_fao', YCLAYFILETYPE='DIRECT' ,
               YSAND='sand_fao', YSANDFILETYPE='DIRECT' / 
-&NAM_SEABATHY XUNIF_SEABATHY=0., /
 EOF
+
+else
+
+# These settings should match what is expected in OI_MAIN and VARASSIM
+
+cat << EOF >> PRE_PGD1.nam
+&NAM_ISBA     YCLAY='clay_fao', YCLAYFILETYPE='DIRECT',
+              YSAND='sand_fao', YSANDFILETYPE='DIRECT',
+/
+EOF
+
+
+fi
 
 $MPPEXEC $BINDIR/PGD
 
@@ -63,6 +81,8 @@ fi
 
 echo "Moving the PGD-file to "${CLIMDIR}
 mv ${DOMAIN}.lfi ${CLIMDIR}/PGD.lfi
+
+# Normal exit
 
 cd ..
 rm -fr $WDIR

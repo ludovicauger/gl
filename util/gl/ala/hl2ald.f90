@@ -32,7 +32,7 @@ SUBROUTINE hl2ald(infile,outfile)
 
  ! Local
 
- INTEGER(KIND=jpim) :: ii,j,jj,iret,                  &
+ INTEGER(KIND=jpim) :: ii,j,jj,iret,       &
             lunit,faunit,                  &
             nreadkey,nsurfkey,             &
             knrec,ntyp,                    &
@@ -43,7 +43,7 @@ SUBROUTINE hl2ald(infile,outfile)
             ps_pos
 
 
- REAL(KIND=jprb),    ALLOCATABLE :: uout(:,:),vout(:,:),                    &
+ REAL(KIND=jprb),    ALLOCATABLE :: uout(:,:),vout(:,:),         &
                           allfld(:,:,:),                         &
                          fracfld(:,:,:),                         &
                          surffld(:,:,:),                         &

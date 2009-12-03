@@ -119,8 +119,8 @@ MODULE fa_and_grib
      IF ( trans_printlev > 0 ) THEN
         WRITE(6,*)'Could not identify ',full_name
         WRITE(6,*)'Please add in inc/trans_tab.h'
-        t = trans(TRIM(full_name),TRIM(full_name(1:8)),TRIM(full_name(9:)),0,0,00,00,000,'Unknown')
      ENDIF
+     t = trans(TRIM(full_name),TRIM(full_name(1:8)),TRIM(full_name(9:)),0,0,00,00,000,'Unknown')
   ENDIF
 
   RETURN

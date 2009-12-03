@@ -146,15 +146,23 @@ EOF
 
          if [ $MG -eq 0 ] ; then
             if [ $ANASURF != "none" ] ; then
-               if [ $FROMLISTENER = "yes" -o $OPERATIONAL_POSTP = "no" ] ; then
+              if [ $FROMLISTENER = "yes" -o $OPERATIONAL_POSTP = "no" ] ; then
+                if [ $ANAATMO == "4DVAR" -a $DTG != $DTGBEG ] ; then
                  $BINDIR/gl -p $FROMDIR/ICMSHANAL+0000 -o $ARCHIVE/sa${DTG}+000grib -s -n namelist_makegrib${MG} || exit
-               fi
+                elif [ $ANAATMO != "4DVAR" ] ; then
+                 $BINDIR/gl -p $FROMDIR/ICMSHANAL+0000 -o $ARCHIVE/sa${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+                fi
+              fi
             fi 
             if [ $ANAATMO != "none" ] ; then
-               if [ $FROMLISTENER = "yes" -o $OPERATIONAL_POSTP = "no" ] ; then
+              if [ $FROMLISTENER = "yes" -o $OPERATIONAL_POSTP = "no" ] ; then
+                if [ $ANAATMO == "4DVAR" -a $DTG != $DTGBEG ] ; then
+                 $BINDIR/gl -p $FROMDIR/ICMSHTRAJ+0000 -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+                elif [ $ANAATMO != "4DVAR" ] ; then
                  $BINDIR/gl -p $FROMDIR/MXMIN1999+0000 -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
                  $BINDIR/gl -p $FROMDIR/ANAB1999+0000  -o $ARCHIVE/ba${DTG}+000grib -s -n namelist_makegrib${MG} || exit
-               fi
+                fi
+              fi
             fi 
          fi
 

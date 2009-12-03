@@ -12,11 +12,12 @@ set -x
 #
 # Run the e927 configuration with fullpos
 #
- while getopts h:i:o:f:e:a:b:o:m:z:g:q: opt; do
+ while getopts h:i:o:v: opt; do
                 case $opt in
                         h)      MLL=$OPTARG  ;;
                         i)      INFILE=$OPTARG  ;;
                         o)      OUTFILE=$OPTARG  ;;
+                        v)      VLEV=$OPTARG  ;;
                 esac
  done
 
@@ -25,10 +26,13 @@ CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 
 # Input geometry
-ln -sf  $BDCLIM/m$CM Const.Clim
 
+echo $BDCLIM
+ln -sf  ${BDCLIM}/m$CM Const.Clim
+
+echo $CLIMDIR
 # Output geometry
-ln -sf  $CLIMDIR/m$CM const.clim.000
+ln -sf  ${CLIMDIR}/m$CM const.clim.000
 
 # Link the host forecast
 ln -sf $INFILE ICMSH${CNMEXP}INIT
@@ -89,12 +93,14 @@ cat << EOF > namdim
    FPLON0=$LON0, 
 EOF
 if [ $VLEV != BOUNDARIES ] ; then
-   echo FPVALH=$( perl -S Vertical_levels.pl $VLEV AHALF ) >> namdim
-   echo  FPVBH=$( perl -S Vertical_levels.pl $VLEV BHALF ) >> namdim
+    echo FPVALH=$( perl -S Vertical_levels.pl $VLEV AHALF ) >> namdim
+    echo  FPVBH=$( perl -S Vertical_levels.pl $VLEV BHALF ) >> namdim
 fi
 echo ' /' >> namdim
 
 cat namdim namprov > fort.4
+
+Cat_logs fort.4
 
 $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -ft0 -t1. || exit
 

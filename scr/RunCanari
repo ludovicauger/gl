@@ -22,9 +22,9 @@ d_CANARI=$WRK/$WDIR
 #
 #   #--Input/output (CCMA) ODB directory structure, containing only 
 #      the active observations:
-#     ${d_DB}/CCMA
-#            /CCMA.${base1}
-#            ....
+#     ${d_DBCAN}/CCMA
+#               /CCMA.${base1}
+#               ....
 #
 #   #--Constants and statistics   
 #     (1)rszcoef_fmt,  etc.
@@ -39,25 +39,33 @@ d_CANARI=$WRK/$WDIR
 
     set -x
 
-        . include.ass
+    . include.ass
 
-        #--- Get Local vars
-	export d_DB=$WRK/odb_can
+    #--- Get Local vars
+    export d_DB=$WRK/odb_can_ori
+    export d_DBMERGE=$WRK/odb_can_merge
+    export d_DBCAN=$WRK/odb_can
+  
+    InitDir ${d_DB} ${d_DBMERGE}
 
-        #--- Merge the ODB sub-bases i.e. create an
-        #    ECMA virtual base if no 3dvar
-       	RunMerge -s CANARI
+    #--- Merge the ODB sub-bases i.e. create an
+    #    ECMA virtual base if no 3dvar
+    RunMerge -d ${d_DBMERGE} -t "$types_BASE_can"
 
-        #-- Copy ECMA from BATODB
-        #cp -R $d_IN_DB_CAN $d_DB || \
-	#{ echo "Problem in copying ODB for CANARI!" ; exit 1 ; }
+    InitDir ${d_DBMERGE} ${d_DBCAN}
 
-	#-- enter the working dir
-	cd ${d_CANARI}
+    #-- enter the working dir
+    cd ${d_CANARI}
 
     #--- fetching the guess
-    ln -sf  $WRK/first_guess ICMSHANALINIT
-    ln -sf ICMSHANALINIT ELSCFANALALBC000
+
+    if [ $ANAATMO = 4DVAR ]; then
+       ln -sf $WRK/ICMSHTRAJ+0000 ICMSHANALINIT
+       ln -sf $WRK/ICMSHTRAJ+0000 ELSCFANALALBC000
+    else
+       ln -sf  $WRK/first_guess ICMSHANALINIT
+       ln -sf ICMSHANALINIT ELSCFANALALBC000
+    fi
 
     if [ ! -f ./ICMSHANALINIT ] ; then
        echo "Sorry, no first-guess!!!"
@@ -83,63 +91,72 @@ d_CANARI=$WRK/$WDIR
     cp -f ${HM_LIB}/const/sat_const/rtcoef_* .
 
 	#--- check odb
-	CheckDir ${d_DB}
+	CheckDir ${d_DBCAN}
 
-        #--- fetch climate files
-        mm=`mandtg -month $DTG`
-        dd=`mandtg -day $DTG`
-        if [ $dd -le 15 ]; then 
-           set +e
-           M2=`expr $mm - 1` 
-           [ $M2 -eq 0 ]  && M2=12
-           set -e
-        elif [ $dd -gt 15 ]; then
-           M2=`expr $mm + 1`
-           [ $M2 -eq 13 ] && M2=1
-        fi
-        [ $M2 -lt 10 ] && M2=0${M2}
+    #--- fetch climate files
+    mm=`mandtg -month $DTG`
+    dd=`mandtg -day $DTG`
+    if [ $dd -le 15 ]; then 
+       set +e
+       M2=`expr $mm - 1` 
+       [ $M2 -eq 0 ]  && M2=12
+       set -e
+    elif [ $dd -gt 15 ]; then
+       M2=`expr $mm + 1`
+       [ $M2 -eq 13 ] && M2=1
+    fi
+    [ $M2 -lt 10 ] && M2=0${M2}
 
-        cp -f ${CLIMDIR}/m${mm} ICMSHANALCLIM || \
-                { echo "No 1st climate file to run CANARI!" ; exit 1 ; }
-        cp -f ${CLIMDIR}/m${M2} ICMSHANALCLI2 || \
-                { echo "No 2nd climate file to run CANARI!" ; exit 1 ; }
-
-        # eventually link the first guess to the ICMSHANALLISSE ( an 
-        # aladin FA file) containing the analysis increment for 
-        # water content from previous cycle. Such a relaxation to previoous
-        # analysis is is currently not used.
-
-        # ln -sf $WRK/first_guess ./ICMSHANALLISSE
+    cp -f ${CLIMDIR}/m${mm} ICMSHANALCLIM || \
+            { echo "No 1st climate file to run CANARI!" ; exit 1 ; }
+    cp -f ${CLIMDIR}/m${M2} ICMSHANALCLI2 || \
+            { echo "No 2nd climate file to run CANARI!" ; exit 1 ; }
 
 	#--- ODB settings for CANARI
 	export ODB_CMA=ECMA
-        export ODB_ANALYSIS_DATE=${YMD}
-        export ODB_ANALYSIS_TIME=${HH}0000
-        export ODB_IO_METHOD=1
-        export ODB_STATIC_LINKING=1
-        export ODB_MERGEODB_DIRECT=1
-        export BASETIME=$DTG
-        export ODB_ECMA_CREATE_POOLMASK=1
-        export ODB_ECMA_POOLMASK_FILE=ECMA.poolmask
-	export ODB_SRCPATH_ECMA=${d_DB}/ECMA
-	export ODB_DATAPATH_ECMA=${d_DB}/ECMA
-	export IOASSIGN=${d_DB}/ECMA/IOASSIGN
+    export ODB_ANALYSIS_DATE=${YMD}
+    export ODB_ANALYSIS_TIME=${HH}0000
+    export ODB_IO_METHOD=1
+    export ODB_STATIC_LINKING=1
+    export ODB_MERGEODB_DIRECT=1
+    export BASETIME=$DTG
+    export ODB_ECMA_CREATE_POOLMASK=1
+    export ODB_ECMA_POOLMASK_FILE=ECMA.poolmask
+	export ODB_SRCPATH_ECMA=${d_DBCAN}/ECMA
+	export ODB_DATAPATH_ECMA=${d_DBCAN}/ECMA
+	export IOASSIGN=${d_DBCAN}/ECMA/IOASSIGN
 
-        #--- ODB Debug
-        if [ $ODB_VERBOSE_OUT -eq 1 ];then
-                export ODB_TRACE_PROC=-1
-                export ODB_TRACE_FILE=${d_DB}/trace.%d
-                export ODB_TRACE_FLUSH_FREQ=1
-                export DR_HOOK=1
-        fi
+    #--- ODB Debug
+    if [ $ODB_VERBOSE_OUT -eq 1 ];then
+        export ODB_TRACE_PROC=-1
+        export ODB_TRACE_FILE=${d_DBCAN}/trace.%d
+        export ODB_TRACE_FLUSH_FREQ=1
+        export DR_HOOK=1
+    fi
+
+    # Set SURFEX options 
+    if [ $SURFACE = "surfex" ] ; then
+      LAECDS=.FALSE.
+      LAEICS=.FALSE.
+      LCACHMT=.FALSE.
+    else
+      LAECDS=.FALSE.
+      LAEICS=.TRUE.
+      LCACHMT=.TRUE.
+    fi
 
 	#--- namelist
 	sed -e "s/NBPROC/${NPROC}/g" \
         -e "s/NPROCX/${NPROCX}/g" \
         -e "s/NPROCY/${NPROCY}/g" \
+        -e "s/LAECDS=LAECDS/LAECDS=$LAECDS/g" \
+        -e "s/LAEICS=LAEICS/LAEICS=$LAEICS/g" \
+        -e "s/LCACHMT=LCACHMT/LCACHMT=$LCACHMT/g" \
         -e "s/ECMWF_SST/${LECSST}/g" \
 	    ${HM_LIB}/nam/namelist_canari > fort.4 || \
         { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }
+
+    Cat_logs fort.4
 
     $MPPEXEC $BINDIR/$MODEL -c701 -maladin -vmeteo -eANAL -t1. \
                             -ft0 -asli -procs ${NPROC} || exit
@@ -153,10 +170,21 @@ d_CANARI=$WRK/$WDIR
 
     mv ICMSHANAL+0000 ../
 
-    # Relink first guess
-    ln -sf $WRK/ICMSHANAL+0000 $WRK/first_guess
-    # Relink fc start
-    ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
+
+    if [ $ANAATMO = 4DVAR ]; then
+
+       # Relink fc start
+       ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
+
+    else
+
+       # Relink first guess
+       ln -sf $WRK/ICMSHANAL+0000 $WRK/first_guess
+
+       # Relink fc start
+       ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
+
+    fi
 
 
 # Normal exit

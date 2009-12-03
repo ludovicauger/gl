@@ -1,0 +1,107 @@
+#!/bin/sh
+
+. header.sh
+. functions.ksh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+# Trajectory run IFS conf c002
+
+# Infiles: 
+# 
+#    #-hr fg, lr an in, lr fg in
+#      ICMSHTRAJINIT ICMSHTRAJANIN ICMSHTRAJFGIN
+#    #-LateralBoundary conditions
+#      ELSCFTRAJALBC000 ELSCFTRAJALBC001 ELSCFTRAJALBC002
+#
+# Outfile
+#
+#   # Analysis at the center of ass time window
+#     ICMSHTRAJ+0000 
+##########################################################
+# ODB settings
+#---------------------------------------------------
+# Shuffle will operate from ANALYSISTIME - $SHUFFLE_LMARGIN
+# and ANALYSISTIME + $SHUFFLE_RMARGIN (in minutes)
+export ODB_SRCPATH_CCMA=$WRK/odb_ccma/CCMA
+export ODB_DATAPATH_CCMA=$WRK/odb_ccma/CCMA
+export ODB_SRCPATH_ECMA=$WRK/odb/ECMA
+export ODB_DATAPATH_ECMA=$WRK/odb/ECMA
+export TO_ODB_ECMWF=0
+export ODB_CMA=CCMA
+export TO_ODB_SWAPOUT=0
+export ODB_DEBUG=0
+export ODB_CTX_DEBUG=0
+export ODB_REPRODUCIBLE_SEQNO=2
+export ODB_STATIC_LINKING=1
+export ODB_ANALYSIS_DATE=${YMD}
+export ODB_ANALYSIS_TIME=${HH}0000
+export ODB_IO_METHOD=1
+export ODB_ECMA_CREATE_POOLMASK=1
+export ODB_CCMA_CREATE_POOLMASK=1
+export ODB_CCMA_CREATE_DIRECT=1
+
+export IOASSIGN=$WRK/odb_ccma/CCMA/IOASSIGN
+
+##########################################################
+
+# Fetching hr fg, lr fg, lr an, and LBC
+
+cp $WRK/first_guess ICMSHTRAJINIT
+cp $WRK/MXMINI999_b+0000 ICMSHTRAJANIN 
+cp $WRK/ELSCFHARM_2x_hr+0003 ICMSHTRAJFGIN
+cp $WRK/first_guess ELSCFTRAJALBC000
+
+BDF=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+cp ${BDF} ELSCFTRAJALBC001
+
+# Step BDINT hours
+LLL=$( perl -e "printf('%3.3i', $FCINT/2)" )
+BDF=$( grep "${LLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+cp ${BDF} ELSCFTRAJALBC002
+
+
+#--- fetching consts
+cp ${HM_LIB}/const/bias_corr/rszcoef_fmt .
+cp ${HM_LIB}/const/sat_const/rt_coef_atovs_newpred_ieee.dat .
+cp ${HM_LIB}/const/sat_const/rmtberr_airs.dat .
+
+cp ${HM_LIB}/const/sat_const/var.sat.noaa_chanspec.11 chanspec_noaa.dat
+cp ${HM_LIB}/const/sat_const/var.sat.noaa_rmtberr.11 rmtberr_noaa.dat
+cp ${HM_LIB}/const/bias_corr/cstlim_noaa.dat .
+
+#--- RTTOV coeffs
+cp ${HM_LIB}/const/sat_const/rtcoef_* .
+
+#--- RADIOSONDE BIAS CORRECTION
+for tabfile in table1 table2 table3; do
+   cp ${HM_LIB}/const/bias_corr/$tabfile .
+done
+
+        #--- prepare namelist
+
+        sed -e "s/NBPROC/${NPROC}/g"   \
+            ${HM_LIB}/nam/namelist_traj4d > fort.4 || \
+            { echo "Sorry, no namelist!" ; exit 1 ; }
+
+        $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -eTRAJ -c002 -asli -t450 -fh6
+
+        Cat_logs NODE.001_01
+
+cp ICMSHTRAJ+0000 ../ICMSHTRAJ+0000
+
+    ln -sf $WRK/ICMSHTRAJ+0000 $WRK/fc_start
+
+
+# Normal exit
+
+cd $WRK
+
+rm -fr $WDIR
+trap - 0
+exit
+

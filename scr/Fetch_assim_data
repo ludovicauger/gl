@@ -1,14 +1,69 @@
 #!/bin/sh
 
 . header.sh
+. functions.ksh
 . include.ass
 
 # Prepare assimilation constants and similar data
 
 # Fetch Jb-statistics
 for F in $f_JBCV $f_JBBAL ; do
-   [[ -s  ${HM_LIB}/const/jb_data/$F.gz ]] || \
+   [[ -s ${HM_LIB}/const/jb_data/$F.gz ]] || \
    Access_lpfs -from $JBDIR/$F.gz ${HM_LIB}/const/jb_data/. 
 done
+
+# Fetch IASI RT coeff
+if [ $IASI_OBS -eq 1 ] ; then 
+   F=rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat
+   if [[ ! -f ${HM_LIB}/const/sat_const/$F ]]; then
+      Access_lpfs -from $JBDIR/../sat_const/$F.bz2 ${HM_LIB}/const/sat_const/. 
+      bunzip2 ${HM_LIB}/const/sat_const/$F.bz2
+   fi 
+fi 
+
+# Fetch VARBC coefficients
+
+if [ $LVARBC = "T" ]; then
+
+   PREV_DATE=`mandtg $DTG + -24`
+
+   if [ $DTG -eq $DTGBEG ]; then
+
+      for hh in 00 06 12 18 ; do
+
+         CHECK_DATE=`mandtg $PREV_DATE + $hh`
+
+         YY=`mandtg -year $CHECK_DATE`
+         MM=`mandtg -month $CHECK_DATE`
+         DD=`mandtg -day $CHECK_DATE`
+         HH=`mandtg -hour $CHECK_DATE`
+
+         DLOCVARBC=$HM_DATA/archive/$YY/$MM/$DD/$HH
+
+         if [ ! -s ${DLOCVARBC}/VARBC.cycle ] ; then
+            [[ -s ${DLOCVARBC} ]] || mkdir -p ${DLOCVARBC}
+            if [ ! -s  ${HM_LIB}/const/bias_corr/VARBC.cycle.$EMONTH.$HH ] ; then
+               Access_lpfs -from $JBDIR/../bias_corr/VARBC.cycle.$EMONTH.$HH ${HM_LIB}/const/bias_corr/. || \
+               { echo "Could not find cold start VARBC data VARBC.cycle.$EMONTH.$HH" ; exit 1 ; }
+            fi 
+            cp $HM_LIB/const/bias_corr/VARBC.cycle.$EMONTH.$HH ${DLOCVARBC}/VARBC.cycle
+         fi
+
+      done
+   fi
+
+   YY=`mandtg -year $PREV_DATE`
+   MM=`mandtg -month $PREV_DATE`
+   DD=`mandtg -day $PREV_DATE`
+   HH=`mandtg -hour $PREV_DATE`
+
+   DLOCVARBC=$HM_DATA/archive/$YY/$MM/$DD/$HH
+   [[ -s $DLOCVARBC/VARBC.cycle ]] || \
+   { echo "You don t have VARBC table from the earlier run \
+     please check the content of your WORKDIR " ; exit 1 ; }
+
+   cp $DLOCVARBC/VARBC.cycle  $WRK/VARBC.cycle
+
+fi
 
 trap 0

@@ -1,0 +1,144 @@
+&NAM_IO_OFFLINE        CSURF_FILETYPE      ='LFI   ',
+                       CTIMESERIES_FILETYPE='LFI ',
+                       CFORCING_FILETYPE   ='FA    ',
+                       LRESTART=T                   ,
+                       LSET_FORC_ZS=T               ,
+                       XTSTEP_SURF = 3600.           ,
+                       XTSTEP_OUTPUT = 3600.
+/
+&NAM_FRAC              LECOCLIMAP = T,
+/
+&NAM_PGD_GRID          CGRID = 'CONF PROJ ' 
+/
+&NAM_PGD_SCHEMES       CNATURE = 'ISBA  '    , 
+                       CSEA    = 'SEAFLX'    , 
+                       CTOWN   = 'TEB   '    , 
+                       CWATER  = 'WATFLX' 
+/
+&NAM_COVER             YCOVER  = 'ecoclimats_v2',
+                       YFILETYPE = 'DIRECT'
+/
+&NAM_ZS                YZS           = 'gtopo30'       ,
+                       YFILETYPE     = 'DIRECT'
+/
+&NAM_SEABATHY          XUNIF_SEABATHY = 0.,
+/
+&NAM_ISBA              YCLAY         = 'clay_fao', YCLAYFILETYPE   = 'DIRECT',
+                       YSAND         = 'sand_fao', YSANDFILETYPE   = 'DIRECT',
+                       XUNIF_RUNOFFB = 0.5           ,
+                       CISBA         = '2-L'         ,
+                       CPHOTO        = 'NON'         ,
+                       NPATCH        = 1             ,
+                       NGROUND_LAYER = 2
+/
+&NAM_PGDFILE    CPGDFILE='PGDFILE_ECOCLIMAP' 
+/
+&NAM_PREPFILE          CPREPFILE = 'PREP' 
+/
+&NAM_PREP_SURF_ATM CFILE        = 'aladin.AN.20060701.00',
+                   CFILETYPE    = 'GRIB' 
+/
+&NAM_PREP_SEAFLUX  CFILE_SEAFLX = 'aladin.AN.20060701.00',
+                   CTYPE        = 'GRIB' 
+/
+&NAM_PREP_WATFLUX  CFILE_WATFLX = 'aladin.AN.20060701.00',
+                   CTYPE        = 'GRIB' 
+/
+&NAM_PREP_TEB      XTI_ROAD= 295.,
+                   XTI_BLD = 295.
+                   XTS_ROAD= 295.
+                   XTS_ROOF= 295.,
+                   XTS_WALL= 295.,
+                   XWS_ROAD= 0.,
+                   XWS_ROOF= 0.,
+                   NYEAR     = 2006,
+                   NMONTH    = 07,
+                   NDAY      = 01,
+                   XTIME     = 0.
+/
+&NAM_PREP_ISBA    CFILE_HUG   = 'aladin.AN.20060701.00',
+                  CTYPE_HUG   = 'GRIB' 
+                  CFILE_TG    = 'aladin.AN.20060701.00',
+                  CTYPE_TG    = 'GRIB' 
+                  CFILE_ISBA  = 'aladin.AN.20060701.00',
+                  CTYPE       = 'GRIB' 
+/
+&NAM_PREP_ISBA_SNOW CSNOW = 'EBA' 
+/
+&NAM_DIAG_SURFn        LSURF_BUDGET = T      , 
+                       N2M          = 2      ,
+                       LCOEF        = T      ,
+                       LSURF_VARS   = T
+/
+&NAM_DIAG_SURF_ATMn    LFRAC        = T 
+/
+&NAM_DIAG_ISBAn        LPGD              = T , 
+                       LSURF_EVAP_BUDGET = T , 
+                       LSURF_MISC_BUDGET = F , 
+                       LSURF_BUDGETC     = F 
+/
+&NAM_DIAG_TEBn         LSURF_MISC_BUDGET = T 
+/
+&NAM_SGH_ISBAn         CRUNOFF    = "WSAT"
+/
+&NAM_ISBAn             CROUGH     = "Z01D"     ,
+                       CSCOND     = "NP89"     ,
+                       CALBEDO    = "DRY"      ,
+                       CC1DRY     = 'DEF '     ,
+                       CSOILFRZ   = 'DEF'      ,
+                       CDIFSFCOND = 'DEF '     ,
+                       CSNOWRES   = 'DEF'      ,
+                       CCPSURF    = 'DRY'      
+/
+&NAM_SURF_ATM
+                       LALDTHRES      = .FALSE. ,
+                       LALDZ0H        = .FALSE. ,
+                       LDRAG_COEF_ARP = .FALSE. ,
+/
+&NAM_CH_ISBAn          CCH_DRY_DEP = "WES89 " 
+/
+&NAM_SEAFLUXn          CSEA_ALB    = "TA96" 
+/
+&NAM_CH_SEAFLUXn       CCH_DRY_DEP = "WES89 " 
+/
+&NAM_CH_WATFLUXn       CCH_DRY_DEP = "WES89 " 
+/
+&NAM_CH_TEBn           CCH_DRY_DEP = "WES89 " 
+/
+&NAM_IO_VARASSIM       LPRT        =  F,
+                       LSIM        =  F,
+                       LBEV        =  T,
+                       LBFIXED     =  F
+/
+&NAM_OBS               NOBSTYPE   = 3	, 
+                       YERROBS(1) = 1.0	,
+                       YERROBS(2) = 0.1 ,
+                       YERROBS(3) = 0.4, 
+                       INCO(1)    = 1,
+                       INCO(2)    = 1,
+                       INCO(3)    = 1
+/
+&NAM_VAR               IVAR         = 1,
+                       NVAR         = 1,
+                       XVAR_M(1)    = 'WG2',
+                       XVAR_M(2)    = 'WG1',
+                       XVAR_M(3)    = 'TG2',
+                       XVAR_M(4)    = 'TG1',
+                       PREFIX_M(1)  = 'X_Y_WG2 (m3/m3)', 
+                       PREFIX_M(2)  = 'X_Y_WG1 (m3/m3)', 
+                       PREFIX_M(3)  = 'X_Y_TG2 (m3/m3)', 
+                       PREFIX_M(4)  = 'X_Y_TG1 (m3/m3)', 
+                       XSIGMA_M(1)  = 0.15,
+                       XSIGMA_M(2)  = 0.1,
+                       XSIGMA_M(3)  = 2.0,
+                       XSIGMA_M(4)  = 2.0,
+                       TPRT_M(1)    = 0.0001,
+                       TPRT_M(2)    = 0.0001,
+                       TPRT_M(3)    = 0.00001,
+                       TPRT_M(4)    = 0.00001,
+                       INCV(1)      = 1,
+                       INCV(2)      = 0,
+                       INCV(3)      = 0,
+                       INCV(4)      = 0,
+                       SCALE_Q      = 0.125,
+/

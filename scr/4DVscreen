@@ -1,0 +1,184 @@
+#!/bin/sh
+
+. header.sh
+. functions.ksh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+d_SCREENING=$WRK/$WDIR
+
+#-----------------------------------------------------------------------
+# Run 4D screening (configuration 002 of ARPEGE/IFS model):
+# quality control of observation.
+#---------------------------------------------------------------------
+# Inputs:
+#
+#   #--first guess :
+#     ICMSHSCREINIT 
+#
+#   #-Lateral boundary conditions
+#     ELSCFSCREALBC000 ELSCFSCREALBC001 ELSCFSCREALBC002
+#
+#   #--Input/output ODB directory structure
+#     ${d_DB}/ECMA
+#            /ECMA.${base1}
+#            ....
+#
+#   #--Constants and statistics
+#     (1)correl.dat (2)sigmab.dat (3)rszcoef_fmt (4)errgrib
+#     (5)rt_coef_atovs_newpred_ieee.dat
+#     (6)bcor_noaa.dat (7)chanspec_noaa.dat
+#     (8)rmtberr_noaa.dat (9)cstlim_noaa.dat
+#
+# Output:
+#    The quality control information will be put into the
+#    input ODB.
+#-----------------------------------------------------------
+#   Globals: d_GUESS,d_ASSIM,n_date,hh,
+#            d_BCORR, NBPROC
+#-----------------------------------------------------------
+
+set -x
+
+export TO_ODB_ECMWF=0
+export ODB_CMA=ECMA
+export TO_ODB_SWAPOUT=0
+export ODB_DEBUG=0
+export ODB_CTX_DEBUG=0
+export ODB_REPRODUCIBLE_SEQNO=0
+export ODB_STATIC_LINKING=1
+export ODB_CCMA_TSLOTS=7
+
+
+#. Start
+ . include.ass
+
+#--merge the ODB sub-bases i.e. create an
+#  ECMA virtual base
+export d_DB=$WRK/odb
+$HM_LIB/scr/RunMerge_4d -s SCREENING
+
+#--- Declare Local vars
+typeset d_DB
+d_DBVAR=$WRK/odbvar
+d_DB_OUT=$WRK/odb_ccma
+
+#-- Copy the ODB for Screening
+InitDir $d_DB $d_DBVAR || exit 1
+
+#-- enter the working dir
+cd ${d_SCREENING}  || exit 1
+
+for old_file in ICMSHMIN1IMIN ICMRFMIN110000 ICMSHIMIN1INIT `ls ELS*` \
+    fort.4 bcor_noaa.dat; do
+        [[ -s ${old_file} ]] && rm -f ${old_file}
+done
+
+#--- fetching consts
+
+cp ${HM_LIB}/const/bias_corr/correl.dat  correl.dat
+cp ${HM_LIB}/const/bias_corr/sigmab.dat  sigmab.dat
+cp ${HM_LIB}/const/bias_corr/rszcoef_fmt rszcoef_fmt
+cp ${HM_LIB}/const/bias_corr/errgrib0scr errgrib
+cp ${HM_LIB}/const/sat_const/rt_coef_atovs_newpred_ieee.dat \
+	           rt_coef_atovs_newpred_ieee.dat
+cp ${HM_LIB}/const/bias_corr/bcor_noaa.dat bcor_noaa.dat
+cp ${HM_LIB}/const/bias_corr/bcor_mtop.dat bcor_mtop.dat
+cp ${HM_LIB}/const/sat_const/var.sat.noaa_chanspec.11 chanspec_noaa.dat
+cp ${HM_LIB}/const/sat_const/var.sat.noaa_rmtberr.11 rmtberr_noaa.dat
+cp ${HM_LIB}/const/sat_const/rmtberr_airs.dat  rmtberr_airs.dat
+cp ${HM_LIB}/const/bias_corr/cstlim_noaa.dat  cstlim_noaa.dat
+
+#--- RTTOV coeffs 
+cp ${HM_LIB}/const/sat_const/rtcoef_* .
+
+#--- RADIOSONDE BIAS CORRECTION
+for tabfile in table1 table2 table3;do
+	cp ${HM_LIB}/const/bias_corr/$tabfile .
+done
+
+#--- check odb
+CheckDir ${d_DBVAR}
+
+#---  ODB settings for screening
+export ODB_CMA=ECMA
+export ODB_SRCPATH_ECMA=${d_DBVAR}/ECMA
+export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
+export ODB_ANALYSIS_DATE=${YMD}
+export ODB_ANALYSIS_TIME=${HH}0000
+export ODB_ECMA_POOLMASK_FILE=${d_DBVAR}/ECMA/ECMA.poolmask
+
+if [ $ODB_CCMA_CREATE_DIRECT -eq 1 ];then
+
+   mkdir -p ${d_DB_OUT}/CCMA
+
+   export ODB_SRCPATH_CCMA=${d_DB_OUT}/CCMA
+   export ODB_DATAPATH_CCMA=${d_DB_OUT}/CCMA
+   export ODB_CCMA_POOLMASK_FILE=${d_DB_OUT}/CCMA/CCMA.poolmask
+   export IOASSIGN=${d_DB_OUT}/CCMA/IOASSIGN
+   cd ${d_DB_OUT}/CCMA
+   rm -f ${IOASSIGN}
+   $HM_LIB/scr/create_ioassign -l "CCMA" -n ${NPROC}
+	grep ECMA ${d_DBVAR}/ECMA/IOASSIGN >> ${IOASSIGN} || true
+else
+
+   export IOASSIGN=${d_DBVAR}/ECMA/IOASSIGN
+
+fi
+
+cd ${d_SCREENING}
+
+#--- ODB Debug
+if [ $ODB_VERBOSE_OUT -eq 1 ];then
+        export ODB_TRACE_PROC=-1
+        export ODB_TRACE_FILE=${d_SCREENING}/trace.%d
+        export ODB_TRACE_FLUSH_FREQ=1
+        export DR_HOOK=1
+fi
+
+
+#--- prepare namelist
+sed -e "s/NBPROC/${NPROC}/g"   \
+    ${HM_LIB}/nam/namelist_screen4d > fort.4 || \
+    { echo "Sorry, no namelist!" ; exit 1 ; }
+
+
+ln -sf $WRK/first_guess ICMSH${CNMEXP}INIT
+
+# Get first guess and lateral boundaries
+
+INT_BDDIR=$( dirname $INT_BDFILE )
+
+II=0
+FF=0
+while [ $FF -le 3 ] ; do
+   FFF=`perl -e "printf('%3.3i', '$FF')"`
+   III=`perl -e "printf('%3.3i', '$II')"`
+   FILE=$( grep "${FFF}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+   ln -s $FILE ELSCF${CNMEXP}ALBC$III
+   FF=$( expr $FF + 3 )
+   II=$( expr $II + 1 )
+done
+
+cp ICMSH${CNMEXP}INIT ICMSHSCREINIT
+cp ICMSH${CNMEXP}INIT ELSCFSCREALBC000
+cp ELSCF${CNMEXP}ALBC000 ELSCFSCREALBC001
+cp ELSCF${CNMEXP}ALBC001 ELSCFSCREALBC002
+
+
+$MPPEXEC $BINDIR/$MODEL -c002 -maladin -vmeteo -eSCRE -t450 -fh6 \
+                        -asli || exit
+
+Cat_logs NODE.001_01
+
+# Normal exit
+cd $WRK
+
+rm -fr $WDIR
+trap - 0
+exit
+

@@ -9,13 +9,13 @@ set -x
 
 cd $WRK || exit
 
-if [ $ANASURF = CANARI ] ; then
+if [ $ANASURF != none ] ; then
 
    # 
    # Archive surface analysis 
    # 
 
-   mv ICMSHANAL+0000 $ARCHIVE/.
+   [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || mv ICMSHANAL+0000 $ARCHIVE/.
 
 fi 
 
@@ -25,17 +25,21 @@ if [ $ANAATMO = 3DVAR ] ; then
    # Archive 3DVAR analysis 
    # 
 
-   mv MXMIN1999+0000 $ARCHIVE/.
-   mv  ANAB1999+0000 $ARCHIVE/.
+   [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || {
+      mv MXMIN1999+0000 $ARCHIVE/.
+      mv  ANAB1999+0000 $ARCHIVE/.
+   }
 
 fi 
 
-if [ $ANASURF = CANARI -o $ANAATMO = 3DVAR ] ; then
+if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR ] ; then
 
-   for ODB in $( ls -1 | grep odb) ; do
-      tar cvf $ODB.tar $ODB
-      mv $ODB.tar $ARCHIVE/.
-   done
+   [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || {
+       for ODB in $( ls -1 | grep odb) ; do
+	   tar cvf $ODB.tar $ODB
+	   mv $ODB.tar $ARCHIVE/.
+       done
+   }
 
 fi
 
@@ -76,4 +80,3 @@ mv bdstrategy $ARCHIVE/.
 
 trap 0
 exit
-

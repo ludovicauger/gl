@@ -4,6 +4,8 @@
 # Scan the file and use abort/complete flag to trigger
 # same action on the listener
 
+$bedtime = 10 ;
+
 $EXP=$ARGV[0];
 $CKPFILE=$ARGV[1] ;
 if ( $ENV{CONT_ON_FAILURE} ) { $CONT_ON_FAILURE=$ENV{CONT_ON_FAILURE} ; } 
@@ -21,21 +23,38 @@ SWEEP:
 
         if ( ! open(CKPFILE,"<$CKPFILE") ) {
            print STDERR "couldn't open $CKPFILE; wait a while\n";
-           sleep 10;
+           sleep $bedtime;
            next SWEEP;
         }
 
         while ( <CKPFILE> ) {
            next if /^\s*eval\s+/;
+           next if /:YMD/;
+           next if /:HH/;
            ($path, $status, $rep) = split(/\s+/);
+           next if ( $path eq "/" ) ;
+
            $VAR_V{$path} = $status;
+
+           # Set existing families to the same status
+           @path = split('/',$path);
+           pop(@path);
+           @cp = ();
+           CP :foreach $cp (@path) {
+              @cp=(@cp,$cp);
+              $ccp=join('/',@cp);
+              if ( exists $VAR_V{$ccp} && $status ne "1" ) { 
+                 $VAR_V{$ccp} = $status; 
+              } ;
+           } ;
+
         };
 
         close(CKPFILE) ;
 
         $error = "";
         for $path ( sort keys %VAR_V ) {
-           if ( $VAR_V{$path} =~ /6/ && ! ($path =~ /:HH/) && ! ($path =~/YMD/) ) {
+           if ( $VAR_V{$path} =~ /6/ && ! ($path =~ /:HH/) && ! ($path =~/:YMD/) && ! ($path =~/:progress/) ) {
              $error = "ABORTED IN $path \n";
 
              # Fail gracefully if that is requested
@@ -55,6 +74,6 @@ SWEEP:
           print FOL scalar(localtime())." $error";
           die $error ;
         } ;
-        sleep 10;
+        sleep $bedtime;
 
 };

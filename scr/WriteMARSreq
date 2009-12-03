@@ -46,7 +46,7 @@ EOF
 
 if [ $OBSL = "IASI" ];then
  cat >> $MARSFILE <<EOF
-      OBSTYPE  = 240
+      OBSTYPE  = 240,
       OBSGROUP = IAS,
 EOF
 else

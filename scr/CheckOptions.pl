@@ -8,7 +8,8 @@ use POSIX ;
 # -----------------------------------------
 foreach $var ( qw/ HOST_MODEL HM_LIB 
                    PHYSICS DYNAMICS SURFACE DFI
-                   ANAATMO DOMAIN
+                   ANAATMO ANASURF 
+                   FCINT NOUTERLOOP DOMAIN
                    NLON NLAT LAT0
                    NSMAX_LINE NMSMAX_LINE
                    NSMAX_QUAD NMSMAX_QUAD
@@ -74,26 +75,26 @@ open CU, "> $config_updated" or die "cannot open $config_updated \n";
 
  # Check PHYSICS
  unless ( exists( ${trgt_model}{$PHYSICS}) ) {
-  $error = $error." Cannot handle physics option PHYSICS=$PHYSICS \n";
+  $error .= " Cannot handle physics option PHYSICS=$PHYSICS \n";
  } ;
 
  # Check DYNAMICS
  unless ( exists( ${trgt_model}{$PHYSICS}{$DYNAMICS}) ) {
-  $error = $error." Cannot handle dynamics option DYNAMICS=$DYNAMICS for PHYSICS=$PHYSICS \n";
+  $error .= " Cannot handle dynamics option DYNAMICS=$DYNAMICS for PHYSICS=$PHYSICS \n";
  } ;
 
  # Check SURFACE
  unless ( exists( ${trgt_model}{$PHYSICS}{$SURFACE}) ) {
-  $error = $error." Cannot handle dynamics option SURFACE=$SURFACE for PHYSICS=$PHYSICS \n";
+  $error .= " Cannot handle dynamics option SURFACE=$SURFACE for PHYSICS=$PHYSICS \n";
  } ;
 
  # Check DFI
- if ( $ANATMO eq none && $DFI eq idfi ) {
-    $error = $error."IDFI is not meaningful with ANATMO=none \n";
+ if ( $ANAATMO eq none && $DFI eq idfi ) {
+    $error .= "IDFI is not meaningful with ANAATMO=none \n";
  }
 
  if ( $PHYSICS eq AROME && $DFI ne none ) {
-    $error = $error."DFI does not work properly yet together with PHYSICS=AROME \n";
+    $error .= "DFI does not work properly yet together with PHYSICS=AROME \n";
  };
 
 #
@@ -103,15 +104,46 @@ open CU, "> $config_updated" or die "cannot open $config_updated \n";
 if ( $ANAATMO =~ /VAR/ ) {
 
    if ( $PHYSICS =~ /arome/ ) {
-      $error = $error." No assimilation for this physics option PHYSICS=$PHYSICS \n";
+      $error .= " No assimilation for this physics option PHYSICS=$PHYSICS \n";
    } ;
 
    if  ( $f_JBBAL eq 'undefined' || $f_JBCV eq 'undefined' ) {
-      $error = $error." No JB statistis for this DOMAIN=$DOMAIN \n";
+      $error .= " No JB statistis for this DOMAIN=$DOMAIN \n";
    } ;
 
 } ;
 
+#
+# Check surface assimilation options
+#
+
+if ( $ANASURF =~ /CANARI/ ) {
+
+   if ( ( $ANASURF eq 'CANARI_OI_MAIN' || $ANASURF eq 'CANARI_EKF_SURFEX' ) && $SURFACE eq 'old_surface' ) {
+      $error .= " ANASURF=CANARI_OI_MAIN has do be run together with SURFACE=surfex \n";
+   } ;
+
+   if ( $ANASURF eq 'CANARI' && $SURFACE eq 'surfex' ) {
+      $error .= " ANASURF=CANARI has do be run together with SURFACE=old_surface \n";
+   } ;
+
+} ;
+
+# Check 4D-Var
+if ( $ANAATMO eq '4DVAR' ) {
+   if ( $FCINT != 6 ) {
+      $error .= " 4D-Var only works for 6-hourly assimilation cycle (FCINT=6) at the moment \n";
+   }
+   if ( $NOUTERLOOP != 1 ) {
+      $error .= " 4D-Var only works with one outer loop (NOUTERLOOP=1) at the moment \n";
+   }
+}
+
+if ( $ANAATMO eq '4DVAR' or $ANASURF eq 'CANARI_OI_MAIN' or  $ANASURF eq 'CANARI_EKF_SURFEX' ) {
+  $ASSIM_FIRST_CYCLE="no" ;
+} else {
+  $ASSIM_FIRST_CYCLE="yes";
+} ;
 #
 # Check verification options
 #
@@ -119,11 +151,11 @@ if ( $ANAATMO =~ /VAR/ ) {
 if ( $VERIFY eq yes ) {
 
  if ( $OBSEXTR eq none ) { 
-      $error = $error." OBSEXTR should not be none when VERIFY is $VERIFY \n";
+      $error .= " OBSEXTR should not be none when VERIFY is $VERIFY \n";
  } ;
 
  if ( $OBSEXTR eq vobs and $VOBSDIR eq none) { 
-      $error = $error." VOBSDIR should not be none when OBSEXTR is $OBSEXTR \n";
+      $error .= " VOBSDIR should not be none when OBSEXTR is $OBSEXTR \n";
  } ;
 
 };
@@ -145,8 +177,8 @@ $SINLAT0=sin($LAT0 * $pi/180. ) ;
 if ( $NMSMAX_LINE eq -1 ) { $NMSMAX_LINE=floor(( $NLON -2 ) / 2) ; } ;
 if ( $NSMAX_LINE  eq -1 ) {  $NSMAX_LINE=floor(( $NLAT -2 ) / 2) ; } ;
 
+if ( $NMSMAX_QUAD eq -1 ) { $NMSMAX_QUAD=floor(( $NLON -2 ) / 3) ; } ;
 if ( $NSMAX_QUAD  eq -1 ) {  $NSMAX_QUAD=floor(( $NLAT -2 ) / 3) ; } ;
-if ( $NMSMAX_QUAD eq -1 ) { $NMSMAX_QUAD=floor(( $NLAT -2 ) / 3) ; } ;
 
 # Check LMPOFF
 unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; } ;
@@ -157,7 +189,7 @@ unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; } ;
 foreach $var ( ('NDLUXG','NDGUXG','EZONE',
                 'NMSMAX_LINE','NSMAX_LINE',
                 'NSMAX_QUAD','NMSMAX_QUAD',
-                'SINLAT0') ) {
+                'SINLAT0','ASSIM_FIRST_CYCLE') ) {
 
   print CU "export $var=$$var\n" ;
 

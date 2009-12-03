@@ -1,84 +1,127 @@
 #!/bin/sh
 
+set -x
+
 #
-# Extract first guess
+# Extract first guess for upper air and SURFEX
+#
+# FG  : FA     first guess
+# FGS : SURFEX first guess
 #
 
-. header.sh
+# Check first guess
 
-cd $WRK
-WDIR=`hostname`$$
-Workdir $WDIR
+if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
 
-trap "Trapbody $WDIR ; exit 1" 0
+   FGDTG=$( mandtg $DTG + -$FCINT )
+   FGYY=$( mandtg -year $FGDTG )
+   FGMM=$( mandtg -month $FGDTG )
+   FGDD=$( mandtg -day $FGDTG )
+   FGHH=$( mandtg -hour $FGDTG )
 
-# First check if there is a FIRST_FG given by user
-if [ "$FIRST_FG" -a $DTG -eq $DTGBEG ] ; then
-
-   [[ -s $FIRST_FG ]] || { echo "Could not find $FIRST_FG" ; exit 1 ; }
-
-   if [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANASURF = CANARI ] ;then
-      ln -sf $FIRST_FG $WRK/first_guess
-      echo "Use $FIRST_FG as first guess"
+   if [ $ANAATMO = 4DVAR ] ; then
+      LLL=$( perl -e "printf('%4.4i', $FCINT/2)" )
    else
-      ln -sf $FIRST_FG $WRK/fc_start
-      echo "Use $FIRST_FG as forecast start file"
+      LLL=$( perl -e "printf('%4.4i', $FCINT)" )
    fi
 
-else
+   FG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLL
 
-   # Check first guess
+   if [ "$FIRST_FG" -a $DTG -eq $DTGBEG ] ; then
+      # Redefine FG if given by user
+      [[ -s $FIRST_FG ]] || { echo "Could not find first FG $FIRST_FG" ; exit 1 ; }
+      FG=$FIRST_FG
+   fi
 
-   if [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANASURF = CANARI ] ;then
+   # Check the upper air FG
+   if [ -s $FG ] ; then
 
-      FGDTG=$( mandtg $DTG + -$FCINT )
-      FGYY=$( mandtg -year $FGDTG )
-      FGMM=$( mandtg -month $FGDTG )
-      FGDD=$( mandtg -day $FGDTG )
-      FGHH=$( mandtg -hour $FGDTG )
+      ln -sf $FG  $WRK/first_guess
 
-      LLL=`perl -e "printf('%4.4i', '$FCINT')"`
+   elif [ $DTG -eq $DTGBEG ] ; then
 
-      FG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLL
+      FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+      echo "Use $FG as first guess file"
+      [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
+      ln -sf $FG $WRK/first_guess
 
-      if [ -s $FG ] ; then
+   else
 
-         ln -sf $FG $WRK/first_guess
+      echo " Could not find $FG "
+      exit 1
+
+   fi
+
+   # Point to the very first guess and forecast start
+   # If we run 4DVAR and CANARI_* no assimilation during the first cycle 
+   ln -sf $FG $WRK/very_first_guess
+   ln -sf $FG $WRK/fc_start
+
+   # Check the SURFEX FGS
+   if [ $SURFACE = "surfex" ] ; then
+
+      FGS=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/AROMOUT_.${LLL}.lfi
+
+      if [ "$FIRST_FGS" -a $DTG -eq $DTGBEG ] ; then
+         # Redefine FGS if given by user
+         [[ -s $FIRST_FGS ]] || { echo "Could not find first FGS $FIRST_FGS" ; exit 1 ; }
+         FGS=$FIRST_FGS
+      fi
+
+      if [ -s $FGS ] ; then
+
+         ln -sf $FGS $WRK/first_guess_sfx
 
       elif [ $DTG -eq $DTGBEG ] ; then
-
-         FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-         echo "WARNING: Your are using a boundary file as first guess"
-         [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
-         ln -sf $FG $WRK/first_guess
+   
+         FGS=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+         echo "Use $FGS as SURFEX first guess file"
+         [[ -s $FGS ]] || { echo "Could not find $FGS" ; exit 1 ; }
+         ln -sf $FGS $WRK/first_guess_sfx
 
       else
 
-         echo " Could not find $FG "
+         echo " Could not find $FGS"
          exit 1
 
       fi
 
-      echo "Use $FG as first guess file"
+      # Point to the very first guess and forecast start for SURFEX
+      # If we run 4DVAR and CANARI_* no assimilation during the first cycle 
+      ln -sf $FGS $WRK/very_first_guess_sfx
+      ln -sf $FGS $WRK/fc_start_sfx
 
-      # Create a link to be used with Idfi
-      ln -sf $FG $WRK/very_first_guess
+   fi
 
-   else
+else
 
-      # No assimilation use first guess as input for the forecast
+   FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
-      FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-      [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
-      ln -sf $FG $WRK/fc_start
-      echo "Use $FG as forecast start file"
+   if [ "$FIRST_FG" -a $DTG -eq $DTGBEG ] ; then
+      # Redefine FG if given by user
+      [[ -s $FIRST_FG ]] || { echo "Could not find first FG $FIRST_FG" ; exit 1 ; }
+      FG=$FIRST_FG
+   fi
+   [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
+   echo "Use $FG as forecast start file"
+   ln -sf $FG $WRK/fc_start
+
+   if [ $SURFACE = "surfex" ] ; then
+
+      FGS=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+
+      if [ "$FIRST_FGS" -a $DTG -eq $DTGBEG ] ; then
+         # Redefine FGS if given by user
+         [[ -s $FIRST_FGS ]] || { echo "Could not find first FGS $FIRST_FGS" ; exit 1 ; }
+         FGS=$FIRST_FGS
+      fi
+
+      [[ -s $FGS ]] || { echo "Could not find $FGS" ; exit 1 ; }
+      echo "Use $FGS as SURFEX forecast start file"
+      ln -sf $FGS $WRK/fc_start_sfx
 
    fi
 
 fi
 
-# Normal exit
-cd ..
-rm -fr $WDIR
-trap - 0
-exit
+exit 0

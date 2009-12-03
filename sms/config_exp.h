@@ -78,8 +78,8 @@ BDSTRATEGY=operational     # Which boundary strategy to follow
 BINDIR=$HM_DATA/bin                     # Binary directory
 
 # GMKPACK definitions, should fit with hm_rev
-BUILD=yes                               # Turn on or off the compilation and binary build ( yes|no)
-BUILD_ROOTPACK=yes                       # Build your own ROOTPACK if it doesn't exists (yes|no)
+BUILD=${BUILD-yes}                      # Turn on or off the compilation and binary build ( yes|no)
+BUILD_ROOTPACK=${BUILD_ROOTPACK-yes}    # Build your own ROOTPACK if it doesn't exists (yes|no)
                                         # This may take several hours! 
                                         # Make sure you have write permissions in ROOTPACK directory defined in Env_system
 REVISION=36h0                           # Revision ( or cycle ) number, has to be set even for the trunk!

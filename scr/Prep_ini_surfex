@@ -46,52 +46,42 @@ CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 #
 # Prepare the file for Fullpos
 #
+
 if [ $HOST_MODEL = "ifs" ] || [ $HOST_MODEL = "hir" ] ; then 
 
  if [[ $HOST_MODEL = "ifs" ]] ; then
-    PARAMETERS="246,247,062,079,"
     GLFLAG="-e"
  elif [[ $HOST_MODEL = "hir" ]] ; then
-    PARAMETERS="076,058,062,079,"
     GLFLAG="-a"
  else
     echo "No such flag here"
     exit 0
  fi
 
-#
-# Namelist for gl
-#
-cat << EOF > naminterp
- &NAMINTERP
-   atmkey%ppp = $PARAMETERS
-   atmkey%nnn = 000,000,000,000,
-   atmkey%name ='LIQUID_WATER','SOLID_WATER','SNOW','RAIN'
-EOF
+ #
+ # Namelist for gl
+ #
 
-echo OUTGEO%NLEV=$( perl -S Vertical_levels.pl $PREP_VLEV NLEV ) >> naminterp
-echo AHALF=$( perl -S Vertical_levels.pl $PREP_VLEV AHALF ) >> naminterp
-echo BHALF=$( perl -S Vertical_levels.pl $PREP_VLEV BHALF ) >> naminterp
-echo ' /' >> naminterp
+ echo '&NAMINTERP' > naminterp
+ echo OUTGEO%NLEV=$( perl -S Vertical_levels.pl $PREP_VLEV NLEV ) >> naminterp
+ echo AHALF=$( perl -S Vertical_levels.pl $PREP_VLEV AHALF ) >> naminterp
+ echo BHALF=$( perl -S Vertical_levels.pl $PREP_VLEV BHALF ) >> naminterp
+ echo '/' >> naminterp
 
-#### First GRIB to ALADIN/FA by gl
+ #### First GRIB to ALADIN/FA by gl
 
- if [ $BD_METHOD = "gl_only" ] ; then
-    ln -sf $CLIMDIR/m$CM climate_aladin
- else
-    ln -sf $BDCLIM/m$CM climate_aladin
- fi 
+ ln -sf $CLIMDIR/m$CM climate_aladin
 
  export DR_HOOK_NOT_MPI=1
  $BINDIR/gl $INFILE -o ICMSH${CNMEXP}INIT $GLFLAG -s -n naminterp || exit
 
 else # $HOST_MODEL = "ald"
 
- #
- # Link the input file
- #
+  #
+  # Link the input file
+  #
 
- ln -sf $INFILE ICMSH${CNMEXP}INIT
+  ln -sf $INFILE ICMSH${CNMEXP}INIT
 
 fi
 
@@ -99,18 +89,15 @@ fi
 # Input geometry
 #
 
-if [ $BD_METHOD = "gl_only" ] ; then
-   ln -sf $CLIMDIR/m$CM Const.Clim
-else
-   ln -sf $BDCLIM/m$CM  Const.Clim
-fi 
-
+ln -sf $CLIMDIR/m$CM Const.Clim
 
 #
 # Output geometry
 #
 ln -sf  $CLIMDIR/m$CM const.clim.000
 ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
+
+# SURFEX namelist
 cp $HM_LIB/nam/PRE_REAL1.nam PRE_REAL1.nam
 
 
@@ -118,7 +105,7 @@ cp $HM_LIB/nam/PRE_REAL1.nam PRE_REAL1.nam
   NLEV=$( perl -S Vertical_levels.pl $PREP_VLEV NLEV )
 NRFP3S=$( perl -S Vertical_levels.pl $PREP_VLEV NRFP3S )
 
-#  Get namelist name
+#  Get the fullpos namelist
 NAMELIST=$HM_LIB/nam/namelist_e927_surfex
 
 sed -e "s/NBPROC/${NPROC}/g"  \
@@ -128,33 +115,23 @@ sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/NRFP3S=NRFP3S/NRFP3S=$NRFP3S/g" \
     $NAMELIST > namprov
 
-# NAMFPD NAMFPG
+# NAMFPG
 cat << EOF > namdim
- &NAMFPD
-   NLAT=$NLAT, 
-   NLON=$NLON, 
-   RDELX=$GSIZE, 
-   RDELY=$GSIZE, 
-   NFPLUX=$NDLUXG, 
-   NFPGUX=$NDGUXG, 
-   RLONC=$LONC, 
-   RLATC=$LATC, 
- /
- &NAMFPG
+&NAMFPG
    NFPLEV=$NLEV,
    LFPDISTRIB=.TRUE.,
-   NFPMAX=$NSMAX_LINE, 
-   NMFPMAX=$NMSMAX_LINE, 
    FPLAT0=$LAT0, 
    FPLON0=$LON0, 
 EOF
 
 echo FPVALH=$( perl -S Vertical_levels.pl $PREP_VLEV AHALF ) >> namdim
 echo  FPVBH=$( perl -S Vertical_levels.pl $PREP_VLEV BHALF ) >> namdim
-echo ' /' >> namdim
-echo ' /' >> namprov
+echo '/' >> namdim
+echo '/' >> namprov
 
 cat namdim namprov > fort.4
+
+Cat_logs fort.4
 
 # Run e927
 export DR_HOOK_NOT_MPI=0
@@ -167,6 +144,7 @@ mv SURFXINI.lfi $OUTFILE
 #
 # normal exit
 #
+
 cd ..
 rm -fr $WDIR
 trap - 0

@@ -37,7 +37,7 @@ ifeq ($(DYNAMICS),h)
 endif
 endif
 
-default : forecast e927 postpp canari minimization screening climate e927_surfex dfi
+default : forecast e927 postpp canari minimization screening climate e927_surfex dfi minim4d screen4d traj4d
 
 
 # Task rules
@@ -51,7 +51,9 @@ minimization : namelist_minimization
 screening    : namelist_screening
 climate      : namelist_climate
 e927_surfex  : namelist_e927_surfex
-
+minim4d      : namelist_minim4d 
+screen4d     : namelist_screen4d 
+traj4d       : namelist_traj4d
 
 # Namelist rules
 # The order of aruments is important!
@@ -73,19 +75,29 @@ namelist_e927_surfex : empty.pm harmonie_namelists.pm
 
 namelist_canari : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp canari > $@
-	
+
 namelist_screening : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp screening > $@
-	
+
 namelist_minimization : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp minimization > $@
-	
+
 namelist_climate : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp climate > $@
-	
+
+namelist_screen4d : empty.pm harmonie_namelists.pm 
+	./gen_namelist.pl global screen4d > $@
+
+namelist_minim4d : empty.pm harmonie_namelists.pm  
+	./gen_namelist.pl global minim4d > $@
+
+namelist_traj4d : empty.pm harmonie_namelists.pm   
+	./gen_namelist.pl global traj4d > $@  
+
 # Cleaning
 
 clean :
+	-rm -f namelist_dfi
 	-rm -f namelist_forecast
 	-rm -f namelist_e927
 	-rm -f namelist_pp
@@ -94,3 +106,6 @@ clean :
 	-rm -f namelist_screening
 	-rm -f namelist_minimization
 	-rm -f namelist_climate
+	-rm -f namelist_screen4d 
+	-rm -f namelist_minim4d 
+	-rm -f namelist_traj4d 

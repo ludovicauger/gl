@@ -96,9 +96,16 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/RTDFI=RTDFI/RTDFI=$RTDFI/g" \
     -e "s/NSTDFI=NSTDFI/NSTDFI=$NSTDFI/g" \
     -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
+    -e "s/TAUS=TAUS/TAUS=$TAUS/g" \
+    -e "s/TAUP=TAUP/TAUP=$TAUP/g" \
+    -e "s/TAUC=TAUC/TAUC=$TAUC/g" \
+    -e "s/RTDFI=RTDFI/RTDFI=$RTDFI/g" \
+    -e "s/NSTDFI=NSTDFI/NSTDFI=$NSTDFI/g" \
+    -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
     $NAMELIST > fort.4
 
 if [ $SURFACE = "surfex" ] ; then
+
    cp $HM_LIB/nam/TEST.des    TEST.des
    cp $HM_LIB/nam/EXSEG1.nam  EXSEG1.nam
 
@@ -112,8 +119,7 @@ EOF
    fi
 
    # Link surfex file
-   SURFFILE=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-   ln -sf $SURFFILE TEST.lfi
+   ln -sf $WRK/fc_start_sfx TEST.lfi
 
 fi
 
@@ -142,6 +148,8 @@ done
 #
 # Execute
 #
+
+Cat_logs fort.4
 
 export DR_HOOK=1
 $MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -fh$LL -a$ADVEC || exit

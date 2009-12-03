@@ -29,8 +29,8 @@ while ( <@ARGV> ) {
 # Verification dates and settings are defined further down
 #
 
-$dtg   =2008100100;
-$dtgend=2008100100;
+$dtg       = 2008093018;
+$dtgend    = 2008100100;
 $ll=06;
 
 #
@@ -115,6 +115,15 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
       'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
+    # 4DVAR
+    'ALADIN_4DVAR' => {
+      'description' => 'Harmonie 4DVAR',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'ANAATMO'     => '4DVAR',
+      'DFI'         => 'none',
+    },
+
     # ALADIN with CANARI
     'ALADIN_CANARI' => {
       'description' => 'Standard Harmonie settings with CANARI butwithout 3DVAR',
@@ -122,6 +131,15 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
       'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
       'DFI'         => 'fdfi',
+    },
+
+    'ALADIN_CANARI_OI_MAIN' => {
+      'description' => 'Standard Harmonie settings with CANARI_OI_MAIN',
+      'ANASURF'     => 'CANARI_OI_MAIN',
+      'SURFACE'     => 'surfex',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'DFI'         => 'idfi',
     },
 
     # ALADIN
@@ -184,6 +202,7 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
       'BDLIB'       => $ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN',
       'DFI'         => 'none',
       'BDSTRATEGY'  => 'available', 
+      'BDSTRATEGY'  => 'available',
     },
 
     # AROME no 3DVAR

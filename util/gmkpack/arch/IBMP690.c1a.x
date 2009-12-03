@@ -134,7 +134,7 @@ LD_USR02 =
 # "ec":
 LD_USR03 =
 # "Gribex (or emos)":
-LD_USR04 = /usr/local/lib/metaps/lib/000320/libemos.R64.D64.I32.a
+LD_USR04 = /usr/local/lib/metaps/lib/000370/libemos.R64.D64.I32.a
 # "ecmwf field database":
 LD_USR05 = /c1a/ms_perm/hirald/lib/libfdbdummy.a
 # "ecmwf wave model":

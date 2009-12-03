@@ -20,8 +20,9 @@ PROGRAM domain_prop
  USE types
  USE fa_and_grib
  USE griblist
- USE namelist_control, ONLY : printlev,input_format
+ USE namelist_control
  USE interpol
+ USE constants, ONLY : gravit,refpres,rho
 
  IMPLICIT NONE
 
@@ -29,23 +30,33 @@ PROGRAM domain_prop
  INTEGER(KIND=jpim) :: iargc
 
  ! Local
+ 
+ INTEGER, PARAMETER :: nunit = 9
 
  INTEGER(KIND=jpim) :: numarg,klun,ierr,     &
             iminlat,iminlon,      &
             imaxlat,imaxlon,      &
             i,j
 
- REAL(KIND=jprb) :: minlat,minlon,maxlat,maxlon
+ REAL(KIND=jprb) :: minlat,minlon,maxlat,maxlon,hgt_low_mlev
 
- LOGICAL :: lget_nlev = .FALSE.
+ LOGICAL :: lget_nlev = .FALSE.,found_namelist
 
  CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' '
 
+ REAL, ALLOCATABLE :: fld(:,:)
+
+ TYPE(gribkey) :: key
+
  !------------------------------------------------------------
 
- lgribprint   = .false.
- input_format = 'GRIB'
- config       = ' '
+ ! Init 
+
+ lgribprint     = .FALSE.
+ found_namelist = .FALSE.
+ input_format   = 'GRIB'
+ config         = ' '
+ file           = '#'
 
  ! Setup translations and turn off warnings and diagnostics
  
@@ -63,17 +74,38 @@ PROGRAM domain_prop
 
  ! Set read_flags
 
- DO i=1,numarg
+ i = 1
+ ARG_LOOP : DO WHILE ( i <= numarg )
 
     CALL getarg(i,flag)
 
     SELECT CASE(TRIM(flag))
-       CASE('-MAX_EXT','-NLEV','-LOW_LEFT','-DATE','-LATLON')
+       CASE('-MAX_EXT','-NLEV','-LOW_LEFT',    &
+            '-DATE','-LATLON','-EKF_OFFLINE')
          config = TRIM(flag(2:))
        CASE('-f')
           input_format = 'FA'
        CASE('-l')
           input_format = 'LFI'
+       CASE('-n')
+          found_namelist = .TRUE.
+   
+          i = i+1
+          CALL getarg(i,flag)
+          OPEN(nunit,FILE=TRIM(flag),STATUS='OLD')
+          READ(nunit,naminterp,IOSTAT=ierr)
+          IF (ierr /= 0 ) THEN
+             WRITE(6,*)'Could not open or read naminterp'
+             WRITE(6,naminterp)
+             CALL abort
+          ENDIF
+   
+          IF ( printlev > 0 ) THEN
+             WRITE(6,*)
+             WRITE(6,*)'Using namelist :',TRIM(flag)
+             WRITE(6,*)
+          ENDIF
+
        CASE DEFAULT
           IF ( flag(1:1) == '-' ) THEN
              WRITE(6,*)'Unknown flag:',TRIM(flag)
@@ -82,7 +114,9 @@ PROGRAM domain_prop
           ENDIF
     END SELECT
 
- ENDDO
+    i = i + 1
+
+ ENDDO ARG_LOOP
 
  ! Open GRIB/FA/lfi file
  CALL aopen(klun,file)
@@ -139,6 +173,39 @@ PROGRAM domain_prop
     DO j=1,glist%geo%nlat
        DO i=1,glist%geo%nlon
           WRITE(6,*)lat(i,j),lon(i,j)
+       ENDDO
+    ENDDO
+
+    CALL clear_interpol
+
+ CASE('EKF_OFFLINE')
+
+    IF (.NOT. found_namelist ) THEN
+       WRITE(6,*)'Please provide a namelist with time information'
+       CALL abort
+    ENDIF
+
+    hgt_low_mlev = (  ( ahalf(outgeo%nlev+1) + bhalf(outgeo%nlev+1) )    &
+                    - ( ahalf(outgeo%nlev  ) + bhalf(outgeo%nlev  ) ) ) / &
+                   2 * refpres / ( rho * gravit )
+
+    ! Setup interpolation to get lat/lon field
+    CALL setup_interpol(glist%geo,glist%geo)
+
+    ALLOCATE(fld(glist%geo%nlon,glist%geo%nlat))
+    key%name='ZS'
+    CALL aread(klun,glist%geo%nlon,glist%geo%nlat,key,fld)
+
+    WRITE(6,*)glist%geo%nlon*glist%geo%nlat
+    WRITE(6,*)2
+    WRITE(6,*)3600.
+    WRITE(6,*)lfiyy
+    WRITE(6,*)lfimm
+    WRITE(6,*)lfidd
+    WRITE(6,*)lfihh
+    DO j=1,glist%geo%nlat
+       DO i=1,glist%geo%nlon
+          WRITE(6,*)lat(i,j),lon(i,j),fld(i,j),hgt_low_mlev,hgt_low_mlev
        ENDDO
     ENDDO
 

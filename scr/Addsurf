@@ -1,0 +1,83 @@
+#!/bin/sh
+
+. header.sh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+#
+# Addsurf 
+#
+# Add climatological fields to the first guess to make CANARI happy
+#
+
+MM=$( mandtg -month $DTG )
+
+# Input/output file
+cp $WRK/first_guess fort.11
+
+# Climatological file
+ln -s $CLIMDIR/m$MM fort.12
+
+cat>fort.4<<EOF
+&NAML
+  NBC=13,
+  CDPREFM(1)='SURF',
+  CDSUFM(1)='ALBEDO NEIGE',
+  LOPC(1)=.TRUE.,
+  CDPREFM(2)='SURF',
+  CDSUFM(2)='DENSIT.NEIGE',
+  LOPC(2)=.TRUE.,
+  CDPREFM(3)='SURF',
+  CDSUFM(3)='RESERV.INTER',
+  LOPC(3)=.TRUE.,
+  CDPREFM(4)='SURF',
+  CDSUFM(4)='Z0.FOIS.G',
+  LOPC(4)=.TRUE.,
+   CDPREFM(5)='SURF',
+  CDSUFM(5)='ALBEDO',
+  LOPC(5)=.TRUE.,
+  CDPREFM(6)='SURF',
+  CDSUFM(6)='EMISSIVITE',
+  LOPC(6)=.TRUE.,
+ CDPREFM(7)='SURF',
+ CDSUFM(7)='ALBEDO.SOLNU',
+  LOPC(7)=.TRUE.,
+ CDPREFM(8)='SURF',
+ CDSUFM(8)='ALBEDO.VEG',
+  LOPC(8)=.TRUE.,
+ CDPREFM(9)='SURF',
+ CDSUFM(9)='IND.VEG.DOMI',
+   LOPC(9)=.TRUE.,
+CDPREFM(10)='SURF',
+ CDSUFM(10)='RESI.STO.MIN',
+  LOPC(10)=.TRUE.,
+CDPREFM(11)='SURF',
+ CDSUFM(11)='IND.FOLIAIRE',
+  LOPC(11)=.TRUE.,
+CDPREFM(12)='SURF',
+ CDSUFM(12)='RES.EVAPOTRA',
+   LOPC(12)=.TRUE.,
+CDPREFM(13)='SURF',
+ CDSUFM(13)='GZ0.THERM',
+  LOPC(13)=.TRUE.,
+/
+EOF
+
+$MPPEXEC $BINDIR/ADDSURF || exit 
+
+
+mv fort.11 $WRK/FG_ADDSURF
+
+# Update the first guess
+ln -sf $WRK/FG_ADDSURF $WRK/first_guess
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+
+exit 0

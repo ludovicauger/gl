@@ -13,8 +13,11 @@ set -x
 
 # Redefine PACK
 export HOMEPACK=$ROOTPACK
-export  HOMEBIN=$ROOTPACK
-export    SHELL=/bin/ksh
+export HOMEBIN=$ROOTPACK
+export SHELL=/bin/ksh
+
+# The rootpack location
+ROOTDIR=$ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION
 
 
 # Take argument on FORCE_BUILD
@@ -28,8 +31,8 @@ fi
 #
 # Do nothing if ROOTPACK already exists and we do not force a build
 #
-if [ -s $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION -a $FORCE_BUILD == no ] ; then
- echo "Found ROOTPACK=$ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION"
+if [ -s $ROOTDIR -a $FORCE_BUILD == no ] ; then
+ echo "Found ROOTPACK=$ROOTDIR"
  trap - 0
  exit
 fi
@@ -37,8 +40,14 @@ fi
 #
 # Create the ics_$PROGRAM and ics_precompilers files
 #
-if [ ! -s $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/ics_$PROGRAM ] ; then
+if [ ! -s $ROOTDIR/ics_$PROGRAM ] ; then
   gmkpack -r $REVISION -b $BRANCH -o $OPTION -n $VERSION -a -s -p $PROGRAM || exit
+fi
+
+# Make sure the rootpack belongs to the group hirald at ECMWF
+if [ "$COMPCENTRE" = "ECMWF" ] ; then
+  chgrp -R hirald $ROOTDIR
+  chmod g+s $ROOTDIR
 fi
 
 
@@ -46,7 +55,7 @@ fi
 # Sync sources from HM_REV, HM_CMODS and HM_LIB
 #
 
-cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/local || exit
+cd $ROOTDIR/src/local || exit
 
 for SYNC_DIR in $HM_LIB/rep_src $HM_LIB ; do
   if [[ -s $SYNC_DIR/src ]] ; then
@@ -59,7 +68,7 @@ for SYNC_DIR in $HM_LIB/rep_src $HM_LIB ; do
 done
 
 # Create three AEOLUS dummy files
-touch $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/unsxref/verbose/aeolus_l2bp_primary_ec_
+touch $ROOTDIR/src/unsxref/verbose/aeolus_l2bp_primary_ec_
 touch $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/unsxref/verbose/aeolus_l2bp_setup_ec_
 touch $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/unsxref/verbose/aeolus_l2bp_unsetup_ec_
 
@@ -67,7 +76,7 @@ touch $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/unsxref/verbose
 # Run the compilation
 #
 
-cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION || exit
+cd $ROOTDIR || exit
 
 # Start from a clean envorinment
 cleanpack -f || exit
@@ -83,7 +92,10 @@ cd $ROOTPACK || exit
 lockpack -f ${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION || exit
 
 # Make this pack writable to your group
-chmod -R g+rw ${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION
+if [ "$COMPCENTRE" = "ECMWF" ] ; then
+  chgrp -R hirald ${ROOTDIR}
+  chmod -R g+rw   ${ROOTDIR}
+fi
 
 # Normal exit
 trap - 0

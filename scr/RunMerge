@@ -4,7 +4,7 @@
 #   The result will be a new ECMA ODB virtual base. 
 #-----------------------------------------------------
 #   The input directory structure: 
-#     ${d_DB}/ECMA.${base1}/....
+#     ${d_DBMERGE}/ECMA.${base1}/....
 #            /ECMA.${base2}/....
 #             ...
 #   and inside one ECMA.${base}: -|->ECMA.dd
@@ -14,45 +14,53 @@
 #                                 ....
 #
 #   The virtual basis (with the associated files) : 
-#     ${d_DB}/ECMA->|->ECMA.dd
+#     ${d_DBMERGE}/ECMA->|->ECMA.dd
 #                   |->ECMA.sch
 #                   |->ECMA.poolmask
 #                   |->IOASSIGN
 #-----------------------------------------------------                 
 #   Globals: n_date, hh, left_margin, right_margin, 
 #            types_BASE, d_ASSIM , PROC_SHUF, 
-#            PROC_MERGE_IOASSIGN, NPROC, d_DB
+#            PROC_MERGE_IOASSIGN, NPROC, d_DBMERGE
 #------------------------------------------------------
 
 set -x
 
     . functions.ksh
 
-	echo "ODB dir: ${d_DB}"
+    typeset step
+    while getopts d:t: opt; do
+           case $opt in
+                   t)      types_BASE=$OPTARG  ;;
+                   d)      d_DBMERGE=$OPTARG  ;;
+           esac
+    done
+
+    echo "ODB dir: ${d_DBMERGE}"
 	typeset base
 	
 	#---  ODB settings for merge/shuffle
 	export ODB_CMA=ECMA
-	export ODB_SRCPATH_ECMA=${d_DB}/ECMA
-	export ODB_DATAPATH_ECMA=${d_DB}/ECMA
+	export ODB_SRCPATH_ECMA=${d_DBMERGE}/ECMA
+	export ODB_DATAPATH_ECMA=${d_DBMERGE}/ECMA
 	export ODB_ANALYSIS_DATE=${YMD}
 	export ODB_ANALYSIS_TIME=${HH}0000
-	export IOASSIGN=${d_DB}/ECMA/IOASSIGN
-	export ODB_ECMA_POOLMASK_FILE=${d_DB}/ECMA/ECMA.poolmask
+	export IOASSIGN=${d_DBMERGE}/ECMA/IOASSIGN
+	export ODB_ECMA_POOLMASK_FILE=${d_DBMERGE}/ECMA/ECMA.poolmask
 	#--- prepare db dir
-	RecreateDir ${d_DB}/ECMA 
+	RecreateDir ${d_DBMERGE}/ECMA 
 	#-- create merged ioassign file
-	cd ${d_DB}/ECMA
+	cd ${d_DBMERGE}/ECMA
 	liste=""
 	for base in ${types_BASE}; do
 		liste=${liste}" -t "${base}
 	done
         echo "liste is $liste"
-	$HM_LIB/scr/merge_ioassign -d ${d_DB} ${liste} || \
+	$HM_LIB/scr/merge_ioassign -d ${d_DBMERGE} ${liste} || \
 	{ echo "MERGE_IOASSIGN failed" ; exit 1 ; }
 	unset liste
 	#-- get number of pools
-	na=`head -5 ${d_DB}/ECMA/ECMA.dd | tail -1`
+	na=`head -5 ${d_DBMERGE}/ECMA/ECMA.dd | tail -1`
 	nb=1
 	echo "Original: na=$na, nb=$nb"
 

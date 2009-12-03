@@ -99,8 +99,7 @@ function lamflag_namelist {
  fi
 
  if [ $AMV_OBS -eq 1 ] ; then
-  echo "No handle for AMV_OBS implemented"
-  exit
+	LSATOB=T
  fi
 
  if [ $AMSUA_OBS -eq 1 -o $AMSUB_OBS -eq 1 ] ; then
@@ -109,11 +108,6 @@ function lamflag_namelist {
 
  if [ $PAOB_OBS -eq 1 -a $1 = VAR ] ; then
     LPAOB=T
- fi
-
- if [ $IASI_OBS -eq 1 ] ; then
-    echo "No handle for IASI_OBS implemented"
-    exit
  fi
 
  if [ $SCATT_OBS -eq 1 -a $1 -eq VAR ] ; then
@@ -126,7 +120,7 @@ if [ $1 = VAR ]; then
  LVAR=T
  LSATEM=$LSATEM
  LSATOB=$LSATOB
-elif [ $1 = CANARI ]; then
+elif [ $1 = CANARI -o $1 = CANARI_OI_MAIN -o $1 = CANARI_EKF_SURFEX ]; then
  LVAR=F
  LSATEM=F
  LSATOB=F
@@ -184,16 +178,7 @@ cat << EOF > ./fort.4
  / 
 EOF
 
-cat << EOF > ./NAMELIST 
- &NADIRS
-  LLPRINT=.false.,
-  NBSAUT=0,
-  LIASILOC=.TRUE.,
-  LMFBUFR=.FALSE.,
- /
-EOF
-	
-if [ $ANAATMO = 3DVAR ]; then
+if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
 
         #--- get args
         typeset d_DB
@@ -241,53 +226,88 @@ if [ $ANAATMO = 3DVAR ]; then
 
         [[ ! -s refdata ]] || \rm -f refdata
 
-        if [[ $SYNOP_OBS -eq 1 || $AIRCRAFT_OBS -eq 1 || \
+        if [ $base = "conv" ] ; then
+
+        	if [[ $SYNOP_OBS -eq 1 || $AIRCRAFT_OBS -eq 1 || \
               $BUOY_OBS -eq 1  || $TEMP_OBS -eq 1     || $PILOT_OBS -eq 1 ]]; then
 
-           echo "conv     OBSOUL   conv             ${YMD} ${HH}">> refdata
-	   ln -sf $WRK/oulan/OBSOUL ./OBSOUL.conv
+            echo "conv     OBSOUL   conv             ${YMD} ${HH}">> refdata
+	   		ln -sf $WRK/oulan/OBSOUL ./OBSOUL.conv
 
-       fi
+       		fi
 
-       if [ $AMV_OBS -eq 1 ]; then
+       		if [ $AMV_OBS -eq 1 ]; then
 
-           echo "geow     BUFR     geowind          ${YMD} ${HH}">>refdata
-	   ln -sf $WRK/oulan/sato7 ./BUFR.geow
+            echo "geow     BUFR     geowind          ${YMD} ${HH}">>refdata
+	   		ln -sf $WRK/oulan/sato7 ./BUFR.geow
 
-       fi
+       		fi
 
-       if [ $AMSUA_OBS -eq 1 ]; then
+		elif [ $base = "amsu" ] ; then
 
-           echo "amsua    BUFR     amsua            ${YMD} ${HH}">>refdata
-	   ln -sf $WRK/oulan/amsua ./BUFR.amsua
+       		if [ $AMSUA_OBS -eq 1 ]; then
 
-       fi
+            echo "amsua    BUFR     amsua            ${YMD} ${HH}">>refdata
+	   		ln -sf $WRK/oulan/amsua ./BUFR.amsua
 
-       if [ $AMSUB_OBS -eq 1 ]; then
+       		fi
 
-           echo "amsub    BUFR     amsub            ${YMD} ${HH}">>refdata
-	   ln -sf $WRK/oulan/amsub ./BUFR.amsub
+       		if [ $AMSUB_OBS -eq 1 ]; then
 
-       fi
+            echo "amsub    BUFR     amsub            ${YMD} ${HH}">>refdata
+	   		ln -sf $WRK/oulan/amsub ./BUFR.amsub
 
-       if [ $IASI_OBS -eq 1 ]; then
+       		fi
 
-           echo "iasi     BUFR     iasi             ${YMD} ${HH}">>refdata
-	   ln -sf $WRK/oulan/iasi ./BUFR.iasi
+		elif [ $base = "iasi"  ] ; then
 
-       fi
+       		if [ $IASI_OBS -eq 1 ]; then
+
+            echo "iasi     BUFR     iasi             ${YMD} ${HH}">>refdata
+	   		ln -sf $WRK/oulan/iasi ./BUFR.iasi
+			cp ${HM_LIB}/const/sat_const/iasichannels ./iasichannels
+       		fi
+		fi
 
 	else
 			echo "Obs format not valid!"
 			exit 1
 	fi
 
+       
+                if [ $ANAATMO = 3DVAR ]; then
+                export BATOR_NBSLOT=1
 		dat=${YMD}${HH}
 		echo "`mandtg ${dat} + -3`0000"  > ficdate
 		echo "`mandtg ${dat} +  3`0000" >> ficdate
+                echo 'magnus 3dvar'
+                fi
+
+                if [ $ANAATMO = 4DVAR ]; then
+                export BATOR_NBSLOT=7
+                dat=${YMD}${HH}
+                echo "`mandtg ${dat} + -3`0000"  > ficdate
+                echo "`mandtg ${dat} + -3`3000" >> ficdate
+                echo "`mandtg ${dat} + -2`3000" >> ficdate
+                echo "`mandtg ${dat} + -1`3000" >> ficdate
+                echo "`mandtg ${dat} +  0`3000" >> ficdate
+                echo "`mandtg ${dat} +  1`3000" >> ficdate
+                echo "`mandtg ${dat} +  2`3000" >> ficdate
+                echo "`mandtg ${dat} +  3`0000" >> ficdate
+
+                fi
 
 		#--- get Namelist
         lamflag_namelist VAR
+        #--- Bator Namelist
+cat << EOF > ./NAMELIST
+ &NADIRS
+  LLPRINT=.false.,
+  NBSAUT=0,
+  LIASILOC=.TRUE.,
+  LMFBUFR=.FALSE.,
+ /
+EOF
 
 		#--- ODB Debug
 		if [ $ODB_VERBOSE_OUT -eq 1 ];then
@@ -320,11 +340,11 @@ if [ $ANAATMO = 3DVAR ]; then
 
 fi
 
-if [ $ANASURF = "CANARI" ] ; then
+if [ $ANASURF != "none" ] ; then
 
         #--- get args
         typeset d_DB
-        d_DB=$WRK/odb_can
+        d_DB=$WRK/odb_can_ori
         echo "ODB Dir: $d_DB"
 
 	#-- recreate top odb dir
@@ -332,9 +352,10 @@ if [ $ANASURF = "CANARI" ] ; then
 	RecreateDir ${d_DB}
 
 	#-- create ECMA	 ODB sub-bases with batodb
-	for base in ${types_BASE}
+	for base in ${types_BASE_can}
 	do
 		#--- ODB settings for batodb
+                export BATOR_NBSLOT=1
 		export ODB_CMA=ECMA
 		export ODB_SRCPATH_ECMA=${d_DB}/ECMA.${base}
 		export ODB_DATAPATH_ECMA=${d_DB}/ECMA.${base} 
@@ -388,7 +409,7 @@ if [ $ANASURF = "CANARI" ] ; then
 		echo "`mandtg ${dat} +  0`3000" >> ficdate
 
 		#--- get Namelist
-        lamflag_namelist CANARI
+                lamflag_namelist CANARI
 
 		#--- ODB Debug
 		if [ $ODB_VERBOSE_OUT -eq 1 ];then
@@ -398,7 +419,7 @@ if [ $ANASURF = "CANARI" ] ; then
                  	export DR_HOOK=1
 		fi
 
-        $MPPEXEC $BINDIR/BATOR || { echo "BATODB for CANARI failed!" ; exit 1 ; }
+                $MPPEXEC $BINDIR/BATOR || { echo "BATODB for CANARI failed!" ; exit 1 ; }
 
 	done
 

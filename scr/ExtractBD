@@ -50,10 +50,11 @@ else
 
    echo "Extracted $FILE"
 
-   # Create a symbolic link to the bdinput files
-   ln -sf $FILE $WRK/bdinput_$1
 
 fi
+
+ # Create a symbolic link to the bdinput files
+ ln -sf $FILE $WRK/bdinput_$1
 
 trap - 0 
 exit

@@ -1,7 +1,8 @@
 #!/bin/sh
 
 # 
-# Dependend on environment variable OBSEXTR
+# Depending on environment variable OBSEXTR
+#
 
 # OBSEXTR=bufr
 # Extract data in ASCII format for verification from a BUFR file
@@ -16,7 +17,7 @@
 . header.sh
 
 # We need to set the timewindow from observations
-if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = CANARI ] ;then
+if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
    . include.ass
 else
  SHUFFLE_LMARGIN=-180
@@ -57,7 +58,7 @@ ODTG=${DTG}
 VERITIMES=$( perl -S Output_freq.pl VERITIMES )
 for FF in $VERITIMES; do
   if [ "$FF" -le "$LL"  ]; then  
-     CDTG=`mandtg $CDTG + ${FF}`
+     CDTG=`mandtg $DTG + ${FF}`
        
      # Check if we need to update observation time
      set +e
