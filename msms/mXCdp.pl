@@ -1829,12 +1829,12 @@ sub XtailFiles {
    while ( ($file,$aref) = each %Xtaildata ) {
       (*FH,$rotext) = @$aref;
       if ( Tk::Exists($rotext) ) { # $rotext is not destroyed
-	    my ($y1,$y2) = $rotext->yview; # visible portion of file
-	    while ($line = <FH>) {
-	       $rotext->insert('end',$line);
-	    }
-	    # scroll to end only if at end before update
-	    $rotext->yview('end') if ($y2 > 0.999);
+	 my ($y1,$y2) = $rotext->yview; # visible portion of file
+	 while ($line = <FH>) {
+	    $rotext->insert('end',$line);
+	 }
+	 # scroll to end only if at end before update
+	 $rotext->yview('end') if ($y2 > 0.99999);
       } else {
 	 close(FH);
 	 delete $Xtaildata{$file};
