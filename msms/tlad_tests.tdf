@@ -1,0 +1,161 @@
+! $Id$
+<PRE>
+
+suite $ENV{EXP}
+
+edit USER $ENV{USER}
+set OWNER $ENV{USER}
+
+edit SMSINCLUDE $ENV{HM_LIB}/sms
+edit SMSFILES   $ENV{HM_LIB}/sms
+edit EXP $ENV{EXP}
+edit ARGS ""		             # default arguments to a script
+edit ENVT ""		             # default environment to a script
+edit YMD ""		             # YMD not yet set
+edit HH "0"		             # hour not yet set, assume 0
+edit Env_system $ENV{ENV_SYSTEM}     # default
+edit TARGETNODE %SMSHOST%            # default is to compile native
+edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
+edit R_HOST ""		             # remote host (for file copies etc)
+edit SRC_DIR ""		             # directory on remote host (for file copies etc)
+edit PP ""		             # for progress.log and progressPP.log
+edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
+edit SMSTRIES 1
+edit HM_WD $ENV{HM_WD}
+edit DTGBEG $ENV{DTGBEG}
+edit DTGEND $ENV{DTGEND}
+ifeq($ENV{FULLSMS},yes)
+edit _mSMS_DocURL ""
+endif
+
+edit SMSJOBOUT $ENV{JOBOUTDIR}%SMSNAME%.%SMSTRYNO%
+edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
+edit SKIPifDONE 0  # default is 1 to skip a component if the output file exists
+
+   task InitRun
+
+   family Build
+ifeq($ENV{BUILD},no)
+      complete 1
+endif
+      trigger ( InitRun == complete )
+      family Rootpack_family
+ifeq($ENV{BUILD_ROOTPACK},no)
+         complete 1
+endif
+         task Build_gmkpack
+         task Build_rootpack
+            trigger ( Build_gmkpack == complete )
+            edit FORCE_BUILD no
+      endfamily # Rootpack_family
+      task Build_pack
+         trigger ( Rootpack_family == complete )
+
+      family Utilities
+         trigger ( Rootpack_family == complete )
+         task Make_gl
+ifeq($ENV{HOST0},ecgate)
+         task Make_gl_ecgate
+endif
+      endfamily # Utilities
+      task Archive_log
+         trigger (Build_pack == complete and Utilities == complete )
+   endfamily # Build
+
+   family MakeCycleInput
+      repeat date YMD $ENV{StartDate} $ENV{EndDate}
+      trigger ( Build == complete )
+
+      family Hour
+         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
+         trigger ( ../InitRun == complete )
+         complete ( ( ( ../MakeCycleInput:YMD le $ENV{StartDate} ) and \
+                                    ( Hour:HH lt  $ENV{StartHour} ) ) or \
+                    ( ( ../MakeCycleInput:YMD ge $ENV{EndDate}   ) and \
+                                    ( Hour:HH gt  $ENV{EndHour}   ) ) )
+
+         task Prepare_cycle
+
+         family Climate
+            trigger ( Prepare_cycle == complete )
+            task Climate
+ifeq($ENV{CREATE_CLIMATE},no)
+            complete 1
+endif
+            task Prepare_pgd
+if( $ENV{CREATE_CLIMATE} ne 'yes' || $ENV{SURFACE} ne 'surfex' )
+               complete 1
+endif
+            task ExtractBDclim
+if( $ENV{HOST_MODEL} ne 'ald' || $ENV{COMPCENTRE} ne 'ECMWF' )
+               complete 1
+endif
+            task ClimateInter
+if( $ENV{HOST_MODEL} eq 'ald' || $ENV{CREATE_CLIMATE} ne 'yes' || $ENV{BD_METHOD} eq 'gl_only' )
+               complete 1
+endif
+               trigger ( ExtractBDclim == complete )
+ifeq($ENV{CREATE_CLIMATE},no)
+            complete 1
+endif
+         endfamily # Climate
+
+         family Boundaries
+            trigger ( Climate == complete )
+               task Boundary_strategy
+loop(N,0,$ENV{LLMAX},$ENV{BDINT})
+            family LBC@N@
+               trigger ( Boundary_strategy == complete )
+               task ExtractBD
+               task gl_bd
+if( ! ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs') )
+                  complete 1
+endif
+                  trigger ( ExtractBD == complete )
+               task e927_bd
+if( ($ENV{PHYSICS} ne 'arome' && $ENV{HOST_MODEL} ne 'ald') || $ENV{BD_METHOD} eq 'gl_only' )
+                  complete 1
+endif
+                  trigger ( gl_bd == complete and ExtractBD == complete )
+            endfamily # LBC@N@
+endloop
+         endfamily # Boundaries
+
+         task Archive_log
+            trigger ( Boundaries == complete  )
+      endfamily # Hour
+   endfamily # MakeCycleInput
+
+   family Date	
+      repeat date YMD $ENV{StartDate} $ENV{EndDate}
+      trigger ( Build == complete )
+
+      family Hour
+         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
+         complete ( ( ( ../Date:YMD le $ENV{StartDate} ) and \
+                          ( Hour:HH lt  $ENV{StartHour} ) ) or \
+                    ( ( ../Date:YMD ge $ENV{EndDate}   ) and \
+                          ( Hour:HH gt  $ENV{EndHour}   ) ) )
+
+
+
+      family Tests 
+         trigger ( ../../MakeCycleInput == complete ) 
+
+if( $ENV{TL_TEST} eq 'yes') 
+        task TL_test
+endif
+if( $ENV{AD_TEST} eq 'yes')
+        task AD_test
+if( $ENV{TL_TEST} eq 'yes')
+          trigger (TL_test == complete )
+endif
+endif
+      
+
+      endfamily # Tests 
+      endfamily # Hour
+   endfamily # Date
+endsuite
+
+</PRE>

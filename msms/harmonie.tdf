@@ -95,18 +95,24 @@ ifeq($ENV{CREATE_CLIMATE},no)
             complete 1
 endif
             task Prepare_pgd
-if( ("$ENV{CREATE_CLIMATE}" ne yes) || ("$ENV{SURFACE}" ne surfex) )
+if( $ENV{CREATE_CLIMATE} ne 'yes' || $ENV{SURFACE} ne 'surfex' )
                complete 1
 endif
             task ExtractBDclim
-if( ("$ENV{HOST_MODEL}" ne ald) || ("$ENV{COMPCENTRE}" ne ECMWF) )
+if( $ENV{HOST_MODEL} ne 'ald' || $ENV{COMPCENTRE} ne 'ECMWF' )
                complete 1
 endif
             task ClimateInter
-if( ("$ENV{HOST_MODEL}" eq ald) || ("$ENV{CREATE_CLIMATE}" ne yes) )
+if( $ENV{HOST_MODEL} eq 'ald' || $ENV{CREATE_CLIMATE} ne 'yes' || $ENV{BD_METHOD} eq 'gl_only' || $ENV{PHYSICS} ne 'arome' )
                complete 1
 endif
                trigger ( ExtractBDclim == complete )
+ifeq($ENV{ANAATMO},4DVAR)
+            task ClimateLowres
+ifeq($ENV{CREATE_CLIMATE},no)
+            complete 1
+endif
+endif
          endfamily # Climate
 
          family Boundaries
@@ -128,6 +134,10 @@ endif
                   trigger ( gl_bd == complete and ExtractBD == complete )
             endfamily # LBC@N@
 endloop
+ifeq($ENV{SURFACE},surfex)
+            task Prep_ini_surfex
+               trigger ( LBC0 == complete )
+endif
          endfamily # Boundaries
 
          family Observations
@@ -172,11 +182,11 @@ endif
                        ( ../../../MakeCycleInput/Hour:HH gt ../../Hour:HH ) ) or \
                      ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) and \
                        ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) and \
-                       ( ../../../MakeCycleInput/Hour/Boundaries/LBC0 == complete ) ) )
-
 ifeq($ENV{SURFACE},surfex)
-            task Prep_ini_surfex
+                       ( ../../../MakeCycleInput/Hour/Boundaries/Prep_ini_surfex == complete ) and \
 endif
+                       ( ../../../MakeCycleInput/Hour/Boundaries/LBC0 == complete )) )
+
             task FirstGuess
          endfamily
 
@@ -190,7 +200,79 @@ endif
                          ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) and \
                          ( ../../../MakeCycleInput/Hour/Observations == complete ) ) ) )
 
+if( "$ENV{ANAATMO}" ne "4DVAR" )
             family AnSFC
+ifeq($ENV{ANASURF},none)
+               complete 1 
+endif
+               task Interpol_ec_sst
+ifeq($ENV{ECMWF_SST},no)
+                  complete 1
+endif
+               task Addsurf
+if( ("$ENV{ANASURF}" ne "CANARI_OI_MAIN") and ( "$ENV{ANASURF}" ne "CANARI_EKF_SURFEX" ))
+               complete 1 
+endif
+               task RunCanari
+                  trigger ( Interpol_ec_sst == complete and \
+                                    Addsurf == complete )
+               family Assim_SURFEX
+if( "$ENV{ANASURF}" ne "CANARI_OI_MAIN" and "$ENV{ANASURF}" ne "CANARI_EKF_SURFEX" )
+                  complete 1 
+endif
+                  trigger ( RunCanari == complete )
+if( "$ENV{ANASURF}" eq "CANARI_EKF_SURFEX" )
+                  task EKF_SURFEX
+endif
+if( "$ENV{ANASURF}" eq "CANARI_OI_MAIN" )
+                  task OI_main
+endif
+               endfamily # Assim_SURFEX
+            endfamily # AnSFC
+endif
+            family AnUA
+ifeq($ENV{ANAATMO},none)
+               complete 1
+endif
+ifeq($ENV{ANAATMO},3DVAR)
+               trigger ( AnSFC == complete )
+endif
+               task Fetch_assim_data
+if("$ENV{ANAATMO}" eq "3DVAR")
+               task RunScreening
+                  trigger ( Fetch_assim_data == complete )
+               task RunMinim
+                  trigger ( RunScreening == complete )
+               task RunBlend
+                  trigger ( RunMinim == complete )
+elsif("$ENV{ANAATMO}" eq "4DVAR")
+               task 4DVprolog
+                  trigger ( Fetch_assim_data == complete )
+               task 4DVscreen
+                  trigger ( 4DVprolog == complete )
+	       family 4DVloop
+                  trigger ( 4DVscreen == complete )
+                  repeat integer loop 1 $ENV{NOUTERLOOP}
+                     edit LOOP %loop%
+                     edit SMSJOBOUT $ENV{JOBOUTDIR}%SMSNAME%_loop%loop%.%SMSTRYNO%
+                  
+                  task fph2l
+                  task 4DVminim
+                     trigger ( fph2l == complete )
+                  task fpl2h_fg
+                     trigger ( 4DVminim == complete )
+                  task blend_an
+                     trigger ( fpl2h_fg == complete )
+                  task fpl2h_an
+                     trigger ( blend_an == complete )
+                  task 4DVtraj
+                     trigger ( fpl2h_an == complete )
+               endfamily
+endif
+            endfamily # AnUA
+ifeq($ENV{ANAATMO},4DVAR)
+            family AnSFC
+               trigger ( AnUA == complete )
 ifeq($ENV{ANASURF},none)
                complete 1 
 endif
@@ -201,18 +283,7 @@ endif
                task RunCanari
                   trigger ( Interpol_ec_sst == complete )
             endfamily # AnSFC
-            family AnUA
-ifeq($ENV{ANAATMO},none)
-               complete 1
 endif
-               trigger ( AnSFC == complete )
-               task Fetch_assim_data
-               task RunScreening
-               task RunMinim
-                  trigger ( RunScreening == complete and Fetch_assim_data == complete )
-               task RunBlend
-                  trigger ( RunMinim == complete )
-            endfamily # AnUA
          endfamily # Analysis
 
          family Forecasting
@@ -294,7 +365,7 @@ endif
                    ( ../Date/Hour:HH gt Hour:HH ) ) )
 
          family obsmonitor
-if( ("$ENV{ANAATMO}" eq "none") || ("$ENV{OBSMONITOR}" eq "no") )
+if( $ENV{ANAATMO} eq "none" || $ENV{OBSMONITOR} eq "no" )
             complete 1
 endif
             task odb2ascii
@@ -344,7 +415,7 @@ endif
          endfamily # Postp_family
 
          family Grib_family
-if( ('$ENV{MAKEGRIB}' ne yes) || ( ('$ENV{OPERATIONAL_POSTP}' eq yes) && ('$ENV{POSTP}' ne yes) ) )
+if( $ENV{MAKEGRIB} ne 'yes' || $ENV{OPERATIONAL_POSTP} eq 'yes' )
             complete 1
 endif
             trigger ( Postp_family == complete )

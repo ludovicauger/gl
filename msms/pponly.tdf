@@ -73,6 +73,7 @@ endif
          endfamily # obsmonitor
 
          family Extract4ver
+            trigger ( Prepare_cycle == complete )
             task FetchOBS
 ifeq($ENV{OBSEXTR},none)
             complete 1
@@ -125,9 +126,10 @@ endloop
                         Postp_family == complete and \
                          Grib_family == complete )
          family ECMWF
-if( ! ("$ENV{COMPCENTRE}" eq "ECMWF") || ("$ENV{ARCHIVE_ECMWF}" eq "no") )
+if( ("$ENV{COMPCENTRE}" ne "ECMWF") || ("$ENV{ARCHIVE_ECMWF}" eq "no") )
             complete 1
 endif
+            trigger ( Prepare_cycle == complete )
             task RunInit 
             task Archive_ECMWF
                trigger ( ../Cleancycle == complete )
