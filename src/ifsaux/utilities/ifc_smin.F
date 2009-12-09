@@ -5,6 +5,7 @@
 #include "precision.h"
 
       INTEGER KNELEM, KINCRE, LG, INDICE
+      INTEGER IFC_SMIN
 
       REAL (KIND=JPDBLR) PCHAMP (*)
       LOGICAL, ALLOCATABLE, DIMENSION(:) :: MASQUE

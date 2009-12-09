@@ -11,283 +11,292 @@ SUBROUTINE SUEJBDAT96(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,&
   USE YOMJG    , ONLY : LCORCOSU ,NJBVERB, NSMAX_JB, NMSMAX_JB
 
 #ifdef DOC
-!**** *SUEJBDAT* - Input data for the background constraint Jb for Aladin
+  !**** *SUEJBDAT* - Input data for the background constraint Jb for Aladin
 
-!    Purpose. Read and prepare data for the error covariance model.
-!    --------
+  !    Purpose. Read and prepare data for the error covariance model.
+  !    --------
 
-!    Interface. CALL SUEJBDAT96
-!    ----------
+  !    Interface. CALL SUEJBDAT96
+  !    ----------
 
-!    Implicit arguments : common YOMJG and related files.
-!    --------------------
+  !    Implicit arguments : common YOMJG and related files.
+  !    --------------------
 
-!    Explicit arguments : In : CDJBTYPE = type of setups
-!    -------------------- In : KPRT = print level
-!                         Out : PCOVx   = covariances for parameter x
+  !    Explicit arguments : In : CDJBTYPE = type of setups
+  !    -------------------- In : KPRT = print level
+  !                         Out : PCOVx   = covariances for parameter x
 
-!    Method.
-!    -------
-!    0. Initialize Jb type and general-purpose data.
-!    1. Read data from Jbtype-dependent files.
-!    2. Checks the geometry correspondance between model setup and files
-!       (there is no interpolation!!!) - NOT YET DONE for STABAL96 !!!
-!    3. Perform a set of Jbtype-dependent monkey business like :
-!          Map covariances onto model spectral representation.
-!          Correct (T,Ps) covariances for hydrostati!balance.
-!    4. Convert (T,Ps) into P covariances, simultaneously computing
-!       the P->(T,Ps) operator.
+  !    Method.
+  !    -------
+  !    0. Initialize Jb type and general-purpose data.
+  !    1. Read data from Jbtype-dependent files.
+  !    2. Checks the geometry correspondance between model setup and files
+  !       (there is no interpolation!!!) - NOT YET DONE for STABAL96 !!!
+  !    3. Perform a set of Jbtype-dependent monkey business like :
+  !          Map covariances onto model spectral representation.
+  !          Correct (T,Ps) covariances for hydrostati!balance.
+  !    4. Convert (T,Ps) into P covariances, simultaneously computing
+  !       the P->(T,Ps) operator.
 
-!    Externals: see below.
-!    ----------
-!                       v
-!    Author : G. Gregoric, based on SUJBCOV and SUNSFCE
-!    --------
+  !    Externals: see below.
+  !    ----------
+  !                       v
+  !    Author : G. Gregoric, based on SUJBCOV and SUNSFCE
+  !    --------
 
-!    Modifications :
-!    ---------------
-!    97-06-16 Original
-!    98-04-20  M.Siroka : implementation of new Jb
-!    98-06-24  M.Siroka : checking domain params. (EDOG routine)
-!    99-06-11  C. Fischer: update for cy21t2
-!    02-03-26  M. Jerczynski: removal of LGSA
-!    03-01-22  C. Fischer: implement LCORCOSU
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    04-10-07  C.Soci: CY29 cleaning
-!    ------------------------------------------------------------------
+  !    Modifications :
+  !    ---------------
+  !    97-06-16 Original
+  !    98-04-20  M.Siroka : implementation of new Jb
+  !    98-06-24  M.Siroka : checking domain params. (EDOG routine)
+  !    99-06-11  C. Fischer: update for cy21t2
+  !    02-03-26  M. Jerczynski: removal of LGSA
+  !    03-01-22  C. Fischer: implement LCORCOSU
+  !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+  !    04-10-07  C.Soci: CY29 cleaning
+  !    09-sep_2008 B Chapnik introduces case where B stats truncature in file are =/= from working trunc. 
+  !    ------------------------------------------------------------------
 #endif
 
-IMPLICIT NONE
+  IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
-CHARACTER(LEN=10) ,INTENT(IN)    :: CDJBTYPE 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVP(KLEV,KLEV,0:KNUMB-1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
-!  Arguments
-!  file-specific data
+  INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+  INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
+  CHARACTER(LEN=10) ,INTENT(IN)    :: CDJBTYPE 
+  INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT 
+  REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1) 
+  REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVP(KLEV,KLEV,0:KNUMB-1) 
+  REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
+  REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
+  !  Arguments
+  !  file-specific data
 
-REAL(KIND=JPRB) :: ZPDAT(NFLEVG+1)
-REAL(KIND=JPRB),ALLOCATABLE :: ZFCOVTPS(:,:,:) , ZFCOVQ(:,:,:),&
- & ZFCOVP  (:,:,:) , ZFCOVD(:,:,:)  
-REAL(KIND=JPRB) :: ZDUM(NFLEVG,NFLEVG,0:NSMAX)
+  REAL(KIND=JPRB) :: ZPDAT(NFLEVG+1)
+  REAL(KIND=JPRB),ALLOCATABLE :: ZFCOVTPS(:,:,:) , ZFCOVQ(:,:,:),&
+       & ZFCOVP  (:,:,:) , ZFCOVD(:,:,:)  
+  REAL(KIND=JPRB) :: ZDUM(NFLEVG,NFLEVG,0:NSMAX)
 
-!  GSA file-specific data
-CHARACTER :: CLID*10,CLCOM*70
+  !  GSA file-specific data
+  CHARACTER :: CLID*10,CLCOM*70
 
-INTEGER(KIND=JPIM) :: ICHKWD, IDATE, IDIM1, IDIM2, ILENDEF, IMN,&
- & INBMAT, INBSET, IORIG, IPAR1, IPAR2, ISETDIST, &
- & ITIME, ITRUNC, ITYPDI1, ITYPDI2, ITYPMAT, &
- & IWEIGHT, JJ, JK, JN, IDGL, IDGUX, IDLON, &
- & IDLUX, IFLEVG, IMSMAX, IISMAX, IOMASTER  
+  INTEGER(KIND=JPIM) :: ICHKWD, IDATE, IDIM1, IDIM2, ILENDEF, IMN,&
+       & INBMAT, INBSET, IORIG, IPAR1, IPAR2, ISETDIST, &
+       & ITIME, ITRUNC, ITYPDI1, ITYPDI2, ITYPMAT, &
+       & IWEIGHT, JJ, JK, JN, IDGL, IDGUX, IDLON, &
+       & IDLUX, IFLEVG, IMSMAX, IISMAX, IOMASTER  
 
-REAL(KIND=JPRB) :: ZLAT0, ZLAT1, ZLAT2, ZLON0, ZLON1, ZLON2, ZDUMMY
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=JPRB) :: ZLAT0, ZLAT1, ZLAT2, ZLON0, ZLON1, ZLON2, ZDUMMY
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "commjbdat.intfb.h"
 #include "edog.intfb.h"
 #include "suejbcosu.intfb.h"
 
-#include "fkstar.h"
+  !    -----------------------------------------------------------------
 
-!    -----------------------------------------------------------------
+  !       0. Describe initialization method
 
-!       0. Describe initialization method
+  IF (LHOOK) CALL DR_HOOK('SUEJBDAT96',0,ZHOOK_HANDLE)
+  IF((KLEV /= NFLEVG).OR.(KNUMB-1 /= NSMAX))&
+       & CALL ABOR1('BAD INTERFACE TO SUEJBDAT96')  
+  IFLEVG=KLEV
 
-IF (LHOOK) CALL DR_HOOK('SUEJBDAT96',0,ZHOOK_HANDLE)
-IF((KLEV /= NFLEVG).OR.(KNUMB-1 /= NSMAX))&
- & CALL ABOR1('BAD INTERFACE TO SUEJBDAT96')  
-IFLEVG=KLEV
+  WRITE(NULOUT,*) 'SUEJBDAT: Jb data is initialized as follows:'
+  IF (CDJBTYPE=='STABAL96') THEN  !  only the 'STABAL96' option is implemented
+     WRITE(NULOUT,*) ' covariances implied by statistical balance'
+  ELSE
+     CALL ABOR1('Unknown Jb data config')
+  ENDIF
 
-WRITE(NULOUT,*) 'SUEJBDAT: Jb data is initialized as follows:'
-IF (CDJBTYPE=='STABAL96') THEN
-  WRITE(NULOUT,*) ' covariances implied by statistical balance'
-ELSE
-  CALL ABOR1('Unknown Jb data config')
-ENDIF
-
-!    -----------------------------------------------------------------
-
-!  only the 'STABAL96' option is implemented
-
-IF (CDJBTYPE=='STABAL96') THEN
-
-!  1. Read raw data
-
-!  1.0 Allocate raw data arrays
-
+  !    -----------------------------------------------------------------
   IOMASTER=1
 
-  ITRUNC=NSMAX
+
+  !  1. Read raw data
+
+  !  1.1 Read GSA files for STABAL
+  !      (later we would like to introduce the domain parameters control)
+
+
+  WRITE(NULOUT,*) '1.Reading STABAL96 GSA covariances'
+  !         GSA file header
+  OPEN(NULTMP,FILE='stabal96.cv',FORM='unformatted')
+  READ(NULTMP) CLID
+  WRITE(NULOUT,*) 'GSA ID=',CLID
+  IF(CLID/='ALADIN98') CALL ABOR1('Bad ID in GSA file')
+  READ(NULTMP) CLCOM
+  WRITE(NULOUT,*) ' Description : ',CLCOM
+  READ(NULTMP) IORIG,IDATE,ITIME,INBSET
+  WRITE(NULOUT,*) ' Center=',IORIG,' Date=',IDATE,' Time=',ITIME
+
+  !         GSA set 0 header : model geometry definition (LAM case !)
+
+  READ(NULTMP) INBMAT,IWEIGHT,ITYPMAT,ISETDIST,ILENDEF
+  READ(NULTMP) IDIM1,IDIM2,IPAR1,IPAR2,ITYPDI1,ITYPDI2
+
+  IF (ITYPMAT/=0) CALL ABOR1('No model geometry description')
+  IF ((IDIM1/=1).OR.(IDIM2/=13).OR.(IPAR1/=50).OR.(IPAR2/=0)&
+       & .OR.(ITYPDI1/=0).OR.(ITYPDI2/=0)) CALL ABOR1 &
+       & ('Nonexpected parameters for model geometry description')  
+
+  READ(NULTMP)
+  READ(NULTMP)
+
+  READ(NULTMP) ZLON1,ZLAT1,ZLON2,ZLAT2,ZLON0,ZLAT0,&
+       & IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG,&
+       & ICHKWD  
+  IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
+  !  1.0 Allocate raw data arrays
+
+
+  IF (IISMAX /= NSMAX_JB) CALL ABOR1 ('NSMAX_JB not the same &
+       &in stabal.bal and stabal.cv')
+  IF (IMSMAX /= NMSMAX_JB) CALL ABOR1 ('NMSMAX_JB not the same &
+       &in stabal.bal and stabal.cv')
+
+  !! optional last argument= .false. in edog so that there is no abort
+  !! if model resolution ~= B stat resolution.
+  CALL EDOG(ZLON0,ZLAT0,ZLON1,ZLAT1,ZLON2,ZLAT2,&
+       & IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG,.FALSE.)  
+
+  ITRUNC=IISMAX
+
   ALLOCATE(ZFCOVTPS(NFLEVG+1,NFLEVG+1,0:ITRUNC))
   ALLOCATE(ZFCOVQ(NFLEVG,NFLEVG,0:ITRUNC))
   ALLOCATE(ZFCOVD (NFLEVG,NFLEVG,0:ITRUNC))
   ALLOCATE(ZFCOVP (NFLEVG,NFLEVG,0:ITRUNC))
-  WRITE(NULOUT,*) ' expected data truncation=',ITRUNC
 
-!  1.1 Read GSA files for STABAL
-!      (later we would like to introduce the domain parameters control)
 
-  CALL GSTATS(1705,0)
+  !  check model geometry description
+  !    (LELAM case, adapted for VPP files only, for CRAY files will not work !!!)
+
+  !! optional arg. .false. so that there is no abort &
+  !! if model resolution ~= B stat resolution.
+  CALL EDOG(ZLON0,ZLAT0,ZLON1,ZLAT1,ZLON2,ZLAT2,&
+       & IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG,.FALSE.) 
+
+  !!only 1 proc reads the stats 
+
   IF (MYPROC==IOMASTER) THEN
-    WRITE(NULOUT,*) '1.Reading STABAL96 GSA covariances'
-!         GSA file header
-    OPEN(NULTMP,FILE='stabal96.cv',FORM='unformatted')
-    READ(NULTMP) CLID
-    WRITE(NULOUT,*) 'GSA ID=',CLID
-    IF(CLID/='ALADIN98') CALL ABOR1('Bad ID in GSA file')
-    READ(NULTMP) CLCOM
-    WRITE(NULOUT,*) ' Description : ',CLCOM
-    READ(NULTMP) IORIG,IDATE,ITIME,INBSET
-    WRITE(NULOUT,*) ' Center=',IORIG,' Date=',IDATE,' Time=',ITIME
+     CALL GSTATS(1705,0)
+     !         GSA set 1 header : vertical level definition
 
-!         GSA set 0 header : model geometry definition (LAM case !)
+     READ(NULTMP) INBMAT,IWEIGHT,ITYPMAT,ISETDIST,ILENDEF
+     READ(NULTMP) IDIM1,IDIM2,IPAR1,IPAR2,ITYPDI1,ITYPDI2
+     IF ((IDIM1/=IDIM2).OR.(IPAR1/=IPAR2)&
+          & .OR.(ITYPDI1/=ITYPDI2)) CALL ABOR1('Nonsymmetric matrix')  
+     WRITE(NULOUT,*) ' Matrix dimension=',IDIM1
+     IF(IDIM1<=0) CALL ABOR1(' Bad matrix dimensions')
+     IF(IDIM1/=NFLEVG) CALL ABOR1('code/data dim mismatch')
+     READ(NULTMP)
+     READ(NULTMP)
+     IF(ITYPDI1/=1) CALL ABOR1('Matrix not on pressure levels')
+     IF(IPAR1/=4) CALL ABOR1('Not vorticity in GSA set 1')
 
-    READ(NULTMP) INBMAT,IWEIGHT,ITYPMAT,ISETDIST,ILENDEF
-    READ(NULTMP) IDIM1,IDIM2,IPAR1,IPAR2,ITYPDI1,ITYPDI2
+     !          GSA set 1: reading vorticity covariance matrices
 
-    IF (ITYPMAT/=0) CALL ABOR1('No model geometry description')
-    IF ((IDIM1/=1).OR.(IDIM2/=13).OR.(IPAR1/=50).OR.(IPAR2/=0)&
-     & .OR.(ITYPDI1/=0).OR.(ITYPDI2/=0)) CALL ABOR1 &
-     & ('Nonexpected parameters for model geometry description')  
+     DO JN=0,ITRUNC
+        READ(NULTMP) ZDUMMY
+        READ(NULTMP) ((ZFCOVP(JJ,JK,JN),JJ=1,NFLEVG),JK=1,NFLEVG),ICHKWD
+        IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word 1')
+     ENDDO
 
-    READ(NULTMP)
-    READ(NULTMP)
+     !         GSA set 2 : expecting unbalanced div
 
-    READ(NULTMP) ZLON1,ZLAT1,ZLON2,ZLAT2,ZLON0,ZLAT0,&
-     & IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG,&
-     & ICHKWD  
-    IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
+     READ(NULTMP)
+     READ(NULTMP) IDIM1,IDIM2,IPAR1,IPAR2,ITYPDI1,ITYPDI2
+     IF(IPAR1/=12) CALL ABOR1('Not unbal div in GSA set 2')
+     READ(NULTMP)
+     READ(NULTMP)
+     DO JN=0,ITRUNC
+        READ(NULTMP) ZDUMMY
+        READ(NULTMP) ((ZFCOVD(JJ,JK,JN),JJ=1,NFLEVG),JK=1,NFLEVG),ICHKWD
+        IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
+     ENDDO
 
-!  check model geometry description
-!    (LELAM case, adapted for VPP files only, for CRAY files will not work !!!)
+     !         GSA set 3 : expecting unbalanced T,lnps with level def
 
-    CALL EDOG(ZLON0,ZLAT0,ZLON1,ZLAT1,ZLON2,ZLAT2,&
-     & IDGL,IDLON,IDGUX,IDLUX,IISMAX,IMSMAX,IFLEVG)  
+     READ(NULTMP)
+     READ(NULTMP) IDIM1,IDIM2,IPAR1,IPAR2,ITYPDI1,ITYPDI2
+     IF(IPAR1/=14) CALL ABOR1('Not unbal T,lnps in GSA set 3')
+     IF(IDIM1/=NFLEVG+1) CALL ABOR1('code/data dim mismatch')
+     READ(NULTMP) (ZPDAT(JJ),JJ=1,IDIM1)
+     READ(NULTMP)
+     IF(KPRT>=1) WRITE(NULOUT,*) ' Matrix input p-levs=',ZPDAT(:)
+     DO JN=0,ITRUNC
+        READ(NULTMP) ZDUMMY
+        READ(NULTMP) ((ZFCOVTPS(JJ,JK,JN),JJ=1,NFLEVG+1),JK=1,NFLEVG+1),ICHKWD
+        IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
+     ENDDO
 
-!         GSA set 1 header : vertical level definition
+     !         GSA set 4 : expecting unabalanced q
 
-    READ(NULTMP) INBMAT,IWEIGHT,ITYPMAT,ISETDIST,ILENDEF
-    READ(NULTMP) IDIM1,IDIM2,IPAR1,IPAR2,ITYPDI1,ITYPDI2
-    IF ((IDIM1/=IDIM2).OR.(IPAR1/=IPAR2)&
-     & .OR.(ITYPDI1/=ITYPDI2)) CALL ABOR1('Nonsymmetric matrix')  
-    WRITE(NULOUT,*) ' Matrix dimension=',IDIM1
-    IF(IDIM1<=0) CALL ABOR1(' Bad matrix dimensions')
-    IF(IDIM1/=NFLEVG) CALL ABOR1('code/data dim mismatch')
-    READ(NULTMP)
-    READ(NULTMP)
-    IF(ITYPDI1/=1) CALL ABOR1('Matrix not on pressure levels')
-    IF(IPAR1/=4) CALL ABOR1('Not vorticity in GSA set 1')
-
-!          GSA set 1: reading vorticity covariance matrices
-
-    DO JN=0,ITRUNC
-      READ(NULTMP) ZDUMMY
-      READ(NULTMP) ((ZFCOVP(JJ,JK,JN),JJ=1,NFLEVG),JK=1,NFLEVG),ICHKWD
-      IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word 1')
-    ENDDO
-
-!         GSA set 2 : expecting unbalanced div
-
-    READ(NULTMP)
-    READ(NULTMP) IDIM1,IDIM2,IPAR1,IPAR2,ITYPDI1,ITYPDI2
-    IF(IPAR1/=12) CALL ABOR1('Not unbal div in GSA set 2')
-    READ(NULTMP)
-    READ(NULTMP)
-    DO JN=0,ITRUNC
-      READ(NULTMP) ZDUMMY
-      READ(NULTMP) ((ZFCOVD(JJ,JK,JN),JJ=1,NFLEVG),JK=1,NFLEVG),ICHKWD
-      IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
-    ENDDO
-
-!         GSA set 3 : expecting unbalanced T,lnps with level def
-
-    READ(NULTMP)
-    READ(NULTMP) IDIM1,IDIM2,IPAR1,IPAR2,ITYPDI1,ITYPDI2
-    IF(IPAR1/=14) CALL ABOR1('Not unbal T,lnps in GSA set 3')
-    IF(IDIM1/=NFLEVG+1) CALL ABOR1('code/data dim mismatch')
-    READ(NULTMP) (ZPDAT(JJ),JJ=1,IDIM1)
-    READ(NULTMP)
-    IF(KPRT>=1) WRITE(NULOUT,*) ' Matrix input p-levs=',ZPDAT(:)
-    DO JN=0,ITRUNC
-      READ(NULTMP) ZDUMMY
-      READ(NULTMP) ((ZFCOVTPS(JJ,JK,JN),JJ=1,NFLEVG+1),JK=1,NFLEVG+1),ICHKWD
-      IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
-    ENDDO
-
-!         GSA set 4 : expecting unabalanced q
-
-    READ(NULTMP)
-    READ(NULTMP) IDIM1,IDIM2,IPAR1,IPAR2,ITYPDI1,ITYPDI2
-    IF(IPAR1/=17) CALL ABOR1('Not unbal q in GSA set 4')
-    READ(NULTMP)
-    READ(NULTMP)
-    DO JN=0,ITRUNC
-      READ(NULTMP) ZDUMMY
-      READ(NULTMP) ((ZFCOVQ(JJ,JK,JN),JJ=1,NFLEVG),JK=1,NFLEVG),ICHKWD
-      IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
-    ENDDO
-    CLOSE(NULTMP)
+     READ(NULTMP)
+     READ(NULTMP) IDIM1,IDIM2,IPAR1,IPAR2,ITYPDI1,ITYPDI2
+     IF(IPAR1/=17) CALL ABOR1('Not unbal q in GSA set 4')
+     READ(NULTMP)
+     READ(NULTMP)
+     DO JN=0,ITRUNC
+        READ(NULTMP) ZDUMMY
+        READ(NULTMP) ((ZFCOVQ(JJ,JK,JN),JJ=1,NFLEVG),JK=1,NFLEVG),ICHKWD
+        IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
+     ENDDO
+     CLOSE(NULTMP)
+     CALL GSTATS(1705,1)
   ENDIF
-  CALL GSTATS(1705,1)
+  IF (MYPROC/=IOMASTER) CLOSE(NULTMP)
   IF (NPROC > 1) THEN
-    CALL COMMJBDAT(CDJBTYPE,NFLEVG,ITRUNC,ZPDAT,&
-     & ZFCOVTPS,ZFCOVQ,ZFCOVD,ZFCOVP,ZDUM)  
+     CALL COMMJBDAT(CDJBTYPE,NFLEVG,ITRUNC,ZPDAT,&
+          & ZFCOVTPS,ZFCOVQ,ZFCOVD,ZFCOVP,ZDUM)  
   ENDIF
 
-ELSE
 
-  CALL ABOR1(' *** Unknown options for SUEJBDAT96 ! ***')
+  !---------------------------------------------------------------------------
 
-ENDIF
+  !  2. Vertical interpolation
+  !  no vertical interpolation
+  WRITE(NULOUT,*) ' No vertical interpolation of covariances.'
+  IF (NFLEVG/=IFLEVG) CALL ABOR1(&
+       & 'Vertical interpolation of Jb-STABAL is not implemented.')  
 
-!---------------------------------------------------------------------------
+  ! P is vor, D is unbal div, TPS is unbal (T,Lnps), Q is unbal q.
 
-!  2. Vertical interpolation
+  ! 3. statistic truncation down to NSMAX
 
-WRITE(NULOUT,*) ' No vertical interpolation of covariances.'
-IF (NFLEVG/=IFLEVG) CALL ABOR1(&
- & 'Vertical interpolation of Jb-STABAL is not implemented.')  
+  IMN=MIN(NSMAX,ITRUNC)
+  PCOVP(:,:,0:IMN)  =ZFCOVP(:,:,0:IMN)
+  PCOVD(:,:,0:IMN)  =ZFCOVD(:,:,0:IMN)
+  PCOVTPS(:,:,0:IMN)=ZFCOVTPS(:,:,0:IMN)
+  PCOVQ(:,:,0:IMN)  =ZFCOVQ(:,:,0:IMN)
 
-! P is vor, D is unbal div, TPS is unbal (T,Lnps), Q is unbal q.
+  !  Security : force dummy covariances for vor/div at n=0
 
-IMN=MIN(NSMAX,ITRUNC)
-PCOVP(:,:,0:IMN)  =ZFCOVP(:,:,0:IMN)
-PCOVD(:,:,0:IMN)  =ZFCOVD(:,:,0:IMN)
-PCOVTPS(:,:,0:IMN)=ZFCOVTPS(:,:,0:IMN)
-PCOVQ(:,:,0:IMN)  =ZFCOVQ(:,:,0:IMN)
+  PCOVP(:,:,0)=0.0_JPRB
+  PCOVD(:,:,0)=0.0_JPRB
+  DO JJ=1,NFLEVG
+     PCOVP(JJ,JJ,0)=1.0_JPRB
+     PCOVD(JJ,JJ,0)=1.0_JPRB
+  ENDDO
 
-!  Security : force dummy covariances for vor/div at n=0
+  ! here - for Arpege - they reset q correlations above 100hPa to 0 
+  ! nothing done for ALADIN ? (ms)
 
-PCOVP(:,:,0)=0.0_JPRB
-PCOVD(:,:,0)=0.0_JPRB
-DO JJ=1,NFLEVG
-  PCOVP(JJ,JJ,0)=1.0_JPRB
-  PCOVD(JJ,JJ,0)=1.0_JPRB
-ENDDO
+  !------------------------------------------------------------------------
 
-! here - for Arpege - they reset q correlations above 100hPa to 0 
-! nothing done for ALADIN ? (ms)
+  !       5.1  Make covariance matrices compactly supported
 
-!------------------------------------------------------------------------
-
-!       5.1  Make covariance matrices compactly supported
-
-IF (LCORCOSU) THEN
-  IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
-    CALL SUEJBCOSU(NJBVERB,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
-     & SIZE(PCOVP,1),SIZE(PCOVP,3))  
+  IF (LCORCOSU) THEN
+     IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
+        CALL SUEJBCOSU(NJBVERB,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
+             & SIZE(PCOVP,1),SIZE(PCOVP,3))  
+     ENDIF
   ENDIF
-ENDIF
 
-IF (ALLOCATED(ZFCOVTPS)) DEALLOCATE(ZFCOVTPS)
-IF (ALLOCATED(ZFCOVD)) DEALLOCATE(ZFCOVD)
-IF (ALLOCATED(ZFCOVQ)) DEALLOCATE(ZFCOVQ)
-IF (ALLOCATED(ZFCOVP)) DEALLOCATE(ZFCOVP)
+  IF (ALLOCATED(ZFCOVTPS)) DEALLOCATE(ZFCOVTPS)
+  IF (ALLOCATED(ZFCOVD)) DEALLOCATE(ZFCOVD)
+  IF (ALLOCATED(ZFCOVQ)) DEALLOCATE(ZFCOVQ)
+  IF (ALLOCATED(ZFCOVP)) DEALLOCATE(ZFCOVP)
 
-IF (LHOOK) CALL DR_HOOK('SUEJBDAT96',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('SUEJBDAT96',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBDAT96
