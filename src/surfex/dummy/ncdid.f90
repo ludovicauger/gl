@@ -1,2 +1,0 @@
-SUBROUTINE ncdid
-END SUBROUTINE ncdid

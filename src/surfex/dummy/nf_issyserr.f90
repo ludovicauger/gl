@@ -1,2 +1,0 @@
-SUBROUTINE nf_issyserr
-END SUBROUTINE nf_issyserr

@@ -1,2 +1,0 @@
-SUBROUTINE nf_get_att_text
-END SUBROUTINE nf_get_att_text

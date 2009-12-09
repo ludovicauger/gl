@@ -76,6 +76,7 @@ END MODULE MODI_DIAG_INLINE_TEB_n
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      S. Riette   06/2009 CLS_WIND has one more argument (height of diagnostic)
 !!------------------------------------------------------------------
 !
 
@@ -134,6 +135,7 @@ REAL, DIMENSION(:), INTENT(IN)       :: PEMIS    ! emissivity                   
 !*      0.2    declarations of local variables
 !
 REAL                                 :: ZZ0_O_Z0H
+REAL, DIMENSION(SIZE(PTA))           :: ZH
 !-------------------------------------------------------------------------------------
 !
 ZZ0_O_Z0H = 200.
@@ -153,9 +155,10 @@ IF (N2M==1) THEN
   XRI = PRI
   XHU2M = MIN(XQ_CANYON /QSAT(XT_CANYON,PPA),1.)
 ELSE IF (N2M==2) THEN
-  CALL CLS_WIND(PZONA, PMERA, PHW, &
-                PCD, PCDN, PRI,    &
-                XZON10M, XMER10M   )
+  ZH(:)=10.
+  CALL CLS_WIND(PZONA, PMERA, PHW,  &
+                PCD, PCDN, PRI, ZH, &
+                XZON10M, XMER10M    )
   XT2M  = XT_CANYON
   XQ2M  = XQ_CANYON
   XRI   = PRI

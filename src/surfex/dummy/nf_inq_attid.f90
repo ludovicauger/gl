@@ -1,2 +1,0 @@
-SUBROUTINE nf_inq_attid
-END SUBROUTINE nf_inq_attid

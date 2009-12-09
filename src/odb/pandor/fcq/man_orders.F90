@@ -30,6 +30,7 @@
         DO J=IL+1,IR
           INDEXT = KINDEX(J)
           IA     = KTAB(INDEXT)
+!cdir NOVECTOR
           DO JJ=J-1,1,-1
             IF ( KTAB(KINDEX(JJ)).LE.IA ) GOTO 2
             KINDEX(JJ+1) = KINDEX(JJ)

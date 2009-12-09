@@ -1,2 +1,0 @@
-SUBROUTINE nf_inq_attlen
-END SUBROUTINE nf_inq_attlen

@@ -1,2 +1,0 @@
-SUBROUTINE nf_put_att_real
-END SUBROUTINE nf_put_att_real

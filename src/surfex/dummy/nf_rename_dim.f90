@@ -1,2 +1,0 @@
-SUBROUTINE nf_rename_dim
-END SUBROUTINE nf_rename_dim

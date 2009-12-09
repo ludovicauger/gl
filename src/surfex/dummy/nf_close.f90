@@ -1,2 +1,0 @@
-SUBROUTINE nf_close
-END SUBROUTINE nf_close

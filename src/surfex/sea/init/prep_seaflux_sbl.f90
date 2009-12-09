@@ -4,11 +4,10 @@
 !
 INTERFACE
 !
-SUBROUTINE PREP_SEAFLUX_SBL(PT)
+SUBROUTINE PREP_SEAFLUX_SBL()
 !
 !*      0.1    declarations of arguments
 !
-REAL, DIMENSION(:),  INTENT(IN)  :: PT ! initial temperature
 !
 END SUBROUTINE PREP_SEAFLUX_SBL
 !
@@ -18,7 +17,7 @@ END INTERFACE
 !
 END MODULE MODI_PREP_SEAFLUX_SBL
 !     #################################################################################
-SUBROUTINE PREP_SEAFLUX_SBL(PT)
+SUBROUTINE PREP_SEAFLUX_SBL()
 !     #################################################################################
 !
 !!****  *PREP_SEAFLUX_SBL* - prepares SEAFLUX SBL fields
@@ -40,6 +39,8 @@ SUBROUTINE PREP_SEAFLUX_SBL(PT)
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    07/2006
+!!      S. Riette   06/2009 XT, XU, XQ, XTKE are set to XUNDEF
+!!                          No more argument needed
 !!------------------------------------------------------------------
 !
 !
@@ -52,7 +53,6 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-REAL, DIMENSION(:),  INTENT(IN)  :: PT ! initial temperature
 !
 !*      0.2    declarations of local variables
 !
@@ -116,27 +116,25 @@ DEALLOCATE(ZZF)
 !             --------------
 !
 ALLOCATE(XU(NDIM,NLVL))
-XU(:,:) = 0.
+XU(:,:) = XUNDEF
 !
 !*      4.    temperature in SBL (K)
 !             ---------------------
 !
 ALLOCATE(XT(NDIM,NLVL))
-DO JLAYER=1,NLVL
-  XT(:,JLAYER) = PT(:)
-END DO
+XT(:,:) = XUNDEF
 !
 !*      5.    humidity in SBL (kg/m3)
 !             ------------------
 !
 ALLOCATE(XQ(NDIM,NLVL))
-XQ(:,:) = 0.
+XQ(:,:) = XUNDEF
 !
 !*      6.    Tke in SBL (m2/s2)
 !             -------------
 !
 ALLOCATE(XTKE(NDIM,NLVL))
-XTKE(:,:) = 1.
+XTKE(:,:) = XUNDEF
 !
 !*      7.    Monin-Obhukov length (m)
 !             -------------

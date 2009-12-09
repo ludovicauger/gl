@@ -295,7 +295,7 @@ USE FCQODB_MODULE
       ENDDO
       DO J=1,INBART1
         JJ = IADR1(J)
-        I = INT(ZLAT1(JJ)+90.)/5 + 1
+        I = MIN( INT(ZLAT1(JJ)+90.)/5 + 1, 36 )
         IF ( IDLAT1(I) == 0 ) IDLAT1(I) = J
         IFLAT1(I) = J
       ENDDO
@@ -326,8 +326,9 @@ USE FCQODB_MODULE
       ENDIF
       DO JI2=1,INBART2
         J2      = IADR2(JI2)
-        ILAT2   = INT(ZLAT2(J2)+90.)/5 + 1
+        ILAT2   = MIN( INT(ZLAT2(J2)+90.)/5 + 1, 36 )
         IND_1_2 = 0
+!cdir NOVECTOR
         DO JI1=IDLAT1(ILAT2),IFLAT1(ILAT2)
           J1 = IADR1(JI1)
           IF ( ITEST(IND) == 1 ) THEN

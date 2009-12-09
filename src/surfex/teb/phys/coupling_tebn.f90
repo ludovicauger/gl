@@ -30,6 +30,7 @@ SUBROUTINE COUPLING_TEB_n(HPROGRAM, HCOUPLING,                                  
 !!    -------------
 !!      Original    01/2004
 !!                  10/2005 (G.Pigeon) transfer of domestic heating
+!!      S. Riette   06/2009 Initialisation of XT, XQ, XU and XTKE on canopy levels
 !!---------------------------------------------------------------
 !
 !
@@ -344,6 +345,17 @@ IF (LCANOPY) THEN
 !* determines where is the forcing level and modifies the upper levels of the canopy grid
 !
 CALL CANOPY_GRID_UPDATE(KI,NLVL,XBLD_HEIGHT,XBLD_HEIGHT+PUREF,XZ,XZF,XDZ,XDZF)
+!
+!* Initialisations of T, Q, TKE and wind at first time step
+!
+IF(ANY(XT(:,:) == XUNDEF)) THEN
+  DO JLAYER=1,NLVL
+    XT(:,JLAYER) = XT_ROAD(:,1)
+  END DO
+  XQ(:,:) = 0.
+  XTKE(:,:) = 1.
+  XU(:,:) = 0.
+ENDIF
 !
 !* default forcing above roof: forcing level
   ZUREF     = PUREF

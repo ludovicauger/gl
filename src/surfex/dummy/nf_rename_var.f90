@@ -1,2 +1,0 @@
-SUBROUTINE nf_rename_var
-END SUBROUTINE nf_rename_var

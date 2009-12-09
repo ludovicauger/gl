@@ -4,11 +4,10 @@
 !
 INTERFACE
 !
-SUBROUTINE PREP_TEB_CANOPY(PT)
+SUBROUTINE PREP_TEB_CANOPY()
 !
 !*      0.1    declarations of arguments
 !
-REAL, DIMENSION(:),  INTENT(IN)  :: PT ! initial temperature
 !
 END SUBROUTINE PREP_TEB_CANOPY
 !
@@ -18,7 +17,7 @@ END INTERFACE
 !
 END MODULE MODI_PREP_TEB_CANOPY
 !     #################################################################################
-SUBROUTINE PREP_TEB_CANOPY(PT)
+SUBROUTINE PREP_TEB_CANOPY()
 !     #################################################################################
 !
 !!****  *PREP_TEB_CANOPY* - prepares TEB canopy fields
@@ -40,6 +39,8 @@ SUBROUTINE PREP_TEB_CANOPY(PT)
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    07/2006
+!!      S. Riette   06/2009 XT, XU, XQ, XTKE are set to XUNDEF
+!!                          No more argument needed
 !!------------------------------------------------------------------
 !
 !
@@ -52,7 +53,6 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-REAL, DIMENSION(:),  INTENT(IN)  :: PT ! initial temperature
 !
 !*      0.2    declarations of local variables
 !
@@ -109,27 +109,25 @@ DEALLOCATE(ZZF)
 !             --------------
 !
 ALLOCATE(XU(NDIM,NLVL))
-XU(:,:) = 0.
+XU(:,:) = XUNDEF
 !
 !*      4.    temperature in canopy (K)
 !             ---------------------
 !
 ALLOCATE(XT(NDIM,NLVL))
-DO JLAYER=1,NLVL
-  XT(:,JLAYER) = PT(:)
-END DO
+XT(:,:) = XUNDEF
 !
 !*      5.    humidity in canopy (kg/m3)
 !             ------------------
 !
 ALLOCATE(XQ(NDIM,NLVL))
-XQ(:,:) = 0.
+XQ(:,:) = XUNDEF
 !
 !*      6.    Tke in canopy (m2/s2)
 !             -------------
 !
 ALLOCATE(XTKE(NDIM,NLVL))
-XTKE(:,:) = 1.
+XTKE(:,:) = XUNDEF
 !
 !*      7.    Monin-Obhukov length (m)
 !             -------------

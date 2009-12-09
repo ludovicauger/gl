@@ -1,2 +1,0 @@
-SUBROUTINE nf_get_att_int
-END SUBROUTINE nf_get_att_int

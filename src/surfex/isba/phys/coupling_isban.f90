@@ -45,6 +45,7 @@ SUBROUTINE COUPLING_ISBA_n(HPROGRAM, HCOUPLING,                                 
 !!                         PSNV allways <= PSNG
 !!                         News diag
 !!                         Flooding scheme and allows TRIP variables coupling
+!!      S. Riette   06/2009 Snow fractions calculation is done by ISBA_SNOW_FRAC
 !!-------------------------------------------------------------------
 !
 USE MODD_CSTS,         ONLY : XRD, XRV, XP00, XCPD, XPI
@@ -79,8 +80,6 @@ USE MODE_DST_SURF
 USE MODD_SLT_n,       ONLY: XSFSLT,XEMISRADIUS_SLT,XEMISSIG_SLT
 USE MODD_SLT_SURF,    ONLY: CSLTYN, NSLTMDE, NSLT_MDEBEG
 USE MODE_SLT_SURF
-!
-USE MODD_SNOW_PAR,    ONLY: XSNOWDMIN, XRHOSMAX_ES, XRHOSMIN_ES
 !
 USE MODD_PACK_ISBA,   ONLY : XP_VEGTYPE_PATCH, XP_SSO_SLOPE, XP_Z0_O_Z0H,     &
                              XP_ALBNIR, XP_ALBVIS, XP_ALBUV,                  &
@@ -144,7 +143,7 @@ USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
                                 XP_ALBT, XP_IFLOOD, XP_PFLOOD, XP_LE_FLOOD,   &
                                 XP_FFG, XP_FFV, XP_FF
                                 
-USE MODD_SNOW_PAR,       ONLY : XZ0SN, XZ0HSN                                        
+USE MODD_SNOW_PAR,       ONLY : XZ0SN
                                 
 USE MODD_PACK_CH_ISBA,   ONLY : XP_SOILRC_SO2, XP_SOILRC_O3, XP_DEP
 
@@ -156,7 +155,6 @@ USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW
 
 USE MODD_AGRI,           ONLY : LAGRIP
 USE MODD_DEEPSOIL,       ONLY : LDEEPSOIL
-USE MODE_SURF_SNOW_FRAC      
 !
 USE MODI_ADD_FORECAST_TO_DATE_SURF
 USE MODI_ALBEDO_FROM_NIR_VIS
@@ -191,6 +189,8 @@ USE MODI_ISBA_SGH_UPDATE
 USE MODI_ISBA_FLOOD_PROPERTIES
 USE MODI_ISBA_FLOOD_UPDATE_n
 ! 
+USE MODI_ISBA_SNOW_FRAC
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -318,9 +318,6 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ALFA    ! Wind direction                
 !
 !*  working variables (packed for each patch)
 !
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SNOWRHO                   ! snow density
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SNOWSWE                   ! total water equivalent
-REAL, DIMENSION(:),   ALLOCATABLE :: ZP_SNOWD                     ! snow depth
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ALBNIR_WITH_SNOW          ! near-infra-red albedo
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ALBVIS_WITH_SNOW          ! visible albedo
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ALBUV_WITH_SNOW           ! UV albedo
@@ -370,7 +367,6 @@ INTEGER :: ISWB   ! number of spectral shortwave bands
 INTEGER :: JSWB   ! loop on number of spectral shortwave bands
 INTEGER :: JPATCH ! loop on patches
 INTEGER :: JSV, IDST, ISLT, IMOMENT
-INTEGER :: JLAYER
 !
 ! logical units
 !
@@ -530,33 +526,9 @@ PATCH_LOOP: DO JPATCH=1,NPATCH
 ! Snow fractions
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-! Calculate total SWE (kg m-2) and snowpack average density (kg m-3):
-   ZP_SNOWSWE(:) = 0.
-   DO JLAYER=1,SIZE(XP_SNOWSWE,2)
-     ZP_SNOWSWE(:) = ZP_SNOWSWE(:) + XP_SNOWSWE(:,JLAYER)
-   END DO
-   IF (TSNOW%SCHEME == '3-L') THEN                  
-      ZP_SNOWD  (:) = 0.
-      DO JLAYER=1,SIZE( XP_SNOWSWE,2)
-        ZP_SNOWD  (:) = ZP_SNOWD  (:) + XP_SNOWSWE(:,JLAYER) / XP_SNOWRHO(:,JLAYER)
-      END DO
-      ZP_SNOWRHO(:) = ZP_SNOWSWE(:)/MAX(XSNOWDMIN,ZP_SNOWD(:))
-      ZP_SNOWRHO(:) = MAX(XRHOSMIN_ES,MIN(XRHOSMAX_ES,ZP_SNOWRHO(:)))
-   ELSE
-      ZP_SNOWRHO(:) = XP_SNOWRHO(:,1)
-   END IF
-   !
-   ! Snow fractions
-   !
-   XP_PSNG(:)      = SNOW_FRAC_GROUND(ZP_SNOWSWE)
-   IF ( TSNOW%SCHEME=='EBA ' ) THEN
-      XP_PSNV_A(:) = SNOW_FRAC_VEG_A (XP_PSNG,XP_LAI,XP_SNOWALB)
-      XP_PSNV  (:) = XP_PSNV_A(:)
-   ELSE
-      XP_PSNV  (:) = SNOW_FRAC_VEG   (XP_PSNG,ZP_SNOWSWE,XP_Z0,ZP_SNOWRHO)
-   ENDIF
-   !
-   XP_PSN(:)       = SNOW_FRAC_NAT(ZP_SNOWSWE,XP_PSNG,XP_PSNV,XP_VEG)
+   CALL ISBA_SNOW_FRAC(XP_SNOWSWE, XP_SNOWRHO, TSNOW%SCHEME,   &
+                       XP_SNOWALB, XP_LAI, XP_Z0, XP_VEG,      &
+                       XP_PSNG, XP_PSNV, XP_PSNV_A, XP_PSN     )
 !   
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Flood fractions, roughness length and albedo 
@@ -1252,9 +1224,6 @@ SUBROUTINE ALLOC_WORK(KSIZE)
 !
 INTEGER, INTENT(IN) :: KSIZE
 !
-ALLOCATE(ZP_SNOWRHO                   (KSIZE))
-ALLOCATE(ZP_SNOWSWE                   (KSIZE))
-ALLOCATE(ZP_SNOWD                     (KSIZE))
 ALLOCATE(ZP_ALBNIR_WITH_SNOW          (KSIZE))
 ALLOCATE(ZP_ALBVIS_WITH_SNOW          (KSIZE))
 ALLOCATE(ZP_ALBUV_WITH_SNOW           (KSIZE))
@@ -1277,9 +1246,6 @@ END SUBROUTINE ALLOC_WORK
 !=======================================================================================
 SUBROUTINE DEALLOC_WORK
 !
-DEALLOCATE(ZP_SNOWRHO                  )
-DEALLOCATE(ZP_SNOWSWE                  )
-DEALLOCATE(ZP_SNOWD                    )
 DEALLOCATE(ZP_ALBNIR_WITH_SNOW         )
 DEALLOCATE(ZP_ALBVIS_WITH_SNOW         )
 DEALLOCATE(ZP_ALBUV_WITH_SNOW          )

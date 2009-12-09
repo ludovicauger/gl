@@ -452,6 +452,7 @@ SUBROUTINE bator_initloc
   TS_GEOWIND(:)%t_select%qitemplate(34) = 3
   TS_GEOWIND(:)%t_select%qitemplate(160) = 2
   TS_GEOWIND(:)%t_select%qitemplate(173) = 2
+  TS_GEOWIND(:)%t_select%qitemplate(176) = 2
 
 ! Initialisation du coefficient SIGMAO_COEF
   SIGMAO_COEF=1._JPRB

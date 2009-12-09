@@ -1,2 +1,0 @@
-SUBROUTINE nf_inq_dimname
-END SUBROUTINE nf_inq_dimname

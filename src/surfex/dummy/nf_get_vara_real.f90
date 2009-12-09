@@ -1,2 +1,0 @@
-SUBROUTINE nf_get_vara_real
-END SUBROUTINE nf_get_vara_real

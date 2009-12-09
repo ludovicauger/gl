@@ -78,6 +78,8 @@ END MODULE MODI_DIAG_INLINE_SEAFLUX_n
 !!    -------------
 !!      Original    01/2004
 !!      Modified    01/2006 : sea flux parameterization.
+!!      S. Riette   06/2009 CLS_2M becomes CLS_TQ, CLS_TQ and CLS_WIND have one
+!!                          more argument (height of diagnostic)
 !!------------------------------------------------------------------
 !
 
@@ -93,7 +95,7 @@ USE MODD_DIAG_SEAFLUX_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,       &
                                      XLWU, XSWBD, XSWBU, XFMU, XFMV
 !
 USE MODI_PARAM_CLS
-USE MODI_CLS_2M
+USE MODI_CLS_TQ
 USE MODI_CLS_WIND
 USE MODI_DIAG_SURF_BUDGET_SEA
 ! 
@@ -136,6 +138,7 @@ REAL, DIMENSION(:), INTENT(IN) :: PEMIS     ! emissivity                        
 !
 !*      0.2    declarations of local variables
 !
+REAL, DIMENSION(SIZE(PTA)) :: ZH
 !-------------------------------------------------------------------------------------
 !
 IF (.NOT. LSBL) THEN
@@ -151,12 +154,14 @@ IF (.NOT. LSBL) THEN
     XRI = PRI
     !
   ELSE IF (N2M==2) THEN
-    CALL CLS_2M(PTA, PQA, PPA, PPS, PHT,         &
+    ZH(:)=2.
+    CALL CLS_TQ(PTA, PQA, PPA, PPS, PHT,         &
                 PCD, PCH, PRI,                   &
-                PTS, PHU, PZ0H,                  &
+                PTS, PHU, PZ0H, ZH,              &
                 XT2M, XQ2M, XHU2M                )
+    ZH(:)=10.
     CALL CLS_WIND(PZONA, PMERA, PHW,             &
-                  PCD, PCDN, PRI,                &
+                  PCD, PCDN, PRI, ZH,            &
                   XZON10M, XMER10M               )
     !
     !* Richardson number

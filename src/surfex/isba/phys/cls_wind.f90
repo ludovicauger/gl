@@ -4,9 +4,9 @@ MODULE MODI_CLS_WIND
 !
 INTERFACE
 !
-       SUBROUTINE CLS_WIND( PZONA, PMERA, PHW,                  &
-                            PCD, PCDN, PRI,                     &
-                            PZON10M, PMER10M                    )
+       SUBROUTINE CLS_WIND( PZONA, PMERA, PHW,                 &
+                            PCD, PCDN, PRI, PHV,               &
+                            PZON10M, PMER10M                   )
 
 REAL, DIMENSION(:), INTENT(IN)       :: PZONA  ! zonal wind component
 REAL, DIMENSION(:), INTENT(IN)       :: PMERA  ! meridian wind component
@@ -14,6 +14,7 @@ REAL, DIMENSION(:), INTENT(IN)       :: PHW    ! atmospheric level height (wind)
 REAL, DIMENSION(:), INTENT(IN)       :: PCD    ! drag coefficient for momentum
 REAL, DIMENSION(:), INTENT(IN)       :: PCDN   ! neutral drag coefficient
 REAL, DIMENSION(:), INTENT(IN)       :: PRI    ! Richardson number
+REAL, DIMENSION(:), INTENT(IN)       :: PHV    ! height of diagnostic (m)
 !
 REAL, DIMENSION(:), INTENT(OUT)      :: PZON10M! zonal wind at 10 meters
 REAL, DIMENSION(:), INTENT(OUT)      :: PMER10M! meridian wind at 10 meters
@@ -25,9 +26,9 @@ END INTERFACE
 END MODULE MODI_CLS_WIND
 !
 !     ###############################################################
-       SUBROUTINE CLS_WIND( PZONA, PMERA, PHW,                  &
-                            PCD, PCDN, PRI,                     &
-                            PZON10M, PMER10M                    )
+       SUBROUTINE CLS_WIND( PZONA, PMERA, PHW,                 &
+                            PCD, PCDN, PRI, PHV,               &
+                            PZON10M, PMER10M                   )
 !     ###############################################################
 !
 !!****  *PARAMCLS*  
@@ -64,6 +65,7 @@ END MODULE MODI_CLS_WIND
 !!    -------------
 !!
 !!      Original    26/10/98
+!!      S. Riette   06/2009  height of diagnostic becomes an argument
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -84,6 +86,7 @@ REAL, DIMENSION(:), INTENT(IN)       :: PHW    ! atmospheric level height (wind)
 REAL, DIMENSION(:), INTENT(IN)       :: PCD    ! drag coefficient for momentum
 REAL, DIMENSION(:), INTENT(IN)       :: PCDN   ! neutral drag coefficient
 REAL, DIMENSION(:), INTENT(IN)       :: PRI    ! Richardson number
+REAL, DIMENSION(:), INTENT(IN)       :: PHV    ! height of diagnostic (m)
 !
 REAL, DIMENSION(:), INTENT(OUT)      :: PZON10M! zonal wind at 10 meters
 REAL, DIMENSION(:), INTENT(OUT)      :: PMER10M! meridian wind at 10 meters
@@ -93,7 +96,6 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PMER10M! meridian wind at 10 meters
 REAL, DIMENSION(SIZE(PHW)) :: ZBN,ZBD,ZRU
 REAL, DIMENSION(SIZE(PHW)) :: ZLOGU,ZCORU,ZIV
 !
-REAL :: ZHV = 10. ! reference level for wind
 !-------------------------------------------------------------------------------
 !
 PZON10M(:) = XUNDEF
@@ -113,7 +115,7 @@ ZBN(:)=XKARMAN/SQRT(PCDN(:))
 !
 ZBD(:)=XKARMAN/SQRT(PCD(:))
 !
-ZRU(:)=MIN(ZHV/PHW(:),1.)
+ZRU(:)=MIN(PHV(:)/PHW(:),1.)
 !
 ZLOGU(:)=LOG(1.+ZRU(:)*(EXP(ZBN(:)) -1.))
 !

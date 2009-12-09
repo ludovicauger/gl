@@ -1,2 +1,0 @@
-SUBROUTINE nf_put_vara_int1
-END SUBROUTINE nf_put_vara_int1

@@ -85,7 +85,7 @@ INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
 LOGICAL,            INTENT(IN)  :: OUNIF     ! flag for prescribed uniform field
 INTEGER,            INTENT(IN)  :: KPATCH    ! patch number for output scheme
 INTEGER,            INTENT(IN)  :: KL        ! number of points
-TYPE(SURF_SNOW)                 :: TPSNOW    ! snow fields
+TYPE(SURF_SNOW),    INTENT(OUT) :: TPSNOW    ! snow fields
 REAL,DIMENSION(:,:),INTENT(IN), OPTIONAL  :: PPATCH ! fraction of each patch
 !
 !

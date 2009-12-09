@@ -48,6 +48,7 @@ SUBROUTINE PREP_ISBA(HPROGRAM,HATMFILE,HATMFILETYPE)
 !!                                          temperature
 !!      Modified by B. Decharme  (03/2009): Consistency with Arpege permanent
 !!                                          snow/ice treatment
+!!      Modified by S. Riette    (06/2009): PREP_ISBA_CANOPY has no more arg.
 !!------------------------------------------------------------------
 !
 !
@@ -278,7 +279,7 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_ISBA)
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
 LCANOPY = LISBA_CANOPY
-IF (LCANOPY) CALL PREP_ISBA_CANOPY(XTG,XPATCH)
+IF (LCANOPY) CALL PREP_ISBA_CANOPY()
 !
 !-------------------------------------------------------------------------------------
 !

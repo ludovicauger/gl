@@ -1,2 +1,0 @@
-SUBROUTINE nf_inq_nvars
-END SUBROUTINE nf_inq_nvars

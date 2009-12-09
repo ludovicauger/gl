@@ -1,2 +1,0 @@
-SUBROUTINE nf_inq_libvers
-END SUBROUTINE nf_inq_libvers

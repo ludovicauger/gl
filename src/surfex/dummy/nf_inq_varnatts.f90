@@ -1,2 +1,0 @@
-SUBROUTINE nf_inq_varnatts
-END SUBROUTINE nf_inq_varnatts

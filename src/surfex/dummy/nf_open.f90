@@ -1,2 +1,0 @@
-SUBROUTINE nf_open
-END SUBROUTINE nf_open

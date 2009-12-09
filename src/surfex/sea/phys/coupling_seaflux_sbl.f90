@@ -29,16 +29,23 @@ SUBROUTINE COUPLING_SEAFLUX_SBL_n(HPROGRAM, HCOUPLING,                          
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    09/2007
+!!      S. Riette   06/2009 Initialisation of XT, XQ, XU and XTKE on canopy levels
+!!      S. Riette   10/2009 Iterative computation of XZ0
 !----------------------------------------------------------------
 !
 USE MODE_THERMOS
 USE MODD_SURF_PAR,         ONLY : XUNDEF
-USE MODD_CSTS,             ONLY : XCPD, XRD, XP00, XLVTT
+USE MODD_CSTS,             ONLY : XCPD, XRD, XP00, XLVTT, XG
 USE MODD_SURF_ATM,         ONLY : XWINDMIN
-USE MODD_SEAFLUX_n,        ONLY : LSBL
+USE MODD_SEAFLUX_n,        ONLY : LSBL, XSST, XZ0
 USE MODD_SEAFLUX_SBL_n,    ONLY : XZ, XU, NLVL, XTKE, XT, XQ, XLMO, XZF, XDZ, XDZF, XP
 USE MODD_DIAG_SEAFLUX_n,   ONLY : N2M, XT2M, XQ2M, XHU2M, XZON10M, XMER10M
-! 
+USE MODD_CTURBS,           ONLY : XALPSBL
+!
+USE MODI_CLS_WIND
+USE MODI_CLS_TQ
+USE MODI_WATER_FLUX
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -154,6 +161,24 @@ REAL, DIMENSION(SIZE(PTA))   :: ZBETATH  ! Th+(1) = - alfa rho w'th'(1) + beta
 REAL, DIMENSION(SIZE(PTA))   :: ZALFAQ   ! Q+(1) = - alfa rho w'q'(1) + beta
 REAL, DIMENSION(SIZE(PTA))   :: ZBETAQ   ! Q+(1) = - alfa rho w'q'(1) + beta
 
+REAL, DIMENSION(SIZE(PTA))   :: ZEXNS
+REAL, DIMENSION(SIZE(PTA))   :: ZQSAT
+REAL, DIMENSION(SIZE(PTA))   :: ZCD
+REAL, DIMENSION(SIZE(PTA))   :: ZCDN
+REAL, DIMENSION(SIZE(PTA))   :: ZCH
+REAL, DIMENSION(SIZE(PTA))   :: ZRI
+REAL, DIMENSION(SIZE(PTA))   :: ZRESA_SEA
+REAL, DIMENSION(SIZE(PTA))   :: ZZ0H
+REAL, DIMENSION(SIZE(PTA))   :: ZCLS_WIND_ZON
+REAL, DIMENSION(SIZE(PTA))   :: ZCLS_WIND_MER
+REAL, DIMENSION(SIZE(PTA))   :: ZTNM
+REAL, DIMENSION(SIZE(PTA))   :: ZQNM
+REAL, DIMENSION(SIZE(PTA))   :: ZHUNM
+REAL, DIMENSION(SIZE(PTA))   :: ZHU
+REAL, DIMENSION(SIZE(PTA))   :: ZTEMPO
+INTEGER                      :: J
+INTEGER                      :: JLAYER
+
 CHARACTER(LEN=1) :: GCOUPLING
 !-------------------------------------------------------------------------------------
 !
@@ -172,7 +197,46 @@ IF (LSBL) THEN
   CALL CANOPY_GRID_UPDATE(KI,NLVL,ZH,PUREF,XZ,XZF,XDZ,XDZF)
 !
 !
-!*     1.2     Goes from atmospheric forcing to canopy forcing height
+!*     1.2     Initialisation at first time step
+!              ---------------------------------
+!
+  IF(ANY(XT(:,:) == XUNDEF)) THEN
+    ZEXNA(:)=(PPA(:)/XP00)**(XRD/XCPD)
+    ZEXNS(:)=(PPS(:)/XP00)**(XRD/XCPD)
+    ZQA(:) = PQA(:) / PRHOA(:)
+    ZWIND = SQRT(PU**2+PV**2)
+    !We choose the case CSEA_FLUX=DIRECT to compute CD, CDN, CH, RI and ZZ0H
+    !Iterative computation of XZ0 / CD, CDN, CH, ZH0
+    J=0
+    DO
+      J=J+1
+      ZTEMPO=XZ0
+      CALL WATER_FLUX(XZ0,                                            &
+                      PTA, ZEXNA, PRHOA, XSST, ZEXNS, ZQA, PRAIN,     &
+                      PSNOW,                                          &
+                      ZWIND, PZREF, PUREF,                            &
+                      PPS, ZQSAT,                                     &
+                      PSFTH, PSFTQ, ZUSTAR,                           &
+                      ZCD, ZCDN, ZCH, ZRI, ZRESA_SEA, ZZ0H            )
+      IF(J > 4 .OR. ALL(ABS(XZ0-ZTEMPO) < XZ0/10.)) EXIT
+    ENDDO
+    !Initialisation of T, Q, Wind and TKE on all canopy levels
+    ZHU(:)=1.
+    DO JLAYER=1,NLVL
+      CALL CLS_TQ(PTA, ZQA, PPA, PPS, PZREF, ZCD, ZCH, ZRI, XSST, ZHU, ZZ0H, &
+                  XZ(:,JLAYER), ZTNM, ZQNM, ZHUNM                            )
+      XT(:,JLAYER)=ZTNM
+      XQ(:,JLAYER)=ZQNM
+      CALL CLS_WIND(PU, PV, PUREF, ZCD, ZCDN, ZRI, XZ(:,JLAYER), &
+                    ZCLS_WIND_ZON, ZCLS_WIND_MER                 )
+      XU(:,JLAYER)=SQRT(ZCLS_WIND_ZON(:)**2+ZCLS_WIND_MER(:)**2)
+      XTKE(:,JLAYER)=XALPSBL * ZCD(:) * (PU(:)**2+PV(:)**2)
+      XP(:,JLAYER)=PPA(:) + XG * PRHOA(:) * (XZ(:,NLVL) - XZ(:,JLAYER))
+    ENDDO
+  ENDIF
+!
+!
+!*     1.3     Goes from atmospheric forcing to canopy forcing height
 !              ------------------------------------------------------
 !
   GCOUPLING ='E'
@@ -183,8 +247,11 @@ IF (LSBL) THEN
   ZZREF = XZ(:,1)
   ZUREF = XZ(:,1)
   ZPA   = XP(:,1)
-  WHERE (ZPA==XUNDEF) ZPA=PPA !* security at first time-step
   ZEXNA(:)   = (XP(:,1)/XP00)**(XRD/XCPD)
+  WHERE (XP(:,1)==XUNDEF) !* security at first time-step
+    ZEXNA=(PPA/XP00)**(XRD/XCPD)
+    ZPA=PPA
+  END WHERE
 !* ALMA conventions for implicit coefficients:
 ! U+  = - rho A u'w'  + B
 ! Th+ = - rho A w'th' + B

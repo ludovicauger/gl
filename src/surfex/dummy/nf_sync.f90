@@ -1,2 +1,0 @@
-SUBROUTINE nf_sync
-END SUBROUTINE nf_sync

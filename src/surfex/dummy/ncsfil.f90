@@ -1,2 +1,0 @@
-SUBROUTINE ncsfil
-END SUBROUTINE ncsfil

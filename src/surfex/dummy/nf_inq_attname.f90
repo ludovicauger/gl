@@ -1,2 +1,0 @@
-SUBROUTINE nf_inq_attname
-END SUBROUTINE nf_inq_attname

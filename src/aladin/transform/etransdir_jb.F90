@@ -124,7 +124,7 @@ ALLOCATE(ZMEANV(NFLEVL))
 
 !! allocating ZGP with respect to the sizes of PGP2 and 3
 ALLOCATE(ZGP(SIZE(PGP3,1),SIZE(PGP3,2)+SIZE(PGP2,2),SIZE(PGP3,3)))
-
+ZGP(:,:,:) = 0.0_JPRB
 
 
 ALLOCATE(IVSETSC(4*NFLEVL+1))

@@ -1,2 +1,0 @@
-SUBROUTINE nf_get_var_double
-END SUBROUTINE nf_get_var_double

@@ -1,2 +1,0 @@
-SUBROUTINE ncvid
-END SUBROUTINE ncvid

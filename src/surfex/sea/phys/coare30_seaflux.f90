@@ -4,18 +4,18 @@ MODULE MODI_COARE30_SEAFLUX
          & PVMOD,PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH, &
          & PCE,PRI,PRESA,PRAIN,PSNOW,PZ0HSEA)
 !common with water flux
-REAL, DIMENSION(:), INTENT(IN)       :: PTA   ! air temperature at atm. level (K)
-REAL, DIMENSION(:), INTENT(IN)       :: PQA   ! air humidity at atm. level (kg/kg)
-REAL, DIMENSION(:), INTENT(IN)       :: PEXNA ! Exner function at atm. level
-REAL, DIMENSION(:), INTENT(IN)       :: PRHOA ! air density at atm. level (kg/m3)
-REAL, DIMENSION(:), INTENT(IN)       :: PVMOD ! module of wind at atm. wind level (m/s)
-REAL, DIMENSION(:), INTENT(IN)       :: PZREF ! atm. level for temp. and humidity (m)
-REAL, DIMENSION(:), INTENT(IN)       :: PUREF ! atm. level for wind (m)
-REAL, DIMENSION(:), INTENT(IN)       :: PSST  ! Sea Surface Temperature (K)
-REAL, DIMENSION(:), INTENT(IN)       :: PEXNS ! Exner function at sea surface
-REAL, DIMENSION(:), INTENT(IN)       :: PPS   ! air pressure at sea surface (Pa)
-REAL, DIMENSION(:), INTENT(IN)       :: PRAIN ! precipitation rate (kg/s/m2)
-REAL, DIMENSION(:), INTENT(IN)       :: PSNOW ! snow rate (kg/s/m2)
+REAL, DIMENSION(:), INTENT(INOUT)       :: PTA   ! air temperature at atm. level (K)
+REAL, DIMENSION(:), INTENT(INOUT)       :: PQA   ! air humidity at atm. level (kg/kg)
+REAL, DIMENSION(:), INTENT(INOUT)       :: PEXNA ! Exner function at atm. level
+REAL, DIMENSION(:), INTENT(INOUT)       :: PRHOA ! air density at atm. level (kg/m3)
+REAL, DIMENSION(:), INTENT(INOUT)       :: PVMOD ! module of wind at atm. wind level (m/s)
+REAL, DIMENSION(:), INTENT(INOUT)       :: PZREF ! atm. level for temp. and humidity (m)
+REAL, DIMENSION(:), INTENT(INOUT)       :: PUREF ! atm. level for wind (m)
+REAL, DIMENSION(:), INTENT(INOUT)       :: PSST  ! Sea Surface Temperature (K)
+REAL, DIMENSION(:), INTENT(INOUT)       :: PEXNS ! Exner function at sea surface
+REAL, DIMENSION(:), INTENT(INOUT)       :: PPS   ! air pressure at sea surface (Pa)
+REAL, DIMENSION(:), INTENT(INOUT)       :: PRAIN ! precipitation rate (kg/s/m2)
+REAL, DIMENSION(:), INTENT(INOUT)       :: PSNOW ! snow rate (kg/s/m2)
 !
 REAL, DIMENSION(:), INTENT(INOUT)    :: PZ0SEA! roughness length over the ocean
 !                                         

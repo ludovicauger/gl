@@ -1,2 +1,0 @@
-SUBROUTINE nf_put_att_int1
-END SUBROUTINE nf_put_att_int1

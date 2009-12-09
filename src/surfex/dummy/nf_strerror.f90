@@ -1,2 +1,0 @@
-SUBROUTINE nf_strerror
-END SUBROUTINE nf_strerror

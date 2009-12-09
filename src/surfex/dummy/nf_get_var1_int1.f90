@@ -1,2 +1,0 @@
-SUBROUTINE nf_get_var1_int1
-END SUBROUTINE nf_get_var1_int1
