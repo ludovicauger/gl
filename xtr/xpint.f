@@ -53,7 +53,7 @@ C
       end do
 C
       DO KLEV=2,NLEV
-         DALETA(KLEV-1) = 1.0/( ALETAF(KLEV) - ALETAF(KLEV-1) )
+         DALETA(KLEV-1) = 1.0_jprb/( ALETAF(KLEV) - ALETAF(KLEV-1) )
       end do
 C
 C----------------------------------------------------------------------

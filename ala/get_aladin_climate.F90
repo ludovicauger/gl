@@ -29,13 +29,11 @@ SUBROUTINE get_aladin_climate(nclimkey,climkey,nlon,nlat,	&
  TYPE(gribkey)  :: key
  TYPE(trans)    :: t
 
- REAL(KIND=JPRB) :: fld(nlon,nlat)
+ REAL(KIND=jprb) :: fld(nlon,nlat)
 
  CHARACTER(LEN=16) :: cname,cpref,csuff
 
  LOGICAL :: lexist,lspectral
-
- REAL(KIND=jprb), ALLOCATABLE :: wrk(:,:),wrk2(:),wrk3(:)
 
  ! ---------------------------------------------------------------------------
 
