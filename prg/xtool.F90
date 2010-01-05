@@ -32,7 +32,8 @@ PROGRAM xtool
  INTEGER(KIND=jpim) :: iargc
 
  ! Local
- INTEGER(KIND=jpim) :: numarg,i,j,id,     &
+ INTEGER(KIND=jpim) ::         &
+            numarg,i,j,id,     &
             nreadkey,npppkey,  &
             iret,              &
             sdtg(mid),         &
@@ -66,8 +67,9 @@ PROGRAM xtool
                        path(mid),         &
                        accu_input_file ='#'
  
- LOGICAL :: do_interpol(mid) = .FALSE.,    &
-            print_first,rot_diff,          & 
+ LOGICAL :: do_interpol(mid),              &
+               rot_diff(mid),              &
+            print_first,                   & 
             found_file,ldum,               &
             lsetup_readkey,                &
             bookkeeping
@@ -102,6 +104,9 @@ PROGRAM xtool
 
  lsetup_readkey = .TRUE.
  bookkeeping    = .FALSE.
+
+ do_interpol = .FALSE.
+ rot_diff    = .FALSE.
 
  ! Nullify pointers
  DO id = 1,mid
@@ -347,6 +352,7 @@ PROGRAM xtool
 
  WRITE(6,'(2A)')'Operator is ',TRIM(operator)
  WRITE(6,*)'nid is',nid
+ WRITE(6,'(2A)')'Output format is ',TRIM(output_format)
 
  ! Set current dtg
  cdtg = sdtg
@@ -363,8 +369,8 @@ PROGRAM xtool
     IF ( outgeo%projection == -1 ) THEN
        outgeo = glist%geo
     ELSE
-       CALL same_geo(outgeo,glist%geo,do_interpol(1),rot_diff)
-       IF ( do_interpol(1) .OR. rot_diff ) THEN
+       CALL same_geo(outgeo,glist%geo,do_interpol(1),rot_diff(1))
+       IF ( do_interpol(1) .OR. rot_diff(1) ) THEN
           WRITE(6,*)'Accumulation and output geometry differ'
           CALL abort
        ENDIF
@@ -490,6 +496,10 @@ PROGRAM xtool
 
     END SELECT
 
+    !
+    ! Store the header information
+    !
+
     fhead(id)%nkey = glist%nkey
     IF (.NOT. ASSOCIATED(fhead(id)%key)) ALLOCATE(fhead(id)%key(fhead(id)%nkey))
    
@@ -498,6 +508,12 @@ PROGRAM xtool
     ENDDO
 
     fhead(id)%geo = glist%geo
+
+    ALLOCATE(fhead(id)%ahalf(fhead(id)%geo%nlev+1), &
+             fhead(id)%bhalf(fhead(id)%geo%nlev+1))
+
+    fhead(id)%ahalf = glist%ahalf
+    fhead(id)%bhalf = glist%bhalf
 
     IF ( print_first .AND. id == 1 .AND. lsetup_readkey ) THEN
        CALL setup_readkey(nreadkey,npppkey,ldum)
@@ -528,13 +544,14 @@ PROGRAM xtool
  ENDIF
 
  DO id=1,nid
-    CALL same_geo(outgeo,fhead(id)%geo,do_interpol(id),rot_diff)
+    CALL same_geo(outgeo,fhead(id)%geo,do_interpol(id),rot_diff(id))
  ENDDO
 
  IF ( ANY(do_interpol(1:nid)) .AND. print_first ) THEN
     WRITE(6,*)'Fields will be interpolated to:'
     CALL print_geo(outgeo)
     WRITE(6,*)'Interpolation order :',order
+    WRITE(6,*)'Flags for the different files',do_interpol(1:nid)
  ENDIF
 
  IF ( print_first ) print_first = .FALSE.
@@ -714,7 +731,7 @@ PROGRAM xtool
           IF (.NOT.ALLOCATED(allfld2)) ALLOCATE(allfld2(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
           allfld(:,:,j)  =  fld(:,:,1) - fld(:,:,2)
           allfld2(:,:,j) = (fld(:,:,1) - fld(:,:,2))**2
-       CASE('RMSE','RMS')
+       CASE('RMSE','RMS','MS')
           allfld(:,:,j) = (fld(:,:,1) - fld(:,:,2))**2
        CASE('DIFF')
           allfld(:,:,j) = fld(:,:,1) - fld(:,:,2)
@@ -1019,6 +1036,15 @@ PROGRAM xtool
        SELECT CASE(TRIM(output_format))
  
        CASE('GRIB')
+
+          IF (ASSOCIATED(glist%ahalf)) DEALLOCATE(glist%ahalf,glist%bhalf)
+          IF (ASSOCIATED(glist%afull)) DEALLOCATE(glist%afull,glist%bfull)
+
+          ALLOCATE(glist%ahalf(fhead(1)%geo%nlev+1),glist%bhalf(fhead(1)%geo%nlev+1))
+
+          glist%ahalf = fhead(1)%ahalf
+          glist%bhalf = fhead(1)%bhalf
+
           CALL output_2_grib(outkey,nreadkey,outfile,allfld)
 
        CASE('SCREEN')
@@ -1054,8 +1080,7 @@ PROGRAM xtool
   
           END SELECT
 
- END SELECT
-
+       END SELECT
 
     ENDIF
 
@@ -1092,13 +1117,13 @@ SUBROUTINE xtool_help
        WRITE(6,*)'Simple usage:                                                  '
        WRITE(6,*)' xtool -f1 FILE1 [ -fN FILEN ] -op OPERATOR [ -o OFILE ]       '
        WRITE(6,*)' i.e. apply OPERATOR on FILEN and output to OFILE              '
-       WRITE(6,*)' operator is one of SUM/DIFF/AVE/STDV/RMS                      '
+       WRITE(6,*)' operator is one of SUM/DIFF/AVE/STDV/RMS/MS                      '
        WRITE(6,*)' 1 file : SUM/AVE/SQR                                          '
        WRITE(6,*)' 2 files: SUM/AVE/PROD/DIFF/RMSE/STDV/SAL                      '
        WRITE(6,*)' 3 files: DIFF/SAL                                             '
        WRITE(6,*)
        WRITE(6,*)'Accumulated usage:                                             '
-       WRITE(6,*)' xtool -sdtg1 YYYYMMDDHH -edtg1 YYYYMMDDHH -LL1 LLL -LL2 LLL \ '
+       WRITE(6,*)' xtool -sdtg1 YYYYMMDDHH -edtg1 YYYYMMDDHH -ll1 LLL -ll2 LLL \ '
        WRITE(6,*)'       -p1 PATH1 -p2 PATH2 -fcint HH -op OPERATOR              '
        WRITE(6,*)' i.e. accumulate OPERATOR on FILE1 and FILE2 during the period '
        WRITE(6,*)' sdtg1 to edtg1 with step of fcint.                            '
@@ -1124,6 +1149,7 @@ SUBROUTINE xtool_help
        WRITE(6,*)' -of               : Output format GRIB/SCREEN                 '
        WRITE(6,*)' -g                : Prints ksec/cadre/lfi info                '
        WRITE(6,*)' -p                : Use FA file without extension zone        '
+       WRITE(6,*)' -f                : Global FA switch                          '
        WRITE(6,*)' -a FILE           : Accumulation file to be read              '
        WRITE(6,*)' -n namelist       : Use namelist to set additional options    '
        WRITE(6,*)
