@@ -43,7 +43,8 @@ PROGRAM xtool
             tdate,ttime,       &
             ndate,ntime,       &
             nacc,nmiss,nid,    &
-            accu_input_unit
+            accu_input_unit,   &
+            nin,nfa
 
  REAL(KIND=jprb)    :: insize,outsize,bias,rms,maxdiff,     &
             thresmod,thresobs
@@ -543,9 +544,28 @@ PROGRAM xtool
     CALL adjust_area(fhead(1)%geo,outgeo,ldum)
  ENDIF
 
+ !
+ ! Abort in case of different spectral geometries
+ ! Handling of two or more different geometries is not coded, yet...
+ !
+
+ nfa = 0
+ nin = 0
  DO id=1,nid
     CALL same_geo(outgeo,fhead(id)%geo,do_interpol(id),rot_diff(id))
+    IF ( TRIM(iform(id)) == 'FA' ) nfa = nfa + 1
+    IF ( do_interpol(id)         ) nin = nin + 1
  ENDDO
+
+ IF ( nfa >= 2 .AND. nin >= 1 ) THEN
+    WRITE(6,*)'Cannot handle different spectral geometries'
+    WRITE(6,*)'Please convert to grib or grid point space first'
+    CALL abort
+ ENDIF
+
+ !
+ ! Interpolation summary
+ !
 
  IF ( ANY(do_interpol(1:nid)) .AND. print_first ) THEN
     WRITE(6,*)'Fields will be interpolated to:'
@@ -564,6 +584,10 @@ PROGRAM xtool
      ALLOCATE(accfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
      accfld = 0.
  ENDIF
+
+ !
+ ! Loop over all requested fields 
+ !
 
  DO j=1,nreadkey
 
