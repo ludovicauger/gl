@@ -488,7 +488,6 @@ SUBROUTINE ec2ald(infile,outfile)
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos))
  allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv
- allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv
  IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
 
  ! Snow depth
