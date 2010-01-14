@@ -130,7 +130,7 @@ LNK_MAP = -bmap:./map.$$ -bloadmap:./loadmap.$$
 # "Read Grib from BDAP":
 LD_USR01 = /c1a/ms_perm/hirald/lib/librgb.a
 # "Bufr decoding":
-LD_USR02 =
+LD_USR02 = 
 # "ec":
 LD_USR03 =
 # "Gribex (or emos)":
@@ -160,9 +160,12 @@ LD_LANG02 =
 LD_SYS01 = /usr/lib/libessl.a
 LD_SYS02 = /usr/lib/libmass.a
 LD_SYS03 = /usr/lib/libmassvp4.a
-LD_SYS04 = /usr/pmapi/lib/libpmapi.a
-LD_SYS05 =
-
+LD_SYS04 = /usr/lib/libz.a
+LD_SYS05 = /usr/pmapi/lib/libpmapi.a
+LD_SYS06 = /usr/local/apps/netcdf/4.0/LP64/lib/libnetcdf.a
+LD_SYS07 = /usr/local/apps/hdf5/1.8.1/LP64/lib/libhdf5.a
+LD_SYS08 = /usr/local/apps/hdf5/1.8.1/LP64/lib/libhdf5_hl.a 
+LD_SYS09 = /usr/local/apps/szip/2.1/LP64/lib/libsz.a
 
 # MPI libraries (absolute filename or short name) :
 # -----------------------------------------------
