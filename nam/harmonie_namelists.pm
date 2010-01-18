@@ -2096,11 +2096,13 @@ NAMXFU=>{
 # Screening
 %screening=(
  NAMCT0=>{
+'LAPRXPK' => '.TRUE.,',
 'LFPOS' => '.FALSE.,',
 'LOBS' => '.TRUE.,',
 'LOBSC1' => '.TRUE.,',
 'LSCREEN' => '.TRUE.,',
 'LSIMOB' => '.FALSE.,',
+'LVERTFE' => '.TRUE.,',
 'NCNTVAR' => '2,',
 'NFRGDI' => '10000,',
 'NFRHIS' => '10000,',
@@ -2115,6 +2117,7 @@ NAMXFU=>{
 'NPOSTS(1)' => '1,',
 'NSDITS(0)' => '0,',
 'NSDITS(1)' => '0,',
+'NVSCH' => '3,',
 },
  NAMFPIOS=>{
 },
@@ -2159,6 +2162,7 @@ NAMXFU=>{
  NAMINI=>{
 'LBIAS' => '.FALSE.,',
 'LINCR' => '.FALSE.,',
+'NEINI' => '0,',
 },
  NAMJO=>{
 'LTC' => '.FALSE.,',
@@ -2168,10 +2172,12 @@ NAMXFU=>{
 'LSCATINT' => '.FALSE.,',
 'LTBIASBUFR' => '.FALSE.,',
 'LTBIASC' => '.TRUE.,',
+'L_SCAT_BIASSIG' => '.FALSE.,',
+'NBIASCOR' => '0,',
 },
  NAMNN=>{
-'LNNBC' => '.TRUE.,',
-'LNNHC' => '.TRUE.,',
+'LNNBC' => '.FALSE.,',
+'LNNHC' => '.FALSE.,',
 'LNNJAC' => '.FALSE.,',
 'LNNLEARN' => '.FALSE.,',
 'LNNM1QN3' => '.FALSE.,',
@@ -2187,10 +2193,10 @@ NAMXFU=>{
 'LCACHMT' => '.TRUE.,',
 'LCAPACH' => '.TRUE.,',
 'LHDRRH2' => '.TRUE.,',
-'LMKCMARPL' => '.FALSE.,',
+'LMKCMARPL(2,9)' => '.TRUE.,',
 'LRSTBIAS_ODB' => '.FALSE.',
-'LSYNOPPAOB_REDRP1_NO_SQ' => '.FALSE.',
-'LSYNOPPAOB_REDRP_NO_SQ' => '.FALSE.',
+'LSLRW10' => '.FALSE.,',
+'LSOE' => '.TRUE.,',
 'L_F_SCR_WORK_TS' => '.FALSE.,',
 'NOBSHOR' => '201,',
 },
@@ -2210,16 +2216,13 @@ NAMXFU=>{
 'USURID' => '0.1,',
 },
  NAMSATS=>{
-'LCLD_RTCALC_SCREEN(0)' => '.FALSE.,',
-'LCLD_RTCALC_SCREEN(11)' => '.FALSE.,',
-'LCLD_RTCALC_SCREEN(3)' => '.FALSE.,',
-'LCLD_RTCALC_SCREEN(4)' => '.FALSE.,',
-'LCLD_RTCALC_SCREEN(6)' => '.FALSE.,',
 'MEMIS_SW' => '1,',
+'LRTTOV_INTERPOL' => '.FALSE.,',
 },
  NAMSCC=>{
 'LSCDPR' => '.FALSE.,',
 'LSCRE4D' => '.FALSE.,',
+'NSCAWSOLMAX' => '4,',
 'RFIND_AIREP' => '45000.,',
 'RFIND_RAD1C(0)' => '80000.,',
 'RFIND_RAD1C(1)' => '80000.,',
@@ -2250,13 +2253,9 @@ NAMXFU=>{
 'NSIMU' => '1,',
 'NUPTRA' => '-1,',
 'RCVGE' => '1.E-3,',
+'LCLDSINK' => '.FALSE.,',
 },
  NAMVARBC_RAD=>{
-'LBC_AMSUA' => '.TRUE.,',
-'LBC_AMSUB' => '.TRUE.,',
-'LBC_IASI' => '.TRUE.,',
-'LBC_MHS' => '.TRUE.,',
-'YCONFIG' => '0,',
 },
  NEMCT0=>{
 'LEQLIMSAT' => '.TRUE.,',

@@ -85,7 +85,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "calincw.intfb.h"
 #include "camelo.intfb.h"
 #include "canaco.intfb.h"
-#include "caredo.intfb.h"
+! #include "caredo.intfb.h"
 #include "cantik.intfb.h"
 #include "caohis.intfb.h"
 #include "carcfo.intfb.h"
@@ -151,8 +151,8 @@ IF (LOBS) THEN
 
   CALL CASINO
   CALL CAMELO
-  CALL getenv('ODB_CMA', CL_dbname)
-  IF (CL_dbname == 'ECMA') CALL CAREDO
+!  CALL getenv('ODB_CMA', CL_dbname)
+!  IF (CL_dbname == 'ECMA') CALL CAREDO
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':', &

@@ -286,4 +286,12 @@ CLOUD_DETECT_COEFFS=>{
 },
  NEMVAR=>{
 },
+ NAMVARBC_ALLSKY=>{
+},
+ NAMVARBC_TO3=>{
+},
+ NAMVARBC_TCWV=>{
+},
+ NAMVARBC_RAD=>{
+},
 );

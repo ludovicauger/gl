@@ -171,15 +171,6 @@ cat ./NAM_lamflag
 }
 
 
-# Create IFS NAMELISTS
-
-cat << EOF > ./fort.4
- &NAMDYNCORE
- / 
- &NAMSCEN
- / 
-EOF
-
 if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
 
         #--- get args
@@ -304,12 +295,14 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         #--- Bator Namelist
 cat << EOF > ./NAMELIST
  &NADIRS
-  LLPRINT=.false.,
-  NBSAUT=0,
-  LIASILOC=.TRUE.,
-  LMFBUFR=.FALSE.,
+ /
+ &NAMSCEN
+ /
+ &NAMDYNCORE
  /
 EOF
+        #--- Get the BUFR mapping file
+        cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
 
 		#--- ODB Debug
 		if [ $ODB_VERBOSE_OUT -eq 1 ];then
