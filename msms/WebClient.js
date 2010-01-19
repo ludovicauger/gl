@@ -1,4 +1,4 @@
-// This code contitutes the client side of a web monitor for mini-SMS
+// This code constitutes the client side of a web monitor for mini-SMS
 // Graphics built on YAHOO User Interface library
 // Ole Vignes, oct. 2006
 

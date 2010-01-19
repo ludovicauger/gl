@@ -176,14 +176,14 @@ $xmon = $xmonOK;
 $xmon = 0 if (exists $ENV{mXCdp} && ! $ENV{mXCdp});
 $webOK = ($folo == 0);    # no remote connections for a follower
 if ( $webOK ) {
-    eval { require "WebServer.pl" };
-    if ( $@ ) {
-	print STDERR "$@\n";
-	print STDERR "Remote monitoring initialization error - disabled\n";
-	$webOK = 0;
+   eval { require "WebServer.pl" };
+   if ( $@ ) {
+      print STDERR "$@\n";
+      print STDERR "Remote monitoring initialization error - disabled\n";
+      $webOK = 0;
    } else {
       print STDERR "Remote monitoring (over http) enabled.\n";
-    }
+   }
 }
 
 # useless to continue if this is an unmonitored `follow' run
@@ -1430,7 +1430,7 @@ sub MSMS{
    $webOK = Winit() if $webOK;
 
 # a follow-run merely follows:
-  ( &Follower, exit ) if ( $folo == 1 );
+   ( &Follower, exit ) if ( $folo == 1 );
 
 # run the scheduler
    if ( ! eval $SCHEDULER ) {
@@ -1438,9 +1438,12 @@ sub MSMS{
 	 print STDERR "error in scheduler:$@\n" ;
       }
    }
-   exit if ($wchild);  # forked child
-   close(WEBLOG) if $webOK;
-   unlink $wsfile if ( $webOK and -f $wsfile );
+   if ( $webOK ) {
+      exit if ($wchild);  # forked child
+      close(WEBLOG);
+      &WsaveData();
+      unlink $wsfile if ( -f $wsfile );
+   }
 
 # report error status
 

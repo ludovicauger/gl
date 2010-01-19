@@ -79,6 +79,7 @@ $webhome = &WgetServerURL();
 $wrunning = ($webhome =~ /^http/ ? 1 : 0);
 
 ## Initialize client-server communication
+&settimes();
 $WUA = new mXCdpAgent();
 if ($wrunning) {
    $wrunning = &WsendRequest('',\&WevalPL);
@@ -93,7 +94,6 @@ unless ($wrunning) {
 $folo = 1 - $wrunning;
 $xmon = &Xinit() or die "mXCdp graphics initialization failed - abort!\n";
 
-&settimes();
 &readCKPF($CKPFILE) unless $wrunning;
 
 $wuser = $wpasswd = '';
@@ -169,15 +169,15 @@ sub WevalPL {
 # evaluate a response from the server
    my $resp = $_[0];
    if ($DEBUG>0) {
-   for my $line (split("\n",$$resp->content)) {
-      if ($line =~ /^[\$\@\%\&]\w/) {
-	 print DBFILE "Eval: '$line'\n" if ($DEBUG>5);
-	 eval $line;
+      for my $line (split("\n",$$resp->content)) {
+	 if ($line =~ /^[\$\@\%\&]\w/) {
+	    print DBFILE "Eval: '$line'\n" if ($DEBUG>5);
+	    eval $line;
 	    print DBFILE "$@\n" if ($@);
-      } else {
-	 print DBFILE "No eval on: '$line'\n" if ($DEBUG>5);
+	 } else {
+	    print DBFILE "No eval on: '$line'\n" if ($DEBUG>5);
+	 }
       }
-   }
    } else {
       eval $$resp->content;
       print STDERR "$@\n" if ($@);
@@ -192,9 +192,10 @@ sub WevalFile {
    unlink $file unless($DEBUG>5);
 }
 
-sub WsetStatus {
+sub WsS {
 # update status for suite/family/task
-   my($path,$news) = @_;
+   my($num,$news) = @_;
+   my $path = $VarNumber[$num];
    my $olds = $VAR_state{$path} == 1 ? $STSGNF{"suspended"} : $VAR_V{$path};
    if ( $news != $olds ) {
       if ( $news == $STSGNF{suspended} ) {
@@ -207,16 +208,18 @@ sub WsetStatus {
    }
 }
 
-sub WsetRepeat {
+sub WsR {
 # update repeat counter
-   my($path,$rvar,$key,$state) = @_;
+   my($num,$rvar,$key,$state) = @_;
+   my $path = $VarNumber[$num];
    $VAR_V{"$path:$rvar"} = $key;
    Xrepeat($path);
 }
 
-sub WsetMeter {
+sub WsM {
 # update meter
-   my($path,$meter,$val,$start,$end) = @_;
+   my($num,$meter,$val,$start,$end) = @_;
+   my $path = $VarNumber[$num];
    $VAR_V{"$path:$meter"} = $val;
    $METERS{$path}{$meter}[0] = $start;
    $METERS{$path}{$meter}[1] = $end;
@@ -261,6 +264,22 @@ sub WnewServer {
    }
 }
 
+sub WrecoverData {
+   ## Look for data saved by terminated scheduler
+   local(*SD);
+   my $savefile = ".mSMS_saved";
+   if ( open(SD,"<$savefile") ) {
+      while( my $line = <SD> ) {
+	 eval $line;
+	 print STDERR "$@\n" if $@;
+      }
+      close(SD);
+      print STDERR "$curlog: restored data from '$savefile'\n";
+   } else {
+      print STDERR "$curlog: could not open '$savefile'\n";
+   }
+}
+
 sub alert {
 # pop up a message window (as in JavaScript)
    my $text = $_[0];
@@ -285,10 +304,12 @@ sub SrunningActions {
    if ($wrunning) {
       # ask the server for the current state of families and tasks
       unless ( &WsendRequest('_state',\&WevalPL) ) {
+	 return unless $xmon;
 	 alert("The mSMS server seems to have closed the connection.",'info');
 	 &readCKPF($CKPFILE);
 	 $wrunning = 0; $folo = 1;
 	 &WnoServer();
+	 &WrecoverData();
       }
    } else {
       $wrunning = &WcheckServer();
@@ -296,6 +317,9 @@ sub SrunningActions {
 	 alert("Found a listening mSMS server, reconnecting.",'info');
 	 $folo = 0;
 	 &WnewServer();
+	 # force repaint
+	 for ( keys %VAR_V ) { $VAR_V{$_} = $STSGNF["unknown"]; }
+	 &WsendRequest('_state',\&WevalPL);
       } else {
 	 $folo = 1;
 	 &WnoServer();  # redundant(?)
@@ -829,10 +853,11 @@ sub Xinit {
 				    $w->Width,$w->Height,$w->x,$w->y; } } ] );
 
    unless ($wrunning) {
-      WnoServer();
+      &WnoServer();
+      &WrecoverData();
       alert("The mini-SMS server is currently not running.",'info');
    } else {
-      WnewServer();  # maybe not necessary(?)
+      &WnewServer();  # maybe not necessary(?)
    }
    return 1;
 }
@@ -1829,11 +1854,11 @@ sub XtailFiles {
    while ( ($file,$aref) = each %Xtaildata ) {
       (*FH,$rotext) = @$aref;
       if ( Tk::Exists($rotext) ) { # $rotext is not destroyed
-	 my ($y1,$y2) = $rotext->yview; # visible portion of file
-	 while ($line = <FH>) {
-	    $rotext->insert('end',$line);
-	 }
-	 # scroll to end only if at end before update
+	    my ($y1,$y2) = $rotext->yview; # visible portion of file
+	    while ($line = <FH>) {
+	       $rotext->insert('end',$line);
+	    }
+	    # scroll to end only if at end before update
 	 $rotext->yview('end') if ($y2 > 0.99999);
       } else {
 	 close(FH);
@@ -2595,32 +2620,42 @@ sub Xquit {
 ## synopsis:  &Xquit("mXCdp") or Xquit("mSMS")
 ## author: Ole Vignes, 9 November 2000
    my $level = shift;
+   my @buttons = ( 'OK', 'Cancel' );
    if ( $level eq "mSMS" ) {
       if ( ($XMW->Dialog(-title => "$SuiteList: stop mSMS?",
                          -text  => 'Do you really want to stop mini-SMS?',
                          -bitmap => 'warning',
-                         -buttons => [ 'OK', 'Cancel' ])->Show
+                         -buttons => \@buttons)->Show
            ) eq 'OK' ) {
-         print STDERR "mini-SMS to be ended on user request.\n";
+         print STDERR "$curlog: mini-SMS to be ended on user request.\n";
 	 &WsendRequest('_ctrl/exit',\&WevalPL);
-	 &WnoServer() unless ($wrunning);
+	 unless ($wrunning) {
+	    &WnoServer();
+	    &WrecoverData();
+	 }
 	 $folo = 1 - $wrunning;
       }
    }
    if ( $level eq "mXCdp" ) {
-      my @buttons = ( 'OK', 'Cancel' );
+      if ( $monitored and $wrunning ) {
+	 @buttons = ( 'OK', 'Stop also mini-SMS', 'Cancel' );
+      }
       $symbol = 'info';
       my $exit = 0;
       my $text = "This will stop the graphical user interface.\n";
-      my $pressed =  ($XMW->Dialog(-title => "$SuiteList: stop mXCdp?",
-                         -text  => $text,
-                         -bitmap => $symbol,
-                         -buttons => \@buttons)->Show
-                      );
+      my $pressed = ($XMW->Dialog(-title => "$SuiteList: stop mXCdp?",
+				  -text  => $text,
+				  -bitmap => $symbol,
+				  -buttons => \@buttons)->Show
+	            );
       return if ( $pressed eq 'Cancel');
-      if ( $VAR_V{'/'} != $STSGNF{'complete'} ) {
-	 print STDERR "graphical monitoring ended on user request.\n";
+      if ( $pressed eq 'Stop also mini-SMS' ) {
+         print STDERR "$curlog: mini-SMS to be ended on user request.\n";
+	 $xSelectedNode = "Telling mini-SMS scheduler to die ...";
+	 &XfastUpdate();
+	 &WsendRequest('_ctrl/exit',\&WevalPL);
       }
+      print STDERR "$curlog: mini-XCdp to be ended on user request.\n";
       $xmgeometry = $XMW->geometry;
       $xmon = 0;
       $XMW->destroy;
@@ -2640,7 +2675,7 @@ sub XstartmSMS {
 				-text  => $text,
 				-bitmap => 'question',
 				-buttons => [ 'OK','Cancel' ])->Show) eq 'OK' );
-   print STDERR "Trying to restart mini-SMS from checkpoint file.\n";
+   print STDERR "$curlog: trying to restart mini-SMS from checkpoint file.\n";
    my $smsopts = "--monitored --halted --debug $DEBUG --play $msms";
    my $perl = $ENV{PERL_TK} || 'perl';   # perl with Tk not really needed for mSMS
    my $cmd = "nohup $perl -S mSMS.pl $smsopts >mSMS.log 2>&1 &";

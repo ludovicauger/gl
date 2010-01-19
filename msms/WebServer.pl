@@ -23,8 +23,8 @@ sub Winit {
 	 print STDERR "Web monitoring disabled by user.\n";
 	 return 0;
       } else {
-      $wLocalPort = $ENV{mSMS_WEBPORT};
-   }
+	 $wLocalPort = $ENV{mSMS_WEBPORT};
+      }
    }
    if ( $wLocalPort < 1024 ) {
       ## Choose server port at random between 10000 and 30000
@@ -364,7 +364,7 @@ sub WsetupClient {
    my $content = '';
    local(*FH);
    if ($lang eq 'JS') {
-   $resp->header('Content-Type','text/html');
+      $resp->header('Content-Type','text/html');
       $content = <<EOD;
 <html><head>
 <title>mSMS Web monitor: $exp</title>
@@ -381,7 +381,8 @@ EOD
       use Data::Dumper;
       $Data::Dumper::Indent = 0;
       $Data::Dumper::Useqq = 1;
-      foreach my $scalar ('msms','SuiteList','VarNumber','CKPFILE') {
+      foreach my $scalar ('msms','SuiteList','VarNumber','CKPFILE',
+			  'monitored') {
 	 $content .= Data::Dumper->Dump([${$scalar}],[$scalar]) . "\n";
       }
       foreach my $array ('STSGNF','VarNumber','VarParent','MyCOMPLETE') {
@@ -501,7 +502,6 @@ sub Wstate {
    my ($lang,$req,$resp,$running) = @_;
    $resp->header('Content-Type','text/plain');
    my $content = '';
-   my $pre = ($lang eq 'PL' ? '&W' : '');
    foreach ( my $i = 0; $i <= $VarNumber; $i++  ) {
       my $path = $VarNumber[$i];
       next unless $VAR_T{$path} eq 'S' or  $VAR_T{$path} eq 'T';
@@ -511,17 +511,29 @@ sub Wstate {
       } else {
          $nstat = $VAR_V{$path};
       }
-      $content .= "${pre}setStatus('$path',$nstat);\n";
+      if ($lang eq 'JS') {
+	 $content .= "setStatus('$path',$nstat);\n";
+      } else {
+	 $content .= "&WsS($i,$nstat);\n";
+      }
       if (exists $REPEAT{$path}) {
 	 my($rvar,$rstart,$rend,$rint) = split(' ',$REPEAT{$path});
 	 my $key = $VAR_V{"$path:$rvar"};
-	 $content .= "${pre}setRepeat('$path','$rvar','$key');\n";
+	 if ($lang eq 'JS') {
+	    $content .= "setRepeat('$path','$rvar','$key');\n";
+	 } else {
+	    $content .= "&WsR($i,'$rvar','$key');\n";
+	 }
       }
       if (exists $METERS{$path}) {
 	 for my $meter (keys %{$METERS{$path}}) {
 	    my $val = $VAR_V{"$path:$meter"};
 	    my ($start,$end) = @{$METERS{$path}{$meter}}[0,1];
-	    $content .= "${pre}setMeter('$path','$meter','$val','$start','$end');\n";
+	    if ($lang eq 'JS') {
+	       $content .= "setMeter('$path','$meter','$val','$start','$end');\n";
+	    } else {
+	       $content .= "&WsM($i,'$meter','$val','$start','$end');\n";
+	    }
 	 }
       }
    }
