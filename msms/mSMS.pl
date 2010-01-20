@@ -2535,7 +2535,7 @@ sub Srunning{
       $aborting = 0;
    }
 # continue if monitored
-   return 1 if ($xmon or $monitored);
+   return 1 if ($xmon or $nowtime-$wconntime < 60);
 # continue if in aborting state
    return $aborting;    # keep on submitting jobs as long as there are changes
 }
