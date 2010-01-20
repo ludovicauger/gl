@@ -11,7 +11,7 @@ COMPCENTRE=ECMWF		# computer centre
 # 1.0 define hosts and the location of this file on each host
 
 # lvfs: large volatile file system, should be fast
-   HOST0=ecgate export HOST0
+   HOST0=`uname -n` export HOST0
 
 # at ECMWF, define second, compute host:
    hostc=c1a			# compute host
