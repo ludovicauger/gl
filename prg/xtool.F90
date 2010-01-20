@@ -46,8 +46,9 @@ PROGRAM xtool
             accu_input_unit,   &
             nin,nfa
 
- REAL(KIND=jprb)    :: insize,outsize,bias,rms,maxdiff,     &
-            thresmod,thresobs
+ REAL(KIND=jprb)    :: insize,outsize,bias,rms,     &
+                       mindiff,maxdiff,             &
+                       thresmod,thresobs
 
  TYPE(gribhead) :: fhead(mid)
  TYPE(gribkey)  :: key
@@ -71,7 +72,7 @@ PROGRAM xtool
  LOGICAL :: do_interpol(mid),              &
                rot_diff(mid),              &
             print_first,                   & 
-            found_file,ldum,               &
+            found_file,ldum,ldum2,         &
             lsetup_readkey,                &
             bookkeeping
 
@@ -558,9 +559,14 @@ PROGRAM xtool
  ENDDO
 
  IF ( nfa >= 2 .AND. nin >= 1 ) THEN
-    WRITE(6,*)'Cannot handle different spectral geometries'
-    WRITE(6,*)'Please convert to grib or grid point space first'
-    CALL abort
+    CALL same_geo(fhead(1)%geo,fhead(2)%geo,ldum,ldum2)
+    IF ( nfa == 2 .AND. nin == 2 .AND.  &
+         .NOT. ( ldum .OR. ldum2 ) ) THEN
+    ELSE
+       WRITE(6,*)'Cannot handle different spectral geometries'
+       WRITE(6,*)'Please convert to grib or grid point space first'
+       CALL abort
+    ENDIF
  ENDIF
 
  !
@@ -940,7 +946,7 @@ PROGRAM xtool
 
        CASE('DIFF')
 
-          WRITE(6,'(A2,3A4,A40,3A13)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MAX'
+          WRITE(6,'(A2,3A4,A40,4A13)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MIN','MAX'
 
           DO i=1,nreadkey
         
@@ -949,14 +955,15 @@ PROGRAM xtool
              rms  = SQRT (SUM(allfld(:,:,i)*allfld(:,:,i)) / &
                     FLOAT(outgeo%nlon*outgeo%nlat))
         
+             mindiff = MINVAL(allfld(:,:,i))
              maxdiff = MAXVAL(allfld(:,:,i))
 
              CALL grib_text(readkey(i),arg)
-             WRITE(6,'(A2,3(I4.3),A40,3en13.3e2)')'| ',&
-             readkey(i)%ppp,               &
-             readkey(i)%lll,               &
-             readkey(i)%ttt,               &
-             TRIM(arg),bias,rms,maxdiff
+             WRITE(6,'(A2,3(I4.3),A40,4en13.3e2)')'| ',&
+             readkey(i)%ppp,                           &
+             readkey(i)%lll,                           &
+             readkey(i)%ttt,                           &
+             TRIM(arg),bias,rms,mindiff,maxdiff
 
           ENDDO
 
@@ -1077,7 +1084,7 @@ PROGRAM xtool
 
           CASE('DIFF')
 
-          WRITE(6,'(A2,3A4,A40,3A13)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MAX'
+          WRITE(6,'(A2,3A4,A40,4A13)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MIN','MAX'
 
           DO i=1,nreadkey
         
@@ -1086,14 +1093,15 @@ PROGRAM xtool
              rms  = SQRT (SUM(allfld(:,:,i)*allfld(:,:,i)) / &
                     FLOAT(outgeo%nlon*outgeo%nlat))
 
+             mindiff = MINVAL(allfld(:,:,i))
              maxdiff = MAXVAL(allfld(:,:,i))
 
              CALL grib_text(readkey(i),arg)
-             WRITE(6,'(A2,3(I4.3),A40,3en13.3e2)')'| ',&
-             readkey(i)%ppp,               &
-             readkey(i)%lll,               &
-             readkey(i)%ttt,               &
-             TRIM(arg),bias,rms,maxdiff
+             WRITE(6,'(A2,3(I4.3),A40,4en13.3e2)')'| ',&
+             readkey(i)%ppp,                           &
+             readkey(i)%lll,                           &
+             readkey(i)%ttt,                           &
+             TRIM(arg),bias,rms,maxdiff,mindiff
 
           ENDDO
 
