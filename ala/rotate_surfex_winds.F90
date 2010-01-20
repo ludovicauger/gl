@@ -37,11 +37,11 @@ SUBROUTINE rotate_surfex_winds(nkey,geo,key,fld)
  !
  J_LOOP : DO j=1,nkey
 
-    IF ( key(j)%ppp == 33 ) THEN
+    IF ( key(j)%name(1:6) == "ZON10M" ) THEN
 
          DO jj=1,nkey
 
-            IF ( key(jj)%ppp == 34         .AND.  &
+            IF ( key(jj)%name(1:6) == "MER10M"      .AND.  &
                  key(jj)%ttt == key(j)%ttt .AND.  &
                  key(jj)%lll == key(j)%lll       ) THEN
 
