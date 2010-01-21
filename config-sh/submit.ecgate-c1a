@@ -112,10 +112,10 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
                 'plotstat','Create_exp','Follow_exp');
 
 # Background jobs on c1a
-@backg_c1a_list= ('Listen');
+@backg_c1a_list= ('');
 
 # Serial batch jobs on c1a
-@scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex','FirstGuess','gl_bd');
+@scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex','FirstGuess','gl_bd','Listen');
 
 # Parallel batch jobs on c1a
 @par_list    = ('Dfi','Forecast','Postpp','e927_bd','RunScreening','RunMinim','Build_rootpack');
