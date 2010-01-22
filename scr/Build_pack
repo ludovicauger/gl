@@ -88,10 +88,10 @@ mv $HM_DATA/gmkpack_build/bin/* $BINDIR/.
 # Rename executables where the action depends on the name
 # Some system resolve symbolic links, that's why we make a copy
 #
-[[ -s $HOMEBIN/ODBTOOLS ]] && cp $HOMEBIN/ODBTOOLS $HOMEBIN/shuffle
+[[ -s $HOMEBIN/odbtools.x ]] && cp $HOMEBIN/odbtools.x $HOMEBIN/shuffle
 
 [[ -s $BINDIR/PINUTS ]] && cp $BINDIR/PINUTS $BINDIR/frodo
-[[ -s $BINDIR/ODBTOOLS ]] && cp $BINDIR/ODBTOOLS $BINDIR/shuffle
+[[ -s $BINDIR/odbtools.x ]] && cp $BINDIR/odbtools.x $BINDIR/shuffle
 
 # Normal exit
 trap - 0
