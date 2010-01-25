@@ -73,18 +73,19 @@ if [ -s ok_list ] ; then
 fi
 
 # Select compilable elements :
-egrep "(\.f$|\.F$|\.f90$|\.F90$|\.mnh$|\.MNH$|\.c$|\.sql$)" input_list.loc > $2
+egrep "(\.f$|\.F$|\.f90$|\.F90$|\.mnh$|\.MNH$|\.c$|\.cpp$|\.sql$)" input_list.loc > $2
 
 
 # Make objects list:
-# Fortran and C files:
-grep -v "\.sql$" $2 | cut -d "@" -f2 | sed -e "s/f$/o/g" -e "s/F$/o/g" -e "s/f90$/o/g" -e "s/F90$/o/g" -e "s/mnh$/o/g" -e "s/MNH$/o/g" -e "s/c$/o/g" > $3
+# Fortran and C/C++ files:
+grep -v "\.sql$" $2 | cut -d "@" -f2 | sed -e "s/f$/o/g" -e "s/F$/o/g" -e "s/f90$/o/g" -e "s/F90$/o/g" -e "s/mnh$/o/g" -e "s/MNH$/o/g" -e "s/c$/o/g" -e "s/cpp$/o/g" > $3
 # sql requests : file Base MUST be identified to get the proper object name:
 # odb/ddl.${BASE}/request.sql => odb/ddl.${BASE}/${BASE}_request.o
 grep "\.sql$" $2 | cut -d "@" -f2 | sed -e "s/sql$/o/" -e "s/\/ddl\.\(.*\)\//\/ddl\.\1\/\1_/" >> $3
 
 if [ -s $3 ] ; then
+# Remove this potentially very long list of files:
   cd $MKMAIN
-  \rm -f $(cat $3)
+  perl -ne 'chomp; unlink($_)' $3
   cd $WORKING_DIR
 fi

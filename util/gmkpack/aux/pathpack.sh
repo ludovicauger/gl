@@ -71,7 +71,7 @@ fi
 #
 # Local source paths :
 # ------------------
-egrep "(\.F90$|\.F$|\.f90$|\.f$|\.c$|\.mnh$|\.MNH$)" $1 | sed -e "s/\/[^/]*$//" | sort -u > $MKTOP/.srcpath
+egrep "(\.F90$|\.F$|\.f90$|\.f$|\.c$|\.cpp$|\.mnh$|\.MNH$)" $1 | sed -e "s/\/[^/]*$//" | sort -u > $MKTOP/.srcpath
 #
 if [ $ICS_ECHO -gt 1 ] ; then
   echo Include path :

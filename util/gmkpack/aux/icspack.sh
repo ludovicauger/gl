@@ -251,10 +251,10 @@ while [ ! -f $ICS_ERROR ] && [ $ii -le $ICS_STOP ] && [ $ii -le $imax ] ; do
         echo $listing >> errorlog.$ii
       else
 #       Research the source file in the local branch (most common case)
-        unknown_filename=$(\ls -1t $(dirname $MKMAIN/$file)/$(basename $file o)* 2>/dev/null | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.sql$|\.mnh$|\.MNH$)" | head -1)
+        unknown_filename=$(\ls -1t $(dirname $MKMAIN/$file)/$(basename $file o)* 2>/dev/null | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.cpp$|\.sql$|\.mnh$|\.MNH$)" | head -1)
         if [ "$unknown_filename" = "" ] ; then
 #         Research the source file in all branches and choose the most recent one
-          unknown_filename=$(\ls -1t $(echo $(dirname $MKMAIN/$file)/$(basename $file o) | sed "s/\/${GMKLOCAL}\//\/\*\//")* | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.sql$|\.mnh$|\.MNH$)" | head -1)
+          unknown_filename=$(\ls -1t $(echo $(dirname $MKMAIN/$file)/$(basename $file o) | sed "s/\/${GMKLOCAL}\//\/\*\//")* | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.cpp$|\.sql$|\.mnh$|\.MNH$)" | head -1)
         fi
         if [ "$unknown_filename" ] ; then
           if [ -f $unknown_filename ] ; then

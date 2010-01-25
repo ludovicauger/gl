@@ -1,4 +1,4 @@
-#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.4.0B6/aux
+#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.4.1/aux
 
 use File::Find;
 
@@ -120,7 +120,7 @@ sub getdeps {
   ( $modname ) = ( $content =~ /^\s*module\s+([\w\-]+)/im );
 
   if ( $modname ) { $isModule = 1 }
-  else { ( $modname ) = ( $base =~ /^(.*)\.(c|f|F|f90|F90|mnh|MNH|h|inc|sql|ddl)$/ ) }
+  else { ( $modname ) = ( $base =~ /^(.*)\.(c|f|F|f90|F90|mnh|MNH|h|inc|sql|cpp|ddl)$/ ) }
 
   $modname =~ tr/A-Z/a-z/;
 
@@ -503,7 +503,7 @@ sub is_module {
   my $file = shift;
 
   return 1 if $file =~ /\.(h|inc)$/;
-  return 0 if $file =~ /\.(c|sql|ddl)$/;
+  return 0 if $file =~ /\.(c|sql|cpp|ddl)$/;
   
   my $content = &cat( "$MKTOP/$GMKFPROP{$file}{branch}/$file" );
 

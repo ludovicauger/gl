@@ -748,7 +748,7 @@ done
 echo
 ierr=1
 while [ $ierr -ne 0 ] ; do
-  echo "Please type the name of the script file used to recover local libraries, or ignore :"
+  echo "Please type the name of the script file used to recover local libraries (gget), or ignore :"
   read SCRIPT
 # A trick to resolve the exported variables :
   EXPANDED_SCRIPT=$(eval "echo $SCRIPT")

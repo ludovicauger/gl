@@ -77,7 +77,7 @@ NAN_FRTFLAGS = -fpe0
 # Listing compilation flag
 # ------------------------
 
-LIST_FRTFLAGS = -list -show include
+LIST_FRTFLAGS = -list
 LIST_VCCFLAGS =
 
 # Filename extension for listing

@@ -116,6 +116,15 @@
    - remove the directory corresponding to  $GMK_SUPPORT
 
 
+Changes in version 6.4.1 :
+------------------------
+- Bugfixes
+- Remove Dummies_netcdf.c from compilation of ODB, as it can conflict with the true Netcdf library.
+  (if necessary, an external dummy netcdf library would need to be used)
+- Support for C++ files (expension .cpp) ; for now the same options as fort C files are used.
+- Remove '-show include' option in ifort configuration files templates for
+  compatibility with mpich wrapper
+- Support for new executable master911 (former conf. 911)
 Changes in version 6.4.0 :
 ------------------------
 - Systematic abort on compilation error, regardless of the variable ICS_RECURSIVE_UPDATE.

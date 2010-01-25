@@ -52,6 +52,7 @@ else
   \cp $3 input_list.loc
 fi
 
+
 # Select & treat headers: - skip auto-generated interfaces and make relative links to .include directory:
 egrep "(\.h$|\.inc$)" input_list.loc | sed -e "s/h$/ok/" -e "s/inc$/ok/" | cut -d "@" -f2 > ok_list
 if [ -s ok_list ] ; then
@@ -65,7 +66,7 @@ if [ -s ok_list ] ; then
   for file in $(cut -d "@" -f2 $WORKING_DIR/input_list.loc | egrep "(\.h$|\.inc$)") ; do
     dir=$(dirname $file)
     base=$(basename $file)
-    radical=$(basename $base .ok)
+    radical=$(basename $base .h)
     object=$dir/${radical}.ok
 #   Recursive destruction of dependencies for headers:
     if [ -f $object ] ; then
@@ -133,7 +134,7 @@ if [ -s sql_list ] ; then
     base=$(basename $file)
 #   ddl base MUST be identified to get the proper object name:
 #   odb/ddl.${BASE}/request.sql => odb/ddl.${BASE}/${BASE}_request.o
-    label=$(echo $(basename $dir)) | sed "s/^ddl\.//"
+    label=$(echo $(basename $dir) | sed "s/^ddl\.//")
     object=$dir/${label}_$(basename $base .sql).o
 #   Remove out-of-date object file :
     if [ -f $object ] ; then
@@ -183,7 +184,36 @@ if [ -s c_list ] ; then
   fi
 fi
 
-# Select compilable elements :
+# Select C++ code :
+grep "\.cpp$" input_list.loc > c_list
+if [ -s c_list ] ; then
+  cd $MKMAIN
+  for element in $(cat $WORKING_DIR/c_list) ; do
+#   Define characteristics :
+    file=$(echo $element | cut -d"@" -f2)
+    dir=$(dirname $file)
+    base=$(basename $file)
+    object=$dir/$(basename $base .cpp).o
+#   Remove out-of-date object file :
+    if [ -f $object ] ; then
+      find $dir -name "$base" -newer "$object" -exec \rm -f $object \; 2> /dev/null
+    fi
+    if [ -f $object ] ; then
+      if [ $ICS_ECHO -gt 1 ] ; then
+        echo Up to date : $file
+      fi
+    else
+      echo $element >> $WORKING_DIR/c_outofdate
+    fi
+  done
+  cd $WORKING_DIR
+		if [ -s c_outofdate ] ; then
+    cat c_outofdate >> $4
+    cut -d "@" -f2 c_outofdate | sed -e "s/cpp$/o/" >> $5
+  fi
+fi
+
+# Select Fortran code :
 egrep "(\.f$|\.F$|\.f90$|\.F90$|\.mnh$|\.MNH$)" input_list.loc > o_list
 if [ -s o_list ] ; then
 

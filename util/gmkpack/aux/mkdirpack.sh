@@ -34,4 +34,5 @@ for branch in $(sed '2!G;h;$!d' $GMK_VIEW) ; do
       cd ..
     fi
   done
+  cd ..
 done

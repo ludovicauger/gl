@@ -36,7 +36,7 @@
 #        ---------------------------
 #
 THESE_OPTIONS="$*"
-THIS_GMKPACK=/home/khatib/bin/gmkpack.6.4.0B6/util/gmkpack
+THIS_GMKPACK=/home/khatib/bin/gmkpack.6.4.1/util/gmkpack
 THIS_COMMAND="$THIS_GMKPACK $THESE_OPTIONS"
 #
 GMK_SUPPORT=/home/khatib/bin/gmkpack_support

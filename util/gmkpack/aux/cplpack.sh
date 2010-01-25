@@ -43,12 +43,17 @@ for branch in $(cut -d "@" -f1 $1 | sort -u) ; do
     $GMKROOT/aux/C_cplpack.sh $2/.subsublist $2 $branch
   fi
 
+  grep "cpp$" $2/.sublist > $2/.subsublist
+  if [ -s $2/.subsublist ] ; then
+    $GMKROOT/aux/Cpp_cplpack.sh $2/.subsublist $2 $branch
+  fi
+
   grep "sql$" $2/.sublist > $2/.subsublist
   if [ -s $2/.subsublist ] ; then
     $GMKROOT/aux/SQL_cplpack.sh $2/.subsublist $2 $branch
   fi
 
-  egrep -v "(c$|sql$)" $2/.sublist > $2/.subsublist
+  egrep -v "(c$|cpp$|sql$)" $2/.sublist > $2/.subsublist
   if [ -s $2/.subsublist ] ; then
     $GMKROOT/aux/FORTRAN_cplpack.sh $2/.subsublist $2 $branch
   fi

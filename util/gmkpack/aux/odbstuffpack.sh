@@ -73,6 +73,11 @@ for dir in \
     \mv mylist $packlist
   fi
 done
+
+# Now remove Netcdf dummies:
+\cp $packlist packlist.bak
+grep -v "^odb\/lib\/Dummies_netcdf.c$"  packlist.bak > $packlist
+
 #
 # Check that .ddl files match the presence of .sql files
 # ------------------------------------------------------
@@ -390,7 +395,7 @@ if [ -s sql_requests ] ; then
           \rm -rf odbstuffpack
           exit 1
         fi
-        sql_list=$(\ls *.sql)
+        sql_list=$(\ls *.sql 2>/dev/null)
         if [ "$sql_list" ] ; then
           echo "$(basename $ODB98NAME) $ODBFLAGS -i -s -S -w -l $label -o \$PWD $sql_list"
           for file in $sql_list ; do
