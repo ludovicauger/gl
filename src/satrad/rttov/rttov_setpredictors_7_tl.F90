@@ -425,6 +425,11 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_TL',0_jpim,ZHOOK_HANDLE)
   Do level = 1, prof(1) % nlevels
     Do i=1,nprofiles
       If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+        If (coef % co2star(level)<0.000001)Then
+          WRITE(0,*) 'rttov_setpredictors_7_tl 1 : coef%co2star ',&
+          & coef % co2star(level)
+          CALL ABOR1('rttov_setpredictors_7_tl co2 problem')
+        Endif
         sum1(i) = sum1(i) + coef % dpp( level ) *      co2       (i, level )
         sum2(i) = sum2(i) + coef % dpp( level ) * coef % co2star ( level )
         co2w (i, level ) = sum1(i) / sum2(i)
@@ -439,6 +444,11 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_TL',0_jpim,ZHOOK_HANDLE)
   Do level = 1, prof_tl(1) % nlevels
     Do i=1,nprofiles
       If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+        If (coef % co2star(level)<0.000001)Then
+          WRITE(0,*) 'rttov_setpredictors_7_tl 2 : coef%co2star ',&
+          & coef % co2star(level)
+          CALL ABOR1('rttov_setpredictors_7_tl co2 problem')
+        Endif
         sum1(i) = sum1(i) + coef % dpp( level ) *      co2_tl       (i, level )
         sum2(i) = sum2(i) + coef % dpp( level ) * coef % co2star ( level )
         co2w_tl (i, level ) = sum1(i) / sum2(i)

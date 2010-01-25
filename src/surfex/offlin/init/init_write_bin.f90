@@ -63,6 +63,7 @@ CHARACTER(LEN=16),   INTENT(IN)     :: HREC
 INTEGER,             INTENT(IN)     :: KPATCH    
 LOGICAL,             INTENT(INOUT)  :: OWFL
 INTEGER                             :: IPVAR, IP, IVAR, IFIELD, JFIELD, IRECL
+INTEGER                             :: IRECLEN
 LOGICAL                             :: LMATCH
 !
 !------------------------------------------------------------------------------
@@ -127,8 +128,13 @@ IF (.NOT.LSELECT_USER) THEN
         IVAR = IVAR+1
         CVAR(IVAR-NUNIT0) = HREC
         NVAR(IVAR-NUNIT0) = IVAR
+<<<<<<< .working
         IRECL=NDIM_FULL*KPATCH*4
         OPEN(UNIT=IVAR,FILE=TRIM(HREC)//'.BIN',FORM='UNFORMATTED',ACCESS='DIRECT',RECL=IRECL)
+=======
+        IRECLEN=NDIM_FULL*KPATCH*4
+        OPEN(UNIT=IVAR,FILE=TRIM(HREC)//'.BIN',FORM='UNFORMATTED',ACCESS='DIRECT',RECL=IRECLEN)
+>>>>>>> .merge-right.r7673
         OWFL=.TRUE.
    
    ELSEIF ( COUNT(HREC==CVAR(:)) /= 0 ) THEN
@@ -160,8 +166,13 @@ ELSE
       IVAR = IVAR+1
       CVAR(IVAR-NUNIT0) = HREC
       NVAR(IVAR-NUNIT0) = IVAR
+<<<<<<< .working
       IRECL=NDIM_FULL*KPATCH*8
       OPEN(UNIT=IVAR,FILE=TRIM(HREC)//'.BIN',FORM='UNFORMATTED',ACCESS='DIRECT',RECL=IRECL)
+=======
+      IRECLEN=NDIM_FULL*KPATCH*8
+      OPEN(UNIT=IVAR,FILE=TRIM(HREC)//'.BIN',FORM='UNFORMATTED',ACCESS='DIRECT',RECL=IRECLEN)
+>>>>>>> .merge-right.r7673
       OWFL=.TRUE.
 
    ELSEIF ( COUNT(HREC==CVAR(:)) /= 0 .AND. LMATCH) THEN

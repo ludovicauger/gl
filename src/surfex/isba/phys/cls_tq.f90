@@ -161,7 +161,6 @@ END WHERE
 !
 ZIV=MAX(0.,MIN(1.,(ZLOGS(:)-ZCORS(:))/ZBH(:)))
 PTNM(:)=PTS(:)+ZIV(:)*(PTA(:)-PTS(:))
-print*,PTNM
 !
 !*      4.     Interpolation of relative humidity
 !              ----------------------------------

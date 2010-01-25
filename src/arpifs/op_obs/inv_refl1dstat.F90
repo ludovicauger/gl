@@ -62,7 +62,7 @@ DO JLEN=1,KLEN ! loop over obs columns
 !PRINT*,'REFLECTIVITE OBS=',ROBODY(IBODY,MDBVAR)
       IF (ROBODY(IBODY,MDBVAR) <= 0._JPRB) THEN 
          ROBODY(IBODY,MDBVAR) = 0._JPRB
-         IF  (PREFL2D(JLEN,JCOUNT,1,1) == 0._JPRB) THEN ! no pseudo-observation if 
+         IF  ((PREFL2D(JLEN,JCOUNT,1,1) == 0._JPRB) .OR. (PREFL2D(JLEN,JCOUNT,1,1) == RMDI)) THEN ! no pseudo-observation if 
 !            rain neither in observation nor model
             ICOMT=ICOMT+1
          ENDIF
@@ -77,6 +77,7 @@ IF(ICOMT==KCOUNT(JLEN)) THEN
              ZREHU(JLEN,JCOUNT) = RMDI
              ROBODY(IBODY+1,MDBVAR) = RMDI
              SATBODY(IBODY,MDB_Q1_AT_RADAR_BODY) = RMDI ! 
+             SATBODY(IBODY,MDB_Q_1DV_AT_RADAR_BODY) = RMDI
       ENDIF
    END DO
   
@@ -103,6 +104,7 @@ ZDIFF=0._JPRB
                ZREHU(JLEN,JCOUNT) = RMDI
                ROBODY(IBODY+1,MDBVAR) = RMDI
                SATBODY(IBODY,MDB_Q1_AT_RADAR_BODY) = RMDI !
+               SATBODY(IBODY,MDB_Q_1DV_AT_RADAR_BODY) = RMDI
                CYCLE
       ENDIF
       ZDENOM = 0._JPRB
@@ -225,6 +227,7 @@ DO JCOUNT=1,KCOUNT(JLEN) ! loop over elevations
          ZREHU(JLEN,JCOUNT)= RMDI ! pas de solution
          ROBODY(IBODY+1,MDBVAR) = RMDI !
          SATBODY(IBODY,MDB_Q1_AT_RADAR_BODY) = RMDI
+         SATBODY(IBODY,MDB_Q_1DV_AT_RADAR_BODY) = RMDI
 !WRITE(NULOUT,*) "INV 1D, LATLON",ROBHDR(JLEN,MDBLAT),ROBHDR(JLEN,MDBLON), &
 !SATBODY(IBODY,MDB_Q_1DV_AT_RADAR_BODY),ROBODY(IBODY,MDBVAR)
         ENDIF

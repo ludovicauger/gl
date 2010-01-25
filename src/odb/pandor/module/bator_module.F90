@@ -11,6 +11,7 @@ MODULE BATOR_MODULE
 ! History :
 !          10/04/2007 Trojakova A. : adding of NLON_GRIB,NLAT_GRIB
 !          07/07/2009 Guillaume F. : adding SSMIS_Select type
+!          18/12/2009 Payan C.     : adding nscawsolmax_dcdascat
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -78,6 +79,8 @@ REAL(KIND=JPRB)                 :: RABSI, RABSO
 LOGICAL                                              :: LLPRINT
 INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NBSAUT
 INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB
+
+INTEGER(KIND=jpim) :: nscawsolmax_dcdascat
 
 ! passif/actif
 INTEGER(KIND=JPIM),DIMENSION(JPMXVNM) :: IPACTIF, IPPASSIF

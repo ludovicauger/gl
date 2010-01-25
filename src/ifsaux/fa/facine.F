@@ -33,6 +33,9 @@ C  Avril 2004, D. Paradis, DT/DSI/DEV:
 C
 C    -declaration de ICHAMP et ICHAUX en ALLOCATABLE (gain memoire)
 C
+C January 2010 Trygve Aspelien & Ryad El Khatib : 
+C    - workaround against memory leak on IBM
+C
 #include "precision.h"
 C
 #include "facomp.h"
@@ -53,7 +56,11 @@ C
       INTEGER INUMER, IAUXIL, ITRONC2, ILONGFA, ILONGSEC, ILONGDATA
       INTEGER ILONGD
 C
+#ifdef RS6K
+      INTEGER (KIND=JPDBLE), ALLOCATABLE, SAVE :: ICHAMP(:), ICHAUX(:)
+#else
       INTEGER (KIND=JPDBLE), ALLOCATABLE :: ICHAMP(:), ICHAUX(:)
+#endif
       INTEGER IB2PAR (JPLB2P)
 C
       LOGICAL LLARPE, LLMLAM
@@ -179,8 +186,17 @@ C
 C
 C          Cas avec codage GRIB (standard ou non).
 C
+#ifndef RS6K
         IF ( ALLOCATED(ICHAMP) ) DEALLOCATE(ICHAMP)
         ALLOCATE (ICHAMP (ILCHAM))
+#else
+        IF (.NOT. ALLOCATED(ICHAMP)) THEN
+          ALLOCATE (ICHAMP (ILCHAM))
+        ELSEIF ( ILCHAM .GT. SIZE(ICHAMP) ) THEN
+          DEALLOCATE(ICHAMP)
+          ALLOCATE (ICHAMP (ILCHAM))
+        ENDIF
+#endif
 C
         IDECAL=1+2*IVALC1
         KB1PAR(1)=98
@@ -214,7 +230,16 @@ C
 C Copy the elements to be compacted from ICHAMP to a work array
 C This is that part of the quarter-ellipse which is out of the triangle of no compacting.
 C In addition, the axes of ellipse are also excluded because of zero-coefficients
+#ifndef RS6K
             ALLOCATE (ICHAUX (ILCHAM))
+#else
+            IF (.NOT. ALLOCATED(ICHAUX)) THEN
+              ALLOCATE (ICHAUX (ILCHAM))
+            ELSEIF ( ILCHAM .GT. SIZE(ICHAUX) ) THEN
+              DEALLOCATE(ICHAUX)
+              ALLOCATE (ICHAUX (ILCHAM))
+            ENDIF
+#endif
             IIND=0
 C
             DO 3021 JTRON=1,ITRONC
@@ -276,7 +301,9 @@ C
      S                INMOCC,IARR,ICPACK,IPUILA,IERR,
      S                KVALCO(IDECAL-1),KVALCO(IDECAL),LLARPE)
         ENDIF
+#ifndef RS6K
         IF (ALLOCATED( ICHAMP )) DEALLOCATE ( ICHAMP )
+#endif
 C
         IF (IERR.NE.0) THEN
           KREP=-200+IERR
@@ -315,7 +342,9 @@ C
              KVALCO(IDECAL+INMOCC+J)=ICHAUX(J)
  3202        CONTINUE
 C
+#ifndef RS6K
              IF (ALLOCATED( ICHAUX )) DEALLOCATE ( ICHAUX )
+#endif
 C
             ELSE
 C
@@ -363,6 +392,8 @@ C
       ENDIF
 C
       RETURN
+#ifndef RS6K
       IF (ALLOCATED( ICHAUX )) DEALLOCATE ( ICHAUX )
       IF (ALLOCATED( ICHAMP )) DEALLOCATE ( ICHAMP )
+#endif
       END

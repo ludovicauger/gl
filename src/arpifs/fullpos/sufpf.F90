@@ -87,7 +87,7 @@ ZEPS=1.E-10_JPRB
 !*       1.    SET DEFAULT VALUES
 !              ------------------
 
-LFPBED=.FALSE.
+LFPBED=.TRUE.
 NFPGLFI=12
 Z1SNX2=1.0_JPRB/REAL(NSMAX**2,JPRB)
 

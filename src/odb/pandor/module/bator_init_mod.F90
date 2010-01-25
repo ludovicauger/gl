@@ -9,7 +9,7 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, &
                        & zent, ncinlv, ncioch, zwagon, ncivnm, &
                        & batout, it_date_slot, inbslot, ndate, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
-                       & inbotp, SIGMAO_COEF
+                       & inbotp, sigmao_coef, nscawsolmax_dcdascat
 USE BATOR_IMPR_MOD
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATTSQ, &
                        & NSCAT2SQ, NSCAT3SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
@@ -453,6 +453,9 @@ SUBROUTINE bator_initloc
   TS_GEOWIND(:)%t_select%qitemplate(160) = 2
   TS_GEOWIND(:)%t_select%qitemplate(173) = 2
   TS_GEOWIND(:)%t_select%qitemplate(176) = 2
+
+! Initialisation nombre max de solutions vent permis dans bator_lbufr_ascat
+nscawsolmax_dcdascat=2_jpim
 
 ! Initialisation du coefficient SIGMAO_COEF
   SIGMAO_COEF=1._JPRB

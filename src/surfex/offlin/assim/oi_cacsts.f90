@@ -14,20 +14,18 @@
 !        M.Hamrud      01-Jul-2006  Revised surface fields
 !        A.Trojakova   27-Jun-2007 bugfixing ZV10M (surface pointers)
 !****---------------------------------------------------------------------------
-
-SUBROUTINE OI_CACSTS(KNBPT,PT2INC,PH2INC,                 &
-& IDAT,NSSSSS,                                           &
-& PTP,PWP,PTL,                                           &
-& PSNS,                                                  &
-& PTS,PWS,                                               &
-& PTCLS,PHCLS,PUCLS,PVCLS,PSSTC,PWPINC1,PWPINC2,PWPINC3, &
-& PT2MBIAS,PH2MBIAS,                                     &
-& PRRCL,PRRSL,PRRCN,PRRSN,PATMNEB,PEVAP,PEVAPTR,         &
-& PITM,PVEG,PALBF,PEMISF,PZ0F,                           &      
-& PIVEG,PARG,PD2,PSAB,PLAI,PRSMIN,PZ0H,                  &
-& PTSC,PTPC,PWSC,PWPC,PSNC,                              &                                               
-& PGELAT,PGELAM,PGEMU)
-
+!
+SUBROUTINE OI_CACSTS(KNBPT,PT2INC,PH2INC,PWGINC,PWS_O,                      &
+                     IDAT,NSSSSS,                                           &
+                     PTP,PWP,PTL,PSNS,PTS,PWS,                              &
+                     PTCLS,PHCLS,PUCLS,PVCLS,PSSTC,PWPINC1,PWPINC2,PWPINC3, &
+                     PT2MBIAS,PH2MBIAS,                                     &
+                     PRRCL,PRRSL,PRRCN,PRRSN,PATMNEB,PEVAP,PEVAPTR,         &
+                     PITM,PVEG,PALBF,PEMISF,PZ0F,                           &      
+                     PIVEG,PARG,PD2,PSAB,PLAI,PRSMIN,PZ0H,                  &
+                     PTSC,PTPC,PWSC,PWPC,PSNC,                              &                                               
+                     PGELAT,PGELAM,PGEMU)
+!
 !****---------------------------------------------------------------------------
 !**  BUT : INITIALISE LES CHAMPS DE SURFACE PROGNOSTIQUES
 !**  ---
@@ -57,17 +55,20 @@ SUBROUTINE OI_CACSTS(KNBPT,PT2INC,PH2INC,                 &
 !**               - INITIALISE LE RESERVOIR PROFOND.
 !**               - CORRIGE LA QUANTITE DE NEIGE.
 !***-----------------------------------------------------------------
-
+!
+USE MODD_CSTS,       ONLY : XPI, XG, XTT, XRHOLW, XDAY
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_ASSIM
+!
 IMPLICIT NONE
- 
+!
 INTEGER,INTENT(IN)    :: KNBPT, IDAT, NSSSSS
-INTEGER :: IDJ, IH, JROF
-INTEGER :: NECHGU, NTVGLA
-INTEGER :: MINDJ, NNEBUL, NNEIGT, NNEIGW, NR_SM_WP
-INTEGER :: J, NSEAICE, NLISSEW
-
+INTEGER :: IH, JROF, J
+!
 REAL   ,INTENT(IN)    :: PT2INC(KNBPT) 
 REAL   ,INTENT(IN)    :: PH2INC(KNBPT) 
+REAL   ,INTENT(IN)    :: PWGINC(KNBPT)
+REAL   ,INTENT(IN)    :: PWS_O(KNBPT)
 REAL   ,INTENT(INOUT) :: PTP(KNBPT)
 REAL   ,INTENT(INOUT) :: PWP(KNBPT)
 REAL   ,INTENT(INOUT) :: PTL(KNBPT)
@@ -111,7 +112,7 @@ REAL   ,INTENT(IN)    :: PSNC(KNBPT)
 REAL   ,INTENT(IN)    :: PGELAT(KNBPT) 
 REAL   ,INTENT(IN)    :: PGELAM(KNBPT) 
 REAL   ,INTENT(IN)    :: PGEMU(KNBPT)
-
+!
 REAL  :: VGAT1(24),VGAT2(24),VGAT3(24)
 REAL  :: VGBT1(24),VGBT2(24),VGBT3(24)
 REAL  :: VGCT1(24),VGCT2(24)
@@ -119,289 +120,41 @@ REAL  :: VGAH1(24),VGAH2(24),VGAH3(24)
 REAL  :: VGBH1(24),VGBH2(24),VGBH3(24)
 REAL  :: VGCH1(24),VGCH2(24)
 REAL  :: SIGT2MP(24),SIGHP2(24)
-REAL  :: SIGHP1,SIGT2MR,SIGH2MR
-
-REAL  :: SIGH2MP
+!
 REAL  :: VGST,VGSH,VGPT1,VGPH1,VGPT2,VGPH2,G1,G2,G3,G4
-
+!
 REAL :: ZITS(KNBPT), ZITP(KNBPT), ZIWS(KNBPT), ZIWP(KNBPT)
 REAL :: ZIVEG(KNBPT), ZWFC(KNBPT), ZWWILT(KNBPT)
 REAL :: ZWSMX(KNBPT), ZWPMX(KNBPT), ZWPI(KNBPT), ZWSAT(KNBPT)
 REAL :: ZISN(KNBPT)
-
-REAL    :: GCONV,RD1,RTINER,WCRIN,WPMX,WSMX,TMERGL,RZHZ0G
-REAL    :: SODELX(0:9)
-REAL    :: RCLIMCA, RCLISST, RSNSA, RSNSB, RWPIA, RWPIB
-REAL    :: SALBB, SALBM, SEMIB, SEMIM, SZZ0B
-REAL    :: ANEBUL, RCLIMN, RCLIMTP, RCLIMTS, RCLIMV, RCLIMWP
-REAL    :: RCLIMWS, SCOEFH, SCOEFT, SEVAP, SICE, SIGH2MO
-REAL    :: SIGT2MO, SNEIGT, SNEIGW, SPRECIP, SWFC, V10MX
-REAL    :: RA_SM_WP, SMU0
-
-REAL    :: RPI, RTT, RG, ADWR
-
-REAL    :: ZCLIM, ZCLIMCA, ZCOEF, ZCWPH, ZCWPT, ZCWSH,&
- & ZCWST, ZDW, ZECHGU, ZEPS, ZEPW, ZEVAP, ZGEL, &
- & ZH2D, ZHEFF, ZHSA, ZHSP, ZLAISRS, ZMSN, ZNEIG, &
- & ZPDN, ZPDS, ZPDT, ZPRECIP, ZSNA, ZSNC, ZT2D, &
- & ZTEFF, ZTINER, ZTPC, ZTSC, ZV10M, ZVEG, ZWP, &
- & ZWPA, ZWPC, ZWPD, ZWPD1, ZWPD2, ZWPDX, ZWPMIN, &
- & ZWPR, ZWSA, ZWSC, ZWSD, ZWSD1, ZWSD2, ZWSMSPI, &
- & ZWSR, ZZH, ZZT, ZDACW, ZMU0, ZMU0M, ZPDM, ZPDV
-
-LOGICAL :: LHUMID, LIMVEG, LISSEW, L_SM_WP, LSGOBS
-LOGICAL :: LLDHMT, LFGEL, LCLIM
-
+REAL :: ZDWG_DWG(KNBPT), ZDWG_DW2(KNBPT)
+!
+REAL    :: ZCLIM, ZCLIMCA, ZCOEF, ZCWPH, ZCWPT, ZCWSH,     &
+ &         ZCWST, ZDW, ZECHGU, ZEVAP, ZGEL,                &
+ &         ZH2D, ZHEFF, ZHSA, ZHSP, ZLAISRS, ZMSN, ZNEIG,  &
+ &         ZPDN, ZPDS, ZPDT, ZPRECIP, ZSNA, ZSNC, ZT2D,    &
+ &         ZTEFF, ZTINER, ZTPC, ZTSC, ZV10M, ZVEG, ZWP,    &
+ &         ZWPA, ZWPC, ZWPD, ZWPD1, ZWPD2, ZWPDX, ZWPMIN,  &
+ &         ZWPR, ZWSA, ZWSC, ZWSD, ZWSD1, ZWSD2, ZWSMSPI,  &
+ &         ZWSR, ZZH, ZZT, ZDACW, ZMU0, ZMU0M, ZPDM, ZPDV, &
+ &         ZK1,  ZK2, ZDACW2, ZPR_EVA
+!
 REAL :: ZZVEG
-
-!**-----------------------------------------------------------------------
-!**  - 1 - Initialisations, diagnostics.
-!**        ----------------------------
-
-!*   1.1  Constantes
+! 
+LOGICAL :: LSGOBS
 !
-! NECHGU : ECHEANCE DU GUESS EN HEURES (0 A 30).
-NECHGU=6
-
-! DEFINE FUNDAMENTAL CONSTANTS, GEOIDE, THERMODYNAMIC CONSTANTS, TRANSITION OF PHASE
-
-RPI=2.0*ASIN(1.0)
-RTT=273.16     
-RG=9.80665
-
-!LFGEL   : CLE D'APPEL DU GEL DE L'EAU DU SOL AVEC ISBA (LSOLV)
-!        : KEY FOR SOIL FREEZING WITH ISBA (LSOLV)
-!          ( ACSOL, ACDROV)
-LFGEL=.TRUE.
-LCLIM=.TRUE.
-
-!  Characteristics of ice and sea 
-!SODELX(0:9): DISCRETISATION VERTICALE DU SOL (MAXI 10 COUCHES)
-!           : SOIL VERTICAL DISCRETIZATION (MAX 10 LAYERS)
-!GCONV      : FACTEUR DE CHANGEMENT D'UNITE (MASSE VOL. DE L'EAU LIQUIDE)
-!RD1        : EPAISSEUR DU RESERVOIR SUPERFICIEL.
-!           : UPPER RESERVOIR DEPTH.
-!RTINER     : RAPPORT DES INERTIES THERMIQUES PROFONDEUR/SURFACE.
-!           : RATIO OF THE DEEP/SURFACE THERMAL INERTIAS.
-!WCRIN      : QUANTITE CRITIQUE POUR LA NEIGE MI-COUVRANTE.
-!           : CRITICAL TRANSITION VALUE FOR SNOW DEPTH (HALF-COVER).
-!WPMX       : VALEUR MAXIMUN POUR LE CONTENU EN EAU EN PROFONDEUR.
-!               : MAXIMUM VALUE FOR DEEP SOIL WATER CONTENT.
-!WSMX       : VALEUR MAXIMUN POUR LE CONTENU EN EAU DE SURFACE.
-!           : MAXIMUM VALUE FOR SURFACE SOIL WATER CONTENT.
-!NTVGLA     : INDICE DE VEGETATION SUR GLACE.
-!TMERGL     : TEMPERATURE DE FONTE DE LA GLACE DE MER.
-!           : MELTING TEMPERATURE OF FLOATING ICE.
-!RZHZ0G     : RAPPORT LONGUEUR DE RUGOSITE THERMIQUE SUR LONGUEUR
-!             RUGOSITE DYNAMIQUE DE LA BANQUISE
-
-
-SODELX(0)=1.0/SQRT(1.0+2.0*RPI)
-DO J=1,9
-  SODELX(J)=SODELX(J-1)*2.0*RPI
-ENDDO
-GCONV=1.E3
-RD1=1.E-2
-RTINER=5.
-WCRIN=10.
-WPMX=100.
-WSMX=20.
-NTVGLA=2
-TMERGL=271.23 
-RZHZ0G=1.0
-
-!nactex, canali
-!  RCLIMCA : coef. de rappel vers la climatologie des champs de surface
-!  RCLISST : coef. de rappel vers la climatologie de SST
-!  NSEAICE : utilsation limite glace SSM/I (et nb de jours de retard possible)
-!  RSNSA   : Coefficient pour l'analyse de neige
-!  RSNSB   : Coefficient pour l'analyse de neige
-!  RWPIA   : Coefficient pour l'analyse de l'eau gelee
-!  RWPIB   : Coefficient pour l'analyse de l'eau gelee
-!RCLIMCA=0.045
-RCLIMCA = 0.
-!RCLISST=0.05 ! as in the original cacsts
-RCLISST = 0.05
-NSEAICE = 0
-RWPIA = 0.025
-RWPIB = 2.  
-RSNSA = 0.025
-RSNSB = 1.0 
-
-!yomcli
-!  SALBN,SALBX,SALBM,SALBG,SALBB,SALBD : albedo
-!  SEMIN,SEMIX,SEMIM,SEMIG,SEMIB,SEMID : emissivity
-!  (minimum,maximum,sea,ice,sea ice,desert)
-!  SZZ0N,SZZ0M,SZZ0B,SZZ0U,SZZ0D : roughness length
-!  (minimum,sea,sea-ice,urban areas,desert)
-
-SALBM = 0.07
-SALBB = 0.65
-SEMIM = 0.96
-SEMIB = 0.97
-SZZ0B = 0.001
-
-! NACVEG, QACVEG
-!****--------------------------------------------------------------------------
-!****   QACVEG : Contient les variables controlant l'analyse de
-!****   ------   surface associee a ISBA
-
-! coefficients definissant la dependance des coefficients d'interpolation
-! optimale de l'analyse d'humidite par rapport aux caracteristiques de surface,
-! pour une heure donnee de la journee de reference (1<=i<=24)
-! vg= indice de vegetation   h=indice foliaire/resistance stomatique minimale
-! ws/T2m  : (1-vg)*(aT1+aT2*vg+aT3*vg**2) *(wfc-wwilt)/dwr
-! ws/Hu2m : (1-vg)*(aH1+aH2*vg+aH3*vg**2) *(wfc-wwilt)/dwr
-! wp/T2m  : [(1-vg)*(bT1+bT2*vg+bT3*vg**2)+h*vg*(cT1+cT2*vg)] *(wfc-wwilt)/dwr
-! wp/Hu2m : [(1-vg)*(bT1+bH2*vg+bH3*vg**2)+h*vg*(cH1+cH2*vg)] *(wfc-wwilt)/dwr
-! VGAT1 , VGAT2 , VGAT3
-! VGAH1 , VGAH2 , VGAH3
-! VGBT1 , VGBT2 , VGBT3 , VGCT1 , VGCT2
-! VGBH1 , VGBH2 , VGBH3 , VGCH1 , VGCH2
-
-! ecarts-type d'erreurs de "prevision",
-! pour une heure donnee de la journee de reference (1<=i<=24)
-! T2m  -> SIGT2MP
-! Hu2m -> sigH2mp= SIGHP1+SIGHP2*vg  depend des caracteristiques de surface
-
-! ecarts-type d'erreurs d'observation et texture de reference
-! T2m  -> SIGT2MR
-! Hu2m -> SIGH2MR
-! ADWR -> (wfc-wwilt) (ref)
-
-! ecarts-type d'erreurs d'observation
-! T2m  -> SIGT2MO
-! Hu2m -> SIGH2MO
-! LSGOBS : activee si l'une des valeurs ci-dessus differe de la reference
-
-! seuils sur la force du vent a 10m , la duree du jour , les precipitations,
-! ws/wfc, evaporation en (mm/jour), presence de glace
-!   V10MX , MINDJ , SPRECIP , SWFC  , SEVAP , SICE , SMU0
-
-! cles et coefficients de reglage
-!     LIMVEG : activation de la limitation a wp > veg*wwilt
-!     LHUMID : activation de la clef LIMVEG  ou du seuil SWFC limitee
-!     LISSEW : activation du lissage des increments de wp (si NLISSEW=3)
-!     NLISSEW: nombre de reseaux anterieurs utilisables pour le lissage
-!     ANEBUL , NNEBUL : dependance par rapport a la nebulosite
-!     SNEIGT , NNEIGT : dependance par rapport a la neige (T)
-!     SNEIGW , NNEIGW : dependance par rapport a la neige (w)
-! coefficients pour le retrait du biais de T2m et Hu2m
-!     SCOEFT , SCOEFH : =0. pas de retrait / =1. increment mis a zero
-
-! champs d'increments pour le lissage (transfert dans GPPBUF de RINCW)
-!     RINCW(jrof,j)  j=1/2/3 pour reseau courant - 06h/12h/18h
-!     CINCW(j) : nom des champs d'increments dans les fichiers ARPEGE
-
-! biais moyen
-!     RBIAT(jrof) : biais moyen de temperature }  tableaux supprimes et mis dans
-!     RBIAH(jrof) : biais moyen d'humidite     }   GPPBUF (adresse: MCANRI0)
-
-! reglage du rappel clim
-!     RCLIMTS : coef. multiplicateur de RCLIMCA pour Ts
-!     RCLIMTP : coef. multiplicateur de RCLIMCA pour Tp
-!     RCLIMWS : coef. multiplicateur de RCLIMCA pour Ws
-!     RCLIMWP : coef. multiplicateur de RCLIMCA pour Wp
-!     RCLIMN  : impact de la fraction de neige
-!     RCLIMV  : coef. multiplicateur sur desert pour Ws, Wp
-
-!NACVEG
-
-!***
-!*** conditions d'analyse
-!***  LIMVEG  : si wp >= veg*wwilt
-!***  MINDJ   : duree du jour minimale (heure)
-!***  V10MX   : seuil sur le module du vent (analyse) a 10m
-!***  SPRECIP : seuil sur les precipitations (prevues) en mm
-!***  SEVAP   : seuil l'evaporation inst. en (mm/jour)
-!***  SICE    : seuil sur la quantite totale de glace (Kg/m2)
-!***  SMU0    : seuil utilisant l'angle zenithal solaire
-!***  SWFC    : seuil sur ws/wfc (pas d'analyse de ws si ws > SWFC*wfc)
-!*** ponderations
-!***  LHUMID  : humidification seulement si wp < veg*wwilt
-!***          : assechement seulement si ws > SWFC*wfc (pour ws)
-!***  LISSEW  : lissage des increments de wp (moyenne glissante sur 24h)
-!***  SIGT2MO : ecart-type d'erreur "d'observation" sur T2m
-!***  SIGH2MO : ecart-type d'erreur "d'observation" sur Hu2m
-!***  ANEBUL  : reduction maximale par la nebulosite
-!***  NNEBUL  : puissance de la nebulosite prise en compte
-!***            nebulosite moyenne neb <--> poids 1-ANEBUL*neb**NNEBUL
-!***  SNEIGT  : seuil sur la fraction de la maille recouverte de neige (T)
-!***  NNEIGT  : coefficient de ponderation (T)
-!***  SNEIGW  : seuil sur la fraction de la maille recouverte de neige (w)
-!***  NNEIGW  : coefficient de ponderation (w)
-!*** retrait du biais sur T2m et Hu2m
-!***  SCOEFT  : coefficient pour le retrait du biais de temperature
-!***  SCOEFH  : coefficient pour le retrait du biais d'humidite
-!***            =0 pas de retrait. =1 increment mis a zero
-!*** reglage du rappel clim
-!***  RCLIMTS : coef. multiplicateur de RCLIMCA pour Ts
-!***  RCLIMTP : coef. multiplicateur de RCLIMCA pour Tp
-!***  RCLIMWS : coef. multiplicateur de RCLIMCA pour Ws
-!***  RCLIMWP : coef. multiplicateur de RCLIMCA pour Wp
-!***  RCLIMN  : impact de la fraction de neige
-!***  RCLIMV  : coef. multiplicateur sur desert pour Ws, Wp
-!*** lissage spatial du SWI et modification de Wp a partir du SWI lisse
-!***  L_SM_WP : lissage spatial du SWI (Soil Wetness Index) et modif Wp
-!***  NR_SM_WP: nombre d'appel de la routine de lissage spatial du SWI
-!***  RA_SM_WP: distance caracteristique du lissage spatial (en metres)
-!***
-!***---------------------------------------------------------------------
-
-ANEBUL=0.75
-LHUMID=.TRUE.
-LIMVEG=.TRUE.
-LISSEW=.FALSE.
-MINDJ=6
-NNEBUL=1
-NNEIGT=0
-NNEIGW=1
-RCLIMN=0.
-RCLIMTP=0.
-RCLIMTS=0.
-RCLIMV=1.
-RCLIMWP=0.1
-RCLIMWS=0.
-SCOEFH=0.
-SCOEFT=0.
-SEVAP=0.
-SICE=5
-SIGH2MO=.1 !observation error for HU2m
-SIGT2MO=1.0 ! observation error for T2m
-SNEIGT=1.
-SNEIGW=0.
-SPRECIP=.3
-SWFC=1.0
-V10MX=10.
-L_SM_WP=.FALSE.
-NR_SM_WP=1
-RA_SM_WP=5000.0
-SMU0=7.
-
-!
-! PARAMETERS TO SWITCH ON CASMSWI - SPATIAL SMOOTHING OF SWI (SOIL WETNESS INDEX)
-! THEN CHANGING OF Wp ( TOTAL SOIL WATER CONTENT) IN CANARI OI. 
-! CASMSWI IS CALLED BY CANARI
-!L_SM_WP=.TRUE.
-!NR_SM_WP=1
-!RA_SM_WP=5000.0
-!
-
-ZEPS   = 1.E-13
-ZEPW   = 1.E-3
 ZECHGU = REAL(NECHGU) * 3600.
-
+!
 !**  1. Initialisation des polynomes bruts et des champs de reference.    
 !
-CALL  OI_CAVEGI(VGAT1,VGAT2,VGAT3,VGBT1,VGBT2,VGBT3,VGCT1,VGCT2,&
-& VGAH1,VGAH2,VGAH3,VGBH1,VGBH2,VGBH3,VGCH1,VGCH2,      &
-& SIGHP1,SIGT2MR,SIGH2MR,SIGT2MO,SIGH2MO,SIGT2MP,SIGHP2,&
-& LSGOBS,NLISSEW,ADWR)
+ CALL OI_CAVEGI(VGAT1,VGAT2,VGAT3,VGBT1,VGBT2,VGBT3,VGCT1,VGCT2,       &
+&               VGAH1,VGAH2,VGAH3,VGBH1,VGBH2,VGBH3,VGCH1,VGCH2,       &
+&               SIGT2MP,SIGHP2,LSGOBS)
 !
 !
 !*    Seuil d'evaporation min. pour analyse de W (SEVAP en mm/jour)
 
-ZEVAP  = -SEVAP / 86400.
+ZEVAP  = -SEVAP / XDAY
 
 !*   1.2  Initialisation des variables intermediaires
 !
@@ -414,14 +167,16 @@ DO JROF = 1 , KNBPT
     ZWPI (JROF) = 0.0
   ENDIF
 ENDDO
-LLDHMT = .FALSE.
- 
 !
-CALL OI_ACSOLW (1,KNBPT,&
-& PARG,PD2,PITM,ZIVEG,PSAB, &
-& LLDHMT, &
-& ZWFC, ZWPMX, ZWSAT, ZWSMX, ZWWILT)
-  
+ CALL OI_ACSOLW (1,KNBPT,                          &
+&                PARG,PD2,PITM,ZIVEG,PSAB,         &
+&                LLDHMT,                           &
+&                ZWFC, ZWPMX, ZWSAT, ZWSMX, ZWWILT)
+!
+! Analytical Jacobians for WG assimilation
+!
+ CALL OI_JACOBIANS (KNBPT,PWS_O,PSAB,PARG,PD2,PWP,ZDWG_DWG,ZDWG_DW2) 
+!
 !**---------------------------------------------------------------------
 !**  - 2 - Calcul des champs analyses.
 
@@ -436,7 +191,6 @@ DO JROF = 1 , KNBPT
     ZVEG       = PVEG(JROF)
     ZISN(JROF) = PSNS(JROF)
     ZNEIG      = MAX(0.0,PSNS(JROF)/(PSNS(JROF)+WCRIN))
-
 !
 ! analyse de surface ou rappel vers la climatologie, sur terre
 
@@ -452,22 +206,28 @@ DO JROF = 1 , KNBPT
 !
         ZV10M=SQRT(PUCLS(JROF)**2+PVCLS(JROF)**2)
         ZPRECIP = MAX(0.,PRRCL(JROF))+ MAX(0.,PRRSL(JROF)) &
-         & + MAX(0.,PRRCN(JROF))+ MAX(0.,PRRSN(JROF)) 
-
+         &      + MAX(0.,PRRCN(JROF))+ MAX(0.,PRRSN(JROF))
+!
+! Surface water forcing to the superficial reservoir 
+!
+        ZPR_EVA = ZPRECIP + ABS(PEVAP(JROF))  
+!
         CALL OI_TSL(IDAT,NSSSSS,PGELAT(JROF),PGELAM(JROF),ZMU0,ZMU0M,IH)
         ZMU0 = ZMU0M
-        IDJ = 12 ! day duration
 !
-        ZDACW = MIN(1.0,MAX(0.0,ABS(REAL(NINT(ZIVEG(JROF))-NTVGLA))))&
-         & * MIN(1.0,MAX(0.0,REAL(IH)))&
-         & * MIN(1.0,MAX(0.0,REAL(IDJ)/REAL(MINDJ)))&
-         & * MIN(1.0,MAX(0.0,1.0-ZV10M/(V10MX+ZEPS)))&
-         & * MIN(1.0,MAX(0.0,1.0-ZPRECIP/(SPRECIP+ZEPS)))&
-         & * MIN(1.0,MAX(0.0,1.0-ZWPI(JROF)/SICE))
+        ZDACW = MIN(1.0,MAX(0.0,ABS(REAL(NINT(ZIVEG(JROF))-NTVGLA))))   &
+         &    * MIN(1.0,MAX(0.0,REAL(IH)))                              &
+         &    * MIN(1.0,MAX(0.0,REAL(IDJ)/REAL(MINDJ)))                 &
+         &    * MIN(1.0,MAX(0.0,1.0-ZV10M/(V10MX+REPS3)))               &
+         &    * MIN(1.0,MAX(0.0,1.0-ZPRECIP/(SPRECIP+REPS3)))           &
+         &    * MIN(1.0,MAX(0.0,1.0-ZWPI(JROF)/SICE))
+!
+        ZDACW2 = MIN(1.0,MAX(0.0,1.0-ZPR_EVA/(SPRECIP2+REPS3)))         &
+         &     * MIN(1.0,MAX(0.0,1.0-ZWPI(JROF)/SICE))
 !
 ! coefficients : dependance par rapport a l'angle zenithal solaire
-
-        IF ( SMU0 > ZEPS ) THEN
+!
+        IF ( SMU0 > REPS3 ) THEN
           ZPDM=0.5*(1.0+TANH(SMU0*(ZMU0-0.5)))
         ELSE
           ZPDM=1.0
@@ -475,38 +235,38 @@ DO JROF = 1 , KNBPT
         ZDACW = ZDACW * ZPDM
 !
 ! coefficients : dependance par rapport a l'evaporation de surface
-
-        IF ( SEVAP > ZEPS ) THEN
+!
+        IF ( SEVAP > REPS3 ) THEN
           ZPDV=MIN(1.0,MAX(0.0,PEVAP(JROF)/ZEVAP))
         ELSE
           ZPDV=1.0
         ENDIF
         ZDACW = ZDACW * ZPDV
-
-! coefficients :   dependance par rapport a la nebulosite
-
-        IF ( ANEBUL > ZEPS ) THEN
+!
+! coefficients : dependance par rapport a la nebulosite
+!
+        IF ( ANEBUL > REPS3 ) THEN
           ZPDN=1.0-ANEBUL*(PATMNEB(JROF)/ZECHGU)**NNEBUL
         ELSE
           ZPDN=1.0
         ENDIF
         ZDACW = ZDACW * ZPDN
-
+!
 ! increments de temperature et d'humidite relative a 2m utiles
-
+!
         ZT2D = PT2INC(JROF)
         ZH2D = PH2INC(JROF)
-
+!
 !*   2.1  Analyse de temperature
-
+!
 
 ! report de l'increment de temperature a 2m sur Ts et Tp avec amortissement
 !
-
+!
         ZTINER = SODELX(1)/SODELX(0)
-        IF (NNEIGT <= 0.OR. ZNEIG < ZEPS) THEN
+        IF (NNEIGT <= 0.OR. ZNEIG < REPS3) THEN
           ZPDT= 1.0
-        ELSEIF (SNEIGT < ZEPS) THEN
+        ELSEIF (SNEIGT < REPS3) THEN
           ZPDT= 0.0
         ELSE
           ZPDT= (1.0- MIN(ZNEIG,SNEIGT)/SNEIGT)**NNEIGT
@@ -522,20 +282,19 @@ DO JROF = 1 , KNBPT
 !
 !  fctveg.h 
 !****-------------------------------------------------------------------
-
-
-        CALL OI_FCTVEG(IH,ZVEG,&
-        & VGAT1,VGAT2,VGAT3,VGBT1,VGBT2,VGBT3,VGCT1,VGCT2,&  
-        & VGAH1,VGAH2,VGAH3,VGBH1,VGBH2,VGBH3,VGCH1,VGCH2,&
-        & SIGHP1,SIGT2MR,SIGH2MR,SIGT2MO,SIGH2MO,SIGT2MP,SIGHP2,&
-        & G1,G2,G3,G4,&
-        & VGST,VGSH,VGPT1,VGPH1,VGPT2,VGPH2)
+!
+        CALL OI_FCTVEG(IH,ZVEG,                                               &
+        &              VGAT1,VGAT2,VGAT3,VGBT1,VGBT2,VGBT3,VGCT1,VGCT2,       &  
+        &              VGAH1,VGAH2,VGAH3,VGBH1,VGBH2,VGBH3,VGCH1,VGCH2,       &
+        &              SIGT2MP,SIGHP2,                                        &
+        &              G1,G2,G3,G4,                                           &
+        &              VGST,VGSH,VGPT1,VGPH1,VGPT2,VGPH2)
 !
         ZLAISRS = PLAI(JROF)/MAX(1.0,PRSMIN(JROF))
-        ZCWST = VGST
-        ZCWSH = VGSH
-        ZCWPT = VGPT1 + ZLAISRS*VGPT2
-        ZCWPH = VGPH1 + ZLAISRS*VGPH2
+        ZCWST   = VGST
+        ZCWSH   = VGSH
+        ZCWPT   = VGPT1 + ZLAISRS*VGPT2
+        ZCWPH   = VGPH1 + ZLAISRS*VGPH2
 
 ! coefficients : dependance par rapport a la texture
 
@@ -554,14 +313,16 @@ DO JROF = 1 , KNBPT
 
 ! coefficients : dependance par rapport a la couverture neigeuse
 
-        IF (NNEIGW <= 0.OR. ZNEIG < ZEPS) THEN
+        IF (NNEIGW <= 0.OR. ZNEIG < REPS3) THEN
           ZPDS= 1.0
-        ELSEIF (SNEIGW < ZEPS) THEN
+        ELSEIF (SNEIGW < REPS3) THEN
           ZPDS= 0.0
         ELSE
           ZPDS= (1.0- MIN(ZNEIG,SNEIGW)/SNEIGW)**NNEIGW
         ENDIF
         ZDACW = ZDACW * ZPDS
+!
+        ZDACW2 = ZDACW2 * ZPDS
 
 ! calcul des increments bruts pour ws=Ws/ds/ro, wp=Wp/dp/ro
 ! coefficients finaux
@@ -598,16 +359,34 @@ DO JROF = 1 , KNBPT
           ZT2D = ZTEFF
           ZH2D = ZHEFF
         ENDIF
+!
+! Kalman gain elements when assimilating WG
+!
+        CALL OI_KALMAN_GAIN(ZDWG_DWG(JROF),ZDWG_DW2(JROF),PD2(JROF),ZK1,ZK2)  
 
 ! increments bruts
 
-        ZWSD = ZCWST*ZT2D + ZCWSH*ZH2D
-        ZWPD = ZCWPT*ZT2D + ZCWPH*ZH2D
+        IF (LOBSWG) THEN
+          ZWSD = ZK1*ZDACW2*PWGINC(JROF)
+          ZWPD = ZK2*ZDACW2*PWGINC(JROF)
+          IF (LOBS2M) THEN
+            IF (PWGINC(JROF) == 0.0) THEN
+              ZWSD = RSCALDW*(ZCWST*ZT2D + ZCWSH*ZH2D)
+              ZWPD = RSCALDW*(ZCWPT*ZT2D + ZCWPH*ZH2D)
+            ENDIF
+          ENDIF 
+        ELSEIF (LOBS2M) THEN
+          ZWSD = RSCALDW*(ZCWST*ZT2D + ZCWSH*ZH2D)
+          ZWPD = RSCALDW*(ZCWPT*ZT2D + ZCWPH*ZH2D)
+        ELSE
+          ZWSD = 0.0
+          ZWPD = 0.0
+        ENDIF
 
 ! limitations sur les corrections
 ! pas d'analyse de ws si pas d'evaporation sur sol nu
 
-        IF (PEVAP(JROF)-PEVAPTR(JROF) >= 0.0)THEN
+        IF (PEVAP(JROF)-PEVAPTR(JROF) >= 0.0 .AND. .NOT.LOBSWG)THEN
           ZWSD = 0.0
         ENDIF
 
@@ -615,14 +394,14 @@ DO JROF = 1 , KNBPT
 !===============================================================
 ! Lower limit for Wp set to  Wwilt instead of veg*Wwilt
 !===============================================================
-        ZZVEG = 1.0
+!        ZZVEG = 1.0
 !===============================================================
 
 ! analyse de wp limitee pour assurer veg*wwilt <= wp <= SWFC*wfc
 
         IF ( LIMVEG ) THEN
 
-          ZWPR = ZIWP(JROF)/(PD2(JROF)*GCONV)
+          ZWPR = ZIWP(JROF)/(PD2(JROF)*XRHOLW)
           IF ( ZWPR > ZWFC(JROF)*SWFC ) THEN
             IF ( LHUMID ) THEN
               ZWPD = MIN(0.0,ZWPD)
@@ -643,7 +422,7 @@ DO JROF = 1 , KNBPT
 
 ! analyse de ws limitee pour assurer veg*wwilt <= ws <= SWFC*wfc
 
-          ZWSR = ZIWS(JROF)/(RD1*GCONV)
+          ZWSR = ZIWS(JROF)/(RD1*XRHOLW)
           IF ( ZWSR > ZWFC(JROF)*SWFC ) THEN
             IF ( LHUMID ) THEN
               ZWSD = MIN(0.0,ZWSD)
@@ -684,15 +463,14 @@ DO JROF = 1 , KNBPT
 
 ! report des increments sur Ws, Wp
 
-        ZWSA = PWS(JROF) + ZWSD*RD1*GCONV
-        ZWPA = PWP(JROF) + ZWPD*PD2(JROF)*GCONV
+        ZWSA = PWS(JROF) + ZWSD*RD1*XRHOLW
+        ZWPA = PWP(JROF) + ZWPD*PD2(JROF)*XRHOLW
         PWS(JROF) = MAX(0.0,MIN(ZWSMX(JROF),ZWSA))
 
 ! contenu en eau total minimum
 
-        ZWPMIN = MAX(PWS(JROF),ZEPW*PD2(JROF)*GCONV)
+        ZWPMIN = MAX(PWS(JROF),REPS1*PD2(JROF)*XRHOLW)
         PWP(JROF) = MAX(ZWPMIN,MIN(ZWPMX(JROF),ZWPA))
-
 
 !*   2.4  Rappel vers la climatologie
 
@@ -730,33 +508,35 @@ DO JROF = 1 , KNBPT
         ZCLIMCA = ZCLIMCA* ZVEG + MIN(1.0,RCLIMV*ZCLIMCA)* (1.0-ZVEG)
         IF ( LFGEL ) THEN
           ZWP = PWP(JROF)
-          ZGEL = ZWPI(JROF) / MAX(ZWP+ZWPI(JROF),ZEPS)
+          ZGEL = ZWPI(JROF) / MAX(ZWP+ZWPI(JROF),REPS3)
           ZWPC = ZWPC * (1.0 - MAX(0.0,MIN(1.0,ZGEL)))
           ZWPC = MAX(ZWPMIN,ZWPC)
         ENDIF
-        PWP(JROF) = (1.0-ZCLIMCA)*PWP(JROF) + ZCLIMCA  *ZWPC
+        PWP(JROF) = (1.0-ZCLIMCA)*PWP(JROF) + ZCLIMCA*ZWPC
 
 ! rappel de Sn avec correction eventuelle pour fonte
 
-        ZSNA = (1.0-RCLIMCA)*PSNS(JROF)+RCLIMCA*ZSNC
+        ZSNA = (1.0-RCLIMCA)*PSNS(JROF) + RCLIMCA*ZSNC
         ZCOEF= RSNSA/21600. * ZECHGU
-        ZMSN = MAX (0.0, ZCOEF*(PTCLS(JROF)-RTT))**RSNSB
+        ZMSN = MAX (0.0, ZCOEF*(PTCLS(JROF)-XTT))**RSNSB
         PSNS(JROF) = MAX (ZSNA-ZMSN ,0.0)
 
         IF (LFGEL) THEN
           ZCOEF= RWPIA/21600. * ZECHGU
-          ZMSN = MAX (0.0, ZCOEF*(PTCLS(JROF)-RTT))**RWPIB
+          ZMSN = MAX (0.0, ZCOEF*(PTCLS(JROF)-XTT))**RWPIB
           PTL(JROF)=MAX (ZWPI(JROF)-ZMSN ,0.0)
           PWP(JROF)=PWP(JROF)-PTL(JROF)+ZWPI(JROF)
         ENDIF
 
 !*   2.5  Rappel de SST, sur mer
 
-  ELSEIF ( PITM(JROF) <= 0.5 .AND. &
-     & RCLISST /= 0.0          .AND. LCLIM ) THEN  
+  ELSEIF ( PITM(JROF) <= 0.5 .AND. RCLISST /= 0. .AND. LCLIM ) THEN  
     PTS(JROF) = (1.0-RCLISST)*PTS(JROF) &
      & +        RCLISST *PSSTC(JROF)  
     PTP(JROF) = PTS(JROF)
+    PWS(JROF) = XUNDEF
+    PWP(JROF) = XUNDEF
+    PTL(JROF) = 0.0
   ENDIF
 
 !*   2.6  Mise a jour des constantes de surface sur mer,
@@ -766,8 +546,8 @@ DO JROF = 1 , KNBPT
     IF ( PTS(JROF) <= TMERGL ) THEN
       PALBF(JROF)   = SALBB
       PEMISF(JROF)  = SEMIB
-      PZ0F(JROF)    = SZZ0B*RG
-      PZ0H(JROF)    = RZHZ0G*SZZ0B*RG
+      PZ0F(JROF)    = SZZ0B*XG
+      PZ0H(JROF)    = RZHZ0G*SZZ0B*XG
     ELSE
       PALBF(JROF)   = SALBM
       PEMISF(JROF)  = SEMIM
@@ -777,4 +557,5 @@ DO JROF = 1 , KNBPT
 ENDDO
 !
 !**---------------------------------------------------------------------
+RETURN
 END SUBROUTINE OI_CACSTS

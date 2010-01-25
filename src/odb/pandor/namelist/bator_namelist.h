@@ -12,11 +12,12 @@
 !   18/09/2009 : Guillaume F. : adding TS_AIRS
 !   05/10/2009 : Guillaume F. : adding TS_GEOWIND and deleting LAMVMAP_SATBYCH,
 !                               NAMVLST_SATID,NAMVMAP_BUFRTYPBYPROD
+!   18/12/2009 : Payan C. : adding nscawsolmax_dcdascat
 !-------------------------------------------------------------------
 
    NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO, NFREQ_SEV, &
                      & LMKCMARPL, NLON_GRIB, NLAT_GRIB, ASCAT_RESOL,&
 		     & SIGMAO_COEF, &
                      & TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_AMSUB, &
-                     & TS_HIRS, TS_AIRS, TS_GEOWIND
+                     & TS_HIRS, TS_AIRS, TS_GEOWIND,nscawsolmax_dcdascat
 

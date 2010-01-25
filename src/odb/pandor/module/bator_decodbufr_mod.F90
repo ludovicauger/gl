@@ -50,7 +50,7 @@ USE BATOR_MODULE, ONLY   : ts_ssmi, ts_amsua, ts_amsub, ts_iasi, ts_hirs, ts_ssm
                          & ncilat, ncirln, ncinlv, ncietm, rabso, ncilet, &
                          & ncistd, jpxrads, tref_radar, tref_ficobs, &
                          & nabso, radians, nulout, &
-                         & bufrfileconfig
+                         & bufrfileconfig, nscawsolmax_dcdascat
 USE BATOR_UTIL_MOD, ONLY : BATOR_FILTER_RADAR, &
                          & BATOR_RADAR_WIND_CLEANER, VerifDate, UVCOM
 
@@ -2440,7 +2440,7 @@ END SUBROUTINE Ersuwi
 !**************************************************************************************************
 SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
 
-  INTEGER(KIND=jpim),PARAMETER :: jpmxbeam=JPANT ,jpmxwind=2 ,jpmxinvwind=2 ,jpmxwbodies=144 
+  INTEGER(KIND=jpim),PARAMETER :: jpmxbeam=JPANT ,jpmxinvwind=2 ,jpmxwbodies=144 
   REAL(KIND=jprb),PARAMETER    :: ppdpi=180._jprb
 
   INTEGER(KIND=jpim), INTENT(INOUT) :: kobs
@@ -2462,14 +2462,16 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
 
   IF (lhook) CALL Dr_Hook('ASCAT',0,zhook_handle)
 
-  nbwsol     = 0  ! valeur min de solutions vents par defaut, info actualisee par jpmxwind versus bufr 
-  inbwbodies = 0 ! idem, init nb bodies vent bufr
   iflag      = 15 ! flag qualite wagon (3 en 1) et (3 en 3)
   iobs0      = kobs
   llmkcmarpl = .FALSE.
 
 
     subset : DO j=0,ksup(6)-1
+
+! qq initialisations avant de lire le subset
+    nbwsol = 0  ! valeur min de solutions vents par defaut, info actualisee par nscawsolmax_dcdascat versus bufr 
+    inbwbodies = 0 ! idem, init nb bodies vent bufr
 
 ! controle lat/lon
       vlat = values(j*kel+13)
@@ -2536,7 +2538,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
         zentsup(kobs,2) = values(j*kel+89)                         ! wind vector cell quality flag
         IF (INT(values(j*kel+90),jpim) == values(j*kel+90)) THEN  ! value is an integer
           nbwsolbufr      = INT(values(j*kel+90),jpim)
-          nbwsol          = MAX(nbwsol,MIN(jpmxwind,nbwsolbufr))   ! nb amb vectors we keep
+          nbwsol          = MAX(nbwsol,MIN(nscawsolmax_dcdascat,nbwsolbufr))   ! nb amb vectors we keep
           zentsup(kobs,5) = nbwsol 
         ENDIF
         IF (INT(values(j*kel+92),jpim) == values(j*kel+92)) THEN      ! value is an integer
@@ -2614,7 +2616,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
             idxord(1) = idxopp                       ! vent opp au + probable
           ENDIF
           jdx = 2
-          DO WHILE (jdx <= jmxwind)
+          DO WHILE (jdx < jmxwind)
             llfirst = .TRUE.
             wagons_fillidx : DO jc=0,inbidx-1
               DO jj=0,jdx-1
