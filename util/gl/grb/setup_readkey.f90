@@ -127,6 +127,9 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
                 IF (printlev > 0 ) CALL print_gribkey('Found parameter',tmpkey(i))
                 nreadkey = nreadkey + 1 
                 readkey(nreadkey) = tmpkey(i)
+                IF ( readkey(nreadkey)%name == '#' ) THEN
+                     readkey(nreadkey)%name = glist%key(readkey(nreadkey)%pos)%name
+                ENDIF
              ENDIF
 
           ENDDO
