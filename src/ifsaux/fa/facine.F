@@ -391,9 +391,9 @@ C
      S               CDNOMA,.FALSE.)
       ENDIF
 C
-      RETURN
 #ifndef RS6K
       IF (ALLOCATED( ICHAUX )) DEALLOCATE ( ICHAUX )
       IF (ALLOCATED( ICHAMP )) DEALLOCATE ( ICHAMP )
 #endif
+      RETURN
       END
