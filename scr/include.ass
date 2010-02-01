@@ -170,7 +170,7 @@ fi
 #---------------------------------------------------
 # BIAS CORRECTION SETTINGS
 #---------------------------------------------------
-export LVARBC="T"        # T|F
+export LVARBC="F"        # T|F
 export EMONTH=WINTER     # WINTER|SUMMER
 
 #---------------------------------------------------
