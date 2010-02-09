@@ -15,6 +15,7 @@ MODULE VARBC_setup
 !   Original    2008/03/01
 !   Dingmin Li  2008/12/04  Fix O-B histogram calc.
 !   Dee         2009/01/14  Introduce obsclass
+!   Guidard     2010/02/03  Enable optional filename and add copy method
 !------------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB, JPIB
@@ -59,6 +60,7 @@ SAVE
 PRIVATE
 PUBLIC varbc_setup_traj, varbc_setup_min
 PUBLIC varbc_save, varbc_print, varbc_stats
+PUBLIC varbc_copy_table
 
 PUBLIC yvarbc, nobgroup, nobparam, jpmxnparam, afjpcost 
 PUBLIC imaskrs, nhstfgdep_comp, nhstbins
@@ -170,7 +172,7 @@ END INTERFACE
 CONTAINS
 ! ========
 
-SUBROUTINE setup_traj
+SUBROUTINE setup_traj(cdfilename)
 !-----------------------------------------------------------------------
 !   setup_traj - Set up variational bias correction of observations
 
@@ -182,6 +184,8 @@ SUBROUTINE setup_traj
 !   Interface.
 !   ----------
 !   CALL setup_traj ()
+
+!   Optional: cdfilename  - Name of VarBC file to be read
 
 !   Author.
 !   -------
@@ -199,6 +203,7 @@ SUBROUTINE setup_traj
 !        A Collard:  06-11-06 Add IASI   
 !        D. Dee   :  2008/10/01 Generalise to support different types of observations             
 !------------------------------------------------------------------------------------
+CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: cdfilename
 INTEGER(KIND=JPIM) :: jg
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (setup_traj)'
 
@@ -208,31 +213,35 @@ IF (lhook) CALL dr_hook(myname,0,zhook_handle)
 
 WRITE(nulout,'(/,a)') myname//': Setting up variational bias correction (VarBC)'
 
-! Configure class modules
-! ----------------------- 
-CALL varbc_rad_config
-IF (.NOT. lbc_rad) &
-  & WRITE(NULOUT,'(/,a)') myname//': VarBC switched OFF for data in class rad'
+IF (PRESENT(cdfilename)) THEN
+  CALL load_table(cdfilename)
+ELSE
+  ! Configure class modules
+  ! ----------------------- 
+  CALL varbc_rad_config
+  IF (.NOT. lbc_rad) &
+    & WRITE(NULOUT,'(/,a)') myname//': VarBC switched OFF for data in class rad'
 
-CALL varbc_allsky_config
-IF (.NOT. lbc_allsky) &
-  & WRITE(NULOUT,'(/,a)') myname//': VarBC switched OFF for data in class allsky'
+  CALL varbc_allsky_config
+  IF (.NOT. lbc_allsky) &
+    & WRITE(NULOUT,'(/,a)') myname//': VarBC switched OFF for data in class allsky'
 
-CALL varbc_to3_config
-IF (.NOT. lbc_to3) &
-  & WRITE(NULOUT,'(/,a)') myname//': VarBC switched OFF for data in class to3'
+  CALL varbc_to3_config
+  IF (.NOT. lbc_to3) &
+    & WRITE(NULOUT,'(/,a)') myname//': VarBC switched OFF for data in class to3'
 
-CALL varbc_tcwv_config
-IF (.NOT. lbc_tcwv) &
-  & WRITE(NULOUT,'(/,a)') myname//': VarBC switched OFF for data in class tcwv'
+  CALL varbc_tcwv_config
+  IF (.NOT. lbc_tcwv) &
+    & WRITE(NULOUT,'(/,a)') myname//': VarBC switched OFF for data in class tcwv'
 
-! Load table with cycled group definitions and parameter info
-! -----------------------------------------------------------
-CALL load_table
+  ! Load table with cycled group definitions and parameter info
+  ! -----------------------------------------------------------
+  CALL load_table
 
-! Set up VarBC groups and predictors
-! ----------------------------------
-CALL setup_groups
+  ! Set up VarBC groups and predictors
+  ! ----------------------------------
+  CALL setup_groups
+ENDIF
 
 IF (LSCREEN) THEN
 
@@ -260,7 +269,7 @@ ENDIF
 
 ! Get data counts and other group statistics from ODB
 ! ---------------------------------------------------
-CALL data_stats
+IF (.NOT.PRESENT(cdfilename)) CALL data_stats
 
 ! Trajectory = latest estimate
 ! ----------------------------
@@ -1130,7 +1139,7 @@ SUBROUTINE set_varbcix
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM)              :: jg, ng
+INTEGER(KIND=JPIM)              :: jg, ing
 INTEGER(KIND=JPIM), ALLOCATABLE :: ix(:)
 REAL(KIND=JPRB)                 :: zhook_handle
 
@@ -1144,41 +1153,41 @@ ALLOCATE(ix(nobgroup), ckeys(nobgroup))
 
 ! Set indices for each class
 ! --------------------------
-ng = 0
+ing = 0
 DO jg = 1, nobgroup
   IF (yvarbc(jg)%obsclass /= 'rad') CYCLE
-  ng        = ng + 1
-  ckeys(ng) = yvarbc(jg)%groupkey
-  ix(ng)    = jg
+  ing        = ing + 1
+  ckeys(ing) = yvarbc(jg)%groupkey
+  ix(ing)    = jg
 ENDDO
-CALL varbc_rad_varbcix (ckeys, ix, ng)
+CALL varbc_rad_varbcix (ckeys, ix, ing)
 
-ng = 0
+ing = 0
 DO jg = 1, nobgroup
   IF (yvarbc(jg)%obsclass /= 'allsky') CYCLE
-  ng        = ng + 1
-  ckeys(ng) = yvarbc(jg)%groupkey
-  ix(ng)    = jg
+  ing        = ing + 1
+  ckeys(ing) = yvarbc(jg)%groupkey
+  ix(ing)    = jg
 ENDDO
-CALL varbc_allsky_varbcix (ckeys, ix, ng)
+CALL varbc_allsky_varbcix (ckeys, ix, ing)
 
-ng = 0
+ing = 0
 DO jg = 1, nobgroup
   IF (yvarbc(jg)%obsclass /= 'to3') CYCLE
-  ng        = ng + 1
-  ckeys(ng) = yvarbc(jg)%groupkey
-  ix(ng)    = jg
+  ing        = ing + 1
+  ckeys(ing) = yvarbc(jg)%groupkey
+  ix(ing)    = jg
 ENDDO
-CALL varbc_to3_varbcix (ckeys, ix, ng)
+CALL varbc_to3_varbcix (ckeys, ix, ing)
 
-ng = 0
+ing = 0
 DO jg = 1, nobgroup
   IF (yvarbc(jg)%obsclass /= 'tcwv') CYCLE
-  ng        = ng + 1
-  ckeys(ng) = yvarbc(jg)%groupkey
-  ix(ng)    = jg
+  ing        = ing + 1
+  ckeys(ing) = yvarbc(jg)%groupkey
+  ix(ing)    = jg
 ENDDO
-CALL varbc_tcwv_varbcix (ckeys, ix, ng)
+CALL varbc_tcwv_varbcix (ckeys, ix, ing)
 
 DEALLOCATE(ix, ckeys) 
 
@@ -1232,13 +1241,15 @@ IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 END SUBROUTINE groupdescr
 !-----------------------------------------------------------------------
 
-SUBROUTINE dump_table
+SUBROUTINE dump_table(cdfilename)
 !-----------------------------------------------------------------------
 !   dump_table - Write file with variational bias parameter information
 
 !   Purpose.
 !   --------
 !   Cycling of variational bias parameter information
+
+!   Optional: cdfilename  - Name of VarBC file where to write
 
 !   Author.
 !   -------
@@ -1247,18 +1258,27 @@ SUBROUTINE dump_table
 !   Modifications.
 !   --------------
 !   Original    2008/03/01
+!   Guidard     2010/02/03 - Add optional intent
 !-----------------------------------------------------------------------
 
+CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: cdfilename
 INTEGER(KIND=JPIM) :: ioproc, ios, jg, nparam
 REAL(KIND=JPRB)    :: zhook_handle
 CHARACTER(LEN=100) :: clabel
+CHARACTER(LEN=80) :: clfname
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (dump_table)'
 
 IF (lhook) CALL dr_hook(myname,0,zhook_handle)
 
+IF (PRESENT(cdfilename)) THEN
+  clfname=cdfilename
+ELSE
+  clfname=cdfname
+ENDIF
+
 WRITE(nulout,'(/,a)') &
- & myname//': Writing VarBC information to file '//trim(cdfname)  
+ & myname//': Writing VarBC information to file '//trim(clfname)  
 WRITE(nulout,'(/,a,a4,a,i8,a,i6)') &
  & myname//': expid = ', cnmexp(1:4), &
  &          ' date = ', nandat, &
@@ -1269,8 +1289,8 @@ WRITE(nulout,'(/,a,a4,a,i8,a,i6)') &
 ioproc = 1
 IF (myproc==ioproc) THEN
 
-  OPEN(nultmp,file=trim(cdfname),form='formatted',status='replace',iostat=ios)
-  IF (ios/=0) CALL ABOR1(myname//': Cannot open file '//trim(cdfname))
+  OPEN(nultmp,file=trim(clfname),form='formatted',status='replace',iostat=ios)
+  IF (ios/=0) CALL ABOR1(myname//': Cannot open file '//trim(clfname))
 
 ! Header information
 ! ------------------
@@ -1319,7 +1339,7 @@ IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 END SUBROUTINE dump_table
 !-----------------------------------------------------------------------------
 
-SUBROUTINE load_table ()
+SUBROUTINE load_table (cdfilename)
 !-----------------------------------------------------------------------
 !   LOAD_TABLE - Read VarBC table from file
 
@@ -1331,15 +1351,20 @@ SUBROUTINE load_table ()
 !   -------
 !   Dick Dee (ECMWF)
 
+!   Optional:  cdfilename  - Namel of VarBC file to be read
+
 !   Modifications.
 !   --------------
 !   Original    2008/03/01
+!   Guidard     2010/02/03  - Add optional intent
 !-----------------------------------------------------------------------
 
+CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: cdfilename
 INTEGER(KIND=JPIM)  :: ios, ig, jg, inparam, idate, itime, iversion
-INTEGER(KIND=JPIM)  :: ipred, npred, incheck
+INTEGER(KIND=JPIM)  :: ipred, inpred, incheck
 CHARACTER(LEN=4)    :: clexpid
 CHARACTER(LEN=80)   :: clheader
+CHARACTER(LEN=80)   :: clfname
 CHARACTER(LEN=10000):: cline
 LOGICAL             :: llexist
 REAL(KIND=JPRB)     :: zhook_handle
@@ -1348,20 +1373,26 @@ CHARACTER(LEN=*), PARAMETER :: myname = modname//' (load_table)'
 
 IF (lhook) CALL dr_hook(myname,0,zhook_handle)
 
-WRITE(nulout,'(/,a)') myname//': Reading bias information from file '//trim(cdfname)  
+IF (PRESENT(cdfilename)) THEN
+  clfname=cdfilename
+ELSE
+  clfname=cdfname
+ENDIF
 
-INQUIRE(file=trim(cdfname),exist=llexist)
+WRITE(nulout,'(/,a)') myname//': Reading bias information from file '//trim(clfname)  
+
+INQUIRE(file=trim(clfname),exist=llexist)
 
 IF (.NOT. llexist) THEN
 
-  WRITE(nulout,'(a)') myname//': No such file '//trim(cdfname)
+  WRITE(nulout,'(a)') myname//': No such file '//trim(clfname)
   nobgroup = 0
   nobparam = 0
 
 ELSE ! Read on all processors
 
-  OPEN(nultmp,file=trim(cdfname),form='formatted',status='old',iostat=ios)
-  IF (ios/=0) CALL ABOR1(myname//': Cannot open file '//trim(cdfname))
+  OPEN(nultmp,file=trim(clfname),form='formatted',status='old',iostat=ios)
+  IF (ios/=0) CALL ABOR1(myname//': Cannot open file '//trim(clfname))
 
 ! Read header information
 ! -----------------------
@@ -1443,17 +1474,17 @@ ELSE ! Read on all processors
   IF (iversion==jpversion) THEN
 
     READ(nultmp,'(a)') cline
-    READ(cline(10:),*) npred
-    IF (npred-1>JPMXNPRED) CALL ABOR1(myname//': Increase JPMXNPRED.')
+    READ(cline(10:),*) inpred
+    IF (inpred-1>JPMXNPRED) CALL ABOR1(myname//': Increase JPMXNPRED.')
       
     READ(nultmp,'(a)') cline
-    READ(cline(10:),*) mpredxcnt(0:npred-1,0:npred-1)
+    READ(cline(10:),*) mpredxcnt(0:inpred-1,0:inpred-1)
       
     READ(nultmp,'(a)') cline
-    READ(cline(10:),*) apredmean(0:npred-1)
+    READ(cline(10:),*) apredmean(0:inpred-1)
       
     READ(nultmp,'(a)') cline
-    READ(cline(10:),*) apredxcov(0:npred-1,0:npred-1)
+    READ(cline(10:),*) apredxcov(0:inpred-1,0:inpred-1)
 
   ELSE ! older versions
     IF (iversion==0) THEN
@@ -1796,6 +1827,63 @@ CALL varbc_pred_stats
 IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 
 END SUBROUTINE compile_statistics
+!-----------------------------------------------------------------------------
+
+SUBROUTINE varbc_copy_table(ydvarbc)
+!-----------------------------------------------------------------------
+!   varbc_copy_table - Copy variational bias parameter information
+
+!   Purpose.
+!   --------
+!   Copy variational bias parameter information
+
+!   WARNING !
+!   Not all members of varbc_type are copied
+
+!   Author.
+!   -------
+!   Vincent Guidard (Meteo-France)
+
+!   Modifications.
+!   --------------
+!   Original    2010/02/03
+!-----------------------------------------------------------------------
+
+  TYPE(type_varbc), INTENT(OUT) :: ydvarbc(:)
+  INTEGER(KIND=JPIM) :: isizevarbc,ii
+
+  CHARACTER(LEN=*), PARAMETER :: myname = modname//' (varbc_copy_table)'
+  REAL(KIND=JPRB)    :: zhook_handle
+
+  IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+
+  isizevarbc=SIZE(yvarbc)
+  IF (SIZE(ydvarbc) /= SIZE(yvarbc)) THEN
+    CALL ABOR1('varbc_copy_table: incompatible size of structures')
+  ENDIF
+
+  ydvarbc(1:isizevarbc)%nparam=yvarbc(1:isizevarbc)%nparam
+  ydvarbc(1:isizevarbc)%ncount=yvarbc(1:isizevarbc)%ncount
+  ydvarbc(1:isizevarbc)%obsclass=yvarbc(1:isizevarbc)%obsclass
+  ydvarbc(1:isizevarbc)%groupkey=yvarbc(1:isizevarbc)%groupkey
+  ydvarbc(1:isizevarbc)%dfgdep=yvarbc(1:isizevarbc)%dfgdep
+
+  DO ii=1, isizevarbc
+    ALLOCATE(ydvarbc(ii)%npredcs(SIZE(yvarbc(ii)%npredcs)))
+    ydvarbc(ii)%npredcs(:)=yvarbc(ii)%npredcs(:)
+    ALLOCATE(ydvarbc(ii)%aparams(SIZE(yvarbc(ii)%aparams)))
+    ydvarbc(ii)%aparams(:)=yvarbc(ii)%aparams(:)
+    ALLOCATE(ydvarbc(ii)%zparams(SIZE(yvarbc(ii)%zparams)))
+    ydvarbc(ii)%zparams(:)=yvarbc(ii)%zparams(:)
+    ALLOCATE(ydvarbc(ii)%aparam0(SIZE(yvarbc(ii)%aparam0)))
+    ydvarbc(ii)%aparam0(:)=yvarbc(ii)%aparam0(:)
+    ALLOCATE(ydvarbc(ii)%nhstfgdep(SIZE(yvarbc(ii)%nhstfgdep)))
+    ydvarbc(ii)%nhstfgdep(:)=yvarbc(ii)%nhstfgdep(:)
+  ENDDO
+
+IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+
+END SUBROUTINE varbc_copy_table
 !-----------------------------------------------------------------------------
 
 END MODULE VARBC_setup

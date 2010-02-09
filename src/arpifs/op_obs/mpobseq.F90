@@ -40,6 +40,7 @@ SUBROUTINE MPOBSEQ(LDMVO5,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     04-06-23 C.Payan     : Control on ZBUFR pointer
 !        M.Hamrud      15-Feb-2005 New-style GOM arrays
+!     10-02-04 E. Wattrelot: Add U0,V0.. 2d GOM arrays to mirror 1d GOM arrays
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -391,12 +392,15 @@ DO JOBS = 1,NOBSRECV(KRECV,KTS)
     YDGOMS_2D(INUM)%TL(IPROF) = ZBUFR(KBP+9)
     YDGOMS_2D(INUM)%QL(IPROF) = ZBUFR(KBP+10)
     YDGOMS_2D(INUM)%SST(IPROF) = ZBUFR(KBP+11)
+    YDGOMS_2D(INUM)%U0(IPROF) = ZBUFR(KBP+12)
+    YDGOMS_2D(INUM)%V0(IPROF) = ZBUFR(KBP+13)
+    YDGOMS_2D(INUM)%CHN(IPROF)= ZBUFR(KBP+14)
     IF (LDIRCLSMOD) THEN
-       YDGOMS_2D(INUM)%TCLS = ZBUFR(KBP+12)
-       YDGOMS_2D(INUM)%HUCLS = ZBUFR(KBP+13)
-       KBP=KBP+13
+       YDGOMS_2D(INUM)%TCLS = ZBUFR(KBP+15)
+       YDGOMS_2D(INUM)%HUCLS = ZBUFR(KBP+16)
+       KBP=KBP+16
      ELSE
-    KBP=KBP+11
+    KBP=KBP+14
      ENDIF
     IF(LDMVO5.OR..NOT.LOBSTL) THEN
       YGOMEC_2D(INUM)%ECOROG(IPROF) = ZBUFR(KBP+1)

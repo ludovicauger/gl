@@ -39,7 +39,6 @@
 !
 USE MODD_PARAMETERS
 USE MODD_CST
-USE MODE_THERMO
 !USE MODI_COMPUTE_FRAC_ICE_1D
 !
 IMPLICIT NONE
@@ -65,12 +64,15 @@ REAL, DIMENSION(:), INTENT(OUT):: PRI    ! vapor mixing ratio (or its tendency)
 !
 !       0.2  declaration of local variables
 !
-INTEGER                       :: II
+INTEGER                       :: II,JJ,IEND
 ! Loop control
-REAL                          :: ZCOEF
+REAL                          :: ZCOEF,Z1COEF,ZXRDRV,ZFPP,ZEXP
 REAL, DIMENSION(SIZE(PP,1))   :: ZEXN
-REAL, DIMENSION(SIZE(PTHL,1)) :: ZRVSAT,ZCPH,ZRLTEMP  
-REAL, DIMENSION(SIZE(PTHL,1)) :: ZT,ZLOVCPEXN,ZLOSCPEXN
+REAL, DIMENSION(SIZE(PTHL,1)) :: ZRVSAT,ZCPH
+REAL, DIMENSION(SIZE(PTHL,1)) :: ZT,ZLOVCPEXN
+REAL, DIMENSION(SIZE(PTHL,1)) :: ZFOES,ZQSAT  ! saturation vapor
+                                                        ! pressure
+                                                        ! (Pascal)
 !----------------------------------------------------------------------------
 !
 !*      1 Initialisation 
@@ -78,46 +80,49 @@ REAL, DIMENSION(SIZE(PTHL,1)) :: ZT,ZLOVCPEXN,ZLOSCPEXN
 !
 !
 ZCOEF = 0.8
+Z1COEF = 1 - 0.8
 PRL(:)=0.
 PRI(:)=0.
-ZRLTEMP(:)=0.
 PRV(:)=PRT(:)
 PTH(:)=PTHL(:)
-ZEXN(:)=(PP(:)/XP00) ** (XRD/XCPD)
+ZEXP=XRD/XCPD
+ZEXN(:)=(PP(:)/XP00) ** (ZEXP)
 !
 !       2 Iteration
 !         ---------
 
-    DO II=1,20
-      ZT(:)=PTH(:)*ZEXN(:)
-
-where (ZT(:) > 273.15)
+ZXRDRV=XRD/XRV
+IEND=SIZE(PTHL,1)
+!cdir NOVECTOR
+DO II=1,20
+  DO JJ=1,IEND
+    ZT(JJ)=PTH(JJ)*ZEXN(JJ)
+    IF (ZT(JJ) > 273.15) THEN
 ! warm cloud
-      ZRVSAT = (1-ZCOEF)*QSAT(ZT,PP)*(1+PRT)+(ZCOEF)*PRV(:)
-!      CALL COMPUTE_FRAC_ICE_1D(HFRAC_ICE,PFRAC_ICE,PP,ZT) 
-      PFRAC_ICE(:)=0.
-      ZRLTEMP(:)=MAX(0.,PRV(:)-ZRVSAT(:))
-      PRV(:)=PRV(:)-ZRLTEMP(:)
-      PRL(:)=PRL(:)+PRI(:)+ZRLTEMP(:)
-      PRI(:)    = PFRAC_ICE(:)    * (PRL(:))
-      PRL(:)    = (1-PFRAC_ICE(:))* (PRT(:) - PRV(:))
+     
+      ZFPP = ZFOES(JJ)/PP(JJ)
+      ZFOES(JJ) = EXP( XALPW - XBETAW/ZT(JJ) - XGAMW*LOG(ZT(JJ))  )
+      ZQSAT(JJ) = ZXRDRV*ZFPP / (1.+(ZXRDRV-1.)*ZFPP)
+      ZRVSAT(JJ) = Z1COEF*ZQSAT(JJ)*(1+PRT(JJ))+ZCOEF*PRV(JJ)
+      PRV(JJ) = PRV(JJ)-MAX(0.,PRV(JJ)-ZRVSAT(JJ))
+      PRL(JJ) = PRT(JJ)-PRV(JJ)
+
       !       2.1 Cph
-      ZCPH(:)=XCPD+ XCPV * PRV(:)+ XCL * PRL(:) + XCI * PRI(:)
+      ZCPH(JJ) = XCPD+ XCPV * PRV(JJ)+ XCL * PRL(JJ) 
       
       !       2.2 L/Cp/EXN
-      ZLOVCPEXN(:) = (XLVTT + (XCPV-XCL) * (ZT(:)-XTT)) &
-                        /(ZCPH*ZEXN(:))
-      ZLOSCPEXN(:) = (XLSTT + (XCPV-XCI) * (ZT(:)-XTT)) &
-                        /(ZCPH*ZEXN(:))
-      PTH(:)=PTHL(:)+ZLOVCPEXN*PRL(:)+ZLOSCPEXN(:)*PRI(:)          
-elsewhere
+      ZLOVCPEXN(JJ) = (XLVTT + (XCPV-XCL) * (ZT(JJ)-XTT)) &
+                        /(ZCPH(JJ)*ZEXN(JJ))
+      PTH(JJ) = PTHL(JJ)+ZLOVCPEXN(JJ)*PRL(JJ)
+    ELSE
 ! cold shallow cloud not yet coded 
 ! probleme also for the highest level of fire case
-PRL(:)=0.
-PRI(:)=0.
-PRV(:)=PRT(:)
-PTH(:)=PTHL(:)
-endwhere 
-    ENDDO
+      PRL(JJ)=0.
+      PRV(JJ)=PRT(JJ)
+      PTH(JJ)=PTHL(JJ)
+     ENDIF
+   ENDDO
+ENDDO
+
    
 END SUBROUTINE TH_R_FROM_THL_RT_1D

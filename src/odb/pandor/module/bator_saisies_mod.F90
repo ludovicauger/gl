@@ -360,7 +360,7 @@ SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,klndiap)
       END SELECT
       ival = -1
       IF (LN_DIAP(jst)%code == 'PROF') ival = jst
-      IF ((CLSID(kobs) == LN_DIAP(jst)%cident).AND. &
+      IF ((ADJUSTL(CLSID(kobs)) == ADJUSTL(LN_DIAP(jst)%cident)).AND. &
         & ((kcodmes == LN_DIAP(jst)%icodmes).OR.(icmd == LN_DIAP(jst)%icodmes))) THEN  
         klndiap( LN_DIAP(jst)%ivarno ) = ival
         IF (kotp == NSYNOP) THEN     !------- SYNOP -------------

@@ -19,6 +19,8 @@ MODULE GOMS_MIX
 !                      snow and graupel (for AROME)
 !           20070226   consistent codes for ECMWF prognostic aerosols 
 !           20080704   H.Hersbach add ocean currents plus wave charnock
+!           20100204   Correction: add ocean currents plus wave charnock to 
+!                      run 2d-operator
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -717,12 +719,15 @@ ELSE
   YGOMS_2D(KNUM)%WS(:) = PVAL
   YGOMS_2D(KNUM)%SN(:) = PVAL
   YGOMS_2D(KNUM)%Z0(:) = PVAL
+  YGOMS_2D(KNUM)%U0(:) = PVAL
+  YGOMS_2D(KNUM)%V0(:) = PVAL
   YGOMS_2D(KNUM)%WL(:) = PVAL
   YGOMS_2D(KNUM)%UL(:) = PVAL
   YGOMS_2D(KNUM)%VL(:) = PVAL
   YGOMS_2D(KNUM)%TL(:) = PVAL
   YGOMS_2D(KNUM)%QL(:) = PVAL
   YGOMS_2D(KNUM)%SST(:) = PVAL
+  YGOMS_2D(KNUM)%CHN(:) = PVAL
 ENDIF
 IF (LHOOK) CALL DR_HOOK('GOMS_MIX:SET_GOM',1,ZHOOK_HANDLE)
 
@@ -771,12 +776,15 @@ DO JOBS=1,NGOMS2D
   YGOMS_2D(JOBS)%WS(:) = YGOMS5_2D(JOBS)%WS(:)
   YGOMS_2D(JOBS)%SN(:) = YGOMS5_2D(JOBS)%SN(:)
   YGOMS_2D(JOBS)%Z0(:) = YGOMS5_2D(JOBS)%Z0(:)
+  YGOMS_2D(JOBS)%U0(:) = YGOMS5_2D(JOBS)%U0(:)
+  YGOMS_2D(JOBS)%V0(:) = YGOMS5_2D(JOBS)%V0(:)
   YGOMS_2D(JOBS)%WL(:) = YGOMS5_2D(JOBS)%WL(:)
   YGOMS_2D(JOBS)%UL(:) = YGOMS5_2D(JOBS)%UL(:)
   YGOMS_2D(JOBS)%VL(:) = YGOMS5_2D(JOBS)%VL(:)
   YGOMS_2D(JOBS)%TL(:) = YGOMS5_2D(JOBS)%TL(:)
   YGOMS_2D(JOBS)%QL(:) = YGOMS5_2D(JOBS)%QL(:)
   YGOMS_2D(JOBS)%SST(:)  = YGOMS5_2D(JOBS)%SST(:)
+  YGOMS_2D(JOBS)%CHN(:)  = YGOMS5_2D(JOBS)%CHN(:)
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('GOMS_MIX:CPGOM5T0',1,ZHOOK_HANDLE)

@@ -1,4 +1,4 @@
-! -O extendreorder
+!option! -O extendreorder
 SUBROUTINE LAITRI(KPROMA,KPROMB,KST,KPROF,KFLEV, &
  & KFLDN,KFLDX,KQM, &
  & PDLAT,PCLA,PDLO,PCLO,KL0,PVINTW, &
@@ -64,6 +64,7 @@ SUBROUTINE LAITRI(KPROMA,KPROMB,KST,KPROF,KFLEV, &
 !   03-Sep-2008 K. Yessad  Merge QM with not-QM version.
 !        R. El Khatib 07-08-2009 Optimisation directive for NEC
 !   09-Nov-2009 F. Vana Split to scalar and vector alternatives.
+!   26-Jan-2010 R. El Khatib Fix optimisation directives for NEC
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -267,11 +268,11 @@ ELSE   ! Vector code
   !          the IF (KQM) blocks outside the loops.
 
   ! 32-point interpolations
-!CDIR OUTERUNROLL=4
   DO JLEV=1,KFLEV
 
     ! interpolations in longitude
 !CDIR NODEP
+!cdir gthreorder
     DO JROF=KST,KPROF
       ! interpolations in longitude, stencil level 0
       ZZ10=PXSL(KL0(JROF,JLEV,1)+IV0L1)+PDLO(JROF,JLEV,1) &

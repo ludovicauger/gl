@@ -438,6 +438,12 @@ SUBROUTINE bator_initloc
   TS_GEOWIND(171)%t_select%lcanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
   TS_GEOWIND(172)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
   TS_GEOWIND(172)%t_select%lcanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
+  DO xx=206,209
+    TS_GEOWIND(xx)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
+    TS_GEOWIND(xx)%t_select%lcanal(1) = .TRUE.
+  ENDDO
+  TS_GEOWIND(223)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
+  TS_GEOWIND(223)%t_select%lcanal(1) = .TRUE.
   DO xx=254,257
     TS_GEOWIND(xx)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
     TS_GEOWIND(xx)%t_select%lcanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)

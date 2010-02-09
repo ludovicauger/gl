@@ -96,16 +96,20 @@ IF (HMF_CLOUD == 'DIRE') THEN
 
 ! attention, les variables de l'updraft sont en niveaux flux
 ! ils faut les passer aux niveaux masse pour calculer PRC_MF et PCF_MF
-DO JI=1,SIZE(PCF_MF,1)
-DO JJ=1,SIZE(PCF_MF,2)
 
-DO JK=KKLCL(JI,JJ),IKE
+!cdir NOVECTOR
+DO JK=1,IKE
+DO JJ=1,SIZE(PCF_MF,2)
+DO JI=1,SIZE(PCF_MF,1)
+
+IF ( JK>=KKLCL(JI,JJ) ) THEN
 
 PCF_MF(JI,JJ,JK ) = XKCF_MF *0.5* (       &
   &    PFRAC_UP(JI,JJ,JK) +  PFRAC_UP(JI,JJ,JK+1) )
 PRC_MF(JI,JJ,JK)  = 0.5* XKCF_MF * ( PFRAC_UP(JI,JJ,JK)*PRC_UP(JI,JJ,JK)  &
                          + PFRAC_UP(JI,JJ,JK+1)*PRC_UP(JI,JJ,JK+1) )
 
+ENDIF
 
 END DO
 END DO

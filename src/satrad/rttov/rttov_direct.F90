@@ -105,6 +105,7 @@ Subroutine rttov_direct( &
   !        11/10/2007  Move iaernum and iaertyp to profile_aux P.Marguinaud
   !        03/10/2008  Fix bug in checking addsolar
   !        10/02/2009  Flexible interface for tracers (R. Engelen)
+  !        26/01/2010  Add missing DrHook calls (R. El Khatib)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -326,6 +327,7 @@ Subroutine rttov_direct( &
   If( temp_status .ne. errorstatus_success ) Then
     Write( errMessage, '( "rttov_check_temp fatal error ")' )
     Call Rttov_ErrorReport( errorstatus_fatal, errMessage, NameOfRoutine )
+    IF (LHOOK) CALL DR_HOOK('RTTOV_DIRECT',1_jpim,ZHOOK_HANDLE)
     Return
   EndIf
   
@@ -481,6 +483,7 @@ Subroutine rttov_direct( &
            errorstatus(:) = errorstatus_fatal
            Write( errMessage, '( "allocation of aux_prof(i) % debye_prof")' )
            Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+           IF (LHOOK) CALL DR_HOOK('RTTOV_DIRECT',1_jpim,ZHOOK_HANDLE)
            Return
         End If
      Endif
@@ -1264,6 +1267,7 @@ Subroutine rttov_direct( &
   If( temp_status .eq. errorstatus_fatal ) Then
     Write( errMessage, '( "rttov_alloc_temp fatal error ")' )
     Call Rttov_ErrorReport( errorstatus_fatal, errMessage, NameOfRoutine )
+    IF (LHOOK) CALL DR_HOOK('RTTOV_DIRECT',1_jpim,ZHOOK_HANDLE)
     Return
   EndIf
 

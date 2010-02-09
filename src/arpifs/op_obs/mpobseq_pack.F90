@@ -56,6 +56,8 @@ SUBROUTINE MPOBSEQ_PACK(&
 !     04-06-23 C.Payan     : Control on ZBUFR pointer
 !        M.Hamrud      15-Feb-2005 New-style GOM arrays
 !     08-07-04 H.Hersbach  : Add surface current and wave Charnock
+!     10-02-04 E.Wattrelot : Correction: add surface current and wave Charnok 
+!                            to run 2d-operator
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -351,6 +353,9 @@ DO JOBS = 1,NOBSSEND(MYPROC,ITS)
     ENDIF
     YDGOMS_2D(INUM)%WS(IPROF) = PSLWS(IOBSL)
     YDGOMS_2D(INUM)%SN(IPROF) = PSLSN(IOBSL)
+    YDGOMS_2D(INUM)%U0(IPROF) = PSLU0(IOBSL)
+    YDGOMS_2D(INUM)%V0(IPROF) = PSLV0(IOBSL)
+    YDGOMS_2D(INUM)%CHN(IPROF)= PSLCHN(IOBSL)
     YDGOMS_2D(INUM)%Z0(IPROF) = PSLZ0(IOBSL)
     YDGOMS_2D(INUM)%WL(IPROF) = PSLWL(IOBSL)
     YDGOMS_2D(INUM)%TL(IPROF) = PSLT (IOBSL,NFLEVG)
