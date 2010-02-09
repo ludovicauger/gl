@@ -84,7 +84,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  !
 
  DO i=1,nreadkey
-
+ 
     ! Check for mslp
     IF ( readkey(i)%ppp == 001 .AND.     &
          readkey(i)%lll == 000 .AND.     &  
@@ -455,6 +455,12 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
     ELSEIF ( readkey(i)%ttt == 109 ) THEN
 
        SELECT CASE(readkey(i)%ppp)
+       CASE(006)
+          IF (readkey(i)%pos == -1 ) THEN
+             DO ii=1,geo%nlev
+                IF ( ii == readkey(i)%lll ) allfld(:,:,i) = fi(:,:,ii)
+             ENDDO
+          ENDIF
        CASE(017)
           IF (readkey(i)%pos == -1 ) THEN
              DO ii=1,geo%nlev
