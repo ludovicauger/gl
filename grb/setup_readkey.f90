@@ -201,7 +201,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
        ENDDO
 
-       IF (printlev > 0 ) CALL print_gribkey('NEW KEY:',readkey(nreadkey+j))
+       IF (printlev > 1 ) CALL print_gribkey('NEW KEY:',readkey(nreadkey+j))
 
     ENDDO
     npppkey = j
@@ -226,6 +226,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
     do_plev = ( readkey(k)%ttt == 100 .OR.      &
                 readkey(k)%ttt == 125 .OR.      &
+                readkey(k)%ppp == 017 .OR.      &
+                readkey(k)%ppp == 052 .OR.      &
               ( readkey(k)%ppp == 001 .AND.     &  
                 readkey(k)%lll == 000 .AND.     &  
                 readkey(k)%ttt == 103 ))
