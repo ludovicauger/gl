@@ -96,7 +96,9 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
           mslp_ind = i
     ENDIF
 
-    IF ( readkey(i)%ttt /= 100 .AND. readkey(i)%ttt /= 125 ) CYCLE
+    IF ( readkey(i)%ttt /= 100 .AND. &
+         readkey(i)%ttt /= 125 .AND. &
+         readkey(i)%ttt /= 109 ) CYCLE
 
     IF ( readkey(i)%ttt == 125 ) THEN
        ! If a height is expected we need this:
