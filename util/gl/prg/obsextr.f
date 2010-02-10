@@ -212,7 +212,30 @@ c
 c
 c-------------------------------------------------------------------------------
 c
-c     calculate relative humidities
+c     Check that geopotential has a monotonic increase
+c
+      do jlev=1,nlev_t-1
+         if ( pres_t(jlev) < pres_t(jlev+1) ) then
+            write(6,*)'Please give pressure as a monotonic list'
+            write(6,*)pres_t(1:nlev_t)
+            call abort
+         endif
+      end do
+
+      do j=1,n_dim_t
+         do jlev=1,nlev_t-1
+            if ( ( fi_t(jlev,j) > fi_t(jlev+1,j) 
+     +             .and. fi_t(jlev+1,j) > 0 ) .or. 
+     +             fi_t(jlev,j) < 0. ) then
+                fi_t(jlev,j) = -99.
+            endif
+         end do
+      end do
+c
+c
+c-------------------------------------------------------------------------------
+c
+c     Calculate relative humidities
 c
       if (lonlywater) then
          do j=1,n_s
