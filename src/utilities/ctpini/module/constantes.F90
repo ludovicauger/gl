@@ -11,12 +11,13 @@ USE PARKIND1, ONLY : JPIM, JPRB
 IMPLICIT NONE
 
   ! arguments de FACIES
-  INTEGER, PARAMETER :: NLATMAX=800
-  INTEGER, PARAMETER :: NLONMAX=800
-  INTEGER, PARAMETER :: NZONMAX=800
-  INTEGER, PARAMETER :: NLEVVER=60             ! nombre de niveaux verticaux
-  INTEGER, PARAMETER :: NSMAX=400              ! troncature max
-  INTEGER, PARAMETER :: NMAX=140000             ! nombre de coeff spectraux max
+  
+  INTEGER, PARAMETER :: NLATMAX=1600
+  INTEGER, PARAMETER :: NLONMAX=1600
+  INTEGER, PARAMETER :: NZONMAX=1600
+  INTEGER, PARAMETER :: NLEVVER=70             ! nombre de niveaux verticaux
+  INTEGER, PARAMETER :: NSMAX=800              ! troncature max
+  INTEGER, PARAMETER :: NMAX=340000             ! nombre de coeff spectraux max
   INTEGER, DIMENSION(NMAX) :: KTAB             ! tableau 
   INTEGER, PARAMETER :: NFIELD=3               ! nombre de champs lus
   CHARACTER(LEN=12), DIMENSION(NFIELD+1), PARAMETER :: &

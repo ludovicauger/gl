@@ -70,6 +70,7 @@ SUBROUTINE FPCINCAPE(KST,KEND,KPROMA,KLEV,KLEVST,PT,PRP,PQV,PCAPE,PCIN,KLCL,KFCL
 ! MODIFICATIONS:
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    2010-02-04  J.M. Piriou. Bug correction: derivative of qs(T,p) from the Newton loops.
+!    2010-02-11  J.M. Piriou. Bug correction: JLON dimension of ZFDERQS0 array.
 ! --------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -224,7 +225,7 @@ DO JLEV=KLEVST,2,-1
       !-------------------------------------------------
       !
       ZCP0(JLON)=RCPD*(1.0_JPRB-ZQV1(JLON))+RCPV*ZQV1(JLON)
-      ZFDERQS0=FODQS(ZQV1(JLON),FOEW(ZT1(JLON),ZDELARG0(JLON))/PRP(JLON,JLEV) &
+      ZFDERQS0(JLON)=FODQS(ZQV1(JLON),FOEW(ZT1(JLON),ZDELARG0(JLON))/PRP(JLON,JLEV) &
         & ,FODLEW(ZT1(JLON),ZDELARG0(JLON)))
     ENDDO
     DO JLON=KST,KEND

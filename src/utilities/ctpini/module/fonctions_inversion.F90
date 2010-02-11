@@ -208,17 +208,13 @@ CONTAINS
                          ENDIF
 
                          ENDIF
-                         IF (RANCIEN850(JLON,JGL).LE.0.) THEN
-                            IF (ZPRE(JLON,JGL,NFLEVL).LE.85000.) THEN
-                              IF( ILIMIT == 1 ) THEN
-                                  RANCIEN850(JLON,JGL)=RANCIEN(JLON,JGL,NFLEVL)+0.6/100*(-ZPRE(JLON,JGL,NFLEVL)+85000.)/9.81/1.3
-                               ELSE
-                                RANCIEN850(JLON,JGL)=RANCIEN(JLON,JGL,NFLEVL)-(-ZPRE(JLON,JGL,NFLEVL)+85000.)/1.3
 
-                              ENDIF
+! Si on est sous le relief
+                         IF (RANCIEN850(JLON,JGL).LE.0.) THEN 
+                           IF (ZPRE(JLON,JGL,NFLEVL).LE.85000.) THEN
+                           RANCIEN850(JLON,JGL)=RANCIEN(JLON,JGL,NFLEVL)+0.6/100*(-ZPRE(JLON,JGL,NFLEVL)+85000.)/9.81/1.3
                            ENDIF
-                         ENDIF
-
+                         ENDIF 
                       ENDDO
                    ENDIF
                 ENDIF
@@ -243,6 +239,7 @@ CONTAINS
            ENDDO
 
     ENDIF
+
 
     ! préparation selon la condition limite
     IF( ILIMIT == 1 ) THEN
@@ -393,81 +390,110 @@ CONTAINS
 
 
 
-  ! ***********************************************************************************************************
-  !                      SUBROUTINE TLIMIT2_NM : lecture de la nouvelle condition aux limites aux niveaux modele
-  ! ************************************************************************************************************
+  ! ****************************************************************************************
+  !  SBROUTINE TLIMIT2_NM : lecture de la nouvelle condition aux limites aux niveaux modele
+  ! *****************************************************************************************
 
-  SUBROUTINE TLIMIT2_NM(ILIMIT,ZPRE,RANCIEN,RANO,PLONG,PLATI,NLOEN,LVERBOSE)
+  SUBROUTINE TLIMIT2_NM(ILIMIT,ZPRE,ZCOEF,RANCIEN,RANO,ZPMER,PLONG,PLATI,NLOEN,LVERBOSE)
+
     ! arguments de la subroutine
     INTEGER(KIND=JPIM), INTENT(IN)  :: ILIMIT                      ! type de limite \340 lire
     REAL(KIND=JPRB),  DIMENSION(:,:,:), INTENT(IN)  :: RANCIEN     ! valeurs anciennes grille mod\350le : fournies
     REAL(KIND=JPRB),  DIMENSION(:,:),   INTENT(OUT) :: RANO        ! valeurs nouvelles \340 850hPa : cr\351\351es
     REAL(KIND=JPRB),  DIMENSION(:,:,:), INTENT(IN)  :: ZPRE
+    REAL(KIND=JPRB),  DIMENSION(:,:), INTENT(IN)    :: ZPMER
     REAL(KIND=JPRB),  DIMENSION(:,:),   INTENT(IN)  :: PLONG,PLATI
+    REAL(KIND=JPRB)                  , INTENT(IN)    :: ZCOEF
     INTEGER, DIMENSION(:),     INTENT(IN)  :: NLOEN
     LOGICAL,                   INTENT(IN)  :: LVERBOSE
+
     ! variables locales
     REAL(KIND=JPRB),  DIMENSION(SIZE(RANCIEN,1),SIZE(RANCIEN,2)) :: RNOUVO ! valeurs nouvelles : lues
-    REAL(KIND=JPRB),  DIMENSION(SIZE(RANCIEN,1),SIZE(RANCIEN,2)) :: RANCIEN38 ! valeurs lues sur le niveau NFLEVT=NFLEVL-8=38 
+    REAL(KIND=JPRB),  DIMENSION(SIZE(RANCIEN,1),SIZE(RANCIEN,2)) :: ROLDO  ! valeurs anciennes lues
+    REAL(KIND=JPRB),  DIMENSION(SIZE(RANCIEN,1),SIZE(RANCIEN,2)) :: RANCIEN38 ! valeurs lues sur le niveau NFLEVT=NFLEVL-13 
     REAL(KIND=JPRB) :: RMAXVAL             ! anomalie maximale acceptable
     CHARACTER(LEN=10) :: CFILE    ! fichier de g\351opoints
+    CHARACTER(LEN=10) :: CFILE1   ! fichier de g\351opoints AVANT
+
     ! compteurs de boucle
-    INTEGER(KIND=JPIM) :: J,JLON,JGL,JLEV
+    INTEGER(KIND=JPIM) :: J,JLON,JGL,JLEV,JLEV_850
     ! valeurs temporaires
     REAL(KIND=JPRB) :: ral,rbl
     ! coefficients d'interpolation
     REAL(KIND=JPRB) :: ZALFA,ZBETA
     ! coordonn\351es de calcul
     REAL(KIND=JPRB) :: latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv
+    
 
     ! lecture des coordonn\351es de calcul
     CALL LIRE_COOR(latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv)
     ! initialisations
     RNOUVO(:,:) = 0._JPRB
+    ROLDO(:,:) = 0._JPRB
     RANCIEN38(:,:) = 0._JPRB
     RANO(:,:)=0._JPRB
     ! lecture de la condition limite sur le niveau NFLEVT pour la zone consid\351r\351e
+    IF( ILIMIT == 1 ) THEN
     DO JGL=1,SIZE(NLOEN)
              DO JLON=1,NLOEN(JGL)
+                DO JLEV=SIZE(RANCIEN,3)-3,2,-1
+                 IF (ZPRE(JLON,JGL,JLEV).GE.85000.AND.ZPRE(JLON,JGL,JLEV-1).LE.85000) THEN
+                 JLEV_850=JLEV
+                 ENDIF
+                ENDDO
+
                IF(PLATI(JLON,JGL) >= latmin)THEN
                 IF(PLATI(JLON,JGL) <= latmax)THEN
                  IF(PLONG(JLON,JGL) >= lonmin) THEN
                    IF(PLONG(JLON,JGL) <= lonmax) THEN
-                      RANCIEN38(JLON,JGL)=RANCIEN(JLON,JGL,51)
-
-     		   	IF(PLATI(JLON,JGL) >= latmin_surv)THEN
-      		       	IF(PLATI(JLON,JGL) <= latmax_surv)THEN
-       			IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
-                        IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
-                           WRITE(81,*) PLATI(JLON,JGL),PLONG(JLON,JGL),RANCIEN38(JLON,JGL)
-      			ENDIF
-     			ENDIF
-    			ENDIF
- 			ENDIF
-
+                      RANCIEN38(JLON,JGL)=RANCIEN(JLON,JGL,JLEV_850)
+                      WRITE(81,*) PLATI(JLON,JGL),PLONG(JLON,JGL),JLEV_850,RANCIEN38(JLON,JGL)
                    ENDIF
+                 ENDIF
+               ENDIF
+             ENDIF
+           ENDDO
+    ENDDO
+    ELSE
+    DO JGL=1,SIZE(NLOEN)
+           DO JLON=1,NLOEN(JGL)
+              IF(PLATI(JLON,JGL) >= latmin)THEN
+                IF(PLATI(JLON,JGL) <= latmax)THEN
+                  IF(PLONG(JLON,JGL) >= lonmin) THEN
+                    IF(PLONG(JLON,JGL) <= lonmax) THEN
+                      RANCIEN38(JLON,JGL)=ZPMER(JLON,JGL)
+                    ENDIF
+                  ENDIF
                 ENDIF
-          ENDIF
-       ENDIF
+              ENDIF
+           ENDDO
     ENDDO
-    ENDDO
+
+    ENDIF
+
     ! pr\351paration selon la condition limite
     IF( ILIMIT == 1 ) THEN
        ! on a une condition en bas en temp\351rature
        CFILE="TAPRES.geo"
+       CFILE1="TAVANT.geo"
        RMAXVAL=10.0_JPRB
     ELSEIF (ILIMIT == 0 ) THEN
        ! on a une condition en bas en g\351opotentiel
        CFILE="ZAPRES.geo"
+       CFILE1="ZAVANT.geo"
+ 
        RMAXVAL=10000.0_JPRB
     ELSE
        WRITE(81,*) "ERREUR : INDICE DE CONDITION AU LIMITE INCORRECT!"
     ENDIF
     ! ouverture des fichiers
     OPEN(unit=58,file=CFILE,form="FORMATTED")
+    OPEN(unit=59,file=CFILE1,form="FORMATTED")
+
     ! lecture de l'ent\352te
     DO J=1,3
        READ(58,*)
+       READ(59,*)
     ENDDO
     ! lecture de la condition limite pour la zone consid\351r\351e
     DO JGL=1,SIZE(NLOEN)
@@ -479,8 +505,19 @@ CONTAINS
                    IF(PLONG(JLON,JGL) <= lonmax) THEN
                       ! lecture du champ original
                       READ(58,*) ral,rbl,RNOUVO(JLON,JGL)
+                      READ(59,*) ral,rbl,ROLDO(JLON,JGL)
+                      IF (ZCOEF < 0) THEN
+                         RNOUVO(JLON,JGL)=RANCIEN38(JLON,JGL)+(RNOUVO(JLON,JGL)-ROLDO(JLON,JGL))
+                         IF(ABS(RNOUVO(JLON,JGL)-RANCIEN38(JLON,JGL)).LE.0.01) THEN
+                         RNOUVO(JLON,JGL)=RANCIEN38(JLON,JGL)
+                         ENDIF
+                      ENDIF
                       ! calcul de la diff\351rence des deux \351tats
-                      RANO(JLON,JGL)=RNOUVO(JLON,JGL)-RANCIEN38(JLON,JGL)
+                      IF( ILIMIT == 1 ) THEN
+                        RANO(JLON,JGL)=RNOUVO(JLON,JGL)-RANCIEN38(JLON,JGL)
+                      ELSE
+                        RANO(JLON,JGL)=0.568*(RNOUVO(JLON,JGL)-RANCIEN38(JLON,JGL))
+                      ENDIF
                    ENDIF
                 ENDIF
           ENDIF
@@ -489,7 +526,7 @@ CONTAINS
     ENDDO
     ! fermeture des fichiers
     CLOSE(58)
-
+    CLOSE(59)
     ! correction des valeurs ab\351rentes
     WHERE(ABS(RANO) > RMAXVAL) RANO=0._JPRB
 
@@ -1334,34 +1371,34 @@ CONTAINS
                                   ENDIF
                                ENDIF
 
-                               DO JLEV=8,NFLEVL-10
+                               DO JLEV=8,NFLEVL-13
                                   ZPVO0(JLON,JGL,JLEV)=ZPVO0(JLON,JGL,JLEV)+G(JLEV)
                                   ZPVO(JLON,JGL,JLEV)=ZPVO(JLON,JGL,JLEV)-G(JLEV)
                                ENDDO
 
 
                                ! on trace quelques valeurs pour v\351rification
-!                               IF(PLATI(JLON,JGL) >= latmin_surv)THEN
-!                                  IF(PLATI(JLON,JGL) <= latmax_surv)THEN
-!                                     IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
-!                                        IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
-!                                    WRITE(81,*) '*************************************'
-!                                    WRITE(81,*) 'NOUVELLE POSITION : ',PLATI(JLON,JGL),PLONG(JLON,JGL)
-!                                    WRITE(81,*) 'NIVEAUX           : ',JJLEV1," -> ",JLEV1
-!                                    WRITE(81,*) 'ON DESCEND LA TROPO : ',ZP(JLON,JGL,JLEV1)," -> ",ZTROPO(JLON,JGL)
-!                                    WRITE(81,*) 'ANCIEN GEO  : ',ZP(JLON,JGL,JJLEV1)
-!                                    WRITE(81,*) 'NOUVEAU GEO : ',ZP(JLON,JGL,JLEV1)
-!                                    WRITE(81,*) 'NOUVEAU PVO : ',ZPVO(JLON,JGL,JLEV1)
-!                                    DO JLEV=1,NFLEVL
-!                                    WRITE(81,*) 'NIVEAU, anomalie calcul\351e: ', JLEV ,"|    ",ZPVO0(JLON,JGL,JLEV)
-!                                    ENDDO
-!                                    WRITE(81,*) 'pv APRES :',(INT(ZPVO(JLON,JGL,JJLEV)*1.E7),JJLEV=1,NFLEVL)
-!                                   WRITE(81,*) 'geop :',(INT(ZP(JLON,JGL,JJLEV)),JJLEV=1,NFLEVL)
-!
-!                                        ENDIF
-!                                     ENDIF
-!                                  ENDIF
-!                               ENDIF
+                               IF(PLATI(JLON,JGL) >= latmin_surv)THEN
+                                  IF(PLATI(JLON,JGL) <= latmax_surv)THEN
+                                     IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
+                                        IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
+                                    WRITE(81,*) '*************************************'
+                                    WRITE(81,*) 'NOUVELLE POSITION : ',PLATI(JLON,JGL),PLONG(JLON,JGL)
+                                    WRITE(81,*) 'NIVEAUX           : ',JJLEV1," -> ",JLEV1
+                                    WRITE(81,*) 'ON DESCEND LA TROPO : ',ZP(JLON,JGL,JLEV1)," -> ",ZTROPO(JLON,JGL)
+                                    WRITE(81,*) 'ANCIEN GEO  : ',ZP(JLON,JGL,JJLEV1)
+                                    WRITE(81,*) 'NOUVEAU GEO : ',ZP(JLON,JGL,JLEV1)
+                                    WRITE(81,*) 'NOUVEAU PVO : ',ZPVO(JLON,JGL,JLEV1)
+                                    DO JLEV=1,NFLEVL
+                                    WRITE(81,*) 'NIVEAU, anomalie calcul\351e: ', JLEV ,"|    ",ZPVO0(JLON,JGL,JLEV)
+                                    ENDDO
+                                    WRITE(81,*) 'pv APRES :',(INT(ZPVO(JLON,JGL,JJLEV)*1.E7),JJLEV=1,NFLEVL)
+                                   WRITE(81,*) 'geop :',(INT(ZP(JLON,JGL,JJLEV)),JJLEV=1,NFLEVL)
+
+                                        ENDIF
+                                     ENDIF
+                                  ENDIF
+                               ENDIF
 
                                ! on enregistre le niveau de la nouvelle tropopause
                                JLEVLAST=JLEV1+1
@@ -1452,7 +1489,7 @@ CONTAINS
                                   ENDIF
                                ENDIF
 
-                               DO JLEV=8,NFLEVL-10
+                               DO JLEV=8,NFLEVL-12
                                   ZPVO0(JLON,JGL,JLEV)=ZPVO0(JLON,JGL,JLEV)+G(JLEV)
                                   ZPVO(JLON,JGL,JLEV)=ZPVO(JLON,JGL,JLEV)-G(JLEV)
                                ENDDO
@@ -1894,7 +1931,6 @@ CONTAINS
 
     PV3D(:,:,:)=0._JPRB
     PV3D_OLD(:,:,:)=0._JPRB
-
     ! lecture des coordonnées de calcul
     CALL LIRE_COOR(latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv)
 
@@ -1918,7 +1954,7 @@ CONTAINS
        WRITE(cnum,'(i3.3)') i
        uniti=60+i
        filename="PV_NIVEAU"//cnum//"_AVANT"
-       WRITE(81,*) "Lecture de ",filename
+       WRITE(0,*) "Lecture de ",filename
        OPEN(unit=uniti,file=filename,form="FORMATTED")
        READ(uniti,*)
        READ(uniti,*)
@@ -1943,7 +1979,7 @@ CONTAINS
        WRITE(cnum,'(i3.3)') i
        uniti=60+i
        filename="PV_NIVEAU"//cnum
-       WRITE(81,*) "Lecture de ",filename
+       WRITE(*,*) "Lecture de ",filename
        OPEN(unit=uniti,file=filename,form="FORMATTED")
        READ(uniti,*)
        READ(uniti,*)
@@ -1956,7 +1992,7 @@ CONTAINS
                       IF(PLONG(JLON,JGL) <= lonmax) THEN
                          READ(uniti,*) ral,rbl,PV3D(JLON,JGL,i)
                          IF (ZCOEF < 0) THEN
-                         PV3D(JLON,JGL,i)=ZPVO(JLON,JGL,i)-(PV3D(JLON,JGL,i)-PV3D_OLD(JLON,JGL,i))
+                         PV3D(JLON,JGL,i)=ZPVO(JLON,JGL,i)+(PV3D(JLON,JGL,i)-PV3D_OLD(JLON,JGL,i))
                          ENDIF 
                       ENDIF
                    ENDIF
@@ -2028,14 +2064,14 @@ CONTAINS
                             IF(PLATI(JLON,JGL) <= latmax_surv)THEN
                                IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
                                   IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
-                                     WRITE(81,*) '*************************************************************************'
-                                     WRITE(81,*) 'NOUVELLE POSITION : ',PLATI(JLON,JGL),PLONG(JLON,JGL)
+                                     WRITE(0,*) '*************************************************************************'
+                                     WRITE(0,*) 'NOUVELLE POSITION : ',PLATI(JLON,JGL),PLONG(JLON,JGL)
                                      DO i=nb_lev,nb_lev_init,-1
-                                     WRITE(81,*) 'PVold,PVnew : ',PV3D_OLD(JLON,JGL,i)," | ",PV3D(JLON,JGL,i)
+                                     WRITE(0,*) 'PVold,PVnew : ',PV3D_OLD(JLON,JGL,i)," | ",PV3D(JLON,JGL,i)
                                      ENDDO
-                                     WRITE(81,*) '*********************************************'
+                                     WRITE(0,*) '*********************************************'
                                      DO JLEV=8,NFLEVL - 4
-                                     WRITE(81,*) 'PRE,PV  , calcul\351e ,anomalie   : ',ZPRE(JLON,JGL,JLEV)," | ", &
+                                     WRITE(0,*) 'PRE,PV  , calcul\351e ,anomalie   : ',ZPRE(JLON,JGL,JLEV)," | ", &
                                     & ZPVO(JLON,JGL,JLEV)," | ",ZPVO0(JLON,JGL,JLEV)
                                      ENDDO
                                   ENDIF
@@ -2143,9 +2179,9 @@ CONTAINS
    REAL(KIND=JPRB), DIMENSION(:,:)     , INTENT(IN)    :: SCGMAP
 
 
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10,NFLEVL-10)      :: SIMO
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10,NFLEVL-10)      :: SIMI ! SIMO**-1 
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10)             :: SIVP
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15,NFLEVL-15)      :: SIMO
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15,NFLEVL-15)      :: SIMI ! SIMO**-1 
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15)             :: SIVP
 
    ! variables locales
 
@@ -2159,16 +2195,16 @@ CONTAINS
    REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE   :: PSPVO_F2
 
 
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-8,NSPEC2)              :: PSPVO_F
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-8,NSPEC2)              :: PSPVO_F3
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10,NSPEC2)              :: PSPVO_F1
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-8,NFLEVL-8)          :: ZD
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10,NFLEVL-10)          :: SIB
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10)                 :: ZFI
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10)                 :: ZFR
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10,NFLEVL-10)          :: ZMO
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10+1)               :: IWO
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10+1)               :: ZWO
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-13,NSPEC2)              :: PSPVO_F
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-13,NSPEC2)              :: PSPVO_F3
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-13,NSPEC2)              :: PSPVO_F1
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-13,NFLEVL-13)          :: ZD
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15,NFLEVL-15)          :: SIB
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15)                 :: ZFI
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15)                 :: ZFR
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15,NFLEVL-15)          :: ZMO
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15+1)               :: IWO
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15+1)               :: ZWO
 
 
    REAL(KIND=JPRB),  DIMENSION(NFLEVL)                :: ZPR   ! grille verticale de pression
@@ -2180,14 +2216,14 @@ CONTAINS
 
   !  Coefficients pour la resolution systeme pentadiagonal
 
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10,0:KTRONC)         :: ZBP
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10,0:KTRONC)         :: ZE
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10,0:KTRONC)         :: ZF
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10,0:KTRONC)         :: ZES
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10,0:KTRONC)         :: ZFS
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15,0:KTRONC)         :: ZBP
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15,0:KTRONC)         :: ZE
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15,0:KTRONC)         :: ZF
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15,0:KTRONC)         :: ZES
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15,0:KTRONC)         :: ZFS
 
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10,(KTRONC+1)*(KTRONC+2)/2,3)   :: SIHEG
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-10,KTRONC+1,2:3)                 :: SIHEG2
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15,(KTRONC+1)*(KTRONC+2)/2,3)   :: SIHEG
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-15,KTRONC+1,2:3)                 :: SIHEG2
    REAL(KIND=JPRB), DIMENSION(NFLEVL)   :: SORTIE,SORTIE2
    REAL(KIND=JPRB), DIMENSION(NFLEVL)   :: SORTIE1
    INTEGER                                    :: ILUX
@@ -2197,11 +2233,11 @@ CONTAINS
    REAL(KIND=JPRB),  DIMENSION(NFLEVL)                 :: PTHEI ! valeurs des champs sur grille I
    REAL(KIND=JPRB),  DIMENSION(NFLEVL)                 :: PTHEI_INT
    REAL(KIND=JPRB),  DIMENSION(NFLEVL,NSPEC2)          :: PVORI1
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-8,NSPEC2)         :: PPHIIM1
+   REAL(KIND=JPRB), DIMENSION(NFLEVL-13,NSPEC2)         :: PPHIIM1
    INTEGER                                    :: IERR, JLEV, JLON, JN, JNM , NFLEVT! compteur de boucle
    REAL(KIND=JPRB)                                     :: ZPRE,ZPOIDS
    REAL(KIND=JPRB)                                     :: ZEPS,ZDET,ZSUM
-   REAL(KIND=JPRB),  DIMENSION(2*(NFLEVL-10))               :: ZWORK
+   REAL(KIND=JPRB),  DIMENSION(2*(NFLEVL-15))               :: ZWORK
 
    !--------------------------------------------------------------------------------------------------
    ! 0. initilisations
@@ -2218,7 +2254,7 @@ CONTAINS
 !   ENDDO 
 
    !calcul du dernier niveau d'inversion (vers 850 a verifier)
-    NFLEVT=NFLEVL - 8
+    NFLEVT=NFLEVL - 13 
 
 
    !--------------------------------------------------------------------------------------------------
@@ -2687,7 +2723,7 @@ CONTAINS
     INTEGER, DIMENSION(:),       INTENT(IN)    :: NLOEN
     LOGICAL                                    :: L_ANO
     ! variables locales
-    INTEGER                                    :: JLEV,JLON,JGL  ! compteur de boucle
+    INTEGER                                    :: JLEV,JLON,JGL,JLEV_850  ! compteur de boucle
     REAL(KIND=JPRB)                                     :: A,B,C          ! trois termes à calculer
     REAL(KIND=JPRB)                                     :: PTOP,PBOTTOM   ! pression aux limites
     REAL(KIND=JPRB)                                     :: ZT_MID, ZT_ANO_MID, ZPRE_MID,VBH_MID
@@ -2756,20 +2792,28 @@ CONTAINS
 ! issue de l'\303\251quation de balance g\303\251ostrophique
       DO JGL=1,SIZE(PLONG,2)
        DO JLON=1,NLOEN(JGL)
-          PTOP   =PREFER*VALH(50)+VBH(50)*ZPS(JLON,JGL)
-          PBOTTOM=PREFER*VALH(51)  +VBH(51)  *ZPS(JLON,JGL)
+! Calcul du niveau modèle JLEV_850 équivalent aun niveau 850hPa
+!
+          DO JLEV=NFLEVL-3,2,-1
+            IF (ZPRE(JLON,JGL,JLEV).GE.85000.AND.ZPRE(JLON,JGL,JLEV-1).LE.85000) THEN       
+              JLEV_850=JLEV
+            ENDIF
+          ENDDO
+
+          PTOP   =PREFER*VALH(JLEV_850-1)+VBH(JLEV_850-1)*ZPS(JLON,JGL)
+          PBOTTOM=PREFER*VALH(JLEV_850)  +VBH(JLEV_850)  *ZPS(JLON,JGL)
           ! calcul des termes milieux des niveaux
-          ZT_MID=ZT(JLON,JGL,51)
-          ZT_ANO_MID=ZT_ANO(JLON,JGL,51)
+          ZT_MID=ZT(JLON,JGL,JLEV_850)
+          ZT_ANO_MID=ZT_ANO(JLON,JGL,JLEV_850)
           ZPRE_MID=EXP((PBOTTOM*LOG(PBOTTOM)-PTOP*LOG(PTOP))/(PBOTTOM-PTOP)-1)
-          ZPS_ANO_B(JLON,JGL)=ZPSI_ANO(JLON,JGL,51)*COZERO*ZPRE_MID/(VBH(51)*ZT_MID*RD)
+          ZPS_ANO_B(JLON,JGL)=ZPSI_ANO(JLON,JGL,JLEV_850)*COZERO*ZPRE_MID/(VBH(JLEV_850)*ZT_MID*RD)
           IF(PLATI(JLON,JGL) >= latmin_surv)THEN
             IF(PLATI(JLON,JGL) <= latmax_surv)THEN
               IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
                  IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
                     IF (L_ANO) THEN
-                     WRITE(81,*) "Lon,Lat,Valeur de la correction de pression de surface (balance),ZPSI_ANO,ZPRE_MID : ", &
-                     & PLONG(JLON,JGL),PLATI(JLON,JGL),ZPS_ANO_B(JLON,JGL),ZPSI_ANO(JLON,JGL,51),ZPRE_MID
+                     WRITE(81,*) "Lon,Lat,Valeur de la correction de pression de surface (balance),ZPSI_ANO,ZPRE_MID,JLEV_850 : ", &
+                     & PLONG(JLON,JGL),PLATI(JLON,JGL),ZPS_ANO_B(JLON,JGL),ZPSI_ANO(JLON,JGL,JLEV_850),ZPRE_MID,JLEV_850
                       ENDIF
                    ENDIF
                 ENDIF
