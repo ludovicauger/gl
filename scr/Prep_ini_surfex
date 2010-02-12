@@ -98,12 +98,7 @@ ln -sf  $CLIMDIR/m$CM const.clim.000
 ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
 
 # SURFEX namelist
-cp $HM_LIB/nam/PRE_REAL1.nam PRE_REAL1.nam
-
-
-# NAMPAR
-  NLEV=$( perl -S Vertical_levels.pl $PREP_VLEV NLEV )
-NRFP3S=$( perl -S Vertical_levels.pl $PREP_VLEV NRFP3S )
+cp $HM_LIB/nam/PRE_REAL1.nam OPTIONS.nam
 
 #  Get the fullpos namelist
 NAMELIST=$HM_LIB/nam/namelist_e927_surfex
@@ -112,24 +107,7 @@ sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/NPROCX/${NPROCX}/g" \
     -e "s/NPROCY/${NPROCY}/g" \
     -e "s/NPROCY/${NPROCY}/g" \
-    -e "s/NRFP3S=NRFP3S/NRFP3S=$NRFP3S/g" \
-    $NAMELIST > namprov
-
-# NAMFPG
-cat << EOF > namdim
-&NAMFPG
-   NFPLEV=$NLEV,
-   LFPDISTRIB=.TRUE.,
-   FPLAT0=$LAT0, 
-   FPLON0=$LON0, 
-EOF
-
-echo FPVALH=$( perl -S Vertical_levels.pl $PREP_VLEV AHALF ) >> namdim
-echo  FPVBH=$( perl -S Vertical_levels.pl $PREP_VLEV BHALF ) >> namdim
-echo '/' >> namdim
-echo '/' >> namprov
-
-cat namdim namprov > fort.4
+    $NAMELIST > fort.4
 
 Cat_logs fort.4
 

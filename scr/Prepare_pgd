@@ -39,8 +39,9 @@ ln -s $HM_CLDATA/PGD/sand_fao* .
 
 # Create a namelist needed for PGD generation.
 
-cat << EOF > PRE_PGD1.nam
-&NAM_PGDFILE CPGDFILE='$DOMAIN' /
+cat << EOF > OPTIONS.nam
+&NAM_IO_OFFLINE CSURF_FILETYPE = 'LFI' /
+&NAM_PGDFILE CPGDFILE='PGD' /
 &NAM_PGD_GRID CGRID='CONF PROJ' /
 &NAM_CONF_PROJ XLAT0=$LAT0, XLON0=$LON0, XRPK=$SINLAT0, XBETA=0.0 /
 &NAM_CONF_PROJ_GRID XLATCEN=$LATC,  XLONCEN=$LONC,
@@ -53,7 +54,7 @@ EOF
 
 if [ $PHYSICS = arome ] ; then
 
-cat << EOF >> PRE_PGD1.nam
+cat << EOF >> OPTIONS.nam
 &NAM_ISBA     YCLAY='clay_fao', YCLAYFILETYPE='DIRECT' ,
               YSAND='sand_fao', YSANDFILETYPE='DIRECT' / 
 EOF
@@ -62,7 +63,7 @@ else
 
 # These settings should match what is expected in OI_MAIN and VARASSIM
 
-cat << EOF >> PRE_PGD1.nam
+cat << EOF >> OPTIONS.nam
 &NAM_ISBA     YCLAY='clay_fao', YCLAYFILETYPE='DIRECT',
               YSAND='sand_fao', YSANDFILETYPE='DIRECT',
 /
@@ -71,16 +72,15 @@ EOF
 
 fi
 
-$MPPEXEC $BINDIR/PGD
+$BINDIR/PGD || exit
 
-if [[ ! -s ${DOMAIN}.lfi ]]
+if [[ ! -s PGD.lfi ]]
 then
  echo "Surfex climate file (${DOMAIN}.lfi) generation failed... exit Prepare_pgd"
  exit
 fi 
 
-echo "Moving the PGD-file to "${CLIMDIR}
-mv ${DOMAIN}.lfi ${CLIMDIR}/PGD.lfi
+mv PGD.lfi ${CLIMDIR}/. 
 
 # Normal exit
 

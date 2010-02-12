@@ -28,12 +28,16 @@
 
           $_ =~s/&// ;
           $namelist = $_ ;
+          $namelist =~s/ //g ;
 
        } elsif ( $_ =~ /\// ) { 
        } elsif ( length $_ == 0 ) { 
        } else {
 
           ($key,$value) = split('=',$_);
+ 
+          $value =~ s/^ //;
+          $value =~ s/ $//;
           
           $key =~s/ //g ;
           $value =~s/\'/\\\'/g ;
@@ -58,7 +62,8 @@ foreach $config (@CONFIG) {
 
    for $key ( sort keys %${config} ) {
      if ( keys %{ ${$config}{$key} } ge 1 ) {
-       print OUT "$key=>{\n";
+  
+       print OUT " $key=>{\n";
        for $role ( sort keys %{ ${$config}{$key} } ) {
           print OUT "  '$role' => \'${$config}{$key}{$role}\',\n";
        } ;
