@@ -1,10 +1,10 @@
-#ifdef ALADIN
       SUBROUTINE GETFA(NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
      x                  t2m,rh2m,u10m,v10m,accprl,accprc,
      x                  qs,sn,z0,ntotal,mask,land_limit,
      x                  key,
-     X                  AFULL,BFULL,AHALF,BHALF,
-     X                  LUNARC,LISBA)
+     x                  AFULL,BFULL,AHALF,BHALF,
+     x                  err_ind,found_lsm,
+     x                  LUNARC,LISBA)
 C
 
       USE glkind, ONLY: jpim,jprb
@@ -35,13 +35,16 @@ C
       REAL(KIND=jprb), ALLOCATABLE :: fldwrk(:,:)
 
       REAL(KIND=jprb)    AFULL(NLEV),BFULL(NLEV),
-     x        AHALF(nlev+1),BHALF(nlev+1),land_limit
+     x        AHALF(nlev+1),BHALF(nlev+1),land_limit,
+     x        err_ind
       INTEGER(KIND=jpim) LUNARC,KNREC,ibari,ibari2
       LOGICAL LISBA
 
-      LOGICAL :: mask(nx,ny)
+      LOGICAL :: mask(nx,ny),found_lsm
 
       TYPE(gribkey ) :: key
+
+      CHARACTER(LEN=7) :: cunit
 
 C
 C-----------------------------------------------------------------------
@@ -61,7 +64,10 @@ C
 C*    4.0   OPEN THE FIELD DATA BASE FILE
 C
 !     CALL OPENFA(LUNARC,'fort.10',geo,key,knrec)
-      CALL faitou(ierr,lunarc,.true.,'fort.10','OLD',
+      
+      cunit='fort.10'
+      WRITE(cunit(6:7),'(I2.2)')lunarc
+      CALL faitou(ierr,lunarc,.true.,cunit,'OLD',
      +     .true.,.true.,0,ibari,ibari2,'ALD')
       CALL lfinim(ierr,lunarc,0)         ! lower print level
       CALL lfimst(ierr,lunarc,0)         ! do not print stats
@@ -79,27 +85,42 @@ C     Remember that ny = nlat - nlat_e
 C
 C*             5.1  READ FIS
 C
-      key%name = 'SPECSURFGEOPOTEN'
-      key%TTT = 105
-      key%ppp = 006
-      key%lll = 000
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-      FIS = fldwrk(1:nx,1:ny)
+      IF ( any ( abs (fis(:,:) - err_ind) < 1.e-6)) THEN
+         key%name = 'SPECSURFGEOPOTEN'
+         key%TTT = 105
+         key%ppp = 006
+         key%lll = 000
+         CALL print_gribkey('Try',key)
+         CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+         IF ( key%pos == -1 ) THEN
+           fis = err_ind
+         ELSE
+           fis = fldwrk(1:nx,1:ny)
+         ENDIF
+      ENDIF
 C
 C
 C*             5.2  READ PS
 C
-      key%name = '#'
-      key%TTT = 105
-      key%ppp = 001
-      key%lll = 000
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-      PS = fldwrk(1:nx,1:ny)
-      IF (MAXVAL(PS) < 100. ) PS = EXP(ps)
+      IF ( any ( abs (ps(:,:) - err_ind) < 1.e-6)) THEN
+         key%name = '#'
+         key%TTT = 105
+         key%ppp = 001
+         key%lll = 000
+         CALL print_gribkey('Try',key)
+         CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+         IF ( key%pos == -1 ) THEN
+            ps = err_ind
+         ELSE
+            ps = fldwrk(1:nx,1:ny)
+            IF (MAXVAL(ps) < 100. ) ps = EXP(ps)
+         ENDIF
+      ENDIF
 C
 C
 C*              5.3  READ MODEL LEVEL FIELDS
 C
+      IF ( any ( abs (t(:,:,1) - err_ind) < 1.e-6)) THEN
       key%name = '#'
       KEY%TTT = 109
       DO 500 ILEV=1,NLEV
@@ -110,7 +131,14 @@ C*                5.3.3  TEMPERATURE
 C
       key%name = '#'
       key%ppp = 011
+      CALL print_gribkey('Try',key)
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+
+      IF ( key%pos == -1 ) THEN
+         WRITE(6,*)'No model level data found in getfa'
+         CALL ABORT
+      ENDIF
+
       T(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
 C
@@ -139,55 +167,89 @@ C
 C
 
   500 CONTINUE
+      ENDIF
 C
 C*             5.4  2 metre temperature
 C
+      IF ( any ( abs (t2m(:,:) - err_ind) < 1.e-6)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 011
       key%lll = 002
+      CALL print_gribkey('Try',key)
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-      T2M = fldwrk(1:nx,1:ny)
+      IF ( key%pos == -1 ) THEN
+         T2M = err_ind
+      ELSE
+         T2M = fldwrk(1:nx,1:ny)
+      ENDIF
+      ENDIF
 C
 C
 C*             5.5  2 metre relative humidity
 C
+      IF ( any ( abs (rh2m(:,:) - err_ind) < 1.e-6)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 052
       key%lll = 002
+      CALL print_gribkey('Try',key)
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-      RH2M = fldwrk(1:nx,1:ny)
+      IF ( key%pos == -1 ) THEN
+         RH2M = err_ind
+      ELSE
+         RH2M = fldwrk(1:nx,1:ny)
+      ENDIF
+      ENDIF
 
 C
 C*             5.6  10 metre u wind component
 C
+      IF ( any ( abs (u10m(:,:) - err_ind) < 1.e-6)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 033
       key%lll = 010
+      CALL print_gribkey('Try',key)
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-      U10M = fldwrk(1:nx,1:ny)
+      IF ( key%pos == -1 ) THEN
+         U10M = err_ind
+      ELSE
+         U10M = fldwrk(1:nx,1:ny)
+      ENDIF
+      ENDIF
 C
 C
 C*             5.7  10 metre v wind component
 C
+      IF ( any ( abs (v10m(:,:) - err_ind) < 1.e-6)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 034
       key%lll = 010
+      CALL print_gribkey('Try',key)
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-      V10M = fldwrk(1:nx,1:ny)
+      IF ( key%pos == -1 ) THEN
+         V10M = err_ind
+      ELSE
+         V10M = fldwrk(1:nx,1:ny)
+      ENDIF
+      ENDIF
 C
 C
 C*             5.8.1 large scale precipitation
 C
+      IF ( any ( abs (accprl(:,:) - err_ind) < 1.e-6)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 062
       key%lll = 000
+      CALL print_gribkey('Try',key)
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-      ACCPRL = fldwrk(1:nx,1:ny)
+      IF ( key%pos == -1 ) THEN
+         ACCPRL = err_ind
+      ELSE
+         ACCPRL = fldwrk(1:nx,1:ny)
 C
 C*             5.8.2  large scale snow
 C
@@ -195,17 +257,29 @@ C
       key%TTT = 105
       key%ppp = 079
       key%lll = 000
+      CALL print_gribkey('Try',key)
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-      ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
+      IF ( key%pos == -1 ) THEN
+         ACCPRL = err_ind
+      ELSE
+         ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
+      ENDIF
+      ENDIF
+      ENDIF
 C 
 C*             5.9.1  convective precipitation
 C
+      IF ( any ( abs (accprc(:,:) - err_ind) < 1.e-6)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 063
       key%lll = 000
+      CALL print_gribkey('Try',key)
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-      ACCPRC = fldwrk(1:nx,1:ny)
+      IF ( key%pos == -1 ) THEN
+         ACCPRC = err_ind
+      ELSE
+         ACCPRC = fldwrk(1:nx,1:ny)
 C
 C*             5.9.2 Convective snow
 C
@@ -213,101 +287,95 @@ C
       key%TTT = 105
       key%ppp = 078
       key%lll = 000
+      CALL print_gribkey('Try',key)
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-      ACCPRC = ACCPRC + fldwrk(1:nx,1:ny)
+      IF ( key%pos == -1 ) THEN
+         ACCPRC = err_ind
+      ELSE
+         ACCPRC = ACCPRC + fldwrk(1:nx,1:ny)
+      ENDIF
+      ENDIF
+      ENDIF
 C
 C
 C*             5.x LSM
 C
+      IF ( .NOT. found_lsm ) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 081
       key%lll = 000
+      CALL print_gribkey('Try',key)
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-      work = fldwrk(1:nx,1:ny)
-      mask = ( work >= land_limit )
+      IF (key%pos /= -1 ) THEN
+         work = fldwrk(1:nx,1:ny)
+         mask = ( work >= land_limit )
+         found_lsm = .TRUE.
+      ENDIF
+      ENDIF
 
 C
 C
 C*             5.10  surface temperature
 C
+      IF ( any ( abs (ts(:,:) - err_ind) < 1.e-6)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 011
       key%lll = 000
+      CALL print_gribkey('Try',key)
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-      TS = fldwrk(1:nx,1:ny)
 
       IF (key%pos == -1 ) THEN
-
-         DO ITYP=1,NTYP
-            key%name = '#'
-            key%TTT = 105
-            key%ppp = 081
-            key%lll = 900 + ITYP
-            CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-            fwork(:,:,ityp) = fldwrk(1:nx,1:ny)
-         ENDDO
-
-         DO ITYP=1,NTYP
-            key%name = '#'
-            key%TTT = 105
-            key%ppp = 011
-            key%lll = 900 + ITYP
-            CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-            twork(:,:,ityp) = fldwrk(1:nx,1:ny)
-         ENDDO
-
-         CALL GRWEIGHT(NX,NY,NTYP,1,1,1,1,1,99.,
-     $                 TWORK,TS,FWORK,WORK)
-
+         TS = err_ind
+      ELSE
+         TS = fldwrk(1:nx,1:ny)
+      ENDIF
       ENDIF
 
+      IF ( any ( abs (sn(:,:) - err_ind) < 1.e-6)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 066
       key%lll = 000
+      CALL print_gribkey('Try',key)
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       SN = fldwrk(1:nx,1:ny)
 
       IF (key%pos == -1 ) THEN
-
-         DO ITYP=1,NTYP
-            key%name = '#'
-            key%TTT = 105
-            key%ppp = 081
-            key%lll = 900 + ITYP
-            CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-            fwork(:,:,ityp) = fldwrk(1:nx,1:ny)
-         ENDDO
-
-         DO ITYP=1,NTYP
-            key%name = '#'
-            key%TTT = 105
-            key%ppp = 066
-            key%lll = 900 + ITYP
-            CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-            twork(:,:,ityp) = fldwrk(1:nx,1:ny)
-         ENDDO
-
-         CALL GRWEIGHT(NX,NY,NTYP,1,1,1,1,1,99.,
-     $                 TWORK,SN,FWORK,WORK)
-
+         SN = err_ind
+      ELSE
+         SN = fldwrk(1:nx,1:ny)
+      ENDIF
       ENDIF
 
+      IF ( any ( abs (z0(:,:) - err_ind) < 1.e-6)) THEN
       key%TTT = 105
       key%name = '#'
       key%ppp = 083
       key%lll = 000
+      CALL print_gribkey('Try',key)
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-      Z0 = fldwrk(1:nx,1:ny)
+      IF (key%pos == -1 ) THEN
+         Z0 = err_ind
+      ELSE
+         Z0 = fldwrk(1:nx,1:ny)
+      ENDIF
+      ENDIF
 
+      IF ( any ( abs (ntotal(:,:) - err_ind) < 1.e-6)) THEN
       key%TTT = 105
       key%name = '#'
       key%ppp = 071
       key%lll = 000
+      CALL print_gribkey('Try',key)
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      IF (key%pos == -1 ) THEN
+         NTOTAL = err_ind
+      ELSE
       NTOTAL = fldwrk(1:nx,1:ny)
+      ENDIF
+      ENDIF
 
 C
 C
@@ -339,4 +407,3 @@ C
 
       RETURN
       END
-#endif
