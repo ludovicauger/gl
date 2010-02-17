@@ -159,6 +159,7 @@ c
       LOGICAL :: found_any_mlev = .FALSE.
       LOGICAL :: first_file     = .TRUE.
       LOGICAL :: do_temp        = .TRUE.
+      LOGICAL :: found_lsm      = .FALSE.
 
       TYPE(geometry) :: modgeo,syngeo,temgeo
       TYPE(gribkey)  :: key
@@ -175,6 +176,7 @@ c
       CHARACTER(LEN=50)  :: exp   = 'EXP'
       CHARACTER(LEN=12)  :: cdate = 'YYYYMMDDHHLL'
       CHARACTER(LEN=20)  :: fldname = 'fldextr.dat'
+      CHARACTER(LEN=7)   :: cunit   = 'fort.10'
       real(kind=jprb)               :: pres_t(nlev_t_max)
       real(kind=jprb)               :: land_limit
       INTEGER(KIND=jpim)            :: nlev_t
@@ -305,8 +307,8 @@ c
 
          ! ALADIN/AROME
 
-         lunarc = 10
-         CALL OPENFA(LUNARC,'fort.10',modgeo,key,knrec)
+         WRITE(cunit(6:7),'(I2.2)')lunarc
+         CALL OPENFA(LUNARC,cunit,modgeo,key,knrec)
 
          glist%geo = modgeo
 
@@ -411,6 +413,9 @@ c
        vis = err_ind
         rh = err_ind
          q = err_ind
+         t = err_ind
+         u = err_ind
+         v = err_ind
 
         ts = err_ind 
       ts_t = err_ind 
@@ -502,9 +507,11 @@ c
      x            qs,sn,z0,ntotal,mask,land_limit,
      x            key,
      x            afull,bfull,ahalf,bhalf,
+     x            err_ind,found_lsm,
      x            lunarc)
 
          ts_t = ts
+         first_file=.false.
 
 #endif
 
