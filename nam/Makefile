@@ -59,10 +59,10 @@ traj4d       : namelist_traj4d
 # The order of aruments is important!
 
 namelist_dfi : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file dynamics $(DYNAMICS) $(PHYSICS)_gfl $(PHYSICS_OPTIONS) $(SURFACE) $(EXTRA_FORECAST_OPTIONS) dfi > $@
+	./gen_namelist.pl global host_specific mpp file dynamics $(DYNAMICS) $(PHYSICS_OPTIONS) $(SURFACE) $(EXTRA_FORECAST_OPTIONS) dfi > $@
 
 namelist_forecast : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file dynamics $(DYNAMICS) $(PHYSICS)_gfl $(PHYSICS_OPTIONS) $(SURFACE) $(EXTRA_FORECAST_OPTIONS) > $@
+	./gen_namelist.pl global host_specific mpp file dynamics $(DYNAMICS) $(PHYSICS_OPTIONS) $(SURFACE) $(EXTRA_FORECAST_OPTIONS) > $@
 
 namelist_e927 : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp file fullpos $(E927_DYNAMICS) e927_${PHYSICS} > $@
@@ -74,13 +74,13 @@ namelist_e927_surfex : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp file fullpos $(E927_DYNAMICS) e927_surfex > $@
 
 namelist_canari : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp $(PHYSICS)_gfl canari $(EXTRA_FORECAST_OPTIONS) > $@
+	./gen_namelist.pl global host_specific mpp file canari $(PHYSICS)_canari $(EXTRA_FORECAST_OPTIONS) > $@
 
 namelist_screening : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp $(PHYSICS)_gfl screening $(EXTRA_FORECAST_OPTIONS) > $@
+	./gen_namelist.pl global host_specific mpp file screening $(PHYSICS)_screening $(EXTRA_FORECAST_OPTIONS) > $@
 
 namelist_minimization : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp $(PHYSICS)_gfl minimization $(EXTRA_FORECAST_OPTIONS) > $@
+	./gen_namelist.pl global host_specific mpp file minimization $(PHYSICS)_minimization $(EXTRA_FORECAST_OPTIONS) > $@
 
 namelist_climate : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp climate > $@

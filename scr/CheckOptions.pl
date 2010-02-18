@@ -139,7 +139,8 @@ if ( $ANAATMO eq '4DVAR' ) {
    }
 }
 
-if ( $ANAATMO eq '4DVAR' or $ANASURF eq 'CANARI_OI_MAIN' or  $ANASURF eq 'CANARI_EKF_SURFEX' ) {
+if ( $ANAATMO eq '3DVAR'  or $ANAATMO eq '4DVAR' or 
+     $ANASURF eq 'CANARI_OI_MAIN' or  $ANASURF eq 'CANARI_EKF_SURFEX' ) {
   $ASSIM_FIRST_CYCLE="no" ;
 } else {
   $ASSIM_FIRST_CYCLE="yes";

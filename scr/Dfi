@@ -183,6 +183,7 @@ mv ICMSH${CNMEXP}+0000 $WRK/ICMSH${CNMEXP}DFI
 
 # Change the link to fc_start
 ln -sf  $WRK/ICMSH${CNMEXP}DFI  $WRK/fc_start
+ls -l $WRK/fc_start
 
 # Normal exit
 cd ..

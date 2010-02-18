@@ -43,6 +43,13 @@ else
   fi
 fi
 
+# Do not try to extract analysis vfld files if not done
+if [ $ANAATMO != "none" -a $ANASURF != "none" ] ; then
+  if [ "$ASSIM_FIRST_CYCLE" == "no" -a $DTG -eq $DTGBEG ] ; then
+    SHOULD_DO=0
+  fi
+fi
+
 # Ready to continue with the verification
 if [ "$SHOULD_DO" != "1" ]; then
   echo "Skipping Run_fldver....."
@@ -84,7 +91,25 @@ EOF
     II=`perl -e "printf('%4.4i', '$TNUM')"`
   fi
 
-  ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II fort.10
+  # Use analysis file if available
+  if [ $N -eq 0 ] ; then
+     if [ $ANAATMO == "none" -a $ANASURF == "none" ] ; then
+       ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II fort.10
+     else
+        if [ -s $ARCHIVE/ANAB1999+0000 ] ; then
+          ln -s $ARCHIVE/ANAB1999+0000 fort.10
+           if [ -s $ARCHIVE/ICMSHANAL+0000 ] ; then
+             ln -s $ARCHIVE/ICMSHANAL+0000 fort.11
+           fi
+        else
+           if [ -s $ARCHIVE/ICMSHANAL+0000 ] ; then
+             ln -s $ARCHIVE/ICMSHANAL+0000 fort.10
+           fi
+        fi
+     fi
+  else
+     ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II fort.10
+  fi
 
   $BINDIR/fldextr || exit
 

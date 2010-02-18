@@ -250,17 +250,11 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
       'BDDIR'    => '$HM_DATA/../'.$ENV{EXP}.'/RCRa/',
     },
 
-    # ALARO no 3DVAR
-    'ALARO' => {
-      'ANAATMO'     => 'none',
-      'ANASURF'     => 'none',
+    # ALARO  with 3DVAR
+    'ALARO_3DVAR' => {
       'PHYSICS'     => 'alaro',
-      'SURFACE'     => 'old_surface',
-      'DYNAMICS'    => 'h',
-      'DOMAIN'      => 'SWEDEN_5.5',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/SWEDEN_5.5',
-      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/SWEDEN_5.5/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
-      'DFI'         => 'fdfi',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
 ) ;
@@ -306,9 +300,14 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
  $test_defs{'HIRALD_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
 
 # ALARO
+ &copy_conf('ALARO_3DVAR','ALARO');
+ $test_defs{'ALARO'}{'ANAATMO'}   = 'none' ;
+ $test_defs{'ALARO'}{'ANASURF'}   = 'none' ;
+ $test_defs{'ALARO'}{'DFI'}       = 'fdfi' ;
+
  &copy_conf('ALARO','ALARO_NH');
  $test_defs{'ALARO_NH'}{'DYNAMICS'}   = 'nh' ;
- $test_defs{'ALARO_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/SWEDEN_5.5_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
+ $test_defs{'ALARO_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
 
  &copy_conf('ALARO','ALARO_SURFEX');
  $test_defs{'ALARO_SURFEX'}{'SURFACE'}    = 'surfex' ;
@@ -461,14 +460,11 @@ unless ( $get_val eq "undefined" ) {
  # child experiment
  #
 
- # Check if mXCdp is enabled or disabled
- if ( exists($ENV{TESTBED_MXCDP})) { $mXCdp = $ENV{TESTBED_MXCDP} ; } else { $mXCdp="ENABLE" ; } ;
-
  $starter =          "unset EXP; unset HM_CLA ; unset SMSMETER ; unset HM_LIB1 ; ";
  $starter = $starter."unset HM_LIB0 ; unset CDP ; unset Env_system ; " ;
  $starter = $starter."$hm_rev/config-sh/Harmonie start ";
  $starter = $starter."DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
- $starter = $starter."PLAYFILE=$test_defs{$config}{'PLAYFILE'} AUTOEXIT=1 mXCdp=$mXCdp";
+ $starter = $starter."PLAYFILE=$test_defs{$config}{'PLAYFILE'} AUTOEXIT=1";
 
  print"\nStarting new experiment with:\n  $starter\n";
  system($starter);

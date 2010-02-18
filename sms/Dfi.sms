@@ -1,1 +1,21 @@
-default.sms
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+default.sms:  the default SMS container
+%end
+
+[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
+
+ # Run full dfi the first cycle
+ if [ "$ASSIM_FIRST_CYCLE" == "no" -a $DTG -eq $DTGBEG ] ; then
+    DFI=fdfi
+ fi
+
+ %TASK%
+
+%include <end.h>
+
+%comment
+$Id$
+%end

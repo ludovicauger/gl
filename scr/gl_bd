@@ -6,6 +6,7 @@
 # h  Fc hour to prepare
 # i  Input file 
 # o  Output file 
+# c  Target domain climate file
 # Optional f yes indicates that this is a first guess
 #
 
@@ -63,13 +64,10 @@ if [ $DYNAMICS = "nh" ] ; then
 fi
 
 #
-# Namelist
+# Build namelist
 #
 cat << EOF > naminterp
  &NAMINTERP
-   atmkey(1:)%ppp  = $PARAMETERS
-   atmkey(1:)%nnn  = $FIELDTYPE
-   atmkey(1:)%name = $FIELDNAME
 EOF
 
 if [ "$VLEV" != BOUNDARIES ] ; then
@@ -80,6 +78,15 @@ fi
 
 
 if [ $FG = yes ] ; then
+
+ # Only create extra upper air fields if this is
+ # the initial file
+
+cat << EOF >> naminterp
+   atmkey(1:)%ppp  = $PARAMETERS
+   atmkey(1:)%nnn  = $FIELDTYPE
+   atmkey(1:)%name = $FIELDNAME
+EOF
 
  # If this is first guess find the forecast length and 
  # make sure it not equal 0 to keep Canari happy
@@ -133,4 +140,3 @@ cd ..
 rm -fr $WDIR
 trap - 0
 exit
-

@@ -50,7 +50,10 @@ fi
 if [ $DFI = fdfi -o $DFI = idfi ] ; then
    mv ICMSH${CNMEXP}DFI  $ARCHIVE/.
    if [ $DFI = idfi ] ; then
-      mv ICMSH${CNMEXP}BIAS $ARCHIVE/.
+     if [ $DTG -eq $DTGBEG -a $ASSIM_FIRST_CYCLE = yes \
+       -o $DTG -gt $DTGBEG ] ; then
+        mv ICMSH${CNMEXP}BIAS $ARCHIVE/.
+     fi
    fi
 fi
 

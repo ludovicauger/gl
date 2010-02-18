@@ -21,15 +21,22 @@ default.sms:  the default SMS container
     else
 
       if [ $PHYSICS == arome -a $BD_METHOD == old ] ; then
+         # Interpolate to intermediate domain
+         # fullpos will do the second step
          CL=$BDCLIM
          OUTFILE=$WRK/gl_bd_output_$MLL
       else
+         # Interpolate to target domain in one go
          OUTFILE=$OUTFILE
          CL=$CLIMDIR
       fi
 
+      # Initial file or not?
+      INITIAL_FILE=no
+      [ $MLL -eq 0 ] && INITIAL_FILE=yes
+
       # Interpolate boundary with gl
-      gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $OUTFILE -c $CL || exit
+      gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $OUTFILE -c $CL -f $INITIAL_FILE || exit
 
       # If e927 is called  after gl_bd it looks for bd_input
       ln -sf $OUTFILE $WRK/bdinput_${MLL}

@@ -19,8 +19,8 @@ export HM_DATA=$SCRATCH/hm_home/$EXP	          # HM_DATA on main HARMONIE host
 export HM_LIB=$HM_DATA/repository_copy		  # directory for scripts, compiled objects, executables
 
 # Path to auxiliry libraries,. GRIB/BUFR/dummies
-export AUXLIBS=/home/harmonie/auxlibs/auxlibs_installer.1.4/lib/intel
-export BUFR_TABLES=/home/harmonie/auxlibs/auxlibs_installer.1.4/lib/intel/bufrtables/
+export AUXLIBS=/home/harmonie/auxlibs/auxlibs_installer.1.5/INTEL/lib
+export BUFR_TABLES=/home/harmonie/auxlibs/auxlibs_installer.1.5/INTEL/lib/bufrtables/
 
 # GMKPACK, normally only the location of the ROOTPACK should be changed
 export ROOTPACK=/nobackup/smhid7/sm_uandr/rootpack
@@ -32,9 +32,9 @@ export GMKTMP=$HM_DATA/gmktmp
 # Version of fortran compiler, like INTEL_10_1,
 source /etc/cmod/bash.init
 
-module load ifort/11.1.046
-module load icc/11.1.046
-module load idb/11.1.046
+module load ifort/11.1.064
+module load icc/11.1.064
+module load idb/11.1.064
 module load mkl
 module load scampi
 

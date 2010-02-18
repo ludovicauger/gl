@@ -175,14 +175,15 @@ d_CANARI=$WRK/$WDIR
 
        # Relink fc start
        ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
+       ls -l $WRK/fc_start
 
     else
 
-       # Relink first guess
+       # Relink first guess and fc_start
        ln -sf $WRK/ICMSHANAL+0000 $WRK/first_guess
-
-       # Relink fc start
        ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
+       ls -l $WRK/fc_start
+       ls -l $WRK/first_guess
 
     fi
 
