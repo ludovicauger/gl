@@ -26,7 +26,7 @@ cd $ARCHIVE
 if [ $ANASURF != none ] ; then
 
    # Archive surface analysis 
-   [ $ANAATMO = 4DVAR -a $DTG -eq $DTGBEG ] || {
+   [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || {
        F=ICMSHANAL+0000
        Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
    }
@@ -37,9 +37,13 @@ if [ $ANAATMO = 3DVAR ] ; then
 
    # Archive 3DVAR analysis 
 
-   for F in MXMIN1999+0000 ANAB1999+0000 ; do
-      Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
-   done
+   [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || {
+
+      for F in MXMIN1999+0000 ANAB1999+0000 ; do
+         Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+      done
+
+   }
 
    if [ $LVARBC = "T" ]; then
       Access_lpfs -to VARBC.cycle ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/
@@ -50,7 +54,7 @@ fi
 if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR ] ; then
 
    # Archive observations and feedback data
-   [ $ANAATMO = 4DVAR -a $DTG -eq $DTGBEG ] || {
+   [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || {
        for F in $( ls -1 | grep odb ) ; do
 	   Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
        done
