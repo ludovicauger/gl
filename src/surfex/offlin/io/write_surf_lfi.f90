@@ -885,24 +885,36 @@ INTEGER             :: ILEN
   ZWORK1D(:) = 0.
   SELECT CASE(HREC)
     CASE('DX              ')
-      IF (NIB/=NIE) RETURN
+      IF (NIB/=NIE) THEN
+         DEALLOCATE(ZWORK1D)
+         RETURN
+      ENDIF
       ZWORK1D(1) = - ZWORK2D(NIB,NJB)*0.5  ! 1D case
       ZWORK1D(2) =   ZWORK2D(NIB,NJB)*0.5
       ZWORK1D(3) =   ZWORK2D(NIB,NJB)*1.5
     CASE('XX              ')
-      IF (NIB==NIE) RETURN
+      IF (NIB==NIE) THEN
+         DEALLOCATE(ZWORK1D)
+         RETURN
+      ENDIF
       ZWORK1D(NIB+1:NIE) = 0.5 * ZWORK2D(NIB:NIE-1,NJB) + 0.5 * ZWORK2D(NIB+1:NIE,NJB)
       ZWORK1D(NIB)       = 1.5 * ZWORK2D(NIB      ,NJB) - 0.5 * ZWORK2D(NIB+1    ,NJB)
       ZWORK1D(NIB-1)     = 2.  * ZWORK1D(NIB)   - ZWORK1D(NIB+1)
       ZWORK1D(NIE+1)     = 2.  * ZWORK1D(NIE)   - ZWORK1D(NIE-1)
 
     CASE('DY              ')
-      IF (NJB/=NJE) RETURN
+      IF (NJB/=NJE) THEN
+         DEALLOCATE(ZWORK1D)
+         RETURN
+      ENDIF
       ZWORK1D(1) = - ZWORK2D(NIB,NJB)*0.5  ! 1D or 2D case
       ZWORK1D(2) =   ZWORK2D(NIB,NJB)*0.5
       ZWORK1D(3) =   ZWORK2D(NIB,NJB)*1.5
     CASE('YY              ')
-      IF (NJB==NJE) RETURN
+      IF (NJB==NJE) THEN
+         DEALLOCATE(ZWORK1D)
+         RETURN
+      ENDIF
       ZWORK1D(NJB+1:NJE) = 0.5 * ZWORK2D(NIB,NJB:NJE-1) + 0.5 * ZWORK2D(NIB,NJB+1:NJE)
       ZWORK1D(NJB)       = 1.5 * ZWORK2D(NIB,NJB      ) - 0.5 * ZWORK2D(NIB,NJB+1    )
       ZWORK1D(NJB-1)     = 2. * ZWORK1D(NJB)   - ZWORK1D(NJB+1)
