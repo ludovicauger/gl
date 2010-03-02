@@ -81,7 +81,8 @@ PROGRAM domain_prop
 
     SELECT CASE(TRIM(flag))
        CASE('-MAX_EXT','-NLEV','-LOW_LEFT',    &
-            '-DATE','-LATLON','-EKF_OFFLINE')
+            '-DATE','-LATLON','-LATLON2',      &
+            '-EKF_OFFLINE')
          config = TRIM(flag(2:))
        CASE('-f')
           input_format = 'FA'
@@ -175,6 +176,26 @@ PROGRAM domain_prop
           WRITE(6,*)lat(i,j),lon(i,j)
        ENDDO
     ENDDO
+
+ CASE('LATLON2')
+
+    ! Setup interpolation to get lat/lon field
+    CALL setup_interpol(glist%geo,glist%geo)
+
+    OPEN(FILE='lat.dat',UNIT=20)
+
+    DO j=1,glist%geo%nlat
+       WRITE(20,*)lat(:,j)
+    ENDDO
+
+    CLOSE(20)
+    OPEN(FILE='lon.dat',UNIT=20)
+
+    DO j=1,glist%geo%nlat
+       WRITE(20,*)lon(:,j)
+    ENDDO
+
+    CLOSE(20)
 
     CALL clear_interpol
 
