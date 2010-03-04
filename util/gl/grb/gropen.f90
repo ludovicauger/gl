@@ -173,6 +173,16 @@ SUBROUTINE gropen (lunit,gribfile)
  ENDDO GRIB_DECODE
 
 
+ ! Allocate ahalf bhalf in case it's not set
+ IF ( glist%get_vlev ) THEN
+   ALLOCATE(glist%ahalf(glist%geo%nlev + 1 ),   &
+            glist%bhalf(glist%geo%nlev + 1 ))
+      glist%get_vlev = .FALSE.
+   glist%ahalf = 0.0
+   glist%bhalf = 1.0
+ ENDIF
+
+
  IF (lgribprint) THEN
 
     ! Print the vertical levels and the geometry
