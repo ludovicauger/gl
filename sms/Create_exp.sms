@@ -18,31 +18,32 @@ default.sms:  the default SMS container
    [[ $I -eq $CASE ]] && TEST_EXP=$TEST
  done
 
- # Create filname
- export FOLLOW_EXP=$HM_HOME/${REVISION}_${BRANCH}_${TEST_EXP}
+ # Create child experiment name
+ export FOLLOW_EXP=$HM_HOME/${EXP}_${TEST_EXP}
 
+ # Check if this configuration is already tested
  CREATE_EXP=1
  [[ -s $HM_DATA/follow.log ]] && \
- { [[ $( grep -c "COMPLETED /${REVISION}_${BRANCH}_${TEST_EXP}" $HM_DATA/follow.log ) -eq 0 ]] || \
+ { [[ $( grep -c "COMPLETED /${EXP}_${TEST_EXP}" $HM_DATA/follow.log ) -eq 0 ]] || \
  CREATE_EXP=0 ; }
 
  if [ $CREATE_EXP -eq 1 ] ; then
 
- # Create experiment directory and copy setup files
- # from the parent experiment
+    # Create experiment directory and copy setup files
+    # from the parent experiment
 
- [[ -s $FOLLOW_EXP ]] || mkdir $FOLLOW_EXP || exit
+    [[ -s $FOLLOW_EXP ]] || mkdir $FOLLOW_EXP || exit
 
- cd $FOLLOW_EXP || exit
+    cd $FOLLOW_EXP || exit
 
- rsync -vaux $HM_WD/config-sh $FOLLOW_EXP/
- rsync -vaux $HM_WD/Env_*  $FOLLOW_EXP/
+    rsync -vaux $HM_WD/config-sh $FOLLOW_EXP/
+    rsync -vaux $HM_WD/Env_*  $FOLLOW_EXP/
 
- [[ -s $FOLLOW_EXP/sms ]] || mkdir $FOLLOW_EXP/sms
- cp $HM_REV/sms/config_exp.h $FOLLOW_EXP/sms/.
+    [[ -s $FOLLOW_EXP/sms ]] || mkdir $FOLLOW_EXP/sms
+    cp $HM_REV/sms/config_exp.h $FOLLOW_EXP/sms/.
 
- # Define configuration and submit new experiment
- Harmonie_testbed.pl -c $TEST_EXP || exit
+    # Define configuration and submit new experiment
+    Harmonie_testbed.pl -c $TEST_EXP || exit
 
  fi
 

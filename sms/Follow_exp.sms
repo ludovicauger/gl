@@ -16,7 +16,7 @@ default.sms:  the default SMS container
  done
 
  HM_FOLLOW=$( dirname $HM_DATA )
-    MY_EXP=${REVISION}_${BRANCH}_${TEST_EXP}
+    MY_EXP=${EXP}_${TEST_EXP}
 
  FOLLOW_EXP=1
  [[ -s $HM_DATA/follow.log ]] && \
