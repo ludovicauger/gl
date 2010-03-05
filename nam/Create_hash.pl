@@ -1,6 +1,15 @@
 #!/usr/bin/perl -w
 
- require "empty.pm" or %empty = () ;
+ #
+ # Scan a directory with namelists and create hashes
+ #
+ # Ulf Andrae, SMHI
+ #
+
+
+ # Include old empty hash if available
+ eval { require "empty.pm" };
+   if ( $@ ) { %empty = () ; } ;
 
  $namdir=$ARGV[0] or die "Please give a namelist directory\n";
  $namdir =~s/\/$// ;
@@ -26,13 +35,18 @@
 
        if ( $_ =~ /&/ ) {
 
+          # New namelist entry
+
           $_ =~s/&// ;
           $namelist = $_ ;
           $namelist =~s/ //g ;
+          ${$DIR}{$namelist}{'hash_is_active'} = 1 ;
 
        } elsif ( $_ =~ /\// ) { 
        } elsif ( length $_ == 0 ) { 
        } else {
+
+          # Add a namelist value
 
           ($key,$value) = split('=',$_);
  
@@ -61,14 +75,20 @@ foreach $config (@CONFIG) {
    print OUT "\%${config}=(\n";
 
    for $key ( sort keys %${config} ) {
+
+     # Remove active flag to be able to find the empty namelists
+     delete ${$config}{$key}{'hash_is_active'} ;
+
      if ( keys %{ ${$config}{$key} } ge 1 ) {
   
+       # Print full namelist
        print OUT " $key=>{\n";
        for $role ( sort keys %{ ${$config}{$key} } ) {
           print OUT "  '$role' => \'${$config}{$key}{$role}\',\n";
        } ;
        print OUT " },\n";
      } else {
+       # Remember empty namelist
        ${empty}{$key} = 1;
      } ;
    } ;
@@ -77,7 +97,7 @@ foreach $config (@CONFIG) {
 
 close OUT ;
 
-print "Create updated empty namelist hash empty_$namdir.pm for $namdir \n";
+print "Create updated empty namelist hash ${namdir}_empty.pm for $namdir \n";
 
 open OUT, "> ${namdir}_empty.pm" or die "Could not open ${namdir}_empty.pm \n";
 
