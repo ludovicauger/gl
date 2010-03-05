@@ -127,7 +127,8 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
        !
        ! This is a spectral field
        !
-       IF ( readkey(j)%ppp == 001 ) allfld(:,:,j) = LOG(allfld(:,:,j))
+       IF ( readkey(j)%ppp == 001 .OR.                                &
+            readkey(j)%ppp == 152) allfld(:,:,j) = LOG(allfld(:,:,j))
 
        CALL ETIBIHIE(outgeo%nlon,outgeo%nlat, &
             1,outgeo%nlon-outgeo%nlon_e,      &

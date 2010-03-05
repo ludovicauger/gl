@@ -38,13 +38,20 @@ ln -sf  ${CLIMDIR}/m$CM const.clim.000
 ln -sf $INFILE ICMSH${CNMEXP}INIT
 
 # Build a list of 3D fields dependent on PHYSICS
+# We only create extra fields at initial time
+
 CFP3DF="'TEMPERATURE','HUMI.SPECIFIQUE','WIND.U.PHYS','WIND.V.PHYS'"
-case $PHYSICS in
+if [ $MLL -eq 0 ] ; then
+ NREQIN=1
+ case $PHYSICS in
    aladin) CFP3DF="$CFP3DF,'LIQUID_WATER','SOLID_WATER','RAIN','SNOW'" ;;
     arome) CFP3DF="$CFP3DF,'LIQUID_WATER','SOLID_WATER','RAIN','SNOW','GRAUPEL','TKE'" ;;
    hirald) CFP3DF="$CFP3DF,'LIQUID_WATER','SOLID_WATER'" ;;
     alaro) CFP3DF="$CFP3DF,'LIQUID_WATER','SOLID_WATER','RAIN','TKE'" ;;
-esac
+ esac
+else
+ NREQIN=0
+fi
 
 
 # Update namelist dependent on dynamics 
@@ -68,8 +75,9 @@ sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/NPROCX/${NPROCX}/g" \
     -e "s/NPROCY/${NPROCY}/g" \
     -e "s/NPROCY/${NPROCY}/g" \
-    -e "s/NRFP3S=NRFP3S/NRFP3S=$NRFP3S/g" \
-    -e "s/CFP3DF=CFP3DF/CFP3DF=$CFP3DF/g" \
+    -e "s/NREQIN=NREQIN/NREQIN=${NREQIN}/g" \
+    -e "s/NRFP3S=NRFP3S/NRFP3S=${NRFP3S}/g" \
+    -e "s/CFP3DF=CFP3DF/CFP3DF=${CFP3DF}/g" \
     $NAMELIST > namprov
 
 # NAMFPD NAMFPG

@@ -106,7 +106,6 @@ sed -e "s/BDINT/$LBDINT/" \
 
 if [ $SURFACE = "surfex" ] ; then
 
-   cp $HM_LIB/nam/TEST.des    TEST.des
    cp $HM_LIB/nam/EXSEG1.nam  EXSEG1.nam
 
    if [ $SURFEXOUTPUT = "small" ] ; then

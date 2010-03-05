@@ -1,3 +1,6 @@
+&NAM_DIAG_ISBAn
+ LPGD=.TRUE.,
+/
 &NAM_SURF_ATMn
  XRIMAX=0.2,
 /

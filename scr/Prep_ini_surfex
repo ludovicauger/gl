@@ -70,7 +70,11 @@ if [ $HOST_MODEL = "ifs" ] || [ $HOST_MODEL = "hir" ] ; then
 
  #### First GRIB to ALADIN/FA by gl
 
- ln -sf $CLIMDIR/m$CM climate_aladin
+ if [ $BD_METHOD = "old" ] ;then
+    ln -sf $BDCLIM/m$CM climate_aladin
+ else
+    ln -sf $CLIMDIR/m$CM climate_aladin
+ fi
 
  export DR_HOOK_NOT_MPI=1
  $BINDIR/gl $INFILE -o ICMSH${CNMEXP}INIT $GLFLAG -s -n naminterp || exit
@@ -89,7 +93,15 @@ fi
 # Input geometry
 #
 
-ln -sf $CLIMDIR/m$CM Const.Clim
+ if [ $BD_METHOD = "old" ] ;then
+    ln -sf $BDCLIM/m$CM Const.Clim
+    NLON=$NLON
+    NLAT=$NLAT
+ else
+    ln -sf $CLIMDIR/m$CM Const.Clim
+    NLON=$NDLUXG
+    NLAT=$NDGUXG
+ fi
 
 #
 # Output geometry
@@ -98,7 +110,7 @@ ln -sf  $CLIMDIR/m$CM const.clim.000
 ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
 
 # SURFEX namelist
-cp $HM_LIB/nam/PRE_REAL1.nam OPTIONS.nam
+cp $HM_LIB/nam/PRE_REAL1.nam .
 
 #  Get the fullpos namelist
 NAMELIST=$HM_LIB/nam/namelist_e927_surfex
@@ -107,6 +119,8 @@ sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/NPROCX/${NPROCX}/g" \
     -e "s/NPROCY/${NPROCY}/g" \
     -e "s/NPROCY/${NPROCY}/g" \
+    -e "s/NLON=NLON/NLON=${NLON}/g" \
+    -e "s/NLAT=NLAT/NLAT=${NLAT}/g" \
     $NAMELIST > fort.4
 
 Cat_logs fort.4

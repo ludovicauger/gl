@@ -103,7 +103,7 @@ if( $ENV{HOST_MODEL} ne 'ald' || $ENV{COMPCENTRE} ne 'ECMWF' )
                complete 1
 endif
             task ClimateInter
-if( $ENV{HOST_MODEL} eq 'ald' || $ENV{CREATE_CLIMATE} ne 'yes' || $ENV{BD_METHOD} eq 'gl_only' || $ENV{PHYSICS} ne 'arome' )
+if( $ENV{HOST_MODEL} eq 'ald' || $ENV{CREATE_CLIMATE} ne 'yes' || $ENV{BD_METHOD} eq 'gl_only' || $ENV{SURFACE} ne 'surfex' )
                complete 1
 endif
                trigger ( ExtractBDclim == complete )
