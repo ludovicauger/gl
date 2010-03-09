@@ -610,9 +610,9 @@ NAMPHY2=>{
   'REPSM1' => '0.,',
   'REPSM2' => '0.,',
   'REPSP1' => '0.,',
-  'SIPR' => '101325.,',
+  'SIPR' => '90000.,',
   'SITR' => '350.,',
-  'SITRA' => '50.,',
+  'SITRA' => '70.,',
   'SLHDA0' => '0.25,',
   'SLHDD00' => '0.000065,',
   'VESL' => '0.,',
@@ -1358,6 +1358,9 @@ NAMXFU=>{
  NAMCT0=>{
   'NSFXHISTS' => 'WRITESLIST',
  },
+ NAMCT1=>{
+  'N1SFXHIS' => '1',
+ },
 );
  
 # DDH
@@ -1478,6 +1481,7 @@ NAMXFU=>{
   'CFPPHY(13)' => '\'SEASURFTEMPERATU\',',
   'NFPCLI' => '1,',
   'NFPSURFEX' => '1,',
+  'NFPMASK' => '2',
  },
  NAMFPD =>{
    'NLAT'=>"NLAT",
