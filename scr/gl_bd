@@ -113,21 +113,25 @@ EOF
 
 fi
 
-if [[ $BD_METHOD = "gl_only" ]] ; then
-   LQGP=T
-else
-   ln -sf  $BDCLIM/m$CM climate_aladin
-   LQGP=F
-fi
-
-echo LQGP=$LQGP >> naminterp
-echo ' /' >> naminterp
-#
-
 # Climate file
 CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 ln -sf $CLIMATE/m$CM climate_aladin
+
+# Usage of intermediate file
+if [ $PHYSICS == "arome" ] ; then
+
+   if [[ $BD_METHOD = "gl_only" ]] ; then
+      LQGP=T
+   else
+      ln -sf  $BDCLIM/m$CM climate_aladin
+      LQGP=F
+   fi
+
+   echo LQGP=$LQGP >> naminterp
+fi 
+
+echo ' /' >> naminterp
 
 # Run the interpolation
 
