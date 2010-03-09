@@ -16,8 +16,8 @@ $SMSHOST     = $ENV{ "HOST$host" };
 $TARGETNODE  = $SMSHOST;
 
 # Number of processors and pools
-$nprocx=4;
-$nprocy=8;
+$nprocx=1;
+$nprocy=32;
 $ntasks=8 ;
 $nnode =( $nprocx * $nprocy ) / $ntasks ;
 $nproc = $nprocx * $nprocy ;

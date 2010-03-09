@@ -680,7 +680,7 @@ NAMPHY2=>{
   'YS_NL%NREQIN' => '1,',
   'YTKE_NL%LPT' => '.FALSE.,',
   'YTKE_NL%NCOUPLING' => '0,',
-  'YTKE_NL%NREQIN' => '1,',
+  'YTKE_NL%NREQIN' => '-1,',
  },
  NAMPARAR=>{
   'LOSEDIC' => '.TRUE.',
@@ -1356,6 +1356,7 @@ NAMXFU=>{
   'LMSE' => '.TRUE.,',
  },
  NAMCT0=>{
+  'NSFXHISTS' => 'WRITESLIST',
  },
 );
  

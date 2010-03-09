@@ -213,10 +213,9 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
       'PHYSICS'  => 'arome',
       'SURFACE'  => 'surfex',
       'DYNAMICS' => 'nh',
-      'BD_METHOD' => 'old',
+      'BD_METHOD' => 'gl_only',
       'DOMAIN'   => 'SWEDEN_SOUTH',
       'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain',
-      'BDCLIM'   => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain_bd',
       'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/AROME/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
       'INT_SINI_FILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/AROME/@YYYY@/@MM@/@DD@/@HH@/SURFXINI.lfi',
     },
@@ -272,10 +271,9 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
  &copy_conf('ALADIN','ALADIN_SURFEX');
  $test_defs{'ALADIN_SURFEX'}{'SURFACE'}    = 'surfex' ;
  $test_defs{'ALADIN_SURFEX'}{'DFI'}        = 'none' ;
- $test_defs{'ALADIN_SURFEX'}{'BD_METHOD'}  = 'old' ;
- $test_defs{'ALADIN_SURFEX'}{'DOMAIN'}     = 'TEST_11' ;
- $test_defs{'ALADIN_SURFEX'}{'CLIMDIR'}    = '$HM_DATA/../'.$ENV{EXP}.'/climate/TEST_11',
- $test_defs{'ALADIN_SURFEX'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/TEST_11/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+ $test_defs{'ALADIN_SURFEX'}{'BD_METHOD'}  = 'gl_only' ;
+ $test_defs{'ALADIN_SURFEX'}{'CLIMDIR'}    = '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+ $test_defs{'ALADIN_SURFEX'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
 
  &copy_conf('ALADIN','ALADIN_NH');
  $test_defs{'ALADIN_NH'}{'DYNAMICS'}   = 'nh' ;

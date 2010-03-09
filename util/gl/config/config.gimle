@@ -49,7 +49,7 @@ FAINC   :=                      -I$(FAPATH)/src/local/tal/interface \
                                 -I$(FAPATH)/src/local/arp/namelist \
                                 -I$(FAPATH)/src/local/.intfb/arp
 
-FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -ldummyodb.local -Xlinker -\)  -lunsxref-verbose.local
+FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -Xlinker -\)  -lunsxref-verbose.local
 
 endif
 
