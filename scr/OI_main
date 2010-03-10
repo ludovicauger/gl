@@ -21,7 +21,7 @@ ln -s $WRK/first_guess       ICMSHANAL+0000
 
 # Copy first guess for surfex to SURFXINI.lfi. 
 # SURFEX need full file because it corrects with increments
-cp    $WRK/first_guess_sfx   SURFXINI.lfi
+cp    $WRK/first_guess_sfx   PREP.lfi
 
 # Lat lon data
 $BINDIR/domain_prop -l -LATLON $CLIMDIR/PGD.lfi > lonlat_aladin.dat
@@ -30,12 +30,20 @@ $BINDIR/domain_prop -l -LATLON $CLIMDIR/PGD.lfi > lonlat_aladin.dat
 
 cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
       { echo "No ISBA file to run CANARI!" ; exit 1 ; }
+
+# Get namelist
+cp $HM_LIB/nam/OPTIONS.nam_VARASSIM OPTIONS.nam
+
 #
-#
-  $SBINDIR/OI_MAIN 
-  cp SURFXINI.lfi $WRK/PREP.lfi 
-  ln -sf $WRK/PREP.lfi $WRK/first_guess_sfx
-  ln -sf $WRK/PREP.lfi $WRK/fc_start_sfx  
+# Run OI_MAIN
+# 
+$BINDIR/OI_MAIN 
+
+# Archive result and redirect first guess
+
+cp PREP.lfi $WRK/PREP.lfi 
+ln -sf $WRK/PREP.lfi $WRK/first_guess_sfx
+ln -sf $WRK/PREP.lfi $WRK/fc_start_sfx  
 #
 
 #------------------------------- 
@@ -44,7 +52,7 @@ cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
 
 # Normal exit
 cd ..
-#rm -fr $WDIR
+rm -fr $WDIR
 trap - 0
  
 exit 0

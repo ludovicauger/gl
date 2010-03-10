@@ -95,7 +95,7 @@ BRANCH=trunk
 VERSION=01                              # Version of revision/branch to use
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
 PROGRAM=masterodb                       # Main MODEL Program to compile gmkpack
-OTHER_PROGRAMS="pgd blend odbtools bator ioassign mandalay blendsur addsurf" # Other things to compile with gmkpack
+OTHER_PROGRAMS="oi_main pgd blend odbtools bator ioassign mandalay blendsur addsurf" # Other things to compile with gmkpack
 MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
                                         # Forecast model to execute
 

@@ -133,10 +133,11 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
       'DFI'         => 'fdfi',
     },
 
-    'ALADIN_CANARI_OI_MAIN' => {
+    'ALADIN_OI_MAIN' => {
       'description' => 'Standard Harmonie settings with CANARI_OI_MAIN',
       'ANASURF'     => 'CANARI_OI_MAIN',
       'SURFACE'     => 'surfex',
+      'BD_METHOD'   => 'gl_only',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
       'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
       'DFI'         => 'idfi',
@@ -288,6 +289,9 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
 # AROME
  &copy_conf('AROME','AROME_EDMFM');
  $test_defs{'AROME_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
+
+ &copy_conf('AROME','AROME_OI_MAIN');
+ $test_defs{'AROME_OI_MAIN'}{'ANASURF'} = 'CANARI_OI_MAIN' ;
 
 # HIRALD
  &copy_conf('ALADIN','HIRALD');
