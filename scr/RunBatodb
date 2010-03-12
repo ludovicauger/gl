@@ -168,6 +168,16 @@ EOF
 
 cat ./NAM_lamflag
 
+#--- Bator Namelist
+cat << EOF > ./NAMELIST
+ &NADIRS
+ /
+ &NAMSCEN
+ /
+ &NAMDYNCORE
+ /
+EOF
+
 }
 
 
@@ -268,15 +278,14 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
 	fi
 
        
-                if [ $ANAATMO = 3DVAR ]; then
+        if [ $ANAATMO = 3DVAR ]; then
                 export BATOR_NBSLOT=1
 		dat=${YMD}${HH}
 		echo "`mandtg ${dat} + -3`0000"  > ficdate
 		echo "`mandtg ${dat} +  3`0000" >> ficdate
-                echo 'magnus 3dvar'
-                fi
+        fi
 
-                if [ $ANAATMO = 4DVAR ]; then
+        if [ $ANAATMO = 4DVAR ]; then
                 export BATOR_NBSLOT=7
                 dat=${YMD}${HH}
                 echo "`mandtg ${dat} + -3`0000"  > ficdate
@@ -287,20 +296,11 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
                 echo "`mandtg ${dat} +  1`3000" >> ficdate
                 echo "`mandtg ${dat} +  2`3000" >> ficdate
                 echo "`mandtg ${dat} +  3`0000" >> ficdate
+        fi
 
-                fi
-
-		#--- get Namelist
+	#--- get Namelist
         lamflag_namelist VAR
-        #--- Bator Namelist
-cat << EOF > ./NAMELIST
- &NADIRS
- /
- &NAMSCEN
- /
- &NAMDYNCORE
- /
-EOF
+
         #--- Get the BUFR mapping file
         cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
 
