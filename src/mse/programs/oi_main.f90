@@ -223,16 +223,16 @@ PROGRAM OI_MAIN
 !
 ! Read constant surface fields
 !
- CALL READ_SURF(YPROGRAM,'D_RSMIN',   PRSMIN,IRESP)
- CALL READ_SURF(YPROGRAM,'D_DG2',     PD2,   IRESP)
+ CALL READ_SURF(YPROGRAM,'RSMIN',   PRSMIN,IRESP)
+ CALL READ_SURF(YPROGRAM,'DG2',     PD2,   IRESP)
  CALL READ_SURF(YPROGRAM,'SAND',      PSAB,  IRESP)
  CALL READ_SURF(YPROGRAM,'CLAY',      PARG,  IRESP)
 !
 ! Read time dependent surface fields
 !
- YVAR='D_LAI_T'//CMONTH
+ YVAR='LAI'
  CALL READ_SURF(YPROGRAM,YVAR,        PLAI,  IRESP)
- YVAR='D_VEG_T'//CMONTH
+ YVAR='VEG'
  CALL READ_SURF(YPROGRAM,YVAR,        PVEG,  IRESP)
 !
 ! Print 
@@ -312,7 +312,7 @@ PROGRAM OI_MAIN
 !
 !  Read atmospheric forecast fields from FA files 
 !
- CFILEIN_FA = 'ICMSHALAD+0006'        ! input ALADIN forecast
+ CFILEIN_FA = 'FG_OI_MAIN'        ! input ALADIN forecast
 !
 !  Open FA file (LAM version with extension zone)
 !
@@ -341,7 +341,7 @@ PROGRAM OI_MAIN
 ! 
  CALL END_IO_SURF_n(YPROGRAM2)
  CALL IO_BUFF_CLEAN_n
- print *,'READ ICMSHALAD OK'
+ print *,'READ FG_OI_MAIN OK'
 !
 !  Define FA file name for CANARI analysis
 !
@@ -390,7 +390,7 @@ PROGRAM OI_MAIN
 !
 !  Define FA file name for surface climatology
 !
- CFILEIN_FA = 'clim_france_isba'        ! input climatology
+ CFILEIN_FA = 'clim_isba'               ! input climatology
  CDNOMC     = 'climat'                  ! new frame name
 !
 !  Open FA file 

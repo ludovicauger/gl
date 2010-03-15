@@ -76,6 +76,8 @@ INTEGER, DIMENSION (800) :: INLOPA, INOZPA
 REAL, DIMENSION (800)   :: ZSINLA
 REAL, DIMENSION (100)   :: ZAHYBR, ZBHYBR
 REAL                    :: ZSLAPO, ZCLOPO, ZSLOPO, ZCODIL, ZREFER
+
+LOGICAL                 :: LDUM
 !
 !------------------------------------------------------------------------------
 !
@@ -105,10 +107,11 @@ IF (HACTION == 'READ ') THEN
       NFULL_EXT = ILU
    ENDIF
    IF (HMASK == 'EXTZON') THEN
+      LDUM=.TRUE.
       CALL FACIES(CDNOMC, ITYPTR, ZSLAPO, ZCLOPO, ZSLOPO,       &
                           ZCODIL, ITRONC, INLATI, INXLON, INLOPA, &
                           INOZPA, ZSINLA, INIVER, ZREFER, ZAHYBR, &
-                          ZBHYBR,.TRUE.)
+                          ZBHYBR,LDUM)
       NFULL_EXT = INLATI*INXLON
       NDGL   = INLATI
       NDLON  = INXLON

@@ -136,22 +136,19 @@ d_CANARI=$WRK/$WDIR
 
     # Set SURFEX options 
     if [ $SURFACE = "surfex" ] ; then
-      LAECDS=.FALSE.
       LAEICS=.FALSE.
-      LCACHMT=.FALSE.
+      LDIRCLSMOD=.TRUE.
     else
-      LAECDS=.FALSE.
       LAEICS=.TRUE.
-      LCACHMT=.TRUE.
+      LDIRCLSMOD=.FALSE.
     fi
 
 	#--- namelist
 	sed -e "s/NBPROC/${NPROC}/g" \
         -e "s/NPROCX/${NPROCX}/g" \
         -e "s/NPROCY/${NPROCY}/g" \
-        -e "s/LAECDS=LAECDS/LAECDS=$LAECDS/g" \
         -e "s/LAEICS=LAEICS/LAEICS=$LAEICS/g" \
-        -e "s/LCACHMT=LCACHMT/LCACHMT=$LCACHMT/g" \
+        -e "s/LDIRCLSMOD=LDIRCLSMOD/LDIRCLSMOD=$LDIRCLSMOD/g" \
         -e "s/ECMWF_SST/${LECSST}/g" \
 	    ${HM_LIB}/nam/namelist_canari > fort.4 || \
         { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }

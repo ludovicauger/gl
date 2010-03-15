@@ -1779,7 +1779,7 @@ NAMXFU=>{
 'OROLIM' => '10000.,',
  },
  NACTEX=>{
-'LAECDS' => 'LAECDS,',
+'LAECDS' => '.FALSE.,',
 'LAECHK' => '.TRUE.,',
 'LAEH2M' => '.TRUE.,',
 'LAEHUM' => '.FALSE.,',
@@ -1858,10 +1858,10 @@ NAMXFU=>{
 'N1ISP' => '0,',
 },
  NAMDPHY=>{
-  'LDIRCLSMOD' => '.FALSE.,',
+  'LDIRCLSMOD' => 'LDIRCLSMOD,',
  },
  NAMOBS=>{
-'LCACHMT' => 'LCACHMT,',
+'LCACHMT' => '.TRUE.,',
 'LMKCMARPL' => '.FALSE.,',
 'LSLREJ' => '.TRUE.,',
 'L_F_SCR_WORK_TS' => '.FALSE.,',

@@ -142,3 +142,6 @@
                        INCV(4)      = 0,
                        SCALE_Q      = 0.125,
 /
+&NAM_NACVEG
+                       LOBSWG=.FALSE.,
+/

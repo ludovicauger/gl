@@ -72,7 +72,7 @@ INTEGER :: J
 !        : KEY FOR SOIL FREEZING WITH ISBA (LSOLV)
 !          ( ACSOL, ACDROV)
  LFGEL = .TRUE.
- LCLIM = .TRUE.
+ LCLIM = .FALSE.
 !
 !  Characteristics of ice and sea 
 !SODELX(0:9): DISCRETISATION VERTICALE DU SOL (MAXI 10 COUCHES)

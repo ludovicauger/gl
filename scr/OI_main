@@ -15,19 +15,19 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 set -x
 
-# Fetch first_guess
-ln -s $WRK/very_first_guess  ICMSH${CNMEXP}+0006
-ln -s $WRK/first_guess       ICMSHANAL+0000
+# Fetch first_guess and result from CANARI
+ln -s $WRK/very_first_guess  FG_OI_MAIN
+ln -s $WRK/first_guess       CANARI
 
 # Copy first guess for surfex to SURFXINI.lfi. 
 # SURFEX need full file because it corrects with increments
 cp    $WRK/first_guess_sfx   PREP.lfi
 
-# Lat lon data
-$BINDIR/domain_prop -l -LATLON $CLIMDIR/PGD.lfi > lonlat_aladin.dat
+# Climate file
+MM=$( mandtg -month $DTG )
+ln -s $CLIMDIR/m$MM clim_isba
 
 # CANARI coefficients (fort.61)
-
 cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
       { echo "No ISBA file to run CANARI!" ; exit 1 ; }
 
@@ -37,7 +37,7 @@ cp $HM_LIB/nam/OPTIONS.nam_VARASSIM OPTIONS.nam
 #
 # Run OI_MAIN
 # 
-$BINDIR/OI_MAIN 
+$BINDIR/OI_MAIN
 
 # Archive result and redirect first guess
 
@@ -47,7 +47,7 @@ ln -sf $WRK/PREP.lfi $WRK/fc_start_sfx
 #
 
 #------------------------------- 
-# tidy up and terminate 
+# Tidy up and terminate 
 #------------------------------- 
 
 # Normal exit
