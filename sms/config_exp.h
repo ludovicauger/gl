@@ -43,7 +43,7 @@ ANASURF=CANARI                          # Surface analysis (CANARI|CANARI_OI_MAI
                                         # CANARI_EKF_SURFEX : CANARI + SURFEX EKF ( experimental )
                                         # none              : No surface assimilation
 
-ECMWF_SST=no                            # USE ECMWF SST fields in surface analysis (yes|no)
+ECMWF_SST=yes                           # USE ECMWF SST fields in surface analysis (yes|no)
 FCINT=06                                # Assimilation cycle interval [h]
 OBDIR=$HM_DATA/observations             # Observation file directory
 NOUTERLOOP=1                            # 4DVAR outer loops, need to be 1 at present
