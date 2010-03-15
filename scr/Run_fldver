@@ -44,7 +44,7 @@ else
 fi
 
 # Do not try to extract analysis vfld files if not done
-if [ $ANAATMO != "none" -a $ANASURF != "none" ] ; then
+if [ $ANAATMO != "none" -o $ANASURF != "none" ] ; then
   if [ "$ASSIM_FIRST_CYCLE" == "no" -a $DTG -eq $DTGBEG ] ; then
     SHOULD_DO=0
   fi
