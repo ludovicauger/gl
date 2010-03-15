@@ -101,7 +101,8 @@ EOF
 
  rm -f $WRK/date_prop
 
- [[ $CLL -eq 0 ]] && CLL=06
+ # Modify time if CLL=0 only if we have ANASURF!=none
+ [[ $CLL -eq 0 ]] && [[ "$ANASURF" != "none" ]] && CLL=06
 
 cat << EOF >> naminterp
   OUTKEY%YY=$CAY,
