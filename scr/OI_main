@@ -32,7 +32,14 @@ cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
       { echo "No ISBA file to run CANARI!" ; exit 1 ; }
 
 # Get namelist
-cp $HM_LIB/nam/OPTIONS.nam_VARASSIM OPTIONS.nam
+if [ $PHYSICS = "arome" ] ; then
+   LAROME=.TRUE.
+else
+   LAROME=.FALSE.
+fi
+
+sed -e "s/=LAROME/=$LAROME/" \
+    $HM_LIB/nam/OI_MAIN.nam > OPTIONS.nam
 
 #
 # Run OI_MAIN
