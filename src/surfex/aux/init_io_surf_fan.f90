@@ -76,8 +76,7 @@ INTEGER, DIMENSION (800) :: INLOPA, INOZPA
 REAL, DIMENSION (800)   :: ZSINLA
 REAL, DIMENSION (100)   :: ZAHYBR, ZBHYBR
 REAL                    :: ZSLAPO, ZCLOPO, ZSLOPO, ZCODIL, ZREFER
-
-LOGICAL                 :: LDUM
+LOGICAL                 :: LOUTFAC
 !
 !------------------------------------------------------------------------------
 !
@@ -97,7 +96,6 @@ ENDIF
 IF (HACTION == 'READ ') THEN
    OPEN(UNIT=NUNIT_TXT,FILE=CFILEIN_TXT ,FORM='FORMATTED')
    CALL FAITOU(IRET,NUNIT_FA,.TRUE.,CFILEIN_FA,'OLD',.TRUE.,.TRUE.,IVERBFA,0,INB,CDNOMC)
-   print*,'IO_INIT HACTION==READ',NUNIT_FA,CFILEIN_FA
    CALL FACAGE(CDNOMC,.TRUE.)
 
    CMASK = HMASK
@@ -107,11 +105,10 @@ IF (HACTION == 'READ ') THEN
       NFULL_EXT = ILU
    ENDIF
    IF (HMASK == 'EXTZON') THEN
-      LDUM=.TRUE.
       CALL FACIES(CDNOMC, ITYPTR, ZSLAPO, ZCLOPO, ZSLOPO,       &
                           ZCODIL, ITRONC, INLATI, INXLON, INLOPA, &
                           INOZPA, ZSINLA, INIVER, ZREFER, ZAHYBR, &
-                          ZBHYBR,LDUM)
+                          ZBHYBR, LOUTFAC)
       NFULL_EXT = INLATI*INXLON
       NDGL   = INLATI
       NDLON  = INXLON

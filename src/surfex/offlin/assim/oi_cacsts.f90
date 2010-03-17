@@ -190,7 +190,8 @@ DO JROF = 1 , KNBPT
     ZIWP(JROF) = PWP(JROF)
     ZVEG       = PVEG(JROF)
     ZISN(JROF) = PSNS(JROF)
-    ZNEIG      = MAX(0.0,PSNS(JROF)/(PSNS(JROF)+WCRIN))
+!   ZNEIG      = MAX(0.0,PSNS(JROF)/(PSNS(JROF)+WCRIN))
+    zneig = 0.0
 !
 ! analyse de surface ou rappel vers la climatologie, sur terre
 
@@ -465,7 +466,7 @@ DO JROF = 1 , KNBPT
 
         ZWSA = PWS(JROF) + ZWSD*RD1*XRHOLW
         ZWPA = PWP(JROF) + ZWPD*PD2(JROF)*XRHOLW
-        PWS(JROF) = MAX(REPS1*RD1*XRHOLW,MIN(ZWSMX(JROF),ZWSA))
+        PWS(JROF) = MAX(0.0,MIN(ZWSMX(JROF),ZWSA))
 
 ! contenu en eau total minimum
 
@@ -534,10 +535,11 @@ DO JROF = 1 , KNBPT
     PTS(JROF) = (1.0-RCLISST)*PTS(JROF) &
      & +        RCLISST *PSSTC(JROF)  
     PTP(JROF) = PTS(JROF)
-    PWS(JROF) = XUNDEF
-    PWP(JROF) = XUNDEF
-    PTL(JROF) = 0.0
+!   PWS(JROF) = XUNDEF
+!   PWP(JROF) = XUNDEF
+!   PTL(JROF) = 0.0
   ENDIF
+
 
 !*   2.6  Mise a jour des constantes de surface sur mer,
 !*        en fonction de la banquise

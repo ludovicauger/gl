@@ -45,7 +45,7 @@ IMPLICIT NONE
 ! Constants and options of the soil OI analysis
 !
  LOGICAL ::  LHUMID,  LIMVEG, LISSEW,  L_SM_WP, LFGEL, LCLIM, LLDHMT,      &
-&            LOBSWG,  LOBS2M
+&            LOBSWG,  LOBS2M, LPRINT,  LAROME
  INTEGER ::  MINDJ,   NNEBUL, NNEIGT,  NNEIGW,  NR_SM_WP, NECHGU, NTVGLA,  &
 &            NSEAICE, NLISSEW,         IDJ,     ITRAD
  REAL    ::  ANEBUL, RCLIMN, RCLIMTP,  RCLIMTS, RCLIMV,  RCLIMWP, RCLIMWS, &

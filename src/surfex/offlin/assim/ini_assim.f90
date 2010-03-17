@@ -72,7 +72,7 @@ INTEGER :: J
 !        : KEY FOR SOIL FREEZING WITH ISBA (LSOLV)
 !          ( ACSOL, ACDROV)
  LFGEL = .TRUE.
- LCLIM = .FALSE.
+ LCLIM = .TRUE.
 !
 !  Characteristics of ice and sea 
 !SODELX(0:9): DISCRETISATION VERTICALE DU SOL (MAXI 10 COUCHES)
@@ -224,6 +224,8 @@ INTEGER :: J
  LISSEW   = .FALSE.
  LOBSWG   = .TRUE.   ! assimilation of WG
  LOBS2M   = .FALSE.  ! assimilation of T2M + RH2M (with WG)
+ LAROME   = .TRUE. !  if AROME model 
+ LPRINT   = .TRUE. !  for additional prints
  NLISSEW  = 0
  MINDJ    = 6
  NNEBUL   = 1
