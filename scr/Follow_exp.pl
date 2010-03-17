@@ -27,14 +27,22 @@ SWEEP:
            next SWEEP;
         }
 
+        open CKPFILE_COPY, ">$HM_DATA/follow.check";
+
         while ( <CKPFILE> ) {
+
+           print CKPFILE_COPY "$_";
+
            next if /^\s*eval\s+/;
            next if /:YMD/;
            next if /:HH/;
+           next if /:progress/;
+
            ($path, $status, $rep) = split(/\s+/);
            next if ( $path eq "/" ) ;
 
            $VAR_V{$path} = $status;
+           print CKPFILE_COPY "$path $status \n";
 
            # Set existing families to the same status
            @path = split('/',$path);
@@ -51,6 +59,7 @@ SWEEP:
         };
 
         close(CKPFILE) ;
+        close(CKPFILE_COPY) ;
 
         $error = "";
         for $path ( sort keys %VAR_V ) {
