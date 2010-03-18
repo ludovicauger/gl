@@ -10,14 +10,13 @@ c RCS introduced in hirvda.
 c 
 
 C<A NAME="header"> 
-      SUBROUTINE PMSLCOM(PS,FIS,T,TS,PSL,NLON,NLAT,NLEV)
+      SUBROUTINE PMSLCOM(PS,FIS,TS,PSL,NLON,NLAT)
 C
       USE glkind, ONLY: jpim,jprb
       IMPLICIT NONE
 C
-      INTEGER(KIND=jpim) NLON,NLAT,NLEV
+      INTEGER(KIND=jpim) NLON,NLAT
       REAL(KIND=jprb) PS(NLON*NLAT),FIS(NLON*NLAT),
-     X      T(NLON*NLAT,NLEV),
      X     TS(NLON*NLAT),
      X     PSL(NLON*NLAT)
 C

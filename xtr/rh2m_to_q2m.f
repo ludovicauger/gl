@@ -9,7 +9,7 @@ C-------------------------------------------------------------------
 C
       integer(kind=jpim) nlon,nlat
 c
-      real(kind=jprb)   ts(nlon*nlat),
+      real(kind=jprb)   
      x      t2m(nlon*nlat),
      x      q2m(nlon*nlat),
      x       ps(nlon*nlat),
@@ -39,7 +39,7 @@ C
 C-----------------------------------------------------------------
 C
       integer(kind=jpim) nhor,khor
-      real(kind=jprb) zepsm1,zes,p2m,tvirt
+      real(kind=jprb) zepsm1,zes
 c
 c-----------------------------------------------------------------
 c

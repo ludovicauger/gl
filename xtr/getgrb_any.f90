@@ -86,7 +86,6 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
        fwork(nlon,nlat,ntyp),work(nlon,nlat)
 
   TYPE(gribkey)  :: key
-  TYPE(geometry) :: geo
   !
   ! -----------------------------------------------------------------------
   !

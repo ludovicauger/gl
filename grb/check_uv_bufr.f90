@@ -21,7 +21,7 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
  TYPE(gribkey),    INTENT(INOUT) :: inkey
  REAL(KIND=jprb),             INTENT(INOUT) :: fld(outgeo%nlon,outgeo%nlat)
 
- INTEGER(KIND=jpim) :: i,j,find_par
+ INTEGER(KIND=jpim) :: i,find_par
 
  LOGICAL found_pair
 

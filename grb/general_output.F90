@@ -20,10 +20,6 @@ SUBROUTINE general_output(ounit,okey,ofld,otype)
  REAL(KIND=jprb),             INTENT(IN   ) :: ofld(ohead%geo%nlon,ohead%geo%nlat)
  CHARACTER(LEN=*), INTENT(IN)    :: otype
 
- ! Local
-
- INTEGER(KIND=jpim) :: i,j,iret
- 
  ! ----------------------------------------------------------------
 
  SELECT CASE(TRIM(otype))

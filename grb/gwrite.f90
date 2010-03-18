@@ -18,7 +18,7 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
 
  ! Local
 
- INTEGER(KIND=jpim) :: grib(jpack),word,ilen,olen,iret,i
+ INTEGER(KIND=jpim) :: grib(jpack),word,ilen,olen,iret
  REAL(KIND=jprb), ALLOCATABLE :: tmp(:,:)
 
  ! ---------------------------------------------------

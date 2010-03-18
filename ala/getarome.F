@@ -1,7 +1,7 @@
 #ifdef ALADIN
       SUBROUTINE GETAROME(NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
      x                    t2m,q2m,rh2m,u10m,v10m,accprl,accprc,
-     x                    qs,ntotal,mask,land_limit,
+     x                    ntotal,mask,land_limit,
      x                    key,
      X                    AFULL,BFULL,AHALF,BHALF,
      X                    LUNARC,ERR_IND)
@@ -18,7 +18,7 @@ C-------------------------------------------------------------------
 C
 C    0.1  INPUT AND OUTPUT PARAMETERS
 C
-      INTEGER(KIND=jpim) ntyp,ityp
+      INTEGER(KIND=jpim) ntyp
       PARAMETER(ntyp=5)
       INTEGER(KIND=jpim) NLEV,NX,NY
 
@@ -30,15 +30,13 @@ C
      x     t2m(nx,ny),        q2m(nx,ny),
      x    u10m(nx,ny),       v10m(nx,ny),
      x  accprl(nx,ny),     accprc(nx,ny),
-     x      qs(nx,ny),     ntotal(nx,ny),
-     x  twork(nx,ny,ntyp),fwork(nx,ny,ntyp),work(nx,ny)
+     x  ntotal(nx,ny),       work(nx,ny)
 
       REAL(KIND=jprb), ALLOCATABLE :: fldwrk(:,:)
 
       REAL(KIND=jprb)    AFULL(NLEV),BFULL(NLEV),
      x        AHALF(nlev+1),BHALF(nlev+1),land_limit
-      INTEGER(KIND=jpim) LUNARC,LUNARC2,KNREC,ibari,ibari2
-      LOGICAL LISBA
+      INTEGER(KIND=jpim) LUNARC,ibari,ibari2
       LOGICAL mask(nx,ny)
 
       TYPE(gribkey ) :: key,local_key

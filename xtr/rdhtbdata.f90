@@ -16,13 +16,13 @@ SUBROUTINE rdhtbdata(unit,unit2,n_dim,n_l,lat_l,lon_l, &
  REAL(KIND=jprb), INTENT(INOUT)  :: rh_l(n_dim)
  REAL(KIND=jprb), INTENT(INOUT)  :: rr_l(n_dim)
 
- LOGICAL            :: lexist, lfound, lnewstation, &
+ LOGICAL            :: lexist, lnewstation, &
                        linlist
  INTEGER(KIND=jpim)            :: istat,j
- CHARACTER(LEN=100) :: line,parname,firstpar
+ CHARACTER(LEN=100) :: line,parname
  CHARACTER(LEN=10)  :: filenam
 
- REAL(KIND=jprb) :: tt,ps,rh,rr,prev_rr,lat,lon,parvalue,height, &
+ REAL(KIND=jprb) :: lat,lon,parvalue,height, &
          lon_old,lat_old
  REAL(KIND=jprb) :: rr_2(n_dim)
 

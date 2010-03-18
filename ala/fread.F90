@@ -36,13 +36,13 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
 
  ! Local
 
- INTEGER(KIND=jpim) iret,i,lev,	&
-         kngrib,knbits,kstron,puila,ibari,ibari2
+ INTEGER(KIND=jpim) iret,&
+         kngrib,knbits,kstron,puila
 
 
  CHARACTER(len=30) :: txt
 
- REAL(KIND=JPRB) :: wrk(nspec),wrk2(nspec),wrk3(nspec)
+ REAL(KIND=JPRB) :: wrk(nspec),wrk2(nspec)
 
  LOGICAL :: lexists,lspectral
 

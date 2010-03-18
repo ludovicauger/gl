@@ -1,10 +1,10 @@
       SUBROUTINE GETFA(NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
      x                  t2m,rh2m,u10m,v10m,accprl,accprc,
-     x                  qs,sn,z0,ntotal,mask,land_limit,
+     x                  sn,z0,ntotal,mask,land_limit,
      x                  key,
      x                  AFULL,BFULL,AHALF,BHALF,
      x                  err_ind,found_lsm,
-     x                  LUNARC,LISBA)
+     x                  LUNARC)
 C
 
       USE glkind, ONLY: jpim,jprb
@@ -18,7 +18,7 @@ C-------------------------------------------------------------------
 C
 C    0.1  INPUT AND OUTPUT PARAMETERS
 C
-      INTEGER(KIND=jpim) ntyp,ityp
+      INTEGER(KIND=jpim) ntyp
       PARAMETER(ntyp=5)
       INTEGER(KIND=jpim) NLEV,NX,NY
       REAL(KIND=jprb) FIS(NX,NY),         PS(NX,NY),
@@ -28,17 +28,16 @@ C
      x     t2m(nx,ny),        rh2m(nx,ny),
      x    u10m(nx,ny),       v10m(nx,ny),
      x  accprl(nx,ny),     accprc(nx,ny),
-     x      qs(nx,ny),         sn(nx,ny),
+     x      sn(nx,ny),
      x      z0(nx,ny),     ntotal(nx,ny),
-     x  twork(nx,ny,ntyp),fwork(nx,ny,ntyp),work(nx,ny)
+     x    work(nx,ny)
 
       REAL(KIND=jprb), ALLOCATABLE :: fldwrk(:,:)
 
       REAL(KIND=jprb)    AFULL(NLEV),BFULL(NLEV),
      x        AHALF(nlev+1),BHALF(nlev+1),land_limit,
      x        err_ind
-      INTEGER(KIND=jpim) LUNARC,KNREC,ibari,ibari2
-      LOGICAL LISBA
+      INTEGER(KIND=jpim) LUNARC,ibari,ibari2
 
       LOGICAL :: mask(nx,ny),found_lsm
 
@@ -383,7 +382,6 @@ C-----------------------------------------------------------------------
 C
 C*      6.0 CLOSE THE FIELD DATA BASE FILE
 C
- 1000 CONTINUE
       CALL lfifer(IERR,LUNARC,' ')
           
 C

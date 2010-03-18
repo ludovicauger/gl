@@ -1,13 +1,10 @@
-SUBROUTINE getgrblaps(lunarc,nlev,nlon,nlat,               &
+SUBROUTINE getgrblaps(lunarc,nlon,nlat,               &
      fis,ps,pmsl,                         &
      ts,ts_t,t2m,q2m,rh2m,                &
      u10m,v10m,                           &
      accprt,ntotal,vis,                   &
-     
      tmin,tmax,gust,gus6,wmax,            &
-     
      mask,land_limit,                     &
-     t,q,u,v,                             &
      fip,tp,qp,rhp,up,vp,                 &
      pres_t,nlev_t,                       &
      err_ind,                             &
@@ -29,7 +26,7 @@ SUBROUTINE getgrblaps(lunarc,nlev,nlon,nlat,               &
   ! Input/output
   !
 
-  INTEGER(KIND=jpim), INTENT(IN ) :: lunarc,nlev,nlon,nlat
+  INTEGER(KIND=jpim), INTENT(IN ) :: lunarc,nlon,nlat
 
   REAL(KIND=jprb),    INTENT(OUT) ::                          &
                                 ! 2D
@@ -54,10 +51,6 @@ SUBROUTINE getgrblaps(lunarc,nlev,nlon,nlat,               &
        wmax(nlon,nlat),     &
        
                                 ! 3D
-       t(nlon,nlat,nlev),&
-       q(nlon,nlat,nlev),&
-       u(nlon,nlat,nlev),&
-       v(nlon,nlat,nlev),&
        fip(nlon,nlat,nlev_t),&
        tp(nlon,nlat,nlev_t),&
        qp(nlon,nlat,nlev_t),&
@@ -80,13 +73,10 @@ SUBROUTINE getgrblaps(lunarc,nlev,nlon,nlat,               &
 
   INTEGER(KIND=jpim),PARAMETER :: ntyp = 5
 
-  INTEGER(KIND=jpim) :: ierr,ilev,ityp
-  REAL(KIND=jprb) :: accprl(nlon,nlat),accprc(nlon,nlat),    &
-       twork(nlon,nlat,ntyp),                  &
-       fwork(nlon,nlat,ntyp),work(nlon,nlat)
-
+  INTEGER(KIND=jpim) :: ierr,ilev
+  REAL(KIND=jprb) :: work(nlon,nlat)
+       
   TYPE(gribkey)  :: key
-  TYPE(geometry) :: geo
   !
   ! -----------------------------------------------------------------------
   !

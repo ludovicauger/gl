@@ -13,7 +13,6 @@ MODULE output_control
  SAVE
 
  TYPE (gribhead) :: ohead
- SAVE ohead
 
  LOGICAL :: do_setup_output = .TRUE.
 

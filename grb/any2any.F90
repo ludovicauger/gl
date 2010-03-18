@@ -69,7 +69,6 @@ SUBROUTINE any2any(infile,outfile)
 
  TYPE (gribkey)  :: inkey
  TYPE (geometry) :: ingeo,filegeo
- TYPE (trans)    :: t
 
  ! Function
 
@@ -733,8 +732,7 @@ SUBROUTINE any2any(infile,outfile)
        !
 
        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.scum'
-       CALL  scum_2_ascii(inkey,         &
-                          nreadkey,      &
+       CALL  scum_2_ascii(nreadkey,      &
                           outfile,       &
                           allfld)
 
@@ -745,8 +743,7 @@ SUBROUTINE any2any(infile,outfile)
        !
 
        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.scum'
-       CALL  output_2_ascii(inkey,         &
-                            nreadkey,      &
+       CALL  output_2_ascii(nreadkey,      &
                             outfile,       &
                             allfld)
 

@@ -16,7 +16,7 @@ SUBROUTINE adddtg(kdi,kti,kfp,kd,kt)
   ! Local
   INTEGER(KIND=jpim), PARAMETER ::ispd=86400
 
-  INTEGER(KIND=jpim) :: ic,iy,id,ih,is,im,ir
+  INTEGER(KIND=jpim) :: ic,id,ih,is,im,ir
 
   ! Functions
 

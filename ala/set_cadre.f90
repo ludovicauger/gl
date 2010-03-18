@@ -9,7 +9,7 @@ SUBROUTINE set_cadre(geo,key)
 
   IMPLICIT NONE
 
-  REAL(KIND=jprb) :: ii,jj,i
+  REAL(KIND=jprb) :: ii,jj
   REAL(KIND=jprb) :: wx,wy,lonc,latc,wxi,wyi
 
   TYPE(geometry), INTENT(IN) :: geo

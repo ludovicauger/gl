@@ -1,5 +1,4 @@
-SUBROUTINE output_2_ascii(inkey,         &
-                          nreadkey,      &
+SUBROUTINE output_2_ascii(nreadkey,      &
                           outfile,       &
                           allfld)
  
@@ -12,15 +11,14 @@ SUBROUTINE output_2_ascii(inkey,         &
  ! Modules
 
  USE glkind, ONLY: jpim,jprb
- USE types,            ONLY : geometry,gribkey
+ USE types,            ONLY : geometry
  USE namelist_control, ONLY : readkey,outgeo,printlev
- USE griblist,         ONLY : do_set_ksec,print_gribkey
+ USE griblist,         ONLY : do_set_ksec
  USE interpol,         ONLY : lat,lon,clear_interpol,setup_interpol
 
  IMPLICIT NONE
 
  ! Input
- TYPE (gribkey),   INTENT(INOUT) :: inkey
  INTEGER(KIND=jpim),          INTENT(IN   ) :: nreadkey
  CHARACTER(LEN=*), INTENT(INOUT) :: outfile
  REAL(KIND=jprb),             INTENT(IN   ) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)

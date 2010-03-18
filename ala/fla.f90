@@ -12,7 +12,7 @@ SUBROUTINE fla(infile,klun,framework)
  USE cadre
  USE types
  USE constants
- USE griblist, ONLY : print_geo,glist,print_vlev,	&
+ USE griblist, ONLY : print_geo,glist,print_vlev,&
                       lgribprint,lmakemean,print_gribkey
  USE spectral
  USE fa_and_grib
@@ -28,14 +28,11 @@ SUBROUTINE fla(infile,klun,framework)
 
  INTEGER(KIND=jpim) :: knrec          ! number of records in LFI file
 
- INTEGER(KIND=jpim) ilen,ipos,iret,i,header_type,          &
-         par,typ,lev,hc,idummy,			&
-         kngrib,knbits,kstron,			&
-         puila,ibari,ibari2,ii,			&
-         idum11(11),ksec1(37),idum
+ INTEGER(KIND=jpim) ilen,ipos,iret,i, &
+         kngrib,knbits,kstron,&
+         puila,ibari,ibari2
 
-
- CHARACTER(len=16) :: cname,cpref,csuff,cdomt
+ CHARACTER(LEN=16) :: cname
  CHARACTER(LEN=100) :: txt = ' '
 
  TYPE(geometry) :: geo
@@ -46,7 +43,6 @@ SUBROUTINE fla(infile,klun,framework)
  REAL(KIND=jprb), ALLOCATABLE :: gpwrk(:),wrk2(:),wrk3(:),wrk0(:)
 
  LOGICAL :: lexists,lspectral
- INTEGER(KIND=jpim) :: trans_i
 
  !---------------------------------------------------------------
  ! klun = 53

@@ -34,7 +34,8 @@ c
 c define saturation pressure function to make vectorisation possible
 c      Gerard Cats  KNMI    24 September 1992
 c
-      real(kind=jprb) esatw,desdtw,esati,desdti,esat,desdt,tt,zc2,zc4,zes
+      real(kind=jprb) esatw,desdtw,esati,desdti,esat,desdt,tt,
+     +                zc2,zc4,zes
       real(kind=jprb) c1es,c2es,c2is,c3es,c4es,c4is
 
 c     constants used in saturation vapour pressure calculations

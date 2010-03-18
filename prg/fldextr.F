@@ -73,7 +73,6 @@ c
 c
       integer(kind=jpim) n_dim_s,n_s,n_s_inside
       parameter (n_dim_s=8500)
-      character*40 nam_s(n_dim_s)
       integer(kind=jpim)     stnr_s(n_dim_s)
       real(kind=jprb)         lat_s(n_dim_s),
      x             lon_s(n_dim_s),
@@ -147,7 +146,7 @@ c
      x     v10m_reg_s(n_dim_s)
 c
 
-      integer(kind=jpim) i,j,jlev,knrec
+      integer(kind=jpim) j,jlev,knrec
 c
       character*100 filnam
       character*7 filex
@@ -504,7 +503,7 @@ c
          call getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
      x            t2m,rh2m,u10m,v10m,accprl,accprc,
-     x            qs,sn,z0,ntotal,mask,land_limit,
+     x            sn,z0,ntotal,mask,land_limit,
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            err_ind,found_lsm,
@@ -527,7 +526,7 @@ c
          call getarome(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
      x            t2m,q2m,rh2m,u10m,v10m,accprl,accprc,
-     x            qs,ntotal,mask,land_limit,
+     x            ntotal,mask,land_limit,
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc,err_ind)
@@ -546,7 +545,7 @@ c
          call getgrbno(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
      x            t2m,rh2m,u10m,v10m,accprl,accprc,
-     x            qs,sn,pmsl,ntotal,vis,mask,land_limit,
+     x            sn,pmsl,ntotal,vis,mask,land_limit,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
 
@@ -560,7 +559,7 @@ c
          call getgrbec(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
      x            t2m,td2m,rh2m,u10m,v10m,accprl,accprc,
-     x            qs,sn,pmsl,ntotal,mask,land_limit,
+     x            sn,pmsl,ntotal,mask,land_limit,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
 
@@ -615,7 +614,7 @@ c
       lun = 20
 c
       call rdsynoplist(lun,n_dim_s,n_s,
-     x              nam_s,stnr_s,lat_s,lon_s,height_s)
+     x                 stnr_s,lat_s,lon_s,height_s)
 
       syngeo%projection = 0
       syngeo%nlon       = n_s
@@ -708,8 +707,8 @@ c-------------------------------------------------------------------------------
 c Calculate mean sea level pressure and 2 meter relative humidity
 c
       IF ( ALL( ABS( pmsl - err_ind) < 1.e-6_jprb) ) THEN
-         call pmslcom(ps,fis,t,ts,pmsl,
-     +        modgeo%nlon,modgeo%nlat,modgeo%nlev)
+         call pmslcom(ps,fis,ts,pmsl,
+     +        modgeo%nlon,modgeo%nlat)
 
          ALLOCATE(ph(modgeo%nlon,modgeo%nlat,modgeo%nlev+1))
          ALLOCATE(pf(modgeo%nlon,modgeo%nlat,modgeo%nlev))
@@ -742,7 +741,7 @@ c-------------------------------------------------------------------------------
 c
 c horizontal interpolation for SYNOP stations
 c
-      call horint_s(modgeo%nlon,modgeo%nlat,modgeo%nlev,
+      call horint_s(modgeo%nlon,modgeo%nlat,
      x              pmsl,ntotal,vis,q2m,td2m,
      x              t2m,rh2m,u10m,v10m,accprl,accprc,
      x              fis,mask,

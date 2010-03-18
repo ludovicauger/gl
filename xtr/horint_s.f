@@ -1,4 +1,4 @@
-      subroutine horint_s(nx,ny,nlev,
+      subroutine horint_s(nx,ny,
      x                    pmsl,ntotal,vis,q2m,td2m,
      x                    t2m,rh2m,u10m,v10m,accprl,accprc,
      x                    fis,mask,
@@ -30,7 +30,7 @@ c
 c
 c     Input and output parameters
 c
-      integer(kind=jpim) nx,ny,nlev,kobs,iexclude,n_s,
+      integer(kind=jpim) nx,ny,kobs,iexclude,n_s,
      x        scan_radius
       real(kind=jprb) pmsl(nx,ny),
      x      fis(nx,ny),

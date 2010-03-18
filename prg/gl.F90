@@ -38,25 +38,20 @@ PROGRAM gl
  !
 
  CHARACTER(LEN=200) ::  infile = 'domain',   &
-                        outfile= ' ',   &
+                        outfile= ' ',        &
                         arg    = ' '
  CHARACTER(LEN= 10) ::  action = 'DEFAULT'
 
  INTEGER(KIND=jpim), PARAMETER :: nunit = 09
  INTEGER(KIND=jpim), PARAMETER :: npar  = 1
 
- INTEGER(KIND=jpim) :: i,j,k,kk,iret,              &
+ INTEGER(KIND=jpim) :: i,iret,          &
             numarg,ierr,                &
-            lunit = 30,			&
+            lunit = 30,                 &
             ounit = 31
-
- REAL(KIND=jprb),    ALLOCATABLE :: infld(:,:),outfld(:,:)
 
  LOGICAL :: found_namelist = .false.,   &
             found_file     = .false.
-
- TYPE (gribkey)  :: inkey
- TYPE (geometry) :: ingeo
 
  !-------------------------------------
 

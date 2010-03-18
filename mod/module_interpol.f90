@@ -781,7 +781,7 @@ MODULE interpol
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,k,l,m
+ INTEGER(KIND=jpim) :: i,j,l,m
 
  REAL(KIND=jprb)    :: insize,outsize
 

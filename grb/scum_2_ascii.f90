@@ -1,5 +1,4 @@
-SUBROUTINE scum_2_ascii(inkey,         &
-                        nreadkey,      &
+SUBROUTINE scum_2_ascii(nreadkey,      &
                         outfile,       &
                         allfld)
  
@@ -18,7 +17,6 @@ SUBROUTINE scum_2_ascii(inkey,         &
  IMPLICIT NONE
 
  ! Input
- TYPE (gribkey),   INTENT(INOUT) :: inkey
  INTEGER(KIND=jpim),          INTENT(IN   ) :: nreadkey
  CHARACTER(LEN=*), INTENT(INOUT) :: outfile
  REAL(KIND=jprb),             INTENT(IN   ) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
@@ -57,7 +55,6 @@ SUBROUTINE scum_2_ascii(inkey,         &
 
        ! Cycle if parameters are empty
        IF ( .NOT. readkey(k)%lwrite ) CYCLE
-       IF ( readkey(k)%ppp    == 0  ) CYCLE
    
      
        WRITE(ounit,*)readkey(k)%name,    &

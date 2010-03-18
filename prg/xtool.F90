@@ -47,8 +47,7 @@ PROGRAM xtool
             nin,nfa
 
  REAL(KIND=jprb)    :: insize,outsize,bias,rms,     &
-                       mindiff,maxdiff,             &
-                       thresmod,thresobs
+                       mindiff,maxdiff
 
  TYPE(gribhead) :: fhead(mid)
  TYPE(gribkey)  :: key

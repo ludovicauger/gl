@@ -17,7 +17,6 @@ MODULE griblist
  INTEGER(KIND=jpim),PARAMETER :: maxkey = 2000
 
  TYPE (gribhead) :: glist
- SAVE glist
 
  LOGICAL :: lgribinfo    = .false.
  LOGICAL :: lgribprint   = .true.
@@ -302,8 +301,6 @@ MODULE griblist
     IMPLICIT NONE 
 
     TYPE(geometry), INTENT(IN) :: geo
-
-    INTEGER(KIND=jpim) :: i
 
     CHARACTER(LEN=10) :: cmclass,cmstream,cmtype
 

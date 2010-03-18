@@ -20,7 +20,7 @@ c
      x     bf(nlev),
      x     ah(nlev+1),
      x     bh(nlev+1)
-      integer(kind=jpim) nlev_t_max,nlev_t
+      integer(kind=jpim) nlev_t
       real(kind=jprb)   pres(nlev_t),
      x        fip(nlon,nlat,nlev_t),
      x         tp(nlon,nlat,nlev_t),
@@ -81,9 +81,9 @@ c
          call tpint(td,ps,ts,fis,nlon,nlat,nlev,
      x              100._jprb*pres(jlev),tdp(1,1,jlev),af,bf)
 c
-         call fipint(fi,ps,fis,ts,t,nlon,nlat,nlev,
+         call fipint(fi,ps,fis,ts,nlon,nlat,nlev,
      x               100._jprb*pres(jlev),fip(1,1,jlev),
-     x               ah,bh,bf)
+     x               ah,bh)
 c
       end do
 c

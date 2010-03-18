@@ -18,13 +18,10 @@ SUBROUTINE ll(infile,klun)
 
  ! Local
 
- INTEGER(KIND=jpim) :: iret,knrec          ! number of records in LFI file
+ INTEGER(KIND=jpim) :: knrec          ! number of records in LFI file
 
  TYPE(geometry) :: geo
  TYPE(gribkey)  :: key
-
- REAL(KIND=jprb), ALLOCATABLE :: fld(:,:)
-
 
  !---------------------------------------------------------------
  klun = 53

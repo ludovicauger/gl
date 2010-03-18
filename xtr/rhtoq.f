@@ -38,7 +38,7 @@ C
 C-----------------------------------------------------------------
 C
       integer(kind=jpim) nhor,khor
-      real(kind=jprb) zepsm1,zes,p2m,tvirt
+      real(kind=jprb) zepsm1,zes
 c
 c-----------------------------------------------------------------
 c
