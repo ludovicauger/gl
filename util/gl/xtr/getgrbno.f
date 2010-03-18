@@ -1,6 +1,6 @@
       SUBROUTINE GETGRBNO(NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
      x                  t2m,rh2m,u10m,v10m,accprl,accprc,
-     x                  qs,sn,pmslp,ntotal,vis,mask,land_limit,
+     x                  sn,pmslp,ntotal,vis,mask,land_limit,
      X                  AFULL,BFULL,AHALF,BHALF,
      X                  LUNARC)
 C
@@ -25,7 +25,7 @@ C
      x     t2m(nx*ny),        rh2m(nx*ny),
      x    u10m(nx*ny),       v10m(nx*ny),
      x  accprl(nx*ny),     accprc(nx*ny),
-     x      qs(nx*ny),         sn(nx*ny),
+     x      sn(nx*ny),
      x      vis(nx*ny), 
      x      pmslp(nx*ny),     ntotal(nx*ny),fmask(nx*ny),
      x  twork(nx*ny,ntyp),fwork(nx*ny,ntyp),work(nx*ny)
@@ -38,7 +38,6 @@ C
       LOGICAL mask(nx*ny)
 
       TYPE(gribkey)  :: key
-      TYPE(geometry) :: geo
 
 C
 C-----------------------------------------------------------------------
@@ -272,7 +271,6 @@ C-----------------------------------------------------------------------
 C
 C*      6.0 CLOSE THE FIELD DATA BASE FILE
 C
- 1000 CONTINUE
       CALL PBCLOSE(LUNARC,IERR)
 C
 C-----------------------------------------------------------------------

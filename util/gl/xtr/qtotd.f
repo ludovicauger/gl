@@ -1,4 +1,4 @@
-      SUBROUTINE QTOTD(Q,TD,T,PS,AFULL,BFULL,NLON,NLAT,NLEV)
+      SUBROUTINE QTOTD(Q,TD,PS,AFULL,BFULL,NLON,NLAT,NLEV)
 C
       USE glkind, ONLY: jpim,jprb
       USE namelist_control , ONLY : rmisval
@@ -8,7 +8,7 @@ C-------------------------------------------------------------------
 C
       INTEGER(KIND=jpim) NLON,NLAT,NLEV
       REAL(KIND=jprb) Q(NLON*NLAT,NLEV),TD(NLON*NLAT,NLEV),
-     X     T(NLON*NLAT,NLEV),PS(NLON*NLAT)
+     X     PS(NLON*NLAT)
       REAL(KIND=jprb) AFULL(NLEV), BFULL(NLEV)
 C
 C-----------------------------------------------------------------
@@ -31,7 +31,7 @@ C   FUNCTION TO COMPUTE DEW POINT TEMPERATURE (BOLTON'S FORMULA)
 C
 C  !! WARNING: EVERYTHING IN MKS UNITS !!
 C
-      real(kind=jprb) q2e,targ, ptarg, qtarg, earg, es2t
+      real(kind=jprb) q2e,ptarg, qtarg, earg, es2t
  
       Q2E(PTARG,QTARG)=
      x PTARG*QTARG/(0.622_jprb+QTARG*(1._jprb-0.622_jprb))
@@ -47,8 +47,8 @@ C-----------------------------------------------------------------
 C
 C     LOCAL VARIABLES
 C
-      INTEGER(KIND=jpim) KHOR,NHOR,KLEV,i,j
-      REAL(KIND=jprb) EPSILO,ZEPSI,ZPP,ZES,tdpre
+      INTEGER(KIND=jpim) NHOR,i,j
+      REAL(KIND=jprb) EPSILO,ZEPSI,tdpre
 C
 C-----------------------------------------------------------------
 C

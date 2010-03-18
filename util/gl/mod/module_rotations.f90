@@ -89,7 +89,7 @@ MODULE rotations
  ! Local
 
  INTEGER(KIND=jpim) :: i,j
- REAL(KIND=jprb)    :: x0,y0,n,phi,rho,                    &
+ REAL(KIND=jprb)    :: x0,y0,n,phi,             &
             tang,sind,cosd,                     &
             ron(outgeo%nlon,outgeo%nlat),       &
             rat(outgeo%nlon,outgeo%nlat),       &
@@ -514,10 +514,6 @@ MODULE rotations
                                  vout(outgeo%nlon,outgeo%nlat)
 
  ! Local
-
- INTEGER(KIND=jpim) :: i,j
-
- REAL(KIND=jprb)    :: x0,y0
 
  REAL(KIND=jprb)    :: rat(outgeo%nlon,outgeo%nlat),     &
             ron(outgeo%nlon,outgeo%nlat),     &

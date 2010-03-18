@@ -36,7 +36,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
  INTEGER(KIND=JPRB), ALLOCATABLE :: zz(:)
  REAL(KIND=jprb),               ALLOCATABLE :: yy(:,:)
 
- REAL(KIND=jprb) :: wx,wy,wxi,wyi,lato,lono
+ REAL(KIND=jprb) :: wx,wy,wxi,wyi
 
  TYPE(trans  ) :: t
  TYPE(gribkey) :: k

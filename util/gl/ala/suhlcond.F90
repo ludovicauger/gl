@@ -198,7 +198,7 @@ implicit none
 !
 !  615 format(9x,'t',5x,'de',6x,'prob-ice',5x,'bf-f',4x,'hmroft',
 !    1  5x,'p*(1-p)')
-  617 format(i10,f9.4,4x,f7.4,4x,f7.4,2x,f7.4,4x,f7.4)
+! 617 format(i10,f9.4,4x,f7.4,4x,f7.4,2x,f7.4,4x,f7.4)
 
 
 !     parameter values in si units

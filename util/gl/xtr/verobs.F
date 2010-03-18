@@ -90,11 +90,11 @@ c Local declarations
       real(kind=jprb) values(kvals)
       character*64 cnames(kvals)
 
-      integer(kind=jpim) jpelem,iqcfis
+      integer(kind=jpim) jpelem
       parameter (jpelem=20000)
       integer(kind=jpim) ntdlst(jpelem),ntdlen,ntdexp(jpelem),ntdexl
 
-      integer(kind=jpim) i_bl,i_nr,i_hh,stn_s_ind(1000000),
+      integer(kind=jpim) i_bl,i_nr,stn_s_ind(1000000),
      x                   stn_t_ind(1000000)
 
       integer(kind=jpim) j,jj,j_stn,j_l,ierr,jlev,nlev_obs
@@ -523,7 +523,8 @@ c Extract reported values from TEMP report
                lon_t(j_stn) = -99._jprb 
             endif
 
-            if ( values(12) .ge. -200 .and. values(12) .le. 9000 ) then  
+            if ( values(12) .ge. -200 .and. 
+     x           values(12) .le. 9000 ) then  
               height_t(j_stn) = values(12) 
             else
               height_t(j_stn) = -99._jprb 

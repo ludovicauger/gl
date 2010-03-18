@@ -26,7 +26,7 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
 
  INTEGER(KIND=jpim), PARAMETER :: klun = 23
 
- INTEGER(KIND=jpim) :: i,j,iis,iie,iret,knrec,nlev,ii_geo,nnnq
+ INTEGER(KIND=jpim) :: i,j,iis,iie,nlev,ii_geo,nnnq
 
  CHARACTER(LEN=03) :: ci = ''
 

@@ -10,9 +10,9 @@ c RCS introduced in hirvda.
 c 
 
 C<A NAME="header"> 
-      SUBROUTINE FIPINT(FI,PS,FIS,TS,T,NLON,NLAT,NLEV,
+      SUBROUTINE FIPINT(FI,PS,FIS,TS,NLON,NLAT,NLEV,
      X                  PRES,FIPRES,
-     X                  AH,BH,BF)
+     X                  AH,BH)
 C
       USE glkind, ONLY: jpim,jprb
       IMPLICIT NONE
@@ -26,12 +26,10 @@ C
      X          PS(NLON*NLAT),
      X         FIS(NLON*NLAT),
      X          TS(NLON*NLAT),
-     X           T(NLON*NLAT,NLEV),
      X        PRES,
      X      FIPRES(NLON*NLAT),
      X          AH(NLEV+1),
-     X          BH(NLEV+1),
-     X          BF(NLEV)
+     X          BH(NLEV+1)
 C
 C-----------------------------------------------------------------------
 C
@@ -41,7 +39,7 @@ C
 C
       INTEGER(KIND=jpim) JHOR,JLEV
       REAL(KIND=jprb) REFPRE,ALETA,TSTAR,ALFA,TZERO,TLAPSE,ALSINT
-      real(kind=jprb) zph1,zph0,zphm,zphn,zph2
+      real(kind=jprb) zph1,zph0,zphm,zph2
       real(kind=jprb) gravit,rair
 C
 C-----------------------------------------------------------------------

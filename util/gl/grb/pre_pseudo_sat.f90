@@ -20,7 +20,7 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
  REAL(KIND=jprb),TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
- INTEGER(KIND=jpim) :: i,ii
+ INTEGER(KIND=jpim) :: i
  LOGICAL :: lci, lsnow
 
  REAL(KIND=jprb)    ::  ps(geo%nlon,geo%nlat),              &
@@ -132,7 +132,7 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
     coast = allfld(:,:,key%pos)
  ENDIF
 
- CALL pseudo_sat(lci,lsnow,geo%nlev,geo%nlon,geo%nlat,    &
+ CALL pseudo_sat(lci,geo%nlev,geo%nlon,geo%nlat,          &
                  ci,cw,snow,q,t,ps,t0m,coast,             &
                  allfld(:,:,par_ind),                     &
                  glist%ahalf,glist%bhalf,                 &

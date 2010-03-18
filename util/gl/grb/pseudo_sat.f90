@@ -1,4 +1,4 @@
-SUBROUTINE pseudo_sat(LCI,LSNOW,NLEV,NLON,NLAT,  &
+SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,  &
                       CI,CW,SNOW,Q,T,PS,T0M,     &
                       COAST,FSTOR2,              &
 	              AH,BH,AF,BF,PARAMKEY)
@@ -16,7 +16,7 @@ SUBROUTINE pseudo_sat(LCI,LSNOW,NLEV,NLON,NLAT,  &
   IMPLICIT NONE
 
 ! Input
-  LOGICAL, INTENT(IN ) :: LCI, LSNOW
+  LOGICAL, INTENT(IN ) :: LCI
   INTEGER(KIND=jpim), INTENT(IN ) :: NLEV,NLON,NLAT,PARAMKEY
   REAL(KIND=jprb),    INTENT(IN ) :: CW(NLON*NLAT,NLEV), T0M(NLON*NLAT), &
                           CI(NLON*NLAT,NLEV), SNOW(NLON*NLAT,NLEV), &
@@ -30,15 +30,13 @@ SUBROUTINE pseudo_sat(LCI,LSNOW,NLEV,NLON,NLAT,  &
   REAL(KIND=jprb),     INTENT(OUT ) :: FSTOR2(NLON*NLAT)
 
 ! Local
-!  LOGICAL ::  LCI,LSNOW
   INTEGER(KIND=jpim) :: JHOR, KHOR, JK
   REAL(KIND=jprb) :: ZDP, PRETAH(NLON*NLAT,NLEV+1), PRETAF(NLON*NLAT,NLEV+1) 
 !-----------------------------------------------------------------------
 ! Parameters for the pseudo satellite images
 !
-      REAL(KIND=jprb) ZIRCST,ZWVCST,ZVSCST,ZFICE,NEWCW(NLON*NLAT,NLEV)
+      REAL(KIND=jprb) ZIRCST,ZWVCST,ZVSCST,ZFICE
       REAL(KIND=jprb) ZSATVAR
-      INTEGER(KIND=jpim) COUNTER
 !
 !
 

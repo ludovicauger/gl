@@ -38,9 +38,9 @@ PROGRAM domain_prop
             imaxlat,imaxlon,      &
             i,j
 
- REAL(KIND=jprb) :: minlat,minlon,maxlat,maxlon,hgt_low_mlev
+ REAL(KIND=jprb) :: hgt_low_mlev
 
- LOGICAL :: lget_nlev = .FALSE.,found_namelist
+ LOGICAL :: found_namelist
 
  CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' '
 

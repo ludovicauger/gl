@@ -21,7 +21,7 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
 
  INTEGER(KIND=jpim), PARAMETER :: klun      = 23
 
- INTEGER(KIND=jpim) :: i,j,iis,iie,iret,knrec,nlev,nnnq
+ INTEGER(KIND=jpim) :: i,j,iis,iie,nlev,nnnq
 
  CHARACTER(LEN=3) :: ci =''
  !--------------------------------------------------------------------------------

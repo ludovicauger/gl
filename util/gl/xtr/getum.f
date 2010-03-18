@@ -25,7 +25,7 @@ C-------------------------------------------------------------------
 C
 C    0.1  INPUT AND OUTPUT PARAMETERS
 C
-      INTEGER(KIND=jpim) ntyp,ityp
+      INTEGER(KIND=jpim) ntyp
       PARAMETER(ntyp=5)
       INTEGER(KIND=jpim) NX,NY
       REAL(KIND=jprb) ps(NX*NY),        pmsl(nx*ny),
@@ -37,7 +37,6 @@ C
       INTEGER(KIND=jpim) LUNARC
 
       TYPE(gribkey)  :: key
-      TYPE(geometry) :: geo
 
 C
 C-----------------------------------------------------------------------

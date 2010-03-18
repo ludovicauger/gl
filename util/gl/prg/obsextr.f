@@ -93,9 +93,7 @@ c-------------------------------------------------------------------------------
 c
 c     various declarations
 c
-      integer(kind=jpim) ierr,stnr
-      integer(kind=jpim) numobs
-      real(kind=jprb) lat,lon
+      integer(kind=jpim) ierr
       integer(kind=jpim) unit
       integer(kind=jpim) j,jlev
       character*20 filnam

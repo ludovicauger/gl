@@ -24,7 +24,7 @@ SUBROUTINE mgread(lunit,nlon,nlat,inkey,fld)
  INTEGER(KIND=jpim) :: i,j,iret,word
  INTEGER(KIND=jpim) :: ilen,olen,grib(jpack)
 
- REAL(KIND=jprb)    :: fmin,fmen,fmax,tmp(nlon,nlat)
+ REAL(KIND=jprb)    :: tmp(nlon,nlat)
 
  !-------------------------------------
 

@@ -45,8 +45,7 @@ MODULE integration
 !
       real(kind=jprb) ah(nlev+1),bh(nlev+1),ahec(nlevec+1),bhec(nlevec+1)
 !
-      integer(kind=jpim) jhor,jlev,ilev
-      real(kind=jprb) wsum
+      integer(kind=jpim) jhor,jlev
 !
 !-------------------------------------------------------------------------------
 !

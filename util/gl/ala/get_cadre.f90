@@ -14,8 +14,7 @@ SUBROUTINE get_cadre(geo,key)
   TYPE(gribkey ), INTENT(INOUT) :: key
 
   ! Local
-  INTEGER(KIND=jpim) :: i,imax
-  INTEGER(KIND=jpim), ALLOCATABLE :: fspecini(:),fspecfin(:)
+  INTEGER(KIND=jpim) :: i
 
   REAL(KIND=jprb) :: wx,wy
   ! ---------------------------------------------------

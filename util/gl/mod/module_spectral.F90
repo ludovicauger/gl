@@ -79,7 +79,6 @@ SUBROUTINE setup_spectral(geo)
  TYPE(geometry), INTENT(IN) :: geo
 
  ! Local
- INTEGER(KIND=jpim) :: jn
  INTEGER(KIND=JPIM) ,ALLOCATABLE :: kloen(:),kesm0(:)
  REAL(KIND=jprb) :: z_exwn=1._jprb,z_eywn=1._jprb
 
@@ -151,15 +150,22 @@ INTERFACE
 END INTERFACE
 
  INTEGER(KIND=jpim), INTENT(INOUT) :: kx,ky,ksp
- REAL(KIND=jprb), INTENT(INOUT) :: p1d(ksp),p2d(dimx,dimy) 
+ REAL(KIND=jprb), INTENT(INOUT) :: p1d(ksp),p2d(kx,ky) 
 
  ! Local
 
- INTEGER(KIND=JPIM) :: jn,jm,ii,jj
+ INTEGER(KIND=JPIM) :: jj
 
  REAL(KIND=JPRB),ALLOCATABLE :: zspbuf(:,:),zgpbuf(:,:,:)
 
  !------------------------------------------------------
+
+ IF ( kx /= dimx .OR. ky /= dimy ) THEN
+    WRITE(6,*)'Your field does not match the expected size'
+    WRITE(6,*)'Input',kx,ky
+    WRITE(6,*)'Setup',dimx,dimy
+    CALL abort
+ ENDIF
 
  IF(.NOT.ALLOCATED(zgpbuf)) ALLOCATE(zgpbuf(ngptot,1,1))
  IF(.NOT.ALLOCATED(zspbuf)) ALLOCATE(zspbuf(1,nspec))
@@ -191,15 +197,22 @@ SUBROUTINE spg(p1d,ksp,p2d,kx,ky)
  END INTERFACE
 
  INTEGER(KIND=jpim), INTENT(INOUT) :: kx,ky,ksp
- REAL(KIND=jprb), INTENT(INOUT) :: p1d(ksp),p2d(dimx,dimy) 
+ REAL(KIND=jprb), INTENT(INOUT) :: p1d(ksp),p2d(kx,ky) 
 
  ! Local
 
- INTEGER(KIND=JPIM) :: jn,jm,ii,jj
+ INTEGER(KIND=JPIM) :: jj
 
  REAL(KIND=JPRB),ALLOCATABLE,SAVE :: zspbuf(:,:),zgpbuf(:,:,:)
 
  !------------------------------------------------------
+
+ IF ( kx /= dimx .OR. ky /= dimy ) THEN
+    WRITE(6,*)'Your field does not match the expected size'
+    WRITE(6,*)'Input',kx,ky
+    WRITE(6,*)'Setup',dimx,dimy
+    CALL abort
+ ENDIF
 
  IF(.NOT.ALLOCATED(zspbuf)) ALLOCATE(zspbuf(1,nspec))
  IF(.NOT.ALLOCATED(zgpbuf)) ALLOCATE(zgpbuf(ngptot,1,1))
@@ -287,7 +300,7 @@ SUBROUTINE reorder_spectral
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,jn,jm,isp,ii
+ INTEGER(KIND=jpim) :: jm,jn,ii
 
  IF (ALLOCATED(fspecini)) DEALLOCATE(fspecini)
  IF (ALLOCATED(fspecfin)) DEALLOCATE(fspecfin)

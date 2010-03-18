@@ -59,7 +59,7 @@ c-------------------------------------------------------------------
 c-------------------------------------------------------------------
 C===================================================================
 ccc   Input data for SAL
-!     call read_data(nx,ny,year,month,day,accu,pmod,pobs,mdv,delta)
+!     call read_data(nx,ny,year,month,day,accu,pmod,pobs,mdv)
 !     nx         number of gridpoints in x-direction (longitude)
 !     ny         number of gridpoints in y-direction (latitude)
 !     year       data taken from which year (e.g. year='2007')

@@ -22,16 +22,14 @@ SUBROUTINE get_aladin_climate(nclimkey,climkey,nlon,nlat,	&
 
  INTEGER(KIND=jpim), PARAMETER :: klun = 23
 
- INTEGER(KIND=jpim) :: knrec,iret,ibari,ibari2,i,lev
- INTEGER(KIND=jpim) :: kngrib,knbits,kstron,puila,cb(2)
+ INTEGER(KIND=jpim) :: knrec,iret,ibari,ibari2,i
+ INTEGER(KIND=jpim) :: kngrib,knbits,kstron,puila
 
  TYPE(geometry) :: climgeo
  TYPE(gribkey)  :: key
  TYPE(trans)    :: t
 
  REAL(KIND=jprb) :: fld(nlon,nlat)
-
- CHARACTER(LEN=16) :: cname,cpref,csuff
 
  LOGICAL :: lexist,lspectral
 

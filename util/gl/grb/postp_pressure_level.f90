@@ -315,8 +315,8 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
     ALLOCATE(mslp(geo%nlon,geo%nlat))
 
-    CALL pmslcom(ps,fis,t,ts,mslp,               &
-                 geo%nlon,geo%nlat,geo%nlev)
+    CALL pmslcom(ps,fis,ts,mslp,               &
+                 geo%nlon,geo%nlat)
     CALL mslphor(geo%nlon,geo%nlat,geo%nlev,     &
                  fis,pf,ph,t,q,mslp)
 

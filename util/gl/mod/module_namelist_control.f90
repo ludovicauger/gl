@@ -12,21 +12,21 @@ MODULE namelist_control
  INTEGER(KIND=jpim), PARAMETER :: maxl       = 200  ! Maximum number of levels to be read from namelist
  INTEGER(KIND=jpim), PARAMETER :: maxp       = 1000 ! Maximum number of points to be read from namelist
  INTEGER(KIND=jpim), PARAMETER :: max_atmkey = 15   ! Maximum number of extra fields in the
-                                         ! atmosphere
+                                                    ! atmosphere
 
  ! Namelist
  INTEGER(KIND=jpim) :: order                          ! Interpolation order, 0 is nearest ,1 is bilinear
  INTEGER(KIND=jpim) :: vint_z_order                   ! Vertical interpolation to z levels
-                                           ! 0 is nearest, 1 is bilinear
+                                                      ! 0 is nearest, 1 is bilinear
  INTEGER(KIND=jpim) :: printlev                       ! Print level 0,1,2
  INTEGER(KIND=jpim) :: istart,istop,jstart,jstop      ! Start and end points of sub area
 
  INTEGER(KIND=jpim) :: mars_oro_param(3)              ! GRIB (PAR,TYPE,LEV) parameters used for 
-                                           ! IFS orography extracted from MARS
+                                                      ! IFS orography extracted from MARS
 
  ! LFI files does not (yet) contain start time of forecast
  !
- LOGICAL :: lffmin       = .FALSE.         ! Time unit in minutes 
+ LOGICAL :: lffmin       = .FALSE.                    ! Time unit in minutes 
  INTEGER(KIND=jpim) :: lfiyy                          ! lfi year
  INTEGER(KIND=jpim) :: lfimm                          ! lfi month
  INTEGER(KIND=jpim) :: lfidd                          ! lfi day
@@ -82,15 +82,15 @@ MODULE namelist_control
  CHARACTER(LEN=10) :: output_format = 'GRIB'              ! Format of output file
  CHARACTER(LEN=10) :: operator = 'DIFF'                   ! Operation to perform in difference file
 
- TYPE (geometry) :: outgeo ; SAVE outgeo  ! Output geometry
+ TYPE (geometry) :: outgeo ! Output geometry
 
- TYPE (gribkey)  :: readkey(maxkey)     ; SAVE readkey
- TYPE (gribkey)  :: xkey(maxxkey,2:3)   ; SAVE xkey
- TYPE (gribkey)  ::  pppkey(maxkey)     ; SAVE pppkey
- TYPE (shortkey) ::  atmkey(max_atmkey) ; SAVE atmkey
- TYPE (shortkey) :: mlevkey(max_atmkey) ; SAVE mlevkey
+ TYPE (gribkey)  :: readkey(maxkey)
+ TYPE (gribkey)  :: xkey(maxxkey,2:3)
+ TYPE (gribkey)  ::  pppkey(maxkey)
+ TYPE (shortkey) ::  atmkey(max_atmkey)
+ TYPE (shortkey) :: mlevkey(max_atmkey)
 
- TYPE (gribkey)  :: outkey ; SAVE outkey
+ TYPE (gribkey)  :: outkey
 
 
  namelist /naminterp/outgeo,order,                 &
