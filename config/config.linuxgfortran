@@ -1,5 +1,4 @@
 ARCH=linuxgfortran
-AUXLIBS=/local_disk/local/lib/GNU/lib
 
 
 # CPP
@@ -12,7 +11,7 @@ CCFLAGS := -O3 -g  $(MACHINECPP)
 
 # Fortran
 FC := gfortran
-MYFCFLAGS := -O0 -g -fbacktrace -fconvert=swap -DLITTLE_ENDIAN  -fbounds-check
+MYFCFLAGS := -O3 -g -fbacktrace -fconvert=swap -DLITTLE_ENDIAN
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -20,7 +19,7 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-LDFLAGS     := -g -fbacktrace  -fbounds-check -O0 
+LDFLAGS     := -g -fbacktrace 
 
 # AR
 AR      := ar
@@ -38,8 +37,7 @@ RMDIR   := rmdir
 ALADINFLAG := -DALADIN
 
 ifeq ($(ALADINFLAG),-DALADIN)
-FAPATH  := /local_disk/scratch/rootpack/35h1_main.02.GFORTRAN432-20081105.x/
-FAPATH  := /local_disk/scratch/rootpack/36h1_trunk_7839.01.GFORTRAN432-20081105.x
+FAPATH  := $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
 
 FAMOD   :=                      -I$(FAPATH)/src/local/tal/module \
                                 -I$(FAPATH)/src/local/arp/module \
@@ -66,9 +64,9 @@ CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
 MODEXTS=-E F90 -E F -E f90
 
 # EMOSLIB
-EMOSLIB := -L$(AUXLIBS) -lbufr -lgribex
+EMOSLIB := -L$(AUXLIBS) -lbufrR64 -lgribexR64
 
 # MPI
 
-MPILIB = -L$(AUXLIBS) 
+MPILIB = -L$(AUXLIBS) -lmpidummyR64
 
