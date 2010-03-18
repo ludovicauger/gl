@@ -145,8 +145,8 @@ SUBROUTINE hl2ald(infile,outfile)
           fullfld(ingeo%nlon, ingeo%nlat))
 
 
-  allfld = 0.
- fullfld = 0.
+  allfld = 0._jprb
+ fullfld = 0._jprb
 
  !
  ! Get the aladin fg/climate data
@@ -209,7 +209,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 0
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                1,1,1,1,1,999.,                 &
+                1,1,1,1,1,999._jprb,            &
                 surffld,fullfld(:,:),fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
  CALL interpolate(order,                         &
@@ -230,7 +230,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 0
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,0,1,1,1,0.,                   &
+                0,0,1,1,1,0._jprb,              &
                 surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
  CALL interpolate(order,                         &
@@ -250,7 +250,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 000
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,0,1,1,1,0.,                   &
+                0,0,1,1,1,0._jprb,              &
                 surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
  CALL interpolate(order,                         &
@@ -271,7 +271,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 999
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                1,1,1,1,1,999.,                 &
+                1,1,1,1,1,999._jprb,            &
                 surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
  CALL interpolate(order,                         &
@@ -293,7 +293,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 999
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,0,1,1,1,0.,                   &
+                0,0,1,1,1,0._jprb,              &
                 surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
  CALL interpolate(order,                         &
@@ -313,7 +313,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 999
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,0,1,1,1,0.,                   &
+                0,0,1,1,1,0._jprb,              &
                 surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
  CALL interpolate(order,                         &
@@ -334,7 +334,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 000
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,0,0,1,1,0.,                   &
+                0,0,0,1,1,0._jprb,              &
                 surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
  CALL interpolate(order,                         &
@@ -353,7 +353,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 000
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,1,1,1,1,0.,                   &
+                0,1,1,1,1,0._jprb,              &
                 surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
  CALL interpolate(order,                         &
@@ -372,7 +372,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 000
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,1,1,1,1,0.,                   &
+                0,1,1,1,1,0._jprb,              &
                 surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
  CALL interpolate(order,                         &
@@ -392,7 +392,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 000
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,1,1,1,1,0.,                   &
+                0,1,1,1,1,0._jprb,              &
                 surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
  CALL interpolate(order,                         &
