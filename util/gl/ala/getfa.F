@@ -85,7 +85,7 @@ C     Remember that ny = nlat - nlat_e
 C
 C*             5.1  READ FIS
 C
-      IF ( any ( abs (fis(:,:) - err_ind) < 1.e-6)) THEN
+      IF ( any ( abs (fis(:,:) - err_ind) < 1.e-6_jprb)) THEN
          key%name = 'SPECSURFGEOPOTEN'
          key%TTT = 105
          key%ppp = 006
@@ -102,7 +102,7 @@ C
 C
 C*             5.2  READ PS
 C
-      IF ( any ( abs (ps(:,:) - err_ind) < 1.e-6)) THEN
+      IF ( any ( abs (ps(:,:) - err_ind) < 1.e-6_jprb)) THEN
          key%name = '#'
          key%TTT = 105
          key%ppp = 001
@@ -113,14 +113,14 @@ C
             ps = err_ind
          ELSE
             ps = fldwrk(1:nx,1:ny)
-            IF (MAXVAL(ps) < 100. ) ps = EXP(ps)
+            IF (MAXVAL(ps) < 100._jprb ) ps = EXP(ps)
          ENDIF
       ENDIF
 C
 C
 C*              5.3  READ MODEL LEVEL FIELDS
 C
-      IF ( any ( abs (t(:,:,1) - err_ind) < 1.e-6)) THEN
+      IF ( any ( abs (t(:,:,1) - err_ind) < 1.e-6_jprb)) THEN
       key%name = '#'
       KEY%TTT = 109
       DO 500 ILEV=1,NLEV
@@ -171,7 +171,7 @@ C
 C
 C*             5.4  2 metre temperature
 C
-      IF ( any ( abs (t2m(:,:) - err_ind) < 1.e-6)) THEN
+      IF ( any ( abs (t2m(:,:) - err_ind) < 1.e-6_jprb)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 011
@@ -188,7 +188,7 @@ C
 C
 C*             5.5  2 metre relative humidity
 C
-      IF ( any ( abs (rh2m(:,:) - err_ind) < 1.e-6)) THEN
+      IF ( any ( abs (rh2m(:,:) - err_ind) < 1.e-6_jprb)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 052
@@ -205,7 +205,7 @@ C
 C
 C*             5.6  10 metre u wind component
 C
-      IF ( any ( abs (u10m(:,:) - err_ind) < 1.e-6)) THEN
+      IF ( any ( abs (u10m(:,:) - err_ind) < 1.e-6_jprb)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 033
@@ -222,7 +222,7 @@ C
 C
 C*             5.7  10 metre v wind component
 C
-      IF ( any ( abs (v10m(:,:) - err_ind) < 1.e-6)) THEN
+      IF ( any ( abs (v10m(:,:) - err_ind) < 1.e-6_jprb)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 034
@@ -239,7 +239,7 @@ C
 C
 C*             5.8.1 large scale precipitation
 C
-      IF ( any ( abs (accprl(:,:) - err_ind) < 1.e-6)) THEN
+      IF ( any ( abs (accprl(:,:) - err_ind) < 1.e-6_jprb)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 062
@@ -269,7 +269,7 @@ C
 C 
 C*             5.9.1  convective precipitation
 C
-      IF ( any ( abs (accprc(:,:) - err_ind) < 1.e-6)) THEN
+      IF ( any ( abs (accprc(:,:) - err_ind) < 1.e-6_jprb)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 063
@@ -318,7 +318,7 @@ C
 C
 C*             5.10  surface temperature
 C
-      IF ( any ( abs (ts(:,:) - err_ind) < 1.e-6)) THEN
+      IF ( any ( abs (ts(:,:) - err_ind) < 1.e-6_jprb)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 011
@@ -333,7 +333,7 @@ C
       ENDIF
       ENDIF
 
-      IF ( any ( abs (sn(:,:) - err_ind) < 1.e-6)) THEN
+      IF ( any ( abs (sn(:,:) - err_ind) < 1.e-6_jprb)) THEN
       key%name = '#'
       key%TTT = 105
       key%ppp = 066
@@ -349,7 +349,7 @@ C
       ENDIF
       ENDIF
 
-      IF ( any ( abs (z0(:,:) - err_ind) < 1.e-6)) THEN
+      IF ( any ( abs (z0(:,:) - err_ind) < 1.e-6_jprb)) THEN
       key%TTT = 105
       key%name = '#'
       key%ppp = 083
@@ -363,7 +363,7 @@ C
       ENDIF
       ENDIF
 
-      IF ( any ( abs (ntotal(:,:) - err_ind) < 1.e-6)) THEN
+      IF ( any ( abs (ntotal(:,:) - err_ind) < 1.e-6_jprb)) THEN
       key%TTT = 105
       key%name = '#'
       key%ppp = 071
@@ -397,8 +397,8 @@ C
 
 c
       DO ilev=nlev,1,-1
-         afull(ilev) = 0.5 * SUM(ahalf(ilev:ilev+1))
-         bfull(ilev) = 0.5 * SUM(bhalf(ilev:ilev+1))
+         afull(ilev) = 0.5_jprb * SUM(ahalf(ilev:ilev+1))
+         bfull(ilev) = 0.5_jprb * SUM(bhalf(ilev:ilev+1))
       ENDDO
 
 c

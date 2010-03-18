@@ -71,8 +71,8 @@ MODULE types
     ! used for namelist options
     !
 
-    INTEGER(KIND=jpim)           :: PPP !  2. Parameter
-    INTEGER(KIND=jpim)           :: NNN ! 12. Gridpoint or spectral field 0 = gridpoint, 1 = spectral
+    INTEGER(KIND=jpim)           :: PPP !  2._jprb Parameter
+    INTEGER(KIND=jpim)           :: NNN ! 12._jprb Gridpoint or spectral field 0 = gridpoint, 1 = spectral
     INTEGER(KIND=jpim)           :: INTPM
     CHARACTER(LEN=16) :: name
 
@@ -84,21 +84,21 @@ MODULE types
     ! Gribkey
     !
 
-    INTEGER(KIND=jpim) :: GGG !  1. Table
-    INTEGER(KIND=jpim) :: PPP !  2. Parameter
-    INTEGER(KIND=jpim) :: LLL !  3. Level
-    INTEGER(KIND=jpim) :: TTT !  4. Level type
-    INTEGER(KIND=jpim) :: YY  !  5. Year
-    INTEGER(KIND=jpim) :: MM  !  6. Month
-    INTEGER(KIND=jpim) :: DD  !  7. Day
-    INTEGER(KIND=jpim) :: HH  !  8. Hour
-    INTEGER(KIND=jpim) :: MN  !  9. Minute
-    INTEGER(KIND=jpim) :: FF  ! 10. Time range two
-    INTEGER(KIND=jpim) :: F0  ! 11. Time range one, normally = 0
-    INTEGER(KIND=jpim) :: NNN ! 12. Gridpoint or spectral field 0 = gridpoint, 1 = spectral
-    INTEGER(KIND=jpim) :: POS ! 13. Position in gribfile
-    INTEGER(KIND=jpim) :: NACC! 14. Number of accumulated fields
-    INTEGER(KIND=jpim) :: NMISS! 15. Number of missing fields
+    INTEGER(KIND=jpim) :: GGG !  1._jprb Table
+    INTEGER(KIND=jpim) :: PPP !  2._jprb Parameter
+    INTEGER(KIND=jpim) :: LLL !  3._jprb Level
+    INTEGER(KIND=jpim) :: TTT !  4._jprb Level type
+    INTEGER(KIND=jpim) :: YY  !  5._jprb Year
+    INTEGER(KIND=jpim) :: MM  !  6._jprb Month
+    INTEGER(KIND=jpim) :: DD  !  7._jprb Day
+    INTEGER(KIND=jpim) :: HH  !  8._jprb Hour
+    INTEGER(KIND=jpim) :: MN  !  9._jprb Minute
+    INTEGER(KIND=jpim) :: FF  ! 10._jprb Time range two
+    INTEGER(KIND=jpim) :: F0  ! 11._jprb Time range one, normally = 0
+    INTEGER(KIND=jpim) :: NNN ! 12._jprb Gridpoint or spectral field 0 = gridpoint, 1 = spectral
+    INTEGER(KIND=jpim) :: POS ! 13._jprb Position in gribfile
+    INTEGER(KIND=jpim) :: NACC! 14._jprb Number of accumulated fields
+    INTEGER(KIND=jpim) :: NMISS! 15._jprb Number of missing fields
 
     REAL(KIND=jprb)    :: fmin,fmen,fmax
 
@@ -178,19 +178,19 @@ MODULE types
     geo%subcenter  = -1
     geo%process    = -1
 
-    geo%latc    = 999.
-    geo%lonc    = 999.
-    geo%west    = 0.
-    geo%south   = 0.
-    geo%east    = 0.
-    geo%north   = 0.
-    geo%dlon    = 0.
-    geo%dlat    = 0.
-    geo%polon   = 0.
-    geo%polat   = 0.
-    geo%projlon = 0.
-    geo%projlat = 0.
-    geo%projlat2= 0.
+    geo%latc    = 999._jprb
+    geo%lonc    = 999._jprb
+    geo%west    = 0._jprb
+    geo%south   = 0._jprb
+    geo%east    = 0._jprb
+    geo%north   = 0._jprb
+    geo%dlon    = 0._jprb
+    geo%dlat    = 0._jprb
+    geo%polon   = 0._jprb
+    geo%polat   = 0._jprb
+    geo%projlon = 0._jprb
+    geo%projlat = 0._jprb
+    geo%projlat2= 0._jprb
 
     geo%nlon_e  = -1
     geo%nlat_e  = -1

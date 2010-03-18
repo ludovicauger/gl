@@ -54,7 +54,7 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
     IF (do_spectral) CALL setup_spectral(outgeo)
 
     ALLOCATE(spfld(nspec))
-    spfld = 0.
+    spfld = 0._jprb
 
     ! If we have any spectral fields 
     ! the flag for spectral fields in FA fields should be set

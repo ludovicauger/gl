@@ -61,7 +61,7 @@ MODULE interpol
 
  ! Missing data indicator
 
- REAL(KIND=jprb) :: missing_data = -9999.
+ REAL(KIND=jprb) :: missing_data = -9999._jprb
 
  ! Debug
 
@@ -111,7 +111,7 @@ MODULE interpol
 
   iex = 0
 
-  missing_data = -9999.
+  missing_data = -9999._jprb
 
  END SUBROUTINE clear_interpol
 
@@ -253,14 +253,14 @@ MODULE interpol
 
  ! Make sure lon is inside [-180.,180.]
 
- WHERE(lon <-180.) lon = lon + 360.
- WHERE(lon > 180.) lon = lon - 360.
+ WHERE(lon <-180._jprb) lon = lon + 360._jprb
+ WHERE(lon > 180._jprb) lon = lon - 360._jprb
 
  ! Make sure ingeo%west is inside [-180.,180.]
  ! but allow for wrap around fields
 
- IF ( (ingeo%west+2*ingeo%dlon) <-180.) ingeo%west = ingeo%west + 360.
- IF ( (ingeo%west-2*ingeo%dlon) > 180.) ingeo%west = ingeo%west - 360.
+ IF ( (ingeo%west+2*ingeo%dlon) <-180._jprb) ingeo%west = ingeo%west + 360._jprb
+ IF ( (ingeo%west-2*ingeo%dlon) > 180._jprb) ingeo%west = ingeo%west - 360._jprb
 
  IF ( int_print > 0 ) WRITE(6,*)'From output to latlon',outgeo%projection
 
@@ -284,15 +284,15 @@ MODULE interpol
  CASE(0)
  
     ! To avoid singularities around the pole shift the position sligthly
-    WHERE ( ABS( lat - 90.0 ) < 1.e-9 ) lat = lat - 1.e-9
-    WHERE ( ABS( lat + 90.0 ) < 1.e-9 ) lat = lat + 1.e-9
+    WHERE ( ABS( lat - 90.0_jprb ) < 1.e-9_jprb ) lat = lat - 1.e-9_jprb
+    WHERE ( ABS( lat + 90.0_jprb ) < 1.e-9_jprb ) lat = lat + 1.e-9_jprb
 
     ! Pure Lat/Lon grid
 
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
-          lat_ind(i,j) = ( lat(i,j) - ingeo%south ) / ingeo%dlat + 1.
-          lon_ind(i,j) = ( lon(i,j) - ingeo%west  ) / ingeo%dlon + 1.
+          lat_ind(i,j) = ( lat(i,j) - ingeo%south ) / ingeo%dlat + 1._jprb
+          lon_ind(i,j) = ( lon(i,j) - ingeo%west  ) / ingeo%dlon + 1._jprb
        ENDDO
     ENDDO
 
@@ -313,8 +313,8 @@ MODULE interpol
 
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
-          lat_ind(i,j) = (rat(i,j) - y0 ) / ingeo%dlat + 1.
-          lon_ind(i,j) = (ron(i,j) - x0 ) / ingeo%dlon + 1.
+          lat_ind(i,j) = (rat(i,j) - y0 ) / ingeo%dlat + 1._jprb
+          lon_ind(i,j) = (ron(i,j) - x0 ) / ingeo%dlon + 1._jprb
        ENDDO
     ENDDO
 
@@ -347,8 +347,8 @@ MODULE interpol
 
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
-          lat_ind(i,j) = ( rat(i,j) - ingeo%south ) / ingeo%dlat + 1.
-          lon_ind(i,j) = ( ron(i,j) - ingeo%west  ) / ingeo%dlon + 1.
+          lat_ind(i,j) = ( rat(i,j) - ingeo%south ) / ingeo%dlat + 1._jprb
+          lon_ind(i,j) = ( ron(i,j) - ingeo%west  ) / ingeo%dlon + 1._jprb
        ENDDO
     ENDDO
 
@@ -561,9 +561,9 @@ MODULE interpol
 
          IF ( int_print > 1 ) WRITE(6,*)'wx,wy',wx,wy
 
-         w00(i,j) = (1.-wx)*(1.-wy)
-         w01(i,j) = (1.-wx)*    wy
-         w10(i,j) =     wx *(1.-wy)
+         w00(i,j) = (1._jprb-wx)*(1._jprb-wy)
+         w01(i,j) = (1._jprb-wx)*    wy
+         w10(i,j) =     wx *(1._jprb-wy)
          w11(i,j) =     wx *    wy
          
          IF ( int_print > 1 ) THEN
@@ -578,15 +578,15 @@ MODULE interpol
             ! Reset weights according to the mask
             !
 
-            IF (.NOT. mask(k  ,l  )) w00(i,j) = 0.
-            IF (.NOT. mask(k  ,l+1)) w01(i,j) = 0.
-            IF (.NOT. mask(k+1,l  )) w10(i,j) = 0.
-            IF (.NOT. mask(k+1,l+1)) w11(i,j) = 0.
+            IF (.NOT. mask(k  ,l  )) w00(i,j) = 0._jprb
+            IF (.NOT. mask(k  ,l+1)) w01(i,j) = 0._jprb
+            IF (.NOT. mask(k+1,l  )) w10(i,j) = 0._jprb
+            IF (.NOT. mask(k+1,l+1)) w11(i,j) = 0._jprb
 
             wsum = w00(i,j) + w01(i,j) + &
                    w10(i,j) + w11(i,j)
 
-            IF ( wsum > 1.e-9 ) THEN
+            IF ( wsum > 1.e-9_jprb ) THEN
                w00(i,j) = w00(i,j) / wsum
                w01(i,j) = w01(i,j) / wsum
                w10(i,j) = w10(i,j) / wsum
@@ -800,8 +800,8 @@ MODULE interpol
 
  inside => inside_0
 
- IF (  insize < 5. )  insize =  insize * 110000
- IF ( outsize < 5. ) outsize = outsize * 110000
+ IF (  insize < 5._jprb )  insize =  insize * 110000
+ IF ( outsize < 5._jprb ) outsize = outsize * 110000
 
  IF ( insize > outsize ) THEN
 

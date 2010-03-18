@@ -197,7 +197,7 @@ C
             CALL GREAD(LUNARC,NX,NY,KEY,twork(:,ITYP))
          ENDDO
 
-         CALL GRWEIGHT(NX,NY,NTYP,1,1,1,1,1,99.,
+         CALL GRWEIGHT(NX,NY,NTYP,1,1,1,1,1,99._jprb,
      $                 TWORK,TS,FWORK,WORK)
 
       ENDIF
@@ -227,7 +227,7 @@ C     Snow
             CALL GREAD(LUNARC,NX,NY,KEY,twork(:,ITYP))
          ENDDO
 
-         CALL GRWEIGHT(NX,NY,NTYP,1,1,1,1,1,99.,
+         CALL GRWEIGHT(NX,NY,NTYP,1,1,1,1,1,99._jprb,
      $                 TWORK,SN,FWORK,WORK)
 
       ENDIF
@@ -251,7 +251,7 @@ C     Visibility
       key%ppp = 020
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,vis)
-      IF (key%pos == -1 ) vis=-99.
+      IF (key%pos == -1 ) vis=-99._jprb
 
 C     READ LSM
       key%TTT = 105
@@ -283,12 +283,12 @@ C
       AFULL = glist%afull
       BFULL = glist%bfull
 
-      ahalf(nlev+1) = 0.0
-      bhalf(nlev+1) = 1.0
+      ahalf(nlev+1) = 0.0_jprb
+      bhalf(nlev+1) = 1.0_jprb
 c
       do ilev=nlev,1,-1
-         ahalf(ilev) = 2.0*afull(ilev) - ahalf(ilev+1)
-         bhalf(ilev) = 2.0*bfull(ilev) - bhalf(ilev+1)
+         ahalf(ilev) = 2.0_jprb*afull(ilev) - ahalf(ilev+1)
+         bhalf(ilev) = 2.0_jprb*bfull(ilev) - bhalf(ilev+1)
       end do
 
 c

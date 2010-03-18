@@ -364,40 +364,40 @@ END INTERFACE
       NDLUXG=1
       NDGLG=64
       NDGUXG=64
-      RX0  =1.
-      RY0  =32.5
+      RX0  =1._jprb
+      RY0  =32.5_jprb
       NSMAX=21
       NMSMAX=0
       NBZONL=0
       NBZONG=4
       NFLEVG=100
-      ELX=100.
-      ELY=6400.
+      ELX=100._jprb
+      ELY=6400._jprb
       CLFILEOUT='aladin.file'
-      ZPOSITION = 3200.
-      RAGNESI = 1.
-      RWIDTH  = 500.
-      EDELZ=100.
+      ZPOSITION = 3200._jprb
+      RAGNESI = 1._jprb
+      RWIDTH  = 500._jprb
+      EDELZ=100._jprb
       NEPONBT=9
-      RKROKP1=150.
+      RKROKP1=150._jprb
       LROROG=.FALSE.
       LRORFA=.FALSE.
       LDENS=.FALSE.
       LGEOST=.FALSE.
       LSIGMA=.FALSE.
 
-      RZTROPO= 12000.
-      RT00 = 239.0
-      RBRVAF = 0.02_JPRB
-      RSP00 = 101325._JPRB
-      VP00 = 101325._JPRB
-      RU00 = 0.
-      RV00 = 8.0
-      RQ00 = 0.
-      RHO0 = 1.0_JPRB
-      RPD00 = 0.0
-      RVD00 = 0.0
-      RCORI=0.0
+      RZTROPO= 12000._jprb
+      RT00 = 239.0_jprb
+      RBRVAF = 0.02_jprb
+      RSP00 = 101325._jprb
+      VP00 = 101325._jprb
+      RU00 = 0._jprb
+      RV00 = 8.0_jprb
+      RQ00 = 0._jprb
+      RHO0 = 1.0_jprb
+      RPD00 = 0.0_jprb
+      RVD00 = 0.0_jprb
+      RCORI=0.0_jprb
 !
 !          2.   READ THE NAMELIST
 !               -----------------
@@ -422,8 +422,8 @@ END INTERFACE
 !          3.   CONSTANTS 
 !               -----------------
 !
-      ZRTD=180./RPI
-      ZEPS=1.E-10
+      ZRTD=180._jprb/RPI
+      ZEPS=1.E-10_jprb
 
       IF(LIZOT)THEN
          RT00= RG*RG/(RCPD*RBRVAF*RBRVAF)
@@ -460,9 +460,9 @@ END INTERFACE
       IROTEQ=0
       ISOTRP=1
       IGIV0 =0
-      ZRPK  =1.
-      EXWN=2.0_JPRB * RPI/ELX
-      EYWN=2.0_JPRB * RPI/ELY
+      ZRPK  =1._jprb
+      EXWN=2.0_jprb * RPI/ELX
+      EYWN=2.0_jprb * RPI/ELY
 
 !          2.3   Control the namelist variables
 
@@ -574,8 +574,8 @@ END INTERFACE
        ALLOCATE(ZOROG1(NDLON,NDGLG))
        ALLOCATE (ZRMOUT(NGPTOTG,3,1))
        ALLOCATE (ZRMIN2(NGPTOTG,1,1))
-       ZOROG_XY(:,:)=0.0_JPRB
-       ZOROG1(:,:)=0.0_JPRB
+       ZOROG_XY(:,:)=0.0_jprb
+       ZOROG1(:,:)=0.0_jprb
        IF(LROROG) THEN
          OPEN(IULORO,FILE='wasa_orog',STATUS='OLD')
 !        ILON0=29
@@ -607,7 +607,7 @@ END INTERFACE
            DO JGL=1,NDGUXG
              ZKN = FLOAT(JGL-1)*EDELY - ZPOSITION
              ZKX = (ZKN/RWIDTH)**2
-             ZOROG_XY(JLON,JGL)= RAGNESI/(1.+ZKX) 
+             ZOROG_XY(JLON,JGL)= RAGNESI/(1._jprb+ZKX) 
            ENDDO
          ENDDO
        ENDIF
@@ -615,7 +615,7 @@ END INTERFACE
 !
 ! * interface to 1D array of NGPTOTG and biper                                     
 !
-ZOROG_UNFIT(:)=0.0_JPRB
+ZOROG_UNFIT(:)=0.0_jprb
 IF(LRORFA) THEN
   IROF=0
   ILSUR1=0
@@ -708,7 +708,7 @@ IF(LCETA) THEN
 ! * HALF LEVEL GEOPOTENTIAL (quasi delta_z equidistant)
 !      
        ALLOCATE (ZHETAH(0:NFLEVG))
-       ZHETAH(NFLEVG) = 0.
+       ZHETAH(NFLEVG) = 0._jprb
        DO IL=NFLEVG-1,0,-1
           ZHETAH(IL) =  ZHETAH(IL+1) + EDELZ*RG
        ENDDO
@@ -722,13 +722,13 @@ IF(LCETA) THEN
       ALLOCATE (ZPETAH(0:NFLEVG))
       IF(.NOT.LIZOT) THEN
        ZCONST =  (RBRVAF*RBRVAF)/(RG*RG)
-       ZLNY0  = ZCONST*RCPD*RT00 - 1.
+       ZLNY0  = ZCONST*RCPD*RT00 - 1._jprb
        ZTETAH(NFLEVG) = RT00
        ZPETAH(NFLEVG) = RSP00
-       ZPETAH(0) = 0.
+       ZPETAH(0) = 0._jprb
        IF(LTROPO) THEN
           ZPHITR = RG * RZTROPO
-          ZTTROPO= (1.0_JPRB + ZLNY0 * EXP(ZCONST*ZPHITR))/(ZCONST*RCPD)
+          ZTTROPO= (1.0_jprb + ZLNY0 * EXP(ZCONST*ZPHITR))/(ZCONST*RCPD)
           ZPTROPO= RSP00*((ZTTROPO/RT00)*EXP(-ZCONST*ZPHITR))**(RCPD/RD)
           WRITE(6,*) 'value ZPTROPO = ',ZPTROPO
           WRITE(6,*) 'value ZTTROPO = ',ZTTROPO
@@ -736,14 +736,14 @@ IF(LCETA) THEN
        DO JLEV = NFLEVG,1,-1
          ZDELF = EDELZ*RG*(NFLEVG-JLEV+1)
          ZLNY  = ZLNY0 * EXP(ZCONST * ZDELF)
-         ZTETAH(JLEV-1) = (ZLNY + 1.)/(ZCONST*RCPD)
+         ZTETAH(JLEV-1) = (ZLNY + 1._jprb)/(ZCONST*RCPD)
        ENDDO
        ZDELF = EDELZ*RG
        ZCONST1=ZCONST
        DO JLEV = NFLEVG,2,-1
          IF(LTROPO) THEN
            IF(ZTETAH(JLEV-1) < ZTTROPO) THEN
-             ZCONST1=ZCONST + (1.0_JPRB/(RCPD*ZTTROPO) - ZCONST)* (ZTTROPO - &
+             ZCONST1=ZCONST + (1.0_jprb/(RCPD*ZTTROPO) - ZCONST)* (ZTTROPO - &
                     & ZTETAH(JLEV-1))/(ZTETAH(JLEV) - ZTETAH(JLEV-1))
              ZTETAH(JLEV-1) = ZTTROPO
            ENDIF
@@ -754,7 +754,7 @@ IF(LCETA) THEN
       ELSE
        ZTETAH(:) = RT00
        ZPETAH(NFLEVG) = RSP00
-       ZPETAH(0) = 0.
+       ZPETAH(0) = 0._jprb
        ZDELF = EDELZ*RG
        DO JLEV = NFLEVG,2,-1
          ZDLOGP= - ZDELF /(RD*RT00)
@@ -784,22 +784,22 @@ IF(LCETA) THEN
 ! * calculate A and B coefficients
 !
 !
-      VALH(0)=0.0
-      VBH (0) =0.0
+      VALH(0)=0.0_jprb
+      VBH (0) =0.0_jprb
 
-      VALH(NFLEVG) = 0.0
-      VALH(NFLEVG-1) = 0.0
-      VBH (NFLEVG) = 1.0
+      VALH(NFLEVG) = 0.0_jprb
+      VALH(NFLEVG-1) = 0.0_jprb
+      VBH (NFLEVG) = 1.0_jprb
 
-      ZRAT(NFLEVG)  = 1.0_JPRB
-      ZRAT(NFLEVG-1)= 1.0_JPRB
-      ZRAT(1)       = 0.0_JPRB
-      ZRAT(0)       = 0.0_JPRB
+      ZRAT(NFLEVG)  = 1.0_jprb
+      ZRAT(NFLEVG-1)= 1.0_jprb
+      ZRAT(1)       = 0.0_jprb
+      ZRAT(0)       = 0.0_jprb
       IF(LPRECOORD) THEN
-        ZPETAH(0)   = 0.
+        ZPETAH(0)   = 0._jprb
         DO JLEV = 0,NEPONBT
-          VBH(JLEV) = 0.
-          ZRAT(JLEV)= 0.
+          VBH(JLEV) = 0._jprb
+          ZRAT(JLEV)= 0._jprb
         ENDDO
         IF(LKROKP1) THEN
           IF(ZPETAH(NEPONBT) <= RKROKP1) THEN
@@ -814,10 +814,10 @@ IF(LCETA) THEN
           ZKROKT  = (ZPETAH(NEPONBT+1)-ZPETAH(NEPONBT))
           DO JLEV = 2,NEPONBT-1
             ZNPJ  = FLOAT(JLEV)
-            ZCP0  = ZNPJ*(ZNPJ- 1.0_JPRB)/ZNPL
-            ZCP1  = (ZNPJ- 2.0_JPRB*ZNPL)/(ZNPL - 1.0_JPRB)
-            ZCP2  = (ZNPJ- ZNPL)/(ZNPL + 1.0_JPRB)
-            ZCP3  = (3.*ZNPL + 1.0_JPRB - 2.0_JPRB *ZNPJ)/(ZNPL*ZNPL - 1.0_JPRB)
+            ZCP0  = ZNPJ*(ZNPJ- 1.0_jprb)/ZNPL
+            ZCP1  = (ZNPJ- 2.0_jprb*ZNPL)/(ZNPL - 1.0_jprb)
+            ZCP2  = (ZNPJ- ZNPL)/(ZNPL + 1.0_jprb)
+            ZCP3  = (3._jprb*ZNPL + 1.0_jprb - 2.0_jprb *ZNPJ)/(ZNPL*ZNPL - 1.0_jprb)
             ZPETAH(JLEV) = ZNPJ * RKROKP1 + ZCP0 * ( RKROKP1 *ZCP1 &
            &             + ZKROKT * ZCP2 + ZPETAH(NEPONBT) * ZCP3)
             VALH(JLEV)   = ZPETAH(JLEV)
@@ -836,14 +836,14 @@ IF(LCETA) THEN
    
       ZP00   = ZPETAH(NFLEVG-1)
       ZTOP   = ZPETAH(NEPONBT)
-      ZCOEFK = 1./(LOG(ZP00)-LOG(ZTOP))
+      ZCOEFK = 1._jprb/(LOG(ZP00)-LOG(ZTOP))
       ZCOEFQ = -ZCOEFK*LOG(ZTOP)
       WRITE(*,*) 'COEFFICIENTS K AND Q FOR VERTICAL A AND B:'
       WRITE(*,*) ZCOEFK,ZCOEFQ 
 
-      ZSIG(:)        = 0. 
+      ZSIG(:)        = 0._jprb 
       ZSIG(NEPONBT)  = ZPETAH(NEPONBT)/RSP00
-      ZSIG(NFLEVG)   = 1.
+      ZSIG(NFLEVG)   = 1._jprb
       ZSIG(NFLEVG-1) = ZPETAH(NFLEVG-1)/RSP00
      
       DO JLEV = NEPONBT+1,NFLEVG-2
@@ -852,17 +852,17 @@ IF(LCETA) THEN
       ENDDO
 
       IF(LSIGMA) THEN
-        ZRAT(:) = 1.0_JPRB
+        ZRAT(:) = 1.0_jprb
       ENDIF
       DO JLEV=0,NFLEVG
          VBH(JLEV) = ZRAT(JLEV)*ZSIG(JLEV)
          IF(LSIGMA) THEN
-           VALH(JLEV)= 0.0_JPRB
+           VALH(JLEV)= 0.0_jprb
          ELSE
            VALH(JLEV)= ZPETAH(JLEV) - VBH(JLEV)*RSP00
          ENDIF
       ENDDO
-      VALH(NFLEVG-1) = 0.0
+      VALH(NFLEVG-1) = 0.0_jprb
       WRITE(*,*) 'LEV ','     A','           B','          SIG','   RST'
       DO JLEV = 0, NFLEVG
       WRITE(*,1010) JLEV,VALH(JLEV),VBH(JLEV),ZSIG(JLEV),ZRAT(JLEV)
@@ -931,13 +931,13 @@ ENDIF
 !
 ! humidity
 !
-        ZQ1(:,:,:) = 0.0_JPRB
+        ZQ1(:,:,:) = 0.0_jprb
 !
 ! Non-hydrostatic variables
 !
         IF (LNHDYN) THEN
-          ZPD1(:,:,:) = 0.0_JPRB
-          ZVD1(:,:,:) = 0.0_JPRB
+          ZPD1(:,:,:) = 0.0_jprb
+          ZVD1(:,:,:) = 0.0_jprb
         ENDIF
 !
 ! Surface Pressure
@@ -949,7 +949,7 @@ ENDIF
         ZCORX = RCORI * RV00
         ZCORY = RCORI * RU00
         ZTILD = RG*RG/(RBRVAF*RBRVAF*RCPD)
-        ZKUKU = 1.0_JPRB - ZTILD/RT00
+        ZKUKU = 1.0_jprb - ZTILD/RT00
         DO JLON = 1,NDLUXG
           ZDELX = (FLOAT(JLON)-RX0)*EDELX
             DO JGL = 1,NDGUXG
@@ -968,7 +968,7 @@ ENDIF
   ELSE
         DO JLON = 1,NDLUXG
             DO JGL = 1,NDGUXG
-                ZPS1(JLON,JGL) = RSP00*(1.0_JPRB - RG/(RT00*RCPD)*    &
+                ZPS1(JLON,JGL) = RSP00*(1.0_jprb - RG/(RT00*RCPD)*    &
                                  ZOROG1(JLON,JGL)/RG)**(RCPD/RD)
                 ZTS1(JLON,JGL) = RT00-(RG/RCPD)*ZOROG1(JLON,JGL)/RG
                  WRITE(6,*)JLON,JGL,ZPS1(JLON,JGL),ZTS1(JLON,JGL)
@@ -978,7 +978,7 @@ ENDIF
   ENDIF
           
 ! biper surface pressure
-            ZREAL(KIND=jprb)(:)=0.0_JPRB
+            ZREAL(KIND=jprb)(:)=0.0_jprb
             IROF=0
             ILSUR1=0
             DO JGL=1,NDGUXG
@@ -1004,7 +1004,7 @@ ENDIF
               IROF=IROF+ILSUR1
             ENDDO
 ! biper surface temperature
-            ZREAL(KIND=jprb)(:)=0.0_JPRB
+            ZREAL(KIND=jprb)(:)=0.0_jprb
             IROF=0
             ILSUR1=0
             DO JGL=1,NDGUXG
@@ -1032,7 +1032,7 @@ ENDIF
 !
 ! Temperatures                 
 !
-          ZT1(:,:,:)=0.0_JPRB
+          ZT1(:,:,:)=0.0_jprb
           IF(LIZOT) THEN
              ZT1(:,:,:)=RT00
           ELSE
@@ -1053,7 +1053,7 @@ ENDIF
                DO JLON = 1,IPROMA
                 ZPREH(JLON,0) = ZPREH(JLON,1)/EXP(ZALPH(JLON,1))
                ENDDO
-               IF(MOD(JGL,IFRKUK).EQ.0) THEN
+               IF(MOD(JGL,IFRKUK) .EQ. 0) THEN
                 WRITE(*,*) 'kontrola half-pressures',JGL,IFRKUK
                 DO JLEV= 0,NFLEVG
                  WRITE(*,*) 'JGL = ',JGL,' JLEV= ',JLEV,' P= ',ZPREH(IPROMA,JLEV)
@@ -1086,12 +1086,12 @@ IF ( .FALSE. ) THEN
 ELSE
                DO JLEV = 0,NFLEVG
                  DO JLON = 1, IPROMA
-                     ZPHI(JLON,JLEV) = RG * RT00*RCPD/RG*(1.0_JPRB -   &
+                     ZPHI(JLON,JLEV) = RG * RT00*RCPD/RG*(1.0_jprb -   &
                                        (ZPREH(JLON,JLEV)/RSP00)**(RD/RCPD))
                  ENDDO
                ENDDO
 
-               IF(MOD(JGL,IFRKUK).EQ.0) THEN
+               IF(MOD(JGL,IFRKUK) .EQ. 0) THEN
                  WRITE(*,*) 'Control height at half levels'
                  DO JLEV = 0,NFLEVG
                    WRITE(*,*) 'PHI = ',JLEV,ZPHI(IPROMA,JLEV),ZPREH(IPROMA,JLEV)
@@ -1114,11 +1114,11 @@ IF ( .FALSE. ) THEN
 ELSE
                DO JLON = 1, IPROMA
                 ZT1(JLON,JGL,1) = RT00-(RG/RCPD)*            &
-                                   RT00*RCPD/RG*(1.0_JPRB -   &
+                                   RT00*RCPD/RG*(1.0_jprb -   &
                              (ZPREF(JLON,1)/RSP00)**(RD/RCPD))
                ENDDO
 ENDIF
-               IF(MOD(JGL,IFRKUK).EQ.0) THEN
+               IF(MOD(JGL,IFRKUK) .EQ. 0) THEN
                  WRITE(*,*) 'kontrola teploty'
                  DO JLEV = 1,NFLEVG
                    WRITE(*,*) 'T1 = ',ZT1(IPROMA,JGL,JLEV)
@@ -1207,7 +1207,7 @@ ENDIF
 !---------------------------------------------------------------------------------
       LLCOSP =.FALSE.      
       ALLOCATE (ZOUT(NDGLG*NDLON)) 
-      ZOUT(:) = 0.0_JPRB
+      ZOUT(:) = 0.0_jprb
       IL = 1
       ISTART  = (NDLON*(NDGUNG-1))+NDLUNG
       ISHIFT  = NDLON-(NDLUXG-NDLUNG+1)
@@ -1240,26 +1240,26 @@ ENDIF
          VALH(IL)=VALH(IL)/VP00
       ENDDO
 !
-      IF( NDLON.EQ.1 )THEN
-          ZBETA =0. /ZRTD
-          ZLON0 =0. /ZRTD
-          ZLAT0 =44./ZRTD
-          ZLON1 =0./ZRTD
-          ZLAT1 =43./ZRTD
-          ZLON2 =0. /ZRTD
-          ZLAT2 =45./ZRTD
-          ZLONC =0. /ZRTD
-          ZLATC =45./ZRTD
+      IF( NDLON .EQ. 1 )THEN
+          ZBETA =0._jprb /ZRTD
+          ZLON0 =0._jprb /ZRTD
+          ZLAT0 =44._jprb/ZRTD
+          ZLON1 =0._jprb/ZRTD
+          ZLAT1 =43._jprb/ZRTD
+          ZLON2 =0._jprb /ZRTD
+          ZLAT2 =45._jprb/ZRTD
+          ZLONC =0._jprb /ZRTD
+          ZLATC =45._jprb/ZRTD
       ELSE
-          ZBETA =0. /ZRTD
-          ZLON0 =1. /ZRTD
-          ZLAT0 =44./ZRTD
-          ZLON1 =0./ZRTD
-          ZLAT1 =43./ZRTD
-          ZLON2 =2. /ZRTD
-          ZLAT2 =45./ZRTD
-          ZLONC =0. /ZRTD
-          ZLATC =45./ZRTD
+          ZBETA =0._jprb /ZRTD
+          ZLON0 =1._jprb /ZRTD
+          ZLAT0 =44._jprb/ZRTD
+          ZLON1 =0._jprb/ZRTD
+          ZLAT1 =43._jprb/ZRTD
+          ZLON2 =2._jprb /ZRTD
+          ZLAT2 =45._jprb/ZRTD
+          ZLONC =0._jprb /ZRTD
+          ZLATC =45._jprb/ZRTD
       ENDIF
 
 
@@ -1342,55 +1342,55 @@ ENDIF
 
 ! 5.2.2 Snow reservoir
  
-        ZOUT(:)= 0.
+        ZOUT(:)= 0._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'RESERV.NEIGE'&
      &            ,ZOUT,LLCOSP)
 
 ! 5.2.3 Water reservoir
 
-        ZOUT(:)= 10.
+        ZOUT(:)= 10._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'RESERV.EAU'&
      &            ,ZOUT,LLCOSP)
      
 ! 5.2.4 Roughness length * g
 
-        ZOUT(:)= 20.
+        ZOUT(:)= 20._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'Z0.FOIS.G'&
      &            ,ZOUT,LLCOSP)
 
 ! 5.2.5 Albedo
 
-        ZOUT(:)= 0.5
+        ZOUT(:)= 0.5_jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'ALBEDO'&
      &            ,ZOUT,LLCOSP)
 
 ! 5.2.6 Emissivity
 
-        ZOUT(:)= 0.85
+        ZOUT(:)= 0.85_jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'EMISSIVITE'&
      &            ,ZOUT,LLCOSP)
 
 ! 5.2.7 Std Dev of Orography
 
-        ZOUT(:)= 0.
+        ZOUT(:)= 0._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'ET.GEOPOTENTIEL'&
      &            ,ZOUT,LLCOSP)
 
 ! 5.2.8 Anisotropy of orography variance
 
-        ZOUT(:)= 0.
+        ZOUT(:)= 0._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'VAR.GEOP.ANI'&
      &            ,ZOUT,LLCOSP)
      
 ! 5.2.9 Direction of orography variance
 
-        ZOUT(:)= 0.
+        ZOUT(:)= 0._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'VAR.GEOP.DIR'&
      &            ,ZOUT,LLCOSP)
 
 ! 5.2.10 Land/sea mask
 
-        ZOUT(:)= 0.
+        ZOUT(:)= 0._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'IND.TERREMER'&
      &            ,ZOUT,LLCOSP)
      
@@ -1409,80 +1409,80 @@ ENDIF
 
 ! 5.3.2 Deep water reservoir
 
-        ZOUT(:)= 8000.
+        ZOUT(:)= 8000._jprb
         CALL FAIENC (IREP,IUFD,'PROF',1,'RESERV.EAU'&
      &            ,ZOUT,LLCOSP)
 
 !
 ! 5.3.2. JV addition of deep ice reservoir
 !
-        ZOUT(:)= 0.
+        ZOUT(:)= 0._jprb
         CALL FAIENC (IREP,IUFD,'PROF',1,'RESERV.GLACE'&
      &            ,ZOUT,LLCOSP)
 !
 ! 5.3.2. JV addition of deep ice reservoir
 !
-        ZOUT(:)= 0.
+        ZOUT(:)= 0._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'RESERV.GLACE'&
      &            ,ZOUT,LLCOSP)
 !
 ! 5.3.2. JV addition of surface resorvoir
 !
-        ZOUT(:)= 0.
+        ZOUT(:)= 0._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'RESERV.INTER'&
      &            ,ZOUT,LLCOSP)
 !
 ! 5.3.2. JV addition of ISBA field (indicative of surface cover)
 !
-        ZOUT(:)= 1.
+        ZOUT(:)= 1._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'IND.VEG.DOMI'&
      &            ,ZOUT,LLCOSP)
 !
 ! 5.3.2. JV addition of ISBA field (can not be 0 !!!)
 !
-        ZOUT(:)= 5000.
+        ZOUT(:)= 5000._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'RESI.STO.MIN'&
      &            ,ZOUT,LLCOSP)
 !
 ! 5.3.2. JV addition of isba field
 !
-        ZOUT(:)= 30.
+        ZOUT(:)= 30._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'PROP.ARGILE'&
      &            ,ZOUT,LLCOSP)
 !
 ! 5.3.2. JV addition of ISBA field
 !
-        ZOUT(:)= 50.
+        ZOUT(:)= 50._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'PROP.SABLE'&
      &            ,ZOUT,LLCOSP)
 !
 ! 5.3.2. JV addition of ISBA field
 !
-        ZOUT(:)= 8.
+        ZOUT(:)= 8._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'EPAIS.SOL'&
      &            ,ZOUT,LLCOSP)
 !
 ! 5.3.2. JV addition of ISBA field
 !
-        ZOUT(:)= 0.
+        ZOUT(:)= 0._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'IND.FOLIAIRE'&
      &            ,ZOUT,LLCOSP)
 !
 ! 5.3.2. JV addition of ISBA field
 !
-        ZOUT(:)= 0.
+        ZOUT(:)= 0._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'RES.EVAPOTRA'&
      &            ,ZOUT,LLCOSP)
 !
 ! 5.3.2. JV addition of roughness length for sensible heat
 !
-        ZOUT(:)= 9./1000.
+        ZOUT(:)= 9._jprb/1000._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'GZ0.THERM'&
      &            ,ZOUT,LLCOSP)
      
 ! 5.3.3 Vegetation index
 !
-        ZOUT(:)= 0.
+        ZOUT(:)= 0._jprb
         CALL FAIENC (IREP,IUFD,'SURF',1,'PROP.VEGETAT'&
      &            ,ZOUT,LLCOSP)
      
@@ -1507,7 +1507,7 @@ ENDIF
 
 ! 6.1.1 Spectral Surface Geopotential
 
-ZSPEC_OUT(:)=0.
+ZSPEC_OUT(:)=0._jprb
       DO JS = 1,NSEFRE
         ZSPEC_OUT(JS)=ZSPOROG(NSPINDX(JS))
       ENDDO
@@ -1518,9 +1518,9 @@ ZSPEC_OUT(:)=0.
 
 ! 6.1.2 Surface Pressure
 
-ZREAL(KIND=jprb)(:)=0.0_JPRB
-ZSPEC(:)=0.0_JPRB
-ZSPEC_OUT(:)=0.0_JPRB
+ZREAL(KIND=jprb)(:)=0.0_jprb
+ZSPEC(:)=0.0_jprb
+ZSPEC_OUT(:)=0.0_jprb
 IROF=0
 DO JGL=1,NDGLG
   DO JLON=1,NDLON
@@ -1551,9 +1551,9 @@ ENDDO
       
 ! 7.1.1 U-Wind
    
-ZREAL(KIND=jprb)(:)=0.0_JPRB
-ZSPEC(:)=0.0_JPRB
-ZSPEC_OUT(:)=0.0_JPRB
+ZREAL(KIND=jprb)(:)=0.0_jprb
+ZSPEC(:)=0.0_jprb
+ZSPEC_OUT(:)=0.0_jprb
 IROF=0
 DO JGL=1,NDGLG
   DO JLON=1,NDLON
@@ -1573,9 +1573,9 @@ ENDDO
        
 ! 7.1.2 V-Wind
    
-ZREAL(KIND=jprb)(:)=0.0_JPRB
-ZSPEC(:)=0.0_JPRB
-ZSPEC_OUT(:)=0.0_JPRB
+ZREAL(KIND=jprb)(:)=0.0_jprb
+ZSPEC(:)=0.0_jprb
+ZSPEC_OUT(:)=0.0_jprb
 IROF=0
 DO JGL=1,NDGLG
   DO JLON=1,NDLON
@@ -1596,9 +1596,9 @@ ENDDO
        
 ! 7.1.3 Temperature
 
-ZREAL(KIND=jprb)(:)=0.0_JPRB
-ZSPEC(:)=0.0_JPRB
-ZSPEC_OUT(:)=0.0_JPRB
+ZREAL(KIND=jprb)(:)=0.0_jprb
+ZSPEC(:)=0.0_jprb
+ZSPEC_OUT(:)=0.0_jprb
 IROF=0
 DO JGL=1,NDGLG
   DO JLON=1,NDLON
@@ -1621,9 +1621,9 @@ ENDDO
      
 ! 7.1.4 specific humidity
    
-ZREAL(KIND=jprb)(:)=0.0_JPRB
-ZSPEC(:)=0.0_JPRB
-ZSPEC_OUT(:)=0.0_JPRB
+ZREAL(KIND=jprb)(:)=0.0_jprb
+ZSPEC(:)=0.0_jprb
+ZSPEC_OUT(:)=0.0_jprb
 IROF=0
 DO JGL=1,NDGLG
   DO JLON=1,NDLON
@@ -1648,7 +1648,7 @@ ENDDO
       
 ! 7.2.1 Pressure Departure
       
-ZREAL(KIND=jprb)(:)=0.
+ZREAL(KIND=jprb)(:)=0._jprb
 IROF=0
 DO JGL=1,NDGLG
   DO JLON=1,NDLON
@@ -1669,7 +1669,7 @@ ENDDO
      
 ! 7.2.2 Vertical divergence
 
-ZREAL(KIND=jprb)(:)=0.
+ZREAL(KIND=jprb)(:)=0._jprb
 IROF=0
 DO JGL=1,NDGLG
   DO JLON=1,NDLON

@@ -37,7 +37,7 @@ SUBROUTINE set_cadre(geo,key)
   ! Frank Schmidt
 
   IF (.NOT. ALLOCATED(zcad2)) ALLOCATE(zcad2(4))
-  zcad2 = 0.  
+  zcad2 = 0._jprb  
 
   ! Redpoinpol
 
@@ -98,8 +98,8 @@ SUBROUTINE set_cadre(geo,key)
             geo%projlat2,                           &
             -1)
 
-         ii = CEILING((geo%nlon-geo%nlon_e) / 2.)
-         jj = CEILING((geo%nlat-geo%nlat_e) / 2.)
+         ii = CEILING((geo%nlon-geo%nlon_e) / 2._jprb)
+         jj = CEILING((geo%nlat-geo%nlat_e) / 2._jprb)
 
          wxi = wx + (ii-1) * geo%dlon
          wyi = wy + (jj-1) * geo%dlat
@@ -111,7 +111,7 @@ SUBROUTINE set_cadre(geo,key)
             geo%projlat2,                   &
             -1)
 
-         zcad4(01) = -1.
+         zcad4(01) = -1._jprb
          zcad4(02) = SIN( geo%projlat * radi )
          zcad4(04) = geo%projlat * radi
 
@@ -137,9 +137,9 @@ SUBROUTINE set_cadre(geo,key)
          lonc = geo%lonc
          latc = geo%latc
 
-         zcad4(01) = -2.
-         zcad4(02) = 0.
-         zcad4(04) = 0.
+         zcad4(01) = -2._jprb
+         zcad4(02) = 0._jprb
+         zcad4(04) = 0._jprb
 
      CASE DEFAULT
 
@@ -149,7 +149,7 @@ SUBROUTINE set_cadre(geo,key)
 
      END SELECT
 
-     zcad4 = 0.
+     zcad4 = 0._jprb
      zcad4(03) = geo%projlon * radi
      zcad4(05) = lonc * radi 
      zcad4(06) = latc * radi
@@ -157,8 +157,8 @@ SUBROUTINE set_cadre(geo,key)
      zcad4(08) = geo%dlon
      zcad4(09) = geo%nlat * geo%dlat
      zcad4(10) = geo%nlon * geo%dlon
-     zcad4(11) = 2.* pi / geo%dlat / REAL(geo%nlat)
-     zcad4(12) = 2.* pi / geo%dlon / REAL(geo%nlon)
+     zcad4(11) = 2._jprb* pi / geo%dlat / REAL(geo%nlat)
+     zcad4(12) = 2._jprb* pi / geo%dlon / REAL(geo%nlon)
      zcad4(13) = geo%west  * radi
      zcad4(14) = geo%south * radi
      zcad4(15) = geo%east  * radi
@@ -182,8 +182,8 @@ SUBROUTINE set_cadre(geo,key)
   ! I had problems with small values
   !
 
-  WHERE(ABS(glist%ahalf) < 1.e-7 ) glist%ahalf = 0.
-  WHERE(ABS(glist%bhalf) < 1.e-7 ) glist%bhalf = 0.
+  WHERE(ABS(glist%ahalf) < 1.e-7_jprb ) glist%ahalf = 0._jprb
+  WHERE(ABS(glist%bhalf) < 1.e-7_jprb ) glist%bhalf = 0._jprb
 
   zcad5(1)                      = refpres
   zcad5(2:geo%nlev+2)           = glist%ahalf(:) / refpres
@@ -193,7 +193,7 @@ SUBROUTINE set_cadre(geo,key)
   ! Ensure all A and B are >= 0.
   !
 
-  WHERE ( zcad5 < 0. ) zcad5 = 0.
+  WHERE ( zcad5 < 0._jprb ) zcad5 = 0._jprb
 
   ! Description
   IF (.NOT. ALLOCATED(icad6)) ALLOCATE(icad6(1))

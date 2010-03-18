@@ -58,7 +58,7 @@ SUBROUTINE output_2_grib(inkey,         &
  !
 
  DO j=1,nreadkey
-    IF ( ANY(ABS(allfld(:,:,j)-rmisval)<1.e-6)) THEN
+    IF ( ANY(ABS(allfld(:,:,j)-rmisval)<1.e-6_jprb)) THEN
        lbitmap = .TRUE.
        EXIT
     ENDIF

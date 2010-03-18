@@ -28,7 +28,7 @@ c-----------------------------------------------------------------------
       ii=0
       do i=1, nx
          do j=1, ny
-            if (abs(pmod(i,j)-mdv) > 1.e-6) then
+            if (abs(pmod(i,j)-mdv) > 1.e-6_jprb) then
                ii=ii+1
                x(ii)=i
                y(ii)=j
@@ -37,7 +37,7 @@ c-----------------------------------------------------------------------
       enddo
       nn=ii
       
-      maxdist=0.                ! in kilometer
+      maxdist=0._jprb                ! in kilometer
       do i=1,nn
          do j=1,nn
             distx=((x(j)-x(i))*delta)**2
@@ -53,77 +53,77 @@ c-----------------------------------------------------------------------
 !!!   calculation of the center of gravity and the resulting cg-distance
 !!!   between model and observations
       
-      locmodx=0.
-      locmody=0.
-      locobsx=0.
-      locobsy=0.
-      dist=0.
+      locmodx=0._jprb
+      locmody=0._jprb
+      locobsx=0._jprb
+      locobsy=0._jprb
+      dist=0._jprb
       
       do i=1, nx
          do j=1, ny
-            ratmod(i,j)=0.
-            ratobs(i,j)=0.
+            ratmod(i,j)=0._jprb
+            ratobs(i,j)=0._jprb
          enddo
       enddo
          
       do i=1, nx
          do j=1, ny
-            if (summod .gt. 0.) then
-               if (pmod(i,j) .gt. 0.) then
+            if (summod .gt. 0._jprb) then
+               if (pmod(i,j) .gt. 0._jprb) then
                   ratmod(i,j)=pmod(i,j)/summod
                endif
-            elseif (summod .lt. 0.) then
-               ratmod(i,j)=-999.
+            elseif (summod .lt. 0._jprb) then
+               ratmod(i,j)=-999._jprb
             endif
-            if (sumobs .gt. 0.) then                    
-               if (pobs(i,j) .gt. 0.) then
+            if (sumobs .gt. 0._jprb) then                    
+               if (pobs(i,j) .gt. 0._jprb) then
                   ratobs(i,j)=pobs(i,j)/sumobs
                endif
-            elseif (sumobs .lt. 0.) then                    
-               ratobs(i,j)=-999.
+            elseif (sumobs .lt. 0._jprb) then                    
+               ratobs(i,j)=-999._jprb
             endif
          enddo
       enddo
       
       do i=1, nx
          do j=1, ny
-            if (ratmod(i,j) .gt. 0.) then   
+            if (ratmod(i,j) .gt. 0._jprb) then   
                locmodx=locmodx+ratmod(i,j)*i
                locmody=locmody+ratmod(i,j)*j                            
-            elseif (ratmod(i,j) .lt. 0.) then
-               locmodx=-99.9
-               locmody=-99.9
+            elseif (ratmod(i,j) .lt. 0._jprb) then
+               locmodx=-99.9_jprb
+               locmody=-99.9_jprb
             endif    
-            if (ratobs(i,j) .gt. 0.) then   
+            if (ratobs(i,j) .gt. 0._jprb) then   
                locobsx=locobsx+ratobs(i,j)*i
                locobsy=locobsy+ratobs(i,j)*j                            
-            elseif (ratobs(i,j) .lt. 0.) then
-               locobsx=-99.9
-               locobsy=-99.9
+            elseif (ratobs(i,j) .lt. 0._jprb) then
+               locobsx=-99.9_jprb
+               locobsy=-99.9_jprb
             endif    
          enddo
       enddo                
       
-      if (locmodx .gt. 0. .and. locmody .gt. 0.) then
-         modcoord=1.
+      if (locmodx .gt. 0._jprb .and. locmody .gt. 0._jprb) then
+         modcoord=1._jprb
       else
-         modcoord=0.
+         modcoord=0._jprb
       endif      
-      if (locobsx .gt. 0. .and. locobsy .gt. 0.) then         
-         obscoord=1.
+      if (locobsx .gt. 0._jprb .and. locobsy .gt. 0._jprb) then         
+         obscoord=1._jprb
       else   
-         obscoord=0.
+         obscoord=0._jprb
       endif      
-      if (modcoord .eq. 1. .and. obscoord .eq. 1.) then
+      if (modcoord .eq. 1._jprb .and. obscoord .eq. 1._jprb) then
 c     calculate distance (in km)
          distx=((locobsx-locmodx)*delta)**2
          disty=((locobsy-locmody)*delta)**2
          dist=sqrt(distx+disty)
          dist=dist/maxdist
-      elseif (modcoord .eq. 0. .and. obscoord .eq. 0.) then
-         dist=0.
+      elseif (modcoord .eq. 0._jprb .and. obscoord .eq. 0._jprb) then
+         dist=0._jprb
       else
-         dist=-9.999            
+         dist=-9.999_jprb            
       endif    
       
       return

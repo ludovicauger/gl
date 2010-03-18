@@ -40,8 +40,8 @@
        glist%geo%dlat       = FLOAT(isec2(10))*.001
 
        IF ( isec2(1) == 0 .AND. isec2(13) == 0 .AND. isec2(14) == 0 ) THEN
-          glist%geo%polat = -90.
-          glist%geo%polon =   0.
+          glist%geo%polat = -90._jprb
+          glist%geo%polon =   0._jprb
        ELSE
           glist%geo%polat = FLOAT(isec2(13))*.001
           glist%geo%polon = FLOAT(isec2(14))*.001
@@ -56,8 +56,8 @@
        glist%geo%nlat       = isec2(3)
       
        glist%geo%projlon    = FLOAT(isec2( 7))*.001
-       IF (glist%geo%projlon > 180. )           &
-       glist%geo%projlon = glist%geo%projlon - 360.
+       IF (glist%geo%projlon > 180._jprb )           &
+       glist%geo%projlon = glist%geo%projlon - 360._jprb
 
        glist%geo%dlon       = FLOAT(isec2( 9))
        glist%geo%dlat       = FLOAT(isec2(10))
@@ -128,8 +128,8 @@
        glist%geo%nlat       = isec2(3)
       
        glist%geo%projlon    = FLOAT(isec2( 7))*.001
-       IF (glist%geo%projlon > 180. )           &
-       glist%geo%projlon = glist%geo%projlon - 360.
+       IF (glist%geo%projlon > 180._jprb )           &
+       glist%geo%projlon = glist%geo%projlon - 360._jprb
 
        glist%geo%dlon       = FLOAT(isec2( 9))
        glist%geo%dlat       = FLOAT(isec2(10))
@@ -174,12 +174,12 @@
 
       glist%geo%latc        = FLOAT(isec2(13))*.001
       glist%geo%lonc        = FLOAT(isec2(14))*.001
-      IF (glist%geo%lonc > 180. )           &
-       glist%geo%lonc = glist%geo%lonc - 360.
+      IF (glist%geo%lonc > 180._jprb )           &
+       glist%geo%lonc = glist%geo%lonc - 360._jprb
 
       glist%geo%projlon        = FLOAT(isec2(16))*.001
-      IF (glist%geo%projlon > 180. )           &
-       glist%geo%projlon = glist%geo%projlon - 360.
+      IF (glist%geo%projlon > 180._jprb )           &
+       glist%geo%projlon = glist%geo%projlon - 360._jprb
 
 
     CASE DEFAULT

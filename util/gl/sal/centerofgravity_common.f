@@ -22,10 +22,10 @@ c-----------------------------------------------------------------------
       real(kind=jprb) rat(nx,ny)
       real(kind=jprb) locx,locy
       
-      locx=0.
-      locy=0.
+      locx=0._jprb
+      locy=0._jprb
       do i=1,sobj(n)
-         rat(iobj(n,i),jobj(n,i))=0.
+         rat(iobj(n,i),jobj(n,i))=0._jprb
       enddo
       
       do i=1,sobj(n)

@@ -17,8 +17,8 @@ C
       real(kind=jprb) zc5p,zc6e,zfracp,pp,pecor
 c-------------------------------------------------------------------
       parameter (
-     +    zc5p=10000._JPRB
-     +   ,zc6e=0.378_JPRB
+     +    zc5p=10000._jprb
+     +   ,zc6e=0.378_jprb
      +)
       real(kind=jprb) esatw,desdtw,esati,desdti,esat,desdt,tt
 c

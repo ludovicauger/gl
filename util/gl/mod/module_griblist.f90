@@ -51,7 +51,7 @@ MODULE griblist
     IF (glist%allocated) DEALLOCATE(glist%key)
     ALLOCATE(glist%key(maxkey))
 
-    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0.,0.,0.,'#',.TRUE.)
+    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.)
 
     glist%nkey       = 0
     glist%allocated  = .true.
@@ -94,8 +94,8 @@ MODULE griblist
     g%get_vlev   = .true.
 
     g%geo%nlev = 0
-    g%geo%lonc = 999.
-    g%geo%latc = 999.
+    g%geo%lonc = 999._jprb
+    g%geo%latc = 999._jprb
 
     RETURN
 
@@ -159,8 +159,8 @@ MODULE griblist
             
     CASE(3)
 
-       IF ( ABS(geo%south) < 1.e-06 .AND.         &
-            ABS(geo%west ) < 1.e-06       ) THEN 
+       IF ( ABS(geo%south) < 1.e-06_jprb .AND.         &
+            ABS(geo%west ) < 1.e-06_jprb       ) THEN 
 
           ! Find lower left corner
       
@@ -181,8 +181,8 @@ MODULE griblist
                geo%projlat2,				&
                -1)
 
-       ELSEIF ( ABS(geo%north) < 1.e-06 .AND.         &
-                ABS(geo%east ) < 1.e-06       ) THEN 
+       ELSEIF ( ABS(geo%north) < 1.e-06_jprb .AND.         &
+                ABS(geo%east ) < 1.e-06_jprb       ) THEN 
 
           ! Find upper right corner
 
@@ -207,8 +207,8 @@ MODULE griblist
 
     CASE(5)
 
-       IF ( ABS(geo%north) < 1.e-06 .AND.         &
-            ABS(geo%east ) < 1.e-06       ) THEN 
+       IF ( ABS(geo%north) < 1.e-06_jprb .AND.         &
+            ABS(geo%east ) < 1.e-06_jprb       ) THEN 
 
           wx = geo%nlon
           wy = geo%nlat
@@ -222,8 +222,8 @@ MODULE griblist
 
     CASE(11)
 
-       IF ( ABS(geo%south) < 1.e-06 .AND.         &
-            ABS(geo%west ) < 1.e-06       ) THEN
+       IF ( ABS(geo%south) < 1.e-06_jprb .AND.         &
+            ABS(geo%west ) < 1.e-06_jprb       ) THEN
 
           ! Find lower left corner
 
@@ -244,8 +244,8 @@ MODULE griblist
                geo%projlon,                            &
                -1)
 
-       ELSEIF ( ABS(geo%north) < 1.e-06 .AND.         &
-                ABS(geo%east ) < 1.e-06       ) THEN
+       ELSEIF ( ABS(geo%north) < 1.e-06_jprb .AND.         &
+                ABS(geo%east ) < 1.e-06_jprb       ) THEN
 
           ! Find upper right corner
 
@@ -317,7 +317,7 @@ MODULE griblist
     geo%south,geo%west 
     WRITE(6,*)'North,East     :', &
     geo%north,geo%east 
-    IF ( geo%lonc < 998. .AND. geo%latc < 998. ) &
+    IF ( geo%lonc < 998._jprb .AND. geo%latc < 998._jprb ) &
     WRITE(6,*)'Latc,Lonc      :', &
     geo%latc,geo%lonc
     WRITE(6,*)'Dlon,Dlat      :', &
@@ -579,14 +579,14 @@ MODULE griblist
   ! Store vertical levels as half or full levles
   !
 
-  IF (ABS(zsec2(zstart+isec2(12))-1.) < 1.e-9) THEN
+  IF (ABS(zsec2(zstart+isec2(12))-1._jprb) < 1.e-9_jprb) THEN
 
      ! Levels are stored as half levels
 
      glist%geo%nlev =  zlength/2-1
      ALLOCATE(glist%ahalf(glist%geo%nlev+1))
      ALLOCATE(glist%bhalf(glist%geo%nlev+1))
-     IF (ABS(zsec2(zstart+isec2(12)-1))< 1.e-9 ) THEN
+     IF (ABS(zsec2(zstart+isec2(12)-1))< 1.e-9_jprb ) THEN
         ! A and B are stored mixed
         DO j=1,glist%geo%nlev+1
            glist%ahalf(j)=zsec2(zstart+2*j-1)
@@ -603,14 +603,14 @@ MODULE griblist
      glist%geo%nlev =  zlength/2
      ALLOCATE(glist%afull(glist%geo%nlev))
      ALLOCATE(glist%bfull(glist%geo%nlev))
-     IF (zsec2(zstart+isec2(12)-1)> 1.) THEN
+     IF (zsec2(zstart+isec2(12)-1)> 1._jprb) THEN
         ! A and B are stored mixed 
         ! and are pressure levels
         DO j=1,glist%geo%nlev
            glist%afull(j)=zsec2(zstart+2*j-1)
            glist%bfull(j)=zsec2(zstart+2*j  )
         ENDDO
-     ELSEIF (ABS(zsec2(zstart+isec2(12)-1))< 1.e-9 ) THEN
+     ELSEIF (ABS(zsec2(zstart+isec2(12)-1))< 1.e-9_jprb ) THEN
         ! A and B are stored mixed
         DO j=1,glist%geo%nlev
            glist%afull(j)=zsec2(zstart+2*j-1)
@@ -681,12 +681,12 @@ MODULE griblist
 
        ALLOCATE(glist%ahalf(glist%geo%nlev+1),glist%bhalf(glist%geo%nlev+1))
 
-       glist%ahalf(glist%geo%nlev+1) = 0.
-       glist%bhalf(glist%geo%nlev+1) = 1.
+       glist%ahalf(glist%geo%nlev+1) = 0._jprb
+       glist%bhalf(glist%geo%nlev+1) = 1._jprb
 
        DO j=glist%geo%nlev,1,-1
-          glist%ahalf(j) = 2. * glist%afull(j) - glist%ahalf(j+1)
-          glist%bhalf(j) = 2. * glist%bfull(j) - glist%bhalf(j+1)
+          glist%ahalf(j) = 2._jprb * glist%afull(j) - glist%ahalf(j+1)
+          glist%bhalf(j) = 2._jprb * glist%bfull(j) - glist%bhalf(j+1)
        ENDDO
 
        glist%ahalf = MAX(0._jprb,glist%ahalf)
@@ -701,8 +701,8 @@ MODULE griblist
        ALLOCATE(glist%afull(glist%geo%nlev),glist%bfull(glist%geo%nlev))
 
        DO j=glist%geo%nlev,1,-1
-          glist%afull(j) = 0.5 * SUM(glist%ahalf(j:j+1))
-          glist%bfull(j) = 0.5 * SUM(glist%bhalf(j:j+1))
+          glist%afull(j) = 0.5_jprb * SUM(glist%ahalf(j:j+1))
+          glist%bfull(j) = 0.5_jprb * SUM(glist%bhalf(j:j+1))
        ENDDO
 
        glist%afull = MAX(0._jprb,glist%afull)

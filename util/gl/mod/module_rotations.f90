@@ -107,7 +107,7 @@ MODULE rotations
  ! ------------------------------------------------------
 
  ! Functions
- tang(phi)=tan(radi*(45.+phi/2.))
+ tang(phi)=tan(radi*(45._jprb+phi/2._jprb))
  sind(phi)=sin(radi*phi)
  cosd(phi)=cos(radi*phi)
 
@@ -251,7 +251,7 @@ MODULE rotations
     IF (ALLOCATED(in_alpha)) DEALLOCATE(in_alpha)
     ALLOCATE(in_alpha(outgeo%nlon,outgeo%nlat))
 
-    IF( ABS(ingeo%projlat-ingeo%projlat2) < 1.e-6 )THEN
+    IF( ABS(ingeo%projlat-ingeo%projlat2) < 1.e-6_jprb )THEN
        n = sind(ingeo%projlat)
     ELSE
        n = LOG(cosd(ingeo%projlat )/cosd(ingeo%projlat2))/              &
@@ -264,8 +264,8 @@ MODULE rotations
 
     diff = ( lon - ingeo%projlon ) 
     
-    WHERE ( diff >  180. ) diff = diff - 360.
-    WHERE ( diff < -180. ) diff = diff + 360.
+    WHERE ( diff >  180._jprb ) diff = diff - 360._jprb
+    WHERE ( diff < -180._jprb ) diff = diff + 360._jprb
 
     in_alpha = diff * n * radi * SIGN(1.0_jprb,ingeo%projlat)
 
@@ -284,8 +284,8 @@ MODULE rotations
 
     diff = ( lon - ingeo%projlon ) 
     
-    WHERE ( diff >  180. ) diff = diff - 360.
-    WHERE ( diff < -180. ) diff = diff + 360.
+    WHERE ( diff >  180._jprb ) diff = diff - 360._jprb
+    WHERE ( diff < -180._jprb ) diff = diff + 360._jprb
 
     in_alpha = diff * radi * SIGN(1.0_jprb,ingeo%projlat)
 
@@ -336,8 +336,8 @@ MODULE rotations
 
     diff = ( lon - ingeo%lonc )
 
-    WHERE ( diff > 180.  ) diff = diff - 360.
-    WHERE ( diff < -180. ) diff = diff + 360.
+    WHERE ( diff > 180._jprb  ) diff = diff - 360._jprb
+    WHERE ( diff < -180._jprb ) diff = diff + 360._jprb
 
     ! we need theta" in each point to obtain alpha
 
@@ -382,7 +382,7 @@ MODULE rotations
     IF (ALLOCATED(out_alpha)) DEALLOCATE(out_alpha)
     ALLOCATE(out_alpha(outgeo%nlon,outgeo%nlat))
 
-    IF(ABS(outgeo%projlat-outgeo%projlat2) < 1.e-6)THEN
+    IF(ABS(outgeo%projlat-outgeo%projlat2) < 1.e-6_jprb)THEN
        n=sind(outgeo%projlat)
     ELSE
        n= LOG(cosd(outgeo%projlat )/cosd(outgeo%projlat2))/              &
@@ -395,8 +395,8 @@ MODULE rotations
 
     diff = ( outgeo%projlon - lon ) 
 
-    WHERE ( diff >  180. ) diff = diff - 360.
-    WHERE ( diff < -180. ) diff = diff + 360.
+    WHERE ( diff >  180._jprb ) diff = diff - 360._jprb
+    WHERE ( diff < -180._jprb ) diff = diff + 360._jprb
 
     out_alpha = diff * n * radi * SIGN(1.0_jprb,outgeo%projlat)
 
@@ -412,8 +412,8 @@ MODULE rotations
 
     diff = ( outgeo%projlon - lon )
 
-    WHERE ( diff >  180. ) diff = diff - 360.
-    WHERE ( diff < -180. ) diff = diff + 360.
+    WHERE ( diff >  180._jprb ) diff = diff - 360._jprb
+    WHERE ( diff < -180._jprb ) diff = diff + 360._jprb
 
     out_alpha = diff * radi * SIGN(1.0_jprb,outgeo%projlat)
 
@@ -454,8 +454,8 @@ MODULE rotations
 
     diff = ( lon - outgeo%lonc )
 
-    WHERE ( diff > 180.  ) diff = diff - 360.
-    WHERE ( diff < -180. ) diff = diff + 360.
+    WHERE ( diff > 180._jprb  ) diff = diff - 360._jprb
+    WHERE ( diff < -180._jprb ) diff = diff + 360._jprb
 
     ! we need the theta" in each point with respect to outgeo
 

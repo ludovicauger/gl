@@ -131,11 +131,11 @@ C     iobj	    output 2d-array with i-index values for every object gp
 C     jobj          output 2d-array with j-index values for every object gp         
 C===================================================================
 c     structure computation for model-file
-      if (summod .gt. 0.) then
+      if (summod .gt. 0._jprb) then
 !!!   searching the objects in a precipitation-field (model)
          call objects_common(pmod,nx,ny,threshmod,mdv,nobjmod,sobj,
      &        iobj,jobj,maxobj,maxgp)
-      elseif (summod .lt. 0.) then
+      elseif (summod .lt. 0._jprb) then
          nobjmod=-99
       else
          nobjmod=0
@@ -151,18 +151,18 @@ c     volmod   averaged volume of all (scaled) object volumes
 c     dmomod  distance of the moment of inertia to the center of gravity
 c     [in km]
       elseif (nobjmod .lt. 0) then
-         volmod=-999.
-         dmomod=0.
+         volmod=-999._jprb
+         dmomod=0._jprb
       else
-         volmod=0.
-         dmomod=0.
+         volmod=0._jprb
+         dmomod=0._jprb
       endif
       
 c     structure computation for obs-file
-      if (sumobs .gt. 0.) then
+      if (sumobs .gt. 0._jprb) then
          call objects_common(pobs,nx,ny,threshobs,mdv,nobjobs,sobj,
      &        iobj,jobj,maxobj,maxgp)
-      elseif (sumobs .lt. 0.) then
+      elseif (sumobs .lt. 0._jprb) then
          nobjobs=-99
       else
          nobjobs=0
@@ -174,28 +174,28 @@ c     structure computation for obs-file
      &        cgxobs,cgyobs,maxobj,maxgp,dmoobs,sumrrobs)
          dmoobs=dmoobs/distance
       elseif (nobjobs .lt. 0) then
-         volobs=-999.
-         dmoobs=0.
+         volobs=-999._jprb
+         dmoobs=0._jprb
       else
-         volobs=0.
-         dmoobs=0.
+         volobs=0._jprb
+         dmoobs=0._jprb
       endif
       
-      if (volmod .gt. 0. .and. volobs .gt. 0.) then
-         struc=(volmod-volobs)/(0.5*(volmod+volobs))
-      elseif (volmod .eq. 0. .and. volobs .eq. 0.) then
-         struc=0.
+      if (volmod .gt. 0._jprb .and. volobs .gt. 0._jprb) then
+         struc=(volmod-volobs)/(0.5_jprb*(volmod+volobs))
+      elseif (volmod .eq. 0._jprb .and. volobs .eq. 0._jprb) then
+         struc=0._jprb
       else
-         struc=-9.999
+         struc=-9.999_jprb
       endif
 c     struc    structure error
 
 c-------------------------------------------------------------------
 c     L-component (part I + 2 * part II)
-      if (dist .ne. -9.999) then
+      if (dist .ne. -9.999_jprb) then
          loc=dist+2*abs(dmomod-dmoobs)
       else
-         loc=-9.999
+         loc=-9.999_jprb
       endif
 c     loc     location error
 c-------------------------------------------------------------------
@@ -207,7 +207,7 @@ C===================================================================
 c     Calculate amplitude error for identified objects.
 c     May differ from domain amplitude error
 
-      obj_amp = (sumrrmod - sumrrobs)/(0.5*(sumrrmod+sumrrobs))
+      obj_amp = (sumrrmod - sumrrobs)/(0.5_jprb*(sumrrmod+sumrrobs))
 
       open(21,file='scatter_plot.dat',status='unknown',
      & position='append')

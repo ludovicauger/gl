@@ -103,12 +103,12 @@ MODULE fa_and_grib
       IF ( full_name_local(2:6) == 'NNNNN' ) THEN
          READ(full_name(2:6),'(I5.5)')t%flev
          IF ( t%flev == 0 ) THEN
-           t%flev = 100000.
+           t%flev = 100000._jprb
          ENDIF
          IF ( full_name_local(1:1) == 'H' ) THEN
            t%lev = t%flev
          ELSE
-           t%lev = t%flev / 100.
+           t%lev = t%flev / 100._jprb
          ENDIF
       ELSEIF ( full_name_local(2:4) == 'NNN' ) THEN
          READ(full_name(2:4),'(I3.3)')t%flev

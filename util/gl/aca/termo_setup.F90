@@ -27,7 +27,7 @@
        ELSE
          NDLNPR=0
        ENDIF
-       RHYDR0=1.0
+       RHYDR0=1.0_jprb
 !
 ! * yomlun
 !

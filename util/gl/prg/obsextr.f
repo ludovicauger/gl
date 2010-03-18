@@ -18,7 +18,7 @@ c
       real(kind=jprb) xndegr
       integer(kind=jpim) nstart,nstop
 c
-      parameter (xndegr=100.,nstart=1316,nstop=37316)
+      parameter (xndegr=100._jprb,nstart=1316,nstop=37316)
 c
       real(kind=jprb) estab,estab_water,destab
 c
@@ -111,11 +111,11 @@ c
 c     Namelist defaults and read
 c
       nlev_t = 5
-      pres_t(1) = 850.
-      pres_t(2) = 700.
-      pres_t(3) = 500.
-      pres_t(4) = 300.
-      pres_t(5) = 200.
+      pres_t(1) = 850._jprb
+      pres_t(2) = 700._jprb
+      pres_t(3) = 500._jprb
+      pres_t(4) = 300._jprb
+      pres_t(5) = 200._jprb
 c
       luse_list  = .false.
       lonlywater = .true.
@@ -154,33 +154,33 @@ c
 c     Set output array to missing value indicator
 c
       do j=1,n_dim_s
-         ntotal_s(j) = -99.
-         dd_s(j) = -99.
-         ff_s(j) = -99.
-         tt_s(j) = -99.
-         td_s(j) = -99.
-         rh_s(j) = -99.
-         qq_s(j) = -99.
-         pp_s(j) = -99.
-         ps_s(j) = -99.
-         rr_s(j) = -99.
-         vis_s(j) = -99.
-         TX_s(j) = -99.
-         TM_s(j) = -99.
-         GW_s(j) = -99.
-         GM_s(j) = -99.
-         WX_s(j) = -99.
+         ntotal_s(j) = -99._jprb
+         dd_s(j) = -99._jprb
+         ff_s(j) = -99._jprb
+         tt_s(j) = -99._jprb
+         td_s(j) = -99._jprb
+         rh_s(j) = -99._jprb
+         qq_s(j) = -99._jprb
+         pp_s(j) = -99._jprb
+         ps_s(j) = -99._jprb
+         rr_s(j) = -99._jprb
+         vis_s(j) = -99._jprb
+         TX_s(j) = -99._jprb
+         TM_s(j) = -99._jprb
+         GW_s(j) = -99._jprb
+         GM_s(j) = -99._jprb
+         WX_s(j) = -99._jprb
       end do
 c
       do j=1,n_dim_t
          do jlev=1,nlev_t_max
-            fi_t(jlev,j) = -99.
-            tt_t(jlev,j) = -99.
-            td_t(jlev,j) = -99.
-            qq_t(jlev,j) = -99.
-            rh_t(jlev,j) = -99.
-            dd_t(jlev,j) = -99.
-            ff_t(jlev,j) = -99.
+            fi_t(jlev,j) = -99._jprb
+            tt_t(jlev,j) = -99._jprb
+            td_t(jlev,j) = -99._jprb
+            qq_t(jlev,j) = -99._jprb
+            rh_t(jlev,j) = -99._jprb
+            dd_t(jlev,j) = -99._jprb
+            ff_t(jlev,j) = -99._jprb
          end do
       end do
 c
@@ -200,7 +200,7 @@ c
      x            pres_t,fi_t,tt_t,td_t,dd_t,ff_t,
      x            ierr)
 c
-      if( ierr.ne.0 ) then
+      if( ierr .ne. 0 ) then
          write(6,*)' verobs error ierr=',ierr
          stop
       end if
@@ -226,8 +226,8 @@ c
          do jlev=1,nlev_t-1
             if ( ( fi_t(jlev,j) > fi_t(jlev+1,j) 
      +             .and. fi_t(jlev+1,j) > 0 ) .or. 
-     +             fi_t(jlev,j) < 0. ) then
-                fi_t(jlev,j) = -99.
+     +             fi_t(jlev,j) < 0._jprb ) then
+                fi_t(jlev,j) = -99._jprb
             endif
          end do
       end do
@@ -239,38 +239,40 @@ c     Calculate relative humidities
 c
       if (lonlywater) then
          do j=1,n_s
-            if( tt_s(j).gt.0. .and. td_s(j).gt.0. ) then
-                rh_s(j) = 100.*esat_water(td_s(j))/
+            if( tt_s(j) .gt. 0._jprb .and. td_s(j) .gt. 0._jprb ) then
+                rh_s(j) = 100._jprb*esat_water(td_s(j))/
      x                         esat_water(tt_s(j))
-            if( ps_s(j).gt.0 ) 
-     x          qq_s(j) = 0.622 * esat_water(td_s(j))/(ps_s(j)*100.)
+            if( ps_s(j) .gt. 0 ) 
+     x          qq_s(j) = 0.622_jprb * 
+     x          esat_water(td_s(j))/(ps_s(j)*100._jprb)
             end if
          end do
 c
          do j=1,n_t
             do jlev=1,nlev_t
-               if( tt_t(jlev,j).gt.0. .and. 
-     x             td_t(jlev,j).gt.0.            ) then
-                   rh_t(jlev,j) = 100.*esat_water(td_t(jlev,j))/
+               if( tt_t(jlev,j) .gt. 0._jprb .and. 
+     x             td_t(jlev,j) .gt. 0._jprb            ) then
+                   rh_t(jlev,j) = 100._jprb*esat_water(td_t(jlev,j))/
      x                                 esat_water(tt_t(jlev,j))
-                   qq_t(jlev,j) = 0.622 * esat_water(td_t(jlev,j)) /
-     x                            (pres_t(jlev)*100.)
+                   qq_t(jlev,j) = 0.622_jprb * 
+     x                            esat_water(td_t(jlev,j)) /
+     x                            (pres_t(jlev)*100._jprb)
                end if
             end do
          end do
       else
          do j=1,n_s
-            if( tt_s(j).gt.0. .and. td_s(j).gt.0. ) then
-                rh_s(j) = 100.*esat(td_s(j))/
+            if( tt_s(j) .gt. 0._jprb .and. td_s(j) .gt. 0._jprb ) then
+                rh_s(j) = 100._jprb*esat(td_s(j))/
      x                         esat(tt_s(j))
             end if
          end do
 c
          do j=1,n_t
             do jlev=1,nlev_t
-               if( tt_t(jlev,j).gt.0. .and. 
-     x             td_t(jlev,j).gt.0.            ) then
-                   rh_t(jlev,j) = 100.*esat(td_t(jlev,j))/
+               if( tt_t(jlev,j) .gt. 0._jprb .and. 
+     x             td_t(jlev,j) .gt. 0._jprb            ) then
+                   rh_t(jlev,j) = 100._jprb*esat(td_t(jlev,j))/
      x                                 esat(tt_t(jlev,j))
                end if
             end do
@@ -284,22 +286,22 @@ c
       useless_s = .false.
       n_s_useful = 0
       do j=1,n_s
-         if ( abs( ntotal_s(j)  + 99.) < 1.e-6   .AND.
-     +        abs(     dd_s(j)  + 99.) < 1.e-6   .AND.
-     +        abs(     ff_s(j)  + 99.) < 1.e-6   .AND.
-     +        abs(     tt_s(j)  + 99.) < 1.e-6   .AND.
-     +        abs(     td_s(j)  + 99.) < 1.e-6   .AND.
-     +        abs(     rh_s(j)  + 99.) < 1.e-6   .AND.
-     +        abs(     qq_s(j)  + 99.) < 1.e-6   .AND.
-     +        abs(     pp_s(j)  + 99.) < 1.e-6   .AND.
-     +        abs(     ps_s(j)  + 99.) < 1.e-6   .AND.
-     +        abs(     vis_s(j) + 99.) < 1.e-6   .AND.
-     +        abs(     tx_s(j)  + 99.) < 1.e-6   .AND.
-     +        abs(     tm_s(j)  + 99.) < 1.e-6   .AND.
-     +        abs(     gw_s(j)  + 99.) < 1.e-6   .AND.
-     +        abs(     gm_s(j)  + 99.) < 1.e-6   .AND.
-     +        abs(     wx_s(j)  + 99.) < 1.e-6   .AND.
-     +        abs(     rr_s(j)  + 99.) < 1.e-6 )  then
+         if ( abs( ntotal_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
+     +        abs(     dd_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
+     +        abs(     ff_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
+     +        abs(     tt_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
+     +        abs(     td_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
+     +        abs(     rh_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
+     +        abs(     qq_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
+     +        abs(     pp_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
+     +        abs(     ps_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
+     +        abs(     vis_s(j) + 99._jprb) < 1.e-6_jprb   .AND.
+     +        abs(     tx_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
+     +        abs(     tm_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
+     +        abs(     gw_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
+     +        abs(     gm_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
+     +        abs(     wx_s(j)  + 99._jprb) < 1.e-6_jprb   .AND.
+     +        abs(     rr_s(j)  + 99._jprb) < 1.e-6_jprb )  then
             useless_s(j) = .true.
          else 
             n_s_useful = n_s_useful + 1
@@ -309,10 +311,10 @@ c
       useless_t  = .false.
       n_t_useful = 0
       do j=1,n_t
-         if (ALL(ABS(fi_t(:,j)+99.) < 1.e-6) .AND.
-     +       ALL(ABS(td_t(:,j)+99.) < 1.e-6) .AND.
-     +       ALL(ABS(ff_t(:,j)+99.) < 1.e-6) .AND.
-     +       ALL(ABS(tt_t(:,j)+99.) < 1.e-6)      ) then
+         if (ALL(ABS(fi_t(:,j)+99._jprb) < 1.e-6_jprb) .AND.
+     +       ALL(ABS(td_t(:,j)+99._jprb) < 1.e-6_jprb) .AND.
+     +       ALL(ABS(ff_t(:,j)+99._jprb) < 1.e-6_jprb) .AND.
+     +       ALL(ABS(tt_t(:,j)+99._jprb) < 1.e-6_jprb)      ) then
             useless_t(j) = .true.
          else 
             n_t_useful = n_t_useful + 1

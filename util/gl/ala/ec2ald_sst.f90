@@ -82,13 +82,13 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     !
 
     wx = ingeo%west - ingeo%dlon
-    IF ( wx >  180. ) wx = wx - 360.
-    IF ( wx < -180. ) wx = wx + 360.
+    IF ( wx >  180._jprb ) wx = wx - 360._jprb
+    IF ( wx < -180._jprb ) wx = wx + 360._jprb
     wy = ingeo%east
-    IF ( wy >  180. ) wy = wy - 360.
-    IF ( wy < -180. ) wy = wy + 360.
+    IF ( wy >  180._jprb ) wy = wy - 360._jprb
+    IF ( wy < -180._jprb ) wy = wy + 360._jprb
 
-    IF ( ABS(wx-wy) < 1.e-3 ) THEN
+    IF ( ABS(wx-wy) < 1.e-3_jprb ) THEN
 
        WRITE(6,*)'This is a wrap around field'
        WRITE(6,*)'Old geometry'
@@ -99,8 +99,8 @@ SUBROUTINE ec2ald_sst(infile,outfile)
        !
 
        IF ( ingeo%west > ingeo%east ) THEN
-          ingeo%west = ingeo%west - 360.
-          ingeo%east = ingeo%east - 360.
+          ingeo%west = ingeo%west - 360._jprb
+          ingeo%east = ingeo%east - 360._jprb
        ENDIF
 
        !
@@ -142,8 +142,8 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey), &
           fullfld(ingeo%nlon, ingeo%nlat,nreadkey))
 
-  allfld = 0.
- fullfld = 0.
+  allfld = 0._jprb
+ fullfld = 0._jprb
 
 
  !
@@ -187,8 +187,8 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
 
  IF (lsmask) THEN
-    WRITE(6,*) 'Define interpolation mask ltmp from sst>260.'
-    ltmp = (fullfld(1:ingeo%nlon,1:ingeo%nlat,2) > 260. ) 
+    WRITE(6,*) 'Define interpolation mask ltmp from sst>260._jprb'
+    ltmp = (fullfld(1:ingeo%nlon,1:ingeo%nlat,2) > 260._jprb ) 
  ELSE
     ltmp = .TRUE.
  ENDIF
@@ -241,7 +241,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ! Mask 1 tells you where you have your missing data
  ! Mask 2 tells which data you can use when searching
  ALLOCATE(mask1(outgeo%nlon,outgeo%nlat))
- mask1 = (allfld(1:outgeo%nlon,1:outgeo%nlat,ksst) > -998. ) 
+ mask1 = (allfld(1:outgeo%nlon,1:outgeo%nlat,ksst) > -998._jprb ) 
  CALL fill_missing(outgeo%nlon,outgeo%nlat,mr,                             &
                    mask1,mask1,allfld(1:outgeo%nlon,1:outgeo%nlat,ksst),   &
                    .FALSE.)
@@ -265,8 +265,8 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  kice = surfkey%pos
 
  IF (kice > 0 ) THEN
-   WHERE(allfld(:,:,kice) > 0.5)
-     allfld(:,:,ksst) = -999.0
+   WHERE(allfld(:,:,kice) > 0.5_jprb)
+     allfld(:,:,ksst) = -999.0_jprb
    END WHERE
  ENDIF
 
@@ -274,7 +274,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  FMAX = MAXVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))
  FMEAN = SUM(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))/  &
                     FLOAT(outgeo%nlon*outgeo%nlat)
- WRITE(6,*)'After repl. with misssing (-999.0) over ice, ksst =', ksst
+ WRITE(6,*)'After repl. with misssing (-999.0_jprb) over ice, ksst =', ksst
  WRITE(6,*)'       FMIN  =', FMIN 
  WRITE(6,*)'       FMAX  =', FMAX 
  WRITE(6,*)'       FMEAN =', FMEAN 
@@ -289,8 +289,8 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  IF (ASSOCIATED(glist%afull)) DEALLOCATE(glist%afull,glist%bfull)
 
  ALLOCATE(glist%ahalf(outgeo%nlev+1),glist%bhalf(outgeo%nlev+1))
- glist%ahalf = (/0.0,0.0/)
- glist%bhalf = (/0.5,1.0/)
+ glist%ahalf = (/0.0_jprb,0.0_jprb/)
+ glist%bhalf = (/0.5_jprb,1.0_jprb/)
 
  CALL  output_2_fa(nreadkey,      &
                    outfile,       &

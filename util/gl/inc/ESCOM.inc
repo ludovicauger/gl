@@ -16,7 +16,7 @@ c
       real(kind=jprb) xndegr
       integer(kind=jpim) nstart,nstop
 c
-      parameter (xndegr=100.,nstart=1316,nstop=37316)
+      parameter (xndegr=100._jprb,nstart=1316,nstop=37316)
 c
       real(kind=jprb) estab,destab,estabw,destabw,estabi,destabi
 c

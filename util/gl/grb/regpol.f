@@ -55,8 +55,8 @@ C ------------------------------------------
 C     Preparations
       lindex = .true.
 
-      sinlatm1 = sin(latm*radi) + 1.
-      sinlato1 = sin(lato*radi) + 1.
+      sinlatm1 = sin(latm*radi) + 1._jprb
+      sinlato1 = sin(lato*radi) + 1._jprb
       coslato  = cos(lato*radi)
       sinlswlm = sin(lono*radi-lonm*radi)
       coslswlm = cos(lono*radi-lonm*radi)
@@ -78,8 +78,8 @@ C        Find lat,lon as function of gridpoint
        do i=1,nx
 
          if ( lindex ) then
-            dxp =   (x(i,j)-1.) * dsm - xpolm
-            dyp = -((y(i,j)-1.) * dsm - ypolm)
+            dxp =   (x(i,j)-1._jprb) * dsm - xpolm
+            dyp = -((y(i,j)-1._jprb) * dsm - ypolm)
          else
             dxp =   x(i,j) - xpolm
             dyp = -(y(i,j) - ypolm)
@@ -89,15 +89,15 @@ C        Find lat,lon as function of gridpoint
          wrk = 1/(rearth * sinlatm1)**2 * r2
 
          c_angle = dyp/sqrt(r2)
-         c_angle = MAX(c_angle,-1.0_JPRB)
-         c_angle = MIN(c_angle,1.0_JPRB)
+         c_angle = MAX(c_angle,-1.0_jprb)
+         c_angle = MIN(c_angle,1.0_jprb)
  
          if ( dxp > 0 ) then
             lon(i,j) = lonm + acos(c_angle)/radi
          else 
             lon(i,j) = lonm - acos(c_angle)/radi
          endif
-         lat(i,j) = asin((1.-wrk)/(1.+wrk)) / radi
+         lat(i,j) = asin((1._jprb-wrk)/(1._jprb+wrk)) / radi
 
        enddo
        enddo
@@ -109,7 +109,7 @@ C        Find gridpoint as function of lat,lon
        do j=1,ny
        do i=1,nx
 
-         sinlat1 = sin(lat(i,j)*radi) + 1.
+         sinlat1 = sin(lat(i,j)*radi) + 1._jprb
          coslat  = cos(lat(i,j)*radi)
          sinllm  = sin(lon(i,j)*radi-lonm*radi)
          cosllm  = cos(lon(i,j)*radi-lonm*radi)
@@ -120,8 +120,8 @@ C        Find gridpoint as function of lat,lon
          ymij = ypolm - wrk * cosllm
 
          if ( lindex ) then
-            x(i,j) = xmij / dsm + 1.
-            y(i,j) = ymij / dsm + 1.
+            x(i,j) = xmij / dsm + 1._jprb
+            y(i,j) = ymij / dsm + 1._jprb
          else
             x(i,j) = xmij 
             y(i,j) = ymij 

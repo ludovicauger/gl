@@ -51,12 +51,12 @@ SUBROUTINE makefa(ounit,outfile,inrec,  &
        ALLOCATE(glist%ahalf(outgeo%nlev + 1))
        ALLOCATE(glist%bhalf(outgeo%nlev + 1))
 
-       glist%ahalf(outgeo%nlev+1) = 0.
-       glist%bhalf(outgeo%nlev+1) = 1.
+       glist%ahalf(outgeo%nlev+1) = 0._jprb
+       glist%bhalf(outgeo%nlev+1) = 1._jprb
 
        DO i=outgeo%nlev,1,-1
-          glist%ahalf(i) = 2. * glist%afull(i) - glist%ahalf(i+1)
-          glist%bhalf(i) = 2. * glist%bfull(i) - glist%bhalf(i+1)
+          glist%ahalf(i) = 2._jprb * glist%afull(i) - glist%ahalf(i+1)
+          glist%bhalf(i) = 2._jprb * glist%bfull(i) - glist%bhalf(i+1)
        ENDDO
 
     ELSE

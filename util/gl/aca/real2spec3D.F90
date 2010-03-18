@@ -73,19 +73,19 @@ else
 endif
 
 ! Pack gridpoint array, one row after the other
-zspbuf=0.
+zspbuf=0._jprb
 do jj=1,dimy
   zgpbuf(dimx*(jj-1)+1:dimx*(jj-1)+dimx,1,1)=p2d(:,dimy-jj+1)
 enddo
 print*,'ereespe: calling TAL spectral transform'
-zspbuf(:,:)=0.
+zspbuf(:,:)=0._jprb
 call edir_trans(pspscalar=zspbuf(:,:),pgp=zgpbuf(:,:,:))
 print*,'ereespe: spectral values=',zspbuf
 !stop
 ! reorder Aladin :  file ordering = coeffs per blocks of m, 4 real(kind=jprb)s per coeff
 !           Aladin array ordering = coeffs per blocks of n, 4 real(kind=jprb)s per coeff
 ii=1
-p1d=0.
+p1d=0._jprb
 do jm=0,truncx*4+4,4
   do jn=0,truncy
   if (ispecini(jn)+jm+3<=ispecfin(jn)) then

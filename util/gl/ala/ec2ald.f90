@@ -91,21 +91,21 @@ SUBROUTINE ec2ald(infile,outfile)
     ! make it between [-180,180]
 
     wx = ingeo%west - ingeo%dlon
-    IF ( wx >  180. ) wx = wx - 360.
-    IF ( wx < -180. ) wx = wx + 360.
+    IF ( wx >  180._jprb ) wx = wx - 360._jprb
+    IF ( wx < -180._jprb ) wx = wx + 360._jprb
     wy = ingeo%east
-    IF ( wy >  180. ) wy = wy - 360.
-    IF ( wy < -180. ) wy = wy + 360.
+    IF ( wy >  180._jprb ) wy = wy - 360._jprb
+    IF ( wy < -180._jprb ) wy = wy + 360._jprb
 
-    IF ( ABS(wx-wy) < 1.e-3 ) THEN
+    IF ( ABS(wx-wy) < 1.e-3_jprb ) THEN
 
        !
        ! Make sure ingeo%west < ingeo%east
        !
 
        IF ( ingeo%west > ingeo%east ) THEN
-          ingeo%west = ingeo%west - 360.
-          ingeo%east = ingeo%east - 360.
+          ingeo%west = ingeo%west - 360._jprb
+          ingeo%east = ingeo%east - 360._jprb
        ENDIF
 
        WRITE(6,*)'This is a wrap around field'
@@ -191,8 +191,8 @@ SUBROUTINE ec2ald(infile,outfile)
  ALLOCATE( allfld(outgeo%nlon,outgeo%nlat,nreadkey),            &
           fullfld(ingeo%nlon, ingeo%nlat))
 
-  allfld = 0.
- fullfld = 0.
+  allfld = 0._jprb
+ fullfld = 0._jprb
 
  !
  ! Get the aladin fg/climate data
@@ -374,7 +374,7 @@ SUBROUTINE ec2ald(infile,outfile)
     surfkey%ttt = 105
     CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
     IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
-    allfld(:,:,surfkey%pos ) = 0.1
+    allfld(:,:,surfkey%pos ) = 0.1_jprb
 
     !
     ! 9 SURFRESERV.GLACE (kg/m2)      ??? (m3/m3)        Frozen superficial soil wetness 
@@ -384,7 +384,7 @@ SUBROUTINE ec2ald(infile,outfile)
     surfkey%ttt = 105
     CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
     IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
-    allfld(:,:,surfkey%pos ) = 0.0
+    allfld(:,:,surfkey%pos ) = 0.0_jprb
 
     !
     !10 PROFRESERV.GLACE (kg/m2)      ??? (m3/m3)        Frozen deep soil wetness
@@ -394,7 +394,7 @@ SUBROUTINE ec2ald(infile,outfile)
     surfkey%ttt = 105
     CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
     IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
-    allfld(:,:,surfkey%pos ) = 0.0
+    allfld(:,:,surfkey%pos ) = 0.0_jprb
 
     ! ------------------------------------------
     ! ---------- END OF CONSTANT SETTINGS ------
@@ -449,7 +449,7 @@ SUBROUTINE ec2ald(infile,outfile)
           surfkey%lll = readkey(j)%lll
           surfkey%ttt = readkey(j)%ttt
           CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-          allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos))
+          allfld(:,:,surfkey%pos)  = MAX(0.0_jprb,allfld(:,:,surfkey%pos))
           CALL print_gribkey('Modified:',surfkey)
        ENDIF
 
@@ -461,7 +461,7 @@ SUBROUTINE ec2ald(infile,outfile)
           surfkey%lll = readkey(j)%lll
           surfkey%ttt = readkey(j)%ttt
           CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-          allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos))
+          allfld(:,:,surfkey%pos)  = MAX(0.0_jprb,allfld(:,:,surfkey%pos))
           CALL print_gribkey('Modified:',surfkey)
     ENDIF
 
@@ -478,7 +478,7 @@ SUBROUTINE ec2ald(infile,outfile)
  surfkey%lll = 000
  surfkey%ttt = 112
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos)*rd1*gconv)
+ allfld(:,:,surfkey%pos)  = MAX(0.0_jprb,allfld(:,:,surfkey%pos)*rd1*gconv)
  IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
 
  ! Deep soil wetness
@@ -486,7 +486,7 @@ SUBROUTINE ec2ald(infile,outfile)
  surfkey%lll = 007
  surfkey%ttt = 112
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos))
+ allfld(:,:,surfkey%pos)  = MAX(0.0_jprb,allfld(:,:,surfkey%pos))
  allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv
  IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
 
@@ -495,7 +495,7 @@ SUBROUTINE ec2ald(infile,outfile)
  surfkey%lll = 000
  surfkey%ttt = 001
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos)*gconv)
+ allfld(:,:,surfkey%pos)  = MAX(0.0_jprb,allfld(:,:,surfkey%pos)*gconv)
  IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
 
  ! Canopy water
@@ -503,7 +503,7 @@ SUBROUTINE ec2ald(infile,outfile)
  surfkey%lll = 000
  surfkey%ttt = 001
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos))
+ allfld(:,:,surfkey%pos)  = MAX(0.0_jprb,allfld(:,:,surfkey%pos))
  IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
 
  ! 

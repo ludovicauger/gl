@@ -20,10 +20,10 @@ c
      x                       jlon,
      x                       nam_l(n_l)
   500 format(1x,i5,15x,2i7,2x,A20)
-      lat_l(n_l) = 0.001*float(jlat)
-      lon_l(n_l) = 0.001*float(jlon)
+      lat_l(n_l) = 0.001_jprb*float(jlat)
+      lon_l(n_l) = 0.001_jprb*float(jlon)
 
-      if(lon_l(n_l).gt.180.0)lon_l(n_l)=lon_l(n_l)-360.
+      if(lon_l(n_l) .gt. 180.0_jprb)lon_l(n_l)=lon_l(n_l)-360._jprb
 
       n_l = n_l + 1
 

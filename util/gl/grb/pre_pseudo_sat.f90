@@ -63,7 +63,7 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
     key%ppp = 058
     CALL soft_check_key(key,readkey,nreadkey)
     IF ( key%pos == -1 ) THEN
-       ci(:,:,i) = 0.
+       ci(:,:,i) = 0._jprb
        lci = .false.
     ELSE
        ci(:,:,i) = allfld(:,:,key%pos)
@@ -73,7 +73,7 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
     key%ppp = 079
     CALL soft_check_key(key,readkey,nreadkey)
     IF ( key%pos == -1 ) THEN
-       snow(:,:,i) = 0.
+       snow(:,:,i) = 0._jprb
        lsnow = .false.
     ELSE
        snow(:,:,i) = allfld(:,:,key%pos)

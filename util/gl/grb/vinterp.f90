@@ -183,7 +183,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  psin =>  allfld(:,:,key%pos)
 
  ! Make sure pressure is not logarithmic
- IF ( MAXVAL(psin) < 100. ) psin = EXP(psin)
+ IF ( MAXVAL(psin) < 100._jprb ) psin = EXP(psin)
 
  key%ppp = 006
  CALL soft_check_key(key,readkey,nreadkey)
@@ -278,7 +278,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
 
        IF ( mlevkey(ii)%intpm == -1 ) THEN
           ! Set constant
-          allfld(:,:,key%pos:key%pos + intpgeo%nlev -1 ) = 0.
+          allfld(:,:,key%pos:key%pos + intpgeo%nlev -1 ) = 0._jprb
        ELSE
           ! Copy for interpolation
           i = i + 1

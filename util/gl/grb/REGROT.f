@@ -49,13 +49,13 @@ C
 C
 C-----------------------------------------------------------------------
 C
-      PI = 4.*ATAN(1.)
-      ZRAD = PI/180.
-      ZRADI = 1./ZRAD
-      ZSYCEN = SIN(ZRAD*(PYCEN+90.))
-      ZCYCEN = COS(ZRAD*(PYCEN+90.))
+      PI = 4._jprb*ATAN(1._jprb)
+      ZRAD = PI/180._jprb
+      ZRADI = 1._jprb/ZRAD
+      ZSYCEN = SIN(ZRAD*(PYCEN+90._jprb))
+      ZCYCEN = COS(ZRAD*(PYCEN+90._jprb))
 C
-      IF (KCALL.EQ.1) THEN
+      IF (KCALL .EQ. 1) THEN
 C
       DO JY = 1,KY
       DO JX = 1,KX
@@ -66,26 +66,26 @@ C
       ZSYREG = SIN(ZRAD*PYREG(JX,JY))
       ZCYREG = COS(ZRAD*PYREG(JX,JY))
       ZSYROT = ZCYCEN*ZSYREG - ZSYCEN*ZCYREG*ZCXMXC
-      ZSYROT = MAX(ZSYROT,-1.0_JPRB)
-      ZSYROT = MIN(ZSYROT,+1.0_JPRB)
+      ZSYROT = MAX(ZSYROT,-1.0_jprb)
+      ZSYROT = MIN(ZSYROT,+1.0_jprb)
 C
       PYROT(JX,JY) = ASIN(ZSYROT)*ZRADI
 C
       ZCYROT = COS(PYROT(JX,JY)*ZRAD)
       ZCXROT = (ZCYCEN*ZCYREG*ZCXMXC +
      +          ZSYCEN*ZSYREG)/ZCYROT
-      ZCXROT = MAX(ZCXROT,-1.0_JPRB)
-      ZCXROT = MIN(ZCXROT,+1.0_JPRB)
+      ZCXROT = MAX(ZCXROT,-1.0_jprb)
+      ZCXROT = MIN(ZCXROT,+1.0_jprb)
       ZSXROT = ZCYREG*ZSXMXC/ZCYROT
 C
       PXROT(JX,JY) = ACOS(ZCXROT)*ZRADI
 C
-      IF (ZSXROT.LT.0.0) PXROT(JX,JY) = -PXROT(JX,JY)
+      IF (ZSXROT .LT. 0.0_jprb) PXROT(JX,JY) = -PXROT(JX,JY)
 C
       ENDDO
       ENDDO
 C
-      ELSEIF (KCALL.EQ.-1) THEN
+      ELSEIF (KCALL .EQ. -1) THEN
 C
       DO JY = 1,KY
       DO JX = 1,KX
@@ -95,19 +95,19 @@ C
       ZSYROT = SIN(ZRAD*PYROT(JX,JY))
       ZCYROT = COS(ZRAD*PYROT(JX,JY))
       ZSYREG = ZCYCEN*ZSYROT + ZSYCEN*ZCYROT*ZCXROT
-      ZSYREG = MAX(ZSYREG,-1.0_JPRB)
-      ZSYREG = MIN(ZSYREG,+1.0_JPRB)
+      ZSYREG = MAX(ZSYREG,-1.0_jprb)
+      ZSYREG = MIN(ZSYREG,+1.0_jprb)
 C
       PYREG(JX,JY) = ASIN(ZSYREG)*ZRADI
 C
       ZCYREG = COS(PYREG(JX,JY)*ZRAD)
       ZCXMXC = (ZCYCEN*ZCYROT*ZCXROT -
      +          ZSYCEN*ZSYROT)/ZCYREG
-      ZCXMXC = MAX(ZCXMXC,-1.0_JPRB)
-      ZCXMXC = MIN(ZCXMXC,+1.0_JPRB)
+      ZCXMXC = MAX(ZCXMXC,-1.0_jprb)
+      ZCXMXC = MIN(ZCXMXC,+1.0_jprb)
       ZSXMXC = ZCYROT*ZSXROT/ZCYREG
       ZXMXC  = ACOS(ZCXMXC)*ZRADI
-      IF (ZSXMXC.LT.0.0) ZXMXC = -ZXMXC
+      IF (ZSXMXC .LT. 0.0_jprb) ZXMXC = -ZXMXC
 C
       PXREG(JX,JY) = ZXMXC + PXCEN
 C

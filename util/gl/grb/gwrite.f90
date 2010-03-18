@@ -64,11 +64,11 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
  IF ( iret /=0 ) THEN
 
     WRITE(6,*)' Could not encode message ',iret
-    WRITE(6,*)' Set field to constant -999.'
+    WRITE(6,*)' Set field to constant -999._jprb'
 
     ALLOCATE(tmp(geo%nlon,geo%nlat))
 
-    tmp = -999.
+    tmp = -999._jprb
     CALL gribex(oisec0,oisec1,oisec2,ozsec2,oisec3,ozsec3,oisec4,   &
                 tmp,ilen,grib,jpack,word,'C',iret)
 

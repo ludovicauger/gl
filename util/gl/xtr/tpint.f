@@ -44,10 +44,10 @@ C-----------------------------------------------------------------------
 C
 C*      1.0 INITIALIZATION
 C
-      TLAPSE = 0.0065
-      refpre = 101350.0
-      gravit = 9.80665
-      rair   = 287.04
+      TLAPSE = 0.0065_jprb
+      refpre = 101350.0_jprb
+      gravit = 9.80665_jprb
+      rair   = 287.04_jprb
 C
 C-----------------------------------------------------------------------
 C
@@ -59,7 +59,7 @@ C
       END DO
 C
       DO JLEV=2,NLEV
-         DALEFI(JLEV-1) = 1.0/( ALETAF(JLEV) - ALETAF(JLEV-1) )
+         DALEFI(JLEV-1) = 1.0_jprb/( ALETAF(JLEV) - ALETAF(JLEV-1) )
       END DO
 C
 C-----------------------------------------------------------------------
@@ -107,21 +107,21 @@ C
             ALSINT = LOG( PRES/PS(JHOR) )
             FISDVG = FIS(JHOR)/GRAVIT
             ALFA = TLAPSE*RAIR/GRAVIT
-            IF( FISDVG.GT.2000. ) THEN
+            IF( FISDVG .GT. 2000._jprb ) THEN
                TZERO = TSTAR + TLAPSE*FISDVG
-               TPLAT =   MIN(TZERO,298._JPRB)
-               IF( FISDVG.GT.2500 ) THEN
+               TPLAT =   MIN(TZERO,298._jprb)
+               IF( FISDVG .GT. 2500 ) THEN
                   TZPRIM = TPLAT
                ELSE
-                  TZPRIM = 0.002*( (2500.-FISDVG)*TZERO +
-     X                          (FISDVG-2000.)*TPLAT   )
+                  TZPRIM = 0.002_jprb*( (2500._jprb-FISDVG)*TZERO +
+     X                          (FISDVG-2000._jprb)*TPLAT   )
                ENDIF
                ALFA = RAIR*(TZPRIM-TSTAR)/FIS(JHOR)
             ENDIF
             TPRES(JHOR) =
-     X        TSTAR*( 1.0 + ALFA*ALSINT +
-     X                0.5*( ALFA*ALSINT )**2  +
-     X                1./6.*( ALFA*ALSINT )**3 )
+     X        TSTAR*( 1.0_jprb + ALFA*ALSINT +
+     X                0.5_jprb*( ALFA*ALSINT )**2  +
+     X                1._jprb/6._jprb*( ALFA*ALSINT )**3 )
 C
          ENDIF
 C

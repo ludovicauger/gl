@@ -55,22 +55,22 @@ edely = pdely  ! grid size in y direction
 ! variables originating from yomcst
 ! -----
 
-rpi  = 2.0*asin(1.0)  ! Ludolf number
+rpi  = 2.0_jprb*asin(1.0_jprb)  ! Ludolf number
 
-rg   = 9.80665        ! gravity acceleration                       [m/s**2]
+rg   = 9.80665_jprb        ! gravity acceleration                       [m/s**2]
 
-ratm = 100000.        ! reference pressure for defining theta      [Pa]
+ratm = 100000._jprb        ! reference pressure for defining theta      [Pa]
 
-rd   = 287.060        ! gas constant of dry air                    [J/kg/K]
-rcpd = 3.5*rd         ! specific heat of dry air at constant p     [J/kg/K]
+rd   = 287.060_jprb        ! gas constant of dry air                    [J/kg/K]
+rcpd = 3.5_jprb*rd         ! specific heat of dry air at constant p     [J/kg/K]
 rcvd = rcpd - rd      ! specific heat of dry air at constant V     [J/kg/K]
 
-rv   = 461.525        ! gas constant of water vapor                [J/kg/K]
+rv   = 461.525_jprb        ! gas constant of water vapor                [J/kg/K]
 rcpv = 4*rv           ! specific heat of water vapor at constant p [J/kg/K]
 
-rcw  = 4218.          ! specific heat of liquid water              [J/kg/K]
+rcw  = 4218._jprb          ! specific heat of liquid water              [J/kg/K]
 
-rcs  = 2106.          ! specific heat of ice                       [J/kg/K]
+rcs  = 2106._jprb          ! specific heat of ice                       [J/kg/K]
 
 ! -----
 ! variables originating from yomct0
@@ -102,13 +102,13 @@ if ( ldnhdyn ) then
 else
   ndlnpr = 0  ! use hydrostatic formula for d(pi)/pi
 endif
-rhydr0 = 1.0  ! upper boundary contition for hydrostatic
+rhydr0 = 1.0_jprb  ! upper boundary contition for hydrostatic
 
 ! -----
 ! variables originating from yomgem
 ! -----
 
-toppres = 0.1  ! top pressure for some vertical calculations [Pa]
+toppres = 0.1_jprb  ! top pressure for some vertical calculations [Pa]
 
 ! -----
 ! variables originating from yomlun

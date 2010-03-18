@@ -22,12 +22,12 @@ SUBROUTINE set_zsec2(geo)
           ALLOCATE(glist%ahalf(geo%nlev + 1))
           ALLOCATE(glist%bhalf(geo%nlev + 1))
 
-          glist%ahalf(geo%nlev+1) = 0.
-          glist%bhalf(geo%nlev+1) = 1.
+          glist%ahalf(geo%nlev+1) = 0._jprb
+          glist%bhalf(geo%nlev+1) = 1._jprb
 
           DO i=geo%nlev,1,-1
-             glist%ahalf(i) = 2. * glist%afull(i) - glist%ahalf(i+1)
-             glist%bhalf(i) = 2. * glist%bfull(i) - glist%bhalf(i+1)
+             glist%ahalf(i) = 2._jprb * glist%afull(i) - glist%ahalf(i+1)
+             glist%bhalf(i) = 2._jprb * glist%bfull(i) - glist%bhalf(i+1)
           ENDDO
 
           oisec2(12) = (geo%nlev+1) * 2 

@@ -48,31 +48,31 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
 
  ! Use the levels from the namelist
     
- IF (SUM(ahalf)< 1.e-6 .OR. SUM(afull)< 1.e-6  ) THEN
+ IF (SUM(ahalf)< 1.e-6_jprb .OR. SUM(afull)< 1.e-6_jprb  ) THEN
 
-    IF (SUM(ahalf)< 1.e-6 .AND.          &
-        SUM(bhalf)< 1.e-6  ) THEN
-       ahalf(outgeo%nlev+1) = 0.
-       bhalf(outgeo%nlev+1) = 1.
+    IF (SUM(ahalf)< 1.e-6_jprb .AND.          &
+        SUM(bhalf)< 1.e-6_jprb  ) THEN
+       ahalf(outgeo%nlev+1) = 0._jprb
+       bhalf(outgeo%nlev+1) = 1._jprb
    
        DO i=outgeo%nlev,1,-1
-          ahalf(i) = 2. * afull(i) - ahalf(i+1)
-          bhalf(i) = 2. * bfull(i) - bhalf(i+1)
+          ahalf(i) = 2._jprb * afull(i) - ahalf(i+1)
+          bhalf(i) = 2._jprb * bfull(i) - bhalf(i+1)
        ENDDO
    
-       ahalf = MAX(0._JPRB,ahalf)
-       bhalf = MAX(0._JPRB,bhalf)
+       ahalf = MAX(0._jprb,ahalf)
+       bhalf = MAX(0._jprb,bhalf)
                                                     
-    ELSEIF (SUM(afull)< 1.e-6 .AND.          &
-            SUM(bfull)< 1.e-6  ) THEN
+    ELSEIF (SUM(afull)< 1.e-6_jprb .AND.          &
+            SUM(bfull)< 1.e-6_jprb  ) THEN
    
        DO i=outgeo%nlev,1,-1
-          afull(i) = 0.5 * SUM(ahalf(i:i+1))
-          bfull(i) = 0.5 * SUM(bhalf(i:i+1))
+          afull(i) = 0.5_jprb * SUM(ahalf(i:i+1))
+          bfull(i) = 0.5_jprb * SUM(bhalf(i:i+1))
        ENDDO
    
-       afull = MAX(0._JPRB,afull)
-       bfull = MAX(0._JPRB,bfull)
+       afull = MAX(0._jprb,afull)
+       bfull = MAX(0._jprb,bfull)
    
     ELSE
        WRITE(6,*)'NO A or B given in namelist'

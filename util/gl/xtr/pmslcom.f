@@ -31,9 +31,9 @@ C-----------------------------------------------------------------------
 C
 C*   1.0   INITALIZE LOCAL CONSTANTS
 C
-      RAIR   =  287.04
-      GRAVIT =  9.80665
-      TLAPSE = 0.0065
+      RAIR   =  287.04_jprb
+      GRAVIT =  9.80665_jprb
+      TLAPSE = 0.0065_jprb
       NHOR   = NLON*NLAT
 C
 C-----------------------------------------------------------------------
@@ -47,12 +47,12 @@ C*           AND TEMP.REDUCTION FACTOR
 C
       TSTAR = TS(KHOR)
 C
-      IF( TSTAR.LT.255.0 ) THEN
+      IF( TSTAR .LT. 255.0_jprb ) THEN
 C
 C*       2.2  PREVENT TOO HIGH PRESSURES
 C*            UNDER COLD TERRAIN
 C
-         TSTAR = 0.5*( TSTAR + 255. )
+         TSTAR = 0.5_jprb*( TSTAR + 255._jprb )
          ALFA = TLAPSE*RAIR/GRAVIT
 C
       ELSE
@@ -62,16 +62,16 @@ C             TEMPERATURE
 C
          TZERO = TSTAR + TLAPSE*FIS(KHOR)/GRAVIT
 C
-         IF( TZERO.GT.290.5 ) THEN
+         IF( TZERO .GT. 290.5_jprb ) THEN
 C
 C*       2.4 PREVENT TOO LOW PRESSURES UNDER
 C            HOT TERRAIN
 C
-            IF( TSTAR.LE.290.5 ) THEN
-               ALFA = RAIR*(290.5-TSTAR)/FIS(KHOR)
+            IF( TSTAR.LE.290.5_jprb ) THEN
+               ALFA = RAIR*(290.5_jprb-TSTAR)/FIS(KHOR)
             ELSE
-               ALFA = 0.
-               TSTAR = 0.5*(290.5+TSTAR)
+               ALFA = 0._jprb
+               TSTAR = 0.5_jprb*(290.5_jprb+TSTAR)
             ENDIF
 C
          ELSE
@@ -89,8 +89,8 @@ C*            END LOOP OVER GRIDPOINTS
 C
       ARG = FIS(KHOR)/RAIR/TSTAR
       PSL(KHOR) = PS(KHOR)*
-     X                 EXP( ARG*( 1. - 0.5*ALFA*ARG +
-     X                            1./3.*(ALFA*ARG)**2 ) )
+     X                 EXP( ARG*( 1._jprb - 0.5_jprb*ALFA*ARG +
+     X                            1._jprb/3._jprb*(ALFA*ARG)**2 ) )
 C
  2000 CONTINUE
 C

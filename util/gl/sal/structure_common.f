@@ -23,10 +23,10 @@ c------------------------------------------------------------------------
       real(kind=jprb) maxrr(nobj),volrr(nobj),sumrobj(nobj)
       real(kind=jprb) scalerr(nx,ny) 
       
-      vol=0.
+      vol=0._jprb
       do n=1,nobj
-         maxrr(n)=0.
-         volrr(n)=0.
+         maxrr(n)=0._jprb
+         volrr(n)=0._jprb
          sumrobj(n)=0
       enddo
       
@@ -53,8 +53,8 @@ ccc   calculate the (scaled) prec.volume of every object
          enddo
       enddo   
       
-      sumab=0.
-      sumbe=0.
+      sumab=0._jprb
+      sumbe=0._jprb
       do n=1,nobj
          sumab=sumab+sumrobj(n)*volrr(n)
          sumbe=sumbe+sumrobj(n)

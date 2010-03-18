@@ -32,22 +32,22 @@ SUBROUTINE same_geo(g1,g2,geo_diff,rot_diff)
       geo_diff = .TRUE.
     ENDIF
 
-    IF( ABS( g1%south - g2%south ) > 1.e-6 .OR. &
-        ABS( g1%west  - g2%west  ) > 1.e-6 .OR. &
-        ABS( g1%north - g2%north ) > 1.e-6 .OR. &
-        ABS( g1%east  - g2%east  ) > 1.e-6      )THEN
+    IF( ABS( g1%south - g2%south ) > 1.e-6_jprb .OR. &
+        ABS( g1%west  - g2%west  ) > 1.e-6_jprb .OR. &
+        ABS( g1%north - g2%north ) > 1.e-6_jprb .OR. &
+        ABS( g1%east  - g2%east  ) > 1.e-6_jprb      )THEN
       geo_diff = .TRUE.
     ENDIF
 
-    IF( ABS( g1%polon - g2%polon ) > 1.e-6 .OR. &
-        ABS( g1%polat - g2%polat ) > 1.e-6      ) THEN
+    IF( ABS( g1%polon - g2%polon ) > 1.e-6_jprb .OR. &
+        ABS( g1%polat - g2%polat ) > 1.e-6_jprb      ) THEN
       geo_diff = .TRUE.
       rot_diff = .TRUE.
     ENDIF
 
-    IF( ABS( g1%projlat  - g2%projlat  ) > 1.e-6 .OR. &
-        ABS( g1%projlat2 - g2%projlat2 ) > 1.e-6 .OR. &
-        ABS( g1%projlon  - g2%projlon  ) > 1.e-6      ) THEN
+    IF( ABS( g1%projlat  - g2%projlat  ) > 1.e-6_jprb .OR. &
+        ABS( g1%projlat2 - g2%projlat2 ) > 1.e-6_jprb .OR. &
+        ABS( g1%projlon  - g2%projlon  ) > 1.e-6_jprb      ) THEN
       geo_diff = .TRUE.
       rot_diff = .TRUE.
     ENDIF

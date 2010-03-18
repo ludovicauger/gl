@@ -27,7 +27,7 @@ c
 
       implicit none
 
-      real(kind=jprb), parameter :: err_ind = -99.
+      real(kind=jprb), parameter :: err_ind = -99._jprb
       integer(kind=jpim), parameter :: version_flag = 2
 c
       real(kind=jprb), allocatable ::
@@ -205,19 +205,19 @@ c     Define default output pressure levels
 c
 
       nlev_t = 5
-      pres_t(1) = 850.
-      pres_t(2) = 700.
-      pres_t(3) = 500.
-      pres_t(4) = 300.
-      pres_t(5) = 200.
+      pres_t(1) = 850._jprb
+      pres_t(2) = 700._jprb
+      pres_t(3) = 500._jprb
+      pres_t(4) = 300._jprb
+      pres_t(5) = 200._jprb
 
-      land_limit = 0.01
+      land_limit = 0.01_jprb
 
       model     = 0
       iexclude  = 10
 c
       printlev = 0
-      polster_projlat = 60.
+      polster_projlat = 60._jprb
 c
       inquire(file=fldname,exist=lnamex)
 c
@@ -472,15 +472,15 @@ c
           do_temp = .FALSE.
        ENDIF
        accprl = accprt
-       accprc = 0.
+       accprc = 0._jprb
        IF ( found_any_plev ) THEN
-          IF(ALL( ABS( rh2m - err_ind) < 1.e-6) ) THEN
+          IF(ALL( ABS( rh2m - err_ind) < 1.e-6_jprb) ) THEN
              write(6,*)'p-file does not have rh2m!!!'
           endif
-          IF(ALL( ABS( rhp - err_ind) < 1.e-6) ) THEN
+          IF(ALL( ABS( rhp - err_ind) < 1.e-6_jprb) ) THEN
              write(6,*)'p-file does not have rhp!!!'
           endif
-          IF(ALL( ABS( t2m - err_ind) < 1.e-6) ) THEN
+          IF(ALL( ABS( t2m - err_ind) < 1.e-6_jprb) ) THEN
              write(6,*)'p-file does not have t2m!!!'
           endif
           call q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,
@@ -567,8 +567,8 @@ c
          ts_t = ts
 
         WRITE(6,*)'read data from ec'
-       accprl(:,:) = accprl(:,:)*1000.
-       accprc(:,:) = accprc(:,:)*1000.
+       accprl(:,:) = accprl(:,:)*1000._jprb
+       accprc(:,:) = accprc(:,:)*1000._jprb
          call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,afull,bfull,
      x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
          lhave_rh=.true.
@@ -596,7 +596,7 @@ c
 
 
          accprl = accprt
-         accprc = 0.
+         accprc = 0._jprb
 
          call q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,
      x                afull,bfull,modgeo%nlon,modgeo%nlat,
@@ -707,7 +707,7 @@ C     Rotations
 c-------------------------------------------------------------------------------
 c Calculate mean sea level pressure and 2 meter relative humidity
 c
-      IF ( ALL( ABS( pmsl - err_ind) < 1.e-6) ) THEN
+      IF ( ALL( ABS( pmsl - err_ind) < 1.e-6_jprb) ) THEN
          call pmslcom(ps,fis,t,ts,pmsl,
      +        modgeo%nlon,modgeo%nlat,modgeo%nlev)
 
@@ -726,13 +726,13 @@ c
       DEALLOCATE(pf,ph)
       ENDIF
 
-      IF ( ALL( ABS( q2m - err_ind) < 1.e-6) .AND.
-     +     ALL( ABS( ps  - err_ind) > 1.e-6)      )then 
+      IF ( ALL( ABS( q2m - err_ind) < 1.e-6_jprb) .AND.
+     +     ALL( ABS( ps  - err_ind) > 1.e-6_jprb)      )then 
         call rh2m_to_q2m(t2m,q2m,ps,rh2m,
      +                 modgeo%nlon,modgeo%nlat)
       endif
 
-      IF ( ALL( ABS( rh2m - err_ind) < 1.e-6) )then
+      IF ( ALL( ABS( rh2m - err_ind) < 1.e-6_jprb) )then
         call relhum2m(ts,t2m,q2m,ps,rh2m,
      x                modgeo%nlon,modgeo%nlat)
       endif
@@ -769,8 +769,8 @@ c-------------------------------------------------------------------------------
 c
 c modify first level for geopotential calculation
 c
-      ahalf(1) = ahalf(2)/4.
-      bhalf(1) = 0.
+      ahalf(1) = ahalf(2)/4._jprb
+      bhalf(1) = 0._jprb
 c
 c-------------------------------------------------------------------------------
 c
@@ -784,8 +784,8 @@ c        c
 
          DO j=1,nlev_t
            
-            IF ( ANY( ABS( qqp(:,:,j) - err_ind) < 1.e-6)  .AND.
-     x           ALL( ABS( rhp(:,:,j) - err_ind) > 1.e-6)  ) THEN
+            IF ( ANY( ABS( qqp(:,:,j) - err_ind) < 1.e-6_jprb)  .AND.
+     x           ALL( ABS( rhp(:,:,j) - err_ind) > 1.e-6_jprb)  ) THEN
               CALL rhtoq(ttp(:,:,j),qqp(:,:,j),pres_t(j),
      x                   rhp(:,:,j),modgeo%nlon,modgeo%nlat)
             ENDIF
@@ -844,23 +844,23 @@ c
 c
          if( inside_s(j) ) then
 c
-            IF ( ntotal_s(j) .ge. 0. ) 
-     +      nn_s(j) = float(nint(ntotal_s(j)*8.))
+            IF ( ntotal_s(j) .ge. 0._jprb ) 
+     +      nn_s(j) = float(nint(ntotal_s(j)*8._jprb))
 
             tt_s(j) = t2m_s(j)
             td_s(j) = td2m_s(j)
-            pp_s(j) = pmsl_s(j)*0.01
+            pp_s(j) = pmsl_s(j)*0.01_jprb
             qq_s(j) = q2m_s(j)
             rr_s(j) = accprl_s(j) + accprc_s(j)
-            if (rh2m_s(j).gt.10) then
-               rh_s(j)=-99.
+            if (rh2m_s(j) .gt. 10) then
+               rh_s(j)=-99._jprb
             else
-               rh_s(j) = rh2m_s(j)*100.
+               rh_s(j) = rh2m_s(j)*100._jprb
             endif
             ff_s(j) = sqrt( u10m_reg_s(j)**2 +
      x                      v10m_reg_s(j)**2   )
             zdd     = atan2(u10m_reg_s(j),v10m_reg_s(j))
-            dd_s(j) = zdd*180./pi + 180.
+            dd_s(j) = zdd*180._jprb/pi + 180._jprb
             fi_s(j) = fi_s(j) / gravit 
 c
          end if
@@ -896,8 +896,8 @@ c
 c
             do jlev=1,nlev_t
 
-               if (  ABS(fi_t(j,jlev) - err_ind ) < 1.e-6  .OR.
-     x             ((ABS(fi_t(j,jlev) - err_ind ) > 1.e-6) .AND.
+               if (  ABS(fi_t(j,jlev) - err_ind ) < 1.e-6_jprb  .OR.
+     x             ((ABS(fi_t(j,jlev) - err_ind ) > 1.e-6_jprb) .AND.
      x              fi_t(j,jlev) < fis_t(j)) ) THEN
 
                    !
@@ -915,19 +915,19 @@ c
 
                else
 c
-                  if ( ABS(fi_t(j,jlev) - err_ind ) > 1.e-6 )
+                  if ( ABS(fi_t(j,jlev) - err_ind ) > 1.e-6_jprb )
      x            fi_t(j,jlev)   =  fi_t(j,jlev)/gravit
 
-                  if ( ABS(rh_t(j,jlev) - err_ind ) > 1.e-6 )
-     x            rh_t(j,jlev)   =  rh_t(j,jlev)*100.
+                  if ( ABS(rh_t(j,jlev) - err_ind ) > 1.e-6_jprb )
+     x            rh_t(j,jlev)   =  rh_t(j,jlev)*100._jprb
                
-                  if (  ABS(uu_t(j,jlev) - err_ind ) > 1.e-6 
-     x            .and. ABS(vv_t(j,jlev) - err_ind ) > 1.e-6 ) then
+                  if (  ABS(uu_t(j,jlev) - err_ind ) > 1.e-6_jprb 
+     x            .and. ABS(vv_t(j,jlev) - err_ind ) > 1.e-6_jprb ) then
 
                   ff_t(j,jlev)   = sqrt( u_reg_t(j,jlev)**2 +
      x                                   v_reg_t(j,jlev)**2     )
                   zdd       = atan2(u_reg_t(j,jlev),v_reg_t(j,jlev))
-                  dd_t(j,jlev) = zdd*180./pi + 180.
+                  dd_t(j,jlev) = zdd*180._jprb/pi + 180._jprb
 
                   endif
 

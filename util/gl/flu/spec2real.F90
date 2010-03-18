@@ -68,7 +68,7 @@ real(kind=jprb) :: zreal(ndgl + 2), zwork(ndgl + 1)
 ! -----
 
 ! initialize I/O array with zeroes
-zreal(kind=jprb)(:) = 0.0
+zreal(kind=jprb)(:) = 0.0_jprb
 
 ! fill in spectral coefficients relevant for 2D model
 ifft = 1

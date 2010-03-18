@@ -30,7 +30,7 @@ c
       real(kind=jprb) xndegr
       integer(kind=jpim) nstart,nstop
 c
-      parameter (xndegr=100.,nstart=1316,nstop=37316)
+      parameter (xndegr=100._jprb,nstart=1316,nstop=37316)
 c
       real(kind=jprb) estab,destab,estab_water
 c
@@ -55,7 +55,7 @@ C
 C-----------------------------------------------------------------
 C
       NHOR  = NLON*NLAT
-      EPSILO = 0.622
+      EPSILO = 0.622_jprb
       ZEPSI = EPSILO
 C
       DO  KLEV=1,NLEV
@@ -66,7 +66,7 @@ C
 C
             RH(KHOR,KLEV) = ZPP*Q(KHOR,KLEV)/(ZEPSI*ZES)
 C
-            IF( RH(KHOR,KLEV).LT.0. ) RH(KHOR,KLEV) = 0.
+            IF( RH(KHOR,KLEV) .LT. 0._jprb ) RH(KHOR,KLEV) = 0._jprb
 C
          end do
 c

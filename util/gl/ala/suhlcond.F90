@@ -80,24 +80,24 @@ implicit none
 !     Initialize variables used in common block 'COMCONDS'
 !     used in connection with the STRACO cloud scheme.
 !     ----------------------------------------------------------
-      hdl    = 0.334e6_JPRB
+      hdl    = 0.334e6_jprb
       heldr  = epsilo*levap/rair
       hedldr = epsilo*hdl/rair
 
-      hp0    = 1.e5_JPRB
-      ht273  = 273._JPRB
-      he273  = 611._JPRB
-      tvirtc = 0.61_JPRB
+      hp0    = 1.e5_jprb
+      ht273  = 273._jprb
+      he273  = 611._jprb
+      tvirtc = 0.61_jprb
 
-      tci    = 232._JPRB
-      topeq0 = 273._JPRB
-      todpmx = 299._JPRB
-      tscale = (todpmx - tci)*sqrt(2._JPRB)
+      tci    = 232._jprb
+      topeq0 = 273._jprb
+      todpmx = 299._jprb
+      tscale = (todpmx - tci)*sqrt(2._jprb)
 
 !               the table look up is done by finding the integer(kind=jpim)
 !               it = 1 + int((t- h273)/dttabl)
 
-      dttabl = 0.1_JPRB
+      dttabl = 0.1_jprb
 
 !     calculate saturation vapor pressure to be used as table
 !     calculate difference of saturation pressure between
@@ -107,62 +107,62 @@ implicit none
 !     calculate a temperature function, hmroft,
 !     to multiply hmrcu and hmrst
 
-      demax = 0._JPRB
-      apri = 1._JPRB/(1._JPRB -exp(-((topeq0-tci)/tscale)**2))
-      test = 2._JPRB *apri/(2.*apri-1._JPRB )
-      if(test <= 0._JPRB ) &  
+      demax = 0._jprb
+      apri = 1._jprb/(1._jprb -exp(-((topeq0-tci)/tscale)**2))
+      test = 2._jprb *apri/(2._jprb*apri-1._jprb )
+      if(test <= 0._jprb ) &  
      &  write(KULOUT,*)  'warning: test is < 0 !!!!'
-      tphalf = log(2._JPRB *apri/(2._JPRB *apri-1._JPRB ))
+      tphalf = log(2._jprb *apri/(2._jprb *apri-1._jprb ))
       tphalf = tci + tscale*sqrt(tphalf)
-      if(tphalf < 0.) &
+      if(tphalf < 0._jprb) &
      &  write(KULOUT,*) 'before do 25,  tphalf=',tphalf
-      podpmx = apri*(exp(-0.5_JPRB)-1._JPRB ) +1._JPRB
+      podpmx = apri*(exp(-0.5_jprb)-1._jprb ) +1._jprb
 
       do 25 i = 1,1750
-      fxt = ht273 - (i-1._JPRB) * dttabl
+      fxt = ht273 - (i-1._jprb) * dttabl
 
-      xti = 1._JPRB /ht273 - 1._JPRB /fxt
+      xti = 1._jprb /ht273 - 1._jprb /fxt
       hdewi(i)  = he273/fxt * exp(heldr*xti) * &
-     &            (1._JPRB - exp(hedldr*xti))
+     &            (1._jprb - exp(hedldr*xti))
       demax = max(demax,hdewi(i))
 
       prbice(i) = apri * (exp(-(((fxt - tci)/tscale)**2)) - &
-     &            1._JPRB ) + 1._JPRB
-      prbice(i) = max( prbice(i) , 0._JPRB)
-      if(fxt < tci)  prbice(i) = 1._JPRB
-      prbice(i) = min(prbice(i) , 1._JPRB)
-      if(fxt > 250._JPRB) &
-     & hmroft(i) = 1.33_JPRB *exp(-((fxt-ht273)*0.066_JPRB )**2)
+     &            1._jprb ) + 1._jprb
+      prbice(i) = max( prbice(i) , 0._jprb)
+      if(fxt < tci)  prbice(i) = 1._jprb
+      prbice(i) = min(prbice(i) , 1._jprb)
+      if(fxt > 250._jprb) &
+     & hmroft(i) = 1.33_jprb *exp(-((fxt-ht273)*0.066_jprb )**2)
 
-      if(fxt <= 250._JPRB) then
-      x = abs (fxt - 232._JPRB) / 18._JPRB
+      if(fxt <= 250._jprb) then
+      x = abs (fxt - 232._jprb) / 18._jprb
 
-      x = x * (1._JPRB + x * (1._JPRB + 1.333_JPRB * x))
-      x232 = 1._JPRB
-      if (fxt .lt. 232._JPRB) x232 = -1._JPRB
+      x = x * (1._jprb + x * (1._jprb + 1.333_jprb * x))
+      x232 = 1._jprb
+      if (fxt .lt. 232._jprb) x232 = -1._jprb
 
-      x = x / (1._JPRB + x) * x232
+      x = x / (1._jprb + x) * x232
 
-      hmroft(i) = 0.5_JPRB*0.15_JPRB*(1.07_JPRB +x)
+      hmroft(i) = 0.5_jprb*0.15_jprb*(1.07_jprb +x)
       endif
 
-      hmroft(i) = min( hmroft(i) , 1._JPRB)
-      hmroft(i) = (1._JPRB -prbice(i))**2 + prbice(i) * hmroft(i)
-      hmroft(i)   = max( hmroft(i) , 3.e-2_JPRB )
+      hmroft(i) = min( hmroft(i) , 1._jprb)
+      hmroft(i) = (1._jprb -prbice(i))**2 + prbice(i) * hmroft(i)
+      hmroft(i)   = max( hmroft(i) , 3.e-2_jprb )
    25 continue
 
-      prbice(1) = 0._JPRB
-      hmroft(1) = 1._JPRB
+      prbice(1) = 0._jprb
+      hmroft(1) = 1._jprb
 
 !     Normalize with max difference, demax
 !     calculate the product of dewi and prbice, called bfeff
 
-      bfmax = 0._JPRB
+      bfmax = 0._jprb
 
       do 30 i = 1,1750
 
       hdewi(i)  = hdewi(i)/demax
-      bfeff( i) = prbice(i) * (1._JPRB -prbice(i)) * hdewi(i)
+      bfeff( i) = prbice(i) * (1._jprb -prbice(i)) * hdewi(i)
       bfmax = max(bfmax,bfeff(i))
    30 continue
 
@@ -180,7 +180,7 @@ implicit none
        	do 60 i10 = 1,47,3
           it = 1 - i10
           i = 1 + (i10-1) * 10
-      	  xpt1mp = prbice(i)*(1._JPRB -prbice(i))
+      	  xpt1mp = prbice(i)*(1._jprb -prbice(i))
 !    	  write(KULOUT,617) it, hdewi(i),prbice(i),bfeff(i), &
 !    &    hmroft(i),xpt1mp
    60 	continue
@@ -204,31 +204,31 @@ implicit none
 !     parameter values in si units
 !     ---------------------------------------------------
 !
-      conae  = 0.15_JPRB
+      conae  = 0.15_jprb
       aecon  = exp(conae)
 
-      cfreez = 0.12_JPRB
-      coales = 100._JPRB
-      hccu   = 2.5e-4_JPRB
-      hcst   = 1.0e-4_JPRB
-      hcunrm = 3.e4_JPRB
-      hmrcu  = 2.0e-3_JPRB
-      hmrst  = 5.0e-4_JPRB
-      htaucu = 3600._JPRB
-      tanvil = 253._JPRB
+      cfreez = 0.12_jprb
+      coales = 100._jprb
+      hccu   = 2.5e-4_jprb
+      hcst   = 1.0e-4_jprb
+      hcunrm = 3.e4_jprb
+      hmrcu  = 2.0e-3_jprb
+      hmrst  = 5.0e-4_jprb
+      htaucu = 3600._jprb
+      tanvil = 253._jprb
 
-      cbfeff = 4._JPRB
-      hvterm = 5._JPRB
-      hvsnow = 1._JPRB
-      hkmelt = 5.e-5_JPRB
+      cbfeff = 4._jprb
+      hvterm = 5._jprb
+      hvsnow = 1._jprb
+      hkmelt = 5.e-5_jprb
 
-      stpevp = 5.e-5_JPRB
-      u00max = 0.975_JPRB
-      hu00   = 0.85_JPRB
-      pmoist = 3.0_JPRB
+      stpevp = 5.e-5_jprb
+      u00max = 0.975_jprb
+      hu00   = 0.85_jprb
+      pmoist = 3.0_jprb
 
-      hkevap = 5.0E-05_JPRB
-      tcir   = 235._JPRB
+      hkevap = 5.0E-05_jprb
+      tcir   = 235._jprb
 
 !  asnow  - a parameter together with bsnow and snoref to govern the
 !           rate of ice precip before the Bergeron-Findeisen mechanism
@@ -240,9 +240,9 @@ implicit none
 !  bsnow  - see asnow
 !  snoref - see asnow
 
-      asnow = 9._JPRB
-      bsnow = 4._JPRB
-      snoref = 0.05_JPRB
+      asnow = 9._jprb
+      bsnow = 4._jprb
+      snoref = 0.05_jprb
 
 !  hkmelt - coefficient for melting of ice in precipitation
 !  tanvil - temperature below which convective anvil is allowed and
@@ -251,9 +251,9 @@ implicit none
 !           clouds
 !  pmoist - exponent for computations of hmoist (eq. 3 in OSZ94)
 !
-      hkmelt = 2.5e-4_JPRB
-      tanvil = 253._JPRB
-      pmoist = 3.0_JPRB
+      hkmelt = 2.5e-4_jprb
+      tanvil = 253._jprb
+      pmoist = 3.0_jprb
 
 !  hkap   - rair/cpair
 !  hdldcp - melt_heat/cpair
@@ -270,8 +270,8 @@ implicit none
 !  sqvsno - square root of the snow terminal velocity
 !  elotci - epsilo*melt_heat/rair/tcir
 
-      coalcu = 0.5_JPRB * hccu* hmrcu / gravit
-      coalst = 0.5_JPRB * hcst* hmrst / gravit
+      coalcu = 0.5_jprb * hccu* hmrcu / gravit
+      coalst = 0.5_jprb * hcst* hmrst / gravit
       sqvsno = sqrt(hvsnow)
       elotci = epsilo*melt_heat/rair/tcir
                                                                              

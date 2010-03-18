@@ -105,7 +105,7 @@ SUBROUTINE fla(infile,klun,framework)
           CALL espareord(1,nspec,wrk3,wrk2,.TRUE. )
           CALL spg(wrk2,nspec,gpwrk,geo%nlon,geo%nlat)
        ELSE
-          gpread = 0.
+          gpread = 0._jprb
           CALL facile(iret,klun,t%cpar,t%flev,t%ctyp,gpread,lspectral)
           gpwrk = gpread
        ENDIF

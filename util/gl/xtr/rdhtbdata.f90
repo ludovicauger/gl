@@ -27,7 +27,7 @@ SUBROUTINE rdhtbdata(unit,unit2,n_dim,n_l,lat_l,lon_l, &
  REAL(KIND=jprb) :: rr_2(n_dim)
 
  DO j=1,n_l
-    rr_2(j)     = -99.
+    rr_2(j)     = -99._jprb
  END DO
 
  ! Open file1 and file2 (if exists)
@@ -50,8 +50,8 @@ SUBROUTINE rdhtbdata(unit,unit2,n_dim,n_l,lat_l,lon_l, &
  IF (lexist) THEN
 
     istat = 0
-    lat_old=0.
-    lon_old=0.
+    lat_old=0._jprb
+    lon_old=0._jprb
     lnewstation=.TRUE.
     linlist=.FALSE.
     file2 : DO 
@@ -95,8 +95,8 @@ SUBROUTINE rdhtbdata(unit,unit2,n_dim,n_l,lat_l,lon_l, &
 
  ! Start reading the actual data file
  istat = 0
- lat_old=0.
- lon_old=0.
+ lat_old=0._jprb
+ lon_old=0._jprb
  lnewstation=.TRUE.
  linlist=.FALSE.
  extract: DO 
@@ -136,15 +136,15 @@ SUBROUTINE rdhtbdata(unit,unit2,n_dim,n_l,lat_l,lon_l, &
           ps_l(j) = parvalue
        ENDIF
        IF (TRIM(parname)=="rainamount") THEN
-          IF (lexist.AND.(rr_2(j) > -99.0)) THEN
-             rr_l(j) = MAX(parvalue-rr_2(j),0.0_JPRB)
+          IF (lexist.AND.(rr_2(j) > -99.0_jprb)) THEN
+             rr_l(j) = MAX(parvalue-rr_2(j),0.0_jprb)
           ENDIF
        ENDIF
        IF (TRIM(parname)=="relativehumidity") THEN
-          IF (parvalue > 0.001 ) rh_l(j) = parvalue
+          IF (parvalue > 0.001_jprb ) rh_l(j) = parvalue
        ENDIF
        IF (TRIM(parname)=="temperature") THEN
-          tt_l(j) = parvalue + 273.16
+          tt_l(j) = parvalue + 273.16_jprb
        ENDIF
        
     ENDIF

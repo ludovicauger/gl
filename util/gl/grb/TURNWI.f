@@ -69,7 +69,7 @@ C
 C
 C-----------------------------------------------------------------------
 C
-      IF (KCALL.EQ.1 .OR. KCALL.EQ.-1) THEN
+      IF (KCALL .EQ. 1 .OR. KCALL .EQ. -1) THEN
 C
 C*    MULTIPLICATION BETWEEN REGULAR AND ROTATED SPHERICAL GRID
 C
@@ -82,14 +82,14 @@ C
       ENDDO
       ENDDO
 C
-      ELSEIF (KCALL.EQ.2) THEN
+      ELSEIF (KCALL .EQ. 2) THEN
 C<A NAME="n10">
 C*    PRECALCULATE MATRIXES FROM REGULAR TO ROTATED GRID
 C
-      PI = 4.*ATAN(1.)
-      ZRAD = PI/180.
-      ZSYC = SIN(ZRAD*(PYCEN+90.))
-      ZCYC = COS(ZRAD*(PYCEN+90.))
+      PI = 4._jprb*ATAN(1._jprb)
+      ZRAD = PI/180._jprb
+      ZSYC = SIN(ZRAD*(PYCEN+90._jprb))
+      ZCYC = COS(ZRAD*(PYCEN+90._jprb))
 C
       DO JY = 1,KY
       DO JX = 1,KX
@@ -117,14 +117,14 @@ C
       ENDDO
       ENDDO
 C
-      ELSEIF (KCALL.EQ.-2) THEN
+      ELSEIF (KCALL .EQ. -2) THEN
 C<A NAME="n20">
 C*    PRECALCULATE MATRIXES FROM ROTATED TO REGULAR GRID
 C
-      PI = 4.*ATAN(1.)
-      ZRAD = PI/180.
-      ZSYC = SIN(ZRAD*(PYCEN+90.))
-      ZCYC = COS(ZRAD*(PYCEN+90.))
+      PI = 4._jprb*ATAN(1._jprb)
+      ZRAD = PI/180._jprb
+      ZSYC = SIN(ZRAD*(PYCEN+90._jprb))
+      ZCYC = COS(ZRAD*(PYCEN+90._jprb))
 C
       DO JY = 1,KY
       DO JX = 1,KX

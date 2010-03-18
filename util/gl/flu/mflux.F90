@@ -339,11 +339,11 @@ else
 endif
 
 ! R and cp
-zqi(:, :) = 0.0
-zql(:, :) = 0.0
-zqr(:, :) = 0.0
-zqs(:, :) = 0.0
-zqg(:, :) = 0.0
+zqi(:, :) = 0.0_jprb
+zql(:, :) = 0.0_jprb
+zqr(:, :) = 0.0_jprb
+zqs(:, :) = 0.0_jprb
+zqg(:, :) = 0.0_jprb
 call gprcp(ndgl, 1, ndgl, nflevg, zq, zqi, zql, zqr, zqs, zqg,  &
   &  zcp, zr, zkap)
 
@@ -371,7 +371,7 @@ call gpgeo(ndgl, 1, ndgl, nflevg, zphi_h, zphi_f, zt, zr, zlnpr, zalph)
 ! hydrostatic true vertical divergence
 
 ! grad(phi) on half levels
-zphil_h(:, :) = 0.0
+zphil_h(:, :) = 0.0_jprb
 do jlev = 0, nflevg
   call real(kind=jprb)2spec(trigs, ifax, zphi_h(:, jlev), zspec)
   call specder(zspec, zspecm)
@@ -451,7 +451,7 @@ elseif ( cxunit == 'm' ) then
 elseif ( cxunit == 'km' ) then
 
   do jrof = 1, ndgl
-    zx(jrof) = (jrof - 1)*edely/1000.
+    zx(jrof) = (jrof - 1)*edely/1000._jprb
   enddo
 
 endif
@@ -463,7 +463,7 @@ czunit = 'm'
 if ( czunit == '' ) then
 
   do jrof = 1, ndgl
-    zz_h(jrof, 0) = 0.
+    zz_h(jrof, 0) = 0._jprb
     do jlev = 1, nflevg
       zz_h(jrof, jlev) = real(kind=jprb)(jlev)
       zz_f(jrof, jlev) = real(kind=jprb)(jlev)
@@ -477,8 +477,8 @@ elseif ( czunit == 'm' ) then
 
 elseif ( czunit == 'km' ) then
 
-  zz_h = zphi_h/(1000.*rg)
-  zz_f = zphi_f/(1000.*rg)
+  zz_h = zphi_h/(1000._jprb*rg)
+  zz_f = zphi_f/(1000._jprb*rg)
 
 endif
 

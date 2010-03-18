@@ -78,7 +78,7 @@ REAL(KIND=jprb) :: ZUSRATM
 !*       1.    COMPUTES POTENTIAL TEMPERATURE.
 !              -------------------------------
 
-ZUSRATM=1.0/RATM
+ZUSRATM=1.0_jprb/RATM
 DO JLEV=1,KFLEV
   DO JROF=KSTART,KPROF
     PTETA(JROF,JLEV)=&

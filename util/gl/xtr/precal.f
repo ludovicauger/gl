@@ -60,29 +60,29 @@ c
       do jlev=1,nlev_t
 c
          call xpint(ps,u,nlon,nlat,nlev,
-     x              100.*pres(jlev),up(:,:,jlev),1.0_jprb,
+     x              100._jprb*pres(jlev),up(:,:,jlev),1.0_jprb,
      x              af,bf)
 c
          call xpint(ps,v,nlon,nlat,nlev,
-     x              100.*pres(jlev),vp(1,1,jlev),1.0_jprb,
+     x              100._jprb*pres(jlev),vp(1,1,jlev),1.0_jprb,
      x              af,bf)
 c
          call xpint(ps,q,nlon,nlat,nlev,
-     x              100.*pres(jlev),qp(1,1,jlev),1.0_jprb,
+     x              100._jprb*pres(jlev),qp(1,1,jlev),1.0_jprb,
      x              af,bf)
 c
          call xpint(ps,rh,nlon,nlat,nlev,
-     x              100.*pres(jlev),rhp(1,1,jlev),1.0_jprb,
+     x              100._jprb*pres(jlev),rhp(1,1,jlev),1.0_jprb,
      x              af,bf)
 c
          call tpint(t,ps,ts,fis,nlon,nlat,nlev,
-     x              100.*pres(jlev),tp(1,1,jlev),af,bf)
+     x              100._jprb*pres(jlev),tp(1,1,jlev),af,bf)
 c
          call tpint(td,ps,ts,fis,nlon,nlat,nlev,
-     x              100.*pres(jlev),tdp(1,1,jlev),af,bf)
+     x              100._jprb*pres(jlev),tdp(1,1,jlev),af,bf)
 c
          call fipint(fi,ps,fis,ts,t,nlon,nlat,nlev,
-     x               100.*pres(jlev),fip(1,1,jlev),
+     x               100._jprb*pres(jlev),fip(1,1,jlev),
      x               ah,bh,bf)
 c
       end do

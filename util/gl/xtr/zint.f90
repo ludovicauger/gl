@@ -17,7 +17,7 @@ SUBROUTINE zint(nlon,nlat,nlev,zw,zi,nz,xin,xout)
 
  !-------------------------------------------------
 
- xout = -9999.
+ xout = -9999._jprb
 
  DO l=1,nz
  DO j=1,nlat
@@ -30,7 +30,7 @@ SUBROUTINE zint(nlon,nlat,nlev,zw,zi,nz,xin,xout)
     IF ( k == nlev ) THEN
        xout(i,j,l) = xin(i,j,k) 
     ELSE
-       xout(i,j,l) = xin(i,j,k) * w + xin(i,j,k+1) * (1.-w)
+       xout(i,j,l) = xin(i,j,k) * w + xin(i,j,k+1) * (1._jprb-w)
     ENDIF
 
  ENDDO

@@ -31,7 +31,7 @@ c
       real(kind=jprb) xndegr
       integer(kind=jpim) nstart,nstop
 c
-      parameter (xndegr=100.,nstart=1316,nstop=37316)
+      parameter (xndegr=100._jprb,nstart=1316,nstop=37316)
 c
       real(kind=jprb) estab,estab_water,destab
 c
@@ -53,13 +53,16 @@ C
 C  !! WARNING: EVERYTHING IN MKS UNITS !!
 C
       real(kind=jprb) t2es, q2e,targ, ptarg, qtarg, earg, es2t
-      T2ES(TARG)=100.*(6.112*EXP(17.67*(TARG-273.16)/
-     X                ((TARG-273.16)+243.5)))
+      T2ES(TARG)=100._jprb*(6.112_jprb*
+     X                EXP(17.67_jprb*(TARG-273.16_jprb)/
+     X                ((TARG-273.16_jprb)+243.5_jprb)))
  
-      Q2E(PTARG,QTARG)=PTARG*QTARG/(0.622+QTARG*(1.-0.622))
+      Q2E(PTARG,QTARG)=PTARG*QTARG/(0.622_jprb+
+     X                       QTARG*(1._jprb-0.622_jprb))
  
-      ES2T(EARG)=273.16+243.5*LOG((MAX(EARG,1.E-10_JPRB)/100.)/6.112)
-     X           /(17.67-LOG((MAX(EARG,1.E-10_JPRB)/100.)/6.112))
+      ES2T(EARG)=273.16_jprb+243.5_jprb*
+     X   LOG((MAX(EARG,1.E-10_jprb)/100._jprb)/6.112_jprb)
+     X   /(17.67_jprb-LOG((MAX(EARG,1.E-10_jprb)/100._jprb)/6.112_jprb))
  
 c
 c-------------------------------------------------------------------------------
@@ -73,19 +76,21 @@ C convert pressure level rh to q
          write(6,*) 'derive Q from RH'
          DO i=1,nlon*nlat
          DO j=1,nlev
-            q(i,j) = 0.622*rh(i,j)*esat(t(i,j))/
-     $           (press(j)*100. - 0.378*rh(i,j)*esat(t(i,j)))
+            q(i,j) = 0.622_jprb*rh(i,j)*esat(t(i,j))/
+     $           (press(j)*100._jprb - 0.378_jprb*rh(i,j)*esat(t(i,j)))
          end do
          end do
          DO i=1,nlon*nlat
-            q2m(i) = 0.622*rh2m(i)*esat(t2m(i))/
-     $           (ps(i) -0.378*rh2m(i)*esat(t2m(i)))
+            q2m(i) = 0.622_jprb*rh2m(i)*esat(t2m(i))/
+     $           (ps(i) -0.378_jprb*rh2m(i)*esat(t2m(i)))
          enddo
       else
-         if ( q2m(1)< 0..and. t2m(1)> 0..and. rh2m(1)> -1. ) then
+         if ( q2m(1)<  0._jprb .and.
+     $        t2m(1)>  0._jprb .and.
+     $       rh2m(1)> -1._jprb ) then
             DO i=1,nlon*nlat
-               q2m(i) = 0.622*rh2m(i)*esat(t2m(i))/  
-     $              (ps(i) -  0.378*rh2m(i)*esat(t2m(i)))
+               q2m(i) = 0.622_jprb*rh2m(i)*esat(t2m(i))/  
+     $              (ps(i) -  0.378_jprb*rh2m(i)*esat(t2m(i)))
             enddo
          end if
       endif
@@ -97,30 +102,30 @@ C
       DO i=1,nlon*nlat
       DO j=1,nlev
          IF ( found_any_plev ) THEN
-            TDPRE=press(j)*100.
+            TDPRE=press(j)*100._jprb
          else
             TDPRE=afull(j)+bfull(j)*ps(i)
          endif
-         IF(q(i,j).GT.1.e-16) THEN
+         IF(q(i,j) .GT. 1.e-16_jprb) THEN
            TD(i,j)=ES2T(Q2E(TDPRE,q(i,j)))
-           IF(td(i,j).LT.0.) THEN
-              td(i,j)=t(i,j)-100.
+           IF(td(i,j) .LT. 0._jprb) THEN
+              td(i,j)=t(i,j)-100._jprb
            ENDIF
          ELSE
-           td(i,j)=t(i,j)-100.
+           td(i,j)=t(i,j)-100._jprb
          ENDIF
       ENDDO
       ENDDO
 
       DO i=1,nlon*nlat
-      IF(td2m(i).lt.0.)then
-         if(q2m(i).GT.0.) THEN
+      IF(td2m(i) .lt. 0._jprb)then
+         if(q2m(i) .GT. 0._jprb) THEN
             TD2m(i)=ES2T(Q2E(ps(i),q2m(i)))
-            IF(td2m(i).LT.0.) THEN
-               td2m(i)=t2m(i)-100.
+            IF(td2m(i) .LT. 0._jprb) THEN
+               td2m(i)=t2m(i)-100._jprb
             ENDIF
          ELSE
-            td2m(i)=t2m(i)-100.
+            td2m(i)=t2m(i)-100._jprb
          ENDIF
       endif
       ENDDO
@@ -131,16 +136,16 @@ c
       DO i=1,nlon*nlat
       DO j=1,nlev
          IF ( found_any_plev ) THEN
-            TDPRE=press(j)*100.
+            TDPRE=press(j)*100._jprb
          else
             TDPRE=afull(j)+bfull(j)*ps(i)
          endif
-         if( t(i,j).gt.0..and.td(i,j).gt.0.) then
+         if( t(i,j) .gt. 0._jprb.and.td(i,j) .gt. 0._jprb) then
             rh(i,j) = esat_water(td(i,j))/
      x                        esat_water(t(i,j))
 ccc            q(i,j) = 0.622 * esat_water(td(i,j))/TDPRE
-            q(i,j) = 0.622 * esat_water(td(i,j))/
-     $           (TDPRE - 0.378*esat_water(td(i,j)))
+            q(i,j) = 0.622_jprb * esat_water(td(i,j))/
+     $           (TDPRE - 0.378_jprb*esat_water(td(i,j)))
 
 
          end if
@@ -148,12 +153,12 @@ ccc            q(i,j) = 0.622 * esat_water(td(i,j))/TDPRE
       end do
 
       DO i=1,nlon*nlat
-         if(t2m(i).gt.0..and.td2m(i).gt.0.) then
+         if(t2m(i) .gt. 0._jprb.and.td2m(i) .gt. 0._jprb) then
             rh2m(i) = esat_water(td2m(i))/
      x                      esat_water(t2m(i))
 cccc            q2m(i) = 0.622 * esat_water(td2m(i))/ps(i)
-            q2m(i) = 0.622 * esat_water(td2m(i))/
-     $           (ps(i) - 0.378*esat_water(td2m(i)))
+            q2m(i) = 0.622_jprb * esat_water(td2m(i))/
+     $           (ps(i) - 0.378_jprb*esat_water(td2m(i)))
 
          else
             write(6,*)'t2m(i)=',t2m(i),' td2m(i)=',td2m(i)

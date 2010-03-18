@@ -48,10 +48,10 @@ C-----------------------------------------------------------------------
 C
 C      1.0 SET SOME LOCAL CONSTANTS AND CHECK INPUT
 C
-      REFPRE = 101350.0
-      TLAPSE = 0.0065
-      gravit = 9.80665
-      rair   = 287.04
+      REFPRE = 101350.0_jprb
+      TLAPSE = 0.0065_jprb
+      gravit = 9.80665_jprb
+      rair   = 287.04_jprb
 C
 C-----------------------------------------------------------------------
 C
@@ -63,7 +63,7 @@ C
       end do
 C
       DO JLEV=2,NLEV+1
-         DALEHI(JLEV-1) = 1./( ALETAH(JLEV) - ALETAH(JLEV-1) )
+         DALEHI(JLEV-1) = 1._jprb/( ALETAH(JLEV) - ALETAH(JLEV-1) )
       end do
 C
 C-----------------------------------------------------------------------
@@ -138,12 +138,12 @@ C
 C
 C*           5.1.1 DETERMINE TEMPERATURE REDUCTION FACTOR
 C
-            IF( TSTAR.LT.255.0 ) THEN
+            IF( TSTAR .LT. 255.0_jprb ) THEN
 C
 C*               5.1.1.1  PREVENT TOO HIGH PRESSURES
 C*                        UNDER COLD TERRAIN
 C
-               TSTAR = 0.5*( TSTAR + 255. )
+               TSTAR = 0.5_jprb*( TSTAR + 255._jprb )
                ALFA = TLAPSE*RAIR/GRAVIT
 C
             ELSE
@@ -153,16 +153,16 @@ C*                        OF SEA-LEVEL TEMPERATURE
 C
                TZERO = TSTAR + TLAPSE*FIS(JHOR)/GRAVIT
 C
-               IF( TZERO.GT.290.5 ) THEN
+               IF( TZERO .GT. 290.5_jprb ) THEN
 C
 C*                    5.1.1.2.1  PREVENT TOO LOW PRESSURES
 C*                               UNDER HOT TERRAIN
 C
-                  IF( TSTAR.LE.290.5 ) THEN
-                     ALFA = RAIR*(290.5-TSTAR)/FIS(JHOR)
+                  IF( TSTAR.LE.290.5_jprb ) THEN
+                     ALFA = RAIR*(290.5_jprb-TSTAR)/FIS(JHOR)
                   ELSE
-                     ALFA = 0.
-                     TSTAR = 0.5*(290.5+TSTAR)
+                     ALFA = 0._jprb
+                     TSTAR = 0.5_jprb*(290.5_jprb+TSTAR)
                   ENDIF
 C
                ELSE
@@ -179,8 +179,8 @@ C*       5.2 EXTRAPOLATION OF GEOPOTENTIAL BELOW THE SURFACE
 C
             ALSINT =  LOG( PRES/PS(JHOR) )
             FIPRES(JHOR) = FIS(JHOR) -
-     X             RAIR*TSTAR*ALSINT*( 1. + 0.5*ALFA*ALSINT +
-     X                                 1./6.*(ALFA*ALSINT)**2 )
+     X          RAIR*TSTAR*ALSINT*( 1._jprb + 0.5_jprb*ALFA*ALSINT +
+     X                              1._jprb/6._jprb*(ALFA*ALSINT)**2 )
 C
          ENDIF
 C

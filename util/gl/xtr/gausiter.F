@@ -26,16 +26,16 @@ C  of the domain (2d).
 
       nhor=nlon*nlat
       do i=2,nlon-1
-         f(i)=0.5*(f(i+1)+f(i-1)-del_f(i))
+         f(i)=0.5_jprb*(f(i+1)+f(i-1)-del_f(i))
       enddo
       do i=nhor-nlon+2,nhor-1
-         f(i)=0.5*(f(i+1)+f(i-1)-del_f(i))
+         f(i)=0.5_jprb*(f(i+1)+f(i-1)-del_f(i))
       enddo
       do i=nlon+1,nhor-2*nlon+1,nlon
-         f(i)=0.5*(f(i+nlon)+f(i-nlon)-del_f(i))
+         f(i)=0.5_jprb*(f(i+nlon)+f(i-nlon)-del_f(i))
       enddo
       do i=2*nlon,nhor-nlon,nlon
-         f(i)=0.5*(f(i+nlon)+f(i-nlon)-del_f(i))
+         f(i)=0.5_jprb*(f(i+nlon)+f(i-nlon)-del_f(i))
       enddo
 
       return
@@ -57,7 +57,7 @@ C  of the domain (2d).
       do j=2,nlat-1
          do i=2,nlon-1
             k=i+nlon*(j-1)
-            f(k)=0.25*(f(k+1)+f(k-1)+f(k+nlon)+f(k-nlon)-del_f(k))
+            f(k)=0.25_jprb*(f(k+1)+f(k-1)+f(k+nlon)+f(k-nlon)-del_f(k))
          enddo
       enddo
 

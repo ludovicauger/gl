@@ -81,7 +81,7 @@ SUBROUTINE setup_spectral(geo)
  ! Local
  INTEGER(KIND=jpim) :: jn
  INTEGER(KIND=JPIM) ,ALLOCATABLE :: kloen(:),kesm0(:)
- REAL(KIND=jprb) :: z_exwn=1.,z_eywn=1.
+ REAL(KIND=jprb) :: z_exwn=1._jprb,z_eywn=1._jprb
 
  !--------------------------------------------
 
@@ -168,7 +168,7 @@ END INTERFACE
   zgpbuf(dimx*(jj-1)+1:dimx*(jj-1)+dimx,1,1)=p2d(:,jj)
  ENDDO
 
- zspbuf=0.
+ zspbuf=0._jprb
  CALL edir_trans(pspscalar=zspbuf,pgp=zgpbuf)
  p1d = zspbuf(1,:)
 

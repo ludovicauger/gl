@@ -43,7 +43,7 @@ C     Reset variables
       do j=1,ny
          do i=1,nx
             
-            if (checkfl(i,j).eq.1) goto 250
+            if (checkfl(i,j) .eq. 1) goto 250
             
             if (var(i,j).lt.value) goto 250
 *     write(*,*)i,j,' is examined'
@@ -67,7 +67,7 @@ C     Reset variables
 *     print*,var(ii,jj+1)
                if ((var(ii,jj+1).ne.mdv).and.
      &              (var(ii,jj+1).ge.value)) then
-                  if (checkfl(ii,jj+1).ne.1) then
+                  if (checkfl(ii,jj+1) .ne. 1) then
                      ncheck=ncheck+1
                      sobj(nobj)=sobj(nobj)+1
                      checkfl(ii,jj+1)=1
@@ -77,11 +77,11 @@ C     Reset variables
                   endif
                endif
  130           continue
-               if (jj.eq.1) goto 140
+               if (jj .eq. 1) goto 140
 *     print*,var(ii,jj-1)
                if ((var(ii,jj-1).ne.mdv).and.
      &              (var(ii,jj-1).ge.value)) then
-                  if (checkfl(ii,jj-1).ne.1) then
+                  if (checkfl(ii,jj-1) .ne. 1) then
                      ncheck=ncheck+1
                      sobj(nobj)=sobj(nobj)+1
                      checkfl(ii,jj-1)=1
@@ -95,7 +95,7 @@ C     Reset variables
 *     print*,var(ii+1,jj)
                if ((var(ii+1,jj).ne.mdv).and.
      &              (var(ii+1,jj).ge.value)) then
-                  if (checkfl(ii+1,jj).ne.1) then
+                  if (checkfl(ii+1,jj) .ne. 1) then
                      ncheck=ncheck+1
                      sobj(nobj)=sobj(nobj)+1
                      checkfl(ii+1,jj)=1
@@ -105,11 +105,11 @@ C     Reset variables
                   endif
                endif
  150           continue
-               if (ii.eq.1) goto 160
+               if (ii .eq. 1) goto 160
 *     print*,var(ii-1,jj)
                if ((var(ii-1,jj).ne.mdv).and.
      &              (var(ii-1,jj).ge.value)) then
-                  if (checkfl(ii-1,jj).ne.1) then
+                  if (checkfl(ii-1,jj) .ne. 1) then
                      ncheck=ncheck+1
                      sobj(nobj)=sobj(nobj)+1
                      checkfl(ii-1,jj)=1
@@ -125,7 +125,7 @@ C     Reset variables
                enddo
                ncheck=ncheck-1
                
-               if (ncheck.eq.0) then
+               if (ncheck .eq. 0) then
                   goto 250
                else
                   goto 120

@@ -60,7 +60,7 @@ SUBROUTINE lfiread(lunit,nlon,nlat,inkey,fld)
  ! Copy to field
  DO j=1,nlat
     DO i=1,nlon
-       fld(i,j)=TRANSFER(zz( (j-1)*(nlon+2) + i + istart ),1.0_JPRB)
+       fld(i,j)=TRANSFER(zz( (j-1)*(nlon+2) + i + istart ),1.0_jprb)
     ENDDO
  ENDDO
 

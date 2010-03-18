@@ -11,28 +11,28 @@
 
   SAVE
 
-  REAL(KIND=jprb), PARAMETER :: gravit    = 9.80665                ! Constant of gravity
-  REAL(KIND=jprb), PARAMETER :: rearth    = 6.37122e6              ! (m) Radius of earth
-  REAL(KIND=jprb), PARAMETER :: cp        = 1004.67                ! (J/(Kg*K) Specific heat for dry air
-  REAL(KIND=jprb), PARAMETER :: levap     = 2.5e6                  ! (J/Kg) Latent heat of
+  REAL(KIND=jprb), PARAMETER :: gravit    = 9.80665_jprb                ! Constant of gravity
+  REAL(KIND=jprb), PARAMETER :: rearth    = 6.37122e6_jprb              ! (m) Radius of earth
+  REAL(KIND=jprb), PARAMETER :: cp        = 1004.67_jprb                ! (J/(Kg*K) Specific heat for dry air
+  REAL(KIND=jprb), PARAMETER :: levap     = 2.5e6_jprb                  ! (J/Kg) Latent heat of
                                                         ! evaporation at 0 degree Celcius
-  REAL(KIND=jprb), PARAMETER :: rho       = 1.225                  ! (Kg/M^3 ) Standard density of air Kg/M^3
-  REAL(KIND=jprb), PARAMETER :: rair      = 2.8704E2
-  REAL(KIND=jprb), PARAMETER :: cpair     = 1.0046E3
-  REAL(KIND=jprb), PARAMETER :: epsilo    = 0.622
-  REAL(KIND=jprb), PARAMETER :: tzero     = 273.15                 ! (K) Freezing point of water
-  REAL(KIND=jprb), PARAMETER :: melt_heat = 3.34e5                 ! (J/Kg) latent heat of melting ice
+  REAL(KIND=jprb), PARAMETER :: rho       = 1.225_jprb                  ! (Kg/M^3 ) Standard density of air Kg/M^3
+  REAL(KIND=jprb), PARAMETER :: rair      = 2.8704E2_jprb
+  REAL(KIND=jprb), PARAMETER :: cpair     = 1.0046E3_jprb
+  REAL(KIND=jprb), PARAMETER :: epsilo    = 0.622_jprb
+  REAL(KIND=jprb), PARAMETER :: tzero     = 273.15_jprb                 ! (K) Freezing point of water
+  REAL(KIND=jprb), PARAMETER :: melt_heat = 3.34e5_jprb                 ! (J/Kg) latent heat of melting ice
 
-  REAL(KIND=jprb)            :: pi        = 3.141593               ! PI
-  REAL(KIND=jprb)            :: degm      = 111198.8               ! (m) Length of 1 degree of a 
+  REAL(KIND=jprb)            :: pi        = 3.141593_jprb               ! PI
+  REAL(KIND=jprb)            :: degm      = 111198.8_jprb               ! (m) Length of 1 degree of a 
                                                         ! great circle
-  REAL(KIND=jprb)            :: radi      = 1.7453292E-02          ! pi / 180.
+  REAL(KIND=jprb)            :: radi      = 1.7453292E-02_jprb          ! pi / 180._jprb
 
-  REAL(KIND=jprb)            :: refpres   = 101325.                ! Reference pressure (Pa)
+  REAL(KIND=jprb)            :: refpres   = 101325._jprb                ! Reference pressure (Pa)
   ! Aladin ISBA
 
-  REAL(KIND=jprb)            :: gconv     = 1.e3                   ! Density of water
-  REAL(KIND=jprb)            :: rd1       = 1.e-2                  ! First soil layer depth
+  REAL(KIND=jprb)            :: gconv     = 1.e3_jprb                   ! Density of water
+  REAL(KIND=jprb)            :: rd1       = 1.e-2_jprb                  ! First soil layer depth
 
   CONTAINS
 
@@ -46,11 +46,11 @@
 
      ! Recalulate pi if you are fuzzy
 
-     pi   = 4.*atan(1.)
+     pi   = 4._jprb*atan(1._jprb)
 
-     degm = rearth * 2. * pi / 360.
+     degm = rearth * 2._jprb * pi / 360._jprb
 
-     radi = pi / 180.
+     radi = pi / 180._jprb
 
      RETURN
 

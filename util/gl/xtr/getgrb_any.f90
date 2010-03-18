@@ -225,7 +225,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! Orography
   ! 
-  if ( any ( abs (fis(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (fis(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 006
      key%lll = 000
@@ -236,7 +236,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! PMSL
   ! 
-  if ( any ( abs (pmsl(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (pmsl(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 103
      key%ppp = 001
      key%lll = 000
@@ -247,7 +247,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! Surface pressure
   ! 
-  if ( any ( abs (ps(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (ps(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 001
      key%lll = 000
@@ -258,7 +258,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! 2 metre temperature
   ! 
-  if ( any ( abs (t2m(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (t2m(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 140
      key%lll = 002
@@ -276,7 +276,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! 2 metre specific humidity
   ! 
-  if ( any ( abs (q2m(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (q2m(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 141
      key%lll = 002
@@ -295,7 +295,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! 2 metre relative humidity
   ! 
-  if ( any ( abs (rh2m(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (rh2m(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 052
      key%lll = 002
@@ -306,7 +306,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! 10 metre U-component
   ! 
-  if ( any ( abs (u10m(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (u10m(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 033
      key%lll = 010
@@ -317,7 +317,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! 10 metre V-component
   ! 
-  if ( any ( abs (v10m(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (v10m(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 034
      key%lll = 010
@@ -329,7 +329,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! Total precipitation
   ! 
-  if ( any ( abs (accprt(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (accprt(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 061
      key%lll = 000
@@ -372,7 +372,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! Total cloud cover
   ! 
-  if ( any ( abs (ntotal(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (ntotal(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 071
      key%lll = 000
@@ -384,7 +384,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! Visibility
   !
-  if ( any ( abs (vis(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (vis(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 020
      key%lll = 000
@@ -413,7 +413,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! Surface temperature
   ! 
-  if ( any ( abs (ts(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (ts(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 011
      key%lll = 000
@@ -451,9 +451,9 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
            ENDDO
 
            IF ( key%pos /= -1 ) THEN
-              CALL grweight(nlon,nlat,ntyp,0,0,1,1,1,99.,     &
+              CALL grweight(nlon,nlat,ntyp,0,0,1,1,1,99._jprb,     &
                    twork,ts,fwork,work)
-              CALL grweight(nlon,nlat,ntyp,1,1,1,1,1,99.,     &
+              CALL grweight(nlon,nlat,ntyp,1,1,1,1,1,99._jprb,     &
                    twork,ts_t,fwork,work)
            ELSE
               ts   = err_ind
@@ -469,7 +469,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! Tmax
   ! 
-  if ( any ( abs (tmax(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (tmax(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 016
      key%lll = 002
@@ -481,7 +481,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! Tmin
   ! 
-  if ( any ( abs (tmin(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (tmin(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 015
      key%lll = 002
@@ -493,7 +493,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! Gust
   ! 
-  if ( any ( abs (gust(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (gust(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 228
      key%lll = 010
@@ -505,7 +505,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! Gust latest 6 hours
   ! 
-  if ( any ( abs (gus6(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (gus6(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 228
      key%lll = 011
@@ -518,7 +518,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   ! Max mean wind speed
   ! Note the error in Sanders description)
   ! 
-  if ( any ( abs (wmax(:,:) - err_ind) < 1.e-6)) then
+  if ( any ( abs (wmax(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 135
      key%lll = 010

@@ -121,8 +121,8 @@ c#else
       idimc = 8*idim
 c#endif
 
-      zeps   = 0.001
-      gravit = 9.80665
+      zeps   = 0.001_jprb
+      gravit = 9.80665_jprb
 
       n_s_found = 0
       n_t_found = 0
@@ -143,7 +143,7 @@ c Open the BUFR file
       WRITE(6,*)'OPEN:',TRIM(filnam)
 
       call pbopen(ipoint,filnam,mode,ierr)
-      if( ierr.ne.0 ) then
+      if( ierr .ne. 0 ) then
          write(6,*)' pbopen error ierr=',ierr
          ierror = -1
          return
@@ -163,10 +163,10 @@ c-------------------------------------------------------------------------------
 c Read BUFR record, return if end of file or reading error
 
          call pbbufr(ipoint,ibuf,idimc,ilen,ierr)
-         if( ierr.eq.-1 ) then
+         if( ierr .eq. -1 ) then
 
             call pbclose(ipoint,ierr)
-            if( ierr.ne.0 ) then
+            if( ierr .ne. 0 ) then
                write(6,*)' Error in pbclose ierr=',ierr
                ierror = -1
             else
@@ -180,7 +180,7 @@ c Read BUFR record, return if end of file or reading error
             WRITE(6,*)'n_s,n_t',n_s_found,n_t_found
             return
 
-         else if( ierr.ne.0 ) then
+         else if( ierr .ne. 0 ) then
             write(6,*)' Error in pbbufr ierr=',ierr
             ierror = -1
             return
@@ -192,13 +192,13 @@ c Decode BUFR section 0-2 and check observation type
 
          call bus012(ilen,ibuf,ksup,ksec0,ksec1,ksec2,ierr)
 
-         if( ierr.ne.0 ) then
+         if( ierr .ne. 0 ) then
             write(6,*)' Error in bus012 ierr=',ierr
             cycle read_loop
-         else if( ksec1(6).eq.0 ) then
+         else if( ksec1(6) .eq. 0 ) then
             lsynop = .true.
             ltemp  = .false.
-         else if( ksec1(6).eq.2 .and. ksec1(7).eq.101 ) then
+         else if( ksec1(6) .eq. 2 .and. ksec1(7) .eq. 101 ) then
             lsynop = .false.
             ltemp  = .true.
          else
@@ -211,7 +211,7 @@ c Decode complete BUFR report
 
             call bufrex(ilen,ibuf,ksup,ksec0,ksec1,ksec2,ksec3,ksec4,
      x                  kelem,cnames,cunits,kvals,values,cvals,ierr)
-            if( ierr.ne.0 ) then
+            if( ierr .ne. 0 ) then
                write(6,*)' Error in bufrex ierr=',ierr
                cycle read_loop
             end if
@@ -221,7 +221,7 @@ c-------------------------------------------------------------------------------
 c Create expanded descriptors list
 
             call busel(ntdlen,ntdlst,ntdexl,ntdexp,ierr)
-            if( ierr.ne.0 ) then
+            if( ierr .ne. 0 ) then
                write(6,*)' Error in busel ierr=',ierr
                cycle read_loop
             end if
@@ -345,7 +345,7 @@ c    x                  stnr,values(09),values(10),values(11),difftime
          endif
 
 c-------------------------------------------------------------------------------
-         if ( lsynop .AND. values(11) > 1.0e+6 ) cycle read_loop
+         if ( lsynop .AND. values(11) > 1.0e+6_jprb ) cycle read_loop
 c-------------------------------------------------------------------------------
 
 c Extract reported values from SYNOP report
@@ -370,85 +370,85 @@ c Extract reported values from SYNOP report
 		found_any = .false.
 		do j=12,ksup(5)
 
-		   if( values(j).lt.1.e+38 ) then
+		   if( values(j) .lt. 1.e+38_jprb ) then
 
-			  if( ntdexp(j).eq.11011 ) then
+			  if( ntdexp(j) .eq. 11011 ) then
 				 found_any = .true.
 				 DD = values(j)
 			  endif
 
-			  if( ntdexp(j).eq.11012 ) then
+			  if( ntdexp(j) .eq. 11012 ) then
 				 found_any = .true.
 				 FF = values(j)
 			  endif
 
-			  if( ntdexp(j).eq.12004 ) then
+			  if( ntdexp(j) .eq. 12004 ) then
 				 found_any = .true.
 				 TT = values(j)
 			  endif
 
-			  if( ntdexp(j).eq.12006 ) then
+			  if( ntdexp(j) .eq. 12006 ) then
 				 found_any = .true.
 				 TD = values(j)
 			  endif
 
-			  if( ntdexp(j).eq.10051 ) then
+			  if( ntdexp(j) .eq. 10051 ) then
 				 found_any = .true.
-				 PP = values(j)/100.
+				 PP = values(j)/100._jprb
 			  endif
 
-			  if( ntdexp(j).eq.10004 ) then
+			  if( ntdexp(j) .eq. 10004 ) then
 				 found_any = .true.
-				 PS = values(j)/100.
+				 PS = values(j)/100._jprb
 			  endif
 
-			  if( ntdexp(j).eq.20010 ) then
+			  if( ntdexp(j) .eq. 20010 ) then
 				 found_any = .true.
-				 Ntotal = values(j)/12.5
+				 Ntotal = values(j)/12.5_jprb
 			  endif
 
-			  if( ntdexp(j).eq.20001 ) then
+			  if( ntdexp(j) .eq. 20001 ) then
 				 found_any = .true.
 				 VIS = values(j)
 			  endif
 
-			  if( ntdexp(j).eq.13022 .and.
-     x                         mod(hour,12).eq.6 ) then
+			  if( ntdexp(j) .eq. 13022 .and.
+     x                         mod(hour,12) .eq. 6 ) then
 				 found_any = .true.
 				 RR = values(j)
 			  end if
 
 c Maximum temperature latest 12 hours
 
-			  if( ntdexp(j).eq.12014 ) then
+			  if( ntdexp(j) .eq. 12014 ) then
 				 found_any = .true.
 				 TMAX = values(j)
 			  end if
 
 c Minimum temperature latest 12 hours
 
-			  if( ntdexp(j).eq.12015 ) then
+			  if( ntdexp(j) .eq. 12015 ) then
 				 found_any = .true.
 				 TMIN = values(j)
 			  end if
 
 c highest wind gust speed during the latest 10 minutes
 
-			  if( ntdexp(j).eq.11233 ) then
+			  if( ntdexp(j) .eq. 11233 ) then
 				 found_any = .true.
 				 GWIND1 = values(j)
 			  end if
 
 C maximum wind gust speed
 
-			  if( ntdexp(j).eq.11041 ) then
+			  if( ntdexp(j) .eq. 11041 ) then
 				 found_any = .true.
 				 GWIND2 = values(j)
 			  end if
 
 C maximum 10 meter mean wind speed
 
-			  if( ntdexp(j).eq.11230 ) then
+			  if( ntdexp(j) .eq. 11230 ) then
 				 found_any = .true.
 				 XWIND2 = values(j)
 			  end if
@@ -478,21 +478,21 @@ C maximum 10 meter mean wind speed
                   difftime_s(j_stn)  = difftime
             stn_s_ind(stnr_s(j_stn)) = j_stn
 
-            if( Ntotal.ne.-99 ) nn_s(j_stn) = Ntotal
-            if( DD.ne.-99  ) dd_s(j_stn) = DD
-            if( FF.ne.-99  ) ff_s(j_stn) = FF
-            if( TT.ne.-99  ) tt_s(j_stn) = TT
-            if( TD.ne.-99  ) td_s(j_stn) = TD
-            if( PP.ne.-99  ) pp_s(j_stn) = PP
-            if( PS.ne.-99  ) ps_s(j_stn) = PS
-            if( RR.ne.-99  ) rr_s(j_stn) = RR
-            if( VIS.ne.-99 ) vis_s(j_stn) = VIS
+            if( Ntotal .ne. -99 ) nn_s(j_stn) = Ntotal
+            if( DD .ne. -99  ) dd_s(j_stn) = DD
+            if( FF .ne. -99  ) ff_s(j_stn) = FF
+            if( TT .ne. -99  ) tt_s(j_stn) = TT
+            if( TD .ne. -99  ) td_s(j_stn) = TD
+            if( PP .ne. -99  ) pp_s(j_stn) = PP
+            if( PS .ne. -99  ) ps_s(j_stn) = PS
+            if( RR .ne. -99  ) rr_s(j_stn) = RR
+            if( VIS .ne. -99 ) vis_s(j_stn) = VIS
 
-            if( TMIN.ne.-99 ) tm_s (j_stn) = TMIN
-            if( TMAX.ne.-99 ) tx_s(j_stn)  = TMAX
-            if( GWIND1.ne.-99)gw_s(j_stn)  = GWIND1
-            if( GWIND2.ne.-99)gm_s (j_stn) = GWIND2
-            if( XWIND2.ne.-99)wx_s (j_stn) = XWIND2
+            if( TMIN .ne. -99 ) tm_s (j_stn) = TMIN
+            if( TMAX .ne. -99 ) tx_s(j_stn)  = TMAX
+            if( GWIND1 .ne. -99)gw_s(j_stn)  = GWIND1
+            if( GWIND2 .ne. -99)gm_s (j_stn) = GWIND2
+            if( XWIND2 .ne. -99)wx_s (j_stn) = XWIND2
  
             if ( .not. is_an_update ) then
                n_s_found = n_s_found + 1
@@ -514,19 +514,19 @@ c Extract reported values from TEMP report
             if ( values(10) .ge. -90 .and. values(10) .le. 90 ) then  
                lat_t(j_stn) = values(10) 
             else
-               lat_t(j_stn) = -99. 
+               lat_t(j_stn) = -99._jprb 
             endif
 
             if ( values(11) .ge. -180 .and. values(10) .le. 180 ) then  
                lon_t(j_stn) = values(11) 
             else
-               lon_t(j_stn) = -99. 
+               lon_t(j_stn) = -99._jprb 
             endif
 
             if ( values(12) .ge. -200 .and. values(12) .le. 9000 ) then  
               height_t(j_stn) = values(12) 
             else
-              height_t(j_stn) = -99. 
+              height_t(j_stn) = -99._jprb 
             endif
 
                nlev_obs = values(20)
@@ -539,21 +539,22 @@ c Extract reported values from TEMP report
                   dd   = -99
                   ff   = -99
                   do j=21+(jlev-1)*7,21+jlev*7-1
-                    if( ntdexp(j).eq. 7004 ) pres = values(j)*0.01
-                    if( ntdexp(j).eq.10003 ) fi   = values(j)
-                    if( ntdexp(j).eq.12001 ) tt   = values(j)
-                    if( ntdexp(j).eq.12003 ) td   = values(j)
-                    if( ntdexp(j).eq.11001 ) dd   = values(j)
-                    if( ntdexp(j).eq.11002 ) ff   = values(j)
+                    if( ntdexp(j).eq. 7004 ) pres = values(j)*0.01_jprb
+                    if( ntdexp(j) .eq. 10003 ) fi   = values(j)
+                    if( ntdexp(j) .eq. 12001 ) tt   = values(j)
+                    if( ntdexp(j) .eq. 12003 ) td   = values(j)
+                    if( ntdexp(j) .eq. 11001 ) dd   = values(j)
+                    if( ntdexp(j) .eq. 11002 ) ff   = values(j)
                   end do
                   do j=1,nlev_t
                      if( abs(pres_t(j)-pres).lt.zeps ) then
-                        if( fi.lt.1.e+38 .and. abs(fi+99).gt.0.1 ) 
+                        if( fi .lt. 1.e+38_jprb .and. 
+     x                      abs(fi+99) .gt. 0.1_jprb ) 
      x                          fi_t(j,j_stn) = fi/gravit
-                        if( tt.lt.1.e+38 ) tt_t(j,j_stn) = tt
-                        if( td.lt.1.e+38 ) td_t(j,j_stn) = td
-                        if( dd.lt.1.e+38 ) dd_t(j,j_stn) = dd
-                        if( ff.lt.1.e+38 ) ff_t(j,j_stn) = ff
+                        if( tt .lt. 1.e+38_jprb ) tt_t(j,j_stn) = tt
+                        if( td .lt. 1.e+38_jprb ) td_t(j,j_stn) = td
+                        if( dd .lt. 1.e+38_jprb ) dd_t(j,j_stn) = dd
+                        if( ff .lt. 1.e+38_jprb ) ff_t(j,j_stn) = ff
                      end if
                   end do
 

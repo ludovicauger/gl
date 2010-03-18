@@ -123,14 +123,14 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
           ! not the forecast lenght
           ! Use namelist variables to set correct time
           !
-          k%hh = NINT(TRANSFER(zz(ii),1.0_JPRB)/3600.)
+          k%hh = NINT(TRANSFER(zz(ii),1.0_jprb)/3600._jprb)
           k%ff = 0
          ELSE
           k%hh = lfihh
           k%ff = lfill
          ENDIF
          k%mn = 0
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
    CASE('IMAX')
          glist%geo%nlon = zz(ii)
          IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',zz(ii)
@@ -138,26 +138,26 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
          glist%geo%nlat = zz(ii)
          IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',zz(ii)
    CASE('LATORI','LATOR')
-         glist%geo%south    = TRANSFER(zz(ii  ),1.0_JPRB)
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
+         glist%geo%south    = TRANSFER(zz(ii  ),1.0_jprb)
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
    CASE('LONORI','LONOR')
-         glist%geo%west     = TRANSFER(zz(ii  ),1.0_JPRB)
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
+         glist%geo%west     = TRANSFER(zz(ii  ),1.0_jprb)
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
    CASE('LAT0')
-         glist%geo%projlat  = TRANSFER(zz(ii  ),1.0_JPRB)
-         glist%geo%projlat2 = TRANSFER(zz(ii  ),1.0_JPRB)
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
+         glist%geo%projlat  = TRANSFER(zz(ii  ),1.0_jprb)
+         glist%geo%projlat2 = TRANSFER(zz(ii  ),1.0_jprb)
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
    CASE('LON0')
-         glist%geo%projlon  = TRANSFER(zz(ii  ),1.0_JPRB)
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
+         glist%geo%projlon  = TRANSFER(zz(ii  ),1.0_jprb)
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
    CASE('XHAT')
-         glist%geo%dlon     = TRANSFER(zz(ii+1),1.0_JPRB) - &
-                              TRANSFER(zz(ii  ),1.0_JPRB) 
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
+         glist%geo%dlon     = TRANSFER(zz(ii+1),1.0_jprb) - &
+                              TRANSFER(zz(ii  ),1.0_jprb) 
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
    CASE('YHAT')
-         glist%geo%dlat     = TRANSFER(zz(ii+1),1.0_JPRB) - &
-                              TRANSFER(zz(ii  ),1.0_JPRB) 
-         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
+         glist%geo%dlat     = TRANSFER(zz(ii+1),1.0_jprb) - &
+                              TRANSFER(zz(ii  ),1.0_jprb) 
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
    CASE DEFAULT
       ! Extract field
       IF ( ilen > 500 ) THEN
@@ -165,7 +165,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
         CALL find_fa(cname,t)
         glist%key(n) = gribkey(t%tab,t%par,t%lev,t%typ,               &
                                k%yy,k%mm,k%dd,k%hh,k%mn,k%ff,         &
-                               0,0,0,0,0,0.,0.,0.,TRIM(cname),.TRUE.)
+                               0,0,0,0,0,0._jprb,0._jprb,0._jprb,TRIM(cname),.TRUE.)
         glist%nkey   = n
 
         IF (ALLOCATED(yy)) DEALLOCATE(yy)
@@ -185,7 +185,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
         jj=glist%geo%nlon*glist%geo%nlat
         DO j=1,glist%geo%nlat
           DO i=1,glist%geo%nlon
-              yy(i,j)=TRANSFER(zz( (j-1)*(glist%geo%nlon+2) + i + ii ),1.0_JPRB)
+              yy(i,j)=TRANSFER(zz( (j-1)*(glist%geo%nlon+2) + i + ii ),1.0_jprb)
           ENDDO
         ENDDO
 

@@ -155,21 +155,21 @@ MODULE namelist_control
   lffmin       = .FALSE.
   ffmin        = 0
 
-  polster_projlat = 60.
+  polster_projlat = 60._jprb
   
-  rvalue      = 0.95
-  thres_scale = 15.
+  rvalue      = 0.95_jprb
+  thres_scale = 15._jprb
 
   vint_z_order    = 1
 
-  afull = 0.
-  bfull = 0.
-  ahalf = 0.
-  bhalf = 0.
+  afull = 0._jprb
+  bfull = 0._jprb
+  ahalf = 0._jprb
+  bhalf = 0._jprb
 
-   outkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0.,0.,0.,'#',.TRUE.)
-  readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0.,0.,0.,'#',.TRUE.)
-   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0.,0.,0.,'#',.TRUE.)
+   outkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.)
+  readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.)
+   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.)
    atmkey = shortkey(-1,-1,0,'#')
   mlevkey = shortkey(-1,-1,0,'#')
 
@@ -193,9 +193,9 @@ MODULE namelist_control
   lmisval       = .FALSE.
 
   ! SAL settings
-  rmisval   = -99999.
+  rmisval   = -99999._jprb
   imisval   = -99999
-  misval    = -99.
+  misval    = -99._jprb
   salff     = -1
   salmaxobj = 500
 
@@ -206,7 +206,7 @@ MODULE namelist_control
   ! Extra keys
   !
   change_keys = .FALSE.
-  xkey        = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0.,0.,0.,'#',.TRUE.)
+  xkey        = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.)
 
   RETURN
 
@@ -231,10 +231,10 @@ MODULE namelist_control
  ! 
  usesub = ( ANY( (/istart,istop,jstart,jstop/) /= 0 ) ) 
 
- usegeo = ( ABS(outgeo%south) > 1.e-6   .OR.  &
-            ABS(outgeo%west ) > 1.e-6   .OR.  &
-            ABS(outgeo%north) > 1.e-6   .OR.  &
-            ABS(outgeo%east ) > 1.e-6               )
+ usegeo = ( ABS(outgeo%south) > 1.e-6_jprb   .OR.  &
+            ABS(outgeo%west ) > 1.e-6_jprb   .OR.  &
+            ABS(outgeo%north) > 1.e-6_jprb   .OR.  &
+            ABS(outgeo%east ) > 1.e-6_jprb               )
 
  IF ( usesub .AND. usegeo ) THEN
     WRITE(6,*)'Give only geo boundaries or subarea in namelist'
