@@ -127,14 +127,15 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
        !
        ! This is a spectral field
        !
-       IF ( readkey(j)%ppp == 001 .OR.                                &
-            readkey(j)%ppp == 152) allfld(:,:,j) = LOG(allfld(:,:,j))
 
        CALL ETIBIHIE(outgeo%nlon,outgeo%nlat, &
             1,outgeo%nlon-outgeo%nlon_e,      &
             outgeo%nlat-outgeo%nlat_e,1,      &
             outgeo%nlon,allfld(:,:,j),        &
             .TRUE.,.TRUE.,0)
+
+       IF ( readkey(j)%ppp == 001 .OR.                                &
+            readkey(j)%ppp == 152) allfld(:,:,j) = LOG(allfld(:,:,j))
 
        IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
        CALL gps(spfld,nspec,allfld(:,:,j),outgeo%nlon,outgeo%nlat)
