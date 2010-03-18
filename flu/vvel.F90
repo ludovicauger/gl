@@ -76,16 +76,16 @@ real(kind=jprb) :: zdivdp   (ndgl,   nflevg)
 
 ! =====
 
-zevt  (:) = 0.0
-zpil_s(:) = 0.0
+zevt  (:) = 0.0_jprb
+zpil_s(:) = 0.0_jprb
 
-zu       (:, :) = 0.0
-zvcrssaf (:, :) = 0.0
-zvcrssah (:, :) = 0.0
-zvcasrsf (:, :) = 0.0
-zvcasrsh (:, :) = 0.0
-zvcrssafl(:, :) = 0.0
-zvcrssafm(:, :) = 0.0
+zu       (:, :) = 0.0_jprb
+zvcrssaf (:, :) = 0.0_jprb
+zvcrssah (:, :) = 0.0_jprb
+zvcasrsf (:, :) = 0.0_jprb
+zvcasrsh (:, :) = 0.0_jprb
+zvcrssafl(:, :) = 0.0_jprb
+zvcrssafm(:, :) = 0.0_jprb
 
 ! compute omega/pi (array pvvel)
 call gpcty(lvercor, ndgl, ndgl, 1, ndgl, nflevg, pvdelb, pvbh,  &

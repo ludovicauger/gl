@@ -25,8 +25,8 @@ c--------------------------------------------------------------------------
       real(kind=jprb) sumobj(nobj),sumrr,dmom
       
 ccc   Initialize counters
-      sumrr = 0.
-      dmom  = 0.
+      sumrr = 0._jprb
+      dmom  = 0._jprb
 
       do n=1,nobj
          sumobj(n)=0

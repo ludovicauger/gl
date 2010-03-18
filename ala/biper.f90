@@ -22,7 +22,7 @@ if (extx>0) then
     do jx=nx+1,dimx
       pgp(jx,jy)= pgp(nx,jy)+ &
 !        real(jx-nx)/real(extx)*  &                            ! linear extension
-       ( 1. - cos( pi*real(jx-nx)/real(extx) ) )/2. * &     ! cosine extension
+       ( 1._jprb - cos( pi*real(jx-nx)/real(extx) ) )/2._jprb * &     ! cosine extension
        ( pgp(1,jy)-pgp(nx,jy))
     enddo
   enddo
@@ -33,7 +33,7 @@ if (exty>0) then
     do jy=ny+1,dimy
       pgp(jx,jy)=  pgp(jx,ny) + &
 !        real(jy-ny)/real(exty)*      &                     ! linear extension
-       ( 1. - cos( pi*real(jy-ny)/real(exty) ) )/2. * &     ! cosine extension
+       ( 1._jprb - cos( pi*real(jy-ny)/real(exty) ) )/2._jprb * &     ! cosine extension
        (pgp(jx,1)-pgp(jx,ny))
     enddo
   enddo

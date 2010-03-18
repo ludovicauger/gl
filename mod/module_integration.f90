@@ -64,26 +64,26 @@ MODULE integration
       allocate(ilev_out(kdim1,nlev_out,maxlev_ilev))
       allocate(weights_out(kdim1,nlev_out,maxlev_ilev))
 !
-      ah(nlev_out+1) = 0.
-      bh(nlev_out+1) = 1.
+      ah(nlev_out+1) = 0._jprb
+      bh(nlev_out+1) = 1._jprb
 
       do jlev=nlev_out,1,-1
-         ah(jlev) = 2.*af(jlev) - ah(jlev+1)
-         bh(jlev) = 2.*bf(jlev) - bh(jlev+1)
+         ah(jlev) = 2._jprb*af(jlev) - ah(jlev+1)
+         bh(jlev) = 2._jprb*bf(jlev) - bh(jlev+1)
       end do
 !
-      ah(1) = af(1)/sqrt(2.)
-      bh(1) = 0.
+      ah(1) = af(1)/sqrt(2._jprb)
+      bh(1) = 0._jprb
 !
-      ahec(nlev_in+1) = 0.
-      bhec(nlev_in+1) = 1.
+      ahec(nlev_in+1) = 0._jprb
+      bhec(nlev_in+1) = 1._jprb
       do jlev=nlev_in,1,-1
-         ahec(jlev) = 2.*afec(jlev) - ahec(jlev+1)
-         bhec(jlev) = 2.*bfec(jlev) - bhec(jlev+1)
+         ahec(jlev) = 2._jprb*afec(jlev) - ahec(jlev+1)
+         bhec(jlev) = 2._jprb*bfec(jlev) - bhec(jlev+1)
       end do
 !
-      ahec(1) = afec(1)/sqrt(2.)
-      bhec(1) = 0.
+      ahec(1) = afec(1)/sqrt(2._jprb)
+      bhec(1) = 0._jprb
 !
       do jlev=1,nlev_out
          do jhor=1,kdim1
@@ -157,7 +157,7 @@ SUBROUTINE vintgr(kdim1,nlev,nlevec,t,tec)
 !
       do jhor=1,kdim1
          do jlev=1,nlev
-            t(jhor,jlev) = 0.
+            t(jhor,jlev) = 0._jprb
             do ilev=1,mlev_out(jhor,jlev)
                t(jhor,jlev) = t(jhor,jlev) +               &
                   weights_out(jhor,jlev,ilev)*             &

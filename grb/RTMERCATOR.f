@@ -32,7 +32,7 @@
 
 ! --------- geographic c. 2 projected c. -------------
 
-       IF (kcall.EQ.1) THEN
+       IF (kcall .EQ. 1) THEN
 
         do j = 1, ny
         do i = 1, nx
@@ -41,10 +41,12 @@
         taux = radi*lat(i,j)
        
  
-        if (lat0.ne.0.) then
+        if (lat0 .ne. 0._jprb) then
 
-         if ((laux.LT.1.0e-6) .and. (laux.GT.-1.0e-6)) laux = 0.
-         if ((taux.LT.1.0e-6) .and. (taux.GT.-1.0e-6)) taux = 0.
+         if ((laux .LT. 1.0e-6_jprb) .and. (laux .GT. -1.0e-6_jprb))
+     x   laux = 0._jprb
+         if ((taux .LT. 1.0e-6_jprb) .and. (taux .GT. -1.0e-6_jprb))
+     x   taux = 0._jprb
         
          c_laux = cos(laux)
          s_laux = sin(laux)
@@ -52,34 +54,37 @@
          s_taux = sin(taux)
        
          s_angle = c_lat0*s_taux - s_lat0*c_taux*c_laux
-         s_angle = MAX(s_angle,-1.0_JPRB)
-         s_angle = MIN(s_angle,1.0_JPRB)
+         s_angle = MAX(s_angle,-1.0_jprb)
+         s_angle = MIN(s_angle,1.0_jprb)
  
          taux = asin(s_angle)
-         if ((taux.LT.1.0e-6) .and. (taux.GT.-1.0e-6)) taux = 0.
+         if ((taux .LT. 1.0e-6_jprb) .and. (taux .GT. -1.0e-6_jprb))
+     x   taux = 0._jprb
  
-         if ( laux .NE. 0.) then
+         if ( laux .NE. 0._jprb) then
 
-          if ((taux.NE.pi/2.).AND.(taux.NE.-pi/2.)) then
+          if ((taux.NE.pi/2._jprb).AND.(taux.NE.-pi/2._jprb)) then
           clam = (s_lat0*s_taux + c_lat0*c_taux*c_laux)/cos(taux)
           slam = c_taux*s_laux/cos(taux)
-            if ((clam.GT.1) .or. (clam.LT.-1)) then
-              laux = 0.
+            if ((clam .GT. 1) .or. (clam .LT. -1)) then
+              laux = 0._jprb
             else  
              laux = sign(acos(clam),slam)
             endif
           else
-          laux = 0.
+          laux = 0._jprb
           endif
 
          endif
         endif
 
  
-        if (Beta.ne.0.) then          
+        if (Beta .ne. 0._jprb) then          
         
-         if ((laux.LT.1.0e-6) .and. (laux.GT.-1.0e-6)) laux = 0.
-         if ((taux.LT.1.0e-6) .and. (taux.GT.-1.0e-6)) taux = 0.
+         if ((laux .LT. 1.0e-6_jprb) .and. (laux .GT. -1.0e-6_jprb))
+     x   laux = 0._jprb
+         if ((taux .LT. 1.0e-6_jprb) .and. (taux .GT. -1.0e-6_jprb))
+     x   taux = 0._jprb
 
         c_laux = cos(laux)
         s_laux = sin(laux)
@@ -87,29 +92,33 @@
         s_taux = sin(taux)
        
         s_angle = c_Beta*s_taux + s_Beta*c_taux*s_laux
-        s_angle = MAX(s_angle,-1.0_JPRB)
-        s_angle = MIN(s_angle,1.0_JPRB)
+        s_angle = MAX(s_angle,-1.0_jprb)
+        s_angle = MIN(s_angle,1.0_jprb)
  
         taux = asin(s_angle)
-         if ((taux.LT.1.0e-6) .and. (taux.GT.-1.0e-6)) taux = 0.
+         if ((taux .LT. 1.0e-6_jprb) .and. (taux .GT. -1.0e-6_jprb))
+     x   taux = 0._jprb
            
-        if ((taux.ne.0.).or.(laux.ne.0.)) then
+        if ((taux .ne. 0._jprb).or.(laux .ne. 0._jprb)) then
          clam = c_taux*c_laux/cos(taux)
          slam = (c_Beta*c_taux*s_laux - s_Beta*s_taux)/cos(taux)
-          if ((clam.GT.1) .or. (clam.LT.-1)) then
-          laux = 0.
+          if ((clam .GT. 1) .or. (clam .LT. -1)) then
+          laux = 0._jprb
           else
           laux = sign(acos(clam),slam)
           endif
         endif
         endif
          
-         if ((laux.LT.1.0e-6) .and. (laux.GT.-1.0e-6)) laux = 0.
-         if ((taux.LT.1.0e-6) .and. (taux.GT.-1.0e-6)) taux = 0.
+         if ((laux .LT. 1.0e-6_jprb) .and. (laux .GT. -1.0e-6_jprb))
+     x   laux = 0._jprb
+         if ((taux .LT. 1.0e-6_jprb) .and. (taux .GT. -1.0e-6_jprb))
+     x   taux = 0._jprb
 
-         if ((taux.LT.4.*pi/9.) .AND. (taux.GT.-4.*pi/9.)) then
+         if ((taux .LT.  4._jprb*pi/9._jprb) .AND.
+     x       (taux .GT. -4._jprb*pi/9._jprb)) then
          plon(i,j) = rearth*laux
-         plat(i,j) = rearth*log(tan(pi/4. + taux/2.))
+         plat(i,j) = rearth*log(tan(pi/4._jprb + taux/2._jprb))
          else
            CYCLE 
          endif
@@ -121,41 +130,44 @@
 
 ! --------- projected c. 2 geographic c. ---------------
        
-       IF (kcall.EQ.-1) THEN
+       IF (kcall .EQ. -1) THEN
          
         do j = 1, ny
          do i = 1, nx
          
-           taux = pi/2. - 2.*atan(exp(-plat(i,j)/rearth))   
+           taux = pi/2._jprb - 2._jprb*atan(exp(-plat(i,j)/rearth))   
            laux = plon(i,j)/rearth
 
-        if (Beta.ne.0.) then        
+        if (Beta .ne. 0._jprb) then        
         
-         if ((laux.LT.1.0e-6) .and. (laux.GT.-1.0e-6)) laux = 0.
-         if ((taux.LT.1.0e-6) .and. (taux.GT.-1.0e-6)) taux = 0.
+         if ((laux .LT. 1.0e-6_jprb) .and. (laux .GT. -1.0e-6_jprb))
+     x   laux = 0._jprb
+         if ((taux .LT. 1.0e-6_jprb) .and. (taux .GT. -1.0e-6_jprb))
+     x   taux = 0._jprb
  
          s_taux = sin(taux)
          c_taux = cos(taux)
          s_laux = sin(laux)
          c_laux = cos(laux)
 
-         if ((taux .NE. 0. ) .or. (laux .NE. 0.)) then
+         if ((taux .NE. 0._jprb ) .or. (laux .NE. 0._jprb)) then
          s_angle = c_Beta*s_taux - s_Beta*c_taux*s_laux
-         s_angle = MAX(s_angle,-1.0_JPRB)
-         s_angle = MIN(s_angle,1.0_JPRB)
+         s_angle = MAX(s_angle,-1.0_jprb)
+         s_angle = MIN(s_angle,1.0_jprb)
 
          taux = asin(s_angle)
          
-         if ((taux.LT.1.0e-6) .and. (taux.GT.-1.0e-6)) taux = 0.
+         if ((taux .LT. 1.0e-6_jprb) .and. (taux .GT. -1.0e-6_jprb))
+     x   taux = 0._jprb
             
-            if ((taux.EQ.pi/2.).OR.(taux.EQ.-pi/2.)) then
-            laux = 0.
+            if ((taux.EQ.pi/2._jprb).OR.(taux.EQ.-pi/2._jprb)) then
+            laux = 0._jprb
             else    
 
             clam = c_taux*c_laux/cos(taux)
             slam = (s_Beta*s_taux + c_Beta*c_taux*s_laux)/cos(taux)
             if ((clam .LT. -1) .or. (clam .GT. 1)) then
-              laux = 0.
+              laux = 0._jprb
             else
             laux = sign(acos(clam),slam)
             endif
@@ -164,10 +176,12 @@
 
         endif
 
-        if (lat0.ne.0.) then   
+        if (lat0 .ne. 0._jprb) then   
        
-         if ((laux.LT.1.0e-6) .and. (laux.GT.-1.0e-6)) laux = 0.
-         if ((taux.LT.1.0e-6) .and. (taux.GT.-1.0e-6)) taux = 0.
+         if ((laux .LT. 1.0e-6_jprb) .and. (laux .GT. -1.0e-6_jprb))
+     x   laux = 0._jprb
+         if ((taux .LT. 1.0e-6_jprb) .and. (taux .GT. -1.0e-6_jprb))
+     x   taux = 0._jprb
 
         s_taux = sin(taux)
         c_taux = cos(taux)
@@ -175,22 +189,23 @@
         c_laux = cos(laux)
 
         s_angle = c_lat0*s_taux + s_lat0*c_taux*c_laux
-        s_angle = MAX(s_angle,-1.0_JPRB)
-        s_angle = MIN(s_angle,1.0_JPRB)
+        s_angle = MAX(s_angle,-1.0_jprb)
+        s_angle = MIN(s_angle,1.0_jprb)
 
         taux = asin(c_lat0*s_taux + s_lat0*c_taux*c_laux)
-        if ((taux.LT.1.0e-6) .and. (taux.GT.-1.0e-6)) taux = 0.
+        if ((taux .LT. 1.0e-6_jprb) .and. (taux .GT. -1.0e-6_jprb))
+     x  taux = 0._jprb
 
-        if (laux .NE. 0.) then
+        if (laux .NE. 0._jprb) then
 
-            if ((taux.EQ.pi/2.).OR.(taux.EQ.-pi/2.)) then
-            laux = 0.
+            if ((taux.EQ.pi/2._jprb).OR.(taux.EQ.-pi/2._jprb)) then
+            laux = 0._jprb
             else
             clam = (-s_lat0*s_taux + c_lat0*c_taux*c_laux)/cos(taux)
             slam = c_taux*s_laux/cos(taux)
 
                if ((clam .GT. 1) .or. (clam .LT. -1)) then
-                laux = 0.
+                laux = 0._jprb
                else
                 laux = sign(acos(clam),slam)  
                endif 
@@ -199,8 +214,10 @@
         endif 
         endif
          
-         if ((laux.LT.1.0e-6) .and. (laux.GT.-1.0e-6)) laux = 0.
-         if ((taux.LT.1.0e-6) .and. (taux.GT.-1.0e-6)) taux = 0.
+         if ((laux .LT. 1.0e-6_jprb) .and. (laux .GT. -1.0e-6_jprb))
+     x   laux = 0._jprb
+         if ((taux .LT. 1.0e-6_jprb) .and. (taux .GT. -1.0e-6_jprb))
+     x   taux = 0._jprb
 
          lat(i,j) = taux
          lon(i,j) = laux + rlon0
@@ -214,7 +231,7 @@
 
        ENDIF
 
-       IF ((kcall.ne.1).and.(kcall.ne.-1)) then
+       IF ((kcall .ne. 1).and.(kcall .ne. -1)) then
         WRITE (6,"(1x,""INVALID kcall IN RTMERCATOR"")")
         CALL abort
        ENDIF

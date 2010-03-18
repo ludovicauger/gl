@@ -16,7 +16,7 @@ c
       real(kind=jprb) xndegr
       integer(kind=jpim) nstart,nstop
 c
-      parameter (xndegr=100.,nstart=1316,nstop=37316)
+      parameter (xndegr=100._jprb,nstart=1316,nstop=37316)
 c
       real(kind=jprb) estab,destab,estab_water
 c
@@ -33,10 +33,13 @@ C  !! WARNING: EVERYTHING IN MKS UNITS !!
 C
       real(kind=jprb) q2e,targ, ptarg, qtarg, earg, es2t
  
-      Q2E(PTARG,QTARG)=PTARG*QTARG/(0.622+QTARG*(1.-0.622))
+      Q2E(PTARG,QTARG)=
+     x PTARG*QTARG/(0.622_jprb+QTARG*(1._jprb-0.622_jprb))
  
-      ES2T(EARG)=273.16+243.5*LOG((MAX(EARG,1.E-10_JPRB)/100.)/6.112)
-     X           /(17.67-LOG((MAX(EARG,1.E-10_JPRB)/100.)/6.112))
+      ES2T(EARG)=
+     x 273.16_jprb+243.5_jprb*
+     x LOG((MAX(EARG,1.E-10_jprb)/100._jprb)/6.112_jprb)
+     x /(17.67_jprb-LOG((MAX(EARG,1.E-10_jprb)/100._jprb)/6.112_jprb))
  
 c
 C
@@ -50,15 +53,15 @@ C
 C-----------------------------------------------------------------
 C
       NHOR  = NLON*NLAT
-      EPSILO = 0.622
+      EPSILO = 0.622_jprb
       ZEPSI = EPSILO
 
       DO i=1,NHOR
       DO j=1,nlev
             TDPRE=afull(j)+bfull(j)*ps(i)
-         IF(q(i,j).GT.1.e-16) THEN
+         IF(q(i,j) .GT. 1.e-16_jprb) THEN
            TD(i,j)=ES2T(Q2E(TDPRE,q(i,j)))
-           IF(td(i,j).LT.0.) THEN
+           IF(td(i,j) .LT. 0._jprb) THEN
               td(i,j)=rmisval
            ENDIF
          ELSE

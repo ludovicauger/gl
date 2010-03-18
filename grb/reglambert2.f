@@ -96,16 +96,16 @@ c
 c
 c-------------------------------------------------------------------------------
 c
-      tang(phi)=tan(rad*(45.+phi/2.))
+      tang(phi)=tan(rad*(45._jprb+phi/2._jprb))
       sind(phi)=sin(rad*phi)
       cosd(phi)=cos(rad*phi)
       atand(rho)=radi*atan(rho)
       atan2d(rho,rho0)=radi*atan2(rho,rho0)
 
-      rad  = pi/180. 
-      radi = 1./rad 
+      rad  = pi/180._jprb 
+      radi = 1._jprb/rad 
 
-      if(abs(lat1-lat2).lt. 1.e-6)then
+      if(abs(lat1-lat2).lt. 1.e-6_jprb)then
          n=sind(lat1)
       else
          n=log(cosd(lat1)/cosd(lat2))/
@@ -115,23 +115,23 @@ c
       F=(cosd(lat1)*tang(lat1)**n)/n
       rho0=rearth*F/(tang(lat1)**n)
 c
-      if (kcall.eq.-1) then
+      if (kcall .eq. -1) then
 c
       do j = 1,ny
       do i = 1,nx
 
       x=alon(i,j)
       y=alat(i,j)
-      rho=sign(1._JPRB,n)*sqrt(x*x+(rho0-y)*(rho0-y))
+      rho=sign(1._jprb,n)*sqrt(x*x+(rho0-y)*(rho0-y))
       theta=atan2d(x,(rho0-y))
 
       lon(i,j)=theta/n+lov
-      lat(i,j)=(2*atand((rearth*F/rho)**(1/n)))-90.
+      lat(i,j)=(2*atand((rearth*F/rho)**(1/n)))-90._jprb
 
       enddo
       enddo
 c
-      elseif (kcall.eq.1) then
+      elseif (kcall .eq. 1) then
 c
       do j = 1,ny
       do i = 1,nx

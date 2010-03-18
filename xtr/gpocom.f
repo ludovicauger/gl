@@ -35,9 +35,9 @@ C-----------------------------------------------------------------------
 C
 C*     1.0 INITIALIZATION
 C
-      EPSILO = 0.622
-      RAIR   = 287.04
-      ZEPSM1 = 1./EPSILO - 1.
+      EPSILO = 0.622_jprb
+      RAIR   = 287.04_jprb
+      ZEPSM1 = 1._jprb/EPSILO - 1._jprb
 C
 C-----------------------------------------------------------------------
 C
@@ -55,7 +55,7 @@ C
 c
          DO KHOR=1,nlon*nlat
 c
-            ZTV=(1.+ZEPSM1*Q(KHOR,KLEV))*T(KHOR,KLEV)
+            ZTV=(1._jprb+ZEPSM1*Q(KHOR,KLEV))*T(KHOR,KLEV)
             zphp = ah(klev+1)  + bh(klev+1)*ps(khor)
             zphm = ah(klev)    + bh(klev)  *ps(khor)
             FI(KHOR,KLEV) = FI(KHOR,KLEV+1) +

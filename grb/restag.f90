@@ -51,7 +51,7 @@ SUBROUTINE restag(f,nlon,nlat,s_stag,t_stag,par)
  
        DO j=2,nlat
        DO i=2,nlon
-          f(i,j) = (wrk(i-1,j)+wrk(i,j))*0.5
+          f(i,j) = (wrk(i-1,j)+wrk(i,j))*0.5_jprb
        ENDDO
        ENDDO
 
@@ -72,7 +72,7 @@ SUBROUTINE restag(f,nlon,nlat,s_stag,t_stag,par)
  
        DO j=1,nlat-1
        DO i=1,nlon-1
-          f(i,j) = (wrk(i,j)+wrk(i+1,j))*0.5
+          f(i,j) = (wrk(i,j)+wrk(i+1,j))*0.5_jprb
        ENDDO
        ENDDO
     ELSE 
@@ -109,7 +109,7 @@ SUBROUTINE restag(f,nlon,nlat,s_stag,t_stag,par)
 
        DO j=2,nlat
        DO i=2,nlon
-          f(i,j) = (wrk(i,j-1)+wrk(i,j))*0.5
+          f(i,j) = (wrk(i,j-1)+wrk(i,j))*0.5_jprb
        ENDDO
        ENDDO
 
@@ -130,7 +130,7 @@ SUBROUTINE restag(f,nlon,nlat,s_stag,t_stag,par)
  
        DO j=1,nlat-1
        DO i=1,nlon-1
-          f(i,j) = (wrk(i,j)+wrk(i,j+1))*0.5
+          f(i,j) = (wrk(i,j)+wrk(i,j+1))*0.5_jprb
        ENDDO
        ENDDO
 

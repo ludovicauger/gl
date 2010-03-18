@@ -112,7 +112,7 @@ C
       key%ppp = 061
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,ACCPRL)
-      ACCPRC = 0.
+      ACCPRC = 0._jprb
 C
 C
 C     Total cloud cover

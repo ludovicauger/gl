@@ -204,8 +204,8 @@ SUBROUTINE any2any(infile,outfile)
        insize  =  ingeo%dlat
        outsize = outgeo%dlat
 
-       IF ( insize  < 5. ) insize  = insize * 110000.
-       IF ( outsize < 5. ) outsize = outsize * 110000.
+       IF ( insize  < 5._jprb ) insize  = insize * 110000._jprb
+       IF ( outsize < 5._jprb ) outsize = outsize * 110000._jprb
 
        IF ( insize > outsize ) THEN
 
@@ -265,7 +265,7 @@ SUBROUTINE any2any(infile,outfile)
 
  READ_LOOP : DO 
 
-    infld = 0.
+    infld = 0._jprb
 
     inkey%pos  = 0
     inkey%ppp  = readkey(j)%ppp
@@ -285,12 +285,12 @@ SUBROUTINE any2any(infile,outfile)
        IF (inkey%ppp == 001 .AND.      &
            inkey%lll == 000 .AND.      &
            inkey%ttt == 105 ) THEN
-           IF ( MAXVAL(infld) < 100. ) infld = EXP(infld)
+           IF ( MAXVAL(infld) < 100._jprb ) infld = EXP(infld)
        ENDIF
     CASE('LFI')
        CALL lfiread(lunit,filegeo%nlon,filegeo%nlat,inkey,infld(1:filegeo%nlon,:))
        ! Set missing field indicator
-       WHERE(ABS(infld(1:filegeo%nlon,:)-999.0)<1.e-4) infld(1:filegeo%nlon,:) = rmisval
+       WHERE(ABS(infld(1:filegeo%nlon,:)-999.0_jprb)<1.e-4_jprb) infld(1:filegeo%nlon,:) = rmisval
 #endif
     CASE DEFAULT
        WRITE(6,*)'This should not happen when reading in any2any'
@@ -312,8 +312,8 @@ SUBROUTINE any2any(infile,outfile)
        ! Destag wind components if needed
        !
 
-       IF ( (readkey(j)%ppp == 33 .OR.readkey(j)%ppp == 34 ) .AND. &
-            (readkey(j)%ttt == 109.OR.readkey(j)%ttt == 100) .AND. &
+       IF ( (readkey(j)%ppp == 33  .OR. readkey(j)%ppp == 34 ) .AND. &
+            (readkey(j)%ttt == 109 .OR. readkey(j)%ttt == 100) .AND. &
             (ingeo%arakawa /= outgeo%arakawa )                      ) THEN
 
             IF (printlev > 1 ) CALL print_gribkey('Restag:',inkey)
@@ -524,7 +524,7 @@ SUBROUTINE any2any(infile,outfile)
         inkey%ttt = 105
         CALL soft_check_key(inkey,readkey,nreadkey)
         ikey = inkey%pos
-        allfld(:,:,ikey)=0.
+        allfld(:,:,ikey)=0._jprb
 
         inkey%ppp = 062
         inkey%lll = 000
@@ -658,14 +658,14 @@ SUBROUTINE any2any(infile,outfile)
 
     outgeo%nlat       = 1
     outgeo%projection = 0
-    outgeo%south      = 0.
-    outgeo%north      = 0.
-    outgeo%east       = 0.
-    outgeo%west       = 0.
+    outgeo%south      = 0._jprb
+    outgeo%north      = 0._jprb
+    outgeo%east       = 0._jprb
+    outgeo%west       = 0._jprb
     outgeo%dlon       = ingeo%dlon / degm
     outgeo%dlat       = ingeo%dlat / degm
-    outgeo%polat      = -90.
-    outgeo%polon      = 0.
+    outgeo%polat      = -90._jprb
+    outgeo%polon      = 0._jprb
 
     !
     ! We only need to ouput one gridpoint
@@ -702,14 +702,14 @@ SUBROUTINE any2any(infile,outfile)
     outgeo = ingeo
 
     outgeo%projection = 0
-    outgeo%south      = 0.
+    outgeo%south      = 0._jprb
     outgeo%north      = ( ingeo%nlat -1 ) * ingeo%dlat /degm
-    outgeo%east       = 0.
-    outgeo%west       = 0.
+    outgeo%east       = 0._jprb
+    outgeo%west       = 0._jprb
     outgeo%dlon       = ingeo%dlon / degm
     outgeo%dlat       = ingeo%dlat / degm
-    outgeo%polat      = -90.
-    outgeo%polon      = 0.
+    outgeo%polat      = -90._jprb
+    outgeo%polon      = 0._jprb
 
 #endif
  ENDIF

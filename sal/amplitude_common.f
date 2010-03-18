@@ -26,26 +26,26 @@ c     -------------------------------------------------------------------
       integer(kind=jpim) A,B,C,D
       real(kind=jprb) rvalue
       
-      summod=0.
-      sumobs=0.
-      threshmod=0.
-      threshobs=0.
+      summod=0._jprb
+      sumobs=0._jprb
+      threshmod=0._jprb
+      threshobs=0._jprb
       iobs      = 0
       imod      = 0
       
       do i=1, nx
          do j=1, ny
-            if (pmod(i,j) .gt. 0.) then
+            if (pmod(i,j) .gt. 0._jprb) then
                summod=summod+pmod(i,j)
             endif   
-            if (pobs(i,j) .gt. 0.) then
+            if (pobs(i,j) .gt. 0._jprb) then
                sumobs=sumobs+pobs(i,j)
             endif   
-            if (pmod(i,j).ge.0.1)then 
+            if (pmod(i,j) .ge. 0.1_jprb)then 
                imod=imod+1
                smod(imod)=pmod(i,j)
             endif
-             if (pobs(i,j).ge.0.1)then 
+             if (pobs(i,j) .ge. 0.1_jprb)then 
                 iobs=iobs+1
                 sobs(iobs)=pobs(i,j)
             endif
@@ -56,70 +56,70 @@ c     Fixed (thresh_scale<=0) or changing (thresh_scale>0) threshold
       if (thresh_scale .gt. 0 ) then 
 
 c       model
-        if (imod.gt.0) then
+        if (imod .gt. 0) then
            call sort(imod,smod(1:imod))
            nmod = nint(rvalue*imod)
            threshmod = smod(nmod)/thresh_scale
         else
-           threshmod=-9.999
-           summod=0.
+           threshmod=-9.999_jprb
+           summod=0._jprb
         endif
 
 c       observation
-        if (iobs.gt.0) then
+        if (iobs .gt. 0) then
            call sort(iobs,sobs(1:iobs))
            nobs = nint(rvalue*iobs)
            threshobs=sobs(nobs)/thresh_scale
         else
-           threshobs=-9.999
-           sumobs=0.
+           threshobs=-9.999_jprb
+           sumobs=0._jprb
         endif
 
       else
 
 c       model
-        if (maxval(pmod) .ge. 0.1) then
+        if (maxval(pmod) .ge. 0.1_jprb) then
            threshmod=abs(thresh_scale)
         else
-           threshmod=-9.999
-           summod=0.
+           threshmod=-9.999_jprb
+           summod=0._jprb
         endif
 
 c       observation
-        if (maxval(pobs) .ge. 0.1) then
+        if (maxval(pobs) .ge. 0.1_jprb) then
            threshobs=abs(thresh_scale)
         else
-           threshobs=-9.999
-           sumobs=0.
+           threshobs=-9.999_jprb
+           sumobs=0._jprb
         endif
 
       endif
 
 C     calculation of the amount per gp within a chosen area (catchment)
       if (cmod .eq. 0 .or. cobs .eq. 0) then
-         amp=-9.999
+         amp=-9.999_jprb
          if (cmod .eq. 0) then
-            summod=-999.
+            summod=-999._jprb
          endif
          if (cobs .eq. 0) then
-            sumobs=-999.
+            sumobs=-999._jprb
          endif
       else          
          model=summod/real(cmod)
          beob=sumobs/real(cobs)
-         if (model .ne. 0. .and. beob .ne. 0.) then
+         if (model .ne. 0._jprb .and. beob .ne. 0._jprb) then
             A=A+1
 !!!   scaling
-            amp=(model-beob)/(0.5*(model+beob))
-         elseif (model .ne. 0. .and. beob .eq. 0.) then
+            amp=(model-beob)/(0.5_jprb*(model+beob))
+         elseif (model .ne. 0._jprb .and. beob .eq. 0._jprb) then
             B=B+1
-            amp=(model-beob)/(0.5*(model+beob))
-         elseif (model .eq. 0. .and. beob .ne. 0.) then
+            amp=(model-beob)/(0.5_jprb*(model+beob))
+         elseif (model .eq. 0._jprb .and. beob .ne. 0._jprb) then
             C=C+1
-            amp=(model-beob)/(0.5*(model+beob))
-         elseif (model .eq. 0. .and. beob .eq. 0.) then
+            amp=(model-beob)/(0.5_jprb*(model+beob))
+         elseif (model .eq. 0._jprb .and. beob .eq. 0._jprb) then
             D=D+1
-            amp=0.
+            amp=0._jprb
          endif
       endif
       
@@ -151,7 +151,7 @@ c     -------------------------------------------------------------------
            i=l-1
  2         arr(i+1)=a
          enddo
-         if(jstack.eq.0)return
+         if(jstack .eq. 0)return
          ir=istack(jstack)
          l=istack(jstack-1)
          jstack=jstack-2

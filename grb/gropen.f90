@@ -149,7 +149,7 @@ SUBROUTINE gropen (lunit,gribfile)
     glist%key(i)%NACC= isec1(19)
     glist%key(i)%NMISS= isec1(20)
 
-    if( isec1(18).ge.02 .and. isec1(18).le.04)then
+    if( isec1(18) .ge. 02 .and. isec1(18).le.04)then
        glist%key(i)%FF=isec1(17)
        glist%key(i)%F0=isec1(16)
     else
@@ -178,8 +178,8 @@ SUBROUTINE gropen (lunit,gribfile)
    ALLOCATE(glist%ahalf(glist%geo%nlev + 1 ),   &
             glist%bhalf(glist%geo%nlev + 1 ))
       glist%get_vlev = .FALSE.
-   glist%ahalf = 0.0
-   glist%bhalf = 1.0
+   glist%ahalf = 0.0_jprb
+   glist%bhalf = 1.0_jprb
  ENDIF
 
 
@@ -189,7 +189,7 @@ SUBROUTINE gropen (lunit,gribfile)
 
     WRITE(6,*)'Found keys ',glist%nkey
     IF ( glist%geo%nlev > 1 ) THEN
-       IF ( glist%ahalf(glist%geo%nlev) > 1. ) THEN
+       IF ( glist%ahalf(glist%geo%nlev) > 1._jprb ) THEN
           CALL print_vlev(glist%geo%nlev,glist%afull,glist%bfull)
        ELSE 
           CALL print_vlev(glist%geo%nlev+1,glist%ahalf,glist%bhalf)

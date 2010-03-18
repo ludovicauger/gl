@@ -119,12 +119,12 @@ C
 C***********************************************************************
 C***********************************************************************
 C
-      ZMDI = 99.e6
+      ZMDI = 99.e6_jprb
       JHORP = (JPRINT-1)*NLON + IPRINT
-      EPSM1I = 1./EPSILO - 1.
-      ETAPBL = 0.80
+      EPSM1I = 1._jprb/EPSILO - 1._jprb
+      ETAPBL = 0.80_jprb
       NOVBLT = 3
-      ETAPSC = 0.5 ! only look for layers to calculate HIRLAM ps if
+      ETAPSC = 0.5_jprb ! only look for layers to calculate HIRLAM ps if
                    ! eta-ecmwf.ge.etapsc
       NHOR = NLON*NLAT
 
@@ -165,28 +165,28 @@ C
 C-----------------------------------------------------------------------
 C*     1.2   FIND A:S AND B:S OF LARGE SCALE ETA HALF LEVELS
 C
-       AHEC(NLEVEC+1) = 0.
-       BHEC(NLEVEC+1) = 1.
+       AHEC(NLEVEC+1) = 0._jprb
+       BHEC(NLEVEC+1) = 1._jprb
        DO 110 JLEV=NLEVEC,2,-1
-       AHEC(JLEV)=2.*AFEC(JLEV) - AHEC(JLEV+1)
+       AHEC(JLEV)=2._jprb*AFEC(JLEV) - AHEC(JLEV+1)
        IF(AFEC(JLEV).LT.AFEC(JLEV-1))THEN
          IF(AHEC(JLEV).GT.AFEC(JLEV-1).OR.AHEC(JLEV).LT.AFEC(JLEV))
-     T      AHEC(JLEV)=0.5*(AFEC(JLEV-1)+AFEC(JLEV))
+     T      AHEC(JLEV)=0.5_jprb*(AFEC(JLEV-1)+AFEC(JLEV))
        ELSE
          IF(AHEC(JLEV).LT.AFEC(JLEV-1).OR.AHEC(JLEV).GT.AFEC(JLEV))
-     T      AHEC(JLEV)=0.5*(AFEC(JLEV-1)+AFEC(JLEV))
+     T      AHEC(JLEV)=0.5_jprb*(AFEC(JLEV-1)+AFEC(JLEV))
        ENDIF
-       BHEC(JLEV)=2.*BFEC(JLEV) - BHEC(JLEV+1)
+       BHEC(JLEV)=2._jprb*BFEC(JLEV) - BHEC(JLEV+1)
        IF(BFEC(JLEV).LT.BFEC(JLEV-1))THEN
          IF(BHEC(JLEV).GT.BFEC(JLEV-1).OR.BHEC(JLEV).LT.BFEC(JLEV))
-     T      BHEC(JLEV)=0.5*(BFEC(JLEV-1)+BFEC(JLEV))
+     T      BHEC(JLEV)=0.5_jprb*(BFEC(JLEV-1)+BFEC(JLEV))
        ELSE
          IF(BHEC(JLEV).LT.BFEC(JLEV-1).OR.BHEC(JLEV).GT.BFEC(JLEV))
-     T      BHEC(JLEV)=0.5*(BFEC(JLEV-1)+BFEC(JLEV))
+     T      BHEC(JLEV)=0.5_jprb*(BFEC(JLEV-1)+BFEC(JLEV))
        ENDIF
   110  CONTINUE
-       AHEC(1)        = 0.
-       BHEC(1)        = 0.
+       AHEC(1)        = 0._jprb
+       BHEC(1)        = 0._jprb
 
 C
 C-----------------------------------------------------------------------
@@ -202,11 +202,11 @@ C
 C-----------------------------------------------------------------------
 C*     1.2   FIND A:S AND B:S OF SMALL SCALE ETA HALF LEVELS
 C
-       AH(NLEV+1) = 0.
-       BH(NLEV+1) = 1.
+       AH(NLEV+1) = 0._jprb
+       BH(NLEV+1) = 1._jprb
        DO 130 JLEV=NLEV,1,-1
-      AH(JLEV) = MAX(2.*AF(JLEV) - AH(JLEV+1), 0.0_JPRB)
-  130 BH(JLEV) = MAX(2.*BF(JLEV) - BH(JLEV+1), 0.0_JPRB)
+      AH(JLEV) = MAX(2._jprb*AF(JLEV) - AH(JLEV+1), 0.0_jprb)
+  130 BH(JLEV) = MAX(2._jprb*BF(JLEV) - BH(JLEV+1), 0.0_jprb)
 C
 C-----------------------------------------------------------------------
 C
@@ -265,7 +265,7 @@ C
        LNPEC(JHOR-JSUB,JLEV) = LOG( AFEC(JLEV) +
      X                   BFEC(JLEV)*PSEC(JHOR) )
 C
-       TVEC(JHOR-JSUB,JLEV) = ( 1. + EPSM1I*QEC(JHOR,JLEV) )*
+       TVEC(JHOR-JSUB,JLEV) = ( 1._jprb + EPSM1I*QEC(JHOR,JLEV) )*
      X                   TEC(JHOR,JLEV)
 C
   135  CONTINUE
@@ -300,10 +300,10 @@ C-----------------------------------------------------------------------
      x  ( lnpec(jhor-jsub,nlevec-1) - lnpec(jhor-jsub,nlevec) )*
      x  ( tvec(jhor-jsub,nlevec-1) - tvec(jhor-jsub,nlevec) )
           ztvs   =  ztvsec +
-     x      ( fisec(jhor) - fis(jhor) )/gravit*0.0065
+     x      ( fisec(jhor) - fis(jhor) )/gravit*0.0065_jprb
           ps(jhor) = psec(jhor)*
      x                 exp(  ( fisec(jhor) - fis(jhor) )/
-     x                      (  RAIR*0.5*(ztvsec+ztvs)  )      )
+     x                      (  RAIR*0.5_jprb*(ztvsec+ztvs)  )      )
         end if
       end do
 c
@@ -313,7 +313,7 @@ c
           zps = phec(jhor-jsub,nlevec+1)*
      x          exp( ( - fis(jhor) + fiec(jhor-jsub,nlevec+1) )/
      x                    (RAIR*tvec(jhor-jsub,nlevec))  )
-          zp = 0.5*( zps + phec(jhor-jsub,nlevec+1) )
+          zp = 0.5_jprb*( zps + phec(jhor-jsub,nlevec+1) )
           ztv = tvec(jhor-jsub,nlevec) +
      x        ( log(zp) - lnpec(jhor-jsub,nlevec) )/
      x        ( lnpec(jhor-jsub,nlevec-1) - lnpec(jhor-jsub,nlevec) )*
@@ -332,7 +332,7 @@ c
             zps = phec(jhor-jsub,jlev+1)*
      x            exp( ( - fis(jhor) + fiec(jhor-jsub,jlev+1) )/
      x                       (RAIR*tvec(jhor-jsub,jlev))  )
-            zp = 0.5*( zps + phec(jhor-jsub,jlev+1) )
+            zp = 0.5_jprb*( zps + phec(jhor-jsub,jlev+1) )
             ztv = tvec(jhor-jsub,jlev) +
      x          ( log(zp) - lnpec(jhor-jsub,jlev) )/
      x          ( lnpec(jhor-jsub,jlev+1) - lnpec(jhor-jsub,jlev) )*
@@ -354,13 +354,13 @@ C
 C
          DO 185 JHOR=JSTART,JSTOP
 C
-         IF( PHEC(JHOR-JSUB,JLEV).LT.50000. .AND.
-     X       PHEC(JHOR-JSUB,JLEV+1).GE.50000. ) THEN
+         IF( PHEC(JHOR-JSUB,JLEV) .LT. 50000._jprb .AND.
+     X       PHEC(JHOR-JSUB,JLEV+1) .GE. 50000._jprb ) THEN
 C
             FI500(JHOR) =
-     X         (  LOG(PHEC(JHOR-JSUB,JLEV+1)/50000.)*
+     X         (  LOG(PHEC(JHOR-JSUB,JLEV+1)/50000._jprb)*
      X                FIEC(JHOR-JSUB,JLEV) +
-     X            LOG(50000./PHEC(JHOR-JSUB,JLEV))*
+     X            LOG(50000._jprb/PHEC(JHOR-JSUB,JLEV))*
      X                FIEC(JHOR-JSUB,JLEV+1) )/
      X        LOG(PHEC(JHOR-JSUB,JLEV+1)/PHEC(JHOR-JSUB,JLEV))
 C
@@ -462,9 +462,9 @@ C
             PSU(JHOR-JSUB) =PS(JHOR)
             PSUEC(JHOR-JSUB) = PSEC(JHOR)
          ELSE
-            PSU(JHOR-JSUB) = 0.5*(PS(JHOR)
+            PSU(JHOR-JSUB) = 0.5_jprb*(PS(JHOR)
      X                         + PS(JHOR+1) )
-            PSUEC(JHOR-JSUB) = 0.5*( PSEC(JHOR)
+            PSUEC(JHOR-JSUB) = 0.5_jprb*( PSEC(JHOR)
      X                         + PSEC(JHOR+1) )
          ENDIF
 C
@@ -475,9 +475,9 @@ C
             PSV(JHOR-JSUB) =PS(JHOR)
             PSVEC(JHOR-JSUB) = PSEC(JHOR)
          ELSE
-            PSV(JHOR-JSUB) = 0.5*(PS(JHOR)
+            PSV(JHOR-JSUB) = 0.5_jprb*(PS(JHOR)
      X                       + PS(JHOR+NLON) )
-            PSVEC(JHOR-JSUB) = 0.5*( PSEC(JHOR)
+            PSVEC(JHOR-JSUB) = 0.5_jprb*( PSEC(JHOR)
      X                        + PSEC(JHOR+NLON) )
          ENDIF
 C
@@ -512,11 +512,11 @@ C
 C
       DO 330 JLEV=1,NLEVEC
       DO 330 JHOR=JSTART,JSTOP
-      RHEC(JHOR-JSUB,JLEV)=1.0E-05
-      QSAT = EPSILO*ESAT(MAX(TEC(JHOR,JLEV),100.0_JPRB))/
+      RHEC(JHOR-JSUB,JLEV)=1.0E-05_jprb
+      QSAT = EPSILO*ESAT(MAX(TEC(JHOR,JLEV),100.0_jprb))/
      X       PEC(JHOR-JSUB,JLEV)
-      IF (QSAT.GT.1.0E-05) RHEC(JHOR-JSUB,JLEV)=
-     = MAX(MIN(QEC(JHOR,JLEV)/QSAT,1._JPRB),RHEC(JHOR-JSUB,JLEV))
+      IF (QSAT .GT. 1.0E-05_jprb) RHEC(JHOR-JSUB,JLEV)=
+     = MAX(MIN(QEC(JHOR,JLEV)/QSAT,1._jprb),RHEC(JHOR-JSUB,JLEV))
   330 CONTINUE
 C
 C***********************************************************************
@@ -553,12 +553,12 @@ C
 C
       IF( ETA(JLEV).LE.ETAEC(1) ) THEN
          JL1 = 1
-         W1 = 1.
-         W2 = 0.
+         W1 = 1._jprb
+         W2 = 0._jprb
       ELSE IF( ETA(JLEV).GE.ETAEC(NLEVEC) ) THEN
          JL1 = NLEVEC - 1
-         W1 = 0.
-         W2 = 1.
+         W1 = 0._jprb
+         W2 = 1._jprb
       ELSE
          DO 570 JLEVEC=1,NLEVEC-1
          IF( ETA(JLEV).GE.ETAEC(JLEVEC) .AND.
@@ -566,7 +566,7 @@ C
             JL1 = JLEVEC
             W2 = LOG(       ETA(JLEV)/ETAEC(JLEVEC) )/
      X           LOG( ETAEC(JLEVEC+1)/ETAEC(JLEVEC) )
-            W1 = 1. - W2
+            W1 = 1._jprb - W2
          ENDIF
   570    CONTINUE
       ENDIF
@@ -665,7 +665,7 @@ c
          SELECT CASE( INTPM(JSCA))
          CASE(-1)
 c        Set constant
-         sca(jstart:jstop,:,jsca) = 0.
+         sca(jstart:jstop,:,jsca) = 0._jprb
          CASE( 0)
 c        This case is done abowe
          CASE( 1)
@@ -778,19 +778,19 @@ C
          QSAT = EPSILO*ESAT(T(JHOR,JLEV))/PETA(JHOR-JSUB,JLEV)
          Q(JHOR,JLEV) = RH(JHOR-JSUB,JLEV)*QSAT
          FI(JHOR-JSUB,JLEV) = FI(JHOR-JSUB,JLEV+1) +
-     X         RAIR*(1.+EPSM1I*Q(JHOR,JLEV))*T(JHOR,JLEV)*
+     X         RAIR*(1._jprb+EPSM1I*Q(JHOR,JLEV))*T(JHOR,JLEV)*
      X      ( PEHL(JHOR-JSUB,JLEV+1) - PEHL(JHOR-JSUB,JLEV) )
   820    CONTINUE
   830    CONTINUE
 C
          DO 850 JLEV=NLEV,2,-1
          DO 840 JHOR=JSTART,JSTOP
-         IF( PEH(JHOR-JSUB,JLEV).LT.50000. .AND.
-     X       PEH(JHOR-JSUB,JLEV+1).GE.50000. ) THEN
+         IF( PEH(JHOR-JSUB,JLEV) .LT. 50000._jprb .AND.
+     X       PEH(JHOR-JSUB,JLEV+1) .GE. 50000._jprb ) THEN
             DFI(JHOR-JSUB) = FI500(JHOR) -
-     X        (LOG(PEH(JHOR-JSUB,JLEV+1)/50000.)*
+     X        (LOG(PEH(JHOR-JSUB,JLEV+1)/50000._jprb)*
      X                   FI(JHOR-JSUB,JLEV) +
-     X           LOG(50000./PEH(JHOR-JSUB,JLEV))*
+     X           LOG(50000._jprb/PEH(JHOR-JSUB,JLEV))*
      X               FI(JHOR-JSUB,JLEV+1) )/
      X     LOG(PEH(JHOR-JSUB,JLEV+1)/PEH(JHOR-JSUB,JLEV))
          ENDIF
@@ -798,7 +798,7 @@ C
   850    CONTINUE
 C
          DO 860 JHOR=JSTART,JSTOP
-         ZTV=(1.+EPSM1I*Q(JHOR,NLEV))*T(JHOR,NLEV)
+         ZTV=(1._jprb+EPSM1I*Q(JHOR,NLEV))*T(JHOR,NLEV)
          PS(JHOR) = PS(JHOR)*
      X         EXP( DFI(JHOR-JSUB)/(RAIR*ZTV) )
   860  CONTINUE

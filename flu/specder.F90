@@ -50,13 +50,13 @@ real(kind=jprb) :: zcoef
 ! =====
 
 ! initialize derivative
-pspecm(:) = 0.0
+pspecm(:) = 0.0_jprb
 
 ! compute derivative in y direction
 do jn = 0, nsmax
   i1         = 4*jn + 1
   i2         = 4*jn + 2
-  zcoef      = (2.*rpi/ely)*jn
+  zcoef      = (2._jprb*rpi/ely)*jn
   pspecm(i1) = -zcoef*pspec(i2)
   pspecm(i2) = +zcoef*pspec(i1)
 enddo

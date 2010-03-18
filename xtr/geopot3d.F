@@ -21,23 +21,23 @@ C  (copied from JUJ's comfis3d.f)
 
       real(kind=jprb) :: zepsm1,tlapse,tv
 
-      zepsm1 = 1./epsilo - 1.
-      tlapse = 0.0065
+      zepsm1 = 1._jprb/epsilo - 1._jprb
+      tlapse = 0.0065_jprb
 
 c*    calculate 2 levels for vertical interpolation
 c*    and store them in phi:
 
       jk=nlev
       do i=1,nhor
-         tv=(1.+zepsm1*q(i,jk))*t(i,jk)
+         tv=(1._jprb+zepsm1*q(i,jk))*t(i,jk)
          phi(i,jk)=fis(i)+log( ph(i,jk+1)/pf(i,jk) )*rair*tv
       enddo
       do jk=nlev-1,1,-1
          do i=1,nhor
-            tv=(1.+zepsm1*q(i,jk))*t(i,jk)
-     $           +(1.+zepsm1*q(i,jk+1))*t(i,jk+1)
+            tv=(1._jprb+zepsm1*q(i,jk))*t(i,jk)
+     $           +(1._jprb+zepsm1*q(i,jk+1))*t(i,jk+1)
             phi(i,jk)=phi(i,jk+1)
-     $           +log( pf(i,jk+1)/pf(i,jk) )*rair*tv*0.5
+     $           +log( pf(i,jk+1)/pf(i,jk) )*rair*tv*0.5_jprb
          enddo
       enddo
 

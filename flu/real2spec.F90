@@ -69,8 +69,8 @@ real(kind=jprb) :: zreal(ndgl + 2), zwork(ndgl + 1)
 
 ! initialize I/O array
 zreal(kind=jprb)(1:ndgl)   = preal(1:ndgl)
-zreal(kind=jprb)(ndgl + 1) = 0.0
-zreal(kind=jprb)(ndgl + 2) = 0.0
+zreal(kind=jprb)(ndgl + 1) = 0.0_jprb
+zreal(kind=jprb)(ndgl + 2) = 0.0_jprb
 
 ! preparations
 inc   =  1  ! increment within data vector
@@ -89,7 +89,7 @@ call fft992(zreal(kind=jprb), ptrigs, kfax, inc, ndgl, ndgl, ilot, isign)
 ! -----
 
 ! initialize output array with zeroes
-pspec(:) = 0.0
+pspec(:) = 0.0_jprb
 
 ! reorder coefficients
 ifft = 1

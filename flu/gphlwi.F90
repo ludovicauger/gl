@@ -89,7 +89,7 @@ DO JROF=KSTART,KPROF
 
 !* Bottom half level: 
 
-  PWW(JROF,NFLEVG) = 0.0
+  PWW(JROF,NFLEVG) = 0.0_jprb
 
 ENDDO
 

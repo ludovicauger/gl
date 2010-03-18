@@ -40,18 +40,18 @@ c
 c     constants used in saturation vapour pressure calculations
 
       parameter (
-     ,    c1es=610.78,
-     ,    c2es=17.269,
-     ,    c2is=21.875,
-     ,    c3es=273.16,
-     ,    c4es=35.86,
-     ,    c4is=7.66
+     ,    c1es=610.78_jprb,
+     ,    c2es=17.269_jprb,
+     ,    c2is=21.875_jprb,
+     ,    c3es=273.16_jprb,
+     ,    c4es=35.86_jprb,
+     ,    c4is=7.66_jprb
      +)
 c
 cgj080304  zc2(tt)=c2is + min(1.,max(0._jprb,(tt-c3es+15)/15.))*( c2es-c2is )
 cgj080304  zc4(tt)=c4is + min(1.,max(0._jprb,(tt-c3es+15)/15.))*( c4es-c4is )
       zc2(tt)=c2is + 
-     x min(1._jprb,max(0._jprb,(tt-c3es+23)/23.))*( c2es-c2is )
+     x min(1._jprb,max(0._jprb,(tt-c3es+23)/23._jprb))*( c2es-c2is )
       zc4(tt)=c4is +
      z min(1._jprb,max(0._jprb,(tt-c3es+23)/23._jprb))*( c4es-c4is )
 
@@ -70,20 +70,20 @@ cgj080304  zc4(tt)=c4is + min(1.,max(0._jprb,(tt-c3es+15)/15.))*( c4es-c4is )
 c
 c-----------------------------------------------------------------------
 c
-      zdiv = 1./xndegr
+      zdiv = 1._jprb/xndegr
 c
       do jk=nstart,nstop
          ztemp = float(jk)*zdiv
          estab(jk) = esat(ztemp)
          destab(jk) = desdt(ztemp)
 
-         if( ztemp.lt.36)then
+         if( ztemp .lt. 36)then
 C           Avoid division by zero in tt-c4is or tt-c4es :
-            estabw(jk) = 0.
-            destabw(jk) = 0.
+            estabw(jk) = 0._jprb
+            destabw(jk) = 0._jprb
 
-            estabi(jk) = 0.
-            destabi(jk) = 0.
+            estabi(jk) = 0._jprb
+            destabi(jk) = 0._jprb
          else
 
             estabw(jk) = esatw(ztemp)
@@ -93,7 +93,7 @@ C           Avoid division by zero in tt-c4is or tt-c4es :
             destabi(jk) = desdti(ztemp)
          endif
 
-         if (ztemp.gt.273.15) then
+         if (ztemp .gt. 273.15_jprb) then
 c           Avoid ice calculation above freezing level:
             estabi(jk) = esatw(ztemp)
             destabi(jk) = desdtw(ztemp)

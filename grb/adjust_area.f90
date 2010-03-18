@@ -36,21 +36,21 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
     !
 
     wx = ingeo%west - ingeo%dlon
-    IF ( wx >  180. ) wx = wx - 360.
-    IF ( wx < -180. ) wx = wx + 360.
+    IF ( wx >  180._jprb ) wx = wx - 360._jprb
+    IF ( wx < -180._jprb ) wx = wx + 360._jprb
     wy = ingeo%east
-    IF ( wy >  180. ) wy = wy - 360.
-    IF ( wy < -180. ) wy = wy + 360.
+    IF ( wy >  180._jprb ) wy = wy - 360._jprb
+    IF ( wy < -180._jprb ) wy = wy + 360._jprb
 
-    IF ( ABS(wx-wy) < 1.e-3 ) THEN
+    IF ( ABS(wx-wy) < 1.e-3_jprb ) THEN
 
        !
        ! Make sure ingeo%west < ingeo%east
        !
 
        IF ( ingeo%west > ingeo%east ) THEN
-          ingeo%west = ingeo%west - 360.
-          ingeo%east = ingeo%east - 360.
+          ingeo%west = ingeo%west - 360._jprb
+          ingeo%east = ingeo%east - 360._jprb
        ENDIF
 
        !
@@ -268,8 +268,8 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
     IF ( newgeo%nlev    == -1  ) newgeo%nlev    = ingeo%nlev 
     IF ( newgeo%arakawa == '#' ) newgeo%arakawa = ingeo%arakawa 
 
-    IF ( ABS(newgeo%dlon) < 1.e-6 ) newgeo%dlon    = ingeo%dlon 
-    IF ( ABS(newgeo%dlat) < 1.e-6 ) newgeo%dlat    = ingeo%dlat 
+    IF ( ABS(newgeo%dlon) < 1.e-6_jprb ) newgeo%dlon    = ingeo%dlon 
+    IF ( ABS(newgeo%dlat) < 1.e-6_jprb ) newgeo%dlat    = ingeo%dlat 
 
  ENDIF
 

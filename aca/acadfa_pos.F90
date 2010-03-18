@@ -321,18 +321,18 @@ REAL(KIND=JPRB) :: ZVALH(0:JPMXXLEV),ZVBH(0:JPMXXLEV),ZSINLA(JPXGEO)
       LNHDYN=.FALSE.
       LINTERPOL=.TRUE.
       CLFILEIN='aladin.file'
-      RAGNESI = 1.
-      RWIDTH  = 500.
-      RDELZ=300.
+      RAGNESI = 1._jprb
+      RWIDTH  = 500._jprb
+      RDELZ=300._jprb
       NLEVZ=91
       ILKUK=71
       NX=45
       NY=45
 
-      RBRVAF = 0.02_JPRB
-      RV00 = 8.0
-      RHO0 = 1.4718_JPRB
-      RSP00 = 101325.0_JPRB
+      RBRVAF = 0.02_jprb
+      RV00 = 8.0_jprb
+      RHO0 = 1.4718_jprb
+      RSP00 = 101325.0_jprb
 !
 !          2.   READ THE NAMELIST
 !               -----------------
@@ -360,7 +360,7 @@ REAL(KIND=JPRB) :: ZVALH(0:JPMXXLEV),ZVBH(0:JPMXXLEV),ZSINLA(JPXGEO)
       CALL FAITOU (IREP,IULIN,.TRUE.,CLFILEIN,'OLD',&
      & .TRUE.,.TRUE.,INIMES,1,IBARI,CLMCA)
 !
-      ZEPS=1.E-10
+      ZEPS=1.E-10_jprb
       CALL ECHIEN(CLMCA,IULIN,ITYPTR,LMAP,&
             &ITRONC,IDGL,INXLON,INLOPA,INOZPA,ZSINLA,&
             &ZBETA,IFLEV,ZVP00,ZVALH,ZVBH,1,&
@@ -418,8 +418,8 @@ REAL(KIND=JPRB) :: ZVALH(0:JPMXXLEV),ZVBH(0:JPMXXLEV),ZSINLA(JPXGEO)
 !      
 !     Not tunable aladin variables => "arbitrary" values :
 !
-      EXWN=2.0_JPRB*RPI/ELX
-      EYWN=2.0_JPRB*RPI/ELY
+      EXWN=2.0_jprb*RPI/ELX
+      EYWN=2.0_jprb*RPI/ELY
       NDGLL=NDGL
       NDGLG=NDGL
       NDGSUR=0
@@ -488,7 +488,7 @@ REAL(KIND=JPRB) :: ZVALH(0:JPMXXLEV),ZVBH(0:JPMXXLEV),ZSINLA(JPXGEO)
         ALLOCATE(ZOROGL(NDLON,NDGL))
         ALLOCATE(ZOROGM(NDLON,NDGL))
         ALLOCATE(ZDUM(NDLON,NDGL))
-        ZDUM = 0.0_JPRB
+        ZDUM = 0.0_jprb
 !
         CALL ESPEREE(1,1,ZSPOR,ZREAL(KIND=jprb))
 IROF=1
@@ -554,7 +554,7 @@ ENDDO
 !
         CALL FACILE (IREP,IULIN,'SURF',1,'PRESSION'&
      &            ,ZSPEC,LLCOSP)
-        IF (ZSPEC(1) < 4.E+4_JPRB) THEN
+        IF (ZSPEC(1) < 4.E+4_jprb) THEN
           NLOSP=0
         ELSE 
           NLOSP=1
@@ -562,8 +562,8 @@ ENDDO
         DO JS = 1,NSEFRE
           ZSPER(NSPINDX(JS))=ZSPEC(JS)
         ENDDO
-        ZSPORL = 0.0_JPRB
-        ZSPORM = 0.0_JPRB
+        ZSPORL = 0.0_jprb
+        ZSPORM = 0.0_jprb
         CALL ESPDXDY(1,1,ZSPER,ZSPORL,ZSPORM)
         CALL ESPEREE(1,1,ZSPER,ZREAL(KIND=jprb))
 IROF=1
@@ -1057,7 +1057,7 @@ ENDIF
        OPEN(9,FILE='gmt.THxz.dat',STATUS='UNKNOWN')
        DO JLEV=NLEVZ,1,-1
          IL = NLEVZ - JLEV +1
-         ZZKM  = ZZLEV(JLEV)/1000._JPRB
+         ZZKM  = ZZLEV(JLEV)/1000._jprb
          DO JLON=1,NDLUX 
             WRITE(9,'(I5,I5,F18.12)') JLON,IL,&
      &         ZTHE2(JLON,NY,JLEV)
@@ -1068,7 +1068,7 @@ ENDIF
        OPEN(9,FILE='gmt.THyz.dat',STATUS='UNKNOWN')
        DO JLEV=NLEVZ,1,-1
          IL = NLEVZ - JLEV +1
-         ZZKM  = ZZLEV(JLEV)/1000._JPRB
+         ZZKM  = ZZLEV(JLEV)/1000._jprb
          DO JGL=1,NDGUX 
             WRITE(9,'(I5,I5,F18.12)') JGL,IL,&
      &         ZTHE2(NX,JGL,JLEV)
@@ -1079,7 +1079,7 @@ ENDIF
        OPEN(9,FILE='gmt.TH.diag.dat',STATUS='UNKNOWN')
        DO JLEV=NLEVZ,1,-1
          IL = NLEVZ - JLEV +1
-         ZZKM  = ZZLEV(JLEV)/1000._JPRB
+         ZZKM  = ZZLEV(JLEV)/1000._jprb
          DO JGL=1,NDGUX
             WRITE(9,'(I5,I5,F18.12)') JGL,IL,&
      &         ZTHE2(JGL,NDGUX-JGL+1,JLEV)
@@ -1090,7 +1090,7 @@ ENDIF
        OPEN(9,FILE='gmt.Txz.dat',STATUS='UNKNOWN')
        DO JLEV=NLEVZ,1,-1
          IL = NLEVZ - JLEV +1
-         ZZKM  = ZZLEV(JLEV)/1000._JPRB
+         ZZKM  = ZZLEV(JLEV)/1000._jprb
          DO JLON=1,NDLUX
             WRITE(9,'(I5,I5,F18.12)') JLON,IL,&
      &         ZT2(JLON,NY,JLEV)
@@ -1101,7 +1101,7 @@ ENDIF
        OPEN(9,FILE='gmt.Tyz.dat',STATUS='UNKNOWN')
        DO JLEV=NLEVZ,1,-1
          IL = NLEVZ - JLEV +1
-         ZZKM  = ZZLEV(JLEV)/1000._JPRB
+         ZZKM  = ZZLEV(JLEV)/1000._jprb
          DO JGL=1,NDGUX
             WRITE(9,'(I5,I5,F18.12)') JGL,IL,&
      &         ZT2(NX,JGL,JLEV)
@@ -1112,7 +1112,7 @@ ENDIF
        OPEN(9,FILE='gmt.T.diag.dat',STATUS='UNKNOWN')
        DO JLEV=NLEVZ,1,-1
          IL = NLEVZ - JLEV +1
-         ZZKM  = ZZLEV(JLEV)/1000._JPRB
+         ZZKM  = ZZLEV(JLEV)/1000._jprb
          DO JGL=1,NDGUX
             WRITE(9,'(I5,I5,F18.12)') JGL,IL,&
      &         ZT2(JGL,NDGUX-JGL+1,JLEV)
@@ -1123,7 +1123,7 @@ ENDIF
        OPEN(9,FILE='gmt.wxz.dat',STATUS='UNKNOWN')
        DO JLEV=NLEVZ,1,-1
          IL = NLEVZ - JLEV +1
-         ZZKM  = ZZLEV(JLEV)/1000._JPRB
+         ZZKM  = ZZLEV(JLEV)/1000._jprb
          DO JLON=1,NDLUX 
             WRITE(9,'(I5,I5,F18.12)') JLON,IL,&
      &         ZW2(JLON,NY,JLEV)
@@ -1134,7 +1134,7 @@ ENDIF
        OPEN(9,FILE='gmt.wyz.dat',STATUS='UNKNOWN')
        DO JLEV=NLEVZ,1,-1
          IL = NLEVZ - JLEV +1
-         ZZKM  = ZZLEV(JLEV)/1000._JPRB
+         ZZKM  = ZZLEV(JLEV)/1000._jprb
          DO JGL=1,NDGUX 
             WRITE(9,'(I5,I5,F18.12)') JGL,IL,&
      &         ZW2(NX,JGL,JLEV)
@@ -1145,7 +1145,7 @@ ENDIF
        OPEN(9,FILE='gmt.w.diag.dat',STATUS='UNKNOWN')
        DO JLEV=NLEVZ,1,-1
          IL = NLEVZ - JLEV +1
-         ZZKM  = ZZLEV(JLEV)/1000._JPRB
+         ZZKM  = ZZLEV(JLEV)/1000._jprb
          DO JGL=1,NDGUX
             WRITE(9,'(I5,I5,F18.12)') JGL,IL,&
      &         ZW2(JGL,NDGUX-JGL+1,JLEV)
@@ -1156,7 +1156,7 @@ ENDIF
        OPEN(9,FILE='gmt.uxz.dat',STATUS='UNKNOWN')
        DO JLEV=NLEVZ,1,-1
          IL = NLEVZ - JLEV +1
-         ZZKM  = ZZLEV(JLEV)/1000._JPRB
+         ZZKM  = ZZLEV(JLEV)/1000._jprb
          DO JLON=1,NDLUX
             WRITE(9,'(I5,I5,F18.12)') JLON,IL,&
      &         ZU2(JLON,NY,JLEV)
@@ -1167,7 +1167,7 @@ ENDIF
        OPEN(9,FILE='gmt.uyz.dat',STATUS='UNKNOWN')
        DO JLEV=NLEVZ,1,-1
          IL = NLEVZ - JLEV +1
-         ZZKM  = ZZLEV(JLEV)/1000._JPRB
+         ZZKM  = ZZLEV(JLEV)/1000._jprb
          DO JGL=1,NDGUX
             WRITE(9,'(I5,I5,F18.12)') JGL,IL,&
      &         ZU2(NX,JGL,JLEV)
@@ -1178,7 +1178,7 @@ ENDIF
        OPEN(9,FILE='gmt.u.diag.dat',STATUS='UNKNOWN')
        DO JLEV=NLEVZ,1,-1
          IL = NLEVZ - JLEV +1
-         ZZKM  = ZZLEV(JLEV)/1000._JPRB
+         ZZKM  = ZZLEV(JLEV)/1000._jprb
          DO JGL=1,NDGUX
             WRITE(9,'(I5,I5,F18.12)') JGL,IL,&
      &         ZU2(JGL,NDGUX-JGL+1,JLEV)
@@ -1189,7 +1189,7 @@ ENDIF
        OPEN(9,FILE='gmt.vxz.dat',STATUS='UNKNOWN')
        DO JLEV=NLEVZ,1,-1
          IL = NLEVZ - JLEV +1
-         ZZKM  = ZZLEV(JLEV)/1000._JPRB
+         ZZKM  = ZZLEV(JLEV)/1000._jprb
          DO JLON=1,NDLUX
             WRITE(9,'(I5,I5,F18.12)') JLON,IL,&
      &         ZV2(JLON,NY,JLEV)
@@ -1200,7 +1200,7 @@ ENDIF
        OPEN(9,FILE='gmt.vyz.dat',STATUS='UNKNOWN')
        DO JLEV=NLEVZ,1,-1
          IL = NLEVZ - JLEV +1
-         ZZKM  = ZZLEV(JLEV)/1000._JPRB
+         ZZKM  = ZZLEV(JLEV)/1000._jprb
          DO JGL=1,NDGUX
             WRITE(9,'(I5,I5,F18.12)') JGL,IL,&
      &         ZV2(NX,JGL,JLEV)
@@ -1211,7 +1211,7 @@ ENDIF
        OPEN(9,FILE='gmt.v.diag.dat',STATUS='UNKNOWN')
        DO JLEV=NLEVZ,1,-1
          IL = NLEVZ - JLEV +1
-         ZZKM  = ZZLEV(JLEV)/1000._JPRB
+         ZZKM  = ZZLEV(JLEV)/1000._jprb
          DO JGL=1,NDGUX
             WRITE(9,'(I5,I5,F18.12)') JGL,IL,&
      &         ZV2(JGL,NDGUX-JGL+1,JLEV)

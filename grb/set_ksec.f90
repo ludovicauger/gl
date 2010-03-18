@@ -125,13 +125,13 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      !  KSEC2(3)  : number of points along a meridian
      oisec2(03) = ingeo%nlat
      !  KSEC2(4)  : latitude of first grid point
-     oisec2(04) = NINT( ingeo%south * 1000. )
+     oisec2(04) = NINT( ingeo%south * 1000._jprb )
      !  KSEC2(5)  : longitude of first grid point
-     oisec2(05) = NINT( ingeo%west  * 1000. )
+     oisec2(05) = NINT( ingeo%west  * 1000._jprb )
      !  KSEC2(6)  : increments flag
      oisec2(06) = 0
      !  KSEC2(7)  : Orientation of the grid
-     oisec2(07) = NINT( ingeo%projlon * 1000. )
+     oisec2(07) = NINT( ingeo%projlon * 1000._jprb )
      !  KSEC2(9)  : i - direction increment
      oisec2(09) = NINT( ingeo%dlon )
      !  KSEC2(10) : j - direction increment
@@ -143,13 +143,13 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      !  KSEC2(13) : Projection centre flag
      oisec2(13) = 0
      !  KSEC2(14) : Latitude intersection 1 - Latin 1 -.         
-     oisec2(14) = NINT( ingeo%projlat  * 1000. )
+     oisec2(14) = NINT( ingeo%projlat  * 1000._jprb )
      !  KSEC2(15) : 'Latitude intersection 2 - Latin 2 -.       
-     oisec2(15) = NINT( ingeo%projlat2 * 1000. )
+     oisec2(15) = NINT( ingeo%projlat2 * 1000._jprb )
      !  KSEC2(20) : latitude of southern pole projection
-     oisec2(20) = NINT( ingeo%polat * 1000. )
+     oisec2(20) = NINT( ingeo%polat * 1000._jprb )
      !  KSEC2(21) : longitude of southern pole of projection
-     oisec2(21) = NINT( ingeo%polon * 1000. )
+     oisec2(21) = NINT( ingeo%polon * 1000._jprb )
 
   CASE(5)
 
@@ -162,13 +162,13 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      !  KSEC2(3)  : number of points along a meridian
      oisec2(03) = ingeo%nlat
      !  KSEC2(4)  : latitude of first grid point
-     oisec2(04) = NINT( ingeo%south * 1000. )
+     oisec2(04) = NINT( ingeo%south * 1000._jprb )
      !  KSEC2(5)  : longitude of first grid point
-     oisec2(05) = NINT( ingeo%west  * 1000. )
+     oisec2(05) = NINT( ingeo%west  * 1000._jprb )
      !  KSEC2(6)  : increments flag
      oisec2(06) = 0
      !  KSEC2(7)  : Orientation of the grid
-     oisec2(07) = NINT( ingeo%projlon * 1000. )
+     oisec2(07) = NINT( ingeo%projlon * 1000._jprb )
      !  KSEC2(9)  : i - direction increment
      oisec2(09) = NINT( ingeo%dlon )
      !  KSEC2(10) : j - direction increment
@@ -187,27 +187,27 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      !  KSEC2(3)  : number of points along a meridian
      oisec2(03) = ingeo%nlat
      !  KSEC2(4)  : latitude of first grid point
-     oisec2(04) = ingeo%south * 1000.
+     oisec2(04) = ingeo%south * 1000._jprb
      !  KSEC2(5)  : longitude of first grid point
-     oisec2(05) = ingeo%west  * 1000.
+     oisec2(05) = ingeo%west  * 1000._jprb
      !  KSEC2(6)  : increments flag
      oisec2(06) = 128
      !  KSEC2(7)  : latitude of last grid point
-     oisec2(07) = ingeo%north * 1000.
+     oisec2(07) = ingeo%north * 1000._jprb
      !  KSEC2(8)  : longitude of last grid point
-     oisec2(08) = ingeo%east * 1000.
+     oisec2(08) = ingeo%east * 1000._jprb
      !  KSEC2(9)  : i - direction increment
-     oisec2(09) = ingeo%dlon * 1000.
+     oisec2(09) = ingeo%dlon * 1000._jprb
      !  KSEC2(10) : j - direction increment
-     oisec2(10) = ingeo%dlat * 1000.
+     oisec2(10) = ingeo%dlat * 1000._jprb
      !  KSEC2(11) : scanning mode flags
      oisec2(11) = 64
      !  KSEC2(12) : number of vertical coordinate parameters
      !  Set later
      !  KSEC2(13) : latitude of southern pole of rotation
-     oisec2(13) = ingeo%polat * 1000.
+     oisec2(13) = ingeo%polat * 1000._jprb
      !  KSEC2(14) : longitude of southern pole of rotation
-     oisec2(14) = ingeo%polon * 1000.
+     oisec2(14) = ingeo%polon * 1000._jprb
      !  KSEC2(15) : latitude of pole of stretching
      oisec2(15) = 0
      !  KSEC2(16) : longitude of pole of stretching
@@ -226,15 +226,15 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      !  KSEC2(3)  : number of points along a meridian
      oisec2(03) = ingeo%nlat
      !  KSEC2(4)  : latitude of first grid point
-     oisec2(04) = NINT( ingeo%south * 1000.)
+     oisec2(04) = NINT( ingeo%south * 1000._jprb)
      !  KSEC2(5)  : longitude of first grid point
-     oisec2(05) = NINT( ingeo%west  * 1000.)
+     oisec2(05) = NINT( ingeo%west  * 1000._jprb)
      !  KSEC2(6)  : increments flag
      oisec2(06) = 0
      !  KSEC2(7)  : latitude of last grid point
-     oisec2(07) = NINT(ingeo%north * 1000.)
+     oisec2(07) = NINT(ingeo%north * 1000._jprb)
      !  KSEC2(8)  : longitude of last grid point
-     oisec2(08) = NINT(ingeo%east * 1000.)
+     oisec2(08) = NINT(ingeo%east * 1000._jprb)
      !  KSEC2(9)  : i - direction increment
      oisec2(09) = NINT(ingeo%dlon)
      !  KSEC2(10) : j - direction increment
@@ -244,13 +244,13 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      !  KSEC2(12) : number of vertical coordinate parameters
      !  Set later
      !  KSEC2(13) : latitude of centre of grid
-     oisec2(13) = NINT(ingeo%latc * 1000.)
+     oisec2(13) = NINT(ingeo%latc * 1000._jprb)
      !  KSEC2(14) : longitude of centre of grid
-     oisec2(14) = NINT(ingeo%lonc * 1000.)
+     oisec2(14) = NINT(ingeo%lonc * 1000._jprb)
      !  KSEC2(15) :
      oisec2(15) = 0
      !  KSEC2(16) : angle of tilting
-     oisec2(16) = NINT(ingeo%projlon * 1000.)
+     oisec2(16) = NINT(ingeo%projlon * 1000._jprb)
      !  KSEC2(17) : regular of quasi-regular grid (=0)
      oisec2(17) = 0
      !  KSEC2(18) : earth flag (=0)
@@ -274,7 +274,7 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      ozsec3 = (/0.0_jprb,rmisval/)
   ELSE
      oisec3 = 0
-     ozsec3 = 0.
+     ozsec3 = 0._jprb
   ENDIF
 
   !
@@ -301,7 +301,7 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
 
   ! Clear real(kind=jprb) sections
 
-  ozsec2 = 0.
+  ozsec2 = 0._jprb
 
   RETURN
 

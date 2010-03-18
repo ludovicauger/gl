@@ -34,8 +34,8 @@ cc work area: wfrsum
       parameter (mtyp=5)
       integer(kind=jpim) if(mtyp)
 c
-      if(ntyp.ne.5)then
-         write(0,'(a)')'error ntyp.ne.5 in grweight'
+      if(ntyp .ne. 5)then
+         write(0,'(a)')'error ntyp .ne. 5 in grweight'
          call abort
       endif
 
@@ -47,8 +47,8 @@ c
 
       do il=1,nx
       do im=1,ny
-      fout(il,im)=0.
-      wfrsum(il,im)=0.
+      fout(il,im)=0._jprb
+      wfrsum(il,im)=0._jprb
       enddo
       enddo
 c
@@ -64,7 +64,7 @@ c
 
       do il=1,nx
       do im=1,ny
-      if(wfrsum(il,im).gt.0.001)then
+      if(wfrsum(il,im) .gt. 0.001_jprb)then
       fout(il,im)=fout(il,im)/wfrsum(il,im)
       else
       fout(il,im)=varave

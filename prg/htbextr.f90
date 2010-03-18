@@ -83,17 +83,17 @@ PROGRAM htbextr
  !     Set output array to missing value indicator
  !
  DO j=1,n_s
-    ntotal_s(j)     = -99.
-    dd_s(j)         = -99.
-    ff_s(j)         = -99.
-    tt_s(j)         = -99.
-    rh_s(j)         = -99.
-    qq_s(j)         = -99.
-    pmsl_s(j)       = -99.
-    ps_s(j)         = -99.
-    rr_s(j)         = -99.
-    td_s(j)         = -99.
-    vis_s(j)         = -99.
+    ntotal_s(j)     = -99._jprb
+    dd_s(j)         = -99._jprb
+    ff_s(j)         = -99._jprb
+    tt_s(j)         = -99._jprb
+    rh_s(j)         = -99._jprb
+    qq_s(j)         = -99._jprb
+    pmsl_s(j)       = -99._jprb
+    ps_s(j)         = -99._jprb
+    rr_s(j)         = -99._jprb
+    td_s(j)         = -99._jprb
+    vis_s(j)         = -99._jprb
     lmissing(j) =.FALSE.
  END DO
 
@@ -114,18 +114,18 @@ PROGRAM htbextr
  !
  
  tt_tmp=tt_s
- ps_tmp=ps_s*100.
- rh_tmp=rh_s/100.
+ ps_tmp=ps_s*100._jprb
+ rh_tmp=rh_s/100._jprb
  ! Deal the missing values
- WHERE (tt_tmp < 0.) tt_tmp=273.16 
- WHERE (ps_tmp < 0.) ps_tmp=101325 
- WHERE (rh_tmp < 0.) rh_tmp=0.5 
+ WHERE (tt_tmp < 0._jprb) tt_tmp=273.16_jprb 
+ WHERE (ps_tmp < 0._jprb) ps_tmp=101325 
+ WHERE (rh_tmp < 0._jprb) rh_tmp=0.5_jprb 
  
  CALL rh2m_to_q2m(tt_tmp,qq_s,ps_tmp,rh_tmp,n_dim_s,1)
 
  ! Set the missing qq values
  DO j=1, n_s
-    IF( (tt_s(j) < 0.) .OR. (rh_s(j) < 0.) .OR. (ps_s(j) < 0.) ) qq_s(j)=-99.0
+    IF( (tt_s(j) < 0._jprb) .OR. (rh_s(j) < 0._jprb) .OR. (ps_s(j) < 0._jprb) ) qq_s(j)=-99.0_jprb
  END DO
 
  !-------------------------------------------------------------------------------
@@ -134,15 +134,15 @@ PROGRAM htbextr
  !
 
  DO j=1, n_dim_s
-    fis_tmp(j) = height_s(j)*9.80665
+    fis_tmp(j) = height_s(j)*9.80665_jprb
  END DO
  
  CALL pmslcom(ps_tmp,fis_tmp,t_dummy,tt_tmp,pmsl_s,n_dim_s,1,1)
 
  ! Rescale and set the missing pmsl values
  DO j=1, n_s
-    pmsl_s(j) = pmsl_s(j)/100.
-    IF( (tt_s(j) < 0.) .OR. (ps_s(j) < 0.) ) pmsl_s(j)=-99.0
+    pmsl_s(j) = pmsl_s(j)/100._jprb
+    IF( (tt_s(j) < 0._jprb) .OR. (ps_s(j) < 0._jprb) ) pmsl_s(j)=-99.0_jprb
  END DO
 
  !-------------------------------------------------------------------------------
@@ -152,11 +152,11 @@ PROGRAM htbextr
 
  n_stations=n_s
  DO j=1,n_s
-    lmissing(j)=(ntotal_s(j) <= -99.0).AND.(dd_s(j) <= -99.0).AND. &
-                    (ff_s(j) <= -99.0).AND.(tt_s(j) <= -99.0).AND.     &
-                    (rh_s(j) <= -99.0).AND.(pmsl_s(j) <= -99.0).AND.   &
-                    (vis_s(j) <= -99.0).AND.(td_s(j) <= -99.0).AND.   &
-                    (rr_s(j) <= -99.0).AND.(qq_s(j) <= -99.0)
+    lmissing(j)=(ntotal_s(j) <= -99.0_jprb).AND.(dd_s(j) <= -99.0_jprb).AND. &
+                    (ff_s(j) <= -99.0_jprb).AND.(tt_s(j) <= -99.0_jprb).AND.     &
+                    (rh_s(j) <= -99.0_jprb).AND.(pmsl_s(j) <= -99.0_jprb).AND.   &
+                    (vis_s(j) <= -99.0_jprb).AND.(td_s(j) <= -99.0_jprb).AND.   &
+                    (rr_s(j) <= -99.0_jprb).AND.(qq_s(j) <= -99.0_jprb)
 
     IF (lmissing(j)) n_stations = n_stations - 1 
     

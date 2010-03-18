@@ -42,7 +42,7 @@ SUBROUTINE get_zweights(nlon,nlat,nlev,     &
  
  ! Init 
  zindex   = -1
- zweights = 0.
+ zweights = 0._jprb
 
  ! Loop over all points and levels
  DO j=1,nlat
@@ -63,10 +63,10 @@ SUBROUTINE get_zweights(nlon,nlat,nlev,     &
 
                IF ( order ==  0 ) THEN
 
-                  IF ( zweights(i,j,l) >= 0.5 ) THEN
-                     zweights(i,j,l) = 1.0
+                  IF ( zweights(i,j,l) >= 0.5_jprb ) THEN
+                     zweights(i,j,l) = 1.0_jprb
                   ELSE
-                     zweights(i,j,l) = 0.0
+                     zweights(i,j,l) = 0.0_jprb
                   ENDIF
 
                ENDIF

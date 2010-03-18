@@ -29,7 +29,7 @@ c-------------------------------------------------------------------------------
 c
       mlev_out(:,:)      = 0
       ilev_out(:,:,:)    = 0
-      weights_out(:,:,:) = 0.
+      weights_out(:,:,:) = 0._jprb
 c
       do jhor=1,nhor
 c
@@ -55,17 +55,17 @@ c
      x             logp_up_out.ge.logp_dn_in      ) then
 c
                   l_infl_middle = .true.
-                  wgt_middle         = 1.
+                  wgt_middle         = 1._jprb
 c
 c-------------------------------------------------------------------------------
 c
 c  Case II: Extrapolation upwards
 c
-               else if( jlev_in.eq.1 .and.
+               else if( jlev_in .eq. 1 .and.
      x                  logp_dn_out.le.logp_up_in ) then
 c
                   l_infl_middle = .true.
-                  wgt_middle         = 1.
+                  wgt_middle         = 1._jprb
 c
 c-------------------------------------------------------------------------------
 c
@@ -78,7 +78,7 @@ c
                   wgt_middle = 
      x                  ( logp_dn_in  - logp_up_in  )/
      x                  ( logp_dn_out - logp_up_out )
-                  if( jlev_in.eq.1 ) then
+                  if( jlev_in .eq. 1 ) then
                      wgt_middle = wgt_middle +
      x                  ( logp_up_in  - logp_up_out )/
      x                  ( logp_dn_out - logp_up_out )
@@ -98,8 +98,8 @@ c
                   l_infl_middle = .true.
                   if( logp_full_out(jhor,jlev_out).lt.
      x                logp_full_in(jhor,jlev_in)       ) then
-                     if( jlev_in.eq.1 ) then
-                        wgt_middle = 1.
+                     if( jlev_in .eq. 1 ) then
+                        wgt_middle = 1._jprb
                      else
                         wgt_middle = 
      x                        ( logp_full_out(jhor,jlev_out) -
@@ -115,7 +115,7 @@ c
                      end if
                   else
                      if( jlev_in.eq.nlev_in ) then
-                        wgt_middle = 1.
+                        wgt_middle = 1._jprb
                      else
                         wgt_middle = 
      x                        ( logp_full_in(jhor,jlev_in+1) -
@@ -143,12 +143,12 @@ c
      x                  logp_dn_in.le.logp_dn_out ) then
 c
                   l_infl_middle = .true.
-                  logp_ave_layer =  0.5*( logp_up_out +
+                  logp_ave_layer =  0.5_jprb*( logp_up_out +
      x                                    logp_dn_in    )  
 c
                   if( logp_ave_layer.lt.
      x                     logp_full_in(jhor,jlev_in) ) then
-                     if( jlev_in.eq.1 ) then
+                     if( jlev_in .eq. 1 ) then
                         wgt_middle = 
      x                        (logp_dn_in - logp_up_out  )/
      x                        (logp_dn_out - logp_up_out )
@@ -209,12 +209,12 @@ c
      x                  logp_dn_in.gt.logp_dn_out       ) then
 c
                   l_infl_middle = .true.
-                  logp_ave_layer =  0.5*( logp_dn_out +
+                  logp_ave_layer =  0.5_jprb*( logp_dn_out +
      x                                     logp_up_in   )
 c
                   if( logp_ave_layer.lt.
      x                    logp_full_in(jhor,jlev_in) ) then
-                     if( jlev_in.eq.1 ) then
+                     if( jlev_in .eq. 1 ) then
                         wgt_middle = 
      x                        (logp_dn_out - logp_up_in  )/
      x                        (logp_dn_out - logp_up_out )
@@ -258,7 +258,7 @@ c
      x                         logp_full_in(jhor,jlev_in)    )
                      end if
                   end if
-                  if( jlev_in.eq.1 ) then
+                  if( jlev_in .eq. 1 ) then
                      wgt_middle = wgt_middle +
      x               (logp_up_in-logp_up_out)/
      x               (logp_dn_out-logp_up_out) 

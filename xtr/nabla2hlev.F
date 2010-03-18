@@ -65,7 +65,7 @@ c  Interpolation weight:
 
 c  First derivative:
 
-         dfdx(i)=z1*f(i2,jlev-1)+(1.-z1)*f(i2,jlev)-f(i,ilev)
+         dfdx(i)=z1*f(i2,jlev-1)+(1._jprb-z1)*f(i2,jlev)-f(i,ilev)
       enddo
 
 c  Repeat in y-direction:
@@ -94,23 +94,23 @@ c  Repeat in y-direction:
 
          z1=(zref-reffld(i2,jlev))/(reffld(i2,jlev-1)-reffld(i2,jlev))
 
-         dfdy(i)=z1*f(i2,jlev-1)+(1.-z1)*f(i2,jlev)-f(i,ilev)
+         dfdy(i)=z1*f(i2,jlev-1)+(1._jprb-z1)*f(i2,jlev)-f(i,ilev)
       enddo
 
 c  Set derivatives to zero at eastern and southern boundaries:
 
       do i=nlon,nhor,nlon
-         dfdx(i)=0.
+         dfdx(i)=0._jprb
       enddo
       do i=nhor-nlon+1,nhor
-         dfdy(i)=0.
+         dfdy(i)=0._jprb
       enddo
 
 c  Second derivatives:
 
       do i=1,nhor
-         d2fdx2(i)=0.
-         d2fdy2(i)=0.
+         d2fdx2(i)=0._jprb
+         d2fdy2(i)=0._jprb
       enddo
 
       do j=2,nlat-1

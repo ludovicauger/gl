@@ -19,7 +19,7 @@ C
       real(kind=jprb) xndegr
       integer(kind=jpim) nstart,nstop
 c
-      parameter (xndegr=100.,nstart=1316,nstop=37316)
+      parameter (xndegr=100._jprb,nstart=1316,nstop=37316)
 c
       real(kind=jprb) estab,destab,estab_water
 c
@@ -43,11 +43,11 @@ c
 c-----------------------------------------------------------------
 c
       nhor   = nlon*nlat
-      zepsm1 = 1./epsilo - 1.
+      zepsm1 = 1._jprb/epsilo - 1._jprb
 c
       do khor=1,nhor
          zes = esat_water( t(khor) )
-         q(khor) = epsilo * rh(khor) * zes / ( p * 100. )
+         q(khor) = epsilo * rh(khor) * zes / ( p * 100._jprb )
       end do
 C
 C-------------------------------------------------------------------

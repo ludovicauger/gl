@@ -26,7 +26,7 @@ SUBROUTINE new_domain(ounit,geo,file,afull,bfull,ahalf,bhalf,maxl)
  ! -----------------------------------------------------
  ! Set key
 
- key=gribkey(001,006,000,105,2004,11,17,00,00,00,0,0,0,0,0,0.,0.,0.,'#',.TRUE.)
+ key=gribkey(001,006,000,105,2004,11,17,00,00,00,0,0,0,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.)
 
  geo%center  = 82
  geo%process = 1
@@ -56,7 +56,7 @@ SUBROUTINE new_domain(ounit,geo,file,afull,bfull,ahalf,bhalf,maxl)
 
  CALL PBOPEN(ounit,file,'W',iret)
  ALLOCATE(fld(geo%nlon,geo%nlat))
- fld = 1.
+ fld = 1._jprb
  CALL gwrite(ounit,geo,key,fld)
  CALL pbclose(ounit,iret)
 

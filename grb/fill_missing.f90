@@ -44,8 +44,8 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
       !
 
       lmr = 1
-      tf  = 0.
-      tw  = 0.
+      tf  = 0._jprb
+      tw  = 0._jprb
 
       found_none = .TRUE.
       

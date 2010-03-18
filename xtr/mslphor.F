@@ -24,7 +24,7 @@ C  polation; a simplification of the code in fiscoflt.f.
      $     del_pf(nlon*nlat)
 
       nhor=nlon*nlat
-      reflev=0.
+      reflev=0._jprb
 
 c  Geopotential on model (full) levels:
 
@@ -47,25 +47,25 @@ c  Gauss-Seidel iterations to obtain a modified pmsl:
 c  Set boundary values:
 
       do i=1,nlon
-         pmsl(i)=1.5*pmsl(i+nlon)-0.5*pmsl(i+2*nlon)
+         pmsl(i)=1.5_jprb*pmsl(i+nlon)-0.5_jprb*pmsl(i+2*nlon)
       enddo
 
       do i=nhor-nlon+1,nhor
-         pmsl(i)=1.5*pmsl(i-nlon)-0.5*pmsl(i-2*nlon)
+         pmsl(i)=1.5_jprb*pmsl(i-nlon)-0.5_jprb*pmsl(i-2*nlon)
       enddo
 
       do i=1,nhor-nlon+1,nlon
-         pmsl(i)=1.5*pmsl(i+1)-0.5*pmsl(i+2)
+         pmsl(i)=1.5_jprb*pmsl(i+1)-0.5_jprb*pmsl(i+2)
       enddo
 
       do i=nlon,nhor-nlon,nlon
-         pmsl(i)=1.5*pmsl(i-1)-0.5*pmsl(i-2)
+         pmsl(i)=1.5_jprb*pmsl(i-1)-0.5_jprb*pmsl(i-2)
       enddo
 
-      pmsl(1)=0.5*(pmsl(2)+pmsl(nlon+1))
-      pmsl(nlon)=0.5*(pmsl(2*nlon)+pmsl(nlon-1))
-      pmsl(nhor)=0.5*(pmsl(nhor-nlon)+pmsl(nhor-1))
-      pmsl(nhor-nlon+1)=0.5*(pmsl(nhor-nlon+2)+pmsl(nhor-2*nlon+1))
+      pmsl(1)=0.5_jprb*(pmsl(2)+pmsl(nlon+1))
+      pmsl(nlon)=0.5_jprb*(pmsl(2*nlon)+pmsl(nlon-1))
+      pmsl(nhor)=0.5_jprb*(pmsl(nhor-nlon)+pmsl(nhor-1))
+      pmsl(nhor-nlon+1)=0.5_jprb*(pmsl(nhor-nlon+2)+pmsl(nhor-2*nlon+1))
 
       return
       end

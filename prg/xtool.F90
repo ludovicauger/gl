@@ -385,7 +385,7 @@ PROGRAM xtool
     lsetup_readkey = .FALSE.
 
     ALLOCATE(accfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
-    accfld = 0.
+    accfld = 0._jprb
 
     DO j=1,nreadkey
 
@@ -588,7 +588,7 @@ PROGRAM xtool
 
  IF (.NOT.ALLOCATED(accfld) .AND. cdtg(1) /= -1 ) THEN
      ALLOCATE(accfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
-     accfld = 0.
+     accfld = 0._jprb
  ENDIF
 
  !
@@ -631,7 +631,7 @@ PROGRAM xtool
                       fhead(id)%geo%nlat,  &
                       key,tmp)
 
-          IF ( key%ppp == 001 .AND.  MAXVAL(tmp) < 100. ) tmp = EXP(tmp)
+          IF ( key%ppp == 001 .AND.  MAXVAL(tmp) < 100._jprb ) tmp = EXP(tmp)
 
 #endif
 
@@ -647,7 +647,7 @@ PROGRAM xtool
           ltmp = .TRUE.
 
           IF ( lmisval .OR. TRIM(operator) == 'SAL' ) THEN
-             WHERE(ABS(tmp - misval ) < 1. ) ltmp = .FALSE.
+             WHERE(ABS(tmp - misval ) < 1._jprb ) ltmp = .FALSE.
           ENDIF
 
           IF ( lresample ) THEN
@@ -656,8 +656,8 @@ PROGRAM xtool
              insize  =  fhead(id)%geo%dlat
              outsize =         outgeo%dlat
 
-             IF ( insize  < 5. ) insize  = insize * 110000.
-             IF ( outsize < 5. ) outsize = outsize * 110000.
+             IF ( insize  < 5._jprb ) insize  = insize * 110000._jprb
+             IF ( outsize < 5._jprb ) outsize = outsize * 110000._jprb
 
              IF ( insize > outsize ) THEN
 
@@ -719,7 +719,7 @@ PROGRAM xtool
 
     CASE(1)
 
-       WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6       )  
+       WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6_jprb       )  
           lmap = .TRUE.
        ELSEWHERE
           lmap = .FALSE.
@@ -744,8 +744,8 @@ PROGRAM xtool
 
     CASE(2)
 
-       WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6 .AND.   &
-              ABS(fld(:,:,2)-missing_data)>1.e-6       ) 
+       WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6_jprb .AND.   &
+              ABS(fld(:,:,2)-missing_data)>1.e-6_jprb       ) 
           lmap = .TRUE.
        ELSEWHERE
           lmap = .FALSE.
@@ -770,7 +770,7 @@ PROGRAM xtool
        CASE('PROD')
           allfld(:,:,j) = fld(:,:,1) * fld(:,:,2)
        CASE('AVE')
-          allfld(:,:,j) = 0.5 * (fld(:,:,1) + fld(:,:,2))
+          allfld(:,:,j) = 0.5_jprb * (fld(:,:,1) + fld(:,:,2))
        CASE('SAL')
     
           ! Call the sal routines
@@ -805,13 +805,13 @@ PROGRAM xtool
    
 
           outsize = outgeo%dlat
-          IF ( outsize < 5. ) outsize = outsize * 111.
-          outsize = outsize / 1000.
+          IF ( outsize < 5._jprb ) outsize = outsize * 111._jprb
+          outsize = outsize / 1000._jprb
    
           WRITE(6,*)'Call sal with:',cyear,cmonth,cday,caccu
 
           ! Make sure we compare the same domain
-          WHERE(ABS(fld(:,:,2) - missing_data) < 1.e-6 ) fld(:,:,1) = missing_data
+          WHERE(ABS(fld(:,:,2) - missing_data) < 1.e-6_jprb ) fld(:,:,1) = missing_data
 
           CALL sal_common(outgeo%nlon,outgeo%nlat,          &
                           salmaxobj,                        &
@@ -829,9 +829,9 @@ PROGRAM xtool
 
     CASE(3)
 
-       WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6 .AND.   &
-              ABS(fld(:,:,2)-missing_data)>1.e-6 .AND.   &
-              ABS(fld(:,:,3)-missing_data)>1.e-6       ) 
+       WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6_jprb .AND.   &
+              ABS(fld(:,:,2)-missing_data)>1.e-6_jprb .AND.   &
+              ABS(fld(:,:,3)-missing_data)>1.e-6_jprb       ) 
           lmap = .TRUE.
        ELSEWHERE
           lmap = .FALSE.
@@ -881,15 +881,15 @@ PROGRAM xtool
    
 
           outsize = outgeo%dlat
-          IF ( outsize < 5. ) outsize = outsize * 111.
-          outsize = outsize / 1000.
+          IF ( outsize < 5._jprb ) outsize = outsize * 111._jprb
+          outsize = outsize / 1000._jprb
    
           WRITE(6,*)'Call sal with:',cyear,cmonth,cday,caccu
 
           fld(:,:,1) = fld(:,:,1) - fld(:,:,2)
 
           ! Make sure we compare the same domain
-          WHERE(ABS(fld(:,:,3) - missing_data) < 1.e-6 ) fld(:,:,1) = missing_data
+          WHERE(ABS(fld(:,:,3) - missing_data) < 1.e-6_jprb ) fld(:,:,1) = missing_data
 
           CALL sal_common(outgeo%nlon,outgeo%nlat,          &
                           salmaxobj,                        &
@@ -925,7 +925,7 @@ PROGRAM xtool
 
        IF (.NOT.ALLOCATED(accfld2)) THEN
           ALLOCATE(accfld2(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
-          accfld2 = 0.
+          accfld2 = 0._jprb
        ENDIF
 
        accfld2 = accfld2 + allfld2

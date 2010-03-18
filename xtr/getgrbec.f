@@ -82,7 +82,7 @@ C
       key%ppp = 152
       key%lll = 001
       CALL GREAD(LUNARC,NX,NY,KEY,PS)
-      IF (MAXVAL(PS) < 100. ) PS = EXP(PS)
+      IF (MAXVAL(PS) < 100._jprb ) PS = EXP(PS)
 C
 C
 C*              5.3  READ MODEL LEVEL FIELDS
@@ -138,13 +138,13 @@ C Convert dewpoint to relative humidity (0 to 1)
       DO II=1,NX
 	DO JJ=1,NY
 
-         ZT2C  = T2M(II,JJ)  - 273.15
-         ZTD2C = TD2M(II,JJ) - 273.15
+         ZT2C  = T2M(II,JJ)  - 273.15_jprb
+         ZTD2C = TD2M(II,JJ) - 273.15_jprb
 
-         ENUM = 610.78 * exp( (17.27*ZTD2C) / (237.3+ZTD2C) )
-         EDEN = 6.112  * exp( (17.67*ZT2C) / (243.5+ZT2C) )
+         ENUM=610.78_jprb * exp((17.27_jprb*ZTD2C)/(237.3_jprb+ZTD2C))
+         EDEN=6.112_jprb  * exp((17.67_jprb*ZT2C)/(243.5_jprb+ZT2C))
 
-         RH2M(II,JJ) = ENUM/(EDEN*100.)
+         RH2M(II,JJ) = ENUM/(EDEN*100._jprb)
 
         END DO
       END DO
@@ -215,7 +215,7 @@ C
             CALL GREAD(LUNARC,NX,NY,KEY,twork(:,ITYP))
          ENDDO
 
-         CALL GRWEIGHT(NX,NY,NTYP,1,1,1,1,1,99.,
+         CALL GRWEIGHT(NX,NY,NTYP,1,1,1,1,1,99._jprb,
      $                 TWORK,TS,FWORK,WORK)
 
       ENDIF
@@ -245,7 +245,7 @@ C     Snow
             CALL GREAD(LUNARC,NX,NY,KEY,twork(:,ITYP))
          ENDDO
 
-         CALL GRWEIGHT(NX,NY,NTYP,1,1,1,1,1,99.,
+         CALL GRWEIGHT(NX,NY,NTYP,1,1,1,1,1,99._jprb,
      $                 TWORK,SN,FWORK,WORK)
 
       ENDIF
@@ -293,12 +293,12 @@ C
       AFULL = glist%afull
       BFULL = glist%bfull
 
-      ahalf(nlev+1) = 0.0
-      bhalf(nlev+1) = 1.0
+      ahalf(nlev+1) = 0.0_jprb
+      bhalf(nlev+1) = 1.0_jprb
 c
       do ilev=nlev,1,-1
-         ahalf(ilev) = 2.0*afull(ilev) - ahalf(ilev+1)
-         bhalf(ilev) = 2.0*bfull(ilev) - bhalf(ilev+1)
+         ahalf(ilev) = 2.0_jprb*afull(ilev) - ahalf(ilev+1)
+         bhalf(ilev) = 2.0_jprb*bfull(ilev) - bhalf(ilev+1)
       end do
 
 c

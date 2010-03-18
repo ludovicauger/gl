@@ -106,7 +106,7 @@ C
       fldwrk  = err_ind
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       PS = fldwrk(1:nx,1:ny)
-      IF (MAXVAL(PS) < 100. ) PS = EXP(ps)
+      IF (MAXVAL(PS) < 100._jprb ) PS = EXP(ps)
 C
 C
 C*              5.3  READ MODEL LEVEL FIELDS
@@ -222,8 +222,8 @@ C
 C
 C*             5.8.1 large scale precipitation
 C
-      ACCPRL = 0.
-      ACCPRC = 0.
+      ACCPRL = 0._jprb
+      ACCPRC = 0._jprb
       key%name = 'SURFPREC.EAU.GEC'
       fldwrk  = err_ind
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
@@ -290,8 +290,8 @@ C
 
 c
       DO ilev=nlev,1,-1
-         afull(ilev) = 0.5 * SUM(ahalf(ilev:ilev+1))
-         bfull(ilev) = 0.5 * SUM(bhalf(ilev:ilev+1))
+         afull(ilev) = 0.5_jprb * SUM(ahalf(ilev:ilev+1))
+         bfull(ilev) = 0.5_jprb * SUM(bhalf(ilev:ilev+1))
       ENDDO
 
 c

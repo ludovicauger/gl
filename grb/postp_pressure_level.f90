@@ -175,7 +175,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  ENDIF
 
  ps(:,:) = allfld(:,:,key%pos)
- IF ( MAXVAL(ps) < 100. ) ps = EXP(ps)
+ IF ( MAXVAL(ps) < 100._jprb ) ps = EXP(ps)
 
  ALLOCATE(fis(geo%nlon,geo%nlat))
  IF ( input_is_ecmwf ) THEN
@@ -237,7 +237,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
         IF ( key%pos /= -1 ) THEN
            CALL grweight(geo%nlon,geo%nlat,ntyp,     &
-                1,1,1,1,1,99.,                       &
+                1,1,1,1,1,99._jprb,                       &
                 twork,ts,fwork,work)
         ENDIF
 
@@ -381,7 +381,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
           ALLOCATE(fif(geo%nlon,geo%nlat,geo%nlev+1))
           fif(:,:,geo%nlev+1) = fi(:,:,geo%nlev+1)
           DO ii=geo%nlev,1,-1
-             fif(:,:,ii) = 0.5 * (fi(:,:,ii) + fi(:,:,ii+1))
+             fif(:,:,ii) = 0.5_jprb * (fi(:,:,ii) + fi(:,:,ii+1))
           ENDDO
        ENDIF
 
@@ -488,32 +488,32 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
        CALL fipint(fi,ps,fis,ts,t,                     &
                    geo%nlon,geo%nlat,geo%nlev,         &
-                   100.*readkey(i)%lll,                &
+                   100._jprb*readkey(i)%lll,                &
                    allfld(:,:,i),ah,bh,bf)
  
     CASE(011)
 
        CALL tpint(t,ps,ts,fis,                         &
                   geo%nlon,geo%nlat,geo%nlev,          &
-                  100.*readkey(i)%lll,                 &
+                  100._jprb*readkey(i)%lll,                 &
                   allfld(:,:,i),af,bf)
  
     CASE(017)
 
        CALL xpint(ps,td,geo%nlon,geo%nlat,geo%nlev,    &
-                  100.*readkey(i)%lll,                 &
+                  100._jprb*readkey(i)%lll,                 &
                   allfld(:,:,i),1.0_jprb,af,bf)
  
     CASE(051)
 
        CALL xpint(ps,q,geo%nlon,geo%nlat,geo%nlev,     &
-                  100.*readkey(i)%lll,                 &
+                  100._jprb*readkey(i)%lll,                 &
                   allfld(:,:,i),1.0_jprb,af,bf)
  
     CASE(052)
 
        CALL xpint(ps,rh,geo%nlon,geo%nlat,geo%nlev,    &
-                  100.*readkey(i)%lll,                 &
+                  100._jprb*readkey(i)%lll,                 &
                   allfld(:,:,i),1.0_jprb,af,bf)
  
     CASE DEFAULT
@@ -521,7 +521,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
        ! All other variables
        CALL xpint(ps,xx(:,:,:,parpos(readkey(i)%ppp)), &
                   geo%nlon,geo%nlat,geo%nlev,          &
-                  100.*readkey(i)%lll,                 &
+                  100._jprb*readkey(i)%lll,                 &
                   allfld(:,:,i),1.0_jprb,af,bf)
  
     END SELECT

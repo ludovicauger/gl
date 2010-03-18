@@ -101,9 +101,9 @@ USE YOMOP , ONLY : NCADFORM
 
       ! constants
 
-      REAL(KIND=jprb), PARAMETER :: ZPI  = 3.14159265358979
-      REAL(KIND=jprb), PARAMETER :: ZRTD = 180./ZPI  ! rad to deg conversion
-      REAL(KIND=jprb), PARAMETER :: ZG = 9.81
+      REAL(KIND=jprb), PARAMETER :: ZPI  = 3.14159265358979_jprb
+      REAL(KIND=jprb), PARAMETER :: ZRTD = 180._jprb/ZPI  ! rad to deg conversion
+      REAL(KIND=jprb), PARAMETER :: ZG = 9.81_jprb
 
       ! variables
 
@@ -167,7 +167,7 @@ USE YOMOP , ONLY : NCADFORM
       IROTEQ = 0
       ISOTRP = 1
       IGIV0  = 0
-      ZRPK   = 9.
+      ZRPK   = 9._jprb
 
       ! --------------------
       ! 2. Read the namelist
@@ -183,12 +183,12 @@ USE YOMOP , ONLY : NCADFORM
       NMSMAX    = 1
       NSMAX    = 1
       NFLEV     = 41
-      ZDELX     = 250000.
-      ZDELY     = 250000.
+      ZDELX     = 250000._jprb
+      ZDELY     = 250000._jprb
       CLFILEOUT = '3D.file'
       LMAP      = .FALSE.
       LNHDYN    = .TRUE.
-      ZP00      = 101325.
+      ZP00      = 101325._jprb
       LQVGRP    = .TRUE.
       LQC    = .FALSE.
       LQI    = .FALSE.
@@ -213,8 +213,8 @@ USE YOMOP , ONLY : NCADFORM
       ! domain size
       ZLX = ZDELX*NDLON
       ZLY = ZDELY*NDGL
-      ZWXN=2.* ZPI/ZLX
-      ZWYN=2. * ZPI/ZLY
+      ZWXN=2._jprb* ZPI/ZLX
+      ZWYN=2._jprb * ZPI/ZLY
 
       ! Set up namelist-deductible variables
 
@@ -251,14 +251,14 @@ USE YOMOP , ONLY : NCADFORM
 
       ! Default géometrie for LMAP=F
 
-      ZLON0 = 0. /ZRTD
-      ZLAT0 = 44./ZRTD
-      ZLONC = 0. /ZRTD
-      ZLATC = 45./ZRTD
-      ZLON1 = 0. /ZRTD
-      ZLAT1 = 43./ZRTD
-      ZLON2 = 0. /ZRTD
-      ZLAT2 = 45./ZRTD
+      ZLON0 = 0._jprb /ZRTD
+      ZLAT0 = 44._jprb/ZRTD
+      ZLONC = 0._jprb /ZRTD
+      ZLATC = 45._jprb/ZRTD
+      ZLON1 = 0._jprb /ZRTD
+      ZLAT1 = 43._jprb/ZRTD
+      ZLON2 = 0._jprb /ZRTD
+      ZLAT2 = 45._jprb/ZRTD
 
 
       ! ----------------------
@@ -292,7 +292,7 @@ USE YOMOP , ONLY : NCADFORM
       CALL FAITOU(IREP,IUFD,LLNOMM,CLFILEOUT,'NEW', &
      &            LLERFA,LLIMST,INIMES,IBARP,IBARI,CLMCA)
 
-      IF (IREP.NE.0) STOP
+      IF (IREP .NE. 0) STOP
 
 
       ! 4.4 Impose no GRIB encoding (no packing)
@@ -300,7 +300,7 @@ USE YOMOP , ONLY : NCADFORM
       INGRIG = 0
       CALL FAVEUR(IREP,IUFD,INGRIB,INBPDG,INBCSP, &
      &  ISTRON,IPUILA,IDMOPL)
-      IF (IREP.NE.0) STOP
+      IF (IREP .NE. 0) STOP
         print*,'IREP=',IREP
         print*,'IUFD=',IUFD
         print*,'INGRIB=',INGRIB
@@ -310,7 +310,7 @@ USE YOMOP , ONLY : NCADFORM
         print*,'IPUILA=',IPUILA
         print*,'IDMOPL=',IDMOPL
       CALL FAGOTE(IREP,IUFD,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
-      IF (IREP.NE.0) STOP
+      IF (IREP .NE. 0) STOP
 
       ! 4.3 Initialize the date
       IDATE(1)  = IYEAR
@@ -326,7 +326,7 @@ USE YOMOP , ONLY : NCADFORM
       IDATE(11) = 0
 
       CALL FANDAR(IREP,IUFD,IDATE)
-      IF (IREP.NE.0) STOP
+      IF (IREP .NE. 0) STOP
 
       ! ----------------------------
       ! 5. Write data for ATMOSPHERE
@@ -343,7 +343,7 @@ USE YOMOP , ONLY : NCADFORM
       !
       LLCOSP = .FALSE.      
       ALLOCATE(ZOUT (NDLON,NDGL))
-      ZOUT(:,:) = 0.
+      ZOUT(:,:) = 0._jprb
 
 
       ! 5.1 Grid point surface geopotential
@@ -366,7 +366,7 @@ USE YOMOP , ONLY : NCADFORM
 
 
       CALL FAIENC(IREP,IUFD,'SURF',1,'GEOPOTENTIEL',ZOUT,LLCOSP)
-      IF (IREP.NE.0) STOP    
+      IF (IREP .NE. 0) STOP    
       !  
       DEALLOCATE (ZOUT)  
 
@@ -517,7 +517,7 @@ USE YOMOP , ONLY : NCADFORM
 if ((JLEV>=48)) then
 do I=15,16
 do J=15,16
-         ZFFT(I,J) = ZT+2.
+         ZFFT(I,J) = ZT+2._jprb
 end do
 end do
 endif
@@ -638,7 +638,7 @@ print*,'minval(ZFFT)_AR=',minval(ZFFT)
 
          DO I = 1,NDLON
          DO J = 1,NDGL
-            ZFFT(I,J) = 0.
+            ZFFT(I,J) = 0._jprb
          ENDDO
          ENDDO
 
@@ -654,7 +654,7 @@ print*,'minval(ZFFT)_AR=',minval(ZFFT)
 
          DO I = 1,NDLON
          DO J = 1,NDGL
-            ZFFT(I,J) = 0.
+            ZFFT(I,J) = 0._jprb
          ENDDO
          ENDDO
 
@@ -674,7 +674,7 @@ print*,'minval(ZFFT)_AR=',minval(ZFFT)
 
          DO I = 1,NDLON
          DO J = 1,NDGL
-            ZFFT(I,J) = 0.
+            ZFFT(I,J) = 0._jprb
          ENDDO
          ENDDO
 
@@ -688,7 +688,7 @@ print*,'minval(ZFFT)_AR=',minval(ZFFT)
 
          DO I = 1,NDLON
          DO J = 1,NDGL
-            ZFFT(I,J) = 0.
+            ZFFT(I,J) = 0._jprb
          ENDDO
          ENDDO
 
@@ -702,7 +702,7 @@ print*,'minval(ZFFT)_AR=',minval(ZFFT)
 
          DO I = 1,NDLON
          DO J = 1,NDGL
-            ZFFT(I,J) = 0.
+            ZFFT(I,J) = 0._jprb
          ENDDO
          ENDDO
 
@@ -716,7 +716,7 @@ print*,'minval(ZFFT)_AR=',minval(ZFFT)
 
          DO I = 1,NDLON
          DO J = 1,NDGL
-            ZFFT(I,J) = 0.
+            ZFFT(I,J) = 0._jprb
          ENDDO
          ENDDO
 
@@ -730,7 +730,7 @@ print*,'minval(ZFFT)_AR=',minval(ZFFT)
 
          DO I = 1,NDLON
          DO J = 1,NDGL
-            ZFFT(I,J) = 0.
+            ZFFT(I,J) = 0._jprb
          ENDDO
          ENDDO
 
@@ -759,7 +759,7 @@ print*,'minval(ZFFT)_AR=',minval(ZFFT)
       !
       LLCOSP = .FALSE.      
       ALLOCATE(ZOUT (NDLON,NDGL))
-      ZOUT(:,:) = 0.
+      ZOUT(:,:) = 0._jprb
 
       
         ! Surf Temperature

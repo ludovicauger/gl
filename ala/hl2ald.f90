@@ -225,7 +225,7 @@ SUBROUTINE hl2ald(infile,outfile)
  DO j=1,ntyp
     surfkey%lll = 900 + j
     CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,surffld(:,:,j))
-    IF ( surfkey%lll == 901 ) surffld(:,:,j) = 1.0
+    IF ( surfkey%lll == 901 ) surffld(:,:,j) = 1.0_jprb
  ENDDO
  surfkey%lll = 0
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
@@ -287,7 +287,7 @@ SUBROUTINE hl2ald(infile,outfile)
  DO j=1,ntyp
     surfkey%lll = 950 + j
     CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,surffld(:,:,j))
-    IF ( surfkey%lll == 951 ) surffld(:,:,j) = 1.0
+    IF ( surfkey%lll == 951 ) surffld(:,:,j) = 1.0_jprb
  ENDDO
 
  surfkey%lll = 999
@@ -535,7 +535,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%ttt = 105
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
- allfld(:,:,surfkey%pos ) = 0.1
+ allfld(:,:,surfkey%pos ) = 0.1_jprb
 
  ! ------------------------------------------
  ! ---------- END OF HARD SETTINGS ----------
@@ -567,7 +567,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 000
  surfkey%ttt = 105
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos) * rd1 * gconv)
+ allfld(:,:,surfkey%pos)  = MAX(0.0_jprb,allfld(:,:,surfkey%pos) * rd1 * gconv)
  IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
 
  !
@@ -584,7 +584,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 999
  surfkey%ttt = 105
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.0_JPRB,allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv)
+ allfld(:,:,surfkey%pos)  = MAX(0.0_jprb,allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv)
  IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
 
  ! Snow
@@ -690,7 +690,7 @@ SUBROUTINE hl2ald(infile,outfile)
           tt_ind = MAX(1_JPIM, 1 + INT((ht273 - allfld(ii,jj,tt_pos))/dttabl))
           tt_ind = MIN(tt_ind,1750_JPIM)
           allfld(ii,jj,ci_pos) = allfld(ii,jj,cw_pos) *        prbice(tt_ind)
-          allfld(ii,jj,cw_pos) = allfld(ii,jj,cw_pos) * ( 1. - prbice(tt_ind))
+          allfld(ii,jj,cw_pos) = allfld(ii,jj,cw_pos) * ( 1._jprb - prbice(tt_ind))
        ENDDO
        ENDDO
    

@@ -219,7 +219,7 @@ PROGRAM domain_prop
 
     WRITE(6,*)glist%geo%nlon*glist%geo%nlat
     WRITE(6,*)2
-    WRITE(6,*)3600.
+    WRITE(6,*)3600._jprb
     WRITE(6,*)lfiyy
     WRITE(6,*)lfimm
     WRITE(6,*)lfidd
