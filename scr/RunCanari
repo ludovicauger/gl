@@ -175,13 +175,18 @@ d_CANARI=$WRK/$WDIR
        ls -l $WRK/fc_start
 
     else
-
-       # Relink first guess and fc_start
-       ln -sf $WRK/ICMSHANAL+0000 $WRK/first_guess
-       ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
-       ls -l $WRK/fc_start
-       ls -l $WRK/first_guess
-
+       # Not re-link first guess if we use CANARI_OI_MAIN for ANASURF
+       # CANARI is then only done to find increments
+       if [ $ANASURF = CANARI_OI_MAIN ]; then
+         ln -sf $WRK/ICMSHANAL+0000 $WRK/surface_increments
+         ls -l $WRK/surface_increments
+       else
+         # Relink first guess and fc_start
+         ln -sf $WRK/ICMSHANAL+0000 $WRK/first_guess
+         ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
+         ls -l $WRK/fc_start
+         ls -l $WRK/first_guess
+       fi
     fi
 
 
