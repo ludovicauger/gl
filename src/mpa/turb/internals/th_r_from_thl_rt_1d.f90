@@ -100,8 +100,8 @@ DO II=1,20
     IF (ZT(JJ) > 273.15) THEN
 ! warm cloud
      
-      ZFPP = ZFOES(JJ)/PP(JJ)
       ZFOES(JJ) = EXP( XALPW - XBETAW/ZT(JJ) - XGAMW*LOG(ZT(JJ))  )
+      ZFPP = ZFOES(JJ)/PP(JJ)
       ZQSAT(JJ) = ZXRDRV*ZFPP / (1.+(ZXRDRV-1.)*ZFPP)
       ZRVSAT(JJ) = Z1COEF*ZQSAT(JJ)*(1+PRT(JJ))+ZCOEF*PRV(JJ)
       PRV(JJ) = PRV(JJ)-MAX(0.,PRV(JJ)-ZRVSAT(JJ))
