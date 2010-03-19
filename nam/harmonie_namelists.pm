@@ -1990,6 +1990,14 @@ NAMXFU=>{
  },
 );
 
+%arome_canari=(
+ NAMGFL=>{
+  'YQ_NL%LGPINGP' => '.TRUE.,',
+  'YQ_NL%LGP' => '.TRUE.,',
+  'YQ_NL%LSP' => '.FALSE.,',
+  'YQ_NL%NREQIN' => '1,',
+ },
+);
  
 # Screening
 %screening=(
