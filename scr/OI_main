@@ -16,8 +16,8 @@ trap "Trapbody $WDIR ; exit 1" 0
 set -x
 
 # Fetch first_guess and result from CANARI
-ln -s $WRK/first_guess         FG_OI_MAIN
-ln -s $WRK/surface_increments  CANARI
+ln -s $WRK/first_guess       FG_OI_MAIN
+ln -s $WRK/CANARI            CANARI
 
 # Copy first guess for surfex to SURFXINI.lfi. 
 # SURFEX need full file because it corrects with increments
