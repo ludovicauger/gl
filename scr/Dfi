@@ -123,6 +123,7 @@ if [ $DFI == "idfi" ] ; then
 
    sed -e "s/BDINT/$LBDINT/" \
        -e "s/LLINC/.TRUE./" \
+       -e "s/N1SFXHIS=1/N1SFXHIS=0/" \
        -e "s/WRITESLIST/$WRITESLIST/" \
        -e "s/WRITELIST/$WRITELIST/" \
        -e "s/NBPROC/$NPROC/g" \
@@ -181,6 +182,7 @@ fi
 
 sed -e "s/BDINT/$LBDINT/" \
     -e "s/LLINC/.TRUE./" \
+    -e "s/N1SFXHIS=1/N1SFXHIS=0/" \
     -e "s/WRITESLIST/$WRITESLIST/" \
     -e "s/WRITELIST/$WRITELIST/" \
     -e "s/NBPROC/$NPROC/g" \

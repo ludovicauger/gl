@@ -96,7 +96,7 @@ PROGRAM OI_MAIN
 !
  NAMELIST/NAM_NACVEG/NECHGU,RCLIMCA,RCLISST,SIGH2MO,SIGT2MO,SIGWGO,SIGWGB,SIGW2B, &
                      LOBSWG,LOBS2M,LIMVEG,SPRECIP2,RTHR_QC,SIGWGO_MAX,RSCAL_JAC, &
-                     LPRINT,LAROME,CISBA
+                     LPRINT,LAROME,CISBA,LCLIM
 ! ----------------------------------------------------------------------------------
 !
  print *,'--------------------------------------------------------------------------'
@@ -637,7 +637,7 @@ PROGRAM OI_MAIN
  ENDDO
 !
 ! Search for the nearest grid point values for lake and sea points
-! at locations where the water fracion is less than 50 % 
+! at locations where the water fraction is less than 50 % 
 ! and therefore no useful information is given from the SST analysis
 !
  ZLST(:) = PLST(:)
@@ -702,12 +702,15 @@ PROGRAM OI_MAIN
  YVAR='TS_WATER'
  YPREFIX='X_Y_TS_WATER (K)                                  '
  CALL WRITE_SURF(YPROGRAM,YVAR,PLST,IRESP,HCOMMENT=YPREFIX)
- YVAR='T_ROAD3'
- YPREFIX='X_Y_T_ROAD3 (K)                                   '
- CALL WRITE_SURF(YPROGRAM,YVAR,PTRD3,IRESP,HCOMMENT=YPREFIX)
  YVAR='WSNOW_VEG1'
  YPREFIX='X_Y_WSNOW_VEG1 (kg/m2)                            '
  CALL WRITE_SURF(YPROGRAM,YVAR,PSNS,IRESP,HCOMMENT=YPREFIX)
+!
+ IF ( LAROME ) THEN
+    YVAR='T_ROAD3'
+    YPREFIX='X_Y_T_ROAD3 (K)                                   '
+    CALL WRITE_SURF(YPROGRAM,YVAR,PTRD3,IRESP,HCOMMENT=YPREFIX)
+ ENDIF
 !
  CALL END_IO_SURF_n(YPROGRAM)
  CALL IO_BUFF_CLEAN_n

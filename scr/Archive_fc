@@ -15,8 +15,14 @@ if [ $ANASURF != none ] ; then
    # Archive surface analysis 
    # 
 
-   [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || mv ICMSHANAL+0000 $ARCHIVE/.
+   [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || {
 
+      # Archive output from CANARI
+      mv ICMSHANAL+0000 $ARCHIVE/.
+
+      # Archive output from OI_MAIN
+      [[ $ANASURF = CANARI_OI_MAIN ]] && mv PREP.lfi $ARCHVIE/.
+   } 
 fi 
 
 if [ $ANAATMO = 3DVAR ] ; then

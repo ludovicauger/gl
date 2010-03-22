@@ -6,8 +6,6 @@
 #
 . header.sh
 
-set -x
-
 # Create working directory
 
 [[ -s $HM_DATA/obsmonitor ]] || mkdir $HM_DATA/obsmonitor
@@ -89,4 +87,7 @@ cd $EXTRARCH
 
 $WEBCALL -x 
 
+cd $HM_DATA/obsmonitor
+rm -fr $WDIR
 trap - 0
+exit
