@@ -7,4 +7,5 @@
                        LOBSWG      =.FALSE.,
                        LAROME      =LAROME,
                        LPRINT      =.FALSE.,
+                       CISBA       =CISBA,
 /

@@ -58,6 +58,7 @@ PROGRAM OI_MAIN
  CHARACTER(LEN=6)                         :: YPROGRAM  = 'LFI   '
  CHARACTER(LEN=6)                         :: YPROGRAM2 = 'FA    '
  CHARACTER(LEN=2)                         :: CMONTH
+ CHARACTER(LEN=3)                         :: CISBA     = '3-L'
  INTEGER                                  :: IYEAR                      ! current year (UTC)
  INTEGER                                  :: IMONTH                     ! current month (UTC)
  INTEGER                                  :: IDAY                       ! current day (UTC)
@@ -95,7 +96,7 @@ PROGRAM OI_MAIN
 !
  NAMELIST/NAM_NACVEG/NECHGU,RCLIMCA,RCLISST,SIGH2MO,SIGT2MO,SIGWGO,SIGWGB,SIGW2B, &
                      LOBSWG,LOBS2M,LIMVEG,SPRECIP2,RTHR_QC,SIGWGO_MAX,RSCAL_JAC, &
-                     LPRINT,LAROME
+                     LPRINT,LAROME,CISBA
 ! ----------------------------------------------------------------------------------
 !
  print *,'--------------------------------------------------------------------------'
@@ -225,36 +226,39 @@ PROGRAM OI_MAIN
  CALL READ_SURF(YPROGRAM,'WSNOW_VEG1',PSNS,  IRESP)
  CALL READ_SURF(YPROGRAM,'SST',       PSST,  IRESP)
  CALL READ_SURF(YPROGRAM,'TS_WATER',  PLST,  IRESP)
- CALL READ_SURF(YPROGRAM,'T_ROAD3',   PTRD3,  IRESP)
+!
+ IF ( LAROME ) THEN
+    CALL READ_SURF(YPROGRAM,'T_ROAD3',   PTRD3,  IRESP)
+ ELSE
+    PTRD3(:) = XUNDEF
+ ENDIF
 !
  CALL READ_SURF(YPROGRAM,'T2M',       PTCLS, IRESP)
  CALL READ_SURF(YPROGRAM,'HU2M',      PHCLS, IRESP)
  CALL READ_SURF(YPROGRAM,'ZON10M',    PUCLS, IRESP)
  CALL READ_SURF(YPROGRAM,'MER10M',    PVCLS, IRESP)
 !
-! Read constant surface fields
+! Read constant and time dependent surface fields
 !
- IF (LAROME) THEN
+ SELECT CASE(TRIM(CISBA))
+ CASE('3-L')
    CALL READ_SURF(YPROGRAM,'RSMIN',     PRSMIN,IRESP)
    CALL READ_SURF(YPROGRAM,'DG2',       PD2,   IRESP)
- ELSE
-   CALL READ_SURF(YPROGRAM,'D_RSMIN',   PRSMIN,IRESP)
-   CALL READ_SURF(YPROGRAM,'D_DG2',     PD2,   IRESP)
- ENDIF
- CALL READ_SURF(YPROGRAM,'SAND',      PSAB,  IRESP)
- CALL READ_SURF(YPROGRAM,'CLAY',      PARG,  IRESP)
-!
-! Read time dependent surface fields
-!
- IF (LAROME) THEN
    CALL READ_SURF(YPROGRAM,'LAI',       PLAI,  IRESP)
    CALL READ_SURF(YPROGRAM,'VEG',       PVEG,  IRESP)
- ELSE 
+ CASE('2-L')
+   CALL READ_SURF(YPROGRAM,'D_RSMIN',   PRSMIN,IRESP)
+   CALL READ_SURF(YPROGRAM,'D_DG2',     PD2,   IRESP)
    YVAR='D_LAI_T'//CMONTH
    CALL READ_SURF(YPROGRAM,YVAR,        PLAI,  IRESP)
    YVAR='D_VEG_T'//CMONTH
    CALL READ_SURF(YPROGRAM,YVAR,        PVEG,  IRESP)
- ENDIF
+ CASE DEFAULT
+   CALL ABOR1_SFX('UNKNOWN OPTION IN OI_MAIN CISBA:'//CISBA)
+ END SELECT 
+!
+ CALL READ_SURF(YPROGRAM,'SAND',      PSAB,  IRESP)
+ CALL READ_SURF(YPROGRAM,'CLAY',      PARG,  IRESP)
 !
 ! Print 
 !

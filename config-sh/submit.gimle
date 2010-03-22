@@ -61,7 +61,7 @@ $par_job{'ZNPROCY'}         = 'export NPROCY='.$nprocy ;
 # Scalar jobs
 @scalar_list = ('Makegrib','Run_fldver','ClimateInter','Climate',
                 'Prep_ini_surfex','Build_rootpack','RunBatodb',
-                'RunBlend','Archive_mars',
+                'RunBlend','Archive_mars','OI_main',
                 'Build_gmkpack','gl_bd','e927_bd',
                 'Prepare_pgd','RunInit','odb2ascii');
 

@@ -106,7 +106,47 @@ sed -e "s/BDINT/$LBDINT/" \
 
 if [ $SURFACE = "surfex" ] ; then
 
-   cp $HM_LIB/nam/EXSEG1.nam  EXSEG1.nam
+cat << EOF > EXSEG1.nam     
+&NAM_SEAFLUXn
+  CSEA_FLUX='ECUME'
+  LPWG=.TRUE.,
+  LPRECIP=.FALSE.,
+  LPWEBB=.FALSE.,
+/
+EOF
+
+if [ $PHYSICS = "arome" ] ; then
+cat << EOF >> EXSEG1.nam
+&NAM_SURF_ATMn
+ XRIMAX=0.2,
+/
+&NAM_DIAG_SURFn
+ LSURF_BUDGET=.TRUE.,
+ N2M=1,
+/
+&NAM_DIAG_ISBAn
+ LPGD=.TRUE.,
+/
+EOF
+else
+
+# ALADIN 
+cat << EOF >> EXSEG1.nam
+&NAM_DIAG_ISBAn
+  LSURF_EVAP_BUDGET=.TRUE.,
+  LSURF_MISC_BUDGET=.TRUE.,
+  LPGD=.TRUE.,
+/
+&NAM_DIAG_SURFn
+  N2M=2,
+  LSURF_BUDGET=.TRUE.,
+  LCOEF=.TRUE.,
+  LSURF_VARS=.TRUE.,
+/
+EOF
+
+
+fi
 
    if [ $SURFEXOUTPUT = "small" ] ; then
 cat << EOF >> EXSEG1.nam     

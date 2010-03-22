@@ -48,24 +48,24 @@ cat << EOF > OPTIONS.nam
               NIMAX=$NDLUXG, NJMAX=$NDGUXG, XDX=$GSIZE, XDY=$GSIZE /
 &NAM_COVER    YCOVER='ecoclimats_v2', YFILETYPE='DIRECT' /
 &NAM_ZS       YZS='gtopo30',    YFILETYPE='DIRECT' /
-&NAM_SEABATHY XUNIF_SEABATHY=0., /
-&NAM_PGD_SCHEMES CNATURE='ISBA ', CSEA='SEAFLX', CWATER='WATFLX', CTOWN='TEB ' /
+&NAM_ISBA     YCLAY='clay_fao', YCLAYFILETYPE='DIRECT' ,
+              YSAND='sand_fao', YSANDFILETYPE='DIRECT' / 
 EOF
 
 if [ $PHYSICS = arome ] ; then
 
 cat << EOF >> OPTIONS.nam
-&NAM_ISBA     YCLAY='clay_fao', YCLAYFILETYPE='DIRECT' ,
-              YSAND='sand_fao', YSANDFILETYPE='DIRECT' / 
+&NAM_SEABATHY XUNIF_SEABATHY=0., /
+&NAM_PGD_SCHEMES CNATURE='ISBA ', CSEA='SEAFLX', CWATER='WATFLX', CTOWN='TEB ' /
 EOF
 
 else
 
 # These settings should match what is expected in OI_MAIN and VARASSIM
+# This is settings for 3L ISBA
 
 cat << EOF >> OPTIONS.nam
-&NAM_ISBA     YCLAY='clay_fao', YCLAYFILETYPE='DIRECT',
-              YSAND='sand_fao', YSANDFILETYPE='DIRECT',
+&NAM_PGD_ARRANGE_COVER LTOWN_TO_ROCK=T /
 /
 EOF
 

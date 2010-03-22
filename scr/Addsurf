@@ -131,6 +131,7 @@ mv fort.11 $WRK/FG_ADDSURF
 
 # Update the first guess
 ln -sf $WRK/FG_ADDSURF $WRK/first_guess
+ln -sf $WRK/FG_ADDSURF $WRK/fc_start
 
 # Normal exit
 cd ..

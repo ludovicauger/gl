@@ -112,6 +112,21 @@ ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
 # SURFEX namelist
 cp $HM_LIB/nam/PRE_REAL1.nam .
 
+if [ $PHYSICS = "arome" ] ; then
+
+cat << EOF >> PRE_REAL1.nam 
+&NAM_PREP_ISBA
+  LISBA_CANOPY = .TRUE.,
+/
+&NAM_PREP_SEAFLUX
+  LSEA_SBL=.TRUE.,
+/
+&NAM_PREP_WATFLUX
+  LWAT_SBL=.FALSE.,
+/
+EOF
+fi
+
 #  Get the fullpos namelist
 NAMELIST=$HM_LIB/nam/namelist_e927_surfex
 
