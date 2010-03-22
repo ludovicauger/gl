@@ -33,7 +33,7 @@ while ( <@ARGV> ) {
 # Verification dates and settings are defined further down
 #
 
-$dtg       = 2008100100;
+$dtg       = 2008093018;
 $dtgend    = 2008100100;
 $ll=06;
 
