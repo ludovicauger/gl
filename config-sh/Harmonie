@@ -18,11 +18,11 @@ $Default_host = "ecgate";
 
 =head1 NAME
 
-Harmonie setup  [ -r release ][ -h host ]
+Harmonie setup  [ -r release ][ -h host ][ -c configuration ]
 
 =head1 SYNOPSIS
 
-Harmonie setup  [ -r release ][ -h host ]
+Harmonie setup  [ -r release ][ -h host ][ -c configuration ]
 Harmonie <list of arguments to config-sh/Main>
 
 =head1 DESCRIPTION
@@ -47,7 +47,7 @@ and 0 if all files were extracted.
 
 =cut
 
-my $setup_usage = "$0" . ' setup [ -r release ] [ -h host ]';
+my $setup_usage = "$0" . ' setup [ -r release ] [ -h host ] [ -c config ]';
 
 # 1. list of required start-up files
 $Req =	{ Main	=> { file => "config-sh/Main" },
@@ -96,10 +96,11 @@ sub SetUp {
 
 # 1. Analyse arguments
 
-   my ( $h, $r );
+   my ( $h, $r , $c );
    while ( $_ = shift ) {
       if ( s~^-r~~ ) { $r = $_ || shift; next }
       if ( s~^-h~~ ) { $h = $_ || shift; next }
+      if ( s~^-c~~ ) { $c = $_ || shift; next }
       print STDERR "usage: $setup_usage\n";
       $status = 4;
       return $status;
@@ -109,8 +110,9 @@ sub SetUp {
 
    my ( $rel, $host, $ref );
 
-   $rel  = $r || $Default_release;
-   $host = $h || $Default_host;
+   $rel    = $r || $Default_release;
+   $host   = $h || $Default_host;
+   $config = $c || "undefined" ;
    chomp $host;
 
 # the shell configuration file
@@ -172,5 +174,19 @@ sub SetUp {
          }
       }
    }
+
+   # Run the setup
+
+   unless ( $config eq "undefined" ) {
+      if ( -s "scr/Harmonie_testbed.pl" ) {
+         $setup="scr/Harmonie_testbed.pl -c $config" ;
+      } else {
+         $setup="$ref/scr/Harmonie_testbed.pl -c $config" ;
+      } ;
+
+      print "$setup \n";
+      system($setup) ;
+   } ;
+ 
    return $status;
 }

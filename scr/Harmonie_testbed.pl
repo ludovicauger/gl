@@ -3,7 +3,7 @@
 #
 # Definitions for HARMONIE standard test configurations
 #
-# Argument : CONFIGURATION_NAME
+# Arguments : [ -c CONFIGURATION_NAME ] [ -g GET_VALUE ] [ -s ] [ -v ]
 # 
 # Each configuration defines the departure from the default sms/config_exp.h
 # A new experiment will be created and launched 
@@ -12,12 +12,16 @@
 # Scan the arguments
 $config  = "not defined";
 $get_val = "undefined";
+$start   = 0 ;
+$verbose = 0 ;
 
 $n = 0 ;
 while ( <@ARGV> ) {
 
    if ( /-c/) { $config  = $ARGV[($n + 1)] ;} ;
    if ( /-g/) { $get_val = $ARGV[($n + 1)] ;} ;
+   if ( /-s/) { $start   = 1 ;              } ;
+   if ( /-v/) { $verbose = 1 ;              } ;
 
    $n++ ;
 
@@ -29,7 +33,7 @@ while ( <@ARGV> ) {
 # Verification dates and settings are defined further down
 #
 
-$dtg       = 2008093018;
+$dtg       = 2008100100;
 $dtgend    = 2008100100;
 $ll=06;
 
@@ -40,6 +44,9 @@ $ll=06;
 $host=`hostname` or $host="default";
 chomp $host; 
 
+# Set experiment name 
+$EXP = $ENV{EXP} or $EXP = 'EXP';
+
 #
 # Define host specific settings
 # These will be added to any chosen configuration
@@ -49,7 +56,7 @@ chomp $host;
 
  'default' => {
    'LL'         => $ll,
-   'BINDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/bin',
+   'BINDIR'     => '$HM_DATA/../'.$EXP.'/bin',
    'BUILD'      => 'no',
    'BUILD_ROOTPACK' => 'no',
    'MAKEGRIB'   => 'yes',
@@ -59,20 +66,20 @@ chomp $host;
  
  'ecgate' => {
    'LL'         => $ll,
-   'BINDIR'     => '$HM_COMDAT/'.$ENV{EXP}.'/bin',
+   'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
    'BUILD'      => 'no',
    'BUILD_ROOTPACK' => 'no',
    'MAKEGRIB'   => 'yes',
    'POSTP'      => 'yes',
    'PPTYPE'     => "\'pp md zz\'",
-   'BDDIR'      => '$HM_DATA/../'.$ENV{EXP}.'/ECMWF/',
-   'OBDIR'      => '$HM_DATA/../'.$ENV{EXP}.'/observations/',
+   'BDDIR'      => '$HM_DATA/../'.$EXP.'/ECMWF/',
+   'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
  },
 
  'gimle' => {
    'BUILD'      => 'no',
    'BUILD_ROOTPACK' => 'no',
-   'BINDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/bin',
+   'BINDIR'     => '$HM_DATA/../'.$EXP.'/bin',
    'BDDIR'      => '/nobackup/smhid6/sm_uandr/data/ECMWF/@YYYY@/@MM@/@DD@/@HH@',
    'OBDIR'      => '/nobackup/smhid6/sm_uandr/data/obs',
    'MAKEGRIB'   => 'yes',
@@ -84,7 +91,7 @@ chomp $host;
  'nrlx019.dyn.smhi.se' => {
    'BUILD'      => 'no',
    'BUILD_ROOTPACK' => 'no',
-   'BINDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/bin',
+   'BINDIR'     => '$HM_DATA/../'.$EXP.'/bin',
    'BDDIR'      => '/local_disk/local/data/ECMWF/',
    'OBDIR'      => '/local_disk/local/data/obs/',
    'MAKEGRIB'   => 'yes',
@@ -105,31 +112,35 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
 # Simpler deviations are defined after the main definition
 #
 
+$CLIMDIR       = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN';
+$INT_BDFILE    = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@';
+$INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/SURFXINI.lfi';
+$AROME_DOMAIN  = 'SWEDEN_SOUTH';
 
 %test_defs = (
 
     # Standard 3DVAR
     'ALADIN_3DVAR' => {
       'description' => 'Standard Harmonie settings',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'CLIMDIR'     => "$CLIMDIR",
+      'INT_BDFILE'  => "$INT_BDFILE",
     },
 
     # 4DVAR
     'ALADIN_4DVAR' => {
       'description' => 'Harmonie 4DVAR',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'CLIMDIR'     => "$CLIMDIR",
+      'INT_BDFILE'  => "$INT_BDFILE",
       'ANAATMO'     => '4DVAR',
       'DFI'         => 'none',
     },
 
-    # ALADIN with CANARI
+    # ALADIN with CANARI only
     'ALADIN_CANARI' => {
-      'description' => 'Standard Harmonie settings with CANARI butwithout 3DVAR',
+      'description' => 'Standard Harmonie settings with CANARI but without 3DVAR',
       'ANAATMO'     => 'none',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'CLIMDIR'     => "$CLIMDIR",
+      'INT_BDFILE'  => "$INT_BDFILE",
       'DFI'         => 'fdfi',
     },
 
@@ -138,9 +149,8 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
       'ANASURF'     => 'CANARI_OI_MAIN',
       'SURFACE'     => 'surfex',
       'BD_METHOD'   => 'gl_only',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
-      'DFI'         => 'idfi',
+      'CLIMDIR'     => "$CLIMDIR",
+      'INT_BDFILE'  => "$INT_BDFILE",
     },
 
     # ALADIN
@@ -148,62 +158,20 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
       'description' => 'Standard Harmonie settings without DA',
       'ANAATMO'     => 'none',
       'ANASURF'     => 'none',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
-      'DFI'         => 'fdfi',
-    },
-
-    # ALADIN_RCR
-    'ALADIN_RCR' => {
-      'description' => 'Standard Harmonie settings without 3DVAR, with RCR boundaries',
-      'ANAATMO'     => 'none',
-      'ANASURF'     => 'none',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'BDLIB'       => 'RCRa',
-      'BDDIR'       => '$HM_DATA/../'.$ENV{EXP}.'/RCRa/',
-      'HOST_MODEL'  => 'hir',
-      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'CLIMDIR'     => "$CLIMDIR",
+      'INT_BDFILE'  => "$INT_BDFILE",
       'DFI'         => 'fdfi',
     },
 
     # ALADIN_NH from ALADIN
     'ALADIN_NH_BD_ALD' => {
-      'description' => 'Standard Harmonie settings without 3DVAR\n Boundaries from ALADIN',
+      'description' => "Standard Harmonie settings without 3DVAR\n    Boundaries from ALADIN",
       'ANAATMO'     => 'none',
       'ANASURF'     => 'none',
       'DYNAMICS'    => 'nh',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain',
+      'DOMAIN'      => "$AROME_DOMAIN",
+      'CLIMDIR'     => '$HM_DATA/../'.$EXP.'/climate/'.$AROME_DOMAIN ,
       'DFI'         => 'fdfi',
-    },
-
-    # ALADIN_RCR
-    'ALADIN_RCR' => {
-      'description' => 'Standard Harmonie settings without 3DVAR, with RCR boundaries',
-      'ANAATMO'     => 'none',
-      'ANASURF'     => 'none',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'BDLIB'       => 'RCRa',
-      'BDDIR'       => '$HM_DATA/../'.$ENV{EXP}.'/RCRa/',
-      'HOST_MODEL'  => 'hir',
-      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
-      'DFI'         => 'fdfi',
-    },
-
-    # ALADIN_NH from ALADIN
-    'ALADIN_NH_BD_ALD' => {
-      'description' => 'Standard Harmonie settings without 3DVAR\n Boundaries from ALADIN',
-      'ANAATMO'     => 'none',
-      'ANASURF'     => 'none',
-      'DYNAMICS'    => 'nh',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain',
-      'BDCLIM'      => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'DOMAIN'      => 'SWEDEN_SOUTH',
-      'HOST_MODEL'  => 'ald',
-      'BDDIR'       => '$HM_DATA/../'.$ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN/archive/@YYYY@/@MM@/@DD@/@HH@/ICMSHHARM+0@LLL@',
-      'BDLIB'       => $ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN',
-      'DFI'         => 'none',
-      'BDSTRATEGY'  => 'available', 
-      'BDSTRATEGY'  => 'available',
     },
 
     # AROME no 3DVAR
@@ -215,46 +183,17 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
       'SURFACE'  => 'surfex',
       'DYNAMICS' => 'nh',
       'BD_METHOD' => 'gl_only',
-      'DOMAIN'   => 'SWEDEN_SOUTH',
-      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain',
-      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/AROME/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
-      'INT_SINI_FILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/AROME/@YYYY@/@MM@/@DD@/@HH@/SURFXINI.lfi',
-    },
-
-    # AROME_TEST no 3DVAR
-    'AROME_TEST' => {
-      'DFI'      => 'none',
-      'ANAATMO'  => 'none',
-      'ANASURF'  => 'none',
-      'PHYSICS'  => 'arome',
-      'SURFACE'  => 'surfex',
-      'BD_METHOD' => 'gl_only',
-      'DYNAMICS' => 'nh',
-      'DOMAIN'   => 'TEST_2.5',
-      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/TEST_2.5',
-      'BDCLIM'   => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-    },
-
-    # AROME no 3DVAR with RCR boundaries
-    'AROME_RCR' => {
-      'DFI'      => 'none',
-      'ANAATMO'  => 'none',
-      'ANASURF'  => 'none',
-      'PHYSICS'  => 'arome',
-      'SURFACE'  => 'surfex',
-      'BD_METHOD' => 'gl_only',
-      'DYNAMICS' => 'nh',
-      'DOMAIN'   => 'SWEDEN_SOUTH',
-      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain',
-      'BDLIB'    => 'RCRa',
-      'BDDIR'    => '$HM_DATA/../'.$ENV{EXP}.'/RCRa/',
+      'DOMAIN'   => "$AROME_DOMAIN",
+      'CLIMDIR'  => "$CLIMDIR" ,
+      'INT_BDFILE' => "$INT_BDFILE" ,
+      'INT_SINI_FILE' => "$INT_SINI_FILE",
     },
 
     # ALARO  with 3DVAR
     'ALARO_3DVAR' => {
       'PHYSICS'     => 'alaro',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'CLIMDIR'  => "$CLIMDIR" ,
+      'INT_BDFILE' => "$INT_BDFILE" ,
     },
 
 ) ;
@@ -265,28 +204,41 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
 # ALADIN_RCR_POLAR_3DVAR
  &copy_conf('ALADIN_3DVAR','ALADIN_RCR_POLAR_3DVAR');
  $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'DOMAIN'}     = 'RCR_POLAR' ;
- $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'CLIMDIR'}    = '$HM_DATA/../'.$ENV{EXP}.'/climate/RCR_POLAR',
- $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/RCR_POLAR/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+ $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'CLIMDIR'}    = "$CLIMDIR" ;
+ $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'INT_BDFILE'} = "$INT_BDFILE";
 
 # ALADIN
  &copy_conf('ALADIN','ALADIN_SURFEX');
  $test_defs{'ALADIN_SURFEX'}{'SURFACE'}    = 'surfex' ;
  $test_defs{'ALADIN_SURFEX'}{'DFI'}        = 'none' ;
  $test_defs{'ALADIN_SURFEX'}{'BD_METHOD'}  = 'gl_only' ;
- $test_defs{'ALADIN_SURFEX'}{'CLIMDIR'}    = '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
- $test_defs{'ALADIN_SURFEX'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+ $test_defs{'ALADIN_SURFEX'}{'CLIMDIR'}    = "$CLIMDIR";
+ $test_defs{'ALADIN_SURFEX'}{'INT_BDFILE'} = "$INT_BDFILE";
 
  &copy_conf('ALADIN','ALADIN_NH');
  $test_defs{'ALADIN_NH'}{'DYNAMICS'}   = 'nh' ;
- $test_defs{'ALADIN_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
+ $test_defs{'ALADIN_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
 
  &copy_conf('ALADIN','ALADIN_PPONLY');
  $test_defs{'ALADIN_PPONLY'}{'PLAYFILE'} = 'pponly' ;
- $test_defs{'ALADIN_PPONLY'}{'ARCHIVE'}  = '$HM_DATA/../'.$ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN/archive/$YY/$MM/$DD/$HH' ;
+ $test_defs{'ALADIN_PPONLY'}{'ARCHIVE'}  = '$HM_DATA/../'.$EXP.'_ALADIN_3DVAR/archive/$YY/$MM/$DD/$HH' ;
  $test_defs{'ALADIN_PPONLY'}{'OBSEXTR'}  = 'bufr' ;
  $test_defs{'ALADIN_PPONLY'}{'VERIFY'}   = 'yes' ;
 
+ &copy_conf('ALADIN','ALADIN_TEST');
+ $test_defs{'ALADIN_TEST'}{'DOMAIN'}  = 'TEST_11';
+ $test_defs{'ALADIN_TEST'}{'CLIMDIR'} = "$CLIMDIR";
+ $test_defs{'ALADIN_TEST'}{'INT_BDFILE'} = "$INT_BDFILE";
+
 # AROME
+ &copy_conf('AROME','AROME_TEST');
+ $test_defs{'AROME_TEST'}{'DOMAIN'} = 'TEST_2.5' ;
+
+ &copy_conf('AROME','AROME_RCR');
+ $test_defs{'AROME_RCR'}{'BDLIB'} = 'RCRa';
+ $test_defs{'AROME_RCR'}{'BDDIR'} = '$HM_DATA/../'.$EXP.'/$BDLIB/';
+ $test_defs{'AROME_RCR'}{'HOST_MODEL'} = 'hir';
+
  &copy_conf('AROME','AROME_EDMFM');
  $test_defs{'AROME_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
 
@@ -303,7 +255,30 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
 
  &copy_conf('HIRALD','HIRALD_NH');
  $test_defs{'HIRALD_NH'}{'DYNAMICS'}   = 'nh' ;
- $test_defs{'HIRALD_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
+ $test_defs{'HIRALD_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
+
+# ALARO
+ &copy_conf('ALARO_3DVAR','ALARO');
+ $test_defs{'ALARO'}{'ANAATMO'}   = 'none' ;
+ $test_defs{'ALARO'}{'ANASURF'}   = 'none' ;
+ $test_defs{'ALARO'}{'DFI'}       = 'fdfi' ;
+ &copy_conf('AROME','AROME_EDMFM');
+ $test_defs{'AROME_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
+
+ &copy_conf('AROME','AROME_OI_MAIN');
+ $test_defs{'AROME_OI_MAIN'}{'ANASURF'} = 'CANARI_OI_MAIN' ;
+
+# HIRALD
+ &copy_conf('ALADIN','HIRALD');
+ $test_defs{'HIRALD'}{'PHYSICS'} = 'hirald' ;
+
+ &copy_conf('HIRALD','HIRALD_SURFEX');
+ $test_defs{'HIRALD_SURFEX'}{'SURFACE'}   = 'surfex' ;
+ $test_defs{'HIRALD_SURFEX'}{'BD_METHOD'} = 'gl_only' ;
+
+ &copy_conf('HIRALD','HIRALD_NH');
+ $test_defs{'HIRALD_NH'}{'DYNAMICS'}   = 'nh' ;
+ $test_defs{'HIRALD_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
 
 # ALARO
  &copy_conf('ALARO_3DVAR','ALARO');
@@ -313,7 +288,7 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
 
  &copy_conf('ALARO','ALARO_NH');
  $test_defs{'ALARO_NH'}{'DYNAMICS'}   = 'nh' ;
- $test_defs{'ALARO_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
+ $test_defs{'ALARO_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
 
  &copy_conf('ALARO','ALARO_SURFEX');
  $test_defs{'ALARO_SURFEX'}{'SURFACE'}    = 'surfex' ;
@@ -364,8 +339,8 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
 
 unless ( exists $test_defs{$config} ) {
 
-   print "Could not find test:$config \n";
-   print "Available tests are:\n\n";
+   print "\nCould not find configuration:$config \n";
+   print "Available are:\n\n";
 
    for $key ( sort keys %test_defs ) {
           print "  $key\n";
@@ -373,10 +348,12 @@ unless ( exists $test_defs{$config} ) {
             print "   $test_defs{$key}{'description'}\n";
             delete $test_defs{$key}{'description'} ;
           };
+          if ( $verbose == 1 )  {
           for $role ( sort keys %{ $test_defs{$key} } ) {
             print "     $role=$test_defs{$key}{$role}\n";
           } ;
           print "\n";
+          } ;
    } ;
 
    exit 1 ;
@@ -397,29 +374,48 @@ unless ( exists $test_defs{$config} ) {
 
 
 #
-# Return the requested value
+# Return the requested value if -g is given
 #
 
 unless ( $get_val eq "undefined" ) {
    unless ( exists  $test_defs{$config}{$get_val} ) { die "Value $get_val not defined for $config \n"; } ;
-   print "$test_defs{$config}{$get_val}";
+   print "$test_defs{$config}{$get_val}\n";
    exit 0 ;
 } ;
 
-#
-# Get current revision
-#
+ #
+ # Get current revision
+ #
 
- print " Host  $host\n";
- 
  open HM, "< config-sh/hm_rev" or die "cannot open config-sh/hm_rev \n";
  $hm_rev=<HM>;
  close HM;
  chomp $hm_rev;
 
+
+ #
  # Copy the host experiment config_exp.h
- $HM_WD=$ENV{HM_WD} ; 
- $config_input=$HM_WD."/sms/config_exp.h";
+ #
+
+ if ( $start eq 1 ) {
+    $HM_WD=$ENV{HM_WD} ; 
+    $config_input=$HM_WD."/sms/config_exp.h";
+
+ } else {
+    $config_input=$hm_rev."/sms/config_exp.h";
+
+    @TO_DELETE=('CLIMDIR','BDDIR','BINDIR',
+                'PPTYPE','POSTP','MAKEGRIB',
+                'BUILD','BUILD_ROOTPACK','OBDIR',
+                'INT_BDFILE','INT_SINI_FILE') ;
+    for $key ( @TO_DELETE ) {
+     if ( exists $test_defs{$config}{$key} ) {
+        delete $test_defs{$config}{$key} ;
+     } ;
+   } ;
+
+ } ;
+
  $config_output="sms/config_exp.h";
  
  open CI, "< $config_input" or die "cannot open $config_input \n";
@@ -452,6 +448,9 @@ unless ( $get_val eq "undefined" ) {
  close CI ;
  close CO ;
 
+
+ if ( $start eq 0 ) { exit 0 } ;
+ 
  #
  # Update hm_CMODS in the target experiment
  #
