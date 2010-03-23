@@ -21,7 +21,7 @@ if [ $ANASURF != none ] ; then
       mv ICMSHANAL+0000 $ARCHIVE/.
 
       # Archive output from OI_MAIN
-      [[ $ANASURF = CANARI_OI_MAIN ]] && mv PREP.lfi $ARCHVIE/.
+      [[ $ANASURF = CANARI_OI_MAIN ]] && mv PREP.lfi $ARCHIVE/.
    } 
 fi 
 
