@@ -27,7 +27,7 @@ LIBFRT = echo $LIBFRT
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -fconvert=swap
+FRTFLAGS = -c -fconvert=big-endian
 VCCFLAGS = -c
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
@@ -53,7 +53,7 @@ FIXED_FRTFLAG = -ffixed-form
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -g -O3 -ffpe-trap=invalid,zero,overflow -fbacktrace
+OPT_FRTFLAGS = -g -O3 -fbacktrace
 OPT_VCCFLAGS = -g -O3
 
 # Debugging compilation flag
@@ -142,6 +142,8 @@ LD_USR07 = $AUXLIBS/libnaglitedummyR64.a
 # "OASIS":
 LD_USR08 = $AUXLIBS/liboasisdummyR64.a
 
+LD_USR_NETCDF = $AUXLIBS/libnetcdfdummyR64.a
+
 # Language libraries (absolute filename or short name) :
 # ----------------------------------------------------
 
@@ -154,7 +156,7 @@ LD_LANG02 = blas
 # ------------------------------------------------------------------------------
 
 LD_SYS01 = $AUXLIBS/libibmdummyR64.a
-LD_SYS02 =
+LD_SYS02 = /usr/lib/libm.a
 LD_SYS03 =
 LD_SYS04 =
 LD_SYS05 =
@@ -164,6 +166,8 @@ LD_SYS05 =
 
 LD_MPI01 = $AUXLIBS/libmpidummyR64.a
 LD_MPI02 =
+
+LD_MPI_DUMMY = $AUXLIBS/libmpidummyR64.a
 
 # Precompiler libraries
 # ---------------------
