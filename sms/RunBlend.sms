@@ -7,7 +7,36 @@ default.sms:  the default SMS container
 
 [ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
 
- RunBlend
+ if [ $ANAATMO = "blending" ] ; then
+ 
+    FILE1=$WRK/blend_first_guess
+    FILE2=$WRK/fc_start
+    FILE3=$WRK/blended_first_guess
+
+    FG_POINTER=$FILE3
+    FC_POINTER=$FILE3
+
+ elif [ $ANAATMO = "3DVAR" -o $ANAATMO = "4DVAR" ] ; then
+
+    FILE1=$WRK/very_first_guess
+    FILE2=$WRK/MXMIN1999+0000
+    FILE3=$WRK/ANAB1999+0000
+
+    FG_POINTER=$WRK/ANAB1999+0000
+    FC_POINTER=$WRK/ANAB1999+0000
+
+ else
+
+    exit "No handle for $ANAATMO" 
+
+ fi
+
+ RunBlend $FILE1 $FILE2 $FILE3
+
+ # Change pointers
+ ln -sf $FG_POINTER $WRK/first_guess
+ ln -sf $FC_POINTER $WRK/fc_start
+
 
 %include <end.h>
 

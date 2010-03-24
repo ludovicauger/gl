@@ -7,7 +7,7 @@ sub get_job
    # Define submission type
 
    $submit_type ='#Background Job ' ;
-   $submit      = "$jobfile-q &";
+   $submit      = "$jobfile-q > $jobout 2>&1 &";
    $SMSHOST     = $ENV{ "HOST$host" };
    $TARGETNODE  = $SMSHOST;
    $host        = 0;

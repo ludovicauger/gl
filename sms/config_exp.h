@@ -36,7 +36,7 @@ MASS_FLUX_SCHEME=edkf                   # Version of EDMF scheme (edkf|edmfm)
 
 
 # **** Assimilation ****
-ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|none)
+ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|blending|none)
 ANASURF=CANARI                          # Surface analysis (CANARI|CANARI_OI_MAIN|CANARI_EKF_SURFEX|none)
                                         # CANARI            : Old style CANARI
                                         # CANARI_OI_MAIN    : CANARI + SURFEX OI  ( experimental )
@@ -56,7 +56,7 @@ TAUS=10800                              # cut-off frequency in second 10800/5400
 TSPAN=7200                              # for AROME/ALARO, consider 5400s
 
 # **** Nesting ****
-BD_METHOD=old                           # How to interpolate for an AROME run (gl_only|old)
+BD_METHOD=gl_only                       # How to interpolate for an AROME or a SURFEX run (gl_only|old)
 HOST_MODEL="ifs"                        # Host model (hir|ifs|ald)
 BDINT=3                                 # Boundary interval in hours
 BDLIB=ECMWF                             # Boundary experiment, set:

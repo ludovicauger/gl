@@ -52,6 +52,9 @@ $EXP = $ENV{EXP} or $EXP = 'EXP';
 # These will be added to any chosen configuration
 #
 
+$AROME_DOMAIN  = 'SWEDEN_SOUTH';
+$ALADIN_DOMAIN = 'SCANDINAVIA';
+
 %host_defs = (
 
  'default' => {
@@ -72,32 +75,34 @@ $EXP = $ENV{EXP} or $EXP = 'EXP';
    'MAKEGRIB'   => 'yes',
    'POSTP'      => 'yes',
    'PPTYPE'     => "\'pp md zz\'",
-   'BDDIR'      => '$HM_DATA/../'.$EXP.'/ECMWF/',
+   'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB/',
    'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
+   'DOMAIN'     => $ALADIN_DOMAIN,
  },
 
  'gimle' => {
    'BUILD'      => 'no',
    'BUILD_ROOTPACK' => 'no',
    'BINDIR'     => '$HM_DATA/../'.$EXP.'/bin',
-   'BDDIR'      => '/nobackup/smhid6/sm_uandr/data/ECMWF/@YYYY@/@MM@/@DD@/@HH@',
+   'BDDIR'      => '/nobackup/smhid6/sm_uandr/data/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
    'OBDIR'      => '/nobackup/smhid6/sm_uandr/data/obs',
    'MAKEGRIB'   => 'yes',
    'POSTP'      => 'yes',
    'PPTYPE'     => "\'pp md zz\'",
    'ARCHIVE_MARS' => 'no',
+   'DOMAIN'     => $ALADIN_DOMAIN,
  },
 
  'nrlx019.dyn.smhi.se' => {
    'BUILD'      => 'no',
    'BUILD_ROOTPACK' => 'no',
    'BINDIR'     => '$HM_DATA/../'.$EXP.'/bin',
-   'BDDIR'      => '/local_disk/local/data/ECMWF/',
+   'BDDIR'      => '/local_disk/local/data/$BDLIB/',
    'OBDIR'      => '/local_disk/local/data/obs/',
    'MAKEGRIB'   => 'yes',
    'POSTP'      => 'yes',
    'PPTYPE'     => "\'pp md zz\'",
-   'DOMAIN'     => 'TEST_2.5',
+   'DOMAIN'     => 'TEST_11',
  },
 
 );
@@ -115,7 +120,6 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
 $CLIMDIR       = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN';
 $INT_BDFILE    = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@';
 $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/SURFXINI.lfi';
-$AROME_DOMAIN  = 'SWEDEN_SOUTH';
 
 %test_defs = (
 
@@ -163,17 +167,6 @@ $AROME_DOMAIN  = 'SWEDEN_SOUTH';
       'DFI'         => 'fdfi',
     },
 
-    # ALADIN_NH from ALADIN
-    'ALADIN_NH_BD_ALD' => {
-      'description' => "Standard Harmonie settings without 3DVAR\n    Boundaries from ALADIN",
-      'ANAATMO'     => 'none',
-      'ANASURF'     => 'none',
-      'DYNAMICS'    => 'nh',
-      'DOMAIN'      => "$AROME_DOMAIN",
-      'CLIMDIR'     => '$HM_DATA/../'.$EXP.'/climate/'.$AROME_DOMAIN ,
-      'DFI'         => 'fdfi',
-    },
-
     # AROME no 3DVAR
     'AROME' => {
       'DFI'      => 'none',
@@ -182,6 +175,8 @@ $AROME_DOMAIN  = 'SWEDEN_SOUTH';
       'PHYSICS'  => 'arome',
       'SURFACE'  => 'surfex',
       'DYNAMICS' => 'nh',
+      'HOST_MODEL' => 'hir',
+      'BDLIB' => 'RCRa',
       'BD_METHOD' => 'gl_only',
       'DOMAIN'   => "$AROME_DOMAIN",
       'CLIMDIR'  => "$CLIMDIR" ,
@@ -225,25 +220,29 @@ $AROME_DOMAIN  = 'SWEDEN_SOUTH';
  $test_defs{'ALADIN_PPONLY'}{'OBSEXTR'}  = 'bufr' ;
  $test_defs{'ALADIN_PPONLY'}{'VERIFY'}   = 'yes' ;
 
- &copy_conf('ALADIN','ALADIN_TEST');
- $test_defs{'ALADIN_TEST'}{'DOMAIN'}  = 'TEST_11';
- $test_defs{'ALADIN_TEST'}{'CLIMDIR'} = "$CLIMDIR";
- $test_defs{'ALADIN_TEST'}{'INT_BDFILE'} = "$INT_BDFILE";
 
 # AROME
- &copy_conf('AROME','AROME_TEST');
- $test_defs{'AROME_TEST'}{'DOMAIN'} = 'TEST_2.5' ;
-
- &copy_conf('AROME','AROME_RCR');
- $test_defs{'AROME_RCR'}{'BDLIB'} = 'RCRa';
- $test_defs{'AROME_RCR'}{'BDDIR'} = '$HM_DATA/../'.$EXP.'/$BDLIB/';
- $test_defs{'AROME_RCR'}{'HOST_MODEL'} = 'hir';
+ &copy_conf('AROME','AROME_BD_ALADIN');
+ $test_defs{'AROME_BD_ALADIN'}{'BDLIB'}      = $EXP.'_ALADIN_3DVAR' ;
+ $test_defs{'AROME_BD_ALADIN'}{'HOST_MODEL'} = 'ald' ;
+ $test_defs{'AROME_BD_ALADIN'}{'BDINT'}      = '1' ;
+ $test_defs{'AROME_BD_ALADIN'}{'BDSTRATEGY'} = 'available' ;
+ $test_defs{'AROME_BD_ALADIN'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/archive/'.$ALADIN_DOMAIN.'/' ;
+ $test_defs{'AROME_BD_ALADIN'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'_ALADIN_3DVAR/archive/@YYYY@/@MM@/@DD@/@HH@/';
+ # Do not reuse already interpolated boundaries
+ delete $test_defs{'AROME_BD_ALADIN'}{'INT_BDFILE'} ;
+ delete $test_defs{'AROME_BD_ALADIN'}{'INI_SINI_FILE'} ;
 
  &copy_conf('AROME','AROME_EDMFM');
  $test_defs{'AROME_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
 
  &copy_conf('AROME','AROME_OI_MAIN');
  $test_defs{'AROME_OI_MAIN'}{'ANASURF'} = 'CANARI_OI_MAIN' ;
+
+ &copy_conf('AROME','AROME_BLEND');
+ $test_defs{'AROME_BLEND'}{'ANASURF'} = 'none' ;
+ $test_defs{'AROME_BLEND'}{'ANAATMO'} = 'blending' ;
+
 
 # HIRALD
  &copy_conf('ALADIN','HIRALD');

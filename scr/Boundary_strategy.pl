@@ -119,6 +119,7 @@ print "# BDFILE_REQUEST_METHOD is the method to the request BDFILE from e.g. MAR
 
 # Create a list of expected boundaries
 
+$write_surf_ini = 1 ;
 $first_dtg = 0;
 $hh_offset = substr($dtg,8,2) % $bdcycle ;
 $i         = 0;
@@ -226,16 +227,19 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
     );
 
     # Parse the surfex path in the first round
-    if ( $i == 0 && $ENV{SURFACE} eq surfex ) {
+    if ( $i == 0 && $ENV{SURFACE} eq surfex && $write_surf_ini == 1) {
       if ( $ENV{INT_SINI_FILE}  ) { $rules{$host_model}{INT_SINI_FILE}  = $ENV{INT_SINI_FILE}  ; } ;
       $int_sini_file = $rules{$host_model}{INT_SINI_FILE} ;
       for $key ( keys %keywords ) { $int_sini_file = change_key($key,$org_keywords{$key},$int_sini_file); } ;
       print "SURFEX_INI| $int_sini_file \n";
+      $write_surf_ini = 0 ;
     }
 
     # Add file name unless given in sms/config_exp.h
     unless ( $bdpath =~/\+/ ) {
-      if ( $ii == 0 ) { $bdpath = $bdpath.'/'.$rules{$host_model}{AN}; 
+      if ( $ii == 0 ) { 
+         $bdpath    = $bdpath.'/'.$rules{$host_model}{FC}; 
+         $bdpath_an = $bdpath.'/'.$rules{$host_model}{AN}; 
       } else { $bdpath = $bdpath.'/'.$rules{$host_model}{FC}; } ;
     } ;
 
@@ -247,7 +251,8 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
     } ;
 
     # Build file path
-    for $key ( keys %keywords ) { $bdpath     = change_key($key,$keywords{$key},$bdpath); } ;
+    for $key ( keys %keywords ) { $bdpath     = change_key($key,$keywords{$key},$bdpath   ); } ;
+    for $key ( keys %keywords ) { $bdpath_an  = change_key($key,$keywords{$key},$bdpath_an); } ;
     for $key ( keys %keywords ) { $int_bdfile = change_key($key,$org_keywords{$key},$int_bdfile); } ;
 
     if ( $ext_bdpath ) {
@@ -257,6 +262,12 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
     if ( $nsearch > 10 ) { die "Could not find boundary data for $dtg+$i \nLast search:$bdpath\n" ; } ;
 
     $nsearch++ ;
+
+  
+    # For BDSTRATEGY=available we have to try both AN and FC case
+    if ( $strategy eq 'available' &&  $ii == 0 ) { 
+      $bdpath_an = $bdpath if ( -s $bdpath_an ) ;
+    }
  
     if ( -s $bdpath || $do_search eq 0 ) {
        $vdtg=`mandtg $dtg + $i`; chop $vdtg;

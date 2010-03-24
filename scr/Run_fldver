@@ -93,7 +93,8 @@ EOF
 
   # Use analysis file if available
   if [ $N -eq 0 ] ; then
-     if [ $ANAATMO == "none" -a $ANASURF == "none" ] ; then
+     if [ "$ANAATMO" == "none" -o "$ANAATMO" == "blending" ] && \
+        [ "$ANASURF" == "none" ] ; then
        ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II fort.10
      else
         if [ -s $ARCHIVE/ANAB1999+0000 ] ; then

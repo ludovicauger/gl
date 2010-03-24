@@ -18,9 +18,10 @@ default.sms:  the default SMS container
  HM_FOLLOW=$( dirname $HM_DATA )
     MY_EXP=${EXP}_${TEST_EXP}
 
+ # Check if this configuration is already tested
  FOLLOW_EXP=1
  [[ -s $HM_DATA/follow.log ]] && \
- { [[ $( grep -c "COMPLETED /${REVISION}_${BRANCH}_${TEST_EXP}" $HM_DATA/follow.log ) -eq 0 ]] || \
+ { [[ $( grep -c "COMPLETED /${EXP}_${TEST_EXP}\b" $HM_DATA/follow.log ) -eq 0 ]] || \
  FOLLOW_EXP=0 ; } 
 
  if [ $FOLLOW_EXP -eq 1 ] ; then

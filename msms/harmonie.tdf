@@ -128,7 +128,7 @@ if( ! ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs') )
 endif
                   trigger ( ExtractBD == complete )
                task e927_bd
-if( ($ENV{PHYSICS} ne 'arome' && $ENV{HOST_MODEL} ne 'ald') || $ENV{BD_METHOD} eq 'gl_only' )
+if( $ENV{HOST_MODEL} ne 'ald' && $ENV{BD_METHOD} eq 'gl_only' )
                   complete 1
 endif
                   trigger ( gl_bd == complete and ExtractBD == complete )
@@ -141,7 +141,7 @@ endif
          endfamily # Boundaries
 
          family Observations
-if( $ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none' )
+if( ( $ENV{ANAATMO} eq 'none' || $ENV{ANAATMO} eq 'blending' ) && $ENV{ANASURF} eq 'none' )
             complete 1
 endif
             trigger ( Climate == complete and ../../MARS == complete )
@@ -237,7 +237,9 @@ endif
 ifeq($ENV{ANAATMO},3DVAR)
                trigger ( AnSFC == complete )
 endif
+iflike($ENV{ANAATMO},VAR)
                task Fetch_assim_data
+endif
 if("$ENV{ANAATMO}" eq "3DVAR")
                task RunScreening
                   trigger ( Fetch_assim_data == complete )
@@ -268,6 +270,8 @@ elsif("$ENV{ANAATMO}" eq "4DVAR")
                   task 4DVtraj
                      trigger ( fpl2h_an == complete )
                endfamily
+elsif("$ENV{ANAATMO}" eq "blending")
+               task RunBlend
 endif
             endfamily # AnUA
 ifeq($ENV{ANAATMO},4DVAR)
@@ -365,7 +369,7 @@ endif
                    ( ../Date/Hour:HH gt Hour:HH ) ) )
 
          family obsmonitor
-if( $ENV{ANAATMO} eq "none" || $ENV{OBSMONITOR} eq "no" )
+if( $ENV{ANAATMO} ne "3DVAR" || $ENV{ANAATMO} ne "4DVAR" || $ENV{OBSMONITOR} eq "no" )
             complete 1
 endif
             task odb2ascii

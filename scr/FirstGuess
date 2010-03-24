@@ -124,4 +124,52 @@ else
 
 fi
 
+
+#
+# Find first guess to blend with
+#
+
+if [ $ANAATMO = "blending" ] ; then
+
+   FGDTG=$( mandtg $DTG + -$FCINT )
+    FGYY=$( mandtg -year $FGDTG )
+    FGMM=$( mandtg -month $FGDTG )
+    FGDD=$( mandtg -day $FGDTG )
+    FGHH=$( mandtg -hour $FGDTG )
+
+   if [ "$TFLAG" == "min" ]; then
+     if [ "$TSTEP" -gt "0" ]; then
+     ZFCINT=$(( $FCINT * 3600 / $TSTEP ))
+     else
+       echo "TSTEP muste be greater than 0: $TSTEP"
+       exit
+     fi
+   else
+     ZFCINT=$FCINT
+   fi
+
+   LLL=$( perl -e "printf('%4.4i', $ZFCINT)" )
+
+   BG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLL
+
+   # Check the upper air BG
+   if [ -s $BG ] ; then
+
+      ln -sf $BG  $WRK/blend_first_guess
+
+   elif [ $DTG -eq $DTGBEG ] ; then
+
+      BG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+      echo "Use $BG as blend first guess file"
+      [[ -s $BG ]] || { echo "Could not find $BG" ; exit 1 ; }
+      ln -sf $BG $WRK/blend_first_guess
+
+   else
+
+      echo " Could not find $BG "
+      exit 1
+
+   fi
+fi
+
 exit 0

@@ -9,11 +9,17 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-#Blending of cloud water fields ..
+#
+# Blending of different files
+# RunBlend FILE1 FILE2 OUTPUTFILE
+# FILE1: File which from we should take cloud fields, TKE, ...
+# FILE2: File which from we should take the rest
+#
 
-ln -s ../very_first_guess first_guess
-cp    ../MXMIN1999+0000   ANAB1999+0000
-cp    ../MXMIN1999+0000   MXMIN1999+0000
+# Get the input
+ln -s $1 FILE1
+ln -s $2 FILE2
+cp    $2 FILE3
 
 # TKE settings
 if [ $PHYSICS = alaro ] ; then
@@ -31,9 +37,9 @@ fi
 cat > fort.4 <<EOF
 &NAMBLEND
    Z_NSIGN=0.,
-   CL_FNAME1='first_guess',
-   CL_FNAME2='MXMIN1999+0000', 
-   CL_FNAME3='ANAB1999+0000', 
+   CL_FNAME1='FILE1',
+   CL_FNAME2='FILE2', 
+   CL_FNAME3='FILE3', 
    L_SPEC_HYDRO=.FALSE.,
    LOPEZ=.TRUE.,
    L_TKE=$L_TKE,
@@ -51,14 +57,7 @@ export DR_HOOK_NOT_MPI=1
 
 $BINDIR/BLEND 
 
-mv ANAB1999+0000 ../. 
-
-# Point first_guess/fc_start to the analysis
-ln -sf $WRK/ANAB1999+0000 $WRK/first_guess
-ln -sf $WRK/ANAB1999+0000 $WRK/fc_start
-
-ls -l $WRK/fc_start
-ls -l $WRK/first_guess
+mv FILE3 $3
 
 # Normal exit
 cd ..
