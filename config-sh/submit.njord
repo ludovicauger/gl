@@ -3,6 +3,7 @@ sub get_job
 
 @tmp = split('/',shift) or die "No argument given to get_job \n" ;
 $job = pop @tmp ;
+$job_name= $ENV{EXP} . ":" . $job;
 
 # Define submission type and command
 
@@ -25,9 +26,10 @@ $host        = 0;
 # Define the default scalar batch job with keywords
 #
 
-$maxmemory=13000;
+$maxmemory=13120;
 $nodecpus=16;
-if ( $ENV{USER} eq "forecast" ) {
+
+if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
   $metnojobclass="forecast";
 } else{
   $metnojobclass="express";
@@ -37,12 +39,12 @@ if ( $ENV{USER} eq "forecast" ) {
 'NODE'          => $submit_type.'node             = 1',
 'RESOURCES'     => $submit_type.'resources        = ConsumableCPUs(1) ConsumableMemory('.$maxmemory.' MB)',
 'JOB_TYPE'      => $submit_type.'job_type         = parallel',
-'JOB_NAME'      => $submit_type.'job_name         = '.$job,
+'JOB_NAME'      => $submit_type.'job_name         = '.$job_name,
 'INPUT'         => $submit_type.'input            = /dev/null',
 'CLASS'         => $submit_type.'class            = '.$metnojobclass,
 'ACCOUNT_NO'    => $submit_type.'account_no       = mip000',
 'TASK_PER_NODE' => $submit_type.'tasks_per_node   = 1',
-'NETWORK'       => $submit_type.'network.MPI      = css0,,us',
+'NETWORK'       => $submit_type.'network.MPI      = sn_all,,us',
 'NOTIFICATION'  => $submit_type.'notification     = never',
 'ENV'           => $submit_type.'environment      = OMP_NUM_THREADS = 1',
 'OUTPUT'        => $submit_type.'output           = '.$jobout,
@@ -54,33 +56,58 @@ if ( $ENV{USER} eq "forecast" ) {
 'ZMPPEXEC'      => 'export MPPEXEC=""' ,
 'ZEMPTY'        => ''
 );
+%scalar_background_job = (
+  'BACKGROUND'    => '1',
+  'ZNPROC'        => 'export NPROC=1' ,
+  'ZNPROCX'       => 'export NPROCX=1' ,
+  'ZNPROCY'       => 'export NPROCY=1' ,
+  'ZMPPEXEC'      => 'export MPPEXEC=""' ,
+  'ZEMPTY'        => ''
+) ;
 
 #
 # Define the default parallell job
 #
 
+if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
 %par_job = %scalar_job ;
+}else{
+  %par_job = %scalar_background_job ;
+} 
 
+####################
 $nprocx=8;
 $nprocy=16;
+####################
+
 $nproc = $nprocx * $nprocy ;
 
 $nodes = int( ($nproc-1) / $nodecpus) + 1 ;
 $tasks = $nproc / $nodes ;
-$memory = int($maxmemory/$tasks)-50 ;
+$memory = int($maxmemory/$tasks);
 
 # Number of ODB pools
-$npools= $nprocx * $nprocy ;
+$odbnprocx=1;
+$odbnprocy=20;
+$odbnproc =  $odbnprocx * $odbnprocy;
+$npools = $odbnproc;
+$odbnodes = int( ($odbnproc-1) / $nodecpus) + 1 ;
+$odbtasks= int($odbnproc / $odbnodes) ;
+$odbmemory=int($maxmemory/$odbtasks);
 
-
-$par_job{'CLASS'}         = $submit_type.'class          = '.$metnojobclass ;
+if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
+  $par_job{'CLASS'}         = $submit_type.'class          = forecast' ;
 $par_job{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks ;
 $par_job{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
 $par_job{'NODE'}          = $submit_type.'node           = '.$nodes;
+}
 $par_job{'ZNPROC'}        = 'export NPROC='.$nproc;
 $par_job{'ZNPROCX'}       = 'export NPROCX='.$nprocx;
 $par_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy;
 $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
+
+$scalar_background_job{'ZNPOOLS'}   = 'export NPOOLS='.$npools;
+$scalar_job{'ZNPOOLS'}   = 'export NPOOLS='.$npools;
 
 #
 # Build list of jobs 
@@ -90,18 +117,28 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 #
 
 @backg_list  = ('InitRun','Make_gl_ecgate','Verify_harmonie','Make_monitor');
+if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
 @scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex');
+ @par_list    = ('Dfi','Forecast','Postpp','ifs2aro','hir2aro','ald2aro','ald2ald',
+                'FirstGuess','RunScreening','RunMinim');
+}else{
+  @scalar_list            = ('Climate','RunBatodb','RunCanari');
+  @scalar_background_list = ('default','Prep_ini_surfex','FirstGuess');
 @par_list    = ('Forecast','Postpp','ifs2aro','hir2aro','ald2aro','ald2ald',
-                'Dfi','FirstGuess','RunScreening','RunMinim');
+                             'RunScreening','RunMinim');
+}
 
 # Define and fill the job list.
 %job_list    = () ;
-&build_list(('backg','scalar','par')) ;
 
+if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
+  &build_list(('backg','scalar','par')) ;
+}else{
+  &build_list(('backg','scalar','scalar_background','par')) ;
+}
 #
-# Make task specific changes
-#
-
+# Make task specific changes. Forecast and queue specific
+if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
 $job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(6000 MB)' ;
 
 $memory=int($maxmemory/6)-50;
@@ -135,16 +172,36 @@ $job_list{'FirstGuess'}{'NODE'} =  $submit_type.'node = 1' ;
 $job_list{'FirstGuess'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
 $job_list{'FirstGuess'}{'ZNPROC'} = 'export NPROC=6' ;
 
-# RunBatodb/RunCanari
-$job_list{'RunBatodb'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
-$job_list{'RunCanari'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
-$job_list{'RunBatodb'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(10000 MB)' ;
-$job_list{'RunCanari'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(10000 MB)' ;
+  $job_list{'RunMinim'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node  = '.$odbtasks;
+  $job_list{'RunMinim'}{'RESOURCES'}     =  $submit_type.'resources  = ConsumableCPUs(1) ConsumableMemory('.$odbmemory.' MB)' ;
+  $job_list{'RunMinim'}{'ZNPROC'}        = 'export NPROC='.$odbnproc;
+  $job_list{'RunMinim'}{'ZNPROCX'}       = 'export NPROCX='.$odbnprocx;
+  $job_list{'RunMinim'}{'ZNPROCY'}       = 'export NPROCY='.$odbnprocy;
 
+  $job_list{'RunScreening'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node  = '.$odbtasks;
+  $job_list{'RunScreening'}{'RESOURCES'}     =  $submit_type.'resources       = ConsumableCPUs(1) ConsumableMemory('.$odbmemory.' MB)' ;
+  $job_list{'RunScreening'}{'ZNPROC'}        = 'export NPROC='.$odbnproc;
+  $job_list{'RunScreening'}{'ZNPROCX'}       = 'export NPROCX='.$odbnprocx;
+  $job_list{'RunScreening'}{'ZNPROCY'}       = 'export NPROCY='.$odbnprocy;
+}else{
+  # Non-forecast job specific changes
+  $job_list{'Postpp'}{'ZNPROC'} = 'export NPROC=6' ;
+  $job_list{'ifs2aro'}{'ZNPROC'} = 'export NPROC=6' ;
+  $job_list{'hir2aro'}{'ZNPROC'} = 'export NPROC=6' ;
+  $job_list{'ald2aro'}{'ZNPROC'} = 'export NPROC=6' ;
+  $job_list{'ald2ald'}{'ZNPROC'} = 'export NPROC=6' ;
+
+  $job_list{'RunMinim'}{'ZNPROC'}        = 'export NPROC='.$odbnproc;
+  $job_list{'RunMinim'}{'ZNPROCX'}       = 'export NPROCX='.$odbnprocx;
+  $job_list{'RunMinim'}{'ZNPROCY'}       = 'export NPROCY='.$odbnprocy;
+  
+  $job_list{'RunScreening'}{'ZNPROC'}        = 'export NPROC='.$odbnproc;
+  $job_list{'RunScreening'}{'ZNPROCX'}       = 'export NPROCX='.$odbnprocx;
+  $job_list{'RunScreening'}{'ZNPROCY'}       = 'export NPROCY='.$odbnprocy;
+}
 ###########################
 # End of user definitions #
 ###########################
-
 
  return &return_job($job) ;
 

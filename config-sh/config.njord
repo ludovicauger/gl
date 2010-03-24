@@ -30,16 +30,17 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 
 # 2.1 HARMONIE system location
 
-export HARMONIE_CONFIG
 HARMONIE_CONFIG=njord
 
 export HM_CLDATA HM_CLDATA_MODE
-HM_CLDATA=/home/ntnu/forecast/HL_SYS/dat/clim_database       # climate data directory
+#HM_CLDATA=/home/ntnu/forecast/HL_SYS/dat/clim_database       # climate data directory
+HM_CLDATA=/home/ntnu/forecast/HARMONIE/harmonie_climate      # climate data directory
 HM_CLDATA_MODE=a+rx                     # mode of the that directory
 
 # 2.3 Experiment identifier and directories
 
 export HM_DATA HM_EXP HM_LIB HM_CMODS
+export HARMONIE_CONFIG
 
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 HM_DATA=$SCRATCH/$EXP
@@ -53,7 +54,7 @@ export PATH
 
 # add HARMONIE to the path
 
-PATH=$PATH:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB
+PATH=:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
 
 # 4. Utilities
 
@@ -89,6 +90,8 @@ JOBOUTDIR=$HM_DATA
 
 export GMKROOT=$HM_LIB/util/gmkpack
 export ROOTPACK=/home/ntnu/forecast/HARMONIE/rootpack
+export HOMEPACK=$HM_DATA
+export HOMEBIN=$HM_DATA/bin
 export GMKFILE=IBMP575.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 export PATH=.:$PATH:$GMKROOT/util
@@ -107,4 +110,8 @@ HM_COMDAT=$HM_DATA/..
 export XLFRTEOPTS=namelist=new
 export ECMWF_LOCAL_TABLE_PATH=/home/ntnu/forecast/auxlibs/gribtables/
 export LOCAL_DEFINITION_TEMPLATES=/home/ntnu/forecast/auxlibs/gribtemplates/
+
+# Directories to exclude when rsync the repository
+# leave empty to keep svn functionallity
+export RSYNC_EXCLUDE='--exclude=.svn'
 
