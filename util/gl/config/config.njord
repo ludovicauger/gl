@@ -54,7 +54,7 @@ FAINC   :=                      -I$(FAPATH)/src/local/tal/interface \
                                 -I$(FAPATH)/src/local/arp/namelist \
                                 -I$(FAPATH)/src/local/.intfb/arp
 
-FALIB   := -L$(FAPATH)/lib -lbip.local -lxrd.local -ltal.local -ltfl.local -larp.local
+FALIB   := -L$(FAPATH)/lib -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -lald.local -ldummyodb.local -L/home/ntnu/forecast/auxlibs/ -lfdbdummy -lmpidummy
 
 endif
 
@@ -66,4 +66,4 @@ CPPFLAGS := -DALADIN -I$(ROOTDIR)/inc $(FAINC)
 MODEXTS=-E F90 -E F -E f90 
 
 # EMOSLIB
-EMOSLIB := -L/home/ntnu/forecast/auxlibs/ -lemos.R32.D64.I32_hpce
+EMOSLIB := -L/home/ntnu/forecast/auxlibs/ -lgribex -lbufr
