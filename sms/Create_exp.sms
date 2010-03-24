@@ -24,7 +24,7 @@ default.sms:  the default SMS container
  # Check if this configuration is already tested
  CREATE_EXP=1
  [[ -s $HM_DATA/follow.log ]] && \
- { [[ $( grep -c "COMPLETED /${EXP}_${TEST_EXP}" $HM_DATA/follow.log ) -eq 0 ]] || \
+ { [[ $( grep -c "COMPLETED /${EXP}_${TEST_EXP}\b" $HM_DATA/follow.log ) -eq 0 ]] || \
  CREATE_EXP=0 ; }
 
  if [ $CREATE_EXP -eq 1 ] ; then
