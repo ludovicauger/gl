@@ -70,7 +70,7 @@ if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
 #
 
 if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
-%par_job = %scalar_job ;
+  %par_job = %scalar_job ;
 }else{
   %par_job = %scalar_background_job ;
 } 
@@ -97,9 +97,9 @@ $odbmemory=int($maxmemory/$odbtasks);
 
 if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
   $par_job{'CLASS'}         = $submit_type.'class          = forecast' ;
-$par_job{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks ;
-$par_job{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
-$par_job{'NODE'}          = $submit_type.'node           = '.$nodes;
+  $par_job{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks ;
+  $par_job{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
+  $par_job{'NODE'}          = $submit_type.'node           = '.$nodes;
 }
 $par_job{'ZNPROC'}        = 'export NPROC='.$nproc;
 $par_job{'ZNPROCX'}       = 'export NPROCX='.$nprocx;
@@ -118,9 +118,9 @@ $scalar_job{'ZNPOOLS'}   = 'export NPOOLS='.$npools;
 
 @backg_list  = ('InitRun','Make_gl_ecgate','Verify_harmonie','Make_monitor');
 if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
-@scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex');
- @par_list    = ('Dfi','Forecast','Postpp','ifs2aro','hir2aro','ald2aro','ald2ald',
-                'FirstGuess','RunScreening','RunMinim');
+  @scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex');
+  @par_list    = ('Dfi','Forecast','Postpp','ifs2aro','hir2aro','ald2aro','ald2ald',
+                'FirstGuess','RunScreening','RunMinim','Build_rootpack');
 }else{
   @scalar_list            = ('Climate','RunBatodb','RunCanari');
   @scalar_background_list = ('default','Prep_ini_surfex','FirstGuess');
@@ -139,38 +139,38 @@ if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
 #
 # Make task specific changes. Forecast and queue specific
 if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
-$job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(6000 MB)' ;
+  $job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(6000 MB)' ;
 
-$memory=int($maxmemory/6)-50;
-$job_list{'Postpp'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
-$job_list{'Postpp'}{'NODE'} =  $submit_type.'node = 1' ;
-$job_list{'Postpp'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
-$job_list{'Postpp'}{'ZNPROC'} = 'export NPROC=6' ;
+  $memory=int($maxmemory/6)-50;
+  $job_list{'Postpp'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
+  $job_list{'Postpp'}{'NODE'} =  $submit_type.'node = 1' ;
+  $job_list{'Postpp'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
+  $job_list{'Postpp'}{'ZNPROC'} = 'export NPROC=6' ;
 
-$job_list{'ifs2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
-$job_list{'ifs2aro'}{'NODE'} =  $submit_type.'node = 1' ;
-$job_list{'ifs2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
-$job_list{'ifs2aro'}{'ZNPROC'} = 'export NPROC=6' ;
+  $job_list{'ifs2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
+  $job_list{'ifs2aro'}{'NODE'} =  $submit_type.'node = 1' ;
+  $job_list{'ifs2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
+  $job_list{'ifs2aro'}{'ZNPROC'} = 'export NPROC=6' ;
 
-$job_list{'hir2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
-$job_list{'hir2aro'}{'NODE'} =  $submit_type.'node = 1' ;
-$job_list{'hir2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
-$job_list{'hir2aro'}{'ZNPROC'} = 'export NPROC=6' ;
+  $job_list{'hir2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
+  $job_list{'hir2aro'}{'NODE'} =  $submit_type.'node = 1' ;
+  $job_list{'hir2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
+  $job_list{'hir2aro'}{'ZNPROC'} = 'export NPROC=6' ;
 
-$job_list{'ald2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
-$job_list{'ald2aro'}{'NODE'} =  $submit_type.'node = 1' ;
-$job_list{'ald2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
-$job_list{'ald2aro'}{'ZNPROC'} = 'export NPROC=6' ;
+  $job_list{'ald2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
+  $job_list{'ald2aro'}{'NODE'} =  $submit_type.'node = 1' ;
+  $job_list{'ald2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
+  $job_list{'ald2aro'}{'ZNPROC'} = 'export NPROC=6' ;
 
-$job_list{'ald2ald'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
-$job_list{'ald2ald'}{'NODE'} =  $submit_type.'node = 1' ;
-$job_list{'ald2ald'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
-$job_list{'ald2ald'}{'ZNPROC'} = 'export NPROC=6' ;
+  $job_list{'ald2ald'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
+  $job_list{'ald2ald'}{'NODE'} =  $submit_type.'node = 1' ;
+  $job_list{'ald2ald'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
+  $job_list{'ald2ald'}{'ZNPROC'} = 'export NPROC=6' ;
 
-$job_list{'FirstGuess'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
-$job_list{'FirstGuess'}{'NODE'} =  $submit_type.'node = 1' ;
-$job_list{'FirstGuess'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
-$job_list{'FirstGuess'}{'ZNPROC'} = 'export NPROC=6' ;
+  $job_list{'FirstGuess'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
+  $job_list{'FirstGuess'}{'NODE'} =  $submit_type.'node = 1' ;
+  $job_list{'FirstGuess'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
+  $job_list{'FirstGuess'}{'ZNPROC'} = 'export NPROC=6' ;
 
   $job_list{'RunMinim'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node  = '.$odbtasks;
   $job_list{'RunMinim'}{'RESOURCES'}     =  $submit_type.'resources  = ConsumableCPUs(1) ConsumableMemory('.$odbmemory.' MB)' ;
@@ -183,6 +183,13 @@ $job_list{'FirstGuess'}{'ZNPROC'} = 'export NPROC=6' ;
   $job_list{'RunScreening'}{'ZNPROC'}        = 'export NPROC='.$odbnproc;
   $job_list{'RunScreening'}{'ZNPROCX'}       = 'export NPROCX='.$odbnprocx;
   $job_list{'RunScreening'}{'ZNPROCY'}       = 'export NPROCY='.$odbnprocy;
+
+  # Build_rootpack
+  $job_list{'Build_rootpack'}{'NODE'}          = $submit_type.'node = 1' ;
+  $job_list{'Build_rootpack'}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$maxmemory.' MB)' ;
+  $job_list{'Build_rootpack'}{'ZNPROC'}        = 'export NPROC=16' ;
+  $job_list{'Build_rootpack'}{'ZGMK_THREADS'}  = 'export GMK_THREADS=16' ;
+
 }else{
   # Non-forecast job specific changes
   $job_list{'Postpp'}{'ZNPROC'} = 'export NPROC=6' ;
