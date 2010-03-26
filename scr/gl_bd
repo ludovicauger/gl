@@ -88,27 +88,6 @@ cat << EOF >> naminterp
    atmkey(1:)%name = $FIELDNAME
 EOF
 
- # If this is first guess find the forecast length and 
- # make sure it not equal 0 to keep Canari happy
-
- $BINDIR/domain_prop $INFILE -DATE > $WRK/date_prop
-
- CAY=$( grep "YEAR"  $WRK/date_prop | awk '{print substr($2,1)}' )
- CAM=$( grep "MONTH" $WRK/date_prop | awk '{print substr($2,1)}' )
- CAD=$( grep "DAY"   $WRK/date_prop | awk '{print substr($2,1)}' )
- CAH=$( grep "HOUR"  $WRK/date_prop | awk '{print substr($2,1)}' )
- CLL=$( grep "LL"    $WRK/date_prop | awk '{print substr($2,1)}' )
-
- rm -f $WRK/date_prop
-
-cat << EOF >> naminterp
-  OUTKEY%YY=$CAY,
-  OUTKEY%MM=$CAM,
-  OUTKEY%DD=$CAD,
-  OUTKEY%HH=$CAH,
-  OUTKEY%FF=$CLL,
-EOF
-
 fi
 
 # Climate file
