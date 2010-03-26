@@ -141,7 +141,16 @@ if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
 if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
   $job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(6000 MB)' ;
 
-  $memory=int($maxmemory/6)-50;
+  # Fullpos needs A LOT of memory!!! An alternative is to increase mailbox size
+  $memory=int($maxmemory);
+  $job_list{'Postpp'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 1' ;
+  $job_list{'Postpp'}{'NODE'} =  $submit_type.'node = 1' ;
+  $job_list{'Postpp'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
+  $job_list{'Postpp'}{'ZNPROC'} = 'export NPROC=1' ; 
+  $job_list{'Postpp'}{'ZNPROCX'} = 'export NPROCX=1' ;
+  $job_list{'Postpp'}{'ZNPROCY'} = 'export NPROCY=1' ;
+
+  $memory=int($maxmemory/6);
   $job_list{'Postpp'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
   $job_list{'Postpp'}{'NODE'} =  $submit_type.'node = 1' ;
   $job_list{'Postpp'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
@@ -185,8 +194,9 @@ if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
   $job_list{'RunScreening'}{'ZNPROCY'}       = 'export NPROCY='.$odbnprocy;
 
   # Build_rootpack
+  $memory = int($maxmemory/$tasks);
   $job_list{'Build_rootpack'}{'NODE'}          = $submit_type.'node = 1' ;
-  $job_list{'Build_rootpack'}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$maxmemory.' MB)' ;
+  $job_list{'Build_rootpack'}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
   $job_list{'Build_rootpack'}{'ZNPROC'}        = 'export NPROC=16' ;
   $job_list{'Build_rootpack'}{'ZGMK_THREADS'}  = 'export GMK_THREADS=16' ;
 
