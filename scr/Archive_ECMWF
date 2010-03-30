@@ -74,6 +74,11 @@ for F in $FCFILES ; do
   Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
 done
 
+# Archive whatever grib files found in the archive directory
+for F in $( find . -name "*grib*" ) ; do
+  Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+done
+
 # Archive logfiles add bdstrategy
 tar cvf all_logs.tar log*.tar.gz
 
