@@ -76,8 +76,8 @@ if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
 } 
 
 ####################
-$nprocx=8;
-$nprocy=16;
+$nprocx=1;
+$nprocy=64;
 ####################
 
 $nproc = $nprocx * $nprocy ;
@@ -151,11 +151,6 @@ if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
   $job_list{'Postpp'}{'ZNPROCY'} = 'export NPROCY=1' ;
 
   $memory=int($maxmemory/6);
-  $job_list{'Postpp'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
-  $job_list{'Postpp'}{'NODE'} =  $submit_type.'node = 1' ;
-  $job_list{'Postpp'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
-  $job_list{'Postpp'}{'ZNPROC'} = 'export NPROC=6' ;
-
   $job_list{'ifs2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
   $job_list{'ifs2aro'}{'NODE'} =  $submit_type.'node = 1' ;
   $job_list{'ifs2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;

@@ -43,6 +43,7 @@ default.sms:  the default SMS container
     cp $HM_REV/sms/config_exp.h $FOLLOW_EXP/sms/.
 
     # Define configuration and submit new experiment
+    export mSMS_WAIT=no
     Harmonie_testbed.pl -c $TEST_EXP -s || exit
 
  fi

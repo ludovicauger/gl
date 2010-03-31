@@ -56,7 +56,7 @@ FIXED_FRTFLAG = -qfixed
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -O2 -qmaxmem=-1 -qstrict -g
+OPT_FRTFLAGS = -O2 -qmaxmem=-1 -qstrict -g -qinitauto
 OPT_VCCFLAGS = -O2 -qmaxmem=-1 -qstrict
 
 # Debugging compilation flag

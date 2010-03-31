@@ -43,6 +43,8 @@ $ll=06;
 
 $host=`hostname` or $host="default";
 chomp $host; 
+# Login nodes on njord are f02n07l & f05n07l
+if ( ($host eq "f02n07l") || ($host eq "f05n07l") ) { $host="njord"; }
 
 # Set experiment name 
 $EXP = $ENV{EXP} or $EXP = 'EXP';
@@ -91,6 +93,20 @@ $ALADIN_DOMAIN = 'SCANDINAVIA';
    'PPTYPE'     => "\'pp md zz\'",
    'ARCHIVE_MARS' => 'no',
    'DOMAIN'     => $ALADIN_DOMAIN,
+ },
+
+ 'njord' => {
+   'BUILD'      => 'yes',
+   'BUILD_ROOTPACK' => 'no',
+   'BINDIR'     => '$HM_DATA/../'.$EXP.'/bin',
+   'BDDIR'      => '/home/ntnu/forecast/TESTDATA/HARMONIE/TESTBED_DATA/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
+   'OBDIR'      => '/home/ntnu/forecast/TESTDATA/HARMONIE/TESTBED_DATA/obs',
+   'MAKEGRIB'   => 'yes',
+   'POSTP'      => 'yes',
+   'PPTYPE'     => "\'pp md zz\'",
+   'ARCHIVE_MARS' => 'no',
+   'DOMAIN'     => $ALADIN_DOMAIN,
+   'DTGEND'     => $dtg,
  },
 
  'nrlx019.dyn.smhi.se' => {
