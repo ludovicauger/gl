@@ -12,6 +12,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
  USE types
  USE griblist
  USE fa_and_grib
+ USE cadre, ONLY : lfi_version, set_lfi_xundef
  USE namelist_control, ONLY : lfihh,lfiyy,lfimm,lfidd,lfill, &
                               printlev
 
@@ -33,8 +34,8 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
  CHARACTER(LEN=16 ) :: cname
  CHARACTER(LEN=120) :: com
 
- INTEGER(KIND=JPRB), ALLOCATABLE :: zz(:)
- REAL(KIND=jprb),               ALLOCATABLE :: yy(:,:)
+ INTEGER(KIND=jprb),ALLOCATABLE :: zz(:)
+ REAL(KIND=jprb),   ALLOCATABLE :: yy(:,:)
 
  REAL(KIND=jprb) :: wx,wy,wxi,wyi
 
@@ -131,6 +132,10 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
          ENDIF
          k%mn = 0
          IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
+   CASE('VERSION')
+         lfi_version = zz(ii)
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',zz(ii)
+         CALL set_lfi_xundef(lfi_version)
    CASE('IMAX')
          glist%geo%nlon = zz(ii)
          IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',zz(ii)

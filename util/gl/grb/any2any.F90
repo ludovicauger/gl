@@ -44,6 +44,8 @@ SUBROUTINE any2any(infile,outfile)
 
  USE uv_buffer
 
+ USE cadre, ONLY : xundef
+
  IMPLICIT NONE
 
 
@@ -289,7 +291,7 @@ SUBROUTINE any2any(infile,outfile)
     CASE('LFI')
        CALL lfiread(lunit,filegeo%nlon,filegeo%nlat,inkey,infld(1:filegeo%nlon,:))
        ! Set missing field indicator
-       WHERE(ABS(infld(1:filegeo%nlon,:)-999.0_jprb)<1.e-4_jprb) infld(1:filegeo%nlon,:) = rmisval
+       WHERE(ABS(infld(1:filegeo%nlon,:)-xundef)<1.e-4_jprb) infld(1:filegeo%nlon,:) = rmisval
 #endif
     CASE DEFAULT
        WRITE(6,*)'This should not happen when reading in any2any'
