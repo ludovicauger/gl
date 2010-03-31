@@ -286,6 +286,10 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  $test_defs{'ALARO_NH'}{'DYNAMICS'}   = 'nh' ;
  $test_defs{'ALARO_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
 
+ &copy_conf('ALARO_NH','ALARO_NH_BD_HIRLAM');
+ $test_defs{'ALARO_NH_BD_HIRLAM'}{'HOST_MODEL'} = 'hir';
+ $test_defs{'ALARO_NH_BD_HIRLAM'}{'BDLIB'} = 'RCRa';
+
  &copy_conf('ALARO','ALARO_SURFEX');
  $test_defs{'ALARO_SURFEX'}{'SURFACE'}    = 'surfex' ;
  $test_defs{'ALARO_SURFEX'}{'BD_METHOD'}  = 'gl_only' ;
