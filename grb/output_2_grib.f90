@@ -60,6 +60,7 @@ SUBROUTINE output_2_grib(inkey,         &
  DO j=1,nreadkey
     IF ( ANY(ABS(allfld(:,:,j)-rmisval)<1.e-6_jprb)) THEN
        lbitmap = .TRUE.
+       WRITE(6,*)'Bitmap is on and missing data set to',rmisval
        EXIT
     ENDIF
  ENDDO

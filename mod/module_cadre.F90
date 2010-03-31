@@ -3,7 +3,7 @@ MODULE cadre
 #ifdef ALADIN
 
  !
- ! FA file header definitions
+ ! FA/LFI file header definitions
  ! 
  ! Ulf Andrae, SMHI, 2005
  !
@@ -21,7 +21,15 @@ MODULE cadre
     REAL(KIND=JPRB), ALLOCATABLE :: zcad(:),zcad2(:),zcad4(:),zcad5(:)
     REAL(KIND=JPRB), ALLOCATABLE :: saved_zcad4(:)
 
+ REAL(KIND=jprb) :: xundef
+
+ INTEGER(KIND=jpim ) :: lfi_version
+
  CONTAINS
+
+ !------------------------------------------------------------------------
+ !------------------------------------------------------------------------
+ !------------------------------------------------------------------------
 
  SUBROUTINE clear_cadre
  
@@ -36,13 +44,33 @@ MODULE cadre
   IF ( ALLOCATED(icad6) ) DEALLOCATE(icad6)
   IF ( ALLOCATED(icad7) ) DEALLOCATE(icad7)
 
+  xundef      = 1.e20_jprb
+  lfi_version = 5
+
   RETURN
 
  END SUBROUTINE clear_cadre
 
+ !------------------------------------------------------------------------
+ !------------------------------------------------------------------------
+ !------------------------------------------------------------------------
+
+ SUBROUTINE set_lfi_xundef(version)
+
+  IMPLICIT NONE
+
+  INTEGER, INTENT(IN) :: version
+
+  SELECT CASE(version)
+  CASE(:4)
+    xundef = 999._jprb
+  CASE(5:)
+    xundef = 1.e20_jprb
+  END SELECT
+
+ END SUBROUTINE set_lfi_xundef
 
 #endif
-
 
 END MODULE cadre
 
