@@ -47,8 +47,8 @@ set -x
 	set -x	 
 	. include.ass
 
-	ulimit -c unlimited
-	ulimit -s unlimited
+        ulimit -S -c unlimited || ulimit -c
+	ulimit -S -s unlimited || ulimit -s
 
 	#-- get blacklist files
 	cp ${HM_LIB}/nam/LISTE_NOIRE_DIAP . || \

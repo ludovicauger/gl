@@ -96,7 +96,7 @@ $ALADIN_DOMAIN = 'SCANDINAVIA';
  },
 
  'njord' => {
-   'BUILD'      => 'yes',
+   'BUILD'      => 'no',
    'BUILD_ROOTPACK' => 'no',
    'BINDIR'     => '$HM_DATA/../'.$EXP.'/bin',
    'BDDIR'      => '/home/ntnu/forecast/TESTDATA/HARMONIE/TESTBED_DATA/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
@@ -106,7 +106,6 @@ $ALADIN_DOMAIN = 'SCANDINAVIA';
    'PPTYPE'     => "\'pp md zz\'",
    'ARCHIVE_MARS' => 'no',
    'DOMAIN'     => $ALADIN_DOMAIN,
-   'DTGEND'     => $dtg,
  },
 
  'nrlx019.dyn.smhi.se' => {
@@ -144,6 +143,7 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'description' => 'Standard Harmonie settings',
       'CLIMDIR'     => "$CLIMDIR",
       'INT_BDFILE'  => "$INT_BDFILE",
+      'DTGEND'      => $host_defs{$host}{'DTG'},
     },
 
     # 4DVAR
@@ -181,6 +181,7 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'CLIMDIR'     => "$CLIMDIR",
       'INT_BDFILE'  => "$INT_BDFILE",
       'DFI'         => 'fdfi',
+      'DTGEND'      => $host_defs{$host}{'DTG'},
     },
 
     # AROME no 3DVAR
@@ -198,12 +199,13 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'CLIMDIR'  => "$CLIMDIR" ,
       'INT_BDFILE' => "$INT_BDFILE" ,
       'INT_SINI_FILE' => "$INT_SINI_FILE",
+      'DTGEND'     => $host_defs{$host}{'DTG'},
     },
 
     # ALARO  with 3DVAR
     'ALARO_3DVAR' => {
-      'PHYSICS'     => 'alaro',
-      'CLIMDIR'  => "$CLIMDIR" ,
+      'PHYSICS'    => 'alaro',
+      'CLIMDIR'    => "$CLIMDIR" ,
       'INT_BDFILE' => "$INT_BDFILE" ,
     },
 
@@ -278,29 +280,7 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  $test_defs{'ALARO'}{'ANAATMO'}   = 'none' ;
  $test_defs{'ALARO'}{'ANASURF'}   = 'none' ;
  $test_defs{'ALARO'}{'DFI'}       = 'fdfi' ;
- &copy_conf('AROME','AROME_EDMFM');
- $test_defs{'AROME_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
-
- &copy_conf('AROME','AROME_OI_MAIN');
- $test_defs{'AROME_OI_MAIN'}{'ANASURF'} = 'CANARI_OI_MAIN' ;
-
-# HIRALD
- &copy_conf('ALADIN','HIRALD');
- $test_defs{'HIRALD'}{'PHYSICS'} = 'hirald' ;
-
- &copy_conf('HIRALD','HIRALD_SURFEX');
- $test_defs{'HIRALD_SURFEX'}{'SURFACE'}   = 'surfex' ;
- $test_defs{'HIRALD_SURFEX'}{'BD_METHOD'} = 'gl_only' ;
-
- &copy_conf('HIRALD','HIRALD_NH');
- $test_defs{'HIRALD_NH'}{'DYNAMICS'}   = 'nh' ;
- $test_defs{'HIRALD_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
-
-# ALARO
- &copy_conf('ALARO_3DVAR','ALARO');
- $test_defs{'ALARO'}{'ANAATMO'}   = 'none' ;
- $test_defs{'ALARO'}{'ANASURF'}   = 'none' ;
- $test_defs{'ALARO'}{'DFI'}       = 'fdfi' ;
+ $test_defs{'ALARO'}{'DTGEND'}    = $host_defs{$host}{'DTG'} ;
 
  &copy_conf('ALARO','ALARO_NH');
  $test_defs{'ALARO_NH'}{'DYNAMICS'}   = 'nh' ;

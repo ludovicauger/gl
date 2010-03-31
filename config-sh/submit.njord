@@ -88,7 +88,7 @@ $memory = int($maxmemory/$tasks);
 
 # Number of ODB pools
 $odbnprocx=1;
-$odbnprocy=20;
+$odbnprocy=16;
 $odbnproc =  $odbnprocx * $odbnprocy;
 $npools = $odbnproc;
 $odbnodes = int( ($odbnproc-1) / $nodecpus) + 1 ;
@@ -176,12 +176,14 @@ if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
   $job_list{'FirstGuess'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
   $job_list{'FirstGuess'}{'ZNPROC'} = 'export NPROC=6' ;
 
+  $job_list{'RunMinim'}{'NODE'}          =  $submit_type.'node  = '.$odbnodes;
   $job_list{'RunMinim'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node  = '.$odbtasks;
   $job_list{'RunMinim'}{'RESOURCES'}     =  $submit_type.'resources  = ConsumableCPUs(1) ConsumableMemory('.$odbmemory.' MB)' ;
   $job_list{'RunMinim'}{'ZNPROC'}        = 'export NPROC='.$odbnproc;
   $job_list{'RunMinim'}{'ZNPROCX'}       = 'export NPROCX='.$odbnprocx;
   $job_list{'RunMinim'}{'ZNPROCY'}       = 'export NPROCY='.$odbnprocy;
 
+  $job_list{'RunScreening'}{'NODE'}          =  $submit_type.'node  = '.$odbnodes;
   $job_list{'RunScreening'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node  = '.$odbtasks;
   $job_list{'RunScreening'}{'RESOURCES'}     =  $submit_type.'resources       = ConsumableCPUs(1) ConsumableMemory('.$odbmemory.' MB)' ;
   $job_list{'RunScreening'}{'ZNPROC'}        = 'export NPROC='.$odbnproc;
