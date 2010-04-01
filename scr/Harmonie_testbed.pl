@@ -183,6 +183,24 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'DTGEND'      => $host_defs{$host}{'DTG'},
     },
 
+    # AROME
+    'AROME_3DVAR' => {
+      'DFI'      => 'none',
+      'ANAATMO'  => '3DVAR',
+      'ANASURF'  => 'CANARI_OI_MAIN',
+      'PHYSICS'  => 'arome',
+      'SURFACE'  => 'surfex',
+      'DYNAMICS' => 'nh',
+      'HOST_MODEL' => 'hir',
+      'BDLIB' => 'RCRa',
+      'BD_METHOD' => 'gl_only',
+      'DOMAIN'   => 'SWEDEN_2.5',
+      'CLIMDIR'  => "$CLIMDIR" ,
+      'INT_BDFILE' => "$INT_BDFILE" ,
+      'INT_SINI_FILE' => "$INT_SINI_FILE",
+      'ECMWF_SST' => 'no',
+    },
+
     # AROME no 3DVAR
     'AROME' => {
       'DFI'      => 'none',
