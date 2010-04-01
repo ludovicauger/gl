@@ -36,13 +36,6 @@ export HM_CLDATA=$HOME/climdata
 export PERL_TK=perl
 export PERLTKDIR=
 
-# Namelist host dependent settings
-# 
-export LMPOFF=.TRUE.
-
-# Subversion
-export SVN=svn
-#
 #####################################################
 ## Customization and special settings 
 ## Normally you don't need to change below this line
