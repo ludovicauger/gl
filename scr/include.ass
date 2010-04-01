@@ -34,6 +34,9 @@ elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
       f_JBCV=undefined
       f_JBBAL=undefined
     fi
+elif [ "$DOMAIN" = SWEDEN_2.5 ]; then
+   f_JBCV=stabfiltn_SWEDEN_2.5_20060920_168.cv
+   f_JBBAL=stabfiltn_SWEDEN_2.5_20060920_168.bal
 elif [ "$DOMAIN" = NORWAY ]; then
    f_JBCV=stabfiltn_NORWAY_00000000_174.cv
    f_JBBAL=stabfiltn_NORWAY_00000000_174.bal

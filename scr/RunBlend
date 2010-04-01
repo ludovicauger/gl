@@ -27,12 +27,25 @@ if [ $PHYSICS = alaro ] ; then
 else
    L_TKE=T
 fi
+
 # Copy NH fields 
 if [ $DYNAMICS = nh ] ; then
    L_SPEC_NH=T
 else
    L_SPEC_NH=F
 fi
+
+# AROME cloud variables
+if [ $PHYSICS = arome ] ; then
+   LAROME=T
+   LOPEZ=F
+else
+   LAROME=F
+   LOPEZ=T
+fi
+
+# AROME cloud variables
+
 
 cat > fort.4 <<EOF
 &NAMBLEND
@@ -41,7 +54,8 @@ cat > fort.4 <<EOF
    CL_FNAME2='FILE2', 
    CL_FNAME3='FILE3', 
    L_SPEC_HYDRO=.FALSE.,
-   LOPEZ=.TRUE.,
+   LOPEZ=$LOPEZ,
+   LAROME=$LAROME,
    L_TKE=$L_TKE,
    L_Q=.FALSE.,
    L_Q_SPEC=.FALSE.,

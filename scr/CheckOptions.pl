@@ -103,10 +103,6 @@ open CU, "> $config_updated" or die "cannot open $config_updated \n";
 
 if ( $ANAATMO =~ /VAR/ ) {
 
-   if ( $PHYSICS =~ /arome/ ) {
-      $error .= " No assimilation for this physics option PHYSICS=$PHYSICS \n";
-   } ;
-
    if  ( $f_JBBAL eq 'undefined' || $f_JBCV eq 'undefined' ) {
       $error .= " No JB statistis for this DOMAIN=$DOMAIN \n";
    } ;

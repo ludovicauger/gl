@@ -1,6 +1,6 @@
       SUBROUTINE GETFA(NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
      x                  t2m,rh2m,u10m,v10m,accprl,accprc,
-     x                  sn,z0,ntotal,mask,land_limit,
+     x                  ntotal,mask,land_limit,
      x                  key,
      x                  AFULL,BFULL,AHALF,BHALF,
      x                  err_ind,found_lsm,
@@ -28,8 +28,7 @@ C
      x     t2m(nx,ny),        rh2m(nx,ny),
      x    u10m(nx,ny),       v10m(nx,ny),
      x  accprl(nx,ny),     accprc(nx,ny),
-     x      sn(nx,ny),
-     x      z0(nx,ny),     ntotal(nx,ny),
+     x  ntotal(nx,ny),
      x    work(nx,ny)
 
       REAL(KIND=jprb), ALLOCATABLE :: fldwrk(:,:)
@@ -329,36 +328,6 @@ C
          TS = err_ind
       ELSE
          TS = fldwrk(1:nx,1:ny)
-      ENDIF
-      ENDIF
-
-      IF ( any ( abs (sn(:,:) - err_ind) < 1.e-6_jprb)) THEN
-      key%name = '#'
-      key%TTT = 105
-      key%ppp = 066
-      key%lll = 000
-      CALL print_gribkey('Try',key)
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-      SN = fldwrk(1:nx,1:ny)
-
-      IF (key%pos == -1 ) THEN
-         SN = err_ind
-      ELSE
-         SN = fldwrk(1:nx,1:ny)
-      ENDIF
-      ENDIF
-
-      IF ( any ( abs (z0(:,:) - err_ind) < 1.e-6_jprb)) THEN
-      key%TTT = 105
-      key%name = '#'
-      key%ppp = 083
-      key%lll = 000
-      CALL print_gribkey('Try',key)
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-      IF (key%pos == -1 ) THEN
-         Z0 = err_ind
-      ELSE
-         Z0 = fldwrk(1:nx,1:ny)
       ENDIF
       ENDIF
 

@@ -2182,7 +2182,7 @@ NAMXFU=>{
   'YS_NL%NREQIN' => '1,',
  },
  NAMMKODB=>{
-   'LSCATINT' => '.TRUE.,',
+   'LSCATINT' => '.FALSE.,',
  },
  NAMNPROF=>{
   'NOBSPROFS(13)' => '81,',
@@ -2694,7 +2694,7 @@ NAMXFU=>{
   'LTRAJGP' => '.TRUE.,',
  },
  NAMJG=>{
-  'LSPFCE' => '.FALSE.,',
+  'LSPFCE' => '.TRUE.,',
  },
 );
 

@@ -796,26 +796,26 @@ IF (LAROME) THEN
 
 !*       3.3. Gridpoint 3D microphysical fields (Arome)
 
-LOOP_CLOUD_WATER : DO jlev=1,iniver
+LOOP_LIQUID_WATER_AROME : DO jlev=1,iniver
 
-  CALL facile(IREP,11,'S',jlev,'CLOUD_WATER',ZGP1,.FALSE.)
+  CALL facile(IREP,11,'S',jlev,'LIQUID_WATER',ZGP1,.FALSE.)
 
   IF (IREP/=0) THEN
 
     write(*,*) 'jlev=',jlev
-    write(*,*) 'pb in reading CLOUD_WATER from 11, IREP= ',IREP
-    write(*,*) 'we guess there is no CLOUD_WATER in the file and put a null field into zgp1'
+    write(*,*) 'pb in reading LIQUID_WATER from 11, IREP= ',IREP
+    write(*,*) 'we guess there is no LIQUID_WATER in the file and put a null field into zgp1'
 
   ENDIF
 
-  CALL facile(IREP,12,'S',jlev,'CLOUD_WATER',ZGP2,.FALSE.)
+  CALL facile(IREP,12,'S',jlev,'LIQUID_WATER',ZGP2,.FALSE.)
 
   IF ((IREP/=0).AND.(Z_NSIGN/=0._JPRB)) THEN
 
     write(*,*) 'jlev=',jlev
-    write(*,*) 'pb in reading CLOUD_WATER from 12, IREP= ',IREP
-    write(*,*) 'we guess there is no CLOUD_WATER in the file and stop searching for it'
-    EXIT LOOP_CLOUD_WATER
+    write(*,*) 'pb in reading LIQUID_WATER from 12, IREP= ',IREP
+    write(*,*) 'we guess there is no LIQUID_WATER in the file and stop searching for it'
+    EXIT LOOP_LIQUID_WATER_AROME
 
   ENDIF
 
@@ -825,37 +825,37 @@ LOOP_CLOUD_WATER : DO jlev=1,iniver
 
   ENDDO
 
-  CALL faienc(IREP,13,'S',jlev,'CLOUD_WATER',ZGP3,.FALSE.)
+  CALL faienc(IREP,13,'S',jlev,'LIQUID_WATER',ZGP3,.FALSE.)
 
   IF (IREP/=0) THEN
 
     write(*,*) 'jlev=',jlev
-    write(*,*) 'pb in writing CLOUD_WATER to 13, IREP= ',IREP
+    write(*,*) 'pb in writing LIQUID_WATER to 13, IREP= ',IREP
     stop
 
   ENDIF
 
-ENDDO LOOP_CLOUD_WATER
+ENDDO LOOP_LIQUID_WATER_AROME
 
-LOOP_ICE_CRYSTAL : DO jlev=1,iniver
+LOOP_SOLID_WATER_AROME : DO jlev=1,iniver
 
-  CALL facile(IREP,11,'S',jlev,'ICE_CRYSTAL',ZGP1,.FALSE.)
+  CALL facile(IREP,11,'S',jlev,'SOLID_WATER',ZGP1,.FALSE.)
 
   IF (IREP/=0) THEN
 
     write(*,*) 'jlev=',jlev
-    write(*,*) 'pb in reading ICE_CRYSTAL from 11, IREP= ',IREP
-    write(*,*) 'we guess there is no ICE_CRYSTAL in the file and put a null field into zgp1'
+    write(*,*) 'pb in reading SOLID_WATER from 11, IREP= ',IREP
+    write(*,*) 'we guess there is no SOLID_WATER in the file and put a null field into zgp1'
 
   ENDIF
-  CALL facile(IREP,12,'S',jlev,'ICE_CRYSTAL',ZGP2,.FALSE.)
+  CALL facile(IREP,12,'S',jlev,'SOLID_WATER',ZGP2,.FALSE.)
 
   IF ((IREP/=0).AND.(Z_NSIGN/=0._JPRB)) THEN
 
     write(*,*) 'jlev=',jlev
-    write(*,*) 'pb in reading ICE_CRYSTAL from 12, IREP= ',IREP
-    write(*,*) 'we guess there is no ICE_CRYSTAL in the file and stop searching for it'
-    EXIT LOOP_ICE_CRYSTAL
+    write(*,*) 'pb in reading SOLID_WATER from 12, IREP= ',IREP
+    write(*,*) 'we guess there is no SOLID_WATER in the file and stop searching for it'
+    EXIT LOOP_SOLID_WATER_AROME
 
   ENDIF
 
@@ -865,17 +865,17 @@ LOOP_ICE_CRYSTAL : DO jlev=1,iniver
 
   ENDDO
 
-  CALL faienc(IREP,13,'S',jlev,'ICE_CRYSTAL',ZGP3,.FALSE.)
+  CALL faienc(IREP,13,'S',jlev,'SOLID_WATER',ZGP3,.FALSE.)
 
   IF (IREP/=0) THEN
 
     write(*,*) 'jlev=',jlev
-    write(*,*) 'pb in writing ICE_CRYSTAL to 13, IREP= ',IREP
+    write(*,*) 'pb in writing SOLID_WATER to 13, IREP= ',IREP
     stop
 
   ENDIF
 
-ENDDO LOOP_ICE_CRYSTAL
+ENDDO LOOP_SOLID_WATER_AROME
 
 LOOP_RAIN_AROME : DO jlev=1,iniver
 

@@ -49,7 +49,6 @@ c
      x     rh2m(:,:),
      x       qs(:,:),
      x       sn(:,:),
-     x       z0(:,:),
      $     tmin(:,:),
      $     tmax(:,:),
      $     gust(:,:),
@@ -269,7 +268,7 @@ c     Open allocate and read model state file
 c     One or more
 c
 
-      DO 
+      FILE_LOOP : DO 
 
       lunin = lunin + 1
       lunarc = lunin
@@ -282,7 +281,8 @@ c
             call abort
          end if
 
-         EXIT
+         write(6,*)' No more files, continue'
+         EXIT FILE_LOOP
 
       end if
 
@@ -383,7 +383,6 @@ c
      x     rh2m(modgeo%nlon,modgeo%nlat),
      x       qs(modgeo%nlon,modgeo%nlat),
      x       sn(modgeo%nlon,modgeo%nlat),
-     x       z0(modgeo%nlon,modgeo%nlat),
 
      $     tmin(modgeo%nlon,modgeo%nlat),
      $     tmax(modgeo%nlon,modgeo%nlat),
@@ -498,12 +497,12 @@ c
        first_file=.false.
 
 #ifdef ALADIN
-      CASE(1)
+      CASE(1,3)
 
          call getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
      x            t2m,rh2m,u10m,v10m,accprl,accprc,
-     x            sn,z0,ntotal,mask,land_limit,
+     x            ntotal,mask,land_limit,
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            err_ind,found_lsm,
@@ -519,26 +518,6 @@ c
          call getum(modgeo%nlon,modgeo%nlat,key,
      x              pmsl,ps,t2m,rh2m,u10m,v10m,accprl,accprc,
      x              ntotal,lunarc)
-
-#ifdef ALADIN
-      CASE(3)
-
-         call getarome(modgeo%nlev,modgeo%nlon,modgeo%nlat,
-     x            fis,ps,t,q,u,v,ts,
-     x            t2m,q2m,rh2m,u10m,v10m,accprl,accprc,
-     x            ntotal,mask,land_limit,
-     x            key,
-     x            afull,bfull,ahalf,bhalf,
-     x            lunarc,err_ind)
-
-         ts_t = ts
-
-         call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,
-     x      afull,bfull,
-     x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
-         lhave_rh=.true.
-
-#endif
 
       CASE(4)
  
@@ -605,7 +584,19 @@ c
 
       END SELECT
 
-      END DO
+      END DO FILE_LOOP
+c
+c-------------------------------------------------------------------------------
+c
+c Recalculate q-related variables for HARMONIE
+      SELECT CASE(model)
+      CASE(1,3)
+         call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,
+     x      afull,bfull,
+     x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
+
+         lhave_rh=.true.
+      END SELECT
 c
 c-------------------------------------------------------------------------------
 c
@@ -707,22 +698,24 @@ c-------------------------------------------------------------------------------
 c Calculate mean sea level pressure and 2 meter relative humidity
 c
       IF ( ALL( ABS( pmsl - err_ind) < 1.e-6_jprb) ) THEN
+
          call pmslcom(ps,fis,ts,pmsl,
      +        modgeo%nlon,modgeo%nlat)
 
          ALLOCATE(ph(modgeo%nlon,modgeo%nlat,modgeo%nlev+1))
          ALLOCATE(pf(modgeo%nlon,modgeo%nlat,modgeo%nlev))
 
-      ph(:,:,modgeo%nlev+1) = ps
-      DO j=modgeo%nlev,1,-1
-        ph(:,:,j) = ahalf(j) + bhalf(j) * ps
-        pf(:,:,j) = afull(j) + bfull(j) * ps
-      ENDDO
+         ph(:,:,modgeo%nlev+1) = ps
+         DO j=modgeo%nlev,1,-1
+           ph(:,:,j) = ahalf(j) + bhalf(j) * ps
+           pf(:,:,j) = afull(j) + bfull(j) * ps
+         ENDDO
 
-      call mslphor(modgeo%nlon,modgeo%nlat,modgeo%nlev,
-     +             fis,pf,ph,t,q,pmsl)
+         call mslphor(modgeo%nlon,modgeo%nlat,modgeo%nlev,
+     +                fis,pf,ph,t,q,pmsl)
 
-      DEALLOCATE(pf,ph)
+         DEALLOCATE(pf,ph)
+
       ENDIF
 
       IF ( ALL( ABS( q2m - err_ind) < 1.e-6_jprb) .AND.

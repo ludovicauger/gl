@@ -199,9 +199,13 @@ endif
                        ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) and \
                          ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) and \
                          ( ../../../MakeCycleInput/Hour/Observations == complete ) ) ) )
-
+               task Addsurf
+if( "$ENV{SURFACE}" ne "surfex" or ( "$ENV{ANASURF}" eq "none" and "$ENV{ANAATMO}" eq "none" ) )
+                complete 1 
+endif
 if( "$ENV{ANAATMO}" ne "4DVAR" )
             family AnSFC
+                  trigger ( Addsurf == complete )
 ifeq($ENV{ANASURF},none)
                complete 1 
 endif
@@ -209,13 +213,9 @@ endif
 ifeq($ENV{ECMWF_SST},no)
                   complete 1
 endif
-               task Addsurf
-if( ("$ENV{ANASURF}" ne "CANARI_OI_MAIN") and ( "$ENV{ANASURF}" ne "CANARI_EKF_SURFEX" ))
-               complete 1 
-endif
                task RunCanari
-                  trigger ( Interpol_ec_sst == complete and \
-                                    Addsurf == complete )
+                  trigger ( Interpol_ec_sst == complete )
+                            
                family Assim_SURFEX
 if( "$ENV{ANASURF}" ne "CANARI_OI_MAIN" and "$ENV{ANASURF}" ne "CANARI_EKF_SURFEX" )
                   complete 1 
@@ -235,7 +235,7 @@ ifeq($ENV{ANAATMO},none)
                complete 1
 endif
 ifeq($ENV{ANAATMO},3DVAR)
-               trigger ( AnSFC == complete )
+               trigger ( AnSFC == complete and  Addsurf == complete )
 endif
 iflike($ENV{ANAATMO},VAR)
                task Fetch_assim_data

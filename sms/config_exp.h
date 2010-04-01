@@ -194,6 +194,18 @@ NMSMAX_LINE=-1
 
 
 case $DOMAIN in
+   SWEDEN_2.5)
+      TSTEP=60                                # Time step
+      NLON=450                                # Number of points (x)
+      NLAT=648                                # Number of points (y)
+      LONC=14.0                               # Longitude of domain centre (degrees)
+      LATC=62.3                               # Latitude of domain center (degrees)
+      LON0=11.0                               # Reference longitude of the projection (degrees)
+      LAT0=65.0                               # Reference latitude of the projection (degrees)
+      GSIZE=2500.                             # Grid size in meters (x,y)
+      BDNLON=480                              # Number of points in intermediate area (x)
+      BDNLAT=675                              # Number of points in intermediate area (y)
+   ;;
    TEST_11)
       TSTEP=300                               # Time step
       NLON=50                                 # Number of points (x)
