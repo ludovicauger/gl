@@ -143,7 +143,6 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'description' => 'Standard Harmonie settings',
       'CLIMDIR'     => "$CLIMDIR",
       'INT_BDFILE'  => "$INT_BDFILE",
-      'DTGEND'      => $host_defs{$host}{'DTG'},
     },
 
     # 4DVAR
