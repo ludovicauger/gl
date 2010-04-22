@@ -1,0 +1,5 @@
+#
+#
+
+SOURCES.c = \
+   naglite.c

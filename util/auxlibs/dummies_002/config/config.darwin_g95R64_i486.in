@@ -1,0 +1,25 @@
+#
+#   Configuration file for darwin (64-bit reals).
+#
+AR      = ar
+ARFLAGS = rv
+#
+DEBUG =  -g
+#
+#
+include ../config/fortran2c_g95
+#
+CC      = gcc
+CFLAGS  = $(DEBUG) $(LOCAL_CFLAGS)
+FASTCFLAGS = $(CFLAGS)
+#
+FC      = g95
+FFLAGS = $(DEBUG) -fno-second-underscore -fendian=big -r8 -i4
+VECTFFLAGS = $(FFLAGS)
+#              |
+#              v
+#          32-bit reals
+#
+RANLIB  = /usr/bin/ranlib
+
+LDFLAGS =

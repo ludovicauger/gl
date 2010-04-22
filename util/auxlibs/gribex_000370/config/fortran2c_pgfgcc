@@ -1,0 +1,3 @@
+
+FORTRAN2C = -lpgf77 -lpgf77_rpm1 -lpgf772 -lpgf77rtl -lpgftnrtl -lpghpf -lpgf77 -lc
+
