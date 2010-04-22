@@ -1,0 +1,20 @@
+# Makefile for libeclite
+#
+R64 = reals
+TARGETS = all clean
+LIBRARY = libeclite$(R64).a
+SHELL=/bin/sh
+SUBDIRS = eclite
+
+all :
+	@for name in $(SUBDIRS); do\
+	( echo "*************************"; \
+	echo "*** Make in $$name "; \
+	echo "*************************"; \
+	cd $$name ; make ; ) done
+
+clean   :
+	@for name in $(SUBDIRS); do\
+	( echo "*** Clean in $$name ***" ;cd $$name ; make clean ); \
+	done
+	rm -f $(LIBRARY)

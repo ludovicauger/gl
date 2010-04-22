@@ -1,0 +1,3 @@
+
+FORTRAN2C = -lgfortran
+

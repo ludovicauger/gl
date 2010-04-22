@@ -1,0 +1,29 @@
+#
+#   Configuration file for darwin (32-bit reals).
+#
+AR      = ar
+ARFLAGS = rv
+#
+PROFILE=
+DEBUG = -O2
+CC_A32 = -mcpu=G5 -mtune=G5
+USE_NO_POINTERS = 
+LARGE_FILE =
+#
+#
+#
+#
+CC      = gcc
+CFLAGS  = $(DEBUG) $(PROFILE) $(CC_A32) $(LOCAL_CFLAGS) $(LARGE_FILE) -DTABLE_PATH=\"emos\" -DPOWERPC
+FASTCFLAGS = $(CFLAGS)
+#
+FC      = gfortran
+FFLAGS = $(DEBUG) $(PROFILE) $(CC_A32) -fcray-pointer -fno-second-underscore -Dlinux $(USE_NO_POINTERS) -Dgfortran -DTABLE_PATH=\"emos\" -DPOWERPC
+VECTFFLAGS = $(FFLAGS)
+#              |
+#              v
+#          32-bit reals
+#
+RANLIB  = /usr/bin/ranlib
+
+LDFLAGS =

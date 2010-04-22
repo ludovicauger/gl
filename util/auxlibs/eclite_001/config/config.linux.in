@@ -1,0 +1,24 @@
+#
+#   Configuration file for linux (32-bit reals).
+#
+AR      = ar
+ARFLAGS = rv
+#
+DEBUG=-O2
+#
+include ../config/fortran2c
+#
+CC      = pgcc
+CFLAGS  = $(DEBUG) -tp px $(LOCAL_CFLAGS) -DLINUX
+FASTCFLAGS = $(CFLAGS)
+#
+FC      = pgf90
+FFLAGS =  $(DEBUG) -i4 -r4 -tp px -DLINUX
+VECTFFLAGS = $(FFLAGS)
+#              |
+#              v
+#          32-bit reals
+#
+RANLIB  = /usr/bin/ranlib
+
+LDFLAGS =

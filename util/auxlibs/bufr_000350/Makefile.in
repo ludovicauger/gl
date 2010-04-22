@@ -1,0 +1,20 @@
+#                                Makefile for libbufrex
+#
+R64 = reals
+TARGETS = all clean
+LIBRARY = libbufr$(R64).a
+SHELL=/bin/sh
+SUBDIRS = bufrdc pbio bufrtables
+
+all :
+	@for name in $(SUBDIRS); do\
+	( echo "*************************"; \
+	  echo "*** Make in $$name "; \
+	  echo "*************************"; \
+	cd $$name ; make ; ) done
+
+clean   :
+	@for name in $(SUBDIRS); do\
+	( echo "*** Clean in $$name ***" ;cd $$name ; make clean ); \
+	done
+	rm -f $(LIBRARY)

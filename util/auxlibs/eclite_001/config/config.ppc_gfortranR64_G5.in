@@ -1,0 +1,27 @@
+#
+#   Configuration file for powerpc G5 (64-bit reals).
+#
+AR      = ar
+ARFLAGS = rv
+#
+PROFILE=
+DEBUG = -O2
+CC_A32 = -mcpu=G5 -mtune=G5
+#
+#
+include ../config/fortran2c_gfortran
+#
+CC      = gcc
+CFLAGS  = $(DEBUG) $(PROFILE) $(CC_A32) $(LOCAL_CFLAGS) -DLINUX -DPOINTER_64
+FASTCFLAGS = $(CFLAGS)
+#
+FC      = gfortran
+FFLAGS = $(DEBUG) $(PROFILE) $(CC_A32) -fdefault-real-8 -fcray-pointer -fno-second-underscore -DLINUX
+VECTFFLAGS = $(FFLAGS)
+#              |
+#              v
+#          32-bit reals
+#
+RANLIB  = /usr/bin/ranlib
+
+LDFLAGS =

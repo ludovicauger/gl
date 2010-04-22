@@ -1,0 +1,6 @@
+RANLIB = ranlib
+
+.F.o:
+	/usr/ccs/lbin/cpp -P $(CPPFLAGS) $< > $*.f
+	$(FC) $(FFLAGS) -c $*.f
+	\rm -f $*.f

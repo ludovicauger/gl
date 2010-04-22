@@ -1,0 +1,5 @@
+RANLIB = /bin/true
+
+.F.o:
+	$(FC) $(FFLAGS) -c $<
+

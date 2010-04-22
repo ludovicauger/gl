@@ -1,0 +1,105 @@
+#PBS -S /bin/ksh
+#PBS -T mpisx
+#PBS -q vector
+#PBS -j o
+#PBS -b 1
+#PBS -l cpunum_job=1
+#PBS -l memsz_job=512mb
+#PBS -l elapstim_req=00:00:10
+
+# MAKE SURE THAT THE NEXT VARIABLE IS THE MAIN DIRECTORY 
+# OF THE PACKAGE. IF RUN INTERACTIVELY, THEN IT SHOULD BE
+# THE CURRENT DIRECTORY.
+
+AUXLIB=.
+
+
+
+cd $AUXLIB
+
+set -x
+cd gribex_*/examples
+./test.sh > ../../.agrdemo.exp
+set +x
+IERR=$(diff -b ../../.agrdemo.ref ../../.agrdemo.exp | wc -l)
+echo
+if [ $IERR -eq 0 ] ; then
+  echo The program agrdemo is successful.
+elif [ $IERR -eq 1 ] ; then
+  echo WARNING ! The program agrdemo looks wrong.
+  echo Differences with the reference follows :
+  echo
+  diff -b ../../.agrdemo.ref ../../.agrdemo.exp
+  echo
+  echo Make sure that the program is successful before using the library.
+  echo
+else
+  echo FATAL ! The program agrdemo could not be compared with the reference.
+  echo Make sure that the program is successful before using the library.
+fi
+echo
+
+set -x
+cd ../../bufr_*/examples
+./test.sh <<EOF | grep -v "bufrtables" > ../../.decode_bufr.exp
+y
+n
+n
+1
+
+
+
+
+y
+1
+1
+1
+1
+1
+1
+1
+1
+EOF
+set +x
+IERR=$(diff -b ../../.decode_bufr.ref ../../.decode_bufr.exp | wc -l)
+echo
+if [ $IERR -eq 0 ] ; then
+  echo The program decode_bufr is successful.
+elif [ $IERR -eq 1 ] ; then
+  echo WARNING ! The program decode_bufr looks wrong.
+  echo Differences with the reference follows :
+  echo
+  diff -b ../../.decode_bufr.ref ../../.decode_bufr.exp
+  echo
+  echo Make sure that the program is successful before using the library.
+  echo
+else
+  echo FATAL ! The program decode_bufr could not be compared with the reference.
+  echo Make sure that the program is successful before using the library.
+fi
+echo
+
+set -x
+cd ../../rgb_*/examples
+./test.sh > ../../.test_media.exp
+set +x
+IERR=$(diff -b ../../.test_media.ref ../../.test_media.exp | wc -l)
+echo
+if [ $IERR -eq 0 ] ; then
+  echo The program test_media is successful.
+elif [ $IERR -eq 1 ] ; then
+  echo WARNING ! The program test_media looks wrong.
+  echo Differences with the reference follows :
+  echo
+  diff -b ../../.test_media.ref ../../.test_media.exp
+  echo
+  echo Make sure that the program is successful before using the library.
+  echo
+else
+  echo FATAL ! The program test_media could not be compared with the reference.
+  echo Make sure that the program is successful before using the library.
+  echo Output follows :
+  echo
+  cat ../../.test_media.exp
+fi
+echo

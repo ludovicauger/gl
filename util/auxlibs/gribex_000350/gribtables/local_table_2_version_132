@@ -1,0 +1,36 @@
+ECMWF local table 2: Version Number 132 (Extreme forecast index).
+Codes and data units for FM 92-VIII Ext.GRIB.
+......................
+049
+10GP
+10 metre wind gust index
+(-1 to 1)
+Original units: m s**-1
+......................
+165
+10SP
+10 metre speed index
+(-1 to 1)
+Original units: m s**-1
+......................
+167
+2TP
+2 metre temperature index
+(-1 to 1)
+Original units: K
+......................
+228
+TTP
+Total precipitation index
+(-1 to 1)
+Original units: m
+......................
+255
+-
+Indicates a missing value
+-
+-
+......................
+999
+.
+.
