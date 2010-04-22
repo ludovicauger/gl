@@ -84,11 +84,11 @@ function lamflag_namelist {
     LSYNOP=T
  fi
 
- if [ $AIRCRAFT_OBS -eq 1 -a $1 -eq VAR ] ; then
+ if [ $AIRCRAFT_OBS -eq 1 -a "$1" = VAR ] ; then
     LAIREP=T
  fi
 
- if [ $BUOY_OBS -eq 1 -a $1 -eq VAR ] ; then
+ if [ $BUOY_OBS -eq 1 -a "$1" = VAR ] ; then
     LDRIBU=T
  fi
 
@@ -96,7 +96,7 @@ function lamflag_namelist {
     LTEMP=T
  fi
 
- if [ $PILOT_OBS -eq 1 -a $1 -eq VAR ] ; then
+ if [ $PILOT_OBS -eq 1 -a "$1" = VAR ] ; then
     LPILOT=T
  fi
 
@@ -108,21 +108,21 @@ function lamflag_namelist {
     LSATEM=T
  fi
 
- if [ $PAOB_OBS -eq 1 -a $1 = VAR ] ; then
+ if [ $PAOB_OBS -eq 1 -a "$1" = VAR ] ; then
     LPAOB=T
  fi
 
- if [ $SCATT_OBS -eq 1 -a $1 -eq VAR ] ; then
+ if [ $SCATT_OBS -eq 1 -a "$1" = VAR ] ; then
     LSCATT=T
  fi
 
 
 # Create namelist
-if [ $1 = VAR ]; then
+if [ "$1" = VAR ]; then
  LVAR=T
  LSATEM=$LSATEM
  LSATOB=$LSATOB
-elif [ $1 = CANARI -o $1 = CANARI_OI_MAIN -o $1 = CANARI_EKF_SURFEX ]; then
+elif [ "$1" = CANARI -o "$1" = CANARI_OI_MAIN -o "$1" = CANARI_EKF_SURFEX ]; then
  LVAR=F
  LSATEM=F
  LSATOB=F
