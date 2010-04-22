@@ -1,0 +1,60 @@
+# File: config.ECMWF.ibm_pwr6_aix.xlf.mpi+openmp
+#
+# IBM AIX XL Fortran at ECMWF (December 2009)
+# Using IBM's thread safe MPI
+#
+
+MOD=mod
+
+FOPT=-O3 -qstrict -q64=largetype -qarch=pwr6 -qextname -qsaveopt -NS32648 -qmoddir=.
+
+COPT=-O2 -qarch=pwr6 
+
+CDEFS=-DRS6K -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DINTERCEPT_ALLOC -DUSE_ALLOCA_H=1 -DHPM
+FDEFS=-WF,-qnotrigraph,-DRS6K,-DHIGHRES,-DADDRESS64,-D_ABI64,-DBLAS,-DUSE_SAMIO
+
+CC=xlc_r -g -q64
+CCFLAGS=-I/usr/lpp/ppe.poe/include $(COPT) $(CDEFS)
+
+FC=$(CMDROOT)/xlf_wrap -g
+FCFLAGS=$(FOPT) $(FDEFS)
+
+FCFREE=-qsuffix=cpp=F90 -qfree=F90
+FCFIXED=-qsuffix=cpp=F -qfixed
+AUTODBL=-qautodbl=dbl4 -qdpc=e
+
+LD=mpxlf90_r -g -b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=omp
+#LDFLAGS=-bloadmap -bmap
+LDFLAGS=
+LIBHPM=-L/usr/pmapi/lib -lpmapi
+#SYSLIBS=-L /usr/lib/mass -lmass -lmassvp6 -lemos -lessl -lnag -llapack -lblas $(LIBHPM)
+SYSLIBS=-L/usr/lib -lmass -lmassvp6 -lessl -L/usr/local/lib/lapack -llapack64_ -lblas $(LIBHPM)
+
+RANLIB=ls -l
+
+# what instead of these ?
+#PRESEARCH=-Wl,--start-group
+POSTSEARCH=-lxrd -larp -lodb
+
+MPIDIR=/usr/lpp/ppe.poe/include/thread64
+
+YACCLEX_LIBS=-ll -ly -lm
+
+LDCC=xlc_r -O2 -DRS6K -UINTERCEPT_ALLOC -DUSE_ALLOCA_H=0
+
+AR=ar -X64
+
+UNDEF_GREPSTR=Undefined symbol
+
+DALADIN=-WF,-DALADIN,-DPREC32
+
+# util/auxlibs/{rgb, gribex, bufr}
+
+RGB_FCFLAGS=$(AUTODBL) $(BYTESWAPIO)
+RGB_CCFLAGS=
+
+GRIBEX_FCFLAGS=$(AUTODBL) $(BYTESWAPIO) -DREAL_BIGGER_THAN_INTEGER,-DREAL_8,-DIBM,-Drs6000,-DPOINTER_64,-DINTEGER_IS_INT,-DIBM_POWER4,-DSHAREDMEMORY,-DFOPEN64,-DTABLE_PATH=\"emos\"
+GRIBEX_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DTABLE_PATH=\"emos\" -DFOPEN64  -DREAL_BIGGER_THAN_INTEGER -DREAL_8 -DIBM -DIBM_POWER4 -Drs6000 -DSHAREDMEMORY
+
+BUFR_FCFLAGS=$(GRIBEX_FCFLAGS)
+BUFR_CCFLAGS=$(GRIBEX_CCFLAGS)
