@@ -274,7 +274,8 @@ INCL="module include interface common namelist function ddh lfi fa"
 [[ $monitor -eq 0 ]] || INCL="$INCL mod"
 
 surfex_mods="-o -name ideal -o -name aux -o -name pgd -o -name canopy -o -name prep"
-INCL="$INCL ideal aux pgd canopy prep"
+surfex_mods="$surfex_mods -o -name phys -o -name init -o -name io -o -name assim"
+INCL="$INCL ideal aux pgd canopy prep phys init io assim"
 
 # Module files' extension
 MOD=${MOD:=mod}
