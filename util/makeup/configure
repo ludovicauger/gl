@@ -30,7 +30,7 @@
 #   -B  : Build BOTH monitor and oulan tools. The same as -b monitor:oulan
 #
 
-Usage1="Usage : $0 [-c] [-g] [-L LIBDISK] [-H|-h mpa:mse] [-M MPIDIR] [-m [mnh|f90]] [-G]"
+Usage1="Usage : $0 [-c] [-g] [-L LIBDISK] [-H|-h mpa:mse:surfex] [-M MPIDIR] [-m [mnh|f90]] [-G]"
 Usage2="           [-E sources.emos-arch] [-s] [-X max_xargs] [-B|-b monitor:oulan] [-f] config_file_name"
 
 cmdall="$0 ${*:-}"
@@ -273,6 +273,9 @@ INCL="module include interface common namelist function ddh lfi fa"
 [[ $utilgl -eq 0 ]] || INCL="$INCL mod inc"
 [[ $monitor -eq 0 ]] || INCL="$INCL mod"
 
+surfex_mods="-o -name ideal -o -name aux -o -name pgd -o -name canopy -o -name prep"
+INCL="$INCL ideal aux pgd canopy prep"
+
 # Module files' extension
 MOD=${MOD:=mod}
 
@@ -365,7 +368,7 @@ if [[ ! -f $modmap ]] ; then
   [[ $utilgl      -eq 0 ]] || follow="-follow"
   [[ $utilmonitor -eq 0 ]] || follow="-follow"
 
-  for d in $(find $ROOT \( -name module -o -name mod \) $follow -type d | fgrep -v '.svn')
+  for d in $(find $ROOT \( -name module -o -name mod $surfex_mods \) $follow -type d | fgrep -v '.svn')
   do
     find $d \( -name '*.F90' -o -name "*.$mnh" -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -type f |\
      fgrep -v '/.' |\
@@ -376,7 +379,8 @@ if [[ ! -f $modmap ]] ; then
   done
 fi
 
-echo "  Total $(cat $modmap | wc -l) module(s) use non-standard file name"
+echo "  Total $(cat $modmap | wc -l) module files"
+echo "  Total $(fgrep -v OK $modmap | wc -l) module names use non-standard file name"
 
 grepstr="($(awk '{if (NF == 3) {printf("%s|",$1)}}' $modmap)_ZZZ_)"
 perlstr=$(awk '{if (NF == 3) {printf("s/\\b%s/%s/g; ",$1,$2)}}' $modmap)
@@ -435,7 +439,7 @@ do
     wb=$(echo "$wa" | perl -pe 's!.*[(|]('$d')[|)].*!\1!')
 
     for i in \
-	$(find . \( -name module -o -name mod \) -type d | fgrep -v '.svn' | sed 's|^\./||' | sort) \
+	$(find . \( -name module -o -name mod $surfex_mods \) -type d | fgrep -v '.svn' | sed 's|^\./||' | sort) \
 	$(find . -type d  | fgrep -v '.svn' | fgrep -v './man' | sed 's|^\./||' |\
 	egrep -v "(${excl}build|svipc|include|interface|common)" |\
 	egrep -v '(namelist|function|examples|compiler)' |\
