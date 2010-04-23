@@ -1,0 +1,23 @@
+#
+#   Configuration file for linux (64-bit reals).
+#
+AR      = ar
+ARFLAGS = rv
+#
+DEBUG=-g
+#
+#
+CC      = gcc
+CFLAGS  = -m64 $(DEBUG) -DPOINTER_64 -DLINUX
+FASTCFLAGS = $(CFLAGS)
+#
+FC      = ifort
+FFLAGS = $(DEBUG) -i4 -r8 -DLINUX -Vaxlib
+VECTFFLAGS = $(FFLAGS)
+#              |
+#              v
+#          32-bit reals
+#
+RANLIB  = /usr/bin/ranlib
+
+LDFLAGS =

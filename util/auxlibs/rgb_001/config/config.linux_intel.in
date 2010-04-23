@@ -4,7 +4,7 @@
 AR      = ar
 ARFLAGS = rv
 #
-CC      = gcc
+CC      = icc
 CFLAGS  = -g $(LOCAL_CFLAGS) 
 FASTCFLAGS = $(CFLAGS)
 #

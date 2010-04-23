@@ -1,0 +1,22 @@
+#   Configuration file for linux (32-bit reals).
+#
+AR      = ar
+ARFLAGS = rv
+#
+DEBUG=
+#
+#
+CC      = icc
+
+CFLAGS  = $(DEBUG) $(LOCAL_CFLAGS) -DLINUX -DPOINTER_64
+FASTCFLAGS = $(CFLAGS)
+#
+FC      = ifort
+FFLAGS = $(DEBUG) -i4 -r4 -DLINUX -Kieee -Mvect=prefetch
+VECTFFLAGS = $(FFLAGS)
+#              |
+#              v
+#          32-bit reals
+#
+RANLIB  = /usr/bin/ranlib
+LDFLAGS =

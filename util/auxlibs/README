@@ -18,9 +18,25 @@ Ryad El Khatib
 February 15th, 2008.
 
 History :
+  Version 1.5 (January 2010) :
+    - upgrade to Gribex 370
+    - upgrade to Bufr 381
+    - upgrade to dummies 002, with :
+        * extended mpi dummy library
+        * support for a dummy Netcdf library
+    - Set default reals to 64 bits
+    - change default installation directories in the driver_automatic
+      to make multi-compilers installation more convenient
+    - support for Cray XT with Pathscale compiler (Credits : Sami Saarinen)
+    - Change IBM support for power4 to power6
+  Version 1.4 (June 2009) :
+    - fix permissions of directories to 755 (removing umask 0)
+    - Support for Intel Fortran compiler + either icc or gcc
+    - Support for Portland Group Fortran compiler + either pgcc or gcc
+    - Add wvwaminit to dummy ECMWF wave model library
   Version 1.3 (May 2008) :
     - Remove modification of PATH in build_library scripts
-    - Add vpow among dummy vmass subroutines from IBM libraries.
+    - Add vpow to dummy vmass subroutines from IBM libraries.
     - Add configuration files for super-ux with 32 bits addressing platform.
   Version 1.2 (April 2008) :
     - fix a bug in build_library files (active AIX platforms only)
@@ -65,7 +81,7 @@ gribex* : Gribex library, version "*" downloaded from ECMWF.
           - gribex.F portability fix.
           - replace 'itanium' configuration files by 'linux_intel' (using ifort)
           - remove compilation options while linking test programs improves portability
-          - in build script propose alternative configuration rs6000/ibm_power4 if aix system
+          - in build script propose alternative configuration rs6000/ibm_power6 if aix system
           - configuration files for powerpc G4 and G5
           - fortranInterface.c  : support for powerpc
           - gsbite.F : portability fix
@@ -88,7 +104,7 @@ bufr*   : BUFR decoding library, version "*" downloaded from ECMWF.
           - add misssing include "bcomunit.F" in bupks.F buunp.F buunps.F
           - add directive !option! -O nomovediv in buexs4.F for NEC SX
           - buevar.F, buivar.F : portability fix on integer precision
-          - in build script propose alternative configuration rs6000/ibm_power4 if aix system
+          - in build script propose alternative configuration rs6000/ibm_power6 if aix system
           - configuration files for powerpc G4 and G5
           - buens4.F and buexs4.F : portability fix for powerpc
           - optimized gbyte.c for NECSX

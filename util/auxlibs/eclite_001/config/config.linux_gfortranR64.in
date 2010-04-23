@@ -24,4 +24,4 @@ VECTFFLAGS = $(FFLAGS)
 #
 RANLIB  = /usr/bin/ranlib
 
-LDFLAGS = -static
+LDFLAGS =

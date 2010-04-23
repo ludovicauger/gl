@@ -6,7 +6,7 @@ ARFLAGS = rv
 #
 DEBUG=-g
 #
-CC      = gcc
+CC      = icc
 CFLAGS  = $(DEBUG) $(LOCAL_CFLAGS) 
 FASTCFLAGS = $(CFLAGS)
 #

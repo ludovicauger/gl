@@ -1,7 +1,5 @@
 #! /bin/sh
 
-umask 0
-
 
 quit() {
     echo "Exiting..."
@@ -51,8 +49,8 @@ if test $? -ne 0 ; then
 fi
 target=`uname -s | tr '[A-Z]' '[a-z]'`
 
-if [ -d /opt/xt-os ] ; then
-  if [ X"${PE_ENV:-}" = XPATHSCALE ] ; then
+if test -d /opt/xt-os ; then
+  if test X"${PE_ENV:-}" = "XPATHSCALE" ; then
     target=crayxt
   fi
 fi
@@ -63,7 +61,7 @@ gnu=
 echo
 
 case $target in 
-crayxt)
+crayxt )
     target=crayxt
     CNAME=
     A64=A64
@@ -149,7 +147,9 @@ fujitsu* )
 esac
 
 if test "$gnu" = "yes" ; then 
-       echo "Do you want to work with gfortran/gcc (answer y), g95 (answer a), ifort (answer i) or NEC sxf90/sxcc (answer x) ? [n]"
+       echo "Do you want to work with gfortran/gcc (answer y), g95/gcc (answer a),"
+       echo "ifort/icc (answer i), ifort/gcc (answer j), pgf77/gcc (answer p)"
+       echo "or NEC sxf90/sxcc (answer x) ? [n]"
        read ans
        echo
        if test -n "$ans" ; then
@@ -165,6 +165,12 @@ if test "$gnu" = "yes" ; then
           if test "$ans" = "x" -o "$ans" = "nec" ; then
               target=super-ux
           fi
+          if test "$ans" = "j" ; then
+              CNAME=_ifcgcc
+          fi
+          if test "$ans" = "p" ; then
+              CNAME=_pgfgcc
+          fi
        fi
 fi
 if test "$target" = "darwin" -o "$target" = "ppc" ; then
@@ -179,24 +185,24 @@ if test "$target" = "darwin" -o "$target" = "ppc" ; then
        fi
 fi
 if test "$target" = "rs6000" ; then
-       echo "Do you want to work with ibm_power4 configuration file ? (answer y) [n]"
+       echo "Do you want to work with ibm_power6 configuration file ? (answer y) [n]"
        read ans
        echo
        if test -n "$ans" ; then
           if test "$ans" = "y" -o "$ans" = "yes" ; then
-              target=ibm_power4
+              target=ibm_power6
           fi
        fi
 fi
 
-R64=
-     echo "Default is  32 bit reals."
-     echo "Do you want 64 bit reals ? [y,n]"
+R64=R64
+     echo "Default is  64 bit reals."
+     echo "Do you want 32 bit reals ? [y,n]"
      read ans
      echo
 if test -n "$ans" ; then
-  if test "$ans" = "y" -o "$ans" = "yes" ; then
-       R64=R64
+  if test "$ans" = "n" -o "$ans" = "no" ; then
+       unset R64
   fi
 fi
 
@@ -206,7 +212,7 @@ cat Makefile.in | sed s:reals:$R64: > Makefile
 cat src/Makefile.in | sed s:reals:$R64: | sed s:arch:$target: | sed s:comp:$CNAME: | sed s:plat:$A64: | sed s:depl:rgb: > src/Makefile
 cat examples/Makefile.in | sed s:reals:$R64: |sed s:arch:$target: | sed s:comp:$CNAME: | sed s:plat:$A64: | sed s:dirgribex:$(find .. -name "libgribex*" | cut -d"/" -f2): > examples/Makefile
 
-INSTALL_DIR=${INSTALL_DIR:=/usr/local/lib}
+INSTALL_DIR=/usr/local/lib
 
 echo
 echo "   The default directory for librgb$R64.a will be $INSTALL_DIR,"

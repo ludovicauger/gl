@@ -1,7 +1,5 @@
 #! /bin/sh
 
-umask 0
-
 PATH=/usr/bin:/bin:$PATH
 
 quit() {

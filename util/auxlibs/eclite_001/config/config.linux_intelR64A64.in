@@ -7,7 +7,7 @@ ARFLAGS = rv
 DEBUG=-g
 #
 #
-CC      = gcc
+CC      = icc
 CFLAGS  = $(DEBUG) -DPOINTER_64 -DLINUX
 FASTCFLAGS = $(CFLAGS)
 #

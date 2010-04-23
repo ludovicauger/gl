@@ -7,14 +7,16 @@
 # The 4 variables my_* must be set :
 # --------------------------------
 # my_gnu : compiler used if alternatives are possible (on linux or darwin) :
-#          "n" => pgi
+#          "n" => pgf77/pgcc
+#          "p" => pgf77/gcc
 #          "y" => gfortran
 #          "a" => g95
-#          "i" => ifort
+#          "i" => ifort/icc
+#          "j" => ifort/gcc
 #          "x" => NEC SX cros compiler
 # on AIX system, this parameter is used to chose the configuration file :
 #          "n" => rs6000
-#          "y" => ibm_power4
+#          "y" => ibm_power6
 # However we try here to find an existing and licensed compiler.
 # my_r64 : precision for real variables ; should be always "y".
 # my_installdir : target directories for libraries.
@@ -24,6 +26,13 @@ my_gnu=
 
 target=$(uname -s | tr '[A-Z]' '[a-z]')
 
+if [ -d /opt/xt-os ] ; then
+  if [ X"${PE_ENV:-}" = XPATHSCALE ] ; then
+    target=crayxt
+  fi
+fi
+
+# Find a fortran compiler :
 if [ ! "$my_gnu" ] ; then
   if [ "$target" = "aix" ] ; then
     my_gnu=y
@@ -61,44 +70,80 @@ if [ ! "$my_gnu" ] ; then
     else
       my_gnu=a
     fi
+  elif [ "$target" = "crayxt" ] ; then
+#   For now Pathscale only
+    my_gnu=
   fi
 fi
 
+# Use gcc if a specific C-compiler wouldn't work (missing or license failing) :
+if [ "$my_gnu" = "i" ] || [ "$my_gnu" = "n" ] ; then
+  echo "void junk() { return; }" >> .junk.c
+fi
+if [ "$my_gnu" = "i" ] ; then
+  icc -c .junk.c 2>/dev/null 1>/dev/null
+  if [ $? -ne 0 ] ; then
+    my_gnu="j"
+  fi
+elif [ "$my_gnu" = "n" ] ; then
+  pgcc -c .junk.c 2>/dev/null 1>/dev/null
+  if [ $? -ne 0 ] ; then
+    my_gnu="p"
+  fi
+fi
+\rm -rf .junk.c .junk.o
+
 if [ ! "$my_gnu" ] ; then
-  if [ "$target" != "hp-ux" ] ; then
+  if [ "$target" != "hp-ux" ] && [ "$target" != "crayxt" ] ; then
     echo Error : compiler undefined.
   fi
 fi
 
 my_r64=y
 my_readonly=n
-my_installdir=$HOME/lib
-my_installheaders=$HOME/include
 
 # In case of alternative compilers on the platform:
+my_installroot=$HOME/opt
 if [ "$target" = "linux" ] || [ "$target" = "darwin" ] ; then
   if [ "$my_gnu" = "n" ] ; then
-    echo Compilers used are Portland: pgf90 and pgcc.
-    my_installdir=$my_installdir/pgi
-    echo Libraries will be installed in $my_installdir
+    echo Compilers used are Portland pgf90 and pgcc.
+    my_installdir=$my_installroot/PGI/lib
+    my_installheaders=$my_installroot/PGI/include
+  elif [ "$my_gnu" = "p" ] ; then
+    echo Compilers used are Portland pgf90 and gcc.
+    my_installdir=$my_installroot/PGFGCC/lib
+    my_installheaders=$my_installroot/PGFGCC/include
   elif [ "$my_gnu" = "a" ] ; then
     echo Compilers used are g95 and gcc
-    my_installdir=$my_installdir/g95
-    echo Libraries will be installed in $my_installdir
+    my_installdir=$my_installroot/G95/lib
+    my_installheaders=$my_installroot/G95/include
   elif [ "$my_gnu" = "y" ] ; then
     echo Compilers used are gfortran and gcc.
-    my_installdir=$my_installdir/gnu
-    echo Libraries will be installed in $my_installdir
+    my_installdir=$my_installroot/GNU/lib
+    my_installheaders=$my_installroot/GNU/include
   elif [ "$my_gnu" = "x" ] ; then
     echo Compilers used are NEC cross-compilers sxf90 and sxcc.
-    my_installdir=$my_installdir/sxc
-    echo Libraries will be installed in $my_installdir
+    my_installdir=$my_installroot/SX/lib
+    my_installheaders=$my_installroot/SX/include
   elif [ "$my_gnu" = "i" ] ; then
     echo Compilers used are Intel ifort and icc.
-    my_installdir=$my_installdir/sxc
-    echo Libraries will be installed in $my_installdir
+    my_installdir=$my_installroot/INTEL/lib
+    my_installheaders=$my_installroot/INTEL/include
+  elif [ "$my_gnu" = "j" ] ; then
+    echo Compilers used are Intel ifort and gcc.
+    my_installdir=$my_installroot/IFCGCC/lib
+    my_installheaders=$my_installroot/IFCGCC/include
   fi
+elif [ "$target" = "crayxt" ] ; then
+  my_installdir=$my_installroot/XPATHSCALE/lib
+  my_installheaders=$my_installroot/XPATHSCALE/lib
+else
+  my_installdir=$HOME/lib
+  my_installheaders=$HOME/include
 fi
+
+echo Libraries will be installed in $my_installdir
+echo headers will be installed in $my_installheaders
 
 \rm -f .arguments .arguments2
 

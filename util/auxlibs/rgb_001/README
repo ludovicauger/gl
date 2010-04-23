@@ -67,7 +67,7 @@ make variables: ARCH, CNAME,A64 and R64.
    ARCH indicates the machine architecture on which the rgb library will be
 installed. It may not necessarily have a pre-defined value. A list of possible
 values could include: linux, windows, CRAY, FUJITSU, VPP5000, decalpha, hppa,
-i686, ibm_power4, rs6000, sgimips and sun4.
+i686, ibm_power6, rs6000, sgimips and sun4.
 
    CNAME is used to name the compilers; it may or may not be pre-defined, depending
 on the operational system you use. If you want to choose your own compilers, you
