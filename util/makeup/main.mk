@@ -9,12 +9,12 @@ MAKE=make
 MKFILE=.Makefile
 MKFILE2=.Makefile2
 
-PROJ=xrd xla tfl tal sur arp ald bla mpa mse bip sat uti aeo odb mpi_serial utilgl
+PROJ=xrd xla tfl tal sur arp ald bla mpa mse surfex bip sat uti aeo odb mpi_serial utilgl
 ROOT=.
 CMDROOT=.
 VPATH=
 INCL=
-LIBS=-L$(LIBDISK) -lxrd -lxla -ltfl -ltal -lsur -larp -lald -lbla -lmpa -lmse -lbip -lsat -luti -laeo -lodb
+LIBS=-L$(LIBDISK) -lxrd -lxla -ltfl -ltal -lsur -larp -lald -lbla -lmpa -lmse -lsurfex -lbip -lsat -luti -laeo -lodb
 LIBSFULL=Karl_Build
 FCLIBS=
 

@@ -1,4 +1,5 @@
-mnh=mnh
+#mnh=mnh
+mnh=f90
 
 include $(CONFIGMK)
 include $(DEFAULTS)
@@ -107,6 +108,10 @@ ifeq ($(PROJ),mpa)
 	find . -follow -name '.*.F90' -type f | $(XARGS) /bin/rm -f
 endif
 ifeq ($(PROJ),mse)
+	find . -follow -name '*.F90'  -type l | $(XARGS) /bin/rm -f
+	find . -follow -name '.*.F90' -type f | $(XARGS) /bin/rm -f
+endif
+ifeq ($(PROJ),surfex)
 	find . -follow -name '*.F90'  -type l | $(XARGS) /bin/rm -f
 	find . -follow -name '.*.F90' -type f | $(XARGS) /bin/rm -f
 endif
