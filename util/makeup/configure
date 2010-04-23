@@ -11,9 +11,9 @@
 #   -c    : Check whether (some) interface blocks need to be re-generated (faster than -g)
 #   -f config_file : supply config file name (otherwise take the last arg)
 #   -g    : Generate interface blocks from scratch (slow)
-#   -h [mpa|mse] : Generate DrHook -calls for these MesoNH files (.mnh) during the make-process
+#   -h [mpa|mse|surfex] : Generate DrHook -calls for these MesoNH files (.mnh, now .f90) during the make-process
 #                  By default DrHook's are not inserted to these files under mpa & mse libs
-#   -H    : The same as -h mpa:mse, but in one go i.e. simpler to supply
+#   -H    : The same as -h mpa:mse:surfex, but in one go i.e. simpler to supply
 #   -L LIBDISK : Location for executables & libraries (default: LIBDISK = src-dir)
 #   -M MPIDIR  : Provide root MPI-dir under which lib/libmpi* and include/mpif.h normally recide 
 #                (default : MPIDIR = <from config-file> or /usr  or $MPICH_DIR if that's defined)
@@ -74,7 +74,7 @@ do
       g) gen_intfb=1 ;;
       G) utilgl=1 ;;
       h) hook="${hook}:$OPTARG";;
-      H) hook="${hook}:mpa:mse";;
+      H) hook="${hook}:mpa:mse:surfex";;
       I) modincl="$OPTARG" ;;
       L) LIBDISK="$OPTARG" ;;
       M) MPIDIR="$OPTARG" ;;
@@ -174,6 +174,7 @@ fi
 
 mkfile=.Makefile
 mkfile2=.Makefile2
+mkfilexrs=.Makefile.xross.deps
 
 date
 echo "Creating AROME ${mkfile}*'s using config file '$config'"
@@ -371,14 +372,14 @@ if [[ ! -f $modmap ]] ; then
      $xargs $mgrep -i '^\s*module\s+\S+' |\
      fgrep -iv procedure |\
      perl -pe 's/:\s*module\s+/ /i; s#^\s*(.*)/##; $x=$1; s/\.(F90|'"$mnh"'|F|f90|f)\b/.o/; s/^(\S+)\s+(\S+)/\L\2\E.o \1 $x/x;' |\
-     awk '{if ($1 != $2) print;}' >> $modmap
+     awk '{if ($1 != $2) { print; } else { printf("%s %s %s OK\n",$1,$2,$3); }}' >> $modmap
   done
 fi
 
 echo "  Total $(cat $modmap | wc -l) module(s) use non-standard file name"
 
-grepstr="($(awk '{printf("%s|",$1)}' $modmap)_ZZZ_)"
-perlstr=$(awk '{printf("s/\\b%s/%s/g; ",$1,$2)}' $modmap)
+grepstr="($(awk '{if (NF == 3) {printf("%s|",$1)}}' $modmap)_ZZZ_)"
+perlstr=$(awk '{if (NF == 3) {printf("s/\\b%s/%s/g; ",$1,$2)}}' $modmap)
 
 echo "Generating ${mkfile}*'s ..."
 
@@ -562,6 +563,10 @@ do
 		mv _Makefile.5 $mkfile2.$d
 	      fi
 
+	      if [[ -f $mkfile2.$d ]] ; then
+		echo 'include $(ROOT)/'"$mkfilexrs" >> $mkfile2.$d
+	      fi
+
   	      echo "$i \\" >> $makefile
 	    fi
 
@@ -578,6 +583,25 @@ do
 done
 
 echo "Grand total of $totobjs objects will be created"
+
+#-- Create cross project dependencies -- and include only module files
+
+echo "Creating cross project dependencies ..."
+
+xrsdeps=$ROOT/$mkfilexrs
+cat /dev/null > $xrsdeps.tmp
+
+for f in $(awk '{printf("%s/%s\n",$3,$2)}' $modmap)
+do
+  dir=$(dirname $f)
+  file=$(basename $f)
+  fgrep "${file}:" $dir/$mkfile2.* 2>/dev/null >> $xrsdeps.tmp || :
+done
+
+sort -u < $xrsdeps.tmp > $xrsdeps
+/bin/rm -f $xrsdeps.tmp
+
+#-- config.mk
 
 configmk=$ROOT/config.mk
 
