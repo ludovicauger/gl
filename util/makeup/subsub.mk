@@ -55,7 +55,7 @@ endif
 %.o : %.F
 	@echo "$(FC) $(FCFLAGS) $(FCFIXED) $(AUTODBL) -c $<"
 	@set -e; incl="$(INCL)" ; egrep -i '(use |include )' $< >/dev/null 2>&1 || incl="" ; \
-	$(FC) $$incl $(FCFLAGS) $(FCFIXED) $(AUTODBL) -c $<
+	\cd $(<D); $(FC) $$incl $(FCFLAGS) $(FCFIXED) $(AUTODBL) -c $(<F)
 
 %.o : %.F90
 	@echo                      "$(FC) $(FCFLAGS) $(FCFREE) -c $<"

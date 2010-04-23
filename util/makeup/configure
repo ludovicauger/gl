@@ -569,6 +569,9 @@ do
 	      fi
 
 	      if [[ -f $mkfile2.$d ]] ; then
+                # Get rid of circular refs, if any, using in-place perl-massage
+                perl -i -pe 's/^(\S+):(.*)\b\1\b(.*)/\1:\2\3/' $mkfile2.$d
+                # Cross project dependencies 
 		echo 'include $(ROOT)/'"$mkfilexrs" >> $mkfile2.$d
 	      fi
 
