@@ -1,5 +1,5 @@
 !-------------------------------------------------------------------
-subroutine real(kind=jprb)2spec3D(kx,ky,ksp,truncx,truncy,ispecini,ispecfin,p2d,p1d)
+subroutine real2spec3D(kx,ky,ksp,truncx,truncy,ispecini,ispecfin,p2d,p1d)
 
 !   Purpose: does an Aladin gridpoint-to-spectral transform
 !            see the doc in subroutine esperee

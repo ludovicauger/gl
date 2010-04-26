@@ -1,4 +1,4 @@
-subroutine spec2real(kind=jprb)3D(kx,ky,ksp,truncx,truncy,ispecini,ispecfin,p2d,p1d)
+subroutine spec2real3D(kx,ky,ksp,truncx,truncy,ispecini,ispecfin,p2d,p1d)
 
 !   Purpose: does an Aladin spectral-to-gridpoint transform
 !           This routine is a simple wrapper for the TAL Arpege/IFS

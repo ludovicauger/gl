@@ -395,7 +395,7 @@ USE YOMOP , ONLY : NCADFORM
       ENDDO
 
       ZFFT(:,:)=ZFFT(:,NDGL:1:-1)
-      call real(kind=jprb)2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
+      call real2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
 
       CALL FAIENC (IREP,IUFD,'SPECSURF',1,'GEOPOTEN',ZSPEC,LLCOSP)
 
@@ -410,7 +410,7 @@ USE YOMOP , ONLY : NCADFORM
       ENDDO
 
       ZFFT(:,:)=ZFFT(:,NDGL:1:-1)
-      call real(kind=jprb)2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
+      call real2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
    
       CALL FAIENC(IREP,IUFD,'SURF',1,'PRESSION',ZSPEC,LLCOSP)
 
@@ -430,7 +430,7 @@ USE YOMOP , ONLY : NCADFORM
 !         WRITE (6,*)'JLEV UWIND',JLEV,ZFFT(1,1)
 
          ZFFT(:,:)=ZFFT(:,NDGL:1:-1)
-         call real(kind=jprb)2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
+         call real2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
      
          CALL FAIENC (IREP,IUFD,'S',JLEV,'WIND.U.PHYS',ZSPEC,LLCOSP)
 
@@ -452,7 +452,7 @@ USE YOMOP , ONLY : NCADFORM
 !         WRITE (6,*)'JLEV VWIND',JLEV,ZFFT(1,1)
 
          ZFFT(:,:)=ZFFT(:,NDGL:1:-1)
-         call real(kind=jprb)2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
+         call real2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
      
          CALL FAIENC (IREP,IUFD,'S',JLEV,'WIND.V.PHYS',ZSPEC,LLCOSP)
 
@@ -569,7 +569,7 @@ endif
 !         WRITE(6,*)'JLEV TEMPE',JLEV,ZFFT(1,1)
 
          ZFFT(:,:)=ZFFT(:,NDGL:1:-1)    
-         call real(kind=jprb)2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
+         call real2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
      
          CALL FAIENC (IREP,IUFD,'S',JLEV,'TEMPERATURE',ZSPEC,LLCOSP)
 
@@ -612,7 +612,7 @@ endif
              CALL FAIENC (IREP,IUFD,'S',JLEV,'QV.GP',ZFFT ,.FALSE.)
 
          ZFFT(:,:)=ZFFT(:,NDGL:1:-1)
-         call real(kind=jprb)2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
+         call real2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
      
          CALL FAIENC (IREP,IUFD,'S',JLEV,'HUMI.SPECIFI',ZSPEC,LLCOSP)
 
@@ -620,8 +620,8 @@ endif
 print*,'maxval(ZFFT)=',maxval(ZFFT)
 print*,'minval(ZFFT)=',minval(ZFFT)
          CALL FAIENC (IREP,IUFD,'S',JLEV,'HUMI.SPECIFI',ZFFT ,.FALSE.)
-         call real(kind=jprb)2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
-         call spec2real(kind=jprb)3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
+         call real2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
+         call spec2real3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
          CALL FAIENC (IREP,IUFD,'S',JLEV,'HUMI.SPEC.AR',ZFFT ,.FALSE.)
 print*,'maxval(ZFFT)_AR=',maxval(ZFFT)
 print*,'minval(ZFFT)_AR=',minval(ZFFT)
@@ -643,7 +643,7 @@ print*,'minval(ZFFT)_AR=',minval(ZFFT)
          ENDDO
 
          ZFFT(:,:)=ZFFT(:,NDGL:1:-1)
-         call real(kind=jprb)2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
+         call real2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
      
          CALL FAIENC (IREP,IUFD,'S',JLEV,'PRESS.DEPARTURE',ZSPEC,LLCOSP)
 
@@ -659,7 +659,7 @@ print*,'minval(ZFFT)_AR=',minval(ZFFT)
          ENDDO
 
          ZFFT(:,:)=ZFFT(:,NDGL:1:-1)
-         call real(kind=jprb)2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
+         call real2spec3D(ndlon,ndgl,nsefre,nmsmax,nsmax,ispecini,ispecfin,ZFFT, ZSPEC)
      
          CALL FAIENC (IREP,IUFD,'S',JLEV,'VERTIC.DIVERGENC',ZSPEC,LLCOSP)
 
