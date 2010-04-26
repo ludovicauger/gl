@@ -80,7 +80,7 @@ extern void necsx_trbk_(const char *msg, int msglen); /* from ../utilities/gentr
 
 #if defined(LINUX) && !defined(XT3) && !defined(XD1) && !defined(CYGWIN)
 
-#if defined(__GNUC__)
+#if defined(__GNUC__) && !defined(NO_TRAPFPE)
 
 #define _GNU_SOURCE 1
 #if defined(CYGWIN)
@@ -111,7 +111,7 @@ static void untrapfpe(void)
 
 #endif /* defined(LINUX) && !defined(XT3) && !defined(XD1) */
 
-#if (!defined(LINUX) || defined(CYGWIN)) && defined(__GNUC__)
+#if (!defined(LINUX) || defined(CYGWIN) || defined(NO_TRAPFPE)) && defined(__GNUC__)
 /* For example Solaris with gcc */
 #define trapfpe()
 #define untrapfpe()
@@ -748,7 +748,7 @@ flptrap(int sig)
     fp_enable(TRP_INVALID | TRP_DIV_BY_ZERO | TRP_OVERFLOW);
   }
 }
-#elif defined(__GNUC__)
+#elif defined(__GNUC__) && !defined(NO_TRAPFPE)
 static void
 flptrap(int sig)
 {
@@ -834,7 +834,7 @@ ignore_signals(int silent)
 	  fprintf(stderr,
 		  ">>>ignore_signals(): DR_HOOK will ignore signal#%d altogether\n", sig);
 	}
-#if defined(__GNUC__)
+#if defined(__GNUC__) && !defined(NO_TRAPFPE)
 	if (sig == SIGFPE) untrapfpe(); /* Turns off a possible -Ktrap=fp from pgf90 */
 #endif
 	sl->active = -1;
@@ -847,7 +847,7 @@ ignore_signals(int silent)
 	    fprintf(stderr,
 		    ">>>ignore_signals(): DR_HOOK will ignore signal#%d altogether\n", j);
 	  }
-#if defined(__GNUC__)
+#if defined(__GNUC__) && !defined(NO_TRAPFPE)
 	  if (sig == SIGFPE) untrapfpe(); /* Turns off a possible -Ktrap=fp from pgf90 */
 #endif
 	  sl->active = -1;

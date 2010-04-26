@@ -58,7 +58,7 @@ IMPLICIT NONE
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(NGPTOT) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPG(NGPTOTG) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KYPROC 
-INTEGER(KIND=JPIM),INTENT(IN)   :: KCOUNTW 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNTW 
 
 !     ------------------------------------------------------------------
 
@@ -73,7 +73,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('WRGP_SURF',0,ZHOOK_HANDLE)
 
+#ifdef RS6K
 LL_GATHERV = .FALSE.
+#else
+LL_GATHERV = .TRUE.
+#endif
 
 !     ------------------------------------------------------------------
 

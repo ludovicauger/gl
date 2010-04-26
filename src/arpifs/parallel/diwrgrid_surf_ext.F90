@@ -63,6 +63,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KNUM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIND 
 REAL(KIND=JPRB),INTENT(INOUT)    :: PREAL(KDIM)
 LOGICAL, INTENT(IN), OPTIONAL    :: LD_GATHERV
+LOGICAL, INTENT(IN), OPTIONAL    :: LD_GATHERV
 
 !     ------------------------------------------------------------------
 

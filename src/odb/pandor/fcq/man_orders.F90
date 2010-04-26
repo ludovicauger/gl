@@ -38,7 +38,7 @@
           JJ = 0
  2        KINDEX(JJ+1) = INDEXT
         ENDDO
-        IF ( ISTACK.EQ.0 ) RETURN
+        IF ( ISTACK.EQ.0 ) GOTO 999
         IR     = KSTACK(ISTACK)
         IL     = KSTACK(ISTACK-1)
         ISTACK = ISTACK - 2
@@ -92,7 +92,8 @@
       ENDIF
       GOTO 1
 
-      IF (LHOOK) CALL DR_HOOK('MAN_ORDERS',0,ZHOOK_HANDLE)
+999   CONTINUE
+      IF (LHOOK) CALL DR_HOOK('MAN_ORDERS',1,ZHOOK_HANDLE)
 
 !--------------------------------------------------------------------------
 

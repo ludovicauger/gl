@@ -72,7 +72,7 @@ implicit none
 
 !  - 6 -  Fin du sous-programme
 
-  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C',1,ZHOOK_HANDLE)
 
 RETURN
 END SUBROUTINE extr_init_1c_0
@@ -111,7 +111,7 @@ implicit none
   info(1) = -1
 ! call putatdb('@DESC',-1,info,2) 
   call putatdb('@DESC',-1,info,1) 
-  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_1',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_1',1,ZHOOK_HANDLE)
 
 return
 END SUBROUTINE extr_init_1c_1
@@ -165,7 +165,7 @@ implicit none
   enddo
   write(NULOUT,1000)
 
-  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_2',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_2',1,ZHOOK_HANDLE)
 
 !  - 4 -  Formats
 !----------------------------------------
@@ -198,7 +198,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_3',0,ZHOOK_HANDLE)
   ROBUTI(:,:)=RMDI
-  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_3',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_3',1,ZHOOK_HANDLE)
 
 RETURN
 END SUBROUTINE extr_init_1c_3

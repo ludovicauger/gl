@@ -267,7 +267,7 @@ typedef unsigned char  uinteger1;
 /* short : Normally occupies 2 bytes */
 
 typedef short           integer2;
-#if !defined(RS6K) && !defined(LINUX) && !defined(HPPA) && !defined(VPP) && !defined(SUN4) && !defined(NECSX)
+#if !defined(RS6K) && !defined(LINUX) && !defined(HPPA) && !defined(VPP) && !defined(SUN4) && !defined(NECSX) && !defined(SV2)
 typedef unsigned short int ushort;
 #endif
 typedef unsigned short uinteger2;

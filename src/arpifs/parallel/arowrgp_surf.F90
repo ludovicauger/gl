@@ -87,8 +87,12 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF(LHOOK) CALL DR_HOOK('AROWRGP_SURF',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-LL_GATHERV = .FALSE.
 
+#ifdef RS6K
+LL_GATHERV = .FALSE.
+#else
+LL_GATHERV = .TRUE.
+#endif
  
 IF (CDHMODE == 'RUN   ') THEN
 

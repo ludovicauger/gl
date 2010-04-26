@@ -72,4 +72,14 @@ c et on retourne la valeur du caractere de l'option
 c
       return
       end
-
+#ifdef SV2
+      subroutine getarg(iarg, clarg)
+      integer, intent(in) :: iarg
+      character(len=*), intent(out) :: clarg
+      integer ilen, ierr
+      call PXFGETARG(iarg,clarg,ilen,ierr)
+      end
+      integer function iargc()
+      iargc = IPXFARGC()
+      end
+#endif
