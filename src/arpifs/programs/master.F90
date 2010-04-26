@@ -6,18 +6,30 @@ USE OML_MOD, ONLY : OML_INIT, OML_INIT_LOCK, OML_MAX_THREADS
 USE STACK_MIX
 USE YOMERRTRAP
 USE YOMABRT
+USE SAMIO_MOD
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: I
+LOGICAL :: LLHOOK_SAVE
 
 #include "cnt0.intfb.h"
 #include "couplo4_inimpi.intfb.h"
 #include "couplo4_endmpi.intfb.h"
 
+LLHOOK_SAVE = LHOOK
+LHOOK = .FALSE.
+
 ! OASIS4 interface has to be initialized before any DR_HOOK call.
 CALL COUPLO4_INIMPI
+
+#ifdef USE_SAMIO
+! Initialize async I/O scheme before any DR_HOOK, too
+CALL SAMIO_INIT(LLHOOK_SAVE)
+#endif
+
+LHOOK = LLHOOK_SAVE
 
 IF (LHOOK) CALL DR_HOOK('MASTER',0,ZHOOK_HANDLE)
 !$OMP PARALLEL DO PRIVATE(I),SCHEDULE(STATIC,1)

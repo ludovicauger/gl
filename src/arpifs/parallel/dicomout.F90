@@ -50,6 +50,7 @@ SUBROUTINE DICOMOUT(CD_CNOMA,KNOMA,PVALCO,KLONGD,KDIM,KTAG,KFIELD)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib 28-Jul-2006 Porting to NEC
 !        K. Essaouini 17-jul-2009 MTAGDISTGP instead of MTAGPART (B-level) 
+!        S. Saarinen  04-Oct-2009 Fixed excessive message tag (Cray XT5m)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,7 +89,8 @@ ZMESS=0
 
 IF ( NPROC > 1 ) THEN
 
-  ITAGR=MTAGDISTGP+KFIELD*MAXFIELD*NPROC+KFIELD*JPOSDOM+KTAG
+!  ITAGR=MTAGDISTGP+KFIELD*MAXFIELD*NPROC+KFIELD*JPOSDOM+KTAG
+  ITAGR=MTAGPART+MOD(KFIELD*MAXFIELD*NPROC+KFIELD*JPOSDOM+KTAG,3*NPROC)
 
   IF (MYPROC == 1) THEN
 

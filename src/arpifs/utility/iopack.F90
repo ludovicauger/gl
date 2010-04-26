@@ -91,6 +91,7 @@ INTEGER(KIND=JPIM) :: IOUTTYPE
 
 LOGICAL :: LL801, LLA, LLB, LLC, LLFDBOP, LLHS,&
  & LLI, LLJ, LLL, LLR, LLS, LLT, LLV  
+CHARACTER(LEN=9) CLIOPACK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -124,6 +125,8 @@ IF (LHOOK) CALL DR_HOOK('IOPACK',0,ZHOOK_HANDLE)
 !*       1.    WRITE TRAJECTORY.
 !              -----------------
 
+CLIOPACK='IOPACK<'//CDCONF//'>'
+IF (LHOOK) CALL DR_HOOK(CLIOPACK,0,ZHOOK_HANDLE)
 CALL GSTATS(11,0)
 LLA  = CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'D'.OR.CDCONF == 'Q'
 LLB  = CDCONF == 'B'
@@ -299,5 +302,5 @@ CALL GSTATS(11,1)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('IOPACK',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK(CLIOPACK,1,ZHOOK_HANDLE)
 END SUBROUTINE IOPACK

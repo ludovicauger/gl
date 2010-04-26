@@ -21,6 +21,17 @@ swap2bytes_(void *v, const int *vlen)
 }
 
 PUBLIC void
+swap2bytes_via_copy_(void *v, const void *vin, const int *vlen)
+{
+  unsigned short int *u = v;
+  const unsigned short int *uin = vin;
+  int j,ulen = vlen ? *vlen : 0;
+  for (j=0; j<ulen; j++) {
+    u[j] = bswap16bits(uin[j]);
+  }
+}
+
+PUBLIC void
 swap4bytes_(void *v, const int *vlen)
 {
   unsigned int *u = v;
@@ -31,12 +42,34 @@ swap4bytes_(void *v, const int *vlen)
 }
 
 PUBLIC void
+swap4bytes_via_copy_(void *v, const void *vin, const int *vlen)
+{
+  unsigned int *u = v;
+  const unsigned int *uin = vin;
+  int j,ulen = vlen ? *vlen : 0;
+  for (j=0; j<ulen; j++) {
+    u[j] = bswap32bits(uin[j]);
+  }
+}
+
+PUBLIC void
 swap8bytes_(void *v, const int *vlen)
 {
   u_ll_t *u = v;
   int j,ulen = vlen ? *vlen : 0;
   for (j=0; j<ulen; j++) {
     u[j] = bswap64bits(u[j]);
+  }
+}
+
+PUBLIC void
+swap8bytes_via_copy_(void *v, const void *vin, const int *vlen)
+{
+  u_ll_t *u = v;
+  const u_ll_t *uin = vin;
+  int j,ulen = vlen ? *vlen : 0;
+  for (j=0; j<ulen; j++) {
+    u[j] = bswap64bits(uin[j]);
   }
 }
 

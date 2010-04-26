@@ -107,10 +107,13 @@ IF (LHOOK) CALL DR_HOOK('ELSIRF',0,ZHOOK_HANDLE)
 
 !----------------------------------------------------------------------
 
+#ifndef CNL
+!-- All but Compute Node Linux (CNL ie. Cray XT), added S.Saarinen, 3Nov09
 INQUIRE(FILE="atcp.alad",EXIST=LLEXIST)
 IF (LLEXIST) THEN
   CALL SYSTEM("./atcp.alad")
 ENDIF
+#endif
 
 !*    1. Read the spectral fields :
 !        ------------------------

@@ -15,6 +15,7 @@ USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMVAR   , ONLY : LFDBERR
 USE MPL_MODULE  , ONLY : MPL_BARRIER, MPL_END
 USE YOMSIG,   ONLY : RESTART
+USE SAMIO_MOD
 
 !**** *CNT0*  - Routine which controls the job at level 0.
 
@@ -283,6 +284,10 @@ IF(LLEND.AND..NOT.LMPOFF) THEN
 
 !           gather memory usage statistics
   CALL getmemstat(NULOUT, 'CNT0')
+
+#ifdef USE_SAMIO
+  CALL SAMIO_END()
+#endif
 
   IF (NPROC > 1) THEN
     IF(LOUTPUT) THEN

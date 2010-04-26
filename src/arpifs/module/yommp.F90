@@ -462,4 +462,8 @@ INTEGER(KIND=JPIM) :: NROSPT
 
 ! ----------------------------------------------------------------------
 
+!     -- for use by diwrgrid*.F90 routine(s) : Override this via nampar1.h
+
+INTEGER(KIND=JPIM), SAVE :: M_BARRINC_DIWRGRID = 20
+
 END MODULE YOMMP
