@@ -59,13 +59,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIOPROC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIND 
 REAL(KIND=JPRB),INTENT(INOUT)    :: PREAL(KDIM)
+LOGICAL, INTENT(IN), OPTIONAL    :: LD_GATHERV
 
 !     ------------------------------------------------------------------
-
-LOGICAL, INTENT(IN), OPTIONAL    :: LD_GATHERV
-
-LOGICAL                          :: LL_GATHERV
-LOGICAL, INTENT(IN), OPTIONAL    :: LD_GATHERV
 
 LOGICAL                          :: LL_GATHERV
 !REAL(KIND=JPRB) :: ZFLD(NGPTOTMX)
