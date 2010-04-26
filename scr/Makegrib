@@ -14,7 +14,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 # Check if a process should be performed for this time step or not
 # Check if time step comes from input or mini-sms
 if [ "$#" == "0" ]; then
-  N=`echo $SMSPARENT | awk '{print substr($1,5,7)}'`
+  N=`echo $SMSPARENT | awk '{print substr($1,9,11)}'`
   NN=$N
   FROMDIR=$ARCHIVE
   FROMLISTENER="no"

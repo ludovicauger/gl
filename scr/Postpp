@@ -16,7 +16,7 @@ set -x
 # Check if a process hould be performed for this time step or not
 # Check if time step comes from input or mini-sms
 if [ "$#" == "0" ]; then
-  N=`echo $SMSPARENT | awk '{print substr($1,6,8)}'`
+  N=`echo $SMSPARENT | awk '{print substr($1,7,9)}'`
 else
   N=$1
   [ "$#" -gt "1" ] && echo "NB! Only first argument: $N is used"

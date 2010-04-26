@@ -410,9 +410,9 @@ endif
 if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
 loop(N,0,$ENV{LLMAX},1)
 if( $ENV{PWRITUPTIMES} =~ /\b0*@N@\b/ )
-            family Postp@N@
+            family Postpp@N@
                task Postpp
-            endfamily # Postp@N@
+            endfamily # Postpp@N@
 endif
 endloop
 endif
@@ -427,9 +427,9 @@ endif
 if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
 loop(N,0,$ENV{LLMAX},1)
 if(( $ENV{WRITUPTIMES} =~ /\b0*@N@\b/ ) || ( $ENV{PWRITUPTIMES} =~ /\b0*@N@\b/ ))
-            family Grib@N@
+            family Makegrib@N@
                task Makegrib
-            endfamily # Grib@N@
+            endfamily # Makegrib@N@
 endif
 endloop
 endif
