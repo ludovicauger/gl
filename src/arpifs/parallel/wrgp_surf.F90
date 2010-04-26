@@ -63,6 +63,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNTW
 !     ------------------------------------------------------------------
 
 LOGICAL :: LL_GATHERV
+REAL(KIND=JPRB) :: ZBUF(NGPTOT)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -88,7 +89,8 @@ KYPROC=MYPROC
 !     2.    SEND FIELD!           -----------
 
 IF (MYPROC /= 1) THEN
-  CALL DIWRGRID_SURF_EXT(1,KCOUNTW,0,NGPTOT,PBUF(1),LD_GATHERV=LL_GATHERV)
+  ZBUF(1:NGPTOT) = PBUF(1:NGPTOT)
+  CALL DIWRGRID_SURF_EXT(1,KCOUNTW,0,NGPTOT,ZBUF(1),LD_GATHERV=LL_GATHERV)
 ENDIF
 
 !     3.    RECIEVE FIELD
