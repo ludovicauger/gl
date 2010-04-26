@@ -1069,6 +1069,7 @@ CALL INITAPLPAR ( KST, KEND, NPROMA, NFLEVG, NTSSG, YSP_SBD%NLEVS,&
   & ZQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  , PTCLS  ,&
   & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  , PCLCC  ,&
   & PCAPE  , ICLPH  , PCLPH  , PUGST  , PVGST  )
+
 !*       2.    Complete physics.
 !              -----------------
 
@@ -1094,6 +1095,12 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LMPA)) THEN
   ! are indeed zero in configuration 'E' (NMI).
 
   TSPHY = MAX(PDTPHY,1.0_JPRB)
+  ! initialisation for surfex if XFU
+  LLXFUMSE=.FALSE.
+  IF (CDCONF == 'X') THEN
+    LLXFUMSE=.TRUE.
+  ENDIF
+
 
   ! CALL PARAMETERISATIONS
 
@@ -1110,7 +1117,7 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LMPA)) THEN
        & NVCLIS , YSD_VVD%NUMFLDS ,&
        & NSTEP  ,&
        & NTSSG  , YSP_SBD%NLEVS   ,&
-       & KBL    , KGPCOMP,&
+       & KBL    , KGPCOMP, LLXFUMSE, &
        & PHI0  , PRE0  , PHIF0 , PRE0F , PALPH0 , PSD_VV(1,YSD_VV%YARG%MP)   ,&
        & PSD_VV(1,YSD_VV%YD2%MP)    ,&
        & PDELP0(1,1),PSD_VV(1,YSD_VV%YIVEG%MP),PSD_VV(1,YSD_VV%YLAI%MP)   , PLNPR0 ,&
@@ -1217,7 +1224,7 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LMPA)) THEN
        & NVCLIS , YSD_VVD%NUMFLDS ,&
        & NSTEP  ,&
        & NTSSG  , YSP_SBD%NLEVS   ,&
-       & KBL    , KGPCOMP,&
+       & KBL    , KGPCOMP, LLXFUMSE, &
        & PHI9  , PRE9  , PHIF9 , PRE9F , PALPH9 , PSD_VV(1,YSD_VV%YARG%MP)   ,&
        & PSD_VV(1,YSD_VV%YD2%MP)    ,&
        & PDELP9(1,1),PSD_VV(1,YSD_VV%YIVEG%MP),PSD_VV(1,YSD_VV%YLAI%MP)   , PLNPR9 ,&
