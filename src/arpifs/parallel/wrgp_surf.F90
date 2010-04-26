@@ -73,7 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('WRGP_SURF',0,ZHOOK_HANDLE)
 
-LL_GATHERV = .TRUE.
+LL_GATHERV = .FALSE.
 
 !     ------------------------------------------------------------------
 
