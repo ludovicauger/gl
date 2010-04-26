@@ -252,11 +252,14 @@ elsif("$ENV{ANAATMO}" eq "4DVAR")
                   trigger ( Fetch_assim_data == complete )
                task 4DVscreen
                   trigger ( 4DVprolog == complete )
-	       family 4DVloop
+loop(N,1,$ENV{NOUTERLOOP})
+	       family 4DVloop@N@
+ifeq(@N@,1)
                   trigger ( 4DVscreen == complete )
-                  repeat integer loop 1 $ENV{NOUTERLOOP}
-                     edit LOOP %loop%
-                     edit SMSJOBOUT $ENV{JOBOUTDIR}%SMSNAME%_loop%loop%.%SMSTRYNO%
+else
+                  trigger ( 4DVloop@N-1@ == complete )
+endif
+                     edit ARGS @N@
                   
                   task fph2l
                   task 4DVminim
@@ -270,6 +273,7 @@ elsif("$ENV{ANAATMO}" eq "4DVAR")
                   task 4DVtraj
                      trigger ( fpl2h_an == complete )
                endfamily
+endloop
 elsif("$ENV{ANAATMO}" eq "blending")
                task RunBlend
 endif

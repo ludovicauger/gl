@@ -1,0 +1,16 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+fpl2h.sms: preparations before first loop of 4D-Var  
+%end
+
+##??[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
+
+## Interpolate first guess to loop 1 resolution with Fullpos
+
+%include <end.h>
+
+%comment
+$Id$
+%end

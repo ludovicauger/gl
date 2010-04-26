@@ -1,0 +1,32 @@
+#!/bin/sh
+
+. header.sh
+. functions.ksh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+## Interpolate low res analysis to full res with Fullpos
+
+loop=${1?"Loop number not given as input"}
+res=$( echo $ILRES | cut -d, -f$loop )
+[ $res -eq 1 ] && { smscomplete; exit; }
+
+
+BDCLIM=${CLIMDIR}_${res}x
+
+LLL=$( perl -e "printf('%4.4i', $FCINT/2)" )
+INFILE=$WRK/MXMINI999_${res}b+0000
+OUTFILE=$WRK/MXMINI999_b+0000
+
+E927 -h -$LLL -i $INFILE -o $OUTFILE -v BOUNDARIES || exit
+
+# Normal exit
+cd ..
+
+rm -fr $WDIR
+trap - 0
+exit

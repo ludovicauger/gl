@@ -49,10 +49,14 @@ export IOASSIGN=$WRK/odb_ccma/CCMA/IOASSIGN
 
 ##########################################################
 
+loop=${1?"Loop number not given as input"}
+res=$( echo $ILRES | cut -d, -f$loop )
+
 # Fetching hr fg, lr fg, lr an, and LBC
 
 cp $WRK/first_guess ICMSHTRAJINIT
 cp $WRK/MXMINI999_b+0000 ICMSHTRAJANIN 
+cp $WRK/MXMINI999_b+0000 $ARCHIVE/an_highres
 cp $WRK/ELSCFHARM_2x_hr+0003 ICMSHTRAJFGIN
 cp $WRK/first_guess ELSCFTRAJALBC000
 
@@ -83,16 +87,16 @@ for tabfile in table1 table2 table3; do
 done
 
         #--- prepare namelist
-
         sed -e "s/NBPROC/${NPROC}/g"   \
             ${HM_LIB}/nam/namelist_traj4d > fort.4 || \
             { echo "Sorry, no namelist!" ; exit 1 ; }
 
-        $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -eTRAJ -c002 -asli -t450 -fh6
+$MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -eTRAJ -c002 -asli -t$TSTEP -fh6
 
         Cat_logs NODE.001_01
 
 cp ICMSHTRAJ+0000 ../ICMSHTRAJ+0000
+cp ICMSHTRAJ+0000 $ARCHIVE/an
 
     ln -sf $WRK/ICMSHTRAJ+0000 $WRK/fc_start
 

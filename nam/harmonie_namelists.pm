@@ -3009,7 +3009,7 @@ NAMXFU=>{
   'NGRATS(1)' => '1,',
   'NITER' => '10,',
   'NSIMU' => '15,',
-  'NUPTRA' => '0,',
+  'NUPTRA' => 'NBUPTRA,',
   'RCVGE' => '1.E-3,',
   'RTOL_CHECK_GRADIENT' => '1.0,',
  },

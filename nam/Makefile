@@ -94,13 +94,13 @@ namelist_climate : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp climate > $@
 
 namelist_screen4d : empty.pm harmonie_namelists.pm 
-	./gen_namelist.pl global screen4d > $@
+	./gen_namelist.pl global host_specific mpp screen4d > $@
 
 namelist_minim4d : empty.pm harmonie_namelists.pm  
-	./gen_namelist.pl global minim4d > $@
+	./gen_namelist.pl global host_specific mpp minim4d > $@
 
 namelist_traj4d : empty.pm harmonie_namelists.pm   
-	./gen_namelist.pl global traj4d > $@  
+	./gen_namelist.pl global host_specific mpp traj4d > $@  
 
 # Cleaning
 

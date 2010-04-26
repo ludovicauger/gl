@@ -1,0 +1,42 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+4DVprolog.sms: preparations before first loop of 4D-Var  
+%end
+
+##??[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
+
+## Interpolate first guess to loop 1 resolution with Fullpos
+
+loop=1
+res=$( echo $ILRES | cut -d, -f$loop )
+[ $res -eq 1 ] && { smscomplete; exit; }
+
+BDCLIM=$CLIMDIR
+CLIMDIR=${CLIMDIR}_${res}x
+
+nlon=$NLON
+nlat=$NLAT
+ezone=$EZONE
+gsize=$( perl -e "printf('%%d',int($GSIZE))" )
+EZONE=$(( ($ezone + 1) / $res - 1 ))
+GSIZE=$(( $gsize * $res ))
+NLON=$(( $nlon / $res ))
+NLAT=$(( $nlat / $res ))
+NDLUXG=$(( $NLON - $EZONE ))
+NDGUXG=$(( $NLAT - $EZONE ))
+NSMAX_LINE=$(( ($NLAT - 2) / 2 ))
+NMSMAX_LINE=$(( ($NLON - 2) / 2 ))
+
+LLL=$( perl -e "printf('%%4.4i', $FCINT/2)" )
+INFILE=$WRK/first_guess
+OUTFILE=$WRK/ELSCF${CNMEXP}_${res}x+$LLL
+
+E927 -h -$LLL -i $INFILE -o $OUTFILE -v BOUNDARIES || exit
+
+%include <end.h>
+
+%comment
+$Id$
+%end

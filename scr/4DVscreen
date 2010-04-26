@@ -170,7 +170,7 @@ cp ELSCF${CNMEXP}ALBC000 ELSCFSCREALBC001
 cp ELSCF${CNMEXP}ALBC001 ELSCFSCREALBC002
 
 
-$MPPEXEC $BINDIR/$MODEL -c002 -maladin -vmeteo -eSCRE -t450 -fh6 \
+$MPPEXEC $BINDIR/$MODEL -c002 -maladin -vmeteo -eSCRE -t$TSTEP -fh6 \
                         -asli || exit
 
 Cat_logs NODE.001_01

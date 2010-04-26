@@ -241,7 +241,7 @@ DO JROF = 1 , KNBPT
         ZDACW = ZDACW * ZPDV
 
 ! coefficients : dependance par rapport a la nebulosite
-        IF ( ANEBUL > ZEPS ) THEN
+        IF ( ANEBUL > ZEPS .AND. ZECHGU > ZEPS ) THEN
           ZPDN=1.0_JPRB-ANEBUL*(PSP_X2(JROF,YSP_X2%YX2(5)%MP0)/ZECHGU)**NNEBUL
         ELSE
           ZPDN=1.0_JPRB

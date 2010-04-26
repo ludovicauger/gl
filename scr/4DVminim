@@ -42,8 +42,9 @@ d_MINIM=$WRK/$WDIR
 
 set -x
 
-loop=${1-1}
+loop=${1?"Loop number not given as input"}
 res=$( echo $ILRES | cut -d, -f$loop )
+TSTEP_4D=$( echo $TSTEP4D | cut -d, -f$loop )
 
 #-- Get Environmental variables
 . include.ass
@@ -119,10 +120,19 @@ LLL=$( perl -e "printf('%3.3i', $FCINT/2)" )
 BDF=$( grep "${LLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 cp ${BDF}_${res}x ELSCFMINIALBC002
 
+IUPTRA=$(( $loop - 1 ))
+
         #--- prepare namelist
         sed -e "s/NBPROC/${NPROC}/g"   \
+    -e "s/NBUPTRA/${IUPTRA}/g"   \
             ${HM_LIB}/nam/namelist_minim4d > fort.4 || \
             { echo "Sorry, no namelist!" ; exit 1 ; }
+
+if [ $loop -gt 1 ]; then
+   cp ../traj00+0000000_$IUPTRA traj00+0000000
+fi
+
+
 
 export TO_ODB_ECMWF=0
 export ODB_CMA=CCMA
@@ -138,7 +148,7 @@ export ODB_ECMA_CREATE_POOLMASK=1
 export ODB_CCMA_CREATE_POOLMASK=1
 export ODB_CCMA_CREATE_DIRECT=1
 
-$MPPEXEC $BINDIR/$MODEL -vmeteo -maladin -eMINI -c131 -asli -t900 -fh6
+$MPPEXEC $BINDIR/$MODEL -vmeteo -maladin -eMINI -c131 -asli -t$TSTEP_4D -fh6
 
 Cat_logs NODE.001_01
 
@@ -148,6 +158,8 @@ if [ ! -f MXMINI999+0000 ]; then
 fi 
 
 cp MXMINI999+0000 ../MXMINI999_${res}x+0000
+cp MXMINI999+0000 $ARCHIVE/an_lowres_$loop
+cp traj00+0000000 ../traj00+0000000_$loop
 
 # Normal exit
 cd ..

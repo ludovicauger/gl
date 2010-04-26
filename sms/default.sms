@@ -7,7 +7,7 @@ default.sms:  the default SMS container
 
 [ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
 
- %TASK%
+%ENVT% %TASK% %ARGS%
 
 %include <end.h>
 

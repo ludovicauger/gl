@@ -2,12 +2,14 @@
 %include <hosts.h>
 
 %manual
-default.sms:  the default SMS container
+gl_bd.sms:  boundary intepolation with gl
 %end
 
 [ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
 
  MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
+ N=`perl -e "printf('%%3.3i', '$MLL')"`
+ OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
  if [ $MLL -le $LL ] ; then
 
@@ -42,8 +44,27 @@ default.sms:  the default SMS container
       ln -sf $OUTFILE $WRK/bdinput_${MLL}
 
     fi
-
  fi
+
+ ## Create boundary files at low resolution if needed
+ if [ "$ANAATMO" = 4DVAR -a $MLL -le 3 ] ; then
+   loop=1
+   while [ $loop -le $NOUTERLOOP ]; do
+     res=`echo $ILRES | cut -d, -f$loop`
+     [ $res -eq 1 ] && continue
+     out=${OUTFILE}_${res}x
+     clim=${CLIMDIR}_${res}x
+     if [ -s $out ] ; then
+       echo gl: Found $out
+     else
+       gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $out -c $clim || exit
+     fi
+     loop=$(( $loop + 1 ))
+   done
+ fi
+
+ # If e927 is called  after gl_bd it looks for bd_input
+ ln -sf $OUTFILE $WRK/bdinput_${MLL}
 
 %include <end.h>
 

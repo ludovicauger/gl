@@ -45,7 +45,7 @@ INTEGER(KIND=JPIM) :: I_NVARB, I_NVARC, I_NDEBUG
 LOGICAL :: llmap
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 namelist/namblendsur/ CL_FNAME1,CL_FNAME2,CL_FNAME3,ZSIGNL,ZSIGNS,CL_CVARB,CL_CVARC,&
- & I_NVARB, I_NVARC, I_NDEBUG  
+ & I_NVARB, I_NVARC, I_NDEBUG, INIVER  
 
 !      -----------------------------------------------------------------
 
@@ -238,12 +238,12 @@ DO JVARA = 1,I_NVARB
     write(*,*) 'pb in reading variable', CL_CPREF,CL_CVARA,' in file1',irep
     stop
   endif
-  call facile(IREP,12,CL_CPREF,1,CL_CVARA,zsur2,.FALSE.)
-  if (irep /= 0) then
-    write(*,*) 'pb in reading variable', CL_CPREF,CL_CVARA,' in file2',irep
-    stop
-  endif
-  zsur3(:)=zsur1(:)+ZSIGN(:)*zsur2(:)
+ ! call facile(IREP,12,CL_CPREF,1,CL_CVARA,zsur2,.FALSE.)
+ ! if (irep /= 0) then
+ !   write(*,*) 'pb in reading variable', CL_CPREF,CL_CVARA,' in file2',irep
+ !   stop
+ ! endif
+  zsur3(:)=zsur1(:)  !+ZSIGN(:)*zsur2(:)
   call faienc(IREP,13,CL_CPREF,1,CL_CVARA,zsur3,.FALSE.)
   if (irep /= 0) then
     write(*,*) 'pb in writing variable', CL_CPREF,CL_CVARA,' in file3',irep
@@ -258,14 +258,14 @@ DO JVARA = 1,I_NVARC
   IF(I_NDEBUG > 0) THEN
     WRITE(*,*) 'copying variable: ',CL_CPREF,CL_CVARA
   ENDIF
-  zsur2=0.
+  zsur1=0.
   zsur3=0.
-  call facile(IREP,12,CL_CPREF,1,CL_CVARA,zsur2,.FALSE.)
+  call facile(IREP,11,CL_CPREF,1,CL_CVARA,zsur1,.FALSE.)
   if (irep /= 0) then
     write(*,*) 'pb in reading variable', CL_CPREF,CL_CVARA,' in file2',irep
     stop
   endif
-  zsur3(:)=zsur2(:)
+  zsur3(:)=zsur1(:)
   call faienc(IREP,13,CL_CPREF,1,CL_CVARA,zsur3,.FALSE.)
   if (irep /= 0) then
     write(*,*) 'pb in writing variable', CL_CPREF,CL_CVARA,' in file3',irep

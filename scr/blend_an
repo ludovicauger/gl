@@ -11,7 +11,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 #Blendingfields ..
 
-loop=${1-1}
+loop=${1?"Loop number not given as input"}
 res=$( echo $ILRES | cut -d, -f$loop )
 
 cp $WRK/ELSCFHARM_${res}x+0003 ELSCFHARM_x

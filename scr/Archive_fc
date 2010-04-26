@@ -38,6 +38,19 @@ if [ $ANAATMO = 3DVAR ] ; then
 
 fi 
 
+if [ $ANAATMO = 4DVAR ] ; then
+
+   # 
+   # Archive 4DVAR analysis 
+   # 
+
+   [ -s MXMIN1999+0000 ] && mv -f MXMIN1999+0000 $ARCHIVE/an_lowres
+   [ -s MXMIN1999_b+0000 ] && mv -f MXMIN1999_b+0000 $ARCHIVE/an_highres
+   [ -s ICMSHTRAJ+0000 ] && cp -f ICMSHTRAJ+0000 $ARCHIVE/an
+   [ -s ANAB1999+0000 ] && mv  ANAB1999+0000 $ARCHIVE/.
+
+fi 
+
 if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR ] ; then
 
    [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || {

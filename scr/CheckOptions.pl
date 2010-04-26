@@ -130,9 +130,6 @@ if ( $ANAATMO eq '4DVAR' ) {
    if ( $FCINT != 6 ) {
       $error .= " 4D-Var only works for 6-hourly assimilation cycle (FCINT=6) at the moment \n";
    }
-   if ( $NOUTERLOOP != 1 ) {
-      $error .= " 4D-Var only works with one outer loop (NOUTERLOOP=1) at the moment \n";
-   }
 }
 
 if ( $ANAATMO eq '3DVAR'  or $ANAATMO eq '4DVAR' or 

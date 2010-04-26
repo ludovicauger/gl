@@ -26,7 +26,7 @@ default.sms:  the default SMS container
        INFILE=$WRK/bdinput_${MLL}
  
        # Interpolate boundary with fullpos
-       E927 -h $MLL -i $INFILE -o $OUTFILE || exit
+       E927 -h $MLL -i $INFILE -o $OUTFILE -v $VLEV || exit
 
     fi
 
