@@ -32,6 +32,7 @@ SUBROUTINE ACADDIM
 
 !     #include "tsmbkind.h"
 
+USE glkind 
 
 USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR
 USE YOMCT0B  , ONLY : LECMWF
