@@ -3,7 +3,7 @@
 #
 # Makefile for Harmonie namelists
 # 
-# Not that some variables in the namelists are still
+# Note that some variables in the namelists are still
 # added/changed/removed in the scripts themselves
 #
 
@@ -37,7 +37,7 @@ ifeq ($(DYNAMICS),h)
 endif
 endif
 
-default : forecast e927 postpp canari minimization screening climate e927_surfex dfi minim4d screen4d traj4d
+default : forecast e927 postpp canari minimization screening climate e927_surfex dfi minim4d screen4d traj4d e401 e501
 
 
 # Task rules
@@ -54,6 +54,8 @@ e927_surfex  : namelist_e927_surfex
 minim4d      : namelist_minim4d 
 screen4d     : namelist_screen4d 
 traj4d       : namelist_traj4d
+e501         : namelist_e501
+e401         : namelist_e401
 
 # Namelist rules
 # The order of aruments is important!
@@ -66,6 +68,12 @@ namelist_forecast : empty.pm harmonie_namelists.pm
 
 namelist_e927 : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp file fullpos $(E927_DYNAMICS) e927_${PHYSICS} > $@
+
+namelist_e401 : empty.pm harmonie_namelists.pm
+	./gen_namelist.pl global host_specific mpp file TLAD_tests e401 > $@
+
+namelist_e501 : empty.pm harmonie_namelists.pm
+	./gen_namelist.pl global host_specific mpp file TLAD_tests > $@
 
 namelist_pp : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp fullpos pp_default $(PP_DYNAMICS) $(PP_SURFACE) pp_$(PHYSICS) -r NAMFPC > $@
@@ -108,4 +116,6 @@ clean :
 	-rm -f namelist_climate
 	-rm -f namelist_screen4d 
 	-rm -f namelist_minim4d 
-	-rm -f namelist_traj4d 
+	-rm -f namelist_traj4d
+	-rm -f namelist_e401
+	-rm -f namelist_e501 

@@ -3679,3 +3679,78 @@ NAMXFU=>{
  },
 );
 
+# General namelist settings for Tangent-Linear and Adjoint tests 
+%TLAD_tests=(
+ NAMCFU=>{
+  'LCUMFU' => '.FALSE.,',
+ },
+ NAMCT0=>{
+  'NPRINTLEV' =>'1,',
+  'LELAM'     =>'.TRUE.,',
+  'NFRHIS'    =>'1,',
+  'NFRPOS'    =>'1,',
+  'NFRSDI'    =>'1,',
+  'NFRGDI'    =>'1,',
+  'NFRDHFZ'   =>'1,',
+  'NPISPS(0)' =>'-1,',
+  'NPISPS(1)' =>'-48,',
+  'NFRISP'    =>'1,',
+  'LFBDAP'    =>'.TRUE.,',
+  'NSPPR'     =>'1,',
+  'CFPATH'    =>'\'ICMSH\',',
+  'LARPEGEF'  =>'.TRUE.,',
+  'LTWOTL'    =>'.TRUE.,',
+  'LVERCOR'   =>'.FALSE.,',
+  'LVECADIN'  =>'.FALSE.,',
+ },
+ NAMCT1=>{
+  'LRFILAF'   =>'.FALSE.,',
+ },
+ NAMDYN=>{
+  'LDRY_ECMWF'=>'.FALSE.,',
+  'NITMP'     =>'2,',
+  'RCMSLP0'   =>'1.,',
+  'LADVF'     =>'.T.,',
+  'LSETTLS'   =>'.T.,',
+  'XIDT'      =>'0.00,',
+ },
+ NAMPHY=>{
+  'LVGSN'     =>'.FALSE,',
+  'LMPHYS'    =>'.FALSE.,',
+  'LO3ABC'    =>'.FALSE.,',
+ },
+ NAMPHY0=>{
+  'RCVEVAP'   =>'0.25,',
+ },
+ NAMINI=>{
+  'NEINI'     => '0,',
+ },
+ NEMBICU=>{
+  'ZEPA(1)'   => '2.16,',
+  'ZEPA(2)'   => '2.16,',
+  'ZEPA(3)'   => '5.52,',
+  'ZEPA(4)'   => '2.16,',
+ },
+ NEMCT0=>{
+  'NECOTL'    =>'-1,',
+  'LE0COTA'   =>'.TRUE.,',
+  'NBICOP'    =>'2,',
+  'NBICOQ'    =>'2,',
+  'NBICOT'    =>'2,',
+  'NBICOU'    =>'2,',
+  'NECRIPL'   =>'1,',
+ },
+ NEMDYN=>{
+  'TEFRCL'    => 'BDINT,',
+ },
+ NAMXFU=>{
+  'LXFU'      =>'.FALSE.,',
+ },
+);
+
+# Extra Adjoint test options 
+%e401=(
+ NEMCT0=>{
+  'NECOAD'=>'-1,',
+ },
+); 
