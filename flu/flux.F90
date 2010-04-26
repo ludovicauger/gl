@@ -499,7 +499,7 @@ endif
 
 ! surface pressure pi_S
 call facile(iret, nulfa, 'SURF', 0, 'PRESSION', zspec, .TRUE.)
-call spec2real(kind=jprb)(trigs, ifax, zspec, zpi_h(:, nflevg))
+call spec2real(trigs, ifax, zspec, zpi_h(:, nflevg))
 
 ! convert surface pressure if needed
 if ( maxval(zpi_h(:, nflevg)) < 100._jprb ) then
@@ -512,23 +512,23 @@ if ( maxval(zpi_h(:, nflevg)) < 100._jprb ) then
 endif
 
 ! compute derivative of surface pressure pi_S
-call real(kind=jprb)2spec(trigs, ifax, zpi_h(:, nflevg), zspec)
+call real2spec(trigs, ifax, zpi_h(:, nflevg), zspec)
 call specder(zspec, zspecm)
-call spec2real(kind=jprb)(trigs, ifax, zspecm, zpim_s)
+call spec2real(trigs, ifax, zspecm, zpim_s)
 
 ! -----
 
 ! surface geopotential / orography
 call facile(iret, nulfa, 'SPECSURF', 0, 'GEOPOTEN', zspec, .TRUE.)
-call spec2real(kind=jprb)(trigs, ifax, zspec, zphi_h(:, nflevg))
+call spec2real(trigs, ifax, zspec, zphi_h(:, nflevg))
 
 ! convert surface geopotential to altitude
 zorog(:) = zphi_h(:, nflevg)/rg
 
 ! compute derivative of orography
-call real(kind=jprb)2spec(trigs, ifax, zorog, zspec)
+call real2spec(trigs, ifax, zorog, zspec)
 call specder(zspec, zspecm)
-call spec2real(kind=jprb)(trigs, ifax, zspecm, zorogm)
+call spec2real(trigs, ifax, zspecm, zorogm)
 
 ! -----
 ! read 2D spectral fields
@@ -539,34 +539,34 @@ do jlev = 1, nflevg
 
   ! specific humidity
   call facile(iret, nulfa, 'S', jlev, 'HUMI.SPECIFIQUE', zspec, .TRUE.)
-  call spec2real(kind=jprb)(trigs, ifax, zspec, zq(:, jlev))
+  call spec2real(trigs, ifax, zspec, zq(:, jlev))
 
   ! temperature
   call facile(iret, nulfa, 'S', jlev, 'TEMPERATURE', zspec, .TRUE.)
-  call spec2real(kind=jprb)(trigs, ifax, zspec, zt(:, jlev))
+  call spec2real(trigs, ifax, zspec, zt(:, jlev))
 
   ! u wind
   call facile(iret, nulfa, 'S', jlev, 'WIND.U.PHYS', zspec, .TRUE.)
-  call spec2real(kind=jprb)(trigs, ifax, zspec, zu(:, jlev))
+  call spec2real(trigs, ifax, zspec, zu(:, jlev))
 
   ! v wind
   call facile(iret, nulfa, 'S', jlev, 'WIND.V.PHYS', zspec, .TRUE.)
-  call spec2real(kind=jprb)(trigs, ifax, zspec, zv(:, jlev))
+  call spec2real(trigs, ifax, zspec, zv(:, jlev))
 
   ! compute horizontal divergence
   call specder(zspec, zspecm)
-  call spec2real(kind=jprb)(trigs, ifax, zspecm, zvm(:, jlev))
+  call spec2real(trigs, ifax, zspecm, zvm(:, jlev))
 
   ! NH fields
   if ( lnhdyn ) then
 
     ! non-hydrostatic pressure departure p - pi
     call facile(iret, nulfa, 'S', jlev, 'PRESS.DEPART', zspec, .TRUE.)
-    call spec2real(kind=jprb)(trigs, ifax, zspec, zpd(:, jlev))
+    call spec2real(trigs, ifax, zspec, zpd(:, jlev))
 
     ! unscaled vertical divergence -g.dw
     call facile(iret, nulfa, 'S', jlev, 'VERTIC.DIVER', zspec, .TRUE.)
-    call spec2real(kind=jprb)(trigs, ifax, zspec, zvd(:, jlev))
+    call spec2real(trigs, ifax, zspec, zvd(:, jlev))
 
   endif
 
@@ -663,9 +663,9 @@ call gpgeo(ndgl, 1, ndgl, nflevg, zphi_h, zphi_f, zt, zr, zlnpr, zalph)
 ! grad(phi) on half levels
 zphil_h(:, :) = 0.0_jprb
 do jlev = 0, nflevg
-  call real(kind=jprb)2spec(trigs, ifax, zphi_h(:, jlev), zspec)
+  call real2spec(trigs, ifax, zphi_h(:, jlev), zspec)
   call specder(zspec, zspecm)
-  call spec2real(kind=jprb)(trigs, ifax, zspecm, zphim_h(:, jlev))
+  call spec2real(trigs, ifax, zspecm, zphim_h(:, jlev))
 enddo
 
 ! omega/pi (array zvvel)
@@ -741,8 +741,8 @@ if ( czunit == '' ) then
   do jrof = 1, ndgl
     zz_h(jrof, 0) = 0._jprb
     do jlev = 1, nflevg
-      zz_h(jrof, jlev) = real(kind=jprb)(jlev)
-      zz_f(jrof, jlev) = real(kind=jprb)(jlev)
+      zz_h(jrof, jlev) = real(jlev)
+      zz_f(jrof, jlev) = real(jlev)
     enddo
   enddo
 

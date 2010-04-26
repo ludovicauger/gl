@@ -230,16 +230,16 @@ CALL soft_check_key(key,readkey,nreadkey)
 zpi_h(:,nflevg) = allfld(1,:,key%pos)
 
 ! compute derivative of surface pressure pi_S
-call real(kind=jprb)2spec(trigs, ifax, zpi_h(:, nflevg), zspec)
+call real2spec(trigs, ifax, zpi_h(:, nflevg), zspec)
 call specder(zspec, zspecm)
-call spec2real(kind=jprb)(trigs, ifax, zspecm, zpim_s)
+call spec2real(trigs, ifax, zspecm, zpim_s)
 
 zorog(:) = zphi_h(:, nflevg)/rg
 
 ! compute derivative of orography
-call real(kind=jprb)2spec(trigs, ifax, zorog, zspec)
+call real2spec(trigs, ifax, zorog, zspec)
 call specder(zspec, zspecm)
-call spec2real(kind=jprb)(trigs, ifax, zspecm, zorogm)
+call spec2real(trigs, ifax, zspecm, zorogm)
 
 ! loop through vertical levels
 key%ttt = 109
@@ -267,11 +267,11 @@ do jlev = 1, nflevg
   key%ppp = 034
   CALL soft_check_key(key,readkey,nreadkey)
   zv(:,jlev) = allfld(1,:,key%pos)
-  call real(kind=jprb)2spec(trigs, ifax, zv(:,jlev), zspec)
+  call real2spec(trigs, ifax, zv(:,jlev), zspec)
 
   ! compute horizontal divergence
   call specder(zspec, zspecm)
-  call spec2real(kind=jprb)(trigs, ifax, zspecm, zvm(:, jlev))
+  call spec2real(trigs, ifax, zspecm, zvm(:, jlev))
 
   ! NH fields
   if ( lnhdyn ) then
@@ -373,9 +373,9 @@ call gpgeo(ndgl, 1, ndgl, nflevg, zphi_h, zphi_f, zt, zr, zlnpr, zalph)
 ! grad(phi) on half levels
 zphil_h(:, :) = 0.0_jprb
 do jlev = 0, nflevg
-  call real(kind=jprb)2spec(trigs, ifax, zphi_h(:, jlev), zspec)
+  call real2spec(trigs, ifax, zphi_h(:, jlev), zspec)
   call specder(zspec, zspecm)
-  call spec2real(kind=jprb)(trigs, ifax, zspecm, zphim_h(:, jlev))
+  call spec2real(trigs, ifax, zspecm, zphim_h(:, jlev))
 enddo
 
 ! omega/pi (array zvvel)
@@ -465,8 +465,8 @@ if ( czunit == '' ) then
   do jrof = 1, ndgl
     zz_h(jrof, 0) = 0._jprb
     do jlev = 1, nflevg
-      zz_h(jrof, jlev) = real(kind=jprb)(jlev)
-      zz_f(jrof, jlev) = real(kind=jprb)(jlev)
+      zz_h(jrof, jlev) = real(jlev)
+      zz_f(jrof, jlev) = real(jlev)
     enddo
   enddo
 

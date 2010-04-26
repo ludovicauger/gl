@@ -1,8 +1,8 @@
-subroutine spec2real(kind=jprb)(&
+subroutine spec2real(&
   & ptrigs ,&! (I) - tabulated sin and cos for FFT
   & kfax   ,&! (I) - prime factors list of the Fourier vectors length
   & pspec  ,&! (I) - spectral field
-  & preal(kind=jprb)   &! (O) - gridpoint field
+  & preal   &! (O) - gridpoint field
 &)
 
 ! -----
@@ -13,7 +13,7 @@ subroutine spec2real(kind=jprb)(&
 ! METHOD:
 !   Input array pspec contains spectral coefficients
 !   ordered as in 2D vertical plane ALADIN file.
-!   Output array preal(kind=jprb) contains gridpoint values.
+!   Output array preal contains gridpoint values.
 !
 ! EXTERNALS:
 !   fft991 or fft992  (xrd)
@@ -68,19 +68,19 @@ real(kind=jprb) :: zreal(ndgl + 2), zwork(ndgl + 1)
 ! -----
 
 ! initialize I/O array with zeroes
-zreal(kind=jprb)(:) = 0.0_jprb
+zreal(:) = 0.0_jprb
 
 ! fill in spectral coefficients relevant for 2D model
 ifft = 1
 do jn = 0, nsmax
-  zreal(kind=jprb)(ifft) = pspec(4*jn + 1)
+  zreal(ifft) = pspec(4*jn + 1)
   ifft        = ifft + 1
-  zreal(kind=jprb)(ifft) = pspec(4*jn + 2)
+  zreal(ifft) = pspec(4*jn + 2)
   ifft        = ifft + 1
 enddo
 
 ! -----
-! spec ---> real(kind=jprb) transformation
+! spec ---> real transformation
 ! -----
       
 ! preparations
@@ -88,16 +88,16 @@ inc   = 1  ! increment within data vector
 ilot  = 1  ! number of data vectors
 isign = 1  ! spectral ---> gridpoint transformation
 
-! Fourier transform (zreal(kind=jprb) is used for I/O, zwork is unused)
+! Fourier transform (zreal is used for I/O, zwork is unused)
 #ifdef PALADIN
-call fft991(zreal(kind=jprb), zwork, ptrigs, kfax, inc, ndgl, ndgl, ilot, isign)
+call fft991(zreal, zwork, ptrigs, kfax, inc, ndgl, ndgl, ilot, isign)
 #else
-call fft992(zreal(kind=jprb), ptrigs, kfax, inc, ndgl, ndgl, ilot, isign)
+call fft992(zreal, ptrigs, kfax, inc, ndgl, ndgl, ilot, isign)
 #endif
 
 ! copy results to output array
-preal(kind=jprb)(1:ndgl) = zreal(1:ndgl)
+preal(1:ndgl) = zreal(1:ndgl)
 
 return
-end subroutine spec2real(kind=jprb)
+end subroutine spec2real
 
