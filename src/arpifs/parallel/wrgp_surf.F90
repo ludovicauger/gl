@@ -62,8 +62,8 @@ INTEGER(KIND=JPIM),INTENT(IN)   :: KCOUNTW
 
 !     ------------------------------------------------------------------
 
+LOGICAL :: LL_GATHERV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRB) :: ZWORK(NGPTOTG) 
 
 !     ------------------------------------------------------------------
 
@@ -72,6 +72,8 @@ REAL(KIND=JPRB) :: ZWORK(NGPTOTG)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WRGP_SURF',0,ZHOOK_HANDLE)
+
+LL_GATHERV = .TRUE.
 
 !     ------------------------------------------------------------------
 
@@ -82,16 +84,14 @@ KYPROC=MYPROC
 !     2.    SEND FIELD!           -----------
 
 IF (MYPROC /= 1) THEN
-  ZWORK(1:NGPTOT)=PBUF(1:NGPTOT)
-  CALL DIWRGRID_SURF_EXT(1,KCOUNTW,0,NGPTOT,ZWORK(1))
+  CALL DIWRGRID_SURF_EXT(1,KCOUNTW,0,NGPTOT,PBUF(1),LD_GATHERV=LL_GATHERV)
 ENDIF
 
 !     3.    RECIEVE FIELD
 
 IF (MYPROC == 1) THEN
-  ZWORK(1:NGPTOT)=PBUF(1:NGPTOT)
-  CALL DIWRGRID_SURF_EXT(1,KCOUNTW,1,NGPTOTG,ZWORK(1))
-  PGPG(1:NGPTOTG)=ZWORK(1:NGPTOTG)
+  PGPG(1:NGPTOT)=PBUF(1:NGPTOT)
+  CALL DIWRGRID_SURF_EXT(1,KCOUNTW,1,NGPTOTG,PGPG(1),LD_GATHERV=LL_GATHERV)
 ENDIF
 
 !     ------------------------------------------------------------------

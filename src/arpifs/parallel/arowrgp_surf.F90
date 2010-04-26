@@ -76,7 +76,7 @@ INTEGER(KIND=JPIM)                   ,INTENT(IN)    :: KLUOUT
 INTEGER(KIND=JPIM) :: JP,J ! loop indexes
 INTEGER(KIND=JPIM) :: ILEN, ITAG, ILENB, ITAGR, ISENDER, IOFFSET
 REAL(KIND=JPRB)    :: ZFLD(KGPTOTMX)
-REAL(KIND=JPRB)    :: ZWORK(KGPTOTG)
+LOGICAL            :: LL_GATHERV
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE   
 
 !     ------------------------------------------------------------------
@@ -87,22 +87,22 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF(LHOOK) CALL DR_HOOK('AROWRGP_SURF',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
+LL_GATHERV = .TRUE.
+
  
 IF (CDHMODE == 'RUN   ') THEN
 
 !     1.    SEND FIELD!           -----------
 
   IF (KMYPROC /= 1) THEN
-    ZWORK(1:KGPTOT)=PBUF(1:KGPTOT)
-    CALL DIWRGRID_SURF_EXT(1,KCOUNTW,0,KGPTOT,ZWORK(1))
+    CALL DIWRGRID_SURF_EXT(1,KCOUNTW,0,KGPTOT,PBUF(1),LD_GATHERV=LL_GATHERV)
   ENDIF
 
 !     2.    RECIEVE FIELD
 
   IF (KMYPROC == 1) THEN
-    ZWORK(1:KGPTOT)=PBUF(1:KGPTOT)
-    CALL DIWRGRID_SURF_EXT(1,KCOUNTW,1,KGPTOTG,ZWORK(1))
-    PGPG(1:KGPTOTG)=ZWORK(1:KGPTOTG)
+    PGPG(1:KGPTOT)=PBUF(1:KGPTOT)
+    CALL DIWRGRID_SURF_EXT(1,KCOUNTW,1,KGPTOTG,PGPG(1),LD_GATHERV=LL_GATHERV)
   ENDIF
 
 !  IF(KNPROC > 1) CALL MPL_BARRIER(CDSTRING='AROWRGP_SURF:')

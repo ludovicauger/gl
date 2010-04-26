@@ -86,6 +86,9 @@ REAL(KIND=JPRB) :: ZCT, ZVT, ZWT, ZRATIO
 CHARACTER (LEN = 9) ::  CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTEGER(KIND=JPIM), SAVE :: IRECUR = 0 ! Current level of recursion in CNT0
+CHARACTER(LEN=7) :: CL_CNT0
+
 !     ------------------------------------------------------------------
 
 INTERFACE
@@ -118,7 +121,9 @@ END INTERFACE
 #include "su0yomb.intfb.h"
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CNT0',0,ZHOOK_HANDLE)
+IRECUR = IRECUR + 1
+WRITE(CL_CNT0,'("CNT0<",I1,">")') IRECUR
+IF (LHOOK) CALL DR_HOOK(CL_CNT0,0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 !*       1.    Initialize level 0 commons.
 !              ---------------------------
@@ -304,5 +309,6 @@ ENDIF
 
 !      -----------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CNT0',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK(CL_CNT0,1,ZHOOK_HANDLE)
+IRECUR = IRECUR - 1
 END SUBROUTINE CNT0
