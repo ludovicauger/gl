@@ -1,4 +1,6 @@
       SUBROUTINE FACTUI ( KREP, KRANGC )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme A USAGE INTERNE AU LOGICIEL. Fait la suppression
@@ -21,6 +23,8 @@ C**
 C     1.  -  CONTROLE PREALABLE DE COHERENCE.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FACTUI',0,ZHOOK_HANDLE)
       IF (KRANGC.LE.0.OR.KRANGC.GT.JPNXFA) THEN
         KREP=-66
         GOTO 1001
@@ -78,5 +82,7 @@ C
      S               .FALSE.)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('FACTUI',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FACTUI',1,ZHOOK_HANDLE)
       END

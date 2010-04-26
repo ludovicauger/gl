@@ -1,4 +1,6 @@
       SUBROUTINE LFIOSF ( KREP, KNUMER, LDIMST )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        Ce sous-programme permet d'obtenir l'option courante gouvernant
@@ -27,6 +29,8 @@ C
 C
 #include "lficom2.h"
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFIOSF',0,ZHOOK_HANDLE)
       CALL LFINUM (KNUMER,IRANG)
 C
       IF (IRANG.NE.0) THEN
@@ -45,6 +49,7 @@ C
       IF (LLFATA.OR.IXNIMS (IRANG).EQ.2) THEN
         INIMES=2
       ELSE
+      IF (LHOOK) CALL DR_HOOK('LFIOSF',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -53,5 +58,7 @@ C
      S       '', LDIMST= '',L1)') KREP,KNUMER,LDIMST
       CALL LFIEMS (KNUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,CLACTI)
 C
+      IF (LHOOK) CALL DR_HOOK('LFIOSF',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('LFIOSF',1,ZHOOK_HANDLE)
       END

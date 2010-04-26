@@ -1,5 +1,7 @@
       SUBROUTINE FAVORI ( KNGRIB, KNBPDG, KNBCSP, KSTRON, KPUILA,
      S                    KDMOPL )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Ce sous-programme permet de connaitre les options implicites
@@ -37,6 +39,8 @@ C**
 C     1.  -  INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAVORI',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
 C
 C          A la premiere utilisation, appel au sous-programme "FARINE".
@@ -82,5 +86,7 @@ C
      S               CLACTI,.FALSE.)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('FAVORI',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FAVORI',1,ZHOOK_HANDLE)
       END

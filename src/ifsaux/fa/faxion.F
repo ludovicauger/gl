@@ -2,6 +2,8 @@
      S                    KNBITS, LDARPE, PEPSIL, PCHAMS, PECART,
      S                    KECART, LDMLAM, KNOZPA, KSTROF, KTRONC,
      S                    KXLOPA )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme INTERNE du logiciel de Fichiers ARPEGE:
@@ -105,6 +107,8 @@ C**
 C     0.  -  INITIALISATIONS FAITES AU PREMIER APPEL DU SOUS-PROGRAMME.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAXION',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
         ZEPSIL=TINY(ZEPSIL)
         ISCALX=99
@@ -372,5 +376,7 @@ C
         PRINT *,'FAXION: PCHAME/PCHAMS=', PCHAME(KECART), PCHAMS(KECART)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('FAXION',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FAXION',1,ZHOOK_HANDLE)
       END

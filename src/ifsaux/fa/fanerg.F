@@ -1,4 +1,6 @@
       SUBROUTINE FANERG ( KNIVAU )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Ce sous-programme se charge de mettre le Niveau Global d'Erreur
@@ -32,6 +34,8 @@ C
 C
       DATA LLPREA /.TRUE./
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FANERG',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
         CALL FARINE (2)
         LLPREA=.FALSE.
@@ -54,6 +58,7 @@ C
       ELSEIF (NIMSGA.EQ.2) THEN
         INIMES=2
       ELSE
+      IF (LHOOK) CALL DR_HOOK('FANERG',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -68,5 +73,7 @@ C
       CALL FAIPAR (INUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,CLACTI,
      S             .FALSE.)
 C
+      IF (LHOOK) CALL DR_HOOK('FANERG',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FANERG',1,ZHOOK_HANDLE)
       END

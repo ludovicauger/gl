@@ -1,5 +1,7 @@
       SUBROUTINE LFIEMS ( KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR,
      S                    CDACTI )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        CE SOUS-PROGRAMME EST CHARGE DE FAIRE L'ECHO DES MESSAGES
@@ -37,6 +39,8 @@ C     le logiciel LFI, auquel cas le code-reponse est laisse a (-1),
 C     et un numero d'unite logique FORTRAN carrement illicite, que l'on
 C     traduit par le code-reponse (-30).
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFIEMS',0,ZHOOK_HANDLE)
       IF (KCODE.EQ.-1) THEN
         ICODE=-30
         INQUIRE (UNIT=KNUMER,EXIST=LLEXUL,ERR=101,IOSTAT=IREPON)
@@ -56,5 +60,7 @@ C
         CALL LFIENG (KNUMER,KNIMES,ICODE,LDFATA,CDMESS,CDNSPR,CDACTI)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('LFIEMS',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('LFIEMS',1,ZHOOK_HANDLE)
       END

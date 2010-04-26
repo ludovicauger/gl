@@ -1,5 +1,7 @@
       SUBROUTINE LFIEFR ( KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR,
      S                    CDACTI )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        CE SOUS-PROGRAMME EST CHARGE DE FAIRE L'IMPRESSION DES MESSAGES
@@ -163,6 +165,8 @@ C
 C        Recherche de la longueur "utile" de l'argument CDACTI.
 C        (c'est-a-dire sans tenir compte des blancs terminaux eventuels)
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFIEFR',0,ZHOOK_HANDLE)
       IDECBL=0
 C
   101 CONTINUE
@@ -497,5 +501,7 @@ C
 C
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('LFIEFR',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('LFIEFR',1,ZHOOK_HANDLE)
       END

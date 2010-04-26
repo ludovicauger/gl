@@ -3,6 +3,8 @@
      S                    KNOZPA, PSINLA, KNIVER, PREFER, PAHYBR,
      S                    PBHYBR, LDMODC, LDREDF, KPHASE, KRANGC,
      S                    KLNOMC, KGARDE )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme A USAGE INTERNE AU LOGICIEL. Fait la plupart
@@ -104,6 +106,8 @@ C**
 C     0.  -  AIGUILLAGE EN FONCTION DE *KPHASE*.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FACADI',0,ZHOOK_HANDLE)
       KREP=0
       LDREDF=.FALSE.
       LDMODC=.FALSE.
@@ -561,5 +565,7 @@ C
       ENDIF
 C
 C
+      IF (LHOOK) CALL DR_HOOK('FACADI',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FACADI',1,ZHOOK_HANDLE)
       END

@@ -1,4 +1,6 @@
       SUBROUTINE FAREGU ( KNUMER, CDCLEF, KVAL, KOPT )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C      Ce sous-programme controle (lecture/ecriture) les options
@@ -59,6 +61,8 @@ C**
 C     0.  -  INITIALISATIONS ET ALLOCATIONS PREALABLES
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAREGU',0,ZHOOK_HANDLE)
       IREP=0
 C
       CALL FANUMU (KNUMER,IRANG)
@@ -403,7 +407,10 @@ C
         INIMES=IXNVMS(IRANG)
       ENDIF
 C
-      IF (INIMES.EQ.0) RETURN
+      IF (INIMES.EQ.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FAREGU',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CLNSPR='FAREGU'
 C
@@ -414,5 +421,7 @@ C
       CALL FAIPAR (KNUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,
      S             CLNSPR,.FALSE.)
 C
+      IF (LHOOK) CALL DR_HOOK('FAREGU',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FAREGU',1,ZHOOK_HANDLE)
       END

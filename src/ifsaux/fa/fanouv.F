@@ -1,5 +1,7 @@
       SUBROUTINE FANOUV ( KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA,
      S                    LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme d'initialisation SANS OUVERTURE d'une unite logique 
@@ -83,6 +85,8 @@ C-----------------------------------------------------------------------
 C
 C     Controle sommaire sur les arguments...
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FANOUV',0,ZHOOK_HANDLE)
       IRANG=0
       IRANER=0
       IRANMS=0
@@ -264,7 +268,10 @@ C
         INIMES=IXNVMS (IRANMS)
       ENDIF
 C
-      IF (.NOT.LLFATA.AND.INIMES.EQ.0) RETURN
+      IF (.NOT.LLFATA.AND.INIMES.EQ.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FANOUV',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CLNSPR='FANOUV'
 C
@@ -290,5 +297,7 @@ C
      S               CLACTI(1:ILACTI),LLRLFI)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('FANOUV',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FANOUV',1,ZHOOK_HANDLE)
       END

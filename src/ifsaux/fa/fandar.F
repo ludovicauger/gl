@@ -1,4 +1,6 @@
       SUBROUTINE FANDAR ( KREP, KNUMER, KDATEF )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C      Sous-programme de definition d'une (Nouvelle) Date sur un fichier
@@ -29,6 +31,8 @@ C**
 C     1.  -  CONTROLES DES PARAMETRES D'APPEL, PUIS INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FANDAR',0,ZHOOK_HANDLE)
       LLVERF=.FALSE.
       LLRLFI=.FALSE.
       LLMODA=.FALSE.
@@ -81,7 +85,10 @@ C
         INIMES=IXNVMS(IRANG)
       ENDIF
 C
-      IF (.NOT.LLFATA.AND.INIMES.EQ.0) RETURN
+      IF (.NOT.LLFATA.AND.INIMES.EQ.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FANDAR',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CLNSPR='FANDAR'
 C
@@ -103,5 +110,7 @@ C*****          KDATEF(7:8)=iiiiii-iiiiii                              *****
      S               LLRLFI)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('FANDAR',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FANDAR',1,ZHOOK_HANDLE)
       END

@@ -1,4 +1,6 @@
       SUBROUTINE FAUTIF ( KREP, KNUMER, CDIDEN )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme permettant de donner un NOM a l'Identificateur
@@ -29,6 +31,8 @@ C**
 C     1.  -  CONTROLES ET INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAUTIF',0,ZHOOK_HANDLE)
       LLVERF=.FALSE.
       LLRLFI=.FALSE.
       ILIDEN=LEN (CDIDEN)
@@ -84,7 +88,10 @@ C
         INIMES=IXNVMS(IRANG)
       ENDIF
 C
-      IF (.NOT.LLFATA.AND.INIMES.EQ.0) RETURN
+      IF (.NOT.LLFATA.AND.INIMES.EQ.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FAUTIF',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CLNSPR='FAUTIF'
 C
@@ -115,5 +122,7 @@ C
      S               CLACTI(1:ILACTI),.FALSE.)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('FAUTIF',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FAUTIF',1,ZHOOK_HANDLE)
       END

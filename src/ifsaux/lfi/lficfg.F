@@ -1,4 +1,6 @@
       SUBROUTINE LFICFG
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C         Sous-programme imprimant les "PARAMETER" de base definissant
@@ -24,6 +26,8 @@ C**
 C     1.  -  INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFICFG',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
         CALL LFIINI (2)
         LLPREA=.FALSE.
@@ -105,6 +109,7 @@ C
       CALL LFIEMS (INUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,CLACTI)
       WRITE (UNIT=*,FMT='(///)')
 C
+      IF (LHOOK) CALL DR_HOOK('LFICFG',1,ZHOOK_HANDLE)
       RETURN
 C
  9005 FORMAT(' Nombre de Bits par mot machine.......................',
@@ -237,4 +242,5 @@ C
  9138 FORMAT(' Maximum printable Length of File Names (most cases)..',
      S       I5,' Characters')
 C
+      IF (LHOOK) CALL DR_HOOK('LFICFG',1,ZHOOK_HANDLE)
       END

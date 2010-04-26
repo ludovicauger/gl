@@ -1,5 +1,7 @@
       SUBROUTINE FAIPAG ( KREP,   KRANG,  CDPREF, KNIVAU, CDSUFF,
      S                    KNIPAR )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C      Sous-programme INTERNE du logiciel de Fichiers ARPEGE:
@@ -48,6 +50,8 @@ C     0.  -  INITIALISATIONS PREALABLES
 C-----------------------------------------------------------------------
 C
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAIPAG',0,ZHOOK_HANDLE)
       KREP=0
       IF (KRANG.LE.0.OR.KRANG.GT.JPNXFA) THEN
         KREP=-66
@@ -165,5 +169,7 @@ C
      S               CDPREF,.FALSE.)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('FAIPAG',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FAIPAG',1,ZHOOK_HANDLE)
       END

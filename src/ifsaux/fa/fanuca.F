@@ -1,4 +1,6 @@
       SUBROUTINE FANUCA ( CDNOMC, KRANGC, LDVERR )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Ce sous-programme calcule le RANG du Cadre de NOM
@@ -33,6 +35,8 @@ C
 C
 #include "facom2.h"
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FANUCA',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
         CALL FARINE (2)
         LLPREA=.FALSE.
@@ -61,5 +65,7 @@ C
       IF (LLVERG) CALL LFIVER (VRGLAS,'OFF')
       KRANGC=IRESUL
 C
+      IF (LHOOK) CALL DR_HOOK('FANUCA',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FANUCA',1,ZHOOK_HANDLE)
       END

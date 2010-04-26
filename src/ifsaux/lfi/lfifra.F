@@ -1,4 +1,6 @@
       SUBROUTINE LFIFRA ( LDFRAN )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        Ce Sous-Programme permet aux messages (ulterieurs) emis par le
@@ -24,6 +26,8 @@ C
 C
       DATA LLPREA /.TRUE./
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFIFRA',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
 C
 C        Au premier appel du sous-programme, on initialise les variables
@@ -40,7 +44,10 @@ C
 C
 C        MESSAGERIE EVENTUELLE . MESSAGE, IF NECESSARY .
 C
-      IF (NIMESG.NE.2) RETURN
+      IF (NIMESG.NE.2)  THEN 
+        IF (LHOOK) CALL DR_HOOK('LFIFRA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       INUMER=JPNIL
       INIMES=2
       IREP=0
@@ -48,5 +55,7 @@ C
       WRITE (UNIT=CLMESS,FMT='(''LDFRAN= '',L1)') LDFRAN
       CALL LFIEMS (INUMER,INIMES,IREP,.FALSE.,CLMESS,CLNSPR,CLACTI)
 C
+      IF (LHOOK) CALL DR_HOOK('LFIFRA',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('LFIFRA',1,ZHOOK_HANDLE)
       END

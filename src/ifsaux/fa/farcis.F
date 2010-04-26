@@ -1,4 +1,6 @@
       SUBROUTINE FARCIS ( KREP, KRANG, PCHAMP, KSTRON, KPUILA )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme INTERNE du logiciel de Fichiers ARPEGE:
@@ -41,6 +43,8 @@ C**
 C     1.  -  CONTROLES DES PARAMETRES D'APPEL, INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FARCIS',0,ZHOOK_HANDLE)
       IF (KRANG.LE.0.OR.KRANG.GT.JPNXFA) THEN
         KREP=-66
         GOTO 1001
@@ -246,5 +250,7 @@ C
      S               .FALSE.)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('FARCIS',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FARCIS',1,ZHOOK_HANDLE)
       END

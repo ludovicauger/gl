@@ -1,4 +1,6 @@
       SUBROUTINE FACDEC (KREP, PA, PMIN, KNBIT, KDEC)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !****
 !      Sous-programme de calcul du FACteur d'echelle DECimal optimal
 !     pour coder un champ d'amplitude PA donnee, sur KNBIT bits avec
@@ -31,6 +33,8 @@
 !     1.  -  CONTROLES ET INITIALISATIONS.
 !-----------------------------------------------------------------------
 !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FACDEC',0,ZHOOK_HANDLE)
       IF (KNBIT.LE.0 .OR. KNBIT.GT.64) THEN
         KREP=-1
         PRINT *,'****'
@@ -38,6 +42,7 @@
         PRINT *,'****         KNBIT = ',KNBIT
         PRINT *,'**** ! Optimal decimal scale factor is not computed !'
         PRINT *,'****'
+      IF (LHOOK) CALL DR_HOOK('FACDEC',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
       IF (ABS(PA) .LT. TINY(PA)) THEN
@@ -49,6 +54,7 @@
      S                        PA
           PRINT *,'////'
         ENDIF
+      IF (LHOOK) CALL DR_HOOK('FACDEC',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
       KREP    = 0
@@ -113,6 +119,7 @@
         PRINT *,'**** Range and min of the field are :', PA, PMIN
         PRINT *,'****'
         PRINT *,'****'
+      IF (LHOOK) CALL DR_HOOK('FACDEC',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
       IF (LFAMOP) THEN
@@ -129,5 +136,7 @@
      S          ' % et une precision de ',2.**(IE0-1)
       ENDIF
 !
+      IF (LHOOK) CALL DR_HOOK('FACDEC',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FACDEC',1,ZHOOK_HANDLE)
       END

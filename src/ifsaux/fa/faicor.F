@@ -1,4 +1,6 @@
       SUBROUTINE FAICOR
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C****
 C      Sous-programme INTERNE du logiciel de Fichiers ARPEGE:
 C      Initialisation des tableaux permettant la correspondance
@@ -16,6 +18,8 @@ C-----------------------------------------------------------------------
 C
 C     1.1 -  Champs "profond"
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAICOR',0,ZHOOK_HANDLE)
       INBPAR = 0
       NBPARC = INBPAR + 7
       IF (NBPARC.GT.JPXPAR) GOTO 1001
@@ -560,6 +564,7 @@ C**
 C    10.  -  PHASE TERMINALE
 C-----------------------------------------------------------------------
 C
+      IF (LHOOK) CALL DR_HOOK('FAICOR',1,ZHOOK_HANDLE)
       RETURN
 C
  1001 CONTINUE
@@ -568,4 +573,5 @@ C
       PRINT *,'        Change JPXPAR in famodu.F'
       STOP
 C
+      IF (LHOOK) CALL DR_HOOK('FAICOR',1,ZHOOK_HANDLE)
       END

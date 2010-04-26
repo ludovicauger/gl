@@ -1,4 +1,6 @@
       SUBROUTINE LFIOFM ( KREP, KNUMER, KFACTM, LDOUVR )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        Sous-Programme permettant d'obtenir le Facteur Multiplicatif:
@@ -30,6 +32,8 @@ C
 C
 #include "lficom2.h"
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFIOFM',0,ZHOOK_HANDLE)
       CALL LFINUM (KNUMER,IRANG)
       LDOUVR=IRANG.NE.0
 C
@@ -100,5 +104,7 @@ C
         CALL LFIEMS (KNUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,CLACTI)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('LFIOFM',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('LFIOFM',1,ZHOOK_HANDLE)
       END

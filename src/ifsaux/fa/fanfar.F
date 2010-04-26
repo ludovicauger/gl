@@ -1,5 +1,7 @@
       SUBROUTINE FANFAR ( KREP, KRANG, CDPREF, KNIVAU, CDSUFF, CDNOMA,
      S                    KB1PAR, KLPRFU, KLSUFU, KLNOMU )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme INTERNE du logiciel de Fichiers ARPEGE:
@@ -40,6 +42,8 @@ C**
 C     1.  -  CONTROLES DES PARAMETRES D'APPEL, INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FANFAR',0,ZHOOK_HANDLE)
       ILPREF=LEN (CDPREF)
       ILSUFF=LEN (CDSUFF)
       ILCDNO=LEN (CDNOMA)
@@ -212,7 +216,9 @@ C
      S               CLACTI(1:ILACTI),.FALSE.)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('FANFAR',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FANFAR',1,ZHOOK_HANDLE)
       END
 
 

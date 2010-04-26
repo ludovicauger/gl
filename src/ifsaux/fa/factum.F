@@ -1,4 +1,6 @@
       SUBROUTINE FACTUM ( CDNOMC )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme servant a supprimer un cadre.
@@ -26,6 +28,8 @@ C**
 C     1.  -  INITIALISATIONS ET CONTROLES SOMMAIRES.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FACTUM',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
 C
 C         Initialisation eventuelle des variables globales du logiciel.
@@ -91,7 +95,10 @@ C
 C
       LLFATA=LLMOER(IREP,0)
 C
-      IF (.NOT.LLFATA.OR.NIMSGA.NE.2) RETURN
+      IF (.NOT.LLFATA.OR.NIMSGA.NE.2)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FACTUM',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       INIMES=2
       CLNSPR='FACTUM'
@@ -110,5 +117,7 @@ C
       CALL FAIPAR (INUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,
      S             CLACTI(1:ILNOMC),.FALSE.)
 C
+      IF (LHOOK) CALL DR_HOOK('FACTUM',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FACTUM',1,ZHOOK_HANDLE)
       END

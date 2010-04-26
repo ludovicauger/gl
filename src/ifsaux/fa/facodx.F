@@ -1,5 +1,7 @@
       SUBROUTINE FACODX ( KREP,   KRANG,  CDPREF, KNIVAU, CDSUFF,
      S                    PSEC4, LDCOSP, KVALCO, KLONGD )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C      Sous-programme INTERNE du logiciel de Fichiers ARPEGE:
@@ -70,6 +72,8 @@ C**
 C     1.  -  CONTROLES ET INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FACODX',0,ZHOOK_HANDLE)
       IF (KRANG.LE.0.OR.KRANG.GT.JPNXFA) THEN
         KREP=-66
         GOTO 1001
@@ -494,6 +498,7 @@ C
      S ' CAUTION: this field is not packed or it will occupy more space'
         CALL FAIPAR (INUMER,INIMES,KREP,.FALSE.,CLMESS,CLNSPR,
      S               CLACTI,.FALSE.)
+      IF (LHOOK) CALL DR_HOOK('FACODX',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -516,5 +521,7 @@ C
      S               CLACTI,.FALSE.)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('FACODX',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FACODX',1,ZHOOK_HANDLE)
       END

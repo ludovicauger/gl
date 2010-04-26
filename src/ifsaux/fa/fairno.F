@@ -1,4 +1,6 @@
       SUBROUTINE FAIRNO ( KREP, KNUMER, CDSTTU )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C       Sous-programme de FERMETURE d'une unite logique "Fichier ARPEGE"
@@ -25,6 +27,8 @@ C**
 C     1.  -  CONTROLES DES PARAMETRES D'APPEL, PUIS INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAIRNO',0,ZHOOK_HANDLE)
       IREP=0
       LLVERF=.FALSE.
       LLRLFI=.FALSE.
@@ -134,7 +138,10 @@ C
         INIMES=IXNVMS(IRANG)
       ENDIF
 C
-      IF (INIMES.EQ.0) RETURN
+      IF (INIMES.EQ.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FAIRNO',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CLNSPR='FAIRME'
 C
@@ -157,5 +164,7 @@ C
 C
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('FAIRNO',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FAIRNO',1,ZHOOK_HANDLE)
       END

@@ -1,4 +1,6 @@
       SUBROUTINE LFISFM ( KREP, KNUMER )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        Sous-Programme Suprimant un Facteur Multiplicatif
@@ -30,6 +32,8 @@ C
 C        Appel a LFINUM, permettant (le cas echeant) l'initialisation
 C     variables globales du logiciel a la 1ere utilisation.
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFISFM',0,ZHOOK_HANDLE)
       IFACTM=0
       LLVERG=.FALSE.
       CALL LFINUM (KNUMER,IRANG)
@@ -106,7 +110,10 @@ C
         INIMES=IXNIMS (IRANG)
       ENDIF
 C
-      IF (INIMES.EQ.0) RETURN
+      IF (INIMES.EQ.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('LFISFM',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       CLNSPR='LFISFM'
 C
       IF (INIMES.EQ.2) THEN
@@ -127,5 +134,7 @@ C
 C
       CALL LFIEMS (KNUMER,INIMES,IREP,.FALSE.,CLMESS,CLNSPR,CLACTI)
 C
+      IF (LHOOK) CALL DR_HOOK('LFISFM',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('LFISFM',1,ZHOOK_HANDLE)
       END

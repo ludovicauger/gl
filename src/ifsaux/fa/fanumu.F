@@ -1,4 +1,6 @@
       SUBROUTINE FANUMU ( KNUMER, KRANG )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Ce sous-programme calcule le RANG du Numero d'Unite logique
@@ -28,6 +30,8 @@ C
 C
 #include "facom2.h"
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FANUMU',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
         CALL FARINE (2)
         LLPREA=.FALSE.
@@ -55,5 +59,7 @@ C
       IF (LFAMUL) CALL LFIVER (VRGLAS,'OFF')
       KRANG=IRESUL
 C
+      IF (LHOOK) CALL DR_HOOK('FANUMU',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FANUMU',1,ZHOOK_HANDLE)
       END

@@ -1,4 +1,6 @@
       SUBROUTINE LFIAFM ( KREP, KNUMER, KFACTM )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        Sous-Programme permettant d'Attribuer un Facteur Multiplicatif
@@ -30,6 +32,8 @@ C
 C        Appel legerement anticipe a LFINUM, permettant une initialisa-
 C     tion des variables globales du logiciel a la 1ere utilisation.
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFIAFM',0,ZHOOK_HANDLE)
       IFACTM=KFACTM
       LLVERG=.FALSE.
       CALL LFINUM (KNUMER,IRANG)
@@ -118,7 +122,10 @@ C
         INIMES=IXNIMS (IRANG)
       ENDIF
 C
-      IF (INIMES.EQ.0) RETURN
+      IF (INIMES.EQ.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('LFIAFM',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       CLNSPR='LFIAFM'
 C
       IF (INIMES.EQ.2) THEN
@@ -155,5 +162,7 @@ C
         CALL LFIEMS (KNUMER,INIMES,IREP,.FALSE.,CLMESS,CLNSPR,CLACTI)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('LFIAFM',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('LFIAFM',1,ZHOOK_HANDLE)
       END

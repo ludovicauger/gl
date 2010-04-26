@@ -1,4 +1,6 @@
       SUBROUTINE FACOCH ( KREP, KNUME1, KNUME2, CDPREF, KNIVAU, CDSUFF )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C      Sous-programme de reCOpie d'un Champ Horizontal d'un fichier
@@ -44,6 +46,8 @@ C**
 C     1.  -  CONTROLES ET INITIALISATIONS.
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FACOCH',0,ZHOOK_HANDLE)
       LLRLFI=.FALSE.
       LLMESS=.FALSE.
       LLNOMU=.FALSE.
@@ -303,7 +307,10 @@ C
         INIMES=IXNVMS(IRANG(INUMFI))
       ENDIF
 C
-      IF (.NOT.LLFATA.AND.INIMES.NE.2) RETURN
+      IF (.NOT.LLFATA.AND.INIMES.NE.2)  THEN 
+        IF (LHOOK) CALL DR_HOOK('FACOCH',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       IF (ILPRFU.GE.1) THEN
         ILPREF=MIN (ILPRFU,LEN (CLPREF))
@@ -340,5 +347,7 @@ C
       CALL FAIPAR (INUMRO,INIMES,IREP,LLFATA,CLMESS,CLNSPR,
      S             CLNOMA(1:ILNOMU),LLRLFI)
 C
+      IF (LHOOK) CALL DR_HOOK('FACOCH',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FACOCH',1,ZHOOK_HANDLE)
       END

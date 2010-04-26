@@ -1,4 +1,6 @@
       SUBROUTINE FAIXLA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Ce sous-programme est charge des Initialisations des
@@ -17,6 +19,8 @@ C
 C
 C        On commence par les allocations des differents tableaux
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FAIXLA',0,ZHOOK_HANDLE)
       ALLOCATE (XLAP1D (JPXTRO,0:1))
       ALLOCATE (XLAP1DA (JPXTRO*JPXTRO,0:1))
       ALLOCATE (XLAP2D (2:JPXCSP,JPUILA,0:1))
@@ -59,5 +63,7 @@ C
       ENDDO
 C
 C
+      IF (LHOOK) CALL DR_HOOK('FAIXLA',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FAIXLA',1,ZHOOK_HANDLE)
       END

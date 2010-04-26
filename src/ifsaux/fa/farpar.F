@@ -1,4 +1,6 @@
       SUBROUTINE FARPAR ( KREP, CDPREF, CDSUFF, KCODPA, KNUM )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C      Sous-programme de reglage de la correspondance "nom d'article FA"
@@ -43,6 +45,8 @@ C**
 C     0.  -  CONTROLES ET INITIALISATIONS PREALABLES
 C-----------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FARPAR',0,ZHOOK_HANDLE)
       IF (KNUM.LT.1) THEN
         KREP=-129
         IF (LFAMOP) THEN
@@ -165,5 +169,7 @@ C
      S               CLNSPR,.FALSE.)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('FARPAR',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('FARPAR',1,ZHOOK_HANDLE)
       END

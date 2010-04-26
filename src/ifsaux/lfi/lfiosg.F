@@ -1,4 +1,6 @@
       SUBROUTINE LFIOSG ( KNIVAU )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "lficomt.h"
 C****
 C        Ce sous-programme permet d'obtenir la valeur courante du NIVEAU
@@ -33,6 +35,8 @@ C
 C
       DATA LLPREA /.TRUE./
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LFIOSG',0,ZHOOK_HANDLE)
       IF (LLPREA) THEN
         CALL LFIINI (2)
         LLPREA=.FALSE.
@@ -49,5 +53,7 @@ C
         CALL LFIEMS (INUMER,INIMES,IREP,.FALSE.,CLMESS,CLNSPR,CLACTI)
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('LFIOSG',1,ZHOOK_HANDLE)
       RETURN
+      IF (LHOOK) CALL DR_HOOK('LFIOSG',1,ZHOOK_HANDLE)
       END
