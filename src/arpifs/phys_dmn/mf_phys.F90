@@ -878,6 +878,7 @@ REAL(KIND=JPRB) :: ZTT1(NPROMA,NFLEVG)       ! Temperature at t1 for gnhgw2svd
 
 !     --- Buffers to save the initial value of   ---
 !     --- some pseudo-historical surface buffers ---
+LOGICAL :: LLXFUMSE
 REAL(KIND=JPRB) :: ZHV(NPROMM)
 REAL(KIND=JPRB) :: ZGZ0F(NPROMM)
 REAL(KIND=JPRB) :: ZGZ0HF(NPROMM)
@@ -959,6 +960,7 @@ ELSE
   INSTEP_DEB=1
   INSTEP_FIN=1
 ENDIF
+
 
 ! Complete physics is called.
 LLDIAB=(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
@@ -2334,11 +2336,18 @@ IF (LMPA.AND.(.NOT.LDLADNMI)) THEN
 
   !      4.1  CALL APL_AROME
   !           --------------
+  ! add a key for surfex in order not to increment surfex timer in 0 XFU step.
+
+   LLXFUMSE=.FALSE.
+   IF (CDCONF == 'X') THEN
+     LLXFUMSE=.TRUE.
+   ENDIF
+
 
   IF(LTWOTL) THEN
     CALL APL_AROME( KBL, KGPCOMP, KST  , KEND   , NPROMA ,&
      & 1      , NFLEVG , NSTEP  ,&
-     & NTSSG   ,  PDTPHY,   &
+     & NTSSG   ,  PDTPHY, LLXFUMSE,  &
      & PGEMU,PGELAM, POROG,PGM, ZMU0,ZMU0M,PGECLO,PGESLO,PSD_VC(1,YSD_VC%YVC(1)%MP),PSD_VF(1,YSD_VF%YLSM%MP),&
      & PSD_VA(1,YSD_VA%YSEA%MP ) , PSD_VA(1,YSD_VA%YLAN%MP ) ,PSD_VA(1,YSD_VA%YSOO%MP ) , PSD_VA(1,YSD_VA%YDES%MP ) ,&
      & PSD_VA(1,YSD_VA%YSUL%MP ) , PSD_VA(1,YSD_VA%YVOL%MP ) , &
@@ -2358,7 +2367,7 @@ IF (LMPA.AND.(.NOT.LDLADNMI)) THEN
   ELSE    
     CALL APL_AROME( KBL, KGPCOMP, KST  , KEND   , NPROMA ,&
      & 1      , NFLEVG , NSTEP  ,&
-     & NTSSG   ,  PDTPHY,   &
+     & NTSSG   ,  PDTPHY,   LLXFUMSE,&
      & PGEMU,PGELAM,POROG, PGM, ZMU0,ZMU0M,PGECLO,PGESLO,PSD_VC(1,YSD_VC%YVC(1)%MP),PSD_VF(1,YSD_VF%YLSM%MP),&
      & PSD_VA(1,YSD_VA%YSEA%MP ) , PSD_VA(1,YSD_VA%YLAN%MP ) ,PSD_VA(1,YSD_VA%YSOO%MP ) , PSD_VA(1,YSD_VA%YDES%MP ) ,&
      & PSD_VA(1,YSD_VA%YSUL%MP ) , PSD_VA(1,YSD_VA%YVOL%MP ) , &
