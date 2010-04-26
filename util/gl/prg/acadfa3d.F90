@@ -553,7 +553,7 @@ endif
 !if ((JLEV>=48)) then
 !do I=1,NDLON
 !do J=1,NDGL
-!         ZFFT(I,J) = ZT+2.*exp( -(REAL(KIND=jprb)(I)-15.)**2/(5.)**2 )* exp( -(REAL(J)-15.)**2/(5.)**2 )
+!         ZFFT(I,J) = ZT+2.*exp( -(REAL(I)-15.)**2/(5.)**2 )* exp( -(REAL(J)-15.)**2/(5.)**2 )
 !end do
 !end do
 !endif
