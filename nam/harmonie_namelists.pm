@@ -828,7 +828,6 @@ NAMPHY2=>{
   'NSWB_MNH' => '1,',
  },
  NAMARPHY=>{
-  'LMSE' => '.TRUE.,',
   'CCOUPLING' => '\'V\',',
  },
  NAMCFU=>{
