@@ -190,4 +190,7 @@ if [ $ANAATMO = "blending" ] ; then
    fi
 fi
 
-exit 0
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
