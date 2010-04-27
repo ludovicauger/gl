@@ -83,6 +83,7 @@ cat > namelist_makegrib${MG} << EOF
  lfill=$FF,
  lffmin=$USEMIN,
  ffmin=$FF,
+ lignore_duplicates=.T.,
 /
 EOF
 
