@@ -48,6 +48,7 @@ FCINT=06                                # Assimilation cycle interval [h]
 OBDIR=$HM_DATA/observations             # Observation file directory
 NOUTERLOOP=1                            # 4DVAR outer loops, need to be 1 at present
 ILRES=2,2                               # Resolution (in parts of full) of outer loops
+TSTEP4D=600,600                         # Timestep length (seconds) of outer loops TL+AD
 TL_TEST=yes                             # Only active for playfile tlad_tests
 AD_TEST=yes                             # Only active for playfile tlad_tests
 
@@ -136,8 +137,8 @@ SWRITUPTIMES="01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 
 
 OUTINT="-1"                             # Regular output interval if > 0 .
                                         # not used if OUTINT <= 0.
-
 [ "$ANAATMO" = 4DVAR ] && OUTINT="3"
+
 SURFEXOUTPUT=large                      # Surfex output type (large|small|none).
                                         # large = basic surfex file
                                         # small = surface covers excluded 
@@ -480,7 +481,7 @@ export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS
 
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR ECMWF_SST
-export NOUTERLOOP ILRES
+export NOUTERLOOP ILRES TSTEP4D
 export OBDIR SPSMORO OBSMONITOR
 export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN MASS_FLUX_SCHEME
 export CNMEXP

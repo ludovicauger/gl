@@ -13,7 +13,7 @@ gl_bd.sms:  boundary intepolation with gl
 
  if [ $MLL -le $LL ] ; then
 
-    N=`perl -e "printf('%3.3i', '$MLL')"`
+    N=`perl -e "printf('%%3.3i', '$MLL')"`
     OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
     if [ -s $OUTFILE ] ; then
