@@ -10,7 +10,7 @@ foreach $var ( qw/ HOST_MODEL HM_LIB
                    PHYSICS DYNAMICS SURFACE DFI
                    ANAATMO ANASURF 
                    FCINT NOUTERLOOP DOMAIN
-                   NLON NLAT LAT0
+                   NLON NLAT LAT0 TSTEP TFLAG OUTINT
                    NSMAX_LINE NMSMAX_LINE
                    NSMAX_QUAD NMSMAX_QUAD
                    f_JBCV f_JBBAL
@@ -97,6 +97,13 @@ open CU, "> $config_updated" or die "cannot open $config_updated \n";
     $error .= "DFI does not work properly yet together with PHYSICS=AROME \n";
  };
 
+ if ( 3600 % $TSTEP != 0 ) {
+   $error .= "The time step TSTEP should be a factor of one hour (3600 seconds) \n";
+ };
+
+ if (( $TFLAG eq "min" ) && ( $OUTINT > 0 ) && ( ( $OUTINT * 60 ) % $TSTEP  != 0 )) {
+   $error .= "If minutly output with regular intervall is activated the time step TSTEP should be a factor of OUTINT * 60\n";
+ } 
 #
 # Check assimilation options
 #

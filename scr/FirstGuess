@@ -9,6 +9,14 @@ set -x
 # FGS : SURFEX first guess
 #
 
+. header.sh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
 # Check first guess
 
 if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
@@ -19,10 +27,20 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
    FGDD=$( mandtg -day $FGDTG )
    FGHH=$( mandtg -hour $FGDTG )
 
-   if [ $ANAATMO = 4DVAR ] ; then
-      LLL=$( perl -e "printf('%4.4i', $FCINT/2)" )
+   if [ "$TFLAG" == "min" ]; then
+     if [ "$TSTEP" -gt "0" ]; then
+     ZFCINT=$(( $FCINT * 3600 / $TSTEP ))
+     else
+       echo "TSTEP muste be greater than 0: $TSTEP"
+       exit
+     fi
    else
-      LLL=$( perl -e "printf('%4.4i', $FCINT)" )
+     ZFCINT=$FCINT
+   fi
+   if [ $ANAATMO = 4DVAR ] ; then
+      LLL=$( perl -e "printf('%4.4i', $ZFCINT/2)" )
+   else
+      LLL=$( perl -e "printf('%4.4i', $ZFCINT)" )
    fi
 
    FG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLL

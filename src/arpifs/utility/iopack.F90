@@ -91,7 +91,7 @@ INTEGER(KIND=JPIM) :: IOUTTYPE
 
 LOGICAL :: LL801, LLA, LLB, LLC, LLFDBOP, LLHS,&
  & LLI, LLJ, LLL, LLR, LLS, LLT, LLV  
-CHARACTER(LEN=9) CLIOPACK
+CHARACTER(LEN=9) :: CLIOPACK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -119,14 +119,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "aro_surf_diagh.intfb.h"
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('IOPACK',0,ZHOOK_HANDLE)
+CLIOPACK='IOPACK<'//CDCONF//'>'
+IF (LHOOK) CALL DR_HOOK(CLIOPACK,0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    WRITE TRAJECTORY.
 !              -----------------
 
-CLIOPACK='IOPACK<'//CDCONF//'>'
-IF (LHOOK) CALL DR_HOOK(CLIOPACK,0,ZHOOK_HANDLE)
 CALL GSTATS(11,0)
 LLA  = CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'D'.OR.CDCONF == 'Q'
 LLB  = CDCONF == 'B'

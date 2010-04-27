@@ -16,6 +16,7 @@
 
 . header.sh
 
+set -x
 # We need to set the timewindow from observations
 if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
    . include.ass
@@ -39,12 +40,23 @@ ln -fs $HM_LIB/scr/alltemp.list   temp.list
 # Check the already extracted data for this period
 
 CDTG=`echo $DTG | awk '{print substr($1,1,8)}'`00
+if [ "$TFLAG" == "min" ]; then
+  if [ "$TSTEP" -gt "0" ]; then
+    ZLL=$(( $LL * 3600 / $TSTEP ))
+  else
+    echo "TSTEP must be greater than 0: $TSTEP"
+    exit
+  fi
+else
+  ZLL=$LL
+fi
+
 LDTG=`mandtg $DTG + $LL`  # SDTG of last observation
 
 while [ $CDTG -le $LDTG ]
 do
    DATE=`mandtg -date $CDTG`
-   [[ "$EXT_VOBS" ]] && $EXT_ACCESS $EXT_VOBS/vobs$DATE.tar.gz $EXTRARCH/vobs$DATE.tar.gz
+   [[ "$EXT_VOBS" != "" ]] && $EXT_ACCESS $EXT_VOBS/vobs$DATE.tar.gz $EXTRARCH/vobs$DATE.tar.gz
    [[ -s $EXTRARCH/vobs$DATE.tar.gz ]] && \
    gzip -cd $EXTRARCH/vobs$DATE.tar.gz | tar xvf -
    CDTG=`mandtg $CDTG + 24`
@@ -55,10 +67,23 @@ done
 CDTG=${DTG}
 ODTG=${DTG}
 
-VERITIMES=$( perl -S Output_freq.pl VERITIMES )
-for FF in $VERITIMES; do
-  if [ "$FF" -le "$LL"  ]; then  
-     CDTG=`mandtg $DTG + ${FF}`
+VERILIST=$( perl -S Output_freq.pl VERILIST )
+for FF in $VERILIST; do
+  if [ "$FF" -le "$ZLL"  ]; then
+     # Need to convert time steps to hours
+     if [ "$TFLAG" == "min" ]; then
+       if [ "$TSTEP" -gt "0" ]; then
+         ZFF=$(( $FF * $TSTEP / 3600))
+       else
+         echo "TSTEP must be greater than 0: $TSTEP"
+         exit
+       fi
+     else
+       # FF is already in hours
+       ZFF=$FF
+     fi
+  
+     CDTG=`mandtg $DTG + ${ZFF}`
        
      # Check if we need to update observation time
      set +e

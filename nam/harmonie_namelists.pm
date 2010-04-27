@@ -822,9 +822,14 @@ NAMPHY2=>{
 %alaro=(
  NAERAD=>{
   'LRRTM' => '.FALSE.,',
+  'NSW'    => '1,',
+ },
+ NAMPARAR=>{
+  'NSWB_MNH' => '1,',
  },
  NAMARPHY=>{
-  'LMSE' => '.FALSE.,',
+  'LMSE' => '.TRUE.,',
+  'CCOUPLING' => '\'V\',',
  },
  NAMCFU=>{
   'LCUMFU' => '.TRUE.,',

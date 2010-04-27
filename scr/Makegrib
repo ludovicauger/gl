@@ -11,50 +11,37 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
+set -x
 # Check if a process should be performed for this time step or not
-# Check if time step comes from input or mini-sms
-if [ "$#" == "0" ]; then
-  N=`echo $SMSPARENT | awk '{print substr($1,9,11)}'`
-  NN=$N
-  FROMDIR=$ARCHIVE
-  FROMLISTENER="no"
-else
-  N=$1
-  [ "$#" -gt "1" ] && echo "NB! Only first argument: $N is used"
+# Check if input from mini-SMS comes from Listener (OPERATIONAL_POSTP == yes)
+if [ "$OPERATIONAL_POSTP" == "yes" ]; then
   FROMDIR=$WRK
-  FROMLISTENER="yes"
-  if [ $TFLAG = "min" ] ; then
-    set +e
-    NN=$( expr $1 \* $TSTEP \/ 3600 ) 
-    set -e
   else
-    NN=$N
-  fi
+  FROMDIR=$ARCHIVE
 fi
 
+SHOULD_DO=1
+N=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
 # Check if NN has a value
-if [ "$NN" == "" ]; then
-  echo "WARNING: No argument is given to the script!"
-  [ "$#" == "0" ] && echo "Argument is assumed to come from \$SMSPARENT"
-  SHOULD_DO=0
-# Check if NN is inside forecast scope
-elif [ "$NN" -lt "0" ] || [ "$NN" -gt "$LL" ]; then
+if [ "$N" == "" ]; then
+  echo "ERROR: No argument is given to the script $0!"
+  echo "Argument is assumed to come from \$SMSPARENT"
+  exit
+# Check if N is inside forecast scope
+elif [ "$N" -lt "0" ] || [ "$N" -gt "$LL" ]; then
   echo "WARNING: The argument to be used for making grib files is outside the forecast scope"
   SHOULD_DO=0
 # Check if this timestep is the list which should be processed if we have hourly values
 else
-  II=`perl -e "printf('%4.4i', '$N')"`
-  SHOULD_DO=1
-  if [ $FROMLISTENER = "yes" ] ; then
-    # Forecast step to be processed is given by listener.
-    MGLIST=$N
-  else
-    # Check if any output requests exist.
-    MGLIST=$( perl -S Output_freq.pl MG $N )
-  fi
-
-  if [ "$SHOULD_DO" != "1" ]; then
-    echo "Output time: $II is not in \$WRITUPTIMES"
+    MGLIST=$( perl -S Output_freq.pl MG_TS $N )
+  OUTLIST=$( perl -S Output_freq.pl OUTLIST )
+  if [ "$MGLIST" == "" ]; then
+    echo "No entries for output hour $N is not found in \$OUTLIST."
+    echo "      \$OUTLIST: $OUTLIST"
+    echo "        \$TFLAG: $TFLAG"
+    echo "       \$OUTINT: $OUTINT"
+    echo "        \$TSTEP: $TSTEP"
+    SHOULD_DO=0
   fi
 fi
 
@@ -76,14 +63,15 @@ else
 
   for MG in $MGLIST ; do
 
+    # FF is hour and timestep if TFLAG=min
+    FF=$MG
     if [ $TFLAG = "min" ] ; then
-      USEMIN=".TRUE."  
       set +e
-      FF=$( expr $MG \* ${TSTEP} \/ 60 )
+      FF=$( expr $FF \* $TSTEP \/ 60 )
       set -e 
+      USEMIN=".TRUE."  
     else
       USEMIN=".FALSE."
-      FF=$MG
     fi
     
 cat > namelist_makegrib${MG} << EOF
@@ -137,25 +125,17 @@ EOF
 
       if [ $GTYPE = "his" ] ; then
 
-         #
-         # The listener might have done this before
-         #
-         if [ $FROMLISTENER = "yes" -o $OPERATIONAL_POSTP = "no" ] ; then
            $BINDIR/gl -p $FROMDIR/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG} || exit
-         fi
 
          if [ $MG -eq 0 ] ; then
             if [ $ANASURF != "none" ] ; then
-              if [ $FROMLISTENER = "yes" -o $OPERATIONAL_POSTP = "no" ] ; then
                 if [ $ANAATMO == "4DVAR" -a $DTG != $DTGBEG ] ; then
                  $BINDIR/gl -p $FROMDIR/ICMSHANAL+0000 -o $ARCHIVE/sa${DTG}+000grib -s -n namelist_makegrib${MG} || exit
                 elif [ $ANAATMO != "4DVAR" ] ; then
                  $BINDIR/gl -p $FROMDIR/ICMSHANAL+0000 -o $ARCHIVE/sa${DTG}+000grib -s -n namelist_makegrib${MG} || exit
                 fi
               fi
-            fi 
             if [ $ANAATMO != "none" ] ; then
-              if [ $FROMLISTENER = "yes" -o $OPERATIONAL_POSTP = "no" ] ; then
                 if [ $ANAATMO == "4DVAR" -a $DTG != $DTGBEG ] ; then
                  $BINDIR/gl -p $FROMDIR/ICMSHTRAJ+0000 -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
                 elif [ $ANAATMO != "4DVAR" ] ; then
@@ -164,7 +144,6 @@ EOF
                 fi
               fi
             fi 
-         fi
 
       else
         # Postprocessed files may not exist
@@ -178,15 +157,8 @@ EOF
       # Convert the SURFEX file if available
       #
       if [ -s $FROMDIR/$S ] && [ $GTYPE = "his" ] ; then
-
-        #
-        # The listener might have done this before
-        #
-        if [ $FROMLISTENER = "yes" -o $OPERATIONAL_POSTP = "no" ] ; then
            $BINDIR/gl -p $FROMDIR/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}  || exit
         fi
-
-      fi
 
     done # file type loop
     rm -f namelist_makegrib${MG}

@@ -2,6 +2,8 @@
 
 . header.sh
 
+set -x 
+
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
@@ -30,6 +32,8 @@ cd $HM_LIB/util/monitor/scr || exit
 
 SDATE=$( mandtg -date $VER_SDATE )
 EDATE=$( mandtg -date $DTG       )
+VERLIST=$( perl -S Output_freq.pl TDF_VERILIST ${LL} ) || exit
+MIN_VERI_DIFF=$( perl -S Output_freq.pl MIN_VERI_DIFF ) || exit
 
 cat << EOF > Env_exp
 #
@@ -123,24 +127,24 @@ SURFPLOT="GEN TIME MAP FREQ SCAT CONT XML DAYVAR"
 SURFAREAS="ALL"
 
 # Interval in hours between observations
-OBINT_SURF=06
+OBINT_SURF=$MIN_VERI_DIFF
 
 # Assimilation cycle interval
-FCINT_SURF=06
+FCINT_SURF=$FCINT
 
 # Forecast lengths used for verification
-FCLEN_SURF="00 03 06 09 12 15 18 21 24 27 30 33 36 39 42 45 48"
+FCLEN_SURF="$VERLIST"
 
 # Forecast lengths used in daily variation calculations
-FCLEN_DAYVAR="15 18 21 24"
+FCLEN_DAYVAR="$VERLIST"
 
 # Forecast lengths used in scatter/frequency plots
 # and contingency tables. Keep the number of used forecast
 # lengths reasonable
-FCLEN_SCAT="06 18 30 42"
+FCLEN_SCAT="$VERLIST"
 
 # Forecast lengths used in timeserie plots
-FCLEN_SURF_TIME="24"
+FCLEN_TIME="$VERLIST"
 
 ########################
 # Upper air parameters #
@@ -164,13 +168,13 @@ TEMPPLOT="GEN TIME VERT"
 # Interval in hours between observations
 OBINT_TEMP=12
 # Assimilation cycle interval
-FCINT_TEMP=12
+FCINT_TEMP=$FCINT
 
 # Forecast lengths used for verification
-FCLEN_TEMP="00 06 12 18 24 36 48"
+FCLEN_TEMP="$VERLIST"
 
 # Forecast lengths used for vertical profiles
-FCLEN_TEMP_VERT="06 12 18 24 36 48"
+FCLEN_TEMP_VERT="$VERLIST"
 
 # Forecast lengths used in timeserie plots
 FCLEN_TEMP_TIME="24"
