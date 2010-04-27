@@ -1,3 +1,18 @@
+SUBROUTINE mpi_init_thread
+ WRITE(6,*) 'mpi_init_thread'
+ CALL abort_mpi_dummy
+ RETURN
+END
+SUBROUTINE mpi_ssend
+ WRITE(6,*) 'mpi_ssend'
+ CALL abort_mpi_dummy
+ RETURN
+END
+SUBROUTINE mpi_ibsend
+ WRITE(6,*) 'mpi_ibsend'
+ CALL abort_mpi_dummy
+ RETURN
+END
 SUBROUTINE mpi_finalize
  WRITE(6,*) 'mpi_finalize'
  CALL abort_mpi_dummy
