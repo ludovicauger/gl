@@ -27,10 +27,12 @@
 #   -I p : add -p module_include_dir to INCL (-I module_include_dir still remains)
 #   -b [monitor|oulan] : Build also monitor and/or oulan tools
 #   -B  : Build BOTH monitor and oulan tools. The same as -b monitor:oulan
+#   -d sources.emos-arch : Default alias for -H -G -B -E sources.emos-arch in order to simplify typing 
 #
 
 Usage1="Usage : $0 [-c] [-g] [-L LIBDISK] [-H|-h mpa:mse:surfex] [-M MPIDIR] [-G]"
-Usage2="           [-E sources.emos-arch] [-s] [-X max_xargs] [-B|-b monitor:oulan] [-f] config_file_name"
+Usage2="           [-E sources.emos-arch] [-s] [-X max_xargs] [-B|-b monitor:oulan]"
+Usage3="           [-d sources.emos-arch] [-f] config_file_name"
 
 cmdall="$0 ${*:-}"
 cmd=$0
@@ -38,7 +40,7 @@ CMDROOT=$(\cd $(dirname $cmd); pwd)
 cmd=$CMDROOT/$(basename $cmd)
 
 #-- Parse args
-FLAGS="b:BcE:f:gGh:HI:L:M:m:sX:"
+FLAGS="b:Bcd:E:f:gGh:HI:L:M:sX:"
 
 emosetc=0
 sources=/dev/null
@@ -66,6 +68,7 @@ do
       b) monou="${monou}:$OPTARG";;
       B) monou="${monou}:monitor:oulan";;
       c) check_intfb=1 ;;
+      d) sources="$OPTARG" ; emosetc=1; monou="${monou}:monitor:oulan"; hook="${hook}:mpa:mse:surfex"; utilgl=1 ;;
       E) sources="$OPTARG" ; emosetc=1;;
       f) config="$OPTARG" ;;
       g) gen_intfb=1 ;;
@@ -84,6 +87,7 @@ done
 if [[ $abort = yes ]] ; then
   echo "$Usage1"
   echo "$Usage2"
+  echo "$Usage3"
   exit 4
 fi
 
@@ -107,6 +111,7 @@ if [[ "$config" != "" ]] || [[ $# -eq 1 ]] ; then
 else
   echo "$Usage1"
   echo "$Usage2"
+  echo "$Usage3"
   exit 1
 fi
 
