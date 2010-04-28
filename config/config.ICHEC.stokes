@@ -1,4 +1,4 @@
-ARCH := ICHEC.stokes
+ARCH=ICHEC.stokes
 
 
 # CPP
@@ -9,13 +9,12 @@ DEBUGFLAGS := -check all -O0 -ftrapuv  -align all -g
 
 # C
 CC      := icc
-CCFLAGS :=  -O3 -xT -m64   -g  $(MACHINECPP) 
+CCFLAGS :=  -O2 -xT -m64   -g  $(MACHINECPP) 
  # -xT
 
 # Fortran
 FC := ifort
-# MYFCFLAGS := -xT  -O0 -fpe0   -m64 -traceback -g  -i4 -r8  -DLITTLE_ENDIAN   -convert big_endian -noauto
-MYFCFLAGS :=  -xT   -m64 -traceback -g  -i4 -r8   -DLITTLE_ENDIAN   -convert big_endian $(DEBUGFLAGS)
+MYFCFLAGS := -O2 -xT -m64 -traceback -g -i4 -r8 -DLITTLE_ENDIAN -convert big_endian
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -23,7 +22,7 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-LDFLAGS     :=   -traceback -g 
+LDFLAGS     := -O2 -fpe0 -traceback -lsvml -g 
 
 # AR
 AR      := ar
@@ -40,27 +39,20 @@ RMDIR   := rmdir
 
 ALADINFLAG := -DALADIN
 
-# Following over-written if built via msms.
-REVISION := 35h1
-BRANCH   := main
-VERSION  := 01
-LIBFRT   := INTEL11
-OPTION   := g
-
 ifeq ($(ALADINFLAG),-DALADIN)
 FAPATH  := $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
 
-FAMOD  :=                       -I$(FAPATH)/src/local/xrd/module \
-                                -I$(FAPATH)/src/local/tal/module \
+FAMOD   :=                      -I$(FAPATH)/src/local/tal/module \
                                 -I$(FAPATH)/src/local/arp/module \
-                                -I$(FAPATH)/src/local/tfl/module 
+                                -I$(FAPATH)/src/local/tfl/module \
+                                -I$(FAPATH)/src/local/xrd/module
 
 FAINC   :=                      -I$(FAPATH)/src/local/tal/interface \
                                 -I$(FAPATH)/src/local/tfl/interface \
                                 -I$(FAPATH)/src/local/arp/namelist \
                                 -I$(FAPATH)/src/local/.intfb/arp
 
-FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -larp.local -lxrd.local -larp.local -Xlinker -\)  -lunsxref-verbose.local
+FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -Xlinker -\)  -lunsxref-verbose.local
 
 endif
 
