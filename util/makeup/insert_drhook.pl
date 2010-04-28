@@ -49,10 +49,10 @@ for (@ARGV) {
     my $f = $_;
     my $dirname=&dirname($f);
 
-    next unless ($f=~/\.(F90|mnh|MNH|f90|F|f)$/);
+    next unless ($f=~/\.(F90|f90|F|f)$/);
 
     my $fnew= &basename($f);
-    $fnew =~ s/\.(mnh|MNH|f90|f)$/.$sfx/;
+    $fnew =~ s/\.(f90|f)$/.$sfx/;
     $fnew = "$dirname/.$fnew"; # e.g. /path/file.F90 --> /path/.file.F90
     $fnew =~ s|^\./||;
     $dirname = getcwd;

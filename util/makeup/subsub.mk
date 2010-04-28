@@ -1,6 +1,3 @@
-#mnh=mnh
-mnh=f90
-
 include $(CONFIGMK)
 include $(DEFAULTS)
 include $(CONFIG)
@@ -9,26 +6,17 @@ All:	$(OBJS)
 	@echo "$(OBJS)" | $(XARGS) $(AR) $(AR_UPDATE) $(LIB)
 
 .SUFFIXES:
-.SUFFIXES: .f .f90 .$(mnh) .F .F90 .sql .ddl_ .l .y .c .o 
+.SUFFIXES: .f .f90 .F .F90 .sql .ddl_ .l .y .c .o 
 
-%.o : %.$(mnh)
-	@echo           "$(FC) $(FCFLAGS) $(FCFREE) $(AUTODBL) -c $<"
-	@set -e; \cd $(<D); bn=$(<F:.$(mnh)=); \
-	  perl -I$(CMDROOT) $(CMDROOT)/insert_drhook.pl -project=$(PROJ) $(HOOK_PROJS) $$bn.$(mnh); \
-	         $(FC) $(INCL) $(FCFLAGS) $(FCFREE) $(AUTODBL) -c .$$bn.F90 && \
-		\mv .$$bn.o $$bn.o && /bin/rm -f .$$bn.F90.tmp
-
-ifeq ($(PROJ),utilgl)
-%.o:  INCL := $(subst utilmonitor,utilgl,$(INCL))
-
-ifeq ($(mnh),mnh)
 %.o : %.f90
 	@echo           "$(FC) $(FCFLAGS) $(FCFREE) $(AUTODBL) -c $<"
 	@set -e; \cd $(<D); bn=$(<F:.f90=); \
 	  perl -I$(CMDROOT) $(CMDROOT)/insert_drhook.pl -project=$(PROJ) $(HOOK_PROJS) $$bn.f90; \
 	         $(FC) $(INCL) $(FCFLAGS) $(FCFREE) $(AUTODBL) -c .$$bn.F90 && \
 		\mv .$$bn.o $$bn.o && /bin/rm -f .$$bn.F90.tmp
-endif
+
+ifeq ($(PROJ),utilgl)
+%.o:  INCL := $(subst utilmonitor,utilgl,$(INCL))
 
 %.o : %.f
 	@echo           "$(FC) $(FCFLAGS) $(FCFIXED) $(AUTODBL) -c $<"
@@ -41,15 +29,6 @@ endif
 
 ifeq ($(PROJ),utilmonitor)
 %.o:  INCL := $(subst utilgl,utilmonitor,$(INCL))
-
-ifeq ($(mnh),mnh)
-%.o : %.f90
-	@echo           "$(FC) $(FCFLAGS) $(FCFREE) $(AUTODBL) -c $<"
-	@set -e; \cd $(<D); bn=$(<F:.f90=); \
-	  perl -I$(CMDROOT) $(CMDROOT)/insert_drhook.pl -project=$(PROJ) $(HOOK_PROJS) $$bn.f90; \
-	         $(FC) $(INCL) $(FCFLAGS) $(FCFREE) $(AUTODBL) -c .$$bn.F90 && \
-		\mv .$$bn.o $$bn.o && /bin/rm -f .$$bn.F90.tmp
-endif
 endif
 
 %.o : %.F

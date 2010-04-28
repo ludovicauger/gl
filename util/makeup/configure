@@ -11,14 +11,13 @@
 #   -c    : Check whether (some) interface blocks need to be re-generated (faster than -g)
 #   -f config_file : supply config file name (otherwise take the last arg)
 #   -g    : Generate interface blocks from scratch (slow)
-#   -h [mpa|mse|surfex] : Generate DrHook -calls for these MesoNH files (.mnh, now .f90) during the make-process
-#                  By default DrHook's are not inserted to these files under mpa & mse libs
+#   -h [mpa|mse|surfex] : Generate DrHook -calls for these Surfex files (.f90) during the make-process
+#                  By default DrHook's are not inserted to these files under mpa & mse & surfex libs
 #   -H    : The same as -h mpa:mse:surfex, but in one go i.e. simpler to supply
 #   -L LIBDISK : Location for executables & libraries (default: LIBDISK = src-dir)
 #   -M MPIDIR  : Provide root MPI-dir under which lib/libmpi* and include/mpif.h normally recide 
 #                (default : MPIDIR = <from config-file> or /usr  or $MPICH_DIR if that's defined)
 #                You can also point to mpif.h dir location by setting env var MPIDIR_INCL in advance
-#   -m [mnh|f90] : suffix of .mnh files (appear to be .f90 from CY36 onwards)
 #   -G    : Configure util/gl -stuff, too (by default not built nor included in the project list) 
 #   -s    : Speed option : skip module mapping & include path regeneration if you think it is alright from previous configures
 #   -E sources.emos-arch : define and build (EMOS etc.) MY_SYSLIBS up-front and use them in the linking process
@@ -30,7 +29,7 @@
 #   -B  : Build BOTH monitor and oulan tools. The same as -b monitor:oulan
 #
 
-Usage1="Usage : $0 [-c] [-g] [-L LIBDISK] [-H|-h mpa:mse:surfex] [-M MPIDIR] [-m [mnh|f90]] [-G]"
+Usage1="Usage : $0 [-c] [-g] [-L LIBDISK] [-H|-h mpa:mse:surfex] [-M MPIDIR] [-G]"
 Usage2="           [-E sources.emos-arch] [-s] [-X max_xargs] [-B|-b monitor:oulan] [-f] config_file_name"
 
 cmdall="$0 ${*:-}"
@@ -50,8 +49,6 @@ hook=""
 LIBDISK=${LIBDISK:=notdef}
 # MPI root dir 
 MPIDIR=${MPICH_DIR:-notdef}
-#mnh=mnh
-mnh=f90
 utilgl=0
 speed=0
 xn=""
@@ -78,7 +75,6 @@ do
       I) modincl="$OPTARG" ;;
       L) LIBDISK="$OPTARG" ;;
       M) MPIDIR="$OPTARG" ;;
-      m) mnh="$OPTARG" ;;
       s) speed=1 ;;
       X) xn="$OPTARG" ;;
       *) abort=yes ; break ;;
@@ -371,11 +367,11 @@ if [[ ! -f $modmap ]] ; then
 
   for d in $(find $ROOT \( -name module -o -name mod $surfex_mods \) $follow -type d | fgrep -v '.svn')
   do
-    find $d \( -name '*.F90' -o -name "*.$mnh" -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -type f |\
+    find $d \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -type f |\
      fgrep -v '/.' |\
      $xargs $mgrep -i '^\s*module\s+\S+' |\
      fgrep -iv procedure |\
-     perl -pe 's/:\s*module\s+/ /i; s#^\s*(.*)/##; $x=$1; s/\.(F90|'"$mnh"'|F|f90|f)\b/.o/; s/^(\S+)\s+(\S+)/\L\2\E.o \1 $x/x;' |\
+     perl -pe 's/:\s*module\s+/ /i; s#^\s*(.*)/##; $x=$1; s/\.(F90|F|f90|f)\b/.o/; s/^(\S+)\s+(\S+)/\L\2\E.o \1 $x/x;' |\
      awk '{if ($1 != $2) { print; } else { printf("%s %s %s OK\n",$1,$2,$3); }}' >> $modmap
   done
 fi
@@ -398,7 +394,7 @@ LIBSFULL=""
 #-- Prepare sources for lib.programs.a 
 mkdir -p .programs/programs 2>/dev/null || :
 find $(find . -name 'programs' -type d) \
-   \( -name '*.F' -o -name '*.F90' -o -name "*.$mnh" \) \
+   \( -name '*.F' -o -name '*.F90' -o -name '*.f90' \) \
    -type f |xargs -n1 --replace=XX ln -s ../.XX .programs/programs/ 2>/dev/null || : 
 
 totobjs=0
@@ -476,11 +472,11 @@ do
 	    }
           elif [[ "$d" = "utilgl" ]] ; then
 	    if [[ "$i" = "flu" ]] ; then
-  	      files=$(\ls -C1 *.F90 *.F *.c *.$mnh *.f *.f90 2>/dev/null | egrep -v '^gp')
+  	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f *.f90 2>/dev/null | egrep -v '^gp')
 	    elif [[ "$i" = "ala" ]] ; then
-  	      files=$(\ls -C1 *.F90 *.F *.c *.$mnh *.f *.f90 2>/dev/null | egrep -v '^mpi_dum')
+  	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f *.f90 2>/dev/null | egrep -v '^mpi_dum')
 	    else
-  	      files=$(\ls -C1 *.F90 *.F *.c *.$mnh *.f *.f90 2>/dev/null | fgrep -v 'hlcond')
+  	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f *.f90 2>/dev/null | fgrep -v 'hlcond')
 	    fi
 	  elif [[ "$d" = @(rgb|gribex|bufr) ]] ; then
 	    case "$d" in
@@ -489,7 +485,7 @@ do
 		bufr)   [[ "$i" != @(pbio|bufrdc) ]] || files=$($CMDROOT/get_auxlibs_sources $sources $d) ;;
 	    esac
 	  else
-	    files=$(\ls -C1 *.F90 *.F *.c *.$mnh *.f *.f90 2>/dev/null | fgrep -v '.vpp.')
+	    files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f *.f90 2>/dev/null | fgrep -v '.vpp.')
 	  fi
 
 	  #-- Make dependencies
@@ -510,12 +506,12 @@ do
 
 	    if [[ X"$autohook" = X"$d" ]] ; then
               fgrep -v ".${MOD}:" _Makefile |\
-		sed 's/\.'"${MOD}"'/.o/g; s/\.'"$mnh"'//g; s|\./||g;' |\
+		sed 's/\.'"${MOD}"'/.o/g; s/\.f90//g; s|\./||g;' |\
 		sed 's/:/: parkind1.o yomhook.o /;' |\
 		sed "s|$ROOT|\$\(ROOT\)|g" > _Makefile.2
 	    else
               fgrep -v ".${MOD}:" _Makefile |\
-		sed 's/\.'"${MOD}"'/.o/g; s/\.'"$mnh"'//g; s|\./||g;' |\
+		sed 's/\.'"${MOD}"'/.o/g; s/\.f90//g; s|\./||g;' |\
 		sed "s|$ROOT|\$\(ROOT\)|g" > _Makefile.2
 	    fi
 
@@ -698,8 +694,6 @@ echo ""                  >> $configmk
 echo "HOOK_PROJS=$hook"  >> $configmk
 echo ""                  >> $configmk
 echo "ODBS=$ODBS"        >> $configmk
-echo ""                  >> $configmk
-echo "mnh=$mnh"          >> $configmk
 echo ""                  >> $configmk
 echo "XARGS=$xargs"      >> $configmk
 echo ""                  >> $configmk
