@@ -17,6 +17,7 @@ INCL=
 LIBS=-L$(LIBDISK) -lxrd -lxla -ltfl -ltal -lsur -larp -lald -lbla -lmpa -lmse -lsurfex -lbip -lsat -luti -laeo -lodb
 LIBSFULL=Karl_Build
 FCLIBS=
+PRECOMPILED=.
 
 XARGS=xargs
 
@@ -185,6 +186,9 @@ dummies.o: dummies.c
 fclibs:
 	@$(CMDROOT)/make_fclibs -f "$(FC)" -l "$(LD)" -s "$(SYSLIBS)" $(OPTS) 2>/dev/null
 
+precompiled:
+	@$(CMDROOT)/make_precompiled $(PRECOMPILED) $(ALL_EXES)
+
 veryclean:  clean
 	@echo "Processing 'make $@' ..."
 	/bin/rm -f load.* log.*
@@ -200,8 +204,7 @@ veryclean:  clean
 
 clean:  tidy
 	@echo "Processing 'make $@' ..."
-	@/bin/rm -f $(BLCOMP) $(ODBSQL)
-	@/bin/rm -f $(EXE) $(AUX_EXES) $(ODB_EXES) $(ODB_C_EXES) $(GL_EXES) $(MON_EXES) $(OU_EXES)
+	@/bin/rm -f $(ALL_EXES)
 	@for d in $(PROJ) ; do \
 	  $(MAKE) -C $$d --no-print-directory -f $(MKFILE).$$d $(OPTS) \
 		BASEROOT="$(BASEROOT)" \
@@ -231,7 +234,7 @@ tidy:
 		tidy ; \
 	done
 
-.PHONY: all masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs
+.PHONY: all masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs precompiled
 
 #-- Less important stuff below this line 
 

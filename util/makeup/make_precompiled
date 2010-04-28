@@ -1,0 +1,41 @@
+#!/bin/ksh
+#
+# Usage  : make_precompiled target_directory list_of_executables_to_delete
+#
+# Purpose: After successful MAKEUP-build, copy src/ dir away to target_directory, 
+#          excluding executables and .svn -dirs, but including links (replacing them with referent)
+#
+
+set -eu
+
+if [[ $# -lt 2 ]] ; then
+  echo "Usage: $0 target_directory list_of_executables_to_delete"
+  exit 1
+fi
+
+PRECOMPILED=$1
+shift
+ALL_EXES=$@
+
+if [[ "$PRECOMPILED" = "." ]] ; then
+  echo "Error in $0 : Cannot sync into current directory"
+  exit 2
+fi
+
+set -x
+
+mkdir -p $PRECOMPILED
+
+rsync -au --exclude='.svn' --copy-dirlinks --stats . $PRECOMPILED
+
+set +x
+
+for f in $ALL_EXES
+do
+  x=$PRECOMPILED/$(basename $f)
+  echo "Removing $x ..."
+  /bin/rm -f $x
+done
+
+exit 0
+

@@ -44,6 +44,8 @@ MON_EXES=$(LIBDISK)/verobs $(LIBDISK)/odbstat $(LIBDISK)/rejstat
 
 OU_EXES=$(LIBDISK)/oulan $(LIBDISK)/ShuffleBufr
 
+ALL_EXES=$(BLCOMP) $(ODBSQL) $(EXE) $(AUX_EXES) $(ODB_EXES) $(ODB_C_EXES) $(GL_EXES) $(MON_EXES) $(OU_EXES)
+
 #-- Linker
 
 LDCC=$(CC) $(COPT)
