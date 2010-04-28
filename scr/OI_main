@@ -45,7 +45,8 @@ sed -e "s/=LAROME/=$LAROME/" \
 
 #
 # Run OI_MAIN
-# 
+#
+export DR_HOOK_NOT_MPI=1
 $BINDIR/OI_MAIN
 
 # Archive result and redirect first guess

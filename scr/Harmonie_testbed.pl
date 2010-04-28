@@ -274,6 +274,8 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  &copy_conf('AROME','AROME_OI_MAIN');
  $test_defs{'AROME_OI_MAIN'}{'ANASURF'} = 'CANARI_OI_MAIN' ;
  $test_defs{'AROME_OI_MAIN'}{'ECMWF_SST'} = 'no' ;
+ $test_defs{'AROME_OI_MAIN'}{'DTGEND'}  = $host_defs{$host}{'DTGEND'} ;
+
 
  &copy_conf('AROME','AROME_BLEND');
  $test_defs{'AROME_BLEND'}{'ANASURF'} = 'none' ;
