@@ -27,7 +27,9 @@
 #   -I p : add -p module_include_dir to INCL (-I module_include_dir still remains)
 #   -b [monitor|oulan] : Build also monitor and/or oulan tools
 #   -B  : Build BOTH monitor and oulan tools. The same as -b monitor:oulan
-#   -d sources.emos-arch : Default alias for -H -G -B -E sources.emos-arch in order to simplify typing 
+#   -d sources.emos-arch : Default alias for '-H -G -B -E sources.emos-arch -P' in order to simplify typing 
+#   -p /working/path : rsync's src & util into (and under) /working/path/ ; perform compilations there
+#   -P : The same as -p option, but /working/path becomes $BASEROOT/makeup.config-file-name-suffix (the default if -d was used)
 #
 
 Usage1="Usage : $0 [-c] [-g] [-L LIBDISK] [-H|-h mpa:mse:surfex] [-M MPIDIR] [-G]"
@@ -40,7 +42,7 @@ CMDROOT=$(\cd $(dirname $cmd); pwd)
 cmd=$CMDROOT/$(basename $cmd)
 
 #-- Parse args
-FLAGS="b:Bcd:E:f:gGh:HI:L:M:sX:"
+FLAGS="b:Bcd:E:f:gGh:HI:L:M:p:PsX:"
 
 emosetc=0
 sources=/dev/null
@@ -55,10 +57,11 @@ utilgl=0
 speed=0
 xn=""
 modincl=""
-
 monou=""
 monitor=0
 oulan=0
+wpdir=.
+rsync=0
 
 abort=no
 
@@ -68,7 +71,7 @@ do
       b) monou="${monou}:$OPTARG";;
       B) monou="${monou}:monitor:oulan";;
       c) check_intfb=1 ;;
-      d) sources="$OPTARG" ; emosetc=1; monou="${monou}:monitor:oulan"; hook="${hook}:mpa:mse:surfex"; utilgl=1 ;;
+      d) sources="$OPTARG" ; emosetc=1; monou="${monou}:monitor:oulan"; hook="${hook}:mpa:mse:surfex"; utilgl=1; wpdir="__POSTPONE__" ; rsync=1 ;;
       E) sources="$OPTARG" ; emosetc=1;;
       f) config="$OPTARG" ;;
       g) gen_intfb=1 ;;
@@ -78,6 +81,8 @@ do
       I) modincl="$OPTARG" ;;
       L) LIBDISK="$OPTARG" ;;
       M) MPIDIR="$OPTARG" ;;
+      p) wpdir="$OPTARG" ; rsync=1 ;;
+      P) wpdir="__POSTPONE__" ; rsync=1 ;;
       s) speed=1 ;;
       X) xn="$OPTARG" ;;
       *) abort=yes ; break ;;
@@ -130,6 +135,54 @@ elif [[ "$this" != "src" ]] ; then
 fi
 
 ROOT=$(pwd)
+BASEROOT=$(dirname "$ROOT")
+
+#-- Avoid nesting in configure
+
+cfroot=$ROOT/configure.locked
+if [[ -f $cfroot ]] ; then
+  ROOT=$(cat $cfroot)
+  BASEROOT=$(dirname "$ROOT")
+  CMDROOT=$BASEROOT/util/makeup
+  cd $ROOT
+fi
+
+#-- rsync required ?
+
+if [[ $rsync -eq 1 ]] ; then
+  cf=$(basename $config)
+  if [[ "$wpdir" = "__POSTPONE__" ]] ; then
+    wpdir=$BASEROOT/makeup.$cf
+    wpdir=$(echo "$wpdir" | perl -pe 's|/makeup\.config\.|/makeup.|')
+  fi
+  if [[ ! -d $wpdir ]] ; then
+    mkdir -p $wpdir || :
+    rsync_verb=""
+  else
+    rsync_verb="v"
+  fi
+  wpdir=$(\cd $wpdir; pwd)
+  echo "Performing rsync to $wpdir ..."
+  cd $BASEROOT
+  for d in util src
+  do
+    rsync -au$rsync_verb --exclude='.svn' --exclude='*~' --exclude=gmkpack $d $wpdir &
+  done
+  wait
+  ls -ltrd $wpdir/*
+  if [[ -f $wpdir/util/makeup/$cf ]] ; then
+    CMDROOT=$wpdir/util/makeup
+    config=$CMDROOT/$cf
+  fi
+  cd $wpdir/src
+  echo "$ROOT" > configure.locked
+  ROOT=$(pwd)
+  BASEROOT=$(dirname "$ROOT")
+fi
+
+echo "ROOT=$ROOT"
+echo "BASEROOT=$BASEROOT"
+echo "CMDROOT=$CMDROOT"
 
 #-- Define LIBDISK
 
@@ -297,17 +350,21 @@ if [[ ! -f $inclpath ]] ; then
   do
     if [[ "$d" = "utilgl" ]] ; then
       /bin/rm -f $d # Just a symbolic link to $GLROOT, if any
-      ln -s $GLROOT $d
+      REL_GLROOT=$(echo "$GLROOT" | sed "s|$BASEROOT|..|")
+      ln -s $REL_GLROOT $d
     elif [[ "$d" = "utilmonitor" ]] ; then
       /bin/rm -f $d # Just a symbolic link to $MONROOT, if any
-      ln -s $MONROOT $d
+      REL_MONROOT=$(echo "$MONROOT" | sed "s|$BASEROOT|..|")
+      ln -s $REL_MONROOT $d
     elif [[ "$d" = "utiloulan" ]] ; then
       /bin/rm -f $d # Just a symbolic link to $OUROOT, if any
-      ln -s $OUROOT $d
+      REL_OUROOT=$(echo "$OUROOT" | sed "s|$BASEROOT|..|")
+      ln -s $REL_OUROOT $d
     elif [[ "$d" = @(rgb|gribex|bufr) ]] ; then
       /bin/rm -f $d # Just a symbolic link to $AUXROOT/${d}_<latest_version>
       dlatest=$(\cd $AUXROOT; \ls -dC1 ${d}_* | sort | tail -1)
-      ln -s $AUXROOT/$dlatest $d
+      REL_AUXROOT=$(echo "$AUXROOT" | sed "s|$BASEROOT|..|")
+      ln -s $REL_AUXROOT/$dlatest $d
     fi
     if [[ ! -d $d ]] ; then
       wa="(odbport|odbdummy|odbmain|mpi_serial$grep_odbs)"
@@ -622,8 +679,7 @@ configmk=$ROOT/config.mk
 
 #-- Relative path fiddle
 
-BASEROOT=$(dirname "$ROOT")
-
+SAVEROOT=$ROOT
 [[ "$ROOT" != "$BASEROOT/src" ]] || ROOT='$(BASEROOT)/src'
 
 [[ "$LIBDISK" != "$BASEROOT/src" ]] || LIBDISK='$(BASEROOT)/src'
@@ -640,9 +696,18 @@ fi
 CONFIGMK='$(ROOT)/'$(basename $configmk)
 DEFAULTS='$(CMDROOT)/defaults.mk'
 
-if [[ "$CMDROOT" = "$BASEROOT/makeup" ]] ; then
-  CMDROOT='$(BASEROOT)/makeup'
-fi
+REL_CMDROOT=$(echo "$CMDROOT" | sed "s|$BASEROOT|..|")
+find . -maxdepth 1 -type l \( -name configure -o -name unconfigure \) | $xargs /bin/rm -f
+ln -s $REL_CMDROOT/configure .
+ln -s $REL_CMDROOT/unconfigure .
+
+#[[ "$CMDROOT" != "$BASEROOT/util/makeup"  ]] || CMDROOT='$(BASEROOT)/util/makeup'
+#[[ "$GLROOT"  != "$BASEROOT/util/gl"      ]] || CMDROOT='$(BASEROOT)/util/gl'
+#[[ "$MONROOT" != "$BASEROOT/util/monitor" ]] || CMDROOT='$(BASEROOT)/util/monitor'
+#[[ "$OUROOT"  != "$BASEROOT/util/oulan"   ]] || CMDROOT='$(BASEROOT)/util/oulan'
+#[[ "$AUXROOT" != "$BASEROOT/util/auxlibs" ]] || CMDROOT='$(BASEROOT)/util/auxlibs'
+
+#-- Local master makefile
 
 meik=$(basename $(whence gmake 2>/dev/null || echo "make"))
 
@@ -748,4 +813,11 @@ echo ""
 cat $configmk
 echo "" 
 echo "Done."
+
+if [[ $rsync -eq 1 ]] ; then
+  echo ""
+  echo "Before 'gmake' give : cd $SAVEROOT"
+  echo ""
+fi
+
 date

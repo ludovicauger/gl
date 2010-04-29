@@ -187,8 +187,7 @@ fclibs:
 	@$(CMDROOT)/make_fclibs -f "$(FC)" -l "$(LD)" -s "$(SYSLIBS)" $(OPTS) 2>/dev/null
 
 precompiled:
-#	@$(CMDROOT)/make_precompiled $(PRECOMPILED) $(ALL_EXES)
-	@echo $(CMDROOT)/make_precompiled $(PRECOMPILED) $(ALL_EXES)
+	$(CMDROOT)/make_precompiled $(PRECOMPILED) $(ALL_EXES)
 
 veryclean:  clean
 	@echo "Processing 'make $@' ..."

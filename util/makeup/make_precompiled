@@ -1,45 +1,53 @@
 #!/bin/ksh
 #
-# Usage  : make_precompiled target_directory list_of_executables_to_delete
+# Usage  : make_precompiled target_directory [list_of_executables_to_delete]
 #
 # Purpose: After successful MAKEUP-build, copy src/ dir away to target_directory, 
-#          excluding executables and .svn -dirs
+#          excluding executables (if their list is given) and .svn -dirs
 #
 # Author : Sami Saarinen, CSC, 28/4/2010
-#
-# (under construction)
 #
 
 set -eu
 
-if [[ $# -lt 2 ]] ; then
-  echo "Usage: $0 target_directory list_of_executables_to_delete"
+if [[ $# -lt 1 ]] ; then
+  echo "Usage: $0 target_directory [list_of_executables_to_delete]"
   exit 1
 fi
 
 PRECOMPILED=$1
 shift
-ALL_EXES=$@
+ALL_EXES=${*:-}
 
 if [[ "$PRECOMPILED" = "." ]] ; then
-  echo "Error in $0 : Cannot sync into current directory"
+  echo "$0 : Cannot rsync into current directory. Please supply target directory via PRECOMPILED=/some/path argument"
   exit 2
 fi
 
-set -x
-
 mkdir -p $PRECOMPILED
 
-rsync -au --exclude='.svn' --stats . $PRECOMPILED
+if [[ -d $PRECOMPILED ]] ; then
+  set -x
+  cd ..
+  rsync -au --exclude='.svn'  --exclude='*~' --stats util src $PRECOMPILED
+  set +x
 
-set +x
+  if [[ X"$ALL_EXES" != "X" ]] ; then
+    for f in $ALL_EXES
+    do
+      x=$PRECOMPILED/$(basename $f)
+      echo "Removing $x ..."
+      /bin/rm -f $x
+    done
+  fi
 
-for f in $ALL_EXES
-do
-  x=$PRECOMPILED/$(basename $f)
-  echo "Removing $x ..."
-  /bin/rm -f $x
-done
+  exit 0
 
-exit 0
+else
+
+  echo "$0 : Unable to locate PRECOMPILED dir '$PRECOMPILED'. Pls check the name and/or write permissions."
+  exit 3
+
+fi
+
 
