@@ -50,7 +50,7 @@ USE BATOR_MODULE, ONLY   : ts_ssmi, ts_amsua, ts_amsub, ts_iasi, ts_hirs, ts_ssm
                          & ncilat, ncirln, ncinlv, ncietm, rabso, ncilet, &
                          & ncistd, jpxrads, tref_radar, tref_ficobs, &
                          & nabso, radians, nulout, &
-                         & bufrfileconfig, nscawsolmax_dcdascat
+                         & bufrfileconfig, NScaWSolMax_DcdAscat,NReadMode_SatobFreq
 USE BATOR_UTIL_MOD, ONLY : BATOR_FILTER_RADAR, &
                          & BATOR_RADAR_WIND_CLEANER, VerifDate, UVCOM
 
@@ -1359,7 +1359,7 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,iterr)
  
   IF (lhook) CALL Dr_Hook('GEOWIND',0,zhook_handle)
  
-  nbwagons = 2
+  nbwagons = 2_jpim
   iobs0    = kobs
 
   subset : DO j=0,ksup(6)-1
@@ -1451,8 +1451,9 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,iterr)
 !   IF (icanal == 7 ) icanalcep = 3
 
 ! - update of the computational Method for satellites with more than one channel per band (computational Method)
-    CALL SATOBFREQ(isatid,values(j*kel+tconfig%iindice(002153)),id_freq) ! satid, channel freq, cep id_freq 
-    zentsup(kobs,5) = icanalcep + 100 * id_freq                          ! comp_method@satob
+    CALL SATOBFREQ_BYNAM(NReadMode_SatobFreq,ts_geowind(isatid)%t_select%cseries, &
+   &                      values(j*kel+tconfig%iindice(002153)),id_freq) ! satid, channel freq, cep id_freq 
+    zentsup(kobs,5) = icanalcep + 100 * id_freq                          ! comp_method@satob !have to be duplicated in sensor@hdr
     zentsup(kobs,6) = values(j*kel+tconfig%iindice(002153))              ! chan_freq@satob
     zentsup(kobs,7) = values(j*kel+tconfig%iindice(012071))              ! tb@satob
     zentsup(kobs,8) = values(j*kel+tconfig%iindice(007024))              ! zenith@satob
@@ -1740,6 +1741,7 @@ END SUBROUTINE Qscat
 !   11/12/2007 P. POLI : Throw out profiles with confidence < 100%
 !   05/06/2008 P. POLI : Adaptations for METOP GRAS
 !   18/08/2009 F. GUILLAUME (CNRM/GMAP/OBS) : remise en forme de la subroutine.
+!   30/03/2010 N. SAINT-RAMOND : correctif dans le test de code qualité
 !**************************************************************************************************
 SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -1804,9 +1806,8 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
     IF (ll_bad_exph_proc ) iterr(33) = iterr(33) + 1
     IF (ll_bad_bend_proc ) iterr(34) = iterr(34) + 1
     IF (ll_bkg_product   ) iterr(35) = iterr(35) + 1
-    IF ((ll_bad_confidence .OR. ll_bad_product .OR. ll_bad_exph_proc .OR. &
-       & ll_bad_bend_proc  .OR. ll_bkg_product) .AND. &
-       & (satid /= satid_METOP)) THEN
+    IF (ll_bad_confidence .OR. ll_bad_product .OR. ll_bad_exph_proc .OR. &
+       & ll_bad_bend_proc  .OR. ll_bkg_product) THEN
       CYCLE subset
     ENDIF
 ! - get and QC nblevels_bending
@@ -2470,7 +2471,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
     subset : DO j=0,ksup(6)-1
 
 ! qq initialisations avant de lire le subset
-    nbwsol = 0  ! valeur min de solutions vents par defaut, info actualisee par nscawsolmax_dcdascat versus bufr 
+    nbwsol = 0  ! valeur min de solutions vents par defaut, info actualisee par NScaWSolMax_DcdAscat versus bufr 
     inbwbodies = 0 ! idem, init nb bodies vent bufr
 
 ! controle lat/lon
@@ -2538,7 +2539,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
         zentsup(kobs,2) = values(j*kel+89)                         ! wind vector cell quality flag
         IF (INT(values(j*kel+90),jpim) == values(j*kel+90)) THEN  ! value is an integer
           nbwsolbufr      = INT(values(j*kel+90),jpim)
-          nbwsol          = MAX(nbwsol,MIN(nscawsolmax_dcdascat,nbwsolbufr))   ! nb amb vectors we keep
+          nbwsol          = MAX(nbwsol,MIN(NScaWSolMax_DcdAscat,nbwsolbufr))   ! nb amb vectors we keep
           zentsup(kobs,5) = nbwsol 
         ENDIF
         IF (INT(values(j*kel+92),jpim) == values(j*kel+92)) THEN      ! value is an integer
@@ -3138,6 +3139,7 @@ END SUBROUTINE bator_lbufr_radar
 !   04/03/2008 V. GUIDARD : fix sensor Id
 !   17/07/2009 F. GUILLAUME : new obs selection methods
 !   20/08/2009 F. GUILLAUME : remise en forme de la subroutine
+!   30/03/2010 V. GUIDARD : correctif sur le code qualite utilise
 !**************************************************************************************************
 SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -3210,7 +3212,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
     ENDIF
 
 ! - controle flag qualite
-    IF (values(j*kel+tconfig%iindice(033064)) == rabsi .OR. NINT(values(j*kel+tconfig%iindice(033064))) == 1) THEN
+    IF (values(j*kel+tconfig%iindice(033060)) == rabsi .OR. NINT(values(j*kel+tconfig%iindice(033060))) == 1) THEN
       iterr(11) = iterr(11) + 1
       CYCLE subset
     ENDIF
@@ -3245,7 +3247,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
     zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
-    zent(kobs,NCINLV) = values(j*kel+tconfig%iindice(031002))
+    zent(kobs,NCINLV) = ts_iasi(num_sat)%t_select%nbchannels
     zent(kobs,NCIRLN) = ktdlst(1) ! type de codage bufr
     zentsup(kobs,1)   = 16                    ! sensor ID
     zentsup(kobs,2)   = values(j*kel+tconfig%iindice(005040))  ! orbite
@@ -3254,7 +3256,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
     zentsup(kobs,5)   = values(j*kel+tconfig%iindice(007001))  ! hauteur station
     zentsup(kobs,6)   = values(j*kel+tconfig%iindice(007025))  ! solar zenith angle
     zentsup(kobs,7)   = values(j*kel+tconfig%iindice(005022))  ! solar azimuth
-    zentsup(kobs,8)   = values(j*kel+tconfig%iindice(033064))
+    zentsup(kobs,8)   = values(j*kel+tconfig%iindice(033060))
     zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007024))   ! satellite zenith angle
     zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005021))  ! azimuth (bearing)
     zentsup(kobs,11)  = ifov                    ! fov

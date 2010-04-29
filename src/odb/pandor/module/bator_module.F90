@@ -11,7 +11,8 @@ MODULE BATOR_MODULE
 ! History :
 !          10/04/2007 Trojakova A. : adding of NLON_GRIB,NLAT_GRIB
 !          07/07/2009 Guillaume F. : adding SSMIS_Select type
-!          18/12/2009 Payan C.     : adding nscawsolmax_dcdascat
+!          18/12/2009 Payan C.     : adding NScaWSolMax_DcdAscat
+!          24/03/2010 Trojakova A. : adding nsatidata
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -80,7 +81,10 @@ LOGICAL                                              :: LLPRINT
 INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NBSAUT
 INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB
 
-INTEGER(KIND=jpim) :: nscawsolmax_dcdascat
+! satellite number for SEVIRI reading
+INTEGER(KIND=jpim) :: nsatidata
+
+INTEGER(KIND=jpim) :: NScaWSolMax_DcdAscat
 
 ! passif/actif
 INTEGER(KIND=JPIM),DIMENSION(JPMXVNM) :: IPACTIF, IPPASSIF
@@ -181,11 +185,15 @@ END TYPE SATOBSSURF
 
 ! lcanal(:,n) : 1=IR, 2=VIS, 3=cloudy WV, 4=combined channels, 5=clear sky WV, 6=ozone, 7=cloudy or clear sky WV
 TYPE SATOBSWIND
-  LOGICAL,DIMENSION(0:NMxCan-1)           :: lcanal            ! liste des canaux a retenir
-  INTEGER(KIND=JPIM),DIMENSION(0:NMxCan-1):: icepcanal         ! canal de substitution CEP
-  INTEGER(KIND=JPIM),DIMENSION(0:NMxPro-1):: Qitemplate        ! QI harmonisation by originating centre
+  CHARACTER(LEN=10)                       :: CSeries          ! satellite series
+  INTEGER(KIND=JPIM),DIMENSION(0:NMxPro-1,0:NMxPro-1)  :: DataStream  ! dim1/dim2 : subcentre/centre; =O/>0 : global/other
+  LOGICAL,DIMENSION(0:NMxCan-1)           :: LCanal            ! liste des canaux a retenir
+  INTEGER(KIND=JPIM),DIMENSION(0:NMxCan-1):: ICepCanal         ! canal de substitution CEP
+  INTEGER(KIND=JPIM),DIMENSION(0:NMxPro-1):: QiTemplate        ! QI harmonisation by originating centre
   LOGICAL                                 :: LPrint
 END TYPE SATOBSWIND
+! NReadMode_SatobFreq initialization in /1,2,other/=/wo namelist,with namelist,call abor1/
+INTEGER(KIND=jpim)    :: NReadMode_SatobFreq
   
 ! declaration des structures de selection pour chaque type d'observations BUFR
 TYPE S_SSMI

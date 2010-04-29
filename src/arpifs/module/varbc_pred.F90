@@ -64,7 +64,7 @@ CHARACTER(LEN=21),  PARAMETER :: cpreddesc(0:jpmxnpred) = &
                                &    '200-50hPa thickness  ', &
                                &    'T_skin               ', &
                                &    'total column water   ', &
-                               &    '10-1hPa thickness    ', &
+                               &    '10-2hPa thickness    ', &
                                &    '50-5hPa thickness    ', &
                                &    'surface wind speed   ', &
                                &    'nadir viewing angle  ', &
@@ -85,7 +85,7 @@ REAL(KIND=JPRB),    PARAMETER :: pprednorm(2,0:jpmxnpred) = &
                                &     8491.0_JPRB,     387.0_JPRB,   & 
                                &      285.0_JPRB,      20.5_JPRB,   &
                                &       25.0_JPRB,      17.8_JPRB,   &
-                               &    16622.0_JPRB,     374.0_JPRB,   &
+                               &    11338.0_JPRB,     467.0_JPRB,   &
                                &    14975.0_JPRB,     570.0_JPRB,   &
                                &        6.0_JPRB,       3.6_JPRB,   &
                                &        5.5_JPRB,      28.7_JPRB,   &
@@ -204,7 +204,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: zlp(:)  ! log pressure levels
 REAL(KIND=JPRB), ALLOCATABLE :: zdp(:)  ! delta pressure
 
 ! Required pressure levels
-REAL(KIND=JPRB), PARAMETER   :: zplev(7)=(/1.0_JPRB,   5.0_JPRB,   10.0_JPRB,&
+REAL(KIND=JPRB), PARAMETER   :: zplev(7)=(/2.0_JPRB,   5.0_JPRB,   10.0_JPRB,&
  &                  50.0_JPRB,200.0_JPRB,300.0_JPRB,1000.0_JPRB/)*100.0_JPRB
 
 ! Etc.
@@ -232,7 +232,7 @@ IF (knpred>jpmxnpred) CALL ABOR1(myname//': Requesting unsupported predictors')
 ! pred(2,:) -  200-50 thickness
 ! pred(3,:) -  T_skin
 ! pred(4,:) -  total column precipitable water
-! pred(5,:) -  Stratosphere 1
+! pred(5,:) -  Stratosphere 1 2-10 hPa thickness
 ! pred(6,:) -  Stratosphere 2
 ! pred(7,:) -  surface wind speed
 ! pred(8,:) -  satellite nadir viewing angle
@@ -290,7 +290,7 @@ DO ipf = 1, klen
   IF (zp(klev) < 101325.0_JPRB) THEN
     pred(4,ipf) = pred(4,ipf) + zq(klev)*(101325.0_JPRB - zp(klev))/RG
   ENDIF
-  pred(5,ipf) = (zzlev(1)-zzlev(3))/RG   ! 1-10 hPa
+  pred(5,ipf) = (zzlev(1)-zzlev(3))/RG   ! 2-10 hPa
   pred(6,ipf) = (zzlev(2)-zzlev(4))/RG   ! 5-50 hPa
   pred(7,ipf) = zws
   IF (znvang /= RMDI)THEN

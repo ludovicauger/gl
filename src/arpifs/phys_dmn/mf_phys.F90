@@ -465,6 +465,7 @@ USE YHLOPTION, ONLY : LHL
 !   K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !   2009-10-15 Y. Bouteloup : Store radiative cloud water and ice in GFL (YIRAD and YLRAD)
 !   F. Vana   15-Oct-2009 : NSPLTHOI option
+!   2010-03-26 Y. Bouteloup : Store radiative cloud water and ice in GFL (AROME case)
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -2365,7 +2366,7 @@ IF (LMPA.AND.(.NOT.LDLADNMI)) THEN
      & PGPAR,&
      & PEMTD , PEMTU ,PTRSW ,PSP_RR(1,YSP_RR%YT%MP1), &
      ! outputs
-     & PCLF1,PSRC1,&
+     & PQLI1 , PQICE1, PCLF1, PSRC1,&
      & ZTENDT, ZTENDR, PTENDU, PTENDV,ZTENDW, ZTENDTKE,ZTENDEXT,&
      & PFRTH, PFRSO,PFRTHDS, PFRSODS, &
      & PSD_VF(1,YSD_VF%YALBF%MP), PSD_VF(1,YSD_VF%YEMISF%MP), PEZDIAG,&
@@ -2385,7 +2386,7 @@ IF (LMPA.AND.(.NOT.LDLADNMI)) THEN
      & PGPAR,&
      & PEMTD , PEMTU ,PTRSW ,PSP_RR(1,YSP_RR%YT%MP1),&
      ! outputs
-     & PCLF1,PSRC1,&
+     & PQLI1 , PQICE1, PCLF1, PSRC1,&
      & ZTENDT, ZTENDR, PTENDU, PTENDV,ZTENDW, ZTENDTKE,ZTENDEXT,&
      & PFRTH, PFRSO, PFRTHDS, PFRSODS,&
      & PSD_VF(1,YSD_VF%YALBF%MP), PSD_VF(1,YSD_VF%YEMISF%MP), PEZDIAG, &

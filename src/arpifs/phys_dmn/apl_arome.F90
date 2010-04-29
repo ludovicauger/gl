@@ -14,7 +14,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
  & PGPAR,PEMTD,PEMTU,PTRSO,PTS,&
 
  !  - OUT A S
- & PCLFS,PSIGS, &
+ & PQLRAD, PQIRAD, PCLFS, PSIGS, &
  & PTENDT, PTENDR, PTENDU, PTENDV,PTENDW, PTENDTKE, PTENDEXT,&
  & PFRTH, PFRSO,PFRTHDS, PFRSODS, &
  !---------------------------------------------------------------------
@@ -132,6 +132,9 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 ! - OUTPUT (SUBSCRIPT S FOR T+DT)
 
 ! PCLFS       : CLOUD FRACTION
+! PQLRAD      : SPECIFIC HUMIDITY OF CLOUD WATER FOR RTTOV
+! PQIRAD      : SPECIFIC HUMIDITY OF ICE FOR RTTOV
+
 ! PSIGS       : SIGMA FOR SUBGRIDCOND
 ! PTENDT      : TEMPERATURE TENDENCY
 ! PTENDR      : HYDROMETEORE TENDENCIES
@@ -226,6 +229,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !     S. Riette  2009-03-25: Arguments modification for AROCLDIA to add HTKERAF
 !     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !     A. Alias   2009-09-01: Sulfate and Volcano aerosols added (call radaer)
+!     Y. Bouteloup 2010-03-26 : Add PQLRAD et PQIRAD
 !     End modifications
 !     --------------------------------------------------------------------------
 
@@ -263,6 +267,7 @@ USE YOMRIP   , ONLY : NINDAT   ,RHGMT   ,RSOVR    ,RCODEC   ,RSIDEC
 USE YOM_YGFL , ONLY : NGFL_EXT ,NGFL_EZDIAG
 USE YOMNSV   , ONLY : NSV_CO2
 USE YOMDIM   , ONLY : NPROMA
+USE YOMMTS   , ONLY : LMTS
 USE DDH_MIX, ONLY: ADD_FIELD_3D ! for new diag data flow
 
 !     --------------------------------------------------------------------------
@@ -326,6 +331,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMTU(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTRSO(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLFS(KLON,KLEV) 
+
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLRAD(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQIRAD(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSIGS(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDR(KLON,KLEV,NRR) 
@@ -968,14 +976,14 @@ IF (LMICRO.OR.LTURB.OR.LMSE.OR.LKFBCONV) THEN
   IF (NGFL_EXT/=0) THEN
     DO JGFL=1,NGFL_EXT
       DO JLEV=1,KLEV
-        DO JLON=1,KLON
+        DO JLON=KIDIA,KFDIA
           ZZI_SVM(JLON,1,KLEV+2-JLEV,JGFL)=PSVM(JLON,JLEV,JGFL)
         ENDDO
       ENDDO
     ENDDO
 
     DO JGFL=1,NGFL_EXT
-      DO JLON=1,KLON
+      DO JLON=KIDIA,KFDIA
         ZZI_SVM(JLON,1,KLEV+2,JGFL)=ZZI_SVM(JLON,1,KLEV+1,JGFL)
         ZZI_SVM(JLON,1,1,JGFL)=ZZI_SVM(JLON,1,2,JGFL)
       ENDDO
@@ -1535,7 +1543,7 @@ IF (LRAYFM) THEN
       & PAPRSM , PGEMU, &
       & ZROZ   )
       DO JK=1,KLEV
-        DO JL=1,KLON
+        DO JL=KIDIA,KFDIA
           ZQO3(JL,JK)=ZROZ(JL,JK)/PDELPM(JL,JK)
         ENDDO
       ENDDO
@@ -1597,7 +1605,17 @@ IF (LRAYFM) THEN
    & PFRSO  , PFRTH  , ZFRSODS, ZFRTHDS,&
    & ZCEMTR , ZCTRSO , ZFRSOC , ZFRTHC,&
    & ZSUDU  , ZSDUR  , ZDSRP &
-   & )  
+   & ) 
+   
+! Store cloud water content for RTTOV
+   IF (LMTS) THEN 
+      DO JLEV=KTDIA,KLEV
+         DO JLON = KIDIA,KFDIA  
+            PQLRAD(JLON,JLEV) = ZQLI(JLON,JLEV)
+            PQIRAD(JLON,JLEV) = ZQICE(JLON,JLEV)    
+         ENDDO
+      ENDDO
+   ENDIF         
 
 ! A rajouter car flux calcules dans radheat pas corrects (cf aplpar)
   DO JLON=KIDIA,KFDIA

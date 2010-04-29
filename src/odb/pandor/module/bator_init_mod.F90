@@ -7,9 +7,9 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, &
                        & SATOBSSID, SATOBSSURF, SATOBSSENS, SATOBSWIND, &
                        & inbobs, zdataloc, inbpool, nciotp, &
                        & zent, ncinlv, ncioch, zwagon, ncivnm, &
-                       & batout, it_date_slot, inbslot, ndate, &
+                       & batnam, batout, it_date_slot, inbslot, ndate, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
-                       & inbotp, sigmao_coef, nscawsolmax_dcdascat
+                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq
 USE BATOR_IMPR_MOD
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATTSQ, &
                        & NSCAT2SQ, NSCAT3SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
@@ -49,6 +49,7 @@ SUBROUTINE bator_initloc
 !  27/10/1999 : Ph. Caille  util. TEMPDROPs, EUROPROFILs et PROFILERs
 !  07/12/1999 : Ph. Caille  util. PILOTMOBILs
 !  22/02/1999 : Puech D. : modif init ECTERO airep/tempe  temp/tempe
+!  30/03/2010 F. GUILLAUME : initialisation de NULNAM
 !-------------------------------------------------------------
 ! Modifications  ODB
 !  18/01/2000 : Puech D. : utilisation des yom arpege
@@ -73,7 +74,7 @@ SUBROUTINE bator_initloc
   BATOUT   = 6     
   NULOBI   = 11
   NULFLN   = 13
-  BATNAM   = 14
+  BATNAM   = 4
   NULNAM = BATNAM
 
 ! ------ init arpege ------------------------
@@ -312,6 +313,10 @@ SUBROUTINE bator_initloc
 !---------------------------------
   JPXRADS = 0
 
+! init NReadMode_SatobFreq: /1,2,other/=/wo namelist,with namelist,call abor1/
+!------------------------------------------------------------------------------
+  NReadMode_SatobFreq = 2_jpim
+
 !--------NAMELIST ----------------------------------
 ! initialisation namelist
 
@@ -339,7 +344,7 @@ SUBROUTINE bator_initloc
     TS_HIRS(xx)%t_select  =  SATOBSSEL(1,0,-9,-9,.TRUE.,19,-9,.TRUE.) 
     TS_IASI(xx)%t_select  =  SATOBSSEL(0,0,-9,-9,.TRUE.,314,-9,.TRUE.) 
     TS_AIRS(xx)%t_select  =  SATOBSSEL(2,1,-9,-9,.FALSE.,324,-9,.TRUE.) 
-    TS_GEOWIND(xx)%t_select = SATOBSWIND(.FALSE.,-9,-9,.TRUE.)
+    TS_GEOWIND(xx)%t_select = SATOBSWIND('TBD',0,.FALSE.,-9,-9,.TRUE.)
   ENDDO
 
 ! ----->> actual (35t2) default values for AMSUA selection structure
@@ -418,6 +423,12 @@ SUBROUTINE bator_initloc
   TS_SSMIS(249)%t_select%TabFov(:) = -1
   TS_SSMIS(249)%t_select%TabFovInterlace(:) = -1
   TS_SSMIS(249)%t_satsid%ModSid = -1
+  DO xx=285, 286
+    TS_SSMIS(xx)%t_select%ChannelsList(:) = -1
+    TS_SSMIS(xx)%t_select%TabFov(:) = -1
+    TS_SSMIS(xx)%t_select%TabFovInterlace(:) = -1
+    TS_SSMIS(xx)%t_satsid%ModSid = -1
+  ENDDO
 
 ! ----->> actual (35t2) default values for IASI selection structure
   TS_IASI(4)%t_select%ChannelsList(:) = -1
@@ -430,38 +441,51 @@ SUBROUTINE bator_initloc
                                         & 49,50,51,55,56,57,61,62,63,67,68,69,73,74,75,79,80 /)
 
 ! ----->> actual (35t2) default values for GEOWIND selection structure
-  DO xx=54,56
-    TS_GEOWIND(xx)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
-    TS_GEOWIND(xx)%t_select%lcanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
+  TS_GEOWIND(54)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
+  TS_GEOWIND(54)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
+  DO xx=55,56
+    TS_GEOWIND(xx)%t_select%CSeries = 'MSG'
+    TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
+    TS_GEOWIND(xx)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
   ENDDO
-  TS_GEOWIND(171)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
-  TS_GEOWIND(171)%t_select%lcanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
-  TS_GEOWIND(172)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
-  TS_GEOWIND(172)%t_select%lcanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
+  TS_GEOWIND(171)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
+  TS_GEOWIND(171)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
+  TS_GEOWIND(172)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
+  TS_GEOWIND(172)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
   DO xx=206,209
-    TS_GEOWIND(xx)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
-    TS_GEOWIND(xx)%t_select%lcanal(1) = .TRUE.
+    TS_GEOWIND(xx)%t_select%DataStream(14:15,176) = 1   ! Barrow,Rothera/CIMSS
+    TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
+    TS_GEOWIND(xx)%t_select%LCanal(1) = .TRUE.
   ENDDO
-  TS_GEOWIND(223)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
-  TS_GEOWIND(223)%t_select%lcanal(1) = .TRUE.
-  DO xx=254,258
-    TS_GEOWIND(xx)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
-    TS_GEOWIND(xx)%t_select%lcanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
+  TS_GEOWIND(223)%t_select%DataStream(14:15,176) = 1    ! Barrow,Rothera/CIMSS
+  TS_GEOWIND(223)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
+  TS_GEOWIND(223)%t_select%LCanal(1) = .TRUE.
+  DO xx=254,256
+    TS_GEOWIND(xx)%t_select%CSeries = 'GOES-M'
+    TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
+    TS_GEOWIND(xx)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
   ENDDO
-  TS_GEOWIND(783)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
-  TS_GEOWIND(783)%t_select%lcanal(1:5) = (/.TRUE.,.TRUE.,.TRUE.,.FALSE.,.TRUE./)
-  TS_GEOWIND(784)%t_select%icepcanal(1:7) = (/1,2,0,-9,5,-9,3/)
-  TS_GEOWIND(784)%t_select%lcanal(1:5) = (/.TRUE.,.TRUE.,.TRUE.,.FALSE.,.TRUE./)
+  DO xx=257,258
+    TS_GEOWIND(xx)%t_select%CSeries = 'GOES-N'
+    TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
+    TS_GEOWIND(xx)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
+  ENDDO
+  TS_GEOWIND(783)%t_select%DataStream(10:13,176) = 1    ! Tromso,McMurdo,Sodankyla,Fairbanks/CIMSS
+  TS_GEOWIND(783)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
+  TS_GEOWIND(783)%t_select%LCanal(1:5) = (/.TRUE.,.TRUE.,.TRUE.,.FALSE.,.TRUE./)
+  TS_GEOWIND(784)%t_select%DataStream(10:13,176) = 1    ! Tromso,McMurdo,Sodankyla,Fairbanks/CIMSS
+  TS_GEOWIND(784)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
+  TS_GEOWIND(784)%t_select%LCanal(1:5) = (/.TRUE.,.TRUE.,.TRUE.,.FALSE.,.TRUE./)
 
-  TS_GEOWIND(:)%t_select%qitemplate(254) = 3
-  TS_GEOWIND(54)%t_select%qitemplate(254) = 1
-  TS_GEOWIND(:)%t_select%qitemplate(34) = 3
-  TS_GEOWIND(:)%t_select%qitemplate(160) = 2
-  TS_GEOWIND(:)%t_select%qitemplate(173) = 2
-  TS_GEOWIND(:)%t_select%qitemplate(176) = 2
+  TS_GEOWIND(:)%t_select%QiTemplate(254) = 3
+  TS_GEOWIND(54)%t_select%QiTemplate(254) = 1
+  TS_GEOWIND(:)%t_select%QiTemplate(34) = 3
+  TS_GEOWIND(:)%t_select%QiTemplate(160) = 2
+  TS_GEOWIND(:)%t_select%QiTemplate(173) = 2
+  TS_GEOWIND(:)%t_select%QiTemplate(176) = 2
 
 ! Initialisation nombre max de solutions vent permis dans bator_lbufr_ascat
-nscawsolmax_dcdascat=2_jpim
+  NScaWSolMax_DcdAscat = 2_jpim
 
 ! Initialisation du coefficient SIGMAO_COEF
   SIGMAO_COEF=1._JPRB

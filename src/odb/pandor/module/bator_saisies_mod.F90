@@ -15,7 +15,9 @@ USE YOMVNMB, ONLY  : NVNUMB
 USE YOMDB
 USE BATOR_MODULE
 USE BATOR_IMPR_MOD
+
 IMPLICIT NONE
+
 !=============================================================
 !  D. Puech   CNRM/GMAP/AAD    01/2000
 !
@@ -42,9 +44,6 @@ SUBROUTINE bator_saisieloco
 !        C.Payan       12-Dec-2008 CY35T2 SubCenter added for Scatt
 !-------------------------------------------------------------
 
-!USE YOMCOCTP, ONLY : NGTHRB, NSYNOP, NAIREP, NSATOB, &
-! & NDRIBU, NTEMP, NPILOT, NSATEM, NSTB87, NTYPHO, NSCATT, &
-! & NLIMB, NGPSRO
 #include "bator_fonction.h"
 
   INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, itypspe, idivers
@@ -103,16 +102,6 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
 !  arguments
 !-------------------------------------------------------------
 
-!USE BATOR_IMPR_MOD
-!USE YOMCOCTP, ONLY : NSYNOP, NAIREP, NSATOB, NDRIBU,  NTEMP, NPILOT, &
-! & NSATEM,  NPAOB, NSCATT, NSRSCD, NATSCD, NSHSCD, NABSCD, NSHRED,   &
-! & NATSHS, NSYRCD, NAIRCD, NAMDAR, NACARS, NSTBCD, NSTB86, NDRBCD,   &
-! & NBATHY, NTESAC, NLDTCD, NSHTCD, NMBTMP, NTDROP, NLDPCD, NSHPCD,   &
-! & NSTMCD, NGTHRB, NWPPCD, NEWPPCD, NMBPLT, NRADOH, NSTB87, NRADAR,  &
-! & NSSMI, NLIMB, NPGPS
-!USE YOMCMDDR
-!USE PARDIMO, ONLY : JPNOTP
-!USE PARCMA, ONLY : JPXSATS
 #include "bator_fonction.h"
 
   INTEGER(KIND=JPIM),DIMENSION(INBPOOL,JPNOTP,6), INTENT(OUT) :: KTNBDATA
@@ -324,13 +313,16 @@ SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,klndiap)
 
 !  arguments
 !-------------------------------------------------------------
-
-!USE YOMCOCTP, ONLY : NSYNOP, NTEMP
-!USE YOMVNMB, ONLY : NVNUMB
+! History :
+!
+!   30/03/2010 F. GUILLAUME : rajout de la variable obs_ident
+!                             pour optimisation.
+!-------------------------------------------------------------
 
   INTEGER(KIND=JPIM), INTENT(IN)                     :: kobs, kotp, kcodmes
   INTEGER(KIND=JPIM),DIMENSION(JPMXVNM), INTENT(OUT) :: klndiap
   INTEGER(KIND=JPIM)                                 :: icmd, jst, ival
+  CHARACTER(LEN=8)                                   :: obs_ident
   REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNDIAP',0,ZHOOK_HANDLE)
@@ -349,6 +341,7 @@ SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,klndiap)
 !.................................
 
   IF ( NBLNDIAP(kotp) > 0 ) THEN
+    obs_ident = ADJUSTL(CLSID(kobs))
     DO jst=1,SUM(NBLNDIAP(:))
       SELECT CASE (kcodmes)
       CASE (14)
@@ -360,7 +353,7 @@ SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,klndiap)
       END SELECT
       ival = -1
       IF (LN_DIAP(jst)%code == 'PROF') ival = jst
-      IF ((ADJUSTL(CLSID(kobs)) == ADJUSTL(LN_DIAP(jst)%cident)).AND. &
+      IF ((obs_ident == LN_DIAP(jst)%cident).AND. &
         & ((kcodmes == LN_DIAP(jst)%icodmes).OR.(icmd == LN_DIAP(jst)%icodmes))) THEN  
         klndiap( LN_DIAP(jst)%ivarno ) = ival
         IF (kotp == NSYNOP) THEN     !------- SYNOP -------------
@@ -405,8 +398,6 @@ SUBROUTINE bator_saisielndiapw(klndiap,kw,klndiapw)
 !     klndiapw : -1=noir listage    1=forcage    0=rien
 
 !-------------------------------------------------------------
-
-!USE YOMDB
 
   INTEGER(KIND=JPIM), INTENT(OUT) :: klndiapw
   INTEGER(KIND=JPIM), INTENT(IN)  :: klndiap, kw
@@ -498,8 +489,6 @@ SUBROUTINE bator_saisielnlocw(ktlnloc,kvnm,kobs,vppp,klnlocw)
 
 !     klnpos
 !-------------------------------------------------------------
-
-!USE YOMDB
 
   INTEGER(KIND=JPIM), INTENT(OUT)                    :: klnlocw
   REAL(KIND=JPRB), INTENT(IN)                        :: vppp

@@ -17,12 +17,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMRIP   , ONLY : RTIMST
 USE YOMCST   , ONLY : RDAY
+USE YOMLUN   , ONLY : NULOUT, NULNAM
 
 !      -----------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER (LEN = 14) ::  CL_FNAME1,CL_FNAME2,CL_FNAME3
+INTEGER(KIND=JPIM), PARAMETER      ::   JPMXLEV=200
 INTEGER(KIND=JPIM) :: IDATEF1(11),IDATEF2(11),IDATEF3(11),ILMO(12)
 INTEGER(KIND=JPIM) :: inlopa(322)
 INTEGER(KIND=JPIM) :: ILEN,IREP,INMAX
@@ -52,6 +54,7 @@ namelist/namblendsur/ CL_FNAME1,CL_FNAME2,CL_FNAME3,ZSIGNL,ZSIGNS,CL_CVARB,CL_CV
 #include "abor1.intfb.h"
 #include "echien.intfb.h"
 #include "sucst.intfb.h"
+#include "sudyncore.intfb.h"
 #include "updcal.intfb.h"
 
 #include "fcttim.h"
@@ -73,7 +76,7 @@ CL_FNAME3='KOKO'
 ZSIGNL=0.
 ZSIGNS=0.
 I_NVARB=8
-I_NVARC=16
+I_NVARC=21
 CL_CVARB(1)='PROFTEMPERATURE '
 CL_CVARB(2)='PROFRESERV.EAU  '
 CL_CVARB(3)='PROFRESERV.GLACE'
@@ -99,6 +102,11 @@ CL_CVARC(13)='SURFEPAIS.SOL   '
 CL_CVARC(14)='SURFIND.FOLIAIRE'
 CL_CVARC(15)='SURFRES.EVAPOTRA'
 CL_CVARC(16)='SURFGZ0.THERM   '
+CL_CVARC(17)='SURFALBEDO.SOLNU'
+CL_CVARC(18)='SURFALBEDO.VEG  '
+CL_CVARC(19)='SURFA.OF.OZONE  '
+CL_CVARC(20)='SURFB.OF.OZONE  '
+CL_CVARC(21)='SURFC.OF.OZONE  '
 ISHOUR=3600
 ISDAY=3600*24
 ZPEPS=REAL(1.e-07,JPRB)
@@ -147,7 +155,19 @@ IF (INC /= 0) THEN
    & IDATEF1(3),IDATEF1(2),IDATEF1(1),ILMO,6)  
 ENDIF
 IUDATE=IDATEF1(1)*10000+IDATEF1(2)*100+IDATEF1(3)
+
+OPEN (NULNAM,FILE='fort.4',STATUS='OLD',FORM='FORMATTED',ERR=904)
+CALL SUDYNCORE          ! yomdyncore
 CALL SUCST(6,IUDATE,IUSSSS,0)
+CLOSE(NULNAM)
+GO TO 500
+
+904  CONTINUE
+WRITE(NULOUT,'(''blendsur : namelist - problem to open fort.4'')')
+STOP 1
+
+500 CONTINUE
+
 ZVT1 = RTIMST
 call fadies(irep,12,idatef2)
 if (irep /= 0) then
@@ -194,6 +214,7 @@ if (ZVT1 /= ZVT2.or.ZVT1 /= ZVT3) then
   stop
 endif
 !      checking cadre
+iniver=JPMXLEV
 call echien('CADRE LECTURE   ',ityptr,llmap,itronc,inlati,inxlon,inlopa,zsinla,&
  & iniver,ZREF,zvalh,zvbh,1,ZPEPS,6)  
 

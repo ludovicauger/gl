@@ -1,13 +1,12 @@
       SUBROUTINE FAXION ( PCHAME, KPUISS, KDIMNC, KLCHAM, PMIN, PMAX,
-     S                    KNBITS, LDARPE, PEPSIL, PCHAMS, PECART,
-     S                    KECART, LDMLAM, KNOZPA, KSTROF, KTRONC,
-     S                    KXLOPA )
+     S                    KNBITS, LDARPE, PECART, LDMLAM, KNOZPA,
+     S                    KSTROF, KTRONC, KXLOPA )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #include "facom0.h"
 C****
 C        Sous-programme INTERNE du logiciel de Fichiers ARPEGE:
-C     calcul de l'erreur relative maximum commise par le codage GRIB
+C     calcul de l'erreur totale par le codage GRIB
 C     sur un champ en coefficients spectraux, en mode "complex packing".
 C**
 C    Arguments :
@@ -19,11 +18,8 @@ C                PMIN   (Entree) ==> Minimum precalcule du champ module;
 C                PMAX   (Entree) ==> Maximum      "      "    "     "  ;
 C                KNBITS (Entree) ==> Nombre de bits par valeur a coder;
 C                LDARPE (Entree) ==> Vrai si GRIB non standard;
-C                PEPSIL (Entree) ==> Valeur de surete pour la division;
-C    ( Tableau ) PCHAMS (Sortie) ==> Champ d'erreur relative;
 C                PECART (Sortie) ==> Erreur relative maximum commise,
 C                                    en valeur absolue;
-C                KECART (Sortie) ==> Indice ou PECART est atteint.
 C                LDMLAM (Entree) ==> Vrai si fichier aladin
 C    (Tableau)   KNOZPA (Entree) ==> Nombre d'onde zonal maxi par parallele;
 C                                    (du pole nord vers l'equateur seulement)
@@ -51,6 +47,8 @@ C  Mars 2003, R. El Khatib CNRM/GMAP:
 C
 C    -Optimisation : ISAMAX remplace par MAXLOC
 C
+C  March 2010: J. Masek - fix of precomputed optimal Laplacian power
+C
       USE FAMODU   , ONLY : XLAP2D   ,XLAP2DA
 C
 #include "precision.h"
@@ -58,14 +56,16 @@ C
 #include "facomp.h"
 #include "facom1.h"
 C
-      INTEGER KPUISS, KDIMNC, KLCHAM, KNBITS, KECART, KSTROF
+      INTEGER KPUISS, KDIMNC, KLCHAM, KNBITS, KSTROF
       INTEGER KTRONC, KXLOPA
 C
       INTEGER KNOZPA (JPXIND)
       INTEGER ILOC(1)
 C
-      REAL (KIND=JPDBLR) PMIN, PMAX, PEPSIL, PECART
-      REAL (KIND=JPDBLR) PCHAME (KLCHAM), PCHAMS (KLCHAM)
+      REAL (KIND=JPDBLR) PMIN, PMAX, PECART
+      REAL (KIND=JPDBLR) PCHAME(KLCHAM)
+      REAL (KIND=JPDBLR) ZERR  (KLCHAM)
+      REAL (KIND=JPDBLR) ZECART_LOC
 C
       LOGICAL LDARPE, LDMLAM
 C
@@ -75,9 +75,6 @@ C
 C
       REAL (KIND=JPDBLR) ZREFER, ZDIFFR, ZCOMPA, ZAUXI1, ZAUXI2, ZS
       REAL (KIND=JPDBLR) ZYPR, ZYP0, ZCRITR, ZCRIT0, ZCOEFF, ZEPSIL
-C
-      INTEGER KECART_LOC
-      REAL (KIND=JPDBLR) PECART_LOC
 C
       LOGICAL LLPREA
 C
@@ -96,13 +93,11 @@ C
 C       Fonction "critere" a minimiser lorsque la modulation de la
 C       puissance de laplacien est possible.
 C
-      ZCRITR ( IZZZZZ ) = ( ZYPR(IZZZZZ)*ZCOEFF - PCHAME(IZZZZZ) ) ** 2
-     S                    / MAX ( PEPSIL, ABS (PCHAME(IZZZZZ)) )
+      ZCRITR ( IZZZZZ ) = ( ZYPR(IZZZZZ)*ZCOEFF - PCHAME(IZZZZZ) )**2
 C
 C       Meme chose, mais pour la puissance 0.
 C
-      ZCRIT0 ( IZZZZZ ) = ( ZYP0(IZZZZZ) - PCHAME(IZZZZZ) ) ** 2
-     S                    / MAX ( PEPSIL, ABS (PCHAME(IZZZZZ)) )
+      ZCRIT0 ( IZZZZZ ) = (ZYP0(IZZZZZ) - PCHAME(IZZZZZ) )**2
 C**
 C     0.  -  INITIALISATIONS FAITES AU PREMIER APPEL DU SOUS-PROGRAMME.
 C-----------------------------------------------------------------------
@@ -159,8 +154,8 @@ C  en compte les coeff spectraux relatifs aux nb d'onde non
 C  quadratiques (grille lineaire).
 C
       IF (LDARPE.AND..NOT.LDMLAM) THEN
-          ITRDOL = MIN ( KTRONC , (KXLOPA-1)/3 )
-          ILCHADO = (ITRDOL+1)**2
+        ITRDOL = MIN ( KTRONC , (KXLOPA-1)/3 )
+        ILCHADO = (ITRDOL+1)**2
       ENDIF
 C
       IF (KPUISS.EQ.0) THEN
@@ -169,12 +164,12 @@ C
 !$OMP PARALLEL DO PRIVATE(JN,JIND)
           DO 1010 JN=0,KTRONC
           DO 1010 JIND=KNOZPA(2*JN+3),KNOZPA(2*JN+4)
-          PCHAMS(JIND)=ZCRIT0(JIND)
+          ZERR(JIND)=ZCRIT0(JIND)
  1010     CONTINUE
 !$OMP END PARALLEL DO
         ELSE
           DO 101 J=KDIMNC+1,ILCHADO
-          PCHAMS(J)=ZCRIT0(J)
+          ZERR(J)=ZCRIT0(J)
   101     CONTINUE
         ENDIF
 C
@@ -203,7 +198,7 @@ C
             IM=IOFF/4 
             INDLAP=((JN-1)*JPXTRO)+IM
             ZCOEFF=XLAP2DA(INDLAP,IPUISX,INDICE)
-            PCHAMS(JIND)=ZCRITR(JIND)
+            ZERR(JIND)=ZCRITR(JIND)
  1020       CONTINUE
 #if !defined(RS6K)
 !$OMP END PARALLEL DO
@@ -211,7 +206,7 @@ C
           ELSE
             DO 102 J=KDIMNC+1,ILCHADO
             ZCOEFF=XLAP2D(J,IPUISX,INDICE)
-            PCHAMS(J)=ZCRITR(J)
+            ZERR(J)=ZCRITR(J)
   102       CONTINUE
           ENDIF
 C
@@ -230,7 +225,7 @@ C
               IM=IOFF/4 
               INDLAP=((JN-1)*JPXTRO)+IM
               ZCOEFF=XLAP2DA(INDLAP,IPUIS2,INDICE)**2
-              PCHAMS(JIND)=ZCRITR(JIND)
+              ZERR(JIND)=ZCRITR(JIND)
  1030         CONTINUE
 #if !defined(RS6K)
 !$OMP END PARALLEL DO
@@ -238,7 +233,7 @@ C
             ELSE
               DO 103 J=KDIMNC+1,ILCHADO
               ZCOEFF=XLAP2D(J,IPUIS2,INDICE)**2
-              PCHAMS(J)=ZCRITR(J)
+              ZERR(J)=ZCRITR(J)
   103         CONTINUE
             ENDIF
 C
@@ -255,7 +250,7 @@ C
               INDLAP=((JN-1)*JPXTRO)+IM
               ZCOEFF=XLAP2DA(INDLAP,JPUILA,INDICE)
      S             *XLAP2DA(INDLAP,IPUISX-JPUILA,INDICE)
-              PCHAMS(JIND)=ZCRITR(JIND)
+              ZERR(JIND)=ZCRITR(JIND)
  1040         CONTINUE
 #if !defined(RS6K)
 !$OMP END PARALLEL DO
@@ -264,7 +259,7 @@ C
               DO 104 J=KDIMNC+1,ILCHADO
               ZCOEFF=XLAP2D(J,JPUILA,INDICE)
      S             *XLAP2D(J,IPUISX-JPUILA,INDICE)
-              PCHAMS(J)=ZCRITR(J)
+              ZERR(J)=ZCRITR(J)
   104       CONTINUE
           ENDIF
 C
@@ -286,7 +281,7 @@ C
               IM=IOFF/4 
               INDLAP=((JN-1)*JPXTRO)+IM
               ZCOEFF=XLAP2DA(INDLAP,IPUISR,INDICE)**IRAPOR
-              PCHAMS(JIND)=ZCRITR(JIND)
+              ZERR(JIND)=ZCRITR(JIND)
  1050         CONTINUE
 #if !defined(RS6K)
 !$OMP END PARALLEL DO
@@ -294,7 +289,7 @@ C
             ELSE
               DO 105 J=KDIMNC+1,ILCHADO
               ZCOEFF=XLAP2D(J,IPUISR,INDICE)**IRAPOR
-              PCHAMS(J)=ZCRITR(J)
+              ZERR(J)=ZCRITR(J)
   105         CONTINUE
             ENDIF
 C
@@ -311,7 +306,7 @@ C
               INDLAP=((JN-1)*JPXTRO)+IM
               ZCOEFF=XLAP2DA(INDLAP,JPUILA,INDICE)**(IRAPOR-1)
      S            *XLAP2DA(INDLAP,IPUISX-JPUILA*(IRAPOR-1),INDICE)
-              PCHAMS(JIND)=ZCRITR(JIND)
+              ZERR(JIND)=ZCRITR(JIND)
  1060         CONTINUE
 #if !defined(RS6K)
 !$OMP END PARALLEL DO
@@ -320,7 +315,7 @@ C
               DO 106 J=KDIMNC+1,ILCHADO
               ZCOEFF=XLAP2D(J,JPUILA,INDICE)**(IRAPOR-1)
      S            *XLAP2D(J,IPUISX-JPUILA*(IRAPOR-1),INDICE)
-              PCHAMS(J)=ZCRITR(J)
+              ZERR(J)=ZCRITR(J)
   106         CONTINUE
             ENDIF
 C
@@ -330,36 +325,29 @@ C
 C
       ENDIF
 C
+      PECART=0.
       IF (LDMLAM) THEN
-        PECART=-1.
 !$OMP PARALLEL
-!$OMP&PRIVATE(JN,IMLIM,IDEB,IFIN,JIND,PECART_LOC,KECART_LOC)
-        PECART_LOC=-1.
+!$OMP& PRIVATE(JN,IMLIM,IDEB,IFIN,JIND,ZECART_LOC)
+!$OMP& REDUCTION(+:PECART)
 !$OMP DO
         DO 1070 JN=1,KTRONC
         IMLIM=KSTROF-JN
-        IDEB=MAX(KNOZPA(2*JN+3)+4,KNOZPA(2*JN+3)+4*(IMLIM)+4)
+        IDEB=MAX(KNOZPA(2*JN+3)+4,KNOZPA(2*JN+3)+4*(1+IMLIM))
         IFIN=KNOZPA(2*JN+4)
-         DO 1071 JIND=IDEB,IFIN
-           PECART_LOC=MAX (PECART_LOC,ABS(PCHAMS(JIND)))
+        ZECART_LOC=0.
+        DO 1071 JIND=IDEB,IFIN
+          ZECART_LOC=ZECART_LOC+ZERR(JIND)
  1071   CONTINUE
-        DO 1072 JIND=IDEB,IFIN
-           IF (ABS(PCHAMS(JIND)).EQ.PECART_LOC) KECART_LOC=JIND
- 1072   CONTINUE
+        PECART=PECART+ZECART_LOC
 C
  1070   CONTINUE
-!$OMP END DO NOWAIT
-!$OMP CRITICAL
-        IF (PECART_LOC > PECART) THEN
-          PECART = PECART_LOC
-          KECART = KECART_LOC
-        END IF
-!$OMP END CRITICAL
+!$OMP END DO 
 !$OMP END PARALLEL
       ELSE
-        ILOC=MAXLOC(PCHAMS(KDIMNC+1:ILCHADO))
-        KECART=KDIMNC+ILOC(1)
-        PECART=ABS (PCHAMS(KECART))
+        DO J=KDIMNC+1,ILCHADO
+          PECART=PECART+ZERR(J)
+        ENDDO
       ENDIF
 C
       IF (LFAMOP) THEN
@@ -372,11 +360,11 @@ C
      S           ', KLCHAM=', KLCHAM,
      S           ', PMIN=', PMIN, ', PMAX=', PMAX
         ENDIF
-        PRINT *,'FAXION: PECART=', PECART, ', KECART=', KECART
-        PRINT *,'FAXION: PCHAME/PCHAMS=', PCHAME(KECART), PCHAMS(KECART)
+        PRINT *,'FAXION: PECART=', PECART
       ENDIF
 C
       IF (LHOOK) CALL DR_HOOK('FAXION',1,ZHOOK_HANDLE)
       RETURN
       IF (LHOOK) CALL DR_HOOK('FAXION',1,ZHOOK_HANDLE)
       END
+

@@ -1,11 +1,6 @@
 !-----------------------------------------------------------------
-!--------------- special set of characters for RCS information
-!-----------------------------------------------------------------
-! $Source: /d10/free/mesonh/sources/splines/splines.f,v $ $Revision: 1.12 $ $Date$
 !-----------------------------------------------------------------
 !-----------------------------------------------------------------
-!-----------------------------------------------------------------
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Fri Nov 15 14:53:49 1991
@@ -37,16 +32,9 @@ c
 
       end
 
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         impmai.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Fri Nov 15 14:54:21 1991
@@ -101,16 +89,9 @@ c 9 valeurs par ligne en format i8
 3000  format(1x,i3,3x,9i8)
 
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         impmat.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Fri Nov 15 14:55:23 1991
@@ -167,16 +148,9 @@ c 9 valeurs par ligne en format g8.2
 3000  format(1x,i3,3x,9g8.2)
 
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         is_min.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Fri Nov 15 14:56:43 1991
@@ -202,16 +176,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         mtxaxm.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de R(m,m) = At(n,m)B(n,n)A(n,m)
@@ -253,16 +220,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         mtxm.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de R(m,ip) = At(n,m)B(n,ip)
@@ -296,16 +256,9 @@ c     call mxma(a,n,1,b,1,n,r,1,m,m,n,ip)
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         mtxmt.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de R(m,ip) = At(n,m)Bt(ip,n)
@@ -339,16 +292,9 @@ c     call mxma(a,n,1,b,ip,1,r,1,m,m,n,ip)
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         mxadd.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de C = A + B
@@ -378,16 +324,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         mxaxmt.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de R(m,m) = A(n,m)B(n,n)At(n,m)
@@ -429,16 +368,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         mxidml.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Thu Nov 14 17:22:27 1991
@@ -470,16 +402,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         mxma.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Fri Nov 15 15:06:44 1991
@@ -509,16 +434,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         mxmspl.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Fri Nov 15 15:05:53 1991
@@ -549,16 +467,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         mxmt.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de R(m,ip) = A(m,n)Bt(ip,n)
@@ -592,14 +503,9 @@ c     call mxma(a,1,m,b,ip,1,r,1,m,m,n,ip)
 
       return
       end
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         mxntr.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Transfert de -A dans C
@@ -629,16 +535,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         mxsub.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de C = A - B
@@ -668,16 +567,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         s1i1dds.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de l'indicateur d'erreur d'estimation,
@@ -745,16 +637,9 @@ c Evaluation de la spline
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         s2i2dds.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de l'indicateur d'erreur d'estimation,
@@ -832,16 +717,9 @@ c Evaluation de la spline
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Ftn-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         sscopy.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Fri Nov 15 15:11:56 1991
@@ -872,16 +750,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         smxinv.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Fri Nov 15 15:14:00 1991
@@ -988,16 +859,9 @@ c--                failure return
  1000 format(' *** smxinv *** : nombre de points > ',i5)
 
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         sp0cvq.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  calcul des coefficients d'une spline multi-dimensionnelle
@@ -1194,16 +1058,9 @@ c Calcul des coefficients c et d
  8000 format(' *** sp0cvq *** : iopt <0 ou > 1')
 
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         sp0nop.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Determination de l'ordre optimal au sens de la Validation Croisee
@@ -1351,16 +1208,9 @@ c        Recherche de l'ordre optimal
       return
 
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         sp0vpq.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de la matrice Q = R*(R'KR+N*P*I)-1*R', apres avoir calcule les
@@ -1436,16 +1286,9 @@ c Calcul du coefficient de normalisation
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Ftn-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spb2e2d.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation d une spline 2d par blocs sur une grille reguliere.
@@ -1520,16 +1363,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl0bvm.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c
 c Description:  
 c
@@ -1577,16 +1413,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl0c.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul des coefficients c et d
@@ -1676,16 +1505,9 @@ c     Calcul de c et d
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl0d.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de la derivee d'une spline
@@ -1756,16 +1578,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl0e.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  evaluation de la spline
@@ -1833,16 +1648,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl0i.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de l'indicateur d'erreur d'estimation
@@ -1947,16 +1755,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl0p.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Determination du parametre de lissage p
@@ -2037,16 +1838,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl0r.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul des vecteurs propres de I - Tm c ((Tm'*Tm)-1) c Tm'
@@ -2119,16 +1913,9 @@ c Calcul des vecteurs propres R
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl0rs.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de la fonction Rs(p)
@@ -2183,16 +1970,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl0rs1.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de la fonction de Reinsch, pour un ensemble de points.
@@ -2265,16 +2045,9 @@ c Evaluation de la fonction
       
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl0u.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de la matrice U des vecteurs propres de R'*K*R
@@ -2354,16 +2127,9 @@ c Transfert de DB en W(m5)
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl0v.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de la fonction Vm(p)
@@ -2417,16 +2183,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl0vm1.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de la fonction de Wahba, pour un ensemble de points.
@@ -2499,16 +2258,9 @@ c Evaluation de la fonction
       
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl0w.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c
 c Description:  
 c
@@ -2568,16 +2320,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl1c.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul des coefficients d'une spline mono-dimensionnelle .
@@ -2686,16 +2431,9 @@ c Appel de sp0cvQ
 
       end
 
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl1cds.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul des coefficients d'une spline mono-dimensionnelle .
@@ -2790,16 +2528,9 @@ c Appel de sp0cvQ
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl1d.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de la derivee d'une spline mono-dimensionnelle
@@ -2863,16 +2594,9 @@ c     Evaluation de la derivee
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl1d1d.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de la derivee d'une spline mono-dimensionnelle,
@@ -2938,16 +2662,9 @@ c Evaluation de la spline
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl1e.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation d'une spline mono-dimensionnelle
@@ -3010,16 +2727,9 @@ c     Evaluation de la fonction
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl1e1d.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation d'une spline mono-dimensionnelle sur une grille reguliere
@@ -3084,16 +2794,9 @@ c Evaluation de la spline
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl1i.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de l'indicateur d'erreur d'estimation
@@ -3159,16 +2862,9 @@ c Appel de spl0i
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl1i1d.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de l'indicateur d'erreur d'estimation,
@@ -3233,16 +2929,9 @@ c Evaluation de la spline
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl1ids.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de l'indicateur d'erreur d'estimation
@@ -3308,16 +2997,9 @@ c Appel de spl0i
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl1rs1.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de la fonction de Reinsch, pour un ensemble de points,
@@ -3370,16 +3052,9 @@ c Appel de spl0Rs1
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl1vm1.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de la fonction de Wahba, pour un ensemble de points,
@@ -3432,16 +3107,9 @@ c Appel de spl0Vm1
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl2c.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul des coefficients d'une spline bi-dimensionnelle .
@@ -3549,16 +3217,9 @@ c Appel de sp0cvQ
  1000 format(' *** spl2c *** : nombre de points >',i5)
 
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl2cds.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul des coefficients d'une spline bi-dimensionnelle .
@@ -3652,16 +3313,9 @@ c Appel de sp0cvQ
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl2d.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de la derivee d'une spline bi-dimensionnelle
@@ -3725,16 +3379,9 @@ c     Evaluation de la derivee
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl2d2d.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de la derivee d'une spline bi-dimensionnelle,
@@ -3810,16 +3457,9 @@ c Evaluation de la spline
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl2e.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation d'une spline bi-dimensionnelle
@@ -3882,16 +3522,9 @@ c     Evaluation de la fonction
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl2e2d.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation d'une spline bi-dimensionnelle sur une grille reguliere
@@ -3964,16 +3597,9 @@ c Evaluation de la spline
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl2i.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de l'indicateur d'erreur d'estimation
@@ -4039,16 +3665,9 @@ c Appel de spl0i
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl2i2d.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de l'indicateur d'erreur d'estimation,
@@ -4122,16 +3741,9 @@ c Evaluation de la spline
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl2ids.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de l'indicateur d'erreur d'estimation
@@ -4197,16 +3809,9 @@ c Appel de spl0i
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl2rs1.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de la fonction de Reinsch, pour un ensemble de points,
@@ -4259,16 +3864,9 @@ c Appel de spl0Rs1
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spl2vm1.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation de la fonction de Wahba, pour un ensemble de points,
@@ -4321,16 +3919,9 @@ c Appel de spl0Rs1
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Ftn-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splb2c.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c
 c Description:  
 c
@@ -4473,16 +4064,9 @@ c       Calcul de la spline
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Ftn-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splb2e.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation d une spline 2d par blocs.
@@ -4558,16 +4142,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Ftn-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splb2e1.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Tue Sep 17 09:36:20 1991
@@ -4721,16 +4298,9 @@ c Calcul de la spline idx*idy, idx1*idy, idx*idy1, idx1*idy1
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Ftn-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splbfin.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Tue Sep 17 09:37:03 1991
@@ -4765,16 +4335,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Ftn-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splbsd.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Tue Sep 17 09:37:27 1991
@@ -4819,16 +4382,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Ftn-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splbsel.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Tue Sep 17 09:37:51 1991
@@ -4874,16 +4430,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splbvm.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c
 c Description:  
 c
@@ -4928,16 +4477,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splc.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  calcul des coefficients c et d
@@ -5042,16 +4584,9 @@ c     Calcul de d = (Tm'*Tm)-1 * Tm' * (Ds-1) * (z-K*c)
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spld.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  evaluation de la derivee d'une spline
@@ -5138,16 +4673,9 @@ c Calcul de dTxe.d + dKxe.c
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spld2v.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de la derivee seconde du Vm
@@ -5208,16 +4736,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spldrs.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de la derivee de la fonction de reinsch
@@ -5262,16 +4783,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splds2v.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 *  Calcul de la derivee du s2 de Wahba
@@ -5328,16 +4842,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spldv.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de la derivee de Vm
@@ -5392,16 +4899,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         sple.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Evaluation d'une spline
@@ -5494,16 +4994,9 @@ c     call mxadd(we(m1:m2-1),ze,ze,ne,1)
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splg1d.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Generation d'une grille reguliere
@@ -5557,16 +5050,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Ftn-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splg2d.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Generation d'une grille reguliere
@@ -5639,16 +5125,9 @@ c Generation de la grille
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spli.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de l'indicateur d'erreur d'estimation
@@ -5790,16 +5269,9 @@ c --------------------------------------------
       end
 
 
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Ftn-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splie.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Recherche des exposants des monomes
@@ -5860,16 +5332,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splimi.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:
 c
 c Initialisation des impressions 
@@ -5957,16 +5422,9 @@ c-------------------
       data impkvr/0/
 
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splk.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de la matrice K des noyaux
@@ -6054,16 +5512,9 @@ c     Calcul de K dans le cas d'un espace de dimension impaire
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Ftn-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splkdx.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de la derivee de la matrice K par rapport a une coordonnee
@@ -6171,16 +5622,9 @@ c     Calcul de K dans le cas d'un espace de dimension impaire
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splm.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul du nombre de monomes de degre < nord-1
@@ -6219,16 +5663,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splp.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Determination du parametre de lissage p
@@ -6330,16 +5767,9 @@ c        Calcul de l'ajustement correspondant a une valeur de P donnee
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splpr.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul du parametre de lissage optimal p au sens de Reinsch
@@ -6444,16 +5874,9 @@ c Iterations de Newton
      $       '               : valeur de p atteinte : ',g15.5)
 
         end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splpr0.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul du point de depart de l'iteration
@@ -6497,16 +5920,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splps2v.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul du parametre de lissage optimal p au sens du s2 de Wahba
@@ -6607,16 +6023,9 @@ c Iterations de Newton
      $       '               : valeur de p atteinte : ',g15.5)
 
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Ftn-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splpv.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul du parametre de lissage optimal p au sens du Vm
@@ -6771,16 +6180,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
      $       '              : valeur de p atteinte : ',g15.5)
 
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splr.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul des vecteurs propres de C = I - Tm c ((Tm'*Tm)-1) c Tm'
@@ -6943,16 +6345,9 @@ c  Impression de R
       return
 1000  format(' *** splR *** : valeur propre < 0 de Proj ')
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splri.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de la fonction de Reinsch pour p infini
@@ -6993,16 +6388,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splrs.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de la fonction de Reinsch
@@ -7046,16 +6434,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spls2.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de la variance d'erreur de mesure, connaissant p et bn
@@ -7091,16 +6472,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spls2v.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c
 c Description:  
 c
@@ -7142,16 +6516,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Ftn-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spls2vi.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul du s2 de Wahba pour p infini
@@ -7192,16 +6559,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splt.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de la matrice T des monomes
@@ -7254,16 +6614,9 @@ c  Calcul de T
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spltdx.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de la derivee de la matrice T des monomes
@@ -7325,16 +6678,9 @@ c  Calcul de T
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         spltt.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de (Tm'*Tm)-1
@@ -7413,16 +6759,9 @@ c Test du compte-rendu de smxinv
 1000  format(' *** splTT *** : matrice TmtTm non inversible ')
 
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splu.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  calcul de la matrice U des vecteurs propres de R'*K*R
@@ -7521,16 +6860,9 @@ c Impressions eventuelles
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Ftn-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splv.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  calcul de la fonction Vm(p)
@@ -7585,16 +6917,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splvpq.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul de la matrice Q = R*(R'KR+N*P*I)-1*R', apres avoir calcule les
@@ -7683,16 +7008,9 @@ c Calcul de I - QK
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         splw.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c
 c  Calcul du vecteur U'*R'*z
@@ -7750,16 +7068,9 @@ c Calcul de U'R'Z
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         sset.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Fri Nov 15 15:16:40 1991
@@ -7784,16 +7095,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Ftn-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         tql2_2.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Fri Nov 15 15:16:17 1991
@@ -7895,16 +7199,9 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
  1000 ierr = l
  1001 return
       end
-!-----------------------------------------------------------------
-!--------------- special set of characters for SCCS information
-!-----------------------------------------------------------------
-!      @(#) Lib:/mesonh/dev43/splines/s.splines.f, Version:1.2.1.9, Date:02/02/04, Last modified:01/09/21
-!-----------------------------------------------------------------
-c -*-Fortran-*-
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
 c File:         tred2.f
-c RCS:          $Header: splines.f,v 1.12 2003/01/16 15:59:28 payart Exp $
 c Description:  
 c Author:       Gerald Desroziers
 c Created:      Fri Nov 15 15:15:29 1991

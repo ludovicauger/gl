@@ -460,6 +460,7 @@ INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 INTEGER, PARAMETER :: nbfic = 17          ! Number of SEVIRI fields to extract
 
 CHARACTER(LEN=13) :: nomfic             ! input grib file name
+CHARACTER(LEN=2)  :: csatid
 
 REAL(KIND=JPRB),ALLOCATABLE :: ptab(:,:,:)   ! Decoded files
 REAL(KIND=JPRB),ALLOCATABLE :: values(:,:,:) ! Decoded files
@@ -468,7 +469,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) jfic, nbfovtot, nbscantot, nbfov, nbscan
 INTEGER(KIND=JPIM) jfov,jscan,iflg, jc, nbchannels,iretalloc
 
-IF (LHOOK) CALL DR_HOOK('BATOR_LGRIB_SEV',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BATOR_LGRIB_SEVB',0,ZHOOK_HANDLE)
 
 nbchannels=8
 iflg=32783  ! rdbflag@body  num 1 2 3 4 9
@@ -520,8 +521,8 @@ write(BATOUT,401); write(NULOUT,*)
 
 ! ecriture pour bator
 !-------------------------------------------------------------------------
-subset : do jfov=1,nbfov
-         do jscan=1,nbscan
+do jfov=1,nbfov
+subset : do jscan=1,nbscan
 
 ! verification de tb
   do jc=1,8
@@ -530,7 +531,9 @@ subset : do jfov=1,nbfov
   enddo
 
   kobs = kobs +1
-  CLSID(kobs) = "     071"            ! Meteosat-8 (MSG)
+  CLSID(kobs)(1:6) = "     0"               ! 71:MSG1 - 72:MSG2
+  WRITE(csatid,'(i2)') nsatidata
+  CLSID(kobs)(7:8) = trim(adjustl(csatid))  ! 71:MSG1 - 72:MSG2
 
   ZENT(kobs,NCIOTP) = 7               ! Observation type (SATEM)
   ZENT(kobs,NCIRFL) = 11111 
@@ -561,10 +564,10 @@ subset : do jfov=1,nbfov
     ZWAGON(kw,5) = iflg
   enddo wagons
    
-enddo
 enddo subset
+enddo
 
-IF (LHOOK) CALL DR_HOOK('BATOR_LGRIB_SEV',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BATOR_LGRIB_SEVB',1,ZHOOK_HANDLE)
 RETURN
 
 ! - formats
@@ -707,6 +710,8 @@ JCOUNT = 0
    WRITE(*,*) "KSEC1(6)=",KSEC1(6),"KSEC1(8)=",KSEC1(8)
    ! KSEC1(6) and KSEC1(8) defines product of GRIB file
    ! and their values are harcoded in to_grib.F90
+   ! read satellite id from data 
+   nsatidata=KSEC1(3)
    IF ((KSEC1(6).EQ.1).AND.(KSEC1(8).EQ.39)) THEN
      KPARAM=1
    ELSEIF ((KSEC1(6).EQ.1) .AND. (KSEC1(8).EQ.62)) THEN

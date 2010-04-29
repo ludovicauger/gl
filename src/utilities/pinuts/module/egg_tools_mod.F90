@@ -1,6 +1,6 @@
 MODULE EGGX_TOOLS
 
-! Version 2008.0820 by JD GRIL
+! Version 2010.0309 by JD GRIL
 
 #include "mykind.h"
 
@@ -432,7 +432,7 @@ LOGICAL, INTENT(IN), OPTIONAL                                       :: LWR
 INTEGER(KIND=JPIM), INTENT(OUT), DIMENSION(:,:)                     :: TAB
 INTEGER(KIND=JPIM)                                                  :: RET
 
-INTEGER(KIND=JPIM)                                     :: I, J, K, U, V, TPIV, IX, R, LIM, TDE
+INTEGER(KIND=JPIM)                                     :: I, J, K, U, V, TPIV, IX, R, LIM, TDE, IXX
 LOGICAL                                                :: TLWR
 
 IF (PRESENT(LWR)) THEN
@@ -450,59 +450,79 @@ IF (PRESENT(DE)) THEN
 ELSE
   TDE = 11_JPIM
 END IF
-IF (TPIV >=0) TPIV = TPIV + TDE
-IX = 1_JPIM
-U  = 1_JPIM
-LIM = 10000
+
+U  = 0_JPIM ! taille de TAB au fur e a mesure de sa creation
+LIM = 10000_JPIM
+IX = 0_JPIM
+IXX = IX
 TAB = 0_JPIM
+! Generation des puissances de 2,3,5
 DO I=1_JPIM,IM     ! must be even
   DO J=0_JPIM,JM
     DO K=0_JPIM,KM
-      RET = (2_JPIM**I)*(3_JPIM**J)*(5_JPIM**K)
-      R = 0
-      IF ((RET-TDE > 0_JPIM).AND.(RET < LIM)) THEN ! restons dans les limites
-        TRI:  DO V=U-1,1_JPIM,-1_JPIM
-          IF (TAB(V,1) < RET) EXIT TRI
-          TAB(V+1,:)=TAB(V,:)
-          R = 1
+      R = 1
+      RET = (2_JPIM**I)*(3_JPIM**J)*(5_JPIM**K) ! Valeur possible
+      IF ((RET-TDE > 0_JPIM).AND.(RET <= LIM)) THEN ! restons dans les limites
+        ! tri du tableau
+        TRI:  DO V=U,1_JPIM,-1_JPIM ! trions RET dans TAB en partant du haut
+          IF (TAB(V,1) < RET) EXIT TRI ! place trouvee
+          TAB(V+1,:) = TAB(V,:) ! Les elements superieurs sont decales vers le haut au fur et a mesure
+          !R = 1 ! On a intercale une valeur (pas la valeur du haut de TAB) 
         END DO TRI
-        IF (TPIV > RET) IX = MAX(V+1,IX) + R
-        TAB(V+1,1) = RET
+        TAB(V+1,1) = RET ! inserons la valeur a son endroit trie de TAB
         TAB(V+1,2) = I
         TAB(V+1,3) = J
         TAB(V+1,4) = K
-        U = U + 1_JPIM
+        U = U + 1_JPIM ! index libre suivant , taille du tableau TAB : U
+        ! Reperage de l'index verifant la contrainte exactement ou immediatement superieur a la valeur testee 
+        IF (TPIV+TDE == RET) IXX = V+1 ! valeur exacte trouvee
+        IF (TPIV > RET) THEN  ! si valeur intercalee (R=1) sous TPIV ajouter R (sauf en tete, pas intercalee, R=0)
+          IX = MAX(V+1,IX) + R ! valeur la plus proche inferieure
+          IF (IXX > 0) IXX = IXX + R ! si on a deja eu une egalité, elle doit suivre les insertions
+        END IF
       END IF
     END DO
   END DO
 END DO
+! Maj des cas particuliers
+IF (IX == 0) IX = 1 ! TPIV < TDE+1, la valeur la plus faible est la bonne
+IF (IXX > 0) IX = IXX ! c'est mieux si la valeur exacte existe
+! Affichage si demande
 IF (TLWR) THEN
   WRITE (*,"('----------------------------------------------------------------')")
-  WRITE (*,"('|        SPECTRAL LIMITS  ( closer best value is => )          |')")
-  IF (TPIV >= 0_JPIM) WRITE (*,"('| Your value is : ',I4,', best limit is : ',I4,', delta is : ',I2,'/',I2,' |')") &
-   & PIV, TAB(IX,1), TAB(IX,1)-PIV, TDE
+  IF (TPIV >= 0_JPIM) THEN ! mode avec valeur choisie
+    WRITE (*,"('|        SPECTRAL LIMITS  ( closer best value is => )          |')")
+    IF (TPIV >= 0_JPIM) WRITE (*,"('| Your value is: ',I4,', best limit is: ',I5,', delta is : ',I3,'/',I2,' |')") &
+                              & TPIV, TAB(IX,1), TAB(IX,1)-TPIV, TDE
+  ELSE ! mode tableau complet
+    WRITE (*,"('|        SPECTRAL LIMITS                                       |')")
+  END IF
   WRITE (*,"('----------------------------------------------------------------')")
   WRITE (*,"('|   IX ||  Value   |  Limit   |   2**n   |   3**m   |  5**p    |')")
   WRITE (*,"('----------------------------------------------------------------')")
-  IF (TPIV < 0_JPIM) THEN
+  IF (TPIV < 0_JPIM) THEN ! mode tableau complet
     DO I=1,U-1
       WRITE (*,"('|  ',I3,' ||',5(I10,'|'))") I,TAB(I,1)-TDE,(TAB(I,J),J=1,4)
     END DO
-  ELSE
-    IF (IX /= 1_JPIM) THEN
+  ELSE ! mode avec valeur choisie
+    ! au plus les 10 lignes precedentes
+    IF (IX > 1_JPIM) THEN ! si IX est le premier il est inscrit ligne suivante
       DO I=MAX(IX-10,1),MAX(IX-1,1)
         WRITE (*,"('|  ',I3,' ||',5(I10,'|'))") I,TAB(I,1)-TDE,(TAB(I,J),J=1,4)
       END DO
     END IF
+    ! Ligne reperee
     WRITE (*,"('|=>',I3,' ||',5(I10,'|'))") IX,TAB(IX,1)-TDE,(TAB(IX,J),J=1,4)
-    IF (IX /= U-1) THEN
-      DO I=MIN(U-1,IX+1),MIN(U-1,IX+10)
+    ! au plus les 10 lignes suivantes
+    IF (IX < U) THEN ! si IX est le dernier il est inscrit ligne precedente
+      DO I=MIN(U,IX+1),MIN(U,IX+10)
         WRITE (*,"('|  ',I3,' ||',5(I10,'|'))") I,TAB(I,1)-TDE,(TAB(I,J),J=1,4)
       END DO
     END IF
     WRITE (*,"('----------------------------------------------------------------')")
   END IF
 END IF
+! Renvoi de la valeur d'index reperable du tableau TAB (intent=OUT)
 RET = IX
 END FUNCTION NBPTS_SPECT
 

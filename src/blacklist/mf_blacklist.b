@@ -638,13 +638,14 @@ if (OBSTYP = satob) then
 !  052 - MET 5,      053 - MET 6,      054 - MET 7,     055 - MET 8,    056 - MET 9
 !  171 - MTSAT 1R    172 - MTSAT 2
 !  253 - GOES 9,     254 - GOES 10,    255 - GOES 11,   256 - GOES 12,  257 - GOES 13
+!  258 - GOES 14,
 !  206 - NOAA 15,    207 - NOAA 16,    208 - NOAA 17,   209 - NOAA 18,  223 - NOAA 19
 !  783 - MODIS (TERRA, NOAA/NESDIS),   784 - MODIS (AQUA, NOAA/NESDIS),
 !  773 - MODIS (TERRA, CIMSS),         774 - MODIS (AQUA, CIMSS)
 
 !  Channels WVCL/IR/VIS/WV/comb_spec_channels/WVMW = 0/1/2/3/4/5 (as ECMWF)
 !  For satellites with different channels in the same spectral region
-!     RETR_TYP (comp_method@satob) are fixed by satellites in odb/bufr2odb/satofreq.F90
+!     RETR_TYP (comp_method@satob) are fixed by satellites in satobfreq_bynam called in bator prg
 
 !  Blacklist by satellites
     if (STATID) notin ("     004","     005","     053","     054","     055","     056","     171","     172","     206","     207","     208","     209","     223","     254","     255","     256","     257","     783","     784") then  
@@ -664,6 +665,7 @@ if (OBSTYP = satob) then
     if (STATID = "     255") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (STATID = "     256") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (STATID = "     257") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+    if (STATID = "     258") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (STATID = "     783") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
     if (STATID = "     784") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
     if (STATID = "     206") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
@@ -682,7 +684,8 @@ if (OBSTYP = satob) then
     if (STATID) in ("     254") and (abs(LAT)>50. or LON<-110. or LON>-10.) then fail(CONSTANT); endif;
     if (STATID) in ("     255") and (abs(LAT)>50. or (LON>-85. and LON<175.)) then fail(CONSTANT); endif;
     if (STATID) in ("     256") and (abs(LAT)>50. or LON<-125. or LON>-25.) then fail(CONSTANT); endif;
-    if (STATID) in ("     257") and (abs(LAT)>50. or LON<-155. or LON>-55.) then fail(CONSTANT); endif;
+    if (STATID) in ("     257") and (abs(LAT)>50. or LON<-125. or LON>-25.) then fail(CONSTANT); endif;
+    if (STATID) in ("     258") and (abs(LAT)>50. or LON<-155. or LON>-55.) then fail(CONSTANT); endif;
 
 ! Others
     if STATID  in ("     004","     005","     206","     207","     208","     209","     223","     783", "     784") then  !  vents polaires

@@ -125,7 +125,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   
     Allocate( blob%rlp1vr( nlevels + 1, 1, nraytracings ), stat = alloc_status(1) )
     Allocate( blob%rlvr( nlevels, 15, nraytracings ), stat = alloc_status(2) )
-
+    blob%rlp1vr=0.0_JPRB
+    blob%rlvr=0.0_JPRB
 
     If( any( alloc_status .ne. 0 ) ) Then
       errorstatus = errorstatus_fatal

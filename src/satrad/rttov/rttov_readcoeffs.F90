@@ -683,7 +683,7 @@ endif
      file_toclose = .False.
      file_binary  = .False.
 
-     If ( .Not. Present (file_id) ) Then
+     If ( .Not. Present (file_id_optp) ) Then
         file_lu = 0
      Else
         file_lu = file_id_optp
