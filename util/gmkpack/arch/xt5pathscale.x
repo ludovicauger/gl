@@ -27,8 +27,8 @@ LIBFRT = echo PS$(pathf90 -dumpversion | grep 3 | sed 's/\.//g')
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -byteswapio 
-VCCFLAGS = -c
+FRTFLAGS = -c -byteswapio -mp 
+VCCFLAGS = -c -mp
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
 # -O3 optimization level must be activated.
@@ -36,7 +36,7 @@ ODBFLAGS = -C -O3
 
 # Fortran double precision flags
 # ------------------------------
-DBL_FRTFLAGS = -r8 -i4
+DBL_FRTFLAGS = -r8
 
 # Fortran Cpp + extensions flags
 # ------------------------------
@@ -47,19 +47,19 @@ F90_NOCPPFLAG =
 
 # Fortran format flag
 # --------------------
-FREE_FRTFLAG = -freeform 
+FREE_FRTFLAG = -freeform -extend-source 
 FIXED_FRTFLAG = -fixedform
 
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -O2 -g
+OPT_FRTFLAGS = -O3
 OPT_VCCFLAGS = 
 
 # Debugging compilation flag
 # --------------------------
 
-DBG_FRTFLAGS = -O2 -g
+DBG_FRTFLAGS = -O0 -g2
 
 # Bound checking compilation flag
 # -------------------------------
@@ -80,30 +80,31 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -DBLAS -DLINUX -DLITTLE_ENDIAN -DLITTLE -DHIGHRES
-MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
+MACROS_FRT = -DBLAS -DLINUX -DLITTLE_ENDIAN -DLITTLE -DHIGHRES -DADDRESS64 -D_RTTOV_DO_DISTRIBCOEF
+MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H -DPOINTER_64
 MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
 MACROS_BL95 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DIS_MAIN_PROG -DSTATIC_LINKING
 
 # Fortran (cross-)linker
 # ----------------------
 
-LNK_STD = ftn
+LNK_STD = ftn -mp
+
 
 # Message Passing Fortran (cross-)linker
 # --------------------------------------
 
-LNK_MPI = ftn
+LNK_MPI = ftn -mp
 
 # cc (cross-)linker
 # -----------------
 
-LNK_CC = cc
+LNK_CC = cc -mp
 
 # Fortran linking flags
 # ----------------------
 
-LNK_FLAGS =  -static
+LNK_FLAGS =  -static -mp
 
 # Fortran Flag for start/end group libraries 
 # ------------------------------------------
