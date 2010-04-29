@@ -11,4 +11,14 @@ C-------------------------------------------------------------------------------
      S   RLSTT,RLVZER,RLSZER,RLMLT,RATM,RESTT,RGAMW,RBETW,RALPW,
      S   RGAMS,RBETS,RALPS,RGAMD,RBETD,RALPD,
      S   RDERAD,RADDEG,RLOG10,RCOEF,REPSILON
+
+      COMMON /YOMTYP /
+     S  N_SYNO, N_SHIP, N_SYNOR, N_AIREP, N_AMDAR, N_ACAR, N_SATOB,
+     S  N_SATGEO, N_BUOY, N_BATHY, N_TESAC, N_TEMP, N_TEMPSHIP,
+     S  N_TEMPDROP, N_TEMPMOBIL, N_PILOT, N_PILOTSHIP, N_PILOTMOBIL,
+     S  N_EUROPROFIL, N_PROFILER, N_SATEM, N_TOVS120, N_ATOVS,
+     S  N_TOVSHIRS, N_TOVSMSU, N_TOVSAMSUA, N_CYCLONE, N_SSMI,
+     S  N_ERS1UWI, N_RADOMEH, N_GEOWIND, N_QUIKSCAT, N_SSMICE,
+     S  N_AIRSBT, N_TOVSAMSUB   
+
 C-----------------------------------------------------------------------------------------

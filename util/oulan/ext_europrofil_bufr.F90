@@ -66,7 +66,7 @@
 
       REAL :: ZALAT,ZALON
 
-      INTEGER :: KKK
+      INTEGER :: N_LEVS
 
 
       INTEGER :: STNR,NPILOT,N_MESS
@@ -405,7 +405,8 @@ END DO
 
            ILEVOK=0
 
-           DO JLEV=1,N_MAX_LEVS
+	   N_LEVS=VALUES(21)
+           DO JLEV=1,N_LEVS
 
                  DD(JLEV)=ZVERR     ! WIND DIRECTION
                  FF(JLEV)=ZVERR     ! WIND SPEED
@@ -414,7 +415,7 @@ END DO
                  SKIPTHISLEV=.FALSE.
 
 !---- GET PILOT LEVELS DATA
-                 DO J=14+(JLEV-1)*5,14+JLEV*5-1
+                 DO J=22+(JLEV-1)*9,22+JLEV*9-1
                     IF( NTDEXP(J).EQ.11001 .AND. VALUES(J).LT.361. ) &
                     & DD(JLEV)   = VALUES(J)
                     IF( NTDEXP(J).EQ.11002 .AND. VALUES(J).LT.361.) &

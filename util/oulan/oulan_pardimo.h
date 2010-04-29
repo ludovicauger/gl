@@ -4,7 +4,7 @@ C  ----------
 C
 C  Ph. Caille    09.01.1996
 C-----------------------------------------------------------------------------------------
-      PARAMETER ( JPNUMV   = 68      , JPNOTP   = 10      )
+      PARAMETER ( JPNUMV   = 69      , JPNOTP   = 10      )
       PARAMETER ( JPPDDR   = 1024    , JPTDDR   = 3072    )
       PARAMETER ( JPNXBDM  = 250     , JPXSBSAT = 10      )
       PARAMETER ( JPXSTSAT = 3       , JPXSTPRD = 2       )
