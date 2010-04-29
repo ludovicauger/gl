@@ -1,0 +1,62 @@
+# All jobs are submitted in the background
+sub get_job
+{
+   @tmp = split('/',shift) or die "No argument given to get_job \n" ;
+   $job = pop @tmp ;
+
+   # Define submission type
+
+   $submit_type ='#Background Job ' ;
+   $submit      = "$jobfile-q > $jobout 2>&1 &";
+   $SMSHOST     = $ENV{ "HOST$host" };
+   $TARGETNODE  = $SMSHOST;
+   $host        = 0;
+
+   # Create default job with keywords
+   # Environment variables to be exported should be
+   # named with a beginning Z
+
+   %scalar_job = (
+     'ZMEMLOCK'  => 'export RLIMIT_MEMLOCK=512000',
+     'ZAAEMPTY'  => '',
+     'ZEMPTY'    => '',
+     'ZFPE'      => 'export DR_HOOK_IGNORE_SIGNALS=8',
+     'ZMPPEXEC'  => 'export MPPEXEC=""',
+   );
+
+   # Define the default parallell job
+
+   %par_job = (
+     'ZMEMLOCK'  => 'export RLIMIT_MEMLOCK=512000',
+     'ZAAEMPTY'  => '',
+     'ZEMPTY'    => '',
+     'ZFPE'      => 'export DR_HOOK_IGNORE_SIGNALS=8',
+     'ZMPPEXEC'  => 'export MPPEXEC="mpiexec -l -n 4 "',
+     'ZNPROC'    => 'export NPROC=4' ,
+     'ZNPROCX'   => 'export NPROCX=1' ,
+     'ZNPROCY'   => 'export NPROCY=4' ,
+   );
+
+# Scalar jobs
+@scalar_list = ('Build_rootpack',
+                'ClimateInter','Climate',
+                'RunInit','RunBatodb',
+                'ifs2ald','hir2ald','Prep_ini_surfex','FirstGuess',
+                'Makegrib','Run_fldver');
+
+# Parallell jobs
+@par_list    = ('RunMinim','RunScreening',
+                'ald2aro','hir2aro',
+                'RunCanari','Postpp',
+                'Forecast');
+
+
+$job_list{'Build_rootpack'}{'ZGMK_THREADS'}    = 'export GMK_THREADS=8';
+$job_list{'RunBatodb'}{'ZNPOOLS'} = 'export NPOOLS=1' ;
+$job_list{'RunCanari'}{'ZNPOOLS'} = 'export NPOOLS=1' ;
+
+
+   &build_list() ;
+
+   return &return_job($job) or return "# This is a background job";
+};
