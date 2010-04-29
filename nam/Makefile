@@ -37,7 +37,7 @@ ifeq ($(DYNAMICS),h)
 endif
 endif
 
-default : forecast e927 postpp canari minimization screening climate e927_surfex dfi minim4d screen4d traj4d e401 e501
+default : forecast e927 postpp canari minimization screening climate e927_surfex dfi minim4d screen4d traj4d e401 e501 oulan
 
 
 # Task rules
@@ -46,6 +46,7 @@ dfi          : namelist_dfi
 forecast     : namelist_forecast
 e927         : namelist_e927
 postpp       : namelist_pp
+oulan        : namelist_oulan
 canari       : namelist_canari
 minimization : namelist_minimization
 screening    : namelist_screening
@@ -81,6 +82,9 @@ namelist_pp : empty.pm harmonie_namelists.pm
 namelist_e927_surfex : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp file fullpos $(E927_DYNAMICS) e927_surfex > $@
 
+namelist_oulan : harmonie_namelists.pm
+	./gen_namelist.pl oulan > $@
+
 namelist_canari : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp file canari $(PHYSICS)_canari $(EXTRA_FORECAST_OPTIONS) > $@
 
@@ -111,6 +115,7 @@ clean :
 	-rm -f namelist_pp
 	-rm -f namelist_e927_surfex
 	-rm -f namelist_canari
+	-rm -f namelist_oulan
 	-rm -f namelist_screening
 	-rm -f namelist_minimization
 	-rm -f namelist_climate

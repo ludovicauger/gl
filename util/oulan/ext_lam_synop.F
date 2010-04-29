@@ -42,7 +42,7 @@
 	REAL ZLATA(KNBMESS),ZLONA(KNBMESS),
      /     ZALTA(KNBMESS),ZPMERA(KNBMESS),ZPSTAA(KNBMESS),ZT2M(KNBMESS),
      /     ZDEW2M(KNBMESS),ZDIR(KNBMESS),ZWSP(KNBMESS),ZNEB(KNBMESS),
-     /     ZPRE(KNBMESS)
+     /     ZPRE(KNBMESS),ZSNOW(KNBMESS)
      
         INTEGER ITYPSTAA(KNBMESS),INDIC(KNBMESS),IGEO(KNBMESS)
         INTEGER     idate(KNBMESS,6),jj
@@ -121,7 +121,7 @@
 
           CALL EXT_SYNOP_BUFR(KNBMESS,ZLATA,ZLONA,CINDIC,ITYPSTAA,
      /       IGEO,ZALTA,ZPMERA,ZPSTAA,ZT2M,ZDEW2M,ZDIR,ZWSP,ZNEB,
-     /       ZPRE,I_NB_MESS,idate,input,I_CODE_RETOUR_EXT,CLDATE,
+     /       ZPRE,ZSNOW,I_NB_MESS,idate,input,I_CODE_RETOUR_EXT,CLDATE,
      /       PLATN,PLATS,PLONO,PLONE)
 
 !        if (input(1:4).eq.'ship')then
@@ -511,17 +511,23 @@
 !  hauteur de la couche de neige
 
 !        IF ( Z_DONNEES(78,JO).NE.RABSI ) THEN
-!          INBP = INBP + 1
-!          IVNM(INBP) = NVNUMB(46)
-!          ZPOB(INBP) = ZPSTA
+         IF ( ZSNOW(JO).LE.200000. ) THEN
+!     &  .AND. (ZPSTA .LT. 200000..AND. ZPMER .LT. 200000.)) THEN
+          INBP = INBP + 1
+          IVNM(INBP) = NVNUMB(46)
+          ZPOB(INBP) = ZPSTA
 !          ZVAR(INBP) = Z_DONNEES(78,JO)
-!          ICQPA      = 3
+          ZVAR(INBP) = ZSNOW(JO)
+          ICQPA      = 3
 !          IF ( I_CQ_BDM(78,JO).NE.NABSI ) ICQPA = I_CQ_BDM(78,JO)
 !          IFLG(INBP) = 0
 !          IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV, 1)
 !          IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA, 3)
 !          IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-!        ENDIF
+          IFLG(INBP) = 2048
+!          WRITE(*,66) JO, CINDIC(JO), ZLAT, ZLON, ZVAR(INBP)
+!66        FORMAT(' Snow OBS:',I6,' ',A5,2F9.3,F8.3)
+        ENDIF
 
 !  precipitations
 

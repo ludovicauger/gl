@@ -1,6 +1,6 @@
       SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
                  &       IGEO_S,HEIGHT_S,PP_S,PS_S,TT_S,TD_S,&
-                 &       DD_S,FF_S,NN_S,RR_S,ITOTNUM,IDATE,&
+                 &       DD_S,FF_S,NN_S,RR_S,SN_S,ITOTNUM,IDATE,&
                  &       CSYNOP_BUFR,IERROR,CLDATE,&
                  &       ZLATN,ZLATS,ZLONW,ZLONE)
 
@@ -33,6 +33,8 @@
 !      -------------------------------------------------
 !      Andrea Storto, May 2007 - Use of global variables
 !                                Support for ship
+!      R. Randriamampianina, October 2008 - Add extraction
+!                                of total snow depth
 !       
 !
 
@@ -49,7 +51,7 @@
       REAL :: NN_S(N_DIM_S),DD_S(N_DIM_S),FF_S(N_DIM_S),&
       &       TT_S(N_DIM_S),TD_S(N_DIM_S),PP_S(N_DIM_S),&
       &       PS_S(N_DIM_S),RR_S(N_DIM_S),LAT_S(N_DIM_S),&
-      &       LON_S(N_DIM_S),HEIGHT_S(N_DIM_S)
+      &       LON_S(N_DIM_S),HEIGHT_S(N_DIM_S),SN_S(N_DIM_S)
       CHARACTER(len=5) :: CSTNR_S(N_DIM_S),CSTNR
 
       INTEGER :: IERROR, ITOTNUM
@@ -85,7 +87,7 @@
 
 !--- BUFR VALUES ARE 8-BITS REAL
       REAL*8 :: VALUES(KVALS)
-      REAL*8 :: NTOTAL,DD,FF,TT,TD,PP,PS,RR,FI,PRES,NTYPE
+      REAL*8 :: NTOTAL,DD,FF,TT,TD,PP,PS,RR,FI,PRES,NTYPE,SN
 !--- 
      
       CHARACTER(len=64) :: CNAMES(KELEM)
@@ -478,6 +480,7 @@ END IF
 		PP=ZVERR     ! PRESSURE REDUCED MSL
 		PS=ZVERR     ! PRESSURE
 		RR=ZVERR     ! TOTAL PRECIP PAST 12H
+                SN=ZVERR     ! TOTAL SNOW DEPTH
 
 		FOUND_ANY = .FALSE.
 		DO J=12,KSUP(5)
@@ -526,6 +529,10 @@ END IF
 				 FOUND_ANY = .TRUE.
 				 RR = VALUES(J)
 			  END IF
+                          IF( NTDEXP(J).EQ.13013 ) THEN
+                                 FOUND_ANY = .TRUE.
+                                 SN = VALUES(J)
+                          END IF
 
 		   END IF
 
@@ -573,6 +580,7 @@ END IF
                 PP_S(J_STN) = PP
                 PS_S(J_STN) = PS
                 RR_S(J_STN) = RR
+                SN_S(J_STN) = SN
 
                 DO J=1,21
                   IF( VALUES(J).LT.1.E+38 ) THEN

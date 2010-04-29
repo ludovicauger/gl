@@ -209,13 +209,15 @@ if( "$ENV{ANAATMO}" ne "4DVAR" )
 ifeq($ENV{ANASURF},none)
                complete 1 
 endif
+if( "$ENV{HOST_MODEL}" eq "ifs" and "$ENV{SST}" eq "BOUNDARY" )
                task Interpol_ec_sst
-ifeq($ENV{ECMWF_SST},no)
-                  complete 1
 endif
                task RunCanari
+if( "$ENV{HOST_MODEL}" eq "ifs" and "$ENV{SST}" eq "BOUNDARY" )
                   trigger ( Interpol_ec_sst == complete )
+endif
                             
+if( "$ENV{SURFACE}" eq "surfex" )
                family Assim_SURFEX
 if( "$ENV{ANASURF}" ne "CANARI_OI_MAIN" and "$ENV{ANASURF}" ne "CANARI_EKF_SURFEX" )
                   complete 1 
@@ -228,6 +230,7 @@ if( "$ENV{ANASURF}" eq "CANARI_OI_MAIN" )
                   task OI_main
 endif
                endfamily # Assim_SURFEX
+endif
             endfamily # AnSFC
 endif
             family AnUA
@@ -284,12 +287,27 @@ ifeq($ENV{ANAATMO},4DVAR)
 ifeq($ENV{ANASURF},none)
                complete 1 
 endif
+if ( "$ENV{HOST_MODEL}" eq "ifs" and "$ENV{SST}" eq "BOUNDARY" )
                task Interpol_ec_sst
-ifeq($ENV{ECMWF_SST},no)
-                  complete 1
 endif
                task RunCanari
+if ( "$ENV{HOST_MODEL}" eq "ifs" and "$ENV{SST}" eq "BOUNDARY" )
                   trigger ( Interpol_ec_sst == complete )
+endif
+if( "$ENV{SURFACE}" eq "surfex" )
+               family Assim_SURFEX
+if( "$ENV{ANASURF}" ne "CANARI_OI_MAIN" and "$ENV{ANASURF}" ne "CANARI_EKF_SURFEX" )
+                  complete 1 
+endif
+                  trigger ( RunCanari == complete )
+if( "$ENV{ANASURF}" eq "CANARI_EKF_SURFEX" )
+                  task EKF_SURFEX
+endif
+if( "$ENV{ANASURF}" eq "CANARI_OI_MAIN" )
+                  task OI_main
+endif
+               endfamily # Assim_SURFEX
+endif
             endfamily # AnSFC
 endif
          endfamily # Analysis

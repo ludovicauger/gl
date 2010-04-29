@@ -55,7 +55,7 @@ JBDIAGN="Y"
 # NAMELISTS
 #---------------------------------------------------
 # OULAN nml
-f_OULANNML=namel_oulanbufr
+f_OULANNML=namelist_oulan
 #---------------------------------------------------
 # Observations file
 #---------------------------------------------------

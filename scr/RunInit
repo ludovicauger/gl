@@ -113,9 +113,6 @@ elif [ $OFORMAT = "BUFR" ]; then
     cp ${HM_LIB}/nam/${f_OULANNML} ./${f_OULANNML}
     sed -e "s/DDATE/$SDATE/"    \
         -e "s/HHOUR/$SHOUR/"    \
-        -e "s/NBPROC/$NPROC/g"  \
-        -e "s/NPROCX/$NPROCX/g" \
-        -e "s/NPROCY/$NPROCY/g" \
         ${f_OULANNML} >NAMELIST || \
         { echo "No NAMELIST to run OULAN!" ; exit 1 ; }
     cp -f ${HM_LIB}/nam/Hongrie_meteo.lst . || \

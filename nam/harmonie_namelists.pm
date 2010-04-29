@@ -1793,7 +1793,7 @@ NAMXFU=>{
 'LAEOMN' => '.TRUE.,',
 'LAEPDS' => '.FALSE.,',
 'LAERFO' => '.TRUE.,',
-'LAESNM' => '.FALSE.,',
+'LAESNM' => '.TRUE.,',
 'LAESST' => '.FALSE.,',
 'LAESTA' => '.FALSE.,',
 'LAESTU' => '.FALSE.,',
@@ -1852,6 +1852,7 @@ NAMXFU=>{
  NAMCOK=>{
 'RCH2SY' => '2.5,',
 'RCT2SY' => '3.9,',
+'RCSNSY' => '20.,',
 },
  NAMCT0=>{
 'LFDBOP' => '.FALSE.,',
@@ -1912,9 +1913,11 @@ NAMXFU=>{
 'REF_A_H2' => '85000.,',
 'REF_A_SST' => '300000.,',
 'REF_A_T2' => '80000.,',
+'REF_A_SN' => '60000.,',
 'REF_S_H2' => '0.18,',
 'REF_S_SST' => '0.8,',
 'REF_S_T2' => '1.6,',
+'REF_AP_SN' => '0.06,',
 },
  NEMCT0=>{
 'LEQLIMSAT' => '.TRUE.',
@@ -3758,3 +3761,61 @@ NAMXFU=>{
   'NECOAD'=>'-1,',
  },
 ); 
+
+%oulan=(
+NADIRS=>{
+   'NDATE'       =>   'DDATE,',
+   'NRESO'       =>   'HHOUR,',
+   'LZONEA'      =>  '.TRUE.,',
+   'ALANZA'      =>     '90.,',
+   'ALASZA'      =>      '0.,',
+   'ALOOZA'      =>   '-180.,',
+   'ALOEZA'      =>    '180.,',
+   'NDIFFM1'     =>      '30,',
+   'NDIFFP1'     =>      '30,',
+   'NDIFFM2'     =>     '300,',
+   'NDIFFP2'     =>     '259,',
+   'NINIT'       =>       '0,',
+   'LTOVSAMSUA'  => '.FALSE.,',
+   'LTOVSAMSUB'  => '.FALSE.,',
+   'LTOVSHIRS'   => '.FALSE.,',
+   'LTEMP'       =>  '.TRUE.,',
+   'LTEMPDROP'   =>  '.TRUE.,',
+   'LTEMPSHIP'   =>  '.TRUE.,',
+   'LSYNOP'      =>  '.TRUE.,',
+   'LSHIP'       =>  '.TRUE.,',
+   'LBUOY'       =>  '.TRUE.,',
+   'LPILOT'      =>  '.TRUE.,',
+   'LAMDAR'      =>  '.TRUE.,',
+   'LAIREP'      =>  '.TRUE.,',
+   'LACAR'       =>  '.TRUE.,',
+   'LEUROPROFIL' =>  '.TRUE.,',
+   'LRH2Q'       =>  '.TRUE.,',
+ },
+NANBOB=>{
+   'NBTOVSAMSUA'  => ' 80000,',
+   'NBTOVSAMSUB'  => ' 80000,',
+   'NBTOVSHIRS'   => '  8000,',
+   'NBTEMP'       => '  1000,',
+   'NBTEMPDROP'   => '  1000,',
+   'NBTEMPSHIP'   => '  1000,',
+   'NBPILOT'      => '  1000,',
+   'NBSYNOP'      => ' 30000,',
+   'NBSHIP'       => ' 30000,',
+   'NBBUOY'       => '  4000,',
+   'NBAMDAR'      => '750000,',
+   'NBAIREP'      => '750000,',
+   'NBACAR'       => '750000,',
+   'NBEUROPROFIL' => ' 15000,',
+ },
+);
+
+%bator=(
+  NADIRS=>{
+  },
+  NAMSCEN=>{
+  },
+  NAMDYNCORE=>{
+  },
+);
+

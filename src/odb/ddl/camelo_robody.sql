@@ -13,6 +13,7 @@ CREATE VIEW camelo_robody AS
          anflag,
          press,
          press_rl,
+         obsvalue,
 #ifdef CANARI
          mf_log_p,
 #endif

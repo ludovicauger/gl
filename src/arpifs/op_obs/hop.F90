@@ -719,7 +719,7 @@ DO JBODY=1,IMXBDY
     !                 4. Normalised soil moisture (NVNUMB(89)=179)
 
     IF(IVNMRQ(JOBS,JBODY) == NVNUMB(25) .OR.&
-     & IVNMRQ(JOBS,JBODY) == NVNUMB(46) .OR.&
+!     & IVNMRQ(JOBS,JBODY) == NVNUMB(46) .OR.&
      & IVNMRQ(JOBS,JBODY) == NVNUMB(34) .OR.&
      & IVNMRQ(JOBS,JBODY) == NVNUMB(89) ) THEN
       IVNMRQ(JOBS,JBODY)=0

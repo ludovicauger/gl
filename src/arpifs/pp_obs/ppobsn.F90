@@ -141,41 +141,8 @@ ENDDO
 DO JROF = IST , ILEN
 
   IF (CDPAR == 'SN') THEN
-    IF (LCLIM) THEN
 
-!  Calcul gradient de temperature pres de la surface
-!  On suppose que le modele a bien 3 niveaux au moins...
-
-      ZDTDP = (PTF5(JROF,NFLEVG) - PTF5(JROF,NFLEVG-2))&
-       & / (PRESF5(JROF,NFLEVG) - PRESF5(JROF,NFLEVG-2))  
-      ZDTDZ = -ZDTDP*RG/RD/PTF5(JROF,NFLEVG-1)
-
-!  Calcul temperature a l'altitude obs
-
-      IF(PALTI(JROF) == RMDI .OR. PALTI(JROF) > 90000._JPRB) THEN
-        ZTOBS = PTF5(JROF,NFLEVG)
-      ELSE
-        ZTOBS = PTSF5(JROF)+ RDTDZ1*(PALTI(JROF)-POROG(JROF))/RG
-!        ZTOBS = PTF5(JROF,NFLEVG)+ ZDTDZ*(PALTI(JROF)-POROG(JROF))/RG
-      ENDIF
-
-!  Calcul valeur climatologique de la hauteur de neige au point d'observation
-
-      IF(PALTI(JROF) == RMDI .OR. PALTI(JROF) > 90000._JPRB) THEN
-        ZTCLIMA = ZCCLITS(JROF)
-      ELSE
-        ZTCLIMA = ZCCLITS(JROF)+ RDTDZ1*(PALTI(JROF)-POROG(JROF))/RG
-      ENDIF
-
-!  Calcul valeur de la hauteur de neige au point d'observation
-
-      ZPXPP1 = 0.5_JPRB * MAX(0.0_JPRB, RTT + 3.0_JPRB - ZTCLIMA)
-      ZPXPP2 = (ZSNS(JROF)-ZCCLISN(JROF)) * MAX(0.0_JPRB,RTT+3.0_JPRB-ZTOBS) / 3.0_JPRB
-      PXPP(JROF,1,1) = ZPXPP1 + ZPXPP2
-
-    ELSE
       PXPP(JROF,1,1) = ZSNS(JROF)
-    ENDIF
 
   ELSEIF (CDPAR == 'RR')     THEN
 

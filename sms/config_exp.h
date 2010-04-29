@@ -43,7 +43,10 @@ ANASURF=CANARI                          # Surface analysis (CANARI|CANARI_OI_MAI
                                         # CANARI_EKF_SURFEX : CANARI + SURFEX EKF ( experimental )
                                         # none              : No surface assimilation
 
-ECMWF_SST=yes                           # USE ECMWF SST fields in surface analysis (yes|no)
+SST=BOUNDARY                            # Which SST fields to be used in surface analysis
+                                        # BOUNDARY          : SST interpolated from the boundary file. ECMWF boundaries utilize a special method.
+                                        #                     HIRLAM and HARMONIE boundaries applies T0M which should be SST over sea. 
+
 FCINT=06                                # Assimilation cycle interval [h]
 OBDIR=$HM_DATA/observations             # Observation file directory
 NOUTERLOOP=1                            # 4DVAR outer loops, need to be 1 at present
@@ -480,7 +483,7 @@ export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS
 export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS
 
 export DR_HOOK_NOT_MPI=""
-export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR ECMWF_SST
+export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST
 export NOUTERLOOP ILRES TSTEP4D
 export OBDIR SPSMORO OBSMONITOR
 export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN MASS_FLUX_SCHEME

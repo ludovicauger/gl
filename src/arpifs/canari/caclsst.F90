@@ -70,8 +70,8 @@ CHARACTER (LEN = 16) ::  CLNOMF
 LOGICAL :: LLEX
 
 INTEGER(KIND=JPIM) :: IEND, IHIS, INDEX, IA2, IM2, IJ2, ILDAT, ITAG, &
- & IPROLEC, IREP, IST, JL, JSTGLO, IADAT, IFDAT, IA1, IM1, IJ1, IINF, IBLK, &
- & NECSST
+ & IPROLEC, IREP, IST, JL, JSTGLO, IADAT, IFDAT, IA1, IM1, IJ1, IINF,IBLK &
+ & ,NECSST, NLBSST
 
 REAL(KIND=JPRB) :: ZSL1, ZSL2, ZSL3, ZLICE, ZCAL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -302,9 +302,12 @@ ENDIF
 
 IF (NSEAICE == 0) THEN
   ZFIELD(:)=ZCLIM(:)
+!** Do not manipulate ZFIELD when NSSTLIS = 0 because ZHIS has not been read  
+  IF (NSSTLIS > 0) THEN
   DO JL = 1,NGPTOT
     IF (ZCLIM(JL) > TMERGL .AND. ZMASK(JL) > 0.5_JPRB) ZFIELD(JL)=ZHIS(JL)
   ENDDO
+  ENDIF
 ELSE
 
 !**   4.3  cas avec actualisation de la banquise
@@ -337,7 +340,7 @@ ENDIF
 IF (NECSST == 1) THEN
 
   WRITE(NULOUT,*)' Try to read ECMWF SST and SIC'
-  CLNOMF='ICMSHANALESST'
+  CLNOMF='ICMSH'//CNMEXP(1:4)//'SST'
   WRITE(NULOUT,*)'      CLNOMF:',CLNOMF
   IPROLEC=1
   INQUIRE(FILE=CLNOMF,EXIST=LLEX)
@@ -413,6 +416,64 @@ IF (NECSST == 1) THEN
     ENDDO
   ENDIF
 
+ELSE
+
+!** Try to read SST field from boundary file
+  NLBSST = 1
+  CLNOMF='ICMSH'//CNMEXP(1:4)//'SST'
+  WRITE(NULOUT,*)'      CLNOMF:',CLNOMF
+  IPROLEC=1
+  INQUIRE(FILE=CLNOMF,EXIST=LLEX)
+  IF (.NOT.LLEX) THEN
+    WRITE(NULOUT,*)' No boundary file - STRANGE '
+    NLBSST = 0
+  ELSE
+ 
+    IHIS = 0
+    IF (MYPROC == IPROLEC) THEN
+      CALL FAITOU(IREP,NULCL1,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,&
+       & .FALSE.,1,1,IHIS,'CADRE SST')
+      CALL FADIES(IREP,NULCL1,IDATEF)
+      IFDAT=IDATEF(1)*10000+IDATEF(2)*100+IDATEF(3)
+      IA1=NCCAA(NINDAT)
+      IM1=NMM(NINDAT)
+      IJ1=NDD(NINDAT)
+      WRITE(NULOUT,'(''    date ANALYSE : '',I8,''    date SST field : '', &
+       & I8)') NINDAT,IFDAT
+!**   Read surface temperature from boundary file (T0M, assumed to be SST for water points. 
+!**                                               Should be the case for HIRLAM,ALADIN,ALARO & AROME)
+      WRITE(NULOUT,*) 'Read SURF  SURFTEMPERATURE'
+      CALL FACILE(IREP,NULCL1,'SURF',0,'TEMPERATURE',ZHIS,.FALSE.)
+      ZSST(1:NGPTOT)=ZHIS(1:NGPTOT)
+      CALL DISGRID(1,0,NGPTOTG,ZHIS)
+
+      ZFMIN = MINVAL(ZSST)
+      ZFMAX = MAXVAL(ZSST)
+      ZFMEAN = SUM(ZSST)/FLOAT(NGPTOT)
+      WRITE(NULOUT,*)'  ZSST - MIN  =', ZFMIN
+      WRITE(NULOUT,*)'  ZSST - MAX  =', ZFMAX
+      WRITE(NULOUT,*)'  ZSST - MEAN =', ZFMEAN
+
+      CALL FAIRME(IREP,NULCL1,'UNKNOWN')
+    ENDIF
+  ENDIF
+
+  IF (NPROC > 1) THEN
+    ITAG=MTAGGSUM+146
+    CALL MPL_BROADCAST(NLBSST,KROOT=IPROLEC,KTAG=ITAG,CDSTRING='CACLSST:')
+    IF (MYPROC /= IPROLEC .AND. NLBSST>0) THEN
+      CALL DISGRID(1,1,NGPTOT,ZSST)
+    ENDIF
+  ENDIF
+
+!** Replace climatological SST with SST/T0 from boundary file
+!**
+  IF (NLBSST == 1) THEN
+    DO JL = 1,NGPTOT
+      IF (ZSST(JL) > 250.0_JPRB) ZFIELD(JL)=ZSST(JL)
+    ENDDO
+  ENDIF
+!**
 ENDIF
 
 !**----------------------------------------------------------------------------

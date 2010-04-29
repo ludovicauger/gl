@@ -139,8 +139,8 @@ READ (NULNAM,NACTEX,ERR=703,END=715)
 
 ! --> temporary solution for QC of snow
 IF (LAECHK .AND. LAESNM) THEN
-  WRITE(NULOUT,*) ' --> NO CQ FOR SNOW '
-  CALL ABOR1(' ** ROUTINE CANALI - TEMPORARY NO QC FOR SNOW ** ')
+  WRITE(NULOUT,*) ' NB!!! --> NO CQ FOR SNOW '
+! -mh  CALL ABOR1(' ** ROUTINE CANALI - TEMPORARY NO QC FOR SNOW ** ')
 ENDIF  
 
 !  - 2.3 -  impression de NACTEX

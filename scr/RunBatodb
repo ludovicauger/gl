@@ -100,12 +100,14 @@ function lamflag_namelist {
     LPILOT=T
  fi
 
- if [ $AMV_OBS -eq 1 ] ; then
+ if [ $AMV_OBS -eq 1 -a "$1" = VAR ] ; then
 	LSATOB=T
  fi
 
  if [ $AMSUA_OBS -eq 1 -o $AMSUB_OBS -eq 1 ] ; then
+    if [ "$1" = VAR ]; then
     LSATEM=T
+ fi
  fi
 
  if [ $PAOB_OBS -eq 1 -a "$1" = VAR ] ; then
@@ -120,12 +122,8 @@ function lamflag_namelist {
 # Create namelist
 if [ "$1" = VAR ]; then
  LVAR=T
- LSATEM=$LSATEM
- LSATOB=$LSATOB
 elif [ "$1" = CANARI -o "$1" = CANARI_OI_MAIN -o "$1" = CANARI_EKF_SURFEX ]; then
  LVAR=F
- LSATEM=F
- LSATOB=F
 else
  echo "Unknown option in RunBatodb"
  exit 1
@@ -403,7 +401,7 @@ if [ $ANASURF != "none" ] ; then
 		echo "`mandtg ${dat} +  0`3000" >> ficdate
 
 		#--- get Namelist
-                lamflag_namelist CANARI
+                lamflag_namelist $ANASURF
 
 		#--- ODB Debug
 		if [ $ODB_VERBOSE_OUT -eq 1 ];then
@@ -413,7 +411,7 @@ if [ $ANASURF != "none" ] ; then
                  	export DR_HOOK=1
 		fi
 
-                $MPPEXEC $BINDIR/BATOR || { echo "BATODB for CANARI failed!" ; exit 1 ; }
+                $MPPEXEC $BINDIR/BATOR || { echo "BATODB for $ANASURF failed!" ; exit 1 ; }
 
 	done
 

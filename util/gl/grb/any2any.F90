@@ -40,6 +40,8 @@ SUBROUTINE any2any(infile,outfile)
                               write_gmt,ldemand_inside,lresample,       &
                               rmisval
 
+ USE constants, ONLY : gconv,rd1
+
  USE output_control, ONLY : setup_output
 
  USE uv_buffer
@@ -69,7 +71,7 @@ SUBROUTINE any2any(infile,outfile)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:),ltmp_resample(:,:)
 
- TYPE (gribkey)  :: inkey
+ TYPE (gribkey)  :: inkey,climkey
  TYPE (geometry) :: ingeo,filegeo
 
  ! Function
@@ -575,6 +577,61 @@ SUBROUTINE any2any(infile,outfile)
            allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
         ENDIF
    
+     CASE(66)
+
+        ! Snow
+        ! Rescale kg/m2 -> m3/m3
+
+        inkey = readkey(j)
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        IF ( inkey%pos /= -1 ) THEN
+           allfld(:,:,inkey%pos)  = allfld(:,:,inkey%pos) / gconv
+           allfld(:,:,j) = allfld(:,:,inkey%pos)
+           IF (printlev > 1 ) CALL print_gribkey('Rescale:',inkey)
+        ENDIF
+
+     CASE(86,193)
+
+        !
+        ! Rescale the surface soil wetness and ice
+        ! Scale kg/m2 -> m3/m3
+        !
+        !
+
+        inkey = readkey(j)
+
+        IF ( inkey%lll == 000 ) THEN
+
+           !
+           ! Upper layer water and ice
+           !
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,inkey%pos)  = allfld(:,:,inkey%pos) /(rd1 * gconv)
+              allfld(:,:,j) = allfld(:,:,inkey%pos)
+              IF (printlev > 1 ) CALL print_gribkey('Rescale:',inkey)
+           ENDIF
+
+        ELSE IF ( inkey%lll == 999 ) THEN
+
+           !
+           ! Bottom layer water and ice
+           !
+           ! First find the soil depth
+           climkey%ppp = 237
+           climkey%lll = 000
+           climkey%ttt = 105
+           CALL soft_check_key(climkey,readkey(1:nreadkey),nreadkey)
+
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,inkey%pos)  = allfld(:,:,inkey%pos) /( allfld(:,:,climkey%pos) * gconv)
+              allfld(:,:,j) = allfld(:,:,inkey%pos)
+              IF (printlev > 1 ) CALL print_gribkey('Rescale:',inkey)
+           ENDIF
+
+        ENDIF
+
      CASE(131:134)
 
         !
