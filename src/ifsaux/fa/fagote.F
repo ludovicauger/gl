@@ -168,5 +168,4 @@ C*****          KNBCSP=iii, KSTRON=ii, KPUILA=iii, KDMOPL=iii  *****
 C
       IF (LHOOK) CALL DR_HOOK('FAGOTE',1,ZHOOK_HANDLE)
       RETURN
-      IF (LHOOK) CALL DR_HOOK('FAGOTE',1,ZHOOK_HANDLE)
       END

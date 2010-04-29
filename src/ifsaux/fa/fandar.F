@@ -112,5 +112,4 @@ C*****          KDATEF(7:8)=iiiiii-iiiiii                              *****
 C
       IF (LHOOK) CALL DR_HOOK('FANDAR',1,ZHOOK_HANDLE)
       RETURN
-      IF (LHOOK) CALL DR_HOOK('FANDAR',1,ZHOOK_HANDLE)
       END
