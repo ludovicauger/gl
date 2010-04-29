@@ -274,9 +274,9 @@ INCL="module include interface common namelist function ddh lfi fa"
 [[ $utilgl -eq 0 ]] || INCL="$INCL mod inc"
 [[ $monitor -eq 0 ]] || INCL="$INCL mod"
 
-surfex_mods="-o -name ideal -o -name aux -o -name pgd -o -name canopy -o -name prep"
-surfex_mods="$surfex_mods -o -name phys -o -name init -o -name io -o -name assim"
-INCL="$INCL ideal aux pgd canopy prep phys init io assim"
+surfex_moddirs="ideal aux pgd canopy prep phys init io assim"
+INCL="$INCL $surfex_moddirs"
+surfex_mods=$(echo "$surfex_moddirs" | perl -pe 's/(\S+)/-o -name \1/g')
 
 # Module files' extension
 MOD=${MOD:=mod}
@@ -429,6 +429,12 @@ do
       excl="programs|"
     fi
 
+    if [[ "$d" = @(surfex|mse|mpa) ]] ; then
+      surfex_also="$surfex_mods"
+    else
+      surfex_also=""
+    fi
+
     makefile=$(pwd)/$mkfile.$d
     cat /dev/null > $makefile
     echo 'include $(CMDROOT)/sub.mk' >> $makefile
@@ -441,7 +447,7 @@ do
     wb=$(echo "$wa" | perl -pe 's!.*[(|]('$d')[|)].*!\1!')
 
     for i in \
-	$(find . \( -name module -o -name mod $surfex_mods \) -type d | fgrep -v '.svn' | sed 's|^\./||' | sort) \
+	$(find . \( -name module -o -name mod $surfex_also \) -type d | fgrep -v '.svn' | sed 's|^\./||' | sort) \
 	$(find . -type d  | fgrep -v '.svn' | fgrep -v './man' | sed 's|^\./||' |\
 	egrep -v "(${excl}build|svipc|include|interface|common)" |\
 	egrep -v '(namelist|function|examples|compiler)' |\

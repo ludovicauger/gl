@@ -3,7 +3,11 @@
 # Usage  : make_precompiled target_directory list_of_executables_to_delete
 #
 # Purpose: After successful MAKEUP-build, copy src/ dir away to target_directory, 
-#          excluding executables and .svn -dirs, but including links (replacing them with referent)
+#          excluding executables and .svn -dirs
+#
+# Author : Sami Saarinen, CSC, 28/4/2010
+#
+# (under construction)
 #
 
 set -eu
@@ -26,7 +30,7 @@ set -x
 
 mkdir -p $PRECOMPILED
 
-rsync -au --exclude='.svn' --copy-dirlinks --stats . $PRECOMPILED
+rsync -au --exclude='.svn' --stats . $PRECOMPILED
 
 set +x
 

@@ -187,19 +187,20 @@ fclibs:
 	@$(CMDROOT)/make_fclibs -f "$(FC)" -l "$(LD)" -s "$(SYSLIBS)" $(OPTS) 2>/dev/null
 
 precompiled:
-	@$(CMDROOT)/make_precompiled $(PRECOMPILED) $(ALL_EXES)
+#	@$(CMDROOT)/make_precompiled $(PRECOMPILED) $(ALL_EXES)
+	@echo $(CMDROOT)/make_precompiled $(PRECOMPILED) $(ALL_EXES)
 
 veryclean:  clean
 	@echo "Processing 'make $@' ..."
 	/bin/rm -f load.* log.*
 	/bin/rm -f module.map include.paths intfb.* undefs
 	/bin/rm -rf .intfb .programs
-	find . -type f -name "$(MKFILE)*" -follow | $(XARGS) /bin/rm -f
-	find . -type f -name "*~" -follow | $(XARGS) /bin/rm -f
-	find . -type f -name "#*" -follow | $(XARGS) /bin/rm -f
-	find . -maxdepth 1 -type l | $(XARGS) /bin/rm -f
+	-find . -type f -name "$(MKFILE)*" -follow | $(XARGS) /bin/rm -f
+	-find . -type f -name "*~" -follow | $(XARGS) /bin/rm -f
+	-find . -type f -name "#*" -follow | $(XARGS) /bin/rm -f
 	-find utilmonitor/prg -type l | $(XARGS) /bin/rm -f
 	-find utilmonitor/mod -type l | $(XARGS) /bin/rm -f
+	-find . -maxdepth 1 -type l | $(XARGS) /bin/rm -f
 	/bin/rm -f config.mk makefile
 
 clean:  tidy
