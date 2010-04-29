@@ -122,8 +122,8 @@ module ()
 
 module load fftw
 module switch PrgEnv-pgi PrgEnv-pathscale
-module load xtpe-quadcore
-
+module swap xt-mpt xt-mpt/3.5.0
+module swap xt-asyncpe xt-asyncpe/3.4
 
 # 6.3 HDF
 
