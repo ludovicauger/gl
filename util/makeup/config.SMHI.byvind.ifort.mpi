@@ -1,0 +1,80 @@
+# File: config.FMI.sgi_altix.ifort.mpi_only
+#
+# ifort 10-0-026 on SGI Altix IA64 1.9GHz at FMI (December 2009)
+# Using SGI's default shared memory MPI
+#
+# Before config & compile issue (in this order) :
+#  module load intel-fc-10-0-026
+#  module load intel-cc-10-0-026
+#  module load intel-mkl-10-011
+#  module load intel-idb-10-0-026 
+#
+
+MOD=mod
+
+FOPT=-O2 -ip -fno-alias -align all -ftz -fp-speculationsafe -Nmpi -Nmkl 
+
+COPT=-O2 -Nmpi -Nmkl
+
+DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES
+
+CC=icc -g
+CCFLAGS=$(COPT) $(DEFS) -w
+
+FC=ifort -g
+FCFLAGS=$(FOPT) $(DEFS) -assume byterecl -convert big_endian -traceback -w
+
+FCFREE=-free
+FCFIXED=-nofree
+AUTODBL=-r8
+
+LIBDISK=/dev/shm/$(USER)
+
+LD=ifort -g
+LDFLAGS=-Wl,-M -v -fp-stack-check -Nmpi -Nmkl
+
+AUXLIBS=/home/sm_uandr/auxlibs/auxlibs_installer.1.5/INTEL/lib
+
+# System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
+
+LD_SYS01 = -lguide
+LD_SYS02 = -lpthread
+
+# "Bufr decoding":
+LD_USR02 = /dev/shm/$(USER)/libbufr.a
+# "Gribex (or emos)":
+LD_USR04 =  /dev/shm/$(USER)/libgribex.a
+# Lapack: 
+LD_LANG01 = -lmkl_lapack95_lp64
+# Blas:
+LD_LANG02 = -lmkl_intel_lp64 -lmkl_blacs_lp64 -lmkl_core
+# MPI:
+LD_MPI01 =
+
+SYSLIBS=\
+	$(LD_USR02) $(LD_USR04) \
+	$(LD_SYS02) $(LD_SYS03) $(LD_SYS04) $(LD_SYS05) $(LD_SYS06) $(LD_SYS07) \
+	$(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
+
+RANLIB=ls -l
+
+PRESEARCH=-Wl,--start-group
+POSTSEARCH=-Wl,--end-group
+
+MPIDIR=/usr
+
+#YACCLEX_LIBS=-ly -lm
+YACCLEX_LIBS= -lm
+
+LDCC=icc -O2 -DLINUX -w
+
+NPES=16
+
+ifeq ($(PROJ),mse)
+prep_isba_%.o:	FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
+prep_isba_%.o:	HOOK_PROJS := 
+prep_isba_%.o:
+	touch $@
+
+prep_teb_%.o:	FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
+endif
