@@ -217,6 +217,18 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'DTGEND'     => $host_defs{$host}{'DTG'},
     },
 
+    # Default ALARO
+    'ALARO' => { 
+      'description' => 'Standard ALARO settings without DA',
+      'ANAATMO'     => 'none',
+      'ANASURF'     => 'none',
+      'PHYSICS'     => 'alaro',
+      'CLIMDIR'     => "$CLIMDIR",
+      'INT_BDFILE'  => "$INT_BDFILE",
+      'DFI'         => 'fdfi',
+      'DTGEND'      => $host_defs{$host}{'DTG'},
+    },
+
     # ALARO  with 3DVAR
     'ALARO_3DVAR' => {
       'PHYSICS'    => 'alaro',
@@ -273,6 +285,38 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  &copy_conf('AROME','AROME_2D');
  $test_defs{'AROME_2D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'AROME_2D','nprocx');
  $test_defs{'AROME_2D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'AROME_2D','nprocy');
+
+ &copy_conf('ALADIN','ALADIN_NH_SURFEX_1D');
+ $test_defs{'ALADIN_NH_SURFEX_1D'}{'DYNAMICS'}   = 'nh' ;
+ $test_defs{'ALADIN_NH_SURFEX_1D'}{'SURFACE'} = 'surfex';
+ $test_defs{'ALADIN_NH_SURFEX_1D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'ALADIN_NH_SURFEX_1D','nprocx');
+ $test_defs{'ALADIN_NH_SURFEX_1D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'ALADIN_NH_SURFEX_1D','nprocy');
+
+ &copy_conf('ALADIN','ALADIN_NH_SURFEX_2D');
+ $test_defs{'ALADIN_NH_SURFEX_2D'}{'DYNAMICS'}   = 'nh' ;
+ $test_defs{'ALADIN_NH_SURFEX_2D'}{'SURFACE'} = 'surfex';
+ $test_defs{'ALADIN_NH_SURFEX_2D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'ALADIN_NH_SURFEX_2D','nprocx');
+ $test_defs{'ALADIN_NH_SURFEX_2D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'ALADIN_NH_SURFEX_2D','nprocy');
+
+ &copy_conf('ALADIN','ALADIN_2D');
+ $test_defs{'ALADIN_2D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'ALADIN_2D','nprocx');
+ $test_defs{'ALADIN_2D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'ALADIN_2D','nprocy');
+
+ &copy_conf('ALARO','ALARO_NH_SURFEX_1D');
+ $test_defs{'ALARO_NH_SURFEX_1D'}{'DYNAMICS'}   = 'nh' ;
+ $test_defs{'ALARO_NH_SURFEX_1D'}{'SURFACE'} = 'surfex';
+ $test_defs{'ALARO_NH_SURFEX_1D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'ALARO_NH_SURFEX_1D','nprocx');
+ $test_defs{'ALARO_NH_SURFEX_1D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'ALARO_NH_SURFEX_1D','nprocy');
+
+ &copy_conf('ALARO','ALARO_NH_SURFEX_2D');
+ $test_defs{'ALARO_NH_SURFEX_2D'}{'DYNAMICS'}   = 'nh' ;
+ $test_defs{'ALARO_NH_SURFEX_2D'}{'SURFACE'} = 'surfex';
+ $test_defs{'ALARO_NH_SURFEX_2D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'ALARO_NH_SURFEX_2D','nprocx');
+ $test_defs{'ALARO_NH_SURFEX_2D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'ALARO_NH_SURFEX_2D','nprocy');
+
+ &copy_conf('ALARO','ALARO_2D');
+ $test_defs{'ALARO_2D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'ALARO_2D','nprocx');
+ $test_defs{'ALARO_2D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'ALARO_2D','nprocy');
 
  &copy_conf('AROME','AROME_EDMFM');
  $test_defs{'AROME_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
@@ -587,6 +631,64 @@ sub submission_host_defs{
        },
        'AROME_2D' => {
          'nprocx' =>  '8',
+         'nprocy' =>  '8',
+       },
+       'ALADIN_NH_SURFEX_1D' => {
+         'nprocx' =>  '1',
+         'nprocy' => '64',
+       },
+       'ALADIN_NH_SURFEX_2D' => {
+         'nprocx' =>  '8',
+         'nprocy' =>  '8',
+       },
+       'ALARO_NH_SURFEX_1D' => {
+         'nprocx' =>  '1',
+         'nprocy' => '64',
+       },
+       'ALARO_NH_SURFEX_2D' => {
+         'nprocx' =>  '8',
+         'nprocy' =>  '8',
+       },
+       'ALADIN_2D' => {
+         'nprocx' =>  '8',
+         'nprocy' =>  '8',
+       },
+       'ALARO_2D' => {
+         'nprocx' =>  '8',
+         'nprocy' =>  '8',
+       },
+     },
+     'ecgate' => {
+       'AROME_1D' => {
+         'nprocx' =>  '1',
+         'nprocy' => '40',
+       },
+       'AROME_2D' => {
+         'nprocx' =>  '5',
+         'nprocy' =>  '8',
+       },
+       'ALADIN_NH_SURFEX_1D' => {
+         'nprocx' =>  '1',
+         'nprocy' => '40',
+       },
+       'ALADIN_NH_SURFEX_2D' => {
+         'nprocx' =>  '5',
+         'nprocy' =>  '8',
+       },
+       'ALARO_NH_SURFEX_1D' => {
+         'nprocx' =>  '1',
+         'nprocy' => '40',
+       },
+       'ALARO_NH_SURFEX_2D' => {
+         'nprocx' =>  '5',
+         'nprocy' =>  '8',
+       },
+       'ALADIN_2D' => {
+         'nprocx' =>  '5',
+         'nprocy' =>  '8',
+       },
+       'ALARO_2D' => {
+         'nprocx' =>  '5',
          'nprocy' =>  '8',
        },
      },
