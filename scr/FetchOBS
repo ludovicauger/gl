@@ -165,7 +165,7 @@ cat << EOF > oextr.dat
 EOF
 #
 
-        $BINDIR/obsextr < oextr.dat || exit
+        $MPPGL $BINDIR/obsextr < oextr.dat || exit
         LAST_FOUND_DTG=$CDTG
 
      else

@@ -31,6 +31,7 @@ $TARGETNODE  = $SMSHOST;
 'ZNPROCX'       => 'export NPROCX=1' ,
 'ZNPROCY'       => 'export NPROCY=1' ,
 'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 1"' ,
+'ZMPPGL'        => 'export MPPGL=""' ,
 'ZEMPTY'        => ''
     );
 

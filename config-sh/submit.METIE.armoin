@@ -22,6 +22,7 @@ sub get_job
      'ZEMPTY'    => '',
      'ZFPE'      => 'export DR_HOOK_IGNORE_SIGNALS=8',
      'ZMPPEXEC'  => 'export MPPEXEC=""',
+     'ZMPPGL'    => 'export MPPGL=""' ,
    );
 
    # Define the default parallell job
@@ -32,6 +33,7 @@ sub get_job
      'ZEMPTY'    => '',
      'ZFPE'      => 'export DR_HOOK_IGNORE_SIGNALS=8',
      'ZMPPEXEC'  => 'export MPPEXEC="mpiexec -l -n 4 "',
+     'ZMPPGL'    => 'export MPPGL=""' ,
      'ZNPROC'    => 'export NPROC=4' ,
      'ZNPROCX'   => 'export NPROCX=1' ,
      'ZNPROCY'   => 'export NPROCY=4' ,

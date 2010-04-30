@@ -112,7 +112,7 @@ echo ' /' >> naminterp
 
 # Run the interpolation
 
-$BINDIR/gl $INFILE -o ./tmpfile $GLFLAG -s -n naminterp || exit
+$MPPGL $BINDIR/gl $INFILE -o ./tmpfile $GLFLAG -s -n naminterp || exit
 
 mv ./tmpfile $OUTFILE
 

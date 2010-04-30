@@ -43,6 +43,7 @@ unless ( $nproc eq ( $nprocx * $nprocy ) ) { die "NPROCX ($nprocx) * NPROCY ($np
         'ZNPROCX'   => 'export NPROCX=1' ,
         'ZNPROCY'   => 'export NPROCY=1' ,
 	'ZMPPEXEC'  => 'export MPPEXEC=""',
+        'ZMPPGL'   => 'export MPPGL=""' ,
 	'ZMPPCD'    => '',
         'ZAAEMPTY'  => '',
     );

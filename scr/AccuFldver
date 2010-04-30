@@ -26,13 +26,13 @@ export DR_HOOK_NOT_MPI=1
  done
 
 # Average
-$BINDIR/xtool \
+$MPPGL $BINDIR/xtool \
  -sdtg1 $DTGBEG -edtg1 $DTGEND    \
  -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_an_@YYYY@@MM@@DD@@HH@+000 \
  -fcint $FCINT -o acc_an_ave_$DTG+000 -op AVE
 
 # STDV
-$BINDIR/xtool \
+$MPPGL $BINDIR/xtool \
  -sdtg1 $DTGBEG -edtg1 $DTGEND    \
  -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_an_@YYYY@@MM@@DD@@HH@+000 \
  -p2 acc_an_ave_$DTG+000 \
@@ -46,20 +46,20 @@ for LL in $FLDVER_HOURS ; do
    LLL=`perl -e "printf('%3.3i', '$LL')"`
 
    # Average
-   $BINDIR/xtool \
+   $MPPGL $BINDIR/xtool \
     -sdtg1 $DTGBEG_FC -edtg1 $DTGEND_FC \
     -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_fc_@YYYY@@MM@@DD@@HH@+$LLL \
     -fcint $FCINT -o acc_fc_ave_$DTG+$LLL -op AVE
 
    # STDV
-   $BINDIR/xtool \
+   $MPPGL $BINDIR/xtool \
     -sdtg1 $DTGBEG -edtg1 $DTGEND    \
     -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_fc_@YYYY@@MM@@DD@@HH@+$LLL \
     -p2 acc_fc_ave_$DTG+$LLL \
     -fcint $FCINT -o acc_fc_stdv_$DTG+$LLL -op STDV
 
    # BIAS (an-fc)
-   $BINDIR/xtool \
+   $MPPGL $BINDIR/xtool \
     -sdtg1 $DTGBEG    -edtg1 $DTGEND    \
     -sdtg2 $DTGBEG_FC -edtg2 $DTGEND_FC \
     -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_an_@YYYY@@MM@@DD@@HH@+000 \
@@ -67,7 +67,7 @@ for LL in $FLDVER_HOURS ; do
     -fcint $FCINT -op DIFF -o acc_bias_$DTG+$LLL
 
    # RMSE (an-fc)**2
-   $BINDIR/xtool \
+   $MPPGL $BINDIR/xtool \
     -sdtg1 $DTGBEG    -edtg1 $DTGEND    \
     -sdtg2 $DTGBEG_FC -edtg2 $DTGEND_FC \
     -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_an_@YYYY@@MM@@DD@@HH@+000 \

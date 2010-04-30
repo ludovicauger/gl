@@ -37,6 +37,7 @@ $npools= $nprocx * $nprocy ;
    'ZNPROCY'         => 'export NPROCY=1' ,
    'ZNPOOLS'         => 'export NPOOLS='.$npools ,
    'ZMPPEXEC'        => 'export MPPEXEC="/software/tools/bin/mpprun"' ,
+   'ZMPPGL'          => 'export MPPGL=""' ,
    'ZKEEP_NAME'      => 'export SCAMPI_DISABLE_ARGV0_MOD=1',
    'ZAAEMPTY'        => '',
 );

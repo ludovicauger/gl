@@ -25,6 +25,7 @@ $TARGETNODE  = $SMSHOST;
         'NAME'            => $submit_type.' -J '.$job,
         'ZNPROC'          => 'export NPROC=1' ,
         'ZMPPEXEC'        => 'export MPPEXEC="/software/tools/bin/mpprun"' ,
+        'ZMPPGL'          => 'export MPPGL=""' ,
         'ZKEEP_NAME'      => 'export SCAMPI_DISABLE_ARGV0_MOD=1',
         'ZAAEMPTY'        => '',
     );

@@ -58,7 +58,7 @@ EOF
 
 if [ $FORCE = "yes" -o ! -s $ARCHIVE/fld_an_${DTG}+000 ] ; then
    [[ -s $AN_FILE ]] && \
-   $BINDIR/gl $FILE_FLAG -n namefld -o fld_an_${DTG}+000 $AN_FILE
+   $MPPGL $BINDIR/gl $FILE_FLAG -n namefld -o fld_an_${DTG}+000 $AN_FILE
 fi
 
 # Forecasts
@@ -69,7 +69,7 @@ for LL in $FLDVER_HOURS ; do
    if [ $FORCE = "yes" -o ! -s $ARCHIVE/fld_fc_${DTG}+$LLL ] ; then
       FILE=$( echo $FC_FILE | sed "s/@LLL@/$LLL/g" )
       if [ -s $FILE ] ; then
-         $BINDIR/gl $FILE_FLAG -n namefld -o fld_fc_${DTG}+$LLL $FILE
+         $MPPGL $BINDIR/gl $FILE_FLAG -n namefld -o fld_fc_${DTG}+$LLL $FILE
          
       fi 
    fi 

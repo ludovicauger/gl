@@ -126,21 +126,21 @@ EOF
 
       if [ $GTYPE = "his" ] ; then
 
-           $BINDIR/gl -p $FROMDIR/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG} || exit
+           $MPPGL $BINDIR/gl -p $FROMDIR/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG} || exit
 
          if [ $MG -eq 0 ] ; then
             if [ $ANASURF != "none" ] ; then
               if [ $DTG != $DTGBEG ]; then
-                $BINDIR/gl -p $FROMDIR/ICMSHANAL+0000 -o $ARCHIVE/sa${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+                $MPPGL $BINDIR/gl -p $FROMDIR/ICMSHANAL+0000 -o $ARCHIVE/sa${DTG}+000grib -s -n namelist_makegrib${MG} || exit
               fi
             fi
             if [ $ANAATMO != "none" ] ; then
               if [ $DTG != $DTGBEG ] ; then
                 if [ $ANAATMO == "4DVAR" ] ; then
-                   $BINDIR/gl -p $FROMDIR/ICMSHTRAJ+0000 -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+                   $MPPGL $BINDIR/gl -p $FROMDIR/ICMSHTRAJ+0000 -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
                 fi
-                $BINDIR/gl -p $FROMDIR/MXMIN1999+0000 -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
-                $BINDIR/gl -p $FROMDIR/ANAB1999+0000  -o $ARCHIVE/ba${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+                $MPPGL $BINDIR/gl -p $FROMDIR/MXMIN1999+0000 -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+                $MPPGL $BINDIR/gl -p $FROMDIR/ANAB1999+0000  -o $ARCHIVE/ba${DTG}+000grib -s -n namelist_makegrib${MG} || exit
               fi
             fi
          fi
@@ -148,7 +148,7 @@ EOF
         # Postprocessed files may not exist
 
         if [ -s $ARCHIVE/$A ] ; then
-          $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG} || exit
+          $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG} || exit
         fi
       fi
 
@@ -156,7 +156,7 @@ EOF
       # Convert the SURFEX file if available
       #
       if [ -s $FROMDIR/$S ] && [ $GTYPE = "his" ] ; then
-           $BINDIR/gl -p $FROMDIR/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}  || exit
+           $MPPGL $BINDIR/gl -p $FROMDIR/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}  || exit
         fi
 
     done # file type loop

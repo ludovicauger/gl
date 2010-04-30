@@ -77,7 +77,7 @@ if [ $HOST_MODEL = "ifs" ] || [ $HOST_MODEL = "hir" ] ; then
  fi
 
  export DR_HOOK_NOT_MPI=1
- $BINDIR/gl $INFILE -o ICMSH${CNMEXP}INIT $GLFLAG -s -n naminterp || exit
+ $MPPGL $BINDIR/gl $INFILE -o ICMSH${CNMEXP}INIT $GLFLAG -s -n naminterp || exit
 
 else # $HOST_MODEL = "ald"
 

@@ -111,7 +111,7 @@ EOF
      ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II fort.10
   fi
 
-  $BINDIR/fldextr || exit
+  $MPPGL $BINDIR/fldextr || exit
 
   mv vfld* ../.
   done
