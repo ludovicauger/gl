@@ -64,7 +64,7 @@ CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
 MODEXTS=-E F90 -E F -E f90
 
 # EMOSLIB
-EMOSLIB := -L /users/library/package/auxlibs/1.5/intel/lib -lgribex -lbufr
+EMOSLIB := -L /users/library/package/auxlibs/1.5/intel/lib -lgribexR64 -lbufrR64
 
 # MPI
 MPILIB = -L /users/library/package/mpich2/1.1.1p1/intel/lib  -lfmpi -lmpi
