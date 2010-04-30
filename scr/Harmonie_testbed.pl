@@ -126,7 +126,6 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
 unless ( exists $host_defs{$host}{'DTG'} ) { $host_defs{$host}{'DTG'} = $dtg ; } ;
 unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $dtgend ; } ;
 
-
 #
 # Define different test cases
 # Simpler deviations are defined after the main definition
@@ -266,6 +265,14 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  # Do not reuse already interpolated boundaries
  delete $test_defs{'AROME_BD_ALADIN'}{'INT_BDFILE'} ;
  delete $test_defs{'AROME_BD_ALADIN'}{'INI_SINI_FILE'} ;
+
+ &copy_conf('AROME','AROME_1D');
+ $test_defs{'AROME_1D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'AROME_1D','nprocx');
+ $test_defs{'AROME_1D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'AROME_1D','nprocy');
+
+ &copy_conf('AROME','AROME_2D');
+ $test_defs{'AROME_2D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'AROME_2D','nprocx');
+ $test_defs{'AROME_2D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'AROME_2D','nprocy');
 
  &copy_conf('AROME','AROME_EDMFM');
  $test_defs{'AROME_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
@@ -437,6 +444,7 @@ unless ( $get_val eq "undefined" ) {
  open CI, "< $config_input" or die "cannot open $config_input \n";
  open CO, "> $config_output" or die "cannot open $config_output \n";
 
+ print "\n";
  print " Input $config_input \n";
  print " Output $config_output \n\n";
 
@@ -463,6 +471,68 @@ unless ( $get_val eq "undefined" ) {
  };
  close CI ;
  close CO ;
+
+ #
+ # Copy the host job submission details in Env_submit if any information has been given and was well defined
+ #
+
+ if (( exists($test_defs{$config}{'Env_submit'}) ) && ( $test_defs{$config}{'Env_submit'} > 0 ) ){
+   for $var ( sort keys %{ $test_defs{$config}{'Env_submit'} } ) {
+     if ( $test_defs{$config}{'Env_submit'}{$var} eq 'submission_details_undefined'){
+       @submit_not_defined="HOST=$host CONFIG=$config VAR=$var";
+     }
+   }
+   if ( @submit_not_defined > 0 ){
+     print "Env_submit can not be altered because the following undefined values were found:\n";
+     for $undef_line ( @submit_not_defined  ){
+       print "$undef_line\n";
+     }
+     exit 1;
+   } else {
+     if ( $start eq 1 ) {
+       $HM_WD=$ENV{HM_WD} ;
+       $submit_input=$HM_WD."/Env_submit";
+     } else {
+       $submit_input=$hm_rev."/Env_submit";
+     } ;
+
+     $submit_output="Env_submit";
+
+     open SI, "< $submit_input" or die "cannot open $submit_input \n";
+     open SO, "> $submit_output" or die "cannot open $submit_output \n";
+
+     print "\n\n";
+     print " Input $submit_input \n";
+     print " Output $submit_output \n\n";
+
+
+     #
+     # Read the input file and change requested variables
+     #
+
+     while ( <SI> ) {
+       chomp ;
+       for $role ( sort keys %{ $test_defs{$config}{'Env_submit'} } ) {
+         if ( $_ =~ /\$$role\s*=/ ) {
+           @tmp = split(' #',$_) ;
+           $tmp[0]=~s/\s+//g;                     # Remove possible blanks in string
+           @subcheck = split('=',$tmp[0]);
+           if ( "\$$role" eq "$subcheck[0]" ) {
+              print SO "#OLD: $_\n";
+              print " Change $tmp[0] to \$$role=$test_defs{$config}{'Env_submit'}{$role} \n";
+              $tmp[0]="\$$role=$test_defs{$config}{'Env_submit'}{$role};";
+              $_=$tmp[0];
+           };
+         };
+       };
+       print SO "$_\n";
+     };
+     close SI ;
+     close SO
+   }
+ } else {
+   print "Using default Env_submit\n";
+ }
 
 
  if ( $start eq 0 ) { exit 0 } ;
@@ -501,3 +571,34 @@ sub copy_conf{
       } ;
 
  } ;
+
+######### SUBMISSION DETAILS (Env_submit) #################
+sub submission_host_defs{
+  $sub_host   = shift @_ ;
+  $sub_config = shift @_ ;
+  $sub_var    = shift @_ ;
+
+  %submission_test_defs = (
+
+    'njord' => {
+       'AROME_1D' => {
+         'nprocx' =>  '1',
+         'nprocy' => '64',
+       },
+       'AROME_2D' => {
+         'nprocx' =>  '8',
+         'nprocy' =>  '8',
+       },
+     },
+  );
+
+  #
+  # List available configurations if the requested is not recognized
+  #
+  unless ( exists $submission_test_defs{$sub_host}{$sub_config}{$sub_var} ) {
+     return "submission_details_undefined";
+  };
+
+  return "$submission_test_defs{$sub_host}{$sub_config}{$sub_var}";
+}
+
