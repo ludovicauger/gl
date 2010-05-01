@@ -206,23 +206,23 @@ IF(.NOT.LGAUSS) THEN
   IF(KYEAR/=IDATE(1)) THEN
     WRITE(KULOUT,*) ' YEAR(surfex) =',IDATE(1),' MONTH(atm)=',KYEAR
     WRITE(KULOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Year different !!'
-!   CALL ABOR1_SFX('AROINI_SURF : SURFEX and ATMOspheric Year different !!')
+    CALL ABOR1_SFX('AROINI_SURF : SURFEX and ATMOspheric Year different !!')
   ENDIF
   IF(KMONTH/=IDATE(2)) THEN
     WRITE(KULOUT,*) ' MONTH(surfex) =',IDATE(2),' MONTH(atm)=',KMONTH
     WRITE(KULOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Month different !!'
-!   CALL ABOR1_SFX('AROINI_SURF : SURFEX and ATMOspheric Month different !!')
+    CALL ABOR1_SFX('AROINI_SURF : SURFEX and ATMOspheric Month different !!')
   ENDIF
   IF(KDAY/=IDATE(3)) THEN
     WRITE(KULOUT,*) ' DAY(surfex) =',IDATE(3),' DAY(atm)=',KDAY
     WRITE(KULOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Day different !!'
-!   CALL ABOR1_SFX('AROINI_SURF : SURFEX and ATMOspheric Day different !!')
+    CALL ABOR1_SFX('AROINI_SURF : SURFEX and ATMOspheric Day different !!')
   ENDIF
   !add +- 60 because of CFU activation => surfex time increment at STEP 0 !
   IF(KSSSSS>INT(ZTIME).OR.KSSSSS<(INT(ZTIME)-60)) THEN
     WRITE(KULOUT,*) ' TIME(surfex) =',INT(ZTIME),' TIME(atm)=',KSSSSS
     WRITE(KULOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Time different !!'
-!   CALL ABOR1_SFX('AROINI_SURF : SURFEX and ATMOspheric Time different !!')
+    CALL ABOR1_SFX('AROINI_SURF : SURFEX and ATMOspheric Time different !!')
   ENDIF
 ELSE
 !
