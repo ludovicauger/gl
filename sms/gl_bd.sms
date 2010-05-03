@@ -47,7 +47,7 @@ gl_bd.sms:  boundary intepolation with gl
  fi
 
  ## Create boundary files at low resolution if needed
- if [ "$ANAATMO" = 4DVAR -a $MLL -le 3 ] ; then
+ if [ "$ANAATMO" = 4DVAR -a $MLL -le 3 -a $DTG -ne $DTGBEG ] ; then
    loop=1
    while [ $loop -le $NOUTERLOOP ]; do
      res=`echo $ILRES | cut -d, -f$loop`
@@ -57,7 +57,7 @@ gl_bd.sms:  boundary intepolation with gl
      if [ -s $out ] ; then
        echo gl: Found $out
      else
-       gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $out -c $clim || exit
+       gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $out -c $clim -f yes || exit
      fi
      loop=$(( $loop + 1 ))
    done
