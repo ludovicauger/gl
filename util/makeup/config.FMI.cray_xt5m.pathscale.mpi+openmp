@@ -64,10 +64,10 @@ ifeq ($(PROJ),arp)
 endif
 
 #-- Suddenly FMI's Cray has problems with this routine -- temporary "fix" below:
-ifeq ($(PROJ),gribex)
-gbitmap.o:
-	touch $@
-endif
+#ifeq ($(PROJ),gribex)
+#gbitmap.o:
+#	touch $@
+#endif
 
 # util/auxlibs/{rgb, gribex, bufr}
 

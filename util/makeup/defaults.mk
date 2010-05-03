@@ -3,8 +3,6 @@
 NPES=8
 OPTS=
 
-MOD=mod
-
 FOPT=
 
 COPT=

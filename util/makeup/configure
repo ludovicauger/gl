@@ -162,7 +162,7 @@ if [[ $rsync -eq 1 ]] ; then
     rsync_verb="v"
   fi
   wpdir=$(\cd $wpdir; pwd)
-  echo "Performing rsync to $wpdir ..."
+  echo "Performing rsync of util and src to $wpdir ..."
   cd $BASEROOT
   for d in util src
   do
@@ -338,41 +338,94 @@ date
 echo "ROOT-dir is $ROOT"
 echo "MPIDIR is $MPIDIR"
 
+#-- Generate directory links necessary for further processing
+
+for d in $INCLPROJ
+do
+  if [[ "$d" = "utilgl" ]] ; then
+    /bin/rm -f $d # Just a symbolic link to $GLROOT, if any
+    REL_GLROOT=$(echo "$GLROOT" | sed "s|$BASEROOT|..|")
+    ln -s $REL_GLROOT $d
+  elif [[ "$d" = "utilmonitor" ]] ; then
+    /bin/rm -f $d # Just a symbolic link to $MONROOT, if any
+    REL_MONROOT=$(echo "$MONROOT" | sed "s|$BASEROOT|..|")
+    ln -s $REL_MONROOT $d
+  elif [[ "$d" = "utiloulan" ]] ; then
+    /bin/rm -f $d # Just a symbolic link to $OUROOT, if any
+    REL_OUROOT=$(echo "$OUROOT" | sed "s|$BASEROOT|..|")
+    ln -s $REL_OUROOT $d
+  elif [[ "$d" = @(rgb|gribex|bufr) ]] ; then
+    /bin/rm -f $d # Just a symbolic link to $AUXROOT/${d}_<latest_version>
+    dlatest=$(\cd $AUXROOT; \ls -dC1 ${d}_* | sort | tail -1)
+    REL_AUXROOT=$(echo "$AUXROOT" | sed "s|$BASEROOT|..|")
+    ln -s $REL_AUXROOT/$dlatest $d
+  fi
+  if [[ ! -d $d ]] ; then
+    wa="(odbport|odbdummy|odbmain|mpi_serial$grep_odbs)"
+    wb=$(echo "$wa" | perl -pe 's!.*[(|]('$d')[|)].*!\1!')
+    if [[ "$d" = "$wb" ]] ; then
+      ln -s odb $d
+    fi
+  fi
+done
+
+#-- Generate module map : module_object_file.o vs. module_name -pairs
+
+echo "Mapping module names to module files ..."
+
+mgrep=$CMDROOT/mgrep
+modmap=$ROOT/module.map
+
+[[ $speed -eq 1 ]] || /bin/rm -f $modmap
+
+if [[ ! -f $modmap ]] ; then
+  cat /dev/null > $modmap
+
+  follow=""
+  [[ $utilgl      -eq 0 ]] || follow="-follow"
+  [[ $utilmonitor -eq 0 ]] || follow="-follow"
+
+  for d in $(find $ROOT \( -name module -o -name mod $surfex_mods \) $follow -type d -print | fgrep -v '.svn')
+  do
+    wa="(odbport|odbdummy|odbmain|mpi_serial$grep_odbs)"
+    hasdir=$(echo "$d" | egrep "/$wa/" 2>/dev/null || :)
+    if [[ X"$hasdir" = X ]] ; then # Take ODB stuff only once 
+     find $d \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -type f -print |\
+       fgrep -v '/.' |\
+       $xargs $mgrep -i '^\s*module\s+\S+' |\
+       fgrep -iv procedure |\
+       perl -pe 's/:\s*module\s+/ /i; s#^\s*(.*)/##; $x=$1; s/\.(F90|F|f90|f)\b/.o/; s/^(\S+)\s+(\S+)/\L\2\E.o \1 $x/x;' |\
+       awk '{if ($1 != $2) { print; } else { printf("%s %s %s OK\n",$1,$2,$3); }}' >> $modmap
+    fi
+  done
+fi
+
+echo "  Total $(cat $modmap | wc -l) module files"
+echo "  Total $(fgrep -v OK $modmap | wc -l) module names use non-standard file name"
+
+grepstr="($(awk '{if (NF == 3) {printf("%s|",$1)}}' $modmap)_ZZZ_)"
+perlstr=$(awk '{if (NF == 3) {printf("s/\\b%s/%s/g; ",$1,$2)}}' $modmap)
+
+modpath=$ROOT/.modpath
+if [[ ! -d $modpath ]] ; then
+  mkdir -p $modpath 2>/dev/null || :
+fi
+
+#-- Generate include paths 
+#   Note  : We exclude module dirs as module files will be linked to a common directory
+#   Reason: Shell max args length (often just 4096 characters) may exceed on some systems
+
 echo "Generating include paths ..."
 
-inclpath=$LIBDISK/include.paths
+inclpath=$ROOT/include.paths
 
 [[ $speed -eq 1 ]] || /bin/rm -f $inclpath
 
 if [[ ! -f $inclpath ]] ; then
-  ACC=""
+  ALLACC=$(awk '{print $3}' $modmap | sort -u | sed 's|'"$ROOT"'|@|g' | perl -pe 's/\n//g')
+  INCACC=""
   for d in $INCLPROJ
   do
-    if [[ "$d" = "utilgl" ]] ; then
-      /bin/rm -f $d # Just a symbolic link to $GLROOT, if any
-      REL_GLROOT=$(echo "$GLROOT" | sed "s|$BASEROOT|..|")
-      ln -s $REL_GLROOT $d
-    elif [[ "$d" = "utilmonitor" ]] ; then
-      /bin/rm -f $d # Just a symbolic link to $MONROOT, if any
-      REL_MONROOT=$(echo "$MONROOT" | sed "s|$BASEROOT|..|")
-      ln -s $REL_MONROOT $d
-    elif [[ "$d" = "utiloulan" ]] ; then
-      /bin/rm -f $d # Just a symbolic link to $OUROOT, if any
-      REL_OUROOT=$(echo "$OUROOT" | sed "s|$BASEROOT|..|")
-      ln -s $REL_OUROOT $d
-    elif [[ "$d" = @(rgb|gribex|bufr) ]] ; then
-      /bin/rm -f $d # Just a symbolic link to $AUXROOT/${d}_<latest_version>
-      dlatest=$(\cd $AUXROOT; \ls -dC1 ${d}_* | sort | tail -1)
-      REL_AUXROOT=$(echo "$AUXROOT" | sed "s|$BASEROOT|..|")
-      ln -s $REL_AUXROOT/$dlatest $d
-    fi
-    if [[ ! -d $d ]] ; then
-      wa="(odbport|odbdummy|odbmain|mpi_serial$grep_odbs)"
-      wb=$(echo "$wa" | perl -pe 's!.*[(|]('$d')[|)].*!\1!')
-      if [[ "$d" = "$wb" ]] ; then
-        ln -s odb $d
-      fi
-    fi
     if [[ -d $d ]] ; then
       follow=""
       [[ "$d" != @(utilgl|utilmonitor|utiloulan|rgb|gribex|bufr) ]] || follow="-follow"
@@ -382,19 +435,23 @@ if [[ ! -f $inclpath ]] ; then
 	    egrep -v '(build|programs|svipc|examples|.svn|compiler|man)' |\
             egrep -v '(config|options|scripts|perl|prescreen|y2k.obsolete|bufrbase|extras|preodb)')
         do
-	  ACC="${ACC}@/$ii"
+          incs=$(find $ii -maxdepth 1 -type f \( -name '*.h' -o -name '*.inc' \) -print | head -1)
+          if [[ X"$incs" != X ]] ; then
+	    ALLACC="${ALLACC}@/$ii"
+	    INCACC="${INCACC}@/$ii"
+          fi
         done
       done
     fi
   done
 
-  INCLDIRS="-I . -I \$ROOT/.intfb$(echo "$ACC" | sed 's|[@]| -I \$ROOT|g')"
-  INCLPACK="-I . -I \$(MPIDIR_INCL) -I \$(ROOT)/.intfb$(echo "$ACC" | sed 's|[@]| -I \$\(ROOT\)|g')"
+  INCLDIRS="-I . -I \$ROOT/.intfb$ -I \$(ROOT)/.modpath$(echo "$ALLACC" | sed 's|[@]| -I \$ROOT|g')"
+  INCLPACK="-I . -I \$(MPIDIR_INCL) -I \$(ROOT)/.intfb -I \$(ROOT)/.modpath$(echo "$INCACC" | sed 's|[@]| -I \$\(ROOT\)|g')"
   if [[ X"$modincl" != X ]] ; then
     INCLPACK="$INCLPACK$(echo "@@@$INCLPACK" | perl -pe 's/-I/###/g')"
     INCLPACK=$(echo "$INCLPACK" | perl -pe 's/[@][@][@]/ /; s/[#][#][#]/-'"$modincl"'/g')
   fi
-     VPATH="\$(MPIDIR_INCL) \$(ROOT)/.intfb$(echo "$ACC" | sed 's|[@]| \$\(ROOT\)|g')"
+     VPATH="\$(MPIDIR_INCL) \$(ROOT)/.intfb$(echo "$ALLACC" | sed 's|[@]| \$\(ROOT\)|g')"
 
   cat /dev/null > $inclpath
   echo "incldirs=$INCLDIRS" >> $inclpath
@@ -411,43 +468,11 @@ INCLDIRS=$(eval echo $INCLDIRS)
 
 echo "  VPATH=$VPATH"
 
-#-- Generate module map : module_object_file.o vs. module_name -pairs
-
-echo "Mapping module names to module files ..."
-
-mgrep=$CMDROOT/mgrep
-modmap=$LIBDISK/module.map
-
-[[ $speed -eq 1 ]] || /bin/rm -f $modmap
-
-if [[ ! -f $modmap ]] ; then
-  cat /dev/null > $modmap
-
-  follow=""
-  [[ $utilgl      -eq 0 ]] || follow="-follow"
-  [[ $utilmonitor -eq 0 ]] || follow="-follow"
-
-  for d in $(find $ROOT \( -name module -o -name mod $surfex_mods \) $follow -type d | fgrep -v '.svn')
-  do
-    find $d \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -type f |\
-     fgrep -v '/.' |\
-     $xargs $mgrep -i '^\s*module\s+\S+' |\
-     fgrep -iv procedure |\
-     perl -pe 's/:\s*module\s+/ /i; s#^\s*(.*)/##; $x=$1; s/\.(F90|F|f90|f)\b/.o/; s/^(\S+)\s+(\S+)/\L\2\E.o \1 $x/x;' |\
-     awk '{if ($1 != $2) { print; } else { printf("%s %s %s OK\n",$1,$2,$3); }}' >> $modmap
-  done
-fi
-
-echo "  Total $(cat $modmap | wc -l) module files"
-echo "  Total $(fgrep -v OK $modmap | wc -l) module names use non-standard file name"
-
-grepstr="($(awk '{if (NF == 3) {printf("%s|",$1)}}' $modmap)_ZZZ_)"
-perlstr=$(awk '{if (NF == 3) {printf("s/\\b%s/%s/g; ",$1,$2)}}' $modmap)
+#-- Generate actual makefiles
 
 echo "Generating ${mkfile}*'s ..."
 
 /bin/rm -f ${mkfile}* config.mk _Makefile*
-
 
 mkdepend=$CMDROOT/sfmakedepend
 LIBS="-L\$(LIBDISK)"
@@ -455,7 +480,7 @@ LIBSFULL=""
 
 #-- Prepare sources for lib.programs.a 
 mkdir -p .programs/programs 2>/dev/null || :
-find $(find . -name 'programs' -type d) \
+find $(find . -name 'programs' -type d -print) \
    \( -name '*.F' -o -name '*.F90' -o -name '*.f90' \) \
    -type f |xargs -n1 --replace=XX ln -s ../.XX .programs/programs/ 2>/dev/null || : 
 
@@ -504,8 +529,8 @@ do
     wb=$(echo "$wa" | perl -pe 's!.*[(|]('$d')[|)].*!\1!')
 
     for i in \
-	$(find . \( -name module -o -name mod $surfex_also \) -type d | fgrep -v '.svn' | sed 's|^\./||' | sort) \
-	$(find . -type d  | fgrep -v '.svn' | fgrep -v './man' | sed 's|^\./||' |\
+	$(find . \( -name module -o -name mod $surfex_also \) -type d -print | fgrep -v '.svn' | sed 's|^\./||' | sort) \
+	$(find . -type d -print | fgrep -v '.svn' | fgrep -v './man' | sed 's|^\./||' |\
 	egrep -v "(${excl}build|svipc|include|interface|common)" |\
 	egrep -v '(namelist|function|examples|compiler)' |\
 	egrep -v '(config|options|scripts|perl|prescreen|y2k.obsolete|bufrbase|preodb|WebgraF)' )
@@ -697,7 +722,7 @@ CONFIGMK='$(ROOT)/'$(basename $configmk)
 DEFAULTS='$(CMDROOT)/defaults.mk'
 
 REL_CMDROOT=$(echo "$CMDROOT" | sed "s|$BASEROOT|..|")
-find . -maxdepth 1 -type l \( -name configure -o -name unconfigure \) | $xargs /bin/rm -f
+find . -maxdepth 1 -type l \( -name configure -o -name unconfigure \) -print | $xargs /bin/rm -f
 ln -s $REL_CMDROOT/configure .
 ln -s $REL_CMDROOT/unconfigure .
 
@@ -804,6 +829,13 @@ FCLIBS=$($meik fclibs)
 echo "FCLIBS=$FCLIBS"    >> $configmk
 echo ""                  >> $configmk
 
+echo "MOD=$MOD"          >> $configmk
+echo ""                  >> $configmk
+echo "MODPATH=$modpath"  >> $configmk
+echo ""                  >> $configmk
+echo "MODMAP=$modmap"    >> $configmk
+echo ""                  >> $configmk
+
 echo "# Grand total of $totobjs objects will be created" >> $configmk
 echo ""                  >> $configmk
 
@@ -816,7 +848,7 @@ echo "Done."
 
 if [[ $rsync -eq 1 ]] ; then
   echo ""
-  echo "Before 'gmake' give : cd $SAVEROOT"
+  echo "Before 'gmake' please give : cd $SAVEROOT"
   echo ""
 fi
 

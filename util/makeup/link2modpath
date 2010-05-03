@@ -1,0 +1,63 @@
+#!/bin/ksh
+#
+# Usage   : link2modpath fortran_file module_suffix module_map modpath
+#
+# Purpose : If Fortran module (source) file, the create symbolic link to a common directory, usually $ROOT/.modpath
+#           This should overcome limitation in the huge arg list caused by long INCL in gmake
+#
+# Author  : Sami Saarinen, CSC, 3-May-2010
+#
+
+if [[ $# -ne 4 ]] ; then
+  echo "Usage : $0 fortran_file module_suffix module_map modpath"
+  exit 1
+fi
+
+f=$1
+modsfx=$2
+modmap=$3
+modpath=$4
+
+if [[ -f $f ]] ; then
+  if [[ ! -f $modmap ]] ; then
+    echo "$0 : Unable to locate module map file '$modmap'. This was generated during configure"
+    exit 2
+  fi
+
+  ff=$(basename $f | perl -pe 's/\..*//')
+  obj=$ff.o
+  modprfx=$(fgrep " $obj " $modmap | awk '{print $1}' | perl -pe 's/\..*//')
+
+  if [[ X"$modprfx" != X ]] ; then
+    dir=$(dirname $f)
+    \cd $dir
+    dir=$(pwd)
+    modfile=$obj
+    
+    if [[ -f $modprfx.$modsfx ]] ; then
+      modfile=$modprfx.$modsfx
+    else
+      modprfx=$(echo "$modprfx" | perl -pe 'tr/a-z/A-Z/')
+      if [[ -f $modprfx.$modsfx ]] ; then
+        modfile=$modprfx.$modsfx
+      fi
+    fi
+
+    modfile=$dir/$modfile
+
+    if [[ ! -f $modfile ]] ; then
+      echo "$0 : Unable to locate module file for object '$dir/$obj'"
+      exit 3
+    fi
+
+    if [[ ! -d $modpath ]] ; then
+      echo "$0 : Unable to locate module path '$modpath'. Check your MODPATH variable in config.mk"
+      exit 4
+    fi
+
+    set -ex
+    \cd $modpath
+    \ln -sf $modfile .
+    set +x
+  fi
+fi
