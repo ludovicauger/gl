@@ -3,10 +3,11 @@
 # This is adapted from the corresponding FMI architecture file
 # Using MPT 3.5.0 which ensure proper Pathscale thread-safe MPI-lib
 #
-# Before config & compile issue 
+# Before config & compile issue the following 
 # module swap PrgEnv-pgi PrgEnv-pathscale
 # module swap xt-mpt xt-mpt/3.5.0
 # module swap xt-asyncpe xt-asyncpe/3.4
+# module load fftw
 #
 
 BYTESWAPIO=-byteswapio
