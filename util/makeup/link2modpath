@@ -33,37 +33,39 @@ if [[ -f $f ]] ; then
     exit 3
   fi
 
+  dir=$(dirname $f)
+  \cd $dir
+  dir=$(pwd)
+
   ff=$(basename $f | perl -pe 's/\..*//')
   obj=$ff.o
-  modprfx=$(fgrep " $obj " $modmap | head -1 | awk '{print $1}' | perl -pe 's/\..*//')
 
-  if [[ X"$modprfx" != X ]] ; then
-    dir=$(dirname $f)
-    \cd $dir
-    dir=$(pwd)
-
-    modfile=/dev/null
-    found=0
+  rc=0
+  for modprfx in $(fgrep " $obj " $modmap | fgrep " $dir" | awk '{print $1}' | perl -pe 's/\..*//')
+  do
+    if [[ X"$modprfx" != X ]] ; then
+      modfile=/dev/null
+      found=0
     
-    if [[ -f $modprfx.$modsfx ]] ; then # e.g. zzz.mod
-      modfile=$dir/$modprfx.$modsfx
-      found=1
-    else # e.g. ZZZ.mod
-      modprfx=$(echo "$modprfx" | perl -pe 'tr/a-z/A-Z/')
-      if [[ -f $modprfx.$modsfx ]] ; then
+      if [[ -f $modprfx.$modsfx ]] ; then # e.g. zzz.mod
         modfile=$dir/$modprfx.$modsfx
         found=1
+      else # e.g. ZZZ.mod
+        modprfx=$(echo "$modprfx" | perl -pe 'tr/a-z/A-Z/')
+        if [[ -f $modprfx.$modsfx ]] ; then
+          modfile=$dir/$modprfx.$modsfx
+          found=1
+        fi
       fi
-    fi
 
-    if [[ $found -eq 0 ]] || [[ ! -f $modfile ]] ; then
-      echo "$cmd : Unable to locate module file for object '$dir/$obj'"
-      exit 4
-    fi
+      if [[ $found -eq 0 ]] || [[ ! -f $modfile ]] ; then
+        echo "$cmd : Unable to locate module file for object '$dir/$obj'"
+        ((rc += 1))
+      fi
 
-    \cd $modpath
-    set -ex
-    \ln -sf $modfile .
-    set +x
-  fi
+      (set -x ; \cd $modpath ; \ln -sf $modfile .)
+    fi
+  done
+
+  exit $rc
 fi

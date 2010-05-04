@@ -131,7 +131,7 @@ $(ODBSQL):
 
 Build : $(BLCOMP) $(ODBSQL)
 	-find . -name '*.o' -type f -size 0 -follow | $(XARGS) /bin/rm -f
-	-find $(MODPATH) \! -name '*.'$(MOD) -type l| $(XARGS) /bin/rm -f
+	-find $(MODPATH) \! -name "*.$(MOD)" -type l| $(XARGS) /bin/rm -f
 	@set -e; \
 	  for d in $(PROJ) ; do \
 	  $(MAKE) -C $$d --no-print-directory -f $(MKFILE).$$d $(OPTS) $(THIS_HURTS) \

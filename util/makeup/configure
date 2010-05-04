@@ -512,6 +512,8 @@ do
     cd $d
     echo "Processing $d under $(pwd) ..."
 
+    _Makefile=_Makefile.$d
+
     find . \( -name "$mkfile.$d" -o -name "$mkfile2.$d" -o -name "$mkfile" \) -print | $xargs /bin/rm -f
 
     if [[ "$d" != @(rgb|gribex|bufr|odbdummy|odbmain|mpi_serial|.programs|utilgl|utilmonitor|utiloulan) ]] ; then
@@ -604,91 +606,93 @@ do
 
 	  #-- Make dependencies
           if [[ "$files" != "" ]] ; then
-            $mkdepend -f $mkfile2 $INCLDIRS -- $files 2>/dev/null || :
+            $mkdepend -f $mkfile2.$d $INCLDIRS -- $files 2>/dev/null || :
           fi
 
-          if [[ "$d" = "$wb" && -f $mkfile2 ]] ; then
-	    numobjs=$(egrep '\\' $mkfile2 | egrep -v '^OBJS=' | wc -l | perl -pe 's/^\s+//')
+          if [[ "$d" = "$wb" && -f $mkfile2.$d ]] ; then
+	    numobjs=$(egrep '\\' $mkfile2.$d | egrep -v '^OBJS=' | wc -l | perl -pe 's/^\s+//')
 	    ((totobjs += numobjs))
             #echo "    ($numobjs objects)"
-	    mv $mkfile2 $mkfile2.$d 
   	    echo "$i \\" >> $makefile
-          elif [[ -f $mkfile2 ]] ; then
-	    mv $mkfile2 _Makefile
+          elif [[ -f $mkfile2.$d ]] ; then
+	    mv $mkfile2.$d $_Makefile.0
 
-            fgrep ".${MOD}:" _Makefile | sed 's/\.'"${MOD}"':.*/.o:/' > _Makefile.1
+            fgrep ".${MOD}:" $_Makefile.0 | sed 's/\.'"${MOD}"':.*/.o:/' > $_Makefile.1
 
 	    if [[ X"$autohook" = X"$d" ]] ; then
-              fgrep -v ".${MOD}:" _Makefile |\
+              fgrep -v ".${MOD}:" $_Makefile.0 |\
 		sed 's/\.'"${MOD}"'/.o/g; s/\.f90//g; s|\./||g;' |\
 		sed 's/:/: parkind1.o yomhook.o /;' |\
-		sed "s|$ROOT|\$\(ROOT\)|g" > _Makefile.2
+		sed "s|$ROOT|\$\(ROOT\)|g" > $_Makefile.2
 	    else
-              fgrep -v ".${MOD}:" _Makefile |\
+              fgrep -v ".${MOD}:" $_Makefile.0 |\
 		sed 's/\.'"${MOD}"'/.o/g; s/\.f90//g; s|\./||g;' |\
-		sed "s|$ROOT|\$\(ROOT\)|g" > _Makefile.2
+		sed "s|$ROOT|\$\(ROOT\)|g" > $_Makefile.2
 	    fi
 
-	    cat _Makefile.2 | perl -pe 's|\S+/||g' > _Makefile.3
+	    cat $_Makefile.2 | perl -pe 's|\S+/||g' > $_Makefile.3
 
-            echo "OBJS=\\" > _Makefile.objs.start
+            echo "OBJS=\\" > $_Makefile.objs.start
 
-	    \ls -C1 $files 2>/dev/null | sed 's/\..*$/.o \\/' > _Makefile.objs
+	    \ls -C1 $files 2>/dev/null | sed 's/\..*$/.o \\/' > $_Makefile.objs
 
-	    numobjs=$(egrep '\\' _Makefile.objs | egrep -v '^OBJS=' | wc -l | perl -pe 's/^\s+//')
+	    numobjs=$(egrep '\\' $_Makefile.objs | egrep -v '^OBJS=' | wc -l | perl -pe 's/^\s+//')
 	    ((totobjs += numobjs))
 
 	    if [[ $numobjs -lt 1 ]] ; then
 	      #echo " (---> excluded [no objects])"
-	      /bin/rm -f $mkfile2
+	      /bin/rm -f $mkfile2.$d
 
 	    else
               #echo "    ($numobjs objects)"
-              cat _Makefile.objs.start _Makefile.objs  > _Makefile.4
-	      echo ' '                                >> _Makefile.4
-	      echo 'include $(CMDROOT)/subsub.mk'     >> _Makefile.4
-	      echo ' '                                >> _Makefile.4
-              cat _Makefile.3                         >> _Makefile.4
+              cat $_Makefile.objs.start $_Makefile.objs  > $_Makefile.4
+	      echo ' '                                  >> $_Makefile.4
+	      echo 'include $(CMDROOT)/subsub.mk'       >> $_Makefile.4
+	      echo ' '                                  >> $_Makefile.4
+              cat $_Makefile.3                          >> $_Makefile.4
 
               rc=0
-	      egrep "$grepstr" _Makefile.4 >/dev/null 2>&1 || rc=$?
+	      egrep "$grepstr" $_Makefile.4 >/dev/null 2>&1 || rc=$?
               if [[ $rc -eq 0 ]] ; then
-		perl -pe "$perlstr" < _Makefile.4 | uniq > _Makefile.5
+		perl -pe "$perlstr" < $_Makefile.4 | uniq > $_Makefile.5
 	      else
-		uniq _Makefile.4 > _Makefile.5
+		uniq $_Makefile.4 > $_Makefile.5
               fi
 
 	      if [[ "$d" = "utilmonitor" ]] ; then
 		if [[ "$i" = "mod" ]] ; then
-		  perl -pe 's/\b(module_types|module_constants)/_\1/g' < _Makefile.5 > $mkfile2.$d
+		  perl -pe 's/\b(module_types|module_constants)/_\1/g' < $_Makefile.5 > $mkfile2.$d
 		  for ff in module_types.f90 module_constants.f90
 		  do
 		    /bin/rm -f _$ff
 		    ln -s $ff _$ff
 		  done
 		elif [[ "$i" = "prg" ]] ; then
-		  perl -pe 's/\b(odbstat)/_\1/g' < _Makefile.5 > $mkfile2.$d
+		  perl -pe 's/\b(odbstat)/_\1/g' < $_Makefile.5 > $mkfile2.$d
 		  ff=odbstat.F
 		  /bin/rm -f _$ff
 		  ln -s $ff _$ff
 		else
-		  mv _Makefile.5 $mkfile2.$d
+		  mv $_Makefile.5 $mkfile2.$d
 		fi
 	      else
-		mv _Makefile.5 $mkfile2.$d
+		mv $_Makefile.5 $mkfile2.$d
 	      fi
 
 	      if [[ -f $mkfile2.$d ]] ; then
+                # Preserve line uniqueness
+                uniq < $mkfile2.$d > $_Makefile.6
                 # Get rid of circular refs, if any, using in-place perl-massage
-                perl -i -pe 's/^(\S+):(.*)\b\1\b(.*)/\1:\2\3/' $mkfile2.$d
+                perl -pe 's/^(\S+):(.*)\b\1\b(.*)/\1:\2\3/' < $_Makefile.6 > $mkfile2.$d
                 # Cross project dependencies 
-		echo 'include $(ROOT)/'"$mkfilexrs" >> $mkfile2.$d
+                echo " "  >> $mkfile2.$d
+		echo 'include $(ROOT)/'"$mkfilexrs"  >> $mkfile2.$d
 	      fi
 
   	      echo "$i \\" >> $makefile
 	    fi
 
-            /bin/rm -f _Makefile*
+            /bin/rm -f ${_Makefile}.*
 	  else
 	    #echo " (---> excluded [no $mkfile2])"
             :
