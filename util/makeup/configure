@@ -149,6 +149,7 @@ fi
 
 #-- rsync required ?
 
+RSYNC=$(whence rsync 2>/dev/null || echo "rsync")
 if [[ $rsync -eq 1 ]] ; then
   cf=$(basename $config)
   if [[ "$wpdir" = "__POSTPONE__" ]] ; then
@@ -166,7 +167,7 @@ if [[ $rsync -eq 1 ]] ; then
   cd $BASEROOT
   for d in util src
   do
-    rsync -au$rsync_verb --exclude='.svn' --exclude='*~' --exclude=gmkpack $d $wpdir &
+    $RSYNC -au$rsync_verb --exclude='.svn' --exclude='*~' --exclude=gmkpack $d $wpdir &
   done
   wait
   ls -ltrd $wpdir/*
@@ -445,7 +446,7 @@ if [[ ! -f $inclpath ]] ; then
     fi
   done
 
-  INCLDIRS="-I . -I \$ROOT/.intfb$ -I \$(ROOT)/.modpath$(echo "$ALLACC" | sed 's|[@]| -I \$ROOT|g')"
+  INCLDIRS="-I . -I \$ROOT/.intfb$(echo "$ALLACC" | sed 's|[@]| -I \$ROOT|g')"
   INCLPACK="-I . -I \$(MPIDIR_INCL) -I \$(ROOT)/.intfb -I \$(ROOT)/.modpath$(echo "$INCACC" | sed 's|[@]| -I \$\(ROOT\)|g')"
   if [[ X"$modincl" != X ]] ; then
     INCLPACK="$INCLPACK$(echo "@@@$INCLPACK" | perl -pe 's/-I/###/g')"
@@ -746,7 +747,7 @@ BASEROOT=$(shell dirname $(shell pwd))
 include config.mk
 include $(DEFAULTS)
 
-all masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean precompiled:
+all masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean precompiled rsync intfb:
 	@date
 	 $(MAKE) --no-print-directory -f $(CMDROOT)/main.mk $(MFLAGS) $(OPTS) MAKE=$(MAKE) CONFIGMK=$(CONFIGMK) $(THIS_HURTS) $@
 	@date

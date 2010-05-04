@@ -189,6 +189,9 @@ fclibs:
 precompiled:
 	$(CMDROOT)/make_precompiled $(PRECOMPILED) $(ALL_EXES)
 
+rsync intfb:
+	@echo "Option $@ to be implemented soon"
+
 veryclean:  clean
 	@echo "Processing 'make $@' ..."
 	/bin/rm -f load.* log.*
@@ -234,7 +237,7 @@ tidy:
 		tidy ; \
 	done
 
-.PHONY: all masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs precompiled
+.PHONY: all masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs precompiledi rsync intfb
 
 #-- Less important stuff below this line 
 
