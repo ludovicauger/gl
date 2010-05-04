@@ -31,7 +31,7 @@ INTEGER(KIND=JPIM) :: ILEN,IREP,INMAX
 INTEGER(KIND=JPIM) ::    ITYPTR, ITRONC
 INTEGER(KIND=JPIM) :: INLATI, INXLON, INIVER
 INTEGER(KIND=JPIM) :: ISSSS, IUSSSS, ISHOUR, ISDAY, INC, IUDATE
-INTEGER(KIND=JPIM) :: IA, IM, ID, JVARA
+INTEGER(KIND=JPIM) :: IA, IM, ID, JVARA, IOS
 REAL(KIND=JPRB) ::   ZREF
 REAL(KIND=JPRB) :: zsinla(322),zvalh(0:100),zvbh(0:100)     
 REAL(KIND=JPRB) :: ZSIGNL,ZSIGNS
@@ -110,8 +110,18 @@ CL_CVARC(21)='SURFC.OF.OZONE  '
 ISHOUR=3600
 ISDAY=3600*24
 ZPEPS=REAL(1.e-07,JPRB)
-!  reading namel ist (file names and zsign to have adding or subtracting) 
-read (4,namblendsur)
+
+NULNAM=4
+NULOUT=20
+!  reading namelist (file names and zsign to have adding or subtracting) 
+OPEN (NULNAM,STATUS='OLD',FORM='FORMATTED',IOSTAT=IOS)
+IF ( IOS .NE. 0 ) THEN
+  WRITE(*,'(''blendsur : namelist - problem to open fort.4'')')
+  STOP 1
+ENDIF
+read (NULNAM,namblendsur)
+CLOSE(NULNAM)
+
 write(*,*) "FILE NAMES"
 write(*,*) CL_FNAME1,' ',CL_FNAME2,' ',CL_FNAME3
 IF(I_NVARB > 30.OR.I_NVARC > 30 ) THEN
@@ -156,17 +166,8 @@ IF (INC /= 0) THEN
 ENDIF
 IUDATE=IDATEF1(1)*10000+IDATEF1(2)*100+IDATEF1(3)
 
-OPEN (NULNAM,FILE='fort.4',STATUS='OLD',FORM='FORMATTED',ERR=904)
 CALL SUDYNCORE          ! yomdyncore
 CALL SUCST(6,IUDATE,IUSSSS,0)
-CLOSE(NULNAM)
-GO TO 500
-
-904  CONTINUE
-WRITE(NULOUT,'(''blendsur : namelist - problem to open fort.4'')')
-STOP 1
-
-500 CONTINUE
 
 ZVT1 = RTIMST
 call fadies(irep,12,idatef2)
