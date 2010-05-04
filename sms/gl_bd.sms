@@ -40,9 +40,6 @@ gl_bd.sms:  boundary intepolation with gl
       # Interpolate boundary with gl
       gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $OUTFILE -c $CL -f $INITIAL_FILE || exit
 
-      # If e927 is called  after gl_bd it looks for bd_input
-      ln -sf $OUTFILE $WRK/bdinput_${MLL}
-
     fi
  fi
 
@@ -57,7 +54,7 @@ gl_bd.sms:  boundary intepolation with gl
      if [ -s $out ] ; then
        echo gl: Found $out
      else
-       gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $out -c $clim -f yes || exit
+       gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $out -c $clim || exit
      fi
      loop=$(( $loop + 1 ))
    done
