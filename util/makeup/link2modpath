@@ -8,8 +8,10 @@
 # Author  : Sami Saarinen, CSC, 3-May-2010
 #
 
+cmd=$(basename $0)
+
 if [[ $# -ne 4 ]] ; then
-  echo "Usage : $0 fortran_file module_suffix module_map modpath"
+  echo "Usage : $cmd fortran_file module_suffix module_map modpath"
   exit 1
 fi
 
@@ -18,45 +20,49 @@ modsfx=$2
 modmap=$3
 modpath=$4
 
+echo "$cmd $f $modsfx $modmap $modpath"
+
 if [[ -f $f ]] ; then
   if [[ ! -f $modmap ]] ; then
-    echo "$0 : Unable to locate module map file '$modmap'. This was generated during configure"
+    echo "$cmd : Unable to locate module map file '$modmap'. This was generated during the configure"
     exit 2
+  fi
+
+  if [[ ! -d $modpath ]] ; then
+    echo "$cmd : Unable to locate module path '$modpath'. Check your MODPATH variable in config.mk"
+    exit 3
   fi
 
   ff=$(basename $f | perl -pe 's/\..*//')
   obj=$ff.o
-  modprfx=$(fgrep " $obj " $modmap | awk '{print $1}' | perl -pe 's/\..*//')
+  modprfx=$(fgrep " $obj " $modmap | head -1 | awk '{print $1}' | perl -pe 's/\..*//')
 
   if [[ X"$modprfx" != X ]] ; then
     dir=$(dirname $f)
     \cd $dir
     dir=$(pwd)
-    modfile=$obj
+
+    modfile=/dev/null
+    found=0
     
-    if [[ -f $modprfx.$modsfx ]] ; then
-      modfile=$modprfx.$modsfx
-    else
+    if [[ -f $modprfx.$modsfx ]] ; then # e.g. zzz.mod
+      modfile=$dir/$modprfx.$modsfx
+      found=1
+    else # e.g. ZZZ.mod
       modprfx=$(echo "$modprfx" | perl -pe 'tr/a-z/A-Z/')
       if [[ -f $modprfx.$modsfx ]] ; then
-        modfile=$modprfx.$modsfx
+        modfile=$dir/$modprfx.$modsfx
+        found=1
       fi
     fi
 
-    modfile=$dir/$modfile
-
-    if [[ ! -f $modfile ]] ; then
-      echo "$0 : Unable to locate module file for object '$dir/$obj'"
-      exit 3
-    fi
-
-    if [[ ! -d $modpath ]] ; then
-      echo "$0 : Unable to locate module path '$modpath'. Check your MODPATH variable in config.mk"
+    if [[ $found -eq 0 ]] || [[ ! -f $modfile ]] ; then
+      echo "$cmd : Unable to locate module file for object '$dir/$obj'"
       exit 4
     fi
 
-    set -ex
     \cd $modpath
+    set -ex
     \ln -sf $modfile .
     set +x
   fi

@@ -36,6 +36,7 @@ Usage1="Usage : $0 [-c] [-g] [-L LIBDISK] [-H|-h mpa:mse:surfex] [-M MPIDIR] [-G
 Usage2="           [-E sources.emos-arch] [-s] [-X max_xargs] [-B|-b monitor:oulan]"
 Usage3="           [-d sources.emos-arch] [-f] config_file_name"
 
+cmdargs="${*:-}"
 cmdall="$0 ${*:-}"
 cmd=$0
 CMDROOT=$(\cd $(dirname $cmd); pwd)
@@ -136,8 +137,9 @@ fi
 
 ROOT=$(pwd)
 BASEROOT=$(dirname "$ROOT")
+RSYNC_BASEROOT=$BASEROOT
 
-#-- Avoid nesting in configure
+#-- Avoid nesting in configure (with -P/-p options)
 
 cfroot=$ROOT/configure.locked
 if [[ -f $cfroot ]] ; then
@@ -145,6 +147,10 @@ if [[ -f $cfroot ]] ; then
   BASEROOT=$(dirname "$ROOT")
   CMDROOT=$BASEROOT/util/makeup
   cd $ROOT
+  exec $CMDROOT/configure $cmdargs || {
+    echo "$0 : Unable to exec $CMDROOT/configure $cmdargs"
+    exit 5
+  }
 fi
 
 #-- rsync required ?
@@ -170,6 +176,7 @@ if [[ $rsync -eq 1 ]] ; then
     $RSYNC -au$rsync_verb --exclude='.svn' --exclude='*~' --exclude=gmkpack $d $wpdir &
   done
   wait
+  RSYNC_CMD="$RSYNC -auv --exclude='.svn' --exclude='*~' --exclude=gmkpack util src $wpdir"
   ls -ltrd $wpdir/*
   if [[ -f $wpdir/util/makeup/$cf ]] ; then
     CMDROOT=$wpdir/util/makeup
@@ -179,6 +186,8 @@ if [[ $rsync -eq 1 ]] ; then
   echo "$ROOT" > configure.locked
   ROOT=$(pwd)
   BASEROOT=$(dirname "$ROOT")
+else
+  RSYNC_CMD="echo 'Nothing to rsync'"
 fi
 
 echo "ROOT=$ROOT"
@@ -310,6 +319,8 @@ if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
   ls -ltr $LIBDISK/intfb.stderr.*
 fi
 
+MKINTFBL='$(CMDROOT)/make_intfbl.pl'
+
 #-- Generate include paths, VPATH etc.
 
 ODBS=${ODBS:="PREODB CCMA ECMA ECMASCR"}
@@ -380,25 +391,31 @@ modmap=$ROOT/module.map
 [[ $speed -eq 1 ]] || /bin/rm -f $modmap
 
 if [[ ! -f $modmap ]] ; then
-  cat /dev/null > $modmap
-
   follow=""
   [[ $utilgl      -eq 0 ]] || follow="-follow"
   [[ $utilmonitor -eq 0 ]] || follow="-follow"
 
+  /bin/rm -f $modmap.*
+  cnt=0
   for d in $(find $ROOT \( -name module -o -name mod $surfex_mods \) $follow -type d -print | fgrep -v '.svn')
   do
     wa="(odbport|odbdummy|odbmain|mpi_serial$grep_odbs)"
     hasdir=$(echo "$d" | egrep "/$wa/" 2>/dev/null || :)
     if [[ X"$hasdir" = X ]] ; then # Take ODB stuff only once 
+     ((cnt += 1))
+     {
      find $d \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -type f -print |\
        fgrep -v '/.' |\
        $xargs $mgrep -i '^\s*module\s+\S+' |\
        fgrep -iv procedure |\
        perl -pe 's/:\s*module\s+/ /i; s#^\s*(.*)/##; $x=$1; s/\.(F90|F|f90|f)\b/.o/; s/^(\S+)\s+(\S+)/\L\2\E.o \1 $x/x;' |\
-       awk '{if ($1 != $2) { print; } else { printf("%s %s %s OK\n",$1,$2,$3); }}' >> $modmap
-    fi
-  done
+       awk '{if ($1 != $2) { print; } else { printf("%s %s %s OK\n",$1,$2,$3); }}' > $modmap.$cnt
+     } &
+   fi
+   done
+  wait 
+  cat $modmap.* | sort -u > $modmap
+  /bin/rm -f $modmap.*
 fi
 
 echo "  Total $(cat $modmap | wc -l) module files"
@@ -485,10 +502,10 @@ find $(find . -name 'programs' -type d -print) \
    \( -name '*.F' -o -name '*.F90' -o -name '*.f90' \) \
    -type f |xargs -n1 --replace=XX ln -s ../.XX .programs/programs/ 2>/dev/null || : 
 
-totobjs=0
-
 for d in $PROJ
 do
+  {
+  totobjs=0
   makefile=/dev/null
   top=$(pwd)
   if [[ -d $d ]] ; then
@@ -529,6 +546,8 @@ do
     wa="($case_odbs)"
     wb=$(echo "$wa" | perl -pe 's!.*[(|]('$d')[|)].*!\1!')
 
+    sleep 1
+
     for i in \
 	$(find . \( -name module -o -name mod $surfex_also \) -type d -print | fgrep -v '.svn' | sed 's|^\./||' | sort) \
 	$(find . -type d -print | fgrep -v '.svn' | fgrep -v './man' | sed 's|^\./||' |\
@@ -540,7 +559,8 @@ do
         td=$(pwd)
         cd $i
         if [[ ! -f $mkfile2.$d ]] ; then
-	  echo "  $(pwd)" | perl -pe 's/\n//'
+	  #echo "  $(pwd)" | perl -pe 's/\n//'
+	  echo "  $(pwd)"
 
           files=""
 	  mkdepend=$CMDROOT/sfmakedepend
@@ -590,7 +610,7 @@ do
           if [[ "$d" = "$wb" && -f $mkfile2 ]] ; then
 	    numobjs=$(egrep '\\' $mkfile2 | egrep -v '^OBJS=' | wc -l | perl -pe 's/^\s+//')
 	    ((totobjs += numobjs))
-            echo "    ($numobjs objects)"
+            #echo "    ($numobjs objects)"
 	    mv $mkfile2 $mkfile2.$d 
   	    echo "$i \\" >> $makefile
           elif [[ -f $mkfile2 ]] ; then
@@ -619,11 +639,11 @@ do
 	    ((totobjs += numobjs))
 
 	    if [[ $numobjs -lt 1 ]] ; then
-	      echo " (---> excluded [no objects])"
+	      #echo " (---> excluded [no objects])"
 	      /bin/rm -f $mkfile2
 
 	    else
-              echo "    ($numobjs objects)"
+              #echo "    ($numobjs objects)"
               cat _Makefile.objs.start _Makefile.objs  > _Makefile.4
 	      echo ' '                                >> _Makefile.4
 	      echo 'include $(CMDROOT)/subsub.mk'     >> _Makefile.4
@@ -670,7 +690,8 @@ do
 
             /bin/rm -f _Makefile*
 	  else
-	    echo " (---> excluded [no $mkfile2])"
+	    #echo " (---> excluded [no $mkfile2])"
+            :
           fi
         fi
         cd $td 
@@ -678,7 +699,14 @@ do
     done
   fi # if [[ -d $d ]] ; then
   cd $top
+  echo "$totobjs" > .totobjs.$d
+  } &
 done
+
+wait
+
+totobjs=$(cat .totobjs.* | awk '{s+=$1} END {print s}')
+/bin/rm -f .totobjs.*
 
 echo "Grand total of $totobjs objects will be created"
 
@@ -749,11 +777,11 @@ include $(DEFAULTS)
 
 all masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean precompiled rsync intfb:
 	@date
-	 $(MAKE) --no-print-directory -f $(CMDROOT)/main.mk $(MFLAGS) $(OPTS) MAKE=$(MAKE) CONFIGMK=$(CONFIGMK) $(THIS_HURTS) $@
+	 $(MAKE) --no-print-directory -f $(CMDROOT)/main.mk $(MFLAGS) $(OPTS) MAKE="$(MAKE)" CONFIGMK=$(CONFIGMK) $(THIS_HURTS) $@
 	@date
 
 fclibs:
-	@$(MAKE) --no-print-directory -f $(CMDROOT)/main.mk $(MFLAGS) $(OPTS) MAKE=$(MAKE) CONFIGMK=$(CONFIGMK) $(THIS_HURTS) $@
+	@$(MAKE) --no-print-directory -f $(CMDROOT)/main.mk $(MFLAGS) $(OPTS) MAKE="$(MAKE)" CONFIGMK=$(CONFIGMK) $(THIS_HURTS) $@
 EOF
 
 #-- End of relative path fiddle
@@ -836,6 +864,14 @@ echo "MODPATH=$modpath"  >> $configmk
 echo ""                  >> $configmk
 echo "MODMAP=$modmap"    >> $configmk
 echo ""                  >> $configmk
+
+echo "RSYNC_BASEROOT=$RSYNC_BASEROOT" >> $configmk
+echo ""                               >> $configmk
+echo "RSYNC_CMD=$RSYNC_CMD"           >> $configmk
+echo ""                               >> $configmk
+
+echo "MKINTFBL=$MKINTFBL" >> $configmk
+echo ""                   >> $configmk
 
 echo "# Grand total of $totobjs objects will be created" >> $configmk
 echo ""                  >> $configmk

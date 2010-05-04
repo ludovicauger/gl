@@ -131,6 +131,7 @@ $(ODBSQL):
 
 Build : $(BLCOMP) $(ODBSQL)
 	-find . -name '*.o' -type f -size 0 -follow | $(XARGS) /bin/rm -f
+	-find $(MODPATH) \! -name '*.'$(MOD) -type l| $(XARGS) /bin/rm -f
 	@set -e; \
 	  for d in $(PROJ) ; do \
 	  $(MAKE) -C $$d --no-print-directory -f $(MKFILE).$$d $(OPTS) $(THIS_HURTS) \
@@ -189,13 +190,25 @@ fclibs:
 precompiled:
 	$(CMDROOT)/make_precompiled $(PRECOMPILED) $(ALL_EXES)
 
-rsync intfb:
-	@echo "Option $@ to be implemented soon"
+rsync:
+	@echo "Synchronizing files (if applicable) ..."
+	set -e; cd $(RSYNC_BASEROOT); $(RSYNC_CMD)
+
+intfb:
+	@echo "Checking interface blocks up to date ..."
+	@[[ -d $(ROOT)/.intfb ]] || mkdir -p $(ROOT)/.intfb 
+	set -e; \
+	export LOC_INTFBDIR=$(ROOT)/.intfb ; \
+	export INTFBDIR=$(ROOT)/.intfb ; \
+	cd $(ROOT) ; \
+	find arp ald -name '*.F90' -type f -print | $(XARGS) perl -I$(CMDROOT) $(MKINTFBL) > intfb.stderr.all 2>&1
+	@cd $(ROOT) ; \
+	echo "Projects arp & ald : $$(fgrep 'WRITE INTERFACE BLOCK' intfb.stderr.all | wc -l) interface block(s) (re-)generated"
 
 veryclean:  clean
 	@echo "Processing 'make $@' ..."
 	/bin/rm -f load.* log.*
-	/bin/rm -f module.map include.paths intfb.* undefs
+	/bin/rm -f module.map* include.paths intfb.* undefs .totobjs.*
 	/bin/rm -rf .intfb .programs .modpath
 	-find . -type f -name "$(MKFILE)*" -follow | $(XARGS) /bin/rm -f
 	-find . -type f -name "*~" -follow | $(XARGS) /bin/rm -f
