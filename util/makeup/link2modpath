@@ -40,9 +40,11 @@ if [[ -f $f ]] ; then
   ff=$(basename $f | perl -pe 's/\..*//')
   obj=$ff.o
 
+  cnt=0
   rc=0
   for modprfx in $(fgrep " $obj " $modmap | fgrep " $dir" | awk '{print $1}' | perl -pe 's/\..*//')
   do
+    ((cnt += 1))
     if [[ X"$modprfx" != X ]] ; then
       modfile=/dev/null
       found=0
@@ -61,9 +63,10 @@ if [[ -f $f ]] ; then
       if [[ $found -eq 0 ]] || [[ ! -f $modfile ]] ; then
         echo "$cmd : Unable to locate module file for object '$dir/$obj'"
         ((rc += 1))
+      else
+        echo "($cnt) $f --> $modfile"
+        (\cd $modpath ; \ln -sf $modfile .)
       fi
-
-      (set -x ; \cd $modpath ; \ln -sf $modfile .)
     fi
   done
 
