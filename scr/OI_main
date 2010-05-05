@@ -40,7 +40,7 @@ else
 fi
 
 sed -e "s/=LAROME/=$LAROME/" \
-    -e "s/=CISBA/=$CISBA/" \
+    -e "s/=CISBA/=\"${CISBA}\"/" \
     $HM_LIB/nam/OI_MAIN.nam > OPTIONS.nam
 
 #

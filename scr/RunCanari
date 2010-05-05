@@ -76,7 +76,7 @@ d_CANARI=$WRK/$WDIR
     if [ "$HOST_MODEL" == "ifs" ] ; then
        LECSST=.T.
        ln -sf  $WRK/ECMWF_CANARI_SST_SIC ICMSHANALSST
-       [[ -f ./ICMSHANALESST ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
+       [[ -f ./ICMSHANALSST ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
     else
        ln -sf $WRK/ELSCFHARMALBC000 ICMSHANALSST 
        LECSST=.F.
