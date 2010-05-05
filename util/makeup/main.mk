@@ -212,7 +212,7 @@ modpath:
 
 veryclean:  clean
 	@echo "Processing 'make $@' ..."
-	/bin/rm -f load.* log.*
+	/bin/rm -f load.* log.* configure.locked
 	/bin/rm -f module.map* include.paths intfb.* undefs .totobjs.*
 	/bin/rm -rf .intfb .programs .modpath
 	-find . -type f -name "$(MKFILE)*" -follow | $(XARGS) /bin/rm -f
