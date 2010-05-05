@@ -15,10 +15,10 @@ PROGRAM gl
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
  USE griblist
  USE namelist_control
- USE constants
+ USE konstants
  USE fa_and_grib, ONLY : print_trans_tab
 #ifdef ALADIN
  USE cadre,       ONLY : clear_cadre,lfainfo

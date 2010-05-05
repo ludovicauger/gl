@@ -77,7 +77,7 @@ C---- Comment End ---------------------------------
      +                      lov,lat1,lat2,kcall)
 c
       USE glkind, ONLY: jpim,jprb
-      USE constants, ONLY : pi,rearth
+      USE konstants, ONLY : pi,rearth
 
       implicit none
 c

@@ -48,7 +48,7 @@ use glkind, only: jpim,jprb
 !use yhloption ,only : hlprt
 !use yhlconst  ,only : levap,    rair,     cpair,    epsilo,   & 
 !     &                gravit,    tzero,    melt_heat 
-use constants  ,only : levap,    rair,     cpair,    epsilo,   & 
+use konstants  ,only : levap,    rair,     cpair,    epsilo,   & 
       &                gravit,    tzero,    melt_heat 
 use yhlcond 
 

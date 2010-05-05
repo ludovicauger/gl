@@ -9,7 +9,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
  USE griblist
  USE fa_and_grib
  USE cadre, ONLY : lfi_version, set_lfi_xundef
@@ -284,7 +284,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
 
  END SUBROUTINE openlfi
 !SUBROUTINE print_mnhkey(key)
-! USE types
+! USE typez
 !
   !IMPLICIT NONE
 !

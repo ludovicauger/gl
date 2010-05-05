@@ -11,7 +11,7 @@ SUBROUTINE output_2_ascii(nreadkey,      &
  ! Modules
 
  USE glkind, ONLY: jpim,jprb
- USE types,            ONLY : geometry
+ USE typez,            ONLY : geometry
  USE namelist_control, ONLY : readkey,outgeo,printlev
  USE griblist,         ONLY : do_set_ksec
  USE interpol,         ONLY : lat,lon,clear_interpol,setup_interpol

@@ -10,7 +10,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ! Modules
 
  USE glkind, ONLY: jpim,jprb
- USE types,     ONLY : geometry,gribkey
+ USE typez,     ONLY : geometry,gribkey
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,                      &
                        soft_check_key,print_geo,print_gribkey
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,int_print

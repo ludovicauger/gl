@@ -1,7 +1,7 @@
 MODULE namelist_control
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
  USE griblist, ONLY : maxkey
 
  IMPLICIT NONE

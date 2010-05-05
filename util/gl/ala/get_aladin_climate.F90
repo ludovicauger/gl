@@ -3,10 +3,10 @@ SUBROUTINE get_aladin_climate(nclimkey,climkey,nlon,nlat,	&
                               read_surface_fields )
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
  USE cadre
  USE griblist
- USE constants, ONLY : refpres
+ USE konstants, ONLY : refpres
  USE spectral,  ONLY : sp_oro,nspec,do_spectral,setup_spectral,espareord,spg
  USE fa_and_grib
  USE namelist_control, ONLY : printlev

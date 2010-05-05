@@ -1,9 +1,9 @@
 SUBROUTINE set_cadre(geo,key)
 
   USE glkind, ONLY: jpim,jprb
-  USE types,     ONLY : gribkey,geometry
+  USE typez,     ONLY : gribkey,geometry
   USE cadre
-  USE constants, ONLY : pi,refpres,radi
+  USE konstants, ONLY : pi,refpres,radi
   USE griblist,  ONLY : glist ,print_geo
   USE spectral,  ONLY : do_spectral,setup_spectral,fspecini,fspecfin,reorder_spectral
 

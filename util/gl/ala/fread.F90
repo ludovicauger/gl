@@ -19,8 +19,8 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
 
  USE glkind, ONLY: jpim,jprb
  USE cadre
- USE types
- USE constants
+ USE typez
+ USE konstants
  USE spectral
  USE griblist
  USE fa_and_grib

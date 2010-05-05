@@ -10,8 +10,8 @@ SUBROUTINE fl(infile,klun)
 
  USE glkind, ONLY: jpim,jprb
  USE cadre
- USE types
- USE constants
+ USE typez
+ USE konstants
  USE griblist, ONLY : print_geo,glist,print_vlev,&
                       lgribprint,lmakemean,print_gribkey
  USE spectral

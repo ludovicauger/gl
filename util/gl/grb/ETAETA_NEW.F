@@ -8,7 +8,7 @@
      X                  INTPM)
 C
       USE glkind,    ONLY : jpim,jprb
-      USE CONSTANTS, ONLY : gravit,rair,cpair,epsilo
+      USE konstants, ONLY : gravit,rair,cpair,epsilo
       USE INTEGRATION
 
       IMPLICIT NONE

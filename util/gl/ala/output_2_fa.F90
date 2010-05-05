@@ -10,7 +10,7 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
  ! Modules
 
  USE glkind, ONLY: jpim,jprb
- USE types,            ONLY : gribkey
+ USE typez,            ONLY : gribkey
  USE namelist_control, ONLY : outkey,outgeo,readkey,printlev,mars_oro_param
  USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,espareord,sp_oro,spg
  USE griblist,         ONLY : print_gribkey,glist

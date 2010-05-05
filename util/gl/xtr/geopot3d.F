@@ -5,7 +5,7 @@ C  (copied from JUJ's comfis3d.f)
       subroutine geopot3d(nhor,nlev,ph,pf,t,q,fis,phi)
 
       use glkind, only: jpim,jprb
-      use constants, only : epsilo,rair
+      use konstants, only : epsilo,rair
 
       implicit none
 

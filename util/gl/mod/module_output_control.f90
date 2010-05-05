@@ -5,7 +5,7 @@ MODULE output_control
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types,       ONLY : gribhead,geometry
+ USE typez,       ONLY : gribhead,geometry
  USE griblist,    ONLY : clear_gribhead,glist
 
  IMPLICIT NONE

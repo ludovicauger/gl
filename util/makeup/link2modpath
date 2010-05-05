@@ -1,6 +1,6 @@
 #!/bin/ksh
 #
-# Usage   : link2modpath module_suffix module_map modpath fortran_file(s)
+# Usage   : link2modpath module_suffix module_map modpath [fortran_file(s)|directories]
 #
 # Purpose : If Fortran module (source) file, the create symbolic link to a common directory, usually $ROOT/.modpath
 #           This should overcome limitation in the huge arg list caused by long INCL in gmake
@@ -11,7 +11,7 @@
 cmd=$(basename $0)
 
 if [[ $# -lt 4 ]] ; then
-  echo "Usage : $cmd module_suffix module_map modpath fortran_file(s)"
+  echo "Usage : $cmd module_suffix module_map modpath [fortran_file(s)|directories]"
   exit 1
 fi
 

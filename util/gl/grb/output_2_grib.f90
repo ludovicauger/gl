@@ -12,7 +12,7 @@ SUBROUTINE output_2_grib(inkey,         &
  ! Modules
 
  USE glkind, ONLY: jpim,jprb
- USE types,            ONLY : geometry,gribkey
+ USE typez,            ONLY : geometry,gribkey
  USE namelist_control, ONLY : readkey,outgeo,printlev,lffmin,ffmin,   &
                               rmisval,imisval
  USE griblist,         ONLY : do_set_ksec,print_gribkey

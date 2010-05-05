@@ -17,8 +17,6 @@ All:	$(OBJS)
 	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $<
 
 ifeq ($(PROJ),utilgl)
-%.o:  INCL := $(subst utilmonitor,utilgl,$(INCL))
-
 %.o : %.f
 	@echo           "$(FC) $(FCFLAGS) $(FCFIXED) $(AUTODBL) -c $<"
 	@set -e; \cd $(<D); bn=$(<F:.f=); \
@@ -27,10 +25,6 @@ ifeq ($(PROJ),utilgl)
 		\mv .$$bn.o $$bn.o && /bin/rm -f .$$bn.F.tmp
 
 	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $<
-endif
-
-ifeq ($(PROJ),utilmonitor)
-%.o:  INCL := $(subst utilgl,utilmonitor,$(INCL))
 endif
 
 %.o : %.F

@@ -11,7 +11,7 @@
      x                    modgeo,obsgeo,iexclude)
 c
       use glkind, only: jpim,jprb
-      use types, only : geometry
+      use typez, only : geometry
       use interpol
 
       implicit none

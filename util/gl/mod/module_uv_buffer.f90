@@ -5,7 +5,7 @@ MODULE uv_buffer
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
 
  IMPLICIT NONE
 

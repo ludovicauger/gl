@@ -9,7 +9,7 @@ SUBROUTINE general_output(ounit,okey,ofld,otype)
  ! Modules
 
  USE glkind, ONLY: jpim,jprb
- USE types,            ONLY : geometry,gribkey
+ USE typez,            ONLY : geometry,gribkey
  USE output_control
 
  IMPLICIT NONE

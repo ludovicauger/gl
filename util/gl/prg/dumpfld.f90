@@ -7,7 +7,7 @@ PROGRAM dumpfld
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
  USE griblist
 
  IMPLICIT NONE

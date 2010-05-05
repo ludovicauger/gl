@@ -507,6 +507,16 @@ find $(find . -name 'programs' -type d -print) \
 
 for d in $PROJ
 do
+  if [[ -d $d ]] ; then
+    if [[ "$d" != @(rgb|gribex|bufr|odbdummy|odbmain|mpi_serial|.programs|utilgl|utilmonitor|utiloulan) ]] ; then
+      LIBS="$LIBS -l$d"
+    fi
+    LIBSFULL="$LIBSFULL\$(LIBDISK)/lib$d.a "
+  fi
+done
+
+for d in $PROJ
+do
   {
   totobjs=0
   makefile=/dev/null
@@ -518,11 +528,6 @@ do
     _Makefile=_Makefile.$d
 
     find . \( -name "$mkfile.$d" -o -name "$mkfile2.$d" -o -name "$mkfile" \) -print | $xargs /bin/rm -f
-
-    if [[ "$d" != @(rgb|gribex|bufr|odbdummy|odbmain|mpi_serial|.programs|utilgl|utilmonitor|utiloulan) ]] ; then
-      LIBS="$LIBS -l$d"
-    fi
-    LIBSFULL="$LIBSFULL\$(LIBDISK)/lib$d.a "
 
     if [[ "$d" = ".programs" ]] ; then
       excl=""
@@ -663,14 +668,7 @@ do
               fi
 
 	      if [[ "$d" = "utilmonitor" ]] ; then
-		if [[ "$i" = "mod" ]] ; then
-		  perl -pe 's/\b(module_types|module_constants)/_\1/g' < $_Makefile.5 > $mkfile2.$d
-		  for ff in module_types.f90 module_constants.f90
-		  do
-		    /bin/rm -f _$ff
-		    ln -s $ff _$ff
-		  done
-		elif [[ "$i" = "prg" ]] ; then
+		if [[ "$i" = "prg" ]] ; then
 		  perl -pe 's/\b(odbstat)/_\1/g' < $_Makefile.5 > $mkfile2.$d
 		  ff=odbstat.F
 		  /bin/rm -f _$ff

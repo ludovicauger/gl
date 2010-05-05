@@ -7,7 +7,7 @@ SUBROUTINE ll(infile,klun)
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
  USE namelist_control, ONLY : printlev
 
  IMPLICIT NONE 

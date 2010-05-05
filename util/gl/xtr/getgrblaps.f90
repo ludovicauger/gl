@@ -16,9 +16,9 @@ SUBROUTINE getgrblaps(lunarc,nlon,nlat,               &
   !
 
   USE glkind, ONLY: jpim,jprb
-  USE types
+  USE typez
   USE griblist
-  USE constants
+  USE konstants
 
   IMPLICIT NONE
 

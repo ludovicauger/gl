@@ -14,9 +14,9 @@ SUBROUTINE any2any(infile,outfile)
  ! Modules
 
  USE glkind, ONLY: jpim,jprb
- USE types,     ONLY : geometry,gribkey,trans
+ USE typez,     ONLY : geometry,gribkey,trans
 
- USE constants, ONLY : refpres,degm
+ USE konstants, ONLY : refpres,degm
 
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
@@ -40,7 +40,7 @@ SUBROUTINE any2any(infile,outfile)
                               write_gmt,ldemand_inside,lresample,       &
                               rmisval
 
- USE constants, ONLY : gconv,rd1
+ USE konstants, ONLY : gconv,rd1
 
  USE output_control, ONLY : setup_output
 

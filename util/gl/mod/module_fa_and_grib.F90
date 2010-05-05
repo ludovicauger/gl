@@ -1,7 +1,7 @@
 MODULE fa_and_grib
 
  USE glkind, ONLY: jpim,jprb
- USE types, ONLY : trans,gribkey,clen,full_name_len
+ USE typez, ONLY : trans,gribkey,clen,full_name_len
 
  IMPLICIT NONE
 

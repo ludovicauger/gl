@@ -8,7 +8,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types,            ONLY : gribkey,trans
+ USE typez,            ONLY : gribkey,trans
  USE namelist_control, ONLY : readkey,pppkey,maxkey,printlev,         &
                               lpp_2d,lwrite_pponly,                   &
                               lignore_duplicates

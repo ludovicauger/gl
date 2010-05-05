@@ -9,7 +9,7 @@ SUBROUTINE aread(lunit,nlon,nlat,key,fld)
  ! Modules
 
  USE glkind, ONLY: jpim,jprb
- USE types,            ONLY : gribkey
+ USE typez,            ONLY : gribkey
  USE namelist_control, ONLY : input_format
 
  IMPLICIT NONE

@@ -7,7 +7,7 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
  USE namelist_control
  USE griblist, ONLY : check_geo,glist,print_allkeys,soft_check_key
 

@@ -7,7 +7,7 @@ SUBROUTINE lfiread(lunit,nlon,nlat,inkey,fld)
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
  USE fa_and_grib
  USE griblist
  USE namelist_control, ONLY : printlev

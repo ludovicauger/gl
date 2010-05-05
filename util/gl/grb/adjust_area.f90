@@ -10,7 +10,7 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
  ! Modules
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
  USE griblist, ONLY : print_geo,check_geo
  USE namelist_control
 

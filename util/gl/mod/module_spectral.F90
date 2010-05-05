@@ -12,7 +12,7 @@ MODULE spectral
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types,     ONLY : geometry
+ USE typez,     ONLY : geometry
  USE yomgstats, ONLY : lbarrier_stats
 
 
