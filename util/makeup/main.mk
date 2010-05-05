@@ -205,6 +205,11 @@ intfb:
 	@cd $(ROOT) ; \
 	echo "Projects arp & ald : $$(fgrep 'WRITE INTERFACE BLOCK' intfb.stderr.all | wc -l) interface block(s) (re-)generated"
 
+modpath:
+	@echo "Linking module path contents up to date in $(MODPATH) ..."
+	@[[ -d $(MODPATH) ]] || mkdir -p $(MODPATH)
+	-awk '{print $$3}' $(MODMAP) | sort -u | $(XARGS) $(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH)
+
 veryclean:  clean
 	@echo "Processing 'make $@' ..."
 	/bin/rm -f load.* log.*
@@ -250,7 +255,7 @@ tidy:
 		tidy ; \
 	done
 
-.PHONY: all masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs precompiledi rsync intfb
+.PHONY: all masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs precompiledi rsync intfb modpath
 
 #-- Less important stuff below this line 
 

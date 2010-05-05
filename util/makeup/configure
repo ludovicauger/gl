@@ -171,11 +171,7 @@ if [[ $rsync -eq 1 ]] ; then
   wpdir=$(\cd $wpdir; pwd)
   echo "Performing rsync of util and src to $wpdir ..."
   cd $BASEROOT
-  for d in util src
-  do
-    $RSYNC -au$rsync_verb --exclude='.svn' --exclude='*~' --exclude=gmkpack $d $wpdir &
-  done
-  wait
+  $RSYNC  -au$rsync_verb --exclude='.svn' --exclude='*~' --exclude=gmkpack util src $wpdir
   RSYNC_CMD="$RSYNC -auv --exclude='.svn' --exclude='*~' --exclude=gmkpack util src $wpdir"
   ls -ltrd $wpdir/*
   if [[ -f $wpdir/util/makeup/$cf ]] ; then
@@ -343,8 +339,15 @@ surfex_moddirs="ideal aux pgd canopy prep phys init io assim"
 INCL="$INCL $surfex_moddirs"
 surfex_mods=$(echo "$surfex_moddirs" | perl -pe 's/(\S+)/-o -name \1/g')
 
-# Module files' extension
-MOD=${MOD:=mod}
+#-- Module files' extension
+
+found=1
+egrep '^MOD=' $config >/dev/null 2>&1 || found=0
+if [[ $found -eq 1 ]] ; then
+  MOD=$(egrep '^MOD=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//')
+else
+  MOD=${MOD:=mod}
+fi
 
 date
 echo "ROOT-dir is $ROOT"
@@ -464,7 +467,7 @@ if [[ ! -f $inclpath ]] ; then
   done
 
   INCLDIRS="-I . -I \$ROOT/.intfb$(echo "$ALLACC" | sed 's|[@]| -I \$ROOT|g')"
-  INCLPACK="-I . -I \$(MPIDIR_INCL) -I \$(ROOT)/.intfb -I \$(ROOT)/.modpath$(echo "$INCACC" | sed 's|[@]| -I \$\(ROOT\)|g')"
+  INCLPACK="-I . -I \$(ROOT)/.modpath -I \$(MPIDIR_INCL) -I \$(ROOT)/.intfb$(echo "$INCACC" | sed 's|[@]| -I \$\(ROOT\)|g')"
   if [[ X"$modincl" != X ]] ; then
     INCLPACK="$INCLPACK$(echo "@@@$INCLPACK" | perl -pe 's/-I/###/g')"
     INCLPACK=$(echo "$INCLPACK" | perl -pe 's/[@][@][@]/ /; s/[#][#][#]/-'"$modincl"'/g')
@@ -562,7 +565,7 @@ do
         cd $i
         if [[ ! -f $mkfile2.$d ]] ; then
 	  #echo "  $(pwd)" | perl -pe 's/\n//'
-	  echo "  $(pwd)"
+	  #--echo "  $(pwd)"
 
           files=""
 	  mkdepend=$CMDROOT/sfmakedepend
@@ -612,7 +615,7 @@ do
           if [[ "$d" = "$wb" && -f $mkfile2.$d ]] ; then
 	    numobjs=$(egrep '\\' $mkfile2.$d | egrep -v '^OBJS=' | wc -l | perl -pe 's/^\s+//')
 	    ((totobjs += numobjs))
-            #echo "    ($numobjs objects)"
+            echo "  $(pwd)  --  $numobjs objects"
   	    echo "$i \\" >> $makefile
           elif [[ -f $mkfile2.$d ]] ; then
 	    mv $mkfile2.$d $_Makefile.0
@@ -644,7 +647,7 @@ do
 	      /bin/rm -f $mkfile2.$d
 
 	    else
-              #echo "    ($numobjs objects)"
+              echo "  $(pwd)  --  $numobjs objects"
               cat $_Makefile.objs.start $_Makefile.objs  > $_Makefile.4
 	      echo ' '                                  >> $_Makefile.4
 	      echo 'include $(CMDROOT)/subsub.mk'       >> $_Makefile.4
@@ -779,7 +782,7 @@ BASEROOT=$(shell dirname $(shell pwd))
 include config.mk
 include $(DEFAULTS)
 
-all masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean precompiled rsync intfb:
+all masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean precompiled rsync intfb modpath:
 	@date
 	 $(MAKE) --no-print-directory -f $(CMDROOT)/main.mk $(MFLAGS) $(OPTS) MAKE="$(MAKE)" CONFIGMK=$(CONFIGMK) $(THIS_HURTS) $@
 	@date

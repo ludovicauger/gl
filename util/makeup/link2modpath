@@ -1,6 +1,6 @@
 #!/bin/ksh
 #
-# Usage   : link2modpath fortran_file module_suffix module_map modpath
+# Usage   : link2modpath module_suffix module_map modpath fortran_file(s)
 #
 # Purpose : If Fortran module (source) file, the create symbolic link to a common directory, usually $ROOT/.modpath
 #           This should overcome limitation in the huge arg list caused by long INCL in gmake
@@ -10,65 +10,108 @@
 
 cmd=$(basename $0)
 
-if [[ $# -ne 4 ]] ; then
-  echo "Usage : $cmd fortran_file module_suffix module_map modpath"
+if [[ $# -lt 4 ]] ; then
+  echo "Usage : $cmd module_suffix module_map modpath fortran_file(s)"
   exit 1
 fi
 
-f=$1
-modsfx=$2
-modmap=$3
-modpath=$4
+modsfx=$1
+modmap=$2
+modpath=$3
+shift
+shift
+shift
 
-echo "$cmd $f $modsfx $modmap $modpath"
-
-if [[ -f $f ]] ; then
-  if [[ ! -f $modmap ]] ; then
-    echo "$cmd : Unable to locate module map file '$modmap'. This was generated during the configure"
-    exit 2
-  fi
-
-  if [[ ! -d $modpath ]] ; then
-    echo "$cmd : Unable to locate module path '$modpath'. Check your MODPATH variable in config.mk"
-    exit 3
-  fi
-
-  dir=$(dirname $f)
-  \cd $dir
-  dir=$(pwd)
-
-  ff=$(basename $f | perl -pe 's/\..*//')
-  obj=$ff.o
-
-  cnt=0
-  rc=0
-  for modprfx in $(fgrep " $obj " $modmap | fgrep " $dir" | awk '{print $1}' | perl -pe 's/\..*//')
-  do
-    ((cnt += 1))
-    if [[ X"$modprfx" != X ]] ; then
-      modfile=/dev/null
-      found=0
-    
-      if [[ -f $modprfx.$modsfx ]] ; then # e.g. zzz.mod
-        modfile=$dir/$modprfx.$modsfx
-        found=1
-      else # e.g. ZZZ.mod
-        modprfx=$(echo "$modprfx" | perl -pe 'tr/a-z/A-Z/')
-        if [[ -f $modprfx.$modsfx ]] ; then
-          modfile=$dir/$modprfx.$modsfx
-          found=1
-        fi
-      fi
-
-      if [[ $found -eq 0 ]] || [[ ! -f $modfile ]] ; then
-        echo "$cmd : Unable to locate module file for object '$dir/$obj'"
-        ((rc += 1))
-      else
-        echo "($cnt) $f --> $modfile"
-        (\cd $modpath ; \ln -sf $modfile .)
-      fi
-    fi
-  done
-
-  exit $rc
+if [[ ! -f $modmap ]] ; then
+  echo "$cmd : Unable to locate module map file '$modmap'. This file was generated during the configure"
+  exit 2
 fi
+
+if [[ ! -d $modpath ]] ; then
+  echo "$cmd : Unable to locate module path '$modpath'. Check your MODPATH variable in config.mk"
+  exit 3
+fi
+
+ret=0
+for f in $*
+do
+#  echo "$cmd $modsfx $modmap $modpath $f"
+
+  if [[ -d $f ]] ; then
+    # A directory
+    d=$f
+    for f in $(find $d -maxdepth 1 -type f \( -name '*.F90' -o -name '*.F' -o -name '*.f90' -o -name '*.f' \) -print | fgrep -v '/.')
+    do
+      $0 $modsfx $modmap $modpath $f || ret=6
+    done
+  elif [[ -f $f ]] ; then
+    rc=0
+
+    dir=$(dirname $f)
+    \cd $dir
+    dir=$(pwd)
+    f=$(basename $f)
+    df=$dir/$f
+
+    egrep -i '^[ \t]*end[ \t]*module' $df >/dev/null 2>/dev/null || {
+      rc=$?
+      #echo "$cmd : (Warning) : The source file '$df' is not a Fortran module file"
+    }
+
+    if [[ $rc -eq 0 ]] ; then
+      ff=$(echo "$f" | perl -pe 's/\..*//')
+      obj=$ff.o
+      dobj=$dir/$obj
+
+      cnt=0
+      for s in $(fgrep " $obj " $modmap | awk '{print $3"/"$2":"$1}')
+      do
+        o=$(echo "$s" | cut -d: -f1)
+        if [[ $dobj -ef $o ]] ; then # Object files are the same (dirs may differ due to symbolic links)
+          modprfx=$(echo "$s" | cut -d: -f2 | perl -pe 's/\..*//')
+          if [[ X"$modprfx" != X ]] ; then
+            modfile=/dev/null
+            found=0
+    
+            if [[ -f $modprfx.$modsfx ]] ; then # e.g. zzz.mod
+              modfile=$dir/$modprfx.$modsfx
+              found=1
+              ((cnt += 1))
+            else # e.g. ZZZ.mod
+              modprfx=$(echo "$modprfx" | perl -pe 'tr/a-z/A-Z/')
+              if [[ -f $modprfx.$modsfx ]] ; then
+                modfile=$dir/$modprfx.$modsfx
+                found=1
+                ((cnt += 1))
+              fi
+            fi
+
+            if [[ $found -eq 0 ]] || [[ ! -f $modfile ]] ; then
+              echo "$cmd : Unable to locate module file for object '$dobj'"
+              ((rc += 1))
+            else
+              echo "($cnt) $f --> $modfile"
+              (\cd $modpath ; \ln -sf $modfile .)
+            fi
+          fi
+        fi
+      done
+
+      if [[ $cnt -eq 0 ]] ; then
+        echo "$cmd : Unable to find module object reference for '$dobj' in module map file '$modmap'"
+        ((rc += 1))
+      fi
+    else
+      rc=0 # Keep it just as a warning
+    fi
+
+    if [[ $rc -gt 0 ]] ; then
+      ret=4
+    fi
+  else
+    echo "$cmd : The source file '$f' not found"
+    ret=5
+  fi
+done
+
+exit $ret
