@@ -63,8 +63,15 @@ do
       obj=$ff.o
       dobj=$dir/$obj
 
+      match=$(fgrep " $obj " $modmap 2>/dev/null || echo "")
+      if [[ X"$match" = X ]] ; then
+        match="$dobj:$obj"
+      else
+        match=""
+      fi
+
       cnt=0
-      for s in $(fgrep " $obj " $modmap | awk '{print $3"/"$2":"$1}')
+      for s in $match $(fgrep " $obj " $modmap | awk '{print $3"/"$2":"$1}')
       do
         o=$(echo "$s" | cut -d: -f1)
         if [[ $dobj -ef $o ]] ; then # Object files are the same (dirs may differ due to symbolic links)
