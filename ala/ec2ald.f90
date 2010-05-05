@@ -9,7 +9,7 @@ SUBROUTINE ec2ald(infile,outfile)
  ! Modules
 
  USE glkind, ONLY: jpim,jprb
- USE types,     ONLY : geometry,gribkey,levels
+ USE typez,     ONLY : geometry,gribkey,levels
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
                        lmakemean
@@ -18,7 +18,7 @@ SUBROUTINE ec2ald(infile,outfile)
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
                               ahalf,bhalf,afull,bfull,printlev,         &
                               max_atmkey,atmkey,mlevkey
- USE constants, ONLY : gconv,rd1
+ USE konstants, ONLY : gconv,rd1
 
  IMPLICIT NONE
 

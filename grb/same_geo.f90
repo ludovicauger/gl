@@ -5,7 +5,7 @@ SUBROUTINE same_geo(g1,g2,geo_diff,rot_diff)
     !
 
     USE glkind, ONLY: jpim,jprb
-    USE types
+    USE typez
 
     IMPLICIT NONE
 

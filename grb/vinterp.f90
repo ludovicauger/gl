@@ -8,10 +8,10 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
  USE namelist_control, ONLY : afull,bfull,mlevkey,mars_oro_param
  USE griblist,         ONLY : soft_check_key
- USE constants,        ONLY : refpres
+ USE konstants,        ONLY : refpres
 
  IMPLICIT NONE
 

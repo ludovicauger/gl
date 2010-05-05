@@ -7,7 +7,7 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
  USE namelist_control
  USE griblist, ONLY : check_geo,glist,print_allkeys,print_gribkey
 

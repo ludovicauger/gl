@@ -1,4 +1,4 @@
- MODULE constants
+ MODULE konstants
 
   USE glkind, ONLY: jpim,jprb
 
@@ -60,5 +60,5 @@
   ! -----------------------------------------------------------------
   !
 
- END MODULE constants
+ END MODULE konstants
 

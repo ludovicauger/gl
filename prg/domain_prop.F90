@@ -17,12 +17,12 @@ PROGRAM domain_prop
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
  USE fa_and_grib
  USE griblist
  USE namelist_control
  USE interpol
- USE constants, ONLY : gravit,refpres,rho
+ USE konstants, ONLY : gravit,refpres,rho
 
  IMPLICIT NONE
 

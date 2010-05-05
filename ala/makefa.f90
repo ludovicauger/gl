@@ -8,7 +8,7 @@ SUBROUTINE makefa(ounit,outfile,inrec,  &
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
  USE cadre
  USE griblist
 

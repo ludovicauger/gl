@@ -2,7 +2,7 @@
      +                               lon0,lat0,Beta,kcall)
 
        USE glkind, ONLY: jpim,jprb
-       USE constants, ONLY : rearth, pi, radi
+       USE konstants, ONLY : rearth, pi, radi
 
        implicit none
 

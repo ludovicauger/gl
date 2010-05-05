@@ -1,7 +1,7 @@
 subroutine mflux(geo,ah,bh,zprefer,allfld,readkey,nreadkey,write_gmt)
 
  use glkind, only: jpim,jprb
- use types, only: geometry
+ use typez, only: geometry
  use griblist
  use mod_aux, only: rg
 

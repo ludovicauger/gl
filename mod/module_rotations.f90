@@ -14,8 +14,8 @@ MODULE rotations
  ! Load modules
 
  USE glkind, ONLY: jpim,jprb
- USE types
- USE constants
+ USE typez
+ USE konstants
 
  IMPLICIT NONE
 

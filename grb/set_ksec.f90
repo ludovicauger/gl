@@ -2,7 +2,7 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
                     lbitmap,imisval,rmisval)
 
   USE glkind, ONLY: jpim,jprb
-  USE types
+  USE typez
   USE sections
 
   IMPLICIT NONE

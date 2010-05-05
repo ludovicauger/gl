@@ -9,7 +9,7 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types 
+ USE typez 
  USE uv_buffer 
  USE rotations
 

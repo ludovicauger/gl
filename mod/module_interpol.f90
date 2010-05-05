@@ -21,7 +21,7 @@ MODULE interpol
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
 
  IMPLICIT NONE
 
@@ -768,7 +768,7 @@ MODULE interpol
  ! Ulf Andrae, SMHI, 2007
  !
 
- USE types
+ USE typez
 
  IMPLICIT NONE
 

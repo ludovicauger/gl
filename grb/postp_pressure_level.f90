@@ -8,9 +8,9 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types,            ONLY : geometry,gribkey
+ USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : soft_check_key
- USE constants,        ONLY : tzero,gravit
+ USE konstants,        ONLY : tzero,gravit
  USE namelist_control, ONLY : vint_z_order,mars_oro_param,misval
 
  IMPLICIT NONE

@@ -8,7 +8,7 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
  ! Lisa Bengtsson, SMHI dec 2007 add snow 
 
  USE glkind, ONLY: jpim,jprb
- USE types,            ONLY : geometry,gribkey
+ USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : glist,soft_check_key,maxkey
 
  IMPLICIT NONE

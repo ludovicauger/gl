@@ -7,7 +7,7 @@ subroutine biper(pgp,dimx,dimy,extx,exty)
 ! Externals: none
 
 USE glkind, ONLY: jpim,jprb
-USE constants, only : pi
+USE konstants, only : pi
 implicit none
 integer(kind=jpim), intent(in) :: dimx,dimy,extx,exty  ! internal domain size and extension size
 real(kind=jprb), intent(inout) :: pgp(dimx,dimy)  ! 2-D field to process

@@ -1,9 +1,9 @@
 SUBROUTINE get_cadre(geo,key)
 
   USE glkind, ONLY: jpib,jpim,jprb
-  USE types 
+  USE typez 
   USE cadre 
-  USE constants 
+  USE konstants 
   USE griblist, ONLY : glist
   USE namelist_control, ONLY : printlev 
 

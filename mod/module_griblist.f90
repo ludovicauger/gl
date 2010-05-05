@@ -5,7 +5,7 @@ MODULE griblist
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types,       ONLY : gribkey,gribhead,geometry,init_geo
+ USE typez,       ONLY : gribkey,gribhead,geometry,init_geo
  USE sections
  USE fa_and_grib, ONLY : grib_text
  USE mars  

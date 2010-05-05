@@ -22,7 +22,7 @@
      x                    n_s,height_s,lmrgp,scan_radius)
 c
       use glkind, only: jpim,jprb
-      use types, only : geometry
+      use typez, only : geometry
       use interpol
       use griblist
 

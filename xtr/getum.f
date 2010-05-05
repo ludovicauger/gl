@@ -16,7 +16,7 @@ C<A NAME="header">
 C
 
       USE glkind, ONLY: jpim,jprb
-      USE TYPES
+      USE typez
       USE GRIBLIST
 
       IMPLICIT NONE

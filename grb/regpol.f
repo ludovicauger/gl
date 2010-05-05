@@ -19,7 +19,7 @@ C
 C     Modules
 
       use glkind, only: jpim,jprb
-      use constants, only : rearth,radi
+      use konstants, only : rearth,radi
 
       implicit none
 

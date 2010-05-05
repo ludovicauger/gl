@@ -20,7 +20,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
 
   USE glkind, ONLY: jpim,jprb
-  USE types
+  USE typez
   USE griblist
 
   IMPLICIT NONE

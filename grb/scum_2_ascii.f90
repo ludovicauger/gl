@@ -11,7 +11,7 @@ SUBROUTINE scum_2_ascii(nreadkey,      &
  ! Modules
 
  USE glkind, ONLY: jpim,jprb
- USE types,            ONLY : geometry,gribkey
+ USE typez,            ONLY : geometry,gribkey
  USE namelist_control, ONLY : readkey,outgeo,printlev
 
  IMPLICIT NONE

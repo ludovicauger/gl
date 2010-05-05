@@ -1,4 +1,4 @@
-MODULE types
+MODULE typez
 
  USE glkind, ONLY: jpim,jprb
 
@@ -244,4 +244,4 @@ MODULE types
  !
 
 
-END MODULE types
+END MODULE typez

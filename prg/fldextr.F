@@ -18,8 +18,8 @@ c     fort.11    md-file from postprocessing
 c
 c
       use glkind, only: jpim,jprb
-      use constants,        only : pi,gravit
-      use types,            only : geometry,gribkey
+      use konstants,        only : pi,gravit
+      use typez,            only : geometry,gribkey
       use rotations,        only : rotate_winds,do_prepare_rotation,
      x                             rotate_a_field,rp_lat,rp_lon
       use griblist,         only : glist,lgribprint,print_geo

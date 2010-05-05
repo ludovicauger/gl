@@ -1,7 +1,7 @@
 SUBROUTINE set_zsec2(geo)
 
   USE glkind, ONLY: jpim,jprb
-  USE types
+  USE typez
   USE sections
   USE griblist
 

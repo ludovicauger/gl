@@ -8,7 +8,7 @@ SUBROUTINE rotate_surfex_winds(nkey,geo,key,fld)
  !
 
  USE glkind, ONLY: jpim,jprb
- USE types
+ USE typez
  USE griblist
  USE rotations
 
