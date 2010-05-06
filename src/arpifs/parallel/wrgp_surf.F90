@@ -49,7 +49,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
-USE YOMMP    , ONLY : MYPROC 
+USE YOMMP    , ONLY : MYPROC   ,L_GATHERV_WRGP
 
 !     ------------------------------------------------------------------
 
@@ -74,11 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('WRGP_SURF',0,ZHOOK_HANDLE)
 
-#ifdef RS6K
-LL_GATHERV = .FALSE.
-#else
-LL_GATHERV = .TRUE.
-#endif
+LL_GATHERV = L_GATHERV_WRGP
 
 !     ------------------------------------------------------------------
 

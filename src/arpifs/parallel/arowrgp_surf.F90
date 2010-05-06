@@ -51,6 +51,7 @@ SUBROUTINE AROWRGP_SURF(CDHMODE,KGPTOT,PBUF,KGPTOTG,PGPG,KCOUNTW,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE MPL_MODULE ,ONLY : MPL_RECV, MPL_BARRIER, MPL_SEND
 USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
+USE YOMMP, ONLY : L_GATHERV_WRGP
  
 !     ------------------------------------------------------------------
 
@@ -89,11 +90,7 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 IF(LHOOK) CALL DR_HOOK('AROWRGP_SURF',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-#ifdef RS6K
-LL_GATHERV = .FALSE.
-#else
-LL_GATHERV = .TRUE.
-#endif
+LL_GATHERV = L_GATHERV_WRGP
  
 IF (CDHMODE == 'RUN   ') THEN
 

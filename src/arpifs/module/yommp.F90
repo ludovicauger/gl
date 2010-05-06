@@ -462,8 +462,16 @@ INTEGER(KIND=JPIM) :: NROSPT
 
 ! ----------------------------------------------------------------------
 
-!     -- for use by diwrgrid*.F90 routine(s) : Override this via nampar1.h
+!     -- for use by diwrgrid*.F90 routine(s) : Override this in NAMPAR1
 
 INTEGER(KIND=JPIM), SAVE :: M_BARRINC_DIWRGRID = 3 
+
+!     -- for use by *wrgp*.F90 routine(s) : Override this in NAMPAR1
+
+#ifdef RS6K
+LOGICAL, SAVE :: L_GATHERV_WRGP = .FALSE.
+#else
+LOGICAL, SAVE :: L_GATHERV_WRGP = .TRUE.
+#endif
 
 END MODULE YOMMP
