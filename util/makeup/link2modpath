@@ -80,12 +80,14 @@ do
             modfile=/dev/null
             found=0
     
+            zzz=$modprfx.$modsfx
             if [[ -f $modprfx.$modsfx ]] ; then # e.g. zzz.mod
               modfile=$dir/$modprfx.$modsfx
               found=1
               ((cnt += 1))
             else # e.g. ZZZ.mod
               modprfx=$(echo "$modprfx" | perl -pe 'tr/a-z/A-Z/')
+              zzz="$zzz,$modprfx.$modsfx"
               if [[ -f $modprfx.$modsfx ]] ; then
                 modfile=$dir/$modprfx.$modsfx
                 found=1
@@ -94,8 +96,7 @@ do
             fi
 
             if [[ $found -eq 0 ]] || [[ ! -f $modfile ]] ; then
-              echo "$cmd : Unable to locate module file for object '$dobj'"
-              ((rc += 1))
+              echo "$cmd : (Maybe warning) : Unable to locate module file ($zzz) for object '$dobj'"
             else
               echo "($cnt) $f --> $modfile"
               (\cd $modpath ; \ln -sf $modfile .)
