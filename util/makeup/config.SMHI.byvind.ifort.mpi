@@ -5,9 +5,9 @@
 
 MOD=mod
 
-FOPT=-O2 -ip -fno-alias -align all -ftz -fp-speculationsafe -Nmpi -Nmkl 
+FOPT=-Nmpi -Nmkl -O2 -xH 
 
-COPT=-O2 -Nmpi -Nmkl
+COPT=-Nmpi -Nmkl -O2 -xH
 
 DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES
 
@@ -36,9 +36,9 @@ LD_USR02 =
 # "Gribex (or emos)":
 LD_USR04 = 
 # Lapack: 
-LD_LANG01 = -lmkl_lapack95_lp64
+LD_LANG01 = -lmkl_lapack
 # Blas:
-LD_LANG02 = -lmkl_core -lmkl_intel_thread -lmkl_intel_lp64
+LD_LANG02 = -lmkl_intel_lp64 -lmkl_sequential -lmkl_core
 # MPI:
 LD_MPI01 =
 
@@ -51,12 +51,11 @@ POSTSEARCH=-Wl,--end-group
 
 MPIDIR=/usr
 
-#YACCLEX_LIBS=-ly -lm
 YACCLEX_LIBS=-lm
 
-LDCC=icc -O2 -DLINUX -w
+LDCC=icc -O2 -DLINUX -w -lifcore -lifport
 
-NPES=16
+NPES=8
 
 ifeq ($(PROJ),mse)
 prep_isba_%.o:	FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
