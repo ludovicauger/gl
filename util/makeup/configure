@@ -27,15 +27,17 @@
 #   -i p : add -p module_include_dir to INCL (the -I module_include_dir still remains)
 #   -b [monitor|oulan] : Build also monitor and/or oulan tools
 #   -B  : Build BOTH monitor and oulan tools. The same as -b monitor:oulan
-#   -d sources.emos-arch : Default alias for '-H -G -B -E sources.emos-arch -P' in order to simplify typing 
-#   -p /working/path : rsync's src & util into (and under) /working/path/ ; perform compilations there
-#   -P : The same as -p option, but /working/path becomes $BASEROOT/makeup.config-file-name-suffix (the default if -d was used)
+#   -d sources.emos-arch : Default alias for '-H -G -B -E sources.emos-arch' in order to simplify typing (not: -P not anymore implied)
+#   -d config_file_name  : This will search for AUXSOURCES=sources.emos-arch from the config-file -- if not found set it to sources.linux
+#        After this fiddle becomes alias for '-H -G -B -E $AUXSOURCES'
+#   -p /working/path : rsync's src & util into (and under) /working/path/ ; perform compilations under /working/path/src
+#   -P : The same as -p option, but /working/path becomes $BASEROOT/makeup.config-file-name-suffix
 #
 
 Usage1="Usage : $0 [-c] [-g] [-L LIBDISK] [-H|-h mpa:mse:surfex] [-M MPIDIR] [-G]"
 Usage2="           [-E sources.emos-arch] [-s] [-X max_xargs] [-B|-b monitor:oulan]"
 Usage3="           [-p /working/path] [-P] [-i p]"
-Usage4="           [-d sources.emos-arch] [-f] config_file_name"
+Usage4="           [-d [sources.emos-arch|config_file_name]] [-f] config_file_name"
 
 cmdargs="${*:-}"
 cmdall="$0 ${*:-}"
@@ -48,6 +50,7 @@ FLAGS="b:Bcd:E:f:gGh:Hi:L:M:p:PsX:"
 
 emosetc=0
 sources=/dev/null
+dgiven=0
 check_intfb=0
 config=""
 gen_intfb=0
@@ -63,6 +66,7 @@ monou=""
 monitor=0
 oulan=0
 wpdir=.
+wppp=0
 rsync=0
 
 abort=no
@@ -73,7 +77,7 @@ do
       b) monou="${monou}:$OPTARG";;
       B) monou="${monou}:monitor:oulan";;
       c) check_intfb=1 ;;
-      d) sources="$OPTARG" ; emosetc=1; monou="${monou}:monitor:oulan"; hook="${hook}:mpa:mse:surfex"; utilgl=1; wpdir="__POSTPONE__" ; rsync=1 ;;
+      d) dgiven=1; sources="$OPTARG" ; emosetc=1; monou="${monou}:monitor:oulan"; hook="${hook}:mpa:mse:surfex"; utilgl=1; ;;
       E) sources="$OPTARG" ; emosetc=1;;
       f) config="$OPTARG" ;;
       g) gen_intfb=1 ;;
@@ -83,8 +87,8 @@ do
       i) modincl="$OPTARG" ;;
       L) LIBDISK="$OPTARG" ;;
       M) MPIDIR="$OPTARG" ;;
-      p) wpdir="$OPTARG" ; rsync=1 ;;
-      P) wpdir="__POSTPONE__" ; rsync=1 ;;
+      p) wpdir="$OPTARG" ; wppp=0; rsync=1 ;;
+      P) wppp=1 ; rsync=1 ;;
       s) speed=1 ;;
       X) xn="$OPTARG" ;;
       *) abort=yes ; break ;;
@@ -103,7 +107,19 @@ shift `expr $OPTIND - 1`
 
 hook=$(echo "$hook" | perl -pe 's/^\s*:/-hook=/; s/\s+//g')
 
-#-- Check existence of the config file
+#-- Check existence of the config file and determine sources-file, if applicable
+
+grep_auxsources=0
+if [[ $dgiven -eq 1 ]] ; then
+  # -d is given -- check if the file was meant to be sources.zzz or was it a config-file
+  is_sources=1
+  echo "$sources" | egrep ^sources >/dev/null 2>&1 || is_sources=0
+  if [[ $is_sources -eq 0 && "$config" = "" ]] ; then # Treat 'file' in '-d file' as config-file
+    config=$sources
+    grep_auxsources=1 # grep AUXSOURCES= from your config later on
+  fi
+fi
+
 if [[ "$config" != "" ]] || [[ $# -eq 1 ]] ; then
   [[ $# -ne 1 ]] || config=$1
   if [[ -f "$config" ]] ; then
@@ -122,6 +138,16 @@ else
   echo "$Usage3"
   echo "$Usage4"
   exit 1
+fi
+
+if [[ $grep_auxsources -eq 1 ]] ; then
+  found=1
+  egrep '^AUXSOURCES=' $config >/dev/null 2>&1 || found=0
+  if [[ $found -eq 1 ]] ; then
+    sources=$(egrep '^AUXSOURCES=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//')
+  else
+    sources=${AUXSOURCES:=sources.linux}
+  fi
 fi
 
 #-- Check where I am and determine root dir accordingly
@@ -161,7 +187,7 @@ fi
 RSYNC=$(whence rsync 2>/dev/null || echo "rsync")
 if [[ $rsync -eq 1 ]] ; then
   cf=$(basename $config)
-  if [[ "$wpdir" = "__POSTPONE__" ]] ; then
+  if [[ $wppp -eq 1 ]] ; then
     wpdir=$BASEROOT/makeup.$cf
     wpdir=$(echo "$wpdir" | perl -pe 's|/makeup\.config\.|/makeup.|')
   fi
