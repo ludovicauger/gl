@@ -18,6 +18,8 @@ JBDIR=ec:/snh/HARMONIE/const/jbdata
 #                  stabfiltn_NORWAY_00000000_174.cv.gz
 # RCR_POLAR      : stabfiltn_RCR_POLAR_20060920_124.bal.gz
 #                  stabfiltn_RCR_POLAR_20060920_124.cv.gz
+# NORWAY_5.5     : stabfiltn_NORWAY55_128.bal.gz
+#                  stabfiltn_NORWAY55_128.bal.gz 
  
 export f_JBCV f_JBBAL
 if [ "$DOMAIN" = SCANDINAVIA ]; then
@@ -43,6 +45,9 @@ elif [ "$DOMAIN" = NORWAY ]; then
 elif [ "$DOMAIN" = RCR_POLAR ]; then
    f_JBCV=stabfiltn_RCR_POLAR_20060920_124.cv
    f_JBBAL=stabfiltn_RCR_POLAR_20060920_124.bal
+elif [ "$DOMAIN" = NORWAY_5.5 ]; then
+   f_JBCV=stabfiltn_NORWAY55_128.cv
+   f_JBBAL=stabfiltn_NORWAY55_128.bal
 else
    f_JBCV=undefined
    f_JBBAL=undefined
