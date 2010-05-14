@@ -553,7 +553,7 @@ c
 
       CASE(6)
 
-         CALL getgrblaps(lunarc,modgeo%nlev,modgeo%nlon,modgeo%nlat, 
+         CALL getgrblaps(lunarc,modgeo%nlon,modgeo%nlat, 
      x                   fis,ps,pmsl,
      x                   ts,ts_t,t2m,q2m,rh2m,
      x                   u10m,v10m,           
@@ -563,7 +563,6 @@ c
      x                   gust,
      x                   gus6,wmax,
      x                   mask,land_limit,
-     x                   t,q,u,v,           
      x                   fip,ttp,qqp,rhp,uup,vvp,  
      x                   pres_t(1:nlev_t),nlev_t,   
      x                   err_ind,
