@@ -346,7 +346,7 @@ SUBROUTINE getgrblaps(lunarc,nlon,nlat,               &
   ! 
   if ( any ( abs (tmax(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
-     key%ppp = 016
+     key%ppp = 015
      key%lll = 002
      CALL gread(lunarc,nlon,nlat,key,tmax)
      write(6,*) key%ttt,key%ppp,key%lll,key%pos
@@ -358,7 +358,7 @@ SUBROUTINE getgrblaps(lunarc,nlon,nlat,               &
   ! 
   if ( any ( abs (tmin(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
-     key%ppp = 015
+     key%ppp = 016
      key%lll = 002
      CALL gread(lunarc,nlon,nlat,key,tmin)
      write(6,*) key%ttt,key%ppp,key%lll,key%pos
