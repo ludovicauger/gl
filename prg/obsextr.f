@@ -132,7 +132,7 @@ c     read station-list SYNOP (synop.list)
 c
       unit = 20
       call rdsynoplist(unit,n_dim_s,n_s,
-     x              nam_s,stnr_s,lat_s,lon_s,height_s)
+     x              stnr_s,lat_s,lon_s,height_s)
 c
 c-------------------------------------------------------------------------------
 c
