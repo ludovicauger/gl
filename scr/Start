@@ -131,6 +131,15 @@ fi  # end if-test on CLEAN
 # SMS runs in HM_DATA
 cd $HM_DATA
 
+# Check that another mSMS scheduler is not already running
+if [ -s mSMS.pid ]; then
+  echo "Another mini-SMS scheduler appears to be already running for this experiment!"
+  ps -fu $USER | grep mSMS | grep -v "grep mSMS"
+  echo "Remove $HM_DATA/mSMS.pid if you think there is no running mSMS."
+  echo "To connect the monitor (mXCdp) to the scheduler (mSMS), type: 'Harmonie mon'."
+  exit 1
+fi
+
 # StartDate etc: in the environment for the .tdf -> .def preprocessor
 . $HM_WD/progress.log
 					export DTGBEG
