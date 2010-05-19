@@ -40,13 +40,35 @@ else
   starttime=`date +%s` 
   if [ "$ARG" == "SMSMETER" ]; then
     echo "Starting SMSMETER at `date` based on signals from $signalfile"
-    $SMSMETER progress -1 -1 $LL
-    meter=1
     listenhour=$LL
-  elif [ "$ARG" -ge "0" -a "$ARG" -lt "1000" ]; then 
+    # If TFLAG=min we need to listen for the time step, and not the hour
+    if [ "$TFLAG" == "min" ]; then
+      if [ "$TSTEP" -gt "0" ]; then
+        listenhour=$(( $listenhour * 3600 / $TSTEP ))
+      else
+        echo "TSTEP is not gt 0: $TSTEP"
+        exit 1
+      fi
+    fi
+    $SMSMETER progress -1 -1 $listenhour
+    meter=1
+  elif [ "$ARG" -ge "0" -a "$ARG" -lt "1000" ]; then
+    if [ "$ARG" -gt "$LL" ]; then
+      echo "Hour $ARG is larger than forecast length ${LL}. Listen is not needed."
+      exit 0
+    fi
     echo "Starting to listen for forecast hour $ARG at `date` in signal file: $signalfile"
-    listen4file=1
     listenhour=$ARG
+    # If TFLAG=min we need to listen for the time step, and not the hour
+    if [ "$TFLAG" == "min" ]; then
+      if [ "$TSTEP" -gt "0" ]; then
+        listenhour=$(( $listenhour * 3600 / $TSTEP ))
+      else
+        echo "TSTEP is not gt 0: $TSTEP"
+        exit 1
+      fi
+    fi
+    listen4file=1
   else
     echo "Invalid argument to listen for: $ARG"
     exit 1
