@@ -15,7 +15,7 @@
   REAL(KIND=jprb), PARAMETER :: rearth    = 6.37122e6_jprb              ! (m) Radius of earth
   REAL(KIND=jprb), PARAMETER :: cp        = 1004.67_jprb                ! (J/(Kg*K) Specific heat for dry air
   REAL(KIND=jprb), PARAMETER :: levap     = 2.5e6_jprb                  ! (J/Kg) Latent heat of
-                                                        ! evaporation at 0 degree Celcius
+                                                                        ! evaporation at 0 degree Celcius
   REAL(KIND=jprb), PARAMETER :: rho       = 1.225_jprb                  ! (Kg/M^3 ) Standard density of air Kg/M^3
   REAL(KIND=jprb), PARAMETER :: rair      = 2.8704E2_jprb
   REAL(KIND=jprb), PARAMETER :: cpair     = 1.0046E3_jprb
@@ -25,7 +25,7 @@
 
   REAL(KIND=jprb)            :: pi        = 3.141593_jprb               ! PI
   REAL(KIND=jprb)            :: degm      = 111198.8_jprb               ! (m) Length of 1 degree of a 
-                                                        ! great circle
+                                                                        ! great circle
   REAL(KIND=jprb)            :: radi      = 1.7453292E-02_jprb          ! pi / 180._jprb
 
   REAL(KIND=jprb)            :: refpres   = 101325._jprb                ! Reference pressure (Pa)
@@ -33,6 +33,8 @@
 
   REAL(KIND=jprb)            :: gconv     = 1.e3_jprb                   ! Density of water
   REAL(KIND=jprb)            :: rd1       = 1.e-2_jprb                  ! First soil layer depth
+
+  REAL(KIND=jprb)            :: tlapse    = 0.0065_jprb                 ! Adiabatic lapse rate
 
   CONTAINS
 

@@ -36,8 +36,9 @@ MODULE namelist_control
  INTEGER(KIND=jpim) :: ffmin                          ! lfi forecast length in minutes used if lffmin = .TRUE.
 
  REAL(KIND=jprb)    :: afull(maxl),bfull(maxl),    &
-            ahalf(maxl),bhalf(maxl),    &
-            gplat(maxp),gplon(maxp),    &
+            ahalf(maxl),bhalf(maxl),               &
+            gplat(maxp),gplon(maxp),               &
+            sfis(maxp),                            &
             polster_projlat
 
  REAL(KIND=jprb)    :: rvalue                         ! Percentile value for SAL verification
@@ -76,6 +77,8 @@ MODULE namelist_control
  LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
 
  LOGICAL :: change_keys   = .FALSE.
+
+ LOGICAL :: do_shp                         ! Correct ps for station height difference
 
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=10) :: input_format  = 'GRIB'              ! Format of input file
@@ -119,7 +122,7 @@ MODULE namelist_control
            imisval,rmisval,                        &
            outkey,misval,salff,salmaxobj,          &
            mars_oro_param,lmisval,                 &
-           change_keys
+           change_keys,do_shp,sfis
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -207,6 +210,13 @@ MODULE namelist_control
   !
   change_keys = .FALSE.
   xkey        = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.)
+
+  !
+  ! Station height correction
+  !
+
+  do_shp = .FALSE.
+  sfis   = rmisval
 
   RETURN
 
