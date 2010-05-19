@@ -59,10 +59,13 @@ SUBROUTINE any2any(infile,outfile)
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,jj,iret,                &
+ INTEGER(KIND=jpim) :: i,j,jj,iret,     &
             lunit,ounit,                &
             nreadkey,npppkey,           &
-            ikey,u_ind,v_ind 
+            ikey,u_ind,v_ind,           &
+            uv_rot_cnt
+
+ INTEGER(KIND=jpim), ALLOCATABLE :: uv_rot_ind(:)
 
  REAL(KIND=jprb)    :: insize,outsize
 
@@ -348,7 +351,7 @@ SUBROUTINE any2any(infile,outfile)
              CALL interpolate(order,                  &
                 ingeo%nlon, ingeo%nlat, infld,        &
                outgeo%nlon,outgeo%nlat,allfld(:,:,jj))
-           ENDIF
+          ENDIF
        ELSE
           allfld(:,:,jj) = infld
           IF (printlev > 1 ) CALL print_gribkey('Copy:',readkey(j))
@@ -425,8 +428,14 @@ SUBROUTINE any2any(infile,outfile)
 
  IF (rot_diff) THEN
 
-    ALLOCATE(uout(outgeo%nlon,outgeo%nlat),vout(outgeo%nlon,outgeo%nlat))
+    ALLOCATE(uout(outgeo%nlon,outgeo%nlat),    &
+             vout(outgeo%nlon,outgeo%nlat),    &
+             uv_rot_ind(outgeo%nlev))
 
+    uv_rot_ind = -1
+    uv_rot_cnt = 0
+    
+ 
     !
     ! Special care if we are dealing with geopoint output
     !
@@ -441,10 +450,26 @@ SUBROUTINE any2any(infile,outfile)
     !
     ! Loop over all fields
     !
+
     J_LOOP : DO j=1,nreadkey
+
+       IF ( readkey(j)%ppp /= 33 .AND. &
+            readkey(j)%ppp /= 34      ) CYCLE J_LOOP
 
        u_ind = 0
        v_ind = 0
+
+       DO jj=1,outgeo%nlev
+
+          ! Nothing found, go ahead and rotate
+          IF ( uv_rot_ind(jj) == -1 ) EXIT
+
+          ! This is already done, go for next pair
+          IF ( uv_rot_ind(jj) == readkey(j)%lll ) CYCLE J_LOOP
+
+       ENDDO
+
+       CALL print_gribkey('Checking',readkey(j))
 
        IF ( readkey(j)%ppp == 33 ) THEN
             u_ind = j
@@ -452,8 +477,12 @@ SUBROUTINE any2any(infile,outfile)
                IF ( readkey(jj)%ppp == 34             .AND.  &
                     readkey(jj)%ttt == readkey(j)%ttt .AND.  &
                     readkey(jj)%lll == readkey(j)%lll       ) THEN
+
                     v_ind = jj
-                    EXIT J_LOOP
+                    uv_rot_cnt = uv_rot_cnt + 1
+                    uv_rot_ind(uv_rot_cnt) = readkey(jj)%lll
+
+                    EXIT 
                ENDIF
             ENDDO
        ENDIF
@@ -466,35 +495,41 @@ SUBROUTINE any2any(infile,outfile)
                     readkey(jj)%ttt == readkey(j)%ttt .AND.  &
                     readkey(jj)%lll == readkey(j)%lll       ) THEN
                     u_ind = jj
-                    EXIT J_LOOP
+                    uv_rot_cnt = uv_rot_cnt + 1
+                    uv_rot_ind(uv_rot_cnt) = readkey(jj)%lll
+                    EXIT
                ENDIF
             ENDDO
           ENDIF
        ENDIF
 
-    ENDDO J_LOOP
+       IF ( u_ind /= 0 .AND. v_ind /= 0 ) THEN
 
-    IF ( u_ind /= 0 .AND. v_ind /= 0 ) THEN
+          CALL rotate_winds(ingeo,outgeo,            &
+               allfld(:,:,u_ind),allfld(:,:,v_ind),  &
+               uout,vout)
 
-       CALL rotate_winds(ingeo,outgeo,            &
-            allfld(:,:,u_ind),allfld(:,:,v_ind),  &
-            uout,vout)
+          allfld(:,:,u_ind) = uout
+          allfld(:,:,v_ind) = vout
 
-       allfld(:,:,u_ind) = uout
-       allfld(:,:,v_ind) = vout
+          IF (printlev > 1 ) WRITE(6,*)
+          IF (printlev > 1 ) CALL print_gribkey('Rotate:',readkey( j))
+          IF (printlev > 1 ) CALL print_gribkey('Rotate:',readkey(jj))
 
-       IF (printlev > 1 ) WRITE(6,*)
-       IF (printlev > 1 ) CALL print_gribkey('Rotate:',readkey( j))
-       IF (printlev > 1 ) CALL print_gribkey('Rotate:',readkey(jj))
+       ELSEIF ( u_ind == 0 .AND. v_ind == 0 ) THEN
 
-    ELSEIF ( u_ind /= 0 .OR. v_ind /= 0 ) THEN
+          CYCLE J_LOOP
 
-            WRITE(6,*)'Missing U/V for rotation'
+       ELSE
+
+            WRITE(6,*)'Missing U or V for rotation',u_ind,v_ind
             CALL abort
 
-    ENDIF
+       ENDIF
 
-    DEALLOCATE(uout,vout)
+    ENDDO J_LOOP
+
+    DEALLOCATE(uout,vout,uv_rot_ind)
 
  ENDIF
 
