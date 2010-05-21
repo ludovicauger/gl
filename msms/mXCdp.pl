@@ -39,10 +39,11 @@ while( $_ = $ARGV[0],/^-./ ) {
 $exp = $ENV{EXP};
 $HM_DATA = $ENV{HM_DATA};
 $msms = $ENV{PLAYFILE} || 'harmonie';
+$ppid = &mygetppid;
 
 ## Open debug file if necessary
 if ($DEBUG > 0) {
-   open(DBFILE,">mXCdp$$.db") || die "Could not open debug file.\n";
+   open(DBFILE,">mXCdp$ppid.db") || die "Could not open debug file.\n";
    DBFILE->autoflush(1);
 }
 
@@ -54,7 +55,6 @@ if ($DEBUG > 0) {
 
    sub new {
       my $self = LWP::UserAgent::new(@_);
-      $self->agent("mXCdp");
       $self;
    }
    sub get_basic_credentials {
@@ -81,6 +81,7 @@ $wrunning = ($webhome =~ /^http/ ? 1 : 0);
 ## Initialize client-server communication
 &settimes();
 $WUA = new mXCdpAgent();
+$WUA->agent("mXCdp$ppid");
 if ($wrunning) {
    $wrunning = &WsendRequest('',\&WevalPL);
 }
@@ -94,23 +95,40 @@ unless ($wrunning) {
 $folo = 1 - $wrunning;
 $xmon = &Xinit() or die "mXCdp graphics initialization failed - abort!\n";
 
-&readCKPF($CKPFILE) unless $wrunning;
+&readCKPF($CKPFILE,1,1,0);
+
+unless ($wrunning) {
+   &WnoServer();
+   &WrecoverData();
+   &XfastUpdate();
+   my $pressed = $XMW->Dialog(-title => "No running server",
+			      -text  => "The mini-SMS server is currently not running.",
+			      -bitmap => 'info',
+			      -buttons => [ 'OK', 'Start server now' ])->Show;
+   if ( $pressed eq 'Start server now' ) {
+      &XstartmSMS(0);
+   }
+}
 
 $wuser = $wpasswd = '';
 $Sleep = 10;
+$alarmed_aborted = 0;
 
 ## Main loop
 while ( $xmon ) {
    &SrunningActions();
-###   Xupdate($Sleep);
-   for (my $i=0; $i<int($Sleep/3); $i++) { &Xupdate(3); }  ## tail files more often
+   ## Follow log files and checkpoint file more frequently
+   for (my $i=0; $i<int($Sleep/2); $i++) { &Xupdate(2); }
    &settimes();
 }
+&readCKPF($CKPFILE,0,0,1);
 
 # remember geometry of the toplevel windows
 if ( open(XRC,">$ENV{HOME}/.mxcdprc") ) {
    print XRC "\$xmgeometry = '$xmgeometry';\n" if defined($xmgeometry);
    print XRC "\$xvgeometry = '$xvgeometry';\n" if defined($xvgeometry);
+   print XRC "\$xsgeometry = '$xsgeometry';\n" if defined($xsgeometry);
+   print XRC "\$xlast_search = '$xlast_search';\n" if defined($xlast_search);
    close(XRC);
 }
 # exit main program
@@ -249,6 +267,7 @@ sub WnoServer {
       $xmctrlSD -> configure(-state => 'disabled');
       $xmctrlLC -> configure(-state => 'disabled');
    }
+   &readCKPF($CKPFILE,0,0,1);
 }
 
 sub WnewServer {
@@ -262,6 +281,7 @@ sub WnewServer {
       $xmctrlSD -> configure(-state => 'normal');
       $xmctrlLC -> configure(-state => 'normal');
    }
+   &readCKPF($CKPFILE,1,1,0);
 }
 
 sub WrecoverData {
@@ -295,6 +315,26 @@ sub alert {
    }
 }
 
+sub mygetppid {
+# find the pid of the process that lauched us (getppid returns 1)
+   my $ppid = '';
+   my $inode = (stat(STDOUT))[1];
+   local(*DH);
+   if ( opendir(DH,$HM_DATA) ) {
+      while( my $file = readdir(DH) ) {
+	 if ( $file =~ /^mXCdp(\d+)\.log$/ ) {
+	    my $pid = $1;
+	    if ( (stat($file))[1] == $inode ) {
+	       $ppid = $pid;
+	       last;
+	    }
+	 }
+      }
+      closedir(DH);
+   }
+   return $ppid;
+}
+
 ## =========================================================
 ## Modified versions of routines from mXCdp.plib and mSMS.pl
 ## =========================================================
@@ -306,7 +346,6 @@ sub SrunningActions {
       unless ( &WsendRequest('_state',\&WevalPL) ) {
 	 return unless $xmon;
 	 alert("The mSMS server seems to have closed the connection.",'info');
-	 &readCKPF($CKPFILE);
 	 $wrunning = 0; $folo = 1;
 	 &WnoServer();
 	 &WrecoverData();
@@ -645,7 +684,7 @@ sub Xinit {
                     -underline=>1);
    $xmfileStart =
    $xmfile->command(-label=>'Restart mini-SMS scheduler',
-                    -command=>[ \&XstartmSMS ],
+                    -command=>[ \&XstartmSMS, 1 ],
                     -underline=>1);
    $xmfileStart -> configure(-state => 'disabled');
 
@@ -692,7 +731,7 @@ sub Xinit {
 		     -command=> [ \&XEntry,'an integer >= 0',\$main::DEBUG,"Debug level\n",'Set debug level',
 				  [ sub {
 				     if ($DEBUG > 0 and tell(DBFILE) < 0) {
-					open(DBFILE,">mXCdp$$.db") or alert("Could not open mXCdp$$.db for output");
+					open(DBFILE,">mXCdp$ppid.db") or alert("Could not open mXCdp$ppid.db for output");
 				     }
 				     my $url = '_ctrl/set?d=' . $DEBUG;
 				     &WsendRequest($url,\&WevalPL) if $wrunning; } ] ] );
@@ -852,13 +891,6 @@ sub Xinit {
 				    $xmgeometry = sprintf "%dx%d+%d+%d",
 				    $w->Width,$w->Height,$w->x,$w->y; } } ] );
 
-   unless ($wrunning) {
-      &WnoServer();
-      &WrecoverData();
-      alert("The mini-SMS server is currently not running.",'info');
-   } else {
-      &WnewServer();  # maybe not necessary(?)
-   }
    return 1;
 }
 # ------------------------------------------------------------------------------
@@ -1702,7 +1734,7 @@ sub XnodeStC {
   if ( $path eq "/" ) {
 
 # alarm if complete or aborted
-     if ( $status eq "complete" or $status eq "aborted" ) {
+     if ( $status eq "complete" or ($status eq "aborted" and not $alarmed_aborted) ) {
         $XMW -> bell;
         if ( Tk::Exists( $XnotifyLabel ) ) {
            $XnotifyLabel -> configure( -text => "mini-SMS became $status at\n$curlog",
@@ -1740,12 +1772,15 @@ sub XnodeStC {
               $XnotifyExitButton     -> configure(-state => "disabled") if ( $status eq 'aborted' );
            }
         }
+	$alarmed_aborted = 1 if ($status eq 'aborted');
      } else {			# status was changed, not to 'complete' or 'aborted'
 # resumed after complete or abort?
         if ( Tk::Exists( $XnotifyLabel_aborting ) ) {
            $XnotifyLabel_aborting -> configure( -text => "but mini-SMS was re-activated" );
-           $XnotifyExitButton     -> configure(-state => "disabled") if $folo == 0;
+           $XnotifyExitButton -> configure(-state => "disabled") if (defined($XnotifyExitButton) and $folo == 0);
         }
+        # only warn again if we have been active in the meantime
+	$alarmed_aborted = 0 if ($status eq 'active');
      }
 # update control menu buttons
      if ( $folo == 0 ) {
@@ -1756,6 +1791,11 @@ sub XnodeStC {
            $item -> configure(-state=>"normal");
            $item -> configure(-state=>"disabled") if ($STSGNF{$_} == $VAR_V{"/"});
         }
+	# To make resubmission of tasks faster
+	if ($wrunning and $status eq "aborted") {
+	    my $content = "\%SMSTRYNO\n\%xjobfile\n\%xoutfile\n\%smscmd\n";
+	    &WsendRequest('_eval',\&WevalPL,$content);
+	}
      }
   }
 }
@@ -1774,7 +1814,12 @@ sub Xupdate {
    my $now = 0;                 # force at least one pass
 ##   my $prevSRA = $start;	# previous call to SrunningActions
    if ($DEBUG > 5) { print DBFILE "Xupdate: entered with sleep = $sleep\n"; }
-   XtailFiles();		# check open files for new content
+
+   # check open files for new content
+   XtailFiles();
+
+   # follow the checkpoint file
+   readCKPF($CKPFILE,0,1,0);
 
 # update notification label
    if ( $aborting != $Xaborting_prev ) {
@@ -2472,12 +2517,13 @@ sub XsetupSearch {
        $tl->raise;
        return 0;
    }
+   $search = $xlast_search if defined($xlast_search);
    $w->tagConfigure('match',foreground=>'white',-background=>'red');
    $tl = $XMW->Toplevel();
    $XsearchData{$file} = [ $tl, '0.0', 0 ];  #toplevel,position,length
    $tl->title("Search:");
    $tl->iconname("mXCdp search");
-   $tl->OnDestroy(sub {delete $XsearchData{$file}; $w->tagDelete('match');});
+   $tl->OnDestroy(sub {delete $XsearchData{$file}; $xlast_search = $search; $w->tagDelete('match');});
    my @pad = ('-padx',5,'-pady',5);
    my $ft = $tl->Frame()->pack(-side=>'top',-fill=>'x',@pad);
    my $fm = $tl->Frame()->pack(-side=>'top',-fill=>'x',@pad);
@@ -2497,14 +2543,13 @@ sub XsetupSearch {
    my $bbb = $fb->Button(-text=>'Backwards',
 			 -command=>[\&XdoSearch,$w,$file,\$search,'-backwards',\$case,\$regexp])->pack(-side=>'left');
    my $bbc = $fb->Button(-text=>'Close',
-			 -command=>sub {$tl->destroy;})->pack(-side=>'right');
+			 -command=>sub {$xsgeometry=$tl->geometry;$tl->destroy;})->pack(-side=>'right');
    # find a reasonable placement of the window
-#   my $geom = $w->toplevel->geometry;
-#   my ($wp,$hp,$xp,$yp) = ( $geom =~ /^(\d+)x(\d+)([+-]\d+)([+-]\d+)$/ );
-#   $xp += ( substr($xp,0,1) eq '+' ? int(0.6*$wp) : -int(0.2*$wp) );
-#   $yp += ( substr($yp,0,1) eq '+' ? -int(0.1*$hp) : -int(0.9*$hp) );
-##   $tl->geometry("$xp$yp");
-   $tl->geometry("+250+250");
+   if (defined $xsgeometry) {
+       $tl->geometry($xsgeometry);
+   } else {
+       $tl->geometry("+250+250");
+   }
 }
 # ------------------------------------------------------------------------------
 sub XdoSearch {
@@ -2637,7 +2682,7 @@ sub Xquit {
       }
    }
    if ( $level eq "mXCdp" ) {
-      if ( $monitored and $wrunning ) {
+      if ( $wrunning ) {
 	 @buttons = ( 'OK', 'Stop also mini-SMS', 'Cancel' );
       }
       $symbol = 'info';
@@ -2665,16 +2710,19 @@ sub Xquit {
 # ------------------------------------------------------------------------------
 sub XstartmSMS {
 ## Restart mini-SMS from the monitor
+   my $ask = $_[0];
    if ( -e "mSMS.pid" ) {
       alert("Found mSMS.pid in $HM_DATA. Check that mSMS is not running already! If not, remove mSMS.pid.");
       return;
    }
-   my $text = "This will try to restart the mini-SMS scheduler " .
-       "from the last written checkpoint file.\n";
-   return unless( ($XMW->Dialog(-title => "$SuiteList: restart mSMS?",
-				-text  => $text,
-				-bitmap => 'question',
-				-buttons => [ 'OK','Cancel' ])->Show) eq 'OK' );
+   if ( $ask ) {
+      my $text = "This will try to restart the mini-SMS scheduler " .
+	  "from the last written checkpoint file.\n";
+      return unless( ($XMW->Dialog(-title => "$SuiteList: restart mSMS?",
+				   -text  => $text,
+				   -bitmap => 'question',
+				   -buttons => [ 'OK','Cancel' ])->Show) eq 'OK' );
+   }
    print STDERR "$curlog: trying to restart mini-SMS from checkpoint file.\n";
    my $smsopts = "--monitored --halted --debug $DEBUG --play $msms";
    my $perl = $ENV{PERL_TK} || 'perl';   # perl with Tk not really needed for mSMS
@@ -2708,7 +2756,14 @@ sub XstartmSMS {
    for ( keys %VAR_V ) { $VAR_V{$_} = $STSGNF["unknown"]; }  # force repaint
    &WsendRequest('_state',\&WevalPL);  # no delay here
    $XMW->Unbusy;
-   alert("mini-SMS is restarted in the halted state. Sort out eventual inconsistencies before resuming.",'info');
+   my $text = "mini-SMS is restarted in the halted state. Sort out eventual inconsistencies before resuming.";
+   my $pressed = $XMW->Dialog(-title => "Server halted",
+			      -text  => $text,
+			      -bitmap => 'info',
+			      -buttons => [ 'OK', 'Resume now' ])->Show;
+   if ( $pressed eq 'Resume now' ) {
+      &XStC('/','queued');
+   }
 }
 # ------------------------------------------------------------------------------
 sub XpromptAuth {
@@ -3248,20 +3303,25 @@ sub ParseDef{
 }
 # ----------------------------------------------------------------------------
 sub readCKPF {
-   my($file) = @_;
-   local(*CKPFILE);
-   open(CKPFILE,"<$file") || die "Could not open '$file'\n";
-   while ( <CKPFILE> ) {
-      next if /^\s*eval\s+/;
-      my($path, $status, $rep) = split(/\s+/);
-      $VAR_V{$path} = $status;
-# invoke the monitor for the node, not for the variable
-      $status = $VAR_V{$path} if ( $path =~ s/:.*// );
-      XnodeStC($path,$STSGNF[$status]);
-# update repeat variable
-      Xrepeat($path) if (exists $REPEAT{$path});
+   my($file,$qopen,$qread,$qclose) = @_;
+   if ($qopen) {
+       open(CKPFILE,"<$file") || return 0;
    }
-   close(CKPFILE);
+   if ($qread) {
+       while ( <CKPFILE> ) {
+	   next if /^\s*eval\s+/;
+	   my($path, $status, $rep) = split(/\s+/);
+	   $VAR_V{$path} = $status;
+# invoke the monitor for the node, not for the variable
+	   $status = $VAR_V{$path} if ( $path =~ s/:.*// );
+	   XnodeStC($path,$STSGNF[$status]);
+# update repeat variable
+	   Xrepeat($path) if (exists $REPEAT{$path});
+# what about meters?
+       }
+   }
+   close(CKPFILE) if $qclose;
+   return 1;
 }
 # ----------------------------------------------------------------------------
 sub NewNode{

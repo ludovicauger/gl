@@ -139,7 +139,7 @@ sub Wprocess {
    print WEBLOG "$curlog: $method $uri  $agent\n";
    print WEBLOG $req->as_string if ($DEBUG > 1);
    ## The mXCdp client speaks perl, others speak JavaScript 
-   my $lang = ( $agent eq 'mXCdp' ? 'PL' : 'JS' ); 
+   my $lang = ( $agent =~ /^mXCdp/ ? 'PL' : 'JS' ); 
 
    ## Handle the various possible requests that we understand.
    ## Fork a child to handle those that only ask for information.
@@ -221,6 +221,10 @@ sub WevalPL {
 	 my $val = eval $line;
 	 print WEBLOG "$@\n" if $@;
 	 $content .= "\$$name = '$val';\n";
+      } elsif ($line =~ /^\@(\w+)$/) {
+	 $content .= Data::Dumper->Dump([\@{$1}],["*$1"]) . "\n";
+      } elsif ($line =~ /^\%(\w+)$/) {
+	 $content .= Data::Dumper->Dump([\%{$1}],["*$1"]) . "\n";
       } else {
          print WEBLOG "ERROR: Illegal eval request '$line'\n";
       }
