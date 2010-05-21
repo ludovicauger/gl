@@ -144,6 +144,8 @@ LD_USR07 =
 LD_USR08 = $AUXLIBS/libnaglitedummy.a
 # "OASIS":
 LD_USR09 = $AUXLIBS/liboasisdummy.a
+# "Netcdf :"
+LD_USR_NETCDF = $AUXLIBS/libnetcdfdummy.a
 
 # Language libraries (absolute filename or short name) :
 # ----------------------------------------------------
