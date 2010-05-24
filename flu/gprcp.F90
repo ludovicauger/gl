@@ -30,11 +30,6 @@ SUBROUTINE GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQ,PQI,PQL,PQR,PQS,PQG,PCP,PR,PKAP)
 !          PR(KPROMA,KFLEV)     - R
 !          PKAP(KPROMA,KFLEV)   - KAPPA
 
-!        Implicit arguments :  Physical constants from YOMCSTuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  Physical constants from YOMCSTuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  Physical constants from YOMCSTuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  Physical constants from YOMCSTuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  Physical constants from YOMCSTuse glkind, only: jpim,jprb
 !        Implicit arguments :  Physical constants from YOMCST
 !        --------------------
 
@@ -62,6 +57,7 @@ SUBROUTINE GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQ,PQI,PQL,PQR,PQS,PQG,PCP,PR,PKAP)
 !        02-Jan-2006 J. Masek    Adapted for use with flux.
 !     ------------------------------------------------------------------
 
+USE GLKIND, ONLY: JPIM,JPRB
 USE MOD_AUX, ONLY: RCPD, RCPV, RCS, RCW, RD, RV,  &
   &  YG, YI, YL, YR, YS
 

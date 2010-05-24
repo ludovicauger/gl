@@ -33,11 +33,6 @@ SUBROUTINE GPHLUV(&
 !        * INPUT-TEST:
 !          CDLOCK  - control character
 
-!        Implicit arguments : none.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments : none.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments : none.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments : none.use glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments : none.use glkind, only: jpim,jprb
 !        Implicit arguments : none.
 !        --------------------
 
@@ -76,6 +71,7 @@ SUBROUTINE GPHLUV(&
 ! End Modifications
 !------------------------------------------------------------------
 
+USE GLKIND,  ONLY: JPIM,JPRB
 USE MOD_AUX, ONLY: NFLEVG
 
 !     ------------------------------------------------------------------

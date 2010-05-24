@@ -22,11 +22,6 @@ SUBROUTINE GPTET(KPROMA,KSTART,KPROF,KFLEV,PRESF,PT,PKAP,PTETA)
 
 !         PTETA(KPROMA,KFLEV)   - POTENTIAL TEMPERATURE          (OUTPUT)
 
-!        USE glkind, ONLY: jpim,jprb
-!        USE glkind, ONLY: jpim,jprb
-!        USE glkind, ONLY: jpim,jprb
-!        USE glkind, ONLY: jpim,jprb
-!        USE glkind, ONLY: jpim,jprb
 !        IMPLICIT ARGUMENTS : CONSTANTS FROM YOMCST.
 !        --------------------
 
@@ -55,6 +50,7 @@ SUBROUTINE GPTET(KPROMA,KSTART,KPROF,KFLEV,PRESF,PT,PKAP,PTETA)
 !        02-Jan-2006 J. Masek    Adapted for use with flux.
 !     ------------------------------------------------------------------
 
+USE GLKIND, ONLY : JPIM,JPRB
 USE MOD_AUX, ONLY : RATM
 
 IMPLICIT NONE

@@ -32,11 +32,6 @@ SUBROUTINE GPXYB(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
 !     PRPRES(KPROMA,KFLEV)   : inverse of HALF LEVEL PRESSURE     (output)
 !     PRPP  (KPROMA,KFLEV)   : inverse of PRES(J)*PRES(J-1)       (output)
 
-!        Implicit arguments :  None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  None.use glkind, only: jpim,jprb
 !        Implicit arguments :  None.
 !        --------------------
 
@@ -71,6 +66,7 @@ SUBROUTINE GPXYB(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
 !        02-Jan-2006 J. Masek    Adapted for use with flux.
 !     ------------------------------------------------------------------
 
+USE GLKIND, ONLY: JPIM, JPRB
 USE MOD_AUX, ONLY: NDLNPR, RCVD, RD, RHYDR0, TOPPRES
 
 !     ------------------------------------------------------------------

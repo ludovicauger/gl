@@ -21,11 +21,6 @@ SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PALPH,PRESH,PRESF)
 !                              PRESH(KPROMA,0:KFLEV) - HALF LEVEL PRESSURE
 !                              PRESF(KPROMA,KFLEV)   - FULL LEVEL PRESSURE
 !
-!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  NONE.use glkind, only: jpim,jprb
 !        Implicit arguments :  NONE.
 !        --------------------
 
@@ -69,6 +64,7 @@ SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PALPH,PRESH,PRESF)
 !        02-Jan-2006 J. Masek    Adapted for use with flux.
 !     ------------------------------------------------------------------
 
+USE GLKIND, ONLY: JPIM,JPRB
 USE MOD_AUX, ONLY: LAPRXPK, NDLNPR, RCVD, RD, TOPPRES
 
 !     ------------------------------------------------------------------
