@@ -11,7 +11,6 @@ subroutine write_1d(&
 
 ! -----
 ! PURPOSE:
-!   Write 1D field into ascii file (use glkind, only: jpim,jprb
 !   Write 1D field into ascii file (use GMT format).
 !
 ! ORIGINAL:

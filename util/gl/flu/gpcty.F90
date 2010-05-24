@@ -102,7 +102,6 @@ SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH,&
 !        * INPUT:
 !          LDVERCOR     : .T./.F.: thin layer hypothesis relaxed/applied
 !          KPROMA       : horizontal dimensioning
-!          KPROMVC      : hor. dimension for arrays use glkind, only: jpim,jprb
 !          KPROMVC      : hor. dimension for arrays used only if "lvercor=T".
 !          KD           : start of work
 !          KF           : depth of work
@@ -146,10 +145,6 @@ SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH,&
 !          PDIVDP       : "rssavnabla( (rs/a) * vec(V) * (Delta prehyd) )"
 !                         on layers
 
-!        Implicit arguments :   None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :   None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :   None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :   None.use glkind, only: jpim,jprb
 !        Implicit arguments :   None.
 !        --------------------
 
@@ -185,6 +180,8 @@ SUBROUTINE GPCTY(LDVERCOR,KPROMA,KPROMVC,KD,KF,KFLEV,PVDELB,PVBH,&
 !        02-Jan-2006 J. Masek    Adapted for use with flux, cpp macro PALADIN
 !                                introdced for better portability.
 !     ------------------------------------------------------------------
+
+USE GLKIND, ONLY : JPIM,JPRB
 
 IMPLICIT NONE
 

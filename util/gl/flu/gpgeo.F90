@@ -20,7 +20,6 @@ SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH)
 
 !      It is important to note that when relaxing the thin layer hypothesis
 !      the geopotential height "gz" is different from the total geopotential
-!      "Phi" (use glkind, only: jpim,jprb
 !      "Phi" (used in the RHS of the horizontal wind equation), except
 !      at the surface where Phi_s can still be defined by Phi_s = g z[surf].
 
@@ -55,10 +54,6 @@ SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH)
 !                   (= logarithm of ratio of pressure if "ndlnpr=0")
 !          PALPH  : term "alpha" on layers                           (input)
 
-!        Implicit arguments :    None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :    None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :    None.use glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :    None.use glkind, only: jpim,jprb
 !        Implicit arguments :    None.
 !        --------------------
 
@@ -88,6 +83,8 @@ SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH)
 !        01-Oct-2003 M. Hamrud   CY28 Cleaning.
 !        02-Jan-2006 J. Masek    Adapted for use with flux.
 !     ------------------------------------------------------------------
+
+USE GLKIND, ONLY : JPIM,JPRB
 
 IMPLICIT NONE
 

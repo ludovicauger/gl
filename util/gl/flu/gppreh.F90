@@ -18,11 +18,6 @@ SUBROUTINE GPPREH(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PRESH)
 !                              KFLEV     : vert. dimensioning
 !                              PRESH(KPROMA,0:KFLEV) - HALF LEVEL PRESSURE
 !                              PVAH(KFLEV),PVBH(KFLEV)- vertical coordinate
-!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  NONE.use glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments :  NONE.use glkind, only: jpim,jprb
 !        Implicit arguments :  NONE.
 !        --------------------
 
@@ -48,6 +43,8 @@ SUBROUTINE GPPREH(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PRESH)
 !        01-Oct-2003 M. Hamrud   CY28 Cleaning.
 !        02-Jan-2006 J. Masek    Adapted for use with flux.
 !     ------------------------------------------------------------------
+
+USE GLKIND, ONLY : JPIM,JPRB
 
 IMPLICIT NONE
 

@@ -14,11 +14,6 @@ SUBROUTINE GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,PWW,CDLOCK)
 !        Explicit arguments :
 !        --------------------
 
-!        Implicit arguments : none.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments : none.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments : none.use glkind, only: jpim,jprbuse glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments : none.use glkind, only: jpim,jprbuse glkind, only: jpim,jprb
-!        Implicit arguments : none.use glkind, only: jpim,jprb
 !        Implicit arguments : none.
 !        --------------------
 
@@ -48,6 +43,7 @@ SUBROUTINE GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,PWW,CDLOCK)
 !                                introdced for better portability.
 !     ----------------------------------------------------------------------
 
+USE GLKIND, ONLY: JPIM,JPRB
 USE MOD_AUX, ONLY: NFLEVG
 
 !*       0.    ARGUMENTS.
