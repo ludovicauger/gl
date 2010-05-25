@@ -1,4 +1,4 @@
-UBROUTINE any2any(infile,outfile)
+SUBROUTINE any2any(infile,outfile)
  
  !
  ! This subroutine can:
