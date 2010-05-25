@@ -10,7 +10,7 @@ MODULE namelist_control
 
  INTEGER(KIND=jpim), PARAMETER :: maxxkey    = 10   ! Maximum number of levels to be read from namelist
  INTEGER(KIND=jpim), PARAMETER :: maxl       = 200  ! Maximum number of levels to be read from namelist
- INTEGER(KIND=jpim), PARAMETER :: maxp       = 1000 ! Maximum number of points to be read from namelist
+ INTEGER(KIND=jpim), PARAMETER :: maxp       = 10000 ! Maximum number of points to be read from namelist
  INTEGER(KIND=jpim), PARAMETER :: max_atmkey = 15   ! Maximum number of extra fields in the
                                                     ! atmosphere
 
