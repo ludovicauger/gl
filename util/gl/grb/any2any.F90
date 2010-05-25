@@ -1,4 +1,4 @@
-SUBROUTINE any2any(infile,outfile)
+UBROUTINE any2any(infile,outfile)
  
  !
  ! This subroutine can:
@@ -46,7 +46,9 @@ SUBROUTINE any2any(infile,outfile)
 
  USE uv_buffer
 
+#ifdef ALADIN
  USE cadre, ONLY : xundef
+#endif
 
  IMPLICIT NONE
 
