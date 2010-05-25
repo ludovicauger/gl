@@ -232,7 +232,6 @@ SUBROUTINE ACHMT ( KIDIA,KFDIA,KLON,KLEV,KVCLIV,&
 !      2008-11, Neutral Wind - C. Payan
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      2009-09, Modifications on LZ0HSREL depending on LSNV - F. Bouyssel
-!      2010-05, Bugfix for LZ0HSREL - T. Aspelien
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -592,7 +591,7 @@ DO JLON=KIDIA,KFDIA
     ZGZ0MR=PLSM(JLON)*PGZ0H(JLON)/STHER+(1.0_JPRB-PLSM(JLON))*PGZ0(JLON)
     ZRZDMR=1.0_JPRB+ZDPHI(JLON)/ZGZ0MR
   ELSE
-    ZGZ0MR=PGZ0H(JLON)
+    ZGZ0MR=PGZ0(JLON)
     ZRZDMR=ZRZD
   ENDIF
   ZCDNH(JLON)=VKARMN**2/(LOG(ZRZH)*LOG(ZRZDMR))
