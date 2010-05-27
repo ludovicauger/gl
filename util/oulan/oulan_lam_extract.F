@@ -208,7 +208,6 @@
           ENDIF        
 
 !  Extraction des GPSSOL
-          WRITE(*,*) '*** GPSSOL:',LGPSSOL,NBGPSSOL
           IF ( LGPSSOL .AND. NBGPSSOL.GT.0 ) THEN
             CLTYPM = 'GPSSOL    '
               IF ( NINIT.EQ.0 )
@@ -612,19 +611,13 @@
 
       SUBROUTINE OULANNOBUFR(CSOBS,CSFILE)
 
-      character*10 CSOBS,CSFILE
+      CHARACTER(LEN=*) CSOBS,CSFILE
 
-      write(5,*) ' '
-      write(5,*) '-----  WARNING! -----' 
-      write(5,*) 'NO BUFR FILE ', trim(CSFILE)
-      write(5,*) 'OBSERVATIONS: ', trim(CSOBS)
-      write(5,*) ' '
-
-      write(6,*) ' '
-      write(6,*) '-----  WARNING! -----' 
-      write(6,*) 'NO BUFR FILE ', trim(CSFILE)
-      write(6,*) 'OBSERVATIONS: ', trim(CSOBS)
-      write(6,*) ' '
+      WRITE(6,*) ' '
+      WRITE(6,*) '-----  WARNING! -----' 
+      WRITE(6,*) 'NO BUFR FILE ', trim(CSFILE)
+      WRITE(6,*) 'OBSERVATIONS: ', trim(CSOBS)
+      WRITE(6,*) ' '
 
       END
 

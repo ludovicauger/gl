@@ -156,7 +156,8 @@
       LDEBUG = ( YARG1 == '1' )
 
       CALL GETENV('DEBUGMESS',YARG2)
-      READ(YARG2,*) NREC
+      NREC=36
+      IF ( TRIM(YARG2) /= '' ) READ(YARG2,*) NREC
 
       LVERBOSE=.FALSE.
       

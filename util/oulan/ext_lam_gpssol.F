@@ -145,7 +145,7 @@
       IF ( LCUTOFF) THEN
          CL_LAST_ARRIVED = 'N'
          CL_WHERE(330:349)  = ' AND DATE_INSERT < '''
-	 CL_WHERE(350:363)= CDATFIN(4)
+	 CL_WHERE(350:363)= CDATFIN(3)
 	 CL_WHERE(364:366) = ''' '
       ENDIF
 

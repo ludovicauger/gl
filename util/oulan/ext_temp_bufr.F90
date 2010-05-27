@@ -182,7 +182,8 @@
       LDEBUG = ( YARG1 == '1' )
 
       CALL GETENV('DEBUGMESS',YARG2)
-      READ(YARG2,*) NREC
+      NREC=36
+      IF ( TRIM(YARG2) /= '' ) READ(YARG2,*) NREC
 
       SELECT CASE(trim(CBUFR))
 
@@ -195,7 +196,6 @@
              CASE('tempm')
                  NCONFIG=4 
              CASE DEFAULT
-                 WRITE(5,*) 'FILE ',trim(CBUFR),' UNKNOWN'
                  WRITE(6,*) 'FILE ',trim(CBUFR),' UNKNOWN'
                  STOP 'ERROR IN EXT_TEMP_BUFR'
 
