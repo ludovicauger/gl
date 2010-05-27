@@ -2926,7 +2926,7 @@ NAMXFU=>{
   'NPRTRW' => 'NBPROC,',
  },
  NAMPAR1=>{
-  'LSLONDEM' => '.FALSE.,',
+  'LSLONDEM' => '.TRUE.,',
   'LSPLIT' => '.FALSE.,',
   'NCOMBFLEN' => '1800000,',
   'NSTRIN' => '6,',
@@ -3217,7 +3217,7 @@ NAMXFU=>{
   'NPRTRW' => 'NBPROC,',
  },
  NAMPAR1=>{
-  'LSLONDEM' => '.FALSE.,',
+  'LSLONDEM' => '.TRUE.,',
   'LSPLIT' => '.FALSE.,',
   'NCOMBFLEN' => '1800000,',
   'NSTRIN' => '3,',
@@ -3533,7 +3533,7 @@ NAMXFU=>{
   'NPRTRW' => 'NBPROC,',
  },
  NAMPAR1=>{
-  'LSLONDEM' => '.FALSE.,',
+  'LSLONDEM' => '.TRUE.,',
   'LSPLIT' => '.FALSE.,',
   'NCOMBFLEN' => '1800000,',
   'NSTRIN' => '4,',
