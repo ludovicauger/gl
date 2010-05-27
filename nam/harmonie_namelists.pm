@@ -122,6 +122,7 @@
  },
  NAMPAR1=>{
   'NCOMBFLEN' => '8000000,',
+   'L_GATHERV_WRGP' => '.true.,',
  },
 );
 
@@ -141,6 +142,7 @@
   'LSPLIT'    => '.FALSE.,',
   'NSTRIN'    => 'NBPROC,',
   'NSTROUT'   => 'NBPROC,',
+   'L_GATHERV_WRGP' => '.true.,',
  },
 );
 
@@ -1444,6 +1446,7 @@ NAMXFU=>{
  NAMPAR1=>{
   'NSTRIN'    => '1,',
   'NSTROUT'   => '1,',
+   'L_GATHERV_WRGP' => '.true.,',
  },
 ) ;
 
@@ -2931,6 +2934,7 @@ NAMXFU=>{
   'NCOMBFLEN' => '1800000,',
   'NSTRIN' => '6,',
   'NSTROUT' => '6,',
+   'L_GATHERV_WRGP' => '.true.,',
  },
  NAMPHY0=>{
   'ALMAV' => '400.,',
@@ -3222,6 +3226,7 @@ NAMXFU=>{
   'NCOMBFLEN' => '1800000,',
   'NSTRIN' => '3,',
   'NSTROUT' => '3,',
+   'L_GATHERV_WRGP' => '.true.,',
  },
  NAMPHY=>{
   'CGMIXLEN' => '\'TM\',',
@@ -3538,6 +3543,7 @@ NAMXFU=>{
   'NCOMBFLEN' => '1800000,',
   'NSTRIN' => '4,',
   'NSTROUT' => '4,',
+   'L_GATHERV_WRGP' => '.true.,',
  },
  NAMPHY=>{
   'CGMIXLEN' => '\'TM\',',
