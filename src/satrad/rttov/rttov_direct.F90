@@ -1007,7 +1007,7 @@ Subroutine rttov_direct( &
   Allocate(auxrad_stream % down_ref(0:nstreams,profiles(1) % nlevels, nchannels) ,stat= alloc_status(3))
   Allocate(auxrad_stream % cloudy  (0:nstreams,nchannels) ,stat= alloc_status(13))
 
-  if(addsun)then
+  !if(addsun)then
     if(addaerosl.or.addclouds)then
       Allocate(auxrad_stream % FAC1_1    (0:nstreams,nchannels) ,stat= alloc_status(14))
       Allocate(auxrad_stream % FAC2_1    (0:nstreams,nchannels) ,stat= alloc_status(15))
@@ -1031,7 +1031,7 @@ Subroutine rttov_direct( &
       Allocate(auxrad_stream % FAC6_3    (0:nstreams,nchannels ),stat= alloc_status(33))
       Allocate(auxrad_stream % FAC7_3    (0:nstreams,nchannels) ,stat= alloc_status(34))
     endif
-  endif
+  !endif
 
   If( Any(alloc_status /= 0) ) Then
      errorstatus(:) = errorstatus_fatal
@@ -1140,7 +1140,7 @@ Subroutine rttov_direct( &
   endif
 
 
-  if(addsun)then
+  !if(addsun)then
     if(addaerosl.or.addclouds)then
       DeAllocate(auxrad_stream % FAC1_1    ,stat= alloc_status(1))
       DeAllocate(auxrad_stream % FAC2_1    ,stat= alloc_status(2))
@@ -1172,7 +1172,7 @@ Subroutine rttov_direct( &
         Return
       endif
     endif
-  endif
+  !endif
 
   Deallocate(auxrad % layer   ,stat= alloc_status(1))
   Deallocate(auxrad % surfair ,stat= alloc_status(2))

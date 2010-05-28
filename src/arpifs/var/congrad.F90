@@ -1,7 +1,7 @@
 subroutine CONGRAD (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
                   & kminit,pgolubu_inv,pgolubl_inv,pgolubu_log,pgolubl_log, &
-                  & YDCGLWK,pwork, &
-                  & ldevecs,ldsolve,LD_LGOLUB,LD_INFO_CONVERGENCE)  
+                  & YDCGLWK,pwork, pzf, &
+                  & ldevecs,ldsolve, LD_LGOLUB,LD_INFO_CONVERGENCE)  
 
 !-----------------------------------------------------------------------
 !   CONGRAD - Lanczos algorithm linear equation and eigenvalue solver
@@ -41,6 +41,7 @@ subroutine CONGRAD (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 !                              the un-preconditioned case, the length of the
 !                              solution vector is equal to the degrees of
 !                              freedom for signal.
+!              pzf          -- cost function at initial 'px'
 !      Outputs: px          -- improved guess at the vector which minimizes
 !                              the cost.
 !               pgrad       -- estimate of the gradient of the cost function at final 'px'.
@@ -91,6 +92,8 @@ subroutine CONGRAD (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 !        Y.Tremolet   22-Feb-2008 Added YDCGLWK,pwork as arguments
 !        D.Dee        04-Mar-2008 Added VarBC gradient diagnostics
 !       R. El Khatib  19-Sep-2007 Add a missing PARALLEL directive for OMP
+!        C.Loo       21-Apr-2010 Quadratic cost function printed every iteration
+
 
 !-----------------------------------------------------------------------
 
@@ -112,6 +115,7 @@ IMPLICIT NONE
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PX 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PGRAD 
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PLANC1 
+REAL(KIND=JPRB)   , OPTIONAL, INTENT(INOUT) :: pzf 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREDUC 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KMAXIT 
@@ -133,7 +137,7 @@ REAL(KIND=JPRB) :: zbeta(2:kmaxit+1),zdelta(kmaxit),zv(kmaxit+1,kmaxit+1),&
 
 REAL(KIND=JPRB) :: Z_DLA, ZTOL
 
-type(control_vector) ::YL_ZX0,YL_ZGRAD0,YL_ZW,YL_ZLANC1
+type(control_vector) ::YL_ZX0,YL_ZX1,YL_ZGRAD0,YL_ZW,YL_ZLANC1
 
 LOGICAL :: ll_inv_ok, ll_log_ok
 
@@ -141,8 +145,8 @@ INTEGER(KIND=JPIM) :: i, idum, indic, ing, ingood, idprob, iter, itheta1, j, jm,
                     & ji, istart, jj
 INTEGER(KIND=JPIM) :: ibeg, iend, incount, inparam
 
-REAL(KIND=JPRB) ::   zbndlm, zeta, zgnorm, znorm2l1, zreqrd, ztheta1, za, &
- & zl_inv, zu_inv, zl_log, zu_log, zdfi, zdfi_old
+REAL(KIND=JPRB) ::   zbndlm, zeta, zgnorm, znorm2l1, zreqrd, ztheta1,  za, &
+ & zl_inv, zu_inv, zl_log, zu_log, zdfi, zdfi_old, zf0
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -165,6 +169,9 @@ call allocate_ctlvec(YL_ZGRAD0)
 call allocate_ctlvec(YL_ZW)
 call allocate_ctlvec(YL_ZLANC1)
 
+IF (PRESENT(pzf)) THEN
+  call allocate_ctlvec(YL_ZX1)
+ENDIF
 !--- 'zeta' is an upper bound on the relative error of the gradient.
 
 zeta  = 1e-4_JPRB
@@ -197,6 +204,13 @@ ENDIF
 if (ldsolve) then
   write (NULOUT,'('' GREPMIN: Starting point : Estimated gradient norm='',1X,E22.16,1X,Z17)') &
    & zgnorm, zgnorm  
+
+IF (PRESENT(pzf)) THEN
+  write (NULOUT,'('' GREPMIN: Starting point : Estimated quadratic cost ='',1X,E22.16,        1X,Z17)') &
+   & pzf, pzf
+  zf0=pzf
+ENDIF
+
 endif
 
 if (lvarbc) then
@@ -509,6 +523,14 @@ Lanczos_loop : DO
   else
     preduc = 1.0_JPRB
   endif
+
+IF (PRESENT(pzf)) THEN
+  YL_ZX1%data = YD_PX%data - YL_ZX0%data
+  pzf         = zf0 + 0.5_JPRB*DOT_PRODUCT(YL_ZX1,YL_ZGRAD0)
+  write (NULOUT, &
+    &'('' GREPMIN: Iteration '',I4,'' : Estimated quadratic cost='',1X,        E22.16        ,1X,Z17)') &
+     & iter, pzf, pzf
+ENDIF
 
 !--- determine eigenvalues and eigenvectors of the tri-diagonal problem
 
@@ -842,6 +864,7 @@ CALL GSTATS(1233,1)
 !--- close files, etc.
 
 call deallocate_ctlvec(YL_ZX0)
+call deallocate_ctlvec(YL_ZX1)
 call deallocate_ctlvec(YL_ZGRAD0)
 call deallocate_ctlvec(YL_ZW)
 call deallocate_ctlvec(YL_ZLANC1)

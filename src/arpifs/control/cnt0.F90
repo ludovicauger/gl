@@ -71,6 +71,7 @@ USE SAMIO_MOD
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !        M. Drusch    : 17-01-07  new config 302 / simplified EKF for soil moisture
 !        K. Yessad    : 15-Sep-08 prune conf 951.
+!        F. Taillefer : 10-04-01 change config 931 (main calling routine)
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -112,7 +113,7 @@ END INTERFACE
 #include "freemem.intfb.h"
 #include "gstats_output_ifs.intfb.h"
 #include "incli0.intfb.h"
-#include "inclitc.intfb.h"
+#include "csstbld.intfb.h"
 #include "opdis.intfb.h"
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
@@ -227,7 +228,7 @@ ELSEIF(ICONFI == 9)THEN
     ELSEIF (NCONF == 903) THEN
       CALL CPREP5
     ELSEIF (NCONF == 931) THEN
-      CALL INCLITC
+      CALL CSSTBLD
     ELSEIF (NCONF == 932) THEN
       CALL CSEAICE
     ELSE

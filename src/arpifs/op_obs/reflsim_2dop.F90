@@ -499,7 +499,8 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !      PXPP(JLEN,JCOUNT,1,JPROF)=PXPP(JLEN,JCOUNT,1,JPROF)/ZINTEXP
        PXPP(JLEN,JCOUNT,1,JPROF)=ZTEMP1/ZINTEXP
 ! conversion des unites des reflectivites si sup a 1 mm6/m2
-         IF (PXPP(JLEN,JCOUNT,1,JPROF)>=1.E-18_JPRB) THEN 
+!         IF (PXPP(JLEN,JCOUNT,1,JPROF)>=1.E-18_JPRB) THEN 
+          IF (PXPP(JLEN,JCOUNT,1,JPROF) > 0._JPRB) THEN
               PXPP(JLEN,JCOUNT,1,JPROF)=10.0*LOG10( 1.E18_JPRB*PXPP(JLEN,JCOUNT,1,JPROF))
             IF (PXPP(JLEN,JCOUNT,1,JPROF)>=2) THEN
 !              WRITE(NULOUT,*)"REFL a la fin vaut",JLEN,JCOUNT,PXPP(JLEN,JCOUNT,1,JPROF)
@@ -507,7 +508,9 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !&             ZREFL(JLEN,IMAX,1),PCRWF5(JLEN,IMIN,1),PCRWF5(JLEN,IMAX,1)
             ENDIF
          ELSE 
-         PXPP(JLEN,JCOUNT,1,JPROF)=0._JPRB ! refl nulle si negative
+!take into account negative reflectivity now but no impossible value...
+!         PXPP(JLEN,JCOUNT,1,JPROF)=0._JPRB ! refl nulle si negative
+          PXPP(JLEN,JCOUNT,1,JPROF)=-120._JPRB ! absence d hydrometeores refl marquee par du bruit 
          ENDIF      
       ENDIF ! end condition on imin,imax else refl egal a rmdi
    ENDDO

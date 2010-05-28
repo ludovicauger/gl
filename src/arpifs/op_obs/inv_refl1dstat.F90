@@ -21,7 +21,7 @@ INTEGER(KIND=JPIM),INTENT(IN),DIMENSION(KLEN) :: KCOUNT
 INTEGER(KIND=JPIM),INTENT(IN),DIMENSION(KDLEN,KDBDY) :: KPNLV
 
 REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,1:NFLEVG,KHORIZ)     :: PTF5,PQF5
-REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,KDCOUNT,KDPP,KHORIZ)      :: PREFL2D
+REAL(KIND=JPRB),INTENT(INOUT),   DIMENSION(KDLEN,KDCOUNT,KDPP,KHORIZ)      :: PREFL2D
 
 REAL(KIND=JPRB),              DIMENSION(KDLEN,KDCOUNT,KHORIZ)      :: ZHU
 REAL(KIND=JPRB),               DIMENSION(KDLEN,KDCOUNT) :: ZREHU, PPRESPIX, ZREFRETR
@@ -60,10 +60,17 @@ DO JLEN=1,KLEN ! loop over obs columns
       IBODY = MLNKH2B(JLEN)+ KPNLV(JLEN,JCOUNT) -1
 ! adding some condition on negative observation and simulation
 !PRINT*,'REFLECTIVITE OBS=',ROBODY(IBODY,MDBVAR)
-      IF (ROBODY(IBODY,MDBVAR) <= 0._JPRB) THEN 
-         ROBODY(IBODY,MDBVAR) = 0._JPRB
-         IF  ((PREFL2D(JLEN,JCOUNT,1,1) == 0._JPRB) .OR. (PREFL2D(JLEN,JCOUNT,1,1) == RMDI)) THEN ! no pseudo-observation if 
+! replace line below by following line
+!      IF (ROBODY(IBODY,MDBVAR) <= 0._JPRB) THEN 
+! almost above: IF (SATBODY(IBODY,MDB_FLGDYN_AT_RADAR_BODY) < 1) THEN
+        IF (SATBODY(IBODY,MDB_FLGDYN_AT_RADAR_BODY) == 0) THEN
+!         ROBODY(IBODY,MDBVAR) = 0._JPRB
+!         IF  (PREFL2D(JLEN,JCOUNT,1,1) == 0._JPRB) THEN ! no pseudo-observation if 
+!!!!!!!!! comparaison prefl2D and mdbvar = threshold
+!        IF (PREFL2D(JLEN,JCOUNT,1,1) <= ROBODY(IBODY,MDBVAR)) THEN ! no pseudo...
+         IF (PREFL2D(JLEN,JCOUNT,1,1) <= ROBODY(IBODY,MDBVAR)) THEN ! no pseudo...
 !            rain neither in observation nor model
+            ROBODY(IBODY,MDBVAR) = 0._JPRB
             ICOMT=ICOMT+1
          ENDIF
       ENDIF
@@ -73,11 +80,11 @@ IF(ICOMT==KCOUNT(JLEN)) THEN
           
       IBODY = MLNKH2B(JLEN)+ KPNLV(JLEN,JCOUNT) -1
 ! adding some condition on negative observation and simulation
-      IF (ROBODY(IBODY,MDBVAR) <= 0._JPRB) THEN 
+!      IF (ROBODY(IBODY,MDBVAR) <= 0._JPRB) THEN 
+       IF (SATBODY(IBODY,MDB_FLGDYN_AT_RADAR_BODY) == 0) THEN
              ZREHU(JLEN,JCOUNT) = RMDI
              ROBODY(IBODY+1,MDBVAR) = RMDI
              SATBODY(IBODY,MDB_Q1_AT_RADAR_BODY) = RMDI ! 
-             SATBODY(IBODY,MDB_Q_1DV_AT_RADAR_BODY) = RMDI
       ENDIF
    END DO
   
@@ -93,18 +100,40 @@ ZDIFF=0._JPRB
       IF (ZREHU(JLEN,JCOUNT) == RMDI) CYCLE
       IF ( (ROBODY(IBODY,MDBPRL) < 3600._JPRB) .AND. &
   &         (  ROBODY(IBODY,MDBVAR) < 15._JPRB).AND.  &
-  &         ( ROBODY(IBODY,MDBVAR) > 0._JPRB) )THEN
+  &         (SATBODY(IBODY,MDB_FLGDYN_AT_RADAR_BODY) > 0) ) THEN
+!  &         ( ROBODY(IBODY,MDBVAR) > 0._JPRB) )THEN
               ZREHU(JLEN,JCOUNT) = RMDI
               ROBODY(IBODY+1,MDBVAR) = RMDI
               SATBODY(IBODY,MDB_Q1_AT_RADAR_BODY) = RMDI
           CYCLE
+      ELSEIF ( (ROBODY(IBODY,MDBPRL) > 3600._JPRB) .AND. &
+  &           ( SATHDR(JLEN,MDB_IDENT_AT_RADAR_STATION) == 7108 &
+  &        .OR. SATHDR(JLEN,MDB_IDENT_AT_RADAR_STATION) == 7510 &
+  &        .OR. SATHDR(JLEN,MDB_IDENT_AT_RADAR_STATION) == 7436 &
+  &        .OR. SATHDR(JLEN,MDB_IDENT_AT_RADAR_STATION) == 7569 &
+  &        .OR. SATHDR(JLEN,MDB_IDENT_AT_RADAR_STATION) == 7645 &
+  &        .OR. SATHDR(JLEN,MDB_IDENT_AT_RADAR_STATION) == 7745 &
+  &        .OR. SATHDR(JLEN,MDB_IDENT_AT_RADAR_STATION) == 7671 &
+  &        .OR. SATHDR(JLEN,MDB_IDENT_AT_RADAR_STATION) == 7774 ) &
+  &        .AND. (ROBODY(IBODY,MDBVAR) < 8._JPRB) &
+  &        .AND. (SATBODY(IBODY,MDB_FLGDYN_AT_RADAR_BODY) > 0) ) THEN
+               ZREHU(JLEN,JCOUNT) = RMDI
+               ROBODY(IBODY+1,MDBVAR) = RMDI
+               SATBODY(IBODY,MDB_Q1_AT_RADAR_BODY) = RMDI
+           CYCLE
+       ELSEIF ( (ROBODY(IBODY,MDBPRL) > 3600._JPRB) &
+  &        .AND. (ROBODY(IBODY,MDBVAR) < 0._JPRB) &
+  &        .AND. (SATBODY(IBODY,MDB_FLGDYN_AT_RADAR_BODY) > 0) ) THEN
+                ZREHU(JLEN,JCOUNT) = RMDI
+               ROBODY(IBODY+1,MDBVAR) = RMDI
+               SATBODY(IBODY,MDB_Q1_AT_RADAR_BODY) = RMDI
+       CYCLE
       ENDIF
       IF (ROBODY(IBODY,MDBPRL)<(PGEOPF5(JLEN,NFLEVG,1)/RG).OR.&
                    & ROBODY(IBODY,MDBPRL)>(PGEOPF5(JLEN,1,1)/RG)) THEN
                ZREHU(JLEN,JCOUNT) = RMDI
                ROBODY(IBODY+1,MDBVAR) = RMDI
                SATBODY(IBODY,MDB_Q1_AT_RADAR_BODY) = RMDI !
-               SATBODY(IBODY,MDB_Q_1DV_AT_RADAR_BODY) = RMDI
                CYCLE
       ENDIF
       ZDENOM = 0._JPRB
@@ -153,6 +182,11 @@ ZDIFF=0._JPRB
                      IIBODY = MLNKH2B(JLEN)+ KPNLV(JLEN,JJCOUNT)-1
                      IF (ROBODY(IIBODY,MDBVAR)/=RMDI .AND. PREFL2D(JLEN,JJCOUNT,1,JPROF)/=RMDI) THEN
                      ICOMT = ICOMT + 1
+                     IF (SATBODY(IIBODY,MDB_FLGDYN_AT_RADAR_BODY) == 0 &
+&                   .AND. PREFL2D(JLEN,JJCOUNT,1,JPROF) < ROBODY(IIBODY,MDBVAR)) THEN
+                        PREFL2D(JLEN,JJCOUNT,1,JPROF) = ROBODY(IIBODY,MDBVAR) ! comparison to threshold...
+! ... because we don't have information below
+                     ENDIF
                      ZEXP = ZEXP + (ROBODY(IIBODY,MDBVAR)-&
                             & PREFL2D(JLEN,JJCOUNT,1,JPROF))**2
                      ENDIF
@@ -227,7 +261,6 @@ DO JCOUNT=1,KCOUNT(JLEN) ! loop over elevations
          ZREHU(JLEN,JCOUNT)= RMDI ! pas de solution
          ROBODY(IBODY+1,MDBVAR) = RMDI !
          SATBODY(IBODY,MDB_Q1_AT_RADAR_BODY) = RMDI
-         SATBODY(IBODY,MDB_Q_1DV_AT_RADAR_BODY) = RMDI
 !WRITE(NULOUT,*) "INV 1D, LATLON",ROBHDR(JLEN,MDBLAT),ROBHDR(JLEN,MDBLON), &
 !SATBODY(IBODY,MDB_Q_1DV_AT_RADAR_BODY),ROBODY(IBODY,MDBVAR)
         ENDIF
@@ -237,6 +270,6 @@ DO JCOUNT=1,KCOUNT(JLEN) ! loop over elevations
 END DO
 
 
-
+WRITE(NULOUT,*)" L IDENTIFICATION DU RADAR EST LA SUIVANTE",SATHDR(JLEN,MDB_IDENT_AT_RADAR_STATION)
 ENDDO ! loop over obs columns
 END SUBROUTINE INV_REFL1DSTAT

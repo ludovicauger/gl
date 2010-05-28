@@ -132,6 +132,7 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,KHORIZ)
 !     A. Benedetti    09/03/11 : Add AEROSOL REFLECTANCE OPERATOR (AER_REFL_OP)
 !     D. Li         05-Dec-2008: Add mode-based VarBC in control variable 
 !     V. Guidard    2009/02/24 : CO2-slicing for AIRS  
+!     E. Wattrelot  2010/05/25 : Modify Zhofx if value below the radar's noise
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -361,6 +362,7 @@ INTEGER(KIND=JPIM) :: ISENSOR_GETDB
 INTEGER(KIND=JPIM) :: JOBS,JBODY,JVNM,JNLV,JLEV,JGRG, JGHG
 INTEGER(KIND=JPIM) :: IJB, JB1, JB2, JB3
 REAL(KIND=JPRB) :: Z500HPA,ZLAYL(JPMXVAR,2),ZCMALT,ZSPEED5
+REAL(KIND=JPRB) :: ZOBSV
 REAL(KIND=JPRB) :: ZHLS,ZAZIM,Zsin_azim,Zcos_azim,ZTIME,ZLEFTTM,ZRIGHTM
 LOGICAL :: LLRAD1C,LLAPACH,LL_RAIN, LL_MWAVE,LL_LAYER,LL_WIND&
  & ,LLEXTLI,LL_SFC_OP,LL_RAD_OP,LL_SPEED,&
@@ -1727,6 +1729,15 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
          & +ZLAYL(JVNM,2)*ZXPP(JOBS,JNLV,2)
       ELSE
         ZHOFX(JOBS,IBDY)=ZXPP(JOBS,JNLV,1)
+      ENDIF
+! Modify simulated reflectivity if simulation below threshold (in case of signal below the noise)
+      IF (CLV(JVNM) == 'RFL') THEN
+       IBODY = MLNKH2B(JOBS)+(IBDY-1)
+       ZOBSV = ROBODY (IBODY,MDBVAR)
+
+       IF ( (SATBODY(IBODY,MDB_FLGDYN_AT_RADAR_BODY) == 0 ) .AND. (ZHOFX(JOBS,IBDY)<ZOBSV) ) THEN
+         ZHOFX(JOBS,IBDY) = ZOBSV
+       ENDIF
       ENDIF
 
     ENDDO

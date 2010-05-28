@@ -262,8 +262,10 @@ OBS_LOOP: DO JOBS = 1, OBSET(ITID)%MLNSET(KSET)
                   & (IDSTA(4) /= 1) .AND. (IDSTA(3) /=1) ) THEN
      ! above non blacklisted and good value
                    ICOMT=ICOMT+1
-                   IF ((ROBODY(IPOS,MDBVAR) == 0._JPRB) .AND. &
-   &               ((ROBODY(IPOS,MDBVAR)-ROBODY(IPOS,MDBOMF)) == 0._JPRB))  &
+! below modification of condition on noise for the overall column
+!                   IF ((ROBODY(IPOS,MDBVAR) == 0._JPRB) .AND. &
+!   &               ((ROBODY(IPOS,MDBVAR)-ROBODY(IPOS,MDBOMF)) == 0._JPRB))  &
+                   IF ( ROBODY(IPOS,MDBOMF) == 0._JPRB ) &
    &               ICCOMT=ICCOMT+1
                ENDIF
            ENDIF

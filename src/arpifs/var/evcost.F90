@@ -182,10 +182,10 @@ ENDIF
 
 ZJCDFI = 0.0_JPRB
 IF (LJCDFI) THEN
-  !ZJCDFI = 0.5_JPRB*SUM(RSUMJCDFI(:))
-   ZJCDFI = SUM(RSUMJCDFI(:)) ! bc 0.5 factor already in evjcdfi
+!  ZJCDFI = 0.5_JPRB*SUM(RSUMJCDFI(:))
+ ZJCDFI = SUM(RSUMJCDFI(:)) ! bc 0.5 factor already in evjcdfi
     !Add the mean wind components
-  ZJCDFI=ZJCDFI+RSUMJCDFI1D
+  ZJCDFI=0.5_JPRB*(ZJCDFI+RSUMJCDFI1D)
   WRITE(NULOUT,*)'Jc-DFI cost function = ',ZJCDFI,'--   NSIM4D = ',NSIM4D
   IF (LUSEJCDFI) PZF = PZF + ZJCDFI
 ENDIF

@@ -334,20 +334,20 @@ SUBROUTINE bator_initloc
   DO xx=-1,NMxSat
     TS_AMSUA(xx)%t_select =  SATOBSSEL(1,0,-9,-9,.TRUE.,15,-9,.TRUE.) 
     TS_AMSUA(xx)%t_satsid  =  SATOBSSID(-9,.TRUE.) 
-    TS_AMSUB(xx)%t_select =  SATOBSSEL(1,0,-9,-9,.TRUE.,5,-9,.TRUE.) 
+    TS_AMSUB(xx)%t_select =  SATOBSSEL(1,2,-9,-9,.TRUE.,5,-9,.TRUE.) 
     TS_AMSUB(xx)%t_satsens =  SATOBSSENS(-9,.TRUE.) 
-    TS_SSMIS(xx)%t_select =  SATOBSSEL(66,9,-9,-9,.FALSE.,24,-9,.TRUE.) 
+    TS_SSMIS(xx)%t_select =  SATOBSSEL(66,6,-9,-9,.TRUE.,24,-9,.TRUE.) 
     TS_SSMIS(xx)%t_satsid  =  SATOBSSID(-9,.TRUE.) 
     TS_SSMI(xx)%t_select  =  SATOBSSEL(1,2,-9,-9,.TRUE.,7,-9,.TRUE.) 
     TS_SSMI(xx)%t_satsid  =  SATOBSSID(-9,.TRUE.) 
     TS_SSMI(xx)%t_surf    =  SATOBSSURF(.FALSE.,.TRUE.) 
-    TS_HIRS(xx)%t_select  =  SATOBSSEL(1,0,-9,-9,.TRUE.,19,-9,.TRUE.) 
+    TS_HIRS(xx)%t_select  =  SATOBSSEL(1,1,-9,-9,.TRUE.,19,-9,.TRUE.) 
     TS_IASI(xx)%t_select  =  SATOBSSEL(0,0,-9,-9,.TRUE.,314,-9,.TRUE.) 
     TS_AIRS(xx)%t_select  =  SATOBSSEL(2,1,-9,-9,.FALSE.,324,-9,.TRUE.) 
     TS_GEOWIND(xx)%t_select = SATOBSWIND('TBD',0,.FALSE.,-9,-9,.TRUE.)
   ENDDO
 
-! ----->> actual (35t2) default values for AMSUA selection structure
+! ----->> actual (36t1) default values for AMSUA selection structure
   TS_AMSUA(206)%t_select%ChannelsList(:) = -1
   TS_AMSUA(206)%t_select%TabFov(1:15) = (/ 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29 /)
   TS_AMSUA(206)%t_select%TabFovInterlace(1:15) = (/ 2,4,6,8,10,12,14,16,18,20,22,24,26,28,30 /) 
@@ -373,7 +373,7 @@ SUBROUTINE bator_initloc
   TS_AMSUA(784)%t_select%TabFovInterlace(1:15) = (/ 2,4,6,8,10,12,14,16,18,20,22,24,26,28,30 /)
   TS_AMSUA(784)%t_satsid%ModSid = 222
 
-! ----->> actual (35t2) default values for AMSUB selection structure
+! ----->> actual (36t1) default values for AMSUB selection structure
   TS_AMSUB(207)%t_select%ChannelsList(:) = -1
   TS_AMSUB(207)%t_select%TabFov(1:15) = (/ 2,8,14,20,26,32,38,44,50,56,62,68,74,80,86 /)
   TS_AMSUB(207)%t_select%TabFovInterlace(1:15) = (/ 5,11,17,23,29,35,41,47,53,59,65,71,77,83,89 /)
@@ -395,7 +395,7 @@ SUBROUTINE bator_initloc
   TS_AMSUB(223)%t_select%TabFovInterlace(1:15) = (/ 5,11,17,23,29,35,41,47,53,59,65,71,77,83,89 /)
   TS_AMSUB(223)%t_satsens%ModSensor = 15
 
-! ----->> actual (35t2) default values for HIRS selection structure
+! ----->> actual (36t1) default values for HIRS selection structure
   TS_HIRS(207)%t_select%ChannelsList(:) = -1
   TS_HIRS(207)%t_select%TabFov(1:14) = (/ 1,5,9,13,17,21,25,29,33,37,41,45,49,53 /)
   TS_HIRS(207)%t_select%TabFovInterlace(1:14) = (/ 3,7,11,15,19,23,27,31,35,39,43,47,51,55 /)
@@ -409,7 +409,7 @@ SUBROUTINE bator_initloc
   TS_HIRS(223)%t_select%TabFov(1:14) = (/ 1,5,9,13,17,21,25,29,33,37,41,45,49,53 /)
   TS_HIRS(223)%t_select%TabFovInterlace(1:14) = (/ 3,7,11,15,19,23,27,31,35,39,43,47,51,55 /)
 
-! ----->> actual (35t2) default values for SSMI selection structure
+! ----->> actual (36t1) default values for SSMI selection structure
   DO xx=13, 15
     TS_SSMI(xx)%t_select%ChannelsList(:) = -1
     TS_SSMI(xx)%t_select%TabFov(1:11) = (/ 1,7,13,19,25,31,37,43,49,55,61 /)
@@ -418,29 +418,29 @@ SUBROUTINE bator_initloc
     TS_SSMI(xx)%t_surf%SurfList(5) = .TRUE.
   ENDDO 
 
-! ----->> actual (35t2) default values for SSMIS selection structure
+! ----->> actual (36t1) default values for SSMIS selection structure
   TS_SSMIS(249)%t_select%ChannelsList(:) = -1
-  TS_SSMIS(249)%t_select%TabFov(:) = -1
-  TS_SSMIS(249)%t_select%TabFovInterlace(:) = -1
+  TS_SSMIS(249)%t_select%TabFov(1:15) = (/ 1,5,9,13,17,21,25,29,33,37,41,45,49,53,57 /) 
+  TS_SSMIS(249)%t_select%TabFovInterlace(1:15) = (/ 3,7,11,15,19,23,27,31,35,39,43,47,51,55,59 /)
   TS_SSMIS(249)%t_satsid%ModSid = -1
   DO xx=285, 286
     TS_SSMIS(xx)%t_select%ChannelsList(:) = -1
-    TS_SSMIS(xx)%t_select%TabFov(:) = -1
-    TS_SSMIS(xx)%t_select%TabFovInterlace(:) = -1
+    TS_SSMIS(xx)%t_select%TabFov(1:15) = (/ 1,5,9,13,17,21,25,29,33,37,41,45,49,53,57 /)
+    TS_SSMIS(xx)%t_select%TabFovInterlace(1:15) = (/ 3,7,11,15,19,23,27,31,35,39,43,47,51,55,59 /)
     TS_SSMIS(xx)%t_satsid%ModSid = -1
   ENDDO
 
-! ----->> actual (35t2) default values for IASI selection structure
+! ----->> actual (36t1) default values for IASI selection structure
   TS_IASI(4)%t_select%ChannelsList(:) = -1
   TS_IASI(4)%t_select%TabFov(1:15) = (/ 1,9,17,25,33,41,49,57,65,73,81,89,97,105,113 /)
   TS_IASI(4)%t_select%TabFovInterlace(1:15) = (/ 5,13,21,29,37,45,53,61,69,77,85,93,101,109,117 /)
 
-! ----->> actual (35t2) default values for AIRS selection structure
+! ----->> actual (36t1) default values for AIRS selection structure
   TS_AIRS(784)%t_select%ChannelsList(:) = -1
   TS_AIRS(784)%t_select%TabFov(1:35) = (/ 13,14,15,19,20,21,25,26,27,31,32,33,37,38,39,43,44,45,&
                                         & 49,50,51,55,56,57,61,62,63,67,68,69,73,74,75,79,80 /)
 
-! ----->> actual (35t2) default values for GEOWIND selection structure
+! ----->> actual (36t1) default values for GEOWIND selection structure
   TS_GEOWIND(54)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
   TS_GEOWIND(54)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
   DO xx=55,56
@@ -623,7 +623,7 @@ SUBROUTINE bator_initdate
 !       initialisation des dates
 !-------------------------------------------------------------
 
-  INTEGER(KIND=JPIM) :: j
+  INTEGER(KIND=JPIM) :: j, iret
   REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_INITDATE',0,ZHOOK_HANDLE)
@@ -632,10 +632,14 @@ SUBROUTINE bator_initdate
   NANDAT = NDATE
   NANTIM = NRESO*10000
   IT_DATE_SLOT(:,:)=0
-  OPEN(55,FILE='ficdate')
+  OPEN(55,FILE='ficdate',ACTION='read',FORM='formatted',STATUS='old',IOSTAT=iret)
+  IF (iret /= 0) THEN
+    WRITE(batout,*) "** WARN  : InitDate() cannot find ficdate file"
+  ENDIF
   DO j=0,INBSLOT
     READ(55,'(i8,i6)') IT_DATE_SLOT(j,1),IT_DATE_SLOT(j,2)
   ENDDO
+  CLOSE(55)
 !x IDATDEB=IT_DATE_SLOT(0,1)*100+IT_DATE_SLOT(0,2)/10000
 !x IDATFIN=IT_DATE_SLOT(INBSLOT,1)*100+IT_DATE_SLOT(INBSLOT,2)/10000
   IDATDEB = (IT_DATE_SLOT(0,1)-20000000)*10000+IT_DATE_SLOT(0,2)/100
@@ -741,7 +745,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilw   =     12
         kilsup =      0
         kcoobs = 262144
-      CASE ('iasi')
+      CASE ('iasi','iasi2')
         knbw   =  TS_IASI(-1)%t_select%nbchannels 
         kilsup =  11
     END SELECT

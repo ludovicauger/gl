@@ -559,7 +559,6 @@ if (OBSTYP = satem) then
         if (abs(WINCHAN_DEP) > 10.) and (PRESS = 12) then fail(CONSTANT); endif;
 
         if  STATID in ("     207") then fail(EXPERIMENTAL); endif;
-        if (STATID in ("     223")) then fail(EXPERIMENTAL); endif;
 
     endif;       ! SENSOR = HIRS
 
@@ -586,8 +585,6 @@ if (OBSTYP = satem) then
             if PRESS in (5,6,7) then fail(MONTHLY); endif;
             if (abs(LAT) <= 30.) and (PRESS = 8) then fail(CONSTANT); endif;
         endif;
-
-        if (STATID in ("     223")) then fail(EXPERIMENTAL); endif;
 
     endif;   ! SENSOR = AMSUA
 

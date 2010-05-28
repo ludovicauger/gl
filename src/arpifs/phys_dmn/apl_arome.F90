@@ -230,6 +230,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !     A. Alias   2009-09-01: Sulfate and Volcano aerosols added (call radaer)
 !     Y. Bouteloup 2010-03-26 : Add PQLRAD et PQIRAD
+!     Y. Seity : Test TKE > 0.
 !     End modifications
 !     --------------------------------------------------------------------------
 
@@ -698,6 +699,11 @@ ZCF_MF=0.0_JPRB
 ZFLXZTHVMF=0.0_JPRB
 ZFLXZTHVMF_SUM=0.0_JPRB
 ZZI_SVS=0.0_JPRB
+
+!test TKE > 0.
+IF (MINVAL(PTKEM(KIDIA:KFDIA,:)) <= 0._JPRB) THEN
+  CALL ABOR1('TKE < 0 under APL_AROME check YTKE_NL%NREQIN')
+ENDIF
 
 
 !initialisation of first useful field for EZDIAG use in Chemistry/Dust

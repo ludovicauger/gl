@@ -192,6 +192,9 @@ END SUBROUTINE ExpandBufrFile
 ! Description : print warning and information messages from decoding subroutines.
 !--------------------------------------------------------------------------------------------------
 ! History :
+!
+!   05/05/2010 F. GUILLAUME (CNRM/GMAP/OBS) : rajout du type iasi2 pour prendre en compte le
+!                                             changement de template des données IASI.
 !**************************************************************************************************
 SUBROUTINE PrintMessages(ctype,kobstot,kobscurrent,kwtot,kwcurrent,iterr,kerrcount)
 
@@ -211,7 +214,7 @@ SUBROUTINE PrintMessages(ctype,kobstot,kobscurrent,kwtot,kwcurrent,iterr,kerrcou
   IF (iterr(6) > 0) WRITE(batout,'(5X,"WARNING - Incorrect sensor found :",X,I9)') iterr(6)
   IF (iterr(7) > 0) WRITE(batout,'(5X,"WARNING - No valid data found :",4X,I9)') iterr(7)
   SELECT CASE (ctype)
-  CASE ('iasi')
+  CASE ('iasi','iasi2')
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - Pb nb-canal /= 314 :",I9)') iterr(10)
     IF (iterr(11) > 0) WRITE(batout,'(5X,"Bad Quality Flag :",I9)') iterr(11)
     IF (iterr(12) > 0) WRITE(batout,'(5X,"WARNING - Pb mesure aberrante :",I9)') iterr(12)
@@ -2726,6 +2729,7 @@ END SUBROUTINE Ascat
 !   01/02/2008 C. FACCANI : ajout de l'azimuth dans ztwag
 !   01/06/2008 F. GUILLAUME : prise en compte du nouveau format BUFR (subset)
 !   20/08/2009 F. GUILLAUME : preparation à la remise en forme de la subroutine
+!   25/05/2010 E. WATTRELOT : correctif sensibilite des radars
 !**************************************************************************************************
 !SUBROUTINE Radarv(nomfic,kobs,kw,kel,kfic,tconfig,iterr)
 SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
@@ -2744,7 +2748,7 @@ SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
 ! INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim), DIMENSION(50) :: iterr
   INTEGER(KIND=jpim)                :: ioffset1,ioffset2,ioffset3
-  INTEGER(KIND=jpim)                :: dimhpix, hauteursta, hauteurant, iobs, ioff
+  INTEGER(KIND=jpim)                :: dimhpix, hauteursta, hauteurant, iobs, ioff, sensibilite, constante
   INTEGER(KIND=jpim)                :: nx, ny, no_col, no_raw, jlev, jpac, inlv, nblev
   INTEGER(KIND=jpim)                :: ivf, iflag, iretalloc
   LOGICAL                           :: empty    ! .FALSE. = doppler radar --> wind available
@@ -2888,6 +2892,10 @@ zazim(:)=RABSO
     ny = floor(values(ioffset1+4))
     vlat0 = values(12)
     vlon0 = values(13)
+    sensibilite = floor(values(40))
+    constante = floor(values(57))
+     write(BATOUT,*)'la valeur de sensibilite vaut',sensibilite
+     write(BATOUT,*)'la valeur de constante vaut',constante
     IF ((abs(vlat0) > 90.).or.(abs(vlon0) > 180.)) THEN
       iterr(3)=iterr(3)+1
       i_elev = i_elev-1
@@ -2993,11 +3001,23 @@ zazim(:)=RABSO
 !    if (((vt >= 9.5).and.(vt < 100.)).and.((vf < 1).or.(vf > 6))) THEN
 !      ztwag(iw,4) = vt - 9.5
 ! no reflectivities for the moment
-      IF ((((sqrt(zdist(iobs))<100000.) .and. (vt <= 100.)).and.&
-&      ((vf < 1.).or.(vf > 6.))) .or. (((vt >= 10.5).and.(vt < 100.))&
-&     .and.((vf < 1.).or.(vf > 6.)).and. (sqrt(zdist(iobs))<160000.))) THEN
-      ztwag(iw,4) = vt - 10.5
+
+!      IF ((((sqrt(zdist(iobs))<100000.) .and. (vt <= 100.)).and.&
+!&      ((vf < 1.).or.(vf > 6.))) .or. (((vt >= 10.5).and.(vt < 100.))&
+!&     .and.((vf < 1.).or.(vf > 6.)).and. (sqrt(zdist(iobs))<160000.))) THEN
+!      ztwag(iw,4) = vt - 10.5
+
+!!!!!! prise en compte sensibilite exacte de chaque radar
+      !!! reecriture de sensibilite pour prise en cpte pixels
+       if ((((vf > 6.).and. (sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.))&
+&        .or.(((vf < 1.).and.(sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.)&
+&        .and.((sensibilite - constante + 40 + 20.0*LOG10(sqrt(zdist(iobs))/100000.)) <= 0.))) then
       inlv=inlv+1
+      ztwag(iw,4) = vt - 10.5
+      if ((vf < 1.)&
+&      .and. ((sensibilite - constante + 40 + 20.0*LOG10(sqrt(zdist(iobs))/100000.)) <= 0.)) then
+       ztwag(iw,4) = (sensibilite - constante + 40 + 20.0*LOG10(sqrt(zdist(iobs))/100000.))
+      endif
     ENDIF
     ztwag(iw,8) = vf
     ztwag(iw,1) = 192
@@ -3007,9 +3027,14 @@ zazim(:)=RABSO
 ! adding of relative humidity wagon ewb for each reflectivity wagon
 !    if (((vt >= 9.5).and.(vt < 100.)).and.((vf < 1).or.(vf > 6))) THEN
 !       iw=3 * ((i_elev-1) + nb_elev * (iobs-1)) + 2
-     IF ((((sqrt(zdist(iobs))<100000.) .and. (vt <= 100.)).and.&
-&      ((vf < 1.).or.(vf > 6.))) .or. (((vt >= 10.5).and.(vt < 100.))&
-&     .and.((vf < 1.).or.(vf > 6.)).and. (sqrt(zdist(iobs))<160000.))) THEN
+
+!     IF ((((sqrt(zdist(iobs))<100000.) .and. (vt <= 100.)).and.&
+!&      ((vf < 1.).or.(vf > 6.))) .or. (((vt >= 10.5).and.(vt < 100.))&
+!&     .and.((vf < 1.).or.(vf > 6.)).and. (sqrt(zdist(iobs))<160000.))) THEN
+
+      IF ((((vf > 6.).and. (sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.))&
+&     .or.(((vf < 1.).and.(sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.)&
+&     .and.((sensibilite - constante + 40 + 20.0*LOG10(sqrt(zdist(iobs))/100000.)) <= 0.))) then
     iw=3 * ((i_elev-1) + nb_elev * (iobs-1)) + 2
        ztwag(iw,4) = 0.
        ztwag(iw,1) = 29
@@ -3140,6 +3165,7 @@ END SUBROUTINE bator_lbufr_radar
 !   17/07/2009 F. GUILLAUME : new obs selection methods
 !   20/08/2009 F. GUILLAUME : remise en forme de la subroutine
 !   30/03/2010 V. GUIDARD : correctif sur le code qualite utilise
+!   05/05/2010 F. GUILLAUME : adaptation pour traiter le nouveau template (code qualite)
 !**************************************************************************************************
 SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -3151,7 +3177,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim) ::  num_sat, inddate
   INTEGER(KIND=jpib) :: iw0
-  INTEGER(KIND=jpim) :: ifov, iscl 
+  INTEGER(KIND=jpim) :: ifov, iscl, iflag 
   REAL(KIND=jprb) :: cover, vlat, vlon
   REAL(KIND=jprb) :: zhook_handle
 ! PLANCK
@@ -3212,9 +3238,20 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
     ENDIF
 
 ! - controle flag qualite
-    IF (values(j*kel+tconfig%iindice(033060)) == rabsi .OR. NINT(values(j*kel+tconfig%iindice(033060))) == 1) THEN
-      iterr(11) = iterr(11) + 1
-      CYCLE subset
+    IF (tconfig%iindice(040020) /= -1) THEN
+      IF (BTEST(NINT(values(j*kel+tconfig%iindice(040020))),4)) THEN
+        iterr(11) = iterr(11) + 1
+        CYCLE subset
+      ELSE
+        iflag = 0
+      ENDIF
+    ELSE
+      IF (values(j*kel+tconfig%iindice(033060)) == rabsi .OR. NINT(values(j*kel+tconfig%iindice(033060))) == 1) THEN
+        iterr(11) = iterr(11) + 1
+        CYCLE subset
+      ELSE
+        iflag = NINT(values(j*kel+tconfig%iindice(033060)))
+      ENDIF
     ENDIF
 
 ! - recuperation et controle lat/lon
@@ -3256,7 +3293,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
     zentsup(kobs,5)   = values(j*kel+tconfig%iindice(007001))  ! hauteur station
     zentsup(kobs,6)   = values(j*kel+tconfig%iindice(007025))  ! solar zenith angle
     zentsup(kobs,7)   = values(j*kel+tconfig%iindice(005022))  ! solar azimuth
-    zentsup(kobs,8)   = values(j*kel+tconfig%iindice(033060))
+    zentsup(kobs,8)   = iflag
     zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007024))   ! satellite zenith angle
     zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005021))  ! azimuth (bearing)
     zentsup(kobs,11)  = ifov                    ! fov

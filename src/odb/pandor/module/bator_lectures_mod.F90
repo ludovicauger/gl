@@ -390,7 +390,7 @@ SUBROUTINE bator_lecbufr(kfic,kobs,kw)
   CASE ('radarv')
 !   call ExpandBufrFile(nomfic,ctype,radarv,kobs,kw,kfic,iret)
     call bator_lbufr_radar(nomfic,kobs,kw,kfic)
-  CASE ('iasi')
+  CASE ('iasi','iasi2')
     call ExpandBufrFile(nomfic,ctype,iasi,kobs,kw,kfic,iret)
   CASE DEFAULT
     WRITE(BATOUT,701) ctype
