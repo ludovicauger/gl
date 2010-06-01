@@ -19,9 +19,9 @@ JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
 #                  stabfiltn_RCR_POLAR_20060920_124.cv.gz
 # NORWAY_5.5     : stabfiltn_NORWAY55_128.bal.gz
 #                  stabfiltn_NORWAY55_128.cv.gz 
-# IBERIA (11)    : stabfiltn_dem_IBERIA_11Km_2009120100_105.bal.gz
+# IBERIA         : stabfiltn_dem_IBERIA_11Km_2009120100_105.bal.gz
 #                  stabfiltn_dem_IBERIA_11Km_2009120100_105.cv.gz
-# IBERIA (8)     : stabfiltn_dem_IBERIA_8Km_2009120100_111.bal.gz
+# IBERIA_8       : stabfiltn_dem_IBERIA_8Km_2009120100_111.bal.gz
 #                : stabfiltn_dem_IBERIA_8Km_2009120100_111.cv.gz
  
 export f_JBCV f_JBBAL
@@ -51,7 +51,7 @@ elif [ "$DOMAIN" = RCR_POLAR ]; then
 elif [ "$DOMAIN" = NORWAY_5.5 ]; then
    f_JBCV=stabfiltn_NORWAY55_128.cv
    f_JBBAL=stabfiltn_NORWAY55_128.bal
-elif [ "$DOMAIN" = IBERIA -a "$GSIZE" = "8000." ]; then
+elif [ "$DOMAIN" = IBERIA_8 ]; then
    f_JBCV=stabfiltn_dem_IBERIA_8Km_2009120100_111.cv
    f_JBBAL=stabfiltn_dem_IBERIA_8Km_2009120100_111.bal
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
