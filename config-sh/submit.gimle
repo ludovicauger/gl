@@ -62,7 +62,7 @@ $par_job{'ZNPROCY'}         = 'export NPROCY='.$nprocy ;
 # Scalar jobs
 @scalar_list = ('Makegrib','Run_fldver','ClimateInter','Climate',
                 'Prep_ini_surfex','Build_rootpack','RunBatodb',
-                'RunBlend','Archive_mars','OI_main',
+                'RunBlend','Archive_mars','OI_main','Addsurf',
                 'Build_gmkpack','gl_bd','e927_bd',
                 'Prepare_pgd','RunInit','odb2ascii');
 
@@ -83,6 +83,7 @@ $job_list{'Build_rootpack'}{'ZGMK_THREADS'}    = 'export GMK_THREADS=8';
 $job_list{'Build_rootpack'}{'ZNPROC'}          = 'export NPROC=8';
 
 # Change timing
+$job_list{'Forecast'}{'WALLTIME'}       = $submit_type.'  -t 4:00:00';
 $job_list{'Climate'}{'WALLTIME'}        = $submit_type.'  -t 2:00:00';
 $job_list{'Archive_mars'}{'WALLTIME'}   = $submit_type.'  -t 1:00:00';
 
