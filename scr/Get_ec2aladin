@@ -25,8 +25,18 @@ EAS=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
 NOR=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )
 WES=$( tail -3 $WRK/foo$$ | head -1 | sed 's/ //g' )
 SOU=$( tail -4 $WRK/foo$$ | head -1 | sed 's/ //g' )
-DLON=0.25;		export DLON
-DLAT=0.25;		export DLAT
+
+export DLON DLAT
+if [ "$DTG" -ge 2010012606 ]; then
+   DLON=0.15
+   DLAT=0.15
+elif [ "$DTG" -ge 2006020106 ]; then
+   DLON=0.25
+   DLAT=0.25
+else
+   DLON=0.50
+   DLAT=0.50
+fi
 
 rm -f $WRK/foo$$
 
