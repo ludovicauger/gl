@@ -11,22 +11,39 @@ trap "Trapbody $WDIR ; exit 1" 0
 #
 # Addsurf 
 #
-# Add climatological fields to the first guess to make CANARI happy
-#
 
 MM=$( mandtg -month $DTG )
+BD_ADD=`echo $SMSPARENT | cut -c1-3`
+BD_NR=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
 
-if [ "$ANAATMO" == "blending" ]; then
-  cp $WRK/blend_first_guess fort.11
+if [ "$BD_ADD" == "LBC" ]; then
+  cp $WRK/bdinput_${BD_NR} fort.11
+  # Climatological file
+  ln -s $BDCLIM/m$MM fort.12
+
 else
-  # Input/output file
-  cp $WRK/first_guess fort.11
+  if [ "$ANAATMO" == "blending" ]; then
+    cp $WRK/blend_first_guess fort.11
+  else
+    # Add climatological fields to the first guess to make CANARI happy
+    # Input/output file
+    cp $WRK/first_guess fort.11
+  fi
+
+  # Climatological file
+  ln -s $CLIMDIR/m$MM fort.12
 fi
 
-# Climatological file
-ln -s $CLIMDIR/m$MM fort.12
-
+BD_ADD=`echo $SMSPARENT | cut -c1-3`
 # Default settings, should be customized
+if [ "$BD_ADD" == "LBC" ]; then
+  cdprefm_def='SURF'
+  lopc_def=".TRUE."
+  cdsufm[1]='AEROS.SEA'
+  cdsufm[2]='AEROS.LAND'
+  cdsufm[3]='AEROS.SOOT'
+  cdsufm[4]='AEROS.DESERT'
+else
 cdprefm_def='SURF'
 lopc_def=".TRUE."
 cdsufm[1]='ALBEDO NEIGE'
@@ -64,6 +81,7 @@ cdsufm[29]='VAR.GEOP.DIR'
 cdsufm[30]='PROP.ARGILE'
 cdsufm[31]='PROP.SABLE'
 cdsufm[32]='EPAIS.SOL'
+fi
 
 # Number of fields is the size of cdfsum
 nbc=${#cdsufm[@]}
@@ -99,12 +117,17 @@ cat fort.4
 $MPPEXEC $BINDIR/ADDSURF || exit 
 
 
-mv fort.11 $WRK/FG_ADDSURF
+if [ "$BD_ADD" == "LBC" ]; then
+  mv fort.11 $WRK/ADDSURF_bdinput${BD_NR}
+  ln -sf $WRK/ADDSURF_bdinput${BD_NR} $WRK/bdinput_${BD_NR}
+else
 
-# Update the first guess
-ln -sf $WRK/FG_ADDSURF $WRK/first_guess
-ln -sf $WRK/FG_ADDSURF $WRK/fc_start
+  mv fort.11 $WRK/FG_ADDSURF
 
+  # Update the first guess
+  ln -sf $WRK/FG_ADDSURF $WRK/first_guess
+  ln -sf $WRK/FG_ADDSURF $WRK/fc_start
+fi
 # Normal exit
 cd ..
 rm -fr $WDIR

@@ -164,7 +164,7 @@ export HM_REV
     echo " ********************************************************************"
     echo " ************************* NB!!!! ***********************************"
     echo "A necessary file is missing in $HM_LIB"
-    echo "Remove the file $HM_WD/experiment_is_locked to do a new synchronization when you start the experiment?"
+    echo "Remove the file $HM_WD/experiment_is_locked to do a new synchronization when you start the experiment"
     echo
     exit 1
   fi

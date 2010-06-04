@@ -127,11 +127,19 @@ if( ! ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs') )
                   complete 1
 endif
                   trigger ( ExtractBD == complete )
+if( $ENV{HOST_MODEL} eq 'ald' )
+               task Addsurf
+                  trigger ( gl_bd == complete and ExtractBD == complete )
+endif
                task e927_bd
 if( $ENV{HOST_MODEL} ne 'ald' && $ENV{BD_METHOD} eq 'gl_only' )
                   complete 1
 endif
+if( $ENV{HOST_MODEL} eq 'ald' )
+                  trigger ( Addsurf == complete and gl_bd == complete and ExtractBD == complete ) 
+else
                   trigger ( gl_bd == complete and ExtractBD == complete )
+endif
             endfamily # LBC@N@
 endloop
 ifeq($ENV{SURFACE},surfex)
