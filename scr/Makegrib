@@ -73,7 +73,22 @@ else
     else
       USEMIN=".FALSE."
     fi
-    
+
+# Namelist for surfex
+cat > namelist_makegrib${MG}_sfx << EOF
+&naminterp
+ lfiyy=$YY,
+ lfimm=$MM,
+ lfidd=$DD,
+ lfihh=$HH,
+ lfill=$FF,
+ lffmin=$USEMIN,
+ ffmin=$FF,
+ lignore_duplicates=.T.,
+/
+EOF
+
+# Upper air 
 cat > namelist_makegrib${MG} << EOF
 &naminterp
  lfiyy=$YY,
@@ -84,6 +99,9 @@ cat > namelist_makegrib${MG} << EOF
  lffmin=$USEMIN,
  ffmin=$FF,
  lignore_duplicates=.T.,
+ PPPKEY(1:1)%ppp =   1, 
+ PPPKEY(1:1)%ttt = 103,
+ PPPKEY(1:1)%lll =   0,
 /
 EOF
 
@@ -132,16 +150,21 @@ EOF
             if [ $ANASURF != "none" ] ; then
               if [ $DTG != $DTGBEG ]; then
                 $MPPGL $BINDIR/gl -p $FROMDIR/ICMSHANAL+0000 -o $ARCHIVE/sa${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+                if [ "$ANASURF" != "CANARI" ]; then  
+                  $MPPGL $BINDIR/gl -p $FROMDIR/PREP.lfi -o $ARCHIVE/sa${DTG}+000grib_sfx -s -n namelist_makegrib${MG}_sfx || exit
+                fi
               fi
             fi
-            if [ $ANAATMO != "none" ] ; then
-              if [ $DTG != $DTGBEG ] ; then
+            if [ $ANAATMO != "none" ] && [ $ANAATMO != "blending" ]; then
+              if [ $DTG != $DTGBEG ]; then
                 if [ $ANAATMO == "4DVAR" ] ; then
                    $MPPGL $BINDIR/gl -p $FROMDIR/ICMSHTRAJ+0000 -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
                 fi
                 $MPPGL $BINDIR/gl -p $FROMDIR/MXMIN1999+0000 -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
                 $MPPGL $BINDIR/gl -p $FROMDIR/ANAB1999+0000  -o $ARCHIVE/ba${DTG}+000grib -s -n namelist_makegrib${MG} || exit
               fi
+            elif [ $ANAATMO = "blending" ]; then
+              $MPPGL $BINDIR/gl -p $FROMDIR/blended_first_guess -o $ARCHIVE/ba${DTG}+000grib -s -n namelist_makegrib${MG} || exit
             fi
          fi
       else
@@ -156,8 +179,8 @@ EOF
       # Convert the SURFEX file if available
       #
       if [ -s $FROMDIR/$S ] && [ $GTYPE = "his" ] ; then
-           $MPPGL $BINDIR/gl -p $FROMDIR/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}  || exit
-        fi
+        $MPPGL $BINDIR/gl -p $FROMDIR/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}_sfx  || exit
+      fi
 
     done # file type loop
     rm -f namelist_makegrib${MG}

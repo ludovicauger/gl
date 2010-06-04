@@ -51,6 +51,11 @@ if [ $ANAATMO = 4DVAR ] ; then
 
 fi 
 
+if [ $ANAATMO = blending ]; then
+  # Archive blended initial data 
+  mv blended_first_guess $ARCHIVE/.
+fi
+
 if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR ] ; then
 
    [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || {

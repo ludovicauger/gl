@@ -200,7 +200,7 @@ endif
                          ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) and \
                          ( ../../../MakeCycleInput/Hour/Observations == complete ) ) ) )
                task Addsurf
-if( "$ENV{SURFACE}" ne "surfex" or ( "$ENV{ANASURF}" eq "none" and "$ENV{ANAATMO}" eq "none" ) )
+if( ( "$ENV{SURFACE}" ne "surfex" and "$ENV{ANAATMO}" ne "blending" ) or ( "$ENV{ANASURF}" eq "none" and "$ENV{ANAATMO}" eq "none" ) )
                 complete 1 
 endif
 if( "$ENV{ANAATMO}" ne "4DVAR" )
@@ -278,7 +278,12 @@ endif
                endfamily
 endloop
 elsif("$ENV{ANAATMO}" eq "blending")
+               task Blend_surf
+if ( "$ENV{ANASURF}" ne "none" )
+                  trigger ( ../AnSFC == complete and  ../Addsurf == complete )
+endif
                task RunBlend
+                 trigger ( Blend_surf == complete ) 
 endif
             endfamily # AnUA
 ifeq($ENV{ANAATMO},4DVAR)

@@ -1806,7 +1806,7 @@ NAMXFU=>{
 'NAEINC' => '0,',
 'NSEAICE' => '0,',
 'NSSTLIS' => '0,',
-'RCLIMCA' => '0.045,',
+'RCLIMCA' => '0.0,',
 'RCLISST' => '1.00,',
 'RWPIB' => '2.,',
 },

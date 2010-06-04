@@ -169,6 +169,10 @@ if [ $ANAATMO = "blending" ] ; then
    LLL=$( perl -e "printf('%4.4i', $ZFCINT)" )
 
    BG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLL
+   FC_START=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+   echo "Use $FC_START as initial file for blending"
+   [[ -s $FC_START ]] || { echo "Could not find $FC_START" ; exit 1 ; }
+   ln -sf $FC_START $WRK/fc_start
 
    # Check the upper air BG
    if [ -s $BG ] ; then
