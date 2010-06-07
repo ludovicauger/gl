@@ -17,10 +17,16 @@ BD_ADD=`echo $SMSPARENT | cut -c1-3`
 BD_NR=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
 
 if [ "$BD_ADD" == "LBC" ]; then
-  cp $WRK/bdinput_${BD_NR} fort.11
-  # Climatological file
-  ln -s $BDCLIM/m$MM fort.12
-
+  if [ $BD_NR -le $LL ] ; then
+    cp $WRK/bdinput_${BD_NR} fort.11
+    # Climatological file
+    ln -s $BDCLIM/m$MM fort.12
+  else
+    # Normal exit
+    echo "BD_NR is greater than LL"
+    trap - 0
+    exit 0
+  fi
 else
   if [ "$ANAATMO" == "blending" ]; then
     cp $WRK/blend_first_guess fort.11
