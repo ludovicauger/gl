@@ -51,7 +51,7 @@ if [ $ANAATMO = 4DVAR ] ; then
 
 fi 
 
-if [ $ANAATMO = blending ]; then
+if [ $ANAATMO = blending ] && [ "$DTG" != "$DTGBEG" ]; then
   # Archive blended initial data 
   mv blended_first_guess $ARCHIVE/.
 fi
