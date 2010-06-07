@@ -56,7 +56,7 @@ endif
          task Make_gl
          task Make_monitor
          task Make_oulan
-ifeq($ENV{HOST0},ecgate)
+iflike($ENV{HOST0},ecga)
          task Make_gl_ecgate
 endif
       endfamily # Utilities
