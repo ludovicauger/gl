@@ -64,12 +64,12 @@ $(AUX_EXES): $(EXE) $(LIBSFULL)
 		-L$(LIBDISK) -lodbdummy $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 
-$(ODB_EXES): $(EXE) $(LIBSFULL)
+$(ODB_EXES): $(EXE) $(ODBGLUE).o $(LIBSFULL)
 	set -ex; \
 	  for X in $(ODB_EXES) ; do \
 	    x=`basename $$X | perl -pe 's/^(.)(.*)/\1\L\2/'` ; \
 	    $(AR) $(AR_EXTRACT) $(LIBDISK)/libodbmain.a $$x.o ; \
-	    $(LD) $(LDFLAGS) $$x.o $(PRESEARCH) $(LIBS) $(POSTSEARCH) dummies.o \
+	    $(LD) $(LDFLAGS) $$x.o $(ODBGLUE).o $(PRESEARCH) $(LIBS) $(POSTSEARCH) dummies.o \
 		-L$(LIBDISK) -lodbdummy $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 

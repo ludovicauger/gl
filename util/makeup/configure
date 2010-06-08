@@ -530,9 +530,11 @@ LIBSFULL=""
 
 #-- Prepare sources for lib.programs.a 
 mkdir -p .programs/programs 2>/dev/null || :
-find $(find . -name 'programs' -type d -print) \
+find $(find . -name 'programs' -type d -print | fgrep -v .programs) \
    \( -name '*.F' -o -name '*.F90' -o -name '*.f90' \) \
    -type f |xargs -n1 --replace=XX ln -s ../.XX .programs/programs/ 2>/dev/null || : 
+
+ln -s ../../uti/addsurf/proajout.F .programs/programs/addsurf.F 2>/dev/null || :
 
 for d in $PROJ
 do
