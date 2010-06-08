@@ -105,6 +105,10 @@ FCFLAGS += $(DALADIN)
 FCFLAGS += $(AUTODBL)
 endif
 
+ifeq ($(PROJ),utiloulan)
+FCFLAGS += $(AUTODBL)
+endif
+
 ifeq ($(PROJ),rgb)
 FCFLAGS += $(RGB_FCFLAGS)
 CCFLAGS += $(RGB_CCFLAGS)
