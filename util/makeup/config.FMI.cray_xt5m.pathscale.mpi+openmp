@@ -11,6 +11,8 @@
 #   module load xtpe-istanbul
 #   module swap PrgEnv-pgi PrgEnv-pathscale
 #   module swap xt-mpt xt-mpt/3.5.0
+# and also add (since xt-asyncpe/3.9 assumes -static/--static :-( )
+#   module swap xt-asyncpe xt-asyncpe/3.3
 
 BYTESWAPIO=-byteswapio
 
