@@ -64,19 +64,21 @@ endif
          trigger (Build_pack == complete and Utilities == complete )
    endfamily # Build
 
-   family MARS
-if( $ENV{COMPCENTRE} ne 'ECMWF' || ($ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none') )
-      complete 1
-endif
-      trigger ( InitRun == complete )
-         edit YMD $ENV{StartDate}
-         edit HH ${StartHour}
-         task MARS_stage_obs
-   endfamily # MARS
-
    family MakeCycleInput
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       trigger ( Build == complete and ( MakeCycleInput:YMD lt ( Postprocessing:YMD + 3 )))
+
+      family MARS
+         trigger ( InitRun == complete )
+if( $ENV{COMPCENTRE} ne 'ECMWF' )
+         complete 1
+endif
+         task MARS_stage_obs
+if( $ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none' )
+         complete 1
+endif
+         task MARS_stage_bd
+      endfamily # MARS
 
       family Hour
          repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
@@ -116,7 +118,7 @@ endif
          endfamily # Climate
 
          family Boundaries
-            trigger ( Climate == complete )
+            trigger ( Climate == complete and ../MARS/MARS_stage_bd == complete )
                task Boundary_strategy
 loop(N,0,$ENV{BDLLMAX},$ENV{BDINT})
             family LBC@N@
@@ -152,7 +154,7 @@ endif
 if( ( $ENV{ANAATMO} eq 'none' || $ENV{ANAATMO} eq 'blending' ) && $ENV{ANASURF} eq 'none' )
             complete 1
 endif
-            trigger ( Climate == complete and ../../MARS == complete )
+            trigger ( Climate == complete and ../MARS/MARS_stage_bd == complete )
             task RunInit 
             task RunBatodb 
                trigger ( RunInit == complete )

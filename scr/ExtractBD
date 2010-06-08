@@ -50,7 +50,6 @@ else
 
    echo "Extracted $FILE"
 
-
 fi
 
  # Create a symbolic link to the bdinput files

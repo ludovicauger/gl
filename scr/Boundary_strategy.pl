@@ -56,7 +56,7 @@
       INT_BDFILE =>$ENV{WRK}.'/ELSCF'.$ENV{CNMEXP}.'ALBC@NNN@',
       FC => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
       AN => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
-      EXT_ACCESS => 'Get_ec2aladin',
+      EXT_ACCESS => 'MARS_get_bd',
       EXT_BDDIR =>'',
    },
    'ald' => {
@@ -280,7 +280,9 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
              ) {
 
              # Build boundary strategy rule for ECMWF data
-             print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} $mdtg $ii \n"; 
+             $mdate= substr($mdtg,0,8) ;
+             $mhour= substr($mdtg,8,2) ;
+             print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} -d $mdate -h $mhour -l $ii -t\n"; 
           } else {
              # Build boundary strategy rule for other data
              print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} $ext_bdpath \n"; 

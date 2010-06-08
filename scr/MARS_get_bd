@@ -1,0 +1,220 @@
+#!/bin/sh
+
+set -x 
+
+#
+#-------------------------------
+# Extract ECMWF data from MARS
+#
+# Usage: Get_MARS_bd -c COMMAND -d DATE -h HOUR -l LL [ -o FILE ] [ -s STREAM ]
+#
+# -c COMMAND       retrieve|stage
+#
+# -f FILE          MARS request file
+#
+# -d DATE
+#    DATE or DATESTART/to/DATEEND/by/STEP  if $COMMAND=stage
+#
+# -h HH
+#    HH or HOURSTART/to/HOUREND/by/STEP  if $COMMAND=stage
+#
+# -l LL
+#    LL or LLSTART/to/LLEND/by/STEP if $COMMAND=stage
+#
+# -s STREAM, optional
+#
+# -t TARGET
+#
+#
+#
+#-------------------------------
+
+unset DATE
+HH=ALL
+COMMAND=retrieve
+LL=0
+TARGET=test.grb
+STREAM=""
+FILE=marsreq$$
+
+while getopts c:f:d:h:l:s:t: opt; do
+   case $opt in
+      c) COMMAND=$OPTARG ;;
+      f)    FILE=$OPTARG ;;
+      d)    DATE=$OPTARG ;;
+      h)      HH=$OPTARG ;;
+      l)     LL=$OPTARG ;;
+      s)  STREAM=$OPTARG ;;
+      t)  TARGET=$OPTARG ;;
+   esac
+done
+
+
+if [ "$COMMAND" == retrieve ] ; then
+
+   #
+   # Find proper boundary domain
+   # In case of intermediate domain this should be
+   # use to determine the size of the ECMWF file
+   #
+
+   export DR_HOOK_NOT_MPI=1
+   if [ $SURFACE = "surfex" -a -s $BDCLIM/m$MM ] ; then
+      $BINDIR/domain_prop $BDCLIM/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
+   else
+      $BINDIR/domain_prop $CLIMDIR/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
+   fi
+
+   EAS=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
+   NOR=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )
+   WES=$( tail -3 $WRK/foo$$ | head -1 | sed 's/ //g' )
+   SOU=$( tail -4 $WRK/foo$$ | head -1 | sed 's/ //g' )
+
+   rm -f $WRK/foo$$
+
+   #
+   # Set output resolution depending on date
+   #
+
+   if [ "${DATE}${HH}" -ge 2010012606 ]; then
+      DLON=0.15
+      DLAT=0.15
+   elif [ "${DATE}${HH}" -ge 2006020106 ]; then
+      DLON=0.25
+      DLAT=0.25
+   else
+      DLON=0.50
+      DLAT=0.50
+   fi
+
+   #
+   # Extract date and time
+   #
+
+   YY=`echo $1 | awk '{print substr($DATE,1,4)}'`
+   MM=`echo $1 | awk '{print substr($DATE,5,2)}'`
+   DD=`echo $1 | awk '{print substr($DATE,7,2)}'`
+
+   #
+   # Extract Boundary project data (SCDA)
+   # at 06 and 18 UTC OPER else
+   #
+
+   if [ $HH -eq 06 -o $HH -eq 18 ] ; then
+      STREAM=SCDA
+   else
+      STREAM=OPER
+   fi
+
+else
+
+  [[ "$STREAM" == "" ]] && { echo "Please give STREAM if COMMAND=STAGE" ; exit 1 ; }
+
+fi
+
+
+#
+# Build the MARS retrieveal
+#
+
+# Surface parameters
+
+cat >> $FILE <<EOF         
+$COMMAND,
+    CLASS      = OD,
+    TYPE       = FC,
+    STREAM     = $STREAM,
+    EXPVER     = 0001,
+    PARAM      = 32/33/39/40/41/42/139/141/170/183/198/235/236,
+    DATE       = $DATE,
+    TIME       = $HH,
+    STEP       = $LL,
+    REPRES     = GG,
+EOF
+
+if [ "$COMMAND" == retrieve ] ; then
+cat >> $FILE <<EOF         
+    AREA       = $NOR/$WES/$SOU/$EAS,
+    GRID       = $DLON/$DLAT,
+    ACCURACY   = 16,
+    TARGET     = "$TARGET",
+    PROCESS    = LOCAL,
+EOF
+fi
+
+cat >> $FILE <<EOF         
+    LEVTYPE    = SFC
+EOF
+
+# SST and SIC
+
+cat >> $FILE <<EOF         
+$COMMAND,
+    TYPE       = AN,
+    STEP       = 0,
+    PARAM      = 31/34
+EOF
+
+
+
+#
+# Model level fields
+#
+
+cat >> $FILE <<EOF         
+$COMMAND,
+    STEP       = $LL,
+    LEVTYPE    = ML,
+    LEVELIST   = ALL,
+    REPRES     = SH,
+    PARAM      = T/U/V/LNSP,
+EOF
+
+if [ $BDSTRATEGY == "jb_ensemble" ] ; then
+
+   #
+   # Ensemble case
+   # JB_ENS_MEMBER=some_number has to be set and exported in config_exp.h 
+   #
+
+   JB_ENS_MEMBER=${JB_ENS_MEMBER-1}
+
+cat >> $FILE <<EOF         
+    CLASS      = RD,
+    TYPE       = PF,
+    STREAM     = ENFO,
+    EXPVER     = EX4L,
+    NUMBER     = $JB_ENS_MEMBER
+EOF
+
+   MARS_TYPE=PF
+
+else
+
+cat >> $FILE <<EOF         
+    CLASS      = OD,
+    TYPE       = FC
+EOF
+
+   MARS_TYPE=AN
+
+fi
+
+cat >> $FILE <<EOF         
+$COMMAND,
+    REPRES     = GG,
+    PARAM      = Q
+$COMMAND,
+    TYPE       = $MARS_TYPE,
+    LEVELIST   = 1,
+    REPRES     = SH,
+    PARAM      = Z
+EOF
+
+if [ "$COMMAND" == retrieve ] ; then
+ 
+   mars $FILE || exit 
+
+   rm -f $FILE
+
+fi

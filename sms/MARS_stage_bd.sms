@@ -1,0 +1,51 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+default.sms:  the default SMS container
+%end
+
+[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
+
+export WRK=$HM_DATA
+
+#
+# Step to the current DTG
+#
+
+DTG=%YMD%00
+while [ $DTG -lt $DTGBEG ] ; do
+ DTG=$( mandtg $DTG + $FCINT ) 
+done
+
+#
+# Create boundary strategy files for the coming day.
+#
+
+SDTG=$DTG
+DIFF=0
+rm -f $WRK/bdstratall $WRK/marsstage
+while [ $DTG -lt $DTGEND -a $DIFF -le 24 ] ; do
+ Boundary_strategy.pl >> $WRK/bdstratall
+ DTG=$( mandtg $DTG + $FCINT ) 
+ DIFF=$( mandtg $DTG - $SDTG ) 
+done
+
+#
+# Create a list of fields we need to stage
+# and call mars if any field is missing
+#
+
+Get_bdtimes.pl $WRK/bdstratall
+
+if [ -s $WRK/marsstage ] ; then
+  mars $WRK/marsstage || exit
+fi
+
+rm -f $WRK/bdstratall $WRK/marsstage
+
+%include <end.h>
+
+%comment
+$Id$
+%end
