@@ -677,6 +677,21 @@ SUBROUTINE any2any(infile,outfile)
 
         CALL pre_pseudo_sat(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
+     CASE(235:236)
+
+        !
+        ! Calculate cloud base or cloud top
+        !
+        CALL cloud_base_top(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+     CASE(77)
+
+        !
+        ! Calculate mask of significant cloud amount
+        !
+
+        CALL cloud_base_top(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
      CASE DEFAULT
 
         !
