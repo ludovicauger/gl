@@ -96,6 +96,7 @@ $folo = 1 - $wrunning;
 $xmon = &Xinit() or die "mXCdp graphics initialization failed - abort!\n";
 
 &readCKPF($CKPFILE,1,1,0);
+$ckpf_size = (stat($CKPFILE))[7];
 
 unless ($wrunning) {
    &WnoServer();
@@ -112,7 +113,7 @@ unless ($wrunning) {
 
 $wuser = $wpasswd = '';
 $Sleep = 10;
-$alarmed_aborted = 0;
+$alarmed_aborted = 1;
 
 ## Main loop
 while ( $xmon ) {
@@ -341,6 +342,14 @@ sub mygetppid {
 
 sub SrunningActions {
 # maintain and healthcheck the client/server connection
+   my $size = (stat($CKPFILE))[7];
+   if ($size < $ckpf_size) {
+      # assume the checkpoint file was rewritten, reread it
+      print STDERR "$curlog: CKPFILE shrunk, reread.\n";
+      &readCKPF($CKPFILE,0,0,1);   # close it
+      &readCKPF($CKPFILE,1,1,0);   # open and read it
+   }
+   $ckpf_size = $size;
    if ($wrunning) {
       # ask the server for the current state of families and tasks
       unless ( &WsendRequest('_state',\&WevalPL) ) {
@@ -1777,7 +1786,7 @@ sub XnodeStC {
 # resumed after complete or abort?
         if ( Tk::Exists( $XnotifyLabel_aborting ) ) {
            $XnotifyLabel_aborting -> configure( -text => "but mini-SMS was re-activated" );
-           $XnotifyExitButton -> configure(-state => "disabled") if (defined($XnotifyExitButton) and $folo == 0);
+           $XnotifyExitButton -> configure(-state => "disabled") if (Tk::Exists($XnotifyExitButton) and $folo == 0);
         }
         # only warn again if we have been active in the meantime
 	$alarmed_aborted = 0 if ($status eq 'active');
