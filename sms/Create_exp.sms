@@ -40,7 +40,11 @@ default.sms:  the default SMS container
     rsync -vaux $HM_WD/Env_*  $FOLLOW_EXP/
 
     [[ -s $FOLLOW_EXP/sms ]] || mkdir $FOLLOW_EXP/sms
-    cp $HM_REV/sms/config_exp.h $FOLLOW_EXP/sms/.
+    cp $HM_WD/sms/config_exp.h $FOLLOW_EXP/sms/.
+ 
+    # Change HM_REV for the new experiment to 
+    # point to the parent experiment
+    echo $HM_LIB > $FOLLOW_EXP/config-sh/hm_rev
 
     # Define configuration and submit new experiment
     export mSMS_WAIT=no
