@@ -69,7 +69,7 @@ endif
       trigger ( Build == complete and ( MakeCycleInput:YMD lt ( Postprocessing:YMD + 3 )))
 
       family MARS
-         trigger ( InitRun == complete )
+         trigger ( ../InitRun == complete )
 if( $ENV{COMPCENTRE} ne 'ECMWF' )
          complete 1
 endif
