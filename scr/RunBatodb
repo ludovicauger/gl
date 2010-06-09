@@ -147,7 +147,7 @@ cat << EOF > ./NAM_lamflag
    NFDLUX=$NDLUXG,
    NFDGUX=$NDGUXG,
    Z_CANZONE=1500.,
-   REDZONE=100.,
+   REDZONE=$REDZONE,
    LVAR=$LVAR,
    LNEWGEOM=.TRUE.,
  /

@@ -13,6 +13,8 @@ JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
 #                  stabfiltn_SCANDINAVIA_20060801_89.cv.gz
 # SCANDINAVIA_5.5: stabfiltn_SCANDINAVIA_5.5_20060920_168.bal.gz
 #                  stabfiltn_SCANDINAVIA_5.5_20060920_168.cv.gz
+# SCANDLEXT_5.5  : stabfiltn_LEXT_20060920_168.bal.gz
+#                  stabfiltn_LEXT_20060920_168.cv.gz
 # NORWAY         : stabfiltn_NORWAY_00000000_174.bal.gz 
 #                  stabfiltn_NORWAY_00000000_174.cv.gz
 # RCR_POLAR      : stabfiltn_RCR_POLAR_20060920_124.bal.gz
@@ -39,6 +41,9 @@ elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
       f_JBCV=undefined
       f_JBBAL=undefined
     fi
+elif [ "$DOMAIN" = SCANDLEXT_5.5 ]; then
+   f_JBCV=stabfiltn_LEXT_20060920_168.cv
+   f_JBBAL=stabfiltn_LEXT_20060920_168.bal
 elif [ "$DOMAIN" = SWEDEN_2.5 ]; then
    f_JBCV=stabfiltn_SWEDEN_2.5_20060920_168.cv
    f_JBBAL=stabfiltn_SWEDEN_2.5_20060920_168.bal
@@ -92,8 +97,14 @@ export LBCORR=0
 #---------------------------------------------------
 # Shuffle will operate from ANALYSISTIME - $SHUFFLE_LMARGIN
 # and ANALYSISTIME + $SHUFFLE_RMARGIN (in minutes)
-export SHUFFLE_LMARGIN=-180
-export SHUFFLE_RMARGIN=180
+if [ "$ANAATMO" = 4DVAR ]; then
+  export SHUFFLE_LMARGIN=-210
+  export SHUFFLE_RMARGIN=150
+else
+   export SHUFFLE_LMARGIN=-180
+   export SHUFFLE_RMARGIN=180
+fi
+
 # To export ODB environment
 export ODB_STATIC_LINKING=1
 export TO_ODB_ECMWF=0
@@ -145,15 +156,23 @@ N_ITER=70
 # MF default value is 60, but sometimes
 # it has been noticed to not reach convergence
 N_SIMUL=80
-# Coefficient to multiply to sigma B in minimization
+
+# REDNMC: Coefficient to multiply to sigma B in minimization
+# REDZONE: Distance to boundary where observations are excluded in Bator
 # To carefully tune
+
+# Default values
+export REDZONE=100.
+export REDNMC=1.0
+
 if [ "$DOMAIN" = RCR_POLAR ]; then
    REDNMC=1.9
-else
-   REDNMC=1.0
+elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
+   REDNMC=0.6
+   REDZONE=250.
 fi
 
-export TIMEWINDOW N_ITER N_SIMUL REDNMC
+export TIMEWINDOW N_ITER N_SIMUL REDNMC REDZONE
 
 #---------------------------------------------------
 # LIST OBSERVATIONS TO USE (0: NO; 1: YES)
@@ -189,7 +208,7 @@ fi
 #---------------------------------------------------
 # BIAS CORRECTION SETTINGS
 #---------------------------------------------------
-export LVARBC="F"        # T|F
+export LVARBC="T"        # T|F
 export EMONTH=WINTER     # WINTER|SUMMER
 
 #---------------------------------------------------
