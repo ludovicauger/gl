@@ -105,6 +105,19 @@ cat > namelist_makegrib${MG} << EOF
 /
 EOF
 
+# Namelist for post-processed files
+cat > namelist_makegrib${MG}_pf << EOF
+&naminterp
+ lfiyy=$YY,
+ lfimm=$MM,
+ lfidd=$DD,
+ lfihh=$HH,
+ lfill=$FF,
+ lffmin=$USEMIN,
+ ffmin=$FF,
+/
+EOF
+
   done
 
   #
@@ -173,7 +186,7 @@ EOF
         # Postprocessed files may not exist
 
         if [ -s $ARCHIVE/$A ] ; then
-          $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG} || exit
+          $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_pf || exit
         fi
       fi
 
