@@ -130,8 +130,8 @@ $(ODBSQL):
 	/bin/rm -f y.tab.* lex.yy.c _lex.h lex.l.*
 
 Build : $(BLCOMP) $(ODBSQL)
-	-find . -name '*.o' -type f -size 0 -follow | $(XARGS) /bin/rm -f
-	-find $(MODPATH) \! -name "*.$(MOD)" -type l| $(XARGS) /bin/rm -f
+	-$(FIND) . -name '*.o' -type f -size 0 -follow | $(XARGS) /bin/rm -f
+	-$(FIND) $(MODPATH) \! -name "*.$(MOD)" -type l| $(XARGS) /bin/rm -f
 	@set -e; \
 	  for d in $(PROJ) ; do \
 	  $(MAKE) -C $$d --no-print-directory -f $(MKFILE).$$d $(OPTS) $(THIS_HURTS) \
@@ -201,7 +201,7 @@ intfb:
 	export LOC_INTFBDIR=$(ROOT)/.intfb ; \
 	export INTFBDIR=$(ROOT)/.intfb ; \
 	cd $(ROOT) ; \
-	find arp ald -name '*.F90' -type f -print | $(XARGS) perl -I$(CMDROOT) $(MKINTFBL) > intfb.stderr.all 2>&1
+	$(FIND) arp ald -name '*.F90' -type f -print | $(XARGS) perl -I$(CMDROOT) $(MKINTFBL) > intfb.stderr.all 2>&1
 	@cd $(ROOT) ; \
 	echo "Projects arp & ald : $$(fgrep 'WRITE INTERFACE BLOCK' intfb.stderr.all | wc -l) interface block(s) (re-)generated"
 
@@ -215,12 +215,12 @@ veryclean:  clean
 	/bin/rm -f load.* log.* configure.locked
 	/bin/rm -f module.map* include.paths intfb.* undefs .totobjs.*
 	/bin/rm -rf .intfb .programs .modpath
-	-find . -type f -name "$(MKFILE)*" -follow | $(XARGS) /bin/rm -f
-	-find . -type f -name "*~" -follow | $(XARGS) /bin/rm -f
-	-find . -type f -name "#*" -follow | $(XARGS) /bin/rm -f
-	-find utilmonitor/prg -type l | $(XARGS) /bin/rm -f
-	-find utilmonitor/mod -type l | $(XARGS) /bin/rm -f
-	-find . -maxdepth 1 -type l | $(XARGS) /bin/rm -f
+	-$(FIND) . -type f -name "$(MKFILE)*" -follow | $(XARGS) /bin/rm -f
+	-$(FIND) . -type f -name "*~" -follow | $(XARGS) /bin/rm -f
+	-$(FIND) . -type f -name "#*" -follow | $(XARGS) /bin/rm -f
+	-$(FIND) utilmonitor/prg -type l | $(XARGS) /bin/rm -f
+	-$(FIND) utilmonitor/mod -type l | $(XARGS) /bin/rm -f
+	-$(FIND) . -maxdepth 1 -type l | $(XARGS) /bin/rm -f
 	/bin/rm -f config.mk makefile
 
 clean:  tidy

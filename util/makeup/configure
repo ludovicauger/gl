@@ -259,6 +259,14 @@ if [[ X"$xn" != X ]] ; then
   xargs="$xargs -n $xn"
 fi
 
+#-- Define FIND
+
+if [[ -x /opt/freeware/bin/find ]] ; then
+  FIND=/opt/freeware/bin/find
+else
+  FIND=find
+fi
+
 #-- Begin
 
 mkfile=.Makefile
@@ -327,7 +335,7 @@ if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
 
   for d in arp ald
   do
-    find $ROOT/$d -name '*.F90' -type f -print |\
+    $FIND $ROOT/$d -name '*.F90' -type f -print |\
          $xargs perl -I$CMDROOT $mkintfbl > $LIBDISK/intfb.stderr.$d 2>&1 &
   done
   wait
@@ -429,14 +437,14 @@ if [[ ! -f $modmap ]] ; then
 
   /bin/rm -f $modmap.*
   cnt=0
-  for d in $(find $ROOT \( -name module -o -name mod $surfex_mods \) $follow -type d -print | fgrep -v '.svn')
+  for d in $($FIND $ROOT \( -name module -o -name mod $surfex_mods \) $follow -type d -print | fgrep -v '.svn')
   do
     wa="(odbport|odbdummy|odbmain|mpi_serial$grep_odbs)"
     hasdir=$(echo "$d" | egrep "/$wa/" 2>/dev/null || :)
     if [[ X"$hasdir" = X ]] ; then # Take ODB stuff only once 
      ((cnt += 1))
      {
-     find $d -type f -maxdepth 1 \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -print |\
+     $FIND $d -type f -maxdepth 1 \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -print |\
        fgrep -v '/.' |\
        $xargs $mgrep -i '^\s*module\s+\S+' |\
        fgrep -iv procedure |\
@@ -481,11 +489,11 @@ if [[ ! -f $inclpath ]] ; then
       [[ "$d" != @(utilgl|utilmonitor|utiloulan|rgb|gribex|bufr) ]] || follow="-follow"
       for i in $INCL
       do
-        for ii in $(find $d -type d -name $i $follow -print |\
+        for ii in $($FIND $d -type d -name $i $follow -print |\
 	    egrep -v '(build|programs|svipc|examples|.svn|compiler|man)' |\
             egrep -v '(config|options|scripts|perl|prescreen|y2k.obsolete|bufrbase|extras|preodb)')
         do
-          incs=$(find $ii -maxdepth 1 -type f \( -name '*.h' -o -name '*.inc' \) -print | head -1)
+          incs=$($FIND $ii -maxdepth 1 -type f \( -name '*.h' -o -name '*.inc' \) -print | head -1)
           if [[ X"$incs" != X ]] ; then
 	    ALLACC="${ALLACC}@/$ii"
 	    INCACC="${INCACC}@/$ii"
@@ -530,7 +538,7 @@ LIBSFULL=""
 
 #-- Prepare sources for lib.programs.a 
 mkdir -p .programs/programs 2>/dev/null || :
-find $(find . -name 'programs' -type d -print | fgrep -v .programs) \
+$FIND $($FIND . -name 'programs' -type d -print | fgrep -v .programs) \
    \( -name '*.F' -o -name '*.F90' -o -name '*.f90' \) \
    -type f |xargs -n1 --replace=XX ln -s ../.XX .programs/programs/ 2>/dev/null || : 
 
@@ -558,7 +566,7 @@ do
 
     _Makefile=_Makefile.$d
 
-    find . \( -name "$mkfile.$d" -o -name "$mkfile2.$d" -o -name "$mkfile" \) -print | $xargs /bin/rm -f
+    $FIND . \( -name "$mkfile.$d" -o -name "$mkfile2.$d" -o -name "$mkfile" \) -print | $xargs /bin/rm -f
 
     if [[ "$d" = ".programs" ]] ; then
       excl=""
@@ -590,8 +598,8 @@ do
     sleep 1
 
     for i in \
-	$(find . \( -name module -o -name mod $surfex_also \) -type d -print | fgrep -v '.svn' | sed 's|^\./||' | sort) \
-	$(find . -type d -print | fgrep -v '.svn' | fgrep -v './man' | sed 's|^\./||' |\
+	$($FIND . \( -name module -o -name mod $surfex_also \) -type d -print | fgrep -v '.svn' | sed 's|^\./||' | sort) \
+	$($FIND . -type d -print | fgrep -v '.svn' | fgrep -v './man' | sed 's|^\./||' |\
 	egrep -v "(${excl}build|svipc|include|interface|common)" |\
 	egrep -v '(namelist|function|examples|compiler)' |\
 	egrep -v '(config|options|scripts|perl|prescreen|y2k.obsolete|bufrbase|preodb|WebgraF)' )
@@ -787,7 +795,7 @@ CONFIGMK='$(ROOT)/'$(basename $configmk)
 DEFAULTS='$(CMDROOT)/defaults.mk'
 
 REL_CMDROOT=$(echo "$CMDROOT" | sed "s|$BASEROOT|..|")
-find . -maxdepth 1 -type l \( -name configure -o -name unconfigure \) -print | $xargs /bin/rm -f
+$FIND . -maxdepth 1 -type l \( -name configure -o -name unconfigure \) -print | $xargs /bin/rm -f
 ln -s $REL_CMDROOT/configure .
 ln -s $REL_CMDROOT/unconfigure .
 
@@ -862,6 +870,8 @@ echo ""                  >> $configmk
 echo "ODBS=$ODBS"        >> $configmk
 echo ""                  >> $configmk
 echo "XARGS=$xargs"      >> $configmk
+echo ""                  >> $configmk
+echo "FIND=$FIND"        >> $configmk
 echo ""                  >> $configmk
 [[ $utilgl -eq 0 ]] || {
 echo "GLROOT=$GLROOT"    >> $configmk

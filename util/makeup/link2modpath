@@ -32,6 +32,14 @@ if [[ ! -d $modpath ]] ; then
   exit 3
 fi
 
+#-- Define FIND
+
+if [[ -x /opt/freeware/bin/find ]] ; then
+  FIND=/opt/freeware/bin/find
+else
+  FIND=find
+fi
+
 ret=0
 for f in $*
 do
@@ -40,7 +48,7 @@ do
   if [[ -d $f ]] ; then
     # A directory
     d=$f
-    for f in $(find $d -maxdepth 1 -type f \( -name '*.F90' -o -name '*.F' -o -name '*.f90' -o -name '*.f' \) -print | fgrep -v '/.')
+    for f in $($FIND $d -maxdepth 1 -type f \( -name '*.F90' -o -name '*.F' -o -name '*.f90' -o -name '*.f' \) -print | fgrep -v '/.')
     do
       $0 $modsfx $modmap $modpath $f || ret=6
     done
