@@ -3320,7 +3320,11 @@ sub readCKPF {
        while ( <CKPFILE> ) {
 	   next if /^\s*eval\s+/;
 	   my($path, $status, $rep) = split(/\s+/);
-	   $VAR_V{$path} = $status;
+	   if ($STSGNF[$status] eq 'suspended') {
+	       $VAR_state{$path} = 1;
+	   } else {
+	       $VAR_V{$path} = $status;
+	   }
 # invoke the monitor for the node, not for the variable
 	   $status = $VAR_V{$path} if ( $path =~ s/:.*// );
 	   XnodeStC($path,$STSGNF[$status]);
