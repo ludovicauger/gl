@@ -69,7 +69,7 @@ $(ODB_EXES): $(EXE) $(ODBGLUE).o $(LIBSFULL)
 	  for X in $(ODB_EXES) ; do \
 	    x=`basename $$X | perl -pe 's/^(.)(.*)/\1\L\2/'` ; \
 	    $(AR) $(AR_EXTRACT) $(LIBDISK)/libodbmain.a $$x.o ; \
-	    $(LD) $(LDFLAGS) $$x.o $(ODBGLUE).o $(PRESEARCH) $(LIBS) $(POSTSEARCH) dummies.o \
+	    $(LD) $(LDFLAGS) $$x.o C_code.o $(ODBGLUE).o $(PRESEARCH) $(LIBS) $(POSTSEARCH) dummies.o \
 		-L$(LIBDISK) -lodbdummy $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 
@@ -122,6 +122,11 @@ $(BLCOMP):
 	$(XLDCC) -DIS_MAIN_PROG -I . -I ../include *.c $(YACCLEX_LIBS) -o $@ ; \
 	/bin/rm -f y.tab.* lex.yy.c _lex.h lex.l.*
 
+C_code.o: $(BLCOMP)
+	set -e; cd $(ROOT); \
+	ln -s bla/mf_blacklist.b . 2>/dev/null || : ; \
+	$(CMDROOT)/blcomp -c -C "$(CC)" $(INCL) -f "$(CCFLAGS)" -x $(BLCOMP) mf_blacklist.b
+
 $(ODBSQL):
 	set -e; cd $(ROOT)/odb/compiler; \
 	$(LEX) lex.l ; \
@@ -129,7 +134,7 @@ $(ODBSQL):
 	$(XLDCC) -I . -I ../include *.c $(YACCLEX_LIBS) -o $@ ; \
 	/bin/rm -f y.tab.* lex.yy.c _lex.h lex.l.*
 
-Build : $(BLCOMP) $(ODBSQL)
+Build : C_code.o $(ODBSQL)
 	-$(FIND) . -name '*.o' -type f -size 0 -follow | $(XARGS) /bin/rm -f
 	-$(FIND) $(MODPATH) \! -name "*.$(MOD)" -type l| $(XARGS) /bin/rm -f
 	@set -e; \
@@ -154,7 +159,7 @@ master.o: master.F90 $(LIBSFULL)
 	@$(FC) $(INCL) $(FCFLAGS) -c master.F90
 
 Link1:	master.o $(ODBGLUE).o $(LIBSFULL)
-	-$(LD) $(LDFLAGS) master.o $(ODBGLUE).o $(PRESEARCH) $(LIBS) $(POSTSEARCH) \
+	-$(LD) $(LDFLAGS) master.o C_code.o $(ODBGLUE).o $(PRESEARCH) $(LIBS) $(POSTSEARCH) \
 	 -L$(LIBDISK) -lodbdummy $(MY_SYSLIBS) $(SYSLIBS) -o $(EXE) >$(UNDEFS) 2>&1
 	touch Link1
 
@@ -163,7 +168,7 @@ Link2:	dummies.c dummies.o $(LIBSFULL)
 	touch Link2
 
 ReLink:	
-	$(LD) $(LDFLAGS) master.o $(ODBGLUE).o $(PRESEARCH) $(LIBS) $(POSTSEARCH) dummies.o \
+	$(LD) $(LDFLAGS) master.o C_code.o $(ODBGLUE).o $(PRESEARCH) $(LIBS) $(POSTSEARCH) dummies.o \
 	 -L$(LIBDISK) -lodbdummy $(MY_SYSLIBS) $(SYSLIBS) -o $(EXE) > $(LOADMAP)
 	-chmod u+x $(EXE)
 	-file $(EXE)
