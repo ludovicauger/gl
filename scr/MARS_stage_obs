@@ -17,7 +17,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 #
 # Step to the current DTG
 #
-DTG=%YMD%00
+DTG=${YMD}00
 while [ $DTG -lt $DTGBEG ] ; do
    DTG=$( mandtg $DTG + $FCINT )
 done

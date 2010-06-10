@@ -25,7 +25,7 @@ done
 SDTG=$DTG
 DIFF=0
 rm -f $WRK/bdstratall $WRK/marsstage
-while [ $DTG -lt $DTGEND -a $DIFF -le 24 ] ; do
+while [ $DTG -le $DTGEND -a $DIFF -le 24 ] ; do
  Boundary_strategy.pl >> $WRK/bdstratall
  DTG=$( mandtg $DTG + $FCINT ) 
  DIFF=$( mandtg $DTG - $SDTG ) 
