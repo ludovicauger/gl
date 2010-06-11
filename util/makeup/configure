@@ -254,7 +254,13 @@ fi
 
 #-- Define XARGS
 
-xargs=$(whence xargs 2>/dev/null || echo "xargs")
+if [[ -x /opt/freeware/bin/xargs ]] ; then
+  xargs=/opt/freeware/bin/xargs
+else
+  xargs=$(whence xargs 2>/dev/null || echo "xargs")
+fi
+xargs_plain=$xargs
+
 if [[ X"$xn" != X ]] ; then
   xargs="$xargs -n $xn"
 fi
@@ -540,7 +546,7 @@ LIBSFULL=""
 mkdir -p .programs/programs 2>/dev/null || :
 $FIND $($FIND . -name 'programs' -type d -print | fgrep -v .programs) \
    \( -name '*.F' -o -name '*.F90' -o -name '*.f90' \) \
-   -type f |xargs -n1 --replace=XX ln -s ../.XX .programs/programs/ 2>/dev/null || : 
+   -type f | $xargs_plain -n1 --replace=XX ln -s ../.XX .programs/programs/ 2>/dev/null || : 
 
 ln -s ../../uti/addsurf/proajout.F .programs/programs/addsurf.F 2>/dev/null || :
 

@@ -217,7 +217,7 @@ modpath:
 
 veryclean:  clean
 	@echo "Processing 'make $@' ..."
-	/bin/rm -f load.* log.* configure.locked
+	/bin/rm -f load.* log.* lok* configure.locked mf_blacklist.b
 	/bin/rm -f module.map* include.paths intfb.* undefs .totobjs.*
 	/bin/rm -rf .intfb .programs .modpath
 	-$(FIND) . -type f -name "$(MKFILE)*" -follow | $(XARGS) /bin/rm -f
@@ -226,7 +226,7 @@ veryclean:  clean
 	-$(FIND) utilmonitor/prg -type l | $(XARGS) /bin/rm -f
 	-$(FIND) utilmonitor/mod -type l | $(XARGS) /bin/rm -f
 	-$(FIND) . -maxdepth 1 -type l | $(XARGS) /bin/rm -f
-	/bin/rm -f config.mk makefile
+	/bin/rm -f config.mk makefile Makefile
 
 clean:  tidy
 	@echo "Processing 'make $@' ..."

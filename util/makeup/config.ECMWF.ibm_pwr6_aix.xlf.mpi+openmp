@@ -44,7 +44,11 @@ LDCC=xlc_r -O2 -DRS6K -UINTERCEPT_ALLOC -DUSE_ALLOCA_H=0
 
 AR=ar -X64
 
-UNDEF_GREPSTR=Undefined symbol
+UNDEF_GREPSTR=Undefined symbol:
+
+#ifeq ($(PROJ),arp)
+#slextpol.o:  FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+#endif
 
 DALADIN=-WF,-DALADIN,-DPREC32
 
