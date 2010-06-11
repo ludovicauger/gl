@@ -85,6 +85,13 @@ CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export PERL_TK		# Perl with Tk
 PERL_TK=/usr/local/bin/perl58
 
+# 6.2 System libraries
+
+if [[ -x $MODULESHOME/$MODULE_VERSION/bin/modulecmd.tcl ]] ; then # less buggy xlf on c1a for Cy36 
+  function module { eval `$TCLSH $MODULESHOME/$MODULE_VERSION/bin/modulecmd.tcl bash $*`; }
+  module swap fortran/xlf/12.1.0.0 fortran/xlf/12.1.0.3
+fi
+
 # 6.5 mini-SMS
 
 export PERLTKDIR		# the directory of the Perl-Tk toolkit
