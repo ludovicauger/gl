@@ -45,8 +45,8 @@ $host=`hostname` or $host="default";
 chomp $host; 
 # Login nodes on njord are f02n07l & f05n07l
 if ( ($host eq "f02n07l") || ($host eq "f05n07l") ) { $host="njord"; }
-# Until we fix the hostname on ecgate for harmonie, use this hack:
-if ( $host eq "ecga00" ) { $host="ecgate"; }
+# Force ecgaNN hostname to ecgate
+if ( $host =~ /ecga/ ) { $host="ecgate"; }
 
 # Set experiment name 
 $EXP = $ENV{EXP} or $EXP = 'EXP';
