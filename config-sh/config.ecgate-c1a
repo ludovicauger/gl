@@ -8,6 +8,8 @@
 export COMPCENTRE
 COMPCENTRE=ECMWF		# computer centre
 
+export DR_HOOK=1
+
 # 1.0 define hosts and the location of this file on each host
 
 # lvfs: large volatile file system, should be fast
@@ -49,12 +51,16 @@ if [ $SMSHOST = $HOST0 ]; then
    HARMONIE_CONFIG=ecgate			# GNU-make (FFLAGS, etc)
 elif [ $SMSHOST = "$HOST1" ]; then
    HM_DATA=$lvfshost1/hm_home/$EXP	# HM_DATA on host HOST1
-   HARMONIE_CONFIG=c1a			# GNU-make (FFLAGS, etc)
+   HARMONIE_CONFIG=ECMWF.ibm_pwr6_aix.xlf.mpi+openmp # GNU-make (FFLAGS, etc)
 fi
 
 HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
 HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
+
+if [ $MAKEUP = "yes" ] ; then   # bindir to be used with Makeup build
+ BINDIR=$HM_LIB/$HARMONIE_CONFIG/src 
+fi
 
 # 3.  Path
 
@@ -87,7 +93,7 @@ PERL_TK=/usr/local/bin/perl58
 
 # 6.2 System libraries
 
-if [[ -x $MODULESHOME/$MODULE_VERSION/bin/modulecmd.tcl ]] ; then # less buggy xlf on c1a for Cy36 
+if [[ -x $MODULESHOME/$MODULE_VERSION/bin/modulecmd.tcl ]] ; then # on c1a
   function module { eval `$TCLSH $MODULESHOME/$MODULE_VERSION/bin/modulecmd.tcl bash $*`; }
   module swap fortran/xlf/12.1.0.0 fortran/xlf/12.1.0.3
 fi
@@ -120,6 +126,5 @@ JOBOUTDIR=`echo $HOME | sed "s/home/$hostc\/ms_dir/"`/HARMONIE
 
 # Directories to exclude when rsync the repository
 # leave empty to keep svn functionallity
-export RSYNC_EXCLUDE='--exclude=.svn'
+export RSYNC_EXCLUDE='--exclude=.svn --exclude=Precompiled'
 export SVN=/usr/local/apps/subversion/1.6.11/ILP32/bin/svn
-

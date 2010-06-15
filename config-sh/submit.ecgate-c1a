@@ -123,7 +123,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 
 # Parallel batch jobs on c1a
 @par_list = ('Dfi','Forecast','Postpp','e927_bd','RunScreening','RunMinim','Build_rootpack',
-	     '4DVprolog','4DVtraj','4DVminim','4DVscreen','fph2l','fpl2h_fg','fpl2h_an');
+	     '4DVprolog','4DVtraj','4DVminim','4DVscreen','fph2l','fpl2h_fg','fpl2h_an','Makeup');
 
 # Define and fill the job list.
 %job_list    = () ;
@@ -167,6 +167,11 @@ $job_list{'Build_rootpack'}{'RESOURCES'}     = $submit_type.'resources = Consuma
 $job_list{'Build_rootpack'}{'ZNPROC'}        = 'export NPROC=48' ;
 $job_list{'Build_rootpack'}{'ZGMK_THREADS'}  = 'export GMK_THREADS=48' ;
 
+# Makeup
+$job_list{'Makeup'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 48' ;
+$job_list{'Makeup'}{'NODE'}          = $submit_type.'node = 1' ;
+$job_list{'Makeup'}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(1000 MB)' ;
+$job_list{'Makeup'}{'ZNPROC'}        = 'export NPROC=48' ;
 
 $job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(10000 MB)' ;
 

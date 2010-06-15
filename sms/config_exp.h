@@ -5,8 +5,35 @@
 #
 # NB! All combinations may not be valid or well tested 
 #
+# **** Build and bin paths ****
+# Definitions about Build, should fit with hm_rev
+BUILD=${BUILD-yes}                     # Turn on or off the compilation and binary build ( yes|no)
+MAKEUP=${MAKEUP-no}                    # Use makeup build
+case $MAKEUP in
+   no)
+      BINDIR=${BINDIR-$HM_DATA/bin}           # Binary directory
+      # Definitions about gmkpack, should fit with hm_rev
+      BUILD_ROOTPACK=${BUILD_ROOTPACK-yes}    # Build your own ROOTPACK if it doesn't exists (yes|no)
+                                        # This may take several hours!
+                                        # Make sure you have write permissions in ROOTPACK directory defined in Env_system
+      REVISION=36h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
+      BRANCH=trunk
+      VERSION=01                              # Version of revision/branch to use
+      OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
+   ;;
+   yes)
+      BINDIR=${BINDIR-$HM_LIB/$HARMONIE_CONFIG/src}           # Binary directory
+      BUILD_ROOTPACK=no
+   ;;
+esac
+
+PROGRAM=masterodb                       # Main MODEL Program to compile gmkpack
+OTHER_PROGRAMS="oi_main pgd blend odbtools bator ioassign mandalay blendsur addsurf" # Other things to compile with gmkpack
+MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
+                                        # Forecast model to execute
 
 # **** Misc, defined first because it's used later ****
+
 CNMEXP=HARM                             # Four character experiment identifier
 WRK=$HM_DATA/$CYCLEDIR                  # Work directory
 
@@ -85,23 +112,6 @@ BDSTRATEGY=operational     # Which boundary strategy to follow
 
                            # NOTE for 35h1 and cool start cycle, BDSTRATEGY 
                            # needs to be set to RCR_operational/operational 
-
-# **** General paths ****
-BINDIR=$HM_DATA/bin                     # Binary directory
-
-# GMKPACK definitions, should fit with hm_rev
-BUILD=${BUILD-yes}                      # Turn on or off the compilation and binary build ( yes|no)
-BUILD_ROOTPACK=${BUILD_ROOTPACK-yes}    # Build your own ROOTPACK if it doesn't exists (yes|no)
-                                        # This may take several hours! 
-                                        # Make sure you have write permissions in ROOTPACK directory defined in Env_system
-REVISION=36h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
-BRANCH=trunk      
-VERSION=01                              # Version of revision/branch to use
-OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
-PROGRAM=masterodb                       # Main MODEL Program to compile gmkpack
-OTHER_PROGRAMS="oi_main pgd blend odbtools bator ioassign mandalay blendsur addsurf" # Other things to compile with gmkpack
-MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
-                                        # Forecast model to execute
 
 # **** Paths to archive ****
 ARCHIVE=$HM_DATA/archive/$YY/$MM/$DD/$HH/    # Archive
@@ -522,7 +532,7 @@ export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS
 
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST
-export NOUTERLOOP ILRES TSTEP4D
+export NOUTERLOOP ILRES TSTEP4D MAKEUP
 export OBDIR SPSMORO OBSMONITOR
 export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN MASS_FLUX_SCHEME
 export CNMEXP

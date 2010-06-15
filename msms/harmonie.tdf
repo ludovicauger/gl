@@ -39,6 +39,21 @@ ifeq($ENV{BUILD},no)
       complete 1
 endif
       trigger ( InitRun == complete )
+if ( $ENV{MAKEUP} eq 'yes' )
+         task Makeup
+
+      family Utilities
+         trigger ( Makeup == complete )
+         task Make_gl
+         task Make_monitor
+         task Make_oulan
+iflike($ENV{HOST0},ecga)
+         task Make_gl_ecgate
+endif
+      endfamily # Utilities
+      task Archive_log
+         trigger (Makeup == complete and Utilities == complete )
+else
       family Rootpack_family
 ifeq($ENV{BUILD_ROOTPACK},no)
          complete 1
@@ -62,6 +77,7 @@ endif
       endfamily # Utilities
       task Archive_log
          trigger (Build_pack == complete and Utilities == complete )
+endif
    endfamily # Build
 
    family MakeCycleInput
