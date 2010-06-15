@@ -51,16 +51,16 @@ if [ $SMSHOST = $HOST0 ]; then
    HARMONIE_CONFIG=ecgate			# GNU-make (FFLAGS, etc)
 elif [ $SMSHOST = "$HOST1" ]; then
    HM_DATA=$lvfshost1/hm_home/$EXP	# HM_DATA on host HOST1
-   HARMONIE_CONFIG=ECMWF.ibm_pwr6_aix.xlf.mpi+openmp # GNU-make (FFLAGS, etc)
+   if [ $MAKEUP = "yes" ] ; then   # bindir to be used with Makeup build
+      HARMONIE_CONFIG=ECMWF.ibm_pwr6_aix.xlf.mpi+openmp # GNU-make (FFLAGS, etc)
+   else
+      HARMONIE_CONFIG=c1a
+   fi
 fi
 
 HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
 HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
-
-if [ $MAKEUP = "yes" ] ; then   # bindir to be used with Makeup build
- BINDIR=$HM_LIB/$HARMONIE_CONFIG/src 
-fi
 
 # 3.  Path
 
