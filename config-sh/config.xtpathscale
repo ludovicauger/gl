@@ -41,6 +41,7 @@ export HARMONIE_CONFIG
 export HM_CLDATA MESONH_DATA HM_CLDATA_MODE
 
 HARMONIE_CONFIG=xt5pathscale			# GNU-make (FFLAGS, etc)
+[ $MAKEUP = "yes" ] && HARMONIE_CONFIG=config.DMI.cray_xt5.pathscale.mpi+openmp
 HM_REF_FS=$SCRATCH			# location of climate files directories
 HL_SDOC=				# directory with (support) information
 HL_DOC=https://hirlam.org/UG/HM_Documentation # HARMONIE documentation
@@ -61,9 +62,7 @@ EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
 
 HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
-export BUFRTAB_DIR BUFRTAB_DEV
-BUFRTAB_DIR=~hiropr/fm/hirlam/data/20080129/bufrtab36       # directory with BUFR tables
-BUFRTAB_DEV=~hiropr/fm/hirlam/data/20080129/bufrtab36       # directory with BUFR tables
+export BUFR_TABLES=/devhome/aldtst/lib/bufrtables/
 
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
 hm_CMODS=$home/hm_common_mods	# user modifications to all experiments, in FPFS
