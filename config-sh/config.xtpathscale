@@ -41,7 +41,7 @@ export HARMONIE_CONFIG
 export HM_CLDATA MESONH_DATA HM_CLDATA_MODE
 
 HARMONIE_CONFIG=xt5pathscale			# GNU-make (FFLAGS, etc)
-[ $MAKEUP = "yes" ] && HARMONIE_CONFIG=config.DMI.cray_xt5.pathscale.mpi+openmp
+[ $MAKEUP = "yes" ] && HARMONIE_CONFIG=DMI.cray_xt5.pathscale.mpi+openmp
 HM_REF_FS=$SCRATCH			# location of climate files directories
 HL_SDOC=				# directory with (support) information
 HL_DOC=https://hirlam.org/UG/HM_Documentation # HARMONIE documentation
