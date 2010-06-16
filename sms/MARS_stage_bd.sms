@@ -47,11 +47,13 @@ if [ -s $WRK/marsstage ] ; then
 
   mars_failed=1
   i=1
-  while [ $mars_failed -eq 1 -a $i -le 3 ] ; do
+  while [ $mars_failed -eq 1 -a $i -le 2 ] ; do
      mars_failed=0
      mars $WRK/marsstage || { mars_failed=1 ; }
      i=$( expr $i + 1 )
   done
+
+  [[ mars_failed -eq 1 ]] && { echo "MARS failed with stage" ; exit 1 ; }
 
 fi
 
