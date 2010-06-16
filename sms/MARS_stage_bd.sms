@@ -39,7 +39,20 @@ done
 Get_bdtimes.pl $WRK/bdstratall
 
 if [ -s $WRK/marsstage ] ; then
-  mars $WRK/marsstage || exit
+
+  #
+  # MARS fails sometimes simply because hpss is busy
+  # Second try most often work...
+  #
+
+  mars_failed=1
+  i=1
+  while [ $mars_failed -eq 1 -a $i -le 3 ] ; do
+     mars_failed=0
+     mars $WRK/marsstage || { mars_failed=1 ; }
+     i=$( expr $i + 1 )
+  done
+
 fi
 
 rm -f $WRK/bdstratall $WRK/marsstage
