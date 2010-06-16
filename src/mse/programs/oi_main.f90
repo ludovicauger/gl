@@ -88,6 +88,7 @@ PROGRAM OI_MAIN
  INTEGER                                  :: INOBS   ! number of observations
  LOGICAL                                  :: GFOUND
  LOGICAL                                  :: LALADSURF
+ LOGICAL                                  :: LALAROSURF
  REAL                                     :: TPRT
 !
  REAL                                     :: PLAT0,PLON0,PRPK,PLATOR,PLONOR,DELX,DELY,PBETA,ZTHRES
@@ -96,7 +97,7 @@ PROGRAM OI_MAIN
 !
  NAMELIST/NAM_NACVEG/NECHGU,RCLIMCA,RCLISST,SIGH2MO,SIGT2MO,SIGWGO,SIGWGB,SIGW2B, &
                      LOBSWG,LOBS2M,LIMVEG,SPRECIP2,RTHR_QC,SIGWGO_MAX,RSCAL_JAC, &
-                     LPRINT,LAROME,CISBA,LCLIM
+                     LPRINT,LAROME,CISBA,LCLIM,LALAROSURF
 ! ----------------------------------------------------------------------------------
 !
  print *,'--------------------------------------------------------------------------'
@@ -110,6 +111,7 @@ PROGRAM OI_MAIN
 !   Initializations
 !
  LALADSURF = .TRUE.
+ LALAROSURF= .FALSE.
 !
  CALL INI_CSTS
  CALL INI_ASSIM
@@ -122,6 +124,10 @@ PROGRAM OI_MAIN
  CALL POSNAM(ILUNAM,'NAM_NACVEG',GFOUND,ILUOUT)
  IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_NACVEG)
  CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
+ IF ( LAROME .and. LALAROSURF ) THEN
+   WRITE(*,*) 'AROME AND ALARO CAN NOT BOTH BE TRUE!'
+   STOP 1
+ ENDIF 
 !
  CALL INI_DATA_COVER(YPROGRAM)
 !
@@ -358,7 +364,11 @@ PROGRAM OI_MAIN
    CALL READ_SURF(YPROGRAM2,'SURFPREC.NEI.GEC',PRRSN  ,IRESP)
    PIVEG(:) = 0.0
  ENDIF
- CALL READ_SURF(YPROGRAM2,'ATMONEBUL.BASSE ',PATMNEB,IRESP)
+ IF ( LALAROSURF ) THEN
+   CALL READ_SURF(YPROGRAM2,'SURFNEBUL.BASSE ',PATMNEB,IRESP)
+ ELSE
+   CALL READ_SURF(YPROGRAM2,'ATMONEBUL.BASSE ',PATMNEB,IRESP)
+ ENDIF 
  CALL READ_SURF(YPROGRAM2,'SURFIND.TERREMER',PITM   ,IRESP) 
  CALL READ_SURF(YPROGRAM2,'SURFFLU.LAT.MEVA',PEVAP  ,IRESP) ! accumulated fluxes (not available in LFI)
  IF (.NOT.LALADSURF) THEN
