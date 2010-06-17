@@ -76,6 +76,8 @@ MODULE typez
     INTEGER(KIND=jpim)           :: INTPM
     CHARACTER(LEN=16) :: name
 
+    LOGICAL :: loptional = .FALSE.
+
  END TYPE shortkey
 
  TYPE gribkey
@@ -104,7 +106,8 @@ MODULE typez
 
     CHARACTER(LEN=16) :: name
 
-    LOGICAL :: lwrite = .TRUE.
+    LOGICAL :: lwrite    = .TRUE.
+    LOGICAL :: loptional = .FALSE.
 
  END TYPE gribkey   
 

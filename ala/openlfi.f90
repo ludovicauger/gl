@@ -170,7 +170,8 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
         CALL find_fa(cname,t)
         glist%key(n) = gribkey(t%tab,t%par,t%lev,t%typ,               &
                                k%yy,k%mm,k%dd,k%hh,k%mn,k%ff,         &
-                               0,0,0,0,0,0._jprb,0._jprb,0._jprb,TRIM(cname),.TRUE.)
+                               0,0,0,0,0,0._jprb,0._jprb,0._jprb,     &
+                               TRIM(cname),.TRUE.,.FALSE.)
         glist%nkey   = n
 
         IF (ALLOCATED(yy)) DEALLOCATE(yy)

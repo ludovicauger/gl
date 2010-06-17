@@ -233,6 +233,13 @@ SUBROUTINE ec2ald(infile,outfile)
        CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),   &
                   fullfld(1:filegeo%nlon,1:filegeo%nlat))
 
+       IF ( (      readkey(j)%pos ==  -1   .OR.    & 
+                   readkey(j)%pos == -99 ) .AND.   &
+             .NOT. readkey(j)%loptional          ) THEN
+         CALL print_gribkey('Missing:',readkey(j))
+         CALL abort
+       ENDIF
+
        IF ( lwrap ) THEN
            fullfld(2:filegeo%nlon+1,:) = fullfld(1:filegeo%nlon  ,:)
            fullfld(1               ,:) = fullfld(  filegeo%nlon+1,:)
@@ -273,7 +280,13 @@ SUBROUTINE ec2ald(infile,outfile)
     CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),   &
                fullfld(1:filegeo%nlon,1:filegeo%nlat))
 
-    IF ( readkey(j)%pos ==  -1 .OR. readkey(j)%pos == -99 ) CYCLE
+    IF ( (      readkey(j)%pos ==  -1   .OR.    & 
+               readkey(j)%pos == -99 ) .AND.    &
+          .NOT. readkey(j)%loptional          ) THEN
+      CALL print_gribkey('Missing:',readkey(j))
+      CALL abort
+    ENDIF
+
 
     IF ( lwrap ) THEN
        fullfld(2:filegeo%nlon+1,:) = fullfld(1:filegeo%nlon,:)
