@@ -166,6 +166,9 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  readkey(iis:iie)%ggg = (/128,128,128,128,128,128,128,128,001,001,001/)
  readkey(iis:iie)%nnn = 000
 
+ ! Do not require ice and evapotranspration
+ readkey(iie-2:iie)%loptional = (/.TRUE.,.TRUE.,.TRUE./)
+
  !
  ! Surface spectral fields
  !
@@ -212,9 +215,10 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
     nnnq = 1
  ENDIF
 
- mlevkey(1:4)%ppp   = (/131,132,130,133/)
- mlevkey(1:4)%nnn   = (/001,001,001,nnnq/)
- mlevkey(1:4)%intpm = (/000,000,001,001/)
+ mlevkey(1:4)%ppp       = (/131,132,130,133/)
+ mlevkey(1:4)%nnn       = (/001,001,001,nnnq/)
+ mlevkey(1:4)%intpm     = (/000,000,001,001/)
+ mlevkey(1:4)%loptional = (/.FALSE.,.FALSE.,.FALSE.,.FALSE./)
  npar_mlev = 4
 
  !
@@ -232,6 +236,7 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
     mlevkey(npar_mlev+1:npar_mlev+2)%ppp   = (/212,213/)
     mlevkey(npar_mlev+1:npar_mlev+2)%nnn   = (/001,001/)
     mlevkey(npar_mlev+1:npar_mlev+2)%intpm = (/000,000/)
+    mlevkey(npar_mlev+1:npar_mlev+2)%loptional = (/.TRUE.,.TRUE./)
     npar_mlev = npar_mlev + 2
 
  ENDIF
@@ -257,6 +262,7 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
     ENDIF
     mlevkey(npar_mlev)%intpm  = atmkey(j)%intpm
     mlevkey(npar_mlev)%name   = atmkey(j)%name
+    mlevkey(npar_mlev)%loptional = .TRUE.
 
  ENDDO
 
@@ -277,6 +283,8 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
        readkey(iis)%lll = i
        readkey(iis)%ttt = 109
        readkey(iis)%ggg = 128
+
+       readkey(iis)%loptional = mlevkey(j)%loptional
 
        ! Set name if given by user
        IF (mlevkey(j)%name /= '#') THEN

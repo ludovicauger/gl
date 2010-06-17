@@ -433,7 +433,13 @@ SUBROUTINE hl2ald(infile,outfile)
 
     CALL gread(lunit,ingeo%nlon,ingeo%nlat,readkey(j),fullfld)
 
-    IF (readkey(j)%pos ==  -1 ) CYCLE
+    IF ( (      readkey(j)%pos ==  -1   .OR.    & 
+                readkey(j)%pos == -99 ) .AND.   &
+          .NOT. readkey(j)%loptional          ) THEN
+      CALL print_gribkey('Missing:',readkey(j))
+      CALL abort
+    ENDIF
+
 
     !
     ! Destag wind components if needed

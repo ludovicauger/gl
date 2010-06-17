@@ -170,11 +170,11 @@ MODULE namelist_control
   ahalf = 0._jprb
   bhalf = 0._jprb
 
-   outkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.)
-  readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.)
-   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.)
-   atmkey = shortkey(-1,-1,0,'#')
-  mlevkey = shortkey(-1,-1,0,'#')
+   outkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+  readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+   atmkey = shortkey(-1,-1,0,'#',.FALSE.)
+  mlevkey = shortkey(-1,-1,0,'#',.FALSE.)
 
   linterp_field  = .TRUE.
   lphys_area     = .FALSE.
@@ -209,7 +209,7 @@ MODULE namelist_control
   ! Extra keys
   !
   change_keys = .FALSE.
-  xkey        = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.)
+  xkey        = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
 
   !
   ! Station height correction

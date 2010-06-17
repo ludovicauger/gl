@@ -204,6 +204,7 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  mlevkey(1:4)%ppp   = (/033,034,011,051/)
  mlevkey(1:4)%nnn   = (/001,001,001,nnnq/)
  mlevkey(1:4)%intpm = (/000,000,001,001/)
+ mlevkey(1:4)%loptional = (/.FALSE.,.FALSE.,.FALSE.,.FALSE./)
  npar_mlev = 4
 
  ! 
@@ -221,6 +222,7 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
     mlevkey(npar_mlev+1:npar_mlev+2)%ppp   = (/212,213/)
     mlevkey(npar_mlev+1:npar_mlev+2)%nnn   = (/001,001/)
     mlevkey(npar_mlev+1:npar_mlev+2)%intpm = (/000,000/)
+    mlevkey(npar_mlev+1:npar_mlev+2)%loptional = (/.TRUE.,.TRUE./)
     npar_mlev = npar_mlev + 2
 
  ENDIF
@@ -245,6 +247,7 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
     ENDIF
     mlevkey(npar_mlev)%intpm = atmkey(j)%intpm 
     mlevkey(npar_mlev)%name  = atmkey(j)%name 
+    mlevkey(npar_mlev)%loptional  = .TRUE.
     
  ENDDO
 
@@ -264,6 +267,8 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
        readkey(iis)%nnn = mlevkey(j)%nnn
        readkey(iis)%lll = i
        readkey(iis)%ttt = 109
+
+       readkey(iis)%loptional = mlevkey(j)%loptional
    
        ! Set name if given by user
        IF (mlevkey(j)%name /= '#') THEN

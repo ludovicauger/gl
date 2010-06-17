@@ -158,7 +158,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),  &
                fullfld(1:filegeo%nlon,1:filegeo%nlat,j))
 
-    IF ( readkey(j)%pos == -1 ) THEN
+    IF ( readkey(j)%pos == -1 .OR. readkey(j)%pos == -99 ) THEN
        CALL print_gribkey('Could not find:',readkey(j))
        CALL abort
     ENDIF
@@ -224,8 +224,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  ENDDO
 
- DEALLOCATE(ltmp)
- DEALLOCATE(fullfld)
+ DEALLOCATE(ltmp,fullfld)
 
  ! Save SST key
  surfkey%ppp = 034

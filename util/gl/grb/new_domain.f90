@@ -26,7 +26,8 @@ SUBROUTINE new_domain(ounit,geo,file,afull,bfull,ahalf,bhalf,maxl)
  ! -----------------------------------------------------
  ! Set key
 
- key=gribkey(001,006,000,105,2004,11,17,00,00,00,0,0,0,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.)
+ key=gribkey(001,006,000,105,2004,11,17,00,00,00,0,0,0,0,0,   &
+             0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
 
  geo%center  = 82
  geo%process = 1
