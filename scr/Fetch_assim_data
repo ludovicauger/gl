@@ -4,6 +4,8 @@
 . functions.ksh
 . include.ass
 
+set -x 
+
 # Prepare assimilation constants and similar data
 
 # Fetch Jb-statistics
@@ -26,8 +28,9 @@ fi
 if [ $LVARBC = "T" ]; then
 
    PREV_DATE=`mandtg $DTG + -24`
+    BEG_DIFF=`mandtg $DTG - $DTGBEG`
 
-   if [ $DTG -eq $DTGBEG ]; then
+   if [ $DTG -eq $DTGBEG -a "$VARBC_COLD_START" == "no" ]; then
 
       for hh in 00 06 12 18 ; do
 
@@ -39,9 +42,10 @@ if [ $LVARBC = "T" ]; then
          HH=`mandtg -hour $CHECK_DATE`
 
          DLOCVARBC=$HM_DATA/archive/$YY/$MM/$DD/$HH
-
+         [[ -s ${DLOCVARBC} ]] || mkdir -p ${DLOCVARBC}
+         
+         # Fetch data 
          if [ ! -s ${DLOCVARBC}/VARBC.cycle ] ; then
-            [[ -s ${DLOCVARBC} ]] || mkdir -p ${DLOCVARBC}
             if [ ! -s  ${HM_LIB}/const/bias_corr/VARBC.cycle.$EMONTH.$HH ] ; then
                Access_lpfs -from $JBDIR/../bias_corr/VARBC.cycle.$EMONTH.$HH ${HM_LIB}/const/bias_corr/. || \
                { echo "Could not find cold start VARBC data VARBC.cycle.$EMONTH.$HH" ; exit 1 ; }
@@ -52,17 +56,21 @@ if [ $LVARBC = "T" ]; then
       done
    fi
 
-   YY=`mandtg -year $PREV_DATE`
-   MM=`mandtg -month $PREV_DATE`
-   DD=`mandtg -day $PREV_DATE`
-   HH=`mandtg -hour $PREV_DATE`
+   if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -gt 24 -o "$VARBC_COLD_START" == "no" ]; then
 
-   DLOCVARBC=$HM_DATA/archive/$YY/$MM/$DD/$HH
-   [[ -s $DLOCVARBC/VARBC.cycle ]] || \
-   { echo "You don t have VARBC table from the earlier run \
-     please check the content of your WORKDIR " ; exit 1 ; }
+      YY=`mandtg -year $PREV_DATE`
+      MM=`mandtg -month $PREV_DATE`
+      DD=`mandtg -day $PREV_DATE`
+      HH=`mandtg -hour $PREV_DATE`
 
-   cp $DLOCVARBC/VARBC.cycle  $WRK/VARBC.cycle
+      DLOCVARBC=$HM_DATA/archive/$YY/$MM/$DD/$HH
+
+      [[ -s $DLOCVARBC/VARBC.cycle ]] || \
+      { echo "You don t have a VARBC table in $DLOCVARBC from the earlier run" ; exit 1 ; }
+
+      cp $DLOCVARBC/VARBC.cycle  $WRK/VARBC.cycle
+
+   fi 
 
 fi
 

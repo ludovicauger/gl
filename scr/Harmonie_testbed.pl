@@ -505,6 +505,7 @@ unless ( $get_val eq "undefined" ) {
       if ( $_ =~ /$role=/ ) {
          @tmp = split(' #',$_) ;
          @subcheck = split('=',$tmp[0]);
+         $subcheck[0] =~ s/^\s+//;
          if ( $role eq $subcheck[0] ) {
             print CO "#OLD: $_\n";
             print " Change $tmp[0] to $role=$test_defs{$config}{$role} \n";

@@ -83,11 +83,18 @@ set -x
         #--- fetching consts
 
     if [ $LVARBC = "T" ]; then
-       [[ -s $WRK/VARBC.cycle ]] || \
-       { echo "You don t have VARBC table from the earlier run \
-         please check the content of your WORKDIR " ; exit 1 ; }
 
-       ln -s $WRK/VARBC.cycle  ./VARBC.cycle
+       BEG_DIFF=`mandtg $DTG - $DTGBEG`
+       if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -gt 24 -o "$VARBC_COLD_START" == "no" ]; then
+
+          [[ -s $WRK/VARBC.cycle ]] || \
+          { echo "You don t have VARBC table from the earlier run \
+            please check the content of your WORKDIR " ; exit 1 ; }
+   
+          ln -s $WRK/VARBC.cycle  ./VARBC.cycle
+
+       fi 
+
     else
        cp ${HM_LIB}/const/bias_corr/bcor_noaa.dat bcor_noaa.dat
        cp ${HM_LIB}/const/bias_corr/bcor_mtop.dat bcor_mtop.dat

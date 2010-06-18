@@ -5,6 +5,13 @@
 #include <signal.h>
 
 void
+mpi_init_thread_()
+{
+  fprintf(stderr,"ABORT called by mpi_init_thread_()@%s\n",__FILE__);
+  raise(SIGABRT);
+}
+
+void
 mpi_abort_()
 {
   fprintf(stderr,"ABORT called by mpi_abort_()@%s\n",__FILE__);
@@ -15,6 +22,20 @@ void
 mpi_alltoallv_()
 {
   fprintf(stderr,"mpi_alltoallv_()@%s: You were not supposed to call this MPI routine\n",__FILE__);
+  raise(SIGABRT);
+}
+
+void
+mpi_ssend_()
+{
+  fprintf(stderr,"mpi_ssend_()@%s: You were not supposed to call this MPI routine\n",__FILE__);
+  raise(SIGABRT);
+}
+
+void
+mpi_ibsend_()
+{
+  fprintf(stderr,"mpi_bsend_()@%s: You were not supposed to call this MPI routine\n",__FILE__);
   raise(SIGABRT);
 }
 
