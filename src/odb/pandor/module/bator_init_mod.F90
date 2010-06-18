@@ -537,6 +537,8 @@ SUBROUTINE bator_initgene
 !       determination du timeslot
 !       determination du pool et decompte des obs
 !       initialisations pour sst
+!  S. Saarinen CSC/FMI         06/2010
+!       Le fix du ipool calculus
 !-------------------------------------------------------------
 ! Modifications  ODB
 !-------------------------------------------------------------
@@ -556,7 +558,8 @@ SUBROUTINE bator_initgene
   ENDIF
   ZDATALOC(:,:) = 0
 
-  inbp0 = (INBOBS/INBPOOL)+1
+!-ss  inbp0 = (INBOBS/INBPOOL)+1
+  ipool = 0
 
   jwagon = 0
   DO jobs=1,INBOBS
@@ -583,7 +586,8 @@ SUBROUTINE bator_initgene
     LL_FLAG60SEC(jobs)=.FALSE.
 
 ! determination du pool
-    ipool = (jobs/inbp0)+1  ! numero de pool
+!-ss    ipool = (jobs/inbp0)+1  ! numero de pool
+    ipool = mod(ipool,INBPOOL)+1  ! numero de pool
     ZDATALOC(jobs,6) = ipool
     ITNBOPO(ipool) = ITNBOPO(ipool)+1
     INBOTP(iotp) = INBOTP(iotp)+1
