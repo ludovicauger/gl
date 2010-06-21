@@ -70,7 +70,7 @@ export PATH
 
 # add HARMONIE to the path
 
-PATH=/opt/freeware/bin:$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:$PATH
+PATH=$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:$PATH
 
 # 4. Utilities
 
