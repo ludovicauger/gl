@@ -23,7 +23,7 @@
 #   -E sources.emos-arch : define and build (EMOS etc.) MY_SYSLIBS up-front and use them in the linking process
 #                          currently applies to bufr, gribex & rgb libs builds (in util/auxlibs)
 #                          The source files are picked from the "sources" or "sources.<emos-arch>" files, e.g. sources.crayxt
-#   -X number : invoke all xargs with xargs -n number
+#   -X number : invoke all xargs with xargs -n number  (temporary (?) default set to 10 due to ECMWF/c1a xargs problems)
 #   -i p : add -p module_include_dir to INCL (the -I module_include_dir still remains)
 #   -b [monitor|oulan] : Build also monitor and/or oulan tools
 #   -B  : Build BOTH monitor and oulan tools. The same as -b monitor:oulan
@@ -60,7 +60,7 @@ LIBDISK=${LIBDISK:=notdef}
 MPIDIR=${MPICH_DIR:-notdef}
 utilgl=0
 speed=0
-xn=""
+xn="10"
 modincl=""
 monou=""
 monitor=0
