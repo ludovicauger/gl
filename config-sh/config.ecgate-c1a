@@ -27,14 +27,14 @@ export HOST_INSTALL
 
 SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 
-# 1.3 Root directories of HIRLAM experiments
+# 1.1 Location of archive directory
 
 export HM_ARC		# mass storage system. Access by script Access_lpfs
 HM_ARC=`perl -e '$_="'$HOME'"; s~^/.*/~/~; print $_, "/harmonie"'`
 
-# 2.  Set HIRLAM variables, and, if for installation, extract export system
+# 2.  Set HARMONIE variables
 
-# 2.1 HIRLAM system location
+# 2.1 Climate data directory
 
 export HM_CLDATA
 HM_CLDATA=/ms_perm/hirlam/harmonie_climate   # climate data directory
@@ -47,7 +47,7 @@ export HARMONIE_CONFIG
 
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 if [ $SMSHOST = $HOST0 ]; then
-   HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HIRLAM host
+   HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
    HARMONIE_CONFIG=ecgate			# GNU-make (FFLAGS, etc)
 elif [ $SMSHOST = "$HOST1" ]; then
    HM_DATA=$lvfshost1/hm_home/$EXP	# HM_DATA on host HOST1
@@ -68,7 +68,7 @@ export PATH
 
 # add HARMONIE to the path
 
-PATH=:$HM_LIB/$HIRLAM_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
+PATH=$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
 
 # 4. Utilities
 
