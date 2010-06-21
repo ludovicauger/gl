@@ -46,6 +46,8 @@ export HM_DATA HM_EXP HM_LIB HM_CMODS
 export HARMONIE_CONFIG
 
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
+
+export MAKEUP=${MAKEUP-no}                    # Use makeup build?
 if [ $SMSHOST = $HOST0 ]; then
    HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
    HARMONIE_CONFIG=ecgate			# GNU-make (FFLAGS, etc)
@@ -68,7 +70,7 @@ export PATH
 
 # add HARMONIE to the path
 
-PATH=$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
+PATH=$HM_LIB/scr:$HM_LIB/HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:$PATH
 
 # 4. Utilities
 

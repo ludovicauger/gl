@@ -8,7 +8,6 @@
 # **** Build and bin paths ****
 # Definitions about Build, should fit with hm_rev
 BUILD=${BUILD-yes}                     # Turn on or off the compilation and binary build ( yes|no)
-MAKEUP=${MAKEUP-no}                    # Use makeup build
 case $MAKEUP in
    no)
       BINDIR=${BINDIR-$HM_DATA/bin}           # Binary directory
@@ -17,12 +16,12 @@ case $MAKEUP in
                                         # This may take several hours!
                                         # Make sure you have write permissions in ROOTPACK directory defined in Env_system
       REVISION=36h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
-      BRANCH=trunk
+BRANCH=trunk
       VERSION=01                              # Version of revision/branch to use
       OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
    ;;
    yes)
-      BINDIR=${BINDIR-$HM_LIB/$HARMONIE_CONFIG/src}           # Binary directory
+      BINDIR=${BINDIR-$HM_LIB/$HARMONIE_CONFIG/bin}           # Binary directory
       BUILD_ROOTPACK=no
    ;;
 esac
@@ -532,7 +531,7 @@ export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS
 
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST
-export NOUTERLOOP ILRES TSTEP4D MAKEUP
+export NOUTERLOOP ILRES TSTEP4D 
 export OBDIR SPSMORO OBSMONITOR
 export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN MASS_FLUX_SCHEME
 export CNMEXP
