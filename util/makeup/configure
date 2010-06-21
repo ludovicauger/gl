@@ -825,7 +825,7 @@ BASEROOT=$(shell dirname $(shell pwd))
 include config.mk
 include $(DEFAULTS)
 
-all masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean precompiled rsync intfb modpath:
+all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean precompiled rsync intfb modpath:
 	@date
 	 $(MAKE) --no-print-directory -f $(CMDROOT)/main.mk $(MFLAGS) $(OPTS) MAKE="$(MAKE)" CONFIGMK=$(CONFIGMK) $(THIS_HURTS) $@
 	@date

@@ -19,6 +19,9 @@ LIBSFULL=Karl_Build
 FCLIBS=
 PRECOMPILED=.
 
+BINDIR=/dev/null
+LIBDIR=/dev/null
+
 XARGS=xargs
 
 BUILD_UTILGL=no
@@ -41,7 +44,13 @@ include $(CONFIG)
 #-- Pass args on
 THIS_HURTS=$(shell echo "$(MAKEFLAGS)" | perl -pe 's/^.*?--\s+//; s/\b([a-z])\b/-\1/g;')
 
-all: masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
+all: rsync masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
+
+bindir: all
+	[[ ! -d $(BINDIR) ]] || /bin/cp $(ALL_EXES) $(BINDIR)
+
+libdir: all
+	[[ ! -d $(LIBDIR) ]] || /bin/cp $(LIBSFULL) $(LIBDIR)
 
 aux_exes: $(AUX_EXES)
 
@@ -260,7 +269,7 @@ tidy:
 		tidy ; \
 	done
 
-.PHONY: all masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs precompiledi rsync intfb modpath
+.PHONY: all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs precompiledi rsync intfb modpath
 
 #-- Less important stuff below this line 
 
