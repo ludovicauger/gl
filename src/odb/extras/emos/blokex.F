@@ -1791,7 +1791,7 @@ c
  9007 Format (' ','Total number of related BLOKs.       ',I9)
  9008 Format (' ','Sequence number of this BLOK.        ',I9)
 c
-      IF (LHOOK) CALL DR_HOOK('BLOKEX',1,ZHOOK_HANDLE)
+      IF (LHOOK) CALL DR_HOOK('BLPRS0',1,ZHOOK_HANDLE)
       Return
       End
       Subroutine Blprs1(Ksec1,Yform)
@@ -1946,6 +1946,6 @@ c
 c
  9400 Format (' Blprs1: Error, Unknown data format: ',a)
 c
-      IF (LHOOK) CALL DR_HOOK('BLOKEX',1,ZHOOK_HANDLE)
+      IF (LHOOK) CALL DR_HOOK('BLPRS1',1,ZHOOK_HANDLE)
       Return
       End

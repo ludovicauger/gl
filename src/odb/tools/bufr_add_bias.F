@@ -943,6 +943,7 @@ C     -------------------------------------------------------------
       BIAS_VALUE0=1.7E38
       BIAS_VALUE1=1.7E38
 C
+      IF(K_STATIONS.EQ.0 .AND. LHOOK) CALL DR_HOOK('GET_BIAS',1,ZHOOK_HANDLE)
       IF(K_STATIONS.EQ.0) RETURN
 
       DO I=1,K_STATIONS
