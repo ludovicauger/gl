@@ -7,30 +7,31 @@ FOPT=-pc 64 -convert big_endian -assume byterecl -Nmpi -Nmkl -fpic
 
 COPT=-Nmpi -Nmkl
 
-DEFS_FC=-DBLAS -DLINUX -DLITTLE_ENDIAN -DLITTLE -DHIGHRES -DADDRESS64 -D_RTTOV_DO_DISTRIBCOEF
-DEFS_CC=-DLINUX -DLITTLE_ENDIAN -DLITTLE -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTEL -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DPOINTER_64
+DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
+     -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT \
+     -DREAL_8 -DREAL_BIGGER_THAN_INTEGER
 
-CC=icc -g -traceback
-CCFLAGS=$(COPT) $(DEFS_CC)
+CC=icc -g -traceback -O2 -pc 64
+CCFLAGS=$(COPT) $(DEFS) -Dlinux -DFOPEN64 
 
-FC=ifort -g -traceback
-FCFLAGS=$(FOPT) $(DEFS_FC) 
+FC=ifort -g -traceback -O2 -xS
+FCFLAGS=$(FOPT) $(DEFS)
 
 FCFREE=-free
 FCFIXED=-nofree
 AUTODBL=-r8
 
-LIBDISK=/dev/shm/$(USER)
+#LIBDISK=/dev/shm/$(USER)
 
 LD=ifort -g -traceback
-LDFLAGS=-v -nothreads -fp-stack-check -Nmpi -Nmkl -Nverbose
+LDFLAGS=-v -nothreads -fp-stack-check -Nmpi -Nmkl -Nverbose 
 
-AUXLIBS=/home/harmonie/auxlibs/auxlibs_installer.1.3/lib
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
-LD_SYS01 = $(AUXLIBS)/libibmdummy.a
-LD_SYS02 = -lguide
-LD_SYS03 = -lpthread
+LD_SYS01 = -lguide
+LD_SYS02 = -lpthread
+
+AUXLIBS=/home/harmonie/auxlibs/auxlibs_installer.1.5_test/INTEL/lib/
 
 # "Read Grib from BDAP":
 LD_USR01 = $(AUXLIBS)/librgb.a
@@ -38,14 +39,6 @@ LD_USR01 = $(AUXLIBS)/librgb.a
 LD_USR02 = $(AUXLIBS)/libbufr.a
 # "Gribex (or emos)":
 LD_USR04 = $(AUXLIBS)/libgribex.a
-# "ecmwf field database":
-LD_USR05 = $(AUXLIBS)/libfdbdummy.a
-# "ecmwf wave model":
-LD_USR06 = $(AUXLIBS)/libwamdummy.a
-# "Nag":
-LD_USR08 = $(AUXLIBS)/libnaglitedummy.a
-# "OASIS":
-LD_USR09 = $(AUXLIBS)/liboasisdummy.a
 
 # Lapack:
 LD_LANG01 = -lmkl_lapack
@@ -53,25 +46,47 @@ LD_LANG01 = -lmkl_lapack
 LD_LANG02 = -lmkl
 
 # MPI:
-LD_MPI01 = 
+LD_MPI01 =  -lfmpi
 
-SYSLIBS=\
-	$(LD_USR01) $(LD_USR02) $(LD_USR04) $(LD_USR05) $(LD_USR06) $(LD_USR08) $(LD_USR09)\
-	$(LD_SYS01) $(LD_SYS02) $(LD_SYS03) \
-	$(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
+SYSLIBS= $(LD_SYS01) $(LD_SYS02) \
+         $(LD_USR01) $(LD_USR02) $(LD_USR04) \
+         $(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
 
 RANLIB=ls -l
 
 PRESEARCH=-Wl,--start-group
 POSTSEARCH=-Wl,--end-group
 
-MPIDIR=
+MPIDIR=/usr
 
 YACCLEX_LIBS=-lm
 
-LDCC=icc -O2 -DLINUX
+LDCC=icc -O2 -DLINUX  -w -lifcore -lifport -Nmpi
 
 NPES=8
 
-UNDEF_GREPSTR=undefined reference
+AUXSOURCES=sources.linux
 
+
+ifeq ($(PROJ),mse)
+prep_isba_%.o:  FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
+prep_isba_%.o:  HOOK_PROJS :=
+prep_isba_%.o:
+	touch $@
+
+prep_teb_%.o:   FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
+endif
+
+ifeq ($(PROJ),utiloulan)
+FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))
+endif
+
+ifeq ($(PROJ),gribex)
+AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
+endif
+ifeq ($(PROJ),bufr)
+AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
+endif
+ifeq ($(PROJ),rgb)
+AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
+endif
