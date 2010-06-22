@@ -1574,6 +1574,67 @@ NAMXFU=>{
  },
 );
  
+# ALARO e927
+%e927_alaro=(
+ NAMAFN=>{
+  'TFP_RR%LLGP' => '.TRUE.,',
+  'TFP_I%LLGP' => '.TRUE.,',
+  'TFP_SN%LLGP' => '.TRUE.,',
+  'TFP_L%LLGP' => '.TRUE.,',
+ },
+ NAMARPHY=>{
+  'LMSE' => '.FALSE.,',
+ },
+ NAMCT0=>{
+  'LFPSPEC' => '.TRUE.',
+ },
+ NAMFPC=>{
+  'CFP2DF(1)' => '\'SURFPRESSION\',',
+  'CFP2DF(2)' => '\'SPECSURFGEOPOTENTIEL\',',
+  'CFP3DF' => 'CFP3DF',
+  'CFPPHY(1)' => '\'SURFTEMPERATURE\',',
+  'CFPPHY(10)' => '\'SURFIND.TERREMER\',',
+  'CFPPHY(11)' => '\'SURFPROP.VEGETAT\',',
+  'CFPPHY(12)' => '\'SURFVAR.GEOP.ANI\',',
+  'CFPPHY(13)' => '\'SURFVAR.GEOP.DIR\',',
+  'CFPPHY(14)' => '\'SURFIND.VEG.DOMI\',',
+  'CFPPHY(15)' => '\'SURFRESI.STO.MIN\',',
+  'CFPPHY(16)' => '\'SURFPROP.ARGILE\',',
+  'CFPPHY(17)' => '\'SURFPROP.SABLE\',',
+  'CFPPHY(18)' => '\'SURFEPAIS.SOL\',',
+  'CFPPHY(19)' => '\'SURFIND.FOLIAIRE\',',
+  'CFPPHY(2)' => '\'PROFTEMPERATURE\',',
+  'CFPPHY(20)' => '\'SURFRES.EVAPOTRA\',',
+  'CFPPHY(21)' => '\'SURFGZ0.THERM\',',
+  'CFPPHY(22)' => '\'SURFRESERV.INTER\',',
+  'CFPPHY(23)' => '\'PROFRESERV.GLACE\',',
+  'CFPPHY(24)' => '\'SURFRESERV.GLACE\',',
+  'CFPPHY(25)' => '\'SURFALBEDO NEIGE\',',
+  'CFPPHY(26)' => '\'SURFDENSIT.NEIGE\',',
+  'CFPPHY(27)' => '\'SURFALBEDO.SOLNU\',',
+  'CFPPHY(28)' => '\'SURFALBEDO.VEG\',',
+  'CFPPHY(29)' => '\'SURFGEOPOTENTIEL\',',
+  'CFPPHY(3)' => '\'PROFRESERV.EAU\',',
+  'CFPPHY(30)' => '\'SURFA.OF.OZONE  \',',
+  'CFPPHY(31)' => '\'SURFB.OF.OZONE  \',',
+  'CFPPHY(32)' => '\'SURFC.OF.OZONE  \',',
+  'CFPPHY(4)' => '\'SURFRESERV.NEIGE\',',
+  'CFPPHY(5)' => '\'SURFRESERV.EAU\',',
+  'CFPPHY(6)' => '\'SURFZ0.FOIS.G\',',
+  'CFPPHY(7)' => '\'SURFALBEDO\',',
+  'CFPPHY(8)' => '\'SURFEMISSIVITE\',',
+  'CFPPHY(9)' => '\'SURFET.GEOPOTENT\',',
+  'LFPMOIS' => '.FALSE.,',
+  'LFPQ' => '.FALSE.,',
+  'NFPCLI' => '3,',
+  'NRFP3S' => 'NRFP3S,',
+ },
+ NAMPHY=>{
+  'LO3ABC' => '.TRUE.,',
+  'LVGSN' => '.TRUE.,',
+ },
+);
+ 
 
 # Arome e927
 %e927_arome=(
