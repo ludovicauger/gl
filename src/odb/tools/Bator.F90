@@ -18,6 +18,7 @@ PROGRAM bator
 !          17/06/2004 D. Puech           : nouvelle organisation
 !          02/08/2006 R. El khatib & NEC : MPL_END
 !          06/05/2009 F. Guillaume       : Bugfix (missing allocation)
+!          22/06/2010 M. Lindskog        : Allow for 9999 pools
 !***************************************************************************************************
 
   USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -86,7 +87,7 @@ PROGRAM bator
   IF (cl_env /= ' ') READ(cl_env(1:2),'(i2)') INBSLOT
   CALL getenv('BATOR_NBPOOL',cl_env)
   nbpooltot = 1
-  IF (cl_env /= ' ') READ(cl_env(1:2),'(i2)') nbpooltot
+  IF (cl_env /= ' ') READ(cl_env(1:4),'(i4)') nbpooltot
   call getenv('BATOR_BASE',cl_env)
   ipool0 = 0
   type_open = 'NEW'
