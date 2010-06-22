@@ -5,6 +5,7 @@
 #
 
 use strict;
+#use warnings;
 use File::Basename;
 use Getopt::Long;
 use Cwd;
@@ -101,23 +102,25 @@ for (@ARGV) {
 
 	#print STDERR "<$ln> ($_) in=$in (PROG=$prog, MODU=$modu SUBR=$subr, FUNC=$func)\n";
 
-	if (m/CALL\s+DR_HOOK\s*\(\s*(\'(.*?)\'|\S+)\s*,\s*(\d+)\s*,\s*\S+\s*\)/i) {
-	    my $drname = "$2";
-	    my $num = $3;
+	if (m!CALL\s+DR_HOOK\s*\(\s*(\'.*?\'|\S+|\'.*?\'//\S+)\s*,\s*(\d+)\s*,\s*\S+\s*\)!i) {
+	    my $drname = "$1";
+	    my $num = $2;
+	    #my $test = defined($hook{$drname});
+	    #print STDERR "CALL DR_HOOK($drname, $num, ...) : defined test = $test\n";
 	    if (defined($hook{$drname})) {
 		my $curval = $hook{$drname};
 		if ($num != 1) {
-		    print STDERR "$f(line#$ln): Invalid DR_HOOK 2nd arg for '$drname'. Must be one (1) for the subsequent calls, was now $num.\n";
+		    print STDERR "$f(line#$ln): Invalid DR_HOOK 2nd arg for $drname. Must be one (1) for the subsequent calls, was now $num.\n";
 		    ++$errcnt;
 		}
 		else {
-		    $hook{$drname} = $curval + 1;
+		    $hook{$drname} = 1;
 		    --$donest if ($inloop);
 		}
 	    }
 	    else {
 		if ($num != 0) {
-		    print STDERR "$f(line#$ln): Invalid DR_HOOK 2nd arg for '$drname'. Must be zero (0) for the first call, was now $num.\n";
+		    print STDERR "$f(line#$ln): Invalid DR_HOOK 2nd arg for $drname. Must be zero (0) for the first call, was now $num.\n";
 		    ++$errcnt;
 		}
 		else {
@@ -144,7 +147,7 @@ for (@ARGV) {
 	    next;
 	}
 	elsif ($in == $prog and 
-	       (m/^\s*END\s+PROGRAM\s+$unitname/i or m/^\s*END\s*[!]?/i)) {
+	       (m/^\s*END\s+PROGRAM\s+$unitname/i)) {
 	    # check closing drhook
 #	    print STDERR ">>> ...(END PROGRAM)\n";
 	    while ($listlen-- > 0) {
@@ -153,9 +156,10 @@ for (@ARGV) {
 		if (defined($hook{$drname})) {
 		    my $curval = $hook{$drname};
 		    if ($curval == 0) {
-			print STDERR "$f(line#$ln): A closing DR_HOOK is missing for '$drname'. Spotted near the END of the program.\n";
+			print STDERR "$f(line#$ln): A closing DR_HOOK is missing for $drname. Spotted near the END of the program.\n";
 			++$errcnt;
 		    }
+		    #print STDERR "(1) Now undeffing $drname ...\n";
 		    undef $hook{$drname};
 		}
 	    }
@@ -180,9 +184,10 @@ for (@ARGV) {
 		    if (defined($hook{$drname})) {
 			my $curval = $hook{$drname};
 			if ($curval == 0) {
-			    print STDERR "$f(line#$ln): A closing DR_HOOK is missing for '$drname'. Spotted near the END MODULE $modname.\n";
+			    print STDERR "$f(line#$ln): A closing DR_HOOK is missing for $drname. Spotted near the END MODULE $modname.\n";
 			    ++$errcnt;
 			}
+			#print STDERR "(2) Now undeffing $drname ...\n";
 			undef $hook{$drname};
 		    }
 		}
@@ -198,7 +203,7 @@ for (@ARGV) {
 	    next;
 	}
 	elsif ($in == $subr and 
-	       (m/^\s*END\s+SUBROUTINE\s+$unitname/i or m/^\s*END\s*[!]?/i)) {
+	       (m/^\s*END\s+SUBROUTINE\s+$unitname/i)) {
 	    # check closing drhook
 #	    print STDERR ">>> ...(END SUBROUTINE)\n";
 	    while ($listlen-- > 0) {
@@ -207,9 +212,10 @@ for (@ARGV) {
 		if (defined($hook{$drname})) {
 		    my $curval = $hook{$drname};
 		    if ($curval == 0) {
-			print STDERR "$f(line#$ln): A closing DR_HOOK is missing for '$drname'. Spotted near the END of a subroutine.\n";
+			print STDERR "$f(line#$ln): A closing DR_HOOK is missing for $drname. Spotted near the END of a subroutine.\n";
 			++$errcnt;
 		    }
+		    #print STDERR "(3) Now undeffing $drname ...\n";
 		    undef $hook{$drname};
 		}
 	    }
@@ -222,7 +228,7 @@ for (@ARGV) {
 	    next;
 	}
 	elsif ($in == $func and 
-	       (m/^\s*END\s+FUNCTION\s+$unitname/i or m/^\s*END\s*[!]?/i)) {
+	       (m/^\s*END\s+FUNCTION\s+$unitname/i)) {
 	    # check closing drhook
 #	    print STDERR ">>> ...(END FUNCTION)\n";
 	    while ($listlen-- > 0) {
@@ -231,9 +237,10 @@ for (@ARGV) {
 		if (defined($hook{$drname})) {
 		    my $curval = $hook{$drname};
 		    if ($curval == 0) {
-			print STDERR "$f(line#$ln): A closing DR_HOOK is missing for '$drname'. Spotted near the END of a function.\n";
+			print STDERR "$f(line#$ln): A closing DR_HOOK is missing for $drname. Spotted near the END of a function.\n";
 			++$errcnt;
 		    }
+		    #print STDERR "(4) Now undeffing $drname ...\n";
 		    undef $hook{$drname};
 		}
 	    }
@@ -260,7 +267,7 @@ for (@ARGV) {
 			if (defined($hook{$drname})) {
 			    my $curval = $hook{$drname};
 			    if ($curval == 0) {
-				print STDERR "$f(line#$ln): A closing DR_HOOK is missing for '$drname' before ${what}-statement.\n";
+				print STDERR "$f(line#$ln): A closing DR_HOOK is (maybe) missing for $drname before ${what}-statement.\n";
 				++$errcnt;
 				$Listlen = 0;
 			    }
@@ -285,7 +292,7 @@ for (@ARGV) {
 			if (defined($hook{$drname})) {
 			    my $curval = $hook{$drname};
 			    if ($curval == 0) {
-				print STDERR "$f(line#$ln): A closing DR_HOOK is missing for '$drname' before ${what}-statement.\n";
+				print STDERR "$f(line#$ln): A closing DR_HOOK is (maybe) missing for $drname before ${what}-statement.\n";
 				++$errcnt;
 				$Listlen = 0;
 			    }
