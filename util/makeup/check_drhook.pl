@@ -47,6 +47,8 @@ for (@ARGV) {
     }
     next unless ($has_call_dr_hook);
 
+    print STDERR "Checking DrHook for $f ...\n" if ($verbose);
+
     my $fixed_fmt = ($f =~ m/\.(F|f)$/) ? 1 : 0;
 
     my $prevcontline = 0;
@@ -60,15 +62,18 @@ for (@ARGV) {
     my $hookname = "";
     my $contains = 0;
     my $hookstat = 0;
-    my $block = 0;
-
-#IF (LHOOK) CALL DR_HOOK('$hookname',1,ZHOOK_HANDLE)
 
     my %hook = ();
     my $ln = 0;
+    my @list = ();
+    my $listlen = 0;
+    my $errcnt = 0;
+    my $inloop = 0;
+    my $donest = 0;
 
     for (@lines) {
 	++$ln;
+	#print STDERR "<$ln> ($_) in=$in (PROG=$prog, MODU=$modu SUBR=$subr, FUNC=$func)\n";
 
 	$prevcontline = $contline;
 	$contline = (m/^\s*[^\!]*&/) ? 1 : 0;
@@ -81,23 +86,79 @@ for (@ARGV) {
 	    next;
 	}
 
-	if ($fixed_fmt and m/^(C|\!|\*|\s*\#)/i) {
+	if (m/^\s*$/i) {
 	    next;
 	}
-	elsif (!$fixed_fmt and m/^(\!|\s*\#)/i) {
+	elsif ($fixed_fmt and m/^(C|\s*\!|\*|\s*\#)/i) {
 	    next;
 	}
-	elsif (m/^\s*(\d+\s+)?\s*(IF|DO|SELECT|WHERE)\b/i) { # (100) IF, DO, SELECT, WHERE
-	    ++$block;
+	elsif (!$fixed_fmt and m/^\s*(\!|\#)/i) {
 	    next;
 	}
-	elsif (m/^\s*(\d+\s+)?END\s*(IF|DO|SELECT|WHERE)\b/i) { # (100) ENDIF, ENDDO, END SELECT, END WHERE
-	    --$block;
+	elsif (m/END\s+INTERFACE/i) {
+	    next;
+	}
+
+	#print STDERR "<$ln> ($_) in=$in (PROG=$prog, MODU=$modu SUBR=$subr, FUNC=$func)\n";
+
+	if (m/CALL\s+DR_HOOK\s*\(\s*(\'(.*?)\'|\S+)\s*,\s*(\d+)\s*,\s*\S+\s*\)/i) {
+	    my $drname = "$2";
+	    my $num = $3;
+	    if (defined($hook{$drname})) {
+		my $curval = $hook{$drname};
+		if ($num != 1) {
+		    print STDERR "$f(line#$ln): Invalid DR_HOOK 2nd arg for '$drname'. Must be one (1) for the subsequent calls, was now $num.\n";
+		    ++$errcnt;
+		}
+		else {
+		    $hook{$drname} = $curval + 1;
+		    --$donest if ($inloop);
+		}
+	    }
+	    else {
+		if ($num != 0) {
+		    print STDERR "$f(line#$ln): Invalid DR_HOOK 2nd arg for '$drname'. Must be zero (0) for the first call, was now $num.\n";
+		    ++$errcnt;
+		}
+		else {
+		    $hook{$drname} = 0;
+		    push(@list, $drname);
+		    ++$listlen;
+		    ++$donest if ($inloop);
+		}
+	    }
+	    next;
+	}
+	elsif (m/^\s*(\d+\s+|\S+\s*:)?\s*(DO|WHERE)\b/i) { # (100|label:) DO, WHERE
+	    ++$inloop;
+	    next;
+	}
+	elsif (m/^\s*(\d+\s+)?END\s*(DO|WHERE)\b/i) { # (100) ENDDO, END WHERE
+	    --$inloop;
+	    next;
+	}
+#	elsif (m/^\s*(\d+\s+)?\s*(IF|SELECT)\b/i) { # (100) IF, SELECT
+#	    next;
+#	}
+	elsif (m/^\s*(\d+\s+)?END\s*(IF|SELECT)\b/i) { # (100) ENDIF, END SELECT
 	    next;
 	}
 	elsif ($in == $prog and 
-	    (m/^\s*END\s+PROGRAM\s+$unitname/i or m/^\s*END\s*[!]?/i)) {
+	       (m/^\s*END\s+PROGRAM\s+$unitname/i or m/^\s*END\s*[!]?/i)) {
 	    # check closing drhook
+#	    print STDERR ">>> ...(END PROGRAM)\n";
+	    while ($listlen-- > 0) {
+		my $drname = pop(@list);
+#		print STDERR "... $drname ...(END PROGRAM)\n";
+		if (defined($hook{$drname})) {
+		    my $curval = $hook{$drname};
+		    if ($curval == 0) {
+			print STDERR "$f(line#$ln): A closing DR_HOOK is missing for '$drname'. Spotted near the END of the program.\n";
+			++$errcnt;
+		    }
+		    undef $hook{$drname};
+		}
+	    }
 	    if ($hookstat++ == 2) { }
 	    $prev = 0;
 	    $in = 0;
@@ -109,8 +170,23 @@ for (@ARGV) {
 	    next;
 	}
 	elsif ($in == $modu and 
-	    (m/^\s*END\s+MODULE\s+$modname/i)) {
+	       (m/^\s*END\s+MODULE\s+$modname/i)) {
 	    # check closing drhook (only if within CONTAINS)
+	    if ($contains) {
+#	        print STDERR ">>> ...(END MODULE)\n";
+		while ($listlen-- > 0) {
+		    my $drname = pop(@list);
+#		print STDERR "... $drname ...(END MODULE)\n";
+		    if (defined($hook{$drname})) {
+			my $curval = $hook{$drname};
+			if ($curval == 0) {
+			    print STDERR "$f(line#$ln): A closing DR_HOOK is missing for '$drname'. Spotted near the END MODULE $modname.\n";
+			    ++$errcnt;
+			}
+			undef $hook{$drname};
+		    }
+		}
+	    }
 	    $savestat = 0;
 	    $prev = 0;
 	    $in = 0;
@@ -122,8 +198,21 @@ for (@ARGV) {
 	    next;
 	}
 	elsif ($in == $subr and 
-	    (m/^\s*END\s+SUBROUTINE\s+$unitname/i or m/^\s*END\s*[!]?/i)) {
+	       (m/^\s*END\s+SUBROUTINE\s+$unitname/i or m/^\s*END\s*[!]?/i)) {
 	    # check closing drhook
+#	    print STDERR ">>> ...(END SUBROUTINE)\n";
+	    while ($listlen-- > 0) {
+		my $drname = pop(@list);
+#		print STDERR "... $drname ...(END SUBROUTINE)\n";
+		if (defined($hook{$drname})) {
+		    my $curval = $hook{$drname};
+		    if ($curval == 0) {
+			print STDERR "$f(line#$ln): A closing DR_HOOK is missing for '$drname'. Spotted near the END of a subroutine.\n";
+			++$errcnt;
+		    }
+		    undef $hook{$drname};
+		}
+	    }
 	    if ($hookstat++ == 2) { }
 	    $in = $prev;
 	    $unitname = "";
@@ -133,8 +222,21 @@ for (@ARGV) {
 	    next;
 	}
 	elsif ($in == $func and 
-	    (m/^\s*END\s+FUNCTION\s+$unitname/i or m/^\s*END\s*[!]?/i)) {
+	       (m/^\s*END\s+FUNCTION\s+$unitname/i or m/^\s*END\s*[!]?/i)) {
 	    # check closing drhook
+#	    print STDERR ">>> ...(END FUNCTION)\n";
+	    while ($listlen-- > 0) {
+		my $drname = pop(@list);
+#		print STDERR "... $drname ...(END FUNCTION)\n";
+		if (defined($hook{$drname})) {
+		    my $curval = $hook{$drname};
+		    if ($curval == 0) {
+			print STDERR "$f(line#$ln): A closing DR_HOOK is missing for '$drname'. Spotted near the END of a function.\n";
+			++$errcnt;
+		    }
+		    undef $hook{$drname};
+		}
+	    }
 	    if ($hookstat++ == 2) { }
 	    $in = $prev;
 	    $unitname = "";
@@ -143,13 +245,53 @@ for (@ARGV) {
 	    $br = 0;
 	    next;
 	}
-	elsif ($in == $prog or $in == $subr or $in == $func) {
+	elsif ($in == $prog or $in == $modu or $in == $subr or $in == $func) {
+#	    print STDERR "<$ln> ($_) in=$in (PROG=$prog, MODU=$modu SUBR=$subr, FUNC=$func)\n";
 	    if (m/^\s*(\d+\s+)?(RETURN|CYCLE|EXIT)\b/i) { # f.ex. 100 RETURN
-		# missing drhook
+		# missing drhook test
+		my $what = "$2";
+		if (($what =~ /return/i) or ($donest > 0 and ($what =~ /(cycle|exit)/i))) {
+		    my $Listlen = $listlen;
+		    my @List = @list;
+#		print STDERR ">>> ...(at $what)\n";
+		    while ($Listlen-- > 0) {
+			my $drname = pop(@List);
+#		    print STDERR "... $drname ...(at $what)\n";
+			if (defined($hook{$drname})) {
+			    my $curval = $hook{$drname};
+			    if ($curval == 0) {
+				print STDERR "$f(line#$ln): A closing DR_HOOK is missing for '$drname' before ${what}-statement.\n";
+				++$errcnt;
+				$Listlen = 0;
+			    }
+			}
+		    }
+		}
 		if ($hookstat == 2) { }
+		next;
 	    }
-	    elsif ($hookstat == 2 and m/(\)\s*)(RETURN|CYCLE|EXIT)\b(.*)/i) { # f.ex. IF (cond) RETURN
-		# missing drhook
+	    elsif (#$hookstat == 2 and 
+		   m/(\)\s*)(RETURN|CYCLE|EXIT)\b(.*)/i) { # f.ex. IF (cond) RETURN
+		# missing drhook test
+		my $what = "$2";
+#		print STDERR ">>> ...(at $what : $donest)\n";
+		if (($what =~ /return/i) or ($donest > 0 and ($what =~ /(cycle|exit)/i))) {
+		    my $Listlen = $listlen;
+		    my @List = @list;
+#		print STDERR ">>> ...(at $what)\n";
+		    while ($Listlen-- > 0) {
+			my $drname = pop(@List);
+#		    print STDERR "... $drname ...(at $what)\n";
+			if (defined($hook{$drname})) {
+			    my $curval = $hook{$drname};
+			    if ($curval == 0) {
+				print STDERR "$f(line#$ln): A closing DR_HOOK is missing for '$drname' before ${what}-statement.\n";
+				++$errcnt;
+				$Listlen = 0;
+			    }
+			}
+		    }
+		}
 		next;
 	    }
 	    elsif ($hookstat == 1 and !$prevcontline and
@@ -209,6 +351,8 @@ for (@ARGV) {
 	}
 
     }
+
+    print STDERR "$f: total $errcnt error(s) encountered\n" if ($errcnt > 0);
 
 }
 
