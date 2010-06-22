@@ -29,16 +29,18 @@
 #
 # Extended usage
 # EXT_BDDIR and EXT_ACCESS can be defined by user
-# If we in sms/config_exp.h define e.g.
+# If we in sms/config_exp.h define and export e.g.
 # EXT_BDDIR=smhi:/data/ariv/E11/YYYY/MM/DD/HH/E11_@YYYY@@MM@@DD@@HH@@00+0@LLL@H00M
+# with optional EXT_BDFILE=SOME_FILENAME
 # EXT_ACCESS=scp
-# We would expect to make an scp of EXT_BDDIR to BDDIR
+# We would expect to make an scp of EXT_BDDIR/EXT_BDFILE to BDDIR
 # 
-# Rules for name convention and access is defened in %rules below.
+# Rules for name convention and access is defined in %rules below.
 #
 # Alternatively nameing can be given in sms/config_exp.h via BDDIR
 # ("+" must be included) e.g.
 # BDDIR=/hirlam/RCRa/@YYYY@/@MM@/@DD@/@HH@/fc@YYYY@@MM@@DD@@HH00+@LLL@md
+# With filenames without the "+" you must define and export BDFILE in sms/config_exp.h
 #
 # Defined rules depending on HOST_MODEL
 
@@ -99,8 +101,10 @@ $rules{$host_model}{BDDIR} = $ENV{BDDIR} ;
 
 # Pick up environment driven rules
 $ext_access_changed = 0 ;
-if ( $ENV{INT_BDFILE} ) { $rules{$host_model}{INT_BDFILE}  = $ENV{INT_BDFILE}  ; } ;
-if ( $ENV{EXT_BDDIR}  ) { $rules{$host_model}{EXT_BDDIR}  = $ENV{EXT_BDDIR}  ; } ;
+if ( $ENV{INT_BDFILE} ) { $rules{$host_model}{INT_BDFILE} = $ENV{INT_BDFILE}  ; } ;
+if ( $ENV{EXT_BDDIR}  ) { $rules{$host_model}{EXT_BDDIR}  = $ENV{EXT_BDDIR}   ; } ;
+if ( $ENV{EXT_BDFILE} ) { $rules{$host_model}{EXT_BDFILE} = $ENV{EXT_BDFILE}  ; } ;
+if ( $ENV{BDFILE}     ) { $rules{$host_model}{BDFILE}     = $ENV{BDFILE}      ; } ;
 if ( $ENV{EXT_ACCESS} ) { $rules{$host_model}{EXT_ACCESS} = $ENV{EXT_ACCESS} ; $ext_access_changed = 1 ; } ;
 
 print " EXT_BDDIR: $rules{$host_model}{EXT_BDDIR}\n";
@@ -235,18 +239,33 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
       $write_surf_ini = 0 ;
     }
 
-    # Add file name unless given in sms/config_exp.h
-    unless ( $bdpath =~/\+/ ) {
+    # Add file name to bdpath 
+    if ( exists ( $rules{$host_model}{BDFILE} ) ) {
+         $bdpath    = $bdpath.'/'.$rules{$host_model}{BDFILE}; 
+         $bdpath_an = $bdpath.'/'.$rules{$host_model}{BDFILE}; 
+    } elsif ( $bdpath !=~/\+/ ) {
       if ( $ii == 0 ) { 
          $bdpath    = $bdpath.'/'.$rules{$host_model}{FC}; 
          $bdpath_an = $bdpath.'/'.$rules{$host_model}{AN}; 
-      } else { $bdpath = $bdpath.'/'.$rules{$host_model}{FC}; } ;
+      } else {
+         $bdpath = $bdpath.'/'.$rules{$host_model}{FC}; 
+      } ;
     } ;
 
+    # Add file name to ext_bdpath
     if ( $ext_bdpath ) {
-      unless ( $ext_bdpath =~/\+/ ) {
-        if ( $ii == 0 ) { $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{AN}; 
-        } else { $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{FC}; } ;
+      if ( exists ( $rules{$host_model}{EXT_BDFILE} ) ) {
+         if ( $ii == 0 ) { 
+           $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{EXT_BDFILE}; 
+         } else {
+           $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{EXT_BDFILE};
+         } ;
+      } elsif ( $ext_bdpath !=~/\+/ ) {
+         if ( $ii == 0 ) {
+           $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{AN}; 
+         } else {
+           $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{FC}; 
+         } ;
       } ;
     } ;
 
