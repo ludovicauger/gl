@@ -107,7 +107,7 @@ FUNCTION VerifDate(kdate)
     IF ((idate < IDATDEB).OR.(idate > IDATFIN) .OR. ((idate == IDATFIN).AND.(kdate(6) > 0))) VerifDate = .FALSE. 
   ENDIF
 
-  IF (LHOOK) CALL DR_HOOK('BATOR_VERIFDATE',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('VERIFDATE',1,ZHOOK_HANDLE)
 END FUNCTION VerifDate
 
 !=====================================================================

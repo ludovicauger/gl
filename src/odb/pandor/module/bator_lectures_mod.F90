@@ -575,7 +575,7 @@ SUBROUTINE bator_lecgrib0(kfic)
   TREF_FICOBS(kfic)%nbwag = inbloc*TREF_FICOBS(kfic)%nbwag
   WRITE(BATOUT,601) cgrid,inbloc,TREF_FICOBS(kfic)%nbwag
 
-IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB0',1,ZHOOK_HANDLE)
 RETURN
 
 !  formats
