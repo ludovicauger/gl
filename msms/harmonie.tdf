@@ -94,6 +94,9 @@ if( $ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none' )
          complete 1
 endif
          task MARS_stage_bd
+if( $ENV{HOST_MODEL} ne 'ifs' )
+         complete 1
+endif
       endfamily # MARS
 
       family Hour
