@@ -8,6 +8,7 @@
 export COMPCENTRE=SMHI
 
 # Configuration identifier for gmkpack and util config files
+export MAKEUP=${MAKEUP-no}
 export HARMONIE_CONFIG=gimle
 
 # Location of working data, fast and large system
