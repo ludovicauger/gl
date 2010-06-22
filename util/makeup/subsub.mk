@@ -8,6 +8,33 @@ All:	$(OBJS)
 .SUFFIXES:
 .SUFFIXES: .f .f90 .F .F90 .sql .ddl_ .l .y .c .o 
 
+#ODBEXTRAFLAGS=-V -v
+ODBEXTRAFLAGS=
+ODBSQLFLAGS=-O3 -C -DCANARI -UECMWF $(ODBEXTRAFLAGS)
+ODB_COMPILE_DDL=env ODB_COMPILER_FLAGS=odb98.flags $(ODBSQL) $(ODBSQLFLAGS) -c -I . -l $(ODBASE)
+#ODB_COMPILE_SQL=$(ODB_COMPILE_DDL) -i -w -s -S # do not use this as the scripts gen_static is used instead
+ODB_COMPILE_SQL=$(ODB_COMPILE_DDL) -i -w
+
+%.o : %.ddl_
+	$(ODB_COMPILE_DDL) $*.ddl
+	$(CMDROOT)/gen_static $(ODBASE) *.sql
+	@pwd; ls -ltr $(ODBASE)*.c || :
+	@set -e; for f in $(ODBASE)*.c ; do \
+	  echo   "$(CC) $(CCFLAGS) -c $$f" ; \
+	  $(CC) $(INCL) $(CCFLAGS) -c $$f  ; \
+	done
+
+%.o : %.sql
+	@/bin/rm -f $*.o
+	$(ODB_COMPILE_SQL) $<
+	@\mv $(ODBASE)_$*.c $*.c
+	@echo   "$(CC) $(CCFLAGS) -c $*.c"
+	@$(CC) $(INCL) $(CCFLAGS) -c $*.c
+
+%.o : %.c
+	@echo   "$(CC) $(CCFLAGS) -c $<"
+	@$(CC) $(INCL) $(CCFLAGS) -c $<
+
 %.o : %.f90
 	@echo           "$(FC) $(FCFLAGS) $(FCFREE) $(AUTODBL) -c $<"
 	@set -e; \cd $(<D); bn=$(<F:.f90=); \
@@ -37,33 +64,6 @@ endif
 	@echo                      "$(FC) $(FCFLAGS) $(FCFREE) -c $<"
 	@set -e; \cd $(<D); $(FC) $(INCL) $(FCFLAGS) $(FCFREE) -c $(<F)
 	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $<
-
-#ODBEXTRAFLAGS=-V -v
-ODBEXTRAFLAGS=
-ODBSQLFLAGS=-O3 -C -DCANARI -UECMWF $(ODBEXTRAFLAGS)
-ODB_COMPILE_DDL=env ODB_COMPILER_FLAGS=odb98.flags $(ODBSQL) $(ODBSQLFLAGS) -c -I . -l $(ODBASE)
-#ODB_COMPILE_SQL=$(ODB_COMPILE_DDL) -i -w -s -S # do not use this as the scripts gen_static is used instead
-ODB_COMPILE_SQL=$(ODB_COMPILE_DDL) -i -w
-
-%.o : %.ddl_
-	$(ODB_COMPILE_DDL) $*.ddl
-	$(CMDROOT)/gen_static $(ODBASE) *.sql
-	@pwd; ls -ltr $(ODBASE)*.c || :
-	@set -e; for f in $(ODBASE)*.c ; do \
-	  echo   "$(CC) $(CCFLAGS) -c $$f" ; \
-	  $(CC) $(INCL) $(CCFLAGS) -c $$f  ; \
-	done
-
-%.o : %.sql
-	@/bin/rm -f $*.o
-	$(ODB_COMPILE_SQL) $<
-	@\mv $(ODBASE)_$*.c $*.c
-	@echo   "$(CC) $(CCFLAGS) -c $*.c"
-	@$(CC) $(INCL) $(CCFLAGS) -c $*.c
-
-%.o : %.c
-	@echo   "$(CC) $(CCFLAGS) -c $<"
-	@$(CC) $(INCL) $(CCFLAGS) -c $<
 
 clean:  tidy
 	@/bin/rm -f *.o *.a *.so *.la *.$(MOD) || :
