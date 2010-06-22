@@ -43,12 +43,9 @@ if ( $ENV{MAKEUP} eq 'yes' )
          task Makeup
 
       family Utilities
-         trigger ( Makeup == complete )
-         task Make_gl
          task Make_monitor
-         task Make_oulan
-iflike($ENV{HOST0},ecga)
-         task Make_gl_ecgate
+if ( $ENV{COMPCENTRE} ne 'ECMWF' )
+         complete 1
 endif
       endfamily # Utilities
       task Archive_log

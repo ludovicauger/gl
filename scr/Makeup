@@ -72,6 +72,10 @@ if [ "$BUILD_ROOTPACK" == "yes" ] ; then
   $MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` PRECOMPILED=$HM_REV/Precompiled/$HARMONIE_CONFIG precompiled
 fi
 
+# Copy binaries to BINDIR
+[[ -s $BINDIR ]] || mkdir -p $BINDIR
+gmake bindir BINDIR=$BINDIR
+
 # Normal exit
 trap - 0
 exit
