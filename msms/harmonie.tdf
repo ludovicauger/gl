@@ -41,18 +41,17 @@ endif
       trigger ( InitRun == complete )
 if ( $ENV{MAKEUP} eq 'yes' )
          task Makeup
-
+if ( $ENV{COMPCENTRE} eq 'ECMWF' )
       family Utilities
-         trigger ( Makeup == complete )
-         task Make_gl
          task Make_monitor
-         task Make_oulan
-iflike($ENV{HOST0},ecga)
-         task Make_gl_ecgate
-endif
       endfamily # Utilities
+endif
       task Archive_log
+if ( $ENV{COMPCENTRE} eq 'ECMWF' )
          trigger (Makeup == complete and Utilities == complete )
+else
+         trigger (Makeup == complete )
+endif
 else
       family Rootpack_family
 ifeq($ENV{BUILD_ROOTPACK},no)
@@ -65,7 +64,6 @@ endif
       endfamily # Rootpack_family
       task Build_pack
          trigger ( Rootpack_family == complete )
-
       family Utilities
          trigger ( Rootpack_family == complete )
          task Make_gl
