@@ -62,8 +62,11 @@ endif
             trigger ( Build_gmkpack == complete )
             edit FORCE_BUILD no
       endfamily # Rootpack_family
-      task Build_pack
+      task Build_master
          trigger ( Rootpack_family == complete )
+      task Build_others
+         trigger ( Build_master == complete )
+
       family Utilities
          trigger ( Rootpack_family == complete )
          task Make_gl
@@ -74,7 +77,7 @@ iflike($ENV{HOST0},ecga)
 endif
       endfamily # Utilities
       task Archive_log
-         trigger (Build_pack == complete and Utilities == complete )
+         trigger (Build_others == complete and Utilities == complete )
 endif
    endfamily # Build
 
