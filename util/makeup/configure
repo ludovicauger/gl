@@ -252,9 +252,13 @@ if [[ ! -d "$MPIDIR_INCL" ]] || [[ ! -f $MPIDIR_INCL/mpif.h ]] ; then
   MPIDIR_INCL=$MPIDIR
 fi
 
-#-- Define XARGS
+#-- Define XARGS (check your config first)
 
-if [[ -x /opt/freeware/bin/xargs ]] ; then
+found=1
+egrep '^XARGS=' $config >/dev/null 2>&1 || found=0
+if [[ $found -eq 1 ]] ; then
+  xargs=$(egrep '^XARGS=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//' | awk '{print $1}')
+elif [[ -x /opt/freeware/bin/xargs ]] ; then
   xargs=/opt/freeware/bin/xargs
 else
   xargs=$(whence xargs 2>/dev/null || echo "xargs")
@@ -265,9 +269,13 @@ if [[ X"$xn" != X ]] ; then
   xargs="$xargs -n $xn"
 fi
 
-#-- Define FIND
+#-- Define FIND (check your config first)
 
-if [[ -x /opt/freeware/bin/find ]] ; then
+found=1
+egrep '^FIND=' $config >/dev/null 2>&1 || found=0
+if [[ $found -eq 1 ]] ; then
+  FIND=$(egrep '^FIND=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//' | awk '{print $1}')
+elif [[ -x /opt/freeware/bin/find ]] ; then
   FIND=/opt/freeware/bin/find
 else
   FIND=find

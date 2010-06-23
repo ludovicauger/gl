@@ -7,6 +7,9 @@
 #  module swap fortran/xlf/12.1.0.0 fortran/xlf/12.1.0.3
 #
 
+XARGS=/ms_perm/hirlam/sys/xargs
+FIND=/opt/freeware/bin/find
+
 MOD=mod
 NPES=16
 
