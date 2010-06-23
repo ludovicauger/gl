@@ -48,14 +48,14 @@ all: rsync masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
 
 bindir:
 	[[ -d $(BINDIR) ]] || mkdir -p $(BINDIR)
-	/bin/cp $(ALL_EXES) $(BINDIR)/
-	/bin/mv $(BINDIR)/ioassign $(BINDIR)/IOASSIGN
-	/bin/mv $(BINDIR)/ODBTOOLS $(BINDIR)/shuffle
+	-/bin/cp $(ALL_EXES) $(BINDIR)/
+	-/bin/mv $(BINDIR)/ioassign $(BINDIR)/IOASSIGN
+	-/bin/mv $(BINDIR)/ODBTOOLS $(BINDIR)/shuffle
 	ls -l $(BINDIR)
 
 libdir:
 	[[ -d $(LIBDIR) ]] || mkdir -p $(LIBDIR)
-	/bin/cp $(LIBSFULL) $(LIBDIR)/
+	-/bin/cp $(LIBSFULL) $(LIBDIR)/
 	ls -l $(LIBDIR)
 
 aux_exes: $(AUX_EXES)
