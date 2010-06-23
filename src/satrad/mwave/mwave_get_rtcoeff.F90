@@ -93,6 +93,7 @@ do isat = 1,knsat
       if (errorstatus /= errorstatus_success ) then
           kerror = errorstatus
           write (nulout,*) 'rttov_readcoeffs fatal error'
+	  if (lhook) call dr_hook('MWAVE_GET_RTCOEFF',1,zhook_handle)
           return
       endif
 
@@ -106,6 +107,7 @@ do isat = 1,knsat
       if (errorstatus /= errorstatus_success ) then
           kerror = errorstatus
           write (nulout,*) 'rttov_readscattcoeffs fatal error'
+	  if (lhook) call dr_hook('MWAVE_GET_RTCOEFF',1,zhook_handle)
           return
       endif
       

@@ -137,7 +137,7 @@ Subroutine rttov_eddington_ad ( &
 
   !- End of header --------------------------------------------------------
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_AD',0_jpim,ZHOOK_HANDLE)        
+  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_AD',0,ZHOOK_HANDLE)        
 
   if (nprofilesad == nprofiles) then 
     adk = adk_adjoint   ! Adjoint mode

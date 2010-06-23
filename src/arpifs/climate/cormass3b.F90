@@ -87,7 +87,7 @@ IF (LHOOK) CALL DR_HOOK('CORMASS3B',0,ZHOOK_HANDLE)
 
 !*       1.1   INITIALISISATIONS
 !               - - - - - - - - 
-IF (LHOOK) CALL DR_HOOK('CORMASS3B',0,ZHOOK_HANDLE)
+
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) '    ====================================== '
 WRITE(NULOUT,*) '    =======  ENTRANCE IN CORMASS3B ======= '

@@ -253,7 +253,7 @@ Subroutine rttov_scatt(   &
   If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
      Write( errMessage, '( "error in rttov_direct")' )
      Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT',1_jpim,ZHOOK_HANDLE)
+     IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT',1,ZHOOK_HANDLE)
      Return
   End If
 
@@ -282,7 +282,7 @@ Subroutine rttov_scatt(   &
   If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
      Write( errMessage, '( "error in rttov_iniscatt")' )
      Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT',1_jpim,ZHOOK_HANDLE)
+     IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT',1,ZHOOK_HANDLE)
      Return
   End If
 

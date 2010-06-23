@@ -258,7 +258,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      1. Initialize constants
 
-IF (LHOOK) CALL DR_HOOK('SURFSEBTL_CTL_MOD:SURFSEB_CTL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SURFSEBTL_CTL_MOD:SURFSEBTL_CTL',0,ZHOOK_HANDLE)
 ZDELTA=RVTMP2              ! moisture coeff. in cp  
 ZLARGE=1.E10_JPRB          ! large number to impose Tsk=SST
 ZLARGESN=50._JPRB          ! large number to constrain Tsk variations in case

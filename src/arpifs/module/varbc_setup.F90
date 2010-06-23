@@ -263,7 +263,7 @@ ENDIF
 
 IF (nobgroup==0) THEN
   WRITE(nulout,'(/,a)') myname//': Nothing else to do.'
-  IF (lhook) CALL dr_hook('myname',1,zhook_handle)
+  IF (lhook) CALL dr_hook(myname,1,zhook_handle)
   RETURN
 ENDIF
 
@@ -298,7 +298,7 @@ CALL print_table(0)
 CALL print_table(1)
 CALL print_table(5)
 
-IF (lhook) CALL dr_hook('myname',1,zhook_handle)
+IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 
 END SUBROUTINE setup_traj
 

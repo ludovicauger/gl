@@ -28,6 +28,7 @@ IF (LHOOK) CALL DR_HOOK('BLACKBOX_INIT', 0, ZHOOK_HANDLE)
       CALL dynamic_linking(KRETCODE)
       if (KRETCODE /= 0) then
          write(KOUT,*) 'BLACKBOX_INIT: Dynamic linking failed'
+	 IF (LHOOK) CALL DR_HOOK('BLACKBOX_INIT', 1, ZHOOK_HANDLE)
          return
       endif
 
