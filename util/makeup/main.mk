@@ -46,11 +46,17 @@ THIS_HURTS=$(shell echo "$(MAKEFLAGS)" | perl -pe 's/^.*?--\s+//; s/\b([a-z])\b/
 
 all: rsync masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
 
-bindir: all
-	[[ ! -d $(BINDIR) ]] || /bin/cp $(ALL_EXES) $(BINDIR)
+bindir:
+	[[ -d $(BINDIR) ]] || mkdir -p $(BINDIR)
+	/bin/cp $(ALL_EXES) $(BINDIR)/
+	/bin/mv $(BINDIR)/ioassign $(BINDIR)/IOASSIGN
+	/bin/mv $(BINDIR)/ODBTOOLS $(BINDIR)/shuffle
+	ls -l $(BINDIR)
 
-libdir: all
-	[[ ! -d $(LIBDIR) ]] || /bin/cp $(LIBSFULL) $(LIBDIR)
+libdir:
+	[[ -d $(LIBDIR) ]] || mkdir -p $(LIBDIR)
+	/bin/cp $(LIBSFULL) $(LIBDIR)/
+	ls -l $(LIBDIR)
 
 aux_exes: $(AUX_EXES)
 
