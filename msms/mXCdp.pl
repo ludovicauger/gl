@@ -223,6 +223,7 @@ sub WsS {
          $VAR_state{$path} = 0;
          $VAR_V{$path} = $news;
       }
+      XshowEmoticon($path,$news);
       XnodeStC($path,$STSGNF[$news]);
    }
 }
@@ -807,6 +808,8 @@ sub Xinit {
    $XMW->Pixmap('no_comm',-file => "$ENV{HM_LIB}/msms/no_comm.xpm");
    $XMW->Pixmap('comm_active',-file => "$ENV{HM_LIB}/msms/comm_active.xpm");
    $XMW->Pixmap('no_server',-file => "$ENV{HM_LIB}/msms/no_server.xpm");
+   $XMW->Pixmap('smile',-file => "$ENV{HM_LIB}/msms/smile.xpm");
+   $XMW->Pixmap('frown',-file => "$ENV{HM_LIB}/msms/frown.xpm");
    my $img = ( $wrunning ? 'no_comm' : 'no_server' );
    $xcommind = $xfmenu->Menubutton(-image=>$img);
    $xcommind->pack(-padx=>25,-side=>'left');
@@ -2344,6 +2347,9 @@ sub XStC {
    my ( $Path, $NewS ) = @_;
    my $url = '_ctrl/set?t=' . $Path . '&s=' . $STSGNF{$NewS};
    WsendRequest($url,\&WevalPL);
+   if ( $VAR_T{$Path} eq 'T' and $NewS eq 'queued' ) {
+      XnewManualSubmit($Path);
+   }
 }
 # ------------------------------------------------------------------------------
 sub XSubmit {
@@ -2368,12 +2374,14 @@ sub XSubmit {
                return;
             }
          }
-	 unless ( Jsubmit($Task,1) ) {
-	    $XMW->Dialog(-title => "$SuiteList: Error:",
-			 -text  => "Cannot submit $Task",
+	 if ( Jsubmit($Task,1) ) {
+	    XnewManualSubmit($Task);
+         } else {
+	    $XMW->Dialog(-title => "$SuiteList: Internal error:",
+			 -text  => "Cannot submit $Task, please try again",
 			 -bitmap => 'error',
 			 -buttons => [ 'OK' ])->Show;
-	 }
+	 } 
       }
    } else {
       if ( Jsubmit($Task,0) ) {
@@ -2381,10 +2389,10 @@ sub XSubmit {
 	 &WsendRequest('_eval',\&WevalPL,$content);
          XSubmit($Task);
       } else {
-         $XMW->Dialog(-title => "$SuiteList: Error:",
-                   -text  => "Cannot submit $Task",
-                   -bitmap => 'error',
-                   -buttons => [ 'OK' ])->Show;
+         $XMW->Dialog(-title => "$SuiteList: Internal error:",
+		      -text  => "Cannot submit $Task, please try again",
+		      -bitmap => 'error',
+		      -buttons => [ 'OK' ])->Show;
       }
    }
 }
@@ -2810,6 +2818,40 @@ sub XshowComm {
    }
    $xcommind->configure(-image=>$img);
    $xballoon->attach($xcommind,-state=>'balloon',-balloonmsg=>$text);
+}
+# ------------------------------------------------------------------------------
+sub XnewManualSubmit {
+# register a new manual submit, remove old ones complete or aborted
+    my($Task) = @_;
+    # New successful submit, remove old emoticons
+    for my $task ( keys %Manually_submitted ) {
+	if ($VAR_V{$task} == $STSGNF{complete} or $VAR_V{$task} == $STSGNF{aborted}) {
+	    my $xemoticon = $Xemoticon{$task};
+	    $xemoticon->destroy if ( Tk::Exists($xemoticon) );
+	    delete $Xemoticon{$task};
+	    delete $Manually_submitted{$task};
+	}
+    }
+    $Manually_submitted{$Task} = 1;
+}
+# ------------------------------------------------------------------------------
+sub XshowEmoticon {
+# display emoticon for manually submitted tasks that complete or abort
+    my($path,$status) = @_;
+    for my $task ( keys %Manually_submitted ) {
+	if ( $path eq $task ) {
+	    my $xemoticon = $Xemoticon{$path};
+	    $xemoticon->destroy if ( Tk::Exists($xemoticon) );
+	    delete $Xemoticon{$path};
+	    if ($status == $STSGNF{complete}) {
+		$Xemoticon{$path} = $Xnode{$path}->parent->parent->Label(-image=>'smile')
+		    ->pack(-side=>'left',-fill=>'y');
+	    } elsif ($status == $STSGNF{aborted}) {
+		$Xemoticon{$path} = $Xnode{$path}->parent->parent->Label(-image=>'frown')
+		    ->pack(-side=>'left',-fill=>'y');
+	    }
+	}
+    }
 }
 # ------------------------------------------------------------------------------
 sub JfindEdit{
@@ -3327,6 +3369,7 @@ sub readCKPF {
 	   }
 # invoke the monitor for the node, not for the variable
 	   $status = $VAR_V{$path} if ( $path =~ s/:.*// );
+           XshowEmoticon($path,$status);
 	   XnodeStC($path,$STSGNF[$status]);
 # update repeat variable
 	   Xrepeat($path) if (exists $REPEAT{$path});
