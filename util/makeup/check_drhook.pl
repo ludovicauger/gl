@@ -104,6 +104,7 @@ for (@ARGV) {
 
 	if (m!CALL\s+DR_HOOK\s*\(\s*(\'.*?\'|\S+|\'.*?\'//\S+)\s*,\s*(\d+)\s*,\s*\S+\s*\)!i) {
 	    my $drname = "$1";
+	    next if ($drname eq "myname"); # for now ...
 	    my $num = $2;
 	    #my $test = defined($hook{$drname});
 	    #print STDERR "CALL DR_HOOK($drname, $num, ...) : defined test = $test\n";
