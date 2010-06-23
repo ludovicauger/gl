@@ -487,6 +487,6 @@ integer(kind=jpim)   ::   jl,  jk, jintt
     endif 
 !  ***********************************************************   
 
-    if (lhook) call dr_hook('hlconds',1,zhook_handle)
+    if (lhook) call dr_hook('hlaconds',1,zhook_handle)
 
 end subroutine hlaconds
