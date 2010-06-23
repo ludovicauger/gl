@@ -9,6 +9,7 @@ Needs %Env_system%
 %end
 
 %include <sms.h>
+%include <config_exp.h>
 
 # make the system known to this run
 . %Env_system%
