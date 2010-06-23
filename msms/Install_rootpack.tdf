@@ -27,6 +27,7 @@ suite $ENV{EXP}
       trigger ( InitRun == complete )
 if ( $ENV{MAKEUP} eq 'yes' )
          task Makeup
+            edit FORCE_BUILD yes
 if ( $ENV{COMPCENTRE} eq 'ECMWF' )
       family Utilities
          task Make_monitor

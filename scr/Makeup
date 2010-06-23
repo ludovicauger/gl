@@ -1,5 +1,7 @@
 #!/bin/sh -x
 
+set -x 
+
 #
 # Build executables/libraries with Makeup
 #
@@ -10,8 +12,13 @@
 . header.sh
 
 ROOTDIR=$HM_LIB export ROOTDIR
+PRECOMPILED=${PRECOMPILED-$HM_REV/Precompiled/$HARMONIE_CONFIG}
 
+
+#
 # Take argument on FORCE_BUILD
+#
+
 if [ $# -eq 1 ] ; then
   FORCE_BUILD=$1
 else
@@ -21,60 +28,80 @@ fi
 mkdir -p $ROOTDIR/$HARMONIE_CONFIG/src || exit
 cd $ROOTDIR/$HARMONIE_CONFIG
 
+
 #
-# Sync precompiled stuff from HM_REV/Precompiled/$HARMONIE_CONFIG
+# Sync precompiled stuff from PRECOMPILED if available
 #
+
 if [ $FORCE_BUILD == no ] ; then
- if [ -s $HM_REV/Precompiled/$HARMONIE_CONFIG/src ] ; then
-   echo "Using precompiled binaries ..."
-   rsync -au $RSYNC_EXCLUDE $HM_REV/Precompiled/$HARMONIE_CONFIG/src . || exit
-   rsync -au $RSYNC_EXCLUDE --exclude=gmkpack --exclude=makeup $HM_REV/Precompiled/$HARMONIE_CONFIG/util . || exit
-   NU="/Not_used"
+ if [ -s $PRECOMPILED/src ] ; then
+
+   if [ -s already_in_sync ] ; then
+      echo "Already in sync with precompiled binaries ..."
+   else
+
+      echo "Using precompiled binaries ..."
+
+      rsync -au $RSYNC_EXCLUDE $PRECOMPILED/src . || exit
+      rsync -au $RSYNC_EXCLUDE --exclude=gmkpack --exclude=makeup $PRECOMPILED/util . || exit
+      NU=""
+      echo "Syncronized to $PRECOMPILED" > already_in_sync
+   fi
+
  else
    echo "NO precompiled binaries available for this revision - configuration: $HM_REV - $HARMONIE_CONFIG"
    echo "Forcing full compilation ..."
    FORCE_BUILD=yes
+   NU=""
  fi
 fi
 
 
 #
-# Sync sources (src + util) from HM_REV, HM_CMODS and HM_LIB
+# Sync sources (src + util) from HM_LIB
 #
 
-for SYNC_DIR in $HM_REV$NU $HM_CMODS$NU $HM_LIB ; do
-  if [[ -s $SYNC_DIR/src ]] ; then
-   for PROJ in $( ls $SYNC_DIR/src ) ; do
-          rsync -au $RSYNC_EXCLUDE $SYNC_DIR/src/$PROJ/ src/$PROJ || exit
+if [[ -s $HM_LIB/src ]] ; then
+   for PROJ in $( ls $HM_LIB/src ) ; do
+          rsync -au $RSYNC_EXCLUDE $HM_LIB/src/$PROJ/ src/$PROJ || exit
    done
-  fi
-  if [[ -s $SYNC_DIR/util ]] ; then
-   rsync -au $RSYNC_EXCLUDE $SYNC_DIR/util . || exit
-  fi
-done
+fi
+if [[ -s $HM_LIB/util ]] ; then
+   rsync -au $RSYNC_EXCLUDE $HM_LIB/util . || exit
+fi
+
 
 #
-# Make up the executables
+# Configure and make the executables
 #
+
+cd $ROOTDIR/$HARMONIE_CONFIG/src
 
 if [ $FORCE_BUILD != no ] ; then
-cd src
-../util/makeup/configure -d config.$HARMONIE_CONFIG
+  ../util/makeup/configure -d config.$HARMONIE_CONFIG
 fi
 
-$MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` NPES=8
+$MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` NPES=${NPROC-2}
+
 
 #
-# Build precompiled stuff (RootPack in GMKpack) if requested 
+# Build precompiled stuff (like rootpack in gmkpack) if requested 
 #
+
 if [ "$BUILD_ROOTPACK" == "yes" ] ; then
-  echo "make precompiled ROOT=$HM_REV/Precompiled/$HARMONIE_CONFIG"
-  $MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` PRECOMPILED=$HM_REV/Precompiled/$HARMONIE_CONFIG precompiled
+  echo "make precompiled ROOT=$PRECOMPILED"
+  cd $ROOTDIR/$HARMONIE_CONFIG/src
+  $MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` PRECOMPILED=$PRECOMPILED precompiled NPES=${NPROC-2}
 fi
 
-# Copy binaries to BINDIR
+
+#
+# Copy binaries to BINDIR and change names
+#
+
 [[ -s $BINDIR ]] || mkdir -p $BINDIR
 gmake bindir BINDIR=$BINDIR
+
 
 # Normal exit
 trap - 0
