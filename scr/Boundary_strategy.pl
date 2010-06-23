@@ -95,21 +95,33 @@ print "     BDINT: $bdint\n";
 print "   BDCYCLE: $bdcycle\n";
 print "  STRATEGY: $strategy\n";
 print "     BDDIR: $ENV{BDDIR}\n";
+if ( $ENV{BDFILE}     ) { 
+     $rules{$host_model}{BDFILE}     = $ENV{BDFILE}      ; 
+     print "    BDFILE: $ENV{BDFILE}\n";
+} ;
 print "HOST_MODEL: $ENV{HOST_MODEL}\n";
 
 $rules{$host_model}{BDDIR} = $ENV{BDDIR} ;
 
 # Pick up environment driven rules
 $ext_access_changed = 0 ;
-if ( $ENV{INT_BDFILE} ) { $rules{$host_model}{INT_BDFILE} = $ENV{INT_BDFILE}  ; } ;
-if ( $ENV{EXT_BDDIR}  ) { $rules{$host_model}{EXT_BDDIR}  = $ENV{EXT_BDDIR}   ; } ;
-if ( $ENV{EXT_BDFILE} ) { $rules{$host_model}{EXT_BDFILE} = $ENV{EXT_BDFILE}  ; } ;
-if ( $ENV{BDFILE}     ) { $rules{$host_model}{BDFILE}     = $ENV{BDFILE}      ; } ;
-if ( $ENV{EXT_ACCESS} ) { $rules{$host_model}{EXT_ACCESS} = $ENV{EXT_ACCESS} ; $ext_access_changed = 1 ; } ;
+if ( $ENV{INT_BDFILE} ) {
+   $rules{$host_model}{INT_BDFILE} = $ENV{INT_BDFILE}  ; 
+   print "INT_BDFILE: $rules{$host_model}{INT_BDFILE}\n";
+} ;
+if ( $ENV{EXT_BDDIR}  ) {
+   $rules{$host_model}{EXT_BDDIR}  = $ENV{EXT_BDDIR}   ;
+   print " EXT_BDDIR: $rules{$host_model}{EXT_BDDIR}\n";
+} ;
+if ( $ENV{EXT_BDFILE} ) {
+   $rules{$host_model}{EXT_BDFILE} = $ENV{EXT_BDFILE}  ;
+   print "EXT_BDFILE: $rules{$host_model}{EXT_BDFILE}\n";
+} ;
+if ( $ENV{EXT_ACCESS} ) {
+    $rules{$host_model}{EXT_ACCESS} = $ENV{EXT_ACCESS} ; $ext_access_changed = 1 ;
+    print "EXT_ACCESS: $rules{$host_model}{EXT_ACCESS}\n";
+ } ;
 
-print " EXT_BDDIR: $rules{$host_model}{EXT_BDDIR}\n";
-print "EXT_ACCESS: $rules{$host_model}{EXT_ACCESS}\n";
-print "INT_BDFILE: $rules{$host_model}{INT_BDFILE}\n";
 
 print "\n# The output bdstrategy file has the format of \n";
 print "# NNN|YYYYMMDDHH INT_BDFILE BDFILE BDFILE_REQUEST_METHOD \n";
@@ -243,30 +255,38 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
     if ( exists ( $rules{$host_model}{BDFILE} ) ) {
          $bdpath    = $bdpath.'/'.$rules{$host_model}{BDFILE}; 
          $bdpath_an = $bdpath.'/'.$rules{$host_model}{BDFILE}; 
-    } elsif ( $bdpath !=~/\+/ ) {
+    } else {
+     unless ( $bdpath =~ /\+/ ) {
       if ( $ii == 0 ) { 
          $bdpath    = $bdpath.'/'.$rules{$host_model}{FC}; 
          $bdpath_an = $bdpath.'/'.$rules{$host_model}{AN}; 
       } else {
-         $bdpath = $bdpath.'/'.$rules{$host_model}{FC}; 
+         $bdpath    = $bdpath.'/'.$rules{$host_model}{FC}; 
       } ;
-    } ;
+     } ;
+    };
 
     # Add file name to ext_bdpath
     if ( $ext_bdpath ) {
       if ( exists ( $rules{$host_model}{EXT_BDFILE} ) ) {
+
          if ( $ii == 0 ) { 
            $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{EXT_BDFILE}; 
          } else {
            $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{EXT_BDFILE};
          } ;
-      } elsif ( $ext_bdpath !=~/\+/ ) {
-         if ( $ii == 0 ) {
-           $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{AN}; 
-         } else {
-           $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{FC}; 
+
+      } else {
+
+         unless ( $ext_bdpath =~ /\+/ ) {
+           if ( $ii == 0 ) {
+             $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{AN}; 
+           } else {
+             $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{FC}; 
+           } ;
          } ;
-      } ;
+
+     } ;
     } ;
 
     # Build file path
