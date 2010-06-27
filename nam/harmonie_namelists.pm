@@ -117,7 +117,7 @@
   'N_VMASS' => '0,',
  },
  NAMPAR0=>{
-  'MBX_SIZE' => '64000000,',
+  'MBX_SIZE' => '640000000,',
   'LMPOFF'   => $ENV{LMPOFF},
  },
  NAMPAR1=>{
