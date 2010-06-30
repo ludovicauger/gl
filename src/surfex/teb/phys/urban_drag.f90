@@ -405,7 +405,6 @@ DO JLOOP=1,3
   ZQ0(:)     = (PTS_ROAD(:) - PT_LOWCAN(:)) * PAC_ROAD(:) &
               +(PTS_WALL(:) - PT_CANYON(:)) * PAC_WALL(:) * PWALL_O_ROAD(:)
   !
-  IF (ALL(ZQ0(:)<0.)) EXIT
   WHERE (ZQ0(:) >= 0.)
     ZW_STAR(:) = ( (XG * PEXNA(:) / PTA(:)) * ZQ0(:) * PBLD_HEIGHT(:)) ** (1/3.)
   ELSEWHERE

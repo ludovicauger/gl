@@ -57,6 +57,7 @@ SUBROUTINE ENDVPOS(CDCONF)
 !    G. Hello          28-Jan-2005 Snow, graupel and rain too
 !    K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !    Y. Bouteloup  : 14-07-2009 Add radiative cloud water and ice (YIRAD and YLRAD)
+!    R. El Khatib      09-Feb-2010 OMP parallelisation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -197,6 +198,8 @@ IWWST2=QFPTYPE%IGPX(TFP_WWS%ICOD)
 !*       2. LOOP ON SUBROWS OF EACH PP. PACKET
 !           ----------------------------------
 
+!$OMP PARALLEL PRIVATE(JBLOC,IST,IEND,ZGT2,ZCLI,ZAUX,JI,ZPST2,JLEV,ZWHT2,ZTS,ZDFP)
+!$OMP DO SCHEDULE(DYNAMIC,1)
 DO JBLOC=1,NFPBLOCS
 
   IST =NFPSTART(JBLOC)
@@ -267,6 +270,8 @@ DO JBLOC=1,NFPBLOCS
   CALL SC2WRGFP(NFPROMA,NFPDYNB,HFPBUF,NSTAHFPB(JBLOC),IST,IEND,ZDFP)
 
 ENDDO
+!$OMP END DO
+!$OMP END PARALLEL
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ENDVPOS',1,ZHOOK_HANDLE)

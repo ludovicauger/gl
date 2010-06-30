@@ -218,7 +218,7 @@ IF (LSBL) THEN
                       PPS, ZQSAT,                                     &
                       PSFTH, PSFTQ, ZUSTAR,                           &
                       ZCD, ZCDN, ZCH, ZRI, ZRESA_SEA, ZZ0H            )
-      IF(J > 4 .OR. ALL(ABS(XZ0-ZTEMPO) < XZ0/10.)) EXIT
+      IF(J > 4) EXIT
     ENDDO
     !Initialisation of T, Q, Wind and TKE on all canopy levels
     ZHU(:)=1.

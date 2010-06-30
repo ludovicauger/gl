@@ -1,3 +1,4 @@
+C
 C     SUBROUTINE 'FFT992' - MULTIPLE FAST REAL PERIODIC TRANSFORM
 C
 C     Author: Clive Temperton, January 1998

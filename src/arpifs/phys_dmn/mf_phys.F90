@@ -467,6 +467,7 @@ USE YOMARAR  , ONLY : MVTS
 !   2009-10-15 Y. Bouteloup : Store radiative cloud water and ice in GFL (YIRAD and YLRAD)
 !   F. Vana   15-Oct-2009 : NSPLTHOI option
 !   2010-03-26 Y. Bouteloup : Store radiative cloud water and ice in GFL (AROME case)
+!   O.Riviere F.Bouyssel (18-06-2010): Fix to have Ts in hist file with surfex
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -963,7 +964,6 @@ ELSE
   INSTEP_FIN=1
 ENDIF
 
-
 ! Complete physics is called.
 LLDIAB=(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
 
@@ -1071,7 +1071,6 @@ CALL INITAPLPAR ( KST, KEND, NPROMA, NFLEVG, NTSSG, YSP_SBD%NLEVS,&
   & ZQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  , PTCLS  ,&
   & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  , PCLCC  ,&
   & PCAPE  , ICLPH  , PCLPH  , PUGST  , PVGST  )
-
 !*       2.    Complete physics.
 !              -----------------
 
@@ -2062,7 +2061,7 @@ ENDIF
 !              ------------------
 
 IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.LMPHYS.AND.(.NOT.LMPA)) THEN
-  IF (.NOT.LMSE) THEN
+  IF (.NOT.LMSE) THEN 
     CALL CPTENDS( NPROMA, KST, KEND, NFLEVG, YSP_SBD%NLEVS, PDTPHY,&
      & PFPLCL, PFPLSL, PFPLCN, PFPLSN,&
      & PFRSO, PFRTH,&
@@ -2099,13 +2098,14 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.LMPHYS.AND.(.NOT.LMPA)) THEN
        & PB1(1,ISLB1U9+1-NFLSA),PB1(1,ISLB1V9+1-NFLSA),&
        & PB1(1,MSLB1SP9),&
        & PTT0,PQT0,PUT0,PVT0,PRE0(1,NFLEVG),PGM,PSD_VF(1,YSD_VF%YLSM%MP))
-    ENDIF
-  
-  ELSE
-    DO JROF=KST,KEND
-      PSP_RR(JROF,YSP_RR%YT%MP1)=PGPAR(JROF,MVTS)
-    ENDDO
+     ELSE
+       DO JROF=KST,KEND
+         PSP_RR(JROF,YSP_RR%YT%MP1)=PGPAR(JROF,MVTS)
+       ENDDO
+     ENDIF   
+       
   ENDIF
+
 ENDIF
 
 !        2.11 Evolution of CVV (GY)

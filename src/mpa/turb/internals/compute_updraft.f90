@@ -142,7 +142,6 @@ LOGICAL                          ::  GLMIX
 LOGICAL, DIMENSION(SIZE(PTHM,1))              :: GWORK1
 LOGICAL, DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2)) :: GWORK2
 
-INTEGER  :: ITEST
 !------------------------------------------------------------------------
 
 !                     INITIALISATION
@@ -300,9 +299,6 @@ GTESTETL(:)=.FALSE.
 
 DO JK=KK,IKE-1
 
-! IF the updraft top is reached for all column, stop the loop on levels
-ITEST=COUNT(GTEST)
-IF (ITEST==0) CYCLE
 !       Computation of entrainment and detrainment with KF90
 !       parameterization in clouds and LR01 in subcloud layer
 
