@@ -89,15 +89,12 @@ d_MINIM=$WRK/$WDIR
         if [ $LVARBC = "T" ]; then
 
            BEG_DIFF=`mandtg $DTG - $DTGBEG`
-           if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -gt 24 -o "$VARBC_COLD_START" == "no" ]; then
 
              [[ -s $WRK/VARBC.cycle ]] || \
              { echo "You don t have VARBC table from the earlier run \
                please check the content of your WORKDIR " ; exit 1 ; }
    
              ln -s $WRK/VARBC.cycle  ./VARBC.cycle
-
-          fi 
 
         fi
 

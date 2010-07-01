@@ -88,6 +88,7 @@ SUBROUTINE ExpandBufrFile(filename,ctype,Sensor,kobs,kw,kfic,err)
 ! 01 variables declaration
 ! ------------------------
 
+  USE BATOR_MODULE, ONLY :  LMFBUFR
   CHARACTER(LEN=13), INTENT(IN)    :: filename
   CHARACTER(LEN=16), INTENT(IN)    :: ctype
   INTEGER(KIND=jpim),INTENT(OUT)   :: err
@@ -157,7 +158,9 @@ SUBROUTINE ExpandBufrFile(filename,ctype,Sensor,kobs,kw,kfic,err)
                   & kel,cnames,cunits,jwork,values,cvals,iret)
         IF (iret == 0) THEN
           CALL busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
-          IF (.NOT.ControlBufrType(tconfig%ictrlcodage)) CYCLE
+          IF(LMFBUFR) then
+             IF (.NOT.ControlBufrType(tconfig%ictrlcodage)) CYCLE
+          ENDIF
           CALL Sensor(kobs,kw,kel,kfic,tconfig,iterr(:))
         ELSE
           kerrcount = kerrcount + 1
@@ -3169,6 +3172,7 @@ END SUBROUTINE bator_lbufr_radar
 !**************************************************************************************************
 SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
 
+  USE BATOR_MODULE, ONLY   : BATOUT, LMFBUFR
   INTEGER(KIND=jpim), INTENT(INOUT) :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT) :: kw
   INTEGER(kind=jpim), INTENT(IN)    :: kel, kfic
@@ -3186,25 +3190,58 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
   REAL(KIND=jprb), PARAMETER         :: plcon1 = 1.1910659E-10_JPRB
 ! second plank constant K/cm^-1
   REAL(KIND=jprb), PARAMETER         :: plcon2 = 1.438833_JPRB
+!========================================
+INTEGER(KIND=JPIM), PARAMETER :: MaxChans=8461
+!========================================
 !
   INTEGER(KIND=jpim) :: Itruc
   REAL(KIND=jprb)                    :: Wavenumber
-  REAL(KIND=jprb)                    :: Planck_Coeffs_1(8461)
-  REAL(KIND=jprb)                    :: Planck_Coeffs_2(8461)
+  REAL(KIND=jprb)                    :: Planck_Coeffs_1(MaxChans)
+  REAL(KIND=jprb)                    :: Planck_Coeffs_2(MaxChans)
   REAL(KIND=jprb)                    :: Radiance, USRadiance
 !
   REAL(KIND=jprb)                    ::Channel_Scale_Factor(3,10)
   REAL(KIND=jprb)                    ::ScaleFactor, Denominateur
+!========================================
+
+INTEGER(KIND=JPIM) :: I__channels(MaxChans)
+INTEGER(KIND=JPIM) :: I__number_of_channels, IChan, ich
+INTEGER(KIND=JPIM) :: ierr
+REAL(KIND=JPRB)    ::  Z_select_chan,Z__channels(MaxChans)
+
+NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
+!========================================
 
   IF (lhook) CALL Dr_Hook('IASI',0,zhook_handle)
 
-  DO Itruc = 1,8461
+
+  DO Itruc = 1,MaxChans
     Wavenumber = 645. + 0.25*(Itruc-1)
     Planck_Coeffs_1(Itruc) = plcon1 * Wavenumber**3
     Planck_Coeffs_2(Itruc) = plcon2 * Wavenumber
   END DO
 
   iobs0 = kobs
+
+  ! DEFAULT VALUES
+  I__number_of_channels = MaxChans
+  DO IChan = 1, I__number_of_channels
+     I__channels(IChan) = IChan
+     Z__channels(IChan) = REAL(IChan)
+  END DO
+
+  open(unit=88,file='iasichannels',status='old')
+  read(88,NML=CHANNELS2LOAD,IOSTAT=ierr)
+  IF (ierr /= 0) THEN
+       WRITE(0,*)'Corrupt iasichans namelist file?'
+       call bexit(2)
+  ENDIF
+  write(BATOUT,*) 'Processing ',I__number_of_channels,' channels :'
+  write(BATOUT,*) I__channels(1:I__number_of_channels)
+  write(200,*) 'Processing ',I__number_of_channels,' channels :'
+  write(200,*) I__channels(1:I__number_of_channels)
+  close(88)
+  Z__channels(1:I__number_of_channels)=REAL(I__channels(1:I__number_of_channels))
 
   subset : DO j=0,ksup(6)-1
 
@@ -3217,11 +3254,13 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
       CYCLE subset
     ENDIF
 
+    if (LMFBUFR) then
 ! - controle nbchannels
-    IF (NINT(values(j*kel+tconfig%iindice(031002))) /= tconfig%icheck(1)) THEN
-      iterr(10) = iterr(10) + 1
-      CYCLE subset
-    ENDIF
+      IF (NINT(values(j*kel+tconfig%iindice(031002))) /= tconfig%icheck(1)) THEN
+        iterr(10) = iterr(10) + 1
+        CYCLE subset
+      ENDIF
+    endif
 
 ! - recuperation du Field Of View
     IF (values(j*kel+tconfig%iindice(005043)) /= rabsi .AND. values(j*kel+tconfig%iindice(005041)) /= rabsi) THEN
@@ -3238,21 +3277,22 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
     ENDIF
 
 ! - controle flag qualite
-    IF (tconfig%iindice(040020) /= -1) THEN
-      IF (BTEST(NINT(values(j*kel+tconfig%iindice(040020))),4)) THEN
-        iterr(11) = iterr(11) + 1
-        CYCLE subset
-      ELSE
-        iflag = 0
-      ENDIF
-    ELSE
-      IF (values(j*kel+tconfig%iindice(033060)) == rabsi .OR. NINT(values(j*kel+tconfig%iindice(033060))) == 1) THEN
-        iterr(11) = iterr(11) + 1
-        CYCLE subset
-      ELSE
+!    IF (tconfig%iindice(040020) /= -1) THEN
+  !    IF (BTEST(NINT(values(j*kel+tconfig%iindice(040020))),4)) THEN
+  !      iterr(11) = iterr(11) + 1
+  !      CYCLE subset
+  !    ELSE
+  !      iflag = 0
+  !    ENDIF
+  !   ELSE
+  !    write(batout,*) values(j*kel+tconfig%iindice(033060)),values(j*kel+tconfig%iindice(033060))
+  !    IF (values(j*kel+tconfig%iindice(033060)) == rabsi .OR. NINT(values(j*kel+tconfig%iindice(033060))) == 1) THEN
+  !      iterr(11) = iterr(11) + 1
+  !      CYCLE subset
+  !    ELSE
         iflag = NINT(values(j*kel+tconfig%iindice(033060)))
-      ENDIF
-    ENDIF
+  !    ENDIF
+  !  ENDIF
 
 ! - recuperation et controle lat/lon
     vlat=values(j*kel+tconfig%iindice(005001))
@@ -3305,8 +3345,11 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
     ENDDO
 
     iw0 = kw
-    wagons : DO jc=1,NINT(values(j*kel+tconfig%iindice(031002)))
-      IF (values(j*kel+tconfig%iindice(005042)+(jc-1)*2) /= rabsi .AND. &
+    wagons : DO jc=1,MaxChans
+         ! NINT(values(j*kel+tconfig%iindice(031002)))
+      Z_select_chan=values(j*kel+tconfig%iindice(005042)+(jc-1)*2)
+      IF ( ANY((Z__channels(1:I__number_of_channels)) == Z_select_chan) ) THEN
+       IF (values(j*kel+tconfig%iindice(005042)+(jc-1)*2) /= rabsi .AND. &
           & SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc-1)*2)),ts_iasi(num_sat)%t_select)) THEN
         kw           = kw + 1
         zwagon(kw,1) = 119
@@ -3345,7 +3388,12 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
           CYCLE subset
         ENDIF
       ENDIF
+     ENDIF
     ENDDO wagons
+    if( ich > I__number_of_channels ) then
+       write(BATOUT,*) ' too much channels treated, exit !', 'nb_chan = ',ich
+       stop 1
+    end if
   ENDDO subset
 
   IF (lhook) CALL Dr_Hook('IASI',1,zhook_handle)

@@ -2066,6 +2066,28 @@ NAMXFU=>{
   'YQ_NL%NREQIN' => '1,',
  },
 );
+# Varbc_rad
+%varbc=(
+ NAMVARBC=>{
+ },
+ NAMVARBC_RAD=>{
+ 'LBC_RAD' => '.TRUE.,',
+ },
+);
+
+#Varbc_coldstart
+%varbc_coldstart=(
+ NAMVARBC=>{
+ },
+ NAMVARBC_RAD=>{
+'yconfig(3,:)%ncstart' => '0,',
+'yconfig(4,:)%ncstart' => '0,',
+'yconfig(15,:)%ncstart' => '0,',
+'yconfig(16,:)%ncstart' => '0,',
+'yconfig(11,:)%ncstart' => '0,',
+'LBC_RAD' => '.TRUE.,',
+ },
+);
  
 # Screening
 %screening=(
@@ -2133,6 +2155,7 @@ NAMXFU=>{
 'LSLRW10' => '.FALSE.,',
 'L_F_SCR_WORK_TS' => '.FALSE.,',
 'NOBSHOR' => '201,',
+'LAMSUB_FULL' => '.TRUE.,',
 },
  NAMSATS=>{
 'LCO2_DIAG_AIRS' => '.FALSE.,',
@@ -2172,11 +2195,6 @@ NAMXFU=>{
 'RCVGE' => '1.E-3,',
 'LCLDSINK' => '.FALSE.,',
 },
- NAMVARBC=>{
- },
- NAMVARBC_RAD=>{
-  'yconfig(3,3)%ncstart' => '0,',
- },
  NEMCT0=>{
 'NBICOP' => '2,',
 'NBICOQ' => '2,',
@@ -2482,6 +2500,7 @@ NAMXFU=>{
 'LOBCLN' => '.FALSE.,',
 'L_F_SCR_WORK_TS' => '.FALSE.,',
 'NOBSHOR' => '201,',
+'LAMSUB_FULL' => '.TRUE.,',
 },
  NAMSATS=>{
 'LCO2_DIAG_AIRS' => '.TRUE.,',
@@ -2513,7 +2532,7 @@ NAMXFU=>{
  NAMVARBC=>{
  },
  NAMVARBC_RAD=>{
-  'yconfig(3,3)%ncstart' => '0,',
+  'LBC_RAD' => '.TRUE.,',
  },
  NAMVRTL=>{
 'L131TL' => '.TRUE.,',

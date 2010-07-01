@@ -9,7 +9,8 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, &
                        & zent, ncinlv, ncioch, zwagon, ncivnm, &
                        & batnam, batout, it_date_slot, inbslot, ndate, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
-                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq
+                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq,&
+                       & LMFBUFR
 USE BATOR_IMPR_MOD
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATTSQ, &
                        & NSCAT2SQ, NSCAT3SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
@@ -325,6 +326,7 @@ SUBROUTINE bator_initloc
   NFREQ_SEV=5
   NLON_GRIB=1150
   NLAT_GRIB=700
+  LMFBUFR=.TRUE.
 
   LMKCMARPL(:,:)=.FALSE. ! init lmkcmarpl !VOIR coherence ds screening avec declaration commune
   ASCAT_RESOL=25000._JPRB
@@ -346,6 +348,8 @@ SUBROUTINE bator_initloc
     TS_AIRS(xx)%t_select  =  SATOBSSEL(2,1,-9,-9,.FALSE.,324,-9,.TRUE.) 
     TS_GEOWIND(xx)%t_select = SATOBSWIND('TBD',0,.FALSE.,-9,-9,.TRUE.)
   ENDDO
+
+if(LMFBUFR) then
 
 ! ----->> actual (36t1) default values for AMSUA selection structure
   TS_AMSUA(206)%t_select%ChannelsList(:) = -1
@@ -394,7 +398,56 @@ SUBROUTINE bator_initloc
   TS_AMSUB(223)%t_select%TabFov(1:15) = (/ 2,8,14,20,26,32,38,44,50,56,62,68,74,80,86 /)
   TS_AMSUB(223)%t_select%TabFovInterlace(1:15) = (/ 5,11,17,23,29,35,41,47,53,59,65,71,77,83,89 /)
   TS_AMSUB(223)%t_satsens%ModSensor = 15
+else
 
+  TS_IASI(xx)%t_select  =  SATOBSSEL(0,0,-9,-9,.TRUE.,366,-9,.TRUE.)
+  TS_AMSUA(206)%t_select%ChannelsList(:) = -1
+  TS_AMSUA(206)%t_select%TabFov(:) = -1
+  TS_AMSUA(206)%t_select%TabFovInterlace(:) = -1
+  TS_AMSUA(206)%t_satsid%ModSid = -1
+  TS_AMSUA(207)%t_select%ChannelsList(:) = -1
+  TS_AMSUA(207)%t_select%TabFov(:) =  -1
+  TS_AMSUA(207)%t_select%TabFovInterlace(:) = -1
+  TS_AMSUA(207)%t_satsid%ModSid = -1
+  TS_AMSUA(209)%t_select%ChannelsList(:) = -1
+  TS_AMSUA(209)%t_select%TabFov(:) = -1
+  TS_AMSUA(209)%t_select%TabFovInterlace(:) = -1
+  TS_AMSUA(209)%t_satsid%ModSid = -1
+  TS_AMSUA(223)%t_select%ChannelsList(:) = -1
+  TS_AMSUA(223)%t_select%TabFov(:) = -1
+  TS_AMSUA(223)%t_select%TabFovInterlace(:) = -1
+  TS_AMSUA(223)%t_satsid%ModSid = -1
+  TS_AMSUA(4)%t_select%ChannelsList(:) = -1
+  TS_AMSUA(4)%t_select%TabFov(:) = -1
+  TS_AMSUA(4)%t_select%TabFovInterlace(:) = -1
+  TS_AMSUA(4)%t_satsid%ModSid = -1
+  TS_AMSUA(784)%t_select%ChannelsList(:) = -1
+  TS_AMSUA(784)%t_select%TabFov(:) = -1
+  TS_AMSUA(784)%t_select%TabFovInterlace(:) = -1
+  TS_AMSUA(784)%t_satsid%ModSid = 222
+
+  TS_AMSUB(207)%t_select%ChannelsList(:) = -1
+  TS_AMSUB(207)%t_select%TabFov(:) = -1
+  TS_AMSUB(207)%t_select%TabFovInterlace(:) = -1
+  TS_AMSUB(207)%t_satsens%ModSensor = -1
+  TS_AMSUB(208)%t_select%ChannelsList(:) = -1
+  TS_AMSUB(208)%t_select%TabFov(:) = -1
+  TS_AMSUB(208)%t_select%TabFovInterlace(:) = -1
+  TS_AMSUB(208)%t_satsens%ModSensor = -1
+  TS_AMSUB(209)%t_select%ChannelsList(:) = -1
+  TS_AMSUB(209)%t_select%TabFov(:) = -1
+  TS_AMSUB(209)%t_select%TabFovInterlace(:) = -1
+  TS_AMSUB(209)%t_satsens%ModSensor = -1
+  TS_AMSUB(4)%t_select%ChannelsList(:) = -1
+  TS_AMSUB(4)%t_select%TabFov(:) = -1
+  TS_AMSUB(4)%t_select%TabFovInterlace(:) = -1
+  TS_AMSUB(4)%t_satsens%ModSensor = 15
+  TS_AMSUB(223)%t_select%ChannelsList(:) = -1
+  TS_AMSUB(223)%t_select%TabFov(:) = -1
+  TS_AMSUB(223)%t_select%TabFovInterlace(:) = -1
+  TS_AMSUB(223)%t_satsens%ModSensor = 15
+
+endif
 ! ----->> actual (36t1) default values for HIRS selection structure
   TS_HIRS(207)%t_select%ChannelsList(:) = -1
   TS_HIRS(207)%t_select%TabFov(1:14) = (/ 1,5,9,13,17,21,25,29,33,37,41,45,49,53 /)

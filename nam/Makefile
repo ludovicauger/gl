@@ -37,26 +37,27 @@ ifeq ($(DYNAMICS),h)
 endif
 endif
 
-default : forecast e927 postpp canari minimization screening climate e927_surfex dfi minim4d screen4d traj4d e401 e501 oulan
+default : forecast e927 postpp canari minimization screening screening_coldstart climate e927_surfex dfi minim4d screen4d traj4d e401 e501 oulan
 
 
 # Task rules
 
-dfi          : namelist_dfi
-forecast     : namelist_forecast
-e927         : namelist_e927
-postpp       : namelist_pp
-oulan        : namelist_oulan
-canari       : namelist_canari
-minimization : namelist_minimization
-screening    : namelist_screening
-climate      : namelist_climate
-e927_surfex  : namelist_e927_surfex
-minim4d      : namelist_minim4d 
-screen4d     : namelist_screen4d 
-traj4d       : namelist_traj4d
-e501         : namelist_e501
-e401         : namelist_e401
+dfi              : namelist_dfi
+forecast         : namelist_forecast
+e927             : namelist_e927
+postpp           : namelist_pp
+oulan            : namelist_oulan
+canari           : namelist_canari
+minimization     : namelist_minimization
+screening        : namelist_screening
+screening_coldstart   : namelist_screening_coldstart
+climate          : namelist_climate
+e927_surfex      : namelist_e927_surfex
+minim4d          : namelist_minim4d 
+screen4d         : namelist_screen4d 
+traj4d           : namelist_traj4d
+e501             : namelist_e501
+e401             : namelist_e401
 
 # Namelist rules
 # The order of aruments is important!
@@ -89,7 +90,10 @@ namelist_canari : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp file canari $(PHYSICS)_canari $(EXTRA_FORECAST_OPTIONS) > $@
 
 namelist_screening : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file screening $(PHYSICS)_screening $(EXTRA_FORECAST_OPTIONS) > $@
+	./gen_namelist.pl global host_specific mpp file screening varbc $(PHYSICS)_screening  > $@
+
+namelist_screening_coldstart : empty.pm harmonie_namelists.pm
+	./gen_namelist.pl global host_specific mpp file screening varbc_coldstart  $(PHYSICS)_screening $(EXTRA_FORECAST_OPTIONS) > $@ 
 
 namelist_minimization : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp file minimization $(PHYSICS)_minimization $(EXTRA_FORECAST_OPTIONS) > $@
@@ -117,6 +121,7 @@ clean :
 	-rm -f namelist_canari
 	-rm -f namelist_oulan
 	-rm -f namelist_screening
+	-rm -f namelist_screening_coldstart
 	-rm -f namelist_minimization
 	-rm -f namelist_climate
 	-rm -f namelist_screen4d 

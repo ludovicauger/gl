@@ -55,10 +55,10 @@ set -x
         $HM_LIB/scr/RunMerge -d $d_DBMERGE -t "$types_BASE"
 
 	#--- Declare Local vars
-        typeset d_DB
+		typeset d_DB
         d_DBVAR=$WRK/odbvar
         d_DB_OUT=$WRK/odb_ccma
-
+     
 	#-- Copy the ODB for Screening
         InitDir $d_DBMERGE $d_DBVAR || exit 1
 
@@ -85,7 +85,7 @@ set -x
     if [ $LVARBC = "T" ]; then
 
        BEG_DIFF=`mandtg $DTG - $DTGBEG`
-       if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -gt 24 -o "$VARBC_COLD_START" == "no" ]; then
+       if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -gt 30 -o "$VARBC_COLD_START" == "no" ]; then
 
           [[ -s $WRK/VARBC.cycle ]] || \
           { echo "You don t have VARBC table from the earlier run \
@@ -135,7 +135,7 @@ set -x
         export ODB_ANALYSIS_DATE=${YMD}
         export ODB_ANALYSIS_TIME=${HH}0000
         export ODB_ECMA_POOLMASK_FILE=${d_DBVAR}/ECMA/ECMA.poolmask
-
+        
         if [ $ODB_CCMA_CREATE_DIRECT -eq 1 ];then
 
 		mkdir -p ${d_DB_OUT}/CCMA
@@ -164,6 +164,11 @@ set -x
                 export DR_HOOK=1
         fi
 
+        if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -le 30 ]; then
+           NAMEL=namelist_screening_coldstart
+        else
+           NAMEL=namelist_screening
+        fi
 
         #--- prepare namelist
         sed -e "s/NBPROC/${NPROC}/g"   \
@@ -177,6 +182,10 @@ set -x
         $MPPEXEC $BINDIR/$MODEL -c002 -maladin -vmeteo -eMIN1 -t001 -ft0 \
                                 -asli -procs ${NPROC} || exit
         Cat_logs NODE.001_01
+     
+        if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -le 30  ]; then
+          cp VARBC.cycle $WRK/VARBC.cycle
+        fi
 
 # Normal exit
 cd $WRK

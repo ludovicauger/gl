@@ -81,6 +81,9 @@ LOGICAL                                              :: LLPRINT
 INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NBSAUT
 INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB
 
+! to chose between MF Harmonie BUFR/settings
+LOGICAL                                              :: LMFBUFR
+
 ! satellite number for SEVIRI reading
 INTEGER(KIND=jpim) :: nsatidata
 
