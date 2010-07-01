@@ -47,20 +47,14 @@ set -x
 
 	#--merge the ODB sub-bases i.e. create an
         #  ECMA virtual base
-        export d_DB=$WRK/odb
-        export d_DBMERGE=$WRK/odbvar_merge
+# And declare local vars
 
-        #-- Copy the ODB for Screening
-        InitDir $d_DB $d_DBMERGE || exit 1
-        $HM_LIB/scr/RunMerge -d $d_DBMERGE -t "$types_BASE"
-
-	#--- Declare Local vars
-		typeset d_DB
-        d_DBVAR=$WRK/odbvar
+export d_DB=$WRK/odb
+export d_DBVAR=$WRK/odbvar
         d_DB_OUT=$WRK/odb_ccma
+typeset d_DB
      
-	#-- Copy the ODB for Screening
-        InitDir $d_DBMERGE $d_DBVAR || exit 1
+# -- ODB Merge now is inline before the screening
 
         #-- enter the working dir
         cd ${d_SCREENING}  || exit 1
@@ -125,6 +119,9 @@ set -x
 		cp ${HM_LIB}/const/bias_corr/$tabfile .
 	done
 
+# --- Prepare for the merge inline
+InitDir $d_DB $d_DBVAR || exit 1
+
         #--- check odb
         CheckDir ${d_DBVAR}
 
@@ -134,8 +131,27 @@ set -x
         export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
         export ODB_ANALYSIS_DATE=${YMD}
         export ODB_ANALYSIS_TIME=${HH}0000
+export ODB_MERGEODB_DIRECT=1
+export ODB_ECMA_CREATE_POOLMASK=1
         export ODB_ECMA_POOLMASK_FILE=${d_DBVAR}/ECMA/ECMA.poolmask
         
+#--- prepare db dir
+RecreateDir ${d_DBVAR}/ECMA
+#-- create merged ioassign file
+cd ${d_DBVAR}/ECMA
+liste=""
+for base in ${types_BASE}; do
+    liste=${liste}" -t "${base}
+done
+echo "liste is $liste"
+$HM_LIB/scr/merge_ioassign -d ${d_DBVAR} ${liste} || \
+    { echo "MERGE_IOASSIGN failed" ; exit 1 ; } 
+
+export ODB_SRCPATH_ECMA=${d_DBVAR}/ECMA
+export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
+
+#---  ODB settings for shuffle after screening
+
         if [ $ODB_CCMA_CREATE_DIRECT -eq 1 ];then
 
 		mkdir -p ${d_DB_OUT}/CCMA
