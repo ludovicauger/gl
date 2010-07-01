@@ -113,33 +113,32 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_PROFAUX',0_jpim,ZHOOK_HANDLE)
      aux % nearestlev_ctp = prof % nlevels-1
      aux % pfraction_ctp  = 0._JPRB
      aux % cfraction      = 0._JPRB
-  Endif
 
-  !---------------------------------------------
-  ! debye terms for pewrmittivity calculations
-  !---------------------------------------------
+    !---------------------------------------------
+    ! debye terms for pewrmittivity calculations
+    !---------------------------------------------
 
-  ! Description:
-  !   To calculate individual debye terms for temperature
-  !   at each level. There are five debye terms. These
-  !   will be used in fastem and opdep to calculate
-  !   permittivity which is required for surface emissivity
-  !   and cloud modelling
-  !
-  ! Method:
-  !   The model is a hybrid of LIEBE MPM 1993 and the PIOM laboratory
-  !   measurements reported by ELLISON et al. 1999.
+    ! Description:
+    !   To calculate individual debye terms for temperature
+    !   at each level. There are five debye terms. These
+    !   will be used in fastem and opdep to calculate
+    !   permittivity which is required for surface emissivity
+    !   and cloud modelling
+    !
+    ! Method:
+    !   The model is a hybrid of LIEBE MPM 1993 and the PIOM laboratory
+    !   measurements reported by ELLISON et al. 1999.
 
-  If ( prof % clw_Data ) Then
-     Do lev = coef % mwcldtop, prof % nlevels
-        v = 300.0_JPRB / prof % t(lev) - 1.0_JPRB
-        aux % debye_prof(1,lev) = dcoeff(1) - dcoeff(2) * v + dcoeff(3) * v*v
-        aux % debye_prof(2,lev) = dcoeff(4) * aux % debye_prof(1,lev)
-        aux % debye_prof(3,lev) = dcoeff(5) * v + dcoeff(6)
-        aux % debye_prof(4,lev) = dcoeff(7) * aux % debye_prof(3,lev)
-        aux % debye_prof(5,lev) = dcoeff(8)
-     Enddo
-
+    If ( prof % clw_Data ) Then
+       Do lev = coef % mwcldtop, prof % nlevels
+          v = 300.0_JPRB / prof % t(lev) - 1.0_JPRB
+          aux % debye_prof(1,lev) = dcoeff(1) - dcoeff(2) * v + dcoeff(3) * v*v
+          aux % debye_prof(2,lev) = dcoeff(4) * aux % debye_prof(1,lev)
+          aux % debye_prof(3,lev) = dcoeff(5) * v + dcoeff(6)
+          aux % debye_prof(4,lev) = dcoeff(7) * aux % debye_prof(3,lev)
+          aux % debye_prof(5,lev) = dcoeff(8)
+       Enddo
+    Endif
   Endif
 
 
