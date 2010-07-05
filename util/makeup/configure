@@ -32,11 +32,12 @@
 #        After this fiddle becomes alias for '-H -G -B -E $AUXSOURCES'
 #   -p /working/path : rsync's src & util into (and under) /working/path/ ; perform compilations under /working/path/src
 #   -P : The same as -p option, but /working/path becomes $BASEROOT/makeup.config-file-name-suffix
+#   -S : Suppress subshells
 #
 
 Usage1="Usage : $0 [-c] [-g] [-L LIBDISK] [-H|-h mpa:mse:surfex] [-M MPIDIR] [-G]"
 Usage2="           [-E sources.emos-arch] [-s] [-X max_xargs] [-B|-b monitor:oulan]"
-Usage3="           [-p /working/path] [-P] [-i p]"
+Usage3="           [-p /working/path] [-P] [-i p] [-S]"
 Usage4="           [-d [sources.emos-arch|config_file_name]] [-f] config_file_name"
 
 cmdargs="${*:-}"
@@ -46,7 +47,7 @@ CMDROOT=$(\cd $(dirname $cmd); pwd)
 cmd=$CMDROOT/$(basename $cmd)
 
 #-- Parse args
-FLAGS="b:Bcd:E:f:gGh:Hi:L:M:p:PsX:"
+FLAGS="b:Bcd:E:f:gGh:Hi:L:M:p:PsSX:"
 
 emosetc=0
 sources=/dev/null
@@ -68,6 +69,7 @@ oulan=0
 wpdir=.
 wppp=0
 rsync=0
+nosubshell=0
 
 abort=no
 
@@ -90,6 +92,7 @@ do
       p) wpdir="$OPTARG" ; wppp=0; rsync=1 ;;
       P) wppp=1 ; rsync=1 ;;
       s) speed=1 ;;
+      S) nosubshell=1 ;;
       X) xn="$OPTARG" ;;
       *) abort=yes ; break ;;
   esac
@@ -180,6 +183,20 @@ if [[ -f $cfroot ]] ; then
     echo "$0 : Unable to exec $CMDROOT/configure $cmdargs"
     exit 5
   }
+fi
+
+if [[ $nosubshell -eq 1 ]] ; then
+  cmd0=$(basename $cmd)
+  if [[ $cmd0 = "configure" ]] ; then
+    cmd_nss=$(pwd)/configure_nosubshell
+    perl -pe 's/\s*&\s*$/\n/;s/^\s*wait\s*$/\n/' < $cmd > $cmd_nss
+    chmod u+rx $cmd_nss
+    echo "exec $cmd_nss -f $config $cmdargs"
+          exec $cmd_nss -f $config $cmdargs || {
+      echo "$0 : Unable to exec $cmd_nss -f $config $cmdargs"
+      exit 6
+    }
+  fi
 fi
 
 #-- rsync required ?
@@ -458,7 +475,7 @@ if [[ ! -f $modmap ]] ; then
     if [[ X"$hasdir" = X ]] ; then # Take ODB stuff only once 
      ((cnt += 1))
      {
-     $FIND $d -type f -maxdepth 1 \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -print |\
+     $FIND $d -maxdepth 1 -type f \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -print |\
        fgrep -v '/.' |\
        $xargs $mgrep -i '^\s*module\s+\S+' |\
        fgrep -iv procedure |\
