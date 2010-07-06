@@ -185,15 +185,18 @@ if [[ -f $cfroot ]] ; then
   }
 fi
 
+cmd_nss=/dev/null
 if [[ $nosubshell -eq 1 ]] ; then
   cmd0=$(basename $cmd)
+  cmd0dir=$(dirname $cmd)
+  cmd_nss=$cmd0dir/.configure_nosubshell
   if [[ $cmd0 = "configure" ]] ; then
-    cmd_nss=$(pwd)/configure_nosubshell
     perl -pe 's/\s*&\s*$/\n/;s/^\s*wait\s*$/\n/' < $cmd > $cmd_nss
     chmod u+rx $cmd_nss
-    echo "exec $cmd_nss -f $config $cmdargs"
-          exec $cmd_nss -f $config $cmdargs || {
-      echo "$0 : Unable to exec $cmd_nss -f $config $cmdargs"
+    echo "exec $cmd_nss $cmdargs"
+          exec $cmd_nss $cmdargs || {
+      echo "$0 : Unable to exec $cmd_nss $cmdargs"
+      /bin/rm -f $cmd_nss
       exit 6
     }
   fi
@@ -964,6 +967,10 @@ if [[ $rsync -eq 1 ]] ; then
   echo ""
   echo "Before 'gmake' please give : cd $SAVEROOT"
   echo ""
+fi
+
+if [[ -f $cmd_nss && $cmd_nss != "/dev/null" ]] ; then
+  /bin/rm -f $cmd_nss
 fi
 
 date

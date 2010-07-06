@@ -35,5 +35,5 @@ clean tidy:
 		PROJ=$(PROJ) \
 		CONFIG=$(CONFIG) \
 		CONFIGMK=$(CONFIGMK) \
-		$@ & \
-	done ; wait
+		$@ ; \
+	done
