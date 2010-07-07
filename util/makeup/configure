@@ -382,7 +382,7 @@ if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
     fi
   done
 
-  echo "Messages for INTERFACE BLOCK generation can be found in $LIBDISK/intfb.stderr.*"
+  echo "Messages from INTERFACE BLOCK generation can be found in $LIBDISK/intfb.stderr.*"
   ls -ltr $LIBDISK/intfb.stderr.*
 fi
 
@@ -588,6 +588,7 @@ do
   fi
 done
 
+/bin/rm -f .totobjs.*
 for d in $PROJ
 do
   {
@@ -691,10 +692,12 @@ do
           fi
 
           if [[ "$d" = "$wb" && -f $mkfile2.$d ]] ; then
-	    numobjs=$(egrep '\\' $mkfile2.$d | egrep -v '^OBJS=' | wc -l | perl -pe 's/^\s+//')
+	    numobjs=$(egrep '\.o \\' $mkfile2.$d | sort -u | wc -l | perl -pe 's/^\s+//')
 	    ((totobjs += numobjs))
             echo "  $(pwd)  --  $numobjs objects"
+
   	    echo "$i \\" >> $makefile
+
           elif [[ -f $mkfile2.$d ]] ; then
 	    mv $mkfile2.$d $_Makefile.0
 
@@ -717,15 +720,13 @@ do
 
 	    \ls -C1 $files 2>/dev/null | sed 's/\..*$/.o \\/' > $_Makefile.objs
 
-	    numobjs=$(egrep '\\' $_Makefile.objs | egrep -v '^OBJS=' | wc -l | perl -pe 's/^\s+//')
-	    ((totobjs += numobjs))
+	    numobjs=$(egrep '\.o \\' $_Makefile.objs | sort -u | wc -l | perl -pe 's/^\s+//')
 
 	    if [[ $numobjs -lt 1 ]] ; then
 	      #echo " (---> excluded [no objects])"
 	      /bin/rm -f $mkfile2.$d
 
 	    else
-              echo "  $(pwd)  --  $numobjs objects"
               cat $_Makefile.objs.start $_Makefile.objs  > $_Makefile.4
 	      echo ' '                                  >> $_Makefile.4
 	      echo 'include $(CMDROOT)/subsub.mk'       >> $_Makefile.4
@@ -761,6 +762,10 @@ do
                 # Cross project dependencies 
                 echo " "  >> $mkfile2.$d
 		echo 'include $(ROOT)/'"$mkfilexrs"  >> $mkfile2.$d
+
+	        numobjs=$(egrep '\.o \\' $mkfile2.$d | sort -u | wc -l | perl -pe 's/^\s+//')
+	        ((totobjs += numobjs))
+                echo "  $(pwd)  --  $numobjs objects"
 	      fi
 
   	      echo "$i \\" >> $makefile
