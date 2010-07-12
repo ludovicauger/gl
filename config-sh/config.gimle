@@ -50,10 +50,10 @@ export PERLTKDIR=
 
 # svn exclude, set this empty if you also would like to syncronize the svn directories
 export RSYNC_EXCLUDE='--exclude=.svn'
-
 export SVN=svn
-# Turn of  DR HOOK on GIMLE
-export DR_HOOK_IGNORE_SIGNALS=-1
+
+# Turn off DR HOOK FPE trapping on GIMLE
+export DR_HOOK_IGNORE_SIGNALS=8
 #####################################################
 # Customization and special settings 
 # Normally you don't need to change below this line

@@ -88,16 +88,13 @@ endif
 
       family MARS
          trigger ( ../InitRun == complete )
-if( $ENV{COMPCENTRE} ne 'ECMWF' )
-         complete 1
-endif
          task MARS_stage_obs
-if( $ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none' )
-         complete 1
+if( ( $ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none' ) || $ENV{COMPCENTRE} ne 'ECMWF' )
+            complete 1
 endif
          task MARS_stage_bd
-if( $ENV{HOST_MODEL} ne 'ifs' )
-         complete 1
+if( ( $ENV{COMPCENTRE} ne 'ECMWF' &&  $ENV{COMPCENTRE} ne 'SMHI' ) && $ENV{HOST_MODEL} ne 'ifs' )
+            complete 1
 endif
       endfamily # MARS
 

@@ -61,5 +61,5 @@ CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
 MODEXTS=-E F90 -E F -E f90
 
 # EMOSLIB
-EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr
+EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr -lmpidummy
 

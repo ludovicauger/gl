@@ -53,7 +53,7 @@ FIXED_FRTFLAG = -fixed
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -g -O2 -traceback 
+OPT_FRTFLAGS = -g -O2 -xS -traceback 
 OPT_VCCFLAGS = 
 
 # Debugging compilation flag

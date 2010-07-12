@@ -97,8 +97,10 @@ for FF in $VERILIST; do
         OSTEP=$( expr $OSTEP / 60 )
         ODTG=`mandtg $ODTG + $OSTEP`
      fi
+
+     LOBDIR=$( Parse_dates.pl $OBDIR $ODTG )
    
-     if [ ! -s $OBDIR/obver$ODTG ] && [ "$COMPCENTRE" = ECMWF ] ; then
+     if [ ! -s $LOBDIR/obver$ODTG ] && [ "$COMPCENTRE" = ECMWF ] ; then
 
         #--- Get the domain ---#
         export SOUTHEC WESTEC NORTHEC EASTEC
@@ -132,16 +134,16 @@ for FF in $VERILIST; do
 
         # Create request and call MARS
         [[ -s ./retrin ]] && rm -f retrin
-        WriteMARSreq -d $DATE -t $TIME -r $RANGE -o $OBSLIST -m ./retrin -z $OBDIR/obver$ODTG -g $GEOL || exit
+        WriteMARSreq -d $DATE -t $TIME -r $RANGE -o $OBSLIST -m ./retrin -z $LOBDIR/obver$ODTG -g $GEOL || exit
         mars retrin || { echo "MARS failed" ; exit 1 ; }
 
      fi
 
-     if [ -s $OBDIR/obver$ODTG ] ; then
-        ln -sf $OBDIR/obver$ODTG ob$CDTG
+     if [ -s $LOBDIR/obver$ODTG ] ; then
+        ln -sf $LOBDIR/obver$ODTG ob$CDTG
      else 
-         if [ -s $OBDIR/ob$ODTG ] && [ "$COMPCENTRE" != ECMWF ]; then
-            ln -sf $OBDIR/ob$ODTG ob$CDTG
+         if [ -s $LOBDIR/ob$ODTG ] && [ "$COMPCENTRE" != ECMWF ]; then
+            ln -sf $LOBDIR/ob$ODTG ob$CDTG
          fi
      fi
 
@@ -169,7 +171,7 @@ EOF
         LAST_FOUND_DTG=$CDTG
 
      else
-        echo "Could not find observation file $OBDIR/obver$ODTG for verification date obver$CDTG"
+        echo "Could not find observation file $LOBDIR/obver$ODTG for verification date obver$CDTG"
      fi
 
   fi
