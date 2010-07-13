@@ -19,7 +19,7 @@ SUBROUTINE hl2ald(infile,outfile)
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
                               ahalf,bhalf,afull,bfull,printlev,         &
                               atmkey,mlevkey
- USE konstants, ONLY : gconv,rd1
+ USE konstants, ONLY : rd1, gconv
  USE yhlcond,   ONLY : ht273,prbice,dttabl
 
 
@@ -40,13 +40,16 @@ SUBROUTINE hl2ald(infile,outfile)
             npar_surf_clim,                &
             npar_mlev,                     &
             tt_pos,cw_pos,ci_pos,tt_ind,   &
-            ps_pos
+            ps_pos, clay_pos
 
 
  REAL(KIND=jprb),    ALLOCATABLE :: uout(:,:),vout(:,:),         &
                           allfld(:,:,:),                         &
                          fracfld(:,:,:),                         &
                          surffld(:,:,:),                         &
+                         soilfld(:,:,:),                         &
+                         inswifld(:,:),                          &
+                         outswifld(:,:),                         &
                          fullfld(:,:),                           &
                          wfrsum(:,:),climoro(:,:)
  
@@ -184,6 +187,8 @@ SUBROUTINE hl2ald(infile,outfile)
 
  ALLOCATE(surffld(ingeo%nlon,ingeo%nlat,ntyp),  &
           fracfld(ingeo%nlon,ingeo%nlat,ntyp),  &
+          soilfld(ingeo%nlon,ingeo%nlat,ntyp),  &
+          inswifld(ingeo%nlon,ingeo%nlat),      &
            wfrsum(ingeo%nlon,ingeo%nlat))
 
  surfkey%ttt = 105
@@ -218,7 +223,28 @@ SUBROUTINE hl2ald(infile,outfile)
          allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
  
  !
- ! SURFRESERV.EAU   Surface soil wetness  - Weight between tiles
+ ! Allocate the output SWI field
+ !
+ ALLOCATE(outswifld(intpgeo%nlon,intpgeo%nlat))
+ !
+ ! Find the fraction of Clay in the climate fields
+ !
+ climkey%ppp = 225
+ climkey%ttt = 105
+ climkey%lll =   0
+ CALL soft_check_key(climkey, readkey(1:nreadkey), nreadkey)
+ clay_pos = climkey%pos
+ !
+ ! Soil type (used to compute Soil Wetness Index)
+ !
+
+ surfkey%ppp = 195
+ DO j=1,ntyp
+    surfkey%lll = 900 + j
+    CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,soilfld(:,:,j))
+ ENDDO
+ !
+ ! SURFRESERV.EAU   Surface soil wetness
  !
 
  surfkey%ppp = 086
@@ -229,15 +255,25 @@ SUBROUTINE hl2ald(infile,outfile)
  ENDDO
  surfkey%lll = 0
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,0,1,1,1,0._jprb,              &
-                surffld,fullfld,fracfld,wfrsum)
-                IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
- CALL interpolate(order,                         &
-           ingeo%nlon,  ingeo%nlat,fullfld,      &
-         intpgeo%nlon,intpgeo%nlat,              &
-         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
 
+ !
+ ! Compute Soil Wetness Index for each tile in each grid point
+ !
+ CALL hlswi(soilfld, surffld, fracfld, inswifld, ingeo%nlon, ingeo%nlat, ntyp)
+ !
+ ! Interpolate to output grid
+ !
+ CALL interpolate(order,                         &
+           ingeo%nlon,  ingeo%nlat,inswifld,     &
+         intpgeo%nlon,intpgeo%nlat,              &
+         outswifld)
+ !
+ ! Compute water content from it
+ !
+ CALL aldswi(outswifld, &
+             allfld(1:intpgeo%nlon,1:intpgeo%nlat,clay_pos),    &
+             allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos), &
+             intpgeo%nlon, intpgeo%nlat)
  !
  ! SURFRESERV.GLACE Frozen superficial soil wetness 
  !
@@ -249,16 +285,25 @@ SUBROUTINE hl2ald(infile,outfile)
  ENDDO
  surfkey%lll = 000
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,0,1,1,1,0._jprb,              &
-                surffld,fullfld,fracfld,wfrsum)
-                IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
+
+ !
+ ! Compute Soil Wetness Index for each tile in each grid point
+ !
+ CALL hlswi(soilfld, surffld, fracfld, inswifld, ingeo%nlon, ingeo%nlat, ntyp)
+ !
+ ! Interpolate to output grid
+ !
  CALL interpolate(order,                         &
-           ingeo%nlon,  ingeo%nlat,fullfld,      &
+           ingeo%nlon,  ingeo%nlat,inswifld,     &
          intpgeo%nlon,intpgeo%nlat,              &
-         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
- 
- 
+         outswifld)
+ !
+ ! Compute water content from it
+ !
+ CALL aldswi(outswifld, &
+             allfld(1:intpgeo%nlon,1:intpgeo%nlat,clay_pos),    &
+             allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos), &
+             intpgeo%nlon, intpgeo%nlat)
  !
  ! PROFTEMPERATURE  Deep soil temperature  - Weight between tiles
  !
@@ -280,6 +325,15 @@ SUBROUTINE hl2ald(infile,outfile)
          allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
  
  !
+ ! Deep soil type (used to compute Soil Wetness Index)
+ !
+
+ surfkey%ppp = 195
+ DO j=1,ntyp
+    surfkey%lll = 950 + j
+    CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,soilfld(:,:,j))
+ ENDDO
+ !
  ! PROFRESERV.EAU   Deep soil wetness  - Weight between tiles
  !
 
@@ -289,18 +343,27 @@ SUBROUTINE hl2ald(infile,outfile)
     CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,surffld(:,:,j))
     IF ( surfkey%lll == 951 ) surffld(:,:,j) = 1.0_jprb
  ENDDO
-
  surfkey%lll = 999
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,0,1,1,1,0._jprb,              &
-                surffld,fullfld,fracfld,wfrsum)
-                IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
- CALL interpolate(order,                         &
-           ingeo%nlon,  ingeo%nlat,fullfld,      &
-         intpgeo%nlon,intpgeo%nlat,              &
-         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
 
+ !
+ ! Compute Soil Wetness Index for each tile in each grid point
+ !
+ CALL hlswi(soilfld, surffld, fracfld, inswifld, ingeo%nlon, ingeo%nlat, ntyp)
+ !
+ ! Interpolate to output grid
+ !
+ CALL interpolate(order,                         &
+           ingeo%nlon,  ingeo%nlat,inswifld,     &
+         intpgeo%nlon,intpgeo%nlat,              &
+         outswifld)
+ !
+ ! Compute water content from it
+ !
+ CALL aldswi(outswifld, &
+             allfld(1:intpgeo%nlon,1:intpgeo%nlat,clay_pos),    &
+             allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos), &
+             intpgeo%nlon, intpgeo%nlat)
  !
  ! PROFRESERV.GLACE Frozen deep soil wetness
  !
@@ -312,16 +375,29 @@ SUBROUTINE hl2ald(infile,outfile)
  ENDDO
  surfkey%lll = 999
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,0,1,1,1,0._jprb,              &
-                surffld,fullfld,fracfld,wfrsum)
-                IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
+
+ !
+ ! Compute Soil Wetness Index for each tile in each grid point
+ !
+ CALL hlswi(soilfld, surffld, fracfld, inswifld, ingeo%nlon, ingeo%nlat, ntyp)
+ !
+ ! Interpolate to output grid
+ !
  CALL interpolate(order,                         &
-           ingeo%nlon,  ingeo%nlat,fullfld,      &
+           ingeo%nlon,  ingeo%nlat,inswifld,     &
          intpgeo%nlon,intpgeo%nlat,              &
-         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
- 
- 
+         outswifld)
+ !
+ ! Compute water content from it
+ !
+ CALL aldswi(outswifld, &
+             allfld(1:intpgeo%nlon,1:intpgeo%nlat,clay_pos),    &
+             allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos), &
+             intpgeo%nlon, intpgeo%nlat)
+ !
+ ! Deallocate the intemediate SWI field
+ !
+ DEALLOCATE(outswifld)
  !
  ! SURFRESERV.INTER Interception content
  !
@@ -574,7 +650,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%ttt = 105
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  allfld(:,:,surfkey%pos)  = MAX(0.0_jprb,allfld(:,:,surfkey%pos) * rd1 * gconv)
- IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
+IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
 
  !
  ! Bottom layer water and ice
@@ -600,7 +676,6 @@ SUBROUTINE hl2ald(infile,outfile)
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos) * gconv
  IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
-
 
  ENDIF
 
