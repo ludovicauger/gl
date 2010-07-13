@@ -511,8 +511,10 @@ SUBROUTINE any2any(infile,outfile)
                allfld(:,:,u_ind),allfld(:,:,v_ind),  &
                uout,vout)
 
-          allfld(:,:,u_ind) = uout
-          allfld(:,:,v_ind) = vout
+          WHERE( ABS(allfld(:,:,u_ind)-rmisval)>1.e-6_jprb )
+             allfld(:,:,u_ind) = uout
+             allfld(:,:,v_ind) = vout
+          END WHERE
 
           IF (printlev > 1 ) WRITE(6,*)
           IF (printlev > 1 ) CALL print_gribkey('Rotate:',readkey( j))

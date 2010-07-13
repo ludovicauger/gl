@@ -12,6 +12,7 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
  USE typez 
  USE uv_buffer 
  USE rotations
+ USE namelist_control, ONLY: rmisval
 
  IMPLICIT NONE
 
@@ -59,7 +60,8 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
  IF ( found_pair ) THEN
 
    !
-   ! We found our buddy, do the rotation and write the 
+   ! We found our buddy, do the rotation, make sure 
+   ! missing values are preserved and write the 
    ! buffered field
    !
 
@@ -70,17 +72,31 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
    inkey%lwrite    = .TRUE.
    
    IF ( inkey%ppp == 33 ) THEN
+
       CALL rotate_winds(ingeo,outgeo,     &
            fld,uvfld(:,:,i),u,v)
 
-      fld = u
+      WHERE( ABS(fld - rmisval)>1.0e-6_jprb ) 
+          fld = u
+      ELSEWHERE
+            v = uvfld(:,:,i)
+      END WHERE
+
       CALL general_output(ounit,uvkey(i),v,output_format)
+
    ELSE
+
       CALL rotate_winds(ingeo,outgeo,     &
            uvfld(:,:,i),fld,u,v)
 
-      fld = v
+      WHERE( ABS(fld - rmisval)>1.0e-6_jprb ) 
+          fld = v
+      ELSEWHERE
+            u = uvfld(:,:,i)
+      END WHERE
+
       CALL general_output(ounit,uvkey(i),u,output_format)
+
    ENDIF
 
    DEALLOCATE(u,v)
@@ -92,10 +108,10 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
    !
 
   nuvkey = nuvkey + 1
-  uvkey(nuvkey)     = inkey
+  uvkey(nuvkey)        = inkey
   uvkey(nuvkey)%lwrite = .FALSE.
-  inkey%lwrite      = .FALSE.
-  uvfld(:,:,nuvkey) = fld
+  inkey%lwrite         = .FALSE.
+  uvfld(:,:,nuvkey)    = fld
 
  ENDIF
  
