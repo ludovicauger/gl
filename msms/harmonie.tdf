@@ -492,10 +492,19 @@ endif
 endloop
 endif
          endfamily # Grib_family
+         family Fldver_family
+ifeq($ENV{FLDVER},no)
+            complete 1
+endif
+            task Fldver
+            task AccuFldver
+               trigger ( Fldver == complete )
+         endfamily # Fldver_family
          task Cleancycle
             trigger (   Postp_family == complete and \
                       Gather_extract == complete and \
                          Grib_family == complete and \
+                       Fldver_family == complete and \
                           obsmonitor == complete and \
                      Verify_harmonie == complete )
          task Archive_ECMWF

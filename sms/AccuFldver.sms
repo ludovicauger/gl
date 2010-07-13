@@ -7,10 +7,23 @@ default.sms:  the default SMS container
 
 [ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
 
- # First check the extracted files
+ #
+ # Find the previous month within [DTGBEG,DTGEND]
+ #
+ MHH=$( mandtg -hour $DTG )
+ MDD=$( mandtg -day $DTG )
+ if [ $MHH -eq 00 -a $MDD -eq 1 -o $DTG -eq $DTGEND ] ; then
+    if [ $DTG -ne $DTGEND ] ; then
+       DTGEND=$( mandtg $DTG + -$FCINT )
+    fi
+    LYY=$( mandtg -year $DTGEND )
+    LMM=$( mandtg -month $DTGEND )
+    [[ ${LYY}${LMM}0100 -gt $DTGBEG ]] && DTGBEG=${LYY}${LMM}0100
+ fi
 
  DTG=$DTGBEG
 
+ # Check the extracted files
  while [ $DTG -le $DTGEND ] ; do
     Fldver -d $DTG -f no
     DTG=$( mandtg $DTG + $FCINT )

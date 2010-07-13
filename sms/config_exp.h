@@ -180,7 +180,7 @@ TOGRIB="his "$PPTYPE                    # GRIB file types to be converted, space
                                         # md = model level diagnostics
                                         # zz = height levels
 
-# **** Verification ****
+# **** Obs verification ****
 VERIFY=no                               # Run verification (yes|no)
 OBSEXTR=none                            # Extract observations from BUFR (bufr|vobs|none)
                                         # bufr = create vobs file from BUFR files
@@ -192,8 +192,10 @@ USE_STNLIST=yes                         # Use predefined station list or use wha
 VERITIMES=$WRITUPTIMES                  # Verification interval in hours (01|03|06)
 VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
 
+# *** Field verification ***
+FLDVER=yes                              # Main switch for field verification (yes|no)
 FLDVER_HOURS="06 12 18 24 30 36 42 48"  # Hours for field verification
-                                        # Yet only active for the endofmonth suite
+
 # *** Observation monitoring ***
 OBSMONITOR=yes                          # Create Observation usage maps and departures
                                         # Only active if ANAATMO != none 
@@ -530,7 +532,7 @@ export NLON NLAT LONC LATC LON0 LAT0 GSIZE NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE 
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM
 export VERITIMES OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
-export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS
+export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER
 
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST

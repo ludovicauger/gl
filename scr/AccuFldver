@@ -77,7 +77,7 @@ for LL in $FLDVER_HOURS ; do
 done
 
 # Archive
-mv acc_* $ARCHIVE
+mv acc_* $ARCHIVE || true 
 
 # Normal exit
 cd ..
