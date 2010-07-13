@@ -73,7 +73,8 @@ PROGRAM xtool
             print_first,                   & 
             found_file,ldum,ldum2,         &
             lsetup_readkey,                &
-            bookkeeping
+            bookkeeping,                   &
+            found_any_file
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:),lmap(:,:),ltmp_resample(:,:)
 
@@ -105,6 +106,7 @@ PROGRAM xtool
 
  lsetup_readkey = .TRUE.
  bookkeeping    = .FALSE.
+ found_any_file = .FALSE.
 
  do_interpol = .FALSE.
  rot_diff    = .FALSE.
@@ -132,6 +134,10 @@ PROGRAM xtool
     CALL getarg(i,arg)
 
     SELECT CASE(arg)
+
+    CASE('-igd')
+
+      lignore_duplicates = .TRUE.
 
     CASE('-a')
        i = i+1
@@ -590,6 +596,8 @@ PROGRAM xtool
      accfld = 0._jprb
  ENDIF
 
+ found_any_file = .TRUE.
+
  !
  ! Loop over all requested fields 
  !
@@ -1011,8 +1019,7 @@ PROGRAM xtool
 
  ENDDO TIME_LOOP
 
-
- IF ( outkey%yy == -1 ) THEN
+ IF ( outkey%yy == -1 .AND. found_any_file ) THEN
     ! Copy time information from the first file
     ! Skip first record if it is ASIMOF
     IF ( fhead(1)%key(1)%ppp == 254 .AND.  &
@@ -1026,7 +1033,7 @@ PROGRAM xtool
  outkey%nmiss = nmiss
 
 
- IF ( TRIM(operator) /= 'SAL' ) THEN
+ IF ( TRIM(operator) /= 'SAL' .AND. found_any_file ) THEN
 
     IF ( cdtg(1) /= -1 ) THEN
 
@@ -1118,10 +1125,19 @@ PROGRAM xtool
  ENDIF
 
  !
+ ! No input files found
+ !
+
+ IF ( .NOT. found_any_file ) WRITE(6,*)'No input files found!'
+ 
+
+ !
  ! Clear the rest of the fields
  !
 
- DEALLOCATE(lmap,fld,allfld)
+ IF (ALLOCATED(lmap   )) DEALLOCATE(lmap)
+ IF (ALLOCATED(fld    )) DEALLOCATE(fld)
+ IF (ALLOCATED(allfld )) DEALLOCATE(allfld)
  IF (ALLOCATED(accfld )) DEALLOCATE(accfld)
  IF (ALLOCATED(accfld2)) DEALLOCATE(accfld2)
  IF (ALLOCATED(allfld2)) DEALLOCATE(allfld2)
@@ -1183,6 +1199,7 @@ SUBROUTINE xtool_help
        WRITE(6,*)' -f                : Global FA switch                          '
        WRITE(6,*)' -a FILE           : Accumulation file to be read              '
        WRITE(6,*)' -n namelist       : Use namelist to set additional options    '
+       WRITE(6,*)' -igd              : Set lignore_duplicates=F                  '
        WRITE(6,*)
 
        STOP
