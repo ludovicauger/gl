@@ -8,17 +8,18 @@ SUBROUTINE general_output(ounit,okey,ofld,otype)
 
  ! Modules
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,gribkey
+ USE namelist_control, ONLY : lmisval,rmisval
  USE output_control
 
  IMPLICIT NONE
 
  ! Input
- INTEGER(KIND=jpim),          INTENT(INOUT) :: ounit
- TYPE (gribkey),   INTENT(INOUT) :: okey
- REAL(KIND=jprb),             INTENT(IN   ) :: ofld(ohead%geo%nlon,ohead%geo%nlat)
- CHARACTER(LEN=*), INTENT(IN)    :: otype
+ INTEGER(KIND=jpim), INTENT(INOUT) :: ounit
+ TYPE (gribkey),     INTENT(INOUT) :: okey
+ REAL(KIND=jprb),    INTENT(IN   ) :: ofld(ohead%geo%nlon,ohead%geo%nlat)
+ CHARACTER(LEN=*),   INTENT(IN)    :: otype
 
  ! ----------------------------------------------------------------
 
@@ -26,8 +27,15 @@ SUBROUTINE general_output(ounit,okey,ofld,otype)
 
  CASE('GRIB')
 
-    IF ( okey%ppp /= 0 .AND. okey%lwrite ) &
-    CALL gwrite(ounit,ohead%geo,okey,ofld)
+    IF ( okey%ppp /= 0 .AND. okey%lwrite ) THEN
+       
+       IF ( .NOT. lmisval ) THEN
+          ! Turn on bitmap if necessary
+          lmisval = ( ANY(ABS(ofld-rmisval)<1.e-6_jprb))
+       ENDIF
+       CALL gwrite(ounit,ohead%geo,okey,ofld)
+
+    ENDIF
 
  CASE DEFAULT
     WRITE(6,*)'This option is not implemented',TRIM(otype)
