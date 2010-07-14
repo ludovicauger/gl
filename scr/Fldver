@@ -28,15 +28,22 @@ YYYY=$( mandtg -year  $DTG )
   DD=$( mandtg -day   $DTG )
   HH=$( mandtg -hour  $DTG )
 
+
+# Change the definition of ARCHIVE to match this DTG
+ARCHIVE=$HM_DATA/archive/$YYYY/$MM/$DD/$HH/
+[[ -s $ARCHIVE ]] || { echo "$ARCHIVE does not exist, exit" ; exit 1 ; } 
+
 export DR_HOOK_NOT_MPI=1
 
 if [ ! "$HM_DATA" = "" ] ; then
-   AN_FILE=$ARCHIVE/ANAB1999+0000
-   FC_FILE=$ARCHIVE/ICMSH${CNMEXP}+0@LLL@
+   SFC_FILE=$ARCHIVE/ICMSHANAL+0000
+    AN_FILE=$ARCHIVE/ANAB1999+0000
+    FC_FILE=$ARCHIVE/ICMSH${CNMEXP}+0@LLL@
    FILE_FLAG="-f -p"
 elif [ ! "$HL_DATA" = "" ] ; then
-   AN_FILE=XXXX/an${YYYY}${MM}${DD}${HH}+000
-   FC_FILE=XXXX/fc${YYYY}${MM}${DD}${HH}+@LLL@
+   SFC_FILE=XXXX/an${YYYY}${MM}${DD}${HH}+000
+    AN_FILE=XXXX/an${YYYY}${MM}${DD}${HH}+000
+    FC_FILE=XXXX/fc${YYYY}${MM}${DD}${HH}+@LLL@
    FILE_FLAG=""
 else
    echo "Error finding out HIRLAM or HARMONIE"
@@ -54,11 +61,33 @@ cat > namefld << EOF
 /
 EOF
 
+cat > namefld_an << EOF
+&naminterp
+ readkey%ppp = 001,
+ readkey%lll = 000,
+ readkey%ttt = 105,
+/
+EOF
+
+cat > namefld_sfc << EOF
+&naminterp
+ readkey%ppp = 011,
+ readkey%lll = 002,
+ readkey%ttt = 105,
+/
+EOF
+
 # Analysis
 
 if [ $FORCE = "yes" -o ! -s $ARCHIVE/fld_an_${DTG}+000 ] ; then
+
    [[ -s $AN_FILE ]] && \
-   $MPPGL $BINDIR/gl $FILE_FLAG -n namefld -o fld_an_${DTG}+000 $AN_FILE
+   $MPPGL $BINDIR/gl $FILE_FLAG -n namefld_an   $AN_FILE -o fld_an_${DTG}+000
+
+   [[ -s $SFC_FILE ]] && \
+   $MPPGL $BINDIR/gl $FILE_FLAG -n namefld_sfc $SFC_FILE -o sfc_file
+   cat sfc_file >> fld_an_${DTG}+000
+
 fi
 
 # Forecasts

@@ -31,7 +31,7 @@ default.sms:  the default SMS container
     done
 
     # Run the accumulation
-    AccuFldver -s $DTGBEG -e $DTGEND
+    AccuFldver -s $DTGBEG -e $DTGEND -n $DTGEND
 
  fi
 

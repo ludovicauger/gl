@@ -18,10 +18,11 @@ export DR_HOOK_NOT_MPI=1
 
 # Analysis increments
 
- while getopts s:e: opt; do
+ while getopts s:e:n: opt; do
                 case $opt in
-                        s)      DTGBEG=$OPTARG  ;;
-                        e)      DTGEND=$OPTARG  ;;
+                        s) DTGBEG=$OPTARG  ;;
+                        e) DTGEND=$OPTARG  ;;
+                        n) DTGFIL=$OPTARG  ;;
                 esac
  done
 
@@ -29,14 +30,14 @@ export DR_HOOK_NOT_MPI=1
 $MPPGL $BINDIR/xtool \
  -sdtg1 $DTGBEG -edtg1 $DTGEND    \
  -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_an_@YYYY@@MM@@DD@@HH@+000 \
- -fcint $FCINT -o acc_an_ave_$DTG+000 -op AVE
+ -fcint $FCINT -o acc_an_ave_$DTGFIL+000 -op AVE
 
 # STDV
 $MPPGL $BINDIR/xtool \
  -sdtg1 $DTGBEG -edtg1 $DTGEND    \
  -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_an_@YYYY@@MM@@DD@@HH@+000 \
- -p2 acc_an_ave_$DTG+000 \
- -fcint $FCINT -o acc_an_stdv_$DTG+000 -op STDV
+ -p2 acc_an_ave_$DTGFIL+000 \
+ -fcint $FCINT -o acc_an_stdv_$DTGFIL+000 -op STDV
 
 
 for LL in $FLDVER_HOURS ; do
@@ -49,14 +50,14 @@ for LL in $FLDVER_HOURS ; do
    $MPPGL $BINDIR/xtool \
     -sdtg1 $DTGBEG_FC -edtg1 $DTGEND_FC \
     -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_fc_@YYYY@@MM@@DD@@HH@+$LLL \
-    -fcint $FCINT -o acc_fc_ave_$DTG+$LLL -op AVE
+    -fcint $FCINT -o acc_fc_ave_$DTGFIL+$LLL -op AVE
 
    # STDV
    $MPPGL $BINDIR/xtool \
     -sdtg1 $DTGBEG -edtg1 $DTGEND    \
     -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_fc_@YYYY@@MM@@DD@@HH@+$LLL \
-    -p2 acc_fc_ave_$DTG+$LLL \
-    -fcint $FCINT -o acc_fc_stdv_$DTG+$LLL -op STDV
+    -p2 acc_fc_ave_$DTGFIL+$LLL \
+    -fcint $FCINT -o acc_fc_stdv_$DTGFIL+$LLL -op STDV
 
    # BIAS (an-fc)
    $MPPGL $BINDIR/xtool \
@@ -64,7 +65,7 @@ for LL in $FLDVER_HOURS ; do
     -sdtg2 $DTGBEG_FC -edtg2 $DTGEND_FC \
     -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_an_@YYYY@@MM@@DD@@HH@+000 \
     -p2 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_fc_@YYYY@@MM@@DD@@HH@+$LLL \
-    -fcint $FCINT -op DIFF -o acc_bias_$DTG+$LLL
+    -fcint $FCINT -op DIFF -o acc_bias_$DTGFIL+$LLL
 
    # RMSE (an-fc)**2
    $MPPGL $BINDIR/xtool \
@@ -72,7 +73,7 @@ for LL in $FLDVER_HOURS ; do
     -sdtg2 $DTGBEG_FC -edtg2 $DTGEND_FC \
     -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_an_@YYYY@@MM@@DD@@HH@+000 \
     -p2 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_fc_@YYYY@@MM@@DD@@HH@+$LLL \
-    -fcint $FCINT -op RMSE -o acc_rmse_$DTG+$LLL
+    -fcint $FCINT -op RMSE -o acc_rmse_$DTGFIL+$LLL
 
 done
 
