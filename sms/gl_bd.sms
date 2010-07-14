@@ -9,7 +9,33 @@ gl_bd.sms:  boundary intepolation with gl
 
  # Extract this forecast length
  MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
+   N=`perl -e "printf('%%3.3i', '$MLL')"`
 
+ #
+ # Create boundary files at low resolution for 4DVAR if needed
+ #
+ if [ "$ANAATMO" = 4DVAR -a $MLL -le 3 -a $DTG -ne $DTGBEG ] ; then
+
+   OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+
+   loop=1
+   while [ $loop -le $NOUTERLOOP ]; do
+     res=`echo $ILRES | cut -d, -f$loop`
+     [ $res -eq 1 ] && continue
+     out=${OUTFILE}_${res}x
+     clim=${CLIMDIR}_${res}x
+     if [ -s $out ] ; then
+       echo gl: Found $out
+     else
+       gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $out -c $clim || exit
+     fi
+     loop=$(( $loop + 1 ))
+   done
+ fi
+
+ #
+ # The main boundary file generation
+ #
  if [ $MLL -le $LL ] ; then
 
     #
@@ -17,7 +43,6 @@ gl_bd.sms:  boundary intepolation with gl
     # if not found call gl for interpolation
     #
 
-    N=`perl -e "printf('%%3.3i', '$MLL')"`
     OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
     if [ -s $OUTFILE ] ; then
@@ -51,25 +76,6 @@ gl_bd.sms:  boundary intepolation with gl
 
  fi
 
- # Create boundary files at low resolution if needed
- if [ "$ANAATMO" = 4DVAR -a $MLL -le 3 -a $DTG -ne $DTGBEG ] ; then
-
-   OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-
-   loop=1
-   while [ $loop -le $NOUTERLOOP ]; do
-     res=`echo $ILRES | cut -d, -f$loop`
-     [ $res -eq 1 ] && continue
-     out=${OUTFILE}_${res}x
-     clim=${CLIMDIR}_${res}x
-     if [ -s $out ] ; then
-       echo gl: Found $out
-     else
-       gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $out -c $clim || exit
-     fi
-     loop=$(( $loop + 1 ))
-   done
- fi
 
 %include <end.h>
 
