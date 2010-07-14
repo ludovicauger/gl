@@ -1,4 +1,5 @@
 #!/bin/sh
+
 #
 #-----------------------------------------
 # Plotting (and calc.) of obs. stat.
@@ -8,8 +9,7 @@
 
 # Create working directory
 
-[[ -s $HM_DATA/obsmonitor ]] || mkdir $HM_DATA/obsmonitor
-cd $HM_DATA/obsmonitor
+cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
 
@@ -24,7 +24,11 @@ fi
 
 export WEBGRAF_BASE=$HM_LIB/util/monitor/WebgraF
 
-WEBCALL="$HM_LIB/util/monitor/WebgraF/bin/WebgraF -p $EXP"
+WEBCALL="$HM_LIB/util/monitor/WebgraF/bin/WebgraF -p $EXP -b $EXTRARCH/WebgraF"
+
+# Create a copy of WebgraF
+[[ -s $EXTRARCH/WebgraF ]] || mkdir -p $EXTRARCH/WebgraF
+$WEBCALL -I "Monitoring for $EXP"
 
 cat > input.js << EOF
 title='Obstat monitoring'
@@ -82,12 +86,8 @@ $WEBCALL -e obstat -f fig.tar
 
 rm -f *.ps *.png fig.tar
 
-# Create a WebgraF tar file
-cd $EXTRARCH
-
-$WEBCALL -x 
-
-cd $HM_DATA/obsmonitor
+# Normal exit 
+cd $WRK
 rm -fr $WDIR
 trap - 0
 exit

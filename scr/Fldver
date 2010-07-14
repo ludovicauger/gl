@@ -48,9 +48,9 @@ fi
 
 cat > namefld << EOF
 &naminterp
- readkey%ppp = 001,
- readkey%lll = 000,
- readkey%ttt = 105,
+ readkey%ppp = 001,011,
+ readkey%lll = 000,002,
+ readkey%ttt = 105,105,
 /
 EOF
 
