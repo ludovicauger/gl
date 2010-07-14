@@ -84,9 +84,10 @@ if [ $FORCE = "yes" -o ! -s $ARCHIVE/fld_an_${DTG}+000 ] ; then
    [[ -s $AN_FILE ]] && \
    $MPPGL $BINDIR/gl $FILE_FLAG -n namefld_an   $AN_FILE -o fld_an_${DTG}+000
 
-   [[ -s $SFC_FILE ]] && \
-   $MPPGL $BINDIR/gl $FILE_FLAG -n namefld_sfc $SFC_FILE -o sfc_file
-   cat sfc_file >> fld_an_${DTG}+000
+   if [ -s $SFC_FILE ] ; then
+      $MPPGL $BINDIR/gl $FILE_FLAG -n namefld_sfc $SFC_FILE -o sfc_file
+      cat sfc_file >> fld_an_${DTG}+000
+   fi 
 
 fi
 
