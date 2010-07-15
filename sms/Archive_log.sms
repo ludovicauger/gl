@@ -35,6 +35,9 @@ if [ $FULLSMS == "no" ] ; then
 
 fi
 
+# Get timing information for this family
+Get_timing.pl -e $HM_DATA/$PLAYFILE.log | grep " $LOGARCHIVE" > $LARCHIVE/${LOGARCHIVE}_timing.dat
+
 %include <end.h>
 
 %comment
