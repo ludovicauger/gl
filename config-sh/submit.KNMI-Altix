@@ -18,7 +18,7 @@ sub get_job
 
    %scalar_job = (
      'ZNPROC'        => 'export NPROC=1' ,
-     'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 1 dplace -s1"'
+     'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 1 dplace -s1"',
      'ZMPPGL'        => 'export MPPGL=""' ,
    );
 
@@ -26,7 +26,7 @@ sub get_job
 
    %par_job = (
      'ZNPROC'        => 'export NPROC=100' ,
-     'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 100 dplace -s1"'
+     'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 100 dplace -s1"',
      'ZMPPGL'        => 'export MPPGL=""' ,
    );
 

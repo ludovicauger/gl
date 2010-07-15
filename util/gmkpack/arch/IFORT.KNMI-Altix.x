@@ -143,6 +143,10 @@ LD_USR07 =
 LD_USR08 = $AUXLIBS/libnaglitedummyR64.a
 # "OASIS":
 LD_USR09 = $AUXLIBS/liboasisdummyR64.a
+# "Netcdf :"
+LD_USR_NETCDF = $AUXLIBS/libnetcdfdummyR64.a
+# "MPI dummy":
+LD_MPI_DUMMY = $AUXLIBS/libmpidummyR64.a
 
 # Language libraries (absolute filename or short name) :
 # ----------------------------------------------------
