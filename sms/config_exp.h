@@ -545,6 +545,6 @@ export TL_TEST AD_TEST
 
 # Defined your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
-export TESTBED_LIST="ALADIN_3DVAR ALARO_3DVAR AROME ALADIN_4DVAR ALARO HIRALD ALADIN_NH ALADIN_SURFEX ALARO_NH ALARO_SURFEX HIRALD_NH HIRALD_SURFEX ALADIN_RCR AROME_RCR ALADIN_NH_BD_ALD "
+export TESTBED_LIST="ALADIN_3DVAR AROME_3DVAR ALARO_3DVAR ALADIN_OI_MAIN ALARO_OI_MAIN ALADIN_4DVAR"
 export TESTBED_CASES=`perl -e '$_ ="'"$TESTBED_LIST"'"; split(/ /); $TMP=scalar(@_) ; print "\$TMP" ; '`
 export TESTBED_CONT_ON_FAILURE=0  # Let the Follow_exp task (fail/complete) (0/1) if child experiment fails

@@ -56,7 +56,7 @@ $EXP = $ENV{EXP} or $EXP = 'EXP';
 # These will be added to any chosen configuration
 #
 
-$AROME_DOMAIN  = 'SWEDEN_SOUTH';
+$AROME_DOMAIN  = 'SWEDEN_2.5';
 $ALADIN_DOMAIN = 'SCANDINAVIA';
 
 %host_defs = (
@@ -195,7 +195,7 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'HOST_MODEL' => 'hir',
       'BDLIB' => 'RCRa',
       'BD_METHOD' => 'gl_only',
-      'DOMAIN'   => 'SWEDEN_2.5',
+      'DOMAIN'   => "$AROME_DOMAIN",
       'CLIMDIR'  => "$CLIMDIR" ,
       'INT_BDFILE' => "$INT_BDFILE" ,
       'INT_SINI_FILE' => "$INT_SINI_FILE",
@@ -269,16 +269,16 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
 
 
 # AROME
- &copy_conf('AROME','AROME_BD_ALADIN');
- $test_defs{'AROME_BD_ALADIN'}{'BDLIB'}      = $EXP.'_ALADIN_3DVAR' ;
- $test_defs{'AROME_BD_ALADIN'}{'HOST_MODEL'} = 'ald' ;
- $test_defs{'AROME_BD_ALADIN'}{'BDINT'}      = '1' ;
- $test_defs{'AROME_BD_ALADIN'}{'BDSTRATEGY'} = 'available' ;
- $test_defs{'AROME_BD_ALADIN'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/archive/'.$ALADIN_DOMAIN.'/' ;
- $test_defs{'AROME_BD_ALADIN'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'_ALADIN_3DVAR/archive/@YYYY@/@MM@/@DD@/@HH@/';
+ &copy_conf('AROME_3DVAR','AROME_BD_ALD');
+ $test_defs{'AROME_BD_ALD'}{'BDLIB'}      = $EXP.'_ALADIN_3DVAR' ;
+ $test_defs{'AROME_BD_ALD'}{'HOST_MODEL'} = 'ald' ;
+ $test_defs{'AROME_BD_ALD'}{'BDINT'}      = '1' ;
+ $test_defs{'AROME_BD_ALD'}{'BDSTRATEGY'} = 'available' ;
+ $test_defs{'AROME_BD_ALD'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/archive/'.$ALADIN_DOMAIN.'/' ;
+ $test_defs{'AROME_BD_ALD'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'_ALADIN_3DVAR/archive/@YYYY@/@MM@/@DD@/@HH@/';
  # Do not reuse already interpolated boundaries
- delete $test_defs{'AROME_BD_ALADIN'}{'INT_BDFILE'} ;
- delete $test_defs{'AROME_BD_ALADIN'}{'INI_SINI_FILE'} ;
+ delete $test_defs{'AROME_BD_ALD'}{'INT_BDFILE'} ;
+ delete $test_defs{'AROME_BD_ALD'}{'INI_SINI_FILE'} ;
 
  &copy_conf('AROME','AROME_1D');
  $test_defs{'AROME_1D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'AROME_1D','nprocx');
@@ -303,6 +303,24 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  &copy_conf('ALADIN','ALADIN_2D');
  $test_defs{'ALADIN_2D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'ALADIN_2D','nprocx');
  $test_defs{'ALADIN_2D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'ALADIN_2D','nprocy');
+
+ # ALARO
+ &copy_conf('ALARO','ALARO_BD_ALD');
+ $test_defs{'ALARO_BD_ALD'}{'BDLIB'}      = $EXP.'_ALADIN_3DVAR' ;
+ $test_defs{'ALARO_BD_ALD'}{'HOST_MODEL'} = 'ald' ;
+ $test_defs{'ALARO_BD_ALD'}{'BDINT'}      = '1' ;
+ $test_defs{'ALARO_BD_ALD'}{'DOMAIN'}     = 'TEST_11' ;
+ $test_defs{'ALARO_BD_ALD'}{'BDSTRATEGY'} = 'available' ;
+ $test_defs{'ALARO_BD_ALD'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/archive/'.$ALADIN_DOMAIN.'/' ;
+ $test_defs{'ALARO_BD_ALD'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'_ALADIN_3DVAR/archive/@YYYY@/@MM@/@DD@/@HH@/';
+ # Do not reuse already interpolated boundaries
+ delete $test_defs{'ALARO_BD_ALADIN'}{'INT_BDFILE'} ;
+ delete $test_defs{'ALARO_BD_ALADIN'}{'INI_SINI_FILE'} ;
+
+ &copy_conf('ALARO_3DVAR','ALARO_OI_MAIN');
+ $test_defs{'ALARO_OI_MAIN'}{'ANASURF'}   = 'CANARI_OI_MAIN' ;
+ $test_defs{'ALARO_OI_MAIN'}{'SURFACE'}   = 'surfex' ;
+ $test_defs{'ALARO_OI_MAIN'}{'BD_METHOD'} = 'gl_only' ;
 
  &copy_conf('ALARO','ALARO_NH_SURFEX_1D');
  $test_defs{'ALARO_NH_SURFEX_1D'}{'DYNAMICS'}   = 'nh' ;
