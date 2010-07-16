@@ -7,7 +7,14 @@
 #
 . header.sh
 
+#
 # Create working directory
+#
+# At ecgate $WRK is not createds so
+# use $WRK if available else create obsmonitor
+#
+[[ -s $WRK ]] || WRK=$HM_DATA/obsmonitor
+[[ -s $WRK ]] || $MKDIR $WRK
 
 cd $WRK
 WDIR=`hostname`$$

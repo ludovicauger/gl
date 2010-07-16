@@ -88,14 +88,6 @@ if [ "$COMMAND" == retrieve ] ; then
    fi
 
    #
-   # Extract date and time
-   #
-
-   YY=`echo $1 | awk '{print substr($DATE,1,4)}'`
-   MM=`echo $1 | awk '{print substr($DATE,5,2)}'`
-   DD=`echo $1 | awk '{print substr($DATE,7,2)}'`
-
-   #
    # Extract Boundary project data (SCDA)
    # at 06 and 18 UTC OPER else
    #

@@ -1,6 +1,9 @@
 #!/bin/sh
 
 . header.sh
+. include.ass
+
+set -x 
 
 # make directories
 if [ "$COMPCENTRE" = ECMWF ]; then
@@ -20,6 +23,9 @@ fi
 
 # Create the mass storage directory if defined
 [[ $HM_EXP == "" ]] || Access_lpfs -mkdir $HM_EXP
+
+# Create the directory for this cycle
+Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/
 
 cd $ARCHIVE
 
@@ -43,11 +49,12 @@ if [ $ANAATMO = 3DVAR ] ; then
          Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
       done
 
+      if [ $LVARBC = "T" ]; then
+         Access_lpfs -to VARBC.cycle ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/VARBC.cycle
+      fi
+
    }
 
-   if [ $LVARBC = "T" ]; then
-      Access_lpfs -to VARBC.cycle ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/
-   fi
 
 fi 
 
@@ -56,7 +63,7 @@ if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR ] ; then
    # Archive observations and feedback data
    [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || {
        for F in $( ls -1 | grep odb ) ; do
-	   Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+	      Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
        done
    }
 
@@ -69,7 +76,6 @@ if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" ] ; then
    FCFILES=`ls -1 $FCFILES AROMOUT_.*`
 fi
 
-Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH
 for F in $FCFILES ; do
   Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
 done
@@ -79,10 +85,7 @@ for F in $( find . -name "*grib*" ) ; do
   Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
 done
 
-# Archive logfiles add bdstrategy
-tar cvf all_logs.tar log*.tar.gz
-
-Access_lpfs -to all_logs.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/all_logs.tar
+# Archive bdstrategy
 Access_lpfs -to bdstrategy ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/bdstrategy
 
 # Archive verification files

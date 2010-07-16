@@ -35,8 +35,24 @@ if [ $FULLSMS == "no" ] ; then
 
 fi
 
+#
 # Get timing information for this family
-Get_timing.pl -e $HM_DATA/$PLAYFILE.log | grep " $LOGARCHIVE" > $LARCHIVE/${LOGARCHIVE}_timing.dat
+#
+
+Get_timing.pl -e $HM_DATA/$PLAYFILE.log -g $LOGARCHIVE > $LARCHIVE/${LOGARCHIVE}_timing.dat
+
+if [ "$COMPCENTRE" = ECMWF -a "$LOGARCHIVE" = Postprocessing ] ; then
+
+   # Store log files and timings on ecfs when everything is done
+
+   cd $ARCHIVE
+   tar cvf all_logs.tar log*.tar.gz
+   tar cvf all_timings.tar *_timing.dat
+
+   Access_lpfs -to all_logs.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/all_logs.tar
+   Access_lpfs -to all_timings.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/all_timings.tar
+
+fi
 
 %include <end.h>
 

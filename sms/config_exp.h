@@ -118,7 +118,7 @@ BDSTRATEGY=operational     # Which boundary strategy to follow
 # **** Paths to archive ****
 ARCHIVE=$HM_DATA/archive/$YY/$MM/$DD/$HH/    # Archive
 ECFSLOC=ectmp                           # Archiving site at ECMWF-ECFS: "ec" or ECFS-TMP "ectmp"
-ECFSGROUP=hirald                        # Group in which to chgrp the ECMWF archive, "default" or "hirlam"
+ECFSGROUP=hirald                        # Group in which to chgrp the ECMWF archive, "default" or "hirald"
 EXTRARCH=$HM_DATA/archive/extract       # Archive for fld/obs-extractions
 
 

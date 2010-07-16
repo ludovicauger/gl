@@ -1,5 +1,11 @@
 #!/usr/bin/perl -w 
 
+#
+# Get time information from mSMS $PLAYFILE.log files
+#
+# Ulf Andrae, SMHI, 2010
+#
+
 use Time::Local;
 
 unless (@ARGV) {
@@ -12,21 +18,37 @@ unless (@ARGV) {
 
 } ;
 
-@FILES=();
+ # Init
 
-$debug = 0;
-$exclude = "";
+ @FILES=();
 
-local ($path, $status, $rep);
+ $debug     = 0 ;
+ $exclude   = "";
+ $grep_this = "";
 
+ local ($path, $status, $rep);
+
+ # Get arguments
+
+ $skip_next = 0;
+ 
  while ( <@ARGV> ) {
+
+     if ( $skip_next ) { $skip_next = 0 ; next ; } ;
 
      if ( /-d/) { $debug = 1 ; next ; } ;
      if ( /-e/) { $exclude = "Archive_log" ; next ; } ;
+     if ( /-g/) { $grep_this = pop @ARGV ; $skip_next = 1 ; next ; } ;
 
-    $FILE=$_ ;
-    @FILES=(@FILES,$FILE);
+    @FILES=(@FILES,$_);
 
+ } 
+
+ # Scan through the given files 
+
+ foreach $FILE (@FILES) {
+
+    # Get last modified time of the input file
     $file_mtime = (stat($FILE))[9];
 
        open FILE,"<$FILE"  or die "could not open $FILE\n";
@@ -59,8 +81,6 @@ local ($path, $status, $rep);
 
            next if $path eq "" ; 
            next if ( $path =~ /$exclude/ ) ;
-
-           #${$FILE}{$path}{node_type} = "unknown";
 
            # Clean last if we've found a new execution loop
            # Only jobs are queued or submitted not families 
@@ -120,6 +140,7 @@ local ($path, $status, $rep);
         CALC_TIMES : foreach $key ( sort keys %${FILE} ) {
 
          unless (exists (${$FILE}{$key}{node_type})) {
+            #print "CALC SET EMPTY $key \n";
             ${$FILE}{$key}{node_type} = 'empty' ;
            (${$FILE}{$key}{'atime'},${$FILE}{$key}{'stime'} ) = (0,0);
            next CALC_TIMES ;
@@ -163,42 +184,48 @@ local ($path, $status, $rep);
  } ;
 
 
-  # Print the result
-  $nfiles = scalar(@FILES) ;
+ # Print the result
+ $nfiles = scalar(@FILES) ;
 
-  $file1=$FILES[0];
+ $file1=$FILES[0];
 
-  print "Comparing times from: \n";
-  foreach $FILE (@FILES) { print "$FILE\n"; } ;
-  print "\n";
+  
+ if ( $nfiles eq 1 ) {
+    print "Analyzing times from: $file1\n";
+ } else {
+   print "Comparing times from: \n";
+   foreach $FILE (@FILES) { print "$FILE\n"; } ;
+ } ;
+ print "\n";
 
-  print " Times are given as (job/job+queue) in seconds \n";
-  print "\n";
+ print " Times are given as (job/job+queue) in seconds \n";
+ print "\n";
    
-  LOOP : for $key ( sort keys %${file1} ) {
+ LOOP : for $key ( sort keys %${file1} ) {
 
-        #print "$key ${$FILE}{$key}{node_type} \n";
+        next LOOP unless ( $key =~ /$grep_this/ ) ;
+        #print "$key ${$file1}{$key}{node_type} \n";
 
-        unless ( exists ${$FILE}{$key}{node_type} ) {
-            print "Missing $key \n";
-            ${$FILE}{$key}{node_type} = 'empty' ;
-           (${$FILE}{$key}{'atime'},${$FILE}{$key}{'stime'} ) = (0,0);
+        unless ( exists ${$file1}{$key}{node_type} ) {
+            #print "Missing $key \n";
+            ${$file1}{$key}{node_type} = 'empty' ;
+           (${$file1}{$key}{'atime'},${$file1}{$key}{'stime'} ) = (0,0);
         } ;
 
         $txt  = "";
         $info = "";
-        if ( ${$FILE}{$key}{node_type} eq "job"    ) {
+        if ( ${$file1}{$key}{node_type} eq "job"    ) {
            $txt = "   Job $key:";
-           ${$FILE}{$key}{'complete_DTG'} = 'Still running' unless ( exists(${$FILE}{$key}{'complete_DTG'}));
-           if ( $nfiles == 1 && $debug == 1 ) { $info = "| ${$FILE}{$key}{'submitted_DTG'}/${$FILE}{$key}{'active_DTG'} - ${$FILE}{$key}{'complete_DTG'} "; } ;
+           ${$file1}{$key}{'complete_DTG'} = 'Still running' unless ( exists(${$file1}{$key}{'complete_DTG'}));
+           if ( $nfiles == 1 && $debug == 1 ) { $info = "| ${$file1}{$key}{'submitted_DTG'}/${$file1}{$key}{'active_DTG'} - ${$file1}{$key}{'complete_DTG'} "; } ;
         } ;
 
-        if ( ${$FILE}{$key}{node_type} eq "family" ) { 
+        if ( ${$file1}{$key}{node_type} eq "family" ) { 
            $txt = "Family $key:";
-           #if ( ${$FILE}{$key}{'nmember'} == 1 ) { next LOOP ; } ;
+           if ( ${$file1}{$key}{'nmember'} == 1 ) { next LOOP ; } ;
         } ;
 
-        if ( ${$FILE}{$key}{node_type} eq "empty"  ) { $txt = " Empty $key:"; } ;
+        if ( ${$file1}{$key}{node_type} eq "empty"  ) { $txt = " Empty $key:"; } ;
 
         foreach $FILE (@FILES) {
            if ( exists ${$FILE}{$key}{'atime'}) {
@@ -212,9 +239,11 @@ local ($path, $status, $rep);
         } ;
 
         print " $txt $info\n";
-  };
+ };
 
 
+############################
+############################
 ############################
 sub get_family_times() {
 
@@ -322,7 +351,9 @@ sub sumup {
   return ($ltime,$si) ;
 
 }
-########################################################
+############################
+############################
+############################
 sub add_time {
 
  # Get family and add/update
