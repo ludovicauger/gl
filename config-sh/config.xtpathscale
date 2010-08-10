@@ -120,7 +120,10 @@ module ()
 }
 
 module load fftw
-module switch PrgEnv-pgi PrgEnv-pathscale
+prgenv=`basename $MPICH_DIR |cut -f 2 -d '-'`
+if [ "$prgenv" != "pathscale" ]; then
+  module switch PrgEnv-$prgenv PrgEnv-pathscale
+fi
 module swap xt-mpt xt-mpt/3.5.0
 module swap xt-asyncpe xt-asyncpe/3.4
 
