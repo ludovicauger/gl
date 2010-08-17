@@ -25,11 +25,13 @@ SUBROUTINE cvarbcin
 !   --------------
 !   Original    2004/03/19
 !        P.Burton :  29-09-04 LVARBC cleanup
+!        Randriamampianina: 2010-08-09 Bugfix in case of LSUBBG
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook,  ONLY : lhook, dr_hook
 USE YOMJG   , ONLY : LSUBBG
+USE YOMANCS  , ONLY : RMDI
 USE varbc_setup, ONLY : YVARBC, NOBGROUP, JPMXNPARAM
 
 IMPLICIT NONE
@@ -50,7 +52,17 @@ DO jg = 1, NOBGROUP
   ENDDO
 
   IF (LSUBBG) THEN
-    YVARBC(jg)%APARAMS = zp(1:inp) + YVARBC(jg)%APARAM0 - YVARBC(jg)%APARAM5  
+    !Roger change
+    !to protect non-initialized background param value APARAM0 for the first time 
+    !during minimization
+    if ( ANY(YVARBC(jg)%APARAM0 /= RMDI) )&
+        & YVARBC(jg)%APARAMS = zp(1:inp) + YVARBC(jg)%APARAM0  
+    ! passive obs do not have the traj param APARAM5 updated during minimization
+    if ( ANY(YVARBC(jg)%APARAM5 /= RMDI) )&
+        YVARBC(jg)%APARAMS = YVARBC(jg)%APARAMS - YVARBC(jg)%APARAM5
+    if  ( ANY(YVARBC(jg)%APARAM0 == RMDI) .AND. ANY(YVARBC(jg)%APARAM0 == RMDI) ) then
+        YVARBC(jg)%APARAMS = zp(1:inp)
+    endif
   ELSE
     YVARBC(jg)%APARAMS = zp(1:inp)
   ENDIF

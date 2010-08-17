@@ -1968,7 +1968,6 @@ NAMXFU=>{
   'LCLDSINK' => '.FALSE.,',
  },
  NAMVARBC_RAD=>{
-  'yconfig(3,3)%ncstart' => '0,',
  },
  NAM_CANAPE=>{
 'REF_A_H2' => '85000.,',
@@ -2071,7 +2070,7 @@ NAMXFU=>{
  NAMVARBC=>{
  },
  NAMVARBC_RAD=>{
- 'LBC_RAD' => '.TRUE.,',
+'LBC_RAD' => '.TRUE.,',
  },
 );
 
@@ -2080,11 +2079,11 @@ NAMXFU=>{
  NAMVARBC=>{
  },
  NAMVARBC_RAD=>{
-'yconfig(3,:)%ncstart' => '0,',
-'yconfig(4,:)%ncstart' => '0,',
-'yconfig(15,:)%ncstart' => '0,',
-'yconfig(16,:)%ncstart' => '0,',
-'yconfig(11,:)%ncstart' => '0,',
+'yconfig(3,:)%ncstart' => '1,',
+'yconfig(4,:)%ncstart' => '1,',
+'yconfig(15,:)%ncstart' => '1,',
+'yconfig(16,:)%ncstart' => '1,',
+'yconfig(11,:)%ncstart' => '1,',
 'LBC_RAD' => '.TRUE.,',
  },
 );
@@ -2163,23 +2162,25 @@ NAMXFU=>{
 'MEMIS_SW' => '1,',
 },
  NAMSCC=>{
-  'LSCDPR' => '.FALSE.,',
-  'LSCRE4D' => '.FALSE.,',
-  'RFIND_AIREP' => '50000.,',
-  'RFIND_RAD1C(0)' => '139000.,',
-  'RFIND_RAD1C(11)' => '139000.,',
-  'RFIND_RAD1C(15)' => '139000.,',
-  'RFIND_RAD1C(16)' => '139000.,',
-  'RFIND_RAD1C(3)' => '139000.,',
-  'RFIND_RAD1C(4)' => '139000.,',
-  'RFIND_RAD1C(6)' => '139000.,',
-  'RMIND_RAD1C(0)' => '69500.,',
-  'RMIND_RAD1C(11)' => '69500.,',
-  'RMIND_RAD1C(15)' => '69500.,',
-  'RMIND_RAD1C(16)' => '69500.,',
-  'RMIND_RAD1C(3)' => '69500.,',
-  'RMIND_RAD1C(4)' => '69500.,',
-  'RMIND_RAD1C(6)' => '69500.,',
+'RFIND_AIREP' => '25000.,',
+'RFIND_RAD1C(0)' => '80000.,',
+'RFIND_RAD1C(1)' => '80000.,',
+'RFIND_RAD1C(15)' => '80000.,',
+'RFIND_RAD1C(16)' => '80000.,',
+'RFIND_RAD1C(2)' => '80000.,',
+'RFIND_RAD1C(3)' => '80000.,',
+'RFIND_RAD1C(4)' => '80000.,',
+'RFIND_SATAM' => '45000.,',
+'RFIND_SATOB' => '45000.,',
+'RMIND_RAD1C(0)' => '60000.,',
+'RMIND_RAD1C(1)' => '60000.,',
+'RMIND_RAD1C(15)' => '40000.,',
+'RMIND_RAD1C(2)' => '60000.,',
+'RMIND_RAD1C(3)' => '60000.,',
+'RMIND_RAD1C(4)' => '40000.,',
+'RMIND_RAD1C(16)' => '60000.,',
+'RMIND_SATAM' => '25000.,',
+'RMIND_SATOB' => '25000.,',
  },
  NAMVAR=>{
 'LJCNMTL' => '.FALSE.,',
@@ -2532,7 +2533,7 @@ NAMXFU=>{
  NAMVARBC=>{
  },
  NAMVARBC_RAD=>{
-  'LBC_RAD' => '.TRUE.,',
+'LBC_RAD' => '.TRUE.,',
  },
  NAMVRTL=>{
 'L131TL' => '.TRUE.,',
