@@ -163,6 +163,7 @@ export ENSLAST
 
 # start miniSMS, default for harmonie.tdf
 [ "$PLAYFILE" ] || PLAYFILE=harmonie
+export PLAYFILE
 [ "$DEBUG" ] && SMSOPTS="--debug $DEBUG"
 [ "$HALTED" ] && SMSOPTS="$SMSOPTS --halted"
 [ "$LEAD" ] && SMSOPTS="$SMSOPTS --lead"
