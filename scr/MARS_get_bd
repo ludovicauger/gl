@@ -52,25 +52,39 @@ done
 
 if [ "$COMMAND" == retrieve ] ; then
 
-   #
-   # Find proper boundary domain
-   # In case of intermediate domain this should be
-   # use to determine the size of the ECMWF file
-   #
+   LARGE_EC_BD=${LARGE_EC_BD-no}
 
-   export DR_HOOK_NOT_MPI=1
-   if [ $SURFACE = "surfex" -a -s $BDCLIM/m$MM ] ; then
-      $BINDIR/domain_prop $BDCLIM/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
+   if [ $LARGE_EC_BD == no ] ; then
+
+      #
+      # Find proper boundary domain
+      # In case of intermediate domain this should be
+      # use to determine the size of the ECMWF file
+      #
+
+      export DR_HOOK_NOT_MPI=1
+      if [ $SURFACE = "surfex" -a -s $BDCLIM/m$MM ] ; then
+         $BINDIR/domain_prop $BDCLIM/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
+      else
+         $BINDIR/domain_prop $CLIMDIR/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
+      fi
+
+      EAS=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
+      NOR=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )
+      WES=$( tail -3 $WRK/foo$$ | head -1 | sed 's/ //g' )
+      SOU=$( tail -4 $WRK/foo$$ | head -1 | sed 's/ //g' )
+
+      rm -f $WRK/foo$$
+
    else
-      $BINDIR/domain_prop $CLIMDIR/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
+
+      # Settings for testbed at ECMWF
+      EAS=180.0
+      NOR=90.0
+      WES=-180.0
+      SOU=10.
+
    fi
-
-   EAS=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
-   NOR=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )
-   WES=$( tail -3 $WRK/foo$$ | head -1 | sed 's/ //g' )
-   SOU=$( tail -4 $WRK/foo$$ | head -1 | sed 's/ //g' )
-
-   rm -f $WRK/foo$$
 
    #
    # Set output resolution depending on date

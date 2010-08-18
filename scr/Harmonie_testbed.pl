@@ -82,6 +82,7 @@ $ALADIN_DOMAIN = 'SCANDINAVIA';
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB/',
    'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
    'DOMAIN'     => $ALADIN_DOMAIN,
+   'LARGE_EC_BD' => 'yes',
  },
 
  'gimle' => {
@@ -517,6 +518,7 @@ unless ( $get_val eq "undefined" ) {
  # Read the input file and change requested variables
  #
 
+ delete $test_defs{$config}{'description'} ;
  while ( <CI> ) {
    chomp ;
    for $role ( sort keys %{ $test_defs{$config} } ) {
@@ -529,11 +531,22 @@ unless ( $get_val eq "undefined" ) {
             print " Change $tmp[0] to $role=$test_defs{$config}{$role} \n";
             $tmp[0]="$role=$test_defs{$config}{$role}";
             $_=$tmp[0];
+            delete $test_defs{$config}{$role} ;
          } ;
       } ;
    };
    print CO "$_\n";
  };
+
+ # Print extra settings
+
+ for $role ( sort keys %{ $test_defs{$config} } ) {
+   unless ( $role eq DTG || $role eq DTGEND ) {
+    print " Add new settings $role=$test_defs{$config}{$role} \n";
+    print CO "export $role=$test_defs{$config}{$role}\n";
+   } ;
+ } ;
+ 
  close CI ;
  close CO ;
 
