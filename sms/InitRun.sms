@@ -56,10 +56,6 @@ cd nam
 $MAKE clean
 $MAKE 
 
-# Create the mass storage directory if defined
-
-[[ $HM_EXP == "" ]] || Access_lpfs -mkdir $HM_EXP
-
 # Treatment of the hosts is done by:
 cd $HM_LIB
 perl -S InitRun.pl %Env_system%

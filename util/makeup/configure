@@ -475,7 +475,7 @@ if [[ ! -f $modmap ]] ; then
 
   /bin/rm -f $modmap.*
   cnt=0
-  for d in $($FIND $ROOT \( -name module -o -name mod $surfex_mods \) $follow -type d -print | fgrep -v '.svn' | fgrep -v "$HARMONIE_CONFIG")
+  for d in $($FIND $ROOT \( -name module -o -name mod $surfex_mods \) $follow -type d -print | fgrep -v '.svn' )
   do
     wa="(odbport|odbdummy|odbmain|mpi_serial$grep_odbs)"
     hasdir=$(echo "$d" | egrep "/$wa/" 2>/dev/null || :)

@@ -14,6 +14,7 @@ die "Usage: $0 Env_system\n" unless -x $env_system;
 # get the required environment variables
 
 foreach $var ( qw/ EXP HM_WD HOST0 HM_REV HOST_INSTALL 
+                   HARMONIE_CONFIG
                    RSYNC_EXCLUDE BUILD_ROOTPACK MAKEUP/ ) {
    die "$var not in the environment\n" unless defined $ENV{ $var };
    $$var= $ENV{ $var };
@@ -121,7 +122,7 @@ while ( $ENV{ "HOST$n" } ) {
       $s .= "$RSYNC -vau $RSYNC_EXCLUDE $HM_REV/src ./rep_src    ; " if ( $n == 0 && $BUILD_ROOTPACK eq 'yes' && $MAKEUP eq 'no' ) ;
 # on hosts different from HOST0, overwrite with files in HM_LIB on HOST0; these
 # already include the system-wide and user mods
-      $s .= "$RSYNC -vau $RSYNC_EXCLUDE $HOST0:$hm_lib[ 0 ]/ .\n" ;
+      $s .= "$RSYNC -vau --exclude=$HARMONIE_CONFIG $RSYNC_EXCLUDE $HOST0:$hm_lib[ 0 ]/ .\n" ;
       $s .= "'" ;			# close remote execution string
 
       } ;
