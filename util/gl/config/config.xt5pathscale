@@ -6,7 +6,7 @@ CPP     := cpp   -E -traditional -DPREC32 -DLITTLE_ENDIAN
 
 # C
 CC      := cc
-CCFLAGS := -O2 -byteswapio
+CCFLAGS := -O2 -byteswapio -mp
 
 # Fortran
 FC := ftn
@@ -20,7 +20,7 @@ MODEXT := mod
 
 # Link
 LD          := ftn 
-LDFLAGS     :=-static
+LDFLAGS     :=-static -mp
 
 
 # AR
@@ -63,4 +63,4 @@ CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)
 MODEXTS=-E F90 -E F -E f90 
 
 # EMOSLIB
-EMOSLIB := -L/devhome/aldtst/lib -lbufrR64 -lgribexR64 
+EMOSLIB := -L/home/mda/dev/lib -lbufr -lgribex

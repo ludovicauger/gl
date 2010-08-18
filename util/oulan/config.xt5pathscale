@@ -1,8 +1,7 @@
-# Config file for ODIN DMI XT4 
-#
+# Config file for DMI XT5
 #
 #LIBS= $(AUXLIBS)/libbufrR64.a
- LIBS= -L/devhome/aldtst/lib -lbufrR64 -lecliteR64 -lgribexR64
+ LIBS= -L/home/mda/dev/lib -lbufr
 #
 # Compiler (F90)
  COMPILER90 = ftn
