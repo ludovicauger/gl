@@ -41,14 +41,15 @@ export HARMONIE_CONFIG
 export HM_CLDATA MESONH_DATA HM_CLDATA_MODE
 
 HARMONIE_CONFIG=xt5pathscale			# GNU-make (FFLAGS, etc)
-[ $MAKEUP = "yes" ] && HARMONIE_CONFIG=DMI.cray_xt5.pathscale.mpi+openmp
+export MAKEUP=${MAKEUP-no}
+[ "$MAKEUP" = yes ] && HARMONIE_CONFIG=DMI.cray_xt5.pathscale.mpi+openmp
 HM_REF_FS=$SCRATCH			# location of climate files directories
 HL_SDOC=				# directory with (support) information
 HL_DOC=https://hirlam.org/UG/HM_Documentation # HARMONIE documentation
 HM_CLDATA_MODE=a+rx			# mode of the that directory
 HM_CLDATA=/devhome/aldtst/databases/clim_database
 MESONH_DATA=/devhome/aldtst/databases/surfex_database # source data for SURFEX physiography
-HL_OPRDAT=/oprdata/hiropr/hirlam/database/tmp/  # location of conventional data
+HL_OPRDAT=/oprdata/hiropr/hirlam/database/Mtmp/  # location of conventional data
 HL_SATDAT=/oprdata/hiropr/SATdata/              # location of satellite data
 export HL_OPRDAT HL_SATDAT
 
