@@ -420,6 +420,8 @@ c
       u10m = err_ind
       v10m = err_ind
       accprt = err_ind
+      accprl = err_ind
+      accprc = err_ind
       ntotal = err_ind
 
       tmin = err_ind
