@@ -193,6 +193,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
              readkey(nreadkey+j)%lll    = k
           ENDIF
 
+          IF (  pppkey(i)%ggg /= -1 ) &
+          readkey(nreadkey+j)%ggg    = pppkey(i)%ggg
           readkey(nreadkey+j)%ppp    = pppkey(i)%ppp
           readkey(nreadkey+j)%ttt    = pppkey(i)%ttt
           readkey(nreadkey+j)%pos    = -1

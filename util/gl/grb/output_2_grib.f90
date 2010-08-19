@@ -71,6 +71,7 @@ SUBROUTINE output_2_grib(inkey,         &
          .NOT. readkey(j)%lwrite        ) CYCLE
 
     inkey%name = readkey(j)%name
+    inkey%ggg  = readkey(j)%ggg
     inkey%ppp  = readkey(j)%ppp
     inkey%ttt  = readkey(j)%ttt
     inkey%lll  = readkey(j)%lll
