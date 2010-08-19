@@ -33,12 +33,11 @@
 #   -p /working/path : rsync's src & util into (and under) /working/path/ ; perform compilations under /working/path/src
 #   -P : The same as -p option, but /working/path becomes $BASEROOT/makeup.config-file-name-suffix
 #   -S : Suppress subshells
-#   -C $HARMONIE_CONFIG  : the default is ecgate
 #
 
 Usage1="Usage : $0 [-c] [-g] [-L LIBDISK] [-H|-h mpa:mse:surfex] [-M MPIDIR] [-G]"
 Usage2="           [-E sources.emos-arch] [-s] [-X max_xargs] [-B|-b monitor:oulan]"
-Usage3="           [-p /working/path] [-P] [-i p] [-S] [-C \$HARMONIE_CONFIG]"
+Usage3="           [-p /working/path] [-P] [-i p] [-S]"
 Usage4="           [-d [sources.emos-arch|config_file_name]] [-f] config_file_name"
 
 cmdargs="${*:-}"
@@ -48,7 +47,7 @@ CMDROOT=$(\cd $(dirname $cmd); pwd)
 cmd=$CMDROOT/$(basename $cmd)
 
 #-- Parse args
-FLAGS="b:BcC:d:E:f:gGh:Hi:L:M:p:PsSX:"
+FLAGS="b:Bcd:E:f:gGh:Hi:L:M:p:PsSX:"
 
 emosetc=0
 sources=/dev/null
@@ -71,7 +70,6 @@ wpdir=.
 wppp=0
 rsync=0
 nosubshell=0
-HARMONIE_CONFIG=${HARMONIE_CONFIG:="ecgate"}
 
 abort=no
 
@@ -81,7 +79,6 @@ do
       b) monou="${monou}:$OPTARG";;
       B) monou="${monou}:monitor:oulan";;
       c) check_intfb=1 ;;
-      C) HARMONIE_CONFIG="$OPTARG";;
       d) dgiven=1; sources="$OPTARG" ; emosetc=1; monou="${monou}:monitor:oulan"; hook="${hook}:mpa:mse:surfex"; utilgl=1; ;;
       E) sources="$OPTARG" ; emosetc=1;;
       f) config="$OPTARG" ;;
@@ -426,7 +423,6 @@ fi
 date
 echo "ROOT-dir is $ROOT"
 echo "MPIDIR is $MPIDIR"
-echo "HARMONIE_CONFIG is $HARMONIE_CONFIG"
 
 #-- Generate directory links necessary for further processing
 
@@ -528,7 +524,6 @@ if [[ ! -f $inclpath ]] ; then
       for i in $INCL
       do
         for ii in $($FIND $d -type d -name $i $follow -print |\
-	    fgrep -v "$HARMONIE_CONFIG" |\
 	    egrep -v '(build|programs|svipc|examples|.svn|compiler|man)' |\
             egrep -v '(config|options|scripts|perl|prescreen|y2k.obsolete|bufrbase|extras|preodb)')
         do
@@ -640,9 +635,8 @@ do
     sleep 1
 
     for i in \
-	$($FIND . \( -name module -o -name mod $surfex_also \) -type d -print | fgrep -v '.svn' | fgrep -v "$HARMONIE_CONFIG" | sed 's|^\./||' | sort) \
+	$($FIND . \( -name module -o -name mod $surfex_also \) -type d -print | fgrep -v '.svn' | sed 's|^\./||' | sort) \
 	$($FIND . -type d -print | fgrep -v '.svn' | fgrep -v './man' | sed 's|^\./||' |\
-        fgrep -v "$HARMONIE_CONFIG" |\
 	egrep -v "(${excl}build|svipc|include|interface|common)" |\
 	egrep -v '(namelist|function|examples|compiler)' |\
 	egrep -v '(config|options|scripts|perl|prescreen|y2k.obsolete|bufrbase|preodb)' )
