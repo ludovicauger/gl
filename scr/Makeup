@@ -63,7 +63,7 @@ fi
 
 if [[ -s $HM_LIB/src ]] ; then
    for PROJ in $( ls $HM_LIB/src ) ; do
-          rsync -au $RSYNC_EXCLUDE $HM_LIB/src/$PROJ/ src/$PROJ || exit
+          rsync -au $RSYNC_EXCLUDE $HM_LIB/src/$PROJ/ src/ || exit
    done
 fi
 if [[ -s $HM_LIB/util ]] ; then

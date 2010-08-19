@@ -21,7 +21,7 @@ sub get_job
      'ZNPROCX'       => 'export NPROCX=1' ,
      'ZNPROCY'       => 'export NPROCY=1' ,
      'ZNPOOLS'       => 'export NPOOLS=1' ,
-     'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 1"'
+     'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 1"',
      'ZMPPGL'        => 'export MPPGL=""' ,
    );
 
@@ -31,7 +31,7 @@ sub get_job
      'ZNPROC'        => 'export NPROC=4' ,
      'ZNPROCX'       => 'export NPROCX=1' ,
      'ZNPROCY'       => 'export NPROCY=4' ,
-     'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 4"'
+     'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 4"',
      'ZMPPGL'        => 'export MPPGL=""' ,
    );
 
