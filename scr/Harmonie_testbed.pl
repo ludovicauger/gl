@@ -82,7 +82,7 @@ $ALADIN_DOMAIN = 'SCANDINAVIA';
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB/',
    'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
    'DOMAIN'     => $ALADIN_DOMAIN,
-   'LARGE_EC_BD' => 'yes',
+   'LARGE_EC_BD' => 'no',
  },
 
  'gimle' => {
