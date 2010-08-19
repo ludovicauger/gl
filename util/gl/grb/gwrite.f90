@@ -38,6 +38,7 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
 
  ELSE
 
+    oisec1(01) = key%ggg
     oisec1(06) = key%ppp
     oisec1(07) = key%ttt
     oisec1(08) = key%lll

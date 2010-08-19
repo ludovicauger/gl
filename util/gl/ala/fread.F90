@@ -71,6 +71,7 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
  CALL find_fa(inkey%name,t)
 
  IF ( inkey%name /= '#' ) THEN
+    inkey%ggg = t%tab
     inkey%ppp = t%par
     inkey%lll = t%lev
     inkey%ttt = t%typ
