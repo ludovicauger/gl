@@ -47,8 +47,14 @@ YACCLEX_LIBS=-ly -lm
 
 LDCC=gcc -O2 -DLINUX
 
-ifeq ($(PROJ),arp)
-%.o:  FCFLAGS := $(subst -O3,-O2,$(FCFLAGS))
+ifeq ($(PROJ),gribex)
+AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
+endif
+ifeq ($(PROJ),bufr)
+AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
+endif
+ifeq ($(PROJ),rgb)
+AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
 endif
 
 # util/auxlibs/{rgb, gribex, bufr}
