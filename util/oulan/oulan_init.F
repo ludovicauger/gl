@@ -373,11 +373,13 @@
       LRH2Q           = .FALSE.
       LFTSYSUP        = .FALSE.
 
-      L_GW_IR            = .TRUE.
-      L_GW_VIS           = .TRUE.
-      L_GW_CLVW          = .TRUE.
-      L_GW_CSVW          = .FALSE.
-      L_GW_MVW           = .FALSE.
+      L_GW_IR         = .TRUE.
+      L_GW_VIS        = .TRUE.
+      L_GW_CLVW       = .TRUE.
+      L_GW_CSVW       = .FALSE.
+      L_GW_MVW        = .FALSE.
+
+      L_GEOPOINTS     = .FALSE.
 
       DO J=1,19
         LTHIRSTB(J) = .TRUE.
