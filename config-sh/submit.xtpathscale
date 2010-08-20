@@ -61,6 +61,8 @@ $par_job{'ZMPPEXEC'} = 'export MPPEXEC="aprun -n 8"' ;
 # Make task specific changes
 #
 $job_list{'Makeup'}{'NODES'} =  $submit_type.' -q loginqueue';
+$job_list{'Makeup'}{'WALLTIME'} =  $submit_type.' -l walltime=08:00:00';
+$job_list{'Makeup'}{'ZNPROC'}   =  'export NPROC=2';
 $job_list{'Make_gl'}{'NODES'} =  $submit_type.' -q loginqueue';
 $job_list{'Make_monitor'}{'NODES'} =  $submit_type.' -q loginqueue';
 $job_list{'Build_rootpack'}{'NODES'} =  $submit_type.' -q loginqueue';
