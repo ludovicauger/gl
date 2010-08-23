@@ -115,7 +115,7 @@ DO JKGLO=1,NGPTOT,NPROMA
 !   Snow water content
     ZSD=SP_SG(JROF,YSP_SG%YF%MP0 ,IBLK)
 !   Total soil frozen water content
-    ZFDSW=SP_SB(JROF,2,YSP_SB%YQ%MP0,IBLK)
+    ZFDSW=SP_SB(JROF,1,YSP_SB%YTL%MP0,IBLK)
 !   Fraction of vegetation
     ZVEG(JROF+JKGLO-1)=SD_VF(JROF,YSD_VF%YVEG%MP,IBLK)
 !   Soil depth
