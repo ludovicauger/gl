@@ -265,6 +265,7 @@ INTEGER(KIND=JPIM) :: rc
 INTEGER(KIND=JPIM), parameter :: iperform = 1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_END',0,ZHOOK_HANDLE)
+rc=0
 if (mp_trace) then
   CALL cODB_trace(-1, 2,'ODBMP_end',iperform, 1)
 endif
