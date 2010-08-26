@@ -79,6 +79,11 @@ PROGRAM xtool
  LOGICAL, ALLOCATABLE :: ltmp(:,:),lmap(:,:),ltmp_resample(:,:)
 
  !------------------------------------------------------------
+#ifdef ALADIN
+
+ ! Make sure Dr Hook does not call MPI init
+ CALL C_DRHOOK_NOT_MPI()
+#endif
 
  !
  ! Init
