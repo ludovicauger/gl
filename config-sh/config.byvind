@@ -8,7 +8,8 @@
 export COMPCENTRE=SMHI
 
 # Configuration identifier for gmkpack and util config files
-export HARMONIE_CONFIG=gimle
+export MAKEUP=${MAKEUP-no}
+export HARMONIE_CONFIG=byvind
 
 # Location of working data, fast and large system
 SCRATCH=/nobackup/prod1/$USER
@@ -29,12 +30,7 @@ export GMKFILE=INTEL.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 
 # Version of fortran compiler, like INTEL_10_1,
-# Version of fortran compiler, like INTEL_10_1,
 source /etc/cmod/bash.init
-
-#module load ifort/11.1.064
-#module load icc/11.1.064
-#module load idb/11.1.064
 module load mkl
 module load impi
 
@@ -50,9 +46,9 @@ export PERLTKDIR=
 # svn exclude, set this empty if you also would like to syncronize the svn directories
 export RSYNC_EXCLUDE='--exclude=.svn'
 
-export SVN=svn
-# Turn of  DR HOOK on GIMLE
-export DR_HOOK_IGNORE_SIGNALS=-1
+# export SVN=svn
+# Turn off DR HOOK FPE trapping on BYVIND 
+export DR_HOOK_IGNORE_SIGNALS=8
 #####################################################
 # Customization and special settings 
 # Normally you don't need to change below this line

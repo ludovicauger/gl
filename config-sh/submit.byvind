@@ -59,11 +59,19 @@ $par_job{'ZNPROCY'}         = 'export NPROCY='.$nprocy ;
 #
 
 # Scalar jobs
-@scalar_list = ('Makegrib','Run_fldver','ClimateInter','Climate',
+@scalar_list = ('Makegrib','Run_fldver',
+                'ClimateInter','Climate','ClimateLowres',
+                'Build_rootpack','Build_pack','Makeup',
                 'Prep_ini_surfex','Build_rootpack','RunBatodb',
-                'RunBlend','Archive_mars','OI_main',
-                'Build_gmkpack','gl_bd','e927_bd',
+                'RunBlend','Archive_mars','OI_main','Addsurf',
+                'gl_bd','e927_bd',
+                'Fldver','AccuFldver',
                 'Prepare_pgd','RunInit','odb2ascii');
+
+# Parallell jobs
+@par_list    = ('Dfi','Forecast','RunMinim','RunScreening','RunCanari','Postpp',
+                '4DVprolog','4DVscreen','4DVminim','4DVtraj',
+                'fph2l','fpl2h_fg','fpl2h_an');
 
 # Parallell jobs
 @par_list    = ('Dfi','Forecast','RunMinim','RunScreening','RunCanari','Postpp');
@@ -80,6 +88,10 @@ $job_list{'Build_rootpack'}{'NODES'}           = $submit_type.'  -N 1';
 $job_list{'Build_rootpack'}{'TASKS_PER_NODES'} = $submit_type.' --ntasks-per-node=8';
 $job_list{'Build_rootpack'}{'ZGMK_THREADS'}    = 'export GMK_THREADS=8';
 $job_list{'Build_rootpack'}{'ZNPROC'}          = 'export NPROC=8';
+
+$job_list{'Makeup'}{'WALLTIME'}        = $submit_type.'  -t 2:00:00';
+$job_list{'Makeup'}{'NODES'}           = $submit_type.'  -N 1';
+$job_list{'Makeup'}{'TASKS_PER_NODES'} = $submit_type.' --ntasks-per-node=8';
 
 # Change timing
 $job_list{'Climate'}{'WALLTIME'}        = $submit_type.'  -t 2:00:00';
