@@ -190,6 +190,16 @@
       PARAMETER (MPI_ADDRESS_KIND=4)
       PARAMETER (MPI_OFFSET_KIND=8)
 !
+!     Additional thread safe thingys in MPI-2 onwards
+      INTEGER MPI_THREAD_SINGLE
+      PARAMETER (MPI_THREAD_SINGLE=0)
+      INTEGER MPI_THREAD_FUNNELED
+      PARAMETER (MPI_THREAD_FUNNELED=1)
+      INTEGER MPI_THREAD_SERIALIZED
+      PARAMETER (MPI_THREAD_SERIALIZED=2)
+      INTEGER MPI_THREAD_MULTIPLE
+      PARAMETER (MPI_THREAD_MULTIPLE=3)
+!
 !     All other MPI routines are subroutines
 !     This may cause some Fortran compilers to complain about defined and
 !     not used.  Such compilers should be improved.
