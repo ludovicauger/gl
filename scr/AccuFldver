@@ -14,7 +14,6 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-export DR_HOOK_NOT_MPI=1
 
 # Analysis increments
 

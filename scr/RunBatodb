@@ -56,9 +56,7 @@ set -x
 	cp ${HM_LIB}/nam/LISTE_LOC . || \
                 { echo "No LOCAL_BLACKLIST to run OULAN!" ; exit 1 ; }
 
-export DR_HOOK_NOT_MPI=1
 $BINDIR/domain_prop $CLIMDIR/m$MM -f -LOW_LEFT > $WRK/foo$$ || exit
-unset DR_HOOK_NOT_MPI
 export LON1=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )
 export LAT1=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
 

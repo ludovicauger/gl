@@ -33,7 +33,6 @@ YYYY=$( mandtg -year  $DTG )
 ARCHIVE=$HM_DATA/archive/$YYYY/$MM/$DD/$HH/
 [[ -s $ARCHIVE ]] || { echo "$ARCHIVE does not exist, exit" ; exit 1 ; } 
 
-export DR_HOOK_NOT_MPI=1
 
 if [ ! "$HM_DATA" = "" ] ; then
    SFC_FILE=$ARCHIVE/ICMSHANAL+0000

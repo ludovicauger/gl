@@ -105,7 +105,6 @@ for FF in $VERILIST; do
         #--- Get the domain ---#
         export SOUTHEC WESTEC NORTHEC EASTEC
 
-        export DR_HOOK_NOT_MPI=1
         $BINDIR/domain_prop $CLIMDIR/m$MM -f -MAX_EXT > foo$$
 
          EASTEC=$( tail -1 foo$$ | head -1 | sed 's/ //g' )

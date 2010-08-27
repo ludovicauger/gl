@@ -59,7 +59,6 @@ if [ "$SHOULD_DO" != "1" ]; then
 else
   set -x
 
-  export DR_HOOK_NOT_MPI=1
 
   for vv in $VERILIST; do
 

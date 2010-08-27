@@ -62,7 +62,6 @@ if [ "$COMMAND" == retrieve ] ; then
       # use to determine the size of the ECMWF file
       #
 
-      export DR_HOOK_NOT_MPI=1
       if [ $SURFACE = "surfex" -a -s $BDCLIM/m$MM ] ; then
          $BINDIR/domain_prop $BDCLIM/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
       else

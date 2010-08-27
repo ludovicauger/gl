@@ -50,7 +50,6 @@ if [ "$SHOULD_DO" != "1" ]; then
   echo "Skipping Makegrib....."
 else
 
-  export DR_HOOK_NOT_MPI=1
 
   YY=$( mandtg -year  $DTG )
   MM=$( mandtg -month $DTG )

@@ -76,7 +76,6 @@ if [ $HOST_MODEL = "ifs" ] || [ $HOST_MODEL = "hir" ] ; then
     ln -sf $CLIMDIR/m$CM climate_aladin
  fi
 
- export DR_HOOK_NOT_MPI=1
  $MPPGL $BINDIR/gl $INFILE -o ICMSH${CNMEXP}INIT $GLFLAG -s -n naminterp || exit
 
 else # $HOST_MODEL = "ald"
@@ -141,7 +140,6 @@ sed -e "s/NBPROC/${NPROC}/g"  \
 Cat_logs fort.4
 
 # Run e927
-export DR_HOOK_NOT_MPI=0
 $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit
 
 Cat_logs NODE.001_01 OUTPUT_LISTING

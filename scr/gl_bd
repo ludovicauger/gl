@@ -36,7 +36,6 @@ set -x
 
 MLL=`perl -e "printf('%3.3i', '$MLL')"`
 
-export DR_HOOK_NOT_MPI=1
 
 YY=`echo $DTG | awk '{print substr($1,1,4)}'`
 MM=`echo $DTG | awk '{print substr($1,5,2)}'`
