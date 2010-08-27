@@ -72,6 +72,7 @@ EOF
 
 fi
 
+export DR_HOOK_NOT_MPI=1
 $BINDIR/PGD || exit
 
 if [[ ! -s PGD.lfi ]]
