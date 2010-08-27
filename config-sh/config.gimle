@@ -10,6 +10,7 @@ export COMPCENTRE=SMHI
 # Configuration identifier for gmkpack and util config files
 export MAKEUP=${MAKEUP-no}
 export HARMONIE_CONFIG=gimle
+export PRECOMPILED=/nobackup/smhid8/sm_uandr/rootpack/trunk_precompiled
 
 # Location of working data, fast and large system
 SCRATCH=/nobackup/smhid8/$USER

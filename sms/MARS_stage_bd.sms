@@ -36,7 +36,7 @@ done
 # and call mars if any field is missing
 #
 
-Get_bdtimes.pl $WRK/bdstratall
+[[ -s $WRK/bdstratall ]] && Get_bdtimes.pl $WRK/bdstratall
 
 if [ -s $WRK/marsstage ] ; then
 

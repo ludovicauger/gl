@@ -121,7 +121,7 @@ if [ $DFI == "idfi" ] ; then
    # Run first part of the incremental DFI, F(fg) - fg
    #
 
-   sed -e "s/BDINT/$LBDINT/" \
+   sed -e "s/BDINT/$TAUS/" \
        -e "s/LLINC/.TRUE./" \
        -e "s/N1SFXHIS=1/N1SFXHIS=0/" \
        -e "s/WRITESLIST/$WRITESLIST/" \
@@ -180,7 +180,7 @@ else
    LINCR=.FALSE.
 fi
 
-sed -e "s/BDINT/$LBDINT/" \
+sed -e "s/BDINT/$TAUS/" \
     -e "s/LLINC/.TRUE./" \
     -e "s/N1SFXHIS=1/N1SFXHIS=0/" \
     -e "s/WRITESLIST/$WRITESLIST/" \
