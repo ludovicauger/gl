@@ -196,11 +196,16 @@ c
      c                model,iexclude,land_limit,lmrgp,
      c                scan_radius,polster_projlat
 
-      lhave_rh=.false.
 c-------------------------------------------------------------------------------
+#ifdef ALADIN
+c     Make sure Dr Hook does not call MPI init
+      call c_drhook_not_mpi()
+#endif
+
 c
 c     Define default output pressure levels
 c
+      lhave_rh=.false.
 
       nlev_t = 5
       pres_t(1) = 850._jprb
