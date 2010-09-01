@@ -5,7 +5,7 @@
 
 MOD=mod
 
-FOPT=-Nmpi -Nmkl -O2 -xH 
+FOPT=-Nmpi -Nmkl -O2 -xH -noauto
 
 COPT=-Nmpi -Nmkl -O2 -xH
 

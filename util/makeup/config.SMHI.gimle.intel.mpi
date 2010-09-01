@@ -3,7 +3,7 @@
 
 MOD=mod
 
-FOPT=-pc 64 -convert big_endian -assume byterecl -Nmpi -Nmkl -fpic
+FOPT=-pc 64 -noauto -convert big_endian -assume byterecl -Nmpi -Nmkl -fpic
 
 COPT=-Nmpi -Nmkl
 
