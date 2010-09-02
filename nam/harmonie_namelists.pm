@@ -797,7 +797,6 @@ NAMPHY2=>{
   'NEN2' => '9,',
   'SPNUDDIV' => '0.01,',
   'SPNUDQ' => '0.0,',
-  'SPNUDSP' => '0.01,',
   'SPNUDT' => '0.01,',
   'SPNUDVOR' => '0.01,',
  },
