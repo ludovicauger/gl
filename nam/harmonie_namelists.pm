@@ -780,7 +780,6 @@ NAMPHY2=>{
 'LXPLSG' => '.TRUE.,',
 'LXQCLS' => '.TRUE.,',
 'LXR' => '.TRUE.,',
-'LXSOIL' => '.TRUE.,',
 'LXTGST' => '.TRUE.,',
 'LXTHW' => '.TRUE.,',
 'LXTRT' => '.TRUE.,',
@@ -1363,6 +1362,9 @@ NAMXFU=>{
  },
  NAMCT1=>{
   'N1SFXHIS' => '1',
+ },
+ NAMXFU=>{
+  'LXSOIL' => '.FALSE.,',
  },
 );
  

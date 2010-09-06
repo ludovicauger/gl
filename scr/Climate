@@ -121,7 +121,7 @@ fi
 cat << EOF > nam923_quad_description
  &NAMCLA
    FACZ0=0.53,
-   FENVN=1.,
+   FENVN=0.,
    LKEYF=.TRUE.,
    LNEWORO=$LNEWORO,
    LNEWORO2=.FALSE.,
@@ -159,7 +159,7 @@ EOF
 cat << EOF > nam923_description
  &NAMCLA
    FACZ0=0.53,
-   FENVN=1.,
+   FENVN=0.,
    LKEYF=.TRUE.,
    LNEWORO=.TRUE.,
    LNEWORO2=.FALSE.,
