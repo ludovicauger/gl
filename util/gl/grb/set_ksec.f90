@@ -129,7 +129,7 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      !  KSEC2(5)  : longitude of first grid point
      oisec2(05) = NINT( ingeo%west  * 1000._jprb )
      !  KSEC2(6)  : increments flag
-     oisec2(06) = 0
+     oisec2(06) = 128
      !  KSEC2(7)  : Orientation of the grid
      oisec2(07) = NINT( ingeo%projlon * 1000._jprb )
      !  KSEC2(9)  : i - direction increment
@@ -146,6 +146,10 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      oisec2(14) = NINT( ingeo%projlat  * 1000._jprb )
      !  KSEC2(15) : 'Latitude intersection 2 - Latin 2 -.       
      oisec2(15) = NINT( ingeo%projlat2 * 1000._jprb )
+     !  KSEC2(18) : earth flag (=0)
+     oisec2(18) = 0
+     !  KSEC2(19) : components flag, wind components along grid
+     oisec2(19) = 8
      !  KSEC2(20) : latitude of southern pole projection
      oisec2(20) = NINT( ingeo%polat * 1000._jprb )
      !  KSEC2(21) : longitude of southern pole of projection
@@ -165,8 +169,8 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      oisec2(04) = NINT( ingeo%south * 1000._jprb )
      !  KSEC2(5)  : longitude of first grid point
      oisec2(05) = NINT( ingeo%west  * 1000._jprb )
-     !  KSEC2(6)  : increments flag
-     oisec2(06) = 0
+     !  KSEC2(6)  : increments flag, wind component direction is given
+     oisec2(06) = 128
      !  KSEC2(7)  : Orientation of the grid
      oisec2(07) = NINT( ingeo%projlon * 1000._jprb )
      !  KSEC2(9)  : i - direction increment
@@ -179,6 +183,10 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      !  Set later
      !  KSEC2(13) : Projection centre flag
      oisec2(13) = 0
+     !  KSEC2(18) : earth flag (=0)
+     oisec2(18) = 0
+     !  KSEC2(19) : components flag, wind components along grid
+     oisec2(19) = 8
 
   CASE(0,10)
 
@@ -190,7 +198,7 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      oisec2(04) = ingeo%south * 1000._jprb
      !  KSEC2(5)  : longitude of first grid point
      oisec2(05) = ingeo%west  * 1000._jprb
-     !  KSEC2(6)  : increments flag
+     !  KSEC2(6)  : increments flag, wind component direction is given
      oisec2(06) = 128
      !  KSEC2(7)  : latitude of last grid point
      oisec2(07) = ingeo%north * 1000._jprb
@@ -216,8 +224,8 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      oisec2(17) = 0
      !  KSEC2(18) : earth flag (=0)
      oisec2(18) = 0
-     !  KSEC2(19) : components flag (=0)
-     oisec2(19) = 0
+     !  KSEC2(19) : components flag, wind components along grid
+     oisec2(19) = 8
 
   CASE(11)
 
@@ -229,8 +237,8 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      oisec2(04) = NINT( ingeo%south * 1000._jprb)
      !  KSEC2(5)  : longitude of first grid point
      oisec2(05) = NINT( ingeo%west  * 1000._jprb)
-     !  KSEC2(6)  : increments flag
-     oisec2(06) = 0
+     !  KSEC2(6)  : increments flag, wind component direction is given
+     oisec2(06) = 128
      !  KSEC2(7)  : latitude of last grid point
      oisec2(07) = NINT(ingeo%north * 1000._jprb)
      !  KSEC2(8)  : longitude of last grid point
@@ -255,8 +263,8 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
      oisec2(17) = 0
      !  KSEC2(18) : earth flag (=0)
      oisec2(18) = 0
-     !  KSEC2(19) : components flag (=0)
-     oisec2(19) = 0
+     !  KSEC2(19) : components flag, wind components along grid
+     oisec2(19) = 8
 
   CASE DEFAULT
 
