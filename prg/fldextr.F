@@ -28,7 +28,7 @@ c
       implicit none
 
       real(kind=jprb), parameter :: err_ind = -99._jprb
-      integer(kind=jpim), parameter :: version_flag = 2
+      integer(kind=jpim), parameter :: version_flag = 3
 c
       real(kind=jprb), allocatable ::
      x      fis(:,:),
