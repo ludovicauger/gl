@@ -212,7 +212,7 @@ export LVARBC="T"        # T|F
 export EMONTH=WINTER     # WINTER|SUMMER
 
 # Start with empty VARBC coefficients
-export VARBC_COLD_START=yes # yes|no
+export VARBC_COLD_START=no # yes|no
 
 #---------------------------------------------------
 # Configure OULAN_BUFR

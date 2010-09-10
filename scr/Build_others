@@ -75,7 +75,9 @@ done
 
 # Copy gmkpack compile binaries to HARMONIE BINDIR.
 [ -d $BINDIR ] || mkdir $BINDIR
-mv $HM_DATA/gmkpack_build/bin/* $BINDIR/. 
+if [ "$OTHER_PROGRAMS" != "" ]; then
+  mv $HM_DATA/gmkpack_build/bin/* $BINDIR/.
+fi 
 
 #
 # Rename executables where the action depends on the name

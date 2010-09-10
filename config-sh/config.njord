@@ -113,3 +113,7 @@ export LOCAL_DEFINITION_TEMPLATES=/home/ntnu/forecast/auxlibs/gribtemplates/
 # leave empty to keep svn functionallity
 export RSYNC_EXCLUDE='--exclude=.svn'
 
+#module load subversion/1.6.9
+#export SVN=svn
+export MAKEUP=no
+

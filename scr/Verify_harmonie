@@ -21,7 +21,9 @@ if [ $COMPCENTRE = ECMWF ] ; then
    rsh $HOST1 rsync -vau $HM_DATA1/archive/extract $HOST0:$HM_DATA0/archive
 else
   # Copy data from EXTRARCH to WRK area
-  cp $EXTRARCH/*.tar.gz $WRK/$WDIR/
+  for F in $( ls -1 $EXTRARCH/*.tar.gz ) ; do
+    cp $F $WRK/$WDIR/
+  done
   DATADIR=$WRK/$WDIR
   cd $DATADIR
 fi
