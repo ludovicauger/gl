@@ -77,8 +77,8 @@ $backg_c1a_job{'SUBMIT'} =~ s/gpfs\///g ;
 #
 
 # Number of processors and pools
-$nprocx=1;
-$nprocy=40;
+$nprocx=8;
+$nprocy=5;
 $nproc = $nprocx * $nprocy ;
 $npools= $nprocx * $nprocy ;
 
@@ -154,12 +154,12 @@ $job_list{'4DVscreen'}{'NODE'}          = $submit_type.'node           = '.$node
 $job_list{'4DVscreen'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
 
 # Forecast/Dfi
-$job_list{'Dfi'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
-$job_list{'Dfi'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
-$job_list{'Dfi'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
-$job_list{'Forecast'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
-$job_list{'Forecast'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
-$job_list{'Forecast'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
+$job_list{'Dfi'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_low ;
+$job_list{'Dfi'}{'NODE'}          = $submit_type.'node           = '.$nodes_low ;
+$job_list{'Dfi'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_low.' MB)' ;
+$job_list{'Forecast'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_low ;
+$job_list{'Forecast'}{'NODE'}          = $submit_type.'node           = '.$nodes_low ;
+$job_list{'Forecast'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_low.' MB)' ;
 
 # Build_rootpack
 $job_list{'Build_rootpack'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 48' ;
