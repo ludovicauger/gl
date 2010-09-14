@@ -47,7 +47,7 @@ PROGRAM xtool
             nin,nfa
 
  REAL(KIND=jprb)    :: insize,outsize,bias,rms,     &
-                       mindiff,maxdiff
+                       mindiff,maxdiff,rescale_value
 
  TYPE(gribhead) :: fhead(mid)
  TYPE(gribkey)  :: key
@@ -73,7 +73,7 @@ PROGRAM xtool
             print_first,                   & 
             found_file,ldum,ldum2,         &
             lsetup_readkey,                &
-            bookkeeping,                   &
+            bookkeeping,rescaling,         &
             found_any_file
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:),lmap(:,:),ltmp_resample(:,:)
@@ -111,6 +111,7 @@ PROGRAM xtool
 
  lsetup_readkey = .TRUE.
  bookkeeping    = .FALSE.
+ rescaling      = .FALSE.
  found_any_file = .FALSE.
 
  do_interpol = .FALSE.
@@ -266,6 +267,12 @@ PROGRAM xtool
     CASE('-p')
        lphys_area     = .TRUE.
 
+    CASE('-r')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg,*) rescale_value
+       rescaling = .TRUE.
+
     CASE('-n')
 
        i = i+1
@@ -365,6 +372,11 @@ PROGRAM xtool
  WRITE(6,'(2A)')'Operator is ',TRIM(operator)
  WRITE(6,*)'nid is',nid
  WRITE(6,'(2A)')'Output format is ',TRIM(output_format)
+ IF (rescaling) THEN 
+   WRITE(6,*)'!!!!!!!!!!!!!!!!!!!!!!'
+   WRITE(6,*)'Output is rescaled by ',rescale_value
+   WRITE(6,*)'!!!!!!!!!!!!!!!!!!!!!!'
+ ENDIF
 
  ! Set current dtg
  cdtg = sdtg
@@ -754,6 +766,14 @@ PROGRAM xtool
 
        END SELECT
 
+       !
+       ! Apply rescaling
+       !
+       IF(rescaling) THEN
+          allfld(:,:,j) = rescale_value*allfld(:,:,j)
+       ENDIF
+
+
     CASE(2)
 
        WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6_jprb .AND.   &
@@ -839,6 +859,17 @@ PROGRAM xtool
 
        END SELECT
 
+       !
+       ! Apply rescaling
+       !
+       IF(rescaling) THEN
+         allfld(:,:,j) = rescale_value*allfld(:,:,j)
+         IF( TRIM(operator) == "STDV" ) THEN
+           allfld2(:,:,j) = rescale_value*allfld2(:,:,j)
+         ENDIF
+       ENDIF
+
+
     CASE(3)
 
        WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6_jprb .AND.   &
@@ -916,6 +947,12 @@ PROGRAM xtool
           CALL abort
 
        END SELECT
+
+
+       IF(rescaling) THEN
+         WRITE(6,*)'No rescaling option for nid=',nid      
+         CALL abort
+       ENDIF
 
 
     CASE DEFAULT
@@ -1205,6 +1242,7 @@ SUBROUTINE xtool_help
        WRITE(6,*)' -a FILE           : Accumulation file to be read              '
        WRITE(6,*)' -n namelist       : Use namelist to set additional options    '
        WRITE(6,*)' -igd              : Set lignore_duplicates=F                  '
+       WRITE(6,*)' -r VALUE          : Rescale the output with a constant VALUE  '
        WRITE(6,*)
 
        STOP
