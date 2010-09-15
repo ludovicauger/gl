@@ -49,6 +49,7 @@ if ( $ENV{COMPCENTRE} eq 'ECMWF' )
 endif
       task Archive_log
 if ( $ENV{COMPCENTRE} eq 'ECMWF' )
+         edit SMSTRIES 5
          trigger (Makeup == complete and Utilities == complete )
 else
          trigger (Makeup == complete )

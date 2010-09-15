@@ -2,8 +2,8 @@
 
 . header.sh
 . include.ass
-
 set -x 
+[ "$SMSTRYNO" -gt 1 ] && sleep `expr $SMSTRYNO \* 150`
 
 # make directories
 if [ "$COMPCENTRE" = ECMWF ]; then
