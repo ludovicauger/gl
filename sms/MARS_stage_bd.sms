@@ -55,6 +55,8 @@ if [ -s $WRK/marsstage ] ; then
 
   [[ mars_failed -eq 1 ]] && { echo "MARS failed with stage" ; exit 1 ; }
 
+else
+ echo "All MARS files available, no stage launched"
 fi
 
 rm -f $WRK/bdstratall $WRK/marsstage
