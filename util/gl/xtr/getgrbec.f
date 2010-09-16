@@ -1,8 +1,10 @@
-      SUBROUTINE GETGRBEC(NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
+      SUBROUTINE GETGRBEC(LUNARC,NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
      x                  t2m,td2m,rh2m,u10m,v10m,accprl,accprc,
      x                  sn,pmslp,ntotal,mask,land_limit,
      X                  AFULL,BFULL,AHALF,BHALF,
-     X                  LUNARC)
+     X                  fip,tp,qp,rhp,up,vp,               
+     X                  pres_t,nlev_t,err_ind,
+     X                  found_any_plev,found_any_mlev )         
 C
 
       USE glkind, ONLY: jpim,jprb
@@ -17,10 +19,14 @@ C    0.1  INPUT AND OUTPUT PARAMETERS
 C
       INTEGER(KIND=jpim) ntyp,ityp
       PARAMETER(ntyp=5)
-      INTEGER(KIND=jpim) NLEV,NX,NY
+      INTEGER(KIND=jpim) NLEV,NX,NY,nlev_t
       REAL(KIND=jprb) FIS(NX*NY),         PS(NX*NY),
      X       T(NX*NY,NLEV),     Q(NX*NY,NLEV),
      X       u(NX*NY,NLEV),     v(NX*NY,NLEV),
+     X     fip(NX*NY,nlev_t),  tp(NX*NY,nlev_t),
+     X      qp(NX*NY,nlev_t), rhp(NX*NY,nlev_t),
+     X      up(NX*NY,nlev_t),  vp(NX*NY,nlev_t),
+     X  pres_t(nlev_t),
      x      ts(nx*ny),
      x     t2m(nx,ny),  td2m(nx,ny),  rh2m(nx,ny),
      x    u10m(nx*ny),       v10m(nx*ny),
@@ -29,12 +35,14 @@ C
      x      pmslp(nx*ny),     ntotal(nx*ny),fmask(nx*ny),
      x  twork(nx*ny,ntyp),fwork(nx*ny,ntyp),work(nx*ny)
       REAL(KIND=jprb)    AFULL(NLEV),BFULL(NLEV),
-     x        AHALF(nlev+1),BHALF(nlev+1),land_limit
+     x        AHALF(nlev+1),BHALF(nlev+1),land_limit,
+     x        err_ind
       INTEGER(KIND=jpim) LUNARC
 
       INTEGER(KIND=jpim) ifclength,ii,jj
 
       LOGICAL mask(nx*ny)
+      LOGICAL found_any_plev, found_any_mlev
 
       TYPE(gribkey)  :: key
 
@@ -56,6 +64,75 @@ C
 !     CALL GROPEN(LUNARC,'fort.10')
       !CALL print_allkeys(glist%key,glist%nkey)
       key = glist%key(2)
+
+c
+c First try to read pressure level data if not already get
+c
+
+      found_any_plev = .FALSE.
+
+      IF ( .not. found_any_mlev ) THEN  
+
+        key%ttt = 100
+        DO 400 ilev=1,nlev_t
+
+          key%lll = pres_t(ilev)
+
+          !
+          ! Temperature
+          !
+
+          key%ppp = 130
+          CALL gread(LUNARC,NX,NY,key,tp(:,ilev))
+          IF ( key%pos == -1 ) tp(:,ilev) = err_ind
+          found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
+
+          !
+          ! Relative humidity
+          !
+
+          key%ppp = 157
+          CALL gread(LUNARC,NX,NY,key,rhp(:,ilev))
+          IF ( key%pos == -1 ) THEN 
+            rhp(:,ilev) = err_ind
+          ELSE
+            rhp(:,ilev) = rhp(:,ilev)/100._jprb 
+          ENDIF
+          found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
+
+          !
+          ! U-component
+          !
+
+          key%ppp = 131
+          CALL gread(LUNARC,NX,NY,key,up(:,ilev))
+          IF ( key%pos == -1 ) up(:,ilev) = err_ind
+          found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
+
+          !
+          ! V-component
+          !
+
+          key%ppp = 132
+          CALL gread(LUNARC,NX,NY,key,vp(:,ilev))
+          IF ( key%pos == -1 ) vp(:,ilev) = err_ind
+          found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
+
+          !
+          ! Geopotential
+          !
+
+          key%ppp = 129
+          CALL gread(LUNARC,NX,NY,key,fip(:,ilev))
+          IF ( key%pos == -1 ) fip(:,ilev) = err_ind
+          found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
+
+ 400    CONTINUE
+
+      ENDIF
+
+
+
 C
 C-----------------------------------------------------------------------
 C
@@ -86,36 +163,49 @@ C
 C
 C*              5.3  READ MODEL LEVEL FIELDS
 C
-      KEY%TTT = 109
-      DO 500 ILEV=1,NLEV
-         KEY%LLL = ILEV
+      IF ( .NOT. found_any_plev .and. .NOT. found_any_mlev) THEN
+
+        KEY%TTT = 109
+        DO 500 ILEV=1,NLEV
+           KEY%LLL = ILEV
 C
 C
 C*                5.3.3  TEMPERATURE
 C
-      key%ppp = 130
-      CALL GREAD(LUNARC,NX,NY,KEY,T(:,ILEV))
+           key%ppp = 130
+           CALL GREAD(LUNARC,NX,NY,KEY,T(:,ILEV))
+           IF ( key%pos == -1 ) T(:,ilev) = err_ind 
+           found_any_mlev = ( found_any_mlev .OR. ( key%pos /= -1 ) )
 C
 C
 C*                5.3.4  HUMIDITY
 C
-      key%ppp = 133
-      CALL GREAD(LUNARC,NX,NY,KEY,Q(:,ILEV))
+           key%ppp = 133
+           CALL GREAD(LUNARC,NX,NY,KEY,Q(:,ILEV))
+           IF ( key%pos == -1 ) Q(:,ilev) = err_ind 
+           found_any_mlev = ( found_any_mlev .OR. ( key%pos /= -1 ) )
 C
 C
 C*                5.3.3  U COMPONENT
 C
-      key%ppp = 131
-      CALL GREAD(LUNARC,NX,NY,KEY,U(:,ILEV))
+           key%ppp = 131
+           CALL GREAD(LUNARC,NX,NY,KEY,U(:,ILEV))
+           IF ( key%pos == -1 ) U(:,ilev) = err_ind 
+           found_any_mlev = ( found_any_mlev .OR. ( key%pos /= -1 ) )
 C
 C
 C*                5.3.4  V COMPONENT
 C
-      key%ppp = 132
-      CALL GREAD(LUNARC,NX,NY,KEY,V(:,ILEV))
+           key%ppp = 132
+           CALL GREAD(LUNARC,NX,NY,KEY,V(:,ILEV))
+           IF ( key%pos == -1 ) V(:,ilev) = err_ind 
+           found_any_mlev = ( found_any_mlev .OR. ( key%pos /= -1 ) )
 C
 
-  500 CONTINUE
+  500   CONTINUE
+
+      ENDIF
+
 C
 C*             5.4  2 metre temperature
 C
@@ -193,31 +283,6 @@ C
       key%ppp = 151
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,PMSLP)
-C
-
-
-      IF (key%pos == -1 ) THEN
-
-         WRITE(6,*)'Read tiled temperature'
-
-         DO ITYP=1,NTYP
-            key%TTT = 105
-            key%ppp = 081
-            key%lll = 900 + ITYP
-            CALL GREAD(LUNARC,NX,NY,KEY,fwork(:,ITYP))
-         ENDDO
-
-         DO ITYP=1,NTYP
-            key%TTT = 105
-            key%ppp = 011
-            key%lll = 900 + ITYP
-            CALL GREAD(LUNARC,NX,NY,KEY,twork(:,ITYP))
-         ENDDO
-
-         CALL GRWEIGHT(NX,NY,NTYP,1,1,1,1,1,99._jprb,
-     $                 TWORK,TS,FWORK,WORK)
-
-      ENDIF
 
 C     Snow
 
@@ -225,35 +290,6 @@ C     Snow
       key%ppp = 141
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,SN)
-
-      IF (key%pos == -1 ) THEN
-
-         WRITE(6,*)'Read tiled snow'
-
-         DO ITYP=1,NTYP
-            key%TTT = 105
-            key%ppp = 081
-            key%lll = 900 + ITYP
-            CALL GREAD(LUNARC,NX,NY,KEY,fwork(:,ITYP))
-         ENDDO
-
-         DO ITYP=1,NTYP
-            key%TTT = 105
-            key%ppp = 066
-            key%lll = 900 + ITYP
-            CALL GREAD(LUNARC,NX,NY,KEY,twork(:,ITYP))
-         ENDDO
-
-         CALL GRWEIGHT(NX,NY,NTYP,1,1,1,1,1,99._jprb,
-     $                 TWORK,SN,FWORK,WORK)
-
-      ENDIF
-
-C Skip roughness
-C      key%TTT = 105
-C      key%ppp = 083
-C      key%lll = 000
-C      CALL GREAD(LUNARC,NX,NY,KEY,Z0)
 
 C     Total cloud cover
 
