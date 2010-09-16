@@ -40,6 +40,9 @@ if ls $hm_CMODS/config-sh; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/config-sh/ c
 . include.ass
 perl -S CheckOptions.pl
 
+# Check the existance of this level definition
+perl -S Vertical_levels.pl $VLEV TEST || exit
+
 # Get the updated environment variables
 . sms/config_updated.h
 
