@@ -542,21 +542,36 @@ c
          lhave_rh=.true.
       CASE(5)
  
-         call getgrbec(modgeo%nlev,modgeo%nlon,modgeo%nlat,
+         call getgrbec(lunarc,modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
      x            t2m,td2m,rh2m,u10m,v10m,accprl,accprc,
      x            sn,pmsl,ntotal,mask,land_limit,
      x            afull,bfull,ahalf,bhalf,
-     x            lunarc)
+     x            fip,ttp,qqp,rhp,uup,vvp,  
+     x            pres_t(1:nlev_t),nlev_t,err_ind,
+     x            found_any_plev,found_any_mlev)
 
          ts_t = ts
 
         WRITE(6,*)'read data from ec'
        accprl(:,:) = accprl(:,:)*1000._jprb
        accprc(:,:) = accprc(:,:)*1000._jprb
-         call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,afull,bfull,
+
+
+       IF ( found_any_plev ) THEN
+          IF(ALL( ABS( rhp - err_ind) < 1.e-6_jprb) ) THEN
+             write(6,*)'p-file does not have rhp!!!'
+          endif
+          call q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,
+     x      afull,bfull,
+     x      modgeo%nlon,modgeo%nlat,nlev_t,found_any_plev)
+       else
+          call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,
+     x      afull,bfull,
      x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
-         lhave_rh=.true.
+       endif
+
+       lhave_rh=.true.
 
       CASE(6)
 
