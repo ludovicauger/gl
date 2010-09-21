@@ -41,10 +41,12 @@ else
   if [ "$ARG" == "SMSMETER" ]; then
     echo "Starting SMSMETER at `date` based on signals from $signalfile"
     listenhour=$LL
+    hourtext="hour"
     # If TFLAG=min we need to listen for the time step, and not the hour
     if [ "$TFLAG" == "min" ]; then
       if [ "$TSTEP" -gt "0" ]; then
         listenhour=$(( $listenhour * 3600 / $TSTEP ))
+        hourtext="time step"
       else
         echo "TSTEP is not gt 0: $TSTEP"
         exit 1
@@ -57,17 +59,19 @@ else
       echo "Hour $ARG is larger than forecast length ${LL}. Listen is not needed."
       exit 0
     fi
-    echo "Starting to listen for forecast hour $ARG at `date` in signal file: $signalfile"
     listenhour=$ARG
+    hourtext="hour"
     # If TFLAG=min we need to listen for the time step, and not the hour
     if [ "$TFLAG" == "min" ]; then
       if [ "$TSTEP" -gt "0" ]; then
         listenhour=$(( $listenhour * 3600 / $TSTEP ))
+        hourtext="time step"
       else
         echo "TSTEP is not gt 0: $TSTEP"
         exit 1
       fi
     fi
+    echo "Starting to listen for forecast $hourtext $ARG at `date` in signal file: $signalfile"
     listen4file=1
   else
     echo "Invalid argument to listen for: $ARG"
@@ -105,19 +109,19 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
   if [ "$meter" -eq "1" ]; then
     $SMSMETER progress $FC_STEP
     if [ "$hourfound" -lt "$FC_STEP" ]; then
-       echo "SMSMETER: Forecast hour $FC_STEP" 
+       echo "SMSMETER: Forecast $hourtext $FC_STEP" 
        hourfound=$FC_STEP
     fi
   fi
   # Check if we have found our FC time or last time
   if [ "$FC_STEP" -eq "$listenhour" ]; then
-    [ "$listen4file" -eq "1" ] && echo "File for forecast hour $listenhour found at `date`"
-    [ "$meter" -eq "1" ] && echo "Last forecast hour $listenhour found at `date`. Meter ends..."
+    [ "$listen4file" -eq "1" ] && echo "File for forecast $hourtext $listenhour found at `date`"
+    [ "$meter" -eq "1" ] && echo "Last forecast $hourtext $listenhour found at `date`. Meter ends..."
     exit 0
   fi
   if [ "$checkinterval" -ne "0" ]; then
     checkiter=$(( $iter % $checkinterval ))
-    [ "$checkiter" -eq "0" ] && [ "$listen4file" -eq "1" ] && echo "Listening for forecast hour $listenhour at `date`. Last forecast hour found: $FC_STEP" 
+    [ "$checkiter" -eq "0" ] && [ "$listen4file" -eq "1" ] && echo "Listening for forecast $hourtext $listenhour at `date`. Last forecast $hourtext found: $FC_STEP" 
   fi
   # Test for patience
   elapsedtime=`date +%s`
@@ -127,5 +131,5 @@ done
 
 # If we get here we have passed the FC hour without finding our file. Have to assume that everything is still ok 
 if [ "$listen4file" -eq "1" ]; then 
-  echo "WARNING: Forecast hour $listenhour is passed! Assuming file was already created"
+  echo "WARNING: Forecast $hourtext $listenhour is passed! Assuming file was already created"
 fi
