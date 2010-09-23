@@ -12,6 +12,7 @@ edit EXP $ENV{EXP}
 edit ARGS ""		             # default arguments to a script
 edit ENVT ""		             # default environment to a script
 edit YMD ""		             # YMD not yet set
+edit RUN "0"                 # LSMIX is not used but still in the scripts
 edit HH "0"		             # hour not yet set, assume 0
 edit Env_system $ENV{ENV_SYSTEM}     # default
 edit TARGETNODE %SMSHOST%            # default is to compile native
@@ -78,8 +79,9 @@ iflike($ENV{HOST0},ecga)
          task Make_gl_ecgate
 endif
       endfamily # Utilities
-      task Archive_log
+      task CollectLogs 
          trigger (Build_others == complete and Utilities == complete )
+         edit ENVT 'FROM=Build noABTonABT=1'
 endif
    endfamily # Build
 
@@ -179,8 +181,9 @@ endif
                trigger ( RunInit == complete )
          endfamily # Observations
 
-         task Archive_log
-            trigger ( Boundaries == complete and Observations == complete )
+         task CollectLogs
+             trigger ( Boundaries == complete and Observations == complete )
+             edit ENVT 'FROM=../MakeCycleInput noABTonABT=1'
       endfamily # Hour
    endfamily # MakeCycleInput
 
@@ -404,8 +407,9 @@ endif
 
       endfamily # Cycle 
 
-      task Archive_log
+      task CollectLogs
          trigger ( Cycle == complete )
+         edit ENVT 'FROM=../Date noABTonABT=1'
       task LogProgress
          trigger ( Cycle == complete )
       endfamily # Hour
@@ -513,8 +517,9 @@ if( $ENV{COMPCENTRE} ne 'ECMWF' )
             complete 1
 endif
             trigger ( Cleancycle == complete )
-         task Archive_log
+         task CollectLogs
             trigger ( Archive_ECMWF == complete and Cleancycle == complete )
+            edit ENVT 'FROM=../Postprocessing noABTonABT=1' 
          task LogProgress
             edit PP PP
             trigger ( Archive_ECMWF == complete and Cleancycle == complete )

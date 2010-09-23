@@ -1,0 +1,44 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+CollectLogs.sms
+%end
+
+[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
+
+%ENVT% perl -S CollectLogs.pl %ARGS%
+
+# Archive logfiles on ecfs if we are on ECMWF
+if [ "$COMPCENTRE" == "ECMWF" -a $ARCHIVE_ECMWF == "yes" ]; then
+
+  # Make sure we have directories with correct permissions
+  emkdir -p ${ECFSLOC}:$HM_EXP > /dev/null 2>&1
+  if [ "$ECFSGROUP" != "default" ]; then
+    echgrp $ECFSGROUP ${ECFSLOC}:$HM_EXP
+  fi
+  echmod 750 ${ECFSLOC}:$HM_EXP
+
+  buildlog="$HM_DATA/HM_Build_00.html"
+  if [ -f $buildlog ]; then
+    Access_lpfs -to $buildlog ${ECFSLOC}:${HM_EXP}
+    echmod 750 ${ECFSLOC}:$HM_EXP
+  fi
+
+  if [ -d $ARCHIVE ]; then
+    logfiles="$ARCHIVE/HM_*.html"
+    for lfile in $logfiles; do
+      # Seems to be diffcult to keep permissions for ECFS directory as 
+      # they are default turned back to 640 by Access_lpfs...
+      echmod 750 ${ECFSLOC}:$HM_EXP/$YY/$MM/$DD/$HH
+      Access_lpfs -to $lfile ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH
+      echmod 750 ${ECFSLOC}:$HM_EXP/$YY/$MM/$DD/$HH
+    done
+  fi
+fi
+
+%include <end.h>
+
+%comment
+$Id$
+%end

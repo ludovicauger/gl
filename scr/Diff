@@ -79,7 +79,7 @@ my %opt = ();
 $Getopt::Long::order = $PERMUTE;
 $Getopt::Long::autoabbrev = 1;
 $Getopt::Long::ignorecase = 0;
-&GetOptions(\%opt, "i", "l", "vi", "man", "help");
+&GetOptions(\%opt, "i", "l", "vi", "xxdiff", "man", "help");
 
 if ($opt{'help'} || $opt{'man'}) {
   require Pod::Text;
@@ -92,6 +92,9 @@ if ($opt{'help'} || $opt{'man'}) {
 my (@diff_command);
 if ($opt{'vi'}) {
   @diff = ("vim", "-d");
+}
+elsif ($opt{'xxdiff'}) {
+  @diff = ("xxdiff", "-wib");
 }
 else {
   @diff = ("diff", "-a");

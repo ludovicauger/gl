@@ -21,6 +21,7 @@ TASK=%TASK%		export TASK
 SMS_PROG=%SMS_PROG%	export SMS_PROG
 SMSTRYNO=%SMSTRYNO%	export SMSTRYNO
 HH=%HH%			export HH
+RUN=%RUN%       export RUN
 YMD=%YMD%		export YMD
 HM_REV=%HM_REV% 	export HM_REV
 
@@ -31,7 +32,7 @@ ERROR() {
       echo 'This job is identified by <tt>SMSNAME=%SMSNAME%</tt>.<pre>'
    else
       cat << \EndOnERR
-ERROR:SMSABORT_HL
+ERROR:SMSABORT_HM
 </PRE>
 <PRE>
 EndOnERR
