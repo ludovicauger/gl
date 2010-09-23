@@ -253,8 +253,8 @@ export ALL_AT_ONCE
 EOF
 
 # Run the verification
-./Run_verobs_surface || exit
-./Run_verobs_temp    || exit
+./Run_verobs_surface Env_exp || exit
+./Run_verobs_temp    Env_exp || exit
 
 # Normal exit
 cd $WRK 
