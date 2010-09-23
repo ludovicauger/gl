@@ -1,8 +1,8 @@
 SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
  !
- ! Setup readkey and pppkey depending on use glkind, only: jpim,jprb
  ! Setup readkey and pppkey depending on users choice
+ ! Use exclkey to exclude keys
  !
  ! Ulf Andrae, SMHI, 2007
  !
@@ -10,6 +10,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : gribkey,trans
  USE namelist_control, ONLY : readkey,pppkey,maxkey,printlev,         &
+                              exclkey,maxekey,                        &
                               lpp_2d,lwrite_pponly,                   &
                               lignore_duplicates
  USE griblist,         ONLY : glist,print_gribkey,soft_check_key
@@ -29,6 +30,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
  TYPE(trans)   :: t
 
  CHARACTER(LEN=30) :: ctmp = ' '
+
+ LOGICAL :: use_key
 
  ! ----------------------------------------------------------
 
@@ -58,10 +61,31 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
     j = 0
     DO i=1,glist%nkey
+
        IF ( glist%key(i)%ppp == 254 ) CYCLE
-       j = j + 1
-       readkey(j) = glist%key(i)
-       IF (printlev > 1 ) CALL print_gribkey('Found:',readkey(j))
+       use_key = .TRUE.
+
+       ! Should we exclude this field?
+       ! Check also e.g. SNNNTEMPERATURE
+       ! For lazy namelist usage...
+
+       IF ( TRIM(exclkey(1)%name) /= '#' ) THEN
+         ctmp = TRIM(glist%key(i)%name)
+         ctmp(2:4) = 'NNN'
+         DO k=1,maxekey
+          IF ( TRIM(exclkey(k)%name) == TRIM(glist%key(i)%name) .OR. &
+               TRIM(exclkey(k)%name) == TRIM(ctmp             ) ) THEN
+            use_key = .FALSE.
+            EXIT
+          ENDIF
+         ENDDO
+       ENDIF
+
+       IF ( use_key ) THEN
+          j = j + 1
+          readkey(j) = glist%key(i)
+          IF (printlev > 1 ) CALL print_gribkey('Found:',readkey(j))
+       ENDIF
     ENDDO
     nreadkey = j
 

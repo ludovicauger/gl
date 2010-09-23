@@ -8,6 +8,7 @@ MODULE namelist_control
 
  SAVE
 
+ INTEGER(KIND=jpim), PARAMETER :: maxekey    = 100  ! Maximum number of fields in exclkey
  INTEGER(KIND=jpim), PARAMETER :: maxxkey    = 10   ! Maximum number of levels to be read from namelist
  INTEGER(KIND=jpim), PARAMETER :: maxl       = 200  ! Maximum number of levels to be read from namelist
  INTEGER(KIND=jpim), PARAMETER :: maxp       = 10000 ! Maximum number of points to be read from namelist
@@ -88,8 +89,9 @@ MODULE namelist_control
  TYPE (geometry) :: outgeo ! Output geometry
 
  TYPE (gribkey)  :: readkey(maxkey)
- TYPE (gribkey)  :: xkey(maxxkey,2:3)
+ TYPE (gribkey)  :: exclkey(maxekey)
  TYPE (gribkey)  ::  pppkey(maxkey)
+ TYPE (gribkey)  ::    xkey(maxxkey,2:3)
  TYPE (shortkey) ::  atmkey(max_atmkey)
  TYPE (shortkey) :: mlevkey(max_atmkey)
 
@@ -112,6 +114,7 @@ MODULE namelist_control
            afull,bfull,ahalf,bhalf,                &
            gplat,gplon,                            &
            readkey,pppkey,atmkey,xkey,             &
+           exclkey,                                &
            lfihh,lfimn,                            &
            lfiyy,lfimm,lfidd,lfill,                &
            lffmin,ffmin,                           &
@@ -172,6 +175,7 @@ MODULE namelist_control
 
    outkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
   readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+  exclkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
    pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
    atmkey = shortkey(-1,-1,0,'#',.FALSE.)
   mlevkey = shortkey(-1,-1,0,'#',.FALSE.)
