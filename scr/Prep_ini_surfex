@@ -124,6 +124,17 @@ cat << EOF >> PRE_REAL1.nam
   LWAT_SBL=.FALSE.,
 /
 EOF
+
+# Default settings for non-AROME
+else
+
+# Enable canopy
+cat << EOF >> PRE_REAL1.nam 
+&NAM_PREP_ISBA
+  LISBA_CANOPY = .TRUE.,
+/
+EOF
+
 fi
 
 #  Get the fullpos namelist
