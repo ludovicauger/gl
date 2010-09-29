@@ -1933,6 +1933,9 @@ NAMXFU=>{
 'LSLREJ' => '.TRUE.,',
 'L_F_SCR_WORK_TS' => '.FALSE.,',
 },
+ NAMPAR1=>{
+  'LSPLIT'    => '.FALSE.,',
+},
  NAMPHY=>{
 'LCONDWT' => '.TRUE.,',
 'LNEBN' => '.FALSE.,',
@@ -2156,6 +2159,9 @@ NAMXFU=>{
 'L_F_SCR_WORK_TS' => '.FALSE.,',
 'NOBSHOR' => '201,',
 'LAMSUB_FULL' => '.TRUE.,',
+},
+ NAMPAR1=>{
+  'LSPLIT'    => '.FALSE.,',
 },
  NAMSATS=>{
 'LCO2_DIAG_AIRS' => '.FALSE.,',
@@ -2503,6 +2509,9 @@ NAMXFU=>{
 'L_F_SCR_WORK_TS' => '.FALSE.,',
 'NOBSHOR' => '201,',
 'LAMSUB_FULL' => '.TRUE.,',
+},
+ NAMPAR1=>{
+  'LSPLIT'    => '.FALSE.,',
 },
  NAMSATS=>{
 'LCO2_DIAG_AIRS' => '.TRUE.,',
