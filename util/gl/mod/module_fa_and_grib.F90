@@ -2,6 +2,7 @@ MODULE fa_and_grib
 
  USE glkind, ONLY: jpim,jprb
  USE typez, ONLY : trans,gribkey,clen,full_name_len
+ USE namelist_control, ONLY : user_trans,maxekey
 
  IMPLICIT NONE
 
@@ -25,6 +26,23 @@ MODULE fa_and_grib
   IMPLICIT NONE
 
   TYPE(trans) :: t
+
+  INTEGER :: i,j
+
+  !--------------------------------------------------------------
+
+  !
+  ! Empty field for unknown variables
+  !
+ 
+  i = 1
+  trans_tab( i ) = trans('','','',0,0,0,0,0,'Unknown') 
+
+  DO j=1,maxekey
+    IF ( TRIM(user_trans(j)%full_name) == '#' ) EXIT
+    i = i + 1
+    trans_tab(i) = user_trans(j)
+  ENDDO
 
 #include "trans_tab.h"
 

@@ -2,18 +2,18 @@ MODULE namelist_control
 
  USE glkind, ONLY: jpim,jprb
  USE typez
- USE griblist, ONLY : maxkey
 
  IMPLICIT NONE
 
  SAVE
 
- INTEGER(KIND=jpim), PARAMETER :: maxekey    = 100  ! Maximum number of fields in exclkey
- INTEGER(KIND=jpim), PARAMETER :: maxxkey    = 10   ! Maximum number of levels to be read from namelist
- INTEGER(KIND=jpim), PARAMETER :: maxl       = 200  ! Maximum number of levels to be read from namelist
- INTEGER(KIND=jpim), PARAMETER :: maxp       = 10000 ! Maximum number of points to be read from namelist
- INTEGER(KIND=jpim), PARAMETER :: max_atmkey = 15   ! Maximum number of extra fields in the
-                                                    ! atmosphere
+ INTEGER(KIND=jpim), PARAMETER :: maxkey     = 2000   ! Maximum number of fields in readkey
+ INTEGER(KIND=jpim), PARAMETER :: maxekey    = 100    ! Maximum number of fields in exclkey
+ INTEGER(KIND=jpim), PARAMETER :: maxxkey    = 10     ! Maximum number extra fields in xtool
+ INTEGER(KIND=jpim), PARAMETER :: maxl       = 200    ! Maximum number of levels to be read from namelist
+ INTEGER(KIND=jpim), PARAMETER :: maxp       = 10000  ! Maximum number of points to be read from namelist
+ INTEGER(KIND=jpim), PARAMETER :: max_atmkey = 15     ! Maximum number of extra fields in the
+                                                      ! atmosphere
 
  ! Namelist
  INTEGER(KIND=jpim) :: order                          ! Interpolation order, 0 is nearest ,1 is bilinear
@@ -74,7 +74,7 @@ MODULE namelist_control
  LOGICAL :: ldemand_inside= .TRUE.         ! Demand that all points in the output domain
                                            ! should fit inside the input domain on 
                                            ! interpolation
- LOGICAL :: lresample     = .FALSE.        ! Resample to output grid
+ LOGICAL :: lresample          = .FALSE.   ! Resample to output grid
  LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
 
  LOGICAL :: change_keys   = .FALSE.
@@ -96,6 +96,7 @@ MODULE namelist_control
  TYPE (shortkey) :: mlevkey(max_atmkey)
 
  TYPE (gribkey)  :: outkey
+ TYPE (trans)    :: user_trans(maxekey)
 
 
  namelist /naminterp/outgeo,order,                 &
@@ -125,7 +126,8 @@ MODULE namelist_control
            imisval,rmisval,                        &
            outkey,misval,salff,salmaxobj,          &
            mars_oro_param,lmisval,                 &
-           change_keys,do_shp,sfis
+           change_keys,do_shp,sfis,                &
+           user_trans
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -179,6 +181,8 @@ MODULE namelist_control
    pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
    atmkey = shortkey(-1,-1,0,'#',.FALSE.)
   mlevkey = shortkey(-1,-1,0,'#',.FALSE.)
+
+ user_trans = trans('#','#','#',1,-1,-1,-1,-1,'#')
 
   linterp_field  = .TRUE.
   lphys_area     = .FALSE.
