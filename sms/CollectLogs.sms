@@ -9,6 +9,23 @@ CollectLogs.sms
 
 %ENVT% perl -S CollectLogs.pl %ARGS%
 
+# Get timing information
+if [ $SMSGRANDPARENT = $EXP ] ; then
+   LOGARCHIVE=$SMSPARENT
+else
+    LOGARCHIVE=$SMSGRANDPARENT
+fi
+
+if [ "$YMD" ] ; then
+   LARCHIVE=$ARCHIVE
+else
+   LARCHIVE=$HM_DATA/archive
+fi
+[[ -s $LARCHIVE ]] || mkdir -p $LARCHIVE
+
+Get_timing.pl -e $HM_DATA/$PLAYFILE.log -g $LOGARCHIVE > $LARCHIVE/${LOGARCHIVE}_timing.dat
+
+
 # Archive logfiles on ecfs if we are on ECMWF
 if [ "$COMPCENTRE" == "ECMWF" -a $ARCHIVE_ECMWF == "yes" ]; then
 
@@ -35,6 +52,18 @@ if [ "$COMPCENTRE" == "ECMWF" -a $ARCHIVE_ECMWF == "yes" ]; then
       echmod 750 ${ECFSLOC}:$HM_EXP/$YY/$MM/$DD/$HH
     done
   fi
+
+  if [ "$LOGARCHIVE" = Postprocessing ] ; then
+
+    # Store timings on ecfs when everything is done
+
+    cd $ARCHIVE || exit
+    tar cvf all_timings.tar *_timing.dat
+    Access_lpfs -to all_timings.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/all_timings.tar
+    echmod 750 ${ECFSLOC}:$HM_EXP/$YY/$MM/$DD/$HH
+
+  fi
+
 fi
 
 %include <end.h>
