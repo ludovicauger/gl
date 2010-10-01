@@ -182,7 +182,7 @@ MODULE namelist_control
    atmkey = shortkey(-1,-1,0,'#',.FALSE.)
   mlevkey = shortkey(-1,-1,0,'#',.FALSE.)
 
- user_trans = trans('#','#','#',1,-1,-1,-1,-1,'#')
+ user_trans = trans('#','#','#',0,-1,-1,-1,-1,'#')
 
   linterp_field  = .TRUE.
   lphys_area     = .FALSE.
