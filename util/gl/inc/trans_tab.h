@@ -20,17 +20,6 @@
 ! For lfi conversion search from bottom
 !
 
- INTEGER(KIND=jpim) :: i
-
- i=0
-
-!
-! Empty field for unknown variables
-!
-
-i = i + 1
-trans_tab( i ) = trans('','','',0,0,0,0,0,'Unknown') 
-
 !
 ! Surface
 !

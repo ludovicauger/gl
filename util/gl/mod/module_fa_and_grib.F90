@@ -27,7 +27,7 @@ MODULE fa_and_grib
 
   TYPE(trans) :: t
 
-  INTEGER :: i,j
+  INTEGER :: i,j,k
 
   !--------------------------------------------------------------
 
@@ -38,12 +38,24 @@ MODULE fa_and_grib
   i = 1
   trans_tab( i ) = trans('','','',0,0,0,0,0,'Unknown') 
 
+
+  !
+  ! Add translations given by user
+  !
+
   DO j=1,maxekey
     IF ( TRIM(user_trans(j)%full_name) == '#' ) EXIT
     i = i + 1
     trans_tab(i) = user_trans(j)
+    IF (TRIM(user_trans(j)%cpar) == '#' .OR. &
+        TRIM(user_trans(j)%ctyp) == '#' )  THEN
+        trans_tab(i)%cpar = trans_tab(i)%full_name(1:4)
+        trans_tab(i)%ctyp = trans_tab(i)%full_name(5:)
+    ENDIF
+    WRITE(6,*)'ADD',i,TRIM(trans_tab(i)%full_name)
   ENDDO
 
+  k = i
 #include "trans_tab.h"
 
   IF ( i > maxtrans ) THEN
@@ -51,7 +63,24 @@ MODULE fa_and_grib
      CALL abort
   ENDIF
 
-  numtrans       = i
+  numtrans = i
+
+
+  ! 
+  ! Remove duplicated full names -> make sure
+  ! user given translations are used
+  ! 
+
+  DO j=1,k-1
+    DO i=k+1,numtrans
+       IF ( TRIM(user_trans(j)%full_name) ==  &
+            TRIM( trans_tab(i)%full_name) ) THEN
+          trans_tab(i)=  trans('','','',0,0,0,0,0,'Unknown')
+          WRITE(6,*)'REMOVE',i,j,TRIM(user_trans(j)%full_name)
+       ENDIF
+    ENDDO
+  ENDDO
+  
   set_trans_tab  = .FALSE.
   trans_printlev = 1
 
