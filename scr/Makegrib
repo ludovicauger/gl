@@ -83,7 +83,6 @@ cat > namelist_makegrib${MG}_sfx << EOF
  lfill=$FF,
  lffmin=$USEMIN,
  ffmin=$FF,
- lignore_duplicates=.T.,
 /
 EOF
 
@@ -97,7 +96,6 @@ cat > namelist_makegrib${MG} << EOF
  lfill=$FF,
  lffmin=$USEMIN,
  ffmin=$FF,
- lignore_duplicates=.T.,
  PPPKEY(1:1)%ppp =   1, 
  PPPKEY(1:1)%ttt = 103,
  PPPKEY(1:1)%lll =   0,

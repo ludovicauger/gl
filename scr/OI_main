@@ -38,15 +38,9 @@ if [ $PHYSICS = "arome" ] ; then
 else
    LAROME=.FALSE.
 fi
-if [ $PHYSICS = "alaro" ] ; then
-   LALAROSURF=.TRUE.
-else
-   LALAROSURF=.FALSE.
-fi
 
 sed -e "s/=LAROME/=$LAROME/" \
     -e "s/=CISBA/=\"${CISBA}\"/" \
-    -e "s/=LALAROSURF/=$LALAROSURF/" \
     $HM_LIB/nam/OI_MAIN.nam > OPTIONS.nam
 
 #

@@ -10,7 +10,7 @@ $dtg    = $ARGV[1] or die "\n";
   '@HH@'   => substr($dtg,8,2),
 );
 
-for $key ( keys %keywords ) { $string = change_key($key,$keywords{$key},$string   ); } ;
+for $key ( keys %keywords ) { $string = &change_key($key,$keywords{$key},$string   ); } ;
 
 print "$string\n" ;
 

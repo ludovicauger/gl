@@ -154,7 +154,7 @@ export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
 
         if [ $ODB_CCMA_CREATE_DIRECT -eq 1 ];then
 
-		mkdir -p ${d_DB_OUT}/CCMA
+		$MKDIR ${d_DB_OUT}/CCMA
 
        		export ODB_SRCPATH_CCMA=${d_DB_OUT}/CCMA
        	 	export ODB_DATAPATH_CCMA=${d_DB_OUT}/CCMA

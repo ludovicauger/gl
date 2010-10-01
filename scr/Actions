@@ -33,7 +33,7 @@ else
 fi
 
 # =====================================export variables
-export DTG DTGBEG DTGEND LL LLMAIN FGAT OBSCUT
+export DTG DTGBEG DTGEND LL FGAT OBSCUT
 
 case ${1?"no action specified"} in
    start|Start|resume|continue|install|Install|testbed)

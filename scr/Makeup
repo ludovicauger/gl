@@ -45,7 +45,7 @@ if [ $FORCE_BUILD == no ] ; then
       rsync -au $RSYNC_EXCLUDE $PRECOMPILED/src . || exit
       rsync -au $RSYNC_EXCLUDE --exclude=gmkpack --exclude=makeup $PRECOMPILED/util . || exit
       NU=""
-      echo "Syncronized to $PRECOMPILED" > already_in_sync
+      echo "Syncronized to $PRECOMPILED at $( date ) " > already_in_sync
    fi
 
  else

@@ -26,6 +26,8 @@ if [ $OFORMAT = "OBSOUL" ]; then
 elif [ $OFORMAT = "BUFR" ]; then
 
     OBDIR=$( Parse_dates.pl $OBDIR $DTG )
+
+    [[ -s $OBDIR ]] || $MKDIR $OBDIR
                 
     BUFRFILE=$OBDIR/ob$DTG
 

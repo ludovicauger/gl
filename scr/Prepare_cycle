@@ -10,11 +10,9 @@ set -ax
 # Check directories
 #
 
-[[ -s $EXTRARCH ]] || mkdir -p $EXTRARCH
-[[ -s $ARCHIVE ]] || mkdir -p $ARCHIVE
-[[ -s $WRK ]] || mkdir -p $WRK
-[[ -s $OBDIR ]] || mkdir -p $OBDIR
-
+[[ -s $EXTRARCH ]] || $MKDIR $EXTRARCH
+[[ -s $ARCHIVE ]] || $MKDIR $ARCHIVE
+[[ -s $WRK ]] || $MKDIR $WRK
 
 if [ $SMSGRANDPARENT = "MakeCycleInput" ] ; then
 

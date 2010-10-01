@@ -45,10 +45,10 @@ while ( <FILE> ) {
 
     # Separate 00/12 and 06/18 following ECMWFs STREAM convention
 
-    if ( $hh == 00 || $hh == 12 )  {
-       unless ( grep /$hh/,@{ $oper_hours{$date} }) { push @{ $oper_hours{$date} }, $hh ; } ;
-    } else {
+    if ( ( $hh == 06 || $hh == 18 ) && $ENV{HOST_MODEL} eq "ifs" )  {
        unless ( grep /$hh/,@{ $scda_hours{$date} }) { push @{ $scda_hours{$date} }, $hh ; } ;
+    } else {
+       unless ( grep /$hh/,@{ $oper_hours{$date} }) { push @{ $oper_hours{$date} }, $hh ; } ;
     } ;
 
  } ;

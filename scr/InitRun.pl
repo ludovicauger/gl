@@ -27,14 +27,10 @@ $RSYNC = $ENV{ RSYNC } || "rsync";
 
 $HM_CMODS = $ENV{ HM_CMODS };		# leave empty if empty!
 # Process info from HM_CLA (the user-supplied variable settings
-# on the Hirlam command line, should override everything else)
+# on the Harmonie command line, should override everything else)
 
 foreach ( split /\s+/, $ENV{ HM_CLA } ) {
    my ($var, $val ) = split /=/;
-   if ($var eq 'LL') {
-      $var = 'LLMAIN';
-      s/^LL=/LLMAIN=/;
-   }
    $hm_cla .= "$_\nexport $var\n" if $var =~ m~^\w+$~;
 }
 
@@ -83,7 +79,7 @@ while ( $ENV{ "HOST$n" } ) {
 }
 
 # add info from HM_CLA
-print HD "# Hirlam Command Line Arguments HM_CLA\n";
+print HD "# Harmonie Command Line Arguments HM_CLA\n";
 print HD $hm_cla;
 
 close HD;

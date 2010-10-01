@@ -18,14 +18,17 @@ while [ $DTG -lt $DTGBEG ] ; do
  DTG=$( mandtg $DTG + $FCINT ) 
 done
 
+
 #
 # Create boundary strategy files for the coming day.
 #
+HH=$( mandtg -hour $DTG ) 
+MAXDIFF=$( expr 24 - $HH )
 
 SDTG=$DTG
 DIFF=0
 rm -f $WRK/bdstratall $WRK/marsstage
-while [ $DTG -le $DTGEND -a $DIFF -le 24 ] ; do
+while [ $DTG -le $DTGEND -a $DIFF -lt $MAXDIFF ] ; do
  Boundary_strategy.pl >> $WRK/bdstratall
  DTG=$( mandtg $DTG + $FCINT ) 
  DIFF=$( mandtg $DTG - $SDTG ) 

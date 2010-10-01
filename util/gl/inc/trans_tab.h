@@ -20,6 +20,17 @@
 ! For lfi conversion search from bottom
 !
 
+ INTEGER(KIND=jpim) :: i
+
+ i=0
+
+!
+! Empty field for unknown variables
+!
+
+i = i + 1
+trans_tab( i ) = trans('','','',0,0,0,0,0,'Unknown') 
+
 !
 ! Surface
 !
@@ -321,21 +332,6 @@ i = i + 1
 trans_tab( i ) = trans('SOMMTB_WV_CLOUD' ,'SOMM','TB_WV_CLOUD' ,1,1,175,0,8,'') 
 
 !
-! ATMO level
-!
-
-i = i + 1
-trans_tab( i ) = trans('ATMONEBUL.TOTALE','ATMO','NEBUL.TOTALE',1,1,071,0,105,'TotCloud') 
-i = i + 1
-trans_tab( i ) = trans('ATMONEBUL.CONVEC','ATMO','NEBUL.CONVEC',1,1,072,0,105,'Conv cloud') 
-i = i + 1
-trans_tab( i ) = trans('ATMONEBUL.BASSE' ,'ATMO','NEBUL.BASSE' ,1,1,073,0,105,'Low cloud') 
-i = i + 1
-trans_tab( i ) = trans('ATMONEBUL.MOYENN','ATMO','NEBUL.MOYENN',1,1,074,0,105,'Middle cloud') 
-i = i + 1
-trans_tab( i ) = trans('ATMONEBUL.HAUTE' ,'ATMO','NEBUL.HAUTE' ,1,1,075,0,105,'High cloud') 
-
-!
 ! Model levels
 !
 
@@ -350,8 +346,6 @@ trans_tab( i ) = trans('SNNNRAIN','S','RAIN',1,1,62,1,109,'Rain')
 i = i + 1
 trans_tab( i ) = trans('SNNNSNOW'        ,'S','SNOW',       1,1,79,1,109,'Snow') 
 i = i + 1
-trans_tab( i ) = trans('SNNNNEBULOSI.TOT','S','NEBULOSI.TOT',1,1,71,1,109,'Cloud fraction') 
-i = i + 1
 trans_tab( i ) = trans('SNNNCLOUD_FRACTI','S','CLOUD_FRACTI',1,1,71,1,109,'Cloud fraction') 
 i = i + 1
 trans_tab( i ) = trans('SNNN CLOUD_FRACT','S',' CLOUD_FRACT',1,1,71,1,109,'Cloud fraction') 
@@ -359,8 +353,6 @@ i = i + 1
 trans_tab( i ) = trans('SNNN CLOUD FRACT','S',' CLOUD FRACT',1,1,71,1,109,'Cloud fraction') 
 i = i + 1
 trans_tab( i ) = trans('SNNNICE_CRYSTAL','S','ICE_CRYSTAL'  ,1,1 , 058,1,109,'Cloud ice')
-i = i + 1
-trans_tab( i ) = trans('SNNNHUMISOLI.TOT','S','HUMISOLI.TOT',1,1 , 058,1,109,'Cloud ice')
 i = i + 1
 trans_tab( i ) = trans('SNNNSOLID_WATER','S','SOLID_WATER'  ,1,1 , 058,1,109,'Cloud ice')
 i = i + 1
@@ -443,8 +435,6 @@ i = i + 1
 trans_tab( i ) = trans('SNNNMGLYOX','S','MGLYOX',1,159, 19,1,109,'') 
 i = i + 1
 trans_tab( i ) = trans('SNNNCH3COE','S','CH3COE',1,159 , 20,1,109,'') 
-i = i + 1
-trans_tab( i ) = trans('SNNNHUMILIQU.TOT','S','HUMILIQU.TOT',1,1 ,076,1,109,'Cloud water')
 i = i + 1
 trans_tab( i ) = trans('SNNNCLOUD_WATER' ,'S','CLOUD_WATER' ,1,1 ,076,1,109,'Cloud water')
 i = i + 1
@@ -708,9 +698,13 @@ trans_tab( i ) = trans('HNNNNNRAIN','H','RAIN',1,1,62,1,105,'Rain')
 i = i + 1
 trans_tab( i ) = trans('HNNNNNSNOW','H','SNOW',1,1,79,1,105,'Snow') 
 i = i + 1
+trans_tab( i ) = trans('HNNNNNSOLID_WATE','H','SOLID_WATE',1,1, 58,1,105,'Cloud ice')
+i = i + 1
 trans_tab( i ) = trans('HNNNNNICE_CRYSTA','H','ICE_CRYSTA',1,1, 58,1,105,'Cloud ice')
 i = i + 1
 trans_tab( i ) = trans('HNNNNNCLOUD_WATE','H','CLOUD_WATE',1,1, 76,1,105,'Cloud water')
+i = i + 1
+trans_tab( i ) = trans('HNNNNNLIQUID_WAT','H','LIQUID_WAT',1,1, 76,1,105,'Cloud water')
 i = i + 1
 trans_tab( i ) = trans('HNNNNNO3','H','O3',1,159, 1,1,105,'') 
 i = i + 1
@@ -1468,9 +1462,9 @@ trans_tab( i ) = trans('CH_WAT          ',' ',' ',1,001,007,t%lev,105,'Drag coef
  i = i + 1
 trans_tab( i ) = trans('CE_WAT          ',' ',' ',1,001,008,t%lev,105,'Drag coefficient for evaporation (water)')
  i = i + 1
-trans_tab( i ) = trans('T2M_WAT         ',' ',' ',1,001,011,t%lev,105,'T2m water')
+trans_tab( i ) = trans('T2M_WAT         ',' ',' ',1,001,011,t%lev+2,105,'T2m water')
  i = i + 1
-trans_tab( i ) = trans('HU2M_WAT        ',' ',' ',1,001,052,t%lev,105,'RH2m')
+trans_tab( i ) = trans('HU2M_WAT        ',' ',' ',1,001,052,t%lev+2,105,'RH2m')
  i = i + 1
 trans_tab( i ) = trans('Q2M_WAT         ',' ',' ',1,001,051,t%lev,105,'Q2m water')
  i = i + 1
@@ -1482,7 +1476,7 @@ trans_tab( i ) = trans('FMU_WAT         ',' ',' ',1,001,124,t%lev,105,'Momentum 
  i = i + 1
 trans_tab( i ) = trans('FMV_WAT         ',' ',' ',1,001,125,t%lev,105,'Momentum flux V-comp') 
 i = i + 1
-trans_tab( i ) = trans('TS_WATER        ',' ',' ',1,001,001,t%lev,105,'TS_WATER')
+trans_tab( i ) = trans('TS_WATER        ',' ',' ',1,001,011,t%lev,105,'TS_WATER')
 i = i + 1
 trans_tab( i ) = trans('Z0WATER         ',' ',' ',1,001,083,t%lev,105,'Roughness length (water)')
 i = i + 1
@@ -1546,11 +1540,11 @@ trans_tab( i ) = trans('CH_ISBA          ',' ',' ',1,001,007,t%lev,105,'Drag coe
  i = i + 1
 trans_tab( i ) = trans('CE_ISBA          ',' ',' ',1,001,008,t%lev,105,'Drag coefficient for evaporation (isba)')
  i = i + 1
-trans_tab( i ) = trans('T2M_ISBA         ',' ',' ',1,001,011,t%lev,105,'T2m isba')
+trans_tab( i ) = trans('T2M_ISBA         ',' ',' ',1,001,011,t%lev+2,105,'T2m isba')
  i = i + 1
-trans_tab( i ) = trans('HU2M_ISBA       ',' ',' ',1,001,052,t%lev,105,'RH2m')
+trans_tab( i ) = trans('HU2M_ISBA       ',' ',' ',1,001,052,t%lev+2,105,'RH2m')
  i = i + 1
-trans_tab( i ) = trans('Q2M_ISBA         ',' ',' ',1,001,051,t%lev,105,'Q2m isba')
+trans_tab( i ) = trans('Q2M_ISBA         ',' ',' ',1,001,051,t%lev+2,105,'Q2m isba')
  i = i + 1
 trans_tab( i ) = trans('MER10M_ISBA      ',' ',' ',1,001,034,t%lev,105,'V10m isba')
  i = i + 1
@@ -1576,7 +1570,7 @@ trans_tab( i ) = trans('TG1             ',' ',' ',1,001,011,t%lev,105,'Surface t
  i = i + 1
 trans_tab( i ) = trans('TG2             ',' ',' ',1,001,011,t%lev+1,105,'Deep soil temperature (isba)')
  i = i + 1
-trans_tab( i ) = trans('TG3             ',' ',' ',1,001,011,t%lev+2,105,'Third layer temperature (isba)')
+trans_tab( i ) = trans('TG3             ',' ',' ',1,001,011,t%lev+3,105,'Third layer temperature (isba)')
  i = i + 1
 trans_tab( i ) = trans('WG1             ',' ',' ',1,001,086,t%lev,105,'Sfc liq. vol. wat. cont. (isba)')
  i = i + 1

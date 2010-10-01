@@ -453,7 +453,6 @@ sub Prod{
 #      die "could not write to $cont_file, $!";
 #   }
 # act!
-   $ll = $ENV{LL} ? " LLMAIN=$ENV{LL}" : "";
    print "to submit:$ll DTG=$ENV{DTG} DTGEND=$ENV{DTGEND} Actions $action ", join(" ", @args),"\n";
    exit if $debug;
    $! = undef;

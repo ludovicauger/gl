@@ -11,7 +11,7 @@ Workdir $WDIR
 trap "Trapbody $WDIR ; exit 1" 0
 
 # Extract observations
-[[ -s $EXTRARCH ]] || mkdir -p $EXTRARCH
+[[ -s $EXTRARCH ]] || $MKDIR $EXTRARCH
 cd $EXTRARCH || exit
 
 DATADIR=$EXTRARCH
