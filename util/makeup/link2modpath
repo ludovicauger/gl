@@ -1,6 +1,6 @@
 #!/bin/ksh
 #
-# Usage   : link2modpath module_suffix module_map modpath [fortran_file(s)|directories]
+# Usage   : link2modpath module_suffix module_map modpath rootdir [fortran_file(s)|directories]
 #
 # Purpose : If Fortran module (source) file, the create symbolic link to a common directory, usually $ROOT/.modpath
 #           This should overcome limitation in the huge arg list caused by long INCL in gmake
@@ -10,14 +10,16 @@
 
 cmd=$(basename $0)
 
-if [[ $# -lt 4 ]] ; then
-  echo "Usage : $cmd module_suffix module_map modpath [fortran_file(s)|directories]"
+if [[ $# -le 4 ]] ; then
+  echo "Usage : $cmd module_suffix module_map modpath rootdir [fortran_file(s)|directories]"
   exit 1
 fi
 
 modsfx=$1
 modmap=$2
 modpath=$3
+rootdir=$4 # usually the one contains src at the end e.g. /path/harmonie/src
+shift
 shift
 shift
 shift
@@ -32,6 +34,11 @@ if [[ ! -d $modpath ]] ; then
   exit 3
 fi
 
+if [[ ! -d $rootdir ]] ; then
+  echo "$cmd : Unable to locate rootdir '$rootdir'. Check your ROOT variable in config.mk"
+  exit 4
+fi
+
 #-- Define FIND
 
 if [[ -x /opt/freeware/bin/find ]] ; then
@@ -43,14 +50,14 @@ fi
 ret=0
 for f in $*
 do
-#  echo "$cmd $modsfx $modmap $modpath $f"
+#  echo "$cmd $modsfx $modmap $modpath $rootdir $f"
 
   if [[ -d $f ]] ; then
     # A directory
     d=$f
     for f in $($FIND $d -maxdepth 1 -type f \( -name '*.F90' -o -name '*.F' -o -name '*.f90' -o -name '*.f' \) -print | fgrep -v '/.')
     do
-      $0 $modsfx $modmap $modpath $f || ret=6
+      $0 $modsfx $modmap $modpath $rootdir $f || ret=7
     done
   elif [[ -f $f ]] ; then
     rc=0
@@ -67,13 +74,25 @@ do
     }
 
     if [[ $rc -eq 0 ]] ; then
-      ff=$(echo "$f" | perl -pe 's/\..*//')
-      obj=$ff.o
-      dobj=$dir/$obj
+     ff=$(echo "$f" | perl -pe 's/\..*//')
+     obj=$ff.o
+     dobj=$dir/$obj
+
+     if [[ -f $dobj ]] ; then
+       dobj=$($FIND $rootdir/* -name "$obj" -type f -follow -print | head -1)
+     fi
+
+     if [[ -f $dobj ]] ; then
+      dir=$(dirname $dobj)
+      dobjrel=$(echo "$dobj" | sed "s#${rootdir}##")
+
+#      echo "obj=$obj"
+#      echo "dobj=$dobj"
+#      echo "dobjrel=$dobjrel"
 
       match=$(fgrep " $obj " $modmap 2>/dev/null || echo "")
       if [[ X"$match" = X ]] ; then
-        match="$dobj:$obj"
+        match="$dobjrel:$obj"
       else
         match=""
       fi
@@ -81,7 +100,9 @@ do
       cnt=0
       for s in $match $(fgrep " $obj " $modmap | awk '{print $3"/"$2":"$1}')
       do
-        o=$(echo "$s" | cut -d: -f1)
+        o=$rootdir/$(echo "$s" | cut -d: -f1)
+#        echo "s=$s"
+#        echo "o=$o"
         if [[ $dobj -ef $o ]] ; then # Object files are the same (dirs may differ due to symbolic links)
           modprfx=$(echo "$s" | cut -d: -f2 | perl -pe 's/\..*//')
           if [[ X"$modprfx" != X ]] ; then
@@ -106,6 +127,8 @@ do
             if [[ $found -eq 0 ]] || [[ ! -f $modfile ]] ; then
               echo "$cmd : (Maybe warning) : Unable to locate module file ($zzz) for object '$dobj'"
             else
+#              echo "($cnt) $f --> $modfile"
+	      modfile=$(echo "$modfile" | sed "s#${rootdir}#..#")
               echo "($cnt) $f --> $modfile"
               (\cd $modpath ; \ln -sf $modfile .)
             fi
@@ -117,16 +140,19 @@ do
         echo "$cmd : Unable to find module object reference for '$dobj' in module map file '$modmap'"
         ((rc += 1))
       fi
+     else
+      rc=0 # No object perhaps yet ; keep it just as a warning
+     fi
     else
       rc=0 # Keep it just as a warning
     fi
 
     if [[ $rc -gt 0 ]] ; then
-      ret=4
+      ret=5
     fi
   else
     echo "$cmd : The source file '$f' not found"
-    ret=5
+    ret=6
   fi
 done
 

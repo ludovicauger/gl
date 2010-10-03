@@ -41,7 +41,7 @@ ODB_COMPILE_SQL=$(ODB_COMPILE_DDL) -i -w
 	  perl -I$(CMDROOT) $(CMDROOT)/insert_drhook.pl -project=$(PROJ) $(HOOK_PROJS) $$bn.f90; \
 	         $(FC) $(INCL) $(FCFLAGS) $(FCFREE) $(AUTODBL) -c .$$bn.F90 && \
 		\mv .$$bn.o $$bn.o && /bin/rm -f .$$bn.F90.tmp
-	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $<
+	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) $<
 
 ifeq ($(PROJ),utilgl)
 %.o : %.f
@@ -51,19 +51,19 @@ ifeq ($(PROJ),utilgl)
 	         $(FC) $(INCL) $(FCFLAGS) $(FCFIXED) $(AUTODBL) -c .$$bn.F && \
 		\mv .$$bn.o $$bn.o && /bin/rm -f .$$bn.F.tmp
 
-	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $<
+	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) $<
 endif
 
 %.o : %.F
 	@echo "$(FC) $(FCFLAGS) $(FCFIXED) $(AUTODBL) -c $<"
 	@set -e; incl="$(INCL)" ; egrep -i '(use |include )' $< >/dev/null 2>&1 || incl="" ; \
 	\cd $(<D); $(FC) $$incl $(FCFLAGS) $(FCFIXED) $(AUTODBL) -c $(<F)
-	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $<
+	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) $<
 
 %.o : %.F90
 	@echo                      "$(FC) $(FCFLAGS) $(FCFREE) -c $<"
 	@set -e; \cd $(<D); $(FC) $(INCL) $(FCFLAGS) $(FCFREE) -c $(<F)
-	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $<
+	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) $<
 
 clean:  tidy
 	@/bin/rm -f *.o *.a *.so *.la *.$(MOD) || :

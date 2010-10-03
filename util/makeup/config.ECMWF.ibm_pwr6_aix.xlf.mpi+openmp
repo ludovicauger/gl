@@ -31,6 +31,7 @@ FCFIXED=-qsuffix=cpp=F -qfixed
 AUTODBL=-qautodbl=dbl4 -qdpc=e
 
 LD=mpxlf90_r -g -b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=omp
+LDSERIAL:=$(subst mpxlf,xlf,$(LD))
 #LDFLAGS=-bloadmap -bmap
 LDFLAGS=
 LIBHPM=-L/usr/pmapi/lib -lpmapi
@@ -69,3 +70,6 @@ GRIBEX_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DTABLE_PATH=\"emos\" -DFOPEN64  -D
 
 BUFR_FCFLAGS=$(GRIBEX_FCFLAGS)
 BUFR_CCFLAGS=$(GRIBEX_CCFLAGS)
+
+AUXSOURCES=sources.ibm_power6
+

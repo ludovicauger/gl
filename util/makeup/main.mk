@@ -44,7 +44,7 @@ include $(CONFIG)
 #-- Pass args on
 THIS_HURTS=$(shell echo "$(MAKEFLAGS)" | perl -pe 's/^.*?--\s+//; s/\b([a-z])\b/-\1/g;')
 
-all: rsync modpath masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
+all: rsync masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
 
 bindir:
 	[[ -d $(BINDIR) ]] || mkdir -p $(BINDIR)
@@ -102,7 +102,7 @@ $(GL_EXES): $(EXE) $(LIBSFULL)
 	  for X in $(GL_EXES) ; do \
 	    x=`basename $$X` ; \
 	    $(AR) $(AR_EXTRACT) $(LIBDISK)/libutilgl.a $$x.o ; \
-	    $(LD) $(LDFLAGS) $$x.o $(PRESEARCH) -lutilgl $(LIBS) $(POSTSEARCH) dummies.o \
+	    $(LDSERIAL) $(LDFLAGS) $$x.o $(PRESEARCH) -lutilgl $(LIBS) $(POSTSEARCH) dummies.o \
 		-L$(LIBDISK) -lodbdummy -lmpi_serial $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 
@@ -111,7 +111,7 @@ $(MON_EXES): $(EXE) $(LIBSFULL)
 	  for X in $(MON_EXES) ; do \
 	    x=`basename $$X | perl -pe 's/^(odbstat)/_\1/'` ; \
 	    $(AR) $(AR_EXTRACT) $(LIBDISK)/libutilmonitor.a $$x.o ; \
-	    $(LD) $(LDFLAGS) $$x.o $(PRESEARCH) -lutilmonitor $(LIBS) $(POSTSEARCH) dummies.o \
+	    $(LDSERIAL) $(LDFLAGS) $$x.o $(PRESEARCH) -lutilmonitor $(LIBS) $(POSTSEARCH) dummies.o \
 		-L$(LIBDISK) -lodbdummy -lmpi_serial $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 
@@ -120,7 +120,7 @@ $(OU_EXES): $(EXE) $(LIBSFULL)
 	  for X in $(OU_EXES) ; do \
 	    x=`basename $$X` ; \
 	    $(AR) $(AR_EXTRACT) $(LIBDISK)/libutiloulan.a $$x.o ; \
-	    $(LD) $(LDFLAGS) $$x.o $(PRESEARCH) -lutiloulan $(LIBS) $(POSTSEARCH) dummies.o \
+	    $(LDSERIAL) $(LDFLAGS) $$x.o $(PRESEARCH) -lutiloulan $(LIBS) $(POSTSEARCH) dummies.o \
 		-L$(LIBDISK) -lodbdummy -lmpi_serial $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 
@@ -228,7 +228,7 @@ intfb:
 modpath:
 	@echo "Linking module path contents up to date in $(MODPATH) ..."
 	@[[ -d $(MODPATH) ]] || mkdir -p $(MODPATH)
-	-awk '{print $$3}' $(MODMAP) | sort -u | $(XARGS) $(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH)
+	-awk '{print "ZZZ/"$$3}' $(MODMAP) | sort -u | sed "s#^ZZZ#$(ROOT)#" | $(XARGS) $(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT)
 
 veryclean:  clean
 	@echo "Processing 'make $@' ..."

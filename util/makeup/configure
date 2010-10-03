@@ -23,12 +23,13 @@
 #   -E sources.emos-arch : define and build (EMOS etc.) MY_SYSLIBS up-front and use them in the linking process
 #                          currently applies to bufr, gribex & rgb libs builds (in util/auxlibs)
 #                          The source files are picked from the "sources" or "sources.<emos-arch>" files, e.g. sources.crayxt
-#   -X number : invoke all xargs with xargs -n number  (temporary (?) default set to 10 due to ECMWF/c1a xargs problems)
+#   -X number : invoke all xargs with xargs -n number
 #   -i p : add -p module_include_dir to INCL (the -I module_include_dir still remains)
 #   -b [monitor|oulan] : Build also monitor and/or oulan tools
 #   -B  : Build BOTH monitor and oulan tools. The same as -b monitor:oulan
 #   -d sources.emos-arch : Default alias for '-H -G -B -E sources.emos-arch' in order to simplify typing (not: -P not anymore implied)
-#   -d config_file_name  : This will search for AUXSOURCES=sources.emos-arch from the config-file -- if not found set it to sources.linux
+#   -d config_file_name  : This will search for AUXSOURCES=sources.emos-arch from the config-file -- 
+#                          if AUXSOURCES not found then configure will now abort (changed 1-OCT-2010)
 #        After this fiddle becomes alias for '-H -G -B -E $AUXSOURCES'
 #   -p /working/path : rsync's src & util into (and under) /working/path/ ; perform compilations under /working/path/src
 #   -P : The same as -p option, but /working/path becomes $BASEROOT/makeup.config-file-name-suffix
@@ -61,7 +62,7 @@ LIBDISK=${LIBDISK:=notdef}
 MPIDIR=${MPICH_DIR:-notdef}
 utilgl=0
 speed=0
-xn="10"
+xn=""
 modincl=""
 monou=""
 monitor=0
@@ -149,7 +150,13 @@ if [[ $grep_auxsources -eq 1 ]] ; then
   if [[ $found -eq 1 ]] ; then
     sources=$(egrep '^AUXSOURCES=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//')
   else
-    sources=${AUXSOURCES:=sources.linux}
+#    sources=${AUXSOURCES:=sources.linux}
+    echo "*** Error ***"
+    echo "AUXSOURCES=sources.<suffix> is missing from your configure file $config"
+    echo "The default used to be sources.linux (until 1-OCT-2010) but not anymore. Sorry."
+    echo "For suitable sources-file, please run the following command:"
+    echo "(cd ../util/auxlibs ; find . -name 'sources.*' -type f -print | fgrep -v .svn)"
+    exit 7
   fi
 fi
 
@@ -354,6 +361,7 @@ fi
 [[ -d $ROOT/.intfb ]] || gen_intfb=1
 
 if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
+  # Phase #1
   if [[ $gen_intfb -eq 1 ]] ; then
     echo "Generating interface blocks ..."
   else
@@ -367,26 +375,13 @@ if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
 
   mkdir -p $ROOT/.intfb 
 
+  #-- This is probably the MOST expensive part of configure script
   for d in arp ald
   do
     $FIND $ROOT/$d -name '*.F90' -type f -print |\
          $xargs perl -I$CMDROOT $mkintfbl > $LIBDISK/intfb.stderr.$d 2>&1 &
   done
-  wait
-  for d in arp ald
-  do
-    if [[ $gen_intfb -eq 1 ]] ; then
-      echo "  Project $d : $(fgrep 'WRITE INTERFACE BLOCK' $LIBDISK/intfb.stderr.$d | wc -l) interface block(s) generated"
-    else
-      echo "  Project $d : $(fgrep 'WRITE INTERFACE BLOCK' $LIBDISK/intfb.stderr.$d | wc -l) interface block(s) re-generated"
-    fi
-  done
-
-  echo "Messages from INTERFACE BLOCK generation can be found in $LIBDISK/intfb.stderr.*"
-  ls -ltr $LIBDISK/intfb.stderr.*
 fi
-
-MKINTFBL='$(CMDROOT)/make_intfbl.pl'
 
 #-- Generate include paths, VPATH etc.
 
@@ -464,7 +459,10 @@ modmap=$ROOT/module.map
 
 [[ $speed -eq 1 ]] || /bin/rm -f $modmap
 
+do_modmap=0
 if [[ ! -f $modmap ]] ; then
+  # Phase #1
+  do_modmap=1
   follow=""
   [[ $utilgl      -eq 0 ]] || follow="-follow"
   [[ $utilmonitor -eq 0 ]] || follow="-follow"
@@ -483,11 +481,38 @@ if [[ ! -f $modmap ]] ; then
        $xargs $mgrep -i '^\s*module\s+\S+' |\
        fgrep -iv procedure |\
        perl -pe 's/:\s*module\s+/ /i; s#^\s*(.*)/##; $x=$1; s/\.(F90|F|f90|f)\b/.o/; s/^(\S+)\s+(\S+)/\L\2\E.o \1 $x/x;' |\
-       awk '{if ($1 != $2) { print; } else { printf("%s %s %s OK\n",$1,$2,$3); }}' > $modmap.$cnt
+       awk '{if ($1 != $2) { print; } else { printf("%s %s %s OK\n",$1,$2,$3); }}' |\
+       sed "s#${ROOT}/##" > $modmap.$cnt # now in sync with link2modpath 
      } &
    fi
-   done
-  wait 
+  done
+fi
+
+#-- Finish up interface block generation & modmap subprocesses (if any)
+
+date
+echo "Waiting ..."
+wait
+date
+
+if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
+  # Phase #2
+  for d in arp ald
+  do
+    if [[ $gen_intfb -eq 1 ]] ; then
+      echo "  Project $d : $(fgrep 'WRITE INTERFACE BLOCK' $LIBDISK/intfb.stderr.$d | wc -l) interface block(s) generated"
+    else
+      echo "  Project $d : $(fgrep 'WRITE INTERFACE BLOCK' $LIBDISK/intfb.stderr.$d | wc -l) interface block(s) re-generated"
+    fi
+  done
+
+  echo "Messages from INTERFACE BLOCK generation can be found in $LIBDISK/intfb.stderr.*"
+  ls -ltr $LIBDISK/intfb.stderr.*
+fi
+
+MKINTFBL='$(CMDROOT)/make_intfbl.pl'
+
+if [[ $do_modmap -eq 1 ]] ; then
   cat $modmap.* | sort -u > $modmap
   /bin/rm -f $modmap.*
 fi
@@ -504,7 +529,7 @@ if [[ ! -d $modpath ]] ; then
 fi
 
 #-- Generate include paths 
-#   Note  : We exclude module dirs as module files will be linked to a common directory
+#   Note  : We exclude the true module dirs from include path as module files will be linked to a common directory
 #   Reason: Shell max args length (often just 4096 characters) may exceed on some systems
 
 echo "Generating include paths ..."
@@ -514,7 +539,7 @@ inclpath=$ROOT/include.paths
 [[ $speed -eq 1 ]] || /bin/rm -f $inclpath
 
 if [[ ! -f $inclpath ]] ; then
-  ALLACC=$(awk '{print $3}' $modmap | sort -u | sed 's|'"$ROOT"'|@|g' | perl -pe 's/\n//g')
+  ALLACC=$(awk '{printf("@/%s\n",$3)}' $modmap | sort -u | perl -pe 's/\n//g')
   INCACC=""
   for d in $INCLPROJ
   do
@@ -566,7 +591,11 @@ echo "Generating ${mkfile}*'s ..."
 
 /bin/rm -f ${mkfile}* config.mk _Makefile*
 
-mkdepend=$CMDROOT/sfmakedepend
+# Use of the following script is probably another culprit for configure slowness. 
+# Script itself is fast enough, but it goes through the same include & module files too many times.
+# Investigating alternative and much faster ways of doing the same ...
+mkdepend=$CMDROOT/sfmakedepend 
+
 LIBS="-L\$(LIBDISK)"
 LIBSFULL=""
 
@@ -788,7 +817,10 @@ do
   } &
 done
 
+date
+echo "Waiting ..."
 wait
+date
 
 totobjs=$(cat .totobjs.* | awk '{s+=$1} END {print s}')
 /bin/rm -f .totobjs.*
@@ -802,7 +834,7 @@ echo "Creating cross project dependencies ..."
 xrsdeps=$ROOT/$mkfilexrs
 cat /dev/null > $xrsdeps.tmp
 
-for f in $(awk '{printf("%s/%s\n",$3,$2)}' $modmap)
+for f in $(awk '{printf("'${ROOT}'/%s/%s\n",$3,$2)}' $modmap)
 do
   dir=$(dirname $f)
   file=$(basename $f)
@@ -811,6 +843,7 @@ done
 
 sort -u < $xrsdeps.tmp > $xrsdeps
 /bin/rm -f $xrsdeps.tmp
+date
 
 #-- config.mk
 
@@ -841,10 +874,10 @@ ln -s $REL_CMDROOT/configure .
 ln -s $REL_CMDROOT/unconfigure .
 
 #[[ "$CMDROOT" != "$BASEROOT/util/makeup"  ]] || CMDROOT='$(BASEROOT)/util/makeup'
-#[[ "$GLROOT"  != "$BASEROOT/util/gl"      ]] || CMDROOT='$(BASEROOT)/util/gl'
-#[[ "$MONROOT" != "$BASEROOT/util/monitor" ]] || CMDROOT='$(BASEROOT)/util/monitor'
-#[[ "$OUROOT"  != "$BASEROOT/util/oulan"   ]] || CMDROOT='$(BASEROOT)/util/oulan'
-#[[ "$AUXROOT" != "$BASEROOT/util/auxlibs" ]] || CMDROOT='$(BASEROOT)/util/auxlibs'
+[[ "$GLROOT"  != "$BASEROOT/util/gl"      ]] ||  GLROOT='$(BASEROOT)/util/gl'
+[[ "$AUXROOT" != "$BASEROOT/util/auxlibs" ]] || AUXROOT='$(BASEROOT)/util/auxlibs'
+[[ "$MONROOT" != "$BASEROOT/util/monitor" ]] || MONROOT='$(BASEROOT)/util/monitor'
+[[ "$OUROOT"  != "$BASEROOT/util/oulan"   ]] ||  OUROOT='$(BASEROOT)/util/oulan'
 
 #-- Local master makefile
 
@@ -947,8 +980,10 @@ echo ""                  >> $configmk
 
 echo "MOD=$MOD"          >> $configmk
 echo ""                  >> $configmk
+modpath='$(ROOT)/'$(basename $modpath)
 echo "MODPATH=$modpath"  >> $configmk
 echo ""                  >> $configmk
+modmap='$(ROOT)/'$(basename $modmap)
 echo "MODMAP=$modmap"    >> $configmk
 echo ""                  >> $configmk
 
