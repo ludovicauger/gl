@@ -243,7 +243,10 @@ MODULE fa_and_grib
   ENDIF
 
   IF (ii == -1 ) THEN
-     t%par = ii
+     t%par       = ii
+     t%full_name = 'not_found'
+     t%cpar      = 'not_found'
+     t%ctyp      = 'not_found'
      RETURN
   ENDIF
 

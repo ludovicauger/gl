@@ -105,6 +105,10 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
        CALL find_fa(readkey(j)%name,t)
     ELSE
        CALL find_grb(readkey(j),t,1)
+          IF ( t%par == -1 ) THEN
+          CALL print_gribkey('No translation found for:',readkey(j))
+          CALL abort
+       ENDIF 
     ENDIF
 
     prefix = t%full_name//'< '

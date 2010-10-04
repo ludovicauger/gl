@@ -87,7 +87,11 @@ SUBROUTINE get_aladin_climate(nclimkey,climkey,nlon,nlat,	&
 
  DO i=1,nclimkey
 
-   CALL find_grb(climkey(i),t,1)
+    CALL find_grb(climkey(i),t,1)
+    IF ( t%par == -1 ) THEN
+       CALL print_gribkey('No translation found for:',climkey(i))
+       CALL abort
+    ENDIF 
 
     CALL fanion(iret,klun,t%cpar,t%flev,t%ctyp,      &
              lexist,lspectral,                  &
