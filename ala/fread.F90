@@ -53,10 +53,9 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
  IF ( inkey%name == '#' ) THEN
     CALL find_grb(inkey,t,1)
     IF ( t%par == -1 ) THEN
-       WRITE(6,*)'No name to search for in find_grb '
-       CALL print_gribkey('',inkey)
+       CALL print_gribkey('No translation found for:',inkey)
        CALL abort
-    ENDIF
+    ENDIF 
     inkey%name = t%full_name 
  ENDIF
 
