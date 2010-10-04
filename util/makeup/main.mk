@@ -44,7 +44,7 @@ include $(CONFIG)
 #-- Pass args on
 THIS_HURTS=$(shell echo "$(MAKEFLAGS)" | perl -pe 's/^.*?--\s+//; s/\b([a-z])\b/-\1/g;')
 
-all: rsync masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
+all: rsync modpath masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
 
 bindir:
 	[[ -d $(BINDIR) ]] || mkdir -p $(BINDIR)
@@ -228,7 +228,8 @@ intfb:
 modpath:
 	@echo "Linking module path contents up to date in $(MODPATH) ..."
 	@[[ -d $(MODPATH) ]] || mkdir -p $(MODPATH)
-	-awk '{print "ZZZ/"$$3}' $(MODMAP) | sort -u | sed "s#^ZZZ#$(ROOT)#" | $(XARGS) $(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT)
+#-- The following is a bit expensive, but is sometimes needed when restarting from failed compilation : put modpath files up to date
+	-awk '{print "ZZZ/"$$3}' $(MODMAP) | sort -u | sed "s#^ZZZ#$(ROOT)#" | $(XARGS) $(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 1
 
 veryclean:  clean
 	@echo "Processing 'make $@' ..."

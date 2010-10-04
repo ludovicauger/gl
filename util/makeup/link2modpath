@@ -1,6 +1,6 @@
 #!/bin/ksh
 #
-# Usage   : link2modpath module_suffix module_map modpath rootdir [fortran_file(s)|directories]
+# Usage   : link2modpath module_suffix module_map modpath rootdir speedon [fortran_file(s)|directories]
 #
 # Purpose : If Fortran module (source) file, the create symbolic link to a common directory, usually $ROOT/.modpath
 #           This should overcome limitation in the huge arg list caused by long INCL in gmake
@@ -10,7 +10,7 @@
 
 cmd=$(basename $0)
 
-if [[ $# -le 4 ]] ; then
+if [[ $# -le 5 ]] ; then
   echo "Usage : $cmd module_suffix module_map modpath rootdir [fortran_file(s)|directories]"
   exit 1
 fi
@@ -19,6 +19,8 @@ modsfx=$1
 modmap=$2
 modpath=$3
 rootdir=$4 # usually the one contains src at the end e.g. /path/harmonie/src
+speedon=$5
+shift
 shift
 shift
 shift
@@ -50,15 +52,19 @@ fi
 ret=0
 for f in $*
 do
-#  echo "$cmd $modsfx $modmap $modpath $rootdir $f"
+#  echo "$cmd $modsfx $modmap $modpath $rootdir $speedon $f"
 
   if [[ -d $f ]] ; then
     # A directory
     d=$f
-    for f in $($FIND $d -maxdepth 1 -type f \( -name '*.F90' -o -name '*.F' -o -name '*.f90' -o -name '*.f' \) -print | fgrep -v '/.')
-    do
-      $0 $modsfx $modmap $modpath $rootdir $f || ret=7
-    done
+    if [[ $speedon -eq 0 ]] ; then
+      for f in $($FIND $d -maxdepth 1 -type f \( -name '*.F90' -o -name '*.F' -o -name '*.f90' -o -name '*.f' \) -print | fgrep -v '/.')
+      do
+        $0 $modsfx $modmap $modpath $rootdir 0 $f || ret=7
+      done
+    else
+      (\cd $d ; $0 $modsfx $modmap $modpath $rootdir 1 *.o || :)
+    fi
   elif [[ -f $f ]] ; then
     rc=0
 
@@ -84,14 +90,14 @@ do
             found=0
     
             zzz=$modprfx.$modsfx
-            if [[ -f $modprfx.$modsfx ]] ; then # e.g. zzz.mod
+            if [[ -f $dir/$modprfx.$modsfx ]] ; then # e.g. zzz.mod
               modfile=$dir/$modprfx.$modsfx
               found=1
               ((cnt += 1))
             else # e.g. ZZZ.mod
               modprfx=$(echo "$modprfx" | perl -pe 'tr/a-z/A-Z/')
-              zzz="$zzz,$modprfx.$modsfx"
-              if [[ -f $modprfx.$modsfx ]] ; then
+              zzz="$zzz or $modprfx.$modsfx"
+              if [[ -f $dir/$modprfx.$modsfx ]] ; then
                 modfile=$dir/$modprfx.$modsfx
                 found=1
                 ((cnt += 1))
@@ -99,18 +105,18 @@ do
             fi
 
             if [[ $found -eq 0 ]] || [[ ! -f $modfile ]] ; then
-              echo "$cmd : (Maybe warning) : Unable to locate module file ($zzz) for object '$o'"
+              echo "$cmd : (Maybe just a warning) : Module file ($zzz) not found in '$dir' for object '$obj'"
             else
 #              echo "($cnt) $f --> $modfile"
 	      modfile=$(echo "$modfile" | sed "s#${rootdir}#..#")
-              echo "($cnt) $f --> $modfile"
+	      [[ $speedon -ne 0 ]] || echo "($cnt) $f --> $modfile"
               (\cd $modpath ; \ln -sf $modfile .)
             fi
           fi
         fi
       done
 
-      if [[ $cnt -eq 0 ]] ; then
+      if [[ $speedon -eq 0 && $cnt -eq 0 ]] ; then
         echo "$cmd : Unable to find module object reference for '$obj' in module map file '$modmap'"
         ((rc += 1))
       fi
@@ -121,8 +127,9 @@ do
     if [[ $rc -gt 0 ]] ; then
       ret=5
     fi
-  else
-    echo "$cmd : The source file '$f' not found"
+  elif [[ $speedon -eq 0 ]] ; then
+    dir=$(pwd)
+    echo "$cmd : The file '$f' not found from directory $dir"
     ret=6
   fi
 done
