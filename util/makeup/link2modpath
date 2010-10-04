@@ -62,50 +62,24 @@ do
   elif [[ -f $f ]] ; then
     rc=0
 
-    dir=$(dirname $f)
-    \cd $dir
-    dir=$(pwd)
     f=$(basename $f)
-    df=$dir/$f
+    ff=$(echo "$f" | perl -pe 's/\..*//')
+    obj=$ff.o
 
-    egrep -i '^[ \t]*end[ \t]*module' $df >/dev/null 2>/dev/null || {
-      rc=$?
-      #echo "$cmd : (Warning) : The source file '$df' is not a Fortran module file"
-    }
+    #-- The file is a module file if its object file is found in the $modmap-file, otherwise not. Full-stop.
+    #   If for some reason it is not found in $modmap-file -- and you know it is indeed a module --
+    #   then there has occurred an error during configure-stage : either rerun the configure or request a fix to configure-script
 
+    fgrep " $obj " $modmap >/dev/null 2>&1 || rc=$?
     if [[ $rc -eq 0 ]] ; then
-     ff=$(echo "$f" | perl -pe 's/\..*//')
-     obj=$ff.o
-     dobj=$dir/$obj
-
-     if [[ -f $dobj ]] ; then
-       dobj=$($FIND $rootdir/* -name "$obj" -type f -follow -print | head -1)
-     fi
-
-     if [[ -f $dobj ]] ; then
-      dir=$(dirname $dobj)
-      dobjrel=$(echo "$dobj" | sed "s#${rootdir}##")
-
-#      echo "obj=$obj"
-#      echo "dobj=$dobj"
-#      echo "dobjrel=$dobjrel"
-
-      match=$(fgrep " $obj " $modmap 2>/dev/null || echo "")
-      if [[ X"$match" = X ]] ; then
-        match="$dobjrel:$obj"
-      else
-        match=""
-      fi
-
       cnt=0
-      for s in $match $(fgrep " $obj " $modmap | awk '{print $3"/"$2":"$1}')
+      for s in $(fgrep " $obj " $modmap 2>/dev/null | awk '{print $3"/"$2":"$1}')
       do
         o=$rootdir/$(echo "$s" | cut -d: -f1)
-#        echo "s=$s"
-#        echo "o=$o"
-        if [[ $dobj -ef $o ]] ; then # Object files are the same (dirs may differ due to symbolic links)
+        if [[ -f $o ]] ; then
           modprfx=$(echo "$s" | cut -d: -f2 | perl -pe 's/\..*//')
           if [[ X"$modprfx" != X ]] ; then
+            dir=$(dirname $o)
             modfile=/dev/null
             found=0
     
@@ -125,7 +99,7 @@ do
             fi
 
             if [[ $found -eq 0 ]] || [[ ! -f $modfile ]] ; then
-              echo "$cmd : (Maybe warning) : Unable to locate module file ($zzz) for object '$dobj'"
+              echo "$cmd : (Maybe warning) : Unable to locate module file ($zzz) for object '$o'"
             else
 #              echo "($cnt) $f --> $modfile"
 	      modfile=$(echo "$modfile" | sed "s#${rootdir}#..#")
@@ -137,14 +111,11 @@ do
       done
 
       if [[ $cnt -eq 0 ]] ; then
-        echo "$cmd : Unable to find module object reference for '$dobj' in module map file '$modmap'"
+        echo "$cmd : Unable to find module object reference for '$obj' in module map file '$modmap'"
         ((rc += 1))
       fi
-     else
-      rc=0 # No object perhaps yet ; keep it just as a warning
-     fi
     else
-      rc=0 # Keep it just as a warning
+      rc=0 # Not a module file -- relax the error code
     fi
 
     if [[ $rc -gt 0 ]] ; then

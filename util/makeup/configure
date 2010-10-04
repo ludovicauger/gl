@@ -225,6 +225,7 @@ if [[ $rsync -eq 1 ]] ; then
     rsync_verb="v"
   fi
   wpdir=$(\cd $wpdir; pwd)
+  date
   echo "Performing rsync of util and src to $wpdir ..."
   cd $BASEROOT
   $RSYNC  -au$rsync_verb --exclude='.svn' --exclude='*~' --exclude=gmkpack util src $wpdir
@@ -463,20 +464,18 @@ do_modmap=0
 if [[ ! -f $modmap ]] ; then
   # Phase #1
   do_modmap=1
-  follow=""
-  [[ $utilgl      -eq 0 ]] || follow="-follow"
-  [[ $utilmonitor -eq 0 ]] || follow="-follow"
 
   /bin/rm -f $modmap.*
   cnt=0
-  for d in $($FIND $ROOT \( -name module -o -name mod $surfex_mods \) $follow -type d -print | fgrep -v '.svn' )
+  for d in $($FIND $ROOT \( -name module -o -name mod -o -name src $surfex_mods \) -follow -type d -print | fgrep -v '.svn' )
   do
     wa="(odbport|odbdummy|odbmain|mpi_serial$grep_odbs)"
     hasdir=$(echo "$d" | egrep "/$wa/" 2>/dev/null || :)
     if [[ X"$hasdir" = X ]] ; then # Take ODB stuff only once 
      ((cnt += 1))
+     echo "Processing modmap for directory $d ..."
      {
-     $FIND $d -maxdepth 1 -type f \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -print |\
+      $FIND $d -maxdepth 1 -type f \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -print |\
        fgrep -v '/.' |\
        $xargs $mgrep -i '^\s*module\s+\S+' |\
        fgrep -iv procedure |\
