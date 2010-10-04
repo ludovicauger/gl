@@ -9,10 +9,10 @@ static void msg(const char *routine)
 #endif
 }
 void MPI_Initialized() { msg("MPI_Initialized"); }
-void MPI_Comm_rank { msg("MPI_Comm_rank"); }
-void MPI_Get_processor_name { msg("MPI_Get_processor_name"); }
-void MPI_Comm_split { msg("MPI_Comm_split"); }
-void MPI_Comm_size { msg("MPI_Comm_size"); }
-void MPI_Comm_free { msg("MPI_Comm_free"); }
+void MPI_Comm_rank() { msg("MPI_Comm_rank"); }
+void MPI_Get_processor_name() { msg("MPI_Get_processor_name"); }
+void MPI_Comm_split() { msg("MPI_Comm_split"); }
+void MPI_Comm_size() { msg("MPI_Comm_size"); }
+void MPI_Comm_free() { msg("MPI_Comm_free"); }
 
 
