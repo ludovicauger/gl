@@ -227,7 +227,7 @@ SUBROUTINE ec2ald(infile,outfile)
     ! 8 SURFRESERV.INTER Interception content
     ! 9 SURFRESERV.NEIGE Snow depth
 
-    DO j=npar_surf_clim+1,npar_surf_clim + 1 + npar_surf
+    DO j=npar_surf_clim+1,npar_surf_clim + npar_surf
 
        IF (printlev > 1 ) CALL print_gribkey('Try:',readkey(j))
        CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),   &
