@@ -47,7 +47,6 @@ if [ "$COMPCENTRE" == "ECMWF" -a $ARCHIVE_ECMWF == "yes" ]; then
     for lfile in $logfiles; do
       # Seems to be diffcult to keep permissions for ECFS directory as 
       # they are default turned back to 640 by Access_lpfs...
-      echmod 750 ${ECFSLOC}:$HM_EXP/$YY/$MM/$DD/$HH
       Access_lpfs -to $lfile ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH
       echmod 750 ${ECFSLOC}:$HM_EXP/$YY/$MM/$DD/$HH
     done
