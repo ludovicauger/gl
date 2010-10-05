@@ -106,7 +106,7 @@ MODULE fa_and_grib
   CHARACTER(LEN=full_name_len) :: full_name_local
   INTEGER(KIND=jpim) :: trans_index(maxtrans)
   INTEGER(KIND=jpim) :: trans_i_loc(1)
-  INTEGER(KIND=jpim) :: i
+  INTEGER(KIND=jpim) :: i,j
 
   !----------------------------------------------
 
@@ -114,9 +114,9 @@ MODULE fa_and_grib
   ! Init table if not done
   !
   IF (set_trans_tab) CALL init_trans
-
+  
   ! Set defaults
-  t%lev = 1
+  t = trans('#','#','#',0,-1,-1,-1,-1,'#')
 
   ! Search
   trans_i_loc = -1
@@ -167,7 +167,15 @@ MODULE fa_and_grib
         WRITE(6,*)'Could not identify ',full_name
         WRITE(6,*)'Please add in inc/trans_tab.h'
      ENDIF
-     t = trans(TRIM(full_name),TRIM(full_name(1:8)),TRIM(full_name(9:)),0,0,00,00,000,'Unknown')
+     
+     ! Handle short names like the ones from a PGD.fa file
+     i=LEN(TRIM(full_name))
+     IF ( i <= 8 ) THEN
+        j = i/2
+        t = trans(TRIM(full_name),TRIM(full_name(1:j)),TRIM(full_name(j+1:i)),0,0,00,00,000,'Unknown')
+     ELSE
+        t = trans(TRIM(full_name),TRIM(full_name(1:8)),TRIM(full_name(9:)),0,0,00,00,000,'Unknown')
+     ENDIF
   ENDIF
 
   RETURN
