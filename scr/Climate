@@ -299,9 +299,9 @@ cp nam923_1_quad fort.4
 Cat_logs fort.4
 
 if [ $SURFACE == "surfex" ] ; then
-   [[ -s  $HM_DATA/climate/PGD.fa ]] || \
-   { echo "Could not find input  $HM_DATA/climate/PGD.fa file " ; exit 1 ; }
-   ln -s $HM_DATA/climate/PGD.fa Neworog
+   [[ -s  $LCLIMDIR/PGD.fa ]] || \
+   { echo "Could not find input  $LCLIMDIR/PGD.fa file " ; exit 1 ; }
+   ln -s $LCLIMDIR/PGD.fa Neworog
 fi
 
 echo "Executing PART 0"

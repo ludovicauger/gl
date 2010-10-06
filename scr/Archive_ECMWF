@@ -104,7 +104,7 @@ fi
 cd $CLIMDIR
 CLFILES=`ls -1 m*`
 if [ $SURFACE = "surfex" ] ; then
-   CLFILES=`ls -1 $CLFILES PGD.lfi`
+   CLFILES=`ls -1 $CLFILES PGD.*`
 fi
 
 Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/climate
