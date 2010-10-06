@@ -101,6 +101,7 @@ LLMRT=${LLMRT-.FALSE.}
 
 ###############################################
 
+# Check the SPSMORO option
 if [ "${SPSMORO-no}" = "yes" ]; then
    LSPSMORO=".TRUE."
    LNEWORO=".FALSE."
@@ -113,6 +114,20 @@ else
    NMSMAX=$LNMSMAX_QUAD
 fi
 
+# Handle reading of external PGD.fa file
+if [ "$SURFACE" == "surfex" ]; then
+   LNORO=.TRUE.
+   LNLSM=.TRUE.
+   LIPGD=.TRUE.
+   if [ ! "$LLMRT" == ".FALSE." ] ; then
+      echo "Does LLMRT really work with SURFEX?"
+      exit 1
+   fi
+else
+   LNORO=.FALSE.
+   LNLSM=.FALSE.
+   LIPGD=.FALSE.
+fi
 
 
 #      ***************
@@ -125,8 +140,11 @@ cat << EOF > nam923_quad_description
    LKEYF=.TRUE.,
    LNEWORO=$LNEWORO,
    LNEWORO2=.FALSE.,
-   LNORO=.FALSE.,
-   LSPSMORO=$LSPSMORO,
+   LSPSMORO=$LSPSMORO
+   LNORO=$LNORO,
+   LNLSM=$NLSM,
+   LIPGD=$LIPGD,
+   NLISSP=0,
  /
  &NAMDIM
    NDGLG=$LNLAT,
@@ -164,6 +182,7 @@ cat << EOF > nam923_description
    LNEWORO=.TRUE.,
    LNEWORO2=.FALSE.,
    LNORO=.TRUE.,
+   LNLSM=$LNLSM,
    NLISSP=1,
  /
  &NAMDIM
@@ -279,8 +298,14 @@ ln -sf ${cdb1}/Hmax-HxH-Hmin_ov4      Hmax-HxH-Hmin_ov4
 cp nam923_1_quad fort.4
 Cat_logs fort.4
 
+if [ $SURFACE == "surfex" ] ; then
+   [[ -s  $HM_DATA/climate/PGD.fa ]] || \
+   { echo "Could not find input  $HM_DATA/climate/PGD.fa file " ; exit 1 }
+   ln -s $HM_DATA/climate/PGD.fa Neworog
+fi
+
 echo "Executing PART 0"
-$MPPEXEC $BINDIR/$MODEL
+$MPPEXEC $BINDIR/$MODEL || exit
 
 Cat_logs NODE.001_01
 
@@ -298,7 +323,7 @@ cp nam923_1 fort.4
 Cat_logs fort.4
 
 echo "Executing PART 1"
-$MPPEXEC $BINDIR/$MODEL
+$MPPEXEC $BINDIR/$MODEL || exit
 
 Cat_logs NODE.001_01
 
@@ -326,7 +351,7 @@ cp nam923_2 fort.4
 Cat_logs fort.4
 
 echo "Executing PART 2"
-$MPPEXEC $BINDIR/$MODEL
+$MPPEXEC $BINDIR/$MODEL || exit
 
 Cat_logs NODE.001_01
 
@@ -346,7 +371,7 @@ cp nam923_3 fort.4
 Cat_logs fort.4
 
 echo "Executing PART 3"
-$MPPEXEC $BINDIR/$MODEL
+$MPPEXEC $BINDIR/$MODEL || exit
 
 Cat_logs NODE.001_01
 
@@ -385,7 +410,7 @@ do
   Cat_logs fort.4
 
   echo "Executing PART 4, month $MM"
-  $MPPEXEC $BINDIR/$MODEL
+  $MPPEXEC $BINDIR/$MODEL || exit
 
   Cat_logs NODE.001_01
 
@@ -399,7 +424,7 @@ do
   Cat_logs fort.4
 
   echo "Executing PART 5, month $MM"
-  $MPPEXEC $BINDIR/$MODEL
+  $MPPEXEC $BINDIR/$MODEL || exit
 
   Cat_logs NODE.001_01
 
@@ -421,7 +446,7 @@ do
   Cat_logs fort.4
 
   echo "Executing PART 6, month $MM"
-  $MPPEXEC $BINDIR/$MODEL
+  $MPPEXEC $BINDIR/$MODEL || exit
 
   Cat_logs NODE.001_01
 
@@ -435,7 +460,7 @@ do
   Cat_logs fort.4
 
   echo "Executing PART 8, month $MM"
-  $MPPEXEC $BINDIR/$MODEL
+  $MPPEXEC $BINDIR/$MODEL || exit
 
   Cat_logs NODE.001_01
 
@@ -449,7 +474,7 @@ do
   Cat_logs fort.4
 
   echo "Executing PART 9, month $MM"
-  $MPPEXEC $BINDIR/$MODEL
+  $MPPEXEC $BINDIR/$MODEL || exit
 
   Cat_logs NODE.001_01
                                                                                                     

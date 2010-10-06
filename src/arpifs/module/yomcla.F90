@@ -12,6 +12,7 @@ SAVE
 
 ! LNORO    : orography read from an external file.
 ! LNLSM    : land-sea mask read from an external file, possible only if LNORO=T.
+! LIPGD    : orography and land-sea mask read from a FA PGD file (ALADIN only)
 ! LNEWORO  : use Bouteloup orography optimisation cost function.
 ! LNEWORO2 : use Jerczynski orography optimisation cost function.
 ! LSPSMORO : use a diffusion operator for spectral smoothing of orography (linear grid).
@@ -19,6 +20,7 @@ SAVE
 
 LOGICAL :: LNORO
 LOGICAL :: LNLSM
+LOGICAL :: LIPGD
 LOGICAL :: LNEWORO
 LOGICAL :: LNEWORO2
 LOGICAL :: LSPSMORO

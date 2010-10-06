@@ -13,11 +13,30 @@ trap "Trapbody $WDIR ; exit 1" 0
 #  the requested domain
 #
 
+# Check input arguments
+case $1 in
+ lfi)
+  TYPE=lfi
+  CSURF_FILETYPE='LFI'
+  CPGDFILE='PGD' 
+  ;;
+ fa)
+  CSURF_FILETYPE='FA'
+  CPGDFILE='FA'
+  TYPE=fa
+  ;;
+ *)
+  echo "Unknown option in Prepare_pgd $1"
+  exit 1
+ ;; 
+esac
+
+
 ######################################
 # Check if the climate file(s) exist #
 ######################################
  
-if [[ -s ${CLIMDIR}/PGD.lfi ]]
+if [[ -s ${CLIMDIR}/PGD.$TYPE ]]
 then
  echo "Surfex climate file found... exit Prepare_pgd"
  trap - 0
@@ -40,8 +59,8 @@ ln -s $HM_CLDATA/PGD/sand_fao* .
 # Create a namelist needed for PGD generation.
 
 cat << EOF > OPTIONS.nam
-&NAM_IO_OFFLINE CSURF_FILETYPE = 'LFI' /
-&NAM_PGDFILE CPGDFILE='PGD' /
+&NAM_IO_OFFLINE CSURF_FILETYPE = $CSURF_FILETYPE /
+&NAM_PGDFILE CPGDFILE=$CPGDFILE /
 &NAM_PGD_GRID CGRID='CONF PROJ' /
 &NAM_CONF_PROJ XLAT0=$LAT0, XLON0=$LON0, XRPK=$SINLAT0, XBETA=0.0 /
 &NAM_CONF_PROJ_GRID XLATCEN=$LATC,  XLONCEN=$LONC,
@@ -75,13 +94,13 @@ fi
 export DR_HOOK_NOT_MPI=1
 $BINDIR/PGD || exit
 
-if [[ ! -s PGD.lfi ]]
+if [[ ! -s PGD.$TYPE ]]
 then
- echo "Surfex climate file (${DOMAIN}.lfi) generation failed... exit Prepare_pgd"
- exit
+ echo "Surfex climate file (PGD.$TYPE) generation failed... exit Prepare_pgd"
+ exit 1
 fi 
 
-mv PGD.lfi ${CLIMDIR}/. 
+mv PGD.$TYPE ${CLIMDIR}/. 
 
 # Normal exit
 
