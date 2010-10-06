@@ -300,7 +300,7 @@ Cat_logs fort.4
 
 if [ $SURFACE == "surfex" ] ; then
    [[ -s  $HM_DATA/climate/PGD.fa ]] || \
-   { echo "Could not find input  $HM_DATA/climate/PGD.fa file " ; exit 1 }
+   { echo "Could not find input  $HM_DATA/climate/PGD.fa file " ; exit 1 ; }
    ln -s $HM_DATA/climate/PGD.fa Neworog
 fi
 
