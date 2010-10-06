@@ -100,6 +100,9 @@ PROGRAM gl
        WRITE(6,naminterp)
        STOP
 
+    CASE('-igd')
+       lignore_duplicates = .TRUE.
+
     CASE('-o')
        i = i+1
        CALL getarg(i,outfile)
@@ -272,6 +275,7 @@ PROGRAM gl
        WRITE(6,*)'                           namelist_file                       '
        WRITE(6,*)'gl -n namelist_file : creates an empty domain according to     '
        WRITE(6,*)'                      specifications in namelist_file          '
+       WRITE(6,*)'-igd  : Set lignore_duplicates=F                               '
        WRITE(6,*)
 
        STOP

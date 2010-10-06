@@ -82,7 +82,6 @@ MODULE fa_and_grib
   ENDDO
   
   set_trans_tab  = .FALSE.
-  trans_printlev = 1
 
   RETURN
 
@@ -165,7 +164,6 @@ MODULE fa_and_grib
   ELSE   
      IF ( trans_printlev > 0 ) THEN
         WRITE(6,*)'Could not identify ',full_name
-        WRITE(6,*)'Please add in inc/trans_tab.h'
      ENDIF
      
      ! Handle short names like the ones from a PGD.fa file

@@ -47,6 +47,8 @@ SUBROUTINE fl(infile,klun)
  !---------------------------------------------------------------
  klun = 53
 
+ IF ( .NOT. lgribprint ) trans_printlev = 0
+
  !
  !      Open LFI file and set diagnostics
  !
@@ -131,6 +133,8 @@ SUBROUTINE fl(infile,klun)
     CALL print_geo(glist%geo)
 
  ENDIF
+
+ trans_printlev = 1
 
  RETURN
 
