@@ -57,8 +57,10 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
 
  !
  ! Encode grib message
+ ! Set iret > 1 to avoid abort on packing problem
  !
 
+ iret = 1
  CALL gribex(oisec0,oisec1,oisec2,ozsec2,oisec3,ozsec3,oisec4,      &
              fld,ilen,grib,jpack,word,'C',iret)
 
@@ -70,6 +72,7 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
     ALLOCATE(tmp(geo%nlon,geo%nlat))
 
     tmp = -999._jprb
+    iret = 0
     CALL gribex(oisec0,oisec1,oisec2,ozsec2,oisec3,ozsec3,oisec4,   &
                 tmp,ilen,grib,jpack,word,'C',iret)
 

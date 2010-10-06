@@ -95,7 +95,7 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
 
  ELSE 
 
-    CALL print_gribkey(' Could not find:',inkey)
+    WRITE(6,*)' Could not find :',TRIM(inkey%name)
     inkey%pos = -1
     RETURN
 
@@ -107,8 +107,14 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
     inkey%fmen = SUM(fld) / FLOAT(nlon*nlat)
  ENDIF
 
- txt = 'READ '//inkey%name//'>'
- IF (printlev > 0 ) CALL print_gribkey(txt,inkey)
+ IF ( printlev > 0 ) THEN
+    IF ( inkey%ppp == 0 ) THEN
+      WRITE(6,*)' READ ',TRIM(inkey%name)
+    ELSE
+      txt = 'READ '//inkey%name//'>'
+      CALL print_gribkey(txt,inkey)
+    ENDIF
+ ENDIF
 
  RETURN
 
