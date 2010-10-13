@@ -10,6 +10,10 @@
 # SCANDINAVIA    : stabfiltn_SCAALD_20060920_168.bal.gz
 #                  stabfiltn_SCAALD_20060920_168.cv.gz
 # (For extension zone of 11 points, data derived from ensemble downscaling)
+# SCANDINAVIA    : old strfun OLDSTRFUN
+#                  stabfiltn_SCANDINAVIA_20060801_89.bal.gz
+#                  stabfiltn_SCANDINAVIA_20060801_89.cv.gz
+# (For extension zone of 11 points, data derived from NMC downscaling)
 # SCANWIDE       : stabfiltn_SCWALD_20060920_168.bal.gz
 #                  stabfiltn_SCWALD_20060920_168.cv.gz
 # (For extension zone of 63 points, data derived from ensemble downscaling)
@@ -32,10 +36,14 @@
 #                : stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.cv.gz
  
 export f_JBCV f_JBBAL
-if [ "$DOMAIN" = SCANDINAVIA ]; then
+if [ "$DOMAIN" = SCANDINAVIA -a ! "${OLDSTRFUN-no}" = yes ]; then
    f_JBCV=stabfiltn_SCAALD_20060920_168.cv.gz
    f_JBBAL=stabfiltn_SCAALD_20060920_168.bal.gz
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+elif [ "$DOMAIN" = SCANDINAVIA -a "${OLDSTRFUN-no}" = yes ]; then
+   f_JBCV=stabfiltn_SCANDINAVIA_20060801_89.cv.gz
+   f_JBBAL=stabfiltn_SCANDINAVIA_20060801_89.bal.gz
+   JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
 elif [ "$DOMAIN" = SCANWIDE ]; then
    f_JBCV=stabfiltn_SCWALD_20060920_168.cv.gz
    f_JBBAL=stabfiltn_SCWALD_20060920_168.bal.gz
@@ -185,13 +193,15 @@ N_SIMUL=80
 
 # Default values
 export REDZONE=100.
-export REDNMC=1.0
+export REDNMC=0.9
 
 if [ "$DOMAIN" = RCR_POLAR ]; then
    REDNMC=1.9
 elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
    REDNMC=0.6
    REDZONE=250.
+elif [ "$DOMAIN" = SCANDINAVIA -a "${OLDSTRFUN-no}" = yes ]; then
+   REDNMC=1.0
 fi
 
 export TIMEWINDOW N_ITER N_SIMUL REDNMC REDZONE
