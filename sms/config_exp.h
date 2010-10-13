@@ -328,6 +328,19 @@ case $DOMAIN in
       BDNLON=288                              # Number of points in intermediate area (x)
       BDNLAT=300                              # Number of points in intermediate area (y)
    ;;
+   SCANWIDE)
+     TSTEP=300                                # Time step
+     NLON=324                                 # Number of points (x)
+     NLAT=360                                 # Number of points (y)
+     LONC=14.0                                # Longitude of domain centre (degrees)
+     LATC=59.2                                # Latitude of domain center (degrees)
+     LON0=-10.0                               # Reference longitude of the projection (degrees)
+     LAT0=59.2                                # Reference latitude of the projection (degrees)
+     GSIZE=11000.                             # Grid size in meters (x,y)
+     EZONE=63                                 # Number of points over extension zone
+     BDNLON=360                               # Number of points in intermediate area (x)
+     BDNLAT=384                               # Number of points in intermediate area (y)
+   ;;
    SCANDINAVIA_ROTM)
       TSTEP=300                               # Time step
       NLON=256                                # Number of points (x)
