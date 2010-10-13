@@ -28,6 +28,8 @@
 #                  stabfiltn_dem_IBERIA_11Km_2009120100_105.cv.gz
 # IBERIA_8       : stabfiltn_dem_IBERIA_8Km_2009120100_111.bal.gz
 #                : stabfiltn_dem_IBERIA_8Km_2009120100_111.cv.gz
+# IBERIA_2.5     : stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.bal.gz
+#                : stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.cv.gz
  
 export f_JBCV f_JBBAL
 if [ "$DOMAIN" = SCANDINAVIA ]; then
@@ -79,6 +81,10 @@ elif [ "$DOMAIN" = IBERIA ]; then
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
    f_JBCV=stabfiltn_dem_IBERIA_11Km_2009120100_105.cv
    f_JBBAL=stabfiltn_dem_IBERIA_11Km_2009120100_105.bal
+elif [ "$DOMAIN" = IBERIA_2.5 ]; then
+   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+   f_JBCV=stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.cv
+   f_JBBAL=stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.bal
 else
    f_JBCV=undefined
    f_JBBAL=undefined
