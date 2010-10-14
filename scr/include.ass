@@ -37,16 +37,16 @@
  
 export f_JBCV f_JBBAL
 if [ "$DOMAIN" = SCANDINAVIA -a ! "${OLDSTRFUN-no}" = yes ]; then
-   f_JBCV=stabfiltn_SCAALD_20060920_168.cv.gz
-   f_JBBAL=stabfiltn_SCAALD_20060920_168.bal.gz
+   f_JBCV=stabfiltn_SCAALD_20060920_168.cv
+   f_JBBAL=stabfiltn_SCAALD_20060920_168.bal
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
 elif [ "$DOMAIN" = SCANDINAVIA -a "${OLDSTRFUN-no}" = yes ]; then
-   f_JBCV=stabfiltn_SCANDINAVIA_20060801_89.cv.gz
-   f_JBBAL=stabfiltn_SCANDINAVIA_20060801_89.bal.gz
+   f_JBCV=stabfiltn_SCANDINAVIA_20060801_89.cv
+   f_JBBAL=stabfiltn_SCANDINAVIA_20060801_89.bal
    JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
 elif [ "$DOMAIN" = SCANWIDE ]; then
-   f_JBCV=stabfiltn_SCWALD_20060920_168.cv.gz
-   f_JBBAL=stabfiltn_SCWALD_20060920_168.bal.gz
+   f_JBCV=stabfiltn_SCWALD_20060920_168.cv
+   f_JBBAL=stabfiltn_SCWALD_20060920_168.bal
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
 elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
    JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
