@@ -1,38 +1,67 @@
 SUBROUTINE fill_missing(nlon,nlat,mr,     &
                         mask1,mask2,fld,  &
-                        fill_all)
+                        hgt,lhgt,hgt_lim, &
+                        fill_all,iprint)
 
  USE glkind, ONLY: jpim,jprb
+
  IMPLICIT NONE
 
  ! 
  ! Method for filling data gaps 
  !
- ! mr tells you the maximum radius to search for valid data points
+ ! mask1 = F tells you where you have your missing data
+ ! mask2 = T tells which data you can use when searching
+ !
+ ! fill_all = T means that we will fail if not all points are filled
+ ! 
+ ! mask1 will be updated after the scan. If fill_all = F we might still 
+ ! have points without values
+ ! 
+ !
  ! Search will be stopped as soon as a radius with ANY points is found
  !
- ! Mask 1 tells you where you have your missing data
- ! Mask 2 tells which data you can use when searching
+ ! mr is the maximum scanning radius in gridpoints. 
+ ! mr < 0 implis we search the full domain
+ ! inside r < mr
  !
- ! Ulf Andrae  SMHI  2008
+ ! lhgt = T implies we only use points with < hgt_lim difference
+ ! hgt_lim is in gpm.
+ !
+ ! Ulf Andrae  SMHI  2010
  !
 
  ! Input 
 
- INTEGER(KIND=jpim), INTENT(IN ) :: nlon,nlat,mr
- LOGICAL,            INTENT(IN ) :: mask1(nlon,nlat),mask2(nlon,nlat)
- REAL(KIND=jprb),    INTENT(OUT) :: fld(nlon,nlat)
- LOGICAL,            INTENT(IN ) :: fill_all
+ INTEGER(KIND=jpim), INTENT(IN   ) :: nlon,nlat,mr,iprint
+ REAL(KIND=jprb),    INTENT(INOUT) :: fld(nlon,nlat)
+ REAL(KIND=jprb),    INTENT(IN   ) :: hgt(nlon,nlat),hgt_lim      
+ LOGICAL,            INTENT(INOUT) :: mask1(nlon,nlat)
+ LOGICAL,            INTENT(IN   ) :: mask2(nlon,nlat),fill_all,lhgt
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,k,l,ii,jj,lmr
+ INTEGER(KIND=jpim) :: i,j,k,l,ii,jj,lmr,mmr,nfill,nmiss
 
  REAL(KIND=jprb)    :: tf,tw,w
 
- LOGICAL :: found_none
+ LOGICAL :: found_none,maskl(nlon,nlat)
 
  !----------------------------------------------------------------------
+
+ ! Store the input mask locally
+ maskl = mask1
+
+ ! Set maximum search radius
+
+ IF ( mr < 0 ) THEN
+    mmr = MAX(nlon,nlat)
+ ELSE
+    mmr = mr
+ ENDIF
+
+ nfill = 0
+ nmiss = 0
 
  DO j=1,nlat
     DO i=1,nlon
@@ -54,29 +83,36 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
         DO jj=-lmr,lmr,lmr
           DO ii=-lmr,lmr,lmr
 
-           k = i+ii
-           l = j+jj
+             ! Skip this point
+             IF ( ii == 0 .AND. jj == 0 ) CYCLE
 
-           !
-           ! Skip this point, points outside or other points that should be filled
-           !
+             k = i+ii
+             l = j+jj
 
-           IF ( ii == 0 .AND. jj == 0     ) CYCLE
-           IF ( k > nlon .OR. k < 1 ) CYCLE
-           IF ( l > nlat .OR. l < 1 ) CYCLE
-           IF ( .NOT. mask1(k,l)    ) CYCLE
+             ! Skip points outside domain
+             IF ( k > nlon .OR. k < 1   ) CYCLE
+             IF ( l > nlat .OR. l < 1   ) CYCLE
 
-           IF (mask2(k,l)) THEN
+             ! Skip other points that should be filled 
+             ! and points that should not be used for filling
+             IF ( .NOT. mask1(k,l)      ) CYCLE
+             IF ( .NOT. mask2(k,l)      ) CYCLE
 
-              ! Add this point
+             ! If height difference it to large do not match this point
+             IF ( lhgt ) THEN
+                IF ( iprint > 1 ) WRITE(6,*)'HGT CHECK',hgt(k,l),hgt(i,j),hgt_lim
+                IF ( ABS(hgt(k,l)-hgt(i,j)) > hgt_lim ) CYCLE
+             ENDIF
 
-              w  = SQRT(FLOAT(ii**2+jj**2))
-              tf = tf + fld(k,l) * w
-              tw = tw + w
+             ! Add this point
 
-              found_none = .FALSE.
+             w  = SQRT(FLOAT(ii**2+jj**2))
+             tf = tf + fld(k,l) * w
+             tw = tw + w
 
-           ENDIF
+             IF ( iprint > 1 ) WRITE(6,*)'Use',k,l,fld(k,l),w
+
+             found_none = .FALSE.
 
           ENDDO
         ENDDO
@@ -86,7 +122,7 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
         !
 
         IF ( .NOT. found_none ) EXIT SEARCH_LOOP
-        IF ( lmr == mr        ) EXIT SEARCH_LOOP
+        IF ( lmr == mmr       ) EXIT SEARCH_LOOP
 
         lmr = lmr +1 
 
@@ -96,15 +132,30 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
          IF ( fill_all ) THEN
             WRITE(6,*)'Error in fill_missing'
             WRITE(6,*)'No data found for point',i,j
-            WRITE(6,*)'Increase search radius (mr)',mr
+            WRITE(6,*)'Increase search radius (mr)',mmr
             CALL abort
          ENDIF
+         nmiss = nmiss + 1
       ELSE
          fld(i,j) = tf / tw
+         nfill    = nfill + 1
+         IF ( iprint > 1 ) THEN
+            WRITE(6,*)'Updated',i,j,fld(i,j)
+            WRITE(6,*)
+         ENDIF
+
+         ! Update the mask
+         maskl(i,j) = .TRUE.
       ENDIF
 
     ENDDO
  ENDDO
+
+ ! Update the input mask
+ mask1 = maskl
+
+ IF ( nfill > 0 .AND. iprint > 0 ) WRITE(6,*)'Filled',nfill,'points'
+ IF ( nmiss > 0 )                  WRITE(6,*)'Missing',nmiss,'points'
 
  RETURN
 

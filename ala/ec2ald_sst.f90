@@ -39,7 +39,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  REAL(KIND=jprb)   :: FMIN, FMAX, FMEAN
 
  REAL(KIND=jprb),    ALLOCATABLE ::  allfld(:,:,:),                         &
-                         fullfld(:,:,:)
+                         fullfld(:,:,:),rdum(:,:)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:), mask1(:,:)
 
@@ -225,6 +225,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ENDDO
 
  DEALLOCATE(ltmp,fullfld)
+ ALLOCATE(rdum(outgeo%nlon,outgeo%nlat))
 
  ! Save SST key
  surfkey%ppp = 034
@@ -243,7 +244,9 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  mask1 = (allfld(1:outgeo%nlon,1:outgeo%nlat,ksst) > -998._jprb ) 
  CALL fill_missing(outgeo%nlon,outgeo%nlat,mr,                             &
                    mask1,mask1,allfld(1:outgeo%nlon,1:outgeo%nlat,ksst),   &
-                   .FALSE.)
+                   rdum,.FALSE.,1.0_jprb,.FALSE.,0)
+
+ DEALLOCATE(rdum)
 
  FMIN = MINVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))
  FMAX = MAXVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))

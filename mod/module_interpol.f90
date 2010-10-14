@@ -624,6 +624,9 @@ MODULE interpol
             !
 
             inside(i,j) = .FALSE.
+            IF ( int_print > 1 ) THEN
+               WRITE(6,*)'No data for this point',i,j,k,l
+            ENDIF
 
          ENDIF
 
@@ -686,8 +689,6 @@ MODULE interpol
     CALL abort
  ENDIF
 
- ofld = missing_data
- 
  SELECT CASE(order)
 
  CASE(-1)

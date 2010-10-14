@@ -128,22 +128,17 @@ SUBROUTINE hl2ald(infile,outfile)
     WRITE(6,*)
  ENDIF
 
- ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
- ltmp = .TRUE.
 
  !
  ! Do not interpolate the extention zone
  !
- intpgeo = outgeo
+
+ intpgeo      = outgeo
  intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
  intpgeo%nlat = outgeo%nlat - outgeo%nlat_e
 
- ! Setup the interpolation weights
- CALL setup_interpol(ingeo,intpgeo)
- CALL setup_weights(order,intpgeo,ingeo,ltmp)
 
-
- ! Allocate fields
+ ! Allocate and init fields
  ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey),            & 
           fullfld(ingeo%nlon, ingeo%nlat))
 
@@ -162,329 +157,29 @@ SUBROUTINE hl2ald(infile,outfile)
       outgeo%nlon,outgeo%nlat,allfld(:,:,1:nsurfkey),climoro,   &
       climate_file,read_external_surface)
 
- IF ( read_external_surface ) THEN
-
- WRITE(6,*)'Read surface data from HIRLAM'
-
- surfkey = readkey(1)
-
  !
- ! Read the surface fields if it is not found in the fg file
- ! Rescaling to fit ALADIN is done further down on the interpolated fields
- ! when we have read the climate fields
- !
- ! This is the tiling in HIRLAM
- !
- !     EACH GRID BOX CONSISTS OF A MIXTURE OF 5 SURFACE TYPES:
- !     1. WATER
- !     2. ICE
- !     3. BARE SOIL
- !     4. LOW VEGETATION
- !     5. FOREST
+ ! Transform HIRLAM surface variables to ALADIN ISBA 2L
  !
 
- ntyp = 5
-
- ALLOCATE(surffld(ingeo%nlon,ingeo%nlat,ntyp),  &
-          fracfld(ingeo%nlon,ingeo%nlat,ntyp),  &
-          soilfld(ingeo%nlon,ingeo%nlat,ntyp),  &
-          inswifld(ingeo%nlon,ingeo%nlat),      &
-           wfrsum(ingeo%nlon,ingeo%nlat))
-
- surfkey%ttt = 105
- surfkey%nnn = 000
+ IF ( read_external_surface )            &
+ CALL intp_hl_surface(                   &
+      lunit,nreadkey,order,              &
+      ingeo,intpgeo,outgeo,climoro,      &
+      readkey(1:nreadkey),allfld)
 
  !
- ! Read the tile fractions
+ ! Setup the interpolation weights without any
+ ! land sea mask
  !
 
- surfkey%ppp = 081
- DO j=1,ntyp
-    surfkey%lll = 900 + j
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,fracfld(:,:,j))
- ENDDO
-
- ! SURFTEMPERATURE  Surface temperature  - Weight between tiles
-
- surfkey%ppp = 011
- DO j=1,ntyp
-    surfkey%lll = 900 + j
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,surffld(:,:,j))
- ENDDO
- surfkey%lll = 0
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                1,1,1,1,1,999._jprb,            &
-                surffld,fullfld(:,:),fracfld,wfrsum)
-                IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
- CALL interpolate(order,                         &
-           ingeo%nlon,  ingeo%nlat,fullfld,      &
-         intpgeo%nlon,intpgeo%nlat,              &
-         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
- 
- !
- ! Allocate the output SWI field
- !
- ALLOCATE(outswifld(intpgeo%nlon,intpgeo%nlat))
- !
- ! Find the fraction of Clay in the climate fields
- !
- climkey%ppp = 225
- climkey%ttt = 105
- climkey%lll =   0
- CALL soft_check_key(climkey, readkey(1:nreadkey), nreadkey)
- clay_pos = climkey%pos
- !
- ! Soil type (used to compute Soil Wetness Index)
- !
-
- surfkey%ppp = 195
- DO j=1,ntyp
-    surfkey%lll = 900 + j
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,soilfld(:,:,j))
- ENDDO
- !
- ! SURFRESERV.EAU   Surface soil wetness
- !
-
- surfkey%ppp = 086
- DO j=1,ntyp
-    surfkey%lll = 900 + j
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,surffld(:,:,j))
-    IF ( surfkey%lll == 901 ) surffld(:,:,j) = 1.0_jprb
- ENDDO
- surfkey%lll = 0
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+ ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
+ ltmp = .TRUE.
+ CALL clear_interpol
+ CALL setup_interpol(ingeo,intpgeo)
+ CALL setup_weights(order,intpgeo,ingeo,ltmp)
 
  !
- ! Compute Soil Wetness Index for each tile in each grid point
- !
- CALL hlswi(soilfld, surffld, fracfld, inswifld, ingeo%nlon, ingeo%nlat, ntyp)
- !
- ! Interpolate to output grid
- !
- CALL interpolate(order,                         &
-           ingeo%nlon,  ingeo%nlat,inswifld,     &
-         intpgeo%nlon,intpgeo%nlat,              &
-         outswifld)
- !
- ! Compute water content from it
- !
- CALL aldswi(outswifld, &
-             allfld(1:intpgeo%nlon,1:intpgeo%nlat,clay_pos),    &
-             allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos), &
-             intpgeo%nlon, intpgeo%nlat)
- !
- ! SURFRESERV.GLACE Frozen superficial soil wetness 
- !
-
- surfkey%ppp = 193
- DO j=1,ntyp
-    surfkey%lll = 900 + j
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,surffld(:,:,j))
- ENDDO
- surfkey%lll = 000
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-
- !
- ! Compute Soil Wetness Index for each tile in each grid point
- !
- CALL hlswi(soilfld, surffld, fracfld, inswifld, ingeo%nlon, ingeo%nlat, ntyp)
- !
- ! Interpolate to output grid
- !
- CALL interpolate(order,                         &
-           ingeo%nlon,  ingeo%nlat,inswifld,     &
-         intpgeo%nlon,intpgeo%nlat,              &
-         outswifld)
- !
- ! Compute water content from it
- !
- CALL aldswi(outswifld, &
-             allfld(1:intpgeo%nlon,1:intpgeo%nlat,clay_pos),    &
-             allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos), &
-             intpgeo%nlon, intpgeo%nlat)
- !
- ! PROFTEMPERATURE  Deep soil temperature  - Weight between tiles
- !
-
- surfkey%ppp = 011
- DO j=1,ntyp
-    surfkey%lll = 950 + j
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,surffld(:,:,j))
- ENDDO
- surfkey%lll = 999
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                1,1,1,1,1,999._jprb,            &
-                surffld,fullfld,fracfld,wfrsum)
-                IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
- CALL interpolate(order,                         &
-           ingeo%nlon,  ingeo%nlat,fullfld,      &
-         intpgeo%nlon,intpgeo%nlat,              &
-         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
- 
- !
- ! Deep soil type (used to compute Soil Wetness Index)
- !
-
- surfkey%ppp = 195
- DO j=1,ntyp
-    surfkey%lll = 950 + j
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,soilfld(:,:,j))
- ENDDO
- !
- ! PROFRESERV.EAU   Deep soil wetness  - Weight between tiles
- !
-
- surfkey%ppp = 086
- DO j=1,ntyp
-    surfkey%lll = 950 + j
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,surffld(:,:,j))
-    IF ( surfkey%lll == 951 ) surffld(:,:,j) = 1.0_jprb
- ENDDO
- surfkey%lll = 999
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-
- !
- ! Compute Soil Wetness Index for each tile in each grid point
- !
- CALL hlswi(soilfld, surffld, fracfld, inswifld, ingeo%nlon, ingeo%nlat, ntyp)
- !
- ! Interpolate to output grid
- !
- CALL interpolate(order,                         &
-           ingeo%nlon,  ingeo%nlat,inswifld,     &
-         intpgeo%nlon,intpgeo%nlat,              &
-         outswifld)
- !
- ! Compute water content from it
- !
- CALL aldswi(outswifld, &
-             allfld(1:intpgeo%nlon,1:intpgeo%nlat,clay_pos),    &
-             allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos), &
-             intpgeo%nlon, intpgeo%nlat)
- !
- ! PROFRESERV.GLACE Frozen deep soil wetness
- !
-
- surfkey%ppp = 193
- DO j=1,ntyp
-    surfkey%lll = 950 + j
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,surffld(:,:,j))
- ENDDO
- surfkey%lll = 999
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-
- !
- ! Compute Soil Wetness Index for each tile in each grid point
- !
- CALL hlswi(soilfld, surffld, fracfld, inswifld, ingeo%nlon, ingeo%nlat, ntyp)
- !
- ! Interpolate to output grid
- !
- CALL interpolate(order,                         &
-           ingeo%nlon,  ingeo%nlat,inswifld,     &
-         intpgeo%nlon,intpgeo%nlat,              &
-         outswifld)
- !
- ! Compute water content from it
- !
- CALL aldswi(outswifld, &
-             allfld(1:intpgeo%nlon,1:intpgeo%nlat,clay_pos),    &
-             allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos), &
-             intpgeo%nlon, intpgeo%nlat)
- !
- ! Deallocate the intemediate SWI field
- !
- DEALLOCATE(outswifld)
- !
- ! SURFRESERV.INTER Interception content
- !
-
- surfkey%ppp = 192
- DO j=1,ntyp
-    surfkey%lll = 900 + j
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,surffld(:,:,j))
- ENDDO
- surfkey%lll = 000
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,0,0,1,1,0._jprb,              &
-                surffld,fullfld,fracfld,wfrsum)
-                IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
- CALL interpolate(order,                         &
-           ingeo%nlon,  ingeo%nlat,fullfld,      &
-         intpgeo%nlon,intpgeo%nlat,              &
-         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
- 
- !
- ! SURFRESERV.NEIGE Snow depth
- !
- surfkey%ppp = 066
- DO j=1,ntyp
-    surfkey%lll = 900 + j
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,surffld(:,:,j))
- ENDDO
- surfkey%lll = 000
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,1,1,1,1,0._jprb,              &
-                surffld,fullfld,fracfld,wfrsum)
-                IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
- CALL interpolate(order,                         &
-           ingeo%nlon,  ingeo%nlat,fullfld,      &
-         intpgeo%nlon,intpgeo%nlat,              &
-         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
-
- !
- ! SURFALBEDO NEIGE Snow albedo
- !
- surfkey%ppp = 190
- DO j=1,ntyp
-    surfkey%lll = 900 + j
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,surffld(:,:,j))
- ENDDO
- surfkey%lll = 000
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,1,1,1,1,0._jprb,              &
-                surffld,fullfld,fracfld,wfrsum)
-                IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
- CALL interpolate(order,                         &
-           ingeo%nlon,  ingeo%nlat,fullfld,      &
-         intpgeo%nlon,intpgeo%nlat,              &
-         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
-
- !
- ! SURFDENSIT.NEIGE Snow density
- !
-
- surfkey%ppp = 191
- DO j=1,ntyp
-    surfkey%lll = 900 + j
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,surfkey,surffld(:,:,j))
- ENDDO
- surfkey%lll = 000
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
-                0,1,1,1,1,0._jprb,              &
-                surffld,fullfld,fracfld,wfrsum)
-                IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
- CALL interpolate(order,                         &
-           ingeo%nlon,  ingeo%nlat,fullfld,      &
-         intpgeo%nlon,intpgeo%nlat,              &
-         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
- 
-
- ! Clear some memory
- 
- DEALLOCATE(surffld,fracfld,wfrsum)
-
- ENDIF  ! Read_external_surface
-
- !
- ! Read the rest of the fields 
+ ! Find surface pressure and read the rest of the fields 
  !
 
  surfkey%ppp = 001
@@ -515,7 +210,6 @@ SUBROUTINE hl2ald(infile,outfile)
       CALL print_gribkey('Missing:',readkey(j))
       CALL abort
     ENDIF
-
 
     !
     ! Destag wind components if needed
@@ -601,84 +295,6 @@ SUBROUTINE hl2ald(infile,outfile)
  DEALLOCATE(uout,vout)
  CALL clear_rotation
 
- IF ( read_external_surface ) THEN
-
-
- ! ------------------------------------------
- ! ------- BEGINNING OF HARD SETTINGS -------
- ! ------------------------------------------
-
- !
- ! Set Resistance to evapotranspiration to fixed value
- ! SURFRES.EVAPOTRA
- !
- surfkey%ppp = 240
- surfkey%lll = 000
- surfkey%ttt = 105
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
- allfld(:,:,surfkey%pos ) = 0.1_jprb
-
- ! ------------------------------------------
- ! ---------- END OF HARD SETTINGS ----------
- ! ------------------------------------------
-
- !
- ! Now we can rescale the surface soil wetness and ice
- ! Scale m3/m3 -> kg/m2
- !
- !
-
- ! First find the soil depth
- climkey%ppp = 237
- climkey%lll = 000
- climkey%ttt = 105
- CALL soft_check_key(climkey,readkey(1:nreadkey),nreadkey)
-
- !
- ! Upper layer water and ice
- !
- surfkey%ppp = 086
- surfkey%lll = 000
- surfkey%ttt = 105
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos) * rd1 * gconv
- IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
-
- surfkey%ppp = 193
- surfkey%lll = 000
- surfkey%ttt = 105
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.0_jprb,allfld(:,:,surfkey%pos) * rd1 * gconv)
-IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
-
- !
- ! Bottom layer water and ice
- !
- surfkey%ppp = 086
- surfkey%lll = 999
- surfkey%ttt = 105
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv
- IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
-
- surfkey%ppp = 193
- surfkey%lll = 999
- surfkey%ttt = 105
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.0_jprb,allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv)
- IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
-
- ! Snow
- surfkey%ppp = 066
- surfkey%lll = 000
- surfkey%ttt = 105
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos) * gconv
- IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
-
- ENDIF
-
  !
  ! Make sure we don't waste time on vertical interpolation
  ! on atmospheric fields we haven't found
@@ -714,7 +330,7 @@ IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
  WRITE(6,*)'Done the vertical interpolation'
 
  !
- ! Check if cloud water was found on the file, 
+ ! Check if cloud ice was found on the file, 
  ! othervise estimate the amount
  !
  do_estimate_cloud_ice = .TRUE.
