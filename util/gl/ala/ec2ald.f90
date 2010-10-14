@@ -12,9 +12,10 @@ SUBROUTINE ec2ald(infile,outfile)
  USE typez,     ONLY : geometry,gribkey,levels
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
-                       lmakemean
- USE interpol,  ONLY : setup_interpol,setup_weights,interpolate
- USE rotations, ONLY : rotate_winds
+                       lmakemean,check_key
+ USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
+                       int_print,clear_interpol
+ USE rotations, ONLY : rotate_winds,clear_rotation
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
                               ahalf,bhalf,afull,bfull,printlev,         &
                               max_atmkey,atmkey,mlevkey
@@ -55,6 +56,7 @@ SUBROUTINE ec2ald(infile,outfile)
  TYPE (levels)   :: inlev
 
  ! ----------------------------------------------------------------
+ int_print = 0
 
  WRITE(6,*)
  WRITE(6,*)'This is the ECMWF to aladin converter'
@@ -149,7 +151,6 @@ SUBROUTINE ec2ald(infile,outfile)
                   npar_mlev,           &
                   climgeo)
 
-
  IF (printlev > 0 ) THEN
 
     WRITE(6,*)'Input geometry:'
@@ -170,20 +171,12 @@ SUBROUTINE ec2ald(infile,outfile)
     WRITE(6,*)
  ENDIF
 
- ! Setup the interpolation weights
- ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
-
- ltmp = .TRUE.
-
  !
  ! Do not interpolate the extention zone
  !
  intpgeo = outgeo
  intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
  intpgeo%nlat = outgeo%nlat - outgeo%nlat_e
-
- CALL setup_interpol(ingeo,intpgeo)
- CALL setup_weights(order,intpgeo,ingeo,ltmp)
 
  !
  ! Allocate and initialize fields
@@ -205,56 +198,29 @@ SUBROUTINE ec2ald(infile,outfile)
       outgeo%nlon,outgeo%nlat,allfld(:,:,1:nsurfkey),climoro,   &
       climate_file,read_external_surface)
 
- IF ( read_external_surface ) THEN
+ !
+ ! Transform ECMWF variables to ALADIN ISBA 2L
+ !
 
-    WRITE(6,*)'Read surface data from ECMWF'
+ IF ( read_external_surface )       &
+ CALL  intp_ecmwf_surface(          &
+       lunit,nreadkey,order,        &
+       npar_surf,npar_surf_clim,    &
+       lwrap,                       &
+       filegeo,ingeo,intpgeo,outgeo,&
+       climoro,                     &     
+       readkey(1:nreadkey),         &
+       allfld)
 
-    surfkey = readkey(1)
+ !
+ ! Setup the interpolation weights again
+ !
 
-    !
-    ! Read the surface fields if it is not found in the fg file
-    ! Rescaling to fit ALADIN is done further down on the interpolated fields
-    ! when we have read the climate fields
-    !
-   
-    ! 1 -                SST
-    ! 2 SURFTEMPERATURE  Surface temperature  
-    ! 3 SURFRESERV.EAU   Surface soil wetness  - Weight between tiles
-    ! 4 SURFRESERV.GLACE Frozen superficial soil wetness 
-    ! 5 PROFTEMPERATURE  Deep soil temperature  - Weight between tiles
-    ! 6 PROFRESERV.EAU   Deep soil wetness  - Weight between tiles
-    ! 7 PROFRESERV.GLACE Frozen deep soil wetness
-    ! 8 SURFRESERV.INTER Interception content
-    ! 9 SURFRESERV.NEIGE Snow depth
-
-    DO j=npar_surf_clim+1,npar_surf_clim + npar_surf
-
-       IF (printlev > 1 ) CALL print_gribkey('Try:',readkey(j))
-       CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),   &
-                  fullfld(1:filegeo%nlon,1:filegeo%nlat))
-
-       IF ( (      readkey(j)%pos ==  -1   .OR.    & 
-                   readkey(j)%pos == -99 ) .AND.   &
-             .NOT. readkey(j)%loptional          ) THEN
-         CALL print_gribkey('Missing:',readkey(j))
-         CALL abort
-       ENDIF
-
-       IF ( lwrap ) THEN
-           fullfld(2:filegeo%nlon+1,:) = fullfld(1:filegeo%nlon  ,:)
-           fullfld(1               ,:) = fullfld(  filegeo%nlon+1,:)
-           fullfld(ingeo%nlon      ,:) = fullfld(2               ,:)
-       ENDIF
-
-       IF (printlev > 1 ) CALL print_gribkey('Interpolate:',readkey(j))
-       CALL interpolate(order,                      &
-             ingeo%nlon, ingeo%nlat,fullfld,        &
-            intpgeo%nlon,intpgeo%nlat,              &
-            allfld(1:intpgeo%nlon,1:intpgeo%nlat,j))
-
-    ENDDO
-    
- ENDIF  ! Read_external_surface
+ ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
+ ltmp = .TRUE.
+ CALL clear_interpol
+ CALL setup_interpol(ingeo,intpgeo)
+ CALL setup_weights(order,intpgeo,ingeo,ltmp)
 
  !
  ! Read the rest of the fields 
@@ -273,7 +239,6 @@ SUBROUTINE ec2ald(infile,outfile)
 
  DO j=jj,nreadkey
 
-
     ! Skip non existing levels
     IF (readkey(j)%ttt == 109 .AND. readkey(j)%lll > ingeo%nlev ) CYCLE
 
@@ -286,7 +251,6 @@ SUBROUTINE ec2ald(infile,outfile)
       CALL print_gribkey('Missing:',readkey(j))
       CALL abort
     ENDIF
-
 
     IF ( lwrap ) THEN
        fullfld(2:filegeo%nlon+1,:) = fullfld(1:filegeo%nlon,:)
@@ -373,48 +337,6 @@ SUBROUTINE ec2ald(infile,outfile)
 
  DEALLOCATE(uout,vout)
 
- IF ( read_external_surface ) THEN
-
-    ! ------------------------------------------
-    ! ------- BEGINNING OF CONSTANT SETTINGS ---
-    ! ------------------------------------------
-
-    !
-    !11 SURFRES.EVAPOTRA              240                Resistance to evapotranspiration
-    !
-    surfkey%ppp = 240
-    surfkey%lll = 000
-    surfkey%ttt = 105
-    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-    IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
-    allfld(:,:,surfkey%pos ) = 0.1_jprb
-
-    !
-    ! 9 SURFRESERV.GLACE (kg/m2)      ??? (m3/m3)        Frozen superficial soil wetness 
-    !
-    surfkey%ppp = 193
-    surfkey%lll = 000
-    surfkey%ttt = 105
-    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-    IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
-    allfld(:,:,surfkey%pos ) = 0.0_jprb
-
-    !
-    !10 PROFRESERV.GLACE (kg/m2)      ??? (m3/m3)        Frozen deep soil wetness
-    !
-    surfkey%ppp = 193
-    surfkey%lll = 999
-    surfkey%ttt = 105
-    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-    IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
-    allfld(:,:,surfkey%pos ) = 0.0_jprb
-
-    ! ------------------------------------------
-    ! ---------- END OF CONSTANT SETTINGS ------
-    ! ------------------------------------------
-
- ENDIF
-
  !
  ! Make sure we don't waste time on vertical interpolation
  ! on atmospheric fields we haven't found
@@ -479,45 +401,6 @@ SUBROUTINE ec2ald(infile,outfile)
     ENDIF
 
  ENDDO
-
- ! First find the soil depth
- climkey%ppp = 237
- climkey%lll = 000
- climkey%ttt = 105
- CALL soft_check_key(climkey,readkey(1:nreadkey),nreadkey)
-
- ! Surface soil wetness
- surfkey%ppp = 039
- surfkey%lll = 000
- surfkey%ttt = 112
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.0_jprb,allfld(:,:,surfkey%pos)*rd1*gconv)
- IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
-
- ! Deep soil wetness
- surfkey%ppp = 040
- surfkey%lll = 007
- surfkey%ttt = 112
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.0_jprb,allfld(:,:,surfkey%pos))
- allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv
- IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
-
- ! Snow depth
- surfkey%ppp = 141
- surfkey%lll = 000
- surfkey%ttt = 001
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.0_jprb,allfld(:,:,surfkey%pos)*gconv)
- IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
-
- ! Canopy water
- surfkey%ppp = 198
- surfkey%lll = 000
- surfkey%ttt = 001
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.0_jprb,allfld(:,:,surfkey%pos))
- IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
 
  ! 
  ! Biperiodize the interpolated gridpoint data (because it is not done in output_2_fa )
