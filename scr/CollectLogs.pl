@@ -109,6 +109,7 @@ close(DOC);
 # Archive if not build job. Build log is in HM_DATA
 if ( $doc ne "HM_Build_00.html" ){
   print "Archiving $doc in $ENV{ARCHIVE}\n";
+  system("[ -d $ENV{ARCHIVE} ] || mkdir -p $ENV{ARCHIVE}");
   system("cp $doc $ENV{ARCHIVE}");
 }
 
