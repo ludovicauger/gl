@@ -261,6 +261,8 @@ C
       key%ppp = 142
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,ACCPRL)
+c     IF ( key%pos == -1 ) ACCPRL = err_ind 
+      IF ( key%pos == -1 ) ACCPRL = 0.
 C
 C*             5.9  convective precipitation
 C
@@ -268,6 +270,8 @@ C
       key%ppp = 143
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,ACCPRC)
+c     IF ( key%pos == -1 ) ACCPRC = err_ind 
+      IF ( key%pos == -1 ) ACCPRC = 0.
 C
 C
 C*             5.10  surface temperature
