@@ -38,16 +38,18 @@ if [ "$COMPCENTRE" == "ECMWF" -a $ARCHIVE_ECMWF == "yes" ]; then
 
   buildlog="$HM_DATA/HM_Build_00.html"
   if [ -f $buildlog ]; then
-    Access_lpfs -to $buildlog ${ECFSLOC}:${HM_EXP}
+    file=$( basename $buildlog )
+    Access_lpfs -to $buildlog ${ECFSLOC}:${HM_EXP}/$file
     echmod 750 ${ECFSLOC}:$HM_EXP
   fi
 
   if [ -d $ARCHIVE ]; then
     logfiles="$ARCHIVE/HM_*.html"
     for lfile in $logfiles; do
+      file=$( basename $lfile )
       # Seems to be diffcult to keep permissions for ECFS directory as 
       # they are default turned back to 640 by Access_lpfs...
-      Access_lpfs -to $lfile ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH
+      Access_lpfs -to $lfile ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$file
       echmod 750 ${ECFSLOC}:$HM_EXP/$YY/$MM/$DD/$HH
     done
   fi

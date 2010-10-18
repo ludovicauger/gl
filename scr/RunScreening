@@ -85,7 +85,7 @@ typeset d_DB
           { echo "You don t have VARBC table from the earlier run \
             please check the content of your WORKDIR " ; exit 1 ; }
    
-          ln -s $WRK/VARBC.cycle  ./VARBC.cycle
+          cp $WRK/VARBC.cycle  ./VARBC.cycle
 
        fi 
 
@@ -197,12 +197,13 @@ export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
         #--- running the master
         $MPPEXEC $BINDIR/$MODEL -c002 -maladin -vmeteo -eMIN1 -t001 -ft0 \
                                 -asli -procs ${NPROC} || exit
-        Cat_logs NODE.001_01
-     
-        if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -le 30  ]; then
-          cp VARBC.cycle $WRK/VARBC.cycle
-        fi
 
+        Cat_logs NODE.001_01
+
+        if [ $LVARBC = "T" ]; then
+           cp ./VARBC.cycle $WRK/VARBC.cycle
+        fi
+     
 # Normal exit
 cd $WRK
 rm -fr $WDIR

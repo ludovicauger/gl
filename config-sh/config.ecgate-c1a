@@ -59,6 +59,7 @@ elif [ $SMSHOST = "$HOST1" ]; then
       HARMONIE_CONFIG=c1a
    fi
 fi
+export PRECOMPILED=/c1a/tmp/ms/dk/nhz/common_rootpack/trunk_precompiled
 
 HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS

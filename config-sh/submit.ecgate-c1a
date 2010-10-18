@@ -139,9 +139,14 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 $job_list{'RunScreening'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
 $job_list{'RunScreening'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
 $job_list{'RunScreening'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
-$job_list{'RunMinim'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
-$job_list{'RunMinim'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
-$job_list{'RunMinim'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
+$job_list{'RunScreening'}{'ZNPROCX'}      = 'export NPROCX=1';
+$job_list{'RunScreening'}{'ZNPROCY'}      = 'export NPROCY='.$nproc ;
+
+$job_list{'RunMinim'}{'TASK_PER_NODE'}     = $submit_type.'tasks_per_node = '.$tasks_high ;
+$job_list{'RunMinim'}{'NODE'}              = $submit_type.'node           = '.$nodes_high ;
+$job_list{'RunMinim'}{'RESOURCES'}         = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
+$job_list{'RunMinim'}{'ZNPROCX'}          = 'export NPROCX=1';
+$job_list{'RunMinim'}{'ZNPROCY'}          = 'export NPROCY='.$nproc ;
 
 # 4D-Var
 $job_list{'4DVtraj'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
@@ -163,17 +168,17 @@ $job_list{'Forecast'}{'NODE'}          = $submit_type.'node           = '.$nodes
 $job_list{'Forecast'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_low.' MB)' ;
 
 # Build_rootpack
-$job_list{'Build_rootpack'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 48' ;
+$job_list{'Build_rootpack'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 16' ;
 $job_list{'Build_rootpack'}{'NODE'}          = $submit_type.'node = 1' ;
 $job_list{'Build_rootpack'}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(1000 MB)' ;
-$job_list{'Build_rootpack'}{'ZNPROC'}        = 'export NPROC=48' ;
-$job_list{'Build_rootpack'}{'ZGMK_THREADS'}  = 'export GMK_THREADS=48' ;
+$job_list{'Build_rootpack'}{'ZNPROC'}        = 'export NPROC=16' ;
+$job_list{'Build_rootpack'}{'ZGMK_THREADS'}  = 'export GMK_THREADS=16' ;
 
 # Makeup
-$job_list{'Makeup'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 48' ;
+$job_list{'Makeup'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 16' ;
 $job_list{'Makeup'}{'NODE'}          = $submit_type.'node = 1' ;
 $job_list{'Makeup'}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(1000 MB)' ;
-$job_list{'Makeup'}{'ZNPROC'}        = 'export NPROC=48' ;
+$job_list{'Makeup'}{'ZNPROC'}        = 'export NPROC=16' ;
 
 $job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(10000 MB)' ;
 $job_list{'Prepare_pgd'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(12000 MB)' ;
