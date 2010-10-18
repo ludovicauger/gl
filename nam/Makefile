@@ -90,7 +90,7 @@ namelist_canari : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp file canari $(PHYSICS)_canari $(EXTRA_FORECAST_OPTIONS) > $@
 
 namelist_screening : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file screening varbc $(PHYSICS)_screening  > $@
+	./gen_namelist.pl global host_specific mpp file screening varbc $(PHYSICS)_screening $(EXTRA_FORECAST_OPTIONS) > $@
 
 namelist_screening_coldstart : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp file screening varbc_coldstart  $(PHYSICS)_screening $(EXTRA_FORECAST_OPTIONS) > $@ 
