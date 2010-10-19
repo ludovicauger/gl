@@ -66,7 +66,8 @@ $par_job{'ZNPROCY'}         = 'export NPROCY='.$nprocy ;
                 'RunBlend','Archive_mars','OI_main','Addsurf',
                 'gl_bd','e927_bd',
                 'Fldver','AccuFldver',
-                'Prepare_pgd','RunInit','odb2ascii');
+                'Prepare_pgd_fa','Prepare_pgd_lfi',
+                'RunInit','odb2ascii');
 
 # Parallell jobs
 @par_list    = ('Dfi','Forecast','RunMinim','RunScreening','RunCanari','Postpp',

@@ -48,7 +48,8 @@ $par_job{'ZMPPEXEC'} = 'export MPPEXEC="aprun -n 8"' ;
                 'Make_monitor','Makegrib','Run_fldver','hir2ald',
                 'ald2aro','ClimateInter','Climate','FirstGuess',
                 'gl_bd','e927_bd','RunBlend','RunInit','odb2ascii',
-                'RunBatodb','Interpol_ec_sst','Prepare_pgd','OI_main');
+                'RunBatodb','Interpol_ec_sst',
+                'Prepare_pgd_fa','Prepare_pgd_lfi','OI_main');
 
 # Parallell jobs
 @par_list    = ('Dfi','Forecast','Addsurf','Postpp','RunMinim',

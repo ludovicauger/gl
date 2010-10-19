@@ -121,7 +121,8 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 
 # Serial batch jobs on c1a
 @scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex',
-                'OI_main','FirstGuess','gl_bd','Prepare_pgd');
+                'OI_main','FirstGuess','gl_bd',
+                'Prepare_pgd_fa','Prepare_pgd_lfi');
 
 # Parallel batch jobs on c1a
 @par_list = ('Dfi','Forecast','Postpp','e927_bd','RunScreening','RunMinim','Build_rootpack',
@@ -181,7 +182,8 @@ $job_list{'Makeup'}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(
 $job_list{'Makeup'}{'ZNPROC'}        = 'export NPROC=16' ;
 
 $job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(10000 MB)' ;
-$job_list{'Prepare_pgd'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(12000 MB)' ;
+$job_list{'Prepare_pgd_lfi'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(12000 MB)' ;
+$job_list{'Prepare_pgd_fa'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(12000 MB)' ;
 
 # Postpp etc.
 for $task ( 'Postpp','4DVprolog','fph2l','fpl2h_fg','fpl2h_an' ) {
