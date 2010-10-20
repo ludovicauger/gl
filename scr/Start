@@ -163,7 +163,8 @@ export ENSLAST
 
 # start miniSMS, default for harmonie.tdf
 [ "$PLAYFILE" ] || PLAYFILE=harmonie
-export PLAYFILE
+# Make sure the PLAYFILE is a part of the environment regardless if it is set as CLA
+HM_CLA="$HM_CLA PLAYFILE=$PLAYFILE " 
 [ "$DEBUG" ] && SMSOPTS="--debug $DEBUG"
 [ "$HALTED" ] && SMSOPTS="$SMSOPTS --halted"
 [ "$LEAD" ] && SMSOPTS="$SMSOPTS --lead"
