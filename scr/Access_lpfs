@@ -61,6 +61,7 @@ EOP
 # copy
    if [ $action = to -o $action = fr ]; then
       ecp -o $host1$org $host2$dest || exit 1
+      [ "$SMSTRYNO" -gt 1 ] && sleep 5
       if [ $action = to ]; then
         if [ "$ECFSGROUP" != "default" ]; then
           echgrp \$ECFSGROUP $host2$dest

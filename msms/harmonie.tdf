@@ -80,6 +80,7 @@ iflike($ENV{HOST0},ecga)
 endif
       endfamily # Utilities
       task CollectLogs 
+         edit SMSTRIES 2
          trigger (Build_others == complete and Utilities == complete )
          edit ENVT 'FROM=Build noABTonABT=1'
 endif
@@ -183,6 +184,7 @@ endif
          endfamily # Observations
 
          task CollectLogs
+             edit SMSTRIES 2
              trigger ( Boundaries == complete and Observations == complete )
              edit ENVT 'FROM=../MakeCycleInput noABTonABT=1'
       endfamily # Hour
@@ -409,6 +411,7 @@ endif
       endfamily # Cycle 
 
       task CollectLogs
+         edit SMSTRIES 2
          trigger ( Cycle == complete )
          edit ENVT 'FROM=../Date noABTonABT=1'
       task LogProgress
@@ -519,6 +522,7 @@ if( $ENV{COMPCENTRE} ne 'ECMWF' )
 endif
             trigger ( Cleancycle == complete )
          task CollectLogs
+            edit SMSTRIES 2
             trigger ( Archive_ECMWF == complete and Cleancycle == complete )
             edit ENVT 'FROM=../Postprocessing noABTonABT=1' 
          task LogProgress
