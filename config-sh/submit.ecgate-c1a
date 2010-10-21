@@ -61,6 +61,7 @@ $backg_c1a_job{'SUBMIT'} =~ s/gpfs\///g ;
 'ENV'           => $submit_type.'environment      = OMP_NUM_THREADS = 1',
 'OUTPUT'        => $submit_type.'output           = '.$jobout,
 'ERROR'         => $submit_type.'error            = '.$jobout,
+'ACCOUNT'       => '',
 'SUBMIT'        => "$RSH $SMSHOST '/usr/lpp/LoadL/full/bin/llsubmit -' < $jobfile-q",
 'ZA_QUEUE'      => $submit_type.'queue',
 'ZNPROC'        => 'export NPROC=1' ,
@@ -98,6 +99,7 @@ $par_job{'CLASS'}         = $submit_type.'class          = np' ;
 $par_job{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_low ;
 $par_job{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_low.' MB)' ;
 $par_job{'NODE'}          = $submit_type.'node           = '.$nodes_low;
+$par_job{'ACCOUNT'}       = $submit_type.'account_no     = '.$ENV{HL_ACCOUNT} ;
 $par_job{'ZNPROC'}        = 'export NPROC='.$nproc;
 $par_job{'ZNPROCX'}       = 'export NPROCX='.$nprocx;
 $par_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy;
