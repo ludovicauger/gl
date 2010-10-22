@@ -122,7 +122,7 @@ cat fort.4
 
 # Addsurf is a non-mpi program
 export DR_HOOK_NOT_MPI=1
-$BINDIR/ADDSURF || exit 
+$MPPEXEC $BINDIR/ADDSURF || exit 
 
 
 if [ "$BD_ADD" == "LBC" ]; then
