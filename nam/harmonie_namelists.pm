@@ -3467,7 +3467,7 @@ NAMXFU=>{
  },
  NAMDFI=>{
   'NEDFI' => '6,',
-  'NSTDFI' => '24,',
+  'NSTDFI' => '36,',
   'TAUS' => '10800.,',
  },
  NAMDIM=>{

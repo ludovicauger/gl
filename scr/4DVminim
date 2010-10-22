@@ -96,14 +96,6 @@ if [ $ODB_VERBOSE_OUT -eq 1 ]; then
    export DR_HOOK=1
 fi
 
-#--- namelist
-sed -e "s/NBPROC/${NPROC}/g"   \
-    -e "s/NPROCX/${NPROCX}/g"  \
-    -e "s/NPROCY/${NPROCY}/g"  \
-    -e "s/NREDNMC/${REDNMC}/"  \
-    ${HM_LIB}/nam/namelist_minimization > fort.4 || \
-    { echo "Sorry, no namelist!" ; exit 1 ; }
-
 # Fetching fg and lateral boundaries
 
 LLL=$( perl -e "printf('%4.4i', $FCINT/2)" )
@@ -122,11 +114,14 @@ cp ${BDF}_${res}x ELSCFMINIALBC002
 
 IUPTRA=$(( $loop - 1 ))
 
-        #--- prepare namelist
-        sed -e "s/NBPROC/${NPROC}/g"   \
-    -e "s/NBUPTRA/${IUPTRA}/g"   \
-            ${HM_LIB}/nam/namelist_minim4d > fort.4 || \
-            { echo "Sorry, no namelist!" ; exit 1 ; }
+#--- prepare namelist
+sed -e "s/NBPROC/${NPROC}/g"   \
+    -e "s/NPROCX/${NPROCX}/g"  \
+    -e "s/NPROCY/${NPROCY}/g"  \
+    -e "s/NREDNMC/${REDNMC}/"  \
+    -e "s/NBUPTRA/${IUPTRA}/g" \
+    ${HM_LIB}/nam/namelist_minim4d > fort.4 || \
+    { echo "Sorry, no namelist!" ; exit 1 ; }
 
 if [ $loop -gt 1 ]; then
    cp ../traj00+0000000_$IUPTRA traj00+0000000
@@ -143,7 +138,7 @@ export ODB_REPRODUCIBLE_SEQNO=2
 export ODB_STATIC_LINKING=1
 export ODB_ANALYSIS_DATE=${YMD}
 export ODB_ANALYSIS_TIME=${HH}0000
-export  ODB_IO_METHOD=1
+export ODB_IO_METHOD=1
 export ODB_ECMA_CREATE_POOLMASK=1
 export ODB_CCMA_CREATE_POOLMASK=1
 export ODB_CCMA_CREATE_DIRECT=1

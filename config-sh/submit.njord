@@ -97,6 +97,22 @@ $odbnodes = int( ($odbnproc-1) / $nodecpus) + 1 ;
 $odbtasks= int($odbnproc / $odbnodes) ;
 $odbmemory=int($maxmemory/$odbtasks);
 
+# Minimization 
+$minnprocx=1;
+$minnprocy=16;
+$minnproc =  $minnprocx * $minnprocy;
+$minnodes = int( ($minnproc-1) / ($minnproc / 4) ) + 1 ;
+$mintasks= int($minnproc / $minnodes) ;
+$minmemory=int($maxmemory/$mintasks);
+
+# Screening 
+$scrnprocx=1;
+$scrnprocy=16;
+$scrnproc =  $scrnprocx * $scrnprocy;
+$scrnodes = int( ($scrnproc-1) / ($scrnproc / 4) ) + 1 ;
+$scrtasks= int($scrnproc / $scrnodes) ;
+$scrmemory=int($maxmemory/$scrtasks);
+
 if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
   $par_job{'CLASS'}         = $submit_type.'class          = forecast' ;
   $par_job{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks ;
@@ -122,12 +138,12 @@ $scalar_job{'ZNPOOLS'}   = 'export NPOOLS='.$npools;
 if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
   @scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex');
   @par_list    = ('Dfi','Forecast','Postpp','ifs2aro','hir2aro','ald2aro','ald2ald',
-                'FirstGuess','RunScreening','RunMinim','Build_rootpack');
+                'FirstGuess','RunScreening','RunMinim','Build_rootpack','4DVscreen','4DVminim','4DVtraj');
 }else{
   @scalar_list            = ('Climate','RunBatodb','RunCanari');
   @scalar_background_list = ('default','Prep_ini_surfex','FirstGuess');
 @par_list    = ('Forecast','Postpp','ifs2aro','hir2aro','ald2aro','ald2ald',
-                             'RunScreening','RunMinim');
+                             'RunScreening','RunMinim','4DVscreen','4DVminim','4DVtraj');
 }
 
 # Define and fill the job list.
@@ -178,19 +194,33 @@ if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
   $job_list{'FirstGuess'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
   $job_list{'FirstGuess'}{'ZNPROC'} = 'export NPROC=6' ;
 
-  $job_list{'RunMinim'}{'NODE'}          =  $submit_type.'node  = '.$odbnodes;
-  $job_list{'RunMinim'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node  = '.$odbtasks;
-  $job_list{'RunMinim'}{'RESOURCES'}     =  $submit_type.'resources  = ConsumableCPUs(1) ConsumableMemory('.$odbmemory.' MB)' ;
-  $job_list{'RunMinim'}{'ZNPROC'}        = 'export NPROC='.$odbnproc;
-  $job_list{'RunMinim'}{'ZNPROCX'}       = 'export NPROCX='.$odbnprocx;
-  $job_list{'RunMinim'}{'ZNPROCY'}       = 'export NPROCY='.$odbnprocy;
+  $job_list{'RunMinim'}{'NODE'}          =  $submit_type.'node  = '.$minnodes;
+  $job_list{'RunMinim'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node  = '.$mintasks;
+  $job_list{'RunMinim'}{'RESOURCES'}     =  $submit_type.'resources  = ConsumableCPUs(1) ConsumableMemory('.$minmemory.' MB)' ;
+  $job_list{'RunMinim'}{'ZNPROC'}        = 'export NPROC='.$minnproc;
+  $job_list{'RunMinim'}{'ZNPROCX'}       = 'export NPROCX='.$minnprocx;
+  $job_list{'RunMinim'}{'ZNPROCY'}       = 'export NPROCY='.$minnprocy;
 
-  $job_list{'RunScreening'}{'NODE'}          =  $submit_type.'node  = '.$odbnodes;
-  $job_list{'RunScreening'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node  = '.$odbtasks;
-  $job_list{'RunScreening'}{'RESOURCES'}     =  $submit_type.'resources       = ConsumableCPUs(1) ConsumableMemory('.$odbmemory.' MB)' ;
-  $job_list{'RunScreening'}{'ZNPROC'}        = 'export NPROC='.$odbnproc;
-  $job_list{'RunScreening'}{'ZNPROCX'}       = 'export NPROCX='.$odbnprocx;
-  $job_list{'RunScreening'}{'ZNPROCY'}       = 'export NPROCY='.$odbnprocy;
+  $job_list{'4DVminim'}{'NODE'}          =  $submit_type.'node  = '.$minnodes;
+  $job_list{'4DVminim'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node  = '.$mintasks; 
+  $job_list{'4DVminim'}{'RESOURCES'}     =  $submit_type.'resources  = ConsumableCPUs(1) ConsumableMemory('.$minmemory.' MB)' ;
+  $job_list{'4DVminim'}{'ZNPROC'}        = 'export NPROC='.$minnproc;
+  $job_list{'4DVminim'}{'ZNPROCX'}       = 'export NPROCX='.$minnprocx;
+  $job_list{'4DVminim'}{'ZNPROCY'}       = 'export NPROCY='.$minnprocy;
+
+  $job_list{'4DVscreen'}{'NODE'}          =  $submit_type.'node  = '.$scrnodes;
+  $job_list{'4DVscreen'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node  = '.$scrtasks;
+  $job_list{'4DVscreen'}{'RESOURCES'}     =  $submit_type.'resources       = ConsumableCPUs(1) ConsumableMemory('.$scrmemory.' MB)' ;
+  $job_list{'4DVscreen'}{'ZNPROC'}        = 'export NPROC='.$scrnproc;
+  $job_list{'4DVscreen'}{'ZNPROCX'}       = 'export NPROCX='.$scrnprocx;
+  $job_list{'4DVscreen'}{'ZNPROCY'}       = 'export NPROCY='.$scrnprocy;
+  
+  $job_list{'4DVtraj'}{'NODE'}          =  $submit_type.'node  = '.$scrnodes;
+  $job_list{'4DVtraj'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node  = '.$scrtasks;
+  $job_list{'4DVtraj'}{'RESOURCES'}     =  $submit_type.'resources  = ConsumableCPUs(1) ConsumableMemory('.$scrmemory.' MB)' ;
+  $job_list{'4DVtraj'}{'ZNPROC'}        = 'export NPROC='.$scrnproc;
+  $job_list{'4DVtraj'}{'ZNPROCX'}       = 'export NPROCX='.$scrnprocx;
+  $job_list{'4DVtraj'}{'ZNPROCY'}       = 'export NPROCY='.$scrnprocy;
 
   # Build_rootpack
   $memory = int($maxmemory/$tasks);
