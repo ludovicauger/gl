@@ -2929,7 +2929,7 @@ NAMXFU=>{
   'LJB_NONLINEAR_CVO3' => '.FALSE.,',
   'LJB_OMEGA_BALANCE' => '.FALSE.,',
   'LSPFCE' => '.TRUE.,',
-  'REDNMC' => '1.5,',
+  'REDNMC' => 'NREDNMC,',
  },
  NAMJO=>{
   'LQSCATT' => '.TRUE.,',
