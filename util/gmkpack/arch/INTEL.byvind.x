@@ -53,8 +53,8 @@ FIXED_FRTFLAG = -fixed
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -g -O2 -traceback 
-OPT_VCCFLAGS = 
+OPT_FRTFLAGS = -g -O2 -traceback -xH
+OPT_VCCFLAGS = -O2 -xH
 
 # Debugging compilation flag
 # --------------------------
@@ -99,7 +99,7 @@ LNK_MPI = ifort
 # cc (cross-)linker
 # -----------------
 
-LNK_CC = icc 
+LNK_CC = icc -Nmkl
 
 # Fortran linking flags
 # ----------------------
@@ -144,15 +144,18 @@ LD_USR07 =
 LD_USR08 = $AUXLIBS/libnaglitedummy.a
 # "OASIS":
 LD_USR09 = $AUXLIBS/liboasisdummy.a
+# "Netcdf :"
+LD_USR_NETCDF = $AUXLIBS/libnetcdfdummy.a
+
 
 # Language libraries (absolute filename or short name) :
 # ----------------------------------------------------
 
 # Lapack:
-LD_LANG01 = mkl_lapack95_lp64
+LD_LANG01 = mkl_lapack -lmkl_intel_lp64 -lmkl_sequential -lmkl_core
 
 # Blas:
-LD_LANG02 = mkl_core
+LD_LANG02 = 
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 # ------------------------------------------------------------------------------
@@ -160,9 +163,9 @@ LD_LANG02 = mkl_core
 LD_SYS01 = $AUXLIBS/libibmdummy.a
 LD_SYS02 = guide
 LD_SYS03 = pthread
-LD_SYS04 = mkl_intel_thread
-LD_SYS05 = mkl_intel_lp64
-LD_SYS06 =
+LD_SYS04 = 
+LD_SYS05 = 
+LD_SYS06 = 
 LD_SYS07 =
 
 # MPI libraries (absolute filename or short name) :

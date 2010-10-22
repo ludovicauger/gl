@@ -5,17 +5,19 @@
 
 MOD=mod
 
-FOPT=-Nmpi -Nmkl -O2 -xH -noauto
+FOPT=-pc 64 -noauto -convert big_endian -assume byterecl -Nmpi -Nmkl -fpic
 
 COPT=-Nmpi -Nmkl -O2 -xH
 
-DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES
+DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
+     -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT \
+     -DREAL_8 -DREAL_BIGGER_THAN_INTEGER
 
-CC=icc -g
-CCFLAGS=$(COPT) $(DEFS) -w
+CC=icc -g -traceback -O2
+CCFLAGS=$(COPT) $(DEFS) -w -Dlinux -DFOPEN64
 
-FC=ifort -g
-FCFLAGS=$(FOPT) $(DEFS) -assume byterecl -convert big_endian -traceback -w
+FC=ifort -g -traceback -O2 -xH
+FCFLAGS=$(FOPT) $(DEFS) 
 
 FCFREE=-free
 FCFIXED=-nofree
@@ -23,10 +25,11 @@ AUTODBL=-r8
 
 #LIBDISK=/dev/shm/$(USER)
 
-LD=ifort -g
+LD=ifort -g -traceback
 LDFLAGS=-Wl,-M -v -fp-stack-check -Nmpi -Nmkl
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
+AUXSOURCES=sources.linux
 
 LD_SYS01 = -lguide
 LD_SYS02 = -lpthread
@@ -64,4 +67,18 @@ prep_isba_%.o:
 	touch $@
 
 prep_teb_%.o:	FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
+endif
+
+ifeq ($(PROJ),utiloulan)
+FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))
+endif
+
+ifeq ($(PROJ),gribex)
+AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
+endif
+ifeq ($(PROJ),bufr)
+AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
+endif
+ifeq ($(PROJ),rgb)
+AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
 endif

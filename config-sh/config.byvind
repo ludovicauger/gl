@@ -10,6 +10,7 @@ export COMPCENTRE=SMHI
 # Configuration identifier for gmkpack and util config files
 export MAKEUP=${MAKEUP-no}
 export HARMONIE_CONFIG=byvind
+export PRECOMPILED=/nobackup/prod1/sm_uandr/rootpack/trunk_precompiled
 
 # Location of working data, fast and large system
 SCRATCH=/nobackup/prod1/$USER
@@ -22,6 +23,8 @@ export HM_LIB=$HM_DATA/repository_copy		  # directory for scripts, compiled obje
 # Path to auxiliry libraries,. GRIB/BUFR/dummies
 export AUXLIBS=/home/sm_uandr/auxlibs/auxlibs_installer.1.5/opt/INTEL/lib
 export BUFR_TABLES=/home/sm_uandr/auxlibs/auxlibs_installer.1.5/opt/INTEL/lib/bufrtables/
+export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates
+export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/
 
 # GMKPACK, normally only the location of the ROOTPACK should be changed
 export ROOTPACK=/nobackup/prod1/sm_uandr/rootpack
@@ -37,7 +40,7 @@ module load impi
 export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\./_/g')
 
 # Climate data location
-export HM_CLDATA=/nobackup/smhid6/sm_uandr/HARMONIE/clim_database/
+export HM_CLDATA=/nobackup/prod1/sm_uandr/HARMONIE/clim_database/
 
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl
