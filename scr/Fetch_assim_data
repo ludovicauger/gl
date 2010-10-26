@@ -32,7 +32,7 @@ if [ $LVARBC = "T" ]; then
 
    if [ $DTG -eq $DTGBEG -a "$VARBC_COLD_START" == "no" ]; then
 
-      for hh in 00 06 12 18 ; do
+      for hh in 00 06 12 18 24 ; do
 
          CHECK_DATE=`mandtg $PREV_DATE + $hh`
 
