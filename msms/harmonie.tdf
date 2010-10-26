@@ -50,7 +50,7 @@ if ( $ENV{COMPCENTRE} eq 'ECMWF' )
 endif
       task Archive_log
 if ( $ENV{COMPCENTRE} eq 'ECMWF' )
-         edit SMSTRIES 5
+         edit SMSTRIES 2
          trigger (Makeup == complete and Utilities == complete )
 else
          trigger (Makeup == complete )
@@ -368,6 +368,7 @@ endif
             task Forecast
                trigger ( Dfi == complete )
             family Listen2Forecast
+               edit SMSTRIES 2
                trigger ( ( Forecast == active ) || ( Forecast == complete ) )
                   task Listen
                     meter progress -1 $ENV{LLMAX_TS} $ENV{FCINT}
@@ -517,6 +518,7 @@ endif
                           obsmonitor == complete and \
                      Verify_harmonie == complete )
          task Archive_ECMWF
+            edit SMSTRIES 2
 if( $ENV{COMPCENTRE} ne 'ECMWF' )
             complete 1
 endif
