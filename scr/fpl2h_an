@@ -13,7 +13,6 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 loop=${1?"Loop number not given as input"}
 res=$( echo $ILRES | cut -d, -f$loop )
-[ $res -eq 1 ] && { smscomplete; exit; }
 
 
 BDCLIM=${CLIMDIR}_${res}x

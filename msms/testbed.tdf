@@ -12,13 +12,14 @@ edit EXP $ENV{EXP}
 edit ARGS ""		             # default arguments to a script
 edit ENVT ""		             # default environment to a script
 edit YMD ""		             # YMD not yet set
+edit RUN "0"                 # LSMIX is not used but still in the scripts
 edit HH "0"		             # hour not yet set, assume 0
 edit Env_system $ENV{ENV_SYSTEM}     # default
 edit TARGETNODE %SMSHOST%            # default is to compile native
 edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
 edit R_HOST ""		             # remote host (for file copies etc)
 edit SRC_DIR ""		             # directory on remote host (for file copies etc)
-edit PP ""		                 # for progress.log and progressPP.log
+edit PP ""		             # for progress.log and progressPP.log
 edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
 edit SMSTRIES 1
 edit HM_WD $ENV{HM_WD}
@@ -49,6 +50,7 @@ if ( $ENV{COMPCENTRE} eq 'ECMWF' )
 endif
       task Archive_log
 if ( $ENV{COMPCENTRE} eq 'ECMWF' )
+         edit SMSTRIES 5
          trigger (Makeup == complete and Utilities == complete )
 else
          trigger (Makeup == complete )
@@ -63,8 +65,11 @@ endif
             trigger ( Build_gmkpack == complete )
             edit FORCE_BUILD no
       endfamily # Rootpack_family
-      task Build_pack
+      task Build_master
          trigger ( Rootpack_family == complete )
+      task Build_others
+         trigger ( Build_master == complete )
+
       family Utilities
          trigger ( Rootpack_family == complete )
          task Make_gl
@@ -74,8 +79,10 @@ iflike($ENV{HOST0},ecga)
          task Make_gl_ecgate
 endif
       endfamily # Utilities
-      task Archive_log
-         trigger (Build_pack == complete and Utilities == complete )
+      task CollectLogs 
+         edit SMSTRIES 2
+         trigger (Build_others == complete and Utilities == complete )
+         edit ENVT 'FROM=Build noABTonABT=1'
 endif
    endfamily # Build
 

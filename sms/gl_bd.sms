@@ -21,7 +21,6 @@ gl_bd.sms:  boundary intepolation with gl
    loop=1
    while [ $loop -le $NOUTERLOOP ]; do
      res=`echo $ILRES | cut -d, -f$loop`
-     [ $res -eq 1 ] && continue
      out=${OUTFILE}_${res}x
      clim=${CLIMDIR}_${res}x
      if [ -s $out ] ; then

@@ -12,7 +12,6 @@ gsize=$( perl -e "printf('%%d',int($GSIZE))" )
 loop=1
 while [ $loop -le $NOUTERLOOP ]; do
   res=$( echo $ILRES | cut -d, -f$loop )
-  [ $res -eq 1 ] && continue
   clim=${CLIMDIR}_${res}x
   nlon=$(( $NLON / $res ))
   nlat=$(( $NLAT / $res ))

@@ -11,7 +11,6 @@ fpl2h.sms: preparations before first loop of 4D-Var
 
 loop=1
 res=$( echo $ILRES | cut -d, -f$loop )
-[ $res -eq 1 ] && { smscomplete; exit; }
 
 
 #CLIMDIR=$CLIMDIR
