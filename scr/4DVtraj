@@ -95,10 +95,10 @@ $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -eTRAJ -c002 -asli -t$TSTEP -fh6
 
         Cat_logs NODE.001_01
 
-cp ICMSHTRAJ+0000 ../ICMSHTRAJ+0000
-cp ICMSHTRAJ+0000 $ARCHIVE/an
+cp ICMSHTRAJ+0003 ../ICMSHTRAJ+0003
+cp ICMSHTRAJ+0003 $ARCHIVE/an
 
-    ln -sf $WRK/ICMSHTRAJ+0000 $WRK/fc_start
+ln -sf $WRK/ICMSHTRAJ+0003 $WRK/fc_start
 
 
 # Normal exit

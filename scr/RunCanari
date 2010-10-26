@@ -60,8 +60,8 @@ d_CANARI=$WRK/$WDIR
     #--- fetching the guess
 
     if [ $ANAATMO = 4DVAR ]; then
-       ln -sf $WRK/ICMSHTRAJ+0000 ICMSHANALINIT
-       ln -sf $WRK/ICMSHTRAJ+0000 ELSCFANALALBC000
+       ln -sf $WRK/ICMSHTRAJ+0003 ICMSHANALINIT
+       ln -sf $WRK/ICMSHTRAJ+0003 ELSCFANALALBC000
     else
        ln -sf  $WRK/first_guess ICMSHANALINIT
        ln -sf ICMSHANALINIT ELSCFANALALBC000

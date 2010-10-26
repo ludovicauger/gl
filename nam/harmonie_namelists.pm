@@ -3451,10 +3451,7 @@ NAMXFU=>{
   'NFRSDI' => '10000,',
   'NGDITS(0)' => '0,',
   'NGDITS(1)' => '0,',
-  'NHISTS(0)' => '-3,',
-  'NHISTS(1)' => '0,',
-  'NHISTS(2)' => '-3,',
-  'NHISTS(3)' => '-6,',
+  'NHISTS' => '-1,-3,',
   'NPOSTS(0)' => '1,',
   'NPOSTS(1)' => '1,',
   'NPRINTLEV' => '1,',
@@ -3466,9 +3463,7 @@ NAMXFU=>{
   'N1ISP' => '0,',
  },
  NAMDFI=>{
-  'NEDFI' => '6,',
-  'NSTDFI' => '36,',
-  'TAUS' => '10800.,',
+  'NEDFI' => '0,',
  },
  NAMDIM=>{
   'NPROMA' => '-30,',
@@ -3535,6 +3530,14 @@ NAMXFU=>{
   'YS_NL%LT1' => '.TRUE.,',
   'YS_NL%NCOUPLING' => '0,',
   'YS_NL%NREQIN' => '0,',
+  'YTKE_NL%LADV' => '.TRUE.,',
+  'YTKE_NL%LGP' => '.TRUE.,',
+  'YTKE_NL%LGPINGP' => '.TRUE.,',
+  'YTKE_NL%LQM' => '.TRUE.,',
+  'YTKE_NL%LREQOUT' => '.TRUE.,',
+  'YTKE_NL%LT1' => '.TRUE.,',
+  'YTKE_NL%NCOUPLING' => '0,',
+  'YTKE_NL%NREQIN' => '1,',
  },
  NAMINI=>{
   'NEINI' => '2,',
@@ -3581,6 +3584,7 @@ NAMXFU=>{
  },
  NAMOPH=>{
   'NCADFORM' => '1,',
+  'LINC' => '.TRUE.,',
  },
  NAMPAR0=>{
   'MBX_SIZE' => '128000000,',
