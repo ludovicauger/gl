@@ -220,6 +220,8 @@ if ( $ENV{OUTINT} > 0 ) {
    if ( $ss != 0 && $ss <= $fcll2 ) {
      # remove leading zeros
      $ss =~ s/^0+//;
+     }
+     if ( $ss <= $fcll2 ) {
      # Can only write output for integers of time steps for minutely output. 
      if ( $ENV{TFLAG} eq "min" ) {
        # Only write output for whole minutes
