@@ -78,8 +78,8 @@ if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
 } 
 
 ####################
- $nprocx =1;
-$nprocy=64;
+$nprocx=1;
+$nprocy=16;
 ####################
 
 $nproc = $nprocx * $nprocy ;
@@ -90,7 +90,7 @@ $memory = int($maxmemory/$tasks);
 
 # Number of ODB pools
 $odbnprocx=1;
-$odbnprocy=16;
+$odbnprocy=4;
 $odbnproc =  $odbnprocx * $odbnprocy;
 $npools = $odbnproc;
 $odbnodes = int( ($odbnproc-1) / $nodecpus) + 1 ;
@@ -99,17 +99,17 @@ $odbmemory=int($maxmemory/$odbtasks);
 
 # Minimization 
 $minnprocx=1;
-$minnprocy=16;
+$minnprocy=4;
 $minnproc =  $minnprocx * $minnprocy;
-$minnodes = int( ($minnproc-1) / ($minnproc / 4) ) + 1 ;
+$minnodes = int( ($minnproc-1) / ($minnproc / 1) ) + 1 ;
 $mintasks= int($minnproc / $minnodes) ;
 $minmemory=int($maxmemory/$mintasks);
 
 # Screening 
 $scrnprocx=1;
-$scrnprocy=16;
+$scrnprocy=4;
 $scrnproc =  $scrnprocx * $scrnprocy;
-$scrnodes = int( ($scrnproc-1) / ($scrnproc / 4) ) + 1 ;
+$scrnodes = int( ($scrnproc-1) / ($scrnproc / 1) ) + 1 ;
 $scrtasks= int($scrnproc / $scrnodes) ;
 $scrmemory=int($maxmemory/$scrtasks);
 
@@ -200,6 +200,13 @@ if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
   $job_list{'RunMinim'}{'ZNPROC'}        = 'export NPROC='.$minnproc;
   $job_list{'RunMinim'}{'ZNPROCX'}       = 'export NPROCX='.$minnprocx;
   $job_list{'RunMinim'}{'ZNPROCY'}       = 'export NPROCY='.$minnprocy;
+
+  $job_list{'RunScreening'}{'NODE'}          =  $submit_type.'node  = '.$scrnodes;
+  $job_list{'RunScreening'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node  = '.$scrtasks;
+  $job_list{'RunScreening'}{'RESOURCES'}     =  $submit_type.'resources       = ConsumableCPUs(1) ConsumableMemory('.$scrmemory.' MB)' ;
+  $job_list{'RunScreening'}{'ZNPROC'}        = 'export NPROC='.$scrnproc;
+  $job_list{'RunScreening'}{'ZNPROCX'}       = 'export NPROCX='.$scrnprocx;
+  $job_list{'RunScreening'}{'ZNPROCY'}       = 'export NPROCY='.$scrnprocy;
 
   $job_list{'4DVminim'}{'NODE'}          =  $submit_type.'node  = '.$minnodes;
   $job_list{'4DVminim'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node  = '.$mintasks; 

@@ -141,8 +141,15 @@ if [ $ODB_VERBOSE_OUT -eq 1 ];then
 fi
 
 
+if [ "$DOMAIN" == "TEST_11" ]; then
+  NBZONVAR_EW=10
+else
+  NBZONVAR_EW=20
+fi
+
 #--- prepare namelist
 sed -e "s/NBPROC/${NPROC}/g"   \
+    -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
     ${HM_LIB}/nam/namelist_screen4d > fort.4 || \
     { echo "Sorry, no namelist!" ; exit 1 ; }
 

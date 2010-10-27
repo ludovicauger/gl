@@ -114,11 +114,18 @@ cp ${BDF}_${res}x ELSCFMINIALBC002
 
 IUPTRA=$(( $loop - 1 ))
 
+if [ "$DOMAIN" == "TEST_11" ]; then
+  NBZONVAR_EW=10
+else
+  NBZONVAR_EW=20
+fi
+
 #--- prepare namelist
 sed -e "s/NBPROC/${NPROC}/g"   \
     -e "s/NPROCX/${NPROCX}/g"  \
     -e "s/NPROCY/${NPROCY}/g"  \
     -e "s/NREDNMC/${REDNMC}/"  \
+    -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
     -e "s/NBUPTRA/${IUPTRA}/g" \
     ${HM_LIB}/nam/namelist_minim4d > fort.4 || \
     { echo "Sorry, no namelist!" ; exit 1 ; }

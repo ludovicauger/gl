@@ -99,16 +99,20 @@ $ALADIN_DOMAIN = 'SCANDINAVIA';
  },
 
  'njord' => {
-   'BUILD'      => 'no',
+   'BUILD'          => 'no',
    'BUILD_ROOTPACK' => 'no',
-   'BINDIR'     => '$HM_DATA/../'.$EXP.'/bin',
-   'BDDIR'      => '/home/ntnu/forecast/TESTDATA/HARMONIE/TESTBED_DATA/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
-   'OBDIR'      => '/home/ntnu/forecast/TESTDATA/HARMONIE/TESTBED_DATA/obs',
-   'MAKEGRIB'   => 'yes',
-   'POSTP'      => 'yes',
-   'PPTYPE'     => "\'pp md zz\'",
-   'ARCHIVE_MARS' => 'no',
-   'DOMAIN'     => $ALADIN_DOMAIN,
+   'OBSMONITOR'     => 'no',
+   'BINDIR'         => '$HM_DATA/../'.$EXP.'/bin',
+   'BDDIR'          => '/home/ntnu/forecast/TESTDATA/HARMONIE/TESTBED_DATA/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
+   'OBDIR'          => '/home/ntnu/forecast/TESTDATA/HARMONIE/TESTBED_DATA/obs',
+   'MAKEGRIB'       => 'yes',
+   'POSTP'          => 'no',
+   'PPTYPE'         => "\'pp md zz\'",
+   'ARCHIVE_MARS'   => 'no',
+   'DOMAIN'         => "TEST_11",
+   'ALADIN_DOMAIN'  => "TEST_11",
+   'AROME_DOMAIN'   => "TEST_11",
+   'ILRES'          => "1,1",
  },
 
  'nrlx019.dyn.smhi.se' => {
@@ -128,6 +132,8 @@ $ALADIN_DOMAIN = 'SCANDINAVIA';
 unless ( exists $host_defs{$host} ) { $host="default"; } ;
 unless ( exists $host_defs{$host}{'DTG'} ) { $host_defs{$host}{'DTG'} = $dtg ; } ;
 unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $dtgend ; } ;
+unless ( exists $host_defs{$host}{'ALADIN_DOMAIN'} ) { $host_defs{$host}{'ALADIN_DOMAIN'} = $ALADIN_DOMAIN ; } ;
+unless ( exists $host_defs{$host}{'AROME_DOMAIN'} ) { $host_defs{$host}{'AROME_DOMAIN'} = $AROME_DOMAIN ; } ;
 
 #
 # Define different test cases
@@ -196,7 +202,7 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'HOST_MODEL' => 'hir',
       'BDLIB' => 'RCRa',
       'BD_METHOD' => 'gl_only',
-      'DOMAIN'   => "$AROME_DOMAIN",
+      'DOMAIN'   => $host_defs{$host}{'AROME_DOMAIN'},
       'CLIMDIR'  => "$CLIMDIR" ,
       'INT_BDFILE' => "$INT_BDFILE" ,
       'INT_SINI_FILE' => "$INT_SINI_FILE",
@@ -213,7 +219,7 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'HOST_MODEL' => 'hir',
       'BDLIB' => 'RCRa',
       'BD_METHOD' => 'gl_only',
-      'DOMAIN'   => "$AROME_DOMAIN",
+      'DOMAIN'   => $host_defs{$host}{'AROME_DOMAIN'},
       'CLIMDIR'  => "$CLIMDIR" ,
       'INT_BDFILE' => "$INT_BDFILE" ,
       'INT_SINI_FILE' => "$INT_SINI_FILE",
@@ -275,7 +281,7 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  $test_defs{'AROME_BD_ALD'}{'HOST_MODEL'} = 'ald' ;
  $test_defs{'AROME_BD_ALD'}{'BDINT'}      = '1' ;
  $test_defs{'AROME_BD_ALD'}{'BDSTRATEGY'} = 'available' ;
- $test_defs{'AROME_BD_ALD'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/archive/'.$ALADIN_DOMAIN.'/' ;
+ $test_defs{'AROME_BD_ALD'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/archive/'.$host_defs{$host}{'ALADIN_DOMAIN'}.'/' ;
  $test_defs{'AROME_BD_ALD'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'_ALADIN_3DVAR/archive/@YYYY@/@MM@/@DD@/@HH@/';
  # Do not reuse already interpolated boundaries
  delete $test_defs{'AROME_BD_ALD'}{'INT_BDFILE'} ;
@@ -312,7 +318,7 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  $test_defs{'ALARO_BD_ALD'}{'BDINT'}      = '1' ;
  $test_defs{'ALARO_BD_ALD'}{'DOMAIN'}     = 'TEST_11' ;
  $test_defs{'ALARO_BD_ALD'}{'BDSTRATEGY'} = 'available' ;
- $test_defs{'ALARO_BD_ALD'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/archive/'.$ALADIN_DOMAIN.'/' ;
+ $test_defs{'ALARO_BD_ALD'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/archive/'.$host_defs{$host}{'ALADIN_DOMAIN'}.'/' ;
  $test_defs{'ALARO_BD_ALD'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'_ALADIN_3DVAR/archive/@YYYY@/@MM@/@DD@/@HH@/';
  # Do not reuse already interpolated boundaries
  delete $test_defs{'ALARO_BD_ALADIN'}{'INT_BDFILE'} ;

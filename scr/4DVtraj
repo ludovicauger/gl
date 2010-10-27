@@ -86,10 +86,17 @@ for tabfile in table1 table2 table3; do
    cp ${HM_LIB}/const/bias_corr/$tabfile .
 done
 
-        #--- prepare namelist
-        sed -e "s/NBPROC/${NPROC}/g"   \
-            ${HM_LIB}/nam/namelist_traj4d > fort.4 || \
-            { echo "Sorry, no namelist!" ; exit 1 ; }
+if [ "$DOMAIN" == "TEST_11" ]; then
+  NBZONVAR_EW=10
+else
+  NBZONVAR_EW=20
+fi
+
+#--- prepare namelist
+sed -e "s/NBPROC/${NPROC}/g"   \
+    -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
+   ${HM_LIB}/nam/namelist_traj4d > fort.4 || \
+   { echo "Sorry, no namelist!" ; exit 1 ; }
 
 $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -eTRAJ -c002 -asli -t$TSTEP -fh6
 

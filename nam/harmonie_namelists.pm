@@ -2222,7 +2222,7 @@ NAMXFU=>{
 'LCORCOSU_HBAL' => '.FALSE.,',
 'LCORCOSU_STAT' => '.FALSE.,',
 'LEVARGP' => '.FALSE.,',
-'NBZONVAR_EW' => '20,',
+'NBZONVAR_EW' => 'NBZONVAR_EW,',
 },
 );
 
@@ -2567,7 +2567,7 @@ NAMXFU=>{
 'LCORCOSU_HBAL' => '.FALSE.,',
 'LCORCOSU_STAT' => '.FALSE.,',
 'LEVARGP' => '.FALSE.,',
-'NBZONVAR_EW' => '20,',
+'NBZONVAR_EW' => 'NBZONVAR_EW,',
 },
 );
 
@@ -3121,7 +3121,7 @@ NAMXFU=>{
   'LCORCOSU_HBAL' => '.FALSE.,',
   'LCORCOSU_STAT' => '.FALSE.,',
   'LEVARGP' => '.FALSE.,',
-  'NBZONVAR_EW' => '20,',
+  'NBZONVAR_EW' => 'NBZONVAR_EW,',
  },
 );
  
@@ -3424,7 +3424,7 @@ NAMXFU=>{
   'LCORCOSU_HBAL' => '.FALSE.,',
   'LCORCOSU_STAT' => '.FALSE.,',
   'LEVARGP' => '.FALSE.,',
-  'NBZONVAR_EW' => '20,',
+  'NBZONVAR_EW' => 'NBZONVAR_EW,',
  },
 );
 
@@ -3714,7 +3714,7 @@ NAMXFU=>{
   'LCORCOSU_HBAL' => '.FALSE.,',
   'LCORCOSU_STAT' => '.FALSE.,',
   'LEVARGP' => '.FALSE.,',
-  'NBZONVAR_EW' => '20,',
+  'NBZONVAR_EW' => 'NBZONVAR_EW,',
  },
 );
  

@@ -123,11 +123,17 @@ d_MINIM=$WRK/$WDIR
                 export DR_HOOK=1
         fi
 
+    if [ "$DOMAIN" == "TEST_11" ]; then 
+      NBZONVAR_EW=10
+    else
+      NBZONVAR_EW=20
+    fi
 	#--- namelist
 	sed -e "s/NBPROC/${NPROC}/g"   \
 	    -e "s/NPROCX/${NPROCX}/g"  \
 	    -e "s/NPROCY/${NPROCY}/g"  \
         -e "s/NREDNMC/${REDNMC}/"  \
+        -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
         -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/"  \
 	    ${HM_LIB}/nam/namelist_minimization > fort.4 || \
         { echo "Sorry, no namelist!" ; exit 1 ; }
