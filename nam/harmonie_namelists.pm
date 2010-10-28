@@ -804,7 +804,7 @@ NAMPHY2=>{
 # EDMFM switches, to be applied after AROME
 %edmfm=(
  NAMPARAR=>{
-   'LMIXUV'      => '.FALSE.',
+   'LMIXUV'      => '.TRUE.',
    'CMF_UPDRAFT' => '\'DUAL\'',
    'CMF_CLOUD'   => '\'STAT\'',
  },

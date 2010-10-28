@@ -5,7 +5,7 @@
 INTERFACE
 !
       SUBROUTINE ICE_ADJUST (KRR, KMI, HFMFILE, HLUOUT, HRAD,                  &
-                             HTURBDIM, OCLOSE_OUT, OSUBG_COND, OSIGMAS, PTSTEP,&
+                HTURBDIM, OCLOSE_OUT, OSUBG_COND, OSIGMAS, CMF_UPDRAFT, PTSTEP,&
                              PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
                              PCF_MF,PRC_MF,                                    &
                              PRVT, PRCT, PRVS, PRCS, PTHS, PSRCS, PCLDFR ,     &
@@ -17,9 +17,10 @@ INTEGER,                  INTENT(IN)    :: KMI      ! Model index
 CHARACTER(LEN=*),         INTENT(IN)    :: HFMFILE  ! Name of the output FM-file
 CHARACTER(LEN=*),         INTENT(IN)    :: HLUOUT   ! Output-listing name for
                                                     ! model n
+CHARACTER*4,              INTENT(IN)    :: HRAD     ! Radiation scheme name
 CHARACTER*4,              INTENT(IN)    :: HTURBDIM ! Dimensionality of the
                                                     ! turbulence scheme
-CHARACTER*4,              INTENT(IN)    :: HRAD     ! Radiation scheme name
+CHARACTER(LEN=4),         INTENT(IN)    :: CMF_UPDRAFT ! Convection scheme 
 LOGICAL,                  INTENT(IN)    :: OCLOSE_OUT ! Conditional closure of 
                                                     ! the OUTPUT FM-file
 LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid 

@@ -1,6 +1,6 @@
 !     ######spl
-    SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE,          &
-       PPABS, PZZ, PT, PRV, PRC, PRI, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI, OSIGMAS )
+ SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE,          &
+    PPABS, PZZ, PT, PRV, PRC, PRI, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI, OSIGMAS, CMF_UPDRAFT )
 !   ################################################################################
 !
 !!
@@ -48,6 +48,10 @@
 !!     modified : 21.3.2002
 !!     S.Malardel : 05.2006 : Correction sur le calcul de la fonction de
 !!                                         Bougeault F2
+!!     W. de Rooy: 06-06-2010: Modification in the statistical cloud scheme
+!!                             more specifically adding a variance term
+!!                             following ideas of Lenderink & Siebesma 2002
+!!                             and adding a height dependence
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -73,6 +77,9 @@ REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PPABS  ! pressure (Pa)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PZZ    ! height of model levels (m)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PT     ! grid scale T  (K)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PRV    ! grid scale water vapor mixing ratio (kg/kg)
+CHARACTER (LEN=4),      INTENT(IN)          :: CMF_UPDRAFT  ! Type of Mass Flux Scheme
+                                                      ! here linked to a modification in the 
+                                                      ! cloud scheme
 LOGICAL, INTENT(IN)                         :: OUSERI ! logical switch to compute both
 						      ! liquid and solid condensate (OUSERI=.TRUE.)
                                                       ! or only solid condensate (OUSERI=.FALSE.)
@@ -226,7 +233,12 @@ DO JK=KKB,KKE
 ! switch to take either present computed value of SIGMAS
 ! or that of Meso-NH turbulence scheme
       IF ( OSIGMAS ) THEN
+! Modification in the variance term depending on the MF scheme used
+       IF ( CMF_UPDRAFT.EQ.'DUAL') THEN
+        ZSIGMA = 2*PSIGS(JI,JJ,JK)+0.02*ZQSL*ZA
+       ELSE
         ZSIGMA = 2*PSIGS(JI,JJ,JK)
+       ENDIF
       ELSE
 ! parameterize Sigma_s with first_order closure
         DZZ    =  PZZ(JI,JJ,JKP) - PZZ(JI,JJ,JKM)

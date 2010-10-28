@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE  ARO_ADJUST(KLON,KLEV,  KRR, KTCOUNT,  &
-                                  OSUBG_COND, OSIGMAS, OSUBG_AUCV, &
+                                  OSUBG_COND, OSIGMAS, OSUBG_AUCV, CMF_UPDRAFT, &
                                   PTSTEP, PZZF, PRHODJ, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
                                   PMFCONV, PRC_MF, PCF_MF, &
@@ -131,6 +131,9 @@ CHARACTER(LEN=4)          :: HCLOUD   ! kind of cloud
 
 INTEGER                   :: KMI      ! Model index 
 CHARACTER(LEN=4)          :: HFMFILE  ! Name of the output FM-file
+CHARACTER(LEN=4)          :: CMF_UPDRAFT ! Switch convectionscheme
+                                      ! here used for modification in cloud scheme
+                                      ! in condensation
 CHARACTER(LEN=4)          :: HLUOUT   ! Output-listing name for
                                                    ! model n
 CHARACTER*4               :: HRAD     ! Radiation scheme name
@@ -313,6 +316,7 @@ END SELECT
       CALL ICE_ADJUST ( KRR=KRR,KMI= KMI,HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
         & HRAD=HRAD, HTURBDIM=HTURBDIM,    &
         & OCLOSE_OUT=OCLOSE_OUT, OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
+        & CMF_UPDRAFT=CMF_UPDRAFT, &
         & PTSTEP=2*PTSTEP,PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
         & PCF_MF=PCF_MF,PRC_MF=PRC_MF, &          
@@ -325,6 +329,7 @@ END SELECT
       CALL ICE_ADJUST ( KRR=KRR,KMI= KMI,HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
         & HRAD=HRAD, HTURBDIM=HTURBDIM,    &
         & OCLOSE_OUT=OCLOSE_OUT, OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
+        & CMF_UPDRAFT=CMF_UPDRAFT, &
         & PTSTEP=2*PTSTEP,PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
         & PCF_MF=PCF_MF,PRC_MF=PRC_MF, &          

@@ -227,9 +227,9 @@ ZTHVM(:,:,:) = PTHM(:,:,:)*((1.+XRV / XRD *PRM(:,:,:,1))/(1.+ZRTM(:,:,:)))
        IF ( HMF_UPDRAFT == 'DUAL') THEN
          ! Now thetav_up from vdfhghtnn is used!
          PFLXZTHVMF=0.
-         ! No UV mixing!
-         ZUDT=0.
-         ZVDT=0.
+         ! Yes/No UV mixing!
+!         ZUDT=0.
+!         ZVDT=0.
        ENDIF
 
 
