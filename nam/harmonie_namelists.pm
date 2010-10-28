@@ -1050,6 +1050,7 @@ NAMPHY2=>{
   'LVOIGT' => '.TRUE.,',
   'LXRCDEV' => '.TRUE.,',
   'NIMELIT' => '2,',
+  'LACPANMX' => '.TRUE.,',
  },
  NAMPHY0=>{
   'ALMAV' => '200.,',
@@ -1102,11 +1103,13 @@ NAMPHY2=>{
   'USURIDE' => '0.25,',
   'VZ0CM' => '1.0E-04,',
   'VZIUSTAR0' => '12.,',
+  'WMXOV' => '0.81,',
  },
  NAMPHY2=>{
   'LMULAF' => '.TRUE.,',
   'XDAMP' => '1.,',
   'XMULAF' => '-1.85,',
+  'LWMOCLOUD' => '.TRUE.,',
  },
  NAMTOPH=>{
   'ETCVIM' => '0.,',
