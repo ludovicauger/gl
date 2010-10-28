@@ -1366,7 +1366,15 @@ C
         ZS = (PMAX-ZREFER)/(2**(KBITS+1)-1)
         ZAUXIL=1.
         ZAUXI2=2.
-        IF (ZS.NE.0.) ZS = LOG(ZS)/LOG(ZAUXI2) + ZAUXI2
+C
+C     CONFI may return ZREFER > PMAX if the range
+C     of PMAX-PMIN is smaller than the GRIB accuracy
+C
+        IF (ZS.GT.0.) THEN
+           ZS = LOG(ZS)/LOG(ZAUXI2) + ZAUXI2
+        ELSE
+           ZS=0.
+        ENDIF
         ISCALE = MIN(INT(ZS),INT(ZS+SIGN(ZAUXIL,ZS)))
 C
 C      Absolute value of ISCALE is limited, to avoid problems due to
