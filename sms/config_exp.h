@@ -89,15 +89,24 @@ TAUS=10800                              # cut-off frequency in second 10800/5400
 TSPAN=7200                              # for AROME/ALARO, consider 5400s
 
 # **** Nesting ****
-BD_METHOD=gl_only                       # How to interpolate for an AROME or a SURFEX run (gl_only|old)
-HOST_MODEL="ifs"                        # Host model (hir|ifs|ald)
+HOST_MODEL="ifs"                        # Host model (ifs|hir|ald|ala|aro)
+                                        # ifs : ecmwf data
+                                        # hir : hirlam data
+                                        # ald : Output from aladin physics
+                                        # ala : Output from alaro physics
+                                        # aro : Output from arome physics
+
+BD_METHOD=gl_only                       # How to interpolate for a NH or/and a SURFEX run (gl_only|old)
+                                        # only meaningful if HOST_MODEL=hir|ifs
+
 BDINT=3                                 # Boundary interval in hours
 BDLIB=ECMWF                             # Boundary experiment, set:
                                         # ECMWF to use MARS data
                                         # RCRa  to use RCRa data from ECFS
                                         # Other HARMONIE/HIRLAM experiment
 
-BDDIR=$HM_DATA/${BDLIB}/archive/@YYYY@/@MM@/@DD@/@HH@   # Boundary file directory 
+BDDIR=$HM_DATA/${BDLIB}/archive/@YYYY@/@MM@/@DD@/@HH@   # Boundary file directory,
+                                                        # For more information, read in scr/Boundary_strategy.pl
 INT_BDFILE=$WRK/ELSCF${CNMEXP}ALBC@NNN@                 # Interpolated boundary file name and location
 INT_SINI_FILE=$WRK/SURFXINI.lfi                         # Surfex initial file name and location
 

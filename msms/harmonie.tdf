@@ -97,7 +97,7 @@ if( ( $ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none' ) || $ENV{COMPCENTRE} n
             complete 1
 endif
          task MARS_stage_bd
-if( ( $ENV{COMPCENTRE} ne 'ECMWF' &&  $ENV{COMPCENTRE} ne 'SMHI' ) && $ENV{HOST_MODEL} ne 'ifs' )
+if( ( $ENV{COMPCENTRE} ne 'ECMWF' &&  $ENV{COMPCENTRE} ne 'SMHI' ) || $ENV{HOST_MODEL} =~ /a/ )
             complete 1
 endif
       endfamily # MARS
@@ -127,14 +127,13 @@ endif
             task Climate
                trigger ( PGD == complete )
             task ExtractBDclim
-if( $ENV{HOST_MODEL} ne 'ald' || $ENV{COMPCENTRE} ne 'ECMWF' )
+if( $ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs' || $ENV{COMPCENTRE} ne 'ECMWF' )
                complete 1
 endif
+if( ! ($ENV{HOST_MODEL} =~ /a/ || $ENV{BD_METHOD} eq 'gl_only' || $ENV{SURFACE} ne 'surfex' ) )
             task ClimateInter
-if( $ENV{HOST_MODEL} eq 'ald' || $ENV{BD_METHOD} eq 'gl_only' || $ENV{SURFACE} ne 'surfex' )
-               complete 1
-endif
                trigger ( ExtractBDclim == complete )
+endif
 ifeq($ENV{ANAATMO},4DVAR)
             task ClimateLowres
 endif
@@ -152,24 +151,32 @@ if( ! ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs') )
                   complete 1
 endif
                   trigger ( ExtractBD == complete )
-if( $ENV{HOST_MODEL} eq 'ald' &&  $ENV{SURFACE} eq 'surfex' )
+if( $ENV{HOST_MODEL} eq 'ala' && ( $ENV{PHYSICS} eq 'aladin' || $ENV{PHYSICS} eq 'arome' ) )
                task Addsurf
                   trigger ( gl_bd == complete and ExtractBD == complete )
 endif
                task e927_bd
-if( $ENV{HOST_MODEL} ne 'ald' && $ENV{BD_METHOD} eq 'gl_only' )
+if( ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs' ) && $ENV{BD_METHOD} eq 'gl_only' )
                   complete 1
 endif
-if( $ENV{HOST_MODEL} eq 'ald' && $ENV{SURFACE} eq 'surfex' )
-                  trigger ( Addsurf == complete and gl_bd == complete and ExtractBD == complete ) 
+if( $ENV{HOST_MODEL} eq 'ala' && ( $ENV{PHYSICS} eq 'aladin' || $ENV{PHYSICS} eq 'arome' ) )
+                  trigger ( Addsurf == complete )
 else
                   trigger ( gl_bd == complete and ExtractBD == complete )
 endif
             endfamily # LBC@N@
 endloop
 ifeq($ENV{SURFACE},surfex)
+ifeq($ENV{HOST_MODEL},aro)
+            task Addsurf
+               trigger ( LBC0/ExtractBD == complete )
+endif
             task Prep_ini_surfex
-               trigger ( LBC0 == complete )
+ifeq($ENV{HOST_MODEL},aro)
+               trigger ( Addsurf == complete )
+else
+               trigger ( LBC0/ExtractBD == complete )
+endif
 endif
          endfamily # Boundaries
 

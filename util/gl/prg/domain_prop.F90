@@ -42,7 +42,8 @@ PROGRAM domain_prop
 
  LOGICAL :: found_namelist
 
- CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' '
+ CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' ', field_list = ' '
+ CHARACTER(LEN=20) :: field
 
  REAL, ALLOCATABLE :: fld(:,:)
 
@@ -65,6 +66,7 @@ PROGRAM domain_prop
 
  ! Setup translations and turn off warnings and diagnostics
  
+ CALL init_naminterp
  CALL init_trans
  trans_printlev = 0
  printlev       = 0
@@ -87,8 +89,13 @@ PROGRAM domain_prop
     SELECT CASE(TRIM(flag))
        CASE('-MAX_EXT','-NLEV','-LOW_LEFT',    &
             '-DATE','-LATLON','-LATLON2',      &
+            '-QCHECK','-NHCHECK',              &
             '-EKF_OFFLINE')
          config = TRIM(flag(2:))
+       CASE('-c')
+          config = 'CHECK_FIELD'
+          i = i+1
+          CALL getarg(i,field_list)
        CASE('-f')
           input_format = 'FA'
        CASE('-l')
@@ -129,6 +136,43 @@ PROGRAM domain_prop
  
  SELECT CASE(TRIM(config))
  
+ CASE('CHECK_FIELD')
+
+ OPEN(nunit,FILE=field_list,IOSTAT=ierr)
+ 
+ READ_LOOP : DO
+    READ(nunit,*,IOSTAT=ierr)field
+    
+    IF ( ierr /= 0 ) EXIT READ_LOOP
+     
+    DO i=1,glist%nkey
+      IF ( TRIM(glist%key(i)%name) == TRIM(field) ) CYCLE READ_LOOP
+    ENDDO
+    WRITE(6,*)TRIM(field)
+ ENDDO READ_LOOP
+
+ CLOSE(nunit)
+
+ CASE('QCHECK')
+
+    DO i=1,glist%nkey
+      IF ( TRIM(glist%key(i)%name) == 'S001HUMI.SPECIFI' ) THEN
+         WRITE(6,*) glist%key(i)%nnn
+         EXIT
+      ENDIF
+    ENDDO
+    
+ CASE('NHCHECK')
+
+    j = 0 
+    DO i=1,glist%nkey
+      IF ( TRIM(glist%key(i)%name) == 'S001VERTIC.DIVER' ) THEN
+         j = 1
+         EXIT
+      ENDIF
+    ENDDO
+    WRITE(6,*) j
+    
  CASE('MAX_EXT')
 
     ! Setup interpolation to get lat/lon field

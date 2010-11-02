@@ -69,7 +69,7 @@ namelist_forecast : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp file dynamics $(DYNAMICS) $(PHYSICS_OPTIONS) $(SURFACE) $(EXTRA_FORECAST_OPTIONS) > $@
 
 namelist_e927 : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file fullpos $(E927_DYNAMICS) e927_${PHYSICS} > $@
+	./gen_namelist.pl global host_specific mpp file fullpos e927 $(E927_DYNAMICS) e927_${PHYSICS} > $@
 
 namelist_e401 : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp file TLAD_tests e401 > $@
@@ -81,7 +81,7 @@ namelist_pp : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp fullpos pp_default $(PP_DYNAMICS) $(PP_SURFACE) pp_$(PHYSICS) -r NAMFPC > $@
 
 namelist_e927_surfex : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file fullpos $(E927_DYNAMICS) e927_surfex > $@
+	./gen_namelist.pl global host_specific mpp file fullpos e927 $(E927_DYNAMICS) e927_surfex > $@
 
 namelist_oulan : harmonie_namelists.pm
 	./gen_namelist.pl oulan > $@

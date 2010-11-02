@@ -8,7 +8,13 @@ ClimateInter.sms:  create intermediate climate file(s) if needed
 [ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
 
 if [ $SURFACE = "surfex" ] ; then
+
+  # We do not care about PGD topography for the intermediate file.
+  # Hence we set surface to old and not surfex...
+  SURFACE=old
+
   Climate $BDCLIM $BDNLON $BDNLAT 0 0 0 0
+
 fi
 
 %include <end.h>

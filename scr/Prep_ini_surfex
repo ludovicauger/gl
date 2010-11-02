@@ -72,35 +72,34 @@ if [ $HOST_MODEL = "ifs" ] || [ $HOST_MODEL = "hir" ] ; then
 
  if [ $BD_METHOD = "old" ] ;then
     ln -sf $BDCLIM/m$CM climate_aladin
- else
-    ln -sf $CLIMDIR/m$CM climate_aladin
- fi
 
- $MPPGL $BINDIR/gl $INFILE -o ICMSH${CNMEXP}INIT $GLFLAG -s -n naminterp || exit
-
-else # $HOST_MODEL = "ald"
-
-  #
-  # Link the input file
-  #
-
-  ln -sf $INFILE ICMSH${CNMEXP}INIT
-
-fi
-
-#
-# Input geometry
-#
-
- if [ $BD_METHOD = "old" ] ;then
+    # Input geometry for fullpos
     ln -sf $BDCLIM/m$CM Const.Clim
     NLON=$NLON
     NLAT=$NLAT
  else
+    ln -sf $CLIMDIR/m$CM climate_aladin
+
+    # Input geometry for fullpos
     ln -sf $CLIMDIR/m$CM Const.Clim
     NLON=$NDLUXG
     NLAT=$NDGUXG
  fi
+
+ $MPPGL $BINDIR/gl $INFILE -o ICMSH${CNMEXP}INIT $GLFLAG -s -n naminterp || exit
+
+else # $HOST_MODEL = ald|ala|aro
+
+  #
+  # Link the input and climate file
+  #
+
+  ln -sf $INFILE ICMSH${CNMEXP}INIT
+  ln -sf $BDCLIM/m$CM Const.Clim
+  NLON=$NLON
+  NLAT=$NLAT
+
+fi
 
 #
 # Output geometry
@@ -140,10 +139,32 @@ fi
 #  Get the fullpos namelist
 NAMELIST=$HM_LIB/nam/namelist_e927_surfex
 
+# Check if Q input is in gridpoint or spectral space
+if [ $( $BINDIR/domain_prop -f -QCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
+   YQ_NL_LGP='.FALSE.'
+   YQ_NL_LSP='.TRUE.'
+   LSPRT='.FALSE.'
+else
+   YQ_NL_LGP='.TRUE.'
+   YQ_NL_LSP='.FALSE.'
+   LSPRT='.TRUE.'
+fi
+
+# Check if input field is NH
+if [ $( $BINDIR/domain_prop -f -NHCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
+   LNHDYN='.TRUE.'
+else
+   LNHDYN='.FALSE.'
+fi
+
 sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/NPROCX/${NPROCX}/g" \
     -e "s/NPROCY/${NPROCY}/g" \
     -e "s/NPROCY/${NPROCY}/g" \
+    -e "s/YQ_NL_LGP/${YQ_NL_LGP}/g" \
+    -e "s/YQ_NL_LSP/${YQ_NL_LSP}/g" \
+    -e "s/LSPRT=LSPRT/LSPRT=${LSPRT}/g" \
+    -e "s/LNHDYN=LNHDYN/LNHDYN=${LNHDYN}/g" \
     -e "s/NLON=NLON/NLON=${NLON}/g" \
     -e "s/NLAT=NLAT/NLAT=${NLAT}/g" \
     $NAMELIST > fort.4

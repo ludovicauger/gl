@@ -27,6 +27,11 @@ if [ "$BD_ADD" == "LBC" ]; then
     trap - 0
     exit 0
   fi
+elif [ "$SMSPARENT" == "Boundaries" ]; then
+  INFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
+  cp $INFILE fort.11
+  # Climatological file
+  ln -s $BDCLIM/m$MM fort.12
 else
   if [ "$ANAATMO" == "blending" ]; then
     cp $WRK/blend_first_guess fort.11
@@ -124,10 +129,11 @@ cat fort.4
 export DR_HOOK_NOT_MPI=1
 $MPPEXEC $BINDIR/ADDSURF || exit 
 
-
 if [ "$BD_ADD" == "LBC" ]; then
   mv fort.11 $WRK/ADDSURF_bdinput${BD_NR}
   ln -sf $WRK/ADDSURF_bdinput${BD_NR} $WRK/bdinput_${BD_NR}
+elif [ "$SMSPARENT" == "Boundaries" ]; then
+  mv fort.11 $WRK/INPUT_PREP_INI_SURFEX
 else
 
   mv fort.11 $WRK/FG_ADDSURF

@@ -61,6 +61,24 @@ fi
 #  Get namelist name
 NAMELIST=$HM_LIB/nam/namelist_e927
 
+# Check if Q input is in gridpoint or spectral space
+if [ $( $BINDIR/domain_prop -f -QCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
+   YQ_NL_LGP='.FALSE.'
+   YQ_NL_LSP='.TRUE.'
+   LSPRT='.FALSE.'
+else
+   YQ_NL_LGP='.TRUE.'
+   YQ_NL_LSP='.FALSE.'
+   LSPRT='.TRUE.'
+fi
+
+# Check if input field is NH
+if [ $( $BINDIR/domain_prop -f -NHCHECK $ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
+   LNHDYN='.TRUE.'
+else
+   LNHDYN='.FALSE.'
+fi
+
 # NAMPAR
 if [ $VLEV = BOUNDARIES ] ; then
  export BDNLEV=$( $BINDIR/domain_prop ICMSH${CNMEXP}INIT -f -NLEV | tail -1 )
@@ -72,6 +90,10 @@ sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/NPROCX/${NPROCX}/g" \
     -e "s/NPROCY/${NPROCY}/g" \
     -e "s/NPROCY/${NPROCY}/g" \
+    -e "s/YQ_NL_LGP/${YQ_NL_LGP}/g" \
+    -e "s/YQ_NL_LSP/${YQ_NL_LSP}/g" \
+    -e "s/LSPRT=LSPRT/LSPRT=${LSPRT}/g" \
+    -e "s/LNHDYN=LNHDYN/LNHDYN=${LNHDYN}/g" \
     -e "s/NREQIN=NREQIN/NREQIN=${NREQIN}/g" \
     -e "s/NRFP3S=NRFP3S/NRFP3S=${NRFP3S}/g" \
     -e "s/CFP3DF=CFP3DF/CFP3DF=${CFP3DF}/g" \

@@ -71,6 +71,11 @@
    },
  ) ;
 
+# Let the rules for alaro and arome be the same as for aladin
+$rules{'ala'} = $rules{'ald'} ;
+$rules{'aro'} = $rules{'ald'} ;
+
+
 
 # Copy environment information
 

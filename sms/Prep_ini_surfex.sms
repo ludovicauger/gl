@@ -21,10 +21,25 @@ default.sms:  the default SMS container
 
     else
 
-       # Prepare initial surfex file
-       INFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
+      # Prepare initial surfex file
+      case $HOST_MODEL in
+        aro) 
+           INFILE=$WRK/INPUT_PREP_INI_SURFEX
+           ;;
+        hir|ifs|ald|ala) 
+           INFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
+           ;;
+        *) 
+           echo "Can not handle this HOST_MODEL $HOST_MODEL"
+           exit 1
+           ;;
+      esac
 
-       %TASK% $INFILE $SURFFILE || exit
+      # Make sure target directory exists
+      SURFDIR=$( dirname $SURFFILE ) 
+      [[ -s $SURFDIR ]] || $MKDIR $SURFDIR
+
+      %TASK% $INFILE $SURFFILE || exit
 
     fi
  fi 
