@@ -186,7 +186,7 @@ export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
            NAMEL=namelist_screening
         fi
 
-        if [ "$DOMAIN" == "TEST_11" ]; then
+        if [ "$DOMAIN" == "TEST_8" -o "$DOMAIN" == "TEST_11" ]; then
           NBZONVAR_EW=10
         else
           NBZONVAR_EW=20

@@ -58,6 +58,7 @@ $EXP = $ENV{EXP} or $EXP = 'EXP';
 
 $AROME_DOMAIN  = 'SWEDEN_2.5';
 $ALADIN_DOMAIN = 'SCANDINAVIA';
+$NESTED_HIGHRES_DOMAIN  = 'TEST_2.5';
 
 %host_defs = (
 
@@ -106,12 +107,13 @@ $ALADIN_DOMAIN = 'SCANDINAVIA';
    'BDDIR'          => '/home/ntnu/forecast/TESTDATA/HARMONIE/TESTBED_DATA/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
    'OBDIR'          => '/home/ntnu/forecast/TESTDATA/HARMONIE/TESTBED_DATA/obs',
    'MAKEGRIB'       => 'yes',
-   'POSTP'          => 'no',
+   'POSTP'          => 'yes',
    'PPTYPE'         => "\'pp md zz\'",
    'ARCHIVE_MARS'   => 'no',
    'DOMAIN'         => "TEST_11",
    'ALADIN_DOMAIN'  => "TEST_11",
-   'AROME_DOMAIN'   => "TEST_11",
+   'AROME_DOMAIN'   => "TEST_8",
+   'NESTED_HIGHRES_DOMAIN'  => "TEST_2.5",
    'ILRES'          => "1,1",
  },
 
@@ -134,6 +136,7 @@ unless ( exists $host_defs{$host}{'DTG'} ) { $host_defs{$host}{'DTG'} = $dtg ; }
 unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $dtgend ; } ;
 unless ( exists $host_defs{$host}{'ALADIN_DOMAIN'} ) { $host_defs{$host}{'ALADIN_DOMAIN'} = $ALADIN_DOMAIN ; } ;
 unless ( exists $host_defs{$host}{'AROME_DOMAIN'} ) { $host_defs{$host}{'AROME_DOMAIN'} = $AROME_DOMAIN ; } ;
+unless ( exists $host_defs{$host}{'NESTED_HIGHRES_DOMAIN'} ) { $host_defs{$host}{'NESTED_HIGHRES_DOMAIN'} = $NESTED_HIGHRES_DOMAIN ; } ;
 
 #
 # Define different test cases
@@ -286,6 +289,17 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  # Do not reuse already interpolated boundaries
  delete $test_defs{'AROME_BD_ALD'}{'INT_BDFILE'} ;
  delete $test_defs{'AROME_BD_ALD'}{'INI_SINI_FILE'} ;
+
+ &copy_conf('AROME_BD_ALD','AROME_BD_AROME');
+ $test_defs{'AROME_BD_AROME'}{'BDLIB'}      = $EXP.'_AROME_BD_ALD' ;
+ $test_defs{'AROME_BD_AROME'}{'HOST_MODEL'} = 'aro' ; 
+ $test_defs{'AROME_BD_AROME'}{'BDINT'}      = '1' ; 
+ $test_defs{'AROME_BD_AROME'}{'BDSTRATEGY'} = 'available' ;
+ $test_defs{'AROME_BD_AROME'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/archive/'.$host_defs{$host}{'AROME_DOMAIN'}.'/' ;
+ $test_defs{'AROME_BD_AROME'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'_AROME_BD_ALD/archive/@YYYY@/@MM@/@DD@/@HH@/';
+ # Do not reuse already interpolated boundaries
+ delete $test_defs{'AROME_BD_AROME'}{'INT_BDFILE'} ;
+ delete $test_defs{'AROME_BD_AROME'}{'INI_SINI_FILE'} ;
 
  &copy_conf('AROME','AROME_1D');
  $test_defs{'AROME_1D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'AROME_1D','nprocx');

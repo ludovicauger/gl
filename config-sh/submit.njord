@@ -78,8 +78,8 @@ if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
 } 
 
 ####################
-$nprocx=1;
-$nprocy=16;
+$nprocx=4;
+$nprocy=4;
 ####################
 
 $nproc = $nprocx * $nprocy ;
