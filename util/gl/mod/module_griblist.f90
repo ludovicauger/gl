@@ -432,6 +432,51 @@ MODULE griblist
  !
  !------------------------------------------------
  !
+ SUBROUTINE soft_check_key_name(k,g,n)
+
+    IMPLICIT NONE
+
+    ! Input
+    INTEGER(KIND=jpim),       INTENT(IN   ) :: n
+    TYPE(gribkey), INTENT(IN   ) :: g(n)
+    TYPE(gribkey), INTENT(INOUT) :: k
+
+    ! Local
+    INTEGER(KIND=jpim) :: i,nnn
+    LOGICAL :: found,lwrite
+    CHARACTER(LEN=16) cname
+
+    !--------------------------------------------
+
+    ! Set and store data
+    k%pos  = -1
+    nnn    = k%nnn
+    cname  = TRIM(k%name)
+    lwrite = k%lwrite
+
+    CHECK : DO i=1,n
+
+      found = ( TRIM(k%name) == TRIM(g(i)%name) )
+
+      IF ( found ) THEN 
+
+         k        = g(i)
+         k%nnn    = nnn
+         k%lwrite = lwrite
+         k%pos    = i
+
+         EXIT CHECK
+
+      ENDIF
+
+    ENDDO CHECK
+
+    RETURN
+
+ END SUBROUTINE soft_check_key_name
+ !
+ !------------------------------------------------
+ !
  SUBROUTINE soft_check_key(k,g,n)
 
     IMPLICIT NONE
