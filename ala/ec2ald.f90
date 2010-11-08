@@ -375,6 +375,7 @@ SUBROUTINE ec2ald(infile,outfile)
  ! Force scalars to > 0.
  !
 
+ surfkey%name = '#'
  DO j=1,nreadkey
 
     DO i=1,max_atmkey

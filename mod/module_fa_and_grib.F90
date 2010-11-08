@@ -52,7 +52,6 @@ MODULE fa_and_grib
         trans_tab(i)%cpar = trans_tab(i)%full_name(1:4)
         trans_tab(i)%ctyp = trans_tab(i)%full_name(5:)
     ENDIF
-    WRITE(6,*)'ADD',i,TRIM(trans_tab(i)%full_name)
   ENDDO
 
   k = i

@@ -4,6 +4,13 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
                               filegeo,ingeo,intpgeo,outgeo,&
                               hgt,readkey,allfld)
 
+ !
+ ! Interpolate and translate ECMWF TESSEL surface scheme to 
+ ! ALADIN 2L ISBA
+ !
+ ! Ulf Andrae, SMHI, 2010
+ !
+
  ! Modules
 
  USE glkind,    ONLY : jpim,jprb
@@ -11,13 +18,13 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  USE konstants, ONLY : gconv,rd1
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
                        int_print,clear_interpol,missing_data
- USE griblist,  ONLY : soft_check_key,glist
+ USE griblist,  ONLY : soft_check_key,glist,soft_check_key_name,        &
+                       print_gribkey
 
  IMPLICIT NONE
 
  ! Parameters
- REAL(KIND=jprb), PARAMETER :: mradius = 25.e3_jprb,   &   ! Maximum radius for SST search
-                               hgt_lim = 100._jprb         ! Maximum height difference for SST search in (gpm)
+ REAL(KIND=jprb), PARAMETER :: hgt_lim = 100._jprb         ! Maximum height difference for SST search in (gpm)
 
  LOGICAL,         PARAMETER :: fill_all = .TRUE.
 
@@ -36,7 +43,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
 
  INTEGER(KIND=jpim) :: i,j,k,lsm_pos,nradius,        &
                        iii(intpgeo%nlon,intpgeo%nlat),  &
-                       lst_pos,sst_pos
+                       lst_pos
 
  REAL(KIND=jprb), ALLOCATABLE ::        &
                        oldfld(:,:),     &
@@ -55,14 +62,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
 
  !----------------------------------------------------------------------
 
- ! Find the maximum radius in gridpoints
- ! 25km is assumed to be reasonable
-
- 
- nradius = NINT(mradius/outgeo%dlon)
- WRITE(6,*)'mradius',nradius,mradius,outgeo%dlon
- 
-
+ ! ALlocate
  ALLOCATE(fullfld(ingeo%nlon,ingeo%nlat),     &
               lsm(ingeo%nlon,ingeo%nlat),     &
              llsm(ingeo%nlon,ingeo%nlat),     &
@@ -72,59 +72,92 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
             mask1(intpgeo%nlon,intpgeo%nlat), &
             mask2(intpgeo%nlon,intpgeo%nlat))
 
- llsm = .FALSE.
+
+ lst_pos = -1 
 
  key = readkey(1)
 
  !
  ! Find the ALADIN lsm
  !
- key%ppp = 081
- key%lll = 000
- key%ttt = 105
- CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
+
+ key%name='SURFIND.TERREMER'
+ CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
  IF (key%pos == -1 ) THEN
    WRITE(6,*)'Could not find lsm'
    CALL abort
  ENDIF
  lsm_pos = key%pos
 
- sst_pos = -1 
- lst_pos = -1 
 
  !
  ! Read the ECMWF SST field and use it as LSM
  ! Since LSM and SST from MARS are not consistent
  ! This only works if it is of MARS type an !
  !
- key%ppp = 034
- key%lll = 000
- key%ttt = 001
+ key%name = '#'
+ key%ppp  = 034
+ key%lll  = 000
+ key%ttt  = 001
  CALL soft_check_key(key,glist%key,glist%nkey)
  CALL gread(lunit,filegeo%nlon,filegeo%nlat,key, &
             lsm(1:filegeo%nlon,1:filegeo%nlat))
  IF (key%pos == -1 ) CALL abort
 
+ IF ( lwrap ) THEN
+    lsm(2:filegeo%nlon+1,:) = lsm(1:filegeo%nlon  ,:)
+    lsm(1               ,:) = lsm(  filegeo%nlon+1,:)
+    lsm(ingeo%nlon      ,:) = lsm(2               ,:)
+ ENDIF
+ 
+
+ ! Interpolate ECMWF sst to sea points
+ llsm = ( lsm > 1.0_jprb ) 
+ WRITE(6,*)'Setup SST interpolation weights'
+       
+ CALL clear_interpol
+ CALL setup_interpol(ingeo,intpgeo)
+ CALL setup_weights(order,intpgeo,ingeo,llsm)
+
+ sst = missing_data
+ CALL interpolate(order,                     &
+          ingeo%nlon, ingeo%nlat,lsm,        &
+         intpgeo%nlon,intpgeo%nlat,sst)
+
  !
- ! Read the surface fields if it is not found in the fg file
+ ! Remove missing sea surface temperature points
+ !
+
+ mask1 = .TRUE.
+ mask2 = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb ) 
+ WHERE( ABS(sst-missing_data) < 1.e-6_jprb .AND. mask2 ) 
+    mask1 = .FALSE.
+ ENDWHERE
+
+ CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask2,sst,  &
+                   hgt(1:intpgeo%nlon,1:intpgeo%nlat),            &
+                   .TRUE.,hgt_lim,.FALSE.,0)
+ 
+ still_fill = ( .NOT. ALL(mask1) ) 
+
+
+ !
+ ! Read the surface fields 
  ! Rescaling to fit ALADIN is done further down on the interpolated fields
- ! when we have read the climate fields
  !
    
- ! 1 -                SST
- ! 2 SURFTEMPERATURE  Surface temperature  
- ! 3 SURFRESERV.EAU   Surface soil wetness  - Weight between tiles
- ! 4 SURFRESERV.GLACE Frozen superficial soil wetness 
- ! 5 PROFTEMPERATURE  Deep soil temperature  - Weight between tiles
- ! 6 PROFRESERV.EAU   Deep soil wetness  - Weight between tiles
- ! 7 PROFRESERV.GLACE Frozen deep soil wetness
- ! 8 SURFRESERV.INTER Interception content
- ! 9 SURFRESERV.NEIGE Snow depth
-
  DO j=npar_surf_clim+1,npar_surf_clim + npar_surf
 
     CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),   &
                fullfld(1:filegeo%nlon,1:filegeo%nlat))
+
+    IF ( (      readkey(j)%pos ==  -1   .OR.    &
+               readkey(j)%pos == -99 ) .AND.    &
+          .NOT. readkey(j)%loptional          ) THEN
+      CALL print_gribkey('Missing:',readkey(j))
+      CALL abort
+    ENDIF
+
 
     IF ( lwrap ) THEN
         fullfld(2:filegeo%nlon+1,:) = fullfld(1:filegeo%nlon  ,:)
@@ -133,46 +166,6 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
     ENDIF
 
     SELECT CASE(readkey(j)%ppp)
-
-    CASE(034)
-
-       ! This is sea surface temperature
-       sst_pos = j
-
-       IF ( .NOT. ALL (llsm .EQV. ( lsm > 1.0 ) ) ) THEN
-
-          WRITE(6,*)'Setup SST interpolation weights'
-
-          llsm = ( lsm > 1.0 ) 
-       
-          CALL clear_interpol
-          CALL setup_interpol(ingeo,intpgeo)
-          CALL setup_weights(order,intpgeo,ingeo,llsm)
-
-       ENDIF 
-
-       sst = missing_data
-       CALL interpolate(order,                         &
-                ingeo%nlon, ingeo%nlat,fullfld,        &
-               intpgeo%nlon,intpgeo%nlat,sst)
-
-       readkey(j)%lwrite = .FALSE.
-
-       !
-       ! Remove missing sea surface temperature points
-       !
-
-       mask1 = .TRUE.
-       mask2 = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb ) 
-       WHERE( ABS(sst-missing_data) < 1.e-6_jprb .AND. mask2 ) 
-          mask1 = .FALSE.
-       ENDWHERE
-
-       CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask2,sst,  &
-                         hgt(1:intpgeo%nlon,1:intpgeo%nlat),            &
-                         .TRUE.,hgt_lim,.FALSE.,0)
-       
-       still_fill = ( .NOT. ALL(mask1) ) 
 
     CASE(139,235)
 
@@ -213,18 +206,20 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
 
     CASE DEFAULT
 
+       ! Other variables are interpolated over land only
+       ! Sea points are filled further down
+
        IF ( .NOT. ALL (llsm .EQV. ( lsm < 1.0_jprb ) ) ) THEN
 
           llsm = ( lsm < 1.0_jprb ) 
-       
-          llsm = .TRUE.
+
           CALL clear_interpol
           CALL setup_interpol(ingeo,intpgeo)
           CALL setup_weights(order,intpgeo,ingeo,llsm)
 
        ENDIF 
 
-       oldfld = allfld(1:intpgeo%nlon,1:intpgeo%nlat,j)
+       allfld(1:intpgeo%nlon,1:intpgeo%nlat,j) = missing_data
        CALL interpolate(order,                      &
             ingeo%nlon, ingeo%nlat,fullfld,         &
             intpgeo%nlon,intpgeo%nlat,              &
@@ -245,8 +240,6 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
                             hgt(1:intpgeo%nlon,1:intpgeo%nlat),    &
                          .FALSE.,1._jprb,fill_all,0)
 
-       WHERE (.NOT. mask1 ) allfld(1:intpgeo%nlon,1:intpgeo%nlat,j) = oldfld
-
     END SELECT 
 
  ENDDO
@@ -255,12 +248,10 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  ! Mix the sst/lst fields
  !
 
- IF ( sst_pos == -1 .OR. lst_pos == -1 ) THEN
+ IF ( lst_pos == -1 ) THEN
     WRITE(6,*)'SST or LST not found in file'
     CALL abort
  ENDIF
-
- WRITE(6,*)lst_pos,sst_pos
 
  WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5_jprb )
    allfld(1:intpgeo%nlon,1:intpgeo%nlat,lst_pos) = lst
@@ -300,29 +291,22 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  !
  !11 SURFRES.EVAPOTRA              240                Resistance to evapotranspiration
  !
- key%ppp = 240
- key%lll = 000
- key%ttt = 105
-
- CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
+ key%name = 'SURFRES.EVAPOTRA'
+ CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos ) = 0.1_jprb
 
  !
  ! 9 SURFRESERV.GLACE (kg/m2)      ??? (m3/m3)        Frozen superficial soil wetness 
  !
- key%ppp = 193
- key%lll = 000
- key%ttt = 105
- CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
+ key%name = 'SURFRESERV.GLACE'
+ CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos ) = 0.0_jprb
 
  !
  !10 PROFRESERV.GLACE (kg/m2)      ??? (m3/m3)        Frozen deep soil wetness
  !
- key%ppp = 193
- key%lll = 999
- key%ttt = 105
- CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
+ key%name = 'PROFRESERV.GLACE'
+ CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos ) = 0.0_jprb
 
  ! ------------------------------------------
@@ -330,50 +314,108 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  ! ------------------------------------------
 
  !
- ! Rescaling
+ ! Do some rescaling and set values over sea
  !
 
  ! First find the soil depth
  climkey = key
- climkey%ppp = 237
- climkey%lll = 000
- climkey%ttt = 105
- CALL soft_check_key(climkey,readkey(1:nreadkey),nreadkey)
+ climkey%name = 'SURFEPAIS.SOL'
+ CALL soft_check_key_name(climkey,readkey(1:nreadkey),nreadkey)
 
+
+ !
  ! Surface soil wetness
- key%ppp = 039
- key%lll = 000
- key%ttt = 112
- CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
+ !
+ key%name = 'SURFRESERV.EAU'
+ CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
+
+ WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
+   allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 0.0_jprb
+ ENDWHERE
+
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) =    &
  MAX(0.0_jprb,allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos)*rd1*gconv)
 
+
+ !
  ! Deep soil wetness
- key%ppp = 040
- key%lll = 007
- key%ttt = 112
- CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
+ !
+ key%name = 'PROFRESERV.EAU'
+ CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
+
+ WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
+   allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 0.0_jprb
+ ENDWHERE
+
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = &
  MAX(0._jprb,allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos))
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = &
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) * &
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,climkey%pos) * gconv
 
+
+ !
+ ! Set values over sea for the following
+ !
+
+ !
  ! Snow depth
- key%ppp = 141
- key%lll = 000
- key%ttt = 001
- CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
+ !
+ key%name = 'SURFRESERV.NEIGE'
+ CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
+
+ WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
+   allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 0.0_jprb
+ ENDWHERE
+
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) =   &
  MAX(0._jprb,allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos)*gconv)
 
+ !
  ! Canopy water
- key%ppp = 198
- key%lll = 000
- key%ttt = 001
- CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
+ !
+ key%name = 'SURFRESERV.INTER'
+ CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
+
+ WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
+   allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 0.0_jprb
+ ENDWHERE
+
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos)  =   &
  MAX(0._jprb,allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos))
+
+ !
+ ! Deep temperature
+ !
+ key%name = 'PROFTEMPERATURE'
+ CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
+
+ WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
+   allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = &
+   allfld(1:intpgeo%nlon,1:intpgeo%nlat,lst_pos) 
+ ENDWHERE
+
+ !
+ ! Snow albedo
+ !
+
+ key%name = 'SURFALBEDO NEIGE'
+ CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
+
+ WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
+   allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 0.85_jprb
+ ENDWHERE
+
+ !
+ ! Snow density
+ !
+
+ key%name = 'SURFDENSIT.NEIGE'
+ CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
+
+ WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
+   allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 100.0_JPRB
+ ENDWHERE
 
  ! Clean memory
  DEALLOCATE(fullfld,lsm,lst,sst,llsm,mask1,mask2)

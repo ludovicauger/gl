@@ -25,7 +25,7 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  ! Local
 
  INTEGER(KIND=jpim) :: i,j,iis,iie,nlev,             &
-                       ii_geo,ii_sst,nnnq
+                       ii_geo,nnnq
 
  CHARACTER(LEN=03) :: ci = ''
 
@@ -128,6 +128,8 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  readkey(iis:iie)%nnn = 000
  readkey(iis:iie)%ggg = 001
  readkey(iis:iie)%pos = -99
+ readkey(4)%name = 'SURFEPAIS.SOL'
+ readkey(8)%name = 'SURFIND.TERREMER'
 
 
  !
@@ -157,22 +159,23 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  ! Only used for interpolation
  !12                               034                SST
 
- npar_surf = 12
+ npar_surf = 11
 
  iis = iie + 1
  iie = iis + npar_surf - 1
 
- readkey(iis:iie)%ppp = (/235,039,170,040,198,141,032,033,193,193,240,034/)
- readkey(iis:iie)%lll = (/000,000,007,007,000,000,000,000,000,999,000,000/)
- readkey(iis:iie)%ttt = (/001,112,112,112,001,001,001,001,105,105,105,001/)
- readkey(iis:iie)%ggg = (/128,128,128,128,128,128,128,128,001,001,001,128/)
+ readkey(iis:iie)%ppp = (/235,039,170,040,198,141,032,033,193,193,240/)
+ readkey(iis:iie)%lll = (/000,000,007,007,000,000,000,000,000,999,000/)
+ readkey(iis:iie)%ttt = (/001,112,112,112,001,001,001,001,105,105,105/)
+ readkey(iis:iie)%ggg = (/128,128,128,128,128,128,128,128,001,001,001/)
  readkey(iis:iie)%nnn = 000
 
- ! Do not require ice and evapotranspration
- readkey(iie-3:iie-1)%loptional = (/.TRUE.,.TRUE.,.TRUE./)
+ readkey(iis:iie)%name = &
+   (/'SURFTEMPERATURE','SURFRESERV.EAU','PROFTEMPERATURE','PROFRESERV.EAU','SURFRESERV.INTER','SURFRESERV.NEIGE', &
+     'SURFALBEDO NEIGE','SURFDENSIT.NEIGE','SURFRESERV.GLACE','PROFRESERV.GLACE','SURFRES.EVAPOTRA'/)
 
- ii_sst = iie
- readkey(ii_sst)%lwrite = .FALSE.
+ ! Do not require ice and evapotranspration
+ readkey(iie-2:iie)%loptional = (/.TRUE.,.TRUE.,.TRUE./)
 
 
  !
@@ -336,7 +339,6 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  !
 
  CALL soft_check_key(readkey(ii_geo),glist%key,glist%nkey)
- IF ( ii_sst /= 0 ) CALL soft_check_key(readkey(ii_sst),glist%key,glist%nkey)
 
  ! Print a list 
  IF (printlev > 1 ) CALL print_allkeys(readkey,nreadkey)
