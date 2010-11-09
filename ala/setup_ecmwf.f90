@@ -1,5 +1,6 @@
 SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
 
+
  ! 
  ! Setup the namelist for ALADIN LBC coupling with ECMWF
  ! 
@@ -171,7 +172,7 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  readkey(iis:iie)%nnn = 000
 
  readkey(iis:iie)%name = &
-   (/'SURFTEMPERATURE','SURFRESERV.EAU','PROFTEMPERATURE','PROFRESERV.EAU','SURFRESERV.INTER','SURFRESERV.NEIGE', &
+   (/'SURFTEMPERATURE ','SURFRESERV.EAU  ','PROFTEMPERATURE ','PROFRESERV.EAU  ','SURFRESERV.INTER','SURFRESERV.NEIGE', &
      'SURFALBEDO NEIGE','SURFDENSIT.NEIGE','SURFRESERV.GLACE','PROFRESERV.GLACE','SURFRES.EVAPOTRA'/)
 
  ! Do not require ice and evapotranspration
