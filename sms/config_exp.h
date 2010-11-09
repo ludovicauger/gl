@@ -257,10 +257,21 @@ case $DOMAIN in
       BDNLON=320                              # Number of points in intermediate area (x)
       BDNLAT=320                              # Number of points in intermediate area (y)
    ;;
+   IRELAND150)
+     TSTEP=360                               # Time step
+     NLON=50                                 # Number of points (x)
+     NLAT=50                                 # Number of points (y)
+     LONC=-8.5                               # Longitude of domain centre (degrees)
+     LATC=53.50                              # Latitude of domain center (degrees)
+     GSIZE=15000.                            # Grid size in meters (x,y)
+     LON0=0.0                                # Reference longitude of the projection (degrees)
+     LAT0=53.5                               # Reference latitude of the projection (degrees)
+     BDNLON=80                              # Number of points in intermediate area (x)
+     BDNLAT=80                              # Number of points in intermediate area (y)
     IRELAND25)
       TSTEP=60                                # Time step
-      NLON=300                                # Number of points (x)
-      NLAT=300                                # Number of points (y)
+      NLON=540                                # Number of points (x)
+      NLAT=500                                # Number of points (y)
       LONC=-7.5                               # Longitude of domain centre (degrees)
       LATC=53.50                              # Latitude of domain center (degrees)
       GSIZE=2500.                             # Grid size in meters (x,y)
