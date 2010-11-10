@@ -186,3 +186,4 @@ export RSYNC_EXCLUDE='--exclude=.svn'
 export RCP
 
 RCP=scp
+export MAKEUP=yes

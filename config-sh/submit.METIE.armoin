@@ -40,7 +40,7 @@ sub get_job
    );
 
 # Scalar jobs
-@scalar_list = ('Build_rootpack',
+@scalar_list = ('Build_rootpack','Makeup',
                 'ClimateInter','Climate',
                 'RunInit','RunBatodb',
                 'ifs2ald','hir2ald','Prep_ini_surfex','FirstGuess',
@@ -54,6 +54,7 @@ sub get_job
 
 
 $job_list{'Build_rootpack'}{'ZGMK_THREADS'}    = 'export GMK_THREADS=8';
+$job_list{'Makeup'}{'ZNPROC'}    = 'export NPROC=6';
 $job_list{'RunBatodb'}{'ZNPOOLS'} = 'export NPOOLS=1' ;
 $job_list{'RunCanari'}{'ZNPOOLS'} = 'export NPOOLS=1' ;
 
