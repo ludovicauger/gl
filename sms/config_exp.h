@@ -268,6 +268,7 @@ case $DOMAIN in
      LAT0=53.5                               # Reference latitude of the projection (degrees)
      BDNLON=80                              # Number of points in intermediate area (x)
      BDNLAT=80                              # Number of points in intermediate area (y)
+   ;;
     IRELAND25)
       TSTEP=60                                # Time step
       NLON=540                                # Number of points (x)
