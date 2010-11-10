@@ -9,15 +9,15 @@ set -x
 if [ "$COMPCENTRE" = ECMWF ]; then
    emkdir -p ${ECFSLOC}:$HM_EXP > /dev/null 2>&1
    if [ "$ECFSGROUP" != "default" ]; then
-      echgrp $ECFSGROUP ${ECFSLOC}:$HM_EXP
+     sleep 5; echgrp $ECFSGROUP ${ECFSLOC}:$HM_EXP
    fi
-   echmod 750 ${ECFSLOC}:$HM_EXP
+   sleep 5; echmod 750 ${ECFSLOC}:$HM_EXP
    if [ "${ECFSLOC}" = ectmp ]; then
      emkdir -p ec:$HM_EXP > /dev/null 2>&1
 	 if [ "$ECFSGROUP" != "default" ]; then
-		echgrp $ECFSGROUP ec:$HM_EXP
+		sleep 5; echgrp $ECFSGROUP ec:$HM_EXP
 	 fi
-     echmod 750 ec:$HM_EXP
+     sleep 5; echmod 750 ec:$HM_EXP
    fi
 fi
 

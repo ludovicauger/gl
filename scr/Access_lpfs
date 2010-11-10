@@ -64,9 +64,9 @@ EOP
       [ "$SMSTRYNO" -gt 1 ] && sleep 5
       if [ $action = to ]; then
         if [ "$ECFSGROUP" != "default" ]; then
-          echgrp \$ECFSGROUP $host2$dest
+          sleep 5; echgrp \$ECFSGROUP $host2$dest
         fi
-        echmod 640 $host2$dest
+        sleep 5; echmod 640 $host2$dest
       fi
 # mkdir
    elif [ $action = mk ]; then
@@ -83,7 +83,7 @@ EOP
         pth=\$1
         until [ \$depth -gt 0 ]; do
           if [ "\$ECFSGROUP" != "default" ]; then
-            echgrp \$ECFSGROUP \$pth
+            sleep 5; echgrp \$ECFSGROUP \$pth
           fi
           echmod 750 \$pth
           pth=\`dirname \$pth\`
