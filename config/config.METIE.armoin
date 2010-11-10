@@ -8,12 +8,12 @@ CPP        := /lib/cpp -E -traditional
 DEBUGFLAGS := -check all -O0 -ftrapuv  -align all -g
 
 # C
-CC      := icc
+CC      := mpicc
 CCFLAGS :=  -O2 -xT -m64   -g  $(MACHINECPP) 
  # -xT
 
 # Fortran
-FC := ifort
+FC := mpif90
 MYFCFLAGS := -O2 -xT -m64 -traceback -g -i4 -r8 -DLITTLE_ENDIAN -convert big_endian
 
 # Modules
