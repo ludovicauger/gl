@@ -34,7 +34,7 @@ if [ "$COMPCENTRE" == "ECMWF" -a $ARCHIVE_ECMWF == "yes" ]; then
   if [ "$ECFSGROUP" != "default" ]; then
     sleep 5; echgrp $ECFSGROUP ${ECFSLOC}:$HM_EXP
   fi
-  sleep 5; chmod 750 ${ECFSLOC}:$HM_EXP
+  sleep 5; echmod 750 ${ECFSLOC}:$HM_EXP
 
   buildlog="$HM_DATA/HM_Build_00.html"
   if [ -f $buildlog ]; then
@@ -61,7 +61,7 @@ if [ "$COMPCENTRE" == "ECMWF" -a $ARCHIVE_ECMWF == "yes" ]; then
     cd $ARCHIVE || exit
     tar cvf all_timings.tar *_timing.dat
     Access_lpfs -to all_timings.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/all_timings.tar
-    sleep 5;echmod 750 ${ECFSLOC}:$HM_EXP/$YY/$MM/$DD/$HH
+    sleep 5; echmod 750 ${ECFSLOC}:$HM_EXP/$YY/$MM/$DD/$HH
 
   fi
 
