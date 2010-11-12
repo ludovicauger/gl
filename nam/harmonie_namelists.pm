@@ -3625,7 +3625,7 @@ NAMXFU=>{
  },
  NAMPAR1=>{
   'LSLONDEM' => '.TRUE.,',
-  'LSPLIT' => '.TRUE.,',
+  'LSPLIT' => '.FALSE.,',
   'NCOMBFLEN' => '1800000,',
   'NSTRIN' => '4,',
   'NSTROUT' => '4,',
