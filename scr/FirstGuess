@@ -39,11 +39,14 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
    fi
    if [ $ANAATMO = 4DVAR ] ; then
       LLL=$( perl -e "printf('%4.4i', $ZFCINT/2)" )
+      LLLDFI=$( perl -e "printf('%4.4i', $ZFCINT)" )
    else
       LLL=$( perl -e "printf('%4.4i', $ZFCINT)" )
+      LLLDFI=$( perl -e "printf('%4.4i', $ZFCINT)" )
    fi
 
    FG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLL
+   FGDFI=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLLDFI
 
    if [ "$FIRST_FG" -a $DTG -eq $DTGBEG ] ; then
       # Redefine FG if given by user
@@ -73,6 +76,7 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
    # Point to the very first guess and forecast start
    # If we run 4DVAR and CANARI_* no assimilation during the first cycle 
    ln -sf $FG $WRK/very_first_guess
+   ln -sf $FGDFI $WRK/first_guess_dfi
    ln -sf $FG $WRK/fc_start
 
    # Check the SURFEX FGS

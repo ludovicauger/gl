@@ -146,8 +146,7 @@ if [ $DFI == "idfi" ] ; then
    # Link initial and boundary files 
    #
 
-
-   ln -sf $WRK/very_first_guess ICMSH${CNMEXP}INIT
+   ln -sf $WRK/first_guess_dfi ICMSH${CNMEXP}INIT
    ln -sf $BDFILE               ELSCF${CNMEXP}ALBC000
    ln -sf $BDFILE               ELSCF${CNMEXP}ALBC999
 

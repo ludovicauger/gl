@@ -94,6 +94,10 @@ EOF
      if [ "$ANAATMO" == "none" -o "$ANAATMO" == "blending" ] && \
         [ "$ANASURF" == "none" ] ; then
        ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II fort.10
+     elif [ "$ANAATMO" == "4DVAR" ] ; then 
+           if [ -s $ARCHIVE/ICMSHANAL+0000 ] ; then
+             ln -s $ARCHIVE/ICMSHANAL+0000 fort.10
+           fi
      else
         if [ -s $ARCHIVE/ANAB1999+0000 ] ; then
           ln -s $ARCHIVE/ANAB1999+0000 fort.10
