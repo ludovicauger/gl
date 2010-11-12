@@ -91,7 +91,7 @@ $par_job{'ZMPPEXEC'} = 'export MPPEXEC="/usr/bin/mpiexec -n '.$nproc.' "' ;
 @backg_list  =  ('InitRun','Build_master','Build_others',
                  'Build_gmkpack','Build_rootpack','Build_pack',
                  'Make_monitor','Make_oulan','Make_gl',
-                 'CollectLogs','Wrapup',
+                 'CollectLogs','Wrapup','Makeup',
                  'Prepare_cycle','Boundary_strategy','RunInit',
                  'ExtractBD','FirstGuess','RunBatodb',
                  'Archive_log','Listen','Wait4file','Fldver','AccuFldver',
