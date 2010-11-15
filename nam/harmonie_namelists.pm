@@ -1132,6 +1132,7 @@ NAMPHY2=>{
   'XDRMUP' => '800.,',
  },
  NAMXFU=>{
+  'LTXNEB' => '.TRUE.',
   'LXCLP' => '.TRUE.,',
   'LXCLS' => '.TRUE.,',
   'LXFU' => '.TRUE.,',
