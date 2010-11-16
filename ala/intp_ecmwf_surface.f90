@@ -41,15 +41,20 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,k,lsm_pos,nradius,        &
+ INTEGER(KIND=jpim) :: i,j,k,lsm_pos,nradius,           &
                        iii(intpgeo%nlon,intpgeo%nlat),  &
-                       lst_pos
+                       lst_pos,sst_pos,slt_pos,         &
+                       swvl1_pos,swvl2_pos,clay_pos
+
 
  REAL(KIND=jprb), ALLOCATABLE ::        &
                        oldfld(:,:),     &
                       fullfld(:,:),     &
+                        inswi(:,:),     &
+                       outswi(:,:),     &
                           lsm(:,:),     &
                           lst(:,:),     &
+                          slt(:,:),     &
                           sst(:,:)
 
  LOGICAL :: still_fill
@@ -66,6 +71,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  ALLOCATE(fullfld(ingeo%nlon,ingeo%nlat),     &
               lsm(ingeo%nlon,ingeo%nlat),     &
              llsm(ingeo%nlon,ingeo%nlat),     &
+              slt(ingeo%nlon,ingeo%nlat),     &
               lst(intpgeo%nlon,intpgeo%nlat), &
               sst(intpgeo%nlon,intpgeo%nlat), &
            oldfld(intpgeo%nlon,intpgeo%nlat), &
@@ -78,7 +84,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  key = readkey(1)
 
  !
- ! Find the ALADIN lsm
+ ! Find ALADIN lsm and clay
  !
 
  key%name='SURFIND.TERREMER'
@@ -88,6 +94,32 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
    CALL abort
  ENDIF
  lsm_pos = key%pos
+
+ key%name = 'SURFPROP.ARGILE'
+ CALL soft_check_key(key, readkey(1:nreadkey), nreadkey)
+ IF (key%pos == -1 ) THEN
+   WRITE(6,*)'Could not find clay'
+   CALL abort
+ ENDIF
+ clay_pos = key%pos
+
+
+ ! Read the ECMWF Soil Texture Type field
+ key%name = '#'
+ key%ppp  = 043
+ key%lll  = 000
+ key%ttt  = 001
+ CALL soft_check_key(key,glist%key,glist%nkey)
+ CALL gread(lunit,filegeo%nlon,filegeo%nlat,key, &
+            slt(1:filegeo%nlon,1:filegeo%nlat))
+ IF (key%pos == -1 ) CALL abort
+
+ IF ( lwrap ) THEN
+    slt(2:filegeo%nlon+1,:) = slt(1:filegeo%nlon  ,:)
+    slt(1               ,:) = slt(  filegeo%nlon+1,:)
+    slt(ingeo%nlon      ,:) = slt(2               ,:)
+ ENDIF
+ slt_pos = key%pos
 
 
  !
@@ -109,7 +141,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
     lsm(1               ,:) = lsm(  filegeo%nlon+1,:)
     lsm(ingeo%nlon      ,:) = lsm(2               ,:)
  ENDIF
- 
+
 
  ! Interpolate ECMWF sst to sea points
  llsm = ( lsm > 1.0_jprb ) 
@@ -158,7 +190,6 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
       CALL abort
     ENDIF
 
-
     IF ( lwrap ) THEN
         fullfld(2:filegeo%nlon+1,:) = fullfld(1:filegeo%nlon  ,:)
         fullfld(1               ,:) = fullfld(  filegeo%nlon+1,:)
@@ -203,6 +234,79 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
        CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask2,lst,   &
                          hgt(1:intpgeo%nlon,1:intpgeo%nlat),             &
                          .FALSE.,100._jprb,fill_all,0)
+
+
+    CASE(039,040)
+
+       !
+       ! Soil water conversion
+       !
+
+       IF ( .NOT. ALL (llsm .EQV. ( lsm < 1.0_jprb ) ) ) THEN
+
+          llsm = ( lsm < 1.0_jprb ) 
+
+          WRITE(6,*)'Setup land interpolation weights'
+       
+          ! This is land surface temperature
+          CALL clear_interpol
+          CALL setup_interpol(ingeo,intpgeo)
+          CALL setup_weights(order,intpgeo,ingeo,llsm)
+
+       ENDIF 
+
+       ! Allocate temporary arrays for Soil Wetness Index
+
+       ALLOCATE(inswi(ingeo%nlon,ingeo%nlat),     &
+               outswi(intpgeo%nlon,intpgeo%nlat))
+
+       ! Compute SWI from Soil Moisture
+
+       CALL ecswi( allfld(1:ingeo%nlon,1:ingeo%nlat,j),  &
+                     slt(1:ingeo%nlon,1:ingeo%nlat),     &
+                   inswi(1:ingeo%nlon,1:ingeo%nlat),     &
+                    ingeo%nlon, ingeo%nlat)
+
+       !
+       ! Interpolate to output grid, and fill missing data
+       !
+
+       CALL interpolate(order,                         &
+                 ingeo%nlon,  ingeo%nlat,inswi,        &
+               intpgeo%nlon,intpgeo%nlat,outswi)
+
+       !
+       ! Remove missing land data
+       !
+
+       mask1 = .TRUE.
+       mask2 = (   allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5_jprb ) 
+       WHERE( ABS( outswi-missing_data) < 1.e-6_jprb .AND. mask2 ) 
+          mask1 = .FALSE.
+       ENDWHERE
+
+       CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask2, &
+                         allfld(1:intpgeo%nlon,1:intpgeo%nlat,j),  &
+                            hgt(1:intpgeo%nlon,1:intpgeo%nlat),    &
+                         .FALSE.,1._jprb,fill_all,0)
+
+       ! Set swi for seapoints
+       WHERE( .NOT. mask2 ) outswi = 1.0_jprb
+
+
+       !
+       ! Compute water content from SWI
+       !
+
+       CALL aldswi(outswi,                                       &
+                allfld(1:intpgeo%nlon,1:intpgeo%nlat,clay_pos),  &
+                allfld(1:intpgeo%nlon,1:intpgeo%nlat,j),         &
+                intpgeo%nlon, intpgeo%nlat)
+
+
+      ! Deallocate temporary fields
+
+      DEALLOCATE(inswi, outswi)
 
     CASE DEFAULT
 
