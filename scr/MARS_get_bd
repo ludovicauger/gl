@@ -157,7 +157,7 @@ cat >> $FILE <<EOF
 $COMMAND,
     TYPE       = AN,
     STEP       = 0,
-    PARAM      = 31/34
+    PARAM      = 31/34/43
 EOF
 
 

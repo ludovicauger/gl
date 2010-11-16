@@ -129,8 +129,9 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  readkey(iis:iie)%nnn = 000
  readkey(iis:iie)%ggg = 001
  readkey(iis:iie)%pos = -99
- readkey(4)%name = 'SURFEPAIS.SOL'
- readkey(8)%name = 'SURFIND.TERREMER'
+ readkey( 4)%name = 'SURFEPAIS.SOL'
+ readkey( 8)%name = 'SURFIND.TERREMER'
+ readkey(12)%name = 'SURFPROP.ARGILE'
 
 
  !
