@@ -4,7 +4,7 @@
      x                  key,
      x                  AFULL,BFULL,AHALF,BHALF,
      x                  err_ind,found_lsm,
-     x                  LUNARC)
+     x                  LUNARC,larome)
 C
 
       USE glkind, ONLY: jpim,jprb
@@ -21,6 +21,7 @@ C
       INTEGER(KIND=jpim) ntyp
       PARAMETER(ntyp=5)
       INTEGER(KIND=jpim) NLEV,NX,NY
+      LOGICAL LAROME
       REAL(KIND=jprb) FIS(NX,NY),         PS(NX,NY),
      X       T(NX,NY,NLEV),     Q(NX,NY,NLEV),
      X       u(NX,NY,NLEV),     v(NX,NY,NLEV),
@@ -234,6 +235,48 @@ C
       ENDIF
       ENDIF
 C
+      IF ( LAROME ) THEN
+         ACCPRC = 0.
+C
+C*              5.8.1 accumulated rainfall
+C
+         key%name = '#'
+         key%TTT = 105
+         key%ppp = 061
+         key%lll = 457
+         CALL print_gribkey('Try',key)
+         CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+         IF ( key%pos == -1 ) THEN
+            ACCPRL = err_ind
+            WRITE(6,*)'no value from 061'
+         ELSE
+            ACCPRL = fldwrk(1:nx,1:ny)
+C
+C*             5.8.2 accumulated snow
+C
+            key%name = '#'
+            key%TTT = 105
+            key%ppp = 062
+            key%lll = 457
+            CALL print_gribkey('Try',key)
+            CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+            ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
+   
+C
+C*             5.8.3 accumulated graupel
+C
+            key%name = '#'
+            key%TTT = 105
+            key%ppp = 063
+            key%lll = 457
+            CALL print_gribkey('Try',key)
+            CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+            ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
+   
+         ENDIF
+
+
+      ELSE
 C
 C*             5.8.1 large scale precipitation
 C
@@ -293,6 +336,9 @@ C
          ACCPRC = ACCPRC + fldwrk(1:nx,1:ny)
       ENDIF
       ENDIF
+      ENDIF
+
+
       ENDIF
 C
 C
