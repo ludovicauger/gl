@@ -504,7 +504,7 @@ c
        first_file=.false.
 
 #ifdef ALADIN
-      CASE(1,3)
+      CASE(1)
 
          call getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
@@ -513,7 +513,22 @@ c
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            err_ind,found_lsm,
-     x            lunarc)
+     x            lunarc,.false.)
+
+         ts_t = ts
+         first_file=.false.
+
+      CASE(3)
+
+         call getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,
+     x            fis,ps,t,q,u,v,ts,
+     x            t2m,rh2m,u10m,v10m,accprl,accprc,
+     x            ntotal,mask,land_limit,
+     x            key,
+     x            afull,bfull,ahalf,bhalf,
+     x            err_ind,found_lsm,
+     x            lunarc,.true.)
+
 
          ts_t = ts
          first_file=.false.
