@@ -466,7 +466,7 @@ DO JROF = 1 , KNBPT
 
         ZWSA = PWS(JROF) + ZWSD*RD1*XRHOLW
         ZWPA = PWP(JROF) + ZWPD*PD2(JROF)*XRHOLW
-        PWS(JROF) = MAX(ZEPW*RD1*GCONV,MIN(ZWSMX(JROF),ZWSA))
+        PWS(JROF) = MAX(REPS1*RD1*XRHOLW,MIN(ZWSMX(JROF),ZWSA))
 
 
 ! contenu en eau total minimum
