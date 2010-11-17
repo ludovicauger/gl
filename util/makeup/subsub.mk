@@ -102,7 +102,6 @@ tidy:
 
 ifeq ($(PROJ),utilgl)
 FCFLAGS += $(DALADIN)
-FCFLAGS += $(AUTODBL)
 endif
 
 ifeq ($(PROJ),utiloulan)
