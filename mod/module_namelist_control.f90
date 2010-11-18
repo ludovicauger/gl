@@ -64,6 +64,7 @@ MODULE namelist_control
  LOGICAL :: lwrite_pponly = .FALSE.        ! Write only fields from pppkey
  LOGICAL :: linterp_field = .TRUE.         ! Interpolation is done to a field,
                                            ! not to a point
+ LOGICAL :: lbitsperlevel = .FALSE.        ! Preserve bits per level of incoming file
  LOGICAL :: lphys_area    = .FALSE.        ! Only write out the physical model
                                            ! domain nlon - nlon_e 
  LOGICAL :: lnhdyn        = .FALSE.        ! Create and aladin file for NH runs
@@ -110,7 +111,7 @@ MODULE namelist_control
            lphys_area,                             &
            ldemand_inside,                         &
            lignore_duplicates,                     &
-           lresample,                              &
+           lresample,lbitsperlevel,                &
            lnhdyn,lqgp,                            &
            afull,bfull,ahalf,bhalf,                &
            gplat,gplon,                            &
