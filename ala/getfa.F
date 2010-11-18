@@ -240,10 +240,10 @@ C
 C
 C*              5.8.1 accumulated rainfall
 C
-         key%name = '#'
-         key%TTT = 105
-         key%ppp = 061
-         key%lll = 457
+         key%name = 'SURFACCPLUIE'
+c        key%TTT = 105
+c        key%ppp = 061
+c        key%lll = 457
          CALL print_gribkey('Try',key)
          CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
          IF ( key%pos == -1 ) THEN
@@ -254,10 +254,10 @@ C
 C
 C*             5.8.2 accumulated snow
 C
-            key%name = '#'
-            key%TTT = 105
-            key%ppp = 062
-            key%lll = 457
+            key%name = 'SURFACCNEIGE'
+c           #key%TTT = 105
+c           #key%ppp = 062
+c           #key%lll = 457
             CALL print_gribkey('Try',key)
             CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
             ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
@@ -265,10 +265,10 @@ C
 C
 C*             5.8.3 accumulated graupel
 C
-            key%name = '#'
-            key%TTT = 105
-            key%ppp = 063
-            key%lll = 457
+            key%name = 'SURFACCGRAUPEL'
+c           #key%TTT = 105
+c           #key%ppp = 063
+c           #key%lll = 457
             CALL print_gribkey('Try',key)
             CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
             ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
