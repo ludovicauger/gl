@@ -19,6 +19,7 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
  TYPE(geometry), INTENT(INOUT) :: ingeo,newgeo
  LOGICAL,        INTENT(OUT  ) :: lwrap
 
+ CHARACTER :: arakawa 
  REAL(KIND=jprb) :: wx,wy,west,south
 
  !-----------------------------------------------
@@ -82,7 +83,11 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
 
     ! If projection is == -1 copy geometry
 
+    arakawa = newgeo%arakawa
     newgeo = ingeo
+
+    ! Allow just arakawa to be changed, to stagger/destagger grids
+    if (arakawa /= '#')  newgeo%arakawa = arakawa
 
     ! Check if a subarea is defined
 
