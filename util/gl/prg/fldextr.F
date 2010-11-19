@@ -508,7 +508,7 @@ c
 
          call getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
-     x            t2m,rh2m,u10m,v10m,accprl,accprc,
+     x            t2m,rh2m,u10m,v10m,gust,accprl,accprc,
      x            ntotal,mask,land_limit,
      x            key,
      x            afull,bfull,ahalf,bhalf,
@@ -522,7 +522,7 @@ c
 
          call getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
-     x            t2m,rh2m,u10m,v10m,accprl,accprc,
+     x            t2m,rh2m,u10m,v10m,gust,accprl,accprc,
      x            ntotal,mask,land_limit,
      x            key,
      x            afull,bfull,ahalf,bhalf,
