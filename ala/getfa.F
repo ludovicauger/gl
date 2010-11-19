@@ -1,5 +1,5 @@
       SUBROUTINE GETFA(NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
-     x                  t2m,rh2m,u10m,v10m,accprl,accprc,
+     x                  t2m,rh2m,u10m,v10m,gust,accprl,accprc,
      x                  ntotal,mask,land_limit,
      x                  key,
      x                  AFULL,BFULL,AHALF,BHALF,
@@ -29,10 +29,11 @@ C
      x     t2m(nx,ny),        rh2m(nx,ny),
      x    u10m(nx,ny),       v10m(nx,ny),
      x  accprl(nx,ny),     accprc(nx,ny),
-     x  ntotal(nx,ny),
+     x  ntotal(nx,ny),     gust(nx,ny),
      x    work(nx,ny)
 
       REAL(KIND=jprb), ALLOCATABLE :: fldwrk(:,:)
+      REAL(KIND=jprb), ALLOCATABLE :: fldwrk1(:,:)
 
       REAL(KIND=jprb)    AFULL(NLEV),BFULL(NLEV),
      x        AHALF(nlev+1),BHALF(nlev+1),land_limit,
@@ -78,6 +79,7 @@ C-----------------------------------------------------------------------
 C
 C*     5.0   READ MODEL LEVEL DATA AND SURFACE DATA
       ALLOCATE(fldwrk(glist%geo%nlon,glist%geo%nlat))
+      ALLOCATE(fldwrk1(glist%geo%nlon,glist%geo%nlat))
 C
 C     Remember that nx = nlon - nlon_e
 C     Remember that ny = nlat - nlat_e
@@ -390,8 +392,34 @@ C
       NTOTAL = fldwrk(1:nx,1:ny)
       ENDIF
       ENDIF
-
 C
+C*             5.11  wind gust
+C
+      IF ( any ( abs (gust(:,:) - err_ind) < 1.e-6_jprb)) THEN
+
+        key%name = 'CLSU.RAF.MOD.XFU'
+c       key%TTT = 105
+c       key%ppp = 162
+c       key%lll = 010
+        CALL print_gribkey('Try',key)
+        CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+        IF ( key%pos == -1 ) THEN
+           gust = err_ind
+        ELSE
+          key%name = 'CLSV.RAF.MOD.XFU'
+c         key%TTT = 105
+c         key%ppp = 163
+c         key%lll = 010
+          CALL print_gribkey('Try',key)
+          CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk1)
+          IF ( key%pos == -1 ) THEN
+             gust = err_ind
+          ELSE
+             gust(:,:) = sqrt(fldwrk(:,:)**2+fldwrk1(:,:)**2)
+          ENDIF
+        ENDIF
+
+      ENDIF
 C
 C-----------------------------------------------------------------------
 C
@@ -418,6 +446,7 @@ c
 C-----------------------------------------------------------------------
 C
       DEALLOCATE(fldwrk)
+      DEALLOCATE(fldwrk1)
 
       RETURN
       END
