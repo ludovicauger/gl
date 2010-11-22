@@ -27,8 +27,8 @@ LIBFRT = echo PS$(pathf90 -dumpversion | grep 3 | sed 's/\.//g')
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -byteswapio -mp 
-VCCFLAGS = -c -mp
+FRTFLAGS = -c -byteswapio -mp -m64 -g2 -mcmodel=medium
+VCCFLAGS = -c -mp 
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
 # -O3 optimization level must be activated.
@@ -36,7 +36,7 @@ ODBFLAGS = -C -O3
 
 # Fortran double precision flags
 # ------------------------------
-DBL_FRTFLAGS = -r8
+DBL_FRTFLAGS = -r8 
 
 # Fortran Cpp + extensions flags
 # ------------------------------
@@ -47,14 +47,15 @@ F90_NOCPPFLAG =
 
 # Fortran format flag
 # --------------------
-FREE_FRTFLAG = -freeform -extend-source 
+FREE_FRTFLAG = -freeform -extend-source
 FIXED_FRTFLAG = -fixedform
 
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -O3
-OPT_VCCFLAGS = 
+OPT_FRTFLAGS = -O2 
+# changed from 03 to 02 due to proj=arp in makeupscript
+OPT_VCCFLAGS = -02 
 
 # Debugging compilation flag
 # --------------------------
@@ -80,16 +81,15 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -DBLAS -DLINUX -DLITTLE_ENDIAN -DLITTLE -DHIGHRES -DADDRESS64 -D_RTTOV_DO_DISTRIBCOEF
-MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H -DPOINTER_64
+MACROS_FRT = -DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -D_RTTOV_DO_DISTRIBCOEF
+MACROS_CC  = -DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DCANARI
 MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
-MACROS_BL95 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DIS_MAIN_PROG -DSTATIC_LINKING
+MACROS_BL95  = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DIS_MAIN_PROG -DSTATIC_LINKING
 
 # Fortran (cross-)linker
 # ----------------------
 
 LNK_STD = ftn -mp
-
 
 # Message Passing Fortran (cross-)linker
 # --------------------------------------
