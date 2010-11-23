@@ -35,6 +35,10 @@ if [ $ANASURF != none ] ; then
    [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || {
        F=ICMSHANAL+0000
        Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+       if [ $ANAATMO = 4DVAR -a $ANASURF_MODE = both ] ; then
+          F=ICMSHANAL+0000_2
+          Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+       fi
    }
 
 fi 

@@ -71,6 +71,10 @@ ANASURF=CANARI                          # Surface analysis (CANARI|CANARI_OI_MAI
                                         # CANARI_OI_MAIN    : CANARI + SURFEX OI  ( experimental )
                                         # CANARI_EKF_SURFEX : CANARI + SURFEX EKF ( experimental )
                                         # none              : No surface assimilation
+ANASURF_MODE="before"                   # When ANASURF should be done
+                                        # before            : Before ANAATMO
+                                        # after             : After ANAATMO
+                                        # both              : Before and after ANAATMO (Only for ANAATMO=4DVAR) 
 
 SST=BOUNDARY                            # Which SST fields to be used in surface analysis
                                         # BOUNDARY          : SST interpolated from the boundary file. ECMWF boundaries utilize a special method.
@@ -579,6 +583,7 @@ export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM
 export VERITIMES OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER
+export ANASURF_MODE
 
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST

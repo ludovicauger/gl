@@ -241,14 +241,14 @@ endif
                        ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) and \
                          ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) and \
                          ( ../../../MakeCycleInput/Hour/Observations == complete ) ) ) )
+# This Addsurf should use surfex values instead of climate values!!!!
                task Addsurf
 if( ( "$ENV{SURFACE}" ne "surfex" and "$ENV{ANAATMO}" ne "blending" ) or ( "$ENV{ANASURF}" eq "none" and "$ENV{ANAATMO}" eq "none" ) )
                 complete 1 
 endif
-if( "$ENV{ANAATMO}" ne "4DVAR" )
             family AnSFC
                   trigger ( Addsurf == complete )
-ifeq($ENV{ANASURF},none)
+if( "$ENV{ANASURF}" eq "none" or "$ENV{ANASURF_MODE}" eq "after" )
                complete 1 
 endif
 if( "$ENV{HOST_MODEL}" eq "ifs" and "$ENV{SST}" eq "BOUNDARY" )
@@ -274,15 +274,13 @@ endif
                endfamily # Assim_SURFEX
 endif
             endfamily # AnSFC
-endif
+
             family AnUA
 ifeq($ENV{ANAATMO},none)
                complete 1
 endif
-ifeq($ENV{ANAATMO},3DVAR)
-               trigger ( AnSFC == complete and  Addsurf == complete )
-endif
 iflike($ENV{ANAATMO},VAR)
+               trigger ( AnSFC == complete and  Addsurf == complete )
                task Fetch_assim_data
 endif
 if("$ENV{ANAATMO}" eq "3DVAR")
@@ -306,9 +304,7 @@ else
 endif
                      edit ARGS @N@
                   
-                  task fph2l
                   task 4DVminim
-                     trigger ( fph2l == complete )
                   task fpl2h_fg
                      trigger ( 4DVminim == complete )
                   task blend_an
@@ -328,8 +324,8 @@ endif
                  trigger ( Blend_surf == complete ) 
 endif
             endfamily # AnUA
-ifeq($ENV{ANAATMO},4DVAR)
-            family AnSFC
+if( "$ENV{ANASURF_MODE}" eq "after" or "$ENV{ANASURF_MODE}" eq "both" )
+            family AnSFC2
                trigger ( AnUA == complete )
 ifeq($ENV{ANASURF},none)
                complete 1 
@@ -355,7 +351,7 @@ if( "$ENV{ANASURF}" eq "CANARI_OI_MAIN" )
 endif
                endfamily # Assim_SURFEX
 endif
-            endfamily # AnSFC
+            endfamily # AnSFC2
 endif
          endfamily # Analysis
 

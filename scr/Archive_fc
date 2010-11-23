@@ -19,6 +19,9 @@ if [ $ANASURF != none ] ; then
 
       # Archive output from CANARI
       mv ICMSHANAL+0000 $ARCHIVE/.
+      if [ $ANAATMO = 4DVAR -a $ANASURF_MODE = both ] ; then
+        mv ICMSHANAL+0000_2 $ARCHIVE/.
+      fi
 
       # Archive output from OI_MAIN
       [[ $ANASURF = CANARI_OI_MAIN ]] && mv PREP.lfi $ARCHIVE/.

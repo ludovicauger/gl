@@ -37,156 +37,184 @@ d_CANARI=$WRK/$WDIR
 #   Globals: ...
 #-----------------------------------------------------------
 
-    set -x
+set -x
 
-    . include.ass
+. include.ass
 
-    #--- Get Local vars
-    export d_DB=$WRK/odb_can_ori
-    export d_DBMERGE=$WRK/odb_can_merge
-    export d_DBCAN=$WRK/odb_can
-  
-    InitDir ${d_DB} ${d_DBMERGE}
+#--- Get Local vars
+ANASURF_MODE_SMS=`echo $SMSPARENT`
+if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC" -a "$ANASURF_MODE" == "both" ]; then
+  export d_DB=$WRK/odb_can_ori2
+  export d_DBMERGE=$WRK/odb_can_merge2
+  export d_DBCAN=$WRK/odb_can2
+else
+  export d_DB=$WRK/odb_can_ori
+  export d_DBMERGE=$WRK/odb_can_merge
+  export d_DBCAN=$WRK/odb_can
+fi
 
-    #--- Merge the ODB sub-bases i.e. create an
-    #    ECMA virtual base if no 3dvar
-    RunMerge -d ${d_DBMERGE} -t "$types_BASE_can"
+InitDir ${d_DB} ${d_DBMERGE}
 
-    InitDir ${d_DBMERGE} ${d_DBCAN}
+#--- Merge the ODB sub-bases i.e. create an
+#    ECMA virtual base if no 3dvar
+RunMerge -d ${d_DBMERGE} -t "$types_BASE_can"
 
-    #-- enter the working dir
-    cd ${d_CANARI}
+InitDir ${d_DBMERGE} ${d_DBCAN}
 
-    #--- fetching the guess
+#-- enter the working dir
+cd ${d_CANARI}
 
-    if [ $ANAATMO = 4DVAR ]; then
-       ln -sf $WRK/ICMSHTRAJ+0003 ICMSHANALINIT
-       ln -sf $WRK/ICMSHTRAJ+0003 ELSCFANALALBC000
-    else
-       ln -sf  $WRK/first_guess ICMSHANALINIT
-       ln -sf ICMSHANALINIT ELSCFANALALBC000
-    fi
+#--- fetching the guess
 
-    if [ ! -f ./ICMSHANALINIT ] ; then
-       echo "Sorry, no first-guess!!!"
-       exit 1
-    fi
+# First guess for CANARI is from 4DVtraj if 4DVAR and ANASURF_MODE is not before 
+if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then
+  ln -sf $WRK/ICMSHTRAJ+0003 ICMSHANALINIT
+  ln -sf $WRK/ICMSHTRAJ+0003 ELSCFANALALBC000
+elif [ "$ANAATMO" == "3DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then
+  # If AnSFC is done after 3D-Var
+  ln -sf  $WRK/fc_start ICMSHANALINIT
+  ln -sf ICMSHANALINIT ELSCFANALALBC000
+else
+  # Normal AnSFC before AnUA
+  ln -sf  $WRK/first_guess ICMSHANALINIT
+  ln -sf ICMSHANALINIT ELSCFANALALBC000
+fi
 
-    #--- ECMWF SST and SIC interpolated to model domain
-    if [ "$HOST_MODEL" == "ifs" ] ; then
-       LECSST=.T.
-       ln -sf  $WRK/ECMWF_CANARI_SST_SIC ICMSHANALSST
-       [[ -f ./ICMSHANALSST ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
-    else
-       ln -sf $WRK/ELSCFHARMALBC000 ICMSHANALSST 
-       LECSST=.F.
-    fi
+if [ ! -f ./ICMSHANALINIT ] ; then
+  echo "Sorry, no first-guess!!!"
+  exit 1
+fi
 
-	#--- fetching consts
-	cp -f ${HM_LIB}/const/bias_corr/rszcoef_fmt rszcoef_fmt || \
+#--- ECMWF SST and SIC interpolated to model domain
+if [ "$HOST_MODEL" == "ifs" ] ; then
+  LECSST=.T.
+  ln -sf  $WRK/ECMWF_CANARI_SST_SIC ICMSHANALSST
+  [[ -f ./ICMSHANALSST ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
+else
+  ln -sf $WRK/ELSCFHARMALBC000 ICMSHANALSST 
+  LECSST=.F.
+fi
+
+#--- fetching consts
+cp -f ${HM_LIB}/const/bias_corr/rszcoef_fmt rszcoef_fmt || \
                 { echo "No rszcoef_fmt to run CANARI!" ; exit 1 ; }
-	cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
+cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
                 { echo "No ISBA file to run CANARI!" ; exit 1 ; }
 
-    #--- RTTOV coeffs
-    cp -f ${HM_LIB}/const/sat_const/rtcoef_* .
+#--- RTTOV coeffs
+cp -f ${HM_LIB}/const/sat_const/rtcoef_* .
 
-	#--- check odb
-	CheckDir ${d_DBCAN}
+#--- check odb
+CheckDir ${d_DBCAN}
 
-    #--- fetch climate files
-    mm=`mandtg -month $DTG`
-    dd=`mandtg -day $DTG`
-    if [ $dd -le 15 ]; then 
-       set +e
-       M2=`expr $mm - 1` 
-       [ $M2 -eq 0 ]  && M2=12
-       set -e
-    elif [ $dd -gt 15 ]; then
-       M2=`expr $mm + 1`
-       [ $M2 -eq 13 ] && M2=1
-    fi
-    [ $M2 -lt 10 ] && M2=0${M2}
+#--- fetch climate files
+mm=`mandtg -month $DTG`
+dd=`mandtg -day $DTG`
+if [ $dd -le 15 ]; then 
+  set +e
+  M2=`expr $mm - 1` 
+  [ $M2 -eq 0 ]  && M2=12
+  set -e
+elif [ $dd -gt 15 ]; then
+  M2=`expr $mm + 1`
+  [ $M2 -eq 13 ] && M2=1
+fi
+[ $M2 -lt 10 ] && M2=0${M2}
 
-    cp -f ${CLIMDIR}/m${mm} ICMSHANALCLIM || \
+cp -f ${CLIMDIR}/m${mm} ICMSHANALCLIM || \
             { echo "No 1st climate file to run CANARI!" ; exit 1 ; }
-    cp -f ${CLIMDIR}/m${M2} ICMSHANALCLI2 || \
+cp -f ${CLIMDIR}/m${M2} ICMSHANALCLI2 || \
             { echo "No 2nd climate file to run CANARI!" ; exit 1 ; }
 
-	#--- ODB settings for CANARI
-	export ODB_CMA=ECMA
-    export ODB_ANALYSIS_DATE=${YMD}
-    export ODB_ANALYSIS_TIME=${HH}0000
-    export ODB_IO_METHOD=1
-    export ODB_STATIC_LINKING=1
-    export ODB_MERGEODB_DIRECT=1
-    export BASETIME=$DTG
-    export ODB_ECMA_CREATE_POOLMASK=1
-    export ODB_ECMA_POOLMASK_FILE=ECMA.poolmask
-	export ODB_SRCPATH_ECMA=${d_DBCAN}/ECMA
-	export ODB_DATAPATH_ECMA=${d_DBCAN}/ECMA
-	export IOASSIGN=${d_DBCAN}/ECMA/IOASSIGN
+#--- ODB settings for CANARI
+export ODB_CMA=ECMA
+if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC" -a "$ANASURF_MODE" == "both" ]; then
+  # First AnSFC for 4DVAR when ANASURF_MODE=before or after is FCINT/2 before DTG
+  start_4dv=$(( $FCINT / 2 ))
+  dat=${YMD}${HH}
+  dat=`mandtg $dat + -$start_4dv`
+  export ODB_ANALYSIS_DATE=`echo $dat | cut -c1-8`
+  export ODB_ANALYSIS_TIME=`echo $dat | cut -c9-10`0000
+  export BASETIME=$dat
+else
+  export ODB_ANALYSIS_DATE=${YMD}
+  export ODB_ANALYSIS_TIME=${HH}0000
+  export BASETIME=$DTG
+fi
+export ODB_IO_METHOD=1
+export ODB_STATIC_LINKING=1
+export ODB_MERGEODB_DIRECT=1
+export ODB_ECMA_CREATE_POOLMASK=1
+export ODB_ECMA_POOLMASK_FILE=ECMA.poolmask
+export ODB_SRCPATH_ECMA=${d_DBCAN}/ECMA
+export ODB_DATAPATH_ECMA=${d_DBCAN}/ECMA
+export IOASSIGN=${d_DBCAN}/ECMA/IOASSIGN
 
-    #--- ODB Debug
-    if [ $ODB_VERBOSE_OUT -eq 1 ];then
-        export ODB_TRACE_PROC=-1
-        export ODB_TRACE_FILE=${d_DBCAN}/trace.%d
-        export ODB_TRACE_FLUSH_FREQ=1
-        export DR_HOOK=1
-    fi
+#--- ODB Debug
+if [ $ODB_VERBOSE_OUT -eq 1 ];then
+  export ODB_TRACE_PROC=-1
+  export ODB_TRACE_FILE=${d_DBCAN}/trace.%d
+  export ODB_TRACE_FLUSH_FREQ=1
+  export DR_HOOK=1
+fi
 
-    # Set SURFEX options 
-    if [ $SURFACE = "surfex" ] ; then
-      LAEICS=.FALSE.
-      LDIRCLSMOD=.TRUE.
-    else
-      LAEICS=.TRUE.
-      LDIRCLSMOD=.FALSE.
-    fi
+# Set SURFEX options 
+if [ $SURFACE = "surfex" ] ; then
+  LAEICS=.FALSE.
+  LDIRCLSMOD=.TRUE.
+else
+  LAEICS=.TRUE.
+  LDIRCLSMOD=.FALSE.
+fi
 
-	#--- namelist
-	sed -e "s/NBPROC/${NPROC}/g" \
-        -e "s/NPROCX/${NPROCX}/g" \
-        -e "s/NPROCY/${NPROCY}/g" \
-        -e "s/LAEICS=LAEICS/LAEICS=$LAEICS/g" \
-        -e "s/LDIRCLSMOD=LDIRCLSMOD/LDIRCLSMOD=$LDIRCLSMOD/g" \
-        -e "s/ECMWF_SST/${LECSST}/g" \
-	    ${HM_LIB}/nam/namelist_canari > fort.4 || \
+#--- namelist
+sed -e "s/NBPROC/${NPROC}/g" \
+    -e "s/NPROCX/${NPROCX}/g" \
+    -e "s/NPROCY/${NPROCY}/g" \
+    -e "s/LAEICS=LAEICS/LAEICS=$LAEICS/g" \
+    -e "s/LDIRCLSMOD=LDIRCLSMOD/LDIRCLSMOD=$LDIRCLSMOD/g" \
+    -e "s/ECMWF_SST/${LECSST}/g" \
+    ${HM_LIB}/nam/namelist_canari > fort.4 || \
         { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }
 
-    Cat_logs fort.4
+Cat_logs fort.4
 
-    $MPPEXEC $BINDIR/$MODEL -c701 -maladin -vmeteo -eANAL -t1. \
-                            -ft0 -asli -procs ${NPROC} || exit
+$MPPEXEC $BINDIR/$MODEL -c701 -maladin -vmeteo -eANAL -t1. \
+                        -ft0 -asli -procs ${NPROC} || exit
 
-    if [ ! -f ICMSHANAL+0000 ]; then
-	echo "CANARI didn't produce analysis file!"
-	exit 1
-    fi 
+if [ ! -f ICMSHANAL+0000 ]; then
+  echo "CANARI didn't produce analysis file!"
+  exit 1
+fi 
 
-    Cat_logs NODE.001_01
-    mv ICMSHANAL+0000 ../
+Cat_logs NODE.001_01
+if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC" -a "$ANASURF_MODE" == "both" ]; then
+  cp ICMSHANAL+0000 ICMSHANAL+0000_2
+  mv ICMSHANAL+0000_2 ../
+fi
+mv ICMSHANAL+0000 ../
 
-    if [ $ANAATMO = 4DVAR ]; then
+# Re-linking after CANARI
+if [ $ANAATMO = 4DVAR ]; then
 
-       # Relink fc start
-       ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
-       ls -l $WRK/fc_start
+  # Relink fc start
+  ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
+  ls -l $WRK/fc_start
 
-    else
-       # Not re-link first guess if we use CANARI_OI_MAIN for ANASURF
-       # CANARI is then only done to find increments
-       if [ $ANASURF = CANARI_OI_MAIN ]; then
-         ln -sf $WRK/ICMSHANAL+0000 $WRK/CANARI
-         ls -l $WRK/CANARI
-       else
-         # Relink first guess and fc_start
-         ln -sf $WRK/ICMSHANAL+0000 $WRK/first_guess
-         ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
-         ls -l $WRK/fc_start
-         ls -l $WRK/first_guess
-       fi
-    fi
+else
+  # Not re-link first guess if we use CANARI_OI_MAIN for ANASURF
+  # CANARI is then only done to find increments
+  if [ $ANASURF = CANARI_OI_MAIN ]; then
+    ln -sf $WRK/ICMSHANAL+0000 $WRK/CANARI
+    ls -l $WRK/CANARI
+  else
+    # Relink first guess and fc_start
+    ln -sf $WRK/ICMSHANAL+0000 $WRK/first_guess
+    ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
+    ls -l $WRK/fc_start
+    ls -l $WRK/first_guess
+  fi
+fi
 
 
 # Normal exit

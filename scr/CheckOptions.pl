@@ -139,6 +139,14 @@ if ( $ANAATMO eq '4DVAR' ) {
    }
 }
 
+if ( $ANAATMO eq '3DVAR' and $ANASURF_MODE eq 'both' and $ANASURF ne "none" ) {
+  $error .= "ANASURF_MODE=both is not allowed for 3D-Var \n";  
+}
+if ( $ANAATMO eq '3DVAR' and $ANASURF_MODE eq 'after' and $ANASURF ne "none" ) {
+  $error .= "Sorry CANARI does not work yet for an analysis having no forecast length :-( \n";
+}
+
+
 if ( $ANAATMO eq '3DVAR'  or $ANAATMO eq '4DVAR' or 
      $ANASURF eq 'CANARI_OI_MAIN' or  $ANASURF eq 'CANARI_EKF_SURFEX' ) {
   $ASSIM_FIRST_CYCLE="no" ;
