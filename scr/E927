@@ -73,7 +73,7 @@ else
 fi
 
 # Check if input field is NH
-if [ $( $BINDIR/domain_prop -f -NHCHECK $ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
+if [ $( $BINDIR/domain_prop -f -NHCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
    LNHDYN='.TRUE.'
 else
    LNHDYN='.FALSE.'
