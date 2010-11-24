@@ -6,8 +6,8 @@ MACHINECPP :=
 CPP        := /lib/cpp -E -traditional
 
 # C
-CC      := icc 
-CCFLAGS := -O2 -xS -g  $(MACHINECPP) 
+CC      := gcc 
+CCFLAGS := -O0 -g  $(MACHINECPP) 
 
 # Fortran
 FC := ifort
@@ -37,19 +37,30 @@ RMDIR   := rmdir
 ALADINFLAG := -DALADIN
 
 ifeq ($(ALADINFLAG),-DALADIN)
-FAPATH  := $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
+FAPATH ?= /nobackup/smhid8/sm_uandr/rootpack/36h1_main.01.INTEL11_1_064.x
+FAINC_PATH ?= $(FAPATH)
+FALIB_PATH ?= $(FAPATH)/lib
 
-FAMOD   :=                      -I$(FAPATH)/src/local/tal/module \
-                                -I$(FAPATH)/src/local/arp/module \
-                                -I$(FAPATH)/src/local/tfl/module \
-                                -I$(FAPATH)/src/local/xrd/module
+FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
+                                -I$(FAINC_PATH)/src/local/arp/module \
+                                -I$(FAINC_PATH)/src/local/tfl/module \
+                                -I$(FAINC_PATH)/src/local/xrd/module \
+                                -I$(FAINC_PATH)/src/main/tal/module \
+                                -I$(FAINC_PATH)/src/main/arp/module \
+                                -I$(FAINC_PATH)/src/main/tfl/module \
+                                -I$(FAINC_PATH)/src/main/xrd/module
 
-FAINC   :=                      -I$(FAPATH)/src/local/tal/interface \
-                                -I$(FAPATH)/src/local/tfl/interface \
-                                -I$(FAPATH)/src/local/arp/namelist \
-                                -I$(FAPATH)/src/local/.intfb/arp
+FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
+                                -I$(FAINC_PATH)/src/local/tfl/interface \
+                                -I$(FAINC_PATH)/src/local/arp/namelist \
+                                -I$(FAINC_PATH)/src/local/.intfb/arp \
+                                -I$(FAINC_PATH)/src/main/tal/interface \
+                                -I$(FAINC_PATH)/src/main/tfl/interface \
+                                -I$(FAINC_PATH)/src/main/arp/namelist \
+                                -I$(FAINC_PATH)/src/main/.intfb/arp
 
-FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -Xlinker -\)  -lunsxref-verbose.local
+
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -Xlinker -\)  
 
 endif
 
@@ -61,5 +72,5 @@ CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
 MODEXTS=-E F90 -E F -E f90
 
 # EMOSLIB
+AUXLIBS ?= /home/harmonie/auxlibs/auxlibs_installer.1.5/INTEL/lib/
 EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr -lmpidummy
-

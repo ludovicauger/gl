@@ -53,8 +53,8 @@ endif
          trigger ( Rootpack_family == complete )
 
       family Utilities
-         trigger ( Rootpack_family == complete )
          task Make_gl
+            trigger ( ../Build_pack == complete )
          task Make_monitor
          task Make_oulan
 iflike($ENV{HOST0},ecga)
