@@ -26,49 +26,63 @@
 
 set -x
 
-    . functions.ksh
+. functions.ksh
 
-    typeset step
-    while getopts d:t: opt; do
-           case $opt in
-                   t)      types_BASE=$OPTARG  ;;
-                   d)      d_DBMERGE=$OPTARG  ;;
-           esac
-    done
+typeset step
+while getopts d:t:s: opt; do
+  case $opt in
+     t)      types_BASE=$OPTARG  ;;
+     d)      d_DBMERGE=$OPTARG  ;;
+     s)      nbslot=$OPTARG ;; 
+  esac
+done
 
-    echo "ODB dir: ${d_DBMERGE}"
-	typeset base
+if [ "$nbslot" -lt "1" -o "$nbslot" -gt "13" ]; then
+  echo "Invalid number of time slots: $nbslot"
+fi
+
+echo "ODB dir: ${d_DBMERGE}"
+typeset base
 	
-	#---  ODB settings for merge/shuffle
-	export ODB_CMA=ECMA
-	export ODB_SRCPATH_ECMA=${d_DBMERGE}/ECMA
-	export ODB_DATAPATH_ECMA=${d_DBMERGE}/ECMA
-	export ODB_ANALYSIS_DATE=${YMD}
-	export ODB_ANALYSIS_TIME=${HH}0000
-	export IOASSIGN=${d_DBMERGE}/ECMA/IOASSIGN
-	export ODB_ECMA_POOLMASK_FILE=${d_DBMERGE}/ECMA/ECMA.poolmask
-	#--- prepare db dir
-	RecreateDir ${d_DBMERGE}/ECMA 
-	#-- create merged ioassign file
-	cd ${d_DBMERGE}/ECMA
-	liste=""
-	for base in ${types_BASE}; do
-		liste=${liste}" -t "${base}
-	done
-        echo "liste is $liste"
-	$HM_LIB/scr/merge_ioassign -d ${d_DBMERGE} ${liste} || \
+#---  ODB settings for merge/shuffle
+export ODB_CMA=ECMA
+export ODB_SRCPATH_ECMA=${d_DBMERGE}/ECMA
+export ODB_DATAPATH_ECMA=${d_DBMERGE}/ECMA
+ANASURF_MODE_SMS=`echo $SMSPARENT`
+if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC" -a "$ANASURF_MODE" == "both" ]; then
+  dat=${YMD}${HH}
+  dat=`mandtg ${dat} + -$AnSFC_TIME`
+  export ODB_ANALYSIS_DATE=`echo $dat | cut -c1-8`
+  export ODB_ANALYSIS_TIME=`echo $dat | cut -c9-10`0000
+else
+  export ODB_ANALYSIS_DATE=${YMD}
+  export ODB_ANALYSIS_TIME=${HH}0000
+fi
+export IOASSIGN=${d_DBMERGE}/ECMA/IOASSIGN
+export ODB_ECMA_POOLMASK_FILE=${d_DBMERGE}/ECMA/ECMA.poolmask
+
+#--- prepare db dir
+RecreateDir ${d_DBMERGE}/ECMA
+ 
+#-- create merged ioassign file
+cd ${d_DBMERGE}/ECMA
+liste=""
+for base in ${types_BASE}; do
+  liste=${liste}" -t "${base}
+done
+echo "list is $liste"
+
+$HM_LIB/scr/merge_ioassign -d ${d_DBMERGE} ${liste} || \
 	{ echo "MERGE_IOASSIGN failed" ; exit 1 ; }
-	unset liste
-	#-- get number of pools
-	na=`head -5 ${d_DBMERGE}/ECMA/ECMA.dd | tail -1`
-	nb=1
-	echo "Original: na=$na, nb=$nb"
+unset liste
 
-	#--- run merge
-        nbslot=1
+#-- get number of pools
+na=`head -5 ${d_DBMERGE}/ECMA/ECMA.dd | tail -1`
+nb=1
+echo "Original: na=$na, nb=$nb"
 
-	$MPPEXEC $BINDIR/shuffle -iECMA -oECMA -a${na} \
+$MPPEXEC $BINDIR/shuffle -iECMA -oECMA -a${na} \
 		-b${nb} -B${YMD}${HH} -L${SHUFFLE_LMARGIN} \
 		-R${SHUFFLE_RMARGIN} -T${nbslot} || exit
 	
-	unset ODB_ECMA_POOLMASK_FILE
+unset ODB_ECMA_POOLMASK_FILE
