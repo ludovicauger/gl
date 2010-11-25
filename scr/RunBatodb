@@ -218,8 +218,10 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     #-- rename OBSOUL/BUFR file 
 
     if [[ $OFORMAT = "OBSOUL" || $OFORMAT = "BUFR" ]]; then
-      set -x 
-      head -1 $WRK/oulan/OBSOUL | read d1 d2
+      d1=$( head -1 $OBSOUL | awk '{print $1}' )
+      d2=$( head -1 $OBSOUL | awk '{print $2}' )
+      d2=`perl -e "printf('%2.2i', '$d2')"`
+
       echo "OBSOUL DATE: $d1 $d2" 
   
       [[ ! -s refdata ]] || \rm -f refdata
@@ -355,7 +357,11 @@ if [ $ANASURF != "none" ] ; then
         dat=`mandtg ${dat} + -$AnSFC_TIME`
         export ODB_ANALYSIS_DATE=`echo $dat | cut -c1-8`
         export ODB_ANALYSIS_TIME=`echo $dat | cut -c9-10`0000
-        head -1 $OBSOUL | read d1 d2
+
+        d1=$( head -1 $OBSOUL | awk '{print $1}' )
+        d2=$( head -1 $OBSOUL | awk '{print $2}' )
+        d2=`perl -e "printf('%2.2i', '$d2')"`
+
         d1_new=$ODB_ANALYSIS_DATE
         d2_new=`echo $dat | cut -c9-10`
         sed -e "s/^ $d1 ${d2}$/$d1_new $d2_new/g" $OBSOUL > $WRK/oulan/OBSOUL2
@@ -387,8 +393,10 @@ if [ $ANASURF != "none" ] ; then
       #-- rename OBSOUL/BUFR file 
       if [[ $OFORMAT = "OBSOUL" || $OFORMAT = "BUFR" ]]; then
 
-        set -x
-        head -1 $OBSOUL | read d1 d2
+        d1=$( head -1 $OBSOUL | awk '{print $1}' )
+        d2=$( head -1 $OBSOUL | awk '{print $2}' )
+        d2=`perl -e "printf('%2.2i', '$d2')"`
+
         echo "OBSOUL DATE: $d1 $d2" 
 
         [[ ! -s refdata ]] || \rm -f refdata
