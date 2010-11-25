@@ -50,6 +50,10 @@ SUBROUTINE SSO_BELJAARS04(KI,KLVL,PZ,PZF,PDZ,PDZF,PSSO_STDEV,PU,PTKE,      &
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    07/2006
+!!
+!!      Modifications:
+!!      25.11.2010 M Homleid / T. Aspelien : Bugfix of C_CMD and C_COR
+!!
 !!---------------------------------------------------------------
 !
 !
@@ -79,8 +83,8 @@ REAL, DIMENSION(KI,KLVL), INTENT(INOUT)   :: PDFORC_UDU! formal derivative of th
 !
 REAL, PARAMETER :: C_ALPHA   = 12.
 REAL, PARAMETER :: C_BETA    = 1.
-REAL, PARAMETER :: C_CMD     = 0.6
-REAL, PARAMETER :: C_COR     = 0.5
+REAL, PARAMETER :: C_CMD     = 0.005
+REAL, PARAMETER :: C_COR     = 0.6
 REAL, PARAMETER :: C_IH      = 0.00102    !   (m-1)
 REAL, PARAMETER :: C_KFLT    = 0.00035    !   (m-1)
 REAL, PARAMETER :: C_K1      = 0.003      !   (m-1)
