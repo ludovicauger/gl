@@ -2,6 +2,7 @@
 
 . header.sh
 . functions.ksh
+. include.ass
 
 cd $WRK
 WDIR=`hostname`$$
@@ -73,11 +74,25 @@ cp ${HM_LIB}/const/bias_corr/cstlim_noaa.dat .
 
 #--- RTTOV coeffs
 cp ${HM_LIB}/const/sat_const/rtcoef_* .
+if [ $IASI_OBS -eq 1 ]; then
+   ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
+   cp -f ${HM_LIB}/const/sat_const/iasichannels iasichannels
+   cp -f ${HM_LIB}/const/sat_const/IASI_CLDDET.NL IASI_CLDDET.NL
+fi
 
 #--- RADIOSONDE BIAS CORRECTION
 for tabfile in table1 table2 table3; do
    cp ${HM_LIB}/const/bias_corr/$tabfile .
 done
+
+if [ $LVARBC = "T" ]; then
+
+   [[ -s $WRK/VARBC.cycle ]] || \
+    { echo "You don t have VARBC table from the earlier run \
+    please check the content of your WORKDIR " ; exit 1 ; }
+    cp $WRK/VARBC.cycle  ./VARBC.cycle
+
+fi
 
 #--- check odb
 CheckDir ${d_DB_MINIM}
@@ -125,6 +140,7 @@ sed -e "s/NBPROC/${NPROC}/g"   \
     -e "s/NPROCX/${NPROCX}/g"  \
     -e "s/NPROCY/${NPROCY}/g"  \
     -e "s/NREDNMC/${REDNMC}/"  \
+    -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/g"  \
     -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
     -e "s/NBUPTRA/${IUPTRA}/g" \
     ${HM_LIB}/nam/namelist_minim4d > fort.4 || \
@@ -158,6 +174,11 @@ if [ ! -f MXMINI999+0000 ]; then
    echo "Aladin-4dvar didn't produce analysis file!"
    exit 1
 fi 
+
+if [ $LVARBC = "T" ]; then
+   #--- save VARBC tables
+   cp -f VARBC.cycle $ARCHIVE/.
+fi
 
 cp MXMINI999+0000 ../MXMINI999_${res}x+0000
 cp MXMINI999+0000 $ARCHIVE/an_lowres_$loop

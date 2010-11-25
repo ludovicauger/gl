@@ -167,6 +167,7 @@ cat ./NAM_lamflag
 #--- Bator Namelist
 cat << EOF > ./NAMELIST
  &NADIRS
+   LMFBUFR=.TRUE.,
  /
  &NAMSCEN
  /
@@ -241,7 +242,15 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
           echo "geow     BUFR     geowind          ${YMD} ${HH}">>refdata
           ln -sf $WRK/oulan/sato7 ./BUFR.geow
         fi
-  
+
+      # ASCAT observations 
+      elif [ $base = "ascat" ] ; then
+        # Scatterometer
+        if [ $SCATT_OBS -eq 1 ]; then
+          echo "ascat    BUFR     ascat            ${YMD} ${HH}">>refdata
+          ln -sf $WRK/oulan/ascat ./BUFR.ascat
+        fi
+ 
       # AMSU observations
       elif [ $base = "amsu" ] ; then
         # AMSU-A

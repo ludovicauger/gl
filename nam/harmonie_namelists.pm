@@ -2830,6 +2830,11 @@ NAMXFU=>{
  
 # 4DVAR minimization
 %minim4d=(
+ NAMSATS=>{
+'LCO2_DIAG_AIRS' => '.FALSE.,',
+'LRTTOV_INTERPOL' => '.FALSE.,',
+'MEMIS_SW' => '1,',
+},
  NAERAD=>{
   'LRRTM' => '.TRUE.,',
   'LSRTM' => '.FALSE.,',
@@ -2999,6 +3004,7 @@ NAMXFU=>{
   'LOBCLN' => '.FALSE.,',
   'L_F_SCR_WORK_TS' => '.FALSE.,',
   'NOBSHOR' => '201,',
+  'LAMSUB_FULL' => '.TRUE.,',
  },
  NAMOPH=>{
   'NCADFORM' => '1,',
@@ -3078,6 +3084,17 @@ NAMXFU=>{
   'XDAMP' => '1.,',
   'XMULAF' => '-1.85,',
  },
+ NAMSIMPHL=>{
+  'LVDIFSPNL' => '.TRUE.,',
+  'LSIMPH' => '.TRUE.,',
+  'LVDIFSP' => '.TRUE.,',
+  'LGWDSP' => '.TRUE.,',
+  'LSMOOTHA' => '.TRUE.,',
+  'LSMOOTHB' => '.TRUE.,',
+  'LSMOOTHD' => '.TRUE.,',
+  'LTRAJPS' => '.TRUE.,',
+  'LTRAJPST' => '.TRUE.,',
+ },
  NAMRES=>{
   'NFRRES' => '10000,',
  },
@@ -3086,7 +3103,7 @@ NAMXFU=>{
   'L3DFGAT' => '.FALSE.,',
   'LANOBS' => '.FALSE.,',
   'LBGOBS' => '.FALSE.,',
-  'LCONGRAD' => '.TRUE.,',
+  'LCONGRAD' => '.FALSE.,',
   'LINITCV' => '.TRUE.,',
   'LJC' => '.FALSE.,',
   'LJCDFI' => '.FALSE.,',
@@ -3096,14 +3113,14 @@ NAMXFU=>{
   'LTOVSCV' => '.TRUE.,',
   'LUSEJCDFI' => '.FALSE.,',
   'LUSEJCNMI' => '.FALSE.,',
-  'LVARBC' => '.FALSE.,',
+  'LVARBC' => 'LVARBC,',
   'L_CHECK_CONVERGENCE' => '.FALSE.,',
   'L_OPENMP_CV' => '.FALSE.,',
   'NFRANA' => '10000,',
   'NGRATS(0)' => '1,',
   'NGRATS(1)' => '1,',
-  'NITER' => '10,',
-  'NSIMU' => '15,',
+  'NITER' => '25,',
+  'NSIMU' => '25,',
   'NUPTRA' => 'NBUPTRA,',
   'RCVGE' => '1.E-3,',
   'RTOL_CHECK_GRADIENT' => '1.0,',
@@ -3156,6 +3173,11 @@ NAMXFU=>{
  
 # 4DVAR screening
 %screen4d=(
+  NAMSATS=>{
+  'LCO2_DIAG_AIRS' => '.FALSE.,',
+  'LRTTOV_INTERPOL' => '.FALSE.,',
+  'MEMIS_SW' => '1,',
+},
  NAERAD=>{
   'LRRTM' => '.TRUE.,',
   'LSRTM' => '.FALSE.,',
@@ -3290,6 +3312,7 @@ NAMXFU=>{
   'LSLRW10' => '.FALSE.,',
   'L_F_SCR_WORK_TS' => '.FALSE.,',
   'NOBSHOR' => '201,',
+  'LAMSUB_FULL' => '.TRUE.,',
  },
  NAMOPH=>{
   'NCADFORM' => '1,',
@@ -3400,27 +3423,30 @@ NAMXFU=>{
  NAMSCC=>{
   'LSCDPR' => '.FALSE.,',
   'LSCRE4D' => '.TRUE.,',
-  'RFIND_AIREP' => '50000.,',
-  'RFIND_RAD1C(0)' => '278000.,',
-  'RFIND_RAD1C(1)' => '278000.,',
-  'RFIND_RAD1C(11)' => '278000.,',
-  'RFIND_RAD1C(15)' => '278000.,',
-  'RFIND_RAD1C(2)' => '278000.,',
-  'RFIND_RAD1C(3)' => '278000.,',
-  'RFIND_RAD1C(4)' => '278000.,',
-  'RFIND_RAD1C(6)' => '278000.,',
-  'RMIND_RAD1C(0)' => '139000.,',
-  'RMIND_RAD1C(1)' => '139000.,',
-  'RMIND_RAD1C(11)' => '139000.,',
-  'RMIND_RAD1C(15)' => '139000.,',
-  'RMIND_RAD1C(2)' => '139000.,',
-  'RMIND_RAD1C(3)' => '139000.,',
-  'RMIND_RAD1C(4)' => '139000.,',
-  'RMIND_RAD1C(6)' => '139000.,',
+  'RFIND_AIREP' => '25000.,',
+  'RFIND_RAD1C(0)' => '80000.,',
+  'RFIND_RAD1C(1)' => '80000.,',
+  'RFIND_RAD1C(15)' => '80000.,',
+  'RFIND_RAD1C(16)' => '80000.,',
+  'RFIND_RAD1C(2)' => '80000.,',
+  'RFIND_RAD1C(3)' => '80000.,',
+  'RFIND_RAD1C(4)' => '80000.,',
+  'RFIND_SATAM' => '45000.,',
+  'RFIND_SATOB' => '45000.,',
+  'RMIND_RAD1C(0)' => '60000.,',
+  'RMIND_RAD1C(1)' => '60000.,',
+  'RMIND_RAD1C(15)' => '40000.,',
+  'RMIND_RAD1C(2)' => '60000.,',
+  'RMIND_RAD1C(3)' => '60000.,',
+  'RMIND_RAD1C(4)' => '40000.,',
+  'RMIND_RAD1C(16)' => '60000.,',
+  'RMIND_SATAM' => '25000.,',
+  'RMIND_SATOB' => '25000.,',
  },
  NAMVAR=>{
   'LJCNMTL' => '.FALSE.,',
   'LTOVSCV' => '.TRUE.,',
+  'LVARBC' => 'LVARBC,',
   'L_CHECK_CONVERGENCE' => '.FALSE.,',
   'NFRANA' => '10000,',
   'NGRATS(0)' => '1,',
@@ -3459,6 +3485,11 @@ NAMXFU=>{
  
 # 4DVAR trajectory
 %traj4d=(
+  NAMSATS=>{
+'LCO2_DIAG_AIRS' => '.FALSE.,',
+'LRTTOV_INTERPOL' => '.FALSE.,',
+'MEMIS_SW' => '1,',
+},
  NAERAD=>{
   'LRRTM' => '.TRUE.,',
   'LSRTM' => '.FALSE.,',

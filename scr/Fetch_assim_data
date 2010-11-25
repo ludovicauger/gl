@@ -18,7 +18,7 @@ done
 if [ $IASI_OBS -eq 1 ] ; then 
    F=rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat
    if [[ ! -f ${HM_LIB}/const/sat_const/$F ]]; then
-      Access_lpfs -from $JBDIR/../sat_const/$F.bz2 ${HM_LIB}/const/sat_const/. 
+      Access_lpfs -from ec:/hirlam/const/sat_const/$F.bz2 ${HM_LIB}/const/sat_const/. 
       bunzip2 ${HM_LIB}/const/sat_const/$F.bz2
    fi 
 fi 

@@ -62,6 +62,27 @@ if [ $ANAATMO = 3DVAR ] ; then
 
 fi 
 
+
+if [ $ANAATMO = 4DVAR ] ; then
+
+   # Archive 4DVAR analysis
+
+   [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || {
+
+      for F in an_begwin an ; do
+         Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+      done
+
+      if [ $LVARBC = "T" ]; then
+         Access_lpfs -to VARBC.cycle ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/VARBC.cycle
+      fi
+
+   }
+
+
+fi
+
+
 if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR ] ; then
 
    # Archive observations and feedback data

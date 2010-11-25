@@ -96,19 +96,19 @@ namelist_screening_coldstart : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp file screening varbc_coldstart  $(PHYSICS)_screening $(EXTRA_FORECAST_OPTIONS) > $@ 
 
 namelist_minimization : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file minimization $(PHYSICS)_minimization $(EXTRA_FORECAST_OPTIONS) > $@
+	./gen_namelist.pl global host_specific mpp varbc file minimization $(PHYSICS)_minimization $(EXTRA_FORECAST_OPTIONS) > $@
 
 namelist_climate : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp climate > $@
 
 namelist_screen4d : empty.pm harmonie_namelists.pm 
-	./gen_namelist.pl global host_specific mpp screen4d > $@
+	./gen_namelist.pl global host_specific varbc mpp screen4d > $@
 
 namelist_minim4d : empty.pm harmonie_namelists.pm  
-	./gen_namelist.pl global host_specific mpp minim4d > $@
+	./gen_namelist.pl global host_specific mpp varbc minim4d > $@
 
 namelist_traj4d : empty.pm harmonie_namelists.pm   
-	./gen_namelist.pl global host_specific mpp traj4d > $@  
+	./gen_namelist.pl global host_specific mpp varbc traj4d > $@  
 
 # Cleaning
 
