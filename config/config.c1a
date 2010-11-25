@@ -49,7 +49,7 @@ FALIB_PATH ?= $(FAPATH)/lib
 FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
                                 -I$(FAINC_PATH)/src/local/arp/module \
                                 -I$(FAINC_PATH)/src/local/tfl/module \
-                                -I$(FAINC_PATH)/src/local/xrd/module
+                                -I$(FAINC_PATH)/src/local/xrd/module \
                                 -I$(FAINC_PATH)/src/main/tal/module \
                                 -I$(FAINC_PATH)/src/main/arp/module \
                                 -I$(FAINC_PATH)/src/main/tfl/module \
@@ -60,7 +60,7 @@ FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/local/arp/namelist \
                                 -I$(FAINC_PATH)/src/local/ald/namelist \
                                 -I$(FAINC_PATH)/src/local/odb/interface \
-                                -I$(FAINC_PATH)/src/local/.intfb/arp
+                                -I$(FAINC_PATH)/src/local/.intfb/arp \
                                 -I$(FAINC_PATH)/src/main/tal/interface \
                                 -I$(FAINC_PATH)/src/main/tfl/interface \
                                 -I$(FAINC_PATH)/src/main/arp/namelist \
