@@ -98,11 +98,11 @@ elif [ "$DOMAIN" = IBERIA_2.5 ]; then
    f_JBCV=stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.cv
    f_JBBAL=stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.bal
 elif [ "$DOMAIN" == "TEST_11" ]; then
-   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+   JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
    f_JBCV=stabfiltn_TEST_11.cv
    f_JBBAL=stabfiltn_TEST_11.bal
 elif [ "$DOMAIN" == "TEST_8" ]; then
-   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+   JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
    f_JBCV=stabfiltn_TEST_8.cv
    f_JBBAL=stabfiltn_TEST_8.bal
 else
