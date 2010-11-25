@@ -3568,7 +3568,7 @@ NAMXFU=>{
   'YTKE_NL%NREQIN' => '1,',
  },
  NAMINI=>{
-  'NEINI' => '2,',
+  'NEINI' => '0,',
  },
  NAMJFH=>{
   'N_VMASS' => '0,',
