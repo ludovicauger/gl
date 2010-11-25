@@ -1111,10 +1111,11 @@ PROGRAM xtool
 
            CALL output_2_grib(outkey,nreadkey,outfile,accfld)
 
+#ifdef ALADIN
          CASE('FA')
 
            CALL output_2_fa(outkey,nreadkey,outfile,accfld)
-
+#endif
          CASE DEFAULT
 
              WRITE(6,*)'Cannot handle this output format',TRIM(output_format)
@@ -1142,6 +1143,7 @@ PROGRAM xtool
 
           CALL output_2_grib(outkey,nreadkey,outfile,allfld)
 
+#ifdef ALADIN
        CASE('FA')
 
           IF (ASSOCIATED(glist%ahalf)) DEALLOCATE(glist%ahalf,glist%bhalf)
@@ -1153,7 +1155,7 @@ PROGRAM xtool
           glist%bhalf = fhead(1)%bhalf
 
           CALL output_2_fa(outkey,nreadkey,outfile,allfld)
-
+#endif
        CASE('SCREEN')
 
           SELECT CASE(TRIM(operator))
@@ -1265,12 +1267,20 @@ SUBROUTINE xtool_help
        WRITE(6,*)' -edtgN YYYYMMDDHH : End date/time                             ' 
        WRITE(6,*)' -llN LLL          : Forecast length to use                    '
        WRITE(6,*)' -fcint HH         : Forecast cycle interval in hours          '
+#ifdef ALADIN
        WRITE(6,*)' -iN               : format of the input file GRIB/FA          '
+#endif
        WRITE(6,*)' -s                : Run silent                                '
+#ifdef ALADIN
        WRITE(6,*)' -of               : Output format GRIB/FA/SCREEN              '
+#else
+       WRITE(6,*)' -of               : Output format GRIB/SCREEN                 '
+#endif
        WRITE(6,*)' -g                : Prints ksec/cadre/lfi info                '
        WRITE(6,*)' -p                : Use FA file without extension zone        '
+#ifdef ALADIN
        WRITE(6,*)' -f                : Global FA switch                          '
+#endif
        WRITE(6,*)' -a FILE           : Accumulation file to be read              '
        WRITE(6,*)' -n namelist       : Use namelist to set additional options    '
        WRITE(6,*)' -igd              : Set lignore_duplicates=F                  '
@@ -1280,4 +1290,3 @@ SUBROUTINE xtool_help
        STOP
 
 END SUBROUTINE xtool_help
-
