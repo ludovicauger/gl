@@ -821,7 +821,7 @@ MODULE griblist
     ! Add min/mean/max information
     IF ( lmakemean ) THEN
        tmp = ''
-       WRITE(tmp,'(3en13.3e2)')key%fmin,key%fmen,key%fmax
+       WRITE(tmp,'(3en14.3e3)')key%fmin,key%fmen,key%fmax
        wrk = TRIM(wrk)//' '//TRIM(tmp)
     ENDIF
 

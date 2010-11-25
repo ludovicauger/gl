@@ -10,6 +10,7 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  USE typez
  USE namelist_control
  USE griblist, ONLY : check_geo,glist,print_allkeys,print_gribkey
+ USE fa_and_grib, ONLY : find_grb
 
  IMPLICIT NONE
 
@@ -24,6 +25,8 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  INTEGER(KIND=jpim) :: i,j,iis,iie,nlev,nnnq
 
  CHARACTER(LEN=3) :: ci =''
+
+ TYPE(trans) :: t
  !--------------------------------------------------------------------------------
 
 
@@ -297,9 +300,12 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
 
  !
  ! Copy date and time from the input file
+ ! Fill the FA names
  !
 
+ readkey%ggg = 001
  DO i=1,nreadkey
+
    readkey(i)%yy = glist%key(2)%yy
    readkey(i)%mm = glist%key(2)%mm
    readkey(i)%dd = glist%key(2)%dd
@@ -307,8 +313,17 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
    readkey(i)%mn = glist%key(2)%mn
    readkey(i)%ff = glist%key(2)%ff
    readkey(i)%f0 = glist%key(2)%f0
+
+   IF ( TRIM(readkey(i)%name) == '#' ) THEN
+       CALL find_grb(readkey(i),t,1)
+       IF ( t%par == -1 ) THEN
+          CALL print_gribkey('No translation found for:',readkey(j))
+          CALL abort
+       ENDIF 
+       readkey(i)%name = TRIM(t%full_name)
+   ENDIF
+
  ENDDO
- readkey%ggg = 001
  
  ! Print a list 
  ! readkey%name = '#'

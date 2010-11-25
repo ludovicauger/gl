@@ -29,10 +29,6 @@ SUBROUTINE makefa(ounit,outfile,inrec,  &
 
  !-------------------------------------------------------------------------
 
- WRITE(6,*)
- WRITE(6,*)'Create FA file from scratch'
- WRITE(6,*)
-
  CALL lfiouv(iret,ounit,.true.,trim(outfile),'UNKNOWN',.true.,.true.,0,inrec,knrec)
 
  IF (iret /= 0 ) THEN

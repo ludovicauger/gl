@@ -75,10 +75,14 @@ SUBROUTINE set_cadre(geo,key)
   
   ELSE
 
+     IF (.NOT. ALLOCATED(zcad4)) ALLOCATE(zcad4(18))
+
+     zcad4 = 0._jprb
+
      SELECT CASE(geo%projection) 
 
      CASE(3)
-         IF (.NOT. ALLOCATED(zcad4)) ALLOCATE(zcad4(18))
+
          ! Find upper right corner
 
          CALL reglambert2(geo%west,geo%south,       &
@@ -149,7 +153,6 @@ SUBROUTINE set_cadre(geo,key)
 
      END SELECT
 
-     zcad4 = 0._jprb
      zcad4(03) = geo%projlon * radi
      zcad4(05) = lonc * radi 
      zcad4(06) = latc * radi

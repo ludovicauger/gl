@@ -372,6 +372,8 @@ PROGRAM xtool
  WRITE(6,'(2A)')'Operator is ',TRIM(operator)
  WRITE(6,*)'nid is',nid
  WRITE(6,'(2A)')'Output format is ',TRIM(output_format)
+ IF ( TRIM(output_format) /= 'SCREEN' ) &
+ WRITE(6,'(2A)')'Output file is ',TRIM(outfile)
  IF (rescaling) THEN 
    WRITE(6,*)'!!!!!!!!!!!!!!!!!!!!!!'
    WRITE(6,*)'Output is rescaled by ',rescale_value
@@ -655,7 +657,7 @@ PROGRAM xtool
                       fhead(id)%geo%nlat,  &
                       key,tmp)
 
-          IF ( key%ppp == 001 .AND.  MAXVAL(tmp) < 100._jprb ) tmp = EXP(tmp)
+          IF ( TRIM(key%name) == 'SURFPRESSION' .AND.  MAXVAL(tmp) < 100._jprb ) tmp = EXP(tmp)
 
 #endif
 
@@ -995,7 +997,7 @@ PROGRAM xtool
 
        CASE('DIFF')
 
-          WRITE(6,'(A2,3A4,A40,4A13)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MIN','MAX'
+          WRITE(6,'(A2,3A4,A40,4A14)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MIN','MAX'
 
           DO i=1,nreadkey
         
@@ -1008,7 +1010,7 @@ PROGRAM xtool
              maxdiff = MAXVAL(allfld(:,:,i))
 
              CALL grib_text(readkey(i),arg)
-             WRITE(6,'(A2,3(I4.3),A40,4en13.3e2)')'| ',&
+             WRITE(6,'(A2,3(I4.3),A40,4en14.3e3)')'| ',&
              readkey(i)%ppp,                           &
              readkey(i)%lll,                           &
              readkey(i)%ttt,                           &
@@ -1103,8 +1105,22 @@ PROGRAM xtool
           WHERE( .NOT. lmap ) accfld(:,:,i) = missing_data
        ENDDO
         
-       IF ( TRIM(output_format) == 'GRIB' ) &
-       CALL output_2_grib(outkey,nreadkey,outfile,accfld)
+       SELECT CASE(TRIM(output_format))
+
+         CASE('GRIB')
+
+           CALL output_2_grib(outkey,nreadkey,outfile,accfld)
+
+         CASE('FA')
+
+           CALL output_2_fa(outkey,nreadkey,outfile,accfld)
+
+         CASE DEFAULT
+
+             WRITE(6,*)'Cannot handle this output format',TRIM(output_format)
+             CALL abort
+
+       END SELECT
 
     ELSE
 
@@ -1126,13 +1142,25 @@ PROGRAM xtool
 
           CALL output_2_grib(outkey,nreadkey,outfile,allfld)
 
+       CASE('FA')
+
+          IF (ASSOCIATED(glist%ahalf)) DEALLOCATE(glist%ahalf,glist%bhalf)
+          IF (ASSOCIATED(glist%afull)) DEALLOCATE(glist%afull,glist%bfull)
+
+          ALLOCATE(glist%ahalf(fhead(1)%geo%nlev+1),glist%bhalf(fhead(1)%geo%nlev+1))
+
+          glist%ahalf = fhead(1)%ahalf
+          glist%bhalf = fhead(1)%bhalf
+
+          CALL output_2_fa(outkey,nreadkey,outfile,allfld)
+
        CASE('SCREEN')
 
           SELECT CASE(TRIM(operator))
 
           CASE('DIFF')
 
-          WRITE(6,'(A2,3A4,A40,4A13)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MIN','MAX'
+          WRITE(6,'(A2,3A4,A40,4A14)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MIN','MAX'
 
           DO i=1,nreadkey
         
@@ -1145,7 +1173,7 @@ PROGRAM xtool
              maxdiff = MAXVAL(allfld(:,:,i))
 
              CALL grib_text(readkey(i),arg)
-             WRITE(6,'(A2,3(I4.3),A40,4en13.3e2)')'| ',&
+             WRITE(6,'(A2,3(I4.3),A40,4en14.3e3)')'| ',&
              readkey(i)%ppp,                           &
              readkey(i)%lll,                           &
              readkey(i)%ttt,                           &
@@ -1159,6 +1187,10 @@ PROGRAM xtool
              CALL abort
   
           END SELECT
+       CASE DEFAULT
+
+             WRITE(6,*)'Cannot handle this output format',TRIM(output_format)
+             CALL abort
 
        END SELECT
 
@@ -1235,7 +1267,7 @@ SUBROUTINE xtool_help
        WRITE(6,*)' -fcint HH         : Forecast cycle interval in hours          '
        WRITE(6,*)' -iN               : format of the input file GRIB/FA          '
        WRITE(6,*)' -s                : Run silent                                '
-       WRITE(6,*)' -of               : Output format GRIB/SCREEN                 '
+       WRITE(6,*)' -of               : Output format GRIB/FA/SCREEN              '
        WRITE(6,*)' -g                : Prints ksec/cadre/lfi info                '
        WRITE(6,*)' -p                : Use FA file without extension zone        '
        WRITE(6,*)' -f                : Global FA switch                          '
