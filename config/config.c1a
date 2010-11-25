@@ -58,17 +58,15 @@ FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
 FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/local/tfl/interface \
                                 -I$(FAINC_PATH)/src/local/arp/namelist \
-                                -I$(FAINC_PATH)/src/local/ald/namelist \
                                 -I$(FAINC_PATH)/src/local/odb/interface \
                                 -I$(FAINC_PATH)/src/local/.intfb/arp \
                                 -I$(FAINC_PATH)/src/main/tal/interface \
                                 -I$(FAINC_PATH)/src/main/tfl/interface \
                                 -I$(FAINC_PATH)/src/main/arp/namelist \
-                                -I$(FAINC_PATH)/src/main/ald/namelist \
                                 -I$(FAINC_PATH)/src/main/odb/interface \
                                 -I$(FAINC_PATH)/src/main/.intfb/arp
 
-FALIB   := -L$(FALIB_PATH) -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -lald.local -L/c1a/ms_perm/hirlam/harmonie/lib -lmpidummy
+FALIB   := -L$(FALIB_PATH) -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -L/c1a/ms_perm/hirlam/harmonie/lib -lmpidummy
 
 endif
 
