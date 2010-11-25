@@ -15,7 +15,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
                        soft_check_key,print_geo,print_gribkey
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,int_print
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
-                              printlev
+                              printlev,outkey
  USE cadre,     ONLY : use_saved_cadre
 
  IMPLICIT NONE
@@ -294,7 +294,8 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  glist%ahalf = (/0.0_jprb,0.0_jprb/)
  glist%bhalf = (/0.5_jprb,1.0_jprb/)
 
- CALL  output_2_fa(nreadkey,      &
+ CALL  output_2_fa(outkey,        &
+                   nreadkey,      &
                    outfile,       &
                    allfld(:,:,1:nreadkey))
 
