@@ -43,13 +43,14 @@ ifeq ($(FLUXFLAG),-DFLUX)
    GLLIBS := flu ala xtr
 else
    GLLIBS := ala xtr
+   XTOOLLIBS  := sal ala
 endif
 else
    GLLIBS := xtr
+   XTOOLLIBS  := sal 
 endif
 
 ACADLIBS   := aca
-XTOOLLIBS  := sal
 
 $(GENLIBS): depf90mod.x ./$(ARCH)/lib 
 	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@

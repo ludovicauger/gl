@@ -18,7 +18,7 @@ SUBROUTINE hl2ald(infile,outfile)
  USE rotations, ONLY : rotate_winds,clear_rotation
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
                               ahalf,bhalf,afull,bfull,printlev,         &
-                              atmkey,mlevkey
+                              atmkey,mlevkey,outkey
  USE konstants, ONLY : rd1, gconv
  USE yhlcond,   ONLY : ht273,prbice,dttabl
 
@@ -429,7 +429,8 @@ SUBROUTINE hl2ald(infile,outfile)
  glist%ahalf = ahalf(1:outgeo%nlev+1)
  glist%bhalf = bhalf(1:outgeo%nlev+1)
 
- CALL  output_2_fa(nreadkey,      &
+ CALL  output_2_fa(outkey,        &
+                   nreadkey,      &
                    outfile,       &
                    allfld(:,:,1:nreadkey))
 

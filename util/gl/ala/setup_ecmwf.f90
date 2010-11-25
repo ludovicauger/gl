@@ -10,7 +10,8 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  USE glkind, ONLY: jpim,jprb
  USE typez
  USE namelist_control
- USE griblist, ONLY : check_geo,glist,print_allkeys,soft_check_key
+ USE griblist, ONLY : check_geo,glist,print_allkeys,soft_check_key,print_gribkey
+ USE fa_and_grib, ONLY : find_grb
 
  IMPLICIT NONE
 
@@ -29,6 +30,8 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
                        ii_geo,nnnq
 
  CHARACTER(LEN=03) :: ci = ''
+
+ TYPE(trans)   :: t
 
  !--------------------------------------------------------------------------------
 
@@ -323,6 +326,7 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
 
  !
  ! Copy date and time from the input file
+ ! Fill the fa names
  !
 
  DO i=1,nreadkey
@@ -333,6 +337,16 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
    readkey(i)%mn = glist%key(2)%mn
    readkey(i)%ff = glist%key(2)%ff
    readkey(i)%f0 = glist%key(2)%f0
+
+   IF ( TRIM(readkey(i)%name) == '#' ) THEN
+       CALL find_grb(readkey(i),t,1)
+       IF ( t%par == -1 ) THEN
+          CALL print_gribkey('No translation found for:',readkey(j))
+          CALL abort
+       ENDIF 
+       readkey(i)%name = TRIM(t%full_name)
+   ENDIF
+
  ENDDO
 
  !

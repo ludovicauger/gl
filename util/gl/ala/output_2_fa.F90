@@ -1,4 +1,4 @@
-SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
+SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
  
  !
  ! Output to FA file
@@ -11,7 +11,7 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
 
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : gribkey
- USE namelist_control, ONLY : outkey,outgeo,readkey,printlev,mars_oro_param
+ USE namelist_control, ONLY : outgeo,readkey,printlev,mars_oro_param
  USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,espareord,sp_oro,spg
  USE griblist,         ONLY : print_gribkey,glist
  USE fa_and_grib
@@ -21,6 +21,7 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
  ! Input
 
  ! Input
+ TYPE(gribkey),               INTENT(INOUT) :: outkey
  INTEGER(KIND=jpim),          INTENT(INOUT) :: nreadkey
  CHARACTER(LEN=*),            INTENT(INOUT) :: outfile
  REAL(KIND=jprb),             INTENT(INOUT) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
@@ -120,8 +121,14 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
        !
        ! Surface pressure is saved as ln(ps)
        !
-       IF ( readkey(j)%ppp == 001 .OR.                                &
-            readkey(j)%ppp == 152) allfld(:,:,j) = LOG(allfld(:,:,j))
+
+       WRITE(6,*)'FIELD:',TRIM(readkey(j)%name)
+       ! Store logarithm of pressure
+!      IF ( TRIM(readkey(j)%name) == 'SURFPRESSION' .AND. MINVAL(allfld(:,:,j)) > 0._jprb) THEN
+       IF ( TRIM(readkey(j)%name) == 'SURFPRESSION') THEN
+       WRITE(6,*)'LOG PS!!!!'
+       allfld(:,:,j) = LOG(allfld(:,:,j))
+       ENDIF
 
        CALL faienc(iret,ounit,trim(t%cpar),t%flev,trim(t%ctyp),    &
                    allfld(:,:,j),.FALSE.)
@@ -138,8 +145,12 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
             outgeo%nlon,allfld(:,:,j),        &
             .TRUE.,.TRUE.,0)
 
-       IF ( readkey(j)%ppp == 001 .OR.                                &
-            readkey(j)%ppp == 152) allfld(:,:,j) = LOG(allfld(:,:,j))
+       ! Store logarithm of pressure
+       !IF ( TRIM(readkey(j)%name) == 'SURFPRESSION' .AND. MINVAL(allfld(:,:,j)) > 0._jprb) THEN
+       IF ( TRIM(readkey(j)%name) == 'SURFPRESSION') THEN
+       WRITE(6,*)'LOG PS!!!!'
+       allfld(:,:,j) = LOG(allfld(:,:,j))
+       ENDIF
 
        IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
        CALL gps(spfld,nspec,allfld(:,:,j),outgeo%nlon,outgeo%nlat)
