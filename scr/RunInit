@@ -49,18 +49,18 @@ elif [ $OFORMAT = "BUFR" ]; then
     rm -f foo$$
 
     set +e
-    let " TIMEWINDOW = $SHUFFLE_LMARGIN / 60 "
-    MINUTE=$(expr $SHUFFLE_LMARGIN % 60 )
+    let " TIMEWINDOW = $SHUFFLE_LMARGIN_OB / 60 "
+    MINUTE=$(expr $SHUFFLE_LMARGIN_OB % 60 )
     MINUTE=$(expr 0 - $MINUTE )
     set -e
     MINUTE=`perl -e "printf('%2.2i', '$MINUTE')"` 
 
-    [[ $MINUTE -ne 0 ]] && TIMEWINDOW=$( expr $TIMEWINDOW + 1 )
+    [[ $MINUTE -ne 0 ]] && TIMEWINDOW=$( expr $TIMEWINDOW - 1 )
 
     [ $TIMEWINDOW -lt 0 ] && SDTG=`mandtg $DTG + $TIMEWINDOW`
     DATE=`mandtg -date $SDTG`
     TIME=`mandtg -hour $SDTG`$MINUTE
-    RANGE=$( expr $SHUFFLE_RMARGIN - $SHUFFLE_LMARGIN )
+    RANGE=$( expr $SHUFFLE_RMARGIN_OB - $SHUFFLE_LMARGIN_OB )
     RANGE=$( expr $RANGE - 1 )
     
     GEOL="$NORTHEC/$WESTEC/$SOUTHEC/$EASTEC"

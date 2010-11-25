@@ -281,7 +281,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     if [ $ANAATMO = 4DVAR ]; then
       export BATOR_NBSLOT=6
       dat=${YMD}${HH}
-      echo "`mandtg ${dat} + -4`3000"  > ficdate
+      echo "`mandtg ${dat} + -3`0000"  > ficdate
       echo "`mandtg ${dat} + -3`3000" >> ficdate
       echo "`mandtg ${dat} + -2`3000" >> ficdate
       echo "`mandtg ${dat} + -1`3000" >> ficdate

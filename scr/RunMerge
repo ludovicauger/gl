@@ -56,9 +56,11 @@ if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC" -a "$ANASURF_MODE" 
   dat=`mandtg ${dat} + -$start_4dv`
   export ODB_ANALYSIS_DATE=`echo $dat | cut -c1-8`
   export ODB_ANALYSIS_TIME=`echo $dat | cut -c9-10`0000
+  BASETIME=$dat
 else
   export ODB_ANALYSIS_DATE=${YMD}
   export ODB_ANALYSIS_TIME=${HH}0000
+  BASETIME=${YMD}${HH}
 fi
 export IOASSIGN=${d_DBMERGE}/ECMA/IOASSIGN
 export ODB_ECMA_POOLMASK_FILE=${d_DBMERGE}/ECMA/ECMA.poolmask
@@ -84,7 +86,7 @@ nb=1
 echo "Original: na=$na, nb=$nb"
 
 $MPPEXEC $BINDIR/shuffle -iECMA -oECMA -a${na} \
-		-b${nb} -B${YMD}${HH} -L${SHUFFLE_LMARGIN} \
+		-b${nb} -B${BASETIME} -L${SHUFFLE_LMARGIN} \
 		-R${SHUFFLE_RMARGIN} -T${nbslot} || exit
 	
 unset ODB_ECMA_POOLMASK_FILE
