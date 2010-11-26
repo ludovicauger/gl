@@ -443,6 +443,10 @@ PROGRAM xtool
         
           accfld = nacc * accfld 
 
+       CASE('SQR','PROD','SUM')
+        
+          accfld = accfld 
+
        CASE DEFAULT
 
           WRITE(6,'(2A)')'Unknown operator for accumulation file',TRIM(operator)

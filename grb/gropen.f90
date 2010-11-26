@@ -166,6 +166,11 @@ SUBROUTINE gropen (lunit,gribfile)
        glist%key(i)%fmax = MAXVAL(zsec4(1:glist%geo%nlon*glist%geo%nlat))
        glist%key(i)%fmen = SUM(zsec4(1:glist%geo%nlon*glist%geo%nlat))/ &
                            FLOAT(glist%geo%nlon*glist%geo%nlat)
+       glist%key(i)%fstd = SQRT(                                             &
+                           SUM((zsec4(1:glist%geo%nlon*glist%geo%nlat))**2)/ &
+                           FLOAT(glist%geo%nlon*glist%geo%nlat) -            &
+                           ( SUM(zsec4(1:glist%geo%nlon*glist%geo%nlat))/    &
+                           FLOAT(glist%geo%nlon*glist%geo%nlat))**2 )
     ENDIF
 
     IF (lgribprint) CALL print_gribkey(' ',glist%key(i))

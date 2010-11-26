@@ -49,7 +49,9 @@ MODULE griblist
     IF (glist%allocated) DEALLOCATE(glist%key)
     ALLOCATE(glist%key(maxkey))
 
-    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+!!    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,16, &
+         0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
 
     glist%nkey       = 0
     glist%allocated  = .true.
@@ -821,7 +823,7 @@ MODULE griblist
     ! Add min/mean/max information
     IF ( lmakemean ) THEN
        tmp = ''
-       WRITE(tmp,'(3en14.3e3)')key%fmin,key%fmen,key%fmax
+       WRITE(tmp,'(4en14.3e3)')key%fmin,key%fmen,key%fmax,key%fstd
        wrk = TRIM(wrk)//' '//TRIM(tmp)
     ENDIF
 

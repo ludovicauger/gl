@@ -101,13 +101,16 @@ MODULE typez
     INTEGER(KIND=jpim) :: POS ! 13._jprb Position in gribfile
     INTEGER(KIND=jpim) :: NACC! 14._jprb Number of accumulated fields
     INTEGER(KIND=jpim) :: NMISS! 15._jprb Number of missing fields
+    INTEGER(KIND=jpim) :: NOBITS! 16._jprb Number of bits in GRIB
 
-    REAL(KIND=jprb)    :: fmin,fmen,fmax
+
+    REAL(KIND=jprb)    :: fmin,fmen,fmax,fstd
 
     CHARACTER(LEN=16) :: name
 
     LOGICAL :: lwrite    = .TRUE.
     LOGICAL :: loptional = .FALSE.
+
 
  END TYPE gribkey   
 
@@ -236,7 +239,10 @@ MODULE typez
     outkey%fmin= inkey%fmin
     outkey%fmen= inkey%fmen
     outkey%fmax= inkey%fmax
+    outkey%fstd= inkey%fstd
     outkey%name= inkey%name
+    outkey%nobits= inkey%nobits
+
 
     RETURN
 

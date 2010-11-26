@@ -176,10 +176,14 @@ MODULE namelist_control
   ahalf = 0._jprb
   bhalf = 0._jprb
 
-   outkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
-  readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
-  exclkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
-   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+   outkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,16, &
+        0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+  readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,16, &
+       0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+  exclkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,16, &
+       0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,16, &
+        0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
    atmkey = shortkey(-1,-1,0,'#',.FALSE.)
   mlevkey = shortkey(-1,-1,0,'#',.FALSE.)
 
@@ -218,7 +222,8 @@ MODULE namelist_control
   ! Extra keys
   !
   change_keys = .FALSE.
-  xkey        = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+  xkey        = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,16, &
+       0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
 
   !
   ! Station height correction
