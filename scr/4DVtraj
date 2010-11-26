@@ -94,6 +94,8 @@ for tabfile in table1 table2 table3; do
    cp ${HM_LIB}/const/bias_corr/$tabfile .
 done
 
+IUPTRA=$(( $loop - 1 ))
+
 #--- Get the VarBC coeffs
 
 if [ $LVARBC = "T" ]; then
@@ -111,10 +113,22 @@ else
   NBZONVAR_EW=20
 fi
 
+# Settings for hourly based and minute (time-step) based output 
+if [ $TFLAG = "min" ] ; then
+  LLINC=".FALSE."
+else
+  LLINC=".TRUE."
+fi
+
 #--- prepare namelist
 sed -e "s/NBPROC/${NPROC}/g"   \
-    -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/g"  \
+    -e "s/NPROCX/${NPROCX}/g"  \
+    -e "s/NPROCY/${NPROCY}/g"  \
+    -e "s/NREDNMC/${REDNMC}/"  \
     -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
+    -e "s/NBUPTRA/${IUPTRA}/g" \
+    -e "s/LLINC/$LLINC/" \
+    -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/g" \
    ${HM_LIB}/nam/namelist_traj4d > fort.4 || \
    { echo "Sorry, no namelist!" ; exit 1 ; }
 

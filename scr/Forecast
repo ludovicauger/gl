@@ -96,12 +96,6 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/RTDFI=RTDFI/RTDFI=$RTDFI/g" \
     -e "s/NSTDFI=NSTDFI/NSTDFI=$NSTDFI/g" \
     -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
-    -e "s/TAUS=TAUS/TAUS=$TAUS/g" \
-    -e "s/TAUP=TAUP/TAUP=$TAUP/g" \
-    -e "s/TAUC=TAUC/TAUC=$TAUC/g" \
-    -e "s/RTDFI=RTDFI/RTDFI=$RTDFI/g" \
-    -e "s/NSTDFI=NSTDFI/NSTDFI=$NSTDFI/g" \
-    -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
     $NAMELIST > fort.4
 
 if [ $SURFACE = "surfex" ] ; then
