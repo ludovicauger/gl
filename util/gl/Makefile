@@ -9,11 +9,7 @@ include $(ROOTDIR)/config/config.$(ARCH)
 
 ifeq ($(ALADINFLAG),-DALADIN)
    GENLINK   := ala grb mod
-ifeq ($(FLUXFLAG),-DFLUX)
-   GLLINK    := flu xtr $(GENLINK)
-else
    GLLINK    := xtr $(GENLINK)
-endif
    ACADLINK  := aca ala
 else
    GENLINK   := grb mod
@@ -39,12 +35,8 @@ clean:
 GENLIBS   := mod grb 
 XTRLIBS   := xtr
 ifeq ($(ALADINFLAG),-DALADIN)
-ifeq ($(FLUXFLAG),-DFLUX)
-   GLLIBS := flu ala xtr
-else
    GLLIBS := ala xtr
    XTOOLLIBS  := sal ala
-endif
 else
    GLLIBS := xtr
    XTOOLLIBS  := sal 
