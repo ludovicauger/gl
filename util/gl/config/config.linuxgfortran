@@ -63,7 +63,7 @@ FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/main/.intfb/arp
 
 
-FALIB   := -L$(FALIB_PATH) -Wl,--start-group  -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -Wl,--end-group -lunsxref-verbose.local
+FALIB   := -L$(FALIB_PATH) -Wl,--start-group  -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -Wl,--end-group
 
 endif
 
@@ -75,4 +75,4 @@ CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
 MODEXTS=-E F90 -E F -E f90
 
 # EMOSLIB
-EMOSLIB := -L$(AUXLIBS) -lgribexR64 -lbufrR64 
+EMOSLIB := -L$(AUXLIBS) -lgribexR64 -lbufrR64 -lmpidummyR64
