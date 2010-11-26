@@ -105,6 +105,8 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
     inkey%fmin = MINVAL(fld)
     inkey%fmax = MAXVAL(fld)
     inkey%fmen = SUM(fld) / FLOAT(nlon*nlat)
+    inkey%fstd = sqrt( SUM(fld*fld) / FLOAT(nlon*nlat) - &
+                      (SUM(fld) / FLOAT(nlon*nlat))**2)
  ENDIF
 
  IF ( printlev > 0 ) THEN

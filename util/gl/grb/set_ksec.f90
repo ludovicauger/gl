@@ -293,7 +293,8 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
   !  KSEC4(1) : number of data values coded/decoded
   oisec4(01) = ingeo%nlon*ingeo%nlat
   !  KSEC4(2) : number of bits used for each packed value
-  oisec4(02) = 16
+!!ke  oisec4(02) = 16
+  oisec4(02) = inkey%nobits
   !  KSEC4(3) : type of data 0=grid pt
   oisec4(03) = 0
   !  KSEC4(4) : type of packing 0=simple

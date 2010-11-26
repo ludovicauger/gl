@@ -81,6 +81,8 @@ SUBROUTINE gread(lunit,nlon,nlat,inkey,fld)
     inkey%fmax = MAXVAL(fld)
     inkey%fmin = MINVAL(fld)
     inkey%fmen = SUM(fld)/FLOAT(nlon*nlat)
+    inkey%fstd = SQRT (SUM(fld*fld)/FLOAT(nlon*nlat) - &
+                      (SUM(fld)/float(nlon*nlat))**2 )
  ENDIF
 
  RETURN
