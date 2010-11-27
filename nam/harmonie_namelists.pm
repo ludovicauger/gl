@@ -2993,6 +2993,7 @@ NAMXFU=>{
  NAMPAR1=>{
   'LSLONDEM' => '.TRUE.,',
   'LSPLIT' => '.FALSE.,',
+ },
  NAMSIMPHL=>{
   'LVDIFSPNL' => '.TRUE.,',
   'LSIMPH' => '.TRUE.,',
