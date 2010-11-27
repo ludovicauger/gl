@@ -147,6 +147,8 @@ if [ "$ANAATMO" = 4DVAR ]; then
 else
    export SHUFFLE_LMARGIN=-180
    export SHUFFLE_RMARGIN=180
+   export SHUFFLE_LMARGIN_OB=-180
+   export SHUFFLE_RMARGIN_OB=180
 fi
 
 # To export ODB environment
