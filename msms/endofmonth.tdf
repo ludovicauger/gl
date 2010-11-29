@@ -41,6 +41,7 @@ endif
       task Build_pack
       family Utilities
          task Make_gl
+            trigger ( ../Build_pack == complete )
          task Make_monitor
          task Make_oulan
 iflike($ENV{HOST0},ecga)
