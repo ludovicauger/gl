@@ -735,7 +735,7 @@ c Calculate mean sea level pressure and 2 meter relative humidity
 c
       IF ( ALL( ABS( pmsl - err_ind) < 1.e-6_jprb) ) THEN
 
-         call pmslcom(ps,fis,ts,pmsl,
+         call pmslcom(ps,fis,t2m,pmsl,
      +        modgeo%nlon,modgeo%nlat)
 
          ALLOCATE(ph(modgeo%nlon,modgeo%nlat,modgeo%nlev+1))
