@@ -369,7 +369,7 @@ if [ $ANASURF != "none" ] ; then
 
         d1=$( head -1 $OBSOUL | awk '{print $1}' )
         d2=$( head -1 $OBSOUL | awk '{print $2}' )
-        d2=`perl -e "printf('%2.2i', '$d2')"`
+        # d2 must have default format because of substitution
 
         d1_new=$ODB_ANALYSIS_DATE
         d2_new=`echo $dat | cut -c9-10`
