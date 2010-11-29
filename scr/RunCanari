@@ -195,25 +195,17 @@ fi
 mv ICMSHANAL+0000 ../
 
 # Re-linking after CANARI
-if [ $ANAATMO = 4DVAR ]; then
-
-  # Relink fc start
+# Not re-link first guess if we use CANARI_OI_MAIN for ANASURF
+# CANARI is then only done to find increments
+if [ $ANASURF = CANARI_OI_MAIN ]; then
+  ln -sf $WRK/ICMSHANAL+0000 $WRK/CANARI
+  ls -l $WRK/CANARI
+else
+  # Relink first guess and fc_start
+  ln -sf $WRK/ICMSHANAL+0000 $WRK/first_guess
   ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
   ls -l $WRK/fc_start
-
-else
-  # Not re-link first guess if we use CANARI_OI_MAIN for ANASURF
-  # CANARI is then only done to find increments
-  if [ $ANASURF = CANARI_OI_MAIN ]; then
-    ln -sf $WRK/ICMSHANAL+0000 $WRK/CANARI
-    ls -l $WRK/CANARI
-  else
-    # Relink first guess and fc_start
-    ln -sf $WRK/ICMSHANAL+0000 $WRK/first_guess
-    ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
-    ls -l $WRK/fc_start
-    ls -l $WRK/first_guess
-  fi
+  ls -l $WRK/first_guess
 fi
 
 
