@@ -36,7 +36,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
    fis(:,:),             &
    shp(:,:),             &
     ps(:,:),             &
-    ts(:,:),             &
+   t2m(:,:),             &
   work(:,:),             &
      t(:,:,:),           &
      q(:,:,:),           &
@@ -156,7 +156,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  IF ( npar > 0 ) ALLOCATE(xx(geo%nlon,geo%nlat,geo%nlev,npar))
 
  !
- ! Find ps, fis and ts
+ ! Find ps, fis and t2m 
  !
 
  ALLOCATE(ps(geo%nlon,geo%nlat))
@@ -193,68 +193,23 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  CALL soft_check_key(key,readkey,nreadkey)
  fis(:,:) = allfld(:,:,key%pos)
 
- ALLOCATE(ts(geo%nlon,geo%nlat))
+ ALLOCATE(t2m(geo%nlon,geo%nlat))
  IF ( input_is_ecmwf ) THEN
-    key%ppp = 235
+    key%ppp = 167 
     key%lll = 000
     key%ttt = 001
  ELSE
     key%ppp = 011
-    key%lll = 000
+    key%lll = 002
     key%ttt = 105
  ENDIF
  CALL soft_check_key(key,readkey,nreadkey)
 
  IF ( key%pos == -1 ) THEN
-
-     !
-     ! Create average surface temperature
-     ! from the different tiles in HIRLAM
-     ! 
-
-     ntyp = 5
-
-     ALLOCATE(twork(geo%nlon,geo%nlat,ntyp),    &
-              fwork(geo%nlon,geo%nlat,ntyp),    &
-               work(geo%nlon,geo%nlat))
-
-     DO i=1,ntyp
-        key%ttt = 105
-        key%ppp = 081
-        key%lll = 900 + i
-        CALL soft_check_key(key,readkey,nreadkey)
-        IF ( key%pos == -1 ) EXIT
-        fwork(:,:,i) = allfld(:,:,key%pos)
-     ENDDO
-
-     IF ( key%pos /= -1 ) THEN
-
-        DO i=1,ntyp
-           key%ttt = 105
-           key%ppp = 011
-           key%lll = 900 + i
-           CALL soft_check_key(key,readkey,nreadkey)
-           IF ( key%pos == -1 ) EXIT
-           twork(:,:,i) = allfld(:,:,key%pos)
-        ENDDO
-
-        IF ( key%pos /= -1 ) THEN
-           CALL grweight(geo%nlon,geo%nlat,ntyp,     &
-                1,1,1,1,1,99._jprb,                       &
-                twork,ts,fwork,work)
-        ENDIF
-
-     ENDIF
-
-     IF ( key%pos == -1 ) THEN
-        WRITE(6,*)'Ts not found, set to',tzero
-        ts = tzero
-     ENDIF
-
-     DEALLOCATE(twork,fwork,work)
-
+    WRITE(6,*)'Could not find T2m'
+    CALL abort
  ELSE
-    ts(:,:) = allfld(:,:,key%pos)
+    t2m(:,:) = allfld(:,:,key%pos)
  ENDIF 
 
  !
@@ -332,7 +287,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
     ALLOCATE(mslp(geo%nlon,geo%nlat))
 
-    CALL pmslcom(ps,fis,ts,mslp,               &
+    CALL pmslcom(ps,fis,t2m,mslp,               &
                  geo%nlon,geo%nlat)
     CALL mslphor(geo%nlon,geo%nlat,geo%nlev,     &
                  fis,pf,ph,t,q,mslp)
@@ -394,7 +349,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
     !
 
     CALL shpcom(geo%nlon*geo%nlat,geo%nlev,     &
-                sfis(1:geo%nlon),fis,ts,ps,     &
+                sfis(1:geo%nlon),fis,t2m,ps,     &
                 fif,pf,shp)
 
     ph(:,:,geo%nlev+1) = shp
@@ -474,7 +429,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
        CASE(011)
           ALLOCATE(fwork(geo%nlon,geo%nlat,geo%nlev+1))
           fwork(:,:,1:geo%nlev) = t
-          fwork(:,:,geo%nlev+1) = ts
+          fwork(:,:,geo%nlev+1) = t2m
           CALL zint(geo%nlon,geo%nlat,geo%nlev+1,    &
                     zweights,zindex,1,               &
                     fwork,allfld(:,:,i))
@@ -538,14 +493,14 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
     CASE(006)
 
-       CALL fipint(fi,ps,fis,ts,t,                     &
+       CALL fipint(fi,ps,fis,t2m,t,                    &
                    geo%nlon,geo%nlat,geo%nlev,         &
                    100._jprb*readkey(i)%lll,           &
                    allfld(:,:,i),ah,bh,bf)
  
     CASE(011)
 
-       CALL tpint(t,ps,ts,fis,                         &
+       CALL tpint(t,ps,t2m,fis,                        &
                   geo%nlon,geo%nlat,geo%nlev,          &
                   100._jprb*readkey(i)%lll,            &
                   allfld(:,:,i),af,bf)

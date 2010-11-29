@@ -707,7 +707,7 @@ SUBROUTINE any2any(infile,outfile)
         CALL soft_check_key(inkey,readkey,nreadkey)
         IF ( inkey%pos /= -1 .AND. inkey%pos /= j) THEN
            allfld(:,:,j) = allfld(:,:,inkey%pos)
-        ENDIF	
+        ENDIF
    
      END SELECT
 
