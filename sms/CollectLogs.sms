@@ -7,6 +7,8 @@ CollectLogs.sms
 
 [ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
 
+[ $SMSTRYNO -gt 1 ] && sleep `expr $SMSTRYNO \* 150`
+
 %ENVT% perl -S CollectLogs.pl %ARGS%
 
 # Get timing information
