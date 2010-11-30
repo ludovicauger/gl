@@ -173,6 +173,8 @@ cat << EOF > ./NAMELIST
  /
  &NAMDYNCORE
  /
+ &NAMSATFREQ
+ /
 EOF
 
 }
