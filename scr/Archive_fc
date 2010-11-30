@@ -54,7 +54,7 @@ if [ $ANAATMO = blending ] ; then
    # Archive blended initial data 
    #
 
-   [ -s blended_first_guess ] mv -f blended_first_guess $ARCHIVE/.
+   [ -s blended_first_guess ] && mv -f blended_first_guess $ARCHIVE/.
 
 fi
 
