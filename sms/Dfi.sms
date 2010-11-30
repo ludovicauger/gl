@@ -8,7 +8,7 @@ default.sms:  the default SMS container
 [ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
 
  # Run full dfi the first cycle
- if [ "$ASSIM_FIRST_CYCLE" == "no" -a $DTG -eq $DTGBEG ] ; then
+ if [ $DTG -eq $DTGBEG ] ; then
     DFI=fdfi
  fi
 

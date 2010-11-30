@@ -44,7 +44,10 @@ cd $HM_WD
 
 QSUB=
 
+# Check your options
 . sms/config_exp.h
+. include.ass
+perl -S CheckOptions.pl -d || exit
 
 # Find longest forecast and boundary file lengths
 # mSMS needs this for the PLAYFILE
@@ -85,19 +88,10 @@ then
 EOD
 fi
 
-# check existence of PAREXP directories
-[ -d $HM_COMDAT/$OBEXP ] || $MKDIR $HM_COMDAT/$OBEXP ||  \
-   { echo $0 failed to make directory $HM_COMDAT/$OBEXP; exit; }
-[ -d $HM_COMDAT/$BDEXP ] || $MKDIR $HM_COMDAT/$BDEXP ||  \
-   { echo $0 failed to make directory $HM_COMDAT/$BDEXP; exit; }
-[ -d $HM_COMDAT/$CLEXP ] || $MKDIR $HM_COMDAT/$CLEXP ||  \
-   { echo $0 failed to make directory $HM_COMDAT/$CLEXP; exit; }
-
 $MKDIR $HM_LIB/config-sh
 SETENV=$HM_LIB/config-sh/PseudoEnvironment
 export SETENV
 rm -f $SETENV
-##cat `$WHENCE Env_expdesc Env_domain Env_input Env_ecmwf Env_send Env_verif_sum Env_ensmbr` > $SETENV
 
 cat << EOD >> $SETENV
 

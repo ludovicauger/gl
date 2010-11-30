@@ -15,17 +15,13 @@ if [ $ANASURF != none ] ; then
    # Archive surface analysis 
    # 
 
-   [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || {
+   # Archive output from CANARI
+   [ -s ICMSHANAL+0000 ] && mv -f ICMSHANAL+0000 $ARCHIVE/.
+   # Second analysis (4DVAR)
+   [ -s ICMSHANAL+0000_2 ] && mv -f ICMSHANAL+0000_2 $ARCHIVE/.
+   # Archive output from OI_MAIN
+   [ -s PREP.lfi ] && mv -f PREP.lfi $ARCHIVE/.
 
-      # Archive output from CANARI
-      mv ICMSHANAL+0000 $ARCHIVE/.
-      if [ $ANAATMO = 4DVAR -a $ANASURF_MODE = both ] ; then
-        mv ICMSHANAL+0000_2 $ARCHIVE/.
-      fi
-
-      # Archive output from OI_MAIN
-      [[ $ANASURF = CANARI_OI_MAIN ]] && mv PREP.lfi $ARCHIVE/.
-   } 
 fi 
 
 if [ $ANAATMO = 3DVAR ] ; then
@@ -34,10 +30,8 @@ if [ $ANAATMO = 3DVAR ] ; then
    # Archive 3DVAR analysis 
    # 
 
-   [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || {
-      mv MXMIN1999+0000 $ARCHIVE/.
-      mv  ANAB1999+0000 $ARCHIVE/.
-   }
+   [ -s MXMIN1999+0000 ] && mv -f MXMIN1999+0000 $ARCHIVE/.
+   [ -s  ANAB1999+0000 ] && mv -f ANAB1999+0000 $ARCHIVE/.
 
 fi 
 
@@ -49,24 +43,32 @@ if [ $ANAATMO = 4DVAR ] ; then
 
    [ -s MXMINI999+0000 ] && mv -f MXMINI999+0000 $ARCHIVE/an_lowres
    [ -s MXMINI999_b+0000 ] && mv -f MXMINI999_b+0000 $ARCHIVE/an_highres
-   [ -s ICMSHTRAJ+0003 ] && cp -f ICMSHTRAJ+0003 $ARCHIVE/an
-   [ -s ANAB1999+0000 ] && mv  ANAB1999+0000 $ARCHIVE/.
+   [ -s ICMSHTRAJ+0003 ] && mv -f ICMSHTRAJ+0003 $ARCHIVE/an
+   [ -s ANAB1999+0000 ] && mv -f ANAB1999+0000 $ARCHIVE/.
 
 fi 
 
-if [ $ANAATMO = blending ] && [ "$DTG" != "$DTGBEG" ]; then
-  # Archive blended initial data 
-  mv blended_first_guess $ARCHIVE/.
+if [ $ANAATMO = blending ] ; then
+
+   #
+   # Archive blended initial data 
+   #
+
+   [ -s blended_first_guess ] mv -f blended_first_guess $ARCHIVE/.
+
 fi
+
+
+#
+# Observations
+#
 
 if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR ] ; then
 
-   [ $ASSIM_FIRST_CYCLE = no -a $DTG -eq $DTGBEG ] || {
-       for ODB in $( ls -1 | grep odb) ; do
-	   tar cvf $ODB.tar $ODB
-	   mv $ODB.tar $ARCHIVE/.
-       done
-   }
+   for ODB in $( ls -1 | grep odb) ; do
+      tar cvf $ODB.tar $ODB
+      mv -f $ODB.tar $ARCHIVE/.
+   done
 
 fi
 
@@ -76,21 +78,9 @@ fi
 
 if [ $DFI = fdfi -o $DFI = idfi ] ; then
 
-   if [ $SURFACE == surfex ] ; then
-     if [ $DTG -eq $DTGBEG -a $ASSIM_FIRST_CYCLE = yes \
-       -o $DTG -gt $DTGBEG ] ; then
-       mv ICMSH${CNMEXP}DFI  $ARCHIVE/.
-     fi
-   else
-       mv ICMSH${CNMEXP}DFI  $ARCHIVE/.
-   fi
+   [ -s ICMSH${CNMEXP}DFI ] && mv -f ICMSH${CNMEXP}DFI $ARCHIVE/.
+   [ -s ICMSH${CNMEXP}BIAS ] && mv -f ICMSH${CNMEXP}BIAS $ARCHIVE/.
 
-   if [ $DFI = idfi ] ; then
-     if [ $DTG -eq $DTGBEG -a $ASSIM_FIRST_CYCLE = yes \
-       -o $DTG -gt $DTGBEG ] ; then
-        mv ICMSH${CNMEXP}BIAS $ARCHIVE/.
-     fi
-   fi
 fi
 
 # 
@@ -100,14 +90,14 @@ fi
 OUTLIST=$( perl -S Output_freq.pl OUTLIST )
 for MLL in $OUTLIST; do
   FFFF=`perl -e "printf('%4.4i', '$MLL')"`
-  mv ICMSH${CNMEXP}+$FFFF $ARCHIVE/.
+  mv -f ICMSH${CNMEXP}+$FFFF $ARCHIVE/.
 done
 
 if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" ] ; then
   SFXLIST=$( perl -S Output_freq.pl SFXLIST )
   for MLL in $SFXLIST; do
     FFFF=`perl -e "printf('%4.4i', '$MLL')"`
-    mv AROMOUT_.$FFFF.lfi $ARCHIVE/
+    mv -f AROMOUT_.$FFFF.lfi $ARCHIVE/
   done
 fi
 
@@ -115,7 +105,7 @@ fi
 # Archive boundary strategy
 #
 
-mv bdstrategy $ARCHIVE/.
+mv -f bdstrategy $ARCHIVE/.
 
 trap 0
 exit

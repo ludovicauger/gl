@@ -15,6 +15,7 @@ foreach $var ( qw/ HOST_MODEL HM_LIB
                    NSMAX_QUAD NMSMAX_QUAD
                    f_JBCV f_JBBAL
                    VERIFY OBSEXTR VOBSDIR
+                   COMPCENTRE DTG
                    / ) {
    $$var=$ENV{$var} || push @lackenv, $var;
 }
@@ -28,12 +29,25 @@ if ( @lackenv ) {
    die "\n$0 failed\n";
 }
 
+# Scan the arguments
+$dry = 0 ;
+
+$n = 0 ;
+while ( <@ARGV> ) {
+
+  if ( /-d/) { $dry = 1 ; } ;
+  $n++ ;
+
+} ;
+
 #
 # Define config file to append to
 #
 
-$config_updated=$HM_LIB.'/sms/config_updated.h' ;
-open CU, "> $config_updated" or die "cannot open $config_updated \n";
+if ( $dry eq 0 ) {
+  $config_updated=$HM_LIB.'/sms/config_updated.h' ;
+  open CU, "> $config_updated" or die "cannot open $config_updated \n";
+} ;
 
 
 # 3.  check options
@@ -43,7 +57,8 @@ open CU, "> $config_updated" or die "cannot open $config_updated \n";
 #
 # Define physics options
 #
- %trgt_model = (
+
+%trgt_model = (
 
     'arome'  => {
        'surfex'       => 'yes',
@@ -64,48 +79,61 @@ open CU, "> $config_updated" or die "cannot open $config_updated \n";
        'h'            => 'yes',
     },
 
-    'hirald'  => {
-       'surfex'       => 'yes',
-       'old_surface'  => 'yes',
-       'nh'           => 'yes',
-       'h'            => 'yes',
-    },
+);
 
- );
 
- # Check PHYSICS
- unless ( exists( ${trgt_model}{$PHYSICS}) ) {
-  $error .= " Cannot handle physics option PHYSICS=$PHYSICS \n";
- } ;
-
- # Check DYNAMICS
- unless ( exists( ${trgt_model}{$PHYSICS}{$DYNAMICS}) ) {
-  $error .= " Cannot handle dynamics option DYNAMICS=$DYNAMICS for PHYSICS=$PHYSICS \n";
- } ;
-
- # Check SURFACE
- unless ( exists( ${trgt_model}{$PHYSICS}{$SURFACE}) ) {
-  $error .= " Cannot handle dynamics option SURFACE=$SURFACE for PHYSICS=$PHYSICS \n";
- } ;
-
- # Check DFI
- if ( $ANAATMO eq none && $DFI eq idfi ) {
-    $error .= "IDFI is not meaningful with ANAATMO=none \n";
- }
-
- if ( $PHYSICS eq AROME && $DFI ne none ) {
-    $error .= "DFI does not work properly yet together with PHYSICS=AROME \n";
- };
-
- if ( 3600 % $TSTEP != 0 ) {
-   $error .= "The time step TSTEP should be a factor of one hour (3600 seconds) \n";
- };
-
- if (( $TFLAG eq "min" ) && ( $OUTINT > 0 ) && ( ( $OUTINT * 60 ) % $TSTEP  != 0 )) {
-   $error .= "If minutly output with regular intervall is activated the time step TSTEP should be a factor of OUTINT * 60\n";
- } 
 #
-# Check assimilation options
+# Check PHYSICS
+#
+unless ( exists( ${trgt_model}{$PHYSICS}) ) {
+  $error .= " Cannot handle physics option PHYSICS=$PHYSICS \n";
+} ;
+
+
+#
+# Check DYNAMICS
+#
+
+unless ( exists( ${trgt_model}{$PHYSICS}{$DYNAMICS}) ) {
+  $error .= " Cannot handle dynamics option DYNAMICS=$DYNAMICS for PHYSICS=$PHYSICS \n";
+} ;
+
+
+#
+# Check SURFACE
+#
+
+unless ( exists( ${trgt_model}{$PHYSICS}{$SURFACE}) ) {
+  $error .= " Cannot handle dynamics option SURFACE=$SURFACE for PHYSICS=$PHYSICS \n";
+} ;
+
+
+#
+# Check DFI
+#
+if ( $ANAATMO eq none && $DFI eq idfi ) {
+  $error .= " IDFI is not meaningful with ANAATMO=none \n";
+}
+
+if ( $PHYSICS eq AROME && $DFI ne none ) {
+  $error .= " DFI does not work properly yet together with PHYSICS=AROME \n";
+};
+
+
+#
+# Check output options
+#
+
+if ( 3600 % $TSTEP != 0 ) {
+  $error .= " The time step TSTEP should be a factor of one hour (3600 seconds) \n";
+};
+
+if (( $TFLAG eq "min" ) && ( $OUTINT > 0 ) && ( ( $OUTINT * 60 ) % $TSTEP  != 0 )) {
+   $error .= " If minutly output with regular intervall is activated the time step TSTEP should be a factor of OUTINT * 60\n";
+} 
+
+#
+# Check upper air assimilation options
 #
 
 if ( $ANAATMO =~ /VAR/ ) {
@@ -115,6 +143,13 @@ if ( $ANAATMO =~ /VAR/ ) {
    } ;
 
 } ;
+
+if ( $ANAATMO eq '4DVAR' ) {
+   if ( $FCINT != 6 ) {
+      $error .= " 4D-Var only works for 6-hourly assimilation cycle (FCINT=6) at the moment \n";
+   }
+}
+
 
 #
 # Check surface assimilation options
@@ -132,27 +167,23 @@ if ( $ANASURF =~ /CANARI/ ) {
 
 } ;
 
-# Check 4D-Var
-if ( $ANAATMO eq '4DVAR' ) {
-   if ( $FCINT != 6 ) {
-      $error .= " 4D-Var only works for 6-hourly assimilation cycle (FCINT=6) at the moment \n";
-   }
-}
-
 if ( $ANAATMO eq '3DVAR' and $ANASURF_MODE eq 'both' and $ANASURF ne "none" ) {
-  $error .= "ANASURF_MODE=both is not allowed for 3D-Var \n";  
+  $error .= " ANASURF_MODE=both is not allowed for 3D-Var \n";  
 }
 if ( $ANAATMO eq '3DVAR' and $ANASURF_MODE eq 'after' and $ANASURF ne "none" ) {
-  $error .= "Sorry CANARI does not work yet for an analysis having no forecast length :-( \n";
+  $error .= " Sorry CANARI does not work yet for an analysis having forecast length equal zero :-( \n";
 }
 
 
-if ( $ANAATMO eq '3DVAR'  or $ANAATMO eq '4DVAR' or 
-     $ANASURF eq 'CANARI_OI_MAIN' or  $ANASURF eq 'CANARI_EKF_SURFEX' ) {
-  $ASSIM_FIRST_CYCLE="no" ;
-} else {
-  $ASSIM_FIRST_CYCLE="yes";
-} ;
+#
+# Check assimilation combionations options
+#
+
+if ( $ANAATMO eq 'none' and $ANASURF ne "none" ) {
+  $error .= " ANAATMO=$ANAATMO and ANASURF=$ANASURF is not a healthy combination\n";
+}
+
+
 #
 # Check verification options
 #
@@ -169,42 +200,64 @@ if ( $VERIFY eq yes ) {
 
 };
 
+#
+# Host specific checks
+#
+
+&ECMWF if ( $COMPCENTRE == "ECMWF" ) ;
+
+
+
 
 
 #
-# Defining the truncation and C+I zone
-#
-if ( $ENV{EZONE} ) { $EZONE=$ENV{EZONE} } else { $EZONE=11 } ;
-$NDLUXG=$NLON - $EZONE ;
-$NDGUXG=$NLAT - $EZONE ;
-
-# Surfex settings
-my $pi = 3.14159265358979;
-$SINLAT0=sin($LAT0 * $pi/180. ) ;
-
-# Truncation of grid if not given by user
-if ( $NMSMAX_LINE eq -1 ) { $NMSMAX_LINE=floor(( $NLON -2 ) / 2) ; } ;
-if ( $NSMAX_LINE  eq -1 ) {  $NSMAX_LINE=floor(( $NLAT -2 ) / 2) ; } ;
-
-if ( $NMSMAX_QUAD eq -1 ) { $NMSMAX_QUAD=floor(( $NLON -2 ) / 3) ; } ;
-if ( $NSMAX_QUAD  eq -1 ) {  $NSMAX_QUAD=floor(( $NLAT -2 ) / 3) ; } ;
-
-# Check LMPOFF
-unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; } ;
-
-#
-# Update the sms/config_update.h file
-#
-foreach $var ( ('NDLUXG','NDGUXG','EZONE',
-                'NMSMAX_LINE','NSMAX_LINE',
-                'NSMAX_QUAD','NMSMAX_QUAD',
-                'SINLAT0','ASSIM_FIRST_CYCLE') ) {
-
-  print CU "export $var=$$var\n" ;
-
-}
-
-close CU;
 # 9.Error exit
 # ------------
-die $error if $error;
+
+die "\n$error\n Check hirlam.org for further information. \n\n" if $error;
+
+
+if ( $dry eq 0 ) {
+
+  #
+  # Defining the truncation and C+I zone
+  #
+
+  if ( $ENV{EZONE} ) { $EZONE=$ENV{EZONE} } else { $EZONE=11 } ;
+
+  $NDLUXG=$NLON - $EZONE ;
+  $NDGUXG=$NLAT - $EZONE ;
+ 
+  # Surfex settings
+  my $pi = 3.14159265358979;
+  $SINLAT0=sin($LAT0 * $pi/180. ) ;
+  
+  # Truncation of grid if not given by user
+  if ( $NMSMAX_LINE eq -1 ) { $NMSMAX_LINE=floor(( $NLON -2 ) / 2) ; } ;
+  if ( $NSMAX_LINE  eq -1 ) {  $NSMAX_LINE=floor(( $NLAT -2 ) / 2) ; } ;
+  if ( $NMSMAX_QUAD eq -1 ) { $NMSMAX_QUAD=floor(( $NLON -2 ) / 3) ; } ;
+  if ( $NSMAX_QUAD  eq -1 ) {  $NSMAX_QUAD=floor(( $NLAT -2 ) / 3) ; } ;
+
+  # Check LMPOFF
+  unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; } ;
+
+  #
+  # Update the sms/config_update.h file
+  #
+  foreach $var ( ('NDLUXG','NDGUXG','EZONE',
+                  'NMSMAX_LINE','NSMAX_LINE',
+                  'NSMAX_QUAD','NMSMAX_QUAD',
+                  'SINLAT0','ASSIM_FIRST_CYCLE') ) {
+
+    print CU "export $var=$$var\n" ;
+
+  }
+
+  close CU;
+
+} ;
+
+#
+sub ECMWF {
+ 
+}
