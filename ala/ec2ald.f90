@@ -18,7 +18,7 @@ SUBROUTINE ec2ald(infile,outfile)
  USE rotations, ONLY : rotate_winds,clear_rotation
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
                               ahalf,bhalf,afull,bfull,printlev,         &
-                              max_atmkey,atmkey,mlevkey,outkey
+                              max_atmkey,atmkey,mlevkey,outkey,lswiconv
  USE konstants, ONLY : gconv,rd1
 
  IMPLICIT NONE
@@ -206,7 +206,7 @@ SUBROUTINE ec2ald(infile,outfile)
  CALL  intp_ecmwf_surface(          &
        lunit,nreadkey,order,        &
        npar_surf,npar_surf_clim,    &
-       lwrap,                       &
+       lwrap,lswiconv,              &
        filegeo,ingeo,intpgeo,outgeo,&
        climoro,                     &     
        readkey(1:nreadkey),         &

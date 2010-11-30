@@ -77,6 +77,8 @@ MODULE namelist_control
                                            ! interpolation
  LOGICAL :: lresample          = .FALSE.   ! Resample to output grid
  LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
+ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
+                                           ! Soil Wetness Index
 
  LOGICAL :: change_keys   = .FALSE.
 
@@ -111,6 +113,7 @@ MODULE namelist_control
            lphys_area,                             &
            ldemand_inside,                         &
            lignore_duplicates,                     &
+           lswiconv,                               &
            lresample,lbitsperlevel,                &
            lnhdyn,lqgp,                            &
            afull,bfull,ahalf,bhalf,                &
