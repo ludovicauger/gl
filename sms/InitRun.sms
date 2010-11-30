@@ -35,13 +35,15 @@ if ls $hm_CMODS/sms; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/sms/ sms; fi
 if ls $hm_CMODS/msms; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/msms/ msms; fi
 if ls $hm_CMODS/config-sh; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/config-sh/ config-sh; fi
 
+# Update before we run check the options
+if ls $HM_WD/scr; then rsync -vau $RSYNC_EXCLUDE $HM_WD/scr/ scr; fi
+if ls $HM_WD/sms; then rsync -vau $RSYNC_EXCLUDE $HM_WD/sms/ sms; fi
+
 # Check choices in config_exp.h
 # Make choices in include.ass available
 . include.ass
 perl -S CheckOptions.pl
 
-# Check the existance of this level definition
-perl -S Vertical_levels.pl $VLEV TEST || exit
 
 # Get the updated environment variables
 . sms/config_updated.h
@@ -62,6 +64,7 @@ $MAKE
 # Treatment of the hosts is done by:
 cd $HM_LIB
 perl -S InitRun.pl %Env_system%
+
 
 # Create the lock file if it does not exist
 if [ ! -s $HM_WD/experiment_is_locked ] ; then

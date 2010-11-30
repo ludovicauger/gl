@@ -6,7 +6,7 @@ use POSIX ;
 
 # Get the required environment variables
 # -----------------------------------------
-foreach $var ( qw/ HOST_MODEL HM_LIB 
+foreach $var ( qw/ HM_LIB 
                    PHYSICS DYNAMICS SURFACE DFI
                    ANAATMO ANASURF 
                    FCINT NOUTERLOOP DOMAIN
@@ -15,7 +15,7 @@ foreach $var ( qw/ HOST_MODEL HM_LIB
                    NSMAX_QUAD NMSMAX_QUAD
                    f_JBCV f_JBBAL
                    VERIFY OBSEXTR VOBSDIR
-                   COMPCENTRE DTG
+                   COMPCENTRE VLEV
                    / ) {
    $$var=$ENV{$var} || push @lackenv, $var;
 }
@@ -200,14 +200,20 @@ if ( $VERIFY eq yes ) {
 
 };
 
+
+# Check the vertical level definition
+
+ $msg =`Vertical_levels.pl $VLEV TEST `;
+ if ($? != 0) { $error .= $msg ; } ; 
+ $NLEV =`Vertical_levels.pl $VLEV NLEV `;
+ chomp $NLEV ;
+
+
 #
 # Host specific checks
 #
 
 &ECMWF if ( $COMPCENTRE == "ECMWF" ) ;
-
-
-
 
 
 #
@@ -244,10 +250,10 @@ if ( $dry eq 0 ) {
   #
   # Update the sms/config_update.h file
   #
-  foreach $var ( ('NDLUXG','NDGUXG','EZONE',
+  foreach $var ( ('NLEV','NDLUXG','NDGUXG','EZONE',
                   'NMSMAX_LINE','NSMAX_LINE',
                   'NSMAX_QUAD','NMSMAX_QUAD',
-                  'SINLAT0','ASSIM_FIRST_CYCLE') ) {
+                  'SINLAT0',) ) {
 
     print CU "export $var=$$var\n" ;
 
