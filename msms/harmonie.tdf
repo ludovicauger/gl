@@ -42,18 +42,15 @@ ifeq($ENV{BUILD},no)
 endif
       trigger ( InitRun == complete )
 if ( $ENV{MAKEUP} eq 'yes' )
+         task Makeup_sync
+         task Makeup_configure
+           trigger ( Makeup_sync == complete ) 
          task Makeup
+           trigger ( Makeup_configure == complete )
 if ( $ENV{COMPCENTRE} eq 'ECMWF' )
       family Utilities
          task Make_monitor
       endfamily # Utilities
-endif
-      task Archive_log
-if ( $ENV{COMPCENTRE} eq 'ECMWF' )
-         edit SMSTRIES 2
-         trigger (Makeup == complete and Utilities == complete )
-else
-         trigger (Makeup == complete )
 endif
 else
       family Rootpack_family

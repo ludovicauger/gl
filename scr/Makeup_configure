@@ -1,0 +1,26 @@
+#!/bin/sh -x
+
+set -x 
+
+#
+# Configuration for Makeup build of executables/libraries
+#
+#
+
+. header.sh
+
+ROOTDIR=$HM_LIB export ROOTDIR
+PRECOMPILED=${PRECOMPILED-$HM_REV/Precompiled/$HARMONIE_CONFIG}
+
+
+#
+# Configure and make the executables
+#
+
+cd $ROOTDIR/$HARMONIE_CONFIG/src
+
+../util/makeup/configure -c -d config.$HARMONIE_CONFIG $SUBSHELL
+
+# Normal exit
+trap - 0
+exit

@@ -5,8 +5,6 @@ set -x
 #
 # Build executables/libraries with Makeup
 #
-# Argument : FORCE_BUILD (yes/no)
-#
 #
 
 . header.sh
@@ -15,74 +13,9 @@ ROOTDIR=$HM_LIB export ROOTDIR
 PRECOMPILED=${PRECOMPILED-$HM_REV/Precompiled/$HARMONIE_CONFIG}
 
 
-#
-# Take argument on FORCE_BUILD
-#
-
-if [ $# -eq 1 ] ; then
-  FORCE_BUILD=$1
-else
-  FORCE_BUILD=no
-fi
-
-mkdir -p $ROOTDIR/$HARMONIE_CONFIG/src || exit
-cd $ROOTDIR/$HARMONIE_CONFIG
-
-
-#
-# Sync precompiled stuff from PRECOMPILED if available
-#
-
-if [ $FORCE_BUILD == no ] ; then
- if [ -s $PRECOMPILED/src ] ; then
-
-   if [ -s already_in_sync ] ; then
-      echo "Already in sync with precompiled binaries ..."
-   else
-
-      echo "Using precompiled binaries ..."
-
-      rsync -au $RSYNC_EXCLUDE $PRECOMPILED/src . || exit
-      rsync -au $RSYNC_EXCLUDE --exclude=gmkpack --exclude=makeup $PRECOMPILED/util . || exit
-      NU=""
-      echo "Syncronized to $PRECOMPILED at $( date ) " > already_in_sync
-   fi
-
- else
-   echo "NO precompiled binaries available for this revision - configuration: $HM_REV - $HARMONIE_CONFIG"
-   echo "Forcing full compilation ..."
-   FORCE_BUILD=yes
-   NU=""
- fi
-fi
-
-
-#
-# Sync sources (src + util) from HM_LIB
-#
-
-if [[ -s $HM_LIB/src ]] ; then
-   for PROJ in $( ls $HM_LIB/src ) ; do
-          rsync -au $RSYNC_EXCLUDE $HM_LIB/src/$PROJ src/ || exit
-   done
-fi
-if [[ -s $HM_LIB/util ]] ; then
-   rsync -au $RSYNC_EXCLUDE $HM_LIB/util . || exit
-fi
-
-
-#
-# Configure and make the executables
-#
-
-cd $ROOTDIR/$HARMONIE_CONFIG/src
-
-if [ $FORCE_BUILD != no ] ; then
-  ../util/makeup/configure -d config.$HARMONIE_CONFIG
-fi
+cd $ROOTDIR/$HARMONIE_CONFIG/src || exit
 
 $MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` NPES=${NPROC-2}
-
 
 #
 # Build precompiled stuff (like rootpack in gmkpack) if requested 
