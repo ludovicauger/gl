@@ -16,13 +16,13 @@ else
    GLLINK    := xtr $(GENLINK)
 endif
 
-XTRLINK   := xtr $(GENLINK)
+OBSXLINK  := xtr grb
 XTOOLLINK := sal $(GENLINK)
 
 LIBSGEN   := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GENLINK))
 LIBSGL    := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLLINK))
 LIBSACAD  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(ACADLINK))
-LIBSXTR   := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTRLINK))
+LIBSOBSX  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(OBSXLINK))
 LIBSXTOOL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTOOLLINK))
 
 default: gl fldextr obsextr domain_prop xtool
@@ -33,7 +33,7 @@ clean:
 	-$(RM) -rf $(ARCH)
 
 GENLIBS   := mod grb 
-XTRLIBS   := xtr
+OBSXLIBS  := xtr grb
 ifeq ($(ALADINFLAG),-DALADIN)
    GLLIBS := ala xtr
    XTOOLLIBS  := sal ala
@@ -56,27 +56,28 @@ $(ACADLIBS): depf90mod.x ./$(ARCH)/lib $(GENLIBS)
 	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
 	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
 
-$(XTRLIBS): depf90mod.x ./$(ARCH)/lib $(GENLIBS)
-	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
-	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
-
 $(XTOOLLIBS): depf90mod.x ./$(ARCH)/lib $(GENLIBS)
 	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
 	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
 
-.PHONY : $(GENLIBS) $(GLLIBS) $(ACADLIBS) $(XTRLIBS) $(XTOOLLIBS)
+prg : depf90mod.x ./$(ARCH)/lib mod
+	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
+	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
+
+
+.PHONY : $(GENLIBS) $(GLLIBS) $(ACADLIBS) $(XTOOLLIBS) prg
 
 gl: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
-fldextr: $(GENLIBS) $(XTRLIBS) ./$(ARCH)/prg
-	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSXTR) $(FALIB) $(LIBSXTR) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
-
-htbextr: $(GENLIBS) $(XTRLIBS) ./$(ARCH)/prg
+fldextr: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
-obsextr: $(GENLIBS) $(XTRLIBS) ./$(ARCH)/prg
-	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSXTR) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
+htbextr: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
+
+obsextr: $(OBSXLIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSOBSX) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
 ifeq ($(ALADINFLAG),-DALADIN)
 acadfa2d: $(ACADLIBS) ./$(ARCH)/prg
@@ -105,7 +106,7 @@ dumpfld: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 ./$(ARCH)/lib: ./$(ARCH)
 	test -d $@ || $(MKDIR) $@
 
-./$(ARCH)/prg: ./$(ARCH) ./$(ARCH)/bin
+./$(ARCH)/prg: ./$(ARCH) ./$(ARCH)/bin prg
 	test -d $@ || $(MKDIR) $@
 
 depf90mod.x: ./$(ARCH)/bin
