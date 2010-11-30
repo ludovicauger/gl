@@ -8,18 +8,18 @@ set -x
 #
 # Usage: Get_MARS_bd -c COMMAND -d DATE -h HOUR -l LL [ -o FILE ] [ -s STREAM ]
 #
-# -c COMMAND       retrieve|stage
+# -c COMMAND       RETRIEVE|STAGE|PREFETCH
 #
 # -f FILE          MARS request file
 #
 # -d DATE
-#    DATE or DATESTART/to/DATEEND/by/STEP  if $COMMAND=stage
+#    DATE or DATESTART/to/DATEEND/by/STEP  if $COMMAND=STAGE
 #
 # -h HH
-#    HH or HOURSTART/to/HOUREND/by/STEP  if $COMMAND=stage
+#    HH or HOURSTART/to/HOUREND/by/STEP  if $COMMAND=STAGE
 #
 # -l LL
-#    LL or LLSTART/to/LLEND/by/STEP if $COMMAND=stage
+#    LL or LLSTART/to/LLEND/by/STEP if $COMMAND=STAGE
 #
 # -s STREAM, optional
 #
@@ -31,11 +31,12 @@ set -x
 
 unset DATE
 HH=ALL
-COMMAND=retrieve
+COMMAND=RETRIEVE
 LL=0
 TARGET=test.grb
 STREAM=""
 FILE=marsreq$$
+LEVELIST=ALL
 
 while getopts c:f:d:h:l:s:t: opt; do
    case $opt in
@@ -50,9 +51,20 @@ while getopts c:f:d:h:l:s:t: opt; do
 done
 
 
-if [ "$COMMAND" == retrieve ] ; then
+if [ "$COMMAND" == RETRIEVE ] ; then
+
+   MARS_COMMAND=$COMMAND
 
    LARGE_EC_BD=${LARGE_EC_BD-no}
+
+   SOURCE=$HM_DATA/mars_$YMD.prefetch
+
+   # Get the number of vertical levels
+   
+   $BINDIR/domain_prop -NLEV $SOURCE > $WRK/foo$$ || exit
+   MARS_NLEV=$( cat $WRK/foo$$ | tail -1 )
+   rm -f $WRK/foo$$
+   LEVELIST="1/to/$MARS_NLEV"
 
    if [ $LARGE_EC_BD == no ] ; then
 
@@ -111,9 +123,18 @@ if [ "$COMMAND" == retrieve ] ; then
       STREAM=OPER
    fi
 
+   Select upper air parameters
+   PARAM_UPPER_AIR="T/U/V/LNSP"
+
 else
 
   [[ "$STREAM" == "" ]] && { echo "Please give STREAM if COMMAND=STAGE" ; exit 1 ; }
+  PARAM_UPPER_AIR="T/VO/D/LNSP"
+  if [ "$COMMAND" == PREFETCH ] ; then
+   MARS_COMMAND=RETRIEVE
+  else
+   MARS_COMMAND=$COMMAND
+  fi
 
 fi
 
@@ -125,7 +146,7 @@ fi
 # Surface parameters
 
 cat >> $FILE <<EOF         
-$COMMAND,
+$MARS_COMMAND,
     CLASS      = OD,
     TYPE       = FC,
     STREAM     = $STREAM,
@@ -137,11 +158,23 @@ $COMMAND,
     REPRES     = GG,
 EOF
 
-if [ "$COMMAND" == retrieve ] ; then
+if [ "$COMMAND" == PREFETCH ] ; then
+
+TARGET=$HM_DATA/mars_$YMD.prefetch
+
+cat >> $FILE <<EOF         
+    ACCURACY   = 16,
+    TARGET     = "$TARGET",
+    PROCESS    = LOCAL,
+EOF
+elif [ "$COMMAND" == RETRIEVE ] ; then
+
+
 cat >> $FILE <<EOF         
     AREA       = $NOR/$WES/$SOU/$EAS,
     GRID       = $DLON/$DLAT,
     ACCURACY   = 16,
+    SOURCE     = "$SOURCE",
     TARGET     = "$TARGET",
     PROCESS    = LOCAL,
 EOF
@@ -154,7 +187,7 @@ EOF
 # SST and SIC
 
 cat >> $FILE <<EOF         
-$COMMAND,
+$MARS_COMMAND,
     TYPE       = AN,
     STEP       = 0,
     PARAM      = 31/34/43
@@ -167,12 +200,12 @@ EOF
 #
 
 cat >> $FILE <<EOF         
-$COMMAND,
+$MARS_COMMAND,
     STEP       = $LL,
     LEVTYPE    = ML,
-    LEVELIST   = ALL,
+    LEVELIST   = $LEVELIST,
     REPRES     = SH,
-    PARAM      = T/U/V/LNSP,
+    PARAM      = $PARAM_UPPER_AIR,
 EOF
 
 if [ $BDSTRATEGY == "jb_ensemble" ] ; then
@@ -206,20 +239,21 @@ EOF
 fi
 
 cat >> $FILE <<EOF         
-$COMMAND,
+$MARS_COMMAND,
     REPRES     = GG,
     PARAM      = Q
-$COMMAND,
+$MARS_COMMAND,
     TYPE       = $MARS_TYPE,
     LEVELIST   = 1,
     REPRES     = SH,
+    STEP       = 0,
     PARAM      = Z
 EOF
 
-if [ "$COMMAND" == retrieve ] ; then
+if [ "$COMMAND" == RETRIEVE ] ; then
  
+   # Run the MARS request
    mars $FILE || exit 
-
    rm -f $FILE
 
 fi

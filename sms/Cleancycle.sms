@@ -7,7 +7,11 @@ default.sms:  the default SMS container
 
 [ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
 
+# Clean the working directory
 rm -rf $WRK
+
+# Clean the temporary MARS file if available
+[[ -s $HM_DATA/mars_$YMD.prefetch ]] && rm -f $HM_DATA/mars_$YMD.prefetch
 
 %include <end.h>
 
