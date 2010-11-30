@@ -13,6 +13,8 @@ if ( $ARGV[1] ) { $param = $ARGV[1] ; } ;
 %levels = (
   
   'BOUNDARIES' => {
+    'NLEV'=> '-1',
+    'NRFP3S'=> '-1',
    },
 
   'SURFEX_DUMMY' => {
@@ -341,13 +343,15 @@ if ( $ARGV[1] ) { $param = $ARGV[1] ; } ;
    
   };
 
- if ( $vlev eq "BOUNDARIES") { $levels{$vlev}{'NLEV'} = $ENV{BDNLEV}; } ;
+ if ( $ENV{BDNLEV} && $vlev eq "BOUNDARIES") { $levels{$vlev}{'NLEV'} = $ENV{BDNLEV}; } ;
 
- # Define NRFP3S
- @i=();
- for ( $i = 1 ; $i <= $levels{$vlev}{'NLEV'} ; $i++ ) { @i = (@i,$i) ; } ;
- $i = join(',',@i);
- $levels{$vlev}{'NRFP3S'} = $i;
+ if ( $levels{$vlev}{'NLEV'} gt 0 ) {
+    # Define NRFP3S
+    @i=();
+    for ( $i = 1 ; $i <= $levels{$vlev}{'NLEV'} ; $i++ ) { @i = (@i,$i) ; } ;
+    $i = join(',',@i);
+    $levels{$vlev}{'NRFP3S'} = $i;
+ };
 
  if ( exists ( $levels{$vlev}{$param} )) {
     print "$levels{$vlev}{$param}\n";
@@ -355,4 +359,4 @@ if ( $ARGV[1] ) { $param = $ARGV[1] ; } ;
     print "Defined parameters:\n";
     for $role ( sort keys %{ $levels{$vlev} } ) { print "$role \n"; } ;
     die "Undefined parameter $param \n";
- }  ;
+ };

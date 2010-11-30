@@ -80,6 +80,10 @@ else
   RFP3H="30.,   50.,  100.,  150.,  200.,  300.,400.,  500.,  600.,  800., 1000., 1250.,1500., 1750., 2000., 2500., 3000., 3500., 4000.,"
 
   # Model levels
+  if [ "$VLEV" = BOUNDARIES ] ; then
+     export BDNLEV=$( $BINDIR/domain_prop ICMSH${CNMEXP}INIT${PP} -f -NLEV | tail -1 )
+  fi
+
   NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S )
 
 
