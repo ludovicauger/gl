@@ -112,7 +112,13 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  CALL soft_check_key(key,glist%key,glist%nkey)
  CALL gread(lunit,filegeo%nlon,filegeo%nlat,key, &
             slt(1:filegeo%nlon,1:filegeo%nlat))
- IF (lswiconv .AND. key%pos == -1 ) CALL abort
+ IF (lswiconv .AND. key%pos == -1 ) THEN
+    write(6,*)'Soil Texture Type field not found: Soil Moisture conversion ', &
+   &          'via Soil Wetness Index cannot proceed.'
+    write(6,*)'Add " LSWICONV=.FALSE." to the naminterp namelist ',      &
+   &          'in script gl_bd to turn the conversion off.'
+    CALL abort
+ ENDIF
 
  IF ( lwrap ) THEN
     slt(2:filegeo%nlon+1,:) = slt(1:filegeo%nlon  ,:)
