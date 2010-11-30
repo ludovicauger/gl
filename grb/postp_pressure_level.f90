@@ -194,23 +194,31 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  fis(:,:) = allfld(:,:,key%pos)
 
  ALLOCATE(t2m(geo%nlon,geo%nlat))
+
  IF ( input_is_ecmwf ) THEN
     key%ppp = 167 
     key%lll = 000
     key%ttt = 001
+    CALL soft_check_key(key,readkey,nreadkey)
  ELSE
     key%ppp = 011
     key%lll = 002
     key%ttt = 105
+    CALL soft_check_key(key,readkey,nreadkey)
+    IF ( key%pos == -1 ) THEN
+       key%ppp = 011
+       key%lll = 000
+       key%ttt = 105
+       CALL soft_check_key(key,readkey,nreadkey)
+    ENDIF 
  ENDIF
- CALL soft_check_key(key,readkey,nreadkey)
 
  IF ( key%pos == -1 ) THEN
-    WRITE(6,*)'Could not find T2m'
+    WRITE(6,*)'Could not find T2M or TS'
     CALL abort
- ELSE
-    t2m(:,:) = allfld(:,:,key%pos)
- ENDIF 
+ ENDIF
+
+ t2m(:,:) = allfld(:,:,key%pos)
 
  !
  ! Find appropriate atmospheric fields
