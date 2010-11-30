@@ -64,7 +64,7 @@ else
 
   if [[ $PHYSICS = "arome" ]] ; then
     MYMODEL=3
-  elif [[ $PHYSICS = "aladin" || $PHYSICS = "alaro" || $PHYSICS = "hirald" ]] ; then
+  elif [[ $PHYSICS = "aladin" || $PHYSICS = "alaro" ]] ; then
     MYMODEL=1
   else
     echo "no such flag"

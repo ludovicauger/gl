@@ -372,18 +372,6 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  $test_defs{'AROME_BLEND'}{'ANAATMO'} = 'blending' ;
 
 
-# HIRALD
- &copy_conf('ALADIN','HIRALD');
- $test_defs{'HIRALD'}{'PHYSICS'} = 'hirald' ;
-
- &copy_conf('HIRALD','HIRALD_SURFEX');
- $test_defs{'HIRALD_SURFEX'}{'SURFACE'}   = 'surfex' ;
- $test_defs{'HIRALD_SURFEX'}{'BD_METHOD'} = 'gl_only' ;
-
- &copy_conf('HIRALD','HIRALD_NH');
- $test_defs{'HIRALD_NH'}{'DYNAMICS'}   = 'nh' ;
- $test_defs{'HIRALD_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
-
 # ALARO
  &copy_conf('ALARO_3DVAR','ALARO');
  $test_defs{'ALARO'}{'ANAATMO'}   = 'none' ;

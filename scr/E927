@@ -46,7 +46,6 @@ if [ $MLL -eq 0 ] ; then
  case $PHYSICS in
    aladin|alaro) CFP3DF="$CFP3DF,'LIQUID_WATER','SOLID_WATER','RAIN','SNOW','TKE'" ;;
     arome) CFP3DF="$CFP3DF,'LIQUID_WATER','SOLID_WATER','RAIN','SNOW','GRAUPEL','TKE'" ;;
-   hirald) CFP3DF="$CFP3DF,'LIQUID_WATER','SOLID_WATER'" ;;
  esac
 else
  NREQIN=0
