@@ -141,9 +141,6 @@ CLIMDIR=$HM_DATA/climate                # Climate files directory
 BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2aro)
                                         # This should point to intermediate aladin  
                                         # climate file in case of hir2aro,ifs2aro processes.
-SPSMORO=yes                             # High order spectral smoothing for orography (yes|no)
-
-
 
 # **** Archiving settings ****
 TFLAG="h"                               # Time flag for model output. (h|min)
