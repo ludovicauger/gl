@@ -1,6 +1,6 @@
 SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
                               npar_surf,npar_surf_clim,    &
-                              lwrap,                       &
+                              lwrap,lswiconv,              &
                               filegeo,ingeo,intpgeo,outgeo,&
                               hgt,readkey,allfld)
 
@@ -33,7 +33,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
 
  INTEGER(KIND=jpim),      INTENT(IN   ) :: lunit,nreadkey,order,     &
                                            npar_surf,npar_surf_clim
- LOGICAL,                 INTENT(IN   ) :: lwrap
+ LOGICAL,                 INTENT(IN   ) :: lwrap,lswiconv
  TYPE(geometry) ,         INTENT(IN   ) :: filegeo,ingeo,intpgeo,outgeo
  TYPE(gribkey),           INTENT(INOUT) :: readkey(1:nreadkey)
  REAL(KIND=jprb),         INTENT(IN   ) :: hgt(outgeo%nlon,outgeo%nlat)
@@ -112,7 +112,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  CALL soft_check_key(key,glist%key,glist%nkey)
  CALL gread(lunit,filegeo%nlon,filegeo%nlat,key, &
             slt(1:filegeo%nlon,1:filegeo%nlat))
- IF (key%pos == -1 ) CALL abort
+ IF (lswiconv .AND. key%pos == -1 ) CALL abort
 
  IF ( lwrap ) THEN
     slt(2:filegeo%nlon+1,:) = slt(1:filegeo%nlon  ,:)
@@ -238,75 +238,107 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
 
     CASE(039,040)
 
-       !
-       ! Soil water conversion
-       !
-
        IF ( .NOT. ALL (llsm .EQV. ( lsm < 1.0_jprb ) ) ) THEN
 
           llsm = ( lsm < 1.0_jprb ) 
 
           WRITE(6,*)'Setup land interpolation weights'
-       
-          ! This is land surface temperature
+    
+          ! This is land soil moisture
           CALL clear_interpol
           CALL setup_interpol(ingeo,intpgeo)
           CALL setup_weights(order,intpgeo,ingeo,llsm)
 
        ENDIF 
 
-       ! Allocate temporary arrays for Soil Wetness Index
+       IF (lswiconv) THEN
 
-       ALLOCATE(inswi(ingeo%nlon,ingeo%nlat),     &
-               outswi(intpgeo%nlon,intpgeo%nlat))
+          !
+          ! Soil water conversion
+          !
+          ! Allocate temporary arrays for Soil Wetness Index
 
-       ! Compute SWI from Soil Moisture
+          ALLOCATE(inswi(ingeo%nlon,ingeo%nlat),     &
+                  outswi(intpgeo%nlon,intpgeo%nlat))
 
-       CALL ecswi( allfld(1:ingeo%nlon,1:ingeo%nlat,j),  &
-                     slt(1:ingeo%nlon,1:ingeo%nlat),     &
-                   inswi(1:ingeo%nlon,1:ingeo%nlat),     &
-                    ingeo%nlon, ingeo%nlat)
+          ! Compute SWI from Soil Moisture
 
-       !
-       ! Interpolate to output grid, and fill missing data
-       !
+          CALL ecswi(allfld(1:ingeo%nlon,1:ingeo%nlat,j),   &
+                        slt(1:ingeo%nlon,1:ingeo%nlat),     &
+                      inswi(1:ingeo%nlon,1:ingeo%nlat),     &
+                       ingeo%nlon, ingeo%nlat)
 
-       CALL interpolate(order,                         &
-                 ingeo%nlon,  ingeo%nlat,inswi,        &
-               intpgeo%nlon,intpgeo%nlat,outswi)
+          !
+          ! Interpolate to output grid, and fill missing data
+          !
 
-       !
-       ! Remove missing land data
-       !
+          CALL interpolate(order,                         &
+                    ingeo%nlon,  ingeo%nlat,inswi,        &
+                  intpgeo%nlon,intpgeo%nlat,outswi)
 
-       mask1 = .TRUE.
-       mask2 = (   allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5_jprb ) 
-       WHERE( ABS( outswi-missing_data) < 1.e-6_jprb .AND. mask2 ) 
-          mask1 = .FALSE.
-       ENDWHERE
+          !
+          ! Remove missing land data
+          !
 
-       CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask2, &
-                         allfld(1:intpgeo%nlon,1:intpgeo%nlat,j),  &
-                            hgt(1:intpgeo%nlon,1:intpgeo%nlat),    &
-                         .FALSE.,1._jprb,fill_all,0)
+          mask1 = .TRUE.
+          mask2 = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5_jprb ) 
+          WHERE( ABS( outswi-missing_data) < 1.e-6_jprb .AND. mask2 ) 
+             mask1 = .FALSE.
+          ENDWHERE
 
-       ! Set swi for seapoints
-       WHERE( .NOT. mask2 ) outswi = 1.0_jprb
+          CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask2, &
+                            allfld(1:intpgeo%nlon,1:intpgeo%nlat,j),  &
+                               hgt(1:intpgeo%nlon,1:intpgeo%nlat),    &
+                            .FALSE.,1._jprb,fill_all,0)
 
+          ! Set swi for seapoints
+          WHERE( .NOT. mask2 ) outswi = 1.0_jprb
 
-       !
-       ! Compute water content from SWI
-       !
+          !
+          ! Compute water content from SWI
+          !
 
-       CALL aldswi(outswi,                                       &
-                allfld(1:intpgeo%nlon,1:intpgeo%nlat,clay_pos),  &
-                allfld(1:intpgeo%nlon,1:intpgeo%nlat,j),         &
-                intpgeo%nlon, intpgeo%nlat)
+          CALL aldswi(outswi,                                       &
+                   allfld(1:intpgeo%nlon,1:intpgeo%nlat,clay_pos),  &
+                   allfld(1:intpgeo%nlon,1:intpgeo%nlat,j),         &
+                   intpgeo%nlon, intpgeo%nlat)
 
+          !
+          ! Deallocate temporary fields
+          !
 
-      ! Deallocate temporary fields
+          DEALLOCATE(inswi, outswi)
 
-      DEALLOCATE(inswi, outswi)
+      ELSE   ! .NOT. lswiconv
+
+         !
+         ! Perform straightforward interpolation of soil moisture
+         !
+
+         write(6,*)'Soil Moisture conversion via Soil Wetness Index turned off by user'
+
+         allfld(1:intpgeo%nlon,1:intpgeo%nlat,j) = missing_data
+         CALL interpolate(order,                      &
+              ingeo%nlon, ingeo%nlat,fullfld,         &
+              intpgeo%nlon,intpgeo%nlat,              &
+              allfld(1:intpgeo%nlon,1:intpgeo%nlat,j))
+
+         !
+         ! Remove missing land data
+         !
+
+         mask1 = .TRUE.
+         mask2 = (   allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) >= 0.5_jprb ) 
+         WHERE( ABS( allfld(1:intpgeo%nlon,1:intpgeo%nlat,j)-missing_data) < 1.e-6_jprb .AND. mask2 ) 
+            mask1 = .FALSE.
+         ENDWHERE
+
+         CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask2, &
+                           allfld(1:intpgeo%nlon,1:intpgeo%nlat,j),  &
+                              hgt(1:intpgeo%nlon,1:intpgeo%nlat),    &
+                           .FALSE.,1._jprb,fill_all,0)
+
+      ENDIF
 
     CASE DEFAULT
 
