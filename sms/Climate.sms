@@ -7,7 +7,7 @@ Climate.sms:  the SMS container to create the model climate file
 
 [ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
 
-Climate $CLIMDIR $NLON $NLAT $NSMAX_LINE $NMSMAX_LINE $NSMAX_QUAD $NMSMAX_QUAD
+Climate $CLIMDIR $NLON $NLAT $NSMAX_LINE $NMSMAX_LINE
 
 %include <end.h>
 

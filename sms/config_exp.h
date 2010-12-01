@@ -215,9 +215,7 @@ OBSMONITOR=yes                          # Create Observation usage maps and depa
 # Preset some domain values
      BDNLON=0
      BDNLAT=0
- NSMAX_QUAD=-1
  NSMAX_LINE=-1
-NMSMAX_QUAD=-1
 NMSMAX_LINE=-1
 
 
@@ -291,9 +289,7 @@ case $DOMAIN in
       LON0=0.0                                # Reference longitude of the projection (degrees)
       LAT0=90.0                               # Reference latitude of the projection (degrees)
       GSIZE=16000.0                           # Grid size in meters (x,y)
-      NMSMAX_QUAD=179                         # Spectral truncation
       NMSMAX_LINE=269
-      NSMAX_QUAD=149
       NSMAX_LINE=224
    ;;
    RCR_POLAR)
@@ -305,9 +301,7 @@ case $DOMAIN in
      LON0=0.0                                 # Reference longitude of the proje
      LAT0=90.0                                # Reference latitude of the projec
      GSIZE=16000.0                            # Grid size in meters (x,y)
-     NMSMAX_QUAD=215                          # Spectral truncation
      NMSMAX_LINE=323
-     NSMAX_QUAD=179
      NSMAX_LINE=269 
    ;;
    AROME_2.5)
@@ -319,9 +313,7 @@ case $DOMAIN in
       LON0=8.0                                # Reference longitude of the projection (degrees)
       LAT0=58.0                               # Reference latitude of the projection (degrees)
       GSIZE=2500.                             # Grid size in meters (x,y)
-      NMSMAX_QUAD=266                         # Spectral truncation
       NMSMAX_LINE=399
-      NSMAX_QUAD=266
       NSMAX_LINE=399
       BDNLON=900                              # Number of points in intermediate area (x)
       BDNLAT=900                              # Number of points in intermediate area (y)
@@ -575,7 +567,7 @@ esac
 export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL TSTEP 
 export BDLIB BDDIR BDINT BDSTRATEGY BD_METHOD
 export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT OPERATIONAL_POSTP POSTP PPTYPE MAKEGRIB TOGRIB
-export NLON NLAT LONC LATC LON0 LAT0 GSIZE NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD EZONE
+export NLON NLAT LONC LATC LON0 LAT0 GSIZE NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE EZONE
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM
 export VERITIMES OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
@@ -585,7 +577,7 @@ export ANASURF_MODE
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST
 export NOUTERLOOP ILRES TSTEP4D
-export OBDIR SPSMORO OBSMONITOR
+export OBDIR OBSMONITOR
 export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN MASS_FLUX_SCHEME
 export CNMEXP
 export INT_BDFILE INT_SINI_FILE

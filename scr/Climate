@@ -26,8 +26,6 @@ LNLON=${2?"Give NLON in config_exp.h before running Climate"}
 LNLAT=${3?"Give NLAT in config_exp.h before running Climate"}
 LNSMAX_LINE=${4?"Give NSMAX_LINE in config_exp.h before running Climate"}
 LNMSMAX_LINE=${5?"Give NMSMAX_LINE in config_exp.h before running Climate"}
-LNSMAX_QUAD=${6?"Give NSMAX_QUAD in config_exp.h before running Climate"}
-LNMSMAX_QUAD=${7?"Give NMSMAX_QUAD in config_exp.h before running Climate"}
 
 ##########################################
 # Check if the climate file(s) exist     #
@@ -80,17 +78,6 @@ if [ $LNSMAX_LINE -eq 0 ] ; then
    LNSMAX_LINE=`expr ${TMPVAR} / 2 `
 fi 
 
-# Truncation for quadratic grid if not 
-if [ $LNMSMAX_QUAD -eq 0 ] ; then
-   TMPVAR=`expr $LNLON - 2`
-   LNMSMAX_QUAD=`expr ${TMPVAR} / 3 `
-fi
-
-if [ $LNSMAX_QUAD -eq 0 ] ; then
-   TMPVAR=`expr $LNLAT - 2`
-   LNSMAX_QUAD=`expr ${TMPVAR} / 3 `
-fi
-
 # C+I
 NDLUXG=`expr $LNLON - $EZONE`
 NDGUXG=`expr $LNLAT - $EZONE`
@@ -100,19 +87,6 @@ LLMRT=${LLMRT-.FALSE.}
 ###############################################
 
 ###############################################
-
-# Check the SPSMORO option
-if [ "${SPSMORO-no}" = "yes" ]; then
-   LSPSMORO=".TRUE."
-   LNEWORO=".FALSE."
-   NSMAX=$LNSMAX_LINE
-   NMSMAX=$LNMSMAX_LINE
-else
-   LSPSMORO=".FALSE."
-   LNEWORO=".TRUE."
-   NSMAX=$LNSMAX_QUAD
-   NMSMAX=$LNMSMAX_QUAD
-fi
 
 # Handle reading of external PGD.fa file
 if [ "$SURFACE" == "surfex" ]; then
@@ -133,14 +107,14 @@ fi
 #      ***************
 #      *  NAMELISTS  *
 #      ***************
-cat << EOF > nam923_quad_description
+cat << EOF > nam923_smoothing_description
  &NAMCLA
    FACZ0=0.53,
    FENVN=0.,
    LKEYF=.TRUE.,
-   LNEWORO=$LNEWORO,
+   LNEWORO=.FALSE.,
    LNEWORO2=.FALSE.,
-   LSPSMORO=$LSPSMORO
+   LSPSMORO=.TRUE.,
    LNORO=$LNORO,
    LNLSM=$NLSM,
    LIPGD=$LIPGD,
@@ -149,11 +123,11 @@ cat << EOF > nam923_quad_description
  &NAMDIM
    NDGLG=$LNLAT,
    NDGUXG=$NDGUXG,
-   NSMAX=$NSMAX,
+   NSMAX=$LNSMAX_LINE
    NDLON=$LNLON,
    NDLUXG=$NDLUXG,
    NFLEVG=1,
-   NMSMAX=$NMSMAX
+   NMSMAX=$LNMSMAX_LINE
  /
  &NAMGEM
    NHTYP=0,
@@ -230,7 +204,7 @@ sed -e "s/NBPROC/${NPROC}/g"  \
 # Create all the needed namelists
 
 sed "s/ N923=0/ N923=1/" nam923_fixe > nam1
-cat nam923_quad_description nam1 > nam923_1_quad
+cat nam923_smoothing_description nam1 > nam923_1_smoothing
 
 sed "s/ N923=0/ N923=1/" nam923_fixe > nam1
 cat nam923_description nam1 > nam923_1
@@ -295,7 +269,7 @@ ln -sf ${cdb1}/Dh_over_Dx_square      Dh_over_Dx_square
 ln -sf ${cdb1}/Dh_over_Dy_square      Dh_over_Dy_square
 ln -sf ${cdb1}/Hmax-HxH-Hmin_ov4      Hmax-HxH-Hmin_ov4
 
-cp nam923_1_quad fort.4
+cp nam923_1_smoothing fort.4
 Cat_logs fort.4
 
 if [ $SURFACE == "surfex" ] ; then

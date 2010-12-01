@@ -12,7 +12,6 @@ foreach $var ( qw/ HM_LIB
                    FCINT NOUTERLOOP DOMAIN
                    NLON NLAT LAT0 TSTEP TFLAG OUTINT
                    NSMAX_LINE NMSMAX_LINE
-                   NSMAX_QUAD NMSMAX_QUAD
                    f_JBCV f_JBBAL
                    VERIFY OBSEXTR VOBSDIR
                    COMPCENTRE VLEV
@@ -241,8 +240,6 @@ if ( $dry eq 0 ) {
   # Truncation of grid if not given by user
   if ( $NMSMAX_LINE eq -1 ) { $NMSMAX_LINE=floor(( $NLON -2 ) / 2) ; } ;
   if ( $NSMAX_LINE  eq -1 ) {  $NSMAX_LINE=floor(( $NLAT -2 ) / 2) ; } ;
-  if ( $NMSMAX_QUAD eq -1 ) { $NMSMAX_QUAD=floor(( $NLON -2 ) / 3) ; } ;
-  if ( $NSMAX_QUAD  eq -1 ) {  $NSMAX_QUAD=floor(( $NLAT -2 ) / 3) ; } ;
 
   # Check LMPOFF
   unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; } ;
@@ -252,7 +249,6 @@ if ( $dry eq 0 ) {
   #
   foreach $var ( ('NLEV','NDLUXG','NDGUXG','EZONE',
                   'NMSMAX_LINE','NSMAX_LINE',
-                  'NSMAX_QUAD','NMSMAX_QUAD',
                   'SINLAT0',) ) {
 
     print CU "export $var=$$var\n" ;
