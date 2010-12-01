@@ -12,7 +12,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
  USE namelist_control, ONLY : readkey,pppkey,maxkey,printlev,         &
                               exclkey,maxekey,                        &
                               lpp_2d,lwrite_pponly,                   &
-                              lignore_duplicates
+                              lignore_duplicates,outkey,              &
+                              nobits_default
  USE griblist,         ONLY : glist,print_gribkey,soft_check_key
  USE fa_and_grib,      ONLY : find_fa
 
@@ -25,7 +26,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
  LOGICAL, INTENT(INOUT) :: do_plev
 
  ! Local
- INTEGER(KIND=jpim)       :: i,j,k,nloop
+ INTEGER(KIND=jpim)       :: i,j,k,nloop,nobits
  TYPE(gribkey) :: tmpkey(maxkey)
  TYPE(trans)   :: t
 
@@ -83,7 +84,9 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
        IF ( use_key ) THEN
           j = j + 1
+          nobits=readkey(j)%nobits
           readkey(j) = glist%key(i)
+          IF ( nobits /= -1 ) readkey(j)%nobits = nobits
           IF (printlev > 1 ) CALL print_gribkey('Found:',readkey(j))
        ENDIF
     ENDDO
@@ -125,6 +128,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
              IF (printlev > 0 ) CALL print_gribkey(ctmp,tmpkey(i))
              nreadkey = nreadkey + 1 
              readkey(nreadkey) = tmpkey(i)
+             IF ( readkey(nreadkey)%nobits == -1 ) &
+                  readkey(nreadkey)%nobits = glist%key(readkey(nreadkey)%pos)%nobits
           ENDIF
 
        ELSEIF (tmpkey(i)%ppp > 0 ) THEN
@@ -143,7 +148,9 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
              IF ( nloop > 1 ) tmpkey(i)%lll = j
 
+             WRITE(6,*)i,'NOBITs',tmpkey(i)%nobits
              CALL soft_check_key(tmpkey(i),glist%key,glist%nkey)
+             WRITE(6,*)i,'NOBITs',tmpkey(i)%nobits
 
              IF (tmpkey(i)%pos == -1 ) THEN
                 CALL print_gribkey('Not found in file',tmpkey(i))
@@ -151,9 +158,10 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
                 IF (printlev > 0 ) CALL print_gribkey('Found parameter',tmpkey(i))
                 nreadkey = nreadkey + 1 
                 readkey(nreadkey) = tmpkey(i)
-                IF ( readkey(nreadkey)%name == '#' ) THEN
+                IF ( readkey(nreadkey)%nobits == -1 ) &
+                     readkey(nreadkey)%nobits = glist%key(readkey(nreadkey)%pos)%nobits
+                IF ( readkey(nreadkey)%name == '#' ) &
                      readkey(nreadkey)%name = glist%key(readkey(nreadkey)%pos)%name
-                ENDIF
              ENDIF
 
           ENDDO
@@ -168,7 +176,9 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
           DO j=1,glist%nkey
              IF ( glist%key(j)%ttt == tmpkey(i)%ttt ) THEN
                 nreadkey = nreadkey + 1 
+                nobits = readkey(nreadkey)%nobits
                 readkey(nreadkey) = glist%key(j)
+                IF ( nobits /= -1 ) readkey(nreadkey)%nobits = nobits
                 readkey(nreadkey)%lwrite = tmpkey(i)%lwrite
                 IF (printlev > 0 ) CALL print_gribkey('Found levtype',readkey(nreadkey))
              ENDIF
@@ -224,6 +234,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
           readkey(nreadkey+j)%pos    = -1
           readkey(nreadkey+j)%name   = '#'
           readkey(nreadkey+j)%lwrite = pppkey(i)%lwrite
+          readkey(nreadkey+j)%nobits = pppkey(i)%nobits
 
        ENDDO
 
@@ -239,6 +250,19 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
  ENDIF
 
  do_plev = .FALSE.
+
+ !
+ ! Check packing if not set
+ !
+
+ IF ( outkey%nobits == -1 ) THEN
+    DO j=1,npppkey+nreadkey
+       IF ( readkey(j)%nobits == -1 ) &
+            readkey(j)%nobits = nobits_default
+    ENDDO
+ ELSE
+    readkey(:)%nobits = outkey%nobits
+ ENDIF
 
  IF ( npppkey > 0 ) THEN
 

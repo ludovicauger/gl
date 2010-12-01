@@ -4,7 +4,7 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
  USE griblist
  USE sections
  USE namelist_control, ONLY : printlev,lffmin,ffmin,   &
-                              lmisval,imisval,rmisval, lbitsperlevel
+                              lmisval,imisval,rmisval
 
  IMPLICIT NONE
 
@@ -62,10 +62,8 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
  ! Set iret > 1 to avoid abort on packing problem
  !
 
- ! Preserve the bits per level of the incoming file
- IF (lbitsperlevel) THEN
-   oisec4(02) = isec4(02)
- ENDIF
+ ! Set the number of bits for encoding
+ oisec4(02) = key%nobits
 
  iret = 1
  CALL gribex(oisec0,oisec1,oisec2,ozsec2,oisec3,ozsec3,oisec4,      &

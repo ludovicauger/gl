@@ -42,19 +42,20 @@ MODULE namelist_control
             sfis(maxp),                            &
             polster_projlat
 
- REAL(KIND=jprb)    :: rvalue                         ! Percentile value for SAL verification
- REAL(KIND=jprb)    :: thres_scale                    ! Thereshold scaling number for SAL verification
+ REAL(KIND=jprb)    :: rvalue              ! Percentile value for SAL verification
+ REAL(KIND=jprb)    :: thres_scale         ! Thereshold scaling number for SAL verification
                                            ! thresh_scale>0, 
                                            ! threshold=("rvalue" percentile of maxval)/thresh_scale
                                            ! thresh_scale<=0, 
                                            ! threshold=abs(thresh_scale) 
 
- INTEGER(KIND=jpim) :: imisval                        ! Missing value number for bitmap (en)coding
- REAL(KIND=jprb)    :: rmisval                        ! Missing value number for bitmap (en)coding
- REAL(KIND=jprb)    :: misval                         ! Missing value number for SAL verification
- INTEGER(KIND=jpim) :: salff                          ! Forecast length for SAL verification, 
+ INTEGER(KIND=jpim) :: nobits_default =16  ! Default number of bits for encoding GRIB
+ INTEGER(KIND=jpim) :: imisval             ! Missing value number for bitmap (en)coding
+ REAL(KIND=jprb)    :: rmisval             ! Missing value number for bitmap (en)coding
+ REAL(KIND=jprb)    :: misval              ! Missing value number for SAL verification
+ INTEGER(KIND=jpim) :: salff               ! Forecast length for SAL verification, 
                                            ! if GRIB file does not contain proper information. 
- INTEGER(KIND=jpim) :: salmaxobj                      ! Maximum objects for SAL
+ INTEGER(KIND=jpim) :: salmaxobj           ! Maximum objects for SAL
  LOGICAL :: lmisval                        ! Use misval as missing value for basic 
                                            ! xtool operators 
                                            ! (statistics is not calculated in misval points)
@@ -64,7 +65,6 @@ MODULE namelist_control
  LOGICAL :: lwrite_pponly = .FALSE.        ! Write only fields from pppkey
  LOGICAL :: linterp_field = .TRUE.         ! Interpolation is done to a field,
                                            ! not to a point
- LOGICAL :: lbitsperlevel = .FALSE.        ! Preserve bits per level of incoming file
  LOGICAL :: lphys_area    = .FALSE.        ! Only write out the physical model
                                            ! domain nlon - nlon_e 
  LOGICAL :: lnhdyn        = .FALSE.        ! Create and aladin file for NH runs
@@ -114,7 +114,7 @@ MODULE namelist_control
            ldemand_inside,                         &
            lignore_duplicates,                     &
            lswiconv,                               &
-           lresample,lbitsperlevel,                &
+           lresample,                              &
            lnhdyn,lqgp,                            &
            afull,bfull,ahalf,bhalf,                &
            gplat,gplon,                            &
@@ -128,6 +128,7 @@ MODULE namelist_control
            operator,                               &
            thres_scale,rvalue,                     &
            imisval,rmisval,                        &
+           nobits_default,                         &
            outkey,misval,salff,salmaxobj,          &
            mars_oro_param,lmisval,                 &
            change_keys,do_shp,sfis,                &
@@ -179,13 +180,13 @@ MODULE namelist_control
   ahalf = 0._jprb
   bhalf = 0._jprb
 
-   outkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,16, &
+   outkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, &
         0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
-  readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,16, &
+  readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, &
        0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
-  exclkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,16, &
+  exclkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, &
        0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
-   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,16, &
+   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, &
         0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
    atmkey = shortkey(-1,-1,0,'#',.FALSE.)
   mlevkey = shortkey(-1,-1,0,'#',.FALSE.)
@@ -225,7 +226,7 @@ MODULE namelist_control
   ! Extra keys
   !
   change_keys = .FALSE.
-  xkey        = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,16, &
+  xkey        = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, &
        0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
 
   !
