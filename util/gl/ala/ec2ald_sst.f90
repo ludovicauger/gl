@@ -13,7 +13,8 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  USE typez,     ONLY : geometry,gribkey
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,                      &
                        soft_check_key,print_geo,print_gribkey
- USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,int_print
+ USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
+                       int_print,missing_data
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
                               printlev,outkey
  USE cadre,     ONLY : use_saved_cadre
@@ -28,11 +29,11 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  ! Local
 
- INTEGER(KIND=jpim) :: j,iret,               &
-            lunit,faunit,         &
-            nreadkey,             &
-            knrec,                &
-            ksst,kice,            &
+ INTEGER(KIND=jpim) :: j,iret,       &
+            lunit,faunit,            &
+            nreadkey,                &
+            knrec,                   &
+            ksst,kice,kts,           &
             mr
 
  REAL(KIND=jprb)   :: wx,wy
@@ -150,7 +151,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ! Read ECMWF SST, SIC
  !
 
- WRITE(6,*)'Read ECMWF SST and SIC '
+ WRITE(6,*)'Read ECMWF SST, SIC and Ts '
 
  DO j=1,nreadkey
 
@@ -173,6 +174,21 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  CALL pbclose(lunit,iret)
 
+! Find SST key
+ surfkey%ppp = 034
+ surfkey%lll = 000
+ surfkey%ttt = 001
+ CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+ ksst = surfkey%pos
+! SIC
+ surfkey%ppp = 031
+ CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+ kice = surfkey%pos
+! Ts
+ surfkey%ppp = 235
+ CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+ kts = surfkey%pos
+
  !
  ! Setup interpolation
  !
@@ -185,19 +201,20 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  ! Setup the interpolation weights
  ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
-
- IF (lsmask) THEN
-    WRITE(6,*) 'Define interpolation mask ltmp from sst>260._jprb'
-    ltmp = (fullfld(1:ingeo%nlon,1:ingeo%nlat,2) > 260._jprb ) 
- ELSE
-    ltmp = .TRUE.
- ENDIF
-
- int_print = printlev
  CALL setup_interpol(ingeo,outgeo)
- CALL setup_weights(order,outgeo,ingeo,ltmp)
+
 
  DO j=1,nreadkey
+
+    IF (lsmask .AND. j.ne.kts) THEN
+       WRITE(6,*) 'Define interpolation mask ltmp from sst>271. '
+       ltmp = (fullfld(1:ingeo%nlon,1:ingeo%nlat,ksst) > 271._jprb ) 
+    ELSE
+       ltmp = .TRUE.
+    ENDIF
+
+    int_print = printlev
+    CALL setup_weights(order,outgeo,ingeo,ltmp)
 
     FMIN = MINVAL(fullfld(1:ingeo%nlon,1:ingeo%nlat,j))
     FMAX = MAXVAL(fullfld(1:ingeo%nlon,1:ingeo%nlat,j))
@@ -209,6 +226,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     WRITE(6,*)'       FMEAN =', FMEAN 
 
     IF (printlev > 1 ) CALL print_gribkey('Interpolate:',readkey(j))
+    allfld(:,:,j) = missing_data 
     CALL interpolate(order,                      &
                   ingeo%nlon, ingeo%nlat,fullfld(:,:,j), &
                   outgeo%nlon,outgeo%nlat,allfld(:,:,j))
@@ -225,27 +243,41 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ENDDO
 
  DEALLOCATE(ltmp,fullfld)
- ALLOCATE(rdum(outgeo%nlon,outgeo%nlat))
 
- ! Save SST key
- surfkey%ppp = 034
- surfkey%lll = 000
- surfkey%ttt = 001
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- ksst = surfkey%pos
+ ! v1: Replace SST values over sea ice with 271. (~ -2.16 deg. C)
+ ! v2: Replace SST values over sea ice with surface temperature
+ ! v3: Replace SST values < -1 with surface temperature
+ ! v5: Replace SST values < 272.16 with surface temperature
+ WHERE( ABS(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst)-missing_data)>1. .and. &
+            allfld(1:outgeo%nlon,1:outgeo%nlat,ksst) < 272.16_jprb)
+    allfld(1:outgeo%nlon,1:outgeo%nlat,ksst) = allfld(1:outgeo%nlon,1:outgeo%nlat,kts) 
+ END WHERE
+
+ FMIN = MINVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))
+ FMAX = MAXVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))
+ FMEAN = SUM(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))/  &
+                    FLOAT(outgeo%nlon*outgeo%nlat)
+ WRITE(6,*)'After repl. with 271. over ice, ksst =', ksst
+ WRITE(6,*)'After repl. with Ts over ice, ksst =', ksst
+ WRITE(6,*)'       FMIN  =', FMIN
+ WRITE(6,*)'       FMAX  =', FMAX
+ WRITE(6,*)'       FMEAN =', FMEAN
 
  ! Fill SST field along coast
  WRITE(6,*) 'Call fill_missing to fill data gaps'
- mr = 7 
+ mr = 40 
  WRITE(6,*) 'Max radius to search for valid data points: mr =', mr        
  ! Mask 1 tells you where you have your missing data
  ! Mask 2 tells which data you can use when searching
  ALLOCATE(mask1(outgeo%nlon,outgeo%nlat))
- mask1 = (allfld(1:outgeo%nlon,1:outgeo%nlat,ksst) > -998._jprb ) 
+ mask1 = ( ABS(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst)-missing_data)>1. )
+ ALLOCATE(rdum(outgeo%nlon,outgeo%nlat))
+
  CALL fill_missing(outgeo%nlon,outgeo%nlat,mr,                             &
                    mask1,mask1,allfld(1:outgeo%nlon,1:outgeo%nlat,ksst),   &
                    rdum,.FALSE.,1.0_jprb,.FALSE.,0)
 
+ DEALLOCATE(mask1)
  DEALLOCATE(rdum)
 
  FMIN = MINVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))
@@ -253,30 +285,6 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  FMEAN = SUM(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))/  &
                     FLOAT(outgeo%nlon*outgeo%nlat)
  WRITE(6,*)'After fill_missing, ksst =', ksst
- WRITE(6,*)'       FMIN  =', FMIN 
- WRITE(6,*)'       FMAX  =', FMAX 
- WRITE(6,*)'       FMEAN =', FMEAN 
- DEALLOCATE(mask1)
-
- ! Replace SST values over sea ice with missing = -999.0
- ! Find  ICE key
- surfkey%ppp = 031
- surfkey%lll = 000
- surfkey%ttt = 001
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- kice = surfkey%pos
-
- IF (kice > 0 ) THEN
-   WHERE(allfld(:,:,kice) > 0.5_jprb)
-     allfld(:,:,ksst) = -999.0_jprb
-   END WHERE
- ENDIF
-
- FMIN = MINVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))
- FMAX = MAXVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))
- FMEAN = SUM(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))/  &
-                    FLOAT(outgeo%nlon*outgeo%nlat)
- WRITE(6,*)'After repl. with misssing (-999.0_jprb) over ice, ksst =', ksst
  WRITE(6,*)'       FMIN  =', FMIN 
  WRITE(6,*)'       FMAX  =', FMAX 
  WRITE(6,*)'       FMEAN =', FMEAN 

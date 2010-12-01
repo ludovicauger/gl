@@ -34,7 +34,7 @@ ln -sf $CLIMDIR/m$MM climate_aladin
 $MPPGL $BINDIR/gl -sst $INFILE -o $OUTFILE || exit
 
 # Archive
-cp $OUTFILE $ARCHIVE/${OUTFILE}_${YYYY}${MM}${DD}_${HH}
+cp $OUTFILE $ARCHIVE/${OUTFILE}_${YY}${MM}${DD}_${HH}
 mv $OUTFILE $WRK/.
 
 # Normal exit

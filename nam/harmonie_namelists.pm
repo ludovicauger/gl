@@ -849,6 +849,7 @@ NAMPHY2=>{
   'LFSF' => '.TRUE.,',
   'LSTRD' => '.TRUE.,',
   'LSTRT' => '.TRUE.,',
+  'LRAYD' => '.TRUE.,',
  },
  NAMCT0=>{
   'LFPOS' => '.FALSE.,',
