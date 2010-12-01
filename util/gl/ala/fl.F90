@@ -93,6 +93,12 @@ SUBROUTINE fl(infile,klun)
     CALL fanion(iret,klun,t%cpar,t%flev,t%ctyp,lexists,lspectral, &
                 kngrib,knbits,kstron,puila)
 
+    IF ( knbits /= 0 ) THEN
+       key%nobits = knbits
+    ELSE
+       key%nobits = 24
+    ENDIF
+
 
     IF( lspectral ) key%nnn = 1
 

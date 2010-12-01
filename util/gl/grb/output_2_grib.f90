@@ -75,6 +75,7 @@ SUBROUTINE output_2_grib(inkey,         &
     inkey%ppp  = readkey(j)%ppp
     inkey%ttt  = readkey(j)%ttt
     inkey%lll  = readkey(j)%lll
+    inkey%nobits  = readkey(j)%nobits
 
     IF ( do_set_ksec ) THEN
        CALL set_ksec(inkey,outgeo,lffmin,ffmin,lbitmap,imisval,rmisval)

@@ -49,8 +49,7 @@ MODULE griblist
     IF (glist%allocated) DEALLOCATE(glist%key)
     ALLOCATE(glist%key(maxkey))
 
-!!    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
-    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,16, &
+    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,-1, &
          0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
 
     glist%nkey       = 0
@@ -444,9 +443,9 @@ MODULE griblist
     TYPE(gribkey), INTENT(INOUT) :: k
 
     ! Local
-    INTEGER(KIND=jpim) :: i,nnn
-    LOGICAL :: found,lwrite
-    CHARACTER(LEN=16) cname
+    INTEGER(KIND=jpim) :: i,nnn,nobits
+    LOGICAL            :: found,lwrite
+    CHARACTER(LEN=16)  :: cname
 
     !--------------------------------------------
 
@@ -455,6 +454,7 @@ MODULE griblist
     nnn    = k%nnn
     cname  = TRIM(k%name)
     lwrite = k%lwrite
+    nobits = k%nobits
 
     CHECK : DO i=1,n
 
@@ -466,6 +466,7 @@ MODULE griblist
          k%nnn    = nnn
          k%lwrite = lwrite
          k%pos    = i
+         k%nobits = nobits
 
          EXIT CHECK
 
@@ -489,9 +490,9 @@ MODULE griblist
     TYPE(gribkey), INTENT(INOUT) :: k
 
     ! Local
-    INTEGER(KIND=jpim) :: i,nnn
-    LOGICAL :: found,lwrite
-    CHARACTER(LEN=16) cname
+    INTEGER(KIND=jpim) :: i,nnn,nobits
+    LOGICAL            :: found,lwrite
+    CHARACTER(LEN=16)  :: cname
 
     !--------------------------------------------
 
@@ -500,6 +501,7 @@ MODULE griblist
     nnn    = k%nnn
     cname  = TRIM(k%name)
     lwrite = k%lwrite
+    nobits = k%nobits
 
     CHECK : DO i=1,n
 
@@ -515,6 +517,7 @@ MODULE griblist
          k%lwrite = lwrite
          k%pos    = i
          k%name   = TRIM(cname)
+         k%nobits = nobits
 
          EXIT CHECK
 

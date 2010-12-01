@@ -3,7 +3,7 @@ SUBROUTINE gropen (lunit,gribfile)
  USE glkind, ONLY: jpim,jprb
  USE sections
  USE griblist
- USE namelist_control, ONLY : imisval,rmisval
+ USE namelist_control, ONLY : imisval,rmisval,nobits_default
                
  !
  ! Open gribfile using emoslib and fill table of content
@@ -26,7 +26,7 @@ SUBROUTINE gropen (lunit,gribfile)
             retnew,retold,              &
             offset,start
  
- CHARACTER(LEN=01) :: CF='I'
+ CHARACTER(LEN=01) :: CF='J'
 
  REAL(KIND=jprb) :: zsec4 (jpack * jpbyte)
 
@@ -65,7 +65,7 @@ SUBROUTINE gropen (lunit,gribfile)
 
  GRIB_DECODE : DO
 
-    CF='I'
+    CF='J'
 
     CALL pbgrib(lunit,grib,ilen,olen,iret)
 
@@ -101,7 +101,7 @@ SUBROUTINE gropen (lunit,gribfile)
 
     IF ( isec2(12) > 2   .AND. glist%get_vlev ) THEN
 
-       IF ( CF == 'I' )                                 &
+       IF ( CF == 'J' )                                 &
        CALL gribex(isec0,isec1,isec2,zsec2,isec3,zsec3, &
             isec4,zsec4,ilen,grib,olen,word,'D',iret)
 
@@ -149,16 +149,21 @@ SUBROUTINE gropen (lunit,gribfile)
     glist%key(i)%NACC= isec1(19)
     glist%key(i)%NMISS= isec1(20)
 
-    if( isec1(18) .ge. 02 .and. isec1(18).le.04)then
+    IF ( isec1(18) >= 02 .AND. isec1(18) <= 04) THEN
        glist%key(i)%FF=isec1(17)
        glist%key(i)%F0=isec1(16)
-    else
+    ELSE
        glist%key(i)%FF=isec1(16)
        glist%key(i)%F0=0
-    endif
+    ENDIF
 
-    glist%key(i)%NNN  = 0
+    IF ( isec4(2) == 0 ) THEN
+       glist%key(i)%nobits  = nobits_default
+    ELSE
+       glist%key(i)%nobits  = isec4(2)
+    ENDIF
 
+    glist%key(i)%nnn = 0
     glist%key(i)%pos = retold
 
     IF (lmakemean) THEN
