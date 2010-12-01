@@ -24,7 +24,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  IMPLICIT NONE
 
  ! Parameters
- REAL(KIND=jprb), PARAMETER :: hgt_lim = 100._jprb         ! Maximum height difference for SST search in (gpm)
+ REAL(KIND=jprb), PARAMETER :: hgt_lim = 200._jprb         ! Maximum height difference for SST search in (gpm)
 
  LOGICAL,         PARAMETER :: fill_all = .TRUE.
 

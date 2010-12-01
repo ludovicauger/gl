@@ -44,16 +44,17 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
  ! 
  ! 1 -                             031                Sea Ice Concentration
  ! 2 -                             034 (K)            SST
+ ! 3 -                             235 (K)            Surface temperature
  !
 
  iis = 1
- iie = 2
+ iie = 3
 
- readkey(iis:iie)%ppp = (/031,034/)
- readkey(iis:iie)%lll = (/000,000/)
- readkey(iis:iie)%ttt = (/001,001/)
- readkey(iis:iie)%ggg = (/128,128/)
- readkey(iis:iie)%nnn = (/000,000/)
+ readkey(iis:iie)%ppp = (/031,034,235/)
+ readkey(iis:iie)%lll = (/000,000,000/)
+ readkey(iis:iie)%ttt = (/001,001,001/)
+ readkey(iis:iie)%ggg = (/128,128,128/)
+ readkey(iis:iie)%nnn = (/000,000,000/)
 
  nreadkey = iie
 
