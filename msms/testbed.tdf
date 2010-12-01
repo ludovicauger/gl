@@ -36,55 +36,7 @@ edit SKIPifDONE 0  # default is 1 to skip a component if the output file exists
 
    task InitRun
 
-   family Build
-ifeq($ENV{BUILD},no)
-      complete 1
-endif
-      trigger ( InitRun == complete )
-if ( $ENV{MAKEUP} eq 'yes' )
-         task Makeup
-if ( $ENV{COMPCENTRE} eq 'ECMWF' )
-      family Utilities
-         task Make_monitor
-      endfamily # Utilities
-endif
-      task Archive_log
-if ( $ENV{COMPCENTRE} eq 'ECMWF' )
-         edit SMSTRIES 5
-         trigger (Makeup == complete and Utilities == complete )
-else
-         trigger (Makeup == complete )
-endif
-else
-      family Rootpack_family
-ifeq($ENV{BUILD_ROOTPACK},no)
-         complete 1
-endif
-         task Build_gmkpack
-         task Build_rootpack
-            trigger ( Build_gmkpack == complete )
-            edit FORCE_BUILD no
-      endfamily # Rootpack_family
-      task Build_master
-         trigger ( Rootpack_family == complete )
-      task Build_others
-         trigger ( Build_master == complete )
-
-      family Utilities
-         task Make_gl
-            trigger ( ../Build_master == complete )
-         task Make_monitor
-         task Make_oulan
-iflike($ENV{HOST0},ecga)
-         task Make_gl_ecgate
-endif
-      endfamily # Utilities
-      task CollectLogs 
-         edit SMSTRIES 2
-         trigger (Build_others == complete and Utilities == complete )
-         edit ENVT 'FROM=Build noABTonABT=1'
-endif
-   endfamily # Build
+   include build.inc
 
    family Testbed
       repeat integer CASE 1 $ENV{TESTBED_CASES} 1

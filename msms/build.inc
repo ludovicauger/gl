@@ -1,0 +1,49 @@
+#
+# Template for build part of tdf files
+#
+   family Build
+ifeq($ENV{BUILD},no)
+      complete 1
+endif
+      trigger ( InitRun == complete )
+if ( $ENV{MAKEUP} eq 'yes' )
+         task Makeup_sync
+         task Makeup_configure
+           trigger ( Makeup_sync == complete ) 
+         task Makeup
+           trigger ( Makeup_configure == complete )
+if ( $ENV{COMPCENTRE} eq 'ECMWF' )
+      family Utilities
+         task Make_monitor
+      endfamily # Utilities
+endif
+else
+      family Rootpack_family
+ifeq($ENV{BUILD_ROOTPACK},no)
+         complete 1
+endif
+         task Build_gmkpack
+         task Build_rootpack
+            trigger ( Build_gmkpack == complete )
+            edit FORCE_BUILD no
+      endfamily # Rootpack_family
+      task Build_master
+         trigger ( Rootpack_family == complete )
+      task Build_others
+         trigger ( Build_master == complete )
+
+      family Utilities
+         task Make_gl
+            trigger ( ../Build_master == complete )
+         task Make_monitor
+         task Make_oulan
+iflike($ENV{HOST0},ecga)
+         task Make_gl_ecgate
+endif
+      endfamily # Utilities
+      task CollectLogs 
+         edit SMSTRIES 2
+         trigger (Build_others == complete and Utilities == complete )
+         edit ENVT 'FROM=Build noABTonABT=1'
+endif
+   endfamily # Build

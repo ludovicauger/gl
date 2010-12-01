@@ -34,33 +34,7 @@ edit SKIPifDONE 0  # default is 1 to skip a component if the output file exists
 
    task InitRun
 
-   family Build
-ifeq($ENV{BUILD},no)
-      complete 1
-endif
-      trigger ( InitRun == complete )
-      family Rootpack_family
-ifeq($ENV{BUILD_ROOTPACK},no)
-         complete 1
-endif
-         task Build_gmkpack
-         task Build_rootpack
-            trigger ( Build_gmkpack == complete )
-            edit FORCE_BUILD no
-      endfamily # Rootpack_family
-      task Build_pack
-         trigger ( Rootpack_family == complete )
-
-      family Utilities
-         task Make_gl
-            trigger ( ../Build_pack == complete )
-iflike($ENV{HOST0},ecga)
-         task Make_gl_ecgate
-endif
-      endfamily # Utilities
-      task Archive_log
-         trigger (Build_pack == complete and Utilities == complete )
-   endfamily # Build
+   include build.inc
 
    family MakeCycleInput
       repeat date YMD $ENV{StartDate} $ENV{EndDate}

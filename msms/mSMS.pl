@@ -1394,7 +1394,7 @@ sub MSMS{
    }
 # first scan over the suite definition file
    ParseDef($DEFFILE);
-   if ( "$ERRCOUNT" ) { die "FATAL ERROR, $ERRCOUNT compilation errors in suite definition file; stopped"}
+   if ( "$ERRCOUNT" ) { die "FATAL ERROR, $ERRCOUNT compilation errors in suite definition file $DEFFILE; stopped"}
 
 # generate the scheduler script: preamble, monitor, core, and postamble (not for a follow-run)
    if ( $folo == 0 ) {
@@ -1409,7 +1409,7 @@ sub MSMS{
    if ($DEBUG > 3 ) { print DBFILE "# <<<<scheduler script as generated:>>>>\n\n$SCHEDULER\n";}
 
 # abort in case of compilation errors
-   if ( "$ERRCOUNT" ) { die "FATAL ERROR, $ERRCOUNT compilation errors in suite definition file; stopped"}
+   if ( "$ERRCOUNT" ) { die "FATAL ERROR, $ERRCOUNT compilation errors in suite definition file $DEFFILE; stopped"}
 # debug so far
    DBstatus("after processing the definition file:");
 
@@ -1725,11 +1725,15 @@ sub PrepDef{
 # find template in path
    $inp = findpath($ENV{PATH}, "$suite.tdf", 'rx' ) ||
           die "FATAL ERROR, couldn't locate file $suite.tdf in $ENV{PATH}; stopped";
+   &ResolveInc($suite) ;
+   $inp = findpath($ENV{PATH}, "$inp", 'r' ) ||
+          die "FATAL ERROR, couldn't locate file $inp in $ENV{PATH}; stopped";
    open(IN,"<$inp") || die "FATAL ERROR, couldn't open input file $inp: $!; stopped";
    $out = "$suite.def";
    open(OUT,">$out") || die "FATAL ERROR, couldn't open output file $out: $!; stopped";
    $out = "$suite.html";
    open(HTML,">$out") || die "FATAL ERROR, couldn't open output file $out: $!; stopped";
+
 
 
 # parse the template file line by line
@@ -3208,4 +3212,40 @@ sub parse_htmlsnippet{
    }
    $result =~ s/\s*$/\n/;
    return $result;
+}
+sub ResolveInc{
+
+   my $suite = shift (@_);
+   #
+   # Incorporate include files
+   # We do not yet handle several levels of include files
+   #
+
+   open(IN,"<$inp") || die "FATAL ERROR, couldn't open input file $inp: $!; stopped";
+   $inpi="$ENV{HM_DATA}/".$suite.".tdfinc";
+   print STDERR "Open include parsed file $inpi \n";
+   open(OUT,">$inpi") || die "FATAL ERROR, couldn't open intermediate input file $inpi: $!; stopped";
+   while ( <IN> ) {
+     if  ( $_ =~ /include/ ) {
+      chomp ;
+       @inc = split(" ") ;
+        $inc = findpath($ENV{PATH}, "$inc[1]", 'r' ) ||
+            die "FATAL ERROR, couldn't locate include file $inc[1] in $ENV{PATH}; stopped";
+        open(INC,"<$inc") || die "FATAL ERROR, couldn't open input include file $inc: $!; stopped";
+        print STDERR " include $inc \n";
+        print OUT "# Start of $inc \n" ;
+        while ( <INC> ) {
+           print OUT $_ ;
+        }
+        close(INC);
+        print OUT "# End of $inc \n" ;
+     } ;
+     print OUT $_ ;
+
+   } ;
+
+   close(OUT);
+   close(IN);
+   $inp = $inpi ;
+
 }
