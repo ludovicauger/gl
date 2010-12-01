@@ -123,7 +123,7 @@ if [ "$COMMAND" == RETRIEVE ] ; then
       STREAM=OPER
    fi
 
-   Select upper air parameters
+   # Select upper air parameters
    PARAM_UPPER_AIR="T/U/V/LNSP"
 
 else
