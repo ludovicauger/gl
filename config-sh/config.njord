@@ -116,4 +116,6 @@ export RSYNC_EXCLUDE='--exclude=.svn'
 #module load subversion/1.6.9
 #export SVN=svn
 export MAKEUP=no
+export SUBSHELL="-S"
+
 

@@ -22,7 +22,7 @@ cd $ROOTDIR/$HARMONIE_CONFIG
 
 if [ -s $PRECOMPILED/src -a "$PRECOMPILED" != "" ] ; then
 
-   if [ -s already_in_sync ] ; then
+   if [ -s $HM_DATA/.already_in_sync ] ; then
       echo "Already in sync with precompiled binaries ..."
    else
 
@@ -30,7 +30,7 @@ if [ -s $PRECOMPILED/src -a "$PRECOMPILED" != "" ] ; then
 
       rsync -au $RSYNC_EXCLUDE $PRECOMPILED/src . || exit
       rsync -au $RSYNC_EXCLUDE --exclude=gmkpack --exclude=makeup $PRECOMPILED/util . || exit
-      echo "Syncronized to $PRECOMPILED at $( date ) " > already_in_sync
+      echo "Syncronized to $PRECOMPILED at $( date ) " > $HM_DATA/.already_in_sync
    fi
 
 else
@@ -49,11 +49,11 @@ fi
 [ -f $HM_DATA/.makeup_changes ] && rm $HM_DATA/.makeup_changes
 if [[ -s $HM_LIB/src ]] ; then
    for PROJ in $( ls $HM_LIB/src ) ; do
-          rsync -au $RSYNC_EXCLUDE $HM_LIB/src/$PROJ src/ >> $HM_DATA/.makeup_changes || exit
+          rsync -aui $RSYNC_EXCLUDE $HM_LIB/src/$PROJ src/ >> $HM_DATA/.makeup_changes || exit
    done
 fi
 if [[ -s $HM_LIB/util ]] ; then
-   rsync -au $RSYNC_EXCLUDE $HM_LIB/util . >> $HM_DATA/.makeup_changes || exit
+   rsync -aui $RSYNC_EXCLUDE $HM_LIB/util . >> $HM_DATA/.makeup_changes || exit
 fi
 # If empty file (no size) no sync's were done and we can remove the file
 if [ ! -s $HM_DATA/.makeup_changes ]; then
