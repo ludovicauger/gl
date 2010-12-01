@@ -89,8 +89,8 @@ TL_TEST=yes                             # Only active for playfile tlad_tests
 AD_TEST=yes                             # Only active for playfile tlad_tests
 
 # **** DFI setting ****
-TAUS=10800                              # cut-off frequency in second 10800/5400
-TSPAN=7200                              # for AROME/ALARO, consider 5400s
+TAUS=5400                               # cut-off frequency in second 
+TSPAN=5400                              # 7200s or 5400s
 
 # **** Nesting ****
 HOST_MODEL="ifs"                        # Host model (ifs|hir|ald|ala|aro)
