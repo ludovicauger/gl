@@ -10,31 +10,49 @@ set -x
 . header.sh
 
 ROOTDIR=$HM_LIB export ROOTDIR
-PRECOMPILED=${PRECOMPILED-$HM_REV/Precompiled/$HARMONIE_CONFIG}
+
+if [ ! -f $HM_DATA/.makeup_has_been_run -o -f $HM_DATA/.makeup_changes -o "$BUILD_ROOTPACK" == "yes" ]; then
+
+  [ ! -f $HM_DATA/.makeup_has_been_run ] && echo "First time building of executables/libraries with Makeup"
+  [ -f $HM_DATA/.makeup_changes ]        && echo "Building executables/libraries with Makeup because of source code changes"
+
+  # Check that users should not be able build pre-compiled binaries with local source code changes
+  if [ "$BUILD_ROOTPACK" == "yes" -a -f $HM_DATA/.makeup_changes ]; then
+    echo "You are not allowed to build a precompiled binary with local source code changes. Remove the src and util directory to be able to do this."
+    exit
+  fi
+
+  cd $ROOTDIR/$HARMONIE_CONFIG/src || exit
+
+  $MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` NPES=${NPROC-2}
+
+  #
+  # Build precompiled stuff (like rootpack in gmkpack) if requested 
+  #
+
+  if [ "$BUILD_ROOTPACK" == "yes" ] ; then
+    if [ "$PRECOMPILED" != "" ]; then
+      echo "make precompiled ROOT=$PRECOMPILED"
+      cd $ROOTDIR/$HARMONIE_CONFIG/src
+      $MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` PRECOMPILED=$PRECOMPILED precompiled NPES=${NPROC-2}
+    else
+      echo "You can not build precompiled binaries/libraries without first setting the variable PRECOMPILED"
+      exit
+    fi
+  fi
 
 
-cd $ROOTDIR/$HARMONIE_CONFIG/src || exit
+  #
+  # Copy binaries to BINDIR and change names
+  #
 
-$MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` NPES=${NPROC-2}
-
-#
-# Build precompiled stuff (like rootpack in gmkpack) if requested 
-#
-
-if [ "$BUILD_ROOTPACK" == "yes" ] ; then
-  echo "make precompiled ROOT=$PRECOMPILED"
-  cd $ROOTDIR/$HARMONIE_CONFIG/src
-  $MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` PRECOMPILED=$PRECOMPILED precompiled NPES=${NPROC-2}
+  [[ -s $BINDIR ]] || mkdir -p $BINDIR
+  $MAKE bindir BINDIR=$BINDIR
+else
+  echo "No re-linking is done as no source code changes were updated and makeup has been run previously"
 fi
 
-
-#
-# Copy binaries to BINDIR and change names
-#
-
-[[ -s $BINDIR ]] || mkdir -p $BINDIR
-$MAKE bindir BINDIR=$BINDIR
-
+[ -f $HM_DATA/.makeup_has_been_run ] || echo "This file is created after the Makeup so that we know that Makeup has been called at least once" > $HM_DATA/.makeup_has_been_run
 
 # Normal exit
 trap - 0

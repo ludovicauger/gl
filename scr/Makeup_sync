@@ -10,7 +10,6 @@ set -x
 . header.sh
 
 ROOTDIR=$HM_LIB export ROOTDIR
-PRECOMPILED=${PRECOMPILED-$HM_REV/Precompiled/$HARMONIE_CONFIG}
 
 
 mkdir -p $ROOTDIR/$HARMONIE_CONFIG/src || exit
@@ -18,10 +17,10 @@ cd $ROOTDIR/$HARMONIE_CONFIG
 
 
 #
-# Sync precompiled stuff from PRECOMPILED if available
+# Sync precompiled stuff from PRECOMPILED if available. PRECOMPILED must be defined in e.g. Env_system to be used
 #
 
-if [ -s $PRECOMPILED/src ] ; then
+if [ -s $PRECOMPILED/src -a "$PRECOMPILED" != "" ] ; then
 
    if [ -s already_in_sync ] ; then
       echo "Already in sync with precompiled binaries ..."
@@ -35,9 +34,10 @@ if [ -s $PRECOMPILED/src ] ; then
    fi
 
 else
-   echo "NO precompiled binaries available for this revision - configuration: $HM_REV - $HARMONIE_CONFIG"
-   if [ "$BUILD_ROOTPACK" == "yes" ] ; then
-     echo "Precompiled binaries will be built!"
+   echo "NO precompiled libraries/binaries available or PRECOMPILED is not set"
+   echo "Compiling libraries/binaries based on your experiment"
+   if [ "$BUILD_ROOTPACK" == "yes" ]; then
+     echo "Precompiled libraries/binaries will be built!"
    fi
 fi
 
@@ -46,13 +46,19 @@ fi
 # Sync sources (src + util) from HM_LIB
 #
 
+[ -f $HM_DATA/.makeup_changes ] && rm $HM_DATA/.makeup_changes
 if [[ -s $HM_LIB/src ]] ; then
    for PROJ in $( ls $HM_LIB/src ) ; do
-          rsync -au $RSYNC_EXCLUDE $HM_LIB/src/$PROJ src/ || exit
+          rsync -au $RSYNC_EXCLUDE $HM_LIB/src/$PROJ src/ >> $HM_DATA/.makeup_changes || exit
    done
 fi
 if [[ -s $HM_LIB/util ]] ; then
-   rsync -au $RSYNC_EXCLUDE $HM_LIB/util . || exit
+   rsync -au $RSYNC_EXCLUDE $HM_LIB/util . >> $HM_DATA/.makeup_changes || exit
+fi
+# If empty file (no size) no sync's were done and we can remove the file
+if [ ! -s $HM_DATA/.makeup_changes ]; then
+  echo "No local source changes exist"
+  rm $HM_DATA/.makeup_changes
 fi
 
 # Normal exit

@@ -10,16 +10,18 @@ set -x
 . header.sh
 
 ROOTDIR=$HM_LIB export ROOTDIR
-PRECOMPILED=${PRECOMPILED-$HM_REV/Precompiled/$HARMONIE_CONFIG}
 
 
 #
 # Configure and make the executables
 #
+if [ ! -f $HM_DATA/.makeup_has_been_run -o -f $HM_DATA/.makeup_changes ]; then
 
-cd $ROOTDIR/$HARMONIE_CONFIG/src
-
-../util/makeup/configure -c -d config.$HARMONIE_CONFIG $SUBSHELL
+  cd $ROOTDIR/$HARMONIE_CONFIG/src || exit
+  ../util/makeup/configure -c -d config.$HARMONIE_CONFIG $SUBSHELL
+else
+  echo "No configuration is done as no source code changes were updated and makeup has been run previously"
+fi
 
 # Normal exit
 trap - 0
