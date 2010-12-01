@@ -469,6 +469,7 @@ NAMPHY=>{
 'LSSD' => '.TRUE.,',
 'LSTRA' => '.FALSE.,',
 'LVGSN' => '.TRUE.,',
+'LACPANMX' => '.FALSE.,',
 },
 NAMPHY0=>{
 'ALMAVE' => '0.,',
@@ -706,6 +707,7 @@ NAMPHY2=>{
   'LMPHYS' => '.TRUE.,',
   'LO3ABC' => '.TRUE.,',
   'LRAYFM' => '.TRUE.,',
+  'LACPANMX' => '.FALSE.,',
  },
  NAMPHY0=>{
 'ALMAV' => '300.,',
@@ -767,6 +769,7 @@ NAMPHY2=>{
 'LRAFTUR' => '.TRUE.,',
 'XDAMP' => '1.,',
 'XMULAF' => '-1.85,',
+'LWMOCLOUD' => '.FALSE.,',
 },
  NAMTOPH=>{
 'ETCVIM' => '5000.,',
