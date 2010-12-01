@@ -375,7 +375,7 @@ if [ $ANASURF != "none" ] ; then
 
         d1_new=$ODB_ANALYSIS_DATE
         d2_new=`echo $dat | cut -c9-10`
-        sed -e "s/^ $d1 ${d2}$/$d1_new $d2_new/g" $OBSOUL > $WRK/oulan/OBSOUL2
+        cat $OBSOUL | perl -pe "s/^(\s+)$d1(\s+)$d2\$/\${1}$d1_new\${2}$d2_new/ if ( \$. == 1 )" >  $WRK/oulan/OBSOUL2
         OBSOUL=$WRK/oulan/OBSOUL2
       else
         export ODB_ANALYSIS_DATE=${YMD}
