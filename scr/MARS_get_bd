@@ -186,11 +186,14 @@ EOF
 
 # SST and SIC
 
+SURFPARAM="31/34/43"
+[ $DTG -lt 2007060500 ] && SURFPARAM="31/34"
+
 cat >> $FILE <<EOF         
 $MARS_COMMAND,
     TYPE       = AN,
     STEP       = 0,
-    PARAM      = 31/34/43
+    PARAM      = "$SURFPARAM",
 EOF
 
 

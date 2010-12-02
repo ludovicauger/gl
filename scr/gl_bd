@@ -104,13 +104,18 @@ if [ $PHYSICS == "arome" ] ; then
    echo LQGP=$LQGP >> naminterp
 fi 
 
+if [ $DTG -lt 2007060500 ]; then 
+   LSWICONV=F
+   echo LSWICONV=$LSWICONV >> naminterp
+fi
+
+
 echo ' /' >> naminterp
 
 # Climate file
 CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 ln -sf $CLIMATE/m$CM climate_aladin
-
 
 # Run the interpolation
 
