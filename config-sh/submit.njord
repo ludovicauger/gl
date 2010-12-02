@@ -141,7 +141,7 @@ if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
                 'FirstGuess','RunScreening','RunMinim','Build_rootpack','4DVscreen','4DVminim','4DVtraj');
 }else{
   @scalar_list            = ('Climate','Prepare_pgd_lfi','Prepare_pgd_fa','Prep_ini_surfex','RunBatodb','RunCanari');
-  @scalar_background_list = ('default','Prep_ini_surfex','FirstGuess');
+  @scalar_background_list = ('default');
 @par_list    = ('Forecast','Postpp','ifs2aro','hir2aro','ald2aro','ald2ald',
                              'RunScreening','RunMinim','4DVscreen','4DVminim','4DVtraj');
 }

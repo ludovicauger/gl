@@ -136,7 +136,7 @@ EXTRARCH=$HM_DATA/archive/extract       # Archive for fld/obs-extractions
 
 
 # **** Climate files **** 
-CREATE_CLIMATE=yes                      # Run climate generation (yes|no)
+CREATE_CLIMATE=${CREATE_CLIMATE-yes}    # Run climate generation (yes|no)
 CLIMDIR=$HM_DATA/climate                # Climate files directory 
 BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2aro)
                                         # This should point to intermediate aladin  
