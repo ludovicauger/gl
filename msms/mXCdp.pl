@@ -26,7 +26,7 @@ use FileHandle;
 use File::Basename;
 
 ## Check proper invocation
-die "Usage: Harmonie mxcdp\n" unless (exists $ENV{EXP} and exists $ENV{HM_DATA});
+die "Usage: Harmonie mon\n" unless (exists $ENV{EXP} and exists $ENV{HM_DATA});
 
 $DEBUG = 0;
 while( $_ = $ARGV[0],/^-./ ) {
@@ -38,7 +38,25 @@ while( $_ = $ARGV[0],/^-./ ) {
 
 $exp = $ENV{EXP};
 $HM_DATA = $ENV{HM_DATA};
-$msms = $ENV{PLAYFILE} || 'harmonie';
+if (exists $ENV{PLAYFILE}) {
+   $msms = $ENV{PLAYFILE};
+} else {
+   # Find the most recently modified checkpoint file
+   my $minckpfage = time;
+   my $ckpf = '';
+   for my $file ( <$HM_DATA/*.check> ) {
+      my $age = -M $file;
+      if ( $age < $minckpfage ) {
+	 $minckpfage = $age;
+	 $ckpf = $file;
+      }
+   }
+   if ($ckpf =~ m|.+/(.+)\.check$|) {
+      $msms = $1;
+   } else {
+      die "No checkpoint file found in $HM_DATA, abort!\n";
+   }
+}   
 $ppid = &mygetppid;
 
 ## Open debug file if necessary
