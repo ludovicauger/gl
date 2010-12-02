@@ -193,9 +193,8 @@ cat >> $FILE <<EOF
 $MARS_COMMAND,
     TYPE       = AN,
     STEP       = 0,
-    PARAM      = "$SURFPARAM",
+    PARAM      = $SURFPARAM
 EOF
-
 
 
 #
