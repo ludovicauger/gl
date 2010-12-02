@@ -194,8 +194,9 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'DTGEND'      => $host_defs{$host}{'DTG'},
     },
 
-    # AROME
+    # AROME with 3D-VAR
     'AROME_3DVAR' => {
+      'description' => 'Standard AROME settings with DA',
       'DFI'      => 'none',
       'ANAATMO'  => '3DVAR',
       'ANASURF'  => 'CANARI_OI_MAIN',
@@ -211,11 +212,12 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'INT_SINI_FILE' => "$INT_SINI_FILE",
     },
 
-    # AROME no 3DVAR
+    # AROME no 3D-VAR but default blending of upper air from boundaries
     'AROME' => {
+      'description' => 'Standard AROME settings without upper air DA',
       'DFI'      => 'none',
-      'ANAATMO'  => 'none',
-      'ANASURF'  => 'none',
+      'ANAATMO'  => 'blending',
+      'ANASURF'  => 'CANARI_OI_MAIN',
       'PHYSICS'  => 'arome',
       'SURFACE'  => 'surfex',
       'DYNAMICS' => 'nh',
@@ -229,10 +231,10 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'DTGEND'     => $host_defs{$host}{'DTG'},
     },
 
-    # Default ALARO
+    # Default ALARO with blending
     'ALARO' => { 
       'description' => 'Standard ALARO settings without DA',
-      'ANAATMO'     => 'none',
+      'ANAATMO'     => 'blending',
       'ANASURF'     => 'none',
       'PHYSICS'     => 'alaro',
       'CLIMDIR'     => "$CLIMDIR",
@@ -241,7 +243,7 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'DTGEND'      => $host_defs{$host}{'DTG'},
     },
 
-    # ALARO  with 3DVAR
+    # ALARO with 3DVAR
     'ALARO_3DVAR' => {
       'PHYSICS'    => 'alaro',
       'CLIMDIR'    => "$CLIMDIR" ,
@@ -362,23 +364,8 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  &copy_conf('AROME','AROME_EDMFM');
  $test_defs{'AROME_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
 
- &copy_conf('AROME','AROME_OI_MAIN');
- $test_defs{'AROME_OI_MAIN'}{'ANASURF'} = 'CANARI_OI_MAIN' ;
- $test_defs{'AROME_OI_MAIN'}{'DTGEND'}  = $host_defs{$host}{'DTGEND'} ;
-
-
- &copy_conf('AROME','AROME_BLEND');
- $test_defs{'AROME_BLEND'}{'ANASURF'} = 'none' ;
- $test_defs{'AROME_BLEND'}{'ANAATMO'} = 'blending' ;
-
 
 # ALARO
- &copy_conf('ALARO_3DVAR','ALARO');
- $test_defs{'ALARO'}{'ANAATMO'}   = 'none' ;
- $test_defs{'ALARO'}{'ANASURF'}   = 'none' ;
- $test_defs{'ALARO'}{'DFI'}       = 'fdfi' ;
- $test_defs{'ALARO'}{'DTGEND'}    = $host_defs{$host}{'DTG'} ;
-
  &copy_conf('ALARO','ALARO_NH');
  $test_defs{'ALARO_NH'}{'DYNAMICS'}   = 'nh' ;
  $test_defs{'ALARO_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
