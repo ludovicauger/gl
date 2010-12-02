@@ -45,7 +45,7 @@ PROGRAM domain_prop
  CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' ', field_list = ' '
  CHARACTER(LEN=20) :: field
 
- REAL, ALLOCATABLE :: fld(:,:)
+ REAL(KIND=jprb), ALLOCATABLE :: fld(:,:)
 
  TYPE(gribkey) :: key
 
