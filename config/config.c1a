@@ -21,7 +21,7 @@ MODEXT := mod
 
 # Link
 LD          := xlf90_r
-LDFLAGS     := -g -q64 -b64  -bnoquiet  -qsmp=omp -lpmapi
+LDFLAGS     := -g -q64 -b64  -bnoquiet  -qsmp=omp -lpmapi -bloadmap:makeup.map -bmap:makeup.map
 
 
 # AR
@@ -41,6 +41,8 @@ RMDIR   := rmdir
 ALADINFLAG := -DALADIN
 
 ifeq ($(ALADINFLAG),-DALADIN)
+
+FAPATH=/s1a_gpfs/s1a_ms/filesets/ms_tmp/ms/dk/nhz/common_rootpack/36h1_trunk_8684.01.XLF120100000003.x
 
 FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
 FAINC_PATH ?= $(FAPATH)
@@ -78,4 +80,6 @@ CPPFLAGS := -DALADIN -I$(ROOTDIR)/inc $(FAINC)
 MODEXTS=-E F90 -E F -E f90 
 
 # EMOSLIB
-EMOSLIB := -L/usr/local/lib/metaps/lib/000370 -lemos.R64.D64.I32
+#EMOSLIB := -L/usr/local/lib/metaps/lib/000370 -lemos.R64.D64.I32
+EMOSLIB := -L/s1a_gpfs/s1a_ms/filesets/ms_tmp/ms/dk/nhz/hm_home/test8710_makeup/lib/ECMWF.ibm_pwr6_aix.xlf.mpi+openmp/src -lgribex -lbufr
+#EMOSLIB := -L/s1a_gpfs/s1a_ms/filesets/ms_tmp/ms/se/snh/gl/nlib/ -lgribex -lbufr
