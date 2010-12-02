@@ -98,16 +98,7 @@ SUBROUTINE gropen (lunit,gribfile)
     ! Extract geometry if not done
 
     IF ( isec1(6) /= 254 .AND. glist%geo%do_geo ) CALL fill_geo
-
-    IF ( isec2(12) > 2   .AND. glist%get_vlev ) THEN
-
-       IF ( CF == 'J' )                                 &
-       CALL gribex(isec0,isec1,isec2,zsec2,isec3,zsec3, &
-            isec4,zsec4,ilen,grib,olen,word,'D',iret)
-
-       CALL get_vertical_levels
-
-    ENDIF
+    IF ( isec2(12) > 2   .AND. glist%get_vlev   ) CALL get_vertical_levels
 
     ! Set MARS information if present
     
