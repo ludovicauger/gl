@@ -79,7 +79,7 @@ $backg_c1a_job{'SUBMIT'} =~ s/gpfs\///g ;
 
 # Number of processors and pools
 $nprocx=8;
-$nprocy=5;
+$nprocy=8;
 $nproc = $nprocx * $nprocy ;
 $npools= $nprocx * $nprocy ;
 
