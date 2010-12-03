@@ -631,7 +631,14 @@ unless ( $get_val eq "undefined" ) {
  $starter = $starter."PLAYFILE=$test_defs{$config}{'PLAYFILE'} AUTOEXIT=1";
 
  print"\nStarting new experiment with:\n  $starter\n";
- system($starter);
+ $iret=system($starter);
+ if ( $ENV{TESTBED_CONT_ON_FAILURE} && $iret != 0 ) {
+   print"\nExperiment was not started, but continues because TESTBED_CONT_ON_FAILURE is not 0\n";
+   $iret=0; 
+ }elsif ( $iret == 0 ) {
+   system("touch $HM_DATA/.${EXP}_has_started");
+ }
+ exit $iret/256;
 
 #####################################################
 sub copy_conf{

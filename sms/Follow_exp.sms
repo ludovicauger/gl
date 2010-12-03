@@ -26,8 +26,12 @@ default.sms:  the default SMS container
 
  if [ $FOLLOW_EXP -eq 1 ] ; then
     sleep 2
-    PLAYFILE_FOLLOW=$( Harmonie_testbed.pl -c $TEST_EXP -g PLAYFILE )
-    Follow_exp.pl $MY_EXP $HM_FOLLOW/$MY_EXP/$PLAYFILE_FOLLOW.check || exit
+    if [ ! -f $HM_DATA/.${TEST_EXP}_has_started -a $TESTBED_CONT_ON_FAILURE -ne 0 ]; then
+      echo "WARNING: Experiment $TEST_EXP has not started but because TESTBED_CONT_ON_FAILURE != 0 testbed will continue!"
+    else
+      PLAYFILE_FOLLOW=$( Harmonie_testbed.pl -c $TEST_EXP -g PLAYFILE )
+      Follow_exp.pl $MY_EXP $HM_FOLLOW/$MY_EXP/$PLAYFILE_FOLLOW.check || exit
+    fi
  fi
 
 %include <end.h>
