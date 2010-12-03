@@ -96,11 +96,13 @@ sub SetUp {
 
 # 1. Analyse arguments
 
-   my ( $h, $r , $c );
+   my ( $h, $r , $c , $config );
+
+   $c = 0 ;
    while ( $_ = shift ) {
       if ( s~^-r~~ ) { $r = $_ || shift; next }
       if ( s~^-h~~ ) { $h = $_ || shift; next }
-      if ( s~^-c~~ ) { $c = $_ || shift; next }
+      if ( s~^-c~~ ) { $config = $_ || shift; $c = 1 ; next }
       print STDERR "usage: $setup_usage\n";
       $status = 4;
       return $status;
@@ -112,7 +114,6 @@ sub SetUp {
 
    $rel    = $r || $Default_release;
    $host   = $h || $Default_host;
-   $config = $c || "undefined" ;
    chomp $host;
 
 # the shell configuration file
@@ -131,8 +132,7 @@ sub SetUp {
 
    my $file = $$Req{ Rev } { file };
    if ( -s $file ) {
-      print STDERR "Warning: $file exists already; it will not be extracted anew
-\n";
+      print STDERR "Warning: $file exists already; it will not be extracted anew\n";
       $status = 1;
    } else {
       my $dir = $file; $dir =~ s~/.*~~;
@@ -177,14 +177,13 @@ sub SetUp {
 
    # Run the setup
 
-   unless ( $config eq "undefined" ) {
+   if ( $c ) {
+      $config = "undefined" unless ( $config ) ;
       if ( -s "scr/Harmonie_testbed.pl" ) {
          $setup="scr/Harmonie_testbed.pl -c $config" ;
       } else {
          $setup="$ref/scr/Harmonie_testbed.pl -c $config" ;
       } ;
-
-      print "$setup \n";
       system($setup) ;
    } ;
  
