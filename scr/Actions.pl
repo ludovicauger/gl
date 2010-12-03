@@ -433,6 +433,8 @@ sub Prod{
       eval `cat $schedule`;	# cannot use 'do' to allow exchange of lexicals
       die "$schedule failed: $@" if $@;
    }
+# DTGEND defaults to DTG if unset
+   $DTGEND = $ENV{DTGEND} || $DTG;
 # transfer the corresponding local variables into the environment
    foreach ( @env ) {
       if ( $$_ ) {
