@@ -636,7 +636,7 @@ unless ( $get_val eq "undefined" ) {
    print"\nExperiment was not started, but continues because TESTBED_CONT_ON_FAILURE is not 0\n";
    $iret=0; 
  }elsif ( $iret == 0 ) {
-   system("touch $HM_DATA/.${EXP}_has_started");
+   system("touch $ENV{HM_DATA}/.${config}_has_started");
  }
  exit $iret/256;
 
