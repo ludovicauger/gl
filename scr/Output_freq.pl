@@ -91,8 +91,8 @@ if ( $ENV{TFLAG} eq "min" ) {
   $fcll2=$ll ;
 }
 # Remove leading zeros
-if ( $fcll != 0 ) { $fcll =~ s/^0+//; }
-if ( $fcll2 != 0 ) { $fcll2 =~ s/^0+//; }
+$fcll =~ s/^0+$fcll//;
+$fcll2 =~ s/^0+$fcll2//;
 
 
 #
@@ -145,7 +145,11 @@ if ( $ENV{OUTINT} > 0 ) {
  $PWRITUPTIMES="" unless ( $ENV{PWRITUPTIMES} );
  $VERITIMES="" unless ( $ENV{VERITIMES} );
 
- $outlist=$fcll;
+ if ( $fcll < 10 ) {
+   $outlist="0".$fcll;
+ } else {
+   $outlist=$fcll;
+ }
  $last_written=$outlist;
  $highest=$fcll2;
  while ( $highest != -1 ) {
@@ -183,12 +187,7 @@ if ( $ENV{OUTINT} > 0 ) {
      $highest=-1;
    } else {
        # remove leading zeros.
-       if ( $tmp_highest != 0 ) { 
-         $tmp_highest =~ s/^0+//;
-       } else {
-         $tmp_highest =~ s/^0+//;
-         $tmp_highest =~ s/^$/0/;
-       }
+       $tmp_highest =~ s/^0+$tmp_highest//;
        $highest=$tmp_highest;
        # Can only write output for integers of time steps for minutely output. Finding nearest integer
        if ( $ENV{TFLAG} eq "min" ) {
@@ -217,11 +216,9 @@ if ( $ENV{OUTINT} > 0 ) {
  $sfxlist="";
  for ( $ii=0; $ii<@sslist; $ii++ ) {
    $ss=$sslist[$ii];
-   if ( $ss != 0 && $ss <= $fcll2 ) {
-     # remove leading zeros
-     $ss =~ s/^0+//;
-     }
-     if ( $ss <= $fcll2 ) {
+   # remove leading zeros
+   $ss =~ s/^0+$ss//;
+   if ( $ss >= 0 && $ss <= $fcll2 ) {
      # Can only write output for integers of time steps for minutely output. 
      if ( $ENV{TFLAG} eq "min" ) {
        # Only write output for whole minutes
@@ -250,9 +247,9 @@ if ( $ENV{OUTINT} > 0 ) {
  $postlist="";
  for ( $ii=0; $ii<@pplist; $ii++ ) {
    $pp=$pplist[$ii];
-   if ( $pp != 0 && $pp <= $fcll2 ) {
-     # remove leading zeros
-     $pp =~ s/^0+//;
+   # remove leading zeros
+   $pp =~ s/^0+$pp//;
+   if ( $pp >= 0 && $pp <= $fcll2 ) {
      # Can only write output for integers of time steps for minutely output.
      if ( $ENV{TFLAG} eq "min" ) {
        # Only write output for whole minutes
