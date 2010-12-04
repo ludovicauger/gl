@@ -22,6 +22,8 @@
 # (For ALARO physics, extension zone of 11 points)
 # SCANDLEXT_5.5  : stabfiltn_LEXT_20060920_168.bal.gz
 #                  stabfiltn_LEXT_20060920_168.cv.gz
+# DENMARK        : stabfiltn_denmark_20060920_168.bal.gz
+#                  stabfiltn_denmark_20060920_168.cv.gz
 # NORWAY         : stabfiltn_NORWAY_00000000_174.bal.gz 
 #                  stabfiltn_NORWAY_00000000_174.cv.gz
 # RCR_POLAR      : stabfiltn_RCR_POLAR_20060920_124.bal.gz
@@ -51,6 +53,10 @@ elif [ "$DOMAIN" = SCANDINAVIA -a "${OLDSTRFUN-no}" = yes ]; then
 elif [ "$DOMAIN" = SCANWIDE ]; then
    f_JBCV=stabfiltn_SCWALD_20060920_168.cv
    f_JBBAL=stabfiltn_SCWALD_20060920_168.bal
+   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+elif [ "$DOMAIN" = DENMARK ]; then
+   f_JBCV=stabfiltn_denmark_20060920_168.cv
+   f_JBBAL=stabfiltn_denmark_20060920_168.bal
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
 elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
    JBDIR=${JBDIR-"ec:/snh/HARMONIE/const/jbdata"}
@@ -216,6 +222,8 @@ if [ "$DOMAIN" = RCR_POLAR ]; then
 elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
    REDNMC=0.6
    REDZONE=250.
+elif [ "$DOMAIN" = DENMARK ]; then
+   REDNMC=0.6
 elif [ "$DOMAIN" = SCANDINAVIA -a "${OLDSTRFUN-no}" = yes ]; then
    REDNMC=1.0
 fi
