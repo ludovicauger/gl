@@ -87,10 +87,13 @@ PROGRAM domain_prop
     CALL getarg(i,flag)
 
     SELECT CASE(TRIM(flag))
-       CASE('-MAX_EXT','-NLEV','-LOW_LEFT',    &
+       CASE('-MAX_EXT','-LOW_LEFT',            &
             '-DATE','-LATLON','-LATLON2',      &
             '-QCHECK','-NHCHECK',              &
             '-EKF_OFFLINE')
+         config = TRIM(flag(2:))
+       CASE('-NLEV')
+         qgropen = .TRUE.
          config = TRIM(flag(2:))
        CASE('-c')
           config = 'CHECK_FIELD'

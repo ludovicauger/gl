@@ -81,6 +81,7 @@ MODULE namelist_control
                                            ! Soil Wetness Index
 
  LOGICAL :: change_keys   = .FALSE.
+ LOGICAL :: qgropen
 
  LOGICAL :: do_shp                         ! Correct ps for station height difference
 
@@ -202,6 +203,7 @@ MODULE namelist_control
   write_gmt      = .FALSE.
   ldemand_inside = .TRUE.
   lresample      = .FALSE.
+  qgropen        = .FALSE.
 
   lignore_duplicates = .FALSE.
 
