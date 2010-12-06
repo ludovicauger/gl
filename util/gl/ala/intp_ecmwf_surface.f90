@@ -104,7 +104,10 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  clay_pos = key%pos
 
 
+ !
  ! Read the ECMWF Soil Texture Type field
+ !
+
  key%name = '#'
  key%ppp  = 043
  key%lll  = 000
@@ -112,6 +115,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  CALL soft_check_key(key,glist%key,glist%nkey)
  CALL gread(lunit,filegeo%nlon,filegeo%nlat,key, &
             slt(1:filegeo%nlon,1:filegeo%nlat))
+
  IF (lswiconv .AND. key%pos == -1 ) THEN
     write(6,*)'Soil Texture Type field not found: Soil Moisture conversion ', &
    &          'via Soil Wetness Index cannot proceed.'
@@ -133,6 +137,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  ! Since LSM and SST from MARS are not consistent
  ! This only works if it is of MARS type an !
  !
+
  key%name = '#'
  key%ppp  = 034
  key%lll  = 000
@@ -149,7 +154,9 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  ENDIF
 
 
+ !
  ! Interpolate ECMWF sst to sea points
+ !
  llsm = ( lsm > 1.0_jprb ) 
  WRITE(6,*)'Setup SST interpolation weights'
        
@@ -178,7 +185,6 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  
  still_fill = ( .NOT. ALL(mask1) ) 
 
-
  !
  ! Read the surface fields 
  ! Rescaling to fit ALADIN is done further down on the interpolated fields
@@ -189,8 +195,8 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
     CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),   &
                fullfld(1:filegeo%nlon,1:filegeo%nlat))
 
-    IF ( (      readkey(j)%pos ==  -1   .OR.    &
-               readkey(j)%pos == -99 ) .AND.    &
+    IF ( (      readkey(j)%pos ==  -1   .OR.     &
+                readkey(j)%pos == -99 ) .AND.    &
           .NOT. readkey(j)%loptional          ) THEN
       CALL print_gribkey('Missing:',readkey(j))
       CALL abort
@@ -219,6 +225,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
           CALL clear_interpol
           CALL setup_interpol(ingeo,intpgeo)
           CALL setup_weights(order,intpgeo,ingeo,llsm)
+
        ENDIF 
 
        ! This is land surface temperature
@@ -268,19 +275,20 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
                   outswi(intpgeo%nlon,intpgeo%nlat))
 
           ! Compute SWI from Soil Moisture
-
-          CALL ecswi(allfld(1:ingeo%nlon,1:ingeo%nlat,j),   &
-                        slt(1:ingeo%nlon,1:ingeo%nlat),     &
-                      inswi(1:ingeo%nlon,1:ingeo%nlat),     &
-                       ingeo%nlon, ingeo%nlat)
+          CALL ecswi(fullfld(1:ingeo%nlon,1:ingeo%nlat),     &
+                         slt(1:ingeo%nlon,1:ingeo%nlat),     &
+                       inswi(1:ingeo%nlon,1:ingeo%nlat),     &
+                     ingeo%nlon, ingeo%nlat)
 
           !
           ! Interpolate to output grid, and fill missing data
           !
 
+          outswi = missing_data
           CALL interpolate(order,                         &
                     ingeo%nlon,  ingeo%nlat,inswi,        &
                   intpgeo%nlon,intpgeo%nlat,outswi)
+
 
           !
           ! Remove missing land data
@@ -293,7 +301,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
           ENDWHERE
 
           CALL fill_missing(intpgeo%nlon,intpgeo%nlat,-1,mask1,mask2, &
-                            allfld(1:intpgeo%nlon,1:intpgeo%nlat,j),  &
+                            outswi(1:intpgeo%nlon,1:intpgeo%nlat),    &
                                hgt(1:intpgeo%nlon,1:intpgeo%nlat),    &
                             .FALSE.,1._jprb,fill_all,0)
 
@@ -312,6 +320,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
           !
           ! Deallocate temporary fields
           !
+
 
           DEALLOCATE(inswi, outswi)
 
@@ -468,13 +477,13 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  !
  ! Surface soil wetness
  !
+
  key%name = 'SURFRESERV.EAU'
  CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
 
  WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
    allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 0.0_jprb
  ENDWHERE
-
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) =    &
  MAX(0.0_jprb,allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos)*rd1*gconv)
 
