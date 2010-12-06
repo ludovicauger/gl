@@ -3,7 +3,8 @@ SUBROUTINE gropen (lunit,gribfile)
  USE glkind, ONLY: jpim,jprb
  USE sections
  USE griblist
- USE namelist_control, ONLY : imisval,rmisval,nobits_default
+ USE namelist_control, ONLY : imisval,rmisval,nobits_default, &
+                              qgropen
                
  !
  ! Open gribfile using emoslib and fill table of content
@@ -128,6 +129,11 @@ SUBROUTINE gropen (lunit,gribfile)
     glist%nkey = glist%nkey + 1
     i = glist%nkey
 
+    IF ( i > maxkey ) THEN
+       WRITE(6,*)'Number of fields in file > maxkey, recompile'
+       CALL abort
+    ENDIF
+
     glist%key(i)%GGG = isec1( 1) 
     glist%key(i)%TTT = isec1( 7)
     glist%key(i)%PPP = isec1( 6)
@@ -170,6 +176,9 @@ SUBROUTINE gropen (lunit,gribfile)
     ENDIF
 
     IF (lgribprint) CALL print_gribkey(' ',glist%key(i))
+
+    IF ( qgropen .AND. .NOT. &
+         (glist%geo%do_geo .OR. glist%get_vlev )) exit GRIB_DECODE
 
  ENDDO GRIB_DECODE
 
