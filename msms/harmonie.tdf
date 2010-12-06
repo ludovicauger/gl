@@ -99,36 +99,36 @@ loop(N,0,$ENV{BDLLMAX},$ENV{BDINT})
                trigger ( Boundary_strategy == complete )
                task ExtractBD
                task gl_bd
-if( ! ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs') )
+  if( ! ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs') )
                   complete 1
-endif
+  endif
                   trigger ( ExtractBD == complete )
-if( $ENV{HOST_MODEL} eq 'ala' && ( $ENV{PHYSICS} eq 'aladin' || $ENV{PHYSICS} eq 'arome' ) )
+  if( $ENV{HOST_MODEL} eq 'ala' && ( $ENV{PHYSICS} eq 'aladin' || $ENV{PHYSICS} eq 'arome' ) )
                task Addsurf
                   trigger ( gl_bd == complete and ExtractBD == complete )
-endif
+  endif
                task e927_bd
-if( ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs' ) && $ENV{BD_METHOD} eq 'gl_only' )
+  if( ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs' ) && $ENV{BD_METHOD} eq 'gl_only' )
                   complete 1
-endif
-if( $ENV{HOST_MODEL} eq 'ala' && ( $ENV{PHYSICS} eq 'aladin' || $ENV{PHYSICS} eq 'arome' ) )
+  endif
+  if( $ENV{HOST_MODEL} eq 'ala' && ( $ENV{PHYSICS} eq 'aladin' || $ENV{PHYSICS} eq 'arome' ) )
                   trigger ( Addsurf == complete )
-else
+  else
                   trigger ( gl_bd == complete and ExtractBD == complete )
-endif
+  endif
             endfamily # LBC@N@
 endloop
 ifeq($ENV{SURFACE},surfex)
-ifeq($ENV{HOST_MODEL},aro)
+  ifeq($ENV{HOST_MODEL},aro)
             task Addsurf
                trigger ( LBC0/ExtractBD == complete )
-endif
+  endif
             task Prep_ini_surfex
-ifeq($ENV{HOST_MODEL},aro)
+  ifeq($ENV{HOST_MODEL},aro)
                trigger ( Addsurf == complete )
-else
+  else
                trigger ( LBC0/ExtractBD == complete )
-endif
+  endif
 endif
          endfamily # Boundaries
 
@@ -213,16 +213,16 @@ endif
                             
 if( "$ENV{SURFACE}" eq "surfex" )
                family Assim_SURFEX
-if( "$ENV{ANASURF}" ne "CANARI_OI_MAIN" and "$ENV{ANASURF}" ne "CANARI_EKF_SURFEX" )
+  if( "$ENV{ANASURF}" ne "CANARI_OI_MAIN" and "$ENV{ANASURF}" ne "CANARI_EKF_SURFEX" )
                   complete 1 
-endif
+  endif
                   trigger ( RunCanari == complete )
-if( "$ENV{ANASURF}" eq "CANARI_EKF_SURFEX" )
+  if( "$ENV{ANASURF}" eq "CANARI_EKF_SURFEX" )
                   task EKF_SURFEX
-endif
-if( "$ENV{ANASURF}" eq "CANARI_OI_MAIN" )
+  endif
+  if( "$ENV{ANASURF}" eq "CANARI_OI_MAIN" )
                   task OI_main
-endif
+  endif
                endfamily # Assim_SURFEX
 endif
             endfamily # AnSFC
@@ -247,13 +247,13 @@ elsif("$ENV{ANAATMO}" eq "4DVAR")
                   trigger ( Fetch_assim_data == complete )
                task 4DVscreen
                   trigger ( 4DVprolog == complete )
-loop(N,1,$ENV{NOUTERLOOP})
+  loop(N,1,$ENV{NOUTERLOOP})
 	       family 4DVloop@N@
-ifeq(@N@,1)
+    ifeq(@N@,1)
                   trigger ( 4DVscreen == complete )
-else
+    else
                   trigger ( 4DVloop@N-1@ == complete )
-endif
+    endif
                      edit ARGS @N@
                   
                   task 4DVminim
@@ -266,12 +266,12 @@ endif
                   task 4DVtraj
                      trigger ( fpl2h_an == complete )
                endfamily
-endloop
+  endloop
 elsif("$ENV{ANAATMO}" eq "blending")
                task Blend_surf
-if ( "$ENV{ANASURF}" ne "none" )
+  if ( "$ENV{ANASURF}" ne "none" )
                   trigger ( ../AnSFC == complete and  ../Addsurf == complete )
-endif
+  endif
                task RunBlend
                  trigger ( Blend_surf == complete ) 
 endif
@@ -279,30 +279,30 @@ endif
 if( "$ENV{ANASURF_MODE}" eq "after" or "$ENV{ANASURF_MODE}" eq "both" )
             family AnSFC2
                trigger ( AnUA == complete )
-ifeq($ENV{ANASURF},none)
+  ifeq($ENV{ANASURF},none)
                complete 1 
-endif
-if ( "$ENV{HOST_MODEL}" eq "ifs" and "$ENV{SST}" eq "BOUNDARY" )
+  endif
+  if ( "$ENV{HOST_MODEL}" eq "ifs" and "$ENV{SST}" eq "BOUNDARY" )
                task Interpol_ec_sst
-endif
+  endif
                task RunCanari
-if ( "$ENV{HOST_MODEL}" eq "ifs" and "$ENV{SST}" eq "BOUNDARY" )
+  if ( "$ENV{HOST_MODEL}" eq "ifs" and "$ENV{SST}" eq "BOUNDARY" )
                   trigger ( Interpol_ec_sst == complete )
-endif
-if( "$ENV{SURFACE}" eq "surfex" )
+  endif
+  if( "$ENV{SURFACE}" eq "surfex" )
                family Assim_SURFEX
-if( "$ENV{ANASURF}" ne "CANARI_OI_MAIN" and "$ENV{ANASURF}" ne "CANARI_EKF_SURFEX" )
+    if( "$ENV{ANASURF}" ne "CANARI_OI_MAIN" and "$ENV{ANASURF}" ne "CANARI_EKF_SURFEX" )
                   complete 1 
-endif
+    endif
                   trigger ( RunCanari == complete )
-if( "$ENV{ANASURF}" eq "CANARI_EKF_SURFEX" )
+    if( "$ENV{ANASURF}" eq "CANARI_EKF_SURFEX" )
                   task EKF_SURFEX
-endif
-if( "$ENV{ANASURF}" eq "CANARI_OI_MAIN" )
+    endif
+    if( "$ENV{ANASURF}" eq "CANARI_OI_MAIN" )
                   task OI_main
-endif
+    endif
                endfamily # Assim_SURFEX
-endif
+  endif
             endfamily # AnSFC2
 endif
          endfamily # Analysis
@@ -325,39 +325,39 @@ endif
             family Listen2Forecast
                edit SMSTRIES 2
                trigger ( ( Forecast == active ) || ( Forecast == complete ) )
-                  task Listen
-                    meter progress -1 $ENV{LLMAX_TS} $ENV{FCINT}
+               task Listen
+                  meter progress -1 $ENV{LLMAX_TS} $ENV{FCINT}
 
 if(  $ENV{OPERATIONAL_POSTP} eq 'yes' )
-loop(FCL,0,$ENV{LLMAX_TS},1)
-if(( $ENV{TDF_WRITUPTIMES} =~ /\b@FCL@\b/ ) || ( $ENV{TDF_PWRITUPTIMES} =~ /\b@FCL@\b/ ))
-! If not POSTP or MAKEGRIB is set there is no need to make msms boxes even though the time is in TDF_PWRITUPTIMES
-if( ($ENV{POSTP} eq 'yes') || ($ENV{MAKEGRIB} eq 'yes' ))
-                            family Wait4file@FCL@
-                              task Wait4file
-                            endfamily # Wait4file@FCL@
-ifeq($ENV{POSTP},yes)
-if ( $ENV{TDF_PWRITUPTIMES} =~ /\b@FCL@\b/ )
-                            family Postpp@FCL@
-                              trigger ( Wait4file@FCL@ == complete )
-                              task Postpp
-                            endfamily # Postpp@FCL@
-endif
-endif
-ifeq($ENV{MAKEGRIB},yes)                        
-                           family Makegrib@FCL@
-! Set trigger depending of post-procesing was done or not
-if (( $ENV{TDF_PWRITUPTIMES} =~ /\b@FCL@\b/ ) && ( $ENV{POSTP} eq 'yes' ))
-                              trigger (( Postpp@FCL@ == complete ) and ( Wait4file@FCL@ == complete ))
-else
-                              trigger ( Wait4file@FCL@ == complete ) 
-endif
-                              task Makegrib 
-                           endfamily # Makegrib@FCL@
-endif
-endif
-endif
-endloop
+  loop(FCL,0,$ENV{LLMAX_TS},1)
+    if(( $ENV{TDF_WRITUPTIMES} =~ /\b@FCL@\b/ ) || ( $ENV{TDF_PWRITUPTIMES} =~ /\b@FCL@\b/ ))
+      ! If not POSTP or MAKEGRIB is set there is no need to make msms boxes even though the time is in TDF_PWRITUPTIMES
+      if( ($ENV{POSTP} eq 'yes') || ($ENV{MAKEGRIB} eq 'yes' ))
+               family Wait4file@FCL@
+                  task Wait4file
+               endfamily # Wait4file@FCL@
+        ifeq($ENV{POSTP},yes)
+          if ( $ENV{TDF_PWRITUPTIMES} =~ /\b@FCL@\b/ )
+               family Postpp@FCL@
+                  trigger ( Wait4file@FCL@ == complete )
+                  task Postpp
+               endfamily # Postpp@FCL@
+          endif
+        endif
+        ifeq($ENV{MAKEGRIB},yes)                        
+               family Makegrib@FCL@
+          ! Set trigger depending of post-procesing was done or not
+          if (( $ENV{TDF_PWRITUPTIMES} =~ /\b@FCL@\b/ ) && ( $ENV{POSTP} eq 'yes' ))
+                  trigger (( Postpp@FCL@ == complete ) and ( Wait4file@FCL@ == complete ))
+          else
+                  trigger ( Wait4file@FCL@ == complete ) 
+          endif
+                  task Makegrib 
+               endfamily # Makegrib@FCL@
+        endif
+      endif
+    endif
+  endloop
 endif 
             endfamily #Listen2Forecast
             task Archive_fc
@@ -404,17 +404,17 @@ ifeq($ENV{OBSEXTR},none)
 endif
 loop(N,0,$ENV{LLMAX_TS},1)
 
-if( $ENV{TDF_VERITIMES} =~ /\b@N@\b/ )
+  if( $ENV{TDF_VERITIMES} =~ /\b@N@\b/ )
             family fldextr@N@
-ifeq($ENV{FLDEXTR},no)
+    ifeq($ENV{FLDEXTR},no)
                complete 1
-endif
-if( $ENV{USE_STNLIST} ne 'yes' && $ENV{OBSEXTR} eq 'bufr' )
+    endif
+    if( $ENV{USE_STNLIST} ne 'yes' && $ENV{OBSEXTR} eq 'bufr' )
                trigger ( ../FetchOBS == complete )
-endif
+    endif
                task Run_fldver
             endfamily # fldextr
-endif
+  endif
 endloop
          endfamily # Extract4ver
 
@@ -431,13 +431,13 @@ if( $ENV{POSTP} ne 'yes' || $ENV{OPERATIONAL_POSTP} eq 'yes' )
 endif
 
 if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
-loop(N,0,$ENV{LLMAX_TS},1)
-if( $ENV{TDF_PWRITUPTIMES} =~ /\b@N@\b/ )
+  loop(N,0,$ENV{LLMAX_TS},1)
+    if( $ENV{TDF_PWRITUPTIMES} =~ /\b@N@\b/ )
             family Postpp@N@
                task Postpp
             endfamily # Postpp@N@
-endif
-endloop
+    endif
+  endloop
 endif
          endfamily # Postp_family
 
@@ -448,13 +448,13 @@ endif
             trigger ( Postp_family == complete )
 
 if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
-loop(N,0,$ENV{LLMAX_TS},1)
-if(( $ENV{TDF_WRITUPTIMES} =~ /\b@N@\b/ ) || ( $ENV{TDF_PWRITUPTIMES} =~ /\b@N@\b/ ))
+  loop(N,0,$ENV{LLMAX_TS},1)
+    if(( $ENV{TDF_WRITUPTIMES} =~ /\b@N@\b/ ) || ( $ENV{TDF_PWRITUPTIMES} =~ /\b@N@\b/ ))
             family Makegrib@N@
                task Makegrib
             endfamily # Makegrib@N@
-endif
-endloop
+    endif
+  endloop
 endif
          endfamily # Grib_family
          family Fldver_family

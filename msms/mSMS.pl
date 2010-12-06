@@ -1772,12 +1772,12 @@ sub PrepDef{
          if ( /^\s*family/ )    { $nt=0; }
          if ( /^\s*suite/ )     { $nf=0; $nt=0; }
          $indent = '<FONT COLOR="#00E0FF">' . '|  ' x ($ns+$nf+$nt) . '</FONT>' . $indent;
-         $indent = "" if ( /^if(eq|ne|lt|gt|le|ge|like|notlike|\b)/ ||
-                           /^elsif(eq|ne|lt|gt|le|ge|like|notlike|\b)/ ||
-                           /^else/ ||
-                           /^endif/ ||
+         $indent = "" if ( /^\s*if(eq|ne|lt|gt|le|ge|like|notlike|\b)/ ||
+                           /^\s*elsif(eq|ne|lt|gt|le|ge|like|notlike|\b)/ ||
+                           /^\s*else/ ||
+                           /^\s*endif/ ||
                            /^\s*[!#]/ || ! $ns );
-         $indent = "" if ( /^loop/ || /^endloop/ );
+         $indent = "" if ( /^\s*loop/ || /^\s*endloop/ );
          $line =~ s(^\s*\([^\s]\))($indent$1) if ($ns);
          if ( /^\s*task/ )   { $nt=1; }
          if ( /^\s*family/ ) { $nf++; $nt=0; }
@@ -1801,15 +1801,15 @@ sub PrepDef{
       }
 
       $activeblock = ( $iflevel == 0 ||
-                       ($iflevel && ( ( $activeblock[$iflevel] > 0 && ! /^elsif/ ) ||
-                       ( $activeblock[$iflevel] == 0 && /^elsif/ ) ) )
+                       ($iflevel && ( ( $activeblock[$iflevel] > 0 && ! /^\s*elsif/ ) ||
+                       ( $activeblock[$iflevel] == 0 && /^\s*elsif/ ) ) )
                      );
 
 # replace ! by #
       s/^(\s*)\!/$1#/;
 # replace environment variables unless in comment, read-loop mode (except loop head), or inactive conditional block
-      if ( ( ! /^\s*#/ && ! $loop ) || /^loop/ ) {
-         if ( $activeblock && ! /^(els)?if\b/ ) {
+      if ( ( ! /^\s*#/ && ! $loop ) || /^\s*loop/ ) {
+         if ( $activeblock && ! /^\s*(els)?if\b/ ) {
             while (s/\$ENV\{(\w+)\}/$ENV{$1}/) {
                die "FATAL ERROR, $inp line $LNr: $1 not in the environment; stopped" unless defined $ENV{$1};
             }
@@ -1820,7 +1820,7 @@ sub PrepDef{
 # there are two layers of operation:
 #  1. reading the loop content ($loop >0)
 #  2. processing the loops ($inloop >0)
-      if ( /^loop\s*\((\w+),([^,]+),([^,]+)(.*)\)/ ) {
+      if ( /^\s*loop\s*\((\w+),([^,]+),([^,]+)(.*)\)/ ) {
          $loop++;
          $count[$loop] = 0 unless (defined $count[$loop]);
          $count[$loop]++;
@@ -1887,7 +1887,7 @@ sub PrepDef{
          $LNr = $llnr[$inloop][$count];
          next LINE;
       }
-      if ( /^endloop/ ) {
+      if ( /^\s*endloop/ ) {
          die "FATAL ERROR, endloop without matching loop, $inp line $LNr; stopped\n" unless $loop;
          $ii[$loop] = $istart[$loop][$count];
          if ($ii[$loop] <= $istop[$loop][$count]) {
@@ -1976,24 +1976,24 @@ sub PrepDef{
 
 # treat inactive if-blocks
       if ( $iflevel && $activeblock[$iflevel] < 1 ) {
-         if ( /^endif/ ) {
+         if ( /^\s*endif/ ) {
             print OUT "#line $LNr endif ($iflevel)\n";
             $iflevel--;
             next LINE;
          }
-         if ( /^if(eq|ne|lt|gt|le|ge|like|notlike)\s*\(([^,]*),([^)]*)/ ) {
+         if ( /^\s*if(eq|ne|lt|gt|le|ge|like|notlike)\s*\(([^,]*),([^)]*)/ ) {
             $iflevel++;
             print OUT "#line $LNr inactive if $2 $1 $3 ($iflevel)\n";
             $activeblock[$iflevel] = -1;
             next LINE;
          }
-         if ( /^if\s*\((.+)\)/ ) {
+         if ( /^\s*if\s*\((.+)\)/ ) {
             $iflevel++;
             print OUT "#line $LNr inactive if '$1' ($iflevel)\n";
             $activeblock[$iflevel] = -1;
             next LINE;
          }
-         if ( /^elsif(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^)]*)/ ) {
+         if ( /^\s*elsif(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^)]*)/ ) {
             die "FATAL ERROR, found extra elsif after an else construct, line $LNr, stopped\n" if ($activeblock[$iflevel] == -2);
             if ($activeblock[$iflevel] == 0) {
                print OUT "#line $LNr elsif $2 $1 $3 ($iflevel)\n";
@@ -2003,7 +2003,7 @@ sub PrepDef{
             }
             next LINE;
          }
-         if ( /^elsif\s*\((.+)\)/ ) {
+         if ( /^\s*elsif\s*\((.+)\)/ ) {
             die "FATAL ERROR, found extra elsif after an else construct, line $LNr, stopped\n" if ($activeblock[$iflevel] == -2);
             if ($activeblock[$iflevel] == 0) {
                print OUT "#line $LNr elsif '$1' ($iflevel)\n";
@@ -2016,7 +2016,7 @@ sub PrepDef{
             }
             next LINE;
          }
-         if ( /^elsif(like|notlike)\s*\(([^,]*),([^)]*)/ ) {
+         if ( /^\s*elsif(like|notlike)\s*\(([^,]*),([^)]*)/ ) {
             die "FATAL ERROR, found extra elsif$1 after an else construct, line $LNr, stopped\n" if ($activeblock[$iflevel] == -2);
             if ($activeblock[$iflevel] == 0) {
                print OUT "#line $LNr elsif $2 $1 $3 ($iflevel)\n";
@@ -2027,7 +2027,7 @@ sub PrepDef{
             }
             next LINE;
          }
-         if ( /^else/ ) { # if the else block is the "true branch"
+         if ( /^\s*else/ ) { # if the else block is the "true branch"
             die "FATAL ERROR, found extra else after an else construct, line $LNr, stopped\n" if ($activeblock[$iflevel] == -2);
             if ($activeblock[$iflevel] == 0) {
                print OUT "#line $LNr else ($iflevel)\n";
@@ -2041,7 +2041,7 @@ sub PrepDef{
       }
 
 # test if condition and active block treatment
-      if ( /^if(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^)]*)/ ) {
+      if ( /^\s*if(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^)]*)/ ) {
          $iflevel++;
          print OUT "#line $LNr if $2 $1 $3 ($iflevel)\n";
          if ( eval "\"$2\" $1 \"$3\"" ? 1 : 0 ) {
@@ -2051,7 +2051,7 @@ sub PrepDef{
          }
          next LINE;
       }
-      if ( /^if\s*\((.+)\)/ ) {
+      if ( /^\s*if\s*\((.+)\)/ ) {
          $iflevel++;
          print OUT "#line $LNr if '$1' ($iflevel)\n";
 	 my $test = $1;
@@ -2060,7 +2060,7 @@ sub PrepDef{
 	 $activeblock[$iflevel] = $ret;
          next LINE;
       }
-      if ( /^if(like|notlike)\s*\(([^,]*),([^)]*)/ ) {
+      if ( /^\s*if(like|notlike)\s*\(([^,]*),([^)]*)/ ) {
          $iflevel++;
          print OUT "#line $LNr if $3 $1 $2 ($iflevel)\n";
          if ( $1 eq "like" ) {
@@ -2078,7 +2078,7 @@ sub PrepDef{
          }
          next LINE;
       }
-      if ( /^endif/ ) {
+      if ( /^\s*endif/ ) {
          print OUT "#line $LNr endif ($iflevel)\n";
          $activeblock[$iflevel] = 0;
          $iflevel--;
@@ -2087,15 +2087,15 @@ sub PrepDef{
 
 # test alternatives to if-test; can only come here if
 # the previous branch was the true branch; so skip the rest
-      if ( /^elsif(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^)]*)\)/ ||
-           /^elsif(like|notlike)\s*\(([^,]*),([^)]*)\)/ ||
-           /^elsif\s*\((.+)\)/ ) {
+      if ( /^\s*elsif(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^)]*)\)/ ||
+           /^\s*elsif(like|notlike)\s*\(([^,]*),([^)]*)\)/ ||
+           /^\s*elsif\s*\((.+)\)/ ) {
          die "FATAL ERROR, cannot associate elsif to any if-construct, line $LNr, stopped\n" if ($iflevel == 0 || $activeblock[$iflevel] == 2);
          print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n";
          $activeblock[$iflevel] = -1;
          next LINE;
       }
-      if ( /^(else)/ ) {
+      if ( /^\s*else/ ) {
          die "FATAL ERROR, cannot associate else to any if-construct, line $LNr, stopped\n" if ($iflevel == 0 || $activeblock[$iflevel] == 2);
          print OUT "#line $LNr inactive else ($iflevel)\n";
          $activeblock[$iflevel] = -2;
