@@ -638,3 +638,72 @@ LINE: while ( <LOG> ) {
    }
    close LOG;
 }
+# ------------------------------------------------------------------------------
+sub chgrp {
+   my($newgrp) = shift;
+   chomp(my $groups = qx(groups));
+   die "Please give a group name, one of: $groups\n"
+       unless ($newgrp);
+   die "You don't appear to be member of group '$newgrp'\n"
+       unless ($groups =~ /\b$newgrp\b/);
+   
+# get required environment
+   foreach $var ( qw / EXP HM_DATA ENV_SYSTEM /) {
+      $$var=$ENV{$var} || die "$var not in the environment; stopped";
+   }
+# get the optional environment
+   my $i = 0;
+   $i++ while ( $hosts[$i] = $ENV{"HOST$i"} ); $#hosts --;
+   foreach $var ( qw / SMSNODE /) {
+      $$var=$ENV{$var};
+   }
+
+# SMSNODE defaults to the current host
+   chomp($myhost = qx(hostname));
+   $SMSNODE = $SMSNODE || $myhost;
+
+   my $action = "chgrp -Rh $newgrp .";
+   my $rsh = $ENV{RSH} || 'rsh';
+
+# treat HM_DATA on all hosts, but treat SMSNODE (if in) separately, in the end
+   foreach my $host ( @hosts ) {
+      next if ( $host eq $SMSNODE || $host eq $myhost );
+      chomp($hm_data=qx(( SMSHOST=$host . $ENV_SYSTEM; echo \$HM_DATA )));
+      print "treating HM_DATA on remote host $host ($hm_data):\n";
+      my $cmd = "\'cd $hm_data \&\& $action\'";
+      system "$rsh $host $cmd";
+   }
+# now do this host
+   foreach my $host ( @hosts ) {
+      next unless ( $host eq $myhost );
+      if ( -d $HM_DATA ) {
+         print "treating HM_DATA on $host ($HM_DATA):\n";
+         chdir $HM_DATA;
+         system "$action";
+      }
+      my $dir = "$ENV{JOBOUTDIR}/$EXP";
+      if ( -d $dir ) {
+         print "treating JOBOUTDIR on $host ($dir):\n";
+         chdir $dir;
+         system "$action";
+      }
+   }
+# finally, do SMSNODE, unless this is myhost
+   foreach my $host ( @hosts ) {
+      next unless ( $host eq $SMSNODE );
+      next if ( $host eq $myhost );
+      chomp($hm_data=qx(( SMSHOST=$host . $ENV_SYSTEM; echo \$HM_DATA )));
+      print "treating HM_DATA on $host ($hm_data):\n";
+      system "$rsh", $host, "sh", "-c", "'[ -d $hm_data ] || exit; cd $hm_data; $action'";
+   }
+# treat HM_EXP (but only at ECMWF)
+   foreach $var ( qw / HM_EXP COMPCENTRE /) {
+      $$var=$ENV{$var} || die "$var not in the environment; stopped";
+   }
+   if ( $COMPCENTRE eq 'ECMWF' ) {
+      for my $hm_exp (  "ec:$HM_EXP", "ectmp:$HM_EXP" ) {
+	 print "treating HM_EXP ($hm_exp):\n";
+	 system "~nhk/bin/edch -g $newgrp $hm_exp";
+      }
+   }
+}
