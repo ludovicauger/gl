@@ -237,7 +237,8 @@ DO JK=KKB,KKE
        IF ( CMF_UPDRAFT.EQ.'DUAL') THEN
         ZSIGMA = 2*PSIGS(JI,JJ,JK)+0.02*ZQSL*ZA
        ELSE
-        ZSIGMA = 2*PSIGS(JI,JJ,JK)
+!       ZSIGMA = 2*PSIGS(JI,JJ,JK)
+        ZSIGMA = 2*PSIGS(JI,JJ,JK)+0.02*ZQSL*ZA
        ENDIF
       ELSE
 ! parameterize Sigma_s with first_order closure
