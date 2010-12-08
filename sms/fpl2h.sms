@@ -5,8 +5,6 @@
 fpl2h.sms: preparations before first loop of 4D-Var  
 %end
 
-##??[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
-
 ## Interpolate low res  first guess to full res with Fullpos
 
 loop=1

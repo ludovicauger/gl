@@ -7,8 +7,6 @@ Listen to the forecast and updates the meter
 Is a wrapper around the script Listener
 %end
 
-[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
-
 $SMSMETER progress -1 -1 $LL
 
  Listener SMSMETER 

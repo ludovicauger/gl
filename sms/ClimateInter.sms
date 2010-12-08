@@ -5,8 +5,6 @@
 ClimateInter.sms:  create intermediate climate file(s) if needed
 %end
 
-[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
-
 if [ $SURFACE = "surfex" ] ; then
 
   # We do not care about PGD topography for the intermediate file.

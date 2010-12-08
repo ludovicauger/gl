@@ -5,8 +5,6 @@
 Archive log files
 %end
 
-[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
-
 if [ $FULLSMS == "no" ] ; then
 
   if [ $SMSGRANDPARENT = $EXP ] ; then

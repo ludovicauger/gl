@@ -5,8 +5,6 @@
 ClimateLowres.sms: create model climate files at low resolution
 %end
 
-[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
-
 ezone=$EZONE
 gsize=$( perl -e "printf('%%d',int($GSIZE))" )
 loop=1

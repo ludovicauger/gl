@@ -5,8 +5,6 @@
 default.sms:  the default SMS container
 %end
 
-[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
-
 
  # Only prepare the surfex file if this is the first cycle
  # or if no cycling of any kind is done

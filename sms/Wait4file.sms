@@ -7,8 +7,6 @@ Wait for the forecast signal file to reach the wanted forecast length
 Is a wrapper around the script Listener
 %end
 
-[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
-
 MLL=`echo $SMSPARENT | awk '{print substr($1,10,13)}'`
 
  Listener $MLL

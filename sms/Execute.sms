@@ -8,8 +8,6 @@ with additional environment %ENVT% and arguments %ARGS%
 
 SCRIPT='%SCRIPT%'	export SCRIPT
 
-[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
-
 %ENVT% %SCRIPT% %ARGS%
 
 %include <end.h>

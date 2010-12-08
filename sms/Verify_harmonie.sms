@@ -5,8 +5,6 @@
 Verify_harmonie.sms: Run HARMONIE verification
 %end
 
-[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
-
  export DTGBEG=%DTGBEG%
  export DTGEND=%DTGEND%
 
