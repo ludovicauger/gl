@@ -99,7 +99,7 @@ for FF in $VERILIST; do
      fi
 
      LOBDIR=$( Parse_dates.pl $OBDIR $ODTG )
-     [[ -s $LOBDIR ]] || $MKDIR $LOBIDR
+     [[ -s $LOBDIR ]] || $MKDIR $LOBDIR
    
      if [ ! -s $LOBDIR/obver$ODTG ] && [ "$COMPCENTRE" = ECMWF ] ; then
 
