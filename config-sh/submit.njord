@@ -134,7 +134,8 @@ $scalar_job{'ZNPOOLS'}   = 'export NPOOLS='.$npools;
 # Jobs deviating from default has to be defined as well
 #
 
-@backg_list  = ('InitRun','Makeup_sync','Makeup_configure','Create_exp','Make_gl_ecgate','Verify_harmonie','Make_monitor','Wait4file','Listen');
+@backg_list  = ('InitRun','Makeup_sync','Makeup_configure','Create_exp','Follow_exp','Make_gl','Make_oulan','Make_monitor',
+                'Verify_harmonie','Wait4file','Listen');
 if (( $ENV{USER} eq "forecast" ) || ( $ENV{USER} eq "metnotst" )) {
   @scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex');
   @par_list    = ('Makeup','Dfi','Forecast','Postpp','ifs2aro','hir2aro','ald2aro','ald2ald',
