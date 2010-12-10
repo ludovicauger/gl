@@ -16,7 +16,7 @@ SUBROUTINE any2any(infile,outfile)
  USE glkind, ONLY: jpim,jprb
  USE typez,     ONLY : geometry,gribkey,trans
 
- USE konstants, ONLY : refpres,degm
+ USE konstants, ONLY : refpres,degm,radi
 
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
@@ -69,7 +69,7 @@ SUBROUTINE any2any(infile,outfile)
 
  INTEGER(KIND=jpim), ALLOCATABLE :: uv_rot_ind(:)
 
- REAL(KIND=jprb)    :: insize,outsize,zrad
+ REAL(KIND=jprb)    :: insize,outsize
 
  REAL(KIND=jprb),    ALLOCATABLE :: infld(:,:),uout(:,:),vout(:,:), &
                          allfld(:,:,:),tmpfld(:,:,:)
@@ -764,10 +764,9 @@ SUBROUTINE any2any(infile,outfile)
         CALL soft_check_key(inkey,readkey,nreadkey)
         v_ind=inkey%pos
         PRINT *,' v_ind  ',v_ind
-        zrad = 57.2957795 
         IF ( u_ind /= -1 .AND. v_ind /= -1 ) THEN
            IF ( readkey(j)%ppp == 31 ) THEN
-              allfld(:,:,j) = ATAN2(allfld(:,:,u_ind),allfld(:,:,v_ind))*zrad+180.
+              allfld(:,:,j) = ATAN2(allfld(:,:,u_ind),allfld(:,:,v_ind))/radi + 180._jprb
            ELSE
               allfld(:,:,j) = SQRT(allfld(:,:,u_ind)**2 + allfld(:,:,v_ind)**2)
            END IF
