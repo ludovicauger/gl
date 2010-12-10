@@ -17,10 +17,11 @@ if [ ! -f $HM_DATA/.makeup_has_been_run -o -f $HM_DATA/.makeup_changes -o "$BUIL
   [ -f $HM_DATA/.makeup_changes ]        && echo "Building executables/libraries with Makeup because of source code changes"
 
   # Check that users should not be able build pre-compiled binaries with local source code changes
-  if [ "$BUILD_ROOTPACK" == "yes" -a -f $HM_DATA/.makeup_changes ]; then
-    echo "You are not allowed to build a precompiled binary with local source code changes. Remove the src and util directory to be able to do this."
-    exit
-  fi
+  # As long as the .makeup_changes is not made only on local changes this does not make any sense
+  #if [ "$BUILD_ROOTPACK" == "yes" -a -f $HM_DATA/.makeup_changes ]; then
+  #  echo "You are not allowed to build a precompiled binary with local source code changes. Remove the src and util directory to be able to do this."
+  #  exit
+  #fi
 
   cd $ROOTDIR/$HARMONIE_CONFIG/src || exit
 
