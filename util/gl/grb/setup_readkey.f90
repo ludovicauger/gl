@@ -214,7 +214,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
           nloop = glist%geo%nlev
        ELSE
           nloop = 1
-       ENDIf
+       ENDIF
 
        DO k=1,nloop
           j = j + 1
@@ -274,14 +274,16 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
     k=j+nreadkey
 
-    do_plev = ( readkey(k)%ttt == 100 .OR.      &
-                readkey(k)%ttt == 125 .OR.      &
+    do_plev = ( readkey(k)%ttt == 125 .OR.      &
                 readkey(k)%ppp == 006 .OR.      &
                 readkey(k)%ppp == 017 .OR.      &
                 readkey(k)%ppp == 052 .OR.      &
               ( readkey(k)%ppp == 001 .AND.     &  
                 readkey(k)%lll == 000 .AND.     &  
-                readkey(k)%ttt == 103 ))
+                readkey(k)%ttt == 103 ).OR.     &
+                readkey(k)%ttt == 100  .AND.    &
+                .NOT. (readkey(k)%ppp == 32  .OR.  &
+                       readkey(k)%ppp == 31))
 
     IF ( do_plev ) EXIT
 

@@ -69,7 +69,7 @@ SUBROUTINE any2any(infile,outfile)
 
  INTEGER(KIND=jpim), ALLOCATABLE :: uv_rot_ind(:)
 
- REAL(KIND=jprb)    :: insize,outsize
+ REAL(KIND=jprb)    :: insize,outsize,zrad
 
  REAL(KIND=jprb),    ALLOCATABLE :: infld(:,:),uout(:,:),vout(:,:), &
                          allfld(:,:,:),tmpfld(:,:,:)
@@ -742,9 +742,41 @@ SUBROUTINE any2any(infile,outfile)
            inkey%ttt = 105
 
            CALL soft_check_key(inkey,readkey,nreadkey)
-           IF ( inkey%pos /= -1 ) allfld(:,:,j) = log(allfld(:,:,inkey%pos))
+           IF ( inkey%pos /= -1 ) allfld(:,:,j) = LOG(allfld(:,:,inkey%pos))
 
      ENDIF
+
+     !
+     ! wind speed or direction
+     !
+
+     IF ( readkey(j)%ppp == 32 .OR. readkey(j)%ppp == 31 ) THEN
+        inkey%ppp = 33
+        inkey%lll = readkey(j)%lll
+        inkey%ttt = readkey(j)%ttt
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        u_ind=inkey%pos
+        PRINT *,' u_ind  ',u_ind
+
+        inkey%ppp = 34
+        inkey%lll = readkey(j)%lll
+        inkey%ttt = readkey(j)%ttt
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        v_ind=inkey%pos
+        PRINT *,' v_ind  ',v_ind
+        zrad = 57.2957795 
+        IF ( u_ind /= -1 .AND. v_ind /= -1 ) THEN
+           IF ( readkey(j)%ppp == 31 ) THEN
+              allfld(:,:,j) = ATAN2(allfld(:,:,u_ind),allfld(:,:,v_ind))*zrad+180.
+           ELSE
+              allfld(:,:,j) = SQRT(allfld(:,:,u_ind)**2 + allfld(:,:,v_ind)**2)
+           END IF
+        ELSE
+           allfld(:,:,j) = rmisval
+           WRITE(6,*)'Missing U or V for wind speed',u_ind,v_ind
+        ENDIF
+
+     END IF
 
      ENDIF ! npppkey /= 0
 
