@@ -123,6 +123,11 @@ unless (@ARGV) {
               ${$FILE}{$key}{running} = 1;
            } ;
 
+           unless ( exists( ${$FILE}{$key}{active} ) ) {
+              ${$FILE}{$key}{active} = $file_mtime ;
+              ${$FILE}{$key}{running} = 1;
+           } ;
+
            foreach $status (('submitted','active','complete')) {
                 next unless ( exists ${$FILE}{$key}{$status} ) ;
                 $running = 0 ;
