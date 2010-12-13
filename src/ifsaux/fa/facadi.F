@@ -229,11 +229,6 @@ C
         GOTO 1001
       ENDIF
 C
-C
-C     No Mount Everest test
-C
-      IF (.FALSE.) THEN
-
       DO 202 J=0,KNIVER
       IPREC=MAX (0,J-1)
       ZMIN=MIN (PAHYBR(J),PBHYBR(J))
@@ -245,15 +240,14 @@ C
       IF (ZMIN.LT.0..OR.PBHYBR(J).GT.1.) THEN
         KREP=-80
         GOTO 1001
-      ELSEIF (J.NE.0.AND.(PBHYBR(J).LT.PBHYBR(IPREC).OR.
-     S                 ZPMIN.LE.ZPMINP.OR.ZPMAX.LE.ZPMAXP)) THEN
-        KREP=-81
-        GOTO 1001
+C   BG: the Scandinavian Harmonie does not pass this test, so i comment it out...
+C      ELSEIF (J.NE.0.AND.(PBHYBR(J).LT.PBHYBR(IPREC).OR.
+C     S                 ZPMIN.LE.ZPMINP.OR.ZPMAX.LE.ZPMAXP)) THEN
+C        KREP=-81
+C        GOTO 1001
       ENDIF
 C
   202 CONTINUE
-
-      ENDIF ! No Mount Everest test
 C
       IF (.NOT.LLMLAM) THEN
 C
@@ -564,7 +558,5 @@ C
      S               CLACTI,.FALSE.)
       ENDIF
 C
-C
       IF (LHOOK) CALL DR_HOOK('FACADI',1,ZHOOK_HANDLE)
-      RETURN
       END

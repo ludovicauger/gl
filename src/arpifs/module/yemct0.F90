@@ -80,6 +80,11 @@ SAVE
 !              = 1    reading LSG at all coupling moments
  
 !  LESPCPL: control of spectral coupling
+!  L_ZERO_EZONE : key to zero out forecast differences in the E-zone (ald/programs/bdiff.F90)
+!  L_GPQ_BDIFF  : key to let to use YQ_NL%LGP=.TRUE. with LSPRT=.FALSE. when 
+!               generating forecast differences 
+!               (used in arp/setup/suctrl_gflattr.F90) i.e. in the AROME case 
+
 
 REAL(KIND=JPRB) :: RLSDX
 INTEGER(KIND=JPIM), PARAMETER :: JPLSGT=20
@@ -108,5 +113,7 @@ LOGICAL :: LRDLSG
 LOGICAL :: LEQLIMSAT
 
 LOGICAL :: LESPCPL
+LOGICAL :: L_ZERO_EZONE
+LOGICAL :: L_GPQ_BDIFF
 !     ------------------------------------------------------------------
 END MODULE YEMCT0
