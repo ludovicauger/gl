@@ -487,7 +487,7 @@ unless ( $get_val eq "undefined" ) {
  } else {
     $config_input=$hm_rev."/sms/config_exp.h";
 
-    @TO_DELETE=('CLIMDIR','BDDIR','BINDIR',
+    @TO_DELETE=('CLIMDIR','BDDIR','BINDIR','LL',
                 'PPTYPE','POSTP','MAKEGRIB',
                 'BUILD','BUILD_ROOTPACK','OBDIR',
                 'INT_BDFILE','INT_SINI_FILE') ;
