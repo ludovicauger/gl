@@ -212,7 +212,7 @@ if ( $VERIFY eq yes ) {
 # Host specific checks
 #
 
-&ECMWF if ( $COMPCENTRE == "ECMWF" ) ;
+&ECMWF if ( $COMPCENTRE eq "ECMWF" ) ;
 
 
 #
