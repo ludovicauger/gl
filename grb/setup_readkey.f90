@@ -13,7 +13,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
                               exclkey,maxekey,                        &
                               lpp_2d,lwrite_pponly,                   &
                               lignore_duplicates,outkey,              &
-                              nobits_default
+                              nobits_default,input_format
  USE griblist,         ONLY : glist,print_gribkey,soft_check_key
  USE fa_and_grib,      ONLY : find_fa
 
@@ -271,7 +271,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
    !
 
    DO j=1,npppkey
-
+    ! No post-processing of pressure levels for lfi files only having surface/soil fields
+    if ((TRIM(input_format) == 'LFI') .or. ((TRIM(input_format) == 'lfi')) EXIT
     k=j+nreadkey
 
     do_plev = ( readkey(k)%ttt == 125 .OR.      &
