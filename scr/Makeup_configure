@@ -15,16 +15,11 @@ ROOTDIR=$HM_LIB export ROOTDIR
 #
 # Configure and make the executables
 #
-if [ ! -f $HM_DATA/.makeup_has_been_run -o -f $HM_DATA/.makeup_changes ]; then
-
-  if [ -f $HM_DATA/.already_in_sync -a ! -f $HM_DATA/.makeup_changes ]; then
-    echo "No configuration is done as no source code changes were updated in Makeup_sync and you are in sync with $PRECOMPILED"
-  else 
-    cd $ROOTDIR/$HARMONIE_CONFIG/src || exit
-    ../util/makeup/configure -c -d config.$HARMONIE_CONFIG $SUBSHELL
-  fi
+if [ -f $HM_DATA/.makeup_changes ]; then
+  cd $ROOTDIR/$HARMONIE_CONFIG/src || exit
+  ../util/makeup/configure -c -d config.$HARMONIE_CONFIG $SUBSHELL
 else
-  echo "No configuration is done as no source code changes were updated and makeup has been run previously"
+  echo "No configuration is done as no source code changes were updated"
 fi
 
 # Normal exit

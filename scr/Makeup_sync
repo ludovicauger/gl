@@ -29,7 +29,7 @@ if [ -s $PRECOMPILED/src -a "$PRECOMPILED" != "" ] ; then
       echo "Using precompiled binaries ..."
 
       rsync -au $RSYNC_EXCLUDE $PRECOMPILED/src . || exit
-      rsync -au $RSYNC_EXCLUDE --exclude=gmkpack --exclude=makeup $PRECOMPILED/util . || exit
+      rsync -au $RSYNC_EXCLUDE --exclude=gmkpack $PRECOMPILED/util . || exit
       echo "Syncronized to $PRECOMPILED at $( date ) " > $HM_DATA/.already_in_sync
    fi
 
@@ -53,12 +53,21 @@ if [[ -s $HM_LIB/src ]] ; then
    done
 fi
 if [[ -s $HM_LIB/util ]] ; then
-   rsync -aui $RSYNC_EXCLUDE $HM_LIB/util . >> $HM_DATA/.makeup_changes || exit
+   rsync -aui $RSYNC_EXCLUDE --exclude=gmkpack $HM_LIB/util . >> $HM_DATA/.makeup_changes || exit
 fi
-# If empty file (no size) no sync's were done and we can remove the file
-if [ ! -s $HM_DATA/.makeup_changes ]; then
-  echo "No local source changes exist"
-  rm $HM_DATA/.makeup_changes
+
+# Check if sync's were done and remove the file if regexp ^> is not found
+grep '^>' $HM_DATA/.makeup_changes > /dev/null 2>&1 || rm $HM_DATA/.makeup_changes
+if [ -f $HM_DATA/.makeup_changes ]; then
+  if [ "$PRECOMPILED" != "" ]; then 
+    echo "You have local source changes on top of PRECOMPILED: $PRECOMPILED"
+  fi
+else
+  if [ "$PRECOMPILED" != "" ]; then
+    echo "You have no local source changes on top of PRECOMPILED: $PRECOMPILED"
+  else
+    echo "You have no local source changes"
+  fi
 fi
 
 # Normal exit

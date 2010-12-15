@@ -11,21 +11,15 @@ set -x
 
 ROOTDIR=$HM_LIB export ROOTDIR
 
-if [ ! -f $HM_DATA/.makeup_has_been_run -o -f $HM_DATA/.makeup_changes -o "$BUILD_ROOTPACK" == "yes" ]; then
+cd $ROOTDIR/$HARMONIE_CONFIG/src || exit
+if [ -f $HM_DATA/.makeup_changes -o "$BUILD_ROOTPACK" == "yes" ]; then
 
-  [ ! -f $HM_DATA/.makeup_has_been_run ] && echo "First time building of executables/libraries with Makeup"
   [ -f $HM_DATA/.makeup_changes ]        && echo "Building executables/libraries with Makeup because of source code changes"
 
-  # Check that users should not be able build pre-compiled binaries with local source code changes
-  # As long as the .makeup_changes is not made only on local changes this does not make any sense
-  #if [ "$BUILD_ROOTPACK" == "yes" -a -f $HM_DATA/.makeup_changes ]; then
-  #  echo "You are not allowed to build a precompiled binary with local source code changes. Remove the src and util directory to be able to do this."
-  #  exit
-  #fi
-
-  cd $ROOTDIR/$HARMONIE_CONFIG/src || exit
-
-  $MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` NPES=${NPROC-2}
+  # No need to re-do make if we have no changes 
+  if [ -f $HM_DATA/.makeup_changes ]; then
+    $MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` NPES=${NPROC-2}
+  fi
 
   #
   # Build precompiled stuff (like rootpack in gmkpack) if requested 
@@ -42,18 +36,17 @@ if [ ! -f $HM_DATA/.makeup_has_been_run -o -f $HM_DATA/.makeup_changes -o "$BUIL
     fi
   fi
 
-
-  #
-  # Copy binaries to BINDIR and change names
-  #
-
-  [[ -s $BINDIR ]] || mkdir -p $BINDIR
-  $MAKE bindir BINDIR=$BINDIR
 else
-  echo "No re-linking is done as no source code changes were updated and makeup has been run previously"
+  echo "No re-linking is done as no source code changes were updated"
 fi
 
-[ -f $HM_DATA/.makeup_has_been_run ] || echo "This file is created after the Makeup so that we know that Makeup has been called at least once" > $HM_DATA/.makeup_has_been_run
+#
+# Copy binaries to BINDIR and change names
+#
+
+[[ -s $BINDIR ]] || mkdir -p $BINDIR
+$MAKE bindir BINDIR=$BINDIR
+
 
 # Normal exit
 trap - 0
