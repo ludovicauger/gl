@@ -420,7 +420,9 @@ SUBROUTINE any2any(infile,outfile)
  !
  ! First rotate SURFEX surface winds from geographical grid to model grid
  !
- IF ( TRIM(input_format) == 'LFI' ) CALL rotate_surfex_winds(nreadkey,outgeo,readkey,allfld(:,:,1:nreadkey))
+ IF ( TRIM(input_format) == 'LFI' )         &
+ CALL rotate_surfex_winds(nreadkey,npppkey, &
+                          outgeo,readkey,allfld)
 
 #endif
 
