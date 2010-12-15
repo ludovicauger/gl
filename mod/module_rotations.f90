@@ -29,7 +29,7 @@ MODULE rotations
     in_pc_s(:,:),in_pd_s(:,:),          & ! input rotated lat/lon
 
     out_pa_s(:,:),out_pb_s(:,:),        & ! Coefficients for 
-    out_pc_s(:,:),out_pd_s(:,:),        & ! outputrotated lat/lon
+    out_pc_s(:,:),out_pd_s(:,:),        & ! output rotated lat/lon
 
     in_alpha(:,:),                      & ! Lambert projection input
    out_alpha(:,:),                      & ! Lambert projection output
@@ -90,19 +90,20 @@ MODULE rotations
 
  INTEGER(KIND=jpim) :: i,j
  REAL(KIND=jprb)    :: x0,y0,n,phi,             &
-            tang,sind,cosd,                     &
-            ron(outgeo%nlon,outgeo%nlat),       &
-            rat(outgeo%nlon,outgeo%nlat),       &
-           diff(outgeo%nlon,outgeo%nlat),       &
-           wrk(outgeo%nlon,outgeo%nlat)
+                       tang,sind,cosd
+
+ REAL(KIND=jprb), ALLOCATABLE ::    &
+            ron(:,:),rat(:,:),      &
+           diff(:,:),wrk(:,:)
 
  ! for RTMercator
- REAL(KIND=jprb)    :: c_lat0,s_lat0,c_beta,s_beta,        &
-            c_alpha,s_alpha,                    &
-            lon2(outgeo%nlon,outgeo%nlat),      &
-            lat2(outgeo%nlon,outgeo%nlat),      &
-            lamb(outgeo%nlon,outgeo%nlat),      &
-            thet(outgeo%nlon,outgeo%nlat)
+ REAL(KIND=jprb) :: c_lat0,s_lat0,           &
+                    c_beta,s_beta,           &
+                    c_alpha,s_alpha
+
+ REAL(KIND=jprb), ALLOCATABLE ::  &
+            lon2(:,:),lat2(:,:),  &
+            lamb(:,:),thet(:,:)
 
  ! ------------------------------------------------------
 
@@ -114,8 +115,13 @@ MODULE rotations
  IF (ALLOCATED(lat)) DEALLOCATE(lat)
  IF (ALLOCATED(lon)) DEALLOCATE(lon)
 
- ALLOCATE(lat(outgeo%nlon,outgeo%nlat))
- ALLOCATE(lon(outgeo%nlon,outgeo%nlat))
+ ALLOCATE(lat(outgeo%nlon,outgeo%nlat), &
+          lon(outgeo%nlon,outgeo%nlat), &
+          ron(outgeo%nlon,outgeo%nlat), &
+          rat(outgeo%nlon,outgeo%nlat), &
+         diff(outgeo%nlon,outgeo%nlat), &
+          wrk(outgeo%nlon,outgeo%nlat))
+
 
  IF (rotate_a_field) THEN
 
@@ -329,6 +335,11 @@ MODULE rotations
     IF (ALLOCATED(in_alpha)) DEALLOCATE(in_alpha)
     ALLOCATE(in_alpha(outgeo%nlon,outgeo%nlat))
 
+    ALLOCATE(lon2(outgeo%nlon,outgeo%nlat),      &
+             lat2(outgeo%nlon,outgeo%nlat),      &
+             lamb(outgeo%nlon,outgeo%nlat),      &
+             thet(outgeo%nlon,outgeo%nlat))
+
     c_lat0 = cosd(ingeo%latc)
     s_lat0 = sind(ingeo%latc)
     c_beta = cosd(ingeo%projlon)
@@ -446,6 +457,11 @@ MODULE rotations
  CASE(11)
 
     ALLOCATE(out_alpha(outgeo%nlon,outgeo%nlat))
+    IF ( .NOT. ALLOCATED(lon2) )                 &
+    ALLOCATE(lon2(outgeo%nlon,outgeo%nlat),      &
+             lat2(outgeo%nlon,outgeo%nlat),      &
+             lamb(outgeo%nlon,outgeo%nlat),      &
+             thet(outgeo%nlon,outgeo%nlat))
 
     c_lat0 = cosd(outgeo%latc)
     s_lat0 = sind(outgeo%latc)
@@ -487,6 +503,13 @@ MODULE rotations
 
  END SELECT
 
+ !
+ ! Clear memory
+ !
+
+ IF ( ALLOCATED(lon2) ) DEALLOCATE(lon2,lat2,lamb,thet)
+ DEALLOCATE(ron,rat,diff,wrk)
+
  WRITE(6,*)'Rotation prepared from ', ingeo%projection,  &
                               ' to ',outgeo%projection
 
@@ -515,14 +538,16 @@ MODULE rotations
 
  ! Local
 
- REAL(KIND=jprb)    :: rat(outgeo%nlon,outgeo%nlat),     &
-            ron(outgeo%nlon,outgeo%nlat),     &
-           uwrk(outgeo%nlon,outgeo%nlat),     &
-           vwrk(outgeo%nlon,outgeo%nlat)
+ REAL(KIND=jprb), ALLOCATABLE :: &
+   rat(:,:),ron(:,:),uwrk(:,:),vwrk(:,:)
  ! ------------------------------------------------------
 
  IF (do_prepare_rotation) CALL prepare_rotation(ingeo,outgeo)
 
+ ALLOCATE(rat(outgeo%nlon,outgeo%nlat),     &
+          ron(outgeo%nlon,outgeo%nlat),     &
+         uwrk(outgeo%nlon,outgeo%nlat),     &
+         vwrk(outgeo%nlon,outgeo%nlat))
  !
  ! Rotate from ingeo to lat/lon winds
  !
@@ -620,6 +645,8 @@ MODULE rotations
     vout = uwrk*SIN(out_alpha) + vwrk*COS(out_alpha)
 
  END SELECT
+
+ DEALLOCATE(rat,ron,uwrk,vwrk)
 
  RETURN
 

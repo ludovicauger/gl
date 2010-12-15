@@ -148,9 +148,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
              IF ( nloop > 1 ) tmpkey(i)%lll = j
 
-             WRITE(6,*)i,'NOBITs',tmpkey(i)%nobits
              CALL soft_check_key(tmpkey(i),glist%key,glist%nkey)
-             WRITE(6,*)i,'NOBITs',tmpkey(i)%nobits
 
              IF (tmpkey(i)%pos == -1 ) THEN
                 CALL print_gribkey('Not found in file',tmpkey(i))
