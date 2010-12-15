@@ -46,6 +46,11 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
     WRITE(6,*)
  ENDIF 
 
+ IF ( outgeo%truncx == 0 .OR. outgeo%truncy == 0 ) THEN
+   outgeo%truncx = FLOOR((outgeo%nlon - 2 ) / 2._jprb )
+   outgeo%truncy = FLOOR((outgeo%nlat - 2 ) / 2._jprb )
+ ENDIF
+
  IF ( ANY( readkey%nnn == 1 ) ) THEN
 
     !
