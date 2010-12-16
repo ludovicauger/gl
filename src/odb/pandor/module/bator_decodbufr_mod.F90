@@ -355,6 +355,7 @@ SUBROUTINE ReadBufrConfig(ctype,tconfig)
       ictrlnbctrl = 0
       ictrlnbcheck = 0
       ictrlnboffset = 0
+      idimindice = 0
       DO i=1,(idimctrlcodage+idimcheck+idimoffset+idimtab)
         READ(iunitficfg,FMT='(a255)',IOSTAT=iret) crecord
         IF (iret /=0 .OR. crecord(1:3) == 'END') THEN

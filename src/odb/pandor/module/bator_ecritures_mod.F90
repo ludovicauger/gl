@@ -98,7 +98,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     ROBHDR(j,MDBRBLE)             = 0.0_JPRB             ! REPORT_BLACKLIST_t:blacklist@hdr
     ROBHDR(j,MDBBOX)              = NABSO              ! pk9int:sortbox@hdr
 
-    ROBHDR(j,MDBSID)  = TRANSFER(CLSID(jobs),ROBHDR(jobs,MDBSID)) ! string:statid@hdr
+    ROBHDR(j,MDBSID)  = TRANSFER(CLSID(jobs),ROBHDR(j,MDBSID)) ! string:statid@hdr
 
     ROBHDR(j,MDBLAT)  = ZENT(jobs,NCILAT) * RADIANS   ! real8:lat@hdr
     ROBHDR(j,MDBLON)  = ZENT(jobs,NCILON) * RADIANS   ! real8:lon@hdr

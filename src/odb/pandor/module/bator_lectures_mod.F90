@@ -879,7 +879,7 @@ SUBROUTINE bator_lecrefdata(knbfic)
     NRESO = NRESO/10000
     knbfic = 1
   ELSE  ! possibilite plusieurs fichiers 
-    DO WHILE (iret == 0)
+    DO WHILE (iret == 0 .AND. j < SIZE(tref_ficobs))
       j = j+1
       READ(NULOBI,'(a8,1x,a8,1x,a16,1x,i8,1x,i2,1x,a200)',IOSTAT=iret) &
          & TREF_FICOBS(j)%nomfic,TREF_FICOBS(j)%format,TREF_FICOBS(j)%type, &

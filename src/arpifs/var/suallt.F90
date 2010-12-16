@@ -54,6 +54,7 @@ SUBROUTINE SUALLT
 !      Modified 03-06-02 by C. Soci - reintroduce test on allocate_traj under 801
 !                        needed because suallt is called twice under sim4d in 801
 !      Modified 03-09-30 by C. Fischer - introduce Aladin mean wind profiles
+!      Modified 23-Nov-10 by O.Riviere- Nullify SPXX pointers if XX not existing
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -110,27 +111,27 @@ IOFF=2+NFTHER
 IF(YGFL%NUMSPFLDS > 0) THEN
   SP5GFL => SP5A3(1:NFLSUR,1:NSPEC2,IOFF+1:IOFF+YGFL%NUMSPFLDS)
 ELSE
-  SP5GFL => SP5A3(1:1,1:1,1:1)
+  NULLIFY(SP5GFL) 
 ENDIF
 IF(YQ%LSP) THEN
   SP5Q => SP5A3(1:NFLSUR,1:NSPEC2,IOFF+YQ%MPSP)
 ELSE
-  SP5Q => SP5A3(1:1,1:1,1)
+  NULLIFY(SP5Q)
 ENDIF
 IF(YO3%LSP) THEN
   SP5O3 => SP5A3(1:NFLSUR,1:NSPEC2,IOFF+YO3%MPSP)
 ELSE
-  SP5O3 => SP5A3(1:1,1:1,1)
+  NULLIFY(SP5O3)
 ENDIF
 IF(YL%LSP) THEN
   SP5L => SP5A3(1:NFLSUR,1:NSPEC2,IOFF+YL%MPSP)
 ELSE
-  SP5L => SP5A3(1:1,1:1,1)
+  NULLIFY(SP5L)
 ENDIF
 IF(YI%LSP) THEN
   SP5I => SP5A3(1:NFLSUR,1:NSPEC2,IOFF+YI%MPSP)
 ELSE
-  SP5I => SP5A3(1:1,1:1,1)
+  NULLIFY(SP5I)
 ENDIF
 
 IF (.NOT.ALLOCATED(SP5A2)) THEN
