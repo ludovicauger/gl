@@ -1183,7 +1183,7 @@ PROGRAM xtool
              readkey(i)%ppp,                           &
              readkey(i)%lll,                           &
              readkey(i)%ttt,                           &
-             TRIM(arg),bias,rms,maxdiff,mindiff
+             TRIM(arg),bias,rms,mindiff,maxdiff
 
           ENDDO
 
