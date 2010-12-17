@@ -82,8 +82,6 @@ if [ "$MONTHS" = "" ] ; then
   exit
 fi
 
-fi
-
 [ -s $HM_CLDATA ] || { echo "Could not find climate database directory" ; exit 1 ; }
 
 ###############################################
