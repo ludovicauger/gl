@@ -28,8 +28,20 @@ if [ -f $HM_DATA/.makeup_changes -o "$BUILD_ROOTPACK" == "yes" ]; then
   if [ "$BUILD_ROOTPACK" == "yes" ] ; then
     if [ "$PRECOMPILED" != "" ]; then
       echo "make precompiled ROOT=$PRECOMPILED"
-      cd $ROOTDIR/$HARMONIE_CONFIG/src
-      $MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` PRECOMPILED=$PRECOMPILED precompiled NPES=${NPROC-2}
+
+      # On ECMWF only nhz can create PRECOMPILED
+      if [ "$COMPCENTRE" = "ECMWF" ]; then
+        if [ "$USER" == "nhz" ] ; then
+          $MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` PRECOMPILED=$PRECOMPILED precompiled NPES=${NPROC-2}
+          # Make this PRECOMPILED readable to hirald when user nhz creates it on ECMWF
+          chgrp -R hirald ${PRECOMPILED}
+        else
+          echo "Only user nhz can create $PRECOMPILED on ECMWF"
+        fi
+      else
+         # PRECOMPILED for other centers than ECMWF
+         $MAKE CMDROOT=$ROOTDIR/$HARMONIE_CONFIG/util/makeup ROOT=`pwd` LIBDISK=`pwd` PRECOMPILED=$PRECOMPILED precompiled NPES=${NPROC-2}
+      fi
     else
       echo "You can not build precompiled binaries/libraries without first setting the variable PRECOMPILED"
       exit
