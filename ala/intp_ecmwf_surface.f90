@@ -481,9 +481,6 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  key%name = 'SURFRESERV.EAU'
  CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
 
- WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
-   allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 0.0_jprb
- ENDWHERE
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) =    &
  MAX(0.0_jprb,allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos)*rd1*gconv)
 
@@ -493,10 +490,6 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  !
  key%name = 'PROFRESERV.EAU'
  CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
-
- WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
-   allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 0.0_jprb
- ENDWHERE
 
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = &
  MAX(0._jprb,allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos))
@@ -516,7 +509,7 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  CALL soft_check_key_name(key,readkey(1:nreadkey),nreadkey)
 
  WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
-   allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 0.0_jprb
+   allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 0.1_jprb
  ENDWHERE
 
  allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) =   &
@@ -567,6 +560,8 @@ SUBROUTINE intp_ecmwf_surface(lunit,nreadkey,order,        &
  WHERE ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) < 0.5_jprb )
    allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos) = 100.0_JPRB
  ENDWHERE
+ allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos)  =   &
+ MAX(0._jprb,allfld(1:intpgeo%nlon,1:intpgeo%nlat,key%pos))
 
  ! Clean memory
  DEALLOCATE(fullfld,lsm,lst,sst,llsm,mask1,mask2)
