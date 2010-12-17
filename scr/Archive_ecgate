@@ -1,0 +1,20 @@
+#!/bin/sh
+
+. header.sh
+. include.ass
+
+set -x 
+#[ "$SMSTRYNO" -gt 1 ] && sleep `expr $SMSTRYNO \* 150`
+
+# Create the directory for this day
+Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/
+
+# Archive the current cycle
+cd $ARCHIVE
+tar cvf logfiles.tar *
+Access_lpfs -to logfiles.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/${HH}/logfiles.tar
+
+rm -f logfiles.tar
+
+trap 0 
+exit

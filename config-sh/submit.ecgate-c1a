@@ -84,12 +84,12 @@ $nproc = $nprocx * $nprocy ;
 $npools= $nprocx * $nprocy ;
 
 # Forecast and less memory consuming tasks
-$nodes_low = int(($nproc-1) / 40) + 1 ;
+$nodes_low = int(($nproc-1) / 32) + 1 ;
 $tasks_low = $nproc / $nodes_low ;
 $memory_low = int(50000/$tasks_low)-50 ;
 
 # Assimilation and more memory consuming tasks
-$nodes_high = int(($nproc-1) / 10) + 1 ;
+$nodes_high = int(($nproc-1) / 16) + 1 ;
 $tasks_high = $nproc / $nodes_high ;
 $memory_high = int(50000/$tasks_high)-50 ;
 
@@ -114,16 +114,18 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 
 # Background jobs on ecgate
 @backg_list  = ('InitRun','Make_gl_ecgate','Verify_harmonie','Make_monitor',
-                'Archive_log',
+                'Archive_log','Archive_ecgate',
                 'CollectLogs',
                 'plotstat','Create_exp','Follow_exp');
 
 # Background jobs on c1a
-@backg_c1a_list= ('Listen','Wait4file');
+@backg_c1a_list= ('Listen','Wait4file','Boundary_strategy','Prepare_cycle',
+                  'Fetch_assim_data','Archive_fc','Archive_c1a','Cleancycle',	
+                  'FirstGuess','Build_gmkpack');
 
 # Serial batch jobs on c1a
 @scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex',
-                'OI_main','FirstGuess','gl_bd',
+                'OI_main','gl_bd',
                 'Prepare_pgd_fa','Prepare_pgd_lfi');
 
 # Parallel batch jobs on c1a

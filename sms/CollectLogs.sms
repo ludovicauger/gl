@@ -9,11 +9,14 @@ CollectLogs.sms
 
 %ENVT% perl -S CollectLogs.pl %ARGS%
 
+#
 # Get timing information
+#
+
 if [ $SMSGRANDPARENT = $EXP ] ; then
    LOGARCHIVE=$SMSPARENT
 else
-    LOGARCHIVE=$SMSGRANDPARENT
+   LOGARCHIVE=$SMSGRANDPARENT
 fi
 
 if [ "$YMD" ] ; then
@@ -21,47 +24,30 @@ if [ "$YMD" ] ; then
 else
    LARCHIVE=$HM_DATA/archive
 fi
+
 [[ -s $LARCHIVE ]] || mkdir -p $LARCHIVE
 
-Get_timing.pl -e $HM_DATA/$PLAYFILE.log -g $LOGARCHIVE > $LARCHIVE/${LOGARCHIVE}_timing.dat
+cp $HM_DATA/$PLAYFILE.log $LARCHIVE/${LOGARCHIVE}_$PLAYFILE.log
+Get_timing.pl -e $LARCHIVE/${LOGARCHIVE}_$PLAYFILE.log -g $LOGARCHIVE > $LARCHIVE/${LOGARCHIVE}_timing.dat
 
+#
+# Archive the build logfile on ecfs if we are on ECMWF
+#
 
-# Archive logfiles on ecfs if we are on ECMWF
-if [ "$COMPCENTRE" == "ECMWF" -a $ARCHIVE_ECMWF == "yes" ]; then
+if [ "$COMPCENTRE" == "ECMWF" -a $ARCHIVE_ECMWF == "yes" ] ; then
 
   # Make sure we have directories with correct permissions
-  emkdir -p ${ECFSLOC}:$HM_EXP > /dev/null 2>&1
-  if [ "$ECFSGROUP" != "default" ]; then
-    sleep 5; echgrp $ECFSGROUP ${ECFSLOC}:$HM_EXP
-  fi
-  sleep 5; echmod 750 ${ECFSLOC}:$HM_EXP
+  Access_lpfs -mkdir $HM_EXP
 
-  buildlog="$HM_DATA/HM_Build_00.html"
-  if [ -f $buildlog ]; then
-    file=$( basename $buildlog )
-    Access_lpfs -to $buildlog ${ECFSLOC}:${HM_EXP}/$file
-    sleep 5; echmod 750 ${ECFSLOC}:$HM_EXP
-  fi
+  if [ "$SMSGRANDPARENT" = "$EXP" ] ; then
 
-  if [ -d $ARCHIVE ]; then
-    logfiles="$ARCHIVE/HM_*.html"
-    for lfile in $logfiles; do
-      file=$( basename $lfile )
-      # Seems to be diffcult to keep permissions for ECFS directory as 
-      # they are default turned back to 640 by Access_lpfs...
-      Access_lpfs -to $lfile ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$file
-      sleep 5; echmod 750 ${ECFSLOC}:$HM_EXP/$YY/$MM/$DD/$HH
-    done
-  fi
+    ! Archive the build log file
 
-  if [ "$LOGARCHIVE" = Postprocessing ] ; then
-
-    # Store timings on ecfs when everything is done
-
-    cd $ARCHIVE || exit
-    tar cvf all_timings.tar *_timing.dat
-    Access_lpfs -to all_timings.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/all_timings.tar
-    sleep 5; echmod 750 ${ECFSLOC}:$HM_EXP/$YY/$MM/$DD/$HH
+    buildlog="$HM_DATA/HM_Build_00.html"
+    if [ -f $buildlogs ] ; then
+      file=$( basename $buildlog )
+      Access_lpfs -to $buildlog ${ECFSLOC}:${HM_EXP}/$file
+    fi
 
   fi
 

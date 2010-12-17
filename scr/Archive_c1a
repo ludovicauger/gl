@@ -1,31 +1,22 @@
 #!/bin/sh
 
+# Archiving strategy for ECFS
+# Large files like model stat files are archived separately
+# Smaller files, like odb and some log files are gathered together in a tar file
+# vfld/vobs files	
+#
+
 . header.sh
 . include.ass
+
 set -x 
-[ "$SMSTRYNO" -gt 1 ] && sleep `expr $SMSTRYNO \* 150`
+#[ "$SMSTRYNO" -gt 1 ] && sleep `expr $SMSTRYNO \* 150`
 
-# make directories
-if [ "$COMPCENTRE" = ECMWF ]; then
-   emkdir -p ${ECFSLOC}:$HM_EXP > /dev/null 2>&1
-   if [ "$ECFSGROUP" != "default" ]; then
-     sleep 5; echgrp $ECFSGROUP ${ECFSLOC}:$HM_EXP
-   fi
-   sleep 5; echmod 750 ${ECFSLOC}:$HM_EXP
-   if [ "${ECFSLOC}" = ectmp ]; then
-     emkdir -p ec:$HM_EXP > /dev/null 2>&1
-	 if [ "$ECFSGROUP" != "default" ]; then
-		sleep 5; echgrp $ECFSGROUP ec:$HM_EXP
-	 fi
-     sleep 5; echmod 750 ec:$HM_EXP
-   fi
-fi
 
-# Create the mass storage directory if defined
-[[ $HM_EXP == "" ]] || Access_lpfs -mkdir $HM_EXP
+LIST_OF_FILES=""
 
-# Create the directory for this cycle
-Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/
+# Create the directory for this day
+Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/
 
 cd $ARCHIVE
 
@@ -54,7 +45,7 @@ if [ $ANAATMO = 3DVAR ] ; then
       done
 
       if [ $LVARBC = "T" ]; then
-         Access_lpfs -to VARBC.cycle ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/VARBC.cycle
+         LIST_OF_FILES="$LIST_OF_FILES VARBC.cycle"
       fi
 
    }
@@ -74,7 +65,7 @@ if [ $ANAATMO = 4DVAR ] ; then
       done
 
       if [ $LVARBC = "T" ]; then
-         Access_lpfs -to VARBC.cycle ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/VARBC.cycle
+         LIST_OF_FILES="$LIST_OF_FILES VARBC.cycle"
       fi
 
    }
@@ -88,7 +79,7 @@ if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR ] ; then
    # Archive observations and feedback data
    [ $DTG -gt $DTGBEG ] && {
        for F in $( ls -1 | grep odb ) ; do
-	      Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+          LIST_OF_FILES="$LIST_OF_FILES bdstrategy $F"
        done
    }
 
@@ -110,8 +101,60 @@ for F in $( find . -name "*grib*" ) ; do
   Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
 done
 
-# Archive bdstrategy
-Access_lpfs -to bdstrategy ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/bdstrategy
+# Archive field verification files
+tar cvf fldver.tar acc_* fld_* && {
+  Access_lpfs -to fldver.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/fldver.tar
+}
+
+
+# Add bdstrategy
+LIST_OF_FILES="$LIST_OF_FILES bdstrategy"
+
+# Create a tar file with files in LIST_OF_FILES
+  tar cvf odb_stuff.tar $LIST_OF_FILES
+  Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/odb_stuff.tar
+
+
+#
+# Archive verification files on $PERM
+#
+
+if [ 0 -eq 1 ] ; then
+
+# Future solution of vfld/vobs archiving
+
+$MKDIR $PERM/HARMONIE/$EXP/archive/extract
+if [ -s $EXTRARCH/vfld${EXP}${DTG}.tar.gz ] ; then
+   cp $EXTRARCH/vfld${EXP}${DTG}.tar.gz $PERM/HARMONIE/$EXP/archive/extract/.
+fi
+
+DATE=`echo $DTG | awk '{print substr($1,1,8)}'`
+if [ -s $EXTRARCH/vobs${DATE}.tar.gz ] ; then
+   cp $EXTRARCH/vobs${DATE}.tar.gz $PERM/HARMONIE/$EXP/archive/extract/.
+fi
+
+#
+# Archive on ECFS if we are at the end of the month
+#
+
+MM=$( mandtg -month $DTG )
+NDTG=$( mandtg $DTG + $FCINT )
+NM=$( mandtg -month $NDTG )
+
+if [ $NM -ne $MM ] ; then
+
+   cd $PERM/HARMONIE/$EXP/archive/extract/
+
+   YY=$( mandtg -year $DTG )
+   tar cvf vfld${YY}${MM}.tar vfld${EXP}${YY}${MM}*
+   Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vfld
+   Access_lpfs -to $EXTRARCH/vfld${YY}${MM}.tar ${ECFSLOC}:${HM_EXP}/vfld/vfld${YY}${MM}.tar
+   Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vobs
+   Access_lpfs -to $EXTRARCH/vobs${YY}${MM}.tar ${ECFSLOC}:${HM_EXP}/vobs/vobs${YY}${MM}.tar
+
+fi
+
+else
 
 # Archive verification files
 if [ -s $EXTRARCH/vfld${EXP}${DTG}.tar.gz ] ; then
@@ -125,17 +168,7 @@ if [ -s $EXTRARCH/vobs${DATE}.tar.gz ] ; then
    Access_lpfs -to $EXTRARCH/vobs${DATE}.tar.gz ${ECFSLOC}:${HM_EXP}/vobs/vobs${DATE}.tar.gz
 fi
 
-# Archive climate files
-cd $CLIMDIR
-CLFILES=`ls -1 m*`
-if [ $SURFACE = "surfex" ] ; then
-   CLFILES=`ls -1 $CLFILES PGD.*`
 fi
-
-Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/climate
-for F in $CLFILES ; do
-  Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/climate/$F
-done
 
 trap 0 
 exit

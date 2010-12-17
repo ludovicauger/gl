@@ -65,6 +65,17 @@ if [ $LVARBC = "T" ]; then
 
       DLOCVARBC=$HM_DATA/archive/$YY/$MM/$DD/$HH
 
+      if [ ! -s $DLOCVARBC/VARBC.cycle ] ; then
+
+         # Fetch data from archive (ECFS)
+
+         Access_lpfs -from $HM_EXP/$YY/$MM/$DD/$HH/odb_stuff.tar $DLOCVARBC/. && {
+            cd $DLOCVARBC
+            tar xvf odb_stuff.tar VARBC.cycle
+            cd -
+         } 
+      fi
+
       [[ -s $DLOCVARBC/VARBC.cycle ]] || \
       { echo "You don t have a VARBC table in $DLOCVARBC from the earlier run" ; exit 1 ; }
 

@@ -100,6 +100,11 @@ then
  exit 1
 fi 
 
+
+# Archive
+Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/climate
+Access_lpfs -to $PGD.$TYPE ${HM_EXP}/climate/$PGD.$TYPE || exit
+
 mv PGD.$TYPE ${CLIMDIR}/. 
 
 # Normal exit

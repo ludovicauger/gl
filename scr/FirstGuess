@@ -59,7 +59,26 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
 
       ln -sf $FG  $WRK/first_guess
 
+   elif [ $DTG -gt $DTGBEG ] ; then
+
+     # Search in ECFS
+     FF=$( basename $FG  )
+     FGD=$( dirname $FG  )
+
+     [[ -s $FGD ]] || { 
+        $MKDIR $FGD || { echo "Could not create directory for first guess $FGD" ; exit 1 ; }
+     } 
+
+     Access_lpfs -from ${HM_EXP}/$FGYY/$FGMM/$FGDD/$FGHH/$FF $FG || {
+       echo " Could not find $FG "
+       exit 1
+     }
+
+     ln -sf $FG  $WRK/first_guess
+
    elif [ $DTG -eq $DTGBEG ] ; then
+
+      # Use first boundary file the first cycle
 
       FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
       echo "Use $FG as first guess file"
@@ -91,6 +110,23 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
       fi
 
       if [ -s $FGS ] ; then
+
+         ln -sf $FGS $WRK/first_guess_sfx
+
+      elif [ $DTG -gt $DTGBEG ] ; then
+
+         # Search in ECFS
+         FF=$( basename $FGS  )
+         FGD=$( dirname $FGS  )
+    
+         [[ -s $FGD ]] || { 
+            $MKDIR $FGD || { echo "Could not create directory for first guess $FGD" ; exit 1 ; }
+         } 
+    
+         Access_lpfs -from ${HM_EXP}/$FGYY/$FGMM/$FGDD/$FGHH/$FF $FGS || {
+           echo " Could not find $FGS"
+           exit 1
+         }
 
          ln -sf $FGS $WRK/first_guess_sfx
 

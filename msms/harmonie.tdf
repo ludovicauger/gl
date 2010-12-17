@@ -471,19 +471,25 @@ endif
                        Fldver_family == complete and \
                           obsmonitor == complete and \
                      Verify_harmonie == complete )
-         task Archive_ECMWF
-            edit SMSTRIES 2
+         task Archive_c1a
 if( $ENV{COMPCENTRE} ne 'ECMWF' )
             complete 1
 endif
             trigger ( Cleancycle == complete )
+            edit SMSTRIES 2
          task CollectLogs
             edit SMSTRIES 2
-            trigger ( Archive_ECMWF == complete and Cleancycle == complete )
+            trigger ( Archive_c1a == complete )
             edit ENVT 'FROM=../Postprocessing noABTonABT=1' 
+         task Archive_ecgate
+if( $ENV{COMPCENTRE} ne 'ECMWF' )
+            complete 1
+endif
+            edit SMSTRIES 2
+            trigger ( CollectLogs == complete )
          task LogProgress
             edit PP PP
-            trigger ( Archive_ECMWF == complete and Cleancycle == complete )
+            trigger ( Archive_ecgate == complete )
       endfamily # Hour
    endfamily # Postprocessing
    task Wrapup

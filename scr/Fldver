@@ -4,6 +4,16 @@ set -x
 
 . header.sh
 
+
+function fetch_file {
+
+if [ ! -s $1 ] ; then
+ F=$( basename $1 )
+ Access_lpfs $HM_EXP/$YYYY/$MM/$DD/$HH/$F $1 || { echo "Could not find $1" }
+fi
+
+}
+
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
@@ -80,6 +90,7 @@ EOF
 
 if [ $FORCE = "yes" -o ! -s $ARCHIVE/fld_an_${DTG}+000 ] ; then
 
+   fetch_file $AN_FILE
    [[ -s $AN_FILE ]] && \
    $MPPGL $BINDIR/gl $FILE_FLAG -n namefld_an   $AN_FILE -o fld_an_${DTG}+000
 
@@ -97,9 +108,9 @@ for LL in $FLDVER_HOURS ; do
 
    if [ $FORCE = "yes" -o ! -s $ARCHIVE/fld_fc_${DTG}+$LLL ] ; then
       FILE=$( echo $FC_FILE | sed "s/@LLL@/$LLL/g" )
+      fetch_file $FILE
       if [ -s $FILE ] ; then
          $MPPGL $BINDIR/gl $FILE_FLAG -n namefld -o fld_fc_${DTG}+$LLL $FILE
-         
       fi 
    fi 
 
