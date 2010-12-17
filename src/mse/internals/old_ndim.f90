@@ -32,8 +32,9 @@ INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem 
 !*      0.2   Declarations of local variables
 
 LOGICAL, DIMENSION(255) :: GCOVER
-REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZCOVER
-INTEGER :: JCOVER
+INTEGER, DIMENSION(255) :: ICOVER_IDX
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZCOVER, ZCOVER_SUM
+INTEGER :: JCOVER, JCOVER_NIDX, JJ
 CHARACTER(LEN=16) :: YRECFM
 CHARACTER(LEN=100) :: YCOMMENT
 !!
@@ -56,48 +57,49 @@ INTEGER           :: IIMAX, IJMAX
       CALL FMREAD(CFILE,'JMAX',COUT,ILEN,IJMAX,IGRID,ILENCH,YCOMMENT,KRESP)
       KFIELD = IIMAX * IJMAX
     ELSE
-      ALLOCATE(ZCOVER(NIU,NJU,255))
-      ZCOVER(:,:,:) = 0.
-      DO JCOVER=1,255
-        IF (.NOT. GCOVER(JCOVER)) CYCLE
-        WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
-        CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ZCOVER(:,:,JCOVER),IGRID,ILENCH,YCOMMENT,KRESP)
-      END DO
+      KFIELD = 0
+
+      JCOVER_NIDX = 0
       SELECT CASE (HREC)
          CASE('DIM_SEA')
-           KFIELD=COUNT(ZCOVER(NIB:NIE,NJB:NJE,1)   &
-                       +ZCOVER(NIB:NIE,NJB:NJE,242) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,243)>0.)
+           JCOVER_NIDX =  3
+           ICOVER_IDX(1 : 3) = (/  1,242,243/)
          CASE('DIM_TOWN')
-           KFIELD=COUNT(ZCOVER(NIB:NIE,NJB:NJE,7)   &
-                       +ZCOVER(NIB:NIE,NJB:NJE,151) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,152) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,153) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,154) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,155) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,156) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,157) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,158) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,159) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,160) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,161)>0.)
+           JCOVER_NIDX = 12
+           ICOVER_IDX(1 :12) = (/  7,151,152,153,154,155,156,157,158,159,160,161/)
          CASE('DIM_WATER')
-           KFIELD=COUNT(ZCOVER(NIB:NIE,NJB:NJE,2)   &
-                       +ZCOVER(NIB:NIE,NJB:NJE,3)   &
-                       +ZCOVER(NIB:NIE,NJB:NJE,124) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,125) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,176) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,238) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,239) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,240) &
-                       +ZCOVER(NIB:NIE,NJB:NJE,241)>0.)
+           JCOVER_NIDX =  9
+           ICOVER_IDX(1 : 9) = (/  2,  3,124,125,176,238,239,240,241/)
          CASE('DIM_NATURE')
-           KFIELD=COUNT(ZCOVER(NIB:NIE,NJB:NJE,1)   &
-                       +ZCOVER(NIB:NIE,NJB:NJE,2)   &
-                       +ZCOVER(NIB:NIE,NJB:NJE,3)   &
-                       +ZCOVER(NIB:NIE,NJB:NJE,243)<1.-1.E-8)
+           JCOVER_NIDX =  4
+           ICOVER_IDX(1 : 4) = (/  1,  2,  3,243/)
       END SELECT
-      DEALLOCATE(ZCOVER)
+
+      IF (JCOVER_NIDX > 0) THEN
+        ALLOCATE(ZCOVER(NIU,NJU))
+        ALLOCATE(ZCOVER_SUM(NIB:NIE,NJB:NJE))
+        ZCOVER_SUM(:,:) = 0.
+        DO JJ=1,JCOVER_NIDX
+          JCOVER = ICOVER_IDX(JJ)
+          IF (.NOT. GCOVER(JCOVER)) CYCLE
+          WRITE(YRECFM,'(A5,I3.3)') 'COVER',JCOVER
+          CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ZCOVER(:,:),IGRID,ILENCH,YCOMMENT,KRESP)
+          ZCOVER_SUM(NIB:NIE,NJB:NJE) = ZCOVER_SUM(NIB:NIE,NJB:NJE) + ZCOVER(NIB:NIE,NJB:NJE)
+        END DO
+        DEALLOCATE(ZCOVER)
+
+        SELECT CASE (HREC)
+           CASE('DIM_SEA')
+             KFIELD=COUNT(ZCOVER_SUM(:,:)>0.)
+           CASE('DIM_TOWN')
+             KFIELD=COUNT(ZCOVER_SUM(:,:)>0.)
+           CASE('DIM_WATER')
+             KFIELD=COUNT(ZCOVER_SUM(:,:)>0.)
+           CASE('DIM_NATURE')
+             KFIELD=COUNT(ZCOVER_SUM(:,:)<1.-1.E-8)
+        END SELECT
+        DEALLOCATE(ZCOVER_SUM)
+      END IF ! IF (JCOVER_NIDX > 0) THEN
     END IF
   END IF
 

@@ -44,7 +44,7 @@ include $(CONFIG)
 #-- Pass args on
 THIS_HURTS=$(shell echo "$(MAKEFLAGS)" | perl -pe 's/^.*?--\s+//; s/\b([a-z])\b/-\1/g;')
 
-all: rsync modpath masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
+all: rsync masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
 
 bindir:
 	[[ -d $(BINDIR) ]] || mkdir -p $(BINDIR)
