@@ -4,14 +4,12 @@ set -x
 
 . header.sh
 
-
 function fetch_file {
-
-if [ ! -s $1 ] ; then
- F=$( basename $1 )
- Access_lpfs $HM_EXP/$YYYY/$MM/$DD/$HH/$F $1 || { echo "Could not find $1" }
-fi
-
+ if [ ! -s $1 ]; then
+  F=$( basename $1 )
+  Access_lpfs $HM_EXP/$YYYY/$MM/$DD/$HH/$F $1 || echo "Could not find $1"
+ fi
+ echo ""
 }
 
 cd $WRK
