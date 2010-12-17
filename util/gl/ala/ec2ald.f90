@@ -12,7 +12,7 @@ SUBROUTINE ec2ald(infile,outfile)
  USE typez,     ONLY : geometry,gribkey,levels
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
-                       lmakemean,check_key
+                       lmakemean,check_key,soft_check_key_name
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
                        int_print,clear_interpol
  USE rotations, ONLY : rotate_winds,clear_rotation
@@ -421,6 +421,11 @@ SUBROUTINE ec2ald(infile,outfile)
     IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
 
  ENDDO
+
+ surfkey%name = 'SURFDENSIT.NEIGE'
+ CALL soft_check_key_name(surfkey,readkey(1:nreadkey),nreadkey)
+ allfld(:,:,surfkey%pos) = MAX(0._jprb,allfld(:,:,surfkey%pos))
+
 
  !        
  ! Output
