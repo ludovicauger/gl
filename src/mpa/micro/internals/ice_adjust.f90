@@ -1,7 +1,7 @@
 !     ##########################################################################
       SUBROUTINE ICE_ADJUST (KRR, KMI, HFMFILE, HLUOUT, HRAD,                  &
                              HTURBDIM, OCLOSE_OUT, OSUBG_COND, OSIGMAS,        &
-                             CMF_UPDRAFT, PTSTEP,                              &
+                             CMF_UPDRAFT, LHGT_CLDVAR, PTSTEP,                 &
                              PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
                              PCF_MF,PRC_MF,                                    &  
                              PRVT, PRCT, PRVS, PRCS, PTHS, PSRCS, PCLDFR ,     &
@@ -116,6 +116,7 @@ LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid
 LOGICAL                                 :: OSIGMAS  ! Switch for Sigma_s: 
                                                     ! use values computed in CONDENSATION
                                                     ! or that from turbulence scheme
+LOGICAL,                  INTENT(IN)   :: LGHT_CLDVAR ! Add height dependent cloud variance
 REAL,                     INTENT(IN)   :: PTSTEP    ! Double Time step
                                                     ! (single if cold start)
 !
@@ -268,7 +269,8 @@ END IF
     ZW3= PRVS*PTSTEP;     ZW1=PRCS*PTSTEP;  ZW2=PRIS*PTSTEP
 
   CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE,                &
-   PPABST, PZZ, ZT, ZW3, ZW1, ZW2, PSIGS, PMFCONV, PCLDFR, PSRCS, .TRUE., OSIGMAS, CMF_UPDRAFT )
+   PPABST, PZZ, ZT, ZW3, ZW1, ZW2, PSIGS, PMFCONV, PCLDFR, PSRCS, .TRUE., &
+   OSIGMAS, CMF_UPDRAFT, LHGT_CLDVAR )
 !
 !*       3.2    compute the variation of mixing ratio
 !

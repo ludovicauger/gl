@@ -688,6 +688,7 @@ NAMPHY2=>{
   'LOSUBG_COND' => '.TRUE.,',
   'NPRINTFR' => '10000,',
   'NPTP' => '1,',
+  'LHGT_CLDVAR' => '.TRUE.',
  },
  NAMPHY=>{
   'LAERODES' => '.TRUE.,',
@@ -809,6 +810,7 @@ NAMPHY2=>{
    'LMIXUV'      => '.TRUE.',
    'CMF_UPDRAFT' => '\'DUAL\'',
    'CMF_CLOUD'   => '\'STAT\'',
+   'LHGT_CLDVAR'     => '.TRUE.',
  },
  NAMARPHY=>{
    'LKFBCONV'=> '.FALSE.',

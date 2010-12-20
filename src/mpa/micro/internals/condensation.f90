@@ -1,6 +1,7 @@
 !     ######spl
- SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE,          &
-    PPABS, PZZ, PT, PRV, PRC, PRI, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI, OSIGMAS, CMF_UPDRAFT )
+ SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE, &
+    PPABS, PZZ, PT, PRV, PRC, PRI, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI, &
+    OSIGMAS, CMF_UPDRAFT, LHGT_CLDVAR )
 !   ################################################################################
 !
 !!
@@ -85,6 +86,7 @@ LOGICAL, INTENT(IN)                         :: OUSERI ! logical switch to comput
                                                       ! or only solid condensate (OUSERI=.FALSE.)
 LOGICAL, INTENT(IN)                         :: OSIGMAS! use present global Sigma_s values
                                                       ! or that from turbulence scheme
+LOGICAL, INTENT(IN)                         :: LHGT_CLDVAR! Height dependent cloud variance
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(INOUT) :: PRC    ! grid scale r_c mixing ratio (kg/kg)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(INOUT) :: PRI    ! grid scale r_i (kg/kg)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PSIGS  ! Sigma_s from turbulence scheme
@@ -234,11 +236,10 @@ DO JK=KKB,KKE
 ! or that of Meso-NH turbulence scheme
       IF ( OSIGMAS ) THEN
 ! Modification in the variance term depending on the MF scheme used
-       IF ( CMF_UPDRAFT.EQ.'DUAL') THEN
+       IF ( LHGT_CLDVAR ) THEN
         ZSIGMA = 2*PSIGS(JI,JJ,JK)+0.02*ZQSL*ZA
        ELSE
-!       ZSIGMA = 2*PSIGS(JI,JJ,JK)
-        ZSIGMA = 2*PSIGS(JI,JJ,JK)+0.02*ZQSL*ZA
+        ZSIGMA = 2*PSIGS(JI,JJ,JK)
        ENDIF
       ELSE
 ! parameterize Sigma_s with first_order closure

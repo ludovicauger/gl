@@ -5,7 +5,8 @@
 INTERFACE
 !
       SUBROUTINE ICE_ADJUST (KRR, KMI, HFMFILE, HLUOUT, HRAD,                  &
-                HTURBDIM, OCLOSE_OUT, OSUBG_COND, OSIGMAS, CMF_UPDRAFT, PTSTEP,&
+                HTURBDIM, OCLOSE_OUT, OSUBG_COND, OSIGMAS, CMF_UPDRAFT,        &
+                             LHGT_CLDVAR, PTSTEP,                              &
                              PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
                              PCF_MF,PRC_MF,                                    &
                              PRVT, PRCT, PRVS, PRCS, PTHS, PSRCS, PCLDFR ,     &
@@ -28,6 +29,7 @@ LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid
 LOGICAL                                 :: OSIGMAS  ! Switch for Sigma_s: 
                                                     ! use values computed in CONDENSATION
                                                     ! or that from turbulence scheme
+LOGICAL,                  INTENT(IN)   :: LHGT_CLDVAR ! Switch for height dependent cloud variance
 REAL,                     INTENT(IN)   :: PTSTEP    ! Double Time step
                                                     ! (single if cold start)
 !

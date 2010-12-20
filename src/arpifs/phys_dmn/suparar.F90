@@ -57,7 +57,7 @@ USE YOMARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          LOSIGMAS ,LSQUALL  ,NREFROI1 ,NREFROI2 ,VSQUALL  ,NPTP     , &
  &          NPRINTFR ,LDIAGWMAX,NDIAGWMAX,NDTCHEM  ,LAROBU_ENABLE,&
  &          MRAIN    ,MSNOW    ,MGZ0     ,MGZ0H    ,MVQS,&
- &          CMF_UPDRAFT, CMF_CLOUD, LMIXUV
+ &          CMF_UPDRAFT, CMF_CLOUD, LMIXUV,LHGT_CLDVAR
 
 USE YOMPHY    ,ONLY : LRAYFM   ,LRAYFM15
 USE YOMDIM    ,ONLY : NUNDEFLD
@@ -120,6 +120,7 @@ LOWARM=.TRUE.
 
 ! default option for Mass Flux Scheme (Pergaud et al)
 CMF_UPDRAFT = 'EDKF'
+LHGT_CLDVAR = .FALSE.
 ! DIRE ou STAT
 CMF_CLOUD ='DIRE'
 LMIXUV= .TRUE.
@@ -230,6 +231,11 @@ WRITE(UNIT=KULOUT,FMT='('' LDIAGWMAX = '',L5, &
 WRITE(UNIT=KULOUT,FMT='('' NRR = '',I3, &
  & '' NRRL = '',I3,'' NRRI = '',I3)')&
  & NRR, NRRL, NRRI  
+WRITE(UNIT=KULOUT,FMT='('' CMF_UPDRAFT = '',A5,&
+ & '' CMF_CLOUD = '',A5,&
+ & '' LMIXUV = '',L5,&
+   '' LHGT_CLDVAR = '',L5)')&
+ & CMF_UPDRAFT, CMF_CLOUD, LMIXUV, LHGT_CLDVAR
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPARAR',1,ZHOOK_HANDLE)
