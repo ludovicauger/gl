@@ -116,7 +116,7 @@ LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid
 LOGICAL                                 :: OSIGMAS  ! Switch for Sigma_s: 
                                                     ! use values computed in CONDENSATION
                                                     ! or that from turbulence scheme
-LOGICAL,                  INTENT(IN)   :: LGHT_CLDVAR ! Add height dependent cloud variance
+LOGICAL,                  INTENT(IN)   :: LHGT_CLDVAR ! Add height dependent cloud variance
 REAL,                     INTENT(IN)   :: PTSTEP    ! Double Time step
                                                     ! (single if cold start)
 !
