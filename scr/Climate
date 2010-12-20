@@ -483,11 +483,13 @@ do
 done
 
 # Archive climate data
+if [ "$HM_EXP" ] ; then
 CC=$(  basename $LCLIMDIR )
 Access_lpfs -mkdir ${HM_EXP}/$CC
 for MM in $MONTHS ;do
   Access_lpfs -to $LCLIMDIR/m$MM ${HM_EXP}/$CC/m$MM || exit
 done
+fi
 
 cd ..
 rm -fr $WDIR
