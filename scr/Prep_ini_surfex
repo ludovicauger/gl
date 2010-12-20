@@ -67,7 +67,7 @@ if [ $HOST_MODEL = "ifs" ] || [ $HOST_MODEL = "hir" ] ; then
  echo AHALF=$( perl -S Vertical_levels.pl $PREP_VLEV AHALF ) >> naminterp
  echo BHALF=$( perl -S Vertical_levels.pl $PREP_VLEV BHALF ) >> naminterp
 
- if [ $DTG -lt 2007060500 ]; then
+ if [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" ] ; then
     LSWICONV=F
     echo LSWICONV=$LSWICONV >> naminterp
  fi
