@@ -104,7 +104,7 @@ if [ $PHYSICS == "arome" ] ; then
    echo LQGP=$LQGP >> naminterp
 fi 
 
-if [ $DTG -lt 2007060500 ]; then 
+if [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" ] ; then
    LSWICONV=F
    echo LSWICONV=$LSWICONV >> naminterp
 fi
