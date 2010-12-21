@@ -59,12 +59,21 @@ if [ "$COMMAND" == RETRIEVE ] ; then
 
    SOURCE=$HM_DATA/mars_$YMD.prefetch
 
-   # Get the number of vertical levels
-   
-   $BINDIR/domain_prop -NLEV $SOURCE > $WRK/foo$$ || exit
-   MARS_NLEV=$( cat $WRK/foo$$ | tail -1 )
-   rm -f $WRK/foo$$
-   LEVELIST="1/to/$MARS_NLEV"
+   if [ -s $SOURCE ] ; then
+
+     # Get the number of vertical levels
+     
+     $BINDIR/domain_prop -NLEV $SOURCE > $WRK/foo$$ || exit
+     MARS_NLEV=$( cat $WRK/foo$$ | tail -1 )
+     rm -f $WRK/foo$$
+     LEVELIST="1/to/$MARS_NLEV"
+
+   else
+
+     # Fetch all levels
+     LEVELIST=ALL
+
+   fi
 
    if [ $LARGE_EC_BD == no ] ; then
 
@@ -167,17 +176,24 @@ cat >> $FILE <<EOF
     TARGET     = "$TARGET",
     PROCESS    = LOCAL,
 EOF
-elif [ "$COMMAND" == RETRIEVE ] ; then
 
+elif [ "$COMMAND" == RETRIEVE ] ; then
 
 cat >> $FILE <<EOF         
     AREA       = $NOR/$WES/$SOU/$EAS,
     GRID       = $DLON/$DLAT,
     ACCURACY   = 16,
-    SOURCE     = "$SOURCE",
     TARGET     = "$TARGET",
     PROCESS    = LOCAL,
 EOF
+
+# Use the prefetched file if it is available
+if [ -s $SOURCE ] ; then
+cat >> $FILE <<EOF         
+    SOURCE     = "$SOURCE",
+EOF
+fi
+
 fi
 
 cat >> $FILE <<EOF         

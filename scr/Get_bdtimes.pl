@@ -29,8 +29,9 @@ while ( <FILE> ) {
     $int_bdfile = $TMP[1] ;
     $bdfile     = $TMP[2] ;
 
-    next if ( -s $int_bdfile ) ;
-    next if ( -s $bdfile ) ;
+#   Extract everything to make it more robust
+#   next if ( -s $int_bdfile ) ;
+#   next if ( -s $bdfile ) ;
 
     #
     # Extract date/time information and add to stage list
