@@ -40,7 +40,7 @@ while getopts c:f:d:h:l:s:t: opt; do
    esac
 done
 
-FILE_PREFETCH= $WRK/mars_${DATE}${HH}+${LL}.prefetch
+FILE_PREFETCH=$WRK/mars_${DATE}${HH}+${LL}.prefetch
 # Prefetch the global file
 MARS_get_bd -c PREFETCH -d $DATE -h $HH -l $LL -t $FILE_PREFETCH || exit
 
