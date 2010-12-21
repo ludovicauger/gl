@@ -122,6 +122,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 @backg_c1a_list= ('Listen','Wait4file','Boundary_strategy','Prepare_cycle',
                   'Fetch_assim_data','Archive_fc','Archive_c1a','Cleancycle',	
                   'Makeup_sync','Makeup_configure',
+                  'ExtractBDclim',
                   'FirstGuess','Build_gmkpack');
 
 # Serial batch jobs on c1a
