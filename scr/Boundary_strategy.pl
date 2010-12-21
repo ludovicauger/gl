@@ -58,7 +58,7 @@
       INT_BDFILE =>$ENV{WRK}.'/ELSCF'.$ENV{CNMEXP}.'ALBC@NNN@',
       FC => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
       AN => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
-      EXT_ACCESS => 'MARS_get_bd',
+      EXT_ACCESS => 'MARS_umbrella',
       EXT_BDDIR =>'',
    },
    'ald' => {

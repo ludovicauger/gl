@@ -1,0 +1,48 @@
+#!/bin/sh
+
+set -x 
+
+#
+#-------------------------------
+# Extract ECMWF data from MARS
+#
+# Usage: MARS_umbrella  -d DATE -h HOUR -l LL  -t TARGET
+#
+# -d DATE
+#    DATE or DATESTART/to/DATEEND/by/STEP  if $COMMAND=STAGE
+#
+# -h HH
+#    HH or HOURSTART/to/HOUREND/by/STEP  if $COMMAND=STAGE
+#
+# -l LL
+#    LL or LLSTART/to/LLEND/by/STEP if $COMMAND=STAGE
+#
+# -t TARGET
+#
+#-------------------------------
+
+unset TARGET
+unset DATE
+HH=ALL
+COMMAND=RETRIEVE
+LL=0
+STREAM=""
+FILE=marsreq$$
+
+while getopts c:f:d:h:l:s:t: opt; do
+   case $opt in
+      f)    FILE=$OPTARG ;;
+      d)    DATE=$OPTARG ;;
+      h)      HH=$OPTARG ;;
+      l)     LL=$OPTARG ;;
+      s)  STREAM=$OPTARG ;;
+      t)  TARGET=$OPTARG ;;
+   esac
+done
+
+FILE_PREFETCH= $WRK/mars_${DATE}${HH}+${LL}.prefetch
+# Prefetch the global file
+MARS_get_bd -c PREFETCH -d $DATE -h $HH -l $LL -t $FILE_PREFETCH || exit
+
+# Make a local interpolation to the requested grid
+MARS_get_bd -d $DATE -h $HH -l $LL -t $TARGET -i $FILE_PREFETCH || exit

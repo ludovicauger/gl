@@ -65,11 +65,9 @@ for $date ( sort keys %{dates} ) {
      if ( exists ( $oper_hours{$date} ) ) {
         $hh = join("/", @{ $oper_hours{$date} } );
         system("MARS_get_bd -c STAGE -d $date -h $hh -l $ll -s OPER -f $ENV{WRK}/marsstage");
-        system("MARS_get_bd -c PREFETCH -d $date -h $hh -l $ll -s OPER -f $ENV{WRK}/marsprefetch");
      } ;
      if ( exists ( $scda_hours{$date} ) ) {
         $hh = join("/", @{ $scda_hours{$date} } );
         system("MARS_get_bd -c STAGE -d $date -h $hh -l $ll -s SCDA -f $ENV{WRK}/marsstage");
-        system("MARS_get_bd -c PREFETCH -d $date -h $hh -l $ll -s SCDA -f $ENV{WRK}/marsprefetch");
      } ;
 } ;

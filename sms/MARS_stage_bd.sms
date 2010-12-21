@@ -59,21 +59,6 @@ if [ -s $WRK/marsstage ] ; then
 
   [[ $mars_failed -eq 1 ]] && { echo "MARS failed with stage" ; exit 1 ; }
 
-
-  #
-  # Prefetch data to disc
-  #
-
-  mars_failed=1
-  i=1
-  while [ $mars_failed -eq 1 -a $i -le 2 ] ; do
-     mars_failed=0
-     mars $WRK/marsprefetch || { mars_failed=1 ; }
-     i=$( expr $i + 1 )
-  done
-
-  [[ $mars_failed -eq 1 ]] && { echo "MARS failed with prefetch" ; exit 1 ; }
-
 else
  echo "All MARS files available, no stage launched"
 fi
