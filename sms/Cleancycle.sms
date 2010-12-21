@@ -8,11 +8,6 @@ default.sms:  the default SMS container
 # Clean the working directory
 rm -rf $WRK
 
-# Clean the previous temporary MARS file if available
-DTG_PREV=`mandtg $DTG + -24`
-DTG_PREV=`mandtg -date $DTG_PREV`
-[[ -s $HM_DATA/mars_$DTG_PREV.prefetch ]] && rm -f $HM_DATA/mars_$DTG_PREV.prefetch
-
 %include <end.h>
 
 %comment
