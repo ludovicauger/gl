@@ -47,7 +47,7 @@ export HARMONIE_CONFIG
 
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
-export MAKEUP=${MAKEUP-no}                    # Use makeup build?
+export MAKEUP=${MAKEUP-yes}                    # Use makeup build?
 if [ $SMSHOST = $HOST0 ]; then
    HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
    HARMONIE_CONFIG=ecgate			# GNU-make (FFLAGS, etc)
