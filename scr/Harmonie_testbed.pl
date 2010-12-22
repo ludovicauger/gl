@@ -162,7 +162,8 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'CLIMDIR'     => "$CLIMDIR",
       'INT_BDFILE'  => "$INT_BDFILE",
       'ANAATMO'     => '4DVAR',
-      'DFI'         => 'none',
+      'DFI'         => 'idfi',
+      'ANASURF_MODE'=> 'after',
     },
 
     # ALADIN with CANARI only
@@ -286,7 +287,7 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  $test_defs{'AROME_BD_ALD'}{'HOST_MODEL'} = 'ald' ;
  $test_defs{'AROME_BD_ALD'}{'BDINT'}      = '1' ;
  $test_defs{'AROME_BD_ALD'}{'BDSTRATEGY'} = 'available' ;
- $test_defs{'AROME_BD_ALD'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/archive/'.$host_defs{$host}{'ALADIN_DOMAIN'}.'/' ;
+ $test_defs{'AROME_BD_ALD'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$host_defs{$host}{'ALADIN_DOMAIN'}.'/' ;
  $test_defs{'AROME_BD_ALD'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'_ALADIN_3DVAR/archive/@YYYY@/@MM@/@DD@/@HH@/';
  # Do not reuse already interpolated boundaries
  delete $test_defs{'AROME_BD_ALD'}{'INT_BDFILE'} ;
