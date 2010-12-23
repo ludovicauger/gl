@@ -56,8 +56,12 @@ $EXP = $ENV{EXP} or $EXP = 'EXP';
 # These will be added to any chosen configuration
 #
 
-$AROME_DOMAIN  = 'SWEDEN_2.5';
-$ALADIN_DOMAIN = 'SCANDINAVIA';
+$AROME_DOMAIN = 'DENMARK';
+$AROME_VLEV  = '65';
+$ALADIN_DOMAIN = 'SCANDINAVIA_5.5';
+$ALADIN_VLEV  = 'HIRLAM_60';
+$ALARO_DOMAIN = 'SCANDINAVIA_5.5';
+$ALARO_VLEV  = 'HIRLAM_60';
 $NESTED_HIGHRES_DOMAIN  = 'TEST_2.5';
 
 %host_defs = (
@@ -82,7 +86,14 @@ $NESTED_HIGHRES_DOMAIN  = 'TEST_2.5';
    'PPTYPE'     => "\'pp md zz\'",
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB/',
    'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
-   'DOMAIN'     => $ALADIN_DOMAIN,
+   'AROME_DOMAIN' => 'DENMARK',
+   'AROME_VLEV' => '65',
+   'ALADIN_DOMAIN' => 'SCANDINAVIA_5.5',
+   'ALADIN_VLEV' => 'HIRLAM_60',
+   'ALARO_DOMAIN' => 'SCANDINAVIA_5.5',
+   'ALARO_VLEV' => 'HIRLAM_60',
+   'DOMAIN' => 'DENMARK',
+   'VLEV' => '65',
    'LARGE_EC_BD' => 'no',
  },
 
@@ -96,7 +107,12 @@ $NESTED_HIGHRES_DOMAIN  = 'TEST_2.5';
    'POSTP'      => 'yes',
    'PPTYPE'     => "\'pp md zz\'",
    'ARCHIVE_MARS' => 'no',
-   'DOMAIN'     => $ALADIN_DOMAIN,
+   'AROME_DOMAIN' => 'SWEDEN_2.5',
+   'AROME_VLEV' => 'HIRLAM_60',
+   'ALADIN_DOMAIN' => 'SCANDINAVIA_5.5',
+   'ALADIN_VLEV' => 'HIRLAM_60',
+   'ALARO_DOMAIN' => 'SCANDINAVIA_5.5',
+   'ALARO_VLEV' => 'HIRLAM_60',
  },
 
  'njord' => {
@@ -113,6 +129,7 @@ $NESTED_HIGHRES_DOMAIN  = 'TEST_2.5';
    'DOMAIN'         => "TEST_11",
    'ALADIN_DOMAIN'  => "TEST_11",
    'AROME_DOMAIN'   => "TEST_8",
+   'VLEV'           => "$ALARO_VLEV",
    'NESTED_HIGHRES_DOMAIN'  => "TEST_2.5",
    'ILRES'          => "1,1",
  },
@@ -127,6 +144,7 @@ $NESTED_HIGHRES_DOMAIN  = 'TEST_2.5';
    'POSTP'      => 'yes',
    'PPTYPE'     => "\'pp md zz\'",
    'DOMAIN'     => 'TEST_11',
+   'VLEV'       => "$ALARO_VLEV",
  },
 
 );
@@ -135,7 +153,11 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
 unless ( exists $host_defs{$host}{'DTG'} ) { $host_defs{$host}{'DTG'} = $dtg ; } ;
 unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $dtgend ; } ;
 unless ( exists $host_defs{$host}{'ALADIN_DOMAIN'} ) { $host_defs{$host}{'ALADIN_DOMAIN'} = $ALADIN_DOMAIN ; } ;
+unless ( exists $host_defs{$host}{'ALARO_DOMAIN'} ) { $host_defs{$host}{'ALARO_DOMAIN'} = $ALARO_DOMAIN ; } ;
 unless ( exists $host_defs{$host}{'AROME_DOMAIN'} ) { $host_defs{$host}{'AROME_DOMAIN'} = $AROME_DOMAIN ; } ;
+unless ( exists $host_defs{$host}{'ALADIN_VLEV'} ) { $host_defs{$host}{'ALADIN_VLEV'} = $ALADIN_VLEV ; } ;
+unless ( exists $host_defs{$host}{'ALARO_VLEV'} ) { $host_defs{$host}{'ALARO_VLEV'} = $ALARO_VLEV ; } ;
+unless ( exists $host_defs{$host}{'AROME_VLEV'} ) { $host_defs{$host}{'AROME_VLEV'} = $AROME_VLEV ; } ;
 unless ( exists $host_defs{$host}{'NESTED_HIGHRES_DOMAIN'} ) { $host_defs{$host}{'NESTED_HIGHRES_DOMAIN'} = $NESTED_HIGHRES_DOMAIN ; } ;
 
 #
@@ -154,6 +176,10 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'description' => 'Standard Harmonie settings',
       'CLIMDIR'     => "$CLIMDIR",
       'INT_BDFILE'  => "$INT_BDFILE",
+      'ANAATMO'     => '3DVAR',
+      'ANASURF'     => 'CANARI',
+      'DOMAIN'      => $host_defs{$host}{'ALADIN_DOMAIN'},
+      'VLEV'        => $host_defs{$host}{'ALADIN_VLEV'},
     },
 
     # 4DVAR
@@ -162,6 +188,9 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'CLIMDIR'     => "$CLIMDIR",
       'INT_BDFILE'  => "$INT_BDFILE",
       'ANAATMO'     => '4DVAR',
+      'ANASURF'     => 'CANARI',
+      'DOMAIN'      => 'SCANDINAVIA',
+      'VLEV'        => $host_defs{$host}{'ALADIN_VLEV'},
       'DFI'         => 'idfi',
       'ANASURF_MODE'=> 'after',
     },
@@ -170,8 +199,11 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
     'ALADIN_CANARI' => {
       'description' => 'Standard Harmonie settings with CANARI but without 3DVAR',
       'ANAATMO'     => 'none',
+      'ANASURF'     => 'CANARI',
       'CLIMDIR'     => "$CLIMDIR",
       'INT_BDFILE'  => "$INT_BDFILE",
+      'DOMAIN'      => $host_defs{$host}{'ALADIN_DOMAIN'},
+      'VLEV'        => $host_defs{$host}{'ALADIN_VLEV'},
       'DFI'         => 'fdfi',
     },
 
@@ -179,20 +211,25 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'description' => 'Standard Harmonie settings with CANARI_OI_MAIN',
       'ANASURF'     => 'CANARI_OI_MAIN',
       'SURFACE'     => 'surfex',
+      'ANAATMO'     => '3DVAR',
       'BD_METHOD'   => 'gl_only',
       'CLIMDIR'     => "$CLIMDIR",
+      'DOMAIN'   => $host_defs{$host}{'ALADIN_DOMAIN'},
+      'VLEV'   => $host_defs{$host}{'ALADIN_VLEV'},
       'INT_BDFILE'  => "$INT_BDFILE",
     },
 
     # ALADIN
     'ALADIN' => {
-      'description' => 'Standard Harmonie settings without DA',
-      'ANAATMO'     => 'none',
-      'ANASURF'     => 'none',
+      'description' => 'Standard Harmonie ALADIN settings with surface DA',
+      'ANAATMO'     => 'blending',
+      'ANASURF'     => 'CANARI',
       'CLIMDIR'     => "$CLIMDIR",
       'INT_BDFILE'  => "$INT_BDFILE",
       'DFI'         => 'fdfi',
       'DTGEND'      => $host_defs{$host}{'DTG'},
+      'DOMAIN'      => $host_defs{$host}{'ALADIN_DOMAIN'},
+      'VLEV'        => $host_defs{$host}{'ALADIN_VLEV'},
     },
 
     # AROME with 3D-VAR
@@ -204,10 +241,11 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'PHYSICS'  => 'arome',
       'SURFACE'  => 'surfex',
       'DYNAMICS' => 'nh',
-      'HOST_MODEL' => 'hir',
-      'BDLIB' => 'RCRa',
+      'HOST_MODEL' => 'ifs',
+      'BDLIB' => 'ECMWF',
       'BD_METHOD' => 'gl_only',
       'DOMAIN'   => $host_defs{$host}{'AROME_DOMAIN'},
+      'VLEV'   => $AROME_VLEV,
       'CLIMDIR'  => "$CLIMDIR" ,
       'INT_BDFILE' => "$INT_BDFILE" ,
       'INT_SINI_FILE' => "$INT_SINI_FILE",
@@ -222,10 +260,11 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'PHYSICS'  => 'arome',
       'SURFACE'  => 'surfex',
       'DYNAMICS' => 'nh',
-      'HOST_MODEL' => 'hir',
-      'BDLIB' => 'RCRa',
+      'HOST_MODEL' => 'ifs',
+      'BDLIB' => 'ECMWF',
       'BD_METHOD' => 'gl_only',
       'DOMAIN'   => $host_defs{$host}{'AROME_DOMAIN'},
+      'VLEV'   => $AROME_VLEV,
       'CLIMDIR'  => "$CLIMDIR" ,
       'INT_BDFILE' => "$INT_BDFILE" ,
       'INT_SINI_FILE' => "$INT_SINI_FILE",
@@ -234,27 +273,52 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
 
     # Default ALARO with blending
     'ALARO' => { 
-      'description' => 'Standard ALARO settings without DA',
+      'description' => 'Standard ALARO settings without upper air DA',
       'ANAATMO'     => 'blending',
-      'ANASURF'     => 'none',
+      'ANASURF'     => 'CANARI_OI_MAIN',
       'PHYSICS'     => 'alaro',
+      'SURFACE'     => 'surfex',
       'CLIMDIR'     => "$CLIMDIR",
       'INT_BDFILE'  => "$INT_BDFILE",
+      'DOMAIN'      => $host_defs{$host}{'ALARO_DOMAIN'},
+      'VLEV'        => "$ALARO_VLEV",
       'DFI'         => 'fdfi',
       'DTGEND'      => $host_defs{$host}{'DTG'},
     },
 
     # ALARO with 3DVAR
     'ALARO_3DVAR' => {
+      'PHYSICS'     => 'alaro',
+      'ANAATMO'     => '3DVAR',
+      'ANASURF'     => 'CANARI_OI_MAIN',
+      'SURFACE'     => 'surfex',
+      'CLIMDIR'     => "$CLIMDIR" ,
+      'DOMAIN'      => $host_defs{$host}{'ALARO_DOMAIN'},
+      'VLEV'        => "$ALARO_VLEV",
+      'INT_BDFILE'  => "$INT_BDFILE" ,
+    },
+
+    # ALARO with 3DVAR
+    'ALARO_3DVAR_OLD' => {
       'PHYSICS'    => 'alaro',
       'CLIMDIR'    => "$CLIMDIR" ,
       'INT_BDFILE' => "$INT_BDFILE" ,
     },
 
+
 ) ;
 
 #
 # Configuration deviations
+
+ &copy_conf('ALARO','ALARO_MF_60');
+ $test_defs{'ALARO_MF_60'}{'VLEV'}     = 'MF_60' ;
+
+ &copy_conf('AROME','AROME_MF_60');
+ $test_defs{'AROME_MF_60'}{'VLEV'}     = 'MF_60' ;
+
+ &copy_conf('AROME','AROME_HIRLAM_60');
+ $test_defs{'AROME_HIRLAM_60'}{'VLEV'}     = 'HIRLAM_60' ;
 #
 # ALADIN_RCR_POLAR_3DVAR
  &copy_conf('ALADIN_3DVAR','ALADIN_RCR_POLAR_3DVAR');
@@ -263,6 +327,10 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'INT_BDFILE'} = "$INT_BDFILE";
 
 # ALADIN
+ &copy_conf('ALADIN','ALADIN_NONE');
+ $test_defs{'ALADIN_NONE'}{'ANAATMO'} = 'none' ;
+ $test_defs{'ALADIN_NONE'}{'ANASURF'} = 'none' ;
+
  &copy_conf('ALADIN','ALADIN_SURFEX');
  $test_defs{'ALADIN_SURFEX'}{'SURFACE'}    = 'surfex' ;
  $test_defs{'ALADIN_SURFEX'}{'DFI'}        = 'none' ;
@@ -279,6 +347,22 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  $test_defs{'ALADIN_PPONLY'}{'ARCHIVE'}  = '$HM_DATA/../'.$EXP.'_ALADIN_3DVAR/archive/$YY/$MM/$DD/$HH' ;
  $test_defs{'ALADIN_PPONLY'}{'OBSEXTR'}  = 'bufr' ;
  $test_defs{'ALADIN_PPONLY'}{'VERIFY'}   = 'yes' ;
+
+ &copy_conf('ALADIN','ALADIN_NH_SURFEX_1D');
+ $test_defs{'ALADIN_NH_SURFEX_1D'}{'DYNAMICS'}   = 'nh' ;
+ $test_defs{'ALADIN_NH_SURFEX_1D'}{'SURFACE'} = 'surfex';
+ $test_defs{'ALADIN_NH_SURFEX_1D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'ALADIN_NH_SURFEX_1D','nprocx');
+ $test_defs{'ALADIN_NH_SURFEX_1D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'ALADIN_NH_SURFEX_1D','nprocy');
+
+ &copy_conf('ALADIN','ALADIN_NH_SURFEX_2D');
+ $test_defs{'ALADIN_NH_SURFEX_2D'}{'DYNAMICS'}   = 'nh' ;
+ $test_defs{'ALADIN_NH_SURFEX_2D'}{'SURFACE'} = 'surfex';
+ $test_defs{'ALADIN_NH_SURFEX_2D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'ALADIN_NH_SURFEX_2D','nprocx');
+ $test_defs{'ALADIN_NH_SURFEX_2D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'ALADIN_NH_SURFEX_2D','nprocy');
+
+ &copy_conf('ALADIN','ALADIN_2D');
+ $test_defs{'ALADIN_2D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'ALADIN_2D','nprocx');
+ $test_defs{'ALADIN_2D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'ALADIN_2D','nprocy');
 
 
 # AROME
@@ -312,21 +396,17 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  $test_defs{'AROME_2D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'AROME_2D','nprocx');
  $test_defs{'AROME_2D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'AROME_2D','nprocy');
 
- &copy_conf('ALADIN','ALADIN_NH_SURFEX_1D');
- $test_defs{'ALADIN_NH_SURFEX_1D'}{'DYNAMICS'}   = 'nh' ;
- $test_defs{'ALADIN_NH_SURFEX_1D'}{'SURFACE'} = 'surfex';
- $test_defs{'ALADIN_NH_SURFEX_1D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'ALADIN_NH_SURFEX_1D','nprocx');
- $test_defs{'ALADIN_NH_SURFEX_1D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'ALADIN_NH_SURFEX_1D','nprocy');
+ &copy_conf('AROME','AROME_EDMFM');
+ $test_defs{'AROME_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
 
- &copy_conf('ALADIN','ALADIN_NH_SURFEX_2D');
- $test_defs{'ALADIN_NH_SURFEX_2D'}{'DYNAMICS'}   = 'nh' ;
- $test_defs{'ALADIN_NH_SURFEX_2D'}{'SURFACE'} = 'surfex';
- $test_defs{'ALADIN_NH_SURFEX_2D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'ALADIN_NH_SURFEX_2D','nprocx');
- $test_defs{'ALADIN_NH_SURFEX_2D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'ALADIN_NH_SURFEX_2D','nprocy');
+ &copy_conf('AROME','AROME_NONE_EDMFM');
+ $test_defs{'AROME_NONE_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
+ $test_defs{'AROME_NONE_EDMFM'}{'ANAATMO'} = 'none' ;
+ $test_defs{'AROME_NONE_EDMFM'}{'ANASURF'} = 'none' ;
 
- &copy_conf('ALADIN','ALADIN_2D');
- $test_defs{'ALADIN_2D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'ALADIN_2D','nprocx');
- $test_defs{'ALADIN_2D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'ALADIN_2D','nprocy');
+ &copy_conf('AROME','AROME_NONE');
+ $test_defs{'AROME_NONE'}{'ANAATMO'} = 'none' ;
+ $test_defs{'AROME_NONE'}{'ANASURF'} = 'none' ;
 
  # ALARO
  &copy_conf('ALARO','ALARO_BD_ALD');
@@ -342,8 +422,7 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  delete $test_defs{'ALARO_BD_ALADIN'}{'INI_SINI_FILE'} ;
 
  &copy_conf('ALARO_3DVAR','ALARO_OI_MAIN');
- $test_defs{'ALARO_OI_MAIN'}{'ANASURF'}   = 'CANARI_OI_MAIN' ;
- $test_defs{'ALARO_OI_MAIN'}{'SURFACE'}   = 'surfex' ;
+ $test_defs{'ALARO_OI_MAIN'}{'ANAATMO'}   = 'blending' ;
  $test_defs{'ALARO_OI_MAIN'}{'BD_METHOD'} = 'gl_only' ;
 
  &copy_conf('ALARO','ALARO_NH_SURFEX_1D');
@@ -362,11 +441,10 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  $test_defs{'ALARO_2D'}{'Env_submit'}{'nprocx'} =  &submission_host_defs($host,'ALARO_2D','nprocx');
  $test_defs{'ALARO_2D'}{'Env_submit'}{'nprocy'} =  &submission_host_defs($host,'ALARO_2D','nprocy');
 
- &copy_conf('AROME','AROME_EDMFM');
- $test_defs{'AROME_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
+ &copy_conf('ALARO','ALARO_NONE');
+ $test_defs{'ALARO_NONE'}{'ANAATMO'} = 'none' ;
+ $test_defs{'ALARO_NONE'}{'ANASURF'} = 'none' ;
 
-
-# ALARO
  &copy_conf('ALARO','ALARO_NH');
  $test_defs{'ALARO_NH'}{'DYNAMICS'}   = 'nh' ;
  $test_defs{'ALARO_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
@@ -440,6 +518,7 @@ unless ( exists $test_defs{$config} ) {
           } ;
    } ;
 
+   print "Rerun with -v to view the settings for each configuration\n\n";
    exit 1 ;
 
 };
