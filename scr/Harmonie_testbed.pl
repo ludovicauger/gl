@@ -178,6 +178,7 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'INT_BDFILE'  => "$INT_BDFILE",
       'ANAATMO'     => '3DVAR',
       'ANASURF'     => 'CANARI',
+      'DFI'         => 'idfi',
       'DOMAIN'      => $host_defs{$host}{'ALADIN_DOMAIN'},
       'VLEV'        => $host_defs{$host}{'ALADIN_VLEV'},
     },
@@ -214,6 +215,7 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'ANAATMO'     => '3DVAR',
       'BD_METHOD'   => 'gl_only',
       'CLIMDIR'     => "$CLIMDIR",
+      'DFI'         => 'fdfi',
       'DOMAIN'   => $host_defs{$host}{'ALADIN_DOMAIN'},
       'VLEV'   => $host_defs{$host}{'ALADIN_VLEV'},
       'INT_BDFILE'  => "$INT_BDFILE",
@@ -295,16 +297,9 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
       'CLIMDIR'     => "$CLIMDIR" ,
       'DOMAIN'      => $host_defs{$host}{'ALARO_DOMAIN'},
       'VLEV'        => "$ALARO_VLEV",
+      'DFI'         => 'idfi',
       'INT_BDFILE'  => "$INT_BDFILE" ,
     },
-
-    # ALARO with 3DVAR
-    'ALARO_3DVAR_OLD' => {
-      'PHYSICS'    => 'alaro',
-      'CLIMDIR'    => "$CLIMDIR" ,
-      'INT_BDFILE' => "$INT_BDFILE" ,
-    },
-
 
 ) ;
 
@@ -421,9 +416,14 @@ $INT_SINI_FILE = '$HM_DATA/../'.$EXP.'/boundaries/$DOMAIN/@YYYY@/@MM@/@DD@/@HH@/
  delete $test_defs{'ALARO_BD_ALADIN'}{'INT_BDFILE'} ;
  delete $test_defs{'ALARO_BD_ALADIN'}{'INI_SINI_FILE'} ;
 
- &copy_conf('ALARO_3DVAR','ALARO_OI_MAIN');
- $test_defs{'ALARO_OI_MAIN'}{'ANAATMO'}   = 'blending' ;
- $test_defs{'ALARO_OI_MAIN'}{'BD_METHOD'} = 'gl_only' ;
+ &copy_conf('ALARO','ALARO_OI_MAIN');
+ &copy_conf('ALARO','ALARO_OLD');
+ $test_defs{'ALARO_OLD'}{'SURFACE'} = 'old_surface';
+ $test_defs{'ALARO_OLD'}{'ANASURF'} = 'CANARI';
+
+ &copy_conf('ALARO_3DVAR','ALARO_3DVAR_OLD');
+ $test_defs{'ALARO_3DVAR_OLD'}{'SURFACE'} = 'old_surface';
+ $test_defs{'ALARO_3DVAR_OLD'}{'ANASURF'} = 'CANARI';
 
  &copy_conf('ALARO','ALARO_NH_SURFEX_1D');
  $test_defs{'ALARO_NH_SURFEX_1D'}{'DYNAMICS'}   = 'nh' ;
