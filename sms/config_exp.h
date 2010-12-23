@@ -41,21 +41,22 @@ WRK=$HM_DATA/$CYCLEDIR                  # Work directory
 
 
 # **** Model geometry ****
-DOMAIN=SCANDINAVIA                      # See definitions further down
-VLEV=HIRLAM_60                          # Vertical level definition.
+DOMAIN=DENMARK                          # See definitions further down
+VLEV=65                                 # Vertical level definition.
+                                        # HIRLAM_60, MF_60,HIRLAM_40, or
                                         # BOUNDARIES = same number of levs as on boundary file.
                                         # See the other choices from scr/Vertical_levels.pl
 LL=${LL-06}                             # Forecast length   [h]
 
 
 # **** High level forecast options ****
-DYNAMICS="h"                            # Hydrostatic or non-hydrostatic dynamics (h|nh)
-PHYSICS="aladin"                        # Main model physics flag (aladin|arome|alaro|hirald)
-SURFACE="old_surface"                   # Surface flag (old_surface|surfex)
-DFI="idfi"                              # Digital filter initialization (idfi|fdfi|none)
+DYNAMICS="nh"                           # Hydrostatic or non-hydrostatic dynamics (h|nh)
+PHYSICS="arome"                         # Main model physics flag (aladin|arome|alaro|hirald)
+SURFACE="surfex"                        # Surface flag (old_surface|surfex)
+DFI="none"                              # Digital filter initialization (idfi|fdfi|none)
                                         # idfi : Incremental dfi
                                         # fdfi : Full dfi
-                                        # none : No initialization
+                                        # none : No initialization (AROME case)
 
 # Highlighted physics switches
 MASS_FLUX_SCHEME=edkf                   # Version of EDMF scheme (edkf|edmfm)
@@ -66,7 +67,7 @@ MASS_FLUX_SCHEME=edkf                   # Version of EDMF scheme (edkf|edmfm)
 
 # **** Assimilation ****
 ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|blending|none)
-ANASURF=CANARI                          # Surface analysis (CANARI|CANARI_OI_MAIN|CANARI_EKF_SURFEX|none)
+ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAIN|CANARI_EKF_SURFEX|none)
                                         # CANARI            : Old style CANARI
                                         # CANARI_OI_MAIN    : CANARI + SURFEX OI  ( experimental )
                                         # CANARI_EKF_SURFEX : CANARI + SURFEX EKF ( experimental )
@@ -158,7 +159,7 @@ TFLAG="h"                               # Time flag for model output. (h|min)
 # history files (space separated list)
 WRITUPTIMES="00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 30 36 42 48 54 60"
 # surface fields (space separated list)
-SWRITUPTIMES="01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 30 36 42 48 54 60"
+SWRITUPTIMES="00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 30 36 42 48 54 60"
 
 OUTINT="-1"                             # Regular output interval if > 0 .
                                         # not used if OUTINT <= 0.
@@ -209,8 +210,6 @@ FLDVER_HOURS="06 12 18 24 30 36 42 48"  # Hours for field verification
 # *** Observation monitoring ***
 OBSMONITOR=yes                          # Create Observation usage maps and departures
                                         # Only active if ANAATMO != none 
-
-
 
 # Preset some domain values
      BDNLON=0
