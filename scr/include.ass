@@ -30,8 +30,8 @@
 #                  stabfiltn_RCR_POLAR_20060920_124.cv.gz
 # NORWAY_5.5     : stabfiltn_NORWAY55_128.bal.gz
 #                  stabfiltn_NORWAY55_128.cv.gz 
-# IBERIA         : stabfiltn_dem_IBERIA_11Km_2009120100_105.bal.gz
-#                  stabfiltn_dem_IBERIA_11Km_2009120100_105.cv.gz
+# IBERIA         : stabfiltn_ensIB11_2006092000_136.bal.gz
+#                  stabfiltn_ensIB11_2006092000_136.cv.gz
 # IBERIA_8       : stabfiltn_dem_IBERIA_8Km_2009120100_111.bal.gz
 #                : stabfiltn_dem_IBERIA_8Km_2009120100_111.cv.gz
 # IBERIA_2.5     : stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.bal.gz
@@ -97,8 +97,8 @@ elif [ "$DOMAIN" = IBERIA_8 ]; then
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
 elif [ "$DOMAIN" = IBERIA ]; then
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
-   f_JBCV=stabfiltn_dem_IBERIA_11Km_2009120100_105.cv
-   f_JBBAL=stabfiltn_dem_IBERIA_11Km_2009120100_105.bal
+   f_JBCV=stabfiltn_ensIB11_2006092000_136.cv
+   f_JBBAL=stabfiltn_ensIB11_2006092000_136.bal
 elif [ "$DOMAIN" = IBERIA_2.5 ]; then
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
    f_JBCV=stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.cv
