@@ -93,6 +93,16 @@ $nodes_high = int(($nproc-1) / 30) + 1 ;
 $tasks_high = $nproc / $nodes_high ;
 $memory_high = int(50000/$tasks_high)-50 ;
 
+#4DVAR low resolution jobs
+$nprocx4 = $nprocx ;
+$nprocy4 = $nprocy / 2 ;
+$nproc4  = $nprocx4 * $nprocy4 ;
+
+$nodes_high4 = int(($nproc4-1) / 45) + 1 ;
+$tasks_high4 = int( $nproc4 / $nodes_high4 ) ;
+$nproc4 = $nodes_high4 * $tasks_high4 ;
+$memory_high4 = int(50000/$tasks_high4)-50 ;
+
 %par_job = %scalar_job ;
 
 $par_job{'CLASS'}         = $submit_type.'class          = np' ;
@@ -159,9 +169,14 @@ $job_list{'RunMinim'}{'ZNPROCY'}          = 'export NPROCY='.$nproc ;
 $job_list{'4DVtraj'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
 $job_list{'4DVtraj'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
 $job_list{'4DVtraj'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
-$job_list{'4DVminim'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
-$job_list{'4DVminim'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
-$job_list{'4DVminim'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
+
+$job_list{'4DVminim'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high4 ;
+$job_list{'4DVminim'}{'NODE'}          = $submit_type.'node           = '.$nodes_high4 ;
+$job_list{'4DVminim'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high4.' MB)' ;
+$job_list{'4DVminim'}{'ZNPROCX'}       = 'export NPROCX=1' ;
+$job_list{'4DVminim'}{'ZNPROCY'}       = 'export NPROCY='.$nproc4 ;
+$job_list{'4DVminim'}{'ZNPROC'}        = 'export NPROC='.$nproc4 ;
+
 $job_list{'4DVscreen'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
 $job_list{'4DVscreen'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
 $job_list{'4DVscreen'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
@@ -192,13 +207,22 @@ $job_list{'Prepare_pgd_lfi'}{'RESOURCES'} = $submit_type.'resources = Consumable
 $job_list{'Prepare_pgd_fa'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(16000 MB)' ;
 
 # Postpp etc.
-for $task ( 'Postpp','4DVprolog','fph2l','fpl2h_fg','fpl2h_an' ) {
+for $task ( 'Postpp','fph2l' ) {
     $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 3' ;
     $job_list{$task}{'NODE'}          = $submit_type.'node = 1' ;
     $job_list{$task}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(16000 MB)' ;
     $job_list{$task}{'ZNPROC'}        = 'export NPROC=3' ;
     $job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
     $job_list{$task}{'ZNPROCY'}       = 'export NPROCY=3' ;
+}
+
+for $task ( '4DVprolog','fpl2h_fg','fpl2h_an' ) {
+    $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 6' ;
+    $job_list{$task}{'NODE'}          = $submit_type.'node = 1' ;
+    $job_list{$task}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(8000 MB)' ;
+    $job_list{$task}{'ZNPROC'}        = 'export NPROC=6' ;
+    $job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
+    $job_list{$task}{'ZNPROCY'}       = 'export NPROCY=6' ;
 }
 
 # RunBatodb/RunCanari
