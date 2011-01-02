@@ -3,8 +3,8 @@
 # mini SMS.  Gerard Cats.  May/June 2000.     -*- perl -*-
 
 use FileHandle;
-STDOUT->autoflush (1);
-STDERR->autoflush (1);
+STDOUT->autoflush(1);
+STDERR->autoflush(1);
 
 # 0.1 Identify yourself
 #     -----------------
@@ -200,7 +200,10 @@ if ($play) {
   close(PID) or die "cannot close mSMS.pid";
 
   # Remove pid-file if scheduler dies
-  $SIG{__DIE__} = sub { unlink "mSMS.pid" };
+  $SIG{__DIE__} =
+      sub { unlink "mSMS.pid"; };
+  $SIG{TERM} = $SIG{QUIT} = $SIG{XCPU} = $SIG{ALRM} =
+      sub { &RewriteCKP; die "got signal: $_[0]\n"; };
 
   my $envfile = "_mSMS_env";
   if ( ! $monitored ) {
@@ -613,7 +616,10 @@ sub Init{
 # files
    $DEFFILE = "$msms.def";      # suite definition file
    $DBFILE  = "$msms.db";       # debug output
-   if ( $DEBUG > 2 ) { open(DBFILE,">$DBFILE") || die "FATAL ERROR, cannot open $DBFILE for debug output: $!. stopped";}
+   if ( $DEBUG > 2 ) {
+      open(DBFILE,">$DBFILE") || die "FATAL ERROR, cannot open $DBFILE for debug output: $!. stopped";
+      DBFILE->autoflush(1);
+   }
    $LOGFILE = "$msms.log";      # log file
    open(LOGFILE,">$LOGFILE") || ( $folo == 1 ) || die "FATAL ERROR, cannot open logfile $LOGFILE: $!. stopped";
    $CKPFILE = "$msms.check";    # checkpoint file
@@ -1020,9 +1026,9 @@ sub Jsmsheader{
 # ------------------------------------------------------------------------------
 sub Jsubmit{
 # Jsubmit: prepare a job for submission
-# synopsis: Jsubmit($Task, $Allowsubmission);
+# synopsis: Jsubmit($Task, $Allowsubmission, $Manual);
 # author: Gerard Cats, 14 June 2000
-   my ( $Task, $Allowsubmission ) = @_;
+   my ( $Task, $Allowsubmission, $Manual ) = @_;
    local %ecm=();               # collect edit commands for this node
    local $container="";         # name of the container file
    local ($SMSINCLUDE, $SMSFILES);
@@ -1035,7 +1041,7 @@ sub Jsubmit{
    JfindEdit($Task,"/");
 
 # 3.2 avoid submission if the maximum number of trials has been exceeded
-   if ( $SMSTRYNO{$Task} >= $ecm{"%SMSTRIES%"} ) { return 0 ;}
+   return 0 if ( not $Manual and $SMSTRYNO{$Task} >= $ecm{"%SMSTRIES%"} );
    $ecm{"%SMSTRYNO%"} = ++ $SMSTRYNO{$Task};
 
 # 3.3 find container; first look in SMSFILES; failing that, try SMSSCRIPT
@@ -1077,7 +1083,10 @@ sub Jsubmit{
    if ( $ERRCOUNT ) { $ERRCOUNT=0; return 0;}
 
 # 8. submit unless disallowed
-  return -1 unless $Allowsubmission;
+  unless ($Allowsubmission) {
+     $ecm{"%SMSTRYNO%"} = -- $SMSTRYNO{$Task};
+     return -1;
+  }
 
 # 8.1 checkpoint start of submission process
    print CKPFILE "$Task 990\n"; $CKPlines++;
@@ -1414,11 +1423,9 @@ sub MSMS{
    DBstatus("after processing the definition file:");
 
 # flush checkpoint file for the obvious reason...
-   select CKPFILE; $|=1;
+   CKPFILE->autoflush(1);
 # flush other output files while running - to aid monitoring
-   select LOGFILE; $|=1;
-   if ( $DEBUG > 2 ) { select DBFILE;  $|=1;}
-   select STDOUT;  $|=1;
+   LOGFILE->autoflush(1);
 
 # checkpoint file
    InitCKP() unless ( $folo == 1 );
@@ -1435,7 +1442,8 @@ sub MSMS{
 # run the scheduler
    if ( ! eval $SCHEDULER ) {
       if ($@ and not $wchild) {
-	 print STDERR "error in scheduler:$@\n" ;
+	 seek STDERR,0,2;  # advance to end of log file
+	 print STDERR "Error in scheduler: $@\n" ;
       }
    }
    if ( $webOK ) {
@@ -2375,8 +2383,11 @@ sub Spause{
             } elsif (/^\s*DEBUG\s*=\s*(\d+)/) {
                $DEBUG = $1;
                if ( $DEBUG > 2 and tell(DBFILE) < 0 ) {
-                  open(DBFILE,">$DBFILE") ||
+                  if ( open(DBFILE,">$DBFILE") ) {
+		     DBFILE->autoflush(1);
+		  } else {
                      warn "cannot open $DBFILE for debug output: $!";
+		  }
                }
             }
          }
@@ -2432,7 +2443,7 @@ sub Srepeat{
    if ( $repeat) {
       ($rvar,$rstart,$rend,$rint) = split(/\s+/,$repeat);
       $var = "$Path:$rvar";
-      if ( $VAR_V{$Path} == $STSGNF{"complete"}) {
+      if ( $NoAdv or $VAR_V{$Path} == $STSGNF{"complete"} ) {
 # avoid advancing (notably: if this is a recovery from CKPFILE)
          if ( $NoAdv > 0 ) {
             $VAR_state{$var} = 0;
@@ -2652,10 +2663,10 @@ sub Stask{
 # remove the semaphores left over
          unlink "$wait.aborted", "$wait.complete", "$wait.active";
 # submit
-         if ( ! Jsubmit($Path, 1)) { SnodeStC($Path,"aborted")};
+         if ( ! Jsubmit($Path,1,0)) { SnodeStC($Path,"aborted")};
       }
 # complete? -> reset SMSTRYNO
-      $SMSTRYNO{$Path} = 0 if ( $VAR_V{$Path} == $STSGNF{"complete"} );
+#why?      $SMSTRYNO{$Path} = 0 if ( $VAR_V{$Path} == $STSGNF{"complete"} );
    }
    elsif ( $taskcounter >= $Taskmax ) {
       print DBFILE "Stask: number of task number maximum reached, waiting to submit $Path\n" if ( $DEBUG > 6 );

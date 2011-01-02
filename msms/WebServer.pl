@@ -172,7 +172,11 @@ sub Wprocess {
       return unless ( &WcheckAuth($req,$resp) );
       $DEBUG = $1;
       if ($DEBUG > 2 and tell(DBFILE) < 0) {
-	 open(DBFILE,">$msms.db") or print STDERR "Could not open $msms.db for output\n";
+	 if ( open(DBFILE,">$msms.db") ) {
+	    DBFILE->autoflush(1);
+	 } else {
+	    print STDERR "Could not open $msms.db for output\n";
+	 }
       }
    } elsif ( $uri eq '/_ctrl/exit' ) {
       $xexit = &WexitSMS($lang,$req,$resp);
@@ -282,11 +286,15 @@ sub WsetStatus {
       }
       my $news = $STSGNF[$num];
 
-# if the change was away from aborted: reduce SMSTRYNO
-# if the change was to aborted: set SMSTRYNO to avoid repeated submission
       if ( $VAR_T{$path} eq T ) {
-	 $SMSTRYNO{$path}=0 if ( $VAR_V{$path} == $STSGNF{aborted} );
-	 $SMSTRYNO{$path}=99999 if ( $news eq "aborted" );
+# if the change was away from aborted: reduce SMSTRYNO
+#why?	 $SMSTRYNO{$path}=0 if ( $VAR_V{$path} == $STSGNF{aborted} );
+# if the change was to aborted: set SMSTRYNO to avoid repeated submission
+	 local %ecm=();               # collect edit commands for this node
+	 JfindEdit($path,"/");
+	 if ( $news eq "aborted" and $SMSTRYNO{$path} < $ecm{"%SMSTRIES%"} ) {
+	    $SMSTRYNO{$path} = $ecm{"%SMSTRIES%"}
+	 }
       }
       SnodeStC($path, $news);
 # set all parents to 'unknown'
@@ -509,16 +517,12 @@ sub Wstate {
    foreach ( my $i = 0; $i <= $VarNumber; $i++  ) {
       my $path = $VarNumber[$i];
       next unless $VAR_T{$path} eq 'S' or  $VAR_T{$path} eq 'T';
-      my $nstat;
-      if ( $VAR_state{$path} == 1 ) {
-         $nstat = $STSGNF{suspended};
-      } else {
-         $nstat = $VAR_V{$path};
-      }
+      my $nstat = $VAR_state{$path};
+      my $nvarv = $VAR_V{$path};
       if ($lang eq 'JS') {
-	 $content .= "setStatus('$path',$nstat);\n";
+	 $content .= "setStatus('$path',$nvarv,$nstat);\n";
       } else {
-	 $content .= "&WsS($i,$nstat);\n";
+	 $content .= "&WsS($i,$nvarv,$nstat);\n";
       }
       if (exists $REPEAT{$path}) {
 	 my($rvar,$rstart,$rend,$rint) = split(' ',$REPEAT{$path});

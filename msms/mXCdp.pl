@@ -132,6 +132,7 @@ unless ($wrunning) {
 $wuser = $wpasswd = '';
 $Sleep = 10;
 $alarmed_aborted = 1;
+$noresp = 0;
 
 ## Main loop
 while ( $xmon ) {
@@ -174,6 +175,7 @@ sub WsendRequest {
    my $method = ( $content ? 'POST' : 'GET' );
    my $req = new HTTP::Request($method,$url);
 ##   $req->protocol("HTTP/1.1");
+##   $req->header('Connection' => 'close');
    $req->content($content) if $content;
    print DBFILE "Sent request: '$url'\n" if ($DEBUG>0);
    if ($xmon) {
@@ -185,8 +187,9 @@ sub WsendRequest {
    print DBFILE $resp->status_line . "\n" if ($DEBUG>5);
    print DBFILE $resp->as_string . "++++++++++\n" if ($DEBUG>5);
    unless ($resp->is_success) {
-      print DBFILE "Error for request '$url':\n" . $resp->status_line . "\n" if ($DEBUG>0);
-      $xcommind->configure(-image=>'no_comm') if $xmon;
+      my $msg = "Error for request '$url':\n" . $resp->status_line . "\n";
+      print STDERR $msg;
+      print DBFILE $msg if ($DEBUG>0);
       return 0;
    }
    ## Intermediate update to improve responsiveness of interface
@@ -199,6 +202,7 @@ sub WsendRequest {
       $xcommind->configure(-image=>'no_comm');
       &XfastUpdate();
    }
+   $noresp = 0;
    return 1;
 }
 
@@ -231,18 +235,15 @@ sub WevalFile {
 
 sub WsS {
 # update status for suite/family/task
-   my($num,$news) = @_;
+   my($num,$nvarv,$nstat) = @_;
    my $path = $VarNumber[$num];
-   my $olds = $VAR_state{$path} == 1 ? $STSGNF{"suspended"} : $VAR_V{$path};
-   if ( $news != $olds ) {
-      if ( $news == $STSGNF{suspended} ) {
-         $VAR_state{$path} = 1;
-      } else {
-         $VAR_state{$path} = 0;
-         $VAR_V{$path} = $news;
-      }
-      XshowEmoticon($path,$news);
-      XnodeStC($path,$STSGNF[$news]);
+   my $ovarv = $VAR_V{$path};
+   my $ostat = $VAR_state{$path};
+   if ( $nvarv != $ovarv or $nstat != $ostat ) {
+      $VAR_state{$path} = $nstat;
+      $VAR_V{$path} = $nvarv;
+      XshowEmoticon($path,$nvarv);
+      XnodeStC($path,$STSGNF[$nvarv]);
    }
 }
 
@@ -302,6 +303,7 @@ sub WnewServer {
       $xmctrlLC -> configure(-state => 'normal');
    }
    &readCKPF($CKPFILE,1,1,0);
+   $noresp = 0;
 }
 
 sub WrecoverData {
@@ -373,10 +375,20 @@ sub SrunningActions {
       # ask the server for the current state of families and tasks
       unless ( &WsendRequest('_state',\&WevalPL) ) {
 	 return unless $xmon;
-	 alert("The mSMS server seems to have closed the connection.",'info');
-	 $wrunning = 0; $folo = 1;
-	 &WnoServer();
-	 &WrecoverData();
+	 if (not -s "mSMS.pid" or $noresp > 2) {
+	    if (not -s "mSMS.pid") {
+	       alert("The mSMS server has terminated.",'info');
+	    } else {
+	       alert("The mSMS server has not responded for a while, it may have died.",'info');
+	    }
+	    $wrunning = 0; $folo = 1;
+	    &WnoServer();
+	    &WrecoverData();
+	 } else {
+	    $noresp++;
+	    $xcommind->configure(-image=>'comm_unknown');
+	    &XfastUpdate();
+	 }
       }
    } else {
       $wrunning = &WcheckServer();
@@ -385,7 +397,7 @@ sub SrunningActions {
 	 $folo = 0;
 	 &WnewServer();
 	 # force repaint
-	 for ( keys %VAR_V ) { $VAR_V{$_} = $STSGNF["unknown"]; }
+	 for ( keys %VAR_V ) { $VAR_V{$_} = $STSGNF{unknown}; }
 	 &WsendRequest('_state',\&WevalPL);
       } else {
 	 $folo = 1;
@@ -652,6 +664,7 @@ sub Xinit {
 #    unknown complete queued submitted active suspended aborted shutdown halted
    @XfgColor =
      ('white','black','white','black','black','black','white','white','black');
+   $XdefBgColor = "cyan";  # colour of buttons, etc.
    $XawaitEntryOK = 0;	# set to 1 when waiting for user input
    $XnotifyLabel = 0;	# complete/aborted label in notification window
    $XnotifyLabel_aborting = 0;	# report running jobs/active mini-SMS in notification window
@@ -692,8 +705,8 @@ sub Xinit {
    }
 
 # Appearance
-   $XMW -> optionAdd("*Entry.background", "cyan"); # "userDefault");
-   $XMW -> optionAdd("*Button.background", "cyan"); # "userDefault");
+   $XMW -> optionAdd("*Entry.background", $XdefBgColor); # "userDefault");
+   $XMW -> optionAdd("*Button.background", $XdefBgColor); # "userDefault");
    ## Frame for menu buttons
    $xfmenu = $XMW->Frame(-relief=>'raised', -borderwidth=>2);
    $xfmenu->pack(-side=>'top', -fill=>'x');
@@ -760,6 +773,7 @@ sub Xinit {
 				  [ sub {
 				     if ($DEBUG > 0 and tell(DBFILE) < 0) {
 					open(DBFILE,">mXCdp$ppid.db") or alert("Could not open mXCdp$ppid.db for output");
+					DBFILE->autoflush(1);
 				     }
 				     my $url = '_ctrl/set?d=' . $DEBUG;
 				     &WsendRequest($url,\&WevalPL) if $wrunning; } ] ] );
@@ -825,6 +839,7 @@ sub Xinit {
 ## add communication indicator images
    $XMW->Pixmap('no_comm',-file => "$ENV{HM_LIB}/msms/no_comm.xpm");
    $XMW->Pixmap('comm_active',-file => "$ENV{HM_LIB}/msms/comm_active.xpm");
+   $XMW->Pixmap('comm_unknown',-file => "$ENV{HM_LIB}/msms/comm_unknown.xpm");
    $XMW->Pixmap('no_server',-file => "$ENV{HM_LIB}/msms/no_server.xpm");
    $XMW->Pixmap('smile',-file => "$ENV{HM_LIB}/msms/smile.xpm");
    $XMW->Pixmap('frown',-file => "$ENV{HM_LIB}/msms/frown.xpm");
@@ -1821,11 +1836,6 @@ sub XnodeStC {
            $item -> configure(-state=>"normal");
            $item -> configure(-state=>"disabled") if ($STSGNF{$_} == $VAR_V{"/"});
         }
-	# To make resubmission of tasks faster
-	if ($wrunning and $status eq "aborted") {
-	    my $content = "\%SMSTRYNO\n\%xjobfile\n\%xoutfile\n\%smscmd\n";
-	    &WsendRequest('_eval',\&WevalPL,$content);
-	}
      }
   }
 }
@@ -1973,13 +1983,20 @@ sub Xpopup1 {
 # do not allow tear-off to ensure the menu is reconfigured when invoked
       $xmpop = $XMW->Menu(-tearoff => 0);
       if ( $VAR_state{$p} == 1 ) {
-         $susp = $VAR_V{"$p"};
+         $susp = $VAR_V{$p};
          $ns = $STSGNF[$susp];
          $xmpop->add('command',-label=>"resume, to status $ns",
                -background => $XbgColor[$susp],
                -foreground => $XfgColor[$susp],
                -state => $state,
                -command=> [ \&XStC,"$p","$ns" ] );
+      } else {
+	 my $s = $STSGNF{suspended};
+         $xmpop->add('command',-label=>"suspend",
+               -background => $XbgColor[$s],
+               -foreground => $XfgColor[$s],
+               -state => $state,
+               -command=> [ \&XStC,"$p","suspended" ] );
       }
 
 # the cascading menu for assistance (this may be torn off)
@@ -2010,7 +2027,7 @@ sub Xpopup1 {
       } elsif ( $VAR_T{$p} eq 'T' ) {
          $xmpop->add('command',-label=>"submit job",
                                -state => $state,
-                               -command=> [ \&XSubmit,"$p"] );
+                               -command=> [ \&XSubmit,"$p",0 ] );
       }
 # the cascading menu to change statusses
       $xmpopStC = $xmpop -> Menu(-tearoff => 0);
@@ -2089,9 +2106,9 @@ sub Xpopup3 {
       $xmpop = $XMW->Menu(-tearoff => 0);
       if ($VAR_T{$path} eq 'T') {
 	 $xmpop->add('command',-label=>'View jobfile',
-                        -command=>[ sub { XviewFileI($path,0) } ] );
+                        -command=>[ sub { XviewFileI($path,0,0) } ] );
 	 $xmpop->add('command',-label=>'View logfile',
-                        -command=>[ sub { XviewFileI($path,1) } ] );
+                        -command=>[ sub { XviewFileI($path,1,0) } ] );
       }
       $xcpath = $path;
       $xmpop->add('command',-label=>'View variables',
@@ -2148,11 +2165,11 @@ sub XselectNode {
                       return if $state eq 'disabled';
                       if ( $VAR_T{$path} eq 'T' ) {
                          $xselNode -> Button (
-                            -command =>[ sub { XviewFileI($path,1) } ],
+                            -command =>[ sub { XviewFileI($path,1,1) } ],
                             -text    => "Output...",
                           ) -> pack ( -side => 'left' );
                          $xselNode -> Button (
-                            -command =>[ sub { XviewFileI($path,0) } ],
+                            -command =>[ sub { XviewFileI($path,0,1) } ],
                             -text    => "Script...",
                           ) -> pack ( -side => 'left' );
                       }
@@ -2372,10 +2389,11 @@ sub XStC {
 # ------------------------------------------------------------------------------
 sub XSubmit {
 ## XSubmit: submit job for task $Task
-## synopsis: XSubmit($Task)
+## synopsis: XSubmit($Task,$level)
 ## author: Gerard Cats, 16 January 2001
-   my $Task = shift;
+   my($Task,$level) = @_;
    return unless $wrunning;
+   $smscmd{$Task} = '' if ($level == 0);
    if ( $smscmd{$Task} ) {
       my $pressed = $XMW->Dialog(-title => "$SuiteList: submit $Task?",
                    -text  => "submit $Task with command\n$smscmd{$Task}",
@@ -2392,8 +2410,9 @@ sub XSubmit {
                return;
             }
          }
-	 if ( Jsubmit($Task,1) ) {
+	 if ( Jsubmit($Task,1,1) ) {
 	    XnewManualSubmit($Task);
+	    $smscmd{$Task} = '';
          } else {
 	    $XMW->Dialog(-title => "$SuiteList: Internal error:",
 			 -text  => "Cannot submit $Task, please try again",
@@ -2402,10 +2421,10 @@ sub XSubmit {
 	 } 
       }
    } else {
-      if ( Jsubmit($Task,0) ) {
+      if ( Jsubmit($Task,0,1) ) {
 	 my $content = "\$smscmd\{'$Task'\}\n";
 	 &WsendRequest('_eval',\&WevalPL,$content);
-         XSubmit($Task);
+         XSubmit($Task,1);
       } else {
          $XMW->Dialog(-title => "$SuiteList: Internal error:",
 		      -text  => "Cannot submit $Task, please try again",
@@ -2500,7 +2519,8 @@ TRY:  while ( s/[2-9]$/$& - 1/e ) {
 # ------------------------------------------------------------------------------
 sub XviewFileI {
 ## XviewFileI:  Interface between path variable and XviewFile
-## synopsis: XviewFileI($path,$type)  # $type=0 for jobfile, =1 for output (to be tailed)
+## synopsis: XviewFileI($path,$type,$all)
+## $type=0 for jobfile, =1 for output (to be tailed)
 ## author: Gerard Cats, 22 March 2002
 ## The pupose of this interface is to provide reasonable default file titles
 ## Normally, file titles will be derived from variables xjobfile ($type=0) or
@@ -2509,7 +2529,7 @@ sub XviewFileI {
 ## tried. The default is $path.job$SMSTRYNO, $path.$SMSTRYNO, resp., with the
 ## initial slash in $path removed (so in the current working directory).
 ## If SMSTRYNO is not available, 2 and 1 will be tried.
-   my ( $path, $type ) = @_;
+   my ( $path, $type, $all ) = @_;
    ## Must ask the server for some (dynamic) info here
    if ($wrunning) {
       my $content = "\$SMSTRYNO\{'$path'\}\n"
@@ -2527,11 +2547,31 @@ sub XviewFileI {
       $file = $xoutfile{$path};
       $pre = $joboutdir;
    }
+   if ( $all and $smstryno > 1 ) {
+      # Create a popup menu of all the SMSTRYNO files
+      my @list = ();
+      for (my $i=$smstryno; $i>0; $i--) {
+	 my $f = $file;
+	 $f =~ s/$smstryno$suf$/$i$suf/ if ($i < $smstryno);
+	 push @list, $f if (-r $f);
+      }
+      if ($#list > 0) {
+	 $xmpop = $XMW->Menu(-tearoff => 0);
+	 for my $f (@list) {
+	    $xmpop->add('command',-label=>basename($f),
+			-background => $XdefBgColor,
+                        -command=>[ sub { XviewFile($f,$type) } ] );
+	 }
+	 my $ev = $xselNode->XEvent;
+	 $xmpop->Post($ev->X,$ev->Y);
+	 return;
+      }
+   }
    unless ( $file ) {
       $path =~ s|^/||;
       while ( not -s $file and $smstryno > 0 ) {
-         $file = "$pre$path.$str$smstryno$suf";
-         $smstryno --;
+	 $file = "$pre$path.$str$smstryno$suf";
+	 $smstryno --;
       }
    }
    XviewFile($file, $type);
@@ -2747,8 +2787,15 @@ sub XstartmSMS {
 ## Restart mini-SMS from the monitor
    my $ask = $_[0];
    if ( -e "mSMS.pid" ) {
-      alert("Found mSMS.pid in $HM_DATA. Check that mSMS is not running already! If not, remove mSMS.pid.");
-      return;
+      my $text = "Found mSMS.pid in $HM_DATA. This indicates that mSMS is already running, unless it was killed. If you are absolutely sure mSMS is not running, you may proceed.";
+      if ( ($XMW->Dialog(-title => "$SuiteList: remove mSMS.pid?",
+			 -text  => $text,
+			 -bitmap => 'question',
+			 -buttons => [ 'OK','Cancel' ])->Show) eq 'OK' ) {
+	 unlink "mSMS.pid";
+      } else {
+	 return 0;
+      }
    }
    if ( $ask ) {
       my $text = "This will try to restart the mini-SMS scheduler " .
@@ -2756,7 +2803,8 @@ sub XstartmSMS {
       return unless( ($XMW->Dialog(-title => "$SuiteList: restart mSMS?",
 				   -text  => $text,
 				   -bitmap => 'question',
-				   -buttons => [ 'OK','Cancel' ])->Show) eq 'OK' );
+				   -buttons => [ 'OK','Cancel' ])->Show)
+		     eq 'OK' );
    }
    print STDERR "$curlog: trying to restart mini-SMS from checkpoint file.\n";
    my $smsopts = "--monitored --halted --debug $DEBUG --play $msms";
@@ -2788,7 +2836,7 @@ sub XstartmSMS {
    $XMW->Busy;
    &WnewServer();
    &WsendRequest('',\&WevalPL);  # to be consistent with server
-   for ( keys %VAR_V ) { $VAR_V{$_} = $STSGNF["unknown"]; }  # force repaint
+   for ( keys %VAR_V ) { $VAR_V{$_} = $STSGNF{unknown}; }  # force repaint
    &WsendRequest('_state',\&WevalPL);  # no delay here
    $XMW->Unbusy;
    my $text = "mini-SMS is restarted in the halted state. Sort out eventual inconsistencies before resuming.";
@@ -2921,18 +2969,14 @@ sub JfindEdit{
 
 sub Jsubmit {
 # hand job submission over to the scheduler
-   my($Task,$Allowsubmission) = @_;
+   my($Task,$Allowsubmission,$Manual) = @_;
    local($ret);
    my $content;
-   if ( $Allowsubmission ) {
-      $content = "\$SMSTRYNO{'$Task'}-=1 if (\$SMSTRYNO{'$Task'}>0);\n";
-   } else {
-      $content = "\$SMSTRYNO{'$Task'}=0;\n";
-   }
-   $content .= "\$ret=&Jsubmit('$Task',$Allowsubmission);\n";
-   $content .= "\$VAR_V{'$Task'}\n";
+   $content = "\$ret=&Jsubmit('$Task',$Allowsubmission,$Manual);\n";
+   $content .= "\$VAR_V{'$Task'}\n\$SMSTRYNO{'$Task'}\n";
    WsendRequest('_ctrl/eval',\&WevalPL,$content);
-   print DBFILE "Jsubmit('$Task',$Allowsubmission) returned '$ret'\n" if ($DEBUG > 1);
+   print DBFILE "Jsubmit('$Task',$Allowsubmission,$Manual) returned '$ret'\n"
+       if ($DEBUG > 1);
    XnodeStC($Task,$STSGNF[$VAR_V{$Task}]);
    return $ret;
 }
@@ -3380,10 +3424,20 @@ sub readCKPF {
        while ( <CKPFILE> ) {
 	   next if /^\s*eval\s+/;
 	   my($path, $status, $rep) = split(/\s+/);
-	   if ($STSGNF[$status] eq 'suspended') {
-	       $VAR_state{$path} = 1;
+	   my $type = $VAR_T{$path};
+	   if ( $type eq S || $type eq T ) {  # avoid doing this for non-status vars
+	      if ($STSGNF[$status] eq 'suspended') {
+		 $VAR_state{$path} = 1;
+	      } else {
+		 $VAR_state{$path} = 0;
+		 $VAR_V{$path} = $status;
+	      }
 	   } else {
-	       $VAR_V{$path} = $status;
+	      $VAR_V{$path} = $status;
+	   }
+	   if ( $rep eq "%rep%" ) {       # this is a repeated path
+	      my($rpath,$rvar) = split (/:/,$path);
+	      Srepeat($rpath,1);          # repeat without advancing
 	   }
 # invoke the monitor for the node, not for the variable
 	   $status = $VAR_V{$path} if ( $path =~ s/:.*// );
@@ -3452,6 +3506,90 @@ sub NewNode{
    $_mSMS_DocURL{$path}           = $_mSMS_DocURL{$p};		# inherit
    $_mSMS_supportfile{$path}      = $_mSMS_supportfile{$p};	# inherit
    $_mSMS_localsupportfile{$path} = $_mSMS_localsupportfile{$p};# inherit
+}
+# ------------------------------------------------------------------------------
+sub Srepeat{
+# Srepeat: treat a repeat in a node
+# synopsis: Srepeat($Path,[$NoAdvance])  # do not advance if NoAdvance != 0
+   my $Path = shift(@_);
+   my $NoAdv  = shift(@_) || 0;
+   my ($repeat,$rvar,$rstart,$rend,$rint);
+   my ($var);
+   $repeat = $REPEAT{$Path};
+   if ( $repeat) {
+      ($rvar,$rstart,$rend,$rint) = split(/\s+/,$repeat);
+      $var = "$Path:$rvar";
+      if ( $NoAdv or $VAR_V{$Path} == $STSGNF{"complete"} ) {
+# avoid advancing (notably: if this is a recovery from CKPFILE)
+         if ( $NoAdv > 0 ) {
+            $VAR_state{$var} = 0;
+         } elsif ( $NoAdv == 0 ) {
+            if ( $VAR_T{$var} eq 'D' ) {  # increment date
+               $VAR_V{$var} = newdate($VAR_V{$var}, $rint);
+            } else {
+               $VAR_V{$var} = $VAR_V{$var} + ($rint);
+            }
+         }
+         if ( $VAR_V{$var} > $rend ) {   # this loop is complete
+            $VAR_V{$var} = $rstart;      # reset counter
+         }
+         if ($DEBUG > 4 ) {
+            print DBFILE "Srepeat: new counter value $var=$VAR_V{$var}\n";
+         }
+      }
+   }
+}
+# ------------------------------------------------------------------------------
+sub newdate{
+# newdate: calculate new date from old plus increment (in days, pos or neg)
+# synopsis: $newdate=newdate($date,$dif);
+# author: Gerard Cats, 2 September 2000
+   my $old=shift(@_);
+   my $inc=shift(@_);
+   $old=idat2c($old)+$inc;
+   return ic2dat($old);
+}
+# ------------------------------------------------------------------------------
+sub ic2dat{
+# ic2dat: return date from century day
+# synopsis: $date=ic2dat($Cday);
+# author: Gerard Cats, 2 June 2000
+   my $Cday=shift(@_);
+   local($y, $m, $d, $l, $m);
+
+      $l = $Cday + 68569 + 2415020;
+      $d = 4*$l;
+      $n = ($d-$d%146097) / 146097;
+      $d = 146097*$n + 3;
+      $l = $l - ( $d-$d%4) / 4;
+      $d = 4000*($l+1);
+      $y = ( $d-$d%1461001 ) / 1461001;
+      $d = 1461*$y;
+      $l = $l - ($d-$d%4)/ 4 + 31;
+      $d = 80*$l;
+      $m = ($d-$d%2447) / 2447;
+      $d = 2447*$m;
+      $d = $l - ($d-$d%80)/ 80;
+      $l = ($m-$m%11) / 11;
+      $m = $m + 2 - 12 * $l;
+      $y = 100 * ( $n- 49 ) + $y + $l;
+
+   return 10000*$y+$m*100+$d;
+}
+# ------------------------------------------------------------------------------
+sub idat2c{
+# idat2c: return century day from date
+# synopsis: $cday=idat2c($Date);
+# author: Gerard Cats, 2 June 2000
+   my $Date=shift(@_);
+   local($y,$m,$d,$r);
+   $y=($Date-$Date%10000)/10000;
+   $r=$Date-$y*10000;
+   $m=($r-$r%100)/100+1;
+   $d=$r-$m*100;
+   if($m<=3){ $y=$y-1; $m=$m+12; }
+   $r=($y - $y%100)/100;
+   return 365*$y-693923+($y-$y%4)/4 -$r+($r-$r%4)/4+int(30.6001*$m)+$d;
 }
 # ------------------------------------------------------------------------------
 sub isadate{
