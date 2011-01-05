@@ -94,7 +94,7 @@ $NESTED_HIGHRES_DOMAIN  = 'TEST_2.5';
    'ALARO_VLEV' => 'HIRLAM_60',
    'DOMAIN' => 'DENMARK',
    'VLEV' => '65',
-   'LARGE_EC_BD' => 'no',
+   'LARGE_EC_BD' => 'yes',
  },
 
  'gimle' => {
