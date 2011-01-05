@@ -167,7 +167,7 @@ PROGRAM gl
        lmakemean = .TRUE.
 
     CASE('-s')
-       printlev = 0
+      printlev = 0
 
     CASE('-q')
        CALL cross_check_trans_tab
