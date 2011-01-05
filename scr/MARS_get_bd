@@ -151,17 +151,29 @@ else
 
 fi
 
+#
+# Set main MARS type depending on forecast length
+#
+
+if [ $LL -eq 0 ]; then
+  TYPE=AN
+else
+  TYPE=FC
+fi 
+
 
 #
 # Build the MARS retrieveal
 #
 
+#
 # Surface parameters
+#
 
 cat >> $FILE <<EOF         
 $MARS_COMMAND,
     CLASS      = OD,
-    TYPE       = FC,
+    TYPE       = $TYPE,
     STREAM     = $STREAM,
     EXPVER     = 0001,
     PARAM      = 32/33/39/40/41/42/139/141/170/183/198/235/236,
@@ -202,7 +214,8 @@ cat >> $FILE <<EOF
     LEVTYPE    = SFC
 EOF
 
-# SST and SIC
+
+# SST and SIC, should always be analysis 
 
 SURFPARAM="31/34/43"
 [ $DTG -lt 2007060500 ] && SURFPARAM="31/34"
@@ -236,34 +249,37 @@ if [ $BDSTRATEGY == "jb_ensemble" ] ; then
    #
 
    JB_ENS_MEMBER=${JB_ENS_MEMBER-1}
+   MARS_TYPE=PF
 
 cat >> $FILE <<EOF         
     CLASS      = RD,
-    TYPE       = PF,
+    TYPE       = $MARS_TYPE,
     STREAM     = ENFO,
     EXPVER     = EX4L,
     NUMBER     = $JB_ENS_MEMBER
 EOF
 
-   MARS_TYPE=PF
 
 else
 
+   MARS_TYPE=$TYPE
+
 cat >> $FILE <<EOF         
     CLASS      = OD,
-    TYPE       = FC
+    TYPE       = $MARS_TYPE
 EOF
 
-   MARS_TYPE=AN
-
 fi
+
+
+# Get specific humidity
 
 cat >> $FILE <<EOF         
 $MARS_COMMAND,
     REPRES     = GG,
     PARAM      = Q
 $MARS_COMMAND,
-    TYPE       = $MARS_TYPE,
+    TYPE       = AN,
     LEVELIST   = 1,
     REPRES     = SH,
     STEP       = 0,
