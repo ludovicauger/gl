@@ -7,7 +7,8 @@ SUBROUTINE get_aladin_climate(nclimkey,climkey,nlon,nlat,	&
  USE cadre
  USE griblist
  USE konstants, ONLY : refpres
- USE spectral,  ONLY : sp_oro,nspec,do_spectral,setup_spectral,espareord,spg
+ USE spectral,  ONLY : sp_oro,nspec,do_spectral,setup_spectral,&
+   & espareord,spg,truncx,LNOEXTZ,NGPTOT
  USE fa_and_grib
  USE namelist_control, ONLY : printlev
 
@@ -65,10 +66,12 @@ SUBROUTINE get_aladin_climate(nclimkey,climkey,nlon,nlat,	&
  ! 
 
  IF (do_spectral) CALL setup_spectral(climgeo)
- IF (ALLOCATED(sp_oro)) DEALLOCATE(sp_oro)
- ALLOCATE(sp_oro(nspec))
- WRITE(6,*)'Read spectral orography'
- CALL facile(iret,klun,'SPECSURF'    ,0,'GEOPOTEN',sp_oro,.TRUE.)
+ IF(.NOT.LNOEXTZ) THEN
+   IF (ALLOCATED(sp_oro)) DEALLOCATE(sp_oro)
+   ALLOCATE(sp_oro(nspec))
+   WRITE(6,*)'Read spectral orography from get_climate_aladin'
+   CALL facile(iret,klun,'SPECSURF'    ,0,'GEOPOTEN',sp_oro,.TRUE.)
+ ENDIF
 
  !
  ! Gridpoint orography 

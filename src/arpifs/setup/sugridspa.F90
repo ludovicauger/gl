@@ -101,6 +101,7 @@ SUBROUTINE SUGRIDSPA(&
 !     Modifications.
 !     --------------
 !      Original     : Dec 2005.
+!      M. Hortal    : 27 Oct 2010 introduce call to EUVSPE
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -108,7 +109,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMAFN   , ONLY : GFP_GFIS
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NF3D
+USE YOMMP    , ONLY : MYPROC
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NF3D, LNOEXTZ
 USE YOMDYNA  , ONLY : LNHX
 USE YOMCT0   , ONLY : N3DINI   ,LNHDYN   ,LELAM
 USE YOMFA    , ONLY : YFAT     ,YFAPD    ,YFAVD    ,YFASP    ,YFAUGEO  ,YFAVGEO
@@ -157,7 +159,6 @@ LOGICAL   :: LLREAD
 INTEGER(KIND=JPIM),   ALLOCATABLE :: ILEV(:)
 CHARACTER (LEN = 4),  ALLOCATABLE :: CLPREF(:)
 CHARACTER (LEN = 12), ALLOCATABLE :: CLSUFF(:)
-REAL(KIND=JPRB),      ALLOCATABLE :: ZSPU(:,:),ZSPV(:,:)
 REAL(KIND=JPRB),      ALLOCATABLE :: ZZSP(:),ZZSP2(:),ZZX(:,:),ZZU(:,:),ZZV(:,:)
 REAL(KIND=JPRB),      ALLOCATABLE :: ZGPFIELDS(:,:)
 
@@ -169,9 +170,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !nyc #include "euvgeovd.intfb.h"
 #include "rdpxfa.intfb.h"
 #include "reespe.intfb.h"
+#include "ereespe.intfb.h"
 #include "speree.intfb.h"
 !nyc #include "suspecg1.intfb.h"
 #include "uvspe.intfb.h"
+#include "euvspe.intfb.h"
 
 !     -------------------------------------------------------------------------
 
@@ -188,10 +191,6 @@ LLINOR=LDINOR
 IERR=0
 IF (I3DINI /= 0) THEN
   WRITE(NULOUT,*) ' SUGRIDSPA: N3DINI different from 0 not yet coded!'
-  IERR=IERR+1
-ENDIF
-IF (LELAM) THEN
-  WRITE(NULOUT,*) ' SUGRIDSPA: case LELAM not yet coded!'
   IERR=IERR+1
 ENDIF
 IF (LREACUF) THEN
@@ -216,12 +215,6 @@ ELSE
   ! k.y.: call to OPENFA is done under RDPXFA.
 ENDIF
 
-!        1.2 Conditional allocations
-
-IF (LELAM) THEN
-  ALLOCATE(ZSPU(NFLSUR,NSPEC2))
-  ALLOCATE(ZSPV(NFLSUR,NSPEC2))
-ENDIF
 
 !        1.3 Count fields read in g.p.
 
@@ -413,11 +406,12 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
     ENDDO
     ! Provides Vor and Div.
     IF (LELAM) THEN
-      !nyc Not yet coded, probably one of the following possibilities:
-      !nyc Either CALL EREESPE on (U,V) -> ZSPU,ZSPV
-      !nyc  then CALL EUVGEOVD(ZSPU,ZSPV,PSPVOR,PSPDIV,PSPUB,PSPVB)
-      !nyc  or CALL EUVSPE(PSPVOR,PSPDIV,ZZU,ZZV,NFLSUR,NFLEVG,1)
-      !nyc  which directly provides (PSPVOR,PSPDIV).
+      IF(LNOEXTZ) THEN
+        CALL EUVSPE(PSPVOR,PSPDIV,ZZU,ZZV,NFLSUR,NFLEVG,PSPUB,PSPVB)
+      ELSE
+        WRITE(NULOUT,*) ' SUGRIDSPA: case LELAM only coded if LNOEXTZ!'
+        IERR=IERR+1
+      ENDIF
     ELSE
       CALL UVSPE(PSPVOR,PSPDIV,ZZU,ZZV,NFLSUR,NFLEVG,1)
     ENDIF
@@ -429,7 +423,11 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
     DO JLEV=1,NFLEVG
       ZZX(IST:IEND,JLEV)=ZGPFIELDS(IST:IEND,IOFF+JLEV)
     ENDDO
-    CALL REESPE(NFLSUR,NFLEVG,PSPT,ZZX)
+    IF(LELAM) THEN
+      CALL EREESPE(NFLSUR,NFLEVG,PSPT,ZZX)
+    ELSE
+      CALL REESPE(NFLSUR,NFLEVG,PSPT,ZZX)
+    ENDIF
 
     ! Pressure departure variable:
     IF (LNHDYN) THEN
@@ -439,7 +437,11 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
       DO JLEV=1,NFLEVG
         ZZX(IST:IEND,JLEV)=ZGPFIELDS(IST:IEND,IOFF+JLEV)
       ENDDO
-      CALL REESPE(NFLSUR,NFLEVG,PSPSPD,ZZX)
+      IF(LELAM) THEN
+        CALL EREESPE(NFLSUR,NFLEVG,PSPSPD,ZZX)
+      ELSE
+        CALL REESPE(NFLSUR,NFLEVG,PSPSPD,ZZX)
+      ENDIF
     ENDIF
 
     ! Vertical divergence variable:
@@ -450,7 +452,11 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
       DO JLEV=1,NFLEVG
         ZZX(IST:IEND,JLEV)=ZGPFIELDS(IST:IEND,IOFF+JLEV)
       ENDDO
-      CALL REESPE(NFLSUR,NFLEVG,PSPSVD,ZZX)
+      IF(LELAM) THEN
+        CALL EREESPE(NFLSUR,NFLEVG,PSPSVD,ZZX)
+      ELSE
+        CALL REESPE(NFLSUR,NFLEVG,PSPSVD,ZZX)
+      ENDIF
     ENDIF
 
   ENDIF
@@ -473,7 +479,13 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
           DO JLEV=1,NFLEVG
             ZZX(IST:IEND,JLEV)=ZGPFIELDS(IST:IEND,IOFF+JLEV)
           ENDDO
-          CALL REESPE(NFLSUR,NFLEVG,PSPGFL(1:NFLSUR,1:NSPEC2,ISPGFL:ISPGFL),ZZX)
+          IF(LELAM) THEN
+            CALL EREESPE(NFLSUR,NFLEVG,&
+                & PSPGFL(1:NFLSUR,1:NSPEC2,ISPGFL:ISPGFL),ZZX)
+          ELSE
+            CALL REESPE(NFLSUR,NFLEVG,&
+                & PSPGFL(1:NFLSUR,1:NSPEC2,ISPGFL:ISPGFL),ZZX)
+          ENDIF
         CASE DEFAULT
           ! fill directly the spectral GFL to zero!
           PSPGFL(:,:,ISPGFL)=0.0_JPRB
@@ -482,7 +494,13 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
         DO JLEV=1,NFLEVG
           ZZX(IST:IEND,JLEV)=YGFLC(ISPGFL)%REFVALI
         ENDDO
-        CALL REESPE(NFLSUR,NFLEVG,PSPGFL(1:NFLSUR,1:NSPEC2,ISPGFL:ISPGFL),ZZX)
+        IF(LELAM) THEN
+          CALL EREESPE(NFLSUR,NFLEVG,&
+              & PSPGFL(1:NFLSUR,1:NSPEC2,ISPGFL:ISPGFL),ZZX)
+        ELSE
+          CALL REESPE(NFLSUR,NFLEVG,&
+              & PSPGFL(1:NFLSUR,1:NSPEC2,ISPGFL:ISPGFL),ZZX)
+        ENDIF
       CASE DEFAULT
         ! fill directly the spectral GFL to zero!
         PSPGFL(:,:,ISPGFL)=0.0_JPRB
@@ -503,22 +521,30 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
       ZZSP(IST:IEND)=LOG(ZZSP(IST:IEND))
     ENDIF
   ENDIF
-  CALL REESPE(1,1,PSPSP,ZZSP)
+  IF(LELAM) THEN
+    CALL EREESPE(1,1,PSPSP,ZZSP)
+  ELSE
+    CALL REESPE(1,1,PSPSP,ZZSP)
+  ENDIF
 
   ! Surface orography:
   IF (LLINOR) THEN
     IPT=IPT+1
     ZZSP(IST:IEND)=ZGPFIELDS(IST:IEND,IPT)
-    CALL REESPE(1,1,PSPOR,ZZSP)
+    IF(LELAM) THEN
+      CALL EREESPE(1,1,PSPOR,ZZSP)
+    ELSE
+      CALL REESPE(1,1,PSPOR,ZZSP)
     ! * Check that the g.p. initial orography is spectrally fitted,
     !   otherwise abort.
-    CALL SPEREE(1,1,PSPOR,ZZSP2)
-    ZZSP2(IST:IEND)=ABS(ZZSP2(IST:IEND)-ZZSP(IST:IEND))
-    IF (MAXVAL(ZZSP2(IST:IEND)) > 0.000001_JPRB) THEN
-      WRITE(NULOUT,*) ' SUGRIDSPA: gp orography SURFGEOPOTENTIEL'
-      WRITE(NULOUT,*) '  read on ARPEGE files not well spectrally fitted!'
-      WRITE(NULOUT,*) '  maxval(abs(speree*reespe*orog-orog))=',MAXVAL(ZZSP2(IST:IEND))
-      CALL ABOR1(' SUGRIDSPA: ABOR1 CALLED')
+      CALL SPEREE(1,1,PSPOR,ZZSP2)
+      ZZSP2(IST:IEND)=ABS(ZZSP2(IST:IEND)-ZZSP(IST:IEND))
+      IF (MAXVAL(ZZSP2(IST:IEND)) > 0.000001_JPRB) THEN
+        WRITE(NULOUT,*) ' SUGRIDSPA: gp orography SURFGEOPOTENTIEL'
+        WRITE(NULOUT,*) '  read on ARPEGE files not well spectrally fitted!'
+        WRITE(NULOUT,*) '  maxval(abs(speree*reespe*orog-orog))=',MAXVAL(ZZSP2(IST:IEND))
+        CALL ABOR1(' SUGRIDSPA: ABOR1 CALLED')
+      ENDIF
     ENDIF
   ENDIF
 
@@ -543,10 +569,6 @@ ENDIF ! (IFLDGPG > 0)
 
 !*       2.2 DEALLOCATE ARRAYS AND CLOSE FILE.
 
-IF (LELAM) THEN
-  DEALLOCATE(ZSPU)
-  DEALLOCATE(ZSPV)
-ENDIF
 
 ! k.y.: call to FAIRME has already been done in RDPXFA.
 

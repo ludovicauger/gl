@@ -11,7 +11,7 @@ if [ $SURFACE = "surfex" ] ; then
   # Hence we set surface to old and not surfex...
   SURFACE=old
 
-  Climate $BDCLIM $BDNLON $BDNLAT 0 0
+  Climate $BDCLIM $BDNLON $BDNLAT 0 0 $LNOEXTZ
 
 fi
 

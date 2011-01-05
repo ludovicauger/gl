@@ -39,6 +39,7 @@ SUBROUTINE CCHIEN(CDNOMA,KFILE,KINF)
 !       M.Hamrud      01-Oct-2003 CY28 Cleaning
 !       JD. GRIL    : 05-05-12 add Mercator Rotated/Tilted case
 !       R. El Khatib 13-Sept-2006 Debug, cleanings
+!       M. Hortal   : 27-Oct-2010 Eliminate extension zone from GP comp.
 ! End Modifications
 !-----------------------------------------------------------------------------
 
@@ -46,7 +47,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NMSMAX   ,NSMAX    ,&
- & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG  
+ & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG  ,LNOEXTZ
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NEDOM
@@ -70,7 +71,7 @@ INTEGER(KIND=JPIM), INTENT(INOUT) :: KINF
 !-----------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IINF, INIVER, INLATI, INXLON, ITRONC, ITYPTR
-INTEGER(KIND=JPIM) :: IMAXLEV, IMAXTRUNC, IMAXGL, IMAXLON
+INTEGER(KIND=JPIM) :: IMAXLEV, IMAXTRUNC, IMAXGL, IMAXLON, IDGL, ILON
 INTEGER(KIND=JPIM) :: I2NLOP(JPXPAH)
 REAL(KIND=JPRB) :: ZCLOPO, ZCODIL, ZEPS, ZREF, ZSLAPO, ZSLOPO
 REAL(KIND=JPRB) :: Z2SINLA(JPXGEO)
@@ -162,7 +163,14 @@ ENDIF
 
 ZEPS=1.E-6_JPRB
 IINF = MAX(KINF,-1)
-CALL ECHIEN(CLNOMA,NMSMAX,LMAP,NSMAX,NDGLG,NDLON,I2NLOP,Z2SINLA,&
+IF(LNOEXTZ) THEN
+  IDGL=NDGUXG-NDGUNG+1
+  ILON=NDLUXG-NDLUNG+1
+ELSE
+  IDGL=NDGLG
+  ILON=NDLON
+ENDIF
+CALL ECHIEN(CLNOMA,NMSMAX,LMAP,NSMAX,IDGL,ILON,I2NLOP,Z2SINLA,&
  & NFLEVG,VP00,VALH,VBH,IINF,ZEPS,NULOUT)  
 
 !-----------------------------------------------------------------------------

@@ -1,4 +1,5 @@
-SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
+SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,&
+ & LDLINEAR_GRID,LDSPLIT,&
  & KAPSETS,KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS,LDGRIDONLY)  
 !**** *ESETUP_TRANS* - Setup transform package for specific resolution
 
@@ -13,11 +14,13 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !     ----------
 !     CALL ESETUP_TRANS(...)
 
-!     Explicit arguments : KLOEN,LDSPLIT,KAPSETS are optional arguments
+!     Explicit arguments : LDSPLIT,KAPSETS are optional arguments
 !     -------------------- 
 !     KSMAX - spectral truncation required
-!     KDGL  - number of Gaussian latitudes
-!     KLOEN(:) - number of points on each Gaussian latitude [2*KDGL]
+!     KDGL  - number of x-rows in C+I+E area
+!     KDGUX - number of x-rows in C+I area
+!     KLOEN(:) - number of points on each x-row in C+I area if LNOEXTZ or
+!                 in C+I+E otherwise
 !     LDSPLIT - true if split latitudes in grid-point space [false]
 !     LDLINEAR_GRID - true if linear grid
 !     KAPSETS - Number of apple sets in the distribution [0]
@@ -54,6 +57,7 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !        02-11-14 C. Fischer: soften test on KDGL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Nmiri       15-Nov-2007 Phasing with TFL 32R3
+!        M. Hortal     12-Nov-2010 Introduction of LNOEXTZ
 
 !     ------------------------------------------------------------------
 
@@ -107,7 +111,8 @@ REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PTCDIS
 !ifndef INTERFACE
 
 ! Local variables
-LOGICAL :: LLP1,LLP2
+INTEGER(KIND=JPIM) :: IWIDEZONE, IDGL
+LOGICAL :: LLP1,LLP2,LLSIMEXTZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -164,13 +169,30 @@ D%NAPSETS = 0
 ! NON-OPTIONAL ARGUMENTS
 R%NSMAX = KSMAX
 RALD%NMSMAX=KMSMAX
-RALD%NDGUX=KDGUX
 R%NDGL  = KDGL
+RALD%NDGUXG=KDGUX
+RALD%NDGUNG=1
 RALD%NDGLSUR=KDGL+2
-R%NDLON =KLOEN(1)
+RALD%NDLUNG = 1
+IF(MAXVAL(KLOEN(:)) < 2*(KMSMAX+1)) THEN
+  RALD%LNOEXTZ=.TRUE.
+ELSE
+  RALD%LNOEXTZ=.FALSE.
+ENDIF
 
 IF (KDGL <= 0) THEN
   CALL ABORT_TRANS ('ESETUP_TRANS: KDGL IS NOT A POSITIVE NUMBER')
+ENDIF
+
+IWIDEZONE=R%NDGL-KDGUX
+IF(RALD%LNOEXTZ) THEN
+  IDGL=RALD%NDGUXG-RALD%NDGUNG+1
+  RALD%NDLUXG = KLOEN(1)
+  R%NDLON = RALD%NDLUXG + IWIDEZONE
+ELSE
+  IDGL=R%NDGL
+  RALD%NDLUXG = KLOEN(1)-IWIDEZONE
+  R%NDLON = KLOEN(1)
 ENDIF
 
 ! Optional arguments

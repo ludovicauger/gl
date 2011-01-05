@@ -68,6 +68,7 @@ SUBROUTINE SUEMPLAT(KDGL,KPROCA,KMYSETA,LDSPLIT,&
 !           -> lelam features in new routine suemplatb.F,
 !              not lelam features in new routine sumplatb.F
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M. Hortal     12-Nov-2010 Eliminate extension zone from GP comp.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -100,7 +101,7 @@ LOGICAL,INTENT(OUT) :: LDSPLITLAT(:)
 ! === END OF INTERFACE BLOCK ===
 INTEGER(KIND=JPIM) :: INDIC(KPROCA),ILAST(KPROCA)
 
-INTEGER(KIND=JPIM) ::  IPTRLATITUDE, JA, JGL
+INTEGER(KIND=JPIM) ::  IPTRLATITUDE, JA, JGL, ISTLAT, IENDLAT, IDLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
@@ -110,8 +111,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -----------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUEMPLAT_MOD:SUEMPLAT',0,ZHOOK_HANDLE)
-CALL SUEMPLATB(1,KDGL,KPROCA,G%NLOEN,LDSPLIT,&
- & KMEDIAP,KRESTM,INDIC,ILAST,RALD%NDGUX)  
+IF(RALD%LNOEXTZ) THEN
+  ISTLAT = RALD%NDGUNG
+  IENDLAT = RALD%NDGUXG
+  IDLON = RALD%NDLUXG-RALD%NDLUNG+1
+ELSE
+  ISTLAT = 1
+  IENDLAT = KDGL
+  IDLON = G%NLOEN(1)
+ENDIF
+CALL SUEMPLATB(ISTLAT,IENDLAT,KPROCA,IDLON,LDSPLIT,&
+ & KMEDIAP,KRESTM,INDIC,ILAST,RALD%NDGUXG)  
 
 !      -----------------------------------------------------------------
 
@@ -122,8 +132,13 @@ CALL SUEMPLATB(1,KDGL,KPROCA,G%NLOEN,LDSPLIT,&
 !     * Computation of first and last latitude of processor sets
 !       -----------  in grid-point-space -----------------------
 
-KFRSTLAT(1) = 1
-KLSTLAT(KPROCA) = KDGL
+IF(RALD%LNOEXTZ) THEN
+  KFRSTLAT(1) = RALD%NDGUNG
+  KLSTLAT(KPROCA) = RALD%NDGUXG
+ELSE
+  KFRSTLAT(1) = 1
+  KLSTLAT(KPROCA) = KDGL
+ENDIF
 DO JA=1,KPROCA-1
   IF(MYPROC==1 .AND. NPRINTLEV > 1)THEN  
     WRITE(NOUT,'("SUEMPLAT_MOD: JA=",I3," ILAST=",I3," INDIC=",I3)')&
@@ -145,7 +160,7 @@ KFRSTLOFF=KFRSTLAT(KMYSETA)-1
 !       NPTRFRSTLAT (pointer to the first latitude of each A set)
 !       NPTRLSTLAT  (pointer to the last  latitude of each A set)
 
-DO JGL=1,KDGL
+DO JGL=ISTLAT,IENDLAT
   KPTRLAT  (JGL)=-999
   LDSPLITLAT(JGL)=.FALSE.
 ENDDO
@@ -174,7 +189,7 @@ DO JA=1,KPROCA
 ENDDO
 KPTRFLOFF=KPTRFRSTLAT(KMYSETA)-1
 IF(MYPROC==1 .AND. NPRINTLEV > 1)THEN
-  DO JGL=1,KDGL       
+  DO JGL=ISTLAT,IENDLAT    
     WRITE(NOUT,'("SUEMPLAT_MOD: JGL=",I3," KPTRLAT=",I3," LDSPLITLAT=",L4)')&
     & JGL,KPTRLAT(JGL),LDSPLITLAT(JGL) 
   ENDDO

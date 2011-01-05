@@ -223,9 +223,9 @@ MODULE fa_and_grib
  ! no compare level
  !
 
-  IF (  (k%ttt == 109 .OR. k%ttt == 100) .AND. .NOT.              &
-       ((k%ppp == 152 .AND. k%lll == 001 .AND. k%ggg == 128) .OR. &
-        (k%ppp == 129 .AND. k%lll == 001 .AND. k%ggg == 128)) ) THEN
+  IF (  (k%ttt == 109 .OR.  k%ttt == 100) .AND. .NOT.              &
+       ((k%ppp == 152 .AND. k%lll == 001  .AND. k%ggg == 128) .OR. &
+        (k%ppp == 129 .AND. k%lll == 001  .AND. k%ggg == 128)) ) THEN
 
      DO i=istart,iend,order
         IF (trans_tab(i)%tab == k%ggg .AND. &

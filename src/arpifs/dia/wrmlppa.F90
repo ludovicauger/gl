@@ -10,7 +10,7 @@ USE YOMCT0   , ONLY : LCANARI  ,LELAM    ,LFBDAP   ,&
 USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLSUR   ,NPROMA   ,NSPEC2
+USE YOMDIM   , ONLY : NFLSUR   ,NPROMA   ,NSPEC2  ,LNOEXTZ
 USE YOMGC    , ONLY : GM
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  
 USE SURFACE_FIELDS_MIX, ONLY : NSURFL,&
@@ -22,7 +22,7 @@ USE SURFACE_FIELDS_MIX, ONLY : NSURFL,&
  & SD_VF, YSD_VFD, YSD_VF, SD_VP, YSD_VPD, YSD_VP, &
  & SD_VV, YSD_VVD, YSD_VV, SD_VD, YSD_VDD, YSD_VD,&
  & SD_VA, YSD_VAD, YSD_VA, SD_VC, YSD_VCD, YSD_VC
-USE YOMLUN   , ONLY : NULHWF   ,NULOUT
+USE YOMLUN   , ONLY : NULHWF   ,NULOUT  
 USE YOMMCC   , ONLY : LMCC01
 USE YOMMP    , ONLY : MYPROC   ,NSTROUT
 USE YOMOP    , ONLY : CFNHWF   ,MAXFIELD ,NAGDIO   ,NBGOUT
@@ -157,6 +157,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrfu.intfb.h"
 #include "wrgridua.intfb.h"
 #include "wrspeca.intfb.h"
+#include "wrgpa.intfb.h"
 #include "wrxfu.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -237,7 +238,11 @@ ENDIF
 
 IF ((CDCONF == 'A').OR.(CDCONF == 'F').OR.(CDCONF == 'D').OR.&
    & (CDCONF == 'J').OR.(CDCONF == 'Q')) THEN  
-  CALL WRSPECA(IUNTIN)
+  IF(LNOEXTZ) THEN
+    CALL WRGPA(IUNTIN)
+  ELSE
+    CALL WRSPECA(IUNTIN)
+  ENDIF
 ENDIF
 
 ! * One now restores "Tv" in SPT.

@@ -26,6 +26,7 @@ LNLON=${2?"Give NLON in config_exp.h before running Climate"}
 LNLAT=${3?"Give NLAT in config_exp.h before running Climate"}
 LNSMAX_LINE=${4?"Give NSMAX_LINE in config_exp.h before running Climate"}
 LNMSMAX_LINE=${5?"Give NMSMAX_LINE in config_exp.h before running Climate"}
+LNOEXTZ=${6-.false.}
 
 ##########################################
 # Check if the climate file(s) exist     #
@@ -148,6 +149,7 @@ cat << EOF > nam923_smoothing_description
    NDLUXG=$NDLUXG,
    NFLEVG=1,
    NMSMAX=$LNMSMAX_LINE
+   LNOEXTZ=$LNOEXTZ,
  /
  &NAMGEM
    NHTYP=0,
@@ -187,6 +189,7 @@ cat << EOF > nam923_description
    NDLUXG=$NDLUXG,
    NFLEVG=1,
    NMSMAX=$LNMSMAX_LINE,
+   LNOEXTZ=$LNOEXTZ,
  /
  &NAMGEM
    NHTYP=0,
