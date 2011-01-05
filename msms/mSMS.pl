@@ -3224,6 +3224,7 @@ sub parse_htmlsnippet{
    $result =~ s/\s*$/\n/;
    return $result;
 }
+
 sub ResolveInc{
 
    my $suite = shift (@_);
@@ -3236,24 +3237,27 @@ sub ResolveInc{
    $inpi="$ENV{HM_DATA}/".$suite.".tdfinc";
    print STDERR "Open include parsed file $inpi \n";
    open(OUT,">$inpi") || die "FATAL ERROR, couldn't open intermediate input file $inpi: $!; stopped";
+   my $pre = 0;
    while ( <IN> ) {
-     if  ( $_ =~ /include/ ) {
-      chomp ;
-       @inc = split(" ") ;
-        $inc = findpath($ENV{PATH}, "$inc[1]", 'r' ) ||
-            die "FATAL ERROR, couldn't locate include file $inc[1] in $ENV{PATH}; stopped";
-        open(INC,"<$inc") || die "FATAL ERROR, couldn't open input include file $inc: $!; stopped";
-        print STDERR " include $inc \n";
-        print OUT "# Start of $inc \n" ;
-        while ( <INC> ) {
-           print OUT $_ ;
-        }
-        close(INC);
-        print OUT "# End of $inc \n" ;
-     } ;
-     print OUT $_ ;
+      $pre = 1 if ( /^<PRE>$/ );
+      $pre = 0 if ( /^<\/PRE>$/ );
+      if ( $pre and $_ =~ /^\s*include\s/ ) {
+	 chomp ;
+	 @inc = split(" ") ;
+	 $inc = findpath($ENV{PATH}, "$inc[1]", 'r' ) ||
+	     die "FATAL ERROR, couldn't locate include file $inc[1] in $ENV{PATH}; stopped";
+	 open(INC,"<$inc") || die "FATAL ERROR, couldn't open input include file $inc: $!; stopped";
+	 print STDERR " include $inc \n";
+	 print OUT "# Start of $inc \n" ;
+	 while ( <INC> ) {
+	    print OUT $_ ;
+	 }
+	 close(INC);
+	 print OUT "# End of $inc \n" ;
+      }
+      print OUT $_ ;
 
-   } ;
+   }
 
    close(OUT);
    close(IN);
