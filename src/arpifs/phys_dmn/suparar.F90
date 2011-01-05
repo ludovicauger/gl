@@ -234,7 +234,7 @@ WRITE(UNIT=KULOUT,FMT='('' NRR = '',I3, &
 WRITE(UNIT=KULOUT,FMT='('' CMF_UPDRAFT = '',A5,&
  & '' CMF_CLOUD = '',A5,&
  & '' LMIXUV = '',L5,&
-   '' LHGT_CLDVAR = '',L5)')&
+ & '' LHGT_CLDVAR = '',L5)')&
  & CMF_UPDRAFT, CMF_CLOUD, LMIXUV, LHGT_CLDVAR
 
 ! -----------------------------------------------------------------------
