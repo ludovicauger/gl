@@ -25,7 +25,11 @@ endif
          task Build_gmkpack
          task Build_rootpack
             trigger ( Build_gmkpack == complete )
+ifeq($ENV{PLAYFILE},Install_rootpack)
+            edit FORCE_BUILD yes
+else
             edit FORCE_BUILD no
+endif
       endfamily # Rootpack_family
       task Build_master
          trigger ( Rootpack_family == complete )
