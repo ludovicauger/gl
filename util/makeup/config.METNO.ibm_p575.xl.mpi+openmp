@@ -7,7 +7,7 @@
 MOD=mod
 NPES=16
 
-FOPT=-O3 -qstrict -qmaxmem=-1 -q64=largetype -qextname -qarch=auto -qsaveopt -NS32648 -qspillsize=65536  -qmoddir=.
+FOPT=-O3 -qstrict -qnohot -qmaxmem=-1 -q64=largetype -qextname -qarch=auto -qsaveopt -NS32648 -qspillsize=65536  -qmoddir=.
 
 COPT=-O2 -qarch=auto
 
@@ -17,7 +17,7 @@ FDEFS=-WF,-qnotrigraph,-DRS6K,-DHIGHRES,-DADDRESS64,-D_ABI64,-DBLAS,-DUSE_SAMIO
 CC=xlc_r -g -q64
 CCFLAGS=-I/usr/lpp/ppe.poe/include $(COPT) $(CDEFS)
 
-FC=$(CMDROOT)/xlf_wrap -g
+FC=xlf90_r -g -qreport
 FCFLAGS=$(FOPT) $(FDEFS)
 
 FCFREE=-qsuffix=cpp=F90 -qfree=F90
@@ -64,3 +64,71 @@ XARGS=/usr/linux/bin/xargs
 FIND=/usr/linux/bin/find
 
 AUXSOURCES=sources.rs6000
+
+#############################################################
+# Special rules matching the old xlf_wrap
+#
+#
+###########################################################
+# arp 
+###########################################################
+ifeq ($(PROJ),arp)
+# Hot routines. Enable -qhot 
+cuadjtq.o:  FCFLAGS := $(subst -O3,-O4,$(FCFLAGS))
+cuadjtq.o:  FCFLAGS := $(subst -qnohot,-qhot,$(FCFLAGS))
+lwpad.o:  FCFLAGS := $(subst -O3,-O4,$(FCFLAGS))
+lwpad.o:  FCFLAGS := $(subst -qnohot,-qhot,$(FCFLAGS))
+lwptl.o:  FCFLAGS := $(subst -O3,-O4,$(FCFLAGS))
+lwptl.o:  FCFLAGS := $(subst -qnohot,-qhot,$(FCFLAGS))
+lwvdr%.o: FCFLAGS := $(subst -O3,-O4,$(FCFLAGS))
+lwvdr%.o: FCFLAGS := $(subst -qnohot,-qhot,$(FCFLAGS))
+srtm_spcvrt.o: FCFLAGS := $(subst -O3,-O4,$(FCFLAGS))
+srtm_spcvrt.o: FCFLAGS := $(subst -qnohot,-qhot,$(FCFLAGS))
+
+# Not Hot routines, need to turn off optimalisation on the 
+# following routines when compiling with openMP support
+canali.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+canali.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+verco.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+verco.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+slextpol.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+slextpol.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+cloudst%.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+cloudst%.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+suecae%.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+suecae%.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+suecozcaqua.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+suecozcaqua.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+rrtm_kgb%.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+rrtm_kgb%.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+su_%clim.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+su_%clim.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+su_so4_%.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+su_so4_%.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+suecozc.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+suecozc.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+suecso4%.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+suecso4%.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+suhdfvareps.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+suhdfvareps.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+suhdf.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+suhdf.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+suvert.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+suvert.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+suvertfe3.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+suvertfe3.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+endif
+
+# xla
+############################################################
+ifeq ($(PROJ),xla)
+# Hot routines
+random_numbers_mix.o: FCFLAGS := $(subst -O3,-O4,$(FCFLAGS))
+random_numbers_mix.o: FCFLAGS := $(subst -qnohot,-qhot,$(FCFLAGS))
+endif
+
+# general odbprint
+############################################################
+odbprint.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+odbprint.o: FCFLAGS := $(subst -qsmp,-qsmp:noopt,$(FCFLAGS))
+
