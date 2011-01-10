@@ -102,7 +102,7 @@ fi
 
 
 # Archive
-if [ "$HM_EXP" ] ; then
+if [ "$ARCHIVE_ECMWF" == "yes" ] ; then
 Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/climate
 Access_lpfs -to PGD.$TYPE ${HM_EXP}/climate/PGD.$TYPE || exit
 fi
