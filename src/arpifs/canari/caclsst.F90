@@ -371,7 +371,7 @@ IF (NECSST == 1) THEN
 !**      ENDIF
 
 !**   Read ECMWF SST and SIC
-      WRITE(NULOUT,*) 'Read SEA.TEMPERA'
+      WRITE(NULOUT,*) ' Read SEA.TEMPERA'
       CALL FACILE(IREP,NULCL1,'SURF',0,'SEA.TEMPERA',ZHIS,.FALSE.)
       ZSST(1:NGPTOT)=ZHIS(1:NGPTOT)
       CALL DISGRID(1,0,NGPTOTG,ZHIS)
@@ -379,11 +379,9 @@ IF (NECSST == 1) THEN
       ZFMIN = MINVAL(ZSST)
       ZFMAX = MAXVAL(ZSST)
       ZFMEAN = SUM(ZSST)/FLOAT(NGPTOT)
-      WRITE(NULOUT,*)'  ZSST - MIN  =', ZFMIN 
-      WRITE(NULOUT,*)'  ZSST - MAX  =', ZFMAX 
-      WRITE(NULOUT,*)'  ZSST - MEAN =', ZFMEAN 
+      WRITE(NULOUT,'(''    ZSST - min, mean, max: '',3E13.4)') ZFMIN, ZFMEAN, ZFMAX 
 
-      WRITE(NULOUT,*) 'Read SEA.ICECONC'
+      WRITE(NULOUT,*) ' Read SEA.ICECONC'
       CALL FACILE(IREP,NULCL1,'SURF',0,'SEA.ICECONC',ZHIS,.FALSE.)
       ZICE(1:NGPTOT)=ZHIS(1:NGPTOT)
       CALL DISGRID(1,0,NGPTOTG,ZHIS)
@@ -391,9 +389,7 @@ IF (NECSST == 1) THEN
       ZFMIN = MINVAL(ZICE)
       ZFMAX = MAXVAL(ZICE)
       ZFMEAN = SUM(ZICE)/FLOAT(NGPTOT)
-      WRITE(NULOUT,*)'  ZICE - MIN  =', ZFMIN 
-      WRITE(NULOUT,*)'  ZICE - MAX  =', ZFMAX 
-      WRITE(NULOUT,*)'  ZICE - MEAN =', ZFMEAN 
+      WRITE(NULOUT,'(''    ZICE - min, mean, max: '',3E13.4)') ZFMIN, ZFMEAN, ZFMAX                 
       CALL FAIRME(IREP,NULCL1,'UNKNOWN')
     ENDIF
   ENDIF
@@ -408,11 +404,11 @@ IF (NECSST == 1) THEN
   ENDIF
 
 !** Replace climatological SST with ECMWF SST,
-!** where this field NOT is missing (= -999.0)
+!** where this field NOT is missing ( = -9999.0 ) 
 !** 
   IF (LECSST) THEN     
     DO JL = 1,NGPTOT
-      IF (ZSST(JL) > 270.0_JPRB) ZFIELD(JL)=ZSST(JL)
+      IF (ZSST(JL) > 200.0_JPRB) ZFIELD(JL)=ZSST(JL)
     ENDDO
   ENDIF
 
@@ -421,7 +417,7 @@ ELSE
 !** Try to read SST field from boundary file
   NLBSST = 1
   CLNOMF='ICMSH'//CNMEXP(1:4)//'SST'
-  WRITE(NULOUT,*)'      CLNOMF:',CLNOMF
+  WRITE(NULOUT,*)' Try to read SST from boundary file'
   IPROLEC=1
   INQUIRE(FILE=CLNOMF,EXIST=LLEX)
   IF (.NOT.LLEX) THEN
@@ -442,7 +438,7 @@ ELSE
        & I8)') NINDAT,IFDAT
 !**   Read surface temperature from boundary file (T0M, assumed to be SST for water points. 
 !**                                               Should be the case for HIRLAM,ALADIN,ALARO & AROME)
-      WRITE(NULOUT,*) 'Read SURF  SURFTEMPERATURE'
+      WRITE(NULOUT,*) ' Read SURF  SURFTEMPERATURE'
       CALL FACILE(IREP,NULCL1,'SURF',0,'TEMPERATURE',ZHIS,.FALSE.)
       ZSST(1:NGPTOT)=ZHIS(1:NGPTOT)
       CALL DISGRID(1,0,NGPTOTG,ZHIS)
@@ -450,9 +446,7 @@ ELSE
       ZFMIN = MINVAL(ZSST)
       ZFMAX = MAXVAL(ZSST)
       ZFMEAN = SUM(ZSST)/FLOAT(NGPTOT)
-      WRITE(NULOUT,*)'  ZSST - MIN  =', ZFMIN
-      WRITE(NULOUT,*)'  ZSST - MAX  =', ZFMAX
-      WRITE(NULOUT,*)'  ZSST - MEAN =', ZFMEAN
+      WRITE(NULOUT,'(''    ZSST - min, mean, max: '',3E13.4)') ZFMIN, ZFMEAN, ZFMAX
 
       CALL FAIRME(IREP,NULCL1,'UNKNOWN')
     ENDIF
@@ -491,7 +485,7 @@ DO JSTGLO = 1,NGPTOT,NPROMA
   ENDDO
 ENDDO
 
-WRITE(NULOUT,'('' Ecriture champ de rappel SST terminee'',/)')
+WRITE(NULOUT,'(''  Ecriture champ de rappel SST terminee'',/)')
 
 !**----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CACLSST',1,ZHOOK_HANDLE)

@@ -9,4 +9,6 @@
   LAROME      =LAROME,
   LPRINT      =.FALSE.,
   CISBA       =CISBA,
+  LAESNM      =.TRUE.,
+  LECSST      =LECSST,
 /

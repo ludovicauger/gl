@@ -107,6 +107,9 @@ INTEGER :: J
  RZHZ0G = 1.0 
 !
 !nactex, canali
+!  LAESNM  : snow depth analysis
+!  LAESST  : sea surface temperature analysis
+!  LECSST  : use ECMWF SST
 !  RCLIMCA : coef. de rappel vers la climatologie des champs de surface
 !  RCLISST : coef. de rappel vers la climatologie de SST
 !  NSEAICE : utilsation limite glace SSM/I (et nb de jours de retard possible)
@@ -115,6 +118,9 @@ INTEGER :: J
 !  RWPIA   : Coefficient pour l'analyse de l'eau gelee
 !  RWPIB   : Coefficient pour l'analyse de l'eau gelee
 !
+ LAESNM  = .FALSE.
+ LAESST  = .FALSE. 
+ LECSST  = .FALSE.
 !RCLIMCA=0.045
  RCLIMCA = 0. ! no climatology relaxation
 !RCLISST=0.05 ! as in the original cacsts

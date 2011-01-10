@@ -16,8 +16,18 @@ trap "Trapbody $WDIR ; exit 1" 0
 set -x
 
 # Fetch first_guess and result from CANARI
-ln -s $WRK/first_guess       FG_OI_MAIN
-ln -s $WRK/CANARI            CANARI
+ln -s $WRK/first_guess          FG_OI_MAIN
+ln -s $WRK/CANARI               CANARI
+
+#--- ECMWF SST and SIC interpolated to model domain
+if [ "$HOST_MODEL" == "ifs" ] ; then
+  LECSST=.TRUE.
+  ln -sf  $WRK/ECMWF_CANARI_SST_SIC SST_SIC
+  [[ -f ./SST_SIC ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
+else
+  LECSST=.FALSE.
+  ln -sf $WRK/ELSCFHARMALBC000 SST_SIC
+fi
 
 # Copy first guess for surfex to SURFXINI.lfi. 
 # SURFEX need full file because it corrects with increments
@@ -41,6 +51,7 @@ fi
 
 sed -e "s/=LAROME/=$LAROME/" \
     -e "s/=CISBA/=\"${CISBA}\"/" \
+    -e "s/=LECSST/=$LECSST/" \
     $HM_LIB/nam/OI_MAIN.nam > OPTIONS.nam
 
 #

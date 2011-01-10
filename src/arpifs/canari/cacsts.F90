@@ -492,7 +492,9 @@ DO JROF = 1 , KNBPT
 !*   2.5  Rappel de SST, sur mer
 !*  Climatological SST over sea, has been replaced by ECMWF SST in CACLSST
   ELSEIF ( PSD_VF(JROF,YSD_VF%YLSM%MP) <= 0.5_JPRB .AND. &
-     & RCLISST /= 0.0_JPRB ) THEN  
+!    & RCLISST /= 0.0_JPRB ) THEN  
+!   Combine Ts and SST only with old_surface (LAEICS=T)
+     & RCLISST /= 0.0_JPRB .AND. LAEICS) THEN
     PSP_RR(JROF,YSP_RR%YT%MP0) = (1.0_JPRB-RCLISST)*PSP_RR(JROF,YSP_RR%YT%MP0) &
      & +        RCLISST *PSP_CI(JROF,YSP_CI%YCI(8)%MP0)  
     PSP_SB(JROF,1,YSP_SB%YT%MP0) = PSP_RR(JROF,YSP_RR%YT%MP0)
