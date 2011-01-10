@@ -329,14 +329,14 @@ endif
 
 if(  $ENV{OPERATIONAL_POSTP} eq 'yes' )
   loop(FCL,0,$ENV{LLMAX_TS},1)
-    if(( $ENV{TDF_WRITUPTIMES} =~ /\b@FCL@\b/ ) || ( $ENV{TDF_PWRITUPTIMES} =~ /\b@FCL@\b/ ))
+    if(( $ENV{TDF_WRITUPTIMES} =~ /\b0*@FCL@\b/ ) || ( $ENV{TDF_PWRITUPTIMES} =~ /\b0*@FCL@\b/ ))
       ! If not POSTP or MAKEGRIB is set there is no need to make msms boxes even though the time is in TDF_PWRITUPTIMES
       if( ($ENV{POSTP} eq 'yes') || ($ENV{MAKEGRIB} eq 'yes' ))
                family Wait4file@FCL@
                   task Wait4file
                endfamily # Wait4file@FCL@
         ifeq($ENV{POSTP},yes)
-          if ( $ENV{TDF_PWRITUPTIMES} =~ /\b@FCL@\b/ )
+          if ( $ENV{TDF_PWRITUPTIMES} =~ /\b0*@FCL@\b/ )
                family Postpp@FCL@
                   trigger ( Wait4file@FCL@ == complete )
                   task Postpp
@@ -346,7 +346,7 @@ if(  $ENV{OPERATIONAL_POSTP} eq 'yes' )
         ifeq($ENV{MAKEGRIB},yes)                        
                family Makegrib@FCL@
           ! Set trigger depending of post-procesing was done or not
-          if (( $ENV{TDF_PWRITUPTIMES} =~ /\b@FCL@\b/ ) && ( $ENV{POSTP} eq 'yes' ))
+          if (( $ENV{TDF_PWRITUPTIMES} =~ /\b0*@FCL@\b/ ) && ( $ENV{POSTP} eq 'yes' ))
                   trigger (( Postpp@FCL@ == complete ) and ( Wait4file@FCL@ == complete ))
           else
                   trigger ( Wait4file@FCL@ == complete ) 
@@ -403,7 +403,7 @@ ifeq($ENV{OBSEXTR},none)
 endif
 loop(N,0,$ENV{LLMAX_TS},1)
 
-  if( $ENV{TDF_VERITIMES} =~ /\b@N@\b/ )
+  if( $ENV{TDF_VERITIMES} =~ /\b0*@N@\b/ )
             family fldextr@N@
     ifeq($ENV{FLDEXTR},no)
                complete 1
@@ -431,7 +431,7 @@ endif
 
 if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
   loop(N,0,$ENV{LLMAX_TS},1)
-    if( $ENV{TDF_PWRITUPTIMES} =~ /\b@N@\b/ )
+    if( $ENV{TDF_PWRITUPTIMES} =~ /\b0*@N@\b/ )
             family Postpp@N@
                task Postpp
             endfamily # Postpp@N@
@@ -448,7 +448,7 @@ endif
 
 if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
   loop(N,0,$ENV{LLMAX_TS},1)
-    if(( $ENV{TDF_WRITUPTIMES} =~ /\b@N@\b/ ) || ( $ENV{TDF_PWRITUPTIMES} =~ /\b@N@\b/ ))
+    if(( $ENV{TDF_WRITUPTIMES} =~ /\b0*@N@\b/ ) || ( $ENV{TDF_PWRITUPTIMES} =~ /\b0*@N@\b/ ))
             family Makegrib@N@
                task Makegrib
             endfamily # Makegrib@N@
