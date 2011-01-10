@@ -121,6 +121,9 @@ cat << EOF >> EXSEG1.nam
 &NAM_DIAG_ISBAn
  LPGD=.TRUE.,
 /
+&NAM_ISBAn
+  LCANOPY_DRAG=.TRUE.,
+/
 EOF
 else
 

@@ -61,6 +61,9 @@ cat << EOF >> EXSEG1.nam
 &NAM_DIAG_ISBAn
  LPGD=.TRUE.,
 /
+&NAM_ISBAn
+  LCANOPY_DRAG=.TRUE.,
+/
 EOF
    else
 
@@ -76,6 +79,9 @@ cat << EOF >> EXSEG1.nam
   LSURF_BUDGET=.TRUE.,
   LCOEF=.TRUE.,
   LSURF_VARS=.TRUE.,
+/
+&NAM_ISBAn
+  LCANOPY_DRAG=.TRUE.,
 /
 EOF
 
