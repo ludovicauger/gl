@@ -5,8 +5,6 @@
 default.sms:  the default SMS container
 %end
 
- export DTGEND=%DTGEND%
-
  #
  # Find the previous month within [DTGBEG,DTGEND]
  #

@@ -5,7 +5,6 @@
 default.sms:  the default SMS container
 %end
 
-export DTGEND=%DTGEND%
 export WRK=$HM_DATA
 
 #
