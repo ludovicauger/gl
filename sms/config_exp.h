@@ -498,6 +498,29 @@ case $DOMAIN in
       BDNLON=400                              # Number of points in intermediate area (x)
       BDNLAT=432                              # Number of points in intermediate area (y)
    ;;
+   GREENLAND)
+      TSTEP=150                               # Time step
+      NLON=576                                # Number of points (x)
+      NLAT=750                                # Number of points (y)
+      LONC=-40.0                              # Longitude of domain centre (degrees)
+      LATC=70.0                               # Latitude of domain center (degrees)
+      LON0=-40.0                              # Reference longitude of the projection (degrees)
+      LAT0=70.0                               # Reference latitude of the projection (degrees)
+      GSIZE=5000.                             # Grid size in meters (x,y)
+   ;;
+   NARSARSUAQ)
+      TSTEP=20                                # Time step
+      NLON=256                                # Number of points (x)
+      NLAT=256                                # Number of points (y)
+      EZONE=11                                # Number of points over extension zone (x,y)
+      LONC=-44.3                              # Longitude of domain centre (degrees)
+      LATC=60.2                               # Latitude of domain center (degrees)
+      LON0=-44.3                              # Reference longitude of the projection (degrees)
+      LAT0=60.2                               # Reference latitude of the projection (degrees)
+      GSIZE=2000.                             # Grid size in meters (x,y)
+      BDNLON=288                              # Number of points in intermediate area (x)
+      BDNLAT=288                              # Number of points in intermediate area (y)
+   ;;
    ICELAND)
       TSTEP=60                                # Time step
       NLON=288                                # Number of points (x)
