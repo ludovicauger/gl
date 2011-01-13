@@ -30,7 +30,7 @@
 # Extended usage
 # EXT_BDDIR and EXT_ACCESS can be defined by user
 # If we in sms/config_exp.h define and export e.g.
-# EXT_BDDIR=smhi:/data/ariv/E11/YYYY/MM/DD/HH/E11_@YYYY@@MM@@DD@@HH@@00+0@LLL@H00M
+# EXT_BDDIR=smhi:/data/ariv/E11/@YYYY@/@MM@/@DD@/@HH@/E11_@YYYY@@MM@@DD@@HH@00+0@LLL@H00M
 # with optional EXT_BDFILE=SOME_FILENAME
 # EXT_ACCESS=scp
 # We would expect to make an scp of EXT_BDDIR/EXT_BDFILE to BDDIR
@@ -39,7 +39,7 @@
 #
 # Alternatively nameing can be given in sms/config_exp.h via BDDIR
 # ("+" must be included) e.g.
-# BDDIR=/hirlam/RCRa/@YYYY@/@MM@/@DD@/@HH@/fc@YYYY@@MM@@DD@@HH00+@LLL@md
+# BDDIR=/hirlam/RCRa/@YYYY@/@MM@/@DD@/@HH@/fc@YYYY@@MM@@DD@@HH@00+@LLL@md
 # With filenames without the "+" you must define and export BDFILE in sms/config_exp.h
 #
 # Defined rules depending on HOST_MODEL
