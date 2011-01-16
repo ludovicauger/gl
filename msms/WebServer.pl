@@ -298,7 +298,7 @@ sub WsetStatus {
       }
       SnodeStC($path, $news);
 # set all parents to 'unknown'
-      SparentsStC( $path, "unknown" );
+      SparentsStC( $path, "unknown" ) unless ($news eq 'suspended');
    }
 ## Action to take in client
    my $content;
