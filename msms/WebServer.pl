@@ -272,10 +272,13 @@ sub WsetStatus {
 # Change status of task or family on client request
 # synopsis: WsetStatus(language,request,response,path,signal)
    my($lang,$req,$resp,$path,$num) = @_;
-#
+
    return unless ( &WcheckAuth($req,$resp) );
    $resp->header('Content-Type','text/plain');
-#
+
+   my $suspend_resume = ( $VAR_state{$path} == 1 or
+			  $num == $STSGNF{suspended} );
+
    if ($num > 8) {
       # (re-)queue all
       SubnodesStC($path,"queued");
@@ -297,8 +300,8 @@ sub WsetStatus {
 	 }
       }
       SnodeStC($path, $news);
-# set all parents to 'unknown'
-      SparentsStC( $path, "unknown" ) unless ($news eq 'suspended');
+# set all parents to 'unknown', unless this is a suspend/resume request
+      SparentsStC( $path, "unknown" ) unless ($suspend_resume);
    }
 ## Action to take in client
    my $content;
