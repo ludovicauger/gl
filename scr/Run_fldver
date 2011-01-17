@@ -89,16 +89,26 @@ EOF
   fi
 
     II=`perl -e "printf('%4.4i', '$vv')"`
-  # Use analysis file if available
   if [ $N -eq 0 ] ; then
+     # At step 0 we have several options
      if [ "$ANAATMO" == "none" -o "$ANAATMO" == "blending" ] && \
         [ "$ANASURF" == "none" ] ; then
-       ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II fort.10
-     elif [ "$ANAATMO" == "4DVAR" ] ; then 
-           if [ -s $ARCHIVE/ICMSHANAL+0000 ] ; then
-             ln -s $ARCHIVE/ICMSHANAL+0000 fort.10
-           fi
+        # No assimilation, use the fc+00 file
+        ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II fort.10
+     elif [ "$ANAATMO" == "4DVAR" ] ; then
+        # 4DVAR
+        if [ "$ANASURF_MODE" == "before" ] ; then 
+           ln -fs $ARCHIVE/an fort.10
+        elif [ "$ANASURF_MODE" == "after" ] ; then
+           ln -fs $ARCHIVE/ICMSHANAL+0000 fort.10
+        elif [ "$ANASURF_MODE" == "both" ] ; then
+           ln -fs $ARCHIVE/ICMSHANAL+0000_2 fort.10
+        else
+           echo "ANASURF_MODE=$ANASURF_MODE is not coded in Run_fldver"
+           exit 1
+        fi
      else
+        # 3DVAR and/or surface assimilation
         if [ -s $ARCHIVE/ANAB1999+0000 ] ; then
           ln -s $ARCHIVE/ANAB1999+0000 fort.10
            if [ -s $ARCHIVE/ICMSHANAL+0000 ] ; then
@@ -111,6 +121,7 @@ EOF
         fi
      fi
   else
+     # Forecast step > 0
      ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II fort.10
   fi
 

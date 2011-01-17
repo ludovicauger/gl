@@ -23,9 +23,11 @@ OUTFILE=$WRK/MXMINI999_b+0000
 
 E927 -h -$LLL -i $INFILE -o $OUTFILE -v BOUNDARIES || exit
 
+# Store analysis from the beginnig of the window
+cp $WRK/MXMINI999_b+0000 $WRK/an_begwin
+
 # Normal exit
 cd ..
-
 rm -fr $WDIR
 trap - 0
 exit

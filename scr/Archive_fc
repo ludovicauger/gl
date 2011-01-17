@@ -42,7 +42,7 @@ if [ $ANAATMO = 4DVAR ] ; then
    # 
 
    [ -s MXMINI999+0000 ] && mv -f MXMINI999+0000 $ARCHIVE/an_lowres
-   [ -s MXMINI999_b+0000 ] && mv -f MXMINI999_b+0000 $ARCHIVE/an_highres
+   [ -s an_begwin ] && mv -f an_begwin $ARCHIVE/.
    [ -s ICMSHTRAJ+0003 ] && mv -f ICMSHTRAJ+0003 $ARCHIVE/an
    [ -s ANAB1999+0000 ] && mv -f ANAB1999+0000 $ARCHIVE/.
 

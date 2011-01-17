@@ -57,7 +57,6 @@ res=$( echo $ILRES | cut -d, -f$loop )
 
 cp $WRK/first_guess ICMSHTRAJINIT
 cp $WRK/MXMINI999_b+0000 ICMSHTRAJANIN 
-cp $WRK/MXMINI999_b+0000 $ARCHIVE/an_highres
 cp $WRK/ELSCFHARM_${res}x_hr+0003 ICMSHTRAJFGIN
 cp $WRK/first_guess ELSCFTRAJALBC000
 
