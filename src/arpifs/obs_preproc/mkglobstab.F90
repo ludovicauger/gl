@@ -42,6 +42,7 @@ SUBROUTINE MKGLOBSTAB
 !     R. El Khatib: 31-Aug-2007 Some omp directives disabled if NECSX
 !     B. CHAPNIK  : 22-Sep-2008 Removal of LSCREEN condition (for traj in aladin 4Dvar)
 !     E. Sevault  : 13-Jan-2009 Dynamic reallocation of some temporary obs count arrays
+!     M. Lindskog : 4-Jan-2011 Bugfix to prevent crash if obs in center of domain in case of LAM.
 !     ------------------------------------------------------------------
 
 USE YOMCT0B,ONLY: LECMWF
@@ -547,7 +548,7 @@ IF ( LELAM ) THEN
       DO JGL = 1,NLSTLAT(JA)-NFRSTLAT(JA)+1
         IGLG=JGL+NFRSTLAT(JA)-1
         IF(IGLG == NDGUNG) THEN
-          ZLATRS = REAL(NDGUNG,JPRB)
+          ZLATRS = REAL(NDGUNG,JPRB)-EPSILON(Z)
         ELSE
           ZLATRS = REAL(IGLG-1,JPRB)
         ENDIF
@@ -565,9 +566,9 @@ IF ( LELAM ) THEN
           DO JOBS = 1,ITSLTPROF(JTSLOT)
             ZLAT = ZLATOBS(IOFF+JOBS)
             ZLON = ZLONOBS(IOFF+JOBS)
-            IF(ZLAT /= RMDI  .AND. ZLON /= RMDI  .AND. &
-             & ZLAT <= ZLATRN .AND. ZLAT >= ZLATRS .AND. &
-             & ZLON >= ZLONW .AND. ZLON <= ZLONE ) THEN  
+            IF(ZLAT /= RMDI   .AND. ZLON /= RMDI   .AND. &
+             & ZLAT <= ZLATRN .AND. ZLAT >  ZLATRS .AND. &
+             & ZLON >= ZLONW  .AND. ZLON <= ZLONE ) THEN  
               IF(IPROCPROF(IOFF+JOBS) /= -99 .AND. IPROCPROF(IOFF+JOBS) /= IPE ) THEN
                 WRITE(NULERR,*) 'MKGLOBSTAB OBS ',JTSLOT,JOBS,' MULTIPLE ASSIGN ', &
                  & IPROCPROF(IOFF+JOBS),IPE
