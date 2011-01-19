@@ -53,7 +53,7 @@ if [[ -s $HM_LIB/src ]] ; then
    done
 fi
 if [[ -s $HM_LIB/util ]] ; then
-   rsync -aui $RSYNC_EXCLUDE --exclude=gmkpack --exclude=monitor/bin $HM_LIB/util . >> $HM_DATA/.makeup_changes || exit
+   rsync -aui $RSYNC_EXCLUDE --exclude=gmkpack --exclude=monitor/bin --exclude=monitor/scr/Env_exp $HM_LIB/util . >> $HM_DATA/.makeup_changes || exit
 fi
 
 # Check if sync's were done and remove the file if regexp ^> is not found
