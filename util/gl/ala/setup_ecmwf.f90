@@ -189,8 +189,6 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
 
  ! Do not require ice and evapotranspration
  readkey(iie-2:iie)%loptional = (/.TRUE.,.TRUE.,.TRUE./)
- ii_ps = iis
-
 
  ENDIF ! lskip_surface
 
