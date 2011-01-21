@@ -7,7 +7,8 @@
 $bedtime = 10 ;
 
 $EXP=$ARGV[0];
-$CKPFILE=$ARGV[1] ;
+$CONFIG=$ARGV[1] ;
+$CKPFILE=$ARGV[2] ;
 if ( $ENV{CONT_ON_FAILURE} ) { $CONT_ON_FAILURE=$ENV{CONT_ON_FAILURE} ; } 
                         else { $CONT_ON_FAILURE=0 ; } ;
 
@@ -75,7 +76,7 @@ SWEEP:
 
            } ;
            if ( $path eq "/$EXP" && $VAR_V{$path} =~ /1/ ) {
-             print FOL scalar(localtime())." COMPLETED $path \n";
+             print FOL scalar(localtime())." COMPLETED $CONFIG in $path \n";
              exit 0 ;
            } ;
         } ;

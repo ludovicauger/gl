@@ -17,12 +17,12 @@ default.sms:  the default SMS container
  done
 
  # Create child experiment name
- export FOLLOW_EXP=$HM_HOME/${EXP}_${TEST_EXP}
+ export FOLLOW_EXP=$HM_HOME/${EXP}_child
 
  # Check if this configuration is already tested
  CREATE_EXP=1
  [[ -s $HM_DATA/follow.log ]] && \
- { [[ $( grep -c "COMPLETED /${EXP}_${TEST_EXP}\b" $HM_DATA/follow.log ) -eq 0 ]] || \
+ { [[ $( grep -c "COMPLETED ${TEST_EXP}" $HM_DATA/follow.log ) -eq 0 ]] || \
  CREATE_EXP=0 ; }
 
  if [ $CREATE_EXP -eq 1 ] ; then

@@ -14,22 +14,18 @@ default.sms:  the default SMS container
  done
 
  HM_FOLLOW=$( dirname $HM_DATA )
-    MY_EXP=${EXP}_${TEST_EXP}
+    MY_EXP=${EXP}_child
 
  # Check if this configuration is already tested
  FOLLOW_EXP=1
  [[ -s $HM_DATA/follow.log ]] && \
- { [[ $( grep -c "COMPLETED /${EXP}_${TEST_EXP}\b" $HM_DATA/follow.log ) -eq 0 ]] || \
+ { [[ $( grep -c "COMPLETED ${TEST_EXP}" $HM_DATA/follow.log ) -eq 0 ]] || \
  FOLLOW_EXP=0 ; } 
 
  if [ $FOLLOW_EXP -eq 1 ] ; then
     sleep 2
-    if [ ! -f $HM_DATA/.${TEST_EXP}_has_started -a $TESTBED_CONT_ON_FAILURE -ne 0 ]; then
-      echo "WARNING: Experiment $TEST_EXP has not started but because TESTBED_CONT_ON_FAILURE != 0 testbed will continue!"
-    else
-      PLAYFILE_FOLLOW=$( Harmonie_testbed.pl -c $TEST_EXP -g PLAYFILE )
-      Follow_exp.pl $MY_EXP $HM_FOLLOW/$MY_EXP/$PLAYFILE_FOLLOW.check || exit
-    fi
+    PLAYFILE_FOLLOW=$( Harmonie_testbed.pl -c $TEST_EXP -g PLAYFILE )
+    Follow_exp.pl $MY_EXP $TEST_EXP $HM_FOLLOW/$MY_EXP/$PLAYFILE_FOLLOW.check || exit
  fi
 
 %include <end.h>
