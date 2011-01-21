@@ -128,13 +128,8 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
        ! Surface pressure is saved as ln(ps)
        !
 
-       WRITE(6,*)'FIELD:',TRIM(readkey(j)%name)
        ! Store logarithm of pressure
-!      IF ( TRIM(readkey(j)%name) == 'SURFPRESSION' .AND. MINVAL(allfld(:,:,j)) > 0._jprb) THEN
-       IF ( TRIM(readkey(j)%name) == 'SURFPRESSION') THEN
-       WRITE(6,*)'LOG PS!!!!'
-       allfld(:,:,j) = LOG(allfld(:,:,j))
-       ENDIF
+       IF ( TRIM(readkey(j)%name) == 'SURFPRESSION') allfld(:,:,j) = LOG(allfld(:,:,j))
 
        CALL faienc(iret,ounit,trim(t%cpar),t%flev,trim(t%ctyp),    &
                    allfld(:,:,j),.FALSE.)
@@ -152,11 +147,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
             .TRUE.,.TRUE.,0)
 
        ! Store logarithm of pressure
-       !IF ( TRIM(readkey(j)%name) == 'SURFPRESSION' .AND. MINVAL(allfld(:,:,j)) > 0._jprb) THEN
-       IF ( TRIM(readkey(j)%name) == 'SURFPRESSION') THEN
-       WRITE(6,*)'LOG PS!!!!'
-       allfld(:,:,j) = LOG(allfld(:,:,j))
-       ENDIF
+       IF ( TRIM(readkey(j)%name) == 'SURFPRESSION') allfld(:,:,j) = LOG(allfld(:,:,j))
 
        IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
        CALL gps(spfld,nspec,allfld(:,:,j),outgeo%nlon,outgeo%nlat)
