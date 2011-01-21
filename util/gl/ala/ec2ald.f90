@@ -19,7 +19,9 @@ SUBROUTINE ec2ald(infile,outfile)
  USE rotations, ONLY : rotate_winds,clear_rotation
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
                               ahalf,bhalf,afull,bfull,printlev,         &
-                              max_atmkey,atmkey,mlevkey,outkey,lswiconv
+                              max_atmkey,atmkey,mlevkey,outkey,         &
+                              lswiconv,lskip_surface,                   &
+                              ldemand_all_levels
  USE konstants, ONLY : gconv,rd1
 
  IMPLICIT NONE
@@ -216,7 +218,7 @@ SUBROUTINE ec2ald(infile,outfile)
  ! Transform ECMWF variables to ALADIN ISBA 2L
  !
 
- IF ( read_external_surface )       &
+ IF ( read_external_surface .AND. .NOT. lskip_surface )       &
  CALL  intp_ecmwf_surface(          &
        lunit,nreadkey,order,        &
        npar_surf,npar_surf_clim,    &
@@ -263,7 +265,7 @@ SUBROUTINE ec2ald(infile,outfile)
                readkey(j)%pos == -99 ) .AND.    &
           .NOT. readkey(j)%loptional          ) THEN
       CALL print_gribkey('Missing:',readkey(j))
-      CALL abort
+      IF ( ldemand_all_levels ) CALL abort
     ENDIF
 
     IF ( lwrap ) THEN
@@ -443,9 +445,12 @@ SUBROUTINE ec2ald(infile,outfile)
 
  ENDDO
 
- surfkey%name = 'SURFDENSIT.NEIGE'
- CALL soft_check_key_name(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos) = MAX(0._jprb,allfld(:,:,surfkey%pos))
+ IF ( .NOT. lskip_surface ) THEN
+    ! Make sure snow density > 0.
+    surfkey%name = 'SURFDENSIT.NEIGE'
+    CALL soft_check_key_name(surfkey,readkey(1:nreadkey),nreadkey)
+    allfld(:,:,surfkey%pos) = MAX(0._jprb,allfld(:,:,surfkey%pos))
+ ENDIF
 
 
  !        

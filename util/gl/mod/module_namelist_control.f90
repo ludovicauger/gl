@@ -79,6 +79,11 @@ MODULE namelist_control
  LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
  LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
                                            ! Soil Wetness Index
+ LOGICAL :: luse_any_sfc_time  = .FALSE.   ! Copy date/time information for surface fields 
+                                           ! from the input file. Allows more flexibility
+ LOGICAL :: lskip_surface                  ! Skip surface fields in ECMWF boundary interpolation
+ LOGICAL :: ldemand_all_levels             ! Allow missing top levels in ECMWF input file 
+
 
  LOGICAL :: change_keys   = .FALSE.
  LOGICAL :: qgropen
@@ -115,6 +120,9 @@ MODULE namelist_control
            ldemand_inside,                         &
            lignore_duplicates,                     &
            lswiconv,                               &
+           luse_any_sfc_time,                      &
+           lskip_surface,                          &
+           ldemand_all_levels,                     &
            lresample,                              &
            lnhdyn,lqgp,                            &
            afull,bfull,ahalf,bhalf,                &
@@ -205,6 +213,9 @@ MODULE namelist_control
   lresample      = .FALSE.
   qgropen        = .FALSE.
 
+  luse_any_sfc_time  = .FALSE.
+  lskip_surface      = .FALSE.
+  ldemand_all_levels = .TRUE.
   lignore_duplicates = .FALSE.
 
   climate_file  = 'climate_aladin'
