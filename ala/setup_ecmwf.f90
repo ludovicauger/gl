@@ -27,7 +27,7 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  ! Local
 
  INTEGER(KIND=jpim) :: i,j,iis,iie,nlev,             &
-                       ii_geo,nnnq
+                       ii_geo,ii_ps,nnnq
 
  CHARACTER(LEN=03) :: ci = ''
 
@@ -89,6 +89,14 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
     ENDIF
  ENDIF
 
+ IF ( lskip_surface ) THEN
+
+    npar_surf_clim = 0
+    npar_surf      = 0
+    iis = 0
+    iie = 0
+
+ ELSE
 
  !
  ! The following fields are taken from a
@@ -181,7 +189,10 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
 
  ! Do not require ice and evapotranspration
  readkey(iie-2:iie)%loptional = (/.TRUE.,.TRUE.,.TRUE./)
+ ii_ps = iis
 
+
+ ENDIF ! lskip_surface
 
  !
  ! Surface spectral fields
@@ -200,11 +211,12 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  readkey(iis:iie)%ggg = (/128,128/)
 
  !
- ! Save postions of Surface orography
+ ! Save postions of Surface orography and surface pressure
  ! Use it to change forecast length in the end
  !
-
+ ii_ps  = iis
  ii_geo = iie
+
 
  ! External boundary conditions
 
@@ -325,18 +337,21 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  outgeo%arakawa    = 'A'
 
  !
- ! Copy date and time from the input file
- ! Fill the fa names
+ ! Copy date and time from the surface pressure field
+ ! and fill the fa names
  !
 
+ CALL soft_check_key(readkey(ii_ps),glist%key,glist%nkey)
+
  DO i=1,nreadkey
-   readkey(i)%yy = glist%key(2)%yy
-   readkey(i)%mm = glist%key(2)%mm
-   readkey(i)%dd = glist%key(2)%dd
-   readkey(i)%hh = glist%key(2)%hh
-   readkey(i)%mn = glist%key(2)%mn
-   readkey(i)%ff = glist%key(2)%ff
-   readkey(i)%f0 = glist%key(2)%f0
+
+   readkey(i)%yy = readkey(ii_ps)%yy
+   readkey(i)%mm = readkey(ii_ps)%mm
+   readkey(i)%dd = readkey(ii_ps)%dd
+   readkey(i)%hh = readkey(ii_ps)%hh
+   readkey(i)%mn = readkey(ii_ps)%mn
+   readkey(i)%ff = readkey(ii_ps)%ff
+   readkey(i)%f0 = readkey(ii_ps)%f0
 
    IF ( TRIM(readkey(i)%name) == '#' ) THEN
        CALL find_grb(readkey(i),t,1)
@@ -355,6 +370,16 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  !
 
  CALL soft_check_key(readkey(ii_geo),glist%key,glist%nkey)
+
+ IF ( luse_any_sfc_time ) THEN
+    !
+    ! Copy the time stamp for all surface fields
+    ! from the input file 
+    !
+    DO i=1,ii_ps-1
+       CALL soft_check_key(readkey(i),glist%key,glist%nkey)
+    ENDDO
+ ENDIF
 
  ! Print a list 
  IF (printlev > 1 ) CALL print_allkeys(readkey,nreadkey)
