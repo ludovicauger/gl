@@ -11,6 +11,7 @@ STDERR->autoflush(1);
 $I_am = "__mSMS__";
 $ENV{$I_am} = 1 unless defined( $ENV{$I_am} );
 $pID = $$;
+$pIDfile = "mSMS.pid";
 
 # 1.  Command Line Arguments
 #     ----------------------
@@ -194,14 +195,15 @@ die "Option --monitored useless since remote monitoring disabled, stopped!"
 
 # 3.3 play the definition file if requested
 if ($play) {
-  # write process ID into file to indicate mSMS is running
-  open(PID, ">mSMS.pid") or die "cannot open mSMS.pid for writing";
-  print PID "$pID\n";
-  close(PID) or die "cannot close mSMS.pid";
+  # write process ID and suite def name into file to indicate mSMS is running
+  open(PID,">$pIDfile") or die "cannot open $pIDfile for writing";
+  print PID "$pID\n$msms\n";
+  close(PID) or die "cannot close $pIDfile";
+  $starttime = time;
 
   # Remove pid-file if scheduler dies
   $SIG{__DIE__} =
-      sub { unlink "mSMS.pid"; };
+      sub { unlink $pIDfile; };
   $SIG{TERM} = $SIG{QUIT} = $SIG{XCPU} = $SIG{ALRM} =
       sub { &RewriteCKP; die "got signal: $_[0]\n"; };
 
@@ -226,15 +228,15 @@ if ($play) {
   $SIG{__DIE__} = 'DEFAULT';
 
   # remove the pid-file
-  if ( open(PID, "mSMS.pid") ) {
+  if ( open(PID,$pIDfile) ) {
     chomp($ID = <PID>);
-    close(PID) or die "cannot close mSMS.pid";
-    if ("$ID" eq "$pID") {
-      print STDERR "mSMS: removing mSMS.pid\n";
-      unlink "mSMS.pid";
+    close(PID) or die "cannot close $pIDfile\n";
+    if ($ID eq $pID) {
+      print STDERR "mSMS: removing $pIDfile\n";
+      unlink $pIDfile;
     } else {
       # Should this really be allowed to happen???
-      print STDERR "mSMS: another mSMS process seems to run, leaving mSMS.pid untouched\n";
+      print STDERR "mSMS: another mSMS process seems to run, leaving $pIDfile untouched\n";
     }
   }
 }
@@ -1443,7 +1445,7 @@ sub MSMS{
    if ( ! eval $SCHEDULER ) {
       if ($@ and not $wchild) {
 	 seek STDERR,0,2;  # advance to end of log file
-	 print STDERR "Error in scheduler: $@\n" ;
+	 print STDERR "\nError in scheduler: $@\n" ;
       }
    }
    if ( $webOK ) {
@@ -2551,6 +2553,8 @@ sub Srunning{
    }
 # continue if monitored
    return 1 if ($xmon or $nowtime-$wconntime < 60);
+# continue if just started, to give monitor time to connect
+   return 1 if ($nowtime - $starttime < 30);
 # continue if in aborting state
    return $aborting;    # keep on submitting jobs as long as there are changes
 }
@@ -3242,20 +3246,20 @@ sub ResolveInc{
       $pre = 1 if ( /^<PRE>$/ );
       $pre = 0 if ( /^<\/PRE>$/ );
       if ( $pre and $_ =~ /^\s*include\s/ ) {
-	 chomp ;
-	 @inc = split(" ") ;
-	 $inc = findpath($ENV{PATH}, "$inc[1]", 'r' ) ||
-	     die "FATAL ERROR, couldn't locate include file $inc[1] in $ENV{PATH}; stopped";
-	 open(INC,"<$inc") || die "FATAL ERROR, couldn't open input include file $inc: $!; stopped";
-	 print STDERR " include $inc \n";
-	 print OUT "# Start of $inc \n" ;
-	 while ( <INC> ) {
-	    print OUT $_ ;
-	 }
-	 close(INC);
-	 print OUT "# End of $inc \n" ;
+      chomp ;
+       @inc = split(" ") ;
+        $inc = findpath($ENV{PATH}, "$inc[1]", 'r' ) ||
+            die "FATAL ERROR, couldn't locate include file $inc[1] in $ENV{PATH}; stopped";
+        open(INC,"<$inc") || die "FATAL ERROR, couldn't open input include file $inc: $!; stopped";
+        print STDERR " include $inc \n";
+        print OUT "# Start of $inc \n" ;
+        while ( <INC> ) {
+           print OUT $_ ;
+        }
+        close(INC);
+        print OUT "# End of $inc \n" ;
       }
-      print OUT $_ ;
+     print OUT $_ ;
 
    }
 

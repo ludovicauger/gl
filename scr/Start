@@ -125,13 +125,21 @@ fi  # end if-test on CLEAN
 # SMS runs in HM_DATA
 cd $HM_DATA
 
-# Check that another mSMS scheduler is not already running
+# Check that another mSMS scheduler is not already running for this EXP
 if [ -s mSMS.pid ]; then
-  echo "Another mini-SMS scheduler appears to be already running for this experiment!"
-  ps -fu $USER | grep mSMS | grep -v "grep mSMS"
-  echo "Remove $HM_DATA/mSMS.pid if you think there is no running mSMS."
-  echo "To connect the monitor (mXCdp) to the scheduler (mSMS), type: 'Harmonie mon'."
-  exit 1
+  pid=`head -1 mSMS.pid`
+  psu=`ps -fu $USER | grep mSMS | grep " $pid "`
+  if [ "$psu" = "" ]; then
+    echo "Removing $HM_DATA/mSMS.pid as process $pid is no longer running."
+    rm mSMS.pid
+    rm -f .webserver
+    sleep 1
+  else
+    echo "Another mSMS scheduler with pid $pid is already running for this experiment."
+    echo "$psu"
+    echo "To connect the monitor (mXCdp) to the running scheduler, type: 'Harmonie mon'."
+    exit 1
+  fi
 fi
 
 # StartDate etc: in the environment for the .tdf -> .def preprocessor
@@ -225,8 +233,6 @@ echo "   $PLAYFILE.log contains log of the run, produced by SMS"
 
 # Start standalone monitor talking to mSMS over http connection
 if [ ${mSMS_WEBPORT-1} -eq 1 ]; then
-   # Give the server some time to initialize
-   sleep 10
    echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp.log"
    nohup ${PERL_TK-perl} -S mXCdp.pl > mXCdp.log 2>&1 & 
 fi

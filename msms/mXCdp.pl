@@ -27,7 +27,10 @@ use File::Basename;
 
 ## Check proper invocation
 die "Usage: Harmonie mon\n" unless (exists $ENV{EXP} and exists $ENV{HM_DATA});
+$exp = $ENV{EXP};
+$HM_DATA = $ENV{HM_DATA};
 
+## Get options
 $DEBUG = 0;
 while( $_ = $ARGV[0],/^-./ ) {
    shift;
@@ -36,13 +39,34 @@ while( $_ = $ARGV[0],/^-./ ) {
    die "Unknown option: '$_'\n";
 }
 
-$exp = $ENV{EXP};
-$HM_DATA = $ENV{HM_DATA};
-if (exists $ENV{PLAYFILE}) {
-   $msms = $ENV{PLAYFILE};
+## Initialize
+$ppid = &mygetppid;       # my parent pid
+$mSpidf = 'mSMS.pid';     # mSMS pid-file
+$wsfile = '.webserver';   # file giving URL of server
+$msms = $ENV{PLAYFILE} if (exists $ENV{PLAYFILE});
+
+## Give mSMS some time to start if we were invoked from Start script
+my $maxtry = 15;
+for (my $ntry=0; $ntry<$maxtry; $ntry++) {
+   if (-s $mSpidf) {    # the scheduler is running
+      if ( not $msms and open(PID,$mSpidf) ) {
+	 chomp($mpID = <PID>);  # first line is mSMS pid
+	 chomp($msms = <PID>);  # second line is suite def name
+	 close(PID);
+      }
+      last if (-s $wsfile);     # wait also for http server to start
+   }
+   last if $ppid;       # started with "Harmonie mon"
+   sleep 1;
+}
+
+## Check suite definition file
+if ($msms) {
+   $die_msg = "mXCdp aborts because no definition file was found"
+       . " for playfile '$msms' in $HM_DATA" unless( -s "$msms.def" );
 } else {
-   # Find the most recently modified checkpoint file
-   my $minckpfage = time;
+   # Determine suite def file from most recently modified checkpoint file
+   my $minckpfage = 99999;
    my $ckpf = '';
    for my $file ( <$HM_DATA/*.check> ) {
       my $age = -M $file;
@@ -54,10 +78,10 @@ if (exists $ENV{PLAYFILE}) {
    if ($ckpf =~ m|.+/(.+)\.check$|) {
       $msms = $1;
    } else {
-      die "No checkpoint file found in $HM_DATA, abort!\n";
+      $die_msg = "mXCdp aborts because no scheduler is running"
+	  . " and no checkpoint file was found in $HM_DATA";
    }
 }   
-$ppid = &mygetppid;
 
 ## Open debug file if necessary
 if ($DEBUG > 0) {
@@ -103,7 +127,7 @@ $WUA->agent("mXCdp$ppid");
 if ($wrunning) {
    $wrunning = &WsendRequest('',\&WevalPL);
 }
-unless ($wrunning) {
+unless ($wrunning or $die_msg) {
    # No running server, read the definition file
    &Init($exp,$msms);
    &ParseDef($DEFFILE);
@@ -113,6 +137,12 @@ unless ($wrunning) {
 $folo = 1 - $wrunning;
 $xmon = &Xinit() or die "mXCdp graphics initialization failed - abort!\n";
 
+## Users should get a window also in case of severe errors
+if ($die_msg) {
+   alert($die_msg);
+   die "$die_msg\n";
+}
+
 &readCKPF($CKPFILE,1,1,0);
 $ckpf_size = (stat($CKPFILE))[7];
 
@@ -120,12 +150,26 @@ unless ($wrunning) {
    &WnoServer();
    &WrecoverData();
    &XfastUpdate();
-   my $pressed = $XMW->Dialog(-title => "No running server",
-			      -text  => "The mini-SMS server is currently not running.",
+   if ( -s $mSpidf ) {
+      $text = "The mSMS server does not accept HTTP connections.";
+      $but2 = "View $msms.log";
+      $tail = 1;
+   } elsif ( -s $CKPFILE ) {
+      $text = "The mini-SMS scheduler is not running.";
+      $but2 = "Start scheduler now";
+   } else {
+      $text = "The mSMS scheduler failed in the preparation step.";
+      $but2 = "View mSMS.log";
+      $tail = 0;
+   }
+   my $pressed = $XMW->Dialog(-title => "No contact with server",
+			      -text  => $text,
 			      -bitmap => 'info',
-			      -buttons => [ 'OK', 'Start server now' ])->Show;
-   if ( $pressed eq 'Start server now' ) {
+			      -buttons => [ 'OK', $but2 ])->Show;
+   if ( $pressed eq 'Start scheduler now' ) {
       &XstartmSMS(0);
+   } elsif ( $pressed =~ /^View (\S+)$/ ) {
+      &XviewFile($1,$tail);
    }
 }
 
@@ -158,7 +202,6 @@ if ( open(XRC,">$ENV{HOME}/.mxcdprc") ) {
 
 sub WgetServerURL {
 # check if the mini-SMS server accepts HTTP connections
-   my $wsfile = "$HM_DATA/.webserver";
    my $webhome;
    if (-r $wsfile) {
       chomp($webhome = qx(cat $wsfile));
@@ -267,8 +310,8 @@ sub WsM {
 
 sub WcheckServer {
 ## Check if the mSMS server is up and running
-   return 0 unless ( -s "mSMS.pid" );
-   return 0 unless ( -s ".webserver" );
+   return 0 unless ( -s $mSpidf );
+   return 0 unless ( -s $wsfile );
    $webhome = &WgetServerURL();
    if ($webhome =~ /^http/) {
       return &WsendRequest('',\&WevalPL);
@@ -338,7 +381,7 @@ sub alert {
 }
 
 sub mygetppid {
-# find the pid of the process that lauched us (getppid returns 1)
+# find the pid of the process that launched us (getppid returns 1)
    my $ppid = '';
    my $inode = (stat(STDOUT))[1];
    local(*DH);
@@ -375,8 +418,8 @@ sub SrunningActions {
       # ask the server for the current state of families and tasks
       unless ( &WsendRequest('_state',\&WevalPL) ) {
 	 return unless $xmon;
-	 if (not -s "mSMS.pid" or $noresp > 2) {
-	    if (not -s "mSMS.pid") {
+	 if (not -s $mSpidf or $noresp > 2) {
+	    if (not -s $mSpidf) {
 	       alert("The mSMS server has terminated.",'info');
 	    } else {
 	       alert("The mSMS server has not responded for a while, it may have died.",'info');
@@ -2786,13 +2829,13 @@ sub Xquit {
 sub XstartmSMS {
 ## Restart mini-SMS from the monitor
    my $ask = $_[0];
-   if ( -e "mSMS.pid" ) {
-      my $text = "Found mSMS.pid in $HM_DATA. This indicates that mSMS is already running, unless it was killed. If you are absolutely sure mSMS is not running, you may proceed.";
-      if ( ($XMW->Dialog(-title => "$SuiteList: remove mSMS.pid?",
+   if ( -e $mSpidf ) {
+      my $text = "Found $mSpidf in $HM_DATA. This indicates that mSMS is already running, unless it was killed. If you are absolutely sure mSMS is not running, you may proceed.";
+      if ( ($XMW->Dialog(-title => "$SuiteList: remove $mSpidf?",
 			 -text  => $text,
 			 -bitmap => 'question',
 			 -buttons => [ 'OK','Cancel' ])->Show) eq 'OK' ) {
-	 unlink "mSMS.pid";
+	 unlink $mSpidf;
       } else {
 	 return 0;
       }
@@ -2815,13 +2858,13 @@ sub XstartmSMS {
    system($cmd);
    $XMW->Busy;
    my $maxtry = 20;
-   for( $ntry=0; $ntry<$maxtry; $ntry++ ) {
-      last if ( -e "mSMS.pid" );
+   for( my $ntry=0; $ntry<$maxtry; $ntry++ ) {
+      last if ( -e $mSpidf );
       sleep 1;
    }
    sleep 3;
    $XMW->Unbusy;
-   unless ( -e "mSMS.pid" ) {
+   unless ( -e $mSpidf ) {
       alert("The mini-SMS server did not seem to start.");
       return;
    }
