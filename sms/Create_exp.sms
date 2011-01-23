@@ -33,8 +33,9 @@ default.sms:  the default SMS container
     [[ -s $FOLLOW_EXP ]] || mkdir $FOLLOW_EXP || exit
 
     cd $FOLLOW_EXP || exit
+    $MKDIR config-sh
 
-    cp $HM_WD/config-sh/*     $FOLLOW_EXP/
+    cp $HM_WD/config-sh/*     $FOLLOW_EXP/config-sh/
     rsync -vaux $HM_WD/Env_*  $FOLLOW_EXP/
 
     [[ -s $FOLLOW_EXP/sms ]] || mkdir $FOLLOW_EXP/sms
