@@ -17,7 +17,7 @@ default.sms:  the default SMS container
     MY_EXP=${EXP}_child
 
  # Archive data from this experiment
- mv $HM_FOLLOW/$MY_EXP/archive $HM_DATA/archive_$TEST_EXP || exit
+ mv $HM_FOLLOW/$MY_EXP/archive $HM_DATA/archive_$TEST_EXP || true
 
 %include <end.h>
 

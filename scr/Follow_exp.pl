@@ -28,7 +28,7 @@ SWEEP:
            next SWEEP;
         }
 
-        open CKPFILE_COPY, ">$HM_DATA/follow.check";
+        open CKPFILE_COPY, ">$HM_DATA/follow.check_copy";
 
         while ( <CKPFILE> ) {
 

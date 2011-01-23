@@ -710,11 +710,12 @@ unless ( $get_val eq "undefined" ) {
  if ( $start eq 0 ) { exit 0 } ;
  
  #
- # Update hm_CMODS in the target experiment
+ # Update hm_CMODS and possibly HM_EXP in the target experiment
  #
 
  open EO, ">> Env_system" or die "cannot open Env_system";
  print EO "hm_CMODS=$HM_WD\n";
+ if ( $ENV{HM_ARC} ) { print EO "HM_EXP=$ENV{HM_ARC}/$ENV{EXP}_$config\n" ; };
  close EO ;
 
  #
