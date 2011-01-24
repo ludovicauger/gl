@@ -109,6 +109,14 @@ if [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" ] ; then
    echo LSWICONV=$LSWICONV >> naminterp
 fi
 
+#
+# We do not need to bother about surface fields for the
+# boundary files, only for the initial file
+#
+if [ $MLL -gt 0 ] ; then
+   echo LSKIP_SURFACE=T, >> naminterp
+fi
+
 
 echo ' /' >> naminterp
 

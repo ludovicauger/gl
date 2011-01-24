@@ -18,6 +18,7 @@ SUBROUTINE hl2ald(infile,outfile)
  USE rotations, ONLY : rotate_winds,clear_rotation
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
                               ahalf,bhalf,afull,bfull,printlev,         &
+                              lskip_surface,                            &
                               atmkey,mlevkey,outkey
  USE konstants, ONLY : rd1, gconv
  USE yhlcond,   ONLY : ht273,prbice,dttabl
@@ -161,7 +162,7 @@ SUBROUTINE hl2ald(infile,outfile)
  ! Transform HIRLAM surface variables to ALADIN ISBA 2L
  !
 
- IF ( read_external_surface )            &
+ IF ( read_external_surface .AND. .NOT. lskip_surface ) &
  CALL intp_hl_surface(                   &
       lunit,nreadkey,order,              &
       ingeo,intpgeo,outgeo,climoro,      &
