@@ -137,7 +137,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 
 # Serial batch jobs on c1a
 @scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex',
-                'OI_main','gl_bd',
+                'OI_main','gl_bd','Testbed_comp',
                 'Prepare_pgd_fa','Prepare_pgd_lfi');
 
 # Parallel batch jobs on c1a

@@ -1,0 +1,36 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+default.sms:  the default SMS container
+%end
+
+
+ cd $HM_DATA/..
+
+ set -x 
+
+ ls -1 | grep  'testbed_trunk_[0-9]\{4\}\>' > $HM_DATA/foo$$
+ EXP2=$( tail -2 $HM_DATA/foo$$ | head -1 | sed 's/ //g' )
+ rm -f foo$$
+ 
+ cd $HM_DATA
+ ARCHIVE=$HM_DATA/archive
+ $MKDIR $ARCHIVE
+
+ for CONF in $( ls -1 | grep archive_ ) ; do
+    I=0
+    for F1 in $( find $CONF -name "ICMSHHARM*6" ) ; do
+       F2=$HM_DATA/../$EXP2/$F1
+       F1=$HM_DATA/$F1
+       LOG=$( echo $CONF | sed 's/archive_//' )
+       I=$( expr $I + 1 )
+       $BINDIR/xtool -f -f1 $F1 -f2 $F2 -s -of SCREEN > $ARCHIVE/$LOG.$I
+    done
+ done
+
+%include <end.h>
+
+%comment
+$Id$
+%end

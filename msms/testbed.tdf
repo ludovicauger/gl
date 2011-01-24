@@ -53,7 +53,11 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
         endif
       endfamily 
 
+
    endfamily # Testbed
+
+   task Testbed_comp
+        trigger ( Testbed == complete )
 
 endsuite
 
