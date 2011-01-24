@@ -83,6 +83,14 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
     ENDIF
  ENDIF
 
+ IF ( lskip_surface ) THEN
+ 
+    npar_surf_clim = 0
+    npar_surf      = 0
+    iis = 0
+    iie = 0
+
+ ELSE
 
  !
  ! The following fields are taken from a
@@ -163,6 +171,8 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  readkey(iis:iie)%lll = (/000,000,000,999,999,999,000,000,000,000,000/)
  readkey(iis:iie)%ttt = 105
  readkey(iis:iie)%nnn = 000
+
+ ENDIF ! lskip_surface
 
  !
  ! Surface spectral fields
