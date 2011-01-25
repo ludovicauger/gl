@@ -65,7 +65,7 @@ SWEEP:
         $error = "";
         for $path ( sort keys %VAR_V ) {
            if ( $VAR_V{$path} =~ /6/ && ! ($path =~ /:HH/) && ! ($path =~/:YMD/) && ! ($path =~/:progress/) ) {
-             $error = "ABORTED IN $path \n";
+             $error = "ABORTED IN $CONFIG $path \n";
              $error = $error . "ERROR WAS: $VAR_V{$path}\n";
 
              # Fail gracefully if that is requested
