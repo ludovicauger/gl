@@ -169,9 +169,10 @@ EOF
               if [ $DTG != $DTGBEG ]; then
                 if [ $ANAATMO == "4DVAR" ] || [ $ANAATMO == "3DVAR" ]; then
                   if [ $ANAATMO == "4DVAR" ] ; then
-                    $MPPGL $BINDIR/gl -p $FROMDIR/ICMSHTRAJ+0003 -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
-                    # Different FA fields points to the same GRIB space so skip blended analysis at the moment
-                    #$MPPGL $BINDIR/gl -p $FROMDIR/MXMINI999_b+0000 -o $ARCHIVE/ba${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+                    $MPPGL $BINDIR/gl -p $FROMDIR/an        -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+                    # Exclude the duplicated orography
+                    sed -e "s/\//exclkey%name = 'SPECSURFGEOPOTEN', \//" namelist_makegrib${MG} > foo
+                    $MPPGL $BINDIR/gl -p $FROMDIR/an_begwin -o $ARCHIVE/ba${DTG}+000grib -s -n foo || exit
                   else 
                     $MPPGL $BINDIR/gl -p $FROMDIR/MXMIN1999+0000 -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
                     $MPPGL $BINDIR/gl -p $FROMDIR/ANAB1999+0000  -o $ARCHIVE/ba${DTG}+000grib -s -n namelist_makegrib${MG} || exit
