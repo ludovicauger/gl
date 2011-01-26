@@ -2,11 +2,10 @@
 %include <hosts.h>
 
 %manual
-default.sms:  the default SMS container
+SaniDisk.sms:  Sanitise the local disks usage
 %end
 
-# Clean the working directory
-rm -rf $WRK
+perl -S SaniDisk.pl
 
 %include <end.h>
 

@@ -464,22 +464,28 @@ endif
             task AccuFldver
                trigger ( Fldver == complete )
          endfamily # Fldver_family
-         task Cleancycle
+         task Archive_c1a
             trigger (   Postp_family == complete and \
                       Gather_extract == complete and \
                          Grib_family == complete and \
                        Fldver_family == complete and \
                           obsmonitor == complete and \
                      Verify_harmonie == complete )
-         task Archive_c1a
 if( $ENV{COMPCENTRE} ne 'ECMWF' )
             complete 1
 endif
-            trigger ( Cleancycle == complete )
             edit SMSTRIES 2
+         task SaniDisk 
+            trigger (    Archive_c1a == complete and \
+                        Postp_family == complete and \
+                      Gather_extract == complete and \
+                         Grib_family == complete and \
+                       Fldver_family == complete and \
+                          obsmonitor == complete and \
+                     Verify_harmonie == complete )
          task CollectLogs
             edit SMSTRIES 2
-            trigger ( Archive_c1a == complete )
+            trigger ( SaniDisk == complete )
             edit ENVT 'FROM=../Postprocessing noABTonABT=1' 
          task Archive_ecgate
 if( $ENV{COMPCENTRE} ne 'ECMWF' )
