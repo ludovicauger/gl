@@ -151,31 +151,62 @@ else
 
 fi
 
-#
-# Set main MARS type depending on forecast length
-#
-
-if [ $LL -eq 0 ]; then
-  TYPE=AN
+if [ $BDSTRATEGY == "jb_ensemble" ] ; then
+   #
+   # Ensemble case
+   # JB_ENS_MEMBER=some_number has to be set and exported in config_exp.h
+   #
+   if [ "$DTG" -lt 2009010100 ]; then
+      EXPVER=1
+      CLASS=OD
+      TYPE=FC
+   elif [ "$DTG" -lt 2010062206 -a "$DTG" -gt 2009123000 ]; then
+      EXPVER=47
+      STREAM=ENDA
+      CLASS=OD
+      TYPE=FC
+      [ $LL -eq 0 ] && TYPE=AN
+   else
+      EXPVER=1
+      STREAM=ENDA
+      CLASS=OD
+      TYPE=FC
+      [ $LL -eq 0 ] && TYPE=AN
+   fi
 else
-  TYPE=FC
-fi 
+      CLASS=OD
+      EXPVER=1
+      TYPE=FC
+      [ $LL -eq 0 ] && TYPE=AN
+fi
 
+if [ $BDSTRATEGY == "jb_ensemble" -a $DTG -gt 2006110100 ] ; then
+
+   JB_ENS_MEMBER=${JB_ENS_MEMBER-1}
+
+cat >> $FILE <<EOF         
+$MARS_COMMAND,
+    NUMBER     = $JB_ENS_MEMBER,
+EOF
+else
+cat >> $FILE <<EOF         
+$MARS_COMMAND,
+EOF
+
+fi
 
 #
 # Build the MARS retrieveal
 #
-
 #
 # Surface parameters
 #
 
 cat >> $FILE <<EOF         
-$MARS_COMMAND,
-    CLASS      = OD,
+    CLASS      = $CLASS,
     TYPE       = $TYPE,
     STREAM     = $STREAM,
-    EXPVER     = 0001,
+    EXPVER     = $EXPVER,
     PARAM      = 32/33/39/40/41/42/139/141/170/183/198/235/236,
     DATE       = $DATE,
     TIME       = $HH,
@@ -202,16 +233,17 @@ cat >> $FILE <<EOF
 EOF
 
 # Use the prefetched file if it is available
-if [ -s $SOURCE ] ; then
+
+   if [ -s $SOURCE ] ; then
 cat >> $FILE <<EOF         
-    SOURCE     = "$SOURCE",
+   SOURCE     = "$SOURCE",
 EOF
-fi
+   fi
 
 fi
 
 cat >> $FILE <<EOF         
-    LEVTYPE    = SFC
+    LEVTYPE    = SFC 
 EOF
 
 
@@ -227,50 +259,66 @@ $MARS_COMMAND,
     PARAM      = $SURFPARAM
 EOF
 
+if [ $BDSTRATEGY == "jb_ensemble" ] ; then
+   #
+   # Ensemble case
+   # JB_ENS_MEMBER=some_number has to be set and exported in config_exp.h
+   #
+   if [ "$DTG" -lt 2009010100 ]; then
+      EXPVER=EX4L
+      STREAM=ENFO
+      CLASS=RD
+      TYPE=PF
+   elif [ "$DTG" -lt 2010062206 -a "$DTG" -gt 2009123000 ]; then
+      EXPVER=47
+      STREAM=ENDA
+      CLASS=OD
+      TYPE=FC
+      [ $LL -eq 0 ] && TYPE=AN
+   else
+      EXPVER=1
+      STREAM=ENDA
+      CLASS=OD
+      TYPE=FC
+      [ $LL -eq 0 ] && TYPE=AN
+   fi
+else
+      CLASS=OD
+      EXPVER=1
+      TYPE=FC
+      [ $LL -eq 0 ] && TYPE=AN
+fi
+
+if [ $BDSTRATEGY == "jb_ensemble" ] ; then
+
+   JB_ENS_MEMBER=${JB_ENS_MEMBER-1}
+
+cat >> $FILE <<EOF         
+$MARS_COMMAND,
+    NUMBER     = $JB_ENS_MEMBER,
+EOF
+else
+cat >> $FILE <<EOF         
+$MARS_COMMAND,
+EOF
+
+fi
 
 #
 # Model level fields
 #
 
 cat >> $FILE <<EOF         
-$MARS_COMMAND,
+    CLASS      = $CLASS,
+    TYPE       = $TYPE,
+    STREAM     = $STREAM,
+    EXPVER     = $EXPVER,
     STEP       = $LL,
     LEVTYPE    = ML,
     LEVELIST   = $LEVELIST,
     REPRES     = SH,
-    PARAM      = $PARAM_UPPER_AIR,
+    PARAM      = $PARAM_UPPER_AIR
 EOF
-
-if [ $BDSTRATEGY == "jb_ensemble" ] ; then
-
-   #
-   # Ensemble case
-   # JB_ENS_MEMBER=some_number has to be set and exported in config_exp.h 
-   #
-
-   JB_ENS_MEMBER=${JB_ENS_MEMBER-1}
-   MARS_TYPE=PF
-
-cat >> $FILE <<EOF         
-    CLASS      = RD,
-    TYPE       = $MARS_TYPE,
-    STREAM     = ENFO,
-    EXPVER     = EX4L,
-    NUMBER     = $JB_ENS_MEMBER
-EOF
-
-
-else
-
-   MARS_TYPE=$TYPE
-
-cat >> $FILE <<EOF         
-    CLASS      = OD,
-    TYPE       = $MARS_TYPE
-EOF
-
-fi
-
 
 # Get specific humidity
 
@@ -278,14 +326,20 @@ cat >> $FILE <<EOF
 $MARS_COMMAND,
     REPRES     = GG,
     PARAM      = Q
+EOF
+if [ $BDSTRATEGY == "jb_ensemble" -a "$DTG" -lt 2009010100 ]; then
+    TYPE=PF
+else
+    TYPE=AN
+fi
+cat >> $FILE <<EOF         
 $MARS_COMMAND,
-    TYPE       = AN,
     LEVELIST   = 1,
     REPRES     = SH,
+    TYPE       = $TYPE,
     STEP       = 0,
-    PARAM      = Z
+    PARAM      = Z 
 EOF
-
 
 if [ "$COMMAND" == RETRIEVE -o "$COMMAND" == PREFETCH ] ; then
  

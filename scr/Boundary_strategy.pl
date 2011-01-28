@@ -80,6 +80,7 @@ $rules{'aro'} = $rules{'ald'} ;
 # Copy environment information
 
 $dtg      = $ENV{DTG};
+$starthour  = $ENV{StartHour};
 $hh       = $dtg % 100 ;
 
 if ( $ENV{LLMAIN} ) { 
@@ -152,6 +153,14 @@ print "# BDFILE_REQUEST_METHOD is the method to the request BDFILE from e.g. MAR
 $write_surf_ini = 1 ;
 $first_dtg = 0;
 $hh_offset = substr($dtg,8,2) % $bdcycle ;
+if ( $strategy eq 'jb_ensemble' && $dtg >= 2010010100 ) { 
+   $hh_offset = 6;
+   if ( $starthour ne '00' && $starthour ne '12' ) { 
+   $hh_offset = 0;
+   }
+}
+print "# hh_offset is $hh_offset ; DTG is $DTG \n";
+
 $i         = 0;
 
 for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
