@@ -17,27 +17,134 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 # Analysis increments
 
- while getopts s:e:n: opt; do
+ while getopts s:e:n:p: opt; do
                 case $opt in
                         s) DTGBEG=$OPTARG  ;;
                         e) DTGEND=$OPTARG  ;;
                         n) DTGFIL=$OPTARG  ;;
+                        p) POST=$OPTARG    ;;
                 esac
  done
 
+# These variables are exported from outside
+
+set +x
+echo ---------------------------------
+echo "BINDIR         $BINDIR"
+echo "FLDVER_HOURS   $FLDVER_HOURS"
+echo "FLD_ARC        $FLD_ARC"
+echo "HL_DATA        $HL_DATA"
+echo "HM_DATA        $HM_DATA"
+echo ---------------------------------
+set -x
+
+# The default is to run average, stdv, bias and rmse
+# by defining STAT_ALL=yes, the following extra products are computed
+# squared, sum of analysis and forecasts, produc an*fc
+
+#STAT_ALL=yes
+STAT_ALL=no
+
+
+FCINT=6
+yy=$( mandtg -year  $DTGBEG )
+mm=$( mandtg -month $DTGBEG )
+dd=$( mandtg -day   $DTGBEG )
+hh=$( mandtg -hour  $DTGBEG )
+
+# Define the directory and file structures
+# HARMONIE
+
+if [ ! "$HM_DATA" = "" ] ; then
+    ARCHIVE=$HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/
+    FLD_ARC=$ARCHIVE
+    [[ -s $ARCHIVE ]] || { echo "$ARCHIVE does not exist, exit" ; exit 1 ; } 
+
+# HIRLAM
+
+elif [ ! "$HL_DATA" = "" ] ; then
+    ARCHIVE=$HL_DATA/@YYYY@@MM@@DD@_@HH@/
+    FLD_ARC=${FLD_ARC-$HL_DATA/FIELD_VERIF/fields/$DTGFIL}
+    [[ -d $FLD_ARC ]] || { mkdir -p  $FLD_ARC  ; } 
+
+else
+   echo "Error finding out HIRLAM or HARMONIE"
+   exit 1
+fi
+
+
+cat > namfile24 <<EOF
+ &naminterp
+ outkey%yy=$yy,
+ outkey%mm=$mm,
+ outkey%dd=01,
+ outkey%hh=00,
+ outkey%ff=00,
+ outkey%mn=00,
+ outkey%nobits=24,
+ $NAMLIS_E
+EOF
+
+
 # Average
+old="#"
+test -s  $FLD_ARC/acc_an_ave_$DTGFIL+000$POST && \
+    old="$FLD_ARC/acc_an_ave_$DTGFIL+000$POST" 
 $MPPGL $BINDIR/xtool \
- -sdtg1 $DTGBEG -edtg1 $DTGEND    \
- -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_an_@YYYY@@MM@@DD@@HH@+000 \
- -fcint $FCINT -o acc_an_ave_$DTGFIL+000 -op AVE
+    -sdtg1 $DTGBEG -edtg1 $DTGEND    \
+    -p1 $ARCHIVE/fld_an_@YYYY@@MM@@DD@@HH@+000$POST \
+    -a $old        \
+    -fcint $FCINT  \
+    -o acc_an_ave_$DTGFIL+000$POST \
+    -op AVE        \
+    -n namfile24
 
 # STDV
+
+old="#"
+test -s  $FLD_ARC/an_stdv_$DTGFIL+000$POST && \
+    old="$FLD_ARC/an_stdv_$DTGFIL+000$POST"
 $MPPGL $BINDIR/xtool \
  -sdtg1 $DTGBEG -edtg1 $DTGEND    \
- -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_an_@YYYY@@MM@@DD@@HH@+000 \
- -p2 acc_an_ave_$DTGFIL+000 \
- -fcint $FCINT -o acc_an_stdv_$DTGFIL+000 -op STDV
+ -p1 $ARCHIVE/fld_an_@YYYY@@MM@@DD@@HH@+000$POST \
+ -p2 acc_an_ave_$DTGFIL+000$POST \
+ -a $old        \
+ -fcint $FCINT  \
+ -o acc_an_stdv_$DTGFIL+000$POST \
+ -op STDV        \
+ -n namfile24
 
+
+if [ $STAT_ALL = yes ]; then
+
+# Square of analysis
+   old="#"
+   test -s  $FLD_ARC/acc_an_sqr_$DTGFIL+000$POST && \
+       old="$FLD_ARC/acc_an_sqr_$DTGFIL+000$POST" 
+   $MPPGL $BINDIR/xtool \
+       -sdtg1 $DTGBEG -edtg1 $DTGEND    \
+       -p1 $ARCHIVE/fld_an_@YYYY@@MM@@DD@@HH@+000$POST \
+       -a $old       \
+       -fcint $FCINT \
+       -o acc_an_sqr_$DTGFIL+000$POST \
+       -op SQR    \
+       -n namfile24 
+
+
+# Sum of analysis
+   old="#"
+   test -s  $FLD_ARC/acc_an_sum_$DTGFIL+000$POST && \
+       old="$FLD_ARC/acc_an_sum_$DTGFIL+000$POST" 
+   $MPPGL $BINDIR/xtool \
+       -sdtg1 $DTGBEG -edtg1 $DTGEND    \
+       -p1 $ARCHIVE/fld_an_@YYYY@@MM@@DD@@HH@+000$POST \
+       -a $old       \
+       -fcint $FCINT \
+       -o acc_an_sum_$DTGFIL+000$POST \
+       -op SUM       \
+       -n namfile24
+
+fi
 
 for LL in $FLDVER_HOURS ; do
 
@@ -45,39 +152,127 @@ for LL in $FLDVER_HOURS ; do
    DTGEND_FC=$( mandtg $DTGEND + -$LL )
    LLL=`perl -e "printf('%3.3i', '$LL')"`
 
-   # Average
-   $MPPGL $BINDIR/xtool \
-    -sdtg1 $DTGBEG_FC -edtg1 $DTGEND_FC \
-    -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_fc_@YYYY@@MM@@DD@@HH@+$LLL \
-    -fcint $FCINT -o acc_fc_ave_$DTGFIL+$LLL -op AVE
+   cat > namfile24 <<EOF
+ &naminterp
+ outkey%yy=$yy,
+ outkey%mm=$mm,
+ outkey%dd=01,
+ outkey%hh=00,
+ outkey%ff=$LL,
+ outkey%mn=00,
+ outkey%nobits=24,
+ $NAMLIS_E
+EOF
 
-   # STDV
+   # Average
+
+   old="#"
+   test  -s $FLD_ARC/acc_fc_ave_$DTGFIL+${LLL}$POST && \
+       old="$FLD_ARC/acc_fc_ave_$DTGFIL+${LLL}$POST"
    $MPPGL $BINDIR/xtool \
-    -sdtg1 $DTGBEG -edtg1 $DTGEND    \
-    -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_fc_@YYYY@@MM@@DD@@HH@+$LLL \
-    -p2 acc_fc_ave_$DTGFIL+$LLL \
-    -fcint $FCINT -o acc_fc_stdv_$DTGFIL+$LLL -op STDV
+       -sdtg1 $DTGBEG_FC -edtg1 $DTGEND_FC \
+       -p1 $ARCHIVE/fld_fc_@YYYY@@MM@@DD@@HH@+${LLL}$POST \
+       -a $old       \
+       -fcint $FCINT \
+       -o acc_fc_ave_$DTGFIL+${LLL}$POST \
+       -op AVE       \
+       -n  namfile24   
 
    # BIAS (an-fc)
+
+   old="#"
+   test  -s $FLD_ARC/acc_bias_$DTGFIL+${LLL}$POST && \
+       old="$FLD_ARC/acc_bias_$DTGFIL+${LLL}$POST"
    $MPPGL $BINDIR/xtool \
-    -sdtg1 $DTGBEG    -edtg1 $DTGEND    \
-    -sdtg2 $DTGBEG_FC -edtg2 $DTGEND_FC \
-    -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_an_@YYYY@@MM@@DD@@HH@+000 \
-    -p2 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_fc_@YYYY@@MM@@DD@@HH@+$LLL \
-    -fcint $FCINT -op DIFF -o acc_bias_$DTGFIL+$LLL
+       -sdtg1 $DTGBEG    -edtg1 $DTGEND    \
+       -sdtg2 $DTGBEG_FC -edtg2 $DTGEND_FC \
+       -p1 $ARCHIVE/fld_an_@YYYY@@MM@@DD@@HH@+000$POST \
+       -p2 $ARCHIVE/fld_fc_@YYYY@@MM@@DD@@HH@+${LLL}$POST \
+       -a $old       \
+       -fcint $FCINT \
+       -op DIFF      \
+       -o acc_bias_$DTGFIL+${LLL}$POST \
+       -n namfile24
 
    # RMSE (an-fc)**2
-   $MPPGL $BINDIR/xtool \
-    -sdtg1 $DTGBEG    -edtg1 $DTGEND    \
-    -sdtg2 $DTGBEG_FC -edtg2 $DTGEND_FC \
-    -p1 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_an_@YYYY@@MM@@DD@@HH@+000 \
-    -p2 $HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/fld_fc_@YYYY@@MM@@DD@@HH@+$LLL \
-    -fcint $FCINT -op RMSE -o acc_rmse_$DTGFIL+$LLL
 
+   old="#"
+   test  -s $FLD_ARC/acc_rmse_$DTGFIL+${LLL}$POST && \
+       old="$FLD_ARC/acc_rmse_$DTGFIL+${LLL}$POST"
+   $MPPGL $BINDIR/xtool \
+       -sdtg1 $DTGBEG    -edtg1 $DTGEND    \
+       -sdtg2 $DTGBEG_FC -edtg2 $DTGEND_FC \
+       -p1 $ARCHIVE/fld_an_@YYYY@@MM@@DD@@HH@+000$POST \
+       -p2 $ARCHIVE/fld_fc_@YYYY@@MM@@DD@@HH@+${LLL}$POST \
+       -a $old       \
+       -fcint $FCINT \
+       -op RMSE \
+       -o acc_rmse_$DTGFIL+${LLL}$POST \
+       -n namfile24
+
+   # STDV, note that STDV cannot be done cumulatively, so do it only 
+   #        $DTGBEG .ne. $DTGEND and acc_fc_stdv_$DTGFIL+${LLL}$POST does not
+   #        exist 
+
+   old="#"
+   if [ ! -s $FLD_ARC/acc_fc_stdv_$DTGFIL+${LLL}$POST ]; then
+       $MPPGL $BINDIR/xtool \
+	   -sdtg1 $DTGBEG -edtg1 $DTGEND    \
+	   -p1 $ARCHIVE/fld_fc_@YYYY@@MM@@DD@@HH@+${LLL}$POST \
+	   -p2 acc_fc_ave_$DTGFIL+${LLL}$POST \
+           -fcint $FCINT -o acc_fc_stdv_$DTGFIL+${LLL}$POST -op STDV \
+	   -n namfile24
+  fi
+
+   if [ $STAT_ALL = yes ]; then
+
+   # Sum
+       old="#"
+       test  -s $FLD_ARC/acc_fc_sum_$DTGFIL+${LLL}$POST && \
+	   old="$FLD_ARC/acc_fc_sum_$DTGFIL+${LLL}$POST"
+       $MPPGL $BINDIR/xtool \
+	   -sdtg1 $DTGBEG_FC -edtg1 $DTGEND_FC \
+	   -p1 $ARCHIVE/fld_fc_@YYYY@@MM@@DD@@HH@+${LLL}$POST \
+	   -a $old       \
+	   -fcint $FCINT \
+	   -o acc_fc_sum_$DTGFIL+${LLL}$POST \
+	   -op SUM       \
+	   -n  namfile24   
+      
+   # Square of forecasts valid now
+       old="#"
+       test  -s $FLD_ARC/acc_fc_sqr_$DTGFIL+${LLL}$POST && \
+	   old="$FLD_ARC/acc_fc_sqr_$DTGFIL+${LLL}$POST"
+       $MPPGL $BINDIR/xtool \
+	   -sdtg1 $DTGBEG_FC -edtg1 $DTGEND_FC \
+	   -p1 $ARCHIVE/fld_fc_@YYYY@@MM@@DD@@HH@+${LLL}$POST \
+	   -a $old       \
+	   -fcint $FCINT \
+	   -o acc_fc_sqr_$DTGFIL+${LLL}$POST\
+	   -op SQR    \
+	   -n  namfile24
+
+ # Product (an*fc)
+
+       old="#"
+       test  -s $FLD_ARC/acc_prod_$DTGFIL+${LLL}$POST && \
+	   old="$FLD_ARC/acc_prod_$DTGFIL+${LLL}$POST"
+       $MPPGL $BINDIR/xtool \
+	   -sdtg1 $DTGBEG    -edtg1 $DTGEND    \
+	   -sdtg2 $DTGBEG_FC -edtg2 $DTGEND_FC \
+	   -p1 $ARCHIVE/fld_an_@YYYY@@MM@@DD@@HH@+000$POST \
+	   -p2 $ARCHIVE/fld_fc_@YYYY@@MM@@DD@@HH@+${LLL}$POST \
+	   -a $old       \
+	   -fcint $FCINT \
+	   -op PROD  \
+	   -o acc_prod_$DTGFIL+${LLL}$POST \
+	   -n namfile24
+       
+   fi
 done
 
 # Archive
-mv acc_* $ARCHIVE || true 
+mv acc_* $FLD_ARC || true 
 
 # Normal exit
 cd ..
