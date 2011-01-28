@@ -56,9 +56,10 @@ hh=$( mandtg -hour  $DTGBEG )
 # HARMONIE
 
 if [ ! "$HM_DATA" = "" ] ; then
-    ARCHIVE=$HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/
     FLD_ARC=$ARCHIVE
-    [[ -s $ARCHIVE ]] || { echo "$ARCHIVE does not exist, exit" ; exit 1 ; } 
+    ARCHIVE=$HM_DATA/archive/@YYYY@/@MM@/@DD@/@HH@/
+    [[ -s $FLD_ARC ]] || { echo "$FLD_ARC does not exist, exit" ; exit 1 ; } 
+    NAMLIS_E=${NAMLIS_E-/}
 
 # HIRLAM
 
