@@ -663,12 +663,16 @@ SUBROUTINE any2any(infile,outfile)
            climkey%lll = 000
            climkey%ttt = 105
            CALL soft_check_key(climkey,readkey(1:nreadkey),nreadkey)
-
-           CALL soft_check_key(inkey,readkey,nreadkey)
-           IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,inkey%pos)  = allfld(:,:,inkey%pos) /( allfld(:,:,climkey%pos) * gconv)
-              allfld(:,:,j) = allfld(:,:,inkey%pos)
-              IF (printlev > 1 ) CALL print_gribkey('Rescale:',inkey)
+          
+           IF ( climkey%pos /= -1 ) THEN
+             CALL soft_check_key(inkey,readkey,nreadkey)
+             IF ( inkey%pos /= -1 ) THEN
+                allfld(:,:,inkey%pos)  = allfld(:,:,inkey%pos) /( allfld(:,:,climkey%pos) * gconv)
+                allfld(:,:,j) = allfld(:,:,inkey%pos)
+                IF (printlev > 1 ) CALL print_gribkey('Rescale:',inkey)
+             ENDIF
+           ELSE
+             CALL print_gribkey('Missing:',climkey)
            ENDIF
 
         ENDIF
