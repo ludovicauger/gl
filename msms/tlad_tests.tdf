@@ -12,6 +12,7 @@ edit EXP $ENV{EXP}
 edit ARGS ""		             # default arguments to a script
 edit ENVT ""		             # default environment to a script
 edit YMD ""		             # YMD not yet set
+edit RUN "0"                 # LSMIX is not used but still in the scripts
 edit HH "0"		             # hour not yet set, assume 0
 edit Env_system $ENV{ENV_SYSTEM}     # default
 edit TARGETNODE %SMSHOST%            # default is to compile native
@@ -24,6 +25,7 @@ edit SMSTRIES 1
 edit HM_WD $ENV{HM_WD}
 edit DTGBEG $ENV{DTGBEG}
 edit DTGEND $ENV{DTGEND}
+edit FORCE_BUILD ""
 ifeq($ENV{FULLSMS},yes)
 edit _mSMS_DocURL ""
 endif
@@ -38,6 +40,13 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
    family MakeCycleInput
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       trigger ( Build == complete )
+      family MARS
+         trigger ( ../InitRun == complete )
+         task MARS_stage_bd
+if( ( $ENV{COMPCENTRE} ne 'ECMWF' &&  $ENV{COMPCENTRE} ne 'SMHI' ) || $ENV{HOST_MODEL} =~ /a/ )
+            complete 1
+endif
+      endfamily # MARS
 
       family Hour
          repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
@@ -50,52 +59,74 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
          task Prepare_cycle
 
          family Climate
+ifeq($ENV{CREATE_CLIMATE},no)
+            complete 1
+endif
             trigger ( Prepare_cycle == complete )
+            family PGD
+if( $ENV{SURFACE} ne 'surfex' )
+                  complete 1
+endif
+               task Prepare_pgd_lfi
+               task Prepare_pgd_fa
+            endfamily # PGD
             task Climate
-ifeq($ENV{CREATE_CLIMATE},no)
-            complete 1
-endif
-            task Prepare_pgd
-if( $ENV{CREATE_CLIMATE} ne 'yes' || $ENV{SURFACE} ne 'surfex' )
-               complete 1
-endif
+               trigger ( PGD == complete )
             task ExtractBDclim
-if( $ENV{HOST_MODEL} ne 'ald' || $ENV{COMPCENTRE} ne 'ECMWF' )
+if( $ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs' || $ENV{COMPCENTRE} ne 'ECMWF' )
                complete 1
 endif
+if( ! ($ENV{HOST_MODEL} =~ /a/ || $ENV{BD_METHOD} eq 'gl_only' || $ENV{SURFACE} ne 'surfex' ) )
             task ClimateInter
-if( $ENV{HOST_MODEL} eq 'ald' || $ENV{CREATE_CLIMATE} ne 'yes' || $ENV{BD_METHOD} eq 'gl_only' )
-               complete 1
-endif
                trigger ( ExtractBDclim == complete )
-ifeq($ENV{CREATE_CLIMATE},no)
-            complete 1
 endif
          endfamily # Climate
 
          family Boundaries
-            trigger ( Climate == complete )
+            trigger ( Climate == complete and ../MARS/MARS_stage_bd == complete )
                task Boundary_strategy
-loop(N,0,$ENV{LLMAX},$ENV{BDINT})
+loop(N,0,$ENV{BDLLMAX},$ENV{BDINT})
             family LBC@N@
                trigger ( Boundary_strategy == complete )
                task ExtractBD
                task gl_bd
-if( ! ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs') )
+  if( ! ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs') )
                   complete 1
-endif
+  endif
                   trigger ( ExtractBD == complete )
-               task e927_bd
-if( ($ENV{PHYSICS} ne 'arome' && $ENV{HOST_MODEL} ne 'ald') || $ENV{BD_METHOD} eq 'gl_only' )
-                  complete 1
-endif
+  if( $ENV{HOST_MODEL} eq 'ala' && ( $ENV{PHYSICS} eq 'aladin' || $ENV{PHYSICS} eq 'arome' ) )
+               task Addsurf
                   trigger ( gl_bd == complete and ExtractBD == complete )
+  endif
+               task e927_bd
+  if( ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs' ) && $ENV{BD_METHOD} eq 'gl_only' )
+                  complete 1
+  endif
+  if( $ENV{HOST_MODEL} eq 'ala' && ( $ENV{PHYSICS} eq 'aladin' || $ENV{PHYSICS} eq 'arome' ) )
+                  trigger ( Addsurf == complete )
+  else
+                  trigger ( gl_bd == complete and ExtractBD == complete )
+  endif
             endfamily # LBC@N@
 endloop
+ifeq($ENV{SURFACE},surfex)
+  ifeq($ENV{HOST_MODEL},aro)
+            task Addsurf
+               trigger ( LBC0/ExtractBD == complete )
+  endif
+            task Prep_ini_surfex
+  ifeq($ENV{HOST_MODEL},aro)
+               trigger ( Addsurf == complete )
+  else
+               trigger ( LBC0/ExtractBD == complete )
+  endif
+endif
          endfamily # Boundaries
 
-         task Archive_log
-            trigger ( Boundaries == complete  )
+         task CollectLogs
+             edit SMSTRIES 2
+             trigger ( Boundaries == complete )
+             edit ENVT 'FROM=../MakeCycleInput noABTonABT=1'
       endfamily # Hour
    endfamily # MakeCycleInput
 
