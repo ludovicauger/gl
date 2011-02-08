@@ -1,5 +1,7 @@
 !     ######spl
       MODULE MODI_INIT_RESTART_TRIP_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 !
 !
@@ -27,6 +29,8 @@ END MODULE MODI_INIT_RESTART_TRIP_n
 !     ######spl
       SUBROUTINE INIT_RESTART_TRIP_n (KLUOUT,HFILE,KLON,KLAT,PLONMIN,PLONMAX,&
                                       PLATMIN,PLATMAX,HTITLE,HTIMEUNIT,OTIME )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################################
 !
 !!****  *INIT_RESTART_TRIP_n*  
@@ -93,6 +97,8 @@ INTEGER :: I, IND, INCID, INUM
 !
 ! * Number of restart variable
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_RESTART_TRIP_N',0,ZHOOK_HANDLE)
 IND = 1
 IF(CGROUNDW/='DEF') IND = IND + 1
 IF(LFLOODT)IND = IND + 3
@@ -176,6 +182,7 @@ DEALLOCATE(ZLAT    )
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INIT_RESTART_TRIP_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_RESTART_TRIP_n
 
 

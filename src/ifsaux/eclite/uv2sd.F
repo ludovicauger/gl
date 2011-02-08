@@ -33,5 +33,4 @@
       S=U*U+V*V
       S=SQRT(S)
       IF (LHOOK) CALL DR_HOOK('UV2SD',1,ZHOOK_HANDLE)
-      RETURN
       END

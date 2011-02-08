@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE SVINDY (T, K, YH, LDYH, DKY, IFLAG)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C     ##############################################
       REAL T, YH, DKY
       INTEGER K, LDYH, IFLAG
@@ -75,6 +77,8 @@ C
 C
       DATA HUN /100.0E0/, ZERO /0.0E0/
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SVINDY',0,ZHOOK_HANDLE)
       IFLAG = 0
       IF (K .LT. 0 .OR. K .GT. NQ) GO TO 80
       TFUZZ = HUN*UROUND*(TN + HU)
@@ -105,19 +109,25 @@ C
         DO 40 I = 1, N
  40       DKY(I) = C*YH(I,JP1) + S*DKY(I)
  50     CONTINUE
-      IF (K .EQ. 0) RETURN
+      IF (K .EQ. 0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('SVINDY',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
  55   R = H**(-K)
       CALL SSCAL (N, R, DKY, 1)
+      IF (LHOOK) CALL DR_HOOK('SVINDY',1,ZHOOK_HANDLE)
       RETURN
 C
  80   MSG = 'SVINDY-- K (=I1) illegal      '
       CALL XERRWV (MSG, 30, 51, 1, 1, K, 0, 0, ZERO, ZERO)
       IFLAG = -1
+      IF (LHOOK) CALL DR_HOOK('SVINDY',1,ZHOOK_HANDLE)
       RETURN
  90   MSG = 'SVINDY-- T (=R1) illegal      '
       CALL XERRWV (MSG, 30, 52, 1, 0, 0, 0, 1, T, ZERO)
       MSG='      T not in interval TCUR - HU (= R1) to TCUR (=R2)      '
       CALL XERRWV (MSG, 60, 52, 1, 0, 0, 0, 2, TP, TN)
       IFLAG = -2
+      IF (LHOOK) CALL DR_HOOK('SVINDY',1,ZHOOK_HANDLE)
       RETURN
       END SUBROUTINE SVINDY

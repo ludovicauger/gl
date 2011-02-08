@@ -12,6 +12,8 @@ SUBROUTINE CONVECTION_SHAL( KLON, KLEV, KIDIA, KFDIA, KBDIA, KTDIA,&
  & PURV, PURCI,&
  & LD_OUVTRANS, PUTEN, PVTEN,&
  & LD_OCHTRANS, KCH1, PCH1, PCH1TEN )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################################################################
 
 !!**** Interface routine to the fast Meso-NH shallow-convection code developed for ECMWF/ARPEGE
@@ -163,6 +165,8 @@ INTEGER,  DIMENSION(:), ALLOCATABLE  :: ICLBASS, ICLTOPS
 !*       1.   Allocate 2D (horizontal, vertical) arrays and additional ensemble arrays
 !             ------------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVECTION_SHAL',0,ZHOOK_HANDLE)
 ALLOCATE( ZTTENS(KLON,KLEV) ) 
 ALLOCATE( ZRVTENS(KLON,KLEV) ) 
 ALLOCATE( ZRCTENS(KLON,KLEV) )
@@ -320,6 +324,7 @@ DEALLOCATE( ZRITENS )
 DEALLOCATE( ZTTENS )
 DEALLOCATE( ZRVTENS ) 
 
+IF (LHOOK) CALL DR_HOOK('CONVECTION_SHAL',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVECTION_SHAL
 
 !----------------------------------------------------------------------------

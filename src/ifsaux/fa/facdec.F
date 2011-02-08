@@ -42,7 +42,7 @@
         PRINT *,'****         KNBIT = ',KNBIT
         PRINT *,'**** ! Optimal decimal scale factor is not computed !'
         PRINT *,'****'
-      IF (LHOOK) CALL DR_HOOK('FACDEC',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('FACDEC',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
       IF (ABS(PA) .LT. TINY(PA)) THEN
@@ -54,7 +54,7 @@
      S                        PA
           PRINT *,'////'
         ENDIF
-      IF (LHOOK) CALL DR_HOOK('FACDEC',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('FACDEC',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
       KREP    = 0
@@ -119,7 +119,7 @@
         PRINT *,'**** Range and min of the field are :', PA, PMIN
         PRINT *,'****'
         PRINT *,'****'
-      IF (LHOOK) CALL DR_HOOK('FACDEC',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('FACDEC',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
       IF (LFAMOP) THEN
@@ -136,6 +136,6 @@
      S          ' % et une precision de ',2.**(IE0-1)
       ENDIF
 !
+
       IF (LHOOK) CALL DR_HOOK('FACDEC',1,ZHOOK_HANDLE)
-      RETURN
       END

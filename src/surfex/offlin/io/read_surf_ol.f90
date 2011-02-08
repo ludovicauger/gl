@@ -1,5 +1,7 @@
 !##################
 MODULE MODI_READ_SURFX1_OL
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##################
 !
   INTERFACE
@@ -25,6 +27,8 @@ END MODULE MODI_READ_SURFX1_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFX0_OL(HREC,PFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX0* - routine to read a real scalar
@@ -84,6 +88,8 @@ INTEGER :: IVAR_ID,IFILE_ID,JRET,IVAL,ITYPE,INDIMS
 INTEGER,DIMENSION(4) :: IRET
 !----------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFX0_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
@@ -137,10 +143,13 @@ ENDDO
   ENDIF
 
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFX0_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX0_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFX1_OL(HREC,KL,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX1* - routine to fill a real 1D array for the externalised surface 
@@ -220,6 +229,8 @@ INTEGER,DIMENSION(:),ALLOCATABLE :: ISTART,ICOUNT,ISTRIDE
 !!
 !print *,'Read X1' ,HREC
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFX1_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
@@ -325,10 +336,13 @@ ENDDO
 
 
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFX1_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX1_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFX2_OL(HREC,KL1,KL2,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX2* - routine to fill a real 2D array for the externalised surface 
@@ -411,6 +425,8 @@ INTEGER,DIMENSION(2) :: IRET
 
 !print *,'Read X2'
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFX2_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
@@ -525,10 +541,13 @@ ENDDO
 !
 
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFX2_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX2_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFX3_OL(HREC,KL1,KL2,KL3,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX3* - routine to fill a real 2D array for the externalised surface 
@@ -612,6 +631,8 @@ INTEGER,DIMENSION(2) :: IRET
 
 !print *,'Read X3'
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFX3_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
@@ -725,10 +746,13 @@ ENDDO
 !
 
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFX3_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX3_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFN0_OL(HREC,KFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -789,6 +813,8 @@ INTEGER :: IVAR_ID,IFILE_ID,JRET,JDIM,INDIMS
 INTEGER,DIMENSION(4) :: IRET
 !----------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFN0_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
@@ -842,9 +868,12 @@ ENDDO
 !
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFN0_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFN0_OL
 !     #############################################################
       SUBROUTINE READ_SURFN1_OL(HREC,KL,KFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -906,13 +935,18 @@ CHARACTER(LEN=1),       INTENT(IN)  :: HDIR     ! type of field :
 !
 REAL, DIMENSION(SIZE(KFIELD)) :: ZFIELD
 !----------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFN1_OL',0,ZHOOK_HANDLE)
 CALL READ_SURFX1_OL(HREC,KL,ZFIELD,KRESP,HCOMMENT,HDIR)
 KFIELD = NINT(ZFIELD)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFN1_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFN1_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFC0_OL(HREC,HFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READC0* - routine to read a STRING
@@ -973,6 +1007,8 @@ INTEGER :: IVAR_ID,IFILE_ID,JRET,JDIM,INDIMS
 INTEGER,DIMENSION(4) :: IRET
 !----------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFC0_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
@@ -1028,10 +1064,13 @@ ENDDO
 !
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFC0_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFC0_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFL1_OL(HREC,KL,OFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL1* - routine to read a logical array
@@ -1110,6 +1149,8 @@ INTEGER,DIMENSION(2) :: IRET
 !-------------------------------------------------------------------------------
 !
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFL1_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
@@ -1176,11 +1217,14 @@ ENDDO
 
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFL1_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFL1_OL
 !
 !
 !     #############################################################
       SUBROUTINE READ_SURFL0_OL(HREC,OFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL0* - routine to read a logical
@@ -1251,6 +1295,8 @@ INTEGER,DIMENSION(2) :: IRET
 !-------------------------------------------------------------------------------
 !
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFL0_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
@@ -1305,10 +1351,13 @@ ENDIF
 
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFL0_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFL0_OL
 !
 !     #############################################################
       SUBROUTINE READ_SURFT0_OL(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READT0* - routine to read a NETCDF  date_time scalar
@@ -1383,6 +1432,8 @@ CHARACTER(LEN=16)              :: YRECFM    ! Name of the article to be written
 !-------------------------------------------------------------------------------
 !
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFT0_OL',0,ZHOOK_HANDLE)
 KRESP=0
 HCOMMENT = " "
 
@@ -1445,4 +1496,5 @@ ENDDO
 !   WRITE(*,*) 'default value may be used, who knows???'
 !   WRITE(*,*) ' '
   ENDIF
+IF (LHOOK) CALL DR_HOOK('READ_SURFT0_OL',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFT0_OL

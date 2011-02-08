@@ -1,6 +1,6 @@
 subroutine vec2gp (cdconf,knumb,kstglo,&
- & pu ,pv ,pt ,pq ,pvor ,po3 ,pgfl,psp,&
- & pu5,pv5,pt5,pq5,pvor5,po35,pgfl5,psp5,&
+ & pu ,pv ,pt ,pq ,pdiv, pvor ,po3 ,pgfl,psp,&
+ & pu5,pv5,pt5,pq5,pdiv5,pvor5,po35,pgfl5,psp5,&
  & porog,pgelat,ppertts)
 
 !*** *VEC2GP*
@@ -24,6 +24,7 @@ subroutine vec2gp (cdconf,knumb,kstglo,&
 !                     pv       - gridpoint values of meridional wind
 !                     pt       - gridpoint values of temperature
 !                     pq       - gridpoint values of relative humidity
+!		      pdiv     - gridpoint values of divergence
 !                     pvor     - gridpoint values of vorticity
 !                     po3      - gridpoint values of ozone
 !                     pgfl     - gridpoint values of GFL variables
@@ -59,6 +60,7 @@ subroutine vec2gp (cdconf,knumb,kstglo,&
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        G. Desroziers 16-Mar-2006 No computation for surface variables if LECMWF=.F.
 !        A. Dethof     17-Nov-2008 LOGNOX JB
+!	 H.Varella : 2010-04-20 Divergence included
 
 !-----------------------------------------------------------------------
 
@@ -69,7 +71,7 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMVAR   , ONLY : NOANEF   ,&
  & LBGOBS  
 USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,NANEBR ,&
- & NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBSP  ,ANEBUF   ,&
+ & NANEBQ   ,NANEBT   ,NANEBDIV  ,NANEBVO  ,NANEBSP  ,ANEBUF   ,&
  & NANEBRAD ,NANEBTCW ,NANEBO3  ,NANEBTO3 ,&
  & NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS ,&
  & NANERADL ,NANEBGHG ,NANEBGRG, NANEBAERO
@@ -94,7 +96,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIV(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOR(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
@@ -103,6 +106,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PU5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)                  :: PDIV5(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PVOR5(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO35(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
@@ -126,6 +130,7 @@ REAL(KIND=JPRB),POINTER :: zanez  (:,:)
 REAL(KIND=JPRB),POINTER :: zaner  (:,:)
 REAL(KIND=JPRB),POINTER :: zaneq  (:,:)
 REAL(KIND=JPRB),POINTER :: zanet  (:,:)
+REAL(KIND=JPRB),POINTER :: zanediv(:,:)
 REAL(KIND=JPRB),POINTER :: zanevor(:,:)
 REAL(KIND=JPRB),POINTER :: zaneo3 (:,:)
 REAL(KIND=JPRB),POINTER :: zanerad(:,:)
@@ -176,6 +181,7 @@ zanev  => zane(:,NANEBV +1 : NANEBV +NFLEVG)
 zanez  => zane(:,NANEBZ +1 : NANEBZ +NFLEVG)
 zaneq  => zane(:,NANEBQ +1 : NANEBQ +NFLEVG)
 zanet  => zane(:,NANEBT +1 : NANEBT +NFLEVG)
+zanediv=> zane(:,NANEBDIV+1 : NANEBDIV+NFLEVG)
 zanevor=> zane(:,NANEBVO+1 : NANEBVO+NFLEVG)
 zanesp => zane(:,NANEBSP+1)
 IF(LBGOBS) THEN
@@ -313,6 +319,7 @@ do jlev=1,NFLEVG
     zanez  (jrof,jlev) = zanez(jrof,jlev)+zsign*ZZPP(jrof,jlev)**2
     IF(LBGOBS) zaner  (jrof,jlev) = zaner(jrof,jlev)+zsign*ZRPP(jrof,jlev)**2
     zaneq  (jrof,jlev) = zaneq(jrof,jlev)+zsign*ZQPP(jrof,jlev)**2
+    zanediv(jrof,jlev) = zanediv(jrof,jlev)+zsign*pdiv(jrof,jlev)**2
     zanevor(jrof,jlev) = zanevor(jrof,jlev)+zsign*pvor(jrof,jlev)**2
     IF(LECMWF.AND.LLO3JB) zaneo3(jrof,jlev) = zaneo3(jrof,jlev)+zsign*ZO3PP(jrof,jlev)**2
     DO IGHG=1,NGHG

@@ -40,6 +40,7 @@
 ! 20-Jul-2007  Alan Geer and Peter Bauer  Initial version   
 ! 14-May-2008  Alan Geer                  Remove YOMCST dependency for pi
 ! 11-Jul-2008  Alan Geer                  Superobbing version
+! 17-Apr-2010  R. El Khatib               dynamic allocation for bufr arrays
 
 !--------------------------------------------------------------------------
 
@@ -51,6 +52,7 @@ USE MOD_GRID_SCREEN,       ONLY: IINSTLEN, YGEO, IOUNIT, &
 USE GAUSSGRID,             ONLY: YGRID, GETGRID, ENDGRID
 USE BUFR_GRID_SCREEN_KEEP, ONLY: BEGINKEEP, ENDKEEP
 USE YOMHOOK,               ONLY: LHOOK
+USE BUFR_MODULE
 
 IMPLICIT NONE
 
@@ -63,6 +65,8 @@ REAL (KIND=JPRB)    :: ZDMINUTE, ZRADIUS
 TYPE(YGEO)          :: YL_WSTART
 TYPE(YGRID)         :: YL_GRID
 
+! Allocate Bufr arrays
+CALL BUFR_ALLOC
 ! Make sure that Dr Hook is not active here
 LHOOK = .FALSE.
 

@@ -114,9 +114,6 @@ SAVE
 
 !     NOFCEF : Number of fields on forecast error file
 
-!     EPSBALW,
-!     EPSBALM: Relative weight given to Gravity mode terms compared to
-!              Rossby in Jg cost function. For Mass and for Wind.
 !     NSMAX_JB max meridian wave number for B stats.
 !     NMSMAX_JB max zonal wave number for B stats.
 !-------------- GEMS specific variables ------------------------
@@ -183,9 +180,6 @@ REAL(KIND=JPRB) :: RSCENER
 REAL(KIND=JPRB) :: RJB_CSLEN
 REAL(KIND=JPRB) :: ELC
 
-LOGICAL :: LEVSREDNMC
-INTEGER(KIND=JPIM) :: NLEVREDNMC
-
 INTEGER(KIND=JPIM) :: NLEV_REDINC
 REAL(KIND=JPRB),ALLOCATABLE:: REDINC(:)
 
@@ -194,8 +188,6 @@ REAL(KIND=JPRB),ALLOCATABLE:: FP2TPS(:,:,:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: FGSCNM3D(:,:,:), FGSCNM2D(:,:)
 
-REAL(KIND=JPRB),ALLOCATABLE:: EPSBALM(:)
-REAL(KIND=JPRB),ALLOCATABLE:: EPSBALW(:)
 REAL(KIND=JPRB),ALLOCATABLE:: TMEANUVER(:,:)
 
 TYPE FCEMN_DERIVED_STRUCT

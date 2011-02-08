@@ -1,4 +1,6 @@
 MODULE MODI_OL_READ_ATM
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 INTERFACE
 
 !**************************************************************************
@@ -33,6 +35,8 @@ END MODULE MODI_OL_READ_ATM
 SUBROUTINE OL_READ_ATM (HSURF_FILETYPE, HFORCING_FILETYPE, KFORC_STEP,    &
                         PTA,PQA,PWIND,PDIR_SW,PSCA_SW,PLW,PSNOW,PRAIN,PPS,&
                         PCO2,PDIR,OLIMIT_QAIR                             )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !**************************************************************************
 !
 !!    PURPOSE
@@ -104,6 +108,8 @@ LOGICAL             ,INTENT(IN)  :: OLIMIT_QAIR
 !
 !
 !set time variables
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OL_READ_ATM',0,ZHOOK_HANDLE)
 XSTART =KFORC_STEP
 XCOUNT =2
 XSTRIDE=1
@@ -129,4 +135,5 @@ IF(OLIMIT_QAIR)THEN
   PQA(:,:) = MIN(PQA(:,:),QSAT(PTA(:,:),PPS(:,:)))
 ENDIF
 !
+IF (LHOOK) CALL DR_HOOK('OL_READ_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE OL_READ_ATM

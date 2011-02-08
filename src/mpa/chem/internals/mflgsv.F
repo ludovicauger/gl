@@ -1,5 +1,7 @@
 !     ######spl
       FUNCTION MFLGSV (IVALUE, ISET)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INTEGER MFLGSV
       LOGICAL ISET
       INTEGER IVALUE
@@ -41,8 +43,11 @@ C-----------------------------------------------------------------------
       SAVE MESFLG
       DATA MESFLG/1/
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MFLGSV',0,ZHOOK_HANDLE)
       MFLGSV = MESFLG
       IF (ISET) MESFLG = IVALUE
+      IF (LHOOK) CALL DR_HOOK('MFLGSV',1,ZHOOK_HANDLE)
       RETURN
 C----------------------- End of Function MFLGSV ------------------------
       END

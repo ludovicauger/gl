@@ -40,34 +40,34 @@ SUBROUTINE SULW15
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLW15  , ONLY : MXIXT15  ,NINT15   ,NIPD15   ,NIPD215  ,&
- & NTR15    ,NTRA15   ,NUA15    ,NG115    ,NG1P115  ,&
- & AT15     ,BT15     ,RNTNU15  ,GA15     ,GB15     ,&
+USE YOMLW15  , ONLY : MXIXT15  ,NINT15   ,&
+ & NTRA15   ,NUA15    ,NG115    ,NG1P115  ,&
+ & AT15     ,BT15     ,GA15     ,GB15     ,&
  & OCT15    ,O1H15    ,O2H15    ,RPIALF015,RT115    ,&
  & TINTP15  ,TREF15   ,TSTAND15 ,TSTP15   ,WG115    ,&
  & XP15     ,RVGCO215 ,RVGH2O15 ,RVGO315  
 
-IMPLICIT NONE
+!      ----------------------------------------------------------------
 
+IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!      ----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SULW15',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------
 
 !*       1.    SET VALUES.
 !              -----------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SULW15',0,ZHOOK_HANDLE)
 NG115=2
 NG1P115=NG115+1
 NINT15=6
-NIPD15=8
-NIPD215=2*NIPD15
-NTR15=11
 NTRA15=15
 NUA15=24
 
@@ -137,10 +137,6 @@ O1H15 = 2230._JPRB
 O2H15 = 100._JPRB
 RPIALF015 = 2._JPRB
 OCT15(:) = (/-.326E-03_JPRB, -.102E-05_JPRB, .137E-02_JPRB, -.535E-05_JPRB /)
-
-!--  COEFFICIENTS FOR H2O E-TYPE CONTINUUM ABSORPTION
-
-RNTNU15(:) = (/   70.0_JPRB, 26.77_JPRB, 8.45_JPRB, 5.78_JPRB  /)
 
 !-----------------------------------------------------------------------
 !  PADE APPROXIMANTS FOR THE TRANSMISSIVITIES
@@ -1239,5 +1235,6 @@ GA15(11,16,:) = (/&
 GB15(11,16,:) = (/&
  & 0.13553282E+02_JPRB, 0.23276638E+02_JPRB, 0.10000000E+01_JPRB/)  
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SULW15',1,ZHOOK_HANDLE)
 END SUBROUTINE SULW15

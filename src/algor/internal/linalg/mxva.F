@@ -1,6 +1,10 @@
       subroutine mxva(sa,iac,iar,sb,ib,sc,ic,nra,nca)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       dimension sa(1),sb(1),sc(1)
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MXVA',0,ZHOOK_HANDLE)
       if(ic.eq.1 .and. ib.eq.1) then
         sc(1:nra)=0.0
         do j=1,nca
@@ -22,5 +26,5 @@ C
           enddo
         enddo
       endif
-      return
+      IF (LHOOK) CALL DR_HOOK('MXVA',1,ZHOOK_HANDLE)
       end

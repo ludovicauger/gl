@@ -1,5 +1,7 @@
 !######spl
 MODULE MODI_GET_CONF_TRIP_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 !
@@ -23,6 +25,8 @@ END MODULE MODI_GET_CONF_TRIP_n
 !
 !######spl
 SUBROUTINE GET_CONF_TRIP_n(OFLOOD_TRIP, PTSTEP_COUPLING)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#######################################################
 !
 !!**** *GET_CONF_TRIP_n* get the configuration of TRIP
@@ -66,10 +70,13 @@ REAL,   INTENT(OUT), OPTIONAL :: PTSTEP_COUPLING
 !
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_CONF_TRIP_N',0,ZHOOK_HANDLE)
 IF(PRESENT(OFLOOD_TRIP)) OFLOOD_TRIP = LFLOODT
 !
 IF(PRESENT(PTSTEP_COUPLING))PTSTEP_COUPLING = XTSTEP_COUPLING
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_CONF_TRIP_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_CONF_TRIP_n

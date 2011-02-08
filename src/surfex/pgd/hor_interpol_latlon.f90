@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_HOR_INTERPOL_LATLON
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_HOR_INTERPOL_LATLON
 !     #################################################################################
 SUBROUTINE HOR_INTERPOL_LATLON(KLUOUT,PFIELDIN,PFIELDOUT)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *HOR_INTERPOL_LATLON* - Interpolation from a lat/lon regular grid
@@ -72,6 +76,8 @@ INTEGER                         :: JL       ! loop counter
 !-------------------------------------------------------------------------------------
 !*      1.    Allocations
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_LATLON',0,ZHOOK_HANDLE)
 INO = SIZE(XLAT_OUT)
 !
 ALLOCATE(IMASKIN (NILENGTH))
@@ -102,4 +108,5 @@ END DO
 IF (ALLOCATED(IMASKIN )) DEALLOCATE(IMASKIN )
 IF (ALLOCATED(IMASKOUT)) DEALLOCATE(IMASKOUT)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_LATLON',1,ZHOOK_HANDLE)
 END SUBROUTINE HOR_INTERPOL_LATLON

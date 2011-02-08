@@ -1,5 +1,7 @@
 !     ######################
       MODULE MODI_INIT_TOP
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !
@@ -68,6 +70,8 @@ END MODULE MODI_INIT_TOP
                            PWWILT, PWSAT,PTI_MIN, PTI_MAX,      &
                            PTI_MOY, PTI_STD, PTI_SKEW,          &
                            PTAB_FSAT, PTAB_WTOP, PTAB_FWET, PM  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !     #####################################################################
 !
@@ -198,6 +202,8 @@ INTEGER               :: INI, I, IND, JSI_MIN, JSI_MAX, IPAS, IL
 !
 ! Grid cells number
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_TOP',0,ZHOOK_HANDLE)
 INI = SIZE(PM(:))
 IPAS = SIZE(PTAB_FSAT,2)
 !
@@ -482,4 +488,5 @@ DEALLOCATE(ZD_TOP_PATCH)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_TOP',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_TOP

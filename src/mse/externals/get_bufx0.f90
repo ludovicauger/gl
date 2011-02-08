@@ -4,6 +4,8 @@
 ! $Source: /home/malardel/BIB_AROME/LIB_47/SURFEX_MYMODIF/PREP_SURFEX/LIB_BUFFER/get_bufx0.f90,v $ $Revision: 1.2 $ $Date: 2005/03/31 14:47:47 $
 !-----------------------------------------------------------------
       SUBROUTINE GET_BUFX0(HNAME,PFIELD,KRET)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *GET_BUFX0* - get the real HNAME in a buffer contained in MODD_BUFX0
@@ -56,6 +58,8 @@ INTEGER,                      INTENT(OUT)  :: KRET      !  error code
 INTEGER ::                                    JI    !loop index
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_BUFX0',0,ZHOOK_HANDLE)
 KRET=0
 !
 IF (ALLOCATED(XBUFX0)) THEN
@@ -63,6 +67,7 @@ IF (ALLOCATED(XBUFX0)) THEN
    DO JI=1,NWX0
       IF (HNAME == CX0NAME(JI)) THEN
          PFIELD = XBUFX0(JI)
+         IF (LHOOK) CALL DR_HOOK('GET_BUFX0',1,ZHOOK_HANDLE)
          RETURN
       END IF
    END DO
@@ -73,4 +78,5 @@ ELSE
 ENDIF
 !
 !
+IF (LHOOK) CALL DR_HOOK('GET_BUFX0',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_BUFX0

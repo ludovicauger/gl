@@ -1,6 +1,8 @@
 !-----------------------------------------------------------------
 !     ##############################
       MODULE MODI_CH_EMISSION_FLUX_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################
 !    
 !
@@ -24,6 +26,8 @@ END MODULE MODI_CH_EMISSION_FLUX_n
 !
 !     ###################################################################### 
       SUBROUTINE CH_EMISSION_FLUX_n(HPROGRAM,PSIMTIME,PSFSV, PRHOA, PTSTEP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
 !!
 !!***  *CH_EMISSION_FLUX_n* - 
@@ -120,6 +124,8 @@ LOGICAL                          :: GCO = .FALSE. ! switch if CO emission are av
 !*    EXECUTABLE STATEMENTS
 !     ---------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_EMISSION_FLUX_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 LIOINIT = .FALSE.
 IVERB   = 5
@@ -455,5 +461,6 @@ IF (LIOINIT) CALL END_IO_SURF_n(HPROGRAM)
 !
 IF (IVERB >= 6) WRITE(ILUOUT,*) '******** END CH_EMISSION_FLUX  ********'
 !
+IF (LHOOK) CALL DR_HOOK('CH_EMISSION_FLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_EMISSION_FLUX_n
 

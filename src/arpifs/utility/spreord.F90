@@ -1,13 +1,5 @@
 SUBROUTINE SPREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NSEFRE   ,NSPEC2G
-USE YOMCT0   , ONLY : LELAM
-
-#ifdef DOC
-
 !**** *SPREORD*  - Reorder spectral data from old to new (grib-like) ordering
 !                  or the reverse.
 
@@ -53,14 +45,20 @@ USE YOMCT0   , ONLY : LELAM
 !        Original : 95-06-10
 !        R. El Khatib : 98-02-13 : direct and reverse order ; DM aspect.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib : 30-Mar-2010 : Optimisation (reverse arrays ordering)
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NSEFRE   ,NSPEC2G
+USE YOMCT0   , ONLY : LELAM
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(KFLEV,NSPEC2G) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(NSEFRE,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(NSPEC2G,KFLEV) 
 LOGICAL           ,INTENT(IN)    :: LD_FILE_TO_MODEL 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

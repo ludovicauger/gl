@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_READ_TEB_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_TEB_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_READ_TEB_n
 !
 !     #########################################
       SUBROUTINE READ_TEB_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_TEB_n* - reads TEB fields
@@ -85,6 +89,8 @@ INTEGER :: JLAYER  ! loop counter on layers
 !
 !* 1D physical dimension
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_TEB_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_TOWN'
 CALL GET_TYPE_DIM_n('TOWN  ',ILU)
 !
@@ -176,4 +182,5 @@ CALL READ_SURF(HPROGRAM,YRECFM,XQ_CANYON(:),IRESP)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_TEB_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_TEB_n

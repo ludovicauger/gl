@@ -1,6 +1,8 @@
       subroutine m1qn3ar (simulr,proscar,ctonbr,ctcabr,n,x,f,g,dxmin,
      /                    df1,epsg,impres,io,mode,niter,nsim,inmemo,m,
      /                    jmin,jmax,d,gg,diag,aux,alpha,ybar,sbar)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c----
 c
 c     Code d'optimisation proprement dit.
@@ -32,6 +34,8 @@ c
 c
 c---- initialisation
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('M1QN3AR',0,ZHOOK_HANDLE)
       rmin=1.e-20
 c
       sscale=.true.
@@ -427,7 +431,7 @@ c
  1000 continue
       nsim=isim
       epsg=eps1
-      return
+      IF (LHOOK) CALL DR_HOOK('M1QN3AR',1,ZHOOK_HANDLE)
       end
 c
 c-----------------------------------------------------------------------

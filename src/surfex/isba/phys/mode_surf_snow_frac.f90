@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODE_SURF_SNOW_FRAC
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 !!****  *MODE_SURF_SNOW_FRAC* -  module for routines to compute snow fraction
@@ -50,8 +52,11 @@ IMPLICIT NONE
 REAL, DIMENSION(:), INTENT(IN)  :: PWSNOW ! snow amount over natural areas (kg/m2)
 REAL, DIMENSION(SIZE(PWSNOW))   :: PPSNG  ! snow fraction over bare ground
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_GROUND',0,ZHOOK_HANDLE)
 PPSNG(:) = PWSNOW(:) / (PWSNOW(:)+XWCRN)       ! fraction of ground covered
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_GROUND',1,ZHOOK_HANDLE)
 END FUNCTION SNOW_FRAC_GROUND
 !
 !-------------------------------------------------------------------------------
@@ -66,8 +71,11 @@ IMPLICIT NONE
 REAL, DIMENSION(:), INTENT(IN)  :: PPSNG  ! snow fraction over bare ground
 REAL, DIMENSION(SIZE(PPSNG))    :: PWSNOW ! snow amount over natural areas (kg/m2)
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:WSNOW_FROM_SNOW_FRAC_GROUND',0,ZHOOK_HANDLE)
 PWSNOW(:) = XWCRN * PPSNG(:) / (1. - PPSNG(:))
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:WSNOW_FROM_SNOW_FRAC_GROUND',1,ZHOOK_HANDLE)
 END FUNCTION WSNOW_FROM_SNOW_FRAC_GROUND
 !-------------------------------------------------------------------------------
 !
@@ -83,10 +91,13 @@ REAL, DIMENSION(:), INTENT(IN)  :: PZ0VEG ! vegetation roughness length for mome
 REAL, DIMENSION(:), INTENT(IN)  :: PRHOS  ! snow density (kg/m3)
 REAL, DIMENSION(SIZE(PWSNOW))   :: PPSNV  ! snow fraction over vegetation
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_VEG',0,ZHOOK_HANDLE)
 PPSNV(:) = PWSNOW(:) / (PWSNOW(:)+PRHOS(:)*5.*PZ0VEG(:))
 ! Make sure PPSNV <= PPSNG
 PPSNV(:) = MIN(PPSNV(:),PPSNG(:))
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_VEG',1,ZHOOK_HANDLE)
 END FUNCTION SNOW_FRAC_VEG
 !
 !-------------------------------------------------------------------------------
@@ -107,6 +118,8 @@ REAL, DIMENSION(SIZE(P_LAI))    :: PPSNV  ! snow fraction over vegetation
 REAL, DIMENSION(SIZE(P_LAI))   :: FLAI  ! snow fraction over vegetation
 REAL  RLAIMAX,RLAI,A1,A2
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_VEG_A',0,ZHOOK_HANDLE)
 RLAIMAX=7.
 RLAI=3.
 A1=0.87
@@ -117,6 +130,7 @@ WHERE(P_LAI(:)>RLAI)
 END WHERE
 PPSNV(:)=P_PSNG(:)*FLAI(:)
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_VEG_A',1,ZHOOK_HANDLE)
 END FUNCTION SNOW_FRAC_VEG_A
 
 !-------------------------------------------------------------------------------
@@ -133,8 +147,11 @@ REAL, DIMENSION(:), INTENT(IN)  :: PPSNV  ! snow fraction over vegetation
 REAL, DIMENSION(:), INTENT(IN)  :: PVEG   ! vegetation fraction
 REAL, DIMENSION(SIZE(PWSNOW))   :: PPSN   ! snow fraction over natural areas
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_NAT',0,ZHOOK_HANDLE)
 PPSN(:) = (1-PVEG(:))*PPSNG(:) + PVEG(:)*PPSNV(:)
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_NAT',1,ZHOOK_HANDLE)
 END FUNCTION SNOW_FRAC_NAT
 !
 !-------------------------------------------------------------------------------
@@ -152,6 +169,8 @@ LOGICAL, DIMENSION(:), INTENT(IN)  :: OSNOW    ! T: snow-fall is occuring
 REAL, DIMENSION(:), INTENT(OUT) :: PDN_ROAD    ! snow fraction over roads
 REAL, DIMENSION(:), INTENT(OUT) :: PDF_ROAD    ! snow-free fraction over roads
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_ROAD',0,ZHOOK_HANDLE)
 PDF_ROAD(:)     = 1.
 PDN_ROAD(:)     = 0.
 !
@@ -164,6 +183,7 @@ WHERE (PWSNOW_ROAD(:)>0. .OR. OSNOW)
   PDF_ROAD(:)     = 1.-PDN_ROAD(:)
 END WHERE
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_ROAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW_FRAC_ROAD
 !
 !-------------------------------------------------------------------------------
@@ -179,6 +199,8 @@ LOGICAL, DIMENSION(:), INTENT(IN)  :: OSNOW    ! T: snow-fall is occuring
 REAL, DIMENSION(:), INTENT(OUT) :: PDN_ROOF    ! snow fraction over roofs
 REAL, DIMENSION(:), INTENT(OUT) :: PDF_ROOF    ! snow-free fraction over roofs
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_ROOF',0,ZHOOK_HANDLE)
 PDF_ROOF(:)     = 1.
 PDN_ROOF(:)     = 0.
 !
@@ -191,6 +213,7 @@ WHERE (PWSNOW_ROOF(:)>0. .OR. OSNOW)
   PDF_ROOF(:)     = 1.-PDN_ROOF(:)
 END WHERE
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_ROOF',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW_FRAC_ROOF
 !
 !-------------------------------------------------------------------------------
@@ -203,8 +226,11 @@ END SUBROUTINE SNOW_FRAC_ROOF
 !
 REAL, DIMENSION(:), INTENT(IN)  :: PWSNOW ! snow amount over natural areas (kg/m2)
 REAL :: BIDON
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_NAT_1D',0,ZHOOK_HANDLE)
 BIDON=PWSNOW(1)
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_NAT_1D',1,ZHOOK_HANDLE)
 END FUNCTION SNOW_FRAC_NAT_1D
 !
 !-------------------------------------------------------------------------------
@@ -216,8 +242,11 @@ END FUNCTION SNOW_FRAC_NAT_1D
 REAL :: BIDON
 REAL, DIMENSION(:), INTENT(IN)  :: PWSNOW ! snow amount over natural areas (kg/m2)
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_NAT_2D',0,ZHOOK_HANDLE)
 BIDON=PWSNOW(1)
 
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_NAT_2D',1,ZHOOK_HANDLE)
 END FUNCTION SNOW_FRAC_NAT_2D
 
 !----------------------------------------------------------------------------------
@@ -227,7 +256,10 @@ END FUNCTION SNOW_FRAC_NAT_2D
 REAL :: BIDON
 REAL, DIMENSION(:), INTENT(IN)  :: PWSNOW ! snow amount over natural areas (kg/m2)
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_VEG_1D',0,ZHOOK_HANDLE)
 BIDON=PWSNOW(1)
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_VEG_1D',1,ZHOOK_HANDLE)
 END FUNCTION SNOW_FRAC_VEG_1D
 !
 !-------------------------------------------------------------------------------
@@ -238,8 +270,11 @@ END FUNCTION SNOW_FRAC_VEG_1D
 
 REAL :: BIDON
 REAL, DIMENSION(:), INTENT(IN)  :: PWSNOW ! snow amount over natural areas (kg/m2)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_VEG_2D',0,ZHOOK_HANDLE)
 BIDON=PWSNOW(1)
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_VEG_2D',1,ZHOOK_HANDLE)
 END FUNCTION SNOW_FRAC_VEG_2D
 !
 !-------------------------------------------------------------------------------
@@ -249,8 +284,11 @@ END FUNCTION SNOW_FRAC_VEG_2D
 !
 REAL :: BIDON      
 REAL, DIMENSION(:), INTENT(IN)  :: PWSNOW ! snow amount over natural areas (kg/m2)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_GROUND_1D',0,ZHOOK_HANDLE)
 BIDON=PWSNOW(1)
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_GROUND_1D',1,ZHOOK_HANDLE)
 END FUNCTION SNOW_FRAC_GROUND_1D
 !
 !-------------------------------------------------------------------------------
@@ -261,9 +299,12 @@ END FUNCTION SNOW_FRAC_GROUND_1D
 !
 REAL :: BIDON
 REAL, DIMENSION(:), INTENT(IN)  :: PWSNOW ! snow amount over natural areas (kg/m2)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_GROUND_2D',0,ZHOOK_HANDLE)
 BIDON=PWSNOW(1)
 
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SURF_SNOW_FRAC:SNOW_FRAC_GROUND_2D',1,ZHOOK_HANDLE)
 END FUNCTION SNOW_FRAC_GROUND_2D
 !
 

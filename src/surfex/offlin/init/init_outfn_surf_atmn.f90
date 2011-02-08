@@ -1,5 +1,7 @@
 !###############################
 MODULE MODI_INIT_OUTFN_SURF_ATM_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###############################
 !
 INTERFACE
@@ -14,6 +16,8 @@ END MODULE MODI_INIT_OUTFN_SURF_ATM_n
 !
 !     ###############################
        SUBROUTINE INIT_OUTFN_SURF_ATM_n
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !
@@ -74,6 +78,8 @@ INTEGER                          :: IFILE_ID
 
 ! 1. Compute output lenght dimension
 !-----------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_OUTFN_SURF_ATM_N',0,ZHOOK_HANDLE)
 CALL GET_DIM_FULL_n(INI)
 
 ! 2. define dimension length
@@ -165,4 +171,5 @@ ENDIF
    CALL DEF_VAR_NETCDF(IFILE_ID,'MER10M','2m_Meridian_Wind     '   ,IDDIM,YATT_TITLE,YATT)
 !ENDIF
 
+IF (LHOOK) CALL DR_HOOK('INIT_OUTFN_SURF_ATM_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_OUTFN_SURF_ATM_n

@@ -169,6 +169,6 @@ C
      S               CDPREF,.FALSE.)
       ENDIF
 C
+
       IF (LHOOK) CALL DR_HOOK('FAIPAG',1,ZHOOK_HANDLE)
-      RETURN
       END

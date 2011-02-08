@@ -1,5 +1,7 @@
 !!    ########################## 
       MODULE MODI_BUILD_EMISSTAB_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ########################## 
 !!
 !
@@ -34,6 +36,8 @@ END MODULE MODI_BUILD_EMISSTAB_n
 !!    #####################################################################
        SUBROUTINE BUILD_EMISSTAB_n(HPROGRAM,KCH,HEMIS_GR_NAME, KNBTIMES,&
             &KEMIS_GR_TIME,KOFFNDX,TPEMISS,KSIZE,KLUOUT, KVERB,PRHODREF)
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    #####################################################################
 !!
 !!*** *BUILD_EMISSTAB*
@@ -105,6 +109,8 @@ CHARACTER (LEN=16):: YRECFM    ! LFI article name
 !     ---------------------
 !
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('BUILD_EMISSTAB_N',0,ZHOOK_HANDLE)
 IF (KVERB >= 5) THEN
   WRITE(KLUOUT,*) '********     SUBROUTINE (CHIMIE): BUILD_EMISSTAB_n     ********'
 END IF
@@ -219,4 +225,5 @@ IF (KVERB >= 5) THEN
   WRITE(KLUOUT,*) '******** END SUBROUTINE (CHIMIE) : BUILD_EMISSTAB_n     ********'
 END IF
 
+IF (LHOOK) CALL DR_HOOK('BUILD_EMISSTAB_N',1,ZHOOK_HANDLE)
 END SUBROUTINE BUILD_EMISSTAB_n

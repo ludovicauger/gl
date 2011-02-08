@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE o2spec(j,jlabel)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -54,11 +56,14 @@ C calling parameters
       CHARACTER*40 jlabel(kj)
 C____________________________________________________________________________
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('O2SPEC',0,ZHOOK_HANDLE)
       j = j+1
       jlabel(j) = 'O2 + hv -> Products'
 C____________________________________________________________________________
 
       IF (j .GT. kj) STOP '1004'
 
+      IF (LHOOK) CALL DR_HOOK('O2SPEC',1,ZHOOK_HANDLE)
       RETURN
       END

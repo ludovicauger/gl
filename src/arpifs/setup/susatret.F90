@@ -26,16 +26,20 @@ SUBROUTINE SUSATRET
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-
+!        K. Yessad (Jan 2010): remove useless variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMSTRE  , ONLY : RCLEAR   ,RPCLOU   ,RCLOUD   ,NCLEAR   ,&
- & NPCLOU   ,NCLOUD  
+USE YOMSTRE  , ONLY : RCLEAR   ,NCLEAR   ,NPCLOU   ,NCLOUD  
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUSATRET',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.         INPUT (BUFR) RETRIEVAL CODES
@@ -43,16 +47,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*          1.1     CLEAR
 
-IF (LHOOK) CALL DR_HOOK('SUSATRET',0,ZHOOK_HANDLE)
 RCLEAR       = 32._JPRB
 
-!*          1.2     PARTLY CLOUDY
-
-RPCLOU       = 16._JPRB
-
-!*          1.3     CLOUDY
-
-RCLOUD       =  8._JPRB
 !*
 !-----------------------------------------------------------------------
 
@@ -70,11 +66,7 @@ NPCLOU       =  2
 !*          2.3     CLOUDY
 
 NCLOUD       =  3
-!*
+
 !-----------------------------------------------------------------------
-
-!        3.         RETURN
-!                   ------
-
 IF (LHOOK) CALL DR_HOOK('SUSATRET',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSATRET

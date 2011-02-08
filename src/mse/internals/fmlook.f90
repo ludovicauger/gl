@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE FMLOOK(HFILEM,HFIPRI,KNUMBR,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################
 !
 !!****  *FMLOOK* - routine to look for the logical unit attributed to a file
@@ -80,6 +82,8 @@ COMMON/TASKLOOK/ILUPRI
 !
 !*      1.    WE LOOK FOR THE FILE NAME IN ARRAY CNAMFI
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FMLOOK',0,ZHOOK_HANDLE)
 ILOGIQ = 0 ; IRESP = 0 ; ILUPRI = 6
 IF (NOPEFI.LT.1) THEN
      IRESP=-53
@@ -116,5 +120,6 @@ WRITE (ILUPRI,*) '   | HFILEM = ',HFILEM
 ENDIF
 KRESP=IRESP
 
+IF (LHOOK) CALL DR_HOOK('FMLOOK',1,ZHOOK_HANDLE)
 RETURN
       END SUBROUTINE FMLOOK

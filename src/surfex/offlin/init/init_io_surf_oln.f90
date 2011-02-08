@@ -1,5 +1,7 @@
 !------------------------------------
 MODULE MODI_INIT_IO_SURF_OL_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE 
 
@@ -25,6 +27,8 @@ END MODULE MODI_INIT_IO_SURF_OL_n
 !---------------------------------------------------
 !     ######################
       SUBROUTINE INIT_IO_SURF_OL_n(HPROGRAM,HMASK,HSCHEME,HACTION)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !!****  *INIT_IO_SURF_OL* Keep in memory the netcdf ID of the output files
@@ -74,6 +78,8 @@ INTEGER::ILUOUT
 !------------------------------------------------------------------------------
 
       
+ REAL(KIND=JPRB) :: ZHOOK_HANDLE
+ IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_OL_N',0,ZHOOK_HANDLE)
  LMASK = .TRUE.
 
  CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -94,7 +100,10 @@ INTEGER::ILUOUT
  NMASK(:)=IMASK(:)
  DEALLOCATE(IMASK)
 
- IF (HACTION=='READ') RETURN
+ IF (HACTION=='READ')  THEN 
+   IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_OL_N',1,ZHOOK_HANDLE)
+   RETURN
+ ENDIF
 
  IF (.NOT. LDEFINED_SURF_ATM) THEN
     CALL INIT_OUTFN_SURF_ATM_n
@@ -123,5 +132,6 @@ INTEGER::ILUOUT
  ENDIF
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_OL_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_IO_SURF_OL_n
 

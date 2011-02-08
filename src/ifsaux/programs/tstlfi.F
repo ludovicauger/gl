@@ -1,4 +1,6 @@
       PROGRAM TSTLFI
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C****
 C        Programme *TSTLFI* - programme interactif de test
 C     du logiciel de fichiers indexes LFI.
@@ -31,6 +33,8 @@ C
       LOGICAL LLNOMM, LLERFA, LLIMST, LLAVAN, LLDEBU, LLRECU, LLTOUT
       LOGICAL LLFRAN, LLOUVR
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('TSTLFI',0,ZHOOK_HANDLE)
       IREP=JPNIL
       NBFIOU=0
       NFACTM=0
@@ -324,5 +328,5 @@ C
 C
  1000 CONTINUE
 C
-      STOP
+      IF (LHOOK) CALL DR_HOOK('TSTLFI',1,ZHOOK_HANDLE)
       END

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE gridck(k,n,x,ok)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -60,6 +62,8 @@ C local:
       INTEGER i
 C_______________________________________________________________________
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('GRIDCK',0,ZHOOK_HANDLE)
       ok = .TRUE.
 
 C check if dimension meaningful and within bounds
@@ -67,6 +71,7 @@ C check if dimension meaningful and within bounds
       IF (n .GT. k) THEN
          ok = .false.
          WRITE(kout,100)
+         IF (LHOOK) CALL DR_HOOK('GRIDCK',1,ZHOOK_HANDLE)
          RETURN
       ENDIF         
   100 FORMAT('Number of data exceeds dimension')
@@ -74,6 +79,7 @@ C check if dimension meaningful and within bounds
       IF (n .LT. 2) THEN
          ok = .FALSE.
          WRITE(kout,101)
+         IF (LHOOK) CALL DR_HOOK('GRIDCK',1,ZHOOK_HANDLE)
          RETURN
       ENDIF
   101 FORMAT('Too few data, number of data points must be >= 2')
@@ -83,6 +89,7 @@ C disallow negative grid values
       IF(x(1) .LT. 0.) THEN
          ok = .FALSE.
          WRITE(kout,105)
+         IF (LHOOK) CALL DR_HOOK('GRIDCK',1,ZHOOK_HANDLE)
          RETURN
       ENDIF
   105 FORMAT('Grid cannot start below zero')
@@ -93,11 +100,13 @@ C check sorting
          IF( x(i) .LE. x(i-1)) THEN
             ok = .FALSE.
             WRITE(kout,110)
+            IF (LHOOK) CALL DR_HOOK('GRIDCK',1,ZHOOK_HANDLE)
             RETURN
          ENDIF
    10 CONTINUE
   110 FORMAT('Grid is not sorted or contains multiple values')
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('GRIDCK',1,ZHOOK_HANDLE)
       RETURN
       END

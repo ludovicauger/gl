@@ -144,10 +144,6 @@ SAVE
 !                 DEFINISSANT PHUC(KLEV).
 !               : FIRST COEFFICIENT IN THE SIGMA COORD.'S FUNCTION
 !                 DEFINING PHUC(KLEV).
-!       HUCOE2  : COEFF. DE LA FONCTION DE LA COORD. SIGMA
-!                 DEFINISSANT PHUC2(KLEV).
-!               : COEFFICIENT IN THE SIGMA COORD.'S FUNCTION
-!                 DEFINING PHUC2(KLEV).
 !       HUTIL   : DEUXIEME COEFF. DE LA FONCTION DE LA COORD. SIGMA
 !                 DEFINISSANT PHUC(KLEV).
 !               : SECOND COEFFICIENT IN THE SIGMA COORD.'S FUNCTION
@@ -388,7 +384,6 @@ SAVE
 
 !              Ascent properties
 !      ECMNPI : ECMNP for ice, the original ECMNP being kept for liquid.
-!      GFRIC  : INVERSE OF CHARACTERISTIC TIME for ICE CONDENSATION in ud.
 
 !              Downdraught:
 !   GDDWPF    : INFLUENCE OF RAIN FALL VELOCITY ON DOWNDRAUGHT
@@ -415,7 +410,6 @@ SAVE
 
 !              Intensive Precipitation:
 !   GRRMINA   : MINIMUM REALISTIC PRECIPITATING MESH FRACTION
-!   GRRINTE   : MAXIMUM VALUE OF THE PRECIPITATION INTENSIFICATION FACTOR
 ! ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: TYM(5)
@@ -457,7 +451,6 @@ REAL(KIND=JPRB) :: GWDPROF
 REAL(KIND=JPRB) :: GWDVALI
 REAL(KIND=JPRB) :: HOBST
 REAL(KIND=JPRB) :: HUCOE
-REAL(KIND=JPRB) :: HUCOE2
 REAL(KIND=JPRB) :: HUTIL
 REAL(KIND=JPRB) :: HUTIL1
 REAL(KIND=JPRB) :: HUTIL2
@@ -543,7 +536,6 @@ REAL(KIND=JPRB) :: GPBLHRA
 REAL(KIND=JPRB) :: WMXOV  
 
 REAL(KIND=JPRB) :: ACBRPHIM
-REAL(KIND=JPRB) :: AGREKE
 REAL(KIND=JPRB) :: ALMAVE
 REAL(KIND=JPRB) :: ALMAVX
 REAL(KIND=JPRB) :: ARSCH
@@ -601,8 +593,7 @@ REAL (KIND=JPRB) :: GCVTAUDE
 REAL (KIND=JPRB) :: GCVACHI
 REAL (KIND=JPRB) :: GCVBEE,GCVEEX
 REAL (KIND=JPRB) :: ECMNPI
-REAL (KIND=JPRB) :: GFRIC
-REAL (KIND=JPRB) :: GRRINTE, GRRMINA
+REAL (KIND=JPRB) :: GRRMINA
 ! Downdraught:
 REAL (KIND=JPRB) :: GDDBETA,GDDDP,GDDFXM,GDDWPF,GDDEVF
 REAL (KIND=JPRB) :: TENTRD
@@ -649,27 +640,10 @@ REAL(KIND=JPRB) :: TRENTRV
 
 !*
 !     ------------------------------------------------------------------
-!     For TKE scheme :
-!     ------------------------------------------------------------------
-REAL(KIND=JPRB) :: UETEPS
-REAL(KIND=JPRB) :: UPRECLP
-REAL(KIND=JPRB) :: ARSC2
-REAL(KIND=JPRB) :: ARSCT
-
-!*
-!     ------------------------------------------------------------------
 !     For Grenier (2000) top-PBL entrainment scheme :
 !     ------------------------------------------------------------------
 REAL(KIND=JPRB) :: AGRE2
 REAL(KIND=JPRB) :: AGREF
-
-!*
-!     ------------------------------------------------------------------
-!     For dry conv. adjustment scheme :
-!     ------------------------------------------------------------------
-REAL(KIND=JPRB)    :: AJ1MEPS
-REAL(KIND=JPRB)    :: AJ1PEPS
-INTEGER(KIND=JPIM) :: NAJITER
 
 !*
 !     ------------------------------------------------------------------
@@ -683,7 +657,6 @@ INTEGER(KIND=JPIM) :: NAJITER
 ! VVN     : VITESSE VERTICALE MIN POUR L'ENTRAINEMENT TURBULENT.
 ! VVX     : VITESSE VERTICALE MAX POUR L'ENTRAINEMENT TURBULENT.
 ! FENTRT  : FACTEUR DE L'ENTRAINEMENT TURBULENT POUR NIVEAU DE DETRAINEMENT.
-! HCMIN   : HAUTEUR CONVECTIVE MINIMALE.
 ! FQLIC   : FACTEUR DE L'EAU LIQUIDE CONVECTIVE
 ! FNEBC   : FACTEUR DE LA NEBULOSITE CONVECTIVE
 ! FEVAPC  : FACTEUR D'EVAPAPORATION DES PRECIPITATIONS
@@ -695,7 +668,6 @@ REAL(KIND=JPRB)    :: RKDN
 REAL(KIND=JPRB)    :: VVN
 REAL(KIND=JPRB)    :: VVX
 REAL(KIND=JPRB)    :: FENTRT
-REAL(KIND=JPRB)    :: HCMIN
 REAL(KIND=JPRB)    :: FQLIC
 REAL(KIND=JPRB)    :: FNEBC
 REAL(KIND=JPRB)    :: FEVAPC
@@ -706,7 +678,6 @@ REAL(KIND=JPRB)    :: FEVAPC
 !     ------------------------------------------------------------------
 
 ! RDPHIC   : REFERENCE GEOPOTENTIAL FOR CLOUDINESS ADJUSTMENT.
-! GWBFAUT  : GAIN FOR THE WEGENER BERGERON FINDEISEN PROCESS IN ACAUTO
 ! RWBF1    : FIRST TUNING CONSTANT FOR BERGERON FINDEISEN PROCESS
 ! RWBF2    : SECOND TUNING CONSTANT FOR BERGERON FINDEISEN PROCESS
 !               IN ACPLUIE_PROG
@@ -716,9 +687,6 @@ REAL(KIND=JPRB)    :: FEVAPC
 ! FSPRAIN  : CONSTANT TO COMPUTE SPECTRUM OF FALL-SPEEDS OF RAIN
 ! EFFCOLL  : EFFICIENCY OF COLLECTION
 
-! RAUITN   : TEMPERATURE LEVELS FOR RQICRMIN
-! RAUITX   : TEMPERATURE LEVELS FOR RQICRMAX
-! RAUIUSTE : INVERSE OF CHARACTERISTIC DTEMPER. FOR RAUTEFS
 ! RSMDNEBX : MAX CLOUDINESS VERTICAL INCREMENT ALLOWED
 !            IF MSMDNEB=2 (ACSMI1)
 ! RSMDTX   : MAX TEMPERATURE INCREMENT IN 1 TIME STEP
@@ -730,7 +698,6 @@ REAL(KIND=JPRB)    :: FEVAPC
 ! ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: RDPHIC
-REAL(KIND=JPRB) :: GWBFAUT
 REAL(KIND=JPRB) :: RWBF1
 REAL(KIND=JPRB) :: RWBF2
 REAL(KIND=JPRB) :: SCLESPR
@@ -738,9 +705,6 @@ REAL(KIND=JPRB) :: SCLESPS
 REAL(KIND=JPRB) :: HUCRED
 REAL(KIND=JPRB) :: FSPRAIN
 REAL(KIND=JPRB) :: EFFCOLL
-REAL(KIND=JPRB) :: RAUITN
-REAL(KIND=JPRB) :: RAUITX
-REAL(KIND=JPRB) :: RAUIUSTE
 REAL(KIND=JPRB) :: RSMDNEBX
 REAL(KIND=JPRB) :: RSMDTX
 INTEGER (KIND=JPIM) :: NSMTPA
@@ -752,15 +716,11 @@ REAL(KIND=JPRB)    :: RKFBNBX
 ! Limitation de la coonvection
 REAL(KIND=JPRB)    :: GCVHMIN
 
-
 ! ------------------------------------------------------------------
 !     For the "Lenderink & Holtslag" mixing Length : (ACNEBR)
 ! ------------------------------------------------------------------
 
 REAL(KIND=JPRB)   :: RLMLH1
-REAL(KIND=JPRB)   :: RLMLH2
-REAL(KIND=JPRB)   :: RLMLH3
-
 REAL(KIND=JPRB)   :: RPRTH
 !     ------------------------------------------------------------------
 END MODULE YOMPHY0

@@ -1,5 +1,7 @@
 !     ####################
       MODULE MODI_READHEAD
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################
 INTERFACE
       SUBROUTINE READHEAD(KGLB,PGLBLATMIN,PGLBLATMAX,PGLBLONMIN,PGLBLONMAX,&
@@ -27,6 +29,8 @@ END MODULE MODI_READHEAD
 !     ################################################################
       SUBROUTINE READHEAD(KGLB,PGLBLATMIN,PGLBLATMAX,PGLBLONMIN,PGLBLONMAX,&
                          KNBLAT,KNBLON,PCUTVAL,PDLAT,PDLON,PLAT,PLON,KERR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!**** *READHEAD* writes the head a the local 'latlon' file.
@@ -116,6 +120,8 @@ CHARACTER(LEN=2)           :: YFRACLENGTH! length of the fractional part in stri
 CHARACTER(LEN=10)          :: YINTERNALFORMAT ! format to read YVAL in real ZVAL
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READHEAD',0,ZHOOK_HANDLE)
 KERR=0
 !
 !*         1.    Line of comments
@@ -217,7 +223,9 @@ ALLOCATE(PLON(KNBLON))
 PLAT(:)=(/ (PGLBLATMAX-(JLAT-0.5)*PDLAT, JLAT=1,KNBLAT) /)
 PLON(:)=(/ (PGLBLONMIN+(JLON-0.5)*PDLON, JLON=1,KNBLON) /)
 !
+IF (LHOOK) CALL DR_HOOK('READHEAD',1,ZHOOK_HANDLE)
 RETURN
 99 KERR=-1
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READHEAD',1,ZHOOK_HANDLE)
 END SUBROUTINE READHEAD

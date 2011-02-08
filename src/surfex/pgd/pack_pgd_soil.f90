@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PACK_PGD_SOIL
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PACK_PGD_SOIL(HPROGRAM, PSAND, PCLAY, PRUNOFFB, PWDRAIN)
@@ -18,6 +20,8 @@ END MODULE MODI_PACK_PGD_SOIL
 !
 !     ##############################################################
       SUBROUTINE PACK_PGD_SOIL(HPROGRAM, PSAND, PCLAY, PRUNOFFB, PWDRAIN)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PACK_PGD_SOIL* packs ISBA physiographic fields from all surface points to ISBA points
@@ -82,6 +86,8 @@ INTEGER, DIMENSION(:), POINTER :: IMASK  ! mask for packing from complete field 
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PACK_PGD_SOIL',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.      Number of points and packing
@@ -114,4 +120,5 @@ CALL PACK_SAME_RANK(IMASK,PWDRAIN(:),XWDRAIN(:))
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PACK_PGD_SOIL',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_PGD_SOIL

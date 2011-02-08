@@ -1,5 +1,7 @@
 !     ######spl
     SUBROUTINE INI_SW_SETUP(HRAD,KSWB_MNH,PSW_BANDS)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #######################################################################
 !
 !!****  *INI_SW_SETUP * - initialisation for ECMWF radiation SW bands
@@ -47,6 +49,8 @@ REAL,             DIMENSION(:) :: PSW_BANDS ! wavelength in the middle of each b
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_SW_SETUP',0,ZHOOK_HANDLE)
 SELECT CASE (HRAD)
   CASE ('ECMW')
 
@@ -86,4 +90,5 @@ SELECT CASE (HRAD)
 END SELECT
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INI_SW_SETUP',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_SW_SETUP

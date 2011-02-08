@@ -1,5 +1,7 @@
 !     ##########################
       SUBROUTINE WRITE_COVER_TEX_WATER
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 !!**** *WRITE_COVER_TEX* writes the water data arrays into a tex file
@@ -73,7 +75,12 @@ REAL,             DIMENSION(1) :: ZZENITH       ! zenithal angle
 REAL,             DIMENSION(1) :: ZALBEDO       ! direct albedo
 !-------------------------------------------------------------------------------
 !
-IF (NTEX==0) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_WATER',0,ZHOOK_HANDLE)
+IF (NTEX==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_WATER',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 I=0
 DO 
@@ -135,4 +142,5 @@ DO
 ENDDO
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_WATER',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_COVER_TEX_WATER

@@ -5,12 +5,12 @@ USE YOMHOOK, ONLY      : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, &
                        & TS_AMSUB, TS_HIRS, TS_AIRS, SATOBSSEL, nmxsat, &
                        & SATOBSSID, SATOBSSURF, SATOBSSENS, SATOBSWIND, &
-                       & inbobs, zdataloc, inbpool, nciotp, &
+                       & inbobs, zdataloc, inbpool, nciotp, abor1,&
+                       & INbTypeObs, tconfig, &
                        & zent, ncinlv, ncioch, zwagon, ncivnm, &
                        & batnam, batout, it_date_slot, inbslot, ndate, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
-                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq,&
-                       & LMFBUFR
+                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq
 USE BATOR_IMPR_MOD
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATTSQ, &
                        & NSCAT2SQ, NSCAT3SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
@@ -25,6 +25,7 @@ USE YOMLUN, ONLY       : NULNAM, NULOUT
 USE YOMDYNCORE, ONLY   : RCORIOI
                          
 IMPLICIT NONE
+
 !------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    05/2004
 !-------------------------------------------------------------
@@ -58,12 +59,13 @@ SUBROUTINE bator_initloc
 !  10/04/2007 : Trojakova A. : initialization of NLON_GRIB,NLAT_GRIB
 !                              and case sevb 
 !  04/10/2007 : Samuel Westrelin : ajout ECTERO(NPAOB,vent surface et altitude)
+!  08/07/2010 : F. Guillaume : rajout de INbTypeObs (nombre de types dans param.cfg)
 !-------------------------------------------------------------
 
 
   REAL(KIND=JPRB)     :: Z_VAL
   REAL(KIND=JPRB)     :: ZHOOK_HANDLE
-  INTEGER(KIND=JPIM)  :: xx
+  INTEGER(KIND=JPIM)  :: xx, iretalloc
 
 #include "bator_namelist.h"
 
@@ -331,6 +333,8 @@ SUBROUTINE bator_initloc
   LMKCMARPL(:,:)=.FALSE. ! init lmkcmarpl !VOIR coherence ds screening avec declaration commune
   ASCAT_RESOL=25000._JPRB
 
+  INbTypeObs       = 40    ! nombre de blocs de donnees contenus dans param.cfg par défaut
+
 ! ----->> structure initialisation for each satellite sensor
 !         default : no data will be extracted
   DO xx=-1,NMxSat
@@ -348,8 +352,6 @@ SUBROUTINE bator_initloc
     TS_AIRS(xx)%t_select  =  SATOBSSEL(2,1,-9,-9,.FALSE.,324,-9,.TRUE.) 
     TS_GEOWIND(xx)%t_select = SATOBSWIND('TBD',0,.FALSE.,-9,-9,.TRUE.)
   ENDDO
-
-if(LMFBUFR) then
 
 ! ----->> actual (36t1) default values for AMSUA selection structure
   TS_AMSUA(206)%t_select%ChannelsList(:) = -1
@@ -447,7 +449,6 @@ else
   TS_AMSUB(223)%t_select%TabFovInterlace(:) = -1
   TS_AMSUB(223)%t_satsens%ModSensor = 15
 
-endif
 ! ----->> actual (36t1) default values for HIRS selection structure
   TS_HIRS(207)%t_select%ChannelsList(:) = -1
   TS_HIRS(207)%t_select%TabFov(1:14) = (/ 1,5,9,13,17,21,25,29,33,37,41,45,49,53 /)
@@ -493,7 +494,7 @@ endif
   TS_AIRS(784)%t_select%TabFov(1:35) = (/ 13,14,15,19,20,21,25,26,27,31,32,33,37,38,39,43,44,45,&
                                         & 49,50,51,55,56,57,61,62,63,67,68,69,73,74,75,79,80 /)
 
-! ----->> actual (36t1) default values for GEOWIND selection structure
+! ----->> actual (35t2) default values for GEOWIND selection structure
   TS_GEOWIND(54)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
   TS_GEOWIND(54)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
   DO xx=55,56
@@ -559,6 +560,9 @@ endif
   ECTERO(NPILOT,1,2:4,1:19)   = ECTERO(NPILOT,1,2:4,1:19) * SIGMAO_COEF
   ECTERO(NPILOT,1,41:42,1:19) = ECTERO(NPILOT,1,41:42,1:19) * SIGMAO_COEF
 
+  ALLOCATE(tconfig(INbTypeObs),STAT=iretalloc)
+  IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate tconfig(:)")
+
   IF (LLPRINT) CALL bator_imprinit
   LLPRINT=.FALSE.
 
@@ -567,16 +571,13 @@ endif
 
 !---------- Gestion des erreurs ------------------
 902  continue
-  WRITE(BATOUT,'(''bator_init : namelist - erreur de lecture '')')
-  STOP 1
+  CALL Abor1('bator_init : namelist - erreur de lecture')
 
 903  continue
-  WRITE(BATOUT,'(''bator_init : namelist - fin de fichier sans NADIRS '')')
-  STOP 1
+  CALL Abor1('bator_init : namelist - fin de fichier sans NADIRS')
 
 904  continue
-  WRITE(BATOUT,'(''bator_init : namelist - fin de fichier sans NAMDYNCORE et NAMSCEN '')')
-  STOP 1
+  CALL Abor1('bator_init : namelist - fin de fichier sans NAMDYNCORE et NAMSCEN')
 
 END SUBROUTINE bator_initloc
 
@@ -594,6 +595,7 @@ SUBROUTINE bator_initgene
 !       Le fix du ipool calculus
 !-------------------------------------------------------------
 ! Modifications  ODB
+! 18/06/2010 F. Guillaume : call ABOR1 instead using STOP 
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM) :: jobs, jw, inlv, icodmes, inws, iovnm, jwagon
@@ -604,11 +606,8 @@ SUBROUTINE bator_initgene
   REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_INITGENE',0,ZHOOK_HANDLE)
-  ALLOCATE (ZDATALOC(INBOBS,8),STAT=iretalloc)
-  IF (iretalloc /= 0) THEN
-    WRITE(batout,*) "** ERROR :  bator_initgene() cannot allocate memory for ZDATALOC(:,:)"
-    STOP 1
-  ENDIF
+  ALLOCATE (ZDATALOC(INBOBS,9),STAT=iretalloc)
+  IF (iretalloc /= 0) CALL Abor1('** ERROR :  bator_initgene() cannot allocate memory for ZDATALOC(:,:)')
   ZDATALOC(:,:) = 0
 
 !-ss  inbp0 = (INBOBS/INBPOOL)+1
@@ -767,8 +766,8 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         knbw   =  5
         kilsup = 10
       CASE ('ascat')
-        knbw   =  8
-        kilw   = 14
+        knbw   =  9
+        kilw   = 16
         kilsup =  5
       CASE ('ersuwi')
         knbw   = 11
@@ -779,7 +778,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilsup = 10
       CASE ('geowind')
         knbw   = 2
-        kilsup = 8
+        kilsup = 14
       CASE ('sev')
         knbw   = 8
         kilsup = 9
@@ -805,6 +804,12 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('iasi','iasi2')
         knbw   =  TS_IASI(-1)%t_select%nbchannels 
         kilsup =  11
+      CASE ('aeolus') !TOCH
+        knbw   = 1
+        kilsup = 1
+      CASE ('synop')
+        knbw = 1
+        kilsup = 1
     END SELECT
   ELSEIF(TRIM(kcdata) == 'GRIB') THEN  
     kilsup = 0

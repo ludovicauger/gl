@@ -1,5 +1,7 @@
 !#######################
 MODULE MODI_VEGTYPE_TO_PATCH
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#######################
 !
 INTERFACE 
@@ -19,6 +21,8 @@ END MODULE MODI_VEGTYPE_TO_PATCH
 !
 !   ####################################################
     FUNCTION VEGTYPE_TO_PATCH(IVEGTYPE,INPATCH ) RESULT(IPATCH_NB) 
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ####################################################
 !!
 !!    PURPOSE
@@ -69,6 +73,8 @@ INTEGER                    :: IPATCH_NB! PATCH index corresponding to the vegtyp
 !
 !-----------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('VEGTYPE_TO_PATCH',0,ZHOOK_HANDLE)
 IF (INPATCH==1) THEN
 IPATCH_NB = 1 ! default case
 END IF
@@ -209,5 +215,6 @@ IF (INPATCH>12) THEN
 END IF
 
 !
+IF (LHOOK) CALL DR_HOOK('VEGTYPE_TO_PATCH',1,ZHOOK_HANDLE)
 END FUNCTION VEGTYPE_TO_PATCH
 

@@ -8,6 +8,8 @@ SUBROUTINE COUPLING_ISBA_OROGRAPHY_n(HPROGRAM, HCOUPLING,                       
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *COUPLING_ISBA_OROGRAPHY_n * - Parameterizes effects of subgrid 
@@ -146,6 +148,8 @@ INTEGER                         :: JSV     ! loop on scalar variables
 !*      0.     No parameterization of subgrid orography effects on fields
 !              ----------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_OROGRAPHY_N',0,ZHOOK_HANDLE)
 IF(LNOSOF)THEN
 !
   ZTA     = PTA
@@ -272,4 +276,5 @@ END DO
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_OROGRAPHY_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_ISBA_OROGRAPHY_n

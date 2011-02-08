@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_DEFAULT_DIAG_TEB
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_DIAG_TEB(K2M,OSURF_BUDGET,ORAD_BUDGET,OSURF_MISC_BUDGET,&
@@ -22,6 +24,8 @@ END MODULE MODI_DEFAULT_DIAG_TEB
 !     ###########################################################################
       SUBROUTINE DEFAULT_DIAG_TEB(K2M,OSURF_BUDGET,ORAD_BUDGET,OSURF_MISC_BUDGET,&
         OSURF_BUDGETC, PDIAG_TSTEP,ORESET_BUDGETC)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################################
 !
 !!****  *DEFAULT_DIAG_TEB* - routine to set default values for the choice of diagnostics
@@ -77,6 +81,8 @@ REAL,     INTENT(OUT) :: PDIAG_TSTEP        ! time-step for writing
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_TEB',0,ZHOOK_HANDLE)
 K2M = 0
 OSURF_BUDGET      = .FALSE.
 ORAD_BUDGET       = .FALSE.
@@ -87,4 +93,5 @@ PDIAG_TSTEP       = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_DIAG_TEB

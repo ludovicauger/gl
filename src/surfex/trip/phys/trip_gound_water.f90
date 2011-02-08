@@ -1,5 +1,7 @@
 !######
 MODULE MODI_TRIP_GROUND_WATER
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 !
@@ -41,6 +43,8 @@ END MODULE MODI_TRIP_GROUND_WATER
 !     ######spl
       SUBROUTINE TRIP_GROUND_WATER (PTSTEP,PGROUND_STO,PGROUND_STO2,PDRAIN,PTAUG, &
                                     PGOUT,PGSTO_ALL,PGSTO2_ALL,PGIN_ALL,PGOUT_ALL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################################
 !
 !!****  *TRIP_GROUND_WATER*  
@@ -111,6 +115,8 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZGSTOMAX, ZGOUT
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TRIP_GROUND_WATER',0,ZHOOK_HANDLE)
 ALLOCATE(ZGSTOMAX(SIZE(PGROUND_STO,1),SIZE(PGROUND_STO,2)))
 ALLOCATE(ZGOUT   (SIZE(PGROUND_STO,1),SIZE(PGROUND_STO,2)))
 !
@@ -166,4 +172,5 @@ DEALLOCATE(ZGOUT   )
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('TRIP_GROUND_WATER',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIP_GROUND_WATER

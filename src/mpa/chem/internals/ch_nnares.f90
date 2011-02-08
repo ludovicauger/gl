@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_NNARES (PAER,PRH, PDENAIR, PPRESSURE, PTEMP, PRC)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ##########################################################
 !!
 !!    PURPOSE
@@ -95,6 +97,8 @@ REAL, DIMENSION(SIZE(PAER,1)) :: A, B, C
 ! print *, "PAER(1:5,3) HNO3  ", PAER(1:5,3)
 
 !     convert to NN input variables X, Y, R, T
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CH_NNARES',0,ZHOOK_HANDLE)
       TOTAMM(:) = PAER(:,2)/ZMWNH3 + PAER(:,6)/ZMWNH4
       TOTNIT(:) = PAER(:,3)/ZMWHNO3 + PAER(:,5)/ZMWNO3
       TOTSUL(:) = PAER(:,1)/ZMH2SO4
@@ -123,4 +127,5 @@ REAL, DIMENSION(SIZE(PAER,1)) :: A, B, C
       PAER(:,5)=PAER(:,5)*ZMWNO3
       PAER(:,6)=PAER(:,6)*ZMWNH4
 
+IF (LHOOK) CALL DR_HOOK('CH_NNARES',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_NNARES

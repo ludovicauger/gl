@@ -8,6 +8,8 @@
                                  PW_UP,PU_UP, PV_UP, PSV_UP,      &
                                  PFRAC_UP,PEMF,PDETR,PENTR,       &
                                  KKLCL,KKETL,KKCTL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !!
 !!****  *COMPUTE_UPDRAFT* - calculates caracteristics of the updraft 
@@ -148,6 +150,8 @@ LOGICAL, DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2)) :: GWORK2
 
 !                 Local variables, internal domain
 ! Internal Domain
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COMPUTE_UPDRAFT',0,ZHOOK_HANDLE)
 IKU=SIZE(PTHM,2)
 IKB=1+JPVEXT
 IKE=IKU-JPVEXT
@@ -299,6 +303,7 @@ GTESTETL(:)=.FALSE.
 
 DO JK=KK,IKE-1
 
+! IF the updraft top is reached for all column, stop the loop on levels
 !       Computation of entrainment and detrainment with KF90
 !       parameterization in clouds and LR01 in subcloud layer
 
@@ -467,5 +472,6 @@ WHERE (GWORK2)
 ENDWHERE
 
 
+IF (LHOOK) CALL DR_HOOK('COMPUTE_UPDRAFT',1,ZHOOK_HANDLE)
 END SUBROUTINE COMPUTE_UPDRAFT
 

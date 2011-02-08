@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE FMCLOS(HFILEM,HSTATU,HFIPRI,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################
 !
 !!****  *FMCLOS* - routine to close a meso-nh file opened with the "FM"-routines
@@ -95,6 +97,8 @@ COMMON/TASKCLOS/ILUPRI,INUMBR,IRESP,YFNDES,YFNLFI,YSTATU
 !
 !*      1.1   THE NAME OF DESFM=HFILEM.des
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FMCLOS',0,ZHOOK_HANDLE)
 IRESP = 0 ; IROWF = 0 ; IPOSNU = 0 ; ILUPRI = 6 ; IERR = 0
 IFMFNL=JPFINL-4
 YTRANS='transfer.x'
@@ -217,5 +221,6 @@ KRESP=IRESP
 ! if you have to change this format one day, don't forget the blank after 1H
 20    FORMAT(A10,1H ,A10,1H ,A32)
 
+IF (LHOOK) CALL DR_HOOK('FMCLOS',1,ZHOOK_HANDLE)
 RETURN
       END SUBROUTINE FMCLOS

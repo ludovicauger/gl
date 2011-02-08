@@ -1,5 +1,7 @@
 !     ####################
       MODULE MODI_LATLONTOXY1D
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################
 !
 !
@@ -28,6 +30,8 @@ END MODULE MODI_LATLONTOXY1D
 !      ################################################
        SUBROUTINE LATLONTOXY1D(PLAT0,PLON0,PRPK,PBETA,PLATOR,PLONOR, &
                                PXHATM,PYHATM,PLAT,PLON,KN,PRADIUS)
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ################################################
 !
 !!****  *SM_LATLONTOXY1D * - Routine to compute conformal coordinates
@@ -139,6 +143,8 @@ REAL,DIMENSION(KN) :: ZCLAT,ZSLAT,ZRO,ZGA,ZXPR,ZYPR
 !*     1.     PRELIMINARY CALCULATION FOR ALL PROJECTIONS
 !             -------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('LATLONTOXY1D',0,ZHOOK_HANDLE)
 ZRDSDG = XPI/180.         ! Degree to radian conversion factor
 !
 ! By definition, (PLONOR,PLATOR) are the geographical 
@@ -240,6 +246,7 @@ ELSE
 !             ----
 !
 END IF
+IF (LHOOK) CALL DR_HOOK('LATLONTOXY1D',1,ZHOOK_HANDLE)
 RETURN
 !-------------------------------------------------------------------------------
 END SUBROUTINE LATLONTOXY1D

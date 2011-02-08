@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE WRITE_SURFL0_ARO(HREC,OFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEL1* - routine to read a logical
@@ -60,7 +62,12 @@ INTEGER           :: ILEN
 !
 !-------------------------------------------------------------------------------
 !
-IF (.NOT. LWRITE) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0_ARO',0,ZHOOK_HANDLE)
+IF (.NOT. LWRITE)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0_ARO',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 IF( (CMASK /= 'FULL  ').AND. (HREC=='COVER') ) THEN
 !    WRITE(NLUOUT,*) ' MESO-NH writing'
@@ -69,6 +76,7 @@ IF( (CMASK /= 'FULL  ').AND. (HREC=='COVER') ) THEN
 !    WRITE(NLUOUT,*) 'article ', HREC,'  with MASK ',CMASK
 !    WRITE(NLUOUT,*) 'not written in file by externalized surface'
 !    WRITE(NLUOUT,*) ' '
+  IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0_ARO',1,ZHOOK_HANDLE)
   RETURN
 !
 END IF
@@ -83,4 +91,5 @@ IF (MYPROC==1) THEN
 ENDIF
 
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFL0_ARO

@@ -1,5 +1,7 @@
 !      ######################
 MODULE MODI_DEFAULT_GRID
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ######################
 !
 INTERFACE
@@ -17,6 +19,8 @@ END MODULE MODI_DEFAULT_GRID
 !
 !     ######################################
       SUBROUTINE DEFAULT_GRID(HPROGRAM,HGRID)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################
 !!
 !!    PURPOSE
@@ -65,6 +69,8 @@ CHARACTER(LEN=10), INTENT(OUT) :: HGRID    ! type of grid
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_GRID',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
   CALL DEFAULT_GRID_MNH(HGRID)
 ELSE
@@ -73,4 +79,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_GRID

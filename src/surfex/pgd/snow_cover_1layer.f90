@@ -1,4 +1,6 @@
     MODULE MODI_SNOW_COVER_1LAYER
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -90,6 +92,8 @@ END MODULE MODI_SNOW_COVER_1LAYER
                                  PTA, PQA, PVMOD, PPS, PRHOA, PSR,         &
                                  PZREF, PUREF,                             &
                                  PRNSNOW, PHSNOW, PLESNOW, PGSNOW, PMELT   )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ##########################################################################
 !
 !!****  *SNOW_COVER_1LAYER*  
@@ -241,6 +245,8 @@ REAL :: ZWSNOW_MIN = 0.1 ! minimum value of snow content (kg/m2) for prognostic
 !                        ! computations
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW_COVER_1LAYER',0,ZHOOK_HANDLE)
 ZB=0.
 ZY=0.
 ZMELT  (:) = 0.
@@ -658,4 +664,5 @@ END WHERE
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SNOW_COVER_1LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW_COVER_1LAYER

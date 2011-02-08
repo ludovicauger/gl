@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_FLAKE_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_FLAKE_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_WRITESURF_FLAKE_n
 !
 !     ########################################
       SUBROUTINE WRITESURF_FLAKE_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 !
 !!****  *WRITESURF_FLAKE_n* - writes FLAKE fields
@@ -85,6 +89,8 @@ CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 !
 !* water temperature
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_FLAKE_N',0,ZHOOK_HANDLE)
 YRECFM='TS_WATER'
 YCOMMENT='TS_WATER (K)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XTS(:),IRESP,HCOMMENT=YCOMMENT)
@@ -149,4 +155,5 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,TTIME,IRESP,HCOMMENT=YCOMMENT)
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_FLAKE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_FLAKE_n

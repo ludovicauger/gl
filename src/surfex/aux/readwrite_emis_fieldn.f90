@@ -1,5 +1,7 @@
 !     ################################
       MODULE MODI_READWRITE_EMIS_FIELD_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################
 !
 ! 
@@ -19,6 +21,8 @@ END MODULE MODI_READWRITE_EMIS_FIELD_n
 !
 !     #######################################################################
       SUBROUTINE READWRITE_EMIS_FIELD_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################################
 !
 !-----------------------------------------------------------------------------
@@ -54,6 +58,8 @@ REAL, DIMENSION(:,:),ALLOCATABLE :: ZWORK  ! work array read in the file
 INTEGER           :: IVERSION       ! version of surfex file being read
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READWRITE_EMIS_FIELD_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !-------------------------------------------------------------------------------
@@ -153,5 +159,6 @@ DO JSPEC=1,IEMISPEC_NBR
 END DO
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READWRITE_EMIS_FIELD_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READWRITE_EMIS_FIELD_n
 

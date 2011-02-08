@@ -1,5 +1,7 @@
 !     ######spl
     MODULE MODI_DIAG_NATURE_n
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -49,6 +51,8 @@ SUBROUTINE DIAG_NATURE_n(HPROGRAM,                                              
                          PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,              &
                          PZ0, PZ0H, PT2M, PQ2M, PHU2M, PZON10M, PMER10M,        &
                          PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU, PFMU, PFMV       )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DIAG_NATURE_n * - Chooses the surface schemes for diagnostics over
@@ -117,6 +121,8 @@ REAL, DIMENSION(:), INTENT(OUT) :: PFMV     ! meridian momentum flux (m2/s2)
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_NATURE_N',0,ZHOOK_HANDLE)
 IF (CNATURE=='ISBA  ' .OR. CNATURE=='TSZ0  ' ) THEN
   CALL DIAG_ISBA_n(HPROGRAM,                                              &
                    PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,              &
@@ -171,4 +177,5 @@ END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_NATURE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_NATURE_n

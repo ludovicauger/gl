@@ -1,5 +1,7 @@
 !     #######################################
       SUBROUTINE CLEAN_PREP_OUTPUT_GRID
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################
 !!
 !!    PURPOSE
@@ -48,6 +50,8 @@ IMPLICIT NONE
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CLEAN_PREP_OUTPUT_GRID',0,ZHOOK_HANDLE)
 DEALLOCATE(XLAT_OUT)
 DEALLOCATE(XLON_OUT)
 DEALLOCATE(XX_OUT  )
@@ -56,4 +60,5 @@ DEALLOCATE(XY_OUT  )
 DEALLOCATE(LINTERP )
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CLEAN_PREP_OUTPUT_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE CLEAN_PREP_OUTPUT_GRID

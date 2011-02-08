@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_READ_METEO(TPM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    #############################
 !!
 !!***  *CH_READ_METEO*
@@ -47,6 +49,8 @@ INTEGER :: JI   ! loop control
 !     ---------------------
 !
 ! read meteo variables and time of next update
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_READ_METEO',0,ZHOOK_HANDLE)
 READ(NMETEOIO,*) (TPM%XMETEOVAR(JI), JI = 1, NMETEOVARS)
 READ(NMETEOIO,*) XTNEXTMETEO
 !
@@ -61,4 +65,5 @@ IF (NVERB >= 5) THEN
   PRINT *, 'CH_READ_METEO: next update at XTNEXTMETEO = ', XTNEXTMETEO
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('CH_READ_METEO',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_READ_METEO

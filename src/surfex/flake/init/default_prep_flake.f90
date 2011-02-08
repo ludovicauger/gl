@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_DEFAULT_PREP_FLAKE
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -19,6 +21,8 @@ END MODULE MODI_DEFAULT_PREP_FLAKE
 
 !     ###########################
       SUBROUTINE DEFAULT_PREP_FLAKE
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################
 !
 !!****  *DEFAULT_PREP_FLAKE* - routine to set default values for the configuration for FLAKE fields preparation
@@ -83,6 +87,8 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_FLAKE',0,ZHOOK_HANDLE)
 CFILE_FLAKE  = '                          '
 CTYPE        = '      '
 !
@@ -112,4 +118,5 @@ XUNIF_H_B1     = XUNDEF
 !XUNIF_H_B1_DEF =
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_FLAKE',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_PREP_FLAKE

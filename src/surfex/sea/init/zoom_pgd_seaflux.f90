@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE ZOOM_PGD_SEAFLUX(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_SEAFLUX* monitor for averaging and interpolations of SEAFLUX physiographic fields
@@ -103,6 +105,8 @@ CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_SEAFLUX',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*      1.     Preparation of IO for reading in the file
@@ -254,4 +258,5 @@ ENDIF
 CALL CLEAN_PREP_OUTPUT_GRID
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_SEAFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE ZOOM_PGD_SEAFLUX

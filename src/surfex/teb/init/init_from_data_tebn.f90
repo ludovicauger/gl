@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_INIT_FROM_DATA_TEB_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
 !
@@ -65,6 +67,8 @@ END MODULE MODI_INIT_FROM_DATA_TEB_n
                                       PWALL_O_HOR,PBLD,                   &
                                       PH_TRAFFIC,  PLE_TRAFFIC,           &
                                       PH_INDUSTRY, PLE_INDUSTRY           )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *CONVERT_COVER* convert surface cover classes into secondary
@@ -151,6 +155,8 @@ REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PLE_INDUSTRY
 !*    2.2     fields on artificial surfaces only
 !             ----------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_FROM_DATA_TEB_N',0,ZHOOK_HANDLE)
 IF (PRESENT(PZ0_TOWN)) PZ0_TOWN = XDATA_Z0_TOWN
 IF (PRESENT(PBLD))     PBLD = XDATA_BLD
 !
@@ -181,4 +187,5 @@ IF (PRESENT(PLE_INDUSTRY))PLE_INDUSTRY= XDATA_LE_INDUSTRY
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_FROM_DATA_TEB_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_FROM_DATA_TEB_n

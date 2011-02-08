@@ -8,7 +8,7 @@ SUBROUTINE EC_PHYS_DRV(CDCONF,PB2,PPBUP9, PPBVP9, PPBTP9,PPBGFLP9,PEXTRADYN,&
       & KMWAVE_BUF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : NSTART   ,LPC_FULL, LPC_OLD
+USE YOMCT0   , ONLY : NSTART   ,LPC_FULL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
 USE YOM_YGFL , ONLY : YGFL, YQ, YO3, YL, YI, YA, YGHG, YTRAC, YGRG, YAERO, YEXT, &
@@ -91,6 +91,7 @@ USE YOMSPSDT , ONLY : YGPSDT, LSPSDT
 !        A. Geer       01-Oct-2008  Rainy 4D-Var tidying
 !      GMozdzynski/JJMorcrette 20080128 bugfix dynamical extra fields
 !        Y. Takaya     01-Feb-2009  Ocean mixed layer model
+!      K. Yessad (Nov 2009): prune lpc_old.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -194,15 +195,7 @@ ELSE
   LLFSTEP = .TRUE.
 ENDIF
 
-IF (.NOT.LPC_FULL.AND..NOT.LPC_OLD) THEN
-  ! * Not predictor/corrector for Non-Hydrostatic scheme
-  LL_CALLPAR=.TRUE.
-  LL_STORE_ECPHYSTND=.FALSE.
-  LL_GET_ECPHYSTND=.FALSE.
-  LL_AVERAGE_ECPHYS=.TRUE.
-  LL_SAVE_ECSURF=.TRUE.
-  LL_COPY_LSLPHY=.FALSE.
-ELSEIF(LPC_FULL)THEN
+IF(LPC_FULL)THEN
   IF (NEPHYS_PCFULL == 2) THEN
     IF (NCURRENT_ITER == 0) THEN
       LL_CALLPAR=.TRUE.
@@ -236,9 +229,13 @@ ELSEIF(LPC_FULL)THEN
       LL_COPY_LSLPHY=.FALSE.
     ENDIF
   ENDIF
-ELSEIF (LPC_OLD) THEN
-  ! * EC phys not implemented for this case.
-  CALL ABOR1('EC_PHYS: LPC_OLD with EC phys not implemented')
+ELSE
+  LL_CALLPAR=.TRUE.
+  LL_STORE_ECPHYSTND=.FALSE.
+  LL_GET_ECPHYSTND=.FALSE.
+  LL_AVERAGE_ECPHYS=.TRUE.
+  LL_SAVE_ECSURF=.TRUE.
+  LL_COPY_LSLPHY=.FALSE.
 ENDIF
 
 ICST   = 1

@@ -10,23 +10,22 @@ SUBROUTINE CPG_DYN( &
  & PSLHDA,PSLHDD0, &
  & PGM,PGNORDL,PGNORDM,PRCORI,PRCORIC,PGOMVRL,PGOMVRM,PRATATX,PRATATH, &
  & POROG,POROGL,POROGM, &
- & PRE0,PRDELP0,PLNPR0, &
+ & PRE0,PRDELP0, &
  & PLHU0,PLHV0, &
  & PHI0,PHIF0,PCP0,PR0, &
- & PKAP0,PEVEL0,PVVEL0,PSDVBC0,PKENE0, &
+ & PEVEL0,PSDVBC0,PKENE0, &
  & PSGRTL,PSGRTM, &
  & PVCRSSA0F,PVCASRS0F,PVCASRS0H,PVCW0F,PWDLW0F, &
  & PVCRSSA9F,PRDLR0,PRDLR9, &
  & PLSM,PTSOL,PQSOL, &
  & PGFL,&
- & PTNDPD,PTNDVD,PTNDGW,P3DIVG,PD3Y9,PDBBC,PRDPHI,PGWT0,PGWT9,&
+ & PTNDT,PTNDPD,PTNDVD,PTNDGW,PDBBC,PRDPHI,PGWT0,PGWT9,&
  & PNHXT0,PNHXT9,&
  ! --- INPUT/OUTPUT ---------------------------------------------------
  & PGFLPC,&
  & PGWS,&
  & PGMV,PGMVS,&
- & PGPPC,PB1,PB2,PGMVT1,PGMVT1S,PGFLT1, &
- & PD3Y0)
+ & PB1,PB2,PGMVT1,PGMVT1S,PGFLT1)
 
 ! -------------------------------------------------------------
 !**** *CPG_DYN* - Grid point calculations: non lagged dynamics.
@@ -79,17 +78,14 @@ SUBROUTINE CPG_DYN( &
 !        POROGM    : meridian component of "rssavnabla(surf orography)"
 !        PRE0      : hydrostatic pressure "prehyd" at half levels at time t.
 !        PRDELP0   : 1/(hydrostatic pressure depth of layers) at t.
-!        PLNPR0    : "delta" at full levels at time t.
 !        PLHU0     : zonal wind time t at half levels.
 !        PLHV0     : meridian wind time t at half levels.
 !        PHI0      : geopotential height "gz" at t at half levels.
 !        PHIF0     : geopotential height "gz" at t at full levels.
 !        PCP0      : "cp" at t.
 !        PR0       : air constant "R" at t.
-!        PKAP0     : "kappa = R/cp" at t.
 !        PEVEL0    : "etadot d prehyd / d eta" at t.
 !                    At half (resp. full) levels if LVERTFE=F (resp. T).
-!        PVVEL0    : "omega/prehyd" at full levels at t.
 !        PSDVBC0   : vertical integral of divergence computed in "gpcty",
 !                    including the "lrubc" and "delta m=1" contributions
 !                    of "etadot d prehyd / d eta".
@@ -108,34 +104,33 @@ SUBROUTINE CPG_DYN( &
 !        PTSOL     : surface temperature.
 !        PQSOL     : surface specific humidity.
 !        PGFL      : unified_treatment grid-point fields at t.
+!        PTNDT     : [DT/Dt]_adiab
 !        PTNDPD    : [D(pressure departure variable)/Dt]_adiab
 !        PTNDVD    : [D(vertical divergence variable)/Dt]_adiab
-!        PTNDGW    : [D(gw)/Dt]_adiab (LGWADV only)
+!        PTNDGW    : [D(Gw)/Dt]_adiab (LGWADV only)
 !                    half level 0 to nflevg-1 values if LVFE_GW=F.
 !                    full level 1 to nflevg values if LVFE_GW=T.
-!        P3DIVG    : D3 at t (full levels).
-!        PD3Y9     : term 'Y' at t-dt.
-!        PDBBC     : [D(gw)_surf/Dt]_adiab.
-!        PRDPHI    : (RT prehyd [Delta log(prehyd)])/pre at t.
-!        PGWT0     : [gw] at t (LGWADV=T only; levels: see in CPG_GP).
-!        PGWT9     : [gw] at t-dt (LGWADV=T only; levels: see in CPG_GP).
+!        PDBBC     : [D (r**2/a**2) (Gw)_surf / Dt]_adiab if lrwsdlr.and.lrwsdlr2=T.
+!                    [D (Gw)_surf / Dt]_adiab otherwise.
+!        PRDPHI    : pre/(Rd T prehyd [Delta log(prehyd)]) at t.
+!        PGWT0     : [Gw] at t (LGWADV=T only; levels: see in CPG_GP).
+!        PGWT9     : [Gw] at t-dt (LGWADV=T only; levels: see in CPG_GP).
 !        PNHXT0    : "X" at full levels at t, diagnosed in CPG_GP.
 !        PNHXT9    : "X" at full levels at t-dt, diagnosed in CPG_GP.
 
 !     INPUT/OUTPUT:
 !     -------------
 !        PGFLPC    : unified_treatment grid-point fields at t (3TL PC only)
-!        PGWS      : [gw]_surf at t.
+!        PGWS      : (r**2/a**2)_surf [Gw]_surf at t if lrwsdlr.and.lrwsdlr2=T
+!                    [Gw]_surf at t otherwise (LRDBBC only).
 !        PGMV      : GMV variables at t-dt and t.
 !        PGMVS     : GMVS variables at t-dt and t.
-!        PGPPC     : buffer containing some fields used in the PC schemes.
 !        PB1       : "SLBUF1" buffer.
 !        PB2       : "SLBUF2" buffer.
 !        PGMVT1    : GMV variables at t+dt.
 !        PGMVT1S   : GMVS variables at t+dt.
 !        PGFLT1    : t+dt term for the unified_treatment of grid-point fields
 !                    (as input contains the non lagged physics).
-!        PD3Y0     : term 'Y' at t.
 
 !        Implicit arguments :
 !        --------------------
@@ -189,6 +184,9 @@ SUBROUTINE CPG_DYN( &
 !   09-Sep-2008 J. Masek  Dataflow for flow deformation along pressure levels
 !   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !   F. Vana 13-Jan-2009: Storing KAPPA for TL/AD of SLHD
+!   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP.
+!   K. Yessad (Nov 2009): prune lpc_old.
+!   K. Yessad (Dec 2009): deep-layer NH dynamics for LGWADV=F.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -196,10 +194,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LPC_OLD  ,LPC_FULL ,LSFORC
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LPC_FULL ,LSFORC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMVC  ,NPROMDLW ,NPROMDLR ,&
- & NFLEVG   ,NFLSA    ,NFGPPC
+ & NFLEVG   ,NFLSA
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOM_YGFL , ONLY : YGFL , YQ, YFORC
 USE YOMPHY   , ONLY : LMPHYS
@@ -212,7 +210,6 @@ USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9 ,MSLB1C9  ,&
  & MSLB1SP9 ,MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1U0  ,MSLB1V0  ,MSLB1T0
 USE PTRSLB2  , ONLY : MSLB2URL ,MSLB2VRL ,MSLB2WRL ,MSLB2KAPPA
-USE PTRGPPC  , ONLY : MGPPCO_Y ,MGPPCO_GL,MGPPCO_GM,MGPPCO_RR
 USE PAR_RDLR , ONLY : JP_DIMR0 ,JP_DIMR9
 
 !    ------------------------------------------------------------
@@ -241,16 +238,13 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLHU0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLHV0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHI0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIF0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCP0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PR0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL0(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDVBC0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKENE0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
@@ -267,11 +261,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSOL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSOL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDPD(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDVD(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDGW(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P3DIVG(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PD3Y9(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBBC(NPROMNH)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDPHI(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWT0(NPROMNH,NFLEVG)
@@ -282,13 +275,11 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLPC(NPROMA,NFLEVG,YGFL%NDIMPC)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWS(NPROMNH)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPPC(NPROMA,NFGPPC+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PD3Y0(NPROMNH,NFLEVG) 
 
 !     ------------------------------------------------------------------
 
@@ -299,30 +290,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cpeuldyn.intfb.h"
 #include "cp_forcing.intfb.h"
-#include "gnhsim.intfb.h"
 #include "lacdyn.intfb.h"
 #include "vdiflcz.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPG_DYN',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!*       1.    NHS iteration: corrective step for LPC_OLD.
-!              -------------------------------------------
-
-IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
-
-  CALL GNHSIM(KST,KEND,&
-   & POROGL,POROGM,&
-   & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),&
-   & PLHU0,PLHV0,PLNPR0,&
-   & PGPPC(1,MGPPCO_Y),PGPPC(1,MGPPCO_RR),&
-   & PGPPC(1,MGPPCO_GL),PGPPC(1,MGPPCO_GM),&
-   & PGMVT1(1,1,YT1%MSPD))  
-
-ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -340,11 +313,11 @@ IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
    & CDCONF,KST,KEND,PDT,&
    & PVCRSSA9F,PNHXT9,PVCRSSA0F,PVCASRS0F,PVCASRS0H,PVCW0F,PWDLW0F,&
    & PRDLR0,PRDLR9,PNHXT0,&
-   & PRE0,PKAP0,PRDELP0,PEVEL0,PVVEL0,PSDVBC0,PSGRTL,PSGRTM,&
+   & PRE0,PRDELP0,PEVEL0,PSDVBC0,PSGRTL,PSGRTM,&
    & PSLHDA,PSLHDD0,PLHU0,PLHV0,&
    & PGM,PGNORDL,PGNORDM,PRCORI,PRCORIC,PGOMVRL,PGOMVRM,&
    & POROG,POROGL,POROGM,&
-   & PTNDPD,PTNDVD,PTNDGW,P3DIVG,PD3Y0,PD3Y9,PDBBC,PRDPHI,PGWT0,PGWT9,&
+   & PTNDT,PTNDPD,PTNDVD,PTNDGW,PDBBC,PRDPHI,PGWT0,PGWT9,&
    & PGFL,&
    ! --- INPUT/OUTPUT ---------------------------------------------------------
    & PGMV(1,1,1),PGMVS(1,1),PB1(1,1),PB2(1,1),PGMVT1(1,1,1),PGMVT1S(1,1),PGWS)
@@ -402,12 +375,12 @@ IF ( &
    & CDCONF,KST,KEND,PDT,&
    & POROG,PGFL,PTSOL,PQSOL,PNHXT0,&
    & PGNORDL,PGNORDM,&
-   & PRCORI,PRCORIC,PGM,PRATATH,PRATATX,PSDVBC0,PKENE0,PEVEL0,PVVEL0,&
+   & PRCORI,PRCORIC,PGM,PRATATH,PRATATX,PSDVBC0,PKENE0,PEVEL0,&
    & PSGRTL,PSGRTM,&
-   & PVCASRS0F,PVCASRS0H,PVCW0F,PWDLW0F,&
-   & PRE0,PRDELP0,PKAP0,PTNDPD,PTNDVD,P3DIVG,PD3Y9,PNHXT9,&
+   & PVCASRS0F,PVCASRS0H,PVCW0F,PRDLR0,PWDLW0F,&
+   & PRE0,PRDELP0,PTNDT,PTNDPD,PTNDVD,PNHXT9,&
    ! --- INPUT/OUTPUT ---------------------------------------------
-   & PD3Y0,PGFLT1,PGMVT1(1,1,1),PGMVT1S(1,1),PGFLPC,PGMV(1,1,1),PGMVS(1,1),&
+   & PGFLT1,PGMVT1(1,1,1),PGMVT1S(1,1),PGFLPC,PGMV(1,1,1),PGMVS(1,1),&
    ! --- OUTPUT ---------------------------------------------------
    & PB2(1,1))
 

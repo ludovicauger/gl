@@ -1,5 +1,7 @@
 !      ##################
 MODULE MODI_COTWORESTRESS
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ##################
 !
 INTERFACE
@@ -123,6 +125,8 @@ SUBROUTINE COTWORESTRESS(CRESPSL,PTSTEP, PVEGTYPE, OSTRESSDEF, PAH, PBH, PF2I, &
           PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PQDGMES,                       &
           PT1GMES, PT2GMES, PAMAX, PQDAMAX, PT1AMAX, PT2AMAX, PIACAN, PRE25,   & 
           PGPP, PRDK)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################################################################
 !
 !!****  *COTWORESTRESS*  
@@ -354,6 +358,8 @@ REAL ZABC
 !
 ! initialisation: convert from K to C
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COTWORESTRESS',0,ZHOOK_HANDLE)
 ZTSPC(:)   = PTG(:) - XTT               
 ZT2(:)   = PT2(:) - XTT               
 
@@ -570,4 +576,5 @@ ELSEIF(CRESPSL=='PRM') THEN
 END IF
 !
 !
+IF (LHOOK) CALL DR_HOOK('COTWORESTRESS',1,ZHOOK_HANDLE)
 END SUBROUTINE COTWORESTRESS

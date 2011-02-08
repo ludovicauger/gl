@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_FLAKE
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_PREP_FLAKE
 !     #################################################################################
 SUBROUTINE PREP_FLAKE(HPROGRAM,HATMFILE,HATMFILETYPE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_FLAKE* - prepares FLAKE fields
@@ -87,6 +91,8 @@ INTEGER :: ILUNAM         ! logical unit of namelist file
 !
 !*      1.     Default of configuration
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_FLAKE',0,ZHOOK_HANDLE)
 CALL DEFAULT_PREP_FLAKE
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -195,4 +201,5 @@ IF (LSBL) CALL PREP_FLAKE_SBL()
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_FLAKE',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_FLAKE

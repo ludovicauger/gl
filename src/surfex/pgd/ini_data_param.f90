@@ -1,5 +1,7 @@
 !     #########################
       SUBROUTINE INI_DATA_PARAM
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!**** *INI_DATA_PARAM* initializes secondary cover-field correspondance arrays
@@ -89,6 +91,8 @@ INTEGER            :: JMONTH                     ! month loop counter
 !*    7.1    loop on cover types
 !            -------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_DATA_PARAM',0,ZHOOK_HANDLE)
 DO JCOVER=1,JPCOVER
 !  
 !
@@ -484,4 +488,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INI_DATA_PARAM',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_DATA_PARAM

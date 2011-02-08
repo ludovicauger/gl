@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_SNOW3L_ISBA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 !
 !
@@ -147,6 +149,8 @@ SUBROUTINE SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, PTSTEP, PVEGTYPE,           
                        PUSTARSNOW,                                                         &
                        PPSN, PSRSFC, PRRSFC, PSMELTFLUX,                                   &
                        PEMISNOW, PCDSNOW, PCHSNOW, PSNOWTEMP, PSNOWLIQ, PSNOWDZ, PSNOWHMASS)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################################
 !
 !!****  *SNOW3L_ISBA*  
@@ -391,6 +395,8 @@ REAL, DIMENSION(SIZE(PTA))                         ::ZP_VEGTYPE
 !*       0.     Initialize variables:
 !               ---------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L_ISBA',0,ZHOOK_HANDLE)
 PGRNDFLUX(:)   = 0.0
 PTHRUFAL(:)    = 0.0
 PEVAPCOR(:)    = 0.0
@@ -647,6 +653,7 @@ ENDIF
 ENDIF
 !
 !---------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SNOW3L_ISBA',1,ZHOOK_HANDLE)
 CONTAINS
 !---------------------------------------------------------------
 !  ##########################################################
@@ -662,6 +669,8 @@ CONTAINS
    !
    !
    ! initialize output array
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+   IF (LHOOK) CALL DR_HOOK('SNOW3L_ISBA:PACK_REAL',0,ZHOOK_HANDLE)
    PACK_REAL(:)=0.
    ICOMPT=0
    !
@@ -672,6 +681,7 @@ CONTAINS
         ENDIF
    END DO
    !
+   IF (LHOOK) CALL DR_HOOK('SNOW3L_ISBA:PACK_REAL',1,ZHOOK_HANDLE)
    END FUNCTION PACK_REAL
 !
 !  ##########################################################
@@ -686,6 +696,8 @@ CONTAINS
    !----------------------------------------------------------------------------------------------
    !
    ! initialize output array
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+   IF (LHOOK) CALL DR_HOOK('SNOW3L_ISBA:UNPACK_REAL',0,ZHOOK_HANDLE)
    UNPACK_REAL(:)=PFIELD(:)
    ICOMPT=0
    !
@@ -698,6 +710,7 @@ CONTAINS
    !
    !----------------------------------------------------------------------------------------------
    !
+   IF (LHOOK) CALL DR_HOOK('SNOW3L_ISBA:UNPACK_REAL',1,ZHOOK_HANDLE)
    END FUNCTION UNPACK_REAL
 !
 !---------------------------------------------------------------

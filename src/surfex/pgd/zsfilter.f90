@@ -1,5 +1,7 @@
 !     ####################
       MODULE MODI_ZSFILTER
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################
 INTERFACE
       SUBROUTINE ZSFILTER(PZS,PMASK,KZSFILTER)
@@ -15,6 +17,8 @@ END MODULE MODI_ZSFILTER
 !
 !     #############################################
       SUBROUTINE ZSFILTER(PZS,PMASK,KZSFILTER)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################
 !
 !!**** *ZSFILTER* add a Laplacian to filter orographic signal
@@ -77,6 +81,8 @@ REAL    :: ZK                 ! filter efficiency coefficient (0.=< ZK =<1.)
 !*       1.     Initialisations
 !               ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ZSFILTER',0,ZHOOK_HANDLE)
 IIU=SIZE(PZS,1)
 IJU=SIZE(PZS,2)
 ZK=1.
@@ -112,4 +118,5 @@ ENDDO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ZSFILTER',1,ZHOOK_HANDLE)
 END SUBROUTINE ZSFILTER

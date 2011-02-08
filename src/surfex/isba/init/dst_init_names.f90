@@ -1,6 +1,8 @@
 
 !!    ################################ 
       MODULE MODI_DST_INIT_NAMES
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ################################ 
 !!
 INTERFACE
@@ -28,6 +30,8 @@ END MODULE MODI_DST_INIT_NAMES
 !!
 !!    ###########################################
 SUBROUTINE DST_INIT_NAMES (KLUOUT,HSV,KDSTEQ,KSV_DSTBEG,KSV_DSTEND,OVARSIG,ORGFIX,HDSTYN)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ###########################################
 !!
 !!*** *DST_INIT_NAMES*
@@ -81,6 +85,8 @@ CHARACTER(LEN=4) :: YRC1
 !-------------------------------------------------------------------------------
 
 !Initialize output variables
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DST_INIT_NAMES',0,ZHOOK_HANDLE)
 KDSTEQ = 0
 KSV_DSTBEG=0
 KSV_DSTEND=0
@@ -120,4 +126,5 @@ ELSE
 END IF
 
 
+IF (LHOOK) CALL DR_HOOK('DST_INIT_NAMES',1,ZHOOK_HANDLE)
 END SUBROUTINE DST_INIT_NAMES

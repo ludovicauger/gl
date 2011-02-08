@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE FMREADN2(HFILEM,HRECFM,HFIPRI,KLENG,KFIELD,KGRID,&
                            KLENCH,HCOMMENT,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *FMREADN2* - routine to read a integer 2D array into a "FM"-file
@@ -69,6 +71,8 @@ CHARACTER(LEN=JPXKRK) ::YCOMMENT
 INTEGER(KIND=8), DIMENSION(SIZE(KFIELD,1),SIZE(KFIELD,2)) :: IFIELD
 INTEGER                                                   :: ILENG
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FMREADN2',0,ZHOOK_HANDLE)
 IF (LPACK .AND. L1D .AND. SIZE(KFIELD,1)==3 .AND. SIZE(KFIELD,2)==3) THEN
   ILENG=SIZE(KFIELD)/9
   CALL FM_READ(HFILEM,HRECFM,HFIPRI,ILENG,IFIELD(2,2),KGRID,KLENCH,YCOMMENT,KRESP)
@@ -84,4 +88,5 @@ ELSE
 END IF
 IF(KRESP==0) HCOMMENT = YCOMMENT
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FMREADN2',1,ZHOOK_HANDLE)
 END SUBROUTINE FMREADN2

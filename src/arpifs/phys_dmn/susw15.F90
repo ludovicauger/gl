@@ -43,20 +43,18 @@ SUBROUTINE SUSW15
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
 USE YOMSW15  , ONLY : APAD15   ,BPAD15   ,RRAY15   ,RSUN15   ,&
- & RPDH115  ,RPDU115  ,RPNH15   ,RPNU15   ,RSWCE15  ,&
- & RSWCP15  ,RTDH2O15 ,RTDUMG15 ,RTH2O15  ,RTUMG15  ,D15  
+ & RPDH115  ,RPDU115  ,RPNH15   ,RPNU15   ,&
+ & RTDH2O15 ,RTDUMG15 ,RTH2O15  ,RTUMG15  ,D15  
 
 !      ----------------------------------------------------------------
 
-!*       1.    SET VALUES.
-!              -----------
-
 IMPLICIT NONE
+
 REAL(KIND=JPRB)   :: ZPDH2O=0.8_JPRB
 REAL(KIND=JPRB)   :: ZPDUMG=0.75_JPRB
 REAL(KIND=JPRB)   :: ZPRH2O=30000._JPRB
@@ -65,7 +63,13 @@ REAL(KIND=JPRB)   :: ZPRUMG=30000._JPRB
 REAL(KIND=JPRB) :: ZH2O, ZUMG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSW15',0,ZHOOK_HANDLE)
+!      ----------------------------------------------------------------
+
+!*       1.    SET VALUES.
+!              -----------
+
 RPDH115=ZPDH2O+1.0_JPRB
 RPDU115=ZPDUMG+1.0_JPRB
 ZH2O=1.0_JPRB/( 10._JPRB* RG * RPDH115 )
@@ -73,14 +77,10 @@ ZUMG=1.0_JPRB/( 10._JPRB* RG * RPDU115 )
 RPNU15 = ZUMG/(ZPRUMG**ZPDUMG)
 RPNH15 = ZH2O/(ZPRH2O**ZPDH2O)
 
-RSWCP15=0.002_JPRB*RSWCE15
-
 RTDH2O15 = 0.40_JPRB
 RTDUMG15 = 0.375_JPRB
 RTH2O15 = 240._JPRB
 RTUMG15 = 240._JPRB
-RSWCE15 = 0._JPRB
-RSWCP15 = 0._JPRB
 
 RSUN15(1) = 0.441676_JPRB
 D15(1,:) = (/ 0.00_JPRB, 0.00_JPRB, 0.00_JPRB /)
@@ -145,5 +145,7 @@ BPAD15(2,1:3,1:7) = RESHAPE((/&
 RRAY15(2,1:6) = (/&
  & .697200E-02_JPRB, .173297E-01_JPRB,-.850903E-01_JPRB,&
  & .248261E+00_JPRB,-.302031E+00_JPRB, .129662E+00_JPRB/)  
+
+!      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSW15',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSW15

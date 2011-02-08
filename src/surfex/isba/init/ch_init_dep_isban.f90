@@ -1,5 +1,7 @@
 !!    ################################ 
       MODULE MODI_CH_INIT_DEP_ISBA_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ################################ 
 !!
 INTERFACE
@@ -20,6 +22,8 @@ END MODULE MODI_CH_INIT_DEP_ISBA_n
 !!
 !!    ################################################## 
       SUBROUTINE CH_INIT_DEP_ISBA_n(KCH,KLUOUT,HSV,KLU)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ##################################################
 !!
 !!*** *CH_INIT_DEP_ISBA_n*
@@ -118,6 +122,8 @@ INTEGER :: JI, JNREAL ! loop control variables
   !
   !        1. Default values
   !        
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('CH_INIT_DEP_ISBA_N',0,ZHOOK_HANDLE)
   XRCCLAYSO2 = XUNDEF
   XRCCLAYO3  = XUNDEF
   XRCSANDSO2 = XUNDEF
@@ -199,4 +205,5 @@ INTEGER :: JI, JNREAL ! loop control variables
   !
   !=============================================================================
   !
+IF (LHOOK) CALL DR_HOOK('CH_INIT_DEP_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_INIT_DEP_ISBA_n

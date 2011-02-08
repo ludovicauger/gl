@@ -8,6 +8,8 @@ SUBROUTINE COUPLING_WATFLUX_n(HPROGRAM, HCOUPLING,                              
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *COUPLING_WATFLUX_n * - Driver for WATER_FLUX scheme for lakes
@@ -149,6 +151,8 @@ INTEGER                     :: JMODE_IDX, JMODE ! loop index
 !-------------------------------------------------------------------------------------
 ! Preliminaries:
 !-------------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_WATFLUX_N',0,ZHOOK_HANDLE)
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('COUPLING_WATFLUXN: FATAL ERROR DURING ARGUMENT TRANSFER')        
 END IF
@@ -286,4 +290,5 @@ CALL DIAG_INLINE_WATFLUX_n(PTA, XTS, ZQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF,
                            PDIR_ALB, PSCA_ALB, PEMIS, PTRAD                       )
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_WATFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_WATFLUX_n

@@ -1,5 +1,7 @@
 !     ##############################
       MODULE MODI_PT_BY_PT_TREATMENT
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################
 INTERFACE
       SUBROUTINE PT_BY_PT_TREATMENT(KLUOUT,PLAT,PLON,PVALUE,HSUBROUTINE)
@@ -18,6 +20,8 @@ END MODULE MODI_PT_BY_PT_TREATMENT
 !
 !     ###################################################################
       SUBROUTINE PT_BY_PT_TREATMENT(KLUOUT,PLAT,PLON,PVALUE,HSUBROUTINE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################################################
 !
 !!**** *PT_BY_PT_TREATMENT* 
@@ -73,6 +77,8 @@ CHARACTER(LEN=6), INTENT(IN)  :: HSUBROUTINE   ! Name of the subroutine to call
 !
 !----------------------------------------------------------------------------
 !
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('PT_BY_PT_TREATMENT',0,ZHOOK_HANDLE)
       SELECT CASE (HSUBROUTINE)
 
       CASE ('A_COVR')
@@ -88,4 +94,5 @@ CHARACTER(LEN=6), INTENT(IN)  :: HSUBROUTINE   ! Name of the subroutine to call
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PT_BY_PT_TREATMENT',1,ZHOOK_HANDLE)
 END SUBROUTINE PT_BY_PT_TREATMENT

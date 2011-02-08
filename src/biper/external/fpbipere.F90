@@ -54,7 +54,7 @@ SUBROUTINE FPBIPERE(KDLUX,KDGUX,KDLON,KDGL,KNUBI,KD1,PGPBI,KDADD,LDZON)
 !          R. El Khatib : 01-08-07 Pruning options
 !          M.Hamrud     : 01-Oct-2003 CY28 Cleaning
 !          F. Taillefer : 04-10-21 Add LDZON
-!	   A. Stanesic  : 28-03-08: KDADD - test of externalized biper.
+!          A. Stanesic  : 28-03-08: KDADD - test of externalized biper.
 !     ------------------------------------------------------------------
 #endif
 

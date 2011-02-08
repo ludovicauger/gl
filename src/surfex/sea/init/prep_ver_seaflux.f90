@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_VER_SEAFLUX
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -18,6 +20,8 @@ END INTERFACE
 END MODULE MODI_PREP_VER_SEAFLUX
 !     #################################################################################
 SUBROUTINE PREP_VER_SEAFLUX
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_VER_SEAFLUX* - change in SEAFLUX variables due to altitude change
@@ -57,8 +61,11 @@ IMPLICIT NONE
 !
 !*      1.3    SST
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_VER_SEAFLUX',0,ZHOOK_HANDLE)
 XSST = XSST  + XT_CLIM_GRAD  * (XZS - XZS_LS)
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_VER_SEAFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_VER_SEAFLUX

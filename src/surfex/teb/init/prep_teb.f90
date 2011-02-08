@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_TEB
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_PREP_TEB
 !     #################################################################################
 SUBROUTINE PREP_TEB(HPROGRAM,HATMFILE,HATMFILETYPE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_TEB* - prepares TEB fields
@@ -82,6 +86,8 @@ INTEGER :: ILUNAM         ! logical unit of namelist file
 !
 !*      1.     Default of configuration
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_TEB',0,ZHOOK_HANDLE)
 CALL DEFAULT_PREP_TEB
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -155,4 +161,5 @@ IF (LCANOPY) CALL PREP_TEB_CANOPY()
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_TEB

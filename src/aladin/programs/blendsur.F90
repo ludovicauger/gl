@@ -44,15 +44,19 @@ CHARACTER (LEN = 16) ::  CL_CHUHU
 CHARACTER (LEN = 4) ::   CL_CPREF
 CHARACTER (LEN = 12) ::  CL_CVARA
 INTEGER(KIND=JPIM) :: I_NVARB, I_NVARC, I_NDEBUG
-LOGICAL :: llmap
+LOGICAL :: LLERR,LLMAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 namelist/namblendsur/ CL_FNAME1,CL_FNAME2,CL_FNAME3,ZSIGNL,ZSIGNS,CL_CVARB,CL_CVARC,&
  & I_NVARB, I_NVARC, I_NDEBUG, INIVER  
 
 !      -----------------------------------------------------------------
 
+INTERFACE
+#include "echien.h"
+#include "sucst_ifsaux.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "echien.intfb.h"
 #include "sucst.intfb.h"
 #include "sudyncore.intfb.h"
 #include "updcal.intfb.h"
@@ -166,9 +170,20 @@ IF (INC /= 0) THEN
 ENDIF
 IUDATE=IDATEF1(1)*10000+IDATEF1(2)*100+IDATEF1(3)
 
+LLERR=.TRUE.
+OPEN (NULNAM,FILE='fort.4',STATUS='OLD',FORM='FORMATTED',ERR=904)
+LLERR=.FALSE.
+904  CONTINUE
+IF (LLERR) THEN
+  WRITE(NULOUT,'(''blendsur : namelist - problem to open fort.4'')')
+  CALL ABOR1('BLENDSUR : namelist - problem to open fort.4')
+ENDIF
+
 CALL SUDYNCORE          ! yomdyncore
 CALL SUCST(6,IUDATE,IUSSSS,0)
+CLOSE(NULNAM)
 
+CALL SUCST_IFSAUX
 ZVT1 = RTIMST
 call fadies(irep,12,idatef2)
 if (irep /= 0) then

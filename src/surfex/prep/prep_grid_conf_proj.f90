@@ -1,5 +1,7 @@
 !     #################################
       MODULE MODI_PREP_GRID_CONF_PROJ
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 INTERFACE
 SUBROUTINE PREP_GRID_CONF_PROJ(HFILETYPE,HINTERP_TYPE,KNI)
@@ -14,6 +16,8 @@ END INTERFACE
 END MODULE MODI_PREP_GRID_CONF_PROJ
 !     ##########################################################################
       SUBROUTINE PREP_GRID_CONF_PROJ(HFILETYPE,HINTERP_TYPE,KNI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *PREP_GRID_CONF_PROJ* - reads EXTERNALIZED Surface grid.
@@ -77,6 +81,8 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZW ! work array
 !*   1 Projection
 !      ----------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_GRID_CONF_PROJ',0,ZHOOK_HANDLE)
 YRECFM = 'LAT0'
 CALL READ_SURF(HFILETYPE,YRECFM,XLAT0,IRESP)
 YRECFM = 'LON0'
@@ -125,4 +131,5 @@ DEALLOCATE(ZW)
 HINTERP_TYPE = 'BILIN '
 !-----------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_GRID_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_GRID_CONF_PROJ

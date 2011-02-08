@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_DEFAULT_DIAG_FLAKE
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_DIAG_FLAKE(K2M,OSURF_BUDGET,ORAD_BUDGET,PDIAG_TSTEP &
@@ -26,6 +28,8 @@ END MODULE MODI_DEFAULT_DIAG_FLAKE
 !     ########################################################################
       SUBROUTINE DEFAULT_DIAG_FLAKE(K2M,OSURF_BUDGET,ORAD_BUDGET,PDIAG_TSTEP &
                                     ,OWATER_PROFILE, PZWAT_PROFILE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *DEFAULT_DIAG_FLAKE* - routine to set default values for the choice of diagnostics
@@ -85,6 +89,8 @@ REAL, DIMENSION(:),POINTER :: PZWAT_PROFILE ! depths where to compute water
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_FLAKE',0,ZHOOK_HANDLE)
 K2M = 0
 OSURF_BUDGET = .FALSE.
 ORAD_BUDGET  = .FALSE.
@@ -97,4 +103,5 @@ PZWAT_PROFILE = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_FLAKE',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_DIAG_FLAKE

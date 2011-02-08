@@ -19,13 +19,13 @@ SAVE
 !     CFPDIR : prefix (path) for the output files
 !     CFPIDEN: identificator of the output files
 !     CFPFMT : format of the output files ('MODEL','GAUSS','LELAM' or 'LALON')
-!     CFPDOM, C1FPDOM : names of the subdomains
+!     CFPDOM : names of the subdomains
 !     CFP3DF, C1FP3DF : names 3D dynamics fields to compute
-!     CFP3DFS,C1FP3DFS: names 3D dynamics fields to compute on model levels
-!     CFP3DFP,C1FP3DFP: names 3D dynamics fields to compute on Pressure levels
+!     CFP3DFS: names 3D dynamics fields to compute on model levels
+!     CFP3DFP: names 3D dynamics fields to compute on Pressure levels
 !     CFP3DFH,C1FP3DFH: names 3D dynamics fields to compute on H levels
-!     CFP3DFT,C1FP3DFT: names 3D dynamics fields to compute on THETA levels
-!     CFP3DFV,C1FP3DFV: names 3D dynamics fields to compute on PV levels
+!     CFP3DFT: names 3D dynamics fields to compute on THETA levels
+!     CFP3DFV: names 3D dynamics fields to compute on PV levels
 !     CFP2DF, C1FP2DF : names 2D dynamics fields to compute
 !     CFPPHY, C1FPPHY : names of physical fields to be post-processed
 !     CFPCFU, C1FPCFU : names of cumulated fluxes fields to be post-processed
@@ -73,8 +73,6 @@ SAVE
 !     NFP3PV : useful dimension of RFP3PV
 !     NFP3S  : useful dimension of NRFP3S
 !     NFPXLEV: max. number of pp. levels
-!     MFP3DYN : max. number of 3D-dynamic fields neeeded for LFPART2
-!     MFP2DYN : max. number of 2D-dynamic fields neeeded for LFPART2
 !     NFPDPHY : maximum number of physical fields
 !     NFPCHKDAT: date control of an existing post-precessing file 
 !                =0 no abort if date differs
@@ -108,7 +106,6 @@ SAVE
 
 !     LFPQ   : =.TRUE. if specific humidity is interpolated
 !            : =.FALSE. if relative humidity is interpolated
-!     LASQ   : =.TRUE. if ASQ set to 80% saturation
 
 !     WSXI   : max. surface moisture in input
 !     WDXI   : max. deep soil moisture in input
@@ -126,9 +123,6 @@ SAVE
 !              cap in the computation of variables on constant PV surfaces
 !     LFPISOPV : .T. => new diagnostic for computing an iso-PV level
 !     NITERPV : Nb of vertical iter (1, 2 or 3) used in iso-PV level computing
-!     NFPLNPR : 0 => conventional formulation of (delta P) : ln(P(l)/P(l-1))
-!               1 => formulation of (delta P) used in non hydrostatic model,
-!                    i.e. (P(l)-P(l-1))/SQRT(P(l)*P(l-1))
 !     LFPMOIS: Month allowed for climatology usage : 
 !               .F. => month of the model (forecast)
 !               .T. => month of the file
@@ -173,16 +167,11 @@ CHARACTER (LEN = 16) ::  CFPPHY(JPOSSGP)
 CHARACTER (LEN = 16) ::  CFPCFU(JPOSCFU)
 CHARACTER (LEN = 16) ::  CFPXFU(JPOSXFU)
 CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DF
-CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFS
-CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFP
 CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFH
-CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFT
-CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFV
 CHARACTER (LEN = 16*JPOS2DF) :: C1FP2DF
 CHARACTER (LEN = 16*JPOSSGP) :: C1FPPHY
 CHARACTER (LEN = 16*JPOSCFU) :: C1FPCFU
 CHARACTER (LEN = 16*JPOSXFU) :: C1FPXFU
-CHARACTER (LEN = JPOSLEN*JPOSDOM) :: C1FPDOM
 INTEGER(KIND=JPIM) :: MFP3DFS(JPOS3DF)
 INTEGER(KIND=JPIM) :: MFP3DFP(JPOS3DF)
 INTEGER(KIND=JPIM) :: MFP3DFH(JPOS3DF)
@@ -215,9 +204,6 @@ INTEGER(KIND=JPIM) :: NFP3PV
 INTEGER(KIND=JPIM) :: NFP3S
 INTEGER(KIND=JPIM) :: NFPGRIB
 INTEGER(KIND=JPIM) :: NFPCLI
-INTEGER(KIND=JPIM) :: MFP3DYN
-INTEGER(KIND=JPIM) :: MFP2DYN
-INTEGER(KIND=JPIM) :: NFPLNPR
 INTEGER(KIND=JPIM) :: NFPINCR
 INTEGER(KIND=JPIM) :: NFPINDYN
 INTEGER(KIND=JPIM) :: NFPINPHY
@@ -240,7 +226,6 @@ LOGICAL :: LFITV
 LOGICAL :: LFPQ
 LOGICAL :: LTRACEFP
 LOGICAL :: LFPCNT
-LOGICAL :: LASQ
 LOGICAL :: LFPNHPD
 LOGICAL :: LFPNHVD
 LOGICAL :: LFPNHVW

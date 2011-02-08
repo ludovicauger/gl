@@ -50,15 +50,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOM_YGFL  ,ONLY : YH 
 USE YOMCT0    ,ONLY : NSFXHISTS
-USE YOMARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
+USE YOMPARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          MINPRR   ,MACPRR   ,MINPRS   ,MACPRS   ,MINPRG   ,MACPRG   , &
  &          MALBDIR  ,MALBSCA  ,MVTS     ,MVEMIS   ,MSWDIR   ,MSWDIF   , &
- &          LOSUBG_COND        ,LOSUBG_AUCV        ,LOWARM   , LOSEDIC , &
+ &          LOSUBG_COND        ,CSUBG_AUCV        ,LOWARM   , LOSEDIC , &
  &          LOSIGMAS ,LSQUALL  ,NREFROI1 ,NREFROI2 ,VSQUALL  ,NPTP     , &
  &          NPRINTFR ,LDIAGWMAX,NDIAGWMAX,NDTCHEM  ,LAROBU_ENABLE,&
- &          MRAIN    ,MSNOW    ,MGZ0     ,MGZ0H    ,MVQS,&
- &          CMF_UPDRAFT, CMF_CLOUD, LMIXUV,LHGT_CLDVAR
-
+ &          MRAIN    ,MSNOW    ,MGZ0     ,MGZ0H    ,MVQS, NSPLITG,&
+ &          CMF_UPDRAFT, CMF_CLOUD, LMIXUV,NSPLITMICRO,CMICRO,CSEDIM
 USE YOMPHY    ,ONLY : LRAYFM   ,LRAYFM15
 USE YOMDIM    ,ONLY : NUNDEFLD
 USE YOMARPHY  ,ONLY : LMPA     ,LMSE
@@ -85,25 +84,33 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
 #include "namparar.h"
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPARAR',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-!         1. Set implicit default values for YOMARAR
+!         1. Set implicit default values for YOMPARAR
 !  certaines à mettre en namelist ?
 ! for microphysics
+!default for time splitting in  microphysics
+NSPLITMICRO=1_JPIM
+NSPLITG=1_JPIM
+CSEDIM='STAT'
+
 IF (YH%LACTIVE) THEN
   NRR=7
   NRRL=2
   NRRI=4
+  CMICRO='ICE4'
 ELSE
   NRR=6
   NRRL=2
   NRRI=3
+  CMICRO='ICE3'
 ENDIF
 LOSUBG_COND=.FALSE.
-LOSUBG_AUCV=.FALSE.
+CSUBG_AUCV='SIGM'
 LOSIGMAS=.FALSE.
 LOSEDIC=.FALSE.
 NSWB_MNH=6
@@ -130,12 +137,26 @@ NDTCHEM=1_JPIM
 ! default value for Budget
 LAROBU_ENABLE=.FALSE.
 
-!read namelist for parametrisations
+!      2.read namelist for parametrisations and consistency checks
 CALL POSNAM(NULNAM,'NAMPARAR')
 READ (NULNAM,NAMPARAR)
 IF (.NOT.LMPA.AND..NOT.LRAYFM.AND..NOT.LRAYFM15) THEN
   NSWB_MNH=1
 ENDIF
+IF ( CMICRO /= 'ICE3' .AND. CMICRO /= 'ICE4' ) THEN
+  CALL ABOR1("AROME Microphysics must be ICE3 or ICE4")
+ENDIF 
+IF ( CMICRO == 'ICE4' .AND. .NOT.YH%LACTIVE ) THEN
+  CALL ABOR1("ICE4 microphysics requires activation of YH in NAMGFL")
+ENDIF
+IF ( CSEDIM /= 'EULE' .AND. CSEDIM /= 'STAT' ) THEN
+    CALL ABOR1("AROME Microphysics sedimentation must be EULE or STAT")
+ENDIF
+IF ( CSUBG_AUCV /= 'SIGM' .AND. CSUBG_AUCV /= 'CLFR' ) THEN
+    CALL ABOR1("switch for autoconvertion CSUBG_AUCV must be SIGM or CLFR")
+ENDIF
+
+
 !       3.Initialisation du buffer contenant les variables pseudo-historiques
 
 ! initialisation de la dimension du buffer
@@ -209,10 +230,10 @@ IF (NGPAR /= 0) THEN
 ENDIF
 
 !         4. Write in kulout
-WRITE(UNIT=KULOUT,FMT='('' COMMON YOMARAR '')')
-WRITE(UNIT=KULOUT,FMT='('' LOSUBG_COND = '',L5,'' LOSUBG_AUCV = '',L5, &
+WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPARAR '')')
+WRITE(UNIT=KULOUT,FMT='('' LOSUBG_COND = '',L5,'' CSUBG_AUCV = '',A4, &
  & '' LOSEDIC = '',L5,''LOSIGMAS ='',L5,''LSQUALL = '',L5)')&
- & LOSUBG_COND, LOSUBG_AUCV, LOSEDIC, LOSIGMAS,LSQUALL  
+ & LOSUBG_COND, CSUBG_AUCV, LOSEDIC, LOSIGMAS,LSQUALL  
 WRITE(UNIT=KULOUT,FMT='('' NREFROI1 = '',I3, &
  & '' NREFROI2 = '',I3,'' VSQUALL = '',f6.2)')NREFROI1, NREFROI2,VSQUALL  
 WRITE(UNIT=KULOUT,FMT='('' NGPAR = '',I3, &
@@ -229,13 +250,15 @@ WRITE(UNIT=KULOUT,FMT='('' LDIAGWMAX = '',L5, &
  & '' NDIAGWMAX = '',I3,'' NDTCHEM = '',I3)')&
  & LDIAGWMAX, NDIAGWMAX,NDTCHEM  
 WRITE(UNIT=KULOUT,FMT='('' NRR = '',I3, &
- & '' NRRL = '',I3,'' NRRI = '',I3)')&
- & NRR, NRRL, NRRI  
-WRITE(UNIT=KULOUT,FMT='('' CMF_UPDRAFT = '',A5,&
- & '' CMF_CLOUD = '',A5,&
- & '' LMIXUV = '',L5,&
- & '' LHGT_CLDVAR = '',L5)')&
- & CMF_UPDRAFT, CMF_CLOUD, LMIXUV, LHGT_CLDVAR
+ & '' NRRL = '',I3,'' NRRI = '',I3,'' NSPLITMICRO = '',I3)')&
+ & NRR, NRRL, NRRI,NSPLITMICRO
+WRITE(UNIT=KULOUT,FMT='('' NSPLITG = '',I3, &
+ & '' CMICRO  = '',A4,'' CSEDIM = '',A4)')&
+ & NSPLITG,CMICRO,CSEDIM
+WRITE(UNIT=KULOUT,FMT='('' CMF_UPDRAFT = '',A4, &
+ & '' CMF_CLOUD  = '',A4)')&
+ & CMF_UPDRAFT,CMF_CLOUD
+
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPARAR',1,ZHOOK_HANDLE)

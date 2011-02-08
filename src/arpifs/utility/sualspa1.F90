@@ -3,22 +3,18 @@ SUBROUTINE SUALSPA1
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LALLOPR  ,LELAM    ,&
- & LRUBC  
+USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LALLOPR  ,LELAM    ,LRUBC  
 USE YOMDIM   , ONLY : NFD2D    ,NFC2D    ,NSMAX    ,NSEFRE   ,&
- & NSPEC2   ,NS2D    ,NTCMAX   ,NCPEC2   ,NTMAX    ,&
- & NTPEC2     
+ & NSPEC2   ,NS2D    ,NCPEC2   ,NTMAX    ,NTPEC2     
 USE YOMSP    , ONLY : SPA2     ,SPD2D    ,SPSP     ,SPC2D    ,&
  & SPOR     ,SPEVELT1  
-USE YOMLAP   , ONLY : NVALUE   ,NCVALUE  ,NTVALUE  ,NSTREL   ,NSPINDXG ,NSPNSUM  ,NTCINDX
+USE YOMLAP   , ONLY : NVALUE   ,NCVALUE  ,NTVALUE  ,NSTREL   ,NSPINDXG ,NSPNSUM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NSTTYP   ,RSTRET
 USE YOMJG    , ONLY : NGEOBAL  ,NGEOCOR
 USE YEMSPBC  , ONLY : SPEVELT9 ,SPEVELT0
 USE YOMGRB   , ONLY : NGRBLNSP, NGRBZ, NGRBSP2
 USE YOMSP_PTRS , ONLY : MSPTR_OR, MSPTR_SP
-
-#ifdef DOC
 
 !**** *SUALSPA1 * - Routine to allocate space for arrays where
 !                   the local number of spectral coefficents need to be
@@ -55,9 +51,8 @@ USE YOMSP_PTRS , ONLY : MSPTR_OR, MSPTR_SP
 !     --------------
 !        Original : 95-10-01
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
-
-#endif
 
 IMPLICIT NONE
 
@@ -66,7 +61,10 @@ INTEGER(KIND=JPIM) :: ICONF, IU, JN, JF
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALSPA1',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 
@@ -116,8 +114,6 @@ IF (ICONF /= 0.AND.ICONF /= 2.AND.NCONF /= 302) THEN
   ALLOCATE(NSPINDXG(NSEFRE))
   IF(LLP)WRITE(IU,9) 'NSPINDXG ',SIZE(NSPINDXG ),SHAPE(NSPINDXG )
 ENDIF
-ALLOCATE(NTCINDX(NTCMAX))
-IF(LLP)WRITE(IU,9) 'NTCINDX  ',SIZE(NTCINDX  ),SHAPE(NTCINDX  )
 IF (NGEOBAL == 2.OR.NGEOCOR == 2.OR.NSMAX < NTMAX) THEN
   ALLOCATE(NSTREL(NSPEC2))
   IF(LLP)WRITE(IU,9) 'NSTREL   ',SIZE(NSTREL   ),SHAPE(NSTREL   )

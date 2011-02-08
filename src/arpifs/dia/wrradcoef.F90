@@ -1,10 +1,7 @@
-SUBROUTINE WRRADCOEF (KSTA,KEND,KJUMP,KPCT,&
- & KFIELDSS,KFIELDST,&
- & PRAB3C,PRAB3N,PRAB4C,PRAB4N,PRAB6C,PRAB6N,&
- & PRAT1C,PRAT1N,PRAT2C,PRAT2N,PRAT3C,PRAT3N,&
- & PRAT4C,PRAT4N,PRAT5C,PRAT5N,PCOR,PAC)  
+SUBROUTINE WRRADCOEF(KSTA,KEND,KJUMP,KFIELDSS,PRADTC,PAC)
 
-!**** *WRRADCOF* - Write out the constants for solar and thermal radiation
+!**** *WRRADCOEF* - Write out the constants for solar and thermal radiation
+!                   MF physics-dynamics interface, level 1
 
 !     Purpose.  Write out the constants for solar and thermal radiation
 !     --------  (grid-point transmission coefficients) from work file.
@@ -13,15 +10,14 @@ SUBROUTINE WRRADCOEF (KSTA,KEND,KJUMP,KPCT,&
 !     ----------
 !        *CALL* *WRRADCOEF(...)*
 
-!        Explicit arguments :  KPCT     - packet number         (input)
-!        --------------------  KSTA     - start adress         (input)
-!                              KEND     - end adress           (input)
-!                              KJUMP    - offset into gp array (input)
-!                              KFIELDSS - number of fields     (input)
-!                              KFIELDST (currently useless)
-!                              PRAB3C to PAC: grid-point transmission
-!                                       coefficients to be written
-!                                       (inout for PAC; input for other ones)
+!        Explicit arguments :
+!        --------------------
+
+!          KSTA          : start adress               (input)
+!          KEND          : end adress                 (input)
+!          KJUMP         : offset into gp array       (input)
+!          KFIELDSS      : number of fields           (input)
+!          PRADTC and PAC: transmission coefficients  (input, inout for PAC)
 
 !        Implicit arguments :  None
 !        --------------------
@@ -29,8 +25,8 @@ SUBROUTINE WRRADCOEF (KSTA,KEND,KJUMP,KPCT,&
 !     Method.
 !     -------
 
-!     Externals. FILLB    - interface to packing routines
-!     ---------- 
+!     Externals. FILLB - interface to packing routines
+!     ----------
 
 !     Reference.
 !     ----------
@@ -46,62 +42,50 @@ SUBROUTINE WRRADCOEF (KSTA,KEND,KJUMP,KPCT,&
 !        Modified :
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-
+!        K.Yessad (Feb 2010): use YM_RADTC and PRADTC.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMRCOEF , ONLY : LGLOBRAD &
- & , NLENGSRB ,SOLRAD &
- & , NLENGTRB ,THERRAD &
- & , NPCKFSR  ,NEXPBSR &
- & , NPCKFTHR ,NEXPBTHR &
- & , NLATWR   ,TRWEIGHT ,TRMATSUM  
+USE YOMRCOEF , ONLY : LGLOBRAD ,NLENGSRB ,SOLRAD   ,NLENGTRB ,THERRAD  ,&
+ & NPCKFSR  ,NEXPBSR  ,NPCKFTHR ,NEXPBTHR ,NLATWR   ,TRWEIGHT ,TRMATSUM
+USE MODULE_RADTC_MIX, ONLY : YM_RADTC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KJUMP 
-INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDSS 
-INTEGER(KIND=JPIM)               :: KFIELDST ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAB3C(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAB3N(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAB4C(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAB4N(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAB6C(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAB6N(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAT1C(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAT1N(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAT2C(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAT2N(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAT3C(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAT3N(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAT4C(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAT4N(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAT5C(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAT5N(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOR(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRADTC(NPROMA,NFLEVG,YM_RADTC%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAC(NFLEVG+1,NFLEVG+1) 
-! * INPUT/OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IBLOCKSS, IJUMP, ILENBS, ILENBT, IPCKUNITS, ISTAGPSB, &
- & ISTAGPTB, IWORDS, IWORDT, JF, JJ, JK  
+ & ISTAGPTB, IWORDS, IWORDT, JLEV, JJ, JK, JF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "fillb.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRRADCOEF',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    WRITE OUT GRIDPOINT ARRAY.
 !              --------------------------
 
-IF (LHOOK) CALL DR_HOOK('WRRADCOEF',0,ZHOOK_HANDLE)
+IF (KFIELDSS /= NFLEVG*YM_RADTC%NDIM) THEN
+  ! YM_RADTC%NDIM should be equal to NG3SR if LRCOEF=T.
+  CALL ABOR1('WRRADCOEF 1.1: YM_RADTC%NDIM should be equal to NG3SR')
+ENDIF
+
 NLATWR=NLATWR+1
 
 !*       1.1       CALCULATE LENGTHS
@@ -121,7 +105,7 @@ IF (NPCKFSR == 1) THEN
 ELSE
   IBLOCKSS=IJUMP/NPROMA
   IF (IBLOCKSS*NPROMA /= IJUMP)&
-   & CALL ABOR1('SOLRAD: INCONSISTENT WRITING OF PACKED DATA')  
+   & CALL ABOR1('WRRADCOEF 1.2a: INCONSISTENT WRITING OF PACKED DATA')  
   IPCKUNITS = (NPROMA+NPCKFSR-1)/NPCKFSR
   ISTAGPSB = 1+IPCKUNITS*IBLOCKSS*KFIELDSS
 ENDIF
@@ -129,52 +113,22 @@ ENDIF
 IF (NPCKFTHR == 1) THEN
   ISTAGPTB = 1
 ELSE
-  CALL ABOR1('THERRAD: NPCKFTHR CANNOT BE DIFFERENT THAN 1')
+  CALL ABOR1('WRRADCOEF 1.2b: NPCKFTHR CANNOT BE DIFFERENT THAN 1')
 ENDIF
 
 !        1.3      SOLAR RADIATION COEFFICIENTS, CORRECTION FACTOR
 !                 FOR THERMAL RADIATION AND MATRIX OF THERMAL
 !                 RADIATION COEFFICIENTS
 
-DO JF=1,NFLEVG
-  CALL FILLB(IWORDS,PRAB3C(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-  CALL FILLB(IWORDS,PRAB3N(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-  CALL FILLB(IWORDS,PRAB4C(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-  CALL FILLB(IWORDS,PRAB4N(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-  CALL FILLB(IWORDS,PRAB6C(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-  CALL FILLB(IWORDS,PRAB6N(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-
-  CALL FILLB(IWORDS,PRAT1C(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-  CALL FILLB(IWORDS,PRAT1N(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-  CALL FILLB(IWORDS,PRAT2C(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-  CALL FILLB(IWORDS,PRAT2N(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-  CALL FILLB(IWORDS,PRAT3C(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-  CALL FILLB(IWORDS,PRAT3N(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-  CALL FILLB(IWORDS,PRAT4C(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-  CALL FILLB(IWORDS,PRAT4N(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-  CALL FILLB(IWORDS,PRAT5C(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-  CALL FILLB(IWORDS,PRAT5N(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
-
-  CALL FILLB(IWORDS,PCOR(KSTA,JF),SOLRAD(:),&
-   & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
+! * Radiation transmission coefficients other than Curtis matrix.
+DO JLEV=1,NFLEVG
+  DO JF=1,YM_RADTC%NDIM
+    CALL FILLB(IWORDS,PRADTC(KSTA,JLEV,JF),SOLRAD(:),&
+     & ILENBS,ISTAGPSB,NPCKFSR,NEXPBSR)  
+  ENDDO
 ENDDO
 
+! * Curtis matrix for thermal radiation for clear sky.
 IF (LGLOBRAD) THEN
   IF (NLATWR == NLENGTRB) THEN
     DO JJ=1,NFLEVG+1
@@ -182,14 +136,14 @@ IF (LGLOBRAD) THEN
         PAC(JJ,JK)=TRMATSUM(JJ,JK)/TRWEIGHT(JJ,JK)
       ENDDO
     ENDDO
-    DO JF=1,NFLEVG+1
-      CALL FILLB(IWORDT,PAC(1,JF),THERRAD(1,:),&
+    DO JLEV=1,NFLEVG+1
+      CALL FILLB(IWORDT,PAC(1,JLEV),THERRAD(1,:),&
        & ILENBT,ISTAGPTB,NPCKFTHR,NEXPBTHR)  
     ENDDO
   ENDIF
 ELSE
-  DO JF=1,NFLEVG+1
-    CALL FILLB(IWORDT,PAC(1,JF),THERRAD(NLATWR,:),&
+  DO JLEV=1,NFLEVG+1
+    CALL FILLB(IWORDT,PAC(1,JLEV),THERRAD(NLATWR,:),&
      & ILENBT,ISTAGPTB,NPCKFTHR,NEXPBTHR)  
   ENDDO
 ENDIF

@@ -6,6 +6,8 @@
                                    PTTEN, PRVTEN, PRCTEN, PRITEN,                 &
                                    KCLTOP, KCLBAS, PUMF,                          &
                                    OCH1CONV, KCH1, PCH1, PCH1TEN                  )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ###############################################################################
 !
 !!**** Monitor routine to compute all convective tendencies by calls
@@ -255,6 +257,8 @@ LOGICAL, DIMENSION(:,:,:),ALLOCATABLE::GTRIG4 ! logical mask
 !*       0.3    Compute loop bounds
 !               -------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SHALLOW_CONVECTION',0,ZHOOK_HANDLE)
 IIB = KIDIA
 IIE = KFDIA
 JCVEXB = MAX( 0, KBDIA - 1 )
@@ -271,7 +275,10 @@ IKE = IKS - JCVEXT
 GTRIG(:) = .FALSE.
 GTRIG(IIB:IIE) = .TRUE.
 ITEST = COUNT( GTRIG(:) )
-IF ( ITEST == 0 ) RETURN 
+IF ( ITEST == 0 )  THEN  
+  IF (LHOOK) CALL DR_HOOK('SHALLOW_CONVECTION',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
                         
 !
 !
@@ -438,6 +445,7 @@ IF ( ICONV == 0 )  THEN
   DEALLOCATE( GTRIG1 )
   DEALLOCATE( IINDEX )
   DEALLOCATE( IJSINDEX )
+  IF (LHOOK) CALL DR_HOOK('SHALLOW_CONVECTION',1,ZHOOK_HANDLE)
   RETURN   ! no convective column has been found, exit DEEP_CONVECTION
 ENDIF
 !
@@ -938,4 +946,5 @@ DEALLOCATE( IJSINDEX )
 DEALLOCATE( GTRIG1 )
 !
 !
+IF (LHOOK) CALL DR_HOOK('SHALLOW_CONVECTION',1,ZHOOK_HANDLE)
 END SUBROUTINE SHALLOW_CONVECTION

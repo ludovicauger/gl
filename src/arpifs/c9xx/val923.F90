@@ -43,8 +43,9 @@ IMPLICIT NONE
 LOGICAL           ,INTENT(IN)    :: LDNEW 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!  Threshold defining the mask
 IF (LHOOK) CALL DR_HOOK('VAL923',0,ZHOOK_HANDLE)
+
+!  Threshold defining the mask
 SMASK= 0.5_JPRB
 !  Value for missing data + 1
 SMANQ=-9998._JPRB

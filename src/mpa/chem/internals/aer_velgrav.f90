@@ -1,6 +1,8 @@
 !     ######spl
      SUBROUTINE AER_VELGRAV(PRG, PABST, KMODE, PMU, &
                             PVGG, PDPG,PTEMP, PCOR, PDENSITY_AER)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ###################################################
 !!
 !!   PURPOSE                               
@@ -75,6 +77,8 @@ INTEGER :: JI
 !-----------------------------------------------------------------
 !
 ! Sutherland's equation for viscosity
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AER_VELGRAV',0,ZHOOK_HANDLE)
 PMU(:)=1.8325d-5*416.16/(PTEMP(:)+120)*(PTEMP(:)/296.16)*SQRT(PTEMP(:)/296.16)
 PMU(:)=MAX(PMU(:),1.e-12)
 !
@@ -100,4 +104,5 @@ DO JI=1,KMODE
 ENDDO
 !
 !!
+IF (LHOOK) CALL DR_HOOK('AER_VELGRAV',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_VELGRAV

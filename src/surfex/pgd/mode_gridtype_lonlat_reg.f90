@@ -1,5 +1,7 @@
 !     ##############################
       MODULE MODE_GRIDTYPE_LONLAT_REG
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################
 !
 !############################################################################
@@ -50,6 +52,8 @@ REAL,   DIMENSION(:),POINTER    :: PGRID_PAR! parameters defining this grid
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_LONLAT_REG:PUT_GRIDTYPE_LONLAT_REG',0,ZHOOK_HANDLE)
 ALLOCATE(PGRID_PAR(7+2*KL))
 PGRID_PAR(1) = PLONMIN
 PGRID_PAR(2) = PLONMAX
@@ -61,6 +65,7 @@ PGRID_PAR(7) = FLOAT(KL)
 PGRID_PAR(8:7+KL)      = PLON(:)
 PGRID_PAR(8+KL:7+2*KL) = PLAT(:)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_LONLAT_REG:PUT_GRIDTYPE_LONLAT_REG',1,ZHOOK_HANDLE)
 END SUBROUTINE PUT_GRIDTYPE_LONLAT_REG
 !############################################################################
 !############################################################################
@@ -109,6 +114,8 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PLAT     ! latitudes  of all points
 INTEGER :: ILON, ILAT
 INTEGER :: IL
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_LONLAT_REG:GET_GRIDTYPE_LONLAT_REG',0,ZHOOK_HANDLE)
 ILON = NINT(PGRID_PAR(5))
 ILAT = NINT(PGRID_PAR(6))
 IL   = NINT(PGRID_PAR(7))
@@ -124,6 +131,7 @@ IF (PRESENT(PLON    )) PLON(:) = PGRID_PAR(8:7+IL)
 IF (PRESENT(PLAT    )) PLAT(:) = PGRID_PAR(8+IL:7+2*IL)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_LONLAT_REG:GET_GRIDTYPE_LONLAT_REG',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_GRIDTYPE_LONLAT_REG
 !---------------------------------------------------------------------------------
 !
@@ -171,6 +179,8 @@ INTEGER :: JL
 INTEGER :: JC
 !--------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_LONLAT_REG:LATLON_LONLAT_REG',0,ZHOOK_HANDLE)
 JL = 0
 !
 DO JLAT=1,KLAT
@@ -182,6 +192,7 @@ DO JLAT=1,KLAT
   END DO
 END DO
 !---------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_LONLAT_REG:LATLON_LONLAT_REG',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLON_LONLAT_REG
 !---------------------------------------------------------------------------------
 !

@@ -1,12 +1,13 @@
 SUBROUTINE AROCLDIA(KIDIA,KFDIA, KLON, KLEV,&
                    & PUCLS, PVCLS, PTKE, PAPHIFM, POROG,&
-                   & PUGST, PVGST)
+                   & PUGST, PVGST, PBLH, KCLPH)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMPHY2  , ONLY : FACRAF, HTKERAF
+USE YOMPHY2  , ONLY : FACRAF, HTKERAF,LRAFTKE
 USE YOMCST   , ONLY : RG
-
+USE YOMXFU   , ONLY : LXTGST, LXXGST, LXCLP
+USE YOMTOPH  , ONLY : NTCOET
 #ifdef DOC
 
 !**** *AROCLDIA*  - Compute some PBL Diags  -
@@ -15,6 +16,7 @@ USE YOMCST   , ONLY : RG
 !     --------
 !        To Compute some PBl diags 
 !                   * Wind gusts from PBL wind and Tke
+!                   * Height of PBL
 !**   INTERFACE.
 !     ----------
 !       *CALL* *AROCLDIA*
@@ -34,6 +36,8 @@ USE YOMCST   , ONLY : RG
 !            OUTPUT:
 !        PUGST    : X- WIND GUST (KLON)
 !        PVGST    : Y- WIND GUST (KLON)
+!        PBLH    : PBL Height
+!        KCLPH   : Level of PBL
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -62,6 +66,7 @@ USE YOMCST   , ONLY : RG
 !        ORIGINAL : 07-04-18
 !        S. Riette    : 2009-03-25 HTKERAF and FACRAF are introduced
 !        E. Bazile et Y. Seity : 2009-07-16 vectorisation
+!        E. Bazile et Y. Seity : 2010-05-16 add PBL Height
 !     ------------------------------------------------------------------
 #endif
 
@@ -69,16 +74,20 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA,KFDIA,KLON,KLEV
 REAL(KIND=JPRB), INTENT(IN) :: PUCLS(KLON), PVCLS(KLON), POROG(KLON)
-REAL(KIND=JPRB), INTENT(OUT) :: PUGST(KLON), PVGST(KLON)
+REAL(KIND=JPRB), INTENT(OUT) :: PUGST(KLON), PVGST(KLON), PBLH(KLON)
 REAL(KIND=JPRB), INTENT(IN) :: PTKE(KLON,KLEV), PAPHIFM(KLON,KLEV)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KCLPH(KLON)
 
-INTEGER (KIND=JPIM) :: JLON, JLEV
-INTEGER (KIND=JPIM) :: JJLEVM1(KLON),JLEVM1(KLON)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZALPHA, ZVCLS, ZZ, ZEPS
+INTEGER (KIND=JPIM) :: JLON, JLEV, ILEVM1
+INTEGER (KIND=JPIM) :: JJLEVM1(KLON),JLEVM1(KLON),ICM(KLON,KLEV),ILEVBI(KLON)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZALPHA, ZVCLS, ZZ, ZEPS, ZECTBLH, ZHBOT, ZHTOP
 
 IF (LHOOK) CALL DR_HOOK('AROCLDIA',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------
+ 
+! 1. Computation of gusts
 
+IF ((LXTGST .OR. LXXGST).AND.LRAFTKE) THEN
 ZEPS=1.E-6_JPRB
 JLEVM1(:)=0
 
@@ -104,31 +113,75 @@ DO JLON=KIDIA, KFDIA
    PUGST(JLON)=ZALPHA * PUCLS(JLON)
    PVGST(JLON)=ZALPHA * PVCLS(JLON)
 ENDDO
+ENDIF
 
-!DO JLON=KIDIA, KFDIA
-!    ZVCLS=PUCLS(JLON)**2+PVCLS(JLON)**2
-!    IF (ZVCLS /= 0._JPRB) THEN
-!      JLEV=KLEV
-!      DO WHILE (JLEV>0 .AND. HTKERAF*RG > PAPHIFM(JLON,JLEV)-POROG(JLON) )
-!        JLEV = JLEV - 1
-!      ENDDO
-!      IF (JLEV == KLEV) THEN
-!        JLEV=KLEV-1
-!      ENDIF
-!      ZALPHA = PTKE(JLON,JLEV)*(HTKERAF*RG+POROG(JLON)-PAPHIFM(JLON,JLEV+1))- &
-!           & PTKE(JLON,JLEV+1)*(HTKERAF*RG+POROG(JLON)-PAPHIFM(JLON,JLEV  ))
-!      ZALPHA = ZALPHA / ( PAPHIFM(JLON,JLEV) - PAPHIFM(JLON,JLEV+1) )
-!      IF (ZALPHA < 0._JPRB) THEN
-!        ZALPHA=0._JPRB
-!      ENDIF
-!      ZALPHA = ZALPHA/ZVCLS
-!      ZALPHA =1.0_JPRB + FACRAF * SQRT(ZALPHA)
-!    ELSE
-!      ZALPHA=0._JPRB 
-!    ENDIF
-!    PUGST(JLON)=ZALPHA * PUCLS(JLON)
-!    PVGST(JLON)=ZALPHA * PVCLS(JLON)
-!ENDDO        
+
+! 2. Computation of PBL Height
+
+IF (LXCLP) THEN
+!     CALCUL DE LA HAUTEUR DE COUCHE LIMITE:
+!          PREMIER NIVEAU EN PARTANT DE LA SURFACE OU LA TKE <0.01
+
+!- - - - - - - - - - - - - - - - - - - - - - - - - -
+! Compute the INDEX array ILEVBI from the lowest
+! half level (KLEV-1) to the "Top-PBL" half level :
+!- - - - - - - - - - - - - - - - - - - - - - - - - -
+! ILEVBI(JLON) = 1 from KLEV-1 to the "Top-PBL"
+! ILEVBI(JLON) = 0 above the "Top-PBL" half level
+!- - - - - - - - - - - - - - - - - - - - - - - - - -
+! the case "MAX(JLEV, ILEVBI(JLON))" avoid the
+! detection of the other "PBL" located above
+! the first one close to the ground.
+!- - - - - - - - - - - - - - - - - - - - - - - - - -
+DO JLON=KIDIA,KFDIA
+   ILEVBI(JLON)=0
+ENDDO
+ICM(:,:)=0
+ZECTBLH=0.01_JPRB
+!NTCOET = 1 by default in the setup 
+DO JLEV=NTCOET,KLEV
+   DO JLON=KIDIA,KFDIA
+     ICM(JLON,JLEV) = INT(MAX(0.0_JPRB,SIGN(1.0_JPRB, PTKE(JLON,JLEV)-ZECTBLH)))
+   ENDDO
+ENDDO
+DO JLEV=KLEV,NTCOET,-1
+   DO JLON=KIDIA,KFDIA
+     ILEVM1=MAX(NTCOET, JLEV-1)
+     IF ( (ICM(JLON, JLEV ) == 1).AND.(ICM(JLON,ILEVM1) == 0) ) THEN
+        ILEVBI(JLON) = MAX(JLEV, ILEVBI(JLON))
+     ENDIF
+   ENDDO
+ENDDO
+DO JLON=KIDIA,KFDIA
+   ILEVBI(JLON)=ILEVBI(JLON)*MAX(ICM(JLON, KLEV),ICM(JLON, KLEV-1))
+   IF ((ICM(JLON, KLEV ) == 0).AND.(ILEVBI(JLON) == 0) ) ILEVBI(JLON)=KLEV
+ENDDO
+DO JLON=KIDIA,KFDIA
+   KCLPH(JLON)=MAX(1,ILEVBI(JLON))
+ENDDO
+DO JLON=KIDIA,KFDIA
+   IF ((ILEVBI(JLON) > 1).AND.(ILEVBI(JLON) < KLEV)) THEN
+      ZHBOT=(PAPHIFM(JLON,ILEVBI(JLON))-POROG(JLON))/RG
+      ZHTOP=(PAPHIFM(JLON,ILEVBI(JLON)-1)-POROG(JLON))/RG
+      PBLH(JLON)=ZHBOT+(ZHTOP - ZHBOT)/ &
+     & (PTKE(JLON,ILEVBI(JLON)-1) - PTKE(JLON,ILEVBI(JLON)))* &
+     & (ZECTBLH - PTKE(JLON,ILEVBI(JLON)))
+   ELSEIF (ILEVBI(JLON) == KLEV) THEN
+      PBLH(JLON)=(PAPHIFM(JLON,KLEV)-POROG(JLON))/RG
+   ELSEIF (ILEVBI(JLON) == 0) THEN
+      PBLH(JLON)=(PAPHIFM(JLON,NTCOET)-POROG(JLON))/RG
+   ELSE
+      PBLH(JLON)=(PAPHIFM(JLON,ILEVBI(JLON))-POROG(JLON))/RG
+   ENDIF
+ENDDO
+
+!WRITE(20,*)'sous apl_arome PBLH',MINVAL(PBLH),MAXVAL(PBLH)
+ 
+
+
+ENDIF
+
+
 IF (LHOOK) CALL DR_HOOK('AROCLDIA',1,ZHOOK_HANDLE)
 
 END SUBROUTINE AROCLDIA

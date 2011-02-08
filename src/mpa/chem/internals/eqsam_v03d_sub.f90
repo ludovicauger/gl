@@ -1,5 +1,7 @@
 !     ######spl
 subroutine eqsam_v03d_sub(yi,yo,nca,nco,iopt,loop,imax)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 implicit none
 !___________________________________________________________________________________________________________________________________
@@ -186,6 +188,8 @@ DATA ZW(1:NPAIR)/ 0.67,   1.0,  1.0,   1.0,  1.0,  1.0,  0.5,   1.0,   1.0,   1.
 DATA RHDA(1:8)/0.32840, 0.4906, 0.6183, 0.7997, 0.67500, 0.5000, 0.4000, 0.0000/ ! RHD / MRHD values as of ISORROPIA / SCAPE (T=298.15K)
 DATA RHDE(1:8)/-1860.0, -431.0, 852.00, 80.000, 262.000, 3951.0, 384.00, 0.0000/ ! Temp. coeff.
 !___________________________________________________________________________________________________________________________________
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('EQSAM_V03D_SUB',0,ZHOOK_HANDLE)
 IHYST=2
 IF(IOPT.EQ.31) THEN      ! SOLID HYSTORY
    IHYST=1
@@ -683,4 +687,5 @@ do il=1,loop
 enddo
 !
 
+IF (LHOOK) CALL DR_HOOK('EQSAM_V03D_SUB',1,ZHOOK_HANDLE)
 end subroutine eqsam_v03d_sub

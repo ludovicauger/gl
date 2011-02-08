@@ -1,5 +1,7 @@
 !     #################################
       MODULE MODI_WRITE_COVER_TEX_START
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 INTERFACE
 !
@@ -15,6 +17,8 @@ END MODULE MODI_WRITE_COVER_TEX_START
 
 !     ##########################
       SUBROUTINE WRITE_COVER_TEX_START(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 !!**** *WRITE_COVER_TEX* opens the output tex file containing cover data
@@ -66,8 +70,11 @@ CHARACTER(LEN=6),                INTENT(IN)  :: HPROGRAM  ! program calling surf
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_START',0,ZHOOK_HANDLE)
 IF (LNOWRITE_TEXFILE) THEN
    NTEX=0
+   IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_START',1,ZHOOK_HANDLE)
    RETURN
 ENDIF   
 !
@@ -90,7 +97,10 @@ IF (HPROGRAM=='AROME ') THEN
    CALL AROOPEN_WRITE_COVER_TEX(NTEX)
 END IF
 !
-IF (NTEX==0) RETURN
+IF (NTEX==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_START',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !* writing in the file
 !
@@ -106,4 +116,5 @@ WRITE(NTEX,*) '{\\footnotesize{'
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_START',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_COVER_TEX_START

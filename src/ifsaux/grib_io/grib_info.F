@@ -1,4 +1,6 @@
       SUBROUTINE grib_info(kunit, kinfo, kinfo_len, kret)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
@@ -117,6 +119,8 @@ c
 c     2.1 Get initial information from the very first GRIB-product
 c
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('GRIB_INFO',0,ZHOOK_HANDLE)
       call UTIL_STAT(kunit, ifile_size)
       i_info(1) = ifile_size
       
@@ -331,5 +335,6 @@ c--   Any other year
 
  999  continue
       kret = iret_pbio
+      IF (LHOOK) CALL DR_HOOK('GRIB_INFO',1,ZHOOK_HANDLE)
       END
 

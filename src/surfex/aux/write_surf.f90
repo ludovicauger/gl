@@ -1,5 +1,7 @@
 !##################
 MODULE MODI_WRITE_SURF
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##################
 !
   INTERFACE WRITE_SURF
@@ -139,6 +141,8 @@ END MODULE MODI_WRITE_SURF
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFX0(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEX0* - routine to write a real scalar
@@ -194,6 +198,8 @@ CHARACTER(LEN=100),INTENT(IN) :: HCOMMENT ! Comment string
 !
 CHARACTER(LEN=16)  :: YREC
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0',0,ZHOOK_HANDLE)
 YREC = HREC
 !-------------------------------------------------------------------------------
 !
@@ -232,10 +238,13 @@ IF (HPROGRAM=='LFI   ') THEN
 ENDIF
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX0
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFX1(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEX1* - routine to fill a real 1D array for the externalised surface 
@@ -296,6 +305,8 @@ CHARACTER(LEN=16)  :: YREC
 INTEGER            :: IL
 CHARACTER(LEN=1)   :: YDIR
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX1',0,ZHOOK_HANDLE)
 YREC = HREC
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
@@ -338,10 +349,13 @@ IF (HPROGRAM=='LFI   ') THEN
 ENDIF
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX1',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX1
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFX2(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEX2* - routine to fill a real 2D array for the externalised surface 
@@ -403,6 +417,8 @@ INTEGER            :: IL1
 INTEGER            :: IL2
 CHARACTER(LEN=1)   :: YDIR
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2',0,ZHOOK_HANDLE)
 YREC = HREC
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
@@ -446,10 +462,13 @@ IF (HPROGRAM=='LFI   ') THEN
   CALL WRITE_SURFX2_LFI(YREC,IL1,IL2,PFIELD,KRESP,HCOMMENT,YDIR)
 ENDIF
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX2
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFN0(HPROGRAM,HREC,KFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEN0* - routine to write an integer
@@ -504,6 +523,8 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
 !
 CHARACTER(LEN=16)  :: YREC
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 CALL TEST_RECORD_LEN(HPROGRAM,YREC)
@@ -543,10 +564,13 @@ IF (HPROGRAM=='LFI   ') THEN
 ENDIF
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFN0
 
 !     #############################################################
       SUBROUTINE WRITE_SURFN1(HPROGRAM,HREC,KFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEN0* - routine to write an integer
@@ -607,6 +631,8 @@ CHARACTER(LEN=16)  :: YREC
 INTEGER            :: IL
 CHARACTER(LEN=1)   :: YDIR
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1',0,ZHOOK_HANDLE)
 YREC = HREC
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
@@ -649,11 +675,14 @@ IF (HPROGRAM=='LFI   ') THEN
 ENDIF
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFN1
 
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFC0(HPROGRAM,HREC,HFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEC0* - routine to write an integer
@@ -709,6 +738,8 @@ CHARACTER(LEN=100),  INTENT(IN)  :: HCOMMENT ! Comment string
 CHARACTER(LEN=16)  :: YREC
 CHARACTER(LEN=40)  :: YFIELD
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0',0,ZHOOK_HANDLE)
 YREC = HREC
 YFIELD = "                                        "
 YFIELD(1:LEN(HFIELD)) = HFIELD
@@ -749,10 +780,13 @@ IF (HPROGRAM=='LFI   ') THEN
 ENDIF
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFC0
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFL1(HPROGRAM,HREC,OFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEL1* - routine to write a logical array
@@ -813,6 +847,8 @@ CHARACTER(LEN=16)  :: YREC
 INTEGER            :: IL
 CHARACTER(LEN=1)   :: YDIR
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1',0,ZHOOK_HANDLE)
 YREC = HREC
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
@@ -855,10 +891,13 @@ IF (HPROGRAM=='LFI   ') THEN
 ENDIF
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFL1
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFL0(HPROGRAM,HREC,OFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITEL0* - routine to write a logical
@@ -911,6 +950,8 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
 !
 CHARACTER(LEN=16)  :: YREC
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 CALL TEST_RECORD_LEN(HPROGRAM,YREC)
@@ -949,9 +990,12 @@ IF (HPROGRAM=='LFI   ') THEN
 ENDIF
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFL0
 !     #############################################################
       SUBROUTINE WRITE_SURFT0(HPROGRAM,HREC,TFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITET0* - routine to write a MESO-NH date_time scalar
@@ -1011,6 +1055,8 @@ INTEGER :: IDAY
 INTEGER :: IMONTH
 INTEGER :: IYEAR
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 IYEAR  = TFIELD%TDATE%YEAR
@@ -1056,10 +1102,13 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFT0
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFT1(HPROGRAM,HREC,TFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READT2* - routine to read a MESO-NH date_time array
@@ -1122,6 +1171,8 @@ INTEGER, DIMENSION(:), ALLOCATABLE :: IDAY
 INTEGER, DIMENSION(:), ALLOCATABLE :: IMONTH
 INTEGER, DIMENSION(:), ALLOCATABLE :: IYEAR
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT1',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 IL1  = SIZE(TFIELD,1)
@@ -1177,10 +1228,13 @@ DEALLOCATE(IYEAR)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT1',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFT1
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFT2(HPROGRAM,HREC,TFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *WRITET2* - routine to write a MESO-NH date_time array
@@ -1241,6 +1295,8 @@ INTEGER, DIMENSION(:,:), ALLOCATABLE :: IDAY
 INTEGER, DIMENSION(:,:), ALLOCATABLE :: IMONTH
 INTEGER, DIMENSION(:,:), ALLOCATABLE :: IYEAR
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT2',0,ZHOOK_HANDLE)
 YREC = HREC
 !
 IL1  = SIZE(TFIELD,1)
@@ -1299,10 +1355,13 @@ DEALLOCATE(IYEAR)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT2',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFT2
 !
 !-------------------------------------------------------------------------------
 SUBROUTINE TEST_RECORD_LEN(HPROGRAM,HREC)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 USE MODI_GET_LUOUT
 !
@@ -1313,6 +1372,8 @@ CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be written
 !
 INTEGER :: ILUOUT  ! listing logical unit
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TEST_RECORD_LEN',0,ZHOOK_HANDLE)
 IF (LEN_TRIM(HREC)>12) THEN
   CALL GET_LUOUT(HPROGRAM,ILUOUT)
   WRITE(ILUOUT,*) '----------------------------------------------'
@@ -1325,4 +1386,5 @@ IF (LEN_TRIM(HREC)>12) THEN
   CALL ABOR1_SFX('TEST_RECORD_LEN: FIELD NAME TOO LONG --> '//HREC)
 END IF
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('TEST_RECORD_LEN',1,ZHOOK_HANDLE)
 END SUBROUTINE TEST_RECORD_LEN

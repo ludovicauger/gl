@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_READ_NETCDF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE READ_NETCDF(HPROGRAM,HSUBROUTINE,HFILENAME,HNCVARNAME)
@@ -18,6 +20,8 @@ END MODULE MODI_READ_NETCDF
 !
 !     ##############################################################
       SUBROUTINE READ_NETCDF(HPROGRAM,HSUBROUTINE,HFILENAME,HNCVARNAME)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *READ_NETCDF* reads a netcdf file and copy lat/lon/val then call treatment 
@@ -75,6 +79,8 @@ INTEGER      :: JDIMENSION                 ! dimensions of ZVALU,ZLAT,
                                            ! and ZLON arrays
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_NETCDF',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !
@@ -127,4 +133,5 @@ IF (ALLOCATED(ZLATI       ))  DEALLOCATE(ZLATI  )
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_NETCDF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NETCDF

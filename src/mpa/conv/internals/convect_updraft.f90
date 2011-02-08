@@ -6,6 +6,8 @@
                               PUMF, PUER, PUDR, PUTHL, PUTHV, PURW,            &
                               PURC, PURI, PURR, PURS, PUPR,                    &
                               PUTPR, PCAPE, KCTL, KETL, PUTT )
+  USE PARKIND1, ONLY : JPRB
+  USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!**** Compute updraft properties from DPL to CTL. 
@@ -165,6 +167,8 @@ LOGICAL, DIMENSION(KLON,KLEV) :: GWORK6     ! work array
 !        0.3   Set loop bounds
 !              ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVECT_UPDRAFT',0,ZHOOK_HANDLE)
 IKB = 1 + JCVEXB 
 IKE = KLEV - JCVEXT 
 IIE = KLON
@@ -557,4 +561,5 @@ WHERE ( .NOT. GWORK6(:,:) )
     PURS(:,:)  = 0.
 END WHERE
 !
+IF (LHOOK) CALL DR_HOOK('CONVECT_UPDRAFT',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVECT_UPDRAFT

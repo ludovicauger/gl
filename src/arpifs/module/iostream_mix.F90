@@ -21,6 +21,8 @@ MODULE IOSTREAM_MIX
 !                synthax array (thanks to E.Sevault).
 !        R. El Khatib 03-Jul-2009 Add missing NULLIFY statements
 !        E. Sevault 09-Jul-2009 Securize workaround above.
+!	 H.Varella : 2010-04-20 Fix the writing out of characters 
+!				in raw file format
 !-------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPIB     ,JPRB
@@ -1081,7 +1083,7 @@ CASE(JPRAW)
       DEALLOCATE(IREC1)
     ENDIF
     IF (PRESENT(CDR)) THEN
-      CALL WRITE_RECORD(YD,YDR,IKRD(2,2),CDREC=CDR)
+      CALL WRITE_RECORD(YD,YDR,1,CDREC=CDR)
     ENDIF
   ENDIF
 CASE(JPSPEC)

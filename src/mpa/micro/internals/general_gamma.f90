@@ -1,5 +1,7 @@
 !     ######spl
       FUNCTION GENERAL_GAMMA(PALPHA,PNU,PLBDA,PX)  RESULT(PGENERAL_GAMMA)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################################################
 !     
 !
@@ -55,10 +57,13 @@ REAL                                 :: PGENERAL_GAMMA
 !
 REAL                                 :: ZARG,ZPOWER
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GENERAL_GAMMA',0,ZHOOK_HANDLE)
 ZARG   = PLBDA*PX
 ZPOWER = PALPHA*PNU - 1.0
 !
 PGENERAL_GAMMA = (PALPHA/GAMMA(PNU))*(ZARG**ZPOWER)*PLBDA*EXP(-(ZARG**PALPHA))
+IF (LHOOK) CALL DR_HOOK('GENERAL_GAMMA',1,ZHOOK_HANDLE)
 RETURN
 !
 END FUNCTION GENERAL_GAMMA

@@ -1,4 +1,6 @@
       MODULE MODI_ISBA_SNOW_FRAC
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -48,6 +50,8 @@ END MODULE MODI_ISBA_SNOW_FRAC
       SUBROUTINE ISBA_SNOW_FRAC(PSNOWSWE, PSNOWRHO, SNOW_SCHEME,        &
                                 PSNOWALB, PLAI, PZ0, PVEG,              &
                                 PPSNG, PPSNV, PPSNV_A, PPSN             )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################################################################
 !
 !!**** *ISBA_SNOW_FRAC*
@@ -112,6 +116,8 @@ INTEGER :: JLAYER
 !
 !* total SWE (kg m-2) and snowpack average density (kg m-3)
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ISBA_SNOW_FRAC',0,ZHOOK_HANDLE)
 ZP_SNOWSWE(:) = 0.
 DO JLAYER=1,SIZE(PSNOWSWE,2)
   ZP_SNOWSWE(:) = ZP_SNOWSWE(:) + PSNOWSWE(:,JLAYER)
@@ -139,4 +145,5 @@ ENDIF
 !
 PPSN(:)      = SNOW_FRAC_NAT(ZP_SNOWSWE,PPSNG,PPSNV,PVEG)
 !
+IF (LHOOK) CALL DR_HOOK('ISBA_SNOW_FRAC',1,ZHOOK_HANDLE)
 END SUBROUTINE ISBA_SNOW_FRAC

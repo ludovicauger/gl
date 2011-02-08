@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE setalb(nw,wl,albedo)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -62,6 +64,8 @@ C_______________________________________________________________________
 
 C set
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SETALB',0,ZHOOK_HANDLE)
       alb = 0.10
       WRITE(kout,*)'wavelength-independent albedo = ', alb
       DO 10, iw = 1, nw - 1
@@ -71,5 +75,6 @@ C set
    10 CONTINUE
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('SETALB',1,ZHOOK_HANDLE)
       RETURN
       END

@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_READ_SURF_ATM_DATE
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_SURF_ATM_DATE(HPROGRAM,HINIT,KLUOUT,            &
@@ -28,6 +30,8 @@ END MODULE MODI_READ_SURF_ATM_DATE
       SUBROUTINE READ_SURF_ATM_DATE(HPROGRAM,HINIT,KLUOUT,            &
                                     HATMFILE,HATMFILETYPE,            &
                                     KYEAR,KMONTH,KDAY,PTIME,TPTIME    )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_SURF_ATM_DATE* - routine to initialise the date TPTIME
@@ -98,6 +102,8 @@ CHARACTER(LEN=6)               :: YFILETYPE   ! file type
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURF_ATM_DATE',0,ZHOOK_HANDLE)
 YFILE     = '                         '
 YFILETYPE = '      '
 !
@@ -169,4 +175,5 @@ IF (KYEAR /= XUNDEF .AND. KMONTH /= XUNDEF .AND. KDAY /= XUNDEF .AND. PTIME /= X
 ENDIF
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_SURF_ATM_DATE',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURF_ATM_DATE

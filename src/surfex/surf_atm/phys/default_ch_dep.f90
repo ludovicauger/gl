@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_DEFAULT_CH_DEP
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_CH_DEP(HCH_DRY_DEP)
@@ -14,6 +16,8 @@ END MODULE MODI_DEFAULT_CH_DEP
 !
 !     ########################################################################
       SUBROUTINE DEFAULT_CH_DEP(HCH_DRY_DEP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *DEFAULT_CH_DEP* - routine to set default values for the configuration for CH_DEP scheme
@@ -62,8 +66,11 @@ CHARACTER(LEN=6),  INTENT(OUT) :: HCH_DRY_DEP  ! deposition scheme
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_CH_DEP',0,ZHOOK_HANDLE)
 HCH_DRY_DEP = "WES89 "
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_CH_DEP',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_CH_DEP

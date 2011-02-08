@@ -1,4 +1,6 @@
 MODULE MODE_FIRSTGUESS
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
   !Purpose: Make a first guess of the aerosol concentration in aquous phase and in organic phase
   !History: Original code recieved fro Robert Griffin, 2005
@@ -69,6 +71,8 @@ CONTAINS
 
     !Start part which will make guesses for the 
     !aerosol concentrations before the iterations start
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_FIRSTGUESS:GUESS_AERO',0,ZHOOK_HANDLE)
     COMP_IDX=1
     DO I=1,NBSP
        
@@ -136,6 +140,7 @@ CONTAINS
        ,NBSP                       & !I nbr] number of main species to take into account
        )
 
+  IF (LHOOK) CALL DR_HOOK('MODE_FIRSTGUESS:GUESS_AERO',1,ZHOOK_HANDLE)
   END SUBROUTINE GUESS_AERO
   !************************************************
 

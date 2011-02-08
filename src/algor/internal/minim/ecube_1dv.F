@@ -1,4 +1,6 @@
       subroutine ecube_1dv(t,f,fp,ta,fa,fpa,tlower,tupper)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
@@ -15,6 +17,8 @@ c
 c           Using f and fp at t and ta, computes new t by cubic formula
 c           safeguarded inside [tlower,tupper].
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ECUBE_1DV',0,ZHOOK_HANDLE)
       z1=dble(fp)+dble(fpa)-3.d0*dble(fa-f)/dble(ta-t)
       b=z1+dble(fp)
 c
@@ -60,7 +64,7 @@ c
       endif
   900 t=amax1(t,tlower)
       t=amin1(t,tupper)
-      return
+      IF (LHOOK) CALL DR_HOOK('ECUBE_1DV',1,ZHOOK_HANDLE)
       end
 c
 c-----------------------------------------------------------------------

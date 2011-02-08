@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_SOIL_TEMP_ARP
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 !
 !
@@ -40,6 +42,8 @@ END INTERFACE
 END MODULE MODI_SOIL_TEMP_ARP
 !     ############################################################
       SUBROUTINE SOIL_TEMP_ARP(PTSTEP,PA,PB,PC,PGAMMAT,PTDEEP,PTG)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ############################################################
 !
 !!****  *SOIL_TEMP_ARP*  
@@ -140,6 +144,8 @@ REAL, DIMENSION(:,:),ALLOCATABLE    :: ZTGM, ZFRCV, ZAMTRX, ZBMTRX,     &
 !
 ! Initialize local variables:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SOIL_TEMP_ARP',0,ZHOOK_HANDLE)
 INI    = SIZE(PTG(:,:),1)
 INLVLD = SIZE(PTG(:,:),2)
 !
@@ -228,5 +234,6 @@ DEALLOCATE(ZLAMBDA)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SOIL_TEMP_ARP',1,ZHOOK_HANDLE)
 END SUBROUTINE SOIL_TEMP_ARP
 

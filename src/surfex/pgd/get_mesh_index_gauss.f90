@@ -1,5 +1,7 @@
 !     ###############################################################
       SUBROUTINE GET_MESH_INDEX_GAUSS(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,KINDEX,KSSO,KISSOX,KISSOY)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################
 !
 !!**** *GET_MESH_INDEX_GAUSS* get the grid mesh where point (lat,lon) is located
@@ -56,6 +58,8 @@ INTEGER                           :: JJ       ! loop counter in y
 INTEGER                           :: JL       ! loop counter on input points
 INTEGER                           :: JGRID    ! loop counter on grid  points
 !----------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX_GAUSS',0,ZHOOK_HANDLE)
 KINDEX = -999
 KISSOX = -999
 KISSOY = -999
@@ -132,4 +136,5 @@ DO JL=1,KL
 END DO
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_MESH_INDEX_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_MESH_INDEX_GAUSS

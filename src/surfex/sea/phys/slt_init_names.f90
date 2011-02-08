@@ -1,6 +1,8 @@
 
 !!    ################################ 
       MODULE MODI_SLT_INIT_NAMES
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ################################ 
 !!
 INTERFACE
@@ -28,6 +30,8 @@ END MODULE MODI_SLT_INIT_NAMES
 !!
 !!    ###########################################
 SUBROUTINE SLT_INIT_NAMES (KLUOUT,HSV,KSLTEQ,KSV_SLTBEG,KSV_SLTEND,OVARSIG,ORGFIX,HSLTYN)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ###########################################
 !!
 !!*** *SLT_INIT_NAMES*
@@ -82,6 +86,8 @@ CHARACTER(LEN=2) :: YRC2
 !-------------------------------------------------------------------------------
 
 !Initialize output variables
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SLT_INIT_NAMES',0,ZHOOK_HANDLE)
 KSLTEQ = 0
 KSV_SLTBEG=0
 KSV_SLTEND=0
@@ -122,4 +128,5 @@ ELSE
 END IF
 
 
+IF (LHOOK) CALL DR_HOOK('SLT_INIT_NAMES',1,ZHOOK_HANDLE)
 END SUBROUTINE SLT_INIT_NAMES

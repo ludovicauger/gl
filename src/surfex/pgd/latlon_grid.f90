@@ -1,4 +1,6 @@
 MODULE MODI_LATLON_GRID
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 
@@ -22,6 +24,8 @@ END MODULE MODI_LATLON_GRID
 !
 !     #########################################################################
       SUBROUTINE LATLON_GRID(HGRID,KGRID_PAR,KL,KLUOUT,PGRID_PAR,PLAT,PLON,PMESH_SIZE,PDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################################
 !
 !!****  *LATLON_GRID* - routine to compute the horizontal geographic fields
@@ -77,6 +81,8 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PDIR ! direction of main grid Y axi
 REAL, DIMENSION(KL) :: ZDIR
 !---------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('LATLON_GRID',0,ZHOOK_HANDLE)
 SELECT CASE (HGRID)
 !
 !*    1.      Conformal projection grid
@@ -131,4 +137,5 @@ END SELECT
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('LATLON_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLON_GRID

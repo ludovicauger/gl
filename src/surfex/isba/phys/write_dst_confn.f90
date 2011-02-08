@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_WRITE_DST_CONF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE WRITE_DST_CONF(KLUDES,HEMISPARAM)
@@ -14,6 +16,8 @@ END MODULE MODI_WRITE_DST_CONF
 !
 !     #######################################################
       SUBROUTINE WRITE_DST_CONF(KLUDES,HEMISPARAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *WRITE_DST_CONF* - routine to write the configuration for DST
@@ -70,9 +74,12 @@ CHARACTER(LEN=5), INTENT(IN) :: HEMISPARAM ! Reference to paper where emission p
 !* writing of namelist
 !  -------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_DST_CONF',0,ZHOOK_HANDLE)
 CEMISPARAM=HEMISPARAM
 WRITE(UNIT=KLUDES,NML=NAM_SURF_DST)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_DST_CONF',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_DST_CONF

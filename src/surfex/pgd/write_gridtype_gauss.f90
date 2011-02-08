@@ -1,5 +1,7 @@
 !#################################################################
 SUBROUTINE WRITE_GRIDTYPE_GAUSS(HPROGRAM,KLU,KGRID_PAR,PGRID_PAR,KRESP)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#################################################################
 !
 !!****  *WRITE_GRIDTYPE_GAUSS* - routine to write the horizontal grid
@@ -71,6 +73,8 @@ CHARACTER(LEN=100)                :: YCOMMENT ! comment written in the file
 !*       1.    Projection and 2D grid parameters
 !              ---------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_GRIDTYPE_GAUSS',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI)
 !
 ALLOCATE(INLOPA(INLATI))
@@ -98,4 +102,5 @@ CALL WRITE_SURF(HPROGRAM,'MESHGAUSS',ZMESH_SIZE(:),KRESP,YCOMMENT)
 DEALLOCATE(INLOPA)
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_GRIDTYPE_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_GRIDTYPE_GAUSS

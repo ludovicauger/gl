@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE sundis(idate,esrm2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -25,6 +27,8 @@ C_______________________________________________________________________
 
 C parse date to find day number (Julian day)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SUNDIS',0,ZHOOK_HANDLE)
       iyear = int(idate/10000)
       imonth = int( (idate-10000*iyear)/100 )
       iday = idate - (10000*iyear + 100*imonth)
@@ -60,5 +64,6 @@ C
      $         0.000719*cos2th +  0.000077*sin2th
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('SUNDIS',1,ZHOOK_HANDLE)
       RETURN
       END

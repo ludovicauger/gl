@@ -1,6 +1,8 @@
 !     ######spl
      SUBROUTINE CH_AER_SEDIM_n(PDTMONITOR,PSVT,PTHT,&
                        PRHODREF,PPABST, PVDEPAERO, PZZ, PSEDA)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   #######################################
 !!
 !!   PURPOSE
@@ -74,6 +76,8 @@ INTEGER             :: ILU  ! indice K End       in z direction
 !*       1.1   compute dimensions of arrays
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_SEDIM_N',0,ZHOOK_HANDLE)
 ILU = SIZE(PSVT,3) -1
 
 ZMU(:,:,:)   = 0.
@@ -224,4 +228,5 @@ DO JN=1,JPIN
                                 ZPMOLD(:,:,1:ILU,JN)) / PDTMONITOR
 END DO
 !
+IF (LHOOK) CALL DR_HOOK('CH_AER_SEDIM_N',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_SEDIM_n

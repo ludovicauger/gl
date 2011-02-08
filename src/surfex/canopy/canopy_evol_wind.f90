@@ -1,4 +1,6 @@
 MODULE MODI_CANOPY_EVOL_WIND
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE
 
@@ -43,6 +45,8 @@ END MODULE MODI_CANOPY_EVOL_WIND
       SUBROUTINE CANOPY_EVOL_WIND(KI,KLVL,PTSTEP,KIMPL,PWIND,PK,PDKDDVDZ,        &
                                   PSFLUX_U,PFORC_U,PDFORC_UDU,PDZ,PDZF,PU,PUW,   &
                                   PALFA,PBETA                                    )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *CANOPY_EVOL_WIND* - evolution of wind in canopy 
@@ -137,6 +141,8 @@ REAL, DIMENSION(KI)         :: ZDUADT   ! dUa/dt   at forcing level
 !
 !* external forces
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL_WIND',0,ZHOOK_HANDLE)
 ZEXT = 0.
 ZDEXTDV = 0.
 !
@@ -261,4 +267,5 @@ PU(:,:) = MAX(PU,0.)
 !
 !----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CANOPY_EVOL_WIND',1,ZHOOK_HANDLE)
 END SUBROUTINE CANOPY_EVOL_WIND

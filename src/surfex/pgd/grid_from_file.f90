@@ -1,5 +1,7 @@
 !      ######################
 MODULE MODI_GRID_FROM_FILE
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ######################
 !
 INTERFACE
@@ -23,6 +25,8 @@ END MODULE MODI_GRID_FROM_FILE
 !
 !     ##########################################################
       SUBROUTINE GRID_FROM_FILE(HPROGRAM,HFILE,HFILETYPE,OGRID,HGRID,KGRID_PAR,PGRID_PAR,KL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################
 !!
 !!    PURPOSE
@@ -98,6 +102,8 @@ INTEGER           :: IDIM_FULL
 !*       1.    Defaults
 !              --------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GRID_FROM_FILE',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !---------------------------------------------------------------------------
@@ -162,4 +168,5 @@ CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GRID_FROM_FILE',1,ZHOOK_HANDLE)
 END SUBROUTINE GRID_FROM_FILE

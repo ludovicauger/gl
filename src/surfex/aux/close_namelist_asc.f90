@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_CLOSE_NAMELIST_ASC
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE CLOSE_NAMELIST_ASC(HPROGRAM,KLUNAM)
@@ -14,6 +16,8 @@ END MODULE MODI_CLOSE_NAMELIST_ASC
 !
 !     #######################################################
       SUBROUTINE CLOSE_NAMELIST_ASC(HPROGRAM,KLUNAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *CLOSE_NAMELIST_ASC* - closes namelists read by surface in MESOHN
@@ -63,8 +67,11 @@ INTEGER,           INTENT(IN)  :: KLUNAM   ! logical unit of namelist
 !* closes the namelist
 !  -------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CLOSE_NAMELIST_ASC',0,ZHOOK_HANDLE)
 CLOSE(KLUNAM)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CLOSE_NAMELIST_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOSE_NAMELIST_ASC

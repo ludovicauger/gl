@@ -4,16 +4,13 @@ USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMTAG   , ONLY : MTAGLM   ,&
- & MTAGMS   ,MTAGSM   ,MTAGMV   ,MTAGVH   ,&
- & MTAGSPNO ,MTAGSLAG ,MTAGTIDE ,&
+ & MTAGMS   ,MTAGSM   ,MTAGMV   ,MTAGVH   ,MTAGSPNO ,MTAGSLAG ,&
  & MTAGRAD  ,MTAGRCBDY,MTAGRCLB ,MTAGRCLBI,&
- & MTAGPART ,MTAGDISTSP,&
- & MTAGDISTGP,MTAGDISTGP_DEP,MTAGMN   ,MTAGNM   ,&
+ & MTAGPART ,MTAGDISTSP,MTAGDISTGP,MTAGDISTGP_DEP,&
  & MTAGCAIN ,MTAGCOST ,MTAGGSUM ,MTAGGLOBSI,&
- & MTAGGLOBSR,MTAGOBSEQ,MTAGOBSEQAD,MTAGFCE  ,&
- & MTAGBDY  ,MTAGDDHRES,MTAGSIG  ,MTAGBRPR ,&
+ & MTAGOBSEQ,MTAGOBSEQAD,MTAGFCE  ,&
+ & MTAGDDHRES,MTAGSIG  ,MTAGBRPR ,&
  & MTAGGPNORM,MTAGDDH1 ,MTAGDDH2 ,MTAGDDH3 ,MTAGDDH4 ,&
- & MTAGOZON ,MTAGREADVEC,&
  & MT_DISTRIBUTED_VECTOR, MTAGLCZ  ,&
  & MTAGGOM  ,MTAGFREQ ,MTAGEIGMD, MTAGKE, MTAGDISTFO  
 
@@ -57,6 +54,7 @@ USE YOMTAG   , ONLY : MTAGLM   ,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        K.Yessad      27-02-2007  Add MTAGDISTGP_DEP.
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -90,10 +88,6 @@ mtagspno = 2200
 
 mtagslag = 2400
 
-! Collection of tidal array
-
-mtagtide = 2600
-
 ! Radiation initialisation (suecrad)
 
 mtagrad = 2800
@@ -114,11 +108,6 @@ mtagrclbi = 3200
 
 mtagpart  = 3600
 
-! Transpositions of spectral coefficients between m and n distribution
-
-mtagmn =  3800
-mtagnm =  4000
-
 ! Gathering of global spectral data in cain.F
 
 mtagcain = 4200
@@ -135,10 +124,6 @@ mtaggsum = 4600
 
 mtagfce   = 5000
 
-! Communication of global surface field in sumdfce.F
-
-mtagbdy   = 5200
-
 ! Communication required for grid point norm calculation
 
 mtaggpnorm = 5400
@@ -146,10 +131,6 @@ mtaggpnorm = 5400
 ! Broadcasting of Pressure to Bset processor in spectral space
 
 mtagbrpr = 5600
-
-! Communication of ozon data
-
-mtagozon = 5800
 
 ! Communication of nsec1 in Lanczos part
 
@@ -183,7 +164,6 @@ mtagdistgp_dep = 12000
 ! Building up of global observation tables (in MKGLOBSTAB)
 
 mtagglobsi = 22001
-mtagglobsr = 22002
 
 ! Passing of observation equivalents (MPOBSEQ,MPOBEQAD)
 
@@ -204,10 +184,6 @@ mtagddh1 = 27000
 mtagddh2 = 28000
 mtagddh3 = 29000
 mtagddh4 = 30000
-
-!  Communication in var/readvec
-
-mtagreadvec = 31000
 
 !  Distributed vectors
 

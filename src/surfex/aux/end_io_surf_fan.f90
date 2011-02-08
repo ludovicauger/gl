@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_END_IO_SURF_FA_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE END_IO_SURF_FA_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_END_IO_SURF_FA_n
 !
 !     #######################################################
       SUBROUTINE END_IO_SURF_FA_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *END_IO_SURF_FA_n* - routine to close IO files
@@ -62,6 +66,8 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
 INTEGER :: IRET ! error code
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('END_IO_SURF_FA_N',0,ZHOOK_HANDLE)
 NFULL = 0
 !
 CMASK = '      '
@@ -72,4 +78,5 @@ IF (LOPEN) THEN
 END IF
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('END_IO_SURF_FA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE END_IO_SURF_FA_n

@@ -1,5 +1,7 @@
 !     ######spl
      SUBROUTINE CH_AER_SURF( PM, PRG, PSIG,  PSURF)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ############################################################
 !!
 !!    PURPOSE
@@ -47,6 +49,8 @@ INTEGER :: JN
 !-------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_SURF',0,ZHOOK_HANDLE)
 DO JN=1, JPMODE
   ZM(:,NM0(JN)) = PM(:,NM0(JN)) ! 1/m3
   ZM(:,NM3(JN)) = PM(:,NM3(JN)) ! 
@@ -64,4 +68,5 @@ DO JN=1, JPMODE
 ENDDO
 !
 !
+IF (LHOOK) CALL DR_HOOK('CH_AER_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_SURF

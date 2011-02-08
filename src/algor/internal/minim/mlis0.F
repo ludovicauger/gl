@@ -1,5 +1,7 @@
       subroutine mlis0 (n,simul,prosca,xn,fn,fpn,t,tmin,tmax,d,g,
      1                  amd,amf,imp,io,logic,nap,napmax,x,niter,ztemp)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c ----
 c
 c     mlis0 + minuscules + commentaires
@@ -41,6 +43,8 @@ c
 
 c
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MLIS0',0,ZHOOK_HANDLE)
       if (.not.(n.gt.0 .and. fpn.lt.0. .and. t.gt.0.
      1 .and. tmax.gt.0. .and. amf.gt.0.
      1 .and. amd.gt.amf .and. amd.lt.1.)) then
@@ -264,6 +268,7 @@ c
       enddo boucle
 
   999 continue
+      IF (LHOOK) CALL DR_HOOK('MLIS0',1,ZHOOK_HANDLE)
       return
 
  1000 format (/4x," mlis0   ",4x,"fpn=",e10.3," d2=",e9.2,

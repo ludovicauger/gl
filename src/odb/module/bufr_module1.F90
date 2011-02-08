@@ -28,15 +28,49 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM), dimension(jsec21) :: ksec21,ksec22,ksec23,ksec24
     INTEGER(KIND=JPIM), dimension(jsec31) :: ksec31,ksec32,ksec33,ksec34
     INTEGER(KIND=JPIM), dimension(jsec41) :: ksec41,ksec42,ksec43,ksec44
-    REAL(KIND=JPRB),    dimension(kvals1) ::values1,values2,values3,values4
-    INTEGER(KIND=JPIM), dimension(kelem1) :: ktdlst1,ktdlst2,ktdlst3,ktdlst4
-    INTEGER(KIND=JPIM), dimension(kelem1) :: ktdexp1,ktdexp2,ktdexp3,ktdexp4
-    INTEGER(KIND=JPIM), dimension(kelem1) :: kdata1,kdata2,kdata3,kdata4
+    REAL(KIND=JPRB),    allocatable :: values1(:),values2(:),values3(:),values4(:)
+    INTEGER(KIND=JPIM), allocatable :: ktdlst1(:),ktdlst2(:),ktdlst3(:),ktdlst4(:)
+    INTEGER(KIND=JPIM), allocatable :: ktdexp1(:),ktdexp2(:),ktdexp3(:),ktdexp4(:)
+    INTEGER(KIND=JPIM), allocatable :: kdata1(:),kdata2(:),kdata3(:),kdata4(:)
 
 
-    character(len= 64), dimension(kelem1) :: cnames1,cnames2,cnames3,cnames4
-    character(len= 24), dimension(kelem1) :: cunits1,cunits2,cunits3,cunits4
-    character(len= 80), dimension(kelem1) :: cvals1,cvals2,cvals3,cvals4
+    character(len= 64), allocatable :: cnames1(:),cnames2(:),cnames3(:),cnames4(:)
+    character(len= 24), allocatable :: cunits1(:),cunits2(:),cunits3(:),cunits4(:)
+    character(len= 80), allocatable :: cvals1(:),cvals2(:),cvals3(:),cvals4(:)
 
+CONTAINS
+!================================
+SUBROUTINE BUFR1_ALLOC
 
+ALLOCATE(values1(kvals1))
+ALLOCATE(values2(kvals1))
+ALLOCATE(values3(kvals1))
+ALLOCATE(values4(kvals1))
+ALLOCATE(ktdlst1(kelem1))
+ALLOCATE(ktdlst2(kelem1))
+ALLOCATE(ktdlst3(kelem1))
+ALLOCATE(ktdlst4(kelem1))
+ALLOCATE(ktdexp1(kelem1))
+ALLOCATE(ktdexp2(kelem1))
+ALLOCATE(ktdexp3(kelem1))
+ALLOCATE(ktdexp4(kelem1))
+ALLOCATE(kdata1(kelem1))
+ALLOCATE(kdata2(kelem1))
+ALLOCATE(kdata3(kelem1))
+ALLOCATE(kdata4(kelem1))
+ALLOCATE(cnames1(kelem1))
+ALLOCATE(cnames2(kelem1))
+ALLOCATE(cnames3(kelem1))
+ALLOCATE(cnames4(kelem1))
+ALLOCATE(cunits1(kelem1))
+ALLOCATE(cunits2(kelem1))
+ALLOCATE(cunits3(kelem1))
+ALLOCATE(cunits4(kelem1))
+ALLOCATE(cvals1(kelem1))
+ALLOCATE(cvals2(kelem1))
+ALLOCATE(cvals3(kelem1))
+ALLOCATE(cvals4(kelem1))
+
+END SUBROUTINE BUFR1_ALLOC
+!================================
  END MODULE bufr_module1

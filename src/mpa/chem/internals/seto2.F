@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE seto2(nz,z,nw,wl,cz,zen,dto2,xso2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -108,6 +110,8 @@ C auxiliaries
 C check, whether user grid is in the O2 absorption band at all...
 C if not, set cross section and optical depth values to zero and return
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SETO2',0,ZHOOK_HANDLE)
       IF (wl(1) .GT. 243.) THEN
          DO iw = 1, nw-1
            DO i = 1, nz
@@ -115,6 +119,7 @@ C if not, set cross section and optical depth values to zero and return
              xso2(i,iw) = 0.
            ENDDO
          ENDDO
+         IF (LHOOK) CALL DR_HOOK('SETO2',1,ZHOOK_HANDLE)
          RETURN
       ENDIF
 
@@ -124,6 +129,7 @@ C sec Xhi or Chapman calculation
       ELSEIF (zen .LE. 95. ) THEN
          secchi = fchap(zen)
       ELSE
+         IF (LHOOK) CALL DR_HOOK('SETO2',1,ZHOOK_HANDLE)
          RETURN
       ENDIF
 
@@ -261,5 +267,6 @@ C interpolate O2 cross section from the internal grid onto the user grid
 
       ENDDO
 
+      IF (LHOOK) CALL DR_HOOK('SETO2',1,ZHOOK_HANDLE)
       RETURN
       END

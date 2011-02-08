@@ -14,6 +14,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE QAPASS   , ONLY : JPNVS
 USE QAREF    , ONLY : REF_STAT
 USE QAETEO   , ONLY : ECTERO   ,ETEOST   ,ETEOHU
+USE YOMLUN   , ONLY : NULNAM   ,NULOUT
 USE YOMCST   , ONLY : RG
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
  & NTEMP    ,NPILOT  
@@ -36,7 +37,6 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
 !                   3  vent                en m/s
 !                   4  humidite relative   de 0 a 1
 !                   5  SST (temperature de surface de la mer)   en degres
-!lg
 !                   6  quantite de neige   en kg/m**2 
 !           zz : nombre de niveaux pression standard pour lesquels
 !                les ecart-types d'erreur d'obs. sont disponibles.
@@ -49,7 +49,6 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
 !     xx = 2  1  SYNOP et SYNOR
 !             2  SHIP
 !     yy -->  Z - T - u/v - Hu - SST   (1-2-3-4-5)
-!lg
 !     yy -->  Z - T - u/v - Hu - SST - SN  (1-2-3-4-5-6)
 !  ----------------------------------------------------------------
 !   NAIREP
@@ -108,6 +107,10 @@ INTEGER(KIND=JPIM) :: IJ, J1, JB, JH, JI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qastat.h"
+
+#include "posnam.intfb.h"
+
+#include "nacieteo.h"
 
 !--------------------------------------------------------------------
 !  - 1 -  Initialisation par defaut
@@ -287,6 +290,13 @@ DO J1 = 1 , JPNVS
   ECTERO(NTEMP,1,4,J1) = 0.12_JPRB
   ECTERO(NPILOT,1,3,J1) = ECTERO(NTEMP,1,3,J1)
 ENDDO
+
+! lecture namelist NACIETEO
+CALL POSNAM(NULNAM,'NACIETEO')
+READ(NULNAM,NACIETEO)
+
+WRITE(NULOUT,*) ' namelist NACIETEO : tableau ECTERO '
+WRITE(NULOUT,*) '   pour les SYNOP (type 1) : ECTERO=',ECTERO(1,:,:,1)
 
 !--------------------------------------------------------------------
 !  - 3 -  Alimentation tableaux ETEOST et ETEOHU

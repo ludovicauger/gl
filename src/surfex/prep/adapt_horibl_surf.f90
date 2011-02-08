@@ -1,5 +1,7 @@
 !     ##################
       MODULE MODI_ADAPT_HORIBL_SURF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################
 !
 INTERFACE
@@ -37,6 +39,8 @@ END MODULE MODI_ADAPT_HORIBL_SURF
     SUBROUTINE ADAPT_HORIBL_SURF(PILATARRAY,PILA1,PILO1,PILA2,PILO2,KINLA,KINLO,&
                                  KILEN,PARIN,KOLEN,PXOUT,PYOUT,PAROUT,ODVECT,& 
                                  KLUOUT,OINTERP,KLSMIN,KLSMOUT                  )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ###########################################################################
 !
 !!****  *HORIBL_SURF* - horitontal bilinear interpolation
@@ -219,6 +223,8 @@ INTEGER                            :: JLON      ! longitude loop counter
 !*     1. DETERMINATION  of the latitude of the poles (depending of the latitude
 !         -------------                                 of the first data point)
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ADAPT_HORIBL_SURF',0,ZHOOK_HANDLE)
 IF (PILA1>0.) THEN
   ZSOUTHPOLE= 90.
   ZNORTHPOLE=-90.
@@ -777,10 +783,16 @@ WHERE(ABS(PAROUT-XUNDEF)<1.E-6) PAROUT=XUNDEF
 !           ---------------------------------------------------
 !
 !* no missing point
-IF (COUNT(PAROUT(:)==XUNDEF .AND. OINTERP(:))==0) RETURN
+IF (COUNT(PAROUT(:)==XUNDEF .AND. OINTERP(:))==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('ADAPT_HORIBL_SURF',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !* no data point
-IF (COUNT(PARIN(:)/=XUNDEF)==0) RETURN
+IF (COUNT(PARIN(:)/=XUNDEF)==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('ADAPT_HORIBL_SURF',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 WRITE(KLUOUT,*) ' Remaining horizontal extrapolations'
 WRITE(KLUOUT,*) ' Total number of input data     : ',COUNT(PARIN(:)/=XUNDEF)
@@ -808,6 +820,7 @@ DEALLOCATE(ZLO)
 !
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ADAPT_HORIBL_SURF',1,ZHOOK_HANDLE)
 RETURN
 !
 END SUBROUTINE ADAPT_HORIBL_SURF

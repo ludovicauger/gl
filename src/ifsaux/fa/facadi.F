@@ -229,6 +229,11 @@ C
         GOTO 1001
       ENDIF
 C
+C
+C     No Mount Everest test
+C
+      IF (.FALSE.) THEN
+
       DO 202 J=0,KNIVER
       IPREC=MAX (0,J-1)
       ZMIN=MIN (PAHYBR(J),PBHYBR(J))
@@ -248,6 +253,8 @@ C        GOTO 1001
       ENDIF
 C
   202 CONTINUE
+
+      ENDIF ! No Mount Everest test
 C
       IF (.NOT.LLMLAM) THEN
 C
@@ -557,6 +564,7 @@ C
         CALL FAIPAR (INUMER,INIMES,KREP,.FALSE.,CLMESS,CLNSPR,
      S               CLACTI,.FALSE.)
       ENDIF
+C
 C
       IF (LHOOK) CALL DR_HOOK('FACADI',1,ZHOOK_HANDLE)
       END

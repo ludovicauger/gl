@@ -4,6 +4,8 @@ SUBROUTINE CH_ORILAM(PAERO, PCHEM, PM, PSIG0, PRG0, PN0, PCTOTG, PCTOTA,&
                            PMU, PLAMBDA, PRHOP0, POM, PSO4RAT,  &
                            PRV, PDENAIR, PPRESSURE, PTEMP, PRC, PFRAC, PMI,&
                            PTIME, GSCHEME, PSOLORG)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !! #####################################################################################
 !!
 !!    PURPOSE
@@ -73,6 +75,8 @@ REAL, DIMENSION(SIZE(PAERO,1),JPMODE)                 :: ZMASK
 !
 !-------------------------------------------------------------------------------
 ! transfer gas phase variables into aerosol variables
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_ORILAM',0,ZHOOK_HANDLE)
 CALL CH_AER_TRANS(0, PM, PSIG0, PRG0, PN0, PRHOP0,PAERO, PCHEM, PCTOTG, PCTOTA, PCCTOT,&
                          PFRAC, PMI, ZMASK,GSCHEME)
 
@@ -87,4 +91,5 @@ CALL CH_AER_DRIVER(PM,PSIG0, PRG0, PN0,  PCTOTG, PCTOTA, PCCTOT,         &
                       PFRAC, PMI, ZMASK,GSCHEME)
 !
 !
+IF (LHOOK) CALL DR_HOOK('CH_ORILAM',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_ORILAM

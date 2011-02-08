@@ -3,12 +3,12 @@ SUBROUTINE CPEULDYN( &
  & CDCONF,KST,KPROF,PDT,&
  & POROG,PGFL,PTSOL,PQSOL,PNHXT0,&
  & PGNORDL,PGNORDM,&
- & PRCORI,PRCORIC,PGM,PRATATH,PRATATX,PSDVBC,PKENE,PEVEL,PVVEL,&
+ & PRCORI,PRCORIC,PGM,PRATATH,PRATATX,PSDVBC,PKENE,PEVEL,&
  & PSGRTL,PSGRTM,&
- & PVCASRSF,PVCASRSH,PVCWF,PWDLWF,&
- & PRES0,PRDELP,PKAP,PTNDPD,PTNDVD,P3DIVG,PD3Y9,PNHXT9,&
+ & PVCASRSF,PVCASRSH,PVCWF,PRDLR,PWDLWF,&
+ & PRES0,PRDELP,PTNDT,PTNDPD,PTNDVD,PNHXT9,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
- & PD3Y0,PGFLT1,PGMVT1,PGMVT1S,PGFLPC,PGMV,PGMVS,&
+ & PGFLT1,PGMVT1,PGMVT1S,PGFLPC,PGMV,PGMVS,&
  ! --- OUTPUT -----------------------------------------------------------------
  & PB2)
 
@@ -52,25 +52,22 @@ SUBROUTINE CPEULDYN( &
 !                        "delta m=1" contribution of (ETADOT DP/DETA).
 !          PKENE       - kinetic energy.
 !          PEVEL       - ETADOT dP/dETA at t.
-!          PVVEL       - "omega/prehyd" a t.
 !          PSGRTL      - zonal component of the pressure force
 !                        (grad(phi)+RT grad(p)).
 !          PSGRTM      - meridian component of the pressure force.
 !          PVCASRSF    - "a/rs" on layers at t.
 !          PVCASRSH    - "a/rs" on interlayers at t.
 !          PVCWF       - pseudo-vertical velocity "W = Drs/Dt" on layers at t.
+!          PRDLR       - array containing "r/a", "a/r", "grad(r/a)".
 !          PWDLWF      - vertical velocity "w = Dr/Dt" at full levels at t.
 !          PRES0       - pressure on an interlayer at t.
 !          PRDELP      - 1/(pressure depth of layers) at t.
-!          PKAP        - R/CP at t.
+!          PTNDT       - [DT/Dt]_adiab
 !          PTNDPD      - [D(pressure departure variable)/Dt]_adiab
 !          PTNDVD      - [D(vertical divergence variable)/Dt]_adiab
-!          P3DIVG      - D3 at t.
-!          PD3Y9       - term 'Y' at t-dt.
 !          PNHXT9      - term 'X' at t-dt.                             
 
 !        INPUT/OUTPUT:
-!          PD3Y0       - term 'Y' at t.
 !          PGFLT1      - t+dt term for GFL
 !                        (as input contains the non lagged physics).
 !          PGMVT1      - GMV  (upper air) variables at t+dt.
@@ -111,6 +108,9 @@ SUBROUTINE CPEULDYN( &
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Sep 2008): LREGETA -> LREGETA+LVFE_REGETA.
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
+!   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP.
+!   K. Yessad (Nov 2009): prune lpc_old.
+!   K. Yessad (Dec 2009): deep-layer NH dynamics for LGWADV=F.
 !------------------------------------------------------------------
 ! End Modifications
 !------------------------------------------------------------------
@@ -118,13 +118,12 @@ SUBROUTINE CPEULDYN( &
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMVC  ,NPROMDLW
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMVC  ,NPROMDLW ,NPROMDLR
 USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT1,YT9
 USE YOMSC2   , ONLY : NFLDSLB2
 USE YOMCST   , ONLY : RG       ,RD       ,RETV     ,RA       ,RCVD     ,&
  & RCPD
-USE YOMCT0   , ONLY : LSPRT    ,LPC_OLD  ,LPC_FULL ,LNHDYN   ,LRFRIC   ,&
- & LVERCOR
+USE YOMCT0   , ONLY : LSPRT    ,LPC_FULL ,LNHDYN   ,LRFRIC   ,LVERCOR
 USE YOMDYN   , ONLY : BETADT   ,SITR     ,SITRA    ,NCURRENT_ITER,&
  & LIMPF   ,LSIDG    ,RKRF     ,RC_PD1   ,RCORPDF
 USE YOMGEM   , ONLY : RSTRET   ,VFE_RDETAH         ,VBH      ,VBF      ,VDELB
@@ -137,6 +136,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 USE YOMCT3   , ONLY : NSTEP
 USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2PDSI,MSLB2VDSI,&
  & MSLB2SPSI
+USE PAR_RDLR , ONLY : JP_ASRF  ,JP_DIMR
 
 !     ------------------------------------------------------------------
 
@@ -161,22 +161,19 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATX(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDVBC(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKENE(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRSF(NPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRSH(NPROMVC,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCWF(NPROMVC,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR(NPROMDLR,0:NFLEVG,JP_DIMR)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWDLWF(NPROMDLW,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDPD(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDVD(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P3DIVG(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PD3Y9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXT9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PD3Y0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS)
@@ -208,7 +205,6 @@ REAL(KIND=JPRB) :: ZTT0M (NPROMA,NFLEVG)
 
 INTEGER(KIND=JPIM) :: IPROFS, JLEV, JROF,JGFL
 
-REAL(KIND=JPRB) :: ZCPCV(NPROMA), ZRCV(NPROMA)
 REAL(KIND=JPRB) :: ZUADV (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZVADV (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZTADV (NPROMA,NFLEVG)
@@ -249,9 +245,10 @@ REAL(KIND=JPRB) :: ZW2(NPROMA,0:NFLEVG+1)
 REAL(KIND=JPRB) :: ZW3(NPROMA,0:NFLEVG+1)
 REAL(KIND=JPRB) :: ZW4(NPROMA,0:NFLEVG+1)
 REAL(KIND=JPRB) :: ZIN(NPROMA,0:NFLEVG+1)
+REAL(KIND=JPRB) :: ZDTHADV(NPROMA,NFLEVG)
 
 REAL(KIND=JPRB) :: ZCOEF, ZCOEG, ZCOEH, ZCOEI, ZCOEJ
-REAL(KIND=JPRB) :: ZFM, ZFTEND, ZUSA, ZDT, ZEPS, ZEVEL, ZBDT, ZED
+REAL(KIND=JPRB) :: ZFM, ZFTEND, ZUSA, ZEPS, ZEVEL, ZBDT, ZED
 
 LOGICAL         :: LLDPSFI
 
@@ -679,112 +676,76 @@ ENDIF
 
 IF(NCURRENT_ITER==0)THEN 
 
+  ! for deep-layer formulations, take account of the conversion
+  ! "r/a grad" towards "grad".
   IF(LVERCOR)THEN
-     
-    !JV this I have to check with Karim
+    ZDTHADV(KST:KPROF,1:NFLEVG)=PDT*PVCASRSF(KST:KPROF,1:NFLEVG)
+  ELSEIF(LRWSDLR) THEN
+    ZDTHADV(KST:KPROF,1:NFLEVG)=PDT*PRDLR(KST:KPROF,1:NFLEVG,JP_ASRF)
+  ELSE ! no deep-layer metric term
+    ZDTHADV(KST:KPROF,1:NFLEVG)=PDT
+  ENDIF
 
-    ! * GMV hydrostatic variables:
+  ! * GMV hydrostatic variables:
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      ZUADV(JROF,JLEV)=ZUADV(JROF,JLEV)+ZDTHADV(JROF,JLEV)* (&
+       &  PGMV(JROF,JLEV,YT0%MVOR)*PGMV(JROF,JLEV,YT0%MV)&
+       & -PGMV(JROF,JLEV,YT0%MV)*PGMV(JROF,JLEV,YT0%MVL)&
+       & -PGMV(JROF,JLEV,YT0%MU)*PGMV(JROF,JLEV,YT0%MUL) )
+      ZVADV(JROF,JLEV)=ZVADV(JROF,JLEV)+ZDTHADV(JROF,JLEV)* (&
+       & -PGMV(JROF,JLEV,YT0%MDIV)*PGMV(JROF,JLEV,YT0%MV)&
+       & -PGMV(JROF,JLEV,YT0%MU)*PGMV(JROF,JLEV,YT0%MVL)&
+       & +PGMV(JROF,JLEV,YT0%MV)*PGMV(JROF,JLEV,YT0%MUL) )
+      ZTADV(JROF,JLEV)=ZTADV(JROF,JLEV)&
+       & -ZDTHADV(JROF,JLEV)*(ZTT0L(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MU)&
+       & +ZTT0M(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MV))  
+    ENDDO
+  ENDDO
+
+  ! * GMV non-hydrostatic variables:
+  IF(LNHDYN)THEN
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
-        ZDT=PDT*PVCASRSF(JROF,JLEV)
-        ZUADV(JROF,JLEV)=ZUADV(JROF,JLEV)+ZDT* (&
-         &  PGMV(JROF,JLEV,YT0%MVOR)*PGMV(JROF,JLEV,YT0%MV)&
-         & -PGMV(JROF,JLEV,YT0%MV)*PGMV(JROF,JLEV,YT0%MVL)&
-         & -PGMV(JROF,JLEV,YT0%MU)*PGMV(JROF,JLEV,YT0%MUL) )
-        ZVADV(JROF,JLEV)=ZVADV(JROF,JLEV)+ZDT* (&
-         & -PGMV(JROF,JLEV,YT0%MDIV)*PGMV(JROF,JLEV,YT0%MV)&
-         & -PGMV(JROF,JLEV,YT0%MU)*PGMV(JROF,JLEV,YT0%MVL)&
-         & +PGMV(JROF,JLEV,YT0%MV)*PGMV(JROF,JLEV,YT0%MUL) )
-        ZTADV(JROF,JLEV)=ZTADV(JROF,JLEV)&
-         & -ZDT*(ZTT0L(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MU)&
-         & +ZTT0M(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MV))  
+        ZSPDADV(JROF,JLEV)=ZSPDADV(JROF,JLEV)&
+         & -ZDTHADV(JROF,JLEV)*(PGMV(JROF,JLEV,YT0%MSPDL)*PGMV(JROF,JLEV,YT0%MU)&
+         & +PGMV(JROF,JLEV,YT0%MSPDM)*PGMV(JROF,JLEV,YT0%MV))  
       ENDDO
     ENDDO
-
-    ! * GMV non-hydrostatic variables:
-    IF(LNHDYN)THEN
-      CALL ABOR1("CPEULDYN: LVERCOR NOT CODED FOR NH DYNAMICS")
-    ENDIF
-
-    ! * GFL variables:
-    DO JGFL=1,YGFL%NUMFLDS
-      IF(YGFLC(JGFL)%LCDERS .AND. YGFLC(JGFL)%LADV) THEN
-        DO JLEV=1,NFLEVG
-          DO JROF=KST,KPROF
-            ZDT=PDT*PVCASRSF(JROF,JLEV)
-            PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=&
-             & PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)-ZDT* &
-             & (PGFL(JROF,JLEV,YGFLC(JGFL)%MPL)*PGMV(JROF,JLEV,YT0%MU)&
-             & +PGFL(JROF,JLEV,YGFLC(JGFL)%MPM)*PGMV(JROF,JLEV,YT0%MV))  
-          ENDDO
-        ENDDO
-      ENDIF
-    ENDDO
-
-  ELSE !LVERCOR
-
-    ! * GMV hydrostatic variables:
-    DO JLEV=1,NFLEVG
-      DO JROF=KST,KPROF
-        ZUADV(JROF,JLEV)=ZUADV(JROF,JLEV)+PDT* (&
-         &  PGMV(JROF,JLEV,YT0%MVOR)*PGMV(JROF,JLEV,YT0%MV)&
-         & -PGMV(JROF,JLEV,YT0%MV)*PGMV(JROF,JLEV,YT0%MVL)&
-         & -PGMV(JROF,JLEV,YT0%MU)*PGMV(JROF,JLEV,YT0%MUL) )
-        ZVADV(JROF,JLEV)=ZVADV(JROF,JLEV)+PDT* (&
-         & -PGMV(JROF,JLEV,YT0%MDIV)*PGMV(JROF,JLEV,YT0%MV)&
-         & -PGMV(JROF,JLEV,YT0%MU)*PGMV(JROF,JLEV,YT0%MVL)&
-         & +PGMV(JROF,JLEV,YT0%MV)*PGMV(JROF,JLEV,YT0%MUL) )
-        ZTADV(JROF,JLEV)=ZTADV(JROF,JLEV)&
-         & -PDT*(ZTT0L(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MU)&
-         & +ZTT0M(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MV))  
-      ENDDO
-    ENDDO
-
-    ! * GMV non-hydrostatic variables:
-    IF(LNHDYN)THEN
+    IF( NVDVAR == 4 )THEN 
       DO JLEV=1,NFLEVG
         DO JROF=KST,KPROF
-          ZSPDADV(JROF,JLEV)=ZSPDADV(JROF,JLEV)&
-           & -PDT*(PGMV(JROF,JLEV,YT0%MSPDL)*PGMV(JROF,JLEV,YT0%MU)&
-           & +PGMV(JROF,JLEV,YT0%MSPDM)*PGMV(JROF,JLEV,YT0%MV))  
+          ZSVDADV(JROF,JLEV)=ZSVDADV(JROF,JLEV)&
+           & -ZDTHADV(JROF,JLEV)*((PGMV(JROF,JLEV,YT0%MSVDL)-PGMV(JROF,JLEV,YT0%MNHXL))&
+           & *PGMV(JROF,JLEV,YT0%MU)&
+           & +(PGMV(JROF,JLEV,YT0%MSVDM)-PGMV(JROF,JLEV,YT0%MNHXM))&
+           & *PGMV(JROF,JLEV,YT0%MV))  
         ENDDO
       ENDDO
-      IF( NVDVAR == 4 )THEN 
-        DO JLEV=1,NFLEVG
-          DO JROF=KST,KPROF
-            ZSVDADV(JROF,JLEV)=ZSVDADV(JROF,JLEV)&
-             & -PDT*((PGMV(JROF,JLEV,YT0%MSVDL)-PGMV(JROF,JLEV,YT0%MNHXL))&
-             & *PGMV(JROF,JLEV,YT0%MU)&
-             & +(PGMV(JROF,JLEV,YT0%MSVDM)-PGMV(JROF,JLEV,YT0%MNHXM))&
-             & *PGMV(JROF,JLEV,YT0%MV))  
-          ENDDO
+    ELSE
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KPROF
+          ZSVDADV(JROF,JLEV)=ZSVDADV(JROF,JLEV)&
+           & -ZDTHADV(JROF,JLEV)*(PGMV(JROF,JLEV,YT0%MSVDL)*PGMV(JROF,JLEV,YT0%MU)&
+           & +PGMV(JROF,JLEV,YT0%MSVDM)*PGMV(JROF,JLEV,YT0%MV))  
         ENDDO
-      ELSE
-        DO JLEV=1,NFLEVG
-          DO JROF=KST,KPROF
-            ZSVDADV(JROF,JLEV)=ZSVDADV(JROF,JLEV)&
-             & -PDT*(PGMV(JROF,JLEV,YT0%MSVDL)*PGMV(JROF,JLEV,YT0%MU)&
-             & +PGMV(JROF,JLEV,YT0%MSVDM)*PGMV(JROF,JLEV,YT0%MV))  
-          ENDDO
-        ENDDO
-      ENDIF
+      ENDDO
     ENDIF
+  ENDIF
 
-    ! * GFL variables:
-    DO JGFL=1,YGFL%NUMFLDS
-      IF(YGFLC(JGFL)%LCDERS .AND. YGFLC(JGFL)%LADV) THEN
-        DO JLEV=1,NFLEVG
-          DO JROF=KST,KPROF
-            PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=&
-             & PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)-PDT* &
-             & (PGFL(JROF,JLEV,YGFLC(JGFL)%MPL)*PGMV(JROF,JLEV,YT0%MU)&
-             & +PGFL(JROF,JLEV,YGFLC(JGFL)%MPM)*PGMV(JROF,JLEV,YT0%MV))  
-          ENDDO
+  ! * GFL variables:
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LCDERS .AND. YGFLC(JGFL)%LADV) THEN
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KPROF
+          PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=&
+           & PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)-ZDTHADV(JROF,JLEV)* &
+           & (PGFL(JROF,JLEV,YGFLC(JGFL)%MPL)*PGMV(JROF,JLEV,YT0%MU)&
+           & +PGFL(JROF,JLEV,YGFLC(JGFL)%MPM)*PGMV(JROF,JLEV,YT0%MV))  
         ENDDO
-      ENDIF
-    ENDDO
-
-  ENDIF !LVERCOR
+      ENDDO
+    ENDIF
+  ENDDO
 
 ENDIF
 
@@ -802,7 +763,7 @@ ENDIF
 !              -----------------------------
 
 ZBDT=0.0_JPRB
-IF (CDCONF=='A'.OR.CDCONF == 'B'.OR.(LPC_FULL.AND.NCURRENT_ITER>0)) THEN
+IF (CDCONF=='A'.OR.CDCONF == 'B') THEN
   ZBDT=BETADT
 ELSEIF (CDCONF=='E'.OR.CDCONF=='F'.OR.CDCONF=='M') THEN
   ZBDT=0.0_JPRB
@@ -1064,17 +1025,6 @@ DO JROF=KST,KPROF
   PB2(JROF,MSLB2SPSI)= -ZBDT*ZSISP(JROF)*PDT*ZFM
 ENDDO
 
-!        5.4     LPC_OLD: update PD3Y0
-
-! * Y term combination: Y+ first guess to enter iterations
-IF( LNHDYN.AND.LPC_OLD )THEN
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KPROF
-      PD3Y0(JROF,JLEV)=2.0_JPRB*PD3Y0(JROF,JLEV)-PD3Y9(JROF,JLEV)
-    ENDDO
-  ENDDO
-ENDIF
-
 !     ------------------------------------------------------------------
 
 !*       6.    SEMI-IMPLICIT FOR PC SCHEME ONLY
@@ -1304,64 +1254,110 @@ ENDIF
 
 !        7.1   U,V, surface pressure (same code for HYD and NH):
 
-! * Add pressure gradient term in the horizontal wind equation.
-! * Add coriolis force and curvature terms
-IF (LVERCOR) THEN
+ZUM(:,:)=0.0_JPRB
+ZVM(:,:)=0.0_JPRB
 
-  ! convert semi-reduced pressure gradient term into geographic pressure
-  ! gradient term before adding by multiplying it by "a/rs".
+! * Add the pressure gradient term (taking account of a/r or a/rs
+!   for deep-layer formulations to convert the apparent gradient
+!   into geographic gradient).
+IF (LVERCOR) THEN
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
-      ZUM(JROF,JLEV)=ZFM*PDT*(&
-       & PVCASRSF(JROF,JLEV)*(&
-       & -PSGRTL(JROF,JLEV)+PKENE(JROF,JLEV)*PRATATX(JROF)&
-       & -ZUSA*PVCWF(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MU))&
-       & +PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)&
+      ZUM(JROF,JLEV)=ZUM(JROF,JLEV) &
+       & -ZFM*PDT*PVCASRSF(JROF,JLEV)*PSGRTL(JROF,JLEV)
+      ZVM(JROF,JLEV)=ZVM(JROF,JLEV) &
+       & -ZFM*PDT*PVCASRSF(JROF,JLEV)*PSGRTM(JROF,JLEV)
+    ENDDO
+  ENDDO
+ELSEIF (LRWSDLR) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      ZUM(JROF,JLEV)=ZUM(JROF,JLEV) &
+       & -ZFM*PDT*PRDLR(JROF,JLEV,JP_ASRF)*PSGRTL(JROF,JLEV)
+      ZVM(JROF,JLEV)=ZVM(JROF,JLEV) &
+       & -ZFM*PDT*PRDLR(JROF,JLEV,JP_ASRF)*PSGRTM(JROF,JLEV)
+    ENDDO
+  ENDDO
+ELSE
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      ZUM(JROF,JLEV)=ZUM(JROF,JLEV)-ZFM*PDT*PSGRTL(JROF,JLEV)
+      ZVM(JROF,JLEV)=ZVM(JROF,JLEV)-ZFM*PDT*PSGRTM(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
+
+! * Add the "w" Coriolis and curvature term contributions
+!   (deep-layer formulations).
+IF (LVERCOR) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      ZUM(JROF,JLEV)=ZUM(JROF,JLEV)+ZFM*PDT*(&
+       & -ZUSA*PVCASRSF(JROF,JLEV)*PVCWF(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MU) &
        & -PGNORDM(JROF)*PRCORIC(JROF)*PVCWF(JROF,JLEV))
-      ZVM(JROF,JLEV)=ZFM*PDT*(&
-       & PVCASRSF(JROF,JLEV)*(&
-       & -PSGRTM(JROF,JLEV)-PKENE(JROF,JLEV)*PRATATH(JROF)&
-       & -ZUSA*PVCWF(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MV))&
-       & -PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)&
+      ZVM(JROF,JLEV)=ZVM(JROF,JLEV)+ZFM*PDT*(&
+       & -ZUSA*PVCASRSF(JROF,JLEV)*PVCWF(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MV) &
        & +PGNORDL(JROF)*PRCORIC(JROF)*PVCWF(JROF,JLEV))
     ENDDO
   ENDDO
-
 ELSEIF (LRWSDLW.AND.(.NOT.LRWSDLR)) THEN
-
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
-      ZUM(JROF,JLEV)=ZFM*PDT*(&
-       & (&
-       & -PSGRTL(JROF,JLEV)+PKENE(JROF,JLEV)*PRATATX(JROF)&
-       & -ZUSA*PWDLWF(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MU))&
-       & +PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)&
+      ZUM(JROF,JLEV)=ZUM(JROF,JLEV)+ZFM*PDT*(&
+       & -ZUSA*PWDLWF(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MU) &
        & -PGNORDM(JROF)*PRCORIC(JROF)*PWDLWF(JROF,JLEV))
-      ZVM(JROF,JLEV)=ZFM*PDT*(&
-       & (&
-       & -PSGRTM(JROF,JLEV)-PKENE(JROF,JLEV)*PRATATH(JROF)&
-       & -ZUSA*PWDLWF(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MV))&
-       & -PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)&
+      ZVM(JROF,JLEV)=ZVM(JROF,JLEV)+ZFM*PDT*(&
+       & -ZUSA*PWDLWF(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MV) &
        & +PGNORDL(JROF)*PRCORIC(JROF)*PWDLWF(JROF,JLEV))
     ENDDO
   ENDDO
-
 ELSEIF (LRWSDLW.AND.LRWSDLR) THEN
-  ! the same as (LRWSDLW.AND.(.NOT.LRWSDLR)) but with the metric term a/r.
-  CALL ABOR1(' CPEULDYN: LRWSDLW.AND.LRWSDLR not yet coded')
-ELSE
-
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
-      ZUM(JROF,JLEV) = ZFM*PDT*(-PSGRTL(JROF,JLEV) &
+      ZUM(JROF,JLEV)=ZUM(JROF,JLEV)+ZFM*PDT*(&
+       & -ZUSA*PRDLR(JROF,JLEV,JP_ASRF)*PWDLWF(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MU) &
+       & -PGNORDM(JROF)*PRCORIC(JROF)*PWDLWF(JROF,JLEV))
+      ZVM(JROF,JLEV)=ZVM(JROF,JLEV)+ZFM*PDT*(&
+       & -ZUSA*PRDLR(JROF,JLEV,JP_ASRF)*PWDLWF(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MV) &
+       & +PGNORDL(JROF)*PRCORIC(JROF)*PWDLWF(JROF,JLEV))
+    ENDDO
+  ENDDO
+ENDIF
+
+! * Add the "(U,V)" Coriolis and curvature term contributions.
+IF (LVERCOR) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      ZUM(JROF,JLEV)=ZUM(JROF,JLEV)+ZFM*PDT*(&
+       & +PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)&
+       & +PVCASRSF(JROF,JLEV)*PKENE(JROF,JLEV)*PRATATX(JROF))
+      ZVM(JROF,JLEV)=ZVM(JROF,JLEV)+ZFM*PDT*(&
+       & -PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)&
+       & -PVCASRSF(JROF,JLEV)*PKENE(JROF,JLEV)*PRATATH(JROF))
+    ENDDO
+  ENDDO
+ELSEIF (LRWSDLR) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      ZUM(JROF,JLEV)=ZUM(JROF,JLEV)+ZFM*PDT*(&
+       & +PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)&
+       & +PRDLR(JROF,JLEV,JP_ASRF)*PKENE(JROF,JLEV)*PRATATX(JROF))
+      ZVM(JROF,JLEV)=ZVM(JROF,JLEV)+ZFM*PDT*(&
+       & -PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)&
+       & -PRDLR(JROF,JLEV,JP_ASRF)*PKENE(JROF,JLEV)*PRATATH(JROF))
+    ENDDO
+  ENDDO
+ELSE
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      ZUM(JROF,JLEV)=ZUM(JROF,JLEV)+ZFM*PDT*(&
        & +PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)&
        & +PKENE(JROF,JLEV)*PRATATX(JROF))
-      ZVM(JROF,JLEV) = ZFM*PDT*(-PSGRTM(JROF,JLEV) &
+      ZVM(JROF,JLEV)=ZVM(JROF,JLEV)+ZFM*PDT*(&
        & -PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)&
        & -PKENE(JROF,JLEV)*PRATATH(JROF) )
     ENDDO
   ENDDO
-
 ENDIF
 
 ! * Add Rayleigh friction in the horizontal wind equation.
@@ -1391,30 +1387,17 @@ ENDIF
 
 !        7.2   Temperature and NH variables:
 
-IF(LNHDYN)THEN
-
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KPROF
-      ZCPCV(JROF) = 1.0_JPRB/(1.0_JPRB-PKAP(JROF,JLEV))
-      ZRCV(JROF)  = ZCPCV(JROF) - 1.0_JPRB
-      ZTM(JROF,JLEV) =&
-       & -ZFM*PDT*ZRCV(JROF)*PGMV(JROF,JLEV,YT0%MT)*P3DIVG(JROF,JLEV)
-      ZSPDM(JROF,JLEV) = ZFM*PDT*PTNDPD(JROF,JLEV)
-      ZSVDM(JROF,JLEV) = ZFM*PDT*PTNDVD(JROF,JLEV)
-    ENDDO
+DO JLEV=1,NFLEVG
+  DO JROF=KST,KPROF
+    ZTM(JROF,JLEV)=ZFM*PDT*PTNDT(JROF,JLEV)
   ENDDO
-
-ELSE
-
-  ! * Add conversion term in the temperature equation.
-  DO JLEV=1,NFLEVG
+  IF(LNHDYN)THEN
     DO JROF=KST,KPROF
-      ZTM(JROF,JLEV)=&
-       & ZFM*PDT*PKAP(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MT)*PVVEL(JROF,JLEV)  
+      ZSPDM(JROF,JLEV)=ZFM*PDT*PTNDPD(JROF,JLEV)
+      ZSVDM(JROF,JLEV)=ZFM*PDT*PTNDVD(JROF,JLEV)
     ENDDO
-  ENDDO
-
-ENDIF
+  ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 

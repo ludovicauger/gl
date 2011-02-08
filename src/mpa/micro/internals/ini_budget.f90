@@ -4,6 +4,8 @@
       OHORELAX_RI,OHORELAX_RS, OHORELAX_RG, OHORELAX_RH,OHORELAX_TKE, & 
       OHORELAX_SV,OVE_RELAX,OCHTRANS,ONUDGING,                        &
       HRAD,HDCONV,HTURB,HTURBDIM,HCLOUD,KULOUT                          )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !
 !!****  *INI_BUDGET* - routine to initialize the parameters for the budgets
@@ -198,6 +200,8 @@ LOGICAL :: LAROME              !***********************************************
 !*       1.    COMPUTE BUDGET VARIABLES
 !              ------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_BUDGET',0,ZHOOK_HANDLE)
 NBUSTEP = NINT (XBULEN / PTSTEP)
 NBUTSHIFT=0
 !
@@ -2192,6 +2196,7 @@ IF (LBU_RSV) THEN
   XBURSV(:,:,:,:,:)=0.
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('INI_BUDGET',1,ZHOOK_HANDLE)
 CONTAINS
 ! ##############################
   SUBROUTINE BUDGET_OTHERPROC_SV
@@ -2200,6 +2205,8 @@ CONTAINS
 !
 USE MODD_NSV, ONLY : NSV_USER, NSV_C2R2BEG, NSV_C2R2END, NSV_CHEMBEG, NSV_CHEMEND
 !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('INI_BUDGET:BUDGET_OTHERPROC_SV',0,ZHOOK_HANDLE)
   IF (JSV <= NSV_USER) THEN
     ! NSV_USER Case
     SELECT CASE(JSV)
@@ -2275,6 +2282,7 @@ USE MODD_NSV, ONLY : NSV_USER, NSV_C2R2BEG, NSV_C2R2END, NSV_CHEMBEG, NSV_CHEMEN
     
   END IF
   !
+  IF (LHOOK) CALL DR_HOOK('INI_BUDGET:BUDGET_OTHERPROC_SV',1,ZHOOK_HANDLE)
   END SUBROUTINE BUDGET_OTHERPROC_SV
 !
 !-------------------------------------------------------------------------------

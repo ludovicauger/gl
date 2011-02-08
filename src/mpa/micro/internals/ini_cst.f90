@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE INI_CST 
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################
 !
 !!****  *INI_CST * - routine to initialize the module MODD_CST
@@ -56,6 +58,8 @@ IMPLICIT NONE
 !*	 1.     FUNDAMENTAL CONSTANTS
 !	        ---------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_CST',0,ZHOOK_HANDLE)
 XPI         = 2.*ASIN(1.)
 XKARMAN     = 0.4
 XLIGHTSPEED = 299792458.
@@ -128,4 +132,5 @@ XALPI  = LOG(XESTT) + (XBETAI /XTT) + (XGAMI *LOG(XTT))
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INI_CST',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_CST 

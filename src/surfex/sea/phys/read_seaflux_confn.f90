@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_READ_SEAFLUX_CONF_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_SEAFLUX_CONF_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_READ_SEAFLUX_CONF_n
 !
 !     #############################################################
       SUBROUTINE READ_SEAFLUX_CONF_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READ_SEAFLUX_CONF* - routine to read the configuration for SEAFLUX
@@ -79,6 +83,8 @@ INTEGER           :: INAM           ! logical unit of namelist file
 !
 !* get output listing file logical unit
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SEAFLUX_CONF_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !* open namelist file
@@ -123,4 +129,5 @@ XTSTEP = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_SEAFLUX_CONF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SEAFLUX_CONF_n

@@ -16,10 +16,7 @@ USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
 USE YOMGC     , ONLY : GEMU,GELAM,GELAT
 USE YOMGEM    , ONLY : VAH, VBH, VC, VDELB, NGPTOT
 USE YOMCST    , ONLY : RPI, RA, RD, RG, ROMEGA, RCPD
-USE YOMDYNCORE, ONLY : RT00_DYN, RP00_DYN, RU00_DYN, RST0_DYN, NTESTCASE, NOISEVOR,&
- & DRAGNORM
-
-#ifdef DOC
+USE YOMDYNCORE, ONLY : RT00_DYN, RP00_DYN, RU00_DYN, RST0_DYN, NTESTCASE, NOISEVOR
 
 !**** *SUSPECG2*  - Initialize the spectral fields for LDYNCORE
 
@@ -46,7 +43,7 @@ USE YOMDYNCORE, ONLY : RT00_DYN, RP00_DYN, RU00_DYN, RST0_DYN, NTESTCASE, NOISEV
 !        --------------------
 !        The spectral fields of the model.
 !        The boundary condition fields of the model.
-!         
+       
 !     Method.
 !     -------
 !        See documentation
@@ -65,8 +62,8 @@ USE YOMDYNCORE, ONLY : RT00_DYN, RP00_DYN, RU00_DYN, RST0_DYN, NTESTCASE, NOISEV
 !     Modifications.
 !     --------------
 !        Original : 07-07-20 Nils Wedi
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -77,6 +74,8 @@ CHARACTER(LEN=*)  ,OPTIONAL,INTENT(IN)    :: CDPATH
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KFILE 
 LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDINOR 
 LOGICAL           ,OPTIONAL,INTENT(INOUT) :: LDSPOR 
+
+!     ------------------------------------------------------------------
 
 CHARACTER (LEN = 16) ::  CLFN
 
@@ -111,6 +110,7 @@ REAL(KIND=JPRB) ::    ZRFPLM,ZUU,ZC,ZRFHH
 ! noise generator
 INTEGER(KIND=JPIM) :: im,ia,ic,iran,itop
 
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "suspgpg.intfb.h"
@@ -120,12 +120,13 @@ INTEGER(KIND=JPIM) :: im,ia,ic,iran,itop
 #include "gppref.intfb.h"
 #include "gppreh.intfb.h"
 
-!      -----------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUSPECG2',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    INITIALIZE SPECTRAL FIELDS FROM GRIB FILE.
 !              ------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUSPECG2',0,ZHOOK_HANDLE)
 CALL GSTATS(18,0)
 
 !==================================================================
@@ -138,8 +139,6 @@ ZVP00 = RP00_DYN
 ZST   = RST0_DYN
 ZN    = sqrt(RG*RG/(RCPD*ZT0))
 ZRHO0 = ZVP00/(RD*ZT0)
-
-DRAGNORM = 0.0_JPRB
 
 WRITE(UNIT=NULOUT,FMT='('' INITIALISING FOR: '')')
 WRITE(UNIT=NULOUT,FMT='('' NTESTCASE    = '',I2)') NTESTCASE 
@@ -178,8 +177,6 @@ IF( NTESTCASE == 0 ) THEN
     ENDIF
   ENDDO
 
-  DRAGNORM = 0.25_JPRB*RPI*ZRHO0*ZN*ZU0*ZR*ZAMP**2
-
 ELSEIF( NTESTCASE == 1 ) THEN
   ! Williamson mountain, Gaussian, case 5; Williamson et al. (1992) JCP, 102, 211--224
 
@@ -196,8 +193,6 @@ ELSEIF( NTESTCASE == 1 ) THEN
      &+(GELAT(JWORD)-ZLATC)**2)
     ZOROGG(JWORD) = RG*ZAMP*(1.0_JPRB-sqrt(ZRAD/ZR))
   ENDDO
-
-  DRAGNORM = 0.25_JPRB*RPI*ZRHO0*ZN*ZU0*ZR*ZAMP**2
 
 ELSEIF( NTESTCASE == 2 ) THEN
   ! Klemp-Schaer mountain profile; Klemp, Skamarock, Fuhrer (2003) MWR, 131, 1229-1239
@@ -220,8 +215,6 @@ ELSEIF( NTESTCASE == 2 ) THEN
     ZOROGG(JWORD) = RG*ZAMP*EXP(-ZRAD**2/ZR**2)*(COS(RPI*ZRAD/ZLAMBDA))**2    
   ENDDO
 
-  DRAGNORM = 0.25_JPRB*RPI*ZRHO0*ZN*ZU0*ZR*ZAMP**2
-
 ELSEIF( NTESTCASE == 3 ) THEN
   ! low froude number flow, RA = RA/100.
 
@@ -242,8 +235,6 @@ ELSEIF( NTESTCASE == 3 ) THEN
     ZOROGG(JWORD) = RG*ZAMP*(COS(0.5_JPRB*RPI*ZRAD/ZR))**2
   ENDIF
 
-  DRAGNORM = 0.25_JPRB*RPI*ZRHO0*ZN*ZU0*ZR*ZAMP**2
-  
 ELSEIF( NTESTCASE == 4 .OR. NTESTCASE == 6 ) THEN
   ! elliptic mountain (quasi 2D)
   ! "Witch of Angesi"
@@ -307,8 +298,6 @@ ELSEIF( NTESTCASE == 4 .OR. NTESTCASE == 6 ) THEN
     !    ENDIF
   ENDDO
 
-  DRAGNORM = 0.25_JPRB*RPI*ZRHO0*ZN*ZU0*ZA*ZAMP**2
-
 ELSEIF( NTESTCASE == 5 ) THEN
   ! step mountain (like Himalaya, RA = RA, represents marginally resolved mountain) 
   ZAMP = 5000.0_JPRB
@@ -344,8 +333,6 @@ ELSEIF( NTESTCASE == 5 ) THEN
     ENDIF
   ENDDO
 
-  DRAGNORM = 0.25_JPRB*RPI*ZRHO0*ZN*ZU0*ZA*ZAMP**2
-
 ELSEIF( NTESTCASE == 7 ) THEN
   ! linear critical flow LS2 following Grubisic and Smolarkiewicz (1997) JAS, 1943--1960
   ! ZU0 = 10._JPRB
@@ -380,8 +367,6 @@ ELSEIF( NTESTCASE == 7 ) THEN
     ZOROGG(JWORD) = RG*ZAMP/(sqrt(1._JPRB+(ZRAD/ZR)**2))**3
   ENDDO
 
-  DRAGNORM = 0.25_JPRB*RPI*ZRHO0*ZN*ZU0*ZR*ZAMP**2
-
 ELSEIF( NTESTCASE == 8 ) THEN
   ! nonlinear critical flow LS5 following Grubisic and Smolarkiewicz (1997) JAS, 1943--1960
 
@@ -407,8 +392,6 @@ ELSEIF( NTESTCASE == 8 ) THEN
     ZRAD = RA*ACOS(ZZ)
     ZOROGG(JWORD) = RG*ZAMP/(sqrt(1._JPRB+(ZRAD/ZR)**2))**3
   ENDDO
-
-  DRAGNORM = 0.25_JPRB*RPI*ZRHO0*ZN*ZU0*ZR*ZAMP**2
 
 ELSE
   ! no orography
@@ -1133,6 +1116,6 @@ ENDIF
 
 CALL GSTATS(18,1)
 
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSPECG2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPECG2

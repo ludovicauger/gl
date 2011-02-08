@@ -32,17 +32,22 @@ SUBROUTINE SUEMIS_CONF
 !     MODIFICATIONS.
 !     --------------
 !     K. Yessad (Dec 2008): add comments + cleanings
+!     R. El Khatib 11-Apr-2010 dynamic allocations
 !-----------------------------------------------------------------------------
    
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMCT0   , ONLY : LALLOPR  ,NPRINTLEV
 USE YOMEMIS  , ONLY : LATLAS_AMSU, LDYN_AMSU, LICE_AMSU, LSKIN_AMSU, &
         &  LATLAS_SSMI, LSKIN_SSMI, LDYN_SSMI, LICE_SSMI, &
         &  LATLAS_SSMIS, LSKIN_SSMIS, LDYN_SSMIS, LICE_SSMIS,&
         &  LATLAS_TMI, LSKIN_TMI, LDYN_TMI, LICE_TMI, &
         &  LATLAS_AMSRE, LSKIN_AMSRE, LDYN_AMSRE, LICE_AMSRE, &
         &  MEMIS_CHAN, MTSKIN_CHAN, LDYN_EMIS, LDYN_TSKIN, &
+        &  DATA_EMIS_AN1,DATA_EMIS_AN2,ATLAS_SSMIS,ATLAS_SSMI,&
+        &  TOT_EM_AN1,TOT_EM_AN2,TOT_EM_SSMIS,TOT_EM_SSMI,&
+        &  DATA_MODEL,TOT_PAR,&
         &  LATLAS_EMIS, LDYN_ICE
 USE YOMTVRAD , ONLY : MSENSOR_AMSUA, MSENSOR_AMSUB, MSENSOR_MHS, &
  & MSENSOR_SSMI, MSENSOR_SSMIS, MSENSOR_AMSRE, MSENSOR_TMI, CHSENSOR,&
@@ -52,7 +57,8 @@ USE YOMTVRAD , ONLY : MSENSOR_AMSUA, MSENSOR_AMSUB, MSENSOR_MHS, &
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)  :: ISENSOR
+LOGICAL :: LLP
+INTEGER(KIND=JPIM)  :: ISENSOR, IU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------------
@@ -65,6 +71,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------------
   
+LLP = NPRINTLEV >= 1.OR. LALLOPR
+IU = NULOUT
+
   ! Default values for switches
 
   LATLAS_AMSU=.FALSE.
@@ -94,14 +103,14 @@ IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',0,ZHOOK_HANDLE)
 
   ! Also for general switches
 
-  LATLAS_EMIS = .FALSE.
-  LDYN_EMIS = .FALSE.
-  LDYN_TSKIN = .FALSE.
-  LDYN_ICE = .FALSE.
+  LATLAS_EMIS(:) = .FALSE.
+  LDYN_EMIS(:)   = .FALSE.
+  LDYN_TSKIN(:)  = .FALSE.
+  LDYN_ICE(:)    = .FALSE.
 
   ! Set channels used for emissivity retrieval
 
-  MEMIS_CHAN = -1
+  MEMIS_CHAN(:,:) = -1
   MEMIS_CHAN(MSENSOR_AMSUA,1:15) = 3
   MEMIS_CHAN(MSENSOR_AMSUB,1:5)  = 1
   MEMIS_CHAN(MSENSOR_MHS,1:5)    = 1
@@ -120,7 +129,7 @@ IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',0,ZHOOK_HANDLE)
 
   ! Set channels used for skin temperature retrieval
 
-  MTSKIN_CHAN = -1
+  MTSKIN_CHAN(:) = -1
   MTSKIN_CHAN(MSENSOR_AMSUA) = 3
   MTSKIN_CHAN(MSENSOR_AMSUB) = 1
   MTSKIN_CHAN(MSENSOR_MHS)   = 1
@@ -186,6 +195,18 @@ IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',0,ZHOOK_HANDLE)
     ENDIF
   ENDDO
 
+! Apparently not-used allocations :
+ ALLOCATE(DATA_EMIS_AN1(12,TOT_EM_AN1))
+ IF(LLP) WRITE(IU,9) 'DATA_EMIS_AN1',SIZE(DATA_EMIS_AN1),SHAPE(DATA_EMIS_AN1)
+ ALLOCATE(DATA_EMIS_AN2(12,TOT_EM_AN2))
+ IF(LLP) WRITE(IU,9) 'DATA_EMIS_AN2',SIZE(DATA_EMIS_AN2),SHAPE(DATA_EMIS_AN2)
+ ALLOCATE(ATLAS_SSMIS(20,TOT_EM_SSMIS))
+ IF(LLP) WRITE(IU,9) 'ATLAS_SSMIS  ',SIZE(ATLAS_SSMIS),SHAPE(ATLAS_SSMIS)
+ ALLOCATE(ATLAS_SSMI(18,TOT_EM_SSMI))
+ IF(LLP) WRITE(IU,9) 'ATLAS_SSMI   ',SIZE(ATLAS_SSMI),SHAPE(ATLAS_SSMI)
+ ALLOCATE(DATA_MODEL(8,TOT_PAR))
+ IF(LLP) WRITE(IU,9) 'DATA_MODEL   ',SIZE(DATA_MODEL),SHAPE(DATA_MODEL)
+
   ! Some output
 
   IF( ANY(LDYN_EMIS) .OR. ANY(LDYN_TSKIN) .OR. ANY(LATLAS_EMIS) .OR. ANY(LDYN_ICE)) THEN
@@ -214,6 +235,9 @@ IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',0,ZHOOK_HANDLE)
     ENDDO
     WRITE(NULOUT,*) '=============================================================================='
   ENDIF
+
+!-----------------------------------------------------------------------------
+9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',1,ZHOOK_HANDLE)

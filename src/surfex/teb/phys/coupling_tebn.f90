@@ -8,6 +8,8 @@ SUBROUTINE COUPLING_TEB_n(HPROGRAM, HCOUPLING,                                  
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *COUPLING_TEB_n * - Driver for TEB 
@@ -31,6 +33,7 @@ SUBROUTINE COUPLING_TEB_n(HPROGRAM, HCOUPLING,                                  
 !!      Original    01/2004
 !!                  10/2005 (G.Pigeon) transfer of domestic heating
 !!      S. Riette   06/2009 Initialisation of XT, XQ, XU and XTKE on canopy levels
+!!      S. Riette   01/2010 Use of interpol_sbl to compute 10m wind diagnostic
 !!---------------------------------------------------------------
 !
 !
@@ -65,6 +68,7 @@ USE MODI_CH_DEP_TOWN
 USE MODI_DST_DEP
 USE MODI_SLT_DEP
 USE MODI_TEB_CANOPY
+USE MODI_INTERPOL_SBL
 USE MODE_DST_SURF
 USE MODE_SLT_SURF
 USE MODD_DST_n,       ONLY: XEMISRADIUS,XEMISSIG
@@ -262,6 +266,9 @@ INTEGER                         :: JLAYER
 REAL                            :: ZCOEF
 INTEGER                         :: IROOF
 
+INTEGER                      :: JJ
+REAL, DIMENSION(SIZE(PTA))   :: ZU10
+
 REAL, DIMENSION(SIZE(PTA))   :: ZALFAU   ! V+(1) = alfa u'w'(1) + beta
 REAL, DIMENSION(SIZE(PTA))   :: ZBETAU   ! V+(1) = alfa u'w'(1) + beta
 REAL, DIMENSION(SIZE(PTA))   :: ZALFAT   ! Th+(1) = alfa w'th'(1) + beta
@@ -274,6 +281,8 @@ REAL, DIMENSION(SIZE(PTA)) :: ZWAKE        ! reduction of average wind speed
 !-------------------------------------------------------------------------------------
 ! Preliminaries:
 !-------------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_TEB_N',0,ZHOOK_HANDLE)
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('COUPLING_TEBN: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
@@ -662,16 +671,26 @@ IF (LCANOPY) THEN
     XT2M(:) = XT(:,2)
     XQ2M(:) = XQ(:,2) / PRHOA(:)
     XHU2M(:)= MIN( XQ2M(:) / QSAT(XT2M(:),XP(:,2)) , 1.)
-    XZON10M(:) = 0.
-    XMER10M(:) = 0.
-    WHERE (ZWIND>0.)
-      XZON10M(:) = XU(:,5) * PU/ZWIND
-      XMER10M(:) = XU(:,5) * PV/ZWIND
-    END WHERE
+    CALL INTERPOL_SBL(XZ(:,:),XU(:,:),10.,ZU10(:))
+    DO JJ=1,SIZE(PTA)
+      IF (ZU10(JJ)/=XUNDEF) THEN
+        IF (ZWIND(JJ)>0.) THEN
+          XZON10M(JJ) = ZU10(JJ) * PU(JJ)/ZWIND(JJ)
+          XMER10M(JJ) = ZU10(JJ) * PV(JJ)/ZWIND(JJ)
+        ELSE
+          XZON10M(JJ) = 0.
+          XMER10M(JJ) = 0.
+        END IF
+      ELSE
+        XZON10M(JJ) = XUNDEF
+        XMER10M(JJ) = XUNDEF
+      END IF
+    END DO
   END IF  
 END IF  
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_TEB_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_TEB_n
 
 

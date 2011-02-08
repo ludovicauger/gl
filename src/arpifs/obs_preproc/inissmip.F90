@@ -29,33 +29,37 @@ SUBROUTINE INISSMIP
 
 !**   MODIFICTIONS
 !     ------------
-
+!        K. Yessad (Jan 2010): remove useless variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARSSMI
-USE YOMSSMI
+USE PARSSMI  , ONLY : JPMXSMLI ,JPMXSMEL
+USE YOMSSMI  , ONLY : NMXSMLI  ,NMXSMEL  ,NSSMISKI ,LSSMILMA ,LSSMIEMA
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-#include "namssmi.h"
-
 INTEGER(KIND=JPIM) :: IERR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!-----------------------------------------------------------------------
+
+#include "namssmi.h"
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "ssmimas.intfb.h"
 
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INISSMIP',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 !*
 !        1.       GET NAMELIST PARAMETERS
 !                 -----------------------
-
-IF (LHOOK) CALL DR_HOOK('INISSMIP',0,ZHOOK_HANDLE)
-LSSMITHI = .FALSE.
 
 NMXSMLI  = JPMXSMLI
 NMXSMEL  = JPMXSMEL
@@ -99,11 +103,8 @@ IF(IERR /= 0)        THEN
   WRITE(NULOUT,'('' IERR ='',I10)') IERR
   CALL ABOR1('SUBROUTINE INISSMIP')
 ENDIF
-!*
-!-----------------------------------------------------------------------
 
-!        4.       RETURN
-!                 ------
+!-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('INISSMIP',1,ZHOOK_HANDLE)
 END SUBROUTINE INISSMIP

@@ -4,8 +4,7 @@ SUBROUTINE LARMES5(KST,KPROF,KSTABUF,LDSETTLS,PB15,PB2,&
  & KL0,KLH0,PDLO5,PDLAT5,KLEV,PDVER5)  
 
 !**** *LARMES5 - semi-LAgrangian scheme:
-!                Research of the MEdium point on the Sphere.
-!                (and also the origin point).
+!                Research of the origin point on the Sphere.
 !                Trajectory computation for TL/AD models.
 
 !     Purpose.
@@ -117,6 +116,7 @@ SUBROUTINE LARMES5(KST,KPROF,KSTABUF,LDSETTLS,PB15,PB2,&
 !   30-Jun-2008 J. Masek      Updated arguments of LARCINA.
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !   K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
+!   K. Yessad (Nov 2009): keep LLO.OR.LELTRA=T only.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -213,6 +213,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "abor1.intfb.h"
 #include "larcina.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -226,6 +227,7 @@ IF (LHOOK) CALL DR_HOOK('LARMES5',0,ZHOOK_HANDLE)
 
 !*       1.2   Miscellaneous preliminary initialisations.
 
+! in practical LLO.OR.LELTRA is now always T
 LLO=LDSETTLS
 
 IF(LLO.OR.LELTRA) THEN
@@ -233,9 +235,7 @@ IF(LLO.OR.LELTRA) THEN
   ZDTSA=RDTSA*2
   ZDTS62=RDTS62*4
 ELSE
-  ZDTS22=RDTS22
-  ZDTSA=RDTSA
-  ZDTS62=RDTS62
+  CALL ABOR1(' LARMES5: LLO.OR.LELTRA=F no longer supported')
 ENDIF
 
 ! deactivate computation of SLHD weights
@@ -249,13 +249,11 @@ LLSLHDQUAD =.FALSE.
 
 DO JITER=1,NITMP
 
-  !*       2.1   DETERMINATION OF THE MEDIUM POINT "M" OR THE ORIGIN POINT "O".
+  !*       2.1   DETERMINATION OF THE ORIGIN POINT "O".
 
   ! Computation of the norm of the real wind vector.
   ! Computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
-  ! then computation of the coordinates of the medium point "M".
-  ! If (LLO=T or LELTRA=T) the origin point "O" is computed
-  ! instead of the medium point "M".
+  ! then computation of the coordinates of the origin point "O".
 
   ZVETAON=(1.0_JPRB-VETAON)*VETAH(0)+VETAON*VETAF(1)
   ZVETAOX=(1.0_JPRB-VETAOX)*VETAH(NFLEVG)+VETAOX*VETAF(NFLEVG)
@@ -290,8 +288,6 @@ DO JITER=1,NITMP
         ZLEVO5=MIN(ZVETAOX,MAX(ZVETAON,ZLEVO5))
         IF(LLO.OR.LELTRA) THEN
           PLEV5(JROF,JLEV,1)=ZLEVO5
-        ELSE
-          PLEV5(JROF,JLEV,1)=0.5_JPRB*(ZLEVO5+VETAF(JLEV))
         ENDIF
 
       ENDDO
@@ -305,7 +301,13 @@ DO JITER=1,NITMP
         ! * ZPU,ZPV are the coordinates of VM in the local repere
         !   related to F.
 
-        IF(LLO) THEN
+        IF(LELTRA) THEN
+          ZPU5=PQX5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
+           & +PQY5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)  
+          ZPV5=-PQY5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
+           & +PQX5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)  
+          ZPW5=ZWF5(JROF,JLEV,JITER-1)
+        ELSEIF(LLO) THEN
           ZPU5= 0.5_JPRB*(PQX5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
            & +PQY5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)&
            & +PB2(JROF,MSLB2URL5+JLEV-1)*PNORDM(JROF)&
@@ -315,12 +317,6 @@ DO JITER=1,NITMP
            & +PB2(JROF,MSLB2URL5+JLEV-1)*PNORDL(JROF)&
            & +PB2(JROF,MSLB2VRL5+JLEV-1)*PNORDM(JROF))  
           ZPW5=0.5_JPRB*(ZWF5(JROF,JLEV,JITER-1)+PB2(JROF,MSLB2WRL5+JLEV-1))
-        ELSE
-          ZPU5=PQX5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
-           & +PQY5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)  
-          ZPV5=-PQY5(JROF,JLEV,JITER-1)*PUF5(JROF,JLEV,JITER-1)&
-           & +PQX5(JROF,JLEV,JITER-1)*PVF5(JROF,JLEV,JITER-1)  
-          ZPW5=ZWF5(JROF,JLEV,JITER-1)
         ENDIF
         ZNOR25            =(ZPU5*ZPU5+ZPV5*ZPV5)
         PCOPHI5(JROF,JLEV,JITER) =1.0_JPRB-ZDTS22*ZNOR25
@@ -338,8 +334,6 @@ DO JITER=1,NITMP
         ZLEVO5=MIN(ZVETAOX,MAX(ZVETAON,ZLEVO5))
         IF(LLO.OR.LELTRA) THEN
           PLEV5(JROF,JLEV,JITER)=ZLEVO5
-        ELSE
-          PLEV5(JROF,JLEV,JITER)=0.5_JPRB*(ZLEVO5+VETAF(JLEV))
         ENDIF
 
       ENDDO
@@ -347,14 +341,9 @@ DO JITER=1,NITMP
 
   ENDIF
 
-  !*       2.2   DETERMINATION OF THE "(a/rs)*wind" AT "M" OR "O".
+  !*       2.2   DETERMINATION OF THE "(a/rs)*wind" AT "O".
 
   IF(JITER /= NITMP) THEN
-
-    !   If (LLO=T or LELTRA=T)
-    !   and JITER < NITMP the wind is interpolated at
-    !   the origin point "O" instead of at the medium point "M".
-    !   In the other cases the wind is interpolated at "M".
 
     IHVI=0
     IROT=1
@@ -381,45 +370,6 @@ DO JITER=1,NITMP
   ENDIF
 
 ENDDO
-
-!     ------------------------------------------------------------------
-
-!*       3.    COMPUTATION OF THE ORIGIN POINT "O" COORDINATES.
-!              ------------------------------------------------
-
-IF (.NOT.(LLO.OR.LELTRA)) THEN
-
-  ZVETAON=(1.0_JPRB-VETAON)*VETAH(0)+VETAON*VETAF(1)
-  ZVETAOX=(1.0_JPRB-VETAOX)*VETAH(NFLEVG)+VETAOX*VETAF(NFLEVG)
-
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KPROF
-
-      ! computations on horizontal plans.
-
-      PSINLA5(JROF,JLEV,NITMP)=&
-       & 2.0_JPRB*PCOPHI5(JROF,JLEV,NITMP)*PSINLA5(JROF,JLEV,NITMP)&
-       & -PGEMU (JROF)
-      PSINCO5(JROF,JLEV,NITMP)=&
-       & 2.0_JPRB*PCOPHI5(JROF,JLEV,NITMP)*PSINCO5(JROF,JLEV,NITMP)
-      PCOSCO5(JROF,JLEV,NITMP)=&
-       & 2.0_JPRB*PCOPHI5(JROF,JLEV,NITMP)*PCOSCO5(JROF,JLEV,NITMP)&
-       & -PGSQM2(JROF)
-
-      ! computations on a vertical.
-
-      PLEV5(JROF,JLEV,NITMP)=2.0_JPRB*PLEV5(JROF,JLEV,NITMP)-VETAF(JLEV)
-      PLEV5(JROF,JLEV,NITMP)=MAX(ZVETAON,MIN(ZVETAOX,PLEV5(JROF,JLEV,NITMP)))
-
-      ! Computation of the angle <0,G>.
-
-      PCOPHI5(JROF,JLEV,NITMP)=&
-       & 2.0_JPRB*PCOPHI5(JROF,JLEV,NITMP)*PCOPHI5(JROF,JLEV,NITMP)-1.0_JPRB
-
-    ENDDO
-  ENDDO
-
-ENDIF
 
 !     ------------------------------------------------------------------
 

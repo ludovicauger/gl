@@ -57,23 +57,20 @@ SUBROUTINE SUPP(CDPATH)
 !        N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !        P. Lopez : 22-Oct-2008 Added ducting diagnostic fields
 !        R. El Khatib   12-Jan-2009 Bugfix on reading the namelist
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY :     CNPPATH  ,CFDIRLST ,NPROC    ,LFPOS
+USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,NPROC    ,LFPOS
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NPPPSH
 USE YOMCST   , ONLY : ROMEGA   ,RA       ,RG
-USE YOMPPC   , ONLY : JPOPLEV  ,JPO2DGG  ,JPO3DSPM ,&
- & JPO3DGG  ,MPLEV    ,M2DGGP   ,&
- & M3DSPM   ,M2DGGPL  ,M3DGGM   ,&
- & NO2DGG   ,NO3DSPM  ,&
- & NO2DGGL  ,NO3DGGM  ,&
- & LRSUP    ,LMOVIE   ,&
- & LMOVPH   ,LOPPCNT  ,LRSACC  
+USE YOMPPC   , ONLY : JPO2DGG  ,JPO3DSPM ,JPO3DGG  ,M2DGGP   ,&
+ & M3DSPM   ,M2DGGPL  ,M3DGGM   ,NO2DGG   ,NO3DSPM  ,NO2DGGL  ,NO3DGGM  ,&
+ & LRSUP    ,LMOVPH   ,LOPPCNT  ,LRSACC  
 USE YOMANGM  , ONLY : RXPS     ,RX3PS    ,RXUV     ,RX3UV    ,&
  & X1APNH   ,X2APNH   ,X3APNH   ,X1BPNH   ,X2BPNH   ,&
  & X3BPNH   ,X1APSH   ,X2APSH   ,X3APSH   ,X1BPSH   ,&
@@ -92,8 +89,7 @@ USE YOMGRB   , ONLY : NGRBBV    ,NGRBZ    ,NGRBT    ,NGRBQ    ,&
  & NGRBMX2T ,NGRBMN2T ,NGRBRO   ,NGRBTCO3 ,NGRBTCGHG,NGRBTCGRG,NGRBIEWS ,&
  & NGRBTCTRAC,NGRBINSS ,NGRBISHF ,NGRBIE   ,NGRBSKT  ,&
  & NGRBSTL4 ,NGRBSWL4 ,NGRBFAL  ,NGRBFSR  ,NGRBFLSR ,&
- & NGRBBLH  ,NGRBSUND ,&
- & NGRBCVL  ,NGRBCVH  ,NGRBTVL  ,NGRBTVH  ,&
+ & NGRBBLH  ,NGRBSUND ,NGRBCVL  ,NGRBCVH  ,NGRBTVL  ,NGRBTVH  ,&
  & NGRBISTL1,NGRBISTL2,NGRBISTL3,NGRBISTL4,     &
  & NGRBASN  ,NGRBRSN  ,NGRBTSN  ,&
  & NGRBCI   ,NGRBSST  ,NGRBUCUR ,NGRBVCUR ,&
@@ -108,36 +104,41 @@ USE MPL_MODULE
 USE YOM_YGFL , ONLY : YQ
 USE YOMPHY   , ONLY : LMPHYS
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPATH 
 
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IBL, IBUF2, IERR, ILAGO, INLAGO,&
  & IO3DSPM, IOP, IPAR, IPPFILES, J  
-
-LOGICAL :: LLEXIST, LLFIRST
 
 REAL(KIND=JPRB) :: ZC, ZCMA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+LOGICAL :: LLEXIST, LLFIRST
+DATA LLFIRST/.TRUE./
+
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-DATA LLFIRST/.TRUE./
-
 #include "namppc.h"
 
-!      ----------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUPP',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    Set default values of control parameters.
 !              -----------------------------------------
 
 !        1.1 Set implicit default values
 
-IF (LHOOK) CALL DR_HOOK('SUPP',0,ZHOOK_HANDLE)
 LRSUP  = .TRUE.
 LRSACC = .FALSE.
-LMOVIE = .FALSE.
 LMOVPH = .FALSE.
 DO J=1,JPO2DGG
   M2DGGP(J) = 0
@@ -248,10 +249,6 @@ NO3DSPM = IO3DSPM
 
 NO3DGGM  = 0
 
-DO J=1,JPOPLEV
-  MPLEV(J)=0
-ENDDO
-
 !        1.2 Modify default values according to LECMWF
 
 IF (LECMWF) THEN
@@ -327,20 +324,18 @@ ENDIF
 WRITE(NULOUT,'('' SUBROUTINE SUPP '')')
 WRITE(NULOUT,'('' NAMELIST NAMPPC '')')
 WRITE(NULOUT,'('' NO3DGGM ='',I4)')NO3DGGM
-WRITE(NULOUT,'('' LMOVIE  ='',L2,'' LMOVPH ='',L2,&
- & '' NO2DGG ='',I4,'' LRSUP ='',L2,&
- & '' NO3DSPM ='',I4)')&
- & LMOVIE, LMOVPH, NO2DGG, LRSUP, NO3DSPM  
+WRITE(NULOUT,'('' LMOVPH ='',L2,&
+ & '' NO2DGG ='',I4,'' LRSUP ='',L2,'' NO3DSPM ='',I4)')&
+ & LMOVPH, NO2DGG, LRSUP, NO3DSPM  
 WRITE(NULOUT,'(''M2DGGP '')')
 WRITE(NULOUT,'(24(1X,I6))') M2DGGP(1:NO2DGG)
 WRITE(NULOUT,'(''M3DSPM '')')
 WRITE(NULOUT,'(24(1X,I6))') M3DSPM(1:NO3DSPM)
 WRITE(NULOUT,'(''M3DGGM '')')
 WRITE(NULOUT,'(24(1X,I6))') M3DGGM(1:NO3DGGM)
-IF (LMOVIE) THEN
+IF (LMOVPH) THEN
   WRITE (NULOUT,*) 'GRID-POINT POST PROCESSING WILL BE WRITTEN',&
-   & ' ON UNIT ',NPPPSH,' WITH NDLON=',NDLON,&
-   & ' AND NDGLG=',NDGLG  
+   & ' ON UNIT ',NPPPSH,' WITH NDLON=',NDLON,' AND NDGLG=',NDGLG  
 ENDIF
 
 !     ------------------------------------------------------------------

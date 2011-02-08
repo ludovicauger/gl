@@ -19,8 +19,6 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
  & SRSMX    ,SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,&
  & SZZ0B    ,SZZ0M    ,SZZ0N
 
-#ifdef DOC
-
 !**** *INCLI10*
 
 !     PURPOSE.
@@ -75,20 +73,16 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !      D. Giard   04-09-15 adding ozone and aerosols, phasing
 !      D. Giard   04-11-16 bugfix
 !      D. Giard   05-04-04 GRIBEX
+!      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
-
-#endif
 
 IMPLICIT NONE
 
-#ifdef DOC
 ! JPFIX : number of fixed fields
 ! JPVAR : number of monthly fields
 ! JPFLD : number of fields
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
-#endif
-
 
 INTEGER(KIND=JPIM) :: JPBX
 INTEGER(KIND=JPIM) :: JPBY
@@ -119,7 +113,12 @@ CHARACTER :: CLNOMC*16,CLNOMI*16,CLNOMF*12,CLFORM*12
 LOGICAL :: LLPACK(0:JPFLD)
 LOGICAL :: LLCOSP, LLIMST, LLIMP, LLKEEP, LLSST, LLOPN, LLPOLE
 
-#include "chien.intfb.h"
+!     ------------------------------------------------------------------
+
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "chk923.intfb.h"
 #include "geo923.intfb.h"
 #include "inter2.intfb.h"
@@ -129,11 +128,11 @@ LOGICAL :: LLCOSP, LLIMST, LLIMP, LLKEEP, LLSST, LLOPN, LLPOLE
 #include "fcttim.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INCLI10',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES AND DEFINE THE SUBGRID.
 !        ------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('INCLI10',0,ZHOOK_HANDLE)
 
 !     1.1 Reference values
 

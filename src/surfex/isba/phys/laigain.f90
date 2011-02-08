@@ -1,5 +1,7 @@
 !##################
 MODULE MODI_LAIGAIN
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##################
 !
 INTERFACE
@@ -28,6 +30,8 @@ END MODULE MODI_LAIGAIN
 !
 !   ######################################################################
     SUBROUTINE LAIGAIN(OMASK,PBIOMASS,PLAI,PBSLAI,PLAIMIN,PANDAY,PVEG)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ######################################################################
 !!****  *LAIGAIN*  
 !!
@@ -97,6 +101,8 @@ REAL :: ZBMCOEF
 !
 !-----------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('LAIGAIN',0,ZHOOK_HANDLE)
 ZBMCOEF     = XMC/(XMCO2*XPCCO2)
 !
 !
@@ -127,6 +133,7 @@ WHERE( OMASK(:) .AND.(PVEG(:)>0) )
 END WHERE
 !
 !
+IF (LHOOK) CALL DR_HOOK('LAIGAIN',1,ZHOOK_HANDLE)
 END SUBROUTINE LAIGAIN
 
 

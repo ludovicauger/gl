@@ -3,6 +3,8 @@
                                    KVECNPT, KVECMASK, TPM, KDAY,&
                                    KMONTH, KYEAR, PLAT, PLON, PLAT0, PLON0,&
                                    OUSERV, OUSERC, KLUOUT )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !!    ###############################################################
 !!
@@ -109,6 +111,8 @@ INTEGER :: IDTI,IDTJ,IDTK
 !*       1.    INITIALIZE METEO VARIABLE TRANSFER
 !              ----------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_METEO_TRANS',0,ZHOOK_HANDLE)
 firstcall : IF (GSFIRSTCALL) THEN
 !
   GSFIRSTCALL = .FALSE.
@@ -211,4 +215,5 @@ DO JM=0,KVECNPT-1
 !
 ENDDO
 !
+IF (LHOOK) CALL DR_HOOK('CH_METEO_TRANS',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_METEO_TRANS

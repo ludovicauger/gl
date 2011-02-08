@@ -1,0 +1,211 @@
+MODULE DISGRID_MOD
+
+!     Purpose.
+!     --------
+!       To scatter a set of global gridpoint fields among processors.
+
+!     Author.
+!     -------
+!        R. El Khatib *METEO-FRANCE*
+
+!     Modifications.
+!     --------------
+!        Original : 31-Mar-2010 from DISGRID
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMMP    , ONLY : MYPROC   ,NSTA     ,NONL     ,&
+ & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  ,NPRCIDS ,NGPSET2PE
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG
+USE YOMCT0   , ONLY : N_REGIONS ,N_REGIONS_NS ,NPRINTLEV
+USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV
+
+PRIVATE
+PUBLIC DISGRID_SEND, DISGRID_RECV
+
+CONTAINS
+!=============================================================
+SUBROUTINE DISGRID_SEND(KNUM,PREALG,KCH,PREAL)
+
+!     Purpose.
+!     --------
+!       To scatter a set of global gridpoint fields among processors.
+
+!        Explicit arguments :
+!        --------------------
+!           - KNUM    : number of fields to send/receive
+!           - PREAL   : local gridpoint fields
+!           - KCH     : chunk number
+!           - PREALG  : global gridpoint fields
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN) :: KNUM 
+REAL(KIND=JPRB),INTENT(IN)    :: PREALG(NGPTOTG,KNUM)
+INTEGER(KIND=JPIM),INTENT(IN) :: KCH
+REAL(KIND=JPRB),INTENT(OUT)   :: PREAL(NGPTOT,KNUM)
+
+!     ------------------------------------------------------------------
+
+
+INTEGER(KIND=JPIM) ::  IGL1, IGL2, IGLOFF, ILAST, ILEN, ILENB, IOFF, ISND
+INTEGER(KIND=JPIM) ::  ITAG, JA, JB, JGL, J
+REAL(KIND=JPRB), ALLOCATABLE :: ZFLD(:,:) ! communication buffer
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_SEND',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+DO JA=1,N_REGIONS_NS
+  IGLOFF=NPTRFRSTLAT(JA)
+  IGL1  = NFRSTLAT(JA)
+  IGL2  = NLSTLAT(JA)
+  IOFF=0
+  IF (JA > 1) THEN
+    IF (NLSTLAT(JA-1) == NFRSTLAT(JA)) THEN
+      ILAST=NLSTLAT(JA-1)-1
+    ELSE
+      ILAST=NLSTLAT(JA-1)
+    ENDIF
+    DO J=NFRSTLAT(1),ILAST
+      IOFF=IOFF+NLOENG(J)
+    ENDDO
+  ENDIF
+  DO JB=1,N_REGIONS(JA)
+    ILEN=0
+    DO JGL=IGL1,IGL2
+      ILEN=ILEN+NONL(IGLOFF+JGL-IGL1,JB)
+    ENDDO
+    ISND=NGPSET2PE(JA,JB)
+    ITAG=MTAGDISTGP+KCH
+    ILENB=ILEN*KNUM
+    ALLOCATE(ZFLD(ILEN,KNUM))
+    IF (ILENB > 0 .AND. NPRCIDS(ISND) /= MYPROC) THEN
+      CALL DISGRID_SETTLE(IGLOFF,IGL1,IGL2,JB,IOFF,KNUM,ILEN,PREALG,ZFLD)
+      CALL MPL_SEND(ZFLD,KDEST=NPRCIDS(ISND),KTAG=ITAG,CDSTRING='DISGRID_SEND:')  
+      IF (NPRINTLEV == 2) THEN
+        WRITE(NULOUT,*) 'DISGRID_SEND : send gridpoint field to ',NPRCIDS(ISND),&
+       & ' with tag ',ITAG
+      ENDIF
+    ELSE
+      IF (ILEN /= NGPTOT) THEN
+        WRITE(NULOUT,*) 'ILEN = ',ILEN,' NGPTOT = ',NGPTOT
+        CALL ABOR1('DISGRID_SEND: INVALID COMPUTED LOCAL LENGHT')
+      ENDIF
+      CALL DISGRID_SETTLE(IGLOFF,IGL1,IGL2,JB,IOFF,KNUM,NGPTOT,PREALG,PREAL)
+    ENDIF
+    DEALLOCATE(ZFLD)
+  ENDDO
+ENDDO
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_SEND',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+END SUBROUTINE DISGRID_SEND
+!=============================================================
+SUBROUTINE DISGRID_RECV(KIOPROC,KNUM,PREAL,KCH)
+
+!     Purpose.
+!     --------
+!       To scatter a set of global gridpoint fields among processors.
+
+!        Explicit arguments :
+!        --------------------
+!           - KIOPROC : I/O processor involved
+!           - KNUM    : number of fields to send/receive
+!           - PREAL   : local gridpoint fields
+!           - KCH     : chunk number
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN) :: KIOPROC 
+INTEGER(KIND=JPIM),INTENT(IN) :: KNUM 
+INTEGER(KIND=JPIM),INTENT(IN) :: KCH
+REAL(KIND=JPRB),INTENT(IN)    :: PREAL(NGPTOT,KNUM)
+
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: ILEN, ITAG, ISENDER, ITAGR, ILENB
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_RECV',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+!     send fields to output node  :  KIOPROC
+
+ILEN=NGPTOT*KNUM
+IF (ILEN > 0 .AND. NPRCIDS(KIOPROC) /= MYPROC) THEN
+  ITAG=MTAGDISTGP+KCH
+  CALL MPL_RECV(PREAL,KSOURCE=NPRCIDS(KIOPROC),KTAG=ITAG,KOUNT=ILENB, &
+   & KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DISGRID_RECV:')  
+  IF (NPRINTLEV == 2) THEN
+    WRITE(NULOUT,*) 'DISGRID_RECV : recv gridpoint field from ',ISENDER,&
+     & ' with tag ',ITAGR
+  ENDIF
+  IF (ILENB /= ILEN) THEN
+    CALL ABOR1('DISGRID: INVALID RECEIVE MESSAGE LENGTH')
+  ENDIF
+ENDIF
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_RECV',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+END SUBROUTINE DISGRID_RECV
+!=============================================================
+SUBROUTINE DISGRID_SETTLE(KGLOFF,KGL1,KGL2,KB,KOFF,KNUM,KGPTOT,PREALG,PREAL)
+
+!     Purpose.
+!     --------
+!       To settle into order the gridpoint contribution from each proc.
+
+!        Explicit arguments :
+!        --------------------
+!           - KNUM    : number of fields to send/receive
+!           - PREAL   : local gridpoint fields
+!           - PREALG  : global gridpoint fields
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN) :: KGLOFF,KGL1,KGL2,KB,KOFF,KNUM,KGPTOT
+REAL(KIND=JPRB),INTENT(IN)    :: PREALG(NGPTOTG,KNUM)
+REAL(KIND=JPRB),INTENT(OUT)   :: PREAL(KGPTOT,KNUM)
+
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) ::  JFLD, JGL, JLON, II, ILOFF
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_SETTLE',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+DO JFLD=1,KNUM
+  II=0
+  ILOFF=0
+  DO JGL=KGL1,KGL2
+    DO JLON=1,NONL(KGLOFF+JGL-KGL1,KB)
+      PREAL(II+JLON,JFLD)=PREALG(KOFF+ILOFF+NSTA(KGLOFF+JGL-KGL1,KB)+JLON-1,JFLD)
+    ENDDO
+    II=II+NONL(KGLOFF+JGL-KGL1,KB)
+    ILOFF=ILOFF + NLOENG(JGL)
+  ENDDO
+ENDDO
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_SETTLE',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+END SUBROUTINE DISGRID_SETTLE
+!=============================================================
+END MODULE DISGRID_MOD

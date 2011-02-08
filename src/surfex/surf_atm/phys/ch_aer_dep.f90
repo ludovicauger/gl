@@ -1,5 +1,7 @@
 !######################
 MODULE MODI_CH_AER_DEP 
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   !######################
   !
   INTERFACE
@@ -29,6 +31,8 @@ END MODULE MODI_CH_AER_DEP
 !###########################################################
      SUBROUTINE CH_AER_DEP (PSVT, PFSVT,  PUSTAR,& 
                     PRESA, PTA, PRHODREF)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###########################################################
   !
   !!                   
@@ -101,6 +105,8 @@ END MODULE MODI_CH_AER_DEP
   !Default values
   !--------------
 ! Cf Ackermann (all to black carbon except water)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_DEP',0,ZHOOK_HANDLE)
 ZRHOI(:) = 1.8e3
 ZRHOI(JP_AER_H2O) = 1.0e3   ! water
 
@@ -211,4 +217,5 @@ ZWORK(:,:) = 0.
 !							       	       
 !---------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CH_AER_DEP',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_DEP

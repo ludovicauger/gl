@@ -2,6 +2,8 @@
      SUBROUTINE CH_AER_SOLV(PM, PSIG0, PRG0, PN0,PCTOTG, PCTOTA, PCCTOT, &
                               PDMINTRA,PDMINTER,PDMCOND,PSEDA, PDT, POM, &
                               PRV, PDENAIR, PPRESSURE, PTEMP, PRC, PTIME,PSOLORG)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ##############################################################################
 !!
 !!   PURPOSE
@@ -73,6 +75,8 @@ LOGICAL, SAVE               :: GPHYSLIM = .TRUE. ! flag
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_SOLV',0,ZHOOK_HANDLE)
 IF (GPHYSLIM) THEN
   GPHYSLIM=.FALSE.
   !
@@ -342,4 +346,5 @@ DO JN=1,JPMODE
 ENDDO
 !
 !
+IF (LHOOK) CALL DR_HOOK('CH_AER_SOLV',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_SOLV

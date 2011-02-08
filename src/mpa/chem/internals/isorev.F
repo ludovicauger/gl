@@ -18,11 +18,15 @@ C
 C=======================================================================
 C
       SUBROUTINE ISRP1R (WI, RHI, TEMPI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DIMENSION WI(NCOMP)
 C
 C *** INITIALIZE COMMON BLOCK VARIABLES *********************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ISRP1R',0,ZHOOK_HANDLE)
       CALL INIT1 (WI, RHI, TEMPI)
 C
 C *** CALCULATE SULFATE RATIO *******************************************
@@ -118,7 +122,7 @@ C
       CALL CALCNH3P
 C
       ENDIF
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('ISRP1R',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE ISRP1R *****************************************
 C
@@ -139,12 +143,16 @@ C
 C=======================================================================
 C
       SUBROUTINE ISRP2R (WI, RHI, TEMPI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DIMENSION WI(NCOMP)
       LOGICAL   TRYLIQ
 C
 C *** INITIALIZE ALL VARIABLES IN COMMON BLOCK **************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ISRP2R',0,ZHOOK_HANDLE)
       TRYLIQ = .TRUE.             ! Assume liquid phase, sulfate poor limit 
 C
 10    CALL INIT2 (WI, RHI, TEMPI)
@@ -266,7 +274,7 @@ C
           GOTO 10
       ENDIF
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('ISRP2R',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE ISRP2R *****************************************
 C
@@ -286,6 +294,8 @@ C
 C=======================================================================
 C
       SUBROUTINE ISRP3R (WI, RHI, TEMPI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DIMENSION WI(NCOMP)
       LOGICAL   TRYLIQ
@@ -297,6 +307,8 @@ cc      WI(5) = MAX (WI(5), 1.D-10)  ! Cl-  : 1e-4 umoles/m3
 C
 C *** INITIALIZE ALL VARIABLES ******************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ISRP3R',0,ZHOOK_HANDLE)
       TRYLIQ = .TRUE.             ! Use liquid phase sulfate poor limit 
 C
 10    CALL INIT3 (WI, RHI, TEMPI) ! COMMON block variables
@@ -489,7 +501,7 @@ C
           GOTO 10
       ENDIF
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('ISRP3R',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE ISRP3R *****************************************
 C
@@ -510,11 +522,15 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCK2
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DOUBLE PRECISION NH4I, NH3GI, NH3AQ
 C
 C *** SETUP PARAMETERS ************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCK2',0,ZHOOK_HANDLE)
       CALAOU   =.TRUE.     ! Outer loop activity calculation flag
       FRST     =.TRUE.
       CALAIN   =.TRUE.
@@ -572,7 +588,8 @@ C
          ENDIF
 10    CONTINUE
 C
-20    RETURN
+20    CONTINUE
+      IF (LHOOK) CALL DR_HOOK('CALCK2',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCK2 ****************************************
 C
@@ -598,15 +615,19 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCK1
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCK1',0,ZHOOK_HANDLE)
       CNH42S4 = MIN(WAER(2),0.5d0*WAER(3))  ! For bad input problems
       GNH3    = ZERO
 C
       W(2)    = CNH42S4
       W(3)    = 2.D0*CNH42S4 + GNH3
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCK1',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCK1 ******************************************
 C
@@ -629,6 +650,8 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCN3
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DOUBLE PRECISION NH4I, NO3I, NH3AQ, NO3AQ
       COMMON /SOLUT/ CHI1, CHI2, CHI3, CHI4, CHI5, CHI6, CHI7, CHI8,
@@ -637,6 +660,8 @@ C
 C
 C *** SETUP PARAMETERS ************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCN3',0,ZHOOK_HANDLE)
       CALAOU =.TRUE.              ! Outer loop activity calculation flag
       FRST   =.TRUE.
       CALAIN =.TRUE.
@@ -717,7 +742,8 @@ C
 C
 C *** RETURN ***********************************************************
 C
-20    RETURN
+20    CONTINUE
+      IF (LHOOK) CALL DR_HOOK('CALCN3',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCN3 *****************************************
 C
@@ -739,6 +765,8 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCN2
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       COMMON /SOLUT/ CHI1, CHI2, CHI3, CHI4, CHI5, CHI6, CHI7, CHI8,
      &               PSI1, PSI2, PSI3, PSI4, PSI5, PSI6, PSI7, PSI8,
@@ -746,6 +774,8 @@ C
 C
 C *** SETUP PARAMETERS ************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCN2',0,ZHOOK_HANDLE)
       CHI1   = MIN(WAER(2),0.5d0*WAER(3))     ! (NH4)2SO4
       CHI2   = MAX(WAER(3) - 2.D0*CHI1, ZERO) ! "Free" NH4+
       CHI3   = MAX(WAER(4) - CHI2, ZERO)      ! "Free" NO3
@@ -761,7 +791,10 @@ C *** INITIAL VALUES FOR BISECTION ************************************
 C
       X1 = PSI1HI
       Y1 = FUNCN2 (X1)
-      IF (Y1.LE.EPS) RETURN   ! IF (ABS(Y1).LE.EPS .OR. Y1.LE.ZERO) RETURN
+      IF (Y1.LE.EPS)  THEN    ! IF (ABS(Y1).LE.EPS .OR. Y1.LE.ZERO) RETURN
+        IF (LHOOK) CALL DR_HOOK('CALCN2',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       YHI= Y1                 ! Save Y-value at HI position
 C
 C *** ROOT TRACKING ; FOR THE RANGE OF HI AND LO **********************
@@ -779,6 +812,7 @@ C *** NO SUBDIVISION WITH SOLUTION FOUND
 C
       YLO= Y1                      ! Save Y-value at Hi position
       IF (ABS(Y2) .LT. EPS) THEN   ! X2 IS A SOLUTION 
+         IF (LHOOK) CALL DR_HOOK('CALCN2',1,ZHOOK_HANDLE)
          RETURN
 C
 C *** { YLO, YHI } < 0.0 THE SOLUTION IS ALWAYS UNDERSATURATED WITH NH3
@@ -796,6 +830,7 @@ C
          GOTO 50
       ELSE
          CALL PUSHERR (0001, 'CALCN2')    ! WARNING ERROR: NO SOLUTION
+         IF (LHOOK) CALL DR_HOOK('CALCN2',1,ZHOOK_HANDLE)
          RETURN
       ENDIF
 C
@@ -820,7 +855,7 @@ C
 40    X3 = 0.5*(X1+X2)
       Y3 = FUNCN2 (X3)
 50    CONTINUE
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCN2',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCN2 ******************************************
 C
@@ -839,6 +874,8 @@ C
 C=======================================================================
 C
       FUNCTION FUNCN2 (P1)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DOUBLE PRECISION FUNCN2
       DOUBLE PRECISION NH4I, NO3I, NH3AQ, NO3AQ
@@ -848,6 +885,8 @@ C
 C
 C *** SETUP PARAMETERS ************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FUNCN2',0,ZHOOK_HANDLE)
       FRST   = .TRUE.
       CALAIN = .TRUE.
       PSI1   = P1
@@ -925,7 +964,7 @@ C
 C *** CALCULATE OBJECTIVE FUNCTION ************************************
 C
 20    FUNCN2= NH4I*NH4I*SO4I/A4 - ONE 
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('FUNCN2',1,ZHOOK_HANDLE)
 C
 C *** END OF FUNCTION FUNCN2 ********************************************
 C
@@ -951,11 +990,15 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCN1
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       EXTERNAL CALCN1A, CALCN2
 C
 C *** REGIME DEPENDS UPON THE AMBIENT RELATIVE HUMIDITY *****************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCN1',0,ZHOOK_HANDLE)
       IF (RH.LT.DRMASAN) THEN    
          SCASE = 'N1 ; SUBCASE 1'  
          CALL CALCN1A              ! SOLID PHASE ONLY POSSIBLE
@@ -966,7 +1009,7 @@ C
          SCASE = 'N1 ; SUBCASE 2'
       ENDIF
 C 
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCN1',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCN1 ******************************************
 C
@@ -991,6 +1034,8 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCN1A
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
 C *** SETUP PARAMETERS *************************************************
@@ -1000,6 +1045,8 @@ C
 C *** CALCULATE AEROSOL COMPOSITION ************************************
 C
 CCC      CHI1    = 2.D0*WAER(4)        ! Free parameter ; arbitrary value.
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCN1A',0,ZHOOK_HANDLE)
       PSI1    = WAER(4)
 C
 C *** The following statment is here to avoid negative NH4+ values in 
@@ -1019,7 +1066,7 @@ C
       W(3)    = GNH3  + PSI1 + 2.0*PSI2   
       W(4)    = GHNO3 + PSI1
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCN1A',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCN1A *****************************************
 C
@@ -1041,6 +1088,8 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCQ5
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
       DOUBLE PRECISION NH4I, NAI, NO3I, NH3AQ, NO3AQ, CLAQ
@@ -1050,6 +1099,8 @@ C
 C
 C *** SETUP PARAMETERS ************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCQ5',0,ZHOOK_HANDLE)
       FRST    =.TRUE.
       CALAIN  =.TRUE. 
       CALAOU  =.TRUE.
@@ -1164,7 +1215,7 @@ C
       CNANO3  = ZERO
       CNA2SO4 = ZERO
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCQ5',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCQ5 ******************************************
 C
@@ -1185,6 +1236,8 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCQ4
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
       LOGICAL PSCONV1
@@ -1195,6 +1248,8 @@ C
 C
 C *** SETUP PARAMETERS ************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCQ4',0,ZHOOK_HANDLE)
       FRST    =.TRUE.
       CALAIN  =.TRUE. 
       CALAOU  =.TRUE.
@@ -1341,7 +1396,7 @@ C
       CNANO3  = ZERO
       CNA2SO4 = CHI1 - PSI1
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCQ4',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCQ4 ******************************************
 C
@@ -1363,12 +1418,16 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCQ3
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       LOGICAL EXNO, EXCL
       EXTERNAL CALCQ1A, CALCQ4
 C
 C *** REGIME DEPENDS ON AMBIENT RELATIVE HUMIDITY & POSSIBLE SPECIES ***
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCQ3',0,ZHOOK_HANDLE)
       EXNO = WAER(4).GT.TINY   
       EXCL = WAER(5).GT.TINY   
 C
@@ -1389,7 +1448,7 @@ C
          ENDIF
       ENDIF
 C 
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCQ3',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCQ3 ******************************************
 C
@@ -1413,6 +1472,8 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCQ3A
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
       LOGICAL PSCONV1, PSCONV6
@@ -1423,6 +1484,8 @@ C
 C
 C *** SETUP PARAMETERS ************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCQ3A',0,ZHOOK_HANDLE)
       FRST    =.TRUE.
       CALAIN  =.TRUE. 
       CALAOU  =.TRUE.
@@ -1592,7 +1655,7 @@ C
       CNANO3  = ZERO
       CNA2SO4 = CHI1 - PSI1
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCQ3A',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCQ3A *****************************************
 C
@@ -1614,12 +1677,16 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCQ2
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       LOGICAL EXNO, EXCL
       EXTERNAL CALCQ1A, CALCQ3A, CALCQ4
 C
 C *** REGIME DEPENDS ON AMBIENT RELATIVE HUMIDITY & POSSIBLE SPECIES ***
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCQ2',0,ZHOOK_HANDLE)
       EXNO = WAER(4).GT.TINY   
       EXCL = WAER(5).GT.TINY   
 C
@@ -1651,7 +1718,7 @@ C
          ENDIF
       ENDIF
 C 
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCQ2',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCQ2 ******************************************
 C
@@ -1674,6 +1741,8 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCQ2A
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
       LOGICAL PSCONV1, PSCONV4, PSCONV6
@@ -1684,6 +1753,8 @@ C
 C
 C *** SETUP PARAMETERS ************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCQ2A',0,ZHOOK_HANDLE)
       FRST    =.TRUE.
       CALAIN  =.TRUE. 
       CALAOU  =.TRUE.
@@ -1882,7 +1953,7 @@ C
       CNANO3  = ZERO
       CNA2SO4 = CHI1 - PSI1
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCQ2A',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCQ2A *****************************************
 C
@@ -1904,12 +1975,16 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCQ1
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       LOGICAL EXNO, EXCL
       EXTERNAL CALCQ1A, CALCQ2A, CALCQ3A, CALCQ4
 C
 C *** REGIME DEPENDS ON AMBIENT RELATIVE HUMIDITY & POSSIBLE SPECIES ***
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCQ1',0,ZHOOK_HANDLE)
       EXNO = WAER(4).GT.TINY   
       EXCL = WAER(5).GT.TINY   
 C
@@ -1958,7 +2033,7 @@ C
          ENDIF
       ENDIF
 C 
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCQ1',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCQ1 ******************************************
 C
@@ -1982,10 +2057,14 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCQ1A
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
 C *** CALCULATE SOLIDS **************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCQ1A',0,ZHOOK_HANDLE)
       CNA2SO4 = 0.5d0*WAER(1)
       FRSO4   = MAX (WAER(2)-CNA2SO4, ZERO)
 C
@@ -2008,7 +2087,7 @@ C
       GHNO3   = ZERO
       GHCL    = ZERO
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCQ1A',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCQ1A *****************************************
 C
@@ -2029,6 +2108,8 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCR6
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
       DOUBLE PRECISION NH4I, NAI, NO3I, NH3AQ, NO3AQ, CLAQ
@@ -2038,6 +2119,8 @@ C
 C
 C *** SETUP PARAMETERS ************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCR6',0,ZHOOK_HANDLE)
       CALL CALCR1A
 C
       PSI1   = CNA2SO4
@@ -2153,7 +2236,7 @@ C
       CNANO3   = ZERO
       CNA2SO4  = ZERO 
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCR6',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCR6 ******************************************
 C
@@ -2174,6 +2257,8 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCR5
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
       LOGICAL PSCONV
@@ -2186,13 +2271,18 @@ C
 C
 C *** SETUP PARAMETERS ************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCR5',0,ZHOOK_HANDLE)
       CALL CALCR1A                             ! DRY SOLUTION
 C
       NEAN = CNH4NO3.LE.TINY    ! NH4NO3       ! Water exists?
       NEAC = CNH4CL .LE.TINY    ! NH4CL
       NESN = CNANO3 .LE.TINY    ! NANO3
       NESC = CNACL  .LE.TINY    ! NACL
-      IF (NEAN .AND. NEAC .AND. NESN .AND. NESC) RETURN
+      IF (NEAN .AND. NEAC .AND. NESN .AND. NESC)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CALCR5',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CHI1   = CNA2SO4
 C
@@ -2340,7 +2430,7 @@ C
       CNANO3   = ZERO
       CNA2SO4  = CHI1 - PSI1
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCR5',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCR5 ******************************************
 C
@@ -2362,12 +2452,16 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCR4
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       LOGICAL  EXAN, EXAC, EXSN, EXSC
       EXTERNAL CALCR1A, CALCR5
 C
 C *** SOLVE FOR DRY CASE AND SEE WHICH SOLIDS ARE POSSIBLE **************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCR4',0,ZHOOK_HANDLE)
       SCASE = 'R4 ; SUBCASE 2'  
       CALL CALCR1A              ! SOLID
       SCASE = 'R4 ; SUBCASE 2'
@@ -2394,7 +2488,7 @@ C
          ENDIF
       ENDIF
 C 
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCR4',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCR4 ******************************************
 C
@@ -2418,6 +2512,8 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCR4A
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
       LOGICAL PSCONV1, PSCONV4
@@ -2428,6 +2524,8 @@ C
 C
 C *** SETUP PARAMETERS ************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCR4A',0,ZHOOK_HANDLE)
       FRST    = .TRUE.
       CALAIN  = .TRUE. 
       CALAOU  = .TRUE. 
@@ -2590,7 +2688,7 @@ C
       CNANO3  = ZERO
       CNA2SO4 = CHI1 - PSI1
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCR4A',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCR4A *****************************************
 C
@@ -2612,12 +2710,16 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCR3
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       LOGICAL  EXAN, EXAC, EXSN, EXSC
       EXTERNAL CALCR1A, CALCR4A, CALCR5
 C
 C *** SOLVE FOR DRY CASE AND SEE WHICH SOLIDS ARE POSSIBLE **************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCR3',0,ZHOOK_HANDLE)
       SCASE = 'R3 ; SUBCASE 2'  
       CALL CALCR1A              ! SOLID
       SCASE = 'R3 ; SUBCASE 2'
@@ -2661,7 +2763,7 @@ C
 C
       ENDIF
 C 
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCR3',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCR3 ******************************************
 C
@@ -2684,6 +2786,8 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCR3A
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
       LOGICAL PSCONV1, PSCONV3, PSCONV4
@@ -2694,6 +2798,8 @@ C
 C
 C *** SETUP PARAMETERS ************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCR3A',0,ZHOOK_HANDLE)
       FRST    =.TRUE.
       CALAIN  =.TRUE. 
       CALAOU  =.TRUE. 
@@ -2908,7 +3014,7 @@ C
          CNA2SO4 = CHI1 - PSI1
       ENDIF
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCR3A',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCR3A *****************************************
 C
@@ -2930,12 +3036,16 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCR2
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       LOGICAL  EXAN, EXAC, EXSN, EXSC
       EXTERNAL CALCR1A, CALCR3A, CALCR4A, CALCR5
 C
 C *** SOLVE FOR DRY CASE AND SEE WHICH SOLIDS ARE POSSIBLE **************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCR2',0,ZHOOK_HANDLE)
       SCASE = 'R2 ; SUBCASE 2'  
       CALL CALCR1A              ! SOLID
       SCASE = 'R2 ; SUBCASE 2'
@@ -3007,7 +3117,7 @@ C
 C
       ENDIF
 C 
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCR2',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCR2 ******************************************
 C
@@ -3030,6 +3140,8 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCR2A
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
       LOGICAL PSCONV1, PSCONV2, PSCONV3, PSCONV4
@@ -3040,6 +3152,8 @@ C
 C
 C *** SETUP PARAMETERS ************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCR2A',0,ZHOOK_HANDLE)
       FRST    =.TRUE.
       CALAIN  =.TRUE. 
       CALAOU  =.TRUE.
@@ -3284,7 +3398,7 @@ C
          CNA2SO4 = CHI1 - PSI1
       ENDIF
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCR2A',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCR2A *****************************************
 C
@@ -3306,12 +3420,16 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCR1
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       LOGICAL  EXAN, EXAC, EXSN, EXSC
       EXTERNAL CALCR1A, CALCR2A, CALCR3A, CALCR4A, CALCR5
 C
 C *** SOLVE FOR DRY CASE AND SEE WHICH SOLIDS ARE POSSIBLE **************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCR1',0,ZHOOK_HANDLE)
       SCASE = 'R1 ; SUBCASE 1'  
       CALL CALCR1A              ! SOLID
       SCASE = 'R1 ; SUBCASE 1'
@@ -3437,7 +3555,7 @@ C
          ENDIF
       ENDIF
 C 
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCR1',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCR1 ******************************************
 C
@@ -3461,10 +3579,14 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCR1A
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
 C *** CALCULATE SOLIDS **************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCR1A',0,ZHOOK_HANDLE)
       CNA2SO4 = WAER(2)
       FRNA    = MAX (WAER(1)-2*CNA2SO4, ZERO)
 C
@@ -3494,7 +3616,7 @@ C
       GHNO3   = ZERO
       GHCL    = ZERO
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCR1A',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCR1A *****************************************
 C

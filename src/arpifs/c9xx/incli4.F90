@@ -15,7 +15,6 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
  & SVEG     ,LZ0THER  ,SFCZ0    ,STHER    ,SALBN    ,SALBX    ,&
  & SRSMN    ,SRSMX    ,SRSMD    ,SZZ0U    ,SZZ0D  
 
-#ifdef DOC
 !**** *INCLI4*
 
 !     PURPOSE
@@ -101,17 +100,15 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     M.Hamrud 01-10-03 CY28 Cleaning
 !     D. Giard 04-09-15 cleaning
 !     F. Taillefer 09-06-02 add LZ0THER
-
-#endif
+!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-#ifdef DOC
 ! JPNVAR    : number of input datasets
 ! JPNVAR + 3: number of fields to be derived (monthly surface characteristics)
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
-#endif
 
 INTEGER(KIND=JPIM) :: JPBX
 INTEGER(KIND=JPIM) :: JPBY
@@ -141,19 +138,24 @@ INTEGER(KIND=JPIM) :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
 LOGICAL :: LLCOSP, LLIMST, LLPOLE
 LOGICAL :: LLPACK(-2:JPNVAR+3)
 
+!     ------------------------------------------------------------------
+
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "chien.intfb.h"
 #include "chk923.intfb.h"
 #include "geo923.intfb.h"
 #include "inter10.intfb.h"
 #include "inter8.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INCLI4',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
-
-IF (LHOOK) CALL DR_HOOK('INCLI4',0,ZHOOK_HANDLE)
 
 !     1.1 Dimensions for data and interpolation.
 

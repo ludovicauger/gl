@@ -102,6 +102,7 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET,KHORIZ,LDFLAG_DO_AEOLUS_L2BP)
 !     A. Geer       03-Dec-2008 Solar hour VarBC predictor for TMI
 !     B. Krzeminski 29-Jan-2009 revised AMSU-A/B mw emissivity calculations and
 !                               quality control over land and land/sea mixture
+!     V. Guidard    02-Mar-2010 Clean Up AIRS Neural Network
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -143,7 +144,6 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTWAT_RTICECU_R
 USE YOMNMEV  , ONLY : ND1EVENT ,NR1EVENT
 USE YOMDB
-USE YOMNNE   , ONLY : LNNBC 
 USE TYPE_GEMS_PROFILES
 USE YOMEMIS , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, &
  & MEMIS_CHAN, MTSKIN_CHAN
@@ -318,8 +318,8 @@ REAL(KIND=JPRB)  :: ZEMIS_NEW, ZSKIN_NEW
 ! For AIRS and IASI cloud detection
 INTEGER(KIND=JPIM) :: IMINLEV(1), IMAXLEV(1)
 
-! For AIRS neural network bias correction
-REAL(KIND=JPRB), ALLOCATABLE :: ZOBS(:,:), ZNNBIAS(:,:)
+! For radiances
+REAL(KIND=JPRB), ALLOCATABLE :: ZOBS(:,:)
 
 ! For statistic inversion of radar reflectivities
 REAL(KIND=JPRB), ALLOCATABLE :: ZXPP(:,:,:)
@@ -396,7 +396,6 @@ END INTERFACE
 #include "preints.intfb.h"
 #include "qneglim.intfb.h"
 #include "rad1cemis.intfb.h"
-#include "rad1cnne.intfb.h"
 #include "rad1cobe.intfb.h"
 #include "radtr.intfb.h"
 #include "radtr_ml.intfb.h"
@@ -1696,13 +1695,6 @@ IF(LLRAD1C) THEN
 
     ENDIF
 
-!*          7.2.2  Neural network bias correction for AIRS
-
-    IF(LNNBC .AND. ISENSOR == MSENSOR_AIRS) THEN
-      ALLOCATE(ZNNBIAS(ILEN,IMXBDY))
-      CALL RAD1CNNE(ILEN,IMXBDY,ZVPOBS(1:ILEN,:),ZNNBIAS)
-    ENDIF
-    
 !*          7.2.3 AIRS cloud detection using band-ranked channels 
  
     IF (ISENSOR == MSENSOR_AIRS  .OR. ISENSOR == MSENSOR_IASI) THEN 
@@ -1725,7 +1717,7 @@ IF(LLRAD1C) THEN
            ELSE
               IMAXLEV(1) = NLSAT+1
            ENDIF
-        END IF
+        ENDIF
 
         CALL CLOUD_DETECT(ISENSOR, IMXBDY,&
              & NINT(ZVPOBS(JOBS,:)),                          &
@@ -1785,8 +1777,6 @@ IF(LLRAD1C) THEN
         ZOBSV=ROBODY(IBODY,MDBVAR)
         IF(ZOBSV /= RMDI) THEN
           ICOUNT(JOBS)=ICOUNT(JOBS)+1                         ! Count rad. data
-          IF (LNNBC .AND. ISENSOR == MSENSOR_AIRS) &
-           & ROBODY(IBODY,MDBTORB)= ZNNBIAS(JOBS,ICOUNT(JOBS)) ! NN-estimated bias for AIRS
           ZBIAS=ROBODY(IBODY,MDBTORB)
           IF(ZBIAS /= RMDI) THEN
             IF (LECMWF) THEN
@@ -1869,7 +1859,6 @@ IF(LLRAD1C) THEN
     IF (ALLOCATED(ZRADCLDLEV))    DEALLOCATE(ZRADCLDLEV)
     IF (ALLOCATED(ZCLDLEV)) DEALLOCATE(ZCLDLEV)
     IF (ALLOCATED(ICLDFLG)) DEALLOCATE(ICLDFLG)
-    IF (ALLOCATED(ZNNBIAS)) DEALLOCATE(ZNNBIAS)
     IF (ALLOCATED(ZTAUSFC)) DEALLOCATE(ZTAUSFC)
 
   ENDIF ! IF (LRTCALC_HRETR(ISENSOR)) THEN ...

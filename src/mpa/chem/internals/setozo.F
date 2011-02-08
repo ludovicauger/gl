@@ -3,6 +3,8 @@
      $     nz,z,nw,wl,
      $     xso3,s226,s263,s298,tlay,
      $     dto3)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -103,6 +105,8 @@ C_______________________________________________________________________
 
 C read in ozone profile
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SETOZO',0,ZHOOK_HANDLE)
       WRITE(kout,*) 'ozone profile: USSA, 1976'
 
       OPEN(kin,FILE='DATAE1/ATM/ussa.ozone',STATUS='old')
@@ -187,5 +191,6 @@ C correction.  Output, dto3(kz,kw)
    20 CONTINUE
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('SETOZO',1,ZHOOK_HANDLE)
       RETURN
       END

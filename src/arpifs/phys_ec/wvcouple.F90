@@ -177,8 +177,10 @@ IF (NSTEP > 0.AND. LWCOU) THEN
   WRITE(NULOUT,*) ' '
 ENDIF
 
-IF (NSTEP == 0.OR. .NOT.LWCOU .AND. LHOOK) CALL DR_HOOK('WVCOUPLE',1,ZHOOK_HANDLE)
-IF (NSTEP == 0.OR. .NOT.LWCOU) RETURN
+IF (NSTEP == 0.OR. .NOT.LWCOU) THEN
+  IF (LHOOK) CALL DR_HOOK('WVCOUPLE',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 !*    ------------------------------------------------------------------
 !*       0.     WAVE MODEL SETUP 

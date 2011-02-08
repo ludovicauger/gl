@@ -2,6 +2,8 @@
 !#########################################################################
 !#########################################################################
 MODULE MODI_ERROR_WRITE_SURF_LFI
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
@@ -19,6 +21,8 @@ END MODULE MODI_ERROR_WRITE_SURF_LFI
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFX0_LFI(HREC,PFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to write a real scalar
@@ -77,19 +81,27 @@ CHARACTER(LEN=100), INTENT(IN) :: HCOMMENT ! comment string
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 CALL IO_BUFF_n(HREC,'W',GKNOWN)
-IF (GKNOWN) RETURN
+IF (GKNOWN)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0_LFI',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 CALL FMWRIT(CFILEOUT_LFI,HREC,CLUOUT_LFI,1,PFIELD,4,100,HCOMMENT,KRESP)
 !
 CALL ERROR_WRITE_SURF_LFI(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX0_LFI
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFX1_LFI(HREC,KL,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to fill a write 1D array for the externalised surface 
@@ -156,9 +168,14 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZWORK   ! work array read in the file
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX1_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 CALL IO_BUFF_n(HREC,'W',GKNOWN)
-IF (GKNOWN) RETURN
+IF (GKNOWN)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_SURFX1_LFI',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 IF (HDIR=='H') THEN
   ALLOCATE(ZWORK(NFULL))
@@ -175,10 +192,13 @@ END IF
 CALL ERROR_WRITE_SURF_LFI(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX1_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX1_LFI
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFX2_LFI(HREC,KL1,KL2,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to fill a write 2D array for the externalised surface 
@@ -245,9 +265,14 @@ REAL, DIMENSION(:,:),   ALLOCATABLE :: ZWORK   ! work array read in the file
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 CALL IO_BUFF_n(HREC,'W',GKNOWN)
-IF (GKNOWN) RETURN
+IF (GKNOWN)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_LFI',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 IF (HDIR=='H') THEN
   ALLOCATE(ZWORK(NFULL,SIZE(PFIELD,2)))
@@ -264,10 +289,13 @@ END IF
 CALL ERROR_WRITE_SURF_LFI(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX2_LFI
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFN0_LFI(HREC,KFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to write an integer
@@ -328,6 +356,8 @@ CHARACTER(LEN=100), INTENT(IN) :: HCOMMENT ! comment string
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 !
 IF (LMNH_COMPATIBLE .AND. HREC=='IMAX') THEN
@@ -342,17 +372,23 @@ IF (LMNH_COMPATIBLE .AND. HREC=='JMAX') THEN
 END IF
 !
 CALL IO_BUFF_n(HREC,'W',GKNOWN)
-IF (GKNOWN) RETURN
+IF (GKNOWN)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0_LFI',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 CALL FMWRIT(CFILEOUT_LFI,HREC,CLUOUT_LFI,1,KFIELD,4,100,HCOMMENT,KRESP)
 !
 CALL ERROR_WRITE_SURF_LFI(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFN0_LFI
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFN1_LFI(HREC,KL,KFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to write an integer array
@@ -417,9 +453,14 @@ INTEGER, DIMENSION(:), ALLOCATABLE :: IWORK  ! work array read in the file
 LOGICAL          :: GKNOWN
 !---------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 CALL IO_BUFF_n(HREC,'W',GKNOWN)
-IF (GKNOWN) RETURN
+IF (GKNOWN)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1_LFI',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 IF (HDIR=='H') THEN
   ALLOCATE(IWORK(NFULL))
@@ -432,10 +473,13 @@ END IF
 CALL ERROR_WRITE_SURF_LFI(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFN1_LFI
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFC0_LFI(HREC,HFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to write a character
@@ -494,10 +538,15 @@ LOGICAL          :: GKNOWN
 LOGICAL          :: GCARTESIAN
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 !
 CALL IO_BUFF_n(HREC,'W',GKNOWN)
-IF (GKNOWN) RETURN
+IF (GKNOWN)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0_LFI',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 CALL FMWRIT(CFILEOUT_LFI,HREC,CLUOUT_LFI,1,HFIELD,4,100,HCOMMENT,KRESP)
 !
@@ -507,10 +556,13 @@ IF (HREC=="GRID_TYPE" .AND. LMNH_COMPATIBLE) LCARTESIAN=(HFIELD=="CARTESIAN ")
 CALL ERROR_WRITE_SURF_LFI(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFC0_LFI
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFL1_LFI(HREC,KL,OFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to write a logical array
@@ -574,9 +626,14 @@ INTEGER :: ILUOUT ! listing logical unit
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 CALL IO_BUFF_n(HREC,'W',GKNOWN)
-IF (GKNOWN) RETURN
+IF (GKNOWN)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1_LFI',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 IF (HDIR=='H') THEN
   CALL GET_LUOUT('LFI   ',ILUOUT)
@@ -589,11 +646,14 @@ END IF
 CALL ERROR_WRITE_SURF_LFI(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFL1_LFI
 !
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFL0_LFI(HREC,OFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to write a logical
@@ -651,19 +711,27 @@ CHARACTER(LEN=100), INTENT(IN) :: HCOMMENT ! comment string
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 CALL IO_BUFF_n(HREC,'W',GKNOWN)
-IF (GKNOWN) RETURN
+IF (GKNOWN)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0_LFI',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 CALL FMWRIT(CFILEOUT_LFI,HREC,CLUOUT_LFI,1,OFIELD,4,100,HCOMMENT,KRESP)
 !
 CALL ERROR_WRITE_SURF_LFI(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFL0_LFI
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFT0_LFI(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to write a date
@@ -728,9 +796,14 @@ INTEGER               :: IRET
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 CALL IO_BUFF_n(HREC,'W',GKNOWN)
-IF (GKNOWN) RETURN
+IF (GKNOWN)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0_LFI',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 ITDATE(1) = KYEAR
 ITDATE(2) = KMONTH
@@ -746,6 +819,7 @@ CALL ERROR_WRITE_SURF_LFI(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFT0_LFI
 !
 !
@@ -754,13 +828,20 @@ END SUBROUTINE WRITE_SURFT0_LFI
 !-----------------------------------------------------------------------
 !
 SUBROUTINE ERROR_WRITE_SURF_LFI(HREC,KRESP)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 USE MODD_IO_SURF_LFI, ONLY : NLUOUT
 !
 CHARACTER(LEN=*), INTENT(IN):: HREC
 INTEGER,          INTENT(IN):: KRESP
 
-IF (KRESP==0) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ERROR_WRITE_SURF_LFI',0,ZHOOK_HANDLE)
+IF (KRESP==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('ERROR_WRITE_SURF_LFI',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 WRITE(NLUOUT,*) ' '
 WRITE(NLUOUT,*) 'WARNING'
@@ -770,11 +851,14 @@ WRITE(NLUOUT,*) 'error when writing article', HREC
 WRITE(NLUOUT,*) 'KRESP = ', KRESP
 WRITE(NLUOUT,*) ' '
 
+IF (LHOOK) CALL DR_HOOK('ERROR_WRITE_SURF_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE ERROR_WRITE_SURF_LFI
 
 !
 !     #############################################################
       SUBROUTINE WRITE_IN_LFI_X1_FOR_MNH(HREC,KL1,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to fill a write 2D array for the externalised surface 
@@ -839,6 +923,8 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK2D ! work array read in a MNH file
 INTEGER :: JI, JJ
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X1_FOR_MNH',0,ZHOOK_HANDLE)
 ALLOCATE(ZWORK2D(NIU,NJU))
 ZWORK2D(:,:) = 999.
 DO JJ=1,NJE-NJB+1
@@ -857,6 +943,7 @@ CALL ERROR_WRITE_SURF_LFI(HREC,KRESP)
 !
 !----------------------------------------------------------------------------
 !----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X1_FOR_MNH',1,ZHOOK_HANDLE)
 CONTAINS
 !----------------------------------------------------------------------------
 !----------------------------------------------------------------------------
@@ -872,6 +959,8 @@ INTEGER             :: ILEN
 !----------------------------------------------------------------------------
 !
 !! writing of a 1D field in the file
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X1_FOR_MNH:WRITE_IN_LFI_XYCOOR_FOR_MNH',0,ZHOOK_HANDLE)
   IF (HREC=='XX' .OR. HREC=='DX') THEN
     ALLOCATE(ZWORK1D(NIU))
     YREC = 'XHAT'
@@ -885,17 +974,19 @@ INTEGER             :: ILEN
   ZWORK1D(:) = 0.
   SELECT CASE(HREC)
     CASE('DX              ')
-      IF (NIB/=NIE) THEN
-         DEALLOCATE(ZWORK1D)
-         RETURN
+      IF (NIB/=NIE)  THEN 
+        DEALLOCATE(ZWORK1D)
+        IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X1_FOR_MNH:WRITE_IN_LFI_XYCOOR_FOR_MNH',1,ZHOOK_HANDLE)
+        RETURN
       ENDIF
       ZWORK1D(1) = - ZWORK2D(NIB,NJB)*0.5  ! 1D case
       ZWORK1D(2) =   ZWORK2D(NIB,NJB)*0.5
       ZWORK1D(3) =   ZWORK2D(NIB,NJB)*1.5
     CASE('XX              ')
-      IF (NIB==NIE) THEN
-         DEALLOCATE(ZWORK1D)
-         RETURN
+      IF (NIB==NIE)  THEN 
+        DEALLOCATE(ZWORK1D)
+        IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X1_FOR_MNH:WRITE_IN_LFI_XYCOOR_FOR_MNH',1,ZHOOK_HANDLE)
+        RETURN
       ENDIF
       ZWORK1D(NIB+1:NIE) = 0.5 * ZWORK2D(NIB:NIE-1,NJB) + 0.5 * ZWORK2D(NIB+1:NIE,NJB)
       ZWORK1D(NIB)       = 1.5 * ZWORK2D(NIB      ,NJB) - 0.5 * ZWORK2D(NIB+1    ,NJB)
@@ -903,17 +994,19 @@ INTEGER             :: ILEN
       ZWORK1D(NIE+1)     = 2.  * ZWORK1D(NIE)   - ZWORK1D(NIE-1)
 
     CASE('DY              ')
-      IF (NJB/=NJE) THEN
-         DEALLOCATE(ZWORK1D)
-         RETURN
+      IF (NJB/=NJE)  THEN 
+        DEALLOCATE(ZWORK1D)
+        IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X1_FOR_MNH:WRITE_IN_LFI_XYCOOR_FOR_MNH',1,ZHOOK_HANDLE)
+        RETURN
       ENDIF
       ZWORK1D(1) = - ZWORK2D(NIB,NJB)*0.5  ! 1D or 2D case
       ZWORK1D(2) =   ZWORK2D(NIB,NJB)*0.5
       ZWORK1D(3) =   ZWORK2D(NIB,NJB)*1.5
     CASE('YY              ')
-      IF (NJB==NJE) THEN
-         DEALLOCATE(ZWORK1D)
-         RETURN
+      IF (NJB==NJE)  THEN 
+        DEALLOCATE(ZWORK1D)
+        IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X1_FOR_MNH:WRITE_IN_LFI_XYCOOR_FOR_MNH',1,ZHOOK_HANDLE)
+        RETURN
       ENDIF
       ZWORK1D(NJB+1:NJE) = 0.5 * ZWORK2D(NIB,NJB:NJE-1) + 0.5 * ZWORK2D(NIB,NJB+1:NJE)
       ZWORK1D(NJB)       = 1.5 * ZWORK2D(NIB,NJB      ) - 0.5 * ZWORK2D(NIB,NJB+1    )
@@ -927,6 +1020,7 @@ INTEGER             :: ILEN
 !
   DEALLOCATE(ZWORK1D)
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X1_FOR_MNH:WRITE_IN_LFI_XYCOOR_FOR_MNH',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_IN_LFI_XYCOOR_FOR_MNH
 !-------------------------------------------------------------------------------
 END SUBROUTINE WRITE_IN_LFI_X1_FOR_MNH
@@ -999,6 +1093,8 @@ REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZWORK3D ! work array read in a MNH file
 INTEGER :: JI, JJ
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X1_FOR_MNH:WRITE_IN_LFI_X2_FOR_MNH',0,ZHOOK_HANDLE)
 ALLOCATE(ZWORK3D(NIU,NJU,SIZE(PFIELD,2)))
 ZWORK3D(:,:,:) = 999.
 DO JJ=1,NJE-NJB+1
@@ -1012,4 +1108,5 @@ DEALLOCATE(ZWORK3D)
 CALL ERROR_WRITE_SURF_LFI(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X1_FOR_MNH:WRITE_IN_LFI_X2_FOR_MNH',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_IN_LFI_X2_FOR_MNH

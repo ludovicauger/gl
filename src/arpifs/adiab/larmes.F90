@@ -5,8 +5,7 @@ SUBROUTINE LARMES(KST,KPROF,KSTABUF,LDSETTLS,PB1,PB2,&
  & KL0,KLH0,PDLO,PCLO,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS)  
 
 !**** *LARMES - semi-LAgrangian scheme:
-!                Research of the MEdium point on the Sphere.
-!                (and also the origin point).
+!                Research of the origin point on the Sphere.
 
 !     Purpose.
 !     --------
@@ -212,6 +211,7 @@ SUBROUTINE LARMES(KST,KPROF,KSTABUF,LDSETTLS,PB1,PB2,&
 !        30-Jun-2008 J. Masek    Dataflow for new SLHD interpolators.
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
+!        K. Yessad (Nov 2009): keep LLO.OR.LELTRA=T only in SL2TL.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -219,7 +219,7 @@ USE PARKIND1  , ONLY : JPIM     ,JPRB
 USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST    , ONLY : RPI
-USE YOMCT0    , ONLY : NCONF    ,LPC_NESCT,LVERCOR
+USE YOMCT0    , ONLY : NCONF    ,LPC_NESCT,LVERCOR  ,LTWOTL
 USE YOMCVER   , ONLY : LSVTSM
 USE YOMDIM    , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NDGSAH   ,&
  & NDGENH   ,NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,NRLEVX
@@ -444,6 +444,7 @@ ENDIF
 
 !*       1.2   Miscellaneous preliminary initialisations.
 
+! in practical LLO.OR.LELTRA should now be always T for SL2TL. 
 LLO=LDSETTLS.OR.LPC_NESCT.OR.(NCURRENT_ITER>0)
 
 IF(LLO.OR.LELTRA) THEN
@@ -451,6 +452,8 @@ IF(LLO.OR.LELTRA) THEN
   ZDTSA=RDTSA*2._JPRB
   ZDTS62=RDTS62*4._JPRB
 ELSE
+  ! this case may occur only for SL3TL scheme.
+  IF (LTWOTL) CALL ABOR1(' LARMES 1.2 ')
   ZDTS22=RDTS22
   ZDTSA=RDTSA
   ZDTS62=RDTS62
@@ -565,7 +568,10 @@ DO JITER=1,NITMP
         ! * ZPU,ZPV are the coordinates of VM in the local repere
         !   related to F.
 
-        IF(LLO) THEN
+        IF(LELTRA) THEN
+          ZPU= PQX(JROF,JLEV)*PUF(JROF,JLEV)+PQY(JROF,JLEV)*PVF(JROF,JLEV)
+          ZPV=-PQY(JROF,JLEV)*PUF(JROF,JLEV)+PQX(JROF,JLEV)*PVF(JROF,JLEV)
+        ELSEIF(LLO) THEN
           ZPU= 0.5_JPRB*(PQX(JROF,JLEV)*PUF(JROF,JLEV)&
            & +PQY(JROF,JLEV)*PVF(JROF,JLEV)&
            & +PB2(JROF,MSLB2URL+JLEV-1)*PNORDM(JROF)&
@@ -581,6 +587,7 @@ DO JITER=1,NITMP
             ZWF(JROF,JLEV)=0.5_JPRB*(ZWFSM(JROF,JLEV)+ZWFASM(JROF,JLEV))
           ENDIF
         ELSE
+          ! sl3tl
           ZPU= PQX(JROF,JLEV)*PUF(JROF,JLEV)+PQY(JROF,JLEV)*PVF(JROF,JLEV)
           ZPV=-PQY(JROF,JLEV)*PUF(JROF,JLEV)+PQX(JROF,JLEV)*PVF(JROF,JLEV)
         ENDIF

@@ -1,5 +1,7 @@
 !   ################################
     MODULE MODI_PREP_HOR_SNOW_FIELD
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ################################
 !
 INTERFACE
@@ -41,6 +43,8 @@ SUBROUTINE PREP_HOR_SNOW_FIELD( HPROGRAM,                       &
                                 HSNSURF,KPATCH,                 &
                                 KL,TPSNOW,PF,                   &
                                 PDEPTH,PPATCH                   )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *PREP_HOR_SNOW_FIELD* - reads, interpolates and prepares a snow field
@@ -117,7 +121,12 @@ INTEGER                       :: JLAYER    ! loop on layers
 !*      1.     Does the field exist?
 !
 !
-IF (HSNSURF(1:1)=='H' .AND. TPSNOW%SCHEME=='D95') RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELD',0,ZHOOK_HANDLE)
+IF (HSNSURF(1:1)=='H' .AND. TPSNOW%SCHEME=='D95')  THEN 
+  IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELD',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 ! 
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
@@ -311,6 +320,7 @@ DEALLOCATE(ZW       )
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELD',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !-------------------------------------------------------------------------------------
@@ -332,6 +342,8 @@ INTEGER                       :: JPATCH    ! loop on patches
 !
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELD:INIT_FROM_REF_GRID',0,ZHOOK_HANDLE)
 DO JPATCH=1,KPATCH
   ZD2(:,:) = 0.
   ZDT (:)   = 0.
@@ -349,6 +361,7 @@ DO JPATCH=1,KPATCH
 END DO
 !
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELD:INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_FROM_REF_GRID
 !-------------------------------------------------------------------------------------
 !

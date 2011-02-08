@@ -173,6 +173,7 @@ USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
 !   K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 !   K. Yessad (Aug 2009): remove LSITRIC option
+!   K. Yessad (Nov 2009): prune lpc_old.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -762,10 +763,9 @@ LL_CONF_EXISTS=(NCONF == 1) &
  & .OR.(NCONF == 601) &
  & .OR.(NCONF == 701) &
  & .OR.(NCONF == 801) &
- & .OR.(NCONF == 901).OR.(NCONF == 903) &
+ & .OR.(NCONF == 901) &
  & .OR.(NCONF == 923) &
- & .OR.(NCONF == 931).OR.(NCONF == 932) &
- & .OR.(NCONF == 940)
+ & .OR.(NCONF == 931).OR.(NCONF == 932)
 IF (.NOT.LL_CONF_EXISTS) THEN
   WRITE (KULOUT,*) 'SUCT0: NCONF=',NCONF,' does not exist.'
   CALL ABOR1('SUCT0: ABOR1 CALLED')
@@ -781,7 +781,7 @@ ENDIF
 IF (LSLAG .AND. NCONF == 923) LSLAG=.FALSE. 
 
 ! * Ask for several processors for configurations coded for one processor only?
-!   (quid about conf 903,931,932,940 ??)
+!   (quid about conf 931,932 ??)
 LL_CONF_ONEPROCONLY=(NCONF == 901).OR.(NCONF == 923)
 IF (NPROC /= 1 .AND. (LL_CONF_ONEPROCONLY)) THEN
   WRITE (KULOUT,*)'SUCT0: must run conf number',NCONF,' with one proc!'
@@ -911,6 +911,12 @@ ENDIF
 ! * Save T9 arrays in I/O buffer is mandatory in NHS tl ad models
 IF (LNHDYN.AND. (ANY(SPREAD(NCONF,1,4) == (/401,501,601,801/)))) THEN  
   LTRAJNH=.TRUE.
+ENDIF
+
+! * LPC_OLD no longer existing.
+IF (LPC_OLD) THEN
+  WRITE (KULOUT,*) 'SUCT0: LPC_OLD=T no longer existing'
+  CALL ABOR1('SUCT0: ABOR1 CALLED: LPC_OLD=T no longer existing')
 ENDIF
 
 !      -----------------------------------------------------------

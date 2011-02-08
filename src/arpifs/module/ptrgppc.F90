@@ -14,12 +14,6 @@ SAVE
 !      longer purely NH pointers, so they have been renamed in Jan 2008.
 
 !  MGPPC        - whole GPPCBUF-pointer.
-!  -- Pointers for NH + LPC_OLD:
-!  MGPPCO_Y     - pointer for stranger "Y".
-!  MGPPCO_RR    - pointer for "reduced" gas constant leval 0.
-!  MGPPCO_GL    - pointer for interlayer x-comp of "rssavnabla gz" level 0.
-!  MGPPCO_GM    - pointer for interlayer y-comp of "rssavnabla gz" level 0.
-!  MGPPCO_WW    - pointer for weights to compute (U,V) on interlayers.
 !  -- Pointers for LPC_FULL (hydrostatic or NH):
 !  MGPPCF_U     - pointer for U.
 !  MGPPCF_V     - pointer for V.
@@ -42,12 +36,6 @@ SAVE
 !  The same names with a suffix "5": pointers for trajectory.
 
 INTEGER(KIND=JPIM) :: MGPPC
-
-INTEGER(KIND=JPIM) :: MGPPCO_Y
-INTEGER(KIND=JPIM) :: MGPPCO_RR
-INTEGER(KIND=JPIM) :: MGPPCO_GL
-INTEGER(KIND=JPIM) :: MGPPCO_GM
-INTEGER(KIND=JPIM) :: MGPPCO_WW
 
 INTEGER(KIND=JPIM) :: MGPPCF_U
 INTEGER(KIND=JPIM) :: MGPPCF_V

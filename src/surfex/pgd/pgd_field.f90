@@ -1,5 +1,7 @@
 !     #####################
       MODULE MODI_PGD_FIELD
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 INTERFACE
       SUBROUTINE PGD_FIELD(HPROGRAM,HFIELD,HAREA,HFILE,HFILETYPE,PUNIF,PFIELD)
@@ -25,6 +27,8 @@ END MODULE MODI_PGD_FIELD
 !
 !     #############################################################
       SUBROUTINE PGD_FIELD(HPROGRAM,HFIELD,HAREA,HFILE,HFILETYPE,PUNIF,PFIELD)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_FIELD* monitor for averaging and interpolations of ISBA physiographic fields
@@ -108,6 +112,8 @@ REAL, DIMENSION(NL) :: ZFIELD    ! physiographic field on full grid
 !*    1.      Initializations
 !             ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_FIELD',0,ZHOOK_HANDLE)
 ZFIELD(:) = XUNDEF
 !-------------------------------------------------------------------------------
 !
@@ -208,6 +214,7 @@ SELECT CASE (HAREA)
           YMASK = 'WATER '
   CASE DEFAULT
           PFIELD(:) = ZFIELD(:)
+          IF (LHOOK) CALL DR_HOOK('PGD_FIELD',1,ZHOOK_HANDLE)
           RETURN
 END SELECT
 
@@ -226,4 +233,5 @@ DEALLOCATE(IMASK)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_FIELD',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_FIELD

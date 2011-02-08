@@ -1,5 +1,7 @@
 !     #########################
       SUBROUTINE ECOCLIMAP2_LAI
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!**** *ECOCLIMAP2_LAI* initializes cover-field correspondance arrays
@@ -59,6 +61,8 @@ INTEGER :: JYEAR           ! loop counter on years
 !*       1. definition of LAI data
 !           ----------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ECOCLIMAP2_LAI',0,ZHOOK_HANDLE)
 XDATA_LAI(301:,:,:) = XUNDEF
 !
 !*       2. if averaged LAI
@@ -97,4 +101,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ECOCLIMAP2_LAI',1,ZHOOK_HANDLE)
 END SUBROUTINE ECOCLIMAP2_LAI

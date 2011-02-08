@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE INI_CONVPAR_SHAL
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################
 !
 !!****  *INI_CONVPAR * - routine to initialize the constants modules 
@@ -52,6 +54,8 @@ IMPLICIT NONE
 !              ---------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_CONVPAR_SHAL',0,ZHOOK_HANDLE)
 XA25     = 625.E6    ! 25 km x 25 km reference grid area
 !
 XCRAD       = 50.    ! cloud radius 
@@ -85,4 +89,5 @@ XBW      = 1.        ! 1.= Original scheme , 0 = recommended
 LLSMOOTH = .TRUE.
 !
 !
+IF (LHOOK) CALL DR_HOOK('INI_CONVPAR_SHAL',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_CONVPAR_SHAL 

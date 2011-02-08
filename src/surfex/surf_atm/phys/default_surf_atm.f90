@@ -1,5 +1,7 @@
 !     ######
       MODULE MODI_DEFAULT_SURF_ATM
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_SURF_ATM(POUT_TSTEP, PCISMIN, PVMODMIN, OALDTHRES,           &
@@ -54,6 +56,8 @@ END MODULE MODI_DEFAULT_SURF_ATM
                                   OVZIUSTAR0_ARP, PRZHZ0M,                            &
                                   PVZIUSTAR0, ORRGUST_ARP, PRRSCALE, PRRGAMMA,        &
                                   PUTILGUST, OCPL_ARP, OQVNPLUS    )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *DEFAULT_SURF_ATM* - routine to set default values for the choice of surface schemes
@@ -128,6 +132,8 @@ LOGICAL,           INTENT(OUT) :: OQVNPLUS
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_SURF_ATM',0,ZHOOK_HANDLE)
 POUT_TSTEP = XUNDEF
 !
 PCISMIN   = 6.7E-5
@@ -164,4 +170,5 @@ OCPL_ARP=.FALSE.
 OQVNPLUS=.FALSE.
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_SURF_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_SURF_ATM

@@ -1,4 +1,6 @@
       SUBROUTINE GCR( R, U, NEQ, INNER )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       USE control_vectors
 c
@@ -57,6 +59,8 @@ c...     blas routines
       TYPE (control_vector) :: ZVAZY,ZVAZH
 c
 c...
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('GCR',0,ZHOOK_HANDLE)
       DO I = 1, NEQ
         U(I) = 0.
       ENDDO
@@ -105,4 +109,5 @@ C
 C
       ENDDO
 C
+      IF (LHOOK) CALL DR_HOOK('GCR',1,ZHOOK_HANDLE)
       END

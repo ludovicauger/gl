@@ -1,5 +1,7 @@
 !##########################
 MODULE MODE_GRIDTYPE_GAUSS
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##########################
 !
 !############################################################################
@@ -60,6 +62,8 @@ REAL, DIMENSION(:), POINTER :: PGRID_PAR         ! parameters defining this grid
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:PUT_GRIDTYPE_GAUSS',0,ZHOOK_HANDLE)
 ALLOCATE(PGRID_PAR(5+KNLATI+5*KL))
 PGRID_PAR(1) = KNLATI
 PGRID_PAR(2) = PLAPO
@@ -74,6 +78,7 @@ PGRID_PAR(6+KNLATI+3*KL:5+KNLATI+4*KL) = PLON_XY(:)
 PGRID_PAR(6+KNLATI+4*KL:5+KNLATI+5*KL) = PMESH_SIZE(:)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:PUT_GRIDTYPE_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE PUT_GRIDTYPE_GAUSS
 !############################################################################
 !############################################################################
@@ -127,6 +132,8 @@ REAL, DIMENSION(:), OPTIONAL, INTENT(OUT) :: PMESH_SIZE ! Mesh size
 INTEGER :: IL
 INTEGER :: INLATI
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:GET_GRIDTYPE_GAUSS',0,ZHOOK_HANDLE)
 IF (PRESENT(KNLATI))  KNLATI = PGRID_PAR(1)
 IF (PRESENT(PLAPO))   PLAPO  = PGRID_PAR(2)
 IF (PRESENT(PLOPO))   PLOPO  = PGRID_PAR(3)
@@ -180,6 +187,7 @@ IF (PRESENT(PMESH_SIZE)) THEN
 END IF
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:GET_GRIDTYPE_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_GRIDTYPE_GAUSS
 !############################################################################
 !############################################################################
@@ -229,6 +237,8 @@ REAL :: ZCLO3,ZCONR,ZINTERM,ZLAT1,ZLAT2,ZLAT3,ZLON1,ZLON2,ZLON3
 REAL :: ZLATP,ZLONP,ZSLA3,ZSLO3,ZR,ZPI
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:LATLON_GAUSS',0,ZHOOK_HANDLE)
 ZPI=4.*ATAN(1.)
 ZCONR=ZPI/180.
 
@@ -290,6 +300,7 @@ END DO
 
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:LATLON_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLON_GAUSS
 !############################################################################
 !############################################################################
@@ -342,6 +353,8 @@ REAL                      :: ZPI, ZRD, ZI
 REAL, DIMENSION(KNLATI)   :: ZNLOPA, ZSINLA, ZWG
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:COMP_GRIDTYPE_GAUSS',0,ZHOOK_HANDLE)
 ZPI = 4.*ATAN(1.)
 ZRD = 180. / ZPI
 ZI=0.
@@ -376,6 +389,7 @@ IF (JL/=KL) THEN
 ENDIF
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:COMP_GRIDTYPE_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE COMP_GRIDTYPE_GAUSS
 !############################################################################
 !############################################################################
@@ -427,6 +441,8 @@ REAL                    :: ZNLATI, ZPI, ZRD
 REAL, DIMENSION(KNLATI) :: ZNLOPA, ZSINLA, ZWG
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:GAUSS_GRID_LIMITS',0,ZHOOK_HANDLE)
 ZPI = 4.*ATAN(1.)
 ZRD = 180. / ZPI
 !
@@ -465,6 +481,7 @@ DO JY=1,KNLATI
 END DO
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:GAUSS_GRID_LIMITS',1,ZHOOK_HANDLE)
 END SUBROUTINE GAUSS_GRID_LIMITS
 !############################################################################
   !############################################################################
@@ -538,6 +555,8 @@ END SUBROUTINE GAUSS_GRID_LIMITS
     !*     1.     Preliminary calculations
     !             ------------------------
     !
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:XY_GAUSS',0,ZHOOK_HANDLE)
     ZPI = 4.*ATAN(1.)
     ZDR = ZPI / 180.
     !
@@ -562,6 +581,7 @@ END SUBROUTINE GAUSS_GRID_LIMITS
     PLON_XY(:) = (TZPTCO(:)%LON  + ZPI) / ZDR
     !
     WHERE (ABS(PLON_XY(:)-360.)<1.E-4) PLON_XY(:) = 0.
+    IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:XY_GAUSS',1,ZHOOK_HANDLE)
     RETURN
     !---------------------------------------------------------------------------------
   END SUBROUTINE XY_GAUSS
@@ -626,6 +646,8 @@ END SUBROUTINE GAUSS_GRID_LIMITS
     !*     1.     PRELIMINARY CALCULATION
     !             -----------------------
     !
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:MAP_FACTOR_GAUSS',0,ZHOOK_HANDLE)
     ZPI = 4.*ATAN(1.)
     ZDR = ZPI / 180.
     !
@@ -642,6 +664,7 @@ END SUBROUTINE GAUSS_GRID_LIMITS
     PMAP(:) = MAP_FAC(TZPOLE,PCODIL,TZPTCI)
     !
     !-------------------------------------------------------------------------------
+  IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:MAP_FACTOR_GAUSS',1,ZHOOK_HANDLE)
   END SUBROUTINE MAP_FACTOR_GAUSS
   !-------------------------------------------------------------------------------
   !############################################################################
@@ -688,6 +711,8 @@ END SUBROUTINE GAUSS_GRID_LIMITS
 
   !-------------------------------------------------------------------------------
 
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:LATITUDES_GAUSS',0,ZHOOK_HANDLE)
   NP=20001
   DX=1.D0/(NP-1.D0)
   X(1)=0.
@@ -741,6 +766,7 @@ END SUBROUTINE GAUSS_GRID_LIMITS
    24 IF(ITER < 30) GO TO 23
   ENDDO
 
+  IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:LATITUDES_GAUSS',1,ZHOOK_HANDLE)
   RETURN
   !-------------------------------------------------------------------------------
   END SUBROUTINE LATITUDES_GAUSS
@@ -767,6 +793,8 @@ END SUBROUTINE GAUSS_GRID_LIMITS
   INTEGER :: J
 
   !-------------------------------------------------------------------------------
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:PDN',0,ZHOOK_HANDLE)
   PN(1)=X
   PN(2)=(3.D0*X*X-1.D0)*0.5D0
 
@@ -778,6 +806,7 @@ END SUBROUTINE GAUSS_GRID_LIMITS
   P=PN(N)
   DP=AI*(X*P-PN(N-1))/(X*X-1.D0)
 
+  IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:PDN',1,ZHOOK_HANDLE)
   RETURN
   !-------------------------------------------------------------------------------
   END SUBROUTINE PDN
@@ -833,6 +862,8 @@ END SUBROUTINE GAUSS_GRID_LIMITS
   !
   !-------------------------------------------------------------------------------
   !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:MESH_SIZE_GAUSS',0,ZHOOK_HANDLE)
   ALLOCATE(IXX(KL))
   ALLOCATE(IYY(KL))
   ALLOCATE(ZXX(KL))
@@ -894,6 +925,7 @@ END SUBROUTINE GAUSS_GRID_LIMITS
   DEALLOCATE(IYY  )
   !
   !-------------------------------------------------------------------------------
+  IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:MESH_SIZE_GAUSS',1,ZHOOK_HANDLE)
   END SUBROUTINE MESH_SIZE_GAUSS
 
   !############################################################################

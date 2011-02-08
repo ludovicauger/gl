@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_INIT_SNOW_LW
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE INIT_SNOW_LW(PEMISSN,TPSNOW)
@@ -16,6 +18,8 @@ END MODULE MODI_INIT_SNOW_LW
 !
 !     #######################################
       SUBROUTINE INIT_SNOW_LW(PEMISSN,TPSNOW)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################
 !
 !!****  *INIT_SNOW_LW* - routine to initialize snow surf. temp and emissivity
@@ -69,6 +73,8 @@ TYPE(SURF_SNOW),      INTENT(INOUT) :: TPSNOW  ! snow characteristics
 INTEGER :: JPATCH ! loop counter on tiles
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_SNOW_LW',0,ZHOOK_HANDLE)
 DO JPATCH=1,SIZE(TPSNOW%WSNOW,3)
 !
 !*       1.    Emissivity
@@ -108,4 +114,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_SNOW_LW',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_SNOW_LW

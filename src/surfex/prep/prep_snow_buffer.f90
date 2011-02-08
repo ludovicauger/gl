@@ -1,4 +1,6 @@
     MODULE MODI_PREP_SNOW_BUFFER
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -20,6 +22,8 @@ END INTERFACE
 !
 END MODULE MODI_PREP_SNOW_BUFFER
 SUBROUTINE PREP_SNOW_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_SNOW_BUFFER* - prepares snow field from operational BUFFER
@@ -84,6 +88,8 @@ INTEGER                         :: JLAYER         ! loop on snow fine grid
 !*      1.     Reading of grid
 !              ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_SNOW_BUFFER',0,ZHOOK_HANDLE)
 CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUFFER)
 !
 !-------------------------------------------------------------------------------------
@@ -182,4 +188,5 @@ END IF
 CINTERP_TYPE='BUFFER'
 !
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREP_SNOW_BUFFER',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_SNOW_BUFFER

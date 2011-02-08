@@ -144,8 +144,6 @@ SUBROUTINE LARCINAAD(KDIM,KSTGLO,KST,KPROF, &
 !     Externals.
 !     ----------
 
-!        Called by LARMESAD, ELARMESAD and LAPINEAAD
-
 !     Reference.
 !     ----------
 
@@ -182,6 +180,7 @@ SUBROUTINE LARCINAAD(KDIM,KSTGLO,KST,KPROF, &
 !      F. Vana :     11-Dec-2008 OpenMP for vector platforms
 !      K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !      K. Yessad (Aug 2009): use RIPI, RSLD
+!      K. Yessad (Nov 2009): routine renaming (LAI..TLAD -> LAI..AD).
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -296,7 +295,7 @@ REAL(KIND=JPRB) :: ZDSTRET, ZDEPI, ZPIS2
 
 #include "abor1.intfb.h"
 #include "laitli_init.intfb.h"
-#include "laitlitlad.intfb.h"
+#include "laitliad.intfb.h"
 #include "elarchead.intfb.h"
 #include "elascawad.intfb.h"
 #include "larchead.intfb.h"
@@ -315,7 +314,7 @@ ZDSTRET=2.0_JPRB*RSTRET
 ZDEPI=2.0_JPRB*RPI
 ZPIS2=0.5_JPRB*RPI
 
-IHOR=0    !!! for revised application of LAIDDITLAD
+IHOR=0    !!! for revised application of LAIDDIAD
 
 DO JFLD=1,NFLDSLB1
   IF(     RPARSL1(JFLD) ==  1.0_JPRB )THEN
@@ -392,7 +391,7 @@ IF (KTIP == 1) THEN
 
   ILOCK=ILOCK+1
   IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
-  CALL LAITLITLAD(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
+  CALL LAITLIAD(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
    & NFLEN,MSLB1UR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1UR0)),&
    & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
    & PDLAT5,PDLO5(1,1,1),PDVER5,&
@@ -402,7 +401,7 @@ IF (KTIP == 1) THEN
 
   ILOCK=ILOCK+1
   IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
-  CALL LAITLITLAD(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
+  CALL LAITLIAD(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
    & NFLEN,MSLB1VR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1VR0)),&
    & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
    & PDLAT5,PDLO5(1,1,1),PDVER5,&
@@ -412,7 +411,7 @@ IF (KTIP == 1) THEN
 
   ILOCK=ILOCK+1
   IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(ILOCK))
-  CALL LAITLITLAD(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
+  CALL LAITLIAD(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,&
    & NFLEN,MSLB1WR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1WR0)),&
    & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
    & PDLAT5,PDLO5(1,1,1),PDVER5,&

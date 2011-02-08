@@ -6,11 +6,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY :  CNMEXP
 USE YOMCT0B  , ONLY :  LECMWF
 USE YOMIOS   , ONLY :  CIOSPRF  ,CIOISPRF ,CFRCF    ,&
- & NPCKFGP  ,NPCKFGP5 ,NPCKFCF  ,&
- & NPCKFXF  ,NPCKFGX  ,NPCKFGN
+ & NPCKFGP  ,NPCKFCF  ,NPCKFXF  ,NPCKFGX  ,NPCKFGN
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-
-#ifdef DOC
 
 !**** *SUIOS* - ROUTINE TO SET UP FOR USING WORK FILES
 
@@ -74,8 +71,8 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 !                                    which are not part of the surface workfile
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad : 04-07-06 Old SUEIOS now in SUIOS.
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -104,7 +101,6 @@ CIOSPRF  = 'srf'
 CIOISPRF = 'isprf'
 
 NPCKFGP  = 1
-NPCKFGP5 = 1
 NPCKFCF  = 1
 NPCKFXF  = 1
 NPCKFGX  = 1
@@ -125,9 +121,7 @@ CALL POSNAM(NULNAM,'NAMIOS')
 READ(NULNAM,NAMIOS)
 
 WRITE(NULOUT,'('' SUIOS PRINTS '')')
-WRITE(NULOUT,'('' NPCKFGP = '',I2,&
- & '' NPCKFGP5= '',I2 )')&
- & NPCKFGP,NPCKFGP5  
+WRITE(NULOUT,'('' NPCKFGP = '',I2)') NPCKFGP
 WRITE(NULOUT,'('' NPCKFCF = '',I2,&
  & '' NPCKFXF = '',I2,&
  & '' NPCKFGX = '',I2 )')&

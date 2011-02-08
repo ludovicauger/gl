@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_FORCING_VERT_SHIFT
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 INTERFACE
@@ -26,6 +28,8 @@ END MODULE MODI_FORCING_VERT_SHIFT
 !      #########################################
        SUBROUTINE FORCING_VERT_SHIFT(PZS_ATM,PZS_SURF,PTA_ATM,PQA_ATM,PPA_ATM,PRHOA_ATM, &
                                      PTA_SURF,PQA_SURF,PPA_SURF,PRHOA_SURF               )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      #########################################
 !
 !
@@ -90,6 +94,8 @@ REAL, DIMENSION(SIZE(PRHOA_ATM)) :: ZRHOA_SURF ! approximated density
 !
 ! ---------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FORCING_VERT_SHIFT',0,ZHOOK_HANDLE)
 ZQA_ATM = PQA_ATM / PRHOA_ATM
 !
 !*       1.  climatological gradient for temperature
@@ -131,4 +137,5 @@ PQA_SURF = ZQA_SURF * PRHOA_ATM
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('FORCING_VERT_SHIFT',1,ZHOOK_HANDLE)
 END SUBROUTINE FORCING_VERT_SHIFT

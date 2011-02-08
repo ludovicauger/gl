@@ -37,6 +37,7 @@ SUBROUTINE SUCAPE(KULOUT)
 !     --------------
 !        ORIGINAL : 03/2001
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   2010-03-11, J.M. Piriou: change NETAPES default value.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,9 +62,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -------------------
 IF (LHOOK) CALL DR_HOOK('SUCAPE',0,ZHOOK_HANDLE)
 NCAPEITER=NBITER
-NETAPES=2
+NETAPES=1
 GCAPERET=0._JPRB
-GCAPEPSD=30000._JPRB
+GCAPEPSD=0.7_JPRB
 
 !      ----------------------------------------------------------------
 !*       2.    MODIFIES DEFAULT VALUES. READ NAMELIST.

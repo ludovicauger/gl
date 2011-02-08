@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE AROEND_IO_SURF_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *AROEND_IO_SURF_n* - routine to close IO files in MESONH universe 
@@ -49,6 +51,8 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AROEND_IO_SURF_N',0,ZHOOK_HANDLE)
 CACTION='     '
 
 IF (CFILETYPE == 'FA' ) THEN
@@ -57,4 +61,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AROEND_IO_SURF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE AROEND_IO_SURF_n

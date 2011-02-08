@@ -1,5 +1,7 @@
 !     ######spl
     MODULE MODI_DIAG_ISBA_n
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -49,6 +51,8 @@ SUBROUTINE DIAG_ISBA_n(HPROGRAM,                                               &
                        PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,               &
                        PZ0, PZ0H, PT2M, PQ2M, PHU2M, PZON10M, PMER10M,         &
                        PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV        )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DIAG_ISBA_n * - Stores ISBA diagnostics
@@ -121,6 +125,8 @@ REAL, DIMENSION(:), INTENT(OUT) :: PFMV     ! meridian momentum flux (m2/s2)
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_ISBA_N',0,ZHOOK_HANDLE)
 IF (LSURF_BUDGET) THEN
   PRN      = XAVG_RN
   PH       = XAVG_H
@@ -155,4 +161,5 @@ END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_ISBA_n

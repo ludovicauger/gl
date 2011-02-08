@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE BL89(PZZ,PDZZ,PTHVREF,PTHLM,KRR,PRM,PTKEM,PLM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################
 !
 !!****  *BL89* -
@@ -93,6 +95,8 @@ REAL    :: ZTEST,ZTEST0,ZTESTM ! test for vectorization
 REAL    :: Z2SQRT2
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('BL89',0,ZHOOK_HANDLE)
 Z2SQRT2=2.*SQRT(2.)
 IIU=SIZE(PTKEM,1)
 IJU=SIZE(PTKEM,2)
@@ -283,4 +287,5 @@ ELSE
 END IF
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('BL89',1,ZHOOK_HANDLE)
 END SUBROUTINE BL89

@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_TREAT_BATHYFIELD
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE TREAT_BATHYFIELD(HPROGRAM,HSCHEME,HFILETYPE,    &
@@ -26,6 +28,8 @@ END MODULE MODI_TREAT_BATHYFIELD
       SUBROUTINE TREAT_BATHYFIELD(HPROGRAM,HSCHEME,HFILETYPE,    &
                             HSUBROUTINE,HFILENAME,HNCVARNAME,   &
                             HFIELD, PPGDARRAY,HSFTYPE               )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *TREAT_BATHYFIELD* chooses which treatment subroutine to use to read 
@@ -90,6 +94,8 @@ CHARACTER(LEN=3),   INTENT(IN),    OPTIONAL :: HSFTYPE
 INTEGER :: ILUOUT
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TREAT_BATHYFIELD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.     Selection of type of reading (and point by point treatment)
@@ -138,4 +144,5 @@ SELECT CASE (HSUBROUTINE)
 END SELECT
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('TREAT_BATHYFIELD',1,ZHOOK_HANDLE)
 END SUBROUTINE TREAT_BATHYFIELD

@@ -1,4 +1,6 @@
 MODULE MODI_TEB_CANOPY
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE
 
@@ -58,6 +60,8 @@ SUBROUTINE TEB_CANOPY(KI,KLVL,PZ,PZF,PDZ,PDZF,PBLD,PBLD_HEIGHT,PWALL_O_HOR,PPA,P
                       PUW_ROAD, PDUWDU_ROAD, PUW_ROOF, PDUWDU_ROOF,                              &
                       PH_ROAD,PH_WALL,PH_ROOF,PE_ROAD,PE_ROOF,PAC_ROAD,                          &
                       PFORC_U,PDFORC_UDU,PFORC_E,PDFORC_EDE,PFORC_T,PDFORC_TDT,PFORC_Q,PDFORC_QDQ)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *TEB_CANOPY_n * - prepares forcing for canopy air model
@@ -150,6 +154,8 @@ REAL, DIMENSION(KI,KLVL) :: ZEXN      ! Exner function        at full levels
 !
 !*      1.2    Proportion of horizontal surfaces for each canopy level
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TEB_CANOPY',0,ZHOOK_HANDLE)
 ZSH(:,:) = 0.
 ZSH(:,1) = (1.-PBLD(:))
 !
@@ -334,4 +340,5 @@ END DO
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('TEB_CANOPY',1,ZHOOK_HANDLE)
 END SUBROUTINE TEB_CANOPY

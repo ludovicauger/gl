@@ -1,5 +1,7 @@
 !     #######################
       SUBROUTINE COVER301_573
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 !
 USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_SEA, XDATA_WATER, &
@@ -38,6 +40,8 @@ IMPLICIT NONE
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COVER301_573',0,ZHOOK_HANDLE)
 LDATA_IRRIG = .FALSE.
 !
 !------------------------------------------------------------------------------
@@ -596,4 +600,5 @@ END DO
 !-------------------------------------------------------------------------------
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('COVER301_573',1,ZHOOK_HANDLE)
 END SUBROUTINE COVER301_573

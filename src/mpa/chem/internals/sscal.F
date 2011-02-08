@@ -1,5 +1,7 @@
 !     ######spl
       subroutine sscal(n,sa,sx,incx)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c
 c     scales a vector by a constant.
 c     uses unrolled loops for increment equal to 1.
@@ -10,7 +12,12 @@ c
       real sa,sx(*)
       integer i,incx,m,mp1,n,nincx
 c
-      if( n.le.0 .or. incx.le.0 )return
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SSCAL',0,ZHOOK_HANDLE)
+      if( n.le.0 .or. incx.le.0 ) THEN 
+        IF (LHOOK) CALL DR_HOOK('SSCAL',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       if(incx.eq.1)go to 20
 c
 c        code for increment not equal to 1
@@ -19,6 +26,7 @@ c
       do 10 i = 1,nincx,incx
         sx(i) = sa*sx(i)
    10 continue
+      IF (LHOOK) CALL DR_HOOK('SSCAL',1,ZHOOK_HANDLE)
       return
 c
 c        code for increment equal to 1
@@ -31,7 +39,10 @@ c
       do 30 i = 1,m
         sx(i) = sa*sx(i)
    30 continue
-      if( n .lt. 5 ) return
+      if( n .lt. 5 )  THEN 
+        IF (LHOOK) CALL DR_HOOK('SSCAL',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
    40 mp1 = m + 1
       do 50 i = mp1,n,5
         sx(i) = sa*sx(i)
@@ -40,5 +51,6 @@ c
         sx(i + 3) = sa*sx(i + 3)
         sx(i + 4) = sa*sx(i + 4)
    50 continue
+      IF (LHOOK) CALL DR_HOOK('SSCAL',1,ZHOOK_HANDLE)
       return
       end

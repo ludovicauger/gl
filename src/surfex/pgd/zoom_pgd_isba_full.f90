@@ -5,6 +5,8 @@
 !-----------------------------------------------------------------
 !     ###########################################################
       SUBROUTINE ZOOM_PGD_ISBA_FULL(HPROGRAM,HINIFILE,HINIFILETYPE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 
 !!
@@ -77,6 +79,8 @@ REAL, DIMENSION(:,:), POINTER     :: ZWDRAIN ! drainage coef. on all surface poi
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZOUTB   ! runoff coef. on all surface points
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZOUTW   ! drainage coef. on all surface points
 !------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_ISBA_FULL',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IF (.NOT. LECOCLIMAP) THEN
@@ -161,4 +165,5 @@ DEALLOCATE(ZOUTW)
 CALL CLEAN_PREP_OUTPUT_GRID
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_ISBA_FULL',1,ZHOOK_HANDLE)
 END SUBROUTINE ZOOM_PGD_ISBA_FULL

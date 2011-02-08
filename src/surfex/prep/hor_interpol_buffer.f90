@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_HOR_INTERPOL_BUFFER
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
 !
@@ -18,6 +20,8 @@ END INTERFACE
 END MODULE MODI_HOR_INTERPOL_BUFFER
 !     #################################################################################
 SUBROUTINE HOR_INTERPOL_BUFFER(KLUOUT,PFIELDIN,PFIELDOUT)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *HOR_INTERPOL_BUFFER * - Only extrapolation
@@ -67,6 +71,8 @@ INTEGER                         :: INO      ! output number of points
 !
 !*      1.    Initialisation of the output mask
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_BUFFER',0,ZHOOK_HANDLE)
 INO = SIZE(XLAT_OUT)
 ALLOCATE(IMASKOUT(INO))
 CALL GET_SURF_MASK_n(CMASK,INO,IMASKOUT,NNI,KLUOUT)
@@ -80,4 +86,5 @@ CALL PACK_SAME_RANK(IMASKOUT,PFIELDIN,PFIELDOUT)
 DEALLOCATE(IMASKOUT)
 
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_BUFFER',1,ZHOOK_HANDLE)
 END SUBROUTINE HOR_INTERPOL_BUFFER

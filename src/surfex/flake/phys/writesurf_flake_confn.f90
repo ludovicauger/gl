@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_WRITESURF_FLAKE_CONF_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE WRITESURF_FLAKE_CONF_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_WRITESURF_FLAKE_CONF_n
 !
 !     ######################################################
       SUBROUTINE WRITESURF_FLAKE_CONF_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################
 !
 !!****  *WRITESURF_FLAKE_CONF* - routine to read the configuration for FLAKE
@@ -66,9 +70,14 @@ INTEGER :: ILUDES
 !-------------------------------------------------------------------------------
 !NAMELIST/NAM_DIAG_FLAKEn/LWATER_PROFILE,XZW_PROFILE
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_FLAKE_CONF_N',0,ZHOOK_HANDLE)
 CALL GET_DEFAULT_NAM_n(HPROGRAM,'WRITE',ILUDES)
 !
-IF (ILUDES==0) RETURN
+IF (ILUDES==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITESURF_FLAKE_CONF_N',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -84,4 +93,5 @@ WRITE(UNIT=ILUDES,NML=NAM_DIAG_FLAKEn)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_FLAKE_CONF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_FLAKE_CONF_n

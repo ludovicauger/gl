@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE FMWRITT0(HFILEM,HRECFM,HFIPRI,KLENG,TFIELD,KGRID,&
                            KLENCH,HCOMMENT,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *FMWRITT0* - routine to write a date scalar into a "FM"-file
@@ -70,6 +72,8 @@ CHARACTER(LEN=JPXKRK)          :: YCOMMENT  ! Comment string
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FMWRITT0',0,ZHOOK_HANDLE)
 YRECFM=TRIM(HRECFM)//'%TDATE'   ! array of rank 3 for date is written in file
 YCOMMENT='YYYYMMDD'
 ITDATE(1)=TFIELD%TDATE%YEAR
@@ -83,4 +87,5 @@ CALL FM_WRIT(HFILEM,YRECFM,HFIPRI,1,TFIELD%TIME,0,7,YCOMMENT,KRESP)
 !
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FMWRITT0',1,ZHOOK_HANDLE)
 END SUBROUTINE FMWRITT0

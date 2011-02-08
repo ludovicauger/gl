@@ -21,8 +21,6 @@ USE YOMFPC   , ONLY : CFPDOM   ,CFP2DF   ,C1FP3DF  ,&
  & NFP3S  
 USE YOMCT0B  , ONLY : LECMWF
 
-#ifdef DOC
-
 !**** *SUFPDYN*  - INITIALIZE REQUESTS ON DYNAMICS
 
 !     PURPOSE.
@@ -115,12 +113,11 @@ USE YOMCT0B  , ONLY : LECMWF
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPP 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPH 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KTFPTH 
@@ -157,6 +154,9 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KISFP(NFPDOM,NFP3S,NFP3DFS)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KI2FP(NFPDOM,NFP2DF) 
 LOGICAL           ,INTENT(IN)    :: LDNOFIL 
 CHARACTER(LEN=120),INTENT(IN)    :: CDYFILE 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
 CHARACTER (LEN = 39) ::  CLNOTE
@@ -171,9 +171,13 @@ INTEGER(KIND=JPIM) :: I, I2DF, I3DF, IDIM, IERR, IXD, J, JDOM,&
  & JF, JFLD, JL, JLEV, JSCAN  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "sufpdom.intfb.h"
+
+!     ------------------------------------------------------------------
 
 #include "namfpdyp.h"
 #include "namfpdyh.h"
@@ -181,10 +185,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namfpdyv.h"
 #include "namfpdys.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUFPDYN',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*       1. INITIALIZE REQUESTS IF NO POST-PROCESSING CONTROL FILE
 !           ------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUFPDYN',0,ZHOOK_HANDLE)
 IXD=JPOSDOM
 
 IF (LECMWF) THEN
@@ -658,5 +665,6 @@ IF (.NOT.LDNOFIL) THEN
 
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPDYN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPDYN

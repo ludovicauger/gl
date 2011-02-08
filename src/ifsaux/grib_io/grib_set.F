@@ -1,4 +1,6 @@
       SUBROUTINE grib_set(what, kvec, nvec)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       implicit none
 
       character*(*), intent(in) :: what
@@ -8,7 +10,12 @@
 #include "grib_internal.h"
       integer j, idgl
 
-      if (nvec <= 0) return
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('GRIB_SET',0,ZHOOK_HANDLE)
+      if (nvec <= 0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('GRIB_SET',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 
       if (what == 'nloen' .or. what == 'NLOEN') then
 
@@ -65,4 +72,5 @@
 
       endif
 
+      IF (LHOOK) CALL DR_HOOK('GRIB_SET',1,ZHOOK_HANDLE)
       END SUBROUTINE grib_set

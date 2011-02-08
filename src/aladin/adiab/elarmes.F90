@@ -7,13 +7,12 @@ SUBROUTINE ELARMES(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 
 !     ------------------------------------------------------------------
 !**** *ELARMES - semi-LAgrangian scheme:
-!                Research of the MEdium point on the Sphere.
-!                (and also the origin point).
+!                Research of the origin point on the Sphere.
 
 !     Purpose.
 !     --------
 
-!      The computation of the location of the medium point "M" of
+!      The computation of the location of the interpolation of
 !     the lagrangian trajectory is performed by an iterative
 !     method described by Robert and adapted to the sphere by M. Rochas.
 !     Trajectories are great circles for spherical geometry.
@@ -160,12 +159,13 @@ SUBROUTINE ELARMES(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 !        07-Nov-2007 J. Masek      Dataflow for new SLHD interpolators.
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
+!        K. Yessad (Nov 2009): keep LLO.OR.LELTRA=T only in SL2TL.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
 USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0    , ONLY : NCONF    ,LPC_NESCT,LVERCOR
+USE YOMCT0    , ONLY : NCONF    ,LPC_NESCT,LVERCOR  ,LTWOTL
 USE YOMCVER   , ONLY : LSVTSM   
 USE YOMDIM    , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NDGSAH   ,&
  & NDGENH   ,NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,NRLEVX
@@ -428,6 +428,7 @@ ENDIF
 
 !*       1.2   Miscellaneous preliminary initialisations.
 
+! in practical LLO.OR.LELTRA should now be always T for SL2TL.
 LLO=LDSETTLS.OR.LPC_NESCT.OR.(NCURRENT_ITER>0)
 
 ! deactivate computation of SLHD weights
@@ -511,8 +512,8 @@ DO JITER=1,NITMP
         ZTXO = MIN(MAX(ZTXO,ZDLUN),ZDLUX)
         ZTYO = MIN(MAX(ZTYO,ZDGUN),ZDGUX)
 
-        !   - Fill the array elements by coordinates of the middle point
-        !     Set the middle point to the arrival point if it is left or right
+        !   - Fill the array elements by coordinates of the origin point
+        !     Set the origin point to the arrival point if it is left or right
         !     out of C+I zone
 
         IF(LLO.OR.LELTRA) THEN
@@ -559,7 +560,10 @@ DO JITER=1,NITMP
 
         !   - Compute the relative coordinates of departure point of trajectory
 
-        IF(LLO) THEN
+        IF(LELTRA) THEN
+          ZPU=PUF(JROF,JLEV)
+          ZPV=PVF(JROF,JLEV)
+        ELSEIF(LLO) THEN
           ZPU=0.5_JPRB*(PUF(JROF,JLEV)+PB2(JROF,MSLB2URL+JLEV-1))
           ZPV=0.5_JPRB*(PVF(JROF,JLEV)+PB2(JROF,MSLB2VRL+JLEV-1))
           IF(VBH(JLEV) > 1.E-5_JPRB .OR. NCONF /= 1 .OR..NOT.LSVTSM) THEN
@@ -584,8 +588,8 @@ DO JITER=1,NITMP
         ZTXO = MIN(MAX(ZTXO,ZDLUN),ZDLUX)
         ZTYO = MIN(MAX(ZTYO,ZDGUN),ZDGUX)
 
-        !   - Fill the array elements by coordinates of the middle point
-        !     Set the middle point to the arrival point if it is left or right
+        !   - Fill the array elements by coordinates of the origin point
+        !     Set the origin point to the arrival point if it is left or right
         !     out of C+I zone
 
         IF(LLO.OR.LELTRA) THEN
@@ -666,6 +670,8 @@ ENDDO
 !              ------------------------------------------------
 
 IF (.NOT.(LLO.OR.LELTRA)) THEN
+  ! this case may occur only for SL3TL scheme.
+  IF (LTWOTL) CALL ABOR1(' ELARMES 3 ')
 
   ZVETAON=(1.0_JPRB-VETAON)*VETAH(0)+VETAON*VETAF(1)
   ZVETAOX=(1.0_JPRB-VETAOX)*VETAH(NFLEVG)+VETAOX*VETAF(NFLEVG)

@@ -2,6 +2,8 @@
       SUBROUTINE ps2str(nlevel,zen,rsfc,tauu,omu,gu,
      $     dsdh, nid, delta,
      $     fdr, fup, fdn, edr, eup, edn)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       IMPLICIT NONE
 C_________________________________________________
@@ -122,6 +124,8 @@ C NLEVEL = nlayer + 1 = number of levels
 
 C initial conditions:  pi*solar flux = 1;  diffuse incidence = 0
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('PS2STR',0,ZHOOK_HANDLE)
       pifs = 1.      
       fdn0 = 0.
 
@@ -452,5 +456,6 @@ C the following equations are from pg 16,291  equations 31 & 32
    60 CONTINUE
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('PS2STR',1,ZHOOK_HANDLE)
       RETURN
       END

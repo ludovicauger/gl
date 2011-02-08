@@ -42,14 +42,18 @@ REAL(KIND=JPRB)    :: Z_SZZ0N,Z_SDEPN,ZEPS,ZPEPS
          
 ALLOCATABLE :: zsur1,zsur3,Z_WSAT,ZLSM,ZIVEG,ZD2,Z_SAB,Z_VEG,Z_LAI,Z_WPMX,Z_WSMX,Z_WP,Z_WS
           
-LOGICAL :: llmap
+LOGICAL :: LLERR,LLMAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
          
 !      -----------------------------------------------------------------
 namelist/namcheck_limits/ CL_FNAME1,CL_FNAME3 
 !      -----------------------------------------------------------------
 
-#include "echien.intfb.h"
+INTERFACE
+#include "echien.h"
+#include "sucst_ifsaux.h"
+END INTERFACE
+
 #include "sucst.intfb.h"
 #include "sudyncore.intfb.h"
 #include "updcal.intfb.h"
@@ -141,20 +145,21 @@ ENDIF
  
 IUDATE=IDATEF1(1)*10000+IDATEF1(2)*100+IDATEF1(3)
  
+LLERR=.TRUE.
 OPEN (NULNAM,FILE='fort.4',STATUS='OLD',FORM='FORMATTED',ERR=904)
+LLERR=.FALSE.
+904  CONTINUE
+IF (LLERR) THEN
+  WRITE(NULOUT,'(''check_limits : namelist - problem to open fort.4'')')
+  CALL ABOR1('CHECK_LIMITS : namelist - problem to open fort.4')
+ENDIF
+
 CALL SUDYNCORE          ! yomdyncore
 CALL SUCST(6,IUDATE,IUSSSS,0)
 CLOSE(NULNAM)
-GO TO 500
 
-904  CONTINUE
-WRITE(NULOUT,'(''check_limits : namelist - problem to open fort.4'')')
-STOP 1
-
-500 CONTINUE
- 
+CALL SUCST_IFSAUX
 ZVT1 = RTIMST
-      
 call fadies(irep,13,idatef3)
  
 if (irep/=0) then

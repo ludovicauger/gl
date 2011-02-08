@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_NONZEROTERMS(KINDEX, KINDEXDIM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ########################################
 !! This code has been created automatically by preprocessor m10,
 !! version: 9.7, copyright 1995-1999 by Meteo France/Universite Paul Sabatier.
@@ -45,6 +47,8 @@ IMPLICIT NONE
 INTEGER, INTENT(IN)                          :: KINDEXDIM
 INTEGER, INTENT(OUT), DIMENSION(2,KINDEXDIM) :: KINDEX
 ! check if output array is large enough
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_NONZEROTERMS',0,ZHOOK_HANDLE)
 IF (KINDEXDIM.LT.593) THEN
   STOP 'CH_NONZEROTERMS ERROR: array KINDEX is too small!'
 END IF
@@ -1234,5 +1238,6 @@ END IF
  KINDEX(2, 592)=128
  KINDEX(1, 593)=40
  KINDEX(2, 593)=128
+IF (LHOOK) CALL DR_HOOK('CH_NONZEROTERMS',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE CH_NONZEROTERMS

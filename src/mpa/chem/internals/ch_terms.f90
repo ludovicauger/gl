@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_TERMS(PTIME,PCONC,PTERMS,KMI,KVECNPT,KEQ,KREAC)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ##################################################
 !! This code has been created automatically by preprocessor m10,
 !! version: 9.7, copyright 1995-1999 by Meteo France/Universite Paul Sabatier.
@@ -51,6 +53,8 @@ REAL,    INTENT(OUT), DIMENSION(KVECNPT,KEQ,KREAC):: PTERMS
 INTEGER, INTENT(IN)                               :: KMI
 !!
 TYPE(CCSTYPE), POINTER                            :: TPK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_TERMS',0,ZHOOK_HANDLE)
 TPK=>TACCS(KMI)
 ! /BEGIN_CODE/
  TPK%O1D(:)=(TPK%K002(:)*PCONC(:,JP_O3))/(TPK%K020(:)*TPK%N2(:)+TPK%K021(:)*TPK%O2(:)+&
@@ -1847,5 +1851,6 @@ PTERMS(:,:,:) = 0.0
 !PTERMS(XO2,K128) = -K128*<XO2>*<NO3>
  PTERMS(:,40,128) = -TPK%K128(:)*PCONC(:,40)*PCONC(:,5)
  
+IF (LHOOK) CALL DR_HOOK('CH_TERMS',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE CH_TERMS

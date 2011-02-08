@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PACK_PGD_ISBA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PACK_PGD_ISBA(HPROGRAM,                                    &
@@ -29,6 +31,8 @@ END MODULE MODI_PACK_PGD_ISBA
                                PAOSIP, PAOSIM, PAOSJP, PAOSJM,              &
                                PHO2IP, PHO2IM, PHO2JP, PHO2JM,              &
                                PSSO_SLOPE                                   )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PACK_PGD_ISBA* packs ISBA physiographic fields from all surface points to ISBA points
@@ -100,6 +104,8 @@ INTEGER, DIMENSION(:), POINTER :: IMASK  ! mask for packing from complete field 
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PACK_PGD_ISBA',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.      Number of points and packing
@@ -137,4 +143,5 @@ CALL PACK_SAME_RANK(IMASK,PSSO_SLOPE(:),XSSO_SLOPE(:))
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PACK_PGD_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_PGD_ISBA

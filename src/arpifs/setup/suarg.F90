@@ -57,6 +57,7 @@ SUBROUTINE SUARG
 !                                                              the initial file
 !        R. El Khatib  27-Apr-2007 Re-enable the possibility to switch off MPI
 !        J.Woyciech/R. El Khatib Dec 09 Bf: call to fanion replaced by call to faveur 
+!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -104,7 +105,8 @@ INTEGER(KIND=JPIM) :: IABORT, IDGNH, ILEN, ILEN1, &
  & ILEN2, ILEN4, ILENR2, ILEVMN, ILEVMX, INBARI, INC, IOPTVAL, IREP, &
  & ISDAY, ISHOUR, ISSSS, ITAG, IUDATE, IUDGL, IUDLON, IUFLEV, &
  & IUNTIN, IUQUAD, IUSMAX, IUSSSS, IUSTTYP, JGL, JLEV,ISTEP  ,&
- & IKNGRIB, INGRIB, IKNBPDG, IKNBCSP, INBITS, IKSTRON, ISTRON, IKPUILA, IPUILA, IKDMOPL
+ & IKNGRIB, INGRIB, IKNBPDG, IKNBCSP, IKSTRON, ISTRON, IKPUILA, IKDMOPL
+! INTEGER(KIND=JPIM) :: IPUILA, INBITS
 
 INTEGER(KIND=JPIM) :: IARGS=0
 INTEGER(KIND=JPIM) :: GET_OPT
@@ -112,7 +114,7 @@ INTEGER(KIND=JPIM) :: IEXIST,IIEXIST(NPROC)
 
 LOGICAL :: LLEXIST, LLFICP, LLGGEXIST, LLMAP, LLSPEXIST, LLARPEGE
 LOGICAL :: LLARGBROADCAST
-LOGICAL :: LLEXIS, LLCOSP
+! LOGICAL :: LLEXIS, LLCOSP
 
 REAL(KIND=JPRB) :: Z_RINC, ZEPS, ZLOCEN, ZMUCEN, ZPREF, ZSTRET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -122,9 +124,12 @@ TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "chien.h"
+#include "echien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "chien.intfb.h"
-#include "echien.intfb.h"
 #include "mod_ini.intfb.h"
 #include "updcal.intfb.h"
 

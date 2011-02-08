@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE schu(nz,o2col,iw,secchi,dto2,xscho2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -225,6 +227,8 @@ c  49500-49000.5 cm-1
      l,0.00000D+00/
 
 c initialize R(M)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SCHU',0,ZHOOK_HANDLE)
       do lev = 1, nz
         rjm(lev) = 0.D+00
         rjo2(lev) = 0.D+00
@@ -261,4 +265,5 @@ c do the last level seperate, as it is implied that o2col(nz) = 0.
       dto2(nz,iw) = 0.
       xscho2(nz,iw) = rjo2(nz)/rjm(nz)
 
+      IF (LHOOK) CALL DR_HOOK('SCHU',1,ZHOOK_HANDLE)
       end

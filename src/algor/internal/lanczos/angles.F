@@ -1,4 +1,6 @@
       SUBROUTINE ANGLES(N,J,RNM,RA,Q,WRK,COSQR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C
 C     .. Parameters ..
@@ -18,6 +20,8 @@ C     .. External Subroutines ..
       EXTERNAL          STORE
 C     .. Executable Statements ..
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ANGLES',0,ZHOOK_HANDLE)
       DO 20 I = 1, J - 1
          CALL STORE(N,RETRQ,I,WRK)
          IF (RNM.EQ.0.0E0) THEN
@@ -31,5 +35,5 @@ C
       ELSE
          COSQR(J) = DDOT(N,RA,1,Q,1)/RNM
       END IF
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('ANGLES',1,ZHOOK_HANDLE)
       END

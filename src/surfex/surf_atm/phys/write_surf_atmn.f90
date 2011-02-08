@@ -1,5 +1,7 @@
 !     ####################################
       SUBROUTINE WRITE_SURF_ATM_n(HPROGRAM,HWRITE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################
 !
 !!****  *WRITE_SURF_ATM_n* - routine to write surface variables 
@@ -79,6 +81,8 @@ CHARACTER(LEN=100) :: YCOMMENT
 INTEGER            :: IRESP
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURF_ATM_N',0,ZHOOK_HANDLE)
 CPROGNAME = HPROGRAM
 !
 !*       1.     Configuration and cover fields:
@@ -168,4 +172,5 @@ IF (NDIM_TOWN>0) CALL WRITE_TOWN_n(HPROGRAM,HWRITE)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_SURF_ATM_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURF_ATM_n

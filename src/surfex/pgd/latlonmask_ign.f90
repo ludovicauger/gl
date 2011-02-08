@@ -1,5 +1,7 @@
 !     ##################################
       SUBROUTINE LATLONMASK_IGN(KGRID_PAR,PGRID_PAR,OLATLONMASK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################
 !
 !!**** *LATLONMASK* builds the latitude and longitude mask including the grid
@@ -74,6 +76,8 @@ INTEGER                           :: IL       ! Number og grid points
 INTEGER                           :: JLAT, JLON
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('LATLONMASK_IGN',0,ZHOOK_HANDLE)
 OLATLONMASK(:,:) = .FALSE.
 !
 !-------------------------------------------------------------------------------
@@ -137,4 +141,5 @@ WHERE (        ZX_MASK(:,:) >= ZXMIN .AND. ZX_MASK(:,:) <= ZXMAX   &
 END WHERE
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('LATLONMASK_IGN',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLONMASK_IGN

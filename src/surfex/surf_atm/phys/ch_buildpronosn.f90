@@ -1,5 +1,7 @@
 !!    ############################
       MODULE MODI_BUILD_PRONOSLIST_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ############################
 !!
 !
@@ -19,6 +21,8 @@ END MODULE MODI_BUILD_PRONOSLIST_n
 !!
 !!    #######################################################################
       SUBROUTINE BUILD_PRONOSLIST_n(TPEMISS,TPPRONOS,KCH,KLUOUT,KVERB)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    #######################################################################
 !!
 !!*** *BUILD_PRONOSLIST*
@@ -83,6 +87,8 @@ INTEGER :: IEQ
 !*    EXECUTABLE STATEMENTS
 !     ---------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('BUILD_PRONOSLIST_N',0,ZHOOK_HANDLE)
 IF (KVERB >= 6) THEN
   WRITE(KLUOUT,*) '********     SUBROUTINE (CHIMIE): BUILD_PRONOSLIST     ********'
 END IF
@@ -214,6 +220,7 @@ IF (KVERB >= 6) THEN
   WRITE(KLUOUT,*) '******** END SUBROUTINE (CHIMIE): BUILD_PRONOSLIST     ********'
 END IF
 
+IF (LHOOK) CALL DR_HOOK('BUILD_PRONOSLIST_N',1,ZHOOK_HANDLE)
 CONTAINS 
 !!
 !!    ###########################
@@ -262,9 +269,12 @@ INTEGER              :: JI
 !*    EXECUTABLE STATEMENTS
 !     ---------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('BUILD_PRONOSLIST_N:TAB2SPACE',0,ZHOOK_HANDLE)
 DO JI=1,LEN_TRIM(HTEXT)
   IF (HTEXT(JI:JI) == YPTAB) HTEXT(JI:JI) = ' '
 END DO
+IF (LHOOK) CALL DR_HOOK('BUILD_PRONOSLIST_N:TAB2SPACE',1,ZHOOK_HANDLE)
 END SUBROUTINE TAB2SPACE
 
 END SUBROUTINE BUILD_PRONOSLIST_n

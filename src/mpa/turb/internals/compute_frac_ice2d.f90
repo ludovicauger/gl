@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE COMPUTE_FRAC_ICE2D(HFRAC_ICE,PFRAC_ICE,PP,PT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !    ##########################################################
 !
 !
@@ -55,6 +57,8 @@ REAL, DIMENSION(1,SIZE(PT,1),SIZE(PT,2)) :: ZP,ZT,ZFRAC_ICE
 !------------------------------------------------------------------------
 !                1. INITIALISATION
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COMPUTE_FRAC_ICE2D',0,ZHOOK_HANDLE)
 ZP(1,:,:)=PP(:,:)
 ZT(1,:,:)=PT(:,:)
 ZFRAC_ICE(1,:,:)=PFRAC_ICE(:,:)
@@ -62,4 +66,5 @@ ZFRAC_ICE(1,:,:)=PFRAC_ICE(:,:)
 CALL COMPUTE_FRAC_ICE3D(HFRAC_ICE,ZFRAC_ICE,ZP,ZT)
 PFRAC_ICE(:,:)=ZFRAC_ICE(1,:,:)
 
+IF (LHOOK) CALL DR_HOOK('COMPUTE_FRAC_ICE2D',1,ZHOOK_HANDLE)
 END SUBROUTINE COMPUTE_FRAC_ICE2D

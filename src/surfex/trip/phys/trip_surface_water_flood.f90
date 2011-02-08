@@ -1,5 +1,7 @@
 !######
 MODULE MODI_TRIP_SURFACE_WATER_FLOOD
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 !
@@ -96,6 +98,8 @@ END MODULE MODI_TRIP_SURFACE_WATER_FLOOD
                                            PSOUT_ALL,PVEL_ALL,PFSTO_ALL,PFSTO2_ALL,&       
                                            PSOURCE_ALL,PFIN_ALL,PFOUT_ALL,PWFLOOD, &
                                            PSFLOOD_ALL,PHS_ALL,PTAB_F,PTAB_H,PTAB_VF   )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *TRIP_SURFACE_WATER_FLOOD*  
@@ -229,6 +233,8 @@ REAL    :: ZQ1,ZQ2,ZQ3,ZQ4
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TRIP_SURFACE_WATER_FLOOD',0,ZHOOK_HANDLE)
 ILON = SIZE(PLEN,1)
 ILAT = SIZE(PLEN,2)
 !
@@ -461,4 +467,5 @@ DEALLOCATE(ZQIN)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('TRIP_SURFACE_WATER_FLOOD',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIP_SURFACE_WATER_FLOOD

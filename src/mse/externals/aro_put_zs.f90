@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE ARO_PUT_ZS(HPROGRAM,KI,PZS)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 
 !!****  *ARO_PUT_ZS_n* - interface routine to invoke put_zs
@@ -46,7 +48,10 @@ REAL, DIMENSION(KI), INTENT(IN)  :: PZS     ! orography
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ARO_PUT_ZS',0,ZHOOK_HANDLE)
 CALL PUT_ZS_N(HPROGRAM,KI,PZS)
 
 
+IF (LHOOK) CALL DR_HOOK('ARO_PUT_ZS',1,ZHOOK_HANDLE)
 END SUBROUTINE ARO_PUT_ZS

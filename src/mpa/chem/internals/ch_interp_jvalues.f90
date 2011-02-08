@@ -2,6 +2,8 @@
        SUBROUTINE CH_INTERP_JVALUES(PJVALUES,PZZ, PZS, PALBUV, PZENITH,&
                                       KLON, KLAT, KLEV,                &
                                       NIB,NIE,NJB,NJE,NIU,NJU, KVERB, KLUOUT)
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ######################################
 ! 
 !!
@@ -82,6 +84,8 @@ INTEGER :: IJE  ! physical boundary
 
 !
 !---------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_INTERP_JVALUES',0,ZHOOK_HANDLE)
 IF (CPROGRAM == "MOD0D") THEN
 
 IIU=1
@@ -244,4 +248,5 @@ DEALLOCATE(ZALB1)
 DEALLOCATE(ZALB2)
 
 !
+IF (LHOOK) CALL DR_HOOK('CH_INTERP_JVALUES',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_INTERP_JVALUES

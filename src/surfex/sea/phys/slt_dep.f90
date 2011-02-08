@@ -1,5 +1,7 @@
 !######################
 MODULE MODI_SLT_DEP 
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   !######################
   !
   INTERFACE
@@ -29,6 +31,8 @@ END MODULE MODI_SLT_DEP
 !###########################################################
      SUBROUTINE SLT_DEP (PSVT, PFSVT,  PUSTAR,& 
                     PRESA, PTA, PRHODREF)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###########################################################
   !
   !!                   
@@ -95,6 +99,8 @@ END MODULE MODI_SLT_DEP
   !Default values
   !--------------
 ! Cf Ackermann (all to black carbon except water)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SLT_DEP',0,ZHOOK_HANDLE)
 ZRHOP = XDENSITY_SALT
 ZPI   = 2.*ASIN(1.)
 ZFAC  = (4./3.)*ZPI*ZRHOP*1.e-9
@@ -197,4 +203,5 @@ Stn(:,:) =0.
 !							       	       
 !---------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SLT_DEP',1,ZHOOK_HANDLE)
 END SUBROUTINE SLT_DEP

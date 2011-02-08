@@ -1,5 +1,7 @@
 !     ######spl
       FUNCTION LUNSAV (IVALUE, ISET)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INTEGER LUNSAV
       LOGICAL ISET
       INTEGER IVALUE
@@ -40,8 +42,11 @@ C-----------------------------------------------------------------------
       SAVE LUNIT
       DATA LUNIT/6/
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LUNSAV',0,ZHOOK_HANDLE)
       LUNSAV = LUNIT
       IF (ISET) LUNIT = IVALUE
+      IF (LHOOK) CALL DR_HOOK('LUNSAV',1,ZHOOK_HANDLE)
       RETURN
 C----------------------- End of Function LUNSAV ------------------------
       END

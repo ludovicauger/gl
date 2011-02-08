@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE SVJUST (YH, LDYH, IORD)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C      ##################################
       REAL YH
       INTEGER LDYH, IORD
@@ -56,7 +58,12 @@ C
 C
       DATA ONE /1.0E0/, ZERO /0.0E0/
 C
-      IF ((NQ .EQ. 2) .AND. (IORD .NE. 1)) RETURN
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SVJUST',0,ZHOOK_HANDLE)
+      IF ((NQ .EQ. 2) .AND. (IORD .NE. 1))  THEN 
+        IF (LHOOK) CALL DR_HOOK('SVJUST',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       NQM1 = NQ - 1
       NQM2 = NQ - 2
       GO TO (100, 200), METH
@@ -88,6 +95,7 @@ C Subtract correction terms from YH array. -----------------------------
         DO 160 I = 1, N
  160      YH(I,J) = YH(I,J) - YH(I,L)*EL(J)
  170    CONTINUE
+      IF (LHOOK) CALL DR_HOOK('SVJUST',1,ZHOOK_HANDLE)
       RETURN
 C Order increase. ------------------------------------------------------
 C Zero out next column in YH array. ------------------------------------
@@ -95,6 +103,7 @@ C Zero out next column in YH array. ------------------------------------
       LP1 = L + 1
       DO 190 I = 1, N
  190    YH(I,LP1) = ZERO
+      IF (LHOOK) CALL DR_HOOK('SVJUST',1,ZHOOK_HANDLE)
       RETURN
 C-----------------------------------------------------------------------
 C Stiff option...
@@ -121,6 +130,7 @@ C Subtract correction terms from YH array. -----------------------------
         DO 240 I = 1, N
  240      YH(I,J) = YH(I,J) - YH(I,L)*EL(J)
  250    CONTINUE
+      IF (LHOOK) CALL DR_HOOK('SVJUST',1,ZHOOK_HANDLE)
       RETURN
 C Order increase. ------------------------------------------------------
  300  DO 310 J = 1, LMAX
@@ -156,5 +166,6 @@ C Add correction terms to YH array. ------------------------------------
       DO 370 J = 3, NQP1
         CALL SAXPY (N, EL(J), YH(1,LP1), 1, YH(1,J), 1 )
  370  CONTINUE
+      IF (LHOOK) CALL DR_HOOK('SVJUST',1,ZHOOK_HANDLE)
       RETURN
       END SUBROUTINE SVJUST

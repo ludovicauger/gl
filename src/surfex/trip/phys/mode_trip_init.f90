@@ -1,5 +1,7 @@
 !###################
 MODULE MODE_TRIP_INIT
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###################
 !
 !!****  *MODE_TRIP_INIT*
@@ -85,6 +87,8 @@ INTEGER :: I, J, K
 !
 !*      procedure
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETNEXT',0,ZHOOK_HANDLE)
 IF(PRESENT(GMLON))THEN
 IF(GMLON)THEN
   DO J=1,KLAT
@@ -122,6 +126,7 @@ DO I=1,KLON
    ENDDO
 ENDDO
 !
+IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETNEXT',1,ZHOOK_HANDLE)
 END SUBROUTINE SETNEXT
 !
 !-------------------------------------------------------------------------------
@@ -155,6 +160,8 @@ INTEGER :: I, J, K
 !
 !*      procedure
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETAREA',0,ZHOOK_HANDLE)
 ZDLON=PRES
 ZDLAT=PRES
 !
@@ -169,6 +176,7 @@ DO J=1,KLAT
 !
 ENDDO
 !
+IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETAREA',1,ZHOOK_HANDLE)
 END SUBROUTINE SETAREA
 !
 !-------------------------------------------------------------------------------
@@ -208,6 +216,8 @@ INTEGER :: I, J, K
 !
 !*      procedure
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETLEN',0,ZHOOK_HANDLE)
 ZLON=0.0
 ZLAT=0.0
 !
@@ -236,6 +246,7 @@ ENDDO
 !
 PLEN=PLEN*PRATMED
 !
+IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETLEN',1,ZHOOK_HANDLE)
 END SUBROUTINE SETLEN
 !
 !-------------------------------------------------------------------------------
@@ -270,6 +281,8 @@ INTEGER :: I, J, IDIMTAB
 !
 !*      procedure
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETFLOODV',0,ZHOOK_HANDLE)
 IDIMTAB=SIZE(PTAB_F,3)
 !
 WHERE(PTAB_F(:,:,1)/=XTRIP_UNDEF)
@@ -295,6 +308,7 @@ DO I=2,IDIMTAB
 !
 ENDDO
 !
+IF (LHOOK) CALL DR_HOOK('MODE_TRIP_INIT:SETFLOODV',1,ZHOOK_HANDLE)
 END SUBROUTINE SETFLOODV
 !
 !-------------------------------------------------------------------------------

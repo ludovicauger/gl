@@ -1,4 +1,6 @@
 MODULE MODE_READ_CDF
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !===================================================================
 !
 CONTAINS
@@ -12,9 +14,12 @@ CHARACTER(LEN=80), INTENT(IN) :: line
 !
 include 'netcdf.inc'
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:HANDLE_ERR',0,ZHOOK_HANDLE)
 IF (status /= NF_NOERR) THEN
   CALL ABOR1_SFX('MODE_READ_NETCDF: HANDLE_ERR')
 END IF
+IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:HANDLE_ERR',1,ZHOOK_HANDLE)
 END SUBROUTINE HANDLE_ERR
 !-------------------------------------------------------------------
 !-------------------------------------------------------------------
@@ -39,6 +44,8 @@ REAL,DIMENSION(:),ALLOCATABLE :: ZVALU1D !value array
 !
 include 'netcdf.inc'
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:GET1DCDF',0,ZHOOK_HANDLE)
 PMISSVALUE=-9999.9
 ALLOCATE(NVARDIMID (NDIMS))
 ALLOCATE(NVARDIMLEN(NDIMS))
@@ -97,6 +104,7 @@ ENDIF
 PVALU1D(:)=ZVALU1D(:)
 IF (ALLOCATED(ZVALU1D  ))  DEALLOCATE(ZVALU1D)
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:GET1DCDF',1,ZHOOK_HANDLE)
 END SUBROUTINE GET1DCDF
 !-------------------------------------------------------------------
 !-------------------------------------------------------------------
@@ -125,6 +133,8 @@ REAL,DIMENSION(:,:),ALLOCATABLE :: ZVALU2D !value array
 !
 include 'netcdf.inc'
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:GET2DCDF',0,ZHOOK_HANDLE)
 PMISSVALUE=-9999.9 
 ALLOCATE(NVARDIMID (NDIMS))
 ALLOCATE(NVARDIMLEN(NDIMS))
@@ -188,6 +198,7 @@ HDIM1NAME=NVARDIMNAM(1)
 HDIM2NAME=NVARDIMNAM(2)
 IF (ALLOCATED(ZVALU2D  ))  DEALLOCATE(ZVALU2D)
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:GET2DCDF',1,ZHOOK_HANDLE)
 END SUBROUTINE GET2DCDF
 !--------------------------------------------------------------------
 !-------------------------------------------------------------------
@@ -223,6 +234,8 @@ include 'netcdf.inc'
 !
 !*    1.      Open the netcdf file 
 !             --------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:READ_LATLONVAL_CDF',0,ZHOOK_HANDLE)
 status=-9999
 kcdf_id=-9999
 HACTION='open netcdf'
@@ -376,6 +389,7 @@ IF (ALLOCATED(ZDIM2       ))  DEALLOCATE(ZDIM2  )
 IF (ALLOCATED(NVARDIMID   ))  DEALLOCATE(NVARDIMID )
 IF (ALLOCATED(NVARDIMNAM  ))  DEALLOCATE(NVARDIMNAM)
 IF (ALLOCATED(NVARDIMLEN  ))  DEALLOCATE(NVARDIMLEN)
+IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:READ_LATLONVAL_CDF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_LATLONVAL_CDF
 !------------------------------------------------------------------------------
 !==============================================================================
@@ -400,6 +414,8 @@ include 'netcdf.inc'
 !
 !*    1.      Open the netcdf file 
 !             --------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:READ_DIM_CDF',0,ZHOOK_HANDLE)
 HACTION='open netcdf'
 status=NF_OPEN(HFILENAME,nf_nowrite,kcdf_id)
 !write(0,*) 'identifiant de ',HFILENAME,'=',kcdf_id
@@ -499,6 +515,7 @@ if (status/=NF_NOERR) CALL HANDLE_ERR(status,HACTION)
 !             ----------
 IF (ALLOCATED(VARNAME     ))  DEALLOCATE(VARNAME)
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_CDF:READ_DIM_CDF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_DIM_CDF
 !------------------------------------------------------------------------------
 !==============================================================================

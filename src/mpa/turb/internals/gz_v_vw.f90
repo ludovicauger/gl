@@ -1,5 +1,7 @@
 !     ######spl
       FUNCTION GZ_V_VW(PA,PDZZ)      RESULT(PGZ_V_VW)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *GZ_V_VW - Cartesian Gradient operator: 
@@ -73,8 +75,11 @@ REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2),SIZE(PA,3)) :: PGZ_V_VW ! result VW point
 !*       1.    DEFINITION of GZ_V_VW
 !              ---------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GZ_V_VW',0,ZHOOK_HANDLE)
 PGZ_V_VW(:,:,:)= DZM(PA) / MYM(PDZZ)     
 !
 !----------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GZ_V_VW',1,ZHOOK_HANDLE)
 END FUNCTION GZ_V_VW

@@ -1,5 +1,7 @@
 !     ######spl
      SUBROUTINE CH_AER_MOD_INIT
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ####################################
 !!
 !!    PURPOSE
@@ -56,6 +58,8 @@ REAL :: ZPI
 !        1.1    initialisation of tables
 
 ! Initialize the mineral tablution 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_MOD_INIT',0,ZHOOK_HANDLE)
 NLUOUT = 77 
 IF (CMINERAL == 'NARES') THEN
 !       .. the file ares.w contains the weights of the model
@@ -184,4 +188,5 @@ ENDIF
 
 
 
+IF (LHOOK) CALL DR_HOOK('CH_AER_MOD_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_MOD_INIT

@@ -1,5 +1,7 @@
 !     ######spl
 module mode_soaeql
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
   !Purpose: module to iterate on the SOA concentration until equilibrium
   !Inspired by programs recieved from B. Pun/R. Griffin, 2005
@@ -74,6 +76,8 @@ CONTAINS
     INTEGER, PARAMETER                      :: MAX_ITER=6                    !Number of iterations performed
 
     !Allocate memory
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_SOAEQL:SOAEQL',0,ZHOOK_HANDLE)
     ALLOCATE(X_ORG(SIZE(AERO_ORG,1),NBSP+NBSPOA))
     ALLOCATE(X_AQ(SIZE(AERO_ORG,1),NBSP+1))
     ALLOCATE(GAMMA_ORG(SIZE(AERO_ORG,1),NBSP+NBSPOA))
@@ -319,6 +323,7 @@ CONTAINS
     DEALLOCATE(GAMMA_AQ_RAOULT)
     DEALLOCATE(GAMMA_AQ_HENRY)
 
+  IF (LHOOK) CALL DR_HOOK('MODE_SOAEQL:SOAEQL',1,ZHOOK_HANDLE)
   END SUBROUTINE SOAEQL
 
 end module mode_soaeql

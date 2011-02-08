@@ -6,6 +6,8 @@
 !
 !     #######################################################
       SUBROUTINE PREP_SURF_ARO
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *PREP_SURF_ARO* - calls surface field preparation (AROME world)
@@ -48,6 +50,8 @@ CHARACTER(LEN=6)      :: YATMFILETYPE    ! type of the Atmospheric file
 !------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_SURF_ARO',0,ZHOOK_HANDLE)
 YATMFILE='                            '
 YATMFILETYPE='BUFFER'
 !
@@ -78,4 +82,5 @@ DEALLOCATE(XGPGW)
 !
 !----------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_SURF_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_SURF_ARO

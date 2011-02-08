@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE RMC01(HTURBLEN, PZZ, PDXX, PDYY, PDZZ, PDIRCOSZW, &
                        PSBL_DEPTH, PLMO, PLK, PLEPS                )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!****  *RMC01* -
@@ -93,6 +95,8 @@ REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2),SIZE(PZZ,3)) :: ZZC  ! alt. where
 !         ---------------
 !
 ! horizontal boundaries
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('RMC01',0,ZHOOK_HANDLE)
 IIU=SIZE(PZZ,1)
 IJU=SIZE(PZZ,2)
 !
@@ -214,4 +218,5 @@ PLEPS(:,:,IKB-1) = PLEPS(:,:,IKB  )
 PLEPS(:,:,IKU  ) = PLEPS(:,:,IKU-1)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('RMC01',1,ZHOOK_HANDLE)
 END SUBROUTINE RMC01

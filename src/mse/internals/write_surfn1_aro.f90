@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE WRITE_SURFN1_ARO(HREC,KL,KFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -71,7 +73,12 @@ INTEGER           :: ILEN
 !
 !-------------------------------------------------------------------------------
 !
-IF (.NOT. LWRITE) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1_ARO',0,ZHOOK_HANDLE)
+IF (.NOT. LWRITE)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1_ARO',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------
 
@@ -94,4 +101,5 @@ ELSE IF (HDIR=='H') THEN
 END IF
 
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFN1_ARO

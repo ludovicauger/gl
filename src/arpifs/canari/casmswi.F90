@@ -20,6 +20,8 @@ USE SURFACE_FIELDS_MIX, ONLY : &
 
 USE QACVEG   , ONLY : NR_SM_WP ,RA_SM_WP
 USE YOMGC    , ONLY : GM
+USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
+USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 
 !**** **  - Spatial smoothing of SWI (Soil Wetness Index) for changing Wp
 
@@ -67,6 +69,7 @@ USE YOMGC    , ONLY : GM
 !               due to Bf for map factor addressing on multiproc
 !     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!        R. El Khatib : 23-Apr-2010 use disgrid_mod & diwrgrid_mod
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -89,8 +92,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "acsolw.intfb.h"
-#include "diwrgrid.intfb.h"
-#include "disgrid.intfb.h"
 #include "elislap.intfb.h"
 #include "lislap.intfb.h"
 
@@ -164,11 +165,11 @@ IF (MYPROC /= 1) THEN
 !              -------------------
 
   JFLD=1
-  CALL DIWRGRID(1,JFLD,0,NGPTOT,ZSWI(1:NGPTOT))
+  CALL DIWRGRID_SEND(1,1,ZSWI(1:NGPTOT),JFLD)
   JFLD=JFLD+1
-  CALL DIWRGRID(1,JFLD,0,NGPTOT,ZOCE(1:NGPTOT))
+  CALL DIWRGRID_SEND(1,1,ZOCE(1:NGPTOT),JFLD)
   JFLD=JFLD+1
-  CALL DIWRGRID(1,JFLD,0,NGPTOT,GM(1:NGPTOT))
+  CALL DIWRGRID_SEND(1,1,GM(1:NGPTOT),JFLD)
 
 ELSE
 
@@ -180,14 +181,11 @@ ELSE
   ALLOCATE(ZGM(NGPTOTG))
 
   JFLD=1
-  ZGSWI(1:NGPTOT)=ZSWI(1:NGPTOT)
-  IF (NPROC /= 1) CALL DIWRGRID(1,JFLD,1,NGPTOTG,ZGSWI(1:NGPTOTG))
+  IF (NPROC /= 1) CALL DIWRGRID_RECV(1,ZSWI(1:NGPTOT),JFLD,ZGSWI)
   JFLD=JFLD+1
-  ZGOCE(1:NGPTOT)=ZOCE(1:NGPTOT)
-  IF (NPROC /= 1) CALL DIWRGRID(1,JFLD,1,NGPTOTG,ZGOCE(1:NGPTOTG))
+  IF (NPROC /= 1) CALL DIWRGRID_RECV(1,ZOCE(1:NGPTOT),JFLD,ZGOCE)
   JFLD=JFLD+1
-  ZGM(1:NGPTOT)=GM(1:NGPTOT)
-  IF (NPROC /= 1) CALL DIWRGRID(1,JFLD,1,NGPTOTG,ZGM(1:NGPTOTG))
+  IF (NPROC /= 1) CALL DIWRGRID_RECV(1,GM(1:NGPTOT),JFLD,ZGM)
 
 ENDIF
 
@@ -224,8 +222,7 @@ IF (MYPROC == 1) THEN
 !              -------------------------
 
   JFLD=1
-  ZSWI(1:NGPTOT)=ZGSWI(1:NGPTOT)
-  IF (NPROC /= 1) CALL DISGRID(JFLD,0,NGPTOTG,ZGSWI(1:NGPTOTG),LDC=.TRUE.,KIOPROC=1)
+  IF (NPROC /= 1) CALL DISGRID_SEND(1,ZGSWI,JFLD,ZSWI)
   DEALLOCATE(ZGSWI)
   DEALLOCATE(ZGOCE)
   DEALLOCATE(ZGM)
@@ -236,7 +233,7 @@ ELSE
 !              -------------------------
 
   JFLD=1
-  CALL DISGRID(JFLD,1,NGPTOT,ZSWI(1:NGPTOT),LDC=.TRUE.,KIOPROC=1)
+  CALL DISGRID_RECV(1,1,ZSWI,JFLD)
 
 ENDIF
 

@@ -61,8 +61,7 @@ void csamio_(const char *File,
     }
 #else
     {
-       int fd =  open(file, O_WRONLY | O_CREAT | O_TRUNC,
-		       S_IRUSR | S_IWUSR | S_IRGRP);
+	int fd =  open(file, O_WRONLY | O_CREAT | O_TRUNC);
 	if (fd != -1) {
 	    if (writen(fd, x, n) == n) {
 		if (close(fd) == -1) goto error_processing;

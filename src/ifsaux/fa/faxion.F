@@ -77,6 +77,7 @@ C
       REAL (KIND=JPDBLR) ZYPR, ZYP0, ZCRITR, ZCRIT0, ZCOEFF, ZEPSIL
 C
       LOGICAL LLPREA
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
       SAVE LLPREA, ISCALX, ZEPSIL
 C
@@ -98,12 +99,14 @@ C
 C       Meme chose, mais pour la puissance 0.
 C
       ZCRIT0 ( IZZZZZ ) = (ZYP0(IZZZZZ) - PCHAME(IZZZZZ) )**2
+      
+      IF (LHOOK) CALL DR_HOOK('FAXION',0,ZHOOK_HANDLE)
+
 C**
 C     0.  -  INITIALISATIONS FAITES AU PREMIER APPEL DU SOUS-PROGRAMME.
 C-----------------------------------------------------------------------
 C
-      REAL(KIND=JPRB) :: ZHOOK_HANDLE
-      IF (LHOOK) CALL DR_HOOK('FAXION',0,ZHOOK_HANDLE)
+
       IF (LLPREA) THEN
         ZEPSIL=TINY(ZEPSIL)
         ISCALX=99
@@ -363,8 +366,7 @@ C
         PRINT *,'FAXION: PECART=', PECART
       ENDIF
 C
-      IF (LHOOK) CALL DR_HOOK('FAXION',1,ZHOOK_HANDLE)
-      RETURN
+
       IF (LHOOK) CALL DR_HOOK('FAXION',1,ZHOOK_HANDLE)
       END
 

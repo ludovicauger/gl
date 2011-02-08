@@ -4,6 +4,8 @@
 ! $Source: /home/malardel/BIB_AROME/LIB_47/SURFEX_MYMODIF/PREP_SURFEX/LIB_BUFFER/put_bufx1.f90,v $ $Revision: 1.2 $ $Date: 2005/03/31 14:56:46 $
 !-----------------------------------------------------------------
       SUBROUTINE PUT_BUFX1(HNAME,KDIM,PFIELD,KRET)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *PUT_BUFX1* - put the real field HNAME in a buffer contained in MODD_BUFX1
@@ -57,6 +59,8 @@ INTEGER,                      INTENT(OUT)  :: KRET      !  error code
 INTEGER ::                                    JI    !loop index
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PUT_BUFX1',0,ZHOOK_HANDLE)
 KRET=0
 !
 !
@@ -73,11 +77,13 @@ NWX1 = NWX1+1
 !
    IF (NWX1 > SIZE(XBUFX1,2)) THEN
       KRET=-1
+      IF (LHOOK) CALL DR_HOOK('PUT_BUFX1',1,ZHOOK_HANDLE)
       RETURN
    END IF
 !
    IF (KDIM /= SIZE(XBUFX1,1)) THEN
       KRET=-2
+      IF (LHOOK) CALL DR_HOOK('PUT_BUFX1',1,ZHOOK_HANDLE)
       RETURN
    END IF
 ENDIF
@@ -85,7 +91,10 @@ ENDIF
 ! test if field already in buffer
 !
 DO JI=1,NWX1-1
-   IF (HNAME == CX1NAME(JI)) RETURN
+   IF (HNAME == CX1NAME(JI))  THEN 
+     IF (LHOOK) CALL DR_HOOK('PUT_BUFX1',1,ZHOOK_HANDLE)
+     RETURN
+   ENDIF
 END DO
 !
 ! if every thing OK, put the new field into buffer
@@ -94,4 +103,5 @@ CX1NAME(NWX1) = HNAME
 XBUFX1(:,NWX1) = PFIELD(:)
 !
 !
+IF (LHOOK) CALL DR_HOOK('PUT_BUFX1',1,ZHOOK_HANDLE)
 END SUBROUTINE PUT_BUFX1

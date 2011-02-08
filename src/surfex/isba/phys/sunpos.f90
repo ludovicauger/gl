@@ -1,5 +1,7 @@
 !     ##################
       MODULE MODI_SUNPOS
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################
 !
 INTERFACE
@@ -26,6 +28,8 @@ END MODULE MODI_SUNPOS
 !
 !     ####################################################################################
       SUBROUTINE SUNPOS (KYEAR, KMONTH, KDAY, PTIME, PLON, PLAT, PTSUN, PZENITH, PAZIMSOL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################################################################
 !
 !!****  *SUNPOS * - routine to compute the position of the sun
@@ -122,6 +126,8 @@ INTEGER                                    :: JI
 !*       1.    LOADS THE ZLAT, ZLON ARRAYS
 !              ---------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUNPOS',0,ZHOOK_HANDLE)
 ZLAT = PLAT*(XPI/180.)
 ZLON = PLON*(XPI/180.)
 !
@@ -198,4 +204,5 @@ END WHERE
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SUNPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUNPOS

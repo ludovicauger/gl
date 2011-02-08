@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_END_IO_SURF_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE END_IO_SURF_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_END_IO_SURF_n
 !
 !     #######################################################
       SUBROUTINE END_IO_SURF_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *END_IO_SURF_n* - routine to close all relevant files
@@ -59,6 +63,8 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('END_IO_SURF_N',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
   CALL MNHEND_IO_SURF_n(HPROGRAM)
 ELSEIF (HPROGRAM=='ASCII ') THEN
@@ -75,4 +81,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('END_IO_SURF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE END_IO_SURF_n

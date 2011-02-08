@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_PGD_ISBA_PAR_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_PGD_ISBA_PAR_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_WRITESURF_PGD_ISBA_PAR_n
 !
 !     ################################################
       SUBROUTINE WRITESURF_PGD_ISBA_PAR_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################
 !
 !!****  *WRITESURF_PGD_ISBA_PAR_n* - writes ISBA physiographic fields
@@ -81,6 +85,8 @@ REAL,    DIMENSION(:,:), ALLOCATABLE :: ZWORK
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_ISBA_PAR_N',0,ZHOOK_HANDLE)
 YRECFM='D_VEGTYPE'
 YCOMMENT='X_Y_DATA_VEGTYPE'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_VEGTYPE(:,:),IRESP,HCOMMENT=YCOMMENT)
@@ -246,4 +252,5 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_CNA_NITRO(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_ISBA_PAR_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_PGD_ISBA_PAR_n

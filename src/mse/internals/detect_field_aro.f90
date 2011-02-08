@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE DETECT_FIELD_ARO(HPROGRAM,KI,KJ,PFIELD,OITSHERE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################
 !
 !!****  *DETECT_FIELD_ARO* - routine to check if a field is non-zero
@@ -63,8 +65,11 @@ LOGICAL    , INTENT(OUT)         :: OITSHERE  ! T --> PFIELD is non zero somewhe
 
 !       OITSHERE = MAXVAL(PFIELD(:,:))>0.
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DETECT_FIELD_ARO',0,ZHOOK_HANDLE)
 OITSHERE = .TRUE.
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DETECT_FIELD_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE DETECT_FIELD_ARO

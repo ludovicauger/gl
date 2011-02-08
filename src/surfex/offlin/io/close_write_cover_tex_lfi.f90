@@ -1,5 +1,7 @@
 !     ##################################
       SUBROUTINE CLOSE_WRITE_COVER_TEX_LFI(KTEX)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################
 !
 !!****  *CLOSE_WRITE_COVER_TEX_LFI* - closes cover listing file
@@ -53,10 +55,13 @@ INTEGER :: IRESP
 !*       5.     Prints of cover parameters in a tex file
 !               ----------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CLOSE_WRITE_COVER_TEX_LFI',0,ZHOOK_HANDLE)
 YTEX = 'class_cover_data.tex'
 CALL FMFREE(YTEX,CLUOUT_LFI,IRESP)
 CLOSE(KTEX)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CLOSE_WRITE_COVER_TEX_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOSE_WRITE_COVER_TEX_LFI

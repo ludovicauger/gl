@@ -1,4 +1,6 @@
 MODULE MODI_INIT_IO_SURF_BIN_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE 
 
@@ -22,6 +24,8 @@ END MODULE MODI_INIT_IO_SURF_BIN_n
 !---------------------------------------------------
 !     ######################
       SUBROUTINE INIT_IO_SURF_BIN_n(HMASK,HACTION)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !!****  *INIT_IO_SURF_BIN_n* Keep in memory the output files
@@ -61,6 +65,8 @@ INTEGER, DIMENSION(:),POINTER  :: IMASK
 INTEGER                        :: ILU,IRET, IL, ILUOUT
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_BIN_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('BINARY',ILUOUT)
 
 CALL GET_DIM_FULL_n(NFULL)
@@ -78,4 +84,5 @@ DEALLOCATE(IMASK)
 CMASK = HMASK
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_BIN_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_IO_SURF_BIN_n

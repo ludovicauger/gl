@@ -43,7 +43,7 @@ IMPLICIT NONE
 !     ---------
 !
 !     A. Trojakova  2006/10/03  following grdemo.F
-
+!     F. Guillaume  2010/06/18  call to ABOR1 instead using STOP
 !     -----------------------------------------------------------------
 !
 !     Arrays are dimensioned to accommodate GRIB with 1150 lon and 700 lat.
@@ -89,7 +89,7 @@ CALL PBOPEN( FILE,trim(NOMFIC), 'r', KRET)
 IF( KRET.NE.0 ) THEN
    WRITE (*, *) 'DECODEGRIB: Return code from PBOPEN = ',KRET
    CALL PBCLOSE(FILE, KRET)
-   STOP 'Fault in PBOPEN'
+   CALL ABOR1('Fault in PBOPEN')
 ENDIF
 !
 !     Loop through GRIB products in the file.
@@ -116,7 +116,7 @@ JCOUNT = 0
         WRITE (*, *) 'DECODEGRIB: Return code from PBGRIB = ',KRET
         WRITE (*, *) 'DECODEGRIB: after ', JCOUNT,' products.'
         CALL PBCLOSE(FILE, KRET)
-        STOP 'Fault in PBGRIB'
+        CALL ABOR1('Fault in PBGRIB')
      ENDIF
    ENDIF
    WRITE (*,*) 'DECODEGRIB: Return length from PBGRIB = ',LENOUT
@@ -132,9 +132,7 @@ JCOUNT = 0
 !       Check return code.
 !
    WRITE (*,*) 'DECODEGRIB: GRIBEX return code = ',KRET
-   IF( KRET.GT.0 ) THEN
-     STOP 'DECODEGRIB: Error in GRIBEX '
-   ENDIF
+   IF( KRET.GT.0 ) CALL ABOR1('DECODEGRIB: Error in GRIBEX ')
    WRITE(*,*) "KSEC1(6)=",KSEC1(6),"KSEC1(8)=",KSEC1(8)
    ! KSEC1(6) and KSEC1(8) defines product of GRIB file
    ! and their values are harcoded in to_grib.F90
@@ -173,8 +171,7 @@ JCOUNT = 0
    ELSEIF (KSEC1(6).EQ.10 ) THEN
      KPARAM=17
    ELSE
-    WRITE(*,*) "Wrong data"
-    STOP 'Wrong data'
+    CALL ABOR1('Wrong data')
    ENDIF
    ! create predefined PSEV array for bator_decodgrib_sev
    II=1
@@ -195,6 +192,7 @@ END SUBROUTINE BATOR_DECODGRIB_SEV
 !=============================================================
 !  T. Montmerle   CNRM/GMAP/OBS     07/2004
 !      mise en forme    D. Puech  01/2006
+!      call ABOR1 instead using STOP
 !
 !  MSG/Seviri data Grib to bator converter
 !=============================================================
@@ -217,6 +215,7 @@ CHARACTER(LEN=12) :: ctparam(nbfic)     ! Parameters which grib codes are stored
 CHARACTER(LEN=12) :: ctniv(nbfic)       ! Levels defined in &NAMLEV
 CHARACTER(LEN=12) :: CCNMODE(50)        ! symbolic model names
 CHARACTER(LEN=2)  :: csatid
+CHARACTER(LEN=256):: cl_error
 
 INTEGER(KIND=JPIM) :: NMODEDES(50,6)     ! Description of each model
 INTEGER(KIND=JPIM) :: iopzon             ! Grid option (full/sub-area)
@@ -251,24 +250,24 @@ cgrid = 'SPACEMS08'   ! MSG grid (defined in &NAMGRID)
 ! Grid size
 call rgb_init(iret)
 if (iret < 0) then
-  write(BATOUT,801) iret; STOP 1
+  write(cl_error,'("ERR : lecgrib_sev/rgb_init  iret =",I3)') iret
+  CALL Abor1(cl_error)
 endif
 call rgb_getparam(cgrid,2,nbfovtot,iret)
 if (iret < 0) then
-  write(BATOUT,802) iret; STOP 1
+  write(cl_error,'("ERR : lecgrib_sev/rgb_getparam-2  iret =",I3)') iret
+  CALL Abor1(cl_error)
 endif
 call rgb_getparam(cgrid,3,nbscantot,iret)
 if (iret < 0) then
-  write(BATOUT,803) iret; STOP 1
+  write(cl_error,'("ERR : lecgrib_sev/rgb_getparam-3  iret =",I3)') iret
+  CALL Abor1(cl_error)
 endif
 
 nbfov = int(nbfovtot/NFREQ_SEV)
 nbscan = int(nbscantot/NFREQ_SEV)
 allocate (values(nbfov,nbscan,nbfic),STAT=iretalloc)
-IF (iretalloc /= 0) THEN
-  WRITE(batout,*) "** ERROR : bator_lgrib_sev() cannot allocate memory for values(:,:,:)"
-  STOP 1
-ENDIF
+IF (iretalloc /= 0) CALL Abor1('** ERROR : bator_lgrib_sev() cannot allocate memory for values(:,:,:)')
 write(BATOUT,101) nbfov,nbscan,NFREQ_SEV
 
 !* Initialisations
@@ -338,17 +337,15 @@ do jfic=1,nbfic
 
   if (allocated(ptab)) deallocate(ptab)
   allocate(ptab(nbfovtot, nbscantot, 1),STAT=iretalloc)
-  IF (iretalloc /= 0) THEN
-    WRITE(batout,*) "** ERROR : bator_lgrib_sev() cannot allocate memory for ptab(:,:,:)"
-    STOP 1
-  ENDIF
+  IF (iretalloc /= 0) CALL Abor1('** ERROR : bator_lgrib_sev() cannot allocate memory for ptab(:,:,:)')
   write(BATOUT,301) jfic,ctparam(jfic),ctniv(jfic),itnivau(jfic)
   call wdhdat(inbdat, cgrid, iopzon, itcorsg, cmodl, itdatdeb, itdatfin, &
   & itdtime, 0.0, ctparam(jfic), ctniv(jfic), itnivau(jfic),   &
             & ptab, nbfovtot, nbscantot, 1, iret)
 
   if (iret < 0) then
-    write(BATOUT,804) jfic; STOP 1
+    write(cl_error,'("ERR : lecgrib_sev : grib file missing  numfic =",I2)') jfic
+    CALL Abor1(cl_error)
   endif
 
   do jfov=NFREQ_SEV,nbfovtot,NFREQ_SEV
@@ -437,17 +434,13 @@ RETURN
 406 format(' cloud type  :',i6,'    quality flag :',i6)
 407 format(' cloud press :',i6,'    quality flag :',i6)
 
-801 format(/,'ERR : lecgrib_sev/rgb_init  iret = ',i3,/)
-802 format(/,'ERR : lecgrib_sev/rgb_getparam-2  iret = ',i3,/)
-803 format(/,'ERR : lecgrib_sev/rgb_getparam-3  iret = ',i3,/)
-804 format(/,'ERR : lecgrib_sev : grib file missing  numfic = ',i2)
-
 END SUBROUTINE bator_lgrib_sev
 
 !=============================================================
 !  T. Montmerle   CNRM/GMAP/OBS     07/2004
 !      mise en forme    D. Puech  01/2006
 !  04/2006 : Trojakova A. : adding decoding via GRIBEX 
+!  18/06/2010 F. Guillaume : call ABOR1 instead using STOP
 !
 !  MSG/Seviri data Grib to bator converter
 !=============================================================
@@ -487,18 +480,12 @@ nbfov = int(nbfovtot/NFREQ_SEV)
 nbscan = int(nbscantot/NFREQ_SEV)
 if (allocated(values)) deallocate(values)
 allocate (values(nbfov,nbscan,nbfic),STAT=iretalloc)
-IF (iretalloc /= 0) THEN
-  WRITE(batout,*) "** ERROR : bator_lgrib_sevb() cannot allocate memory for values(:,:,:)"
-  STOP 1
-ENDIF
+IF (iretalloc /= 0) CALL Abor1('** ERROR : bator_lgrib_sevb() cannot allocate memory for values(:,:,:)')
 
 write(BATOUT,101) nbfov,nbscan,NFREQ_SEV
 if (allocated(ptab)) deallocate(ptab)
 allocate(ptab(nbfovtot,nbscantot,nbfic),STAT=iretalloc)
-IF (iretalloc /= 0) THEN
-  WRITE(batout,*) "** ERROR : bator_lgrib_sevb() cannot allocate memory for ptab(:,:,:)"
-  STOP 1
-ENDIF
+IF (iretalloc /= 0) CALL Abor1('** ERROR : bator_lgrib_sevb() cannot allocate memory for ptab(:,:,:)')
 
 call decodegrib(nomfic,nbfovtot,nbscantot,ptab)
 
@@ -616,6 +603,7 @@ IMPLICIT NONE
 !     ---------
 !
 !     A. Trojakova  2006/10/03  following grdemo.F
+!     F. Guillaume  2010/06/18  call to ABOR1 instead using STOP
 
 !     -----------------------------------------------------------------
 !
@@ -662,7 +650,7 @@ CALL PBOPEN( FILE,trim(NOMFIC), 'r', KRET)
 IF( KRET.NE.0 ) THEN
    WRITE (*, *) 'DECODEGRIB: Return code from PBOPEN = ',KRET
    CALL PBCLOSE(FILE, KRET)
-   STOP 'Fault in PBOPEN'
+   CALL Abor1('Fault in PBOPEN')
 ENDIF
 !
 !     Loop through GRIB products in the file.
@@ -689,7 +677,7 @@ JCOUNT = 0
         WRITE (*, *) 'DECODEGRIB: Return code from PBGRIB = ',KRET
         WRITE (*, *) 'DECODEGRIB: after ', JCOUNT,' products.'
         CALL PBCLOSE(FILE, KRET)
-        STOP 'Fault in PBGRIB'
+        CALL Abor1('Fault in PBGRIB')
      ENDIF
    ENDIF
    WRITE (*,*) 'DECODEGRIB: Return length from PBGRIB = ',LENOUT
@@ -706,7 +694,7 @@ JCOUNT = 0
 !
    WRITE (*,*) 'DECODEGRIB: GRIBEX return code = ',KRET
    IF( KRET.GT.0 ) THEN
-     STOP 'DECODEGRIB: Error in GRIBEX '
+     CALL Abor1('DECODEGRIB: Error in GRIBEX ')
    ENDIF
    WRITE(*,*) "KSEC1(6)=",KSEC1(6),"KSEC1(8)=",KSEC1(8)
    ! KSEC1(6) and KSEC1(8) defines product of GRIB file
@@ -748,8 +736,7 @@ JCOUNT = 0
    ELSEIF (KSEC1(6).EQ.10 ) THEN
      KPARAM=17
    ELSE
-    WRITE(*,*) "Wrong data"
-    STOP 'Wrong data'
+    CALL Abor1('Wrong data')
    ENDIF
    ! create predefined PSEV array for bator_decodgrib
    II=1

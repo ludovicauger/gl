@@ -1,5 +1,7 @@
 !###############################
 MODULE MODI_INIT_OUTFN_ISBA_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###############################
 !
 INTERFACE
@@ -14,6 +16,8 @@ END MODULE MODI_INIT_OUTFN_ISBA_n
 !
 !     ###############################
        SUBROUTINE INIT_OUTFN_ISBA_n
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 !
 !
@@ -90,6 +94,8 @@ INTEGER                          :: ICANLVL
 
 ! 1. Compute output lenght dimension
 !-----------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_OUTFN_ISBA_N',0,ZHOOK_HANDLE)
 CALL GET_DIM_FULL_n(INI)
 CALL GET_ISBA_CONF_n(INPATCH,INLVLD,INLVLS)
 CALL GET_OFFLINE_CONF(ZTSTEP_OUTPUT)
@@ -448,4 +454,5 @@ ELSE
 
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('INIT_OUTFN_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_OUTFN_ISBA_n

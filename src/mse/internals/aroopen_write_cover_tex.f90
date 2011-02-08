@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE AROOPEN_WRITE_COVER_TEX(KTEX)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################
 !
 !!****  *AROOPEN_WRITE_COVER_TEX* - opens cover listing file (in MESONH universe)
@@ -54,8 +56,11 @@ CHARACTER(LEN=20) :: YTEX           ! name of tex file
 !*       1.     Prints of cover parameters in a tex file only for first NPROMA block
 !               --------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AROOPEN_WRITE_COVER_TEX',0,ZHOOK_HANDLE)
 IF (NBLOCK/=1) THEN
   KTEX = 0
+  IF (LHOOK) CALL DR_HOOK('AROOPEN_WRITE_COVER_TEX',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !
@@ -72,4 +77,5 @@ OPEN(unit=KTEX,file=YTEX,iostat=IRESP,action='WRITE', &
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AROOPEN_WRITE_COVER_TEX',1,ZHOOK_HANDLE)
 END SUBROUTINE AROOPEN_WRITE_COVER_TEX

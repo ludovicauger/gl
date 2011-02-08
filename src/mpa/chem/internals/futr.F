@@ -1,5 +1,7 @@
 !     ######spl
       FUNCTION futr(w)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -18,6 +20,8 @@ C local:
      >     p
 C_______________________________________________________________________
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('FUTR',0,ZHOOK_HANDLE)
       a1 = -10.91
       a2 = - 0.86
       a3 = - 8.60
@@ -47,5 +51,6 @@ C_______________________________________________________________________
       futr  = EXP(p)
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('FUTR',1,ZHOOK_HANDLE)
       RETURN
       END

@@ -19,7 +19,7 @@ USE YOMDIM   , ONLY : NDGLL    ,NPROMA   ,NDGLG    ,NDGSAL   ,NFLEVG   ,&
  & NDGUXL   ,NDGUXG   ,NDSUR1   ,NDLSUR   ,NFGPPC   ,LNOEXTZ
 USE YOM_YGFL , ONLY : YGFL     ,YO3, NGHG, NGRG, YGHG, YGRG
 USE YOMCST   , ONLY : RPI      ,RA
-USE YOMDPHY  , ONLY : NTILES   ,LDIRCLSMOD
+USE YOMDPHY  , ONLY : NTILES
 USE YOMCT0   , ONLY : NCONF    ,LALLOPR  ,NPRINTLEV,LSLAG    ,LTWOTL   ,&
  & LELAM    ,LOBSC1   ,LOBS     ,NPROC    ,LOUTPUT  ,NSTOP    ,&
  & LSPRT    ,LNHDYN   ,LFPART2
@@ -43,16 +43,15 @@ USE YOMGFL , ONLY : GFL, GFLSLP,GFL5,GFLPT,GFLPC
 USE YOMSLREP , ONLY : LSLADREP
 USE YOMCFU   , ONLY : NFDCFU   ,LCUMFU
 USE YOMXFU   , ONLY : NFDXFU   ,LXFU
-USE SURFACE_FIELDS_MIX , ONLY : ALLO_SURF, YSD_VXD, YSP_SBD
+USE SURFACE_FIELDS_MIX , ONLY : ALLO_SURF, YSP_SBD
 USE YOMGFUB  , ONLY : GFUBUF
 USE YOMXFUB  , ONLY : XFUBUF
 USE YOMSPHB  , ONLY : NLENSPHB ,SPHBUF   ,NSTASPHB
 USE YOMHOUB  , ONLY : NLENHOUB ,HOUBUF   ,NSTAHOUB
 USE YOMPINB  , ONLY : RPINBUF  ,NSTAPINB
-USE YOMPHY   , ONLY : LSOLV
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMANEB  , ONLY : ANEBUF    ,NANEBU   ,NANEBV   ,NANEBZ   ,NANEBR  ,&
- & NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
+ & NANEBQ   ,NANEBT   ,NANEBDIV ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
  & NANEBRAD ,NANEBTCW ,NANEVARS ,&
  & NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANEBTO3 ,&
  & NANERADS ,NANERADL ,NANEBGHG ,NANEBGRG ,NANEBAERO
@@ -85,17 +84,16 @@ USE YOMINI   , ONLY : NEINI
 USE YOMGPPCB  , ONLY : GPPCBUF
 USE GMV_SUBS_MOD , ONLY : SETUP_GMV
 USE PTRGPPC  , ONLY : MGPPC    ,&
- & MGPPCO_Y ,MGPPCO_GL,MGPPCO_GM,MGPPCO_RR,MGPPCO_WW,&
  & MGPPCF_U ,MGPPCF_V ,MGPPCF_T ,MGPPCF_SPD,MGPPCF_SVD,MGPPCF_SP,&
  & MGPPCF_UP,MGPPCF_VP,MGPPCF_TP,MGPPCF_GFLP,MGPPCF_NHX,MGPPCF_CP,MGPPCF_CPSI,&
  & MGPPCF_BBC,MGPPC5   ,&
  & MGPPCF_U5,MGPPCF_V5,MGPPCF_T5,MGPPCF_SPD5,MGPPCF_SVD5,MGPPCF_SP5
-USE GOMS_MIX     , ONLY : NGOMGFL
 USE YOMJG , ONLY : N_SPJB_VARS,SPJB_VARS_INFO, NAEROCV
 USE YOMGRB , ONLY : NGRBO3, NGRBAERLG
 USE YOMCOAPHY , ONLY : NPHYINT
 USE YOEWCOU  , ONLY : LWCOU
 USE YOMLDDH  , ONLY : LSDDH
+USE MODULE_OBB1_MIX,ONLY : SUOBB
 
 !**** *SUSC2B*  Initialize control of calc in gridpoint space
 
@@ -256,8 +254,9 @@ USE YOMLDDH  , ONLY : LSDDH
 !        K.Yessad (Aug 2009): remove NTRSLTYPE/=2 cases
 !        K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 !        K. Yessad (Aug 2009): use RIPI, RSLD
-!        M. Hortal 29-Oct-2010 : elimination of the extension zone 
-!                             from GP comp.
+!        K. Yessad (Nov 2009): prune lpc_old.
+!        K. Yessad (Jan 2010): revised code for obs horiz interpolator (first draft)
+!	 H.Varella : 2010-04-20 Divergence included
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -270,8 +269,6 @@ INTEGER(KIND=JPIM) :: J, IU, JL, IDWIDE, ISTA, IEND, &
  & IFLDSGTSL, &
  & IBITS, JK, JM, IORDR, IREC, ILENPINB, &
  & IOBMAPLEN, ISLMAPLEN, IADMAPLEN, ISLWIDE, INFGPPC, INFGPPC5
-INTEGER(KIND=JPIM) :: IUSL_GPPCO_Y5,IUSL_GPPCO_RR5,IUSL_GPPCO_GL5,&
- & IUSL_GPPCO_GM5,IUSL_GPPCO_WW5
 
 LOGICAL :: LL2D, LLINTERPSL, LLP, LLPHYS, LLO3, LLAERO
 
@@ -300,13 +297,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suslb2.intfb.h"
 
 !    -------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUSC2B',0,ZHOOK_HANDLE)
-CALL GSTATS(1939,0)
 !    -------------------------------------------------------------------
 
 !*        2. INITIALIZE YOMSC2.
 !            -----------------
+
+CALL GSTATS(1939,0)
 
 !*        2.1   CONTROL FOR SCAN2, START ADRESSES FOR ROWS IN BUFFERS ETC.
 
@@ -349,9 +346,15 @@ ENDIF
 
 !*        2.2   INTERPOLATION BUFFERS SETUP, NUMBER OF BUFFERS ETC.
 
-!         2.2.1 Computation of NSLWIDE, NFLDOBB1.
+!         2.2.1 Computation of NSLWIDE, NFLDSLB1, NFLDOBB1.
 
-NFLDOBB1 = 0
+! * NSLWIDE and NFLDSLB1:
+
+! ky: the tricky calculation of NSLWIDE is partly due to the fact that NSLWIDE-based
+!     calculations are currently also used in some parts of the observation
+!     interpolator. This unclean way of coding may lead to bugs and must be corrected
+!     in the future by using only NOBWIDE-based calculations in the observation
+!     interpolator (in this case NSLWIDE should be always 0 if LSLAG=F).
 
 IF (NCONF/100 == 2.OR. NCONF/10 == 42.OR. NCONF/10  == 52) THEN
   LL2D = .TRUE.
@@ -361,20 +364,16 @@ ENDIF
 
 IF ( NCONF/100  ==  7 ) THEN
 
-! * configurations between 700 and 799.
+  ! * configurations between 700 and 799.
 
-  NSLWIDE = 3
+  NSLWIDE = 3 ! ky: non-zero value only for use in the obs interpolator
   NFLDSLB1 = 0
   NFLDSLB2 = 0
   NFLDSLB15 = 0
-  NFLDOBB1 = (3+NGOMGFL)*NFLEVG + 14
-  NFLDOBB1 = NFLDOBB1 + 2 + YSD_VXD%NUMFLDS
-  NFLDOBB1 = NFLDOBB1 + 2*NFLEVG + 5
-  IF (LSOLV) NFLDOBB1 = NFLDOBB1 + 4
 
 ELSE
 
-! * configurations between 1 and 699 or between 801 and 999.
+  ! * configurations between 1 and 699 or between 801 and 999.
 
   IF (LSLAG) THEN
     IF (LTWOTL) THEN
@@ -394,8 +393,8 @@ ELSE
       ZISLWM2 = ZDL * (REAL(IDGLG,JPRB) + 0.5_JPRB)/RPI
       ISLWM2 = ZISLWM2
       NSLWIDE = ISLWM2 + NDGSUR
-!     ----------------------------------------------------------
-!     recompute VMAX1, VMAX2 to take full advantage of NSLWIDE:
+      ! ----------------------------------------------------------
+      ! recompute VMAX1, VMAX2 to take full advantage of NSLWIDE:
       ZRAPVMAX=VMAX1/VMAX2
       ZDL = REAL(ISLWM2 + 1,JPRB) * RPI/(REAL(IDGLG,JPRB) + 0.5_JPRB)
       IF (TSTEP /= 0.0_JPRB) THEN
@@ -404,31 +403,15 @@ ELSE
         WRITE(NULOUT,'('' REVISED VALUES:'',&
          & '' VMAX1  = '',F6.2,'' VMAX2  = '',F6.2)') VMAX1,VMAX2  
       ENDIF
-!     ----------------------------------------------------------
-    ENDIF
-
-    IF (LOBSC1.OR. NCONF/100 == 1) THEN
-      NFLDOBB1 = (3+NGOMGFL) * NFLEVG + 21
-      IF (LSOLV) NFLDOBB1 = NFLDOBB1 + 4
-      IF (LECMWF) NFLDOBB1 = NFLDOBB1 + 7
-      IF (LDIRCLSMOD)  NFLDOBB1=NFLDOBB1+2
+      ! ----------------------------------------------------------
     ENDIF
 
   ELSE
 
     IF (LOBSC1.OR. NCONF/100 == 1) THEN
-      NSLWIDE = 3
-      IF (LOBSC1) THEN
-        NFLDOBB1 = 10 * (NFLEVG + 2) + 4
-        IF (LDIRCLSMOD)  NFLDOBB1=NFLDOBB1+2
-      ELSEIF (NCONF/100 == 1) THEN
-        NFLDOBB1 = (3+NGOMGFL)*NFLEVG + 22
-      ENDIF
-      IF (LSOLV) NFLDOBB1 = NFLDOBB1 + 4
-      IF (LECMWF) NFLDOBB1 = NFLDOBB1 + 7
+      NSLWIDE = 3 ! ky: non-zero value only for use in the obs interpolator
     ELSE
       NSLWIDE = 0
-      NFLDOBB1 = 0
     ENDIF
 
   ENDIF
@@ -445,6 +428,10 @@ IF( NSLWIDE > IDWIDE )THEN
   WRITE(NULOUT,'('' SUSC2B : NSLWIDE > IDWIDE, '',2I6)')NSLWIDE,IDWIDE
   CALL ABOR1(' SUSC2B : NSLWIDE > IDWIDE')
 ENDIF
+
+! * NFLDOBB1:
+
+CALL SUOBB(NFLDOBB1)
 
 !         2.2.2 Allocate arrays based on NSLWIDE or NOBWIDE and initialised 
 !               in SLCSET, call SLCSET.
@@ -1012,18 +999,13 @@ ENDIF
 
 NFGPPC=0
 
-CALL SUPTRGPPC(MGPPC,MGPPCO_Y,MGPPCO_RR,MGPPCO_GL,MGPPCO_GM,MGPPCO_WW,&
+CALL SUPTRGPPC(MGPPC,&
  & MGPPCF_U,MGPPCF_V,MGPPCF_T,MGPPCF_SPD,MGPPCF_SVD,MGPPCF_SP,&
  & MGPPCF_CP,MGPPCF_CPSI,&
  & MGPPCF_NHX,MGPPCF_UP,MGPPCF_VP,MGPPCF_TP,MGPPCF_GFLP,MGPPCF_BBC, &
  & INFGPPC)
 IF (NPRINTLEV >= 1) THEN
   WRITE(UNIT=IU,FMT='('' MGPPC ='',I6)') MGPPC
-  WRITE(UNIT=IU,FMT='('' MGPPCO_Y ='',I6)') MGPPCO_Y
-  WRITE(UNIT=IU,FMT='('' MGPPCO_RR ='',I6)') MGPPCO_RR
-  WRITE(UNIT=IU,FMT='('' MGPPCO_GL ='',I6)') MGPPCO_GL
-  WRITE(UNIT=IU,FMT='('' MGPPCO_GM ='',I6)') MGPPCO_GM
-  WRITE(UNIT=IU,FMT='('' MGPPCO_WW ='',I6)') MGPPCO_WW
   WRITE(UNIT=IU,FMT='('' MGPPCF_U ='',I6)') MGPPCF_U
   WRITE(UNIT=IU,FMT='('' MGPPCF_V ='',I6)') MGPPCF_V
   WRITE(UNIT=IU,FMT='('' MGPPCF_T ='',I6)') MGPPCF_T
@@ -1044,7 +1026,6 @@ IF( NCONF == 131 .OR. NCONF == 401 .OR. NCONF == 501 .OR. &
  & NCONF == 601 .OR. NCONF == 801 )THEN
   ! * This is required for all configurations calling CPGTL or CPGAD.
   CALL SUPTRGPPC(MGPPC5,&
-   & IUSL_GPPCO_Y5,IUSL_GPPCO_RR5,IUSL_GPPCO_GL5,IUSL_GPPCO_GM5,IUSL_GPPCO_WW5,&
    & MGPPCF_U5,MGPPCF_V5,MGPPCF_T5,MGPPCF_SPD5,MGPPCF_SVD5,MGPPCF_SP5,&
    ! this line to be updated
    & MGPPCF_CP,MGPPCF_CPSI,&
@@ -1160,8 +1141,9 @@ IF (LAVCGL .OR. NBGVECS > 0) THEN
   NANEBZ   = NFLEVG*2
   NANEBQ   = NFLEVG*3
   NANEBT   = NFLEVG*4
-  NANEBVO  = NFLEVG*5
-  NANEBSP  = NFLEVG*6
+  NANEBDIV = NFLEVG*5
+  NANEBVO  = NFLEVG*6
+  NANEBSP  = NFLEVG*7
   NANEBR   = -1
   NANEBO3  = -1
   NANEBTO3 = -1
@@ -1174,12 +1156,12 @@ IF (LAVCGL .OR. NBGVECS > 0) THEN
   NANEBGHG(:)  = -1
   NANEBGRG(:)  = -1
   NANEBAERO(:)  = -1
-  NANEVARS = 7
+  NANEVARS = 8
 
   IF (LLO3) THEN
-    NANEBO3  = NFLEVG*6
-    NANEBSP  = NFLEVG*7
-    NANEVARS = 8
+    NANEBO3  = NFLEVG*7
+    NANEBSP  = NFLEVG*8
+    NANEVARS = 9
   ENDIF
 
   IF (NGHG > 0) THEN
@@ -1239,28 +1221,28 @@ IF (LAVCGL .OR. NBGVECS > 0) THEN
        &    45,46,47,&
        &    48,49,50,51,52,53,54 /)
     ENDIF
-    NANEBR   = NFLEVG*6
-    NANEBRAD = NFLEVG*7
-    NANEBTCW = NFLEVG*7+NANERADS
-    NANEBRH2 = NFLEVG*7+NANERADS+1
-    NANEBU10 = NFLEVG*7+NANERADS+2
-    NANEBV10 = NFLEVG*7+NANERADS+3
-    NANEBT2  = NFLEVG*7+NANERADS+4
-    NANEBSP  = NFLEVG*7+NANERADS+5
-    NANEVARS = 14
+    NANEBR   = NFLEVG*7
+    NANEBRAD = NFLEVG*8
+    NANEBTCW = NFLEVG*8+NANERADS
+    NANEBRH2 = NFLEVG*8+NANERADS+1
+    NANEBU10 = NFLEVG*8+NANERADS+2
+    NANEBV10 = NFLEVG*8+NANERADS+3
+    NANEBT2  = NFLEVG*8+NANERADS+4
+    NANEBSP  = NFLEVG*8+NANERADS+5
+    NANEVARS = 15
 
     IF (LLO3) THEN
-      NANEBR   = NFLEVG*6
-      NANEBO3  = NFLEVG*7
-      NANEBTO3 = NFLEVG*8
-      NANEBRAD = NFLEVG*8+1
-      NANEBTCW = NFLEVG*8+NANERADS+1
-      NANEBRH2 = NFLEVG*8+NANERADS+2
-      NANEBU10 = NFLEVG*8+NANERADS+3
-      NANEBV10 = NFLEVG*8+NANERADS+4
-      NANEBT2  = NFLEVG*8+NANERADS+5
-      NANEBSP  = NFLEVG*8+NANERADS+6
-      NANEVARS = 16
+      NANEBR   = NFLEVG*7
+      NANEBO3  = NFLEVG*8
+      NANEBTO3 = NFLEVG*9
+      NANEBRAD = NFLEVG*9+1
+      NANEBTCW = NFLEVG*9+NANERADS+1
+      NANEBRH2 = NFLEVG*9+NANERADS+2
+      NANEBU10 = NFLEVG*9+NANERADS+3
+      NANEBV10 = NFLEVG*9+NANERADS+4
+      NANEBT2  = NFLEVG*9+NANERADS+5
+      NANEBSP  = NFLEVG*9+NANERADS+6
+      NANEVARS = 17
     ENDIF
 
     IF (NGHG > 0) THEN

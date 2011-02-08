@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_INLAND_WATER
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_PREP_INLAND_WATER
 !     #################################################################################
 SUBROUTINE PREP_INLAND_WATER(HPROGRAM,HATMFILE,HATMFILETYPE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_INLAND_WATER* - Chooses the surface schemes for lakes preparation
@@ -63,6 +67,8 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_INLAND_WATER',0,ZHOOK_HANDLE)
 IF (CWATER=='WATFLX') THEN
   CALL PREP_WATFLUX(HPROGRAM,HATMFILE,HATMFILETYPE)
 ELSE IF (CWATER=='FLAKE ') THEN
@@ -71,4 +77,5 @@ END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_INLAND_WATER',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_INLAND_WATER

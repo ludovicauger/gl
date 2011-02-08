@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE tridag(a,b,c,r,u,n)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C_______________________________________________________________________
 C solves tridiagonal system.  From Numerical Recipies, p. 40
 C_______________________________________________________________________
@@ -66,6 +68,8 @@ C_________________________________________________
       DIMENSION gam(2*kz)
 C_______________________________________________________________________
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('TRIDAG',0,ZHOOK_HANDLE)
       IF (b(1) .EQ. 0.) STOP 1001
       bet   = b(1)
       u(1) = r(1)/bet
@@ -80,5 +84,6 @@ C_______________________________________________________________________
    12 CONTINUE
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('TRIDAG',1,ZHOOK_HANDLE)
       RETURN
       END

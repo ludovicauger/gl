@@ -1,5 +1,7 @@
 !     #######################################################
       SUBROUTINE GET_SURF_GRID_DIM_n(HGRID,ORECT,KDIM1,KDIM2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!**** *GET_SURF_GRID_DIM_n* get the grid mesh dimensions
@@ -45,10 +47,13 @@ INTEGER,                         INTENT(OUT)   :: KDIM2     ! 2nd dimension
 !
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_SURF_GRID_DIM_N',0,ZHOOK_HANDLE)
 HGRID = CGRID
 !
 CALL GET_GRID_DIM(CGRID,NGRID_PAR,XGRID_PAR,ORECT,KDIM1,KDIM2)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_SURF_GRID_DIM_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_SURF_GRID_DIM_n

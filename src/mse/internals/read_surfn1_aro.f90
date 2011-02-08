@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE READ_SURFN1_ARO(HREC,KL,KFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -71,6 +73,8 @@ INTEGER           :: ILEN
 INTEGER, DIMENSION(:,:), ALLOCATABLE :: IWORK  ! work array read in the file
 !---------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFN1_ARO',0,ZHOOK_HANDLE)
 IF (HDIR=='-') THEN
 !
   IF (CFILETYPE=='LFI') THEN
@@ -89,4 +93,5 @@ ELSE IF(HDIR=='H') THEN
 !  
 ENDIF
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFN1_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFN1_ARO

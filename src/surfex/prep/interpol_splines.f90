@@ -1,5 +1,7 @@
 !     ###############################
       MODULE MODI_INTERPOL_SPLINES
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 INTERFACE
 
@@ -27,6 +29,8 @@ END MODULE MODI_INTERPOL_SPLINES
 !     #########################################################
 !     ######spl
       SUBROUTINE INTERPOL_SPLINES(KLUOUT,KCODE,PX,PY,PFIELD,KREP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################
 !
 !!**** *INTERPOL_SPLINES* interpolates with spline f77 programs a 2D field
@@ -153,6 +157,8 @@ INTEGER, DIMENSION(2,IM)   :: IW
 !*    1.     Miscellaneous Initializations
 !            -----------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INTERPOL_SPLINES',0,ZHOOK_HANDLE)
 IFIELD=SIZE(PFIELD,2)
 !
 W = 0.
@@ -309,6 +315,7 @@ WRITE(KLUOUT,*) '----------------------------------'
         IF (ALLOCATED(ZC))      DEALLOCATE(ZC)
         IF (ALLOCATED(ZVALOUT)) DEALLOCATE(ZVALOUT)
         IF (ALLOCATED(ZXOUT))   DEALLOCATE(ZXOUT)
+        IF (LHOOK) CALL DR_HOOK('INTERPOL_SPLINES',1,ZHOOK_HANDLE)
         RETURN
       END IF
 !
@@ -353,4 +360,5 @@ IF (ALLOCATED(ZXOUT))   DEALLOCATE(ZXOUT)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INTERPOL_SPLINES',1,ZHOOK_HANDLE)
 END SUBROUTINE INTERPOL_SPLINES

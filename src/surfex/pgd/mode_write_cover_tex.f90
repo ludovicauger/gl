@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODE_WRITE_COVER_TEX
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 !-------------------------------------------------------------------------------
@@ -19,6 +21,8 @@ INTEGER :: IX
 INTEGER :: JK
 INTEGER :: IDEC,IINT
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_WRITE_COVER_TEX:NB',0,ZHOOK_HANDLE)
 IMAX=2
 IF (PRESENT(KMAX)) IMAX=KMAX
 !
@@ -50,6 +54,7 @@ END DO
 KNB=MAX(IINT,1)+IDEC+1
 KNB=KNB+1
 !
+IF (LHOOK) CALL DR_HOOK('MODE_WRITE_COVER_TEX:NB',1,ZHOOK_HANDLE)
 END FUNCTION NB
 !
 !-------------------------------------------------------------------------------
@@ -65,6 +70,8 @@ INTEGER :: IX
 INTEGER :: JK
 INTEGER :: IDEC,IINT
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_WRITE_COVER_TEX:NBT',0,ZHOOK_HANDLE)
 IMAX=2
 IF (PRESENT(KMAX)) IMAX=KMAX
 !
@@ -95,6 +102,7 @@ END DO
 KNBT=MAX(IINT+IDEC+1,2)
 KNBT=KNBT+1
 !
+IF (LHOOK) CALL DR_HOOK('MODE_WRITE_COVER_TEX:NBT',1,ZHOOK_HANDLE)
 END FUNCTION NBT
 !
 !-------------------------------------------------------------------------------
@@ -109,6 +117,8 @@ INTEGER :: IMAX     ! maximum number of decimals
 INTEGER :: IX
 INTEGER :: JK
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_WRITE_COVER_TEX:DEC',0,ZHOOK_HANDLE)
 IMAX=2
 IF (PRESENT(KMAX)) IMAX=KMAX
 !
@@ -132,6 +142,7 @@ DO JK=1,IMAX
 END DO
 !
 !
+IF (LHOOK) CALL DR_HOOK('MODE_WRITE_COVER_TEX:DEC',1,ZHOOK_HANDLE)
 END FUNCTION DEC
 !-------------------------------------------------------------------------------
 SUBROUTINE HLINE(KTEX,GLINE,I)
@@ -139,6 +150,8 @@ INTEGER, INTENT(IN)    :: KTEX  ! logical unit
 LOGICAL, INTENT(INOUT) :: GLINE ! flag to write one line
 INTEGER, INTENT(IN)    :: I     ! line number
 
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('MODE_WRITE_COVER_TEX:HLINE',0,ZHOOK_HANDLE)
   IF ((I==3 .OR. I==  7 .OR. I==  9 .OR. I==15  .OR. I== 23 .OR. I== 24 &
             .OR. I== 28 .OR. I== 33 .OR. I==47  .OR. I== 66 .OR. I== 79 &
             .OR. I== 87 .OR. I==104 .OR. I==122 .OR. I==123 .OR. I==125 &
@@ -150,6 +163,7 @@ INTEGER, INTENT(IN)    :: I     ! line number
     WRITE(KTEX,*) '\hline'
     GLINE=.FALSE.
   END IF
+IF (LHOOK) CALL DR_HOOK('MODE_WRITE_COVER_TEX:HLINE',1,ZHOOK_HANDLE)
 END SUBROUTINE HLINE
 !-------------------------------------------------------------------------------
 END MODULE MODE_WRITE_COVER_TEX

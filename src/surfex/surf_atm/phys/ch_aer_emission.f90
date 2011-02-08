@@ -1,5 +1,7 @@
 !!   ########################
      MODULE MODI_CH_AER_EMISSION
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ########################
 !!
 INTERFACE
@@ -21,6 +23,8 @@ END MODULE MODI_CH_AER_EMISSION
 !!
 !!   ############################################################
      SUBROUTINE CH_AER_EMISSION(PFLUX, PRHODREF, HSV, PCONVERSION, KSV_CHSBEG,  PFCO)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ############################################################
 !!
 !!    PURPOSE
@@ -91,6 +95,8 @@ INTEGER, SAVE :: I_CH_M0i, I_CH_M0j, I_CH_M6i, I_CH_M6j, I_CH_H2Oi, I_CH_H2Oj,&
 !        1.1    initialisation 
 !
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_EMISSION',0,ZHOOK_HANDLE)
 DO JSV=1, size(HSV)
    IF (TRIM(HSV(JSV)) == "M0I") I_CH_M0i=JSV-KSV_CHSBEG+1
    IF (TRIM(HSV(JSV)) == "M0J") I_CH_M0j=JSV-KSV_CHSBEG+1
@@ -288,4 +294,5 @@ ZFM(:,5) = 0.
 !
 
 
+IF (LHOOK) CALL DR_HOOK('CH_AER_EMISSION',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_EMISSION

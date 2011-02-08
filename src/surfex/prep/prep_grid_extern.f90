@@ -1,5 +1,7 @@
 !     #################################
       MODULE MODI_PREP_GRID_EXTERN
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 INTERFACE
 SUBROUTINE PREP_GRID_EXTERN(HFILETYPE,KLUOUT,HGRIDTYPE,HINTERP_TYPE,KNI)
@@ -16,6 +18,8 @@ END INTERFACE
 END MODULE MODI_PREP_GRID_EXTERN
 !     ##########################################################################
       SUBROUTINE PREP_GRID_EXTERN(HFILETYPE,KLUOUT,HGRIDTYPE,HINTERP_TYPE,KNI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *PREP_GRID_EXTERN* - reads EXTERNALIZED Surface grid.
@@ -76,6 +80,8 @@ INTEGER :: IRESP
 !*   1 Type of grid
 !      ------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_GRID_EXTERN',0,ZHOOK_HANDLE)
 CALL READ_SURF(HFILETYPE,'GRID_TYPE',HGRIDTYPE,IRESP)
 !
 !-----------------------------------------------------------------------
@@ -94,5 +100,6 @@ END IF
 !
 !-----------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_GRID_EXTERN',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_GRID_EXTERN
 

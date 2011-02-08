@@ -2,6 +2,8 @@
 !#########################################################################
 !#########################################################################
 MODULE MODI_ERROR_READ_SURF_ASC
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
@@ -19,6 +21,8 @@ END MODULE MODI_ERROR_READ_SURF_ASC
 !
 !     #############################################################
       SUBROUTINE READ_SURFX0_ASC(HREC,PFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX0* - routine to read a real scalar
@@ -81,6 +85,8 @@ CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFX0_ASC',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -95,14 +101,18 @@ READ(NUNIT,FMT=*,ERR=100) PFIELD
 IF (PFIELD==999.) PFIELD=XUNDEF
 
 HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('READ_SURFX0_ASC',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_ASC(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFX0_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX0_ASC
 !
 !     #############################################################
       SUBROUTINE READ_SURFX1_ASC(HREC,KL,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX1* - routine to fill a real 1D array for the externalised surface 
@@ -174,6 +184,8 @@ CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFX1_ASC',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -205,13 +217,17 @@ WHERE(PFIELD(:)==999.)
 END WHERE
 !  
 DEALLOCATE(ZWORK)
+IF (LHOOK) CALL DR_HOOK('READ_SURFX1_ASC',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_ASC(HREC,KRESP)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFX1_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX1_ASC
 !
 !     #############################################################
       SUBROUTINE READ_SURFX2_ASC(HREC,KL1,KL2,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX2* - routine to fill a real 2D array for the externalised surface 
@@ -282,6 +298,8 @@ CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFX2_ASC',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -313,14 +331,18 @@ WHERE(PFIELD(:,:)==999.)
 END WHERE
 !  
 DEALLOCATE(ZWORK)
+IF (LHOOK) CALL DR_HOOK('READ_SURFX2_ASC',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_ASC(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFX2_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX2_ASC
 !
 !     #############################################################
       SUBROUTINE READ_SURFN0_ASC(HREC,KFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -385,6 +407,8 @@ CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFN0_ASC',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -400,13 +424,17 @@ READ(NUNIT,FMT=*,ERR=100) KFIELD
 IF (KFIELD==999) KFIELD=NUNDEF
 
 HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('READ_SURFN0_ASC',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_ASC(HREC,KRESP)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFN0_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFN0_ASC
 !
 !     #############################################################
       SUBROUTINE READ_SURFN1_ASC(HREC,KL,KFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -476,6 +504,8 @@ CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
 !---------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFN1_ASC',0,ZHOOK_HANDLE)
 KRESP = 0
 !
 YMASK=CMASK
@@ -508,13 +538,17 @@ WHERE(KFIELD(:)==999)
 END WHERE
 
 HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('READ_SURFN1_ASC',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_ASC(HREC,KRESP)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFN1_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFN1_ASC
 !
 !     #############################################################
       SUBROUTINE READ_SURFC0_ASC(HREC,HFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READC0* - routine to read a character
@@ -576,6 +610,8 @@ CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFC0_ASC',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -590,14 +626,18 @@ READ(NUNIT,FMT='(A40)',ERR=100) HFIELD
 
 HCOMMENT = YCOMMENT
 !
+IF (LHOOK) CALL DR_HOOK('READ_SURFC0_ASC',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_ASC(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFC0_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFC0_ASC
 !
 !     #############################################################
       SUBROUTINE READ_SURFL1_ASC(HREC,KL,OFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL1* - routine to read a logical array
@@ -664,6 +704,8 @@ CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFL1_ASC',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -677,15 +719,19 @@ READ(NUNIT,FMT='(A50)') YCOMMENT
 READ(NUNIT,FMT=*,ERR=100) OFIELD
 
 HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('READ_SURFL1_ASC',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_ASC(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFL1_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFL1_ASC
 !
 !
 !     #############################################################
       SUBROUTINE READ_SURFL0_ASC(HREC,OFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL0* - routine to read a logical
@@ -746,6 +792,8 @@ CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFL0_ASC',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -759,14 +807,18 @@ READ(NUNIT,FMT='(A50)') YCOMMENT
 READ(NUNIT,FMT=*,ERR=100) OFIELD
 
 HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('READ_SURFL0_ASC',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_ASC(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFL0_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFL0_ASC
 !
 !     #############################################################
       SUBROUTINE READ_SURFT0_ASC(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READT0* - routine to read a date
@@ -834,6 +886,8 @@ CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFT0_ASC',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -866,15 +920,19 @@ IF(PTIME==999.) PTIME=XUNDEF
 !-------------------------------------------------------------------------------
 !
 HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('READ_SURFT0_ASC',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_ASC(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_SURFT0_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFT0_ASC
 !
 !     #############################################################
       SUBROUTINE READ_SURFT1_ASC(HREC,KL1,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READT2* - routine to read a date
@@ -943,6 +1001,8 @@ CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFT1_ASC',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -976,16 +1036,20 @@ WHERE(PTIME(:)==999.) PTIME(:)=XUNDEF
 !-------------------------------------------------------------------------------
 !
 HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('READ_SURFT1_ASC',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_ASC(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_SURFT1_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFT1_ASC
 !
 !
 !     #############################################################
       SUBROUTINE READ_SURFT2_ASC(HREC,KL1,KL2,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READT2* - routine to read a date
@@ -1054,6 +1118,8 @@ CHARACTER(LEN=6) :: YMASK
 LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFT2_ASC',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YMASK=CMASK
@@ -1088,23 +1154,29 @@ WHERE(PTIME(:,:)==999.) PTIME(:,:)=XUNDEF
 !-------------------------------------------------------------------------------
 !
 HCOMMENT = YCOMMENT
+IF (LHOOK) CALL DR_HOOK('READ_SURFT2_ASC',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_READ_SURF_ASC(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_SURFT2_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFT2_ASC
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !
 SUBROUTINE ERROR_READ_SURF_ASC(HREC,KRESP)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 USE MODD_IO_SURF_ASC, ONLY : NLUOUT
 !
 CHARACTER(LEN=*), INTENT(IN) :: HREC
 INTEGER,          INTENT(OUT):: KRESP
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ERROR_READ_SURF_ASC',0,ZHOOK_HANDLE)
 KRESP = -1
 !
 WRITE(NLUOUT,*) ' '
@@ -1117,4 +1189,5 @@ WRITE(NLUOUT,*) ' '
 
 CALL ABOR1_SFX('READ_SURF_ASC: ERROR WHEN READING ARTICLE '//HREC)
 
+IF (LHOOK) CALL DR_HOOK('ERROR_READ_SURF_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE ERROR_READ_SURF_ASC

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE UNPACK_1D_2D_FROM2D(KM,P1D,P2D)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *UNPACK_1D_2D* - put a 1D field into a 2D field
@@ -53,6 +55,8 @@ INTEGER :: JI ! loop counter
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('UNPACK_1D_2D_FROM2D',0,ZHOOK_HANDLE)
 ALLOCATE(Z1D(SIZE(P2D)))
 !
 Z1D(:) = XUNDEF
@@ -65,4 +69,5 @@ P2D=RESHAPE(Z1D, (/ SIZE(P2D,1), SIZE(P2D,2) /) )
 DEALLOCATE(Z1D)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('UNPACK_1D_2D_FROM2D',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_1D_2D_FROM2D

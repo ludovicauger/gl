@@ -1,4 +1,6 @@
       SUBROUTINE TQL2(NM,N,D,E,Z,IERR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C     .. Scalar Arguments ..
       INTEGER         IERR, N, NM
@@ -71,6 +73,8 @@ C     THIS VERSION DATED AUGUST 1983.
 C
 C     ------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('TQL2',0,ZHOOK_HANDLE)
       IERR = 0
       IF (N.EQ.1) GO TO 300
 C
@@ -179,5 +183,7 @@ C
 C     .......... SET ERROR -- NO CONVERGENCE TO AN
 C                EIGENVALUE AFTER 30 ITERATIONS ..........
   280 IERR = L
-  300 RETURN
+  300 CONTINUE
+      IF (LHOOK) CALL DR_HOOK('TQL2',1,ZHOOK_HANDLE)
+      RETURN
       END

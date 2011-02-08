@@ -1,5 +1,7 @@
 !     ##########
 MODULE MODI_ISBA_SNOW_AGR 
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########
 !
 INTERFACE 
@@ -161,6 +163,8 @@ END MODULE MODI_ISBA_SNOW_AGR
                        PGFLUX_ISBA, PMELTADV,                                  &
                        PTG,                                                    &
                        PEMIST, PALBT, PLE_FLOOD,PFFG,PFFV,PFF                  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !
@@ -312,6 +316,8 @@ REAL, DIMENSION(:), INTENT(INOUT) :: PLE_FLOOD ! Flood evaporation
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ISBA_SNOW_AGR',0,ZHOOK_HANDLE)
 IF(HSNOW_ISBA == '3-L')THEN
 !
 ! Save fluxes from Force-Restore snow/explicit snow-free
@@ -395,6 +401,7 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ISBA_SNOW_AGR',1,ZHOOK_HANDLE)
 END SUBROUTINE ISBA_SNOW_AGR
 
 

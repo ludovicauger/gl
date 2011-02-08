@@ -10,6 +10,8 @@
                          PREDS1,PRED2THS3, PRED2RS3,           &
                          PBLL_O_E,                             &
                          PETHETA, PEMOIST                      )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 !
 !
@@ -197,6 +199,8 @@ REAL    :: ZMINVAL
 !*      1.  DEFAULT VALUES,  1D REDELSPERGER NUMBERS 
 !           ----------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PRANDTL',0,ZHOOK_HANDLE)
 IKB = 1+JPVEXT
 IKE = SIZE(PTHLM,3) - JPVEXT
 ILENG=SIZE(PTHLM,1)*SIZE(PTHLM,2)*SIZE(PTHLM,3)
@@ -461,4 +465,5 @@ END IF
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PRANDTL',1,ZHOOK_HANDLE)
 END SUBROUTINE PRANDTL

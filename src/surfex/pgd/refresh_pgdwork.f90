@@ -1,5 +1,7 @@
 !     ##########################
       SUBROUTINE REFRESH_PGDWORK
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 !!**** *REFRESH_PGDWORK* ! refreshes arrays used in PGD work module
@@ -40,6 +42,8 @@ IMPLICIT NONE
 !*    1.     Cover array
 !            -----------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('REFRESH_PGDWORK',0,ZHOOK_HANDLE)
 IF (ALLOCATED(XSUMCOVER)) THEN
   XSUMCOVER=0.
 END IF
@@ -69,4 +73,5 @@ END IF
 !
 !----------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('REFRESH_PGDWORK',1,ZHOOK_HANDLE)
 END SUBROUTINE REFRESH_PGDWORK

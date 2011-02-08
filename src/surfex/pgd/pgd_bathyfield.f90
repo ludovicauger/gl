@@ -1,5 +1,7 @@
 !     #####################
       MODULE MODI_PGD_BATHYFIELD
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 INTERFACE
       SUBROUTINE PGD_BATHYFIELD(HPROGRAM,HFIELD,HAREA,HFILE,HFILETYPE,&
@@ -29,6 +31,8 @@ END MODULE MODI_PGD_BATHYFIELD
 !     ##############################################################
       SUBROUTINE PGD_BATHYFIELD(HPROGRAM,HFIELD,HAREA,HFILE,HFILETYPE,&
                                 HNCVARNAME,PUNIF,PFIELD)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_FIELD* monitor for averaging and interpolations of ISBA physiographic fields
@@ -108,6 +112,8 @@ INTEGER :: JLOOP
 !*    1.      Initializations
 !             ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_BATHYFIELD',0,ZHOOK_HANDLE)
 PFIELD(:) = XUNDEF
 !-------------------------------------------------------------------------------
 !
@@ -218,4 +224,5 @@ END SELECT
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_BATHYFIELD',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_BATHYFIELD

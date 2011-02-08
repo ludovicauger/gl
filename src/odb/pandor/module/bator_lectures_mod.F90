@@ -23,6 +23,7 @@ IMPLICIT NONE
 !     bator_leclndiap   : lecture liste noire
 !     bator_leclloc : lecture liste locale  LISTE_LOC
 !     bator_leclnchaine
+!     ReadBufrConfig : lecture de param.cfg
 !=============================================================
 
 CONTAINS
@@ -39,6 +40,7 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
 !-------------------------------------------------------------
 ! Modification
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F. Guillaume  18/06/2010 call Abor1 instead using STOP
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM), INTENT(IN)    :: kfic              
@@ -51,6 +53,7 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
   REAL(KIND=JPRB), ALLOCATABLE      :: ztempo(:,:) 
   REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
   CHARACTER(LEN=15)                 :: nomfic
+  CHARACTER(LEN=256)                :: cl_error
 
 ! - 1 - initialisations
 !--------------------------------------
@@ -64,10 +67,7 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
 ! - 2 - initialisations
 !--------------------------
   ALLOCATE (ztempo(JPNBWM,TREF_FICOBS(kfic)%ilwag),STAT=iretalloc)
-  IF (iretalloc /= 0) THEN
-    WRITE(batout,*) "** ERROR : bator_lecobsoul() cannot allocate memory for ztempo(:,:)"
-    STOP 1
-  ENDIF
+  IF (iretalloc /= 0) CALL Abor1('** ERROR : bator_lecobsoul() cannot allocate memory for ztempo(:,:)')
   ilw    = TREF_FICOBS(kfic)%ilwag
   ilnsup = TREF_FICOBS(kfic)%ilsup
   kw0    = kw
@@ -214,17 +214,15 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
 
 !---------- Gestion des erreurs -------------------------------
 901  CONTINUE
-  WRITE(BATOUT,*) 'ERR : bator_lecobsoul : erreur ouverture ', nomfic
-  STOP 1
+  WRITE(cl_error,'("ERR : bator_lecobsoul : erreur ouverture ",A)') nomfic
+  CALL Abor1(TRIM(cl_error))
 
 902  CONTINUE
-  WRITE(BATOUT,*) 'ERR : bator_lecobsoul : erreur lecture OBSOUL ',jobs
-  STOP 1
+  WRITE(cl_error,'("ERR : bator_lecobsoul : erreur lecture OBSOUL ",I8)') jobs
+  CALL Abor1(TRIM(cl_error))
 
 903  CONTINUE
-  WRITE(BATOUT,*) 'ERR : bator_lecobsoul : nb wagon > valeur refdata '
-  CALL FLUSH(BATOUT)
-  STOP 1
+  CALL Abor1('ERR : bator_lecobsoul : nb wagon > valeur refdata')
 
 END SUBROUTINE bator_lecobsoul
 
@@ -239,6 +237,7 @@ SUBROUTINE bator_lecobsoul0(kfic)
 !              klnsup = longueur entete complementaire 
 !                    <0 -> ancien format (200 x x x x)*klnsup
 !                          nouveau 200 x x x   (nb x = klnsup)
+! F. Guillaume  18/06/2010 call Abor1 instead using STOP
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM), INTENT(IN)    :: kfic
@@ -247,6 +246,7 @@ SUBROUTINE bator_lecobsoul0(kfic)
   INTEGER(KIND=JPIM)                :: ilnsup, iretalloc
   CHARACTER(LEN=8)                  :: cval
   CHARACTER(LEN=15)                 :: nomfic
+  CHARACTER(LEN=256)                :: cl_error
   REAL(KIND=JPRB)                   :: zval
   REAL(KIND=JPRB), ALLOCATABLE      :: ztval(:)
   REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
@@ -272,10 +272,7 @@ SUBROUTINE bator_lecobsoul0(kfic)
     itb(:)=0
     ilw=TREF_FICOBS(kfic)%ilwag
     ALLOCATE (ztval(ilw),STAT=iretalloc)
-    IF (iretalloc /= 0) THEN
-      WRITE(batout,*) "** ERROR : bator_lecobsoul0() cannot allocate memory for ztval(:)"
-      STOP 1
-    ENDIF
+    IF (iretalloc /= 0) CALL Abor1('** ERROR : bator_lecobsoul0() cannot allocate memory for ztval(:)')
     OPEN (NULOBI,FILE=nomfic,FORM='FORMATTED',STATUS='OLD',ERR=901)
     READ (NULOBI,*,ERR=902,END=200) ival,ival
 100 continue
@@ -324,12 +321,12 @@ SUBROUTINE bator_lecobsoul0(kfic)
 
 !---------- Gestion des erreurs -------------------------------
 901  continue
-  WRITE(BATOUT,*) 'ERR : bator_lecobsoul0 : erreur ouverture ', nomfic
-  STOP 1
+  WRITE(cl_error,'("ERR : bator_lecobsoul0 : erreur ouverture ",A)') nomfic
+  CALL Abor1(TRIM(cl_error))
 
 902  continue
-  WRITE(BATOUT,*) 'ERR : bator_lecobsoul0 : erreur lecture OBSOUL ',TREF_FICOBS(kfic)%nbobs
-  STOP 1
+  WRITE(cl_error,'("ERR : bator_lecobsoul : erreur lecture OBSOUL ",I8)') TREF_FICOBS(kfic)%nbobs
+  CALL Abor1(TRIM(cl_error))
 
 END SUBROUTINE bator_lecobsoul0
 
@@ -340,6 +337,8 @@ SUBROUTINE bator_lecbufr(kfic,kobs,kw)
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/OBS    06/2004
 !  Objet : appel du programme de decodage ad-hoc
+!        F. Guillaume  18/06/2010 call Abor1 instead using STOP
+!        F. Guillaume  08/07/2010 call ExpandBufrModule
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM), INTENT(IN)    :: kfic    
@@ -347,62 +346,14 @@ SUBROUTINE bator_lecbufr(kfic,kobs,kw)
   INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
   CHARACTER(len=13)                 :: nomfic
   REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
-  CHARACTER(LEN=16)                 :: ctype
   INTEGER(KIND=jpim)                :: iret
-!PLPL
+
   IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',0,ZHOOK_HANDLE)
 
-! decodage du buffer
-!---------------------
   WRITE(nomfic,'(''BUFR.'',a8)') TREF_FICOBS(kfic)%nomfic
-  ctype = TREF_FICOBS(kfic)%type
-  SELECT CASE (ctype)
-  CASE ('airs')
-    call ExpandBufrFile(nomfic,ctype,airs,kobs,kw,kfic,iret)
-  CASE ('aqua')
-    IF (TRIM(nomfic)=='BUFR.airsbt') THEN
-      call ExpandBufrFile(nomfic,ctype,airs_amsua,kobs,kw,kfic,iret)
-    ELSE
-      call ExpandBufrFile(nomfic,ctype,amsua,kobs,kw,kfic,iret)
-    ENDIF
-  CASE ('amsua')
-    call ExpandBufrFile(nomfic,ctype,amsua,kobs,kw,kfic,iret)
-  CASE ('amsub')
-    call ExpandBufrFile(nomfic,ctype,amsub,kobs,kw,kfic,iret)
-  CASE ('hirs')
-    call ExpandBufrFile(nomfic,ctype,hirs,kobs,kw,kfic,iret)
-  CASE ('ascat')
-    call ExpandBufrFile(nomfic,ctype,ascat,kobs,kw,kfic,iret)
-  CASE ('ersuwi')
-    call ExpandBufrFile(nomfic,ctype,ersuwi,kobs,kw,kfic,iret)
-  CASE ('geowind')
-    call ExpandBufrFile(nomfic,ctype,geowind,kobs,kw,kfic,iret)
-  CASE ('sev')
-    call ExpandBufrFile(nomfic,ctype,sev,kobs,kw,kfic,iret)
-  CASE ('qscat')
-    call ExpandBufrFile(nomfic,ctype,qscat,kobs,kw,kfic,iret)
-  CASE ('gpsro')
-    call ExpandBufrFile(nomfic,ctype,gpsro,kobs,kw,kfic,iret)
-  CASE ('ssmi')
-    call ExpandBufrFile(nomfic,ctype,ssmi,kobs,kw,kfic,iret)
-  CASE ('ssmis')
-    call ExpandBufrFile(nomfic,ctype,ssmis,kobs,kw,kfic,iret)
-  CASE ('radarv')
-!   call ExpandBufrFile(nomfic,ctype,radarv,kobs,kw,kfic,iret)
-    call bator_lbufr_radar(nomfic,kobs,kw,kfic)
-  CASE ('iasi','iasi2')
-    call ExpandBufrFile(nomfic,ctype,iasi,kobs,kw,kfic,iret)
-  CASE DEFAULT
-    WRITE(BATOUT,701) ctype
-    STOP 1
-  END SELECT
+  CALL ExpandBufrFile(TRIM(nomfic),kobs,kw,kfic,iret)
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
-  RETURN
-
-! formats
-!---------------------------------
-701 format(/,'ERR : type bufr inconnu ds lecbufr  cf refdata : ',a8,/)
 
 END SUBROUTINE bator_lecbufr
 
@@ -413,12 +364,14 @@ SUBROUTINE bator_lecbufr0(kfic)
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/OBS    02/2005
 !  Objet : lecture preliminaire 
+!        F. Guillaume  18/06/2010 call Abor1 instead using STOP
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM), INTENT(IN) :: kfic
   INTEGER(KIND=JPIM)             :: iret, iword, inbloc, nulbufr
   REAL(KIND=JPRB)                :: ZHOOK_HANDLE
-  CHARACTER(LEN=13)              :: nomfic  
+  CHARACTER(LEN=13)              :: nomfic
+  CHARACTER(LEN=256)             :: cl_error
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',0,ZHOOK_HANDLE)
  
@@ -428,25 +381,16 @@ SUBROUTINE bator_lecbufr0(kfic)
   iret   = 0
   WRITE(nomfic,'(''BUFR.'',a8)') TREF_FICOBS(kfic)%nomfic
   CALL pbopen(nulbufr,TRIM(nomfic),'r',iret)
-  IF (iret /= 0) THEN
-    WRITE(BATOUT,801)
-    STOP 1
-  ENDIF
+  IF (iret /= 0) CALL Abor1('ERR : lecbufr0  Pb ouverture ')
   iret = 0
 100 continue
   CALL pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
   IF(iret == -1) GO TO 200
-  IF(iret < -1) THEN
-    WRITE(BATOUT,802)
-    STOP 1
-  ENDIF
+  IF(iret < -1) CALL Abor1('ERR : lecbufr0  Pb lecture pbbufr ')
   iret  = 0
   iword = kbufl/(jbpw/8)+1
   CALL bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
-  IF (iret /= 0) THEN
-    WRITE(BATOUT,803)
-    STOP 1
-  ENDIF
+  IF (iret /= 0) CALL Abor1('ERR : lecbufr0  Pb lecture bus012 ')
   iret   = 0
   inbloc = inbloc+ksup(6)
   GO TO 100
@@ -454,8 +398,8 @@ SUBROUTINE bator_lecbufr0(kfic)
   CALL pbclose(nulbufr,iret)
 
   IF(TREF_FICOBS(kfic)%nbwag < 0) THEN
-    WRITE(BATOUT,701) TREF_FICOBS(kfic)%type
-    STOP 1
+    WRITE(cl_error,'("ERR : type bufr inconnu   cf refdata : ",A8)') TREF_FICOBS(kfic)%type
+    CALL Abor1(TRIM(cl_error))
   ENDIF
   TREF_FICOBS(kfic)%nbsubset = 1
   IF (TREF_FICOBS(kfic)%type == 'radarv') THEN
@@ -474,11 +418,7 @@ SUBROUTINE bator_lecbufr0(kfic)
 ! formats
 !---------------------------------
 601 format(/,'fichier ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
-701 format(/,'ERR : type bufr inconnu   cf refdata : ',a8,/)
 702 format(/,'ERR : nb de wagon trop grand ',/)
-801 format(/,'ERR : lecbufr0  Pb ouverture ',/)
-802 format(/,'ERR : lecbufr0  Pb lecture pbbufr ',/)
-803 format(/,'ERR : lecbufr0  Pb lecture bus012 ',/)
 
 END SUBROUTINE bator_lecbufr0
 
@@ -489,11 +429,13 @@ SUBROUTINE bator_lecgrib(kfic,kobs,kw)
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/OBS    07/2004
 !          appel du programme de decodage ad-hoc
+!  F. Guillaume  18/06/2010 call Abor1 instead using STOP
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM), INTENT(IN)    :: kfic
   INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
   INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
+  CHARACTER(LEN=256)                :: cl_error
   REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB',0,ZHOOK_HANDLE)
@@ -506,16 +448,12 @@ SUBROUTINE bator_lecgrib(kfic,kobs,kw)
     CASE ('sevb')
       CALL bator_lgrib_sevb(kobs,kw)
     CASE DEFAULT
-      WRITE(BATOUT,701) TREF_FICOBS(kfic)%type
-      STOP 1
+      WRITE(cl_error,'("ERR : type grib inconnu   cf refdata : ",A8)') TREF_FICOBS(kfic)%type
+      CALL Abor1(TRIM(cl_error))
   END SELECT
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB',1,ZHOOK_HANDLE)
   RETURN
-
-! formats
-!---------------------------------
-701 format(/,'ERR : type bufr inconnu   cf refdata : ',a8,/)
 
 END SUBROUTINE bator_lecgrib
 
@@ -526,11 +464,13 @@ SUBROUTINE bator_lecgrib0(kfic)
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/OBS    01/2006
 !  Objet : lecture preliminaire 
+!        F. Guillaume  18/06/2010 call Abor1 instead using STOP
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM), INTENT(IN) :: kfic
   INTEGER(KIND=JPIM)             :: iret, i1, nb1, i2, nb2, inbsaut, inbloc
   CHARACTER(LEN=12)              :: cgrid
+  CHARACTER(LEN=256)             :: cl_error
   REAL(KIND=JPRB)                :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB0',0,ZHOOK_HANDLE)
@@ -538,8 +478,8 @@ SUBROUTINE bator_lecgrib0(kfic)
   inbsaut = 1
 
   IF (TREF_FICOBS(kfic)%nbwag < 0) THEN
-    WRITE(BATOUT,701) TREF_FICOBS(kfic)%type
-    STOP 1
+    WRITE(cl_error,'("ERR : type grib inconnu   cf refdata : ",A8)') TREF_FICOBS(kfic)%type
+    CALL Abor1(TRIM(cl_error))
   ENDIF
   SELECT CASE (TREF_FICOBS(kfic)%type)
     CASE ('sev')
@@ -549,20 +489,20 @@ SUBROUTINE bator_lecgrib0(kfic)
       inbsaut = NFREQ_SEV
       CALL rgb_init(iret)
       IF (iret < 0) THEN
-        WRITE(BATOUT,801) iret
-        STOP 1
+        WRITE(cl_error,'("ERR : lecgrib0/rgb_init  iret = ",I3)') iret
+        CALL Abor1(TRIM(cl_error))
       ENDIF
       CALL rgb_getparam(cgrid,i1,nb1,iret)
       nb1 = INT(nb1/inbsaut)
       IF (iret < 0) THEN
-        WRITE(BATOUT,802) iret,i1
-        STOP 1
+        WRITE(cl_error,'("ERR : lecgrib0/rgb_getparam",I2," iret=",I3)') i1,iret
+        CALL Abor1(TRIM(cl_error))
       ENDIF
       CALL rgb_getparam(cgrid,i2,nb2,iret)
       nb2 = INT(nb2/inbsaut)
       IF (iret < 0) THEN
-        WRITE(BATOUT,803) iret,i2
-        STOP 1
+        WRITE(cl_error,'("ERR : lecgrib0/rgb_getparam",I2," iret=",I3)') i2,iret
+        CALL Abor1(TRIM(cl_error))
       ENDIF
     CASE ('sevb')
       cgrid = 'GRIBEX read'
@@ -581,10 +521,6 @@ RETURN
 !  formats
 !---------------------------------
 601 format(/,'fichier grib ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
-701 format(/,'ERR : type grib inconnu   cf refdata : ',a8,/)
-801 format(/,'ERR : lecgrib0/rgb_init  iret = ',i3,/)
-802 format(/,'ERR : lecgrib0/rgb_getparam',i2,'  iret = ',i3,/)
-803 format(/,'ERR : lecgrib0/rgb_getparam',i2,'  iret = ',i3,/)
 
 END SUBROUTINE bator_lecgrib0
 
@@ -683,6 +619,7 @@ SUBROUTINE bator_leclloc
 
 !--------------------------------------------------------------------------------------
 ! Modifications  
+!        F. Guillaume  18/06/2010 call Abor1 instead using STOP
 !--------------------------------------------------------------------------------------
 
   CHARACTER(LEN=180) :: chaine
@@ -710,7 +647,7 @@ SUBROUTINE bator_leclloc
       READ (NULFLN,'(250a)',IOSTAT=ivg,END=1) chain0
       IF ( ivg > 0 ) THEN
         WRITE (BATOUT,802) ivg
-        STOP 2
+        CALL Abor1('')
       ENDIF
       IF ((chain0(1:1)=="!").OR.(chain0(1:1)=="x")) CYCLE
       il = il+1
@@ -722,7 +659,7 @@ SUBROUTINE bator_leclloc
       IF (cvarno /= '   ') READ(cvarno,'(i3)') LN_LOC(il)%ivarno
       IF (ivg > 0) THEN
         WRITE (BATOUT,802) ivg
-        STOP 2
+        CALL Abor1('')
       ENDIF
 ! lecture des donnees facultatives
 !----------------------------------------------
@@ -843,6 +780,7 @@ SUBROUTINE bator_lecrefdata(knbfic)
 !    initialisations complementaires 
 !--------------------------------------------------------------------------------------
 ! Modifications  
+!        F. Guillaume  18/06/2010 call Abor1 instead using STOP
 !--------------------------------------------------------------------------------------
 
   INTEGER(KIND=JPIM), INTENT(OUT)  :: knbfic
@@ -909,10 +847,7 @@ SUBROUTINE bator_lecrefdata(knbfic)
     ENDIF
     IF (TREF_FICOBS(j)%format == 'GRIB') inbgrib = inbgrib+1
   ENDDO
-  IF (inbgrib > 1) THEN
-    WRITE(BATOUT,802)
-    STOP 1
-  ENDIF
+  IF (inbgrib > 1) CALL Abor1('ERR : lecrefdata  un seul fichier grib par sous-base')
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECREFDATA',1,ZHOOK_HANDLE)
   RETURN
@@ -1015,6 +950,151 @@ boucle_obs : DO jobs=1,INBOBS
 
 IF (LHOOK) CALL DR_HOOK('BATOR_ELIM',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_elim
+
+!**************************************************************************************************
+! Subroutine/Function | ReadBufrConfig
+! Source Filename     | bator_lecture_mod.F90
+! Author              | F. Guillaume (CNRM/GMAP/OBS)
+! Creation Date       | 08/07/2010
+!--------------------------------------------------------------------------------------------------
+! Description : read configuration file 'param.cfg' allowing a correct decoding for BUFR products.
+!               (Lines in 'param.cfg' file can be up to 255 characters long)
+!--------------------------------------------------------------------------------------------------
+! Global Variables : tconfig (bator_module.F90)
+!                    INbTypeObs (bator_module.F90 - can be previously initialized via namelist)
+!--------------------------------------------------------------------------------------------------
+! History :
+!          -
+!**************************************************************************************************
+SUBROUTINE ReadBufrConfig()
+
+  INTEGER(KIND=jpim)                            :: i_Bloc
+  INTEGER(KIND=jpim),PARAMETER                  :: iunitficfg = 15
+  CHARACTER(LEN=255)                            :: crecord
+  CHARACTER(LEN=250)                            :: csensor
+  CHARACTER(LEN=256)                            :: cl_error
+  CHARACTER(LEN=15)                             :: cquoi
+  INTEGER(KIND=jpim)                            :: iret, iretalloc, ind1, ind2, i
+  INTEGER(KIND=jpim)                            :: ictrlnbcheck , ictrlnboffset, ictrlnbval, ictrlnbctrl
+  INTEGER(KIND=jpim)                            :: idimctrlcodage, idimcheck, idimoffset, idimindice, idimtab
+  INTEGER(KIND=jpim),DIMENSION(:,:),ALLOCATABLE :: itab
+  REAL(KIND=jprb)                               :: zhook_handle
+
+  IF (lhook) CALL Dr_Hook('ReadBufrConfig',0,zhook_handle)
+
+  crecord = ""
+  i_Bloc = 0
+  
+  OPEN(iunitficfg,FILE='param.cfg',ACTION='read',FORM='formatted',STATUS='old',IOSTAT=iret)
+  IF (iret /= 0) CALL abor1("** ERROR : ReadBufrConfig() can't find param.cfg file")
+
+    DO WHILE (iret == 0 .AND. i_Bloc < INbTypeObs)
+      READ(iunitficfg,FMT='(a255)',IOSTAT=iret) crecord
+      IF (crecord(1:5) == 'BEGIN') THEN
+        csensor = TRIM(ADJUSTL(crecord(6:255)))
+        i_Bloc  = i_Bloc + 1
+        READ(iunitficfg,*,IOSTAT=iret) idimctrlcodage,idimcheck,idimoffset,idimtab
+        IF (iret /= 0 .OR. idimctrlcodage <= 0 .OR. idimcheck < 0 .OR. idimoffset < 0 .OR. idimtab < 0) THEN
+          WRITE(cl_error,'("** ERROR : ReadBufrConfig() ",I3," description block is incorrect.")') i_Bloc
+          CALL Abor1(TRIM(cl_error))
+        ENDIF
+        ALLOCATE(tconfig(i_Bloc)%ictrlcodage(idimctrlcodage),STAT=iretalloc)
+        IF (iretalloc /=0) CALL Abor1("** ERROR : ReadBufrConfig() can't allocate tconfig%ictrlcodage(:)")
+        tconfig(i_Bloc)%ictrlcodage(:) = -1
+        IF (idimcheck > 0) THEN
+          ALLOCATE(tconfig(i_Bloc)%icheck(idimcheck),STAT=iretalloc)
+          IF (iretalloc /=0) CALL Abor1("** ERROR : ReadBufrConfig() can't allocate tconfig%icheck(:)")
+          tconfig(i_Bloc)%icheck(:) = -1
+        ENDIF
+        IF (idimoffset > 0) THEN 
+          ALLOCATE(tconfig(i_Bloc)%ioffset(idimoffset),STAT=iretalloc)
+          IF (iretalloc /=0) CALL Abor1("** ERROR : ReadBufrConfig() can't allocate tconfig%ioffset(:)")
+          tconfig(i_Bloc)%ioffset(:) = -1
+        ENDIF
+        IF (idimtab > 0) THEN 
+          ALLOCATE(itab(idimtab,2),STAT=iretalloc)
+          IF (iretalloc /=0) CALL Abor1("** ERROR : ReadBufrConfig() can't allocate itab(:,:)")
+          itab(:,:) = -1
+        ENDIF
+        IF (iretalloc /=0) CALL Abor1("** ERROR : ReadBufrConfig() can't allocate tconfig%ictrlcodage(:)")
+
+        ictrlnbctrl                   = 0
+        ictrlnbval                    = 0
+        ictrlnbcheck                  = 0
+        ictrlnboffset                 = 0
+        idimindice                    = 0
+        tconfig(i_Bloc)%ssensor(1:16) = csensor(1:16)
+      
+        DO i=1,(idimctrlcodage+idimcheck+idimoffset+idimtab)
+          READ(iunitficfg,FMT='(a255)',IOSTAT=iret) crecord
+          IF (iret /=0 .OR. crecord(1:3) == 'END') THEN
+            WRITE(cl_error,'("** ERROR : ReadBufrConfig() description block incorrect for ",I3)') i_Bloc
+            CALL Abor1(TRIM(cl_error))
+          ENDIF
+          READ(crecord,*) cquoi,ind1,ind2
+          SELECT CASE (TRIM(ADJUSTL(cquoi)))
+          CASE ('codage')
+            ictrlnbctrl = ictrlnbctrl + 1
+            IF (ictrlnbctrl > idimctrlcodage) THEN
+              WRITE(cl_error,'("** ERROR :  ReadBufrConfig() nombre de codages incorrect pour ",I3)') i_Bloc
+              CALL Abor1(TRIM(cl_error))
+            ENDIF
+            tconfig(i_Bloc)%ictrlcodage(ind1) = ind2
+          CASE ('control')
+            ictrlnbcheck = ictrlnbcheck + 1
+            IF (ind1 > idimcheck) THEN
+              WRITE(cl_error,'("** ERROR :  ReadBufrConfig() nombre de controles incorrect pour ",I3)') i_Bloc
+              CALL Abor1(TRIM(cl_error))
+            ENDIF
+            tconfig(i_Bloc)%icheck(ind1) = ind2
+          CASE ('offset')
+            ictrlnboffset = ictrlnboffset + 1
+            IF (ind1 > idimoffset) THEN
+              WRITE(cl_error,'("** ERROR :  ReadBufrConfig() nombre d''offsets incorrect pour ",I3)') i_Bloc
+              CALL Abor1(TRIM(cl_error))
+            ENDIF
+            tconfig(i_Bloc)%ioffset(ind1) = ind2
+          CASE ('values')
+            ictrlnbval = ictrlnbval + 1
+            IF (ictrlnbval > idimtab) THEN
+              WRITE(cl_error,'("** ERROR :  ReadBufrConfig() nombre de values incorrect pour ",I3)') i_Bloc
+              CALL Abor1(TRIM(cl_error))
+            ENDIF
+            idimindice = MAX(idimindice,ind2)
+            itab(ictrlnbval,1:2) = (/ind1,ind2/)
+          CASE DEFAULT
+            WRITE(cl_error,'("** ERROR : ReadBufrConfig() unknown key in description block for ",I3)') i_Bloc
+            CALL Abor1(TRIM(cl_error))
+          END SELECT
+        ENDDO
+        READ(iunitficfg,FMT='(a255)',IOSTAT=iret) crecord
+        IF (iret >0 .OR. crecord(1:3) /= 'END') THEN
+          WRITE(cl_error,'("** ERROR : ReadBufrConfig() description block incorrect for ",I3)') i_Bloc
+          CALL Abor1(TRIM(cl_error))
+        ENDIF
+        IF (ictrlnbctrl /= idimctrlcodage .OR. ictrlnbcheck /= idimcheck .OR. &
+           & ictrlnboffset /= idimoffset .OR. ictrlnbval /= idimtab) THEN
+          WRITE(cl_error,'("** ERROR : ReadBufrConfig() description block incorrect for ",I3)') i_Bloc
+          CALL Abor1(TRIM(cl_error))
+        ENDIF
+        ALLOCATE(tconfig(i_Bloc)%iindice(idimindice),STAT=iretalloc)
+        IF (iretalloc /=0) CALL Abor1('** ERROR : ReadBufrConfig() cannot allocate memory for tconfig%iindice(:)')
+        tconfig(i_Bloc)%iindice(:) = -1
+        DO i=1, ictrlnbval
+          tconfig(i_Bloc)%iindice(itab(i,2)) = itab(i,1)
+        ENDDO
+        IF (ALLOCATED(itab)) DEALLOCATE(itab)
+      ENDIF
+    ENDDO
+    
+    CLOSE(iunitficfg)
+    print *, "blocs prevus :",INbTypeObs," lus :",i_Bloc
+    INbTypeObs = i_Bloc
+    print *, "Lecture de param.cfg OK."
+
+  IF (lhook) CALL Dr_Hook('ReadBufrConfig',1,zhook_handle)
+
+END SUBROUTINE ReadBufrConfig
 
 END MODULE BATOR_LECTURES_MOD
 !=============================================================

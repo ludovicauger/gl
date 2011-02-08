@@ -1,5 +1,7 @@
 !==================================================================
 MODULE MODI_OL_READ_ATM_CONF
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 INTERFACE
 SUBROUTINE OL_READ_ATM_CONF(HSURF_FILETYPE, HFORCING_FILETYPE,  &
                             PDURATION,                          &
@@ -24,6 +26,8 @@ SUBROUTINE OL_READ_ATM_CONF(HSURF_FILETYPE, HFORCING_FILETYPE,  &
                             PTSTEP_FORC, KNI, KYEAR,KMONTH,     &
                             KDAY, PTIME, PLAT, PLON,            &
                             PZS, PZREF, PUREF                   )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !==================================================================
 !!****  *OL_READ_ATM_CONF* - Initialization routine
@@ -74,6 +78,8 @@ REAL, DIMENSION(:),  POINTER  :: PZREF, PUREF
 !
 !==================================================================
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OL_READ_ATM_CONF',0,ZHOOK_HANDLE)
 CPROGNAME = HSURF_FILETYPE
 !
 IF (HFORCING_FILETYPE == 'NETCDF') THEN
@@ -96,5 +102,6 @@ ENDIF
 !
 !==================================================================
 !
+IF (LHOOK) CALL DR_HOOK('OL_READ_ATM_CONF',1,ZHOOK_HANDLE)
 END SUBROUTINE OL_READ_ATM_CONF
 

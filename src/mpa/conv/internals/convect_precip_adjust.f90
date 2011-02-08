@@ -6,6 +6,8 @@
                                         PPREF, PTPR, PMIXF, PDTEVR,        &
                                         KLFS, KDBL, KLCL, KCTL, KETL,      &
                                         PDTEVRF )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
 !
 !!**** Adjust up- and downdraft mass fluxes to be consistent with the
@@ -112,6 +114,8 @@ REAL, DIMENSION(KLON)    :: ZWORK1, ZWORK2, ZWORK3,     &
 !        0.3   Set loop bounds
 !              ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVECT_PRECIP_ADJUST',0,ZHOOK_HANDLE)
 IKB  = 1 + JCVEXB 
 IKE  = KLEV - JCVEXT 
 IIE  = KLON
@@ -131,7 +135,10 @@ WHERE ( PDTEVR(:) == 0. )
      PTPR(:)    = PUTPR(:)  ! no downdraft evaporation => no downdraft, all
 			    ! precipitation occurs in updraft
 END WHERE
-IF ( COUNT( PDTEVR(:) > 0. ) == 0 ) RETURN ! exit routine if no downdraft exists
+IF ( COUNT( PDTEVR(:) > 0. ) == 0 )  THEN  ! exit routine if no downdraft exists
+  IF (LHOOK) CALL DR_HOOK('CONVECT_PRECIP_ADJUST',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !*       2.     The total mass transported from the updraft to the down-  
 !               draft at the LFS must be consistent with the three water
@@ -272,4 +279,5 @@ ELSEWHERE
 END WHERE
 !
 !
+IF (LHOOK) CALL DR_HOOK('CONVECT_PRECIP_ADJUST',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVECT_PRECIP_ADJUST

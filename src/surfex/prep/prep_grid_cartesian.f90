@@ -1,5 +1,7 @@
 !     #################################
       MODULE MODI_PREP_GRID_CARTESIAN
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 INTERFACE
 SUBROUTINE PREP_GRID_CARTESIAN(HFILETYPE,HINTERP_TYPE,KNI)
@@ -14,6 +16,8 @@ END INTERFACE
 END MODULE MODI_PREP_GRID_CARTESIAN
 !     ##########################################################################
       SUBROUTINE PREP_GRID_CARTESIAN(HFILETYPE,HINTERP_TYPE,KNI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *PREP_GRID_CARTESIAN* - reads EXTERNALIZED Surface grid.
@@ -75,6 +79,8 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZW ! work array
 !*     Grid
 !      ----
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_GRID_CARTESIAN',0,ZHOOK_HANDLE)
 YRECFM = 'IMAX'
 CALL READ_SURF(HFILETYPE,YRECFM,NX,IRESP)
 YRECFM = 'JMAX'
@@ -104,4 +110,5 @@ DEALLOCATE(ZW)
 HINTERP_TYPE = 'BILIN '
 !-----------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_GRID_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_GRID_CARTESIAN

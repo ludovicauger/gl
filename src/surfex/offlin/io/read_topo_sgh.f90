@@ -1,5 +1,7 @@
 !#######################################################
 SUBROUTINE READ_TOPO_SGH(HPROGRAM,KI,PTI_MIN,PTI_MAX,PTI_MOY,PTI_STD,PTI_SKEW)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#######################################################
 !
 !!****  *READ_TOPO_SGH* - routine to read the topo_index in PARAMS.nc
@@ -67,6 +69,8 @@ INTEGER           :: ILUOUT, IFULL, IRET         ! logical unit of output file
 !
 !* get output listing file logical unit
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_TOPO_SGH',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !* read data
@@ -108,4 +112,5 @@ DEALLOCATE(ZTI_SKEW)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_TOPO_SGH',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_TOPO_SGH

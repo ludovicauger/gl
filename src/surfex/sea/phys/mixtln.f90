@@ -1,4 +1,6 @@
 MODULE MODI_MIXTL_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   INTERFACE 
     SUBROUTINE MIXTL_n(PFSOL,PFNSOL,PSFTEAU,PSFU,PSFV,PSEATEMP)
 !
@@ -15,6 +17,8 @@ REAL, DIMENSION(:)  ,INTENT(OUT)    :: PSEATEMP! sea surface temperature (K)
 END MODULE MODI_MIXTL_n
 !############################################################################
     SUBROUTINE MIXTL_n(PFSOL,PFNSOL,PSFTEAU,PSFU,PSFV,PSEATEMP)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################################
 !
 !!****  *MIXTLN (1D MODEL)*  
@@ -109,6 +113,8 @@ REAL :: ZT1, ZT2, ZT3, ZS1, ZS2
 !       1.     Initializations
 !!__________________________________________________________________________
 !Take account of an horizontale advection
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MIXTL_N',0,ZHOOK_HANDLE)
 ADVT(:,:)=0.
 ADVS(:,:)=0.
 ADVU(:,:)=0.
@@ -502,6 +508,7 @@ ENDDO !end of iterations on sea surfex grid points
 !!------------------------------------------------------------------------------
 !
 !
+IF (LHOOK) CALL DR_HOOK('MIXTL_N',1,ZHOOK_HANDLE)
 CONTAINS
 !-------------------------------------------------------------------------------
 !!           #########################################
@@ -546,8 +553,11 @@ REAL ::  C,U ! coefficient and wind module
 !*       1.     COMPUTE C
 !               ---------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MIXTL_N:C10',0,ZHOOK_HANDLE)
 C = 0.001 * (0.8+0.065*U)
 !
+IF (LHOOK) CALL DR_HOOK('MIXTL_N:C10',1,ZHOOK_HANDLE)
 END FUNCTION C10
 !-------------------------------------------------------------------------------
 !
@@ -597,10 +607,13 @@ REAL :: DET,DES
 !*       1.     COMPUTE C
 !               ---------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MIXTL_N:RHO',0,ZHOOK_HANDLE)
 DET = T-13.5
 DES = S-32.6
 R = XRHOSWREF + DET*(-0.19494-0.49038E-2*DET) + 0.77475*DES
 !
+IF (LHOOK) CALL DR_HOOK('MIXTL_N:RHO',1,ZHOOK_HANDLE)
 END FUNCTION RHO
 !
 !-------------------------------------------------------------------------------
@@ -650,9 +663,12 @@ REAL :: DET
 !*       1.     COMPUTE RP
 !               ----------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MIXTL_N:RHOP',0,ZHOOK_HANDLE)
 DET = T-13.5
 RP = TP*(-0.19494-0.49038E-2*2.*DET) + 0.77475*SP
 !
+IF (LHOOK) CALL DR_HOOK('MIXTL_N:RHOP',1,ZHOOK_HANDLE)
 END FUNCTION RHOP
 !
 !-------------------------------------------------------------------------------
@@ -703,9 +719,12 @@ REAL :: DET
 !*       1.     COMPUTE R
 !               ---------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MIXTL_N:DRHODT',0,ZHOOK_HANDLE)
 DET = T-13.5
 R = -0.19494-0.49038E-2*2.*DET
 !
+IF (LHOOK) CALL DR_HOOK('MIXTL_N:DRHODT',1,ZHOOK_HANDLE)
 END FUNCTION DRHODT
 !
 !-------------------------------------------------------------------------------
@@ -755,10 +774,13 @@ REAL :: DET,DES
 !*       1.     COMPUTE R
 !               ---------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MIXTL_N:DRHO',0,ZHOOK_HANDLE)
 DET = T-13.5
 DES = S-32.6
 R = DET*(-0.19494-0.49038E-2*DET)+0.77475*DES
 !
+IF (LHOOK) CALL DR_HOOK('MIXTL_N:DRHO',1,ZHOOK_HANDLE)
 END FUNCTION DRHO
 !
 !-------------------------------------------------------------------------------
@@ -810,12 +832,15 @@ INTEGER :: JLOOP
 !*       1.     COMPUTE P
 !               ---------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MIXTL_N:PROSCA',0,ZHOOK_HANDLE)
 P=0.
 DO JLOOP=1, SIZE(U1)
   P = P + (U1(JLOOP)*U2(JLOOP)+V1(JLOOP)*V2(JLOOP)+&
        &O1(JLOOP)*O2(JLOOP))*DZ2(JLOOP) + (EC1(JLOOP)*EC2(JLOOP)*DZ1(JLOOP))
 ENDDO
 !
+IF (LHOOK) CALL DR_HOOK('MIXTL_N:PROSCA',1,ZHOOK_HANDLE)
 END FUNCTION PROSCA
 !
 !-------------------------------------------------------------------------------

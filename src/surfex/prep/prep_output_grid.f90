@@ -1,5 +1,7 @@
 !      ######################
 MODULE MODI_PREP_OUTPUT_GRID
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ######################
 !
 INTERFACE
@@ -20,6 +22,8 @@ END MODULE MODI_PREP_OUTPUT_GRID
 !
 !     #######################################
       SUBROUTINE PREP_OUTPUT_GRID(KLUOUT,HGRID,PGRID_PAR,PLAT,PLON)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################
 !!
 !!    PURPOSE
@@ -76,6 +80,8 @@ REAL, DIMENSION(:),INTENT(IN)  :: PLON       ! longitudes
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_OUTPUT_GRID',0,ZHOOK_HANDLE)
 ALLOCATE(XLAT_OUT(SIZE(PLAT)))
 ALLOCATE(XLON_OUT(SIZE(PLAT)))
 ALLOCATE(XX_OUT  (SIZE(PLAT)))
@@ -90,4 +96,5 @@ LINTERP  = .TRUE.
 CALL GET_GRID_COORD(KLUOUT,XX_OUT,XY_OUT,SIZE(PLAT),HGRID,PGRID_PAR)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_OUTPUT_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_OUTPUT_GRID

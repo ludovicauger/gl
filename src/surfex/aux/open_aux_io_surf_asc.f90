@@ -1,5 +1,7 @@
 !     #######################################################
       SUBROUTINE OPEN_AUX_IO_SURF_ASC(HFILE,HFILETYPE,HMASK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *OPEN_AUX_IO_SURF_ASC* - chooses the routine to OPENialize IO
@@ -53,6 +55,8 @@ INTEGER, DIMENSION(:),POINTER  :: IMASK
 INTEGER                        :: ILU,IRET, IL
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OPEN_AUX_IO_SURF_ASC',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('ASCII ',NLUOUT)
 !
 NUNIT=9
@@ -80,4 +84,5 @@ DEALLOCATE(IMASK)
 CMASK = HMASK
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('OPEN_AUX_IO_SURF_ASC',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_AUX_IO_SURF_ASC

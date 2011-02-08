@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_SEA
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_PREP_SEA
 !     #################################################################################
 SUBROUTINE PREP_SEA(HPROGRAM,HATMFILE,HATMFILETYPE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_SEA* - chooses scheme var. to prepare for sea
@@ -64,10 +68,13 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_SEA',0,ZHOOK_HANDLE)
 IF (CSEA=='SEAFLX') THEN
   CALL PREP_SEAFLUX(HPROGRAM,HATMFILE,HATMFILETYPE)
 END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_SEA',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_SEA

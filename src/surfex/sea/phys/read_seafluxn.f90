@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_READ_SEAFLUX_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_SEAFLUX_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_READ_SEAFLUX_n
 !
 !     #########################################
       SUBROUTINE READ_SEAFLUX_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_SEAFLUX_n* - read SEAFLUX varaibles
@@ -76,6 +80,8 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
 !* 1D physical dimension
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SEAFLUX_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_SEA'
 CALL GET_TYPE_DIM_n('SEA   ',ILU)
 !
@@ -102,4 +108,5 @@ XZ0(:) = 0.001
   CALL READ_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP)
 !
 !------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SEAFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SEAFLUX_n

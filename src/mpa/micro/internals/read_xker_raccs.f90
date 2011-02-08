@@ -3,6 +3,8 @@
                       PALPHAS,PNUS,PALPHAR,PNUR,PESR,PBS,PBR,PCS,PDS,PCR,PDR,  &
                       PACCLBDAS_MAX,PACCLBDAR_MAX,PACCLBDAS_MIN,PACCLBDAR_MIN, &
                       PFDINFTY,PKER_RACCSS,PKER_RACCS,PKER_SACCRG              )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  * * - initialize the kernels for the rain-snow accretion process
@@ -72,6 +74,8 @@ REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL :: PKER_SACCRG
 ! #INSERT HERE THE OUTPUT OF INI_RAIN_ICE IF THE KERNELS ARE UPDATED#
 ! ###################################################################
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_XKER_RACCS',0,ZHOOK_HANDLE)
 KND= 50
 KACCLBDAS= 40
 KACCLBDAR= 40
@@ -4901,4 +4905,5 @@ IF( PRESENT(PKER_SACCRG) ) THEN
   PKER_SACCRG( 40, 40) =  0.000000E+00
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('READ_XKER_RACCS',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_XKER_RACCS

@@ -1,4 +1,6 @@
     MODULE MODI_SURFACE_RI
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -46,6 +48,8 @@ END MODULE MODI_SURFACE_RI
 
     SUBROUTINE SURFACE_RI_1D(PTG, PQS, PEXNS, PEXNA, PTA, PQA,   &
                              PZREF, PUREF, PDIRCOSZW, PVMOD, PRI )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ######################################################################
 !
 !!****  *SURFACE_RI*  
@@ -135,6 +139,8 @@ REAL, DIMENSION(SIZE(PVMOD)) :: ZVMOD
 !                                                 first atmospheric level and
 !                                                 at the surface
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SURFACE_RI_1D',0,ZHOOK_HANDLE)
 ZTHVA(:)=PTA(:)/PEXNA(:)*( 1.+(XRV/XRD-1.)*PQA(:) )   
 ZTHVS(:)=PTG(:)/PEXNS(:)*( 1.+(XRV/XRD-1.)*PQS(:) )
 !                                                 
@@ -146,6 +152,7 @@ PRI(:) = XG * PDIRCOSZW(:) * PUREF(:) * PUREF(:)              &
         / (ZVMOD(:)*ZVMOD(:)) /PZREF(:)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SURFACE_RI_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE SURFACE_RI_1D
 
 

@@ -1,5 +1,7 @@
 !     ##############################
       MODULE MODE_GRIDTYPE_CARTESIAN
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################
 !
 !############################################################################
@@ -50,6 +52,8 @@ REAL, DIMENSION(:), POINTER     :: PGRID_PAR! parameters defining this grid
 !
 INTEGER                         :: IL       ! number of points
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CARTESIAN:PUT_GRIDTYPE_CARTESIAN',0,ZHOOK_HANDLE)
 IL = SIZE(PX)
 ALLOCATE(PGRID_PAR(4+4*IL))
 PGRID_PAR(1) = PLAT0
@@ -61,6 +65,7 @@ PGRID_PAR(4+  IL+1:4+2*IL) = PY(:)
 PGRID_PAR(4+2*IL+1:4+3*IL) = PDX(:)
 PGRID_PAR(4+3*IL+1:4+4*IL) = PDY(:)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CARTESIAN:PUT_GRIDTYPE_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE PUT_GRIDTYPE_CARTESIAN
 !############################################################################
 !############################################################################
@@ -107,6 +112,8 @@ INTEGER,            INTENT(OUT), OPTIONAL :: KL       ! number of points
 !
 INTEGER :: IL
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CARTESIAN:GET_GRIDTYPE_CARTESIAN',0,ZHOOK_HANDLE)
 IF (PRESENT(PLAT0))  PLAT0 = PGRID_PAR(1)
 IF (PRESENT(PLON0))  PLON0 = PGRID_PAR(2)
 IF (PRESENT(KIMAX))  KIMAX = NINT(PGRID_PAR(3))
@@ -135,6 +142,7 @@ END IF
 IF (PRESENT(KL)) KL = (SIZE(PGRID_PAR)-4)/4
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CARTESIAN:GET_GRIDTYPE_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_GRIDTYPE_CARTESIAN
 !############################################################################
 !############################################################################
@@ -180,10 +188,13 @@ REAL, DIMENSION(:),   INTENT(OUT):: PLAT,PLON
 ! 
 !--------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CARTESIAN:LATLON_CARTESIAN',0,ZHOOK_HANDLE)
 PLON(:) = PLON0 
 PLAT(:) = PLAT0 
 !
 !---------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CARTESIAN:LATLON_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLON_CARTESIAN
 !---------------------------------------------------------------------------------
 !

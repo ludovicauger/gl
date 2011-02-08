@@ -1,6 +1,8 @@
 !     #######################################################
       SUBROUTINE INI_PREP_SURFEX_ARO (PLAT0, PLON0, PRPK, PLAT1, PLON1, KNX,&
 &  KNY, PDELX, PDELY, PRLOCEN, PRMUCEN, PRSTRET)  
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *INI_PREP_SURFEX_ARO* - routine to initialize things
@@ -115,6 +117,8 @@ NAMELIST/NAM_FILE_NAMES/ HPGDFILE,CINIFILE
 !-------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_PREP_SURFEX_ARO',0,ZHOOK_HANDLE)
 CMODE='PRE   '
 !
 ! ** IO initialisation
@@ -416,4 +420,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INI_PREP_SURFEX_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_PREP_SURFEX_ARO

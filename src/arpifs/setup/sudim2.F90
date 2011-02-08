@@ -3,42 +3,28 @@ SUBROUTINE SUDIM2
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,&
- & NDGSAG   ,NDGENG   ,NDLON    ,&
- & NDSUR1   ,NDLSUR   ,NDLSM    ,&
- & NFLEVL   ,NFLEVLMX ,&
- & NFLEVG   ,NFTHER   ,NFAUX    ,NF3D     ,&
+ & NDGSAG   ,NDGENG   ,NDLON    ,NDSUR1   ,NDLSUR   ,NDLSM    ,&
+ & NFLEVL   ,NFLEVLMX ,NFLEVG   ,NFTHER   ,NFAUX    ,NF3D     ,&
  & NFD2D    ,NFC2D    ,NPROMA   ,&
- & NFLSUR   ,NFLSUL   ,NFLSA    ,&
- & NFLEN    ,&
- & NPPM     ,&
- & NPROMB   ,NPROMC   ,&
- & NPROMM   ,&
- & NVARMAX  ,NMSMAX   ,&
+ & NFLSUR   ,NFLSUL   ,NFLSA    ,NFLEN    ,NPPM     ,&
+ & NPROMB   ,NPROMC   ,NPROMM   ,NVARMAX  ,NMSMAX   ,&
  & NSMAX    ,NSEFRE   ,NSPECG   ,NSPEC2G  ,NS3D     ,&
- & NS2D     ,NS1D     ,NSAUX    ,NSMIN    ,&
- & NCMAX    ,NTCMAX   ,NMTCMAX  ,&
- & NDGUNG   ,NDGUXG   ,NDLUNG   ,&
- & NDLUXG   ,NXMAX    ,NXPECG   ,NTMAX    ,&
- & NFPPYX   ,NFPPYE   ,NRLEVX   ,NPROMNH  ,LVOR     ,&
- & LADER    ,LUVDER   ,LSPT     ,&
- & NPROMVC  ,NPROMDLW ,NPROMDLR ,NPROMDLR2,NPROMDLG ,LNOEXTZ
+ & NS2D     ,NS1D     ,NSAUX    ,NCMAX    ,NTCMAX   ,NTMAX    ,&
+ & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NXMAX    ,NXPECG   ,&
+ & NRLEVX   ,NPROMNH  ,LVOR     ,LADER    ,LUVDER   ,LSPT     ,&
+ & NPROMVC  ,NPROMDLW ,NPROMDLR ,NPROMDLR2,NPROMDLG
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY : NCONF    ,NPRTRV   ,&
- & LSLAG    ,LTWOTL   ,LFPOS    ,&
- & LNHDYN   ,LELAM    ,&
- & LRUBC    ,LVERCOR
+USE YOMCT0   , ONLY : NCONF    ,NPRTRV   ,LSLAG    ,LTWOTL   ,LFPOS    ,&
+ & LNHDYN   ,LELAM    ,LRUBC    ,LVERCOR
 USE YOMPHY   , ONLY : LMPHYS   
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY   
 USE YOMMP    , ONLY : MYSETV   ,NUMLL    ,NPSURF   ,NPSP
 USE YOMSIMPHL, ONLY : LSIMPH
-USE YOMRCOEF , ONLY : LRCOEF   ,NG3SR    ,NGMTR    ,&
- & NLATWR   ,NLATRD   ,&
+USE YOMRCOEF , ONLY : LRCOEF   ,NG3SR    ,NGMTR    ,NLATWR   ,NLATRD   ,&
  & NPCKFSR  ,NPCKFTHR , NEXPBSR ,NEXPBTHR  
-USE YOMGRB   , ONLY : NGRBQ, NGRBO3, NGRBCLWC, NGRBCIWC, NGRBCC, &
-                    & NGRBGP2, NGRBGP3
 USE YOMCVER  , ONLY : LVSPLIP
-USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YL,YI,YR,YS,YA
+USE YOM_YGFL , ONLY : YGFL
 USE YOMDYNA  , ONLY : LNHX     ,LRWSDLW  ,LRWSDLR  ,LRWSDLR2 ,LRWSDLG
 
 !**** *SUDIM2* - Setting up of the dimensioning of the model
@@ -247,13 +233,14 @@ USE YOMDYNA  , ONLY : LNHX     ,LRWSDLW  ,LRWSDLR  ,LRWSDLR2 ,LRWSDLG
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Sep 2008): prune conf 951.
 !   K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
+!   K. Yessad (Jan 2010): remove useless variables.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IAL1, IAL2, IDLSUR, IFD2DD, IFD2DU, &
- & ILEVPP, IPRUSED, IREST, IWIND, JJ, II, JROCB
+ & ILEVPP, IPRUSED, IREST, IWIND, JJ, JROCB
 
 LOGICAL :: LL2D, LLAEQB,  LLGRID, LLSHW, LLVEQ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -282,16 +269,15 @@ ENDIF
 !     KEEP TRACK OF THE NAMELIST WILL "NPROMA=NPROMB" BEFORE ADAPTING NPROMA
 LLAEQB=(NPROMA == NPROMB)
 
-IF(ANY(SPREAD(NCONF,1,14) == (/1,131,201,302,401,421,&
-   & 501,521,601,701,801,901,903,940/))) THEN  
+IF(ANY(SPREAD(NCONF,1,12) == (/1,131,201,302,401,421,&
+   & 501,521,601,701,801,901/))) THEN  
   IFD2DD=1
   IF(LRUBC) THEN
     IFD2DU=1
   ELSE
     IFD2DU=0
   ENDIF
-ELSEIF(ANY(SPREAD(NCONF,1,4) ==&
-   & (/421,422,521,522/))) THEN  
+ELSEIF(ANY(SPREAD(NCONF,1,4) == (/421,422,521,522/))) THEN  
   IFD2DD=1
   IFD2DU=0
 ELSEIF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
@@ -450,54 +436,11 @@ ENDIF
 
 NF3D  =2*IWIND+NFTHER+YGFL%NUMSPFLDS
 
-ii=0
-IF (YQ%LGP)  ii=ii+1
-IF (YO3%LGP) ii=ii+1
-IF (YL%LGP)  ii=ii+1
-IF (YI%LGP)  ii=ii+1
-IF (YR%LGP)  ii=ii+1
-IF (YS%LGP)  ii=ii+1
-IF (YA%LGP)  ii=ii+1
-IF (.NOT.ALLOCATED(NGRBGP3)) ALLOCATE(NGRBGP3(ii))
-ii=0
-IF (YQ%LGP)  THEN
-  ii=ii+1
-  NGRBGP3(ii)=NGRBQ
-ENDIF
-IF (YO3%LGP) THEN
-  ii=ii+1
-  NGRBGP3(ii)=NGRBO3
-ENDIF
-IF (YL%LGP)  THEN
-  ii=ii+1
-  NGRBGP3(ii)=NGRBCLWC
-ENDIF
-IF (YI%LGP)  THEN
-  ii=ii+1
-  NGRBGP3(ii)=NGRBCIWC
-ENDIF
-IF (YR%LGP)  THEN
-  ii=ii+1
-  NGRBGP3(ii)=NGRBCIWC
-ENDIF
-IF (YS%LGP)  THEN
-  ii=ii+1
-  NGRBGP3(ii)=NGRBCIWC
-ENDIF
-IF (YA%LGP)  THEN
-  ii=ii+1
-  NGRBGP3(ii)=NGRBCC
-ENDIF
-write(nulout,*)'SUDIM2 NGRBGP3=',NGRBGP3
-ii=0
-! Add 2D fields here if needed
-IF (.NOT.ALLOCATED(NGRBGP2)) ALLOCATE(NGRBGP2(ii))
-IF (ii>0) write(nulout,*)'SUDIM2 NGRBGP2=',NGRBGP2
-
 IF(.NOT.LADER)THEN
   LVOR=.FALSE.
   LUVDER=.FALSE.
 ENDIF
+
 ! ------------------------------------------------------------------
 
 !     Determine number of local levels for Fourier and Legendre calculations
@@ -558,7 +501,6 @@ WRITE(UNIT=NULOUT,FMT='(&
  & '' NFLSUR ='',I6,'' NPPM = '',I6,/,&
  & '' NFLSUL='',I6,'' NFLSA ='',I6,'' NFLEN ='',I6)')&
  & NFLSUR,NPPM,NFLSUL,NFLSA,NFLEN  
-WRITE(UNIT=NULOUT,FMT='('' NFPPYX='',I6,'' NFPPYE='',I6)')NFPPYX,NFPPYE
 WRITE(UNIT=NULOUT,FMT='('' NRLEVX='',I10)')NRLEVX
 
 !     ------------------------------------------------------------------
@@ -620,8 +562,7 @@ WRITE(NULOUT,'('' NSMAX ='',I6,'' NMSMAX='',I6,&
  & '' NSAUX ='',I6)')&
  & NSMAX ,NMSMAX,NSEFRE,NSPECG,NSPEC2G,NS3D,NS2D,NS1D,NSAUX  
 WRITE(NULOUT,'('' NVARMAX ='',I6)') NVARMAX
-WRITE(NULOUT,'('' NTCMAX ='',I6,'' NMTCMAX='',I6)') NTCMAX,NMTCMAX
-WRITE(NULOUT,'('' NSMIN ='',I6)') NSMIN 
+WRITE(NULOUT,'('' NTCMAX ='',I6)') NTCMAX
 WRITE(NULOUT,'('' NCMAX ='',I6,&
  & '' NXMAX ='',I6,'' NXPECG='',I6,'' NTMAX ='',I6)')&
  & NCMAX ,NXMAX ,NXPECG ,NTMAX  

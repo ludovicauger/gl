@@ -1,8 +1,8 @@
 SUBROUTINE LATTEXAD(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
  & PRCORI,POROG,POROGL,POROGM,&
- & PGAGT0L,PGAGT0M,PTOD0,PSGRTL,PSGRTM,PKAP,PVVEL,PRDELP,PEVEL,&
- & PGFL,PGMV,PGMVT1,PB1,PB2,&
- & PKAP5,PVVEL5,PRDELP5,PEVEL5,PGMV5)  
+ & PGAGT0L,PGAGT0M,PTOD0,PSGRTL,PSGRTM,PRDELP,PEVEL,&
+ & PGFL,PTNDT,PGMV,PGMVT1,PB1,PB2,&
+ & PRDELP5,PEVEL5)  
 
 !**** *LATTEXAD* Semi-Lagrangian scheme.  (adjoint version)
 !                Computation of the t and t-dt useful quantities
@@ -49,22 +49,18 @@ SUBROUTINE LATTEXAD(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 !          PSGRTL  - zonal component of the pressure force term
 !                    (grad(phi)+RT grad(p)).
 !          PSGRTM  - meridian component of the pressure force term.
-!          PKAP    - "R/cp" at full levels at t.
-!          PVVEL   - "omega/prehyd" at full levels a t.
 !          PRDELP  - "1/(pressure depth of layers)" at t.
 !          PEVEL   - "etadot (d prehyd/d eta)" at half levels at t.
 !          PGFL    - GFL at full levels at t.
+!          PTNDT   - [DT/Dt]_adiab
 !          PGMV    - GMV variables at t-dt and t.
 !          PGMVT1  - GMV variables at t+dt.
 !          PB1     - "SLBUF1" buffer for interpolations (IN).
 !          PB2     - "SLBUF2" buffer.
 
 !        TRAJECTORY INPUT:
-!          PKAP5   - "R/cp" at full levels at t.
-!          PVVEL5  - "omega/prehyd" at full levels a t.
 !          PRDELP5 - "1/(pressure depth of layers)" at t.
 !          PEVEL5  - "etadot (d prehyd/d eta)" at half levels at t.
-!          PGMV5   - trajectory for PGMV.
 
 !        Implicit arguments :
 !        --------------------
@@ -97,6 +93,7 @@ SUBROUTINE LATTEXAD(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 !        K.Yessad  Mar-2007: make the code more modular, cf. the direct code.
 !        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !        P. Bechtold+A. Untch 26-10-2008: add LEGWWMS switch for non-orogr. GWD
+!        K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_AD.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -108,7 +105,7 @@ USE YOMCVER  , ONLY : LVERTFE
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
 USE YOMDYN   , ONLY : NWLAG    ,NTLAG    ,RKRF     ,LSETTLS  ,LADVF    , &
  & RCMSLP0  ,RCORDIH  ,RCORDIF
-USE YOMGMV   , ONLY : NDIMGMV  ,YT0      ,YT1      ,YT9      ,YT5
+USE YOMGMV   , ONLY : NDIMGMV  ,YT0      ,YT1      ,YT9
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOMSTA   , ONLY : RTSUR
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
@@ -137,20 +134,16 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0M(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOD0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTM(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PKAP(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVVEL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRDELP(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVEL(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNDT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NPROMA,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
 
 !     ------------------------------------------------------------------
 
@@ -281,12 +274,7 @@ DO JLEV=1,NFLEVG
   ENDIF
 
   DO JROF=KST,KPROF
-    PKAP(JROF,JLEV)=PKAP(JROF,JLEV)&
-     & +PDTS2*PGMV5(JROF,JLEV,YT5%MT)*PVVEL5(JROF,JLEV)*ZMOY1T(JROF,JLEV)  
-    PGMV(JROF,JLEV,YT0%MT)=PGMV(JROF,JLEV,YT0%MT)&
-     & +PDTS2*PKAP5(JROF,JLEV)*PVVEL5(JROF,JLEV)*ZMOY1T(JROF,JLEV)  
-    PVVEL(JROF,JLEV)=PVVEL(JROF,JLEV)&
-     & +PDTS2*PKAP5(JROF,JLEV)*PGMV5(JROF,JLEV,YT5%MT)*ZMOY1T(JROF,JLEV)  
+    PTNDT(JROF,JLEV)=PTNDT(JROF,JLEV)+PDTS2*ZMOY1T(JROF,JLEV)
     PGMV(JROF,JLEV,YT0%MU)=PGMV(JROF,JLEV,YT0%MU)&
      & +PDTS2*ZCMSLP*RCORDIF(JLEV)*POROGL(JROF)*ZMOY1T(JROF,JLEV)  
     PGMV(JROF,JLEV,YT0%MV)=PGMV(JROF,JLEV,YT0%MV)&

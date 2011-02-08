@@ -1,5 +1,7 @@
       SUBROUTINE RITVEC(N,J,EV,KAPPA,RNM,RITZ,BND,ALF,BET,S,WRK1,WRK2,
      *                  IERR,MSGLVL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C     .... subroutines:      TQL2,STORE
 C     .... BLAS routines:    DAXPY,DCOPY,DSCAL
@@ -30,6 +32,8 @@ C     .. Common blocks ..
      *                  EPSN, REPS, EPS34
 C     .. Executable Statements ..
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('RITVEC',0,ZHOOK_HANDLE)
       CALL DSCAL(J*J,0.0E0,S,1)
       DO 20 I = 1, J
          S(I,I) = 1.0E0
@@ -37,7 +41,10 @@ C
       CALL DCOPY(J,ALF,1,WRK1,-1)
       IF (J.GT.1) CALL DCOPY(J-1,BET(2),1,WRK2(2),-1)
       CALL TQL2(J,J,WRK1,WRK2,S,IERR)
-      IF (IERR.NE.0) RETURN
+      IF (IERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('RITVEC',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C     .... on return WRK1 contains eigenvalues in ascending order
 C     ....       and S contains the corresponding eigenvectors
@@ -76,6 +83,7 @@ CMH      OPEN (EV,FORM='UNFORMATTED')
          END IF
   100 CONTINUE
 CMH      CLOSE (EV)
+      IF (LHOOK) CALL DR_HOOK('RITVEC',1,ZHOOK_HANDLE)
       RETURN
 C
 99999 FORMAT (/1X,'>>> I = ',I3,1P,D22.14,'(LANSO)',1X,1P,D22.14,'(TQL',

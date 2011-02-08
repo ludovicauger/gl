@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_DEFAULT_ISBA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_ISBA(PTSTEP,POUT_TSTEP,                      &
@@ -109,6 +111,8 @@ END MODULE MODI_DEFAULT_ISBA
                               HRESPSL, HCPSURF, PCGMAX, HKSAT,        &
                               HTOPREG, HRAIN, HHORT, OFLOOD, OTRIP,   &
                               OGLACIER, OCANOPY_DRAG                  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *DEFAULT_ISBA* - routine to set default values for the configuration for ISBA
@@ -242,6 +246,8 @@ LOGICAL, INTENT(OUT)          :: OCANOPY_DRAG ! T: drag activated in SBL scheme 
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_ISBA',0,ZHOOK_HANDLE)
 PTSTEP     = XUNDEF
 POUT_TSTEP = XUNDEF
 !
@@ -274,4 +280,5 @@ OCANOPY_DRAG = .FALSE.
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_ISBA

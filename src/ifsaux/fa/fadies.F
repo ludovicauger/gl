@@ -75,7 +75,7 @@ C
       IF (LLFATA.OR.IXNVMS(IRANG).EQ.2) THEN
         INIMES=2
       ELSE
-      IF (LHOOK) CALL DR_HOOK('FADIES',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('FADIES',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -90,6 +90,6 @@ C
      S               .FALSE.)
       ENDIF
 C
+
       IF (LHOOK) CALL DR_HOOK('FADIES',1,ZHOOK_HANDLE)
-      RETURN
       END

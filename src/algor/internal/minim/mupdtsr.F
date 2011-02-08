@@ -1,4 +1,6 @@
       subroutine mupdtsr (sscale,inmemo,n,m,nrz)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c
 c         arguments
 c
@@ -16,7 +18,9 @@ c     restores (y,s) pairs, has to be rewritten.
 c
 c----
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MUPDTSR',0,ZHOOK_HANDLE)
       m=(nrz-4*n)/(2*n+1)
       inmemo=.true.
-      return
+      IF (LHOOK) CALL DR_HOOK('MUPDTSR',1,ZHOOK_HANDLE)
       end

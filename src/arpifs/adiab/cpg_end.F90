@@ -1,24 +1,17 @@
 SUBROUTINE CPG_END( &
  !---------------------------------------------------------------------
  ! - INPUT .
- & CDCONF, &
- & KST,KEND,KSTC,KENDC,KBL,KSTGLO, &
- & LDLADNMI,LDLDIAB, &
- & PGM, &
- & PD3Y0,PRRED0,PGPHL,PGPHM,PWW0, &
- & PQS, &
+ & CDCONF,KST,KEND,KSTC,KENDC,KBL,KSTGLO,LDLADNMI,LDLDIAB, &
+ & PGM,PQS, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
- & PGFL,PGPAR,PGPPC,PGMV,PGMVS)
+ & PGFL,PGPAR,PGMV,PGMVS)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE PTRGPPC  , ONLY : MGPPCO_Y ,MGPPCO_GL,MGPPCO_GM,MGPPCO_RR,MGPPCO_WW
-USE YOMGPPCB , ONLY : GPPCBUF
 USE YOEPHY   , ONLY : LAGPHY
-USE YOMCT0   , ONLY : NSTOP    ,LSLAG    ,LTWOTL   ,LPC_OLD  , &
- &                    LPC_FULL ,LTENC
+USE YOMCT0   , ONLY : NSTOP    ,LTWOTL   ,LPC_FULL ,LTENC
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPPC
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMGEM   , ONLY : RSTRET
 USE YOMGPPB  , ONLY : GPARBUF
@@ -27,7 +20,7 @@ USE YOMIOP   , ONLY : NG2DS5
 USE YOMSIMPHL, ONLY : LTRAJPS
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV   , ONLY : YT0,YT9,NDIMGMV,NDIMGMVS
-USE YOMARAR  , ONLY : NGPAR
+USE YOMPARAR  , ONLY : NGPAR
 USE YOMARPHY , ONLY : LMSE
 USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER ,&
  & SP_RR, YSP_RR, SP_SG, YSP_SG
@@ -62,20 +55,12 @@ USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER ,&
 !        LDLADNMI  : .T. if adiabatic NNMI iteration (CDCONF is 'E' or 'F').
 !        LDLDIAB   : .T. if complete physics is activated, and predictor step.
 !        PGM       : mapping factor.
-!        PD3Y0     : term 'Y' at t.
-!        PRRED0    : reduced gas constant by (1.+Prond) in NH at t.
-!        PGPHL     : semi-reduced zonal component of "gz" gradient
-!                    on interlayers.
-!        PGPHM     : semi-reduced meridian component of "gz" gradient
-!                    on interlayers.
-!        PWW0      : weights to compute (U,V) on interlayers.
 !        PQS       : specific humidity at surface level.
 
 !     INPUT/OUTPUT:
 !     -------------
 !        PGFL      : GFL variables at time t-dt and t.
 !        PGPAR     : surface fields for AROME.
-!        PGPPC     : buffer containing some fields used in the PC schemes.
 !        PGMV      : upper air GMV variables at time t and t-dt.
 !        PGMVS     : surface GMV variables at time t and t-dt.
 
@@ -124,6 +109,7 @@ USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER ,&
 !   31-08-2007 Y.Seity : remove LMPA key for GPARBUF reading 
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
+!   K. Yessad (Nov 2009): prune lpc_old.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -139,15 +125,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
 LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 LOGICAL           ,INTENT(IN)    :: LDLDIAB 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PD3Y0(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRRED0(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHL(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHM(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPAR(NPROMA,NGPAR+1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPPC(NPROMA,NFGPPC+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 
@@ -155,7 +135,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 
 LOGICAL    :: LLSTR
 
-INTEGER(KIND=JPIM) :: IFLAG, ISTEP, JLEV
+INTEGER(KIND=JPIM) :: IFLAG, ISTEP
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -260,24 +240,6 @@ IF(NCURRENT_ITER == 0)THEN
   IF (LMSE.AND.NGPAR/=0) THEN
     CALL SC2WRG(GPARBUF,1,KSTGLO,KSTC,KENDC,PGPAR(1:NPROMA,1:NGPAR))
   ENDIF
-ENDIF
-
-!*  Save the intermediate "strangers" for the corrective NHS
-!   iteration, if needed.
-
-IF (NCURRENT_ITER == 0 .AND. LPC_OLD) THEN
-  IF(.NOT.LSLAG)THEN
-    DO JLEV=1,NFLEVG
-      PGPPC(KST:KEND,MGPPCO_Y+JLEV-1)=PD3Y0 (KST:KEND,JLEV  )
-    ENDDO
-  ENDIF
-  DO JLEV=1,NFLEVG
-    PGPPC(KST:KEND,MGPPCO_RR+JLEV-1)=PRRED0(KST:KEND,JLEV  )
-    PGPPC(KST:KEND,MGPPCO_GL+JLEV-1)=PGPHL (KST:KEND,JLEV-1)
-    PGPPC(KST:KEND,MGPPCO_GM+JLEV-1)=PGPHM (KST:KEND,JLEV-1)
-    PGPPC(KST:KEND,MGPPCO_WW+JLEV-1)=PWW0  (KST:KEND,JLEV  )
-  ENDDO
-  CALL SC2WRG(GPPCBUF,1,KSTGLO,KSTC,KENDC,PGPPC(1:NPROMA,1:NFGPPC))
 ENDIF
 
 !     ------------------------------------------------------------------

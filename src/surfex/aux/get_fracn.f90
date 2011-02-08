@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_GET_FRAC_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE GET_FRAC_n(HPROGRAM,KI,PSEA,PWATER,PNATURE,PTOWN)
@@ -18,6 +20,8 @@ END MODULE MODI_GET_FRAC_n
 !
 !     ########################################
       SUBROUTINE GET_FRAC_n(HPROGRAM,KI,PSEA,PWATER,PNATURE,PTOWN)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 !
 !!****  *GET_FRAC_n* - routine to get some surface fields
@@ -74,6 +78,8 @@ REAL, DIMENSION(KI),  INTENT(OUT)           :: PTOWN   ! town   fraction
 INTEGER :: ILUOUT
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_FRAC_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -91,4 +97,5 @@ END IF
 !
 !==============================================================================
 !
+IF (LHOOK) CALL DR_HOOK('GET_FRAC_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_FRAC_n

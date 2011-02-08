@@ -38,7 +38,7 @@ SUBROUTINE CSEAICE
 !        ORIGINAL :  2003-08-10
 !        S. Petitcol : 2003-09-15 seaice.F90 renamed in cseaice.F90
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,13 +53,15 @@ USE YOMGEM   , ONLY :    NGPTOTG  ,NLOENG   ,NMENG    , &
  & RLOCEN   ,RSTRET   ,VP00  
 USE YOMGC    , ONLY : GELAT
 USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    
-USE YOMCST   , ONLY : RPI      ,RDAY
+USE YOMCST   , ONLY : RPI
 USE YOMRIP   , ONLY : NINDAT
 USE YOMOP    , ONLY : CNMCA
 USE YOMMP    , ONLY : MYPROC
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMICE   , ONLY : RIPORT   ,RIALPHA  ,NREAOBS  ,RSATLON  ,RSATLAT  , &
  & RSATICE  ,RFICE    ,ROBMASK  
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -93,23 +95,33 @@ INTEGER(KIND=JPIM) :: NMXOBSAT,NDAYDAT,NLIMDAT
 LOGICAL :: LHIST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 NAMELIST / NAMICE / NMXOBSAT,NDAYDAT,NLIMDAT,QCSEU,LHIST,RIPORT,RIALPHA, &
  & QCSLIM,QCILIM  
 
+!-----------------------------------------------------------------------
+
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
-#include "chien.intfb.h"
 #include "intice.intfb.h"
 #include "posnam.intfb.h"
 #include "updcal.intfb.h"
 
 #include "fcttim.h"
 
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CSEAICE',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
+
 !**---------------------------------------------------------------------
 !**      1.    START OF ROUTINE.
 !**            ----------------
 
-IF (LHOOK) CALL DR_HOOK('CSEAICE',0,ZHOOK_HANDLE)
 WRITE(NULOUT,FMT='(/,''ENTRANCE IN CSEAICE  ... '')')
 
 !**      1.1  Sets implicit default values
@@ -426,5 +438,7 @@ IF (ALLOCATED(ROBMASK)) DEALLOCATE(ROBMASK)
 !**---------------------------------------------------------------------
 WRITE(NULOUT,FMT='(/,''END OF CSEAICE  ! '',/)')
 2990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CSEAICE',1,ZHOOK_HANDLE)
 END SUBROUTINE CSEAICE

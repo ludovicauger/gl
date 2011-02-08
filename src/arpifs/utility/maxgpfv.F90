@@ -8,10 +8,11 @@ USE YOMCT0   , ONLY : NPROC    ,N_REGIONS ,N_REGIONS_NS ,&
 USE YOMDIM   , ONLY : NDGLG    ,&
  & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
  & NPROMA  
-USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
+USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG
 USE YOMMP    , ONLY : NPRCIDS  ,MY_REGION_NS   ,MY_REGION_EW ,NGPSET2PE
 USE YOMTAG   , ONLY : MTAGDISTGP
-USE MPL_MODULE
+USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
+USE MPL_MODULE, ONLY : MPL_BARRIER, MPL_SEND, MPL_RECV
 
 !**** *MAXGPFV*  - COMPUTE MAXIMUM VALUE OF A GRIDPOINT FIELD
 
@@ -73,6 +74,7 @@ USE MPL_MODULE
 !    R. El Khatib & J-F Estrade : 04-08-03 No comminication if 1 proc only.
 !        M.Hamrud      01-Jul-2006  Revised surface fields
 !    K.Yessad (Oct 2009) Use DIWRGRID for DM communications.
+!        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -84,7 +86,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMAX
 
 REAL(KIND=JPRB) :: ZREALG(NGPTOTG)
 REAL(KIND=JPRB) :: ZMAX(1)
-REAL(KIND=JPRB),ALLOCATABLE :: ZREALL(:)
+REAL(KIND=JPRB) :: ZREALL(NGPTOT)
 
 INTEGER(KIND=JPIM) :: IEND, IGL1, IGL2, ILEN, ILRECV,&
  & IBL, IPROC1, IPROCA1, IPROCB1, IRCV, &
@@ -97,7 +99,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "diwrgrid.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MAXGPFV',0,ZHOOK_HANDLE)
@@ -113,8 +114,6 @@ IPROCB1=1
 IPROC1=NGPSET2PE(IPROCA1,IPROCB1)
 LLPROC1=(MY_REGION_NS == IPROCA1).AND.(MY_REGION_EW == IPROCB1)
 
-
-  ALLOCATE(ZREALL(NGPTOTMX))
 
 ! * Fetch DM-local data ZREALL in GPPBUF.
 
@@ -133,23 +132,16 @@ LLPROC1=(MY_REGION_NS == IPROCA1).AND.(MY_REGION_EW == IPROCB1)
 ! * Communicate DM-local data ZREALL to the DM-global array 
 !   ZREALG in the "main" processor IPROC1.
 
-  IF (.NOT.LLPROC1) THEN
-    CALL DIWRGRID(IPROC1,1,0,NGPTOT,ZREALL)
-  ELSE
-    IF (NPROC == 1) THEN
-      ! NGPTOT=NGPTOTG in this case.
-      ZREALG(1:NGPTOTG)=ZREALL(1:NGPTOTG)
-    ELSE
-      ZREALG(1:NGPTOT)=ZREALL(1:NGPTOT)
-      CALL DIWRGRID(IPROC1,1,1,NGPTOTG,ZREALG)
-    ENDIF
-  ENDIF
-
   IF( NPROC > 1 )THEN
+    IF (.NOT.LLPROC1) THEN
+      CALL DIWRGRID_SEND(IPROC1,1,ZREALL,1)
+    ELSE
+      CALL DIWRGRID_RECV(1,ZREALL,1,ZREALG)
+    ENDIF
     CALL MPL_BARRIER(CDSTRING='MAXGPFV:')
+  ELSE
+    ZREALG(1:NGPTOTG)=ZREALL(1:NGPTOT)
   ENDIF
-
-  DEALLOCATE(ZREALL)
 
 ! First and last rows in ZREALG: 
   IGL1=1

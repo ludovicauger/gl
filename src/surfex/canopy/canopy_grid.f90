@@ -1,5 +1,7 @@
 !     #########################################
       SUBROUTINE CANOPY_GRID(KI,KLVL,PZ,PZF,PDZ,PDZF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *CANOPY_GRID* - computation of vertical grid coordinatesa at 
@@ -81,6 +83,8 @@ INTEGER :: JLAYER                 ! loop counter on layers
 !*    1.1 layer depths (variable located at half levels below full levels)
 !         ------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CANOPY_GRID',0,ZHOOK_HANDLE)
 PDZF(:,:) = -999.
 PDZF(:,1) = 2.*PZ(:,1)
 DO JLAYER=2,KLVL
@@ -107,4 +111,5 @@ END DO
 PDZ(:,KLVL) = 2.*(PZ(:,KLVL)-PZF(:,KLVL))
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CANOPY_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE CANOPY_GRID

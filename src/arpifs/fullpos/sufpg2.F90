@@ -17,7 +17,6 @@ USE YOMCST   , ONLY : RPI      ,RA
 USE YEMGEO   , ONLY :      ELON0    ,ELAT0    ,ELONC    ,ELATC    ,LMRT     ,&
  & EDELX    ,EDELY    ,ELON1    ,ELAT1    ,LMAP
  
-#ifdef DOC
 !**** *SUFPG2*  - INITIALIZE OUTPUT GEOMETRY ARRAYS (Full-POS)
  
 !     PURPOSE.
@@ -77,14 +76,13 @@ USE YEMGEO   , ONLY :      ELON0    ,ELAT0    ,ELONC    ,ELATC    ,LMRT     ,&
 !        O.Spaniel    : 03-04-15 cleaning
 !        JD. Gril 08-02-2005 : Modifs for Mercator Rotated Tilted
 !                              cleaning NSOTRP, test FPRPK
-#endif
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Seity       19-Nov-2007 Initialisation of LAT1 LAT2 LON1 LON2 before calling EGGX_n
+!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !-----------------------------------------------------------------------
  
 IMPLICIT NONE
  
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPRGP
 LOGICAL           ,INTENT(IN)    :: LDSAME
 LOGICAL           ,INTENT(OUT)   :: LDPOSHOR
@@ -93,8 +91,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLO(KFPRGP)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPGM(KFPRGP)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPNORX(KFPRGP)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPNORY(KFPRGP)
+
 !-----------------------------------------------------------------------
- 
  
 !     ZGELAT, ZGELAM   : real latitudes and longitudes in radians
  
@@ -134,8 +132,13 @@ REAL(KIND=JPRB) :: Z180SPI, Z2C, Z2PI, ZC2M1, ZC2P1,&
  & ZLON1, ZLAT1, ZLONR, ZLATR, ZBETA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
  
+!-----------------------------------------------------------------------
+
+INTERFACE
+#include "eggx_n.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "eggx_n.intfb.h"
 #include "elalo2xy.intfb.h"
 #include "sufpmove.intfb.h"
 #include "sugenord.intfb.h"
@@ -143,11 +146,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "trareca.intfb.h"
  
 !-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUFPG2',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
  
 !*       0. PREPARATIONS
 !           ------------
  
-IF (LHOOK) CALL DR_HOOK('SUFPG2',0,ZHOOK_HANDLE)
 Z2PI=2.0_JPRB*RPI
 ZPIS180=RPI/180._JPRB
 Z180SPI=1.0_JPRB/ZPIS180

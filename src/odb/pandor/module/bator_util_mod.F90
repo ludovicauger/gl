@@ -22,13 +22,14 @@ MODULE BATOR_UTIL_MOD
 !                                     print_satsurf, SelSclAndFov et SelChannels.
 !           16/09/2009 F. Guillaume : déplacement des routines precedentes dans bator_decodbufr_mod
 !           07/10/2009 F. Guillaume : supression de la routine bator_ctrltab
+!           18/06/2010 F. Guillaume : call to ABOR1() instead using STOP
 !**************************************************************************************************
 
 USE PARKIND1, ONLY     : JPIM, JPRB, JPIB
 USE YOMHOOK, ONLY      : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY :  &
                        & batout, nmxsur, radians, idatdeb, idatfin, inbobs, zent, ncizon, nciotp, &
-                       & ncilat, ncilon, ncilet, rabso, ncinlv, ncitla, ncitlo
+                       & ncilat, ncilon, ncilet, rabso, ncinlv, ncitla, ncitlo, abor1
 USE YOMDB
 USE EGGANGLES, ONLY    : ANGLE_DOMAIN
 USE EGGPACK, ONLY      : LOLA, PARAM_PROJ, XY, LATLON_TO_XY, REF_DATAS, &
@@ -237,7 +238,6 @@ SUBROUTINE bator_lamflag
   NAMELIST /NAMFOBS/LSYNOP, LAIREP, LSATOB, LDRIBU, LTEMP, LPILOT, LSATEM,&
           & LPAOB, LSCATT, LSLIMB, LOBT11, LOBT12, LRADAR, LOBT14, LOBT15 
 
-#include "abor1.intfb.h"
 #include "openmp_obs.h"
 
 !VERIFICATION
@@ -579,10 +579,7 @@ SUBROUTINE BATOR_FILTER_RADAR(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN,NCOL)
   NELT = (2*DX+1)*(2*DY+1)
 
   ALLOCATE(PTAB_FILTRE(NLIN,NCOL),NBWAG(NLIN,NCOL),STAT=iretalloc)
-  IF (iretalloc /= 0) THEN
-    WRITE(batout,*) "** ERROR : BATOR_FILTER_RADAR() cannot allocate memory for PTAB_FILTRE(:,:),NBWAG(:,:)"
-    STOP 1
-  ENDIF
+  IF (iretalloc /= 0) CALL Abor1('** ERROR : BATOR_FILTER_RADAR() cannot allocate memory for PTAB_FILTRE(:,:),NBWAG(:,:)')
   NBWAG(:,:) = 0
 
    SELECT CASE(cvar)
@@ -624,10 +621,7 @@ SUBROUTINE BATOR_FILTER_RADAR(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN,NCOL)
       ENDDO
       IF (FLOAT(ICOUNT)*100. > (NELT*COEFMEDIAN)) THEN
         ALLOCATE(PTAB_LOC(ICOUNT),PSORT_TAB_LOC(ICOUNT),STAT=iretalloc)
-        IF (iretalloc /= 0) THEN
-          WRITE(batout,*) "** ERROR : BATOR_FILTER_RADAR() cannot allocate memory for PTAB_LOC(:), PSORT_TAB_LOC(:)"
-          STOP 1
-        ENDIF
+        IF (iretalloc /= 0) CALL Abor1('** ERROR : BATOR_FILTER_RADAR() cannot allocate memory for PTAB_LOC(:), PSORT_TAB_LOC(:)')
         KK = 0
         DO KI=IMIN,IMAX
           DO KJ=JMIN,JMAX
@@ -748,18 +742,12 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   DY = 2
 
   ALLOCATE (LINE((2*DX+1)*(2*DY+1)),PTAB(NLIN,NCOL),NBWAG(NLIN,NCOL),STAT=iretalloc)
-  IF (iretalloc /= 0) THEN
-    WRITE(batout,*) "** ERROR : BATOR_RADAR_WIND_CLEANER() cannot allocate memory for LINE(:),PTAB(:,:),NBWAG(:,:)"
-    STOP 1
-  ENDIF
+  IF (iretalloc /= 0) CALL Abor1('** ERROR : BATOR_RADAR_WIND_CLEANER() cannot allocate memory for LINE(:),PTAB(:,:),NBWAG(:,:)')
   NBWAG(:,:) = 0
 
   EMPTY = .FALSE.
 
-  IF (cvar /= 'DOPW') THEN
-    WRITE(BATOUT,*)"BATOR_RADAR_WIND_CLEANER: BAD ARGUMENT!!"
-    STOP
-  ENDIF
+  IF (cvar /= 'DOPW') CALL Abor1('BATOR_RADAR_WIND_CLEANER: BAD ARGUMENT !!')
 
   DO JJ=1,NLIN
     DO II=1,NCOL

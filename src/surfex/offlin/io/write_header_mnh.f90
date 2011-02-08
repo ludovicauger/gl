@@ -1,5 +1,7 @@
 !     #############################################################
       SUBROUTINE WRITE_HEADER_MNH
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to header-type fields in a lfi file to emulate a MesoNH file
@@ -56,6 +58,8 @@ CHARACTER(LEN=28) :: YNAME
 CHARACTER(LEN=10) :: YBIBUSER =' '
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_HEADER_MNH',0,ZHOOK_HANDLE)
 CALL FMOPEN(CFILEOUT_LFI,'UNKNOWN',CLUOUT_LFI,0,1,1,INB,IRESP)
 !
 CALL FMWRIT(CFILEOUT_LFI,'MASDEV',CLUOUT_LFI,1,47,4,100,YCOMMENT,IRESP)
@@ -74,4 +78,5 @@ CALL FMWRIT(CFILEOUT_LFI,'THINSHELL       ',CLUOUT_LFI,1,.TRUE.,4,100,YCOMMENT,I
 CALL FMCLOS(CFILEOUT_LFI,'KEEP',CLUOUT_LFI,IRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_HEADER_MNH',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_HEADER_MNH

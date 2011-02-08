@@ -1,4 +1,6 @@
       SUBROUTINE HQR(NM,N,LOW,IGH,H,WR,WI,IERR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C  RESTORED CORRECT INDICES OF LOOPS (200,210,230,240). (9/29/89 BSG)
 c
       INTEGER I,J,K,L,M,N,EN,LL,MM,NA,NM,IGH,ITN,ITS,LOW,MP2,ENM2,IERR
@@ -56,6 +58,8 @@ c     this version dated september 1989.
 c
 c     ------------------------------------------------------------------
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('HQR',0,ZHOOK_HANDLE)
       IERR = 0
       NORM = 0.0E0
       K = 1
@@ -231,5 +235,7 @@ c     .......... complex pair ..........
 c     .......... set error -- all eigenvalues have not
 c                converged after 30*n iterations ..........
  1000 IERR = EN
- 1001 RETURN
+ 1001 CONTINUE
+      IF (LHOOK) CALL DR_HOOK('HQR',1,ZHOOK_HANDLE)
+      RETURN
       END

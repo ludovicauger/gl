@@ -14,7 +14,6 @@ USE YOMLEG   , ONLY : RMU
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
  & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
 
-#ifdef DOC
 !**** *INCLIR*
 
 !     PURPOSE.
@@ -58,8 +57,8 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
 !        Modified 00-09-12 by D. Giard : adapted to new 923, one month, DM
 !        Modified 00-10-19 by D. Giard : modifications from R. Mladek (97)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-#endif
+!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -69,12 +68,10 @@ INTEGER(KIND=JPIM) :: JPNCH
 
 PARAMETER (JPBX=2,JPBY=2,JPNCH=4)
 
-#ifdef DOC
 !     JPBY : Extra-latitudes 
 !          2 when INTER2 or INTER3 are used (even NDATY)
 !          1 when INTER4 or INTER5 are used (odd  NDATY)
 !     JPNCH: Number of fields to be processed (caution if not 4)
-#endif
 
 REAL(KIND=JPRB) :: ZS(NDGLG*NDLON,JPNCH)
 REAL(KIND=JPRB) :: ZBO(NDGLG+1),ZLONG(NDGLG),ZMU(NDGLG*NDLON),ZSLA(NDGLG*NPINT)&
@@ -94,18 +91,24 @@ LOGICAL :: LLCOSP, LLIMST, LLPOLE, LLDATA, LLOPEN
 REAL(KIND=JPRB) :: ZEPS, ZSCALE, ZURBN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "chien.intfb.h"
 #include "geo923.intfb.h"
 #include "inter2.intfb.h"
 #include "lislap.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INCLIR',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 !*
 !     1. SET INITIAL VALUES.
 !        -------------------
 
-IF (LHOOK) CALL DR_HOOK('INCLIR',0,ZHOOK_HANDLE)
 ZEPS=1.E-10_JPRB
 ZSCALE=100._JPRB
 ZURBN=5.E-3_JPRB

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE PACK_2D_1D_FROMI2D(KM,K2D,K1D)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################
 !
 !!****  *PACK_2D_1D* - extract the defined data from a 2D field into a 1D field
@@ -51,6 +53,8 @@ INTEGER :: JI ! loop counter
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PACK_2D_1D_FROMI2D',0,ZHOOK_HANDLE)
 ALLOCATE(I1D(SIZE(K2D)))
 I1D=RESHAPE(K2D, (/ SIZE(K2D) /) )
 !
@@ -61,4 +65,5 @@ ENDDO
 DEALLOCATE(I1D)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PACK_2D_1D_FROMI2D',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_2D_1D_FROMI2D

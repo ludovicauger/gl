@@ -1,6 +1,6 @@
 SUBROUTINE ESPNHSI(&
  ! --- INPUT -----------------------------------------------------------------
- & CDCONF,KM,KSTA,KEND,LDONEM, &
+ & CDCONF,KM,KMLOC,KSTA,KEND,LDONEM, &
  ! --- INOUT -----------------------------------------------------------------
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG,PSPSPDG,PSPSVDG) 
 
@@ -43,6 +43,7 @@ SUBROUTINE ESPNHSI(&
 !        * INPUT:
 !          CDCONF      - configuration (see doc.)
 !          KM          - Zonal wavenumber
+!          KMLOC       - Zonal wavenumber (DM-local numbering)
 !          KSTA        - First column processed
 !          KEND        - Last column processed
 !          LDONEM      - T if only one m if processed
@@ -76,6 +77,7 @@ SUBROUTINE ESPNHSI(&
 !            to what is done in SPNHSI.
 !        K. Yessad Aug-2007: iterative algorithm to relax the C1 constraint
 !        A. Bogatchev Jun-2008: phasing cy34
+!        I. Santos, I. Martinez Mar2010: variable map factor for RTM.
 
 !     ------------------------------------------------------------------
 
@@ -84,14 +86,17 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD     ,RG
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YEMDIM   , ONLY : NISNAX
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIFACI   ,&
  & SITR     ,SITRA    ,SIVP     ,&
  & TDT      ,BETADT   ,VESL     ,XIDT     ,NITERHELM,&
- & LIMPF    ,LVERFLT  ,REPSVFVO ,REPSVFDI ,NLEVVF   ,NDLNPR
-USE YOMLAP   , ONLY : NVALUE   
-USE YEMLAP   , ONLY : RLEPDIM  ,NPME     ,MVALUE
+ & LIMPF    ,LVERFLT  ,REPSVFVO ,REPSVFDI ,NLEVVF   ,NDLNPR,&
+ & SIHEG    ,SIHEG2   ,SIHEGB   ,SIHEGB2
+USE YEMDYN   , ONLY : LESIDG  ,ESCGMAP
+USE YOMLAP   , ONLY : NVALUE  ,NSE0L 
+USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM   ,NPME     ,MVALUE
 USE YOMGEM   , ONLY : RSTRET
 USE YOMCVER  , ONLY : LRNHC1
 
@@ -101,15 +106,16 @@ IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMLOC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 LOGICAL           ,INTENT(IN)    :: LDONEM 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVORG(NFLEVG,KSTA:KEND) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(NFLEVG,KSTA:KEND) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(NFLEVG,KSTA:KEND) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(KSTA:KEND) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPDG(NFLEVG,KSTA:KEND) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVDG(NFLEVG,KSTA:KEND) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVORG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPDG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVDG(:,:) 
 
 !     ------------------------------------------------------------------
 
@@ -132,6 +138,8 @@ REAL(KIND=JPRB) :: ZSP(KSTA:KEND)
 REAL(KIND=JPRB) :: ZSDIVP(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSPDIVP(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSVED(NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZR4D(NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZR3D(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZR2D(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZR1D(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSRHS(NFLEVG,KSTA:KEND)
@@ -139,12 +147,18 @@ REAL(KIND=JPRB) :: ZWORK(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSRHS2(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSNHP(NFLEVG,KSTA:KEND)
 
-INTEGER(KIND=JPIM) :: IM, IN, IOFF, ISP, ISPCOL, JLEV, JSP
+REAL(KIND=JPRB), ALLOCATABLE :: ZSDIVPL(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPDIVPL(:,:,:)
+
+REAL(KIND=JPRB) :: ZPD(0:NSMAX), ZPE(0:NSMAX), ZPF(0:NSMAX)
+
+INTEGER(KIND=JPIM) :: IM, IN, IOFF, ISP, ISPCOL, JLEV, JSP,&
+ & IS0 ,IS02 ,ISE ,JN ,II
 INTEGER(KIND=JPIM) :: I_NITERHELM,JITER
 
 REAL(KIND=JPRB) :: ZBDT, ZBDT2, ZRRT, ZCC, ZBTCM, ZBTCMH, ZCT
                                                                                 
-LOGICAL :: LL3D,LLDOSI,LLDOVERFLT,LLESIDG
+LOGICAL :: LL3D,LLDOSI,LLDOVERFLT
 LOGICAL :: LLNH_NOC1
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -155,6 +169,9 @@ INTERFACE
 #include "mxmaop.h"
 END INTERFACE
 
+#include "mxptma.h"
+#include "mxture.h"
+#include "mxturs.h"
 
 #include "abor1.intfb.h"
 #include "siseve.intfb.h"
@@ -184,11 +201,10 @@ ELSE
   I_NITERHELM=0
 ENDIF
 
-! future LESIDG: like LSIDG but for ALADIN in the case where:
+! LESIDG: like LSIDG but for ALADIN in the case where:
 !  - large domain where the variations of the mapping factor M are large.
 !  - type of projections where M is quasi constant on a latitude and
 !    M can be written as a low order polynomial of mu=sin(latitude).
-LLESIDG=.FALSE.
 
 IF (LIMPF) CALL ABOR1(' ESPNHSI: LIMPF=T not yet available in ALADIN')
 
@@ -237,6 +253,28 @@ IF (LLDOSI) THEN
   ZCC  =  RCPD/RCVD
   ZBTCM=  ZBDT*ZBDT*RD*SITR*ZCC*RSTRET*RSTRET
   ZBTCMH= ZBTCM*RG*RG*ZRRT*ZRRT
+
+
+  IF (LESIDG) THEN
+    IS0=NSE0L(KMLOC)
+    IS02=0
+
+    IF (KM == 0) THEN
+      II = 2
+    ELSE
+      II = 4
+    ENDIF
+
+    ! Allocations
+    ALLOCATE(ZSDIVPL(NFLEVG,0:NISNAX(KM),4))
+    ALLOCATE(ZSPDIVPL(NFLEVG,0:NISNAX(KM),4))
+
+    DO JN=0,NSMAX
+      ZPD(JN)=ESCGMAP(1)
+      ZPE(JN)=ESCGMAP(2)
+      ZPF(JN)=ESCGMAP(3)
+    ENDDO
+  ENDIF
 
   IF (I_NITERHELM > 0) THEN
     ALLOCATE(ZZSPGDIVG(1:NFLEVG,KSTA:KEND))
@@ -313,10 +351,23 @@ IF (LLDOSI) THEN
     ENDIF
     ZR1D(1:NFLEVG,KSTA:KEND)=ZSDIV(1:NFLEVG,KSTA:KEND)
 
-    IF (LLESIDG) THEN
-      ! LESIDG not yet coded.
+    IF (LESIDG) THEN
       ! Multiply ZR1D by M**2 (CALL MXPTMA using SCGMAP, see SPCSI),
       !  then divide it by RSTRET**2.
+      ZSDIVPL(:,:,:)=0.0_JPRB
+      ZSPDIVPL(:,:,:)=0.0_JPRB
+      DO JN=0,NISNAX(KM)
+        ISE=KSTA+4*JN
+        ZSDIVPL(:,JN,1:4)=ZR1D(:,ISE:ISE+3)
+      ENDDO
+      CALL MXPTMA(NISNAX(KM)+1,NFLEVG,NFLEVG,II,&
+       & ZPD,ZPE,ZPF,ZPE,ZPF,&
+       & ZSDIVPL,ZSPDIVPL)
+
+      DO JN=0,NISNAX(KM)
+        ISE=KSTA+4*JN
+        ZR1D(:,ISE:ISE+3)=ZSPDIVPL(:,JN,1:4)/(RSTRET*RSTRET)
+      ENDDO
     ENDIF
 
     ! * Provides "LLstar Dprim_star_star" (mult by a constant coefficient)
@@ -340,13 +391,38 @@ IF (LLDOSI) THEN
     !   "[I - beta**2 (Delta t)**2 C**2 Mbar**2 vnabla'**2] Dcha_star_star"
     !   in ZSVED.
     IF (JITER == 0) THEN
-      IF (LLESIDG) THEN
-        ! LESIDG not yet coded.
+      IF (LESIDG) THEN
         ! First compute ZR3D=ZR2D*RLEPDIM.
         ! Multiply ZR3D by M**2 (CALL MXPTMA using SCGMAP, see SPCSI),
         !  put the result in a separate array ZR4D.
         ! Compute ZSVED using ZR2D and ZR4D:
         !  ZSVED=ZR2D-(ZBTCM/(RSTRET*RSTRET))*ZR4D.
+        DO JLEV=1,NFLEVG
+          DO JSP=KSTA,KEND
+            IN=NVALUE(JSP+IOFF)
+            IM=MVALUE(JSP+IOFF)
+            ISP=NPME(IM)+IN
+            ZR3D(JLEV,JSP)=RLEPDIM(ISP)*ZR2D(JLEV,JSP)
+          ENDDO
+        ENDDO
+        ZSDIVPL(:,:,:)=0.0_JPRB
+        ZSPDIVPL(:,:,:)=0.0_JPRB
+        DO JN=0,NISNAX(KM)
+          ISE=KSTA+4*JN
+          ZSDIVPL(:,JN,1:4)=ZR3D(:,ISE:ISE+3)
+        ENDDO
+        CALL MXPTMA(NISNAX(KM)+1,NFLEVG,NFLEVG,II,&
+         & ZPD,ZPE,ZPF,ZPE,ZPF,&
+         & ZSDIVPL,ZSPDIVPL)
+        DO JN=0,NISNAX(KM)
+          ISE=KSTA+4*JN
+          ZR4D(:,ISE:ISE+3)=ZSPDIVPL(:,JN,1:4)
+        ENDDO
+        DO JLEV=1,NFLEVG
+          DO JSP=KSTA,KEND
+            ZSVED(JLEV,JSP)=ZR2D(JLEV,JSP)-(ZBTCM/(RSTRET*RSTRET))*ZR4D(JLEV,JSP)
+          ENDDO
+        ENDDO
       ELSE
         DO JLEV=1,NFLEVG
 !cdir nodep
@@ -394,12 +470,46 @@ IF (LLDOSI) THEN
 
     ! Inversion of Helmholtz equation itself.
 
-    IF (LLESIDG) THEN
-      ! LESIDG not yet coded.
+    IF (LESIDG) THEN
       ! - memory transfer zsdivp -> zsdivpl
       ! - km such as "n always >0": call to MXTURS, result in zspdivpl
       ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
       ! - memory transfer zspdivpl -> zzspsvdg
+      ZSDIVPL(:,:,:)=0.0_JPRB
+      ZSPDIVPL(:,:,:)=0.0_JPRB
+      DO JN=0,NISNAX(KM)
+        ISE=KSTA+4*JN
+        ZSDIVPL(:,JN,1:4)=ZSDIVP(:,ISE:ISE+3)
+      ENDDO
+      IF (KM > 0) THEN
+        ! Inversion of a symmetric penta-diagonal matrix,
+        !  provides grad'**2*Q*dver(t+dt).
+        CALL MXTURS(NISNAX(KM)+1,NFLEVG,NFLEVG,II,&
+         & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+         & ZSDIVPL,ZSPDIVPL)
+        ! Multiply by grad'**(-2) and put the result in ZSPDIVP.
+        DO JN=0,NISNAX(KM)
+          ISE=KSTA+4*JN
+          IN = NVALUE(ISE+IOFF)
+          IM = MVALUE(ISE+IOFF)
+          ISP = NPME(IM)+IN
+          ZSPDIVP(:,ISE:ISE+3)=ZSPDIVPL(:,JN,1:4)*RLEPINM(ISP)
+        ENDDO
+      ELSE
+        ! Inversion of a non-symmetric penta-diagonal matrix,
+        !  provides Q*dver(t+dt).
+        CALL MXTURE(NISNAX(KM)+1,NFLEVG,NFLEVG,II,-2,.TRUE.,&
+         & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+         & ZSDIVPL,ZSPDIVPL)
+        CALL MXTURE(NISNAX(KM)+1,NFLEVG,NFLEVG,II,3,.FALSE.,&
+         & SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
+         & SIHEG2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)
+        ! Put the result in ZSPDIVP.
+        DO JN=0,NISNAX(KM)
+          ISE=KSTA+4*JN
+          ZSPDIVP(:,ISE:ISE+3)=ZSPDIVPL(:,JN,1:4)
+        ENDDO
+      ENDIF
     ELSE
 
       ! Case designed when no stretching:
@@ -455,8 +565,7 @@ IF (LLDOSI) THEN
     ENDDO
 
     ! * Provides D'(t+dt).
-    IF (LLESIDG) THEN
-      ! LESIDG not yet coded.
+    IF (LESIDG) THEN
       ! Divide by the pentadiagonal operator
       ! [I - beta**2 (Delta t)**2 vnabla'**2 C**2 M**2]
       ! (LU decomposition to be done in SUNHHEG,
@@ -465,6 +574,39 @@ IF (LLDOSI) THEN
       ! it is desirable to work with the symmetric
       ! operator [vnabla'**(-2) - beta**2 (Delta t)**2 C**2 M**2]
       ! after having multiplied the RHS "ZSRHS" by "RLEPINM".
+      ZSDIVPL(:,:,:)=0.0_JPRB
+      ZSPDIVPL(:,:,:)=0.0_JPRB
+      IF (KM > 0) THEN
+        ! Multiply the RHS by grad'**(-2).
+        DO JN=0,NISNAX(KM)
+          ISE=KSTA+4*JN
+          IN = NVALUE(ISE+IOFF)
+          IM = MVALUE(ISE+IOFF)
+          ISP = NPME(IM)+IN
+          ZSDIVPL(:,JN,1:4)=ZSRHS(:,ISE:ISE+3)*RLEPINM(ISP)
+        ENDDO
+        ! Inversion of a symmetric penta-diagonal matrix.
+        CALL MXTURS(NISNAX(KM)+1,NFLEVG,NFLEVG,II,&
+         & SIHEGB(1,IS0+1,1),SIHEGB(1,IS0+1,2),SIHEGB(1,IS0+1,3),&
+         & ZSDIVPL,ZSPDIVPL)
+      ELSE
+        DO JN=0,NISNAX(KM)
+          ISE=KSTA+4*JN
+          ZSDIVPL(:,JN,1:4)=ZSRHS(:,ISE:ISE+3)
+        ENDDO
+        ! Inversion of a non-symmetric penta-diagonal matrix.
+        CALL MXTURE(NISNAX(KM)+1,NFLEVG,NFLEVG,II,-2,.TRUE.,&
+         & SIHEGB(1,IS0+1,1),SIHEGB(1,IS0+1,2),SIHEGB(1,IS0+1,3),&
+         & ZSDIVPL,ZSPDIVPL)
+        CALL MXTURE(NISNAX(KM)+1,NFLEVG,NFLEVG,II,3,.FALSE.,&
+         & SIHEGB(1,IS0+1,1),SIHEGB2(1,IS02+1,2),&
+         & SIHEGB2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)
+      ENDIF
+      ! Put the result in ZZSPDIVG.
+      DO JN=0,NISNAX(KM)
+        ISE=KSTA+4*JN
+        ZZSPDIVG(:,ISE:ISE+3)=ZSPDIVPL(:,JN,1:4)
+      ENDDO
     ELSE
 
       ! * Retrieve D'(t+dt).
@@ -487,10 +629,22 @@ IF (LLDOSI) THEN
     ENDIF
 
     ! * Provides Mbar**2 D'(t+dt).
-    IF (LLESIDG) THEN
-      ! LESIDG not yet coded.
+    IF (LESIDG) THEN
       ! Apply a spectral multiplication by M**2
       ! (CALL MXPTMA using SCGMAP, see SPCSI).
+      ZSDIVPL(:,:,:)=0.0_JPRB
+      ZSPDIVPL(:,:,:)=0.0_JPRB
+      DO JN=0,NISNAX(KM)
+        ISE=KSTA+4*JN
+        ZSDIVPL(:,JN,1:4)=ZZSPDIVG(:,ISE:ISE+3)
+      ENDDO
+      CALL MXPTMA(NISNAX(KM)+1,NFLEVG,NFLEVG,II,&
+       & ZPD,ZPE,ZPF,ZPE,ZPF,&
+       & ZSDIVPL,ZSPDIVPL)
+      DO JN=0,NISNAX(KM)
+        ISE=KSTA+4*JN
+        ZWORK(:,ISE:ISE+3)=ZSPDIVPL(:,JN,1:4)
+      ENDDO
     ELSE
       DO JLEV=1,NFLEVG
 !cdir nodep
@@ -582,6 +736,11 @@ IF (LLDOSI) THEN
   DO JSP=KSTA,KEND
     ZZSPSPG(JSP)=ZZSPSPG(JSP)-ZBDT*ZSP(JSP)
   ENDDO
+
+  IF (LESIDG) THEN
+    DEALLOCATE(ZSDIVPL)
+    DEALLOCATE(ZSPDIVPL)
+  ENDIF
 
 ENDIF
 

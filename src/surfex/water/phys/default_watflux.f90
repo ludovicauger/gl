@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_DEFAULT_WATFLUX
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_WATFLUX(PTSTEP,POUT_TSTEP)
@@ -15,6 +17,8 @@ END MODULE MODI_DEFAULT_WATFLUX
 !
 !     ########################################################################
       SUBROUTINE DEFAULT_WATFLUX(PTSTEP,POUT_TSTEP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *DEFAULT_WATFLUX* - routine to set default values for the configuration for WATFLUX scheme
@@ -64,9 +68,12 @@ REAL,              INTENT(OUT) :: POUT_TSTEP ! time step for writing
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_WATFLUX',0,ZHOOK_HANDLE)
 PTSTEP     = XUNDEF
 POUT_TSTEP = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_WATFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_WATFLUX

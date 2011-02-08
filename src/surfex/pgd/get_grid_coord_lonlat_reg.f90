@@ -1,5 +1,7 @@
 !     ###############################################
       SUBROUTINE GET_GRID_COORD_LONLAT_REG(KGRID_PAR,KL,PGRID_PAR,PX,PY)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################
 !
 !!****  *GET_GRID_COORD_LONLAT_REG* - computes X and Y of ALL points
@@ -55,8 +57,11 @@ REAL, DIMENSION(KL),        INTENT(OUT) :: PY         ! Y (m)
 !*       1.    Grid parameters
 !              ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_GRID_COORD_LONLAT_REG',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,PLON=PX,PLAT=PY)
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_GRID_COORD_LONLAT_REG',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_GRID_COORD_LONLAT_REG

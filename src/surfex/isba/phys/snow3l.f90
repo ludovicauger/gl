@@ -1,5 +1,7 @@
 !     ######spl
       MODULE MODI_SNOW3L
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################
 !
 !
@@ -129,6 +131,8 @@ END MODULE MODI_SNOW3L
               PTHRUFAL,PGRNDFLUX,PEVAPCOR,PRNSNOW,PHSNOW,PGFLUXSNOW,    &
               PHPSNOW,PLES3L,PLEL3L,PEVAP,                              &
               PEMISNOW,PCDSNOW,PCHSNOW,PSNOWHMASS,PPERMSNOWFRAC              )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *SNOW3L*
@@ -342,6 +346,8 @@ REAL, PARAMETER                     :: ZSNOWDZMIN = 0.0001 ! (m)
 ! is only used to diagnose the thickness at the beginning of this routine
 ! and it is updated at the end of this routine.
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L',0,ZHOOK_HANDLE)
 PSNOWDZ(:,:) = PSNOWSWE(:,:)/PSNOWRHO(:,:)
 !
 INLVLS       = SIZE(PSNOWSWE(:,:),2)    ! total snow layers
@@ -543,6 +549,7 @@ PSNOWHEAT(:,:)    = PSNOWDZ(:,:)*( ZSCAP(:,:)*(PSNOWTEMP(:,:)-XTT)        &
 PSNOWSWE(:,:)     = PSNOWDZ(:,:)*PSNOWRHO(:,:)
 !
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !
@@ -600,6 +607,8 @@ REAL, PARAMETER                      :: ZSNOWFALL_C_SN =  26.0  ! kg/(m7/2 s1/2)
 ! 0. Initialize:
 ! ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LFALL',0,ZHOOK_HANDLE)
 ZRHOSNEW(:)     = XRHOSMIN_ES
 ZSNOWFALL(:)    = 0.0
 ZSCAP(:)        = 0.0
@@ -690,6 +699,7 @@ DO JJ=1,INLVLS
 ENDDO
 !
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LFALL',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW3LFALL
 !####################################################################
 !####################################################################
@@ -751,6 +761,8 @@ REAL, PARAMETER                      :: ZSNOWCMPCT_VR    = 0.018  ! (m3/kg)
 ! 0. Initialization:
 ! ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LCOMPACTN',0,ZHOOK_HANDLE)
 ZSNOWRHO2(:,:)  = PSNOWRHO(:,:)
 ZSETTLE(:,:)    = ZSNOWCMPCT_ACM
 ZVISCOCITY(:,:) = ZSNOWCMPCT_V0
@@ -820,6 +832,7 @@ PSNOWRHO(:,:)  = ZSNOWRHO2(:,:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LCOMPACTN',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW3LCOMPACTN
 !####################################################################
 !####################################################################
@@ -865,6 +878,8 @@ REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)-1) :: ZSNOWZO,     &
 ! 0. Initialization:
 ! ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LTRANSF',0,ZHOOK_HANDLE)
 INLVLS = SIZE(PSNOWDZ(:,:),2)
 !
 !
@@ -991,6 +1006,7 @@ PSNOWHEAT(:,:)  = ZSNOWHEATN(:,:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LTRANSF',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW3LTRANSF
 !####################################################################
 !####################################################################
@@ -1038,6 +1054,8 @@ REAL, DIMENSION(SIZE(PSNOWRHO))   :: ZPCPALB, ZALBDRY, ZANSMIN,   &
 ! 0. Initialize:
 ! ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LALB',0,ZHOOK_HANDLE)
 ZFRACLIQ(:)  = 0.0
 ZALBWET(:)   = 0.0
 ZWHOLDMAX(:) = 0.0
@@ -1089,6 +1107,7 @@ PALBEDOSC(:) = MIN(XANSMAX, MAX(ZANSMIN(:),PALBEDOSC(:)))
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LALB',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW3LALB
 !####################################################################
 !####################################################################
@@ -1141,6 +1160,8 @@ REAL, PARAMETER                      :: ZDSGRAIN_MAX    = 2.796e-3 ! m
 ! 0. Initialization:
 ! ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LRAD',0,ZHOOK_HANDLE)
 INLVLS = SIZE(PSNOWDZ(:,:),2)
 !
 !
@@ -1204,6 +1225,7 @@ PRADXS(:)     = (1.-PSNOWALB(:))*PSW_RAD(:) - ZRADTOT(:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LRAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW3LRAD
 !####################################################################
 !####################################################################
@@ -1253,6 +1275,8 @@ REAL, PARAMETER                      :: ZSNOWTHRMCOND_CVAP  = -289.99  ! (K)
 ! 1. Snow thermal conductivity
 ! ----------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LTHRM',0,ZHOOK_HANDLE)
 DO JJ=1,SIZE(PSNOWRHO(:,:),2)
 !
    PSCOND(:,JJ) = (ZSNOWTHRMCOND1 + ZSNOWTHRMCOND2*PSNOWRHO(:,JJ)*PSNOWRHO(:,JJ))      &
@@ -1263,6 +1287,7 @@ ENDDO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LTHRM',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW3LTHRM
 !####################################################################
 !####################################################################
@@ -1332,6 +1357,8 @@ REAL, DIMENSION(SIZE(PTS))        :: ZAC, ZRI, ZEXNA,                 &
 ! 1. New saturated specific humidity and derrivative:
 ! ---------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LEBUD',0,ZHOOK_HANDLE)
 PQSAT(:)  = QSAT(PTS(:),PPS(:))
 !
 PDQSAT(:) = DQSAT(PTS(:),PPS(:),PQSAT(:))
@@ -1421,6 +1448,7 @@ PTSTERM1(:) = (PTS(:)*ZB(:) + ZC(:))/ZA(:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LEBUD',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW3LEBUD
 !####################################################################
 !####################################################################
@@ -1496,6 +1524,8 @@ REAL, DIMENSION(SIZE(PSNOWDZ,1),SIZE(PSNOWDZ,2)-1) :: ZSNOWTEMP_M,             &
 ! 0. Initialize:
 ! ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LSOLVT',0,ZHOOK_HANDLE)
 ZSNOWTEMP(:,:)  = PSNOWTEMP(:,:)
 INLVLS          = SIZE(PSNOWDZ(:,:),2)
 !
@@ -1626,6 +1656,7 @@ PSNOWTEMP(:,:)      = ZSNOWTEMP(:,:)
 !
 !
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LSOLVT',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW3LSOLVT
 !####################################################################
 !####################################################################
@@ -1674,6 +1705,8 @@ INTEGER :: JWRK ! loop counter
 ! 0. Initialize:
 ! ---------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LMELT',0,ZHOOK_HANDLE)
 ZPHASE(:,:)     = 0.0
 ZCMPRSFACT(:,:) = 0.0
 ZSNOWLWE(:,:)   = 0.0
@@ -1758,6 +1791,7 @@ PMELTXS(:) = PMELTXS(:) / PTSTEP   ! (W/m2)
 !
 !
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LMELT',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW3LMELT
 !####################################################################
 !####################################################################
@@ -1814,6 +1848,8 @@ REAL, DIMENSION(SIZE(PSNOWRHO,1),0:SIZE(PSNOWRHO,2)) :: ZFLOWLIQT
 ! 0. Initialize:
 ! --------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LREFRZ',0,ZHOOK_HANDLE)
 ZSNOWRHO(:,:)  = PSNOWRHO(:,:)
 ZSNOWLIQ(:,:)  = PSNOWLIQ(:,:)
 ZSNOWTEMP(:,:) = PSNOWTEMP(:,:)
@@ -1938,6 +1974,7 @@ PSNOWLIQ(:,:) = ZSNOWLIQ(:,:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LREFRZ',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW3LREFRZ
 !####################################################################
 !####################################################################
@@ -1991,6 +2028,8 @@ REAL, DIMENSION(SIZE(PSNOWDZ))      :: ZEVAPC, ZLE, ZSNOWTEMP, ZSMSNOW, ZGFLUX, 
 ! 0. Initialize:
 ! --------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LFLUX',0,ZHOOK_HANDLE)
 ZSNOWTEMP(:)  = PSNOWTEMP(:)
 ZLE(:)        = 0.0
 ZSMSNOW(:)    = 0.0
@@ -2103,6 +2142,7 @@ PEVAP(:)     = ZEVAPC(:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW3LFLUX
 !####################################################################
 !####################################################################
@@ -2150,6 +2190,8 @@ REAL, DIMENSION(SIZE(PLES3L))       :: ZSNOWEVAPS, ZSNOWEVAP, ZSNOWEVAPX,       
 ! 0. Initialize:
 ! --------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LEVAPN',0,ZHOOK_HANDLE)
 ZEVAPCOR(:)    = 0.0
 ZSNOWEVAPS(:)  = 0.0
 ZSNOWEVAP(:)   = 0.0
@@ -2224,6 +2266,7 @@ PEVAPCOR(:) = PEVAPCOR(:) + ZEVAPCOR(:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LEVAPN',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW3LEVAPN
 !####################################################################
 !####################################################################
@@ -2280,6 +2323,8 @@ REAL, DIMENSION(SIZE(PLES3L))       :: ZSNOWHEATC, ZSNOWGONE_DELTA
 ! 0. Initialize:
 ! --------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LGONE',0,ZHOOK_HANDLE)
 PEVAPCOR(:)           = 0.0
 PTHRUFAL(:)           = 0.0
 INLVLS                = SIZE(PSNOWDZ(:,:),2)
@@ -2320,6 +2365,7 @@ DO JJ=1,INLVLS
 ENDDO
 !
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LGONE',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW3LGONE
 !####################################################################
 !####################################################################
@@ -2361,6 +2407,8 @@ REAL, DIMENSION(SIZE(PSNOWDZ,1))      :: ZSCAP        ! Snow layer heat capacity
 !
 ! Initialize:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LEVAPGONE',0,ZHOOK_HANDLE)
 JNLVLS          = SIZE(PSNOWDZ,2)
 ZSNOWHEAT_1D(:) = 0.0; ZSNOWRHO_1D(:) = 0.0; ZSNOW(:) = 0.0; ZSCAP(:) = 0.0
 !
@@ -2398,6 +2446,7 @@ DO JJ=1,JNLVLS
    END WHERE
 ENDDO
 !
+IF (LHOOK) CALL DR_HOOK('SNOW3L:SNOW3LEVAPGONE',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW3LEVAPGONE
 !
 !

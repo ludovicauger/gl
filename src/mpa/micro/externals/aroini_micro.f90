@@ -1,5 +1,7 @@
 !     ######spl
-SUBROUTINE AROINI_MICRO(KULOUT,PTSTEP,LDWARM,KSPLITR)
+SUBROUTINE AROINI_MICRO(KULOUT,PTSTEP,LDWARM,CMICRO,KSPLITR)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !**** *INI_MICRO*   - Initialize common meso_NH MODD_ used in microphysics for AROME
 
 !     Purpose.
@@ -57,10 +59,13 @@ IMPLICIT NONE
 INTEGER, INTENT (IN) :: KULOUT
 REAL, INTENT (IN) :: PTSTEP
 LOGICAL, INTENT (IN) :: LDWARM
+CHARACTER(4), INTENT (IN) :: CMICRO 
 INTEGER, INTENT (OUT) :: KSPLITR
 ! -----------------------------------------------------------------------
 !        1. Set implicit default values for MODD_PARAM_ICE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AROINI_MICRO',0,ZHOOK_HANDLE)
 LWARM=LDWARM
 CPRISTINE_ICE='PLAT'
 CPRISTINE_ICE_C1R3='PLAT'
@@ -69,7 +74,7 @@ CHEVRIMED_ICE_C1R3='GRAU'
 !        2. Set implicit default values for MODD_RAIN_ICE_DESCR 
 !                     et MODD_RAIN_ICE_PARAM
 
-CALL INI_RAIN_ICE (KULOUT, PTSTEP, 71.,KSPLITR,'ICE3')
+CALL INI_RAIN_ICE (KULOUT, PTSTEP, 71.,KSPLITR,CMICRO)
 
 !        3. Write NSPLITR  
     
@@ -77,5 +82,6 @@ WRITE(UNIT=KULOUT,FMT='('' NSPLITR = '',I8.4)')KSPLITR
 
 ! -----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('AROINI_MICRO',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE AROINI_MICRO

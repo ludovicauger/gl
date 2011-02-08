@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE INI_RAIN_ICE ( KLUOUT, PTSTEP, PDZMIN, KSPLITR, HCLOUD )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 !
 !!****  *INI_RAIN_ICE * - initialize the constants necessary for the warm and
@@ -168,6 +170,8 @@ REAL     :: PWETLBDAH_MAX,PWETLBDAH_MIN
 !
 !*       1.1    Set the hailstones maximum fall velocity
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_RAIN_ICE',0,ZHOOK_HANDLE)
 IF (HCLOUD == 'ICE4') THEN
   ZVTRMAX = 40.
 ELSE IF (HCLOUD == 'ICE3') THEN
@@ -1234,6 +1238,7 @@ END IF
 !-------------------------------------------------------------------------------
 !
 !
+IF (LHOOK) CALL DR_HOOK('INI_RAIN_ICE',1,ZHOOK_HANDLE)
 CONTAINS
 
 !
@@ -1248,8 +1253,11 @@ REAL FUNCTION MOMG(ZALPHA,ZNU,ZP)
   IMPLICIT NONE
   REAL :: ZALPHA,ZNU,ZP
   
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('INI_RAIN_ICE:MOMG',0,ZHOOK_HANDLE)
   MOMG = GAMMA(ZNU+ZP/ZALPHA)/GAMMA(ZNU)
 
+IF (LHOOK) CALL DR_HOOK('INI_RAIN_ICE:MOMG',1,ZHOOK_HANDLE)
 END FUNCTION MOMG
 !
 !

@@ -10,6 +10,8 @@
                                 OCH1CONV, KCH1, PCH1, PCH1TEN,                 &
                                 OUSECHEM, OCH_CONV_SCAV, OCH_CONV_LINOX,       &
                                 ODUST, OSALT, PRHODREF, PIC_RATE, PCG_RATE     )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################################################################
 !
 !!**** Monitor routine to compute all convective tendencies by calls
@@ -323,6 +325,8 @@ REAL, DIMENSION(:),ALLOCATABLE     :: ZIC_RATE,ZCG_RATE
 !*       0.3    Compute loop bounds
 !               -------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEEP_CONVECTION',0,ZHOOK_HANDLE)
 IIB = KIDIA
 IIE = KFDIA
 JCVEXB = MAX( 0, KBDIA - 1 )
@@ -345,7 +349,10 @@ END IF
 !
 GTRIG(:)  = KCOUNT(:) <= 0
 ITEST = COUNT( GTRIG(:) )
-IF ( ITEST == 0 ) RETURN  ! if convection is already active at every grid point
+IF ( ITEST == 0 )  THEN   ! if convection is already active at every grid point
+  IF (LHOOK) CALL DR_HOOK('DEEP_CONVECTION',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
                           ! exit DEEP_CONVECTION
 !
 !
@@ -524,6 +531,7 @@ IF ( ICONV == 0 )  THEN
   DEALLOCATE( GTRIG1 )
   DEALLOCATE( IINDEX )
   DEALLOCATE( IJSINDEX )
+  IF (LHOOK) CALL DR_HOOK('DEEP_CONVECTION',1,ZHOOK_HANDLE)
   RETURN   ! no convective column has been found, exit DEEP_CONVECTION
  ENDIF
 !
@@ -1251,4 +1259,5 @@ DEALLOCATE( IJSINDEX )
 DEALLOCATE( GTRIG1 )
 !
 !
+IF (LHOOK) CALL DR_HOOK('DEEP_CONVECTION',1,ZHOOK_HANDLE)
 END SUBROUTINE DEEP_CONVECTION

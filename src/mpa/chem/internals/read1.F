@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE read1(nw,wl,f)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -84,6 +86,8 @@ C_______________________________________________________________________
 
 C* high resolution
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('READ1',0,ZHOOK_HANDLE)
       fil = 'DATAE1/SUN/susim_hi.flx'
       write(kout,*) fil
       OPEN(UNIT=kin,FILE=fil,STATUS='old')
@@ -118,5 +122,6 @@ C_______________________________________________________________________
 
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('READ1',1,ZHOOK_HANDLE)
       RETURN
       END

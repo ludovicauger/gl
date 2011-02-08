@@ -1,4 +1,6 @@
       PROGRAM DATEFA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
       INTEGER JPULEB, JPULDA, JPULOUT
 C
@@ -11,6 +13,8 @@ C
 C
 C        1.    Initialisations.
 C              ---------------
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('DATEFA',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
       CNMCA='CADRE.STANDARD  '
@@ -62,5 +66,5 @@ C              ------------------------
 C
  410  WRITE(JPULOUT,*)'   PB LECTURE fichier date --> RELANCER !!!'
  420  CALL FAIRME(IREP,JPULEB,'KEEP')
-      STOP
+      IF (LHOOK) CALL DR_HOOK('DATEFA',1,ZHOOK_HANDLE)
       END

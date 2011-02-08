@@ -2,6 +2,8 @@
 !#########################################################################
 !#########################################################################
 MODULE MODI_ERROR_WRITE_SURF_TXT
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
@@ -19,6 +21,8 @@ END MODULE MODI_ERROR_WRITE_SURF_TXT
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFX0_TXT(HREC,PFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to write a real scalar
@@ -74,20 +78,26 @@ CHARACTER(LEN=100), INTENT(IN) :: HCOMMENT ! comment string
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0_TXT',0,ZHOOK_HANDLE)
 KRESP=0
 !
 !plm WRITE(NUNIT,FMT=*,ERR=100) '&'//CMASK//' '//HREC
 !plm WRITE(NUNIT,FMT='(A50)',ERR=100) HCOMMENT(1:50)
 !plm WRITE(NUNIT,FMT=*,ERR=100) PFIELD
 
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0_TXT',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_WRITE_SURF_TXT(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0_TXT',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX0_TXT
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFX1_TXT(HREC,KL,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to fill a write 1D array for the externalised surface 
@@ -155,6 +165,8 @@ LOGICAL :: LWFL=.FALSE.
 
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX1_TXT',0,ZHOOK_HANDLE)
 KRESP=0
 !
 CALL INIT_WRITE_TXT(HREC,LWFL)
@@ -176,16 +188,20 @@ IUNIT=NIND
 IF (LWFL) WRITE(IUNIT,FMT='(50D14.6)',ERR=100) ZWORK
 
 DEALLOCATE(ZWORK)
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX1_TXT',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_WRITE_SURF_TXT(HREC,KRESP)
 !
 DEALLOCATE(ZWORK)
 !  
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX1_TXT',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX1_TXT
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFX2_TXT(HREC,KL1,KL2,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to fill a write 2D array for the externalised surface 
@@ -254,6 +270,8 @@ LOGICAL :: LWFL=.FALSE.
 
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_TXT',0,ZHOOK_HANDLE)
 KRESP=0
 !
 CALL INIT_WRITE_TXT(HREC,LWFL)
@@ -272,15 +290,19 @@ IUNIT=NIND
 IF (LWFL) WRITE(IUNIT,FMT='(50D14.6)',ERR=100) ZWORK
 
 DEALLOCATE(ZWORK)
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_TXT',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_WRITE_SURF_TXT(HREC,KRESP)
 !
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_TXT',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX2_TXT
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFN0_TXT(HREC,KFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to write an integer
@@ -338,20 +360,26 @@ CHARACTER(LEN=100), INTENT(IN) :: HCOMMENT ! comment string
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0_TXT',0,ZHOOK_HANDLE)
 KRESP=0
 !
 !plm WRITE(NUNIT,FMT=*,ERR=100) '&'//CMASK//' '//HREC
 !plm WRITE(NUNIT,FMT='(A50)',ERR=100) HCOMMENT(1:50)
 !plm WRITE(NUNIT,FMT=*,ERR=100) KFIELD
 
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0_TXT',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_WRITE_SURF_TXT(HREC,KRESP)
 
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0_TXT',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFN0_TXT
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFN1_TXT(HREC,KL,KFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to write an integer array
@@ -414,6 +442,8 @@ CHARACTER(LEN=1),       INTENT(IN) :: HDIR     ! type of field :
 INTEGER, DIMENSION(:), ALLOCATABLE :: IWORK  ! work array read in the file
 !---------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1_TXT',0,ZHOOK_HANDLE)
 KRESP = 0
 !
 !plm IF (HREC(1:8)=="EMISTIME") THEN
@@ -434,13 +464,17 @@ KRESP = 0
   !plm DEALLOCATE(IWORK)
 !plm ENDIF
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1_TXT',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_WRITE_SURF_TXT(HREC,KRESP)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFN1_TXT',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFN1_TXT
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFC0_TXT(HREC,HFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to write a character
@@ -496,20 +530,26 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT  ! comment string
 !
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0_TXT',0,ZHOOK_HANDLE)
 KRESP=0
 !
 !plm WRITE(NUNIT,FMT=*,ERR=100) '&'//CMASK//' '//HREC
 !plm WRITE(NUNIT,FMT='(A50)',ERR=100) HCOMMENT(1:50)
 !plm WRITE(NUNIT,FMT='(A40)',ERR=100) HFIELD
 
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0_TXT',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_WRITE_SURF_TXT(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0_TXT',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFC0_TXT
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFL1_TXT(HREC,KL,OFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to write a logical array
@@ -570,21 +610,27 @@ CHARACTER(LEN=1),       INTENT(IN) :: HDIR     ! type of field :
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1_TXT',0,ZHOOK_HANDLE)
 KRESP=0
 !
 !plm WRITE(NUNIT,FMT=*,ERR=100) '&'//CMASK//' '//HREC
 !plm WRITE(NUNIT,FMT='(A50)',ERR=100) HCOMMENT(1:50)
 !plm WRITE(NUNIT,FMT=*,ERR=100) OFIELD
 
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1_TXT',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_WRITE_SURF_TXT(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1_TXT',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFL1_TXT
 !
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFL0_TXT(HREC,OFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to write a logical
@@ -640,20 +686,26 @@ CHARACTER(LEN=100), INTENT(IN) :: HCOMMENT ! comment string
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0_TXT',0,ZHOOK_HANDLE)
 KRESP=0
 !
 !plm WRITE(NUNIT,FMT=*,ERR=100) '&'//CMASK//' '//HREC
 !plm WRITE(NUNIT,FMT='(A50)',ERR=100) HCOMMENT(1:50)
 !plm WRITE(NUNIT,FMT=*,ERR=100) OFIELD
 
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0_TXT',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_WRITE_SURF_TXT(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0_TXT',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFL0_TXT
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFT0_TXT(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to write a date
@@ -714,6 +766,8 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! comment string
 INTEGER, DIMENSION(3) :: ITDATE
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0_TXT',0,ZHOOK_HANDLE)
 KRESP=0
 !
 !plm ITDATE(1) = KYEAR
@@ -732,16 +786,20 @@ KRESP=0
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0_TXT',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_WRITE_SURF_TXT(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0_TXT',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFT0_TXT
 !
 !
 !     #############################################################
       SUBROUTINE WRITE_SURFT2_TXT(HREC,KL1,KL2,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to write a date
@@ -804,6 +862,8 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! comment string
 INTEGER, DIMENSION(3,KL1,KL2) :: ITDATE
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT2_TXT',0,ZHOOK_HANDLE)
 KRESP=0
 !
 !plm ITDATE(1,:,:) = KYEAR  (:,:)
@@ -822,23 +882,29 @@ KRESP=0
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT2_TXT',1,ZHOOK_HANDLE)
 RETURN
 100 CALL ERROR_WRITE_SURF_TXT(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_SURFT2_TXT',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFT2_TXT
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !
 SUBROUTINE ERROR_WRITE_SURF_TXT(HREC,KRESP)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !USE MODD_IO_SURF_TXT, ONLY : NLUOUT
 !
 CHARACTER(LEN=*), INTENT(IN) :: HREC
 INTEGER,          INTENT(OUT):: KRESP
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ERROR_WRITE_SURF_TXT',0,ZHOOK_HANDLE)
 KRESP = -1
 !
 WRITE(NLUOUT,*) ' '
@@ -849,4 +915,5 @@ WRITE(NLUOUT,*) 'error when writing article', HREC
 WRITE(NLUOUT,*) 'default value may be used, who knows???'
 WRITE(NLUOUT,*) ' '
 
+IF (LHOOK) CALL DR_HOOK('ERROR_WRITE_SURF_TXT',1,ZHOOK_HANDLE)
 END SUBROUTINE ERROR_WRITE_SURF_TXT

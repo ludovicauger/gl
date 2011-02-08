@@ -1,5 +1,7 @@
 !     #######################################################
       SUBROUTINE AROOPEN_NAMELIST(HPROGRAM,KLUNAM,HFILE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *AROOPEN_NAMELIST* - opens namelists files for surface (AROME universe)
@@ -58,6 +60,8 @@ INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 !* open namelist
 !  -------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AROOPEN_NAMELIST',0,ZHOOK_HANDLE)
 IF (LEN_TRIM(HFILE)>0) THEN
   CNAM = HFILE
 ELSE IF (CMODE=='PGD   ') THEN
@@ -74,4 +78,5 @@ OPEN(KLUNAM,FILE=CNAM,IOSTAT=IRESP,ACTION='READ', &
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AROOPEN_NAMELIST',1,ZHOOK_HANDLE)
 END SUBROUTINE AROOPEN_NAMELIST

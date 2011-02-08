@@ -75,6 +75,6 @@ C
 C
       ENDIF
 C
+
       IF (LHOOK) CALL DR_HOOK('LFIREC',1,ZHOOK_HANDLE)
-      RETURN
       END

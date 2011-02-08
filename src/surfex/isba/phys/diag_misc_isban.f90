@@ -1,5 +1,7 @@
 !####################
 MODULE MODI_DIAG_MISC_ISBA_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
@@ -33,6 +35,8 @@ END MODULE MODI_DIAG_MISC_ISBA_n
 SUBROUTINE DIAG_MISC_ISBA_n(PWG, PWGI, PWFC, PWWILT, PSEUIL,       &
                             PWSNOW, PRSNOW, OAGRIP,                &
                             KMASK,KSIZE,KPATCH,PGPP, PRDK, HPHOTO)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DIAG_MISC-ISBA_n * - additional diagnostics for ISBA
@@ -98,6 +102,8 @@ INTEGER :: JJ, JI
 !-------------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_MISC_ISBA_N',0,ZHOOK_HANDLE)
 IF (LSURF_MISC_BUDGET) THEN
   !
   XP_SWI (:,:) = (PWG (:,:)             - PWWILT(:,:)) / (PWFC(:,:) - PWWILT(:,:))
@@ -163,4 +169,5 @@ END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_MISC_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_MISC_ISBA_n

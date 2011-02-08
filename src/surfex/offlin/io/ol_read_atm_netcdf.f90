@@ -1,4 +1,6 @@
 MODULE MODI_OL_READ_ATM_NETCDF
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 INTERFACE
 
 !**************************************************************************
@@ -30,6 +32,8 @@ END MODULE MODI_OL_READ_ATM_NETCDF
 SUBROUTINE OL_READ_ATM_NETCDF (HSURF_FILETYPE,                            &
                                PTA,PQA,PWIND,PDIR_SW,PSCA_SW,PLW,PSNOW,   &
                                PRAIN,PPS,PCO2,PDIR                        )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !**************************************************************************
 !
 !!    PURPOSE
@@ -96,6 +100,8 @@ CHARACTER(LEN=6)    ,INTENT(IN)  :: HSURF_FILETYPE
 INTEGER                          :: IRET
 !
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OL_READ_ATM_NETCDF',0,ZHOOK_HANDLE)
 CALL READ_SURF('OFFLIN','TA',    PTA    (1:XCOUNT,:),IRET)
 CALL READ_SURF('OFFLIN','QA',    PQA    (1:XCOUNT,:),IRET)
 CALL READ_SURF('OFFLIN','WIND',  PWIND  (1:XCOUNT,:),IRET)
@@ -108,4 +114,5 @@ CALL READ_SURF('OFFLIN','PS',    PPS    (1:XCOUNT,:),IRET)
 CALL READ_SURF('OFFLIN','DIR',   PDIR   (1:XCOUNT,:),IRET)
 CALL READ_SURF('OFFLIN','CO2',   PCO2   (1:XCOUNT,:),IRET)
 
+IF (LHOOK) CALL DR_HOOK('OL_READ_ATM_NETCDF',1,ZHOOK_HANDLE)
 END SUBROUTINE OL_READ_ATM_NETCDF

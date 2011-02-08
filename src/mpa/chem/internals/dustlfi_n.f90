@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE DUSTLFI_n(PSV, PRHODREF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ############################################################
 !
 !!    PURPOSE
@@ -63,6 +65,8 @@ REAL    :: ZMMR_DUSTN
 !
 !        1.1    initialisation 
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DUSTLFI_N',0,ZHOOK_HANDLE)
 IKU=SIZE(PSV,3)
 !
 ALLOCATE (IM0(NMODE_DST))
@@ -171,4 +175,5 @@ DEALLOCATE(IM3)
 DEALLOCATE(IM0)
 !
 !
+IF (LHOOK) CALL DR_HOOK('DUSTLFI_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DUSTLFI_n

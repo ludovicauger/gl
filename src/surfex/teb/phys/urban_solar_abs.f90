@@ -1,4 +1,6 @@
     MODULE MODI_URBAN_SOLAR_ABS
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -72,6 +74,8 @@ END MODULE MODI_URBAN_SOLAR_ABS
                                PABS_SW_ROOF, PABS_SW_ROAD, PABS_SW_WALL,     &
                                PABS_SW_SNOW_ROOF, PABS_SW_SNOW_ROAD,         &
                                PDIR_ALB_TOWN, PSCA_ALB_TOWN                  )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ##########################################################################
 !
 !!****  *URBAN_SOLAR_ABS*  
@@ -304,6 +308,8 @@ REAL, DIMENSION(SIZE(PDIR_SW)) :: ZABS_SCA_SW_SNOW_ROAD ! coming from diffuse ra
 INTEGER                        :: JI                    ! loop index
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('URBAN_SOLAR_ABS',0,ZHOOK_HANDLE)
 PABS_SW_ROOF(:) = 0.
 PABS_SW_ROAD(:) = 0.
 PABS_SW_WALL(:) = 0.
@@ -452,6 +458,7 @@ PABS_SW_SNOW_ROAD(:) = ZABS_DIR_SW_SNOW_ROAD(:) + ZABS_SCA_SW_SNOW_ROAD(:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('URBAN_SOLAR_ABS',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !-------------------------------------------------------------------------------
@@ -472,6 +479,8 @@ REAL, DIMENSION(SIZE(ZSW_ROAD)) :: ZSREF_SW_WALL ! against road and wall
 !*      A.     first solar radiation reflection
 !              --------------------------------
 !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('URBAN_SOLAR_ABS:SOLAR_REFLECTIONS',0,ZHOOK_HANDLE)
   ZREF0_SW_ROAD(:) = ZAALB_ROAD(:) * ZSW_ROAD(:)
 !
   ZREF0_SW_WALL(:) = PALB_WALL (:) * ZSW_WALL(:)
@@ -519,6 +528,7 @@ REAL, DIMENSION(SIZE(ZSW_ROAD)) :: ZSREF_SW_WALL ! against road and wall
                         + ZSREF_SW_ROAD(:) *        PSVF_WALL(:)   &
                         + ZSREF_SW_WALL(:) * (1.-2.*PSVF_WALL(:)) )
 !
+IF (LHOOK) CALL DR_HOOK('URBAN_SOLAR_ABS:SOLAR_REFLECTIONS',1,ZHOOK_HANDLE)
 END SUBROUTINE SOLAR_REFLECTIONS
 !
 !-------------------------------------------------------------------------------
@@ -537,6 +547,8 @@ REAL, DIMENSION(:), INTENT(OUT):: ZALBEDO           ! town averaged albedo
 
 REAL, DIMENSION(SIZE(ZSW))     :: ZSW_UP            ! outgoing solar radiation
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('URBAN_SOLAR_ABS:TOWN_ALBEDO',0,ZHOOK_HANDLE)
 ZSW_UP(:) = ZSW(:)                                          &
           - ( PBLD(:)*PDF_ROOF(:)*ZABS_SW_ROOF     (:)      &
              +PBLD(:)*PDN_ROOF(:)*ZABS_SW_SNOW_ROOF(:)      &
@@ -546,6 +558,7 @@ ZSW_UP(:) = ZSW(:)                                          &
 !
 ZALBEDO(:)  = ZSW_UP(:) / ZSW(:)
 !
+IF (LHOOK) CALL DR_HOOK('URBAN_SOLAR_ABS:TOWN_ALBEDO',1,ZHOOK_HANDLE)
 END SUBROUTINE TOWN_ALBEDO
 !
 !-------------------------------------------------------------------------------

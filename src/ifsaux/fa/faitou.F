@@ -593,6 +593,6 @@ C
      S               CLACTI(1:ILACTI),LLRLFI)
       ENDIF
 C
+
       IF (LHOOK) CALL DR_HOOK('FAITOU',1,ZHOOK_HANDLE)
-      RETURN
       END

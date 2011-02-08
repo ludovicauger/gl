@@ -1,5 +1,7 @@
 !     #########################
       SUBROUTINE INI_DATA_COVER(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!**** *INI_DATA_COVER* initializes cover-field correspondance arrays
@@ -114,7 +116,12 @@ INTEGER, DIMENSION(:), ALLOCATABLE   :: IVALUE   ! value of a record of data poi
 !
 !-------------------------------------------------------------------------------
                                 
-IF (ALLOCATED(XDATA_TOWN)) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_DATA_COVER',0,ZHOOK_HANDLE)
+IF (ALLOCATED(XDATA_TOWN))  THEN 
+  IF (LHOOK) CALL DR_HOOK('INI_DATA_COVER',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 !-------------------------------------------------------------------------------
                                        
@@ -2062,4 +2069,5 @@ CALL INI_DATA_PARAM
 !
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INI_DATA_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_DATA_COVER

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE rdetfl(nw,wl,f)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -82,6 +84,8 @@ C more complex files may be done with longer code in a read#.f subroutine.
 
 C****** SUSIM irradiance 
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('RDETFL',0,ZHOOK_HANDLE)
       fil = 'DATAE1/SUN/susim_hr.flx'
       CALL read1(nw,wl,yg1)
 
@@ -162,5 +166,6 @@ C Adjoin susim and neckel
 
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('RDETFL',1,ZHOOK_HANDLE)
       RETURN
       END

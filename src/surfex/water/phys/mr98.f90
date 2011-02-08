@@ -1,4 +1,6 @@
 MODULE MODI_MR98
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -59,6 +61,8 @@ END MODULE MODI_MR98
                             PPS, PQSAT,                                     &
                             PSFTH, PSFTQ, PUSTAR,                           &
                             PCD, PCDN, PCH, PRI, PRESA, PZ0HSEA             )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################################
 !
 !
@@ -200,6 +204,8 @@ INTEGER, PARAMETER        ::  IITERMAX = 10
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MR98',0,ZHOOK_HANDLE)
 PRI(:) = XUNDEF
 PCH(:) = XUNDEF
 PCD(:) = XUNDEF
@@ -382,4 +388,5 @@ PZ0HSEA = ZZ0SEAH
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MR98',1,ZHOOK_HANDLE)
 END SUBROUTINE MR98

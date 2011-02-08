@@ -2,6 +2,8 @@
 !#########################################################################
 !#########################################################################
 MODULE MODI_ERROR_READ_SURF_LFI
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
@@ -19,6 +21,8 @@ END MODULE MODI_ERROR_READ_SURF_LFI
 !
 !     #############################################################
       SUBROUTINE READ_SURFX0_LFI(HREC,PFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX0* - routine to read a real scalar
@@ -78,6 +82,8 @@ INTEGER          :: IGRID   ! position of data on grid
 INTEGER          :: ILENCH  ! length of comment string
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFX0_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 !
 CALL FMREAD(CFILEIN_LFI,HREC,CLUOUT_LFI,1,PFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
@@ -85,10 +91,13 @@ CALL FMREAD(CFILEIN_LFI,HREC,CLUOUT_LFI,1,PFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
 CALL ERROR_READ_SURF_LFI(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFX0_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX0_LFI
 !
 !     #############################################################
       SUBROUTINE READ_SURFX1_LFI(HREC,KL,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX1* - routine to fill a real 1D array for the externalised surface 
@@ -159,6 +168,8 @@ INTEGER          :: ILENCH  ! length of comment string
 INTEGER          :: IVERSION, IBUGFIX
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFX1_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YREC = HREC
@@ -190,10 +201,13 @@ ELSE
   CALL ERROR_READ_SURF_LFI(YREC,KRESP)
 END IF
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFX1_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX1_LFI
 !
 !     #############################################################
       SUBROUTINE READ_SURFX2_LFI(HREC,KL1,KL2,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX2* - routine to fill a real 2D array for the externalised surface 
@@ -264,6 +278,8 @@ INTEGER          :: ILENCH  ! length of comment string
 INTEGER          :: IVERSION, IBUGFIX
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFX2_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YREC = HREC
@@ -298,10 +314,13 @@ ELSE
 END IF
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFX2_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX2_LFI
 !
 !     #############################################################
       SUBROUTINE READ_SURFN0_LFI(HREC,KFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -367,6 +386,8 @@ CHARACTER(LEN=40):: YGRID
 INTEGER          :: IIMAX, IJMAX
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFN0_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 !
 CALL FMREAD(CFILEIN_LFI,HREC,CLUOUT_LFI,1,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
@@ -375,7 +396,10 @@ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
 !
 !* tests compatibility with MesoNH files
 !
-IF (HREC/='DIM_FULL') RETURN
+IF (HREC/='DIM_FULL')  THEN 
+  IF (LHOOK) CALL DR_HOOK('READ_SURFN0_LFI',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 CALL FMREAD(CFILEIN_LFI,'GRID_TYPE ',CLUOUT_LFI,1,YGRID,IGRID,ILENCH,HCOMMENT,KRESP)
 CALL ERROR_READ_SURF_LFI('GRID_TYPE ',KRESP)
@@ -395,10 +419,13 @@ IF (LMNH_COMPATIBLE) THEN
 END IF
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFN0_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFN0_LFI
 !
 !     #############################################################
       SUBROUTINE READ_SURFN1_LFI(HREC,KL,KFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -465,6 +492,8 @@ INTEGER          :: IGRID   ! position of data on grid
 INTEGER          :: ILENCH  ! length of comment string
 !---------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFN1_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 !
 IF (HDIR=='H' .OR. HDIR=='A')  THEN
@@ -478,10 +507,13 @@ ELSE
   CALL ERROR_READ_SURF_LFI(HREC,KRESP)
 END IF
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFN1_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFN1_LFI
 !
 !     #############################################################
       SUBROUTINE READ_SURFC0_LFI(HREC,HFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READC0* - routine to read a character
@@ -541,6 +573,8 @@ INTEGER          :: IGRID   ! position of data on grid
 INTEGER          :: ILENCH  ! length of comment string
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFC0_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 !
 CALL FMREAD(CFILEIN_LFI,HREC,CLUOUT_LFI,1,HFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
@@ -548,10 +582,13 @@ CALL FMREAD(CFILEIN_LFI,HREC,CLUOUT_LFI,1,HFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
 CALL ERROR_READ_SURF_LFI(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFC0_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFC0_LFI
 !
 !     #############################################################
       SUBROUTINE READ_SURFL1_LFI(HREC,KL,OFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL1* - routine to read a logical array
@@ -617,6 +654,8 @@ INTEGER          :: IGRID   ! position of data on grid
 INTEGER          :: ILENCH  ! length of comment string
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFL1_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 !
 IF (HDIR=='H' .OR. HDIR=='A') THEN
@@ -632,11 +671,14 @@ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
 KRESP=0
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFL1_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFL1_LFI
 !
 !
 !     #############################################################
       SUBROUTINE READ_SURFL0_LFI(HREC,OFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL0* - routine to read a logical
@@ -695,6 +737,8 @@ INTEGER          :: IGRID   ! position of data on grid
 INTEGER          :: ILENCH  ! length of comment string
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFL0_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 !
 CALL FMREAD(CFILEIN_LFI,HREC,CLUOUT_LFI,1,OFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
@@ -702,10 +746,13 @@ CALL FMREAD(CFILEIN_LFI,HREC,CLUOUT_LFI,1,OFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
 CALL ERROR_READ_SURF_LFI(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFL0_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFL0_LFI
 !
 !     #############################################################
       SUBROUTINE READ_SURFT0_LFI(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READT0* - routine to read a date
@@ -773,6 +820,8 @@ INTEGER          :: IGRID   ! position of data on grid
 INTEGER          :: ILENCH  ! length of comment string
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFT0_LFI',0,ZHOOK_HANDLE)
 KRESP=0
 !
 YREC=TRIM(HREC)//'%TDATE'
@@ -789,6 +838,7 @@ KDAY   = ITDATE(3)
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_SURFT0_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFT0_LFI
 !
 !-----------------------------------------------------------------------
@@ -796,13 +846,20 @@ END SUBROUTINE READ_SURFT0_LFI
 !-----------------------------------------------------------------------
 !
 SUBROUTINE ERROR_READ_SURF_LFI(HREC,KRESP)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 USE MODD_IO_SURF_LFI, ONLY : NLUOUT
 !
 CHARACTER(LEN=*), INTENT(IN) :: HREC
 INTEGER,          INTENT(IN) :: KRESP
 
-IF (KRESP==0) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ERROR_READ_SURF_LFI',0,ZHOOK_HANDLE)
+IF (KRESP==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('ERROR_READ_SURF_LFI',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 WRITE(NLUOUT,*) ' '
 WRITE(NLUOUT,*) 'WARNING'
@@ -814,10 +871,13 @@ WRITE(NLUOUT,*) ' '
 
 CALL ABOR1_SFX('READ_SURF_LFI: ERROR_READ_SURF_LFI')
 
+IF (LHOOK) CALL DR_HOOK('ERROR_READ_SURF_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE ERROR_READ_SURF_LFI
 !
 !     #############################################################
       SUBROUTINE READ_IN_LFI_X1_FOR_MNH(HREC,KL1,PFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  * - routine to fill a read 2D array for the externalised surface 
@@ -883,6 +943,8 @@ INTEGER :: JI, JJ
 INTEGER :: IGRID, ILENCH
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_IN_LFI_X1_FOR_MNH',0,ZHOOK_HANDLE)
 ALLOCATE(ZWORK2D(NIU,NJU))
 ZWORK2D(:,:) = 999.
 IF (HREC=='XX' .OR. HREC=='YY'.OR. HREC=='DX' .OR. HREC=='DY') THEN
@@ -903,6 +965,7 @@ CALL ERROR_READ_SURF_LFI(HREC,KRESP)
 !
 !----------------------------------------------------------------------------
 !----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_IN_LFI_X1_FOR_MNH',1,ZHOOK_HANDLE)
 CONTAINS
 !----------------------------------------------------------------------------
 !----------------------------------------------------------------------------
@@ -919,6 +982,8 @@ INTEGER             :: ILEN
 !----------------------------------------------------------------------------
 !
 !! reading of a 1D field in the file
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('READ_IN_LFI_X1_FOR_MNH:READ_IN_LFI_XYCOOR_FOR_MNH',0,ZHOOK_HANDLE)
   IF (HREC=='XX                 ' .OR. HREC=='DX                 ') THEN
     ALLOCATE(ZWORK1D(NIU))
     YREC1D = 'XHAT'
@@ -956,6 +1021,7 @@ INTEGER             :: ILEN
 
   DEALLOCATE(ZWORK1D)
 !
+IF (LHOOK) CALL DR_HOOK('READ_IN_LFI_X1_FOR_MNH:READ_IN_LFI_XYCOOR_FOR_MNH',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_IN_LFI_XYCOOR_FOR_MNH
 !-------------------------------------------------------------------------------
 END SUBROUTINE READ_IN_LFI_X1_FOR_MNH
@@ -1028,6 +1094,8 @@ INTEGER :: JI, JJ
 INTEGER :: IGRID, ILENCH
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_IN_LFI_X1_FOR_MNH:READ_IN_LFI_X2_FOR_MNH',0,ZHOOK_HANDLE)
 ALLOCATE(ZWORK3D(NIU,NJU,SIZE(PFIELD,2)))
 ZWORK3D(:,:,:) = 999.
 CALL FMREAD(CFILEIN_LFI,HREC,CLUOUT_LFI,SIZE(ZWORK3D),ZWORK3D,IGRID,ILENCH,HCOMMENT,KRESP)
@@ -1041,4 +1109,5 @@ DEALLOCATE(ZWORK3D)
 CALL ERROR_READ_SURF_LFI(HREC,KRESP)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_IN_LFI_X1_FOR_MNH:READ_IN_LFI_X2_FOR_MNH',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_IN_LFI_X2_FOR_MNH

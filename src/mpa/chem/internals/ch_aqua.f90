@@ -2,6 +2,8 @@
       SUBROUTINE CH_AQUA (TEMP, P, LWC,                         &
 			  H2O2, O3, SO2, CO2, HNO3, H2SO4, NH3, &
 			  PFRAC, PPH, POX                       )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ###########################################################
 !!
 !!****  *CH_AQUA*
@@ -29,8 +31,11 @@ REAL, INTENT(OUT), DIMENSION(2)   :: POX        ! SO2 oxidation by O3
 !!
 !!    EXECUTABLE STATEMENTS
 !!    ---------------------
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('CH_AQUA',0,ZHOOK_HANDLE)
   PFRAC(:,1)   = 1.0
   PFRAC(:,2:4) = 0.0
   POX(:)       = 0.0
+  IF (LHOOK) CALL DR_HOOK('CH_AQUA',1,ZHOOK_HANDLE)
   RETURN
 END SUBROUTINE CH_AQUA

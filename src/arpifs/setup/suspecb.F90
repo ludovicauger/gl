@@ -100,6 +100,7 @@ USE MPL_MODULE
 !        D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !        Modified : 06-02-06 C.Temperton (bugfixes for Williamson et al. tests)
 !        K. Yessad (Aug 2009): prune TRAGEO.
+!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -167,11 +168,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTERFACE
 #include "inv_trans.h"
 #include "dir_trans.h"
+#include "chien.h"
 END INTERFACE
 
 #include "abor1.intfb.h"
 #include "balads.intfb.h"
-#include "chien.intfb.h"
 #include "spreord.intfb.h"
 #include "posnam.intfb.h"
 #include "lacone.intfb.h"

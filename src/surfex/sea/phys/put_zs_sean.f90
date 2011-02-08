@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE PUT_ZS_SEA_n(HPROGRAM,KI,PZS)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################
 !
 !!****  *PUT_ZS_SURF_ATM_n* - routine to modify nature oropgraphy using atmospheric
@@ -55,6 +57,8 @@ INTEGER :: ILUOUT
 !
 
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PUT_ZS_SEA_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -69,4 +73,5 @@ END IF
 !
 !==============================================================================
 !
+IF (LHOOK) CALL DR_HOOK('PUT_ZS_SEA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE PUT_ZS_SEA_n

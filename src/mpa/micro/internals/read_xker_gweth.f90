@@ -3,6 +3,8 @@
                     PALPHAH,PNUH,PALPHAG,PNUG,PEHG,PBG,PCH,PDH,PCG,PDG,      &
                     PWETLBDAH_MAX,PWETLBDAG_MAX,PWETLBDAH_MIN,PWETLBDAG_MIN, &
                     PFDINFTY,PKER_GWETH                                      )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  * * - initialize the kernels for the graupel-hail wet growth process
@@ -69,6 +71,8 @@ REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL :: PKER_GWETH
 ! #INSERT HERE THE OUTPUT OF INI_RAIN_ICE_HAIL IF THE KERNELS ARE UPDATED#
 ! ########################################################################
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_XKER_GWETH',0,ZHOOK_HANDLE)
 KND= 50
 KWETLBDAH= 40
 KWETLBDAG= 40
@@ -1691,4 +1695,5 @@ IF( PRESENT(PKER_GWETH) ) THEN
   PKER_GWETH( 40, 40) =  0.204855E-01
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('READ_XKER_GWETH',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_XKER_GWETH

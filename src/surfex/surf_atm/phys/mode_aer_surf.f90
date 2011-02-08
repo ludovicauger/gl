@@ -1,5 +1,7 @@
 !!   ########################
 MODULE MODE_AER_SURF
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   ########################
 !!
 !! MODULE DUST PSD (Particle Size Distribution)
@@ -91,6 +93,8 @@ CONTAINS
 !-------------------------------------------------------------------------------
 !
 !        1.    initialisation 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_AER_SURF:PPP2AERO_SURF',0,ZHOOK_HANDLE)
 ZRHOI(:) = 1.8e3
 ZRHOI(JP_AER_H2O) = 1.0e3   ! water
 
@@ -298,6 +302,7 @@ IF(PRESENT(PCTOTA)) PCTOTA(:,:,:) = ZCTOTA(:,:,:)
 IF(PRESENT(PM1D)) PM1D(:,:) = ZM(:,:)
 
 !
+IF (LHOOK) CALL DR_HOOK('MODE_AER_SURF:PPP2AERO_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE PPP2AERO_SURF
 !!   ############################################################
   SUBROUTINE AERO2PPP_SURF(             &
@@ -364,6 +369,8 @@ END SUBROUTINE PPP2AERO_SURF
 !        1.    initialisation 
 
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_AER_SURF:AERO2PPP_SURF',0,ZHOOK_HANDLE)
     ALLOCATE (ZM(SIZE(PSVT,1), JPMODE*3))
     
 ZRHOI(:) = 1.8e3
@@ -502,6 +509,7 @@ ENDDO
 
 DEALLOCATE(ZM)
 !
+IF (LHOOK) CALL DR_HOOK('MODE_AER_SURF:AERO2PPP_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE AERO2PPP_SURF
 
 END MODULE MODE_AER_SURF

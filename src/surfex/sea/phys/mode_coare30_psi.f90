@@ -4,6 +4,8 @@
 ! $Source: /home/lebeaupin/MesoNH/SOURCE/MYBUG4_6/DIAGSTRESS/mode_coare30_psi.f90,v $ $Revision: 1.1 $ $Date: 2006/09/19 13:04:11 $
 !-----------------------------------------------------------------
 MODULE MODE_COARE30_PSI
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
  INTERFACE PSIFCTU
   MODULE PROCEDURE PSIFUNCTU
@@ -59,6 +61,8 @@ REAL                :: PSIFCTU !function psi value
 !        0.2 declaration of local variables
 REAL :: ZY,ZX,ZC,ZPSIC,ZPSIK,ZF
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_COARE30_PSI:PSIFUNCTU',0,ZHOOK_HANDLE)
 IF(PZL<0.)  THEN
   ZX   =(1.0-15.*PZL)**0.25         ! Kansas unstable
   ZPSIK=2.0*LOG((1.0+ZX)/2.0)+LOG((1.0+ZX*ZX)/2.0)&
@@ -74,6 +78,7 @@ ELSE
   PSIFCTU=-((1.+1.*PZL)**1.+0.6667*(PZL-14.28)/EXP(ZC)+8.525)
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('MODE_COARE30_PSI:PSIFUNCTU',1,ZHOOK_HANDLE)
 END FUNCTION PSIFUNCTU
 !---------------------------------------------------------------------------------------
 !
@@ -120,6 +125,8 @@ REAL                :: PSIFCTT !function psi value
 !        0.2 declaration of local variables
 REAL :: ZX,ZY,ZC,ZPSIC,ZPSIK,ZF
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_COARE30_PSI:PSIFUNCTT',0,ZHOOK_HANDLE)
 IF(PZL<0.)  THEN
   ZX   =(1.-15.*PZL)**.5         ! Kansas unstable
   ZPSIK=2.0*LOG((1.0+ZX)/2.0)
@@ -134,6 +141,7 @@ ELSE
  PSIFCTT=-((1.+2.*PZL/3.)**1.5+0.6667*(PZL-14.28)/EXP(ZC)+8.525)
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('MODE_COARE30_PSI:PSIFUNCTT',1,ZHOOK_HANDLE)
 END FUNCTION PSIFUNCTT
 !
 END MODULE MODE_COARE30_PSI

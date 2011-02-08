@@ -46,6 +46,7 @@ SUBROUTINE SUECRAD15 (KULOUT, KLEV, PETAH )
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Bouyssel 27-09-04 initialisation of NSW
 !        A. Alias    29-09-05 Sulfate aerosols (Hu Rong Ming)
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,41 +58,41 @@ USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCST   , ONLY : RDAY     ,RG       ,RCPD
 USE YOMPHY   , ONLY : LRAYFM15
-USE YOEPHY   , ONLY : LEPHYS   ,LERADI
+USE YOEPHY   , ONLY : LERADI
 USE YOMRAD15 , ONLY : NAER15   ,NFLUX15  ,NMODE15  ,NRAD15   ,&
  & NRADFR15 ,NRADPFR15,NRADPLA15,NRINT15  ,NRADNFR15,&
  & NRADSFR15,NOVLP15  ,NRPROMA15,NRADF2C15,NRADC2F15,&
  & LERAD6H15,LERADHS15,LRADAER15,LNEWAER15
 USE YOERAD   , ONLY : NAER     ,NSW      ,NTSW
 USE YOMRDU15 , ONLY : NUAER15  ,NTRAER15 ,RCDAY15  ,R10E15   ,&
- & REELOG15 ,REPSC15  ,REPSCO15 ,REPSCQ15 ,REPSCT15 ,&
- & REPSCW15 ,DIFF15  
-USE YOMAERD15, ONLY : CVDAES15 ,CVDAEL15 ,CVDAEU15 ,CVDAED15 ,&
- & CVDAEF15 ,&
- & RCAEOPS15,RCAEOPL15,RCAEOPU15,RCAEOPD15,RCTRBGA15,&
- & RCAEOPF15,&
- & RCVOBGA15,RCSTBGA15,RCTRPT15 ,RCAEADM15,RCAEROS15,&
- & RCAEADK15  
+ & REELOG15 ,REPSC15  ,REPSCO15 ,REPSCQ15 ,REPSCT15 ,DIFF15  
+USE YOMAERD15, ONLY : CVDAES15 ,CVDAEL15 ,CVDAEU15 ,CVDAED15 ,CVDAEF15 ,&
+ & RCAEOPS15,RCAEOPL15,RCAEOPU15,RCAEOPD15,RCTRBGA15,RCAEOPF15,&
+ & RCVOBGA15,RCSTBGA15,RCTRPT15 ,RCAEADM15,RCAEROS15,RCAEADK15  
 USE YOMPRAD  , ONLY : LODBGRADI,LODBGRADL
 USE YOMRADF  , ONLY : EMTD     ,EMTU      ,TRSW    ,RMOON
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PETAH(KLEV+1)
+
+!     ------------------------------------------------------------------
+
 LOGICAL :: LLP
-
-#include "namrad15.h"
-!      ----------------------------------------------------------------
-
 LOGICAL :: LLMESS
 
 INTEGER(KIND=JPIM) :: IRADFR, IST1HR, IST6HR
 
-
 REAL(KIND=JPRB) :: ZSTPHR, ZTSTEP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "namrad15.h"
 
 #include "posnam.intfb.h"
 #include "suaer15.intfb.h"
@@ -103,7 +104,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !#include "susat.intfb.h"
 #include "susw15.intfb.h"
 
-!      ----------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUECRAD15',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*         1.       SET DEFAULT VALUES.
 !                   -------------------
@@ -111,7 +114,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*         1.1      PRESET INDICES IN *YOMRAD15*
 !                   --------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUECRAD15',0,ZHOOK_HANDLE)
 LLMESS=.FALSE.
 LERAD6H15=.TRUE.
 LERADHS15=.TRUE.
@@ -148,7 +150,6 @@ REPSC15  = 1.E-12_JPRB
 REPSCO15 = 1.E-12_JPRB
 REPSCQ15 = 1.E-12_JPRB
 REPSCT15 = 1.E-12_JPRB
-REPSCW15 = 1.E-12_JPRB
 REELOG15 = 1.E-12_JPRB
 
 !     ------------------------------------------------------------------
@@ -259,7 +260,7 @@ IF(LRAYFM15) THEN
   NRPROMA15=NDLON+6+(1-MOD(NDLON,2))
 ENDIF
 
-
+!      ----------------------------------------------------------------
 
 !*       9.    ALLOCATE WORK ARRAYS
 !               --------------------
@@ -279,11 +280,8 @@ LLP = NPRINTLEV >= 1
 
 !      ----------------------------------------------------------------
 
-!*       9.    PRINT FINAL VALUES.
+!*       10.   PRINT FINAL VALUES.
 !              -------------------
-
-
-
 
 IF (LLP) THEN
   WRITE(UNIT=KULOUT,FMT='('' COMMON YOMRAD15 '')')

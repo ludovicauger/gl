@@ -1,5 +1,7 @@
 !     #################################
       MODULE MODI_PREP_GRIB_GRID
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 INTERFACE
 SUBROUTINE PREP_GRIB_GRID(HGRIB,KLUOUT,HINMODEL,HGRIDTYPE,TPTIME_GRIB)
@@ -18,6 +20,8 @@ END INTERFACE
 END MODULE MODI_PREP_GRIB_GRID
 !     ##########################################################################
       SUBROUTINE PREP_GRIB_GRID(HGRIB,KLUOUT,HINMODEL,HGRIDTYPE,TPTIME_GRIB)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *PREP_GRIB_GRID* - reads GRIB grid.
@@ -94,6 +98,8 @@ INTEGER                            :: JLOOP1        ! Dummy counter
 !
 !---------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_GRIB_GRID',0,ZHOOK_HANDLE)
 WRITE (KLUOUT,'(A)') ' -- Grib reader started'
 !
 ! Reset the values of grid definition section. These datas are used to avoid computing
@@ -350,5 +356,6 @@ IF ( ISEC1(16)>0 ) THEN
 ENDIF
 
 !
+IF (LHOOK) CALL DR_HOOK('PREP_GRIB_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_GRIB_GRID
 

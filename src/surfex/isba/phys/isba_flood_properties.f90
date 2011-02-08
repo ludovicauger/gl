@@ -1,4 +1,6 @@
 MODULE MODI_ISBA_FLOOD_PROPERTIES
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -53,6 +55,8 @@ END MODULE MODI_ISBA_FLOOD_PROPERTIES
                                        PZREF,PUREF,PPS,PDIRCOSZW,PZ0VEG,PVEG,       &
                                        PHFLOOD,PFFLOOD,PPSNG,PPSNV,PFFG,PFFV,PFF,   &
                                        PFALB,PZ0_FLOOD,PFFG_NOSNOW,PFFV_NOSNOW      )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !
@@ -190,6 +194,8 @@ INTEGER :: INI
 !       0.     Initializations
 !              ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ISBA_FLOOD_PROPERTIES',0,ZHOOK_HANDLE)
 PFFG     (:) = 0.0
 PFFV     (:) = 0.0
 PFF      (:) = 0.0
@@ -397,4 +403,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ISBA_FLOOD_PROPERTIES',1,ZHOOK_HANDLE)
 END SUBROUTINE ISBA_FLOOD_PROPERTIES

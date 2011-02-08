@@ -1,5 +1,7 @@
 !##########################
 MODULE MODI_SST_UPDATE
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##########################
 !
 INTERFACE
@@ -20,6 +22,8 @@ END INTERFACE
 END MODULE MODI_SST_UPDATE
 !   ###############################################################
     SUBROUTINE SST_UPDATE(PSST,TTIME)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ###############################################################
 !!****  *SST_UPDATE*
 !!
@@ -86,6 +90,8 @@ LOGICAL, SAVE                            :: GFIRSTCALL=.TRUE.
 !-----------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SST_UPDATE',0,ZHOOK_HANDLE)
 IF (GFIRSTCALL) THEN
    GFIRSTCALL = .FALSE.
    JSX = 0
@@ -148,4 +154,5 @@ PSST(:) = ZSST(:)
 !
 !-----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SST_UPDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE SST_UPDATE

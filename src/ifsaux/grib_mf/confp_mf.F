@@ -1,4 +1,6 @@
       SUBROUTINE CONFP_MF (PFVAL,KEXP,KMANT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C
 C
@@ -60,6 +62,8 @@ C
 C           Elimination of sign.
 C
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CONFP_MF',0,ZHOOK_HANDLE)
       ZREF = ABS (PFVAL)
 C
 C
@@ -110,6 +114,5 @@ C
 C
 C
 C
-      RETURN
-C
+      IF (LHOOK) CALL DR_HOOK('CONFP_MF',1,ZHOOK_HANDLE)
       END

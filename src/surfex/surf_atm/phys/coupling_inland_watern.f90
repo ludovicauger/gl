@@ -8,6 +8,8 @@ SUBROUTINE COUPLING_INLAND_WATER_n(HPROGRAM, HCOUPLING,                         
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *COUPLING_INLAND_WATER_n * - Chooses the surface schemes for lakes   
@@ -105,6 +107,8 @@ CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_INLAND_WATER_N',0,ZHOOK_HANDLE)
 IF (CWATER=='WATFLX') THEN
   CALL COUPLING_WATFLUX_OROGRAPHY_n(HPROGRAM, HCOUPLING,                                  &
                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                        &
@@ -157,4 +161,5 @@ END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('COUPLING_INLAND_WATER_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_INLAND_WATER_n

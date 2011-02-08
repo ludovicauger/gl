@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_UPDATE_METEO(TPM,PTIME)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    #####################################
 !!
 !!***  *CH_UPDATE_METEO*
@@ -47,6 +49,8 @@ REAL :: ZALPHA ! interpolation weight
 !*    EXECUTABLE STATEMENTS
 !     ---------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_UPDATE_METEO',0,ZHOOK_HANDLE)
 IF (PTIME .LE. XMETEOTIME(1)) THEN
 !
 ! take first record
@@ -70,4 +74,5 @@ ELSE
 !
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('CH_UPDATE_METEO',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_UPDATE_METEO

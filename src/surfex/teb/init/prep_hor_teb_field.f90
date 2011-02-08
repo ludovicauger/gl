@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_HOR_TEB_FIELD
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -22,6 +24,8 @@ END INTERFACE
 END MODULE MODI_PREP_HOR_TEB_FIELD
 !     #################################################################################
 SUBROUTINE PREP_HOR_TEB_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !
@@ -91,6 +95,8 @@ LOGICAL                       :: GUNIF     ! flag for prescribed uniform field
 !
 !*      1.     Reading of input file name and type
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_TEB_FIELD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL READ_PREP_TEB_CONF(HPROGRAM,HSURF,YFILE,YFILETYPE,HATMFILE,HATMFILETYPE,ILUOUT,GUNIF)
@@ -111,12 +117,14 @@ IF (HSURF=='SN_ROOF') THEN
                             YFILE,YFILETYPE,ILUOUT,GUNIF,&
                             1,                           &
                             SIZE(XLAT),TSNOW_ROOF        )
+  IF (LHOOK) CALL DR_HOOK('PREP_HOR_TEB_FIELD',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (HSURF=='SN_ROAD') THEN
   CALL PREP_HOR_SNOW_FIELDS(HPROGRAM,HSURF,              &
                             YFILE,YFILETYPE,ILUOUT,GUNIF,&
                             1,                           &
                             SIZE(XLAT),TSNOW_ROAD        )
+  IF (LHOOK) CALL DR_HOOK('PREP_HOR_TEB_FIELD',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !
@@ -184,6 +192,7 @@ DEALLOCATE(ZFIELDOUT)
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_TEB_FIELD',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !-------------------------------------------------------------------------------------
@@ -202,6 +211,8 @@ REAL, DIMENSION(SIZE(PT1,1),SIZE(PT1,2)) :: ZD1 ! input grid
 REAL, DIMENSION(SIZE(PD2,1),SIZE(PD2,2)) :: ZD2 ! output grid
 REAL, DIMENSION(SIZE(PD2,1))             :: ZD  ! output total thickness
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_TEB_FIELD:INIT_FROM_REF_GRID',0,ZHOOK_HANDLE)
 ZD2(:,:) = 0.
 ZD (:)   = 0.
 !
@@ -216,6 +227,7 @@ END DO
 !
 CALL INTERP_GRID(ZD1,PT1,ZD2,PT2)
 !
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_TEB_FIELD:INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_FROM_REF_GRID
 !-------------------------------------------------------------------------------------
 !

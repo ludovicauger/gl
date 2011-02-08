@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE SBL_DEPTH(KKB,KKE,PZZ,PFLXU,PFLXV,PWTHV,PLMO,PSBL_DEPTH)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !
 !
@@ -75,6 +77,8 @@ REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2)) :: ZA       ! ponderation coefficient
 !* initialisations
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SBL_DEPTH',0,ZHOOK_HANDLE)
 ZWU (:,:) = PFLXU(:,:,KKB)
 ZWV (:,:) = PFLXV(:,:,KKB)
 ZQ0 (:,:) = PWTHV(:,:,KKB)
@@ -113,4 +117,5 @@ WHERE (ABS(PLMO(:,:))<0.01)     PSBL_DEPTH = ZSBL_DYN
 WHERE (PLMO(:,:)==XUNDEF) PSBL_DEPTH = ZSBL_THER
 !
 !----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SBL_DEPTH',1,ZHOOK_HANDLE)
 END SUBROUTINE SBL_DEPTH

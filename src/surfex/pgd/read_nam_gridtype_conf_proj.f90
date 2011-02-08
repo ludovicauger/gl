@@ -1,5 +1,7 @@
 !     ################################################################
       SUBROUTINE READ_NAM_GRIDTYPE_CONF_PROJ(HPROGRAM,KGRID_PAR,KL,PGRID_PAR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *READ_NAM_GRIDTYPE_CONF_PROJ* - routine to read in namelist the horizontal grid
@@ -98,6 +100,8 @@ NAMELIST/NAM_CONF_PROJ_GRID/NIMAX,NJMAX,XLATCEN,XLONCEN,XDX,XDY
 !
 !*       1.    opening of namelist
 ! 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_CONF_PROJ',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL OPEN_NAMELIST(HPROGRAM,'SURF  ',ILUNAM)
@@ -201,4 +205,5 @@ DEALLOCATE(ZGRID_PAR)
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_NAM_GRIDTYPE_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NAM_GRIDTYPE_CONF_PROJ

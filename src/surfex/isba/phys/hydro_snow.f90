@@ -1,5 +1,7 @@
 !     #################
       MODULE MODI_HYDRO_SNOW
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################
 !
 !
@@ -75,6 +77,8 @@ END MODULE MODI_HYDRO_SNOW
                             PSR, PLES, PMELT, PCT, PTG,                   &
                             PSNOWSWE, PSNOWALB, PSNOWRHO, PPG,            &
                             PSNOW_THRUFAL                                 )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################################################
 !
 !!****  *HYDRO_SNOW*  
@@ -203,6 +207,8 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZSNOWSWEM, ZSNOWALBM, ZES, ZFNS, ZWSX, ZANSMI
 !
 ! add snow throughfall to water reaching the surface
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HYDRO_SNOW',0,ZHOOK_HANDLE)
 IF(HSNOW_ISBA == '3-L' .OR. HISBA == 'DIF')THEN               ! Boone and Etchevers '3-L' snow option
 !
    PPG(:)   = PPG(:)   + PSNOW_THRUFAL(:)          ! [kg/(m2 s)]
@@ -356,6 +362,7 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('HYDRO_SNOW',1,ZHOOK_HANDLE)
 END SUBROUTINE HYDRO_SNOW
 
 

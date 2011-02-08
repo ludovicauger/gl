@@ -1,4 +1,6 @@
       SUBROUTINE PRTBIN_MF (KIN,KNBIT,KOUT,KERR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C**** PRTBIN - Binary to decimal conversion.
 C
@@ -88,6 +90,8 @@ C     -----------------------------------------------------------------
 C
 C     Check length of binary number.
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('PRTBIN_MF',0,ZHOOK_HANDLE)
       IF (KNBIT.LT.0.OR.KNBIT.GT.15)
      C   THEN
              KERR = 1
@@ -140,5 +144,5 @@ C
 C
  9000 FORMAT (1H ,'PRTBIN : Binary number too long - ',I3,' bits.')
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('PRTBIN_MF',1,ZHOOK_HANDLE)
       END

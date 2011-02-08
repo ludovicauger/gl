@@ -1,5 +1,7 @@
 !     ######spl
       subroutine ch_scopy(n,sx,incx,sy,incy)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c
 c     copies a vector, x, to a vector, y.
 c     uses unrolled loops for increments equal to 1.
@@ -10,7 +12,12 @@ c
       real sx(*),sy(*)
       integer i,incx,incy,ix,iy,m,mp1,n
 c
-      if(n.le.0)return
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CH_SCOPY',0,ZHOOK_HANDLE)
+      if(n.le.0) THEN 
+        IF (LHOOK) CALL DR_HOOK('CH_SCOPY',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       if(incx.eq.1.and.incy.eq.1)go to 20
 c
 c        code for unequal increments or equal increments
@@ -25,6 +32,7 @@ c
         ix = ix + incx
         iy = iy + incy
    10 continue
+      IF (LHOOK) CALL DR_HOOK('CH_SCOPY',1,ZHOOK_HANDLE)
       return
 c
 c        code for both increments equal to 1
@@ -37,7 +45,10 @@ c
       do 30 i = 1,m
         sy(i) = sx(i)
    30 continue
-      if( n .lt. 7 ) return
+      if( n .lt. 7 )  THEN 
+        IF (LHOOK) CALL DR_HOOK('CH_SCOPY',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
    40 mp1 = m + 1
       do 50 i = mp1,n,7
         sy(i) = sx(i)
@@ -48,5 +59,6 @@ c
         sy(i + 5) = sx(i + 5)
         sy(i + 6) = sx(i + 6)
    50 continue
+      IF (LHOOK) CALL DR_HOOK('CH_SCOPY',1,ZHOOK_HANDLE)
       return
       end

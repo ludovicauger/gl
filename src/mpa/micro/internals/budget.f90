@@ -1,6 +1,8 @@
 !     ######spl
 !     #####################################
       SUBROUTINE BUDGET(PVARS,KBUDN,HBUVAR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################
 !
 !!   BUDGET - routine to call the BUDGET routine for AROME. 
@@ -77,6 +79,8 @@ CHARACTER (LEN=11) :: CLDDH
 
 
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('BUDGET',0,ZHOOK_HANDLE)
 IFDIA=SIZE(PVARS,1)
 PVARS2(:,:,:)=0.
 ZVARS(:,:)=0.  
@@ -86,6 +90,7 @@ CLDDH='T'//CVARNAME(KBUDN)//CLPROC
 
 ! depi not stored through call to budget but add_field
 IF (CLPROC=='DEPI') THEN
+  IF (LHOOK) CALL DR_HOOK('BUDGET',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 
@@ -133,5 +138,6 @@ LINST=.TRUE.
 ! saves ZVARS with NAME HBUVAR as a Tendency from AROME 
 ! and it is an INSTantaneous field
 IF (CLPROC/='INIF') CALL ADD_FIELD_3D(ZVARS,CLDDH,'T','AROME',LINST,LDDH)	
+IF (LHOOK) CALL DR_HOOK('BUDGET',1,ZHOOK_HANDLE)
 END SUBROUTINE BUDGET
 

@@ -42,6 +42,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !     --------------
 !
 !          NONE.
+!          (at last one) R. El Khatib 17-Apr-2010 : dynamic allocations for Bufr arrays
 !---------------------------------------------------------------------------
 
  USE odb_module
@@ -112,6 +113,9 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
     rc=ODB_init(myproc=myproc,nproc=nproc,pid=pid)
 
+!----------------------------------------------------------------------------------
+!   Allocate arrays for Bufr
+    call bufr_alloc
 !----------------------------------------------------------------------------------
 
 !   type of input file ( feedback ?)

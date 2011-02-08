@@ -1,5 +1,7 @@
 !     ######spl
 module mode_soaeqlutl
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
   !Purpose: module to iterate on the SOA concentration until equilibrium
   !Inspired by programs recieved from B. Pun/R. Griffin, 2005
@@ -41,6 +43,8 @@ contains
     REAL, DIMENSION(SIZE(CPT,1))          :: NTOT_ORG     ![umol/m3] total moles of organic phase
     
     !Initialize
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:XORG_GET',0,ZHOOK_HANDLE)
     M0_ORG(:)=0.d0
     NTOT_ORG(:)=0.d0
     MW_AVG_ORG(:)=0.d0
@@ -94,6 +98,7 @@ contains
        
     ENDDO    !I
 
+  IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:XORG_GET',1,ZHOOK_HANDLE)
   end subroutine XORG_GET
 
   !*********************************************
@@ -129,6 +134,8 @@ contains
     INTEGER                             :: J           ![idx] counter for ions
     INTEGER                             :: NBR_SUB_AND_MAIN  ![nbr] number of sub and main species
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:XAQ_GET',0,ZHOOK_HANDLE)
     NBR_SUB_AND_MAIN = SUM(NK)
 
     ! Calculate mole fraction (molecules only)
@@ -161,6 +168,7 @@ contains
        ENDDO
     ENDDO
     
+  IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:XAQ_GET',1,ZHOOK_HANDLE)
   end subroutine XAQ_GET
   
   !*****************************************
@@ -195,6 +203,8 @@ contains
 
     !The only goal of this routine is to get the partitioning coeffient:
     !So here is the way to do it:
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:KPART_GET',0,ZHOOK_HANDLE)
     do i=1,NBSP
        KB(:,i)= 760.d0         &!torr/atm
             *R_UNIV            &!(m3*atm)/(mol*K)
@@ -206,6 +216,7 @@ contains
        !==> m3/ug
     enddo
 
+  IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:KPART_GET',1,ZHOOK_HANDLE)
   end subroutine kpart_get
 
   !************************************************************
@@ -238,6 +249,8 @@ contains
     INTEGER                             :: COMP_IDX    ![idx] pointer to correct aquous phase species
     INTEGER                             :: J           ![idx] counter for ions
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:GAS_FROM_HENRY',0,ZHOOK_HANDLE)
     COMP_IDX=1
     DO I=1,NSPIN
 
@@ -256,6 +269,7 @@ contains
 
     ENDDO
        
+  IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:GAS_FROM_HENRY',1,ZHOOK_HANDLE)
   end subroutine gas_from_henry
 
   !***********************************************
@@ -292,6 +306,8 @@ contains
 
     ! calculate solute activity coefficient at infinite dilution 
     ! according to the standard state of Raoults Law 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:ACT_COEFF_HENRY_GET',0,ZHOOK_HANDLE)
     COMP_IDX = 1
     DO I=1,NBSP
        
@@ -338,6 +354,7 @@ contains
        
     ENDDO !Loop on components
     
+  IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:ACT_COEFF_HENRY_GET',1,ZHOOK_HANDLE)
   end subroutine ACT_COEFF_HENRY_GET
 
   !********************************************
@@ -382,6 +399,8 @@ contains
     !If one is higher than the other, we know that the aerosol concentration in the 
     !phase with highest gas is too high relative to aerosol conc in the other phase.
     !GAS_MEAN(:,:)=0.5d0*(GAS_AQ(:,:) + GAS_ORG(:,:))
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:MB_ADJUST',0,ZHOOK_HANDLE)
     GAS_MEAN(:,:)=sqrt(GAS_AQ(:,:)*GAS_ORG(:,:))
 
     IF(LPRINT)THEN
@@ -432,6 +451,7 @@ contains
     !Total aerosol concentration of organic phase
     AERO_ORG(:,:)=AERO_ORG(:,:)*FRAC_MB(:,:)
 
+  IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:MB_ADJUST',1,ZHOOK_HANDLE)
   end subroutine MB_adjust
 
   !********************************************************************
@@ -470,6 +490,8 @@ contains
     INTEGER                            :: I           ![idx] counter for main components 
     INTEGER                            :: J           ![idx] counter for ions
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:TOTAER_TO_AERO',0,ZHOOK_HANDLE)
     COMP_IDX = 1
     DO I=1,NSPIN
     
@@ -493,6 +515,7 @@ contains
 
     ENDDO
 
+  IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:TOTAER_TO_AERO',1,ZHOOK_HANDLE)
   end subroutine totAER_to_AERO
 
   !**********************************************************************************
@@ -517,6 +540,8 @@ contains
     INTEGER                                :: COMP_IDX  ![idx] pointer to right component including ions
     INTEGER                                :: J         ![idx] counter for ions
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:AERO_TO_TOTAER',0,ZHOOK_HANDLE)
     COMP_IDX=1
     DO I=1,NSPIN
        
@@ -535,6 +560,7 @@ contains
 
     ENDDO
 
+  IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:AERO_TO_TOTAER',1,ZHOOK_HANDLE)
   end subroutine AERO_to_totAER  
 
   !****************************************************************
@@ -584,6 +610,8 @@ contains
     
 
     !Initialize
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:NOMINATOR_GET',0,ZHOOK_HANDLE)
     NOMINATOR(:,:)=1.d0
     COMP_IDX=1
     DO I=1, NSPIN
@@ -603,6 +631,7 @@ contains
         
     ENDDO !Loop on I
     
+  IF (LHOOK) CALL DR_HOOK('MODE_SOAEQLUTL:NOMINATOR_GET',1,ZHOOK_HANDLE)
   end subroutine nominator_get
   
 end module mode_soaeqlutl

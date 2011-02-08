@@ -1,5 +1,7 @@
 !####################
 MODULE MODI_DIAG_INLINE_TEB_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
@@ -56,6 +58,8 @@ END MODULE MODI_DIAG_INLINE_TEB_n
                                      PLW, PDIR_SW, PSCA_SW,                                  &
                                      PSFTH, PSFTQ, PSFZON, PSFMER,                           &
                                      PRN, PH, PLE, PGFLUX                                    )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################!
 !!****  *DIAG_INLINE_TEB_n * - Computes diagnostics during TEB time-step
 !!
@@ -138,6 +142,8 @@ REAL                                 :: ZZ0_O_Z0H
 REAL, DIMENSION(SIZE(PTA))           :: ZH
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_TEB_N',0,ZHOOK_HANDLE)
 ZZ0_O_Z0H = 200.
 !
 IF (N2M==1) THEN
@@ -194,4 +200,5 @@ IF (LSURF_VARS) THEN
 END IF
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_TEB_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_INLINE_TEB_n

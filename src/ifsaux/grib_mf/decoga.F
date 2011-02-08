@@ -1,6 +1,8 @@
       SUBROUTINE DECOGA (PFDATA,KLENF,KBITS,KNBIT,KB1PAR,
      C                   KB2PAR,PVERT,KLENV,KGRIB,KLENG,KWORD,
      C              KJLENV,KJLENF,KCPACK,KSCALP,KERR,PMIN,PMAX,LDARPE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C
 C
@@ -243,6 +245,8 @@ C
 C
 C     CLEAR ERROR INDICATOR.
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('DECOGA',0,ZHOOK_HANDLE)
       KERR = 0
 C
 C
@@ -280,11 +284,13 @@ C
       IBLOCK=ILBLOCK
 C
       IF (KERR.NE.0) THEN
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
         RETURN
       ELSEIF (IBLOCK(1).NE.71.AND.IBLOCK(2).NE.82.AND.
      S        IBLOCK(3).NE.73.AND.IBLOCK(4).NE.66) THEN
         KERR=3
         WRITE (UNIT=*,FMT=*) 'NO ''GRIB'' GROUP (BLOCK 0) FOUND'
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -308,7 +314,10 @@ C
       CALL GSBYTE_MF (KGRIB(KWORD),ILBLOCK(1),IOFF,IBYTE,0,INVAL,
      S             KNBIT,'D',KLENG,KERR,KWORD,.TRUE.)
       IBLOCK=ILBLOCK
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C     IF THESE OCTETS DO NOT CONTAIN 0, 0, 24 AND 0 RESPECTIVELY
 C     THEN THE DATA IS IN THE OLD VERSION OF THE CODE.
@@ -329,7 +338,10 @@ C
       CALL GSBYTE_MF (KGRIB(KWORD),ILBLOCK(5),IOFF,IBYTE,0,INVAL,
      S             KNBIT,'D',KLENG,KERR,KWORD,.TRUE.)
       IBLOCK=ILBLOCK
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C     TRANSFER PRODUCT DEFINITION INFORMATION TO OUTPUT ARRAY.
 C     EXCEPT FOR NUMBER AVERAGED/ACCUMULATED AND MISSING FROM AVER/ACCUM
@@ -459,7 +471,10 @@ C
              CALL GBYTE_MF (KGRIB(KWORD),ILLBLK,IOFF,24)
              ILBLK=ILLBLK
              CALL OFFSET_MF (IOFF,1,KWORD,24,KNBIT,KLENG,KERR)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
 C
 C
@@ -470,7 +485,10 @@ C
              CALL GBYTE_MF (KGRIB(KWORD),ILLNIL,IOFF,8)
              ILNIL=ILLNIL
              CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
 C
 C
@@ -480,7 +498,10 @@ C*           NEXT OCTET IS RESERVED.
 C***
 C
              CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
 C
 C
@@ -495,7 +516,10 @@ C
              CALL GBYTE_MF (KGRIB(KWORD),ILB2PAR(1),IOFF,8)
              KB2PAR=ILB2PAR
              CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
 C            LAT/LONGITUDE GRID, GAUSSIAN GRID AND SPHERICAL HARMONICS
 C            ARE THE ONLY DATA REPRESENTATIONS HANDLED.
@@ -505,6 +529,7 @@ C
      C          THEN
                      WRITE (*,*)'GRID DESCRIPTION BLOCK NOT YET DEFINED'
                      KERR = -4
+                     IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
                      RETURN
                 ENDIF
 C
@@ -523,14 +548,20 @@ C
                    CALL GSBYTE_MF (KGRIB(KWORD),ILB2PAR(2),IOFF,16,0,2,
      S                          KNBIT,'D',KLENG,KERR,KWORD,.TRUE.)
                    KB2PAR=ILB2PAR
-                   IF (KERR.NE.0) RETURN
+                   IF (KERR.NE.0)  THEN 
+                     IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+                     RETURN
+                   ENDIF
 C
 C                  LAT/LONG OF ORIGIN.
 C
                    CALL GSBYTE_MF (KGRIB(KWORD),ILLAT(1),IOFF,24,0,2,
      S                          KNBIT,'D',KLENG,KERR,KWORD,.TRUE.)
                    ILAT=ILLAT
-                   IF (KERR.NE.0) RETURN
+                   IF (KERR.NE.0)  THEN 
+                     IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+                     RETURN
+                   ENDIF
 C
 C                  IF SIGN BIT SET TO 1 , VALUES ARE NEGATIVE.
 C
@@ -550,7 +581,10 @@ C
                    CALL GBYTE_MF (KGRIB(KWORD),ILB2PAR(6),IOFF,8)
                    KB2PAR=ILB2PAR
                    CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-                   IF (KERR.NE.0) RETURN
+                   IF (KERR.NE.0)  THEN 
+                     IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+                     RETURN
+                   ENDIF
 C
 C
 C                  LAT/LONG OF EXTREME POINTS.
@@ -558,7 +592,10 @@ C
                    CALL GSBYTE_MF (KGRIB(KWORD),ILLAT(1),IOFF,24,0,2,
      S                          KNBIT,'D',KLENG,KERR,KWORD,.TRUE.)
                    ILAT=ILLAT
-                   IF (KERR.NE.0) RETURN
+                   IF (KERR.NE.0)  THEN 
+                     IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+                     RETURN
+                   ENDIF
 C
 C                  IF SIGN BIT SET TO 1 , VALUES ARE NEGATIVE.
 C
@@ -577,19 +614,28 @@ C
                   CALL GSBYTE_MF (KGRIB(KWORD),ILB2PAR(9),IOFF,16,0,2,
      S                         KNBIT,'D',KLENG,KERR,KWORD,.TRUE.)
                   KB2PAR=ILB2PAR
-                  IF (KERR.NE.0) RETURN
+                  IF (KERR.NE.0)  THEN 
+                    IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+                    RETURN
+                  ENDIF
 C
 C                 SCANNING MODE FLAGS.
 C
                   CALL GBYTE_MF (KGRIB(KWORD),ILB2PAR(11),IOFF,8)
                   KB2PAR=ILB2PAR
                   CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-                  IF (KERR.NE.0) RETURN
+                  IF (KERR.NE.0)  THEN 
+                    IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+                    RETURN
+                  ENDIF
 C
 C                 4 RESERVED OCTETS.
 C
                   CALL OFFSET_MF (IOFF,4,KWORD,8,KNBIT,KLENG,KERR)
-                  IF (KERR.NE.0) RETURN
+                  IF (KERR.NE.0)  THEN 
+                    IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+                    RETURN
+                  ENDIF
 C
               ENDIF
 C
@@ -618,19 +664,28 @@ C
                      CALL GSBYTE_MF (KGRIB(KWORD),ILB2PAR(2),IOFF,16,0,
      S                            3,KNBIT,'D',KLENG,KERR,KWORD,.TRUE.)
                      KB2PAR=ILB2PAR
-                     IF (KERR.NE.0) RETURN
+                     IF (KERR.NE.0)  THEN 
+                       IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+                       RETURN
+                     ENDIF
 C
 C                    REPRESENTATION TYPE AND MODE.
 C
                      CALL GSBYTE_MF (KGRIB(KWORD),ILB2PAR(5),IOFF,8,0,2,
      S                            KNBIT,'D',KLENG,KERR,KWORD,.TRUE.)
                      KB2PAR=ILB2PAR
-                     IF (KERR.NE.0) RETURN
+                     IF (KERR.NE.0)  THEN 
+                       IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+                       RETURN
+                     ENDIF
 C
 C                    18 RESERVED OCTETS.
 C
                      CALL OFFSET_MF (IOFF,18,KWORD,8,KNBIT,KLENG,KERR)
-                     IF (KERR.NE.0) RETURN
+                     IF (KERR.NE.0)  THEN 
+                       IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+                       RETURN
+                     ENDIF
 C
                  ENDIF
 C
@@ -644,7 +699,10 @@ C
                    CALL GSBYTE_MF (KGRIB(KWORD),ILLAT(1),IOFF,24,0,2,
      S                          KNBIT,'D',KLENG,KERR,KWORD,.TRUE.)
                    ILAT=ILLAT
-                   IF (KERR.NE.0) RETURN
+                   IF (KERR.NE.0)  THEN 
+                     IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+                     RETURN
+                   ENDIF
 C
 C                  IF SIGN BIT SET TO 1 , VALUES ARE NEGATIVE.
 C
@@ -663,11 +721,17 @@ C
       CALL GBYTE_MF (KGRIB(KWORD),ILEXP,IOFF,8)
       IEXP=ILEXP
       CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       CALL GBYTE_MF (KGRIB(KWORD),ILMANT,IOFF,24)
       IMANT=ILMANT
       CALL OFFSET_MF (IOFF,1,KWORD,24,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
              CALL DECFP_MF (KB2PAR(14),IEXP,IMANT)
 C
@@ -676,7 +740,10 @@ C
                    CALL GSBYTE_MF (KGRIB(KWORD),ILLAT(1),IOFF,24,0,2,
      S                          KNBIT,'D',KLENG,KERR,KWORD,.TRUE.)
                    ILAT=ILLAT
-                   IF (KERR.NE.0) RETURN
+                   IF (KERR.NE.0)  THEN 
+                     IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+                     RETURN
+                   ENDIF
 C
 C                  IF SIGN BIT SET TO 1 , VALUES ARE NEGATIVE.
 C
@@ -695,11 +762,17 @@ C
       CALL GBYTE_MF (KGRIB(KWORD),ILEXP,IOFF,8)
       IEXP=ILEXP
       CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       CALL GBYTE_MF (KGRIB(KWORD),ILMANT,IOFF,24)
       IMANT=ILMANT
       CALL OFFSET_MF (IOFF,1,KWORD,24,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       CALL DECFP_MF (KB2PAR(17),IEXP,IMANT)
 C
@@ -726,6 +799,7 @@ C
                     WRITE (*,9001) KJLENV,KLENV
  9001               FORMAT (1H ,'NUMBER OF VERTICAL COORDINATES - ',I4,
      C                          ', ARRAY SIZE IS - ',I4)
+                    IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
                     RETURN
                 ENDIF
 C
@@ -741,11 +815,17 @@ C
                     CALL GBYTE_MF (KGRIB(KWORD),ILEXP,IOFF,8)
                     IEXP=ILEXP
                     CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-                    IF (KERR.NE.0) RETURN
+                    IF (KERR.NE.0)  THEN 
+                      IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+                      RETURN
+                    ENDIF
                     CALL GBYTE_MF (KGRIB(KWORD),ILMANT,IOFF,24)
                     IMANT=ILMANT
                     CALL OFFSET_MF (IOFF,1,KWORD,24,KNBIT,KLENG,KERR)
-                    IF (KERR.NE.0) RETURN
+                    IF (KERR.NE.0)  THEN 
+                      IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+                      RETURN
+                    ENDIF
                     CALL DECFP_MF (PVERT(J),IEXP,IMANT)
   400               CONTINUE
 C
@@ -757,7 +837,10 @@ C
 C
 C     RETURN IF ONLY PRODUCT AND GRID DEFINITION BLOCKS REQUIRED.
 C
-      IF (KLENF.EQ.1) RETURN
+      IF (KLENF.EQ.1)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C
 C
@@ -806,6 +889,7 @@ C
      C     THEN
                WRITE (*,*)'BIT MAP BLOCK NOT YET DEFINED'
                KERR = -4
+               IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
                RETURN
            ENDIF
 C
@@ -834,6 +918,7 @@ C
                 ELSE
                     WRITE (*,*) 'DECOGA : BLOCK FLAG ERROR.'
                     KERR = 2
+                    IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
                     RETURN
                 ENDIF
 C
@@ -845,6 +930,7 @@ C
                 ELSE
                     WRITE (*,*) 'DECOGA : TIME UNIT ERROR.'
                     KERR = 2
+                    IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
                     RETURN
                 ENDIF
 C
@@ -861,6 +947,8 @@ C
                        ELSE
                            WRITE (*,*) 'DECOGA : SCAN MODE FLAG ERROR.'
                            KERR = 2
+                           IF (LHOOK) 
+     C                       CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
                            RETURN
                        ENDIF
 C
@@ -872,6 +960,8 @@ C
                        ELSE
                            WRITE (*,*) 'DECOGA : RESOLUTION FLAG ERROR.'
                            KERR = 2
+                           IF (LHOOK) 
+     C                       CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
                            RETURN
                        ENDIF
                 ENDIF
@@ -901,7 +991,10 @@ C
       CALL GBYTE_MF (KGRIB(KWORD),ILLBIN,IOFF,24)
       ILBIN=ILLBIN
       CALL OFFSET_MF (IOFF,1,KWORD,24,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C
 C
@@ -913,7 +1006,10 @@ C
       CALL GBYTE_MF (KGRIB(KWORD),ILFLAG,IOFF,8)
       IFLAG=ILFLAG
       CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       IF (ISNEW.EQ.0)
      C    THEN
@@ -951,7 +1047,10 @@ C
       CALL GBYTE_MF (KGRIB(KWORD),ILSCALX,IOFF,16)
       ISCALX=ILSCALX
       CALL OFFSET_MF (IOFF,1,KWORD,16,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       IF (ISCALX.LE.2**15) THEN
         ISCALE = ISCALX
@@ -970,11 +1069,17 @@ C
       CALL GBYTE_MF (KGRIB(KWORD),ILEXP,IOFF,8)
       IEXP=ILEXP
       CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       CALL GBYTE_MF (KGRIB(KWORD),ILMANT,IOFF,24)
       IMANT=ILMANT
       CALL OFFSET_MF (IOFF,1,KWORD,24,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C
 C     CHECK FOR MISSING DATA INDICATORS.
@@ -992,7 +1097,10 @@ C
       CALL GBYTE_MF (KGRIB(KWORD),ILBITS,IOFF,8)
       KBITS=ILBITS
       CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C
 C     CHECK NUMBER OF BITS PER DATA FIELD.
@@ -1036,7 +1144,10 @@ C
       CALL GBYTE_MF (KGRIB(KWORD),ILSPDA,IOFF,16)
       ISPDA=ILSPDA
       CALL OFFSET_MF (IOFF,1,KWORD,16,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       IPREMC=1+(8*ISPDA-1)/KNBIT
 C
       IF (IPREMC.GT.KLENF) THEN
@@ -1055,6 +1166,7 @@ C
       CALL OFFSET_MF (IOFF,1,KWORD,16,KNBIT,KLENG,KERR)
 C
       IF (KERR.NE.0) THEN
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
         RETURN
       ELSEIF (KSCALP.GT.2**15) THEN
         KSCALP=2**15-KSCALP
@@ -1066,7 +1178,10 @@ C
       CALL GBYTE_MF (KGRIB(KWORD),ILCPACK,IOFF,8)
       KCPACK=ILCPACK
       CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
  430  CONTINUE
 C
 C     COMPUTE NUMBER OF UNPACKED DATA ITEMS
@@ -1099,7 +1214,10 @@ C     and are skipped: the corresponding values of PFDATA array
 C     are then not provided. A positioning in KGRIB is made.
 C
           CALL OFFSET_MF (IOFF,IREP,KWORD,32,KNBIT,KLENG,KERR)
-          IF (KERR.NE.0) RETURN
+          IF (KERR.NE.0)  THEN 
+            IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+            RETURN
+          ENDIF
 C
         ELSE
 C
@@ -1107,11 +1225,17 @@ C
              CALL GBYTE_MF (KGRIB(KWORD),ILEXP,IOFF,8)
              IEXP=ILEXP
              CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
              CALL GBYTE_MF (KGRIB(KWORD),ILMANT,IOFF,24)
              IMANT=ILMANT
              CALL OFFSET_MF (IOFF,1,KWORD,24,KNBIT,KLENG,KERR)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
                     CALL DECFP_MF (PFDATA(J),IEXP,IMANT)
  450     CONTINUE
 C
@@ -1126,7 +1250,10 @@ C
 C
           IF (ISSUIV.LT.ISPDA) THEN
             CALL OFFSET_MF (IOFF,ISPDA-ISSUIV,KWORD,8,KNBIT,KLENG,KERR)
-            IF (KERR.NE.0) RETURN
+            IF (KERR.NE.0)  THEN 
+              IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+              RETURN
+            ENDIF
           ENDIF
 C
         ENDIF
@@ -1160,7 +1287,10 @@ C
       IF (IMISS.EQ.0.AND.ZSCALE.GT.0.) THEN
         CALL GSBYTE_MF (KGRIB(KWORD),PFDATA(IREP+1),IOFF,KBITS,0,KJLENF,
      S               KNBIT,'D',KLENG,KERR,KWORD,.TRUE.)
-        IF (KERR.NE.0) RETURN
+        IF (KERR.NE.0)  THEN 
+          IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+          RETURN
+        ENDIF
         CALL UNPAGB (PFDATA(IREP+1),PFDATA(IREP+1),PMIN,PMAX,KBITS,
      S               ZSCALE,KJLENF,LDARPE)
       ELSE
@@ -1180,7 +1310,10 @@ C
         ENDIF
 C
         CALL OFFSET_MF (IOFF,KJLENF,KWORD,KBITS,KNBIT,KLENG,KERR)
-        IF (KERR.NE.0) RETURN
+        IF (KERR.NE.0)  THEN 
+          IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+          RETURN
+        ENDIF
       ENDIF
 C
 C
@@ -1200,7 +1333,10 @@ C
 C
       IF (IL.NE.0) THEN
               CALL OFFSET_MF (IOFF,1,KWORD,IL,KNBIT,KLENG,KERR)
-              IF (KERR.NE.0) RETURN
+              IF (KERR.NE.0)  THEN 
+                IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+                RETURN
+              ENDIF
       ENDIF
 C
 C
@@ -1220,7 +1356,10 @@ C
       CALL GSBYTE_MF (KGRIB(KWORD),ILBLOCK(1),IOFF,ILBVAL,0,INVAL,
      S             KNBIT,'D',KLENG,KERR,KWORD,.FALSE.)
       IBLOCK=ILBLOCK
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C     55 IS THE VALUE OF ASCII CHARACTER '7'
 C
@@ -1236,5 +1375,5 @@ C     SET NUMBER OF VALUES NEGATIVE, IF MISSING DATA VALUES.
 C
       IF (IMISS.EQ.1) KJLENF = - KJLENF
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('DECOGA',1,ZHOOK_HANDLE)
       END

@@ -1,5 +1,7 @@
 !     ###########################################################
       SUBROUTINE ZOOM_PGD_SURF_ATM(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 
 !!
@@ -73,6 +75,8 @@ LOGICAL :: GECOCLIMAP ! flag for use of ecoclimap
 !*    1.      Set default constant values 
 !             ---------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_SURF_ATM',0,ZHOOK_HANDLE)
 CALL SURF_VERSION
 !
 CALL INI_CSTS
@@ -151,4 +155,5 @@ LCH_EMIS = .FALSE.
 LRW_CH_EMIS = .FALSE.
 !_______________________________________________________________________________
 !
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_SURF_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE ZOOM_PGD_SURF_ATM

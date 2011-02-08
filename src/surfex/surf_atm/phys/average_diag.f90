@@ -1,4 +1,6 @@
 MODULE MODI_AVERAGE_DIAG
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
@@ -98,6 +100,8 @@ END MODULE MODI_AVERAGE_DIAG
                               PT2M, PQ2M, PHU2M, PZON10M, PMER10M,              &
                               PZ0, PZ0H, PUREF, PZREF,                          &
                               PSWD, PSWU, PSWBD, PSWBU,PLWD, PLWU, PFMU, PFMV   )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
 !
 !
@@ -128,6 +132,7 @@ END MODULE MODI_AVERAGE_DIAG
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    06/2003
+!     02/2010 - S. Riette - Security for wind average in case of XUNDEF values
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -213,6 +218,8 @@ REAL, DIMENSION(SIZE(PRN))         :: ZWORK
 !       1.     Grid-Box average fluxes
 !              -----------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AVERAGE_DIAG',0,ZHOOK_HANDLE)
 IF (OSURF_BUDGET) THEN
   !
   ALLOCATE(GMASK(SIZE(PRN)))
@@ -380,13 +387,21 @@ IF (K2M>=1) THEN
 !
   PZON10M(:) = 0.
   DO JTILE=1,SIZE(PZON10M_TILE,2)
-    PZON10M(:) = PZON10M(:) + PFRAC_TILE(:,JTILE) * PZON10M_TILE(:,JTILE)
+    WHERE(PZON10M_TILE(:,JTILE)/=XUNDEF .and. PZON10M(:)/=XUNDEF)
+      PZON10M(:) = PZON10M(:) + PFRAC_TILE(:,JTILE) * PZON10M_TILE(:,JTILE)
+    ELSE WHERE(PFRAC_TILE(:,JTILE)/=0.)
+      PZON10M(:) = XUNDEF
+    END WHERE
   END DO
   WHERE(.NOT. GMASK(:)) PZON10M(:) = XUNDEF
 !
   PMER10M(:) = 0.
   DO JTILE=1,SIZE(PMER10M_TILE,2)
-    PMER10M(:) = PMER10M(:) + PFRAC_TILE(:,JTILE) * PMER10M_TILE(:,JTILE)
+    WHERE(PMER10M_TILE(:,JTILE)/=XUNDEF .and. PMER10M(:)/=XUNDEF)
+      PMER10M(:) = PMER10M(:) + PFRAC_TILE(:,JTILE) * PMER10M_TILE(:,JTILE)
+    ELSE WHERE(PFRAC_TILE(:,JTILE)/=0.)
+      PMER10M(:) = XUNDEF
+    END WHERE
   END DO
   WHERE(.NOT. GMASK(:)) PMER10M(:) = XUNDEF
 !
@@ -450,4 +465,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AVERAGE_DIAG',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGE_DIAG

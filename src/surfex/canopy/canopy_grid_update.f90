@@ -1,5 +1,7 @@
 !     #########################################
       SUBROUTINE CANOPY_GRID_UPDATE(KI,KLVL,PH,PZFORC,PZ,PZF,PDZ,PDZF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *CANOPY_GRID_UPDATE* - set the upper levels at and just below forcing level
@@ -61,7 +63,12 @@ REAL    :: ZDZ                    ! difference of height between new levels
 !
 !-------------------------------------------------------------------------------
 !
-IF(ALL(PZ(:,KLVL)==PZFORC(:))) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CANOPY_GRID_UPDATE',0,ZHOOK_HANDLE)
+IF(ALL(PZ(:,KLVL)==PZFORC(:)))  THEN 
+  IF (LHOOK) CALL DR_HOOK('CANOPY_GRID_UPDATE',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -128,4 +135,5 @@ END DO
 CALL CANOPY_GRID(KI,KLVL,PZ,PZF,PDZ,PDZF)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CANOPY_GRID_UPDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE CANOPY_GRID_UPDATE

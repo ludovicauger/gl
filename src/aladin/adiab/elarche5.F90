@@ -125,7 +125,7 @@ USE YOMDIM   , ONLY : NDGUNG   ,NDLUNG
 USE YOMCST   , ONLY : ROMEGA   ,RA
 USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LMRT
 USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
- & RLON0R   ,RHSUD    ,RMERCAT  ,RLONC    ,RLATC
+ & RLON0R   ,RHSUD    ,RMERCAT  ,RELONC   ,RELATC
 
 ! ----------------------------------------------------------------------
 
@@ -277,10 +277,10 @@ ELSEIF ((REGPK == 0).AND.LMRT) THEN
 
   !        2.1 Mercator Rotated Tilted case.
   !        --------------------------------- 
-  ZSINLONC = SIN(RLONC)
-  ZCOSLONC = COS(RLONC)
-  ZSINLATC = SIN(RLATC)
-  ZCOSLATC = COS(RLATC)
+  ZSINLONC = SIN(RELONC)
+  ZCOSLONC = COS(RELONC)
+  ZSINLATC = SIN(RELATC)
+  ZCOSLATC = COS(RELATC)
   ZSINLON0R= SIN(RLON0R)
   ZCOSLON0R= COS(RLON0R)
 

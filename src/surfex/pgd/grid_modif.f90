@@ -1,5 +1,7 @@
 !      ######################
 MODULE MODI_GRID_MODIF
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ######################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END MODULE MODI_GRID_MODIF
 !
 !     ##########################################################
       SUBROUTINE GRID_MODIF(KLUOUT,KLUNAM,HGRID,KGRID_PAR,PGRID_PAR,KL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################
 !!
 !!    PURPOSE
@@ -77,6 +81,8 @@ INTEGER                         :: IL        ! number of points in modified grid
 REAL, DIMENSION(:), ALLOCATABLE :: ZGRID_PAR ! modified grid vector
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GRID_MODIF',0,ZHOOK_HANDLE)
 IGRID_PAR = 0
 ALLOCATE(ZGRID_PAR(0))
 CALL GRID_MODIFICATION(KLUOUT,KLUNAM,HGRID,KGRID_PAR,KL,PGRID_PAR,IGRID_PAR,IL,.FALSE.,ZGRID_PAR)
@@ -96,6 +102,7 @@ DEALLOCATE(ZGRID_PAR)
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GRID_MODIF',1,ZHOOK_HANDLE)
 CONTAINS
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
@@ -162,6 +169,8 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZGRID_PAR2
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GRID_MODIF:GRID_MODIFICATION',0,ZHOOK_HANDLE)
 IF (OMODIF) THEN
   IGRID_PAR2 = KGRID_PAR2
 ELSE
@@ -173,6 +182,7 @@ ALLOCATE(ZGRID_PAR2(IGRID_PAR2))
 SELECT CASE (HGRID)
   CASE("NONE      ","LONLAT REG","GAUSS     ")
     DEALLOCATE(ZGRID_PAR2)
+    IF (LHOOK) CALL DR_HOOK('GRID_MODIF:GRID_MODIFICATION',1,ZHOOK_HANDLE)
     RETURN
 
   CASE ("CONF PROJ ")
@@ -189,6 +199,7 @@ IF (OMODIF) PGRID_PAR2 = ZGRID_PAR2
 !
 DEALLOCATE(ZGRID_PAR2)
 !
+IF (LHOOK) CALL DR_HOOK('GRID_MODIF:GRID_MODIFICATION',1,ZHOOK_HANDLE)
 END SUBROUTINE GRID_MODIFICATION
 !
 !-------------------------------------------------------------------------------

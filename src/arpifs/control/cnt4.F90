@@ -200,6 +200,7 @@ USE GMV_SUBS_MOD
 !                  CDCONF(1:1)='L' for surfex and LLWRRE files
 !                  LCALLSFX added to allow at NSTEP=0 to call SURFEX only one time
 !   K. Yessad (Aug 2009): remove LSITRIC option
+!   K. Yessad (Dec 2009): CLCONF(4:4)='A' for corrector step too.
 ! End Modifications
 !----------------------------------------------------------------
 
@@ -1135,10 +1136,12 @@ DO JSTEP=NSTAR2,ISTOP
       NCURRENT_ITER=JSITER
 
       IF (LRHDI_LASTITERPC) THEN
-        CLCONF(1:9)='0AAS00AAS'
+        !!obsolete CLCONF(1:9)='0AAS00AAS'
+        CLCONF(1:9)='0AAA00AAS'
         RESTART=CLCONF(1:1)
       ELSE
-        CLCONF(1:9)='0AAS00AAA'
+        !!obsolete CLCONF(1:9)='0AAS00AAA'
+        CLCONF(1:9)='0AAA00AAA'
         RESTART=CLCONF(1:1)
       ENDIF
 
@@ -1155,7 +1158,8 @@ DO JSTEP=NSTAR2,ISTOP
 
     NCURRENT_ITER=NSITER
 
-    CLCONF(1:9)='0AAS00AAA'
+    !!obsolete CLCONF(1:9)='0AAS00AAA'
+    CLCONF(1:9)='0AAA00AAA'
     RESTART=CLCONF(1:1)
 
     IF(LLSPNRM) THEN

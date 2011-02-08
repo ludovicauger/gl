@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_GET_MESH_DIM_GAUSS
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -20,6 +22,8 @@ END MODULE MODI_GET_MESH_DIM_GAUSS
 !
 !     ##############################################################
       SUBROUTINE GET_MESH_DIM_GAUSS(KGRID_PAR,KL,PGRID_PAR,PMESHSIZE,PDX,PDY)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_MESH_DIM_GAUSS* get the grid mesh dimensions
@@ -86,6 +90,8 @@ REAL,  DIMENSION(KL) :: ZMAP  ! map factor
 !*       1.    Gets grid definition
 !              --------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_GAUSS',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI)
 !
 ALLOCATE(INLOPA(INLATI))
@@ -119,4 +125,5 @@ DEALLOCATE(INLOPA)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_MESH_DIM_GAUSS

@@ -3,6 +3,8 @@
                                   PTHL_UP, PRT_UP, PFRAC_UP, PTHLM, PRTM,   &
                                   PATHETA, PAMOIST, PDZZ, KKLCL,            &
                                   PRC_MF,PCF_MF,PSIGMF                      )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !!
 !!****  *COMPUTE_MF_CLOUD* - 
@@ -78,6 +80,8 @@ INTEGER  :: IKU, IKB, IKE, JI,JJ,JK
 !                     2.1 Internal domain
 
 ! Internal Domain
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COMPUTE_MF_CLOUD',0,ZHOOK_HANDLE)
 IKU=SIZE(PTHLM,3)
 IKB=1+JPVEXT
 IKE=IKU-JPVEXT
@@ -181,5 +185,6 @@ CALL ABORT
 STOP
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('COMPUTE_MF_CLOUD',1,ZHOOK_HANDLE)
 END SUBROUTINE COMPUTE_MF_CLOUD
 

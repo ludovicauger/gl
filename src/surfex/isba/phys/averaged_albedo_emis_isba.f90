@@ -1,5 +1,7 @@
 !     #####################################
       MODULE MODI_AVERAGED_ALBEDO_EMIS_ISBA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################
 INTERFACE
       SUBROUTINE AVERAGED_ALBEDO_EMIS_ISBA(HALBEDO,       &
@@ -70,6 +72,8 @@ END MODULE MODI_AVERAGED_ALBEDO_EMIS_ISBA
                                PALBUV_ECO,                &
                                PDIR_ALB,PSCA_ALB,         &
                                PEMIS,PTSRAD               )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################################
 !
 !!**** ** computes radiative fields used in ISBA
@@ -178,6 +182,8 @@ INTEGER :: JPATCH ! loop on patches
 !*    1.      averaged albedo on natural continental surfaces (except prognostic snow)
 !             -----------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AVERAGED_ALBEDO_EMIS_ISBA',0,ZHOOK_HANDLE)
 CALL ALBEDO(HALBEDO,                                    &
             PALBVIS_VEG,PALBNIR_VEG,PALBUV_VEG,PVEG,    &
             PALBVIS_SOIL,PALBNIR_SOIL,PALBUV_SOIL,      &
@@ -261,4 +267,5 @@ CALL AVERAGE_RAD(PPATCH,                                                   &
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AVERAGED_ALBEDO_EMIS_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE AVERAGED_ALBEDO_EMIS_ISBA

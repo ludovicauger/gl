@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE COMPUTE_FRAC_ICE3D(HFRAC_ICE,PFRAC_ICE,PP,PT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !
 !
@@ -62,6 +64,8 @@ REAL, DIMENSION(SIZE(PT,1),SIZE(PT,2),SIZE(PT,3)) :: ZEW,ZEI
 !         --------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COMPUTE_FRAC_ICE3D',0,ZHOOK_HANDLE)
 ZEPS   = XRD/XRV
 XTFRZ1 = 268.16
 XTFRZ2 = 248.16
@@ -78,4 +82,5 @@ IF (HFRAC_ICE=='T') THEN
   PFRAC_ICE(:,:,:) = MAX( 0., MIN(1., PFRAC_ICE(:,:,:) ) )
 ENDIF      
      
+IF (LHOOK) CALL DR_HOOK('COMPUTE_FRAC_ICE3D',1,ZHOOK_HANDLE)
 END SUBROUTINE COMPUTE_FRAC_ICE3D

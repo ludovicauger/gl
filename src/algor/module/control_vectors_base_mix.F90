@@ -1,4 +1,6 @@
 MODULE CONTROL_VECTORS_BASE_MIX
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !   Purpose.
 !   --------
@@ -83,6 +85,8 @@ INTEGER(KIND=JPIM) :: ibgn_ic,iend_ic,ibgn_me,iend_me,ibgn_tv,iend_tv, &
 TYPE(SPECTRAL_FIELD) :: ylsp
 
 ! Default values
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:ALLOCATE_CV',0,ZHOOK_HANDLE)
 ydcv%linitcv   = linitcv
 ydcv%nsmax     = nsmax
 ydcv%nmsmax    = nmsmax
@@ -240,6 +244,7 @@ IF (ydcv%npara>0  ) ydcv%params => ydcv%data(ibgn_pa:iend_pa)
 IF (ydcv%ltscv) ydcv%tscv => ydcv%data(ibgn_ts:iend_ts)
 
 
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:ALLOCATE_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE allocate_cv
 
 ! ------------------------------------------------------------------
@@ -249,6 +254,8 @@ TYPE(control_vector), INTENT(OUT) :: ydcv
 TYPE(control_vector), INTENT(IN)  :: ydin
 LOGICAL :: llinit,lltovs,lllam,llts
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:ALLOCATE_CV_CV',0,ZHOOK_HANDLE)
 llinit=ydin%linitcv
 lltovs=ydin%ltovscv
 lllam =ydin%lam1d
@@ -260,6 +267,7 @@ CALL allocate_cv(ydcv, ksmax=ydin%nsmax, kmsmax=ydin%nmsmax, &
                & ks3d=ydin%ns3d, ks2d=ydin%ns2d, ks1d=ydin%ns1d, &
                & ke3d=ydin%nve3d, ke2d=ydin%nve2d, ldts=llts)
 
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:ALLOCATE_CV_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE allocate_cv_cv
 
 ! ------------------------------------------------------------------
@@ -267,6 +275,8 @@ END SUBROUTINE allocate_cv_cv
 SUBROUTINE deallocate_ctlvec(ydcv)
 TYPE(control_vector), INTENT(INOUT) :: ydcv
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:DEALLOCATE_CTLVEC',0,ZHOOK_HANDLE)
 IF (ASSOCIATED(ydcv%initcv)) NULLIFY(ydcv%initcv)
 IF (ASSOCIATED(ydcv%moderr)) NULLIFY(ydcv%moderr)
 IF (ASSOCIATED(ydcv%tovscv)) NULLIFY(ydcv%tovscv)
@@ -277,6 +287,7 @@ IF (ASSOCIATED(ydcv%ibgn_scale)) DEALLOCATE(ydcv%ibgn_scale)
 ydcv%lalloc = .false.
 IF (ASSOCIATED(ydcv%tscv)) NULLIFY(ydcv%tscv)
 
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:DEALLOCATE_CTLVEC',1,ZHOOK_HANDLE)
 END SUBROUTINE deallocate_ctlvec
 
 ! ------------------------------------------------------------------
@@ -284,6 +295,8 @@ END SUBROUTINE deallocate_ctlvec
 SUBROUTINE check_cv(ydcv)
 TYPE(control_vector), INTENT(IN) :: ydcv
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:CHECK_CV',0,ZHOOK_HANDLE)
 IF (.NOT.(ydcv%lalloc)) THEN
   CALL ABOR1('Control vector not allocated')
 ENDIF
@@ -296,6 +309,7 @@ IF (.NOT.ASSOCIATED(ydcv%data) .AND. ydcv%lalloc) THEN
   CALL ABOR1('Control vector lalloc but not associated')
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:CHECK_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE check_cv
 
 ! ------------------------------------------------------------------
@@ -303,6 +317,8 @@ END SUBROUTINE check_cv
 SUBROUTINE check_cv_cv(ydcv1,ydcv2)
 TYPE(control_vector), INTENT(IN) :: ydcv1, ydcv2
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:CHECK_CV_CV',0,ZHOOK_HANDLE)
 IF (.NOT.(ydcv1%lalloc .AND. ydcv2%lalloc)) THEN
   CALL ABOR1('Control vectors not allocated')
 ENDIF
@@ -315,6 +331,7 @@ IF ((ydcv1%nsmax/=ydcv2%nsmax) .OR. (ydcv1%nserr/=ydcv2%nserr) .OR. &
   CALL ABOR1('Control vectors have different resolution')
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:CHECK_CV_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE check_cv_cv
 
 ! ------------------------------------------------------------------
@@ -324,6 +341,8 @@ TYPE(control_vector), INTENT(IN) :: ydcv1
 TYPE(control_vector), INTENT(IN) :: ydcv2
 LOGICAL :: ll
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:EQUIV_CV',0,ZHOOK_HANDLE)
 ll = .true.
 ll = ll .AND. (ydcv1%linitcv.EQV.ydcv2%linitcv)
 ll = ll .AND. (ydcv1%ltovscv.EQV.ydcv2%ltovscv)
@@ -338,6 +357,7 @@ ll = ll .AND. (ydcv1%nve2d  == ydcv2%nve2d)
 ll = ll .AND. (ydcv1%npara  == ydcv2%npara)
 
 equiv_cv=ll
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:EQUIV_CV',1,ZHOOK_HANDLE)
 END FUNCTION equiv_cv
   
 ! ------------------------------------------------------------------
@@ -346,8 +366,11 @@ LOGICAL FUNCTION nequiv_cv(ydcv1,ydcv2)
 TYPE(control_vector), INTENT(IN) :: ydcv1
 TYPE(control_vector), INTENT(IN) :: ydcv2
   
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:NEQUIV_CV',0,ZHOOK_HANDLE)
 nequiv_cv = .NOT. equiv_cv(ydcv1,ydcv2)
   
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:NEQUIV_CV',1,ZHOOK_HANDLE)
 END FUNCTION nequiv_cv
 
 ! ------------------------------------------------------------------

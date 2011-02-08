@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE READ_SURFT0_ARO(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READT0* - routine to read a MESO-NH date_time scalar
@@ -69,6 +71,8 @@ INTEGER, DIMENSION(3)  :: ITDATE
 !-------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFT0_ARO',0,ZHOOK_HANDLE)
 YRECFM=TRIM(HREC)//'%TDATE'
 IF (CFILETYPE=='LFI') THEN
   CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ITDATE,IGRID,ILENCH,HCOMMENT,KRESP)
@@ -89,4 +93,5 @@ ELSEIF (CFILETYPE=='FA') THEN
   CALL ERROR_READ(NLUOUT,HREC,KRESP)
 END IF
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFT0_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFT0_ARO

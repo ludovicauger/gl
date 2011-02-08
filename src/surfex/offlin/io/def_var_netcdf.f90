@@ -1,5 +1,7 @@
 !-------------------------------------------------------------------------------------------------
 MODULE MODI_DEF_VAR_NETCDF
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   INTERFACE
       SUBROUTINE DEF_VAR_NETCDF(KFILE_ID,HNAME,HLONG_NAME,KDIM_ID,HATT_TITLE,HATT_TEXT)
 
@@ -14,6 +16,8 @@ END MODULE MODI_DEF_VAR_NETCDF
 !**************************************************************************** 
 !-------------------------------------------------------------------------------------------------
       SUBROUTINE DEF_VAR_NETCDF(KFILE_ID,HNAME,HLONG_NAME,KDIM_ID,HATT_TITLE,HATT_TEXT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 USE MODI_HANDLE_ERR
 !
@@ -35,6 +39,8 @@ REAL :: ZAVG
 !--------------------------------------
 
 ! define mode
+       REAL(KIND=JPRB) :: ZHOOK_HANDLE
+       IF (LHOOK) CALL DR_HOOK('DEF_VAR_NETCDF',0,ZHOOK_HANDLE)
        JRET=NF_REDEF(KFILE_ID) 
 
 !define variables in the netcdf file
@@ -58,4 +64,5 @@ REAL :: ZAVG
         ! end define mode
        IRET(3)=NF_ENDDEF(KFILE_ID) 
 
+IF (LHOOK) CALL DR_HOOK('DEF_VAR_NETCDF',1,ZHOOK_HANDLE)
 END SUBROUTINE DEF_VAR_NETCDF

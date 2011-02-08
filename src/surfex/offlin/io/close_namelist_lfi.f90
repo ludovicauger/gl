@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_CLOSE_NAMELIST_LFI
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE CLOSE_NAMELIST_LFI(HPROGRAM,KLUNAM)
@@ -14,6 +16,8 @@ END MODULE MODI_CLOSE_NAMELIST_LFI
 !
 !     #######################################################
       SUBROUTINE CLOSE_NAMELIST_LFI(HPROGRAM,KLUNAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *CLOSE_NAMELIST_LFI* - closes namelists read by surface in MESOHN
@@ -67,9 +71,12 @@ INTEGER :: IRESP
 !* closes the namelist
 !  -------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CLOSE_NAMELIST_LFI',0,ZHOOK_HANDLE)
 CALL FMFREE(CNAMFI(KLUNAM),CLUOUT_LFI,IRESP)
 CLOSE(KLUNAM)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CLOSE_NAMELIST_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOSE_NAMELIST_LFI

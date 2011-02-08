@@ -1,6 +1,6 @@
 SUBROUTINE LARCINBTL(KST,KPROF,LD2TLFF1,KL0,KLH0,&
  & PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,PB1,PB15,&
- & PDP,PUF,PVF,PTF,PGFLF,PCF,PUFZ,PVFZ,&
+ & PGMVF,PDP,PGFLF,PCF,PUFZ,PVFZ,&
  & PUF5,PVF5,PUFZ5,PVFZ5,&
  & PDLO5,PCLO5,PCLOSLD5,PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5)  
 
@@ -47,18 +47,16 @@ SUBROUTINE LARCINBTL(KST,KPROF,LD2TLFF1,KL0,KLH0,&
 !          PB15    - "SLBUF1" buffer for interpolations (trajectory).
 
 !        OUTPUT:
+!          PGMVF   - Interpolated quantity at O for GMV.
 !          PDP     - Interpolated 2D term at O for continuity equation.
-!          PUF     - Interpolated quantity at O in the U-wind eqn.
-!          PVF     - Interpolated quantity at O in the V-wind eqn.
-!          PTF     - Interpolated quantity at O in the temperature eqn.
 !          PGFLF   - Interpolated quantity at O 
 !          PCF     - Interpolated 3D quantity at O in the cont. eqn.
 !          PUFZ and PVFZ for SL2TL scheme:
 !          PUFZ    - Interpolated U-wind at O for L2TLFF=.T. option.
 !          PVFZ    - Interpolated V-wind at O for L2TLFF=.T. option.
 ! ---------------------------- trajectory variables --------------------------
-!          PUF5    - Trajectory for PUF.
-!          PVF5    - Trajectory for PVF.
+!          PUF5    - Trajectory for PGMVF(.,.,MGPGMV_U).
+!          PVF5    - Trajectory for PGMVF(.,.,MGPGMV_V).
 !          PUFZ5   - Trajectory for PUFZ.
 !          PVFZ5   - Trajectory for PVFZ.
 ! ----------------------------------------------------------------------------
@@ -111,6 +109,7 @@ SUBROUTINE LARCINBTL(KST,KPROF,LD2TLFF1,KL0,KLH0,&
 !        E.Holm      07/06/27: Option to advect without wind increments (LADV5)
 !        F.Vana   30-Jun-2008: Weights driven interpolation
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!        K. Yessad Nov 2009: rationalisation of dummy argument interfaces: PGMVF
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -126,6 +125,7 @@ USE PTRSLB1  , ONLY : MSLB1UR9 ,MSLB1VR9 ,MSLB1SP9 ,MSLB1U9  ,MSLB1V9  ,&
  & MSLB1T9  ,MSLB1GFL9,MSLB1C9  ,MSLB1U0  ,MSLB1V0  ,MSLB1T0
 USE PTRSLB15 , ONLY : MSLB1UR95,MSLB1VR95,MSLB1SP95,MSLB1U95 ,MSLB1V95 ,&
  & MSLB1T95 ,MSLB1GFL95,MSLB1C95 ,MSLB1U05 ,MSLB1V05 ,MSLB1T05
+USE YOMGMV_PTRS,ONLY: MGPGMV_U ,MGPGMV_V ,MGPGMV_T ,NGPGMV
 
 !     ------------------------------------------------------------------
 
@@ -147,10 +147,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(NPROMA,NFLEVG,3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(NPROMA,NFLEVG,3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NASLB1,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB15(NASLB1,NFLDSLB15)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVF(NPROMA,NFLEVG,NGPGMV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDP(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTF(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLF(NPROMA,NFLEVG,YGFL%NUMFLDS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCF(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUFZ(NPROMA,NFLEVG) 
@@ -171,15 +169,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD5(NPROMA,NFLEVG,3)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZUF     (NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZVF     (NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZTF     (NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZUF5    (NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZVF5    (NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZDUM5   (NPROMA,NFLEVG)
-
-! The array ZDUM5 receives interpolated values of '5' fields
-! in those cases when they are never in fact going to be used.
+REAL(KIND=JPRB) :: ZGMVF(NPROMA,NFLEVG),ZGMVF5(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZDUM5(NPROMA,NFLEVG)
 
 INTEGER(KIND=JPIM) :: JLEV, JROF,JGFL
 
@@ -212,7 +203,7 @@ CALL LAITRE_GMV_TL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
  & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
  & PDLO5,PCLO5,PCLOSLD5, &
  & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
- & PB1(1,MSLB1U9),PB15(1,MSLB1U95),PUF,PUF5)  
+ & PB1(1,MSLB1U9),PB15(1,MSLB1U95),PGMVF(1,1,MGPGMV_U),PUF5)  
 
 IF(NWLAG == 3) THEN
   ! --- save U in some cases:
@@ -228,9 +219,9 @@ IF(NWLAG == 3) THEN
      & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
      & PB1(1,MSLB1UR9),PB15(1,MSLB1UR95),PUFZ,PUFZ5)  
   ELSE
-    ! Save PUF in case of refined treatment of
+    ! Save PGMVF(.,.,MGPGMV_U) in case of refined treatment of
     ! Coriolis term and lagged physics in 2TL scheme:
-    PUFZ(KST:KPROF,1:NFLEVG)=PUF(KST:KPROF,1:NFLEVG)
+    PUFZ(KST:KPROF,1:NFLEVG)=PGMVF(KST:KPROF,1:NFLEVG,MGPGMV_U)
     PUFZ5(KST:KPROF,1:NFLEVG)=PUF5(KST:KPROF,1:NFLEVG)
   ENDIF
 
@@ -238,11 +229,11 @@ IF(NWLAG == 3) THEN
   CALL LAITLITL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
    & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
    & PDLAT5,PDLO5(1,1,1),PDVER5,&
-   & PB1(1,MSLB1U0),PB15(1,MSLB1U05),ZUF,ZUF5)  
+   & PB1(1,MSLB1U0),PB15(1,MSLB1U05),ZGMVF,ZGMVF5)  
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
-      PUF(JROF,JLEV)=PUF(JROF,JLEV) +ZUF(JROF,JLEV)
-      PUF5(JROF,JLEV)=PUF5(JROF,JLEV) +ZUF5(JROF,JLEV)
+      PGMVF(JROF,JLEV,MGPGMV_U)=PGMVF(JROF,JLEV,MGPGMV_U)+ZGMVF(JROF,JLEV)
+      PUF5(JROF,JLEV)=PUF5(JROF,JLEV)+ZGMVF5(JROF,JLEV)
     ENDDO
   ENDDO
 ENDIF
@@ -257,7 +248,7 @@ CALL LAITRE_GMV_TL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
  & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
  & PDLO5,PCLO5,PCLOSLD5, &
  & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
- & PB1(1,MSLB1V9),PB15(1,MSLB1V95),PVF,PVF5)  
+ & PB1(1,MSLB1V9),PB15(1,MSLB1V95),PGMVF(1,1,MGPGMV_V),PVF5)  
 
 IF(NWLAG == 3) THEN
   ! --- save V in some cases:
@@ -273,9 +264,9 @@ IF(NWLAG == 3) THEN
      & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
      & PB1(1,MSLB1VR9),PB15(1,MSLB1VR95),PVFZ,PVFZ5)  
   ELSE
-    ! Save PVF in case of refined treatment of
+    ! Save PGMVF(.,.,MGPGMV_V) in case of refined treatment of
     ! Coriolis term and lagged physics in 2TL scheme:
-    PVFZ(KST:KPROF,1:NFLEVG)=PVF(KST:KPROF,1:NFLEVG)
+    PVFZ(KST:KPROF,1:NFLEVG)=PGMVF(KST:KPROF,1:NFLEVG,MGPGMV_V)
     PVFZ5(KST:KPROF,1:NFLEVG)=PVF5(KST:KPROF,1:NFLEVG)
   ENDIF
 
@@ -283,11 +274,11 @@ IF(NWLAG == 3) THEN
   CALL LAITLITL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
    & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
    & PDLAT5,PDLO5(1,1,1),PDVER5,&
-   & PB1(1,MSLB1V0),PB15(1,MSLB1V05),ZVF,ZVF5)  
+   & PB1(1,MSLB1V0),PB15(1,MSLB1V05),ZGMVF,ZGMVF5)  
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
-      PVF(JROF,JLEV)=PVF(JROF,JLEV) +ZVF(JROF,JLEV)
-      PVF5(JROF,JLEV)=PVF5(JROF,JLEV) +ZVF5(JROF,JLEV)
+      PGMVF(JROF,JLEV,MGPGMV_V)=PGMVF(JROF,JLEV,MGPGMV_V)+ZGMVF(JROF,JLEV)
+      PVF5(JROF,JLEV)=PVF5(JROF,JLEV)+ZGMVF5(JROF,JLEV)
     ENDDO
   ENDDO
 ENDIF
@@ -302,17 +293,17 @@ CALL LAITRE_GMV_TL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
  & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
  & PDLO5,PCLO5,PCLOSLD5, &
  & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
- & PB1(1,MSLB1T9),PB15(1,MSLB1T95),PTF,ZDUM5)  
+ & PB1(1,MSLB1T9),PB15(1,MSLB1T95),PGMVF(1,1,MGPGMV_T),ZDUM5)  
 
 IF(NTLAG == 3) THEN
   ! --- part of the RHS requiring a trilinear interpolation:
   CALL LAITLITL(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
    & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
    & PDLAT5,PDLO5(1,1,1),PDVER5,&
-   & PB1(1,MSLB1T0),PB15(1,MSLB1T05),ZTF,ZDUM5)  
+   & PB1(1,MSLB1T0),PB15(1,MSLB1T05),ZGMVF,ZDUM5)  
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
-      PTF(JROF,JLEV)=PTF(JROF,JLEV) + ZTF(JROF,JLEV)
+      PGMVF(JROF,JLEV,MGPGMV_T)=PGMVF(JROF,JLEV,MGPGMV_T)+ZGMVF(JROF,JLEV)
     ENDDO
   ENDDO
 ENDIF

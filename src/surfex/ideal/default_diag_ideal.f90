@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_DEFAULT_DIAG_IDEAL
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_DIAG_IDEAL(K2M,OSURF_BUDGET,ORAD_BUDGET,PDIAG_TSTEP)
@@ -17,6 +19,8 @@ END MODULE MODI_DEFAULT_DIAG_IDEAL
 !
 !     ########################################################################
       SUBROUTINE DEFAULT_DIAG_IDEAL(K2M,OSURF_BUDGET,ORAD_BUDGET,PDIAG_TSTEP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *DEFAULT_DIAG_IDEAL* - routine to set default values for the choice of diagnostics
@@ -67,6 +71,8 @@ REAL,     INTENT(OUT) :: PDIAG_TSTEP   ! time-step for writing
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_IDEAL',0,ZHOOK_HANDLE)
 print*,'ici 1'
 !
 K2M = 0
@@ -80,4 +86,5 @@ print*,'ici 5'
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_IDEAL',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_DIAG_IDEAL

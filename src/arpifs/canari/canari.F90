@@ -29,6 +29,7 @@ SUBROUTINE CANARI
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        F.Taillefer   10-Aug-2009 Blacklisting of the duplicated SHIPs
 !        F.Taillefer   12-Nov-2009 Use LOBS to run without any obs file
+!        K. Yessad (Jan 2010): revised code for obs interpolator (first draft)
 !---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,9 +60,12 @@ USE QALBAR   , ONLY : LRESCPL  ,NRESECR
 USE QACVEG   , ONLY : LISSEW   ,L_SM_WP
 USE QACTAN   , ONLY : LANMASK  ,ALATNB   ,ALATSB   ,ALONWB   ,ALONEB
 USE YOMPHY   , ONLY : LSOLV
+USE YOMSC2   , ONLY : NFLDOBB1
+USE MODULE_OBB1_MIX,ONLY : SUOBB
+
+!---------------------------------------------------------------------------
 
 IMPLICIT NONE
-
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZLON(:),ZLAT(:)
 
@@ -73,6 +77,7 @@ CHARACTER :: CLDAT*8, CLTIM*10, CLCONF*9
 CHARACTER(len=20) :: CL_dbname
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!---------------------------------------------------------------------------
 
 #include "ca0dgu.intfb.h"
 #include "caclsst.intfb.h"
@@ -103,10 +108,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 !---------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CANARI',0,ZHOOK_HANDLE)
+!---------------------------------------------------------------------------
 !  - 1 -  Mise a jour de l'ebauche si mode incremental
 !         --------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CANARI',0,ZHOOK_HANDLE)
 IF ( LAEINC ) THEN
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
@@ -229,6 +235,8 @@ IF ( LAEOMF ) THEN
   
   LRESCPL = .TRUE.
   LCASIG  = .TRUE.
+  ! SUOBB must be recalled each time LCASIG is modified.
+  CALL SUOBB(NFLDOBB1)
 
   CALL CADAVR
 
@@ -418,6 +426,9 @@ IF ( LAEOMN ) THEN
   NRESECR = 2
   LRESCPL = .NOT.LAEOMF
   LCASIG  = .NOT.LAEOMF
+  ! SUOBB must be recalled each time LCASIG is modified.
+  CALL SUOBB(NFLDOBB1)
+
   CALL CADAVR
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)

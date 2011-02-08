@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_DEFAULT_DIAG_SURF_ATM
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_DIAG_SURF_ATM(K2M,O2M_MIN_ZS,OSURF_BUDGET,ORAD_BUDGET, &
@@ -26,6 +28,8 @@ END MODULE MODI_DEFAULT_DIAG_SURF_ATM
       SUBROUTINE DEFAULT_DIAG_SURF_ATM(K2M,O2M_MIN_ZS,OSURF_BUDGET,ORAD_BUDGET, &
                                        OCOEF,OSURF_VARS,OFRAC,PDIAG_TSTEP,      &
                                        ODIAG_GRID)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *DEFAULT_DIAG_SURF_ATM* - routine to set default values for the choice of diagnostics
@@ -83,6 +87,8 @@ REAL,     INTENT(OUT) :: PDIAG_TSTEP   ! time-step for writing
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_SURF_ATM',0,ZHOOK_HANDLE)
 K2M          = 0
 O2M_MIN_ZS   = .FALSE.
 !
@@ -98,4 +104,5 @@ PDIAG_TSTEP  = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_SURF_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_DIAG_SURF_ATM

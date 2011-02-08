@@ -1,6 +1,8 @@
 !     ######spl
 SUBROUTINE CH_LINSSA(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, KMI, &
                      KSSA, KSSAINDEX)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ######################################################################### 
 !!
 !!*** *CH_LINSSA*
@@ -72,6 +74,8 @@ LOGICAL,              SAVE              :: GSFIRSTCALL = .TRUE.
 !*       1.   ON FIRSTCALL, THE PROJECTOR WILL BE DEFINED
 !        ------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_LINSSA',0,ZHOOK_HANDLE)
 first_call : IF (GSFIRSTCALL) THEN
   GSFIRSTCALL = .FALSE.
   ALLOCATE(ZPROJECTOR(KVECNPT,KEQ))
@@ -136,4 +140,5 @@ PNEWCONC(JJ,:) = PCONC(JJ,:) + PDTACT * ZDCDT(:)
 !%
 ENDDO
 !
+IF (LHOOK) CALL DR_HOOK('CH_LINSSA',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_LINSSA

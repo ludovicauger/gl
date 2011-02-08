@@ -1,11 +1,11 @@
 SUBROUTINE LACDYNAD(CDCONF,KST,KPROF,PDT,&
  & PSLHDA,PSLHDD0,&
  & PGFL,&
- & PRE0,PKAP0,PRDELP0,PEVEL0,PVVEL0,PSDVBC0,PSGRTL,PSGRTM,&
+ & PRE0,PRDELP0,PEVEL0,PSDVBC0,PSGRTL,PSGRTM,&
  & PGFL5,&
- & PRE5,PKAP5,PRDELP5,PEVEL5,PVVEL5,PSDVBC5,&
- & PGM,PRCORI,PGOMVRL,PGOMVRM,&
- & POROG,POROGL,POROGM,&
+ & PRE5,PRDELP5,PEVEL5,PSDVBC5,&
+ & PGM,PRCORI,&
+ & POROG,POROGL,POROGM,PTNDT,&
  & PGMV,PGMVS,PB1,PB2,PGMVT1,PGMVT1S, &
  & PGMV5,PGMV5S)  
 
@@ -49,10 +49,8 @@ SUBROUTINE LACDYNAD(CDCONF,KST,KPROF,PDT,&
 !        INPUT in TL:   ('5' for corresponding trajectory variables)
 !          PGFL    - GFL variables at full levels.
 !          PRE0    - hydrostatic pressure "prehyd" at half levels at t.
-!          PKAP0   - "R/cp" at full levels at t.
 !          PRDELP0 - 1/(pressure depth of layers) at t.
 !          PEVEL0  - "(etadot d prehyd/d eta)" at half levels at t.
-!          PVVEL0  - "omega/prehyd" at full levels at t.
 !          PSDVBC0 - vertical integral of divergence computed in "gpcty",
 !                    including the "lrubc" and "delta m=1" contributions
 !                    of "etadot d prehyd / d eta".
@@ -61,11 +59,10 @@ SUBROUTINE LACDYNAD(CDCONF,KST,KPROF,PDT,&
 !          PSGRTM  - meridian component of the pressure force term.
 !          PGM     - mapping factor.
 !          PRCORI  - Coriolis parameter "f = 2 Omega sin(theta)".
-!          PGOMVRL - zonal component of "2 Omega vec a k".
-!          PGOMVRM - meridian component of "2 Omega vec a k".
 !          POROG   - surface orography.
 !          POROGL  - zonal component of the orography gradient.
 !          POROGM  - meridian component of the orography gradient.
+!          PTNDT   - [DT/Dt]_adiab
 
 !        INPUT-OUTPUT in TL:   ('5' for corresponding trajectory variables)
 !          PGMV    - GMV variables at t-dt and t.
@@ -109,6 +106,7 @@ SUBROUTINE LACDYNAD(CDCONF,KST,KPROF,PDT,&
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !   F. Vana  13-Jan-2009: computation of KAPPA for SLHD
+!   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_AD.
 !  ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -132,27 +130,22 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDA(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDD0(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRE0(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PKAP0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRDELP0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVEL0(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVVEL0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDVBC0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGRTM(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDVBC5(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGOMVRL(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGOMVRM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNDT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1)
@@ -169,10 +162,8 @@ REAL(KIND=JPRB) :: ZREDIV(NPROMA)
 ! - computed in LASSIE or LANHSI:
 REAL(KIND=JPRB) :: ZTOD0  (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZGAGT0L(NPROMA,NFLEVG),ZGAGT0M(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZTOD5  (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZBDT(NPROMA)
 REAL(KIND=JPRB) :: ZSDIV0(NPROMA)
-REAL(KIND=JPRB) :: ZSDIV5(NPROMA)
 
 LOGICAL :: LL2TLFF1
 
@@ -205,9 +196,7 @@ CALL LASURE(CDCONF,KST,KPROF,PDT,PGM,&
 ZTOD0(:,:)=0.0_JPRB
 ZGAGT0L(:,:)=0.0_JPRB
 ZGAGT0M(:,:)=0.0_JPRB
-ZTOD5(:,:)=0.0_JPRB
 ZSDIV0(:)=0.0_JPRB
-ZSDIV5(:)=0.0_JPRB
 
 !     ------------------------------------------------------------------
 
@@ -235,9 +224,9 @@ CALL LATTESAD(KST,KPROF,ZDTS2,ZBDT,ZESGP,ZESGM,&
 
 CALL LATTEXAD(KST,KPROF,ZDTS2,ZBT,ZBDT,ZESGP,ZESGM,&
  & PRCORI,POROG,POROGL,POROGM,&
- & ZGAGT0L,ZGAGT0M,ZTOD0,PSGRTL,PSGRTM,PKAP0,PVVEL0,PRDELP0,PEVEL0,&
- & PGFL,PGMV,PGMVT1,PB1,PB2,&
- & PKAP5,PVVEL5,PRDELP5,PEVEL5,PGMV5)
+ & ZGAGT0L,ZGAGT0M,ZTOD0,PSGRTL,PSGRTM,PRDELP0,PEVEL0,&
+ & PGFL,PTNDT,PGMV,PGMVT1,PB1,PB2,&
+ & PRDELP5,PEVEL5)
 
 !     ------------------------------------------------------------------
 
@@ -253,7 +242,7 @@ CALL LAVENTAD(KST,KPROF,LL2TLFF1,PSGRTL,PSGRTM,ZDTS2,PRCORI,&
 !              ---------------------------------------------------------
 
 CALL LASSIEAD(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL,&
- & ZSDIV0,ZTOD0,ZGAGT0L,ZGAGT0M,PGMV5,PGFL5,ZSDIV5,ZTOD5)
+ & ZSDIV0,ZTOD0,ZGAGT0L,ZGAGT0M,PGMV5,PGFL5)
 
 !     ------------------------------------------------------------------
 

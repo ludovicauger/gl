@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE FM_WRIT(HFILEM,HRECFM,HFIPRI,KLENG,KFIELD,KGRID,&
                         KLENCH,HCOMMENT,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 !
 !!****  *FM_WRIT* - routine to write a single data article into a "FM"-file
@@ -99,6 +101,8 @@ COMMON/TASKWRIT/ILUPRI,INUMBR,IRESP
 !
 !*      1.1   THE NAME OF LFIFM
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FM_WRIT',0,ZHOOK_HANDLE)
 IRESP = 0 ; IROW = 0 ; ILUPRI = 6
 IFMFNL=JPFINL-4
 
@@ -191,5 +195,6 @@ WRITE (ILUPRI,*) '   | KLENCH = ',KLENCH
 ENDIF
 KRESP=IRESP
 
+IF (LHOOK) CALL DR_HOOK('FM_WRIT',1,ZHOOK_HANDLE)
 RETURN
       END SUBROUTINE FM_WRIT

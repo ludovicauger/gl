@@ -6,6 +6,8 @@
 !-----------------------------------------------------------------
 !     #############################
       MODULE MODI_LFIGET_LUOUT
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE LFIGET_LUOUT(HPROGRAM,KLUOUT)
@@ -20,6 +22,8 @@ END MODULE MODI_LFIGET_LUOUT
 !
 !     #######################################################
       SUBROUTINE LFIGET_LUOUT(HPROGRAM,KLUOUT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *LFIGET_LUOUT* - get output listing logical unit
@@ -68,8 +72,11 @@ INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
                                     ! at the open of the file in LFI  routines 
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('LFIGET_LUOUT',0,ZHOOK_HANDLE)
 KLUOUT=10  ! This value is not used by FMATTR and FMOPEN routines, for which
 !          ! logical unit start at number 11
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('LFIGET_LUOUT',1,ZHOOK_HANDLE)
 END SUBROUTINE LFIGET_LUOUT

@@ -44,6 +44,7 @@ SUBROUTINE SUGRIB
 !        Modified : 01-05-31 D.Richardson - ECMWF local use 18
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified : 09-03-2005 R. Buizza - Change GRIB header for VAREPS
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,7 +57,7 @@ USE YOMCT0   , ONLY : CNMEXP   ,CFCLASS  ,NCONF    ,NCYCLE   ,&
 USE YOMGRB   , ONLY : JPN3SP   ,JPN2SP   ,NSEC1    ,NSEC2SPP ,&
  & NSEC2SPM ,NSEC3    ,NSEC4    ,NGRBS3   ,NGRBS2   ,&
  & NSTEPLPP ,RSEC3    ,NSEC2GG  ,RSEC2    ,NLOCGRB  ,&
- & NTOTENS  ,NENSFNB  ,NSMAXNP  ,NBITSSH  ,NBITSGG  ,&
+ & NTOTENS  ,NENSFNB  ,NSMAXNP  ,NBITSSH  ,&
  & NJDIAG   ,NJDOMAI  ,NJITER   ,NGRBZ    ,NGRBT    ,&
  & NGRBQ    ,NGRBVO   ,NGRBLNSP ,NGRBD    ,NSTREAM  ,&
  & NSYSTEM  ,NMETHOD  ,NREFERENCE, NCONSENSUS  ,NDWD  ,NMFR      ,&
@@ -65,15 +66,16 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMGEM   , ONLY : NLOENG   ,VBH      ,VAH      ,NSTTYP   ,&
  & NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET  
 USE YOMLEG   , ONLY : RLATIG
-USE YOMCST   , ONLY : RPI      ,RDAY     
+USE YOMCST   , ONLY : RPI
 USE YOMVAREPS, ONLY : NFCHO_TRUNC_INI, LVAREPS
 USE YOMMCC, ONLY: LMCC04
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: CLASS_GRIB
 
-#include "namgrib.h"
 CHARACTER (LEN = 8) ::  CLWORD
 INTEGER(KIND=JPIM) :: ILMO(12)
 
@@ -82,18 +84,22 @@ INTEGER(KIND=JPIM) :: ICLASS, ID1, IDD, IHOUR, IHOUR1, IINDAT,&
  & J, ICENTRE, IFCDA_INI, IFCHO_RES
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
+#include "namgrib.h"
+
 #include "posnam.intfb.h"
 #include "updcal.intfb.h"
 
 #include "fcttim.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUGRIB',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       0.    READ NAMELIST
 !              -------------
 
-
-IF (LHOOK) CALL DR_HOOK('SUGRIB',0,ZHOOK_HANDLE)
 NLOCGRB=1
 NENSFNB=0
 NTOTENS=0
@@ -107,7 +113,6 @@ NMFR=0
 NNCEP=0
 NUKM=0
 NBITSSH=16
-NBITSGG=16
 NJDIAG =99
 NJDOMAI=99
 NJITER=0

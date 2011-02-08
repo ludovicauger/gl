@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE INI_CONVPAR
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !!****  *INI_CONVPAR * - routine to initialize the constants modules 
@@ -51,6 +53,8 @@ IMPLICIT NONE
 !              ---------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_CONVPAR',0,ZHOOK_HANDLE)
 XA25     = 625.E6    ! 25 km x 25 km reference grid area
 !
 XCRAD    = 1500.     ! cloud radius 
@@ -83,4 +87,5 @@ XMELDPTH = 100.E2    ! layer (Pa) through which precipitation melt is
 XUVDP    = 0.7       ! constant for pressure perturb in momentum transport
 !
 !
+IF (LHOOK) CALL DR_HOOK('INI_CONVPAR',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_CONVPAR 

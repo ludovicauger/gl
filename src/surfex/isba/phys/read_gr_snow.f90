@@ -1,4 +1,6 @@
 MODULE MODI_READ_GR_SNOW 
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 INTERFACE
 !
@@ -37,6 +39,8 @@ END MODULE MODI_READ_GR_SNOW
 !     ##########################################################
       SUBROUTINE READ_GR_SNOW(HPROGRAM,HSURFTYPE,       &
                               KLU,KPATCH,TPSNOW,HDIR  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################
 !
 !!****  *READ_GR_SNOW* - routine to read snow surface fields
@@ -114,6 +118,8 @@ CHARACTER(LEN=1)    :: YDIR                ! type of reading
 INTEGER             :: IVERSION, IBUGFIX
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_GR_SNOW',0,ZHOOK_HANDLE)
 YDIR = 'H'
 IF (PRESENT(HDIR)) YDIR = HDIR
 !
@@ -167,6 +173,7 @@ END IF
 CALL ALLOCATE_GR_SNOW(TPSNOW,KLU,KPATCH)
 !
 IF (.NOT. GSNOW) THEN
+  IF (LHOOK) CALL DR_HOOK('READ_GR_SNOW',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !-------------------------------------------------------------------------------
@@ -235,6 +242,7 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_GR_SNOW',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GR_SNOW
 
 

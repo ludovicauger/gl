@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PGD_TEB
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_TEB(HPROGRAM,OECOCLIMAP)
@@ -16,6 +18,8 @@ END MODULE MODI_PGD_TEB
 !
 !     ##############################################################
       SUBROUTINE PGD_TEB(HPROGRAM,OECOCLIMAP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_TEB* monitor for averaging and interpolations of TEB physiographic fields
@@ -82,6 +86,8 @@ LOGICAL,          INTENT(IN)  :: OECOCLIMAP ! T if parameters are computed with 
 !*    1.      Initializations of defaults
 !             ---------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_TEB',0,ZHOOK_HANDLE)
 NROOF_LAYER = 3
 NROAD_LAYER = 3
 NWALL_LAYER = 3
@@ -132,4 +138,5 @@ IF (OECOCLIMAP) CALL WRITE_COVER_TEX_TEB
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_TEB',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_TEB

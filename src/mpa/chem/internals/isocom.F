@@ -128,6 +128,8 @@ C=======================================================================
 C
       SUBROUTINE ISOROPIA (WI, RHI, TEMPI,  CNTRL, 
      &                     WT, GAS, AERLIQ, AERSLD, SCASI, OTHER)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       PARAMETER (NCTRL=2,NOTHER=6)
       CHARACTER SCASI*15
@@ -136,6 +138,8 @@ C
 C
 C *** PROBLEM TYPE (0=FOREWARD, 1=REVERSE) ******************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ISOROPIA',0,ZHOOK_HANDLE)
       IPROB   = NINT(CNTRL(1))
 C
 C *** AEROSOL STATE (0=SOLID+LIQUID, 1=METASTABLE) **********************
@@ -226,7 +230,7 @@ C
          WT(5) = WT(5) + GHCL
       ENDIF
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('ISOROPIA',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE ISOROPIA ******************************************
 C
@@ -295,11 +299,15 @@ C=======================================================================
 C
       SUBROUTINE SETPARM (WFTYPI,  IACALCI, EPSI, MAXITI, NSWEEPI, 
      &                    EPSACTI, NDIVI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       INTEGER  WFTYPI
 C
 C *** SETUP SOLUTION PARAMETERS *****************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SETPARM',0,ZHOOK_HANDLE)
       IF (WFTYPI .GE. 0)   WFTYP  = WFTYPI
       IF (IACALCI.GE. 0)   IACALC = IACALCI
       IF (EPSI   .GE.ZERO) EPS    = EPSI
@@ -310,7 +318,7 @@ C
 C
 C *** END OF SUBROUTINE SETPARM *****************************************
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('SETPARM',1,ZHOOK_HANDLE)
       END
 
 
@@ -334,11 +342,15 @@ C=======================================================================
 C
       SUBROUTINE GETPARM (WFTYPI,  IACALCI, EPSI, MAXITI, NSWEEPI, 
      &                    EPSACTI, NDIVI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       INTEGER  WFTYPI
 C
 C *** GET SOLUTION PARAMETERS *******************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('GETPARM',0,ZHOOK_HANDLE)
       WFTYPI  = WFTYP
       IACALCI = IACALC
       EPSI    = EPS
@@ -349,7 +361,7 @@ C
 C
 C *** END OF SUBROUTINE GETPARM *****************************************
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('GETPARM',1,ZHOOK_HANDLE)
       END
 
 C=======================================================================
@@ -534,6 +546,8 @@ C
 C=======================================================================
 C
       SUBROUTINE INIT1 (WI, RHI, TEMPI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DIMENSION WI(NCOMP)
       REAL      IC,GII,GI0,XX,LN10
@@ -541,6 +555,8 @@ C
 C
 C *** SAVE INPUT VARIABLES IN COMMON BLOCK ******************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('INIT1',0,ZHOOK_HANDLE)
       IF (IPROB.EQ.0) THEN                 ! FORWARD CALCULATION
          DO 10 I=1,NCOMP
             W(I) = MAX(WI(I), TINY)
@@ -764,6 +780,7 @@ C
 C
 C *** END OF SUBROUTINE INIT1 *******************************************
 C
+      IF (LHOOK) CALL DR_HOOK('INIT1',1,ZHOOK_HANDLE)
       END
 
 
@@ -781,6 +798,8 @@ C
 C=======================================================================
 C
       SUBROUTINE INIT2 (WI, RHI, TEMPI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DIMENSION WI(NCOMP)
       REAL      IC,GII,GI0,XX,LN10
@@ -788,6 +807,8 @@ C
 C
 C *** SAVE INPUT VARIABLES IN COMMON BLOCK ******************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('INIT2',0,ZHOOK_HANDLE)
       IF (IPROB.EQ.0) THEN                 ! FORWARD CALCULATION
          DO 10 I=1,NCOMP
             W(I) = MAX(WI(I), TINY)
@@ -1026,6 +1047,7 @@ C
 C
 C *** END OF SUBROUTINE INIT2 *******************************************
 C
+      IF (LHOOK) CALL DR_HOOK('INIT2',1,ZHOOK_HANDLE)
       END
 
 
@@ -1038,6 +1060,8 @@ C *** ISORROPIA CODE
 C=======================================================================
 C
       SUBROUTINE INIT3 (WI, RHI, TEMPI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DIMENSION WI(NCOMP)
       REAL      IC,GII,GI0,XX,LN10
@@ -1045,6 +1069,8 @@ C
 C
 C *** SAVE INPUT VARIABLES IN COMMON BLOCK ******************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('INIT3',0,ZHOOK_HANDLE)
       IF (IPROB.EQ.0) THEN                 ! FORWARD CALCULATION
          DO 10 I=1,NCOMP
             W(I) = MAX(WI(I), TINY)
@@ -1353,6 +1379,7 @@ C
 C
 C *** END OF SUBROUTINE INIT3 *******************************************
 C
+      IF (LHOOK) CALL DR_HOOK('INIT3',1,ZHOOK_HANDLE)
       END
 C=======================================================================
 C
@@ -1368,6 +1395,8 @@ C=======================================================================
 C
 C     DOUBLE PRECISION FUNCTION GETASR (SO4I, RHI)
                        FUNCTION GETASR (SO4I, RHI)
+                       USE PARKIND1, ONLY : JPRB
+                       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       PARAMETER (NSO4S=14, NRHS=20, NASRD=NSO4S*NRHS)
       COMMON /ASRC/ ASRAT(NASRD), ASSO4(NSO4S)
       DOUBLE PRECISION SO4I, RHI
@@ -1383,6 +1412,8 @@ CCC         CALL INIT1 (WI, RHI, TEMPI)   ! Re-initialize COMMON BLOCK
 C
 C *** CALCULATE INDICES ************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('GETASR',0,ZHOOK_HANDLE)
       RAT    = SO4I/1.E-9    
       A1     = INT(ALOG10(RAT))                   ! Magnitude of RAT
       IA1    = INT(RAT/2.5/10.0**A1)
@@ -1407,7 +1438,7 @@ C
 C
 C *** END OF FUNCTION GETASR *******************************************
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('GETASR',1,ZHOOK_HANDLE)
       END
 
 
@@ -1517,12 +1548,16 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCHA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DOUBLE PRECISION KAPA
 CC      CHARACTER ERRINF*40
 C
 C *** CALCULATE HCL DISSOLUTION *****************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCHA',0,ZHOOK_HANDLE)
       X    = W(5) 
       DELT = 0.0d0
       IF (WATER.GT.TINY) THEN
@@ -1545,7 +1580,7 @@ C
       MOLAL(4) = DELT                ! CL-
       MOLAL(1) = MOLAL(1) + DELT     ! H+ 
 C 
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCHA',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCHA ******************************************
 C
@@ -1575,11 +1610,18 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCHAP
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
 C *** IS THERE A LIQUID PHASE? ******************************************
 C
-      IF (WATER.LE.TINY) RETURN
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCHAP',0,ZHOOK_HANDLE)
+      IF (WATER.LE.TINY)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CALCHAP',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C *** CALCULATE HCL SPECIATION IN THE GAS PHASE *************************
 C
@@ -1590,7 +1632,7 @@ C
       MOLAL(4) = MOLAL(4) - DELT
       GHCL     = MOLAL(1)*MOLAL(4)/ALFA
 C 
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCHAP',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCHAP *****************************************
 C
@@ -1614,12 +1656,16 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCNA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DOUBLE PRECISION KAPA
 CC      CHARACTER ERRINF*40
 C
 C *** CALCULATE HNO3 DISSOLUTION ****************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCNA',0,ZHOOK_HANDLE)
       X    = W(4) 
       DELT = 0.0d0
       IF (WATER.GT.TINY) THEN
@@ -1642,7 +1688,7 @@ C
       MOLAL(7) = DELT                ! NO3-
       MOLAL(1) = MOLAL(1) + DELT     ! H+ 
 C 
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCNA',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCNA ******************************************
 C
@@ -1669,11 +1715,18 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCNAP
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
 C *** IS THERE A LIQUID PHASE? ******************************************
 C
-      IF (WATER.LE.TINY) RETURN
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCNAP',0,ZHOOK_HANDLE)
+      IF (WATER.LE.TINY)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CALCNAP',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C *** CALCULATE HNO3 SPECIATION IN THE GAS PHASE ************************
 C
@@ -1684,7 +1737,7 @@ C
       MOLAL(7) = MOLAL(7) - DELT
       GHNO3    = MOLAL(1)*MOLAL(7)/ALFA
 C 
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCNAP',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCNAP *****************************************
 C
@@ -1710,11 +1763,18 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCNH3
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
 C *** IS THERE A LIQUID PHASE? ******************************************
 C
-      IF (WATER.LE.TINY) RETURN
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCNH3',0,ZHOOK_HANDLE)
+      IF (WATER.LE.TINY)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CALCNH3',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C *** CALCULATE NH3 SUBLIMATION *****************************************
 C
@@ -1737,7 +1797,7 @@ C
       MOLAL(3) = CHI1 - PSI          ! NH4+
       MOLAL(1) = CHI2 + PSI          ! H+ 
 C 
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCNH3',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCNH3 *****************************************
 C
@@ -1762,18 +1822,25 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCNH3P
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
 C *** IS THERE A LIQUID PHASE? ******************************************
 C
-      IF (WATER.LE.TINY) RETURN
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCNH3P',0,ZHOOK_HANDLE)
+      IF (WATER.LE.TINY)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CALCNH3P',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C *** CALCULATE NH3 GAS PHASE CONCENTRATION *****************************
 C
       A1   = (XK2/XKW)*R*TEMP*(GAMA(10)/GAMA(5))**2.0
       GNH3 = MOLAL(3)/MOLAL(1)/A1
 C 
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCNH3P',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCNH3P ****************************************
 C
@@ -1795,12 +1862,16 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCNHA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DOUBLE PRECISION M1, M2, M3
       CHARACTER ERRINF*40     
 C
 C *** SPECIAL CASE; WATER=ZERO ******************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCNHA',0,ZHOOK_HANDLE)
       IF (WATER.LE.TINY) THEN
          GOTO 55
 C
@@ -1883,7 +1954,8 @@ C
 55    GHCL     = MAX(W(5) - MOLAL(4), TINY)
       GHNO3    = MAX(W(4) - MOLAL(7), TINY)
 C
-60    RETURN
+60    CONTINUE
+      IF (LHOOK) CALL DR_HOOK('CALCNHA',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCNHA *****************************************
 C
@@ -1908,11 +1980,18 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCNHP
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
 C *** IS THERE A LIQUID PHASE? ******************************************
 C
-      IF (WATER.LE.TINY) RETURN
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCNHP',0,ZHOOK_HANDLE)
+      IF (WATER.LE.TINY)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CALCNHP',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C *** CALCULATE EQUILIBRIUM CONSTANTS ***********************************
 C
@@ -1936,7 +2015,7 @@ C
       GHNO3    = MOLAL(1)*MOLAL(7)/A4
       GHCL     = MOLAL(1)*MOLAL(4)/A3
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCNHP',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCNHP *****************************************
 C
@@ -1954,12 +2033,16 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCAMAQ (NH4I, OHI, DELT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DOUBLE PRECISION NH4I
 CC      CHARACTER ERRINF*40
 C
 C *** EQUILIBRIUM CONSTANTS
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCAMAQ',0,ZHOOK_HANDLE)
       A22  = XK22/XKW/WATER*(GAMA(8)/GAMA(9))**2. ! GAMA(NH3) ASSUMED 1
       AKW  = XKW *RH*WATER*WATER
 C
@@ -1993,7 +2076,7 @@ CC         WRITE (ERRINF,'(1PE10.3)') DELTA/HYD*100.0
 CC         CALL PUSHERR (0020, ERRINF)
 CC      ENDIF
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCAMAQ',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCAMAQ ****************************************
 C
@@ -2014,11 +2097,15 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCAMAQ2 (GGNH3, NH4I, OHI, NH3AQ)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DOUBLE PRECISION NH4I, NH3AQ
 C
 C *** EQUILIBRIUM CONSTANTS
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCAMAQ2',0,ZHOOK_HANDLE)
       A22  = XK22/XKW/WATER*(GAMA(8)/GAMA(9))**2. ! GAMA(NH3) ASSUMED 1
       AKW  = XKW *RH*WATER*WATER
 C
@@ -2037,7 +2124,7 @@ C
       IF (OHI.LE.TINY) OHI = SQRT(AKW)   ! If solution is neutral.
       NH3AQ = ALF2 - DEL 
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCAMAQ2',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCAMAQ2 ****************************************
 C
@@ -2058,11 +2145,15 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCCLAQ (CLI, HI, DELT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DOUBLE PRECISION CLI
 C
 C *** EQUILIBRIUM CONSTANTS
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCCLAQ',0,ZHOOK_HANDLE)
       A32  = XK32*WATER/(GAMA(11))**2. ! GAMA(HCL) ASSUMED 1
 C
 C *** FIND ROOT
@@ -2088,7 +2179,7 @@ C
          DELT = DEL1
       ENDIF
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCCLAQ',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCCLAQ ****************************************
 C
@@ -2109,11 +2200,15 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCCLAQ2 (GGCL, CLI, HI, CLAQ)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DOUBLE PRECISION CLI
 C
 C *** EQUILIBRIUM CONSTANTS
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCCLAQ2',0,ZHOOK_HANDLE)
       A32  = XK32*WATER/(GAMA(11))**2. ! GAMA(HCL) ASSUMED 1
       AKW  = XKW *RH*WATER*WATER
 C
@@ -2131,7 +2226,7 @@ C
       IF (HI.LE.TINY) HI = SQRT(AKW)   ! If solution is neutral.
       CLAQ = ALF2 - DEL1
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCCLAQ2',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCCLAQ2 ****************************************
 C
@@ -2152,11 +2247,15 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCNIAQ (NO3I, HI, DELT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DOUBLE PRECISION NO3I
 C
 C *** EQUILIBRIUM CONSTANTS
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCNIAQ',0,ZHOOK_HANDLE)
       A42  = XK42*WATER/(GAMA(10))**2. ! GAMA(HNO3) ASSUMED 1
 C
 C *** FIND ROOT
@@ -2176,6 +2275,7 @@ C
          DELT = ZERO
       ELSE
          DELT = DEL1
+         IF (LHOOK) CALL DR_HOOK('CALCNIAQ',1,ZHOOK_HANDLE)
          RETURN
       ENDIF
 C
@@ -2185,7 +2285,7 @@ C
          DELT = DEL2
       ENDIF
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCNIAQ',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCNIAQ ****************************************
 C
@@ -2206,11 +2306,15 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCNIAQ2 (GGNO3, NO3I, HI, NO3AQ)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DOUBLE PRECISION NO3I, NO3AQ
 C
 C *** EQUILIBRIUM CONSTANTS
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCNIAQ2',0,ZHOOK_HANDLE)
       A42  = XK42*WATER/(GAMA(10))**2. ! GAMA(HNO3) ASSUMED 1
       AKW  = XKW *RH*WATER*WATER
 C
@@ -2231,7 +2335,7 @@ C
       IF (HI.LE.TINY) HI = SQRT(AKW)   ! If solution is neutral.
       NO3AQ = ALF2 - DEL1
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCNIAQ2',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCNIAQ2 ****************************************
 C
@@ -2252,6 +2356,8 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCMR
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       COMMON /SOLUT/ CHI1, CHI2, CHI3, CHI4, CHI5, CHI6, CHI7, CHI8,
      &               PSI1, PSI2, PSI3, PSI4, PSI5, PSI6, PSI7, PSI8,
@@ -2260,6 +2366,8 @@ C
 C
 C *** CALCULATE ION PAIR CONCENTRATIONS ACCORDING TO SPECIFIC CASE ****
 C 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCMR',0,ZHOOK_HANDLE)
       SC =SCASE(1:1)                   ! SULRAT & SODRAT case
 C
 C *** NH4-SO4 SYSTEM ; SULFATE POOR CASE
@@ -2396,7 +2504,7 @@ C
 10    CONTINUE
       WATER = MAX(WATER, TINY)
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCMR',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCMR ******************************************
 C
@@ -2417,11 +2525,15 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCMDRH (RHI, RHDRY, RHLIQ, DRYCASE, LIQCASE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       EXTERNAL DRYCASE, LIQCASE
 C
 C *** FIND WEIGHT FACTOR **********************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCMDRH',0,ZHOOK_HANDLE)
       IF (WFTYP.EQ.0) THEN
          WF = ONE
       ELSEIF (WFTYP.EQ.1) THEN
@@ -2542,7 +2654,8 @@ C
 C
 C *** RETURN POINT
 C
-200   RETURN
+200   CONTINUE
+      IF (LHOOK) CALL DR_HOOK('CALCMDRH',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCMDRH ****************************************
 C
@@ -2569,11 +2682,15 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCMDRP (RHI, RHDRY, RHLIQ, DRYCASE, LIQCASE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       EXTERNAL DRYCASE, LIQCASE
 C
 C *** FIND WEIGHT FACTOR **********************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCMDRP',0,ZHOOK_HANDLE)
       IF (WFTYP.EQ.0) THEN
          WF = ONE
       ELSEIF (WFTYP.EQ.1) THEN
@@ -2678,7 +2795,8 @@ C
       GHNO3   = MOLAL(1)*MOLAL(7)/A3
       GHCL    = MOLAL(1)*MOLAL(4)/A4
 C
-200   RETURN
+200   CONTINUE
+      IF (LHOOK) CALL DR_HOOK('CALCMDRP',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCMDRP ****************************************
 C
@@ -2695,13 +2813,18 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCHS4 (HI, SO4I, HSO4I, DELTA)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 CC      CHARACTER ERRINF*40
 C
 C *** IF TOO LITTLE WATER, DONT SOLVE
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCHS4',0,ZHOOK_HANDLE)
       IF (WATER.LE.1d1*TINY) THEN
          DELTA = ZERO 
+         IF (LHOOK) CALL DR_HOOK('CALCHS4',1,ZHOOK_HANDLE)
          RETURN
       ENDIF
 C
@@ -2740,7 +2863,7 @@ CC            CALL PUSHERR (0020, ERRINF)
 CC         ENDIF
 CC      ENDIF
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCHS4',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCHS4 *****************************************
 C
@@ -2758,8 +2881,12 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCPH (GG, HI, OHI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CALCPH',0,ZHOOK_HANDLE)
       AKW  = XKW *RH*WATER*WATER
       CN   = SQRT(AKW)
 C
@@ -2779,7 +2906,7 @@ C
          HI = AKW/OHI
       ENDIF
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCPH',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE CALCPH ******************************************
 C
@@ -2799,6 +2926,8 @@ C
 C=======================================================================
 C
       SUBROUTINE CALCACT
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
       REAL EX10, URF
@@ -2806,7 +2935,9 @@ C
       DOUBLE PRECISION MPL, XIJ, YJI
       PARAMETER (URF=0.5)
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
       G(I,J)= (F1(I)/Z(I) + F2(J)/Z(J+3)) / (Z(I)+Z(J+3)) - H
+      IF (LHOOK) CALL DR_HOOK('CALCACT',0,ZHOOK_HANDLE)
 C
 C *** SAVE ACTIVITIES IN OLD ARRAY *************************************
 C
@@ -2919,7 +3050,7 @@ C
 C
 C *** END OF SUBROUTINE ACTIVITY ****************************************
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CALCACT',1,ZHOOK_HANDLE)
       END
 
 
@@ -2935,15 +3066,19 @@ C
 C=======================================================================
 C
       SUBROUTINE RSTGAM
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('RSTGAM',0,ZHOOK_HANDLE)
       DO 10 I=1, NPAIR
          GAMA(I) = 0.1
 10    CONTINUE
 C
 C *** END OF SUBROUTINE RSTGAM ******************************************
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('RSTGAM',1,ZHOOK_HANDLE)
       END      
 C=======================================================================
 C
@@ -2958,10 +3093,14 @@ C=======================================================================
 C
       SUBROUTINE KMFUL (IONIC,TEMP,G01,G02,G03,G04,G05,G06,G07,G08,G09,
      &                  G10,G11,G12)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       REAL Ionic, TEMP
       DATA Z01,Z02,Z03,Z04,Z05,Z06,Z07,Z08,Z10,Z11
      &    /1,  2,  1,  2,  1,  1,  2,  1,  1,  1/
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('KMFUL',0,ZHOOK_HANDLE)
       SION = SQRT(IONIC)
 C
 C *** Coefficients at 25 oC
@@ -3000,7 +3139,7 @@ C
 C
 C *** Return point ; End of subroutine
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('KMFUL',1,ZHOOK_HANDLE)
       END
 
 
@@ -3016,9 +3155,13 @@ C
 C=======================================================================
 C
       SUBROUTINE MKBI(Q,IONIC,SION,ZIP,BI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
       REAL IONIC
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MKBI',0,ZHOOK_HANDLE)
       B=.75-.065*Q
       C= 1.0
       IF (IONIC.LT.6.0) C=1.+.055*Q*EXP(-.023*IONIC*IONIC*IONIC)
@@ -3026,7 +3169,7 @@ C
       BI=(1.+B*(1.+.1*IONIC)**Q-B)
       BI=ZIP*ALOG10(BI) + ZIP*XX
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('MKBI',1,ZHOOK_HANDLE)
       END
 C=======================================================================
 C
@@ -3044,10 +3187,14 @@ C=======================================================================
 C
       SUBROUTINE KMTAB (IN,TEMP,G01,G02,G03,G04,G05,G06,G07,G08,G09,G10,
      &                          G11,G12)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       REAL IN, Temp
 C
 C *** Find temperature range
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('KMTAB',0,ZHOOK_HANDLE)
       IND = NINT((TEMP-198.0)/25.0) + 1
       IND = MIN(MAX(IND,1),6)
 C
@@ -3069,7 +3216,7 @@ C
 C
 C *** Return point; End of subroutine
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('KMTAB',1,ZHOOK_HANDLE)
       END
 
 
@@ -3091,6 +3238,8 @@ C=======================================================================
 C
       SUBROUTINE KM198 (IN,G01,G02,G03,G04,G05,G06,G07,G08,G09,G10,
      &                     G11,G12)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C *** Common block definition
 C
@@ -3103,6 +3252,8 @@ C
 C
 C *** Find position in arrays for bincoef
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('KM198',0,ZHOOK_HANDLE)
       IF (IN.LE. 0.300000E+02) THEN
          ipos = NINT( 0.200000E+02*IN) + 1
       ELSE
@@ -3127,7 +3278,7 @@ C
 C
 C *** Return point ; End of subroutine
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('KM198',1,ZHOOK_HANDLE)
       END
 
 
@@ -3149,6 +3300,8 @@ C=======================================================================
 C
       SUBROUTINE KM223 (IN,G01,G02,G03,G04,G05,G06,G07,G08,G09,G10,
      &                     G11,G12)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C *** Common block definition
 C
@@ -3161,6 +3314,8 @@ C
 C
 C *** Find position in arrays for bincoef
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('KM223',0,ZHOOK_HANDLE)
       IF (IN.LE. 0.300000E+02) THEN
          ipos = NINT( 0.200000E+02*IN) + 1
       ELSE
@@ -3185,7 +3340,7 @@ C
 C
 C *** Return point ; End of subroutine
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('KM223',1,ZHOOK_HANDLE)
       END
 
 
@@ -3208,6 +3363,8 @@ C=======================================================================
 C
       SUBROUTINE KM248 (IN,G01,G02,G03,G04,G05,G06,G07,G08,G09,G10,
      &                     G11,G12)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C *** Common block definition
 C
@@ -3220,6 +3377,8 @@ C
 C
 C *** Find position in arrays for bincoef
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('KM248',0,ZHOOK_HANDLE)
       IF (IN.LE. 0.300000E+02) THEN
          ipos = NINT( 0.200000E+02*IN) + 1
       ELSE
@@ -3244,7 +3403,7 @@ C
 C
 C *** Return point ; End of subroutine
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('KM248',1,ZHOOK_HANDLE)
       END
  
 
@@ -3266,6 +3425,8 @@ C=======================================================================
 C
       SUBROUTINE KM273 (IN,G01,G02,G03,G04,G05,G06,G07,G08,G09,G10,
      &                     G11,G12)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C *** Common block definition
 C
@@ -3278,6 +3439,8 @@ C
 C
 C *** Find position in arrays for bincoef
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('KM273',0,ZHOOK_HANDLE)
       IF (IN.LE. 0.300000E+02) THEN
          ipos = NINT( 0.200000E+02*IN) + 1
       ELSE
@@ -3302,7 +3465,7 @@ C
 C
 C *** Return point ; End of subroutine
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('KM273',1,ZHOOK_HANDLE)
       END
  
 
@@ -3324,6 +3487,8 @@ C=======================================================================
 C
       SUBROUTINE KM298 (IN,G01,G02,G03,G04,G05,G06,G07,G08,G09,G10,
      &                     G11,G12)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C *** Common block definition
 C
@@ -3336,6 +3501,8 @@ C
 C
 C *** Find position in arrays for bincoef
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('KM298',0,ZHOOK_HANDLE)
       IF (IN.LE. 0.300000E+02) THEN
          ipos = NINT( 0.200000E+02*IN) + 1
       ELSE
@@ -3360,7 +3527,7 @@ C
 C
 C *** Return point ; End of subroutine
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('KM298',1,ZHOOK_HANDLE)
       END
  
 
@@ -3382,6 +3549,8 @@ C=======================================================================
 C
       SUBROUTINE KM323 (IN,G01,G02,G03,G04,G05,G06,G07,G08,G09,G10,
      &                     G11,G12)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C *** Common block definition
 C
@@ -3394,6 +3563,8 @@ C
 C
 C *** Find position in arrays for bincoef
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('KM323',0,ZHOOK_HANDLE)
       IF (IN.LE. 0.300000E+02) THEN
          ipos = NINT( 0.200000E+02*IN) + 1
       ELSE
@@ -3418,7 +3589,7 @@ C
 C
 C *** Return point ; End of subroutine
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('KM323',1,ZHOOK_HANDLE)
       END
 
 CC*************************************************************************
@@ -3446,19 +3617,24 @@ CC
 CC***********************************************************************
 CC
       SUBROUTINE CHRBLN (STR, IBLK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 CC
 CC***********************************************************************
       CHARACTER*(*) STR
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CHRBLN',0,ZHOOK_HANDLE)
       IBLK = 1                       ! Substring pointer (default=1)
       ILEN = LEN(STR)                ! Length of string 
       DO 10 i=ILEN,1,-1              
          IF (STR(i:i).NE.' ' .AND. STR(i:i).NE.CHAR(0)) THEN
             IBLK = i
+            IF (LHOOK) CALL DR_HOOK('CHRBLN',1,ZHOOK_HANDLE)
             RETURN
          ENDIF
 10    CONTINUE
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CHRBLN',1,ZHOOK_HANDLE)
 C
       END
 
@@ -3487,19 +3663,26 @@ CC
 CC*************************************************************************
 CC
       SUBROUTINE SHFTRGHT (CHR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 CC
 CC***********************************************************************
       CHARACTER CHR*(*)
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SHFTRGHT',0,ZHOOK_HANDLE)
       I1  = LEN(CHR)             ! Total length of string
       CALL CHRBLN(CHR,I2)        ! Position of last non-blank character
-      IF (I2.EQ.I1) RETURN
+      IF (I2.EQ.I1)  THEN 
+        IF (LHOOK) CALL DR_HOOK('SHFTRGHT',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       DO 10 I=I2,1,-1            ! Shift characters
          CHR(I1+I-I2:I1+I-I2) = CHR(I:I)
          CHR(I:I) = ' '
 10    CONTINUE
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('SHFTRGHT',1,ZHOOK_HANDLE)
 C
       END
 
@@ -3534,12 +3717,16 @@ CC
 CC*************************************************************************
 CC
       SUBROUTINE RPLSTR (STRING, OLD, NEW, IERR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 CC
 CC***********************************************************************
       CHARACTER STRING*(*), OLD*(*), NEW*(*)
 C
 C *** INITIALIZE ********************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('RPLSTR',0,ZHOOK_HANDLE)
       ILO = LEN(OLD)
 C
 C *** CHECK AND SEE IF 'NEW' CONTAINS 'OLD', WHICH CANNOT ***************
@@ -3547,6 +3734,7 @@ C
       IP = INDEX(NEW,OLD)
       IF (IP.NE.0) THEN
          IERR = 1
+         IF (LHOOK) CALL DR_HOOK('RPLSTR',1,ZHOOK_HANDLE)
          RETURN
       ELSE
          IERR = 0
@@ -3555,10 +3743,14 @@ C
 C *** PROCEED WITH REPLACING *******************************************
 C      
 10    IP = INDEX(STRING,OLD)      ! SEE IF 'OLD' EXISTS IN 'STRING'
-      IF (IP.EQ.0) RETURN         ! 'OLD' DOES NOT EXIST ; RETURN
+      IF (IP.EQ.0)  THEN          ! 'OLD' DOES NOT EXIST ; RETURN
+        IF (LHOOK) CALL DR_HOOK('RPLSTR',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       STRING(IP:IP+ILO-1) = NEW   ! REPLACE SUBSTRING 'OLD' WITH 'NEW'
       GOTO 10                     ! GO FOR NEW OCCURANCE OF 'OLD'
 C
+      IF (LHOOK) CALL DR_HOOK('RPLSTR',1,ZHOOK_HANDLE)
       END
         
 
@@ -3595,12 +3787,16 @@ CC
 CC***********************************************************************
 CC
       SUBROUTINE INPTD (VAR, DEF, PROMPT, PRFMT, IERR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 CC
 CC***********************************************************************
       CHARACTER PROMPT*(*), PRFMT*(*), BUFFER*128
       DOUBLE PRECISION DEF, VAR
       INTEGER IERR
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('INPTD',0,ZHOOK_HANDLE)
       IERR = 0
 C
 C *** WRITE DEFAULT VALUE TO WORK BUFFER *******************************
@@ -3624,7 +3820,9 @@ C
 C
 C *** RETURN POINT ******************************************************
 C
-30    RETURN
+30    CONTINUE
+      IF (LHOOK) CALL DR_HOOK('INPTD',1,ZHOOK_HANDLE)
+      RETURN
 C
 C *** ERROR HANDLER *****************************************************
 C
@@ -3634,6 +3832,7 @@ C
 20    IERR = 2       ! Bad number given by user
       GOTO 30
 C
+      IF (LHOOK) CALL DR_HOOK('INPTD',1,ZHOOK_HANDLE)
       END
 
 
@@ -3660,6 +3859,8 @@ CC
 CC***********************************************************************
 CC
       SUBROUTINE Pushend (Iunit)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 CC
 CC***********************************************************************
 C
@@ -3667,6 +3868,8 @@ C
 C
 C *** INQUIRE IF Iunit CONNECTED TO FILE ********************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('PUSHEND',0,ZHOOK_HANDLE)
       INQUIRE (UNIT=Iunit, OPENED=OPNED)
       IF (.NOT.OPNED) GOTO 25
 C
@@ -3678,7 +3881,8 @@ C
 C *** RETURN POINT ******************************************************
 C
 20    BACKSPACE (Iunit)
-25    RETURN
+25    CONTINUE
+      IF (LHOOK) CALL DR_HOOK('PUSHEND',1,ZHOOK_HANDLE)
       END
 
 
@@ -3711,18 +3915,25 @@ CC
 CC***********************************************************************
 CC
       SUBROUTINE Appendext (Filename, Defext, Overwrite)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 CC
 CC***********************************************************************
       CHARACTER*(*) Filename, Defext
       LOGICAL       Overwrite
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('APPENDEXT',0,ZHOOK_HANDLE)
       CALL CHRBLN (Filename, Iend)
-      IF (Filename(1:1).EQ.' ' .AND. Iend.EQ.1) RETURN  ! Filename empty
+      IF (Filename(1:1).EQ.' ' .AND. Iend.EQ.1)  THEN   ! Filename empty
+        IF (LHOOK) CALL DR_HOOK('APPENDEXT',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       Idot = INDEX (Filename, '.')                      ! Append extension ?
       IF (Idot.EQ.0) Filename = Filename(1:Iend)//Defext
       IF (Overwrite .AND. Idot.NE.0)
      &              Filename = Filename(:Idot-1)//Defext
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('APPENDEXT',1,ZHOOK_HANDLE)
       END
 
 
@@ -3760,6 +3971,8 @@ C
 C=======================================================================
 C
       SUBROUTINE POLY3 (A1, A2, A3, ROOT, ISLV)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
       IMPLICIT DOUBLE PRECISION (A-H, O-Z)
       PARAMETER (EXPON=1.D0/3.D0,     ZERO=0.D0, THET1=120.D0/180.D0, 
@@ -3768,6 +3981,8 @@ C
 C
 C *** SPECIAL CASE : QUADRATIC*X EQUATION *****************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('POLY3',0,ZHOOK_HANDLE)
       IF (ABS(A3).LE.EPS) THEN 
          ISLV = 1
          IX   = 1
@@ -3836,7 +4051,7 @@ C
 C
 C *** END OF SUBROUTINE POLY3 *****************************************
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('POLY3',1,ZHOOK_HANDLE)
       END
 
 
@@ -3860,11 +4075,15 @@ C
 C=======================================================================
 C
       SUBROUTINE POLY3B (A1, A2, A3, RTLW, RTHI, ROOT, ISLV)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
       IMPLICIT DOUBLE PRECISION (A-H, O-Z)
       PARAMETER (ZERO=0.D0, EPS=1D-15, MAXIT=100, NDIV=5)
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
       FUNC(X) = X**3.d0 + A1*X**2.0 + A2*X + A3
+      IF (LHOOK) CALL DR_HOOK('POLY3B',0,ZHOOK_HANDLE)
 C
 C *** INITIAL VALUES FOR BISECTION *************************************
 C
@@ -3918,7 +4137,8 @@ C
       ROOT = X3
       ISLV = 0
 C
-50    RETURN
+50    CONTINUE
+      IF (LHOOK) CALL DR_HOOK('POLY3B',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE POLY3B *****************************************
 C
@@ -3962,12 +4182,16 @@ C
 C=======================================================================
 C
       FUNCTION EX10(X,K)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       REAL    X, EX10, Y, AINT10, ADEC10, K
       INTEGER K1, K2
       COMMON /EXPNC/ AINT10(20), ADEC10(200)
 C
 C *** LIMIT X TO [-K, K] RANGE *****************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('EX10',0,ZHOOK_HANDLE)
       Y    = MAX(-K, MIN(X,K))   ! MIN: -9.999, MAX: 9.999
 C
 C *** GET INTEGER AND DECIMAL PART *************************************
@@ -3981,7 +4205,7 @@ C
 C
 C *** END OF EXP FUNCTION **********************************************
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('EX10',1,ZHOOK_HANDLE)
       END
 
 
@@ -4151,6 +4375,8 @@ C=======================================================================
 C
       SUBROUTINE ISOPLUS (WI,  RHI,    TEMPI,  IPROBI, 
      &                    GAS, AERLIQ, AERSLD, DRYI   )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DIMENSION WI(NCOMP), GAS(NGASAQ), AERLIQ(NIONS+NGASAQ+1),
      &          AERSLD(NSLDS)
@@ -4158,6 +4384,8 @@ C
 C
 C *** PROBLEM TYPE (0=FOREWARD, 1=REVERSE) ******************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ISOPLUS',0,ZHOOK_HANDLE)
       IPROB = IPROBI
 C
 C *** SOLVE FOREWARD PROBLEM ********************************************
@@ -4213,7 +4441,7 @@ C
 C
       DRYI = WATER.LE.TINY
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('ISOPLUS',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE ISOPLUS ******************************************
 C
@@ -4256,11 +4484,15 @@ C
 C=======================================================================
 C
       SUBROUTINE ISRPIA (WI, RHI, TEMPI, IPROBI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       DIMENSION WI(NCOMP)
 C
 C *** PROBLEM TYPE (0=FOREWARD, 1=REVERSE) ******************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ISRPIA',0,ZHOOK_HANDLE)
       IPROB = IPROBI
 C
 C *** SOLVE FOREWARD PROBLEM ********************************************
@@ -4312,7 +4544,7 @@ C
          ENDIF
       ENDIF
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('ISRPIA',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE ISRPIA *******************************************
 C
@@ -4329,11 +4561,15 @@ C
 C=======================================================================
 C
       SUBROUTINE PUSHERR (IERR,ERRINF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       CHARACTER ERRINF*(*) 
 C
 C *** SAVE ERROR CODE IF THERE IS ANY SPACE ***************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('PUSHERR',0,ZHOOK_HANDLE)
       IF (NOFER.LT.NERRMX) THEN   
          NOFER         = NOFER + 1 
          ERRSTK(NOFER) = IERR
@@ -4345,6 +4581,7 @@ C
 C
 C *** END OF SUBROUTINE PUSHERR ****************************************
 C
+      IF (LHOOK) CALL DR_HOOK('PUSHERR',1,ZHOOK_HANDLE)
       END
       
 
@@ -4361,6 +4598,8 @@ C
 C=======================================================================
 C
       SUBROUTINE ISERRINF (ERRSTKI, ERRMSGI, NOFERI, STKOFLI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       CHARACTER ERRMSGI*40
       INTEGER   ERRSTKI
@@ -4369,6 +4608,8 @@ C
 C
 C *** OBTAIN WHOLE ERROR STACK ****************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ISERRINF',0,ZHOOK_HANDLE)
       DO 10 I=1,NOFER              ! Error messages & codes
         ERRSTKI(I) = ERRSTK(I)
         ERRMSGI(I) = ERRMSG(I)
@@ -4377,7 +4618,7 @@ C
       STKOFLI = STKOFL
       NOFERI  = NOFER
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('ISERRINF',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE ISERRINF ***************************************
 C
@@ -4436,11 +4677,15 @@ C=======================================================================
 C
       SUBROUTINE ISORINF (VERSI, NCMP, NION, NAQGAS, NSOL, NERR, TIN,
      &                    GRT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       INCLUDE 'isrpia.inc'
       CHARACTER*14 VERSI
 C
 C *** ASSIGN INFO *******************************************************
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ISORINF',0,ZHOOK_HANDLE)
       VERSI  = VERSION
       NCMP   = NCOMP
       NION   = NIONS
@@ -4450,7 +4695,7 @@ C
       TIN    = TINY
       GRT    = GREAT
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('ISORINF',1,ZHOOK_HANDLE)
 C
 C *** END OF SUBROUTINE ISORINF *******************************************
 C

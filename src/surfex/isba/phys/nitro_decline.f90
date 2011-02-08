@@ -1,5 +1,7 @@
 !     ######spl
 MODULE MODI_NITRO_DECLINE
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##################!
 INTERFACE
 !
@@ -49,6 +51,8 @@ SUBROUTINE NITRO_DECLINE(OMASK,PTSTEP,PCE_NITRO,PCF_NITRO,PCNA_NITRO, &
      PVEGTYPE,PTG,PANFM,PLAI,PZ0,PVEG,PRHOA,                                    &
      PBIOMASSTR2_LAST,PRESPBSTR,PRESPBSTR2,PBIOMASS_LAST,PBIOMASS,              &
      PBIOMASSTR_LAST) 
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !   ###############################################################
 !!**  NITRO_DECLINE 
@@ -150,6 +154,8 @@ REAL,    DIMENSION(SIZE(PLAI))  :: ZBIOMASSTR2 ! total dry below-ground structur
 !-----------------------------------------------------------------
 ! Initialize:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('NITRO_DECLINE',0,ZHOOK_HANDLE)
 ZXSEFOLD(:)         = 0.0
 ZLAIB_NITRO(:)      = 0.0
 ZBIOMASSTOTLIM(:)   = 0.0
@@ -338,4 +344,5 @@ PRESPBSTR2(:) = PRESPBSTR2(:) + PBIOMASSTR2_LAST(:)*XRESPFACTOR_NIT &
      *2.0**((PTG(:,2)-XTT-25.)/10.0)*PTSTEP
 !
 !
+IF (LHOOK) CALL DR_HOOK('NITRO_DECLINE',1,ZHOOK_HANDLE)
 END SUBROUTINE NITRO_DECLINE

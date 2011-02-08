@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_GET_MESH_DIM_CONF_PROJ
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -19,6 +21,8 @@ END MODULE MODI_GET_MESH_DIM_CONF_PROJ
 !
 !     ##############################################################
       SUBROUTINE GET_MESH_DIM_CONF_PROJ(KGRID_PAR,KL,PGRID_PAR,PDX,PDY)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_MESH_DIM_CONF_PROJ* get the grid mesh dimensions
@@ -82,6 +86,8 @@ REAL, DIMENSION(KL) :: ZMAP     ! map factor
 
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_CONF_PROJ',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,ZLAT0,ZLON0,ZRPK,ZBETA,&
                             ZLATOR,ZLONOR,                   &
                             PX=ZX,PY=ZY,PDX=PDX,PDY=PDY      )
@@ -105,4 +111,5 @@ PDY(:) = PDY(:) / ZMAP(:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_MESH_DIM_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_MESH_DIM_CONF_PROJ

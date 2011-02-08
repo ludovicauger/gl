@@ -5,6 +5,8 @@
                          PTHL_UP,PRT_UP,PRV_UP,PU_UP,PV_UP,PSV_UP,    &
                          PRC_UP,PRI_UP,PTHV_UP,PW_UP,PFRAC_UP,PEMF,   &
                          PDETR,PENTR,KKLCL,KKETL,KKCTL )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !!
 !!****  *UPDRAFT_SOPE* - Interfacing routine
@@ -124,6 +126,8 @@ REAL    :: ZRVORD     ! Rv/Rd (=1/0.622 cf glossaire)
 
 !                     2.1 Local variables, internal domain
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('UPDRAFT_SOPE',0,ZHOOK_HANDLE)
 IIU=SIZE(PTKEM,1)
 IJU=SIZE(PTKEM,2)
 !
@@ -202,5 +206,6 @@ DO JSV=1,ISV
     PSV_UP(:,:,:,JSV)   = RESHAPE(ZSV_UP (:,:,JSV),(/ IIU,IJU,IKU /) ) 
 END DO  
 
+IF (LHOOK) CALL DR_HOOK('UPDRAFT_SOPE',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDRAFT_SOPE
 

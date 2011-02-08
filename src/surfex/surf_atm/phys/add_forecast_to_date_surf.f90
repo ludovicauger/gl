@@ -1,5 +1,7 @@
 !     ################################
       MODULE MODI_ADD_FORECAST_TO_DATE_SURF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################
 INTERFACE
       SUBROUTINE ADD_FORECAST_TO_DATE_SURF(KYEAR,KMONTH,KDAY,PSEC)
@@ -15,6 +17,8 @@ END MODULE MODI_ADD_FORECAST_TO_DATE_SURF
 !
 !     #######################################################
       SUBROUTINE ADD_FORECAST_TO_DATE_SURF(KYEAR,KMONTH,KDAY,PSEC)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *ADD_FORECAST_TO_DATE* - finds the current date and hour of a forecast
@@ -76,6 +80,8 @@ INTEGER :: IDAYS ! number of days in KMONTH
 !*       1.    Return condition: less than one day to add
 !              ------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ADD_FORECAST_TO_DATE_SURF',0,ZHOOK_HANDLE)
 DO 
   IF (86400.-PSEC > 1.E-6) EXIT
 !
@@ -130,4 +136,5 @@ ENDDO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ADD_FORECAST_TO_DATE_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE ADD_FORECAST_TO_DATE_SURF

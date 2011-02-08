@@ -3,6 +3,8 @@
                                           PPRES, PTH, PRV, PZ, OWORK1,        &
                                          PTHLCL, PRVLCL, PZLCL, PTLCL, PTELCL,&
                                           KLCL, KDPL, KPBL )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################################
 !
 !!**** Determine thermodynamic properties at new LCL
@@ -112,6 +114,8 @@ REAL, DIMENSION(KLON) :: ZWORK1, ZWORK2     ! work arrays
 !*       0.3    Compute array bounds
 !               --------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVECT_CLOSURE_THRVLCL',0,ZHOOK_HANDLE)
 IIE = KLON
 IKB = 1 + JCVEXB 
 IKE = KLEV - JCVEXT 
@@ -252,4 +256,5 @@ END WHERE
 !        
 !
 !
+IF (LHOOK) CALL DR_HOOK('CONVECT_CLOSURE_THRVLCL',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVECT_CLOSURE_THRVLCL

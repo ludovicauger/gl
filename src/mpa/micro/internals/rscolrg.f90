@@ -3,6 +3,8 @@
                          PESR, PEXMASSS, PFALLS, PEXFALLS, PFALLR, PEXFALLR, &
                          PLBDASMAX, PLBDARMAX, PLBDASMIN, PLBDARMIN,         &
                          PDINFTY, PRSCOLRG,PAG, PBS, PAS                     )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !
@@ -159,6 +161,8 @@ REAL :: ZCST1
 !
 !*       1.0     Initialization
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('RSCOLRG',0,ZHOOK_HANDLE)
 PRSCOLRG(:,:) = 0.0
 ZCST1  = (3.0/XPI)/XRHOLW
 !
@@ -259,4 +263,5 @@ DO JLBDAR = 1,SIZE(PRSCOLRG(:,:),1)
   END DO
 END DO
 !
+IF (LHOOK) CALL DR_HOOK('RSCOLRG',1,ZHOOK_HANDLE)
 END SUBROUTINE RSCOLRG

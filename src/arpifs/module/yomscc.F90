@@ -27,6 +27,9 @@ SAVE
 !            addition of NSCAT5_RQC integer key
 !        PAUL POLI         MF        06/03/2007
 !            addition of thinning parameters for GPSRO
+!        CHRIS PAYAN       MF          /04/2010
+!            36t2 ice-sea QC now handled in blacklist, NICE_SEAMASK no longer used
+
 
 !     NAME      TYPE                  MEANING
 !     ----      ----                  -------
@@ -58,7 +61,6 @@ SAVE
 !     RMIND_RADAR - Minimum distance (degrees) between RADAR obs
 !     RFIND_RADAR - Average distance (degrees) between RADAR obs
 !     NTHINSCA    I    Thinning parameter for ERS scatterometer
-!     NICESEAMASK - /1/2/3 ice-sea mask based on /SST/ice cc/both
 !     NSCAWSOLMAX - Maximum allowed number or ambigious scatterometer wind solutions
 !     LQSCATAZI   - if T, perform QC on azimith diversity for QuikSCAT
 !     NSCAT5_RQC  - /1,2/ Quikscat RainQC based on /raincontamination,dist2cone/
@@ -109,7 +111,6 @@ REAL(KIND=JPRB) :: RAIREPPCENTTHIN
 REAL(KIND=JPRB) :: RAIREPTOPPRES
 
 INTEGER(KIND=JPIM) :: NTHINSCA
-INTEGER(KIND=JPIM) :: NICESEAMASK
 INTEGER(KIND=JPIM) :: NSCAWSOLMAX
 INTEGER(KIND=JPIM) :: NSCAT5_RQC
 INTEGER(KIND=JPIM) :: NAENSEMBLE, NAEMEMBER

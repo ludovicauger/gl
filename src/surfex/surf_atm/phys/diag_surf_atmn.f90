@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_DIAG_SURF_ATM_n
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -19,6 +21,8 @@ END INTERFACE
 END MODULE MODI_DIAG_SURF_ATM_n
 !     #################################################################################
 SUBROUTINE DIAG_SURF_ATM_n(HPROGRAM)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *DIAG_SURF_ATM_n * - Chooses the surface schemes for diagnostics
@@ -130,6 +134,8 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZFRAC_TILE! fraction of each tile
 ! Preliminaries: Tile related operations
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_ATM_N',0,ZHOOK_HANDLE)
 CPROGNAME = HPROGRAM
 !
 ! FLAGS for the various surfaces:
@@ -285,6 +291,7 @@ END IF
 !
 DEALLOCATE(ZFRAC_TILE)
 !=======================================================================================
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_ATM_N',1,ZHOOK_HANDLE)
 CONTAINS
 !=======================================================================================
 SUBROUTINE PACK_SURF_DIAG(KSIZE,KSW)
@@ -292,6 +299,8 @@ SUBROUTINE PACK_SURF_DIAG(KSIZE,KSW)
 INTEGER, INTENT(IN)   :: KSIZE
 INTEGER, INTENT(IN)   :: KSW
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_ATM_N:PACK_SURF_DIAG',0,ZHOOK_HANDLE)
 IF (LSURF_BUDGET) THEN
   ALLOCATE(ZP_RN     (KSIZE))
   ALLOCATE(ZP_H      (KSIZE))
@@ -350,6 +359,7 @@ ELSE
   ALLOCATE(ZP_Z0H    (0))
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_ATM_N:PACK_SURF_DIAG',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_SURF_DIAG
 !=======================================================================================
 SUBROUTINE UNPACK_SURF_DIAG(KTILE,KSIZE,KMASK,KSW)
@@ -362,6 +372,8 @@ INTEGER, INTENT(IN),    DIMENSION(:)   :: KMASK
 !
 INTEGER JJ, JJSW
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_ATM_N:UNPACK_SURF_DIAG',0,ZHOOK_HANDLE)
 IF (LSURF_BUDGET) THEN
   DO JJ=1,KSIZE
    XRN_TILE      (KMASK(JJ),KTILE)  = ZP_RN       (JJ)
@@ -426,6 +438,7 @@ DEALLOCATE(ZP_SWBU   )
 DEALLOCATE(ZP_FMU    )
 DEALLOCATE(ZP_FMV    )
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_ATM_N:UNPACK_SURF_DIAG',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_SURF_DIAG
 !=======================================================================================
 !

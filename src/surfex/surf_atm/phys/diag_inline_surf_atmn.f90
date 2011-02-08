@@ -1,5 +1,7 @@
 !#################################
 MODULE MODI_DIAG_INLINE_SURF_ATM_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#################################
 !
 INTERFACE
@@ -18,6 +20,8 @@ END INTERFACE
 END MODULE MODI_DIAG_INLINE_SURF_ATM_n
 !     ###############################################################################
        SUBROUTINE DIAG_INLINE_SURF_ATM_n (PHW, PHT, PPS, PRHOA)
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################!
 !!****  *DIAG_INLINE_SURF_ATM_n * - Computes diagnostics during SURF_ATM time-step
 !!
@@ -59,6 +63,8 @@ REAL, DIMENSION(:), INTENT(IN)       :: PRHOA  ! air density
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_SURF_ATM_N',0,ZHOOK_HANDLE)
 IF (LCOEF) THEN
   XDIAG_UREF = PHW
   XDIAG_ZREF = PHT
@@ -68,4 +74,5 @@ XRHOA = PRHOA
 XPS   = PPS
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_SURF_ATM_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_INLINE_SURF_ATM_n

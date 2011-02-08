@@ -1,4 +1,6 @@
 MODULE SPECTRAL_FIELDS_PARA_MOD
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !   Purpose.
 !   --------
@@ -74,6 +76,8 @@ LOGICAL :: llweight
 
 ! ------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:DOT_PRODUCT_SPEC',0,ZHOOK_HANDLE)
 CALL GSTATS(671,0)
 
 IF (PRESENT(ldweight)) THEN
@@ -138,6 +142,7 @@ DEALLOCATE(zprod3)
 dot_product_spec = zzprod
 
 CALL GSTATS(671,1)
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:DOT_PRODUCT_SPEC',1,ZHOOK_HANDLE)
 END FUNCTION dot_product_spec
 
 ! ------------------------------------------------------------------
@@ -155,6 +160,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: zallms(:,:)
 
 ! ------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:DOT_PROD_WAVES',0,ZHOOK_HANDLE)
 iflds=ydsp1%nflevl
 IF (ydsp1%ns2d>0) iflds=iflds+1
 IF (SIZE(prodsp)/=iflds) CALL ABOR1('prodsp wrong size')
@@ -279,6 +286,7 @@ DEALLOCATE(zbufs)
 DEALLOCATE(zbufr)
 DEALLOCATE(zallms)
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:DOT_PROD_WAVES',1,ZHOOK_HANDLE)
 END SUBROUTINE dot_prod_waves
 
 ! ------------------------------------------------------------------
@@ -298,6 +306,8 @@ CHARACTER(LEN=32) :: clfmt
 
 ! ----------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_PRT',0,ZHOOK_HANDLE)
 ALLOCATE(znor3(ydspec%ns3d))
 ALLOCATE(znor2(ydspec%ns2g))
 
@@ -310,6 +320,7 @@ IF (ydspec%ns3d>0) WRITE(NULOUT,clfmt)cdgrep,'SP NORMS 3D:',znor3
 DEALLOCATE(znor2)
 DEALLOCATE(znor3)
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_PRT',1,ZHOOK_HANDLE)
 END SUBROUTINE SPECNORM_PRT
 
 ! ------------------------------------------------------------------
@@ -323,12 +334,15 @@ IMPLICIT NONE
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydspec
 REAL(KIND=JPRB), INTENT(OUT) :: pnorms(:)
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_ARRAY',0,ZHOOK_HANDLE)
 IF (SIZE(pnorms)/=ydspec%ns3d+ydspec%ns2g) &
   & CALL ABOR1('SPECNORM_ARRAY: pnorms wrong size')
 
 CALL SPECNORM(ydspec,pnorms(1:ydspec%ns3d), &
                   & pnorms(ydspec%ns3d+1:ydspec%ns3d+ydspec%ns2g))
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_ARRAY',1,ZHOOK_HANDLE)
 END SUBROUTINE SPECNORM_ARRAY
 
 ! ------------------------------------------------------------------
@@ -345,6 +359,8 @@ REAL(KIND=JPRB), INTENT(OUT) :: pnorms(:)
 
 CHARACTER(LEN=32) :: clfmt
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_ARRPRT',0,ZHOOK_HANDLE)
 IF (SIZE(pnorms)/=ydspec%ns3d+ydspec%ns2g) &
   & CALL ABOR1('SPECNORM_ARRPRT: pnorms wrong size')
 
@@ -356,6 +372,7 @@ IF (ydspec%ns2g>0) WRITE(NULOUT,clfmt)cdgrep,'SP NORMS 2D:', &
                        & pnorms(ydspec%ns3d+1:ydspec%ns3d+ydspec%ns2g)
 IF (ydspec%ns3d>0) WRITE(NULOUT,clfmt)cdgrep,'SP NORMS 3D:',pnorms(1:ydspec%ns3d)
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_ARRPRT',1,ZHOOK_HANDLE)
 END SUBROUTINE SPECNORM_ARRPRT
 
 ! ------------------------------------------------------------------
@@ -376,6 +393,8 @@ CHARACTER(LEN=32) :: clfmt
 
 ! ----------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_PRT_LEV',0,ZHOOK_HANDLE)
 ALLOCATE(znor3(ydspec%nflevg,ydspec%ns3d))
 ALLOCATE(znor2(ydspec%ns2g))
 
@@ -396,6 +415,7 @@ ENDIF
 DEALLOCATE(znor2)
 DEALLOCATE(znor3)
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_PRT_LEV',1,ZHOOK_HANDLE)
 END SUBROUTINE SPECNORM_PRT_LEV
 
 ! ------------------------------------------------------------------
@@ -415,6 +435,8 @@ REAL(KIND=JPRB) :: zlev
 
 ! ------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM',0,ZHOOK_HANDLE)
 IF (SIZE(prod2)/=ydspec%ns2g) CALL ABOR1('SPECNORM: prod2 wrong size')
 IF (SIZE(prod3)/=ydspec%ns3d) CALL ABOR1('SPECNORM: prod3 wrong size')
 
@@ -435,6 +457,7 @@ ENDDO
 
 DEALLOCATE(zprod3)
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM',1,ZHOOK_HANDLE)
 END SUBROUTINE SPECNORM
 
 ! ------------------------------------------------------------------
@@ -470,6 +493,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: zallms(:,:)
 
 ! ------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_ARRAY_LEV',0,ZHOOK_HANDLE)
 IF (SIZE(prod2)/=ydspec%ns2g) &
  & CALL ABOR1('SPECNORM_ARRAY_LEV: prod2 wrong size')
 IF (SIZE(prod3,1)/=ydspec%nflevg) &
@@ -645,6 +670,7 @@ ENDDO
 DEALLOCATE(zbufl)
 DEALLOCATE(zbufg)
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_ARRAY_LEV',1,ZHOOK_HANDLE)
 END SUBROUTINE SPECNORM_ARRAY_LEV
 
 ! ------------------------------------------------------------------
@@ -661,6 +687,8 @@ CHARACTER(LEN=32) :: clfmt
 
 ! ----------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECMAX_PRT_LEV',0,ZHOOK_HANDLE)
 ALLOCATE(znor3(ydspec%nflevg,ydspec%ns3d))
 ALLOCATE(znor2(ydspec%ns2g))
 
@@ -681,6 +709,7 @@ ENDIF
 DEALLOCATE(znor2)
 DEALLOCATE(znor3)
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECMAX_PRT_LEV',1,ZHOOK_HANDLE)
 END SUBROUTINE SPECMAX_PRT_LEV
 
 ! ------------------------------------------------------------------
@@ -713,6 +742,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: zbufl(:),zbufg(:)
 
 ! ------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECMAX_ARRAY_LEV',0,ZHOOK_HANDLE)
 IF (SIZE(prod2)/=ydspec%ns2g) &
  & CALL ABOR1('SPECTRAL_FIELDS_PARA_MOD:SPECMAX_ARRAY_LEV: prod2 wrong size')
 IF (SIZE(prod3,1)/=ydspec%nflevg) &
@@ -781,6 +812,7 @@ ENDDO
 DEALLOCATE(zbufl)
 DEALLOCATE(zbufg)
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECMAX_ARRAY_LEV',1,ZHOOK_HANDLE)
 END SUBROUTINE SPECMAX_ARRAY_LEV
 ! ------------------------------------------------------------------
 

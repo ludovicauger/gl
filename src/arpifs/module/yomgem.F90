@@ -64,8 +64,6 @@ INTEGER(KIND=JPIM),ALLOCATABLE, TARGET :: NGPTOTL(:,:)
 !     NDGLU(0:MAX(NSMAX,NMSMAX)) : number of active points in an hemisphere
 !                          for a given wave number m
 !     NSTAGP(NGPTOT)     : start position of latitude data for boundary fields
-!     NESTAGP(NGPTOT)    : start position of latitude data for boundary fields
-!                          in extension zone (ALADIN).
 !     NTSTAGP(NGPTOT)    : start position of latitude data for boundary fields
 !                          in C+I+E zone (ALADIN).
 
@@ -105,7 +103,6 @@ INTEGER(KIND=JPIM),ALLOCATABLE:: NMENTC(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NMENG(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NDGLU(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NSTAGP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NESTAGP(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NTSTAGP(:)
 
 !     ------------------------------------------------------------------
@@ -186,16 +183,6 @@ REAL(KIND=JPRB),ALLOCATABLE:: VAF(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VBF(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VFE_RDETAH(:)
 REAL(KIND=JPRB) :: TOPPRES
-
-!     ------------------------------------------------------------------
-
-!*    * Miscellaneous
-
-!     NBEEGP : ???
-!     NBNEGP : ???
-
-INTEGER(KIND=JPIM) :: NBEEGP
-INTEGER(KIND=JPIM) :: NBNEGP
 
 !     ------------------------------------------------------------------
 END MODULE YOMGEM

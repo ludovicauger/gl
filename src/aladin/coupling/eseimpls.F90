@@ -10,6 +10,7 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMDYN   , ONLY : BETADT   ,SITRA    ,VESL     ,XIDT
+USE YEMDYN   , ONLY : LESIDG
 USE YOMGEM   , ONLY : RSTRET
 
 !     ------------------------------------------------------------------
@@ -53,6 +54,7 @@ USE YOMGEM   , ONLY : RSTRET
 !        J.Vivoda and K. Yessad 15-May-2006: bug correction + cleanings
 !        Y.Seity 26-Sept.-2006 : OMP from NEC
 !        K. Yessad (Aug 2009): cleaning
+!        I. Santos and I. Martinez (Mar 2010): RTM variable map factor.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -121,17 +123,28 @@ ENDIF
 !*       1.    SEMI-IMPLICIT.
 !              --------------
 
-! k.y.: not yet properly coded for the future option LESIDG.
+IF (LESIDG) THEN
 !$OMP parallel do
-DO JLEV=1,NFLEVG
-  DO JROF=KSTART,KPROF
-    ZSID(JROF,JLEV)=-PDIVT0(JROF,JLEV)&
-     & * RSTRET * RSTRET /(PGM(JROF)*PGM(JROF))  
-    ZSITL(JROF,JLEV)=-PTT0L(JROF,JLEV)
-    ZSITM(JROF,JLEV)=-PTT0M(JROF,JLEV)
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KPROF
+      ZSID(JROF,JLEV)=-PDIVT0(JROF,JLEV)
+      ZSITL(JROF,JLEV)=-PTT0L(JROF,JLEV)
+      ZSITM(JROF,JLEV)=-PTT0M(JROF,JLEV)
+    ENDDO
   ENDDO
-ENDDO
 !$OMP end parallel do
+ELSE
+!$OMP parallel do
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KPROF
+      ZSID(JROF,JLEV)=-PDIVT0(JROF,JLEV)&
+       & * RSTRET * RSTRET /(PGM(JROF)*PGM(JROF))  
+      ZSITL(JROF,JLEV)=-PTT0L(JROF,JLEV)
+      ZSITM(JROF,JLEV)=-PTT0M(JROF,JLEV)
+    ENDDO
+  ENDDO
+!$OMP end parallel do
+ENDIF
 
 IF(LNHDYN) THEN
   DO JLEV=1,NFLEVG

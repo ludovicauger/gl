@@ -319,6 +319,6 @@ C
      S               CLNSPR,.FALSE.)
       ENDIF
 C
+
       IF (LHOOK) CALL DR_HOOK('FAINIG',1,ZHOOK_HANDLE)
-      RETURN
       END

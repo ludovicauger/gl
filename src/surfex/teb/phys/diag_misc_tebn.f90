@@ -1,5 +1,7 @@
 !####################
 MODULE MODI_DIAG_MISC_TEB_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
@@ -46,6 +48,8 @@ END MODULE MODI_DIAG_MISC_TEB_n
                                   PRN_WALL, PH_WALL, PGFLUX_WALL,                         &
                                   PRN_ROOF, PH_ROOF, PLE_ROOF, PGFLUX_ROOF,               &
                                   PRUNOFF                                                 )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DIAG_MISC-TEB_n * - additional diagnostics for TEB
@@ -109,6 +113,8 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_MISC_TEB_N',0,ZHOOK_HANDLE)
 IF (LSURF_MISC_BUDGET) THEN
    XQF_BLD            =  PQF_BLD
    XQF_BLDWFR         =  PQF_BLDWFR
@@ -137,4 +143,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_MISC_TEB_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_MISC_TEB_n

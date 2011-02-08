@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_PACK_GRID
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE PACK_GRID(KMASK,HGRID1,HGRID2,PGRID_PAR1,PGRID_PAR2)
@@ -19,6 +21,8 @@ END MODULE MODI_PACK_GRID
 !
 !     ##############################################################
       SUBROUTINE PACK_GRID(KMASK,HGRID1,HGRID2,PGRID_PAR1,PGRID_PAR2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PACK_GRID* packs the grid definition vector
@@ -68,6 +72,8 @@ INTEGER :: KGRID_PAR2 ! size of packed grid vector
 !*    1.     Chooses grid type
 !            -----------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PACK_GRID',0,ZHOOK_HANDLE)
 HGRID2 = HGRID1
 !
 !
@@ -112,4 +118,5 @@ END SELECT
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PACK_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_GRID

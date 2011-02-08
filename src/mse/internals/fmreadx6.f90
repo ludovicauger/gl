@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE FMREADX6(HFILEM,HRECFM,HFIPRI,KLENG,PFIELD,KGRID,&
                            KLENCH,HCOMMENT,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *FMREADX6* - routine to read a real 6D array into a "FM"-file
@@ -68,9 +70,12 @@ CHARACTER(LEN=JPXKRK) ::YCOMMENT
 REAL(KIND=8),DIMENSION(SIZE(PFIELD,1),SIZE(PFIELD,2),                     &
     SIZE(PFIELD,3),SIZE(PFIELD,4),SIZE(PFIELD,5),SIZE(PFIELD,6)) :: ZFIELD
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FMREADX6',0,ZHOOK_HANDLE)
 ILENG=SIZE(PFIELD)
 CALL FM_READ(HFILEM,HRECFM,HFIPRI,ILENG,ZFIELD,KGRID,KLENCH,YCOMMENT,KRESP)
 IF(KRESP==0) PFIELD = ZFIELD
 IF(KRESP==0) HCOMMENT = YCOMMENT
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FMREADX6',1,ZHOOK_HANDLE)
 END SUBROUTINE FMREADX6

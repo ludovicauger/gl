@@ -1,5 +1,7 @@
       SUBROUTINE UNPAGB ( KPDATA, PFDATA, PMIN, PMAX, KBITS, PSCALE,
      S                    KLENG, LDARPE )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C********************************************************************
 C*
@@ -63,6 +65,8 @@ C
 C
       LOGICAL LDARPE
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('UNPAGB',0,ZHOOK_HANDLE)
       IF (LDARPE) THEN
 C**
 C     1.  -  DIRECT COMPUTING WITH 2 CASES, WHICH ENABLES PERFECT
@@ -112,5 +116,5 @@ C
 C
       ENDIF
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('UNPAGB',1,ZHOOK_HANDLE)
       END

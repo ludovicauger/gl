@@ -242,5 +242,5 @@ C
  9138 FORMAT(' Maximum printable Length of File Names (most cases)..',
      S       I5,' Characters')
 C
-      IF (LHOOK) CALL DR_HOOK('LFICFG',1,ZHOOK_HANDLE)
+
       END

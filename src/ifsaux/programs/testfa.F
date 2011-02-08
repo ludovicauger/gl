@@ -1,4 +1,6 @@
       PROGRAM TESTFA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C****
 C        Programme *TESTFA* - programme interactif de test
 C     des interfaces de fichier ARPEGE.
@@ -55,6 +57,8 @@ C
 C
       DATA IDATEF / 1990,  2, 15, 12,  0,   1,  0, 24,   1, 0, 0 /
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('TESTFA',0,ZHOOK_HANDLE)
       ZPIS2=ASIN (1.)
       IREP=JPNIIL
       NFIOUV=0
@@ -705,5 +709,5 @@ C
 C
  1000 CONTINUE
 C
-      STOP
+      IF (LHOOK) CALL DR_HOOK('TESTFA',1,ZHOOK_HANDLE)
       END

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE READ_SURFC0_ARO(HREC,HFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READC0* - routine to read an integer
@@ -65,6 +67,8 @@ CHARACTER(LEN=8) :: CGROUND
 !
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFC0_ARO',0,ZHOOK_HANDLE)
 KRESP = 0
 !
 IF (CFILETYPE=='LFI') THEN
@@ -108,4 +112,5 @@ END IF
 !----------------------------------------------------------------------------
 CALL ERROR_READ(NLUOUT,HREC,KRESP)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFC0_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFC0_ARO

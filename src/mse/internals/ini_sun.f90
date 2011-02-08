@@ -2,6 +2,8 @@
       SUBROUTINE INI_SUN (PGEMU, PGELAM, KYEAR, KMONTH, KDAY, PTIME, &
                           PSOVR, PSINDEL, PCOSDEL, &
                           PZENITH, PCOSZEN, PSINZEN, PAZIMSOL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################
 !
 !!****  *SUNPOS$n * - routine to compute the position of the sun
@@ -107,6 +109,8 @@ INTEGER :: JI
 !*       1.    COMPUTES THE DAY OF THE YEAR
 !              ----------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_SUN',0,ZHOOK_HANDLE)
 INOBIS(:) = (/0,31,59,90,120,151,181,212,243,273,304,334/)
 IBIS(0) = INOBIS(0)
 DO JI=1,11
@@ -194,4 +198,5 @@ IF (PRESENT(PSINZEN )) PSINZEN =ZSINZEN
 IF (PRESENT(PAZIMSOL)) PAZIMSOL=ZAZIMSOL
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INI_SUN',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_SUN

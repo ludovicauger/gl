@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE SVJAC (Y, YH, LDYH, EWT, FTEM, SAVF, WM, IWM, F, JAC,
      1                 IERPJ, RPAR, IPAR, KMI, KINDEX)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C     ################################################################
       EXTERNAL F, JAC
       REAL Y, YH, EWT, FTEM, SAVF, WM, RPAR
@@ -109,6 +111,8 @@ C-----------------------------------------------------------------------
 C
       DATA ONE /1.0E0/, THOU /1000.0E0/, ZERO /0.0E0/, PT1 /0.1E0/
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SVJAC',0,ZHOOK_HANDLE)
       IERPJ = 0
       HRL1 = H*RL1
 C See whether J should be evaluated (JOK = -1) or not (JOK = 1). -------
@@ -188,6 +192,7 @@ C Multiply Jacobian by scalar, add identity, and do LU decomposition. --
       NLU = NLU + 1
       CALL SGEFA (WM(3), N, N, IWM(31), IER)
       IF (IER .NE. 0) IERPJ = 1
+      IF (LHOOK) CALL DR_HOOK('SVJAC',1,ZHOOK_HANDLE)
       RETURN
       ENDIF
 C End of code block for MITER = 1 or 2. --------------------------------
@@ -216,8 +221,10 @@ C
         IF (ABS(DI) .EQ. ZERO) GO TO 330
         WM(I+2) = PT1*R0/DI
  320    CONTINUE
+      IF (LHOOK) CALL DR_HOOK('SVJAC',1,ZHOOK_HANDLE)
       RETURN
  330  IERPJ = 1
+      IF (LHOOK) CALL DR_HOOK('SVJAC',1,ZHOOK_HANDLE)
       RETURN
       ENDIF
 C End of code block for MITER = 3. -------------------------------------
@@ -304,6 +311,7 @@ C Multiply Jacobian by scalar, add identity, and do LU decomposition.
       NLU = NLU + 1
       CALL SGBFA (WM(3), MEBAND, N, ML, MU, IWM(31), IER)
       IF (IER .NE. 0) IERPJ = 1
+      IF (LHOOK) CALL DR_HOOK('SVJAC',1,ZHOOK_HANDLE)
       RETURN
 C End of code block for MITER = 4 or 5. --------------------------------
 C

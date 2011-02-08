@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_READ_PRE_SEAF_DAT_CONF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_PRE_SEAF_DAT_CONF(HPROGRAM,KLUOUT,TPTIME)
@@ -17,6 +19,8 @@ END MODULE MODI_READ_PRE_SEAF_DAT_CONF
 !
 !     #######################################################
       SUBROUTINE READ_PRE_SEAF_DAT_CONF(HPROGRAM,KLUOUT,TPTIME)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *READ_PRE_SEAF_DAT_CONF* - routine to read the date in namelist
@@ -79,6 +83,8 @@ INTEGER           :: ILUNAM         ! Logical unit of namelist file
 LOGICAL           :: GFOUND         ! Return code when searching namelist
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_PRE_SEAF_DAT_CONF',0,ZHOOK_HANDLE)
 NYEAR=NUNDEF
 NMONTH=NUNDEF
 NDAY=NUNDEF
@@ -104,4 +110,5 @@ TPTIME%TIME       = XTIME
 !
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_PRE_SEAF_DAT_CONF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PRE_SEAF_DAT_CONF

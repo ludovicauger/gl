@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITE_DIAG_SEB_SURF_ATM_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITE_DIAG_SEB_SURF_ATM_n(HPROGRAM)
@@ -12,6 +14,8 @@ END MODULE MODI_WRITE_DIAG_SEB_SURF_ATM_n
 !
 !     #################################
       SUBROUTINE WRITE_DIAG_SEB_SURF_ATM_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################
 !
 !!****  *WRITE_DIAG_SEB_SURF_ATM_n* - writes surface diagnostics
@@ -78,6 +82,8 @@ INTEGER           :: JSW
 !
 !         Initialisation for IO
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_SURF_ATM_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'FULL  ','SURF  ','WRITE')
 !
 IF (N2M>=1) THEN
@@ -264,4 +270,5 @@ END IF
 CALL END_IO_SURF_n(HPROGRAM)
 !
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_SEB_SURF_ATM_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_DIAG_SEB_SURF_ATM_n

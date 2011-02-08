@@ -15,6 +15,9 @@
 !                                           : and special external variable name (index 13)
 !    23/10/2009  C.Payan : Polar Winds (satob case) from NOAAs added
 !    20/01/2010  C.Payan : Polar Winds (satob case) from Metops added, Metop-B for scatt added
+!    02/04/2010  C.Payan : 36t2 ice-sea QC now handled in blacklist, scattsst limit
+!    04/06/2010  N.Saint-Ramond : remove blacklisting of Metop/GRAS instrument, don't use data below 8km (10 km in tropics)
+!    07/06/2010  N.Saint-Ramond : modify selection of rh2m : remove ship and coastal stations.
 !                                          
 !
 
@@ -183,6 +186,9 @@ const tovsland = 0.01;
 const satobland = 0.0;
 const scattland = 0.1;
 
+!ICEMASK
+const scattsst = 278.0;
+
 !RETR_TYP for TOVS
 const cloudy = 8;
 const partly_cloudy = 16;
@@ -303,6 +309,8 @@ if (OBSTYP = synop) then
     endif;
 
    if (VARIAB = rh2m) then
+	if (CODTYP in (21, 22, 23, 24)) then fail(CONSTANT); endif;
+	if (RLSMASK < 0.5) then fail(CONSTANT); endif;
         if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
    endif;
 
@@ -393,8 +401,14 @@ endif;
 if (OBSTYP = scatt) then
 
     if (STATID) notin ("     002","     004","     005","     281") then fail (CONSTANT); endif;
+
     if VARIAB notin (ambigv,ambigu) then fail(CONSTANT); endif;
+
+!  land-sea mask
     if (RLSMASK > scattland) then fail(CONSTANT); endif;
+
+!  sea-ice mask
+    if (MODTS < scattsst) then fail(CONSTANT); endif;
 
 endif;
 
@@ -741,9 +755,17 @@ if (OBSTYP = limb) and (CODTYP = pgpsro) then
        fail(CONSTANT);
    endif;
 
+   ! blacklist METOP/GRAS measurements
+   if STATID in ("     004") then
+      ! remove all data below 8 km
+      if (PRESS_RL < 8000.) then fail(CONSTANT); endif;
+      ! remove biased bending angles in tropics
+      if ((abs(LAT) < 20.) and (PRESS_RL < 10000.)) then fail(CONSTANT); endif;
+   endif;
+
    ! monitor data from new satellites
-   if STATID in ("     004","     723","     042","     820") then
-                 !    METOP,   GRACE-B,TERRASAR-X,     SAC-C
+   if STATID in ("     723","     042","     820") then
+                 !   GRACE-B,TERRASAR-X,     SAC-C
        fail(EXPERIMENTAL);
    endif;
 

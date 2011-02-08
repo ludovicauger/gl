@@ -1,4 +1,6 @@
 MODULE MODI_INIT_WRITE_TXT
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE 
 
@@ -22,6 +24,8 @@ END MODULE MODI_INIT_WRITE_TXT
 !---------------------------------------------------
 !     ######################
       SUBROUTINE INIT_WRITE_TXT(HREC,OWFL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !!****  *INIT_WRITE_TXT_n* Initialize array name to be written and associated
@@ -63,6 +67,8 @@ LOGICAL                             :: LMATCH
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_WRITE_TXT',0,ZHOOK_HANDLE)
 IPVAR=JPVAR
 !
 IF ( COUNT(CVAR(:)=='                ') == IPVAR ) THEN
@@ -176,5 +182,6 @@ NIND=IVAR
 !
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_WRITE_TXT',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_WRITE_TXT
 

@@ -37,6 +37,8 @@ SUBROUTINE CACLSST
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Hamrud      01-Jul-2006 Revised surface fields
+!    K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!    R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 !      ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,11 +55,14 @@ USE YOMPHY1  , ONLY : TMERGL
 USE YOMRIP   , ONLY : NINDAT
 USE YOMTAG   , ONLY : MTAGGSUM
 USE YOMSTA   , ONLY : RDTDZ1
-USE YOMCST   , ONLY : RG       ,RDAY
+USE YOMCST   , ONLY : RG
 USE SURFACE_FIELDS_MIX, ONLY : SD_VX, YSD_VX, SP_CI, YSP_CI
 USE QACTEX   , ONLY : NSSTLIS  ,RCLISST  ,NSEAICE  ,LECSST
 USE QACLIM   , ONLY : LCLIM
+USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
 USE MPL_MODULE
+
+!      ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -70,25 +75,32 @@ CHARACTER (LEN = 16) ::  CLNOMF
 LOGICAL :: LLEX
 
 INTEGER(KIND=JPIM) :: IEND, IHIS, INDEX, IA2, IM2, IJ2, ILDAT, ITAG, &
- & IPROLEC, IREP, IST, JL, JSTGLO, IADAT, IFDAT, IA1, IM1, IJ1, IINF,IBLK &
- & ,NECSST, NLBSST
+ & IPROLEC, IREP, IST, JL, JSTGLO, IADAT, IFDAT, IA1, IM1, IJ1, IINF, IBLK, &
+ & INECSST
 
 REAL(KIND=JPRB) :: ZSL1, ZSL2, ZSL3, ZLICE, ZCAL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZFMIN, ZFMAX, ZFMEAN
 
+!      ------------------------------------------------------------------
+
 #include "fcttim.h"
 
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "cchien.intfb.h"
-#include "chien.intfb.h"
-#include "disgrid.intfb.h"
 #include "updcal.intfb.h"
+
+!      ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CACLSST',0,ZHOOK_HANDLE)
+!      ------------------------------------------------------------------
 
 !**----------------------------------------------------------------------------
 !**   1.    Recuperation du champ climatologique de SST.
 !**         -------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CACLSST',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'(/,''entree subroutine CACLSST '')')
 
 IF (RCLISST == 0.0_JPRB ) THEN
@@ -181,8 +193,7 @@ ELSE
 
       IF (NSEAICE > 0) THEN
         CALL FACILE(IREP,NULCL1,'SURF',0,'SEA.ICE.CONC',ZHIS,.FALSE.)
-        ZICE(1:NGPTOT)=ZHIS(1:NGPTOT)
-        CALL DISGRID(1,0,NGPTOTG,ZHIS)
+        CALL DISGRID_SEND(1,ZHIS,1,ZICE)
       ENDIF
       CALL FAIRME(IREP,NULCL1,'UNKNOWN')
     ENDIF
@@ -190,7 +201,7 @@ ELSE
     IF (NPROC > 1) THEN
       ITAG=MTAGGSUM+147
       CALL MPL_BROADCAST(NSEAICE,KROOT=IPROLEC,KTAG=ITAG,CDSTRING='CACLSST:')
-      IF (MYPROC /= IPROLEC .AND. NSEAICE > 0) CALL DISGRID(1,1,NGPTOT,ZICE)
+      IF (MYPROC /= IPROLEC .AND. NSEAICE > 0) CALL DISGRID_RECV(IPROLEC,1,ZICE,1)
     ENDIF
 
   ENDIF    ! fin fichier glace present
@@ -259,7 +270,7 @@ ELSE
       IF (NSSTLIS > 0) THEN
         CALL FACILE(IREP,NULCL2,'SURF',0,'SST.CLIM.',ZHIS,.FALSE.)
         ZSST(1:NGPTOT)=ZHIS(1:NGPTOT)
-        CALL DISGRID(1,0,NGPTOTG,ZHIS)
+        CALL DISGRID_SEND(1,ZHIS,1,ZSST)
       ENDIF
       CALL FAIRME(IREP,NULCL2,'UNKNOWN')
     ENDIF
@@ -267,7 +278,7 @@ ELSE
     IF (NPROC > 1) THEN
       ITAG=MTAGGSUM+148
       CALL MPL_BROADCAST(NSSTLIS,KROOT=IPROLEC,KTAG=ITAG,CDSTRING='CACLSST:')
-      IF (MYPROC /= IPROLEC .AND. NSSTLIS > 0) CALL DISGRID(1,1,NGPTOT,ZSST)
+      IF (MYPROC /= IPROLEC .AND. NSSTLIS > 0) CALL DISGRID_RECV(IPROLEC,1,ZSST,1)
     ENDIF
 
   ENDIF             ! fin fichier present
@@ -332,12 +343,12 @@ ENDIF
 !**         -------------------------------------------
 
 IF (LECSST) THEN
-  NECSST = 1
+  INECSST = 1
 ELSE
-  NECSST = 0
+  INECSST = 0
 ENDIF
 
-IF (NECSST == 1) THEN
+IF (INECSST == 1) THEN
 
   WRITE(NULOUT,*)' Try to read ECMWF SST and SIC'
   CLNOMF='ICMSH'//CNMEXP(1:4)//'SST'
@@ -373,8 +384,7 @@ IF (NECSST == 1) THEN
 !**   Read ECMWF SST and SIC
       WRITE(NULOUT,*) ' Read SEA.TEMPERA'
       CALL FACILE(IREP,NULCL1,'SURF',0,'SEA.TEMPERA',ZHIS,.FALSE.)
-      ZSST(1:NGPTOT)=ZHIS(1:NGPTOT)
-      CALL DISGRID(1,0,NGPTOTG,ZHIS)
+      CALL DISGRID_SEND(1,ZHIS,1,ZSST)
 
       ZFMIN = MINVAL(ZSST)
       ZFMAX = MAXVAL(ZSST)
@@ -383,8 +393,7 @@ IF (NECSST == 1) THEN
 
       WRITE(NULOUT,*) ' Read SEA.ICECONC'
       CALL FACILE(IREP,NULCL1,'SURF',0,'SEA.ICECONC',ZHIS,.FALSE.)
-      ZICE(1:NGPTOT)=ZHIS(1:NGPTOT)
-      CALL DISGRID(1,0,NGPTOTG,ZHIS)
+      CALL DISGRID_SEND(1,ZHIS,2,ZICE)
  
       ZFMIN = MINVAL(ZICE)
       ZFMAX = MAXVAL(ZICE)
@@ -396,10 +405,10 @@ IF (NECSST == 1) THEN
 
   IF (NPROC > 1) THEN
     ITAG=MTAGGSUM+146
-    CALL MPL_BROADCAST(NECSST,KROOT=IPROLEC,KTAG=ITAG,CDSTRING='CACLSST:')
-    IF (MYPROC /= IPROLEC .AND. NECSST>0) THEN
-      CALL DISGRID(1,1,NGPTOT,ZSST)
-      CALL DISGRID(1,1,NGPTOT,ZICE)
+    CALL MPL_BROADCAST(INECSST,KROOT=IPROLEC,KTAG=ITAG,CDSTRING='CACLSST:')
+    IF (MYPROC /= IPROLEC .AND. INECSST>0) THEN
+      CALL DISGRID_RECV(IPROLEC,1,ZSST,1)
+      CALL DISGRID_RECV(IPROLEC,1,ZICE,2)
     ENDIF
   ENDIF
 

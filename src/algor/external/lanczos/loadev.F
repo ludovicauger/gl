@@ -1,4 +1,6 @@
       SUBROUTINE LOADEV(EV,N,J,NRITZ,RITZ,BND,RITZV,IERR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C     .... Subroutine to load the accepted Ritz values, their associated
 C   .... error bounds and Ritz vectors back into memory from FORTRAN I/O
@@ -26,6 +28,8 @@ C     .. Local Scalars ..
       INTEGER           I, K
 C     .. Executable Statements ..
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('LOADEV',0,ZHOOK_HANDLE)
       NRITZ = 0
 CMH      OPEN (EV,FORM='UNFORMATTED')
       REWIND (EV)
@@ -37,5 +41,5 @@ CMH      OPEN (EV,FORM='UNFORMATTED')
    40 IERR = 0
       NRITZ = K - 1
    60 CONTINUE
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('LOADEV',1,ZHOOK_HANDLE)
       END

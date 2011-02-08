@@ -1,5 +1,7 @@
 !     ######spl
       subroutine sgefa(a,lda,n,ipvt,info)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       integer lda,n,ipvt(1),info
       real a(lda,1)
 c
@@ -54,6 +56,8 @@ c
 c
 c     gaussian elimination with partial pivoting
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SGEFA',0,ZHOOK_HANDLE)
       info = 0
       nm1 = n - 1
       if (nm1 .lt. 1) go to 70
@@ -100,5 +104,6 @@ c
    70 continue
       ipvt(n) = n
       if (a(n,n) .eq. 0.0e0) info = n
+      IF (LHOOK) CALL DR_HOOK('SGEFA',1,ZHOOK_HANDLE)
       return
       end

@@ -1,5 +1,7 @@
 !     ##########################
       SUBROUTINE WRITE_COVER_TEX_COVER
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 !!**** *WRITE_COVER_TEX* writes the cover data arrays into a tex file
@@ -67,7 +69,12 @@ LOGICAL           :: GLINE ! flag to write an additional horizontal line
 !
 !-------------------------------------------------------------------------------
 !
-IF (NTEX==0) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_COVER',0,ZHOOK_HANDLE)
+IF (NTEX==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_COVER',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 GLINE = .FALSE.
 !
 !
@@ -145,4 +152,5 @@ ENDDO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_COVER_TEX_COVER

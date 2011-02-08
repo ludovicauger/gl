@@ -41,6 +41,7 @@ PROGRAM BLEND
 !     C. Fischer 29-Apr-2005 - include Lopez microphysics fields
 !     O. Spaniel 04-Nov-2007 - removing of severe breaks of coding norms 
 !     R. El Khatib 17-Jun-2009 Replace parameters by allocatable arrays + cleanings
+!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 ! End Modifications
 !-----------------------------------------------------------------------------
 
@@ -95,7 +96,11 @@ NAMELIST/NAMBLEND/ CL_FNAME1,CL_FNAME2,CL_FNAME3,Z_NSIGN,L_SPEC_HYDRO,L_SPEC_NH,
 
 !-----------------------------------------------------------------------------
 
-#include "echien.intfb.h"
+INTERFACE
+#include "echien.h"
+#include "sucst_ifsaux.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
 #include "updcal.intfb.h"
 #include "posnam.intfb.h"
@@ -131,6 +136,10 @@ RPI=2.0_JPRB*ASIN(1.0_JPRB)
 RA=6371229._JPRB
 IRDAY=ISHOUR*24
 RDAY=REAL(IRDAY) !needed for fcttim :-(
+
+! ky: SUCST_IFSAUX is required to compute XRPI and XRA used in ECHIEN;
+! I am not sure that the above RA and RPI are still necessary.
+CALL SUCST_IFSAUX
 
 CL_FNAME1=''
 CL_FNAME2=''

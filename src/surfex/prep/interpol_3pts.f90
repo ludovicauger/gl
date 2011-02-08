@@ -1,5 +1,7 @@
 !     ###############################
       MODULE MODI_INTERPOL_3PTS
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 INTERFACE
 !
@@ -25,6 +27,8 @@ END MODULE MODI_INTERPOL_3PTS
 !
 !     #########################################################
       SUBROUTINE INTERPOL_3PTS(KLUOUT,KCODE,PX,PY,PFIELD)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################
 !
 !!**** *INTERPOL_3PTS* interpolates with spline f77 programs a 2D field
@@ -113,6 +117,8 @@ INTEGER                          :: ISCAN_ALL      ! number of data points
 INTEGER, DIMENSION(:), ALLOCATABLE :: IINDEX_ALL   ! list of all data points
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INTERPOL_3PTS',0,ZHOOK_HANDLE)
 IL = SIZE(PFIELD,1)
 !
 ALLOCATE(IINDEX_ALL(IL))
@@ -194,4 +200,5 @@ DEALLOCATE(IINDEX_ALL)
 DEALLOCATE(IINDEX    )
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INTERPOL_3PTS',1,ZHOOK_HANDLE)
 END SUBROUTINE INTERPOL_3PTS

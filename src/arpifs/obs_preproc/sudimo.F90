@@ -25,36 +25,41 @@ SUBROUTINE SUDIMO(KULOUT)
 !        V. Casse      : 99-08     Cleaning
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        S.Saarinen    04-Sep-2007 NMXLEN from namelist NAMDIMO
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARCMA   , ONLY :  JPMXOTP  ,JPMXOCT
-USE PARDIMO  , ONLY :       JPXSOBT  ,JPXVAR   ,JPXAREA
+USE PARCMA   , ONLY : JPMXOTP  ,JPMXOCT
+USE PARDIMO  , ONLY : JPXSOBT  ,JPXVAR   ,JPXAREA
 USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NACTIM   ,NMXSOBT  ,NMXAREA  ,&
  & NMXSET   ,NMXLEN   ,L_SPAN_KSETS_ACROSS_TSLOTS, NMXTCH, &
- & NOBTOV   ,NOBSCA   ,NOBNTV   ,&
- & NOBTOVG  ,NOBTOVBP ,NOBTOVMX ,&
+ & NOBTOV   ,NOBSCA   ,NOBNTV   ,NOBTOVG  ,NOBTOVBP ,&
  & NOBNTVBP, NOBNTVG  ,&
  & L_TASKOB_USE_SORTED_TIMES  , &
  & L_TASKOBAD_USE_SORTED_TIMES, &
  & L_TASKOBTL_USE_SORTED_TIMES
-USE YOMCT0   , ONLY :     LCANARI  ,LOBS     ,LSIMOB   ,&
- & NPROC  
+USE YOMCT0   , ONLY : LCANARI  ,LOBS     ,LSIMOB   ,NPROC  
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCMA   , ONLY : NMXNVO   ,NMXVAR   ,NMXOTP   ,&
  & NMXOCT   ,NMXDCL   ,NODEPT   ,NRESUPD  
 USE YOMLUN   , ONLY : NULNAM
 USE YOMPLDSW , ONLY : LOPT_SCALAR
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: imxlen
 character(len=20) ::  CL_ENV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "namdimo.h"
 
@@ -64,12 +69,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sucmoctp.intfb.h"
 #include "posnam.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUDIMO',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*    ------------------------------------------------------------------
 !        1. Set up the dimensions of the obs cost-function tables, i.e.
 !           number of obs types,sub-ob types,variable types, areas.
 !           -------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUDIMO',0,ZHOOK_HANDLE)
 IF(.NOT.ALLOCATED(NOBTOVBP)) THEN
   ALLOCATE(NOBTOVBP(NPROC))
   WRITE(KULOUT,9) 'NOBTOVBP',SIZE(NOBTOVBP),SHAPE(NOBTOVBP)
@@ -118,7 +126,6 @@ IF ( LSIMOB .OR. .NOT.LOBS ) THEN
   NOBNTV   = 1
   NOBTOVG  = NOBTOV
   NOBTOVBP(:)=NOBTOV
-  NOBTOVMX = NOBTOV
   NOBNTVG = NOBNTV
   NOBNTVBP(1) = NOBNTV
   NOBSCA   = 1
@@ -188,12 +195,10 @@ WRITE(UNIT=KULOUT,FMT='('' NMXOTP  ='',I7,'' NMXSOBT ='',I7,&
 WRITE(UNIT=KULOUT,FMT='('' NMXNVO  ='',I7)')NMXNVO
 WRITE(UNIT=KULOUT,FMT='('' NOBTOT  ='',I7,'' NOBTOV  ='',I7,&
  & '' NOBNTV  ='',I7,'' NOBSCA  ='',I7,/,&
- & '' NACTIM  ='',I7,&
- & '' NOBSLN  ='',I8,&
- & '' NOBTOVG ='',I7,'' NOBTOVMX='',I7,/,&
+ & '' NACTIM  ='',I7,'' NOBSLN  ='',I8,&
+ & '' NOBTOVG ='',I7,/,&
  & '' NOBTOVBP='',50(2X,10I8,/))')&
- & NOBTOT,NOBTOV,NOBNTV,NOBSCA,NACTIM,NOBSLN &
- & ,NOBTOVG,NOBTOVMX,NOBTOVBP  
+ & NOBTOT,NOBTOV,NOBNTV,NOBSCA,NACTIM,NOBSLN,NOBTOVG,NOBTOVBP  
 WRITE(UNIT=KULOUT,FMT='('' NMXSET  ='',I7,'' NMXLEN  ='',I7)')NMXSET,NMXLEN
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

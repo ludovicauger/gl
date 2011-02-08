@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_GET_LUOUT
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE GET_LUOUT(HPROGRAM,KLUOUT)
@@ -14,6 +16,8 @@ END MODULE MODI_GET_LUOUT
 !
 !     #######################################################
       SUBROUTINE GET_LUOUT(HPROGRAM,KLUOUT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *GET_LUOUT* - routine to get output listing logical unit
@@ -61,6 +65,8 @@ INTEGER,           INTENT(OUT) :: KLUOUT   ! Logical unit of output listing
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_LUOUT',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
   CALL MNHGET_LUOUT(HPROGRAM,KLUOUT)
 ELSE IF (HPROGRAM=='AROME ') THEN
@@ -73,4 +79,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_LUOUT',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_LUOUT

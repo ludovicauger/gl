@@ -13,6 +13,8 @@
      +                      n,x,f,g,dxmin,df1  ,
      +                      epsg,impres,io,mode,niter,nsim,iz,rz,nrz,
      +                      ifail)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c----
 c
 c     M1QN3, Version 2.0b, December 1993
@@ -110,6 +112,8 @@ c
 c---- impressions initiales et controle des arguments
 c
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('M1QN3_1DV',0,ZHOOK_HANDLE)
       if (impres.ge.1)
      /    write (io,900) n,dxmin,df1,epsg,niter,nsim,impres
 900   format (/" M1QN3 (Version 2.0b, December 1993): entry point"/
@@ -125,6 +129,7 @@ c
           mode=2
           if (impres.ge.1) write (io,901)
 901       format (/" >>> m1qn3: inconsistent call")
+          IF (LHOOK) CALL DR_HOOK('M1QN3_1DV',1,ZHOOK_HANDLE)
           return
       endif
 c
@@ -144,6 +149,7 @@ c
           mode=2
           if (impres.ge.1) write (io,902)
 902       format (/" >>> m1qn3: not enough memory allocated")
+          IF (LHOOK) CALL DR_HOOK('M1QN3_1DV',1,ZHOOK_HANDLE)
           return
       endif
 c
@@ -157,6 +163,7 @@ c
           mode=2
           if (impres.ge.1) write (io,9020)
  9020     format (/" >>> m1qn3: m is set too small in mupdts")
+          IF (LHOOK) CALL DR_HOOK('M1QN3_1DV',1,ZHOOK_HANDLE)
           return
       endif
 c
@@ -174,6 +181,7 @@ c
       if (nrz.lt.ntravu) then
           mode=2
           if (impres.ge.1) write (io,902)
+          IF (LHOOK) CALL DR_HOOK('M1QN3_1DV',1,ZHOOK_HANDLE)
           return
       endif
 c
@@ -200,6 +208,7 @@ c
      &        .or.iz(5).lt.1.or.iz(4).gt.iz(3).or.iz(5).gt.iz(3)) then
               mode=2
               if (impres.ge.1) write (io,923)
+              IF (LHOOK) CALL DR_HOOK('M1QN3_1DV',1,ZHOOK_HANDLE)
               return
           endif
           if (impres.ge.1) write (io,924)
@@ -241,7 +250,10 @@ c
      /             impres,io,mode,niter,nsim,inmemo,iz(3),iz(4),iz(5),
      /             rz(id),rz(igg),rz(idiag),rz(iaux),rz(ialpha),
      /             rz(iybar),rz(isbar),ifail)
-      if (ifail /= 0) return
+      if (ifail /= 0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('M1QN3_1DV',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 c
 c---- impressions finales
 c
@@ -261,7 +273,7 @@ c
 906   format (5x,"norm of x = ",e15.8
      /       /5x,"f         = ",e15.8
      /       /5x,"norm of g = ",e15.8)
-      return
+      IF (LHOOK) CALL DR_HOOK('M1QN3_1DV',1,ZHOOK_HANDLE)
       end
 c
 c-----------------------------------------------------------------------

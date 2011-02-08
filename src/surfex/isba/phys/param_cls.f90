@@ -1,5 +1,7 @@
 !####################
 MODULE MODI_PARAM_CLS
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
@@ -38,6 +40,8 @@ END MODULE MODI_PARAM_CLS
        SUBROUTINE PARAM_CLS(PTA, PTS, PQA, PPA, PRHOA, PZONA, PMERA, PH, PHW, &
                             PSFTH, PSFTQ, PSFZON, PSFMER,                     & 
                             PT2M, PQ2M, PHU2M, PZON10M, PMER10M               )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################################################
 !
 !!****  *PARAMCLS*  interpolates wind at 10m and temperature/humidity at 2m
@@ -76,6 +80,9 @@ END MODULE MODI_PARAM_CLS
 !!                  06/2003  (V. Masson) use of Paulson functions and
 !!                                       atmospheric level only
 !!                  11/2006  (P. LeMoigne) min value for LMO for unstable case
+!!                  01/2010  (S. Riette) XUNDEF is sent for wind where forcing
+!!                                       level is below heigt of diagnostic
+!!                                       (no extrapolation, only interpolation)
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -135,6 +142,8 @@ REAL, DIMENSION(SIZE(PTA)) :: ZEXN       ! Exner function
 REAL                       :: ZLMOMIN    ! Minimum value of ZLMO for unstable cases
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PARAM_CLS',0,ZHOOK_HANDLE)
 Z10M = 10.
 Z2M  = 2.
 !
@@ -196,6 +205,10 @@ END WHERE
 !
 !* note : is set to zero value where the law does not apply correctly
 !  (e.g. over high mountains)
+!         and is set to XUNDEF when forcing level is below 10m diagnostic level
+PZON10M(:) = XUNDEF
+PMER10M(:) = XUNDEF
+WHERE(PHW(:)>=Z10M)
 WHERE (PSFZON(:)>=0.) 
   PZON10M(:) = PZONA(:) - SQRT( PSFZON(:))/XKARMAN *(   LOG ( Z10M/PHW)           &
                                                       - PAULSON_PSIM(Z10M_O_LMO)  &
@@ -222,6 +235,7 @@ WHERE (PSFMER(:)< 0.)
                                                       - PAULSON_PSIM(Z10M_O_LMO)  &
                                                       + PAULSON_PSIM(ZH_O_LMO)    )
   PMER10M(:) = MAX ( 0., PMER10M(:) )
+END WHERE
 END WHERE
 !
 !-------------------------------------------------------------------------------
@@ -277,4 +291,5 @@ PHU2M(:) = PQ2M(:) / ZQSAT2M(:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PARAM_CLS',1,ZHOOK_HANDLE)
 END SUBROUTINE PARAM_CLS

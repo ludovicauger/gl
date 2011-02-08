@@ -498,7 +498,7 @@ C
      S ' CAUTION: this field is not packed or it will occupy more space'
         CALL FAIPAR (INUMER,INIMES,KREP,.FALSE.,CLMESS,CLNSPR,
      S               CLACTI,.FALSE.)
-      IF (LHOOK) CALL DR_HOOK('FACODX',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('FACODX',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -521,6 +521,6 @@ C
      S               CLACTI,.FALSE.)
       ENDIF
 C
+
       IF (LHOOK) CALL DR_HOOK('FACODX',1,ZHOOK_HANDLE)
-      RETURN
       END

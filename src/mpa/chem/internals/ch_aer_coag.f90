@@ -1,6 +1,8 @@
 !     ######spl
      SUBROUTINE CH_AER_COAG(PM, PSIG0, PRG0, PN0,PDMINTRA,PDMINTER,PTGAS,PMU,&
                               PLAMBDA,PRHOP0)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   #############################################
 !!
 !!   PURPOSE
@@ -111,6 +113,8 @@ REAL, DIMENSION(SIZE(PM,1),JPMODE) :: ZESG256
 REAL, DIMENSION(SIZE(PM,1)) :: ZRB0,ZRB6
 REAL, DIMENSION(SIZE(PM,1)) :: ZRES
 !-------------------------------------------------------------------------------!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_COAG',0,ZHOOK_HANDLE)
 ZTURBDS=0.001
 ZKNC(:)=2.*XBOLTZ*PTGAS(:)/(3.*PMU(:))
 !
@@ -388,4 +392,5 @@ do JI=1,(JPMODE-1)
   enddo
 enddo
 
+IF (LHOOK) CALL DR_HOOK('CH_AER_COAG',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_COAG 

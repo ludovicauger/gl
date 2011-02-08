@@ -1,5 +1,7 @@
 !      ######################
 MODULE MODI_PGD_GRID
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ######################
 !
 INTERFACE
@@ -22,6 +24,8 @@ END MODULE MODI_PGD_GRID
 !
 !     ##########################################################
       SUBROUTINE PGD_GRID(HPROGRAM,HFILE,HFILETYPE,OGRID,HGRID,KGRID_PAR,PGRID_PAR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################
 !!
 !!    PURPOSE
@@ -102,6 +106,8 @@ LOGICAL           :: GFOUND ! Flag true if namelist is present
 !*    1.      Defaults
 !             --------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_GRID',0,ZHOOK_HANDLE)
 CALL DEFAULT_GRID(HPROGRAM,CGRID)
 !
 YINIFILE  = '                         '
@@ -211,4 +217,5 @@ XMESHLENGTH = XMESHLENGTH *180. / XPI / XRADIUS
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_GRID',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_GRID

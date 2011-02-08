@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PGD_OROGRAPHY
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_OROGRAPHY(HPROGRAM,PSEA,PWATER,HFILE,HFILETYPE,OZS)
@@ -19,6 +21,8 @@ END MODULE MODI_PGD_OROGRAPHY
 !
 !     ##############################################################
       SUBROUTINE PGD_OROGRAPHY(HPROGRAM,PSEA,PWATER,HFILE,HFILETYPE,OZS)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_OROGRAPHY* monitor for averaging and interpolations of cover fractions
@@ -133,6 +137,8 @@ NAMELIST/NAM_ZS/        YZS,     YFILETYPE, XUNIF_ZS, &
 !
 !* namelist default
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',0,ZHOOK_HANDLE)
 XUNIF_ZS       = XUNDEF
 YZS            = '                          '
 YFILETYPE      = '      '
@@ -262,6 +268,7 @@ IF (OZS) THEN
   DEALLOCATE(XSUMVAL  )
   DEALLOCATE(XSUMVAL2 )
 
+  IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
   RETURN
 
 !
@@ -292,6 +299,7 @@ ELSE IF (XUNIF_ZS/=XUNDEF) THEN
   DEALLOCATE(XSUMVAL  )
   DEALLOCATE(XSUMVAL2 )
 
+  IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
   RETURN
 !
 !*    5.3     No data
@@ -480,5 +488,6 @@ END WHERE
 DEALLOCATE(NSIZE    )
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_OROGRAPHY
 

@@ -1,5 +1,7 @@
 !     #########################################################################
       SUBROUTINE LATLON_GRIDTYPE_CARTESIAN(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,PMESH_SIZE,PDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################################
 !
 !!****  *LATLON_GRIDTYPE_CARTESIAN* - routine to compute the horizontal geographic fields
@@ -64,6 +66,8 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZDY      ! size in Y conformal coordinate
 !*       1.    Projection and 2D grid parameters
 !              ---------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('LATLON_GRIDTYPE_CARTESIAN',0,ZHOOK_HANDLE)
 ALLOCATE(ZDX(SIZE(PLAT)))
 ALLOCATE(ZDY(SIZE(PLAT)))
 !
@@ -96,5 +100,6 @@ DEALLOCATE(ZDX)
 DEALLOCATE(ZDY)
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('LATLON_GRIDTYPE_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLON_GRIDTYPE_CARTESIAN
 

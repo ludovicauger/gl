@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_WATFLUX
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_PREP_WATFLUX
 !     #################################################################################
 SUBROUTINE PREP_WATFLUX(HPROGRAM,HATMFILE,HATMFILETYPE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_WATFLUX* - prepares WATFLUX fields
@@ -82,6 +86,8 @@ INTEGER :: ILUNAM         ! logical unit of namelist file
 !
 !*      1.     Default of configuration
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX',0,ZHOOK_HANDLE)
 CALL DEFAULT_PREP_WATFLUX
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -136,4 +142,5 @@ IF (LSBL) CALL PREP_WATFLUX_SBL()
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_WATFLUX

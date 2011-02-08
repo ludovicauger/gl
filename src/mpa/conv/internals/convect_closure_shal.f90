@@ -6,6 +6,8 @@
                                       KLCL, KDPL, KPBL, KCTL,                     &
                                       PUMF, PUER, PUDR, PUTHL, PURW,              &
                                       PURC, PURI, PCAPE, PTIMEC, KFTSTEPS         )
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !    ##############################################################################
 !
 !!**** Uses modified Fritsch-Chappell closure
@@ -175,6 +177,8 @@ LOGICAL, DIMENSION(KLON,KLEV) :: GWORK4    ! work array
 !               ----------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVECT_CLOSURE_SHAL',0,ZHOOK_HANDLE)
 ZTIMC(:,:) = 0.
 ZTHES2(:) = 0.
 ZWORK1(:) = 0. 
@@ -541,4 +545,5 @@ DO JK = IKB, IKE
 END DO
 !
 !
+IF (LHOOK) CALL DR_HOOK('CONVECT_CLOSURE_SHAL',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVECT_CLOSURE_SHAL

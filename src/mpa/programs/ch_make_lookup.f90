@@ -1,5 +1,7 @@
 !     ######spl
        PROGRAM CH_MAKE_LOOKUP
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ######################
 !!
 !!***  *CH_MAKE_LOOKUP*
@@ -93,6 +95,8 @@ NAMELIST /NAM_TUV/ ALAT, ALONG, IDATE, ALBNEW, DOBNEW
 !        -------------------
 !
 !      initialize az and atime
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_MAKE_LOOKUP',0,ZHOOK_HANDLE)
 DZ = ZMAX / FLOAT(NLEVEL - 1)
 DO J = 1, NLEVEL
   AZ(J) = FLOAT(J-1) * DZ
@@ -180,4 +184,5 @@ CLOSE(66)
 PRINT *, 'Lookup table file PHOTO.TUV39 has been generated.'
 PRINT *, 'CH_MAKE_LOOKUP ended correctly.'
 !
+IF (LHOOK) CALL DR_HOOK('CH_MAKE_LOOKUP',1,ZHOOK_HANDLE)
 END PROGRAM CH_MAKE_LOOKUP

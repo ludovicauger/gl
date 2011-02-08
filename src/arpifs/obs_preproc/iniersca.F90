@@ -16,18 +16,20 @@ USE YOMERSCA , ONLY : A180     ,A270     ,A360     ,ARAD     ,&
  & SIGMAX   ,XKPMAX   ,XMISMAX ,XLFRMAX  ,MBIT     ,EXPP     ,&
  & EXPPINV  ,ACMOD4   ,VALTT    ,BIAS     ,BIASBM  ,BIASABM  ,&
  & VALSPL   ,XSPL     ,TAB      ,V0       ,DV       ,&
- & XPHI0    ,DPHI     ,TETA0    ,DTETA    ,RSCAMDI  ,&
+ & DPHI     ,TETA0    ,RSCAMDI  ,&
  & MSCAMDI  ,NKNOTSP7 ,RKNOTS   ,RSPLCOEFF,RSPLEND  ,&
  & ERS_SPEED_BIASCOR  ,ASCAT_SPEED_BIASCOR
 USE YOMANCS  , ONLY : NCMBYTES ,NMDI     ,RMDI
 USE YOMLUN   , ONLY : NULOUT     ,NSCASPE  ,NSCASIG  ,NSCATAB
 USE YOMMKODB , ONLY : L_SCAT_BIASSIG
 
+! ----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBIASCOR 
-! LOCAL VARIABLES
+
+! ----------------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZVALTT(JPANT,JPCELL)
 
@@ -41,10 +43,15 @@ CHARACTER(LEN=  4) ::  CLSAT
 CHARACTER(LEN=  7) ::  CLASCAT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! ----------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
-! 1. COMPUTATIONAL CONSTANTS
+! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('INIERSCA',0,ZHOOK_HANDLE)
+! ----------------------------------------------------------------------------
+
+! 1. COMPUTATIONAL CONSTANTS
 A180=180._JPRB
 A270=270._JPRB
 A360=360._JPRB
@@ -423,10 +430,8 @@ VALTT(3,JPCELL+1)=VALTT(1,JPCELL+1)
 
 V0=1.0_JPRB
 DV=0.5_JPRB
-XPHI0=0.0_JPRB
 DPHI=5._JPRB
 TETA0=15._JPRB
-DTETA=1.0_JPRB
 
 ! 6.3 IUNIT NUMBER FOR THE FILE WITH THE TABLE
 
@@ -506,5 +511,7 @@ RSCAMDI=RMDI
 MSCAMDI=NMDI
 !     RSCAMDI=9999.
 !     MSCAMDI=9999
+
+! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('INIERSCA',1,ZHOOK_HANDLE)
 END SUBROUTINE INIERSCA

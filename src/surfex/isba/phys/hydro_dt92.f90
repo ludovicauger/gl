@@ -1,5 +1,7 @@
 !     ######################
       MODULE MODI_HYDRO_DT92
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !
@@ -62,6 +64,8 @@ END MODULE MODI_HYDRO_DT92
                             PRUNOFFD, PWSAT,                        &
                             PWG2, PWGI2,                            &
                             PPG, PRUISDT                            )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################################################
 !
 !!****  *HYDRO_DT92*  
@@ -157,6 +161,8 @@ REAL, DIMENSION(SIZE(PRUNOFFD))    :: ZPAS, ZPG_INI, ZWG2
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HYDRO_DT92',0,ZHOOK_HANDLE)
 ZPAS(:)    = 0.
 ZPG_INI(:) = 0.
 ZWG2(:)    = 0.
@@ -210,4 +216,5 @@ END WHERE
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('HYDRO_DT92',1,ZHOOK_HANDLE)
 END SUBROUTINE HYDRO_DT92

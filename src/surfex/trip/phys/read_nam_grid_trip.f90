@@ -1,5 +1,7 @@
 !######spl
 MODULE MODI_READ_NAM_GRID_TRIP
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 !
@@ -24,6 +26,8 @@ END MODULE MODI_READ_NAM_GRID_TRIP
 
 !#################################################
 SUBROUTINE READ_NAM_GRID_TRIP(HPROGRAM,PGRID_TRIP)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#################################################
 !
 !!****  *READ_NAM_GRID_TRIP* - routine to read in namelist the TRIP horizontal grid
@@ -98,6 +102,8 @@ NAMELIST/NAM_GRID_TRIP/TLONMIN, TLONMAX, TLATMIN, TLATMAX, TRES
 !
 !*       1.    opening of namelist
 ! 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_NAM_GRID_TRIP',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL OPEN_NAMELIST(HPROGRAM,'TRIP  ',ILUNAM)
@@ -134,4 +140,5 @@ CALL PUT_GRID_TRIP(PGRID_TRIP,TLONMIN,TLONMAX,TLATMIN,TLATMAX,TRES,ILON,ILAT)
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_NAM_GRID_TRIP',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_NAM_GRID_TRIP

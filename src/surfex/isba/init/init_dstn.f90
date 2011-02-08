@@ -1,6 +1,8 @@
 !     ######spl
 SUBROUTINE INIT_DST_n(HPROGRAM & ! Program calling unit
      )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 USE MODD_DST_n
 USE MODD_DST_SURF
@@ -30,6 +32,8 @@ INTEGER             :: ILUOUT
 INTEGER             :: IMI                   ! Current model
 
 !get output listing unit
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_DST_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 
 !Allocate memory for the real values which will be used by the model
@@ -169,4 +173,5 @@ DO JPATCH=1,NPATCH
    ENDDO !Loop on patches
 ENDDO    !Loop on veg-types
 
+IF (LHOOK) CALL DR_HOOK('INIT_DST_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_DST_n

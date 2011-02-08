@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_DIAG_IDEAL_n
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -24,6 +26,8 @@ END INTERFACE
 END MODULE MODI_DIAG_IDEAL_n
 !     ###############################################################################
 SUBROUTINE DIAG_IDEAL_n(HPROGRAM, PH, PLE, PRN, PGFLUX)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DIAG_IDEAL_n * - Stores IDEAL_n diagnostics
@@ -68,6 +72,8 @@ REAL, DIMENSION(:), INTENT(OUT) :: PGFLUX   ! net flux    (W/m2)
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_IDEAL_N',0,ZHOOK_HANDLE)
 IF (LSURF_BUDGET) THEN
   PH       = XH
   PLE      = XLE
@@ -77,4 +83,5 @@ END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_IDEAL_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_IDEAL_n

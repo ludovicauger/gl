@@ -28,42 +28,31 @@ SUBROUTINE SULIM
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
-
+!        K. Yessad (Jan 2010): remove useless variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLIM   , ONLY : NLAT90   ,NLAT20   ,NCENYEAL ,NSTBSID1 ,&
- & NSTBSID2 ,NSTBSID3 ,NSTBSID4 ,NSTBSID5 ,NFLLIMOP ,&
- & NSYCCHA  ,RLAT90   ,RLAT20   ,RLON360  ,RLON0    ,&
- & RCONLIM  ,RP700    ,RP250    ,RERRPP   ,RPPADJ   ,&
- & RPPLMT   ,RPPDIF   ,RRHLIM   ,RRHTLIM  ,NSTBSID_TERRA, NSTBSID_AQUA 
+USE YOMLIM   , ONLY : NSTBSID1 ,NSTBSID2 ,NSTBSID3 ,NSTBSID4 ,NSTBSID5 ,&
+ & NFLLIMOP ,RLAT20   ,RP700    ,RP250    ,&
+ & RRHLIM   ,RRHTLIM  ,NSTBSID_TERRA, NSTBSID_AQUA 
 USE YOMLUN   , ONLY : NULOUT
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SULIM',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
+
 !*       1.       NUMERICAL LIMITS
 !                 ----------------
 
 !*          1.1   LAT./LON. LIMITS
 
-IF (LHOOK) CALL DR_HOOK('SULIM',0,ZHOOK_HANDLE)
-NLAT90 = 9000
-RLAT90 =   90._JPRB
-NLAT20 = 2000
 RLAT20 =   20._JPRB
-RLON360=  360._JPRB
-RLON0  =    0.0_JPRB
-
-!*          1.2   CONVERGENCE LIMIT
-
-RCONLIM=1.0_JPRB
-
-!*          1.3   TIME LIMITS
-
-NCENYEAL = 25
 
 !*          1.4   PRESSURE LIMITS
 
@@ -91,14 +80,6 @@ NFLLIMOP(3)=   3
 RRHLIM  =   0.2_JPRB
 RRHTLIM = 233._JPRB
 
-!*          1.8   MSL PRESSURE CORRECTION (DUE TO SYNOP CODE CHANGE)
-!                 LIMITS
-
-NSYCCHA = 19820430
-RERRPP  =   106000._JPRB
-RPPADJ  =    10000._JPRB
-RPPLMT  =   100000._JPRB
-RPPDIF  =     3000._JPRB
 !*
 !-----------------------------------------------------------------------
 
@@ -106,11 +87,7 @@ RPPDIF  =     3000._JPRB
 !                 ----------
 
 WRITE(NULOUT,'(''0NUMERICAL LIMITS SETUP'')')
-!*
+
 !-----------------------------------------------------------------------
-
-!        3.       RETURN
-!                 ------
-
 IF (LHOOK) CALL DR_HOOK('SULIM',1,ZHOOK_HANDLE)
 END SUBROUTINE SULIM

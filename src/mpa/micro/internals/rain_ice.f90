@@ -1,12 +1,14 @@
 !     ######spl
-      SUBROUTINE RAIN_ICE ( OSEDIC, HSUBG_AUCV, OWARM,                            &
-                            KSPLITR, PTSTEP, KMI, KRR,                            &
+      SUBROUTINE RAIN_ICE ( OSEDIC, HSEDIM, HSUBG_AUCV, OWARM,                    &
+                            KSPLITR, KSPLITG, PTSTEP, KMI, KRR,                   &
                             PZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR, &
                             PTHT, PRVT, PRCT, PRCM, PRRT, PRRM, PRIT, PRST, PRSM, &
                             PRGT, PRGM, PTHS, PRVS, PRCS, PRRS, PRIS, PRSS, PRGS, &
                             PINPRC, PINPRR, PINPRR3D, PEVAP3D,                    &
                             PINPRS, PINPRG, PSIGS, PSEA, PTOWN,                   &
                             PRHT, PRHM, PRHS, PINPRH                              )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
 !
 !!****  * -  compute the explicit microphysical sources
@@ -158,6 +160,7 @@ IMPLICIT NONE
 !
 !
 LOGICAL,                  INTENT(IN)    :: OSEDIC ! Switch for droplet sedim.
+CHARACTER(LEN=4),         INTENT(IN)    :: HSEDIM ! Sedimentation scheme
 CHARACTER(LEN=4),         INTENT(IN)    :: HSUBG_AUCV
                                         ! Kind of Subgrid autoconversion method
 LOGICAL,                  INTENT(IN)    :: OWARM   ! .TRUE. allows raindrops to
@@ -166,6 +169,8 @@ LOGICAL,                  INTENT(IN)    :: OWARM   ! .TRUE. allows raindrops to
 !
 INTEGER,                  INTENT(IN)    :: KSPLITR ! Number of small time step 
                                       ! integration for  rain sedimendation
+INTEGER,                  INTENT(IN)    :: KSPLITG ! Number of small time step 
+                                      ! integration for graupel processes
 REAL,                     INTENT(IN)    :: PTSTEP  ! Double Time step
                                                    ! (single if cold start)
 INTEGER,                  INTENT(IN)    :: KMI     ! Model index 
@@ -227,6 +232,9 @@ INTEGER :: IJE           !
 INTEGER :: IKB           !
 INTEGER :: IKE           !
 !
+INTEGER :: JSPLIT
+INTEGER :: ISPLIT
+
 REAL    :: ZTSPLITR      ! Small time step for rain sedimentation
 !
 !
@@ -340,6 +348,8 @@ CHARACTER (LEN=16)  :: YRECFM     ! Name of the desired field in LFIFM file
 !*       1.     COMPUTE THE LOOP BOUNDS
 !   	        -----------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('RAIN_ICE',0,ZHOOK_HANDLE)
 IIB=1+JPHEXT
 IIE=SIZE(PZZ,1) - JPHEXT
 IJB=1+JPHEXT
@@ -687,11 +697,12 @@ END IF
 ZTSPLITR= PTSTEP / FLOAT(KSPLITR)
 !
 !
-!IF (CSEDIM == 'STAT') THEN
+IF (HSEDIM == 'STAT') THEN
+  ZTSPLITR=PTSTEP
   CALL RAIN_ICE_SEDIMENTATION_STAT
-!                      ELSE
-!  CALL RAIN_ICE_SEDIMENTATION_SPLIT
-!END IF
+ELSEIF (HSEDIM == 'EULE') THEN
+  CALL RAIN_ICE_SEDIMENTATION_SPLIT
+END IF
 
 !
 !
@@ -700,6 +711,7 @@ ZTSPLITR= PTSTEP / FLOAT(KSPLITR)
 !-------------------------------------------------------------------------------
 !
 !
+IF (LHOOK) CALL DR_HOOK('RAIN_ICE',1,ZHOOK_HANDLE)
 CONTAINS
 !
 !
@@ -745,6 +757,8 @@ REAL, DIMENSION(SIZE(PRHODREF,1),SIZE(PRHODREF,2),SIZE(PRHODREF,3)) :: ZCONC3D !
 !
 !        O. Initialization of for sedimentation                  
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_SEDIMENTATION_SPLIT',0,ZHOOK_HANDLE)
 IF (OSEDIC) PINPRC (:,:) = 0.
 PINPRR (:,:) = 0.
 PINPRR3D (:,:,:) = 0.
@@ -1111,7 +1125,9 @@ DO JN = 1 , KSPLITR
 !
     DO JL=1,ISEDIMH
       ZRHS(JL) = PRHS(IH1(JL),IH2(JL),IH3(JL))
+    !  PRINT*,'debug1 ZRHS JN=',JN, ZRHS(JL)
       ZRHODREFH(JL) =  PRHODREF(IH1(JL),IH2(JL),IH3(JL))
+    !  PRINT*,'debug1 ZRHODREF JN=',JN,ZRHODREFH(JL)
     END DO
 !
     ILISTLENH = 0
@@ -1127,9 +1143,14 @@ DO JN = 1 , KSPLITR
           JL = ILISTH(JJ)
              ZWSED (IH1(JL),IH2(JL),IH3(JL))= XFSEDH  * ZRHS(JL)**XEXSEDH *   &
                                         ZRHODREFH(JL)**(XEXSEDH-XCEXVT)
+        !     PRINT*,'debug2 ZWSED JN=',JN,JL,IH1(JL),IH2(JL),IH3(JL),ZRHS(JL),&
+   !&ZRHODREFH(JL),ZWSED (IH1(JL),IH2(JL),IH3(JL)),XEXSEDH,XCEXVT,XFSEDH 
        END DO
        DO JK = IKB , IKE
          PRHS(:,:,JK) = PRHS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
+         
+       !  PRINT*,'debug2 PRHS en JN=',JN,MAXVAL(ZW(:,:,JK)),MAXVAL(PRHS(:,:,JK)),MAXLOC(PRHS(:,:,JK)) 
+         
        END DO
        PINPRH(:,:) = PINPRH(:,:) + ZWSED(:,:,IKB)/XRHOLW/KSPLITR
       END IF
@@ -1162,6 +1183,7 @@ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'SEDI_BU_RRG')
 IF ( KRR == 7 .AND. LBUDGET_RH) &
                 CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'SEDI_BU_RRH')
 !
+  IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_SEDIMENTATION_SPLIT',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_SEDIMENTATION_SPLIT
 !
 !-------------------------------------------------------------------------------
@@ -1187,6 +1209,8 @@ REAL, DIMENSION(SIZE(PRHODREF,1),SIZE(PRHODREF,2),SIZE(PRHODREF,3)) :: ZCONC3D !
 !
 !*       1. Parameters for cloud sedimentation
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_SEDIMENTATION_STAT',0,ZHOOK_HANDLE)
 IF (OSEDIC) THEN
   ZRAY(:,:,:)   = 0.
   ZLBC(:,:,:)   = XLBC(1)
@@ -1569,6 +1593,7 @@ IF ( KRR == 7 .AND. LBUDGET_RH) &
                 CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'SEDI_BU_RRH')
 
 !
+  IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_SEDIMENTATION_STAT',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_SEDIMENTATION_STAT
 !
 !-------------------------------------------------------------------------------
@@ -1592,6 +1617,8 @@ INTEGER                           :: JL       ! and PACK intrinsics
 !
 !  compute the temperature and the pressure
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_NUCLEATION',0,ZHOOK_HANDLE)
 ZT(:,:,:) = PTHT(:,:,:) * ( PPABST(:,:,:) / XP00 ) ** (XRD/XCPD)
 !
 !  optimization by looking for locations where
@@ -1675,6 +1702,7 @@ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'HENU_BU_RTH')
 IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'HENU_BU_RRV')
 IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'HENU_BU_RRI')
 !
+  IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_NUCLEATION',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_NUCLEATION
 !
 !-------------------------------------------------------------------------------
@@ -1692,6 +1720,8 @@ IMPLICIT NONE
 !
 !*       3.2     compute the homogeneous nucleation source: RCHONI
 !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_SLOW',0,ZHOOK_HANDLE)
   ZZW(:) = 0.0
   WHERE( (ZZT(:)<XTT-35.0) .AND. (ZRCT(:)>XRTMIN(2)) .AND. (ZRCS(:)>0.) )
     ZZW(:) = MIN( ZRCS(:),XHON*ZRHODREF(:)*ZRCT(:)       &
@@ -1845,6 +1875,7 @@ IMPLICIT NONE
                      UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
                                                              11,'DEPG_BU_RRG')
 !
+  IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_SLOW',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_SLOW
 !
 !-------------------------------------------------------------------------------
@@ -1863,6 +1894,8 @@ REAL :: ZCRIAUTC             ! Critical cloud mixing ratio
 !
 !*       4.2    compute the autoconversion of r_c for r_r production: RCAUTR
 !
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_WARM',0,ZHOOK_HANDLE)
     ZZW(:) = 0.0
 !
     IF ( HSUBG_AUCV == 'CLFR' ) THEN
@@ -1946,6 +1979,7 @@ REAL :: ZCRIAUTC             ! Critical cloud mixing ratio
     ZW(:,:,:)=PEVAP3D(:,:,:)
     PEVAP3D(:,:,:)=UNPACK(ZZW(:),MASK=GMICRO(:,:,:),FIELD=ZW(:,:,:))
 !
+  IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_WARM',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_WARM
 !
 !-------------------------------------------------------------------------------
@@ -1962,6 +1996,8 @@ IMPLICIT NONE
 !
 !*       5.1    cloud droplet riming of the aggregates
 !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RS',0,ZHOOK_HANDLE)
   ZZW1(:,:) = 0.0
 !
   ALLOCATE(GRIM(IMICRO))
@@ -2213,6 +2249,7 @@ IMPLICIT NONE
                      UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
                                                              11,'CMEL_BU_RRG')
 !
+  IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RS',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_FAST_RS
 !
 !-------------------------------------------------------------------------------
@@ -2229,6 +2266,8 @@ IMPLICIT NONE
 !
 !*       6.1    rain contact freezing
 !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RG',0,ZHOOK_HANDLE)
   ZZW1(:,3:4) = 0.0
   WHERE( (ZRIT(:)>XRTMIN(4)) .AND. (ZRRT(:)>XRTMIN(3)) .AND.  &
                              (ZRIS(:)>0.0) .AND. (ZRRS(:)>0.0) )
@@ -2258,6 +2297,19 @@ IMPLICIT NONE
 !
 !*       6.2    compute the Dry growth case
 !
+!YS ajout time splitting
+ISPLIT=KSPLITG
+ZRCS=ZRCS*ISPLIT
+ZRRS=ZRRS*ISPLIT
+ZRIS=ZRIS*ISPLIT
+ZRSS=ZRSS*ISPLIT
+ZRGS=ZRGS*ISPLIT
+IF ( KRR == 7 ) THEN
+  ZRHS=ZRHS*ISPLIT
+ENDIF
+ZTHS=ZTHS*ISPLIT
+DO JSPLIT=1,ISPLIT
+
   ZZW1(:,:) = 0.0
   WHERE( (ZRGT(:)>XRTMIN(6)) .AND. ((ZRCT(:)>XRTMIN(2) .AND. ZRCS(:)>0.0)) )
     ZZW(:) = ZLBDAG(:)**(XCXG-XDG-2.0) * ZRHODREF(:)**(-XCEXVT)
@@ -2470,6 +2522,17 @@ IMPLICIT NONE
                                                  ! f(L_f*(RCWETG+RRWETG))
    END WHERE
  END IF
+ IF (JSPLIT==ISPLIT) THEN
+  ZRCS=ZRCS/ISPLIT
+  ZRRS=ZRRS/ISPLIT 
+  ZRIS=ZRIS/ISPLIT 
+  ZRSS=ZRSS/ISPLIT
+  ZRGS=ZRGS/ISPLIT
+  IF (KRR == 7 ) THEN  
+    ZRHS=ZRHS/ISPLIT 
+  ENDIF
+  ZTHS=ZTHS/ISPLIT 
+
   IF (LBUDGET_TH) CALL BUDGET (                                                 &
                  UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
                                                               4,'WETG_BU_RTH')
@@ -2493,6 +2556,16 @@ IMPLICIT NONE
                      UNPACK(ZRHS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
                                                              12,'WETG_BU_RRH')
   END IF
+  ZRCS=ZRCS*ISPLIT
+  ZRRS=ZRRS*ISPLIT
+  ZRIS=ZRIS*ISPLIT
+  ZRSS=ZRSS*ISPLIT
+  ZRGS=ZRGS*ISPLIT
+  IF (KRR == 7) THEN
+    ZRHS=ZRHS*ISPLIT
+  ENDIF
+  ZTHS=ZTHS*ISPLIT
+  ENDIF
 
 !
   WHERE( ZRGT(:)>XRTMIN(6) .AND. ZZT(:)<XTT                            &
@@ -2506,6 +2579,17 @@ IMPLICIT NONE
     ZTHS(:) = ZTHS(:) + (ZZW1(:,1)+ZZW1(:,4))*(ZLSFACT(:)-ZLVFACT(:)) !
   						        ! f(L_f*(RCDRYG+RRDRYG))
   END WHERE
+  IF (JSPLIT==ISPLIT) THEN
+  ZRCS=ZRCS/ISPLIT
+  ZRRS=ZRRS/ISPLIT
+  ZRIS=ZRIS/ISPLIT
+  ZRSS=ZRSS/ISPLIT
+  ZRGS=ZRGS/ISPLIT
+  IF ( KRR == 7 ) THEN
+    ZRHS=ZRHS/ISPLIT
+  ENDIF 
+  ZTHS=ZTHS/ISPLIT
+
   IF (LBUDGET_TH) CALL BUDGET (                                                    &
                  UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
                                                               4,'DRYG_BU_RTH')
@@ -2524,6 +2608,16 @@ IMPLICIT NONE
   IF (LBUDGET_RG) CALL BUDGET (                                                 &
                      UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
                                                              11,'DRYG_BU_RRG')
+  ZRCS=ZRCS*ISPLIT
+  ZRRS=ZRRS*ISPLIT
+  ZRIS=ZRIS*ISPLIT
+  ZRSS=ZRSS*ISPLIT
+  ZRGS=ZRGS*ISPLIT
+  IF (KRR==7) THEN
+    ZRHS=ZRHS*ISPLIT
+  ENDIF 
+  ZTHS=ZTHS*ISPLIT
+  ENDIF
 !
 !      WHERE ( ZZT(:) > XTT ) ! RSWETG case only
 !        ZRSS(:) = ZRSS(:) - ZZW1(:,6)
@@ -2551,6 +2645,17 @@ IMPLICIT NONE
     ZRGS(:) = ZRGS(:) - ZZW(:)
     ZTHS(:) = ZTHS(:) - ZZW(:)*(ZLSFACT(:)-ZLVFACT(:)) ! f(L_f*(-RGMLTR))
   END WHERE
+  IF (JSPLIT==ISPLIT) THEN
+  ZRCS=ZRCS/ISPLIT
+  ZRRS=ZRRS/ISPLIT
+  ZRIS=ZRIS/ISPLIT
+  ZRSS=ZRSS/ISPLIT
+  ZRGS=ZRGS/ISPLIT
+  IF (KRR == 7) THEN
+    ZRHS=ZRHS/ISPLIT
+  ENDIF
+  ZTHS=ZTHS/ISPLIT
+
     IF (LBUDGET_TH) CALL BUDGET (                                                 &
                    UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
                                                                 4,'GMLT_BU_RTH')
@@ -2560,7 +2665,12 @@ IMPLICIT NONE
     IF (LBUDGET_RG) CALL BUDGET (                                                 &
                        UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
                                                                11,'GMLT_BU_RRG')
+  ENDIF
+  
+ENDDO
+
 !
+  IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RG',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_FAST_RG
 !
 !-------------------------------------------------------------------------------
@@ -2575,6 +2685,8 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------
 !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RH',0,ZHOOK_HANDLE)
   ALLOCATE(GHAIL(IMICRO))
   GHAIL(:) = ZRHT(:)>XRTMIN(7)
   IHAIL = COUNT(GHAIL(:))
@@ -2740,7 +2852,8 @@ IMPLICIT NONE
                    ( ZRHODREF(:)*(XLMTT+(XCI-XCL)*(XTT-ZZT(:)))   ) ) / &
                          ( ZRHODREF(:)*(XLMTT-XCL*(XTT-ZZT(:))) )
 !
-      ZZW1(:,6) =  ZZW(:) - ZZW1(:,2) - ZZW1(:,3) - ZZW1(:,5) ! RCWETH+RRWETH
+      ZZW1(:,6) = MAX( ZZW(:) - ZZW1(:,2) - ZZW1(:,3) - ZZW1(:,5),1.E-15) ! RCWETH+RRWETH
+!      ZZW1(:,6) =  ZZW(:) - ZZW1(:,2) - ZZW1(:,3) - ZZW1(:,5) ! RCWETH+RRWETH
     END WHERE
     WHERE ( GHAIL(:) .AND. ZZT(:)<XTT  .AND. ZZW1(:,6)/=0.) 
 !
@@ -2849,6 +2962,7 @@ IMPLICIT NONE
                        UNPACK(ZRHS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0), &
                                                                12,'HMLT_BU_RRH')
 !
+  IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RH',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_FAST_RH
 !
 !-------------------------------------------------------------------------------
@@ -2865,6 +2979,8 @@ IMPLICIT NONE
 !
 !*       7.1    cloud ice melting
 !
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RI',0,ZHOOK_HANDLE)
   ZZW(:) = 0.0
   WHERE( (ZRIS(:)>0.0) .AND. (ZZT(:)>XTT) )
     ZZW(:)  = ZRIS(:)
@@ -2905,6 +3021,7 @@ IMPLICIT NONE
                      UNPACK(ZRIS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
                                                              9,'BERFI_BU_RRI')
 !
+  IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RI',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_FAST_RI
 !
 !-------------------------------------------------------------------------------
@@ -2926,6 +3043,8 @@ INTEGER :: JI,JJ,JK,IC
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('RAIN_ICE:COUNTJV',0,ZHOOK_HANDLE)
 IC = 0
 DO JK = 1,SIZE(LTAB,3)
   DO JJ = 1,SIZE(LTAB,2)
@@ -2940,6 +3059,7 @@ DO JK = 1,SIZE(LTAB,3)
   END DO
 END DO
 !
+IF (LHOOK) CALL DR_HOOK('RAIN_ICE:COUNTJV',1,ZHOOK_HANDLE)
 END FUNCTION COUNTJV
 !
 !-------------------------------------------------------------------------------

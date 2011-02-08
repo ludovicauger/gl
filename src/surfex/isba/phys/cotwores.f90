@@ -1,5 +1,7 @@
 !      #############
 MODULE MODI_COTWORES
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      #############
 !
 INTERFACE
@@ -108,6 +110,8 @@ SUBROUTINE COTWORES(CRESPSL,PTSTEP, PANF, PPSTF,PABC, PPOI, PAN, PPST, PANDAY, &
           PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PQDGMES,                       &
           PT1GMES, PT2GMES, PAMAX, PQDAMAX, PT1AMAX, PT2AMAX, PIACAN, PRE25,   &
           PGPP, PRDK)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################################################################
 !
 !!****  *COTWORES*  
@@ -313,6 +317,8 @@ REAL ZABC
 !
 ! initialisation: convert from K to C
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COTWORES',0,ZHOOK_HANDLE)
 ZTSPC(:)   = PTG(:) - XTT               
 ZT2(:)   = PT2(:) - XTT               
 !
@@ -468,4 +474,5 @@ ELSEIF(CRESPSL=='PRM') THEN
    PCO2FLUX(:) = ZRSOIL(:) - PVEG(:) * PPST(:)
 ENDIF        
 !
+IF (LHOOK) CALL DR_HOOK('COTWORES',1,ZHOOK_HANDLE)
 END SUBROUTINE COTWORES

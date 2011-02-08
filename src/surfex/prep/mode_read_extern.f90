@@ -1,5 +1,7 @@
 !     #####################
 MODULE MODE_READ_EXTERN
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################
 !-------------------------------------------------------------------
 CONTAINS
@@ -52,6 +54,8 @@ LOGICAL                              :: GECOCLIMAP ! T if ecoclimap is used
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_EXTERN:READ_EXTERN_DEPTH',0,ZHOOK_HANDLE)
 CALL READ_LECOCLIMAP(HPROGRAM,GECOCLIMAP)
 !
 !------------------------------------------------------------------------------
@@ -151,6 +155,7 @@ CALL PUT_ON_ALL_VEGTYPES(KNI,ILAYER,KPATCH,NVEGTYPE,ZDEPTH,PDEPTH)
 DEALLOCATE(ZDEPTH)
 !-------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_EXTERN:READ_EXTERN_DEPTH',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_EXTERN_DEPTH
 !
 !
@@ -204,6 +209,8 @@ REAL,  DIMENSION(:),   ALLOCATABLE   :: ZWFC      ! field capacity
 REAL,  DIMENSION(:),   ALLOCATABLE   :: ZWSAT     ! saturation
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_READ_EXTERN:READ_EXTERN_ISBA',0,ZHOOK_HANDLE)
 WRITE  (KLUOUT,*) ' | Reading ',HFIELD,' in externalized file'
 !
 !------------------------------------------------------------------------------
@@ -359,6 +366,7 @@ DEALLOCATE(ZFIELD)
 !
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_READ_EXTERN:READ_EXTERN_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_EXTERN_ISBA
 !
 !------------------------------------------------------------------------------

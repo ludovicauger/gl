@@ -42,6 +42,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !     --------------
 !
 !          NONE.
+!          (at last one) R. El Khatib 17-Apr-2010 : dynamic allocations for Bufr arrays
 !---------------------------------------------------------------------------
 
  USE odb_module
@@ -111,6 +112,11 @@ END INTERFACE
     RDEGREE=180.0_JPRB/RPI
 
 !----------------------------------------------------------------------------------------
+
+! Allocate Bufr arrays
+
+ call bufr_alloc
+
 
 ! Initialize ODB
 ! --------------

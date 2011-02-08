@@ -1,6 +1,8 @@
       SUBROUTINE CODEGA (PFDATA,KLENF,KBITS,KNBIT,KB1PAR,
      C                   KB2PAR,PVERT,KLENV,KGRIB,KLENG,KWORD,
      C                   KROUND,KCPACK,KSCALP,KERR,PMIN,PMAX,LDARPE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C
 C********************************************************************
@@ -224,6 +226,8 @@ C
 C
 C     CLEAR ERROR INDICATOR.
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CODEGA',0,ZHOOK_HANDLE)
       KERR = 0
 C
 C
@@ -249,6 +253,7 @@ C
                        WRITE (*,9012)
  9012                  FORMAT (TR1,'NON-ZERO VALUE IN MISSING DATA',
      C                          ' FIELD.')
+                       IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
                        RETURN
                    ENDIF
    50        CONTINUE
@@ -275,6 +280,7 @@ C
  9000         FORMAT (TR1,'NUMBER OF BITS PER DATA VALUE, ',I3,
      C                'EXCEEDS WORD LENGTH, ',I3,' OR MAXIMUM ',
      C                ' PERMITTED VALUE, ',I3)
+              IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
               RETURN
           ENDIF
 C
@@ -316,7 +322,10 @@ C
       ILBLOCK=IBLOCK
       CALL GSBYTE_MF (KGRIB(KWORD),ILBLOCK(1),IOFF,IBYTE,0,INVAL,
      S             KNBIT,'C',KLENG,KERR,KWORD,.TRUE.)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C
 C
@@ -364,6 +373,7 @@ C***
              KERR = 1
              WRITE (*,9001) KB1PAR(1)
  9001        FORMAT (TR1,'INVALID ORIGINATING CENTRE ',I3)
+             IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
              RETURN
          ENDIF
 C
@@ -383,6 +393,7 @@ C
              KERR = 2
              WRITE (*,9002) KB1PAR(2)
  9002        FORMAT (TR1,'INVALID MODEL IDENTIFICATION ',I4)
+             IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
              RETURN
          ENDIF
 C
@@ -403,6 +414,7 @@ C
              KERR = 3
              WRITE (*,9003) KB1PAR(3)
  9003        FORMAT (TR1,'INVALID GRID IDENTIFICATION ',I4)
+             IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
              RETURN
          ENDIF
 C
@@ -441,6 +453,7 @@ C
            CALL PRTBIN_MF (KB1PAR(4),8,ITEMP,IERR)
            WRITE (*,9004) ITEMP
  9004      FORMAT (TR1,'INVALID BLOCK INDICATOR FLAG ',I8.8)
+           IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
            RETURN
       ENDIF
 C
@@ -457,6 +470,7 @@ C
              KERR = 5
              WRITE (*,9005) KB1PAR(5)
  9005        FORMAT (TR1,'INVALID PARAMETER ',I4)
+             IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
              RETURN
          ENDIF
 C
@@ -477,6 +491,7 @@ C
      C   THEN
              WRITE (*,9006) KB1PAR(6)
  9006        FORMAT (TR1,'INVALID LEVEL TYPE ',I4)
+             IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
              RETURN
          ENDIF
 C
@@ -551,6 +566,7 @@ C
      C    THEN
               WRITE (*,9007) KB1PAR(7),KB1PAR(8)
  9007         FORMAT (TR1,'LEVEL DESCRIPTION ERROR ',I8,3X,I8)
+              IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
               RETURN
           ENDIF
 C
@@ -608,6 +624,7 @@ C
               WRITE (*,9008) KB1PAR(9),KB1PAR(10),KB1PAR(11),KB1PAR(12),
      C                       KB1PAR(13)
  9008         FORMAT (TR1,'INVALID DATE/TIME ',3I2,' / ',2I2)
+              IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
               RETURN
           ENDIF
 C
@@ -664,6 +681,7 @@ C
               WRITE (*,9009) KB1PAR(14),KB1PAR(15),KB1PAR(16),KB1PAR(17)
  9009         FORMAT (TR1,'TIME UNIT/TIME 1/TIME 2/INDICATOR ERROR - ',
      C                I8,2X,'/',I8,2X,'/',I8,2X,'/',I8)
+              IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
               RETURN
           ENDIF
 C
@@ -708,6 +726,7 @@ C
              WRITE (*,9013) KB1PAR(17),KB1PAR(18)
  9013        FORMAT (TR1,'INDICATOR/NUMBER AVERAGED ERROR - ',
      C                I8,2X,'/',I8)
+             IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
              RETURN
          ENDIF
 C
@@ -751,7 +770,10 @@ C
       ILBLOCK=IBLOCK
       CALL GSBYTE_MF (KGRIB(KWORD),ILBLOCK(1),IOFF,IBYTE,0,INVAL,
      S             KNBIT,'C',KLENG,KERR,KWORD,.TRUE.)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C
 C
@@ -816,6 +838,7 @@ C
      C          THEN
                      WRITE (*,*)'GRID DESCRIPTION BLOCK NOT YET DEFINED'
                      KERR = -3
+                     IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
                      RETURN
                 ENDIF
 C
@@ -840,7 +863,10 @@ C
          IL8=I
          CALL SBYTE_MF (KGRIB(KWORD),IL8,IOFF,24)
          CALL OFFSET_MF (IOFF,1,KWORD,24,KNBIT,KLENG,KERR)
-         IF (KERR.NE.0) RETURN
+         IF (KERR.NE.0)  THEN 
+           IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+           RETURN
+         ENDIF
 C
 C
 C
@@ -853,7 +879,10 @@ C
          ILBLOCK=IBLOCK
          CALL SBYTE_MF (KGRIB(KWORD),ILBLOCK(1),IOFF,8)
          CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-         IF (KERR.NE.0) RETURN
+         IF (KERR.NE.0)  THEN 
+           IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+           RETURN
+         ENDIF
 C
 C
 C
@@ -866,7 +895,10 @@ C
          ILBLOCK=IBLOCK
          CALL SBYTE_MF (KGRIB(KWORD),ILBLOCK(1),IOFF,8)
          CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-         IF (KERR.NE.0) RETURN
+         IF (KERR.NE.0)  THEN 
+           IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+           RETURN
+         ENDIF
 C
 C
 C
@@ -880,7 +912,10 @@ C
          ILB2PAR=KB2PAR
          CALL SBYTE_MF (KGRIB(KWORD),ILB2PAR(1),IOFF,8)
          CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-         IF (KERR.NE.0) RETURN
+         IF (KERR.NE.0)  THEN 
+           IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+           RETURN
+         ENDIF
 C
 C
 C
@@ -911,7 +946,10 @@ C
              ILB2PAR=KB2PAR
              CALL GSBYTE_MF (KGRIB(KWORD),ILB2PAR(2),IOFF,16,0,2,
      S                    KNBIT,'C',KLENG,KERR,KWORD,.TRUE.)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
 C            LAT/LONG OF ORIGIN.
 C            SIGN BIT SET TO 1 IF VALUES ARE NEGATIVE.
@@ -929,7 +967,10 @@ C
              ILBLOCK=IBLOCK
              CALL GSBYTE_MF (KGRIB(KWORD),ILBLOCK(1),IOFF,24,0,2,
      S                    KNBIT,'C',KLENG,KERR,KWORD,.TRUE.)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
 C            RESOLUTION FLAG.
 C
@@ -949,6 +990,7 @@ C
                     WRITE (*,9011) ITEMP
  9011               FORMAT (TR1,'INVALID RESOLUTION FLAG ',I8.8)
                     KERR = 11
+                    IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
                     RETURN
                 ENDIF
 C
@@ -964,7 +1006,10 @@ C
              ILB2PAR=KB2PAR
              CALL SBYTE_MF (KGRIB(KWORD),ILB2PAR(6),IOFF,8)
              CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
 C            LAT/LONG OF EXTREME POINT.
 C
@@ -983,7 +1028,10 @@ C
              ILLAT=ILAT
              CALL GSBYTE_MF (KGRIB(KWORD),ILLAT(1),IOFF,24,0,2,
      S                    KNBIT,'C',KLENG,KERR,KWORD,.TRUE.)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
 C
 C
@@ -992,7 +1040,10 @@ C
              ILB2PAR=KB2PAR
              CALL GSBYTE_MF (KGRIB(KWORD),ILB2PAR(9),IOFF,16,0,2,
      S                    KNBIT,'C',KLENG,KERR,KWORD,.TRUE.)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
 C            SCANNING MODE FLAGS.
 C
@@ -1018,20 +1069,27 @@ C
                     WRITE (*,9014) ITEMP
  9014               FORMAT (TR1,'INVALID SCANNING MODE FLAGS ',I8.8)
                     KERR = 12
+                    IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
                     RETURN
                 ENDIF
 C
              ILB2PAR=KB2PAR
              CALL SBYTE_MF (KGRIB(KWORD),ILB2PAR(11),IOFF,8)
              CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
 C            4 RESERVED OCTETS.
 C
              ILBLOCK=IBLOCK
              CALL GSBYTE_MF (KGRIB(KWORD),ILBLOCK(1),IOFF,8,0,4,
      S                    KNBIT,'C',KLENG,KERR,KWORD,.TRUE.)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
           ENDIF
 C
@@ -1057,21 +1115,30 @@ C
              ILB2PAR=KB2PAR
              CALL GSBYTE_MF (KGRIB(KWORD),ILB2PAR(2),IOFF,16,0,3,
      S                    KNBIT,'C',KLENG,KERR,KWORD,.TRUE.)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
 C            REPRESENTATION TYPE AND MODE.
 C
              ILB2PAR=KB2PAR
              CALL GSBYTE_MF (KGRIB(KWORD),ILB2PAR(5),IOFF,8,0,2,
      S                    KNBIT,'C',KLENG,KERR,KWORD,.TRUE.)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
 C            18 RESERVED OCTETS.
 C
              ILBLOCK=IBLOCK
              CALL GSBYTE_MF (KGRIB(KWORD),ILBLOCK(1),IOFF,8,0,18,
      S                    KNBIT,'C',KLENG,KERR,KWORD,.TRUE.)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
           ENDIF
 C
@@ -1098,7 +1165,10 @@ C
              ILLAT=ILAT
              CALL GSBYTE_MF (KGRIB(KWORD),ILLAT(1),IOFF,24,0,2,
      S                    KNBIT,'C',KLENG,KERR,KWORD,.TRUE.)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
 C*    ANGLE OF ROTATION
              ILB2PAR=KB2PAR
@@ -1106,11 +1176,17 @@ C*    ANGLE OF ROTATION
              ILEXP=IEXP
              CALL SBYTE_MF (KGRIB(KWORD),ILEXP,IOFF,8)
              CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
              ILMANT=IMANT
              CALL SBYTE_MF (KGRIB(KWORD),ILMANT,IOFF,24)
              CALL OFFSET_MF (IOFF,1,KWORD,24,KNBIT,KLENG,KERR)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
 C*    POLE OF STRETCHING
 C
@@ -1126,7 +1202,10 @@ C
              ILLAT=ILAT
              CALL GSBYTE_MF (KGRIB(KWORD),ILLAT(1),IOFF,24,0,2,
      S                    KNBIT,'C',KLENG,KERR,KWORD,.TRUE.)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
 C
 C*    STRETCHING  FACTOR
              ILB2PAR=KB2PAR
@@ -1134,11 +1213,17 @@ C*    STRETCHING  FACTOR
              ILEXP=IEXP
              CALL SBYTE_MF (KGRIB(KWORD),IEXP,IOFF,8)
              CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
              ILMANT=IMANT
              CALL SBYTE_MF (KGRIB(KWORD),ILMANT,IOFF,24)
              CALL OFFSET_MF (IOFF,1,KWORD,24,KNBIT,KLENG,KERR)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
          ENDIF
 C
 C
@@ -1154,11 +1239,17 @@ C
                  ILEXP=IEXP
                  CALL SBYTE_MF (KGRIB(KWORD),ILEXP,IOFF,8)
                  CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-                 IF (KERR.NE.0) RETURN
+                 IF (KERR.NE.0)  THEN 
+                   IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+                   RETURN
+                 ENDIF
                  ILMANT=IMANT
                  CALL SBYTE_MF (KGRIB(KWORD),ILMANT,IOFF,24)
                  CALL OFFSET_MF (IOFF,1,KWORD,24,KNBIT,KLENG,KERR)
-                 IF (KERR.NE.0) RETURN
+                 IF (KERR.NE.0)  THEN 
+                   IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+                   RETURN
+                 ENDIF
   400        CONTINUE
 C
           ENDIF
@@ -1184,6 +1275,7 @@ C
      C     THEN
                WRITE (*,*)'BIT MAP BLOCK NOT YET DEFINED'
                KERR = -3
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
                RETURN
            ENDIF
 C
@@ -1228,7 +1320,10 @@ C
       ILBLOCK=IBLOCK
       CALL SBYTE_MF (KGRIB(KWORD),ILBLOCK(1),IOFF,24)
       CALL OFFSET_MF (IOFF,1,KWORD,24,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C
 C
@@ -1258,10 +1353,12 @@ C
          IF (ICPACK.LT.0) THEN
            WRITE (*,*) 'CODEGA : COMPLEX PACKING CODE ERROR'
            KERR = -5
+           IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
            RETURN
          ELSEIF (IABS (KSCALP).GE.2**15) THEN
            WRITE (*,*) 'CODEGA : LAPLACIAN SCALING FACTOR ERROR'
            KERR = -6
+           IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
            RETURN
          ENDIF
 C
@@ -1277,7 +1374,10 @@ C
       ILFLAG=IFLAG
       CALL SBYTE_MF (KGRIB(KWORD),ILFLAG,IOFF,8)
       CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C
 C
@@ -1400,7 +1500,10 @@ C
       ILSCALX=ISCALX
       CALL SBYTE_MF (KGRIB(KWORD),ILSCALX,IOFF,16)
       CALL OFFSET_MF (IOFF,1,KWORD,16,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C
 C
@@ -1414,13 +1517,19 @@ C
         ILEXP=IEXP
         CALL SBYTE_MF (KGRIB(KWORD),ILEXP,IOFF,8)
         CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-        IF (KERR.NE.0) RETURN
+        IF (KERR.NE.0)  THEN 
+          IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+          RETURN
+        ENDIF
         ILMANT=IMANT
         CALL SBYTE_MF (KGRIB(KWORD),ILMANT,IOFF,24)
         CALL OFFSET_MF (IOFF,1,KWORD,24,KNBIT,KLENG,KERR)
       ENDIF
 C
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C
 C
@@ -1432,7 +1541,10 @@ C
       ILBITS=KBITS
       CALL SBYTE_MF (KGRIB(KWORD),ILBITS,IOFF,8)
       CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C
 C
@@ -1467,7 +1579,10 @@ C
       ILSTPA=ISTPA
       CALL SBYTE_MF (KGRIB(KWORD),ILSTPA,IOFF,16)
       CALL OFFSET_MF (IOFF,1,KWORD,16,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C     SCALING FACTOR.
 C
@@ -1480,7 +1595,10 @@ C
       ILSCALP=ISCALP
       CALL SBYTE_MF (KGRIB(KWORD),ILSCALP,IOFF,16)
       CALL OFFSET_MF (IOFF,1,KWORD,16,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C     TRUNCATION FOR UNPACKED PART OF SPECTRAL DATA, CURRENTLY
 C     ONLY TRIANGULAR TRUNCATION SUPPORTED
@@ -1489,7 +1607,10 @@ C
       ILAUXIL=IAUXIL
       CALL SBYTE_MF (KGRIB(KWORD),ILAUXIL,IOFF,24)
       CALL OFFSET_MF (IOFF,1,KWORD,24,KNBIT,KLENG,KERR)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
       ENDIF
 C***
@@ -1513,7 +1634,10 @@ C
           ILMANT=IMANT
           CALL SBYTE_MF (KGRIB(KWORD),ILMANT,IOFF,32)
           CALL OFFSET_MF (IOFF,1,KWORD,32,KNBIT,KLENG,KERR)
-          IF (KERR.NE.0) RETURN
+          IF (KERR.NE.0)  THEN 
+            IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+            RETURN
+          ENDIF
   510     CONTINUE
 C
         ELSE
@@ -1526,11 +1650,17 @@ C
              ILEXP=IEXP
              CALL SBYTE_MF (KGRIB(KWORD),ILEXP,IOFF,8)
              CALL OFFSET_MF (IOFF,1,KWORD,8,KNBIT,KLENG,KERR)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
              ILMANT=IMANT
              CALL SBYTE_MF (KGRIB(KWORD),ILMANT,IOFF,24)
              CALL OFFSET_MF (IOFF,1,KWORD,24,KNBIT,KLENG,KERR)
-             IF (KERR.NE.0) RETURN
+             IF (KERR.NE.0)  THEN 
+               IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+               RETURN
+             ENDIF
  520         CONTINUE
 C
           ENDIF
@@ -1553,7 +1683,10 @@ C
       CALL PACKGB (PFDATA(IREP+1),PFDATA(IREP+1),ZREFER,ZSCALE,ILENFM)
       CALL GSBYTE_MF (KGRIB(KWORD),PFDATA(IREP+1),IOFF,KBITS,0,ILENFM,
      S             KNBIT,'C',KLENG,KERR,KWORD,.TRUE.)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C
 C
@@ -1585,7 +1718,10 @@ C
               ILBLOCK=IBLOCK
               CALL SBYTE_MF (KGRIB(KWORD),ILBLOCK(1),IOFF,ILNIL)
               CALL OFFSET_MF (IOFF,1,KWORD,ILNIL,KNBIT,KLENG,KERR)
-              IF (KERR.NE.0) RETURN
+              IF (KERR.NE.0)  THEN 
+                IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+                RETURN
+              ENDIF
           ENDIF
 C
       ILBIN = (KWORD-IPW) * KNBIT + IOFF - IPB
@@ -1641,7 +1777,10 @@ C
       ILBLOCK=IBLOCK
       CALL GSBYTE_MF (KGRIB(KWORD),ILBLOCK(1),IOFF,8,0,4,
      S             KNBIT,'C',KLENG,KERR,KWORD,.FALSE.)
-      IF (KERR.NE.0) RETURN
+      IF (KERR.NE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 C
 C
 C***
@@ -1676,6 +1815,6 @@ C
              KWORD = KWORD + I
          ENDIF
 C
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('CODEGA',1,ZHOOK_HANDLE)
       END
 

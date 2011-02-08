@@ -1,5 +1,7 @@
 !     ###########################
       MODULE MODI_GET_TRIP_SIZE_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################
 INTERFACE
       SUBROUTINE GET_TRIP_SIZE_n(KX,KY)
@@ -15,6 +17,8 @@ END MODULE MODI_GET_TRIP_SIZE_n
 !
 !     #####################################################
       SUBROUTINE GET_TRIP_SIZE_n(KX,KY)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################################
 !
 !!****  *GET_TRIP_SIZE_n* - routine to get X/Y size
@@ -57,9 +61,12 @@ INTEGER,           INTENT(OUT)   :: KY       ! number of Y points of this surfac
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_TRIP_SIZE_N',0,ZHOOK_HANDLE)
 KX = SIZE(XAREA,1)
 KY = SIZE(XAREA,2)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_TRIP_SIZE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_TRIP_SIZE_n

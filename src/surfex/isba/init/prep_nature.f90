@@ -1,5 +1,7 @@
 !   ############################
     MODULE MODI_PREP_NATURE
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_PREP_NATURE
 !     #################################################################################
 SUBROUTINE PREP_NATURE(HPROGRAM,HATMFILE,HATMFILETYPE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *PREP_NATURE* - chooses type of scheme to prepare for nature
@@ -65,12 +69,15 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_NATURE',0,ZHOOK_HANDLE)
 IF (CNATURE=='ISBA  ' .OR. CNATURE=='TSZ0  ' ) THEN
   CALL PREP_ISBA(HPROGRAM,HATMFILE,HATMFILETYPE)
 END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_NATURE',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_NATURE
 
 

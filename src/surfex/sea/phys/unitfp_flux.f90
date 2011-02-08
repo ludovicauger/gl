@@ -1,4 +1,6 @@
 MODULE MODI_UNITFP_FLUX
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   INTERFACE 
     SUBROUTINE UNITFP_FLUX(PZ0SEA,PTA,PEXNA,PRHOA,PSST,PEXNS,PQA,  &
          & PVMOD,PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,PCE,PRI,&
@@ -42,6 +44,8 @@ END MODULE MODI_UNITFP_FLUX
     SUBROUTINE UNITFP_FLUX(PZ0SEA,PTA,PEXNA,PRHOA,PSST,PEXNS,PQA,  &
          & PVMOD,PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,PCE,PRI,&
          & PRESA,PRAIN,PZ0HSEA)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################################
 !
 !
@@ -194,6 +198,8 @@ INTEGER                         :: JCOUNTCVGA,JCOUNTCVGB, JCOUNTCVGC    !loop in
 !
 !       1.1   Constants and parameters
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('UNITFP_FLUX',0,ZHOOK_HANDLE)
 ITERMAX=6
 ZRVSRDM1  = XRV/XRD-1.
 ZRDSRV    = XRD/XRV
@@ -465,6 +471,7 @@ PZ0HSEA(:) = PZ0SEA(:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('UNITFP_FLUX',1,ZHOOK_HANDLE)
 CONTAINS 
 !-------------------------------------------------------------------------------
 !
@@ -524,6 +531,8 @@ REAL ::  ZA0,ZA1,ZA2,ZA3,ZA4! coefficients of the polynomial function
 !*       1.     COMPUTE CDN in FUNCTION of WIND INTENSITY
 !               -----------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('UNITFP_FLUX:CDNFCT',0,ZHOOK_HANDLE)
 IF (PWIND<=16.8) THEN
   ZA0=1.3013E-3
   ZA1=-1.2719E-4
@@ -547,6 +556,7 @@ ENDIF
 PCALCDN=ZA0 + ZA1*PWIND + ZA2*PWIND**2 + ZA3*PWIND**3 &
      &+ ZA4*PWIND**4
 !
+IF (LHOOK) CALL DR_HOOK('UNITFP_FLUX:CDNFCT',1,ZHOOK_HANDLE)
 END FUNCTION CDNFCT
 !-------------------------------------------------------------------------------
 !!              #########################################
@@ -604,6 +614,8 @@ REAL ::  ZB0,ZB1,ZB2,ZB3,ZB4,ZB5 ! coefficients of the polynomial function
 !*       1.     COMPUTE CHN in FUNCTION of WIND INTENSITY
 !               -----------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('UNITFP_FLUX:CHNFCT',0,ZHOOK_HANDLE)
 IF (PWIND<=33.) THEN
   ZB0=1.2536E-3
   ZB1=-1.2455E-4
@@ -623,6 +635,7 @@ ENDIF
 PCALCHN=ZB0 + ZB1*PWIND + ZB2*PWIND**2 + ZB3*PWIND**3&
      & + ZB4*PWIND**4 + ZB5*PWIND**5
 !
+IF (LHOOK) CALL DR_HOOK('UNITFP_FLUX:CHNFCT',1,ZHOOK_HANDLE)
 END FUNCTION CHNFCT
 !-------------------------------------------------------------------------------
 !!              #########################################
@@ -680,6 +693,8 @@ REAL ::  ZC0,ZC1,ZC2,ZC3,ZC4 ! coefficients of the polynomial function
 !*       1.     COMPUTE CEN in FUNCTION of WIND INTENSITY
 !               -----------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('UNITFP_FLUX:CENFCT',0,ZHOOK_HANDLE)
 IF (PWIND<=29.) THEN
   ZC0=1.2687E-3
   ZC1=-1.1384E-4
@@ -703,6 +718,7 @@ ENDIF
 PCALCEN=ZC0 + ZC1*PWIND + ZC2*PWIND**2 + ZC3*PWIND**3&
     & + ZC4*PWIND**4
 !
+IF (LHOOK) CALL DR_HOOK('UNITFP_FLUX:CENFCT',1,ZHOOK_HANDLE)
 END FUNCTION CENFCT
 
 !############################################################################
@@ -750,6 +766,8 @@ REAL :: ZCHIC,ZCHIK,ZPSIC,ZPSIK,ZF
 REAL, PARAMETER :: XBTA=16.,XGMA=7.
 !
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('UNITFP_FLUX:PSIFUNCT',0,ZHOOK_HANDLE)
 IF(PZL==0.) THEN
   PSIFCT=0.0
 ELSEIF(PZL>0.) THEN
@@ -770,6 +788,7 @@ ELSE
   PSIFCT=ZF*ZPSIK+(1.0-ZF)*ZPSIC
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('UNITFP_FLUX:PSIFUNCT',1,ZHOOK_HANDLE)
 END FUNCTION PSIFUNCT
 
 END SUBROUTINE UNITFP_FLUX

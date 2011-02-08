@@ -1,5 +1,7 @@
 !   ################################
     MODULE MODI_PREP_HOR_OCEAN_FIELDS
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ################################
 !
 INTERFACE
@@ -24,6 +26,8 @@ END INTERFACE
 END MODULE MODI_PREP_HOR_OCEAN_FIELDS
 !     #######################################################
 SUBROUTINE PREP_HOR_OCEAN_FIELDS(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,OUNIF)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !
@@ -88,6 +92,8 @@ INTEGER                             :: J, JLEV   ! loop counters
 !---------------------------------------------------------------------------
 !
 !*      3.     Treatment of oceanic temperature
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_OCEAN_FIELDS',0,ZHOOK_HANDLE)
 YSURF='TEMP_OC'
 YNCVARNAME='temperature'
 CALL PREP_HOR_OCEAN_FIELD(HPROGRAM,HFILE,HFILETYPE,KLUOUT,OUNIF,YSURF,YNCVARNAME)
@@ -149,4 +155,5 @@ IF (IL/=0) THEN
 !---------------------------------------------------------------------------
 ENDIF
 !----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_OCEAN_FIELDS',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_HOR_OCEAN_FIELDS

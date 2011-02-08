@@ -1,4 +1,6 @@
       SUBROUTINE MINV(AB,N,LDBA,ZSCRA,DET1,TOL,M,MODE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       IMPLICIT LOGICAL (L)
       INTEGER N,LDBA,M,MODE
       REAL TOL,DET1
@@ -13,6 +15,8 @@ c     internal variables
      &                      N_DOUBLE_KIND=KIND(DL)
 c
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MINV',0,ZHOOK_HANDLE)
       IF (LDBA.NE.N) THEN
            write(6,*)  '  ERROR IN MINV -- Matrix MUST be square'
            CALL ABOR1 ('  ERROR IN MINV -- Matrix MUST be square')
@@ -34,6 +38,7 @@ C
       CALL GECO
       IF(RCOND.LE.TOL) THEN
           WRITE(6,*)'MINV : MATRIX IS SINGULAR  '
+          IF (LHOOK) CALL DR_HOOK('MINV',1,ZHOOK_HANDLE)
           RETURN
       ENDIF
 C  
@@ -85,6 +90,7 @@ C
       ENDIF
 C  
 c
+      IF (LHOOK) CALL DR_HOOK('MINV',1,ZHOOK_HANDLE)
       RETURN
 
       CONTAINS
@@ -92,6 +98,8 @@ c
 
 c--- simulate LINPAC routines SGECO/DGECO using LAPACK
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MINV:GECO',0,ZHOOK_HANDLE)
       ANORM= 0.
       DO J = 1, N
         ANORM = MAX(ANORM,SUM(ZMAT(1:N,J)))
@@ -127,6 +135,7 @@ c--- simulate LINPAC routines SGECO/DGECO using LAPACK
 
       ENDIF
 
+      IF (LHOOK) CALL DR_HOOK('MINV:GECO',1,ZHOOK_HANDLE)
       RETURN
       END SUBROUTINE GECO
 
@@ -134,6 +143,8 @@ c--- simulate LINPAC routines SGECO/DGECO using LAPACK
 
 c--- simulate LINPAC routines SGEDI/DGEDI using LAPACK
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MINV:GEDI',0,ZHOOK_HANDLE)
       DET(1) = 1.0E0
       DET(2) = 0.0E0
       TEN = 10.0E0
@@ -172,6 +183,7 @@ c--- simulate LINPAC routines SGEDI/DGEDI using LAPACK
         ENDIF
       ENDIF
       
+      IF (LHOOK) CALL DR_HOOK('MINV:GEDI',1,ZHOOK_HANDLE)
       RETURN
       END SUBROUTINE GEDI
 

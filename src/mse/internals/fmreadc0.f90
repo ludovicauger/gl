@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE FMREADC0(HFILEM,HRECFM,HFIPRI,KLENG,HFIELD,KGRID,&
                            KLENCH,HCOMMENT,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *FMREADL1* - routine to read a logical scalar into a "FM"-file
@@ -69,6 +71,8 @@ INTEGER(KIND=8), DIMENSION(:), ALLOCATABLE   :: IFIELD
 INTEGER                                      :: ILENG
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FMREADC0',0,ZHOOK_HANDLE)
 ILENG=LEN(HFIELD)
 ALLOCATE(IFIELD(ILENG))
 !
@@ -83,4 +87,5 @@ END IF
 !
 DEALLOCATE(IFIELD)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FMREADC0',1,ZHOOK_HANDLE)
 END SUBROUTINE FMREADC0

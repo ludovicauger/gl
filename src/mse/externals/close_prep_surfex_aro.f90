@@ -1,5 +1,7 @@
 !     #######################################################
       SUBROUTINE CLOSE_PREP_SURFEX_ARO
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *CLOSE_PREP_SURFEX_ARO* - routine to close things
@@ -51,6 +53,8 @@ INTEGER             ::IRESP
 !
 !    Fermeture fichier FM-sortie
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CLOSE_PREP_SURFEX_ARO',0,ZHOOK_HANDLE)
 IF (MYPROC == 1) THEN
 CALL FMCLOS(COUTFILE,'KEEP',COUT,IRESP)
 END IF
@@ -58,4 +62,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('CLOSE_PREP_SURFEX_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOSE_PREP_SURFEX_ARO

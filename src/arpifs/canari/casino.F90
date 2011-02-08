@@ -12,31 +12,36 @@ USE QAPABO   , ONLY : JPBLAN   ,JPBLAS   ,JPBLOE   ,JPBLOW   ,&
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOBA   , ONLY : MNBOTP
 USE YOMANCS  , ONLY : RADIANS
-USE QAKEKI   , ONLY : NDBCVS   ,NDBCVPR  ,NDBCVF   ,NDBCVCQ  ,&
- & NDBCVCQM ,NDBCVACQ ,NDBCVAU  ,NDBPAS   ,NDBPAPR  ,&
- & NDBPAF   ,NDBPACQ  ,NDBPACQM ,NDBPAACQ ,NDBPAAU  ,&
+USE QAKEKI   , ONLY : NDBCVF   ,&
+ & NDBPAF   ,NDBPACQ  ,NDBPAACQ ,NDBPAAU  ,&
  & NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,NCQECO   ,&
  & NCQEPC   ,NCQEPI   ,NCQEIN   ,NCQKCO   ,NCQKPC   ,&
- & NCQKPI   ,NCQKIN   ,NCQVCO   ,NCQVPC   ,NCQVPI   ,&
- & NCQVIN   ,NCLNCO   ,NCLNPC   ,NCLNPI   ,NCLNIN   ,&
+ & NCQKPI   ,NCQKIN   ,NCLNCO   ,NCLNPC   ,NCLNPI   ,NCLNIN   ,&
  & NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,NCUH2M   ,&
  & NCUV10   ,NCURR    ,NCUSN    ,NCUSST  
 USE QABOIT   , ONLY : MPROBO   ,MNBOBO
 USE QALOLA   , ONLY : RLAB     ,RLOB
 USE QAVARA   , ONLY : NVMXINV
 
+!----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: ILAR, ILOT, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CASINO',0,ZHOOK_HANDLE)
+!----------------------------------------------------------------------
 
 !----------------------------------------------------------------------
 !  - 1 -  Initialisation partielle du common "YOMOBA"
 !         -------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CASINO',0,ZHOOK_HANDLE)
 MNBOTP(:) = 0
 
 !----------------------------------------------------------------------
@@ -156,18 +161,9 @@ NVMXINV( 130 ) = 68
 !  - 5 -  Initialisation du common "QAKEKI"
 !         ---------------------------------
 
-NDBCVS   =  1
-NDBCVPR  =  2
 NDBCVF   =  3
-NDBCVCQ  =  4
-NDBCVCQM =  6
-NDBCVACQ =  7
-NDBCVAU  =  9
-NDBPAS   = 16
-NDBPAPR  = 17
 NDBPAF   = 18
 NDBPACQ  = 19
-NDBPACQM = 21
 NDBPAACQ = 22
 NDBPAAU  = 24
 
@@ -183,10 +179,6 @@ NCQKCO   =  9
 NCQKPC   = 10
 NCQKPI   = 11
 NCQKIN   = 12
-NCQVCO   = 13
-NCQVPC   = 14
-NCQVPI   = 15
-NCQVIN   = 16
 NCLNCO   = 17
 NCLNPC   = 18
 NCLNPI   = 19

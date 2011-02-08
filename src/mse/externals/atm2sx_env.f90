@@ -1,5 +1,7 @@
 !     #######################################################
       SUBROUTINE ATM2SX_ENV(HINMODEL,KYPROC,KGPTOT,KPRCIDS,KTAG,KDLUXG,KDGUXG,KEXTI,KEXTJ,KGPGLO,KYEAR,KMONTH,KDAY,KTIME,KLUOUT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *ATM2SX_ENV* - routine to send a a field from an atmospheric model to SURFEX
@@ -75,6 +77,8 @@ CHARACTER(LEN=6)                           :: YNAME
 
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ATM2SX_ENV',0,ZHOOK_HANDLE)
 IF (PRESENT(KYEAR).AND.PRESENT(KMONTH).AND.PRESENT(KDAY)&
                                       &.AND.PRESENT(KTIME)) THEN
   ! correction for changing date if KTIME > 86400
@@ -318,4 +322,5 @@ ENDIF
 !
 !
 !
+IF (LHOOK) CALL DR_HOOK('ATM2SX_ENV',1,ZHOOK_HANDLE)
 END SUBROUTINE ATM2SX_ENV

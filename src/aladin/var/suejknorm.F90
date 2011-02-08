@@ -28,6 +28,7 @@ SUBROUTINE SUEJKNORM
 !    Modifications :
 !    ---------------
 !       Original :    01-Apr-2004
+!       K. Yessad (Jan 2010): remove useless variables.
 !    ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -38,13 +39,13 @@ USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMMP    , ONLY : MYPROC
 
-USE YEMJK    , ONLY : FJKNORM1 ,FJKNORM2 ,FJKNORM3,NSMAXJK
+USE YEMJK    , ONLY : FJKNORM2 ,FJKNORM3,NSMAXJK
+
+!    ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!  Arguments
 !  file-specific data
-
 REAL(KIND=JPRB) :: ZPDAT(NFLEVG+1)
 REAL(KIND=JPRB),ALLOCATABLE :: ZFCOVTPS(:,:,:) , ZFCOVQ(:,:,:),&
  & ZFCOVP  (:,:,:) , ZFCOVD(:,:,:)  
@@ -61,15 +62,13 @@ INTEGER(KIND=JPIM) :: ICHKWD, IDATE, IDIM1, IDIM2, ILENDEF, &
 REAL(KIND=JPRB) :: ZDUMMY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!    ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "commjbdat.intfb.h"
 
 !    -----------------------------------------------------------------
-
-!       0. Describe initialization method
-
 IF (LHOOK) CALL DR_HOOK('SUEJKNORM',0,ZHOOK_HANDLE)
-
 !    -----------------------------------------------------------------
 
 !  1. Read raw data
@@ -78,14 +77,14 @@ ZPDAT(:) = -999.0_JPRB
 
 !  1.0 Allocate raw data arrays
 
-  IOMASTER=1
+IOMASTER=1
 
-  ITRUNC=NSMAXJK
-  ALLOCATE(ZFCOVTPS(NFLEVG+1,NFLEVG+1,0:ITRUNC))
-  ALLOCATE(ZFCOVQ(NFLEVG,NFLEVG,0:ITRUNC))
-  ALLOCATE(ZFCOVD (NFLEVG,NFLEVG,0:ITRUNC))
-  ALLOCATE(ZFCOVP (NFLEVG,NFLEVG,0:ITRUNC))
-  WRITE(NULOUT,*) ' expected data truncation=',ITRUNC
+ITRUNC=NSMAXJK
+ALLOCATE(ZFCOVTPS(NFLEVG+1,NFLEVG+1,0:ITRUNC))
+ALLOCATE(ZFCOVQ(NFLEVG,NFLEVG,0:ITRUNC))
+ALLOCATE(ZFCOVD (NFLEVG,NFLEVG,0:ITRUNC))
+ALLOCATE(ZFCOVP (NFLEVG,NFLEVG,0:ITRUNC))
+WRITE(NULOUT,*) ' expected data truncation=',ITRUNC
 
 !  1.1 Read GSA files for NONSEP
 
@@ -198,6 +197,6 @@ IF (ALLOCATED(ZFCOVD)) DEALLOCATE(ZFCOVD)
 IF (ALLOCATED(ZFCOVQ)) DEALLOCATE(ZFCOVQ)
 IF (ALLOCATED(ZFCOVP)) DEALLOCATE(ZFCOVP)
 
-
+!    -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJKNORM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJKNORM

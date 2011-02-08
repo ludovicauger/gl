@@ -1,5 +1,7 @@
 !     ######spl
 module mode_soatinit
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
   use modd_glo
 
@@ -36,6 +38,8 @@ contains
     !The following is cut and paste from Griffin's code
     !I have to check the units here!
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_SOATINIT:VP_GET',0,ZHOOK_HANDLE)
     DO I = 1,NBSP
 
        !Calculate DELSB
@@ -68,6 +72,7 @@ contains
     VP(:,10) = VP(:,10)/15.
 
 
+  IF (LHOOK) CALL DR_HOOK('MODE_SOATINIT:VP_GET',1,ZHOOK_HANDLE)
   end subroutine VP_GET
 
   !*********************************
@@ -92,6 +97,8 @@ contains
     INTEGER                            :: COMP_IDX ![idx] pointer to right component
     INTEGER                            :: J        ![idx] counter for sub components (ions)
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_SOATINIT:AQCONST_GET',0,ZHOOK_HANDLE)
     COMP_IDX=1
     DO I=1,NBSP
        
@@ -111,6 +118,7 @@ contains
 
     ENDDO !loop on I
     
+  IF (LHOOK) CALL DR_HOOK('MODE_SOATINIT:AQCONST_GET',1,ZHOOK_HANDLE)
   end subroutine AQCONST_GET
      
   !*************************************
@@ -143,6 +151,8 @@ contains
 
     !Get values of SI (temperature dependent), don't need to be in the iteration!
     !eqn 9 in MaP05
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_SOATINIT:SI_GET',0,ZHOOK_HANDLE)
     TEMPKINV(:) = 1.d0/TEMPK(:)
     DO J1=1,NFUNC
        DO J2=1,NFUNC
@@ -150,6 +160,7 @@ contains
        ENDDO
     ENDDO
 
+  IF (LHOOK) CALL DR_HOOK('MODE_SOATINIT:SI_GET',1,ZHOOK_HANDLE)
   end subroutine SI_GET
 
 end module mode_soatinit

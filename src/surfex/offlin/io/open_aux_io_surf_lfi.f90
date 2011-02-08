@@ -1,5 +1,7 @@
 !     #######################################################
       SUBROUTINE OPEN_AUX_IO_SURF_LFI(HFILE,HFILETYPE,HMASK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *OPEN_AUX_IO_SURF_ASC* - chooses the routine to OPENialize IO
@@ -54,6 +56,8 @@ INTEGER                        :: ILU,IRET, IL
 INTEGER                        :: INB ! number of articles in the file
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OPEN_AUX_IO_SURF_LFI',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('LFI   ',NLUOUT)
 !
 CALL FMOPEN(HFILE,'OLD',CLUOUT_LFI,0,1,1,INB,IRET)
@@ -79,4 +83,5 @@ DEALLOCATE(IMASK)
 CMASK = HMASK
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('OPEN_AUX_IO_SURF_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE OPEN_AUX_IO_SURF_LFI

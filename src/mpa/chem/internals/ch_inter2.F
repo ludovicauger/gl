@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE ch_inter2(ng,xg,yg,n,x,y,ierr)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -20,6 +22,8 @@ C local:
       INTEGER ierr
 C_______________________________________________________________________
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('CH_INTER2',0,ZHOOK_HANDLE)
       ierr = 0
 
 C  test for correct ordering of data, by increasing value of x
@@ -28,6 +32,7 @@ C  test for correct ordering of data, by increasing value of x
          IF (x(i) .LE. x(i-1)) THEN
             ierr = 1
             WRITE(*,*)'data not sorted'
+            IF (LHOOK) CALL DR_HOOK('CH_INTER2',1,ZHOOK_HANDLE)
             RETURN
          ENDIF
    10 CONTINUE     
@@ -36,6 +41,7 @@ C  test for correct ordering of data, by increasing value of x
         IF (xg(i) .LE. xg(i-1)) THEN
            ierr = 2
           WRITE(0,*) '>>> ERROR (inter2) <<<  xg-grid not sorted!'
+          IF (LHOOK) CALL DR_HOOK('CH_INTER2',1,ZHOOK_HANDLE)
           RETURN
         ENDIF
       ENDDO
@@ -125,5 +131,6 @@ C  calculate the average y after summing the areas in the interval
    50 CONTINUE
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('CH_INTER2',1,ZHOOK_HANDLE)
       RETURN
       END

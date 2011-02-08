@@ -1,5 +1,7 @@
 !      ################
 MODULE MODI_MKFLAG_SNOW
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ################
 !
 INTERFACE
@@ -18,6 +20,8 @@ END MODULE MODI_MKFLAG_SNOW
 !
 !          ###################
 SUBROUTINE MKFLAG_SNOW(TPSNOW)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !          ###################
 !
 !!****  *MKFLAG_SNOW* - puts undefined value on some snow quantities
@@ -55,7 +59,12 @@ INTEGER :: JPATCH
 !
 !--------------------------------------------------
 !
-IF (TPSNOW%SCHEME=='NON') RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MKFLAG_SNOW',0,ZHOOK_HANDLE)
+IF (TPSNOW%SCHEME=='NON')  THEN 
+  IF (LHOOK) CALL DR_HOOK('MKFLAG_SNOW',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 DO JPATCH =1,SIZE(TPSNOW%WSNOW,3)
 !
@@ -113,4 +122,5 @@ END DO
 !
 !--------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MKFLAG_SNOW',1,ZHOOK_HANDLE)
 END SUBROUTINE MKFLAG_SNOW

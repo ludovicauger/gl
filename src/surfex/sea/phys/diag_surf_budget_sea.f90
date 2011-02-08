@@ -1,5 +1,7 @@
 !####################
 MODULE MODI_DIAG_SURF_BUDGET_SEA
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
@@ -56,6 +58,8 @@ END MODULE MODI_DIAG_SURF_BUDGET_SEA
                                          PRN, PH, PLE, PGFLUX,                 &
                                          PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU, &
                                          PFMU, PFMV                            )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DIAG_SURF_BUDGET_WATER * - Computes diagnostics over water
@@ -128,6 +132,8 @@ REAL, DIMENSION(SIZE(PTRAD)) :: ZLV  ! latente heat
 !-------------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_SEA',0,ZHOOK_HANDLE)
 ISWB = SIZE(PDIR_SW,2)
 ! 
 !* total incoming and outgoing SW
@@ -178,4 +184,5 @@ PFMV = PSFMER
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_SEA',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_SURF_BUDGET_SEA

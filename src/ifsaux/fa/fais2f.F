@@ -75,6 +75,6 @@ C
      S               CLNSPR,.FALSE.)
       ENDIF
 C
+
       IF (LHOOK) CALL DR_HOOK('FAIS2F',1,ZHOOK_HANDLE)
-      RETURN
       END

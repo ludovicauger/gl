@@ -1,6 +1,8 @@
 !###################################################################
 SUBROUTINE TRIP_INTERFACE (KLUOUT,KLON,KLAT,ORESTART,KYEAR,KMONTH,KTRIP,   &
                            PDURATION,PRUNOFF,PDRAIN,PEFLOOD,PPFLOOD,PIFLOOD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###################################################################
 !
 !!****  *TRIP*  
@@ -104,6 +106,8 @@ INTEGER :: JTSTEP, ITRIP_TSTEP
 ! Allocate local variables
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TRIP_INTERFACE',0,ZHOOK_HANDLE)
 ALLOCATE(ZGOUT        (KLON,KLAT))
 ALLOCATE(ZSOUT        (KLON,KLAT))
 ALLOCATE(ZSIN         (KLON,KLAT))
@@ -412,4 +416,5 @@ DEALLOCATE(ZSOURCE_OLD    )
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('TRIP_INTERFACE',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIP_INTERFACE

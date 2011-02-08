@@ -7,6 +7,8 @@ SUBROUTINE INIT_ISBA_n    (HPROGRAM,HINIT,                            &
                            KYEAR, KMONTH,KDAY, PTIME,                 &
                            HATMFILE,HATMFILETYPE,                     &
                            HTEST                                      )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#############################################################
 !
 !!****  *INIT_ISBA_n* - routine to initialize ISBA
@@ -221,6 +223,8 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZF
 !               Initialisation for IO
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_ISBA_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IF (HTEST/='OK') THEN
@@ -928,6 +932,7 @@ CALL WRITE_COVER_TEX_ISBA_PAR(NPATCH,NGROUND_LAYER,CISBA,CPHOTO)
 !
 IF (HINIT/='ALL') THEN
   CALL END_IO_SURF_n(HPROGRAM)
+  IF (LHOOK) CALL DR_HOOK('INIT_ISBA_N',1,ZHOOK_HANDLE)
   RETURN
 END IF
 !
@@ -1043,4 +1048,5 @@ CALL DIAG_ISBA_INIT_n(HPROGRAM,ILU,ISWB)
 !
 CALL END_IO_SURF_n(HPROGRAM)
 !
+IF (LHOOK) CALL DR_HOOK('INIT_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_ISBA_n

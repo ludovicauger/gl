@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_WRITE_TEB_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE WRITE_TEB_n(HPROGRAM,HWRITE)
@@ -15,6 +17,8 @@ END MODULE MODI_WRITE_TEB_n
 !
 !     ####################################
       SUBROUTINE WRITE_TEB_n(HPROGRAM,HWRITE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################
 !
 !!****  *WRITE_TEB_n* - routine to write surface variables in their respective files
@@ -73,6 +77,8 @@ CHARACTER(LEN=3),    INTENT(IN)  :: HWRITE    ! 'PGD' : only physiographic field
 !
 !         Initialisation for IO
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_TEB_N',0,ZHOOK_HANDLE)
 CALL INIT_IO_SURF_n(HPROGRAM,'TOWN  ','TEB   ','WRITE')
 !
 !*       1.     Selection of surface scheme
@@ -95,4 +101,5 @@ IF (.NOT.LNOWRITE_COVERS) CALL WRITESURF_PGD_TEB_n(HPROGRAM,HWRITE)
 !
 CALL END_IO_SURF_n(HPROGRAM)
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_TEB_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_TEB_n

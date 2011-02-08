@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_DEFAULT_PREP_ISBA
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -19,6 +21,8 @@ END MODULE MODI_DEFAULT_PREP_ISBA
 
 !     ###########################
       SUBROUTINE DEFAULT_PREP_ISBA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################
 !
 !!****  *DEFAULT_PREP_ISBA* - routine to set default values for the configuration for ISBA fields preparation
@@ -76,6 +80,8 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_ISBA',0,ZHOOK_HANDLE)
 CFILE_ISBA = '                          '
 CTYPE      = 'GRIB  '
 CFILE_HUG  = '                          '
@@ -102,4 +108,5 @@ XHUGI_DEF = 0.
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_PREP_ISBA

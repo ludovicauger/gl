@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_WATFLUX_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_WATFLUX_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_WRITESURF_WATFLUX_n
 !
 !     ########################################
       SUBROUTINE WRITESURF_WATFLUX_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 !
 !!****  *WRITESURF_WATFLUX_n* - writes WATFLUX fields
@@ -73,6 +77,8 @@ CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 !
 !* water temperature
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_WATFLUX_N',0,ZHOOK_HANDLE)
 YRECFM='TS_WATER'
 YCOMMENT='TS_WATER (K)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XTS(:),IRESP,HCOMMENT=YCOMMENT)
@@ -101,4 +107,5 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,TTIME,IRESP,HCOMMENT=YCOMMENT)
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_WATFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_WATFLUX_n

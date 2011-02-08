@@ -1,11 +1,5 @@
 SUBROUTINE FREEMEM
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : LELAM
-
-#ifdef DOC
-
 !**** *FREEMEM*   - Routine to free memory used by pointer allocations
 
 !     Purpose.
@@ -49,8 +43,13 @@ USE YOMCT0   , ONLY : LELAM
 !                   01-04-18 G Radnoti (ald transform package)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        R. El Khatib 30-Apr-2010 Deallocation of Surfex elementary surfaces
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMCT0    ,ONLY : LELAM
+USE YOMARPHY  ,ONLY : LMSE
 
 IMPLICIT NONE
 
@@ -71,6 +70,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dealspa.intfb.h"
 #include "dealtc.intfb.h"
 #include "deello.intfb.h"
+
+#include "deallmse.h"
+
 !     ------------------------------------------------------------------
 
 !*       1.    RELEASE ARRAYS ALLOCATED IN SUALLO
@@ -144,15 +146,21 @@ CALL DEALTC
 !               ----------------------------------
 
 IF (LELAM) CALL DEELLO
-!     ------------------------------------------------------------------
 
 !*       15.    RELEASE SPACE ALLOCATED BY TRANSFORM PACKAGE
 !               --------------------------------------------
+
 IF (LELAM) THEN
   CALL ETRANS_END
 ELSE
   CALL TRANS_END
 ENDIF
+
+!*       16.    RELEASE SPACE ALLOCATED BY SURFEX
+!               --------------------------------------------
+
+IF (LMSE) CALL DEALLMSE
+
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FREEMEM',1,ZHOOK_HANDLE)

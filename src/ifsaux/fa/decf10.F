@@ -230,6 +230,5 @@ C
       DECF10 = IREPON
 C
       IF (LHOOK) CALL DR_HOOK('DECF10',1,ZHOOK_HANDLE)
-      RETURN
-C
+
       END

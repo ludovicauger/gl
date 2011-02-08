@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_AER_EQSAM(PAER,PRH, PPRESSURE, PTEMP )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ##########################################################
 !!
 !!    PURPOSE
@@ -100,6 +102,8 @@ INTEGER :: NCA,NCO,IOPT
 REAL,   ALLOCATABLE, DIMENSION(:,:)  :: ZYI, ZYO
 !
 !-----------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_EQSAM',0,ZHOOK_HANDLE)
 NCA=11  ! Number of INPUT
 NCO=35  ! Number of OUTPUT
 IOPT=1  ! Options for metastable, solids, hysteresis (metastable/solids) 
@@ -132,4 +136,5 @@ ZYO(:,:) =0.
 DEALLOCATE(ZYO)
 DEALLOCATE(ZYI)
 !
+IF (LHOOK) CALL DR_HOOK('CH_AER_EQSAM',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_EQSAM

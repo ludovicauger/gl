@@ -1,5 +1,7 @@
 !       #######################
         SUBROUTINE INI_CMFSHALL
+        USE PARKIND1, ONLY : JPRB
+        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !       #######################
 !
 !!****     *INI_CMFSHALL*  - routine to initialize the mass flux scheme 
@@ -44,6 +46,8 @@ IMPLICIT NONE
 !
 !         1. SETTING THE NUMERICAL VALUES
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_CMFSHALL',0,ZHOOK_HANDLE)
 XALP_PERT   = 0.3  ! coefficient for the perturbation of
                    ! theta_l and r_t at the first level of 
                    ! the updraft
@@ -63,4 +67,5 @@ XTAUSIGMF   = 600.
 XPRES_UV    = 0.5  ! coefficient for pressure term in wind mixing
 !
 XFRAC_UP_MAX= 0.33 ! maximum Updraft fraction
+IF (LHOOK) CALL DR_HOOK('INI_CMFSHALL',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_CMFSHALL

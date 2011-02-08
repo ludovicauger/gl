@@ -1,5 +1,7 @@
 !############################
 MODULE MODI_UNPACK_ISBA_PATCH_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !############################
 !
 INTERFACE
@@ -17,6 +19,8 @@ END MODULE MODI_UNPACK_ISBA_PATCH_n
 !
 !##############################################
 SUBROUTINE UNPACK_ISBA_PATCH_n(KMASK,KSIZE,KPATCH)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##############################################
 !
 !!****  *UNPACK_ISBA_PATCH_n* - unpacks ISBA prognostic variables
@@ -102,6 +106,8 @@ INTEGER JJ, JI
 !
 !------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('UNPACK_ISBA_PATCH_N',0,ZHOOK_HANDLE)
 IF (NPATCH==1) THEN
    TSNOW%WSNOW     (:, :, 1) = XP_SNOWSWE    (:, :)
    TSNOW%RHO       (:, :, 1) = XP_SNOWRHO    (:, :)
@@ -401,4 +407,5 @@ DEALLOCATE(XP_HFLOOD)
 !
 !------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('UNPACK_ISBA_PATCH_N',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_ISBA_PATCH_n

@@ -17,19 +17,9 @@ SAVE
 !  Code qualite base de donnees      NCMRDFL
 !  ----------------------------
 !    nom de la var.     bit       signification
-!        NDBCVS          1      supervision
-!        NDBCVPR         2      correction pretraitement
 !        NDBCVF          3      forcage
-!        NDBCVCQ         4      code qualite BDM
-!        NDBCVCQM        6      type de controle de qualite
-!        NDBCVACQ        7      code qualite analyse precedente
-!        NDBCVAU         9      code utilisation analyse precedente
-
-!        NDBPAS         16      supervision
-!        NDBPAPR        17      correction pretraitement
 !        NDBPAF         18      forcage
 !        NDBPACQ        19      code qualite BDM
-!        NDBPACQM       21      type de controle de qualite
 !        NDBPAACQ       22      code qualite analyse precedente
 !        NDBPAAU        24      code utilisation analyse precedente
 
@@ -48,10 +38,6 @@ SAVE
 !        NCQKPC         10      code controle coherence spatiale probablement correct
 !        NCQKPI         11      code controle coherence spatiale probablement incorrect 
 !        NCQKIN         12      code controle coherence spatiale incorrect
-!        NCQVCO         13      code controle dans variationnel correct
-!        NCQVPC         14      code controle dans variationnel probablement correct
-!        NCQVPI         15      code controle dans variationnel probablement incorrect
-!        NCQVIN         16      code controle dans variationnel incorrect 
 !        NCLNCO         17      code liste noire correct
 !        NCLNPC         18      code liste noire probablement correct
 !        NCLNPI         19      code liste noire probablement incorrect
@@ -66,18 +52,9 @@ SAVE
 !        NCUSN          28      code d'utilisation analyse neige
 !        NCUSST         29      code d'utilisation analyse SST
 !-----------------------------------------------------------------------
-INTEGER(KIND=JPIM) :: NDBCVS
-INTEGER(KIND=JPIM) :: NDBCVPR
 INTEGER(KIND=JPIM) :: NDBCVF
-INTEGER(KIND=JPIM) :: NDBCVCQ
-INTEGER(KIND=JPIM) :: NDBCVCQM
-INTEGER(KIND=JPIM) :: NDBCVACQ
-INTEGER(KIND=JPIM) :: NDBCVAU
-INTEGER(KIND=JPIM) :: NDBPAS
-INTEGER(KIND=JPIM) :: NDBPAPR
 INTEGER(KIND=JPIM) :: NDBPAF
 INTEGER(KIND=JPIM) :: NDBPACQ
-INTEGER(KIND=JPIM) :: NDBPACQM
 INTEGER(KIND=JPIM) :: NDBPAACQ
 INTEGER(KIND=JPIM) :: NDBPAAU
 INTEGER(KIND=JPIM) :: NCQFCO
@@ -92,10 +69,6 @@ INTEGER(KIND=JPIM) :: NCQKCO
 INTEGER(KIND=JPIM) :: NCQKPC
 INTEGER(KIND=JPIM) :: NCQKPI
 INTEGER(KIND=JPIM) :: NCQKIN
-INTEGER(KIND=JPIM) :: NCQVCO
-INTEGER(KIND=JPIM) :: NCQVPC
-INTEGER(KIND=JPIM) :: NCQVPI
-INTEGER(KIND=JPIM) :: NCQVIN
 INTEGER(KIND=JPIM) :: NCLNCO
 INTEGER(KIND=JPIM) :: NCLNPC
 INTEGER(KIND=JPIM) :: NCLNPI

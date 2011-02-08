@@ -9,7 +9,7 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMDYN   , ONLY : RCORDIT ,RCORDIH ,RCORDIF  ,&
  & RKRF     ,SIALPH   ,SILNPR  ,SIDELP   ,SIRDEL   ,SITLAH   ,&
  & SITLAF   ,SIDPHI   ,SIB     ,SIMO     ,SIMI     ,SIVP     ,&
- & SIRUB    ,S2ETA    ,SIFAC    ,SIFACI
+ & SIFAC    ,SIFACI
 USE YOMJG    , ONLY : SIBI
 
 !**** *SUALDYN * - Routine to allocate space for dynamics
@@ -60,6 +60,7 @@ USE YOMJG    , ONLY : SIBI
 !        K. YESSAD (Dec 2003): clean horizontal diffusion scheme.
 !        K. YESSAD (Feb 2005): NH in ARPEGE
 !        K. Yessad (Aug 2009): remove LSITRIC option
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -102,12 +103,8 @@ ALLOCATE(SIMI(NFLEVG,NFLEVG))
 IF(LLP)WRITE(IU,9) 'SIMI     ',SIZE(SIMI),SHAPE(SIMI)
 ALLOCATE(SIVP(NFLEVG))
 IF(LLP)WRITE(IU,9) 'SIVP     ',SIZE(SIVP),SHAPE(SIVP)
-ALLOCATE(SIRUB(0:NFLEVG))
-IF(LLP)WRITE(IU,9) 'SIRUB    ',SIZE(SIRUB),SHAPE(SIRUB)
 ALLOCATE(SIBI(NFLEVG,NFLEVG))
 IF(LLP)  WRITE(IU,9) 'SIBI     ',SIZE(SIBI),SHAPE(SIBI)
-ALLOCATE(S2ETA(NFLEVG))
-IF(LLP)WRITE(IU,9) 'S2ETA    ',SIZE(S2ETA),SHAPE(S2ETA)
 IF (LNHDYN) THEN
   ALLOCATE(SIFAC(NFLEVG,NFLEVG))
   IF(LLP)WRITE(IU,9) 'SIFAC    ',SIZE(SIFAC),SHAPE(SIFAC)

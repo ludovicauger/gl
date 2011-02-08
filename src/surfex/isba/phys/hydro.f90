@@ -1,5 +1,7 @@
 !     ######spl
       MODULE MODI_HYDRO
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################
 !
 !
@@ -197,6 +199,8 @@ END MODULE MODI_HYDRO
                        HKSAT, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE,       &
                        PD_ICE, PHORT, PDRIP, PFFG, PFFV , PFFLOOD,        &
                        PIFLOOD, PPFLOOD                                   )                       
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################################################
 !
 !!****  *HYDRO*  
@@ -436,6 +440,8 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZDZG ! ISBA-DIF: soil layer thicknesses
 !*       0.     Initialization:
 !               ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HYDRO',0,ZHOOK_HANDLE)
 ALLOCATE(ZWGI1M    (SIZE(PVEG)))
 ALLOCATE(ZWGI2M    (SIZE(PVEG)))
 ALLOCATE(ZPG       (SIZE(PVEG)))
@@ -675,6 +681,7 @@ DEALLOCATE(ZDZG)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('HYDRO',1,ZHOOK_HANDLE)
 END SUBROUTINE HYDRO
 
 

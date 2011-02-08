@@ -21,7 +21,6 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
  & NTPMER   ,NTPGLA   ,NTPLAC   ,SMASK    ,&
  & SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,SZZ0B    ,SZZ0M  
 
-#ifdef DOC
 !**** *INCLI3*
 
 !     PURPOSE.
@@ -109,21 +108,19 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !       D. Giard  14/11/2001 : roughness length of sea-ice;  preparing the case 
 !         when the initial albedo does not fit the minimum sea-ice extension; 
 !         small corrections for fields headers; more allocatable arrays
-!    R. El Khatib 18/08/2003 : Roughness lengths not packed
+!       R. El Khatib 18/08/2003 : Roughness lengths not packed
 !       M.Hamrud  01/10/2003 : CY28 Cleaning
 !       D. Giard  15/09/2004 : cosmetic changes after automatic ones 
-
-#endif
+!       K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-#ifdef DOC
 ! JPNFIX : number of fixed fields in dataset
 ! JPNVAR : number of monthly fields in dataset
 ! JPNFLD : number of fields in dataset
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
-#endif
 
 INTEGER(KIND=JPIM) :: JPBX
 INTEGER(KIND=JPIM) :: JPBY
@@ -167,6 +164,8 @@ INTEGER(KIND=JPIM) :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
 LOGICAL :: LLCOSP, LLIMST, LLNEW, LLPOLE, LLTYP
 LOGICAL :: LLPACK(YSP_SBD%NLEVS+JPNC)
 
+!     ------------------------------------------------------------------
+
 #include "fcttrm.h"
 
 ! Relative humidity function (from Td and T).
@@ -179,19 +178,24 @@ FOWR(PHUARG)=ACOS(1.0_JPRB-2.0_JPRB*PHUARG)/RPI
 FOSN(PXARG,PYARG)=MAX(0.0_JPRB,(ZNEI2*PXARG)/(ZNEI3-PXARG)&
  & +ZNEI4*(1.0_JPRB-COS(RPI*PYARG))/2.0_JPRB)  
 
+!     ------------------------------------------------------------------
+
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "chien.intfb.h"
 #include "geo923.intfb.h"
 #include "inclag.intfb.h"
 #include "inter6.intfb.h"
 #include "inter8.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INCLI3',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
-
-IF (LHOOK) CALL DR_HOOK('INCLI3',0,ZHOOK_HANDLE)
 
 !     1.1 Number and position of fields
 

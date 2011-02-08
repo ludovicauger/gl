@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE READ_SURFX0_ARO(HREC,PFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX0* - routine to read a real scalar
@@ -62,6 +64,8 @@ INTEGER           :: ILEN
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFX0_ARO',0,ZHOOK_HANDLE)
 IF (NMASDEV<=45 .AND. HREC=='LATORI') THEN
 CALL FMREAD(CFILE,'LATOR',COUT,ILEN,PFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
 !
@@ -83,4 +87,5 @@ END IF
 !
 CALL ERROR_READ(NLUOUT,HREC,KRESP)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFX0_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFX0_ARO

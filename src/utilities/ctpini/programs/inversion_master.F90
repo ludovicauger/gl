@@ -145,11 +145,11 @@ PROGRAM INVERSION_MASTER
   REAL(KIND=JPRB) :: ZEPS
   REAL(KIND=JPRB)    :: ARCPCLOPO
   LOGICAL :: LLPOLE 
-#include "chien.intfb.h"
-  
+
   INTERFACE
 #include "inv_trans.h"
 #include "dir_trans.h"
+#include "chien.h"
   END INTERFACE
 
 

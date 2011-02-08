@@ -42,6 +42,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !     --------------
 !
 !          NONE.
+!          (at last one) R. El Khatib 17-Apr-2010 : dynamic allocations for Bufr arrays
 !---------------------------------------------------------------------------
 
 #ifdef NAG
@@ -86,6 +87,7 @@ logical, allocatable                :: LLopened(:)
 
 !---------------------------------------------------------------------------
 
+    call bufr_alloc
 
     inputfile=' '
     outputfile=' '

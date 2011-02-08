@@ -1,4 +1,6 @@
     MODULE MODI_URBAN_HYDRO
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -46,6 +48,8 @@ END MODULE MODI_URBAN_HYDRO
                            PRUNOFF_ROOF,                                   &
                            PRUNOFF_ROAD,                                   &
                            PRUNOFF_TOWN                                    )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ##########################################################################
 !
 !!****  *URBAN_HYDRO*  
@@ -131,6 +135,8 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PRUNOFF_TOWN ! runoff (kg/m2/s)
 !                                           (if we don't consider the runoff)
 !                                           PRR in kg/m2/s therefore PWS in mm
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('URBAN_HYDRO',0,ZHOOK_HANDLE)
 PWS_ROOF(:) =  PWS_ROOF(:)                                   &
              - PTSTEP * ( PLE_ROOF(:) / XLVTT - PRR(:) )
 !
@@ -178,4 +184,5 @@ PRUNOFF_TOWN(:) = PRUNOFF_ROAD(:) * (1.-PBLD(:)) + PRUNOFF_ROOF(:) * PBLD(:)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('URBAN_HYDRO',1,ZHOOK_HANDLE)
 END SUBROUTINE URBAN_HYDRO

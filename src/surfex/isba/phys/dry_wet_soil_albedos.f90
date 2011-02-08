@@ -1,5 +1,7 @@
 !      #########################
 MODULE MODI_DRY_WET_SOIL_ALBEDOS
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      #########################
 !
 INTERFACE DRY_WET_SOIL_ALBEDOS
@@ -61,6 +63,8 @@ END MODULE MODI_DRY_WET_SOIL_ALBEDOS
                                          PVEGTYPE,                               &
                                          PALBNIR_DRY,PALBVIS_DRY,PALBUV_DRY,     &
                                          PALBNIR_WET,PALBVIS_WET,PALBUV_WET      )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################################################
 !
 !!****  *DRY_WET_SOIL_ALBEDOS*  
@@ -123,6 +127,8 @@ REAL, DIMENSION(:), INTENT(OUT) :: PALBUV_WET  !
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DRY_WET_SOIL_ALBEDOS_1D',0,ZHOOK_HANDLE)
 PALBVIS_DRY(:) = 0.05 +  (   0.05 + MAX(0.30 * PSAND(:), 0.10) )  &
                        * ( 1. - 0.9 * ( PVEGTYPE(:,NVT_C3)        &
                                       + PVEGTYPE(:,NVT_C4)        &
@@ -144,6 +150,7 @@ PALBUV_WET (:) = PALBUV_DRY (:) / 2.
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DRY_WET_SOIL_ALBEDOS_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE DRY_WET_SOIL_ALBEDOS_1D
 !
 !     ##################################################################
@@ -151,6 +158,8 @@ END SUBROUTINE DRY_WET_SOIL_ALBEDOS_1D
                                          PVEGTYPE,                                &
                                          PALBNIR_DRY,PALBVIS_DRY,PALBUV_DRY,      &
                                          PALBNIR_WET,PALBVIS_WET,PALBUV_WET       )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################################################
 !
 !!****  *DRY_WET_SOIL_ALBEDOS*  
@@ -211,6 +220,8 @@ REAL, DIMENSION(:,:), INTENT(OUT) :: PALBNIR_WET ! wet bare soil albedo
 REAL, DIMENSION(:,:), INTENT(OUT) :: PALBUV_WET  !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DRY_WET_SOIL_ALBEDOS_2D',0,ZHOOK_HANDLE)
 PALBVIS_DRY(:,:) = XUNDEF
 PALBNIR_DRY(:,:) = XUNDEF
 PALBUV_DRY (:,:) = XUNDEF
@@ -241,4 +252,5 @@ END WHERE
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DRY_WET_SOIL_ALBEDOS_2D',1,ZHOOK_HANDLE)
 END SUBROUTINE DRY_WET_SOIL_ALBEDOS_2D

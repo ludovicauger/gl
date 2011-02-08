@@ -1,5 +1,7 @@
 !     #############################################################
       SUBROUTINE ALLOC_DIAG_SURF_ATM_n(KSW)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!    AUTHOR
@@ -51,6 +53,8 @@ INTEGER,                 INTENT(IN) :: KSW    ! number of short-wave spectral ba
 !
 ! Initialization: Outputs to atmosphere over each tile:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ALLOC_DIAG_SURF_ATM_N',0,ZHOOK_HANDLE)
 ALLOCATE(XRI_TILE     (SIZE(XSEA),NTILESFC))
 ALLOCATE(XCD_TILE     (SIZE(XSEA),NTILESFC))
 ALLOCATE(XCH_TILE     (SIZE(XSEA),NTILESFC))
@@ -165,4 +169,5 @@ XAVG_FMV     = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ALLOC_DIAG_SURF_ATM_N',1,ZHOOK_HANDLE)
 END SUBROUTINE ALLOC_DIAG_SURF_ATM_n

@@ -1,4 +1,6 @@
       SUBROUTINE PRRULE(J,OUNIT,RNM,TOL,KETA,ETAMAX,REPS)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C
 C     .. Parameters ..
@@ -18,8 +20,13 @@ C     .. Data statements ..
       DATA              DIGIT/'0123456789'/
 C     .. Executable Statements ..
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('PRRULE',0,ZHOOK_HANDLE)
       go to 7777
-      IF (J.LE.0) RETURN
+      IF (J.LE.0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('PRRULE',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       IF (ETAMAX.GT.REPS .AND. RNM.GT.TOL) THEN
          PRO = '(PRO)'
       ELSE
@@ -59,6 +66,7 @@ C
          WRITE (OUNIT,FMT='(1X,A)') RULE(241:J)
       END IF
  7777 continue
+      IF (LHOOK) CALL DR_HOOK('PRRULE',1,ZHOOK_HANDLE)
       RETURN
 C
 99999 FORMAT (' J =',I3,1X,A5,1P,' |ETA(',I3,')| =',D11.3,' RNM =',

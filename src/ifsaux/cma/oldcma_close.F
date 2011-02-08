@@ -1,4 +1,6 @@
       SUBROUTINE oldCMA_CLOSE(kunit, kret)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
@@ -29,6 +31,9 @@ c*** Output variables
 c-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('OLDCMA_CLOSE',0,ZHOOK_HANDLE)
       call PBCLOSE(kunit, kret)
 
+      IF (LHOOK) CALL DR_HOOK('OLDCMA_CLOSE',1,ZHOOK_HANDLE)
       END SUBROUTINE oldCMA_CLOSE

@@ -1214,7 +1214,6 @@ INTEGER(KIND=JPIM), parameter :: redun_nviews(7) = (/2,2,2,2,2,2,2/)
 INTEGER(KIND=JPIM), parameter :: sufger_nviews(1) = (/2/)
 INTEGER(KIND=JPIM), parameter :: pertobs_uncorr_nviews(1) = (/2/)
 INTEGER(KIND=JPIM), parameter :: pertobs_corr_nviews(1) = (/2/)
-INTEGER(KIND=JPIM), parameter :: thinn_nviews(9) = (/2,2,2,2,2,2,2,2,2/)
 INTEGER(KIND=JPIM), parameter :: pre_thinn_nviews(11) = (/2,2,2,2,2,2,2,2,2,2,2/)
 INTEGER(KIND=JPIM), parameter :: new_thinn_nviews(11) = (/1,1,1,2,2,1,1,2,1,2,2/)
 INTEGER(KIND=JPIM), parameter :: post_thinn_nviews(9) = (/2,2,2,2,2,2,2,2,2/)
@@ -1508,29 +1507,6 @@ else if (cdretr == 'SUFGER') then
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
         write(ctx(idctx,it)%view(2)%name,'(a,a)') 'sufger_robody_',adjustl(strj)
-        ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-      enddo ! do it=1,inumt_actual
-    enddo
-  endif
-
-else if (cdretr == 'THINN') then
-
-!== Retrievals for "THINN" (only ECMA related [screening])
-
-  if (LSCREEN .and. LLECMA) then
-    do j=1,size(thinn_nviews)
-      write (strj,'(I4)') j
-      if (j == 1) cycle ! we don't have rtovs anymore
-      CALL next_context('THINN', version=j, nviews=thinn_nviews(j))
-      do it=1,inumt_actual
-        ctx(idctx,it)%needs_poolmask = .TRUE.
-
-        ctx(idctx,it)%replicate_PE = -1
-        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'thinn_robhdr_',adjustl(strj)
-        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-        ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
-
-        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'thinn_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
       enddo ! do it=1,inumt_actual
     enddo

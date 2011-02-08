@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE TH_R_FROM_THL_RT_2D(HFRAC_ICE,PFRAC_ICE,PP,             &
                                   PTHL, PRT, PTH, PRV, PRL, PRI       )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !
 !
@@ -77,6 +79,8 @@ REAL, DIMENSION(SIZE(PTHL,1),SIZE(PTHL,2))   :: ZFOES,ZQSAT
 !         --------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TH_R_FROM_THL_RT_2D',0,ZHOOK_HANDLE)
 ZCOEF = 0.8
 ZXRDRV=XRD/XRV
 PRL(:,:)=0.
@@ -116,4 +120,5 @@ elsewhere
 endwhere   
     ENDDO
    
+IF (LHOOK) CALL DR_HOOK('TH_R_FROM_THL_RT_2D',1,ZHOOK_HANDLE)
 END SUBROUTINE TH_R_FROM_THL_RT_2D

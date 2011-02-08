@@ -1,6 +1,8 @@
 !      ###################################################
        SUBROUTINE OI_LATLON_CONF_PROJ(NDIM,PLAT0,PLON0,PRPK,PBETA,PLATOR,PLONOR, &
                                      PX,PY,PLAT,PLON                       )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ###################################################
 !
 !!****  *LATLON_CONF_PROJ * - Routine to compute geographical coordinates
@@ -100,6 +102,8 @@ REAL, DIMENSION(NDIM)     :: ZATA,ZRO2,ZT2,ZXMI0,ZYMI0
 !*     1.     Preliminary calculations for all projections
 !             --------------------------------------------
 !  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OI_LATLON_CONF_PROJ',0,ZHOOK_HANDLE)
 ZRDSDG = XPI/180.             ! Degree to radian conversion factor
 ZEPSI  = 10.*EPSILON(1.)      ! A small number
 !
@@ -210,6 +214,7 @@ ELSE
 !
 END IF
 PLON(:)=PLON(:)+NINT((PLON0-PLON(:))/360.)*360.
+IF (LHOOK) CALL DR_HOOK('OI_LATLON_CONF_PROJ',1,ZHOOK_HANDLE)
 RETURN
 !---------------------------------------------------------------------------------
 END SUBROUTINE OI_LATLON_CONF_PROJ

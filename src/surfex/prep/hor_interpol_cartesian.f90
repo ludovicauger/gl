@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_HOR_INTERPOL_CARTESIAN
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_HOR_INTERPOL_CARTESIAN
 !     #################################################################################
 SUBROUTINE HOR_INTERPOL_CARTESIAN(KLUOUT,PFIELDIN,PFIELDOUT)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !
@@ -54,6 +58,8 @@ INTEGER                           :: JL       ! loop index
 !
 !*      1.    Allocations
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_CARTESIAN',0,ZHOOK_HANDLE)
 INO = SIZE(XX_OUT)
 !
 ALLOCATE(ZX      (INO))
@@ -94,4 +100,5 @@ DEALLOCATE(ZY)
 DEALLOCATE(ZFIELDIN)
 !
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_CARTESIAN',1,ZHOOK_HANDLE)
 END SUBROUTINE HOR_INTERPOL_CARTESIAN

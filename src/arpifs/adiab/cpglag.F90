@@ -1,19 +1,14 @@
 #ifdef RS6K
 @PROCESS NOCHECK
 #endif
-SUBROUTINE CPGLAG(CDCONF,&
- & KNUMB,KSTGLO,KNUMBE,&
- & PGMV,PGMVS,&
- & PGM,POROG,POROGL,POROGM,&
- & PB2,PGFLT1,&
- & PGMVT1,&
- & PGMVT1S,&
- & PGFL)
+SUBROUTINE CPGLAG(CDCONF,KNUMB,&
+ & PGMV,PGMVS,PGM,POROG,POROGL,POROGM,&
+ & PB2,PGFLT1,PGMVT1,PGMVT1S,PGFL)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE PTRSLB2  , ONLY : MSLB2Y1  ,MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2PDSI, &
+USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2PDSI, &
  &                    MSLB2VDSI,MSLB2SPSI
-USE YOMCT0   , ONLY : LSLAG    ,LPC_OLD  ,LPC_FULL ,LNHDYN   ,LTWOTL
+USE YOMCT0   , ONLY : LSLAG    ,LPC_FULL ,LNHDYN   ,LTWOTL
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   
@@ -40,10 +35,6 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ, YL, YI, YR, YS, YG
 
 !        CDCONF        : configuration of work
 !        KNUMB         : number of elements of arrays for which computations
-!                        are performed (used in message passing version)
-!        KSTGLO        : global offset (used in message passing version)
-!        KNUMBE        : number of elements of arrays for which buffer
-!                        write/read
 !                        are performed (used in message passing version)
 !        PGMV          : "t-dt" and "t" GMV upper air variables.
 !        PGMVS         : "t-dt" and "t" GMV surface variables.
@@ -142,14 +133,13 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ, YL, YI, YR, YS, YG
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   N. Wedi and K. Yessad (Nov 2007): ND4SYS to improve NH model stability.
 !   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
+!   K. Yessad (Dec 2009): prune lpc_old.
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMBE 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
@@ -164,7 +154,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IEND, IENDC, IPCT, IST, ISTC, JLEV, JROF
+INTEGER(KIND=JPIM) :: IEND, IST, JLEV, JROF
 
 LOGICAL :: LLADNMI
 LOGICAL :: LLLSTEP
@@ -180,7 +170,6 @@ REAL(KIND=JPRB) :: ZGMVNHXT1B(NPROMA,NFLEVG)
 
 !     ------------------------------------------------------------------
 
-#include "estrcpl.intfb.h"
 #include "gnhx.intfb.h"
 #include "gpendtr.intfb.h"
 #include "gptf1.intfb.h"
@@ -195,8 +184,6 @@ IF (LHOOK) CALL DR_HOOK('CPGLAG',0,ZHOOK_HANDLE)
 !              ---------------------------
 
 !*       1.1   INITIAL COMPUTATIONS
-
-IPCT = 1
 
 ZEPS=100.0_JPRB*TINY(1.0_JPRB)
 LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
@@ -217,8 +204,6 @@ ENDIF
 
 IST   = 1
 IEND  = KNUMB
-ISTC  = 1
-IENDC = KNUMBE
 
 !     ------------------------------------------------------------------
 
@@ -297,12 +282,6 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PGMVT1(1,1,YT1%MSPD),PGMVT1(1,1,YT1%MSVD),&
    & PGMVT1S(1,YT1%MSP),PGFL)
 
-ENDIF
-
-!*       5.2   WRITE OUT NON-HYDROSTATIC STRANGER Y
-
-IF ((NCURRENT_ITER == 0 .AND. LPC_OLD).AND.LSLAG) THEN
-  CALL ESTRCPL(IST,IEND,ISTC,IENDC,KSTGLO,IPCT,PB2(1,MSLB2Y1))
 ENDIF
 
 !*       5.3  DIVIDE U AND V BY MAP FACTOR

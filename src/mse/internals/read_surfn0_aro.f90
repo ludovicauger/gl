@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE READ_SURFN0_ARO(HREC,KFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READN0* - routine to read an integer
@@ -66,6 +68,8 @@ INTEGER           :: ILEN
 !-------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFN0_ARO',0,ZHOOK_HANDLE)
 IF (((HREC=='DIM_FULL').OR.(HREC=='DIM_SEA').OR.(HREC=='DIM_WATER').OR. &
      (HREC=='DIM_NATURE').OR.(HREC=='DIM_TOWN'))                        &
      .AND. NMASDEV<=46                                                  )  THEN
@@ -80,6 +84,7 @@ IF (((HREC=='DIM_FULL').OR.(HREC=='DIM_SEA').OR.(HREC=='DIM_WATER').OR. &
     CALL OLD_NDIM(HREC,KFIELD,KRESP)
   ENDIF
   CALL ERROR_READ(NLUOUT,HREC,KRESP)
+  IF (LHOOK) CALL DR_HOOK('READ_SURFN0_ARO',1,ZHOOK_HANDLE)
   RETURN
 END IF
 
@@ -99,4 +104,5 @@ END IF
 CALL ERROR_READ(NLUOUT,HREC,KRESP)
 
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFN0_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFN0_ARO

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE READ_SURFL1_ARO(HREC,KL,OFIELD,KRESP,HCOMMENT,HDIR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READL1* - routine to read a logical array
@@ -67,6 +69,8 @@ INTEGER           :: ILENCH         ! ILENCH : length of comment string
 INTEGER           :: ILEN
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SURFL1_ARO',0,ZHOOK_HANDLE)
 IF (HDIR=='-') THEN
   IF (CFILETYPE=='LFI') THEN
     CALL FMREAD(CFILE,HREC,COUT,ILEN,OFIELD(:),IGRID,ILENCH,HCOMMENT,KRESP)
@@ -84,4 +88,5 @@ ELSE IF (HDIR=='H') THEN
   STOP
 ENDIF
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_SURFL1_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFL1_ARO

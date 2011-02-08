@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_PGD_FLAKE_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_PGD_FLAKE_n(HPROGRAM,HWRITE)
@@ -15,6 +17,8 @@ END MODULE MODI_WRITESURF_PGD_FLAKE_n
 !
 !     ###################################################
       SUBROUTINE WRITESURF_PGD_FLAKE_n(HPROGRAM,HWRITE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################################
 !
 !!****  *WRITESURF_PGD_FLAKE_n* - writes FLAKE fields
@@ -83,6 +87,8 @@ INTEGER           :: JCOVER         ! loop index
 !
 !* cover classes
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_FLAKE_N',0,ZHOOK_HANDLE)
 YRECFM='COVER'
 YCOMMENT='(LOGICAL LIST)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LCOVER(:),IRESP,HCOMMENT=YCOMMENT,HDIR='-')
@@ -134,4 +140,5 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XEXTCOEF_WATER(:),IRESP,HCOMMENT=YCOMMENT)
 ! XCOR XALB_WATER XALB_ICE XALB_SNOW XEXTCOEF_ICE XEXTCOEF_SNOW 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_FLAKE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_PGD_FLAKE_n

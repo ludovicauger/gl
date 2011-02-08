@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE SVSOL (WM, IWM, X, IERSL)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C     ####################################
       REAL WM, X
       INTEGER IWM, IERSL
@@ -67,9 +69,12 @@ C
 C
       DATA ONE /1.0E0/, ZERO /0.0E0/
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SVSOL',0,ZHOOK_HANDLE)
       IERSL = 0
       GO TO (100, 100, 300, 400, 400), MITER
  100  CALL SGESL (WM(3), N, N, IWM(31), X, 0)
+      IF (LHOOK) CALL DR_HOOK('SVSOL',1,ZHOOK_HANDLE)
       RETURN
 C
  300  PHRL1 = WM(2)
@@ -84,13 +89,16 @@ C
 C
  330  DO 340 I = 1,N
  340    X(I) = WM(I+2)*X(I)
+      IF (LHOOK) CALL DR_HOOK('SVSOL',1,ZHOOK_HANDLE)
       RETURN
  390  IERSL = 1
+      IF (LHOOK) CALL DR_HOOK('SVSOL',1,ZHOOK_HANDLE)
       RETURN
 C
  400  ML = IWM(1)
       MU = IWM(2)
       MEBAND = 2*ML + MU + 1
       CALL SGBSL (WM(3), MEBAND, N, ML, MU, IWM(31), X, 0)
+      IF (LHOOK) CALL DR_HOOK('SVSOL',1,ZHOOK_HANDLE)
       RETURN
       END SUBROUTINE SVSOL 

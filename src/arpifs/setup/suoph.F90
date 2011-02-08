@@ -64,6 +64,7 @@ SUBROUTINE SUOPH
 !          and used also for CFNHWF + merge with sueoph + cleanings + CEFNLSH in namelist
 !        E.Holm        13-Nov-2008 Added CFNBGHRSH/GG, background 
 !                                  at outer loop resolution.
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,12 +76,12 @@ USE YOMCT0   , ONLY : CNMEXP   ,CFCLASS  ,CTYPE    ,NCONF    ,&
  & NSTOP    ,LFDBOP   ,LARPEGEF ,NPROC    ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMOP    , ONLY : CFNSH    ,CFNTLSH  ,CFNGG    ,CFNISH   ,CFNIGG   ,&
+USE YOMOP    , ONLY : CFNSH    ,CFNGG    ,CFNISH   ,CFNIGG   ,&
  & CFNPL    ,CFNVAREPS,CNMCA    ,CFNRF    ,CFNAN    ,CFNGR    ,CFNINSH  ,&
- & CFNINGG  ,CFNFUN   ,CFNSNC   ,CFNIT0   ,CFNPT0   ,CFNHWF   ,CFNOPA   ,&
- & CFNDEP   ,CFNGSH   ,CFNGGG   ,CFNDDH   ,CFPATH   ,CFNBS    ,CFNBGV   ,&
+ & CFNINGG  ,CFNHWF   ,&
+ & CFNGSH   ,CFNGGG   ,CFNDDH   ,CFPATH   ,CFNBS    ,CFNBGV   ,&
  & CFNCGL   ,CFNFGI   ,CFNANI   ,CFNFGIG  ,CFNANIG  ,CFNSKFY  ,CFNSKFZ  ,&
- & CFNTC    ,LINC     ,NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS    ,LTIMEP0  ,&
+ & LINC     ,NFDBREF  ,NLPATH   ,MAXFIELD ,CFANS    ,LTIMEP0  ,&
  & NCADFORM ,CEFLS    ,CEFNLSH  ,LBCINC,&
  & CFNTRAJHRGRID,CFNTRAJHRSPEC,CFNTRAJHRSURF,CFNTRAJHR,&
  & CFNTRAJBGGRID,CFNTRAJBGSPEC,CFNTRAJBG,CFNBGHRSH,CFNBGHRGG
@@ -101,6 +102,8 @@ USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NEDOM
 USE YEMGEO   , ONLY : ERPK     ,ELONC    ,ELATC    ,ELON1    ,ELAT1    ,&
  & ELON2    ,ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,ELX      ,&
  & ELY      ,EXWN     ,EYWN     ,LMAP     ,LMRT
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -133,8 +136,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttim.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUOPH',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       0.    READ NAMELIST
 !              -------------
@@ -181,14 +184,8 @@ IF (NLPATH >=1) THEN
 ELSE
   CFNSH ='ICMSH'//CNMEXP(1:4)//'0000'//'   '
 ENDIF
-CFNTLSH='ICMTL'//CNMEXP(1:4)//'0000'//'   '
 CFNGG  ='ICMGG'//CNMEXP(1:4)//'0000'//'   '
 CFNRF  ='ICMRF'//CNMEXP(1:4)//'0000'//'   '
-CFNFUN ='ICMCF'//CNMEXP(1:4)//'0000'//'   '
-CFNSNC ='ICMSC'//CNMEXP(1:4)//'0000'//'   '
-CFNIT0 ='ICMD0'//CNMEXP(1:4)//'0000'//'   '
-CFNPT0 ='ICMS0'//CNMEXP(1:4)//'0000'//'   '
-CFNOPA ='ECMWF'//CNMEXP(1:4)//'0000'//'   '
 
 !*       1.2  DIAGNOSTIC OUTPUT FILE NAMES
 !*            PX: PRESSURE LEVEL, CONTROL VARIABLE
@@ -202,15 +199,10 @@ CFNAN ='MX'//CNMEXP(1:4)//'000'//'+'//'0000'
 CFNGR ='MG'//CNMEXP(1:4)//'000'//'+'//'0000'
 CFNINSH ='MISH'//CNMEXP(1:4)//'000'//'+'//'0000'
 CFNINGG ='MIGG'//CNMEXP(1:4)//'000'//'+'//'0000'
-CFNDEP='MD'//CNMEXP(1:4)//'000'//'+'//'0000'
 CFNBGV='MB'//CNMEXP(1:4)//'000'
 CFNCGL='ME'//CNMEXP(1:4)//'000'
 CFNSKFY='MY'//CNMEXP(1:4)//'000'
 CFNSKFZ='MZ'//CNMEXP(1:4)//'000'
-
-!*       1.3 TRANSMISSION COEFFICIENTS FILE NAME
-
-CFNTC='ICMRC'//CNMEXP(1:4)//'0000'//'   '
 
 !*       1.4 HIGH RESOLUTION TRAJECTORY FILE NAME
 

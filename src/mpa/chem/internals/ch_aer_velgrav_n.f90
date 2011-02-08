@@ -1,5 +1,7 @@
 !     ######spl
 SUBROUTINE CH_AER_VELGRAV_n(PSIG, PRG, PTHT, PABST, PRHODREF, PRHOP, PMU, PVGK,PDPK, PVGG)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   #######################################
 !!
 !!   PURPOSE
@@ -62,6 +64,8 @@ INTEGER :: JI,JJ
 !
 !-------------------------------------------------------------------------------
 !temperature
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_VELGRAV_N',0,ZHOOK_HANDLE)
 ZTEMP(:,:,:)=PTHT(:,:,:)*(PABST(:,:,:)/XP00)**(XRD/XCPD)
 !
 ! Sutherland's equation for viscosity
@@ -95,4 +99,5 @@ DO JI=1,JPMODE
   !
 ENDDO
 !
+IF (LHOOK) CALL DR_HOOK('CH_AER_VELGRAV_N',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_VELGRAV_n

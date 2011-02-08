@@ -1,5 +1,7 @@
 !     #############################################################
       SUBROUTINE ABOR1_SFX(YTEXT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *ABOR1_SFX* - abor1 subroutine
@@ -53,6 +55,8 @@ INTEGER           :: ILUOUT         ! logical unit of output file
 !
 !* get output listing file logical unit
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ABOR1_SFX',0,ZHOOK_HANDLE)
 YPROGRAM = CPROGNAME
 !      
 CALL GET_LUOUT(YPROGRAM,ILUOUT)
@@ -76,4 +80,5 @@ CALL CLOSE_FILE(YPROGRAM,ILUOUT)
 CALL ABORT
 STOP
 !
+IF (LHOOK) CALL DR_HOOK('ABOR1_SFX',1,ZHOOK_HANDLE)
 END SUBROUTINE ABOR1_SFX

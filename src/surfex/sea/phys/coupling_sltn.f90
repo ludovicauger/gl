@@ -4,6 +4,8 @@ SUBROUTINE COUPLING_SLT_n(  &
      ,PWIND                 &   !I Wind velocity
      ,PSFSLT                &   !O [kg/m2/sec] flux of sea salt
      )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   
   !PURPOSE
   !-------
@@ -109,6 +111,8 @@ use mode_modeln_surfex_handler
 
 
 !Initialize output which is total flux of sea salt (kg/m2/sec). 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_SLT_N',0,ZHOOK_HANDLE)
 PSFSLT(:,:)=0.d0
 !Factor which is needed so that all gains normal units when leaving ground paramn
 ZCONVERTFACM0 = XMOLARWEIGHT_SLT/XAVOGADRO !(kg_dst/mol_dst)/(molec/mol)
@@ -200,4 +204,5 @@ ENDIF
 END DO
 
 DEALLOCATE(ZSFSLT_MDE)
+IF (LHOOK) CALL DR_HOOK('COUPLING_SLT_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_SLT_n

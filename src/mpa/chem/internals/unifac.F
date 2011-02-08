@@ -6,6 +6,8 @@
 
       SUBROUTINE UNIFAC (NMOL,NFUNC,NU,X,A,RG,QG,Z,TEMP,
      $ GAMA)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 C********************************************************
 C Function: unifac
@@ -130,6 +132,8 @@ C     $     GAMPLN(50,50),YCLN(50),YRLN(50)
 C    Subroutine writes to error file, need to open
 cswu      OPEN(7,FILE='unifac.err')
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('UNIFAC',0,ZHOOK_HANDLE)
       ZHALF = 0.5 * Z
 
 C     **************************************************************
@@ -433,5 +437,6 @@ C
 C
 1100  CONTINUE
 C
+      IF (LHOOK) CALL DR_HOOK('UNIFAC',1,ZHOOK_HANDLE)
       RETURN
       END

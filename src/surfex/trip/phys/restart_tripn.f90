@@ -5,6 +5,8 @@
 !-----------------------------------------------------------------
 !     ######spl
       MODULE MODI_RESTART_TRIP_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 !
 !
@@ -26,6 +28,8 @@ END INTERFACE
 END MODULE MODI_RESTART_TRIP_n
 !     ######spl
       SUBROUTINE RESTART_TRIP_n (KLUOUT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################
 !
 !!****  *RESTART_TRIP_n*  
@@ -69,6 +73,8 @@ CHARACTER(LEN=20)            :: YVNAME
 !
 ! * Store output in diag file
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('RESTART_TRIP_N',0,ZHOOK_HANDLE)
 YVNAME = 'SURF_STO'
 CALL WRITE_TRIP(KLUOUT,YFILE,YVNAME,XLEN,XSURF_STO)   
 !
@@ -89,4 +95,5 @@ ENDIF
 IF(LPRINT_TRIP)WRITE(KLUOUT,*)YFILE,' ended successfully !!!'
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('RESTART_TRIP_N',1,ZHOOK_HANDLE)
 END SUBROUTINE RESTART_TRIP_n

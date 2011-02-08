@@ -1,5 +1,7 @@
 !     #########################
       SUBROUTINE ARRANGE_COVER
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!**** *ARRANGE_COVER*
@@ -62,6 +64,8 @@ INTEGER  :: JCOVER, JVEGTYPE
 ! Change water (not lake) to nature
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ARRANGE_COVER',0,ZHOOK_HANDLE)
 IF(LWATER_TO_NATURE)THEN
   DO JCOVER=1,JPCOVER
      IF(JCOVER/=NWATER.AND.XDATA_WATER(JCOVER)>0.0)THEN
@@ -104,4 +108,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ARRANGE_COVER',1,ZHOOK_HANDLE)
 END SUBROUTINE ARRANGE_COVER

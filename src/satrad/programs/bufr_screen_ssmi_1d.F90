@@ -33,6 +33,7 @@
 !     ----     
 ! 
 !     03-Aug-2007   Alan Geer     Increase speed 8x  
+!     17-Apr-2010  R. El Khatib   dynamic allocation for bufr arrays
 
       REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
       REAL    (KIND=JPRB), DIMENSION (7)      :: ZTB
@@ -43,6 +44,9 @@
       INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, IEL, IK, IC
       INTEGER (KIND=JPIM) :: IRET, IERR, JERR, KDLEN, IFOV, ISCAN, ISFC, ISAT, ICHAN, II, JJ
       INTEGER (KIND=JPIM) :: I_IN, I_OUT
+
+!*   Allocate Bufr arrays
+      CALL BUFR_ALLOC
 
 !* get scan-bias data (241:F-8 ...249:F-16)
       OPEN (10, FILE = 'scanbias.ssmi', FORM = 'FORMATTED', STATUS = 'OLD')  

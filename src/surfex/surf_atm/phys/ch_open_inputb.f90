@@ -1,5 +1,7 @@
 !!    ######################### 
       MODULE MODI_CH_OPEN_INPUTB
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ######################### 
 !!
 INTERFACE
@@ -17,6 +19,8 @@ END MODULE MODI_CH_OPEN_INPUTB
 !!
 !!    ######################################################################### 
       SUBROUTINE CH_OPEN_INPUTB(HKEYWORD,KCHANNEL,KLUOUT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    #########################################################################
 !!
 !!*** *CH_OPEN_INPUTB*
@@ -80,6 +84,8 @@ CHARACTER(LEN=79) :: YIN ! character string for line-by-line read
 !*       1.    READ INPUT DATA UNTIL KEYWORD IS FOUND
 !              --------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_OPEN_INPUTB',0,ZHOOK_HANDLE)
 REWIND(KCHANNEL)
 !
 ! open the input file
@@ -101,6 +107,7 @@ WRITE(KLUOUT,*) &
 READ(KCHANNEL,"(A)") YIN
 WRITE(KLUOUT, *) YIN
 !
+IF (LHOOK) CALL DR_HOOK('CH_OPEN_INPUTB',1,ZHOOK_HANDLE)
 RETURN
 !
 !-------------------------------------------------------------------------------
@@ -112,4 +119,5 @@ RETURN
 WRITE(KLUOUT,*) "CH_OPEN_INPUTB-Error: Keyword ", HKEYWORD(1:8), " not found."
 CALL ABOR1_SFX('CH_OPEN_INPUTB: KEYWORD '//HKEYWORD(1:8)//' NOT FOUND')
 !
+IF (LHOOK) CALL DR_HOOK('CH_OPEN_INPUTB',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_OPEN_INPUTB

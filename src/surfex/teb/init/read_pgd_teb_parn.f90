@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_READ_PGD_TEB_PAR_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_PGD_TEB_PAR_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_READ_PGD_TEB_PAR_n
 !
 !     ################################################
       SUBROUTINE READ_PGD_TEB_PAR_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################
 !
 !!****  *READ_PGD_TEB_PAR_n* - reads ISBA physiographic fields
@@ -77,6 +81,8 @@ INTEGER           :: JLAYER         ! loop index
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_PGD_TEB_PAR_N',0,ZHOOK_HANDLE)
 ALLOCATE(XDATA_Z0_TOWN     (NDIM))
 ALLOCATE(XDATA_ALB_ROOF    (NDIM))
 ALLOCATE(XDATA_EMIS_ROOF   (NDIM))
@@ -195,4 +201,5 @@ CALL READ_SURF(HPROGRAM,YRECFM,XDATA_LE_INDUSTRY,IRESP)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_PGD_TEB_PAR_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PGD_TEB_PAR_n

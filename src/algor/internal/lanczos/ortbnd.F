@@ -1,4 +1,6 @@
       SUBROUTINE ORTBND(N,J,ALF,BET,ETA,OLDETA)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C     .... Update the eta recurrence.
 C
@@ -36,7 +38,12 @@ C     .. Common blocks ..
      *                  REPS, EPS34
 C     .. Executable Statements ..
 C
-      IF (J.LE.1) RETURN
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('ORTBND',0,ZHOOK_HANDLE)
+      IF (J.LE.1)  THEN 
+        IF (LHOOK) CALL DR_HOOK('ORTBND',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       T = ANORM*RCEPS1
       IF (RNM.EQ.0.0E0) THEN
          OLDETA(J-1) = T/TOL
@@ -55,5 +62,5 @@ C
       OLDETA(J-1) = T/RNM
    40 CALL DSWAP(J-1,OLDETA,1,ETA,1)
       ETA(J) = EPS1
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('ORTBND',1,ZHOOK_HANDLE)
       END

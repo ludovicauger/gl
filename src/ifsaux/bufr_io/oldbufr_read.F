@@ -2,6 +2,8 @@
      $                        kbuf, kbufsize, 
      $                        kbuflen, kbuflensize,
      $                        kwhat, kret)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
@@ -58,6 +60,8 @@ c     1. Read BUFR-reports (messages) from BUFR-file
 c        -------------------------------------------
 c
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('OLDBUFR_READ',0,ZHOOK_HANDLE)
       inquire(iolength=nobytes) kbufsize
 
       if ( kwhat < 0 ) then
@@ -83,12 +87,14 @@ c
          if (iret_pbio < 0) then
             kret = -1
             if (iret_pbio == -3) kret = -2
+            IF (LHOOK) CALL DR_HOOK('OLDBUFR_READ',1,ZHOOK_HANDLE)
             return
          endif
 
          i_reports_read = i_reports_read + 1
          if (i_reports_read > kbuflensize) then
             kret = -3
+            IF (LHOOK) CALL DR_HOOK('OLDBUFR_READ',1,ZHOOK_HANDLE)
             return
          endif
 
@@ -99,11 +105,12 @@ c--         i_report_len = i_report_len/nobytes + 1
 
          if (i_ptrbufr > kbufsize) then
             kret = -2
+            IF (LHOOK) CALL DR_HOOK('OLDBUFR_READ',1,ZHOOK_HANDLE)
             return
          endif
       enddo
 
       kret = i_reports_read
 
-      return
+      IF (LHOOK) CALL DR_HOOK('OLDBUFR_READ',1,ZHOOK_HANDLE)
       END SUBROUTINE oldBUFR_READ

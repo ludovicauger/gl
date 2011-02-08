@@ -1,6 +1,8 @@
 !#########################################################
 SUBROUTINE INIT_SURF_TRIP_n(HPROGRAM, ORESTART, KNI, KYEAR, KMONTH,& 
                             PDURATION, KTRIP_MONTH, KTRIP_COUNT  )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#########################################################
 !
 !!****  *INIT_SURF_TRIP_n* - routine to initialize the SURFACE-TRIP coupling
@@ -66,6 +68,8 @@ INTEGER :: ILUOUT
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_SURF_TRIP_N',0,ZHOOK_HANDLE)
 CALL INI_CSTS
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -103,4 +107,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_SURF_TRIP_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_SURF_TRIP_n

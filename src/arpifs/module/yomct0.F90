@@ -51,14 +51,10 @@ SAVE
 !                  801 : sensitivity with 3-D P.E. model
 
 !                  901 : set up initial conditions (CPREP1)
-!                  903 : set up initial conditions (CPREP5)
 !                  923 : initialisation of climatologic files
 !                  931 : creation of an ARPEGE file containing the NESDIS SST (INCLITC).
 !                  932 : interpolates the sea-ice concentration field from
 !                        satellite data to the ARPEGE grid (CSEAICE).
-!                  940 : corrects the dry surface pressure in an ARPEGE file
-!                        to keep total mass constant compared to a reference
-!                        ARPEGE file (CORMASS)
 
 ! ----- ???:
 ! NTASKS     : ??? (no comment provided, currently used in CANARI only).
@@ -285,9 +281,6 @@ SAVE
 ! NPRTRNS : Number of processors used during transform phase in North-South
 !           direction (previously the same as NPROCA and now implemented
 !           such that NPRTRNS=NPTRW)
-! NPRTRM  : Number of processors used during spectral computations in
-!           meridional wave direction (previously the same as NPROCA
-!           and now implemented such that NPRTRM=NPTRW)
 ! NPRTRN  : Number of processors used during spectral computations in total
 !           wave direction (previously the same as NPROCA and now implemented
 !           such that NPRTRN=NPTRV)
@@ -465,7 +458,6 @@ INTEGER(KIND=JPIM),ALLOCATABLE :: N_REGIONS(:)
 INTEGER(KIND=JPIM) :: NPRGPNS
 INTEGER(KIND=JPIM) :: NPRGPEW
 INTEGER(KIND=JPIM) :: NPRTRNS
-INTEGER(KIND=JPIM) :: NPRTRM
 INTEGER(KIND=JPIM) :: NPRTRN
 INTEGER(KIND=JPIM) :: NPRTRW
 INTEGER(KIND=JPIM) :: NPRTRV

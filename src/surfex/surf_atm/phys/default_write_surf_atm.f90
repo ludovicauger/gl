@@ -1,6 +1,8 @@
 !-----------------------------------------------------------------
 !     #############################
       MODULE MODI_DEFAULT_WRITE_SURF_ATM
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_WRITE_SURF_ATM(ONOWRITE_COVERS, ONOWRITE_CANOPY, ONOWRITE_TEXFILE)
@@ -17,6 +19,8 @@ END MODULE MODI_DEFAULT_WRITE_SURF_ATM
 !
 !     ########################################################################
       SUBROUTINE DEFAULT_WRITE_SURF_ATM(ONOWRITE_COVERS, ONOWRITE_CANOPY, ONOWRITE_TEXFILE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *DEFAULT_WRITE_SURF_ATM* - routine to desactivate output writings
@@ -65,9 +69,12 @@ LOGICAL,           INTENT(OUT) :: ONOWRITE_TEXFILE ! flag to desactivate writing
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_WRITE_SURF_ATM',0,ZHOOK_HANDLE)
 ONOWRITE_COVERS  = .FALSE.
 ONOWRITE_CANOPY  = .FALSE.
 ONOWRITE_TEXFILE = .TRUE.
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_WRITE_SURF_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_WRITE_SURF_ATM

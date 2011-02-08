@@ -28,30 +28,32 @@ SUBROUTINE SU_ERRORS
 
 !**   HISTORY
 !     -------
-
+!        K. Yessad (Jan 2010): remove useless variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMERR   , ONLY : LERRTHI  ,LERRPWC  ,LHEAREAD ,LRHERRMO
+USE YOMERR   , ONLY : LHEAREAD ,LRHERRMO
 USE YOMLUN   , ONLY : NULOUT
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "suobserr.intfb.h"
 #include "supererr.intfb.h"
 
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SU_ERRORS',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 !*
 
 !        1.       GET ERRORS NAMELIST
 !                 -------------------
 
-
-IF (LHOOK) CALL DR_HOOK('SU_ERRORS',0,ZHOOK_HANDLE)
-LERRTHI = .FALSE.
-LERRPWC = .FALSE.
 LHEAREAD= .FALSE.
 LRHERRMO= .TRUE.
 !CALL READNL('NAMERR')
@@ -76,11 +78,7 @@ CALL SUOBSERR
 !                 ----------
 
 WRITE(NULOUT,'(''0OBSERVATION AND PERSISTENCE ERRORS SETUP'')')
-!*
+
 !-----------------------------------------------------------------------
-
-!        5.       RETURN
-!                 ------
-
 IF (LHOOK) CALL DR_HOOK('SU_ERRORS',1,ZHOOK_HANDLE)
 END SUBROUTINE SU_ERRORS

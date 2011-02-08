@@ -125,6 +125,6 @@ C
      S               CLACTI(1:ILNOMC),.FALSE.)
       ENDIF
 C
+
       IF (LHOOK) CALL DR_HOOK('FACAGE',1,ZHOOK_HANDLE)
-      RETURN
       END

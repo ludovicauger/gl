@@ -1,6 +1,4 @@
-SUBROUTINE OBSHORAD(&
- & KIBUFP1,KSTOSQN,KENOSQN,KASLB1,KPROMB,KPROMBMP,&
- & POBB1)  
+SUBROUTINE OBSHORAD(KASLB1,KPROMB,KPROMBMP,PB1)  
 
 !     *OBSHORAD* - Horizontal interpolation of the model variables
 !                  from grid points to observation points (adjoint part)
@@ -15,12 +13,15 @@ SUBROUTINE OBSHORAD(&
 
 !     Explicit arguments :
 !     --------------------
-!            KIBUFP1  = S/L BUFFERS TABLE
-!            POBB1    = S/L BUFFER
+!            KASLB1   : First dimension of PB1
+!            KPROMB   : Length of work.
+!            KPROMBMP :
+!            PB1      : Interpolation buffer.
 
 !     Externals
 !     ---------
 !        SLINTAD - S/L INTERPOLATOR
+!        MPOBSEQAD - MESSAGE PASSING OF GOM ARRAYS
 
 !     Author
 !     ------
@@ -42,6 +43,7 @@ SUBROUTINE OBSHORAD(&
 !     02-06-19 S.Saarinen  : CALL GETDB to get ABNOB, MAPOMM & OBSTYPE
 !     02-03-27 C. Fischer  : Modified correction of compas (adapted from P Moll)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     K. Yessad (Jan 2010): revised code (first draft)
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,17 +62,18 @@ USE YOMLUN   , ONLY : NULERR
 USE GOMS_MIX     , ONLY : NGOMGFL
 USE OBSHOR_CACHE_MIX
 
+!    -------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIBUFP1(NDGSAG:NDGENG) 
-INTEGER(KIND=JPIM)               :: KSTOSQN ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KENOSQN ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMBMP
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: POBB1(KASLB1,NFLDOBB1) 
-REAL(KIND=JPRB),TARGET  :: ZSL((3+NGOMGFL)*NFLEVG+6,KPROMB)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(KASLB1,NFLDOBB1) 
+
+!    -------------------------------------------------------------------
+
+REAL(KIND=JPRB),TARGET  :: ZBF((3+NGOMGFL)*NFLEVG+6,KPROMB)
 REAL(KIND=JPRB),POINTER :: ZSLU    (:,:)
 REAL(KIND=JPRB),POINTER :: ZSLV    (:,:)
 REAL(KIND=JPRB),POINTER :: ZSLT    (:,:)
@@ -93,6 +96,8 @@ INTEGER(KIND=JPIM) :: IOBS, IOFFTS,&
 REAL(KIND=JPRB) :: ZDL2, ZDM2, ZEPS, ZINFO(0), ZRAY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!    -------------------------------------------------------------------
+
 #include "fcobs.h"
 
 INTERFACE
@@ -108,35 +113,41 @@ END INTERFACE
 #include "openmp_obs.h"
 
 !    --------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('OBSHORAD',0,ZHOOK_HANDLE)
+!    --------------------------------------------------------------------
+
 !*       1. PRESET
 !           ------
 
-IF (LHOOK) CALL DR_HOOK('OBSHORAD',0,ZHOOK_HANDLE)
 CALL GSTATS(44,0)
 
 ITS = NTSLOTNO
 
 CALL GSTATS(1861,0)
+
+! k.y.: it is more convenient to keep these individual ZSL.. arrays for the
+!       time being, for MPOBSEQAD_UNPCK interface. I do not expect to do anything
+!       about that, contrary to the direct code.
 IPT = 0
-ZSLU => ZSL(IPT+1:IPT+NFLEVG,:)
+ZSLU => ZBF(IPT+1:IPT+NFLEVG,:)
 IPT = IPT+NFLEVG
-ZSLV => ZSL(IPT+1:IPT+NFLEVG,:)
+ZSLV => ZBF(IPT+1:IPT+NFLEVG,:)
 IPT = IPT+NFLEVG
-ZSLT => ZSL(IPT+1:IPT+NFLEVG,:)
+ZSLT => ZBF(IPT+1:IPT+NFLEVG,:)
 IPT = IPT+NFLEVG
-ZSLGFL => ZSL(IPT+1:IPT+NGOMGFL*NFLEVG,:)
+ZSLGFL => ZBF(IPT+1:IPT+NGOMGFL*NFLEVG,:)
 IPT = IPT+NGOMGFL*NFLEVG
-ZSLSP => ZSL(IPT+1,:)
+ZSLSP => ZBF(IPT+1,:)
 IPT = IPT+1
-ZSLTS => ZSL(IPT+1,:)
+ZSLTS => ZBF(IPT+1,:)
 IPT = IPT+1
-ZSLWS => ZSL(IPT+1,:)
+ZSLWS => ZBF(IPT+1,:)
 IPT = IPT+1
-ZSLSN => ZSL(IPT+1,:)
+ZSLSN => ZBF(IPT+1,:)
 IPT = IPT+1
-ZSLZ0 => ZSL(IPT+1,:)
+ZSLZ0 => ZBF(IPT+1,:)
 IPT = IPT+1
-ZSLWL => ZSL(IPT+1,:)
+ZSLWL => ZBF(IPT+1,:)
 IPT = IPT+1
 
 !*       1.1   EXTRACT LAT., LON., OBS. TYPE AND OBS. NUMBERS
@@ -159,7 +170,6 @@ DO JOBS=1,KPROMB
   ENDIF
 ENDDO
 
-
 CALL OBSHOR_CACHE_ALLOC('OBSHORAD', ITS, KPROMBMP)
 CALL GSTATS(1861,1)
 
@@ -173,6 +183,8 @@ IF (.NOT.OBSHOR_CACHE(ITS)%PROCESSED) THEN
     WRITE(NULERR,*) 'For timeslot=',ITS,' expecting =',KPROMBMP,', but got =',IRET
     CALL ABORTDB('OBSHORAD','INCONSISTENCIES FROM GETDB',IRET)
   ENDIF
+
+  ! Note: Group needed for Rain Assimilation
 
   IF (KPROMBMP > 0) THEN
     DO JOBS=1,KPROMBMP
@@ -194,19 +206,16 @@ IOBNUM  => OBSHOR_CACHE(ITS)%MAPOMM
 IOBNUMA => OBSHOR_CACHE(ITS)%ABNOB
 
 !    -------------------------------------------------------------------
-!*       2. TAKE INTERPOLATED VARIABLES FROM GOMU ETC.
+!*       3. TAKE INTERPOLATED VARIABLES FROM GOMU ETC.
 !           ------------------------------------------
 
 ! No worries : We quarantee at least one element allocation for IOB*() in OBSHOR_CACHE_MIX !
 
-!*      2.2  EXCHANGE OBS.EQ.
-
-
 CALL GSTATS(1076,0)
-IDIM2 = SIZE(ZSL,2)
+IDIM2 = SIZE(ZBF,2)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
 DO J=1,IDIM2
-  ZSL(:,J) = 0.0_JPRB
+  ZBF(:,J) = 0.0_JPRB
 ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1076,1)
@@ -218,18 +227,18 @@ IF(.NOT. LPREMPOBS) THEN
   CALL GSTATS(94,1)
   CALL GSTATS(44,3)
 ENDIF
+
 CALL MPOBSEQAD_UNPCK(KPROMB,IOBTYP,IOBNUM,IOBNUMA,&
  & ZSLU,ZSLV,ZSLT,ZSLGFL,&
  & ZSLSP,&
  & ZSLDL,ZSLDM,&
  & ZSLTS,ZSLWS,ZSLSN,ZSLZ0,ZSLWL)  
 
-
 !    -------------------------------------------------------------------
-!*       3.  S/L INTERPOLATOR
+!*       2.  S/L INTERPOLATOR
 !            ----------------
 
-!*      3.1   Convert u and v from geographical to model grid
+!*      2.2   Convert u and v from geographical to model grid
 
 IF (NSTTYP == 2.OR.LELAM) THEN
   ZEPS=1.E-8_JPRB
@@ -254,11 +263,10 @@ IF (NSTTYP == 2.OR.LELAM) THEN
   ENDDO
 ENDIF
 
-!*      3.2   Interpolation
+!*      2.1   Interpolation
 
 IF(KPROMB > 0) THEN
-  CALL SLINTAD(KSTOSQN,KENOSQN,KPROMB,KIBUFP1,KASLB1,&
-   & ZLAT    ,ZLON    ,POBB1   ,ZSL)  
+  CALL SLINTAD(KPROMB,KASLB1,ZLAT,ZLON,PB1,ZBF)  
 ENDIF
 
 CALL GSTATS(44,1)

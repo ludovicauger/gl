@@ -7,6 +7,8 @@ SUBROUTINE INIT_SURF_ATM_n(HPROGRAM,HINIT,                            &
                            KYEAR, KMONTH,KDAY, PTIME,                 &
                            HATMFILE,HATMFILETYPE,                     &
                            HTEST                                      )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#############################################################
 !
 !!****  *INIT_SURF_ATM_n* - routine to initialize GROUND
@@ -170,6 +172,8 @@ REAL, DIMENSION(:),     ALLOCATABLE :: ZP_EMIS     ! emissivity
 REAL, DIMENSION(:),     ALLOCATABLE :: ZP_TSRAD    ! radiative temperature
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_SURF_ATM_N',0,ZHOOK_HANDLE)
 CPROGNAME=HPROGRAM
 !
 IF (HTEST/='OK') THEN
@@ -511,6 +515,7 @@ DEALLOCATE(ZFRAC_TILE)
 CALL WRITE_COVER_TEX_END(HPROGRAM)
 !-------------------------------------------------------------------------------
 !==============================================================================
+IF (LHOOK) CALL DR_HOOK('INIT_SURF_ATM_N',1,ZHOOK_HANDLE)
 CONTAINS
 !==============================================================================
 SUBROUTINE PACK_SURF_INIT_ARG(KSIZE,KMASK)
@@ -521,6 +526,8 @@ INTEGER JJ
 !
 ! input arguments:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_SURF_ATM_N:PACK_SURF_INIT_ARG',0,ZHOOK_HANDLE)
 ALLOCATE(ZP_CO2          (KSIZE))
 ALLOCATE(ZP_RHOA         (KSIZE))
 ALLOCATE(ZP_ZENITH       (KSIZE))
@@ -556,6 +563,7 @@ IF (SIZE(PAZIM  )>0) &
    ZP_AZIM  (JJ)     = PAZIM       (KMASK(JJ))
 ENDDO
 !
+IF (LHOOK) CALL DR_HOOK('INIT_SURF_ATM_N:PACK_SURF_INIT_ARG',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_SURF_INIT_ARG
 !==============================================================================
 SUBROUTINE UNPACK_SURF_INIT_ARG(KTILE,KSIZE,KMASK)
@@ -567,6 +575,8 @@ INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
 INTEGER :: JJ   ! loop counter
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_SURF_ATM_N:UNPACK_SURF_INIT_ARG',0,ZHOOK_HANDLE)
 DO JJ=1,KSIZE
 IF (SIZE(ZTSRAD_TILE)>0) &
    ZTSRAD_TILE  (KMASK(JJ),KTILE)  = ZP_TSRAD     (JJ)
@@ -587,6 +597,7 @@ DEALLOCATE(ZP_SCA_ALB)
 DEALLOCATE(ZP_EMIS   )
 DEALLOCATE(ZP_TSRAD  )
 !
+IF (LHOOK) CALL DR_HOOK('INIT_SURF_ATM_N:UNPACK_SURF_INIT_ARG',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_SURF_INIT_ARG
 !==============================================================================
 !

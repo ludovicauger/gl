@@ -1,6 +1,8 @@
 !
 !#############################################
 SUBROUTINE WRITE_HEADER_FA(CFILETYPE,HWRITE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !#############################################
 !
 !!    PURPOSE
@@ -104,6 +106,8 @@ CHARACTER(LEN=16) :: CLIDEN
 !
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_HEADER_FA',0,ZHOOK_HANDLE)
 CALL IO_BUFF_CLEAN_n
 !
 ZRAD=XPI/180.0
@@ -287,4 +291,5 @@ DEALLOCATE(INOZPA)
 DEALLOCATE(ZAHYBR)
 DEALLOCATE(ZBHYBR)
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_HEADER_FA',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_HEADER_FA

@@ -1,5 +1,7 @@
 !     ##################################
       SUBROUTINE LATLONMASK_LONLAT_REG(KGRID_PAR,PGRID_PAR,OLATLONMASK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################
 !
 !!**** *LATLONMASK* builds the latiude and longitude mask including the grid
@@ -68,6 +70,8 @@ REAL, DIMENSION(720,360) :: ZLON_MASK! mask points longitudes
 REAL, DIMENSION(720,360) :: ZLAT_MASK! mask points latitudes
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('LATLONMASK_LONLAT_REG',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX, &
                              ZLATMIN,ZLATMAX            )
 !
@@ -105,4 +109,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('LATLONMASK_LONLAT_REG',1,ZHOOK_HANDLE)
 END SUBROUTINE LATLONMASK_LONLAT_REG

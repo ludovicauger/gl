@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_GET_ADJ_MES_CART
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -21,6 +23,8 @@ END MODULE MODI_GET_ADJ_MES_CART
 !
 !     ##############################################################
       SUBROUTINE GET_ADJ_MES_CART(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_ADJ_MES_CART* get the near grid mesh indices
@@ -73,6 +77,8 @@ INTEGER             :: JI, JJ
 INTEGER             :: JL
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_CART',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_CARTESIAN(PGRID_PAR,KIMAX=IIMAX,KJMAX=IJMAX,PX=ZX,PY=ZY)
 !
 KLEFT  (:) = 0
@@ -94,4 +100,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_CART',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_ADJ_MES_CART

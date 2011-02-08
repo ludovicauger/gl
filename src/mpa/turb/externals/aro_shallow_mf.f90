@@ -14,6 +14,8 @@
                 PRUS,PRVS,PRSVS,                                      &
                 PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF                      &
                  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  * -  interface to call SHALLOW_MF : 
@@ -147,6 +149,8 @@ REAL          ::  PIMPL        ! degree of implicitness
 !*       1.     PRELIMINARY COMPUTATIONS
 !   	        ------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ARO_SHALLOW_MF',0,ZHOOK_HANDLE)
 IIB=1+JPHEXT
 IIE=SIZE(PZZ,1) - JPHEXT
 IJB=1+JPHEXT
@@ -240,4 +244,5 @@ END DO
 ! Transformation du RC_UP en QC_UP
 
 
+IF (LHOOK) CALL DR_HOOK('ARO_SHALLOW_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE ARO_SHALLOW_MF

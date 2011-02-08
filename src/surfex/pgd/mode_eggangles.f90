@@ -1,4 +1,6 @@
 MODULE MODE_EGGANGLES
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 ! Version 2006.0614 by JD GRIL
 !
@@ -61,7 +63,7 @@ MODULE MODE_EGGANGLES
 !* kindef: define default KIND macros
 ! --------------------------------------
 INTEGER, PARAMETER :: JPIM=4
-INTEGER, PARAMETER :: JPRB=8
+INTEGER, PARAMETER :: JPRB_dummy=8
 !USE PARKIND1  ,ONLY : JPIM,    JPRB
 ! --------------------------------------
 !
@@ -117,6 +119,8 @@ CONTAINS
     CHARACTER (LEN=2) :: TDOM
     CHARACTER (LEN=1) :: TUNIT
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:ANGLE_DOMAIN_RS',0,ZHOOK_HANDLE)
     IF (PRESENT(PI)) THEN
        TPI = PI
     ELSE
@@ -154,6 +158,7 @@ CONTAINS
        M = MOD(ALPHA,2.0_JPRB*CVT)
        BETA = M-2.0_JPRB*CVT*(SIGN(0.5_JPRB,ALPHA)-0.5_JPRB)
     ENDIF
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:ANGLE_DOMAIN_RS',1,ZHOOK_HANDLE)
   END FUNCTION ANGLE_DOMAIN_RS
 ! -------------------------------------------------------------------------------
    FUNCTION ANGLE_DOMAIN_LOLAS(ALPHA,PI,DOM,UNIT) RESULT (BETA)
@@ -167,6 +172,8 @@ CONTAINS
     CHARACTER (LEN=2) :: TDOM
     CHARACTER (LEN=1) :: TUNIT
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:ANGLE_DOMAIN_LOLAS',0,ZHOOK_HANDLE)
     IF (PRESENT(PI)) THEN
        TPI = PI
     ELSE
@@ -193,6 +200,7 @@ CONTAINS
 
     BETA%LON = ANGLE_DOMAIN(ALPHA%LON,TPI,TDOM,TUNIT)
     BETA%LAT = ALPHA%LAT
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:ANGLE_DOMAIN_LOLAS',1,ZHOOK_HANDLE)
   END FUNCTION ANGLE_DOMAIN_LOLAS
 ! -------------------------------------------------------------------------------
   FUNCTION ANGLE_DOMAIN_RV(ALPHA,PI,DOM,UNIT) RESULT (BETA)
@@ -207,6 +215,8 @@ CONTAINS
     CHARACTER (LEN=2)                       :: TDOM
     CHARACTER (LEN=1)                       :: TUNIT
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:ANGLE_DOMAIN_RV',0,ZHOOK_HANDLE)
     IF (PRESENT(PI)) THEN
        TPI = PI
     ELSE
@@ -244,6 +254,7 @@ CONTAINS
        Z_M(:) = MOD(ALPHA(:),2.0_JPRB*CVT)
        BETA = Z_M(:)-2.0_JPRB*CVT*(SIGN(0.5_JPRB,ALPHA(:))-0.5_JPRB)
     ENDIF
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:ANGLE_DOMAIN_RV',1,ZHOOK_HANDLE)
   END FUNCTION ANGLE_DOMAIN_RV
 ! -------------------------------------------------------------------------------
   FUNCTION ANGLE_DOMAIN_LOLAV(YL_ALPHA,PI,DOM,UNIT) RESULT (YD_BETA)
@@ -257,6 +268,8 @@ CONTAINS
     CHARACTER (LEN=2) :: TDOM
     CHARACTER (LEN=1) :: TUNIT
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:ANGLE_DOMAIN_LOLAV',0,ZHOOK_HANDLE)
     IF (PRESENT(PI)) THEN
        TPI = PI
     ELSE
@@ -283,6 +296,7 @@ CONTAINS
 
     YD_BETA(:)%LON = ANGLE_DOMAIN(YL_ALPHA(:)%LON,TPI,TDOM,TUNIT)
     YD_BETA(:)%LAT = YL_ALPHA(:)%LAT
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:ANGLE_DOMAIN_LOLAV',1,ZHOOK_HANDLE)
   END FUNCTION ANGLE_DOMAIN_LOLAV
 ! -------------------------------------------------------------------------------
   FUNCTION VAL_LAT_S(LAT,NUM_ERR,PI,UNIT) RESULT(ETAT)
@@ -296,6 +310,8 @@ CONTAINS
     REAL(KIND=JPRB)    :: TPI, LATMXABS
     CHARACTER (LEN=1)  :: TUNIT
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:VAL_LAT_S',0,ZHOOK_HANDLE)
     IF (PRESENT(NUM_ERR))THEN
        TNE = NUM_ERR
     ELSE
@@ -327,6 +343,7 @@ CONTAINS
     ELSE
        ETAT = 1_JPIM
     ENDIF
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:VAL_LAT_S',1,ZHOOK_HANDLE)
   END FUNCTION VAL_LAT_S
 ! -------------------------------------------------------------------------------
   FUNCTION VAL_LAT_V(P_LAT,NUM_ERR,PI,UNIT) RESULT(ETAT)
@@ -340,6 +357,8 @@ CONTAINS
     REAL(KIND=JPRB)    :: TPI, Z_LATMXABS
     CHARACTER (LEN=1)  :: TUNIT
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:VAL_LAT_V',0,ZHOOK_HANDLE)
     IF (PRESENT(NUM_ERR))THEN
        TNE = NUM_ERR
     ELSE
@@ -371,6 +390,7 @@ CONTAINS
     ELSE
        ETAT = 1_JPIM
     ENDIF
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:VAL_LAT_V',1,ZHOOK_HANDLE)
   END FUNCTION VAL_LAT_V
 ! -------------------------------------------------------------------------------
   FUNCTION VAL_LON_S(LON,NUM_ERR,PI,DOM,UNIT) RESULT(ETAT)
@@ -386,6 +406,8 @@ CONTAINS
     CHARACTER (LEN=2)  :: TDOM
     CHARACTER (LEN=1)  :: TUNIT
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:VAL_LON_S',0,ZHOOK_HANDLE)
     IF (PRESENT(NUM_ERR))THEN
        TNE = NUM_ERR
     ELSE
@@ -433,6 +455,7 @@ CONTAINS
     ELSE
        ETAT = 1_JPIM
     ENDIF
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:VAL_LON_S',1,ZHOOK_HANDLE)
   END FUNCTION VAL_LON_S
 ! -------------------------------------------------------------------------------
   FUNCTION VAL_LON_V(LON,NUM_ERR,PI,DOM,UNIT) RESULT(ETAT)
@@ -448,6 +471,8 @@ CONTAINS
     CHARACTER (LEN=2)  :: TDOM
     CHARACTER (LEN=1)  :: TUNIT
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:VAL_LON_V',0,ZHOOK_HANDLE)
     IF (PRESENT(NUM_ERR))THEN
        TNE = NUM_ERR
     ELSE
@@ -495,6 +520,7 @@ CONTAINS
     ELSE
        ETAT = 1_JPIM
     ENDIF
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:VAL_LON_V',1,ZHOOK_HANDLE)
   END FUNCTION VAL_LON_V
 ! -------------------------------------------------------------------------------
   FUNCTION VAL_COORD_S(PT_COORD,NUM_ERR,PI,DOM,UNIT) RESULT(ETAT)
@@ -510,6 +536,8 @@ CONTAINS
     CHARACTER (LEN=2)  :: TDOM
     CHARACTER (LEN=1)  :: TUNIT
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:VAL_COORD_S',0,ZHOOK_HANDLE)
     IF (PRESENT(NUM_ERR))THEN
        TNE = NUM_ERR
     ELSE
@@ -544,6 +572,7 @@ CONTAINS
     ELSE
        ETAT = TNE
     ENDIF
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:VAL_COORD_S',1,ZHOOK_HANDLE)
   END FUNCTION VAL_COORD_S
 ! -------------------------------------------------------------------------------
   FUNCTION VAL_COORD_V(YD_PT_COORD,K_NUM_ERR,PI,CD_DOM,CD_UNIT) RESULT(ETAT)
@@ -559,6 +588,8 @@ CONTAINS
     REAL(KIND=JPRB)    :: Z_TPI
     CHARACTER (LEN=1)  :: CL_TUNIT
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:VAL_COORD_V',0,ZHOOK_HANDLE)
     IF (PRESENT(K_NUM_ERR))THEN
        I_TNE = K_NUM_ERR
     ELSE
@@ -594,6 +625,7 @@ CONTAINS
     ELSE
        ETAT = I_TNE
     ENDIF
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:VAL_COORD_V',1,ZHOOK_HANDLE)
   END FUNCTION VAL_COORD_V
 ! -------------------------------------------------------------------------------
 
@@ -603,10 +635,13 @@ CONTAINS
 
     REAL(KIND=JPRB) :: TPI,DTR
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:LOLAR',0,ZHOOK_HANDLE)
     TPI = ASIN(1.0_JPRB)*2.0_JPRB
     DTR = TPI/180.0_JPRB
     COORD_RAD%LON = COORD_DEG%LON*DTR
     COORD_RAD%LAT = COORD_DEG%LAT*DTR
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:LOLAR',1,ZHOOK_HANDLE)
   END FUNCTION LOLAR
 
 ! -------------------------------------------------------------------------------
@@ -616,10 +651,13 @@ CONTAINS
 
     REAL(KIND=JPRB) :: TPI,RTD
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:LOLAD',0,ZHOOK_HANDLE)
     TPI = ASIN(1.0_JPRB)*2.0_JPRB
     RTD = 180.0_JPRB/TPI
     COORD_DEG%LON = COORD_RAD%LON*RTD
     COORD_DEG%LAT = COORD_RAD%LAT*RTD
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:LOLAD',1,ZHOOK_HANDLE)
   END FUNCTION LOLAD
   ! -------------------------------------------------------------------------------
   ! Function to compute Cosine,Sine to Angle
@@ -628,7 +666,10 @@ CONTAINS
     REAL(KIND=JPRB), INTENT(IN)                  :: COSINUS,SINUS
     REAL(KIND=JPRB)                              :: ANGLE
  
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:COSIN_TO_ANGLE_S',0,ZHOOK_HANDLE)
     ANGLE = P_ACOS(COSINUS)*SIGN(1.0_JPRB,SINUS)
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:COSIN_TO_ANGLE_S',1,ZHOOK_HANDLE)
   END FUNCTION COSIN_TO_ANGLE_S
   ! -------------------------------------------------------------------------------
   ! Function to compute Cosine,Sine to Angle
@@ -638,7 +679,10 @@ CONTAINS
     REAL(KIND=JPRB), DIMENSION(SIZE(SINUS))      :: ANGLE
  
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:COSIN_TO_ANGLE_V',0,ZHOOK_HANDLE)
     ANGLE = P_ACOS(COSINUS)*SIGN(1.0_JPRB,SINUS)
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:COSIN_TO_ANGLE_V',1,ZHOOK_HANDLE)
   END FUNCTION COSIN_TO_ANGLE_V
   ! -------------------------------------------------------------------------------
   ! -------------------------------------------------------------------------------
@@ -648,7 +692,10 @@ CONTAINS
     REAL(KIND=JPRB), INTENT(IN)                  :: COSINUS
     REAL(KIND=JPRB)                              :: ANGLE
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:P_ACOS_S',0,ZHOOK_HANDLE)
     ANGLE = ACOS(MINIMAX(COSINUS))
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:P_ACOS_S',1,ZHOOK_HANDLE)
   END FUNCTION P_ACOS_S
   ! -------------------------------------------------------------------------------
   ! -------------------------------------------------------------------------------
@@ -658,7 +705,10 @@ CONTAINS
     REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)  :: COSINUS
     REAL(KIND=JPRB), DIMENSION(SIZE(COSINUS))   :: ANGLE
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:P_ACOS_V',0,ZHOOK_HANDLE)
     ANGLE = ACOS(MINIMAX(COSINUS))
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:P_ACOS_V',1,ZHOOK_HANDLE)
   END FUNCTION P_ACOS_V
   ! -------------------------------------------------------------------------------
   ! -------------------------------------------------------------------------------
@@ -669,7 +719,10 @@ CONTAINS
     REAL(KIND=JPRB)                              :: ANGLE
 
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:P_ASIN_S',0,ZHOOK_HANDLE)
     ANGLE = ASIN(MINIMAX(SINUS))
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:P_ASIN_S',1,ZHOOK_HANDLE)
   END FUNCTION P_ASIN_S
   ! -------------------------------------------------------------------------------
   ! -------------------------------------------------------------------------------
@@ -680,7 +733,10 @@ CONTAINS
     REAL(KIND=JPRB), DIMENSION(SIZE(SINUS))   :: ANGLE
 
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:P_ASIN_V',0,ZHOOK_HANDLE)
     ANGLE = ASIN(MINIMAX(SINUS))
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:P_ASIN_V',1,ZHOOK_HANDLE)
   END FUNCTION P_ASIN_V
   ! -------------------------------------------------------------------------------
   ! -------------------------------------------------------------------------------
@@ -693,12 +749,15 @@ CONTAINS
 
     REAL(KIND=JPRB) :: TLIM
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:MINIMAX_S',0,ZHOOK_HANDLE)
     IF (PRESENT(LIM)) THEN
         TLIM = LIM
     ELSE
         TLIM = 1.0_JPRB
     ENDIF
     VALO = MIN(TLIM,MAX(-1.0_JPRB*TLIM,VAL))
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:MINIMAX_S',1,ZHOOK_HANDLE)
   END FUNCTION MINIMAX_S
   ! -------------------------------------------------------------------------------
   ! -------------------------------------------------------------------------------
@@ -711,12 +770,15 @@ CONTAINS
 
     REAL(KIND=JPRB) :: TLIM
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:MINIMAX_V',0,ZHOOK_HANDLE)
     IF (PRESENT(LIM)) THEN
         TLIM = LIM
     ELSE
         TLIM = 1.0_JPRB
     ENDIF
     VALO = MIN(TLIM,MAX(-1.0_JPRB*TLIM,VAL))
+  IF (LHOOK) CALL DR_HOOK('MODE_EGGANGLES:MINIMAX_V',1,ZHOOK_HANDLE)
   END FUNCTION MINIMAX_V
 
   ! -------------------------------------------------------------------------------

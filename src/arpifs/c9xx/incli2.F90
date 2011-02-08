@@ -18,7 +18,6 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
  & SEMIG    ,SEMIB    ,SDEPN    ,SDEPX    ,SARGN    ,&
  & SARGX    ,SSABN    ,SSABX    ,SZZ0M    ,SZZ0B    ,SZZ0U  
 
-#ifdef DOC
 !**** *INCLI2*
 
 !     PURPOSE
@@ -108,22 +107,20 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     D. Giard 00-10-20 new name for bare-ground albedo (both names kept)
 !     D. Giard 01-11-14 use of global variables for DM
 !                       more allocatable arrays to save memory
-! R. El Khatib 03-08-18 Roughness lengths not packed
+!     R. El Khatib 03-08-18 Roughness lengths not packed
 !     M.Hamrud 01-10-03 CY28 Cleaning
 !     D. Giard 04-09-15 cosmetic changes after automatic ones 
-
-#endif
+!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-#ifdef DOC
 ! JPTYVE : number of land-use types, at least 3 :
 !   1 -> sea , 2 -> ice , 3 -> desert or low vegetation (lakes are 1 or 5)
 ! JPNFIX : number of fixed fields to be derived
 ! JPNF   : maximum number of fields to be interpolated together
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
-#endif
 
 INTEGER(KIND=JPIM) :: JPBX
 INTEGER(KIND=JPIM) :: JPBY
@@ -154,18 +151,23 @@ INTEGER(KIND=JPIM) :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
 
 LOGICAL :: LLCOSP, LLIMST, LLPOLE
 
+!     ------------------------------------------------------------------
+
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "chien.intfb.h"
 #include "geo923.intfb.h"
 #include "inter10.intfb.h"
 #include "inter8.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INCLI2',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
-
-IF (LHOOK) CALL DR_HOOK('INCLI2',0,ZHOOK_HANDLE)
 
 !     1.1 Dimensions for data and interpolation.
 

@@ -4,6 +4,8 @@
                                     KXOR, KYOR, KDXRATIO, KDYRATIO,       &
                                     KXSIZE, KYSIZE,                       &
                                     KL2, KIMAX2,KJMAX2,PX2,PY2,PDX2,PDY2  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *REGULAR_GRID_SPAWN* - routine to read in namelist the horizontal grid
@@ -95,6 +97,8 @@ REAL        :: ZCOEF         ! ponderation coefficient for linear interpolation
 !
 !* tests
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('REGULAR_GRID_SPAWN',0,ZHOOK_HANDLE)
 IF ( KXOR+KXSIZE-1 > KIMAX1 ) THEN
   WRITE(KLUOUT,*) 'spawned domain is not contained in the input domain'
   WRITE(KLUOUT,*) 'IXOR = ', KXOR, ' IXSIZE = ', KXSIZE,&
@@ -209,4 +213,5 @@ DEALLOCATE(ZXHAT2)
 DEALLOCATE(ZYHAT2)
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('REGULAR_GRID_SPAWN',1,ZHOOK_HANDLE)
 END SUBROUTINE REGULAR_GRID_SPAWN

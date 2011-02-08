@@ -1,4 +1,6 @@
 MODULE MODI_OL_TIME_INTERP_ATM
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 INTERFACE
 
 !**************************************************************************
@@ -20,6 +22,8 @@ END MODULE MODI_OL_TIME_INTERP_ATM
 SUBROUTINE OL_TIME_INTERP_ATM (KSURF_STEP,KNB_ATM,                               &
                                PTA,PQA,PWIND,PDIR_SW,PSCA_SW,PLW,PSNOW,PRAIN,PPS,&
                                PCO2,PDIR                                         )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !**************************************************************************
 !
 !!    PURPOSE
@@ -96,6 +100,8 @@ REAL,DIMENSION(:,:),ALLOCATABLE ::ZPAS
 INTEGER :: ILUOUT
 !========================================================================
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OL_TIME_INTERP_ATM',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('OFFLIN',ILUOUT)
 !
 ! Compute wind components
@@ -175,5 +181,6 @@ ENDIF
 !* forcing level pressure from hydrostatism
 XPA = XPS - XRHOA * XG * XZREF
 !
+IF (LHOOK) CALL DR_HOOK('OL_TIME_INTERP_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE OL_TIME_INTERP_ATM
 

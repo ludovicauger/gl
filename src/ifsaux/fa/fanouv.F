@@ -297,6 +297,6 @@ C
      S               CLACTI(1:ILACTI),LLRLFI)
       ENDIF
 C
+
       IF (LHOOK) CALL DR_HOOK('FANOUV',1,ZHOOK_HANDLE)
-      RETURN
       END

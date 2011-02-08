@@ -11,7 +11,6 @@ SAVE
 ! NFDBREF:   data base reference number
 
 ! CFNSH : pfn for trajectory spectral data file
-! CFNTLSH : pfn for tangent linear trajectory spectral data file
 ! CFNPL : PFN FOR PRESSURE LEVEL SPECTRAL DATA FILE
 ! CFNVAREPS : pfn for accumulated fields for VAREPS
 ! CFNGG : pfn for trajectory grid point data file
@@ -20,13 +19,6 @@ SAVE
 ! CFNGR : pfn for gradient field during simulation spectral data file
 ! CFNINSH : pfn for spectral part of increment field during simulation 
 ! CFNINGG : pfn for grid point part of increment field during simulation
-! CFNFUN : pfn for total 4-D cost function (by simulations)
-! CFNSNC : pfn for 4-D cost function (by wave number and simulations)
-! CFNIT0 : pfn for total 4-D distance at t0 (by simulations)
-! CFNPT0 : pfn for 4-D distance (at the begining, end of the minimisation
-!                                and by wave number)
-! CFNOPA : pfn for ECMWF operational analysis
-! CFNDEP : pfn for model-ECMWF op. analysis departures.
 ! CFNISH : pfn for initial spectral data file
 ! CFNIGG : pfn for initial grid point data file
 ! CFNGSH : pfn for initial point of the minimization spectral data file
@@ -43,7 +35,6 @@ SAVE
 ! CFNANI : pfn for analysis low resolution (incremental) SH
 ! CFNFGIG: pfn for background low resolution (incremental) GP
 ! CFNANIG: pfn for analysis low resolution (incremental) GP
-! CFNTC  : pfn for radiation coefficients file for simplified radiation scheme
 ! CFNTRAJHRGRID: pfn for files containing the high resolution trajectory:
 !                GRIB grid-point fields.
 ! CFNTRAJHRSPEC: pfn for files containing the high resolution trajectory:
@@ -77,7 +68,6 @@ SAVE
 !          0=old format, 1=new format
 
 CHARACTER(LEN=210):: CFNSH
-CHARACTER(LEN=16) :: CFNTLSH
 CHARACTER(LEN=16) :: CFNGG
 CHARACTER(LEN=16) :: CFNISH
 CHARACTER(LEN=16) :: CFNIGG
@@ -90,13 +80,7 @@ CHARACTER(LEN=16) :: CFNAN
 CHARACTER(LEN=16) :: CFNGR
 CHARACTER(LEN=16) :: CFNINSH
 CHARACTER(LEN=16) :: CFNINGG
-CHARACTER(LEN=16) :: CFNFUN
-CHARACTER(LEN=16) :: CFNSNC
-CHARACTER(LEN=16) :: CFNIT0
-CHARACTER(LEN=16) :: CFNPT0
 CHARACTER(LEN=256):: CFNHWF
-CHARACTER(LEN=16) :: CFNOPA
-CHARACTER(LEN=20) :: CFNDEP
 CHARACTER(LEN=16) :: CFNGSH
 CHARACTER(LEN=16) :: CFNGGG
 CHARACTER(LEN=16) :: CFNDDH
@@ -110,7 +94,6 @@ CHARACTER(LEN=16) :: CFNFGIG
 CHARACTER(LEN=16) :: CFNANIG
 CHARACTER(LEN=16) :: CFNSKFY
 CHARACTER(LEN=16) :: CFNSKFZ
-CHARACTER(LEN=16) :: CFNTC
 CHARACTER(LEN=17) :: CFNTRAJHRGRID
 CHARACTER(LEN=17) :: CFNTRAJHRSPEC
 CHARACTER(LEN=20) :: CFNTRAJHRSURF

@@ -216,8 +216,8 @@ C
      S               CLACTI(1:ILACTI),.FALSE.)
       ENDIF
 C
+
       IF (LHOOK) CALL DR_HOOK('FANFAR',1,ZHOOK_HANDLE)
-      RETURN
       END
 
 

@@ -59,6 +59,8 @@ SUBROUTINE SUEMP
 !        A.Bogatchev: Oct-2006  Generalized IO scheme
 !        K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
 !        Y. Seity 05-04-2009 : Bf for B-level parallelisation
+!        K. Yessad (Jan 2010): remove useless variables.
+!        I. Santos, I. Martinez Mar-2010 : Elliptic truncation settings
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -93,7 +95,7 @@ USE YOMDIM   , ONLY :       NDGLG    ,&
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NESM0    ,NCPL2M
-USE YEMDIM   , ONLY : NFTM     ,NSECPL    ,NISNAX
+USE YEMDIM   , ONLY : NISNAX
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,&
  & NGPTOTG  ,NGPTOTMX ,RMUCEN   ,RLOCEN   ,&
@@ -178,11 +180,9 @@ IF (NUMP == 0) THEN
 ENDIF
 NTPEC2=NSPEC2
 NCPEC2=NSPEC2
-NSECPL=NSPEC2/4
 NUMXP = NUMP
 NUMCP = NUMP 
 NUMTP = NUMP 
-NFTM=2*NUMP
 
 ! Retrieve distribution of latitude related data structures (grid-point space)
 
@@ -331,7 +331,7 @@ DO
   IAVE=(ISPEC2REM-1)/IBSET+1-IITER
   DO JMLOC=NUMP,1,-1
     IM=IMYMS(JMLOC)
-    INM=4*(NISNAX(IM)-IM+1)
+    INM=4*(NISNAX(IM)+1)
     IF (INUMSVF(IBSET) < IAVE) THEN
       INUMSVF(IBSET)=INUMSVF(IBSET)+INM
     ELSE
@@ -356,7 +356,7 @@ NSPSTAF(:)=-999
 III=1
 DO JMLOC=NPTRMF(MYSETV),NPTRMF(MYSETV+1)-1
   NSPSTAF(IMYMS(JMLOC))=III
-  III=III+4*(NISNAX(IMYMS(JMLOC))-IMYMS(JMLOC)+1)
+  III=III+4*(NISNAX(IMYMS(JMLOC))+1)
 ENDDO
 
 IPRUSED=MIN(NFLEVG+1,NPRTRV)

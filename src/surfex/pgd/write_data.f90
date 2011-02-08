@@ -1,5 +1,7 @@
 !     #########################
       SUBROUTINE WRITE_DATA(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 !
 !!**** *WRITE_DATA* initializes cover-field correspondance arrays
@@ -69,6 +71,8 @@ INTEGER               :: JCOVER,JDEC,JK ! loop counters on covers, decades and v
 CHARACTER(LEN=8), DIMENSION(12) :: CNVT
 CHARACTER(LEN=2) :: CF
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_DATA',0,ZHOOK_HANDLE)
 CNVT(1) =  "NVT_NO  "      ! no vegetation (smooth)
 CNVT(2) =  "NVT_ROCK"      ! no vegetation (rocks)
 CNVT(3) =  "NVT_SNOW"      ! permanent snow and ice
@@ -174,4 +178,5 @@ DO JCOVER=301,JPCOVER
 END DO
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_DATA',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_DATA

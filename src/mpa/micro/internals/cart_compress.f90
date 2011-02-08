@@ -1,5 +1,7 @@
 !     ######spl
       FUNCTION CART_COMPRESS(PVARS) RESULT(PCOMPRESS) 
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################
 !
 !!****  *CART_COMPRESS* - function to compress the Source in CART case. 
@@ -90,6 +92,8 @@ INTEGER                                          :: JJ,JK   ! loop indexes
 !*	 1.     SOURCE TRANSFERT IN A LOCAL ARRAY 
 !	        ---------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CART_COMPRESS',0,ZHOOK_HANDLE)
 ZVARS(1:NBUSIH-NBUSIL+1,1:NBUSJH-NBUSJL+1,1:NBUKH-NBUKL+1) = &
             PVARS(NBUSIL:NBUSIH,NBUSJL:NBUSJH,NBUKL:NBUKH)
 !
@@ -135,4 +139,5 @@ ELSE
 END IF
 !
 !
+IF (LHOOK) CALL DR_HOOK('CART_COMPRESS',1,ZHOOK_HANDLE)
 END FUNCTION CART_COMPRESS                           

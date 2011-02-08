@@ -1,5 +1,7 @@
 !     ###############################
       MODULE MODI_COEF_VER_INTERP_LIN_SURF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 INTERFACE
 !     ###############################################################
@@ -25,6 +27,8 @@ END INTERFACE
 END MODULE MODI_COEF_VER_INTERP_LIN_SURF
 !     ###############################################################
       SUBROUTINE COEF_VER_INTERP_LIN_SURF(PZ1,PZ2,KKLIN,PCOEFLIN)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################
 !
 !!****  *VER_INTERP_LIN* - vertical linear interpolation
@@ -103,6 +107,8 @@ INTEGER,DIMENSION(SIZE(PZ1,1))                        :: IUNDER
 REAL                                                  :: ZEPS ! a small number
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COEF_VER_INTERP_LIN_SURF',0,ZHOOK_HANDLE)
 ZEPS=1.E-12
 !
 !-------------------------------------------------------------------------------
@@ -151,4 +157,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('COEF_VER_INTERP_LIN_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE COEF_VER_INTERP_LIN_SURF

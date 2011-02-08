@@ -61,8 +61,10 @@ subroutine sumpini(kulnam)
 !   A. Alias (Aug 2009): Change NSHISTS to NSFXHISTS and add NFRSFXHIS
 !                        LCALLSFX added
 !   S. Saarinen, CSC (Oct 2009) : Added llinfo
+!   K. Yessad (Jan 2010): remove useless variables.
 ! End Modifications
 !------------------------------------------------------------------
+
 USE PARDIM   , ONLY : JPNULNAM
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
@@ -76,7 +78,7 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    NFRCO    ,NPROC    ,NOUTPUT  ,NPRINTLEV,           &
  &                    NFRMASSCON         ,NPRGPNS  ,NPRGPEW  ,NPRTRW   , &
  &                    NSPECRESMIN        , &
- &                    NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,LGRBOP   , &
+ &                    NPRTRNS  ,NPRTRV   ,NPRTRN   ,LGRBOP   , &
  &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LAPRXPK  ,LTWOTL   , &
  &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG,LVFE_REGETA  , &
  &                    LFPSPEC  , &
@@ -314,7 +316,6 @@ else
 endif
 
 nprtrns=nprtrw
-nprtrm =nprtrw
 nprtrn =nprtrv
 
 ! Create communicators for MPI groups

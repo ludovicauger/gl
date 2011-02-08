@@ -1,5 +1,7 @@
 !     ######spl
      SUBROUTINE CH_AER_PUN(PTOT, PTOTG,PTEMP, PRH, PLWC, PPROTON, PTOTNEW, PTOTGNEW)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###########################################################################################
 !!
 !!   PURPOSE
@@ -78,6 +80,8 @@ REAL, PARAMETER                                   :: ZPOA_TO_BUTACID=0.01d0 !1%
 !ZTEMP(:)  = PTEMP(:)
 
 !Convert proton concentration to right units
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_PUN',0,ZHOOK_HANDLE)
 ZPROTON(:)= PPROTON(:)*1.d3  ![mol/g_{water}] ==> [mole/kg_{water}]
 !Initialize (don't think it is needed)
 !ZORGANION(:) = 0.
@@ -168,4 +172,5 @@ PTOTNEW(:,JP_AER_H2O)=PTOT(:,JP_AER_H2O)+ZDELTALWC(:)
 !mole/kg ==> mole/g
 PPROTON(:)    = ZPROTON(:)*1.d-3
 
+IF (LHOOK) CALL DR_HOOK('CH_AER_PUN',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_PUN

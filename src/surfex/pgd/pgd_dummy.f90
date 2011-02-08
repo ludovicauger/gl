@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PGD_DUMMY
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_DUMMY(HPROGRAM)
@@ -14,6 +16,8 @@ END MODULE MODI_PGD_DUMMY
 !
 !     ##############################################################
       SUBROUTINE PGD_DUMMY(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_DUMMY* monitor for averaging and interpolations of physiographic fields
@@ -88,6 +92,8 @@ CHARACTER(LEN=6),  DIMENSION(1000)  :: CDUMMY_FILETYPE ! type of these files
 !*    1.      Initializations of defaults
 !             ---------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_DUMMY',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !-------------------------------------------------------------------------------
@@ -123,4 +129,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_DUMMY',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_DUMMY

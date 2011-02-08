@@ -477,5 +477,5 @@ C
      S        'SUPPRESSED since Opening = ',I6,3(' /',I6),
      S T111,'X',/,' X',T111,'X',/,T2,110('X'),/)
 C
-      IF (LHOOK) CALL DR_HOOK('LFIIST',1,ZHOOK_HANDLE)
+
       END

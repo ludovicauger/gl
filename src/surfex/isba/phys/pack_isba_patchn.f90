@@ -1,5 +1,7 @@
 !############################
 MODULE MODI_PACK_ISBA_PATCH_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !############################
 !
 INTERFACE
@@ -17,6 +19,8 @@ END MODULE MODI_PACK_ISBA_PATCH_n
 !
 !##############################################
 SUBROUTINE PACK_ISBA_PATCH_n(KMASK,KSIZE,KPATCH)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##############################################
 !
 !
@@ -124,6 +128,8 @@ INTEGER JJ, JI
 !------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PACK_ISBA_PATCH_N',0,ZHOOK_HANDLE)
 ALLOCATE(XP_Z0_O_Z0H     (KSIZE))
 ALLOCATE(XP_EMIS         (KSIZE))
 ALLOCATE(XP_ALBNIR       (KSIZE))
@@ -812,4 +818,5 @@ ELSE
 END IF
 !------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PACK_ISBA_PATCH_N',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_ISBA_PATCH_n

@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PGD_WATFLUX
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_WATFLUX(HPROGRAM)
@@ -14,6 +16,8 @@ END MODULE MODI_PGD_WATFLUX
 !
 !     ##############################################################
       SUBROUTINE PGD_WATFLUX(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_WATFLUX* monitor for averaging and interpolations of WATFLUX physiographic fields
@@ -90,6 +94,8 @@ CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
 !*    4.      Number of points and packing
 !             ----------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_WATFLUX',0,ZHOOK_HANDLE)
 CALL GET_SURF_SIZE_n('WATER ',NDIM)
 !
 ALLOCATE(LCOVER     (JPCOVER))
@@ -108,4 +114,5 @@ CALL PACK_PGD(HPROGRAM, 'WATER ',                    &
 CALL WRITE_COVER_TEX_WATER
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_WATFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_WATFLUX

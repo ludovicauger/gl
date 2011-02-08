@@ -63,6 +63,6 @@ C
       ENDDO
 C
 C
+
       IF (LHOOK) CALL DR_HOOK('FAIXLA',1,ZHOOK_HANDLE)
-      RETURN
       END

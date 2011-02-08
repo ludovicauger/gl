@@ -1,5 +1,7 @@
       subroutine ddr (proscar,ctonbr,ctcabr,n,sscale,nm,depl,aux,jmin,
      &                jmax,precos,diag,alpha,ybar,sbar)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c----
 c
 c     calcule le produit H.g ou
@@ -37,6 +39,8 @@ c
       real r
       real ps
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('DDR',0,ZHOOK_HANDLE)
       jfin=jmax
       if (jfin.lt.jmin) jfin=jmax+nm
 c
@@ -78,7 +82,7 @@ c
               depl(i)=depl(i)+r*sbar(i,jp)
 120       continue
 200   continue
-      return
+      IF (LHOOK) CALL DR_HOOK('DDR',1,ZHOOK_HANDLE)
       end
 c
 c-----------------------------------------------------------------------

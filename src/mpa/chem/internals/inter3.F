@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE inter3(ng,xg,yg, n,x,y, FoldIn)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -21,6 +23,8 @@ C local:
 C_______________________________________________________________________
 
 C check whether flag given is legal
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('INTER3',0,ZHOOK_HANDLE)
       IF ((FoldIn .NE. 0) .AND. (FoldIn .NE. 1)) THEN
          WRITE(0,*) '>>> ERROR (inter3) <<<  Value for FOLDIN invalid. '
          WRITE(0,*) '                        Must be 0 or 1'
@@ -87,5 +91,6 @@ C        do folding only if grids don't match up and there is more input
       ENDIF
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('INTER3',1,ZHOOK_HANDLE)
       RETURN
       END

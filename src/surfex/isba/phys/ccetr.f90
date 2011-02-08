@@ -1,5 +1,7 @@
 !     ######spl
 MODULE MODI_CCETR
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ################
 !
 INTERFACE
@@ -37,6 +39,8 @@ END MODULE MODI_CCETR
 !     ######
 !
    SUBROUTINE CCETR(PXIA,PIA,PXMUS,PABC,PLAI)
+   USE PARKIND1, ONLY : JPRB
+   USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !!***	*CCETR* ***
 !!
@@ -104,6 +108,8 @@ REAL, DIMENSION(SIZE(PIA,1))   :: ZXFD,ZXSLAI,ZXIDF,ZXIDR
 !
  !----------------------------------------------------------------------
   !
+   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+   IF (LHOOK) CALL DR_HOOK('CCETR',0,ZHOOK_HANDLE)
    PXIA(:) = 0.
    !
    WHERE (PIA(:)>0.)
@@ -133,5 +139,6 @@ REAL, DIMENSION(SIZE(PIA,1))   :: ZXFD,ZXSLAI,ZXIDF,ZXIDR
    !
    END WHERE
  !
+IF (LHOOK) CALL DR_HOOK('CCETR',1,ZHOOK_HANDLE)
 END SUBROUTINE CCETR
  

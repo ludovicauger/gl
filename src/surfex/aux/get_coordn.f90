@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_GET_COORD_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE GET_COORD_n(HPROGRAM,KI,PLON,PLAT)
@@ -15,6 +17,8 @@ END MODULE MODI_GET_COORD_n
 !
 !     #############################################
       SUBROUTINE GET_COORD_n(HPROGRAM,KI,PLON,PLAT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################
 !
 !!****  *GET_COORD_n* - routine to get some surface fields
@@ -68,6 +72,8 @@ REAL, DIMENSION(KI), INTENT(OUT) :: PLON, PLAT
 INTEGER :: ILUOUT
 !
 !-------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_COORD_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
@@ -85,4 +91,5 @@ END IF
 !
 !==============================================================================
 !
+IF (LHOOK) CALL DR_HOOK('GET_COORD_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_COORD_n

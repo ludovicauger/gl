@@ -1,5 +1,7 @@
 !      ###########
 MODULE MODI_ALBEDO
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ###########
 !
 INTERFACE ALBEDO
@@ -83,6 +85,8 @@ END MODULE MODI_ALBEDO
                            PALBVIS_SOIL,PALBNIR_SOIL,PALBUV_SOIL,        &
                            PALBVIS_ECO ,PALBNIR_ECO, PALBUV_ECO,         &
                            PSNOW, OMASK                                  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################################################
 !
 !!****  *ALBEDO*  
@@ -157,7 +161,12 @@ REAL, DIMENSION(SIZE(PVEG)) :: ZSNOW
 LOGICAL, DIMENSION(SIZE(PVEG)) :: GMASK
 !-------------------------------------------------------------------------------
 !
-IF (HALBEDO=='USER') RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ALBEDO_1D',0,ZHOOK_HANDLE)
+IF (HALBEDO=='USER')  THEN 
+  IF (LHOOK) CALL DR_HOOK('ALBEDO_1D',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 GMASK=.TRUE.
 IF (PRESENT(OMASK)) GMASK=OMASK
@@ -183,6 +192,7 @@ WHERE (GMASK(:))
 END WHERE
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ALBEDO_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE ALBEDO_1D
 !
 !     ####################################################################
@@ -191,6 +201,8 @@ END SUBROUTINE ALBEDO_1D
                            PALBVIS_SOIL,PALBNIR_SOIL,PALBUV_SOIL,        &
                            PALBVIS_ECO ,PALBNIR_ECO, PALBUV_ECO,         &
                            PVEGTYPE, OMASK                               )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################################################
 !
 !!****  *ALBEDO*  
@@ -276,7 +288,12 @@ INTEGER :: IPATCH     ! number of patches
 INTEGER :: JPATCH     !loop index for patches
 !-------------------------------------------------------------------------------
 !
-IF (HALBEDO=='USER') RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ALBEDO_1D_PATCH',0,ZHOOK_HANDLE)
+IF (HALBEDO=='USER')  THEN 
+  IF (LHOOK) CALL DR_HOOK('ALBEDO_1D_PATCH',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 GMASK(:) = .TRUE.
 IF (PRESENT(OMASK)) GMASK(:) = OMASK(:)
@@ -327,4 +344,5 @@ DO JPATCH=1,IPATCH
 END DO
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ALBEDO_1D_PATCH',1,ZHOOK_HANDLE)
 END SUBROUTINE ALBEDO_1D_PATCH

@@ -51,39 +51,50 @@ SUBROUTINE SUECT0(KULOUT)
 !        C. Fischer : 04-10-20  Add leqlimsat key (saturation bounds in e001)
 !        R. Brozkova: 05-07-15  Add key for coupling of X term (NH)
 !        R. Radu    : 07-07-04  Optional spectral coupling 
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NCONF    ,LNHDYN
-USE YEMCT0   , ONLY : NLAM     ,NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
+USE YEMCT0   , ONLY : NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
  & NBICPD   ,NBICVD   ,NBICNHX ,NECRIPL  ,LQCPL    ,NECOAD   ,NECOTL   ,&
  & LE0COTA  ,LEREADINI,JPLSGT  ,NFRLSG   ,NLSGTS   ,N1LSG    ,&
- & RLSDX    ,NECRILSG ,LRDLSG  ,LEQLIMSAT,LESPCPL,L_ZERO_EZONE,L_GPQ_BDIFF
+ & LRDLSG  ,LEQLIMSAT,LESPCPL
 USE YOMDYNA  , ONLY : NVDVAR, LGWADV
 USE YEMSPCPL , ONLY : NEK0     ,NEK1     ,NEFRSPCPL,NEN1     ,NEN2     ,&
  & SPNUDVOR ,SPNUDDIV ,SPNUDT  ,SPNUDQ   ,SPNUDSP
 
+!      ----------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+
+!      ----------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!      ----------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
+!      ----------------------------------------------------------------
+
 #include "nemct0.h"
 #include "nemspcpl.h"
+
+!      ----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUECT0',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------
 
 !*       2.    SET DEFAULT VALUES.
 !              -------------------
 
-IF (LHOOK) CALL DR_HOOK('SUECT0',0,ZHOOK_HANDLE)
-NLAM=1
 NBICOU = 1
 NBICOT = 1
 NBICOQ = 1
@@ -101,11 +112,9 @@ LEREADINI = .TRUE.
 LRDLSG = .FALSE.
 N1LSG  = 0
 NFRLSG = 1
-NECRILSG=0
 DO J=0,JPLSGT
   NLSGTS(J)=0
 ENDDO
-RLSDX=0.0_JPRB
 
 LESPCPL=.FALSE.
 NEK0=0
@@ -150,7 +159,6 @@ ENDIF
 !              -------------------
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YEMCT0 '')')
-WRITE(UNIT=KULOUT,FMT='('' NLAM   = '',I6)') NLAM
 WRITE(KULOUT,*) ' == COUPLING SWITCHES == '
 WRITE(KULOUT,*) ' NBICOU = ',NBICOU,' NBICOT = ',NBICOT,&
  & ' NBICOQ = ',NBICOQ,' NBICOP = ',NBICOP  
@@ -171,7 +179,6 @@ WRITE(KULOUT,*) ' NECOAD = ',NECOAD,' NECOTL = ',NECOTL,&
 WRITE(UNIT=KULOUT,FMT='('' NFRLSG = '',I2,'' N1LSG = '',I2)') NFRLSG,N1LSG
 WRITE(KULOUT,*) ' NLSGTS =  ',NLSGTS(0),(NLSGTS(J),J=1,ABS(NLSGTS(0)))
 WRITE(UNIT=KULOUT,FMT='('' LRDLSG = '',L2)') LRDLSG
-WRITE(UNIT=KULOUT,FMT='('' RLSDX  = '',E12.5,'' NECRILSG = '',I2)') RLSDX,NECRILSG
 WRITE(UNIT=KULOUT,FMT='('' LEQLIMSAT = '',L2)') LEQLIMSAT
 WRITE(KULOUT,*) 'LESPCPL = ',LESPCPL
 WRITE(KULOUT,*) ' NEK0 = ',NEK0,' NEK1 = ',NEK1,&

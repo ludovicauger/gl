@@ -14,6 +14,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine eisrs1(n,ar,wr,zr,ierr,work)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 c     all eigenvalues and corresponding eigenvectors of a real
 c     symmetric matrix
@@ -25,9 +27,12 @@ c
       dimension zr(n,n)
       dimension work(n)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('EISRS1',0,ZHOOK_HANDLE)
       call tred2(n,ar,wr,work,zr)
       call tql2_2(n,wr,work,zr,ierr)
 
+      IF (LHOOK) CALL DR_HOOK('EISRS1',1,ZHOOK_HANDLE)
       return
 
       end
@@ -48,6 +53,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine impmai(a,n,m,i1,i2,j1,j2,nom)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       integer a(n,m)
       character nom *(*)
@@ -55,6 +62,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c Considerant que la ligne fait 80 c , on peut imprimer
 c 9 valeurs par ligne en format i8
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('IMPMAI',0,ZHOOK_HANDLE)
       nvmax=9
 
       jj=j2-j1+1
@@ -77,7 +86,10 @@ c 9 valeurs par ligne en format i8
 20    continue
 
       j01=j02+1
-      if(j01.gt.j2)return
+      if(j01.gt.j2) THEN 
+        IF (LHOOK) CALL DR_HOOK('IMPMAI',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       j02=j01+nvmax-1
       if(j02.gt.j2)j02=j2
 
@@ -88,6 +100,7 @@ c 9 valeurs par ligne en format i8
 2001  format(/)
 3000  format(1x,i3,3x,9i8)
 
+      IF (LHOOK) CALL DR_HOOK('IMPMAI',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -105,6 +118,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine impmat(a,n,m,i1,i2,j1,j2,nom)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -114,6 +129,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c Considerant que la ligne fait 80 c , on peut imprimer
 c 9 valeurs par ligne en format g8.2
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('IMPMAT',0,ZHOOK_HANDLE)
       nvmax=9
 
       jj=j2-j1+1
@@ -136,7 +153,10 @@ c 9 valeurs par ligne en format g8.2
 20    continue
 
       j01=j02+1
-      if(j01.gt.j2)return
+      if(j01.gt.j2) THEN 
+        IF (LHOOK) CALL DR_HOOK('IMPMAT',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
       j02=j01+nvmax-1
       if(j02.gt.j2)j02=j2
 
@@ -147,6 +167,7 @@ c 9 valeurs par ligne en format g8.2
 2001  format(/)
 3000  format(1x,i3,3x,9g8.2)
 
+      IF (LHOOK) CALL DR_HOOK('IMPMAT',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -164,16 +185,21 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       function is_min(n,sx,incx)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension sx(incx,n)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('IS_MIN',0,ZHOOK_HANDLE)
       is_min=1
       do 100 i=1,n
          if(sx(1,i).lt.sx(1,is_min))is_min=i
  100  continue
 
+      IF (LHOOK) CALL DR_HOOK('IS_MIN',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -195,6 +221,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine mtxaxm(a,m,b,n,r)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -202,6 +230,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension b(n,n)
       dimension r(m,m)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MTXAXM',0,ZHOOK_HANDLE)
       sx=0.
       call sset(m**2,sx,r,1)
 
@@ -218,6 +248,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
  30      continue
  40   continue
 
+      IF (LHOOK) CALL DR_HOOK('MTXAXM',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -239,6 +270,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine mtxm(a,m,b,n,r,ip)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -246,6 +279,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension a(n,m)
       dimension b(n,ip)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MTXM',0,ZHOOK_HANDLE)
       do 10 jip=1,ip
         do 10 jm=1,m
           r(jm,jip) = 0.
@@ -254,6 +289,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
 c     call mxma(a,n,1,b,1,n,r,1,m,m,n,ip)
 
+      IF (LHOOK) CALL DR_HOOK('MTXM',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -275,6 +311,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine mtxmt(a,m,b,n,r,ip)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -282,6 +320,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension a(n,m)
       dimension b(ip,n)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MTXMT',0,ZHOOK_HANDLE)
       do 10 jip=1,ip
         do 10 jm=1,m
           r(jm,jip) = 0.
@@ -290,6 +330,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
 c     call mxma(a,n,1,b,ip,1,r,1,m,m,n,ip)
 
+      IF (LHOOK) CALL DR_HOOK('MTXMT',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -311,6 +352,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine mxadd(A,B,C,n,m)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -318,10 +361,13 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension B(*)
       dimension C(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MXADD',0,ZHOOK_HANDLE)
       do 10 i=1,n*m
          C(i)=A(i)+B(i)
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('MXADD',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -343,6 +389,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine mxaxmt(a,m,b,n,r)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -350,6 +398,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension b(n,n)
       dimension r(m,m)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MXAXMT',0,ZHOOK_HANDLE)
       sx=0.
       call sset(m**2,sx,r,1)
 
@@ -366,6 +416,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
  30      continue
  40   continue
 
+      IF (LHOOK) CALL DR_HOOK('MXAXMT',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -384,6 +435,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine mxidml (a,b,r,i,j)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
      
       implicit real*8 (a-h,o-z)
 
@@ -391,7 +444,12 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension b(i*j)
       dimension r(i*j)
 
-      if((i.eq.0).or.(j.eq.0)) return
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MXIDML',0,ZHOOK_HANDLE)
+      if((i.eq.0).or.(j.eq.0))  THEN 
+        IF (LHOOK) CALL DR_HOOK('MXIDML',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 
       ib=1
       do 10 k=1,j
@@ -400,6 +458,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
             ib=ib+1
  10      continue
 
+      IF (LHOOK) CALL DR_HOOK('MXIDML',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -418,6 +477,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine mxma(a,na,iad,b,nb,ibd,c,nc,icd,nar,nac,nbc)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -426,12 +487,15 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension c(0:icd-1,0:*)
 
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MXMA',0,ZHOOK_HANDLE)
       do100 i=0,nar-1
         do100 j=0,nbc-1
           c(i*nc,j) = 0.
           do100 k=0,nac-1
 100   c(i*nc,j) = c(i*nc,j) + a(i*na,k)*b(k*nb,j)
 
+      IF (LHOOK) CALL DR_HOOK('MXMA',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -450,6 +514,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine mxmspl(a,nar,b,nac,c,nbc)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -457,6 +523,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension b(nac,nbc)
       dimension c(nar,nbc)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MXMSPL',0,ZHOOK_HANDLE)
       sx=0.
       call sset(nar*nbc,sx,c,1)
 
@@ -465,6 +533,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
           do100 k=1,nac
 100   c(i,j) = c(i,j) + a(i,k)*b(k,j)
 
+      IF (LHOOK) CALL DR_HOOK('MXMSPL',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -486,6 +555,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine mxmt(a,m,b,n,r,ip)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -493,6 +564,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension a(m,n)
       dimension b(ip,n)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MXMT',0,ZHOOK_HANDLE)
       do 10 jip=1,ip
         do 10 jm=1,m
           r(jm,jip) = 0.
@@ -501,6 +574,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
 c     call mxma(a,1,m,b,ip,1,r,1,m,m,n,ip)
 
+      IF (LHOOK) CALL DR_HOOK('MXMT',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -522,17 +596,22 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine mxntr(A,C,n)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension A(n,n)
       dimension C(n,n)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MXNTR',0,ZHOOK_HANDLE)
       do 10 j=1,n
        do 10 i=1,n
          C(i,j)=-A(i,j)
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('MXNTR',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -554,6 +633,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine mxsub(A,B,C,n,m)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -561,10 +642,13 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension B(n*m)
       dimension C(n*m)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('MXSUB',0,ZHOOK_HANDLE)
       do 10 i=1,n*m
          C(i)=A(i)-B(i)
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('MXSUB',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -612,6 +696,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine s1i1dds(n,x,Ds,nord,m,p,x0,x1,n1,ze,xe,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=1)
       
@@ -628,6 +714,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension x11(1)
 
 c Generation de la grille
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('S1I1DDS',0,ZHOOK_HANDLE)
       x01(1)=x0
       x11(1)=x1
       call splg1d(nd,x01,x11,n1,xe)
@@ -635,6 +723,7 @@ c Generation de la grille
 c Evaluation de la spline
       call spl1ids(n,x,Ds,nord,m,p,n1,xe,ze,we,iW,W)
 
+      IF (LHOOK) CALL DR_HOOK('S1I1DDS',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -691,6 +780,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine s2i2dds(n,x,G,Ds,nord,m,p,x0,x1,x2,n1,n2,ze,xe
      $     ,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
 
@@ -709,12 +800,15 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension W(*)
 
 c Generation de la grille
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('S2I2DDS',0,ZHOOK_HANDLE)
       call splg2d(nd,x0,x1,x2,n1,n2,xe)
 
 c Evaluation de la spline
       ne=n1*n2
       call spl2ids(n,x,G,Ds,nord,m,p,ne,xe,ze,we,iW,W)
 
+      IF (LHOOK) CALL DR_HOOK('S2I2DDS',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -733,12 +827,16 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine sscopy(n,a,ia,b,ib)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension a(0:(n-1)*ia)
       dimension b(0:(n-1)*ib)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SSCOPY',0,ZHOOK_HANDLE)
       j = 0
       k = 0
 
@@ -748,6 +846,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
          k = k + ia
 100   continue
 
+      IF (LHOOK) CALL DR_HOOK('SSCOPY',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -766,6 +865,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine smxinv (a,ndim,ifail)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nmax=2000)
 
@@ -776,8 +877,11 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension ri(nmax)
 
 c Controle du nombre de points
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SMXINV',0,ZHOOK_HANDLE)
       if(ndim.gt.nmax)then
          print 1000,nmax
+         IF (LHOOK) CALL DR_HOOK('SMXINV',1,ZHOOK_HANDLE)
          return
       endif
 
@@ -849,15 +953,18 @@ c
       ij0=ij0+1
       ji0=ji0+n
    95 continue
+      IF (LHOOK) CALL DR_HOOK('SMXINV',1,ZHOOK_HANDLE)
       return
 c
 c--                failure return
   100 ifail=1
 
+      IF (LHOOK) CALL DR_HOOK('SMXINV',1,ZHOOK_HANDLE)
       return
 
  1000 format(' *** smxinv *** : nombre de points > ',i5)
 
+      IF (LHOOK) CALL DR_HOOK('SMXINV',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -952,6 +1059,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine sp0cvQ(nd,nord,m,n,x,G,z,Ds,s2,p,lissage,lordre,iopt
      $     ,c,irep,iW,W,splT,splK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (ndmax=4)
 
@@ -970,6 +1079,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       external splT,splK
 
 c Test des differents parametres
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SP0CVQ',0,ZHOOK_HANDLE)
       if(nord.lt.1)then
          write(6,1000)
          goto 10
@@ -999,6 +1110,7 @@ c         goto 10
 
  10   continue
       irep=-1
+      IF (LHOOK) CALL DR_HOOK('SP0CVQ',1,ZHOOK_HANDLE)
       return
 
 c Determination de nord opt ou de p pot
@@ -1019,7 +1131,10 @@ c Determination de nord opt ou de p pot
 c       Calcul de la matrice R des vecteurs propres de I-Tm*((Tm'*Tm)-1)*Tm'
             call spl0R(nd,nord,m,n,x,Ds,irep,iW,W,splT)
             if(imprim.eq.1) print *,' *** sp0cvq *** : fin de spl0R'
-            if(irep.ne.0) return
+            if(irep.ne.0)  THEN 
+              IF (LHOOK) CALL DR_HOOK('SP0CVQ',1,ZHOOK_HANDLE)
+              RETURN
+            ENDIF
 
 c       Calcul de la matrice U des vecteurs propres de R'*K*R
             call spl0U(nd,nord,m,n,x,G,W,splK)
@@ -1046,6 +1161,7 @@ c Calcul des coefficients c et d
       call spl0c(nd,nord,m,n,x,G,z,Ds,c,iW,W,splT,splK)
       if(imprim.eq.1) print *,' *** sp0cvq *** : fin de spl0c'
 
+      IF (LHOOK) CALL DR_HOOK('SP0CVQ',1,ZHOOK_HANDLE)
       return
 
  1000 format(' *** sp0cvq *** : nord < 1')
@@ -1057,6 +1173,7 @@ c Calcul des coefficients c et d
  7000 format(' *** sp0cvq *** : lordre < 0 ou > 1')
  8000 format(' *** sp0cvq *** : iopt <0 ou > 1')
 
+      IF (LHOOK) CALL DR_HOOK('SP0CVQ',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -1113,6 +1230,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine sp0nop(nordopt,nd,m,n,x,G,z,Ds,s2,p,lissage,lordre
      $     ,iopt,irep,iW,W,splT,splK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nordmax=2)
 
@@ -1131,6 +1250,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       external splT,splK
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SP0NOP',0,ZHOOK_HANDLE)
       if(lordre.eq.0)then
 
 c        Recherche de p seulement avec nord fixe
@@ -1178,6 +1299,7 @@ c        Calcul de Vm pour les differents ordre
             else
                if(nord.eq.nordmi)then
                   nordopt=nord
+                  IF (LHOOK) CALL DR_HOOK('SP0NOP',1,ZHOOK_HANDLE)
                   return
                else
                   nordm=nord-1
@@ -1205,6 +1327,7 @@ c        Recherche de l'ordre optimal
 1000  format(' *** cnord *** : nord = ',i5,' p = ',g15.5,' Vm = ',g15.5)
 2000  format(' *** cnord *** : ordre optimal = ',i5)
 
+      IF (LHOOK) CALL DR_HOOK('SP0NOP',1,ZHOOK_HANDLE)
       return
 
       end
@@ -1256,6 +1379,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine sp0vpQ(m,n,p,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -1263,6 +1388,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       dimension W(7*n*n)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SP0VPQ',0,ZHOOK_HANDLE)
       nm=n-m
       m1=1
       m2=m1+m*n
@@ -1284,6 +1411,7 @@ c Calcul du coefficient de normalisation
          print *,' *** sp0vpq *** : rn = ',W(m10)
       endif
 
+      IF (LHOOK) CALL DR_HOOK('SP0VPQ',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -1336,6 +1464,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spb2e2d(nord,m,G,nsdi,nsdj,c,x0,x1,x2,n1,n2,ze,xe
      $ ,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
 
@@ -1355,12 +1485,15 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       external splT,splK
 
 * Generation de la grille
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPB2E2D',0,ZHOOK_HANDLE)
       call splg2d(nd,x0,x1,x2,n1,n2,xe)
 
 * Evaluation de la spline
       ne=n1*n2
       call splb2e(nord,m,G,nsdi,nsdj,c,ne,xe,ze,we,iW,W)
 
+      IF (LHOOK) CALL DR_HOOK('SPB2E2D',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -1397,11 +1530,15 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl0bvm(m,n,p,bn,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension W(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL0BVM',0,ZHOOK_HANDLE)
       nm=n-m
       m1=1
       m2=m1+m*n
@@ -1411,6 +1548,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       m6=m5+nm
       call splbvm(m,n,W(m5),W(m6),p,bn)
 
+      IF (LHOOK) CALL DR_HOOK('SPL0BVM',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -1474,6 +1612,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl0c(nd,nord,m,n,x,G,z,Ds,c,iW,W,splT,splK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -1488,6 +1628,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       external splT,splK
 
 c     Calcul de c et d
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL0C',0,ZHOOK_HANDLE)
       nm=n-m
       m1=1
       m2=m1+m*n
@@ -1503,6 +1645,7 @@ c     Calcul de c et d
      $     ,W(m1:m2-1),W(m3:m4-1),W(m7:m8-1),W(m9:m10-1)
      $     ,c,splT,splK)
 
+      IF (LHOOK) CALL DR_HOOK('SPL0C',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -1560,6 +1703,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl0d(nd,nord,m,n,x,G,c,idx,ne,xe,ze,we,iW,W
      $     ,splTdx,splKdx)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -1574,8 +1719,11 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       external splTdx,splKdx
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL0D',0,ZHOOK_HANDLE)
       call spld(nd,nord,m,n,x,G,c,idx,ne,xe,ze,iW,we,splTdx,splKdx)
 
+      IF (LHOOK) CALL DR_HOOK('SPL0D',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -1631,6 +1779,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl0e(nd,nord,m,n,x,G,c,ne,xe,ze,we,iW,W,splT,splK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -1644,8 +1794,11 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       external splT,splK
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL0E',0,ZHOOK_HANDLE)
       call sple(nd,nord,m,n,x,G,c,ne,xe,ze,iW,we,splT,splK)
 
+      IF (LHOOK) CALL DR_HOOK('SPL0E',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -1718,6 +1871,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl0i(nd,nord,p,m,n,x,G,Ds,ne,xe,ri
      $     ,we,iW,W,splT,splK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -1732,6 +1887,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       external splT,splK
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL0I',0,ZHOOK_HANDLE)
       nm=n-m
       m1=1
       m2=m1+m*n
@@ -1753,6 +1910,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
      $ ,W(m1),W(m3),W(m7),W(m8),W(m10),ri
      $ ,we(me1),we(me2),we(me3),we(me4),splT,splK)
 
+      IF (LHOOK) CALL DR_HOOK('SPL0I',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -1822,11 +1980,15 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl0p(nd,m,n,s2,p,lissage,irep,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension W(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL0P',0,ZHOOK_HANDLE)
       nm=n-m
       m1=1
       m2=m1+m*n
@@ -1836,6 +1998,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       m6=m5+nm
       call splp(nd,m,n,s2,p,lissage,W(m5),W(m6),irep)
 
+      IF (LHOOK) CALL DR_HOOK('SPL0P',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -1889,6 +2052,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl0R(nd,nord,m,n,x,Ds,irep,iW,W,splT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -1900,6 +2065,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       external splT
 
 c Calcul des vecteurs propres R
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL0R',0,ZHOOK_HANDLE)
       nm=n-m
       m1=1
       m2=m1+n*m
@@ -1911,6 +2078,7 @@ c Calcul des vecteurs propres R
      $     W(m1:m2-1),W(m2:m3-1),W(m3:m4-1),W(m4:m5-1),W(m2:m2+nm*n-1),
      $     W(m2:m2+n-1),irep,W(m5:m6-1),splT)
 
+      IF (LHOOK) CALL DR_HOOK('SPL0R',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -1953,11 +2121,15 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl0Rs(m,n,p,Rs,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension W(7*n*n)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL0RS',0,ZHOOK_HANDLE)
       nm=n-m
       m1=1
       m2=m1+m*n
@@ -1968,6 +2140,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       m7=m6+nm
       call splRs(m,n,W(m5:m6-1),W(m6:m7-1),p,Rs)
 
+      IF (LHOOK) CALL DR_HOOK('SPL0RS',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -2015,6 +2188,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl0Rs1(nd,nord,m,n,p0,p1,n1,Rs,xp,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -2023,6 +2198,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension W(*)
 
 c Evaluation de la fonction
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL0RS1',0,ZHOOK_HANDLE)
       ip0=int(log(p0))
       ip1=int(log(p1))
       npi=n1/(ip1-ip0)
@@ -2043,6 +2220,7 @@ c Evaluation de la fonction
           Rs(ip)=Rs(inp)
 30    continue
       
+      IF (LHOOK) CALL DR_HOOK('SPL0RS1',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -2093,6 +2271,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl0U(nd,nord,m,n,x,G,W,splK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -2104,6 +2284,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       data imprim/0/
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL0U',0,ZHOOK_HANDLE)
       nm=n-m
       m1=1
       m2=m1+m*n
@@ -2125,6 +2307,7 @@ c Transfert de U en W(m4)
 c Transfert de DB en W(m5)
       call sscopy(nm,W(m6),1,W(m5),1)
 
+      IF (LHOOK) CALL DR_HOOK('SPL0U',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -2167,11 +2350,15 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl0V(m,n,p,Vm,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension W(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL0V',0,ZHOOK_HANDLE)
       nm=n-m
       m1=1
       m2=m1+m*n
@@ -2181,6 +2368,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       m6=m5+nm
       call splV(m,n,W(m5),W(m6),p,Vm)
 
+      IF (LHOOK) CALL DR_HOOK('SPL0V',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -2228,6 +2416,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl0Vm1(nd,nord,m,n,p0,p1,n1,Vm,xp,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -2236,6 +2426,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension W(*)
 
 c Evaluation de la fonction
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL0VM1',0,ZHOOK_HANDLE)
       ip0=int(log(p0))
       ip1=int(log(p1))
       npi=n1/(ip1-ip0)
@@ -2256,6 +2448,7 @@ c Evaluation de la fonction
           Vm(ip)=Vm(inp)
 30    continue
       
+      IF (LHOOK) CALL DR_HOOK('SPL0VM1',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -2301,12 +2494,16 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl0w(m,n,z,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension z(n)
       dimension W(7*n*n)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL0W',0,ZHOOK_HANDLE)
       nm=n-m
       m1=1
       m2=m1+m*n
@@ -2318,6 +2515,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       m8=m7+nm
       call splw(m,n,z,W(m2:m3-1),W(m4:m5-1),W(m6:m7-1),W(m7:m8-1))
 
+      IF (LHOOK) CALL DR_HOOK('SPL0W',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -2391,6 +2589,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl1c(n,x,z,lissage,s2,p,lordre,nord,m,iopt,c,irep
      $     ,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=1)
       parameter (nmax=2000)
@@ -2411,8 +2611,11 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       data G/1./
 
 c Test sur le nombre de points
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL1C',0,ZHOOK_HANDLE)
       if(n.gt.nmax)then
          print 1000,nmax
+         IF (LHOOK) CALL DR_HOOK('SPL1C',1,ZHOOK_HANDLE)
          return
       endif
 
@@ -2425,10 +2628,12 @@ c Appel de sp0cvQ
       call sp0cvq(nd,nord,m,n,x,G,z,Ds,s2,p,lissage,lordre,iopt
      $ ,c,irep,iW,W,splT,splK)
 
+      IF (LHOOK) CALL DR_HOOK('SPL1C',1,ZHOOK_HANDLE)
       return
 
  1000 format(' *** spl1c *** : nombre de points >',i5)
 
+      IF (LHOOK) CALL DR_HOOK('SPL1C',1,ZHOOK_HANDLE)
       end
 
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -2505,6 +2710,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl1cds(n,x,z,Ds,lissage,s2,p,lordre,nord,m,iopt,c
      $     ,irep,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=1)
 
@@ -2523,9 +2730,12 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       data G/1./
 
 c Appel de sp0cvQ
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL1CDS',0,ZHOOK_HANDLE)
       call sp0cvq(nd,nord,m,n,x,G,z,Ds,s2,p,lissage,lordre,iopt
      $ ,c,irep,iW,W,splT,splK)
 
+      IF (LHOOK) CALL DR_HOOK('SPL1CDS',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -2567,6 +2777,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl1d(n,x,nord,m,c,ne,xe,ze,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=1)
 
@@ -2586,12 +2798,15 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       data G/1./
 
 c     Evaluation de la derivee
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL1D',0,ZHOOK_HANDLE)
       idx=1
       do 10 ine=1,ne
          call spl0d(nd,nord,m,n,x,G,c,idx,1,xe(1,ine),ze(ine)
      $   ,we,iW,W,splTdx,splKdx)
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('SPL1D',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -2637,6 +2852,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl1d1d(n,x,nord,m,c,x0,x1,n1,ze,xe,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=1)
 
@@ -2653,6 +2870,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension x11(1)
 
 c Generation de la grille
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL1D1D',0,ZHOOK_HANDLE)
       x01(1)=x0
       x11(1)=x1
       call splg1d(nd,x01,x11,n1,xe)
@@ -2660,6 +2879,7 @@ c Generation de la grille
 c Evaluation de la spline
       call spl1d(n,x,nord,m,c,n1,xe,ze,we,iW,W)
 
+      IF (LHOOK) CALL DR_HOOK('SPL1D1D',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -2701,6 +2921,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl1e(n,x,nord,m,c,ne,xe,ze,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=1)
 
@@ -2720,11 +2942,14 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       data G/1./
 
 c     Evaluation de la fonction
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL1E',0,ZHOOK_HANDLE)
       do 10 ine=1,ne
          call spl0e(nd,nord,m,n,x,G,c,1,xe(1,ine),ze(ine),we,iW,W
      $        ,splT,splK)
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('SPL1E',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -2769,6 +2994,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl1e1d(n,x,nord,m,c,x0,x1,n1,ze,xe,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=1)
 
@@ -2785,6 +3012,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension x11(1)
 
 c Generation de la grille
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL1E1D',0,ZHOOK_HANDLE)
       x01(1)=x0
       x11(1)=x1
       call splg1d(nd,x01,x11,n1,xe)
@@ -2792,6 +3021,7 @@ c Generation de la grille
 c Evaluation de la spline
       call spl1e(n,x,nord,m,c,n1,xe,ze,we,iW,W)
 
+      IF (LHOOK) CALL DR_HOOK('SPL1E1D',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -2834,6 +3064,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl1i(n,x,nord,m,p,ne,xe,ze,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=1)
       parameter (nmax=2000)
@@ -2855,11 +3087,14 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       data G/1./
 
 c Appel de spl0i
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL1I',0,ZHOOK_HANDLE)
       do 10 ine=1,ne
          call spl0i(nd,nord,p,m,n,x,G,Ds,1,xe(1,ine),ze(ine)
      $	,we,iW,W,splT,splK)
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('SPL1I',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -2905,6 +3140,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl1i1d(n,x,nord,m,p,x0,x1,n1,ze,xe,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=1)
       
@@ -2920,6 +3157,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension x11(1)
 
 c Generation de la grille
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL1I1D',0,ZHOOK_HANDLE)
       x01(1)=x0
       x11(1)=x1
       call splg1d(nd,x01,x11,n1,xe)
@@ -2927,6 +3166,7 @@ c Generation de la grille
 c Evaluation de la spline
       call spl1i(n,x,nord,m,p,n1,xe,ze,we,iW,W)
 
+      IF (LHOOK) CALL DR_HOOK('SPL1I1D',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -2971,6 +3211,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl1ids(n,x,Ds,nord,m,p,ne,xe,ze,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=1)
 
@@ -2990,11 +3232,14 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       data G/1./
 
 c Appel de spl0i
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL1IDS',0,ZHOOK_HANDLE)
       do 10 ine=1,ne
          call spl0i(nd,nord,p,m,n,x,G,Ds,1,xe(1,ine),ze(ine)
      $	,we,iW,W,splT,splK)
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('SPL1IDS',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -3037,6 +3282,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl1Rs1(n,nord,m,p0,p1,n1,Rs,xp,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=1)
 
@@ -3048,8 +3295,11 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension W(*)
 
 c Appel de spl0Rs1
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL1RS1',0,ZHOOK_HANDLE)
       call spl0Rs1(nd,nord,m,n,p0,p1,n1,Rs,xp,W)
 
+      IF (LHOOK) CALL DR_HOOK('SPL1RS1',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -3092,6 +3342,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl1Vm1(n,nord,m,p0,p1,n1,Vm,xp,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=1)
 
@@ -3103,8 +3355,11 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension W(*)
 
 c Appel de spl0Vm1
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL1VM1',0,ZHOOK_HANDLE)
       call spl0Vm1(nd,nord,m,n,p0,p1,n1,Vm,xp,W)
 
+      IF (LHOOK) CALL DR_HOOK('SPL1VM1',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -3180,6 +3435,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl2c(n,x,G,z,lissage,s2,p,lordre,nord,m,iopt,c,irep
      $     ,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
       parameter (nmax=2000)
@@ -3198,8 +3455,11 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       external splT,splK
 
 c Test sur le nb de points
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL2C',0,ZHOOK_HANDLE)
       if(n.gt.nmax)then
          print 1000,nmax
+         IF (LHOOK) CALL DR_HOOK('SPL2C',1,ZHOOK_HANDLE)
          return
       endif
 
@@ -3212,10 +3472,12 @@ c Appel de sp0cvQ
       call sp0cvq(nd,nord,m,n,x,G,z,Ds,s2,p,lissage,lordre,iopt
      $ ,c,irep,iW,W,splT,splK)
 
+      IF (LHOOK) CALL DR_HOOK('SPL2C',1,ZHOOK_HANDLE)
       return
 
  1000 format(' *** spl2c *** : nombre de points >',i5)
 
+      IF (LHOOK) CALL DR_HOOK('SPL2C',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -3292,6 +3554,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl2cds(n,x,G,z,Ds,lissage,s2,p,lordre,nord,m,iopt,c
      $     ,irep,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
 
@@ -3308,9 +3572,12 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       external splT,splK
 
 c Appel de sp0cvQ
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL2CDS',0,ZHOOK_HANDLE)
       call sp0cvq(nd,nord,m,n,x,G,z,Ds,s2,p,lissage,lordre,iopt
      $ ,c,irep,iW,W,splT,splK)
 
+      IF (LHOOK) CALL DR_HOOK('SPL2CDS',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -3355,6 +3622,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl2d(n,x,G,nord,m,c,idx,ne,xe,ze,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
 
@@ -3372,11 +3641,14 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       external splTdx,splKdx
 
 c     Evaluation de la derivee
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL2D',0,ZHOOK_HANDLE)
       do 10 ine=1,ne
          call spl0d(nd,nord,m,n,x,G,c,idx,1,xe(1,ine),ze(ine)
      $   ,we,iW,W,splTdx,splKdx)
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('SPL2D',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -3431,6 +3703,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl2d2d(n,x,G,nord,m,c,idx,x0,x1,x2,n1,n2,ze,xe,we
      $     ,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
 
@@ -3449,12 +3723,15 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension W(*)
 
 c Generation de la grille
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL2D2D',0,ZHOOK_HANDLE)
       call splg2d(nd,x0,x1,x2,n1,n2,xe)
 
 c Evaluation de la spline
       ne=n1*n2
       call spl2d(n,x,G,nord,m,c,idx,ne,xe,ze,we,iW,W)
 
+      IF (LHOOK) CALL DR_HOOK('SPL2D2D',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -3498,6 +3775,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl2e(n,x,G,nord,m,c,ne,xe,ze,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
 
@@ -3515,11 +3794,14 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       external splT,splK
 
 c     Evaluation de la fonction
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL2E',0,ZHOOK_HANDLE)
       do 10 ine=1,ne
          call spl0e(nd,nord,m,n,x,G,c,1,xe(1,ine),ze(ine),we,iW,W
      $   ,splT,splK)
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('SPL2E',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -3571,6 +3853,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl2e2d(n,x,G,nord,m,c,x0,x1,x2,n1,n2,ze,xe,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
 
@@ -3589,12 +3873,15 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension W(*)
 
 c Generation de la grille
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL2E2D',0,ZHOOK_HANDLE)
       call splg2d(nd,x0,x1,x2,n1,n2,xe)
 
 c Evaluation de la spline
       ne=n1*n2
       call spl2e(n,x,G,nord,m,c,ne,xe,ze,we,iW,W)
 
+      IF (LHOOK) CALL DR_HOOK('SPL2E2D',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -3639,6 +3926,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl2i(n,x,G,nord,m,p,ne,xe,ze,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
       parameter (nmax=2000)
@@ -3658,11 +3947,14 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       external splT,splK
 
 c Appel de spl0i
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL2I',0,ZHOOK_HANDLE)
       do 10 ine=1,ne
          call spl0i(nd,nord,p,m,n,x,G,Ds,1,xe(1,ine),ze(ine),we,iW,W
      $   ,splT,splK)
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('SPL2I',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -3716,6 +4008,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl2i2d(n,x,G,nord,m,p,x0,x1,x2,n1,n2,ze,xe
      $     ,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
 
@@ -3733,12 +4027,15 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension W(*)
 
 c Generation de la grille
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL2I2D',0,ZHOOK_HANDLE)
       call splg2d(nd,x0,x1,x2,n1,n2,xe)
 
 c Evaluation de la spline
       ne=n1*n2
       call spl2i(n,x,G,nord,m,p,ne,xe,ze,we,iW,W)
 
+      IF (LHOOK) CALL DR_HOOK('SPL2I2D',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -3785,6 +4082,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl2ids(n,x,G,Ds,nord,m,p,ne,xe,ze,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
 
@@ -3802,11 +4101,14 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       external splT,splK
 
 c Appel de spl0i
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL2IDS',0,ZHOOK_HANDLE)
       do 10 ine=1,ne
          call spl0i(nd,nord,p,m,n,x,G,Ds,1,xe(1,ine),ze(ine),we,iW,W
      $   ,splT,splK)
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('SPL2IDS',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -3849,6 +4151,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl2Rs1(n,nord,m,p0,p1,n1,Rs,xp,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
 
@@ -3860,8 +4164,11 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension W(*)
 
 c Appel de spl0Rs1
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL2RS1',0,ZHOOK_HANDLE)
       call spl0Rs1(nd,nord,m,n,p0,p1,n1,Rs,xp,W)
 
+      IF (LHOOK) CALL DR_HOOK('SPL2RS1',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -3904,6 +4211,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spl2Vm1(n,nord,m,p0,p1,n1,Vm,xp,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
 
@@ -3915,8 +4224,11 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension W(*)
 
 c Appel de spl0Rs1
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPL2VM1',0,ZHOOK_HANDLE)
       call spl0Vm1(nd,nord,m,n,p0,p1,n1,Vm,xp,W)
 
+      IF (LHOOK) CALL DR_HOOK('SPL2VM1',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -3981,6 +4293,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splb2c(n,x,G,z,lissage,s2,p,nord,m,iopt,nsdi,nsdj,
      $ inter,xd,c,irep,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
       parameter (nsdmax=20)
@@ -4010,6 +4324,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       external splK
 
 c Initialisation de Ds
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLB2C',0,ZHOOK_HANDLE)
       do 10 in=1,nmax
          Ds(in)=1.
 10    continue
@@ -4062,6 +4378,7 @@ c       Calcul de la spline
 2000  format(' *** splb2c *** : nombre de points trop grand')
 3000  format(' *** splb2c *** : nb de pts <= m : coef non calcules')
 
+      IF (LHOOK) CALL DR_HOOK('SPLB2C',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -4105,6 +4422,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splb2e(nord,m,G,nsdi,nsdj,c,ne,xe,ze,we,iW,W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
       parameter (nsdmax=20)
@@ -4128,6 +4447,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       external splT,splK
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLB2E',0,ZHOOK_HANDLE)
       nsd(1)=nsdi
       nsd(2)=nsdj
 
@@ -4140,6 +4461,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
      $   ,xe(:,ine),idx,idx1,idy,idy1,ze(ine),iW,we,splT,splK)
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('SPLB2E',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -4159,6 +4481,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splb2e1(nord,m,G,nsdi,nsdj,c,xe
      $ ,idx,idx1,idy,idy1,ze,iW,we,splT,splK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nd=2)
       parameter (nmax=2000)
@@ -4179,6 +4503,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       external splT,splK
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLB2E1',0,ZHOOK_HANDLE)
       ne=1
 
 c Calcul de la spline pour le sd idx*idy
@@ -4188,6 +4514,7 @@ c Calcul de la spline pour le sd idx*idy
             call sple(nd,nord,m,nn,x(:,1:nn,idx,idy),G,
      $      c(1:nn+m,idx,idy),ne,xe,ze,iW,we,splT,splK)
          endif
+         IF (LHOOK) CALL DR_HOOK('SPLB2E1',1,ZHOOK_HANDLE)
          return
 
 c Calcul de la spline pour le sd idx*idx1
@@ -4216,6 +4543,7 @@ c Calcul de la spline pour le sd idx*idx1
             ax1=ax1/sum_a
             ze=ax*zxy+ax1*zx1y
          endif
+         IF (LHOOK) CALL DR_HOOK('SPLB2E1',1,ZHOOK_HANDLE)
          return
 
 c Calcul de la spline pour le sd idx*idy1
@@ -4244,6 +4572,7 @@ c Calcul de la spline pour le sd idx*idy1
             ay1=ay1/sum_a
             ze=ay*zxy+ay1*zxy1
          endif
+         IF (LHOOK) CALL DR_HOOK('SPLB2E1',1,ZHOOK_HANDLE)
          return
 
 c Calcul de la spline idx*idy, idx1*idy, idx*idy1, idx1*idy1
@@ -4293,9 +4622,11 @@ c Calcul de la spline idx*idy, idx1*idy, idx*idy1, idx1*idy1
             ax1y1=ax1y1/sum_a
             ze=axy*zxy+axy1*zxy1+ax1y*zx1y+ax1y1*zx1y1
          endif
+         IF (LHOOK) CALL DR_HOOK('SPLB2E1',1,ZHOOK_HANDLE)
          return
       endif
 
+      IF (LHOOK) CALL DR_HOOK('SPLB2E1',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -4314,6 +4645,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splbfin(nd,xe,nsd,ai,id,idx,idx1)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nsdmax=20)
       implicit real*8 (a-h,o-z)
@@ -4322,17 +4655,21 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension nsd(nd)
       dimension ai(nd,nd,nsdmax)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLBFIN',0,ZHOOK_HANDLE)
       idx1=0
       do 10 insd=1,nsd(id)-1        
          if(xe(id).le.ai(id,2,insd))then
             idx=insd
             insd1=insd+1
             if(xe(id).gt.ai(id,1,insd1))idx1=insd1
+            IF (LHOOK) CALL DR_HOOK('SPLBFIN',1,ZHOOK_HANDLE)
             return 
          endif
 10    continue
       idx=nsd(id)
 
+      IF (LHOOK) CALL DR_HOOK('SPLBFIN',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -4351,6 +4688,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splbsd(nd,nsd,inter,xd,ai)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nsdmax=20)
       parameter (ndmax=4)
@@ -4363,6 +4702,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension dxi(ndmax)
       dimension dxr(ndmax)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLBSD',0,ZHOOK_HANDLE)
       do 01 id=1,nd
          dxi(id)=xd(2,id)-xd(1,id)
          dxi(id)=dxi(id)/nsd(id)
@@ -4380,6 +4721,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 06       continue
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('SPLBSD',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -4398,6 +4740,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splbsel(nd,n,x,z,ai,bi,nmax,ns,xs,zs,irep)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nsdmax=20)
 
@@ -4410,6 +4754,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension xs(nd,nmax)
       dimension zs(nmax)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLBSEL',0,ZHOOK_HANDLE)
       irep=0
 
       ns=0
@@ -4420,6 +4766,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
          ns=ns+1
          if(ns.gt.nmax)then
             irep=-1
+            IF (LHOOK) CALL DR_HOOK('SPLBSEL',1,ZHOOK_HANDLE)
             return
          endif
          do 06 id=1,nd
@@ -4428,6 +4775,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
          zs(ns)=z(in)
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('SPLBSEL',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -4462,11 +4810,15 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splbvm(m,n,bi,wi,p,bn)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension bi(*),wi(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLBVM',0,ZHOOK_HANDLE)
       bn=0.
       dn=0.
       do 05 inm=1,n-m
@@ -4475,6 +4827,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 05    continue
       bn=bn/dn
 
+      IF (LHOOK) CALL DR_HOOK('SPLBVM',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -4529,6 +4882,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splc(nd,nord,m,n,x,G,z,Ds,iE,TTT,rK,Q,RKc
      $     ,c,splT,splK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -4552,6 +4907,8 @@ c     Calcul de c
 c     -----------
 
 c     Calcul de c = Qz = R((R'KR+n*p*I)-1)R'z
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLC',0,ZHOOK_HANDLE)
       call mxmspl(Q,n,z,n,c,1)
       if(imprim.eq.1) print *,' *** splc *** : fin de mxmspl '
 
@@ -4582,6 +4939,7 @@ c     Calcul de d = (Tm'*Tm)-1 * Tm' * (Ds-1) * (z-K*c)
          call impmat(c,n+m,1,1,n+m,1,1,' c ')
       endif
 
+      IF (LHOOK) CALL DR_HOOK('SPLC',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -4633,6 +4991,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spld(nd,nord,m,n,x,G,c,idx,ne,xe,ze,iE,we
      $     ,splTdx,splKdx)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -4646,6 +5006,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       external splTdx,splKdx
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLD',0,ZHOOK_HANDLE)
       m1=1
       m2=m1+n*ne
 
@@ -4671,6 +5033,7 @@ c Calcul de dTxe.d + dKxe.c
 
       endif
 
+      IF (LHOOK) CALL DR_HOOK('SPLD',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -4704,12 +5067,16 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spld2V(m,n,b,w,p,d2Vm)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension b(*)
       dimension w(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLD2V',0,ZHOOK_HANDLE)
       s1=0.
       s2=0.
       s3=0.
@@ -4734,6 +5101,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       d2Vm=d2Vm/(s1**4)
       d2Vm=d2Vm*2.*n**3
 
+      IF (LHOOK) CALL DR_HOOK('SPLD2V',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -4767,12 +5135,16 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spldrs(m,n,b,w,p,drs)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension b(*)
       dimension w(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLDRS',0,ZHOOK_HANDLE)
       nm=n-m
       drs=0.
       do 1 inm=1,nm
@@ -4781,6 +5153,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 1     continue
       drs=2.*n*p*drs
 
+      IF (LHOOK) CALL DR_HOOK('SPLDRS',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -4814,12 +5187,16 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splds2v(m,n,b,w,p,ds2v)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension b(*)
       dimension w(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLDS2V',0,ZHOOK_HANDLE)
       nm=n-m
       ds2a=0.
       ds2b=0.
@@ -4840,6 +5217,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 	
       ds2v=(n/(ds2a**2))*ds2b
 
+      IF (LHOOK) CALL DR_HOOK('SPLDS2V',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -4873,12 +5251,16 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spldV(m,n,b,w,p,dVm)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension b(*)
       dimension w(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLDV',0,ZHOOK_HANDLE)
       s1=0.
       s2=0.
       sb2=0.
@@ -4897,6 +5279,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dVm=s2*sb2-s1*sb3
       dVm=2.*n**2*dVm/(s1**3)
 
+      IF (LHOOK) CALL DR_HOOK('SPLDV',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -4946,6 +5329,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine sple(nd,nord,m,n,x,G,c,ne,xe,ze,iE,we,splT,splK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (nmax=2000)
       parameter (nordmax=2)
@@ -4964,6 +5349,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       external splT,splK
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLE',0,ZHOOK_HANDLE)
       m1=1
       m2=m1+n*ne
       m3=m2+m*ne
@@ -4992,6 +5379,7 @@ c     call mxadd(we(m1:m2-1),ze,ze,ne,1)
 
       endif
 
+      IF (LHOOK) CALL DR_HOOK('SPLE',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -5025,6 +5413,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splg1d(nd,x0,x1,ne,xe)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -5035,6 +5425,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
 * Generation de la grille
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLG1D',0,ZHOOK_HANDLE)
       do 10 id=1,nd
       if(ne.ne.1)then
          dx1(id)=(x1(id)-x0(id))/(ne-1)
@@ -5048,6 +5440,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
          xe(id,ie)=x0(id)+(ie-1)*dx1(id)
 100   continue
 
+      IF (LHOOK) CALL DR_HOOK('SPLG1D',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -5086,6 +5479,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splg2d(nd,x0,x1,x2,n1,n2,xe)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -5099,6 +5494,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
 c Generation de la grille
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLG2D',0,ZHOOK_HANDLE)
       do 10 id=1,nd
          if(n1.ne.1)then
             dx1(id)=(x1(id)-x0(id))/(n1-1)
@@ -5123,6 +5520,7 @@ c Generation de la grille
 70       continue
 100   continue
 
+      IF (LHOOK) CALL DR_HOOK('SPLG2D',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -5186,6 +5584,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       subroutine spli(nd,nord,p,m,n,x,G,Ds,ne,xe,iE
      $     ,TTT,rK,Q,QK,rn,ri
      $     ,ck,rKxe,wn,Txe,splT,splK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -5213,6 +5613,8 @@ c Calcul de ck
 c-------------
 
 c Calcul de la matrice Txe
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLI',0,ZHOOK_HANDLE)
       call splT(nd,m,ne,xe,iE,Txe)
       if(imprie.eq.1) write(6,*)' *** spli *** : fin de splt '
 
@@ -5265,6 +5667,7 @@ c --------------------------------------------
          endif
  50   continue
 
+      IF (LHOOK) CALL DR_HOOK('SPLI',1,ZHOOK_HANDLE)
       return
       end
 
@@ -5297,12 +5700,16 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spliE(nd,ndeg,m,iE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       parameter (ndimma=4)
 
       dimension nmonv(ndimma)
       dimension iE(nd,m)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLIE',0,ZHOOK_HANDLE)
       do 10 id=1,nd
          nmonv(id)=1
          iE(id,1)=0
@@ -5330,6 +5737,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
         nmon0=nmon
 500   continue
 
+      IF (LHOOK) CALL DR_HOOK('SPLIE',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -5455,6 +5863,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splK(nd,nord,n1,x1,n2,x2,G,RK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -5464,6 +5874,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension RK(n1,n2)
 
 c Exposant du noyau
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLK',0,ZHOOK_HANDLE)
       exp=(2*nord-nd)/2.
 
       if(mod(nd,2).eq.0)then
@@ -5510,6 +5922,7 @@ c     Calcul de K dans le cas d'un espace de dimension impaire
 
       endif
 
+      IF (LHOOK) CALL DR_HOOK('SPLK',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -5546,6 +5959,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splKdx(nd,nord,n1,x1,n2,x2,G,idx,RK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -5555,6 +5970,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension RK(n1,*)
 
 c  Exposant du noyau
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLKDX',0,ZHOOK_HANDLE)
       exp=(2*nord-nd)/2.
 
       if(mod(nd,2).eq.0)then
@@ -5620,6 +6037,7 @@ c     Calcul de K dans le cas d'un espace de dimension impaire
 
       endif
 
+      IF (LHOOK) CALL DR_HOOK('SPLKDX',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -5650,7 +6068,11 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splM(nd,nord,M)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLM',0,ZHOOK_HANDLE)
       if(nd.eq.1)then
          M=nord
       else if(nd.eq.2)then
@@ -5661,6 +6083,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
          M=nord*(nord+1)*(nord+2)*(nord+3)/24
       endif
 
+      IF (LHOOK) CALL DR_HOOK('SPLM',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -5722,12 +6145,16 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splp(nd,m,n,s2,p,lissage,b,w,irep)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension b(*)
       dimension w(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLP',0,ZHOOK_HANDLE)
       nm=n-m
 
       if(lissage.eq.1)then
@@ -5736,6 +6163,7 @@ c        Recherche de la valeur de P pour S2 connu, par la methode de Wahba
          call splps2v(m,n,b,w,s2,p0,p,irep)
          if(irep.ne.0)then
             irep=-2
+            IF (LHOOK) CALL DR_HOOK('SPLP',1,ZHOOK_HANDLE)
             return
          endif
 
@@ -5745,6 +6173,7 @@ c        Recherche de la valeur de P pour S2 connu, par la methode de Reinsch
          call splpr(m,n,b,w,s2,p0,p,irep)
          if(irep.ne.0)then
             irep=-2
+            IF (LHOOK) CALL DR_HOOK('SPLP',1,ZHOOK_HANDLE)
             return
          endif
 
@@ -5765,6 +6194,7 @@ c        Calcul de l'ajustement correspondant a une valeur de P donnee
 
       endif
 
+      IF (LHOOK) CALL DR_HOOK('SPLP',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -5807,6 +6237,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splpr(m,n,b,w,s2,p0,p,irep)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -5817,12 +6249,15 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       data nmax/20/
 
 c Calcul de la valeur de la fonction de Reinsch pour p=infini
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLPR',0,ZHOOK_HANDLE)
       call splri(m,n,w,rinf)
       if(rinf.le.s2)then
          irep=-6
          p0=0.
          write(6,1000)rinf
          p=(b(n-m)**2)/b(1)
+         IF (LHOOK) CALL DR_HOOK('SPLPR',1,ZHOOK_HANDLE)
          return
       endif
 
@@ -5853,6 +6288,7 @@ c Iterations de Newton
              p0=0.
              write(6,2000)p
           endif
+          IF (LHOOK) CALL DR_HOOK('SPLPR',1,ZHOOK_HANDLE)
           return
       else
           if(niter.eq.nmax)then
@@ -5860,6 +6296,7 @@ c Iterations de Newton
              p=0.
              p0=0.
              write(6,3000)p1
+             IF (LHOOK) CALL DR_HOOK('SPLPR',1,ZHOOK_HANDLE)
              return
           else
              goto 300
@@ -5873,6 +6310,7 @@ c Iterations de Newton
 3000  format(' *** prein *** : nombre maximal d iterations atteint ',/,
      $       '               : valeur de p atteinte : ',g15.5)
 
+        IF (LHOOK) CALL DR_HOOK('SPLPR',1,ZHOOK_HANDLE)
         end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -5905,12 +6343,16 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splpr0(m,n,b,w,s2,p)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension b(*)
       dimension w(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLPR0',0,ZHOOK_HANDLE)
       nm=n-m
       rs=0.
       do 1 inm=1,nm
@@ -5918,6 +6360,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 1     continue
       p=sqrt(s2/(rs*n))
 
+      IF (LHOOK) CALL DR_HOOK('SPLPR0',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -5960,12 +6403,16 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splps2v(m,n,b,w,s2,p0,p,irep)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension b(*)
       dimension w(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLPS2V',0,ZHOOK_HANDLE)
       eps=1.e-2
       nmax=2000
 
@@ -5976,6 +6423,7 @@ c Calcul de la valeur du s2 de Wahba pour p=infini
          p0=0.
          write(6,1000)rinf
          p=(b(n-m)**2)/b(1)
+         IF (LHOOK) CALL DR_HOOK('SPLPS2V',1,ZHOOK_HANDLE)
          return
       endif
 
@@ -6002,6 +6450,7 @@ c Iterations de Newton
              p0=0.
              write(6,2000)p
           endif
+          IF (LHOOK) CALL DR_HOOK('SPLPS2V',1,ZHOOK_HANDLE)
           return
       else
           if(niter.eq.nmax)then
@@ -6009,6 +6458,7 @@ c Iterations de Newton
              p=p1
              p0=0.
              write(6,3000)p1
+             IF (LHOOK) CALL DR_HOOK('SPLPS2V',1,ZHOOK_HANDLE)
              return
           else
              goto 300
@@ -6022,6 +6472,7 @@ c Iterations de Newton
 3000  format(' *** splps2v *** : nombre maximal d iterations atteint ',/,
      $       '               : valeur de p atteinte : ',g15.5)
 
+      IF (LHOOK) CALL DR_HOOK('SPLPS2V',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -6065,6 +6516,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splpV(m,n,b,w,p0,p,irep)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -6077,10 +6530,13 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       data imprim/0/
 
 * Calcul de Vm'(0) . Si Vm'(0) > 0 alors popt = 0.
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLPV',0,ZHOOK_HANDLE)
       call spldV(m,n,b,w,0.,dVm)
       if(dVm.gt.0.)then
          irep=0
          p=0.
+         IF (LHOOK) CALL DR_HOOK('SPLPV',1,ZHOOK_HANDLE)
          return
       endif
 
@@ -6103,6 +6559,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
             p0=0.
             p=0.
             write(6,1000)
+            IF (LHOOK) CALL DR_HOOK('SPLPV',1,ZHOOK_HANDLE)
             return
        endif
 
@@ -6124,6 +6581,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
             irep=-2
             p=p0
             write(6,2000)
+            IF (LHOOK) CALL DR_HOOK('SPLPV',1,ZHOOK_HANDLE)
             return
          endif
 
@@ -6151,6 +6609,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
                   write(6,4000)p1
                endif
             endif
+            IF (LHOOK) CALL DR_HOOK('SPLPV',1,ZHOOK_HANDLE)
             return
          else
             if(niter.eq.nmax)then
@@ -6159,6 +6618,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
                irep=-5
                p=p1
                write(6,5000)p1
+               IF (LHOOK) CALL DR_HOOK('SPLPV',1,ZHOOK_HANDLE)
                return
             else
                goto 300
@@ -6179,6 +6639,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 5000  format(' *** splpv *** : nombre maximal d iterations atteint ',/,
      $       '              : valeur de p atteinte : ',g15.5)
 
+      IF (LHOOK) CALL DR_HOOK('SPLPV',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -6232,6 +6693,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splR(nd,nord,m,n,x,Ds,iE,TTT,TT,C,R1,R,Vp,irep
      $     ,Work,splT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -6253,6 +6716,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       external splT
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLR',0,ZHOOK_HANDLE)
       if(m.ne.0)then
 
          nm=n-m
@@ -6306,6 +6771,7 @@ c     Test du signe des valeurs propres de C
          if(Vp(m+imin).le.0.)then
             irep=-1
             write(6,1000)
+            IF (LHOOK) CALL DR_HOOK('SPLR',1,ZHOOK_HANDLE)
             return
          endif
 
@@ -6342,8 +6808,10 @@ c  Impression de R
          call impmat(R,n,nm,1,n,1,nm,' R ')
       endif
 
+      IF (LHOOK) CALL DR_HOOK('SPLR',1,ZHOOK_HANDLE)
       return
 1000  format(' *** splR *** : valeur propre < 0 de Proj ')
+      IF (LHOOK) CALL DR_HOOK('SPLR',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -6374,11 +6842,15 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splri(m,n,w,rs)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension w(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLRI',0,ZHOOK_HANDLE)
       nm=n-m
       rs=0.
       do 1 inm=1,nm
@@ -6386,6 +6858,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 1     continue
       rs=rs/n
 
+      IF (LHOOK) CALL DR_HOOK('SPLRI',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -6419,12 +6892,16 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splrs(m,n,b,w,p,rs)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension b(*)
       dimension w(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLRS',0,ZHOOK_HANDLE)
       nm=n-m
       rs=0.
       do 1 inm=1,nm
@@ -6432,6 +6909,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 1     continue
       rs=n*rs*p**2
 
+      IF (LHOOK) CALL DR_HOOK('SPLRS',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -6464,12 +6942,17 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spls2(n,p,bn,s2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLS2',0,ZHOOK_HANDLE)
       rnor=0.
       s2=n*p*bn
 
+      IF (LHOOK) CALL DR_HOOK('SPLS2',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -6504,16 +6987,21 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spls2v(m,n,bi,wi,p,s2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension bi(*)
       dimension wi(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLS2V',0,ZHOOK_HANDLE)
       call splbvm(m,n,bi,wi,p,bn)
 
       s2=n*p*bn
 
+      IF (LHOOK) CALL DR_HOOK('SPLS2V',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -6545,11 +7033,15 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine spls2vi(m,n,w,s2vi)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension w(*)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLS2VI',0,ZHOOK_HANDLE)
       nm=n-m
       s2vi=0.
       do 1 inm=1,nm
@@ -6557,6 +7049,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 1     continue
       s2vi=s2vi/nm
 
+      IF (LHOOK) CALL DR_HOOK('SPLS2VI',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -6590,6 +7083,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splT(nd,m,n,x,iE,T)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -6598,6 +7093,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension T(n,m)
 
 c  Calcul de T
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLT',0,ZHOOK_HANDLE)
       do 10 im=1,m
          do 10 in=1,n
             T(in,im)=1.
@@ -6612,6 +7109,7 @@ c  Calcul de T
 05          continue
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('SPLT',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -6646,6 +7144,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splTdx(nd,m,n,x,iE,idx,T)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -6654,6 +7154,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension T(n,*)
 
 c  Calcul de T
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLTDX',0,ZHOOK_HANDLE)
       do 10 im=1,m
          do 10 in=1,n
             T(in,im)=1.
@@ -6676,6 +7178,7 @@ c  Calcul de T
 05          continue
 10    continue
 
+      IF (LHOOK) CALL DR_HOOK('SPLTDX',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -6719,6 +7222,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splTT(nd,m,n,x,Ds,iE,Tm,TT,irep,splT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -6733,6 +7238,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       external splT
 
 c Calcul de la matrice T des monomes
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLTT',0,ZHOOK_HANDLE)
       call splT(nd,m,n,x,iE,Tm)
       if (imprim.eq.1) write(6,*) ' *** spltt *** : fin de splt '
 
@@ -6754,10 +7261,12 @@ c Test du compte-rendu de smxinv
         write(6,1000)
       endif
 
+      IF (LHOOK) CALL DR_HOOK('SPLTT',1,ZHOOK_HANDLE)
       return
 
 1000  format(' *** splTT *** : matrice TmtTm non inversible ')
 
+      IF (LHOOK) CALL DR_HOOK('SPLTT',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -6805,6 +7314,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splU(nd,nord,m,n,x,G,R,RK,RKR,U,DB,Work,splK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -6824,6 +7335,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       external splK
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLU',0,ZHOOK_HANDLE)
       nm=n-m
 
 c Calcul de la matrice K des noyaux
@@ -6858,6 +7371,7 @@ c Impressions eventuelles
 
 1000  format(' *** splU *** : valeur propre < 0 de R''KR ')
 
+      IF (LHOOK) CALL DR_HOOK('SPLU',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -6891,6 +7405,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splV(m,n,b,w,p,Vm)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -6899,6 +7415,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       data imprim/0/
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLV',0,ZHOOK_HANDLE)
       tr=0.
       Vm=0.
       nm=n-m
@@ -6915,6 +7433,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
 1000  format(' *** splV  *** : p = ',g15.5,' Vm = ',g15.5)
 
+      IF (LHOOK) CALL DR_HOOK('SPLV',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -6952,6 +7471,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splvpQ(m,n,p,R,rK,U,DB,Q,Q1)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -6968,6 +7489,8 @@ C modif VM
 
       dimension Qw1(n-m,n-m)
       dimension Qw2(n-m,n-m)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLVPQ',0,ZHOOK_HANDLE)
       nm=n-m
 
 c Calcul de (DB+n*p*I)-1
@@ -7006,6 +7529,7 @@ c Calcul de I - QK
          call impmat(Q1,n,n,1,n,1,n,' I - QK ')
       endif
 
+      IF (LHOOK) CALL DR_HOOK('SPLVPQ',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -7040,6 +7564,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine splw(m,n,z,R,U,w,Rz)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -7052,6 +7578,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension Rz(n-m)
       dimension w(n-m)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SPLW',0,ZHOOK_HANDLE)
       nm=n-m
 
 c Calcul de R'*Z
@@ -7066,6 +7594,7 @@ c Calcul de U'R'Z
          call impmat(w,nm,1,1,nm,1,1,' w ')
       endif
 
+      IF (LHOOK) CALL DR_HOOK('SPLW',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -7084,15 +7613,20 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine sset(n,sa,sx,incx)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
       dimension sx(incx,n)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SSET',0,ZHOOK_HANDLE)
       do 100 i=1,n
          sx(1,i) = sa
 100   continue
 
+      IF (LHOOK) CALL DR_HOOK('SSET',1,ZHOOK_HANDLE)
       return
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -7111,6 +7645,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine tql2_2(n,d,e,z,ierr)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -7120,6 +7656,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension z(n,n)
       real*8 machep
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('TQL2_2',0,ZHOOK_HANDLE)
       machep=2.**(-52)
       ierr = 0
       if (n .eq. 1) go to 1001
@@ -7197,7 +7735,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
   300 continue
       go to 1001
  1000 ierr = l
- 1001 return
+ 1001 continue
+      IF (LHOOK) CALL DR_HOOK('TQL2_2',1,ZHOOK_HANDLE)
       end
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c
@@ -7215,6 +7754,8 @@ c
 ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       subroutine tred2(n,a,d,e,z)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit real*8 (a-h,o-z)
 
@@ -7224,6 +7765,8 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       dimension e(n)
       dimension z(n,n)
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('TRED2',0,ZHOOK_HANDLE)
       do 100 i = 1, n
          do 100 j = 1, i
             z(i,j) = a(i,j)
@@ -7295,5 +7838,7 @@ ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
   400    continue
   500 continue
 
+      IF (LHOOK) CALL DR_HOOK('TRED2',1,ZHOOK_HANDLE)
       return
+
       end

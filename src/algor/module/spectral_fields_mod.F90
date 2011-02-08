@@ -1,4 +1,6 @@
 MODULE SPECTRAL_FIELDS_MOD
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !   Author.
 !   -------
@@ -58,6 +60,8 @@ LOGICAL, INTENT(IN) :: ldlam
 
 INTEGER(KIND=JPIM) :: jl, iiismax
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:SETUP_SPEC',0,ZHOOK_HANDLE)
 LELAM=ldlam
 
 if (ldlam) then
@@ -100,6 +104,7 @@ NGRBLNSP=kgrblnsp
 
 write(NULOUT,*)'SETUP_SPEC: SPECTRAL_FIELD type has been setup.'
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:SETUP_SPEC',1,ZHOOK_HANDLE)
 END SUBROUTINE setup_spec
 
 ! ------------------------------------------------------------------
@@ -272,6 +277,8 @@ CONTAINS
   INTEGER(KIND=JPIM) FUNCTION INTLOC(kindx,kval)
   INTEGER(KIND=JPIM), INTENT(IN) :: kindx(:),kval
   INTEGER(KIND=JPIM) :: ii,jj
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:INTLOC',0,ZHOOK_HANDLE)
   jj=0
   ii=1
   DO WHILE (ii<=SIZE(kindx) .AND. jj==0)
@@ -279,6 +286,7 @@ CONTAINS
     ii=ii+1
   ENDDO
   INTLOC=jj
+  IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:INTLOC',1,ZHOOK_HANDLE)
   END FUNCTION INTLOC
 END SUBROUTINE allocate_spec
 
@@ -287,6 +295,9 @@ END SUBROUTINE allocate_spec
 SUBROUTINE deallocate_spec(ydsp)
 
 TYPE (SPECTRAL_FIELD), INTENT(INOUT) :: ydsp
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:DEALLOCATE_SPEC',0,ZHOOK_HANDLE)
 
 NULLIFY(ydsp%div)
 NULLIFY(ydsp%vor)
@@ -313,6 +324,7 @@ IF (ASSOCIATED(ydsp%nptrll )) DEALLOCATE(ydsp%nptrll)
 IF (ASSOCIATED(ydsp%ns2l   )) DEALLOCATE(ydsp%ns2l)
 IF (ASSOCIATED(ydsp%ngrib  )) DEALLOCATE(ydsp%ngrib)
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:DEALLOCATE_SPEC',1,ZHOOK_HANDLE)
 END SUBROUTINE deallocate_spec
 
 ! ------------------------------------------------------------------
@@ -471,6 +483,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZTMP(:)
 TYPE(randomNumberStream), ALLOCATABLE :: yl_random_stream(:)
 
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:RANDOM_SPECTRAL_FIELD',0,ZHOOK_HANDLE)
 ALLOCATE(yl_random_stream(spec%NUMP))
 
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC) PRIVATE(jm,im,js,len,iseed,jf,jn,jir,jl,il,ioff,ztmp)
@@ -545,7 +559,7 @@ IF (LELAM) THEN
 ENDIF
 
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:RANDOM_SPECTRAL_FIELD',1,ZHOOK_HANDLE)
 END SUBROUTINE random_spectral_field
 
 ! ------------------------------------------------------------------

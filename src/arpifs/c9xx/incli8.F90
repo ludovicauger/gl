@@ -11,7 +11,6 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
  & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY   
 
-#ifdef DOC
 !**** *INCLI8*
 
 !     PURPOSE.
@@ -47,15 +46,13 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY
 !        Y.Bouteloup 01-Jul-2004  Modification of interpolation 
 !      & F. Bouyssel              algorithm : INTER1 -> INTER2
 !        D. Giard    15-Sep-2004  Phasing to 28T3  
-
-#endif
+!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-#ifdef DOC
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
-#endif
 
 INTEGER(KIND=JPIM) :: JPBX
 INTEGER(KIND=JPIM) :: JPBY
@@ -79,17 +76,22 @@ INTEGER(KIND=JPIM) :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF, &
 
 LOGICAL :: LLCOSP, LLIMST, LLOP, LLOZ, LLPOLE
 
+!     ------------------------------------------------------------------
+
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "chien.intfb.h"
 #include "geo923.intfb.h"
 #include "inter2.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INCLI8',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
-
-IF (LHOOK) CALL DR_HOOK('INCLI8',0,ZHOOK_HANDLE)
 
 !     1.1 Constants
 

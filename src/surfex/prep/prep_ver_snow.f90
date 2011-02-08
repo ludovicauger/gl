@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_PREP_VER_SNOW
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -25,6 +27,8 @@ END INTERFACE
 END MODULE MODI_PREP_VER_SNOW
 !          ###########################################
 SUBROUTINE PREP_VER_SNOW(TPSNOW,PZS_LS,PZS,PTG_LS,PTG)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !          ###########################################
 !
 !
@@ -86,6 +90,8 @@ REAL, DIMENSION(:,:),   ALLOCATABLE :: ZZSFREEZE ! altitude where deep soil free
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_VER_SNOW',0,ZHOOK_HANDLE)
 IPATCH = SIZE(TPSNOW%WSNOW,3)
 !
 !*       1.    Snow reservoir on initial orography
@@ -267,4 +273,5 @@ DEALLOCATE(ZWSNOW   )
 DEALLOCATE(ZTSNOW   )
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_VER_SNOW',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_VER_SNOW

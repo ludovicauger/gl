@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_HOR_INTERPOL_CONF_PROJ
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_HOR_INTERPOL_CONF_PROJ
 !     #################################################################################
 SUBROUTINE HOR_INTERPOL_CONF_PROJ(KLUOUT,PFIELDIN,PFIELDOUT)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !
@@ -55,6 +59,8 @@ INTEGER                           :: JL       ! loop index
 !
 !*      1.    Allocations
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_CONF_PROJ',0,ZHOOK_HANDLE)
 INO = SIZE(XLAT_OUT)
 !
 ALLOCATE(ZX      (INO))
@@ -91,4 +97,5 @@ DEALLOCATE(ZY)
 DEALLOCATE(ZFIELDIN)
 !
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_CONF_PROJ',1,ZHOOK_HANDLE)
 END SUBROUTINE HOR_INTERPOL_CONF_PROJ

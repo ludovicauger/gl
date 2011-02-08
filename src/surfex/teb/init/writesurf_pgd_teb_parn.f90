@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_PGD_TEB_PAR_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_PGD_TEB_PAR_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_WRITESURF_PGD_TEB_PAR_n
 !
 !     ################################################
       SUBROUTINE WRITESURF_PGD_TEB_PAR_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################
 !
 !!****  *WRITESURF_PGD_TEB_PAR_n* - reads ISBA physiographic fields
@@ -77,6 +81,8 @@ INTEGER           :: JLAYER         ! loop index
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_TEB_PAR_N',0,ZHOOK_HANDLE)
 YRECFM='D_Z0_TOWN'
 YCOMMENT='X_Y_'//YRECFM//' (m)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_Z0_TOWN,IRESP,YCOMMENT)
@@ -193,4 +199,5 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XDATA_LE_INDUSTRY,IRESP,YCOMMENT)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_TEB_PAR_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_PGD_TEB_PAR_n

@@ -17,8 +17,8 @@ USE YOMOP    , ONLY : NAGDIO
 USE QACTEX   , ONLY : LAEUVT   
 USE QASSET   , ONLY : ESIG
 USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
+USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 
-#ifdef DOC
 !* BUT : CALCUL DES ECART-TYPES D'ERREUR D'ANALYSE POUR PHI ET HU (SI ELLES
 !* ---   ONT ETE ANALYSEES BIEN SUR !!!) SUR LES NFLEVG NIVEAUX DU MODELE.
 !*       OUVERTURE ET ALIMENTATION DU FICHIER STATISTIQUE PAR CES DEUX CHAMPS
@@ -53,8 +53,8 @@ USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 !*     01-03-20 S. Ivatek-Sahdan : call DIWRSPE -> call DIWRSPE0
 !*     01-08-07 R. El Khatib : Pruning options
 !*     04-08-04 F. Taillefer : on repasse en fichier points de grille
+!        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !****--------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -65,7 +65,6 @@ REAL(KIND=JPRB) :: ZCH1(NGPTOT,2*NFLEVG), ZCH2(NGPTOTG,2*NFLEVG)
 INTEGER(KIND=JPIM) :: IND, IOPROC, IREP, JN, JPG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "diwrgrid.intfb.h"
 #include "suarpio.intfb.h"
 
 !**----------------------------------------------------------------------------
@@ -108,9 +107,7 @@ CALL SUARPIO(2)
 DO JN = 1,IND
   IF (NAGDIO(1,JN) /= MYPROC) THEN
     IOPROC=NAGDIO(1,JN)
-    CALL DIWRGRID(IOPROC,JN,0,NGPTOT,ZCH1(1,JN))
-  ELSE
-    ZCH2(1:NGPTOT,JN)=ZCH1(1:NGPTOT,JN)
+    CALL DIWRGRID_SEND(IOPROC,1,ZCH1(1,JN),JN)
   ENDIF
 ENDDO
 
@@ -124,7 +121,7 @@ WRITE(NULOUT,'(/,'' --> alimentation par ecart-types''&
 DO JN = 1,IND
   IF (NAGDIO(1,JN) == MYPROC) THEN
     IOPROC=NAGDIO(1,JN)
-    CALL DIWRGRID(IOPROC,JN,1,NGPTOTG,ZCH2(1,JN))
+    CALL DIWRGRID_RECV(1,ZCH1(1,JN),JN,ZCH2(1,JN))
     CALL FAIENC(IREP,NULASS,'S',ILEV(JN),CLTYP(JN),ZCH2(1,JN),.FALSE.)
   ENDIF
 ENDDO

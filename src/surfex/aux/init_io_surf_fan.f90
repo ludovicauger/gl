@@ -1,4 +1,6 @@
 MODULE MODI_INIT_IO_SURF_FA_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 INTERFACE 
 
@@ -22,6 +24,8 @@ END MODULE MODI_INIT_IO_SURF_FA_n
 !---------------------------------------------------
 !     ######################
       SUBROUTINE INIT_IO_SURF_FA_n(HMASK,HACTION)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################
 !
 !!****  *INIT_IO_SURF_FA* Keep in memory the output files
@@ -80,6 +84,8 @@ LOGICAL                 :: LOUTFAC
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_FA_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('FA    ',NLUOUT)
 
 LOPEN=.FALSE.
@@ -90,6 +96,7 @@ IF (HACTION=='GTMSK') THEN
    print*,'IO_INIT HACTION==GTMSK',NUNIT_FA,CFILEIN_FA
    CMASK = HMASK
    LOPEN=.TRUE.
+   IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_FA_N',1,ZHOOK_HANDLE)
    RETURN
 ENDIF
 !
@@ -142,5 +149,6 @@ DEALLOCATE(IMASK)
 CMASK = HMASK
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_IO_SURF_FA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_IO_SURF_FA_n
 

@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_DEFAULT_DIAG_ISBA
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_DIAG_ISBA(K2M,OSURF_BUDGET,OSURF_EVAP_BUDGET, &
@@ -28,6 +30,8 @@ END MODULE MODI_DEFAULT_DIAG_ISBA
       SUBROUTINE DEFAULT_DIAG_ISBA(K2M,OSURF_BUDGET,OSURF_EVAP_BUDGET, &
       OSURF_MISC_BUDGET,OSURF_BUDGETC,OPGD,OPGD_FIX,OSURF_DIAG_ALBEDO, &
       ORAD_BUDGET,PDIAG_TSTEP,ORESET_BUDGETC)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################################################
 !
 !!****  *DEFAULT_DIAG_ISBA* - routine to set default values for the choice of diagnostics
@@ -87,6 +91,8 @@ REAL,     INTENT(OUT) :: PDIAG_TSTEP        ! time-step for writing
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_ISBA',0,ZHOOK_HANDLE)
 K2M               = 0
 OSURF_BUDGET      = .FALSE.
 OSURF_EVAP_BUDGET = .FALSE.
@@ -101,4 +107,5 @@ PDIAG_TSTEP       = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_DIAG_ISBA

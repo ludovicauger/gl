@@ -1,5 +1,7 @@
 !     ######spl
 SUBROUTINE CH_AER_THERMO(PAER,PRH, PDENAIR, PPRESSURE, PTEMP, PRC)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!
 !!
@@ -65,6 +67,8 @@ REAL, PARAMETER ::  ZMWNH3 = 17.03061       ! molecular weight for NH3
 ! 
 ! Conversion micrograms / m3 in  kg/m3
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_THERMO',0,ZHOOK_HANDLE)
 PAER(:,:) = PAER(:,:) * 1E-9
 !
 IF((NSP-1).NE.0) THEN
@@ -111,5 +115,6 @@ PAER(:,:) = PAER(:,:) * 1E9
 !
 ENDIF
 !
+IF (LHOOK) CALL DR_HOOK('CH_AER_THERMO',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE CH_AER_THERMO

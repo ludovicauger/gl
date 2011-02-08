@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE AROGET_LUOUT(HPROGRAM,KLUOUT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *AROGET_LUOUT* - get output listing logical unit
@@ -49,8 +51,11 @@ INTEGER,           INTENT(OUT) :: KLUOUT   ! Logical unit of output listing
 !-------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AROGET_LUOUT',0,ZHOOK_HANDLE)
 KLUOUT=NLUOUT
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AROGET_LUOUT',1,ZHOOK_HANDLE)
 END SUBROUTINE AROGET_LUOUT

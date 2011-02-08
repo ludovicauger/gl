@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_PREP_CTRL_WATFLUX
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE PREP_CTRL_WATFLUX(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
@@ -22,6 +24,8 @@ END MODULE MODI_PREP_CTRL_WATFLUX
 !     #################################################################################################################
       SUBROUTINE PREP_CTRL_WATFLUX(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
                                 KLUOUT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################################################
 !
 !!****  *PREP_CTRL_WATFLUX* - routine to check that diagnostics are switched off
@@ -76,6 +80,8 @@ INTEGER,  INTENT(IN)    :: KLUOUT             ! unit number
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_CTRL_WATFLUX',0,ZHOOK_HANDLE)
 K2M = 0
 !
 OSURF_BUDGET  = .FALSE.
@@ -87,4 +93,5 @@ OSURF_VARS    = .FALSE.
 WRITE(KLUOUT,*)'WATFLUX DIAGNOSTICS DESACTIVATED'
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_CTRL_WATFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_CTRL_WATFLUX

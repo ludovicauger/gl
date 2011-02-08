@@ -123,7 +123,7 @@ C
       IF (LLFATA) THEN
         INIMES=2
       ELSEIF (NIMSGA.EQ.0) THEN
-      IF (LHOOK) CALL DR_HOOK('FARFLU',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('FARFLU',1,ZHOOK_HANDLE)
         RETURN
       ELSE
         INIMES=NIMSGA
@@ -158,6 +158,6 @@ C
      S               .FALSE.)
       ENDIF
 C
+
       IF (LHOOK) CALL DR_HOOK('FARFLU',1,ZHOOK_HANDLE)
-      RETURN
       END

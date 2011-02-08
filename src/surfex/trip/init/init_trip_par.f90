@@ -1,5 +1,7 @@
 !########################
 MODULE MODI_INIT_TRIP_PAR
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !########################
 !
 INTERFACE
@@ -15,6 +17,8 @@ END MODULE MODI_INIT_TRIP_PAR
 !
 !     ########################
       SUBROUTINE INIT_TRIP_PAR 
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 !
 !
@@ -44,6 +48,8 @@ USE MODD_TRIP_PAR
 !
 IMPLICIT NONE
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_TRIP_PAR',0,ZHOOK_HANDLE)
 XTRIP_UNDEF = 1.0E20
 NTRIPTAB    = 500
 !
@@ -63,6 +69,7 @@ XLV_T       = 2.5008E+6
 !
 !--------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_TRIP_PAR',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_TRIP_PAR
 
 

@@ -1,5 +1,7 @@
 !   ################################
     MODULE MODI_PREP_HOR_OCEAN_FIELD
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ################################
 !
 INTERFACE
@@ -30,6 +32,8 @@ END MODULE MODI_PREP_HOR_OCEAN_FIELD
 SUBROUTINE PREP_HOR_OCEAN_FIELD( HPROGRAM,                       &
                                  HFILE,HFILETYPE,KLUOUT,OUNIF,   &
                                  HSURF,HNCVARNAME                )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *PREP_HOR_OCEAN_FIELD* -reads, interpolates and prepares oceanic fields
@@ -93,6 +97,8 @@ INTEGER                       :: IK1
 !
 !*      2.     Reading of input  configuration (Grid and interpolation type)
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_OCEAN_FIELD',0,ZHOOK_HANDLE)
 IF (OUNIF) THEN
   WRITE(KLUOUT,*) '*****warning*****: you ask for uniform oceanic variables'
   CALL PREP_OCEAN_UNIF(KLUOUT,HSURF,ZFIELDIN)
@@ -157,4 +163,5 @@ END SELECT
 DEALLOCATE(ZFIELD   )
 DEALLOCATE(ZFIELDOUT)
 !
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_OCEAN_FIELD',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_HOR_OCEAN_FIELD

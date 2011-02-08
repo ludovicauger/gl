@@ -1,5 +1,7 @@
 !     ######spl
 module mode_typea
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
   use modd_unifacparam
   use mode_unifac
@@ -81,6 +83,8 @@ module mode_typea
     INTEGER, PARAMETER                 :: MAX_ITER=10 ![nbr] max number of iterations
 
     !Allocate memory 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_TYPEA:TYPEA',0,ZHOOK_HANDLE)
     ALLOCATE(X(SIZE(TEMPK,1),NBSPA+1))      !The extra component is water, could have used NMOL_A here
     ALLOCATE(X2(SIZE(TEMPK,1),NBSPA+1))     !The extra component is water, could have used NMOL_A here
     ALLOCATE(GAMMAR(SIZE(TEMPK,1),NBSPA+1)) !The extra component is water, could have used NMOL_A here
@@ -275,6 +279,7 @@ module mode_typea
     DEALLOCATE(SI_A)
     
 
+  IF (LHOOK) CALL DR_HOOK('MODE_TYPEA:TYPEA',1,ZHOOK_HANDLE)
   END SUBROUTINE TYPEA
 
 
@@ -349,6 +354,8 @@ module mode_typea
     INTEGER                                 :: COMP_IDX   ![idx] pointer to right component in AERO array
     INTEGER                                 :: COMP_IDX2  ![idx] pointer to right index in K-array (eql constants)
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_TYPEA:PARTFUNC2',0,ZHOOK_HANDLE)
     COMP_IDX = 1
     DO I=1,NBSPA
        
@@ -502,6 +509,7 @@ module mode_typea
        !Set output gas concentration
        
     ENDDO   !Loop on components
+  IF (LHOOK) CALL DR_HOOK('MODE_TYPEA:PARTFUNC2',1,ZHOOK_HANDLE)
   END SUBROUTINE PARTFUNC2
   !********************************************************************
   

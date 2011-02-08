@@ -5,13 +5,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,&
  & NPRINTLEV,LFDBOP   ,LALLOPR  ,LWRTCFOU 
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMMP    , ONLY : NPRCIDS  ,LSPLIT    ,&
- & LSPLITOUT,NGATHOUT,NWRTOUT,NBLKOUT,&
- & NSTRIN   ,NSTROUT  ,NFLDIN   ,&
- & NFLDOUT  ,NSLPAD   ,NINTYPE  ,NOUTTYPE ,&
+USE YOMMP    , ONLY : NPRCIDS  ,LSPLIT    ,LSPLITOUT,NWRTOUT,&
+ & NSTRIN   ,NSTROUT  ,NFLDIN   ,NSLPAD   ,NOUTTYPE ,&
  & NUMLL    ,NPSURF   ,NAPSETS  ,LEQ_REGIONS ,&
- & NCOMBFLEN,LOCKIO   ,LSYNC_SLCOM ,LSYNC_TRANS,&
- & M_BARRINC_DIWRGRID ,L_GATHERV_WRGP
+ & NCOMBFLEN,LSYNC_SLCOM ,LSYNC_TRANS,&
+ & M_BARRINC_DIWRGRID, L_GATHERV_WRGP
 USE YOMOMPDIST , ONLY : LOMPDIST
 USE YOMIO    , ONLY : NPPBUFLEN,NPPFILES ,LPPTSF
 USE YOMMASK  , ONLY : LSLONDEM, LSLONDEM_ACTIVE
@@ -60,13 +58,14 @@ USE YOMCPG   , ONLY : LCPG_SPLIT
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        R. El Khatib  11-May-2007 LSLONDEM=.T. as default
 !        Y. Seity      31-Aug-2007 LSYNC_SLCOM LSYNC_TRANS
+!        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULNAM 
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM), EXTERNAL :: iinitfdb_vpp
@@ -76,17 +75,22 @@ INTEGER(KIND=JPIM) :: istat, iu
 LOGICAL :: llp
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
+
 #include "nampar1.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUMP0',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     read NAMPAR1 namelist 
 !     --------------------
 
-IF (LHOOK) CALL DR_HOOK('SUMP0',0,ZHOOK_HANDLE)
 if(nconf/100 == 1) then
   lsplit=.false.
 else
@@ -104,21 +108,16 @@ IF ( lecmwf ) THEN
 ELSE
   leq_regions=.false.
 ENDIF
-ngathout=1
 if(lfdbop) then
   nwrtout=1
 else
   nwrtout=nproc
 endif
-nblkout=1
-lockio=.true.
 lpptsf=.true.
 nslpad=0
 napsets=0
-nintype=1
 nouttype=-1
 nfldin=0
-nfldout=0
 if ( lecmwf ) then
   nstrin=1
   nstrout=0
@@ -197,9 +196,9 @@ write(iu,'('' LSYNC_TRANS  '',L2)') lsync_trans
 write(iu,'('' LOMPDIST = '',L2,'' LSLONDEM = '',L2)')LOMPDIST,LSLONDEM
 write(iu,'('' NOUTTYPE = '',I2,'' NSTRIN = '',I2,'' NSTROUT = '',I2)') &
  & NOUTTYPE,NSTRIN,NSTROUT  
-write(iu,'('' NFLDIN = '',I2,'' NFLDOUT = '',I2)') NFLDIN,NFLDOUT
-write(iu,*)' LSPLITOUT = ',LSPLITOUT,' NGATHOUT = ',NGATHOUT,&
- & ' NWRTOUT = ',NWRTOUT,' NBLKOUT = ',NBLKOUT  
+write(iu,'('' NFLDIN = '',I2)') NFLDIN
+write(iu,*)' LSPLITOUT = ',LSPLITOUT,' NWRTOUT = ',NWRTOUT
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMP0',1,ZHOOK_HANDLE)
 end subroutine sump0

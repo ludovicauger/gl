@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_TEMPORAL_DISTS
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE TEMPORAL_DISTS(KYEARF, KMONTHF, KDAYF, PSECF,     &
@@ -29,6 +31,8 @@ END MODULE MODI_TEMPORAL_DISTS
       SUBROUTINE TEMPORAL_DISTS(KYEARF, KMONTHF, KDAYF, PSECF,     &
                                KYEARI, KMONTHI, KDAYI, PSECI,     &
                                PDIST                              )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *TEMPORAL_DISTS* - finds the number of secunds between 2 dates
@@ -105,6 +109,8 @@ INTEGER :: JMONTH,JYEAR ! loop index on months or years
 !*       1.    SAME YEARS AND SAME MONTHS
 !              --------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TEMPORAL_DISTS',0,ZHOOK_HANDLE)
 IF ( (KYEARF==KYEARI) .AND. (KMONTHF==KMONTHI) ) THEN
   PDIST = ( KDAYF-KDAYI) * 86400. + PSECF - PSECI
   ! check chronological order
@@ -120,6 +126,7 @@ IF ( (KYEARF==KYEARI) .AND. (KMONTHF/=KMONTHI) ) THEN
   ! check chronological order
   IF ( KMONTHF < KMONTHI ) THEN
     PDIST=XUNDEF
+    IF (LHOOK) CALL DR_HOOK('TEMPORAL_DISTS',1,ZHOOK_HANDLE)
     RETURN
   END IF
   !
@@ -155,6 +162,7 @@ IF ( (KYEARF/=KYEARI) .AND. (KMONTHF/=KMONTHI) ) THEN
   ! check chronological order
   IF ( KYEARF < KYEARI ) THEN
     PDIST=XUNDEF
+    IF (LHOOK) CALL DR_HOOK('TEMPORAL_DISTS',1,ZHOOK_HANDLE)
     RETURN
   END IF
   !
@@ -210,6 +218,7 @@ IF ( (KYEARF/=KYEARI) .AND. (KMONTHF==KMONTHI) ) THEN
   ! check chronological order
   IF ( KYEARF < KYEARI ) THEN
     PDIST=XUNDEF
+    IF (LHOOK) CALL DR_HOOK('TEMPORAL_DISTS',1,ZHOOK_HANDLE)
     RETURN
   END IF
   !
@@ -231,4 +240,5 @@ IF ( (KYEARF/=KYEARI) .AND. (KMONTHF==KMONTHI) ) THEN
 END IF
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('TEMPORAL_DISTS',1,ZHOOK_HANDLE)
 END SUBROUTINE TEMPORAL_DISTS

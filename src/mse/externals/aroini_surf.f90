@@ -4,6 +4,8 @@
                           PGEMU, PGELAM, PSOVR, PSINDEL, PCOSDEL,         &
                           PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD,PSW_BANDS,KGPGLO,&
                           PLOCEN,PSTRET )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *INI_SURF* - routine to initialize externalised surface things for AROME
@@ -147,6 +149,8 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZW3, ZW4
 !
 ! ** IO initialisation
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AROINI_SURF',0,ZHOOK_HANDLE)
 CMODE='RUN   '
 !
 IF( PRESENT(KGPGLO) ) THEN
@@ -452,4 +456,5 @@ DEALLOCATE(ZAZIM)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AROINI_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE AROINI_SURF

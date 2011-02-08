@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE SVNLSD (Y, YH, LDYH, VSAV, SAVF, EWT, ACOR, IWM, WM,
      1                 F, JAC, PDUM, NFLAG, RPAR, IPAR, KMI, KINDEX)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C     ###############################################################
       EXTERNAL F, JAC, PDUM
       REAL Y, YH, VSAV, SAVF, EWT, ACOR, WM, RPAR
@@ -115,6 +117,8 @@ C On the first step, on a change of method order, or after a
 C nonlinear convergence failure with NFLAG = -2, set IPUP = MITER
 C to force a Jacobian update when MITER .ne. 0.
 C-----------------------------------------------------------------------
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SVNLSD',0,ZHOOK_HANDLE)
       IF (JSTART .EQ. 0) NSLP = 0
       IF (NFLAG .EQ. 0) ICF = 0
       IF (NFLAG .EQ. -2) IPUP = MITER
@@ -230,6 +234,7 @@ C
       NFLAG = -1
       ICF = 2
       IPUP = MITER
+      IF (LHOOK) CALL DR_HOOK('SVNLSD',1,ZHOOK_HANDLE)
       RETURN
 C
 C Return for successful step. ------------------------------------------
@@ -238,5 +243,6 @@ C Return for successful step. ------------------------------------------
       ICF = 0
       IF (M .EQ. 0) ACNRM = DEL
       IF (M .GT. 0) ACNRM = SVNORM (N, ACOR, EWT)
+      IF (LHOOK) CALL DR_HOOK('SVNLSD',1,ZHOOK_HANDLE)
       RETURN
       END SUBROUTINE SVNLSD

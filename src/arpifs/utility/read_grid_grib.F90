@@ -14,6 +14,7 @@ SUBROUTINE READ_GRID_GRIB(CDFILE,YDGRID)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Tremolet    07-Jun-2004 Use type gridpoint_field
 !        K. Yessad (Oct 2009): use DISGRID for DM-communications
+!        R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 ! ----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -42,7 +43,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ----------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "disgrid.intfb.h"
 
 ! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('READ_GRID_GRIB',0,ZHOOK_HANDLE)
@@ -100,10 +100,9 @@ DO jf=1,YDGRID%NG3D
 
     ! DM communications.
     IF (MYPROC == IOPROC) THEN
-      CALL DISGRID(JL+YDGRID%NFLEVG*(JF-1),0,YDGRID%NGPTOTG,ZGLOB)
-      ZLOCAL(1:YDGRID%NGPTOT)=ZGLOB(1:YDGRID%NGPTOT)
+      CALL DISGRID_SEND(1,ZGLOB,JL+YDGRID%NFLEVG*(JF-1),ZLOCAL)
     ELSE
-      CALL DISGRID(JL+YDGRID%NFLEVG*(JF-1),1,YDGRID%NGPTOT,ZLOCAL)
+      CALL DISGRID_RECV(IOPROC,1,ZLOCAL,JL+YDGRID%NFLEVG*(JF-1))
     ENDIF
 
     ii=0
@@ -149,10 +148,9 @@ DO jf=1,YDGRID%NG2D
 
   ! DM communications.
   IF (MYPROC == IOPROC) THEN
-    CALL DISGRID(JL+YDGRID%NFLEVG*(JF-1),0,YDGRID%NGPTOTG,ZGLOB)
-    ZLOCAL(1:YDGRID%NGPTOT)=ZGLOB(1:YDGRID%NGPTOT)
+    CALL DISGRID_SEND(1,ZGLOB,JL+YDGRID%NFLEVG*(JF-1),ZLOCAL)
   ELSE
-    CALL DISGRID(JL+YDGRID%NFLEVG*(JF-1),1,YDGRID%NGPTOT,ZLOCAL)
+    CALL DISGRID_RECV(IOPROC,1,ZLOCAL,JL+YDGRID%NFLEVG*(JF-1))
   ENDIF
 
   ii=0

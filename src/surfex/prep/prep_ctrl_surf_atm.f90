@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_PREP_CTRL_SURF_ATM
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE PREP_CTRL_SURF_ATM(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET, &
@@ -23,6 +25,8 @@ END MODULE MODI_PREP_CTRL_SURF_ATM
 !     ########################################################################
       SUBROUTINE PREP_CTRL_SURF_ATM(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET, &
                                        OCOEF,OSURF_VARS,ONOWRITE_TEXFILE,KLUOUT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *PREP_CTRL_SURF_ATM* - routine to check that diagnostics are switched off
@@ -78,6 +82,8 @@ INTEGER,  INTENT(IN)    :: KLUOUT        ! unit number
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_CTRL_SURF_ATM',0,ZHOOK_HANDLE)
 K2M = 0
 !
 OSURF_BUDGET  = .FALSE.
@@ -91,4 +97,5 @@ ONOWRITE_TEXFILE  = .TRUE.
 WRITE(KLUOUT,*)'SURF_ATM DIAGNOSTICS DESACTIVATED'
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_CTRL_SURF_ATM',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_CTRL_SURF_ATM

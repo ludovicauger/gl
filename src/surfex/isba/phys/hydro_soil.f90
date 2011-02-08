@@ -1,5 +1,7 @@
 !     ######spl
       MODULE MODI_HYDRO_SOIL
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################
 !
 !
@@ -110,6 +112,8 @@ END MODULE MODI_HYDRO_SOIL
                        PTG,                                               &
                        PWG1, PWG2, PWG3, PWGI1, PWGI2,                    &
                        PDRAIN, HKSAT, PWWILT                              )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################################################
 !
 !!****  *HYDRO_SOIL*  
@@ -278,6 +282,8 @@ REAL, DIMENSION(SIZE(PWG3))  :: ZWLIM2, ZWLIM3, ZWWILT
 !*       0.     Initialization
 !               --------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('HYDRO_SOIL',0,ZHOOK_HANDLE)
 ZWSAT(:)     = 0.
 ZWFC(:)      = 0.
 ZWWILT(:)    = 0.
@@ -611,6 +617,7 @@ WHERE(PWGI2 < 1.0E-10 * PTSTEP) PWGI2 = 0.
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('HYDRO_SOIL',1,ZHOOK_HANDLE)
 END SUBROUTINE HYDRO_SOIL
 
 

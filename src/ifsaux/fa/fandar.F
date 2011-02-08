@@ -110,6 +110,6 @@ C*****          KDATEF(7:8)=iiiiii-iiiiii                              *****
      S               LLRLFI)
       ENDIF
 C
+
       IF (LHOOK) CALL DR_HOOK('FANDAR',1,ZHOOK_HANDLE)
-      RETURN
       END

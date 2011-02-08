@@ -73,7 +73,7 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   GMozdzynski/JJMorcrette 20090129 bugfix dynamical extra fields
 !   K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
 !   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
-!   M. Hortal Oct 2010: Elimination of the extension zone from GP comp.
+!   K. Yessad (Nov 2009): prune lpc_old.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -137,8 +137,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZPBUP9(:,:,:),ZPBVP9(:,:,:),ZPBTP9(:,:,:),&
 !   --- MISCELLANEOUS ---
 REAL(KIND=JPRB), ALLOCATABLE :: ZSLBUF1AUX(:,:),ZSLBUF1(:,:),ZSLBUF2(:,:,:)
 
-INTEGER(KIND=JPIM) :: IBL,ICEND,ICENDE,&
- & IOFF,JKGLO,JROF,IGPCOMP,IBLKS
+INTEGER(KIND=JPIM) :: IBL,ICEND,IOFF,JKGLO,JROF,IGPCOMP,IBLKS
 
 INTEGER(KIND=JPIM) :: IVSEPC(NGPBLKS), IVSEPL(NGPBLKS)
 INTEGER(KIND=JPIM) :: IDUMARR(2)
@@ -231,6 +230,7 @@ LLRETCFOU = (.NOT.LAGPHY).AND.(CDCONF(3:3) == 'A'.OR.CDCONF(2:2) == 'E')&
  & .AND.LRETCFOU  
 LLWRTCFOU0 = (.NOT.LAGPHY).AND.(CDCONF(3:3) == 'A')&
  & .AND.(CDCONF(4:4) == 'A')&
+ & .AND.(.NOT.(LPC_FULL.AND. NCURRENT_ITER > 0)) &
  & .AND.(NSTEP >= 1 .AND. NSTEP <= NSTOP-1).AND.LWRTCFOU  
 
 IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
@@ -588,21 +588,17 @@ ENDIF
 !     ------------------------------------------------------------------
 
   CALL GSTATS(1002,0)
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,IOFF,ICENDE)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,IOFF)
   DO JKGLO=1,IGPCOMP,NPROMA
     ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
-    ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
     IOFF=JKGLO
 
-    CALL CPGLAG(CDCONF(4:4),&
-     & ICEND,JKGLO,ICENDE,&
+    CALL CPGLAG(CDCONF(4:4),ICEND,&
      & GMV(1,1,1,IBL),GMVS(1,1,IBL),&
      & GM(IOFF),OROG(IOFF),OROGL(IOFF),OROGM(IOFF),&
      & ZSLBUF2(1,1,IBL),GFLT1(1,1,1,IBL),&
-     & GMVT1(1,1,1,IBL),&
-     & GMVT1S(1,1,IBL),&
-     & GFL(1,1,1,IBL))
+     & GMVT1(1,1,1,IBL),GMVT1S(1,1,IBL),GFL(1,1,1,IBL))
 
   ENDDO
 !$OMP END PARALLEL DO

@@ -4,6 +4,8 @@
                                          PUMF, PUER, PUDR, PDMF, PDER, PDDR, &
                                          PTIMEC, PDXDY, PMIXF, PLMASS, PWSUB,&
                                          KFTSTEPS )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!**** Compute  modified chemical tracer values due to convective event
@@ -108,6 +110,8 @@ REAL, DIMENSION(KLON,KCH)      :: ZWORK1, ZWORK2, ZWORK3
 !*       0.3   Compute loop bounds
 !              -------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVECT_CHEM_TRANSPORT',0,ZHOOK_HANDLE)
 INCH1  = KCH
 IIE    = KLON
 IKB    = 1 + JCVEXB
@@ -236,4 +240,5 @@ DO JSTEP = 1, KFTSTEPS ! Enter the fractional time step loop
 END DO ! Exit the fractional time step loop
 !
 !
+IF (LHOOK) CALL DR_HOOK('CONVECT_CHEM_TRANSPORT',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVECT_CHEM_TRANSPORT

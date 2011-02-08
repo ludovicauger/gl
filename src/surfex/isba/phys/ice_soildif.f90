@@ -1,5 +1,7 @@
 !     ######spl
       MODULE MODI_ICE_SOILDIF
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 !
 !
@@ -46,6 +48,8 @@ END MODULE MODI_ICE_SOILDIF
       SUBROUTINE ICE_SOILDIF(PTSTEP, PTAUICE, PKSFC_IVEG,                      &
                           PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ,              &
                           PTG, PWGI, PWG                                       )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  *ICE_SOILDIF*  
@@ -140,6 +144,8 @@ REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZPHASEM, ZPHASEF, ZTGMAX, ZPSI
 ! Initialization:
 ! ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ICE_SOILDIF',0,ZHOOK_HANDLE)
 ZWGIM(:,:) = PWGI(:,:)
 ZWGM(:,:)  = PWG(:,:)
 ZTGM(:,:)  = PTG(:,:)
@@ -215,6 +221,7 @@ END WHERE
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ICE_SOILDIF',1,ZHOOK_HANDLE)
 END SUBROUTINE ICE_SOILDIF
 
 

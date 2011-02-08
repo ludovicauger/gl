@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE FMWRITX1(HFILEM,HRECFM,HFIPRI,KLENG,PFIELD,KGRID,&
                            KLENCH,HCOMMENT,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *FMWRITX1* - routine to write a real 1D array into a "FM"-file
@@ -66,8 +68,11 @@ INTEGER :: ILENG
 REAL(KIND=8), DIMENSION(SIZE(PFIELD)) :: ZFIELD
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('FMWRITX1',0,ZHOOK_HANDLE)
 ILENG=SIZE(PFIELD)
 ZFIELD=PFIELD
 CALL FM_WRIT(HFILEM,HRECFM,HFIPRI,ILENG,ZFIELD,KGRID,KLENCH,HCOMMENT,KRESP)
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FMWRITX1',1,ZHOOK_HANDLE)
 END SUBROUTINE FMWRITX1

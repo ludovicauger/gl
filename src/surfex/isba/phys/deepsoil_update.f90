@@ -1,5 +1,7 @@
 !##########################
 MODULE MODI_DEEPSOIL_UPDATE
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##########################
 !
 INTERFACE
@@ -15,6 +17,8 @@ END INTERFACE
 END MODULE MODI_DEEPSOIL_UPDATE
 !   ###############################################################
     SUBROUTINE DEEPSOIL_UPDATE(KMONTH)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ###############################################################
 !!****  *DEEPSOIL_UPDATE*
 !!
@@ -68,6 +72,8 @@ INTEGER,              INTENT(IN)    :: KMONTH   ! current month
 INTEGER                             :: IP
 !-----------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEEPSOIL_UPDATE',0,ZHOOK_HANDLE)
 DO IP=1,SIZE(XTDEEP)
    !
    XTDEEP (IP) = XTDEEP_CLI (KMONTH)
@@ -78,4 +84,5 @@ ENDDO
 !
 !-----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEEPSOIL_UPDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE DEEPSOIL_UPDATE

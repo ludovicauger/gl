@@ -18,6 +18,7 @@ SUBROUTINE GRID_MINMAXAVG(kfld,PGRID)
 !      Original: 29/03/01
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K.Yessad (Oct 2009) Use DIWRGRID for DM communications.
+!      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -28,6 +29,7 @@ USE YOMMP , ONLY : MYPROC
 USE YOMDIM, ONLY : NPROMA, NGPBLKS
 USE YOMGEM, ONLY : NGPTOT   ,NGPTOTG
 USE YOMCT0, ONLY : NPROC
+USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 USE MPL_MODULE
 
 !     ------------------------------------------------------------------
@@ -46,10 +48,6 @@ REAL(KIND=JPRB) :: zmin, zmax, zavg, zz
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
-#include "diwrgrid.intfb.h"
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GRID_MINMAXAVG',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -64,10 +62,9 @@ DO jf=1,kfld
   ENDDO
 
   IF (MYPROC /= ioproc) THEN
-    CALL DIWRGRID(IOPROC,JF,0,NGPTOT,ZBUF)
+    CALL DIWRGRID_SEND(IOPROC,1,ZBUF(1:NGPTOT),JF)
   ELSE
-    ZGRID(1:NGPTOT)=ZBUF(1:NGPTOT)
-    CALL DIWRGRID(IOPROC,JF,1,NGPTOTG,ZGRID)
+    CALL DIWRGRID_RECV(1,ZBUF(1:NGPTOT),JF,ZGRID)
 
     zmin=zgrid(1)
     zmax=zgrid(1)

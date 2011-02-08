@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_READ_FLAKE_SBL_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_FLAKE_SBL_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_READ_FLAKE_SBL_n
 !
 !     #########################################
       SUBROUTINE READ_FLAKE_SBL_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
 !
 !!****  *READ_FLAKE_SBL_n* - reads FLAKE fields
@@ -76,6 +80,8 @@ INTEGER :: JLAYER  ! loop counter on layers
 !
 !* 1D physical dimension
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_FLAKE_SBL_N',0,ZHOOK_HANDLE)
 CALL GET_TYPE_DIM_n('WATER ',ILU)
 !
 !
@@ -84,7 +90,10 @@ CALL GET_TYPE_DIM_n('WATER ',ILU)
 YRECFM='WAT_SBL'
 CALL READ_SURF(HPROGRAM,YRECFM,LSBL,IRESP)
 !
-IF (.NOT. LSBL) RETURN
+IF (.NOT. LSBL)  THEN 
+  IF (LHOOK) CALL DR_HOOK('READ_FLAKE_SBL_N',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !* number of vertical levels
 !
@@ -180,4 +189,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_FLAKE_SBL_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_FLAKE_SBL_n

@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_INIT_FROM_DATA_ISBA_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
 !
@@ -75,6 +77,8 @@ END MODULE MODI_INIT_FROM_DATA_ISBA_n
                                        PH_TREE, PRE25,                        &
                                        PCE_NITRO, PCF_NITRO, PCNA_NITRO,      &
                                        PALBNIR_SOIL,PALBVIS_SOIL,PALBUV_SOIL  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *CONVERT_COVER* convert surface cover classes into secondary 
@@ -182,6 +186,8 @@ INTEGER :: ILUOUT
 !*    1.      TIME INITIALIZATION
 !             -------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INIT_FROM_DATA_ISBA_N',0,ZHOOK_HANDLE)
 IF (NTIME==36) THEN    ! data every decade
   ITIME = KDECADE
 ELSE IF (NTIME==12) THEN    ! data every month
@@ -311,4 +317,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('INIT_FROM_DATA_ISBA_N',1,ZHOOK_HANDLE)
 END SUBROUTINE INIT_FROM_DATA_ISBA_n

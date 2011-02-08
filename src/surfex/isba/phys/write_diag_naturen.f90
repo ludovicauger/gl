@@ -1,5 +1,7 @@
 !     ######spl
     MODULE MODI_WRITE_DIAG_NATURE_n
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_WRITE_DIAG_NATURE_n
 !     ###############################################################################
 SUBROUTINE WRITE_DIAG_NATURE_n(HPROGRAM,HWRITE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *WRITE_DIAG_NATURE_n * - Chooses the surface schemes for diagnostics over
@@ -65,10 +69,13 @@ CHARACTER(LEN=3),   INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields 
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_NATURE_N',0,ZHOOK_HANDLE)
 IF (CNATURE=='ISBA  ') THEN
   CALL WRITE_DIAG_ISBA_n(HPROGRAM,HWRITE)
 END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_NATURE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_DIAG_NATURE_n

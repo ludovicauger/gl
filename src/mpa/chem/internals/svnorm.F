@@ -1,5 +1,7 @@
 !     ######spl
       FUNCTION SVNORM (N, V, W)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C     ##############################
       REAL SVNORM
       REAL V, W
@@ -20,9 +22,12 @@ C-----------------------------------------------------------------------
       REAL SUM
       INTEGER I
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SVNORM',0,ZHOOK_HANDLE)
       SUM = 0.0E0
       DO 10 I = 1, N
  10     SUM = SUM + (V(I)*W(I))**2
       SVNORM = SQRT(SUM/REAL(N))
+      IF (LHOOK) CALL DR_HOOK('SVNORM',1,ZHOOK_HANDLE)
       RETURN
       END

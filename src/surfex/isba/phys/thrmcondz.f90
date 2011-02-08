@@ -1,5 +1,7 @@
 !####################
 MODULE MODI_THRMCONDZ
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
@@ -22,6 +24,8 @@ END INTERFACE
 END MODULE MODI_THRMCONDZ
 !   ###############################################################
     SUBROUTINE THRMCONDZ(PSANDZ,PWSATZ,PCONDDRY,PCONDSLD)
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ###############################################################
 !!****  *THRMCONDZ*  
 !!
@@ -91,6 +95,8 @@ REAL,    DIMENSION(SIZE(PSANDZ,1),SIZE(PSANDZ,2)) :: ZQUARTZ, ZGAMMAD
 !
 !-----------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('THRMCONDZ',0,ZHOOK_HANDLE)
 ZQUARTZ(:,:)   = XUNDEF
 ZGAMMAD(:,:)   = XUNDEF
 PCONDSLD(:,:)  = XUNDEF
@@ -131,4 +137,5 @@ END WHERE
 !
 !
 !
+IF (LHOOK) CALL DR_HOOK('THRMCONDZ',1,ZHOOK_HANDLE)
 END SUBROUTINE THRMCONDZ

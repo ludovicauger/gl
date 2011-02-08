@@ -40,6 +40,7 @@ SUBROUTINE SCAQC(KLEN,CD_MODE)
 !                        (not only Qscat data) 
 !     2007-06 C.Payan : changes in Quality Flags. Check of L2 Ascat data from
 !                        KNMI added
+!     2010-04 C.Payan : 36t2 ice-sea QC now handled in blacklist
 
 !     ------------------------------------------------------------------
 
@@ -54,9 +55,9 @@ USE YOMTHLIM , ONLY :   NSCAMIN  ,NSCATWVC  ,NASCAWVC,  NNSCAWVC  ,NQSCAWVC,&
 USE YOMDB
 USE YOMCOCTP , ONLY : NSCATT   ,NSCAT2   ,NSCAT3   ,NSCAT4   ,NSCAT5
 USE YOMNMEV  , ONLY : NR2EVENT ,ND1EVENT,NR1EVENT
-USE YOMSCC   , ONLY : NTHINSCA ,NICESEAMASK ,NSCAT5_RQC, LQSCATAZI,NSCAWSOLMAX
+USE YOMSCC   , ONLY : NTHINSCA ,NSCAT5_RQC, LQSCATAZI,NSCAWSOLMAX
 USE YOMVNMB  , ONLY : NVNUMB
-USE GOMS_MIX     , ONLY : YGOMEC ,YGOMS  ,NUSE_ECCI
+USE GOMS_MIX     , ONLY : YGOMEC ,YGOMS
 USE YOMCOSJO , ONLY : LQSCATT
 USE MPL_MODULE
 USE LOCAL_TRAFOS
@@ -278,15 +279,6 @@ OBS_LOOP1: DO JOBS = 1, KLEN
   ELSE
 !*          1.3   Select the report - Non-QuikSCAT case
 
-    IF ( NICESEAMASK == 1 ) THEN                  !TS mask
-       ZCI = ZRTMELTSICE - 1._JPRB
-       ZCI = YGOMS(IPOSM)%TS
-       IF (ZCI < ZRTMELTSICE) CYCLE OBS_LOOP1
-    ELSEIF (NICESEAMASK == 2 .OR. NICESEAMASK == 3) THEN  !ECCI mask 
-       ZCI = ZRCIMIN + 1._JPRB
-       IF (NUSE_ECCI == 1) ZCI = YGOMEC(IPOSM)%ECCI
-       IF (ZCI > ZRCIMIN)  CYCLE OBS_LOOP1
-    ENDIF
     CALL NGERSTA(INT(ROBHDR(JOBS,MDBRST)),INSTA,IRSTA)
     IF(IRSTA(2) == 1.OR.IRSTA(3) == 1.OR.IRSTA(4) == 1) CYCLE OBS_LOOP1
   ENDIF
@@ -349,7 +341,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 
 !*          1.6   Add the distance
 
-! ZDISTF<=0 in ASCAT L2 format (as Quikscat)
+! ZDISTF<0 in ASCAT L2 KNMI product means sigma0 obs is OUTSIDE the cone
   IF(CD_MODE == 'ERS' .OR. CD_MODE == 'ASCAT') ZDISTF = SQRT(ABS(ZDISTF))
   IGLNUM(ICELLN) = IGLNUM(ICELLN) + 1_JPIM
   ZGLDIS(ICELLN) = ZGLDIS(ICELLN) + ZDISTF

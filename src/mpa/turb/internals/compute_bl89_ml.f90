@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE COMPUTE_BL89_ML(PDZZ2D, &
              PTKEM2D,PG_O_THVREF2D,PVPT,KK,OUPORDN,PLWORK)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################################################
 !!
 !!     COMPUTE_BL89_ML routine to:
@@ -59,6 +61,8 @@ REAL    :: ZTEST,ZTEST0,ZTESTM  !test for vectorization
 !
 !*       1.    INITIALISATION
 !              --------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COMPUTE_BL89_ML',0,ZHOOK_HANDLE)
 IIJU=SIZE(PTKEM2D,1)
 !
 IKB = JPVEXT + 1
@@ -152,4 +156,5 @@ IF (OUPORDN.EQV..FALSE.) THEN
   END DO 
 ENDIF
   
+IF (LHOOK) CALL DR_HOOK('COMPUTE_BL89_ML',1,ZHOOK_HANDLE)
 END SUBROUTINE COMPUTE_BL89_ML

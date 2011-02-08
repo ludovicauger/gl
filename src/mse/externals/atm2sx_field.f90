@@ -1,5 +1,7 @@
 !     #######################################################
       SUBROUTINE ATM2SX_FIELD(PFIELD,HNAME)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *ATM2SX_FIELD* - routine to send a a field from an atmospheric model to SURFEX
@@ -52,6 +54,8 @@ INTEGER                                    :: ILUOUT   ! Logical unit of output 
 INTEGER                                    :: IRET     ! Error code response
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ATM2SX_FIELD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('AROME ',ILUOUT)
 !
 CALL PUT_BUFX1(HNAME,SIZE(PFIELD),PFIELD,IRET)
@@ -66,4 +70,5 @@ IF (IRET /=0) THEN
   CALL ABOR1_SFX('error when burrering article')
 ENDIF
 !
+IF (LHOOK) CALL DR_HOOK('ATM2SX_FIELD',1,ZHOOK_HANDLE)
 END SUBROUTINE ATM2SX_FIELD

@@ -1,5 +1,7 @@
 !     ######spl
     MODULE MODI_WRITE_DIAG_INLAND_WATER_n
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ############################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_WRITE_DIAG_INLAND_WATER_n
 !     ###############################################################################
 SUBROUTINE WRITE_DIAG_INLAND_WATER_n(HPROGRAM,HWRITE)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *WRITE_DIAG_INLAND_WATER_n * - Chooses the surface schemes for lakes diagnostics
@@ -65,6 +69,8 @@ CHARACTER(LEN=3),   INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields 
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_INLAND_WATER_N',0,ZHOOK_HANDLE)
 IF (CWATER=='WATFLX') THEN
   CALL WRITE_DIAG_WATFLUX_n(HPROGRAM,HWRITE)
 END IF
@@ -74,4 +80,5 @@ END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_INLAND_WATER_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_DIAG_INLAND_WATER_n

@@ -451,7 +451,7 @@ C
             IF (LLMLAM) THEN
 !$OMP PARALLEL DO PRIVATE(JN,JIND,IOFF,IM,INDLAP)
               DO 3040 JN=1,ITRONC
-              DO 3040 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)     
+              DO 3040 JIND=NOZPAR(2*JN+3,IRANGC)+4,NOZPAR(2*JN+4,IRANGC)
               IOFF=JIND-NOZPAR(2*JN+3,IRANGC)
               IM=IOFF/4
               INDLAP=((JN-1)*JPXTRO)+IM
@@ -537,6 +537,6 @@ C
      S               .FALSE.)
       ENDIF
 C
+
       IF (LHOOK) CALL DR_HOOK('FACSIM',1,ZHOOK_HANDLE)
-      RETURN
       END

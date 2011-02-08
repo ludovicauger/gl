@@ -10,6 +10,8 @@ SUBROUTINE GET_VEGTYPE_2_PATCH_MASK(  &
      ,KPATCH                          &  !I Index of patch in question
      ,KVEGTYPE                        &  !I Index of vegtype in question
      )    
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !!    PURPOSE
@@ -54,6 +56,8 @@ INTEGER                                  :: II       ! Point in nature vector co
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_VEGTYPE_2_PATCH_MASK',0,ZHOOK_HANDLE)
 KMASK(:)              = 0
 
 KK=1  !First point of vegetation-vector
@@ -73,4 +77,5 @@ IF(KK-1.ne.KSIZE_VEG) THEN
   CALL ABOR1_SFX('GET_VEGTYPE_2_PATCH_MASK: WRONG NUMBER OF VEGETATION TYPES')
 END IF
 
+IF (LHOOK) CALL DR_HOOK('GET_VEGTYPE_2_PATCH_MASK',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_VEGTYPE_2_PATCH_MASK

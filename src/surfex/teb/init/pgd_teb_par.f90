@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_PGD_TEB_PAR
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE PGD_TEB_PAR(HPROGRAM,KROOF_LAYER,KROAD_LAYER,KWALL_LAYER)
@@ -17,6 +19,8 @@ END MODULE MODI_PGD_TEB_PAR
 !
 !     ##############################################################
       SUBROUTINE PGD_TEB_PAR(HPROGRAM,KROOF_LAYER,KROAD_LAYER,KWALL_LAYER)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *PGD_TEB_PAR* monitor for averaging and interpolations of cover fractions
@@ -235,6 +239,8 @@ NAMELIST/NAM_DATA_TEB/      NROOF_LAYER, NROAD_LAYER, NWALL_LAYER,          &
 !*    1.      Initializations
 !             ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_TEB_PAR',0,ZHOOK_HANDLE)
 XUNIF_BLD          = XUNDEF
 XUNIF_BLD_HEIGHT   = XUNDEF
 XUNIF_WALL_O_HOR   = XUNDEF
@@ -445,4 +451,5 @@ CALL PGD_FIELD(HPROGRAM,'LE_INDUSTRY','TWN',CFNAM_LE_INDUSTRY,CFTYP_LE_INDUSTRY,
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_TEB_PAR',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_TEB_PAR

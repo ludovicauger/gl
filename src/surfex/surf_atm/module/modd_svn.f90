@@ -1,5 +1,7 @@
 !        ###############
          MODULE MODD_SV_n
+         USE PARKIND1, ONLY : JPRB
+         USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !        ###############
 !
 !!****  *MODD_NSV* - declaration of scalar variables numbers
@@ -63,6 +65,8 @@ SUBROUTINE SV_GOTO_MODEL(KFROM, KTO)
 INTEGER, INTENT(IN) :: KFROM, KTO
 !
 ! Save current state for allocated arrays
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODD_SV_N:SV_GOTO_MODEL',0,ZHOOK_HANDLE)
 SV_MODEL(KFROM)%CSV=>CSV
 !
 ! Current model is set to model KTO
@@ -80,6 +84,7 @@ NSV_AERBEG=>SV_MODEL(KTO)%NSV_AERBEG
 NSV_AEREND=>SV_MODEL(KTO)%NSV_AEREND
 NAEREQ=>SV_MODEL(KTO)%NAEREQ
 
+IF (LHOOK) CALL DR_HOOK('MODD_SV_N:SV_GOTO_MODEL',1,ZHOOK_HANDLE)
 END SUBROUTINE SV_GOTO_MODEL
 
 END MODULE MODD_SV_n

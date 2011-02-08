@@ -3,6 +3,8 @@
      $     nz,z,nw,wl,
      $     xsno2, tlay,
      $     dtno2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -110,6 +112,8 @@ C Data input:
 C Example:  set to 1 ppb in lowest 1 km, set to zero above that.
 C - do by specifying concentration at 3 altitudes.
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SETNO2',0,ZHOOK_HANDLE)
       write(kout,*) 'NO2:  1 ppb in lowest 1 km, 0 above'
 
       nd = 3
@@ -178,5 +182,6 @@ C correction.  Output, dtno2(kz,kw)
    20 CONTINUE
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('SETNO2',1,ZHOOK_HANDLE)
       RETURN
       END

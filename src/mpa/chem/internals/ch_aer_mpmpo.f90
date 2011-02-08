@@ -1,5 +1,7 @@
 !     ######spl
      SUBROUTINE CH_AER_MPMPO(PTOT, PTOTG, PTEMP, PRH, PLWC, PPROTON, PTOTNEW,PTOTGNEW,PSOLORG)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###########################################################################################
 !!
 !!   PURPOSE
@@ -55,6 +57,8 @@ REAL, DIMENSION(SIZE(PTOT,1)) :: ZHCONC            ![mole/kg_{water}] proton con
 !-------------------------------------------------------------------------------
 !
 !cpart = total concentration of secondary species (gas + aero), microgram/m3
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_AER_MPMPO',0,ZHOOK_HANDLE)
 DO JI=NSP+NCARB+1,NSP+NCARB+NSOA
    ZCPART(:,JI-NSP-NCARB) = PTOT(:,JI) + PTOTG(:,JI)
 END DO
@@ -100,4 +104,5 @@ END DO
 ! New LWC
 PTOTNEW(:,JP_AER_H2O) = PLWC(:) + ZDELLWC(:)
 !
+IF (LHOOK) CALL DR_HOOK('CH_AER_MPMPO',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_AER_MPMPO

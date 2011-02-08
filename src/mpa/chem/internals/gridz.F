@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE gridz(nz,z,az,nlevel)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 CXXX      SUBROUTINE gridz(nz,z)
 CKS:8==========================================================================
 
@@ -90,6 +92,8 @@ CXXX         z(i) = z(1) + FLOAT(i-1) * zincr
 CXXX    10 CONTINUE
 C
 C      use model levels for vertical grid where available
+       REAL(KIND=JPRB) :: ZHOOK_HANDLE
+       IF (LHOOK) CALL DR_HOOK('GRIDZ',0,ZHOOK_HANDLE)
        do 10, i = 1, nlevel
          z(i) = az(i) *1E-3
 10     continue
@@ -122,5 +126,6 @@ C check grid for assorted improprieties:
       ENDIF
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('GRIDZ',1,ZHOOK_HANDLE)
       RETURN
       END

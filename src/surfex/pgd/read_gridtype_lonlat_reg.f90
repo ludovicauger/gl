@@ -1,5 +1,7 @@
 !     ################################################################
       SUBROUTINE READ_GRIDTYPE_LONLAT_REG(HPROGRAM,KGRID_PAR,KLU,OREAD,KSIZE,PGRID_PAR,KRESP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################################################
 !
 !!****  *READ_GRIDTYPE_LONLAT_REG* - routine to initialise the horizontal grid
@@ -72,6 +74,8 @@ REAL, DIMENSION(:),   POINTER     :: ZGRID_PAR
 !*       1.    Reading of the grid
 !              -------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_LONLAT_REG',0,ZHOOK_HANDLE)
 CALL READ_SURF(HPROGRAM,'LONMIN',ZLONMIN,KRESP)
 CALL READ_SURF(HPROGRAM,'LONMAX',ZLONMAX,KRESP)
 CALL READ_SURF(HPROGRAM,'LATMIN',ZLATMIN,KRESP)
@@ -106,4 +110,5 @@ END IF
 DEALLOCATE(ZGRID_PAR)
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_LONLAT_REG',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRIDTYPE_LONLAT_REG

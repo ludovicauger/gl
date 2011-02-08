@@ -1,5 +1,7 @@
 !     ######spl
 MODULE MODE_UNIFAC
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   
   !*******************************************************************
   !Theory: Basics of UNIFAC group combination method to get activity 
@@ -62,6 +64,8 @@ CONTAINS
     INTEGER                                 :: I         ![idx] counter for molecules
 
     !Get the combinatory part of gamma
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:ACT_COEFF_GET',0,ZHOOK_HANDLE)
     CALL LNGAMMA_COMBINATORY_GET (        &
          Q                                &  !I [m2] surface of one molecule
          ,R                               &  !I [m3] volume of one molecule
@@ -88,6 +92,7 @@ CONTAINS
        GAMA(:,I)=EXP(LNGAMMA_C(:,I) + LNGAMMA_R(:,I))
     ENDDO
 
+  IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:ACT_COEFF_GET',1,ZHOOK_HANDLE)
   END SUBROUTINE ACT_COEFF_GET
 
   !***************************************************************************
@@ -126,6 +131,8 @@ CONTAINS
     REAL, PARAMETER                      :: ZHALF=5.d0 ![-] constant in UNIFAC parameterization
 
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:LNGAMMA_COMBINATORY_GET',0,ZHOOK_HANDLE)
     SUMRX(:)=0.d0
     SUMQX(:)=0.d0
     SUMXL(:)=0.d0
@@ -159,6 +166,7 @@ CONTAINS
        ENDWHERE
     ENDDO
     
+  IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:LNGAMMA_COMBINATORY_GET',1,ZHOOK_HANDLE)
   END SUBROUTINE LNGAMMA_COMBINATORY_GET
 
   !*********************************************************
@@ -212,6 +220,8 @@ CONTAINS
 
     !Get sum of "molar fractions" of functional groups 
     !(i.e. NOT molar fractions of components)
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:LNGAMMA_RESIDUAL_GET',0,ZHOOK_HANDLE)
     SUMXGM(:)=0.d0  !sum of molar fraction of functional groups in pure state
     DO J=1,NFUNC
        DO I=1,NMOL
@@ -307,6 +317,7 @@ CONTAINS
     ENDDO
 
 
+  IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:LNGAMMA_RESIDUAL_GET',1,ZHOOK_HANDLE)
   END SUBROUTINE LNGAMMA_RESIDUAL_GET
 
   !******************************************************************
@@ -356,6 +367,8 @@ CONTAINS
     REAL, PARAMETER          :: ZHALF=5.d0               ! parameter in UNIFAC 
 
     !First: get total surface (Q) and volume (R) for all molecules
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:UNIFAC_INI',0,ZHOOK_HANDLE)
     Q(:)=0.d0
     R(:)=0.d0
     
@@ -401,6 +414,7 @@ CONTAINS
     ENDDO
     
     
+  IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:UNIFAC_INI',1,ZHOOK_HANDLE)
   END SUBROUTINE UNIFAC_INI
 
   !**************************************************************************
@@ -432,6 +446,8 @@ CONTAINS
     !aroC, pahC, tol, ethylbenz, OH, phen, ketone, alde, COOH, NO2
 
     !Group volume parameters
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:ORG_UNIFAC_INI',0,ZHOOK_HANDLE)
     RG_ORG(1:NFUNC_ORG) = (/0.9011, 0.6744, 0.4469, 0.2195, 0.6605, 0.8886, &
          0.5313, 0.3562, 1.2663, 1.0396, 1.0000, 0.8952,         &
          1.6724, 0.9980, 1.3013, 1.4199/)            
@@ -531,6 +547,7 @@ CONTAINS
          543.00, 543.00, 543.00, 0.0, 0.0, 194.900, 194.900,    &
          4448.00, 4448.00, 157.100, 0.0, 0.0, 0.0, 0.0, 0.0 /)
 
+  IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:ORG_UNIFAC_INI',1,ZHOOK_HANDLE)
   END SUBROUTINE ORG_UNIFAC_INI
 
 
@@ -548,6 +565,8 @@ CONTAINS
     !phenol, ketone, aldehyde, COOH, aroNO2, water, C
 
     !Group volume parameters
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:AQ_UNIFAC_INI',0,ZHOOK_HANDLE)
     RG_AQ(1:NFUNC_AQ) = (/0.9011, 0.6744, 0.4469, 0.6605, 0.8886,   &
          0.5313, 0.3562, 1.2663, 1.0396, 1.0000, 0.8952,  &
          1.6724, 0.9980, 1.3013, 1.4199, 0.9200, 0.2195/) 
@@ -664,6 +683,7 @@ CONTAINS
          -69.700, 156.400, 10000.00, 26.7600, 505.700,          &
          315.300, 5541.00, 300.0, 0.0 /)
 
+  IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:AQ_UNIFAC_INI',1,ZHOOK_HANDLE)
   END SUBROUTINE AQ_UNIFAC_INI
 
 
@@ -672,6 +692,8 @@ CONTAINS
   SUBROUTINE ZSR_INI_MPMPO()
     use modd_binsolu
     implicit none
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:ZSR_INI_MPMPO',0,ZHOOK_HANDLE)
     molalbinAQ(:,1) = (/ 555.600, 0.65000, 0.30762, 0.19305, 0.13537, 0.10038, 0.07666, 0.05927, 0.04567, 0.03431, 0.00000 /)
     molalbinAQ(:,2) = (/ 555.600, 1.98908, 0.95252, 0.60644, 0.43292, 0.32835, 0.25820, 0.20764, 0.16923, 0.13830, 0.00000 /)
     molalbinAQ(:,3) = (/ 555.600,63.80219,31.65389,20.93034,15.57215,12.35612,10.21267, 8.68083, 7.53173, 6.63831, 0.00000 /)
@@ -683,6 +705,7 @@ CONTAINS
     molalbinAQ(:,9) = (/ 555.600, 0.55832, 0.26300, 0.16412, 0.11418, 0.08375, 0.06308, 0.04780, 0.03574, 0.02543, 0.00000 /)
     molalbinAQ(:,10)= (/ 555.600, 0.92947, 0.42461, 0.25726, 0.17392, 0.12435, 0.09149, 0.06809, 0.05035, 0.03601, 0.00000 /)
 
+  IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:ZSR_INI_MPMPO',1,ZHOOK_HANDLE)
   END SUBROUTINE ZSR_INI_MPMPO
 
   !***********************************************************************************
@@ -697,6 +720,8 @@ CONTAINS
     IMPLICIT NONE
 
     !Group volume parameters
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:BUNIFAC_INI',0,ZHOOK_HANDLE)
     RG_B(1:NFUNC_B)=(/0.9011, 0.6744, 0.4469, 1.1167, 0.8886, 0.5313, 0.3562, 1.2663   &
          , 1.0396, 1.0000, 0.8952, 1.6724, 0.9980, 1.1450, 1.3013, 1.4199 /)
     
@@ -751,6 +776,7 @@ CONTAINS
     A_B(16,:)=(/ 5541.   ,5541.  , 5541.  , 0.0,     0.0,     1824.   ,1824.  , -27.8, -127.8 &
          , 561.6,  0.0,    0.0   , 0.0 ,   0.0   , 0.0  , 0.0 /)
 
+  IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:BUNIFAC_INI',1,ZHOOK_HANDLE)
   END SUBROUTINE BUNIFAC_INI
 
 
@@ -764,6 +790,8 @@ CONTAINS
     IMPLICIT NONE
 
     !Group volume parameters
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:AUNIFAC_INI',0,ZHOOK_HANDLE)
     RG_A(1:NFUNC_A)= (/ 0.9011, 0.6744, 0.4469, 1.1167, 0.8886, 0.6605 &
          , 1.00, 0.92, 1.6724, 0.998, 1.3013 /)
 
@@ -815,6 +843,7 @@ CONTAINS
     A_A(11,:)=(/315.300,  315.300,  315.311,  349.200,  349.200,  349.200,  -151.00,  &
          -66.170,  -297.80,  0.0,      0.0 /)
 
+  IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:AUNIFAC_INI',1,ZHOOK_HANDLE)
   END SUBROUTINE AUNIFAC_INI
 
   !*************************************************************************
@@ -825,12 +854,15 @@ CONTAINS
   SUBROUTINE ZSR_INI_PUN()
     use modd_binsolu
     implicit none
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:ZSR_INI_PUN',0,ZHOOK_HANDLE)
     molalbinA(:,1) = (/ 555.600, 0.49396, 0.22574, 0.13569, 0.09018, 0.06232, 0.04319, 0.02890, 0.01740, 0.00755, 0.00000 /)
     molalbinA(:,2) = (/ 555.600, 0.45742, 0.21651, 0.13549, 0.09439, 0.06918, 0.05184, 0.03891, 0.02848, 0.01921, 0.00000 /)
     molalbinA(:,3) = (/ 555.600, 0.86272, 0.40057, 0.24605, 0.16855, 0.12160, 0.08988, 0.06671, 0.04860, 0.03329, 0.00000 /)
     molalbinA(:,4) = (/ 555.600, 0.55832, 0.26300, 0.16412, 0.11418, 0.08375, 0.06308, 0.04780, 0.03574, 0.02543, 0.00000 /)
     molalbinA(:,5) = (/ 555.600, 0.92947, 0.42461, 0.25726, 0.17392, 0.12435, 0.09149, 0.06809, 0.05035, 0.03601, 0.00000 /)
     molalbinA(:,6) = (/ 555.600, 0.54700, 0.25189, 0.15283, 0.10277, 0.07213, 0.05104, 0.03516, 0.02212, 0.00997, 0.00000 /)
+  IF (LHOOK) CALL DR_HOOK('MODE_UNIFAC:ZSR_INI_PUN',1,ZHOOK_HANDLE)
   END SUBROUTINE ZSR_INI_PUN
 
 !*************************************************************************************  

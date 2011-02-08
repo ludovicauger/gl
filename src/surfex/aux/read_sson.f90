@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_READ_SSO_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE READ_SSO_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_READ_SSO_n
 !
 !     ################################
       SUBROUTINE READ_SSO_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ################################
 !
 !!****  *READ_SSO_n* - routine to read a file for
@@ -89,6 +93,8 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !               ---------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_SSO_N',0,ZHOOK_HANDLE)
 ALLOCATE(XAVG_ZS(NSIZE_FULL))
 YRECFM='AVG_ZS'
 CALL READ_SURF(HPROGRAM,YRECFM,XAVG_ZS(:),IRESP)
@@ -167,5 +173,6 @@ CALL READ_SURF(HPROGRAM,YRECFM,XAOSJM(:),IRESP)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_SSO_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SSO_n
 

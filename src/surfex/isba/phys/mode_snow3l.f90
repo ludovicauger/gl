@@ -1,5 +1,7 @@
 !     ##################
       MODULE MODE_SNOW3L
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################
 !
 !!****  *MODE_SNOW * - contains explicit snow (ISBA-ES) characteristics functions
@@ -87,6 +89,8 @@ REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),SIZE(PSNOWRHO,3)) :: ZHOLDMAXR
 !
 ! Evaluate capacity using upper density limit:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LWLIQMAX_3D',0,ZHOOK_HANDLE)
 ZSNOWRHO(:,:,:) = MIN(XRHOSMAX_ES, PSNOWRHO(:,:,:))
 !
 ! Maximum ratio of liquid to SWE:
@@ -100,6 +104,7 @@ ZHOLDMAXR(:,:,:) = XWSNOWHOLDMAX1 + (XWSNOWHOLDMAX2-XWSNOWHOLDMAX1)*    &
 PWLIQMAX(:,:,:) = ZHOLDMAXR(:,:,:)*ZSNOWRHO(:,:,:)
 !
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LWLIQMAX_3D',1,ZHOOK_HANDLE)
 END FUNCTION SNOW3LWLIQMAX_3D
 !####################################################################
 !####################################################################
@@ -132,6 +137,8 @@ REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZHOLDMAXR, ZSNOWRHO
 !
 ! Evaluate capacity using upper density limit:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LWLIQMAX_2D',0,ZHOOK_HANDLE)
 ZSNOWRHO(:,:) = MIN(XRHOSMAX_ES, PSNOWRHO(:,:))
 !
 ! Maximum ratio of liquid to SWE:
@@ -145,6 +152,7 @@ ZHOLDMAXR(:,:) = XWSNOWHOLDMAX1 + (XWSNOWHOLDMAX2-XWSNOWHOLDMAX1)*    &
 PWLIQMAX(:,:) = ZHOLDMAXR(:,:)*ZSNOWRHO(:,:)
 !
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LWLIQMAX_2D',1,ZHOOK_HANDLE)
 END FUNCTION SNOW3LWLIQMAX_2D
 !####################################################################
 !####################################################################
@@ -177,6 +185,8 @@ REAL, DIMENSION(SIZE(PSNOWRHO)) :: ZHOLDMAXR, ZSNOWRHO
 !
 ! Evaluate capacity using upper density limit:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LWLIQMAX_1D',0,ZHOOK_HANDLE)
 ZSNOWRHO(:) = MIN(XRHOSMAX_ES, PSNOWRHO(:))
 !
 ! Maximum ratio of liquid to SWE:
@@ -190,6 +200,7 @@ ZHOLDMAXR(:) = XWSNOWHOLDMAX1 + (XWSNOWHOLDMAX2-XWSNOWHOLDMAX1)*    &
 PWLIQMAX(:) = ZHOLDMAXR(:)*ZSNOWRHO(:)
 !
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LWLIQMAX_1D',1,ZHOOK_HANDLE)
 END FUNCTION SNOW3LWLIQMAX_1D
 !####################################################################
 !####################################################################
@@ -222,6 +233,8 @@ REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),SIZE(PSNOWRHO,3)) :: ZHOLDMAXR
 !
 ! Evaluate capacity using upper density limit:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LHOLD_3D',0,ZHOOK_HANDLE)
 ZSNOWRHO(:,:,:) = MIN(XRHOSMAX_ES, PSNOWRHO(:,:,:))
 !
 !
@@ -238,6 +251,7 @@ PWHOLDMAX(:,:,:) = ZHOLDMAXR(:,:,:)*PSNOWDZ(:,:,:)*ZSNOWRHO(:,:,:)/XRHOLW
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LHOLD_3D',1,ZHOOK_HANDLE)
 END FUNCTION SNOW3LHOLD_3D
 !####################################################################
 !####################################################################
@@ -273,6 +287,8 @@ REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZHOLDMAXR, ZSNOWRHO
 !
 ! Evaluate capacity using upper density limit:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LHOLD_2D',0,ZHOOK_HANDLE)
 ZSNOWRHO(:,:) = MIN(XRHOSMAX_ES, PSNOWRHO(:,:))
 !
 !
@@ -289,6 +305,7 @@ PWHOLDMAX(:,:) = ZHOLDMAXR(:,:)*PSNOWDZ(:,:)*ZSNOWRHO(:,:)/XRHOLW
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LHOLD_2D',1,ZHOOK_HANDLE)
 END FUNCTION SNOW3LHOLD_2D
 !####################################################################
 !####################################################################
@@ -321,6 +338,8 @@ REAL, DIMENSION(SIZE(PSNOWRHO))                    :: ZHOLDMAXR, ZSNOWRHO
 !
 ! Evaluate capacity using upper density limit:
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LHOLD_1D',0,ZHOOK_HANDLE)
 ZSNOWRHO(:) = MIN(XRHOSMAX_ES, PSNOWRHO(:))
 !
 !
@@ -337,6 +356,7 @@ PWHOLDMAX(:) = ZHOLDMAXR(:)*PSNOWDZ(:)*ZSNOWRHO(:)/XRHOLW
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LHOLD_1D',1,ZHOOK_HANDLE)
 END FUNCTION SNOW3LHOLD_1D
 !####################################################################
 !####################################################################
@@ -361,10 +381,13 @@ REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),SIZE(PSNOWRHO,3)) :: PSCAP
 !
 !     The method of Verseghy (1991), Int. J. Climat., 11, 111-133.
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LSCAP_3D',0,ZHOOK_HANDLE)
 PSCAP(:,:,:) = PSNOWRHO(:,:,:)*XCI      ! (J K-1 m-3)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LSCAP_3D',1,ZHOOK_HANDLE)
 END FUNCTION SNOW3LSCAP_3D
 !####################################################################
 !####################################################################
@@ -389,10 +412,13 @@ REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: PSCAP
 !
 !     The method of Verseghy (1991), Int. J. Climat., 11, 111-133.
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LSCAP_2D',0,ZHOOK_HANDLE)
 PSCAP(:,:) = PSNOWRHO(:,:)*XCI      ! (J K-1 m-3)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LSCAP_2D',1,ZHOOK_HANDLE)
 END FUNCTION SNOW3LSCAP_2D
 !####################################################################
 !####################################################################
@@ -417,10 +443,13 @@ REAL, DIMENSION(SIZE(PSNOWRHO))                  :: PSCAP
 !
 !     The method of Verseghy (1991), Int. J. Climat., 11, 111-133.
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LSCAP_1D',0,ZHOOK_HANDLE)
 PSCAP(:) = PSNOWRHO(:)*XCI      ! (J K-1 m-3)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LSCAP_1D',1,ZHOOK_HANDLE)
 END FUNCTION SNOW3LSCAP_1D
 !####################################################################
 !####################################################################
@@ -474,6 +503,8 @@ REAL, PARAMETER                   :: ZSNOWTRANS = 0.20                ! (m)
 ! 0. Initialization:
 ! ------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LGRID',0,ZHOOK_HANDLE)
 INLVLS = SIZE(PSNOWDZ(:,:),2)
 !
 ! 1. Calculate current grid for 3-layer (default) configuration):
@@ -534,6 +565,7 @@ DO JJ=1,INLVLS
   END WHERE
 END DO
 !
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LGRID',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW3LGRID
 !####################################################################
 !####################################################################

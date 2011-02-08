@@ -322,6 +322,6 @@ C
      S               .FALSE.)
       ENDIF
 C
+
       IF (LHOOK) CALL DR_HOOK('FAPULA',1,ZHOOK_HANDLE)
-      RETURN
       END

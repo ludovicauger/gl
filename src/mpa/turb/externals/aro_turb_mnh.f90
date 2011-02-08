@@ -8,6 +8,8 @@
                 PUT,PVT,PWT, PTHM,PRM,                                &
                 PRUS,PRVS,PRWS,PRTHS,PRRS,PRSVS,PRTKES,PREPSS,        &
                 PSIGS,OSUBG_COND,PFLXZTHVMF)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  * -  compute the turbulence sources and the TKE evolution for Arome
@@ -194,6 +196,8 @@ REAL, DIMENSION(:,:), ALLOCATABLE  :: ZBL_DEPTH, ZSBL_DEPTH
 !*       1.     PRELIMINARY COMPUTATIONS
 !   	        ------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ARO_TURB_MNH',0,ZHOOK_HANDLE)
 IIB=1+JPHEXT
 IIE=SIZE(PZZ,1) - JPHEXT
 IJB=1+JPHEXT
@@ -360,4 +364,5 @@ PRTKES(:,:,:)=PRTKES(:,:,:)/PRHODJ(:,:,:)
 DEALLOCATE(ZBL_DEPTH)
 DEALLOCATE(ZSBL_DEPTH)
 
+IF (LHOOK) CALL DR_HOOK('ARO_TURB_MNH',1,ZHOOK_HANDLE)
 END SUBROUTINE ARO_TURB_MNH

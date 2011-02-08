@@ -1,4 +1,6 @@
       SUBROUTINE TQLB(N,D,E,BND,IERR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C     .. Scalar Arguments ..
       INTEGER         IERR, N
@@ -57,6 +59,8 @@ C     THIS VERSION DATED AUGUST 1983 (MAY 1989).
 C
 C     ------------------------------------------------------------------
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('TQLB',0,ZHOOK_HANDLE)
       IERR = 0
       BND(1) = 1.0E0
       IF (N.EQ.1) GO TO 280
@@ -154,5 +158,7 @@ C
 C     .......... SET ERROR -- NO CONVERGENCE TO AN
 C                EIGENVALUE AFTER 30 ITERATIONS ..........
   260 IERR = L
-  280 RETURN
+  280 CONTINUE
+      IF (LHOOK) CALL DR_HOOK('TQLB',1,ZHOOK_HANDLE)
+      RETURN
       END

@@ -7,18 +7,16 @@ SUBROUTINE ELARMESTL(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
  & PDLO5,PDLAT5,PCLA5,PDVER5,PVINTW5,POUT5)
 
 !**** *ELARMESTL - semi-LAgrangian scheme:
-!                Research of the MEdium point on the Sphere.
-!                (and also the origin point).
+!                Research of the origin point on the Sphere.
 
 !     Purpose.
 !     --------
 
-!      The computation of the location of the medium point "M" of
+!      The computation of the location of the origin point "O" of
 !     the lagrangian trajectory is performed by an iterative
 !     method described by Robert and adapted to the sphere by M. Rochas.
 !     Trajectories are great circles for spherical geometry.
 !      In ELARMESTL the trajectories are straight lines on the plane.
-!     Finally we find the departure (origin) point "O".
 
 !**   Interface.
 !     ----------
@@ -132,6 +130,7 @@ SUBROUTINE ELARMESTL(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 !        Modified 08-Jun-27 by F. Vana: update of arguments for LARCINATL
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
+!        K. Yessad (Nov 2009): keep LLO.OR.LELTRA=T only.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
@@ -243,6 +242,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "abor1.intfb.h"
 #include "larcinatl.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -256,7 +256,12 @@ IF (LHOOK) CALL DR_HOOK('ELARMESTL',0,ZHOOK_HANDLE)
 
 !*       1.2   Miscellaneous preliminary initialisations.
 
+! in practical LLO.OR.LELTRA is now always T
 LLO=LDSETTLS
+
+IF(.NOT.(LLO.OR.LELTRA)) THEN
+  CALL ABOR1(' ELARMESTL: LLO.OR.LELTRA=F no longer supported')
+ENDIF
 
 ! deactivate computation of SLHD weights
 LLSLHD     =.FALSE.
@@ -287,11 +292,7 @@ ENDDO
 
 DO JITER=1,NITMP
 
-  !*       2.1   DETERMINATION OF THE MEDIUM POINT "M" OR THE ORIGIN POINT "O".
-
-  ! Computation of the coordinates of the medium point "M".
-  ! If (LLO=T or LELTRA=T) the origin point "O" is computed
-  ! instead of the medium point "M".
+  !*       2.1   DETERMINATION OF THE ORIGIN POINT "O".
 
   ZVETAON=(1.0_JPRB-VETAON)*VETAH(0)+VETAON*VETAF(1)
   ZVETAOX=(1.0_JPRB-VETAOX)*VETAH(NFLEVG)+VETAOX*VETAF(NFLEVG)
@@ -327,16 +328,13 @@ DO JITER=1,NITMP
           ZTYO=0.0_JPRB
         ENDIF
 
-        !   - Fill the array elements by coordinates of the middle point
-        !     Set the middle point to the arrival point if it is left or right
+        !   - Fill the array elements by coordinates of the origin point
+        !     Set the origin point to the arrival point if it is left or right
         !     out of C+I zone
 
-        IF((LLO.OR.LELTRA)) THEN
+        IF(LLO.OR.LELTRA) THEN
           PCOSCO(JROF,JLEV) = ZTXO*ZINEZ
           PSINCO(JROF,JLEV) = ZTYO*ZINEZ
-        ELSE
-          PCOSCO(JROF,JLEV) = 0.5_JPRB*ZTXO*ZINEZ
-          PSINCO(JROF,JLEV) = 0.5_JPRB*ZTYO*ZINEZ
         ENDIF
 
         ! * computations on a vertical.
@@ -344,10 +342,8 @@ DO JITER=1,NITMP
         ZWF(JROF,JLEV)=PB2(JROF,MSLB2WRL+JLEV-1)
         ZLEVO=-RTDT*ZWF(JROF,JLEV)*ZINEZ
         IF (POUT5(JROF,JLEV,1) >= 4._JPRB ) ZLEVO=0.0_JPRB
-        IF((LLO.OR.LELTRA)) THEN
+        IF(LLO.OR.LELTRA) THEN
           PLEV(JROF,JLEV)=ZLEVO
-        ELSE
-          PLEV(JROF,JLEV)=0.5_JPRB*ZLEVO
         ENDIF
 
       ENDDO
@@ -367,14 +363,14 @@ DO JITER=1,NITMP
 
         !   - Compute the relative coordinates of departure point of trajectory
 
-        IF(LLO) THEN
+        IF(LELTRA) THEN
+          ZPU=ZUF(JROF,JLEV)
+          ZPV=ZVF(JROF,JLEV)
+        ELSEIF(LLO) THEN
           ZPU=0.5_JPRB*(ZUF(JROF,JLEV)+PB2(JROF,MSLB2URL+JLEV-1))
           ZPV=0.5_JPRB*(ZVF(JROF,JLEV)+PB2(JROF,MSLB2VRL+JLEV-1))
           ZWF(JROF,JLEV)= &
            & 0.5_JPRB*(ZWF(JROF,JLEV)+PB2(JROF,MSLB2WRL+JLEV-1)*ZINEZ)
-        ELSE
-          ZPU=ZUF(JROF,JLEV)
-          ZPV=ZVF(JROF,JLEV)
         ENDIF
 
         ZTXO = -2.0_JPRB*ZPU*PGMDTX(JROF)
@@ -393,16 +389,13 @@ DO JITER=1,NITMP
           ZTYO=0.0_JPRB
         ENDIF
 
-        !   - Fill the array elements by coordinates of the middle point
-        !     Set the middle point to the arrival point if it is left or right
+        !   - Fill the array elements by coordinates of the origin point
+        !     Set the origin point to the arrival point if it is left or right
         !     out of C+I zone
 
-        IF((LLO.OR.LELTRA)) THEN
+        IF(LLO.OR.LELTRA) THEN
           PCOSCO(JROF,JLEV) = ZTXO*ZINEZ
           PSINCO(JROF,JLEV) = ZTYO*ZINEZ
-        ELSE
-          PCOSCO(JROF,JLEV) = 0.5_JPRB*ZTXO*ZINEZ
-          PSINCO(JROF,JLEV) = 0.5_JPRB*ZTYO*ZINEZ
         ENDIF
 
         ! * save (zpu,zpv) in (puf,pvf) with a rotation equal to identity
@@ -415,8 +408,6 @@ DO JITER=1,NITMP
         IF (POUT5(JROF,JLEV,JITER) >= 4._JPRB ) ZLEVO=0.0_JPRB
         IF(LLO.OR.LELTRA) THEN
           PLEV(JROF,JLEV)=ZLEVO
-        ELSE
-          PLEV(JROF,JLEV)=0.5_JPRB*ZLEVO
         ENDIF
 
       ENDDO
@@ -424,14 +415,9 @@ DO JITER=1,NITMP
 
   ENDIF
 
-  !*       2.2   DETERMINATION OF THE "(a/rs)*wind" AT "M" OR "O".
+  !*       2.2   DETERMINATION OF THE "(a/rs)*wind" AT "O".
 
   IF(JITER /= NITMP) THEN
-
-    ! If (LLO=T or LELTRA=T)
-    ! and JITER < NITMP "(a/rs)*wind" is interpolated at
-    ! the origin point "O" instead of at the medium point "M".
-    ! In the other cases the wind is interpolated at "M".
 
     IROT=0
     ITIP=1
@@ -457,36 +443,6 @@ DO JITER=1,NITMP
   ENDIF
 
 ENDDO
-
-!     ------------------------------------------------------------------
-
-!*       3.    COMPUTATION OF THE ORIGIN POINT "O" COORDINATES.
-!              ------------------------------------------------
-
-IF (.NOT.(LLO.OR.LELTRA)) THEN
-
-  ZVETAON=(1.0_JPRB-VETAON)*VETAH(0)+VETAON*VETAF(1)
-  ZVETAOX=(1.0_JPRB-VETAOX)*VETAH(NFLEVG)+VETAOX*VETAF(NFLEVG)
-
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KPROF
-
-      ! computations on horizontal plans.
-      PSINCO(JROF,JLEV)=2.0_JPRB*PSINCO(JROF,JLEV)
-      PCOSCO(JROF,JLEV)=2.0_JPRB*PCOSCO(JROF,JLEV)
-
-      ! computations on a vertical.
-        
-      PLEV(JROF,JLEV)=2.0_JPRB*PLEV(JROF,JLEV)
-
-      IF ((PLEV5(JROF,JLEV,NITMP) == ZVETAON) .OR. &
-       &  (PLEV5(JROF,JLEV,NITMP) == ZVETAOX))  &
-       &  PLEV(JROF,JLEV)=0.0_JPRB
-
-    ENDDO
-  ENDDO
-
-ENDIF
 
 !     ------------------------------------------------------------------
 

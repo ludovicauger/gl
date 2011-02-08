@@ -12,6 +12,8 @@
                 PRC_UP, PRI_UP, PU_UP,PV_UP,                          &
                 PRTHS,PRRS,PRUS,PRVS,PRSVS,                           &
                 PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !!
 !!****  *SHALLOW_MF* - 
@@ -145,6 +147,8 @@ INTEGER :: JI,JJ,JK,JSV                          ! Loop counters
 !!! 1. Initialisation
 
 ! Internal Domain
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SHALLOW_MF',0,ZHOOK_HANDLE)
 IKU=SIZE(PTHM,3)
 IKB=1+JPVEXT
 IKE=IKU-JPVEXT
@@ -284,6 +288,7 @@ DO JSV=1,ISV
 END DO                 
   
 
+IF (LHOOK) CALL DR_HOOK('SHALLOW_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE SHALLOW_MF
 
 

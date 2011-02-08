@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_GET_ADJ_MES_GAUSS
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -21,6 +23,8 @@ END MODULE MODI_GET_ADJ_MES_GAUSS
 !
 !     ##############################################################
       SUBROUTINE GET_ADJ_MES_GAUSS(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_ADJACENT_MESHES_GAUSS* get the near grid mesh indices
@@ -80,6 +84,8 @@ INTEGER :: JLAT, JLON, IL, JL
 !
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_GAUSS',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI,ZLAPO,ZLOPO,ZCODIL)
 !
 ALLOCATE(INLOPA(INLATI))
@@ -117,4 +123,5 @@ DEALLOCATE(INLOPA)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_ADJ_MES_GAUSS

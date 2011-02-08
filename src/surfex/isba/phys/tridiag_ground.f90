@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_TRIDIAG_GROUND
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 INTERFACE TRIDIAG_GROUND
@@ -20,6 +22,8 @@ END INTERFACE
 END MODULE MODI_TRIDIAG_GROUND 
 !      #########################################
        SUBROUTINE TRIDIAG_GROUND_1D(PA,PB,PC,PY,PX)
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      #########################################
 !
 !
@@ -99,6 +103,8 @@ REAL, DIMENSION(SIZE(PA,1)           ) :: ZDET ! work array
 REAL, DIMENSION(SIZE(PA,1),SIZE(PA,2)) :: ZW   ! work array
 ! ---------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TRIDIAG_GROUND_1D',0,ZHOOK_HANDLE)
 IN=SIZE(PX,2)
 !
 !*       1.  levels going up
@@ -132,6 +138,7 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('TRIDIAG_GROUND_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIDIAG_GROUND_1D
 
 

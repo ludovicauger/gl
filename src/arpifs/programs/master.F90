@@ -24,10 +24,8 @@ LHOOK = .FALSE.
 ! OASIS4 interface has to be initialized before any DR_HOOK call.
 CALL COUPLO4_INIMPI
 
-#ifdef USE_SAMIO
 ! Initialize async I/O scheme before any DR_HOOK, too
 CALL SAMIO_INIT(LLHOOK_SAVE)
-#endif
 
 LHOOK = LLHOOK_SAVE
 

@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_SUBSCALE_AOS
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE SUBSCALE_AOS(OZ0EFFI,OZ0EFFJ,PSEA)
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_SUBSCALE_AOS
 !     #############################################
       SUBROUTINE SUBSCALE_AOS(OZ0EFFI,OZ0EFFJ,PSEA)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################
 !
 !!*SUBSCALE_AOS  computes the sum of the ratio: (h'-h)/L when  h'/L >h/L  
@@ -144,6 +148,8 @@ REAL, DIMENSION(0:NL) :: ZSLOPEJP ! y mean slope
 !*    1.1    Occurence of computation of the coefficients
 !            --------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SUBSCALE_AOS',0,ZHOOK_HANDLE)
 OZ0EFFI(:)=.FALSE.
 OZ0EFFJ(:)=.FALSE.
 !
@@ -462,4 +468,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SUBSCALE_AOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUBSCALE_AOS

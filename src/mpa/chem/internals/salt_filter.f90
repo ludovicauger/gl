@@ -1,5 +1,7 @@
 !     ######spl
      SUBROUTINE SALT_FILTER(PSV, PRHODREF)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!   #######################################
 !!
 !!   PURPOSE
@@ -62,6 +64,8 @@ INTEGER,DIMENSION(NMODE_SLT) :: NM0, NM3, NM6
 !
 !*       0.3  initialize constant
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SALT_FILTER',0,ZHOOK_HANDLE)
 ZRHOP = XDENSITY_SALT
 ZMI   = XMOLARWEIGHT_SALT ! molecular mass in kg/mol
 !
@@ -71,4 +75,5 @@ ZMI   = XMOLARWEIGHT_SALT ! molecular mass in kg/mol
 PSV(:,:,:,:) =  MAX(PSV(:,:,:,:), 1.E-80)
 !
 
+IF (LHOOK) CALL DR_HOOK('SALT_FILTER',1,ZHOOK_HANDLE)
 END SUBROUTINE SALT_FILTER

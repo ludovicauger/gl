@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_INIT_OUTPUT(TPM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ##############################
 !!
 !!*** *CH_INIT_OUTPUT*
@@ -64,6 +66,8 @@ INTEGER                :: NAERO
 !*       1.   OPEN OUTPUT FILE
 !        ----------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_INIT_OUTPUT',0,ZHOOK_HANDLE)
 PRINT *, "CH_INIT_OUTPUT: opening unit ", NRESULTIO, " for file ", CRESULTFILE
 OPEN(UNIT   = NRESULTIO,   &
      FILE   = CRESULTFILE, &
@@ -118,4 +122,5 @@ ENDDO
 !
 WRITE(NRESULTIO,'(A)') CRESULTFORMAT
 !
+IF (LHOOK) CALL DR_HOOK('CH_INIT_OUTPUT',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_INIT_OUTPUT

@@ -1,4 +1,6 @@
       SUBROUTINE oldBUFR_CLOSE(kunit, kret)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       implicit none
 
@@ -28,7 +30,10 @@ c*** Output variables
 c-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('OLDBUFR_CLOSE',0,ZHOOK_HANDLE)
       call UTIL_FREE_IOBUF(kunit, kret)
       call PBCLOSE(kunit, kret)
 
+      IF (LHOOK) CALL DR_HOOK('OLDBUFR_CLOSE',1,ZHOOK_HANDLE)
       END SUBROUTINE oldBUFR_CLOSE

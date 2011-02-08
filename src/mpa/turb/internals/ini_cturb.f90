@@ -1,5 +1,7 @@
 !     ######spl
         SUBROUTINE INI_CTURB
+        USE PARKIND1, ONLY : JPRB
+        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !       ####################
 !
 !!****     *INI_CTURB*  - routine to initialize the turbulence scheme 
@@ -56,6 +58,8 @@ IMPLICIT NONE
 !         1.1 Constant for dissipation of Tke
 !
 !XCED  = 0.70
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_CTURB',0,ZHOOK_HANDLE)
 XCED  = 0.85
 !       Redelsperger-Sommeria (1981) = 0.70
 !       Schmidt-Schumann      (1989) = 0.845
@@ -224,4 +228,5 @@ XSBL_O_BL     = 0.05 ! SBL height / BL height ratio
 XFTOP_O_FSURF = 0.05 ! Fraction of surface (heat or momentum) flux used to define top of BL
 !
 !
+IF (LHOOK) CALL DR_HOOK('INI_CTURB',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_CTURB

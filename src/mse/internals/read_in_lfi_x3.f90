@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE READ_IN_LFI_X3(HREC,KI,KJ,KK,PFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READ_IN_LFI_X3* - routine to fill a real 3D array for the externalised surface 
@@ -64,6 +66,8 @@ INTEGER             :: ILEN
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZWORK  ! 3D work array read in the file
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_IN_LFI_X3',0,ZHOOK_HANDLE)
 KRESP = 0
 !
 PFIELD(:,:,:) = XUNDEF
@@ -90,4 +94,5 @@ PFIELD(:,:,:) = ZWORK(NIB:NIE,NJB:NJE,:)
 DEALLOCATE(ZWORK)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_IN_LFI_X3',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_IN_LFI_X3

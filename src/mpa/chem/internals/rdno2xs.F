@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE rdno2xs(nw,wl,xsno2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -73,6 +75,8 @@ C************ absorption cross sections:
 C     measurements of Davidson et al. (198x) at 273K
 C     from 263.8 to 648.8 nm in approximately 0.5 nm intervals
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('RDNO2XS',0,ZHOOK_HANDLE)
       fil = 'DATAE1/NO2/NO2_ncar_00.abs'
       OPEN(UNIT=kin,FILE=fil,STATUS='old')
       n = 750
@@ -97,5 +101,6 @@ C     from 263.8 to 648.8 nm in approximately 0.5 nm intervals
 
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('RDNO2XS',1,ZHOOK_HANDLE)
       RETURN
       END

@@ -1,4 +1,6 @@
     MODULE MODI_URBAN_SNOW_EVOL
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -137,6 +139,8 @@ END MODULE MODI_URBAN_SNOW_EVOL
                      PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,    &
                      PMELT_ROAD,                                              &
                      PLW_S_TO_N                                               )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ##########################################################################
 !
 !!****  *URBAN_SNOW_EVOL*  
@@ -291,6 +295,8 @@ INTEGER :: JL
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('URBAN_SNOW_EVOL',0,ZHOOK_HANDLE)
 PRNSNOW_ROOF(:)=0.
 PHSNOW_ROOF (:)=0.
 PLESNOW_ROOF(:)=0.
@@ -428,4 +434,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('URBAN_SNOW_EVOL',1,ZHOOK_HANDLE)
 END SUBROUTINE URBAN_SNOW_EVOL

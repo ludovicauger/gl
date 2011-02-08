@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_WRITE_INLAND_WATER_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE WRITE_INLAND_WATER_n(HPROGRAM,HWRITE)
@@ -15,6 +17,8 @@ END MODULE MODI_WRITE_INLAND_WATER_n
 !
 !     ####################################
       SUBROUTINE WRITE_INLAND_WATER_n(HPROGRAM,HWRITE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################
 !
 !!****  *WRITE_INLAND_WATER_n* - routine to write surface variables in their respective files
@@ -70,6 +74,8 @@ CHARACTER(LEN=3),    INTENT(IN)  :: HWRITE    ! 'PGD' : only physiographic field
 !*       1.     Selection of surface scheme
 !               ---------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_INLAND_WATER_N',0,ZHOOK_HANDLE)
 IF (CWATER=='WATFLX') THEN
   CALL WRITE_WATFLUX_n(HPROGRAM,HWRITE)
 ELSE IF (CWATER=='FLAKE ') THEN
@@ -78,4 +84,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_INLAND_WATER_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_INLAND_WATER_n

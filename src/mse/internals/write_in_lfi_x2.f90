@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE WRITE_IN_LFI_X2(HREC,KI,KJ,PFIELD,KRESP,HCOMMENT)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READX1* - routine to fill a real 2D array for the externalised surface 
@@ -72,6 +74,8 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
 !*       1.    On traite d'abord des cas particuliers (pour conformite avec fichiers MNH)
 !              --------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X2',0,ZHOOK_HANDLE)
 IF(  CMASK /= 'FULL  ' .AND. (                          &
            HREC(1:MIN(LEN(HREC),5))=='COVER'            &
       .OR. HREC=='LAT'                                  &
@@ -81,13 +85,20 @@ IF(  CMASK /= 'FULL  ' .AND. (                          &
       .OR. HREC=='XX'                                   &
       .OR. HREC=='YY'                                   &
       .OR. HREC=='DX'                                   &
-      .OR. HREC=='DY'                             )      ) RETURN
+      .OR. HREC=='DY'                             )      )  THEN 
+        IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X2',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 
 !
 !
-IF (HREC=='DX' .OR. HREC=='DY') RETURN
+IF (HREC=='DX' .OR. HREC=='DY')  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X2',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 IF (HREC=='XX' .OR. HREC=='YY') THEN
   CALL WRITE_IN_LFI_XYCOOR
+  IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X2',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 !
@@ -113,6 +124,7 @@ DEALLOCATE(ZWORK)
 !
 !----------------------------------------------------------------------------
 !----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X2',1,ZHOOK_HANDLE)
 CONTAINS
 !----------------------------------------------------------------------------
 !----------------------------------------------------------------------------
@@ -128,6 +140,8 @@ CHARACTER(LEN=20)   :: YREC
 !----------------------------------------------------------------------------
 !
 !! writing of a 1D field in the file
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X2:WRITE_IN_LFI_XYCOOR',0,ZHOOK_HANDLE)
   IF (HREC=='XX') THEN
     ALLOCATE(ZWORK1D(NIU))
     YREC = 'XHAT'
@@ -172,6 +186,7 @@ CHARACTER(LEN=20)   :: YREC
 !
   DEALLOCATE(ZWORK1D)
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_IN_LFI_X2:WRITE_IN_LFI_XYCOOR',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_IN_LFI_XYCOOR
 !
 !-------------------------------------------------------------------------------

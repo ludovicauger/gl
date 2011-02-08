@@ -1,5 +1,7 @@
 !################
 MODULE MODI_BILIN
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################
 !
 INTERFACE
@@ -24,6 +26,8 @@ END MODULE MODI_BILIN
 !
 !     #########################################################################
      SUBROUTINE BILIN (KLUOUT,PX1,PY1,PFIELD1,PX2,PY2,PFIELD2,OINTERP)
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################################
 !
 !!****  *BILINEAR * - subroutine to interpolate surface FIELD
@@ -153,6 +157,8 @@ INTEGER                              :: JL        ! grid 2 index
 REAL                                 :: ZEPS=1.E-3
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('BILIN',0,ZHOOK_HANDLE)
 IIU=SIZE(PFIELD1,1)
 IJU=SIZE(PFIELD1,2)
 !
@@ -374,10 +380,16 @@ WHERE(ABS(PFIELD2-XUNDEF)<1.E-6) PFIELD2=XUNDEF
 !           ---------------------------------------------------
 !
 !* no missing point
-IF (COUNT(PFIELD2(:)==XUNDEF .AND. OINTERP(:))==0) RETURN
+IF (COUNT(PFIELD2(:)==XUNDEF .AND. OINTERP(:))==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('BILIN',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !* no data point
-IF (COUNT(PFIELD1(:,:)/=XUNDEF)==0) RETURN
+IF (COUNT(PFIELD1(:,:)/=XUNDEF)==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('BILIN',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 WRITE(KLUOUT,*) ' Remaining horizontal extrapolations'
 WRITE(KLUOUT,*) ' Total number of input data     : ',COUNT(PFIELD1(:,:)/=XUNDEF)
@@ -405,4 +417,5 @@ DEALLOCATE(ZY1)
 DEALLOCATE(ZFIELD1)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('BILIN',1,ZHOOK_HANDLE)
 END SUBROUTINE BILIN

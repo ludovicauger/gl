@@ -1,5 +1,7 @@
 !     #########################
       MODULE MODI_GET_DEFAULT_NAM_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################
 INTERFACE
       SUBROUTINE GET_DEFAULT_NAM_n(HPROGRAM,HACTION,KLUDES)
@@ -15,6 +17,8 @@ END MODULE MODI_GET_DEFAULT_NAM_n
 !
 !     #######################################################
       SUBROUTINE GET_DEFAULT_NAM_n(HPROGRAM,HACTION,KLUDES)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *GET_DEFAULT_NAM* - routine to open a namelist file with new defaults in it
@@ -64,6 +68,8 @@ INTEGER, INTENT(OUT) :: KLUDES ! logical unit of .des file
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_DEFAULT_NAM_N',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
   CALL MNHGET_DESFM_n(HACTION,KLUDES)
 ELSEIF (HPROGRAM=='AROME ') THEN
@@ -74,4 +80,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_DEFAULT_NAM_N',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_DEFAULT_NAM_n

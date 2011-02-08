@@ -20,19 +20,24 @@ SUBROUTINE SETCOMCM(KOUT)
 
 !**   METHOD
 !     ------
-
+!        K. Yessad (Jan 2010): remove useless variables.
 !-----------------------------------------------------------------------
-
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCMA   , ONLY : JPMXGRCL ,JPMXVAR  ,JPMXOTP
-USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXDEP   ,NMXUPD   ,&
+USE YOMCMA   , ONLY : NMXDEP   ,NMXUPD   ,&
             &NMXNVO   ,NMXVPL   ,NMXOTP   ,NMXOCT   ,&
             &NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXMSUCH ,&
             &NMXSSUCH ,NMXAMSUCH,NMXASSUCH,NMXBEL   ,NMXBFL   ,&
             &NMXBREL  ,NMXTDBL  ,NMXHEL   ,NMXFHL   ,NMXTDHL  ,&
             &NMXCRL   ,NMXDDRS  ,NMXDCL   ,NMXTRMCH
+
+!-----------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM) :: KOUT
 
 !*
 !-----------------------------------------------------------------------
@@ -40,15 +45,7 @@ USE YOMCMA   , ONLY : NMXGICML ,NMXGRCML ,NMXDEP   ,NMXUPD   ,&
 !        1.       SHARED CMA GENERAL COMMON VARIABLES
 !                 -----------------------------------
 
-
 !*          1.1   MAX. NO. OF ADDITIONAL OBS. DEPARTURES
-
-
-IMPLICIT NONE
-
-
-!     DUMMY INTEGER SCALARS
-INTEGER(KIND=JPIM) :: KOUT
 
 NMXDEP  =        5
 
@@ -158,19 +155,11 @@ NMXHEL  = NMXFHL + NMXTDHL
 
 NMXCRL  = NMXHEL +JPMXVAR*NMXBEL +NMXNVO*NMXBEL*NMXVPL
 
-NMXGICML=        1
-!     NMXGRCML=   NMXCRL
-NMXGRCML=   MAX(NMXCRL,JPMXGRCL)
-
 !*          1.11  NUMBER OF CMA DDRS AND THEIR LENGTHS
 
 NMXDDRS =        2
 NMXDCL  =     3072
-!*
+
 !-----------------------------------------------------------------------
-
-!        2.       RETURN
-!                 ------
-
 RETURN
 END SUBROUTINE SETCOMCM

@@ -1,4 +1,6 @@
       SUBROUTINE RG(NM,N,PA,PWR,PWI,MATZ,PZ,KIV1,PFV1,IERR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c
       INTEGER N,NM,IS1,IS2,IERR,MATZ
       REAL PA(NM,N),PWR(N),PWI(N),PZ(NM,N),PFV1(N)
@@ -51,6 +53,8 @@ c     this version dated august 1983.
 c
 c     ------------------------------------------------------------------
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('RG',0,ZHOOK_HANDLE)
       IF (N .LE. NM) GO TO 10
       IERR = 10 * N
       GO TO 50
@@ -66,5 +70,7 @@ c     .......... find both eigenvalues and eigenvectors ..........
       CALL  HQR2(NM,N,IS1,IS2,PA,PWR,PWI,PZ,IERR)
       IF (IERR .NE. 0) GO TO 50
       CALL  BALBAK(NM,N,IS1,IS2,PFV1,N,PZ)
-   50 RETURN
+   50 CONTINUE
+      IF (LHOOK) CALL DR_HOOK('RG',1,ZHOOK_HANDLE)
+      RETURN
       END

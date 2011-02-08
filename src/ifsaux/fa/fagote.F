@@ -166,6 +166,6 @@ C*****          KNBCSP=iii, KSTRON=ii, KPUILA=iii, KDMOPL=iii  *****
       CALL FAIPAR (KNUMER,INIMES,IREP,LLFATA,CLMESS,CLNSPR,
      S             CLACTI,.FALSE.)
 C
+
       IF (LHOOK) CALL DR_HOOK('FAGOTE',1,ZHOOK_HANDLE)
-      RETURN
       END

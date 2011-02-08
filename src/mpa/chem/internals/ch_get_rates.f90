@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE CH_GET_RATES(PRATE,KMI,KVECNPT,KREAC)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!    ############################################
 !! This code has been created automatically by preprocessor m10,
 !! version: 9.7, copyright 1995-1999 by Meteo France/Universite Paul Sabatier.
@@ -54,6 +56,8 @@ TYPE(CCSTYPE), POINTER                      :: TPK
 !!
 !!    EXECUTABLE STATEMENTS
 !!    ---------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_GET_RATES',0,ZHOOK_HANDLE)
 TPK=>TACCS(KMI)
 !!
 PRATE(:,1) = TPK%K001(:)
@@ -184,5 +188,6 @@ PRATE(:,125) = TPK%K125(:)
 PRATE(:,126) = TPK%K126(:)
 PRATE(:,127) = TPK%K127(:)
 PRATE(:,128) = TPK%K128(:)
+IF (LHOOK) CALL DR_HOOK('CH_GET_RATES',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE CH_GET_RATES

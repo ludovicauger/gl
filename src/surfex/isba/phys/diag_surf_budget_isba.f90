@@ -1,5 +1,7 @@
 !################################
 MODULE MODI_DIAG_SURF_BUDGET_ISBA
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !################################
 !
 INTERFACE
@@ -34,6 +36,8 @@ END MODULE MODI_DIAG_SURF_BUDGET_ISBA
        SUBROUTINE DIAG_SURF_BUDGET_ISBA (PDIR_SW, PSCA_SW, PDIR_ALB, PSCA_ALB, &
                                         PLW, PEMIS, PTRAD,                     &
                                         PSWD, PSWU, PSWBD, PSWBU, PLWD, PLWU   )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DIAG_SURF_BUDGET_ISBA * - Computes diagnostics over ISBA
@@ -92,6 +96,8 @@ INTEGER                          :: JSWB      ! loop counter on number of SW ban
 !-------------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_ISBA',0,ZHOOK_HANDLE)
 ISWB = SIZE(PDIR_SW,2)
 ! 
 !* total incoming and outgoing SW
@@ -115,4 +121,5 @@ PLWU(:)=PEMIS(:)*XSTEFAN*PTRAD(:)**4 + (1.-PEMIS(:))*PLW(:)
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_SURF_BUDGET_ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_SURF_BUDGET_ISBA

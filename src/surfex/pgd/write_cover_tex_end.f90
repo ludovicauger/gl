@@ -1,5 +1,7 @@
 !     ###############################
       MODULE MODI_WRITE_COVER_TEX_END
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################
 INTERFACE
 !
@@ -16,6 +18,8 @@ END MODULE MODI_WRITE_COVER_TEX_END
 
 !     ##########################
       SUBROUTINE WRITE_COVER_TEX_END(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 !
 !!**** *WRITE_COVER_TEX* closes the tex file
@@ -67,7 +71,12 @@ CHARACTER(LEN=6),                INTENT(IN)  :: HPROGRAM  ! program calling surf
 !
 !-------------------------------------------------------------------------------
 !
-IF (NTEX==0) RETURN
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_END',0,ZHOOK_HANDLE)
+IF (NTEX==0)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_END',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !* writing in the file
 !
@@ -89,4 +98,5 @@ END IF
 NTEX=0
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITE_COVER_TEX_END',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_COVER_TEX_END

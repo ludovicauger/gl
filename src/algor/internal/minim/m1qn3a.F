@@ -1,6 +1,8 @@
       subroutine m1qn3a (simul,prosca,ctonb,ctcab,n,x,f,g,dxmin,df1,
      /                   epsg,impres,io,mode,niter,nsim,inmemo,m,jmin,
      /                   jmax,d,gg,diag,aux,alpha,ybar,sbar)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c----
 c
 c     Code d'optimisation proprement dit.
@@ -36,6 +38,8 @@ c
 c
 c---- initialisation
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('M1QN3A',0,ZHOOK_HANDLE)
       call allocate_ctlvec(ztemp,x)
       rmin=1.e-20
 c
@@ -435,7 +439,7 @@ c
       nsim=isim
       epsg=eps1
       call deallocate_ctlvec(ztemp)
-      return
+      IF (LHOOK) CALL DR_HOOK('M1QN3A',1,ZHOOK_HANDLE)
       end
 c
 c-----------------------------------------------------------------------

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE TM06(KKB,PTHVREF,PBL_DEPTH,PZZ,PSFTH,PMWTH,PMTH2)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
 !
 !
@@ -66,6 +68,8 @@ INTEGER                                             :: JK     ! loop counter
 INTEGER                                             :: IKU    ! vertical size
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TM06',0,ZHOOK_HANDLE)
 IKU = SIZE(PZZ,3)
 !
 !
@@ -111,4 +115,5 @@ DO JK=KKB+1,IKU
 END DO
 !
 !----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('TM06',1,ZHOOK_HANDLE)
 END SUBROUTINE TM06

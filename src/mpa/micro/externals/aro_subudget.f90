@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE ARO_SUBUDGET(KLON,KLEV,PTSTEP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 
 !**** *ARO_SUBUDGET*   - Initialize common meso_NH MODD_ used in BUDGET for DDH in AROME
@@ -60,6 +62,8 @@ REAL,    INTENT(IN)   :: PTSTEP   ! time step
 !*********************************************************************************
 
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ARO_SUBUDGET',0,ZHOOK_HANDLE)
 LBU_ENABLE = .TRUE.
 
 LCORIO = .TRUE.
@@ -452,6 +456,7 @@ LBUDGET_RG =.TRUE.  ! flag to compute budget of RhoJrg and/or LES budgets with r
 LBUDGET_RH =.TRUE. ! flag to compute budget of RhoJrh and/or LES budgets with rh
 LBUDGET_SV =.FALSE. ! flag to compute budget of RhoJsv and/or LES budgets with sv
 !
+IF (LHOOK) CALL DR_HOOK('ARO_SUBUDGET',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE ARO_SUBUDGET
                

@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_DEFAULT_SEAFLUX
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE DEFAULT_SEAFLUX(PTSTEP,POUT_TSTEP,HSEA_ALB,HSEA_FLUX, &
@@ -31,6 +33,8 @@ END MODULE MODI_DEFAULT_SEAFLUX
                                  OPWG, OPRECIP, OPWEBB, KGRVWAVES,     &
                                  OPROGSST, KTIME_COUPLING,             &
                                  OMERCATOR, OCURRENT                   )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *DEFAULT_SEAFLUX* - routine to set default values for the configuration for SEAFLUX scheme
@@ -92,6 +96,8 @@ LOGICAL,           INTENT(OUT) :: OCURRENT      !initialization of ocean state
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DEFAULT_SEAFLUX',0,ZHOOK_HANDLE)
 PTSTEP     = XUNDEF
 POUT_TSTEP = XUNDEF
 !
@@ -112,4 +118,5 @@ OCURRENT  = .FALSE.
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DEFAULT_SEAFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFAULT_SEAFLUX

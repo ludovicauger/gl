@@ -1,4 +1,6 @@
       REAL FUNCTION PYTHAG(A,B)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C
 C     FINDS SQRT(A**2+B**2) WITHOUT OVERFLOW OR DESTRUCTIVE UNDERFLOW
 C
@@ -9,6 +11,8 @@ C     .. Local Scalars ..
 C     .. Intrinsic Functions ..
       INTRINSIC                        ABS, MAX, MIN
 C     .. Executable Statements ..
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('PYTHAG',0,ZHOOK_HANDLE)
       P = MAX(ABS(A),ABS(B))
       IF (P.EQ.0.0E0) GO TO 40
       R = (MIN(ABS(A),ABS(B))/P)**2
@@ -21,5 +25,5 @@ C     .. Executable Statements ..
       R = (S/U)**2*R
       GO TO 20
    40 PYTHAG = P
-      RETURN
+      IF (LHOOK) CALL DR_HOOK('PYTHAG',1,ZHOOK_HANDLE)
       END

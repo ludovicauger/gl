@@ -41,7 +41,7 @@
         PRINT *,'****         KNBIT = ',KNBIT
         PRINT *,'****         Binary scale factor is not computed !!'
         PRINT *,'****'
-      IF (LHOOK) CALL DR_HOOK('FACTEC',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('FACTEC',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
       IF ( ABS(PA).LT.TINY(PA) ) THEN
@@ -51,7 +51,7 @@
         PRINT *,'----'
         KE = 0
         KNUTIL = 1
-      IF (LHOOK) CALL DR_HOOK('FACTEC',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('FACTEC',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
       IF ( ABS(LOG10(ABS(PA))+KDEC) .GE. RANGE(PA) ) THEN
@@ -63,7 +63,7 @@
      S                        LOG10(ABS(PA)), KDEC, RANGE(PA)
         PRINT *,'****         Binary scale factor is not computed !!'
         PRINT *,'****'
-      IF (LHOOK) CALL DR_HOOK('FACTEC',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('FACTEC',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 !
@@ -80,6 +80,6 @@
       KNUTIL = FLOOR( 0.5_8 + PA*(10._8**KDEC)*(2._8**(-KE)) )
 ! KNUTIL = FLOOR( ZHALF + PA*(ZTEN**KDEC)*(ZTWO**(-KE)) )
 !
+
       IF (LHOOK) CALL DR_HOOK('FACTEC',1,ZHOOK_HANDLE)
-      RETURN
       END

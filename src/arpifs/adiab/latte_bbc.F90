@@ -1,6 +1,6 @@
 SUBROUTINE LATTE_BBC( &
  ! --- INPUT --------------------------------------------------
- & KST,KPROF,PDTS2,PESGP,PESGM,PDBBC,PRDPHI,&
+ & KST,KPROF,PDTS2,PESGP,PESGM,PDBBC,PRDPHI,PRDLR,&
  ! --- INPUT/OUTPUT -------------------------------------------
  & PGWS,PGMVS,PGMV,&
  ! --- OUTPUT -------------------------------------------------
@@ -16,7 +16,7 @@ SUBROUTINE LATTE_BBC( &
 !                   Remark: this routine must not be called for LGWADV=T
 !                   because the additional quantities to be interpolated
 !                   computed in this routine are useless if LGWADV=T.
-!                   When LGWADV=T, [gw]_surf(t+dt) is computed by a diagnostic
+!                   When LGWADV=T, [Gw]_surf(t+dt) is computed by a diagnostic
 !                   relationship in routine LAPINEB, using some provisional
 !                   "(U,V)(t+dt)" data available after the interpolations.
 
@@ -34,11 +34,14 @@ SUBROUTINE LATTE_BBC( &
 !                   time-integration steps of a leap-frog scheme.
 !     PESGP       - (1 + uncentering factor).
 !     PESGM       - (1 - uncentering factor).
-!     PDBBC       - (dgw_s/dt) at t.
-!     PRDPHI      - (RT prehyd [Delta log(prehyd)])/pre at t.
+!     PDBBC       - [D (r**2/a**2) (Gw)_surf / Dt]_adiab if lrwsdlr.and.lrwsdlr2=T.
+!                   [D (Gw)_surf / Dt]_adiab otherwise.
+!     PRDPHI      - pre/(Rd T prehyd [Delta log(prehyd)]) at t.
+!     PRDLR       - array containing "r/a", "a/r", "grad(r/a)".
 
 !   INPUT/OUTPUT:
-!     PGWS        - (gw_s) at t (for predictor).
+!     PGWS        - (r**2/a**2)_surf [Gw]_surf at t if lrwsdlr.and.lrwsdlr2=T
+!                   [Gw]_surf at t otherwise (LRDBBC only).
 !     PGMVS       - GMVS variables at t-dt and t.
 !     PGMV        - GMV variables at t-dt and t.
 
@@ -74,6 +77,7 @@ SUBROUTINE LATTE_BBC( &
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Aug 2008): simplify XIDT treatment with PC + cleanings
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!   K. Yessad (Dec 2009): LRWSDLR=T in NH model for LGWADV=F.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -82,12 +86,14 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL ,LPC_NESC ,LPC_CHEAP
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NFLEVG   ,NFLSA
+USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMDLR ,NFLEVG   ,NFLSA
 USE YOMDYN   , ONLY : LSETTLS  ,NCURRENT_ITER
+USE YOMDYNA  , ONLY : LRWSDLR  ,LRWSDLR2
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT9
 USE PTRSLB1  , ONLY : MSLB1DBBC9,MSLB1DPHI9,MSLB1GWS9
 USE PTRSLB2  , ONLY : MSLB2DBBC1,MSLB2DPHI1
+USE PAR_RDLR , ONLY : JP_RSAF  ,JP_DIMR
 
 !     ------------------------------------------------------------------
 
@@ -100,18 +106,19 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBBC(NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDPHI(NPROMNH,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR(NPROMDLR,0:NFLEVG,JP_DIMR)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWS(NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1(NPROMA,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2)
 
-
 !     -------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV,JROF
 
 LOGICAL :: LLCT,LLCTC
+REAL(KIND=JPRB) :: ZRDPHI(NPROMNH,NFLEVG) 
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -129,6 +136,19 @@ IF (LHOOK) CALL DR_HOOK('LATTE_BBC',0,ZHOOK_HANDLE)
 
 LLCT = LPC_FULL .AND. NCURRENT_ITER > 0  ! corrector step
 LLCTC= LPC_CHEAP .AND. NCURRENT_ITER > 0
+
+IF (LRWSDLR.AND..NOT.LRWSDLR2) THEN
+  ! compute "(r**2/a**2) pre / (Rd T prehyd delta)" in ZRDPHI.
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KPROF
+      ZRDPHI(JROF,JLEV)=&
+       & PRDLR(JROF,JLEV,JP_RSAF)*PRDLR(JROF,JLEV,JP_RSAF)*PRDPHI(JROF,JLEV)
+    ENDDO
+  ENDDO
+ELSE
+  ! compute "pre / (Rd T prehyd delta)" in ZRDPHI.
+  ZRDPHI(KST:KPROF,1:NFLEVG)=PRDPHI(KST:KPROF,1:NFLEVG)
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -160,16 +180,16 @@ IF (LTWOTL) THEN
     ! * Calculation of "DPHIT1" and "DBBCT1":
     IF ((NSTEP <= 0).OR.(LPC_FULL.AND.LPC_NESC).OR.LSETTLS) THEN
       DO JROF=KST,KPROF
-        PB2(JROF,MSLB2DPHI1)=PESGP*PRDPHI(JROF,NFLEVG)
-        PB2(JROF,MSLB2DBBC1)=PESGP*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,NFLEVG))
+        PB2(JROF,MSLB2DPHI1)=PESGP*ZRDPHI(JROF,NFLEVG)
+        PB2(JROF,MSLB2DBBC1)=PESGP*(PDTS2*PDBBC(JROF)*ZRDPHI(JROF,NFLEVG))
       ENDDO
     ELSE
       ! * remaining case: lsettls=false, lpc_nesc=false.
       DO JROF=KST,KPROF
         PB2(JROF,MSLB2DPHI1)=PESGP* &
-         & (1.5_JPRB*PRDPHI(JROF,NFLEVG)-0.5_JPRB*PGMV(JROF,NFLEVG,YT9%MDPHI))
+         & (1.5_JPRB*ZRDPHI(JROF,NFLEVG)-0.5_JPRB*PGMV(JROF,NFLEVG,YT9%MDPHI))
         PB2(JROF,MSLB2DBBC1)=PESGP* &
-         & (1.5_JPRB*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,NFLEVG)) &
+         & (1.5_JPRB*(PDTS2*PDBBC(JROF)*ZRDPHI(JROF,NFLEVG)) &
          & -0.5_JPRB*PDTS2*PGMVS(JROF,YT9%MDBBC)*PGMV(JROF,JLEV,YT9%MDPHI))
       ENDDO
     ENDIF
@@ -178,18 +198,18 @@ IF (LTWOTL) THEN
     IF ((NSTEP <= 0).OR.(LPC_FULL.AND.LPC_NESC)) THEN
       DO JLEV=1,NFLEVG
         DO JROF=KST,KPROF
-          PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM*PRDPHI(JROF,JLEV)
+          PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM*ZRDPHI(JROF,JLEV)
           PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)= &
-           & PESGM*PDTS2*PDBBC(JROF)*PRDPHI(JROF,JLEV)
+           & PESGM*PDTS2*PDBBC(JROF)*ZRDPHI(JROF,JLEV)
         ENDDO
       ENDDO
     ELSEIF (LSETTLS) THEN
       DO JLEV=1,NFLEVG
         DO JROF=KST,KPROF
-          PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=(1.0_JPRB+PESGM)*PRDPHI(JROF,JLEV)&
+          PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=(1.0_JPRB+PESGM)*ZRDPHI(JROF,JLEV)&
            & -PGMV(JROF,JLEV,YT9%MDPHI)
           PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)= &
-           & (1.0_JPRB+PESGM)*PDTS2*PDBBC(JROF)*PRDPHI(JROF,JLEV) &
+           & (1.0_JPRB+PESGM)*PDTS2*PDBBC(JROF)*ZRDPHI(JROF,JLEV) &
            & -PDTS2*PGMVS(JROF,YT9%MDBBC)*PGMV(JROF,JLEV,YT9%MDPHI)
         ENDDO
       ENDDO
@@ -198,9 +218,9 @@ IF (LTWOTL) THEN
       DO JLEV=1,NFLEVG
         DO JROF=KST,KPROF
           PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM* &
-           & (1.5_JPRB*PRDPHI(JROF,JLEV)-0.5_JPRB*PGMV(JROF,JLEV,YT9%MDPHI))
+           & (1.5_JPRB*ZRDPHI(JROF,JLEV)-0.5_JPRB*PGMV(JROF,JLEV,YT9%MDPHI))
           PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)=PESGM* &
-           & (1.5_JPRB*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,JLEV))&
+           & (1.5_JPRB*(PDTS2*PDBBC(JROF)*ZRDPHI(JROF,JLEV))&
            & -0.5_JPRB*PDTS2*PGMVS(JROF,YT9%MDBBC)*PGMV(JROF,JLEV,YT9%MDPHI))
         ENDDO
       ENDDO
@@ -212,7 +232,7 @@ IF (LTWOTL) THEN
     ! * Update t-dt arrays for next time step and corrector
     !   (PGMVS(.,YT9%MDBBC) and PGMV(.,.,YT9%MDPHI)).
     PGMVS(KST:KPROF,YT9%MDBBC)=PDBBC(KST:KPROF)
-    PGMV(KST:KPROF,1:NFLEVG,YT9%MDPHI)=PRDPHI(KST:KPROF,1:NFLEVG)
+    PGMV(KST:KPROF,1:NFLEVG,YT9%MDPHI)=ZRDPHI(KST:KPROF,1:NFLEVG)
 
   ELSE
 
@@ -225,8 +245,8 @@ IF (LTWOTL) THEN
 
     ! * Calculation of "DPHIT1" and "DBBCT1":
     DO JROF=KST,KPROF
-      PB2(JROF,MSLB2DPHI1)=PESGP*PRDPHI(JROF,NFLEVG)
-      PB2(JROF,MSLB2DBBC1)=PESGP*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,NFLEVG))
+      PB2(JROF,MSLB2DPHI1)=PESGP*ZRDPHI(JROF,NFLEVG)
+      PB2(JROF,MSLB2DBBC1)=PESGP*(PDTS2*PDBBC(JROF)*ZRDPHI(JROF,NFLEVG))
     ENDDO
 
     ! * Calculation of PB1(.,MSLB1DPHI9) and PB1(.,MSLB1DBBC9):
@@ -258,17 +278,17 @@ IF (.NOT.LTWOTL) THEN
 
   ! * Calculation of "DPHIT1" and "DBBCT1":
   DO JROF=KST,KPROF
-    PB2(JROF,MSLB2DPHI1)=PESGP*PRDPHI(JROF,NFLEVG)
-    PB2(JROF,MSLB2DBBC1)=PESGP*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,NFLEVG))
+    PB2(JROF,MSLB2DPHI1)=PESGP*ZRDPHI(JROF,NFLEVG)
+    PB2(JROF,MSLB2DBBC1)=PESGP*(PDTS2*PDBBC(JROF)*ZRDPHI(JROF,NFLEVG))
   ENDDO
 
   ! * Calculation of PB1(.,MSLB1DPHI9) and PB1(.,MSLB1DBBC9):
   IF (.NOT.LLCT) THEN
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
-        PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM*PRDPHI(JROF,JLEV)
+        PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM*ZRDPHI(JROF,JLEV)
         PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)= &
-         & PESGM*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,JLEV))
+         & PESGM*(PDTS2*PDBBC(JROF)*ZRDPHI(JROF,JLEV))
       ENDDO
     ENDDO
   ENDIF

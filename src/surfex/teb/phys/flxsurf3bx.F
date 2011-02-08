@@ -20,6 +20,8 @@
      X                    UE, FCOR, TA , QA , ZU, ZT, VA,
      Y                    TG , QG , H , Z0 , Z0T,
      %                    LZZ0, LZZ0T, FM, FH, N )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 #include "impnone.h"
       INTEGER N
@@ -117,7 +119,10 @@
       DATA VAMIN /0.1/
       DATA EPSLN / 1.0e-05 /
 *
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
       DF(ZZ)=(1-ZZ*hi)*sqrt(1+4*AS*BETA*unsl*ZZ/(1-ZZ*hi))
+
+      IF (LHOOK) CALL DR_HOOK('FLXSURF3BX',0,ZHOOK_HANDLE)
       CS=AS*2.5
       betsasx=1./asx
 *
@@ -245,6 +250,7 @@
         FTEMP(J)=-CTU(J)*(TA(J)-TG(J))
         FVAP(J)=-CTU(J)*(QA(J)-QG(J))
    80 CONTINUE
+      IF (LHOOK) CALL DR_HOOK('FLXSURF3BX',1,ZHOOK_HANDLE)
       RETURN
       CONTAINS
 #include "stabfunc2.h"

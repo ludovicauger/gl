@@ -1,5 +1,7 @@
 !##########################
 MODULE MODI_VEGETATION_EVOL
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##########################
 !
 INTERFACE
@@ -120,6 +122,8 @@ END MODULE MODI_VEGETATION_EVOL
                      PBIOMASSTR2_LAST, PRESPBSTR, PRESPBSTR2,       &
                      PBIOMASS_LAST, PBIOMASSTR_LAST, TPSEED, TPREAP,&
                      HAGRIP, KMONTH, KDAY                           )
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ###############################################################
 !!****  *VEGETATION EVOL*
 !!
@@ -264,6 +268,8 @@ LOGICAL                        :: GTMPMASK
 !              ----------------------
 !
 ! Mask where vegetation evolution is performed (just before solar midnight)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('VEGETATION_EVOL',0,ZHOOK_HANDLE)
 GTMPMASK = ( PTIME - PTSTEP < 0. ) .AND. ( PTIME >= 0. )
 GMASK(:) = GTMPMASK
 !
@@ -352,4 +358,5 @@ CALL SUBSCALE_Z0EFF(PAOSIP,PAOSIM,PAOSJP,PAOSJM,         &
 !
 !-----------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('VEGETATION_EVOL',1,ZHOOK_HANDLE)
 END SUBROUTINE VEGETATION_EVOL

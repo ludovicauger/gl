@@ -1,5 +1,7 @@
 !     #######################
       SUBROUTINE READ_LCLIM_LAI(HPROGRAM,OCLIM_LAI)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 !
 USE MODI_READ_SURF
@@ -25,6 +27,8 @@ INTEGER           :: IBUGFIX    ! surface bugfix
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_LCLIM_LAI',0,ZHOOK_HANDLE)
 YRECFM='VERSION'
 CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
 YRECFM='BUG'
@@ -39,4 +43,5 @@ END IF
 !
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_LCLIM_LAI',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_LCLIM_LAI

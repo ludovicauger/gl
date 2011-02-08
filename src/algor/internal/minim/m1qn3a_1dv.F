@@ -13,6 +13,8 @@
      /                   n,x,f,g,dxmin,df1,
      /                   epsg,impres,io,mode,niter,nsim,inmemo,m,jmin,
      /                   jmax,d,gg,diag,aux,alpha,ybar,sbar, ifail)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c----
 c
 c     Code d'optimisation proprement dit.
@@ -70,6 +72,8 @@ c
 c
 c---- initialisation
 c
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('M1QN3A_1DV',0,ZHOOK_HANDLE)
       rmin=1.e-20
 c
       sscale=.true.
@@ -203,7 +207,10 @@ c
      +                            xj_b               , 
      +                            g                  ,
      +                            ifail)
-              if (ifail /= 0) return
+              if (ifail /= 0)  THEN 
+                IF (LHOOK) CALL DR_HOOK('M1QN3A_1DV',1,ZHOOK_HANDLE)
+                RETURN
+              ENDIF
      
               f=xj_b(niter)+xj_o(niter)
               goto 100
@@ -249,7 +256,10 @@ c
      +                n,x,f,r1,t,tmin,tmax,d,g,rm2,rm1,
      +                impres,io,moderl,isim,nsim,aux,niter, 
      +                ifail)
-      if (ifail /= 0) return
+      if (ifail /= 0)  THEN 
+        IF (LHOOK) CALL DR_HOOK('M1QN3A_1DV',1,ZHOOK_HANDLE)
+        RETURN
+      ENDIF
 c
 c         --- mlis0 renvoie les nouvelles valeurs de x, f et g
 c
@@ -501,7 +511,7 @@ c
  1000 continue
       nsim=isim
       epsg=eps1
-      return
+      IF (LHOOK) CALL DR_HOOK('M1QN3A_1DV',1,ZHOOK_HANDLE)
       end
 c
 c-----------------------------------------------------------------------

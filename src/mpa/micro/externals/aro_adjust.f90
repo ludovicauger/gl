@@ -1,11 +1,12 @@
 !     ######spl
       SUBROUTINE  ARO_ADJUST(KLON,KLEV,  KRR, KTCOUNT,  &
-                                  OSUBG_COND, OSIGMAS, OSUBG_AUCV, CMF_UPDRAFT, &
-                                  LHGT_CLDVAR, &
+                                  OSUBG_COND, OSIGMAS, &
                                   PTSTEP, PZZF, PRHODJ, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
                                   PMFCONV, PRC_MF, PCF_MF, &
                                   PTHS, PRS,  PSRCS, PCLDFR)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !!****  * -  compute the  resolved clouds and precipitation
@@ -97,8 +98,6 @@ LOGICAL,                  INTENT(IN)   :: OSUBG_COND ! Switch for Subgrid Cond.
 LOGICAL,                  INTENT(IN)   :: OSIGMAS  ! Switch for Sigma_s:
                                         ! use values computed in CONDENSATION
                                         ! or that from turbulence scheme
-LOGICAL,                  INTENT(IN)   :: OSUBG_AUCV 
-                                        ! Switch for Subgrid autoconversion
 REAL,                     INTENT(IN)   :: PTSTEP   ! Time step          
 !
 !
@@ -166,6 +165,8 @@ REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
 !*       1.     PRELIMINARY COMPUTATIONS
 !   	        ------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ARO_ADJUST',0,ZHOOK_HANDLE)
 IKB=1+JPVEXT
 IKE=SIZE(PZZF,3) - JPVEXT
 
@@ -345,4 +346,5 @@ END SELECT
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ARO_ADJUST',1,ZHOOK_HANDLE)
 END SUBROUTINE ARO_ADJUST

@@ -11,10 +11,6 @@ SAVE
 !*    Control variables for the job - constant within job
 
 !========== ALADIN SWITCH   =========================
-!   NLAM   : INTEGER SWITCH FOR ALADIN
-!             1  -- IF LELAM=.TRUE.
-!             0  -- IF LELAM=.FALSE.
-
 !   == NUMERICAL SWITCHES FOR COUPLING CONTROL ==
 !   NBICOU : SWITCH FOR COUPLING OF DYNAMICAL VARIABLES
 !   NBICOT :    -    -      -    OF TEMPERATURE
@@ -73,11 +69,6 @@ SAVE
 !           for sensitivity forecast run (default =.F.)
 !  LEQLIMSAT : switch to call sueqlimsat in cnt3 in order to force
 !              relative humidity between 0. and 100 %    
-!  RLSDX  : scaling coeficient for the lateral boundary perturbation
-!             (default value 0.)
-!  NECRILSG : switch for reading LSG file (default =0)
-!              = 0    reading only the first LSGxxxxGT3B+0000 file
-!              = 1    reading LSG at all coupling moments
  
 !  LESPCPL: control of spectral coupling
 !  L_ZERO_EZONE : key to zero out forecast differences in the E-zone (ald/programs/bdiff.F90)
@@ -86,10 +77,8 @@ SAVE
 !               (used in arp/setup/suctrl_gflattr.F90) i.e. in the AROME case 
 
 
-REAL(KIND=JPRB) :: RLSDX
 INTEGER(KIND=JPIM), PARAMETER :: JPLSGT=20
 INTEGER(KIND=JPIM) :: NLSGTS(0:JPLSGT)
-INTEGER(KIND=JPIM) :: NLAM
 INTEGER(KIND=JPIM) :: NBICOU
 INTEGER(KIND=JPIM) :: NBICOT
 INTEGER(KIND=JPIM) :: NBICOQ
@@ -100,7 +89,6 @@ INTEGER(KIND=JPIM) :: NBICNHX
 INTEGER(KIND=JPIM) :: NECRIPL
 INTEGER(KIND=JPIM) :: NDD01
 INTEGER(KIND=JPIM) :: NFRLSG
-INTEGER(KIND=JPIM) :: NECRILSG
 INTEGER(KIND=JPIM) :: N1LSG
 
 LOGICAL :: LQCPL

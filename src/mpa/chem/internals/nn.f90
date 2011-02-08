@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE NN( X, Y, PRH, TEMP, A, B, C, KVECTN )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     .. call the neural net ..
 USE MODD_CH_AEROSOL
       IMPLICIT NONE
@@ -15,6 +17,8 @@ REAL, DIMENSION(KVECTN) :: A1,A2,B2,C1,C2
 REAL,DIMENSION(KVECTN,100) :: XIN,YOUT 
 
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('NN',0,ZHOOK_HANDLE)
 X(:)=MAX(0.1,X(:))
 X(:)=MIN(3.999,X(:))
 Y(:)=MAX(0.05,Y(:))
@@ -47,5 +51,6 @@ A(:)=X1(:)*A1(:)+X2(:)*A2(:)
 B(:)=X2(:)*B2(:)
 C(:)=X1(:)*C1(:)+X2(:)*C2(:)
 
+IF (LHOOK) CALL DR_HOOK('NN',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE NN 

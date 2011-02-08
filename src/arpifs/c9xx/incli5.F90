@@ -19,7 +19,6 @@ USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
  & SDEPX    ,SARGN    ,SARGX    ,SSABN    ,SSABX    ,&
  & SRSMN    ,SRSMX    ,SZZ0U    ,SZZ0D    ,SZZ0N  
 
-#ifdef DOC
 !**** *INCLI5*
 
 !     PURPOSE
@@ -124,8 +123,8 @@ USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
 !     M.Hamrud 01-10-03 CY28 Cleaning
 !     D. Giard 04-09-15 cleaning
 !     F. Taillefer 09-06-02 add LZ0THER
-
-#endif
+!     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -168,16 +167,21 @@ LOGICAL :: LLALS, LLALV, LLARG, LLCOSP, LLDPR, LLDPS,&
  & LLEMI, LLIMST, LLITP, LLLAI, LLMSK, LLOPEN, &
  & LLPOLE, LLRSM, LLSAB, LLVEG, LLVEGC, LLVGX, LLZ0V  
 
+!     ------------------------------------------------------------------
+
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "chien.intfb.h"
 #include "chk923.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INCLI5',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
-
-IF (LHOOK) CALL DR_HOOK('INCLI5',0,ZHOOK_HANDLE)
 
 !     1.1 Miscellaneous
 

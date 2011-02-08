@@ -1,5 +1,7 @@
 !     #######################
       MODULE MODI_PGD_TOWN
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 INTERFACE
       SUBROUTINE PGD_TOWN(HPROGRAM,OECOCLIMAP)
@@ -16,6 +18,8 @@ END MODULE MODI_PGD_TOWN
 !
 !     #############################################################
       SUBROUTINE PGD_TOWN(HPROGRAM,OECOCLIMAP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *PGD_TOWN* - routine to choose initialization of urban scheme
@@ -72,9 +76,13 @@ LOGICAL,          INTENT(IN)  :: OECOCLIMAP ! T if parameters are computed with 
 !*       2.     Selection of surface scheme
 !               ---------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PGD_TOWN',0,ZHOOK_HANDLE)
 IF (CTOWN=='NONE  ') THEN
+  IF (LHOOK) CALL DR_HOOK('PGD_TOWN',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CTOWN=='FLUX  ') THEN
+  IF (LHOOK) CALL DR_HOOK('PGD_TOWN',1,ZHOOK_HANDLE)
   RETURN
 ELSE IF (CTOWN=='TEB   ') THEN
   CALL PGD_TEB(HPROGRAM,OECOCLIMAP)
@@ -82,4 +90,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PGD_TOWN',1,ZHOOK_HANDLE)
 END SUBROUTINE PGD_TOWN

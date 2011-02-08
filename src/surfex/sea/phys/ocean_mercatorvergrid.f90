@@ -1,4 +1,6 @@
     MODULE MODI_OCEAN_MERCATORVERGRID
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
@@ -18,6 +20,8 @@ END MODULE MODI_OCEAN_MERCATORVERGRID
 !   ######################################################################
 
     SUBROUTINE OCEAN_MERCATORVERGRID
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ######################################################################
 !
 !!****  *OCEAN_MERCATORVERGRID*  
@@ -78,6 +82,8 @@ REAL :: DELTAZ
 !-------------------------------------------------------------------------------
 !       1.     Allocations
 !              -----------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OCEAN_MERCATORVERGRID',0,ZHOOK_HANDLE)
 ALLOCATE(XK1        (NOCKMIN:NOCKMAX))
 ALLOCATE(XK2        (NOCKMIN:NOCKMAX))
 ALLOCATE(XK3        (NOCKMIN:NOCKMAX))
@@ -180,6 +186,7 @@ XK2(NOCKMAX)=XK2(IKK1)
 XK3(NOCKMAX)=0.
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('OCEAN_MERCATORVERGRID',1,ZHOOK_HANDLE)
 CONTAINS
 !rayo
 !-------------------------------------------------------------------------------
@@ -233,8 +240,11 @@ REAL :: RR,Z
 !*       1.     COMPUTE RAYO
 !               ------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('OCEAN_MERCATORVERGRID:RAYO',0,ZHOOK_HANDLE)
 RR = XR*EXP(Z/XD1) + (1-XR)*EXP(Z/XD2)
 !
+IF (LHOOK) CALL DR_HOOK('OCEAN_MERCATORVERGRID:RAYO',1,ZHOOK_HANDLE)
 END FUNCTION RAYO
 !
 !-------------------------------------------------------------------------------

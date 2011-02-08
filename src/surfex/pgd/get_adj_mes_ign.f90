@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_GET_ADJ_MES_IGN
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
 !
@@ -21,6 +23,8 @@ END MODULE MODI_GET_ADJ_MES_IGN
 !
 !     ##############################################################
       SUBROUTINE GET_ADJ_MES_IGN(KGRID_PAR,KL,PGRID_PAR,KLEFT,KRIGHT,KTOP,KBOTTOM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
 !
 !!**** *GET_ADJACENT_MESHES_IGN* get the near grid mesh indices
@@ -68,6 +72,8 @@ INTEGER, DIMENSION(KL),          INTENT(OUT)   :: KBOTTOM   ! bottom mesh index
 !
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_IGN',0,ZHOOK_HANDLE)
 KLEFT  (:) = 0
 KRIGHT (:) = 0
 KTOP   (:) = 0
@@ -75,4 +81,5 @@ KBOTTOM(:) = 0
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_ADJ_MES_IGN',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_ADJ_MES_IGN

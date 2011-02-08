@@ -1,5 +1,7 @@
 !     ########################
       MODULE MODI_READ_LATLON
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################
 INTERFACE
       SUBROUTINE READ_LATLON(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME)
@@ -19,6 +21,8 @@ END MODULE MODI_READ_LATLON
 !
 !     #########################################################
       SUBROUTINE READ_LATLON(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################
 !
 !!**** *READ_LATLON* reads a latlon file and call treatment subroutine
@@ -107,6 +111,8 @@ REAL, DIMENSION(:), POINTER     :: ZLON   ! longitude of data points
 !
 !----------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_LATLON',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.     Openning of header
@@ -216,4 +222,5 @@ CALL CLOSE_FILE(HPROGRAM,IFILE)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_LATLON',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_LATLON

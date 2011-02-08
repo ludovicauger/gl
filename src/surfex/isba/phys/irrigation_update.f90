@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_IRRIGATION_UPDATE
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE IRRIGATION_UPDATE(PIRRIG, PTSTEP, KMONTH, KDAY, &
@@ -25,6 +27,8 @@ END MODULE MODI_IRRIGATION_UPDATE
 !     ####################################################################
       SUBROUTINE IRRIGATION_UPDATE(PIRRIG, PTSTEP, KMONTH, KDAY,   &
       PTIME,TSEEDMONTH,TSEEDDAY,TREAPMONTH,TREAPDAY)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################################################
 !
 !!****  *IRRIGATION_UPDATE* - routine to update irrigation fields
@@ -77,6 +81,8 @@ LOGICAL              :: GMASK
 !
 ! Mask to realize update only once a day
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('IRRIGATION_UPDATE',0,ZHOOK_HANDLE)
 GMASK = ( PTIME - PTSTEP < 0. ) .AND. ( PTIME >= 0. )
 !
 IF (GMASK) THEN
@@ -124,4 +130,5 @@ DO IL=1,SIZE(PIRRIG,1)
    ENDDO
 ENDDO
 !
+IF (LHOOK) CALL DR_HOOK('IRRIGATION_UPDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE IRRIGATION_UPDATE

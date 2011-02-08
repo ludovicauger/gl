@@ -1,5 +1,7 @@
 !##############################################################
 SUBROUTINE PACK_GRID_GAUSS(KMASK_SIZE,KMASK,KGRID_PAR1,PGRID_PAR1,KGRID_PAR2,OPACK,PGRID_PAR2)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !##############################################################
 !
 !!**** *PACK_GRID_GAUSS* packs the grid definition vector
@@ -71,6 +73,8 @@ REAL, DIMENSION(:), POINTER       :: ZGRID_PAR2 ! parameters of output grid
 !*    1.     Computes grid parameters
 !            ------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PACK_GRID_GAUSS',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR1,INLATI,KL=IL)
 !
 ALLOCATE(INLOPA(INLATI))
@@ -132,4 +136,5 @@ DEALLOCATE(ZGRID_PAR2)
 DEALLOCATE(INLOPA)
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PACK_GRID_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_GRID_GAUSS

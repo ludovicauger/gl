@@ -1,5 +1,7 @@
 !############################
 MODULE MODI_TEST_NAM_VAR_SURF
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !############################
 !
 INTERFACE TEST_NAM_VAR_SURF
@@ -66,6 +68,8 @@ END MODULE MODI_TEST_NAM_VAR_SURF
                                      HVALUE1,HVALUE2,HVALUE3, &
                                      HVALUE4,HVALUE5,HVALUE6, &
                                      HVALUE7,HVALUE8,HVALUE9  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################
 !
 !!****  *TEST_NAM_VARC0* - routine to test the value of a character var.
@@ -127,40 +131,69 @@ CHARACTER(LEN=*) ,INTENT(IN), OPTIONAL ::HVALUE9  ! nineth possible value
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARC0_SURF',0,ZHOOK_HANDLE)
 IF ( PRESENT (HVALUE1) ) THEN
-  IF ( HVAR==HVALUE1 ) RETURN
+  IF ( HVAR==HVALUE1 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARC0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (HVALUE2) ) THEN
-  IF ( HVAR==HVALUE2 ) RETURN
+  IF ( HVAR==HVALUE2 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARC0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (HVALUE3) ) THEN
-  IF ( HVAR==HVALUE3 ) RETURN
+  IF ( HVAR==HVALUE3 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARC0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (HVALUE4) ) THEN
-  IF ( HVAR==HVALUE4 ) RETURN
+  IF ( HVAR==HVALUE4 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARC0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (HVALUE5) ) THEN
-  IF ( HVAR==HVALUE5 ) RETURN
+  IF ( HVAR==HVALUE5 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARC0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (HVALUE6) ) THEN
-  IF ( HVAR==HVALUE6 ) RETURN
+  IF ( HVAR==HVALUE6 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARC0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (HVALUE7) ) THEN
-  IF ( HVAR==HVALUE7 ) RETURN
+  IF ( HVAR==HVALUE7 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARC0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (HVALUE8) ) THEN
-  IF ( HVAR==HVALUE8 ) RETURN
+  IF ( HVAR==HVALUE8 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARC0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (HVALUE9) ) THEN
-  IF ( HVAR==HVALUE9 ) RETURN
+  IF ( HVAR==HVALUE9 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARC0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 !-------------------------------------------------------------------------------
@@ -184,9 +217,12 @@ IF ( PRESENT (HVALUE9) ) WRITE (KLUOUT,*) '"',HVALUE9,'"'
 !
 CALL ABOR1_SFX('TEST_NAM_VAR_SURF: (1) CHARACTER VALUE NOT ALLOWED')
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARC0_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE TEST_NAM_VARC0_SURF
 !     #########################################################
       SUBROUTINE TEST_NAM_VARL0_SURF(KLUOUT,HNAME,OVAR,OVALUE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################
 !
 !!****  *TEST_NAM_VARL0* - routine to test the value of a logical
@@ -240,8 +276,13 @@ LOGICAL          ,INTENT(IN), OPTIONAL ::OVALUE   ! possible value
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARL0_SURF',0,ZHOOK_HANDLE)
 IF ( PRESENT (OVALUE) ) THEN
-  IF ( ( OVAR .AND. OVALUE ) .OR. ( .NOT.OVAR .AND. .NOT.OVALUE) ) RETURN
+  IF ( ( OVAR .AND. OVALUE ) .OR. ( .NOT.OVAR .AND. .NOT.OVALUE) )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARL0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 !-------------------------------------------------------------------------------
@@ -257,12 +298,15 @@ IF ( PRESENT (OVALUE) ) WRITE (KLUOUT,*) '"',OVALUE,'"'
 !
 CALL ABOR1_SFX('TEST_NAM_VAR_SURF: (2) LOGICAL VALUE NOT ALLOWED')
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARL0_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE TEST_NAM_VARL0_SURF
 !     #########################################################
       SUBROUTINE TEST_NAM_VARN0_SURF(KLUOUT,HNAME,KVAR,       &
                                      KVALUE1,KVALUE2,KVALUE3, &
                                      KVALUE4,KVALUE5,KVALUE6, &
                                      KVALUE7,KVALUE8,KVALUE9  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################
 !
 !!****  *TEST_NAM_VARN0* - routine to test the value of an integer var.
@@ -324,40 +368,69 @@ INTEGER          ,INTENT(IN), OPTIONAL ::KVALUE9  ! nineth possible value
 !
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARN0_SURF',0,ZHOOK_HANDLE)
 IF ( PRESENT (KVALUE1) ) THEN
-  IF ( KVAR==KVALUE1 ) RETURN
+  IF ( KVAR==KVALUE1 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARN0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (KVALUE2) ) THEN
-  IF ( KVAR==KVALUE2 ) RETURN
+  IF ( KVAR==KVALUE2 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARN0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (KVALUE3) ) THEN
-  IF ( KVAR==KVALUE3 ) RETURN
+  IF ( KVAR==KVALUE3 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARN0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (KVALUE4) ) THEN
-  IF ( KVAR==KVALUE4 ) RETURN
+  IF ( KVAR==KVALUE4 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARN0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (KVALUE5) ) THEN
-  IF ( KVAR==KVALUE5 ) RETURN
+  IF ( KVAR==KVALUE5 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARN0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (KVALUE6) ) THEN
-  IF ( KVAR==KVALUE6 ) RETURN
+  IF ( KVAR==KVALUE6 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARN0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (KVALUE7) ) THEN
-  IF ( KVAR==KVALUE7 ) RETURN
+  IF ( KVAR==KVALUE7 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARN0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (KVALUE8) ) THEN
-  IF ( KVAR==KVALUE8 ) RETURN
+  IF ( KVAR==KVALUE8 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARN0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 IF ( PRESENT (KVALUE9) ) THEN
-  IF ( KVAR==KVALUE9 ) RETURN
+  IF ( KVAR==KVALUE9 )  THEN 
+    IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARN0_SURF',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
 END IF
 !
 !-------------------------------------------------------------------------------
@@ -381,4 +454,5 @@ IF ( PRESENT (KVALUE9) ) WRITE (KLUOUT,*) '"',KVALUE9,'"'
 !
 CALL ABOR1_SFX('TEST_NAM_VAR_SURF: (3) INTEGER VALUE NOT ALLOWED')
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('TEST_NAM_VARN0_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE TEST_NAM_VARN0_SURF

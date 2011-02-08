@@ -86,6 +86,6 @@ C
      S               CLACTI,.FALSE.)
       ENDIF
 C
+
       IF (LHOOK) CALL DR_HOOK('FAVORI',1,ZHOOK_HANDLE)
-      RETURN
       END

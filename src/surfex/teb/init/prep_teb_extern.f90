@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_PREP_TEB_EXTERN
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -24,6 +26,8 @@ END INTERFACE
 END MODULE MODI_PREP_TEB_EXTERN
 !     #################################################################################
 SUBROUTINE PREP_TEB_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,KLUOUT,PFIELD)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 USE MODD_TYPE_DATE_SURF
@@ -77,6 +81,8 @@ INTEGER                              :: JCOVER ! loop on covers
 !  These points will not be used during the horizontal interpolation step.
 !  Their value must be defined as XUNDEF.
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_EXTERN',0,ZHOOK_HANDLE)
 CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'FULL  ')
 !
 !-------------------------------------------------------------------------------------
@@ -197,4 +203,5 @@ CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
 !
 !---------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_TEB_EXTERN',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_TEB_EXTERN

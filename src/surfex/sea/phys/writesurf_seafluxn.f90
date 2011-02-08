@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_SEAFLUX_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_SEAFLUX_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_WRITESURF_SEAFLUX_n
 !
 !     ########################################
       SUBROUTINE WRITESURF_SEAFLUX_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################
 !
 !!****  *WRITE_SEAFLUX_n* - writes SEAFLUX fields
@@ -69,6 +73,8 @@ CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 !-------------------------------------------------------------------------------
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_SEAFLUX_N',0,ZHOOK_HANDLE)
 CALL WRITESURF_OCEAN_n(HPROGRAM)
 !
 !*       3.     Prognostic fields:
@@ -103,4 +109,5 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,TTIME,IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_SEAFLUX_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_SEAFLUX_n

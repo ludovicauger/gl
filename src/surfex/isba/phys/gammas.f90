@@ -1,5 +1,7 @@
 !########################
         MODULE MODI_GAMMAS
+        USE PARKIND1, ONLY : JPRB
+        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !########################
 !
 INTERFACE
@@ -14,6 +16,8 @@ END INTERFACE
 END MODULE MODI_GAMMAS
 !     ##################################
       FUNCTION GAMMAS(PX)  RESULT(PGAMMA)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################
 !
 !
@@ -65,6 +69,8 @@ INTEGER                              :: JJ ! Loop index
 REAL                                 :: ZSER,ZSTP,ZTMP,ZX,ZY,ZCOEF(6)
 REAL                                 :: ZPI
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GAMMAS',0,ZHOOK_HANDLE)
 ZCOEF(1) = 76.18009172947146
 ZCOEF(2) =-86.50532032941677
 ZCOEF(3) = 24.01409824083091
@@ -94,6 +100,7 @@ IF (PX.LT.0.) THEN
 ELSE
   PGAMMA = EXP( ZTMP + ALOG( ZSTP*ZSER/ZX ) )
 END IF
+IF (LHOOK) CALL DR_HOOK('GAMMAS',1,ZHOOK_HANDLE)
 RETURN
 !
 END FUNCTION GAMMAS

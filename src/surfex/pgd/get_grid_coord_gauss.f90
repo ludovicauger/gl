@@ -1,5 +1,7 @@
 !     ###############################################
       SUBROUTINE GET_GRID_COORD_GAUSS(KGRID_PAR,KL,PGRID_PAR,PLON_XY,PLAT_XY)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################
 !
 !!****  *GET_GRID_COORD_GAUSS* - gets pseudo longitude LON_XY and 
@@ -57,9 +59,12 @@ REAL    :: ZCODIL  ! stretching factor (must be greater than or equal to 1)
 !*       1.    Gets latitudes and longitudes
 !              -----------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('GET_GRID_COORD_GAUSS',0,ZHOOK_HANDLE)
 CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,PLAPO=ZLAPO,PLOPO=ZLOPO,PCODIL=ZCODIL, &
                         PLAT_XY=PLAT_XY,PLON_XY=PLON_XY)
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('GET_GRID_COORD_GAUSS',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_GRID_COORD_GAUSS

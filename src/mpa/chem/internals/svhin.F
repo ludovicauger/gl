@@ -1,6 +1,8 @@
 !     ######spl
       SUBROUTINE SVHIN (N, T0, Y0, YDOT, F, RPAR, IPAR, TOUT, UROUND,
      1   EWT, ITOL, ATOL, Y, TEMP, H0, NITER, IER, KMI, KINDEX)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 C     ###############################################################
       EXTERNAL F
       REAL T0, Y0, YDOT, RPAR, TOUT, UROUND, EWT, ATOL, Y,
@@ -64,6 +66,8 @@ C-----------------------------------------------------------------------
       SAVE HALF, HUN, PT1, TWO
       DATA HALF /0.5E0/, HUN /100.0E0/, PT1 /0.1E0/, TWO /2.0E0/
 C
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('SVHIN',0,ZHOOK_HANDLE)
       NITER = 0
       TDIST = ABS(TOUT - T0)
       TROUND = UROUND*MAX(ABS(T0),ABS(TOUT))
@@ -137,8 +141,10 @@ C Iteration done.  Apply bounds, bias factor, and sign.  Then exit. ----
  90   H0 = SIGN(H0, TOUT - T0)
       NITER = ITER
       IER = 0
+      IF (LHOOK) CALL DR_HOOK('SVHIN',1,ZHOOK_HANDLE)
       RETURN
 C Error return for TOUT - T0 too small. --------------------------------
  100  IER = -1
+      IF (LHOOK) CALL DR_HOOK('SVHIN',1,ZHOOK_HANDLE)
       RETURN
       END SUBROUTINE SVHIN

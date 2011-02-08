@@ -1,5 +1,7 @@
 !     ##########
 MODULE MODI_ISBA 
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########
 !
 INTERFACE 
@@ -553,6 +555,8 @@ END MODULE MODI_ISBA
                        PD_ICE, PHORT, PDRIP, PGPP, PRDK, PIFLOOD, PFFLOOD,     &
                        PPFLOOD, PLE_FLOOD, PFFG, PFFV, PFF, PHFLOOD, PFALB,    &
                        PFFG_NOSNOW, PFFV_NOSNOW  )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
 !
 !
@@ -1125,6 +1129,8 @@ REAL, ALLOCATABLE, DIMENSION(:)   :: ZTA_IC, ZQA_IC, ZVMOD_IC ! TA, QA and Wind 
 !*      1.0    Preliminaries
 !              -------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ISBA',0,ZHOOK_HANDLE)
 ALLOCATE(ZTA_IC  (SIZE(PWR)))
 ALLOCATE(ZQA_IC  (SIZE(PWR)))
 ALLOCATE(ZVMOD_IC(SIZE(PWR)))
@@ -1384,6 +1390,7 @@ DEALLOCATE(ZF2WGHT   )
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('ISBA',1,ZHOOK_HANDLE)
 END SUBROUTINE ISBA
 
 

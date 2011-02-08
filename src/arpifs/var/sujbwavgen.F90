@@ -27,6 +27,8 @@ SUBROUTINE SUJBWAVGEN
 !       E.Holm    : 2007-12-14  Add to FQSIGMA interface (T^b, rh^b) and
 !                               change from rh to (q/q_s)_unbal. Simplify
 !                               retaining in-memory version only.
+!	H.Varella : 2010-04-20  Lines 516 and 549 commented to avoid the
+!				problem of unassociated SPJB%SP1D field
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -513,7 +515,7 @@ DO j=1,INFCDIFFS
 
   SPJB%SP3D(:,:,:) = SPJB%SP3D(:,:,:) - ZSPAVG3(:,:,:)
   IF (NPSP==1) SPJB%SP2D(:,:)   = SPJB%SP2D(:,:)   - ZSPAVG2(:,:)
-  SPJB%SP1D(:,:)   = 0.0_JPRB
+  !SPJB%SP1D(:,:)   = 0.0_JPRB
 
   CALL WRITETMP (j)
   
@@ -546,7 +548,7 @@ DO j=1,INFCDIFFS
   ifl = 1
   CALL READTMP (j)
 
-  SPJB%SP1D(:,:)   = 0.0_JPRB
+  !SPJB%SP1D(:,:)   = 0.0_JPRB
 
 !   normalize background difference by background error standard deviation
 

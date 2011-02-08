@@ -1,5 +1,7 @@
 !####################
 MODULE MODI_DIAG_MISC_FLAKE_n
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !####################
 !
 INTERFACE
@@ -21,6 +23,8 @@ END INTERFACE
 END MODULE MODI_DIAG_MISC_FLAKE_n
 !     ###############################################################################
        SUBROUTINE DIAG_MISC_FLAKE_n(PT_WML,PT_BOT,PH_ML,PCT,PWATER_DEPTH)
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################################
 !
 !!****  *DIAG_MISC-FLAKE_n * - additional diagnostics for FLake
@@ -68,6 +72,8 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('DIAG_MISC_FLAKE_N',0,ZHOOK_HANDLE)
 XTW_PROFILE = XUNDEF
 IF (LWATER_PROFILE) THEN
    ALLOCATE (ZCSI(SIZE(XZW_PROFILE),SIZE(PT_WML)))
@@ -88,4 +94,5 @@ END IF
 !
 !-------------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('DIAG_MISC_FLAKE_N',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_MISC_FLAKE_n

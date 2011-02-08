@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_READ_FLAKE_CONF_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE READ_FLAKE_CONF_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_READ_FLAKE_CONF_n
 !
 !     #############################################################
       SUBROUTINE READ_FLAKE_CONF_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################################################
 !
 !!****  *READ_FLAKE_CONF* - reads the configuration for FLAKE
@@ -81,6 +85,8 @@ INTEGER           :: ILU
 !* get output listing file logical unit
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_FLAKE_CONF_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !* open namelist file
@@ -132,4 +138,5 @@ XTSTEP = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_FLAKE_CONF_N',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_FLAKE_CONF_n

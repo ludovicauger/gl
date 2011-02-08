@@ -1,5 +1,7 @@
 !     #############################
       MODULE MODI_SET_ROUGH
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #############################
 INTERFACE
       SUBROUTINE SET_ROUGH(OCANOPY,HROUGH)
@@ -16,6 +18,8 @@ END MODULE MODI_SET_ROUGH
 !
 !     ########################################################################
       SUBROUTINE SET_ROUGH(OCANOPY,HROUGH)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  *SET_ROUGH* - routine to set default values for roughness ISBA configuration
@@ -69,6 +73,8 @@ CHARACTER(LEN=4),  INTENT(INOUT)  :: HROUGH     ! type of roughness length
 !
 !* default value if needed
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SET_ROUGH',0,ZHOOK_HANDLE)
 IF (HROUGH  == "UNDE") THEN
   IF (OCANOPY) THEN
     HROUGH = "BE04"
@@ -89,4 +95,5 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SET_ROUGH',1,ZHOOK_HANDLE)
 END SUBROUTINE SET_ROUGH

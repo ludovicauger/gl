@@ -1,5 +1,7 @@
 !######
 SUBROUTINE COUPLING_SURF_TRIP_n (HPROGRAM,ORESTART,KYEAR,KMONTH,KTRIP,PTIME,PDURATION)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !###################################################################
 !
 !!****  *COUPLING_SURF_TRIP_n*  
@@ -80,13 +82,18 @@ INTEGER :: ILUOUT
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_TRIP_N',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 ! * 1. Get ISBA and TRIP  configuration
 !      
 CALL GET_CONF_ISBA_n(LTRIP,LFLOOD)
 !
-IF (.NOT.LTRIP) RETURN
+IF (.NOT.LTRIP)  THEN 
+  IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_TRIP_N',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 CALL GET_CONF_TRIP_n(PTSTEP_COUPLING=ZTSTEP_COUPLING)
 !
@@ -212,4 +219,5 @@ ENDIF
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_TRIP_N',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLING_SURF_TRIP_n

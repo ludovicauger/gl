@@ -1,5 +1,7 @@
 !     #######################
       SUBROUTINE READ_LECOCLIMAP(HPROGRAM,OECOCLIMAP)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################
 !
 USE MODI_READ_SURF
@@ -25,6 +27,8 @@ INTEGER           :: IBUGFIX    ! surface bugfix
 !
 !------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_LECOCLIMAP',0,ZHOOK_HANDLE)
 YRECFM='VERSION'
 CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
 YRECFM='BUG'
@@ -39,4 +43,5 @@ END IF
 !
 !------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('READ_LECOCLIMAP',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_LECOCLIMAP

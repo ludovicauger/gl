@@ -1,6 +1,8 @@
 !      #################################################
        SUBROUTINE TRIDIAG_MASSFLUX(PVARM,PF,PDFDT,PTSTEP,PIMPL,  &
                                  PDZZ,PRHODJ,PVARP             )
+       USE PARKIND1, ONLY : JPRB
+       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      #################################################
 !
 !
@@ -147,6 +149,8 @@ INTEGER                              :: IKB,IKE       ! inner vertical limits
 !*      1.  Preliminaries
 !           -------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TRIDIAG_MASSFLUX',0,ZHOOK_HANDLE)
 IKB=1+JPVEXT
 IKE=SIZE(PVARM,3)-JPVEXT 
 !
@@ -256,4 +260,5 @@ PVARP(:,:,IKE+1)=PVARP(:,:,IKE)
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('TRIDIAG_MASSFLUX',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIDIAG_MASSFLUX

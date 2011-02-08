@@ -72,6 +72,7 @@ USE SAMIO_MOD
 !        M. Drusch    : 17-01-07  new config 302 / simplified EKF for soil moisture
 !        K. Yessad    : 15-Sep-08 prune conf 951.
 !        F. Taillefer : 10-04-01 change config 931 (main calling routine)
+!        K. Yessad    : 27-Apr-10 prune conf 903 and 940.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -102,9 +103,7 @@ END INTERFACE
 #include "cgr1.intfb.h"
 #include "cnt1.intfb.h"
 #include "csekf1.intfb.h"
-#include "cormass.intfb.h"
 #include "cprep1.intfb.h"
-#include "cprep5.intfb.h"
 #include "cseaice.intfb.h"
 #include "ctl1.intfb.h"
 #include "cun1.intfb.h"
@@ -220,13 +219,9 @@ ELSEIF(ICONFI == 8)THEN
 ELSEIF(ICONFI == 9)THEN
   IF (NCONF < 950) THEN
     WRITE(UNIT=NULOUT,FMT='('' SETTING UP INITIAL CONDITIONS''&
-     & ,2I6)')ICONFI,NCONF  
-    IF (NCONF == 940) THEN
-      CALL CORMASS
-    ELSEIF (NCONF == 923) THEN
+     & ,2I6)')ICONFI,NCONF
+    IF (NCONF == 923) THEN
       CALL INCLI0
-    ELSEIF (NCONF == 903) THEN
-      CALL CPREP5
     ELSEIF (NCONF == 931) THEN
       CALL CSSTBLD
     ELSEIF (NCONF == 932) THEN
@@ -297,9 +292,7 @@ IF(LLEND.AND..NOT.LMPOFF) THEN
 !           gather memory usage statistics
   CALL getmemstat(NULOUT, 'CNT0')
 
-#ifdef USE_SAMIO
   CALL SAMIO_END()
-#endif
 
   IF (NPROC > 1) THEN
     IF(LOUTPUT) THEN

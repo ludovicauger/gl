@@ -7,6 +7,8 @@
                                    PDMF, PDER, PDDR, PDTHL, PDRW,             &
                                    PMIXF, PDTEVR, KLFS, KDBL, KML,            &
                                    PDTEVRF )
+     USE PARKIND1, ONLY : JPRB
+     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !    ##########################################################################
 !
 !!**** Compute downdraft properties from LFS to DBL. 
@@ -144,6 +146,8 @@ LOGICAL, DIMENSION(KLON) :: GWORK1                         ! work array
 !        0.3    Set loop bounds
 !               ---------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CONVECT_DOWNDRAFT',0,ZHOOK_HANDLE)
 IIE = KLON
 IKB = 1 + JCVEXB 
 IKE = KLEV - JCVEXT 
@@ -430,4 +434,5 @@ DO JK = IKB, JKM
       PDTEVRF(:,JK)= PDTEVRF(:,JK) * ZWORK2(:)
 END DO
 !
+IF (LHOOK) CALL DR_HOOK('CONVECT_DOWNDRAFT',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVECT_DOWNDRAFT

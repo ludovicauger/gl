@@ -1,6 +1,4 @@
-SUBROUTINE SLINTAD(&
- & KSTOSQN,KENOSQN,KPROMB,KIBUFP1,KASLB1,&
- & PLAT,PLON,POBB1,PSL)  
+SUBROUTINE SLINTAD(KPROMB,KASLB1,PLAT,PLON,PB1,PBF)  
 
 !**** *SLINTAD* - Horizontal interpolation of the model variables
 !****             from grid points to observation points by using semi-
@@ -16,16 +14,16 @@ SUBROUTINE SLINTAD(&
 !**   Interface.
 !**   ---------
 !**      CALL SLINTAD(..)
-!**   where: KSTOSQN  = STARTING OBS. NUMBER
-!**          KENOSQN  = ENDING OBS. NUMBER
-!**          KIBUFP1  = S/L BUFFERS TABLE
-!**          POBB1    = S/L BUFFER 
+!     where: 
+!            KPROMB    : Length of work.                          (in)
+!            KASLB1    : First dimension of PB1                   (in)
+!            PLAT      : Latitude of interpolation point.         (in)
+!            PLON      : Longitude of interpolation point.        (in)
+!            PB1       : Interpolation buffer.
+!            PBF       : Interpolated quantities.
 
-!**   Externals
+!**   Externals. See includes below.
 !     ---------
-!        LASCAW - PREPARE INTERPOLATION
-!        LAIDLIAD - 4 POINT INTERPOLATION (ADJOINT)
-!        LAIDDIAD - 12 POINT INTERPOLATION (ADJOINT)
 
 !     Author: Drasko Vasiljevic
 !     Date  : 92-05-19
@@ -51,6 +49,7 @@ SUBROUTINE SLINTAD(&
 !     07-Nov-2007 J. Masek : update of arguments of (E)LASCAW
 !     20-Aug-2008 F. Vana  : Weights driven interpolation.
 !     K. Yessad (Aug 2009): use RIPI, RSLD
+!     K. Yessad (Jan 2010): revised code (first draft)
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,6 +67,7 @@ USE YOMSC2   , ONLY : NSLWIDE  ,NFLDOBB1
 USE YOMOBS   , ONLY : NOBSHOR
 USE YOMMP    , ONLY : NSLONL   ,NSLOFF   ,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT
 USE GOMS_MIX     , ONLY : NGOMGFL
+USE MODULE_OBB1_MIX,ONLY : YOBB1
 
 !    -------------------------------------------------------------------
 
@@ -75,13 +75,10 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1
-INTEGER(KIND=JPIM)               :: KSTOSQN ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KENOSQN ! Argument NOT used
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIBUFP1(NDGSAH:NDGENH) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KPROMB,1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KPROMB,1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: POBB1(KASLB1,NFLDOBB1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSL((3+NGOMGFL)*NFLEVG+6,KPROMB) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(KASLB1,NFLDOBB1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBF((3+NGOMGFL)*NFLEVG+6,KPROMB) 
 
 !    -------------------------------------------------------------------
 
@@ -94,7 +91,6 @@ REAL(KIND=JPRB) ::    ZCSLO (KPROMB,    1,3,2)
 INTEGER(KIND=JPIM) :: IL0S  (KPROMB,    1,0:3)
 INTEGER(KIND=JPIM) :: ILH0  (KPROMB,1,0:3), ILEV  (KPROMB,1)
 INTEGER(KIND=JPIM) :: ISTALAT(NDGSAH:NDGENH)
-!CC REAL(KIND=JPRB) ::    ZDVER (KPROMB,1)
 INTEGER(KIND=JPIM) :: IL0ULI(KPROMB,2,2)   ,IL0UDI(KPROMB,0:3,0:3)
 INTEGER(KIND=JPIM) :: ITRANS(0:KASLB1)
 INTEGER(KIND=JPIM) :: IDEP(KPROMB,NFLEVG)
@@ -102,6 +98,8 @@ INTEGER(KIND=JPIM) :: IDEP(KPROMB,NFLEVG)
 INTEGER(KIND=JPIM) :: IEND, IFIELDS, IFLDN, IFLDX,&
  & IGLGLO, IHOR, IHVI, ILFB, ILSB, IST, IWIS, &
  & J, J1, JGL, JL, JLAT  
+
+LOGICAL         :: LLSLHD,LLSLHDQUAD
 
 REAL(KIND=JPRB) :: ZDEPI, ZPIS2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -127,8 +125,6 @@ REAL(KIND=JPRB) :: ZUN_VINTWS(KPROMB,1,1:4)
 REAL(KIND=JPRB) :: ZUN_VDERW(KPROMB,1,0,0)  ! case KHVI=0
 REAL(KIND=JPRB) :: ZUN_HVW(KPROMB,1,0)      ! case KHVI=0
 
-LOGICAL         :: LLSLHD,LLSLHDQUAD
-
 !    -------------------------------------------------------------------
 
 #include "abor1.intfb.h"
@@ -142,12 +138,13 @@ LOGICAL         :: LLSLHD,LLSLHDQUAD
 IF (LHOOK) CALL DR_HOOK('SLINTAD',0,ZHOOK_HANDLE)
 
 !    -------------------------------------------------------------------
-!*       1. INTERPOLATION AT OBS. POINTS
-!           ----------------------------
+!*       1. PRESET INTERPOLATION AT OBS. POINTS
+!           -----------------------------------
 
-!*          1.2   INTERPOLATION
-
-!*          1.2.1  PRESET:
+! Check that the first dimension of PBF is <= NFLDOBB1
+IF ((3+NGOMGFL)*NFLEVG+6 > NFLDOBB1) THEN
+  CALL ABOR1('SLINTAD: (3+NGOMGFL)*NFLEVG+6 must be <= NFLDOBB1')
+ENDIF
 
 CALL GSTATS(1869,0)
 IWIS = NOBSHOR
@@ -173,11 +170,13 @@ ENDDO
 
 ZLEV(:,:) = 0.0_JPRB
 
-!*          1.2.2  INTERPOLATION/BUFFER PARAMETERS
+!    -------------------------------------------------------------------
+!*       2. SET INTERPOLATION/BUFFER PARAMETERS
+!           -----------------------------------
 
-! Switching off the SLHD related weights computation
-LLSLHD=.FALSE.
-LLSLHDQUAD=.FALSE.
+! deactivate computation of SLHD weights
+LLSLHD     =.FALSE.
+LLSLHDQUAD =.FALSE.
 
 IF (LRPLANE) THEN
   CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,1,1,NDGSAH,NDGENH,&
@@ -253,24 +252,58 @@ ELSEIF( IWIS == 203) THEN
 ENDIF
 CALL GSTATS(1869,1)
 
-!*          1.3    UPPER-AIR FIELDS INTERPOLATION+PS
+!    -------------------------------------------------------------------
+!*       3. INTERPOLATIONS NOT REQUIRING LAND-SEA MASK
+!           ------------------------------------------
+
+!*       3.1 to 3.3: GMV + GFL + GMVS
+
+! ky: I decided not to touch this part for the time being,
+! where interpolation is done on the whole set of GMV + GFL + GMVS variables
+! (contrary to what is done in the direct and TL codes).
+! This way of coding assumes that :
+! * (3+NGOMGFL)*NFLEVG+1 is below NFLDOBB1.
+! * YOBB1%LINTU=T, YOBB1%LINTV=T, YOBB1%LINTT=T, YOBB1%LINTGFL=T, YOBB1%LINTSP=T.
+! * The order of storing is U,V,T,GFL,GMVS in PB1 and PBF.
+! * YOBB1%MPTRU=1, YOBB1%MPTRV=NFLEVG+1, YOBB1%MPTRT=2*NFLEVG+1,
+!   YOBB1%MPTRGFL=3*NFLEVG+1, YOBB1%MPTRSP=(3+NGOMGFL)*NFLEVG+1.
+! Recoding later this piece of code according to the direct code is questionable,
+! but why is the dimensioning of PBF different from the direct code one?
+
+IF (.NOT.(YOBB1%LINTU.AND.YOBB1%LINTV.AND.YOBB1%LINTT.AND.YOBB1%LINTGFL.AND.YOBB1%LINTSP)) THEN
+  CALL ABOR1('SLINTAD: Improper value of some YOBB1%LINT.. attributes')
+ENDIF
+IF ((YOBB1%MPTRU /= 1).OR.(YOBB1%MPTRV /= NFLEVG+1).OR.(YOBB1%MPTRT /= 2*NFLEVG+1) &
+ & .OR.(YOBB1%MPTRGFL /= 3*NFLEVG+1).OR.(YOBB1%MPTRSP /= (3+NGOMGFL)*NFLEVG+1)) THEN
+  CALL ABOR1('SLINTAD: Improper value of some YOBB1%MPTR.. attributes')
+ENDIF
 
 IFIELDS = (3+NGOMGFL)*NFLEVG+1
 IF(IWIS == 201)         THEN
   CALL LAIDLIOBSAD(KASLB1,KPROMB,1,KPROMB,IFIELDS,&
-   & IFLDN,IFLDX,&
-   & ZDSLAT(:,1),ZDSLON(1,1,1),IL0ULI,&
-   & POBB1,PSL)  
+   & IFLDN,IFLDX,ZDSLAT(:,1),ZDSLON(1,1,1),IL0ULI,&
+   & PB1,PBF)  
 ELSEIF(IWIS == 203)    THEN
   CALL LAIDDIOBSAD(KASLB1,KPROMB,1,KPROMB,IFIELDS,&
-   & IFLDN,IFLDX,&
-   & ZCSLA,ZDSLON,ZCSLO,IL0UDI,&
-   & POBB1,PSL)  
+   & IFLDN,IFLDX,ZCSLA,ZDSLON,ZCSLO,IL0UDI,&
+   & PB1,PBF)  
 ELSE
   WRITE(UNIT=NULERR,FMT='('' *** ERROR IN SLINTAD'')')
   WRITE(UNIT=NULERR,FMT='('' UNKNOWN INERPOLATION NO.: '',I10)')IWIS
   CALL ABOR1('SLINTAD:')
 ENDIF
+
+!*       3.4  CONSTANTS
+! AD not yet coded.
+
+!*       3.5  FIELDS FOR MODEL ERRORS STATISTICS (FRENCH OI)  - PART I
+! AD not yet coded.
+
+!    -------------------------------------------------------------------
+!*       5. SURFACE FIELDS INTERPOLATION
+!           ----------------------------
+
+! AD not yet coded.
 
 !**---------------------------------------------------------------------
 999 FORMAT(' *** ERROR IN SLINTAD *** UNKNOWN INTERPOL. NO.: ',I10)

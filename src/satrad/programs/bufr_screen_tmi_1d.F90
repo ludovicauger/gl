@@ -32,6 +32,7 @@
 !     ----     
 ! 
 !     03-Aug-2007   Alan Geer     Increase speed 8x  
+!     17-Apr-2010  R. El Khatib   dynamic allocation for bufr arrays
 
       REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
       
@@ -42,6 +43,9 @@
       INTEGER (KIND=JPIM) :: ISENS, IOFF, IHOUR, IORB
       LOGICAL             :: LREJECT    
       INTEGER (KIND=JPIM) :: I_IN, I_OUT
+
+!*   Allocate Bufr arrays
+      CALL BUFR_ALLOC
 
 !*  set parameters for pre-screening
       IUNIT  = 1

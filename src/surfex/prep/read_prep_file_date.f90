@@ -1,5 +1,7 @@
 !   #########################
     MODULE MODI_READ_PREP_FILE_DATE
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   #########################
 !
 INTERFACE
@@ -25,6 +27,8 @@ END INTERFACE
 END MODULE MODI_READ_PREP_FILE_DATE
 !     #################################################################################
 SUBROUTINE READ_PREP_FILE_DATE(HPROGRAM,HFILE,HFILETYPE,TPTIME,KLUOUT)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################################
 !
 !!****  *READ_PREP_FILE_DATE* - reads the date for the surface
@@ -80,6 +84,8 @@ INTEGER                       :: IRESP     ! Error code after redding
 !*      1.     Reading date in a grib file
 !              --------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_PREP_FILE_DATE',0,ZHOOK_HANDLE)
 IF(HFILETYPE=='GRIB  ') THEN
 !
   CALL PREP_GRIB_GRID(HFILE,KLUOUT,YINMODEL,YGRIDTYPE,TPTIME)
@@ -105,4 +111,5 @@ ELSE
 ENDIF
 !
 !-------------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READ_PREP_FILE_DATE',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_PREP_FILE_DATE

@@ -1,5 +1,7 @@
 !      ########################
 MODULE MODI_SNOW_HEAT_TO_T_WLIQ
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ########################
 !
 INTERFACE SNOW_HEAT_TO_T_WLIQ
@@ -31,6 +33,8 @@ END MODULE MODI_SNOW_HEAT_TO_T_WLIQ
 !
 !          ###########################################
 SUBROUTINE SNOW_HEAT_TO_T_WLIQ_1D(PHEAT,PRHO,PT,PWLIQ)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !          ###########################################
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
@@ -53,6 +57,8 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL:: PWLIQ  ! liquid water profile     (k
 !
 !---------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW_HEAT_TO_T_WLIQ_1D',0,ZHOOK_HANDLE)
 PT = XUNDEF
 IF (PRESENT(PWLIQ)) PWLIQ = XUNDEF
 !
@@ -76,10 +82,13 @@ END IF
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SNOW_HEAT_TO_T_WLIQ_1D',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW_HEAT_TO_T_WLIQ_1D
 !
 !          ###########################################
 SUBROUTINE SNOW_HEAT_TO_T_WLIQ_2D(PHEAT,PRHO,PT,PWLIQ)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !          ###########################################
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
@@ -102,6 +111,8 @@ REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL:: PWLIQ  ! liquid water profile     
 !
 !---------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW_HEAT_TO_T_WLIQ_2D',0,ZHOOK_HANDLE)
 PT = XUNDEF
 IF (PRESENT(PWLIQ)) PWLIQ = XUNDEF
 !
@@ -125,10 +136,13 @@ END IF
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SNOW_HEAT_TO_T_WLIQ_2D',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW_HEAT_TO_T_WLIQ_2D
 !
 !          ###########################################
 SUBROUTINE SNOW_HEAT_TO_T_WLIQ_3D(PHEAT,PRHO,PT,PWLIQ)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !          ###########################################
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
@@ -151,6 +165,8 @@ REAL, DIMENSION(:,:,:), INTENT(OUT), OPTIONAL:: PWLIQ  ! liquid water profile   
 !
 !---------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('SNOW_HEAT_TO_T_WLIQ_3D',0,ZHOOK_HANDLE)
 PT = XUNDEF
 IF (PRESENT(PWLIQ)) PWLIQ = XUNDEF
 !
@@ -174,4 +190,5 @@ END IF
 !
 !---------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('SNOW_HEAT_TO_T_WLIQ_3D',1,ZHOOK_HANDLE)
 END SUBROUTINE SNOW_HEAT_TO_T_WLIQ_3D

@@ -28,7 +28,7 @@ SUBROUTINE SUOBSERR
 !     -------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-DEc-2003 CY28R1 Cleaning
-
+!        K. Yessad (Jan 2010): remove useless variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -38,7 +38,7 @@ USE YOMCST   , ONLY : RG
 USE YOMANCS  , ONLY : RMDI
 USE YOMOERR  , ONLY : NMXESTLV ,NMXESTLY ,NMXEAREA ,OEWIND   ,&
  & OETEMP   ,OEHEIG   ,OECLETH  ,OECLOTH  ,OEMICTH  ,&
- & RHERRY   ,RHERR1   ,RHERR2   ,RHERR3   ,RROUND  
+ & RHERR1   ,RHERR2   ,RHERR3   ,RROUND  
 USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NSRSCD   ,NATSCD   ,&
  & NSHSCD   ,NABSCD   ,NSHRED   ,NATSHS   ,NAIREP   ,&
  & NAIRCT   ,NAIRCD   ,NSATOB   ,NSABCT   ,NSTBCD   ,&
@@ -49,9 +49,9 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NSRSCD   ,NATSCD   ,&
 USE YOMLVLY  , ONLY : NMXSTLV  ,NMXLAYER
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCOSJO , ONLY : NVAR_U,  NVAR_U10,  NVAR_T,  NVAR_PS, &
- & RHUBEROETUNING, &
- & LHUBERBGQCG
+ & RHUBEROETUNING,LHUBERBGQCG
 
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -59,14 +59,19 @@ INTEGER(KIND=JPIM) :: IAREA, ICDT, IOBT, JAREA, JCODE, JS1, JS2, JS3, JS4
 REAL(KIND=JPRB) :: ZRETUNE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "cmoctmap.intfb.h"
+
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUOBSERR',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 
 !        1.       PRESET
 !                 ------
 
 !*          1.1   MAX. NO. OF OBS. ERROR AREAS AND LEVELS/LAYERS
 
-IF (LHOOK) CALL DR_HOOK('SUOBSERR',0,ZHOOK_HANDLE)
 NMXEAREA =       3
 NMXESTLV =  NMXSTLV
 NMXESTLY =  NMXLAYER
@@ -97,7 +102,6 @@ ENDDO
 
 !*          2.1   FIXED REL. HUM. ERRORS
 
-RHERRY  = 13._JPRB/100._JPRB
 RHERR1  = 17._JPRB/100._JPRB
 RHERR2  = 23._JPRB/100._JPRB
 RHERR3  = 28._JPRB/100._JPRB
@@ -1121,11 +1125,7 @@ DO JAREA = 1,NMXEAREA
     OEMICTH( 7,JAREA,JCODE,IOBT)  = 74.0_JPRB*RG
   ENDDO
 ENDDO
-!*
+
 !-----------------------------------------------------------------------
-
-!        19.      RETURN
-!                 ------
-
 IF (LHOOK) CALL DR_HOOK('SUOBSERR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOBSERR

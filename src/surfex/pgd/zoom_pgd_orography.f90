@@ -5,6 +5,8 @@
 !-----------------------------------------------------------------
 !      ###################
 MODULE MODI_ZOOM_PGD_OROGRAPHY
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !      ###################
 !
 INTERFACE
@@ -23,6 +25,8 @@ END MODULE MODI_ZOOM_PGD_OROGRAPHY
 !
 !     ###########################################################
       SUBROUTINE ZOOM_PGD_OROGRAPHY(HPROGRAM,PSEA,PWATER,HINIFILE,HINIFILETYPE)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 
 !!
@@ -113,6 +117,8 @@ REAL, DIMENSION(:), POINTER :: ZHO2JP
 REAL, DIMENSION(:), POINTER :: ZHO2JM
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_OROGRAPHY',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*      1.     Preparation of IO for reading in the file
@@ -311,6 +317,7 @@ DEALLOCATE(ZHO2JM     )
 !_______________________________________________________________________________
 CALL CLEAN_PREP_OUTPUT_GRID
 !_______________________________________________________________________________
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_OROGRAPHY',1,ZHOOK_HANDLE)
 CONTAINS
 !
 SUBROUTINE ZOOM(KLUOUT,PFIELDIN,PFIELDOUT)
@@ -319,6 +326,8 @@ REAL, DIMENSION(:), POINTER     :: PFIELDIN
 REAL, DIMENSION(:), INTENT(OUT) :: PFIELDOUT
 REAL, DIMENSION(:,:), POINTER   :: ZFIELDIN
 REAL, DIMENSION(:,:), POINTER   :: ZFIELDOUT
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_OROGRAPHY:ZOOM',0,ZHOOK_HANDLE)
 ALLOCATE(ZFIELDIN (SIZE(PFIELDIN, 1),1))
 ALLOCATE(ZFIELDOUT(SIZE(PFIELDOUT,1),1))
 ZFIELDIN(:,1) = PFIELDIN(:)
@@ -327,6 +336,7 @@ PFIELDOUT(:) = ZFIELDOUT(:,1)
 DEALLOCATE(ZFIELDIN )
 DEALLOCATE(ZFIELDOUT)
 
+IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_OROGRAPHY:ZOOM',1,ZHOOK_HANDLE)
 END SUBROUTINE ZOOM
 !
 END SUBROUTINE ZOOM_PGD_OROGRAPHY

@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE read2(nw,wl,f)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
       IMPLICIT NONE
@@ -72,6 +74,8 @@ C_______________________________________________________________________
 
 C********WMO 85 irradiance
 
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      IF (LHOOK) CALL DR_HOOK('READ2',0,ZHOOK_HANDLE)
       WRITE(kout,*) 'DATAE1/SUN/wmo85.flx'
       OPEN(UNIT=kin,FILE='DATAE1/SUN/wmo85.flx',STATUS='old')
       DO 11, i = 1, 3
@@ -114,5 +118,6 @@ C inter3 is used for interpolation
       
 C_______________________________________________________________________
 
+      IF (LHOOK) CALL DR_HOOK('READ2',1,ZHOOK_HANDLE)
       RETURN
       END

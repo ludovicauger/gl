@@ -109,6 +109,7 @@ USE YOMVAR   , ONLY : L3DFGAT
 !           => new KFILE=50 for high resolution trajectory files.
 !           => new KFILE=51 for background files.
 !        R. ElKhatib   24-Oct-2008 Merge YEMOP and YOMOP
+!        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -136,9 +137,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "chien.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
-#include "chien.intfb.h"
 
 #include "fcttim.h"
 

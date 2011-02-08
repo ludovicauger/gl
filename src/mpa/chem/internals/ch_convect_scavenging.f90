@@ -6,6 +6,8 @@
                                          KFTSTEPS,                           &
                                          PURC, PURR, PURI, PURS, PUTT, PPRESS,&
                                          PRHODREF                            ) 
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################################
 !
 !!**** Compute modified soluble  chemical tracer values due to convective 
@@ -163,6 +165,8 @@ LOGICAL, SAVE :: GCHFIRSTCALL = .TRUE.
 !*       0.1   Compute loop bounds
 !              -------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('CH_CONVECT_SCAVENGING',0,ZHOOK_HANDLE)
 INCH1  = KCH
 IKB    = 1 + JCVEXB 
 IKS    = KLEV
@@ -708,4 +712,5 @@ IF (LSALT) THEN
 END IF
 !
 !
+IF (LHOOK) CALL DR_HOOK('CH_CONVECT_SCAVENGING',1,ZHOOK_HANDLE)
 END SUBROUTINE CH_CONVECT_SCAVENGING

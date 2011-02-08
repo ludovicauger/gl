@@ -3,6 +3,8 @@
                     PALPHAH,PNUH,PALPHAS,PNUS,PEHS,PBS,PCH,PDH,PCS,PDS,      &
                     PWETLBDAH_MAX,PWETLBDAS_MAX,PWETLBDAH_MIN,PWETLBDAS_MIN, &
                     PFDINFTY,PKER_SWETH                                      )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ########################################################################
 !
 !!****  * * - initialize the kernels for the snow-hail wet growth process
@@ -69,6 +71,8 @@ REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL :: PKER_SWETH
 ! #INSERT HERE THE OUTPUT OF INI_RAIN_ICE_HAIL IF THE KERNELS ARE UPDATED#
 ! ########################################################################
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('READ_XKER_SWETH',0,ZHOOK_HANDLE)
 KND= 50
 KWETLBDAH= 40
 KWETLBDAS= 80
@@ -3291,4 +3295,5 @@ IF( PRESENT(PKER_SWETH) ) THEN
   PKER_SWETH( 40, 80) =  0.106726E-01
 END IF
 !
+IF (LHOOK) CALL DR_HOOK('READ_XKER_SWETH',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_XKER_SWETH

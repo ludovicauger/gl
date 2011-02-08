@@ -1,5 +1,7 @@
 !   ################################
     MODULE MODI_PREP_HOR_SNOW_FIELDS
+    USE PARKIND1, ONLY : JPRB
+    USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ################################
 !
 INTERFACE
@@ -38,6 +40,8 @@ SUBROUTINE PREP_HOR_SNOW_FIELDS(HPROGRAM,HSURF,              &
                                 KPATCH,                      &
                                 KL,TPSNOW,                   &
                                 PPATCH                       )
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !
@@ -102,6 +106,8 @@ INTEGER                             :: JPATCH    ! loop counter on patches
 INTEGER                             :: JLAYER    ! loop counter on layers
 !---------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELDS',0,ZHOOK_HANDLE)
 IF (PRESENT(PPATCH)) THEN
    ZPATCH = PPATCH
 ELSE
@@ -225,4 +231,5 @@ DEALLOCATE(ZDEPTH  )
 !
 !----------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELDS',1,ZHOOK_HANDLE)
 END SUBROUTINE PREP_HOR_SNOW_FIELDS

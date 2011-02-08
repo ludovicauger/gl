@@ -1,7 +1,7 @@
-SUBROUTINE COBSAD(KSTART,KPROF,KSTGLO,KPROFE,PGM,&
+SUBROUTINE COBSAD(KSTART,KPROF,KSTGLO,PGM,&
  & PGMV,PGMVS,PGFL,PB1)  
 
-!**** *COBSAD* - PREPARATION FOR HORIZONTAL INTERPOLATION AT OBS. POINTS
+!**** *COBSAD* - PREPARATION FOR HORIZONTAL INTERPOLATION AT OBS. POINTS (AD code)
 
 !     Interface.
 !     ----------
@@ -9,7 +9,14 @@ SUBROUTINE COBSAD(KSTART,KPROF,KSTGLO,KPROFE,PGM,&
 
 !        Explicit arguments :
 !        --------------------
-!        PB1       : fields buffer for horiz interpolation at obs points
+!         KSTART  : first element of arrays where computations are performed  (IN)
+!         KPROF   : depth of work                                             (IN)
+!         KSTGLO  : global offset into nproma buffer                          (IN)
+!         PGM     : mapping factor                                            (IN)
+!         PGMV    : GMV variables
+!         PGMVS   : GMVS variables
+!         PGFL    : GFL variables
+!         PB1     : fields buffer for horiz interpolation at obs points
 
 !     Author.
 !     -------
@@ -33,16 +40,18 @@ SUBROUTINE COBSAD(KSTART,KPROF,KSTGLO,KPROFE,PGM,&
 !     M.Hamrud    03-08-01 : GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
+!     K. Yessad (Jan 2010): revised code (first draft)
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA   
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   
 USE YOMSC2   , ONLY : NFLDOBB1
 USE YOMMP    , ONLY : NSLCORE  ,NASLB1
 USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0
 USE YOM_YGFL , ONLY : YGFL
-USE GOMS_MIX     , ONLY : NGOMGFL,YGOMGFL
+USE GOMS_MIX , ONLY : NGOMGFL,YGOMGFL
+USE MODULE_OBB1_MIX,ONLY : YOBB1
 
 !    -------------------------------------------------------------------
 
@@ -51,7 +60,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROFE 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
@@ -61,13 +69,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NASLB1,NFLDOBB1)
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ISLCORE(KPROF)
-
-INTEGER(KIND=JPIM) :: IEND, IENDC, &
- & ILEVT, ILEVU, ILEVV, &
- & IOBB1GFL, JGFL, ILEVGFL, &
- & IOBB1SP, IOBB1T, IOBB1U, IOBB1V, IOBBUF1, &
- & IPCT, IST, ISTC, JLEV, JROF,IROF
-
+INTEGER(KIND=JPIM) :: IEND, IST, ILEV, JLEV, JROF,IROF,JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -75,106 +77,73 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('COBSAD',0,ZHOOK_HANDLE)
 
 !    -------------------------------------------------------------------
+
 !*       1.    SET-UP.
 !              ------
 
-IPCT = 1
 IST   = KSTART
 IEND  = KPROF
-ISTC  = KSTART
-IENDC = KPROFE
 
 !    -------------------------------------------------------------------
 !*       2.    Interface to global arrays.
 !              --------------------------
 
-IOBBUF1 = 1
-IOBB1U  = IOBBUF1
-IOBB1V  = IOBB1U   +NFLEVG
-IOBB1T  = IOBB1V   +NFLEVG
-IOBB1GFL  = IOBB1T + NFLEVG
-IOBB1SP = IOBB1GFL + NFLEVG*NGOMGFL
-!      IOBB1TS = IOBB1SP  +1
-!      IOBB1WS = IOBB1TS  +1
-!      IOBB1SN = IOBB1WS  +1
-!      IOBB1Z0 = IOBB1SN  +1
-!      IOBB1WL = IOBB1Z0  +1
-!      IOBB1OR = IOBB1WL  +1
-!      IOBB1CO = IOBB1OR  +1
-!      IOBB1AL = IOBB1CO  +1
-!      IOBB1EM = IOBB1AL  +1
-!      IOBB1LS = IOBB1EM  +1
-!      IOBB1VG = IOBB1LS  +1
-!      IF (LSOLV) THEN
-!        IOBB1ARG = IOBB1PRS +1
-!        IOBB1SAB = IOBB1ARG +1
-!        IOBB1HV  = IOBB1SAB +1
-!        IOBB1Z0H = IOBB1HV  +1
-!      ENDIF
-
-!        2.3.0 INITIALIZE SURFACE FIELDS
-
-!ZGP(:,:)=_ZERO_
-
 !    -------------------------------------------------------------------
-!*       4.    FILL OBBUFFERS.
+
+!*       3.    FILL OBBUFFERS.
 !              --------------
 
-DO JROF = IST , IEND
-  IROF = NSLCORE(KSTGLO+JROF-1)
+DO JROF=IST,IEND
+  IROF=NSLCORE(KSTGLO+JROF-1)
   ISLCORE(JROF)=IROF
 ENDDO
 
-!*       4.1   COPY
-!              WIND : MAP FACTOR (V.Casse)
-!              T and Q : if exist
-!              WC and CC : if exist
+!*       3.1   COPY
 
-DO JLEV = 1 , NFLEVG
-  ILEVU   = IOBB1U  + JLEV-1
-  ILEVV   = IOBB1V  + JLEV-1
-  ILEVT   = IOBB1T  + JLEV-1
-  DO JROF = IST , IEND
-    IROF = ISLCORE(JROF)
-    PGMV(JROF,JLEV,YT0%MU) = PGMV(JROF,JLEV,YT0%MU)+PB1(IROF,ILEVU)*PGM(JROF)
-    PGMV(JROF,JLEV,YT0%MV) = PGMV(JROF,JLEV,YT0%MV)+PB1(IROF,ILEVV)*PGM(JROF)
+!*       3.1.1 GMV
 
-    IF(NFTHER /= 0) THEN
-      PGMV(JROF,JLEV,YT0%MT) = PGMV(JROF,JLEV,YT0%MT)+PB1(IROF,ILEVT)
-    ENDIF
+DO JLEV=1,NFLEVG
+!OCL NOVREC
+  DO JROF=IST,IEND
+    IROF=ISLCORE(JROF)
+    IF (YOBB1%LINTU) PGMV(JROF,JLEV,YT0%MU)=PGMV(JROF,JLEV,YT0%MU)+PB1(IROF,YOBB1%MPTRU+JLEV-1)*PGM(JROF)
+    IF (YOBB1%LINTV) PGMV(JROF,JLEV,YT0%MV)=PGMV(JROF,JLEV,YT0%MV)+PB1(IROF,YOBB1%MPTRV+JLEV-1)*PGM(JROF)
+    IF (YOBB1%LINTT) PGMV(JROF,JLEV,YT0%MT)=PGMV(JROF,JLEV,YT0%MT)+PB1(IROF,YOBB1%MPTRT+JLEV-1)
   ENDDO
 ENDDO
 
-DO JGFL=1,NGOMGFL
-  DO JLEV = 1 , NFLEVG
-    ILEVGFL = IOBB1GFL+(JGFL-1)*NFLEVG+JLEV-1
-    DO JROF = IST , IEND
-      IROF = ISLCORE(JROF)
-      PGFL(JROF,JLEV,YGOMGFL(JGFL)%MPMDL)  = PGFL(JROF,JLEV,YGOMGFL(JGFL)%MPMDL) + &
-       & PB1(IROF,ILEVGFL)
+!*       3.1.2 GFL
+
+IF (YOBB1%LINTGFL) THEN
+  DO JGFL=1,NGOMGFL
+    DO JLEV=1,NFLEVG
+      ILEV=YOBB1%MPTRGFL+(JGFL-1)*NFLEVG+JLEV-1
+      DO JROF=IST,IEND
+        IROF=ISLCORE(JROF)
+        PGFL(JROF,JLEV,YGOMGFL(JGFL)%MPMDL)=PGFL(JROF,JLEV,YGOMGFL(JGFL)%MPMDL) &
+         & + PB1(IROF,ILEV)
+      ENDDO
     ENDDO
   ENDDO
-ENDDO
+ENDIF
 
-!*       4.2   SURFACE PRESSURE
+!*       3.1.3 GMVS (SURFACE PRESSURE)
 
-DO JROF = IST , IEND
-  IROF = ISLCORE(JROF)
-  PGMVS(JROF,YT0%MSP) = PGMVS(JROF,YT0%MSP) + PB1(IROF,IOBB1SP)
-ENDDO
+IF (YOBB1%LINTSP) THEN
+  DO JROF=IST,IEND
+    IROF=ISLCORE(JROF)
+    PGMVS(JROF,YT0%MSP)=PGMVS(JROF,YT0%MSP)+PB1(IROF,YOBB1%MPTRSP)
+  ENDDO
+ENDIF
 
-!    -------------------------------------------------------------------
-!*       5.    READ SURFACE FIELDS.
-!              -------------------
+!*       3.1.4 PHYSICAL AND CONSTANT FIELDS
+! AD not yet coded.
 
-!               TL/AD note :
-!      The gridpoint fields are not yet part of the control variable.
-!      However they are allocated and (should be) processed as if the gridpoint
-!      perturbations were actually used in the observation operators.
-!      Here the gridpoint perturbations are set to zero (TL of constants).
-!      In the future they should be read from some 'perturbed gridpoint'
-!      buffers using a SC2RDG (hence written using an additive SC2WRG
-!      in the AD like in the comment below.        (F.B.)
+!*       3.1.5 DIFFERENT GROUPS OF SURFACE VARIABLES
+! AD not yet coded.
+
+!*       3.1.6 MODEL ERRORS FIELDS
+! AD not yet coded.
 
 !    -------------------------------------------------------------------
 

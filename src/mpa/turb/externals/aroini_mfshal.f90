@@ -1,4 +1,6 @@
 SUBROUTINE AROINI_MFSHAL
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !**** *AROINI_MFSHAL*   - 
 !     Purpose.
 !     --------
@@ -44,8 +46,11 @@ IMPLICIT NONE
 
 !         1. Set implicit default values for MODD_CMFSHALL
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AROINI_MFSHAL',0,ZHOOK_HANDLE)
 CALL INI_CMFSHALL
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('AROINI_MFSHAL',1,ZHOOK_HANDLE)
 RETURN
 END SUBROUTINE AROINI_MFSHAL

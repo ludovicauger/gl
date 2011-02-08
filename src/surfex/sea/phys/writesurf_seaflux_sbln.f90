@@ -1,5 +1,7 @@
 !     ##########################
       MODULE MODI_WRITESURF_SEAFLUX_SBL_n
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################
 INTERFACE
       SUBROUTINE WRITESURF_SEAFLUX_SBL_n(HPROGRAM)
@@ -13,6 +15,8 @@ END MODULE MODI_WRITESURF_SEAFLUX_SBL_n
 !
 !     ####################################
       SUBROUTINE WRITESURF_SEAFLUX_SBL_n(HPROGRAM)
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ####################################
 !
 !!****  *WRITE_SEAFLUX_n* - writes SEAFLUX fields
@@ -76,11 +80,16 @@ INTEGER :: JLAYER  ! loop counter on layers
 !
 !* flag to define if SBL is computed
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('WRITESURF_SEAFLUX_SBL_N',0,ZHOOK_HANDLE)
 YRECFM='SEA_SBL'
 YCOMMENT='flag to use SBL levels'
 CALL WRITE_SURF(HPROGRAM,YRECFM,LSBL,IRESP,HCOMMENT=YCOMMENT)
 !
-IF (.NOT. LSBL) RETURN
+IF (.NOT. LSBL)  THEN 
+  IF (LHOOK) CALL DR_HOOK('WRITESURF_SEAFLUX_SBL_N',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 !
 !* number of levels
 !
@@ -144,4 +153,5 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('WRITESURF_SEAFLUX_SBL_N',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITESURF_SEAFLUX_SBL_n

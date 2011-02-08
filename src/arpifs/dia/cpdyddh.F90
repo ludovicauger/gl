@@ -8,18 +8,18 @@ SUBROUTINE CPDYDDH (&
  & PNORDL, PNORDM, PRCORI, PRCORIC,&
  & PRATATH,PRATATX,&
  & PDELP, PRDELP, PRR, PRTGR, PSGRTL, PSGRTM,&
- & PCP, PAPHI, PAPHIF, PAPHIFL, PAPHIFM, PVVEL, PSDIV,&
+ & PCP, PAPHI, PAPHIF, PAPHIFL, PAPHIFM, PSDIV,&
  & PDIV, PDIVDP, PU, PV, PT, PQV, PKENE,&
  & PVOR, PUL, PVL,&
  & PTL, PTM, PQVL, PQVM,&
  & PRTL, PRTM, PORL, PORM, PLNPR,&
  & PSPL, PSPM, PAPRSF, PAPRS,&
- & P3DIVG,PNHPREF,PNHPREH,PQCHAL,PQCHAM, &
+ & PNHPREF,PNHPREH,PQCHAL,PQCHAM, &
  & PEVEL, POMEGA, PFPLCL, PFPLCN, PFPLSL, PFPLSN,&
  & PQVS, PTSFC, PRH, PNEB,&
  & PQL,PQN,PQLL,PQLM,PQNL,PQNM,&
  & PGFL, &
- & PGMVTNDSI,PGMVTNDHD,PGFLTNDHD,&
+ & PGMVTNDSI,PGMVTNDHD,PGFLTNDHD,PTNDT,&
  !     OUTPUT .
  & PUZ, PVM, PDHCV, PENTRA, PENTRV)
 !---------------------------------------------------------------------------
@@ -68,10 +68,9 @@ SUBROUTINE CPDYDDH (&
 !       regroupes avec les divergences   |    fluxes divergences).
 !       des flux horizontaux.            |
 !     - les termes lies a "delta m=1"    |  - "delta m=1" additional terms
-!       (les vitesses verticales PEVEL   |    (vertical velocities PEVEL and
-!       PVVEL sont supposees avoir ete   |    PVVEL are assumed to have been
-!       modifiees par la routine         |    modified in routine CPMVVPS).
-!       CPMVVPS).                        |
+!       (la vitesse verticale PEVEL est  |    (vertical velocity PEVEL
+!       supposee avoir ete modifiee par  |    is assumed to have been
+!       la routine CPMVPPS).             |    modified in routine CPMVVPS).
 !     Il faut remarquer que ces          |  It has to be noticed that these
 !     diagnostics sont pleinement        |  diagnostics are fully consistent
 !     coherents avec une formulation     |  with an Eulerian discretisation
@@ -261,8 +260,6 @@ SUBROUTINE CPDYDDH (&
 !      PAPHIF         : geopotential height "gz" on layers.
 !      PAPHIFL        : zonal component of " grad (gz) " on layers.
 !      PAPHIFM        : meridian component of " grad (gz) " on layers.
-!      PVVEL          : "omega/prehyd" on layers, including the "lrubc" and
-!                       "delta m=1" effects. 
 !      PSDIV          : vertical integral of divergence without
 !                       "lrubc" and "delta m=1" contributions, on interlayers.
 !      PDIV           : semi-reduced divergence "(rs/a) D = M**2 D' " on layers.
@@ -291,7 +288,6 @@ SUBROUTINE CPDYDDH (&
 !                       "grad prehyds" of surface hydrostatic pressure.
 !      PAPRS          : hydrostatic pressure on interlayers.
 !      PAPRSF         : hydrostatic pressure on layers.
-!      P3DIVG         : D3 at t (full levels).
 !      PNHPREF        : "pre" at full levels (time t).
 !      PNHPREH        : "pre" at half levels (time t).
 !      PQCHAL         : zonal comp grad(log(pre/prehyd)).
@@ -321,6 +317,8 @@ SUBROUTINE CPDYDDH (&
 !                       horizontal wind components and for temperature
 !      PGFLTNDHD      : tendencies of the horizontal diffusion scheme for the 
 !                       specific humidity spectrally treated
+!      PTNDT          : [DT/Dt]_adiab
+
 
 !     SORTIES / OUTPUT
 !     ----------------
@@ -364,6 +362,7 @@ SUBROUTINE CPDYDDH (&
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (March 2009): correct false comments for LRWSDLG=T
 !   O.Riviere (Sept 09) : add Hail for DDH under LFLEXDIA
+!   K. Yessad (Nov 2009): DT/Dt now pre-computed in CPG_GP.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -379,18 +378,17 @@ USE YOMPHY   , ONLY : NDPSFI, NPHY, JPHYARO, L3MT, LSTRAPRO
 USE YOMCT0   , ONLY : LSLAG    ,LNHDYN   ,LVERCOR
 USE YOMDYNA  , ONLY : LRWSDLW  ,LRWSDLR 
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMLDDH  , ONLY : LHDHKS   ,LHDMCI   ,LHDENT   ,LHDLIST,LFLEXDIA
-
+USE YOMLDDH  , ONLY : LHDHKS   ,LHDMCI   ,LHDENT   ,LHDLIST,LFLEXDIA,&
+ & LRDDHDYN
 USE YOMMDDH  , ONLY : NDHCVSU  ,NDHVV    ,NDHVHK   ,NDHVMC   ,&
- & NDHAVD   ,NDHAHKD  ,NDHBHKD  ,NDHAMCD  ,NDHBMCD ,NTNDHD_GFL ,&
+ & NDHAVD   ,NDHAHKD  ,NDHBHKD  ,NDHAMCD  ,NDHBMCD ,&
  & MTNDSI_DDH_U ,MTNDSI_DDH_V  ,MTNDSI_DDH_T  ,MTNDHD_DDH_Q    ,&
  & MTNDHD_DDH_U ,MTNDHD_DDH_V  ,MTNDHD_DDH_T
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFTHER
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFTHER ,NUNDEFLD
 USE YOMSDDH  , ONLY : NHDQLNVA ,NHDPASVA ,LHDQLN   
-USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YR, YS, YG,YH, YTKE
+USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YR, YS, YG,YH, YTKE, YH
 USE PAR_RDLR , ONLY : JP_ASRF  ,JP_RSAF  ,JP_DIMR
 USE DDH_MIX,ONLY :ADD_FIELD_3D
-USE YOMLDDH , ONLY : LRDDHDYN
 
 !     ------------------------------------------------------------------
 
@@ -434,7 +432,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIFL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIFM(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIV(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVDP(KPROMA,KFLEV) 
@@ -459,7 +456,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPL(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P3DIVG(KPROMNH,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPREF(KPROMNH,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPREH(KPROMNH,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAL(KPROMNH,KFLEV)
@@ -484,6 +480,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVTNDSI(NPROMA,NFLEVG,2+NFTHER)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVTNDHD(NPROMA,NFLEVG,2+NFTHER)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLTNDHD(NPROMA,NFLEVG,1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUZ(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDHCV(KPROMA,0:KFLEV,NDHCVSU) 
@@ -648,24 +645,12 @@ ELSE
   ZQCHAM(KSTART:KPROF,1:KFLEV)=0.0_JPRB
 ENDIF
 
-! * "cp*(conversion term)" (in the RHS of cp*T equation), i.e.
-!   "-RT(cp/cv)*D3" or "RT(omega/prehyd)" according to LNHDYN:
-IF (LNHDYN) THEN
-  ! * compute -RT(cp/cv)*D3 = -RT(cp/(cp-R))*D3:
-  DO JLEV = 1, KFLEV
-    DO JROF=KSTART,KPROF
-      Z_CP_TIMES_CONV(JROF,JLEV)=-PRR(JROF,JLEV)*PT(JROF,JLEV)* &
-       & (PCP(JROF,JLEV)/(PCP(JROF,JLEV)-PRR(JROF,JLEV)))*P3DIVG(JROF,JLEV)
-    ENDDO
+! * "cp*(conversion term)" (in the RHS of cp*T equation):
+DO JLEV=1,KFLEV
+  DO JROF=KSTART,KPROF
+    Z_CP_TIMES_CONV(JROF,JLEV)=PCP(JROF,JLEV)*PTNDT(JROF,JLEV)
   ENDDO
-ELSE
-  ! * compute RT(omega/prehyd):
-  DO JLEV = 1, KFLEV
-    DO JROF=KSTART,KPROF
-      Z_CP_TIMES_CONV(JROF,JLEV)=PRR(JROF,JLEV)*PT(JROF,JLEV)*PVVEL(JROF,JLEV)
-    ENDDO
-  ENDDO
-ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 !*    1.- CALCUL DES VARIABLES DYNAMIQUES / DYNAMICAL VARIABLES COMPUTATIONS.
@@ -910,10 +895,12 @@ IF ( LHDHKS ) THEN
         ZTMPAF(KSTART:KPROF,1:KFLEV)= &
          & ZDELPREV(KSTART:KPROF,1:KFLEV)*PGFL(KSTART:KPROF,1:KFLEV,YG%MP)
         CALL ADD_FIELD_3D(ZTMPAF,'VQG','V','ARP',.TRUE.,.TRUE.)
-        ZTMPAF(KSTART:KPROF,1:KFLEV)= &
-         & ZDELPREV(KSTART:KPROF,1:KFLEV)*PNEB(KSTART:KPROF,1:KFLEV)
-        CALL ADD_FIELD_3D(ZTMPAF,'VQH','V','ARP',.TRUE.,.TRUE.)
-        ZTMPAF(KSTART:KPROF,1:KFLEV)= &
+	IF (YH%MP /= NUNDEFLD ) THEN
+	  ZTMPAF(KSTART:KPROF,1:KFLEV)= &
+          & ZDELPREV(KSTART:KPROF,1:KFLEV)*PGFL(KSTART:KPROF,1:KFLEV,YH%MP)
+          CALL ADD_FIELD_3D(ZTMPAF,'VQH','V','ARP',.TRUE.,.TRUE.)
+        ENDIF 
+	ZTMPAF(KSTART:KPROF,1:KFLEV)= &
          & ZDELPREV(KSTART:KPROF,1:KFLEV)*PNEB(KSTART:KPROF,1:KFLEV)
         CALL ADD_FIELD_3D(ZTMPAF,'VNT','V','ARP',.TRUE.,.TRUE.)
         ZTMPAF(KSTART:KPROF,1:KFLEV)= &
