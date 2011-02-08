@@ -43,6 +43,7 @@ SUBROUTINE MKGLOBSTAB
 !     B. CHAPNIK  : 22-Sep-2008 Removal of LSCREEN condition (for traj in aladin 4Dvar)
 !     E. Sevault  : 13-Jan-2009 Dynamic reallocation of some temporary obs count arrays
 !     K. Yessad (Jan 2010): remove useless variables.
+!     M. Lindskog : 4-Jan-2011 Bugfix to prevent crash if obs in center of domain in case of LAM.
 !     ------------------------------------------------------------------
 
 USE YOMCT0B,ONLY: LECMWF
@@ -138,7 +139,8 @@ REAL(KIND=JPRB) :: ZLON1, ZLAT1, ZLON0, ZLAT0, ZLONC, ZLATC, Z180SPI
 REAL(KIND=JPRB), ALLOCATABLE :: Z_PGX(:), Z_PGY(:)
 INTEGER(KIND=JPIM),ALLOCATABLE :: IOBNUMA(:)
 INTEGER(KIND=JPIM) :: IAD
-
+INTEGER(KIND=JPIM) :: IDGLG, IDGSAG, IDGENG, IDGENL, IDGSAL, IDLSUR, &
+ & IDLON
 TYPE YLPTDYN
   INTEGER(KIND=JPIM), POINTER :: IPROF(:), IPROC(:)
   INTEGER(KIND=JPIM) :: IMAX

@@ -19,6 +19,7 @@ PROGRAM Bator
 !          06/05/2009 F. Guillaume       : Bugfix (missing allocation)
 !          17/04/2010 R. El Khatib       : dynamic allocations
 !          16/06/2010 F. Guillaume       : call to ABOR1() instead using STOP
+!          22/06/2010 M. Lindskog        : Allow for 9999 pools
 !          10/07/2010 F. Guillaume       : call to ReadBufrConfig
 !***************************************************************************************************
 

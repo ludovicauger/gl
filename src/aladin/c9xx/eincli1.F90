@@ -6,7 +6,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL
 USE YOMCST   , ONLY : RPI      ,RA       ,RG
 USE YOMCLA   , ONLY : NLISSZ   ,NLISSR   ,FACZ0    ,FENVN    ,&
- & LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF    ,LIPGD
+ & LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF    ,LIPGD   ,&
+ & LSPSMORO
 USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,SMASK    ,&
  & SZZ0N    ,SZZ0M    ,NGLOBX   ,NGLOBY   ,SMANQ
 USE YEMCLI   , ONLY : NJLCLI1  ,NJLCLI2
@@ -116,6 +117,7 @@ USE YOMGC    , ONLY : GM
 !                     due to Bf for map factor addressing on multiproc
 !      S. Ivatek-Sahdan : 06-07-06 map factor for ELISLAP just for (C+I)
 !      K.Essaouini  Jan. 2010 : Add envelop if orography read from a PGD file (LIPGD)
+!     M. Hortal : 28-10-2010 Elimination of the extension zone from GP comp.
 
 #endif
 

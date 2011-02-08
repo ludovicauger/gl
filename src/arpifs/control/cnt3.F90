@@ -281,14 +281,14 @@ IF (LFEMARSF.OR.LFEMARSD) THEN
   ENDIF
 ! Read first file
   LREASUR=.FALSE.
-  CALL SUINIF(6)
+  CALL SUINIF(6,LDRDGRIDSP=LNOEXTZ)
   IF (LFEMARSD) THEN
     ALLOCATE (ZSPA3(SIZE(SPA3,1),SIZE(SPA3,2),SIZE(SPA3,3)))
     ALLOCATE (ZSPA2(SIZE(SPA2,1),SIZE(SPA2,2)))
     ZSPA3(:,:,:)=SPA3(:,:,:)
     ZSPA2(:,:)=SPA2(:,:)
 !   Read second file and make the difference
-    CALL SUINIF(7)
+    CALL SUINIF(7,LDRDGRIDSP=LNOEXTZ)
     SPA3(:,:,:)=SPA3(:,:,:)-ZSPA3(:,:,:)
     SPA2(:,:)=SPA2(:,:)-ZSPA2(:,:)
     DEALLOCATE (ZSPA3)

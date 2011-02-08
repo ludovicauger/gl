@@ -1,6 +1,7 @@
 !     ######spl
       SUBROUTINE  ARO_ADJUST(KLON,KLEV,  KRR, KTCOUNT,  &
                                   OSUBG_COND, OSIGMAS, &
+                                  CMF_UPDRAFT, LHGT_CLDVAR, &
                                   PTSTEP, PZZF, PRHODJ, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
                                   PMFCONV, PRC_MF, PCF_MF, &

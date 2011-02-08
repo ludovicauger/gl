@@ -40,6 +40,7 @@ SUBROUTINE CCHIEN(CDNOMA,KFILE,KINF)
 !       JD. GRIL    : 05-05-12 add Mercator Rotated/Tilted case
 !       R. El Khatib 13-Sept-2006 Debug, cleanings
 !       K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!       M. Hortal   : 27-Oct-2010 Eliminate extension zone from GP comp.
 ! End Modifications
 !-----------------------------------------------------------------------------
 

@@ -303,7 +303,6 @@ GTESTETL(:)=.FALSE.
 
 DO JK=KK,IKE-1
 
-! IF the updraft top is reached for all column, stop the loop on levels
 !       Computation of entrainment and detrainment with KF90
 !       parameterization in clouds and LR01 in subcloud layer
 

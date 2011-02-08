@@ -92,17 +92,17 @@ ZTHETA(:)=RPI/2._JPRB
 !
 !*       0.1.1    Raindrops characteristics
 !
-XAR = (RPI/6.0_JPRB)*XRHOLW
-XBR = 3.0_JPRB
+!XAR = (RPI/6.0_JPRB)*XRHOLW
+!XBR = 3.0_JPRB
 !
-XCCR = 1.E7_JPRB    ! N0_r with XCXR = -1, implicitly
+!XCCR = 1.E7_JPRB    ! N0_r with XCXR = -1, implicitly
 !
 !
 !*       0.1.2    Ice crystal characteristics
 !
 !
-XAI = 0.82_JPRB      ! Plates
-XBI = 2.5_JPRB       ! Plates 
+!XAI = 0.82_JPRB      ! Plates
+!XBI = 2.5_JPRB       ! Plates 
 !
 !  Note that XCCI=N_i (a locally predicted value) and XCXI=0.0, implicitly
 !
@@ -118,11 +118,11 @@ XBI = 2.5_JPRB       ! Plates
 !*       0.1.4    Heavily rimed crystals characteristics
 !
 !
-XAG = 19.6_JPRB  ! Lump graupel case
-XBG = 2.8_JPRB   ! Lump graupel case
+!XAG = 19.6_JPRB  ! Lump graupel case
+!XBG = 2.8_JPRB   ! Lump graupel case
 !
-XCCG = 5.E5_JPRB
-XCXG = -0.5_JPRB
+!XCCG = 5.E5_JPRB
+!XCXG = -0.5_JPRB
 ! XCCG = 4.E4 ! Test of Ziegler (1988)
 ! XCXG = -1.0 ! Test of Ziegler (1988)
 !
@@ -131,33 +131,33 @@ XCXG = -0.5_JPRB
 !
 !*       0.2.1    Raindrops distribution
 !
-XALPHAR = 1.0_JPRB  ! Exponential law
-XNUR    = 1.0_JPRB  ! Exponential law
+!XALPHAR = 1.0_JPRB  ! Exponential law
+!XNUR    = 1.0_JPRB  ! Exponential law
 !
 !*       0.2.2    Ice crystal distribution
 !
-XALPHAI = 3.0_JPRB  ! Gamma law for the ice crystal volume
-XNUI    = 3.0_JPRB  ! Gamma law with little dispersion
+!XALPHAI = 3.0_JPRB  ! Gamma law for the ice crystal volume
+!XNUI    = 3.0_JPRB  ! Gamma law with little dispersion
 !
-XALPHAS = 1.0_JPRB  ! Exponential law
-XNUS    = 1.0_JPRB  ! Exponential law
+!XALPHAS = 1.0_JPRB  ! Exponential law
+!XNUS    = 1.0_JPRB  ! Exponential law
 !
-XALPHAG = 1.0_JPRB  ! Exponential law
-XNUG    = 1.0_JPRB  ! Exponential law
+!XALPHAG = 1.0_JPRB  ! Exponential law
+!XNUG    = 1.0_JPRB  ! Exponential law
 !
 !*       0.2.3    Constants for shape parameter
 !
-XLBEXR = 1.0_JPRB/(-1.0_JPRB-XBR)
-XLBR   = ( XAR*XCCR*MOMG(XALPHAR,XNUR,XBR) )**(-XLBEXR)
+!XLBEXR = 1.0_JPRB/(-1.0_JPRB-XBR)
+!XLBR   = ( XAR*XCCR*MOMG(XALPHAR,XNUR,XBR) )**(-XLBEXR)
 !
-XLBEXI = 1.0_JPRB/(-XBI)
-XLBI   = ( XAI*MOMG(XALPHAI,XNUI,XBI) )**(-XLBEXI)
+!XLBEXI = 1.0_JPRB/(-XBI)
+!XLBI   = ( XAI*MOMG(XALPHAI,XNUI,XBI) )**(-XLBEXI)
 !
-XLBEXS = 1.0_JPRB/(XCXS-XBS)
-XLBS   = ( XAS*XCCS*MOMG(XALPHAS,XNUS,XBS) )**(-XLBEXS)
+!XLBEXS = 1.0_JPRB/(XCXS-XBS)
+!XLBS   = ( XAS*XCCS*MOMG(XALPHAS,XNUS,XBS) )**(-XLBEXS)
 !
-XLBEXG = 1.0_JPRB/(XCXG-XBG)
-XLBG   = ( XAG*XCCG*MOMG(XALPHAG,XNUG,XBG))**(-XLBEXG)
+!XLBEXG = 1.0_JPRB/(XCXG-XBG)
+!XLBG   = ( XAG*XCCG*MOMG(XALPHAG,XNUG,XBG))**(-XLBEXG)
 !
 !*       0.2.4    Minimal values allowed for the mixing ratios
 !
@@ -165,10 +165,10 @@ XLBG   = ( XAG*XCCG*MOMG(XALPHAG,XNUG,XBG))**(-XLBEXG)
 !
 !XRTMIN(1) = 1.0E-20
 !XRTMIN(2) = 1.0E-20
-XRTMINCLW = 1.0E-10_JPRB
-XRTMINCIW = 1.0E-10_JPRB
-XRTMINCSW = 1.0E-10_JPRB
-XRTMINCGW = 1.0E-10_JPRB
+!XRTMINCLW = 1.0E-10_JPRB
+!XRTMINCIW = 1.0E-10_JPRB
+!XRTMINCSW = 1.0E-10_JPRB
+!XRTMINCGW = 1.0E-10_JPRB
 
 !**********************************************************************
 ! 1. Compute reflectivities on each model vertical level (0D operator)*
@@ -205,8 +205,8 @@ ENDDO
 DO JPROF=1,KHORIZ
   DO JLEN=1,KLEN
     DO JLEV=1,NFLEVG
-      IF (PCRWF5(JLEN,JLEV,JPROF) > XRTMINCLW) THEN
-      ZLBDA(JLEN,JLEV,JPROF) = XLBR*( PCRWF5(JLEN,JLEV,JPROF) )**XLBEXR
+      IF (PCRWF5(JLEN,JLEV,JPROF) > RXRTMIN(3)) THEN
+      ZLBDA(JLEN,JLEV,JPROF) = RXLBR*( PCRWF5(JLEN,JLEV,JPROF) )**RXLBEXR
         IF (ZLBDA(JLEN,JLEV,JPROF) < 1.0E120_JPRB) THEN
      ZREFL(JLEN,JLEV,JPROF) = RXCCR*(ZLBDA(JLEN,JLEV,JPROF)**(ZXR-6.0_JPRB))&
     &  *RMOMG_RXALPHAR_RXNUR_6
@@ -237,9 +237,9 @@ ZEXP = 2.0_JPRB*RXBI
 DO JPROF=1,KHORIZ
 DO JLEN=1,KLEN
   DO JLEV=1,NFLEVG
-    IF (PCIWF5(JLEN,JLEV,JPROF) > XRTMINCIW) THEN
+    IF (PCIWF5(JLEN,JLEV,JPROF) > RXRTMIN(4)) THEN
         ! CIT=800 m^(-3) (arbitrary value chosen because prognostic CIT not available)
-       ZLBDA(JLEN,JLEV,JPROF) = XLBI*( PCIWF5(JLEN,JLEV,JPROF) / 800.0_JPRB )**XLBEXI
+       ZLBDA(JLEN,JLEV,JPROF) = RXLBI*( PCIWF5(JLEN,JLEV,JPROF) / 800.0_JPRB )**RXLBEXI
        IF (ZLBDA(JLEN,JLEV,JPROF) < 1.0E120_JPRB) THEN
           ZREFL(JLEN,JLEV,JPROF) = ZREFL(JLEN,JLEV,JPROF)+ZEQICE*ZDMELT_FACT      &
         &    *800.0_JPRB*(ZLBDA(JLEN,JLEV,JPROF)**(-ZEXP))*RMOMG_RXALPHAI_RXNUI_ZEXP
@@ -294,8 +294,8 @@ ZEXP = 2.0_JPRB*RXBS
 DO JPROF=1,KHORIZ
   DO JLEN=1,KLEN
     DO JLEV=1,NFLEVG
-      IF (PCSWF5(JLEN,JLEV,JPROF) > XRTMINCSW) THEN
-       ZLBDA(JLEN,JLEV,JPROF) = XLBS*( PCSWF5(JLEN,JLEV,JPROF) )**XLBEXS
+      IF (PCSWF5(JLEN,JLEV,JPROF) > RXRTMIN(5)) THEN
+       ZLBDA(JLEN,JLEV,JPROF) = RXLBS*( PCSWF5(JLEN,JLEV,JPROF) )**RXLBEXS
          IF (ZLBDA(JLEN,JLEV,JPROF) < 1.0E120_JPRB) THEN
           ZREFL(JLEN,JLEV,JPROF) = ZREFL(JLEN,JLEV,JPROF)+ZEQICE*ZDMELT_FACT      &
         &    *RXCCS*(ZLBDA(JLEN,JLEV,JPROF)**(RXCXS-ZEXP))*RMOMG_RXALPHAS_RXNUS_ZEXP
@@ -358,8 +358,8 @@ ENDDO
 DO JPROF=1,KHORIZ
   DO JLEN=1,KLEN
     DO JLEV=1,NFLEVG
-      IF (PCGWF5(JLEN,JLEV,JPROF) > XRTMINCGW) THEN 
-     ZLBDA(JLEN,JLEV,JPROF) = XLBG*( PCGWF5(JLEN,JLEV,JPROF) )**XLBEXG
+      IF (PCGWF5(JLEN,JLEV,JPROF) > RXRTMIN(6)) THEN 
+     ZLBDA(JLEN,JLEV,JPROF) = RXLBG*( PCGWF5(JLEN,JLEV,JPROF) )**RXLBEXG
         IF (ZLBDA(JLEN,JLEV,JPROF) < 1.0E120_JPRB) THEN
           ZREFL(JLEN,JLEV,JPROF) = ZREFL(JLEN,JLEV,JPROF)+ZREFL_MELT_CONV(JLEN,JLEV,JPROF) &
         &     *RXCCG*(ZLBDA(JLEN,JLEV,JPROF)**(RXCXG-ZEXP))*RMOMG_RXALPHAG_RXNUG_ZEXP

@@ -244,6 +244,9 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !     Y. Seity   2010-03-09: add PFEVN and PFEVL
 !     Y. Bouteloup 2010-03-26 : Add PQLRAD et PQIRAD
 !     Y. Seity : Test TKE > 0.
+!     L. Bengtsson-Sedlar (2010): Introduce cloud diagnostics based on geop. 
+!                               height (LWMOCLOUD), AND cloud-overlap assumptions 
+!                               from C. Wittman 2009 (LACPANMX + WMXOV)
 !     End modifications
 !     --------------------------------------------------------------------------
 
@@ -259,7 +262,7 @@ USE YOMPARAR  ,ONLY : NGPAR    ,NRR      ,NSV      ,MINPRR   ,MINPRS   , &
    &        NRRI     ,NRRL     ,LOWARM   ,NSPLITR  ,NREFROI2 ,NREFROI1 , &
    &        XSW_BANDS,MVQS     , &
    &        LOSEDIC  ,CMF_UPDRAFT, CMF_CLOUD, LMIXUV,NSPLITMICRO       , &
-   &        NSPLITG  ,CSEDIM
+   &        NSPLITG  ,CSEDIM     , LHGT_CLDVAR
 
 USE YOMARPHY  ,ONLY : LMICRO   ,LTURB    ,LMSE     ,LKFBCONV ,LUSECHEM , &
    &        LRDUST   ,LMPA     ,CCOUPLING, LRCO2,LMFSHAL,LRDEPOS
@@ -271,9 +274,9 @@ USE YOMCST   , ONLY : RG       ,RCPD     ,RD       ,RATM     ,RTT      , &
    &        RBETD    ,RALPD    ,RETV     ,RV
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NSW      ,NOZOCL
 USE YOERDI   , ONLY : RCARDI
-USE YOMPHY   , ONLY : LRAYFM   ,LO3ABC   ,LRNUMX, LAEROSUL, LAEROVOL
-USE YOMPHY0  ,ONLY  : XMINLM   ,XMAXLM
-USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,HTKERAF   
+USE YOMPHY   , ONLY : LRAYFM   ,LO3ABC   ,LRNUMX, LAEROSUL, LAEROVOL, LACPANMX
+USE YOMPHY0  , ONLY : XMINLM   ,XMAXLM   ,WMXOV
+USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,HTKERAF, LWMOCLOUD, HWMOHIGH, HWMOLOW   
 USE YOMLDDH  , ONLY : LFLEXDIA
 USE SURFACE_FIELDS_MIX     , ONLY : YSD_VAD
 USE YOMTOPH  , ONLY : NTQSAT  
@@ -1181,7 +1184,7 @@ ENDIF
    ENDDO
   ENDIF
   CALL ARO_ADJUST (ILONMNH,KLEV,NRR,KSTEP+1,&
-   & LOSUBG_COND, LOSIGMAS, &
+   & LOSUBG_COND, LOSIGMAS, CMF_UPDRAFT, LHGT_CLDVAR,&
    & ZDT,ZZZF(KIDIA:KFDIA,:,:),&
    & ZZI_RHODJM(KIDIA:KFDIA,:,:),&
    & ZZI_EXNREFM(KIDIA:KFDIA,:,:),&
@@ -2272,6 +2275,8 @@ IF (LMICRO) THEN
     ZACPRG(JLON,1)=0.5_JPRB*ZACPRG(JLON,1)
   ENDDO
 
+  ZINPRR_NOTINCR=0.0_JPRB
+  ZINPRS_NOTINCR=0.0_JPRB
   ZDT=ZDT/REAL(NSPLITMICRO,JPRB)
   ZZI_THS=ZZI_THS*REAL(NSPLITMICRO,JPRB)
   ZZI_RS=ZZI_RS*REAL(NSPLITMICRO,JPRB) 

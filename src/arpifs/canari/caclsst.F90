@@ -76,7 +76,7 @@ LOGICAL :: LLEX
 
 INTEGER(KIND=JPIM) :: IEND, IHIS, INDEX, IA2, IM2, IJ2, ILDAT, ITAG, &
  & IPROLEC, IREP, IST, JL, JSTGLO, IADAT, IFDAT, IA1, IM1, IJ1, IINF, IBLK, &
- & INECSST
+ & INECSST, INLBSST
 
 REAL(KIND=JPRB) :: ZSL1, ZSL2, ZSL3, ZLICE, ZCAL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -92,6 +92,7 @@ END INTERFACE
 
 #include "cchien.intfb.h"
 #include "updcal.intfb.h"
+#include "disgrid.intfb.h"
 
 !      ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CACLSST',0,ZHOOK_HANDLE)
@@ -424,14 +425,14 @@ IF (INECSST == 1) THEN
 ELSE
 
 !** Try to read SST field from boundary file
-  NLBSST = 1
+  INLBSST = 1
   CLNOMF='ICMSH'//CNMEXP(1:4)//'SST'
   WRITE(NULOUT,*)' Try to read SST from boundary file'
   IPROLEC=1
   INQUIRE(FILE=CLNOMF,EXIST=LLEX)
   IF (.NOT.LLEX) THEN
     WRITE(NULOUT,*)' No boundary file - STRANGE '
-    NLBSST = 0
+    INLBSST = 0
   ELSE
  
     IHIS = 0
@@ -463,15 +464,15 @@ ELSE
 
   IF (NPROC > 1) THEN
     ITAG=MTAGGSUM+146
-    CALL MPL_BROADCAST(NLBSST,KROOT=IPROLEC,KTAG=ITAG,CDSTRING='CACLSST:')
-    IF (MYPROC /= IPROLEC .AND. NLBSST>0) THEN
+    CALL MPL_BROADCAST(INLBSST,KROOT=IPROLEC,KTAG=ITAG,CDSTRING='CACLSST:')
+    IF (MYPROC /= IPROLEC .AND. INLBSST>0) THEN
       CALL DISGRID(1,1,NGPTOT,ZSST)
     ENDIF
   ENDIF
 
 !** Replace climatological SST with SST/T0 from boundary file
 !**
-  IF (NLBSST == 1) THEN
+  IF (INLBSST == 1) THEN
     DO JL = 1,NGPTOT
       IF (ZSST(JL) > 250.0_JPRB) ZFIELD(JL)=ZSST(JL)
     ENDDO

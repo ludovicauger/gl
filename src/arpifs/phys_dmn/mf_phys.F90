@@ -866,7 +866,6 @@ REAL(KIND=JPRB) :: ZTT1(NPROMA,NFLEVG)       ! Temperature at t1 for gnhgw2svd
 
 !     --- Buffers to save the initial value of   ---
 !     --- some pseudo-historical surface buffers ---
-LOGICAL :: LLXFUMSE
 REAL(KIND=JPRB) :: ZHV(NPROMM)
 REAL(KIND=JPRB) :: ZGZ0F(NPROMM)
 REAL(KIND=JPRB) :: ZGZ0HF(NPROMM)
@@ -1094,12 +1093,6 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LMPA)) THEN
   ! are indeed zero in configuration 'E' (NMI).
 
   TSPHY = MAX(PDTPHY,1.0_JPRB)
-  ! initialisation for surfex if XFU
-  LLXFUMSE=.FALSE.
-  IF (CDCONF == 'X') THEN
-    LLXFUMSE=.TRUE.
-  ENDIF
-
 
   ! CALL PARAMETERISATIONS
 
@@ -2205,13 +2198,6 @@ IF (LMPA.AND.(.NOT.LDLADNMI)) THEN
 
   !      4.1  CALL APL_AROME
   !           --------------
-  ! add a key for surfex in order not to increment surfex timer in 0 XFU step.
-
-   LLXFUMSE=.FALSE.
-   IF (CDCONF == 'X') THEN
-     LLXFUMSE=.TRUE.
-   ENDIF
-
 
   !  Define AROME's pointer for ZTENDGFL
 ! ZTENDR     

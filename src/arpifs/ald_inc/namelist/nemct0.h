@@ -6,7 +6,7 @@ NAMELIST/NEMCT0/NBICOU,NBICOT,NBICOQ,NBICOP,&
                &NBICPD,NBICVD,NECRIPL,&
                &NECOAD,NECOTL,LE0COTA,LQCPL,&
                &NFRLSG,N1LSG,NLSGTS,LRDLSG,LEQLIMSAT,&
-               &LESPCPL
+               &LESPCPL,L_ZERO_EZONE,L_GPQ_BDIFF
 
 !     ------------------------------------------------------------------
 

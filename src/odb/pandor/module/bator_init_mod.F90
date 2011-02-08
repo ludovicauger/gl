@@ -10,7 +10,8 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, &
                        & zent, ncinlv, ncioch, zwagon, ncivnm, &
                        & batnam, batout, it_date_slot, inbslot, ndate, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
-                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq
+                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq,&
+                       & LMFBUFR
 USE BATOR_IMPR_MOD
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATTSQ, &
                        & NSCAT2SQ, NSCAT3SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
@@ -353,6 +354,8 @@ SUBROUTINE bator_initloc
     TS_GEOWIND(xx)%t_select = SATOBSWIND('TBD',0,.FALSE.,-9,-9,.TRUE.)
   ENDDO
 
+if(LMFBUFR) then
+
 ! ----->> actual (36t1) default values for AMSUA selection structure
   TS_AMSUA(206)%t_select%ChannelsList(:) = -1
   TS_AMSUA(206)%t_select%TabFov(1:15) = (/ 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29 /)
@@ -449,6 +452,7 @@ else
   TS_AMSUB(223)%t_select%TabFovInterlace(:) = -1
   TS_AMSUB(223)%t_satsens%ModSensor = 15
 
+endif
 ! ----->> actual (36t1) default values for HIRS selection structure
   TS_HIRS(207)%t_select%ChannelsList(:) = -1
   TS_HIRS(207)%t_select%TabFov(1:14) = (/ 1,5,9,13,17,21,25,29,33,37,41,45,49,53 /)
@@ -494,7 +498,7 @@ else
   TS_AIRS(784)%t_select%TabFov(1:35) = (/ 13,14,15,19,20,21,25,26,27,31,32,33,37,38,39,43,44,45,&
                                         & 49,50,51,55,56,57,61,62,63,67,68,69,73,74,75,79,80 /)
 
-! ----->> actual (35t2) default values for GEOWIND selection structure
+! ----->> actual (36t1) default values for GEOWIND selection structure
   TS_GEOWIND(54)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
   TS_GEOWIND(54)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
   DO xx=55,56

@@ -47,7 +47,7 @@ INTEGER(KIND=JPIM) :: I_NVARB, I_NVARC, I_NDEBUG
 LOGICAL :: LLERR,LLMAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 namelist/namblendsur/ CL_FNAME1,CL_FNAME2,CL_FNAME3,ZSIGNL,ZSIGNS,CL_CVARB,CL_CVARC,&
- & I_NVARB, I_NVARC, I_NDEBUG, INIVER  
+ & I_NVARB, I_NVARC, I_NDEBUG  
 
 !      -----------------------------------------------------------------
 
@@ -124,7 +124,6 @@ IF ( IOS .NE. 0 ) THEN
   STOP 1
 ENDIF
 read (NULNAM,namblendsur)
-CLOSE(NULNAM)
 
 write(*,*) "FILE NAMES"
 write(*,*) CL_FNAME1,' ',CL_FNAME2,' ',CL_FNAME3
@@ -169,15 +168,6 @@ IF (INC /= 0) THEN
    & IDATEF1(3),IDATEF1(2),IDATEF1(1),ILMO,6)  
 ENDIF
 IUDATE=IDATEF1(1)*10000+IDATEF1(2)*100+IDATEF1(3)
-
-LLERR=.TRUE.
-OPEN (NULNAM,FILE='fort.4',STATUS='OLD',FORM='FORMATTED',ERR=904)
-LLERR=.FALSE.
-904  CONTINUE
-IF (LLERR) THEN
-  WRITE(NULOUT,'(''blendsur : namelist - problem to open fort.4'')')
-  CALL ABOR1('BLENDSUR : namelist - problem to open fort.4')
-ENDIF
 
 CALL SUDYNCORE          ! yomdyncore
 CALL SUCST(6,IUDATE,IUSSSS,0)

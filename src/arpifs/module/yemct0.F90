@@ -76,7 +76,6 @@ SAVE
 !               generating forecast differences 
 !               (used in arp/setup/suctrl_gflattr.F90) i.e. in the AROME case 
 
-
 INTEGER(KIND=JPIM), PARAMETER :: JPLSGT=20
 INTEGER(KIND=JPIM) :: NLSGTS(0:JPLSGT)
 INTEGER(KIND=JPIM) :: NBICOU

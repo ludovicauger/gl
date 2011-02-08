@@ -74,6 +74,7 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
 !   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !   K. Yessad (Nov 2009): prune lpc_old.
+!   M. Hortal Oct 2010: Elimination of the extension zone from GP comp.
 ! End Modifications
 !------------------------------------------------------------------------------
 

@@ -100,6 +100,7 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
 ! 01 variables declaration
 ! ------------------------
 
+  USE BATOR_MODULE, ONLY :  LMFBUFR
   CHARACTER(LEN=*), INTENT(IN)     :: filename
   CHARACTER(LEN=256)               :: cl_error
   INTEGER(KIND=jpim),INTENT(OUT)   :: err
@@ -250,7 +251,7 @@ SUBROUTINE PrintMessages(sensor,kobstot,kobscurrent,kwtot,kwcurrent,iterr,kerrco
   IF (iterr(6) > 0) WRITE(batout,'(5X,"WARNING - Incorrect sensor found :",X,I9)') iterr(6)
   IF (iterr(7) > 0) WRITE(batout,'(5X,"WARNING - No valid data found :",4X,I9)') iterr(7)
   SELECT CASE (sensor)
-  CASE ('iasi')
+  CASE ('iasi','iasi2')
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - Pb nb-canal /= 314 :",I9)') iterr(10)
     IF (iterr(11) > 0) WRITE(batout,'(5X,"Bad Quality Flag :",I9)') iterr(11)
     IF (iterr(12) > 0) WRITE(batout,'(5X,"WARNING - Pb mesure aberrante :",I9)') iterr(12)
@@ -2441,10 +2442,6 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
     inbwbodies  = 0 ! idem, init nb bodies vent bufr
     idxord(:)   = (/(j,j=0,jpmxwbodies-1)/) !by default, idxord(j)=j
 
-! qq initialisations avant de lire le subset
-    nbwsol = 0  ! valeur min de solutions vents par defaut, info actualisee par NScaWSolMax_DcdAscat versus bufr 
-    inbwbodies = 0 ! idem, init nb bodies vent bufr
-
 ! controle lat/lon
     vlat = values(j*kel+13)
     vlon = values(j*kel+14)
@@ -2647,6 +2644,7 @@ END SUBROUTINE Ascat
 !           20/08/2009 F. Guillaume : preparation à la remise en forme de la subroutine
 !           25/05/2010 E. WATTRELOT : correctif sensibilite des radars
 !           18/06/2010 F. Guillaume : call to ABOR1() instead using STOP
+!   25/05/2010 E. WATTRELOT : correctif sensibilite des radars
 !**************************************************************************************************
 !SUBROUTINE Radarv(nomfic,kobs,kw,kel,kfic,tconfig,iterr)
 SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
@@ -3080,6 +3078,7 @@ END SUBROUTINE bator_lbufr_radar
 !           20/08/2009 F. Guillaume : remise en forme de la subroutine
 !           30/03/2010 V. GUIDARD : correctif sur le code qualite utilise
 !           05/05/2010 F. Guillaume : adaptation pour traiter le nouveau template (code qualite)
+!   05/05/2010 F. GUILLAUME : adaptation pour traiter le nouveau template (code qualite)
 !**************************************************************************************************
 SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -3188,21 +3187,22 @@ NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
     ENDIF
 
 ! - controle flag qualite
-    IF (tconfig%iindice(040020) /= -1) THEN
-      IF (BTEST(NINT(values(j*kel+tconfig%iindice(040020))),4)) THEN
-        iterr(11) = iterr(11) + 1
-        CYCLE subset
-      ELSE
-        iflag = 0
-      ENDIF
-    ELSE
-      IF (values(j*kel+tconfig%iindice(033060)) == rabsi .OR. NINT(values(j*kel+tconfig%iindice(033060))) == 1) THEN
-        iterr(11) = iterr(11) + 1
-        CYCLE subset
-      ELSE
+!    IF (tconfig%iindice(040020) /= -1) THEN
+  !    IF (BTEST(NINT(values(j*kel+tconfig%iindice(040020))),4)) THEN
+  !      iterr(11) = iterr(11) + 1
+  !      CYCLE subset
+  !    ELSE
+  !      iflag = 0
+  !    ENDIF
+  !   ELSE
+  !    write(batout,*) values(j*kel+tconfig%iindice(033060)),values(j*kel+tconfig%iindice(033060))
+  !    IF (values(j*kel+tconfig%iindice(033060)) == rabsi .OR. NINT(values(j*kel+tconfig%iindice(033060))) == 1) THEN
+  !      iterr(11) = iterr(11) + 1
+  !      CYCLE subset
+  !    ELSE
         iflag = NINT(values(j*kel+tconfig%iindice(033060)))
-      ENDIF
-    ENDIF
+  !    ENDIF
+  !  ENDIF
 
 ! - recuperation et controle lat/lon
     vlat=values(j*kel+tconfig%iindice(005001))

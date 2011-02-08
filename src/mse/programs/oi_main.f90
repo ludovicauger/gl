@@ -16,6 +16,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   (05/2008)  : The I/O of this version follow the newly available LFI format in SURFEX  
 !   (01/2009)  : Read directly atmospheric FA files using XRD library instead of using "edf"
 !   (06/2009)  : Modifications to allow the assimilation of ASCAT superficial soil moisture
+!   (12/2010)  : SST and LST updated in separate routines
 !     R. El Khatib 30-Apr-2010 Allocation of Surfex elementary surfaces
 !
 ! ******************************************************************************************

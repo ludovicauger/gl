@@ -257,6 +257,8 @@ USE MODULE_OBB1_MIX,ONLY : SUOBB
 !        K. Yessad (Nov 2009): prune lpc_old.
 !        K. Yessad (Jan 2010): revised code for obs horiz interpolator (first draft)
 !	 H.Varella : 2010-04-20 Divergence included
+!        M. Hortal 29-Oct-2010 : elimination of the extension zone 
+!                             from GP comp.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

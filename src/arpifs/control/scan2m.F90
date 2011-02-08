@@ -134,6 +134,7 @@ SUBROUTINE SCAN2M(CDCONF)
 !   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !   K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !   K. Yessad (Jan 2010): revised code (first draft)
+!   M. Hortal 29-Oct-2010: Eliminate the extension zone from GP comp.
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -514,8 +515,8 @@ IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
     ENDIF
     IF (.NOT.LELAM) THEN
       CALL SLEXTPOL(NSLWIDE,NSLWIDE,&
-       & NASLB1,NDGSAG,NDGENG,NDGSAL,NDGENL,NFLDOBB1,NSLSTA,NSLONL,NSLOFF,&
-       & NDGLG,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NFIXSFLD,3,&
+       & NASLB1,IDGSAG,IDGENG,IDGSAL,IDGENL,NFLDOBB1,NSLSTA,NSLONL,NSLOFF,&
+       & IDGLG,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NFIXSFLD,3,&
        & RPAROB1,ZOBBUF1,KMASK2=MASK_SL2)  
     ELSE
       CALL ESLEXTPOL(NSLWIDE,NSLWIDE,&

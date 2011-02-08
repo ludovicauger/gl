@@ -20,5 +20,6 @@
                      & LMKCMARPL, NLON_GRIB, NLAT_GRIB, ASCAT_RESOL,&
                      & SIGMAO_COEF, INbTypeObs, &
                      & TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_AMSUB, &
-                     & TS_HIRS, TS_AIRS, TS_GEOWIND,nscawsolmax_dcdascat
+                     & TS_HIRS, TS_AIRS, TS_GEOWIND,nscawsolmax_dcdascat,&
+                     & LMFBUFR
 
