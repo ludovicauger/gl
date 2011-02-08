@@ -129,6 +129,12 @@ BDSTRATEGY=operational     # Which boundary strategy to follow
                            # NOTE for 35h1 and cool start cycle, BDSTRATEGY 
                            # needs to be set to RCR_operational/operational 
 
+if [ "$BDSTRATEGY" = jb_ensemble -a $DTG -ge 2010010100 ]; then
+   export BDCYCLE=12
+elif [ "$BDSTRATEGY" = jb_ensemble ]; then
+   export BDCYCLE=24
+fi
+
 # **** Paths to archive ****
 ARCHIVE=$HM_DATA/archive/$YY/$MM/$DD/$HH/    # Archive
 ECFSLOC=ectmp                           # Archiving site at ECMWF-ECFS: "ec" or ECFS-TMP "ectmp"

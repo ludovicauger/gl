@@ -42,6 +42,9 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
       trigger ( Build == complete and ( MakeCycleInput:YMD lt ( Postprocessing:YMD + 3 )))
 
       family MARS
+if( $ENV{BDSTRATEGY} eq 'jb_ensemble' )
+         complete 1
+endif
          trigger ( ../InitRun == complete )
          task MARS_stage_obs
 if( ( $ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none' ) || $ENV{COMPCENTRE} ne 'ECMWF' )
@@ -97,6 +100,7 @@ endif
          family Boundaries
             trigger ( Climate == complete and ../MARS/MARS_stage_bd == complete )
                task Boundary_strategy
+                  edit StartHour $ENV{StartHour}
 loop(N,0,$ENV{BDLLMAX},$ENV{BDINT})
             family LBC@N@
                trigger ( Boundary_strategy == complete )
