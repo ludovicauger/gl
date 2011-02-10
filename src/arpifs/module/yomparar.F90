@@ -59,6 +59,7 @@ CHARACTER (LEN=4)  :: CMF_UPDRAFT  ! Type of Mass Flux Scheme
 CHARACTER (LEN=4)  :: CMF_CLOUD  ! type of cloud scheme associated with MF Scheme
                                      ! 'NONE', 'DIRE' or 'STAT'
 LOGICAL            :: LMIXUV    ! True if mixing of momentum
+LOGICAL            :: LHGT_CLDVAR  ! Height dependent cloud variance
 
 ! * for the squall line case:
 LOGICAL :: LSQUALL ! use for the squall line case
