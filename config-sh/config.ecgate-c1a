@@ -134,3 +134,6 @@ export RSYNC_EXCLUDE='--exclude=.svn --exclude=Precompiled'
 export SVN=/usr/local/apps/subversion/1.6.11/ILP32/bin/svn
 
 export PERM=/perm/ms/$GROUP/$USER
+
+# ECFS
+export ECFS_SYS_PATH=/usr/local/ecfs/prodn
