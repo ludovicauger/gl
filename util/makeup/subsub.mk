@@ -60,10 +60,17 @@ endif
 	\cd $(<D); $(FC) $$incl $(FCFLAGS) $(FCFIXED) $(AUTODBL) -c $(<F)
 	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
 
+ifeq ($(filter mse mpa surfex,$(PROJ)),)
 %.o : %.F90
 	@echo                      "$(FC) $(FCFLAGS) $(FCFREE) -c $<"
 	@set -e; \cd $(<D); $(FC) $(INCL) $(FCFLAGS) $(FCFREE) -c $(<F)
 	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
+else
+%.o : %.F90
+	@echo                      "$(FC) $(FCFLAGS) $(FCFREE) $(AUTODBL) -c $<"
+	@set -e; \cd $(<D); $(FC) $(INCL) $(FCFLAGS) $(FCFREE) $(AUTODBL) -c $(<F)
+	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
+endif
 
 clean:  tidy
 	@/bin/rm -f *.o *.a *.so *.la *.$(MOD) || :
@@ -102,6 +109,7 @@ tidy:
 
 ifeq ($(PROJ),utilgl)
 FCFLAGS += $(DALADIN)
+FCFLAGS += $(AUTODBL)
 endif
 
 ifeq ($(PROJ),utiloulan)
@@ -121,5 +129,9 @@ endif
 ifeq ($(PROJ),bufr)
 FCFLAGS += $(BUFR_FCFLAGS)
 CCFLAGS += $(BUFR_CCFLAGS)
+endif
+
+ifeq ($(PROJ),surfex)
+FCFLAGS += $(ESCAPE)
 endif
 

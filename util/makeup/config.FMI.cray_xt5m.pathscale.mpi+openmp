@@ -65,6 +65,10 @@ ifeq ($(PROJ),arp)
 %.o:  FCFLAGS := $(subst -O3,-O2,$(FCFLAGS))
 endif
 
+ifeq ($(PROJ),mse)
+aro_ground_param.o:  FCFLAGS := $(subst -O3,-O2,$(FCFLAGS))
+endif
+
 #-- Suddenly FMI's Cray has problems with this routine -- temporary "fix" below:
 #ifeq ($(PROJ),gribex)
 #gbitmap.o:

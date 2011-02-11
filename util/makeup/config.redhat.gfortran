@@ -11,17 +11,15 @@ BYTESWAPIO=-fconvert=big-endian
 MOD=mod
 
 FOPT=-O3 -fbacktrace -fno-second-underscore
-#FOPT=-O0 -fbacktrace -fno-second-underscore
 
 COPT=-O3 -rdynamic
-#COPT=-O0 -rdynamic
 
 DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES
 
-CC=gcc44 -g
+CC=gcc44 -g -fopenmp
 CCFLAGS=$(COPT) $(DEFS)
 
-FC=gfortran44 -g
+FC=gfortran44 -g -fopenmp
 FCFLAGS=$(FOPT) $(DEFS) $(BYTESWAPIO)
 
 FCFREE=-ffree-form
@@ -31,7 +29,7 @@ AUTODBL=-fdefault-real-8 -fdefault-double-8 -DREAL_8
 LD=$(FC)
 LDFLAGS=-Wl,-M -Wl,-export-dynamic
 
-# Assumes OpenMPI
+# Assumes MPICH2
 
 MPIDIR=/home/sbs/mpich2-install
 
@@ -45,7 +43,7 @@ POSTSEARCH=-Wl,--end-group
 #YACCLEX_LIBS=-ly -lm
 YACCLEX_LIBS=-lm
 
-LDCC=gcc -O3 -DLINUX
+LDCC=gcc44 -O3 -DLINUX
 
 # util/auxlibs/{rgb, gribex, bufr}
 

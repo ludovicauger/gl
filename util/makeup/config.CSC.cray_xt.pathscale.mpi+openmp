@@ -55,6 +55,10 @@ ifeq ($(PROJ),arp)
 %.o:  FCFLAGS := $(subst -O3,-O2,$(FCFLAGS))
 endif
 
+ifeq ($(PROJ),mse)
+aro_ground_param.o:  FCFLAGS := $(subst -O3,-O2,$(FCFLAGS))
+endif
+
 # util/auxlibs/{rgb, gribex, bufr}
 
 RGB_FCFLAGS=$(AUTODBL) $(BYTESWAPIO)
@@ -67,5 +71,6 @@ BUFR_FCFLAGS=$(AUTODBL) $(BYTESWAPIO) -DUSE_NO_POINTERS -DPOINTER_64 -DINTEGER_I
 BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\" -Dlinux -DFOPEN64
 
 AUXSOURCES=sources.crayxt
+
 
 

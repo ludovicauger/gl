@@ -11,7 +11,7 @@ BYTESWAPIO=-fconvert=big-endian
 
 MOD=mod
 
-FOPT=-O3 -fbacktrace -fno-second-underscore -finit-logical=true
+FOPT=-O3 -fbacktrace -fno-second-underscore
 
 COPT=-O3 -rdynamic
 
@@ -31,7 +31,8 @@ AUTODBL=-fdefault-real-8 -fdefault-double-8 -DREAL_8
 
 LD=$(FC)
 LDFLAGS=-Wl,-M -Wl,-export-dynamic
-SYSLIBS=-L$(MPICH_DIR)/lib -lmpich_threadm
+
+SYSLIBS=-L/home/csc/sbs/lib -llapack.gnu -lblas.gnu -L$(MPICH_DIR)/lib -lmpich_threadm
 
 RANLIB=ls -l
 

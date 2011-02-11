@@ -42,7 +42,7 @@ include $(DEFAULTS)
 include $(CONFIG)
 
 #-- Pass args on
-THIS_HURTS=$(shell echo "$(MAKEFLAGS)" | perl -pe 's/^.*?--\s+//; s/\b([a-z])\b/-\1/g;')
+THIS_HURTS=$(shell echo "$(MAKEFLAGS)" | perl -pe 's/^.*?--\s+//; s%\b([a-z])\b([^/])%-\1\2%g;')
 
 all: rsync masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
 
@@ -185,7 +185,7 @@ Link2:	dummies.c dummies.o $(LIBSFULL)
 ReLink:	
 	$(LD) $(LDFLAGS) master.o C_code.o $(ODBGLUE).o $(PRESEARCH) $(LIBS) $(POSTSEARCH) dummies.o \
 	 -L$(LIBDISK) -lodbdummy $(MY_SYSLIBS) $(SYSLIBS) -o $(EXE) > $(LOADMAP)
-	-chmod u+x $(EXE)
+	[[ -x $(EXE) ]] || /bin/rm -f Link1 Link2 dummies.* $(UNDEFS)
 	-file $(EXE)
 	-size $(EXE)
 	ls -l $(EXE)
@@ -206,6 +206,9 @@ dummies.o: dummies.c
 
 fclibs:
 	@$(CMDROOT)/make_fclibs -f "$(FC)" -l "$(LD)" -s "$(SYSLIBS)" $(OPTS) 2>/dev/null
+
+show_fclibs:
+	$(CMDROOT)/make_fclibs -f "$(FC)" -l "$(LD)" -s "$(SYSLIBS)" $(OPTS) -S
 
 precompiled:
 	$(CMDROOT)/make_precompiled $(PRECOMPILED) $(ALL_EXES)
@@ -276,7 +279,7 @@ tidy:
 		tidy ; \
 	done
 
-.PHONY: all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs precompiledi rsync intfb modpath
+.PHONY: all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs show_fclibs precompiledi rsync intfb modpath
 
 #-- Less important stuff below this line 
 

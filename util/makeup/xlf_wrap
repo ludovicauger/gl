@@ -7,21 +7,21 @@ file="$@"
 
 comphot=-qnohot
 
-comp=
-grep -q '^\!\$' $file
-if [[ $? -eq  0 ]] ; then
+##comp=
+##grep -q '^\!\$' $file
+##if [[ $? -eq  0 ]] ; then
   comp="-qsmp=omp"
   grep -qi '^\@PROCESS NOOPTIMIZE' $file
   if [[ $? -eq  0 ]] ; then
    comp="-qsmp=omp:noopt"
-   comphot="-qnohot"
+##   comphot="-qnohot"
   fi
   echo "$command" | grep -q '\-O'
   if [[ $? -ne 0 ]] ; then
     comp="-qsmp=omp:noopt"
-    comphot="-qnohot"
-  fi
+##    comphot="-qnohot"
 fi
+##fi
 
 comp1=
 grep -qi '^\@PROCESS HOT' $file

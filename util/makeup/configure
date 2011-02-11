@@ -352,6 +352,26 @@ tmp=$(echo "$monou" | perl -pe 's/^.*:oulan.*$/1/')
   OUROOT=$(\cd $OUROOT; pwd)
 }
 
+#-- Define NETCDFINC (check your config first)
+
+found=1
+egrep '^NETCDFINC=' $config >/dev/null 2>&1 || found=0
+if [[ $found -eq 1 ]] ; then
+  netcdfinc=$(egrep '^NETCDFINC=' $config | tail -1 | awk -F= '{print $2}' | perl -pe 's/^\s+//' | awk '{print $1}')
+else
+  d=dummies
+  /bin/rm -f $d # Just a symbolic link to $AUXROOT/${d}_<latest_version>
+  dlatest=$(\cd $AUXROOT; \ls -dC1 ${d}_* | sort | tail -1)
+  REL_AUXROOT=$(echo "$AUXROOT" | sed "s|$BASEROOT|..|")
+  ln -s $REL_AUXROOT/$dlatest $d
+  netcdfinc="$ROOT/dummies/netcdfdummy"
+fi
+
+if [[ -f "$netcdfinc/netcdf.inc" ]] ; then
+  netcdfinc="-I $netcdfinc "
+else
+  netcdfinc=""
+fi
 
 #-- Make interface blocks (if not available)
 
@@ -562,7 +582,7 @@ if [[ ! -f $inclpath ]] ; then
   done
 
   INCLDIRS="-I . -I \$ROOT/.intfb$(echo "$ALLACC" | sed 's|[@]| -I \$ROOT|g')"
-  INCLPACK="-I . -I \$(ROOT)/.modpath -I \$(MPIDIR_INCL) -I \$(ROOT)/.intfb$(echo "$INCACC" | sed 's|[@]| -I \$\(ROOT\)|g')"
+  INCLPACK="-I . ${netcdfinc}-I \$(ROOT)/.modpath -I \$(MPIDIR_INCL) -I \$(ROOT)/.intfb $(echo "$INCACC" | sed 's|[@]| -I \$\(ROOT\)|g')"
   if [[ X"$modincl" != X ]] ; then
     INCLPACK="$INCLPACK$(echo "@@@$INCLPACK" | perl -pe 's/-I/###/g')"
     INCLPACK=$(echo "$INCLPACK" | perl -pe 's/[@][@][@]/ /; s/[#][#][#]/-'"$modincl"'/g')
@@ -787,7 +807,7 @@ do
 	      if [[ -f $mkfile2.$d ]] ; then
                 # Preserve line uniqueness
                 uniq < $mkfile2.$d > $_Makefile.6
-                # Get rid of circular refs, if any, using in-place perl-massage
+                # Get rid of circular refs, if any
                 perl -pe 's/^(\S+):(.*)\b\1\b(.*)/\1:\2\3/' < $_Makefile.6 > $mkfile2.$d
                 # Cross project dependencies 
                 echo " "  >> $mkfile2.$d
@@ -885,7 +905,7 @@ meik=$(basename $(whence gmake 2>/dev/null || echo "make"))
 /bin/rm -f makefile
 echo "MAKE=$meik" > makefile
 cat >> makefile <<'EOF'
-THIS_HURTS=$(shell echo "$(MAKEFLAGS)" | perl -pe 's/^.*?--\s+//; s/\b([a-z])\b/-\1/g;')
+THIS_HURTS=$(shell echo "$(MAKEFLAGS)" | perl -pe 's/^.*?--\s+//; s%\b([a-z])\b([^/])%-\1\2%g;')
 OPTS=
 
 BASEROOT=$(shell dirname $(shell pwd))
@@ -897,7 +917,7 @@ all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exe
 	 $(MAKE) --no-print-directory -f $(CMDROOT)/main.mk $(MFLAGS) $(OPTS) MAKE="$(MAKE)" CONFIGMK=$(CONFIGMK) $(THIS_HURTS) $@
 	@date
 
-fclibs modpath:
+fclibs show_fclibs modpath:
 	@$(MAKE) --no-print-directory -f $(CMDROOT)/main.mk $(MFLAGS) $(OPTS) MAKE="$(MAKE)" CONFIGMK=$(CONFIGMK) $(THIS_HURTS) $@
 EOF
 
@@ -1002,12 +1022,33 @@ echo "The configure file $configmk follows :"
 echo "" 
 cat $configmk
 echo "" 
-echo "Done."
 
-if [[ $rsync -eq 1 ]] ; then
-  echo ""
-  echo "Before 'gmake' please give : cd $SAVEROOT"
-  echo ""
+if [[ "$FCLIBS" = "ERROR" ]] ; then
+  echo "${FCLIBS}: Could not resolve FCLIBS= for your $configmk"
+  echo "  Your linking will most likely fail unless you fix the problem"
+  echo "  Please see your config-file first, then perhaps util/makeup/make_fclibs"
+  echo "  Usually the library path (-L) or library names (-l) are wrong"
+  echo "Try to see what's wrong by issuing first the commands :"
+  echo "  cd $SAVEROOT"
+  echo "  make show_fclibs"
+  echo "Once you've fixed the problem, do run :"
+  echo "  make rsync"
+  echo "  make fclibs"
+  echo "Then cut'n'paste the output after the FCLIBS= in your $configmk"
+  echo " i.e. you don't have to rerun the lengthy configure again"
+  echo " "
+  echo "**************************************************************************************"
+  echo "*** ERROR : Your subsequent make WILL fail unless you fix the problem above first !! *"
+  echo "**************************************************************************************"
+  rc=1
+else
+  if [[ $rsync -eq 1 ]] ; then
+    echo ""
+    echo "Before 'gmake' please give : cd $SAVEROOT"
+    echo ""
+  fi
+  echo "Done."
+  rc=0
 fi
 
 if [[ -f $cmd_nss && $cmd_nss != "/dev/null" ]] ; then
@@ -1015,3 +1056,6 @@ if [[ -f $cmd_nss && $cmd_nss != "/dev/null" ]] ; then
 fi
 
 date
+
+exit $rc
+
