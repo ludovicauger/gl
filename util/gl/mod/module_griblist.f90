@@ -665,7 +665,7 @@ MODULE griblist
      ELSE
         ! A and B are stored separated
         glist%afull=zsec2(zstart+1:zstart+glist%geo%nlev)
-        glist%bfull=zsec2(zstart+glist%geo%nlev+1:zstart+1+2*glist%geo%nlev)
+        glist%bfull=zsec2(zstart+glist%geo%nlev+1:zstart+2*glist%geo%nlev)
      ENDIF
   ENDIF
 
