@@ -114,8 +114,10 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
     SELECT CASE(readkey(i)%ppp)
     CASE(001)
-       IF ( readkey(i)%ttt == 125 ) do_p  = .TRUE.
+       IF ( readkey(i)%ttt == 125 .OR. &
+            readkey(i)%ttt == 109 ) do_p  = .TRUE.
     CASE(006)
+       do_fif= .TRUE.
        do_fi = .TRUE.
        do_t  = .TRUE.
        do_q  = .TRUE.
@@ -295,7 +297,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
     ALLOCATE(mslp(geo%nlon,geo%nlat))
 
-    CALL pmslcom(ps,fis,t2m,mslp,               &
+    CALL pmslcom(ps,fis,t2m,mslp,                &
                  geo%nlon,geo%nlat)
     CALL mslphor(geo%nlon,geo%nlat,geo%nlev,     &
                  fis,pf,ph,t,q,mslp)
@@ -356,7 +358,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
     ! Correct pressure to station height
     !
 
-    CALL shpcom(geo%nlon*geo%nlat,geo%nlev,     &
+    CALL shpcom(geo%nlon*geo%nlat,geo%nlev,      &
                 sfis(1:geo%nlon),fis,t2m,ps,     &
                 fif,pf,shp)
 
@@ -470,10 +472,16 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
     ELSEIF ( readkey(i)%ttt == 109 ) THEN
 
        SELECT CASE(readkey(i)%ppp)
+       CASE(001)
+          IF (readkey(i)%pos == -1 ) THEN
+             DO ii=1,geo%nlev
+                IF ( ii == readkey(i)%lll ) allfld(:,:,i) = pf(:,:,ii)
+             ENDDO
+          ENDIF
        CASE(006)
           IF (readkey(i)%pos == -1 ) THEN
              DO ii=1,geo%nlev
-                IF ( ii == readkey(i)%lll ) allfld(:,:,i) = fi(:,:,ii)
+                IF ( ii == readkey(i)%lll ) allfld(:,:,i) = fif(:,:,ii)
              ENDDO
           ENDIF
        CASE(017)
