@@ -1,6 +1,4 @@
 subroutine dates_demo
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
 !
 ! Conseils a l'utilisateur:
@@ -50,13 +48,9 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !       E5: Minute
 !       R1: Seconde
 ! --------------------------------------------------------------
-
-
-IMPLICIT NONE
+!IMPLICIT NONE
 end
 subroutine date_plus_ech(kan,kmo,kqu,psssss,pstati,cdtit)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
 ! Ecriture en clair d'une date de type BASE 2000.01.15 00:00 +72H VALID 2000.01.18 15:00.
 ! --------------------------------------------------------------
@@ -88,8 +82,6 @@ character *(*) cdtit
 ! Date de validité.
 !-------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DATE_PLUS_ECH',0,ZHOOK_HANDLE)
 zs=0.
 zsssss=psssss/3600.
 ihe=int(zsssss) ! heure de la base.
@@ -162,11 +154,8 @@ else
         &'BASE ',kqu,'.',kmo,'.',kan,' ',ihe,':',imi,' UTC + ',clech(1:len_trim(clech))&
         &,' VALID ',iquv,'.',imov,'.',ianv,' ',ihev,':',imiv,' UTC'
 endif
-IF (LHOOK) CALL DR_HOOK('DATE_PLUS_ECH',1,ZHOOK_HANDLE)
 end
 subroutine datc(kaaaa,kmm,kqq,khh,kmi,kss,kjs,cdjs,cddt)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
 ! **** *datc* Date courante machine.
 ! --------------------------------------------------------------
@@ -220,8 +209,6 @@ data cljour/'Dim','Lun','Mar','Mer','Jeu','Ven','Sam'/
 ! Date courante à la f90.
 !-------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DATC',0,ZHOOK_HANDLE)
 clgol1=' '
 clgol2=' '
 clgol3=' '
@@ -255,11 +242,8 @@ cdjs=cljour(kjs)
 !
 write(cddt,fmt='(i4.4,a,2(i2.2,a),2a,i2.2,a,i2.2,a,i2.2)') &
 &kaaaa,'_',kmm,'_',kqq,'_',cdjs,'_',khh,':',kmi,':',kss
-IF (LHOOK) CALL DR_HOOK('DATC',1,ZHOOK_HANDLE)
 end
 subroutine amqhms_vers_dj(kaaaa,kmm,kqq,khh,kmn,ps,pdj)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
 ! **** *amqhms_vers_dj*
 ! --------------------------------------------------------------------------
@@ -295,8 +279,6 @@ INTEGER(KIND=4) :: KQQ
 REAL(KIND=8) :: PDJ
 REAL(KIND=8) :: PS
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('AMQHMS_VERS_DJ',0,ZHOOK_HANDLE)
 idate1=20000101
 idate2=kaaaa*10000+kmm*100+kqq
 !
@@ -313,11 +295,8 @@ call ecartdj(idate1,idate2,iecart)
 !
 pdj=2451545.0- 0.5 +real(iecart)+real(khh)/24. &
 & +real(kmn)/1440.+ps/86400.
-IF (LHOOK) CALL DR_HOOK('AMQHMS_VERS_DJ',1,ZHOOK_HANDLE)
 end
 subroutine daplus(kdat1,kopt,kdelt,kdat2)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
 ! **** *DAPLUS* Quelle sera la date dans n jours (ou heures, etc...)?
 ! --------------------------------------------------------------------------
@@ -365,16 +344,11 @@ INTEGER(KIND=4) :: KDAT1
 INTEGER(KIND=4) :: KDAT2
 INTEGER(KIND=4) :: KDELT
 INTEGER(KIND=4) :: KOPT
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DAPLUS',0,ZHOOK_HANDLE)
 call gregod(kdat1,kopt,igre)
 igre=igre+kdelt
 call gregoi(igre,kopt,kdat2)
-IF (LHOOK) CALL DR_HOOK('DAPLUS',1,ZHOOK_HANDLE)
 end
 subroutine daplusj(k1,kec,k2)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
 ! **** *daplusj* Date dans n jours.
 ! --------------------------------------------------------------
@@ -407,14 +381,9 @@ IMPLICIT NONE
 INTEGER(KIND=4) :: K1
 INTEGER(KIND=4) :: K2
 INTEGER(KIND=4) :: KEC
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DAPLUSJ',0,ZHOOK_HANDLE)
 call daplus(k1,1,kec,k2)
-IF (LHOOK) CALL DR_HOOK('DAPLUSJ',1,ZHOOK_HANDLE)
 end
 subroutine dapluss(cd1,kec,cd2)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
 ! **** *dapluss* Date dans n secondes.
 ! --------------------------------------------------------------
@@ -462,8 +431,6 @@ character*(*) cd1,cd2
 ! On lit les dates sur des entiers.
 ! -------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DAPLUSS',0,ZHOOK_HANDLE)
 read(cd1,fmt='(i8,3i2)') iamq1,ih1,im1,is1
 !
 ! -------------------------------------------------
@@ -492,11 +459,8 @@ im2=ireste/60
 ireste=ireste-60*im2
 is2=ireste
 write(cd2,fmt='(i8,3i2.2)') iamq2,ih2,im2,is2
-IF (LHOOK) CALL DR_HOOK('DAPLUSS',1,ZHOOK_HANDLE)
 end
 subroutine dj_vers_amqhms(pdj,kaaaa,kmm,kqq,khh,kmn,ps)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
 ! **** *dj_vers_amqhms*
 ! --------------------------------------------------------------------------
@@ -540,8 +504,6 @@ REAL(KIND=8) :: PDJ
 REAL(KIND=8) :: PS
 REAL(KIND=8) :: ZECART
 REAL(KIND=8) :: ZFRAC
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DJ_VERS_AMQHMS',0,ZHOOK_HANDLE)
 zecart=pdj-2451544.5
 !
 !-------------------------------------------------
@@ -571,11 +533,8 @@ khh=int(zfrac)
 zfrac=(zfrac-real(khh))*60.
 kmn=int(zfrac)
 ps=(zfrac-real(kmn))*60.
-IF (LHOOK) CALL DR_HOOK('DJ_VERS_AMQHMS',1,ZHOOK_HANDLE)
 end
 subroutine dj_vers_amqhmsree(pdj,pgrer)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
 ! **** **
 ! --------------------------------------------------------------------------
@@ -604,8 +563,6 @@ INTEGER(KIND=4) :: iaaaa,imm,iqq,ihh,imn
 ! Conversion grégorien julien; cible 5 entiers et un réel.
 !-------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('DJ_VERS_AMQHMSREE',0,ZHOOK_HANDLE)
 call dj_vers_amqhms(pdj,iaaaa,imm,iqq,ihh,imn,zs)
 !
 !-------------------------------------------------
@@ -615,11 +572,8 @@ call dj_vers_amqhms(pdj,iaaaa,imm,iqq,ihh,imn,zs)
 pgrer=real(iaaaa)*10000.+real(imm)*100. &
 & + real(iqq)+real(ihh)/100. &
 & + real(imn)/10000.+zs/1.E+06
-IF (LHOOK) CALL DR_HOOK('DJ_VERS_AMQHMSREE',1,ZHOOK_HANDLE)
 end
 subroutine amqhmsree_vers_dj(pgrer,pdj)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
 ! **** **
 ! --------------------------------------------------------------------------
@@ -649,8 +603,6 @@ INTEGER(KIND=4) :: iaaaa,imm,iqq,ihh,imn,iloc
 ! comme un seul réel à 5 entiers et un réel.
 !-------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('AMQHMSREE_VERS_DJ',0,ZHOOK_HANDLE)
 iloc=int(pgrer)
 iqq=mod(iloc,100)
 iloc=iloc/100
@@ -668,11 +620,8 @@ ihh=iloc/100
 !-------------------------------------------------
 !
 call amqhms_vers_dj(iaaaa,imm,iqq,ihh,imn,zs,pdj)
-IF (LHOOK) CALL DR_HOOK('AMQHMSREE_VERS_DJ',1,ZHOOK_HANDLE)
 end
 subroutine ecartd(kdat1,kdat2,kopt,kgre)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
 ! **** *ECART* Ecart entre deux dates.
 ! --------------------------------------------------------------------------
@@ -724,16 +673,11 @@ INTEGER(KIND=4) :: KDAT1
 INTEGER(KIND=4) :: KDAT2
 INTEGER(KIND=4) :: KGRE
 INTEGER(KIND=4) :: KOPT
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ECARTD',0,ZHOOK_HANDLE)
 call gregod(kdat1,kopt,igre1)
 call gregod(kdat2,kopt,igre2)
 kgre=igre2-igre1
-IF (LHOOK) CALL DR_HOOK('ECARTD',1,ZHOOK_HANDLE)
 end
 subroutine ecartdj(k1,k2,kec)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
 ! **** *ecartdj* Ecart en jours entre deux dates.
 ! --------------------------------------------------------------
@@ -770,14 +714,9 @@ IMPLICIT NONE
 INTEGER(KIND=4) :: K1
 INTEGER(KIND=4) :: K2
 INTEGER(KIND=4) :: KEC
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ECARTDJ',0,ZHOOK_HANDLE)
 call ecartd(k1,k2,1,kec)
-IF (LHOOK) CALL DR_HOOK('ECARTDJ',1,ZHOOK_HANDLE)
 end
 subroutine ecartds(cd1,cd2,kec)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
 ! **** *ecartds* Ecart en secondes entre deux dates.
 ! --------------------------------------------------------------
@@ -822,8 +761,6 @@ character*(*) cd1,cd2
 ! On lit les dates sur des entiers.
 ! -------------------------------------------------
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('ECARTDS',0,ZHOOK_HANDLE)
 read(cd1,fmt='(i8,3i2)') iamq1,ih1,im1,is1
 read(cd2,fmt='(i8,3i2)') iamq2,ih2,im2,is2
 !
@@ -838,11 +775,8 @@ call ecartd(iamq1,iamq2,1,kecq)
 ! -------------------------------------------------
 !
 kec=kecq*86400+(ih2-ih1)*3600+(im2-im1)*60+is2-is1
-IF (LHOOK) CALL DR_HOOK('ECARTDS',1,ZHOOK_HANDLE)
 end
 subroutine gregod(kdat,kopt,kgre)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
 ! **** *GREGOD *  - Conversion Date > Ecart par rapport a une date fixe.
 ! --------------------------------------------------------------------------
@@ -905,8 +839,6 @@ data idebm/0,31,59,90,120,151,181,212,243,273,304,334/
 ! **      1. Calcul du nb de jours separant ki2 du 1er janv 1900
 !
 ! *       1.1 Extraction des quantieme, mois et annee
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GREGOD',0,ZHOOK_HANDLE)
 if(kopt == 1) then
   ! Date de type AAAAMMQQ
   iconv=1
@@ -1009,11 +941,8 @@ in1=in1+365*(iaaaa-i0)+int((iaaaa-1)/4)-int((i0-1)/4)&
 ! --------------------------------------------------------------------------
 ! **      3. Difference in2-in1
 kgre=(in2-in1)*iconv+ifrjour
-IF (LHOOK) CALL DR_HOOK('GREGOD',1,ZHOOK_HANDLE)
 end
 subroutine gregoi(kgre,kopt,kdat)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
 ! **** *GREGOI *  - Conversion Ecart par rapport a une date fixe > Date.
 ! --------------------------------------------------------------------------
@@ -1073,8 +1002,6 @@ data ijours/31,28,31,30,31,30,31,31,30,31,30,31/
 ! --------------------------------------------------------------------------
 ! **   On determine la date approximative d'arrivee en annees decimales
 !
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GREGOI',0,ZHOOK_HANDLE)
 if(kopt == 1) then
   ! Date de type AAAAMMQQ
   iconv=1
@@ -1163,11 +1090,8 @@ elseif(kopt == 4) then
   idat=idat*100+imod
 endif
 kdat=idat
-IF (LHOOK) CALL DR_HOOK('GREGOI',1,ZHOOK_HANDLE)
 end
 function ijoursem(kdat)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
 ! **** *IJOURSEM* Jour de la semaine de la date d'entree.
 ! --------------------------------------------------------------------------
@@ -1193,18 +1117,13 @@ INTEGER(KIND=4) :: IGRE
 INTEGER(KIND=4) :: IGREDIM
 INTEGER(KIND=4) :: KDAT
 INTEGER(KIND=4) :: ijoursem
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('IJOURSEM',0,ZHOOK_HANDLE)
 call gregod(kdat,1,igre)
 idatdim=19941030 ! cette date etait un dimanche.
 call gregod(idatdim,1,igredim)
 iecart=igre-igredim
 ijoursem=modulo(iecart,7)
-IF (LHOOK) CALL DR_HOOK('IJOURSEM',1,ZHOOK_HANDLE)
 end
 subroutine qqmmaa(kdatd,cdresd)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
 ! **** *QQMMAA *  - Conversion d'un entier type AAAAQQMM vers une date en clair.
 ! --------------------------------------------------------------------------
@@ -1227,8 +1146,6 @@ INTEGER(KIND=4) :: IQQ
 INTEGER(KIND=4) :: KDATD
 character*(*) cdresd
 character*03 cljour
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('QQMMAA',0,ZHOOK_HANDLE)
 iqq=mod(kdatd,100)
 iloc=kdatd/100
 imm=mod(iloc,100)
@@ -1252,11 +1169,8 @@ elseif(igre == 6) then
 endif
 write(cdresd,fmt='(a3,a1,i2,a1,i2.2,a1,i4.4)')&
 &cljour,' ',iqq,'.',imm,'.',ian
-IF (LHOOK) CALL DR_HOOK('QQMMAA',1,ZHOOK_HANDLE)
 end
 subroutine quant(kdate,kquant)
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
 ! **** *quant* Quantieme de l'annee d'une date donnee.
 ! --------------------------------------------------------------
@@ -1280,10 +1194,7 @@ INTEGER(KIND=4) :: IBASE
 INTEGER(KIND=4) :: IEC
 INTEGER(KIND=4) :: KDATE
 INTEGER(KIND=4) :: KQUANT
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('QUANT',0,ZHOOK_HANDLE)
 ibase=10000*(kdate/10000)+0101 ! 1er janvier de l'annee courante.
 call ecartdj(ibase,kdate,iec)
 kquant=iec+1
-IF (LHOOK) CALL DR_HOOK('QUANT',1,ZHOOK_HANDLE)
 end
