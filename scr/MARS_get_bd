@@ -160,7 +160,7 @@ if [ $BDSTRATEGY == "jb_ensemble" ] ; then
       EXPVER=1
       CLASS=OD
       TYPE=FC
-   elif [ "$DTG" -lt 2010062206 -a "$DTG" -gt 2009123000 ]; then
+   elif [ "$DTG" -lt 2010062118 -a "$DTG" -gt 2009123000 ]; then
       EXPVER=47
       STREAM=ENDA
       CLASS=OD
