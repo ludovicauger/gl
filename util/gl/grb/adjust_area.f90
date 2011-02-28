@@ -12,7 +12,9 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
  USE glkind, ONLY: jpim,jprb
  USE typez
  USE griblist, ONLY : print_geo,check_geo
- USE namelist_control
+ USE namelist_control, ONLY : istart,istop,jstart,jstop,   &
+                              lphys_area,input_format,     &
+                              linterp_field,printlev
 
  IMPLICIT NONE
 
@@ -207,13 +209,13 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
 
        IF ( istart > 1 .OR. jstart > 1 ) THEN
           ! Adjust lower left corner
-          outgeo%west  = outgeo%west  + outgeo%dlon * (istart - 1)
-          outgeo%south = outgeo%south + outgeo%dlat * (jstart - 1)
+          newgeo%west  = newgeo%west  + newgeo%dlon * (istart - 1)
+          newgeo%south = newgeo%south + newgeo%dlat * (jstart - 1)
        ENDIF
 
        ! Adjust upper right corner
-       outgeo%east  = outgeo%west  + outgeo%dlon * (outgeo%nlon - 1)
-       outgeo%north = outgeo%south + outgeo%dlat * (outgeo%nlat - 1)
+       newgeo%east  = newgeo%west  + newgeo%dlon * (newgeo%nlon - 1)
+       newgeo%north = newgeo%south + newgeo%dlat * (newgeo%nlat - 1)
 
      CASE(11)
 

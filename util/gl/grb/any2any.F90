@@ -119,6 +119,14 @@ SUBROUTINE any2any(infile,outfile)
  filegeo = glist%geo
 
  !
+ ! Adjust output domain according to namelist choices
+ !
+
+ lwrap = .FALSE.
+ CALL adjust_area(ingeo,outgeo,lwrap)
+ CALL same_geo(ingeo,outgeo,geo_diff,rot_diff)
+
+ !
  ! We cannot yet write to rotated Mercator in GRIB
  !
 
@@ -128,14 +136,6 @@ SUBROUTINE any2any(infile,outfile)
     WRITE(6,*)
     CALL abort
  ENDIF
-
- !
- ! Adjust output domain according to namelist choices
- !
-
- lwrap = .FALSE.
- CALL adjust_area(ingeo,outgeo,lwrap)
- CALL same_geo(ingeo,outgeo,geo_diff,rot_diff)
 
  !
  ! Setup read list according to readkey
