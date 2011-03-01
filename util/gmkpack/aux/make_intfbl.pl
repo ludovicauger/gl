@@ -1,4 +1,4 @@
-#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.4.1/aux
+#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.5.1/aux
 
 use strict;
 use warnings;

@@ -249,7 +249,7 @@ THREAD_TEST=$ierr
 #
 echo Install support files in $GMK_SUPPORT :
 #    -------------------------------------
-# We don't overwrite the existing files. In case of conflict
+# We don't overwrite the existing files, except for the lists. In case of conflict
 # the imported files are stamped with .imported (if different from the old one)
 cd support
 # list:
@@ -258,8 +258,9 @@ for file in $(find list -type f -name "*" -print) ; do
   if [ -f $GMK_SUPPORT/$file ] ; then
     cmp -s $file $GMK_SUPPORT/$file
     if [ $? -ne 0 ] ; then
-      echo warning : another version of $file has been imported. It is copied to ${file}.imported
-      \cp -i $file $GMK_SUPPORT/${file}.imported
+      echo warning : $file has been updated. Previous version will be saved as ${file}.old
+      \mv -i $GMK_SUPPORT/$file $GMK_SUPPORT/${file}.old
+      \cp -i $file $GMK_SUPPORT/${file}
     fi
   else
     echo $file

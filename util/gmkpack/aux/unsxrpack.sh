@@ -30,7 +30,7 @@ if [ -d $MKTOP/$GMKUNSX ] ; then
   echo
   MyTmp=$GMKWRKDIR/unsxrpack
   mkdir -p $MyTmp
-#
+  target=$(uname -s | tr '[A-Z]' '[a-z]')
   for dir in $GMKUNSX_QUIET $GMKUNSX_VERBOOSE ; do
     mylib=lib${GMKUNSX}-${dir}.${GMKLOCAL}.a
     \rm -f $MyTmp/*
@@ -66,7 +66,14 @@ if [ -d $MKTOP/$GMKUNSX ] ; then
       echo "$mylib :"
       \rm archive_signal
     fi
-    find . -name "*.o" -exec $AR -qv $MKLIB/$mylib {} \; 2>/dev/null
+    if [ "$target" = "darwin" ] ; then
+      find . -name "*.o" -exec $AR -qvS $MKLIB/$mylib {} \; 2>/dev/null
+      if [ -f $MKLIB/$mylib ] ; then
+        ranlib $MKLIB/$mylib
+      fi
+    else
+      find . -name "*.o" -exec $AR -qv $MKLIB/$mylib {} \; 2>/dev/null
+    fi  
   done
   cd $GMKWRKDIR
   \rm -rf unsxrpack

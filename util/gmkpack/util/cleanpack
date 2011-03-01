@@ -198,5 +198,7 @@ done
 # Remove binaries :
 echo "  Remove binaries ..."
 \rm -rf ${GMKBINDIR}/*  
+# 
+$GMKROOT/aux/drhook_all.pl --clean
 # That's all !
 echo "cleanpack finished."
