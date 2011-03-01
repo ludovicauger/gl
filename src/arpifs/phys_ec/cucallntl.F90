@@ -1,10 +1,9 @@
 SUBROUTINE CUCALLNTL &
- & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
- & KSTEP,    KSTART,   LDLAND,&
+ & (  KIDIA,    KFDIA,    KLON,   KLEV,&
+ & KSTEP,   LDLAND,&
  & PTSPHY,&
  & PTM15,    PQM15,    PUM15,    PVM15,   PLITOT5,&
- & PVERVEL5, PQHFL5,   PAHFS5,   psstru5,&
- & psstrv5,  PAPHM15,&
+ & PVERVEL5, PQHFL5,   PAHFS5,   PAPHM15,&
  & PAP5,     PAPH5,    PGEO5,    PGEOH5,&
  & PTENT5,   PTENQ5,   PTENU5,   PTENV5,  PARPRC5,&
  & KTOPC,    KBASEC,   KTYPE,&
@@ -12,15 +11,13 @@ SUBROUTINE CUCALLNTL &
  & PLU5,     PLUDE5,   PMFU5,    PMFD5,&
  & PDIFCQ5,  PDIFCS5,  PFHPCL5,  PFHPCN5,&
  & PFPLCL5,  PFPLCN5,  PSTRCU5,  PSTRCV5, PFCQLF5,PFCQIF5,&
- & KTRAC,    PCM15,    PTENC5,&
+ & KTRAC,    PCM15,    PTENC5,   PSCAV5,&
  & PTM1,     PQM1,     PUM1,     PVM1,&
- & PVERVEL,  PQHFL,    PAHFS,    psstru,&
- & psstrv,   PAPHM1,&
+ & PVERVEL,  PQHFL,    PAHFS,&
  & PAP,      PAPH,     PGEO,     PGEOH,&
  & PTENT,    PTENQ,    PTENU,    PTENV,   PARPRC,&
  & PLU,      PLUDE,    PMFU,     PMFD,&
- & PDIFCQ,   PDIFCS,   PFHPCL,   PFHPCN,&
- & PFPLCL,   PFPLCN,   PSTRCU,   PSTRCV,  PFCQLF ,PFCQIF,&
+ & PFPLCL,   PFPLCN,&
  & PCM1,     PTENC)  
 
 !          *CUCALLNTL* - MASTER ROUTINE - PROVIDES INTERFACE FOR:
@@ -54,11 +51,9 @@ SUBROUTINE CUCALLNTL &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 !    *KTRAC*        NUMBER OF TRACERS
 !    *KSTEP*        CURRENT TIME STEP INDEX
-!    *KSTART*       FIRST STEP OF MODEL 
 
 !     INPUT PARAMETERS (LOGICAL)
 
@@ -81,8 +76,7 @@ SUBROUTINE CUCALLNTL &
 !    *PAPH5*        PROVISIONAL PRESSURE ON HALF LEVELS         (Trajectory)
 !    *PGEO5*        GEOPOTENTIAL                                (Trajectory)
 !    *PGEOH5*       GEOPOTENTIAL ON HALF LEVELS                 (Trajectory)
-!    *PSSTRU5*      surface momentum flux u                     (Trajectory) 
-!    *psstrv5*      surface momentum flux v                     (Trajectory)
+!    *PSCAV5*       SCAVENGING COEFFICIENT                      (Trajectory)
 
 !    *PTM1*         TEMPERATURE (T-1)                             K
 !    *PQM1*         SPECIFIC HUMIDITY (T-1)                       KG/KG
@@ -92,13 +86,10 @@ SUBROUTINE CUCALLNTL &
 !    *PVERVEL*      VERTICAL VELOCITY                             PA/S
 !    *PQHFL*        MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)     KG/(SM2)
 !    *PAHFS*        SENSIBLE HEAT FLUX                            W/M2
-!    *PAPHM1*       PRESSURE ON HALF LEVELS                       PA
 !    *PAP*          PROVISIONAL PRESSURE ON FULL LEVELS           PA 
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS           PA
 !    *PGEO*         GEOPOTENTIAL                                  M2/S2
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
-!    *PSSTRU*       surface momentum flux u
-!    *psstrv*       surface momentum flux v
 
 !    UPDATED PARAMETERS (REAL):
 
@@ -159,16 +150,8 @@ SUBROUTINE CUCALLNTL &
 !    *PLUDE*        DETRAINED LIQUID WATER                      KG/(M3*S)
 !    *PMFU*         MASSFLUX UPDRAFTS                           KG/(M2*S)
 !    *PMFD*         MASSFLUX DOWNDRAFTS                         KG/(M2*S)
-!    *PDIFCQ*       CONVECTIVE FLUX OF SPECIFIC HUMIDITY        KG/(M2*S)
-!    *PDIFCS*       CONVECTIVE FLUX OF HEAT                      J/(M2*S)
-!    *PFHPCL*       ENTHALPY FLUX DUE TO CONVECTIVE RAIN         J/(M2*S)
-!    *PFHPCN*       ENTHALPY FLUX DUE TO CONVECTIVE SNOW         J/(M2*S)
 !    *PFPLCL*       CONVECTIVE RAIN FLUX                        KG/(M2*S)
 !    *PFPLCN*       CONVECTIVE SNOW FLUX                        KG/(M2*S)
-!    *PSTRTU*       CONVECTIVE FLUX OF U-MOMEMTUM         (M/S)*KG/(M2*S)
-!    *PSTRTV*       CONVECTIVE FLUX OF V-MOMEMTUM         (M/S)*KG/(M2*S)
-!    *PFCQLF*       CONVECTIVE CONDENSATION FLUX LIQUID         KG/(M2*S)
-!    *PFCQIF*       CONVECTIVE CONDENSATION FLUX ICE            KG/(M2*S)
 
 !     EXTERNALS.
 !     ----------
@@ -201,7 +184,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOECUMF  , ONLY : NJKT2
 USE YOEPHY   , ONLY : LEPCLD   ,LMFTRAC
-USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC
 USE YOPHNC   , ONLY : LENCLD2
 
 IMPLICIT NONE
@@ -211,9 +194,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
-INTEGER(KIND=JPIM)               :: KSTART ! Argument NOT used
 LOGICAL           ,INTENT(IN)    :: LDLAND(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM15(KLON,KLEV) 
@@ -221,12 +202,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM15(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM15(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM15(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCM15(KLON,KLEV,KTRAC) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCAV5(KTRAC) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLITOT5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVERVEL5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHFL5(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS5(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PSSTRU5(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSSTRV5(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM15(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH5(KLON,KLEV+1) 
@@ -268,9 +248,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCM1(KLON,KLEV,KTRAC)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVERVEL(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHFL(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PSSTRU(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSSTRV(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PAPHM1(KLON,KLEV+1) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
@@ -285,16 +262,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLU(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLUDE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFD(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PDIFCQ(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PDIFCS(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PFHPCL(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PFHPCN(KLON,KLEV+1) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLCL(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLCN(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PSTRCU(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSTRCV(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PFCQLF(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PFCQIF(KLON,KLEV+1) ! Argument NOT used
 
 REAL(KIND=JPRB) ::     ZTP15(KLON,KLEV),       ZQP15(KLON,KLEV),&
  & ZUP15(KLON,KLEV),       ZVP15(KLON,KLEV),&
@@ -411,11 +380,10 @@ ENDDO
 !*           -------------------------------------------------------------- 
 
 CALL CUMASTRNTL &
- & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & KSTEP,    KSTART,   LDLAND,   PTSPHY,&
+ & (  KIDIA,    KFDIA,    KLON,    KLEV,&
+ & LDLAND,   PTSPHY,&
  & ZTP15,    ZQP15,    ZUP15,    ZVP15,    PLITOT5,&
  & PVERVEL5, ZQSAT5,   PQHFL5,   PAHFS5,&
- & psstru5,  psstrv5,&
  & PAP5,     PAPH5,    PGEO5,    PGEOH5,&
  & PTENT5,   PTENQ5,   PTENU5,   PTENV5,&
  & LDCUM,    KTYPE,    KCBOT,    KCTOP,&
@@ -423,10 +391,9 @@ CALL CUMASTRNTL &
  & ZTU5,     ZQU5,     PLU5,     PLUDE5,&
  & ZENTHD5,  PFPLCL5,  PFPLCN5,  ZRAIN5,&
  & PMFU5,    PMFD5,&
- & KTRAC,    ZCP15,    PTENC5,&
+ & KTRAC,    ZCP15,    PTENC5,   PSCAV5,&
  & ZTP1,     ZQP1,     ZUP1,     ZVP1,&
  & PVERVEL,  ZQSAT,    PQHFL,    PAHFS,&
- & psstru,   psstrv,&
  & PAP,      PAPH,     PGEO,     PGEOH,&
  & PTENT,    PTENQ,    PTENU,    PTENV,&
  & ZTU,      ZQU,      PLU,      PLUDE,&
@@ -450,12 +417,10 @@ if (LLTEST) then
 !               ---------------------------------------------------------
 
   CALL CUCCDIATL &
-   & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
+   & (  KIDIA,    KFDIA,    KLON,   KLEV,&
    & KSTEP,    kcbot,    kctop,&
    & ldcum,    ZQU5,     PLU5,     PMFU5,   ZRAIN5,&
-   & PARPRC5,  KTOPC,    KBASEC,&
-   & ZQU,      PLU,      PMFU,     ZRAIN,&
-   & PARPRC   )  
+   & PARPRC5,  KTOPC,    KBASEC  )  
 
 !---------------------------------------------------------------------
 
@@ -463,7 +428,7 @@ if (LLTEST) then
 !                  ---------------------------------------------------
 
 !         CALL CUSTRATTL
-!     *     (  KIDIA,    KFDIA,    KLON,    KTDIA,   KLEV
+!     *     (  KIDIA,    KFDIA,    KLON,   KLEV
 !     *     ,  Ldcum,    PTSPHY
 !     *     ,  PAP5,     PAPH5,    PGEO5
 !     *     ,  ZTP15,    ZQP15,    ZQSAT5,  ZENTHS5
@@ -473,7 +438,7 @@ if (LLTEST) then
 !     *     ,  PTENT,    PTENQ)
 
   CALL CUSTRAT &
-   & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
+   & (  KIDIA,    KFDIA,    KLON,   KLEV,&
    & Ldcum,    PTSPHY,&
    & PAP5,     PAPH5,    PGEO5,&
    & ZTP15,    ZQP15,    ZQSAT5,   ZENTHS5,&

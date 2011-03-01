@@ -10,17 +10,13 @@ SUBROUTINE fcserf_tl(PX,PX_PRIME,PERF_PRIME)
 
 !**   INTERFACE
 !     ---------
-
 !    CALL gpsro_op(...)  
 
-!     
 !     fcserf_tl is called from gpscalc_alphatl
 
 !**   METHOD
 !     ------
-!    
 !     1) Abrmowitz and Stegun, Page 299, 7.1.25
-
 
 !**   EXTERNALS
 !     ---------
@@ -31,7 +27,7 @@ SUBROUTINE fcserf_tl(PX,PX_PRIME,PERF_PRIME)
 !     -------------------------------------------------------------------------
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 

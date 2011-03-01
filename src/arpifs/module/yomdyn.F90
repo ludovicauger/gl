@@ -254,22 +254,14 @@ INTEGER(KIND=JPIM) :: NDLNPR
 ! RKRF(NFLEVG) : coefficient of Rayleigh friction
 ! NMAXLEVRF    : maximum level for which Rayleigh friction is applied. If no
 !                Rayleigh friction is applied, we set NMAXLEVRF=0
+! RRFZ1        : reference value for height of profile
+! RRFPLM       : pressure limit - no Rayleigh friction for p > RRFPLM
 
 REAL(KIND=JPRB),ALLOCATABLE:: RKRF(:) 
 INTEGER(KIND=JPIM) :: NMAXLEVRF
+REAL(KIND=JPRB) :: RRFZ1
+REAL(KIND=JPRB) :: RRFPLM
  
-!==== VERTICAL FILTER ========================================================
-
-! LVERFLT : switch to use filter in the vertical 
-! REPSVFVO: coefficient for 2-del-eta vertical filter on vorticity
-! REPSVFDI: coefficient for 2-del-eta vertical filter on divergence
-! NLEVVF  : vertical filter applied for levs 1 to NLEVVF
-
-LOGICAL :: LVERFLT
-REAL(KIND=JPRB) :: REPSVFVO
-REAL(KIND=JPRB) :: REPSVFDI
-INTEGER(KIND=JPIM) :: NLEVVF
-
 !==== UPPER RADIATIVE BOUNDARY CONDITION ======================================
 
 ! RHYDR0 - upper boundary contition for hydrostatic

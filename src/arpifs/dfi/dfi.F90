@@ -1,14 +1,5 @@
 SUBROUTINE DFI
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDFI   , ONLY : NEDFI    ,NSTDFI   ,NSTDFIA  ,RTDFI    ,&
- & RTDFIA   ,LADIFH  
-USE YOMINI   , ONLY : LINITER
-
-#ifdef DOC
-
 !**** *DFI*  - Controls integration for digital filter initialization
 !                on highest level
 
@@ -53,9 +44,15 @@ USE YOMINI   , ONLY : LINITER
 !        D.Giard, J.Latour : 96-09-20 call to DFI1 changed (spectral arrays)
 !        D. Giard : 98-01-29 horizontal diffusion for adiabatic integrations
 !        D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud   01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDFI   , ONLY : NEDFI    ,NSTDFI   ,NSTDFIA  ,RTDFI    ,&
+ & RTDFIA   ,LADIFH  
+USE YOMINI   , ONLY : LINITER
 
 IMPLICIT NONE
 

@@ -17,4 +17,7 @@ setenv  AEOLUS2B_CC     gcc
 #   like: libgfortran.so, libgfortran.so.0, libgfortran.so.0.0.0, etc ...
 #
 # this example commands works for me at home:
+# setenv LD_LIBRARY_PATH /home/jos/bin/gcc-trunk/lib64/
+
+# old version:
 # setenv LD_LIBRARY_PATH /home/jos/werk/gfortran/irun/lib

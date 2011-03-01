@@ -37,7 +37,7 @@ LOGICAL :: LPRTTRAJ  = .FALSE.  ! Prints more info from trajectory routines
 LOGICAL :: LTRAJRESET= .FALSE.  ! Recomputing and changing trajectory
 LOGICAL :: LREADGPTRAJ          ! Write/read main trajectory in grid-point space
 
-REAL(KIND=JPRB) :: TSTEP_TRAJ   ! Time interval between saved trajectory steps
+REAL(KIND=JPRB) :: TSTEP_TRAJ       ! Time interval between saved trajectory steps
 INTEGER(KIND=JPIM) :: NSMAX_TRAJ    ! Spectral truncation for trajectory
 
 ! * NSMAX_BACKGR00 to NSMAX_BACKGR03: Spectral truncation for background state
@@ -110,17 +110,13 @@ TYPE(SPECTRAL_FIELD) :: TRAJ_SPEC_TMP0
 
 !-----------------------------------------------------------------------
 
-! * MTRAJSFC and MTRAJCST: ??? (seem useless)
-INTEGER(KIND=JPIM), ALLOCATABLE :: MTRAJSFC(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: MTRAJCST(:)
-
 ! * TRAJ_GRIB, MAIN_GRIB, BACKGR_GRIB: information for grib header
 ! * MTYPE_[X]_TRAJ: grib codes ([X] = SURF for surface, SLAG for semi-Lag data,
 !   PHYS for physics data, MAIN3 for upper air 3D variables, MAIN2 for
 !   2D variables).
-TYPE(GRIB_HEADER) :: TRAJ_GRIB
-TYPE(GRIB_HEADER) :: MAIN_GRIB
-TYPE(GRIB_HEADER), ALLOCATABLE  :: BACKGR_GRIB(:)
+INTEGER(KIND=JPIM) :: MTRAJ_GRIB
+INTEGER(KIND=JPIM) :: MAIN_GRIB
+INTEGER(KIND=JPIM), ALLOCATABLE :: MBACKGR_GRIB(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MTYPE_SURF_TRAJ(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MTYPE_MAIN3_TRAJ(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MTYPE_MAIN2_TRAJ(:)

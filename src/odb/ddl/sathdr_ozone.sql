@@ -8,10 +8,10 @@ SET $tslot = -1;
 
 CREATE VIEW sathdr_ozone AS
   SELECT seqno  READONLY,         // r/o; MUST BECOME FIRST
-         satid,                   // r/o
+         satellite_identifier@sat,                   // r/o
          instrument_type@reo3,    // r/o
          product_type,            // r/o
-         fov,                     // r/o
+         scanpos@reo3,            // r/o
          quality_retrieval,       // r/o
          number_layers,           // r/o
          lat_fovcorner[1:4],      // r/o
@@ -21,13 +21,13 @@ CREATE VIEW sathdr_ozone AS
          cloud_top_press,         // r/o
          solar_zenith,            // r/o
          solar_azimuth,           // r/o
-         satellite_zenith,        // r/o
-         satellite_azimuth,       // r/o
+         zenith,        // r/o
+         azimuth,       // r/o
          snow_ice_indicator,      // r/o
          retrsource,              // r/o
          surface_type_indicator,  // r/o
   FROM   timeslot_index, index, hdr, sat, reo3
   WHERE	 obstype = $satem
     AND  codetype = $reo3
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

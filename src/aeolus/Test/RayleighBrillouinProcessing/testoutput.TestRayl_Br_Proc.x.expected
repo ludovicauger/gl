@@ -1,9 +1,9 @@
- Test_correction:             3  points in input for function correction
-  Pmod Tmod   RRmes  rho
+ Test_correction:  3  points in input for function correction
+  Pmod Tmod   RRmes  rho    RR_RefPulse
  REALACC(6)
-  10.0 200.0 -0.300  10.000
- 510.0 250.0  0.000  10.000
-1010.0 300.0  0.400  10.000
+  10.0 200.0 -0.300  10.000   -0.200
+ 510.0 250.0  0.000  10.000    0.000
+1010.0 300.0  0.400  10.000    0.300
  ENDREALACC
  Load_Rayl_Brill_Tables: Initialized RBC_DS
  Load_Rayl_Brill_Tables: Attempting to read RBC_DS from file
@@ -21,26 +21,27 @@
  for Fabry_Perot_MDS DSD with the XML items in memory
  Load_Rayl_Brill_Tables: Read RBC_DS
 correction: nP,nT,nfr,nfreq,nRR,nfd    23   161   937   877   101    61
- fspec_tenti4grid: nP,nT,nfr            1            1          937
+ fspec_tenti4grid: nP,nT,nfr 1 1 937
  REALACC(6)
- fspec_tenti4grid P=    10.00000000000000      T=    200.0000000000000     
+ fspec_tenti4grid P= 10. T= 200.
  ENDREALACC
- fspec_tenti4grid: nP,nT,nfr            1            1          937
+ fspec_tenti4grid: nP,nT,nfr 1 1 937
  REALACC(6)
- fspec_tenti4grid P=    510.0000000000000      T=    250.0000000000000     
+ fspec_tenti4grid P= 510. T= 250.
  ENDREALACC
- fspec_tenti4grid: nP,nT,nfr            1            1          937
+ fspec_tenti4grid: nP,nT,nfr 1 1 937
  REALACC(6)
- fspec_tenti4grid P=    1010.000000000000      T=    300.0000000000000     
+ fspec_tenti4grid P= 1010. T= 300.
  ENDREALACC
  correction: Estimated wind (m/s)
- REALACC(6)    71.30613267418815      ENDREALACC
- REALACC(6)   -25.29853252907643      ENDREALACC
- REALACC(6)   -163.2295002667502      ENDREALACC
+ REALACC(6) 71.30613267418815 ENDREALACC
+ REALACC(6) -25.298532529072478 ENDREALACC
+ REALACC(6) -163.22950026675045 ENDREALACC
  REALACC(6)
+corr0_RefPulse(1:3)=   39.7741879300      -25.9304922000      -126.471293752    
 corr0    (1:3)=   71.3061326742      -25.2985325291      -163.229500267    
 corr0dR  (1:3)=  -294.220067996      -287.970067592      -470.079153738    
 corr0dT  (1:3)=  0.119726101138     -0.504316296041E-01 -0.411540303382    
 corr0dP  (1:3)= -0.599780158571E-02  0.186268161416E-02  0.756406933825E-02
-corr0drho(1:3)=   1.08948925613     -0.287342443122      0.728493433237    
+corr0drho(1:3)=   1.08948925613     -0.287342443121      0.728493433237    
  ENDREALACC

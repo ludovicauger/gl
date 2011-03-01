@@ -1,6 +1,4 @@
 MODULE SPECTRAL_FIELDS_MOD
-USE PARKIND1, ONLY : JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !   Author.
 !   -------
@@ -24,6 +22,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD, &
                               & NPRTRV, NPRTRW, MYSETV, MYSETW, NFLEVL, &
                               & NFLEVG, NALLMS, NPTRMS, NUMLL, NPTRLL, &
@@ -109,10 +108,11 @@ END SUBROUTINE setup_spec
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE allocate_spec(ydsp,ksmax,kmsmax,ks3d,ks2d,ks1d,kgrib)
+SUBROUTINE allocate_spec(ydsp,ksmax,kmsmax,ks3d,ks2d,ks1d,kgrib,kparamid)
 
 TYPE (SPECTRAL_FIELD), INTENT(OUT) :: ydsp
 INTEGER(KIND=JPIM), INTENT(IN) :: ksmax, kmsmax, ks3d, ks2d, ks1d, kgrib(ks3d+ks2d)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN) :: kparamid(ks3d+ks2d)
 
 INTEGER(KIND=JPIM) :: idum1,idum2(0:ksmax),idum3,idum4, &
            & idum5(NPRTRW+1),idum6(0:ksmax),jp,jm,imaxms, &
@@ -147,6 +147,7 @@ ALLOCATE(ydsp%numll(NPRTRV))
 ALLOCATE(ydsp%nptrll(NPRTRV))
 ALLOCATE(ydsp%ns2l(NPRTRV))
 ALLOCATE(ydsp%ngrib(ks3d+ks2d))
+ALLOCATE(ydsp%nparamid(ks3d+ks2d))
 
 ydsp%nsmax=ksmax
 ydsp%ns2g=ks2d
@@ -227,6 +228,13 @@ ydsp%nptrll(:)=NPTRLL(:)
 ydsp%ngrib(:)=kgrib(:)
 ydsp%ngrib3 => ydsp%ngrib(1:ks3d)
 ydsp%ngrib2 => ydsp%ngrib(ks3d+1:ks3d+ks2d)
+IF(PRESENT(kparamid)) THEN
+  ydsp%nparamid(:)=kparamid
+ELSE
+  ydsp%nparamid(:)=ydsp%ngrib(:)
+ENDIF
+ydsp%nparamid3 => ydsp%nparamid(1:ks3d)
+ydsp%nparamid2 => ydsp%nparamid(ks3d+1:ks3d+ks2d)
 
 ALLOCATE(ydsp%sp2d(ydsp%nspec2,ydsp%ns2d))
 ALLOCATE(ydsp%sp3d(ydsp%nflevl,ydsp%nspec2,ydsp%ns3d))

@@ -1,0 +1,82 @@
+%manual
+DESCRIPTION
+
+  aeolus_auxmet - Create Aeolus EE product for Auxiliary Meteorological Data
+
+DEPENDS ON
+
+  XML-writing capability
+
+CONSOLE
+
+  On failure, set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT 1600
+# QSUB -lt 1590
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat >$TMPDIR/obstat_init <<\_eof_obstat_init
+%include <obstat_init>
+_eof_obstat_init
+
+cat  >$TMPDIR/aeolus_auxmet  <<\_eof_aeolus_auxmet
+%include <aeolus_auxmet>
+_eof_aeolus_auxmet
+
+cat >$TMPDIR/odbmerge <<\_eof_odbmerge
+%include <odbmerge>
+_eof_odbmerge
+
+cat >$TMPDIR/odbprune <<\_eof_odbprune
+%include <odbprune>
+_eof_odbprune
+
+cat >$TMPDIR/dcagen <<\_eof_dcagen
+%include <dcagen>
+_eof_dcagen
+
+chmod u+x $TMPDIR/*
+
+#============================================================
+# initialize
+#============================================================
+export NPES=%NPES%
+
+task=%TASK%
+
+#========================================================================
+#  Get ECMA.aeolus* from ECFS, generate AUX_MET_12 files (EE format)
+#========================================================================
+
+CHECK_DIR $DATA/aeolus_EE
+
+%include <tmpdir.h>
+
+cd $DATA/aeolus_EE
+
+aeolus_auxmet
+
+ls -lrt
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

@@ -1,10 +1,5 @@
 SUBROUTINE NEWFA(KNBARP,CDNMCA,KUNTIN,CDFN,LDIMST,KNIMES,CDIDEN,KDATE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-#ifdef DOC
-
 !**** *NEWFA*  - Open a new file Arpege
 
 !     Purpose.
@@ -54,7 +49,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        Modified : 98-12-31 R. El Khatib (Revised)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 

@@ -2,13 +2,6 @@ SUBROUTINE STORE_SEKF_CV(KIDIA,KFDIA,KLON,&
  & KSTGLO, KSTEP,&
  & PVSM_ML, PT2M_TEMP, PTD2M_TEMP)
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMSEKF  , ONLY : T2M_FG, TD2M_FG, VOL_SM_FG, NSLAY, N_SEKF_PT
-
-#ifdef DOC
-
 !**** *STORE_SEKF_CV*  - store soil moisture and 2 m temperature fields from 
 !                        the fg and perturbed SEKF model runs
 
@@ -57,7 +50,11 @@ USE YOMSEKF  , ONLY : T2M_FG, TD2M_FG, VOL_SM_FG, NSLAY, N_SEKF_PT
 !     --------------
 
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA
+USE YOMSEKF  , ONLY : T2M_FG, TD2M_FG, VOL_SM_FG, NSLAY, N_SEKF_PT
 
 IMPLICIT NONE
 

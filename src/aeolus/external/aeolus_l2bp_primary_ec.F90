@@ -21,9 +21,9 @@ subroutine aeolus_l2bp_primary_ec(JOBS,JMASTER, &
 & mdb_aeolus_bin1b_at_aeolus_1b   , mdb_aeolus_meas_at_aeolus_1b    , &
 & mdb_lat_at_aeolus_1b            , mdb_lon_at_aeolus_1b            , &
 & mdb_altitude_at_aeolus_1b       , mdb_aocs_los_veloc_at_aeolus_1b , &
-& mdb_scat_ratio_at_aeolus_1b     , mdb_mie_ref_pulse_at_aeolus_1b  , & ! Array of 18 elements
+& mdb_scat_ratio_at_aeolus_1b     , mdb_mie_ref_pulse_at_aeolus_1b  , & ! Array of numACCDCols (=20) elements
 & mdb_raya_refpulse_at_aeolus_1b  , mdb_rayb_refpulse_at_aeolus_1b  , &
-& mdb_mie_meas_data_at_aeolus_1b  , & ! Array of 18 elements
+& mdb_mie_meas_data_at_aeolus_1b  , & ! Array of numACCDCols (=20) elements
 & mdb_mie_usefulsig_at_aeolus_1b  , mdb_raya_usefulsig_at_aeolus_1b , mdb_rayb_usefulsig_at_aeolus_1b , &
 & mdb_mie_snr_at_aeolus_1b        , &
 & mdb_raya_snr_at_aeolus_1b       , mdb_rayb_snr_at_aeolus_1b       , &
@@ -115,9 +115,9 @@ subroutine aeolus_l2bp_ODB_Transfers(JOBS,JMASTER,&
 & mdb_aeolus_bin1b_at_aeolus_1b   , mdb_aeolus_meas_at_aeolus_1b    , &
 & mdb_lat_at_aeolus_1b            , mdb_lon_at_aeolus_1b            , &
 & mdb_altitude_at_aeolus_1b       , mdb_aocs_los_veloc_at_aeolus_1b , &
-& mdb_scat_ratio_at_aeolus_1b     , mdb_mie_ref_pulse_at_aeolus_1b  , & ! Array of 20 elements
+& mdb_scat_ratio_at_aeolus_1b     , mdb_mie_ref_pulse_at_aeolus_1b  , & ! Array of numACCDCols (=20) elements
 & mdb_raya_refpulse_at_aeolus_1b  , mdb_rayb_refpulse_at_aeolus_1b  , &
-& mdb_mie_meas_data_at_aeolus_1b  , & ! Array of 20 elements
+& mdb_mie_meas_data_at_aeolus_1b  , & ! Array of numACCDCols (=20) elements
 & mdb_mie_usefulsig_at_aeolus_1b  , mdb_raya_usefulsig_at_aeolus_1b , mdb_rayb_usefulsig_at_aeolus_1b , &
 & mdb_mie_snr_at_aeolus_1b        , mdb_raya_snr_at_aeolus_1b       , mdb_rayb_snr_at_aeolus_1b       , &
 !
@@ -147,6 +147,7 @@ subroutine aeolus_l2bp_ODB_Transfers(JOBS,JMASTER,&
 !
 !  Modifications:
 !     11-Aug-2008 Tan/Poli  Original version.
+!     26-Apr-2010 D. Tan    Index range 1-numACCDCols (=20) for Mie spectra pixel index
 
 !
 ! Code Description:
@@ -182,6 +183,7 @@ subroutine aeolus_l2bp_ODB_Transfers(JOBS,JMASTER,&
 !  USE YOMDB
 
   IMPLICIT NONE
+  INTEGER(KIND=JPIM), parameter                 :: numACCDCols = 20
 
   INTEGER(KIND=JPIM),               intent(in)  :: JOBS, JMASTER
   INTEGER(KIND=JPIM),               intent(in)  :: NFLEVG
@@ -256,10 +258,10 @@ INTEGER(KIND=JPIM), intent(in) :: mdb_lon_at_aeolus_1b
 INTEGER(KIND=JPIM), intent(in) :: mdb_altitude_at_aeolus_1b      
 INTEGER(KIND=JPIM), intent(in) :: mdb_aocs_los_veloc_at_aeolus_1b
 INTEGER(KIND=JPIM), intent(in) :: mdb_scat_ratio_at_aeolus_1b    
-INTEGER(KIND=JPIM), intent(in) :: mdb_mie_ref_pulse_at_aeolus_1b(18)
+INTEGER(KIND=JPIM), intent(in) :: mdb_mie_ref_pulse_at_aeolus_1b(numACCDCols)
 INTEGER(KIND=JPIM), intent(in) :: mdb_raya_refpulse_at_aeolus_1b 
 INTEGER(KIND=JPIM), intent(in) :: mdb_rayb_refpulse_at_aeolus_1b 
-INTEGER(KIND=JPIM), intent(in) :: mdb_mie_meas_data_at_aeolus_1b(18)
+INTEGER(KIND=JPIM), intent(in) :: mdb_mie_meas_data_at_aeolus_1b(numACCDCols)
 INTEGER(KIND=JPIM), intent(in) :: mdb_mie_usefulsig_at_aeolus_1b 
 INTEGER(KIND=JPIM), intent(in) :: mdb_raya_usefulsig_at_aeolus_1b
 INTEGER(KIND=JPIM), intent(in) :: mdb_rayb_usefulsig_at_aeolus_1b
@@ -277,6 +279,8 @@ INTEGER(KIND=JPIM), intent(in) :: mdb_rayb_snr_at_aeolus_1b
 end subroutine aeolus_l2bp_ODB_Transfers
 
 END INTERFACE
+
+  INTEGER(KIND=JPIM), parameter            :: numACCDCols = 20
 
   INTEGER(KIND=JPIM),           intent(in) :: JOBS, JMASTER
   INTEGER(KIND=JPIM),           intent(in)  :: NFLEVG
@@ -329,10 +333,10 @@ INTEGER(KIND=JPIM), intent(in) :: mdb_lon_at_aeolus_1b
 INTEGER(KIND=JPIM), intent(in) :: mdb_altitude_at_aeolus_1b      
 INTEGER(KIND=JPIM), intent(in) :: mdb_aocs_los_veloc_at_aeolus_1b
 INTEGER(KIND=JPIM), intent(in) :: mdb_scat_ratio_at_aeolus_1b    
-INTEGER(KIND=JPIM), intent(in) :: mdb_mie_ref_pulse_at_aeolus_1b(18)
+INTEGER(KIND=JPIM), intent(in) :: mdb_mie_ref_pulse_at_aeolus_1b(numACCDCols)
 INTEGER(KIND=JPIM), intent(in) :: mdb_raya_refpulse_at_aeolus_1b 
 INTEGER(KIND=JPIM), intent(in) :: mdb_rayb_refpulse_at_aeolus_1b 
-INTEGER(KIND=JPIM), intent(in) :: mdb_mie_meas_data_at_aeolus_1b(18)
+INTEGER(KIND=JPIM), intent(in) :: mdb_mie_meas_data_at_aeolus_1b(numACCDCols)
 INTEGER(KIND=JPIM), intent(in) :: mdb_mie_usefulsig_at_aeolus_1b 
 INTEGER(KIND=JPIM), intent(in) :: mdb_raya_usefulsig_at_aeolus_1b
 INTEGER(KIND=JPIM), intent(in) :: mdb_rayb_usefulsig_at_aeolus_1b
@@ -469,9 +473,9 @@ INTEGER(KIND=JPIM), intent(in) :: mdb_error_p_at_aeolus_auxmet       !  'error_p
 & mdb_aeolus_bin1b_at_aeolus_1b   , mdb_aeolus_meas_at_aeolus_1b    , &
 & mdb_lat_at_aeolus_1b            , mdb_lon_at_aeolus_1b            , &
 & mdb_altitude_at_aeolus_1b       , mdb_aocs_los_veloc_at_aeolus_1b , &
-& mdb_scat_ratio_at_aeolus_1b     , mdb_mie_ref_pulse_at_aeolus_1b  , & ! Array of 18 elements
+& mdb_scat_ratio_at_aeolus_1b     , mdb_mie_ref_pulse_at_aeolus_1b  , & ! Array of numACCDCols (=20) elements
 & mdb_raya_refpulse_at_aeolus_1b  , mdb_rayb_refpulse_at_aeolus_1b  , &
-& mdb_mie_meas_data_at_aeolus_1b  , & ! Array of 18 elements
+& mdb_mie_meas_data_at_aeolus_1b  , & ! Array of numACCDCols (=20) elements
 & mdb_mie_usefulsig_at_aeolus_1b  , mdb_raya_usefulsig_at_aeolus_1b , mdb_rayb_usefulsig_at_aeolus_1b , &
 & mdb_mie_snr_at_aeolus_1b        , mdb_raya_snr_at_aeolus_1b       , mdb_rayb_snr_at_aeolus_1b       , &
 !
@@ -496,6 +500,7 @@ INTEGER(KIND=JPIM), intent(in) :: mdb_error_p_at_aeolus_auxmet       !  'error_p
   CALL FLUSH (NULOUT)
 
   ! Pointer to AMD for call to aeolus_l2bp_prepare_primary
+  nullify(AMD_pointer_array)
   allocate(AMD_pointer_array(1))
   AMD_pointer_array(1) = AMD
 
@@ -551,9 +556,9 @@ INTEGER(KIND=JPIM), intent(in) :: mdb_error_p_at_aeolus_auxmet       !  'error_p
 & mdb_aeolus_bin1b_at_aeolus_1b   , mdb_aeolus_meas_at_aeolus_1b    , &
 & mdb_lat_at_aeolus_1b            , mdb_lon_at_aeolus_1b            , &
 & mdb_altitude_at_aeolus_1b       , mdb_aocs_los_veloc_at_aeolus_1b , &
-& mdb_scat_ratio_at_aeolus_1b     , mdb_mie_ref_pulse_at_aeolus_1b  , & ! Array of 18 elements
+& mdb_scat_ratio_at_aeolus_1b     , mdb_mie_ref_pulse_at_aeolus_1b  , & ! Array of numACCDCols (=20) elements
 & mdb_raya_refpulse_at_aeolus_1b  , mdb_rayb_refpulse_at_aeolus_1b  , &
-& mdb_mie_meas_data_at_aeolus_1b  , & ! Array of 18 elements
+& mdb_mie_meas_data_at_aeolus_1b  , & ! Array of numACCDCols (=20) elements
 & mdb_mie_usefulsig_at_aeolus_1b  , mdb_raya_usefulsig_at_aeolus_1b , mdb_rayb_usefulsig_at_aeolus_1b , &
 & mdb_mie_snr_at_aeolus_1b        , mdb_raya_snr_at_aeolus_1b       , mdb_rayb_snr_at_aeolus_1b       , &
 !

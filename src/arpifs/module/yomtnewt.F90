@@ -8,8 +8,6 @@ MODULE YOMTNEWT
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
 IMPLICIT NONE
 
 SAVE

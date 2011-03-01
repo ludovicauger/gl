@@ -14,13 +14,13 @@ CREATE VIEW screen_robhdr_2 AS
          body.len,                     // r/o
          obstype,                      // r/o
          codetype,                     // r/o
-         insttype,                     // r/o
+         instrument_type,                     // r/o
          retrtype,                     // r/o
          areatype,                     // r/o
-         status  UPDATED,              // possibly updated (in ECMA)
-         event1  UPDATED,              // possibly updated (in ECMA)
-         event2  UPDATED,              // possibly updated (in ECMA)
+         report_status  UPDATED,              // possibly updated (in ECMA)
+         report_event1  UPDATED,              // possibly updated (in ECMA)
+         report_event2  UPDATED,              // possibly updated (in ECMA)
          numactiveb UPDATED,
   FROM   timeslot_index, index, hdr
-  WHERE  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+  WHERE  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

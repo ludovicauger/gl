@@ -79,6 +79,9 @@
 !       13/06/2008 rajout champ image satellitaire simulees
 !        1/09/2008 rajout niveaux hauteurs 
 !        1/10/2009 changement num grib pour la CAPE SURFCAPE.MOD.XFU(154)
+!        23/06/2010 entree de RAD_LIQUI,RAD_SOLID_WATER, CLOUD_FRACTI TKE niveau V
+!        10/08/2010 entree nouveaux iso zero  prefixe KB/KT 
+!         4/10/2010 rajout des champs mocage DYNSAL,BLACKC,PMANTH etc 
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -240,6 +243,17 @@
 !				Pression Sol
               KSEC1(6)=1
               KFCC=16
+          ELSEIF(CDSUFF.EQ.'HUMI.RELATIV') THEN
+!                                 Humidite relative
+           KSEC1(6)=52
+           KSEC1(8)=0
+           KFCC=12
+           ELSEIF(CDSUFF.EQ.'HUMI.SPECIFI') THEN
+!                                 Humidite specifique
+           KSEC1(6)=51
+           KSEC1(8)=0
+           KFCC=12
+
 	  ELSEIF(CDSUFF.EQ.'ISOT0.MALTIT') THEN
 !                   Altitude en m Isotherme a zero celcius
                 KSEC1(1)=128
@@ -608,6 +622,120 @@
 !           Vitesse verticale en m s-1 
                KSEC1(6)=40
                KFCC=16
+        ELSEIF(CDSUFF.EQ.'TC_BLACKC') THEN
+!    masse   d aerosols carbones integree sur la verticale . unite : 10-6 kg.m-2 
+          KSEC1(1)=159
+          KSEC1(6)= 196
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'EMISS_BLACKC') THEN
+!    flux massique horaire d emissions des aerosols carbones . unite : 10-6 kg.m-2.h-1
+          KSEC1(1)=159
+          KSEC1(6)= 200
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'DHUM_BLACKC') THEN
+!    flux massique horaire de depot humide des aerosols carbones . unite : 10-6 kg.m-2.h-1
+          KSEC1(1)=159
+          KSEC1(6)= 198
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'DSEC_BLACKC') THEN
+!    flux massique horaire de depot sec des aerosols carbones . unite : 10-6 kg.m-2.h-1
+          KSEC1(1)=159
+          KSEC1(6)= 197
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'DSEDI_BLACKC') THEN
+!   flux massique horaire de depot des aerosols carbones par sedimentation . unite : 10-6 kg.m-2.h-1 
+          KSEC1(1)=159
+          KSEC1(6)= 199
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'TC_DYNSAL') THEN
+!    masse d aerosols marins integree sur la verticale . unite : 10-6 kg.m-2 
+          KSEC1(1)=159
+          KSEC1(6)= 190
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'EMISS_DYNSAL') THEN
+!  flux massique horaire d emissions des aerosols marins . unite : 10-6 kg.m-2.h-1
+          KSEC1(1)=159
+          KSEC1(6)= 194
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'DHUM_DYNSAL') THEN
+!  flux massique horaire de depot humide des aerosols marins . unite : 10-6 kg.m-2.h-1
+          KSEC1(1)=159
+          KSEC1(6)= 192
+          KFCC=12
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'DSEC_DYNSAL') THEN
+!  flux massique horaire de depot sec des aerosols marins. unite : 10-6 kg.m-2.h-1
+          KSEC1(1)=159
+          KSEC1(6)= 191
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'DSEDI_DYNSAL') THEN
+!  flux massique horaire de depot des aerosols marins par sedimentation . unite : 10-6 kg.m-2.h-1 
+          KSEC1(1)=159
+          KSEC1(6)= 193
+          KFCC=12
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'TC_PMANTH') THEN
+!  masse d aerosols carbones anthropiques integree sur la verticale . unite : 10-6 kg.m-2 
+          KSEC1(1)=159
+          KSEC1(6)= 202 
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'EMISS_BLACKC') THEN
+!    flux massique horaire d emissions des aerosols carbones . unite : 10-6 kg.m-2.h-1
+          KSEC1(1)=159
+          KSEC1(6)= 200
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'DHUM_BLACKC') THEN
+!    flux massique horaire de depot humide des aerosols carbones . unite : 10-6 kg.m-2.h-1
+          KSEC1(1)=159
+          KSEC1(6)= 198
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'DSEC_BLACKC') THEN
+!    flux massique horaire de depot sec des aerosols carbones . unite : 10-6 kg.m-2.h-1
+          KSEC1(1)=159
+          KSEC1(6)= 197
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'DSEDI_BLACKC') THEN
+!   flux massique horaire de depot des aerosols carbones par sedimentation . unite : 10-6 kg.m-2.h-1 
+          KSEC1(1)=159
+          KSEC1(6)= 199
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'TC_DYNSAL') THEN
+!   masse db
+        ELSEIF(CDSUFF.EQ.'TC_BLACKC') THEN
+!    masse dberosols carbones anthropiques integree sur la verticale . unite : 10-6 kg.m-2 
+          KSEC1(1)=159
+          KSEC1(6)= 202
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'EMISS_PMANTH') THEN
+!   flux massique horaire d emissions des aerosols carbones anthropiques . unite : 10-6 kg.m-2.h-1
+          KSEC1(1)=159
+          KSEC1(6)= 206
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'DHUM_PMANTH') THEN
+!   flux massique horaire de depot humide des aerosols carbones anthropiques . unite : 10-6 kg.m-2.h-1
+          KSEC1(1)=159
+          KSEC1(6)= 204
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'DSEC_PMANTH') THEN
+!  flux massique horaire de depot sec des aerosols carbones anthropiques . unite : 10-6 kg.m-2.h-1
+          KSEC1(1)=159
+          KSEC1(6)= 203
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'DSEDI_PMANTH') THEN
+!  flux massique horaire de depot des aerosols carbones anthropiques par sedimentation . unite : 10-6 kg.m-2.h-1 
+          KSEC1(1)=159
+          KSEC1(6)= 205
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'TC_PM25') THEN
+!  masse de PM2.5 integree sur la verticale . unite : 10-6 kg.m-2
+          KSEC1(1)=159
+          KSEC1(6)= 208
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'TC_PM10') THEN
+!  masse de PM10 integree sur la verticale . unite : 10-6 kg.m-2
+          KSEC1(1)=159
+          KSEC1(6)= 210
+          KFCC=12
 	  ELSE
 !				Autres
           WRITE(*,*)' Champs sans reference grib ', CDNOMA
@@ -1054,7 +1182,7 @@
                KSEC1(6)=31
                KSEC1(1)=159
                KFCC=16
-          ELSEIF(CDSUFF.EQ.'CLOUD_WATE')THEN
+          ELSEIF(CDSUFF.EQ.'CLOUD_WATE'.OR.CDSUFF.EQ.'RAD_LIQUID')THEN
 !          Contenu en eau nuage 
                KSEC1(6)=32
                KSEC1(1)=159
@@ -1064,7 +1192,7 @@
                KSEC1(6)=33
                KSEC1(1)=159
                KFCC=16
-          ELSEIF(CDSUFF.EQ.'ICE_CRYSTA')THEN
+         ELSEIF(CDSUFF.EQ.'ICE_CRYSTA'.OR.CDSUFF.EQ.'RAD_SOLID_')THEN
 !          Contenu en eau sous forme de glace du nuage 
                KSEC1(6)=247
                KSEC1(1)=128
@@ -1104,6 +1232,31 @@
                KSEC1(6)=100
                KSEC1(1)=159
                KFCC=12
+        ELSEIF(CDSUFF.EQ.'BLACKC') THEN
+!       concentration massique d aerosols carbones . unite : 10-6 kg.m-3 
+          KSEC1(1)=159
+          KSEC1(6)= 195
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'DYNSAL') THEN
+!       concentration massique d aerosols marins . unite : 10-6 kg.m-3 
+          KSEC1(1)=159
+          KSEC1(6)= 189
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'PMANTH') THEN
+!      concentration massique d aerosols carbones anthropiques . unite : 10-6 kg.m-3 
+          KSEC1(1)=159
+          KSEC1(6)= 201
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'PM25') THEN
+!      concentration massique de PM2.5 . unite : 10-6 kg.m-3 
+          KSEC1(1)=159
+          KSEC1(6)= 207
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'PM10') THEN
+!      concentration massique de PM10 . unite : 10-6 kg.m-3 
+          KSEC1(1)=159
+          KSEC1(6)= 209
+          KFCC=12
 	  ELSE
 !      			Autres
 	  KSEC1(6)=-999
@@ -1324,7 +1477,7 @@
                KSEC1(6)=31
                KSEC1(1)=159
                KFCC=16
-          ELSEIF(CDSUFF.EQ.'CLOUD_WATE')THEN
+          ELSEIF(CDSUFF.EQ.'CLOUD_WATE'.OR.CDSUFF.EQ.'RAD_LIQUID')THEN
 !          Contenu en eau nuage 
                KSEC1(6)=32
                KSEC1(1)=159
@@ -1334,7 +1487,7 @@
                KSEC1(6)=33
                KSEC1(1)=159
                KFCC=16
-          ELSEIF(CDSUFF.EQ.'ICE_CRYSTA')THEN
+         ELSEIF(CDSUFF.EQ.'ICE_CRYSTA'.OR.CDSUFF.EQ.'RAD_SOLID_')THEN
 !          Contenu en eau sous forme de glace du nuage 
                KSEC1(6)=247
                KSEC1(1)=128
@@ -1374,6 +1527,32 @@
                KSEC1(6)=100
                KSEC1(1)=159
                KFCC=12
+        ELSEIF(CDSUFF.EQ.'BLACKC') THEN
+!       concentration massique d aerosols carbones . unite : 10-6 kg.m-3 
+          KSEC1(1)=159
+          KSEC1(6)= 195
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'DYNSAL') THEN
+!       concentration massique d aerosols marins . unite : 10-6 kg.m-3 
+          KSEC1(1)=159
+          KSEC1(6)= 189
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'PMANTH') THEN
+!      concentration massique d aerosols carbones anthropiques . unite : 10-6 kg.m-3 
+          KSEC1(1)=159
+          KSEC1(6)= 201
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'PM25') THEN
+!      concentration massique de PM2.5 . unite : 10-6 kg.m-3 
+          KSEC1(1)=159
+          KSEC1(6)= 207
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'PM10') THEN
+!      concentration massique de PM10 . unite : 10-6 kg.m-3 
+          KSEC1(1)=159
+          KSEC1(6)= 209
+          KFCC=12 
+
 	  ELSE          	  
 !      			Autres
           WRITE(*,*)' Champs sans reference grib ', CDNOMA
@@ -1457,6 +1636,27 @@
 !                        Vitesse du vent ( experience)
           KSEC1(6)=32
           KFCC=24
+          ELSEIF(CDSUFF.EQ.'TKE')THEN
+!          energie cinetique turbulente
+               KSEC1(6)=37
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'CLOUD_FRACTI')THEN
+!          fraction de nuage contenu dans la maille
+               KSEC1(6)=36
+               KSEC1(1)=159
+               KFCC=16
+        ELSEIF(CDSUFF.EQ.'CLOUD_WATER'.OR.CDSUFF.EQ.'RAD_LIQUID_W')THEN
+!          Contenu en eau nuage 
+               KSEC1(6)=32
+               KSEC1(1)=159
+               KFCC=16
+        ELSEIF(CDSUFF.EQ.'ICE_CRYSTAL'.OR.CDSUFF.EQ.'RAD_SOLID_WA')THEN
+!          Contenu en eau sous forme de glace du nuage 
+               KSEC1(6)=247
+               KSEC1(1)=128
+               KFCC=16
+
 	  ELSE
 !      			Autres
           WRITE(*,*)' Champs sans reference grib ', CDNOMA
@@ -1720,7 +1920,7 @@
                KSEC1(6)=31
                KSEC1(1)=159
                KFCC=16
-          ELSEIF(CDSUFF.EQ.'CLOUD_WATE')THEN
+          ELSEIF(CDSUFF.EQ.'CLOUD_WATE'.OR.CDSUFF.EQ.'RAD_LIQUID')THEN
 !          Contenu en eau nuage 
                KSEC1(6)=32
                KSEC1(1)=159
@@ -1730,7 +1930,7 @@
                KSEC1(6)=33
                KSEC1(1)=159
                KFCC=16
-          ELSEIF(CDSUFF.EQ.'ICE_CRYSTA')THEN
+          ELSEIF(CDSUFF.EQ.'ICE_CRYSTA'.OR.CDSUFF.EQ.'RAD_SOLID_')THEN
 !          Contenu en eau sous forme de glace du nuage 
                KSEC1(6)=247
                KSEC1(1)=128
@@ -1810,6 +2010,46 @@
 !        Autres champs non referencee
          KSEC1(6)=-999
           ENDIF
+
+         ELSEIF(CDNOMA(1:1).EQ.'K') THEN
+!
+!     4.1/  CHAMP SUR NIVEAU  K
+!
+
+          IF(CDNOMA(2:2).EQ.'B'.OR.CDNOMA(2:2).EQ.'T') THEN
+          CDPREF=CDNOMA(1:2)
+
+          READ(UNIT=CDNOMA(3:),FMT='(I3.3)',ERR=300) INIVC
+          KNIV=INIVC
+          CDSUFF=CDNOMA(6:)//'   '
+!      iso zero calcule de bas en haut ou de haut en bas
+
+          KSEC1(1)=128
+          KSEC1(8)=INIVC*100 + 15
+!      de facon a avoir 27315 ou 26315
+
+          KSEC1(9)=0
+
+          IF(CDSUFF.EQ.'ISOT_PRESS') THEN
+!                      pression
+          KSEC1(1)=254
+! ------------------------ a preciser  la table :juste pour experience 
+          KSEC1(6)=1
+          KSEC1(7)=115
+          KFCC=16
+          ELSEIF(CDSUFF.EQ.'ISOT_ALTIT') THEN
+!        Altitude en m Isotherme a zero celcius ou -10
+!  attention pas de difference entre les calculs par le haut par le bas
+         KSEC1(1)=128
+         KSEC1(6)=8
+         KSEC1(7)=115
+         KFCC=16
+         ELSE
+!        Autres champs non referencee  en KB KT 
+         KSEC1(6)=-999
+          ENDIF
+!                
+         ENDIF
 
 !           
 !        EXOTISME !!!!

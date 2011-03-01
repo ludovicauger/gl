@@ -19,5 +19,5 @@ CREATE VIEW black_satob AS
   FROM   timeslot_index, index, hdr, sat, satob
   WHERE	 (obstype = $satob)
     AND  (kset = $kset)
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

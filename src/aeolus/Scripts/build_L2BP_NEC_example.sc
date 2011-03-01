@@ -1,21 +1,35 @@
 #!/bin/ksh
+
 #PBS -l memsz_job=1024mb
-#PBS -l elapstim_req=00:20:00
+#PBS -l elapstim_req=00:50:00
 #PBS -q compile 
 #PBS -j o
+
 uname -a
-BUILD=$WORKDIR/adm_work
-cd $BUILD
-# this directory must contain the source code, un-tarred, as well as the datapack (tar-gzipped)
+
+# running from /Scripts
+BUILD=${PBS_O_WORKDIR}/..
+cd ${BUILD}
+
+# this directory $BUILD must contain the source code, un-tarred, as well as the datapack (tar-gzipped)
 export AEOLUS2B_RM=/bin/rm
-export AEOLUS2B_F90=sxmpif90
 export AEOLUS2B_LN=/bin/ln
-export AEOLUS2B_SHLINK=sxmpif90
-export AEOLUS2B_F77=sxmpif90
-export AEOLUS2B_LINK=sxmpif90
-export AEOLUS2B_CC=sxmpic++
-export AEOLUS2B_CLINK=sxmpic++
 export AEOLUS2B_AR=sxar
+
+# load of the f90 current compiler
+export SX_BASE_F90=/SX/opt/sxf90/inst
+export PATH=${SX_BASE_F90}/bin:$PATH
+
+# mpi=mpi or mpi=
+mpi=
+export AEOLUS2B_F90=sx${mpi}f90
+export AEOLUS2B_SHLINK=sx${mpi}f90
+export AEOLUS2B_F77=sx${mpi}f90
+export AEOLUS2B_LINK=sx${mpi}f90
+export AEOLUS2B_CC=sx${mpi}c++
+export AEOLUS2B_CLINK=sx${mpi}c++
+
+# various cleaning
 chmod u+x Scripts/Set_Permissions
 ./Scripts/Set_Permissions
 ./use_simple_xml
@@ -23,6 +37,14 @@ chmod u+x Scripts/Set_Permissions
 make -f Makefile.aeolus cleansystemsettings
 ./use_simple_xml
 ./Scripts/Set_Systemsettings
-export F_RECLUNIT="BYTE"
+./install_binary_datapack
 make -f Makefile.aeolus clean
+
+# compilation
+sxf90 -V
+sxc++ -V
 make -f Makefile.aeolus
+
+chmod -x Scripts/*.sc.o*
+ 
+/usr/local/bin/ja

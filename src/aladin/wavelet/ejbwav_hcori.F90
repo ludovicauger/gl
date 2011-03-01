@@ -33,16 +33,22 @@ USE PARKIND1  , ONLY : JPIM         ,JPRB
 USE YEMWAVELET, ONLY : WAV_CV_HOR   ,NFLEVW        ,LWAV_SP ,WAV_B_SIGMAB, &
                   &    WAV_CV_HOR_3D,WAV_CV_HOR_2D
 USE YOMLUN    , ONLY : NULOUT
-IMPLICIT NONE
 
 !     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
 INTEGER(KIND=JPIM)   :: JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 !#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_HCORI',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 WRITE(NULOUT,*) '---- EJBWAV_HCORI: horizontal correlations'
 WRITE(NULOUT,*) '--------> PRETEST: MIN MAX= ',MINVAL(WAV_CV_HOR_3D),MAXVAL(WAV_CV_HOR_3D)
 IF (LWAV_SP) WRITE(NULOUT,*) '--------> PRETEST: MIN MAX= ',MINVAL(WAV_CV_HOR_2D),MAXVAL(WAV_CV_HOR_2D)
@@ -77,6 +83,7 @@ ENDIF
 
 WRITE(NULOUT,*) '--------> POST-TEST: MIN MAX= ',MINVAL(WAV_CV_HOR_3D),MAXVAL(WAV_CV_HOR_3D)
 IF (LWAV_SP) WRITE(NULOUT,*) '--------> POST-TEST: MIN MAX= ',MINVAL(WAV_CV_HOR_2D),MAXVAL(WAV_CV_HOR_2D)
-IF (LHOOK) CALL DR_HOOK('EJBWAV_HCORI',1,ZHOOK_HANDLE)
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EJBWAV_HCORI',1,ZHOOK_HANDLE)
 END SUBROUTINE EJBWAV_HCORI

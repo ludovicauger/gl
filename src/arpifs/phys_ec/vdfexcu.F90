@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOSTRICT
+#endif
 SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , PZ0MM  , &
                   &PHRLW  , PHRSW  , PUM1   , PVM1   , PTM1   , PQM1   , &
                   &PAPHM1 , PGEOM1 , PGEOH  , PCPTGZ , &
@@ -70,7 +73,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
-USE YOEVDF   , ONLY : RLAM     ,RKAP     ,RVDIFTS  ,REPDU2
+USE YOEVDF   , ONLY : RKAP     ,RVDIFTS  ,REPDU2
 USE YOEVDFS  , ONLY : JPRITBL  ,RITBL    ,ARITBL   ,RCHBA    ,&
                     & RCHBB    ,RCHBD    ,RCHB23A  ,RCHBBCD  ,RCHBCD   ,&
                     & RCHETA   ,RCHETB   ,RCDHALF  ,RCDHPI2  ,RIMAX    ,&
@@ -116,23 +119,21 @@ REAL(KIND=JPRB) ::    ZRI(KLON),ZMGEOM(KLON),ZUST(KLON),&
 REAL(KIND=JPRB) ::    ZDU2(KLON+N_VMASS)
 
 INTEGER(KIND=JPIM) :: IRIB, JK, JL, JLEN
+INTEGER(KIND=JPIM) :: ITEMP(KFDIA-KIDIA+1), INDX(KFDIA-KIDIA+1), JJ, JJJ
 REAL(KIND=JPRB) ::    ZENTRSFC, ZENTRRAD, ZKLEN, ZKLEN2, &
-                    & Z2GEOMF, ZA, ZALH2, ZALM2, ZB, ZCB, &
-                    & ZCD, ZCFNC, ZCFNC1, &
-                    & ZCONS13, ZRG, &
+                    & ZA, ZB, ZCB, ZCD, ZCFNC1, ZCONS13, ZRG, &
                     & ZDH, ZDL, ZDRORO, ZEPS, ZETA, &
-                    & ZLIM, ZLIM2, ZPHIKH, ZPHIKM, ZSCF, &
+                    & ZPHIKH, ZPHIKM, ZSCF, &
                     & ZX2, ZZ, ZWTVENTR, ZKH, ZCFHNEW, &
-                    & ZCLDDEPTH, ZML, ZBASE, ZVSC, ZKCLD, ZDRADFLX(KLON), &
+                    & ZML, ZBASE, ZVSC, ZKCLD, ZDRADFLX(KLON), &
                     & ZREPUST
-REAL(KIND=JPRB) ::    ZZH, ZIFLTGM, ZIFLTGH, ZIFMOM, ZIFMOH, ZBM, ZBH, ZCM, ZCH, ZDUDZ(KLON)
+REAL(KIND=JPRB) ::    ZZH, ZIFLTGM, ZIFLTGH, ZIFMOM, ZIFMOH, ZDUDZ(KLON)
+REAL(KIND=JPRB) ::    ZALFA, ZIFM, ZIFH, ZKLENMO 
 
 
-REAL(KIND=JPRB) ::    ZTMP1(KFDIA-KIDIA+1+N_VMASS)
-REAL(KIND=JPRB) ::    ZTMP2(KFDIA-KIDIA+1+N_VMASS)
-REAL(KIND=JPRB) ::    ZTMP3(KFDIA-KIDIA+1+N_VMASS)
-REAL(KIND=JPRB) ::    ZTMP4(KFDIA-KIDIA+1+N_VMASS)
-REAL(KIND=JPRB) ::    ZTMP5(KFDIA-KIDIA+1+N_VMASS)
+REAL(KIND=JPRB) ::    ZTMP2(KFDIA-KIDIA+1)
+REAL(KIND=JPRB) ::    ZTMP4(KFDIA-KIDIA+1)
+REAL(KIND=JPRB) ::    ZTMP5(KFDIA-KIDIA+1)
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
 INTERFACE
@@ -155,6 +156,7 @@ ZCD       = 1.0_JPRB
 ZCB       = 5.0_JPRB
 ZEPS      = 1.E-10_JPRB
 ZKLEN     = 150.0_JPRB     ! asymptotic K length scale troposphere
+ZKLENMO   = 150.0_JPRB     ! transition length scale LTG to MO
 
 CALL SURF_INQ(PREPUST=ZREPUST)
 
@@ -163,7 +165,7 @@ ZRG       = 1.0_JPRB/RG
 ZCONS13   = 1.0_JPRB/3._JPRB
 
 IF(N_VMASS > 0) THEN
-  JLEN=KFDIA-KIDIA+N_VMASS-MOD(KFDIA-KIDIA,N_VMASS)
+  JLEN=KFDIA-KIDIA+1
 ENDIF
 
 
@@ -183,10 +185,22 @@ ENDDO
 !          Calculate PBL cloud top radiative flux jump [Km/s] (cooling)
 !          for top-driven K and entrainment velocity formulations.
 
+JJJ = 0
+DO JL=KIDIA,KFDIA
+  IF(KPBLTYPE(JL)==2) THEN
+     JJJ=JJJ+1
+     INDX(JJJ)=JL
+  ENDIF
+ENDDO
+
+
 ZDRADFLX(:) = 0.0_JPRB
-DO JK=KLEV-1,1,-1
-  DO JL=KIDIA,KFDIA
-    IF ( KPBLTYPE(JL) == 2 ) THEN
+!DO JK=KLEV-1,1,-1
+ DO JK=1,KLEV-1
+! DO JL=KIDIA,KFDIA
+!   IF ( KPBLTYPE(JL) == 2 ) THEN
+  DO JJ=1,JJJ
+    JL=INDX(JJ)
       IF ( PGEOH(JL,JK)*ZRG <= PZINV(JL) .AND. PZINV(JL) < PGEOH(JL,JK-1)*ZRG ) THEN
 !       ZDRADFLX(JL) = -  PHRLW(JL,JK+1)                 * (PGEOH(JL,JK)-PGEOH(JL,JK+1))*ZRG
         ZDRADFLX(JL) = - (PHRLW(JL,JK+1)+PHRSW(JL,JK+1)) * (PGEOH(JL,JK)-PGEOH(JL,JK+1))*ZRG
@@ -196,7 +210,7 @@ DO JK=KLEV-1,1,-1
         ENDIF
         ZDRADFLX(JL) = MAX( ZDRADFLX(JL), 0.0_JPRB )    !safety against rad. heating cases
       ENDIF
-    ENDIF
+!   ENDIF
   ENDDO
 ENDDO
 
@@ -205,15 +219,6 @@ ENDDO
 
 !*         3.     VERTICAL LOOP
 !                 -------------
-
-IF(N_VMASS > 0) THEN
-  IF(KFDIA-KIDIA+1 /= JLEN) THEN
-    ZTMP1(KFDIA-KIDIA+2:JLEN)=1.0_JPRB 
-    ZTMP2(KFDIA-KIDIA+2:JLEN)=1.0_JPRB 
-    ZTMP3(KFDIA-KIDIA+2:JLEN)=1.0_JPRB 
-    ZDU2(KFDIA+1:KIDIA+JLEN-1)=1.0_JPRB 
-  ENDIF
-ENDIF
 
 !***
 DO JK = KLEV-1, 1, -1
@@ -287,6 +292,10 @@ DO JK = KLEV-1, 1, -1
   ENDIF
 
   DO JL=KIDIA,KFDIA
+   ITEMP(JL)=INT(ZRI(JL)*(1.0_JPRB/DRITBL))
+  ENDDO
+
+  DO JL=KIDIA,KFDIA
 
 !          COMPUTE STABILITY FUNCTIONS
 
@@ -295,7 +304,8 @@ DO JK = KLEV-1, 1, -1
 !          INTERPOLATE ETA WITH SPLINES FOR POSITIVE RICHARDSON
 !          NUMBERS
 
-      IRIB=INT(ZRI(JL)*(1.0_JPRB/DRITBL))+1
+!     IRIB=INT(ZRI(JL)*(1.0_JPRB/DRITBL))+1
+      IRIB=ITEMP(JL)+1
       IF (IRIB  >=  JPRITBL) THEN
 
 !          LINEAR EXTENSION OF LOOK-UP TABLE
@@ -336,21 +346,26 @@ DO JK = KLEV-1, 1, -1
 !          DIMENSIONLESS COEFFICIENTS MULTIPLIED BY PRESSURE
 !          THICKNESSES FOR MOMENTUM AND HEAT EXCHANGE.
 
-    IF ( ZRI(JL) > 0.0_JPRB ) THEN  ! statically stable
-      ZZH     = 0.5_JPRB * ZRG * (PGEOM1(JL,JK)+PGEOM1(JL,JK+1)) + PZ0MM(JL)
+    ZZH     = 0.5_JPRB * ZRG * (PGEOM1(JL,JK)+PGEOM1(JL,JK+1)) + PZ0MM(JL)
+    ZKLEN2  = RKAP * ZZH * ZKLEN / ( RKAP * ZZH + ZKLEN )
+
+!          statically stable
+
+    IF ( ZRI(JL) > 0.0_JPRB ) THEN
       ZSCF    = SQRT(1.0_JPRB+ZCD*ZRI(JL))
       ZIFLTGM = 1.0_JPRB / (1.0_JPRB + 2.0_JPRB *ZCB * ZRI(JL)/ZSCF) !F(LTG),M
       ZIFLTGH = 1.0_JPRB / (1.0_JPRB + 2.0_JPRB *ZCB * ZRI(JL)*ZSCF) !F(LTG),H
-      ZBM     = RKAP * ZZH * SQRT(ZIFLTGM) 
-      ZBH     = RKAP * ZZH * SQRT(ZIFLTGH) 
-      ZCM     = ZKLEN * SQRT(ZIFMOM )
-      ZCH     = ZKLEN * SQRT(ZIFMOH )
 
-      PCFM(JL,JK) = ZDUDZ(JL) * (ZBM*ZCM/(ZBM+ZCM))**2
-      PCFH(JL,JK) = ZDUDZ(JL) * (ZBH*ZCH/(ZBH+ZCH))**2
-    ELSE                            ! statically unstable
-      ZZH     = 0.5_JPRB * ZRG * (PGEOM1(JL,JK)+PGEOM1(JL,JK+1)) + PZ0MM(JL)
-      ZKLEN2  = RKAP * ZZH * ZKLEN / ( RKAP * ZZH + ZKLEN )
+      ZALFA   = EXP(-ZZH/ZKLENMO)
+      ZIFM    = ZALFA * ZIFLTGM  + (1-ZALFA) *  ZIFMOM !linear interpolation MO and LTG 
+      ZIFH    = ZALFA * ZIFLTGH  + (1-ZALFA) *  ZIFMOH 
+
+      PCFM(JL,JK) = ZDUDZ(JL) * ZKLEN2**2 * ZIFM
+      PCFH(JL,JK) = ZDUDZ(JL) * ZKLEN2**2 * ZIFH
+
+!          statically unstable
+
+    ELSE
       PCFM(JL,JK) = ZDUDZ(JL) * ZKLEN2**2 * ZIFMOM
       PCFH(JL,JK) = ZDUDZ(JL) * ZKLEN2**2 * ZIFMOH
     ENDIF

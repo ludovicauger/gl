@@ -12,7 +12,6 @@ save
 !     CONSTANTS USED IN HIRLAM PHYSICS
 !     VERTICAL TURBULENCE EVERYTHING IS
 !     PUT INTO LENGTH SCALE FORMULATION
-!      
 
 !      Variable:  Description:   
 !      --------- -------------   

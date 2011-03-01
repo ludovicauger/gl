@@ -1,8 +1,7 @@
 SUBROUTINE CUBASEN &
- & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & LDLAND,&
+ & ( KIDIA,    KFDIA,    KLON,     KLEV,&
  & PTENH,    PQENH,    PGEOH,    PAPH,&
- & PQHFL,    PAHFS,    PSSTRU,   PSSTRV,   PWN,&
+ & PQHFL,    PAHFS,&
  & PTEN,     PQEN,     PGEO,&
  & PUEN,     PVEN,&
  & PTU,      PQU,      PLU,      PUU,      PVU ,  PWUBASE,&
@@ -43,7 +42,6 @@ SUBROUTINE CUBASEN &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 
 !    INPUT PARAMETERS (REAL):
@@ -56,9 +54,6 @@ SUBROUTINE CUBASEN &
 
 !    *PQHFL*        MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)        KG/(SM2)
 !    *PAHFS*        SENSIBLE HEAT FLUX                            W/M2
-!    *PSSTRU*       KINEMATIC surface U-MOMENTUM FLUX             (M/S)^2
-!    *PSSTRV*       KINEMATIC surface V-MOMENTUM FLUX             (M/S)^2
-!    *PWN*          NORMALIZED LARGE-SCALE VERTICAL VELOCITY      (M/S)
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS             PA
 !    *PTEN*         PROVISIONAL ENVIRONMENT TEMPERATURE (T+1)       K
@@ -129,17 +124,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
-LOGICAL           ,INTENT(IN)    :: LDLAND(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHFL(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PSSTRU(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSSTRV(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PWN(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
@@ -172,7 +162,7 @@ LOGICAL ::         LL_LDBASE(KLON),&
  & LLDSC(KLON),     LLFIRST(KLON)  
 LOGICAL ::     LLRESET,        LLRESETJL(KLON)
 
-INTEGER(KIND=JPIM) :: ICALL, IK, IKB, IS, JK, JL, JKK, JKT1, JKT2, JKT, JKB
+INTEGER(KIND=JPIM) :: ICALL, IK, IS, JK, JL, JKK, JKT1, JKT2, JKT, JKB ! ,IKB
 
 REAL(KIND=JPRB)    :: ZS(KLON,KLEV),&
  & ZSENH(KLON,KLEV+1),&
@@ -190,7 +180,7 @@ REAL(KIND=JPRB) ::    ZLU(KLON,KLEV),   ZQU(KLON,KLEV),&
 
 REAL(KIND=JPRB) :: ZCAPE(KLON,KLEV) ! local for CAPE at every departure level
 
-REAL(KIND=JPRB) :: ZBUOF, ZZ, ZC2, ZEPSADD
+REAL(KIND=JPRB) :: ZBUOF, ZC2, ZEPSADD ! ,ZZ
 REAL(KIND=JPRB) :: ZRHO      ! DENSITY AT SURFACE (KG/M^3) 
 REAL(KIND=JPRB) :: ZKHVFL    ! SURFACE BUOYANCY FLUX (K M/S)
 REAL(KIND=JPRB) :: ZWS       ! SIGMA_W AT LOWEST MODEL HALFLEVEL (M/S)
@@ -202,11 +192,10 @@ REAL(KIND=JPRB) :: ZTVUH     ! UPDRAFT VIRTUAL TEMPERATURE AT HALF LEVELS     (K
 REAL(KIND=JPRB) :: ZLGLAC    ! UPDRAFT LIQUID WATER FROZEN IN ONE LAYER
 REAL(KIND=JPRB) :: zqsu, ZCOR, zdq, zalfaw, zfacw, zfaci, zfac,&
  & zesdp, zdqsdt, zdtdp, zdp,zpdifftop,zpdiffbot,ZSF,ZQF,zaw,zbw  
-REAL(KIND=JPRB) :: ZTVEN1, ZTVEN2, ZTVU1, ZTVU2 ! pseudoadiabatique T_v
+REAL(KIND=JPRB) :: ZTVEN1(KLON), ZTVEN2, ZTVU1(KLON), ZTVU2 ! pseudoadiabatique T_v
 REAL(KIND=JPRB) :: ZDTVTRIG(KLON) ! virtual temperatures
 REAL(KIND=JPRB) :: ZWORK1, ZWORK2! work arrays for T and w perturbations
 REAL(KIND=JPRB) :: ZRCPD, ZRG, ZTMP
-!REAL(KIND=JPRB) :: ZTINY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuadjtq.intfb.h"
@@ -241,9 +230,6 @@ JKT1=NJKT1
 JKT2=NJKT2
 ZRG=1.0_JPRB/RG
 ZRCPD=1.0_JPRB/RCPD
-! The function TINY is standard Fortran90, but is not available on all systems
-!ZTINY=TINY(ZRG)
-!ZTINY=1.0E-35
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
@@ -392,9 +378,9 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
       DO JL=KIDIA,KFDIA
         IF (LLGO_ON(JL)) THEN
           IS         = IS+1
-          ZDZ(JL)        = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
-          ZEPS       = ZC2/(PGEO(JL,JK)*ZRG + ZDZ(jl)) + ZEPSADD
-          ZMIX(JL)       = 0.5_JPRB*ZDZ(JL)*ZEPS
+          ZDZ(JL)    = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
+          ZEPS       = ZC2/((PGEOH(JL,JK)-PGEOH(JL,KLEV+1))*ZRG) + ZEPSADD
+          ZMIX(JL)   = 0.5_JPRB*ZDZ(JL)*ZEPS
           ZQF = (PQENH(JL,JK+1) + PQENH(JL,JK))*0.5_JPRB
           ZSF = (ZSENH(JL,JK+1) + ZSENH(JL,JK))*0.5_JPRB
           ZTMP = 1.0_JPRB/(1.0_JPRB+ZMIX(JL))
@@ -434,9 +420,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
     ICALL=1
      
     CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     & IK,&
-     & ZPH,      ZTU,      ZQU,      LLGO_ON,   ICALL)  
+     & ( KIDIA,    KFDIA,    KLON,    KLEV,      IK,&
+     &   ZPH,      ZTU,      ZQU,     LLGO_ON,   ICALL)  
    
    !DIR$ IVDEP
    !OCL NOVREC
@@ -489,14 +474,14 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         ZTVU2 = ZTU(JL,JK)  *(1.0_JPRB+RETV*ZQU(JL,JK))
         ZTVEN2= PTENH(JL,JK)*(1.0_JPRB+RETV*PQENH(JL,JK))
         IF (JK == JKK-1) THEN
-          ZTVU1  = ZTVU2
-          ZTVEN1 = ZTVEN2
+          ZTVU1(JL)  = ZTVU2
+          ZTVEN1(JL) = ZTVEN2
         ENDIF
-        ZBUOF = (ZTVU2+ZTVU1-ZTVEN1-ZTVEN2)/ZTVEN2
+        ZBUOF = (ZTVU2+ZTVU1(JL)-ZTVEN1(JL)-ZTVEN2)/ZTVEN2
         ZBUOF = ZBUOF*ZDZ(JL)*RG
         ZCAPE(JL,JKK)  = ZCAPE(JL,JKK) + MAX(0.0_JPRB,ZBUOF)
-        ZTVU1=ZTVU2
-        ZTVEN1=ZTVEN2
+        ZTVU1(JL)=ZTVU2
+        ZTVEN1(JL)=ZTVEN2
    
    ! first layer with liquid water - find exact cloud base
    

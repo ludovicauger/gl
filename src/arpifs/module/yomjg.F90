@@ -106,6 +106,7 @@ SAVE
 
 !     --------------- Jb internal variables ----------------------------
 
+!     LCTLFG   Keep FG in control space (i.e. do not use LSUBBG)
 !     LSUBBG   .T. ===> CHAVAR subtracts background
 !              .F. ===> CHAVAR assumes background already subtracted
 !              This is an internal switch used to control the
@@ -137,6 +138,7 @@ LOGICAL :: LREDNMCQ
 LOGICAL :: L3DBGERR
 LOGICAL :: LCFCE
 LOGICAL :: LSUBBG
+LOGICAL :: LCTLFG
 LOGICAL :: LRDQERR
 LOGICAL :: LSBLATLONG
 LOGICAL :: LJBTEST

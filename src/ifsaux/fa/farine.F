@@ -168,6 +168,18 @@ C
         CTNPRF(10)='L'
         NIVDSC(0,10)=3
         NIVDSC(2,10)=JPXNIV
+C  
+C           Niveau iso-temperature.
+C
+        CTNPRF(11)='KB'
+        NIVDSC(0,11)=3
+        NIVDSC(2,11)=10**3-1
+        NIVDSC(3,11)=113
+C
+        CTNPRF(12)='KT'
+        NIVDSC(0,12)=3
+        NIVDSC(2,12)=10**3-1
+        NIVDSC(3,12)=113
 C
 C  Initialisations pour la mise en oeuvre de GRIBEX
 C

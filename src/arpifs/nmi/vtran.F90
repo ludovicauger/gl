@@ -1,14 +1,6 @@
 SUBROUTINE VTRAN(KSE,KSPEC2,PVORDI,PDIVDI,PTDI,PSPDI,PVOR,PDIV,PT,&
  & KVMOD,KSIGN,KMODE)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP
-
-#ifdef DOC
-
 !**** *VTRAN* - VERTICAL TRANSFORMS FOR NMI.
 
 !     PURPOSE.   TO PERFORM THE VERTICAL TRANSFORMS REQUIRED DURING
@@ -71,7 +63,12 @@ USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP
 !        L. Isaksen : 95-06-06 Reordering of spectral arrays
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP
 
 IMPLICIT NONE
 

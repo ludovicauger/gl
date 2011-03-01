@@ -1,0 +1,348 @@
+:
+#getpersSST        version:  20091230
+set -euxv
+
+#=======================================================================
+#
+#    Script getpersSST                                                    
+#    -----------------
+#                                                                      
+#    To prepare persisted SST anomalies fields for medium-range and monthly runs
+#                                                                      
+#    Usage  :   getpersSST [-c class]  [-l fclen] [-i sstinterval] [-n]
+#    -----             [-s]
+#                                                                      
+#    Parameters: [-c class]                                                  
+#    ----------  [-l fclen]
+#                [-i sstinterval]
+#                [-n] if no interpolation required
+#                [-s] stage data onto MARS cache
+#                                                                      
+#     Externals:  mars
+#     ---------             
+#    
+#     Author: Frederic Vitart
+#             2007-12-03 G. Balsamo - Get clim from XDATA
+#                           use SST of resolved lake/sea only
+#             2008-04-01 F. Vitart and G. Balsamo
+#                           fetch SST clim from pre-interpolated
+#             2009-06-08    Boussetta and Balsamo
+#                           fetch LAI/ALBEDO clim from monthly clim
+#
+#=======================================================================
+set +v
+
+echo "startup $0"
+
+USAGE1="$0 -l fclen [-i sstinterval] [-c class] [-n]" 
+errflg=0
+class=od
+sstint=1
+fclen=none
+inter=yes
+verb=retrieve
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+
+# Inihour in climatology extracted from 00 only
+# consistently with daily SST update in operational fc
+inihourclim="00"
+
+while getopts l:i:c:ns option
+do
+   case $option in
+   l) fclen=$OPTARG;;
+   i) sstint=$OPTARG;;
+   c) class=$OPTARG;;
+   n) inter=no;;
+   s) verb=stage;;
+   \?) errflg=1;;
+   esac
+done
+
+#=====================================================
+# Check parameters
+#=====================================================
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+if [ $fclen = none ] ; then 
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+#
+# Add 24 hours to the duration to fix problem when restarting the experiment in the last day
+#
+(( fclen=fclen+24 ))
+
+#=============================================
+#
+# 2.1  GET LSM/Z and STL1/CI from archived 
+#      sstclim issued from daily ERA40 climatology
+#
+#=============================================
+
+expver_ini=$EXPVER
+
+if [[ $INICI = true ]] ; then
+  parsst="$ci/$stl1"
+  lparsst="CI STL1"
+else
+  parsst="$stl1"
+  lparsst="STL1"
+fi
+
+EPSLEG=%EPSLEG:0%
+
+UPDATEALB=%UPDATEALB:false%
+UPDATELAI=%UPDATELAI:true%
+
+#
+# Link files to XDATA clim
+#
+resol=%EPSFCRES:$RESOL%
+gtype=%EPSFCGTYPE:$GTYPE%
+climpath=$XDATA/$IFS_CYCLE/climate/${resol}${gtype}
+
+ln -s $climpath/sstgrib.clim sstgrib.clim.all
+
+#
+# Climatology of day 0
+#
+$MARS_CMD <<eof
+  read,source="sstgrib.clim.all",date=$inidate,time=${inihourclim},param=$parsst,
+  target="ICCLIM0"
+eof
+
+#
+# Climatology of the forecasting days
+#
+if [ $EPSINISTEP_PREVIOUS -eq 0 ] ; then
+  fcstart=24
+else
+  fcstart=$EPSINISTEP_PREVIOUS
+fi
+(( fcend=fclen+EPSINISTEP_PREVIOUS ))
+
+dates=$(newdate $BASETIME +${fcstart} )
+datee=$(newdate $BASETIME +${fcend} )
+startdate=`echo $dates | cut -c 1-8`
+lastdate=`echo $datee | cut -c 1-8`
+
+$MARS_CMD <<eof
+  read,source="sstgrib.clim.all",
+  date=${startdate}/to/${lastdate},time=${inihourclim},
+  param=$parsst,target="ICCLIM"
+eof
+
+niter=$fclen
+iter=0
+while [ $iter -le $niter ] ; do
+   (( iter=iter+24 ))
+done
+
+if [[ $verb = retrieve ]] ; then
+  if [ $inter = yes ] ; then
+
+#=============================================
+# interpolate sst-data
+#=============================================
+
+    if [[ $INICI = true ]] ; then
+      iceflag="-i use"
+    else
+      iceflag="-i create"
+    fi
+
+    $MARS_CMD  << **EOF**
+      read,source="$WDIR/ICMGG${EXPVER}INIT",
+        param=$alb/$aluvp/$aluvd/$alnip/$alnid/$lail/$laih/$parsst,target="IC0"
+**EOF**
+
+  fi
+fi
+
+
+#
+#=============================================
+# For Vareps and leg > 1 the initial conditions
+#  need to be interpolated at the rsolution of the leg
+#=============================================
+
+EPSFCRES_A=%EPSFCRES_A:$resol%
+
+if [[ $resol -ne $EPSFCRES_A ]] ; then
+
+    $MARS_CMD  << **EOF**
+      read,source="$WDIR/iniggsfc",param=$sst,target="temp_ini"
+**EOF**
+
+    $MARS_CMD  << **EOF**
+      read,source="$WDIR/iniggsfc",param=$ci,target="ice_ini"
+**EOF**
+
+    interpo -i  temp_ini -s 0. -m "sea",.0 -c -.0 \
+            -o temp_ini_t${resol} -L $climpath/lsmoro
+
+    interpo -i ice_ini -s 0. -m "sea",-2147483648.0 -c -2147483648.0 \
+            -o ice_ini_t${resol} -L $climpath/lsmoro
+
+    cat $climpath/month_alb $climpath/month_aluvp $climpath/month_aluvd \
+        $climpath/month_alnip $climpath/month_alnid                     \
+        $climpath/month_lail $climpath/month_laih                     \
+        > albedo_lai.merge
+
+    cp $climpath/lsmoro zlsmgrib
+    cp $climpath/sstgrib.clim sstgrib
+
+    intsst -s sstgrib -z zlsmgrib -g temp_ini_t${resol} \
+           -a albedo_lai.merge -o ICOUT  $iceflag
+
+    grib_set  -s paramId=139  temp_ini_t${resol}  temp_ini_t${resol}.modif
+
+    $MARS_CMD  << **EOF**
+      read,source="ICOUT",param=$alb/$aluvp/$aluvd/$alnip/$alnid/$lail/$laih,
+      target="alb_lai_t${resol}"
+**EOF**
+
+
+    cat  temp_ini_t${resol}.modif alb_lai_t${resol} ice_ini_t${resol} > IC0
+    expver_ini=$INIEXPVER
+
+fi
+
+#=============================================
+# update individual fields
+#=============================================
+
+$MARS_CMD  << **EOF**
+    read, source="IC0",param=$stl1,target="sst0"
+    read, source="IC0",param=$alb,target="alb0"
+    read, source="IC0",param=$aluvp,target="alb1"
+    read, source="IC0",param=$aluvd,target="alb2"
+    read, source="IC0",param=$alnip,target="alb3"
+    read, source="IC0",param=$alnid,target="alb4"
+    read, source="IC0",param=$ci,target="CI0"
+    read, source="ICCLIM0",param=$stl1,target="sstclim0"
+    read, source="ICCLIM0",param=$ci,target="CIclim0"
+    read, source="ICCLIM",param=$stl1,target="sstclim"
+    read, source="ICCLIM",param=$ci,target="CIclim"
+    read, source="IC0",param=$lail,target="lail0"
+    read, source="IC0",param=$laih,target="laih0"
+**EOF**
+
+cat sstclim0 sstclim > temp
+mv temp  sstclim
+cat CIclim0 CIclim > temp
+mv temp  CIclim
+
+#
+# SST update
+#
+
+iter=$EPSINISTEP_PREVIOUS
+while [ $iter -le $fcend ] ; do
+typeset -Z6 iter
+echo "iter=" $iter
+
+daten=$(newdate $BASETIME +${iter})
+ldate=$( echo $daten | cut -c 1-8 )
+lhour=$( echo $daten | cut -c 9-10 )
+
+$MARS_CMD << EOF
+read, type=AN,levtype=sfc,levelist=off,repres=gg,
+    date=$inidate,resol=av,class=${CLASS},stream=%EPS_INI_STREAM:$STREAM%,area=g,time=${inihour},
+    expver=${expver_ini},param=$stl1,source="sst0",fieldset=t0
+read, stream=dacl,time=${inihourclim},levtype=sfc,expver=11,param=$stl1,
+     class=e4,date=$inidate,type=em,source="sstclim0",fieldset=t1
+read, stream=dacl,time=${inihourclim},levtype=sfc,expver=11,param=$stl1,
+     class=e4,date=$ldate,type=em,source="sstclim",fieldset=t2
+compute,fieldset=t3,formula="t2+t0-t1"
+write,fieldset=t3,target="temp_out"
+EOF
+
+grib_set  -s date=$ldate,hour=$lhour  temp_out  sst_n
+
+#
+# SEA-ICE updates
+#
+# SEA-ICE is persited till day 10
+# then SEA-ICE is damped persisted till day 30
+# after 30 days sea-ice cover=climatology
+#
+
+if [ $iter -le 360 ] ; then
+ cp CI0 temp_out
+elif [ $iter -gt 360 ] && [ $iter -le 1080 ] ; then
+
+$MARS_CMD << EOF
+read, type=AN,levtype=sfc,levelist=off,repres=gg,
+    date=$inidate,resol=av,class=${CLASS},stream=%EPS_INI_STREAM:$STREAM%,area=g,time=${inihour},
+    expver=${expver_ini},param=$ci,source="IC0",fieldset=t0
+read, stream=dacl,time=${inihourclim},levtype=sfc,expver=11,param=$ci,
+     class=e4,date=$ldate,type=em,source="ICCLIM",fieldset=t1
+compute,fieldset=t2,formula="t1*($iter-360)/720+t0*(1080-$iter)/720"
+write,fieldset=t2,target="temp_out"
+EOF
+
+elif [ $iter -gt 1080 ] ; then
+  $MARS_CMD << EOF
+    read, date=$ldate,time=${inihourclim},param=$ci,
+    source="ICCLIM",target="temp_out"
+EOF
+fi
+
+grib_set  -s date=$ldate,hour=$lhour  temp_out  ice_n
+
+if [[ $UPDATEALB = false ]] ; then
+#
+# Albedo are persisted
+#
+  grib_set  -s date=$ldate,hour=$lhour  alb0  alb_0
+  grib_set  -s date=$ldate,hour=$lhour  alb1  alb_1 
+  grib_set  -s date=$ldate,hour=$lhour  alb2  alb_2
+  grib_set  -s date=$ldate,hour=$lhour  alb3  alb_3
+  grib_set  -s date=$ldate,hour=$lhour  alb4  alb_4
+else
+#
+# Albedo are updated using monthly climatology
+#
+  timeint -d ${ldate}${lhour} -c $alb    -o alb_0 -i $climpath/month_alb
+  timeint -d ${ldate}${lhour} -c 0$aluvp -o alb_1 -i $climpath/month_aluvp
+  timeint -d ${ldate}${lhour} -c 0$aluvd -o alb_2 -i $climpath/month_aluvd
+  timeint -d ${ldate}${lhour} -c 0$alnip -o alb_3 -i $climpath/month_alnip
+  timeint -d ${ldate}${lhour} -c 0$alnid -o alb_4 -i $climpath/month_alnid
+fi
+
+
+if [[ $UPDATELAI = false ]] ; then
+#
+# LAI are persisted
+  grib_set  -s date=$ldate,hour=$lhour  lail0 lail 
+  grib_set  -s date=$ldate,hour=$lhour  laih0 laih
+else
+#  LAI are updated using monthly climatology
+  timeint -d ${ldate}${lhour} -c 0$lail  -o lail  -i $climpath/month_lail
+  timeint -d ${ldate}${lhour} -c 0$laih  -o laih  -i $climpath/month_laih
+fi
+
+touch sstfinal
+#
+# NOTE: The order of fields is important in the ifs/setup/sumcc.F90
+#
+cat sstfinal ice_n sst_n alb_0 alb_1 alb_2 alb_3 alb_4 lail laih > temp
+rm -rf alb_0 alb_1 alb_2 alb_3 alb_4 lail laih
+
+mv temp sstfinal
+(( iter=iter+24 ))
+done
+
+echo "Check values of ICMCL file"
+grib_ls -p param,date,time,getnumberOfValues,min,max,average sstfinal
+
+echo "finished $0"

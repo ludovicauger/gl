@@ -1,0 +1,141 @@
+:
+#mergebufr       version:  20081021
+set -euxv
+
+#=======================================================================
+#
+#     Script mergebufr
+#     ----------------   
+#                         
+#     Purpose     : Merge old-style feedback BUFR-files
+#     -------      
+#                               
+#     Usage       : mergebufr
+#     -----                    
+#                                            
+#     Parameters  : none
+#     ----------    
+#
+#
+#                                                                
+#=======================================================================
+set +v 
+
+USAGE="$0"
+
+#=======================================================================
+# mergebufr
+#=======================================================================
+
+set +x
+
+cd $WDIR
+
+pwd
+ls -ltr FB.* || :
+
+#-- the following list must be consistent with the one found in fdbksave
+flist="fbconv fbscat fbtovs fbssmi fbrad1c fbgeos fbreo3 fbairs fbamsre fbmwri fbsmis fbtmi fbwindsat fbgpsro fbiasi"
+
+echo "flist=$flist"
+
+#=======================================================================
+#  Loop over 6-hour time slots
+#========================================================================
+
+obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+obs_start=$(( obs_end-PERIOD_4D ))
+
+half_period=$(( PERIOD / 2 ))
+slots_end=$half_period
+slots_start=$(( -half_period ))
+
+no6htsl=1
+while [[ $obs_end -gt $slots_end ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_end=$(( slots_end + PERIOD ))
+done
+
+while [[ $obs_start -lt $slots_start ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_start=$(( slots_start - PERIOD ))
+done
+
+if [[ $no6htsl = 1 ]] ; then
+  hinc=0
+else
+  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
+  hinc=$(datediff -h $yyyymmddhh $BASETIME)
+fi
+
+i=1
+while [[ $i -le $no6htsl ]]
+do
+  if [[ $hinc -eq 0 ]] ; then
+    wdir=$WDIR
+  else
+    wdir=$( NEWWDIR $hinc )
+  fi
+
+  cd $wdir; pwd
+
+  for fb in $flist
+  do
+    echo "Creating (old-style) feedback BUFR-file $fb ..."
+    tasks=""
+    [[ $fb = fbconv  ]] && tasks="conv satob"
+    [[ $fb = fbscat  ]] && tasks="scatt"
+    [[ $fb = fbtovs  ]] && tasks="" # (nesdis/tovs ?) not implemented/available under MKCMARPL
+    [[ $fb = fbssmi  ]] && tasks="ssmi_127"
+    [[ $fb = fbrad1c ]] && tasks="hirs msu ssu iras mwts mwhs amsua amsub mhs vtpr1 vtpr2 ssmi_55"
+    [[ $fb = fbgeos  ]] && tasks="geos"
+    [[ $fb = fbreo3  ]] && tasks="reo3 reo3ak"
+    [[ $fb = fbairs  ]] && tasks="airs"
+    [[ $fb = fbamsre ]] && tasks="amsre"
+    [[ $fb = fbmwri  ]] && tasks="mwri"
+    [[ $fb = fbssmis ]] && tasks="ssmis"
+    [[ $fb = fbtmi   ]] && tasks="tmi"
+    [[ $fb = fbwindsat   ]] && tasks="windsat"
+    [[ $fb = fbgpsro ]] && tasks="gpsro"
+    [[ $fb = fbiasi  ]] && tasks="iasi"
+    
+
+    echo ">>> Concatenating data from tasks='$tasks'"
+
+    fbfile=$fb
+    echo ">>> Feedback BUFR-file#$i is $fbfile from tasks='$tasks'"
+
+    cat /dev/null > $fbfile
+    if [[ "$tasks" != "" ]] ; then
+      for task in $tasks
+      do
+        file=FB.$task
+        [[ -s $file ]] && {
+          cat $file >> $fbfile
+#-          rm -f $file
+        }
+      done
+    fi
+
+    #-- remove empty ones
+    [[ -s $fbfile ]] || {
+      rm -f $fbfile
+      continue
+    }
+
+    set -x
+    check_bufr_file -bufrname $fb -file $fbfile
+    set +x
+
+  done # for fb in $flist 
+
+  pwd; ls -ltr fb* || :
+
+#=======================================================================
+#   End of loop over time slots
+#=======================================================================
+  (( hinc += PERIOD ))
+  ((i += 1))
+done # while [[ $i -le $no6htsl ]]
+
+exit 0

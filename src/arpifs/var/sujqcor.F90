@@ -61,6 +61,9 @@ IF (LHOOK) CALL DR_HOOK('SUJQCOR',0,ZHOOK_HANDLE)
 ! This could be distributed in the same way as spectral wavenumbers
 ! if it becomes expensive. YT.
 
+CALL GSTATS(1456,0)
+
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jn,jk,jl,ZCOR,ZEIGVECS,ZEIGVALS,LLEVI,LLEVN,LLEVZ)
 DO jn=0,ksmax
 ! Normalize covariances
   DO jk=1,klev
@@ -92,6 +95,7 @@ DO jn=0,ksmax
   ZEIGVALS(:)=1.0_JPRB/ZEIGVALS(:)
   CALL MULTVDV(ZEIGVECS,ZEIGVALS,PVCOR  (:,:,jn))
 ENDDO
+!$OMP END PARALLEL DO
 
 ! ------------------------------------------------------------------
 
@@ -101,28 +105,34 @@ ENDDO
 
 ZTCOV(:,:)=PCOV(:,:,0)
 DO jn=1,ksmax
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jk,jl)
   DO jk=1,klev
     DO jl=1,klev
       ZTCOV(jl,jk) = ZTCOV(jl,jk) + PCOV(jl,jk,jn)
     ENDDO
   ENDDO
+!$OMP END PARALLEL DO
 ENDDO
 
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jn,jl)
 DO jn=0,ksmax
   DO jl=1,klev
     PHCOR(jl,jn) = PCOV(jl,jl,jn) / ZTCOV(jl,jl)
   ENDDO
 ENDDO
+!$OMP END PARALLEL DO
 
 ! Form inverse square root of the horizontal correlation
 ! spectra - remember the 2n+1 factor !
 
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jn,zn,jl)
 DO jn=0,ksmax
   zn=SQRT(REAL(2*jn+1,JPRB))
   DO jl=1,klev
     PHCOR(jl,jn) = zn / SQRT(PHCOR(jl,jn))
   ENDDO
 ENDDO
+!$OMP END PARALLEL DO
 
 ! ------------------------------------------------------------------
 ! 3. Diagnostics
@@ -130,11 +140,13 @@ ENDDO
 IF (PRESENT(cdvar)) THEN
 
 ! Print implied vertical correlations
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jk,jl)
   DO jk=1,klev
     DO jl=1,klev
       ZTCOR(jl,jk)=ZTCOV(jl,jk)/SQRT(ZTCOV(jl,jl)*ZTCOV(jk,jk))
     ENDDO
   ENDDO
+!$OMP END PARALLEL DO
 
   WRITE(NULOUT,*)' Diagnostics of the average vertical correlations:'
   WRITE(NULOUT,*)cdvar,' correlations (*100)'
@@ -163,6 +175,7 @@ IF (PRESENT(cdvar)) THEN
   WRITE(NULOUT,*)cdvar,' correlation length scales (km):'
   WRITE(NULOUT,FMT='(1X,100F8.1)')ZSPLSC(1:klev)/1000.0_JPRB
 ENDIF
+CALL GSTATS(1456,1)
 
 ! ------------------------------------------------------------------
 

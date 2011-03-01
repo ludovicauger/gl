@@ -1,0 +1,43 @@
+%manual
+DESCRIPTION
+
+  icsave - Save initial conditions into ECFS
+
+DEPENDS
+
+  inidata_sv
+
+OPERATORS
+
+  Can be left till next morning
+
+METAPPS
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lM 100Mb
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+cd $WDIR
+
+ext=$EPSSVRES
+
+#==========================================================================
+#  RD version
+#==========================================================================
+
+if [[ $OD_MODE = false ]] ; then
+  for f in shml$ext ggsfc$ext ggml$ext  ; do
+    ecp -o $f ec:$FSDIR/$f || exit 1
+  done
+fi
+
+%include <endt.h>
+%include <step2.h>

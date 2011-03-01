@@ -43,8 +43,8 @@ SUBROUTINE GATHERCOSTO
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARDIMO  , ONLY : JPXVAR   
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIMO  , ONLY : JPXVAR   
 USE YOMANCS  , ONLY : RMDI
 USE YOMCT0   , ONLY : NPROC
 USE YOMMP    , ONLY : MYPROC

@@ -30,6 +30,7 @@ SUBROUTINE SULIMB
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARDIMO  , ONLY : JPXVAR
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMLIMB  , ONLY : Y_LIMBGRP_TABLE, NLIMBGRP,  &
@@ -38,7 +39,6 @@ USE YOMLIMB  , ONLY : Y_LIMBGRP_TABLE, NLIMBGRP,  &
   &  MCOSMIC_1,MCOSMIC_2,MCOSMIC_3,MCOSMIC_4,MCOSMIC_5,MCOSMIC_6
 USE YOMANCS  , ONLY : NMDI
 USE YOMCOCTP , ONLY : NLIMB, CCMOOTP, NGPSRO, NLRAD
-USE YOMDIMO  , ONLY : JPXVAR
 USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR
 USE YOMCOSJO , ONLY : JOT, NJOTTSZ, NJOTISZ, NPRTBINS
 USE YOMDB
@@ -85,8 +85,10 @@ JOT(NLIMB)%size=0
 !     1.1   ODB is asked to deliver a unique list of
 !           satid, codetype and sensor, for obstype=limb.
 
+CALL GSTATS(1797,0)
 CALL GETDB('GETLIMBID', 0, IRET, INFO, 0, ZINFO,0,&
  & -1, -1, -1, -1, -1, -1)  
+CALL GSTATS(1797,1)
 
 !     1.2   The ROBSU-array may contain duplicates; one per PE
 !           The duplicates are removed in this loop.
@@ -293,7 +295,9 @@ IF( NLIMBGRP > 0 ) THEN
   IF(ANY(Y_LIMBGRP_TABLE(:)%rtseries /= NMDI)) CALL RTL_SETUP
 ENDIF
 
+CALL GSTATS(1797,0)
 CALL PUTDB('GETLIMBID', 0, IRET, INFO, 0, ZINFO, 0)
+CALL GSTATS(1797,1)
 
 !     1.6 PRINT the Y_LIMBGRP_TABLE
 

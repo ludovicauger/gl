@@ -41,8 +41,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !     Modifications.
 !     --------------
-
-!          NONE.
+!       A. fouilloux - remove ssmi table from meris
 !---------------------------------------------------------------------------
 
 USE odb_module
@@ -66,7 +65,6 @@ REAL(KIND=JPRB), allocatable :: body(:,:)
 REAL(KIND=JPRB), allocatable :: bufr_tables(:,:)
 REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
-REAL(KIND=JPRB), allocatable :: ssmi(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
 REAL(KIND=JPRB), allocatable :: update(:,:,:)
 
@@ -76,7 +74,6 @@ INTEGER(KIND=JPIM) :: nrows_body, ncols_body
 INTEGER(KIND=JPIM) :: nrows_bufr_tables, ncols_bufr_tables
 INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
-INTEGER(KIND=JPIM) :: nrows_ssmi, ncols_ssmi
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 
 INTEGER(KIND=JPIM), dimension(:), allocatable :: nrows_update
@@ -115,6 +112,10 @@ INTEGER(KIND=JPIM)                 :: ijj
 INTEGER(KIND=JPIM)                 :: ij
 INTEGER(KIND=JPIM)                 :: ksec33
 INTEGER(KIND=JPIM)                 :: kdlen, kk
+INTEGER(KIND=JPIM)                 :: kout, igroupid, isatid, &
+                                    & ibufrtype,isubtype,iobstype,icodetype,& 
+                                    & isensor,ireportype,isatinst
+
 REAL(KIND=JPRB), dimension(:), allocatable  :: values1
 
 
@@ -182,7 +183,7 @@ INTEGER(KIND=JPIM), dimension( 2)                 :: B_list=(/013093,013095/)
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,br
 
 INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length
-INTEGER(KIND=JPIM)                                :: sat_offset, ssmi_offset, errstat_offset
+INTEGER(KIND=JPIM)                                :: sat_offset, errstat_offset
 
 INTEGER(KIND=JPIM), dimension(:), allocatable     :: update_offset
 
@@ -396,14 +397,6 @@ rc = ODB_getsize(h, '@sat', nrows_sat, ncols_sat,poolno=pool_number)
 !   write(0,*) 'No. of columns in "sat"-table: ',ncols_sat
 !   write(0,*) 'No. of rows    in "sat"-table: ',nrows_sat
 
-rc = ODB_getsize(h, '@ssmi', nrows_ssmi, ncols_ssmi,poolno=pool_number)
-!   write(0,*) 'No. of columns in "ssmi"-table: ',ncols_ssmi
-!   write(0,*) 'No. of rows    in "ssmi"-table: ',nrows_ssmi
-
-!   rc = ODB_getsize(h, '@bufr_tables', nrows_bufr_tables, ncols_bufr_tables,poolno=pool_number)
-!   write(0,*) 'No. of columns in "bufr_tables"-table: ',ncols_bufr_tables
-!   write(0,*) 'No. of rows    in "bufr_tables"-table: ',nrows_bufr_tables
-
 rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
 !   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
 !   write(0,*) 'No. of rows    in "bufr"-table: ',nrows_bufr
@@ -433,7 +426,6 @@ body_offset=nrows_body
 bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
 sat_offset=nrows_sat
-ssmi_offset=nrows_ssmi
 errstat_offset=nrows_errstat
     
       
@@ -483,10 +475,6 @@ errstat=0
 nrows_sat=number_of_subsets 
 if(.not. allocated(sat))  allocate(sat(nrows_sat, 0:ncols_sat))
 sat=0
-
-nrows_ssmi=number_of_subsets 
-if(.not. allocated(ssmi))  allocate(ssmi(nrows_ssmi, 0:ncols_ssmi))
-ssmi=0
 
 if(feedback) then
   do i=1,number_of_updates
@@ -747,7 +735,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   ENDIF
 
   if(i_004004 /= 0 .and. i_004005 /= 0 .and. i_004006 /= 0) then
-    itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+my_nint(vals(i_004006))
+    if(vals(i_004006) > 59.0 ) then
+       itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+59
+    else
+       itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+my_nint(vals(i_004006))
+    end if
   else
     print*,'Time not complete'
     call bexit(2)
@@ -806,7 +798,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     call bexit(2)
   ENDIF
   hdr(iobs,i_stalt) = nvind    ! station height
-  hdr(iobs,i_varno_presence)=3072          ! presence of variables
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
   hdr(iobs,i_seqno )  = sequence_number ! sequence number
   if(ksec3(3) > 1 ) then
@@ -821,14 +812,17 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   ENDIF
   if(abs(vals(i_002019)-rvind) < eps ) then
     hdr(iobs,i_satinst)=nvind
+    isatinst=nvind
   else
     hdr(iobs,i_satinst)=174
+    isatinst=174
   ENDIF
 !* PB: added for general use with satellites  
-  hdr (iobs,i_sat_zenith)  = vals (i_010080)
-  hdr (iobs,i_sat_azimuth) = vals (i_027080)
-  hdr (iobs,i_sun_zenith)  = vals (i_007025)
-  hdr (iobs,i_sun_azimuth) = vals (i_005022)
+!*AF removed these columns from hdr (now in sat table)
+!*AF  hdr (iobs,i_sat_zenith)  = vals (i_010080)
+!*AF  hdr (iobs,i_sat_azimuth) = vals (i_027080)
+!*AF  hdr (iobs,i_sun_zenith)  = vals (i_007025)
+!*AF  hdr (iobs,i_sun_azimuth) = vals (i_005022)
 
   if(feedback) then
 !    Add summary quality control
@@ -1203,24 +1197,30 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
 
   sat(iobs,k_satid           ) = ibst
+  sat(iobs,k_satinst         ) = isatinst
+!*AF Added new entries in sat table
+  sat (iobs,k_zenith)  = vals (i_010080)
+  sat (iobs,k_azimuth) = vals (i_027080)
+  sat (iobs,k_solar_zenith)  = vals (i_007025)
+  sat (iobs,k_solar_azimuth) = vals (i_005022)
 
-  if(i == 1 ) then
-    ssmi_offset=ssmi_offset 
-    sat(iobs,k_ssmi           ) = ssmi_offset
-    sat(iobs,k_ssmi+1         ) = 1
-  else
-    ssmi_offset=ssmi_offset+1
-    sat(iobs,k_ssmi           ) = ssmi_offset
-    sat(iobs,k_ssmi+1         ) = 1
-  ENDIF
-  
-  ssmi(iobs,idx_ssmi%l_orbit)        =vals(i_005040)
-  ssmi(iobs,idx_ssmi%l_scanline)     =-nvind
-  ssmi(iobs,idx_ssmi%l_scanpos)      =-nvind
-  ssmi(iobs,idx_ssmi%l_typesurf)     =-nvind
-  ssmi(iobs,idx_ssmi%l_vertsign)     =-nvind
-  ssmi(iobs,idx_ssmi%l_zenith)       =vals(i_010080)
-  ssmi(iobs,idx_ssmi%l_azimuth)      =vals(i_027080)
+!*AF set obstype,codetype as we now what we want
+     kout=0
+     ibufrtype = hdr(iobs, i_bufrtype)
+     isubtype = hdr(iobs, i_subtype)
+     call buf2cmat_new(kout,ibufrtype, isubtype, iobstype, icodetype) 
+     isensor = hdr(iobs, i_sensor)
+     isatid = sat(iobs, k_satid)
+!*AF set other MARS keys
+     ireportype = -nvind
+     igroupid = -nvind
+     call map_reportype(igroupid, isatid, &
+                      & ibufrtype,isubtype,iobstype,icodetype,isensor,ireportype,isatinst)
+     hdr(iobs,i_obstype) = iobstype
+     hdr(iobs,i_codetype) = icodetype
+     hdr(iobs,i_reportype) = ireportype
+     hdr(iobs,i_groupid) = igroupid
+!*AF END 
 
 ENDDO   ! 1 to number of subsets
 
@@ -1271,13 +1271,6 @@ if( iobs /=0 ) then
   rc = ODB_put(h, '@sat', sat, nrows_sat, poolno=pool_number)
   deallocate(sat)
 
-  where( ssmi(1:nrows_ssmi,1:ncols_ssmi) == rvind)
-    ssmi(1:nrows_ssmi,1:ncols_ssmi)=-nvind
-  ENDWHERE
-
-  rc = ODB_put(h, '@ssmi', ssmi, nrows_ssmi, poolno=pool_number)
-  deallocate(ssmi)
-
   rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
   deallocate(bufr)
 
@@ -1305,7 +1298,6 @@ else
   deallocate(errstat)
   deallocate(body)
   deallocate(sat)
-  deallocate(ssmi)
   deallocate(bufr)
 !    deallocate(bufr_tables)
 ENDIF

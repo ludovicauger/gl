@@ -62,6 +62,7 @@
 !      09/12/2003   ajout des champs fausses images temperature de brillance TOA
 !      09/12/2003  remise a niveau procor1.f et procor2.f(progrid)
 !      09/03/2007  ajout POT_VORTICIT sur niveau modele
+!      25/03/2010   ajout un argument pochec  cf PROGRID
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -495,13 +496,13 @@
           KSEC1(6)=16
           KSEC1(8)=2
           KFCC=12	
-          CALL POCHEC(CDOMT,KSEC1)
+          CALL POCHEC(CDOMT,KSEC1,0)
 	  ELSEIF(CDSUFF.EQ.'MAXI.TEMPERAT')  THEN
 !				 Temperature maxi
           KSEC1(6)=15
           KSEC1(8)=2
           KFCC=12
-          CALL POCHEC(CDOMT,KSEC1)
+          CALL POCHEC(CDOMT,KSEC1,0)
 	  ELSEIF(CDSUFF.EQ.'HUMI.RELATIVE') THEN
 !				  Humidite relative
            KSEC1(6)=52

@@ -252,10 +252,7 @@ if ($create_yomdb) {
     print OUT "INTEGER_M :: MDB_thinbox_AT_hdr  = MDIDB\n";
     print OUT "INTEGER_M :: MDB_msec_AT_hdr     = MDIDB\n";
     print OUT "INTEGER_M :: MDB_satid_AT_hdr    = MDIDB\n";
-    print OUT "INTEGER_M :: MDB_orbit_AT_hdr    = MDIDB\n";
-    print OUT "INTEGER_M :: MDB_fov_AT_hdr      = MDIDB\n";
     print OUT "INTEGER_M :: MDB_scanline_AT_hdr = MDIDB\n";
-    print OUT "INTEGER_M :: MDB_zenith_AT_hdr   = MDIDB\n";
     print OUT "!*** End of PREODB, BUFRBASE and PRESCREEN specific\n";
     print OUT "END MODULE YOMDBAUX\n";
     close(OUT);

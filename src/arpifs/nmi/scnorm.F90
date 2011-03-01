@@ -1,12 +1,5 @@
 SUBROUTINE SCNORM(KM,KXMAX,KORDR,PWHOU,POM2,PHIMO)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-
-#ifdef DOC
-
 !**** *SCNORM* - Normalize normal modes.
 
 !     Purpose.   Normalize normal modes with the pseudo-energy
@@ -48,7 +41,11 @@ USE YOMLUN   , ONLY : NULOUT
 !        Original : 88-05-25
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 

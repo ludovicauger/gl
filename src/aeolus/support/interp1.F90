@@ -11,6 +11,10 @@ MODULE INTERP1
   !    May 2006 J. de Kloe   added interpolate() function wrapper
   !    Oct 2007 P. Poli      added extrapolation option for finterp1
   ! 16-Jan-2008 J. de Kloe   phase out integer kind i_ 
+  ! 15-Apr-2009 J. de Kloe   converted d(1)**2._r8_ to d(1)*d(1)
+  ! 15-Apr-2009 J. de Kloe   added some safety catches to be sure no
+  !                          divisions by zero can occur
+  ! 28-Apr-2009 D. Tan       Real exponent a**2._r8_ -> a*a
   !
   !  #]
   !  #[ Modules used
@@ -187,6 +191,10 @@ CONTAINS
        return
     ENDIF
 
+    ! note: we use this code on regularly gridded data,
+    ! so dividing by d(i) or by (x(n)-(x(m)) is safe
+    ! provided that n .ne. m .....
+
     IF (n .lt. 3) goto 50
     !  set up tridiagonal system
     !  b = diagonal, d = offdiagonal, c = right hand side.
@@ -207,20 +215,49 @@ CONTAINS
     IF ( n .eq. 3 ) goto 15
     c(1) = c(3)/(x(4)-x(2)) - c(2)/(x(3)-x(1))
     c(n) = c(n-1)/(x(n)-x(n-2)) - c(n-2)/(x(n-1)-x(n-3))
-    c(1) = c(1)*d(1)**2._r8_/(x(4)-x(1))
-    c(n) = -c(n)*d(n-1)**2._r8_/(x(n)-x(n-3))
+    c(1) = c(1)*d(1)*d(1)/(x(4)-x(1))
+    c(n) = -c(n)*d(n-1)*d(n-1)/(x(n)-x(n-3))
     !  forward elimination
  15 DO i = 2, n
+       ! for this b(i-1) I am not absolutely sure that it will never 
+       ! be zero, so apply a test for it before deviding
+       if (b(i-1).eq.0._r8_) then
+          print *,"Spline_Init: ERROR division by zero intercepted:"
+          print *,"offending value: b(i-1) = ",b(i-1)
+          error_flag = error_programming
+          return
+       end if
        t = d(i-1)/b(i-1)
        b(i) = b(i) - t*d(i-1)
        c(i) = c(i) - t*c(i-1)
     ENDDO
+
+    ! for this b(n) I am not absolutely sure that it will never 
+    ! be zero, so apply a test for it before deviding
+    if (b(n).eq.0._r8_) then
+       print *,"Spline_Init: ERROR division by zero intercepted:"
+       print *,"offending value: b(n) = ",b(n)
+       error_flag = error_programming
+       return
+    end if
+
     !  back substitution
     c(n) = c(n)/b(n)
     DO ib = 1, nm1
        i = n-ib
+
+       ! for this b(i) I am not absolutely sure that it will never 
+       ! be zero, so apply a test for it before deviding
+       if (b(i).eq.0._r8_) then
+          print *,"Spline_Init: ERROR division by zero intercepted:"
+          print *,"offending value: b(i) = ",b(i)
+          error_flag = error_programming
+          return
+       end if
+
        c(i) = (c(i) - d(i)*c(i+1))/b(i)
     ENDDO
+
     !  compute polynomial coefficients
     b(n) = (y(n) - y(nm1))/d(nm1) + d(nm1)*(c(nm1) + 2._r8_*c(n))
     DO i = 1, nm1

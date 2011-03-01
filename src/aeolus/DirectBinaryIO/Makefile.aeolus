@@ -5,15 +5,16 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    split from the KVT_module: 12-07-2005 #
-#    last change: 11-Mar-2008              #
+#                                          #
+#    last change: 14-Sep-2009              #
 #------------------------------------------#
 
 # General settings and compiler options
 include  ../Makeoptions
 
 # this Systemsettings file defines whether
-# the dummympi module should be used or not
-# it defines the OBJECTS_DUMMY_MPI variable
+# the dummy mpi, the ecmwf mpi or the mpi mpi module should be used
+# it defines the MPI_INTERFACE variable
 include ../Systemsettings
 
 # include a little file defining which support objects to use
@@ -33,8 +34,11 @@ EXECUTABLE5 = TestMpiBuffering
 DATAFILE1 = test_file.bin
 DATAFILE2 = SomeNumbers.bin
 
+# Note: input files are only needed for testing, which is supposed to
+# be done in the Test/DirectBinaryIO/ directory, and not here.
 #INPUTFILE4   = TENTI_SPECTRUM.dat
-INPUTFILE4   = CALIB_GRID.dat
+#INPUTFILE4   = CALIB_GRID.dat
+
 OUTPUTFILE4a = testfile.localcopy1
 OUTPUTFILE4b = testfile.localcopy2
 OUTPUTFILE4c = testfile.localcopy3
@@ -42,14 +46,14 @@ OUTPUTFILE4d = testfile.localcopy4
 
 # objects needed by the executable
 OBJECTS1     = directbinaryio.o buffering.o \
-               $(OBJECTS_SUPPORT) $(OBJECTS_DUMMY_MPI)
+               $(OBJECTS_SUPPORT) aeolus_mpi.o
 #OBJECTS2     = no F90 objects
 OBJECTS3     = unformattedio.o directbinaryio.o buffering.o \
-               $(OBJECTS_SUPPORT) $(OBJECTS_DUMMY_MPI)
+               $(OBJECTS_SUPPORT) aeolus_mpi.o
 OBJECTS4     = buffering.o directbinaryio.o \
-               $(OBJECTS_SUPPORT) $(OBJECTS_DUMMY_MPI)
+               $(OBJECTS_SUPPORT) aeolus_mpi.o
 OBJECTS5     = buffering.o directbinaryio.o \
-               $(OBJECTS_SUPPORT) $(OBJECTS_DUMMY_MPI)
+               $(OBJECTS_SUPPORT) aeolus_mpi.o
 
 # make all test programs when make is used without options
 all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) \
@@ -71,7 +75,8 @@ $(EXECUTABLE3): $(EXECUTABLE3).o $(OBJECTS3)
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE3) \
                 $(EXECUTABLE3).o $(OBJECTS3)
 
-$(EXECUTABLE4): $(EXECUTABLE4).o $(OBJECTS4) $(INPUTFILE4)
+#$(EXECUTABLE4): $(EXECUTABLE4).o $(OBJECTS4) $(INPUTFILE4)
+$(EXECUTABLE4): $(EXECUTABLE4).o $(OBJECTS4)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE4) \
                 $(EXECUTABLE4).o $(OBJECTS4)
@@ -97,16 +102,22 @@ directbinaryio.o: directbinaryio.F90 buffering.o $(OBJECTS_SUPPORT)
 unformattedio.o: unformattedio.F90 directbinaryio.o buffering.o \
                  $(OBJECTS_SUPPORT)
 
-buffering.o: buffering.F90 dummympi.o $(OBJECTS_SUPPORT)
+buffering.o: buffering.F90 aeolus_mpi.o $(OBJECTS_SUPPORT)
 
-dummympi.o: dummympi.F90 $(OBJECTS_SUPPORT)
+aeolus_mpi.o: aeolus_mpi.F90 $(OBJECTS_SUPPORT)
 
 $(OBJECTS_SUPPORT):
 	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus
 
-$(INPUTFILE4):
-	@echo linking test datafile
-	$(LN) $(LNFLAGS) ../RayleighBrillouinProcessing/$(INPUTFILE4)
+#$(INPUTFILE4):
+#	@echo linking test datafile
+#	$(LN) $(LNFLAGS) ../RayleighBrillouinProcessing/$(INPUTFILE4)
+
+#--------------------------------------------------------------------
+# generate the symlink to aeolus_mpi.F90
+#--------------------------------------------------------------------
+aeolus_mpi.F90:
+	$(LN) $(LNFLAGS) aeolus_mpi_$(MPI_INTERFACE).F90 aeolus_mpi.F90
 
 #--------------------------------------------------------------------
 # generate the Makeoptions include file, in case it is not yet present
@@ -133,7 +144,7 @@ clean:
 	@-$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
 	@-$(RM) $(RMFLAGS) $(EXECUTABLE4) $(EXECUTABLE5)
 	@-$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2)
-	@-$(RM) $(RMFLAGS) $(INPUTFILE4)
 	@-$(RM) $(RMFLAGS) $(OUTPUTFILE4a) $(OUTPUTFILE4b)
 	@-$(RM) $(RMFLAGS) $(OUTPUTFILE4c) $(OUTPUTFILE4d)
+#	@-$(RM) $(RMFLAGS) $(INPUTFILE4)
 #--------------------------------------------------------------------

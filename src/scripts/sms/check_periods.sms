@@ -1,0 +1,149 @@
+#!/bin/ksh
+%manual
+  - check period and decide what to set complete
+  - uses logic from climplot.sms and mmeans_sfc, _pl, _ml
+%end
+
+%include <qsub.h>
+#=========================================================================
+# AUTHOR  Martin Koehler Sept. 2003 & April 2004
+# UPDATED Adrian Tompkins 29r1 and 29r2
+#=========================================================================
+#  Define environment variables and export them.
+#==========================================================================
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+export TMPDIR=$PLOTDATA/$TASK.$SMSTRYNO
+rm -rf $TMPDIR
+mkdir -p -m 775 $TMPDIR
+
+if [[ $SMSTRYNO -gt 1 ]] ; then
+  previous=$(($SMSTRYNO - 1))
+  rm -rf $PLOTDATA/$TASK.$previous
+fi
+
+cd $TMPDIR
+
+#==========================================================================
+
+
+cat > ./dates.met << \++end++
+%include <dates.met>
+++end++
+
+integer i
+
+nperiods=0
+mperiods=0
+nmax=0
+
+INIDATE1=${INITIME}
+
+
+INIDATE1=${INIDATE1}/9999                    # add dummy date
+INIDATE1=`echo ${INIDATE1} | sed 's/\// /g'` # Replace / with space
+set -A INIDATE1 ${INIDATE1}                  # turn into array
+
+
+if (( $BASETIME == ${INIDATE1[0]} )) ; then
+#
+# > 2 because of dummy date added.
+#
+  if (( ${#INIDATE1[*]} > 2  )) ; then
+
+    datestr=`echo ${INIDATE1[0]} | cut -c 1-8`
+
+# ---------------------------------------------------------------
+# First guess plots: (after first simulation of each ensemble)
+# ---------------------------------------------------------------
+
+    LPLOTFG=${LPLOTFG:-true}
+    PLOT_OPT=001
+    nperiods=`metview -b dates.met $FCLENGTH $datestr $PLOT_OPT | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
+    if [[ $LPLOTFG = false ]] ; then
+      nperiods=0
+    fi
+  fi
+fi
+
+
+i=1
+datestr=""
+refdate=`echo ${INIDATE1[0]} | cut -c 1-6`
+
+while (( ${i}+1 <= ${#INIDATE1[*]} )) ; do
+  datestr=${datestr}"/"`echo ${INIDATE1[${i}-1]} | cut -c 1-8`
+  # NOTE: next date in list
+  idate=`echo ${INIDATE1[${i}]} | cut -c 1-6`
+  if (( idate != refdate )) ; then
+    refdate=${idate}
+    datestr=`echo $datestr | cut -c2-` # discard first hash
+    if (( BASETIME == INIDATE1[${i}-1] )) ; then
+
+# -----------------------------------------------------------
+# Final plots: (after last simulation of each ensemble)
+# -----------------------------------------------------------
+
+      PLOT_OPT=011
+      nperiods=`metview -b dates.met $FCLENGTH $datestr $PLOT_OPT | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
+
+    fi
+    datestr="" # reset the datestr
+  fi
+  i=i+1
+done
+
+inidate=`echo $BASETIME | cut -c 1-8`
+# nperiods for sfc mmeans
+PLOT_OPT=111
+nperiods_sfc=`metview -b dates.met $FCLENGTH $inidate $PLOT_OPT | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
+
+# nperiods for pl mmeans
+PLOT_OPT=011
+nperiods_pl=`metview -b dates.met $FCLENGTH $inidate $PLOT_OPT | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
+
+# nperiods for ml mmeans
+PLOT_OPT=011
+nperiods_ml=`metview -b dates.met $FCLENGTH $inidate $PLOT_OPT | grep nmon | sed 's/nmon//' | sed 'y/[],/   /'`
+
+# change SMS to reflect nperiods
+
+
+
+if [[ $nperiods_sfc -gt $nmax ]] ; then
+  nmax=$nperiods_sfc
+fi
+if [[ $nperiods_pl -gt $nmax ]] ; then
+  nmax=$nperiods_pl
+fi
+if [[ $nperiods_ml -gt $nmax ]] ; then
+  nmax=$nperiods_ml
+fi
+
+cdp << EOF
+
+  define ERROR {
+    if(rc==0) then exit 1
+    endif
+    }
+
+  set SMS_PROG %SMS_PROG%
+  login %SMSNODE% %USER% 1 ; ERROR
+  suites -s $SUITE
+  NO_UPDATE=1
+  alter -C /$SUITE/$FAMILY/mmeans/climplot ( climplot:PLOTPERIOD \> $nperiods )
+  alter -T /$SUITE/$FAMILY/mmeans/climplot/getmeans ( ../climplot:PLOTPERIOD le $nperiods )
+  alter -C /$SUITE/$FAMILY/mmeans/climmeans ( climmeans:PLOTPERIOD \> $nmax )
+  alter -C /$SUITE/$FAMILY/mmeans/climmeans/mmeans_sfc ( ../climmeans:PLOTPERIOD \> $nperiods_sfc )
+  alter -C /$SUITE/$FAMILY/mmeans/climmeans/mmeans_pl ( ../climmeans:PLOTPERIOD \> $nperiods_pl )
+  alter -C /$SUITE/$FAMILY/mmeans/climmeans/mmeans_ml ( ../climmeans:PLOTPERIOD \> $nperiods_ml )
+  exit
+
+EOF
+
+%include <endt.h>
+

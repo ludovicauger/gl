@@ -1,16 +1,5 @@
 SUBROUTINE INCLI8
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG     ,NDGSAG    ,NDGENG    ,NDLON    ,NFLEVG   ,NSMAX
-USE YOMCT0   , ONLY : NQUAD
-USE YOMLUN   , ONLY : NULOUT
-USE YOMLEG   , ONLY : RMU
-USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
- & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
-USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY   
-
 !**** *INCLI8*
 
 !     PURPOSE.
@@ -48,6 +37,16 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY
 !        D. Giard    15-Sep-2004  Phasing to 28T3  
 !        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGLG     ,NDGSAG    ,NDGENG    ,NDLON    ,NFLEVG   ,NSMAX
+USE YOMCT0   , ONLY : NQUAD
+USE YOMLUN   , ONLY : NULOUT
+USE YOMLEG   , ONLY : RMU
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
+ & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
+USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY   
 
 IMPLICIT NONE
 

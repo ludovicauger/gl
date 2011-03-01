@@ -53,7 +53,7 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zspec(NOANEF,NSPEC2),zreel(NGPTOT,NOANEF)
 
-INTEGER(KIND=JPIM) :: iendc,im,inm,ipct,istc,j,jir,jk,jkglo,jmloc,jn
+INTEGER(KIND=JPIM) :: iendc,im,inm,istc,j,jir,jk,jkglo,jmloc,jn
 
 REAL(KIND=JPRB) :: zfilt
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -68,11 +68,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--- copy analysis errors into zreel
 
 IF (LHOOK) CALL DR_HOOK('FLTBGERR',0,ZHOOK_HANDLE)
-ipct=1
 MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
-  call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+  call SC2RDG (ANEBUF,jkglo,istc,iendc,zane)
 
   do j=1,NOANEF
     do jk=istc,iendc
@@ -103,11 +102,10 @@ call SPEREE (NOANEF,NOANEF,zspec,zreel)
 
 !--- copy errors back into the analysis error buffer
 
-ipct=1
 MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
-  call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+  call SC2RDG (ANEBUF,jkglo,istc,iendc,zane)
 
   DO j=1,NOANEF
     IF(j >= NANEBRAD+1.AND. j <= NANEBRAD+NANERADS .AND.LECMWF) CYCLE
@@ -116,7 +114,7 @@ MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
       zane(jk,j) = zreel(jk+jkglo-1,j)
     ENDDO
   ENDDO
-  call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+  call SC2WRG (ANEBUF,jkglo,istc,iendc,zane)
 enddo MESSP_LOOP_2
 
 IF (LHOOK) CALL DR_HOOK('FLTBGERR',1,ZHOOK_HANDLE)

@@ -31,14 +31,11 @@ SUBROUTINE gpscalc_refrac2dAD(KLEV,        &
 !           P_Q_HAT        = Adjoint  specific humidity on full model levels
 !           P_REFRAC_HAT   = Adjoint refractivity on full model levels 
 
-
 !     gpscalc_refracAD is called from gpsro_ad
 
 !**   METHOD
 !     ------
-!    
 !     1) calculate the dry and wet refractivity terms and add them. 
-!    
 
 !**   EXTERNALS
 !     ---------

@@ -1,0 +1,68 @@
+%manual
+DESCRIPTION
+
+  presmos - Preprocess smos observations
+
+DEPENDS ON
+
+  family obs, task fetchobs
+
+CONSOLE
+
+  Do NOT set the task complete.
+  This requires analyst call-out.
+   
+METAPS 
+
+  To run without various observation types, do the following in XCdp:
+
+    Edit the task with Pre-process switch on in order to get the
+    script included.
+
+    LSMOS=.false.
+
+    Submit the jobs. (This will not change the script for other cycles)
+
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT 4000
+# QSUB -lt 3990
+
+%include <step1.h>
+
+[[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/presmos  <<\_eof_presmos
+%include <presmos>
+_eof_presmos
+
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+#========================================================================
+#  Single processor part of observation preparation
+#========================================================================
+
+# Don't want Dr.Hook to interfere
+export DR_HOOK=false
+
+presmos
+
+%include <endt.h>
+%include <step2.h>

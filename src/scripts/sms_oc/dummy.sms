@@ -1,0 +1,22 @@
+%manual
+
+DESCRIPTION
+
+  General purpose dummy task
+
+  Does nothing, but is used as a trigger for other tasks in the suite
+  or externally.
+
+
+%end
+%include <qsub.h>
+%include <config.h>
+%include <trap.h>
+%include <setup.h>
+
+
+echo "doing nothing..."
+sleep 1
+echo "finished doing nothing..."
+
+%include <endt.h>

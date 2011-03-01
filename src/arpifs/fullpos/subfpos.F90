@@ -66,10 +66,9 @@ SUBROUTINE SUBFPOS
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPOS
-USE YOMDYN   , ONLY : NDLNPR
-USE YOMFPC   , ONLY : LTRACEFP ,LFPNHPD  ,LFPNHVD  ,LFPNHVW
+USE YOMFPC   , ONLY : LTRACEFP
 USE YOMMP    , ONLY : NAFPB1
 USE YOMWFPDS , ONLY : NFPWIDE
 USE YOMRFPDS , ONLY : NRFPOS
@@ -106,6 +105,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUBFPOS',0,ZHOOK_HANDLE)
+CALL GSTATS(2001,0)
 
 !     ------------------------------------------------------------------
 
@@ -212,5 +212,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+CALL GSTATS(2001,1)
 IF (LHOOK) CALL DR_HOOK('SUBFPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUBFPOS

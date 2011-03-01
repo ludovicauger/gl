@@ -1,0 +1,474 @@
+:
+#modelsv                 version:  20100524
+set  -exv
+
+#=======================================================================
+#
+#     Script modelsv
+#     --------------
+#
+#     Purpose     : Run singular vector computation
+#     -------
+#
+#     Usage       : modelsv
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+#  Turn off FDB signal handling
+#=======================================================================
+
+export FDB_SIGNALS=no
+
+#=======================================================================
+# NUNDEFLD for Array bounds checking
+#=======================================================================
+
+if [[ $EC_FILL_NANS = true ]] ; then
+  nundef="NUNDEFLD=1,"
+else
+  nundef=""
+fi
+
+#=======================================================================
+#  Default values for the script
+#=======================================================================
+wdirp=$(dirname $WDIR)
+
+resol=$EPSSVRES
+levels=$EPSSVLEV
+gtype=$EPSSVGTYPE
+
+betavalue=""
+timestep=$EPSSVTSTEP
+fclength=%FCLENGTH%
+date=$(substring $BASETIME 1  8)
+hour=$(substring $BASETIME 9 10)
+
+EPSSVSL=${EPSSVSL:-false}
+if [[ $EPSSVSL = true ]] ; then
+  cat > namelisttmp << EOF
+      &NAMCT0
+        NCONF=601,
+        LFPOS = false,
+        NFRSDI = 1,
+        NFRPOS = ${fclength},
+        NFRHIS = ${fclength},
+        CFCLASS = '$CLASS',
+        CTYPE="fc",
+        LSMSSIG  = false,
+        LFDBOP=false,
+        LSLAG=true,
+      /
+      &NAMDYN
+        $betavalue
+      /
+EOF
+else
+  cat > namelisttmp << EOF
+      &NAMCT0
+        NCONF=601,
+        LFPOS = false,
+        NFRSDI = 1,
+        NFRPOS = ${fclength},
+        NFRHIS = ${fclength},
+        CFCLASS = '$CLASS',
+        CTYPE="fc",
+        LSMSSIG  = false,
+        LFDBOP=false,
+        LSPRT=false,
+        LSLAG=false,
+        LTWOTL=false,        
+        LVERTFE=false,
+      /
+      &NAMDYN
+        $betavalue
+      /  
+      &NAMNMI
+        LNMIRQ=false,
+        LASSI=true,
+        LRSPSL=false,
+      /
+EOF
+fi
+
+lsplit=true
+
+nfldout=0
+if [[ $resol -ge 511 ]] ; then
+  nfldout=100
+fi
+
+#
+#   default TL model settings for parametrized physics
+#
+LEGWDG2=true
+LEVDIF2=true
+LECOND2=false
+LECUMF2=true
+LEDCLD2=false
+LENCLD2=true
+LEVAPLS2=true
+LNCLIN=true
+LREGCL=true
+LERADI2=true
+LERADS2=true
+LERADSW2=false
+LERADN2=false
+LERADFL2=false
+LEKPERT=true
+LETRAJPT=true
+if [[ $TLMODE = buizza ]] ; then
+  letrajp=false
+  lsphlc=true
+elif [[ $TLMODE = moist ]]; then
+  letrajp=true
+  lsphlc=false
+elif [[ $TLMODE = vdiff ]]; then
+  letrajp=true
+  lsphlc=false
+  LEGWDG2=false
+  LEVDIF2=true
+  LECOND2=false
+  LECUMF2=false
+  LEDCLD2=false
+  LENCLD2=false
+  LEVAPLS2=false
+  LNCLIN=false
+  LREGCL=false
+  LERADI2=false
+  LERADS2=false
+else
+  echo "TLMODE $TLMODE is not defined yet here."
+  exit 1
+fi
+
+if [[ $SVREGION = @(et|europe) ]] ; then
+  case $EPSSVLEV in
+    40 ) NLEVMIN=6  ;;
+    60 ) NLEVMIN=26 ;;
+    62 ) NLEVMIN=12 ;;
+    91 ) NLEVMIN=40 ;;
+    *  ) echo "NLEVMIN not defined for EPSSVLEV=$EPSSVLEV"
+         exit 1 ;;
+  esac
+elif [[ $SVREGION = tc ]] ; then
+  case $EPSSVLEV in
+    40 ) NLEVMIN=19 ;;
+    60 ) NLEVMIN=39 ;;
+    62 ) NLEVMIN=35 ;;
+    91 ) NLEVMIN=64 ;;
+    *  ) echo "NLEVMIN not defined for EPSSVLEV=$EPSSVLEV"
+         exit 1 ;;
+  esac
+elif [[ $SVREGION = global ]] ; then
+  NLEVMIN=1
+else
+  echo "do not know how to set NLEVMIN for SVREGION $SVREGION"
+  exit 1
+fi
+
+cat >> namelisttmp << EOF
+    &NAMDIM
+    $nundef
+    /
+    &NAMGFL
+      YQ_NL%%LGP=false,
+      YQ_NL%%LSP=true,
+      YQ_NL%%LGPINGP=false,
+      YL_NL%%LGP=true,
+      YI_NL%%LGP=true,
+      YA_NL%%LGP=true,
+      YL_NL%%LADV=$EPSSVSL,
+      YI_NL%%LADV=$EPSSVSL,
+      YA_NL%%LADV=$EPSSVSL,
+      YO3_NL%%LGP=false,
+      YO3_NL%%LSP=false,
+    /
+    &NAERAD
+      LEPO3RA=false,
+      NOZOCL=1,
+    /
+    &NAMPAR0
+      NPROC=$NPES,
+      NOUTPUT=1,
+      MP_TYPE=$MPP_TYPE,
+      MBX_SIZE=$MBX_SIZE,
+      LSTATS=true,
+      LSYNCSTATS=.false.,
+    /
+    &NAMPAR1
+      LSPLIT=$lsplit,
+      NFLDOUT=$nfldout,
+      NFLDIN=0,
+    /
+    &NAEPHY
+      LWCOU=false,
+      LWCOU2W=false,
+      LEO3CH=false,
+    /
+    &NAMCUMF
+    /
+    &NAMCUMFS
+      LECUMFS=false,
+      LECUMFS2=true,
+      LREGCV=true,
+      RMFCFL2=1.0,
+    /
+    &NAMTRAJP
+      LETRAJP=${letrajp},
+      LEGWDG2=${LEGWDG2},
+      LEVDIF2=${LEVDIF2},
+      LECOND2=${LECOND2},
+      LECUMF2=${LECUMF2},
+      LEDCLD2=${LEDCLD2},
+      LENCLD2=${LENCLD2},
+      LEVAPLS2=${LEVAPLS2},
+      LNCLIN=${LNCLIN},
+      LREGCL=${LREGCL},
+      LERADI2=${LERADI2},
+      LERADS2=${LERADS2},
+      LERADSW2=${LERADSW2},
+      LERADN2=${LERADN2},
+      LERADFL2=${LERADFL2},
+      LEKPERT=${LEKPERT},
+      LETRAJPT=${LETRAJPT},
+   /
+   &NAPHLC
+      LSPHLC=${lsphlc},
+   /
+   &NAMVAR
+      LREPRO4DVAR=${LREPRO4DVAR:-true},
+      LTOVSCV=false,
+   /
+   &NAMGRIB
+      NLOCGRB=9,
+   /
+   &NAMJG
+      LCFCE=false,
+   /
+   &NAMVAREPS
+   /
+EOF
+
+
+/bin/rm -f svifs svevo svifss svevos scalw sv_subspace
+ln -s $wdirp/scalw scalw
+
+
+#
+#   general defaults
+#
+levo=true
+lsubsp=false
+ndimsub=0
+nweigl=''
+locnorm=true
+lsymcheck=false
+#
+#   specific settings
+#
+if [[ $SVMODE = EPS ]]; then
+  if [[ $SVREGION = et ]]; then
+    niterl=${NITERLET:-120}
+    xkapa=0.05
+    xmin_ritz=1.0
+    neigevo=${NSVET:-50}
+    nweigl="NWEIGL=${NSVET:-50},"
+  elif [[ $SVREGION = tc ]]; then
+    lsubsp=true
+    ndimsub=${NSVET:-50}
+    niterl=30
+    levo=false
+    neigevo=0
+    nweigl="NWEIGL=${NSVTC:-5},"
+    xkapa=0.05
+    xmin_ritz=0.1
+    ln -s $wdirp/svifs${SVNUM}_subspace sv_subspace
+  else
+    echo "SVMODE $SVMODE and SVREGION $SVREGION undefined here."
+    exit 1
+  fi
+elif [[ $SVMODE = EuroTEPS ]]; then
+  if [[ $SVREGION = europe ]]; then
+    niterl=40
+    xkapa=0.05
+    xmin_ritz=1.0
+    neigevo=10
+    nweigl="NWEIGL=10,"
+    lsubsp=true
+    ndimsub=${NSVET:-50}
+    ln -s $wdirp/svifs_eu_subspace sv_subspace
+  else
+    echo "SVMODE $SVMODE and SVREGION $SVREGION undefined here."
+    exit 1
+  fi
+elif [[ $SVMODE = 'TL' ]] ; then
+  locnorm=false
+  niterl=10
+  neigevo=1
+  xkapa=0.2
+  xmin_ritz=0.1
+  nweigl="NWEIGL=1,"
+  lsymcheck=${LSYMCHECK:-true}
+elif [[ $SVMODE = 'TEPS:no' ]] ; then
+  niterl=40
+  neigevo=25
+  xkapa=0.05
+  xmin_ritz=0.1
+  nweigl="NWEIGL=25,"
+else
+  echo "SVMODE $SVMODE unknown here."
+  exit 1
+fi
+
+cat > namelistfc << ++end++
+     &NAMLCZ
+      NITERL=$niterl,
+      LEVOLC=${levo},
+      NEIGEVO=$neigevo,
+      XKAPA=$xkapa, XMIN_RITZ=$xmin_ritz,
+      $nweigl
+      LOCNORM=$locnorm,
+      ALAT1=$sv_alat1,
+      ALON1=$sv_alon1,
+      ALAT3=$sv_alat3,
+      ALON3=$sv_alon3,
+      NLEVMIN=$NLEVMIN,
+      NLEVMAX=$EPSSVLEV,
+      L_SUBSPACE_SVS=${lsubsp},
+      N_DIM_SUBSPACE=${ndimsub},
+      LSYMCHECK=${lsymcheck},
+      LSMSSIG_SVINI=true,
+    /
+++end++
+
+   cat namelisttmp >> namelistfc
+   ln -s $wdirp/sv${sv_suffix0} svifs
+   ln -s $wdirp/sv${sv_suffix1} svevo
+
+cat $DATA/ifs/namelist_$IFS_CYCLE >> namelistfc
+
+ln -s namelistfc fort.4
+cat namelistfc
+
+#-----------------------------------------------------------------------
+#  Link the input data. Name of the file is fixed less the experiment
+#  id which is command line parameter (-e) to the IFS
+#  This works also for the splitgrib version
+#-----------------------------------------------------------------------
+ext=$EPSSVRES
+/bin/rm -f ICMSH${EXPVER}IMIN ICMGG${EXPVER}IMIN ICMRF${EXPVER}0000 \
+	   ICMSH${EXPVER}INIT ICMGG${EXPVER}INIT ICMGG${EXPVER}INIUA \
+						 ICMGG${EXPVER}IMIUA
+ln -s  $wdirp/shml$ext  ICMSH${EXPVER}INIT
+ln -s  $wdirp/shml$ext  ICMSH${EXPVER}IMIN
+ln -s  $wdirp/shml$ext  ICMRF${EXPVER}0000
+ln -s  $wdirp/ggsfc$ext ICMGG${EXPVER}INIT
+ln -s  $wdirp/ggsfc$ext ICMGG${EXPVER}IMIN
+ln -s  $wdirp/ggml$ext  ICMGG${EXPVER}INIUA
+ln -s  $wdirp/ggml$ext  ICMGG${EXPVER}IMIUA
+
+
+rm -f rtable*
+ln  -s $DATA/ifs/rtable* .
+ulimit -c 0
+
+/bin/rm -f ifs.err ifs.log ifs.stat ifs.disp NODE.001_01
+#-----------------------------------------------------------------------
+#  Link the IFS output
+#-----------------------------------------------------------------------
+
+ln -s $LOGS/ifs.err.%TASK%.$SMSTRYNO     ifs.err
+ln -s $LOGS/ifs.log.%TASK%.$SMSTRYNO     ifs.log
+ln -s $LOGS/ifs.stat.%TASK%.$SMSTRYNO    ifs.stat
+ln -s $LOGS/ifs.disp.%TASK%.$SMSTRYNO    ifs.disp
+ln -s $LOGS/NODE.001_01.%TASK%.$SMSTRYNO NODE.001_01
+
+#-----------------------------------------------------------------------
+# Enable/Disable heap allocation profiling
+#-----------------------------------------------------------------------
+export EC_PROFILE_HEAP=1  # Enabled
+#export EC_PROFILE_HEAP=0  # Disabled
+
+#-----------------------------------------------------------------------
+#  Run the model
+#-----------------------------------------------------------------------
+fu06bf=4;export fu06bf
+fu91bf=4;export fu91bf
+fu20bf=4;export fu20bf
+touch core
+chmod -w core
+
+export DR_HOOK_PROFILE=$WDIR/drhook.fc$fclength
+
+get_exe -f ifsMASTER
+run_parallel ifsMASTER -f h$fclength -t $timestep -v ecmwf -e $EXPVER \
+            2>ifs.err >ifs.log || {
+  xxx=$?
+  if [ $xxx = 30 ]; then
+    banner "FC checkpointed and suspended" || :
+  else 
+    banner "FC failed" || :
+  fi
+  ls -l
+  set +e
+  cat NODE.*
+  cat ifs.disp
+  cat ifs.stat
+  cat stdo.*
+  cat stderr.*
+  cat ifs.log
+  cat ifs.err
+  set -e
+  if [ $xxx = 30 ]; then
+    SMSSTOP
+  else 
+    exit 1
+  fi
+}
+set +x
+echo '                *************************** '
+echo '                                            '
+echo '                 NORMAL END TO THE FORECAST '
+echo '                                            '
+echo '                *************************** '
+set -x
+
+#---------------------------------------------------------------------
+if [[ $PROFILE -gt 0 ]] ; then
+  ifsgmon model
+fi
+#---------------------------------------------------------------------
+
+typeset -RZ3 node=0
+count=0
+while [[ $(( count += 1 )) -lt 17 ]] ; do
+  node=$count
+  [ -f NODE.${node}_01 ] && cat NODE.${node}_01 
+done
+
+#--------------------------------------------------------------------
+if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1 ]] ; then
+  head -100 ${DR_HOOK_PROFILE}.1 || :
+fi
+
+ls -la $WDIR $ADIR .
+
+set +e
+cat ifs.stat
+cat ifs.disp
+cat stdo.lst
+cat stderr.lst
+cat ifs.log
+cat ifs.err
+set -e
+
+smsmeter step $fclength
+
+exit

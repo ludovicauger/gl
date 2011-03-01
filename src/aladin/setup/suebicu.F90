@@ -52,23 +52,14 @@ USE YEMCT0   , ONLY : NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
  & NBICPD   ,NBICVD ,NBICNHX  
 USE YEMBICU  , ONLY : EALFA    ,REPA     ,NFALFA   ,NEAL     ,NNAL     ,NMAL,&
  & EALFAL  ,EALFAM  
-USE YOMGEM   , ONLY :     NSTAGP,  NGPTOT  
+USE YOMGEM   , ONLY : NSTAGP,  NGPTOT  
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF, &
  & MYSETV  
 
+!----------------------------------------------------------------------
+
 IMPLICIT NONE
-
-INTERFACE
-#include "edir_trans.h"
-#include "einv_trans.h" 
-END INTERFACE
-
-#include "abor1.intfb.h"
-#include "posnam.intfb.h"
-#include "sumpioh.intfb.h"
-
-!* local arrays.
 
 REAL(KIND=JPRB) :: ZB     (NBZONL+1,NBZONG+1,NGALEF)
 REAL(KIND=JPRB) :: ZEALP  (NGALEF)
@@ -85,11 +76,25 @@ INTEGER(KIND=JPIM) :: IA, IENDLON, IGLG, IIA, IJA, IK, IROF, ISTLON, ISUP, JA, J
 REAL(KIND=JPRB) :: ZA, ZE, ZEPS, ZO, ZRZONG, ZRZONL, ZT, ZXA, ZYA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!----------------------------------------------------------------------
+
+INTERFACE
+#include "edir_trans.h"
+#include "einv_trans.h"
+END INTERFACE
+
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
+#include "sumpioh.intfb.h"
+
 #include "nembicu.h"
 
 #include "fctez.h"
 
+!----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEBICU',0,ZHOOK_HANDLE)
+!----------------------------------------------------------------------
+
 IF (LECOBI) THEN
 
 !------------------------------------------------------------------
@@ -499,5 +504,6 @@ IF (LECOBI) THEN
 ENDIF
 WRITE(UNIT=NULOUT,FMT='('' END OF SUEBICU ! '')')
 
+!----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEBICU',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEBICU

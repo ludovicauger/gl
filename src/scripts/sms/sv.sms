@@ -1,0 +1,61 @@
+%manual
+DESCRIPTION
+
+  model - Run SV computation (IFS configuration 601) 
+
+DEPENDENT ON  
+
+CONSOLE
+
+  If no clue, call metaps immediately
+     
+METAPS
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+# @ user_priority = %PRIORITY:50%
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <eps.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  > $TMPDIR/get_exe  <<\_eof_get_exe
+%include <get_exe>
+_eof_get_exe
+
+cat  > $TMPDIR/modelsv  <<\_eof_model
+%include <modelsv>
+_eof_model
+
+cat  >$TMPDIR/run_parallel <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Run forecast model
+#========================================================================
+
+%include <tmpdir.h>
+
+export NPES=%NPES%
+
+FCLENGTH=%FCLENGTH%
+set +a
+
+%include <sv_def.h>
+
+modelsv
+
+%include <endt.h>
+%include <step2.h>

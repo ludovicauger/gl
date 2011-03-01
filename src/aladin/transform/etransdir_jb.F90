@@ -52,9 +52,6 @@ USE YOMGRB   , ONLY : NGRBQ
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------------
-
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP2  (:,:,:),PGP3(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3(NFLSUR,NSPEC2,NVA3D)
@@ -71,6 +68,9 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSPVOR(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPDIV(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZMEANU(:), ZMEANV(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP(:,:,:)
+
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "edir_trans.h"
 END INTERFACE
@@ -78,8 +78,8 @@ END INTERFACE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_JB',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     -----------------------------------
 !*    1. Miscellaneous consistency checks
@@ -156,9 +156,6 @@ IVSETSC(IOFFLEV+1) = NBSETSP
 ZGP(:,1:NFLEVG*NVA3D,:) = PGP3(:,1:NFLEVG*NVA3D,:)
 ZGP(:,NFLEVG*NVA3D+1:NFLEVG*NVA3D+NVA2D,:) = PGP2(:,1:NVA2D,:)
 
-
-
-
 !     -----------------------------------
 !*    4. Spectral transforms using TAL
 !     -----------------------------------
@@ -203,7 +200,6 @@ IF (ALLOCATED(ZMEANV)) DEALLOCATE(ZMEANV)
 IF (ALLOCATED(IVSETSC)) DEALLOCATE(IVSETSC)
 IF (ALLOCATED(ZGP))     DEALLOCATE(ZGP)
 
-IF (LHOOK) CALL DR_HOOK('ETRANSDIR_JB',1,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ETRANSDIR_JB',1,ZHOOK_HANDLE)
 END SUBROUTINE ETRANSDIR_JB

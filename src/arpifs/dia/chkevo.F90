@@ -612,6 +612,8 @@ ENDIF
 
 ! Deallocate TENDCHK
 IF (KSTEP == NSTOP .AND. ALLOCATED(TENDCHK)) DEALLOCATE(TENDCHK)
+IF(ALLOCATED(ZDIAGL))DEALLOCATE(ZDIAGL)
+IF(ALLOCATED(ZGEOML))DEALLOCATE(ZGEOML)
 
 !     ------------------------------------------------------------------
 

@@ -1,15 +1,5 @@
 SUBROUTINE EUVGEOVD(PSPU,PSPV,PVOR,PDIV,PMU,PMV)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS
-USE YOMGEM   , ONLY : NGPTOT  
-USE YOMGC    , ONLY : GM
-USE YOMMP    , ONLY : NBSETLEV
-
-#ifdef DOC
-
 !**** *EUVGEOVD*  - Compute spectral (VOR,DIV) + mean wind
 !                   from spectral geographical wind
 !     Purpose.
@@ -55,7 +45,16 @@ USE YOMMP    , ONLY : NBSETLEV
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib : 04-07-22 fix OMP directive
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS
+USE YOMGEM   , ONLY : NGPTOT
+USE YOMGC    , ONLY : GM
+USE YOMMP    , ONLY : NBSETLEV
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -65,24 +64,28 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVOR(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIV(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMU(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMV(:) 
-! === END OF INTERFACE BLOCK ===
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZGP(NPROMA,2*NFLEVG,NGPBLKS), Z1SGM(NPROMA)
 
 INTEGER(KIND=JPIM) :: ISTAU, ISTAV, IENDU, IENDV, JROF, JLEV, JBLK, IST, IEND, IKGLO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "einv_trans.h"
 #include "edir_trans.h"
 END INTERFACE
 
-!      -----------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EUVGEOVD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    COMPUTE GEOGRAPHICAL WIND
 !              -------------------------
 
-IF (LHOOK) CALL DR_HOOK('EUVGEOVD',0,ZHOOK_HANDLE)
 ISTAU=1
 IENDU=NFLEVG
 ISTAV=NFLEVG+1

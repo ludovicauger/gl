@@ -26,14 +26,15 @@ USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ASSIGNMENT(=)
 USE CONTROL_VECTORS_DATA_MIX, ONLY: NGPTOTL, NBLOCKSL, NSCALES,&
  & NVATOVV,NVATOVOFF,NLENTOVSCVP,NLENTOVSCVG
 USE YOMWAVELET, ONLY: GRID_DEFINITION
-USE MPL_MODULE, ONLY : MPL_SCATTERV, MPL_GATHERV, MPL_ALLGATHERV, MPL_BROADCAST
+USE MPL_MODULE, ONLY : MPL_SCATTERV, MPL_GATHERV, MPL_ALLGATHERV, MPL_ALLTOALLV, MPL_BROADCAST
 USE YOMGEM, ONLY : RMUCEN   ! Only here to avoid dependency problem, nothing actually used
 USE YOMTS, ONLY : NVATSOFF
-
+USE YOMTVRAD, ONLY : NVATOVINDX
 
 IMPLICIT NONE
 PRIVATE
-PUBLIC SCATTER_CTLVEC, GATHER_CTLVEC, ALLGATHER_CTLVEC, &
+PUBLIC SCATTER_CTLVEC, MULTISCATTER_CTLVEC,&
+     & GATHER_CTLVEC, ALLGATHER_CTLVEC, MULTIGATHER_CTLVEC,&
      & ALLGATHER_CVSECTION, SET_CVSECTION, GET_CVINDEX  
 
 INTERFACE
@@ -75,6 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:SCATTER_CTLVEC',0,ZHOOK_HANDLE)
+
 CALL GSTATS(254,0)
 IF (myproc==kproc .AND. SIZE(pcv)/=ydcv%nsizeg) THEN
   WRITE (NULERR,*) 'SIZE(pcv)=',SIZE(pcv),' ydcv%nsizeg=',ydcv%nsizeg
@@ -121,6 +123,111 @@ END SUBROUTINE SCATTER_CTLVEC
 
 ! ------------------------------------------------------------------
 
+SUBROUTINE MULTISCATTER_CTLVEC(ydcv, kproc, pcv, kvec_start, kvec_end)
+
+!     Purpose.
+!     --------
+!       Distribute control variables from multiple PE.
+
+!     Author.
+!     -------
+!       Tomas Wilhelmsson *ECMWF*
+
+!     Modifications.
+!     --------------
+!       Original  : 09-08-28
+! ----------------------------------------------
+
+TYPE(control_vector), INTENT(INOUT) :: ydcv(kvec_start:kvec_end)
+INTEGER(KIND=JPIM), INTENT(IN) :: kproc(:)
+REAL(KIND=JPRB), INTENT(IN) :: pcv(:)
+INTEGER(KIND=JPIM), INTENT(IN)   :: kvec_start, kvec_end 
+
+REAL(KIND=JPRB), ALLOCATABLE :: zsendbuf(:),zrecvbuf(:)
+INTEGER(KIND=JPIM) :: isendcounts(NPROC), irecvcounts(NPROC)
+INTEGER(KIND=JPIM) :: ilens(NPROC,kvec_start:kvec_end),idisps(NPROC)
+INTEGER(KIND=JPIM) :: ileng(kvec_start:kvec_end),jp,jj,j,icnt
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:MULTISCATTER_CTLVEC',0,ZHOOK_HANDLE)
+
+CALL GSTATS(257,0)
+
+DO jj = kvec_start, kvec_end
+  IF (myproc==kproc(jj) .AND. SIZE(pcv)/=ydcv(jj)%nsizeg) THEN
+    WRITE (NULERR,*) 'jj=',jj,'SIZE(pcv)=',SIZE(pcv),' ydcv(jj)%nsizeg=',ydcv(jj)%nsizeg
+    CALL ABOR1('MULTISCATTER_CTLVEC: pcv wrong size')
+  ENDIF
+
+  ! Set indices and allocate sendbuffer
+  ! -----------------------------------
+  CALL get_cvlengths(ydcv(jj), ilens(:,jj))
+
+  ileng(jj)=SUM(ilens(:,jj)) 
+
+  IF (myproc==kproc(jj)) THEN
+    ALLOCATE(zsendbuf(ileng(jj)))
+    DO jp = 1, NPROC
+       isendcounts(jp) = ilens(jp,jj)
+    ENDDO
+
+    idisps(1)=0
+    DO jp=2,NPROC
+       idisps(jp)=idisps(jp-1)+ilens(jp-1,jj)
+    ENDDO
+  
+    ! Pack data on root processor
+    ! ---------------------------
+    CALL GSTATS(1847,0)
+    CALL pack_cv(ydcv(jj),ydcv(jj)%nsizeg,pcv,ileng(jj),ilens(:,jj),idisps,zsendbuf)
+    CALL GSTATS(1847,1)
+  ENDIF
+ENDDO
+
+IF (.NOT. ALLOCATED(zsendbuf)) THEN
+  ALLOCATE(zsendbuf(1))
+  isendcounts(1:NPROC) = 0
+ENDIF
+
+! Allocate receive buffer
+! -----------------------
+ALLOCATE(zrecvbuf(SUM(ilens(myproc,:))))
+
+irecvcounts(1:NPROC) = 0
+DO jj = kvec_start, kvec_end
+  irecvcounts(kproc(jj)) = SIZE(ydcv(jj)%data)
+ENDDO
+
+! Exchange data
+! -------------
+CALL GSTATS_BARRIER(705)
+CALL GSTATS(525,0)
+CALL MPL_ALLTOALLV(zsendbuf, isendcounts, zrecvbuf, irecvcounts,&
+                 & CDSTRING='CONTROL_VECTORS_COMM_MOD:MULTISCATTER_CTLVEC')  
+CALL GSTATS(525,1)
+CALL GSTATS_BARRIER2(705)
+
+icnt = 0
+DO jj = kvec_start, kvec_end
+  DO j=1, SIZE(ydcv(jj)%data)
+    icnt = icnt + 1
+    ydcv(jj)%data(j) = zrecvbuf(icnt)
+  ENDDO
+ENDDO
+
+IF (SUM(ilens(myproc,:))/=icnt) CALL ABOR1('MULTISCATTER_CTLVEC: recvbuf wrong size')
+
+DEALLOCATE(zsendbuf)
+DEALLOCATE(zrecvbuf)
+CALL GSTATS(257,1)
+
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:MULTISCATTER_CTLVEC',1,ZHOOK_HANDLE)
+END SUBROUTINE MULTISCATTER_CTLVEC
+
+! ------------------------------------------------------------------
+
 SUBROUTINE GATHER_CTLVEC(ydcv, kproc, pcv)
 
 !     Purpose.
@@ -145,6 +252,8 @@ INTEGER(KIND=JPIM) :: ilenr(NPROC),idispr(NPROC),ileng,jp
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:GATHER_CTLVEC',0,ZHOOK_HANDLE)
+
+CALL GSTATS(253,0)
 IF (myproc==kproc) THEN
   IF (SIZE(pcv)/=ydcv%nsizeg) CALL ABOR1('GATHER_CTLVEC: pcv wrong size')
 ENDIF
@@ -168,11 +277,11 @@ ENDIF
 ! Exchange data
 ! -------------
 CALL GSTATS_BARRIER(716)
-CALL GSTATS(661,0)
+CALL GSTATS(528,0)
 CALL MPL_GATHERV(PSENDBUF=ydcv%data, KROOT=kproc, PRECVBUF=zbuf, &
                & KRECVCOUNTS=ilenr, &
                & CDSTRING='CONTROL_VECTORS_COMM_MOD:GATHER_CTLVEC')  
-CALL GSTATS(661,1)
+CALL GSTATS(528,1)
 CALL GSTATS_BARRIER2(716)
 
 ! Unpack data on root processor
@@ -183,6 +292,7 @@ IF (myproc==kproc) THEN
   CALL GSTATS(1857,1)
 ENDIF
 DEALLOCATE(zbuf)
+CALL GSTATS(253,1)
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:GATHER_CTLVEC',1,ZHOOK_HANDLE)
 END SUBROUTINE GATHER_CTLVEC
@@ -204,6 +314,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:ALLGATHER_CTLVEC',0,ZHOOK_HANDLE)
 
+CALL GSTATS(251,0)
 IF (SIZE(pcv)/=ydcv%nsizeg) CALL ABOR1('ALLGATHER_CTLVEC: pcv wrong size')
 
 ! Setup indices and buffers
@@ -223,19 +334,125 @@ ALLOCATE(zbuf(ileng))
 ! Exchange data
 ! -------------
 CALL GSTATS_BARRIER(720)
-CALL GSTATS(251,0)
+CALL GSTATS(529,0)
 CALL MPL_ALLGATHERV(PSENDBUF=ydcv%data,PRECVBUF=zbuf,KRECVCOUNTS=ilenr,&
  & CDSTRING='CONTROL_VECTORS_COMM_MOD:ALLGATHER_CTLVEC')  
-CALL GSTATS(251,1)
+CALL GSTATS(529,1)
 CALL GSTATS_BARRIER2(720)
 
 ! Unpack data
 ! -----------
 CALL unpack_cv(ydcv,ileng,ilenr,idispr,zbuf,ydcv%nsizeg,pcv)
 DEALLOCATE(zbuf)
+CALL GSTATS(251,1)
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:ALLGATHER_CTLVEC',1,ZHOOK_HANDLE)
 END SUBROUTINE ALLGATHER_CTLVEC
+
+! ------------------------------------------------------------------
+
+SUBROUTINE MULTIGATHER_CTLVEC(ydcv, kproc, pcv, kvec_start, kvec_end)
+
+!     Purpose.
+!     --------
+!       Gather multiple control variables on multiple PEs.
+
+!     Author.
+!     -------
+!       Tomas Wilhelmsson *ECMWF*
+
+!     Modifications.
+!     --------------
+!       Original  : 09-08-26
+! ----------------------------------------------
+
+TYPE(control_vector), INTENT(IN) :: ydcv(:)
+INTEGER(KIND=JPIM), INTENT(IN)   :: kproc(:)
+REAL(KIND=JPRB), INTENT(OUT)     :: pcv(:)
+INTEGER(KIND=JPIM), INTENT(IN)   :: kvec_start, kvec_end 
+
+REAL(KIND=JPRB), ALLOCATABLE :: zsendbuf(:),zrecvbuf(:)
+INTEGER(KIND=JPIM) :: isendcounts(NPROC), irecvcounts(NPROC)
+INTEGER(KIND=JPIM) :: ilenr(NPROC,kvec_start:kvec_end),idispr(NPROC)
+INTEGER(KIND=JPIM) :: ileng(kvec_start:kvec_end),jp,jj,j,icnt
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:MULTIGATHER_CTLVEC',0,ZHOOK_HANDLE)
+
+CALL GSTATS(258,0)
+DO jj = kvec_start, kvec_end
+  IF (myproc==kproc(jj)) THEN
+    IF (SIZE(pcv)/=ydcv(jj)%nsizeg) CALL ABOR1('MULTIGATHER_CTLVEC: pcv wrong size')
+  ENDIF
+
+  ! Allocate receive buffer
+  ! -----------------------
+  CALL get_cvlengths(ydcv(jj), ilenr(:,jj))
+
+  ileng(jj)=SUM(ilenr(:,jj))
+
+  IF (myproc==kproc(jj)) THEN
+    ALLOCATE(zrecvbuf(ileng(jj)))
+    DO jp = 1, NPROC
+       irecvcounts(jp) = ilenr(jp,jj)
+    ENDDO
+  ENDIF
+ENDDO
+
+IF (.NOT. ALLOCATED(zrecvbuf)) THEN
+  ALLOCATE(zrecvbuf(1))
+  irecvcounts(1:NPROC) = 0
+ENDIF
+
+! Allocate and fill send buffer
+! -----------------------------
+
+ALLOCATE(zsendbuf(SUM(ilenr(myproc,:))))
+
+isendcounts(1:NPROC) = 0
+icnt = 0
+DO jj = kvec_start, kvec_end
+  DO j=1, SIZE(ydcv(jj)%data)
+    icnt = icnt + 1
+    zsendbuf(icnt) = ydcv(jj)%data(j)
+  ENDDO
+  isendcounts(kproc(jj)) = SIZE(ydcv(jj)%data)
+ENDDO
+
+IF (SUM(ilenr(myproc,:))/=icnt) CALL ABOR1('MULTIGATHER_CTLVEC: sendbuf wrong size')
+
+! Exchange data
+! -------------
+CALL GSTATS_BARRIER(724)
+CALL GSTATS(536,0)
+CALL MPL_ALLTOALLV(zsendbuf, isendcounts, zrecvbuf, irecvcounts,&
+                 & CDSTRING='CONTROL_VECTORS_COMM_MOD:MULTIGATHER_CTLVEC')  
+CALL GSTATS(536,1)
+CALL GSTATS_BARRIER2(724)
+
+! Unpack data on root processor
+! -----------------------------
+
+DO jj = kvec_start, kvec_end
+  IF (myproc==kproc(jj)) THEN
+
+    idispr(1)=0
+    DO jp=2,NPROC
+      idispr(jp)=idispr(jp-1)+ilenr(jp-1,jj)
+    ENDDO
+
+    CALL GSTATS(1859,0)
+    CALL unpack_cv(ydcv(jj),ileng(jj),ilenr(:,jj),idispr,zrecvbuf,ydcv(jj)%nsizeg,pcv)
+    CALL GSTATS(1859,1)
+  ENDIF
+ENDDO
+
+DEALLOCATE(zsendbuf)
+DEALLOCATE(zrecvbuf)
+CALL GSTATS(258,1)
+
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:MULTIGATHER_CTLVEC',1,ZHOOK_HANDLE)
+END SUBROUTINE MULTIGATHER_CTLVEC
 
 ! ------------------------------------------------------------------
 
@@ -266,6 +483,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZLOCGP(:,:,:), ZGLOBGP(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:ALLGATHER_CVSECTION',0,ZHOOK_HANDLE)
+
 IF (kstart<1)       CALL ABOR1('ALLGATHER_CVSECTION: kstart<1')
 IF (kend>ydcv%nsizeg) CALL ABOR1('ALLGATHER_CVSECTION: kend>sizeg')
 IF (kstart>kend   ) CALL ABOR1('ALLGATHER_CVSECTION: kstart>kend')
@@ -305,14 +523,14 @@ IF (ydcv%lwaveletjb)  THEN
     psec(kstart:kend) = ZLOCGP(kstart:kend,1,1) 
   ELSE
     CALL GSTATS_BARRIER(722)
-    CALL GSTATS(252,0)
+!!!    CALL GSTATS(537,0)
     CALL GATH_GRID(PGPG=ZGLOBGP,PGP=ZLOCGP,KTO=ITO,KFGATHG=1,&
      & KRESOL=GRID_DEFINITION(1)%NRESOL_ID)
      psec(kstart:kend) = ZGLOBGP(kstart:kend,1) 
     ITAG=99
     CALL MPL_BROADCAST(psec(kstart:kend),KROOT=IOMASTER,KTAG=ITAG, &
      & CDSTRING='CONTROL_VECTORS_COMM_MOD:ALLGATHER_CVSECTION')
-    CALL GSTATS(252,1)
+!!!    CALL GSTATS(537,1)
     CALL GSTATS_BARRIER2(722)
   ENDIF
 
@@ -754,7 +972,7 @@ TYPE(control_vector), INTENT(IN) :: ydcv
 INTEGER(KIND=JPIM), INTENT(OUT) :: klen(NPROC)
 
 TYPE(SPECTRAL_FIELD) :: ylsp
-INTEGER(KIND=JPIM) :: jp,ja,jb,ia,ib,ispec2,jm,im,ilen,jscale,imylen
+INTEGER(KIND=JPIM) :: jp,ja,jb,ia,ib,ispec2,jm,im,ilen,imylen
 INTEGER(KIND=JPIM) :: ITEMP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -885,10 +1103,18 @@ INTEGER(KIND=JPIM) :: jp,ja,jb,ia,ib,ii,jf,jfoff,jm,im,ilen,jsoff,jn,il,jl, &
                     & jj,ifoff,jscale, jrof, icend, ibl, inflds, igp, &
                     & igptot, iaaaarrrrgh, ioff, igl2, igl1, ilast, jlon, &
                     & jgl, iloff, igloff, jkglo, iscale, jcomp
+INTEGER(KIND=JPIM), ALLOCATABLE :: ivatovindxinv(:)
 REAL(KIND=JPRB), ALLOCATABLE :: zgploc(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:PACK_CV',0,ZHOOK_HANDLE)
+
+IF (ydcv%ltovscv) THEN
+  ALLOCATE(ivatovindxinv(NLENTOVSCVG))
+  DO jj = 1, NLENTOVSCVG
+    ivatovindxinv(nvatovindx(jj)) = jj
+  END DO
+ENDIF
 
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
 !$OMP& PRIVATE(jp,ii,jfoff,ia,ib,ja,jb,inflds,jscale,iscale,igptot,zgploc,jf,&
@@ -1111,7 +1337,7 @@ DO jp=1,NPROC
     DO jf=1,NVATOVV
       DO jj=1,NLENTOVSCVP(jp)
         ii=ii+1
-        pbuf(ii)=pcv(jfoff+NVATOVOFF(jp)+jj)
+        pbuf(ii)=pcv(jfoff+ivatovindxinv(NVATOVOFF(jp)+jj))
       ENDDO
       jfoff=jfoff+NLENTOVSCVG
     ENDDO
@@ -1160,6 +1386,10 @@ DO jp=1,NPROC
 ENDDO
 !$OMP END PARALLEL DO
 
+IF (ydcv%ltovscv) THEN
+  DEALLOCATE(ivatovindxinv)
+ENDIF
+
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:PACK_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_CV
 
@@ -1180,10 +1410,18 @@ INTEGER(KIND=JPIM) :: jp,ja,jb,ia,ib,ii,jf,jfoff,jm,im,ilen,jsoff,jn,il,jl, &
                     & jj,ifoff,jscale, jrof, icend, ibl, inflds, igp, &
                     & igptot, iaaaarrrrgh, ioff, igl2, igl1, ilast, jlon, &
                     & jgl, iloff, igloff, jkglo, iscale, jcomp
+INTEGER(KIND=JPIM), ALLOCATABLE :: ivatovindxinv(:)
 REAL(KIND=JPRB), ALLOCATABLE :: zgploc(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:UNPACK_CV',0,ZHOOK_HANDLE)
+
+IF (ydcv%ltovscv) THEN
+  ALLOCATE(ivatovindxinv(NLENTOVSCVG))
+  DO jj = 1, NLENTOVSCVG
+    ivatovindxinv(nvatovindx(jj)) = jj
+  END DO
+ENDIF
 
 ! Unpack initial condition (but not if wavelet Jb)
 ! ------------------------------------------------
@@ -1403,7 +1641,7 @@ DO jp=1,NPROC
     DO jf=1,NVATOVV
       DO jj=1,NLENTOVSCVP(jp)
         ii=ii+1
-        pcv(jfoff+NVATOVOFF(jp)+jj)=pbuf(ii)
+        pcv(jfoff+ivatovindxinv(NVATOVOFF(jp)+jj))=pbuf(ii)
       ENDDO
       jfoff=jfoff+NLENTOVSCVG
     ENDDO
@@ -1451,6 +1689,10 @@ DO jp=1,NPROC
 
 ENDDO
 !$OMP END PARALLEL DO
+
+IF (ydcv%ltovscv) THEN
+  DEALLOCATE(ivatovindxinv)
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:UNPACK_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_CV

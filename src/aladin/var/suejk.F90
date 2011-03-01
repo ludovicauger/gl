@@ -47,17 +47,23 @@ USE YEMJK    , ONLY : LEJK     ,NSMAXJK, &
 USE YOMVAR   , ONLY : LAVARC   ,L3DFGAT
 USE YOMCT0   , ONLY : NCONF    ,LELAM
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "nemjk.h"
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUEJK',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 WRITE(NULOUT,*) ' *** SUEJK : SETUP Jk Term in  LAM 3DVAR'
 
 !     2. READ NAMELIST AND CHECK CONSISTENCY
@@ -87,13 +93,13 @@ IF (LEJK) THEN
   WRITE(NULOUT,*) 'JK activated above press. level', PRESINFJK
   WRITE(NULOUT,*) 'JK fully active above pressure level',PRESUPJK
 
- IF (.NOT.LELAM) CALL ABOR1('Jk is only meaningful in a LAM'  // &
+  IF (.NOT.LELAM) CALL ABOR1('Jk is only meaningful in a LAM'  // &
     & ' for the time being')
   IF ((NCONF/100 == 8).OR.(LAVARC)) THEN
     CALL ABOR1('LAVARC OR NCONF/100 == 8 NOT SUPPORTED WITH LEJK')
   ENDIF
   IF (L3DFGAT) CALL ABOR1('L3DFGAT NOT SUPPORTED WITH LEJK')
-  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 

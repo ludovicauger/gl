@@ -1,0 +1,49 @@
+%manual
+DESCRIPTION
+
+  fetchobs - Prefetch observations
+
+  Prefetch the raw observation files to $WDIR
+  Build links for the snow analysis to use the same files
+
+%end
+%include <qsub.h>
+# QSUB -lT 800
+# @ user_priority = %PRIORITY%
+
+[[ $ARCH = rs6000 ]]  && TMPDIR=$SCRATCHDIR
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/fetchobs  <<\_eof_fetchobs
+%include <fetchobs>
+_eof_fetchobs
+
+cat  >$TMPDIR/fetchgoes  <<\_eof_fetchgoes
+%include <fetchgoes>
+_eof_fetchgoes
+
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+fetchobs
+
+%include <endt.h>
+%include <step2.h>

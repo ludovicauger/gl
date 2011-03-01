@@ -1,0 +1,58 @@
+:
+#create_s2o_aeolus_md        version:  20081015
+set -euxv
+
+#=======================================================================
+#
+#     Script create_s2o_aeolus_md
+#     ---------------------------
+#                         
+#     Purpose     : Create Aeolus (LIDAR wind profile) meta-data 
+#     -------              
+#                               
+#     Usage       : create_s2o_aeolus_md
+#     -----                    
+#                                            
+#     Parameters  : none yet
+#     ---------- 
+#
+#     Externals   : none (perhaps orbit_prediction here?) 
+#                                                                
+#=======================================================================
+set +v 
+
+#=======================================================================
+#   Remove any files/directories left by a previous run
+#=======================================================================
+
+rm  -rf  $WDIR/aeolus_md*
+
+pwd
+
+proto_dir=aeolus_proto_v03d
+proto_time=${BASETIME}
+ecfs_dir=$FSODB/${EXPVER}/${proto_dir}
+
+for track in nadir offnadir ; do
+
+  DIR_aeolus_md=$WDIR/aeolus_md_${track}
+
+  # Copy from ECFS to $DIR_aeolus_md
+  CHECK_DIR $DIR_aeolus_md
+
+  ecp -o ec:${ecfs_dir}/${proto_time}_${track}.hdr              $DIR_aeolus_md/s2o_aeolus_md.hdr
+  ecp -o ec:${ecfs_dir}/${proto_time}_${track}.body             $DIR_aeolus_md/s2o_aeolus_md.body
+  ecp -o ec:${ecfs_dir}/${proto_time}_${track}.sat              $DIR_aeolus_md/s2o_aeolus_md.sat
+  ecp -o ec:${ecfs_dir}/${proto_time}_${track}.aeolus_hdr       $DIR_aeolus_md/s2o_aeolus_md.aeolus_hdr
+  ecp -o ec:${ecfs_dir}/${proto_time}_${track}.aeolus_hdr_cal   $DIR_aeolus_md/s2o_aeolus_md.aeolus_hdr_cal
+  ecp -o ec:${ecfs_dir}/${proto_time}_${track}.aeolus_1b        $DIR_aeolus_md/s2o_aeolus_md.aeolus_1b
+  ecp -o ec:${ecfs_dir}/${proto_time}_${track}.aeolus_auxmet    $DIR_aeolus_md/s2o_aeolus_md.aeolus_auxmet
+  ecp -o ec:${ecfs_dir}/${proto_time}_${track}.aeolus_2b        $DIR_aeolus_md/s2o_aeolus_md.aeolus_2b
+
+  ls -al $DIR_aeolus_md
+
+done
+
+echo "NOTE: Implementation is a placeholder"
+
+exit

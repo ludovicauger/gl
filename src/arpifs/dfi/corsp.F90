@@ -1,14 +1,5 @@
 SUBROUTINE CORSP(PSPA3,PSPA2,PSPA1,PSPB3,PSPB2,PSPB1)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
-USE YOMCT0   , ONLY : LELAM
-USE YOMMP    , ONLY : MYSETV   ,NBSETSP
-
-#ifdef DOC
-
 !     PURPOSE :  Difference between spectral arrays : A <- B-A
 !     -------
 
@@ -39,10 +30,15 @@ USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 !     MODIFICATIONS :
 !     -------------
 !       Original : 97-02-10 from DIFSP
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!       M.Hamrud   01-Oct-2003 CY28 Cleaning
 !------------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
+USE YOMCT0   , ONLY : LELAM
+USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 
 IMPLICIT NONE
 

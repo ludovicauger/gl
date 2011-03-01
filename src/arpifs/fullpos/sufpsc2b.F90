@@ -1,10 +1,5 @@
 SUBROUTINE SUFPSC2B(KFIELDS,KSTABF,KLENBF,KPROMA,KPCT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-#ifdef DOC
-
 !**** *SUFPSC2B*  - POST-PROCESSING BUFFER/WORKFILE CONTROL
 
 !     PURPOSE.
@@ -53,7 +48,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 

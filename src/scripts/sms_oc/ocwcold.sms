@@ -1,0 +1,91 @@
+%manual
+NAME
+
+ wcold - run a wave model cold start to create inital data
+         for the first analysis cycle
+
+DEPENDS ON
+
+  inidata (or any future task which will solely prepare the wave model run)
+
+DESCRIPTION
+
+  run wave_clsta
+
+CONSOLE
+
+  Do NOT set the task complete.
+
+METAPS
+
+  Under construction
+%end
+%include <qsub.h>
+
+# QSUB -lT  20000
+# QSUB -lt  20000
+# QSUB -lPv %NPES%
+# QSUB -lh  8
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >run_parallel <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+cat  >$TMPDIR/wave_cldsta <<\_eof_wave_cldsta
+%include <wave_cldsta>
+_eof_wave_cldsta
+
+cat  >$TMPDIR/wave_runcold <<\_eof_wave_runcold
+%include <wave_runcold>
+_eof_wave_runcold
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+# Clean up FDB
+#========================================================================
+
+date=$(substring $BASETIME 1 8)
+hour=$(substring $BASETIME 9 10)
+
+if [[ $OCSYSTEM = 0 ]] ; then
+    fdb_system=""
+else
+    fdb_system=$OCSYSTEM
+fi
+
+fname=:${hour}00:*:${fdb_system}:${OCMETHOD}
+
+if [[ $FDB_WSTREAM = 'mfhw' ]] ; then
+  \rm -r $FDB_ROOT/:${CLASS}:${FDB_WSTREAM}:g:${EXPVER}:${date}:${HC_REFDATE}:/*:an${fname}*ecmf* || true
+else
+  \rm -r $FDB_ROOT/:${CLASS}:${FDB_WSTREAM}:g:${EXPVER}:${date}:*/*:an${fname}*ecmf* || true
+fi
+
+#========================================================================
+# start wave model cold start
+#========================================================================
+
+cd $WDIR
+
+if [ "$INIWAVE" = "yes" ] ; then
+  echo "!!! wave model restart files should already be online !!!"
+else
+  wave_cldsta
+fi
+
+
+%include <endt.h>
+%include <step2.h>

@@ -49,6 +49,7 @@ SUBROUTINE SWCLR15 ( KIDIA , KFDIA , KLON , KLEV, KAER, KNU,&
 !        A.Alias       19-12-2005 Sulfate aerosols (Hu Rong Ming)
 !        A.Alias       08-01-2007 A.Grini,O.Thouron (JFGueremy) optical parameters
 !                      for aerosols and Rayleigh, aerosols overlapping
+!        O.Spaniel     bug fixed - uninitialized ZFF
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -143,10 +144,10 @@ DO JK = 1 , KLEV
       PCGAZ(JL,JK)=PCGAZ(JL,JK)/PPIZAZ(JL,JK)
       PPIZAZ(JL,JK)=PPIZAZ(JL,JK)/PTAUAZ(JL,JK)
       ZTRAY = PRAYL(JL) * PDSIG(JL,JK)
-      !-- bug-fix: ZRATIO must be defined from the transformed value of optical thickness
-      ZRATIO=ZTRAY/(ZTRAY + PTAUAZ(JL,JK)*(1.0_JPRB-PPIZAZ(JL,JK)*ZFF))
       ZGAR = PCGAZ(JL,JK)
       ZFF = ZGAR * ZGAR
+      !-- bug-fix: ZRATIO must be defined from the transformed value of optical thickness
+      ZRATIO=ZTRAY/(ZTRAY + PTAUAZ(JL,JK)*(1.0_JPRB-PPIZAZ(JL,JK)*ZFF))
       PTAUAZ(JL,JK)=ZTRAY+PTAUAZ(JL,JK)*(1.0_JPRB-PPIZAZ(JL,JK)*ZFF)
       PCGAZ(JL,JK) = ZGAR * (1.0_JPRB - ZRATIO) / (1.0_JPRB + ZGAR)
       PPIZAZ(JL,JK) =ZRATIO+(1.0_JPRB-ZRATIO)*PPIZAZ(JL,JK)*(1.0_JPRB-ZFF)&

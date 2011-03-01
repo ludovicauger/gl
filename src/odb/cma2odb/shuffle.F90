@@ -41,9 +41,9 @@ character(len=4) ::  cfintraj
 INTEGER(KIND=JPIM) :: basedate, basetime
 INTEGER(KIND=JPIM) :: lmargin, rmargin, numtsl, mxup_traj
 INTEGER(KIND=JPIM) :: numargs, j, rc, errflg
-logical :: LLscreen, LLminim, LLmatchup, LLfintraj_ECMA, LLmandalay, LL_increm
+logical :: LLscreen, LLminim, LLmatchup, LLfintraj_ECMA, LLmandalay
 logical :: LLinputdb_writable, LL_internal_odb2ecma
-logical :: LLswapout, LLbufr2odb, LLrevmatchup, LLsink
+logical :: LLswapout, LLbufr2odb, LLrevmatchup, LLsink, LLIFS
 character(len=256) :: env, arg
 INTEGER(KIND=JPIM) :: info(2), iresupd
 INTEGER(KIND=JPIM) :: iWTMETHOD, inumsubwin         ! AF [31/10/2008] inumsubwin - number of subwindows
@@ -208,7 +208,6 @@ if (myproc == 1) then
   endif
 endif
 
-LL_increm = .TRUE.
 LTOVSOH  = .TRUE.
 LTOPASS  = .TRUE.
 LTO1DVA  = .TRUE.
@@ -226,8 +225,9 @@ LAT1DVA  = .TRUE.
 LAT1DSL  = .TRUE.
 LAT1DUL  = .TRUE.
 LATBICO  = .TRUE.
-call SUCMA(LL_increm,.NOT.LECMWF, +abs(MDIDB))
+call SUCMA(+abs(MDIDB))
 
+LLIFS = .FALSE. !*AF Standalone tool; not called from IFS ; to forbid call to grid_nearest in shuffle_odb (update_obsdb)
 if (LLminim) then
   if (myproc == 1) write(log_io,*) '== ECMA  ==> CCMA (i.e. only active obs.)'
   LLinputdb_writable = .TRUE.
@@ -236,7 +236,7 @@ if (LLminim) then
    & lmargin,  rmargin, &
    & numtsl, &
    & nproca, nprocb, &
-   & iWTMETHOD, LLWTINDEP, LLWTREMAP) 
+   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS) 
 else if (LLmandalay) then
   if (myproc == 1) write(log_io,*) '== ECMASCR  ==> ECMA (all obs.; Mandalay-way)'
   info(1) = 0 ! The actual no. of pools upon return from OPENDB
@@ -251,7 +251,7 @@ else if (LLmandalay) then
    & lmargin,  rmargin, &
    & numtsl, &
    & nproca, nprocb, &
-   & iWTMETHOD, LLWTINDEP, LLWTREMAP) 
+   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS) 
   CALL setactivedb('ECMASCR')
   CALL CLOSEDB(.FALSE.)
 else if (LLscreen) then
@@ -262,7 +262,7 @@ else if (LLscreen) then
    & lmargin,  rmargin, &
    & numtsl, &
    & nproca, nprocb, &
-   & iWTMETHOD, LLWTINDEP, LLWTREMAP) 
+   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS) 
 else if (LLbufr2odb) then
   if (myproc == 1) write(log_io,*) '== ECMA  ==> ECMA (update all obs.)'
   LLinputdb_writable = .TRUE.
@@ -271,7 +271,7 @@ else if (LLbufr2odb) then
    & lmargin,  rmargin, &
    & numtsl, &
    & nproca, nprocb, &
-   & iWTMETHOD, LLWTINDEP, LLWTREMAP) 
+   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS) 
 else if (LLmatchup) then
   if (myproc == 1) then
     write(log_io,*) '== Matchup from CCMA ==> ECMA : LLsink = ',LLsink
@@ -283,7 +283,7 @@ else if (LLrevmatchup) then
   if (myproc == 1) then
     write(log_io,*) '== Reverse matchup from ECMA ==> CCMA'
   endif
-  CALL revmatchupdb(numtsl, mxup_traj, inumsubwin)
+  CALL revmatchupdb(numtsl)
 else
   CALL abortdb('SHUFFLE','Invalid input and/or output database(s)',-1)
 endif

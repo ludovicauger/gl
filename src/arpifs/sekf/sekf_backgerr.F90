@@ -1,12 +1,5 @@
 SUBROUTINE SEKF_BACKGERR(KL,KBLOCK,KVAR,PVARB,PVARG,PVARBT,PVARGT,PBERR,PCANER)
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-USE YOMLUN    ,ONLY : NULOUT
-
-USE YOMSEKF   ,ONLY : NREF_GP, NREF_BLOCK
-#ifdef DOC
-
 !**** *SEKF_BACKGERR*  - Compute state transition matrix M and
 !                        propagate background error B
 
@@ -62,7 +55,12 @@ USE YOMSEKF   ,ONLY : NREF_GP, NREF_BLOCK
 !        2009-02-10 P. de Rosnay ECMWF coding standard
 
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE YOMLUN    ,ONLY : NULOUT
+
+USE YOMSEKF   ,ONLY : NREF_GP, NREF_BLOCK
 
 IMPLICIT NONE
 

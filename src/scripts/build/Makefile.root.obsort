@@ -1,0 +1,15 @@
+CCPATHIFS     := $(CCRD)/ifs
+CCPATHOBSORT  := $(CCRD)/obsort
+CCPATHOBSPROC := $(CCRD)/obsproc
+CCPATHIFSAUX  := $(CCRD)/ifsaux
+
+CCEXCLUDE     := script
+
+VPATH         := $(CCPATHOBSORT)/common $(CCPATHOBSORT)/interface $(CCPATHOBSORT)/namelist \
+$(CCPATHOBSPROC)/common $(CCPATHIFS)/common $(CCPATHIFS)/parameter \
+$(CCPATHIFSAUX)/include $(CCPATHIFS)/module $(CCPATHOBSORT)/module \
+$(CCPATHOBSPROC)/module $(CCPATHIFSAUX)/module
+
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs \
+$(FMODROOT)/$(CYCLE)/obsproc $(FMODROOT)/$(CYCLE)/obsort
+

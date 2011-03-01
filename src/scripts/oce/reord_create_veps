@@ -1,0 +1,718 @@
+:
+#reord_create             version: 20100701
+set -euxv
+
+#=======================================================================
+#
+#     Script reord_create
+#     -------------------
+#
+#     Purpose     : create forecast median, min, max and quartiles
+#     -------       and write them into MARS (ED).
+#                   Acts on a selected set of forecasts (same
+#                   as in EPS)
+#
+#     Usage       : reord_create
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : none
+#     ---------
+#
+#=======================================================================
+set  +v
+mars="$MARS_CMD"
+OCUTILS=$XBINS/$STREAM/$EXPVER
+
+GENERATE=%GENERATE:1% # so that task may be called as gen/arch or both
+ARCHIVE=%ARCHIVE:1%
+cd $TMPDIR 
+
+FCCHUNK=%FCCHUNK%
+
+RESOL=%EPSFCRES:255%
+STEP1=%STEP1:0%
+STEP2=%STEP2:$FCLENGTH%
+if [ $STEP1 = 0 ] ; then
+  step6=0
+  step12=0
+else
+ step6=$(($STEP1+6))
+ step12=$(($STEP1+12))
+fi
+
+numiter=1
+stepcount=$step12
+steplist="$step12"
+while (( stepcount < $STEP2 )) ; do
+  ((numiter = numiter+1))
+  ((stepcount = stepcount+12))
+  steplist="${steplist},$stepcount"
+done
+
+refdate=""
+LDATE=$(substring $BASETIME 1 8)
+MMDD=$(substring $BASETIME 5 8)
+((NTOTAL=FCTOTAL-1))
+NENS=$NTOTAL
+
+#YYYY=`echo $BASETIME | cut -c 1-4`
+#CLIMYEAR1=$((YYYY - 18))
+#CLIMYEAR2=$((YYYY - 1))
+refdate=""
+AC_STREAM=enfo
+A_STREAM=1035
+CLIMDATE1=0
+CLIMDATE2=0
+if [[ $FDB_STREAM = 'enfh' ]] ; then
+  AC_STREAM=efhs
+  A_STREAM=1040
+  LDATE=$HC_REFDATE 
+  ((NENS=FCTOTAL*(CLIMYEAR2-CLIMYEAR1+1)-1))
+  MMDD=$(substring $HC_REFDATE 5 8)
+  CLIMDATE1=${CLIMYEAR1}${MMDD}
+  CLIMDATE2=${CLIMYEAR2}${MMDD}
+  YEAR0=$CLIMYEAR1
+  HDATE=${YEAR0}${MMDD}
+  while [[ $YEAR0 -lt $CLIMYEAR2 ]] ; do
+       (( YEAR0=YEAR0+1 ))
+       HDATE=$HDATE'/'${YEAR0}${MMDD}
+  done
+  refdate="HDATE=$HDATE,"
+fi
+
+# so that it can run in parallel with sms
+PARAMS="%PARAMS:$t $tp $si10 $t2 $tcc%"
+for PARAM in $PARAMS; do
+
+tindex=$WDIR/INDEX.$PARAM.$EPSLEG
+tmedian=$WDIR/median.$PARAM.$EPSLEG
+tmedian0=$WDIR/median0.$PARAM.$EPSLEG
+target="TARGET=\"ensemble\"" && \rm tgt
+# use flip to extract each step data in distinct file, then concatenated
+# to change mars order member,step -> step,member
+flip="
+RETRIEVE, SOURCE=\"ensemble\", type=cf, target=\"[STEP].ensemble0\"
+RETRIEVE, SOURCE=\"ensemble\", type=pf, target=\"[STEP].ensemble0\""
+touch tgt
+# target="TARGET=\"[STEP].ensemble0\"" && touch tgt && flip=""
+
+step=-1 # ksh looks within comments for undefined variables , so dummy value
+case $PARAM in
+$t)
+
+#     1.  Pressure level fields (SH and GG)
+#     -------------------------------------
+
+grid=$( gaussgr -r $EPSFCRES -g $EPSFCGTYPE )
+
+if [[ $GENERATE = 1 ]] ; then
+
+$mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=CF, EXPVER=$EXPVER,LEVTYPE=PL,REPRES=GG,GAUSSIAN=reduced,GRID=$grid,
+    stream  = $FDB_STREAM,
+    number  = 0,
+    level   = 850,
+    $refdate
+    PARAM   = $t,
+    DATE=${LDATE}, TIME=00,
+    STEP=$step12/TO/$STEP2/BY/12,    
+    $target
+  RETRIEVE,
+      TYPE=PF,
+      PARAM=$t,LEVTYPE=PL,LEVELIST=850,
+      NUMBER  = 1/to/$NTOTAL,
+      $target
+      $flip
+  END
+EOF
+
+[[ -f tgt ]] && cat `ls -1 *.ensemble0| sort -n` > ensemble && \rm *.ensemble0
+
+cat > dirs << EOF
+ &CLIN
+  nens=$NENS,
+  ntim=$numiter,
+  istout=$steplist,
+  ilevlst(1,1)=850,
+  CLIM=$CLIMDATE1,$CLIMDATE2,
+  ISTREAM=$A_STREAM,
+  param=$t /
+EOF
+
+reord_veps < dirs
+mv INDEX $tindex
+mv median $tmedian
+
+fi # GENERATE
+
+if [[ $ARCHIVE = 1 ]] ; then
+export CNUM=""
+while read ua
+do
+  if [[ "$ua" != END ]] ; then
+    if [[ "$CNUM" = "" ]] ; then
+      CNUM=${ua}
+    else
+      CNUM=${CNUM}'/'${ua}
+    fi
+  fi
+done < $tindex
+
+grib2fdb -f $tmedian
+
+$mars << EOF
+RETRIEVE,
+    class      = $CLASS,
+    type       = ed,
+    stream     = $AC_STREAM,
+    step       = $step12/TO/$STEP2/BY/12,
+    $refdate
+    levtype    = pl,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${LDATE},
+    level      = 850,
+    param      = $t,
+    number     = $CNUM,
+    TARGET     = "$tmedian.0"
+EOF
+
+$mars << EOF
+ARCHIVE,
+    $MARS_DIRECTIVES
+    class      = $CLASS,
+    type       = ed,
+    stream     = $AC_STREAM,
+    step       = $step12/TO/$STEP2/BY/12,
+    levtype    = pl,
+    expver     = $EXPVER,
+    $refdate
+    time       = 00,
+    date       = ${LDATE},
+    level      = 850,
+    param      = $t,
+    number     = $CNUM,
+    source     = "$tmedian.0"
+EOF
+
+\rm -f $tmedian.0 $tmedian $tindex
+
+fi # ARCHIVE
+;;
+
+$tp)
+
+#     1.  SURFACE level fields (reduced GG)
+#     -------------------------------------
+#
+# 1.1 Total Precipitation
+#
+#
+
+if [[ $GENERATE = 1 ]] ; then
+
+numiter=1
+stepcount=$step6
+steplist="$step6"
+while (( stepcount < $STEP2 )) ; do
+  ((numiter = numiter+1))
+  ((stepcount = stepcount+6))
+  steplist="${steplist},$stepcount"
+done
+
+$mars << EOF
+  RETRIEVE,
+    repres=GG,
+    CLASS=$CLASS, TYPE=CF, EXPVER=$EXPVER, LEVTYPE=SFC, 
+    stream  = $FDB_STREAM,
+    number  = 0,
+    $refdate
+    PARAM   = $lsp,
+    DATE=${LDATE}, TIME=0,
+    STEP=$step6/TO/$STEP2/BY/6,
+    fieldset=P1
+RETRIEVE,
+    PARAM   = $cp,
+    fieldset=P2
+compute,
+    formula="P1+P2",
+    fieldset=Q1
+write,
+   FIELDSET=Q1,
+   target = "temp" # target="control"
+  RETRIEVE,
+    repres=GG,
+    CLASS=$CLASS, TYPE=PF, EXPVER=$EXPVER, LEVTYPE=SFC,
+    stream  = $FDB_STREAM,
+    number  = 1/to/$NTOTAL,
+    $refdate
+    PARAM   = $lsp,
+    DATE=${LDATE}, TIME=0,
+    STEP=$step6/TO/$STEP2/BY/6,
+    fieldset=P1
+RETRIEVE,
+    PARAM   = $cp,
+    fieldset=P2
+compute,
+    formula="P1+P2",
+    fieldset=Q1
+write,
+   FIELDSET=Q1,
+   target = "temp" # target="ensemble"
+EOF
+
+# cat control ensemble > temp; rm -f control ensemble
+
+$mars << EOF
+  RETRIEVE,
+    repres=GG,
+    CLASS=$CLASS, TYPE=CF, EXPVER=$EXPVER, LEVTYPE=SFC, 
+    stream  = $FDB_STREAM,
+    source="temp",
+    PARAM   = $lsp,
+    $refdate
+    DATE=${LDATE}, TIME=0,
+    STEP=$step6/TO/$STEP2/BY/6,   
+    $target
+  RETRIEVE,
+    TYPE=PF,
+    NUMBER  = 1/to/$NTOTAL,
+    $target
+    $flip
+EOF
+
+[[ -f tgt ]] && cat `ls -1 *.ensemble0| sort -n` > ensemble && \rm *.ensemble0 
+\rm temp
+
+cat > dirs << EOF
+ &CLIN
+  nens=$NENS,
+  ntim=$numiter,
+  istout=$steplist,
+  ilevlst(1,1)=0
+  CLIM=$CLIMDATE1,$CLIMDATE2,
+  ISTREAM=$A_STREAM,
+  param=$tp /
+EOF
+
+reord_veps < dirs
+mv INDEX $tindex
+mv median $tmedian
+fi # GENERATE
+
+if [[ $ARCHIVE = 1 ]] ; then
+export CNUM=""
+while read ua
+do
+  if [[ "$ua" != END ]] ; then
+    if [[ "$CNUM" = "" ]] ; then
+      CNUM=${ua}
+    else
+      CNUM=${CNUM}'/'${ua}
+    fi
+  fi
+done < $tindex
+
+grib2fdb -f $tmedian
+$mars << EOF
+RETRIEVE,
+    class      = $CLASS,
+    type       = ed,
+    stream     = $AC_STREAM,
+    step       = $step6/TO/$STEP2/BY/6,
+    $refdate
+    levtype    = sfc,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${LDATE},
+    param      = $tp,
+    number     = $CNUM,
+    TARGET     = "$tmedian.0"
+EOF
+
+$mars << EOF
+ARCHIVE,
+    $MARS_DIRECTIVES
+    class      = $CLASS,
+    type       = ed,
+    stream     = $AC_STREAM,
+    step       = $step6/TO/$STEP2/BY/6,
+    $refdate
+    levtype    = sfc,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${LDATE},
+    param      = $tp,
+    number     = $CNUM,
+    source     = "$tmedian.0"
+EOF
+
+\rm -f $tmedian.0 $tmedian  $tindex
+
+fi # ARCHIVE
+;;
+
+$si10)
+#
+# 1.2 10m WIND SPEED
+#
+#
+if [[ $GENERATE = 1 ]] ; then
+
+numiter=1
+stepcount=$step6
+steplist="$step6"
+while (( stepcount < $STEP2 )) ; do
+  ((numiter = numiter+1))
+  ((stepcount = stepcount+6))
+  steplist="${steplist},$stepcount"
+done
+
+$mars << EOF
+  RETRIEVE,
+    repres=GG,
+    CLASS=$CLASS, TYPE=CF, EXPVER=$EXPVER, LEVTYPE=SFC, 
+    stream  = $FDB_STREAM,
+    number  = 0,
+    $refdate
+    PARAM   = $u10,
+    DATE=${LDATE}, TIME=0,
+    STEP=$step6/TO/$STEP2/BY/6,
+    fieldset=P1
+RETRIEVE,
+    PARAM   = $v10,
+    fieldset=P2
+compute,
+    formula="SQRT(P1*P1+P2*P2)",
+    fieldset=Q1
+write,
+   FIELDSET=Q1,
+   target = "temp" # target="control"
+  RETRIEVE,
+    repres=GG,
+    CLASS=$CLASS, TYPE=PF, EXPVER=$EXPVER, LEVTYPE=SFC, 
+    stream  = $FDB_STREAM,
+    number  = 1/to/$NTOTAL,
+    $refdate
+    PARAM   = $u10,
+    DATE=${LDATE}, TIME=0,
+    STEP=$step6/TO/$STEP2/BY/6,
+    fieldset=P1
+RETRIEVE,
+    PARAM   = $v10,
+    fieldset=P2
+compute,
+    formula="SQRT(P1*P1+P2*P2)",
+    fieldset=Q1
+write,
+   FIELDSET=Q1,
+   target ="temp" # target="ensemble"
+EOF
+
+# cat control ensemble > temp; rm -f control ensemble
+
+$mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=CF, EXPVER=$EXPVER, LEVTYPE=SFC,
+    repres=GG,
+    stream  = $FDB_STREAM,
+    number  = 0,
+    source  ="temp",
+    $refdate
+    PARAM   = $u10,
+    DATE=${LDATE}, TIME=0,
+    STEP=$step6/TO/$STEP2/BY/6,    
+    $target
+   RETRIEVE,
+     TYPE=PF,
+     NUMBER  = 1/to/$NTOTAL,
+     $target
+     $flip
+EOF
+
+[[ -f tgt ]] && cat `ls -1 *.ensemble0| sort -n` > ensemble && \rm *.ensemble0
+
+cat > dirs << EOF
+ &CLIN
+  nens=$NENS,
+  ntim=$numiter,
+  istout=$steplist,
+  ilevlst(1,1)=0,
+  CLIM=$CLIMDATE1,$CLIMDATE2,
+  ISTREAM=$A_STREAM,
+  param=$si10 /
+EOF
+
+reord_veps < dirs
+mv INDEX $tindex
+mv median $tmedian
+fi # GENERATE
+
+if [[ $ARCHIVE = 1 ]] ; then
+export CNUM=""
+while read ua
+do
+  if [[ "$ua" != END ]] ; then
+    if [[ "$CNUM" = "" ]] ; then
+      CNUM=${ua}
+    else
+      CNUM=${CNUM}'/'${ua}
+    fi
+  fi
+done < $tindex
+
+grib2fdb -f $tmedian
+
+$mars  << EOF
+RETRIEVE,
+    class      = $CLASS,
+    type       = ed,
+    stream     = $AC_STREAM,
+    step       = $step6/TO/$STEP2/BY/6,
+    levtype    = sfc,
+    $refdate
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${LDATE},
+    param      = $si10,
+    number     = $CNUM,
+    TARGET     = "$tmedian.0"
+EOF
+
+$mars  << EOF
+ARCHIVE,
+    $MARS_DIRECTIVES
+    class      = $CLASS,
+    type       = ed,
+    stream     = $AC_STREAM,
+    step       = $step6/TO/$STEP2/BY/6,
+    levtype    = sfc,
+    expver     = $EXPVER,
+    time       = 00,
+    $refdate
+    date       = ${LDATE},
+    param      = $si10,
+    number     = $CNUM,
+    source     = "$tmedian.0"
+EOF
+
+
+\rm -f $tmedian.0 $tmedian  $tindex
+fi # ARCHIVE
+;;
+
+$t2)
+
+if [[ $GENERATE = 1 ]] ; then
+
+#
+# 1.3 2-metre temperature
+#
+#
+
+numiter=1
+stepcount=$step6
+steplist="$step6"
+while (( stepcount < $STEP2 )) ; do
+  ((numiter = numiter+1))
+  ((stepcount = stepcount+6))
+  steplist="${steplist},$stepcount"
+done
+
+$mars  << EOF
+  RETRIEVE,
+    repres=GG,
+    CLASS=$CLASS, TYPE=CF, EXPVER=$EXPVER, LEVTYPE=SFC,
+    stream  = $FDB_STREAM,
+    $refdate
+    number  = 0,
+    PARAM   = $t2,
+    DATE=${LDATE}, TIME=0,
+    STEP=$step6/TO/$STEP2/BY/6,    
+    $target
+  RETRIEVE,
+    TYPE=PF,
+    NUMBER  = 1/to/$NTOTAL,
+    $target
+    $flip
+EOF
+
+[[ -f tgt ]] && cat `ls -1 *.ensemble0| sort -n` > ensemble && \rm *.ensemble0
+
+cat > dirs << EOF
+ &CLIN
+  nens=$NENS,
+  ntim=$numiter,
+  istout=$steplist,
+  ilevlst(1,1)=0,
+  CLIM=$CLIMDATE1,$CLIMDATE2,
+  ISTREAM=$A_STREAM,
+  param=$t2 /
+EOF
+
+reord_veps < dirs
+mv INDEX $tindex
+mv median $tmedian
+fi # GENERATE
+
+if [[ $ARCHIVE = 1 ]] ; then
+export CNUM=""
+while read ua
+do
+  if [[ "$ua" != END ]] ; then
+    if [[ "$CNUM" = "" ]] ; then
+      CNUM=${ua}
+    else
+      CNUM=${CNUM}'/'${ua}
+    fi
+  fi
+done < $tindex
+
+grib2fdb -f $tmedian
+
+$mars  << EOF
+RETRIEVE,
+    class      = $CLASS,
+    type       = ed,
+    stream     = $AC_STREAM,
+    step       = $step6/TO/$STEP2/BY/6,
+    $refdate
+    levtype    = sfc,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${LDATE},
+    param      = $t2,
+    number     = $CNUM,
+    TARGET     = "$tmedian.0"
+EOF
+
+$mars  << EOF
+ARCHIVE,
+    $MARS_DIRECTIVES
+    class      = $CLASS,
+    type       = ed,
+    stream     = $AC_STREAM,
+    step       = $step6/TO/$STEP2/BY/6,
+    levtype    = sfc,
+    expver     = $EXPVER,
+    $refdate
+    time       = 00,
+    date       = ${LDATE},
+    param      = $t2,
+    number     = $CNUM,
+    source     = "$tmedian.0"
+EOF
+
+\rm -f $tmedian.0 $tmedian  $tindex
+fi # ARCHIVE
+;;
+
+$tcc)
+#
+# 1.4 Total Cloud Cover
+#
+#
+if [[ $GENERATE = 1 ]] ; then
+
+numiter=1
+stepcount=$step6
+steplist="$step6"
+while (( stepcount < $STEP2 )) ; do
+  ((numiter = numiter+1))
+  ((stepcount = stepcount+6))
+  steplist="${steplist},$stepcount"
+done
+
+$mars  << EOF
+  RETRIEVE,
+    repres=GG,
+    CLASS=$CLASS, TYPE=CF, EXPVER=$EXPVER, LEVTYPE=SFC, 
+    stream  = $FDB_STREAM,
+    $refdate
+    number  = 0,
+    PARAM   = $tcc,
+    DATE=${LDATE}, TIME=0,
+    STEP=$step6/TO/$STEP2/BY/6,    
+    $target
+  RETRIEVE,
+    TYPE = PF,
+    NUMBER  = 1/to/$NTOTAL,
+    $target
+    $flip
+EOF
+
+[[ -f tgt ]] && cat `ls -1 *.ensemble0| sort -n` > ensemble && \rm *.ensemble0
+
+cat > dirs << EOF
+ &CLIN
+  nens=$NENS,
+  ntim=$numiter,
+  istout=$steplist,
+  ilevlst(1,1)=0,
+  CLIM=$CLIMDATE1,$CLIMDATE2,
+  ISTREAM=$A_STREAM,
+  param=$tcc /
+EOF
+
+reord_veps < dirs
+mv INDEX $tindex
+mv median $tmedian
+fi # GENERATE
+
+if [[ $ARCHIVE = 1 ]] ; then
+export CNUM=""
+while read ua
+do
+  if [[ "$ua" != END ]] ; then
+    if [[ "$CNUM" = "" ]] ; then
+      CNUM=${ua}
+    else
+      CNUM=${CNUM}'/'${ua}
+    fi
+  fi
+done < $tindex
+
+grib2fdb -f $tmedian
+
+$mars << EOF
+RETRIEVE,
+    class      = $CLASS,
+    type       = ed,
+    stream     = $AC_STREAM,
+    step       = $step6/TO/$STEP2/BY/6,
+    $refdate
+    levtype    = sfc,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${LDATE},
+    param      = $tcc,
+    number     = $CNUM,
+    TARGET     = "$tmedian.0"
+EOF
+
+$mars << EOF
+ARCHIVE,
+    $MARS_DIRECTIVES
+    class      = $CLASS,
+    type       = ed,
+    stream     = $AC_STREAM,
+    step       = $step6/TO/$STEP2/BY/6,
+    $refdate
+    levtype    = sfc,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${LDATE},
+    param      = $tcc,
+    number     = $CNUM,
+    source     = "$tmedian.0"
+EOF
+
+\rm -r $tmedian.0 $tmedian $tindex
+fi # ARCHIVE
+;;
+esac
+done # PARAMS loop

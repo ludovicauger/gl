@@ -12,9 +12,9 @@ CREATE VIEW canaco_robody AS
           obstype,
           sortbox,
           entryno,
-          anflag@body UPDATED, // CANACO, version#1 updates
-          press,
-          press_rl,
+          datum_anflag@body UPDATED, // CANACO, version#1 updates
+          vertco_reference_1,
+          vertco_reference_2,
           obs_error,
           repres_error,
           fg_error,

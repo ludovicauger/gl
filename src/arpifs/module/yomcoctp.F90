@@ -10,6 +10,7 @@ MODULE YOMCOCTP
 !ODB SET $RTOVS = 211
 !ODB SET $TOVS = 212
 !ODB SET $SSMI = 215
+!ODB SET $SMOS = 400
 !ODB SET $PAOB = 8
 !ODB SET $SCATT = 9
 !ODB SET $LIMB = 10
@@ -30,6 +31,7 @@ SAVE
 !     MODIFICATONS
 !     ------------
 !       23/12/2004   Niels Bormann  RARAD becomes LIMB; new code types for LIMB
+!       24/04/2009   Joaquin Munoz Sabater  New code types for SMOS L-band radiances
 
 !     CMA OBS./CODE TYPES
 
@@ -187,6 +189,8 @@ SAVE
 !     NSCAT4SQ      I      SCATTEROMETER CODE TYPE 4 SQ. NO.
 !     NSCAT5        I      SCATTEROMETER CODE TYPE 5
 !     NSCAT5SQ      I      SCATTEROMETER CODE TYPE 5 SQ. NO.
+!     NSCAT6        I      SCATTEROMETER CODE TYPE 6
+!     NSCAT6SQ      I      SCATTEROMETER CODE TYPE 6 SQ. NO.
 !     NLIMB         I      LIMB OBSERVATIONS
 !     NLIMBSQ       I      LIMB OBSERVATIONS
 !     NLIMBCT       I      NO. LIMB OBSERVATION CODE TYPES
@@ -198,6 +202,11 @@ SAVE
 !     NRADARSQ      I      RADAR SQ. NO
 !     NRADA1        I      RADAR CODE TYPE 1
 !     NRADA1SQ      I      RADAR CODE TYPE 1 SQ. NO.
+!     NSMOS         I      SMOS CODE TYPE
+!     NSMOSSQ       I      SMOS CODE TYPE SQ. NO.
+!     NTCWC         I      TCWC (MERIS) CODE TYPE
+!     NTCWCSQ       I      TCWC(MERIS) CODE TYPe SQ. NO.
+
 
 INTEGER(KIND=JPIM) :: NOOBST
 INTEGER(KIND=JPIM) :: NOCODT
@@ -341,6 +350,8 @@ INTEGER(KIND=JPIM) :: NSCAT4
 INTEGER(KIND=JPIM) :: NSCAT4SQ
 INTEGER(KIND=JPIM) :: NSCAT5
 INTEGER(KIND=JPIM) :: NSCAT5SQ
+INTEGER(KIND=JPIM) :: NSCAT6
+INTEGER(KIND=JPIM) :: NSCAT6SQ
 INTEGER(KIND=JPIM) :: NLIMB
 INTEGER(KIND=JPIM) :: NLIMBSQ
 INTEGER(KIND=JPIM) :: NLIMBCT
@@ -353,11 +364,16 @@ INTEGER(KIND=JPIM) :: NRADARSQ
 INTEGER(KIND=JPIM) :: NRDRCT
 INTEGER(KIND=JPIM) :: NRADA1
 INTEGER(KIND=JPIM) :: NRADA1SQ
+INTEGER(KIND=JPIM) :: NSMOS
+INTEGER(KIND=JPIM) :: NSMOSSQ
+INTEGER(KIND=JPIM) :: NTCWC
+INTEGER(KIND=JPIM) :: NTCWCSQ
+
 
 CHARACTER(LEN=32) :: CCMOOTP(JPNOTP) ! Names of observation types
 INTEGER(KIND=JPIM) :: MNOCTP(JPNOTP)          ! Number of codetypes, per obs type
 CHARACTER(LEN=32) :: CCMOCTP(511)    ! Names of code types
-INTEGER(KIND=JPIM) :: MSQBYCTP(511)           ! Coverts from codetype to sequence No.
+INTEGER(KIND=JPIM) :: MSQBYCTP(511)           ! Converts from codetype to sequence No.
 
 !-----------------------------------------------------------------------
 END MODULE YOMCOCTP

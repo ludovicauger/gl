@@ -1,21 +1,5 @@
 SUBROUTINE PREFPBIPOS(KBLOC,CDCONF,PBUF,KLEN,KSTABUF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMFPDIM , ONLY : NFPBFOUT
-USE PTRFPB2  , ONLY : NFPVT0
-USE YOMFPSC2 , ONLY : NFPROMA  ,NFPSTART ,NFPEND
-USE YOMRFPDS , ONLY : NRFPOS
-USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB
-USE YOMRFPB  , ONLY : RFPBUF   ,NSTARFPB
-USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
-USE YOMFPC   , ONLY : NFPCLI
-USE PTRFP4   , ONLY : YRQGFP
-USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
-
-#ifdef DOC
-
 !**** *PREFPBIPOS*  - Prepare to fill biperiodicisation buffer (Aladin-Fullpos)
 
 !     PURPOSE.
@@ -66,7 +50,22 @@ USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMFPDIM , ONLY : NFPBFOUT
+USE PTRFPB2  , ONLY : NFPVT0
+USE YOMFPSC2 , ONLY : NFPROMA  ,NFPSTART ,NFPEND
+USE YOMRFPDS , ONLY : NRFPOS
+USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB
+USE YOMRFPB  , ONLY : RFPBUF   ,NSTARFPB
+USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
+USE YOMFPC   , ONLY : NFPCLI
+USE PTRFP4   , ONLY : YRQGFP
+USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -75,6 +74,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOC
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUF(KLEN) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZAUX(NFPROMA,NFPVT0)   ! row of auxilary fields
 REAL(KIND=JPRB) :: ZCLI(NFPROMA,NRFPOS)   ! row of climatological fields
 REAL(KIND=JPRB) :: ZROW(NFPROMA,NFPBFOUT) ! row of post-processed fields
@@ -85,16 +87,19 @@ INTEGER(KIND=JPIM) :: IEND, IST, JF, IPTR, IJ, JL
 INTEGER(KIND=JPIM) :: ICOD(NFPBFOUT)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "fpfillb.intfb.h"
 #include "sc2rdgfp.intfb.h"
 #include "sc2wrgfp.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREFPBIPOS',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     1. Preparations
 
-IF (LHOOK) CALL DR_HOOK('PREFPBIPOS',0,ZHOOK_HANDLE)
 IST =NFPSTART(KBLOC)
 IEND=NFPEND  (KBLOC)
 
@@ -155,5 +160,6 @@ CALL FPFILLB(IST,IEND,ZROW,ICOD,ZCLI,ZAUX,CDCONF,ZEGP)
 
 CALL SC2WRGFP(NFPROMA,NFPBFOUT,PBUF,KSTABUF,IST,IEND,ZEGP)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREFPBIPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE PREFPBIPOS

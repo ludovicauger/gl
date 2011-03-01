@@ -1,18 +1,25 @@
 #ifndef _ODBI_H_
 #define _ODBI_H_
 
-#if defined(__cplusplus)
-extern "C" {
-#endif
 
-#if !defined(ODBI_DIRECT) || ODBI_DIRECT == 0
-  /* Client/Server mode (the default, unless ODBI_DIRECT is set to non-zero value) */
+/*!
+    \file odbi.h 
+    \brief ODB API include file
+
+     Define functions and subroutines common to client/server and direct access modes.
+*/
+
+/*! Both for client/server and direct access */
+
+#if ODBI_CLIENT == 1
+/* Client/Server mode (the default, unless ODBI_DIRECT is set to non-zero value) */
 
 #define ODBI_bind_param            CS_ODBI_bind_param
 #define ODBI_connect               CS_ODBI_connect
 #define ODBI_disconnect            CS_ODBI_disconnect
 #define ODBI_execute               CS_ODBI_execute
 #define ODBI_fetchrow_array        CS_ODBI_fetchrow_array
+#define ODBI_fetchonerow_array     CS_ODBI_fetchonerow_array
 #define ODBI_fetchfile             CS_ODBI_fetchfile
 #define ODBI_finish                CS_ODBI_finish
 #define ODBI_limits                CS_ODBI_limits
@@ -23,31 +30,33 @@ extern "C" {
 
   /* Shared routines i.e. source code is identical in direct *and* client/server -mode */
 
-#define ODBI_colname            CS_ODBI_colname
-#define ODBI_colnickname        CS_ODBI_colnickname
-#define ODBI_coltype            CS_ODBI_coltype
-#define ODBI_coltypenum         CS_ODBI_coltypenum
-#define ODBI_io_method          CS_ODBI_io_method
-#define ODBI_is_null            CS_ODBI_is_null
-#define ODBI_ncols              CS_ODBI_ncols
-#define ODBI_npools             CS_ODBI_npools
-#define ODBI_printcol           CS_ODBI_printcol
-#define ODBI_swapbytes          CS_ODBI_swapbytes
-#define ODBI_timer              CS_ODBI_timer
+#define ODBI_colname               CS_ODBI_colname
+#define ODBI_colnickname           CS_ODBI_colnickname
+#define ODBI_coltype               CS_ODBI_coltype
+#define ODBI_coltypenum            CS_ODBI_coltypenum
+#define ODBI_io_method             CS_ODBI_io_method
+#define ODBI_is_null               CS_ODBI_is_null
+#define ODBI_ncols                 CS_ODBI_ncols
+#define ODBI_npools                CS_ODBI_npools
+#define ODBI_printcol              CS_ODBI_printcol
+#define ODBI_swapbytes             CS_ODBI_swapbytes
+#define ODBI_timer                 CS_ODBI_timer
 
-#define ODBI_errno              CS_ODBI_errno
-#define ODBI_perror             CS_ODBI_perror
-#define ODBI_strerror           CS_ODBI_strerror
+#define ODBI_errno                 CS_ODBI_errno
+#define ODBI_perror                CS_ODBI_perror
+#define ODBI_strerror              CS_ODBI_strerror
 
-#else
+#endif
 
-  /* Direct mode */
+#if ODBI_DIRECT == 1
+/* Direct mode */
 
 #define ODBI_bind_param            D_ODBI_bind_param
 #define ODBI_connect               D_ODBI_connect
 #define ODBI_disconnect            D_ODBI_disconnect
 #define ODBI_execute               D_ODBI_execute
 #define ODBI_fetchrow_array        D_ODBI_fetchrow_array
+#define ODBI_fetchonerow_array     D_ODBI_fetchonerow_array
 #define ODBI_fetchfile             D_ODBI_fetchfile
 #define ODBI_finish                D_ODBI_finish
 #define ODBI_limits                D_ODBI_limits
@@ -56,27 +65,30 @@ extern "C" {
 #define ODBI_print_db_metadata     D_ODBI_print_db_metadata
 #define ODBI_print_query_metadata  D_ODBI_print_query_metadata
 
-  /* Shared routines i.e. source code is identical in direct *and* client/server -mode */
+/* Shared routines i.e. source code is identical in direct *and* client/server -mode */
 
-#define ODBI_colname            D_ODBI_colname
-#define ODBI_colnickname        D_ODBI_colnickname
-#define ODBI_coltype            D_ODBI_coltype
-#define ODBI_coltypenum         D_ODBI_coltypenum
-#define ODBI_io_method          D_ODBI_io_method
-#define ODBI_is_null            D_ODBI_is_null
-#define ODBI_ncols              D_ODBI_ncols
-#define ODBI_npools             D_ODBI_npools
-#define ODBI_printcol           D_ODBI_printcol
-#define ODBI_swapbytes          D_ODBI_swapbytes
-#define ODBI_timer              D_ODBI_timer
+#define ODBI_colname               D_ODBI_colname
+#define ODBI_colnickname           D_ODBI_colnickname
+#define ODBI_coltype               D_ODBI_coltype
+#define ODBI_coltypenum            D_ODBI_coltypenum
+#define ODBI_io_method             D_ODBI_io_method
+#define ODBI_is_null               D_ODBI_is_null
+#define ODBI_ncols                 D_ODBI_ncols
+#define ODBI_npools                D_ODBI_npools
+#define ODBI_printcol              D_ODBI_printcol
+#define ODBI_swapbytes             D_ODBI_swapbytes
+#define ODBI_timer                 D_ODBI_timer
 
-#define ODBI_errno              D_ODBI_errno
-#define ODBI_perror             D_ODBI_perror
-#define ODBI_strerror           D_ODBI_strerror
+#define ODBI_errno                 D_ODBI_errno
+#define ODBI_perror                D_ODBI_perror
+#define ODBI_strerror              D_ODBI_strerror
 
 #endif
 
-/* odbi.h */
+
+#if defined(__cplusplus)
+extern "C" {
+#endif
 
   extern int ODBI_errno;
   extern void ODBI_perror(const char *s);
@@ -115,6 +127,13 @@ extern "C" {
   (void *q);
 
   extern int ODBI_fetchrow_array
+  (void *q,
+   int *nrows, 
+   int *ncols,
+   double d[],
+   int nd);
+
+  extern int ODBI_fetchonerow_array
   (void *q,
    int *nrows, 
    int *ncols,
@@ -185,5 +204,4 @@ extern "C" {
 #if defined(__cplusplus)
 }
 #endif
-
 #endif

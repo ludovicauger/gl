@@ -8,7 +8,7 @@
 #include <ctype.h>
 
 #define VERSION_MAJOR 36     /* A positive integer; Number(s) after possible decimal point are ignored */
-#define VERSION_MINOR 0.000  /* Four digits precision/three decimal points (e.q. 2.068) here, please */
+#define VERSION_MINOR 3.001  /* Four digits precision/three decimal points (e.q. 2.068) here, please */
 			     /* Please make also sure the last digit is between 1 and 9 i.e. not 0 */
 
 const char *

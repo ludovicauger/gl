@@ -26,33 +26,33 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] Warning in ReadL2
  -------------------------------------------------
  DSD order is OK
  DS distance check OK
- Num_BRC, BRC_Start, BRC_Stop =             2            1            2
- trying to read the binary Geoloc_ADS nr.             1
- trying to read the binary PCD_ADS nr.             1
- pos_start=         5585
- trying to read the binary Mie_MDS nr.             1
- pos_start=        16105
+ Num_BRC, BRC_Start, BRC_Stop =  2 1 2
+ trying to read the binary Geoloc_ADS nr.  1
+ trying to read the binary PCD_ADS nr.  1
+ pos_start= 5585
+ trying to read the binary Mie_MDS nr.  1
+ pos_start= 23017
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
- Read_Meas_Map: N_Meas=            8
- Read_Meas_Map: N_Range_Bins=           24
- trying to read the binary Rayleigh_MDS nr.             1
- pos_start=        17293
+ Read_Meas_Map: N_Meas= 8
+ Read_Meas_Map: N_Range_Bins= 24
+ trying to read the binary Rayleigh_MDS nr.  1
+ pos_start= 24205
  Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
  [missing]                  
- Read_Meas_Map: N_Meas=            8
- Read_Meas_Map: N_Range_Bins=           24
- trying to read the binary Geoloc_ADS nr.             2
- trying to read the binary PCD_ADS nr.             2
- pos_start=        10845
- trying to read the binary Mie_MDS nr.             2
- pos_start=        16699
+ Read_Meas_Map: N_Meas= 8
+ Read_Meas_Map: N_Range_Bins= 24
+ trying to read the binary Geoloc_ADS nr.  2
+ trying to read the binary PCD_ADS nr.  2
+ pos_start= 14301
+ trying to read the binary Mie_MDS nr.  2
+ pos_start= 23611
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
- Read_Meas_Map: N_Meas=            8
- Read_Meas_Map: N_Range_Bins=           24
- trying to read the binary Rayleigh_MDS nr.             2
- pos_start=        17887
+ Read_Meas_Map: N_Meas= 8
+ Read_Meas_Map: N_Range_Bins= 24
+ trying to read the binary Rayleigh_MDS nr.  2
+ pos_start= 24799
  Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
  [missing]                  
- Read_Meas_Map: N_Meas=            8
- Read_Meas_Map: N_Range_Bins=           24
+ Read_Meas_Map: N_Meas= 8
+ Read_Meas_Map: N_Range_Bins= 24
  File validation was successfull

@@ -1,7 +1,5 @@
 SUBROUTINE SUSCM(KULOUT)
 
-#ifdef DOC
-
 !**** *SUSCM*   - Initialize MODULE YOMSCM controlling extraction of Single-Column profiles.
 
 !     Purpose.
@@ -39,7 +37,6 @@ SUBROUTINE SUSCM(KULOUT)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

@@ -47,14 +47,10 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY : N_SPJB_VARS, SPJB_VARS_INFO
 USE YOMGRB   , ONLY : NGRBQ
 
-
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------------
-
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP2  (:,:,:), PGP3 (:,:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3(NFLSUR,NSPEC2,NVA3D)
@@ -71,6 +67,9 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSPVOR(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPDIV(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZMEANU(:), ZMEANV(:)
 REAL(KIND=JPRB), ALLOCATABLE ::  ZGP(:,:,:)
+
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "edir_transad.h"
 END INTERFACE
@@ -78,8 +77,8 @@ END INTERFACE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_JBAD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     -----------------------------------
 !*    1. Miscellaneous consistency checks
@@ -200,7 +199,6 @@ IF (ALLOCATED(ZGP))    DEALLOCATE(ZGP)
 
 IF (ALLOCATED(IVSETSC)) DEALLOCATE(IVSETSC)
 
-IF (LHOOK) CALL DR_HOOK('ETRANSDIR_JBAD',1,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ETRANSDIR_JBAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ETRANSDIR_JBAD

@@ -12,13 +12,13 @@ CREATE VIEW conventional_robhdr_1 AS
          body.len  READONLY,           // r/o
          obstype,                      // r/o
          codetype,                     // possibly updated (in ECMA)
-         insttype,                     // possibly updated (in ECMA)
+         instrument_type,                     // possibly updated (in ECMA)
          retrtype,                     // possibly updated (in ECMA)
          areatype,                     // possibly updated (in ECMA)
-         rdbflag,                      // possibly updated (in ECMA)
-         status,                       // possibly updated (in ECMA)
-         event1,                       // possibly updated (in ECMA)
-         event2,                       // possibly updated (in ECMA)
+         report_rdbflag,                      // possibly updated (in ECMA)
+         report_status,                       // possibly updated (in ECMA)
+         report_event1,                       // possibly updated (in ECMA)
+         report_event2,                       // possibly updated (in ECMA)
          date,                         // r/o
          time,                         // r/o
          sonde_type@hdr,               // r/o
@@ -31,5 +31,5 @@ CREATE VIEW conventional_robhdr_1 AS
   FROM   timeslot_index, index, hdr
 //  WHERE  obstype IN ($synop, $airep, $dribu, $temp, $pilot, $paob)
   WHERE  in_vector(obstype, $kobstype_v)
-    AND	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND	 (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

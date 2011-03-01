@@ -1,30 +1,26 @@
 SUBROUTINE ETRANSCUB(PFPLA,PFPLO,KDLUX,KDGUX,PTLON,PTLA,KN,PRESLA,PRESLO)
-!     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY   : NULOUT
-
-!     SOUS-PROGRAMME DE DEPLACEMENT DU DOMAINE ALADIN EN LAISSANT LES
+!     Subroutine doing ALADIN domain displacement: translation to move
+!     model hurricane centre to real hurricane centre.
+!     (SOUS-PROGRAMME DE DEPLACEMENT DU DOMAINE ALADIN EN LAISSANT LES
 !     BORD FIXES PAR UNE TRANSLATION DEPENDANT DE X ET DE Y, DE LA FORME
 !     F(X,Y) = T*((AX3+BX2)*(CY3+DY2))**KN, T ETANT LA TRANSLATION
 !     A APPLIQUER AU CENTRE DU CYCLONE VU PAR LE MODELE POUR QU'IL SOIT
 !     CENTRE AU CENTRE DU CYCLONE REEL.
-!     EN FAIT, ON TRANSLATE LA GRILLE DANS LE SENS INVERSE.
+!     EN FAIT, ON TRANSLATE LA GRILLE DANS LE SENS INVERSE)
 
 !     EXPLICIT ARGUMENTS :
 !     --------------------
 
 !     INPUT :
-!     PFPLA, PFPLO    : RELATIVE LOCATIONS OF INPUT GRID
-!     KDLUX, KDGUX    : DIMENSIONS DE PFPLO, PFPLA
-!     PTLON, PTLA     : COORDONNEES DU CYCLONE VU PAR LE MODELE DANS
-!                       LE REPERE (C,i,j), AVEC C CENTRE DU CYCLONE REEL
-!     KN              : PUISSANCE A APPLIQUER A LA FONCTION COSINUS
+!     PFPLA, PFPLO    : Relative locations of input grid.
+!     KDLUX, KDGUX    : Dimensions of PFPLO, PFPLA.
+!     PTLON, PTLA     : Coordinates of hurricane seen by model in repere (C,i,j),
+!                       where C is the center of real hurricane.
+!     KN              : Contains the power "KN" of function F.
 
 !     OUTPUT :
-!     PRESLA, PRESLO  : RELATIVE LOCATIONS OF OUTPUT GRID
+!     PRESLA, PRESLO  : Relative locations of output grid.
 
 !     IMPLICIT ARGUMENTS :
 !     --------------------
@@ -36,12 +32,17 @@ USE YOMLUN   , ONLY   : NULOUT
 !     ---------------
 !        990412 ORIGINAL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     ------------------------------------------------------------------
 
-!-----------------------------------------------------------------------
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY   : NULOUT
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     DUMMY :
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLA(KDLUX,KDGUX) 
@@ -51,7 +52,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KN 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESLA(KDLUX,KDGUX) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESLO(KDLUX,KDGUX) 
-!     LOCAL :
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB), ALLOCATABLE :: ZJACOB(:,:)
 
 INTEGER(KIND=JPIM) :: JLAT, JLON
@@ -60,17 +63,19 @@ REAL(KIND=JPRB) :: ZDELTALA, ZALA, ZBLA, ZCLA, ZDLA, ZLATNORM, ZLONNORM
 REAL(KIND=JPRB) :: ZDLAT, ZDDLAT, ZDLON, ZDDLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     CALCULS PRELIMINAIRES
-!     ---------------------
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSCUB',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+!     PRELIMINARY CALCULATIONS
+
 ZDTLO = PFPLO(KDLUX,1)-PFPLO(1,1)
 ZDTLA = PFPLA(1,KDGUX)-PFPLA(1,1)
 
 ZC1=ZDTLO/2.0_JPRB
 ZC2=ZDTLA/2.0_JPRB
 
-!     COEFFICIENTS DU POLYNOME EN X3
+!     POLYNOMIAL COEFFICIENTS
 
 ZDELTALO=((ZC1+PTLON)*(ZC1-PTLON))**2
 ZALO=-(2.0_JPRB*PTLON)/ZDELTALO
@@ -88,30 +93,29 @@ ZDLA=1.0_JPRB
 PRESLA = PFPLA
 PRESLO = PFPLO
 
-!     TESTS SUR LA TAILLE DE LA TRANSLATION
+!     TESTS ON TRANSLATION LENGTH
 
-! ? pourquoi 3.1 ? Parce que le domaine doit etre 
-! 6 fois plus grand que la translation pour que la fonction 
-! cubique ne presente qu un seul extremum.
+! Why 3.1?  because domain must have a size 6 times larger than
+! translation length in order that cubic function has only one extremum.
 IF (ZC1 <= (3.1_JPRB*ABS(PTLON))) THEN
-  WRITE(NULOUT,*) 'PTLON trop grand par rapport a C1'
+  WRITE(NULOUT,*) 'PTLON too large compared to C1'
   WRITE(NULOUT,*) 'ZC1=',ZC1,'ZC2=',ZC2
   WRITE(NULOUT,*) 'PTLON=',PTLON,'PTLA=',PTLA
-  WRITE(NULOUT,*) 'TRANSLATION ABORTE'
+  WRITE(NULOUT,*) 'ABORTED TRANSLATION'
   IF (LHOOK) CALL DR_HOOK('ETRANSCUB',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 IF (ZC2 <= (3.1_JPRB*ABS(PTLA))) THEN
-  WRITE(NULOUT,*) 'PTLA trop grand par rapport a C2'
+  WRITE(NULOUT,*) 'PTLA too large compared to C2'
   WRITE(NULOUT,*) 'ZC1=',ZC1,'ZC2=',ZC2
   WRITE(NULOUT,*) 'PTLON=',PTLON,'PTLA=',PTLA
-  WRITE(NULOUT,*) 'TRANSLATION ABORTE'
+  WRITE(NULOUT,*) 'ABORTED TRANSLATION'
   IF (LHOOK) CALL DR_HOOK('ETRANSCUB',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 
-!     TRANSLATION NON UNIFORME SUR LA ZONE C+I ET
-!     CALCUL DU JACOBIEN (1+f'g*TLON+fg'*TLA)
+!     NOT UNIFORM TRANSLATION ON ZONE C+I, AND
+!     JACOBIAN CALCULATION (1+f'g*TLON+fg'*TLA)
 !     -------------------------------------------
 
 ALLOCATE(ZJACOB(KDLUX,KDGUX))
@@ -133,16 +137,18 @@ DO JLAT = 1, KDGUX
   ENDDO
 ENDDO
 
-!     TEST DU JACOBIEN
+!     JACOBIAN TEST
 
 IF (MINVAL(ZJACOB) <= 0.0_JPRB) THEN
   WRITE(NULOUT,*) 'JACOB=',MINVAL(ZJACOB)
-  WRITE(NULOUT,*) 'JACOBIEN NEGATIF : ON ARRETE TOUT'
-  WRITE(NULOUT,*) 'TRANSLATION ABORTE'
+  WRITE(NULOUT,*) 'JACOBIAN <=0 : STOP'
+  WRITE(NULOUT,*) 'ABORTED TRANSLATION'
   PRESLO(:,:)=PFPLO(:,:)
   PRESLA(:,:)=PFPLA(:,:) 
 ENDIF
 
 DEALLOCATE(ZJACOB)
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSCUB',1,ZHOOK_HANDLE)
 END SUBROUTINE ETRANSCUB

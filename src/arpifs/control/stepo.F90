@@ -1,39 +1,5 @@
 SUBROUTINE STEPO(CDCONF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDYN   , ONLY : NCURRENT_ITER
-USE YOMFPDIM , ONLY : NFPAUXB  ,NFPDYNB
-USE YOMFPSC2 , ONLY : NFPROMA  ,NFPBLOCS
-USE YOMLUN   , ONLY : NULOUT
-USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
- & LFPOS    ,LOPDIS  ,LCANARI  ,LOBS     ,LRPLANE  ,&
- & LOBSC1   ,LOBSREF  ,LELAM    ,LRUBC
-USE YEMDIM   , ONLY : LECOBI
-USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
-USE YOMCT3   , ONLY : NSTEP
-USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP  
-USE YOMECTAB , ONLY : NTSLOTNO
-USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB ,HEFPBUF  ,NESTAHFP ,NELENHFP
-USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF   ,NSTAAFPB
-USE YOMAUXB  , ONLY : GAUXBUF
-USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
-USE YOMIOS   , ONLY : NPCKFGX
-USE GRIDPOINT_BUFFERS_MIX , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
- & ALLOCATE_GRIDPOINT_BUFFER, DEALLOCATE_GRIDPOINT_BUFFER  
-USE YOMFPC   , ONLY : CFPFMT
-USE YOMFPG   , ONLY : LFPEZO
-USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
-USE YOMCOAPHY, ONLY : NPHYINT
-USE YOMSPSDT , ONLY : LSPSDT, YSPSDT_AR1, YGPSDT, LWRITE_ARP,&
-     & XCLIP_RATIO_SDT, SDEV_SDT, LCLIP_GRID_SDT
-USE SPECTRAL_ARP_MOD ,    ONLY : EVOLVE_ARP
-USE SPECTRAL_FIELDS_MOD , ONLY : SPECTRAL_NORM
-USE GRIDPOINT_FIELDS_MIX, ONLY : GRIDPOINT_FIELD, &
-     & CLIP_GRID, ASSIGNMENT(=)
-
 !**** *STEPO*  - Controls integration job at lowest level
 
 !     Purpose.
@@ -61,6 +27,8 @@ USE GRIDPOINT_FIELDS_MIX, ONLY : GRIDPOINT_FIELD, &
 !   8 : configuration of ETRANSDIRH direct North/South Fourier tr. (LAM)
 !   9 : configuration of SPC        spectral space computations
 !   9 : configuration of ESPCH      spectral space computations (LAM)
+!   9 : configuration of SPAY/SPAWR spectral space computations (NHS)
+!   9 : configuration of ESPAY/ESPAWR spectral space computations (LAM/NHS)
 
 !        Implicit arguments :
 !        --------------------
@@ -70,7 +38,31 @@ USE GRIDPOINT_FIELDS_MIX, ONLY : GRIDPOINT_FIELD, &
 !     -------
 !        See documentation
 
-!     Externals.    see includes below
+!     Externals.    IOPACK    - IO handling
+!     ----------    TRANSINVH - inverse spectral transform
+!                   ETRANSINVH - inverse spectral transform (LAM)
+!                   OBSM      - comparison to observations
+!                   TRANSDIRH - direct spectral transform
+!                   ETRANSDIRH - direct spectral transform (LAM)
+!                   SPCH      - spectral space computations.
+!                   ESPCH      - spectral space computations. (LAM)
+!                   ESPAY/ESPAWR - spectral space computations. (LAM/NHS)
+!                   SCAN2H    - interface grid-point computations
+!                   SUALSPA   - allocate spectral array
+!                   WRSPEC    - write out spectral arrays
+!                   USER_CLOCK-timing
+
+!        Called by CNT4 and:
+!                   CACUMTND.
+!                   CADAVR,CAHUCX,CAN1,CAPSCX,CAVTCX.
+!                   CMACAD.
+!                   CNT4AD,CNT4TL.
+!                   COSJC,COSJG,COVOPOB.
+!                   CVAR2,CVAR2AD,CVAR2IN,CVAR2INAD,CVARBL,CVARBLAD.
+!                   DFI3.
+!                   NMDIAG,NMIJC,NNMI2AD,NNMI2TL,NNMI3,NNMI3AD,NNMI3TL.
+!                   OBSIO3D.
+!                   SCALJGG,SIM4D,SUECGES,SUMDFCE.
 
 !     Reference.
 !     ----------
@@ -132,6 +124,43 @@ USE GRIDPOINT_FIELDS_MIX, ONLY : GRIDPOINT_FIELD, &
 ! End Modifications
 !------------------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMFPDIM , ONLY : NFPAUXB  ,NFPDYNB
+USE YOMFPSC2 , ONLY : NFPROMA  ,NFPBLOCS
+USE YOMLUN   , ONLY : NULOUT
+USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
+ & LFPOS    ,LOPDIS  ,LCANARI  ,LOBS     ,LRPLANE  ,&
+ & LOBSC1   ,LOBSREF  ,LELAM    ,LRUBC
+USE YEMDIM   , ONLY : LECOBI
+USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
+USE YOMCT3   , ONLY : NSTEP
+USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP  
+USE YOMECTAB , ONLY : NTSLOTNO
+USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB ,HEFPBUF  ,NESTAHFP ,NELENHFP
+USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF   ,NSTAAFPB
+USE YOMAUXB  , ONLY : GAUXBUF
+USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
+USE YOMIOS   , ONLY : NPCKFGX
+USE GRIDPOINT_BUFFERS_MIX , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
+ & ALLOCATE_GRIDPOINT_BUFFER, DEALLOCATE_GRIDPOINT_BUFFER  
+USE YOMFPC   , ONLY : CFPFMT
+USE YOMFPG   , ONLY : LFPEZO
+USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
+USE YOMCOAPHY, ONLY : NPHYINT
+USE YOMSPSDT , ONLY : LSPSDT, YSPSDT_AR1, YGPSDT, LWRITE_ARP,&
+     & XCLIP_RATIO_SDT, SDEVTOT_SDT, LCLIP_GRID_SDT, &
+     & LWRPATTRUN_SDT, COPATTRUN_SDT, COPATSP_SDT, COPATGP_SDT, &
+     & NSEED_SDT, LRESETSEED_SDT, LUSESETRAN_SDT
+USE YOMVAREPS, ONLY : LVAREPS,NST_TRUNC_INI
+USE SPECTRAL_ARP_MOD ,    ONLY : EVOLVE_ARP, SUM_ARPS, SET_SEED_ARP
+USE SPECTRAL_FIELDS_MOD , ONLY : SPECTRAL_NORM
+USE GRIDPOINT_FIELDS_MIX, ONLY : GRIDPOINT_FIELD, &
+     & CLIP_GRID, ASSIGNMENT(=)
+
 IMPLICIT NONE
 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
@@ -139,6 +168,7 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 !      -----------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IJUM
+INTEGER(KIND=JPIM) :: ISEED, ISEEDX
 
 LOGICAL :: LLFGAT, LLHFP, LLVPP, LLCPL, LLCALL_POSDDH
 LOGICAL,SAVE :: LLRESP=.FALSE.
@@ -148,7 +178,6 @@ REAL(KIND=JPRB), DIMENSION(YGPSDT%NG2D) :: ZMIN2D, ZMAX2D
 
 CHARACTER(LEN=1) :: CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-CHARACTER(LEN=32)  :: CLFILE
 CHARACTER(LEN=1)   :: CLCONF9
 !      -----------------------------------------------------------
 
@@ -171,6 +200,7 @@ END INTERFACE
 #include "posddh.intfb.h"
 #include "prespfpos.intfb.h"
 #include "scan2h.intfb.h"
+#include "setran.intfb.h"
 #include "spec2grid.intfb.h"
 #include "spch.intfb.h"
 #include "sufpsc2b.intfb.h"
@@ -210,7 +240,8 @@ ENDIF
 LLVPP=(CDCONF(5:5) == 'B').OR.(CDCONF(5:5) == 'H')&
  & .OR.(CDCONF(5:5) == 'V').OR.(CDCONF(5:5) == 'T')&
  & .OR.(CDCONF(5:5) == 'S').OR.(CDCONF(5:5) == 'M')&
- & .OR.(CDCONF(5:5) == 'Z').OR.(CDCONF(5:5) == 'E')  
+ & .OR.(CDCONF(5:5) == 'Z').OR.(CDCONF(5:5) == 'E')&
+ & .OR.(CDCONF(5:5) == 'K')
 LLHFP=(CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'I')
 LLFGAT=(NCONF == 1.OR.NCONF == 302).AND.(NSTOP <= 1).AND.(NTSLOTNO > 1).AND.LOBSC1
 
@@ -266,23 +297,28 @@ IF(CDCONF(2:2) /= '0') THEN
     CALL TRANSINVH(CDCONF)
   ENDIF
   IF (LSPSDT.AND.(CDCONF(2:2)=='A')) THEN
-    CALL SPEC2GRID( YSPSDT_AR1%SF, YGPSDT )
+    CALL SUM_ARPS(  YSPSDT_AR1 )
+    CALL SPECTRAL_NORM(YSPSDT_AR1%SF,    '  STEPO, YSPSDT_AR1(1,...), ')
+    CALL SPECTRAL_NORM(YSPSDT_AR1%SFSUM, '  STEPO, YSPSDT_AR1( sum ), ')
+    CALL SPEC2GRID( YSPSDT_AR1%SFSUM, YGPSDT )
     CALL GRIDPOINT_NORM( YGPSDT, '  STEPO, YGPSDT  , ')
     !
     !    clip if required
     !
     IF (LCLIP_GRID_SDT) THEN
-      ZMIN2D(:)= -XCLIP_RATIO_SDT * SDEV_SDT 
-      ZMAX2D(:)=  XCLIP_RATIO_SDT * SDEV_SDT 
+      ZMIN2D(:)= -XCLIP_RATIO_SDT * SDEVTOT_SDT 
+      ZMAX2D(:)=  XCLIP_RATIO_SDT * SDEVTOT_SDT 
       CALL CLIP_GRID(YGPSDT, PMIN2D=ZMIN2D, PMAX2D=ZMAX2D)
+      CALL GRIDPOINT_NORM( YGPSDT, '  STEPO, YGPSDT[clipped] , ')
     ENDIF
-    CALL GRIDPOINT_NORM( YGPSDT, '  STEPO, YGPSDT  , ')
     !
     !    write multiplicative noise
     !
     IF (LWRITE_ARP) THEN
-      WRITE(CLFILE,'(''gpsdt_ar1'')') 
-      CALL WRITE_GRID_GRIB( CLFILE ,YGPSDT,CDMODE='a')
+      CALL WRITE_GRID_GRIB( COPATGP_SDT ,YGPSDT,CDMODE='a')
+    ENDIF
+    IF (LVAREPS.AND.LWRPATTRUN_SDT.AND.(NSTEP==NST_TRUNC_INI)) THEN
+      CALL WRITE_SPEC_GRIB(COPATTRUN_SDT, YSPSDT_AR1%SF,CDMODE="w")
     ENDIF
   ENDIF
 ENDIF
@@ -411,13 +447,20 @@ IF (CDCONF(9:9) /= '0') THEN
 
   CLCONF9=CDCONF(9:9)
   IF (LSPSDT.AND.CLCONF9 == 'A') THEN
-
+    IF (LRESETSEED_SDT) THEN
+      ISEEDX=NSEED_SDT+NSTEP*256
+      IF (LUSESETRAN_SDT) THEN
+        CALL SETRAN( ISEEDX, KOUTSEED=ISEED)
+      ELSE
+        ISEED=ISEEDX
+      ENDIF
+      WRITE(NULOUT,'(''STEPO: Using seed '',I12,'' for YSPSDT_AR1 evolution in NSTEP='',I12)')  ISEED, NSTEP
+      CALL SET_SEED_ARP(YSPSDT_AR1, ISEED)
+    ENDIF
     CALL EVOLVE_ARP(YSPSDT_AR1)
     IF (LWRITE_ARP) THEN
-      WRITE(CLFILE,'(''spsdt_ar1'')') 
-      CALL WRITE_SPEC_GRIB(CLFILE, YSPSDT_AR1%SF,CDMODE='a')
+      CALL WRITE_SPEC_GRIB(COPATSP_SDT, YSPSDT_AR1%SF,CDMODE='a')
     ENDIF
-    CALL SPECTRAL_NORM(YSPSDT_AR1%SF, '  STEPO, YSPSDT_AR1, ')
   ENDIF
 ENDIF
 

@@ -1,22 +1,5 @@
 SUBROUTINE ECHNORM(YD_PVIN,YD_PVOUT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG    ,NUMP
-USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCST   , ONLY : RCPD     
-USE YOMLAP   , ONLY : MYMS
-USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
- & SPT      ,SPQ      ,SPSP     ,SPUB     ,SPVB  
-USE YOMCVA   , ONLY : YSCALP
-USE YOMLCZ   , ONLY : NEWNORMT0
-USE CONTROL_VECTORS
-
-#ifdef DOC
-
 !**** *ECHNORM*  - CHange-NORM Tangent (linear operator) for conf 601 (SVs)
 
 !     Purpose.
@@ -59,13 +42,31 @@ USE CONTROL_VECTORS
 !        Modified : 03-03-26 C. Fischer Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG    ,NUMP
+USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCST   , ONLY : RCPD
+USE YOMLAP   , ONLY : MYMS
+USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
+ & SPT      ,SPQ      ,SPSP     ,SPUB     ,SPVB
+USE YOMCVA   , ONLY : YSCALP
+USE YOMLCZ   , ONLY : NEWNORMT0
+USE CONTROL_VECTORS
+
+!     ------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PVIN 
 TYPE(CONTROL_VECTOR),INTENT(OUT)   :: YD_PVOUT 
+
+!     ------------------------------------------------------------
+
 TYPE(control_vector) :: YL_ZNEWSCALP
 
 INTEGER(KIND=JPIM) :: IM, IN, INM, JLEV, JMLOC, JN
@@ -73,9 +74,13 @@ INTEGER(KIND=JPIM) :: IM, IN, INM, JLEV, JMLOC, JN
 REAL(KIND=JPRB) :: ZMFACT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cainin.intfb.h"
 
+!     ------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ECHNORM',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------
 
 !*    1. Initialize spectral array (used as work space).
@@ -83,7 +88,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*    1.0  Default values.
 
-IF (LHOOK) CALL DR_HOOK('ECHNORM',0,ZHOOK_HANDLE)
 SPA3(:,:,:) = 1.0_JPRB
 SPA2(:,:)   = 1.0_JPRB
 SPUB(:)=1.0_JPRB

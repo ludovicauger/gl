@@ -11,6 +11,7 @@
 #                           added a touch for the resultfile         #
 #    26-Feb-2008 P. Poli    added --necsx1 flag workaround           #
 #    03-Oct-2008 J. de Kloe removed --ifort1 flag workaround         #
+#    18-Mar-2009 J. de Kloe removed --necsx1 flag workaround         #
 #                                                                    #
 #--------------------------------------------------------------------#
 
@@ -47,10 +48,11 @@ set difffile   = ../diffresult.txt
 # cut -d' ' -f3 takes the compiler name (ifort for example)
 set f90compiler = `grep "F90    " ../../Makeoptions | tr -s ' ' | cut -d' ' -f3`
 
-set necsx_flag =
-if ( $f90compiler == 'sxmpif90' ) then
-  set necsx_flag = "--necsx1"
-endif
+# this workaround is no longer needed for the difftool
+#set necsx_flag =
+#if ( $f90compiler == 'sxmpif90' ) then
+#  set necsx_flag = "--necsx1"
+#endif
 
 if (!(-e $1)) then
   echo "==>TEST $3 FAILED, file $1 does not exist" >> $resultfile

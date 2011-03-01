@@ -6,7 +6,9 @@ SUBROUTINE VDFPARCELHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
                     & PQUH    , PTUH    , PEPS    , &
                     & PZPLCL  , KPLCL   , PZPTOP  , KPTOP  , KPLZB , &
                     & KD      , PUPGENL , PUPGENN , &
-                    & PTAUEPS , PW2THRESH, LDLDONE, KPBLTYPE) 
+                    & PTAUEPS , PW2THRESH, LDLDONE, KPBLTYPE, &
+                    & KSTEP, KFIRSTTIME, PFRACB)  
+
 !     ------------------------------------------------------------------
 
 !**   *VDFPARCELHL* - VERTICAL INTEGRATION FOR PARCEL ASCENT
@@ -409,7 +411,7 @@ DO IITER=1,NITER
 
 
     CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,    KLON,     0,       KLEV,&
+     & ( KIDIA,    KFDIA,    KLON,     KLEV,&
      &   JK,&
      &   ZPH,      ZTTEMP,   ZQTEMP,   LLDOIT,  4)  
 

@@ -29,7 +29,6 @@ SUBROUTINE TRUNCA_GEMS(PHASEF,PRMU,PGA,PPL,         &
 
 !     EXTERNALS.
 !     ----------
-!          
 
 !     MODIFICATIONS.
 !     -------------

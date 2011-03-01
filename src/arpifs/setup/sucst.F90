@@ -59,7 +59,7 @@ USE YOMCST   , ONLY : RPI      ,RCLUM    ,RHPLA    ,RKBOL    ,&
  & RSIGMA   ,RI0      ,R        ,RMD      ,RMV      ,&
  & RMO3     ,RD       ,RV       ,RCPD     ,RCPV     ,&
  & RMCO2    ,RMCH4    ,RMN2O    ,RMCO     ,RMHCHO   ,&
- & RMSO2    ,RMSO4    ,RMNO2    ,RMSF6    ,RMRA     ,&
+ & RMSO2    ,RMSO4    ,RMNO2    ,RMSF6    ,&
  & RCVD     ,RCVV     ,RKAPPA   ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RLVZER   ,RLSZER   ,&
  & RLMLT    ,RTT      ,RATM     ,RDT      ,RESTT    ,&
@@ -189,7 +189,6 @@ RMCO2=44.0095_JPRB
 RMCH4=16.04_JPRB
 RMN2O=44.013_JPRB
 RMSF6=146.05_JPRB
-RMRA=222._JPRB
 RMCO=28.01_JPRB
 RMHCHO=30.03_JPRB
 RMNO2=46.01_JPRB

@@ -1,6 +1,6 @@
 SUBROUTINE PPSTATL(CDATM,KPROMA,KSTART,KPROF,KLEVP,KLOLEV,&
  & PRPRES,PLNPRES,PSTT,PSTFI,&
- & PRPRES5,PLNPRES5)  
+ & PRPRES5)
 
 !**** *PPSTATL*  - Integrate the STANDARD ATMOSPHERE - TANGENT LINEAR
 
@@ -12,7 +12,7 @@ SUBROUTINE PPSTATL(CDATM,KPROMA,KSTART,KPROF,KLEVP,KLOLEV,&
 !     ----------
 !        *CALL* *PPSTATL(KPROMA,KSTART,KPROF,KLEVP,KLOLEV
 !                       ,PRPRES,PLNPRES,PSTT,PSTFI
-!                       ,PRPRES5,PLNPRES5)
+!                       ,PRPRES5)
 
 !        Explicit arguments :
 !        --------------------
@@ -27,7 +27,6 @@ SUBROUTINE PPSTATL(CDATM,KPROMA,KSTART,KPROF,KLEVP,KLOLEV,&
 !        PSTFI(KPROMA,KLEVP)       - ICAO GEOPOTENTIAL                 (OUTPUT)
 
 !        PRPRES5(KPROMA,KLEVP)     - LIST OF PRESSURES                 (INPUT-T)
-!        PLNPRES5(KPROMA,KLEVP)    - LOG(PRPRES)                      (INPUT-T)
 
 !        Implicit arguments :
 !        --------------------
@@ -89,7 +88,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRES(KPROMA,KLEVP)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTT(KPROMA,KLEVP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTFI(KPROMA,KLEVP) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRES5(KPROMA,KLEVP) 
-REAL(KIND=JPRB)                  :: PLNPRES5(KPROMA,KLEVP) ! Argument NOT used
 
 !     ------------------------------------------------------------------
 

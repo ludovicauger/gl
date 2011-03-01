@@ -1,7 +1,7 @@
 SUBROUTINE OI_ACSOLW (KST,KNBPT,&
 !-----------------------------------------------------------------------
 ! - INPUT  1D
-& PARG,PD2,PITM,PIVEG,PSAB,&
+& PARG,PD2,PWS,PIVEG,PSAB,&
 ! - INPUT  LOGIQUE
 & LDHMT,&
 ! - OUTPUT 1D .
@@ -57,7 +57,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 ! PARG (*)   : POURCENTAGE D'ARGILE DANS LA MAILLE.
 ! PD2        : EPAISSEUR DU RESERVOIR PROFOND.
-! PITM (*)   : INDICE TERRE/MER.
+! PWS (*)    : CONTENU EN EAU SUPERFICIEL (pour identification NATURE)
 ! PIVEG      : TYPE DE SURFACE (MER, BANQUISE OU GLACIER, TERRE).
 ! PSAB       : POURCENTAGE DE SABLE DANS LA MAILLE.
 
@@ -105,28 +105,30 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !  
 USE MODD_ASSIM, ONLY : NTVGLA, G1WSAT, G2WSAT, EWFC, GWFC, EWWILT, GWWILT, RD1, REPS2
 USE MODD_CSTS,  ONLY : XRHOLW
+USE MODD_SURF_PAR, ONLY : XUNDEF
+!
 IMPLICIT NONE
 !  
 INTEGER    :: KNBPT, KST
 INTEGER    :: JROF
 !
-REAL    ,INTENT(IN)    :: PARG(KNBPT) 
-REAL    ,INTENT(IN)    :: PD2(KNBPT) 
-REAL    ,INTENT(IN)    :: PITM(KNBPT) 
-REAL    ,INTENT(IN)    :: PIVEG(KNBPT) 
+REAL    ,INTENT(IN)    :: PARG(KNBPT)
+REAL    ,INTENT(IN)    :: PD2(KNBPT)
+REAL    ,INTENT(IN)    :: PWS(KNBPT)
+REAL    ,INTENT(IN)    :: PIVEG(KNBPT)
 REAL    ,INTENT(IN)    :: PSAB(KNBPT)
 !
-REAL    ,INTENT(OUT)   :: PWFC(KNBPT) 
-REAL    ,INTENT(OUT)   :: PWPMX(KNBPT) 
-REAL    ,INTENT(OUT)   :: PWSAT(KNBPT) 
-REAL    ,INTENT(OUT)   :: PWSMX(KNBPT) 
+REAL    ,INTENT(OUT)   :: PWFC(KNBPT)
+REAL    ,INTENT(OUT)   :: PWPMX(KNBPT)
+REAL    ,INTENT(OUT)   :: PWSAT(KNBPT)
+REAL    ,INTENT(OUT)   :: PWSMX(KNBPT)
 REAL    ,INTENT(OUT)   :: PWWILT(KNBPT)
 !
 REAL    :: ZARG, ZSAB
 !
 LOGICAL    :: LDHMT
 !
-!  ** initialization of the parameters of the land surface part of 
+!  ** initialization of the parameters of the land surface part of
 !  ** the physics of the model
 !
 !     ------------------------------------------------------------------
@@ -140,7 +142,7 @@ LOGICAL    :: LDHMT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('OI_ACSOLW',0,ZHOOK_HANDLE)
 DO JROF=KST,KNBPT
-  IF ( PITM(JROF) <= 0.5 ) THEN
+  IF ( PWS(JROF) == XUNDEF ) THEN
     PWWILT(JROF) = 0.0
     PWFC  (JROF) = 1.0
   ELSE
@@ -172,7 +174,7 @@ DO JROF=KST,KNBPT
 !
 ! ** WSAT **
 !
-  IF ( PITM(JROF) <= 0.5 .OR. NINT(PIVEG(JROF))==NTVGLA ) THEN
+  IF ( PWS(JROF) == XUNDEF .OR. NINT(PIVEG(JROF))==NTVGLA ) THEN
     PWSAT(JROF) = PWFC(JROF)
   ELSE
     ZSAB = MAX(REPS2,PSAB(JROF))

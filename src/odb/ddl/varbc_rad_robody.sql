@@ -7,7 +7,7 @@ READONLY;
 
 CREATE VIEW varbc_rad_robody AS
   SELECT seqno,
-         press,
+         vertco_reference_1,
          varbc_ix@body UPDATED,
   FROM   index, hdr, body
   WHERE  codetype = $rad1c

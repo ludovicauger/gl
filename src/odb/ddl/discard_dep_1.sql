@@ -14,5 +14,5 @@ CREATE VIEW discard_dep_1 AS
          initial,  // Updated
 	 final,    // Updated
   FROM   index, hdr, update[1] 
-  WHERE	 tslot = $tslot OR $tslot = -1
+  WHERE	 timeslot = $tslot OR $tslot = -1
 ;

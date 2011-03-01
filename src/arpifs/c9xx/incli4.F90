@@ -1,20 +1,5 @@
 SUBROUTINE INCLI4
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
-USE YOMCT0   , ONLY : NQUAD
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCST   , ONLY : RG
-USE YOMLEG   , ONLY : RMU
-USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
- & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
-USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
- & NTPMER   ,NTPLAC   ,NTPGLA   ,SMASK    ,SMANQ    ,&
- & SVEG     ,LZ0THER  ,SFCZ0    ,STHER    ,SALBN    ,SALBX    ,&
- & SRSMN    ,SRSMX    ,SRSMD    ,SZZ0U    ,SZZ0D  
-
 !**** *INCLI4*
 
 !     PURPOSE
@@ -102,6 +87,20 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     F. Taillefer 09-06-02 add LZ0THER
 !     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
+USE YOMCT0   , ONLY : NQUAD
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCST   , ONLY : RG
+USE YOMLEG   , ONLY : RMU
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
+ & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
+USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
+ & NTPMER   ,NTPLAC   ,NTPGLA   ,SMASK    ,SMANQ    ,&
+ & SVEG     ,LZ0THER  ,SFCZ0    ,STHER    ,SALBN    ,SALBX    ,&
+ & SRSMN    ,SRSMX    ,SRSMD    ,SZZ0U    ,SZZ0D  
 
 IMPLICIT NONE
 

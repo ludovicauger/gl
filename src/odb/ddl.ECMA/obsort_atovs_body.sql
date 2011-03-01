@@ -1,1 +1,0 @@
-../ddl/obsort_atovs_body.sql

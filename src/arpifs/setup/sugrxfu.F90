@@ -108,7 +108,7 @@ ENDIF
 !     4.    WRITE BUFFER/WORKFILE
 !           ---------------------
 
-CALL INCGPF(NFDXFU,XFUBUF,IFLDPT,1,ZFIELD)
+CALL INCGPF(NFDXFU,XFUBUF,IFLDPT,ZFIELD)
 
 !     ------------------------------------------------------------------
 

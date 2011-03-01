@@ -1,0 +1,17 @@
+AUTOPROMOTE := no
+
+CCPATHOBSTAT  := $(CCRD)/obstat
+CCPATHODB     := $(CCRD)/odb
+CCPATHIFSAUX  := $(CCRD)/ifsaux
+
+CCEXCLUDE     := doc examples data
+
+CCEXCLUDE_FILES := make.sat_monitor_odb_rs6000 make.sat_monitor_odb_sgimips
+
+VPATH         := $(CCPATHOBSTAT)/module $(CCPATHODB)/module \
+$(CCPATHODB)/include $(CCPATHOBSTAT)/src \
+$(CCPATHOBSTAT)/bias_sat $(CCPATHIFSAUX)/include $(CCPATHIFSAUX)/module \
+$(CCPATHODB)/interface $(GRIB_API_INCLUDE_DIR)
+
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/odb $(FMODROOT)/$(CYCLE)/obstat \
+$(FMODROOT)/$(CYCLE)/ifsaux

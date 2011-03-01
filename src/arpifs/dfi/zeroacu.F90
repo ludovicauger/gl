@@ -1,14 +1,5 @@
 SUBROUTINE ZEROACU(PSPA3,PSPD2D,PSPA1)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
-
-USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
-USE YOMMP    , ONLY : MYSETV   ,NBSETSP
-
-#ifdef DOC
-
 !**** *ZEROACU*  - Sets back accumulating arrays to zero
 
 !     Purpose.
@@ -49,9 +40,13 @@ USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 !        D. Giard : 93-10-15 simplification of recursive filter
 !        L. Isaksen : 95-06-06 reordering of spectral arrays
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
+USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 
 IMPLICIT NONE
 

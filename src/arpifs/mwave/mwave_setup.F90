@@ -15,7 +15,9 @@ subroutine mwave_setup (knproc, kmyproc, kerror, kfile_id, ksatgrp_dim, knrtchan
 !     A. Geer       14-Apr-2008   Extension to mulitple sensors
 !     A. Geer       23-Sep-2008   Deal with variable zenith angles; ajoint calc cutoffs
 !     A. Geer        7-May-2009   Hack for SSMIS mie table missing channels 21-24
-
+!     A. Geer       10-Jun-2009   Discover indices of channels at 19 and 37 GHz.
+!     AJG / WB      10-Nov-2009   Discover channel wavenumber   
+!     F. Karbou     16-Dec-2009   add ldmwave_land for land surface emissivity estimation.
 !**** Modules
 use yomlun  , only: nulout,  nulnam
 
@@ -24,10 +26,11 @@ use parkind1, only: jpim, jprb
 use yomhook , only: lhook,   dr_hook
 
 use yommwave, only: rlimit_sd, rlimit_lat, rlimit_ts, rlimit_tp, ldmwave_test, &
-  & ldmwave_sens, n_satsens, mwave_id, rlimit_obs_err
-use parmwave, only: zenangle_amsre, zenangle_ssmi
+  & ldmwave_sens, n_satsens, mwave_id, rlimit_obs_err, &
+  & rsplit_obs_err, ldmwave_land
+use parmwave, only: zenangle_amsre, zenangle_ssmi, zenangle_mwri, nmax_chan
 
-use yomtvrad, only: satgrp_table 
+use yomtvrad, only: satgrp_table, msensor_amsre, msensor_mwri
 use yomcoctp, only: nssmi
 
 implicit none      
@@ -39,6 +42,7 @@ integer (kind=jpim), intent ( in) :: ksatgrp_dim
 integer (kind=jpim), intent ( in) :: knrtchannels(ksatgrp_dim)
 integer (kind=jpim), intent (out) :: kerror
 
+real (kind=jprb), allocatable :: zsats_ch_cwn(:,:)
 real (kind=jprb)    :: zhook_handle
 integer (kind=jpim) :: isat, ind_sat(ksatgrp_dim)
 
@@ -75,11 +79,11 @@ do isat=1,n_satsens
   mwave_id(isat) % satid     = satgrp_table( ind_sat(isat) ) % rtid     ! Platform num. eg noaa17=17, f15=15
   mwave_id(isat) % sensid    = satgrp_table( ind_sat(isat) ) % sensor   ! Sensor num., eg ssmi=6, amsua=3
   mwave_id(isat) % nchannels = knrtchannels( ind_sat(isat) )            ! number of channels 
- 
+      
   ! Usual conical scanner zenith angle    
   mwave_id (isat) % zenith = zenangle_ssmi  
      
-  if (mwave_id(isat) % sensid == 17) then
+  if (mwave_id(isat) % sensid == msensor_amsre) then
 
     ! AMSR-E zenith angle is unique
     mwave_id (isat) % zenith = zenangle_amsre  
@@ -87,18 +91,15 @@ do isat=1,n_satsens
     ! Fix for AMSR-E to get correct platform number.
     mwave_id (isat) % satid = 2  
 
-    ! Another fix to set number of channels to 10 (was 14)
+    ! Another fix to set number of channels to 12 (was 14)
     ! Channels 11 and 12 are missing due to a bug (ask Niels Borman)
     ! and set to RMDI in the observation data.
     ! Channels 13 and 14 are ...where?
-    mwave_id (isat) % nchannels = 10 
-   
-  else if (mwave_id(isat) % sensid == 10) then
-      
-    ! The last 4 channels on SSMIS, at 60.792GHz, are not included in 
-    ! the RTTOV-9 Mie tables, so we must avoid using them.
-    mwave_id (isat) % nchannels = 20 
-            
+    mwave_id (isat) % nchannels = 12 
+  elseif (mwave_id(isat) % sensid == msensor_mwri) then
+
+    mwave_id (isat) % zenith = zenangle_mwri
+  
   endif
 
   ! Get observation errors from a data file
@@ -106,12 +107,25 @@ do isat=1,n_satsens
 
 enddo    
 
-!* Read RTTOV clear-sky/scattering coefficients
+!* Read RTTOV clear-sky/scattering coefficients and get indices
+!* of some useful channels. 
 kerror = 0
+allocate(zsats_ch_cwn(n_satsens,nmax_chan))
+
 call mwave_get_rtcoeff (knproc, kmyproc, kerror, kfile_id, &
-  & n_satsens, mwave_id(:) % satseries, mwave_id(:) % satid, mwave_id(:) % sensid )
+  & n_satsens, nmax_chan, mwave_id(:) % satseries, mwave_id(:) % satid, mwave_id(:) % sensid, &
+  & mwave_id(:) % i19v, mwave_id(:) % i19h, mwave_id(:) % i37v, mwave_id(:) % i37h, &
+  & zsats_ch_cwn)
+  
 if (kerror  /= 0) call abor1 ('MWAVE_SETUP: MWAVE_GET_RTCOEFF PROBLEM')
 write (nulout,*) 'MWAVE_SETUP: DONE MWAVE_GET_RTCOEFF'
+
+! now copy 2d array of channel cwns into mwave_id structure.
+do isat=1,n_satsens 
+  mwave_id(isat) % rcwn (:) = zsats_ch_cwn (isat,:)
+enddo
+
+deallocate(zsats_ch_cwn)
 
 !* Set default constants
 rlimit_sd        = 10000.0_JPRB
@@ -120,11 +134,13 @@ rlimit_lat       = 0.866_JPRB
 rlimit_ts        = 1.0e-03_JPRB
 rlimit_tp        = 1.0e-03_JPRB
 
-rlimit_obs_err   = 80
+rlimit_obs_err   = 80.0_JPRB
+
+rsplit_obs_err   = 1.0_JPRB
 
 ldmwave_test     = .false.
 ldmwave_sens     = .false.
-
+ldmwave_land     = .false.
 !* Read Namelist
 call posnam (nulnam,'NAMMWAVE')
 read (nulnam,NAMMWAVE)
@@ -134,9 +150,12 @@ write (nulout,*) ' Gridpoint-Obs. max. dist.:    ', rlimit_sd
 write (nulout,*) ' SIN(Latitude) limit:          ', rlimit_lat                     
 write (nulout,*) ' Frozen precipitation limit:   ', rlimit_ts                     
 write (nulout,*) ' Total precipitation limit:    ', rlimit_tp     
-write (nulout,*) ' Obs error computation limit:  ', rlimit_obs_err                             
+write (nulout,*) ' Obs error computation limit:  ', rlimit_obs_err     
+write (nulout,*) ' Error fraction given to obs:  ', rsplit_obs_err                           
 write (nulout,*) ' Linearity/adjoint test:       ', ldmwave_test
 write (nulout,*) ' Sensitivity test:             ', ldmwave_sens
+write (nulout,*) ' land observations with surface emissivity: ', ldmwave_land
+
   
 if (lhook) call dr_hook ('MWAVE_SETUP',1,zhook_handle)
 

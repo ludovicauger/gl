@@ -1,7 +1,5 @@
 SUBROUTINE DFI1(KDFITYP,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 
-#ifdef DOC
-
 !**** *DFI1*  - Controls integration for digital filter initialization
 
 !     Purpose.
@@ -53,7 +51,6 @@ SUBROUTINE DFI1(KDFITYP,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 !        D. Giard : 98-01-29 LDIFH as argument
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

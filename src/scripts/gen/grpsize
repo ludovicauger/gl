@@ -1,0 +1,42 @@
+:
+#
+# Finds out maximum number of pools that becomes ODB_IO_GRPSIZE (unless already set)
+#
+# Usage: grpsize [DBNAME [npools]]
+#
+# where DBNAME is one of {ECMA,ECMASCR,CCMA}
+#
+
+set -eu
+
+dbname=ECMA
+defval=${NPES_AN:-0}
+
+if [[ $# -ge 1 ]] ; then
+  dbname=$1
+  if [[ $# -ge 2 ]] ; then
+    defval=$2
+  fi
+fi
+
+if [[ "X${ODB_IO_GRPSIZE:-}" = "X" ]] ; then # ODB_IO_GRPSIZE was *NOT* set
+  grpsize=$defval
+  if [[ $# -le 1 ]] ; then # Only DBNAME was given
+    if [[ "$dbname" = "ECMA" ]] || "$dbname" = "ECMASCR" ]] ; then
+      for f in $(\ls -C1 $WDIR/${dbname}.*/${dbname}.dd 2>/dev/null || :)
+      do
+        typeset npools=$(head -5 $f | tail -1)
+        if [[ $grpsize -lt $npools ]] ; then 
+          grpsize=$npools
+        fi
+      done
+    fi
+  fi
+else # ODB_IO_GRPSIZE was *INDEED* set
+  grpsize="${ODB_IO_GRPSIZE}" # Use the preset value
+  if [[ $# -ge 2 && $defval -lt $grpsize ]] ; then
+    grpsize="$defval" # Using smaller value (i.e. arg#2 -- npools -- was less than supplied ODB_IO_GRPSIZE)
+  fi
+fi
+
+echo "$grpsize"

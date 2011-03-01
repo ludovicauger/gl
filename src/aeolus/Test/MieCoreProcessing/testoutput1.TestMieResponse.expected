@@ -594,24 +594,6 @@
   tmpResError        =    8.1926908483812380E-002
   NumIt              =       30
  ENDREALACC
- Solution linear equation 
- REALACC(12)
- peakHeightLocal           =     1.165895405134480     
- offsetLocal               =   -4.2941160110331262E-002
- ENDREALACC
-  input vertices and function values
- REALACC(12)
-  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
-   9.6393181560310204E-002
-  vertices          =     1.994579626628500         2.194037589291350      
-    1.994579626628500         1.817262900480741         1.817262900480741      
-    1.998989190528816     
- ENDREALACC
-  output of simplex iteration
- REALACC(12)
-  tmpResError        =    8.1926908483812380E-002
-  NumIt              =       31
- ENDREALACC
  step 7
  peak height lower threshold:   T
  peak height upper threshold:   T
@@ -628,6 +610,6 @@
  ResErr     =    8.1926908483812380E-002
  ENDREALACC
  ValFlag    =   T
- NumIt      =       31
+ NumIt      =       30
  error_flag =        0
  test done

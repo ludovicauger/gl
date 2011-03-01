@@ -53,7 +53,7 @@ INTEGER(KIND=JPIM),INTENT(IN) :: KZ            ! index of vertical grid point
 
 REAL(KIND=JPRB),INTENT(IN)    :: PFACT(KLON)   ! scale factor applied to depth 
 REAL(KIND=JPRB),INTENT(IN)    :: PDO(KLON)     ! depth ( <0.) for desired SW 
-REAL(KIND=JPRB),INTENT(OUT)   :: PSWDK_SAVE(KLON,0:KLEVO) !save array fro PSWDK
+REAL(KIND=JPRB),INTENT(INOUT) :: PSWDK_SAVE(KLON,0:KLEVO) !save array fro PSWDK
 REAL(KIND=JPRB),INTENT(OUT)   :: PSWDK(KLON)   ! Solar rad fractional decay
 
 

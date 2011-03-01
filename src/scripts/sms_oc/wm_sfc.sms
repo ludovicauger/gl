@@ -1,0 +1,61 @@
+%manual
+
+  wm_sfc - write weekly means of surface fields into MARS.
+
+  F. Vitart     05.05.01
+
+EXTERNALS 
+
+  $OCUTILS/wmcalc.exe
+
+CONSOLE 
+
+  Inform Metapps next working day in /mofc/hc0 or /mofc/hc2
+
+  Immediate call out for Metapps Analyst in /mc or /mofc/00 suites
+
+METAPPS
+
+  On 20080328, this task works in $TMPDIR by default 
+  setting WM_SFC_USE_TMP to 0 with Xcdp will make it work in /emos_data
+  running 51 task simultaneously led to file system overload
+  so it may be better to run it in chunks of 26 task maximum
+
+  load can be displayed : 
+  http://hpczms.ecmwf.int/perl/actdist
+
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lM 2000Mb
+# QSUB -lh 1
+# QSUB -lPv 1
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <setup_oc.h>
+%include <grib_def.h>
+%include <tmpdir.h>
+
+%include <mars.h>
+
+
+cat > wm_create_sfc <<\EOF_wm_create_sfc
+%include <wm_create_veps_sfc>
+EOF_wm_create_sfc
+
+cat  >gaussgr  <<\EOF_gaussgr
+%include <gaussgr>
+EOF_gaussgr
+
+chmod u+x wm_create_sfc gaussgr
+wm_create_sfc
+
+%include <endt.h>
+%include <step2.h>

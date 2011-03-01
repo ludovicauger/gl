@@ -1,18 +1,19 @@
 CREATE VIEW emiskf_mhs AS
   SELECT
-    satid@sat,
-    press@body,
+    satellite_identifier@sat,
+    vertco_reference_1@body,
     date@hdr,
     time@hdr,
     lldegrees(lon@hdr),
     lldegrees(lat@hdr),
-    fov@atovs,
-    mwemis_sat_2@atovs_body,
+    scanpos@radiance,
+    mwemis_sat_2@surfemiss_body,
     fg_depar@body
+  FROM hdr,sat,radiance, atovs, modsurf, body, surfemiss_body
   WHERE
-    press@body == 1
-    AND status.blacklisted@body == 1
-    AND status.passive@body == 1
-    AND event1.datum_redundant@body == 0
-    AND predictor_1@atovs_pred > 0.8
+    vertco_reference_1@body == 1
+    AND datum_status.blacklisted@body == 1
+    AND datum_status.passive@body == 1
+    AND datum_event1.datum_redundant@body == 0
+    AND lsm > 0.8
 ;

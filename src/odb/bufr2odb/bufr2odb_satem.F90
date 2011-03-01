@@ -177,6 +177,9 @@ INTEGER(KIND=JPIM)                                :: number_of_levels
 INTEGER(KIND=JPIM)                                :: sequence_number, entry_number
 INTEGER(KIND=JPIM)                                :: total_bufr_size
 INTEGER(KIND=JPIM)                                :: offset,start,inc
+integer(kind=jpim)                                :: kout, igroupid, isatid, &
+                                                   & ibufrtype,isubtype,iobstype,icodetype,&
+                                                   & isensor,ireportype,isatinst
 
 character(len=256), dimension(:), allocatable :: csgn
 
@@ -726,7 +729,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
     call bexit(2)
   ENDIF
   hdr(iobs,i_stalt) = -nvind            ! station height
-  hdr(iobs,i_varno_presence)=8712         ! presence of variables
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
   hdr(iobs,i_seqno )  = sequence_number ! sequence number
   if(ksec3(3) > 1 ) then
@@ -1269,6 +1271,11 @@ do i=1,ksec3(3)   !  1 to number of subsets
   ENDIF
 
   sat(iobs,k_satid              ) = ibst
+  sat(iobs,k_satinst            ) = nvind
+  sat(iobs, k_zenith            ) = -nvind
+  sat(iobs, k_azimuth           ) = -nvind
+  sat(iobs, k_solar_zenith            ) = -nvind
+  sat(iobs, k_solar_azimuth           ) = -nvind
 
   if(abs(vals(i_002021)-rvind) < eps) then
     hdr(iobs, i_satem_instdata)=nvind
@@ -1280,6 +1287,24 @@ do i=1,ksec3(3)   !  1 to number of subsets
   else
     hdr(iobs, i_satem_dataproc)= my_nint(vals(i_002022))
   ENDIF
+
+!*AF set obstype,codetype as we now what we want
+     kout=0
+     ibufrtype = hdr(iobs, i_bufrtype)
+     isubtype = hdr(iobs, i_subtype)
+     call buf2cmat_new(kout,ibufrtype, isubtype, iobstype, icodetype) 
+     isensor = hdr(iobs, i_sensor)
+     isatid = sat(iobs, k_satid)
+!*AF set other MARS keys
+     ireportype = -nvind
+     igroupid = -nvind
+     call map_reportype(igroupid, isatid, &
+                      & ibufrtype,isubtype,iobstype,icodetype,isensor,ireportype,isatinst)
+     hdr(iobs,i_obstype) = iobstype
+     hdr(iobs,i_codetype) = icodetype
+     hdr(iobs,i_reportype) = ireportype
+     hdr(iobs,i_groupid) = igroupid
+!*AF END 
 
 
 ENDDO   ! 1 to number of subsets

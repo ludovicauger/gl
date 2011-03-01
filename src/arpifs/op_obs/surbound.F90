@@ -1,5 +1,5 @@
 SUBROUTINE SURBOUND(&
- & KPROMA,KIDIA,KFDIA,KFLEV,&
+ & KPROMA,KIDIA,KFDIA,&
  & PAPHI,PQ,PT,PTS,PAPH,&
  & PWS,PVGRAT,PWL,PSN,PSLM,&
  & PES,PCPTGZ,PWET,PQS,PCPTS)  
@@ -28,7 +28,6 @@ SUBROUTINE SURBOUND(&
 !        KPROMA            - HORIZONTAL DIMENSION.                  (INPUT-C)
 !        KIDIA             - INDEX OF START POINT                   (INPUT-C)
 !        KFDIA             - INDEX OF END   POINT                   (INPUT-C)
-!        KFLEV             - NUMBER OF INPUT PRESSURE LEVELS        (INPUT-C)
 !        PAPHI (KPROMA)    - GEOPOTENTIAL MODEL LEVELS    M**2/S**2 (INPUT)
 !        PQ (KPROMA)       - SPECIFIC HUMIDITY ON THE LOWER
 !                            LEVEL.                         Kg/Kg   (INPUT)
@@ -89,7 +88,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KFLEV ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA) 

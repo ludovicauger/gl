@@ -1,0 +1,345 @@
+#!/bin/ksh
+
+:
+#plotPlev               version:  20060920
+set  -euxv
+
+#=======================================================================
+#
+#     Script plotPlev
+#     --------------------
+#                         
+#     Purpose     : Maps of monthly means pressure level analyses
+#     -------              
+#                               
+#     Usage       : plotPlev
+#     -----                    
+#                                            
+#     Parameters  : none
+#     ----------
+#                                                                
+#=======================================================================
+
+use doublemagics
+
+#======================================================================
+#   Some directories and environment variables
+#======================================================================
+export PPDIR=/var/tmp/mars/ppdir/linux2
+
+#JDCNDBG=1;                          export JDCNDBG
+
+PRNT=.false.
+#PRNT=.true.
+
+BINDIR=/era/work/monthly/bin
+GRBDIR=$ERAPRODUCTS/$EXPVER/endmonth
+PIXDIR=$ERAPRODUCTS/$EXPVER/pix
+CHECK_DIR $PIXDIR
+PIXDIR=$ERAPRODUCTS/$EXPVER/pix/plev
+CHECK_DIR $PIXDIR
+
+eomdate=$( newdate  $BASETIME  -24 )
+  YYYY=$( substring  $eomdate  1  4 )
+    MM=$( substring  $eomdate  5  6 )
+
+#  clean up:
+if [[ $MM -eq "01" ]] ; then
+  rm -f $PIXDIR/*gz || true
+else
+  rm -f $PIXDIR/*$YYYY$MM*gz || true
+fi
+
+for PAR in Geop Temp Wind DivW Omeg RHum SHum Ozon
+do
+
+for LVL in 925 850 500 300 150 070 030 010
+do
+
+# geopotential and wind contours, colours, arrows at different pressure levels
+if [ $LVL -le 300 ]
+then
+ CIG=80.
+ ARL=50.
+ COW='10.,20.,30.,40.,50.,60.,70.,80.,90.,100.,'
+ SCQ=1.e06
+ LBQ=mg/kg
+elif [ $LVL -le 500 ]
+then
+ CIG=80.
+ ARL=30.
+ COW='10.,20.,30.,40.,50.,60.,70.,80.,90.,100.,'
+ SCQ=1.e04
+ LBQ=dg/kg
+else
+ CIG=40.
+ ARL=20.
+ COW='05.,10.,15.,20.,25.,30.,35.,40.,45.,50.,'
+ SCQ=1.e03
+ LBQ=g/kg
+fi
+
+# specific humidity contours, colours, arrows at different pressure levels
+if [ $LVL -lt 150 ]
+then
+ SCQ=1.e06
+ LBQ=mg/kg
+ COQ=1.5,2.0,2.2,2.4,2.6,2.8,3.0,3.2,3.4,3.6,3.8,4.0,4.2,4.4,4.7,5.0,6.0,7.0,8.0,10.,
+elif [ $LVL -lt 300 ]
+then
+ SCQ=1.e05
+ LBQ='cg/kg'
+ COQ=0.5,1.0,1.5,2.0,2.5,3.0,4.0,5.0,6.0,8.0,10.,12.,14.,16.,18.,20.,22.,24.,26.,30.,
+elif [ $LVL -lt 500 ]
+then
+ SCQ=1.e04
+ LBQ=dg/kg
+ COQ=1.0,2.0,3.0,4.0,5.0,6.0,8.0,10.,12.,14.,16.,18.,20.,25.,30.,40.,50.,60.,80.,100.,
+else
+ SCQ=1.e03
+ LBQ=g/kg
+ COQ=0.5,1.0,1.5,2.0,2.5,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.,12.,14.,16.,18.,20.,22.,24.,
+fi
+
+cat > nageo << @@
+ &napix 
+        lulog=6,print=$PRNT,printio=.false.,
+        wkstn='ps_artwork',
+        colcoast='BROWN',thicoast=2,levtype=001,
+        label1="$EXPVER  monthly/daily mean. $YYYY$MM",
+        expA='$EXPVER',direcA='$GRBDIR',filtypA='anpl_moda',levtype=100,
+        yearAb=$YYYY,yearAe=$YYYY,monthAb=$MM,monthAe=$MM,
+        dayA=01,hourA=00,fclenA=00,typeA=02,streamA=1071,
+        nhsh(1)='AI',clon(1)=000.,legend(1)='ON',
+        nhsh(2)='PS',polscal(2)=80.,
+        nproj=2,isolin='ON','ON','ON','ON',conlab='OFF',
+        shade='ON',hilo='ON',hilorad=50.,hilosize=0.30,hilofor='(i3)',
+@@
+cat > napix_Geop << @@
+        label2='geopotential of the $LVL hPa. surface',legtext='gpm.',
+        parA=129,levA=$LVL,scaA=0.10197,conint=$CIG,
+        shade='ON',clockwp=.t.,hilofor='(i5)',
+        hslminp='WHITE',hslmaxp='BLUE',
+ &end
+@@
+
+cat > napix_Temp << @@
+        label2='temperature at $LVL hPa.',legtext='#272C',
+        parA=130,levA=$LVL,sub=273.15,conint=2.,
+        shade='ON',clockwp=.t.,
+        hslminp='BLUE',hslmaxp='RED',
+ &end
+@@
+
+cat > napix_RHum << @@
+        label2='relative humidity at $LVL hPa. ',legtext='%%',
+        parA=157,levA=$LVL,scaA=1.,
+        nclp=10,clockwp=.t.,nclm=00,clockwm=.t.,
+        hslminp='WHITE',hslmaxp='BLUE',
+        conlisp=10.,20.,30.,40.,50.,60.,70.,80.,90.,100.,
+ &end
+@@
+
+cat > napix_SHum << @@
+        label2='specific humidity at $LVL hPa.',
+        parA=133,levA=$LVL,scaA=$SCQ,legtext='$LBQ',
+        clockwp=.f.,shade='ON',isolin='ON',hilofor='(f6.1)',
+        nclp=20,clockwp=.t.,nclm=00,clockwm=.t.,
+        hslminp='WHITE',hslmaxp='BLUE',
+        conlisp=$COQ,
+ &end
+@@
+
+cat > napix_Wind << @@
+        label2='horizontal wind at $LVL hPa.',
+        parA=131,levA=$LVL,legtext='m/s',
+        clockwp=.t.,shade='ON',isolin='OFF','OFF',
+        hslminp='CYAN',hslmaxp='BLUE',
+        nclp=10,conlisp=$COW
+        lvect=.true.,arrtyp='arrows',arrcol='BLACK',arrlen=$ARL,arrden=5.,arrthi=1,
+ &end
+@@
+
+cat > napix_DivW << @@
+        label2='divergent wind at $LVL hPa.',
+        parA=011,levA=$LVL,legtext='m/s',
+        clockwp=.t.,shade='ON',
+        hslminp='CYAN',hslmaxp='BLUE',isolin='OFF','OFF',
+        nclp=08,conlisp=1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,09.,10.,11.,13.,15.,
+        lvect=.true.,arrtyp='arrows',arrcol='BLACK',arrlen=5.,arrden=5.,arrthi=1,
+ &end
+@@
+
+
+cat > napix_Omeg << @@
+        label2='vertical motion at $LVL hPa.',scaA=100.,
+        parA=135,levA=$LVL,legtext='0.01Pa/s',isolin='OFF','OFF',
+        nclp=11,clockwp=.t.,nclm=11,clockwm=.t.,
+        hslminp='YELLOW',hslmaxp='RED',isolin='OFF',
+        hslminm='BLUE',hslmaxm='GREEN',
+        conlisp= 01., 02., 03., 04., 05., 07., 10., 15., 20., 25., 30.,
+        conlism=-30.,-25.,-20.,-15.,-10.,-07.,-05.,-04.,-03.,-02.,-01.,
+ &end
+@@
+
+cat > napix_Ozon << @@
+        label2='ozone concentration at $LVL hPa.',legtext='mg/kg',
+        parA=203,levA=$LVL,scaA=1.e06,conint=1.,polscal(2)=100.,
+        hslminp='RED',hslmaxp='MAGENTA',
+        nclp=20,clockwp=.f.,nclm=0,clockwm=.f.,hilofor='(f6.2)',
+        conlisp=0.01,0.02,0.04,0.07,0.10,0.15,0.20,0.40,0.70,1.00,2.,4.,6.,8.,10.,12.,14.,16.,18.,20.,
+ &end
+@@
+
+cat nageo napix_$PAR > napix
+PSFILE=${PAR}_${LVL}_$YYYY$MM
+
+$BINDIR/eramap_75 < napix
+chmod 644 ps*.ps
+
+mv ps_AI.ps $PIXDIR/${PSFILE}_AI.ps
+mv ps_PS.ps $PIXDIR/${PSFILE}_PS.ps
+gzip $PIXDIR/${PSFILE}_??.ps
+echo $PIXDIR/${PSFILE}_??.ps.gz 'is ready.'
+
+rm -f napix
+
+#-----------------------------------------------------
+#  here follows difference maps
+
+EXA=$EXPVER
+EXB=0001
+GDRA=$GRBDIR
+GDRB=/era/work/monthly/mean/$EXB/anpl
+
+
+cat > nageo << @@
+ &napix 
+        lulog=6,print=$PRNT,printio=$PRNT,
+        ps_file='ps.ps',wkstn='ps_artwork',
+        colcoast='BROWN',thicoast=2,
+        label2="$EXA  $YYYY$MM  differences to  $EXB  $YYYY$MM ",
+        expA='$EXA',direcA='$GDRA',filtypA='anpl_moda',streamA=1071,
+        yearAb=$YYYY,yearAe=$YYYY,monthAb=$MM,monthAe=$MM,
+        dayA=01,hourA=00,fclenA=00,typeA=02,
+        expB='$EXB',direcB='$GDRB',filtypB='anpl_moda',streamB=1071,
+        yearBb=$YYYY,yearBe=$YYYY,monthBb=$MM,monthBe=$MM,
+        dayB=01,hourB=00,fclenB=00,typeB=02,levtype=100,
+        nhsh(1)='AI',clon(1)=010.,legend(1)='ON',
+        nhsh(2)='PS',polscal(2)=80.
+        nproj=2,isolin='ON','ON','ON','ON',
+        shade='ON',hilo='ON',hilorad=50.,hilosize=0.33,hilofor='(i4)',
+@@
+
+
+cat > napix_Geop << @@
+        label1='geopotential at $LVL hPa.',legtext='gpm.',
+        parA=129,levA=$LVL,scaA=0.10197,
+        nclm=14,clockwm=.t.,nclp=14,clockwp=.t.,
+        hslminp='YELLOW',hslmaxp='RED',
+        hslminm='BLUE',hslmaxm='CYAN',
+        conlisp=  02., 04., 06., 08., 10., 12., 16., 24., 32., 40., 64., 80., 96.,128.,
+        conlism=-128.,-96.,-80.,-64.,-40.,-32.,-24.,-16.,-12.,-10.,-08.,-06.,-04.,-02.,
+ &end
+@@
+
+cat > napix_Temp << @@
+        label1='temperature at $LVL hPa.',legtext='#272C',
+        parA=130,levA=$LVL,scaA=1,
+        nclm=11,clockwm=.t.,nclp=11,clockwp=.t.,
+        hslminp='YELLOW',hslmaxp='RED',
+        hslminm='BLUE',hslmaxm='CYAN',
+        conlisp= 0.2, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.0, 10.,
+        conlism=-10.,-7.0,-5.0,-4.0,-3.0,-2.5,-2.0,-1.5,-1.0,-0.5,-0.2,
+ &end
+@@
+
+cat > napix_Wind << @@
+        label1='horizontal wind at $LVL hPa.',
+        parA=131,levA=$LVL,legtext='m/s',
+        clockwp=.t.,shade='ON',isolin='OFF','OFF',
+        hslminp='CYAN',hslmaxp='BLUE',
+        nclp=10,conlisp=0.5,1.0,1.5,2.0,3.0,4.0,5.0,7.0,10.,15.,
+        lvect=.true.,arrtyp='arrows',arrcol='BLACK',arrlen=20.,arrden=5.,arrthi=1,
+ &end
+@@
+
+cat > napix_DivW << @@
+        label1='divergent wind at $LVL hPa.',
+        parA=011,levA=$LVL,legtext='m/s',
+        clockwp=.t.,shade='ON',isolin='OFF','OFF',
+        hslminp='CYAN',hslmaxp='BLUE',
+        nclp=10,conlisp=0.5,1.0,1.5,2.0,2.5,3.0,3.5,4.0,4.5,5.0,
+        lvect=.true.,arrtyp='arrows',arrcol='BLACK',arrlen=2.5,arrden=5.,arrthi=1,
+ &end
+@@
+
+cat > napix_Omeg << @@
+        label1='vertical motion at $LVL hPa.',
+        parA=135,levA=$LVL,scaA=100.,legtext='0.01Pa/s',
+        nclp=11,clockwp=.t.,nclm=11,clockwm=.t.,isolin='OFF','OFF',
+        hslminp='YELLOW',hslmaxp='RED',isolin='OFF',
+        hslminm='BLUE',hslmaxm='GREEN',
+        conlisp= 01., 02., 03., 04., 05., 07., 10., 15., 20., 25., 30.,
+        conlism=-30.,-25.,-20.,-15.,-10.,-07.,-05.,-04.,-03.,-02.,-01.,
+ &end
+@@
+
+cat > napix_RHum << @@
+        label1='relative humidity at $LVL hPa.',legtext='%%',
+        parA=157,levA=$LVL,scaA=1.,
+        nclm=10,clockwm=.f.,nclp=10,clockwp=.f.,
+        hslminp='GREEN',hslmaxp='BLUE',
+        hslminm='MAGENTA',hslmaxm='YELLOW',
+        conlisp= 05., 10., 15., 20., 25., 30., 35., 40., 45., 50.,
+        conlism=-50.,-45.,-40.,-35.,-30.,-25.,-20.,-15.,-10.,-05.,
+ &end
+@@
+
+cat > napix_SHum << @@
+        label1='specific humidity at $LVL hPa.',
+        parA=133,levA=$LVL,scaA=$SCQ,legtext='$LBQ',
+        clockwp=.f.,shade='ON',isolin='OFF','OFF',hilofor='(f6.1)',
+        nclp=14,clockwp=.f.,nclm=14,clockwm=.f.,
+        hslminp='GREEN',hslmaxp='BLUE',
+        hslminm='MAGENTA',hslmaxm='YELLOW',
+        conlisp= 0.1, 0.2, 0.4, 0.7, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.,
+        conlism=-10.,-8.0,-6.0,-5.0,-4.0,-3.0,-2.5,-2.0,-1.5,-1.0,-0.7,-0.4,-0.2,-0.1,
+ &end
+@@
+
+cat > napix_Ozon << @@
+        label1='ozone concentration at $LVL hPa.',legtext='mg/kg',
+        parA=203,levA=$LVL,scaA=1.e06,conint=1.,polscal(2)=100.,
+        nclp=15,clockwp=.f.,nclm=15,clockwm=.f.,hilofor='(f6.2)',
+        hslminp='CYAN',hslmaxp='BLUE',
+        hslminm='RED',hslmaxm='YELLOW',
+        conlisp=.01,  .02, .05,  .1, .2, .5, 1., 2., 4., 6., 8., 10.,12., 14., 16.,
+        conlism=-16.,-14.,-12.,-10.,-8.,-6.,-4.,-2.,-1.,-.5,-.2,-.1,-.05,-.02,-.01,
+ &end
+@@
+
+  cat nageo napix_$PAR > napix
+  cat napix
+  PSFILE=${PAR}_${LVL}_diff_$YYYY$MM
+
+  $BINDIR/eramap_75 < napix
+  mv ps_AI.ps $PIXDIR/${PSFILE}_AI.ps
+  mv ps_PS.ps $PIXDIR/${PSFILE}_PS.ps
+  gzip $PIXDIR/${PSFILE}_??.ps
+  echo $PIXDIR/${PSFILE}_??.ps.gz 'is ready.'
+  rm na* || true
+
+done
+done
+
+
+tar cvf zzz $PIXDIR/????_???_$YYYY${MM}_??.ps.gz
+ecp -o zzz ec:$FSROOT/$EXPVER/ps/maps/plev/maps_$YYYY$MM.ps.gz.tar
+echo ec:$FSROOT/$EXPVER/ps/maps/plev/maps_$YYYY$MM.ps.gz.tar  'written to ECFS'
+
+tar cvf zzz $PIXDIR/????_???_diff_$YYYY${MM}_??.ps.gz
+ecp -o zzz ec:$FSROOT/$EXPVER/ps/maps/plev/diff_$YYYY$MM.ps.gz.tar
+echo ec:$FSROOT/$EXPVER/ps/maps/plev/diff_$YYYY$MM.ps.gz.tar  'written to ECFS'
+
+exit

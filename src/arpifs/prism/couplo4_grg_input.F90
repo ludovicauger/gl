@@ -195,19 +195,10 @@ IF (IGRG == 0 ) THEN
           ENDDO
          ENDDO
       ENDDO
-!     ELSE
-!       GFL(:,:,YGFLC(IGFL_TEND)%MP,:) = 0.0_JPRB
-!     ENDIF
-  ENDIF 
- ELSE
-
+   ENDIF
+ ELSE ! LDIFF
   IF (LGRGSFC) SD_VF(:,YSD_VF%YGRGFLX(IGRG)%MP,:) = 0.0_JPRB
-  
-  IF(IGFL_TEND > 0 ) THEN 
-   GFL(:,:,YGFLC(IGFL_TEND)%MP,:) = 0.0_JPRB 
-  ENDIF
-
- ENDIF ! (ELSE LDIFF) 
+ ENDIF 
 
  CASE('ifs_lchem' )
 
@@ -221,7 +212,11 @@ IF (IGRG == 0 ) THEN
       IBL=(JSTGLO-1)/NPROMA+1
       DO JLEV=1,NFLEVG
           DO J=ISTC,ICEND
+           IF( YGRG_NL(IGRG)%LDIFF ) THEN
            GFL(J,JLEV,YGFLC(IGFL_TEND)%MP,IBL) = GFL(J,JLEV,YGFLC(IGFL_TEND)%MP,IBL) + PLOCGP(J,JLEV,IBL)
+           ELSE
+           GFL(J,JLEV,YGFLC(IGFL_TEND)%MP,IBL) = PLOCGP(J,JLEV,IBL)
+           ENDIF
           ENDDO
       ENDDO
     ENDDO

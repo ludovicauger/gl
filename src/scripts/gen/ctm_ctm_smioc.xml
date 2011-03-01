@@ -1,0 +1,1729 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prismcomponent local_name="ctm" long_name="chemical transport model"
+  simulated="atmospheric_chemistry"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.ecmwf.int/services/prepifs/   ./smioc.xsd">
+  <code>
+    <laboratory>NEC-CCRLE</laboratory>
+    <contact>Rene Redler (redler@ccrl-nece.de)</contact>
+    <documentation>simple test</documentation>
+    <Fortran_units>
+      <min_value>1</min_value>
+      <max_value>6</max_value>
+    </Fortran_units>
+  </code>
+  <gridfamily local_name="chemistry_grid_3d">
+    <grid local_name="ctm_grid_3d">
+      <physical_space long_name="global atmosphere">
+        <longitude_dimension units="degrees_east">
+          <valid_min>0.0</valid_min>
+          <valid_max>360.0</valid_max>
+        </longitude_dimension>
+        <latitude_dimension units="degrees_north">
+          <valid_min>-91.0</valid_min>
+          <valid_max>91.0</valid_max>
+        </latitude_dimension>
+        <vertical_dimension positive="up" units="meters">
+          <valid_min>0.0</valid_min>
+          <valid_max>90.0</valid_max>
+        </vertical_dimension>
+      </physical_space>
+      <sampled_space grid_type="PRISM_reglonlatvrt" pole_covered="false">
+        <indexing_dimension local_name="i" periodic="true" time_dependency="false">
+          <extent>192</extent>
+        </indexing_dimension>
+        <indexing_dimension local_name="j" time_dependency="false">
+          <extent>96</extent>
+        </indexing_dimension>
+        <indexing_dimension local_name="k" time_dependency="false">
+          <extent>19</extent>
+        </indexing_dimension>
+      </sampled_space>
+      <compute_space>
+        <points local_name="center"/>
+      </compute_space>
+    </grid>
+  </gridfamily>
+  <gridfamily local_name="chemistry_grid_2d">
+    <grid local_name="ctm_grid_2d">
+      <physical_space long_name="global atmosphere">
+        <longitude_dimension units="degrees_east">
+          <valid_min>0.0</valid_min>
+          <valid_max>+360.0</valid_max>
+        </longitude_dimension>
+        <latitude_dimension units="degrees_north">
+          <valid_min>-91.0</valid_min>
+          <valid_max>+91.0</valid_max>
+        </latitude_dimension>
+        <vertical_dimension positive="up" units="meters">
+          <valid_min>0.0</valid_min>
+          <valid_max>0.0</valid_max>
+        </vertical_dimension>
+      </physical_space>
+      <sampled_space grid_type="PRISM_reglonlatvrt" pole_covered="false">
+        <indexing_dimension local_name="i" periodic="true" time_dependency="false">
+          <extent>192</extent>
+        </indexing_dimension>
+        <indexing_dimension local_name="j" time_dependency="false">
+          <extent>96</extent>
+        </indexing_dimension>
+        <indexing_dimension local_name="k" time_dependency="false">
+          <extent>1</extent>
+        </indexing_dimension>
+      </sampled_space>
+      <compute_space>
+        <points local_name="center"/>
+      </compute_space>
+    </grid>
+  </gridfamily>
+  <gridfamily local_name="chemistry_spec_3d">
+    <grid local_name="ctm_spec_3d">
+      <sampled_space grid_type="PRISM_gridless" pole_covered="false">
+        <indexing_dimension local_name="i" periodic="false" time_dependency="false">
+          <extent>600</extent>
+        </indexing_dimension>
+        <indexing_dimension local_name="j" time_dependency="false">
+          <extent>19</extent>
+        </indexing_dimension>
+        <indexing_dimension local_name="k" time_dependency="false">
+          <extent>1</extent>
+        </indexing_dimension>
+      </sampled_space>
+      <compute_space>
+        <points local_name="center"/>
+      </compute_space>
+    </grid>
+  </gridfamily>
+  <gridfamily local_name="chemistry_spec_2d">
+    <grid local_name="ctm_spec_2d">
+      <sampled_space grid_type="PRISM_gridless" pole_covered="false">
+        <indexing_dimension local_name="i" periodic="false" time_dependency="false">
+          <extent>600</extent>
+        </indexing_dimension>
+        <indexing_dimension local_name="j" time_dependency="false">
+          <extent>1</extent>
+        </indexing_dimension>
+        <indexing_dimension local_name="k" time_dependency="false">
+          <extent>1</extent>
+        </indexing_dimension>
+      </sampled_space>
+      <compute_space>
+        <points local_name="center"/>
+      </compute_space>
+    </grid>
+  </gridfamily>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_t" long_name="Temperature">
+    <transient_standard_name>atmosphere_temperature</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>K</physical_units>
+      <valid_min>-1.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_t">
+	    <corresp_transi_out_name>ifs_t</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	    <middle_transformation>
+	      <interpolation>
+		<interp2D>
+		  <bilinear>
+		    <para_search>local</para_search>
+		    <if_masked>novalue</if_masked>
+		  </bilinear>
+		</interp2D>
+		<interp1D>
+		  <none/>
+		</interp1D>
+	      </interpolation>
+	    </middle_transformation>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_q" long_name="CTM Humidity">
+    <transient_standard_name>atmosphere_humidity</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>kg/kg</physical_units>
+      <valid_min>-1.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_q">
+	    <corresp_transi_out_name>ifs_q</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	    <middle_transformation>
+	      <interpolation>
+		<interp2D>
+		  <bilinear>
+		    <para_search>local</para_search>
+		    <if_masked>novalue</if_masked>
+		  </bilinear>
+		</interp2D>
+		<interp1D>
+		  <none/>
+		</interp1D>
+	      </interpolation>
+	    </middle_transformation>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+#if LOUT_FLUX
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_qflx" long_name="CTM Surface latent heat flux">
+    <transient_standard_name>surface_qflx</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>kg/(m2*s)</physical_units>
+      <valid_min>-1100.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_2d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_qflx">
+	    <corresp_transi_out_name>ifs_qflx</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	    <middle_transformation>
+	      <interpolation>
+		<interp2D>
+		  <bilinear>
+		    <para_search>local</para_search>
+		    <if_masked>novalue</if_masked>
+		  </bilinear>
+		</interp2D>
+		<interp1D>
+		  <none/>
+		</interp1D>
+	      </interpolation>
+	    </middle_transformation>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_shflx" long_name="CTM Surface sensible heat flux">
+    <transient_standard_name>surface_shflx</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>W/m2</physical_units>
+      <valid_min>-1100.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_2d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_shflx">
+	    <corresp_transi_out_name>ifs_shflx</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	    <middle_transformation>
+	      <interpolation>
+		<interp2D>
+		  <bilinear>
+		    <para_search>local</para_search>
+		    <if_masked>novalue</if_masked>
+		  </bilinear>
+		</interp2D>
+		<interp1D>
+		  <none/>
+		</interp1D>
+	      </interpolation>
+	    </middle_transformation>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_ewss" long_name="CTM X-component of surface stress">
+    <transient_standard_name>surface_ewss</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>N/m2</physical_units>
+      <valid_min>-1100.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_2d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_ewss">
+	    <corresp_transi_out_name>ifs_ewss</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	    <middle_transformation>
+	      <interpolation>
+		<interp2D>
+		  <bilinear>
+		    <if_masked>novalue</if_masked>
+		  </bilinear>
+		</interp2D>
+		<interp1D>
+		  <none/>
+		</interp1D>
+	      </interpolation>
+	    </middle_transformation>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_nsss" long_name="CTM Y-component of surface stress">
+    <transient_standard_name>surface_nsss</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>N/m2</physical_units>
+      <valid_min>-1100.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_2d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_nsss">
+	    <corresp_transi_out_name>ifs_nsss</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	    <middle_transformation>
+	      <interpolation>
+		<interp2D>
+		  <bilinear>
+		    <para_search>local</para_search>
+		    <if_masked>novalue</if_masked>
+		  </bilinear>
+		</interp2D>
+		<interp1D>
+		  <none/>
+		</interp1D>
+	      </interpolation>
+	    </middle_transformation>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_sd" long_name="CTM snow depth">
+    <transient_standard_name>surface_sd</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>m</physical_units>
+      <valid_min>-1100.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_2d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_sd">
+	    <corresp_transi_out_name>ifs_sd</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	    <middle_transformation>
+	      <interpolation>
+		<interp2D>
+		  <bilinear>
+		    <para_search>local</para_search>
+		    <if_masked>novalue</if_masked>
+		  </bilinear>
+		</interp2D>
+		<interp1D>
+		  <none/>
+		</interp1D>
+	      </interpolation>
+	    </middle_transformation>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+#endif
+#if LOUT_COOR
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_slon" long_name="CTM sin of longitude">
+    <transient_standard_name>slongitude</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>degree</physical_units>
+      <valid_min>-1.0</valid_min>
+      <valid_max>1.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_slon">
+	    <corresp_transi_out_name>ifs_slon</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	    <middle_transformation>
+	      <interpolation>
+		<interp2D>
+		  <bilinear>
+		    <para_search>local</para_search>
+		    <if_masked>novalue</if_masked>
+		  </bilinear>
+		</interp2D>
+		<interp1D>
+		  <none/>
+		</interp1D>
+	      </interpolation>
+	    </middle_transformation>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_lat" long_name="CTM latitude ">
+    <transient_standard_name>latitude</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>degree/(m2*s)</physical_units>
+      <valid_min>-90.0</valid_min>
+      <valid_max>90.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_lat">
+	    <corresp_transi_out_name>ifs_lat</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	    <middle_transformation>
+	      <interpolation>
+		<interp2D>
+		  <bilinear>
+		    <para_search>local</para_search>
+		    <if_masked>novalue</if_masked>
+		  </bilinear>
+		</interp2D>
+		<interp1D>
+		  <none/>
+		</interp1D>
+	      </interpolation>
+	    </middle_transformation>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_lev" long_name="CTM level coordinate">
+    <transient_standard_name>level</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>number</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>90.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_lev">
+	    <corresp_transi_out_name>ifs_lev</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	    <middle_transformation>
+	      <interpolation>
+		<interp2D>
+		  <bilinear>
+		    <para_search>local</para_search>
+		    <if_masked>novalue</if_masked>
+		  </bilinear>
+		</interp2D>
+		<interp1D>
+		  <none/>
+		</interp1D>
+	      </interpolation>
+	    </middle_transformation>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+
+#endif
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_oro" long_name="CTM orography ">
+    <transient_standard_name>Orography</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>m</physical_units>
+      <valid_min>-500.0</valid_min>
+      <valid_max>9000.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_2d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_oro">
+	    <corresp_transi_out_name>ifs_oro</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	    <middle_transformation>
+	      <interpolation>
+		<interp2D>
+		  <bilinear>
+		    <para_search>local</para_search>
+		    <if_masked>novalue</if_masked>
+		  </bilinear>
+		</interp2D>
+		<interp1D>
+		  <none/>
+		</interp1D>
+	      </interpolation>
+	    </middle_transformation>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_lsm" long_name="CTM Land sea mask">
+    <transient_standard_name>Land-sea mask</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>number</physical_units>
+      <valid_min>-10.0</valid_min>
+      <valid_max>10.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_2d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_lsm">
+	    <corresp_transi_out_name>ifs_lsm</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	    <middle_transformation>
+	      <interpolation>
+		<interp2D>
+		  <bilinear>
+		    <para_search>local</para_search>
+		    <if_masked>novalue</if_masked>
+		  </bilinear>
+		</interp2D>
+		<interp1D>
+		  <none/>
+		</interp1D>
+	      </interpolation>
+	    </middle_transformation>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+#if LOUT_SPC
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_spdiv" long_name="CTM spectral divergence">
+    <transient_standard_name>spectral divergence</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>number</physical_units>
+      <valid_min>-1000000.0</valid_min>
+      <valid_max>100000.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_spec_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_spdiv">
+	    <corresp_transi_out_name>ifs_spdiv</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_spvor" long_name="CTM spectral vorticity">
+    <transient_standard_name>spectral vorticity</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>number</physical_units>
+      <valid_min>-1000000.0</valid_min>
+      <valid_max>100000.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_spec_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_spvor">
+	    <corresp_transi_out_name>ifs_spvor</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_spinf3d" long_name="CTM spectral information">
+    <transient_standard_name>spectral information</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>number</physical_units>
+      <valid_min>-100000000.0</valid_min>
+      <valid_max>10000000.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_spec_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_spinf3d">
+	    <corresp_transi_out_name>ifs_spinf3d</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_spsp" long_name="CTM spectral surface pressure">
+    <transient_standard_name>spectral surface pressure</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>number</physical_units>
+      <valid_min>-100000000.0</valid_min>
+      <valid_max>10000000.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_spec_2d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_spsp">
+	    <corresp_transi_out_name>ifs_spsp</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_spinf2d" long_name="CTM spectral information 2d">
+    <transient_standard_name>spectral information 2d</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>number</physical_units>
+      <valid_min>-100000000.0</valid_min>
+      <valid_max>10000000.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_spec_2d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_spinf2d">
+	    <corresp_transi_out_name>ifs_spinf2d</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+#endif
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_u" long_name="CTM zonal wind velocity">
+    <transient_standard_name>atmosphere_uwind</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>m/s</physical_units>
+      <valid_min>-1000.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_u">
+	    <corresp_transi_out_name>ifs_u</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	    <middle_transformation>
+	      <interpolation>
+		<interp2D>
+          	  <bilinear>
+		    <para_search>local</para_search>
+		    <if_masked>novalue</if_masked>
+                    </bilinear>
+		</interp2D>
+		<interp1D>
+		  <none/>
+		</interp1D>
+	      </interpolation>
+	    </middle_transformation>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_v" long_name="CTM meridional wind velocity">
+    <transient_standard_name>atmosphere_vwind</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>m/s</physical_units>
+      <valid_min>-1000.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_v">
+	    <corresp_transi_out_name>ifs_v</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	    <middle_transformation>
+	      <interpolation>
+		<interp2D>
+		  <bicubic>
+		    <para_search>local</para_search>
+		    <if_masked>novalue</if_masked>
+                     <bicubic_method>sixteen</bicubic_method>
+		  </bicubic>
+		</interp2D>
+		<interp1D>
+		  <none/>
+		</interp1D>
+	      </interpolation>
+	    </middle_transformation>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_sp" long_name="CTM Surface Pressure">
+    <transient_standard_name>surface_pressure</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>hPa</physical_units>
+      <valid_min>300.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_2d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<input>
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <origin transi_in_name="ctm_ctm_sp">
+	    <corresp_transi_out_name>ifs_sp</corresp_transi_out_name>
+	    <component_name>ifs</component_name>
+	    <middle_transformation>
+	      <interpolation>
+		<interp2D>
+		  <bilinear>
+		    <para_search>local</para_search>
+		    <if_masked>novalue</if_masked>
+		  </bilinear>
+		</interp2D>
+		<interp1D>
+		  <none/>
+		</interp1D>
+	      </interpolation>
+	    </middle_transformation>
+	  </origin>
+	  <debug_mode>false</debug_mode>
+	</input>
+      </intent>
+  </transient>
+#if LOUT_CO
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+ <transient local_name="ctm_in_co" long_name="CTM CO input">
+    <transient_standard_name>atmosphere_co</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>kg/kg</physical_units>
+      <valid_min>-1.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+    <computation mask="false" mask_time_dependency="false" method_type="mean">
+      <associated_gridfamily local_name="chemistry_grid_3d"/>
+      <associated_compute_space local_name="center"/>
+    </computation>
+    <intent>
+      <input>
+        <minimal_period>
+          <nbr_hours>1</nbr_hours>
+        </minimal_period>
+        <exchange_date>
+          <period>
+            <hour>1</hour>
+          </period>
+        </exchange_date>
+        <origin transi_in_name="ctm_ctm_in_co">
+          <corresp_transi_out_name>ifs_out_co</corresp_transi_out_name>
+          <component_name>ifs</component_name>
+          <middle_transformation>
+            <interpolation>
+              <interp2D>
+                <bilinear>
+                  <para_search>local</para_search>
+                  <if_masked>novalue</if_masked>
+                 </bilinear>
+              </interp2D>
+              <interp1D>
+                <none/>
+              </interp1D>
+            </interpolation>
+          </middle_transformation>
+        </origin>
+        <debug_mode>false</debug_mode>
+      </input>
+    </intent>
+  </transient>
+#endif
+#if LOUT_HCHO
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+ <transient local_name="ctm_in_ch2o" long_name="CTM HCHO input">
+    <transient_standard_name>atmosphere_ch2o</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>kg/kg</physical_units>
+      <valid_min>-1.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+    <computation mask="false" mask_time_dependency="false" method_type="mean">
+      <associated_gridfamily local_name="chemistry_grid_3d"/>
+      <associated_compute_space local_name="center"/>
+    </computation>
+    <intent>
+      <input>
+        <minimal_period>
+          <nbr_hours>1</nbr_hours>
+        </minimal_period>
+        <exchange_date>
+          <period>
+            <hour>1</hour>
+          </period>
+        </exchange_date>
+        <origin transi_in_name="ctm_ctm_in_ch2o">
+          <corresp_transi_out_name>ifs_out_ch2o</corresp_transi_out_name>
+          <component_name>ifs</component_name>
+          <middle_transformation>
+            <interpolation>
+              <interp2D>
+                <bilinear>
+                  <para_search>local</para_search>
+                  <if_masked>novalue</if_masked>
+                 </bilinear>
+              </interp2D>
+              <interp1D>
+                <none/>
+              </interp1D>
+            </interpolation>
+          </middle_transformation>
+        </origin>
+        <debug_mode>false</debug_mode>
+      </input>
+    </intent>
+  </transient>
+#endif
+#if LOUT_SO2
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+ <transient local_name="ctm_in_so2" long_name="CTM SO2 input">
+    <transient_standard_name>atmosphere_so2</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>kg/kg</physical_units>
+      <valid_min>-1.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+    <computation mask="false" mask_time_dependency="false" method_type="mean">
+      <associated_gridfamily local_name="chemistry_grid_3d"/>
+      <associated_compute_space local_name="center"/>
+    </computation>
+    <intent>
+      <input>
+        <minimal_period>
+          <nbr_hours>1</nbr_hours>
+        </minimal_period>
+        <exchange_date>
+          <period>
+            <hour>1</hour>
+          </period>
+        </exchange_date>
+        <origin transi_in_name="ctm_ctm_in_so2">
+          <corresp_transi_out_name>ifs_out_so2</corresp_transi_out_name>
+          <component_name>ifs</component_name>
+          <middle_transformation>
+            <interpolation>
+              <interp2D>
+                <bilinear>
+                  <para_search>local</para_search>
+                  <if_masked>novalue</if_masked>
+                 </bilinear>
+              </interp2D>
+              <interp1D>
+                <none/>
+              </interp1D>
+            </interpolation>
+          </middle_transformation>
+        </origin>
+        <debug_mode>false</debug_mode>
+      </input>
+    </intent>
+  </transient>
+#endif
+#if LOUT_NOX
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+ <transient local_name="ctm_in_nox" long_name="CTM NOX input">
+    <transient_standard_name>atmosphere_nox</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>kg/kg</physical_units>
+      <valid_min>-1.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+    <computation mask="false" mask_time_dependency="false" method_type="mean">
+      <associated_gridfamily local_name="chemistry_grid_3d"/>
+      <associated_compute_space local_name="center"/>
+    </computation>
+    <intent>
+      <input>
+        <minimal_period>
+          <nbr_hours>1</nbr_hours>
+        </minimal_period>
+        <exchange_date>
+          <period>
+            <hour>1</hour>
+          </period>
+        </exchange_date>
+        <origin transi_in_name="ctm_ctm_in_nox">
+          <corresp_transi_out_name>ifs_out_nox</corresp_transi_out_name>
+          <component_name>ifs</component_name>
+          <middle_transformation>
+            <interpolation>
+              <interp2D>
+                <bilinear>
+                  <para_search>local</para_search>
+                  <if_masked>novalue</if_masked>
+                 </bilinear>
+              </interp2D>
+              <interp1D>
+                <none/>
+              </interp1D>
+            </interpolation>
+          </middle_transformation>
+        </origin>
+        <debug_mode>false</debug_mode>
+      </input>
+    </intent>
+  </transient>
+#endif
+#if LOUT_GO3
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+ <transient local_name="ctm_in_o3" long_name="CTM O3 input">
+    <transient_standard_name>atmosphere_o3</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>kg/kg</physical_units>
+      <valid_min>-1.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+    <computation mask="false" mask_time_dependency="false" method_type="mean">
+      <associated_gridfamily local_name="chemistry_grid_3d"/>
+      <associated_compute_space local_name="center"/>
+    </computation>
+    <intent>
+      <input>
+        <minimal_period>
+          <nbr_hours>1</nbr_hours>
+        </minimal_period>
+        <exchange_date>
+          <period>
+            <hour>1</hour>
+          </period>
+        </exchange_date>
+        <origin transi_in_name="ctm_ctm_in_o3">
+          <corresp_transi_out_name>ifs_out_o3</corresp_transi_out_name>
+          <component_name>ifs</component_name>
+          <middle_transformation>
+            <interpolation>
+              <interp2D>
+                <bilinear>
+                  <para_search>local</para_search>
+                  <if_masked>novalue</if_masked>
+                 </bilinear>
+              </interp2D>
+              <interp1D>
+                <none/>
+              </interp1D>
+            </interpolation>
+          </middle_transformation>
+        </origin>
+        <debug_mode>false</debug_mode>
+      </input>
+    </intent>
+  </transient>
+#endif
+
+#if LIN_GRG
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_pchem_co" long_name="CTM Chemistry Production CO">
+    <transient_standard_name>chemistry_p_co</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>mol/s</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_pchem_co">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_pchem_co</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_lchem_co" long_name="CTM Chemistry Loss rate CO">
+    <transient_standard_name>chemistry_l_co</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>1/s</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_lchem_co">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_lchem_co</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_conc_co" long_name="CTM Concentration CO">
+    <transient_standard_name>concentration_co</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>kg/kg</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_conc_co">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_conc_co</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+
+  <transient local_name="ctm_pchem_o3" long_name="CTM Chemistry Production O3">
+    <transient_standard_name>chemistry_p_o3</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>mol/s</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_pchem_o3">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_pchem_o3</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_lchem_o3" long_name="CTM Chemistry Loss rate O3">
+    <transient_standard_name>chemistry_l_o3</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>1/s</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_lchem_o3">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_lchem_o3</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_conc_o3" long_name="CTM Concentration O3">
+    <transient_standard_name>concentration_o3</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>kg/kg</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_conc_o3">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_conc_o3</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+
+# if LIN_NO2
+  <transient local_name="ctm_conc_no2" long_name="CTM Concentration NO2">
+    <transient_standard_name>concentration_no2</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>kg/kg</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_conc_no2">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_conc_no2</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+#endif
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+#if LIN_SO2
+  <transient local_name="ctm_pchem_so2" long_name="CTM Chemistry Production SO2">
+    <transient_standard_name>chemistry_p_so2</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>mol/s</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_pchem_so2">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_pchem_so2</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_lchem_so2" long_name="CTM Chemistry Loss rate SO2">
+    <transient_standard_name>chemistry_l_so2</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>1/s</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_lchem_so2">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_lchem_so2</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_conc_so2" long_name="CTM Concentration SO2">
+    <transient_standard_name>concentration_so2</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>kg/kg</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_conc_so2">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_conc_so2</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+#endif
+
+  <transient local_name="ctm_pchem_nox" long_name="CTM Chemistry Production NOX">
+    <transient_standard_name>chemistry_p_nox</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>mol/s</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_pchem_nox">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_pchem_nox</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_lchem_nox" long_name="CTM Chemistry Loss rate NOX">
+    <transient_standard_name>chemistry_l_nox</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>1/s</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_lchem_nox">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_lchem_nox</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_conc_nox" long_name="CTM Concentration NOX">
+    <transient_standard_name>concentration_nox</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>kg/kg</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_conc_nox">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_conc_nox</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_pchem_ch2o" long_name="CTM Chemistry Production CH2O">
+    <transient_standard_name>chemistry_p_ch2o</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>mol/s</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_pchem_ch2o">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_pchem_ch2o</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_lchem_ch2o" long_name="CTM Chemistry Loss rate CH2O">
+    <transient_standard_name>chemistry_l_ch2o</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>1/s</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_lchem_ch2o">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_lchem_ch2o</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+<!--
+ !+ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ !-->
+  <transient local_name="ctm_conc_ch2o" long_name="CTM Concentration CH2O">
+    <transient_standard_name>concentration_ch2o</transient_standard_name>
+    <physics transient_type="single">
+      <physical_units>kg/kg</physical_units>
+      <valid_min>0.0</valid_min>
+      <valid_max>1100.0</valid_max>
+    </physics>
+    <numerics datatype="xs:double"/>
+      <computation mask="false" mask_time_dependency="false" method_type="mean">
+	<associated_gridfamily local_name="chemistry_grid_3d"/>
+	  <associated_compute_space local_name="center"/>
+      </computation>
+      <intent>
+	<output transi_out_name="ctm_conc_ch2o">
+	  <minimal_period>
+	    <nbr_hours>1</nbr_hours>
+	  </minimal_period>
+	  <exchange_date>
+	    <period>
+	      <hour>1</hour>
+	    </period>
+	  </exchange_date>
+	  <corresp_transi_in_name>ifs_ifs_conc_ch2o</corresp_transi_in_name>
+	  <component_name>ifs</component_name>
+	  <debug_mode>false</debug_mode>
+	</output>
+      </intent>
+  </transient>
+
+
+#endif
+</prismcomponent>

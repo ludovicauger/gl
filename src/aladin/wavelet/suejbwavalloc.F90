@@ -27,6 +27,7 @@ SUBROUTINE SUEJBWAVALLOC
 
 ! End Modifications
 !------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
@@ -46,15 +47,17 @@ USE YEMWAVELET,ONLY : NWAVITER  ,NWAVSCALES,NGPX      ,NGPY      , &
 USE YOMDIM    ,ONLY : NFLEVG 
 USE YOMCT0    ,ONLY : NPROC
 USE YOMMP    , ONLY : MYPROC
+
+!------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: JJ,JL,ICPULEFT,IPERCPU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------
-!------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUEJBWAVALLOC',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------
 
 WRITE (NULOUT,*) 'SUEJBWAVALLOC: STARTING ALLOCATION'
 
@@ -222,6 +225,6 @@ IF (LWAV_SP) THEN
 ENDIF
 WRITE(NULOUT,*) 'Allocated WAV_B_SIGMAB: ',SHAPE(WAV_B_SIGMAB_3D)
 
+!------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBWAVALLOC',1,ZHOOK_HANDLE)
-
 END SUBROUTINE SUEJBWAVALLOC

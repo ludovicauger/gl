@@ -1,0 +1,204 @@
+:
+#sat_crack_fb    version:  20071220
+set -eux
+
+##############################################################################
+# script to crack feedback for NOAA/DMSP/GEOS
+#  -> uses oldish programs (to be phased out) that allow decoding
+#     noaa,dmsp,geos-feedback files resulting in identical
+#     cracked formats (originally designed for bias calculations)
+#
+#  ouput : cracked feedback files 
+#          TSLOT_H != 1   : 1 file containing all data
+#          TSLOT_H = 1    : additionally 6 files containing 1h worth of data
+##############################################################################
+   
+
+#-----------------------------------------------------------------------------
+# Set up output files and namelist for decoding
+#-----------------------------------------------------------------------------
+   rm -rf fort.*
+
+   typeset -RZ3 idn sens
+
+   count=0
+   while (( count < NUM_SAT )) ; do
+     print " count loop setup files " $count
+
+     idn=${SATID[$count]}
+     sens=${SENSOR[$count]}
+     id=${idn}_${sens}
+
+# output for decoded feedback information
+     ln -s biasprep_${MODE}_${id}.${CALLTIME}_all.d     fort.$((30 + $count))
+# hourly output: link additionally 6 binary output files for each hour
+     if [[ $TSLOT_H -eq 1 ]] ; then
+       itime=$STARTTIME_C
+       while (( $itime <= $ENDTIME_C  )) ; do
+          hh=$(echo $itime | cut -c9-10)
+          [[ $(echo $hh | cut -c1) = 0 ]] && hh=$(echo $hh | cut -c2)
+          num=$(( 1000 + $count*100 + $hh ))
+          ln -s biasprep_${MODE}_${id}.${itime}.d  fort.$num
+          itime=$( newdate $itime +$TSLOT_H )
+       done
+     fi
+
+     count=$(($count + 1))
+   done
+
+# prepare NAMELIST FILE for FB - decoding/extraction program cycle_biasprep
+#----------------------
+
+# cracking programs internally reset sensor=0 for geos ..... :-(
+ [[ $MODE = geos ]] && set -A SENSOR  0  0  0 0 0 0 0 0 0 0
+ 
+ case $MODE in
+  ears)    select_datastream="SELECT_DATASTREAM = 1";;
+  pacrars) select_datastream="SELECT_DATASTREAM = 2";;
+  noaa)    select_datastream="SELECT_DATASTREAM = 0";;
+  *)       select_datastream="";;
+ esac
+
+ ys=$(echo $STARTTIME_C | cut -c1-4)
+ ms=$(echo $STARTTIME_C | cut -c5-6)
+ ds=$(echo $STARTTIME_C | cut -c7-8)
+ hs=$(echo $STARTTIME_C | cut -c9-10)
+ ye=$(echo $ENDTIME_C   | cut -c1-4)
+ me=$(echo $ENDTIME_C   | cut -c5-6)
+ de=$(echo $ENDTIME_C   | cut -c7-8)
+ he=$(echo $ENDTIME_C   | cut -c9-10)
+ ihourly=0
+ [[ $TSLOT_H -eq 1 ]] && ihourly=1
+ VARQC=0
+ FBCRACK_MCIDAS=${FBCRACK_MCIDAS:=0}
+
+ IFSMODE=${IFSMODE:=4d_inc}
+ if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat|early_delivery) ]]
+ then
+   ll4dvar='.TRUE.'
+ else
+   ll4dvar='.FALSE.'
+ fi
+
+    cat > nml_biasprep       << ENDA
+ &INPUTS
+  LL4DVAR = $ll4dvar
+  $select_datastream
+  IVARQC =  $VARQC
+  IMCIDAS =${FBCRACK_MCIDAS}
+  IYEAR0= $ys
+  IMON0 = $ms
+  IDAY0 = $ds
+  ITIM0 = $hs
+  IYEARZ= $ye
+  IMONZ = $me
+  IDAYZ = $de
+  ITIMZ = $he
+  YPFTABB="${FBFILE}"
+  NUMSATS=$NUM_SAT
+  IHOURLY(1) = $ihourly
+  IHOURLY(2) = $ihourly
+  IHOURLY(3) = $ihourly
+  IHOURLY(4) = $ihourly
+  IHOURLY(5) = $ihourly
+  IHOURLY(6) = $ihourly
+  IHOURLY(7) = $ihourly
+  IHOURLY(8) = $ihourly
+  IHOURLY(9) = $ihourly
+  IHOURLY(10)= $ihourly
+  SATS(1)  = ${SATID[0]}
+  SATS(2)  = ${SATID[1]}
+  SATS(3)  = ${SATID[2]}
+  SATS(4)  = ${SATID[3]}
+  SATS(5)  = ${SATID[4]}
+  SATS(6)  = ${SATID[5]}
+  SATS(7)  = ${SATID[6]}
+  SATS(8)  = ${SATID[7]}
+  SATS(9)  = ${SATID[8]}
+  SATS(10) = ${SATID[9]}
+  IRTYPES(1)  = ${SENSOR[0]}
+  IRTYPES(2)  = ${SENSOR[1]}
+  IRTYPES(3)  = ${SENSOR[2]}
+  IRTYPES(4)  = ${SENSOR[3]}
+  IRTYPES(5)  = ${SENSOR[4]}
+  IRTYPES(6)  = ${SENSOR[5]}
+  IRTYPES(7)  = ${SENSOR[6]}
+  IRTYPES(8)  = ${SENSOR[7]}
+  IRTYPES(9)  = ${SENSOR[8]}
+  IRTYPES(10) = ${SENSOR[9]}
+ /
+ENDA
+
+# run the decoding/extraction
+#-------------------------------------------------------
+
+   if [[ $MODE = geos ]] ; then
+     exec_biasprep="biasprep_fbcrack_geos"
+   elif [[ $MODE = @(noaa|ears|pacrars) ]] ; then
+     exec_biasprep="cycle_biasprep_1c"
+   elif [[ $MODE = dmsp ]] ; then
+     exec_biasprep="fbcrack_dmsp"
+   fi
+
+   \rm -f biasprep_${MODE}.err
+   DR_HOOK=0
+   ${exec_biasprep}  < nml_biasprep > biasprep_${MODE}.out 2> biasprep_${MODE}.err || \
+     { echo "ERROR: feedback cracking ${exec_biasprep} failed: EXPVER $EXPVER, TIME $CALLTIME, $MODE, $SATID, $SENSOR" | mail $RECIPIENT ; cat biasprep_${MODE}.err; exit 1 ; }
+     
+
+# check further if error in decoding
+#-----------------------------------
+   c_decode=0
+   nodat=0
+   if [[ -s biasprep_${MODE}.err ]] ; then
+     echo "some error in biasprep (decoding feedback file) / no data ?"
+     cat biasprep_${MODE}.err >> biasprep_${MODE}.out
+     cp  biasprep_${MODE}.out  $OUTDIR || :
+
+     nodat=$(cat biasprep_${MODE}.err | grep "no output records" | wc -l)
+     if [[ $nodat != 0 ]] ; then
+
+        mailx -s "problem_with_feedback_file" $RECIPIENT <<EOF
+        WARNING : Error in ${exec_biasprep} for: $EXPVER , $CALLTIME, ${MODE}
+                  Please check !
+EOF
+
+        rm -f fort.*
+     else
+        exit 1
+     fi
+   fi
+
+# successful execution / clean up
+#--------------------------------------
+
+  rm -rf nml_biasprep
+
+# move binary file with cracked FB-data to standard/main output file
+# if no hourly splitting requested
+#if [[ $TSLOT_H -ne 1 ]] ; then
+#   count=0
+#   while (( count < NUM_SAT )) ; do
+#
+#     idn=${SATID[$count]}
+#     # reset sensor to odb standard values
+#     [[ $idn > 050 && $idn < 060 ]] && sens=20
+#     [[ $idn > 250 && $idn < 260 ]] && sens=21
+#     id=${idn}_${sens}
+#     mv biasprep_${MODE}_${id}.${CALLTIME}_all.d  biasprep_${MODE}_${id}.${CALLTIME}.d
+#
+#     count=$(($count + 1))
+#   done
+#fi
+
+# save McIDAS overlay files to directory indicated by date
+if [[ ${FBCRACK_MCIDAS} != 0 ]] ; then
+   [[ ! -d $CALLTIME ]]    && mkdir -p -m 755 $CALLTIME
+   gzip *txt_*
+   mv *txt_*.gz $CALLTIME
+fi
+ 
+rm -f fort.*
+
+exit 0
+

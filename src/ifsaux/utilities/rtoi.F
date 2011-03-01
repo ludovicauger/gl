@@ -28,7 +28,8 @@ c-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
       integer i
 
       do i=1,n
-         int_v(i) = min(max(-2147483647,int(real_v(i))),2147483647)
+!J       int_v(i) = min(max(-2147483647,int(real_v(i))),2147483647)
+         int_v(i) = int(min(max(-2000000000.0,real_v(i)),2000000000.0))
       enddo
 
       return

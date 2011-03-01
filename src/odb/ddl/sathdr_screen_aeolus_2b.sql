@@ -12,7 +12,7 @@ SET $sonde_type = -1;
 CREATE VIEW sathdr_screen_aeolus_2b AS
   SELECT seqno,                        // r/o; MUST BE FIRST
          sonde_type,                   // r/o; MUST BE SECOND
-         azimuth     UPDATED,          // possibly updated
+         azimuth@aeolus_2b     UPDATED,          // possibly updated
          channel     UPDATED, // possibly updated
          bin2b       UPDATED, // possibly updated
          hlos_method UPDATED, // possibly updated

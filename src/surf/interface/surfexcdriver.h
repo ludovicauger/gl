@@ -5,9 +5,10 @@ SUBROUTINE SURFEXCDRIVER    (CDCONF &
  & , PTSTEP, PRVDIFTS &
 ! input data, non-tiled
  & , KTVL, KTVH, PCVL, PCVH &
+ & , PLAIL, PLAIH &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
- & , PHLICE,PTLICE,PTLWML & ! ENDUTRA 
+ & , PHLICE,PTLICE,PTLWML & 
  & , PWLMX, PUCURR, PVCURR &
 ! input data, soil
  & , PTSAM1M, PWSAM1M, KSOTY &
@@ -46,6 +47,8 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !    P. Viterbo       ECMWF May 2005   
 
 !  REVISION HISTORY:
+!    E. Dutra/G. Balsamo May 2008 Add lake tile
+!    S. Boussetta/G.Balsamo May 2009 Add lai
 
 !  INTERFACE: 
 
@@ -73,13 +76,15 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !                     library. Set K_VMASS=0 to use standard functions
 !      KTVL     :    Dominant low vegetation type
 !      KTVH     :    Dominant high vegetation type
-!      KSOTY    :    SOIL TYPE                                        (1-6)
+!      KSOTY    :    SOIL TYPE                                        (1-7)
 
 !    Reals (In):
 !      PTSTEP   :    Timestep
 !      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
 !      PCVL     :    Low vegetation fraction
 !      PCVH     :    High vegetation fraction
+!      PLAIL    :    Low vegetation LAI
+!      PLAIH    :    High vegetation LAI
 
 !    Reals with tile index (In): 
 !      PFRTI    :    TILE FRACTIONS                                   (0-1)
@@ -107,6 +112,9 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      PWSAM1M  :    SOIL MOISTURE ALL LAYERS                         m**3/m**3
 !      PTICE    :    Ice temperature, top slab                        K
 !      PTSNOW   :    Snow temperature                                 K
+!      PHLICE   :    Lake ice thickness                               m
+!      PTLICE   :    Lake ice temperature                             K
+!      PTLWML   :    Lake mean water temperature                      K
 !      PWLMX    :    Maximum interception layer capacity              kg/m**2
 !      PUCURR   :    u component of ocean surface current             m/s
 !      PVCURR   :    v component of ocean surface current             m/s
@@ -207,6 +215,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:)
@@ -216,9 +226,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOMLEV(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCPTGZLEV(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:)   ! ENDUTRA
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLICE(:)   ! ENDUTRA
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLWML(:)   ! ENDUTRA
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:)   
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLICE(:)  
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLWML(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHAR(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:) 

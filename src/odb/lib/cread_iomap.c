@@ -78,6 +78,12 @@ cread_iomap_(const int *handle,
 	for (;;) { /* POOL_LOOP */
 	  int poolno=0, fileno=0, offset=0, length=0, nrows=0;
 	  nelem = fscanf(fp, "%d %d %d %d %d\n",  &poolno, &fileno, &offset, &length, &nrows);
+/*AFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ *AF 24/08/09 bug found - if several "empty" databases are created and merged together
+ *AF it does not create the iomap structure (%nfileblocks is then 0) and cannot write it back
+ *AF when we close the database (because if a database exists but it empty we have -1 for poolno in
+ *AF the iomap file
+ *AF as a workaround, do create a table ("desc") which is then overwritten. */
 	  if (nelem != 5 || poolno < 1 || poolno > maxpools) break; /* POOL_LOOP */
 	  /* Pass data to Fortran-layer (after scaling offset & length to be byte-units) */
 	  if (length_multiplier > 1) {

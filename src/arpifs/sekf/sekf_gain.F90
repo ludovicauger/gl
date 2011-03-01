@@ -1,13 +1,5 @@
 SUBROUTINE SEKF_GAIN(KL,KBLOCK,KOBS,KVAR,POERR,PBACK,POBS,PMOD,POCGR,PINC,PCANER,PKMAT,KINFO)
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-USE YOMLUN    ,ONLY : NULOUT
-
-USE YOMSEKF   ,ONLY : NREF_BLOCK, NREF_GP
-
-#ifdef DOC
-
 !**** *SEKF_GAIN*  - Compute Kalman Gain
 
 !     Input parameters.
@@ -67,7 +59,12 @@ USE YOMSEKF   ,ONLY : NREF_BLOCK, NREF_GP
 !                              SCM setting to gain matrix setting
 
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE YOMLUN    ,ONLY : NULOUT
+
+USE YOMSEKF   ,ONLY : NREF_BLOCK, NREF_GP
 
 IMPLICIT NONE
 

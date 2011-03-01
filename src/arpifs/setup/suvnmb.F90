@@ -35,6 +35,7 @@ SUBROUTINE SUVNMB(KOUT)
 !                S. Saarinen  21-Nov-07  Two new variables from BoM/MetOffice ODB-port
 !                T. Montmerle 09/08/07   Add radar radial velocity
 !                R. Engelen   20-Oct-08  Move greenhouse gases to end of array
+!                J. Munoz Sab 26-Nov-09  Add real and imaginary part TB (L-band)
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,7 +59,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUVNMB',0,ZHOOK_HANDLE)
 
 NVNUMB(:) = -1
-NOVARIB     =  96
+NOVARIB     =  98
 NVNUMAX     = 215
 IF(NOVARIB > JPMXVAR)        THEN
   WRITE(KOUT,'(''0ERROR IN SUBROUTINE SUVNMB'')')
@@ -434,6 +435,10 @@ NVNUMB( 94) = 186   !CO2
 NVNUMB( 95) = 188   !CH4
 NVNUMB( 96) = 189   !N2O
 
+!*          1.96 Real and imaginary part TB L-band
+
+NVNUMB( 97) = 190   ! real
+NVNUMB( 98) = 191   ! imaginary
 !*
 !-----------------------------------------------------------------------
 

@@ -1,0 +1,75 @@
+%manual
+DESCRIPTION
+
+  aeolus_orbpre - Create Simulobs2odb metadata from Aeolus ORBPRE file
+
+DEPENDS ON
+
+  XML-writing capability
+
+CONSOLE
+
+  On failure, set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT 1600
+# QSUB -lt 1590
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat >$TMPDIR/obstat_init <<\_eof_obstat_init
+%include <obstat_init>
+_eof_obstat_init
+
+cat  >$TMPDIR/aeolus_orbpre  <<\_eof_aeolus_orbpre
+%include <aeolus_orbpre>
+_eof_aeolus_orbpre
+
+cat  >$TMPDIR/aeolus_geodetic2simulobs  <<\_eof_aeolus_geodetic2simulobs
+%include <aeolus_geodetic2simulobs>
+_eof_aeolus_geodetic2simulobs
+
+chmod u+x $TMPDIR/*
+
+#============================================================
+# initialize
+#============================================================
+export NPES=%NPES%
+
+task=%TASK%
+
+#========================================================================
+#  Get ECMA.aeolus* from ECFS, generate AUX_MET_12 files (EE format)
+#========================================================================
+
+CHECK_DIR $DATA/aeolus_EE
+
+%include <tmpdir.h>
+
+cd $DATA/aeolus_EE
+
+aeolus_orbpre
+aeolus_geodetic2simulobs
+
+ls -lrt
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

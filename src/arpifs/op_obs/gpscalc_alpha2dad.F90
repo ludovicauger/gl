@@ -1,14 +1,14 @@
-SUBROUTINE gpscalc_alpha2dad(kobs,   & ! no.of observations
-                          &  klev,   & ! no. of vertical levels
-                          &  khoriz, & ! no. of horizontal layers  ODD
-                          &  pdsep,   & ! the angular spacing 
-                          &  pa,      & ! impact parameter values
-                          &  prefrac, & ! refractivity
+SUBROUTINE gpscalc_alpha2dad(kobs,        & ! no.of observations
+                          &  klev,        & ! no. of vertical levels
+                          &  khoriz,      & ! no. of horizontal layers  ODD
+                          &  pdsep,       & ! the angular spacing 
+                          &  pa,          & ! impact parameter values
+                          &  prefrac,     & ! refractivity
                           &  prefrac_hat, &
-                          &  pradius, & ! radius values
+                          &  pradius,     & ! radius values
                           &  pradius_hat, &
-                          &  pnr,     & ! nr product
-                          &  pnr_hat, &
+                          &  pnr,         & ! nr product
+                          &  pnr_hat,     &
                           &  pa_path_hat, & ! the impact params at end points
                           &  palpha_hat)    ! 2d bending angles. 
 
@@ -32,10 +32,8 @@ SUBROUTINE gpscalc_alpha2dad(kobs,   & ! no.of observations
 
 !**   METHOD
 !     ------
-!    
 !     1) calculate the exponential decay of refractivity with nr between model levels
 !     2) evaluates the bending angle integral for each impact parameter
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -45,8 +43,6 @@ SUBROUTINE gpscalc_alpha2dad(kobs,   & ! no.of observations
 !     -------------
 !     Sean Healy      2004/10/26 : Original
 !     -------------------------------------------------------------------------
-
-
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -223,7 +219,6 @@ DO in=kobs,1,-1
  
 
 !  initialise bending angle value   
-!   
 
    zalpha_half_hat(1) = zalpha_half_hat(1) + palpha_hat(in)
    zalpha_half_hat(2) = zalpha_half_hat(2) + palpha_hat(in)
@@ -231,7 +226,6 @@ DO in=kobs,1,-1
    
 
 ! Forwrad bit
-!  
   
   
    DO iside = 2,1,-1 
@@ -364,7 +358,6 @@ DO in=kobs,1,-1
 
          zalpha_half(iside) = zalpha_half(iside) + zdalpha(i)
 
-!  
 ! change in angle made with local radius vector
 
 

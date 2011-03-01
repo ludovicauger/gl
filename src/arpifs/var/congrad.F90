@@ -135,7 +135,7 @@ REAL(KIND=JPRB) :: zbeta(2:kmaxit+1),zdelta(kmaxit),zv(kmaxit+1,kmaxit+1),&
  & zbnds(kmaxit),zritz(kmaxit+1),zwork(kmaxit+1,4),ztheta(kmaxit),&
  & zqg0(kmaxit+1),zdummy, zsstwrk(2*kmaxit)  
 
-REAL(KIND=JPRB) :: Z_DLA, ZTOL
+REAL(KIND=JPRB) :: Z_DLA, ZTOL,Z_DLAV(kmaxit+1)
 
 type(control_vector) ::YL_ZX0,YL_ZX1,YL_ZGRAD0,YL_ZW,YL_ZLANC1
 
@@ -333,9 +333,10 @@ Lanczos_loop : DO
 
 
 !--- orthonormalize gradient against previous gradients
-
+  Z_DLAV(1:iter)= DOT_PRODUCT(YDCGLWK(1:iter),YD_PGRAD)
   do jm=iter,1,-1
-    Z_DLA = DOT_PRODUCT(YD_PGRAD,YDCGLWK(jm))
+!    Z_DLA = DOT_PRODUCT(YD_PGRAD,YDCGLWK(jm))
+    Z_DLA=Z_DLAV(jm)
 
     CALL GSTATS(1233,0)
 !   YD_PGRAD%data = YD_PGRAD%data - Z_DLA*YDCGLWK(jm)%data

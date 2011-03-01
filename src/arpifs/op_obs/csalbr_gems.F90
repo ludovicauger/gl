@@ -14,10 +14,9 @@ SUBROUTINE CSALBR_GEMS(PTODRAY, PALB)
 !     OUTPUTS
 !     -------
 ! PSPHALBR : RAYLEIGH SPHERICAL ALBEDO
-! 
+
 !     EXTERNALS.
 !     ----------
-!         
 
 !     MODIFICATIONS.
 !     -------------

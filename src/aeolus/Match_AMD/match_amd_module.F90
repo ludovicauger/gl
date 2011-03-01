@@ -19,6 +19,8 @@ module Match_AMD_Module
   !        19-Oct-2007 P. Poli     split AMD_DataType in two parts:
   !                                AMD_HDR_DataType and AMD_BRC_DataType
   !        16-Jan-2008 J. de Kloe  phase out integer kind i_
+  !        11-Jun-2009 J. de Kloe  bugfix in timediff comparison
+  !
   !  #]
   !  #[ modules used
 
@@ -51,8 +53,8 @@ module Match_AMD_Module
   USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAl, GetIntAl,&
                               SetFAdoFull_or_Missing, &
                               DateTimeType, &
-                              get_averaged_datetime, get_time_difference
-!                              Construct_KVT_DateTime, maxlen_DateTime_KVT, &
+                              get_averaged_datetime, get_time_difference!, &
+!                              Construct_KVT_DateTime, maxlen_DateTime_KVT
   USE Logging, only: logmsg, &
                      log_debug,log_info,log_progress,log_warn,log_error
 
@@ -136,7 +138,12 @@ contains
     real(r8_)          :: AMD_lat, AMD_lon   ! in degrees
     TYPE(DateTimeType) :: AMD_datetime       ! struct
 
+    ! a parameter that controls how many cases to print in one of
+    ! the error messages
+    integer, parameter :: max_cases = 10
+
     ! other variables
+    integer        :: AllocStatus, i, count_cases
     integer        :: amd_profile
     integer        :: nr_of_AMD_profiles
     integer        :: closest_AMD_profile
@@ -147,8 +154,17 @@ contains
 
     !character(len=maxlen_DateTime_KVT) :: txt_DateTime_KVT
     character(len=50)                  :: txt_val1, txt_val2
-    character(len=1024)                :: txt
+    character(len=5000)                :: txt
     character(len=20)                  :: txt_BRC
+    character(len=20)                  :: txt_i
+
+    ! some arrays to store the matchup result for each AMD profile
+    ! for a given L1B BRC, to allow constructing some fancy
+    ! error messages in case of trouble
+    logical,   dimension(:), pointer :: profile_in_range
+    logical,   dimension(:), pointer :: profile_in_timewindow
+    real(r8_), dimension(:), pointer :: profile_time_diff
+    real(r8_), dimension(:), pointer :: profile_distance
 
     ! init
     error_flag = no_error
@@ -210,7 +226,7 @@ contains
 
        ! the Mie and Rayleigh channel might differ slightly in location
        ! when they have different rangebin definitions, but the difference
-       ! is so small, combined to the BRC size, that I will ignore this
+       ! is so small, compared to the BRC size, that I will ignore this
        ! for now. Also locations for upper and lower rangebins differs a bit,
        ! but again I will ignore this for now,
        ! so just take a copy of the lat,lon values for a
@@ -253,13 +269,33 @@ contains
        !print *,"L1B_datetime_mid = ",trim(txt_DateTime_KVT)," [UTC]"
        !print *,"L1B_lat_mid,L1B_lon_mid = ",L1B_lat_mid,L1B_lon_mid
        !print *,"================= end of test prints =================="
-       
+
        ! initialise
        closest_AMD_profile = -1
+       ! these closest_distance values are positive by convention
        closest_distance_all            = -1._r8_
        closest_distance_in_timewindow  = -1._r8_
+       ! these closest_time values are positive by convention
        closest_time_diff_all           = -1._r8_
        closest_time_diff_in_range      = -1._r8_
+
+       nullify(profile_in_range,profile_in_timewindow,&
+               profile_time_diff,profile_distance)
+       allocate(profile_in_range(size(AMD)),&
+                profile_in_timewindow(size(AMD)),&
+                profile_time_diff(size(AMD)),&
+                profile_distance(size(AMD)),&
+                stat=AllocStatus)
+       if (AllocStatus .ne. 0) then
+          error_flag = error_allocate
+          call logmsg(log_error,"Allocation problem in Find_Matching_AMD_Profile")
+          return
+       end if
+
+       profile_in_range(:)      = .false.
+       profile_in_timewindow(:) = .false.
+       profile_time_diff(:)     = missing_indicator_real
+       profile_distance(:)      = missing_indicator_real
 
        AMD_loop: do amd_profile=1,size(AMD)
           !  #[
@@ -267,16 +303,20 @@ contains
           ! no missing checks on AMD_lat, AMD_lon, AMD_datetime
           ! have been added yet (do we need them?)
           
-          ! calculate the time difference between the BRC and this AMD profile
+          ! calculate the time difference in [s] between the BRC and this AMD profile
           AMD_datetime = AMD(amd_profile)%Geoloc_ADS_off_nadir%DateTime ! [UTC]
           time_diff = get_time_difference(AMD_datetime,L1B_datetime_mid)
           
-          ! calculate the distance between the BRC and this AMD profile
+          ! calculate the distance in [km] between the BRC and this AMD profile
           AMD_lat = AMD(amd_profile)%Geoloc_ADS_off_nadir%Latitude * &
                     1.e-6_r8_ ! [convert 10^-6 degN to degN] 
           AMD_lon = AMD(amd_profile)%Geoloc_ADS_off_nadir%Longitude * &
                     1.e-6_r8_ ! [convert 10^-6 degE to degE]
           distance = get_distance(L1B_lat_mid,L1B_lon_mid,AMD_lat,AMD_lon)
+
+          ! store for later use
+          profile_time_diff(amd_profile) = time_diff ! may be negative
+          profile_distance( amd_profile) = distance  ! should never be negative!
 
           ! test prints
           !print *,"AMD profile nr. ",amd_profile,&
@@ -291,7 +331,9 @@ contains
           ! when collocation fails
           if ( (abs(time_diff) .lt. closest_time_diff_all) .or. &
                (closest_time_diff_all .lt. 0._r8_)              ) then
-             closest_time_diff_all   = time_diff
+             !print *,"changing closest_time_diff_all fpr AMD prof nr.",amd_profile
+             !print *,"old value: ",closest_time_diff_all," new value: ",time_diff
+             closest_time_diff_all   = abs(time_diff)
           end if
           
           ! remember overal closest location for all AMD profiles
@@ -305,18 +347,25 @@ contains
           ! now only consider AMD profiles inside the allowed range
           if ( distance .le. &
                AMD_Matchup_Params%Max_Allowed_Distance) then
+
+             ! remember that this profile was in range
+             profile_in_range(amd_profile) = .true.
+
              ! remember closest timestep for AMD profiles within range
              ! usefull for composing a logmsg afterwards
              ! when collocation fails
              if ( (abs(time_diff) .lt. closest_time_diff_in_range) .or. &
                   (closest_time_diff_in_range .lt. 0._r8_)              ) then
-                closest_time_diff_in_range = time_diff
+                closest_time_diff_in_range = abs(time_diff)
              end if
           end if
 
           ! now only consider AMD profiles inside the allowed timewindow
           if ( abs(time_diff) .le. &
                AMD_Matchup_Params%Max_Allowed_Time_Diff) then
+
+             ! remember that this profile was in the timewindow
+             profile_in_timewindow(amd_profile) = .true.
 
              ! remember overal closest location inside timewindow
              ! usefull for composing a logmsg afterwards
@@ -386,7 +435,55 @@ contains
                   trim(txt_val2)//" [s]"
           end if
 
-          if (len_trim(txt) .eq. 0) txt = "[not yet defined]"
+          if (len_trim(txt) .eq. 0) then
+             ! this may happen when there are some profiles inside the timewindow
+             ! and some others inside the allowed range, but when they do never
+             ! occur both for the same profile....
+             txt = "Some AMD profiles where within the allowed time window, and "//&
+                  "some others where within the allowed range, but not a single "//&
+                  "profile matched both conditions !!!!"
+
+             txt = trim(txt)//" AMD profiles in range are:"
+             count_cases = 0
+             rangeloop: do i=1,size(profile_in_range)
+                if (profile_in_range(i)) then
+                   count_cases = count_cases + 1
+                   write(txt_i,*) i
+                   txt = trim(txt)//' '//trim(txt_i)
+                   call SetFAdoFull_or_Missing(&
+                        profile_distance(i),txt_val1,error_flag)
+                   txt = trim(txt)//' (dist='//trim(txt_val1)//' km;'
+                   call SetFAdoFull_or_Missing(&
+                        profile_time_diff(i),txt_val1,error_flag)
+                   txt = trim(txt)//' timediff='//trim(txt_val1)//' s)'
+
+                   if (count_cases .eq. max_cases) then
+                      txt = trim(txt)//' [more cases remain, not printing them]'
+                      exit rangeloop
+                   end if
+                end if
+             end do rangeloop
+
+             txt = trim(txt)//" AMD profiles in the timewindow are:"
+             count_cases = 0
+             timewindowloop: do i=1,size(profile_in_timewindow)
+                if (profile_in_timewindow(i)) then
+                   count_cases = count_cases + 1
+                   write(txt_i,*) i
+                   txt = trim(txt)//' '//trim(txt_i)
+                   call SetFAdoFull_or_Missing(&
+                        profile_distance(i),txt_val1,error_flag)
+                   txt = trim(txt)//' (dist='//trim(txt_val1)//' km;'
+                   call SetFAdoFull_or_Missing(&
+                        profile_time_diff(i),txt_val1,error_flag)
+                   txt = trim(txt)//' timediff='//trim(txt_val1)//' s)'
+                   if (count_cases .eq. max_cases) then
+                      txt = trim(txt)//' [more cases remain, not printing them]'
+                      exit timewindowloop
+                   end if
+                end if
+             end do timewindowloop
+          end if
 
           write(txt_BRC,"(i8)", err=999) iBRC
 
@@ -406,12 +503,37 @@ contains
           ! measurement level as well using these pcd elements
           L2B_AMD_Collocations(:)%L2B_AMD_Collocation_QC = L2B_AMD_Coll_Failed
           L2B_AMD_Collocations(:)%L2B_AMD_Collocation_QC_Flags = 0_IntAuc
+
+          ! clean up
+          deallocate(profile_in_range, profile_in_timewindow, &
+                     profile_time_diff,profile_distance)
+
           return
        end if
-       ! the selected AMD profile
+
+       ! clean up
+       deallocate(profile_in_range, profile_in_timewindow, &
+                  profile_time_diff,profile_distance)
+
+       ! report the selected AMD profile
        which_AMD_DSR = closest_AMD_profile
        L2B_AMD_Collocations(:)%L2B_AMD_Collocation_QC = L2B_AMD_Coll_OK
        L2B_AMD_Collocations(:)%L2B_AMD_Collocation_QC_Flags = 0_IntAuc
+
+       !print *,"================= some test prints ===================="
+       !txt_DateTime_KVT = Construct_KVT_DateTime(L1B_datetime1)
+       !print *,"L1B_datetime1 = ",trim(txt_DateTime_KVT)," [UTC]"
+       !txt_DateTime_KVT = Construct_KVT_DateTime(L1B_datetime2)
+       !print *,"L1B_datetime2 = ",trim(txt_DateTime_KVT)," [UTC]"
+       !txt_DateTime_KVT = Construct_KVT_DateTime(L1B_datetime_mid)
+       !print *,"L1B_datetime_mid = ",trim(txt_DateTime_KVT)," [UTC]"
+       !
+       !txt_DateTime_KVT = Construct_KVT_DateTime(&
+       !                   AMD(closest_AMD_profile)%Geoloc_ADS_off_nadir%DateTime)
+       !print *,"datetime for selected AMD profile = ",&
+       !         trim(txt_DateTime_KVT)," [UTC]"
+       !print *,"================= end of test prints =================="
+       
     END IF
 
     return

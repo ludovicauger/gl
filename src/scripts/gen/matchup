@@ -1,0 +1,103 @@
+:
+#matchup            version:  20090313
+set  -euxv
+
+#=======================================================================
+#
+#     Script matchup
+#     ---------------
+#
+#     Purpose     : To pass CCMA data back to ECMA
+#     -------       
+#
+#     Usage       : matchup 
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#AF ncpus=%THREADS%
+# 18/05/09 matchup is not OpenMP for now
+ncpus=1
+
+cd $WDIR
+
+#=======================================================================
+# Has the ECMA database been used in the final trajectory run ?
+#=======================================================================
+
+if [[ $LVERIFY_SCREEN = true ]] ; then
+  fintraj=ECMA
+else
+  fintraj=CCMA
+fi
+
+#=======================================================================
+# Do you want to scan all available timeslots in one go (which is
+# the fast option, but potentially more memory demanding), or
+# do one timeslot at a time (the slow option) ?
+#=======================================================================
+
+if [[ $ncpus -gt 1 ]] ; then
+  fast_option=0
+else
+  fast_option=1
+fi
+
+if [[ $fast_option -eq 1 ]] ; then
+  tslarg="-T-1"
+else
+  tslarg=""  
+fi
+
+#=======================================================================
+# Matchup CCMA --> ECMA (over component databases)
+# Create also Direct Column Access for ECMAs (2nd time)
+# Use slower "-u" option only if ECMA's are to be 'archived'
+# Note that the "100-times" faster option "-n" can used, too, but
+# provides somewhat slower post-processing opportunities
+#=======================================================================
+
+if [[ $ODBSAVE_ECMA = true ]] ; then
+  update="-u"
+else
+  update="-n"
+fi
+
+export ODB_IO_METHOD_CCMA=5
+if [[ -d ECMA && -f ECMA/ECMA.dd ]] ; then
+    odbshuffle -iCCMA -oECMA -F$fintraj -lECMA $tslarg || {
+      echo "*** ERROR: odbshuffle failed while matching up CCMA to ECMA"
+      exit 1
+    }
+fi
+#AF we will create dca files after cleaning the ODBs (removing empty files)
+for d in ECMA.*
+do
+  if [[ -d $d && -f $d/ECMA.dd ]] ; then
+    dcagen -z -N $NPES -l ECMA -i $d -F $update
+  fi
+done
+unset ODB_IO_METHOD_CCMA
+wait
+
+#=======================================================================
+# Finally: Create up to date file lists for ALL ECMA-databases
+#=======================================================================
+
+for d in ECMA ECMA.*
+do
+   if [[ -d $d ]] ; then
+     dbname=$(echo "$d" | cut -f1 -d.)
+     create_flist -l $dbname -d $d
+   fi
+done
+wait
+
+#=======================================================================
+
+exit 0
+

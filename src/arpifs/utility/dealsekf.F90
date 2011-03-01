@@ -1,13 +1,5 @@
 SUBROUTINE DEALSEKF
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : LELAM
-USE YOMRFPB  , ONLY : RFPBUF   ,NSTARFPB
-USE YOMAFPB  , ONLY : AFPBUF
-
-#ifdef DOC
-
 !**** *FREEMEM*   - Routine to free memory used by pointer allocations
 
 !     Purpose.
@@ -45,7 +37,12 @@ USE YOMAFPB  , ONLY : AFPBUF
 !     --------------
 !        Original : 17-01-07
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMCT0   , ONLY : LELAM
+USE YOMRFPB  , ONLY : RFPBUF   ,NSTARFPB
+USE YOMAFPB  , ONLY : AFPBUF
 
 IMPLICIT NONE
 

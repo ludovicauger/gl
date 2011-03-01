@@ -1,8 +1,7 @@
 MODULE YOMVNMB
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
-USE PARCMA
+USE PARKIND1, ONLY : JPIM
+USE PARCMA,   ONLY : JPMXVAR
 
 IMPLICIT NONE
 
@@ -97,8 +96,8 @@ SAVE
 !     NVNUMB( 84)   I     GRG5: Ozone
 !     NVNUMB( 85)   I     Cloud optical depth  (COD) 
 !     NVNUMB( 86)   I     Ratio of fine mode to total aerosol optical depth at 0.55 microns (RAO) 
-!     NVNUMB( 87)   I     Aerosol reflectance multi-channel (RFA) 
-!     NVNUMB( 88)   I     Aerosol optical depth multi-channel (ODA) 
+!     NVNUMB( 87)   I     Aerosol optical depth multi-channel (ODA) 
+!     NVNUMB( 88)   I     Aerosol reflectance multi-channel (RFA) 
 !     NVNUMB( 89)   I     NORMALIZED SOIL MOISTURE (0-100%) 
 !     NVNUMB( 90)   I     SOIL MOISTURE 
 !     NVNUMB( 91)   I     Phase of aircraft flight (from BUFR-code 008004/BoM)
@@ -107,6 +106,9 @@ SAVE
 !     NVNUMB( 94)   I     GHG1: CO2
 !     NVNUMB( 95)   I     GHG2: CH4
 !     NVNUMB( 96)   I     GHG3: N2O
+!     NVNUMB( 97)   I     Real part brightness temperatures in L-band 
+!     NVNUMB( 98)   I     Imaginary part brightness temperatures in L-band  
+
 
 INTEGER(KIND=JPIM) :: NOVARIB  ,NVNUMAX
 INTEGER(KIND=JPIM) :: NVNUMB(JPMXVAR)

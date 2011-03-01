@@ -77,7 +77,8 @@ IF (LHOOK) CALL DR_HOOK('SATOBFREQ',0,ZHOOK_HANDLE)
             endif
          endif
 
-         if ((SATID == 254) .or. (SATID == 255) .or. (SATID == 256)) then  ! GOES-10,11,12
+         if ((SATID == 254) .or. (SATID == 255) .or. (SATID == 256) .or. & ! GOES-10,11,12
+          &  (SATID == 257)) then  ! GOES-13
             if(FREQ .gt. 0.461538D15-epsilon     .and. FREQ .lt. 0.461538D15+epsilon ) then
                ID_FREQ=1        ! VIS1 (0.65um)
             elseif(FREQ .gt. 0.405405D14-epsilon .and. FREQ .lt. 0.405405D14+epsilon ) then

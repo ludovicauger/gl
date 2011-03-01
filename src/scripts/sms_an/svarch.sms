@@ -1,0 +1,39 @@
+%manual
+Archiving of vectors for the simplified Kalman filter
+
+NAME
+
+  svarch - Archive (on ecfs) of vectors for the simplified Kalman filter
+
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT 520
+# QSUB -lt 500
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/svarch  <<\_eof_svarch
+%include <svarch>
+_eof_svarch
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Save the vectors on ecfs
+#========================================================================
+
+svarch
+
+%include <endt.h>

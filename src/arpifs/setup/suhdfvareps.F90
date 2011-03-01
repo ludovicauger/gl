@@ -4,8 +4,6 @@
 !OCL  NOUNROLL,NOPREEX,NOEVAL
 SUBROUTINE SUHDFVAREPS (KTT)
 
-#ifdef DOC
-
 !**** *SUHDFVAREPS*   - Modify hor-diffusion in VAREPS configuration
 
 !     Purpose.
@@ -45,13 +43,10 @@ SUBROUTINE SUHDFVAREPS (KTT)
 !        F. Vana 13-Jan-2009 : Updated call of SUHDF
 !     ------------------------------------------------------------------
 
-#endif
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : LNEWHD   ,HDIRVOR, HDIRDIV, HDIRT, HDIRQ
 USE YOMVAREPS, ONLY : HDIRVOR_MA, HDIRDIV_MA, HDIRT_MA, HDIRQ_MA, &
                      &HDIRVOR_MB, HDIRDIV_MB, HDIRT_MB, HDIRQ_MB, &

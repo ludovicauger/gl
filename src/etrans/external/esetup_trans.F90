@@ -1,6 +1,5 @@
-SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,&
- & LDLINEAR_GRID,LDSPLIT,&
- & KAPSETS,KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS,LDGRIDONLY)  
+SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
+ & KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS,PWEIGHT,LDGRIDONLY)  
 !**** *ESETUP_TRANS* - Setup transform package for specific resolution
 
 !     Purpose.
@@ -14,7 +13,7 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,&
 !     ----------
 !     CALL ESETUP_TRANS(...)
 
-!     Explicit arguments : LDSPLIT,KAPSETS are optional arguments
+!     Explicit arguments : KLOEN,LDSPLIT,LDLINEAR_GRID are optional arguments
 !     -------------------- 
 !     KSMAX - spectral truncation required
 !     KDGL  - number of x-rows in C+I+E area
@@ -23,7 +22,6 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,&
 !                 in C+I+E otherwise
 !     LDSPLIT - true if split latitudes in grid-point space [false]
 !     LDLINEAR_GRID - true if linear grid
-!     KAPSETS - Number of apple sets in the distribution [0]
 !     KTMAX - truncation order for tendencies?
 !     KRESOL - the resolution identifier
 !     KSMAX,KDGL,KTMAX and KLOEN are GLOBAL variables desribing the resolution
@@ -31,7 +29,7 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,&
 !     LDGRIDONLY - true if only grid space is required
 
 
-!     LDSPLIT and KAPSETS describe the distribution among processors of
+!     LDSPLIT describe the distribution among processors of
 !     grid-point data and has no relevance if you are using a single processor
  
 !     Method.
@@ -57,7 +55,7 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,&
 !        02-11-14 C. Fischer: soften test on KDGL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Nmiri       15-Nov-2007 Phasing with TFL 32R3
-!        M. Hortal     12-Nov-2010 Introduction of LNOEXTZ
+!        A.Bogatchev   16-Sep-2010 Phasing cy37
 
 !     ------------------------------------------------------------------
 
@@ -102,12 +100,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLOEN(:)
 LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDLINEAR_GRID 
 LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDSPLIT 
 LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDGRIDONLY
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KAPSETS 
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KTMAX 
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KRESOL 
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PEXWN 
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PEYWN 
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PTCDIS 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PWEIGHT(:)
 !ifndef INTERFACE
 
 ! Local variables
@@ -123,7 +121,7 @@ IF(.NOT.PRESENT(PTCDIS)) THEN
 ELSE
   TCDIS=PTCDIS
 ENDIF
-IF(MSETUP0 /= 1) THEN
+IF(MSETUP0 == 0) THEN
   CALL ABORT_TRANS('ESETUP_TRANS: SETUP_TRANS0 HAS TO BE CALLED BEFORE ESETUP_TRANS')
 ENDIF
 LLP1 = NPRINTLEV>0
@@ -164,7 +162,6 @@ G%LREDUCED_GRID = .FALSE.
 G%LINEAR_GRID = .FALSE.
 D%LGRIDONLY = .FALSE.
 D%LSPLIT = .FALSE.
-D%NAPSETS = 0
 
 ! NON-OPTIONAL ARGUMENTS
 R%NSMAX = KSMAX
@@ -209,9 +206,6 @@ ENDIF
 IF(PRESENT(LDSPLIT)) THEN
   D%LSPLIT = LDSPLIT
 ENDIF
-IF(PRESENT(KAPSETS)) THEN
-  D%NAPSETS = KAPSETS
-ENDIF
 
 IF(PRESENT(KTMAX)) THEN
   R%NTMAX = KTMAX
@@ -228,6 +222,20 @@ IF(PRESENT(LDLINEAR_GRID)) THEN
   G%LINEAR_GRID = LDLINEAR_GRID
 ELSEIF(RALD%NMSMAX > (R%NDLON+3)/3) THEN
   G%LINEAR_GRID = .TRUE.
+ENDIF
+
+IF(PRESENT(PWEIGHT)) THEN
+  D%LWEIGHTED_DISTR = .TRUE.
+  IF( D%LWEIGHTED_DISTR .AND. .NOT.D%LSPLIT )THEN
+    CALL ABORT_TRANS('SETUP_TRANS: LWEIGHTED_DISTR=T AND LSPLIT=F NOT SUPPORTED')
+  ENDIF
+  IF(SIZE(PWEIGHT) /= SUM(G%NLOEN(:)) )THEN
+    CALL ABORT_TRANS('SETUP_TRANS:SIZE(PWEIGHT) /= SUM(G%NLOEN(:))')
+  ENDIF
+  ALLOCATE(D%RWEIGHT(SIZE(PWEIGHT)))
+  D%RWEIGHT(:)=PWEIGHT(:)
+ELSE
+  D%LWEIGHTED_DISTR = .FALSE.
 ENDIF
 
 IF(PRESENT(LDGRIDONLY)) THEN

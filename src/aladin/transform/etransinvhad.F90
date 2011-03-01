@@ -40,6 +40,8 @@ USE YOMDIM    ,ONLY : LADER
 USE YOMGMV    ,ONLY : GMV,GMVS
 USE YOMGFL    ,ONLY : GFL
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 !  CDCONF(2:2) Definition for INVERSE LEGENDRE TRANSFORM 
@@ -64,12 +66,15 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 LOGICAL :: LLDERR,LLADGJ,LLBEHK,LLCFIL,LLP,LLABC,LLDEF,LLGHI,LLJKL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "etransinv_mdlad.intfb.h"
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('ETRANSINVHAD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLDERR = LLE(CDCONF(2:2),'F') .AND. LADER 
 LLADGJ = CDCONF(2:2) == 'A'.OR.CDCONF(2:2) == 'D'.OR.CDCONF(2:2) == 'G'.OR.&
  & CDCONF(2:2) == 'J'.OR.CDCONF(2:2) == 'M'  

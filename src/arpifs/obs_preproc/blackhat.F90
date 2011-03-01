@@ -38,6 +38,7 @@ SUBROUTINE BLACKHAT(KTSLOT,KSET)
 !     05/02/08  C.Payan  : appel BLACKCLN pour JVIEW==3
 !     S. Healy  2004/10/27:  changed IBLACKVIEWS(8) for GPSRO processing
 !     08/02/06  C. Facani : Add view for radars
+!     07/04/10  A. Fouilloux: Add new codetype for MERIS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -133,7 +134,7 @@ LL_USE_BLACK_VIEWS(2) = (IOBSTYPE == NSATOB)
 LL_USE_BLACK_VIEWS(3) = (IOBSTYPE == NSCATT)
 LL_USE_BLACK_VIEWS(4) = (IOBSTYPE == NSATEM .AND. ICDTYP_TOVS == NGTHRB)
 LL_USE_BLACK_VIEWS(5) = .FALSE. ! rtovs has been shut down for good
-LL_USE_BLACK_VIEWS(6) = (IOBSTYPE == NSATEM .AND. ICDTYP_TOVS == NSSMI)
+LL_USE_BLACK_VIEWS(6) = (IOBSTYPE == NSATEM .AND. (ICDTYP_TOVS == NSSMI .OR. ICDTYP_TOVS == NTCWC))
 LL_USE_BLACK_VIEWS(7) = (IOBSTYPE == NSATEM .AND. ICDTYP_TOVS == NSTRO3)
 LL_USE_BLACK_VIEWS(8) = (IOBSTYPE == NLIMB) 
 LL_USE_BLACK_VIEWS(9) = (IOBSTYPE == NRADAR)

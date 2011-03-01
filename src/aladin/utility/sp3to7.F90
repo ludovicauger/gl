@@ -44,17 +44,20 @@ USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA1
 USE YOMSPJB  , ONLY : SP7A3    ,SP7A2    ,SP7A1
 USE YOMCT0   , ONLY : LELAM
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SP3TO7',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*    1.    COPY SPECTRAL ARRAYS
 !           --------------------
 
 !     3-D FIELDS
-IF (LHOOK) CALL DR_HOOK('SP3TO7',0,ZHOOK_HANDLE)
 SP7A3(:,:,:) = SPA3(:,:,:)
 
 !     2-D FIELDS
@@ -66,7 +69,5 @@ IF (LELAM) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SP3TO7',1,ZHOOK_HANDLE)
 END SUBROUTINE SP3TO7
-

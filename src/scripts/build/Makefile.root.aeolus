@@ -1,0 +1,87 @@
+CCPATHAEOLUS  := $(CCRD)/aeolus
+CCPATHIFSAUX  := $(CCRD)/ifsaux
+CCPATHODB     := $(CCRD)/odb
+
+CCEXCLUDE     := Matlab_Tools Scripts Test ee_cfi_wrapper_module input_rpt \
+                 schemas \
+                 BUFR_install BUFR_tables
+CCEXCLUDE_FILES := compiler_features_generic.F90  \
+                   compiler_features_aix.F90      \
+                   compiler_features_f95.F90      \
+                   compiler_features_gfortran.F90 \
+                   compiler_features_hpux.F90     \
+                   compiler_features_ifort.F90    \
+                   compiler_features_necsx.F90    \
+                   compiler_features_sunforte.F90 \
+                   dummy_odb_module.F90           \
+                   ee_lib_wrapper.c               \
+                   latlon_handling_eecfi.F90      \
+                   latlon_handling_simple.F90     \
+                   parkind1_dummy.F90 \
+                   yomlun_ifsaux_dummy.F90 \
+                   Makefile.aeolus \
+                   Makefile.verify_bufr_interface \
+                   Objects.txt \
+                   Set_Makeoptions \
+                   dummy_lib_def   \
+                   ee_cfi_lib_def  \
+                   ee_cfi_software.install.script \
+                   install_binary_datapack \
+                   use_ee_cfi_software     \
+                   use_simple_xml          \
+                   empty_file1             \
+                   empty_file2             \
+                   Test_correction.F90 \
+                   calib_grid.F90 \
+                   calib_tenti.F90 \
+                   AsymmetricIntegerTest2.c \
+                   compiler_features_aix.F90 \
+                   aeolus_mpi_ecmwf.F90 \
+                   aeolus_mpi_mpi.F90 \
+                   aeolus_mpi_dummy.F90
+
+VPATH         := $(CCPATHAEOLUS)/module $(CCPATHAEOLUS)/interface \
+$(CCPATHAEOLUS)/support                        \
+$(CCPATHAEOLUS)/DataStructures                 \
+$(CCPATHAEOLUS)/simple_xml                     \
+$(CCPATHAEOLUS)/DirectBinaryIO                 \
+$(CCPATHAEOLUS)/KVT_module                     \
+$(CCPATHAEOLUS)/L1B_file_handling              \
+$(CCPATHAEOLUS)/L2BC_file_handling             \
+$(CCPATHAEOLUS)/Classification                 \
+$(CCPATHAEOLUS)/Meas_Selection_Weighting       \
+$(CCPATHAEOLUS)/HLOS_retrieval                 \
+$(CCPATHAEOLUS)/MolScat                        \
+$(CCPATHAEOLUS)/MieCoreProcessing              \
+$(CCPATHAEOLUS)/RayleighBrillouinProcessing    \
+$(CCPATHAEOLUS)/Tools                          \
+$(CCPATHAEOLUS)/auxiliary                      \
+$(CCPATHAEOLUS)/lib                            \
+$(CCPATHAEOLUS)/src_ecmwf                      \
+$(CCPATHAEOLUS)/main                           \
+$(CCPATHAEOLUS)/AMD_file_handling              \
+$(CCPATHAEOLUS)/L2B_AuxPar_file_handling       \
+$(CCPATHAEOLUS)/LiteTestData                   \
+$(CCPATHAEOLUS)/OpticalProperties              \
+$(CCPATHAEOLUS)/RBC_FileHandling               \
+$(CCPATHAEOLUS)/ThinLayer                      \
+$(CCPATHAEOLUS)/InputScreening                 \
+$(CCPATHAEOLUS)/AuxClim_file_handling          \
+$(CCPATHAEOLUS)/Match_AMD                      \
+$(CCPATHIFSAUX)/module $(CCPATHIFSAUX)/include \
+$(CCPATHODB)/module \
+$(CCPATHODB)/extras/emos \
+$(CCPATHODB)/interface \
+$(CCPATHODB)/include
+
+# Note that BUFR_file_handling is not in the VPATH (as at 24-Oct-2008)
+# $(CCPATHODB)/extras/emos provides fortint.h for verify_bufr_interface.c (25-Mar-2009)
+
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/odb $(FMODROOT)/$(CYCLE)/aeolus
+
+# a little script to set the symlink in the support directory
+# to the correct Compiler_Features_*.F90 file:
+
+aeolus_setup:
+	chmod a+x $(CCPATHAEOLUS)/Scripts/do_aeolus_setup
+	$(CCPATHAEOLUS)/Scripts/do_aeolus_setup

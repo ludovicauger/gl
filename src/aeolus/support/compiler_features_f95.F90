@@ -6,6 +6,9 @@ MODULE Compiler_Features
   ! This one handles NAGWare Fortran
   ! When executing the Set_MakeOptions, the file Compiler_Features creates
   ! a link to this module.
+  !
+  ! NOTE: we currently have no machine to test this compiler
+  !       so cannot be sure this version really works
   !---------------------------------------------------
   !    Written by:  Paul Poli.
   !    created:     15-09-2005
@@ -14,6 +17,7 @@ MODULE Compiler_Features
   !    03-Apr-2006 J de Kloe  added flush_aeolus(fileunit)
   !    12-May-2006 D. Tan     Null use of ParKind1 module
   !    16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !    29-Apr-2009 J. de Kloe added getenv_aeolus
   !
   !---------------------------------------------------
 
@@ -77,6 +81,26 @@ CONTAINS
     !call flush(fileunit)
 
   end subroutine flush_aeolus
+    !  #]
+  !--------------------------------
+  subroutine getenv_aeolus(name,value)
+    !  #[
+    ! Returns the value of the environment variable
+    character(len=*), intent(in)  :: name
+    character(len=*), intent(out) :: value
+    !  #[ Interfaces
+    ! specify explicit interface for the fortran extension getenv()
+    interface
+      subroutine getenv(name, value) !  system fortran routine
+        character(len=*), intent(in)  :: name
+        character(len=*), intent(out) :: value
+      end subroutine getenv
+    end interface
+    !  #]
+
+    call getenv(name,value)
+
+  end subroutine getenv_aeolus
     !  #]
   !--------------------------------
 END MODULE Compiler_Features

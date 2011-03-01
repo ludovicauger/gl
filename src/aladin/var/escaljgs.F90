@@ -51,28 +51,32 @@ USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NMSMAX
 USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : NCNTVAR
 USE YOMSPJB  , ONLY : SPJB
-USE YOMLAP   , ONLY :     NVALUE   
+USE YOMLAP   , ONLY : NVALUE   
 USE YEMLAP   , ONLY : MVALUE
 USE YOMJG    , ONLY : FGSCNM3D, FGSCNM2D, N_SPJB_VARS ,SPJB_VARS_INFO
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IKSTAR, ILEVO, IM, IN, JLEV, JSP, JFIELD, IPTJB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
 #include "fkstar.h"
 
-!    -------------------------------------------------------------
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESCALJGS',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IF (NCNTVAR == 1) THEN
 
 !*      1.    CONTROL VARIABLES ARE MODEL VARIABLES
 !              -------------------------------------
-
 
   DO JFIELD=1,N_SPJB_VARS
     IPTJB = SPJB_VARS_INFO(JFIELD)%IPTJB

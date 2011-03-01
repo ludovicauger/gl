@@ -1,0 +1,59 @@
+#!/bin/ksh
+
+#     Usage       : odb_cracker_aeolus_auxmet [-t OBSTYPE]
+
+FIRSTCYCLE=2004100212
+ LASTCYCLE=2004100212
+
+EXPVER=f2u4
+CLASS=rd
+STREAM=DCDA
+
+
+ODBFILETYPE=ECMA
+while getopts t:  option
+do
+  case $option in
+    t) OBSTYPE=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#echo "Processing OBSTYPE " $OBSTYPE
+
+STOREDIR=/var/tmp/dat/storedir/${ODBFILETYPE}_$EXPVER
+SRCDIR=/home/rd/dat/crack_odb
+
+if [[ $USE_ECFSLOG = no && $OBSFORMAT = ODB && $STACALC = yes ]] ; then
+set -v
+  if [[ $cluster = bee ]] ; then
+    export ODB_PARAL=1
+  fi
+  export OBJECT_MODE=32
+  export CPU_TYPE=ia32
+
+#  export ODB_VERSION=new
+  export ODB_VERSION=CY33R1.007
+
+  use odb
+fi
+
+set +v
+
+
+# Cycle over ECMA files from FIRSTCYCLE to LASTCYCLE in
+# steps of TSTEP
+
+TSTEP=12
+
+curcycle=$FIRSTCYCLE
+
+rm -f  $path/${expver1}${stream1}obstat.txt
+
+while [ $curcycle -le $LASTCYCLE ]; do
+  path=$DATA/aeolus_EE/$ODBFILETYPE.$OBSTYPE
+  cd $path 
+  $BINS/aeolus_bins/external/odb2ascii_aeolus_auxmet
+  curcycle=`newdate $curcycle +$TSTEP`   # calculate next cycle
+  
+done

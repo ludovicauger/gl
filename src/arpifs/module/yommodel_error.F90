@@ -53,11 +53,9 @@ INTEGER(KIND=JPIM) :: NPERIOD_4DVAR ! 4DVAR frequency in hours (from PERIOD_4D)
 INTEGER(KIND=JPIM) :: NPRTMODERR    ! Printing level for diagnostics
 
 TYPE(GRIDPOINT_FIELD), ALLOCATABLE :: GPMODERR(:)   ! Gridpoint model error
-TYPE(GRIDPOINT_FIELD), ALLOCATABLE :: GPBGMODERR(:) ! Grid point ME background
 TYPE(GRIDPOINT_FIELD), ALLOCATABLE :: GPFGMODERR(:) ! Grid point ME first guess
 TYPE(GRIDPOINT_FIELD), ALLOCATABLE :: GPMODERR_HYB(:)   ! Gridpoint model error
 TYPE(SPECTRAL_FIELD), ALLOCATABLE  :: SPMODERR(:)   ! Spectral model error
-TYPE(SPECTRAL_FIELD), ALLOCATABLE  :: SPBGMODERR(:) ! Spectral   ME background
 TYPE(SPECTRAL_FIELD), ALLOCATABLE  :: SPFGMODERR(:) ! Spectral   ME first guess
 TYPE(SPECTRAL_FIELD), ALLOCATABLE  :: SPMODERR_HYB(:)   ! Spectral model error aux
 TYPE(SPECTRAL_FIELD)               :: SPCTLMODERR   ! Spectral model error CV

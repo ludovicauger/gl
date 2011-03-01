@@ -16,6 +16,7 @@ program ConvertKnmiAscToAMD
   !     12-Mar-2008  J. de Kloe  adapted to changed interface of DirectBinaryIO
   !     07-Apr-2008  J. de Kloe  added a commandline option to enable forcing
   !                              the T-profile to a given value
+  !     03-Aug-2009  J. de Kloe  implemented profilelist/pl option
   !  #]
   !  #[ Modules used
 
@@ -56,8 +57,11 @@ program ConvertKnmiAscToAMD
   integer            :: i, prof_start, prof_end, p, AllocStatus
   integer            :: nlevels_nadir, nlevels_offnadir
   integer            :: num_profiles_nadir, num_profiles_offnadir
+  integer            :: AllocStat, profile_list_size
+  integer, dimension(:), pointer :: profile_index
   character(len=256) :: current_argument, txt_count
   character(len=256) :: txt_temperature
+  character(len=256) :: txt_profile_index
   character(len=256) :: knmi_file ! filename to read aux data from
   TYPE(profile_type), dimension(:), pointer :: profiles
   TYPE(AMD_HDR_DataType)                            :: AMD_Headers
@@ -65,6 +69,7 @@ program ConvertKnmiAscToAMD
   logical            :: fill_off_nadir_flag
   logical            :: FillNadir, FillOffNadir
   logical            :: ForceTemperature
+  logical            :: UseProfileList
   real(FAdoxy)       :: Temperature
   !  #]
   !  #[ program code
@@ -74,10 +79,12 @@ program ConvertKnmiAscToAMD
   !*** initialisations ***
   error_flag = no_error
   nullify(profiles)
+  nullify(profile_index)
   FillNadir    = .true.
   FillOffNadir = .true.
   ForceTemperature = .false.
   Temperature      = 0._FAdoxy ! [K]
+  UseProfileList   = .false.
 
   call InitWriteAMDfileModule(standalone_version=.true.,&
                               error_flag=error_flag)
@@ -178,6 +185,43 @@ program ConvertKnmiAscToAMD
         ForceTemperature = .true.
         print *,'setting switch ForceTemperature; using T= ',Temperature
          !  #]
+     CASE("-pl","--profilelist")
+        !  #[
+
+        current_argument_nr = current_argument_nr+1
+        IF (current_argument_nr .gt. nr_of_arguments) THEN
+           print *,"============================================"
+           print *,"count is missing after "//&
+                trim(current_argument)//" option !!!"
+           print *,"============================================"
+           goto 999
+        END IF
+        call getarg_aeolus(current_argument_nr,txt_count)
+        read(txt_count,"(i6)",err=998) profile_list_size
+
+        allocate(profile_index(profile_list_size),&
+                 stat=AllocStat)
+        if (AllocStat .ne. 0) &
+             call program_abort(error_allocate,"Allocation problem during "//&
+                                "commandline Handling")
+
+        do i=1,profile_list_size
+           current_argument_nr = current_argument_nr+1
+           IF (current_argument_nr .gt. nr_of_arguments) THEN
+              print *,"============================================"
+              print *,"profile index is missing after "//&
+                   trim(current_argument)//" option !!!"
+              print *,"============================================"
+              goto 999
+           END IF
+           call getarg_aeolus(current_argument_nr,txt_profile_index)
+           read(txt_profile_index,"(i6)",err=997) profile_index(i)
+        end do
+
+        UseProfileList = .true.
+        print *,'setting profile list to: ',profile_index
+
+         !  #]
      CASE("-h","--help")
         !  #[
         CALL Print_Usage
@@ -201,24 +245,8 @@ program ConvertKnmiAscToAMD
      END SELECT
      !  #]
   END DO argloop
-
-  ! some sanity checks
-  if (num_profiles .lt. 1) then
-     print *,"illegal value for num_profiles: ",num_profiles
-     call program_abort(error_cmdline_options,"ConvertKnmiAscToAMD")
-  end if
-  if (num_profiles_to_skip .lt. 0) then
-     print *,"illegal value for num_profiles_to_skip: ",num_profiles_to_skip
-     call program_abort(error_cmdline_options,"ConvertKnmiAscToAMD")
-  end if
-
-  print *,"-------------------------------------"
-  print *,"using input file:  ",trim(knmi_file)
-  print *,"trying to convert: ",num_profiles," profiles"
-  print *,"skipping:          ",num_profiles_to_skip,&
-       " before starting the conversion"
-  print *,"-------------------------------------"
-
+  
+  ! read all data from the ascii input file
   call GetAuxiliaryDataKnmi(knmi_file,                   & ! input
                             num_knmi_profiles, profiles, & ! output
                             error_flag)
@@ -229,28 +257,64 @@ program ConvertKnmiAscToAMD
 
   print *,"input file contained: ",num_knmi_profiles," profiles"
 
-  prof_start = num_profiles_to_skip+1
-  prof_end   = num_profiles_to_skip+num_profiles
-  if (prof_start .gt. num_knmi_profiles) then
-     print *,"ERROR: the input file contains not enough profiles."
-     print *,"when you skip ",num_profiles_to_skip,&
-          " profiles, none are left"
-     print *,"please change the input settings..."
-     call program_abort(request_program_to_stop,"ConvertKnmiAscToAmd")
+  if (UseProfileList) then
+     ! some sanity checks
+     if (minval(profile_index) .lt. 1) then
+        print *,"illegal value for profile index: ",minval(profile_index)
+        call program_abort(error_cmdline_options,"ConvertKnmiAscToAMD")
+     end if
+     
+     num_profiles_to_convert = profile_list_size
+     print *,"-------------------------------------"
+     print *,"Converting profiles as specified by this list"
+     print *,profile_index
+     print *,"Converting ",num_profiles_to_convert," profiles"
+     print *,"-------------------------------------"
+  else
+     ! some sanity checks
+     if (num_profiles .lt. 1) then
+        print *,"illegal value for num_profiles: ",num_profiles
+        call program_abort(error_cmdline_options,"ConvertKnmiAscToAMD")
+     end if
+     if (num_profiles_to_skip .lt. 0) then
+        print *,"illegal value for num_profiles_to_skip: ",num_profiles_to_skip
+        call program_abort(error_cmdline_options,"ConvertKnmiAscToAMD")
+     end if
+     
+     prof_start = num_profiles_to_skip+1
+     prof_end   = num_profiles_to_skip+num_profiles
+     ! sanity check
+     if (prof_start .gt. num_knmi_profiles) then
+        print *,"ERROR: the input file contains not enough profiles."
+        print *,"when you skip ",num_profiles_to_skip,&
+             " profiles, none are left"
+        print *,"please change the input settings..."
+        call program_abort(request_program_to_stop,"ConvertKnmiAscToAmd")
+     end if
+     if (prof_end   .gt. num_knmi_profiles) prof_end = num_knmi_profiles
+     num_profiles_to_convert = prof_end-prof_start+1
+
+     print *,"-------------------------------------"
+     print *,"using input file:  ",trim(knmi_file)
+     print *,"trying to convert: ",num_profiles," profiles"
+     print *,"skipping:          ",num_profiles_to_skip,&
+          " before starting the conversion"
+     print *,"Converting ",num_profiles_to_convert," profiles"
+     print *,"numbered ",prof_start," upto ",prof_end
+     print *,"-------------------------------------"
   end if
-  if (prof_end   .gt. num_knmi_profiles) prof_end = num_knmi_profiles
-
-  num_profiles_to_convert = prof_end-prof_start+1
-
-  print *,"Converting ",num_profiles_to_convert," profiles"
-  print *,"numbered ",prof_start," upto ",prof_end
 
   allocate(AMD(num_profiles_to_convert),stat=AllocStatus)
   IF (AllocStatus .ne. 0) &
        call program_abort(error_allocate,"ConvertKnmiAscToAmd")
   
   do i=1,num_profiles_to_convert
-     p=prof_start+i-1
+
+     if (UseProfileList) then
+        p=profile_index(i)
+     else
+        p=prof_start+i-1
+     end if
      print *,"ConvertKnmiAscToAmd: "//&
           "copying KNMI profile ",p," to AMD profile ",i
 
@@ -365,7 +429,15 @@ program ConvertKnmiAscToAMD
 
   call DeallocAuxiliaryData(profiles) 
 
+  if (associated(profile_index)) deallocate(profile_index)
+
+  !  #]
+  !  #[ Error handlers
   goto 111
+997 print *,"ERROR: could not convert profile_index: "//trim(txt_profile_index)
+  print *,"given as commandline argument for option "//trim(current_argument)
+  print *,"to an integer ..."
+  call program_abort(error_cmdline_options,"ConvertKnmiAscToAMD")
 
 998 print *,"ERROR: could not convert count: "//trim(txt_count)
   print *,"given as commandline argument for option "//trim(current_argument)
@@ -395,6 +467,7 @@ contains
     print *,"   [-oo/--onlyoffnadir]"
     print *,"   [-fb/--fillboth    ]"
     print *,"   [-t/--temperature <T [K]>]"
+    print *,"   [-pl/--profilelist <count> prof1 prof2 ... profx]"
     print *,"   [-h/--help         ]"
   end subroutine Print_Usage
     !  #]

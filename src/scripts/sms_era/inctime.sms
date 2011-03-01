@@ -1,0 +1,50 @@
+%manual
+
+Description:  Plot timeseries of analysis increment statistics
+
+%end
+
+%include <qsub.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+#============================================================
+# Define scripts
+#============================================================
+
+cat >$TMPDIR/plot_functions <<\_eof_plot_functions
+%include <plot_functions>
+_eof_plot_functions
+
+cat >$TMPDIR/monitor_increments <<\_eof_monitor_increments
+%include <monitor_increments>
+_eof_monitor_increments
+
+chmod u+x $TMPDIR/*
+
+#============================================================
+# calculate and plot timeseries of the latest analysis increments
+#============================================================
+
+monitor_increments
+
+#======================================================================
+# Create VMR files that define the web pages for these plots
+#=======================================================================
+
+WEBPACKAGE=$EXPVER
+MONPERIOD=$( substring $BASETIME 1 4 )
+VMRDIR=${WROOT}/${EXPVER}/web
+PIXDIR=${WROOT}/${EXPVER}/pix
+
+export WEBPACKAGE
+export MONPERIOD
+export PIXDIR
+
+create_vmr.pl $BINS increments_2D_${MONPERIOD}.vmr increments $VMRDIR 'Analysis increments'
+create_vmr.pl $BINS increments_3D_${MONPERIOD}.vmr increments $VMRDIR 'Analysis increments'
+
+%include <endt.h>

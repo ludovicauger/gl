@@ -50,6 +50,10 @@ module ReadL1Bdata
   !   07-Nov-2008  J. de Kloe  updated to Dorits L1B product version 5.00
   !   17-Nov-2008  J. de Kloe  adapted to L1B v1.12
   !   26-Jan-2009  J. de Kloe  updated to Dorits L1B product versions 5.01/2
+  !   06-May-2009  J. de Kloe  add a check to prevent use of outdated L1B files
+  !   13-Jul-2009  J. de Kloe  add IODD_major_version and IODD_minor_version
+  !                            to the interface of ReadL1Bfile_HDR
+  !   13-Jul-2009  J. de Kloe  adapt to L1B v5.04 file format 
   !
   !  #]
   !  #[ Modules used:
@@ -106,7 +110,8 @@ module ReadL1Bdata
        iodd_version_L1B_N_1_09, iodd_version_L1B_N_1_10, &
        iodd_version_L1B_N_1_11, iodd_version_L1B_N_1_12, &
        iodd_version_L1B_N_5_00, iodd_version_L1B_N_5_01, &
-       iodd_version_L1B_N_5_02
+       iodd_version_L1B_N_5_02, iodd_version_L1B_N_5_03, &
+       iodd_version_L1B_N_5_04
   
   USE Logging, only: logmsg, &
                      log_debug,log_info,log_progress,log_warn,log_error
@@ -132,6 +137,8 @@ module ReadL1Bdata
 
   ! remember the initialisation state of the module
   logical, save :: module_is_initialised = .false.
+
+  logical, save :: do_Allow_Old_L1B_FileFormats = .false.
 
   !  #]
   !  #[ Module interface
@@ -169,7 +176,7 @@ contains
     !  #]
   subroutine ReadL1Bfile(L1B_Headers, filename, error_flag, L1B, Which_DSR, &
        ReadAll, ReadHeaders, ReadGeoloc, ReadPCD, ReadGWD, ReadMeas, &
-       ReadCal, ReadUS, ReadWV)
+       ReadCal, ReadUS, ReadWV, Allow_Old_L1B_FileFormats)
     !  #[
 
     TYPE(L1B_HDR_DataType),intent(inout) :: L1B_Headers
@@ -186,6 +193,7 @@ contains
     logical,     optional, intent(in)    :: ReadCal
     logical,     optional, intent(in)    :: ReadUS
     logical,     optional, intent(in)    :: ReadWV
+    logical,     optional, intent(in)    :: Allow_Old_L1B_FileFormats
 
     ! local variables
     character(len=max_str_len)         :: filename_hdr
@@ -194,9 +202,13 @@ contains
     logical                            :: do_ReadHeaders
     integer                            :: Software_Version_Major_Number
     integer                            :: Software_Version_Minor_Number
+    integer                            :: IODD_major_version
+    integer                            :: IODD_minor_version
 
     ! init
     error_flag = no_error
+    IODD_major_version = -1
+    IODD_minor_version = -1
 
     IF (.not. module_is_initialised) THEN
        print *,"ERROR in ReadL1Bfile:"
@@ -205,22 +217,40 @@ contains
        return
     END IF
 
+    if (present(Allow_Old_L1B_FileFormats)) &
+         do_Allow_Old_L1B_FileFormats = Allow_Old_L1B_FileFormats
+
     filename_hdr = trim(filename)//".HDR"
     filename_dbl = trim(filename)//".DBL"
 
-    do_ReadHeaders = .false.
-    IF (present(ReadHeaders)) do_ReadHeaders = ReadHeaders
-    IF (present(ReadAll)) THEN
-       IF (ReadAll) do_ReadHeaders = .true.
-    END IF
+    !do_ReadHeaders = .false.
+    !IF (present(ReadHeaders)) do_ReadHeaders = ReadHeaders
+    !IF (present(ReadAll)) THEN
+    !   IF (ReadAll) do_ReadHeaders = .true.
+    !END IF
+
+    ! for now, always switch on do_ReadHeaders, since we may need 
+    ! the IODD_major_version, IODD_minor_version numbers (retrieved from
+    ! the header xmlns) to implement workarounds in the binary reader
+    do_ReadHeaders = .true.
 
     ! retrieve the file version, to enable activating workarounds
     ! needed to read the different L1B products
     ! possible results for L1bP: 
-    ! ADM_L1bP/1.04, ADM_L1bP/1.05, ADM_L1bP/1.06
+    ! ADM_L1bP/1.04, ADM_L1bP/1.05, ADM_L1bP/1.06, etc.
     ! I don't have example files at hand for versions 1.02 and 1.03
     ! note that the L1b product files from L1bP_InstallTest.1.0.1.tar.gz
     ! report version ADM_L1bP/1.00 rather than ADM_L1bP/1.01
+
+! TODO:
+! phase out use of this routine completely, since we should be looking
+! at the xmlns tag which defines the IODD version used, and not at 
+! the software version itself.
+! However, this is only possible in a reliable way starting from
+! IODD version 3.07 (so software version DLR_5.02), since earlier versions
+! sometimes has mistakes in the xmlns attribute, and before MDA v1.08
+! the xmlns tag was not present at all...
+
     call GetFileVersion(filename_hdr, Software_Version_String,&
          Software_Version_Major_Number, Software_Version_Minor_Number,&
          error_flag)
@@ -240,15 +270,6 @@ contains
        return
     end if
 
-    ! test print
-    !if (Software_Version_Major_Number .eq. 5) then
-    !   print *,"The current file seems to have"
-    !   print *,"Software_Version: ",trim(Software_Version_String)
-    !   print *,"Software_Version_Major_Number = ",Software_Version_Major_Number
-    !   print *,"Software_Version_Minor_Number = ",Software_Version_Minor_Number
-    !   print *,"Dorits new file format detected"
-    !end if
-
     IF (LocalVerbosity .ge. VerbosityReport) &
          print *,"Software_Version_String = ",trim(Software_Version_String)
 
@@ -256,7 +277,9 @@ contains
        ! needs to be called just once per set of HDR/DBL files
        call ReadL1Bfile_HDR(L1B_Headers, filename_hdr, &
                             Software_Version_Major_Number,&
-                            Software_Version_Minor_Number, error_flag)
+                            Software_Version_Minor_Number, &
+                            IODD_major_version, IODD_minor_version, &
+                            error_flag)
        IF (error_flag .ne. no_error) return
 ! to add: check if the filename is consistent with the file contents
     END IF
@@ -264,7 +287,9 @@ contains
     ! needs to be called for every BRC present in a set of HDR/DBL files
     call ReadL1Bfile_DBL(L1B_Headers, filename_dbl, &
          Software_Version_Major_Number, &
-         Software_Version_Minor_Number, error_flag, &
+         Software_Version_Minor_Number, &
+         IODD_major_version, IODD_minor_version, &
+         error_flag, &
          L1B, Which_DSR, &
          ReadAll, ReadHeaders, ReadGeoloc, ReadPCD, ReadGWD, ReadMeas, &
          ReadCal, ReadUS, ReadWV)
@@ -283,13 +308,18 @@ contains
 !       the same thing just makes things more confusing.
 
   subroutine ReadL1Bfile_HDR(L1B_Headers, filename_hdr, Software_Version_Major_Number,&
-                             Software_Version_Minor_Number, error_flag)
+                             Software_Version_Minor_Number, &
+                             IODD_major_version,IODD_minor_version,error_flag)
     !  #[ read all XML values
 
     TYPE(L1B_HDR_DataType),intent(inout) :: L1B_Headers
     character(len=*),      intent(in)    :: filename_hdr
+    ! to be phased out
     integer,               intent(in)    :: Software_Version_Major_Number
+    ! to be phased out
     integer,               intent(in)    :: Software_Version_Minor_Number
+    integer,               intent(out)   :: IODD_major_version
+    integer,               intent(out)   :: IODD_minor_version
     integer,               intent(out)   :: error_flag
 
     ! local variables
@@ -297,12 +327,23 @@ contains
     type(xml_node_type), pointer :: xml_tree
     character(len=256)           :: xml_namespace_L1B
     character(len=256)           :: xml_namespace_uri
+    character(len=2)             :: IODD_major_version_txt
+    character(len=2)             :: IODD_minor_version_txt
     logical                      :: workaround_pre_1_08, workaround_1_08
     logical                      :: workaround_1_09, workaround_1_10
     logical                      :: workaround_1_11, workaround_1_12
     logical                      :: workaround_5_00, workaround_5_01
+    logical                      :: workaround_5_02, workaround_5_03
+    ! note: from version 5.04 onwards we should no longer use
+    ! workarounds based on software version number (major/minor)
+    ! but if needed base them on the IODD version number
+    ! (which will hopefully not change that often ...)
+    ! like this:
+    !logical                      :: workaround_IODD_03_09
 
     error_flag = no_error
+    IODD_major_version = -1
+    IODD_minor_version = -1
 
     IF (.not. module_is_initialised) THEN
        print *,"ERROR in ReadL1Bfile_HDR:"
@@ -384,6 +425,35 @@ contains
        workaround_5_01 = .true.
     END IF
 
+    workaround_5_02 = .false.
+    IF ( (Software_Version_Major_Number .eq. 5) .and. &
+         (Software_Version_Minor_Number .eq. 2)       ) THEN
+       workaround_5_02 = .true.
+    END IF
+
+    workaround_5_03 = .false.
+    IF ( (Software_Version_Major_Number .eq. 5) .and. &
+         (Software_Version_Minor_Number .eq. 3)       ) THEN
+       workaround_5_03 = .true.
+    END IF
+    ! note: from version 5.04 onwards we should no longer use
+    ! workarounds based on software version number (major/minor)
+    ! but if needed base them on the IODD version number
+    ! (which will hopefully not change that often ...)
+
+
+    ! test for outdated L1B files, and don't allow the compatibility code
+    ! to be used, unless the do_Allow_Old_L1B_FileFormats switch is set
+    ! on the commandline
+    IF (.not. do_Allow_Old_L1B_FileFormats) THEN
+       IF (Software_Version_Major_Number .ne. 5) THEN
+          call logmsg(log_error,"reading L1B product versions older than v5.00 "//&
+               "is no longer supported .... Please upgrade your files.")
+          error_flag = error_reading_file
+          return
+       END IF
+    END IF
+
     nullify(xml_tree)
     call xml_load_file(filename_hdr, xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
@@ -395,6 +465,7 @@ contains
     !iodd_version_L2B ! defined in AeolusConstants
 
 
+    ! assume the current xmlns string
     xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)//&
                         "_"//trim(iodd_version_L1B_N)
 
@@ -433,9 +504,20 @@ contains
                            "_"//trim(iodd_version_L1B_N_5_01)
     end if
 
-    ! current file version is 5.02, so that one requires no workaround
+    if (workaround_5_02) then
+       xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)//&
+                           "_"//trim(iodd_version_L1B_N_5_02)
+    end if
 
-    ! check whether this namespace is really present in the input file
+    if (workaround_5_03) then
+       xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)//&
+                           "_"//trim(iodd_version_L1B_N_5_03)
+    end if
+
+    ! current file version is 5.04, so that one requires no workaround
+
+    ! retrieve the xml namespace string
+    xml_namespace_uri(:) = ' '
     call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
     if (error_flag .ne. no_error) then
        ! allow this attribute to be missing for now, to allow use
@@ -445,16 +527,39 @@ contains
        call logmsg(log_warn,"WARNING in ReadL1Bfile_HDR: "//&
                    "could not find xmlns attribute in the root tag "//&
                    "of file: "//trim(filename_hdr))
-    else
-       if (trim(xml_namespace_L1B) .ne. trim(xml_namespace_uri)) &
-            call logmsg(log_warn,"WARNING in ReadL1Bfile_HDR: "//&
-                        "expected an xmlns attribute with content: "//&
-                        trim(xml_namespace_L1B)//", but found an "//&
-                        "xmlns attribute with content: "//&
-                        trim(xml_namespace_uri)//". This input file may "//&
-                        "not be compatible with the current software!")
     end if
 
+    ! note that for older L1B files before v1.08 this xml_namespace_uri
+    ! string will be empty at this point, so as long as we have some sort
+    ! of workarounds for these old versions, this if-then is needed:
+    if (len_trim(xml_namespace_uri) .gt. 0) then
+       ! retrieve the IODD version numbers
+       ! (usefull for implementing future workarounds)
+       
+       ! typical value is "http://www.esa.int/schemas/ae/ALD_U_N_1B_03.09"
+       !                   0000000001111111111222222222233333333334444444
+       !                   1234567890123456789012345678901234567890123456
+       IODD_major_version_txt = xml_namespace_uri(42:43)
+       IODD_minor_version_txt = xml_namespace_uri(45:46)
+       read(IODD_major_version_txt,*,err=998,end=998) IODD_major_version
+       read(IODD_minor_version_txt,*,err=999,end=999) IODD_minor_version
+    end if
+
+    ! for xmlns v03.09 and upwards the xmlns is leading for determining
+    ! the file format, and no longer the software version.
+    ! Therefore 
+    if ( (IODD_major_version .eq. 3) .and. &
+         (IODD_minor_version .lt. 9)       ) then
+       ! check whether this namespace is what we expect
+       if (trim(xml_namespace_L1B) .ne. trim(xml_namespace_uri)) then
+          call logmsg(log_warn,"WARNING in ReadL1Bfile_HDR: "//&
+               "expected an xmlns attribute with content: "//&
+               trim(xml_namespace_L1B)//", but found an "//&
+               "xmlns attribute with content: "//&
+               trim(xml_namespace_uri)//". This input file may "//&
+               "not be compatible with the current software!")
+       end if
+    end if
 
     call logmsg(log_debug,"ReadL1Bfile_HDR: the xml file was "//&
                           "successfully read")
@@ -529,12 +634,30 @@ contains
 
     return
 
-  end subroutine ReadL1Bfile_HDR
+    ! error handlers
+998 call logmsg(log_error,"ERROR in ReadL1Bfile_HDR: "//&
+            "could not retrieve IODD_major_version_txt integer "//&
+            "from xmlns attribute with content: "//&
+            trim(xml_namespace_uri)//". This input file may "//&
+            "not be compatible with the current software!")
+    error_flag = error_reading_file
+    return
 
+999 call logmsg(log_error,"ERROR in ReadL1Bfile_HDR: "//&
+            "could not retrieve IODD_minor_version_txt integer "//&
+            "from xmlns attribute with content: "//&
+            trim(xml_namespace_uri)//". This input file may "//&
+            "not be compatible with the current software!")
+    error_flag = error_reading_file
+    return
+
+  end subroutine ReadL1Bfile_HDR
     !  #]
   subroutine ReadL1Bfile_DBL(L1B_Headers, filename_dbl, &
        Software_Version_Major_Number, &
-       Software_Version_Minor_Number, error_flag,&
+       Software_Version_Minor_Number, &
+       IODD_major_version, IODD_minor_version, &
+       error_flag,&
        L1B, Which_DSR, &
        ReadAll, ReadHeaders, ReadGeoloc, ReadPCD, ReadGWD, ReadMeas, &
        ReadCal, ReadUS, ReadWV)
@@ -542,8 +665,12 @@ contains
 
     TYPE(L1B_HDR_DataType),intent(inout) :: L1B_Headers
     character(len=*),      intent(in)    :: filename_dbl
+    ! to be phased out
     integer,               intent(in)    :: Software_Version_Major_Number
+    ! to be phased out
     integer,               intent(in)    :: Software_Version_Minor_Number
+    integer,               intent(in)    :: IODD_major_version
+    integer,               intent(in)    :: IODD_minor_version
     integer,               intent(out)   :: error_flag
     TYPE(L1B_BRC_DataType), optional, intent(inout) :: L1B
     ! this routine may also be used to read an additional dataset,
@@ -657,7 +784,8 @@ contains
     integer :: expected_size_UsefulSignal_DSR
     integer :: expected_size_WindVel_DSR
     logical :: workaround_pre106, workaround_pre_1_08, workaround_1_08
-    logical :: workaround_pre_1_11, workaround_pre_5_00
+    logical :: workaround_pre_1_11, workaround_pre_5_00, workaround_pre_5_04
+    logical :: workaround_5_04
 
     ! init
     error_flag = no_error
@@ -775,6 +903,19 @@ contains
        workaround_pre_5_00 = .true.
     END IF
 
+    workaround_pre_5_04 = .false.
+    IF ( (Software_Version_Major_Number .lt. 5)         .or. &
+         ( (Software_Version_Major_Number .eq. 5) .and. &
+           (Software_Version_Minor_Number .lt. 4)       )    ) THEN
+       workaround_pre_5_04 = .true.
+    END IF
+
+    workaround_5_04 = .false.
+    IF ( (Software_Version_Major_Number .eq. 5) .and. &
+         (Software_Version_Minor_Number .eq. 4)       ) THEN
+       workaround_5_04 = .true.
+    END IF
+
     !------------------------------
     ! open the binaryfile
     !------------------------------
@@ -817,7 +958,8 @@ contains
 
           call Read_MPH_from_KVT(L1B_Headers%MPH, fileunit, error_flag, &
                                  workaround1=workaround_pre106,&
-                                 workaround2=workaround_1_08)
+                                 workaround2=workaround_1_08,&
+                                 workaround3=workaround_5_04)
           IF (error_flag .ne. no_error) return
        
           L1B_Headers%MPH_is_available = .true.
@@ -828,6 +970,7 @@ contains
           call Read_MPH_from_KVT(L1B_Headers%MPH, fileunit, error_flag,&
                                  workaround1=workaround_pre106,&
                                  workaround2=workaround_1_08,&
+                                 workaround3=workaround_5_04,&
                                  Compare=.true.)
 !                                 CompareOnly=.true.)
           IF (error_flag .ne. no_error) return
@@ -1259,7 +1402,8 @@ contains
                                 fileunit,&
                                 DataSetRecord_to_read,&
                                 N_Meas_Max,L1B%GWD_ADS,error_flag,&
-                                workaround_pre_1_08,workaround_pre_5_00)
+                                workaround_pre_1_08,workaround_pre_5_00, &
+                                workaround_pre_5_04)
           IF (error_flag .ne. no_error) return
        ELSE
           print *,"ERROR in ReadL1Bfile_DBL()==>Read_L1B_GWD_ADS:"

@@ -1,29 +1,5 @@
 SUBROUTINE DEALSPA
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,&
- & SP5A2    ,SPA3SAVE ,&
- & SPA2SAVE ,SPSPSAVE ,SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
- & SPHV     ,SPT      ,SPQ      ,&
- & SPO3     ,SPL      ,SPI      ,SPSPD    ,SPSVD    ,SPNHX    ,&
- & SP5HV    ,SP5T     ,SP5Q     ,SP5O3    ,SP5L     ,&
- & SP5I     ,SP5SPD   ,SP5SVD   ,&
- & SPD2D    ,&
- & SPSP     ,SP5D2D   ,SP5SP    ,&
- & SPC2D    ,SPOR     ,SPGFL    ,SP5GFL   ,&
- & SPEVELT1 ,SPA1     ,SP5A1    ,SPUB     ,&
- & SPVB     ,SP5UB    ,SP5VB
-USE YOMSPJB  , ONLY : SPJB, SP7A3    ,SP7A2, SP7A1, &
- & SP7VOR   ,SP7DIV, SP7HV    ,SP7T     ,&
- & SP7Q     ,SP7O3    ,SP7L     ,SP7I     ,SP7SPD   ,&
- & SP7SVD   ,SP7D2D   ,SP7SP    ,SP7UB    ,SP7VB    ,GP7A3
-USE YOMLAP   , ONLY : NSPINDXG ,NSPNSUM
-USE YOMSPT7  , ONLY : SPA3T7   ,SPA2T7   ,SPA1T7
-USE SPECTRAL_FIELDS_MOD
-
-#ifdef DOC
-
 !**** *DEALSPA*   - Routine to release spectral arrays
 
 !     Purpose.
@@ -67,9 +43,31 @@ USE SPECTRAL_FIELDS_MOD
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M. Jidane : 05-04-2006 : add deallocation of GP7A3
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,&
+ & SP5A2    ,SPA3SAVE ,&
+ & SPA2SAVE ,SPSPSAVE ,SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
+ & SPHV     ,SPT      ,SPQ      ,&
+ & SPO3     ,SPL      ,SPI      ,SPSPD    ,SPSVD    ,SPNHX    ,&
+ & SP5HV    ,SP5T     ,SP5Q     ,SP5O3    ,SP5L     ,&
+ & SP5I     ,SP5SPD   ,SP5SVD   ,&
+ & SPD2D    ,&
+ & SPSP     ,SP5D2D   ,SP5SP    ,&
+ & SPC2D    ,SPOR     ,SPGFL    ,SP5GFL   ,&
+ & SPEVELT1 ,SPA1     ,SP5A1    ,SPUB     ,&
+ & SPVB     ,SP5UB    ,SP5VB
+USE YOMSPJB  , ONLY : SPJB, SP7A3    ,SP7A2, SP7A1, &
+ & SP7VOR   ,SP7DIV, SP7HV    ,SP7T     ,&
+ & SP7Q     ,SP7O3    ,SP7L     ,SP7I     ,SP7SPD   ,&
+ & SP7SVD   ,SP7D2D   ,SP7SP    ,SP7UB    ,SP7VB    ,GP7A3
+USE YOMLAP   , ONLY : NSPINDXG ,NSPNSUM
+USE YOMSPT7  , ONLY : SPA3T7   ,SPA2T7   ,SPA1T7
+USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------

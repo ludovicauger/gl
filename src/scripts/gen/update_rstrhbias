@@ -1,0 +1,516 @@
+:
+#update_rstrhbias              version:  20070920
+set  -euxv
+
+#=======================================================================
+#
+#     Script update_rstrhbias
+#     -----------------------
+#
+#     Purpose     : Run RS T&RH System
+#     -------
+#
+#     Usage       : update_rstrhbias
+#     -----
+#
+#     Parameters  :
+#     ----------  
+#
+#=======================================================================
+set  +v
+
+export OMP_NUM_THREADS=1 # IBM assumes 8 by default
+
+##############################################################################
+#
+#--------------------------- Preset -------------------------------
+#
+
+#-- Work Dir
+#
+WORK_DIR=$WDIR/RSTRHBIAS_STATISTICS
+\rm -rf $WORK_DIR
+mkdir $WORK_DIR
+
+tyyyymm=`substring $BASETIME 1 6`
+tdir=$WBASE/rstrhbias/$tyyyymm
+[[ -d $tdir ]] || mkdir $tdir
+
+#-- NAGLIB Parameters
+#
+T_ncap7=12
+RH_ncap7=16
+trh_ncap7=T${T_ncap7}_RH${RH_ncap7}
+
+#-- Max No. of ODB HANDLEs
+#
+export ODB_MAXHANDLE=10
+
+#-- What to do?
+#
+
+#-- Daily/Cycle BIAS Statistics Calculations
+Stats_calc=true
+
+#-- Fetch Daily/Cycle Stats Files for Monthly BIAS Calculations
+Fetch_cycle_stats=true
+
+#-- Group/Reformat and Produce Monthly BIAS Statistics
+Group_stats=true
+
+#-- Fetch Monthly BIAS Stats
+Fetch_monthly_stats=true
+
+#-- Fit Monthly and Yearly BIAS
+Fit_bias=true
+
+#-- Fit Monthly and Yearly BIAS
+Update_bias_db=true
+
+#-- prepare RSTBIAS
+cd $DATA/an/RSTBIAS
+cp RSTBIAS.IOASSIGN $WORK_DIR/RSTBIAS.IOASSIGN
+export ODB_SRCPATH_RSTBIAS=$DATA/an/RSTBIAS
+export ODB_DATAPATH_RSTBIAS=$DATA/an/RSTBIAS
+
+#-- prepare ERACOUNTRYTTABLE11
+cd $DATA/an/rstrhbias/ERACOUNTRYTTABLE11
+cp ERACOUNTRYTTABLE11.IOASSIGN $WORK_DIR/ERACOUNTRYTTABLE11.IOASSIGN
+export ODB_SRCPATH_ERACOUNTRYTTABLE11=$DATA/an/rstrhbias/ERACOUNTRYTTABLE11
+export ODB_DATAPATH_ERACOUNTRYTTABLE11=$DATA/an/rstrhbias/ERACOUNTRYTTABLE11
+
+#-- prepare ERACOUNTRYTTABLE12
+cd $DATA/an/rstrhbias/ERACOUNTRYTTABLE12
+cp ERACOUNTRYTTABLE12.IOASSIGN $WORK_DIR/ERACOUNTRYTTABLE12.IOASSIGN
+export ODB_SRCPATH_ERACOUNTRYTTABLE12=$DATA/an/rstrhbias/ERACOUNTRYTTABLE12
+export ODB_DATAPATH_ERACOUNTRYTTABLE12=$DATA/an/rstrhbias/ERACOUNTRYTTABLE12
+
+#-- prepare SONDETYPES
+cd $DATA/an/rstrhbias/SONDETYPES
+cp SONDETYPES.IOASSIGN $WORK_DIR/SONDETYPES.IOASSIGN
+export ODB_SRCPATH_SONDETYPES=$DATA/an/rstrhbias/SONDETYPES
+export ODB_DATAPATH_SONDETYPES=$DATA/an/rstrhbias/SONDETYPES
+#
+##############################################################################
+#
+#--------------------------- RSTRHBIAS STATS CALCULATION ------------------
+
+if [[ $Stats_calc = true ]] ; then
+
+#-- prepare ECMA
+
+  cp $WDIR/ECMA.conv/ECMA.IOASSIGN $WORK_DIR/ECMA.IOASSIGN
+  export ODB_SRCPATH_ECMA=$WDIR/ECMA.conv
+  export ODB_DATAPATH_ECMA=$WDIR/ECMA.conv
+
+#-- Tables to consider
+  export ODB_CONSIDER_TABLES="/desc/hdr/body/errstat/"
+
+#-- ECMA+RSTBIAS+ERACOUNTRYTTABLE11+ERACOUNTRYTTABLE12+SONDETYPES
+
+  cd $WORK_DIR
+  cat ECMA.IOASSIGN > ECMA_RSTRHBIAS_STAT.IOASSIGN
+  cat RSTBIAS.IOASSIGN >> ECMA_RSTRHBIAS_STAT.IOASSIGN
+  cat ERACOUNTRYTTABLE11.IOASSIGN >> ECMA_RSTRHBIAS_STAT.IOASSIGN
+  cat ERACOUNTRYTTABLE12.IOASSIGN >> ECMA_RSTRHBIAS_STAT.IOASSIGN
+  cat SONDETYPES.IOASSIGN >> ECMA_RSTRHBIAS_STAT.IOASSIGN
+  export IOASSIGN=$WORK_DIR/ECMA_RSTRHBIAS_STAT.IOASSIGN
+
+#-- Create Statistics for T and RH
+
+  for Parameter in T RH ; do
+
+    rs_t_rh_bias_statistics.x -a DAYSTATS -rt $EXPVER -d $BASETIME -t NONERA -p $Parameter
+
+    mv fort.10 $tdir/${Parameter}_SONDE_COUNTRY_CYCLE_BIAS_STATS_$BASETIME
+    mv fort.11 $tdir/${Parameter}_SONDE_TYPE_CYCLE_BIAS_STATS_$BASETIME
+  done
+
+#-- Finish Off
+
+  unset IOASSIGN
+  \rm -rf ECMA_RSTRHBIAS_STAT.IOASSIGN
+fi
+
+##############################################################################
+#
+#--------------------------------- EOM -------------------------------
+
+current_month=`substring $BASETIME 5 6`
+next_yyyymmddhh=`newdate $BASETIME $PERIOD_4D`
+next_month=`substring $next_yyyymmddhh 5 6`
+
+if [[ $current_month -ne $next_month ]] ; then
+
+  Year=`substring $BASETIME 1 4`
+  set -A MonthName Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec
+  index=$(( current_month - 1 ))
+  Month=${MonthName[$index]}
+#
+#-- Preset
+#
+  first_of_month=01
+  timestart=00
+  datestart=`substring $BASETIME 1 6`${first_of_month}
+  if [[ ${datestart}${timestart} -lt $INITIME ]] ; then
+    datestart=$( substring $INITIME 1 8 )
+    timestart=$( substring $INITIME 9 10 )
+  fi
+  yyyymmddhhe=$BASETIME
+
+##############################################################################
+#
+#--------------------------------- Monthly/Yearly BIAS -------------------------------
+
+#
+# Fetch Basic Daily/Cycle Stats
+# -----------------------------
+
+  if [[ $Fetch_cycle_stats = true ]] ; then
+    cd $WORK_DIR
+
+    yhourin=0
+    yyyymmddhh=${datestart}${timestart}
+
+    while [[ $yyyymmddhh -le $yyyymmddhhe ]] ; do
+
+      if [[ -s $tdir/T_SONDE_TYPE_CYCLE_BIAS_STATS_$yyyymmddhh ]] ; then
+        cp $tdir/T_SONDE_TYPE_CYCLE_BIAS_STATS_$yyyymmddhh T_SONDE_TYPE_CYCLE_BIAS_STATS_$yyyymmddhh
+      else
+        ecp ec:$FDBASE/$yyyymmddhh/T_SONDE_TYPE_CYCLE_BIAS_STATS T_SONDE_TYPE_CYCLE_BIAS_STATS_$yyyymmddhh
+      fi
+
+      if [[ -s $tdir/RH_SONDE_TYPE_CYCLE_BIAS_STATS_$yyyymmddhh ]] ; then
+        cp $tdir/RH_SONDE_TYPE_CYCLE_BIAS_STATS_$yyyymmddhh RH_SONDE_TYPE_CYCLE_BIAS_STATS_$yyyymmddhh
+      else
+        ecp ec:$FDBASE/$yyyymmddhh/RH_SONDE_TYPE_CYCLE_BIAS_STATS RH_SONDE_TYPE_CYCLE_BIAS_STATS_$yyyymmddhh
+      fi
+
+      if [[ -s $tdir/T_SONDE_COUNTRY_CYCLE_BIAS_STATS_$yyyymmddhh ]] ; then
+        cp $tdir/T_SONDE_COUNTRY_CYCLE_BIAS_STATS_$yyyymmddhh T_SONDE_COUNTRY_CYCLE_BIAS_STATS_$yyyymmddhh
+      else
+        ecp ec:$FDBASE/$yyyymmddhh/T_SONDE_COUNTRY_CYCLE_BIAS_STATS T_SONDE_COUNTRY_CYCLE_BIAS_STATS_$yyyymmddhh
+      fi
+
+      if [[ -s $tdir/RH_SONDE_COUNTRY_CYCLE_BIAS_STATS_$yyyymmddhh ]] ; then
+        cp $tdir/RH_SONDE_COUNTRY_CYCLE_BIAS_STATS_$yyyymmddhh RH_SONDE_COUNTRY_CYCLE_BIAS_STATS_$yyyymmddhh
+      else
+        ecp ec:$FDBASE/$yyyymmddhh/RH_SONDE_COUNTRY_CYCLE_BIAS_STATS RH_SONDE_COUNTRY_CYCLE_BIAS_STATS_$yyyymmddhh
+      fi
+
+      yhourin=$(( yhourin + PERIOD_4D ))
+      yyyymmddhh=`newdate $datestart$timestart $yhourin`
+    done
+  fi
+
+#
+# Group/Reformat Daily/Cycle files
+# ---------------------------------
+
+  Grouping=true
+
+  if [[ $Group_stats = true ]] ; then
+
+    echo " Start Group, Reformat Daily files"
+
+#-- Prepare ERACOUNTRYTTABLE11+ERACOUNTRYTTABLE12+SONDETYPES
+
+    cd $WORK_DIR
+    cat ERACOUNTRYTTABLE11.IOASSIGN > RSTRHBIAS_GROUPS.IOASSIGN
+    cat ERACOUNTRYTTABLE12.IOASSIGN >> RSTRHBIAS_GROUPS.IOASSIGN
+    cat SONDETYPES.IOASSIGN >> RSTRHBIAS_GROUPS.IOASSIGN
+    export IOASSIGN=$WORK_DIR/RSTRHBIAS_GROUPS.IOASSIGN
+
+#-- Loop over T and RH for file types SONDE_TYPE and SONDE_COUNTRY
+
+    for File_Type in SONDE_TYPE SONDE_COUNTRY ; do
+      case $File_Type in
+        SONDE_TYPE )    Type_Action=YES;;
+        SONDE_COUNTRY ) Type_Action=NO;;
+      esac
+
+      for Parameter in T RH ; do
+
+        file=99
+        yhourin=0
+        yyyymmddhh=$datestart$timestart
+        while [[ $yyyymmddhh -le $yyyymmddhhe ]] ; do
+      
+          file=$(( file + 1 ))
+          ln -f -s ${Parameter}_${File_Type}_CYCLE_BIAS_STATS_${yyyymmddhh} fort.$file
+
+          yhourin=$(( yhourin + $PERIOD_4D ))
+          yyyymmddhh=`newdate $datestart$timestart $yhourin`
+        done
+
+        rs_t_rh_bias_groups.x -a GROUPSTA -rt $EXPVER -st $Type_Action -g ON
+  
+        mv fort.12 $tdir/${Parameter}_${File_Type}_MONTHLY_BIAS_STATS
+        rm fort*
+      done
+    done
+
+#-- Finish Off
+
+    unset IOASSIGN
+    rm RSTRHBIAS_GROUPS.IOASSIGN
+
+    echo " Finish Group, Reformat Dayly files"
+  fi
+#
+# Fetch Monthly BIAS Stats
+# ------------------------
+
+  if [[ $Fetch_monthly_stats = true ]] ; then
+    cd $WORK_DIR
+    no_months=12
+    month_count=1
+
+    typeset -RZ2 month_2_fetch
+    month_2_fetch=`substring $BASETIME 5 6`
+    year_2_fetch=`substring $BASETIME 1 4`
+
+    while [[ $month_count -le $no_months ]] ; do
+
+      date1=${year_2_fetch}${month_2_fetch}
+      for parm in T RH ; do
+        if [[ -s $WBASE/rstrhbias/$date1/${parm}_SONDE_TYPE_MONTHLY_BIAS_STATS ]] ; then
+          cp $WBASE/rstrhbias/$date1/${parm}_SONDE_TYPE_MONTHLY_BIAS_STATS  \
+             ${parm}_SONDE_TYPE_MONTHLY_BIAS_STATS_${date1}
+        else
+          ecp -o ec:$FDBASE/$date1/${parm}_SONDE_TYPE_MONTHLY_BIAS_STATS   \
+             ${parm}_SONDE_TYPE_MONTHLY_BIAS_STATS_${date1}
+        fi
+        if [[ -s $WBASE/rstrhbias/$date1/${parm}_SONDE_COUNTRY_MONTHLY_BIAS_STATS ]] ; then
+          cp $WBASE/rstrhbias/$date1/${parm}_SONDE_COUNTRY_MONTHLY_BIAS_STATS  \
+             ${parm}_SONDE_COUNTRY_MONTHLY_BIAS_STATS_${date1}
+        else
+          ecp -o ec:$FDBASE/$date1/${parm}_SONDE_COUNTRY_MONTHLY_BIAS_STATS   \
+             ${parm}_SONDE_COUNTRY_MONTHLY_BIAS_STATS_${date1}
+        fi
+      done
+
+      if [[ $month_2_fetch -eq 1 ]] ; then
+        month_2_fetch=12
+        year_2_fetch=$(( year_2_fetch - 1 ))
+      else
+        month_2_fetch=$(( month_2_fetch - 1 ))
+      fi
+
+      month_count=$(( month_count + 1 ))
+
+    done
+  fi
+
+#
+# Fit/Update Current Month as well as Year Ending the Current Month BIAS
+# ----------------------------------------------------------------------
+
+  if [[ $Fit_bias = true ]] ; then
+    echo " Start Fit, Update Current Month as well as Year Ending the Current Month BIAS"
+
+    cd $WORK_DIR
+
+#-- If Update Prepare SONDETYPERSTRHBIAS+SONDETYPES/COUNTRYRSTRHBIAS+ERACOUNTRYTTABLE11+ERACOUNTRYTTABLE12
+
+    month_2_fetch=`substring $BASETIME 5 6`
+    year_2_fetch=`substring $BASETIME 1 4`
+    if [[ $month_2_fetch -eq 01 ]] ; then
+      month_2_fetch=12
+      year_2_fetch=$(( year_2_fetch - 1 ))
+    else
+      month_2_fetch=$(( month_2_fetch - 1 ))
+    fi
+    fyyyymm=${year_2_fetch}${month_2_fetch}
+    fdir=$WBASE/rstrhbias/$fyyyymm
+
+    if [[ $Update_bias_db = true ]] ; then
+      cd $DATA/an/rstrhbias
+      rm -rf nextSONDETYPERSTRHBIAS nextCOUNTRYRSTRHBIAS
+      mkdir nextSONDETYPERSTRHBIAS nextCOUNTRYRSTRHBIAS
+  
+      cd nextSONDETYPERSTRHBIAS
+      rm -rf SONDETYPERSTRHBIAS
+      if [[ -s $fdir/SONDETYPERSTRHBIAS.tar ]] ; then
+        cp $fdir/SONDETYPERSTRHBIAS.tar SONDETYPERSTRHBIAS.tar
+      else
+        Ecp -o ec:$FWBASE/$fyyyymm/SONDETYPERSTRHBIAS_${trh_ncap7}.tar SONDETYPERSTRHBIAS.tar
+      fi
+      tar xvf SONDETYPERSTRHBIAS.tar
+      \rm -rf SONDETYPERSTRHBIAS.tar
+      cd ..
+
+      cd nextCOUNTRYRSTRHBIAS
+      rm -rf COUNTRYRSTRHBIAS
+      if [[ -s $fdir/COUNTRYRSTRHBIAS.tar ]] ; then
+        cp $fdir/COUNTRYRSTRHBIAS.tar COUNTRYRSTRHBIAS.tar
+      else
+        Ecp  -o  ec:$FWBASE/$fyyyymm/COUNTRYRSTRHBIAS_${trh_ncap7}.tar COUNTRYRSTRHBIAS.tar
+      fi
+      tar xvf COUNTRYRSTRHBIAS.tar
+      \rm -rf COUNTRYRSTRHBIAS.tar
+
+      cd $WORK_DIR
+
+      cp $DATA/an/rstrhbias/nextSONDETYPERSTRHBIAS/SONDETYPERSTRHBIAS/SONDETYPERSTRHBIAS.IOASSIGN \
+          SONDETYPERSTRHBIAS.IOASSIGN
+      export ODB_SRCPATH_SONDETYPERSTRHBIAS=$DATA/an/rstrhbias/nextSONDETYPERSTRHBIAS/SONDETYPERSTRHBIAS
+      export ODB_DATAPATH_SONDETYPERSTRHBIAS=$DATA/an/rstrhbias/nextSONDETYPERSTRHBIAS/SONDETYPERSTRHBIAS
+      cat SONDETYPERSTRHBIAS.IOASSIGN > RSTRHBIAS_UPDATE_SONDETYPE.IOASSIGN
+      cat SONDETYPES.IOASSIGN >> RSTRHBIAS_UPDATE_SONDETYPE.IOASSIGN
+
+      cp $DATA/an/rstrhbias/nextCOUNTRYRSTRHBIAS/COUNTRYRSTRHBIAS/COUNTRYRSTRHBIAS.IOASSIGN  \
+          COUNTRYRSTRHBIAS.IOASSIGN
+      export ODB_SRCPATH_COUNTRYRSTRHBIAS=$DATA/an/rstrhbias/nextCOUNTRYRSTRHBIAS/COUNTRYRSTRHBIAS
+      export ODB_DATAPATH_COUNTRYRSTRHBIAS=$DATA/an/rstrhbias/nextCOUNTRYRSTRHBIAS/COUNTRYRSTRHBIAS
+      cat COUNTRYRSTRHBIAS.IOASSIGN > RSTRHBIAS_UPDATE_COUNTRY.IOASSIGN
+      cat ERACOUNTRYTTABLE11.IOASSIGN >> RSTRHBIAS_UPDATE_COUNTRY.IOASSIGN
+      cat ERACOUNTRYTTABLE12.IOASSIGN >> RSTRHBIAS_UPDATE_COUNTRY.IOASSIGN
+    fi
+
+#-- Loop over monthly and yearly fits
+
+    for fit_mode in monthly yearly ; do
+      case $fit_mode in
+        monthly)  no_months=1
+                  Action="-m"
+                  String=$Month;;
+        yearly)   no_months=12
+                  Action="-y"
+                  String=$Year;;
+      esac
+
+#-- Loop over file types (1=SONDE_TYPE, 2=SONDE_COUNTRY)
+
+      for File_Type in SONDE_TYPE SONDE_COUNTRY ; do
+
+#--   Loop over Mean types (All=1, Day=2, Night=3)
+
+        for MEAN in ALL_MEAN DAY_MEAN NIGHT_MEAN ; do
+          case $MEAN in
+            ALL_MEAN )    mean=1;;
+            DAY_MEAN )    mean=2;;
+            NIGHT_MEAN )  mean=3;;
+          esac
+
+#--     Loop over parameters (T=1, RH=2)
+
+          for Parameter in T RH ; do
+            case $Parameter in
+              T)  mult=1
+                  ncap7=$T_ncap7;;
+              RH) mult=10
+                  ncap7=$RH_ncap7;;
+            esac
+
+            UNIT=150
+
+            month_count=1
+            date2=`substring $BASETIME 1 6`
+
+            month_2_fetch=`substring $BASETIME 5 6`
+            year_2_fetch=`substring $BASETIME 1 4`
+   
+            while [[ $month_count -le $no_months ]] ; do
+
+              date1=${year_2_fetch}${month_2_fetch}
+              UNIT=$(( UNIT + 1 ))
+
+              ln -s -f ${Parameter}_${File_Type}_MONTHLY_BIAS_STATS_${date1} fort.$UNIT
+
+              if [[ $month_2_fetch -eq 1 ]] ; then
+                month_2_fetch=12
+                year_2_fetch=$(( year_2_fetch - 1 ))
+              else
+                month_2_fetch=$(( month_2_fetch - 1 ))
+              fi
+
+              month_count=$(( month_count + 1 ))
+            done
+
+            ln -s -f ${Parameter}_${File_Type}_${MEAN}_BIAS_${ncap7} fort.14
+
+#
+cat > namelist << EOF
+ &BCOR IMEAN=$mean,REFRED=1.0,1.0,1.0,1.0,12*1.0,IOLDW=1,IREST=0,ICAP7=$ncap7                    &END
+ &ADJU ISPLF=1,IARTF=1,IABC=1,IAVPR1=1,IAVPR2=1,IRADIAT=1,IRED=1,IRADMEAN=0,IMULT=$mult,IEXT=0,  &END
+EOF
+
+#--       BIAS Fit
+
+            rs_t_rh_biasfit.x < namelist || exit
+            rm namelist 
+            mv ${Parameter}_${File_Type}_${MEAN}_BIAS_${ncap7}  \
+               $tdir/${Parameter}_${File_Type}_${MEAN}_BIAS_${ncap7}_${date1}_${date2}
+            rm fort*
+
+          done    # Parameter
+
+#--     BIAS Update
+
+          if [[ $Update_bias_db = true ]] ; then
+
+            cp $tdir/T_${File_Type}_${MEAN}_BIAS_${T_ncap7}_${date1}_${date2}  \
+               T_${File_Type}_${MEAN}_BIAS_${T_ncap7}_${date1}_${date2}
+            cp $tdir/RH_${File_Type}_${MEAN}_BIAS_${RH_ncap7}_${date1}_${date2}  \
+               RH_${File_Type}_${MEAN}_BIAS_${RH_ncap7}_${date1}_${date2}
+
+            ln -f -s T_${File_Type}_${MEAN}_BIAS_${T_ncap7}_${date1}_${date2} fort.10
+            ln -f -s RH_${File_Type}_${MEAN}_BIAS_${RH_ncap7}_${date1}_${date2} fort.11
+ 
+            if [[ $File_Type = SONDE_TYPE ]] ; then
+              export IOASSIGN=$WORK_DIR/RSTRHBIAS_UPDATE_SONDETYPE.IOASSIGN
+              rs_t_rh_update_sondetype_db.x $Action $String -s $MEAN -g $Grouping
+            fi
+            if [[ $File_Type = SONDE_COUNTRY ]] ; then
+              export IOASSIGN=$WORK_DIR/RSTRHBIAS_UPDATE_COUNTRY.IOASSIGN
+              rs_t_rh_update_country_db.x $Action $String -s $MEAN -g $Grouping
+            fi
+            \rm -rf fort*
+          fi
+
+        done   # Mean
+      done     # File_Type
+    done       # Fit_mode
+
+#-- Finish Off
+
+    rm  T_SONDE_TYPE_MONTHLY_BIAS_STATS_*
+    rm  RH_SONDE_TYPE_MONTHLY_BIAS_STATS_*
+    rm  T_SONDE_COUNTRY_MONTHLY_BIAS_STATS_*
+    rm  RH_SONDE_COUNTRY_MONTHLY_BIAS_STATS_*
+
+    if [[ $Update_bias_db = true ]] ; then
+    
+      cd $DATA/an/rstrhbias/nextSONDETYPERSTRHBIAS/SONDETYPERSTRHBIAS
+      \rm -rf *o *x *a *c *h
+      cd ..
+      tar cvf SONDETYPERSTRHBIAS_${trh_ncap7}_${tyyyymm}.tar SONDETYPERSTRHBIAS
+      cp SONDETYPERSTRHBIAS_${trh_ncap7}_${tyyyymm}.tar $tdir/SONDETYPERSTRHBIAS_${trh_ncap7}.tar
+      rm -rf $tdir/SONDETYPERSTRHBIAS
+      cp -r SONDETYPERSTRHBIAS $tdir
+      cp $tdir/SONDETYPERSTRHBIAS_${trh_ncap7}.tar $tdir/SONDETYPERSTRHBIAS.tar
+      cd ..
+      \rm -rf nextSONDETYPERSTRHBIAS
+
+      cd nextCOUNTRYRSTRHBIAS
+      cd COUNTRYRSTRHBIAS
+      \rm -rf *o *x *a *c *h
+      cd ..
+      tar cvf COUNTRYRSTRHBIAS_${trh_ncap7}_${tyyyymm}.tar COUNTRYRSTRHBIAS
+      cp COUNTRYRSTRHBIAS_${trh_ncap7}_${tyyyymm}.tar $tdir/COUNTRYRSTRHBIAS_${trh_ncap7}.tar
+      rm -rf $tdir/COUNTRYRSTRHBIAS
+      cp -r COUNTRYRSTRHBIAS $tdir
+      cp $tdir/COUNTRYRSTRHBIAS_${trh_ncap7}.tar $tdir/COUNTRYRSTRHBIAS.tar
+      cd ..
+      \rm -rf nextCOUNTRYRSTRHBIAS
+
+      unset IOASSIGN
+      \rm -rf RSTRHBIAS_UPDATE_SONDETYPE.IOASSIGN RSTRHBIAS_UPDATE_COUNTRY.IOASSIGN
+      \rm $tdir/*_CYCLE_*
+    fi
+    echo " Finish Fit, Update Current Month as well as Year Ending the Current Month BIAS"
+  fi
+fi
+
+exit

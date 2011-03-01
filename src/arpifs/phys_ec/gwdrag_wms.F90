@@ -1,5 +1,6 @@
 SUBROUTINE GWDRAG_WMS(KIDIA,  KFDIA,   KLON,  KLEV,   PTSTEP,&
-                     &PTM1 ,  PUM1,    PVM1,  PAPM1,  PAPHM1, PGELAT, PPRECIP,&
+                     &PTM1 ,  PUM1,    PVM1,  PAPM1,  PAPHM1, PGEO1 ,&
+                     &PGELAT, PPRECIP,&
                      &PTENU, PTENV,   PFLUXU, PFLUXV)
 
 !**** *GWDRAG_WMS*  MASTER ROUTINE FOR CUMULUS MASSFLUX-SCHEME
@@ -15,7 +16,7 @@ SUBROUTINE GWDRAG_WMS(KIDIA,  KFDIA,   KLON,  KLEV,   PTSTEP,&
 !     HYDROSTATIC NON-ROTATIONAL SIMPLIFIED VERSION OF THE 
 !     WARNER AND MCINTYRE (1996) NON-OROGRAPHIC GRAVITY WAVE PARAMETERIZATION 
 !     CONSTANTS HAVE BEEN OPTIMIZED FOLLOWING M. ERN ET AL. (ATMOS. CHEM. PHYS. 2006)
-! 
+
 !     LAUNCH SPECTRUM - GENERALIZED DESAUBIES 
 !     INCLUDES A CRITICAL-LEVEL CORRECTION THAT PREVENTS THE 
 !     MOMEMTUM DEPOSITION IN EACH AZIMUTH FROM DRIVING THE FLOW TO SPEEDS FASTER 
@@ -52,6 +53,7 @@ REAL(KIND=JPRB),INTENT(IN) :: PVM1(KLON,KLEV)      !full model level meridional 
 REAL(KIND=JPRB),INTENT(IN) :: PTM1(KLON,KLEV)      !full model level temperature (t-dt)
 REAL(KIND=JPRB),INTENT(IN) :: PAPM1(KLON,KLEV)     !full model level pressure (t-dt)
 REAL(KIND=JPRB),INTENT(IN) :: PAPHM1(KLON,KLEV+1)  !half-model level pressure (t-dt)
+REAL(KIND=JPRB),INTENT(IN) :: PGEO1(KLON,KLEV)     !full model level geopotential
 REAL(KIND=JPRB),INTENT(IN) :: PGELAT(KLON)         !latitude
 REAL(KIND=JPRB),INTENT(IN) :: PPRECIP(KLON)        !total surface precipitation
 
@@ -94,7 +96,7 @@ REAL(KIND=JPRB) :: ZANG, ZAZ_FCT, ZNORM, ZANG1, ZTX
 REAL(KIND=JPRB) :: ZU, ZCIN
 REAL(KIND=JPRB) :: ZCIN4, ZBVFL4, ZCIN2, ZBVFL2, ZCIN3, ZBVFL3, ZCINC
 REAL(KIND=JPRB) :: ZATMP, ZFLUXS, ZDEP, ZFLUXSQ, ZULM, ZDFT, ZE1, ZE2
-REAL(KIND=JPRB) :: ZMS_L,ZMS, Z0p5, Z0p0 
+REAL(KIND=JPRB) :: ZMS_L,ZMS, Z0p5, Z0p0, Z50S
 REAL(KIND=JPRB) :: ZGAUSS(KLON), ZFLUXLAUN(KLON), ZCNGL(KLON)
 REAL(KIND=JPRB) :: ZCONS1,ZCONS2,ZDELP,ZRGPTS
 
@@ -186,10 +188,12 @@ ZCONS1=1.0_JPRB/RD
 ZCONS2=RG**2/RCPD
 DO JK=KLEV,2,-1
   DO JL=KIDIA,KFDIA
-    ZDELP=PAPM1(JL,JK)-PAPM1(JL,JK-1)
+!    ZDELP=PAPM1(JL,JK)-PAPM1(JL,JK-1)
+    ZDELP=PGEO1(JL,JK)-PGEO1(JL,JK-1)
     ZRHOHM1(JL,JK)=PAPHM1(JL,JK)*ZCONS1/ZTHM1(JL,JK)
     ZBVFHM1(JL,JK)=ZCONS2/ZTHM1(JL,JK)*&
-   & (1.0_JPRB-RCPD*ZRHOHM1(JL,JK)*(PTM1(JL,JK)-PTM1(JL,JK-1))/ZDELP)  
+!     & (1.0_JPRB-RCPD*ZRHOHM1(JL,JK)*(PTM1(JL,JK)-PTM1(JL,JK-1))/ZDELP)  
+     & (1.0_JPRB+RCPD*(PTM1(JL,JK)-PTM1(JL,JK-1))/ZDELP)
     ZBVFHM1(JL,JK)=MAX(ZBVFHM1(JL,JK),GSSEC)
     ZBVFHM1(JL,JK)=SQRT(ZBVFHM1(JL,JK))
   ENDDO
@@ -199,14 +203,14 @@ ENDDO
 !*       -----------------------------------------------     
 
 ZANG=2*RPI/IAZIDIM
-ZAZ_FCT=1.0
+ZAZ_FCT=1.0_JPRB
 
 ! get normalization factor to ensure that the same amount of momentum
 ! flux is directed (n,s,e,w) no mater how many azimuths are selected.
 ! note, however, the code below assumes a symmetric distribution of
 ! of azimuthal directions (ie 4,8,16,32,...)
 
-ZNORM=0.0
+ZNORM=0.0_JPRB
 DO IAZI=1,IAZIDIM
   ZANG1=(IAZI-1)*ZANG
   ZCOSANG(IAZI)=COS(ZANG1)
@@ -328,6 +332,8 @@ ENDDO
 !*       NORMALIZE GFLUXLAUN TO INCLUDE SENSITIVITY TO PRECIPITATION
 !*       -----------------------------------------------------------
 
+! Also other options to alter tropical values
+
 ! A=ZFNORM in Scinocca 2003.  A is independent of height.
 DO JL=KIDIA,KFDIA       
   ZFLUXLAUN(JL)=GFLUXLAUN
@@ -345,7 +351,16 @@ IF (LOZPR) THEN
   ELSEIF (NGAUSS==2) THEN           
     DO JL=KIDIA,KFDIA       
       ZGELATDEG=PGELAT(JL)*ZRADTODEG 
-      ZGAUSS(JL)=GGAUSSA*EXP((-ZGELATDEG*ZGELATDEG)/(2*GGAUSSB*GGAUSSB))
+      ZGAUSS(JL)=GGAUSSB*EXP((-ZGELATDEG*ZGELATDEG)/(2*GGAUSSA*GGAUSSA))
+      ZFLUXLAUN(JL)=(1.0_JPRB+ZGAUSS(JL))*GFLUXLAUN
+      ZFNORM(JL)=ZFLUXLAUN(JL)/ZPU(JL,NLAUNCH,1)
+    ENDDO
+  ELSEIF (NGAUSS==4) THEN           
+! Set latitudinal dependence to optimize stratospheric winds for 36r1
+    Z50S=-50.0_JPRB
+    DO JL=KIDIA,KFDIA       
+      ZGELATDEG=PGELAT(JL)*ZRADTODEG-Z50S
+      ZGAUSS(JL)=1.0_JPRB*EXP((-ZGELATDEG*ZGELATDEG)/(2*GGAUSSA*GGAUSSA))
       ZFLUXLAUN(JL)=(1.0_JPRB+ZGAUSS(JL))*GFLUXLAUN
       ZFNORM(JL)=ZFLUXLAUN(JL)/ZPU(JL,NLAUNCH,1)
     ENDDO
@@ -366,8 +381,8 @@ DO JK=2,NLAUNCH
    ENDDO
 ENDDO
 
-!*       RENORMALIZE EACH SPECTRAL ELEMENT IN ONE AZIMUTH
-!*       ------------------------------------------------
+!*       RENORMALIZE EACH SPECTRAL ELEMENT IN FIRST AZIMUTH
+!*       --------------------------------------------------
 DO INC=1,INCDIM
    DO JL=KIDIA,KFDIA
       ZFLUX(JL,INC,1)=ZFNORM(JL)*ZFLUX(JL,INC,1)
@@ -476,7 +491,8 @@ DO IAZI=1,IAZIDIM
                 ZCIN=ZCI(INC)
                 ZCINC=1.0_JPRB/ZCIN
                 DO JL=KIDIA,KFDIA
-                   ZFLUXS=GCSTAR*ZFCT(JL,JK)*(ZCIN-ZUI(JL,JK,IAZI))**2*ZCINC
+                   ZFLUXS=GCSTAR*ZFCT(JL,JK)*&
+     &                    (ZCIN-ZUI(JL,JK,IAZI))**2*ZCINC
                 !  ZFLUXS=GCSTAR*ZFCT(JL,JK)*(ZCIN-ZUI(JL,JK,IAZI))**2/ZCIN
                    ZDEP=ZACT(JL,INC,IAZI)*(ZFLUX(JL,INC,IAZI)-ZFLUXS)
                    IF(ZDEP>0.0_JPRB) THEN

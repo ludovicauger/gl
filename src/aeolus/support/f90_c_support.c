@@ -13,6 +13,10 @@
      08-Jan-2009 J. de Kloe added is_dir() function
      23-Jan-2009 J. de Kloe added system_c4/c8 function
      27-Feb-2009 J. de Kloe small bugfix in is_dir() function
+     20-Mar-2009 J. de Kloe changed interface of get_size_of_long to return
+                            a 2-byte integer (hopefully more portable)
+     16-Sep-2009 J. de Kloe fixed some small memory leaks found by using
+                            valgrind on the main L2B_processor program
    ---------------------------------------------
 */
 /* #] */
@@ -27,14 +31,22 @@
 
 /* #] */
 
-unsigned char get_size_of_long_(void)
+short int get_size_of_long_(void)
 /* #[  request the size of the default long type in c */
 { 
-  
   long testinteger;
-  unsigned char size_of_long;
-  
+  short int size_of_long;
+  /* note: changed the output from this function to 2-byte integer
+     to allow interfacing with Fortran90 versions that do not 
+     implement the 1-byte integer (i.e. the NECSX machine at MF).
+     Interfacing to a 1-byte single character is not an option because
+     Fortran requires the length of the string to be passed as well
+     as a long, which we cannot use yet because we need to verify its 
+     bytesize first with the current function ....
+  */
+
   size_of_long = sizeof(testinteger);
+  /* printf("inside c: size_of_long=%i\n",size_of_long); */
   
   return size_of_long;
 }
@@ -154,6 +166,7 @@ int get_stat_result_c4_(char *name,         /* input: filename */
   if(fname == (char*)0 ) 
     { 
       printf("string_f90_to_c return with an error\n"); 
+      free(fname);
       return -1; 
     }
 
@@ -161,6 +174,8 @@ int get_stat_result_c4_(char *name,         /* input: filename */
   for (i=0;i<13;i++){ stat_result[i] = -1;}
 
   stat_error_flag = stat(fname, &stbuf);
+  free(fname);
+
   if (stat_error_flag == 0) 
     {
       /* see the manpage of stat for a description of these elements */
@@ -183,8 +198,6 @@ int get_stat_result_c4_(char *name,         /* input: filename */
       /* printf("stat_error_flag = %i\n",stat_error_flag);*/
       return -1;
     }
-
-  free(fname);
 
   return 0;
 }
@@ -271,6 +284,7 @@ int remove_file_c4_(char *filename, long len_filename)
 #define FILENAMEBUFFLEN 257
   char filenamebuff[FILENAMEBUFFLEN];
   char *fname;  
+  int val;
 
   /* Put the character strings into buffers and ensure that there is a
      null terminator. The filename string has 256 elements (0..255) so
@@ -285,10 +299,14 @@ int remove_file_c4_(char *filename, long len_filename)
   if(fname == (char*)0 ) 
     { 
       printf("string_f90_to_c returned with an error\n"); 
+      free(fname);
       return -1;
     }
 
-  return remove(fname);
+  val = remove(fname);
+  free(fname);
+
+  return val;
 }
 /* #] */
 
@@ -312,6 +330,7 @@ int system_c4_(char *command, long len_command)
 #define COMMANDBUFFLEN 257
   char commandbuff[COMMANDBUFFLEN];
   char *cmd;
+  int val;
 
   /* Put the character strings into buffers and ensure that there is a
      null terminator. The filename string has 256 elements (0..255) so
@@ -326,10 +345,14 @@ int system_c4_(char *command, long len_command)
   if(cmd == (char*)0 ) 
     { 
       printf("string_f90_to_c returned with an error\n"); 
+      free(cmd);
       return -1;
     }
 
-  return system(cmd);
+  val = system(cmd);
+  free(cmd);
+
+  return val;
   /* return value will be -1 if the fork failed, 
      or the return status of the command otherwise */
 }

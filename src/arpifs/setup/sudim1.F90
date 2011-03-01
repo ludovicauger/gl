@@ -250,6 +250,7 @@ SUBROUTINE SUDIM1
 !      Y.Tremolet    27-Jan-2009 Model error for stratosphere
 !   30-Jun-2008 J. Masek   New SLHD interpolators.
 !      Modified by K Yessad : 15-Sep-08 Prune conf 951.
+!      A. Fouilloux  09/09/2009: remove call to sudimo
 !      K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !      15-Oct-2009 Y. Bouteloup : add radiative cloud water and ice (YIRAD and YLRAD)
 !      Modified by A. Alias : 15-Oct-09 new keys in MCC : LCURR , LGELATO
@@ -279,7 +280,7 @@ USE YOMDPHY  , ONLY : NVXP     ,NVXP2    ,NCXP     ,NCSI     ,NCOM      ,&
  & NCSNEC   ,&
  & NTILES   ,NVEXTR   ,NVXTR2   ,NCEXTR   ,NVCLIS   ,NTOZ1D   ,NTOZ2D   ,&
  & NTOZ3D   ,NTSSG    ,NVEXTRDYN,LTPROF   ,LDIRCLSMOD
-USE YOMGEMS  , ONLY : NCO2
+USE YOMGEMS  , ONLY : NCO2SFC
 USE YOMVAR   , ONLY : LJC      ,LJCNMI   ,LJCNMTL  ,LMODERR  ,LREPRO4DVAR
 USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
  & LMCCEC   ,LMCCIEC  ,LMCCICEIC,LMCC12   ,LMCC19   ,LN923    ,NOACOMM  ,&
@@ -308,7 +309,7 @@ USE YOM_YGFL , ONLY : YQ_NL    ,YI_NL    ,YL_NL    ,YS_NL    ,YR_NL    , &
  & NAERO    , NGHG   ,NGRG     ,NTRAC    ,NGFL_FORC ,NGFL_EZDIAG,NERA40, &
  & YRKTH_NL ,YRKTQV_NL,YRKTQC_NL, &
  & LAEROSFC ,LAERODIU,LFIRE    ,LSF6SFC, LGRGSFC, LCO2SFC, YGRGTEND_NL , &
- & LCH4, YLRCH4_NL, YCH4S_NL, LTRCMFIX, NGRG_ASSIM, NGRG_CPLO4 , &
+ & LCH4SFC, YLRCH4_NL, YCH4S_NL, LTRCMFIX, NGRG_ASSIM, NGRG_CPLO4 , &
  & NSLDIA, NSLDIAGP, YSLDIA_NL, YAEROUT_NL, YUVP_NL, NAEROUT, NUVP, LAEROUT, LUVPOUT
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDST   ,LNUDG    ,LNUDSM   ,&
  & LNUDRM   ,LNUDSD   ,LNUDTG   ,LNUDQG   ,LNUDUG   ,LNUDVG   ,LNUDPG
@@ -348,7 +349,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 #include "suctrl_gflattr.intfb.h"
 #include "sudefo_gflattr.intfb.h"
-#include "sudimo.intfb.h"
 #include "aroini_nsv0.h"
 
 !     ------------------------------------------------------------------
@@ -393,7 +393,7 @@ NDGUXG= NDGLG
 NDLUNG= 1
 NDLUXG= NDLON
 
-NRLEVX=200000
+NRLEVX=480000
 
 NERA40=0
 IF ( LSLDIA ) THEN
@@ -423,7 +423,7 @@ NGFL_EXT=0
 LCO2SFC=.FALSE.
 LFIRE=.FALSE.
 LSF6SFC=.FALSE.
-LCH4=.FALSE.
+LCH4SFC=.FALSE.
 LTRCMFIX=.FALSE.
 NFAUX =0
 NPPM=4
@@ -437,7 +437,7 @@ NXMAX = 1
 NVXP=0
 NVXP2=0
 
-NCO2=4
+NCO2SFC=3
 
 NCSI=0
 NCSNEC=0
@@ -914,9 +914,6 @@ IF (LEO3CH) THEN
   ENDIF
 ENDIF
 
-!*       1.4   DIMENSIONS OF OBS. PROCESSING, JO AND JG RELATED ARRAYS
-
-CALL SUDIMO(NULOUT)
 CALL GSTATS(1934,0)
 
 !*       1.5  Print physic's dimensioning

@@ -5,7 +5,7 @@
  &   PAERREFL ) 
 
 !**** AER_REFL_OP *** OBSERVATION OPERATOR FOR AEROSOL REFLECTANCE
-!               
+
 !     INTERFACE
 !     ---------
 !           MAIN CALLING ROUTINE THAT COMPUTES AEROSOL OPTICAL PROPERTIES AND CALLS 6S (RT6S_GEMS)
@@ -26,14 +26,12 @@
 !           ZDIFFANG = difference in azimuthal angle (radiants) (viewing minus solar azimuthal angle).
 !           ZXPP     = Aerosol reflectance at different wavelengths (OUTPUT)
 
-
 !     EXTERNALS
 !     ---------
 !           AER_OPT_PROP - routine that computes and returns the aerosol optical properties (extinction,
 !                          single scattering albedo and asymmetry parameter)
 !           RT6S_GEMS      - performs radiative transfer calculations. For now, this is tuned to 
 !                          the MODIS instrument but it can be made more general.   
-
 
 !     AUTHOR 
 !     -------------

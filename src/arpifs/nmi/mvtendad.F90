@@ -1,15 +1,5 @@
 SUBROUTINE MVTENDAD(PVOR,PDIV,PT,PSP)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NTPEC2
-USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
-USE YOMLAP   , ONLY : NATM0
-USE YOMMP    , ONLY : MYSETW   ,NPROCM
-
-#ifdef DOC
-
 !**** *MVTENDAD* - COPYING SPECTRAL TENDENCIES WHEN NTMAX > NSMAX .
 
 !     PURPOSE.   TO COPY SPECTRAL TENDENCIES IN CASE OF STRETCHING
@@ -41,9 +31,17 @@ USE YOMMP    , ONLY : MYSETW   ,NPROCM
 !        D. GIARD : 93-05-13  tendencies up to NSMAX+1 for vor,div
 !      L. ISAKSEN : 95-06-06  Reordering of spectral arrays
 !      L. ISAKSEN : 96-02-20  NFLEV --> NFLEVL, cleaning
-!***********************************************************************
-#endif
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!***********************************************************************
+
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NTPEC2
+USE YOMSPTT  , ONLY : SPTVOR   ,SPTDIV   ,SPTT     ,SPTSP
+USE YOMLAP   , ONLY : NATM0
+USE YOMMP    , ONLY : MYSETW   ,NPROCM
 
 IMPLICIT NONE
 

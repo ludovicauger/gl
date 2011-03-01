@@ -4,13 +4,6 @@ SUBROUTINE CAIMMA ( PMAT , KDIMAT , PBBB , KDIBBB , KRANG , KVEC )
 !****    ------
 !****    Auteur : Philippe Caille   31/12/91
 !****-------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-
-#ifdef DOC
 !***
 !*** Sequence d'appel     : CALL CAIMMA ( PMAT   , KDIMAT , PBBB ,
 !*** ----------------                     KDIBBB , KRANG  , KVEC   )
@@ -42,7 +35,11 @@ USE YOMLUN   , ONLY : NULOUT
 !*** Modifications :
 !*** -------------
 !***--------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 

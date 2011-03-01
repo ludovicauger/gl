@@ -1,0 +1,50 @@
+:
+#restartodb       version:  20081017
+set -euxv
+
+#=======================================================================
+#
+#     Script restartodb
+#     ----------------- 
+#                         
+#     Purpose     : Recreate ECMA database from existing ECMA-tarfiles.
+#     -------       No need to rerun makeodb, if these tar-files present.
+#                   Resets mergeodb-done status to false.
+#                               
+#     Usage       : restartodb
+#     -----                  
+#                                            
+#     Parameters  : None
+#     ----------    
+#
+#=======================================================================
+set +v 
+
+rm -f $WDIR/mergeodb_done_ECMA
+
+cd $WDIR
+
+set +x
+
+pwd
+ls -ltrd ECMA.*
+
+subproc="&"
+for d in ECMA.*
+do
+  if [[ -d $d ]] ; then
+    mv $d old_$d
+    eval "rm -rf old_$d $subproc"
+  fi
+  tarfile=$d.tar.do_not_use.just_for_restart
+  if [[ -f $tarfile ]] ; then
+    echo "Processing tarfile $tarfile"
+    tar xf $tarfile
+  fi
+done
+wait
+
+pwd
+ls -ltrd ECMA.*
+
+exit

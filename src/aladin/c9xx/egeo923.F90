@@ -1,17 +1,5 @@
 SUBROUTINE EGEO923
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCLI   , ONLY : LGLOBE   ,NDATX    ,NDATY    ,NGLOBX   ,&
- & ELONSW   ,ELATSW   ,ELONNE   ,ELATNE   ,EDLON    ,&
- & EDLAT  
-USE YEMCLI   , ONLY : NILCLI1  ,NILCLI2  ,NJLCLI1  ,NJLCLI2
-USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,GLOPO    ,FACDI
-USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET
-
-#ifdef DOC
 !**** *EGEO923*
 
 !     PURPOSE.
@@ -30,19 +18,34 @@ USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCLI   , ONLY : LGLOBE   ,NDATX    ,NDATY    ,NGLOBX   ,&
+ & ELONSW   ,ELATSW   ,ELONNE   ,ELATNE   ,EDLON    ,&
+ & EDLAT  
+USE YEMCLI   , ONLY : NILCLI1  ,NILCLI2  ,NJLCLI1  ,NJLCLI2
+USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,GLOPO    ,FACDI
+USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: II1, II2, IJ1, IJ2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 #include "abor1.intfb.h"
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EGEO923',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     1. YEMCLI
 
 ! Set default values.
-IF (LHOOK) CALL DR_HOOK('EGEO923',0,ZHOOK_HANDLE)
 NILCLI1= 1
 NILCLI2= NDATX
 NJLCLI1= 1
@@ -88,5 +91,6 @@ GLOPO = COS(RLOCEN)
 FACDI = RSTRET
 NPOTYP= NSTTYP
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EGEO923',1,ZHOOK_HANDLE)
 END SUBROUTINE EGEO923

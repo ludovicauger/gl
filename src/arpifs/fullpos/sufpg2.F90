@@ -1,21 +1,4 @@
 SUBROUTINE SUFPG2(KFPRGP,LDSAME,LDPOSHOR,PFPLA,PFPLO,PFPGM,PFPNORX,PFPNORY)
-!-----------------------------------------------------------------------
- 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LELAM    ,LRPLANE
-USE YOMDIM   , ONLY : NDGUXG   ,NDLUXG
-USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM
-USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,RLONW    ,&
- & RLONE    ,NFPLUX   ,NFPGUX   ,RLONC    ,RLATC    ,RDELX    ,RDELY
-USE YOMFPG   , ONLY : NFPRGRI  ,RFPMU    ,NFPTTYP  ,FPMUCEN  ,FPLOCEN  ,&
- & FPSTRET  ,FPLON0   ,FPLAT0   ,FPRPK    ,FPLX     ,FPLY     ,LFPMRT
-USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   
-USE YOMCST   , ONLY : RPI      ,RA
-USE YEMGEO   , ONLY :      ELON0    ,ELAT0    ,ELONC    ,ELATC    ,LMRT     ,&
- & EDELX    ,EDELY    ,ELON1    ,ELAT1    ,LMAP
  
 !**** *SUFPG2*  - INITIALIZE OUTPUT GEOMETRY ARRAYS (Full-POS)
  
@@ -80,6 +63,22 @@ USE YEMGEO   , ONLY :      ELON0    ,ELAT0    ,ELONC    ,ELATC    ,LMRT     ,&
 !        Y.Seity       19-Nov-2007 Initialisation of LAT1 LAT2 LON1 LON2 before calling EGGX_n
 !        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !-----------------------------------------------------------------------
+ 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LELAM    ,LRPLANE
+USE YOMDIM   , ONLY : NDGUXG   ,NDLUXG
+USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM
+USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,RLONW    ,&
+ & RLONE    ,NFPLUX   ,NFPGUX   ,RLONC    ,RLATC    ,RDELX    ,RDELY
+USE YOMFPG   , ONLY : NFPRGRI  ,RFPMU    ,NFPTTYP  ,FPMUCEN  ,FPLOCEN  ,&
+ & FPSTRET  ,FPLON0   ,FPLAT0   ,FPRPK    ,FPLX     ,FPLY     ,LFPMRT
+USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   
+USE YOMCST   , ONLY : RPI      ,RA
+USE YEMGEO   , ONLY :      ELON0    ,ELAT0    ,ELONC    ,ELATC    ,LMRT     ,&
+ & EDELX    ,EDELY    ,ELON1    ,ELAT1    ,LMAP
  
 IMPLICIT NONE
  

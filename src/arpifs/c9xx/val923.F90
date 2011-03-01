@@ -1,19 +1,5 @@
 SUBROUTINE VAL923(LDNEW)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCLI   , ONLY : NTPMER   ,NTPGLA   ,NTPDES   ,NTPLAC   ,&
- & SMASK    ,SMANQ    ,STHER    ,SALBN    ,SALBX    ,&
- & SALBM    ,SALBG    ,SALBB    ,SALBD    ,SEMIN    ,&
- & SEMIX    ,SEMIM    ,SEMIG    ,SEMIB    ,SEMID    ,&
- & SDEPN    ,SDEPX    ,SDEPD    ,SARGN    ,SARGX    ,&
- & SARGD    ,SSABN    ,SSABX    ,SSABD    ,SRSMN    ,&
- & SRSMX    ,SRSMD    ,SZZ0N    ,SZZ0M    ,SZZ0B    ,&
- & SZZ0U    ,SZZ0D  
-USE YOMLUN   , ONLY : NULOUT
-
-#ifdef DOC
 !**** *GEO923*
 
 !     PURPOSE.
@@ -36,7 +22,18 @@ USE YOMLUN   , ONLY : NULOUT
 !      S. Kertesz 99-12-16 new type for lakes
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-#endif
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCLI   , ONLY : NTPMER   ,NTPGLA   ,NTPDES   ,NTPLAC   ,&
+ & SMASK    ,SMANQ    ,STHER    ,SALBN    ,SALBX    ,&
+ & SALBM    ,SALBG    ,SALBB    ,SALBD    ,SEMIN    ,&
+ & SEMIX    ,SEMIM    ,SEMIG    ,SEMIB    ,SEMID    ,&
+ & SDEPN    ,SDEPX    ,SDEPD    ,SARGN    ,SARGX    ,&
+ & SARGD    ,SSABN    ,SSABX    ,SSABD    ,SRSMN    ,&
+ & SRSMX    ,SRSMD    ,SZZ0N    ,SZZ0M    ,SZZ0B    ,&
+ & SZZ0U    ,SZZ0D  
+USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 

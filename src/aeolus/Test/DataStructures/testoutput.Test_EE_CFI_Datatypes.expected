@@ -30,6 +30,28 @@ Output to stdout was:
  DateTime_XML = UTC=2037-08-13T21:58:12.516392
  converted back to KVT:
  DateTime_KVT = 13-AUG-2037 21:58:12.516392
+ ---
+ DateTime_XML = UTC=9999-99-99T99:99:99.999999
+ Error in Convert_XML_to_Num_DateTime:
+ Invalid day number detected:  99
+ Error in Convert_XML_to_Num_DateTime:
+ Invalid month number detected:  99
+ Error in Convert_XML_to_Num_DateTime:
+ Unsupported year number detected:  9999
+ Error in Convert_XML_to_Num_DateTime:
+ Invalid hour value detected:  99
+ Error in Convert_XML_to_Num_DateTime:
+ Invalid minute value detected:  99
+ REALACC(12)
+ Error in Convert_XML_to_Num_DateTime:
+ Invalid second value detected:  99.999999
+ ENDREALACC
+ ERROR in Convert_XML_to_Num_DateTime()
+ Could not interpret XML DateTime string, since it does
+ not conform to the definition: <UTC=YYYY-MM-DDTHH:MM:SS.UUUUUU>
+ DateTime_XML = UTC=9999-99-99T99:99:99.999999
+ converted to KVT:
+ DateTime_KVT =                            
  ---2---
  DateTime(1)   = 12-MAY-2011 09:03:45.123555
  DateTime(2)   = 12-MAY-2011 09:05:45.123777

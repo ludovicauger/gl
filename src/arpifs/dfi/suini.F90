@@ -1,15 +1,5 @@
 SUBROUTINE SUINI
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LOBSC1   ,LELAM
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR    ,LINITER  ,LSCRINI
-
-#ifdef DOC
-
 !**** *SUINI*  - INITIALIZE COMMON YEMINI
 
 !     PURPOSE
@@ -55,10 +45,17 @@ USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR    ,LINITER  ,LSCRINI
 !      D. Giard     : 99-07-19 LINITER moved from YOMNMIA to YOMINI
 !      D. Giard     : 00-07-11 NSTOP reset to 0 in DFI2 for bias
 !                              screening during digital filter finalisation
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      P.Termonia   : 08-12-22 move the call to SUDFI to SU0YOMB (for SSDFI)
 !     -------------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LOBSC1   ,LELAM
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR    ,LINITER  ,LSCRINI
 
 IMPLICIT NONE
 

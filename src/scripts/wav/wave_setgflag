@@ -1,0 +1,132 @@
+wave_setgflag ()
+{
+  #wave_setgflag version:  20100114
+%include <set_traps.h>
+  set -eu
+  set +x
+  ########################################################################
+  #                                                                      #
+  #     function wave_setgflag
+  #     ----------------------                                           #
+  #                                                                      #
+  #     Purpose     : sets gflag for use in wam_input                    #
+  #     -------       from the definition given in $param                #
+  #                                                                      #
+  #     Usage       : wave_setgflag $param                               #
+  #     -----                                                            #
+  #                                                                      #
+  ########################################################################
+
+  param=$1
+
+  #maximum length of gflag
+  nbgflagmax=43
+
+  typeset -i iflg 
+  iflg=0
+  until [[ iflg -gt nbgflagmax ]]
+  do
+    ((iflg=iflg+1))
+    gflag[iflg]=F
+  done
+
+  newparam=""
+  for par in $(print ${param} | tr "/" " ")
+  do
+    if [[ $par -eq 229 ]] ; then
+      gflag[1]=T
+    elif [[ $par -eq 230 ]] ; then
+      gflag[2]=T
+    elif [[ $par -eq 232 ]] ; then
+      gflag[3]=T
+    elif [[ $par -eq 249 ]] ; then
+      gflag[5]=T
+    elif [[ $par -eq 231 ]] ; then
+      gflag[6]=T
+    elif [[ $par -eq 233 ]] ; then
+      gflag[7]=T
+    elif [[ $par -eq 244 ]] ; then
+      gflag[9]=T
+    elif [[ $par -eq 245 ]] ; then
+      gflag[10]=T
+    elif [[ $par -eq 234 ]] ; then
+      gflag[11]=T
+    elif [[ $par -eq 237 ]] ; then
+      gflag[12]=T
+    elif [[ $par -eq 235 ]] ; then
+      gflag[13]=T
+    elif [[ $par -eq 238 ]] ; then
+      gflag[14]=T
+    elif [[ $par -eq 236 ]] ; then
+      gflag[15]=T
+    elif [[ $par -eq 239 ]] ; then
+      gflag[16]=T
+    elif [[ $par -eq 246 ]] ; then
+      gflag[22]=T
+    elif [[ $par -eq 247 ]] ; then
+      gflag[23]=T
+    elif [[ $par -eq 248 ]] ; then
+      gflag[24]=T
+    elif [[ $par -eq 220 ]] ; then
+      gflag[25]=T
+    elif [[ $par -eq 221 ]] ; then
+      gflag[26]=T
+    elif [[ $par -eq 222 ]] ; then
+      gflag[27]=T
+    elif [[ $par -eq 223 ]] ; then
+      gflag[28]=T
+    elif [[ $par -eq 226 ]] ; then
+      gflag[29]=T
+    elif [[ $par -eq 224 ]] ; then
+      gflag[30]=T
+    elif [[ $par -eq 227 ]] ; then
+      gflag[31]=T
+    elif [[ $par -eq 225 ]] ; then
+      gflag[32]=T
+    elif [[ $par -eq 228 ]] ; then
+      gflag[33]=T
+    elif [[ $par -eq 252 ]] ; then
+      gflag[34]=T
+    elif [[ $par -eq 253 ]] ; then
+      gflag[35]=T
+    elif [[ $par -eq 254 ]] ; then
+      gflag[36]=T
+    elif [[ $par -eq 219 ]] ; then
+      gflag[37]=T
+    elif [[ $par -eq 218 ]] ; then
+      gflag[38]=T
+    elif [[ $par -eq 217 ]] ; then
+      gflag[39]=T
+    elif [[ $par -eq 215 ]] ; then
+      gflag[40]=T
+    elif [[ $par -eq 216 ]] ; then
+      gflag[41]=T
+    elif [[ $par -eq 131 ]] ; then
+      gflag[42]=T
+    elif [[ $par -eq 132 ]] ; then
+      gflag[43]=T
+
+  # !! if more gflag also increase nbgflagmax accordingly (see above)
+    elif [[ $par -ne 000 ]] ; then
+      set -x
+      echo "!! unknown wave integrated parameter : "$par
+      exit
+    fi
+  done
+
+  iflg=0
+  until [[ iflg -gt nbgflagmax ]]
+  do
+    ((iflg=iflg+1))
+    echo ${gflag[iflg]}
+  done
+
+  set -ex
+
+  #======================================================================
+  #
+  #  End of wave_setgflag 
+  #
+  #======================================================================
+  set -e; trap 0; return 0 ##### reset trap
+}

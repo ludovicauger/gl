@@ -1,5 +1,4 @@
 SUBROUTINE PRTSPNO(KULOUT,KFLEV,KLEV,KNSMAX,CDVAR,PX)
-#ifdef DOC
 
 !**** *PRTSPNO* - Print spectrum
 
@@ -43,7 +42,6 @@ SUBROUTINE PRTSPNO(KULOUT,KFLEV,KLEV,KNSMAX,CDVAR,PX)
 !        Original : 92-12-23
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

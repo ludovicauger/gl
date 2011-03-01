@@ -1,8 +1,7 @@
 SUBROUTINE HRADP_ML_AD(KDLEN,KLEN,KSET,&
  & PPRESH ,PTF ,PQF,&
  & PPS ,PTS ,PT2M ,PQ2M ,PCTOP , PCAMT ,&
- & PPRESH5,PTF5,PQF5, &
- & PPS5,PTS5,PT2M5,PQ2M5,PCTOP5 ,PCAMT5, PTS5_REF)  
+ & PTS5,PTS5_REF)  
 
 !****  HRADP_ML_AD  - PREPARATION FOR THE RADIANCE INTERPOLATION
 
@@ -19,18 +18,13 @@ SUBROUTINE HRADP_ML_AD(KDLEN,KLEN,KSET,&
 !        CALL HRADP_ML_AD(KDLEN,KLEN,KSET,&
 !    &PPRESH ,PTF ,PQF ,&
 !    &PPS ,PTS ,PT2M ,PQ2M ,&
-!    &PPRESH5,PTF5,PQF5,&
-!    &PPS5,PTS5,PT2M5,PQ2M5,PTS5_REF)
+!    &PTS5,PTS5_REF)
 
 !        Where KDLEN   = First dimension (Number of observations)
 !              KLEN    = Actual number of observations
 !              KSET    = Number (numero) of the obs set to be treated
-!              PPRESH5 = Half-level pressures
 !              PTF5    = Model level temperature
-!              PPS5    = Surface pressure at TOVS locations
 !              PTS5    = Surface skin temperature
-!              PT2M5   = Two-metre temperature, for rttov
-!              PQ2M5   = Two-metre spec. humidity, for rttov
 !              PTS5_REF= Surface skin temperature-reference value
 
 !        HRADP_ML_AD IS CALLED FROM HOPAD
@@ -69,13 +63,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPS(KDLEN)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS(KDLEN),PCTOP(KDLEN),PCAMT(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT2M(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ2M(KDLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESH5(KDLEN,0:NFLEVG) 
-REAL(KIND=JPRB)                  :: PTF5(KDLEN,0:NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQF5(KDLEN,0:NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPS5(KDLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS5(KDLEN),PCTOP5(KDLEN),PCAMT5(KDLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PT2M5(KDLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ2M5(KDLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS5(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS5_REF(KDLEN) 
 
 INTEGER(KIND=JPIM) :: ICDTYP_TOVS,IGRP,IOBSTYPE

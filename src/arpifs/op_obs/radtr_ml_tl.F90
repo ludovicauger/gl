@@ -156,8 +156,8 @@ REAL(KIND=JPRB), DIMENSION(NJPPF)            :: ZLAT,ZOROG
 REAL(KIND=JPRB), DIMENSION(NJPPF)            :: ZZENANG,ZAZIANG
 REAL(KIND=JPRB), DIMENSION(NJPPF)            :: ZSOLZENANG,ZSOLAZIANG
 
-INTEGER(KIND=JPIM) :: IPACK,IFIN,IEND,IDONE,ICHPF
-INTEGER(KIND=JPIM) :: JJPACK,JJPF,JCH,JF, JP
+INTEGER(KIND=JPIM) :: IPACK,IFIN,IEND,IDONE,ICHPF,IMXCHPF
+INTEGER(KIND=JPIM) :: JJPACK,JJPF,JCH,JF,JP
 
 LOGICAL :: LL_LINTERP
 LOGICAL, DIMENSION(4) :: LLTRACER
@@ -171,6 +171,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('RADTR_ML_TL',0,ZHOOK_HANDLE)
 
+LL_LINTERP = .TRUE.
+
 !*    1.0  Number of packets
 !*    ------------------------------------------------------------------
 
@@ -180,6 +182,15 @@ IF(IFIN == 0) THEN
   IPACK=IPACK-1
   IFIN=NJPPF
 ENDIF
+
+
+!*    1.1  Allocate RTTOV temporary arrays
+!*    ------------------------------------------------------------------
+
+IMXCHPF=KMXCH*NJPPF
+CALL RTTOV_EC_ALLOC_TL(IFAIL, KSAT, IMXCHPF, NJPPF, NFLEVG+1, &
+ &    LDCLOUD, LL_LINTERP,                                    &
+ &    1_JPIM)
 
 
 !*    2.0  Make packets, Call RT-code.
@@ -337,8 +348,6 @@ PACKET_LOOP: DO JJPACK=1,IPACK
   IF (ANY(ICHID(1:ICHPF) == -NMDI)) &
        & CALL ABOR1('Error in channel subsetting for RTTOV')
 
-  LL_LINTERP = .TRUE.
-
   CALL RTTOV_EC_TL(IFAIL, KSAT, ICHPF, IEND, NFLEVG+1,        &
    &    ICHID, IPFID,                                         &
    &    ZPPRES5,ZPROF5,ZPROFS5,ZPROFSS5,ISURF,ZEM5,ZPROFCV5,  &
@@ -374,8 +383,11 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 
 ENDDO PACKET_LOOP
 
-!*    3.0  Return
-!*    ------------------------------------------------------------------
+!*    3.0  Deallocate RTTOV temporary arrays
+
+CALL RTTOV_EC_ALLOC_TL(IFAIL, KSAT, IMXCHPF, NJPPF, NFLEVG+1, &
+ &    LDCLOUD, LL_LINTERP,                                    &
+ &    0_JPIM)
 
 IF (LHOOK) CALL DR_HOOK('RADTR_ML_TL',1,ZHOOK_HANDLE)
 END SUBROUTINE RADTR_ML_TL

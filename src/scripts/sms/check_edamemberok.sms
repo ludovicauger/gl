@@ -1,0 +1,86 @@
+%manual
+NAME
+
+  edamemberok - Check which EDA members have been completely retrieved
+                Roberto Buizza - Feb 2010
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  This script checks whether the files written by edamamberok.sms that signals that the ICs of an EDA member
+  have been retrieved exists, and writes the list of EDA members in file file_eda_list_ok
+
+CONSOLE
+
+  Do NOT set the task complete.
+
+METAPS
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 20
+# QSUB -lt 20
+# QSUB -lM 300mb
+# @ resources = ConsumableCpus(1) ConsumableMemory(300Mb)
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+cd $WDIR
+ls -ltr $WDIR
+
+# 1. Check that which of the EDA members (from 0 to N_PERT_AN) have been retrieved
+#    and write the list of retrieved members in file file_eda_list_ok
+
+eda_list_ok=''
+filename_list=$WDIR/file_eda_list_ok
+
+ian=0
+while [[ $ian -le $N_PERT_AN ]] ; do
+  ICSUBDIR=an_$( printf %%3.3i $ian )/
+  echo "... check analysis member $ian"
+  filename=$WDIR/${ICSUBDIR}/file_edamemberok
+  if [[ -f $filename ]] ; then
+    echo ">> Retrieval of EDA member completed - ian= $ian"
+    eda_list_ok="$eda_list_ok $ian"
+  fi
+  ian=$((ian+1))
+done
+
+N_PERT_AN_OK=$(echo "$eda_list_ok"  | wc | awk '{print $2}')
+echo ">> NPERT_AN_OK = $N_PERT_AN_OK"
+echo " ... eda_list_ok = $eda_list_ok "
+
+echo $eda_list_ok > $filename_list
+
+# 2. Check whether the ICs from the CENTRE analysis have been retrieved, if not abort
+
+if [[ $RECENTRE = false ]] ; then
+  icentrean=0
+  echo "... RECENTRE false: use $icentrean as CENTRE"
+else
+  icentrean=$((N_PERT_AN+1))
+  echo "... RECENTRE true: use $icentrean as CENTRE"
+fi
+
+ICSUBDIR=an_$( printf %%3.3i $icentrean )/
+echo "... check analysis member $icentrean"
+filename=$WDIR/${ICSUBDIR}/file_edamemberok
+if [[ -f $filename ]] ; then
+  echo ">> Retrieval of EDA member completed - icentrean= $icentrean"
+else
+  echo ">> EXIT 1 called because the centre analysis does not exist"
+  exit 1
+fi
+
+%include <endt.h>
+%include <step2.h>
+

@@ -5,7 +5,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     02-Feb-2006              #
-#    last change: 28-Jun-2007              #
+#    last change: 13-Jan-2010              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -31,9 +31,6 @@ include ../auxiliary/Objects.txt
 # Definition of the objects for KVT_module
 include ../KVT_module/Objects.txt
 
-# Definition of the objects for ThinLayer module
-include ../ThinLayer/Objects.txt
-
 # include the dependency to the support and other modules 
 # in the compiler options
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
@@ -41,8 +38,7 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_XML) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
-              $(MODINCFLAG)$(DEP_AUXILIARY) \
-              $(MODINCFLAG)$(DEP_THINLAYER)
+              $(MODINCFLAG)$(DEP_AUXILIARY)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
@@ -56,8 +52,7 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_XML) \
               $(OBJECTS_DIRECTBINARYIO) \
               $(OBJECTS_KVT_MODULE) \
-              $(OBJECTS_AUXILIARY)  \
-              $(OBJECTS_THINLAYER)
+              $(OBJECTS_AUXILIARY)
 
 OBJECTS1    = writeamddata.o $(DEP_OBJECTS)
 OBJECTS2    = readamddata.o  $(DEP_OBJECTS)
@@ -116,9 +111,6 @@ $(OBJECTS_AUXILIARY):
 
 $(OBJECTS_KVT_MODULE):
 	cd $(DEP_KVT_MODULE); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_THINLAYER):
-	cd $(DEP_THINLAYER); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # some code to clean up and build again

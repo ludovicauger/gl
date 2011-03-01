@@ -13,7 +13,7 @@ CREATE VIEW robhdr_screen AS
 #ifdef ECMA
 	 sonde_type,                   // r/o for Aeolus processing, MUST BE SECOND
 	 sat.offset,                   // r/o for Aeolus processing
-	 tslot,                        // r/o for Aeolus processing
+	 timeslot,                        // r/o for Aeolus processing
 #endif //* ECMA *//
          body.len,                     // r/o
          abnob, mapomm,                       // r/o
@@ -21,22 +21,18 @@ CREATE VIEW robhdr_screen AS
          date, time,                   // r/o
          sensor,                       // r/o
          codetype UPDATED,            // possibly updated
-         insttype UPDATED,      // possibly updated
+         instrument_type UPDATED,      // possibly updated
          retrtype UPDATED,       // possibly updated
          areatype UPDATED,            // possibly updated
-         event1  UPDATED,              // possibly updated
-         status  UPDATED,              // possibly updated
+         report_event1  UPDATED,              // possibly updated
+         report_status  UPDATED,              // possibly updated
          stalt  UPDATED,               // possibly updated
          statid,                       // r/o
          lat,lon,                      // r/o
+         zenith,
          anemoht,                      // r/o
-         sea_ice,                      // possibly updated
-         modoro,                       // r/o
+         orography,                       // r/o
 	 radcurv,                      // r/o
-	 sat_azimuth,                  // r/o
-	 sat_zenith,                   // r/o
-	 sun_azimuth,                  // r/o
-	 sun_zenith,                   // r/o
-  FROM   index, hdr
+  FROM   index, hdr, sat, modsurf
   WHERE	 kset = $kset
 ;

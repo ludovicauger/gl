@@ -1,5 +1,6 @@
 SUBROUTINE CALINA ( PMAT, PBBB, POIDS, KDIMAT, KDIBBB, KDIPOI, &
  & KNPRM, KNV, KITER)  
+
 !****-------------------------------------------------------------------
 !****    CALINA : Resolution du systeme lineaire  de l'interpolation
 !****    ------   optimale.

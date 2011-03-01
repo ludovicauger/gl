@@ -1,0 +1,98 @@
+wave_find_stream ()
+{
+  #wave_find_stream version:  20090911
+  set -eu
+  set +x
+  ###########################################################################
+  #                                                                         #
+  #     function wave_find_stream
+  #     -------------------------                                           #
+  #                                                                         #
+  #     Purpose     : based on the atmospheric stream acronym as input      #
+  #     -------       it determines                                         # 
+  #                   nstream the corresponding stream number               #
+  #                   wnstream the corresponding wave model stream number   #
+  #                   wamstream the corresponding wave model stream acronym #
+  #                   nlocgrb the corresponding grib table number           #
+  #                                                                         #
+  #     Usage       : wave_find_stream $stream                              #
+  #     -----                                                               #
+  #                                                                         #
+  ###########################################################################
+
+  typeset -l stream
+  stream=$1
+
+  if [[ $stream = da   ]] ; then
+   nstream=1025; wnstream=1045; wamstream=wave; nlocgrb=1; 
+  elif [[ $stream = oper ]] ; then
+   nstream=1025; wnstream=1045; wamstream=wave; nlocgrb=1;
+  elif [[ $stream = scda ]] ; then
+   nstream=1026; wnstream=1027; wamstream=scwv; nlocgrb=1;
+  elif [[ $stream = dcda ]] ; then
+   nstream=1028; wnstream=1029; wamstream=dcwv; nlocgrb=1;
+  elif [[ $stream = enda ]] ; then
+   nstream=1030; wnstream=1088; wamstream=ewda; nlocgrb=1;
+  elif [[ $stream = dahc ]] ; then
+   nstream=1024; wnstream=1085; wamstream=wvhc; nlocgrb=26;
+  elif [[ $stream = ef   ]] ; then
+   nstream=1035; wnstream=1081; wamstream=waef; nlocgrb=1;
+  elif [[ $stream = enfo ]] ; then
+   nstream=1035; wnstream=1081; wamstream=waef; nlocgrb=1;
+  elif [[ $stream = efov ]] ; then
+   nstream=1034; wnstream=1086; wamstream=weov; nlocgrb=1;
+  elif [[ $stream = efhc ]] ; then
+   nstream=1039; wnstream=1084; wamstream=ewhc; nlocgrb=26;
+  elif [[ $stream = efhs ]] ; then
+   nstream=1040; wnstream=1077; wamstream=wehs; nlocgrb=30;
+  elif [[ $stream = enfh ]] ; then
+   nstream=1033; wnstream=1079; wamstream=enwh; nlocgrb=30;
+  elif [[ $stream = efho ]] ; then
+   nstream=1032; wnstream=1078; wamstream=ewho; nlocgrb=30;
+  elif [[ $stream = maed ]] ; then
+   nstream=1037; wnstream=1083; wamstream=mawv; nlocgrb=18;
+  elif [[ $stream = sens ]] ; then
+   nstream=1036; wnstream=1045; wamstream=wave; nlocgrb=21;
+  elif [[ $stream = mofc ]] ; then
+   nstream=1093; wnstream=1095; wamstream=wamf; nlocgrb=15;
+  elif [[ $stream = mnfc ]] ; then
+   nstream=1200; wnstream=1203; wamstream=mnfw; nlocgrb=23;
+  elif [[ $stream = mnfh ]] ; then
+   nstream=1201; wnstream=1204; wamstream=mfhw; nlocgrb=23;
+  elif [[ $stream = seas ]] ; then
+   nstream=1090; wnstream=1082; wamstream=wasf; nlocgrb=15;
+  elif [[ $stream = mmsf ]] ; then 
+   nstream=1220; wnstream=1082; wamstream=wasf; nlocgrb=15;
+  elif [[ $stream = mnsf ]] ; then
+   nstream=1220; wnstream=1222; wamstream=wams; nlocgrb=15;
+#                                            ??? not sure ???
+  elif [[ $stream = moda ]] ; then
+   nstream=1071; wnstream=1080; wamstream=wamo; nlocgrb=1;
+  elif [[ $stream = sfmm ]] ; then
+   nstream=1091; wnstream=1092; wamstream=swmm; nlocgrb=16;
+  elif [[ $stream = mofm ]] ; then
+   nstream=1094; wnstream=1096; wamstream=wmfm; nlocgrb=16;
+  elif [[ $stream = mnfa ]] ; then
+   nstream=1202; wnstream=1205; wamstream=mfaw; nlocgrb=23;
+  elif [[ $stream = mnfm ]] ; then
+   nstream=1206; wnstream=1209; wamstream=mfwm; nlocgrb=23;
+  elif [[ $stream = mfhm ]] ; then
+   nstream=1207; wnstream=1210; wamstream=mhwm; nlocgrb=23;
+  elif [[ $stream = mfam ]] ; then
+   nstream=1208; wnstream=1211; wamstream=mawm; nlocgrb=23;
+  elif [[ $stream = msmm ]] ; then
+   nstream=1221; wnstream=1223; wamstream=mswm; nlocgrb=15;
+  else
+   set -x
+   echo "!! problem in wave_find_stream !! "
+   echo "!! unknown atmosheric stream : "$stream
+   exit
+  fi
+
+  set +eu
+  #======================================================================
+  #
+  #  End of wave_find_stream 
+  #
+  #======================================================================
+}

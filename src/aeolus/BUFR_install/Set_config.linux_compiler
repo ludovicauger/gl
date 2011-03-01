@@ -22,7 +22,13 @@
 #  scatterometer software, written by J. de Kloe, created 04-Aug-2004)        #
 #                                                                             #
 # Modifications:                                                              #
-#    21-Feb-2008  P. Poli   NEC-SX options                                    #
+#    21-Feb-2008  P. Poli    NEC-SX options                                   #
+#    19-Feb-2009  J. de Kloe added code to handle machines where the c long   #
+#                            integer equals the fortran default integer       #
+#    24-Mar-2009  C Payan    sxmpif90 compiler                                #
+#    01-Apr-2009  J. de Kloe add some more 64 bit options                     #
+#    15-Jun-2009  J. de Kloe adapt to changed location of the GetByteSize*    #
+#                            test programs (now in support)                   #
 #                                                                             #
 #-----------------------------------------------------------------------------#
 echo "Script Set_config.linux_compiler started."
@@ -54,11 +60,11 @@ fi
 #-----------------------------------------------------------------------------#
 # Default compiler switches (e.g. for Portland/ifort).                        #
 #-----------------------------------------------------------------------------#
-FFLAGS="-O -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -Dlinux -DFOPEN64"
-# needed for 64 bit linux
-#FFLAGS="-O -Dlinux "
+FFLAGS="-O -Dlinux "
+CFLAGS=""
 
 # NOTE: REAL_8 seems no longer in use
+# NOTE: FOPEN64 is a c flag, not a fortran one
 
 #-----------------------------------------------------------------------------#
 # Switches for GNU g95 and gfortran.                                          #
@@ -74,11 +80,17 @@ if test $F90 = "gfortran" ; then
 fi
 # gfortran does not have the -r8 option, so only include it for other compilers
 if test $F90 != "gfortran" ; then
-  FFLAGS=${FFLAGS}" -r8"
+  FFLAGS=${FFLAGS}" -r8 "
+  # the -m64 option only works on 64 bit machines when using g95
+  # so it cannot be added here. Maybe add an additional if then for it
+  # later in case this is needed.
+  #  FFLAGS=${FFLAGS}" -r8 -m64 "
 fi
 
-if test $F90 = "sxmpif90" ; then
+CROSSCOMPILE="false"
+if test $F90 = "sxf90" || test $F90 = "sxmpif90" ; then
   FFLAGS='-C hopt -C ssafe -C vsafe -pi auto line=500 -dw -Wf"-A dbl4" '
+  CROSSCOMPILE="true"
 fi
 
 teststring=`grep '^F77 ' ${MAKEOPTIONSFILE} 2> /dev/null | awk '{print $3}'`
@@ -104,21 +116,99 @@ if test ${teststring} ; then
   AR=${teststring}
   echo "  using ${AR} as ar command"
 fi
+
+#-----------------------------------------------------------------------------#
+# check the integer sizes used by c and Fortran90                             #
+#-----------------------------------------------------------------------------#
+CSIZEINT=`../support/GetByteSizeInt`
+CSIZELONG=`../support/GetByteSizeLong`
+F90SIZEINT=`../support/GetByteSizeDefaultInteger`
+
+echo "CSIZEINT=${CSIZEINT}"
+echo "CSIZELONG=${CSIZELONG}"
+echo "F90SIZEINT=${F90SIZEINT}"
+
+CINTEGERDEFINITION="dummy"
+FINTEGERDEFINITION="dummy"
+# note that -eq does an integer test, not a string test
+# this is needed because the fortran result has some extra spaces
+if test ${CSIZEINT} -eq ${F90SIZEINT} ; then
+    CINTEGERDEFINITION=" -DINTEGER_IS_INT"
+    FINTEGERDEFINITION=""
+fi
+if test ${CSIZELONG} -eq ${F90SIZEINT} ; then
+    # this is a nonsense setting, never used by the BUFR code,
+    # but it nicely shows that our script is doing the right thing
+    # that's why I added this one.
+    #CINTEGERDEFINITION=" -DINTEGER_IS_LONG"
+    # since we force the fortran to use 4-byte integers for now
+    # tell the c-code to expect this as well
+    CINTEGERDEFINITION=" -DINTEGER_IS_INT"
+fi
+
+if test ${F90SIZEINT} -eq "8"; then
+    # this does not (yet) work since in BUFR version 360 little endian
+    # machines use gbyte_le.c which has hardcoded 32 bit interfaces ...
+#    CINTEGERDEFINITION=${CINTEGERDEFINITION}" -DINTEGER_8 "
+#    FINTEGERDEFINITION=" -DJBPW_64 "
+    # So force the BUFR library to use 4 byte integers as default
+    # only tested for g95 with 64-bit defualt integers
+    FINTEGERDEFINITION=" -i4"
+fi
+
+if test ${CSIZEINT} -eq "8" ; then
+    CINTEGERDEFINITION=${CINTEGERDEFINITION}" -DFOPEN64 "
+fi
+
+# when cross-compiling code on one platform to be used
+# later on another platform, the results of the CSIZEINT, CSIZELONG
+# and F90SIZEINT variables are irrelevant, and the proper settings
+# need to be added manually.
+if ${CROSSCOMPILE} -eq "true" ; then
+    # this only is the case for the NEC machine at MF for now.
+    if test $F90 = "sxf90" || test $F90 = "sxmpif90" ; then
+	CINTEGERDEFINITION=" -DINTEGER_IS_INT"
+	FINTEGERDEFINITION=""
+    fi  
+fi
+
+echo CINTEGERDEFINITION=${CINTEGERDEFINITION}
+echo FINTEGERDEFINITION=${FINTEGERDEFINITION}
+
+CFLAGS=${CFLAGS}" "${CINTEGERDEFINITION}
+FFLAGS=${FFLAGS}" "${FINTEGERDEFINITION}
+
+# NOTE on reals:
+# the switch -DREAL_8 is present in many config files but seems never to be
+# used in the bufr source code itself ....
+# ditto for -DREAL_BIGGER_THAN_INTEGER and -DR64
+# These seem remnants from previous BUFR library versions and no longer in use.
+# Therefore I removed them from the config definition below.
+# other related switches might be:
+# -m64/-m32 (for gcc and g95)
+# -DREAL_8
+# -DR_4
+
+# one other thing that could go wrong are filepointers.
+# we have no direct interface between c and Fortran90 for passing filepointers
+# however. To prevent trouble, these are stored in an array and only the index
+# to this array is passed to fortran as a fortint integer type.
+# The FOPEN64 switch controls how filepointers are handles inside the BUFR
+# library, so if anything goes wrong, that's a next thing to check.
+
 #-----------------------------------------------------------------------------#
 # Build the config.linux_compiler file.                                       #
 #-----------------------------------------------------------------------------#
 file="config.linux_compiler"
 
 echo "#"                                                  > $file
-echo "#   Configuration file for linux (32-bit reals)."   >> $file
+echo "#   Configuration file for linux."                  >> $file
 echo "#"                                                  >> $file
 echo "AR         = ${AR}"                                 >> $file
 echo "ARFLAGS    = rv"                                    >> $file
 echo "#"                                                  >> $file
 echo "CC         = ${CC}"                                 >> $file
-echo "CFLAGS     = -O -DINTEGER_IS_INT -DREAL_8"          >> $file
-# needed for 64 bit linux
-#echo "CFLAGS     = -O"          >> $file
+echo "CFLAGS     = -O ${CFLAGS}"                          >> $file
 # Use single quotes to prevent the shell from interpreting the $ sign
 echo 'FASTCFLAGS = $(CFLAGS)'                             >> $file
 echo "#"                                                  >> $file
@@ -126,9 +216,6 @@ echo "FC         =  ${F90}"                               >> $file
 echo "FFLAGS     =  ${FFLAGS}"                            >> $file
 # Use single quotes to prevent the shell from interpreting the $ sign
 echo 'VECTFFLAGS =  $(FFLAGS)'                            >> $file
-echo "#              |"                                   >> $file            
-echo "#              v"                                   >> $file
-echo "#          32-bit reals"                            >> $file
 echo "#"                                                  >> $file
 #-----------------------------------------------------------------------------#
 # For MinGW, ranlib is located in c:/MinGW/bin instead of /usr/bin            #
@@ -140,7 +227,7 @@ MINGW*)
     echo "RANLIB  = c:MinGW/bin/ranlib"                   >> $file
     ;;
 *)
-    if test $F90 = "sxmpif90" ; then
+    if test $F90 = "sxf90" || test $F90 = "sxmpif90" ; then
         echo "RANLIB  = ${AR} -s"                         >> $file
     else
         echo "RANLIB  = /usr/bin/ranlib"                      >> $file

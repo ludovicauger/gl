@@ -41,14 +41,14 @@ USE YOMCLI   , ONLY : LGLOBE
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: IDATEF(11)
+INTEGER(KIND=JPIM) :: IDATEF(11),ILMO(12)
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZS(:),ZLSM(:),ZS2(:)
 
 CHARACTER :: CLNOMF*12, CLNOMF2*16
 
 INTEGER(KIND=JPIM) :: ILEN, INBARI, INBARP, INIMES, INIQ, INJQ, IUNIT, &
- & IREP, JI, JJ, IA1, IM1, IJ1, IA2, IM2, IJ2
+ & IREP, JI, JJ, IA1, IM1, IJ1, IA2, IM2, IJ2, IA3, IM3, IJ3, ID1, ID2
 
 REAL(KIND=JPRB) :: ZSEUIL,ZVALAND,ZVALMSK,ZLIMASK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -56,6 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 #include "eleci.intfb.h"
 #include "inclitc.intfb.h"
+#include "updcal.intfb.h"
 
 #include "namcltc.h"
 
@@ -149,8 +150,17 @@ IF (LAKEFIELD) THEN
   READ(4) IA2,IM2,IJ2
   CLOSE(4)
   IF (IA2/=IA1.OR.IM2/=IM1.OR.IJ2/=IJ1) THEN
-    WRITE(NULOUT,*) ' dates file 1 and 2 are different --> no use of the second field'
-    LAKEFIELD=.FALSE.
+    ID1=IA1*10000+IM1*100+IJ1
+    ID2=IA2*10000+IM2*100+IJ2
+    WRITE(NULOUT,*) '   '
+    WRITE(NULOUT,*) ' dates file 1 and 2 are different :  ',ID1,ID2
+!    10 days old authorized for the lake field
+    CALL UPDCAL(IJ1,IM1,IA1,-10,IJ3,IM3,IA3,ILMO,99)
+    ID1=IA3*10000+IM3*100+IJ3
+    IF (ID1>ID2) THEN
+      WRITE(NULOUT,*) '    file 2 is too old  --> no use of the second field'
+      LAKEFIELD=.FALSE.
+    ENDIF
   ENDIF
 ENDIF
 

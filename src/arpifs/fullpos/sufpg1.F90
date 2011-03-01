@@ -85,6 +85,7 @@ USE YOMCST   , ONLY : RPI
 USE YEMGEO   , ONLY : ELON0    ,ELAT0    ,ELX      ,ELY      ,LMAP     ,&
  & EDELX    ,EDELY    ,ELONC    ,ELATC    ,LMRT
 USE YOMFPEZO , ONLY : NFPEG
+USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
 
 !-----------------------------------------------------------------------
 
@@ -759,6 +760,7 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
      & JLEV,FPVALH(JLEV),JLEV,FPVBH(JLEV)  
   ENDDO
 ENDIF
+CALL INI_IOSTREAM(KFPMAX=NFPMAX)
 
 !-----------------------------------------------------------------------
 

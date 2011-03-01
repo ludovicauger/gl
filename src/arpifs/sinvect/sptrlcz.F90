@@ -1,12 +1,5 @@
 SUBROUTINE SPTRLCZ(YD_PVIN,KWTRMIN,KWTRMAX)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCVA, ONLY: NGRBVAR
-USE YOMLAP, ONLY: MYMS
-USE SPECTRAL_FIELDS_MOD
-USE CONTROL_VECTORS
-
 !     Purpose.
 !     --------
 !       Truncate a spectral state vector.
@@ -23,6 +16,15 @@ USE CONTROL_VECTORS
 !       Original : 02-08-02
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Leutbecher  12-May-2004 bugfix
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMCVA, ONLY: NGRBVAR
+USE YOMLAP, ONLY: MYMS
+USE SPECTRAL_FIELDS_MOD
+USE CONTROL_VECTORS
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

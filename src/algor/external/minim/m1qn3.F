@@ -1,6 +1,7 @@
       subroutine m1qn3 (simul,prosca,ctonb,ctcab,n,x,f,g,dxmin,df1,
      /                  epsg,impres,io,mode,niter,nsim,iz,m,mmemo,
      /                  rzdiag, ybar,sbar)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c----

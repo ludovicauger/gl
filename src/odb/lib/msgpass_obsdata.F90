@@ -18,6 +18,7 @@ use oml_mod, only : oml_set_lock, oml_unset_lock, oml_my_thread
 USE odb_module
 USE mpl_module
 USE str, ONLY : sadjustl 
+USE MPL_MODULE
 
 implicit none
 
@@ -33,17 +34,18 @@ logical, intent(in), optional :: LDopenmp
 REAL(KIND=JPRB), intent(out), optional :: Pdatavolume
 INTEGER(KIND=JPIM), intent(out), optional :: Kconsider
 
-INTEGER(KIND=JPIM) io_method, jt, j, jj, ntables, iret, j1, j2, maxbytes, iwrite_empty, iopenmp
+INTEGER(KIND=JPIM) io_method, jt, j, jj, ntables, iret, j1, j2, maxbytes, iopenmp
 INTEGER(KIND=JPIM) nw, nwmax, nbytes, nrows, ncols, npad, igrpsize, ipoolno, npools
 INTEGER(KIND=JPIM) itag, itag_offset, pe, destPE, io, isendreq, max_iope, iprev, idx
 INTEGER(KIND=JPIM) iexpect_len
 INTEGER(KIND=JPIM), allocatable :: iope_map(:,:)
 character(len=maxvarlen), allocatable :: cltable(:)
-logical, allocatable :: LL_mypool(:), LL_include_tbl(:), LL_has_backup(:,:)
+logical, allocatable :: LL_mypool(:), LL_include_tbl(:), LL_write_tbl(:), LL_has_backup(:,:)
 logical LL_load, LL_store, LL_allpools, LL_readonly
 logical :: LL_star, LL_print, LL_openmp, LL_check_len
 logical, save :: LL_first_time = .TRUE.
 logical, save :: LL_write_empty = .FALSE.
+INTEGER(KIND=JPIM), save :: iwrite_empty = 0
 INTEGER(KIND=JPIM), parameter :: io_filesize_default = 32 ! in megabytes; see ../aux/newio.c, too
 INTEGER(KIND=JPIM), save :: io_filesize = 1
 INTEGER(KIND=JPIM), save :: io_grpsize = -1
@@ -58,9 +60,7 @@ character(len=1), parameter :: CLtab = char(9)
 character(len=1) :: CLmode, CLtmp
 character(len=maxvarlen) :: dbname, CLtbl, CLbytes
 character(len=4096) :: clenv, filename, CLdirname, CLbasename
-#if 0
-character(len=4096) consider_tables
-#endif
+
 INTEGER(KIND=JPIM), parameter   :: sizeof_int = ODB_SIZEOF_INT
 INTEGER(KIND=JPIM), parameter   :: maxsize_mb = 1000 ! Maximum filesize in megabytes for HC32-file
 INTEGER(KIND=JPIM) ::  nwrite, nread, nfileno
@@ -74,8 +74,15 @@ INTEGER(KIND=JPIM), allocatable :: istat(:,:,:) ! nstat x npools x nactive_table
 INTEGER(KIND=JPIM), parameter   :: NHDR = 6
 INTEGER(KIND=JPIM) :: ihdr(NHDR), idum(1), this_io_grpsize, itables, ilen, cur_io_grpsize
 INTEGER(KIND=JPIM) :: nactive_tables, jtact, iope, iscale, icnt_not_active
-INTEGER(KIND=JPIM) :: itime(8),imsgpass_Time,imsgpass_Date,i_consider,jsta
+INTEGER(KIND=JPIM) :: itime(8),imsgpass_Time,imsgpass_Date,i_consider,jsta, i_write
 INTEGER(KIND=JPIM), allocatable :: incore(:)
+!J---Start---
+INTEGER(KIND=JPIM), parameter :: MMSGSND = 1000
+INTEGER(KIND=JPIM), allocatable :: jncore(:)
+INTEGER(KIND=JPIM) :: MJNCORE = 10000000
+INTEGER(KIND=JPIM) :: msgoff, msgsnd, njmax
+INTEGER(KIND=JPIM) :: jsendreq(MMSGSND)
+!J---End---
 INTEGER(KIND=JPIM), save        :: hc32(0:1) = (/0,0/) ! "HC32" & its reverse/byteswap (to be filled) 
 INTEGER(KIND=JPIM), parameter   :: reset_updated_flag = 1
 INTEGER(KIND=JPIM), POINTER :: ioaid(:,:,:) ! A shorthand notation
@@ -91,6 +98,8 @@ LOGICAL :: L2,L3,L4
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 IF (LHOOK) CALL DR_HOOK('MSGPASS_OBSDATA',0,ZHOOK_HANDLE)
+call MPL_barrier(cdstring='MSGPASS_OBSDATA')
+
 if (ODBMP_myproc == 1) write(0,*)'=== MSGPASS_OBSDATA : Begin'
 kret = 0
 itables = 0
@@ -146,14 +155,6 @@ endif
 datavolume(:) = 0
 nfiles = 0 ! no. of opened files on this PE
 
-!-- The following may be adjusted on-the-fly; so re-evaluate its value each time
-#if 0
-consider_tables = '*'
-CALL codb_getenv('ODB_CONSIDER_TABLES', clenv)
-if (clenv /= ' ') consider_tables = clenv
-if (consider_tables == ' ') consider_tables = '*'
-#endif
-
 if (LL_print .and. ODBMP_myproc == 1) write(0,*)'=== MSGPASS_OBSDATA ==='
 if (LL_first_time) then
 !$ CALL OML_SET_LOCK()
@@ -181,7 +182,8 @@ if (LL_first_time) then
   CALL util_igetenv('ODB_IO_BACKUP_ENABLE', 0, io_backup_enable)
   CALL util_igetenv('ODB_IO_OPENMP', 0, iopenmp)
   CALL util_igetenv('ODB_WRITE_EMPTY_FILES', 0, iwrite_empty)
-  LL_write_empty = (iwrite_empty /= 0)
+!*AF  LL_write_empty = (iwrite_empty /= 0)
+  LL_write_empty = (iwrite_empty == 1)
   if (ODBMP_myproc == 1) then
     write(0,*)'                 HC32=',hc32
     write(0,*)'         ODB_IO_TRACE=',io_trace
@@ -189,7 +191,7 @@ if (LL_first_time) then
     write(0,*)'      ODB_IO_FILESIZE=',io_filesize,' MBytes'
     write(0,*)'       ODB_IO_GRPSIZE=',io_grpsize
     write(0,*)'        ODB_IO_OPENMP=',iopenmp
-    write(0,*)'ODB_WRITE_EMPTY_FILES=',iwrite_empty
+    write(0,*)'ODB_WRITE_EMPTY_FILES=',iwrite_empty, LL_write_empty
     write(0,*)' ODB_IO_BACKUP_ENABLE=',io_backup_enable
   endif
   LL_first_time = .FALSE.
@@ -197,9 +199,6 @@ if (LL_first_time) then
  endif
 !$ CALL OML_UNSET_LOCK()
 endif
-#if 0
-if (LL_print .and. ODBMP_myproc == 1) write(0,*)'  ODB_CONSIDER_TABLES="'//trim(consider_tables)//'"'
-#endif
 
 if (LL_print .and. ODBMP_myproc == 1) then
   write(0,*) ODBMP_myproc,&
@@ -288,37 +287,24 @@ ntables = ODB_getnames(khandle, '*', 'table', cltable)
 
 allocate(LL_mypool(npools))
 allocate(LL_include_tbl(ntables))
+allocate(LL_write_tbl(ntables))
 
 do j=j1,j2
   pe = fast_physproc(j)
   LL_mypool(j) = (pe == ODBMP_myproc)
 enddo
 
-#if 0
-!-- Use defaults or override(s) supplied via ODB_CONSIDER_TABLES
-ilen = len_trim(consider_tables)
-if (consider_tables(1:1) == '*') then
-  LL_include_tbl(:) = .TRUE.
-  if (ilen > 1) then
-    do jt=1,ntables ! Exceptions : "* except /tb1/tb2/" or "* /tb1/tb2/" or "* but /tb1/tb2/"
-      if (index(consider_tables(1:ilen), '/'//trim(cltable(jt)(2:))//'/') > 0) then
-        LL_include_tbl(jt) = .FALSE.
-      endif
-    enddo
-  endif
-else
-  do jt=1,ntables
-    LL_include_tbl(jt) = &
-     & (index(consider_tables(1:ilen), '/'//trim(cltable(jt)(2:))//'/') > 0) 
-  enddo
-endif
-#else
 !-- New approach (5-Sep-2006/SS)
 do jt=1,ntables
   CALL cODB_table_is_considered(cltable(jt), i_consider)
   LL_include_tbl(jt) = (i_consider == 1)
 enddo
-#endif
+
+!-- Anne Fouilloux (23/02/10)
+do jt=1,ntables
+  CALL cODB_table_is_writable(cltable(jt), i_write)
+  LL_write_tbl(jt) = (i_write == 1)
+enddo
 
 if (.not.LL_star) then
   !-- Do *ALSO* honour ODB_CONSIDER_TABLES
@@ -338,6 +324,12 @@ if (.not.LL_star) then
      & L2 .OR. &
      & L3 .OR. & ! for convenience
      & L4)
+
+    LL_write_tbl(jt) = LL_write_tbl(jt) .AND. ( &
+     & L2 .OR. &
+     & L3 .OR. & ! for convenience
+     & L4)
+
 !!    write(0,*)jt,': trim(cltable(jt)(1:)))="'//trim(cltable(jt)(1:))//'" : LL_include_tbl(jt)=',&
 !!             & LL_include_tbl(jt)
   enddo
@@ -401,6 +393,7 @@ istat(:,:,:) = 0
 jtact = 0
 STAT_LOOP: do jt=1,ntables
   if (.not.LL_include_tbl(jt)) cycle STAT_LOOP 
+  if (LL_store .and. .not.LL_write_tbl(jt)) cycle STAT_LOOP  ! do not proceed if the table is not writable (store only)
   jtact = jtact + 1
 
 !-- Strip off the leading '@'-character
@@ -410,6 +403,8 @@ STAT_LOOP: do jt=1,ntables
   do j=j1,j2
     if (LL_mypool(j)) then
       CALL newio_status_incore32(khandle, j, istat(1,j,jtact), nstat, CLtbl, iret)
+!*AF      write(0,*) 'msgpass_obsdata table = ', trim(CLtbl), ' pool = ', j, ' nrows = ', istat(2,j,jtact), ' ncols = ', istat(3,j,jtact), &
+!*AF                 'updated = ', istat(4,j,jtact)
     endif
   enddo
 enddo STAT_LOOP
@@ -417,11 +412,20 @@ enddo STAT_LOOP
 !-- Make istat-information globally available
 CALL ODBMP_global('MAX', istat)
 
+!J---Start----
+!-- Initialisation for NON BLOCKING message passing------------
+call allocate_jncore(MJNCORE,iret)
+njmax=MJNCORE
+msgsnd = 0
+msgoff = 0
+!J---End---
+
 !-- A procedure for storing data to disk (horizontal concatenation; io_method=4)
 if (LL_store) then
   jtact = 0
   STORE_TABLE: do jt=1,ntables
     if (.not.LL_include_tbl(jt)) cycle STORE_TABLE
+    if (.not.LL_write_tbl(jt)) cycle STORE_TABLE ! do not proceed if table is not writable
     jtact = jtact + 1
 
 !-- Strip off the leading '@'-character
@@ -429,8 +433,8 @@ if (LL_store) then
 
 !-- No updates found ==> bail out & continue with the next table
     if (MAXVAL(istat(ISTAT_UPDATED,j1:j2,jtact)) <= 0) then
-      if (LL_print .and. ODBMP_myproc == 1) write(0,*) &
-       & '***Warning: STOREing table="'//trim(CLtbl)//'" skipped since not updated' 
+!     if (LL_print .and. ODBMP_myproc == 1) write(0,*) &
+!      & '***Warning: STOREing table="'//trim(CLtbl)//'" skipped since not updated' 
       cycle STORE_TABLE
     endif
 
@@ -459,20 +463,25 @@ if (LL_store) then
 !-- If no. of bytes to be stored never > 0, then bail out & continue with the next table
     maxbytes = MAXVAL(istat(ISTAT_NBYTES,j1:j2,jtact))
     if (.not. LL_write_empty .AND. maxbytes <= 0) then
-      if (LL_print .and. ODBMP_myproc == 1) write(0,*) &
-       & '***Warning: STOREing table="'//trim(CLtbl)//'" skipped since empty' 
+!     if (LL_print .and. ODBMP_myproc == 1) write(0,*) &
+!      & '***Warning: STOREing table="'//trim(CLtbl)//'" skipped since empty' 
       cycle STORE_TABLE
     endif
 
 !-- Synchronize to prevent any MPI-task to get too much ahead and then start paging on its own
-    if (kpoolno == -1 .and. .not.LL_openmp) CALL ODBMP_sync()
+!    if (kpoolno == -1 .and. .not.LL_openmp) CALL ODBMP_sync()
 
 !-- Allocate data buffer
     nwmax = NHDR + max(1,(maxbytes + sizeof_int - 1)/sizeof_int)
     CALL allocate_incore(nwmax, iret)
 
 !-- Determine I/O-PEs
-    CALL make_iopes(io_filesize, this_io_grpsize)
+    if (iwrite_empty == 2) then
+      CALL make_iopesj(io_filesize, this_io_grpsize)
+    else
+      CALL make_iopesj(io_filesize, this_io_grpsize)
+!     CALL make_iopes(io_filesize, this_io_grpsize)
+    end if
 
 !-- Gather total no. of bytes information in advance
     data_bytes(jtact) = 0
@@ -480,7 +489,9 @@ if (LL_store) then
       nw = 0
       cur_io_grpsize = ioaid(j,jt,IOAID_GRPSIZE)
       nbytes = istat(ISTAT_NBYTES,j,jtact)
-      if (nbytes > 0 .OR. (nbytes <= 0 .AND. LL_write_empty)) then
+      nrows = istat(ISTAT_NROWS,j,jtact)
+!*AF  if ODB_WRITE_EMPTY_FILES=2 we do not really write...
+      if ((nbytes > 0 .and. (iwrite_empty /= 2 .or. nrows > 0)) .OR. (nbytes <= 0 .AND. LL_write_empty)) then
         nw = NHDR + (nbytes + sizeof_int - 1)/sizeof_int
       endif
       if (iope_map(j,1) /= iope_map(j+1,1) .OR. &
@@ -515,8 +526,10 @@ if (LL_store) then
       nw = 0
       cur_io_grpsize = ioaid(j,jt,IOAID_GRPSIZE)
       nbytes = istat(ISTAT_NBYTES,j,jtact)
-
-      if (nbytes > 0 .OR. (nbytes <= 0 .AND. LL_write_empty)) then
+      nrows = istat(ISTAT_NROWS,j,jtact)
+!*AF  if ODB_WRITE_EMPTY_FILES=2 we do not really write...
+      if ((nbytes > 0 .and. (iwrite_empty /= 2 .or. nrows > 0)) .OR. (nbytes <= 0 .AND. LL_write_empty)) then
+!*AF        write(0,*) 'pool = ', j, ' LL_mypool(j) = ', LL_mypool(j), ' nrows = ', nrows, iwrite_empty, nbytes
         if (LL_mypool(j)) then ! This is my pool
           nrows = istat(ISTAT_NROWS,j,jtact)
           ncols = istat(ISTAT_NCOLS,j,jtact)
@@ -544,13 +557,37 @@ if (LL_store) then
             if (LLiomsgpasstrace) &
               & write(0,'(i5,a,i5,a,2i12)') &
               & ODBMP_myproc,':STORE: Sending to ',destPE,', tag,nw=',itag,nw
-            CALL mpl_send(incore(1:nw), KDEST=destPE, KTAG=itag, &
-                 & KMP_TYPE=imp_type,KREQUEST=ISENDREQ, &
-                 & CDSTRING='STORE: Send data to I/O-PE; table=@'//trim(CLtbl)) 
+!J---Start----
+!J          if (iwrite_empty == 2) then
+!J            CALL mpl_send(incore(1:nw), KDEST=destPE, KTAG=itag, &
+!J               & CDSTRING='STORE: Send data to I/O-PE; table=@'//trim(CLtbl)) 
+!J          else 
+!J            CALL mpl_send(incore(1:nw), KDEST=destPE, KTAG=itag, &
+!J               & KMP_TYPE=imp_type,KREQUEST=ISENDREQ, &
+!J               & CDSTRING='STORE: Send data to I/O-PE; table=@'//trim(CLtbl)) 
+!J          end if
+            if(msgoff+nw > njmax .or. msgsnd .eq. MMSGSND) then
+              if(msgsnd .gt. 0) then
+                CALL mpl_wait(jncore, KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_OBSDATA Wait")
+              endif
+              if(nw .gt. njmax) then
+                njmax=nw
+                CALL allocate_jncore(njmax, iret)
+              endif 
+              msgsnd=0
+              msgoff=0
+            endif
+            msgsnd=msgsnd+1
+            jncore(msgoff+1:msgoff+nw)=incore(1:nw)
+            CALL mpl_send(jncore(msgoff+1:msgoff+nw), KDEST=destPE, KTAG=itag, &
+               & KMP_TYPE=imp_type,KREQUEST=JSENDREQ(msgsnd), &
+               & CDSTRING='STORE: Send data to I/O-PE; table=@'//trim(CLtbl)) 
+            msgoff=msgoff+nw
+!J---End----
             if (LLiomsgpasstrace) &
               & write(0,'(i5,a,i5,a,2i12)') &
               & ODBMP_myproc,':STORE: Sent to ',destPE,', tag,isendreq=',itag,isendreq
-            if (imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(incore, KREQUEST=ISENDREQ)
+!J          if (iwrite_empty /= 2 .and. imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(incore, KREQUEST=ISENDREQ)
             if (LLiomsgpasstrace) &
               & write(0,'(i5,a,i12)') &
               & ODBMP_myproc,':STORE: Wait finished on isendreq=',ISENDREQ
@@ -602,6 +639,13 @@ if (LL_store) then
         CALL io_close(io, nwrite, j)
       endif
     enddo STORE_LOOP
+!J---Start----
+    if(msgsnd.ge.1) then
+      CALL mpl_wait(jncore, KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_OBSDATA Wait")
+      msgsnd=0
+      msgoff=0
+    endif
+!J---End----
 
     CALL io_close(io, nwrite, j2)
 
@@ -693,6 +737,7 @@ if (LL_load) then
     jtact = 0
     do jt=1,ntables
       if (.not.LL_include_tbl(jt)) cycle
+      if (LL_store .and. .not.LL_include_tbl(jt)) cycle ! do not proceed if store and table is not writable
       jtact = jtact + 1
       CLtbl = cltable(jt)(2:)
       write(0,'(1x,2(a,i5),a,f20.1,a)') &
@@ -717,8 +762,8 @@ if (LL_load) then
 !-- If all PEs in the receiving end, then there is obviously no data behind any PE !
     max_iope = MAXVAL(iope_map(j1:j2,jtact))
     if (max_iope == -1) then
-      if (LL_print .and. ODBMP_myproc == 1) write(0,*) &
-       & '***Warning: LOADing table="'//trim(CLtbl)//'" skipped since empty (or already loaded)' 
+!     if (LL_print .and. ODBMP_myproc == 1) write(0,*) &
+!      & '***Warning: LOADing table="'//trim(CLtbl)//'" skipped since empty (or already loaded)' 
       cycle LOAD_TABLE
     endif
 
@@ -856,13 +901,38 @@ if (LL_load) then
                 if (LLiomsgpasstrace) &
                   & write(0,'(i5,a,i5,a,2i12)') &
                   & ODBMP_myproc,':LOAD: Sending to ',destPE,', tag,nw=',itag,nw
-                CALL mpl_send(incore(1:nw), KDEST=destPE, KTAG=itag, &
-                     & KMP_TYPE=imp_type, KREQUEST=ISENDREQ, &
-                     & CDSTRING='LOAD: Send data to data-owner PE; table=@'//trim(CLtbl))
+!J---Start----
+!J              if (iwrite_empty == 2) then
+!J                CALL mpl_send(incore(1:nw), KDEST=destPE, KTAG=itag, &
+!J                   & CDSTRING='LOAD: Send data to data-owner PE; table=@'//trim(CLtbl))
+!j              else
+!J                CALL mpl_send(incore(1:nw), KDEST=destPE, KTAG=itag, &
+!J                   & KMP_TYPE=imp_type, KREQUEST=ISENDREQ, &
+!J                   & CDSTRING='LOAD: Send data to data-owner PE; table=@'//trim(CLtbl))
+!J              end if
+                if(msgoff+nw > njmax .or. msgsnd .eq. MMSGSND) then
+                  if(msgsnd > 0 ) then
+!                   write(0,*)'msgsnd,MMSGSND',msgsnd,MMSGSND
+                    CALL mpl_wait(jncore, KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_OBSDATA Wait")
+                  endif
+                  if(nw .gt. njmax) then
+                    njmax=nw
+                    CALL allocate_jncore(njmax, iret)
+                  endif
+                  msgsnd=0
+                  msgoff=0
+                endif
+                jncore(msgoff+1:msgoff+nw)=incore(1:nw)
+                msgsnd=msgsnd+1
+                CALL mpl_send(jncore(msgoff+1:msgoff+nw), KDEST=destPE, KTAG=itag, &
+                    & KMP_TYPE=imp_type, KREQUEST=JSENDREQ(msgsnd), &
+                    & CDSTRING='LOAD: Send data to data-owner PE; table=@'//trim(CLtbl))
+                msgoff=msgoff+nw
+!J---End----
                 if (LLiomsgpasstrace) &
                   & write(0,'(i5,a,i5,a,2i12)') &
                   & ODBMP_myproc,':LOAD: Sent to ',destPE,', tag,isendreq=',itag,isendreq
-                if (imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(incore, KREQUEST=ISENDREQ)
+!J              if (iwrite_empty /=2 .and. imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(incore, KREQUEST=ISENDREQ)
                 if (LLiomsgpasstrace) &
                   & write(0,'(i5,a,i12)') &
                   & ODBMP_myproc,':LOAD: Wait finished on isendreq=',ISENDREQ
@@ -933,6 +1003,13 @@ if (LL_load) then
      endif ! if (LL_filemask(jj)) then ...
      jj = jj + 1
     enddo LOAD_LOOP
+!J---Start----
+    if(msgsnd > 0 ) then
+      CALL mpl_wait(jncore, KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_OBSDATA Wait")
+    endif
+    msgsnd=0
+    msgoff=0
+!J---End----
 
     CALL io_close(io, nread, j2)
 
@@ -949,6 +1026,7 @@ if (LL_store) then
   jtact = 0
   REMOVE_BACKUPS: do jt=1,ntables
     if (.not.LL_include_tbl(jt)) cycle REMOVE_BACKUPS
+    if (.not.LL_write_tbl(jt)) cycle REMOVE_BACKUPS ! do not proceed if table is not writable
     jtact = jtact + 1
 
 !-- Strip off the leading '@'-character
@@ -998,7 +1076,11 @@ if (allocated(iope_map))           deallocate(iope_map)
 if (allocated(LL_has_backup))      deallocate(LL_has_backup)
 if (allocated(LL_mypool))          deallocate(LL_mypool)
 if (allocated(LL_include_tbl))     deallocate(LL_include_tbl)
+if (allocated(LL_write_tbl))     deallocate(LL_write_tbl)
 if (allocated(incore))             deallocate(incore)
+!J---Start---
+if (allocated(jncore))             deallocate(jncore)
+!J---End---
 if (allocated(istat))              deallocate(istat)
 if (allocated(data_bytes))         deallocate(data_bytes)
 if (allocated(cltable))            deallocate(cltable)
@@ -1053,6 +1135,26 @@ kretcode = isize
 IF (LHOOK) CALL DR_HOOK('ALLOCATE_INCORE',1,ZHOOK_HANDLE)
 END SUBROUTINE allocate_incore
 
+!J---Start----
+SUBROUTINE allocate_jncore(kw, kretcode)
+implicit none
+INTEGER(KIND=JPIM), intent(in)  :: kw
+INTEGER(KIND=JPIM), intent(out) :: kretcode
+INTEGER(KIND=JPIM) :: isize
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('ALLOCATE_JNCORE',0,ZHOOK_HANDLE)
+isize = 0
+if (allocated(jncore)) isize = size(jncore)
+if (isize == 0 .OR. isize < kw) then
+  if (allocated(jncore)) deallocate(jncore)
+  allocate(jncore(kw))
+  isize = size(jncore)
+endif
+kretcode = isize
+IF (LHOOK) CALL DR_HOOK('ALLOCATE_JNCORE',1,ZHOOK_HANDLE)
+END SUBROUTINE allocate_jncore
+!J---End----
+
 SUBROUTINE make_iopes(kfilesize, kgrpsize)
 implicit none
 INTEGER(KIND=JPIM), intent(in) :: kfilesize  ! suggested max filesize ; in megabytes
@@ -1080,6 +1182,37 @@ do jm=j1,j2
 enddo
 IF (LHOOK) CALL DR_HOOK('MAKE_IOPES',1,ZHOOK_HANDLE)
 END SUBROUTINE make_iopes
+
+SUBROUTINE make_iopesj(kfilesize, kgrpsize)
+implicit none
+INTEGER(KIND=JPIM), intent(in) :: kfilesize  ! suggested max filesize ; in megabytes
+INTEGER(KIND=JPIM), intent(in) :: kgrpsize   ! max. no. of consecutive PEs' data, that
+                                    ! can be concatenated into one file
+INTEGER(KIND=JPIM) :: pe, jm
+REAL(KIND=JPRB) :: rfsize, rsum
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+integer(kind=jpim), save  :: istart = 0
+!-- threshold filesize in bytes
+IF (LHOOK) CALL DR_HOOK('MAKE_IOPES',0,ZHOOK_HANDLE)
+rfsize = kfilesize
+rfsize = rfsize * (1024 * 1024)
+iope_map(:,1) = 0
+istart = mod(istart,kgrpsize)
+pe = j1+istart
+istart=istart+1
+rsum = 0.0_JPRB
+do jm=j1,j2
+  rsum = rsum + istat(ISTAT_NBYTES,jm,jtact)
+  if (mod(jm-global_pool_offset(jm),kgrpsize) == 1 .OR.  &! groupsize limit exceeded
+     & rsum > rfsize) then         ! total filesize reached threshold 
+    pe = pe+1
+    rsum = istat(ISTAT_NBYTES,jm,jtact)
+  endif
+  iope_map(jm,1) = pe  ! ... actually the poolno, where the I/O starts / switches over ;
+                       ! before use the iope_map(jm,1) is converted to iope via fastphysproc()
+enddo
+IF (LHOOK) CALL DR_HOOK('MAKE_IOPES',1,ZHOOK_HANDLE)
+END SUBROUTINE make_iopesj
 
 SUBROUTINE makefilename(CD_dbname, CD_table, kpool, CD_filename)
 implicit none

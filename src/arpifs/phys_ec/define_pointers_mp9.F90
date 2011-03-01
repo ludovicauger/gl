@@ -1,12 +1,5 @@
 SUBROUTINE DEFINE_POINTERS_MP9
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDYN   , ONLY : NCURRENT_ITER
-USE YOM_YGFL , ONLY : YGFL, YGFLC
-
-#ifdef DOC
 !**** *DEFINE_POINTERS_MP9* - ECMWF PHYSICS
 
 !     Purpose.
@@ -54,7 +47,12 @@ USE YOM_YGFL , ONLY : YGFL, YGFLC
 !     Modifications.
 !     --------------
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOM_YGFL , ONLY : YGFL, YGFLC
 
 IMPLICIT NONE
 

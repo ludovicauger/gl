@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS HOT(NOVECTOR) 
+#endif
 SUBROUTINE VDFINCR(KIDIA  , KFDIA  , KLON   , KLEV  , KTOP  ,PTMST  , &
  & PUM1   , PVM1   , PSLGM1 , PTM1   , PQTM1  , PAPHM1 , PGEOM1 , &
  & PCFM   , PTODC  , PSOTEU , PSOTEV , PSOC   ,&
@@ -5,7 +8,6 @@ SUBROUTINE VDFINCR(KIDIA  , KFDIA  , KLON   , KLEV  , KTOP  ,PTMST  , &
  & PVOM   , PVOL   , PSLGE  , PQTE   , PSLGEWODIS, &
  & PVDIS  , PVDISG, PSTRTU , PSTRTV , PSTRSOU , PSTRSOV , PTOFDU , PTOFDV, &
  & PDISGW3D)  
-!     ------------------------------------------------------------------
 
 !**   *VDFINCR* - INCREMENTS U,V,T AND Q-TENDENCIES; COMPUTE MULTILEVEL
 !                 FLUXES AND DISSIPATION.
@@ -19,7 +21,8 @@ SUBROUTINE VDFINCR(KIDIA  , KFDIA  , KLON   , KLEV  , KTOP  ,PTMST  , &
 !     P. Lopez         02/06/2005 Removed option for linearized
 !                                 physics (now called separately)
 !     P.de Rosnay/G.Balsamo   07/03/2009 Offline Jacobians EKF      
-!                                  
+!     P.de Rosnay/G.Balsamo   October 2009 commented EKF (offline in callpar)      
+
 !     PURPOSE
 !     -------
 
@@ -170,13 +173,13 @@ ZCONS2  = 1.0_JPRB/(RG*PTMST)
 ZRG     = 1.0_JPRB/RG
 LLOCONS  = .TRUE.
 
-IF (.NOT.LUSEKF_REF.OR.LUSE_JATM.OR.N_SEKF_PT==0) THEN
+!IF (.NOT.LUSEKF_REF.OR.LUSE_JATM.OR.N_SEKF_PT==0) THEN
 ! Coupled surface
   ILEV=1 
-ELSEIF (N_SEKF_PT>0) THEN
-! Offline EKF surface analysis perturbed runs for the Jacobians
-  ILEV=KLEV !loop calculation only on lowest model level 
-ENDIF
+!ELSEIF (N_SEKF_PT>0) THEN
+!! Offline EKF surface analysis perturbed runs for the Jacobians
+!  ILEV=KLEV !loop calculation only on lowest model level 
+!ENDIF
 !     ------------------------------------------------------------------
 
 !*         2.    COMPUTE TENDENCIES AND BUDGETS

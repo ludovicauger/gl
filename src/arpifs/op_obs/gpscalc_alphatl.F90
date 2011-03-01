@@ -30,10 +30,8 @@ SUBROUTINE gpscalc_alphaTL(K_NOBS,K_NLEV,P_A,P_REFRAC,P_REFRAC_PRIME, &
 
 !**   METHOD
 !     ------
-!    
 !     1) calculate the exponential decay of refractivity with nr between model levels
 !     2) evaluates the bending angle integral for each impact parameter
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -43,6 +41,7 @@ SUBROUTINE gpscalc_alphaTL(K_NOBS,K_NLEV,P_A,P_REFRAC,P_REFRAC_PRIME, &
 !     -------------
 !     Sean Healy      2004/10/26 : Original
 !     Sean Healy      2009/03/03 : Bug-fix initialise "P_ALPHA_PRIME(:)  = RMDI" 
+!     Sean Healy      2010/03/26 : Maximum kval introduced
 !     -------------------------------------------------------------------------
 
 
@@ -123,8 +122,8 @@ DO i=jbot,K_NLEV-1
 
   Z_KVAL(i) = LOG(P_REFRAC(i)/P_REFRAC(i+1)) / &
    & MAX(1.0_JPRB,(P_NR(i+1)-P_NR(i)))  
-   
-  Z_KVAL(i) = MAX(1.0E-6_JPRB,Z_KVAL(i)) 
+
+! limit the kval   
    
   IF (Z_KVAL(i) > 1.0E-6_JPRB) THEN
 
@@ -135,10 +134,30 @@ DO i=jbot,K_NLEV-1
      & MAX(1.0_JPRB,(P_NR(i+1)-P_NR(i)))  
             
   ELSE 
+
+! ensure positive kval
+
+    Z_KVAL(i) = 1.0E-6_JPRB 
    
     Z_KVAL_PRIME(i) = 0.0_JPRB         
             
   ENDIF  
+  
+!
+! introduce maximum kval SBH
+!  
+  
+  IF (Z_KVAL(i) > (0.157_JPRB/P_REFRAC(i))) THEN
+       
+     Z_KVAL(i) = 0.157_JPRB/P_REFRAC(i)
+
+! tl 
+
+     Z_KVAL_PRIME(i) = - 0.157_JPRB/P_REFRAC(i)**2*P_REFRAC_PRIME(i)
+     
+  ENDIF  
+
+
             
 ENDDO
 

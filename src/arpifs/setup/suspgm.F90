@@ -1,7 +1,5 @@
 SUBROUTINE SUSPGM(KULOUT,PD,PE)
 
-#ifdef DOC
-
 !**** *SUSPGM*   - Initialisation of coefficients allowing spectral
 !                  multiplication by the mapping factor M.
 
@@ -50,7 +48,6 @@ SUBROUTINE SUSPGM(KULOUT,PD,PE)
 !     --------------
 !      K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

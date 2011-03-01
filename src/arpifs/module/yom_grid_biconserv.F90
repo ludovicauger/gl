@@ -1,6 +1,9 @@
 MODULE YOM_GRID_BICONSERV
-USE PARKIND1 , ONLY : JPIM     ,JPRB
+
+USE PARKIND1 , ONLY : JPRB
+
 IMPLICIT NONE
+
 SAVE
 ! ----------------------------------------------------------------------------
 

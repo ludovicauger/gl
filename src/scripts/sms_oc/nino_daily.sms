@@ -1,0 +1,39 @@
+%manual
+
+  nino_daily - calculate daily nino indices from coupled forecast
+
+CONSOLE:
+
+EXTERNALS: 
+
+     $OCUTILS/acc2mean.s
+     $OCUTILS/nsec.s
+
+%end
+%include <qsub.h>
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <setup_oc.h>
+%include <tmpdir.h>
+%include <chunk.h>
+
+cat > ninosst << \EOF_ninosst
+%include <ninosst>
+EOF_ninosst
+
+chmod u+x ninosst
+
+FREQOUT=daily
+
+. ./ninosst -f $FREQOUT
+
+cd ..
+\rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

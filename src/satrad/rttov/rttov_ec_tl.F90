@@ -280,8 +280,6 @@ SUBROUTINE RTTOV_EC_TL( &
     Return
   End If
 
-  ! allocate model profiles atmospheric arrays with model levels dimension
-
   Do j = 1, nprofiles
      profiles(j) % p   => p__p  (:,j)
      profiles(j) % t   => p__t  (:,j)
@@ -739,7 +737,7 @@ SUBROUTINE RTTOV_EC_TL( &
       & radiance,        &! inout 
       & radiance_tl,     &! inout 
       & temp,            &! inout 
-      & temp_tl )         ! inout
+      & temp_tl )         ! inout 
 
   ! Prepare output
 
@@ -747,7 +745,6 @@ SUBROUTINE RTTOV_EC_TL( &
   ptbclr_tl = radiance_tl % bt_clear
   ptbtot    = radiance % bt
   ptbtot_tl = radiance_tl % bt
-
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_EC_TL',1,ZHOOK_HANDLE)
 

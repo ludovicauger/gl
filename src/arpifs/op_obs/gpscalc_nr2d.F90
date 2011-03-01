@@ -28,10 +28,8 @@ SUBROUTINE gpscalc_nr2d(KLEV,KHORIZ,&
 
 !**   METHOD
 !     ------
-!    
 !     1) calculate the geometric and radius of full model levels
 !     2) calculate the refractive index - radius product  
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -65,7 +63,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_NR(KLEV,KHORIZ)
 
 ! local variables
 
-INTEGER(KIND=JPIM) :: i,j,jval,ibot
+INTEGER(KIND=JPIM) :: i,j,ibot
 REAL(KIND=JPRB) :: zed(KLEV)          ! geometric height
 REAL(KIND=JPRB) :: Z_GRAT               ! ratio of g(lat)/g0
 REAL(KIND=JPRB) :: Z_RADIUS             ! effective radius used by List

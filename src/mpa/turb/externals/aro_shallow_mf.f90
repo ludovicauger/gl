@@ -1,6 +1,7 @@
 !     ######spl
-      SUBROUTINE  ARO_SHALLOW_MF( KLON,KLEV, KRR, KRRL, KRRI,KSV,     &
+      SUBROUTINE  ARO_SHALLOW_MF(KKL, KLON,KLEV, KRR, KRRL, KRRI,KSV,     &
                 HMF_UPDRAFT, HMF_CLOUD, OMIXUV,                       &
+                ONOMIXLG,KSV_LGBEG,KSV_LGEND,                         &
                 KTCOUNT, PTSTEP,                                      &
                 PZZ, PZZF,                                            &
                 PRHODJ, PRHODREF,                                     &
@@ -8,12 +9,14 @@
                 PSFTH,PSFRV,                                          &
                 PTHM,PRM,                                             &
                 PUM,PVM,PTKEM,PSVM,                                   &
-                PMF_UP,PTHETAL_UP,PTHETAV_UP,PRT_UP,                  &
-                PRC_UP,PRI_UP,PU_UP,PV_UP,                            &
-                PRTHS,PRRS,                                           &
-                PRUS,PRVS,PRSVS,                                      &
-                PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF                      &
-                 )
+                PDUDT_TURB,PDVDT_TURB,                                &
+                PDTHLDT_TURB,PDRTDT_TURB,PDSVDT_TURB,                 &
+                PDUDT_MF,PDVDT_MF,                                    &
+                PDTHLDT_MF,PDRTDT_MF,PDSVDT_MF,                       &
+                PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF,                      &
+                PTHL_UP,PRT_UP,PRV_UP,PRC_UP,PRI_UP,                  &
+                PU_UP, PV_UP, PTHV_UP, PW_UP, PFRAC_UP)
+
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
@@ -70,6 +73,8 @@ IMPLICIT NONE
 !
 !
 !
+INTEGER,                  INTENT(IN)   :: KKL      ! +1 if grid goes from ground to 
+                                                   ! atmosphere top, -1 otherwise
 INTEGER,                  INTENT(IN)   :: KLON     !NPROMA under CPG
 INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels 
 INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables 
@@ -81,46 +86,58 @@ CHARACTER (LEN=4), INTENT(IN)   :: HMF_UPDRAFT  ! Type of Mass Flux Scheme
 CHARACTER (LEN=4), INTENT(IN)   :: HMF_CLOUD    ! Type of statistical cloud scheme
 LOGICAL,                        INTENT(IN)   :: OMIXUV    ! True if mixing of momentum
 !
+LOGICAL,                INTENT(IN)   :: ONOMIXLG  ! False if mixing of lagrangian tracer
+INTEGER,                INTENT(IN)   :: KSV_LGBEG ! first index of lag. tracer
+INTEGER,                INTENT(IN)   :: KSV_LGEND ! last  index of lag. tracer
+
 INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
 REAL,                     INTENT(IN)   :: PTSTEP   ! Time step 
 !
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PZZ     ! Height of layer boundaries 
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PZZF    ! Height of level
+REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PZZ     ! Height of layer boundaries 
+REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PZZF    ! Height of level
 
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PRHODJ  ! Dry density * Jacobian
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PRHODREF  ! Dry density
+REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PRHODJ  ! Dry density * Jacobian
+REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PRHODREF  ! Dry density
 !
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PPABSM      ! Pressure at time t-1
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PEXNM   ! Exner function
+REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PPABSM      ! Pressure at time t-1
+REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PEXNM   ! Exner function
 !
 ! normal surface fluxes of theta and Rv 
-REAL, DIMENSION(KLON,1),          INTENT(IN)   ::  PSFTH,PSFRV
+REAL, DIMENSION(KLON),          INTENT(IN)   ::  PSFTH,PSFRV
 !   prognostic variables at t- deltat
 !
 !   thermodynamical variables which are transformed in conservative var.
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   ::  PTHM       ! pot. temp.
-REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(IN) ::  PRM         ! mixing ratio 
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   ::  PUM,PVM       ! momentum
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   ::  PTKEM
-REAL, DIMENSION(KLON,1,KLEV+2,KSV), INTENT(IN) ::  PSVM         ! passive scalar 
-! variables for EDMF scheme
-REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN) :: PMF_UP,PTHETAL_UP,PRT_UP,PRC_UP,PRI_UP
-REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN) :: PU_UP,PV_UP,PTHETAV_UP 
-!
-!
-! sources of potential temperature
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(INOUT) :: PRTHS
-! Source terms for all water kinds
-REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT) ::  PRRS
-! sources of momentum
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(INOUT) :: PRUS,PRVS
-! Source of passive scalars
-REAL, DIMENSION(KLON,1,KLEV+2,KSV), INTENT(INOUT) ::  PRSVS
- 
-! Sigma_s at time t+1 : square root of the variance of the deviation to the 
-! saturation 
-REAL, DIMENSION(KLON,1,KLEV+2), INTENT(OUT)     ::  PSIGMF, PRC_MF,PCF_MF
-REAL, DIMENSION(KLON,1,KLEV+2), INTENT(OUT)     ::  PFLXZTHVMF
+REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   ::  PTHM       ! pot. temp.
+REAL, DIMENSION(KLON,KLEV+2,KRR), INTENT(IN) ::  PRM         ! mixing ratio 
+REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   ::  PUM,PVM       ! momentum
+REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   ::  PTKEM
+REAL, DIMENSION(KLON,KLEV+2,KSV), INTENT(IN) ::  PSVM         ! passive scalar 
+                                                             ! variables for EDMF scheme
+REAL, DIMENSION(:,:),   INTENT(IN) ::  PDUDT_TURB   ! tendency of U   by turbulence only
+REAL, DIMENSION(:,:),   INTENT(IN) ::  PDVDT_TURB   ! tendency of V   by turbulence only
+REAL, DIMENSION(:,:),   INTENT(IN) ::  PDTHLDT_TURB ! tendency of thl by turbulence only
+REAL, DIMENSION(:,:),   INTENT(IN) ::  PDRTDT_TURB  ! tendency of rt  by turbulence only
+REAL, DIMENSION(:,:,:), INTENT(IN) ::  PDSVDT_TURB  ! tendency of Sv  by turbulence only
+REAL, DIMENSION(:,:),   INTENT(OUT)::  PDUDT_MF     ! tendency of U   by massflux scheme
+REAL, DIMENSION(:,:),   INTENT(OUT)::  PDVDT_MF     ! tendency of V   by massflux scheme
+REAL, DIMENSION(:,:),   INTENT(OUT)::  PDTHLDT_MF   ! tendency of thl by massflux scheme
+REAL, DIMENSION(:,:),   INTENT(OUT)::  PDRTDT_MF    ! tendency of rt  by massflux scheme
+REAL, DIMENSION(:,:,:), INTENT(OUT)::  PDSVDT_MF    ! tendency of Sv  by massflux scheme
+
+REAL, DIMENSION(:,:),   INTENT(OUT)   ::  PSIGMF,PRC_MF,PCF_MF ! cloud info for the cloud scheme
+REAL, DIMENSION(:,:), INTENT(OUT)     ::  PFLXZTHVMF           ! Thermal production for TKE scheme
+REAL, DIMENSION(:,:), INTENT(INOUT) ::  PTHL_UP   ! Thl updraft characteristics
+REAL, DIMENSION(:,:), INTENT(INOUT) ::  PRT_UP    ! Rt  updraft characteristics
+REAL, DIMENSION(:,:), INTENT(INOUT) ::  PRV_UP    ! Vapor updraft characteristics
+REAL, DIMENSION(:,:), INTENT(INOUT) ::  PU_UP     ! U wind updraft characteristics
+REAL, DIMENSION(:,:), INTENT(INOUT) ::  PV_UP     ! V wind updraft characteristics
+REAL, DIMENSION(:,:), INTENT(INOUT) ::  PRC_UP    ! cloud content updraft characteristics
+REAL, DIMENSION(:,:), INTENT(INOUT) ::  PRI_UP    ! ice content   updraft characteristics
+REAL, DIMENSION(:,:), INTENT(INOUT) ::  PTHV_UP   ! Thv   updraft characteristics
+REAL, DIMENSION(:,:), INTENT(INOUT) ::  PW_UP     ! vertical speed updraft characteristics
+REAL, DIMENSION(:,:), INTENT(INOUT) ::  PFRAC_UP  ! updraft fraction
+
+
 
 !
 !
@@ -133,14 +150,16 @@ INTEGER :: IJB           !
 INTEGER :: IJE           !
 INTEGER :: IKB           !
 INTEGER :: IKE           !
-INTEGER :: JL, JK
-!
+INTEGER :: JI, JJ, JL, JK !
 INTEGER ::II
+INTEGER, DIMENSION(size(PRHODJ,1)) :: IKLCL,IKETL,IKCTL 
+REAL,DIMENSION(size(PRHODJ,1),size(PRHODJ,2)) :: ZFLXZTHMF,ZFLXZRMF,ZFLXZUMF,ZFLXZVMF 
+REAL,DIMENSION(size(PRHODJ,1),size(PRHODJ,2)) :: ZEMF,ZDETR,ZENTR
 !
 !
-REAL, DIMENSION(size(PRHODJ,1),1,size(PRHODJ,3))   :: PDZZ
+REAL, DIMENSION(size(PRHODJ,1),size(PRHODJ,2))   :: ZDZZ
 
-REAL          ::  PIMPL        ! degree of implicitness
+REAL          ::  ZIMPL        ! degree of implicitness
 !
 !
 !  
@@ -154,9 +173,9 @@ IF (LHOOK) CALL DR_HOOK('ARO_SHALLOW_MF',0,ZHOOK_HANDLE)
 IIB=1+JPHEXT
 IIE=SIZE(PZZ,1) - JPHEXT
 IJB=1+JPHEXT
-IJE=SIZE(PZZ,2) - JPHEXT
+IJE=1 - JPHEXT
 IKB=1+JPVEXT
-IKE=SIZE(PZZ,3) - JPVEXT
+IKE=SIZE(PZZ,2) - JPVEXT
 
 !
 !  
@@ -167,16 +186,16 @@ IKE=SIZE(PZZ,3) - JPVEXT
 !  	      ---------------  
 
 
-PIMPL=1.
-!PIMPL=0.
+ZIMPL=1.
+!ZIMPL=0.
 ! tableau a recalculer a chaque pas de temps
-! attention, PDZZ est l'altitude entre deux niveaux (et pas l'épaisseur de la couche)
+! attention, ZDZZ est l'altitude entre deux niveaux (et pas l'épaisseur de la couche)
 
 DO JL = IIB,IIE
    DO JK = IKB , IKE+1
-      PDZZ(JL,1,JK)=PZZF(JL,1,JK)-PZZF(JL,1,JK-1)
+      ZDZZ(JL,JK)=PZZF(JL,JK)-PZZF(JL,JK-1)
    ENDDO
-   PDZZ(JL,1,1)=-999.
+   ZDZZ(JL,1)=-999.
 ENDDO
 !
 !  
@@ -188,19 +207,6 @@ ENDDO
 ! 
 !  	      -----------------------------------------------
 
-PRTHS(:,:,:) = PRTHS(:,:,:)*PRHODJ(:,:,:)
-PRUS(:,:,:) = PRUS(:,:,:)*PRHODJ(:,:,:)
-PRVS(:,:,:) = PRVS(:,:,:)*PRHODJ(:,:,:)
-
-
-DO JRR=1,KRR
-  PRRS(:,:,:,JRR) = PRRS(:,:,:,JRR)*PRHODJ(:,:,:)
-END DO
-
-DO JRR=1,KSV
-  PRSVS(:,:,:,JRR) = PRSVS(:,:,:,JRR)*PRHODJ(:,:,:)
-END DO
-!
 !  
 !------------------------------------------------------------------------------
 !
@@ -209,19 +215,26 @@ END DO
 ! 
 !  	      ---------------------------------
    
-  CALL SHALLOW_MF(KRR, KRRL, KRRI,                         &
-      HMF_UPDRAFT, HMF_CLOUD, OMIXUV,                      &
-      .FALSE.,.FALSE.,' ','TOTO',                          &
-      PIMPL, KTCOUNT, PTSTEP,                              &
-      PDZZ, PZZ,                                           &
-      PRHODJ,PRHODREF,                                     &
-      PPABSM,PEXNM,                                        &
-      PSFTH,PSFRV,                                         &
-      PTHM,PRM,PUM,PVM,PTKEM,PSVM,                         &
-      PMF_UP,PTHETAL_UP,PRT_UP,PTHETAV_UP,                 &
-      PRC_UP,PRI_UP,PU_UP, PV_UP,                          &
-      PRTHS,PRRS,PRUS,PRVS,PRSVS,                          &
-      PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF )
+  CALL SHALLOW_MF(KKB=IKB,KKE=IKE,KKL=KKL,KRR=KRR,KRRL=KRRL,KRRI=KRRI,&
+      HMF_UPDRAFT=HMF_UPDRAFT, HMF_CLOUD=HMF_CLOUD,OMIXUV=OMIXUV,     &
+      ONOMIXLG=ONOMIXLG,KSV_LGBEG=KSV_LGBEG,KSV_LGEND=KSV_LGEND,      &
+      PIMPL_MF=ZIMPL,KTCOUNT=KTCOUNT, PTSTEP=PTSTEP,                  &
+      PDZZ=ZDZZ,PZZ=PZZ,                                              &
+      PRHODJ=PRHODJ,PRHODREF=PRHODREF,                                &
+      PPABSM=PPABSM,PEXNM=PEXNM,                                      &
+      PSFTH=PSFTH,PSFRV=PSFRV,                                        &
+      PTHM=PTHM,PRM=PRM,PUM=PUM,PVM=PVM,PTKEM=PTKEM,PSVM=PSVM,        &
+      PDUDT_TURB=PDUDT_TURB,PDVDT_TURB=PDVDT_TURB,                    &
+     PDTHLDT_TURB=PDTHLDT_TURB,PDRTDT_TURB=PDRTDT_TURB,PDSVDT_TURB=PDSVDT_TURB,&
+      PDUDT_MF=PDUDT_MF,PDVDT_MF=PDVDT_MF,                                    &
+      PDTHLDT_MF=PDTHLDT_MF,PDRTDT_MF=PDRTDT_MF,PDSVDT_MF=PDSVDT_MF,          &
+      PSIGMF=PSIGMF,PRC_MF=PRC_MF,PCF_MF=PCF_MF,PFLXZTHVMF=PFLXZTHVMF,        &
+     PFLXZTHMF=ZFLXZTHMF,PFLXZRMF=ZFLXZRMF,PFLXZUMF=ZFLXZUMF,PFLXZVMF=ZFLXZVMF,&
+      PTHL_UP=PTHL_UP,PRT_UP=PRT_UP,PRV_UP=PRV_UP,PRC_UP=PRC_UP,PRI_UP=PRI_UP,&
+      PU_UP=PU_UP, PV_UP=PV_UP, PTHV_UP=PTHV_UP, PW_UP=PW_UP,                 &
+      PFRAC_UP=PFRAC_UP,PEMF=ZEMF,PDETR=ZDETR,PENTR=ZENTR,                    &
+      KKLCL=IKLCL,KKETL=IKETL,KKCTL=IKCTL                  )
+
  
 !
 !  
@@ -233,15 +246,6 @@ END DO
 ! 
 !  	      -----------------------------------------------
 
-PRTHS(:,:,:) = PRTHS(:,:,:)/PRHODJ(:,:,:)
-PRUS(:,:,:) = PRUS(:,:,:)/PRHODJ(:,:,:)
-PRVS(:,:,:) = PRVS(:,:,:)/PRHODJ(:,:,:)
-
-DO JRR=1,KRR
-  PRRS(:,:,:,JRR) = PRRS(:,:,:,JRR)/PRHODJ(:,:,:)
-END DO
-
-! Transformation du RC_UP en QC_UP
 
 
 IF (LHOOK) CALL DR_HOOK('ARO_SHALLOW_MF',1,ZHOOK_HANDLE)

@@ -14,8 +14,9 @@ Subroutine rttov_scatt(   &
       & calcemiss,         &! in
       & emissivity_in,     &! inout
       & radiance,          &! inout
-      & cfrac,             &! out  (diagnostic only)
-      & lnewcld)            ! in, optional
+      & cfrac,             &! out, optional 
+      & lnewcld,           &! in, optional
+      & lusercfrac)         ! in, optional
   ! Description:
   ! to compute microwave multi-channel radiances and brightness
   ! temperatures for many profiles per call in a cloudy and/or rainy sky.
@@ -61,6 +62,8 @@ Subroutine rttov_scatt(   &
   !   1.7    11/2007      RTTOV9 version      (A. Geer)
   !   1.8    07/2008      Clear sky speed-ups (A. Geer)
   !   1.9    10/2008      Revised cloud partitioning (A. Geer)
+  !   1.10   11/2009      User may supply the average cloud fraction (A. Geer)
+  !   1.1X   08/2009      Temporary fix for polarimetric channels (W. Bell)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -75,6 +78,7 @@ Subroutine rttov_scatt(   &
   
   Use rttov_const, Only :   &
         & sensor_id_mw        ,&
+        & sensor_id_po        ,&
         & errorstatus_success ,&
         & errorstatus_fatal   ,&
         & ccthres  
@@ -114,9 +118,10 @@ Subroutine rttov_scatt(   &
   Type (profile_cloud_Type),  Intent (in)    :: cld_profiles (nprofiles) ! Cloud profiles 
   Type (radiance_Type),       Intent (inout) :: radiance                 ! Radiances
  
-  Real (Kind=jprb), Intent (out)  :: cfrac (nprofiles)  ! Diagnostic 2-IC cloud fraction
+  Real (Kind=jprb), optional, Intent (out)  :: cfrac (nprofiles)  ! Cloud fraction (diagnostic)
 
   Logical, optional, Intent(in)   :: lnewcld ! Switch on revised cloud/rain treatment
+  Logical, optional, Intent(in)   :: lusercfrac ! Take av. cloud fraction from that supplied
 
 !INTF
 
@@ -158,8 +163,10 @@ Subroutine rttov_scatt(   &
 
 !* Local variables:
   Logical             :: addinterp, addcloud, addsun, addaerosol, switchrad
-  Logical             :: usenewcld
-  Integer (Kind=jpim) :: iprof, ichan   
+  Logical             :: usenewcld, usercfrac
+  Integer (Kind=jpim) :: iprof, ichan,chan
+  Real    (Kind=jprb) :: cfrac_local(nprofiles)
+  Integer(Kind=jpim)  :: pol_id                  ! polarisation indice  
   Real    (Kind=jprb) :: emissivity (nchannels)           
   Real    (Kind=jprb) :: cld_bt     (nchannels)           
   
@@ -181,6 +188,11 @@ Subroutine rttov_scatt(   &
   usenewcld = .false.
   if(present(lnewcld)) then
     if(lnewcld) usenewcld = .true.
+  endif
+  
+  usercfrac      = .false.
+  if(present(lusercfrac)) then
+    if(lusercfrac) usercfrac = .true.
   endif
   
   errorstatus(:)  = errorstatus_success
@@ -219,6 +231,18 @@ Subroutine rttov_scatt(   &
   scatt_aux % rain     => sa__rain
   scatt_aux % sp       => sa__sp
        
+  ! Check inputs
+  ! ------------
+  Do iprof = 1, nprofiles
+    If ( profiles(iprof) % s2m % p /= cld_profiles(iprof) % ph(nlevels+1) ) Then
+      errorstatus(:) = errorstatus_fatal
+      Write( errMessage, '( "Surface pressure and lowest half level should be identical")' )
+      Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+      IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT',1_jpim,ZHOOK_HANDLE)
+      Return
+    End If
+  End Do
+      
 !*         1.   Gas absorption
   switchrad = .true.   ! input to RTTOV is BT  
 
@@ -276,6 +300,7 @@ Subroutine rttov_scatt(   &
          & transmission,      &! in
          & calcemiss,         &! in
          & usenewcld,         &! in
+         & usercfrac,         &! in
          & angles,            &! out
          & scatt_aux)          ! inout   
 
@@ -311,8 +336,31 @@ Subroutine rttov_scatt(   &
       radiance % bt (ichan) = radiance % bt_clear (ichan)
 
     endif
+    
+! Use only clear sky part of RT calculation for polarimetric channels
+
+    chan=channels(ichan)
+    
+    If(coef_rttov % id_sensor == sensor_id_po) Then
+     
+     pol_id = coef_rttov % fastem_polar(chan) + 1_jpim
+    
+    Else
+    
+     pol_id = 0_jpim
+    
+    Endif 
+    
+    If (pol_id >= 6_jpim ) radiance % bt (ichan) = radiance % bt_clear (ichan)
+    
+    
   End Do
-  cfrac (:) = scatt_aux % cfrac (:) ! Forward model diagnostic only  
+
+  ! Return the cloud fraction actually used - this is diagnostic output
+  ! only provided by the forward model.
+  if(present(cfrac)) then
+    cfrac(:) = scatt_aux % cfrac (:) 
+  endif
      
   if (lhook) call dr_hook('RTTOV_SCATT',1,zhook_handle)
 

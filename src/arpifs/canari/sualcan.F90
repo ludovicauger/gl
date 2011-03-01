@@ -5,7 +5,7 @@ SUBROUTINE SUALCAN
 !****           - Compute the absolute address for each field
 !****-------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG

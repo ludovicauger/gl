@@ -44,6 +44,7 @@ SUBROUTINE OBSHORAD(KASLB1,KPROMB,KPROMBMP,PB1)
 !     02-03-27 C. Fischer  : Modified correction of compas (adapted from P Moll)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     K. Yessad (Jan 2010): revised code (first draft)
+!     09-12-04 H. Hersbach : 10-m neutral wind.
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -73,7 +74,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(KASLB1,NFLDOBB1)
 
 !    -------------------------------------------------------------------
 
-REAL(KIND=JPRB),TARGET  :: ZBF((3+NGOMGFL)*NFLEVG+6,KPROMB)
+REAL(KIND=JPRB),TARGET  :: ZBF((3+NGOMGFL)*NFLEVG+8,KPROMB)
 REAL(KIND=JPRB),POINTER :: ZSLU    (:,:)
 REAL(KIND=JPRB),POINTER :: ZSLV    (:,:)
 REAL(KIND=JPRB),POINTER :: ZSLT    (:,:)
@@ -84,6 +85,8 @@ REAL(KIND=JPRB),POINTER :: ZSLWS   (:)
 REAL(KIND=JPRB),POINTER :: ZSLSN   (:)
 REAL(KIND=JPRB),POINTER :: ZSLZ0   (:)
 REAL(KIND=JPRB),POINTER :: ZSLWL   (:)
+REAL(KIND=JPRB),POINTER :: ZSL10NU (:)
+REAL(KIND=JPRB),POINTER :: ZSL10NV (:)
 REAL(KIND=JPRB) :: ZSLDL   (KPROMB)
 REAL(KIND=JPRB) :: ZSLDM   (KPROMB)
 REAL(KIND=JPRB) :: ZLON(KPROMB,1),ZLAT(KPROMB,1)
@@ -126,8 +129,11 @@ ITS = NTSLOTNO
 CALL GSTATS(1861,0)
 
 ! k.y.: it is more convenient to keep these individual ZSL.. arrays for the
-!       time being, for MPOBSEQAD_UNPCK interface. I do not expect to do anything
-!       about that, contrary to the direct code.
+!       time being, for MPOBSEQAD_UNPCK interface.
+!       This piece of code can work only in the cases where the following fields
+!       are ordered like that and CONTIGUOUS in the array PB1 used in the
+!       direct code (filled by COBS).
+!       At the end of this piece of code, IPT should be equal to (3+NGOMGFL)*NFLEVG+8
 IPT = 0
 ZSLU => ZBF(IPT+1:IPT+NFLEVG,:)
 IPT = IPT+NFLEVG
@@ -145,9 +151,13 @@ ZSLWS => ZBF(IPT+1,:)
 IPT = IPT+1
 ZSLSN => ZBF(IPT+1,:)
 IPT = IPT+1
-ZSLZ0 => ZBF(IPT+1,:)
-IPT = IPT+1
 ZSLWL => ZBF(IPT+1,:)
+IPT = IPT+1
+ZSL10NU => ZBF(IPT+1,:)
+IPT = IPT+1
+ZSL10NV => ZBF(IPT+1,:)
+IPT = IPT+1
+ZSLZ0 => ZBF(IPT+1,:)
 IPT = IPT+1
 
 !*       1.1   EXTRACT LAT., LON., OBS. TYPE AND OBS. NUMBERS
@@ -232,7 +242,7 @@ CALL MPOBSEQAD_UNPCK(KPROMB,IOBTYP,IOBNUM,IOBNUMA,&
  & ZSLU,ZSLV,ZSLT,ZSLGFL,&
  & ZSLSP,&
  & ZSLDL,ZSLDM,&
- & ZSLTS,ZSLWS,ZSLSN,ZSLZ0,ZSLWL)  
+ & ZSLTS,ZSLWS,ZSLSN,ZSLZ0,ZSLWL,ZSL10NU,ZSL10NV)  
 
 !    -------------------------------------------------------------------
 !*       2.  S/L INTERPOLATOR
@@ -266,7 +276,7 @@ ENDIF
 !*      2.1   Interpolation
 
 IF(KPROMB > 0) THEN
-  CALL SLINTAD(KPROMB,KASLB1,ZLAT,ZLON,PB1,ZBF)  
+  CALL SLINTAD(KPROMB,KASLB1,IPT,ZLAT,ZLON,PB1,ZBF)  
 ENDIF
 
 CALL GSTATS(44,1)

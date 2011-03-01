@@ -1,0 +1,107 @@
+%manual
+
+DESCRIPTION
+
+  Run coupled forecast using IFS
+  Used for varEPS, monthly and seasonal forecasts
+
+CONSOLE
+
+  Long integrations are split into chunks. In case of failure,
+  simply rerun the failed chunk.
+
+METAPPS
+
+  If the model aborts due to high winds, change the VMAX2 in NAMDYN
+  to a bigger value (it is in m/s.) and inform the seasonal team.
+
+  For other reproducible failures, the best procedure may be to change
+  AMAGSTOPH in namelist NAMSTOPH to a slightly different number, eg
+  0.499 instead of 0.5. This will lead to a different evolution of
+  the model run, hopefully avoiding the point of failure. If this is
+  necessary, inform the seasonal team of exactly what was done.
+
+  Changing the timestep is not recommended for the coupled model
+  without consulting the seasonal team, to ensure that everything
+  works properly.  In any case, the timestep must exactly divide the
+  interval of both coupling and output.  For the seasonal suite, this
+  means 6h; for the monthly suite, 1h.
+
+NOTE:
+
+  In extended runs of the seasonal suite from November starts, the
+  timestep meter in xcdp has an incorrect limit set. Please ignore.
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <setup_oc.h>
+%include <tmpdir.h>
+%include <chunk.h>
+
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat >$TMPDIR/get_exe  <<\_eof_get_exe
+%include <get_exe>
+_eof_get_exe
+
+cat >$TMPDIR/model_oceatm  <<\_eof_model
+%include <model_oceatm>
+_eof_model
+
+cat  >$TMPDIR/run_parallel <<\_eof
+%include <run_parallel>
+_eof
+
+if [[ "$WAVE" = yes ]] ; then
+if [ $FSFAMILY = "/fc" ] ; then
+cat  >$TMPDIR/wave_setup_an <<\_eof_wave_setup
+%include <wave_setup_an>
+_eof_wave_setup
+else
+cat  >$TMPDIR/wave_setup_an <<\_eof_wave_setup
+%include <wave_setup>
+_eof_wave_setup
+fi
+fi
+
+chmod u+x $TMPDIR/*
+
+#-----------------------------------------------------------------------
+#  Special default values for the script
+#
+#  (Values for normal use are defined in the script itself)
+#-----------------------------------------------------------------------
+
+#make sure it is run in the tmpdir 
+
+if (( $OCFCTOTAL > 1 )) ; then
+ cur_dir=`pwd`
+ wdir=`echo $WDIR | sed -e "s~//~/~g"`
+ if [[ -n $OCFCDIR ]] ; then
+  if [[ $cur_dir = $wdir ]] ; then
+    echo "DANGER of overwriting data in perturbed runs"
+    exit 1
+  fi
+ fi
+
+fi
+
+#========================================================================
+#  Run forecast model
+#========================================================================
+
+model_oceatm
+
+%include <endt.h>
+%include <step2.h>

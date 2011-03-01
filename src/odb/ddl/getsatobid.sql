@@ -8,12 +8,12 @@ READONLY;
 
 CREATE VIEW getsatobid AS
      SELECT DISTINCT
-            satid@sat,
+            satellite_identifier@sat,
             codetype,
             comp_method
        FROM hdr, sat, satob
       WHERE obstype = $satob
-    ORDERBY satid@sat, 
+    ORDERBY satellite_identifier@sat, 
             codetype,   
             comp_method
 ;

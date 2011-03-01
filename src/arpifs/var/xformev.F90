@@ -1,4 +1,4 @@
-subroutine xformev(kmxvec,ldanerr)
+SUBROUTINE xformev(kmxvec,ldanerr)
 
 !-----------------------------------------------------------------------
 !   XFORMEV - Transform eigenvectors from CONGRAD to model variable
@@ -28,6 +28,7 @@ subroutine xformev(kmxvec,ldanerr)
 !              SIM4D
 !              SCALEAE
 !              SAVMINI
+!              SAVMINI2
 
 !   Reference.
 !   ----------
@@ -53,23 +54,26 @@ subroutine xformev(kmxvec,ldanerr)
 !       Y.Tremolet  02-08-06 - Use control_vectors.
 !       M.Hamrud    01-Oct-2003 CY28 Cleaning
 !       C.Cardinali 03-12-03 - Analysis Sensitivity to Observations
-!        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        Y.Tremolet    24-Aug-2004 Model error diagnostics
-!        D.Salmond     18-Apr-2007 Use multiple processors for I/O
+!       M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!       M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!       Y.Tremolet    24-Aug-2004 Model error diagnostics
+!       D.Salmond     18-Apr-2007 Use multiple processors for I/O
+!       T.Wilhelmsson 26-Aug-2009 Move multiprocessor I/O to SAVMINI2
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NPROMA   ,NFD2D    ,NS3D     ,NS2D     ,NSPEC2   ,NFLSUR
+USE YOMDIM   , ONLY : NPROMA   ,NFD2D    ,NS3D     ,NS2D     ,NSPEC2   ,NFLSUR, NGPBLKS, NFLEVG
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMSP    , ONLY : SP5A3    ,SP5A2   ,SPA3     ,SPA2
+USE YOMGFL   , ONLY : GFL
+USE YOM_YGFL , ONLY : YGFL
 USE YOMCT0   , ONLY : LFDBOP   ,LOBS, NPROC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVA   , ONLY : YRSCALPSQRT
 USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,LBGM ,NOANEF ,&
  & LEVECCNTL,LEVECGRIB,NWRIEVEC ,NSSHEV_COUNT   ,NHEVECS, LANOBS
-USE YOMJG    , ONLY : LSUBBG
+USE YOMJG    , ONLY : LSUBBG, LCTLFG
 USE YOMLUN   , ONLY : NULERR, NULOUT
 USE YOMVCGL  , ONLY : YVCGLPC   ,RCGLPC   ,YVCGLEV   ,&
  & RCGLEV   ,NVCGLPC  ,NVCGLEV  
@@ -91,20 +95,20 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KMXVEC
 LOGICAL           ,INTENT(IN)    :: LDANERR 
 REAL(KIND=JPRB) :: ZDUM(1,1)
 TYPE(control_vector), ALLOCATABLE, DIMENSION(:) :: YL_ZCGLWK
-type(control_vector) :: YL_ZY
+TYPE(control_vector) :: YL_ZY
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:)
 
 REAL(KIND=JPRB) :: zmat(kmxvec,kmxvec)
-REAL(KIND=JPRB), ALLOCATABLE :: zbge(:,:),zane(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: zbge(:,:),zane(:,:), zgfl(:,:,:,:)
 INTEGER(KIND=JPIM) :: inpcvs,invecs,ii,info &
- & ,IOUTTYPE,ipct,istc,iendc,ikl  
+ & ,IOUTTYPE,istc,iendc,ikl  
 
 REAL(KIND=JPRB) :: za2bmin_ratio,zz
 INTEGER(KIND=JPIM) :: j,jk,jj,ji,jm,jkg,jkglo,iblock,isize,ibeg,iend
 INTEGER(KIND=JPIM) :: jvec_start, jvec_end, ICOUNT, jvec_last
 
-logical :: llfdbop,LLPPTSF,LL131TL,LLOBS,LLWRITE
+logical :: llfdbop,LLPPTSF,LL131TL,LLOBS
 CHARACTER :: CLFCGL*9
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -115,6 +119,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
 #include "savmini.intfb.h"
+#include "savmini2.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 #include "stepo.intfb.h"
@@ -170,9 +175,7 @@ call gstats(1238,1)
 !---  form the inner matrix for the Shermann-Morrison-Woodbury inversion
 
 do jj=1,NHEVECS
-  do ji=jj,NHEVECS
-    zmat(ji,jj) = DOT_PRODUCT (YL_ZCGLWK(jj),YL_ZCGLWK(ji))
-  ENDDO
+  zmat(1:NHEVECS,jj) = DOT_PRODUCT (YL_ZCGLWK(1:NHEVECS),YL_ZCGLWK(jj))
   zmat(jj,jj) = zmat(jj,jj) + 1.0_JPRB
 ENDDO
 
@@ -245,13 +248,12 @@ ENDIF
 IF (ldanerr .and. LBGM) THEN
   ALLOCATE(zbge(NGPTOT,NOANEF))
   ALLOCATE(zane(NPROMA,NOANEF))
-  ipct=1
   call gstats(1238,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,istc,iendc,jkg,ikl)
   do jkglo=1,NGPTOT,NPROMA
     istc=1
     iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG(ANEBUF,ipct,jkglo,istc,iendc,zane)
+    call SC2RDG(ANEBUF,jkglo,istc,iendc,zane)
     do jkg=jkglo-1+istc,jkglo-1+iendc
       ikl = jkg-jkglo+1
       zbge(jkg,:) = zane(ikl,:)
@@ -269,8 +271,9 @@ IF(.NOT.LANOBS) THEN
 ENDIF
 IF(LANOBS .OR. LBGM) CALL SUALLDFI(NULOUT)
 
-NUM_PROCS_PER_IO_PROC=4
+NUM_PROCS_PER_IO_PROC=MAX(1,NPROC/NWRIEVEC)
 NUM_IO_PROCS=NPROC/NUM_PROCS_PER_IO_PROC
+
 IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
   ALLOCATE(MIOPROC(NHEVECS))
   jvec_last=0
@@ -286,73 +289,90 @@ IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
     DO jj=jvec_start,jvec_last
       MCGLVEC = jj
 
-      call gstats(1238,0)
+      CALL gstats(1238,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
-      do j=1,SIZE(YL_ZY%data)
-        YL_ZY%data(j) = YL_ZCGLWK(jj)%data(j) * YRSCALPSQRT%data(j)
+      DO j=1,SIZE(YL_ZY%data)
+        YL_ZCGLWK(jj)%data(j) = YL_ZCGLWK(jj)%data(j) * YRSCALPSQRT%data(j)
       enddo
 !$OMP END PARALLEL DO
-      call gstats(1238,1)
+      CALL gstats(1238,1)
     
-      if (LWRIEVEC .AND. LEVECCNTL .AND. jj<=NWRIEVEC) then
+      IF (LWRIEVEC .AND. LEVECCNTL .AND. LEVECGRIB) THEN
         CLFCGL = CFNCGL
-        if (LEVECGRIB) then
-          CALL WRITE_CTLVEC_GRIB (CLFCGL,YL_ZY)
-        else
-          LLWRITE=.false.
-          call SAVMINI (YL_ZY,CLFCGL,LLWRITE,jvec_start,jj,jvec_end)
-        endif
-      endif
+        CALL WRITE_CTLVEC_GRIB (CLFCGL,YL_ZCGLWK(jj))
+      ENDIF
+    ENDDO
 
-      LSUBBG = .false.
-      call CHAVARIN (YL_ZY)
-      LSUBBG = .true.
+    IF (LWRIEVEC .AND. LEVECCNTL .AND. .NOT.LEVECGRIB .AND. jvec_start<=jvec_end) THEN
+      CLFCGL = CFNCGL
+      CALL SAVMINI2 (YL_ZCGLWK,CLFCGL,jvec_start,jvec_end)
+    ENDIF
+    
+    DO jj=jvec_start,jvec_last
+      MCGLVEC = jj
 
-      if (LWRIEVEC .AND. .NOT.LEVECCNTL .AND. jj<=NWRIEVEC) then
-        if (LEVECGRIB) then
-          call wrmlpp ('?')
-          call PPFLUSH
-          call PPCLOSE
-        else
-          call CAININ (YL_ZY)
-          CLFCGL = CFNCGL
-          LLWRITE=.false.
-          call savmini (YL_ZY,CLFCGL,LLWRITE,jvec_start,jj,jvec_end)
-        endif
-      endif
+      LSUBBG = .FALSE.
+      CALL CHAVARIN (YL_ZCGLWK(jj))
+      LSUBBG = .NOT.LCTLFG
+
+      IF (LWRIEVEC .AND. .NOT.LEVECCNTL) THEN
+        IF (LEVECGRIB) THEN
+          CALL wrmlpp ('?')
+          CALL PPFLUSH
+          CALL PPCLOSE
+        ELSE
+          CALL CAININ (YL_ZCGLWK(jj))
+        ENDIF
+      ENDIF      
 
 !--- Integrate TL model, and call obs. operators LANOBS: swith for self-sensitivity
 !---                                             LBGM  : swith to propagate variances
       IF(LBGM) THEN
         LTLINT=.TRUE.
         NSSHEV_COUNT=jj
-        call CNT3TL
+        CALL CNT3TL
         LTLINT=.FALSE.
       ELSEIF(LANOBS) THEN
         ALLOCATE(ZSPA3(NFLSUR,NSPEC2,NS3D))
         ALLOCATE(ZSPA2(NSPEC2,NS2D))
+        ALLOCATE(ZGFL(NPROMA,NFLEVG,YGFL%NDIM,NGPBLKS))
+        CALL gstats(1238,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
+        DO j=1,NSPEC2
+          ZSPA3(:,j,:)=SPA3(:,j,:)
+        ENDDO
+!$OMP END PARALLEL DO
+        CALL gstats(1238,1)
+        IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
         call gstats(1238,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
-        do j=1,NSPEC2
-          ZSPA3(:,j,:)=SPA3(:,j,:)
+        do j=1,NGPBLKS
+              zgfl(:,:,:,j)=gfl(:,:,:,j)
         enddo
 !$OMP END PARALLEL DO
         call gstats(1238,1)
-        IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
         LTLINT=.TRUE.
         NSSHEV_COUNT=jj
-        call CNT3TL
+        CALL CNT3TL
         LTLINT=.FALSE.
-        call gstats(1238,0)
+        CALL gstats(1238,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
-        do j=1,NSPEC2
+        DO j=1,NSPEC2
           SPA3(:,j,:)=ZSPA3(:,j,:)
-        enddo
+        ENDDO
 !$OMP END PARALLEL DO
-        call gstats(1238,1)
+        CALL gstats(1238,1)
         IF(NPSP == 1) SPA2(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
         DEALLOCATE(ZSPA3)
         DEALLOCATE(ZSPA2)
+        call gstats(1238,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
+        do j=1,NGPBLKS
+           gfl(:,:,:,j)=zgfl(:,:,:,j)
+        enddo
+!$OMP END PARALLEL DO
+        call gstats(1238,1)
+        deallocate(zgfl)
       ENDIF
     
 !--- transform to grid space and accumulate
@@ -361,17 +381,14 @@ IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
       IF (LANOBS) NSTEP=0
       IF (ldanerr) THEN
         NSTEP=0
-        call STEPOTL('0AA00B000')
+        CALL STEPOTL('0AA00B000')
       ENDIF
-
     ENDDO
 
-    CLFCGL = CFNCGL
-    LLWRITE=.true.
-
-    if(.NOT.LEVECGRIB .AND. LWRIEVEC .AND. jvec_start <= NWRIEVEC)THEN
-      call savmini (YL_ZY,CLFCGL,LLWRITE,jvec_start,jj,jvec_end)
-    endif
+    IF (LWRIEVEC .AND. .NOT.LEVECCNTL .AND. .NOT.LEVECGRIB.AND. jvec_start<=jvec_end) THEN
+      CLFCGL = CFNCGL
+      CALL SAVMINI2 (YL_ZCGLWK,CLFCGL,jvec_start,jvec_end)
+    ENDIF
 
     DEALLOCATE(RZVAZX)
 
@@ -384,74 +401,90 @@ ELSE
 DO jj=1,NHEVECS
   MCGLVEC = jj
 
-  call gstats(1238,0)
+  CALL gstats(1238,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
-  do j=1,SIZE(YL_ZY%data)
+  DO j=1,SIZE(YL_ZY%data)
     YL_ZY%data(j) = YL_ZCGLWK(jj)%data(j) * YRSCALPSQRT%data(j)
-  enddo
+  ENDDO
 !$OMP END PARALLEL DO
-  call gstats(1238,1)
+  CALL gstats(1238,1)
 
-  if (LWRIEVEC .AND. LEVECCNTL .AND. jj<=NWRIEVEC) then
+  IF (LWRIEVEC .AND. LEVECCNTL .AND. jj<=NWRIEVEC) THEN
     CLFCGL = CFNCGL
     WRITE(CLFCGL(7:),'(I3.3)') jj
 
-    if (LEVECGRIB) then
+    IF (LEVECGRIB) THEN
       CALL WRITE_CTLVEC_GRIB (CLFCGL,YL_ZY)
-    else
-      call SAVMINI (YL_ZY,CLFCGL)
-    endif
-  endif
+    ELSE
+      CALL SAVMINI (YL_ZY,CLFCGL)
+    ENDIF
+  ENDIF
 
   LSUBBG = .false.
-  call CHAVARIN (YL_ZY)
-  LSUBBG = .true.
+  CALL CHAVARIN (YL_ZY)
+  LSUBBG = .NOT.LCTLFG
 
-  if (LWRIEVEC .AND. .NOT.LEVECCNTL .AND. jj<=NWRIEVEC) then
-    if (LEVECGRIB) then
-      call wrmlpp ('?')
-      call PPFLUSH
-      call PPCLOSE
-    else
-      call CAININ (YL_ZY)
+  IF (LWRIEVEC .AND. .NOT.LEVECCNTL .AND. jj<=NWRIEVEC) THEN
+    IF (LEVECGRIB) THEN
+      CALL wrmlpp ('?')
+      CALL PPFLUSH
+      CALL PPCLOSE
+    ELSE
+      CALL CAININ (YL_ZY)
       CLFCGL = CFNCGL
       WRITE(CLFCGL(7:),'(I3.3)') jj
-      call savmini (YL_ZY,CLFCGL)
-    endif
-  endif
+      CALL savmini (YL_ZY,CLFCGL)
+    ENDIF
+  ENDIF
 
 !--- Integrate TL model, and call obs. operators LANOBS: swith for self-sensitivity
 !---                                             LBGM  : swith to propagate variances
   IF(LBGM) THEN
     LTLINT=.TRUE.
     NSSHEV_COUNT=jj
-    call CNT3TL
+    CALL CNT3TL
     LTLINT=.FALSE.
   ELSEIF(LANOBS) THEN
     ALLOCATE(ZSPA3(NFLSUR,NSPEC2,NS3D))
     ALLOCATE(ZSPA2(NSPEC2,NS2D))
+    ALLOCATE(ZGFL(NPROMA,NFLEVG,YGFL%NDIM,NGPBLKS))
+    CALL gstats(1238,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
+    DO j=1,NSPEC2
+      ZSPA3(:,j,:)=SPA3(:,j,:)
+    ENDDO
+!$OMP END PARALLEL DO
+    CALL gstats(1238,1)
+    IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
     call gstats(1238,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
-    do j=1,NSPEC2
-      ZSPA3(:,j,:)=SPA3(:,j,:)
+    do j=1,NGPBLKS
+       zgfl(:,:,:,j)=gfl(:,:,:,j)
     enddo
 !$OMP END PARALLEL DO
     call gstats(1238,1)
-    IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
     LTLINT=.TRUE.
     NSSHEV_COUNT=jj
-    call CNT3TL
+    CALL CNT3TL
     LTLINT=.FALSE.
+    CALL gstats(1238,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
+    DO j=1,NSPEC2
+      SPA3(:,j,:)=ZSPA3(:,j,:)
+    ENDDO
+!$OMP END PARALLEL DO
+    CALL gstats(1238,1)
+    IF(NPSP == 1) SPA2(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
     call gstats(1238,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
-    do j=1,NSPEC2
-      SPA3(:,j,:)=ZSPA3(:,j,:)
+    do j=1,NGPBLKS
+       gfl(:,:,:,j)=zgfl(:,:,:,j)
     enddo
 !$OMP END PARALLEL DO
     call gstats(1238,1)
-    IF(NPSP == 1) SPA2(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
     DEALLOCATE(ZSPA3)
     DEALLOCATE(ZSPA2)
+    DEALLOCATE(ZGFL)
   ENDIF
 
 !--- transform to grid space and accumulate
@@ -460,14 +493,14 @@ DO jj=1,NHEVECS
   IF (LANOBS) NSTEP=0
   IF (ldanerr) THEN
     NSTEP=0
-    call STEPOTL('0AA00B000')
+    CALL STEPOTL('0AA00B000')
   ENDIF
 
 ENDDO
 
 ENDIF
 
-call deallocate_ctlvec(YL_ZY)
+CALL deallocate_ctlvec(YL_ZY)
 L131TL=LL131TL
 LOBS=LLOBS
 NSSHEV_COUNT=0
@@ -478,32 +511,31 @@ IF(LANOBS) CALL DEALLDFI(NULOUT)
 !--- of the BG-error (zbge). Both are variances.
 IF (ldanerr .and. LBGM) THEN
   za2bmin_ratio=(0.30_JPRB**2.0_JPRB)
-  ipct=1
-  call gstats(1238,0)
+  CALL gstats(1238,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,istc,iendc,jkg,ikl)
-  do jkglo=1,NGPTOT,NPROMA
+  DO jkglo=1,NGPTOT,NPROMA
     istc=1
-    iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG(ANEBUF,ipct,jkglo,istc,iendc,zane)
-    do jkg=jkglo-1+istc,jkglo-1+iendc
+    iendc=MIN(NPROMA,NGPTOT-jkglo+1)
+    CALL SC2RDG(ANEBUF,jkglo,istc,iendc,zane)
+    DO jkg=jkglo-1+istc,jkglo-1+iendc
       ikl = jkg-jkglo+1
       zane(ikl,:) = MAX(za2bmin_ratio*zbge(jkg,:),zane(ikl,:))
-    enddo
-    call SC2WRG(ANEBUF,ipct,jkglo,istc,iendc,zane)
-  enddo
+    ENDDO
+    CALL SC2WRG(ANEBUF,jkglo,istc,iendc,zane)
+  ENDDO
 !$OMP END PARALLEL DO
-  call gstats(1238,1)
+  CALL gstats(1238,1)
   DEALLOCATE(zane)
   DEALLOCATE(zbge)
 ENDIF
 
-if (LWRIEVEC .AND. .NOT.LEVECCNTL .AND. NWRIEVEC>0) then
-  LTWCGL = .false.
+IF (LWRIEVEC .AND. .NOT.LEVECCNTL .AND. NWRIEVEC>0) THEN
+  LTWCGL = .FALSE.
   LFDBOP = llfdbop
   NOUTTYPE=IOUTTYPE
   LPPTSF = LLPPTSF
-  call SUPP (' ')
-endif
+  CALL SUPP (' ')
+ENDIF
 
 DO ii=1,SIZE(YL_ZCGLWK)
   CALL deallocate_ctlvec(YL_ZCGLWK(ii))
@@ -514,4 +546,4 @@ IF (LHOOK) CALL DR_HOOK('XFORMEV',1,ZHOOK_HANDLE)
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-end subroutine xformev
+END SUBROUTINE xformev

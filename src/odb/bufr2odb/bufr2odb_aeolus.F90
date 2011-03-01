@@ -2,7 +2,6 @@ subroutine bufr2odb_aeolus(h,message_number,kmodlev,kerr)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-
 !**** *bufr2odb_aeolus*
 
 
@@ -51,6 +50,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     D.Tan    (Sep 2008)   Fix searching for Measurement Bin Geolocation (start+1)
 !     D.Tan    (Nov 2008)   Shorten some variable names
 !     D.Tan    (Nov 2008)   Dem_Int_Alt@aeolus_hdr and SNR at aeolus_1b meas-bin level
+!     D.Tan    (Apr 2010)   Check for Missing before geoid subtraction
 
 !---------------------------------------------------------------------------
 
@@ -333,6 +333,7 @@ INTEGER(KIND=JPIM), dimension( 2)  :: icalibration_valid
 REAL(KIND=JPRB)                    :: rlat_dem, rlon_dem, ralt_dem
 REAL(KIND=JPRB)                    :: rlos, rlos_error, rheight, razimuth
 REAL(KIND=JPRB)                    :: rgeoid_seprtn
+REAL(KIND=JPRB)                    :: rheight_above_geoid
 REAL(KIND=JPRB)                    :: rlaser_wavlen
 
 REAL(KIND=JPRB)                    :: rray_a_ref_pulse, rray_b_ref_pulse
@@ -363,6 +364,9 @@ REAL(KIND=JPRB), dimension( NSPECTROMETER)    :: rmie_ref_pulse_to_write
 REAL(KIND=JPRB), dimension( NSPECTROMETER)    :: rmie_data
 
 
+INTEGER(KIND=JPIM)                 :: kout, igroupid, &
+                                   & ibufrtype,isubtype,iobstype,icodetype,&
+                                   & isensor,ireportype
 
 character(len=256), dimension(:), allocatable :: csgn
 character(len= 64)                 :: productname
@@ -1116,7 +1120,6 @@ do i=1,ksec3(3)
           hdr(iobs,i_lon)     = rlon_dem        ! longitude intersection with DEM
 
           hdr(iobs,i_stalt)          = -nvind    ! station height
-          hdr(iobs,i_varno_presence) = 4         ! presence of variables
           hdr(iobs,i_numlev)         = 1         ! Number of distinct pressure levels
 
 ! build primary key
@@ -1168,7 +1171,13 @@ do i=1,ksec3(3)
 
           body(iobs,j_entryno)     = entry_number
 
-          body(iobs,j_press)       = rheight - rgeoid_seprtn
+          rheight_above_geoid      = -nvind
+          if ( (rheight /= -nvind) .AND. (rgeoid_seprtn /= -nvind) ) then
+             rheight_above_geoid   = rheight - rgeoid_seprtn
+          endif
+          ! Comment (DT): Init for iclass>0 in Sec 5 uses -nvind, not rvind
+
+          body(iobs,j_press)       = rheight_above_geoid
           body(iobs,j_press_rl)    =-nvind
 
           body(iobs,j_obsvalue)    = rlos
@@ -1183,6 +1192,7 @@ do i=1,ksec3(3)
 ! ----------------------------
 ! 5.3 Create sat
           sat(iobs,k_satid        ) = isatid
+          sat(iobs,k_satinst      )  = isatinst
 
 ! ----------------------------
 ! 5.4. calculate links
@@ -1212,6 +1222,24 @@ do i=1,ksec3(3)
           sat(iobs,k_aeolus_hdr   ) = aeolus_hdr_offset + (i-1)
           sat(iobs,k_aeolus_hdr+1 ) = 1
 
+!*AF set obstype,codetype as we now what we want
+     kout=0
+     ibufrtype = hdr(iobs, i_bufrtype)
+     isubtype = hdr(iobs, i_subtype)
+     call buf2cmat_new(kout,ibufrtype, isubtype, iobstype, icodetype) 
+     isensor = hdr(iobs, i_sensor)
+     isatid = sat(iobs, k_satid)
+!*AF set other MARS keys
+   ireportype = -nvind
+   igroupid = -nvind
+     call map_reportype(igroupid, isatid, &
+                      & ibufrtype,isubtype,iobstype,icodetype,isensor,ireportype,isatinst)
+     hdr(iobs,i_obstype) = iobstype
+     hdr(iobs,i_codetype) = icodetype
+     hdr(iobs,i_reportype) = ireportype
+     hdr(iobs,i_groupid) = igroupid
+!*AF     sat(iobs, k_satinst) = isatinst ! WMO satellite instrument
+!*AF END 
 
 !       end: loop of classifications
         enddo

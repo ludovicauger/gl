@@ -1,6 +1,6 @@
-SUBROUTINE gpscalc_alpha2d(kobs,   & ! no.of observations
-                         & klev,   & ! no. of vertical levels
-                         & khoriz, & ! no. of horizontal layers  ODD
+SUBROUTINE gpscalc_alpha2d(kobs,    & ! no.of observations
+                         & klev,    & ! no. of vertical levels
+                         & khoriz,  & ! no. of horizontal layers  ODD
                          & pdsep,   & ! the angular spacing 
                          & pa,      & ! impact parameter values
                          & prefrac, & ! refractivity
@@ -39,10 +39,8 @@ SUBROUTINE gpscalc_alpha2d(kobs,   & ! no.of observations
 
 !**   METHOD
 !     ------
-!    
 !     1) calculate the exponential decay of refractivity with nr between model levels
 !     2) evaluates the bending angle integral for each impact parameter
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -69,16 +67,16 @@ IMPLICIT NONE
 ! subroutine args. 
 
 
-INTEGER(KIND=JPIM), INTENT(IN)  :: kobs           ! size of ob. vector
-INTEGER(KIND=JPIM), INTENT(IN)  :: klev           ! no. of refractivity levels
-INTEGER(KIND=JPIM), INTENT(IN)  :: khoriz         ! no. of horizontal locations
-REAL(KIND=JPRB),    INTENT(IN)  :: pdsep           ! angular spacing of grid
-REAL(KIND=JPRB),    INTENT(IN)  :: pa(kobs)        ! impact parameter
-REAL(KIND=JPRB),    INTENT(IN)  :: prefrac(klev,khoriz)   ! refractivity values on levels
-REAL(KIND=JPRB),    INTENT(IN)  :: pradius(klev,khoriz)   ! radius values
-REAL(KIND=JPRB),    INTENT(IN)  :: pnr(klev,khoriz)       ! index * radius product
+INTEGER(KIND=JPIM), INTENT(IN)  :: kobs                 ! size of ob. vector
+INTEGER(KIND=JPIM), INTENT(IN)  :: klev                 ! no. of refractivity levels
+INTEGER(KIND=JPIM), INTENT(IN)  :: khoriz               ! no. of horizontal locations
+REAL(KIND=JPRB),    INTENT(IN)  :: pdsep                ! angular spacing of grid
+REAL(KIND=JPRB),    INTENT(IN)  :: pa(kobs)             ! impact parameter
+REAL(KIND=JPRB),    INTENT(IN)  :: prefrac(klev,khoriz) ! refractivity values on levels
+REAL(KIND=JPRB),    INTENT(IN)  :: pradius(klev,khoriz) ! radius values
+REAL(KIND=JPRB),    INTENT(IN)  :: pnr(klev,khoriz)     ! index * radius product
 REAL(KIND=JPRB),    INTENT(OUT) :: pa_path(kobs,2)        
-REAL(KIND=JPRB),    INTENT(OUT) :: palpha(kobs) ! 2d bending angles 
+REAL(KIND=JPRB),    INTENT(OUT) :: palpha(kobs)         ! 2d bending angles 
        
 
 ! local variables
@@ -179,7 +177,6 @@ DO in=1,kobs
  
 
 !  initialise bending angle value   
-!   
 
    zalpha_half(:) = 0.0_JPRB
 
@@ -328,7 +325,6 @@ DO in=1,kobs
         
          zdtheta = zdalpha - zdthi  ! (dthi is always -ve, )
  
-! 
 ! radius and sinthi value used for path-length calculation, ds = rad_over_sinthi*dtheta.
 
                            
@@ -338,7 +334,7 @@ DO in=1,kobs
 
 
 ! element of path
-! 
+
          zds = zrad_over_sinthi*zdtheta
 
          IF (iside == 1) THEN

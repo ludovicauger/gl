@@ -9,11 +9,12 @@ Author             Date          Changes
 *****************  ************  ******************************************
 J. de Kloe         29-Mar-2007   new joborder file for testing L2B_ReportGenerator.py
 J. de Kloe         04-May-2007   changed filetype from RP_PRO_L2B to ALD_REP_2B
+D. Tan             12-Apr-2010   Software_version 01.50
 ==========================================================================-->
 <Ipf_Job_Order xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="JobOrder.xsd">
    <Ipf_Conf>
       <Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
-      <Version>01.40</Version>
+      <Version>01.50</Version>
       <Order_Type>RPRO</Order_Type>
       <Stdout_Log_Level>INFO</Stdout_Log_Level>
       <Stderr_Log_Level>NOOP</Stderr_Log_Level> <!-- Warning: non-standard level to prevent duplicate log messages on the console while testing -->

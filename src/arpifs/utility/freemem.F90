@@ -151,9 +151,9 @@ IF (LELAM) CALL DEELLO
 !               --------------------------------------------
 
 IF (LELAM) THEN
-  CALL ETRANS_END
+  CALL ETRANS_END('FINAL')
 ELSE
-  CALL TRANS_END
+  CALL TRANS_END('FINAL')
 ENDIF
 
 !*       16.    RELEASE SPACE ALLOCATED BY SURFEX

@@ -1,14 +1,5 @@
 SUBROUTINE CMAC
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NCONF
-USE YOMNMIA  , ONLY : LNMI     ,LNLNMI
-USE YOMLUN   , ONLY : NULOUT
-
-#ifdef DOC
-
 !**** *CMAC*  - NORMAL MODE INITIALIZATION
 
 !     Purpose.
@@ -50,7 +41,13 @@ USE YOMLUN   , ONLY : NULOUT
 !        M. Hamrud      01-Oct-2003 CY28 Cleaning
 !        M. Drusch       : 07-01-17 : introduce nconf 302
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : NCONF
+USE YOMNMIA  , ONLY : LNMI     ,LNLNMI
+USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 

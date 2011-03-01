@@ -1,8 +1,8 @@
 MODULE SUESTAONL_MOD
 CONTAINS
-SUBROUTINE SUESTAONL(KMEDIAP,KRESTM)
+SUBROUTINE SUESTAONL(KMEDIAP,KRESTM,LDWEIGHTED_DISTR,PWEIGHT,PMEDIAP,KPROCAGP)
 
-!**** *SUSTAONL * - Routine to initialize parallel environment
+!**** *SUESTAONL * - Routine to initialize parallel environment, TAL
 
 !     Purpose.
 !     --------
@@ -12,11 +12,16 @@ SUBROUTINE SUESTAONL(KMEDIAP,KRESTM)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUSTAONL *
+!        *CALL* *SUESTAONL *
 
-!        Explicit arguments : KMEDIAP - mean number of grid points per PE
-!        -------------------- KRESTM  - number of PEs with one extra point
-
+!        Explicit arguments : 
+!        -------------------- 
+!                     KMEDIAP - mean number of grid points per PE
+!                     KRESTM  - number of PEs with one extra point
+!                     LDWEIGHTED_DISTR -true if weighted distribution
+!                     PWEIGHT    -weight per grid-point if weighted distribution
+!                     PMEDIAP    -mean weight per PE if weighted distribution
+!                     KPROCAGP   -number of grid points per A set
 !        Implicit arguments :
 !        --------------------
 
@@ -46,6 +51,7 @@ SUBROUTINE SUESTAONL(KMEDIAP,KRESTM)
 !                                      sustaonl: ezone added to last a-set   
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 phasing for AL29
+!        A.Bogatchev   Sep-2010 phasing for AL37
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,25 +71,34 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KMEDIAP
 INTEGER(KIND=JPIM),INTENT(IN) :: KRESTM
-INTEGER(KIND=JPIM),ALLOCATABLE :: IXPTLAT(:), ILSTPTLAT(:)
-INTEGER(KIND=JPIM),ALLOCATABLE :: ICHK(:,:), ICOMBUF(:)
+REAL(KIND=JPRB),INTENT(IN)    :: PWEIGHT(:)
+LOGICAL,INTENT(IN)            :: LDWEIGHTED_DISTR
+REAL(KIND=JPRB),INTENT(IN)    :: PMEDIAP
+INTEGER(KIND=JPIM),INTENT(IN) :: KPROCAGP(:)
 
-INTEGER(KIND=JPIM) :: I1, I2, IBUFLEN, IDGLG, IDWIDE, IGL, IGL1, IGL2, &
- & IGLOFF, IGPTA, IGPTOT, &
- & IGPTPRSETS, IGPTS, IGPTSP, ILEN, ILRECV, &
- & ILSEND, INPLAT, INXLAT, IPART, IPOS, &
- & IPROCB, IPTSRE, IRECV, ISTLAT, IENDLAT, ISTLON, IENDLON, &
- & IREST, ISEND, ITAG, JA, JB, JGL, JL, JNPTSRE ,ILATS, ILONS 
+INTEGER(KIND=JPIM) :: IXPTLAT(R%NDGL), ILSTPTLAT(R%NDGL)
+INTEGER(KIND=JPIM) :: ICHK(R%NDLON,R%NDGL), ICOMBUF(R%NDGL*N_REGIONS_EW*2)
 
-LOGICAL :: LLABORT, LLALLAT
+INTEGER(KIND=JPIM) :: I1, I2, IBUFLEN, IDGLG, IDWIDE, &
+             & IGL, IGL1, IGL2, IGLOFF, IGPTA, &
+             & IGPTPRSETS, IGPTS, IGPTSP, ILEN, ILRECV, &
+             & ILSEND, INPLAT, INXLAT, IPOS, &
+             & IPROCB, IPTSRE, IRECV, &
+             & IREST, ISEND, ITAG, JA, JB, JGL, JL, JNPTSRE, &
+             & ILAT, ILON, ILOEN  
+
+LOGICAL :: LLABORT
 LOGICAL :: LLP1,LLP2
 
-REAL(KIND=JPRB) ::  ZLAT, ZLAT1
-REAL(KIND=JPRB),ALLOCATABLE :: ZDIVID(:),ZXPTLAT(:)
+REAL(KIND=JPRB) ::  ZLAT, ZLAT1, ZCOMP
+REAL(KIND=JPRB) :: ZDIVID(R%NDGL),ZXPTLAT(R%NDGL)
+REAL(KIND=JPRB),ALLOCATABLE :: ZWEIGHT(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUESTAONL_MOD:SUESTAONL',0,ZHOOK_HANDLE)
+IXPTLAT  (:)=999999
+ILSTPTLAT(:)=999999
 LLP1 = NPRINTLEV>0
 LLP2 = NPRINTLEV>1
 
@@ -114,7 +129,6 @@ ILEN = D%NLSTLAT(MY_REGION_NS) - D%NFRSTLAT(MY_REGION_NS)+1
 ! IGPTPRSETS = SUM(G%NLOEN(1:D%NFRSTLAT(MY_REGION_NS)-1))
 IGPTPRSETS = ILONS*(D%NFRSTLAT(MY_REGION_NS)-1)
 
-IGPTOT = ILONS*ILATS
 
 IF (D%LSPLIT) THEN
   IF (MY_REGION_NS <= KRESTM.OR.KRESTM == 0) THEN
@@ -164,12 +178,24 @@ ENDDO
 
 !  grid point decomposition
 !  ---------------------------------------
-LLALLAT = (N_REGIONS_NS == 1)
-ALLOCATE(ZDIVID(ILATS))
 DO JGL=1,ILEN
   ZDIVID(JGL)=REAL(ILONS,JPRB)
 ENDDO
+IF( LDWEIGHTED_DISTR )THEN
+  ALLOCATE(ZWEIGHT(G%NLOEN(R%NDGL/2),R%NDGL))
+  IGL=0
+  DO JGL=1,R%NDGL
+    DO JL=1,G%NLOEN(JGL)
+      IGL=IGL+1
+      ZWEIGHT(JL,JGL)=PWEIGHT(IGL)
+    ENDDO
+  ENDDO
+  ZCOMP=0
+  IGPTS=0
+ENDIF
 DO JB=1,N_REGIONS(MY_REGION_NS)
+
+ IF( .NOT.LDWEIGHTED_DISTR )THEN
 
   IF (JB <= IREST) THEN
     IPTSRE = IGPTSP+1
@@ -177,31 +203,37 @@ DO JB=1,N_REGIONS(MY_REGION_NS)
     IPTSRE = IGPTSP
   ENDIF
 
-  IPART=0
   DO JNPTSRE=1,IPTSRE
     ZLAT  = 1._JPRB
     ZLAT1 = 1._JPRB
-    IF (MY_REGION_NS <= D%NAPSETS .AND.(IPART /= 2.OR.LLALLAT)) THEN
       DO JGL=1,ILEN
         IF (IXPTLAT(JGL)  <=  ILSTPTLAT(JGL)) THEN
           ZLAT1  = (ZXPTLAT(JGL)-1.0_JPRB)/ZDIVID(JGL)
-          ZLAT   = MIN(ZLAT1,ZLAT)
-          INXLAT = JGL
-          IPART  = 1
-          EXIT
+          IF (ZLAT1 < ZLAT) THEN
+           ZLAT=ZLAT1
+           INXLAT = JGL
+          ENDIF
         ENDIF
       ENDDO
-    ELSEIF (MY_REGION_NS > N_REGIONS_NS-D%NAPSETS.AND.(IPART /= 1.OR.LLALLAT)) THEN
-      DO JGL=1,ILEN
-        IF (IXPTLAT(JGL)  <=  ILSTPTLAT(JGL)) THEN
-          ZLAT1  = (ZXPTLAT(JGL)-1.0_JPRB)/ZDIVID(JGL)
-          ZLAT   = MIN(ZLAT1,ZLAT)
-          INXLAT = JGL
-          IPART  = 2
-          EXIT
+      IF (INXLAT >= I1 .AND. INXLAT <= I2) THEN
+        IGL=D%NPTRFLOFF+INXLAT
+        IF (D%NSTA(IGL,JB) == 0) THEN
+          D%NSTA(IGL,JB) = IXPTLAT(INXLAT)
         ENDIF
-      ENDDO
-    ELSE
+        D%NONL(IGL,JB) = D%NONL(IGL,JB)+1
+      ENDIF
+      IXPTLAT(INXLAT) = IXPTLAT(INXLAT)+1
+      ZXPTLAT(INXLAT) = REAL(IXPTLAT(INXLAT),JPRB)
+  ENDDO
+
+ ELSE
+    DO WHILE ( (JB <  N_REGIONS(MY_REGION_NS) .AND. ZCOMP < PMEDIAP) &
+        & .OR. (JB == N_REGIONS(MY_REGION_NS) .AND. IGPTS < KPROCAGP(MY_REGION_NS)) )
+
+      IGPTS = IGPTS + 1
+      ZLAT  = 1._JPRB
+      ZLAT1 = 1._JPRB
+
       DO JGL=1,ILEN
         IF (IXPTLAT(JGL)  <=  ILSTPTLAT(JGL)) THEN
           ZLAT1 = (ZXPTLAT(JGL)-1.0_JPRB)/ZDIVID(JGL)
@@ -211,19 +243,37 @@ DO JB=1,N_REGIONS(MY_REGION_NS)
           ENDIF
         ENDIF
       ENDDO
-    ENDIF
-
-    IF (INXLAT >= I1 .AND. INXLAT <= I2) THEN
-      IF (D%NSTA(D%NPTRFLOFF+INXLAT,JB) == 0) THEN
-        D%NSTA(D%NPTRFLOFF+INXLAT,JB) = IXPTLAT(INXLAT)
+  
+      IF (INXLAT >= I1 .AND. INXLAT <= I2) THEN
+        IGL=D%NPTRFLOFF+INXLAT
+        IF (D%NSTA(IGL,JB) == 0) THEN
+          D%NSTA(IGL,JB) = IXPTLAT(INXLAT)
+        ENDIF
+        D%NONL(IGL,JB) = D%NONL(IGL,JB)+1
+        IF(IGL<1.OR.IGL>R%NDGL+N_REGIONS_NS-1)THEN
+          CALL ABORT_TRANS(' SUSTAONL: IGL<1.OR.IGL>R%NDGL+N_REGIONS_NS-1')
+        ENDIF
+        ILON=D%NSTA(IGL,JB)+D%NONL(IGL,JB)-1
+        ILAT=D%NFRSTLAT(MY_REGION_NS)+INXLAT-1
+        ILOEN=G%NLOEN(ILAT)
+        IF(ILON<1.OR.ILON>ILOEN)THEN
+          CALL ABORT_TRANS(' SUSTAONL: ILON<1.OR.ILON>ILOEN')
+        ENDIF
+        ZCOMP = ZCOMP + ZWEIGHT(ILON,ILAT)
       ENDIF
-      D%NONL(D%NPTRFLOFF+INXLAT,JB) = D%NONL(D%NPTRFLOFF+INXLAT,JB)+1
-    ENDIF
-    IXPTLAT(INXLAT) = IXPTLAT(INXLAT)+1
-    ZXPTLAT(INXLAT) = REAL(IXPTLAT(INXLAT),JPRB)
-  ENDDO
+      IXPTLAT(INXLAT) = IXPTLAT(INXLAT)+1
+      ZXPTLAT(INXLAT) = REAL(IXPTLAT(INXLAT),JPRB)
+    ENDDO
+
+    ZCOMP = ZCOMP - PMEDIAP
+
+  ENDIF
+
 ENDDO
 
+IF( LDWEIGHTED_DISTR )THEN
+  DEALLOCATE(ZWEIGHT)
+ENDIF
 ! Exchange local partitioning info to produce global view
 
 IF( NPROC > 1 )THEN
@@ -247,7 +297,7 @@ IF( NPROC > 1 )THEN
       CALL SET2PE(ISEND,JA,MY_REGION_EW,0,0)
       IF(ISEND /= MYPROC) THEN
         CALL MPL_SEND(ICOMBUF(1:ILSEND),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-         & CDSTRING='SUSTAONL:') 
+         & CDSTRING='SUESTAONL:') 
       ENDIF
     ENDDO
   DO JA=1,N_REGIONS_NS
@@ -255,7 +305,7 @@ IF( NPROC > 1 )THEN
       IF(IRECV /= MYPROC) THEN
         ILEN = (D%NLSTLAT(JA)-D%NFRSTLAT(JA)+1)*N_REGIONS(JA)*2
         CALL MPL_RECV(ICOMBUF(1:ILEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
-          & KOUNT=ILRECV,CDSTRING='SUSTAONL:')  
+          & KOUNT=ILRECV,CDSTRING='SUESTAONL:')  
         IGL1 = D%NFRSTLAT(JA)
         IGL2 = D%NLSTLAT(JA)
         IPOS = 0
@@ -291,10 +341,10 @@ DO JA=1,N_REGIONS_NS
       IGL = IGLOFF+JGL-IGL1
       DO JL=D%NSTA(IGL,JB),D%NSTA(IGL,JB)+D%NONL(IGL,JB)-1
         IF( ICHK(JL,JGL) /= 1 )THEN
-          WRITE(NOUT,'(" SUSTAONL : seta=",i4," setb=",i4,&
+          WRITE(NOUT,'(" SUESTAONL : seta=",i4," setb=",i4,&
            & " row=",I4," sta=",I4," INVALID GRID POINT")')&
            & JA,JB,JGL,JL  
-          WRITE(0,'(" SUSTAONL : seta=",i4," setb=",i4,&
+          WRITE(0,'(" SUESTAONL : seta=",i4," setb=",i4,&
            & " ROW=",I4," sta=",I4," INVALID GRID POINT")')&
            & JA,JB,JGL,JL  
           LLABORT = .TRUE.
@@ -307,19 +357,19 @@ ENDDO
 DO JGL=ISTLAT,IENDLAT
   DO JL=ISTLON,IENDLON
     IF( ICHK(JL,JGL) /= 2 )THEN
-      WRITE(NOUT,'(" SUSTAONL : row=",i4," sta=",i4,&
+      WRITE(NOUT,'(" SUESTAONL : row=",i4," sta=",i4,&
        & " GRID POINT NOT ASSIGNED")') JGL,JL  
       LLABORT = .TRUE.
     ENDIF
   ENDDO
 ENDDO
 IF( LLABORT )THEN
-  WRITE(NOUT,'(" SUSTAONL : inconsistent partitioning")')
-  CALL ABORT_TRANS(' SUSTAONL: inconsistent partitioning')
+  WRITE(NOUT,'(" SUESTAONL : inconsistent partitioning")')
+  CALL ABORT_TRANS(' SUESTAONL: inconsistent partitioning')
 ENDIF
 
 IF (LLP1) THEN
-  WRITE(UNIT=NOUT,FMT='('' OUTPUT FROM ROUTINE SUSTAONL '')')
+  WRITE(UNIT=NOUT,FMT='('' OUTPUT FROM ROUTINE SUESTAONL '')')
   WRITE(UNIT=NOUT,FMT='('' '')')
   WRITE(UNIT=NOUT,FMT='('' PARTITIONING INFORMATION '')')
   WRITE(UNIT=NOUT,FMT='('' '')')

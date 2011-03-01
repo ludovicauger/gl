@@ -1,0 +1,102 @@
+:
+#getino3      version:  20081022
+set -euxv
+
+#=======================================================================
+#
+#
+#    Script getino3
+#    -------------
+#
+#    Purpose:   To prepare initial state for prognostic ozone
+#    -------    from the ozone climatology
+#
+#               Reference:
+#               Fortuin, J. P. F., and U. Langematz, 1994:
+#               "An update on the global ozone climatology and
+#               on concurrent ozone and temperature trends."
+#               In Atmospheric Sensing and Modelling,
+#               R. P. Santer (Ed.), SPIE Proceedings 2311, pp. 207-216.
+#
+#    Usage       : getino3
+#    -----
+#
+#    Parameters  : None
+#    ----------
+#
+#    Externals   : getclimo3
+#    ---------
+#
+#    Agathe Untch (modified by Elias Holm)
+#=======================================================================
+set +v
+
+echo "startup $0"
+
+cent=$(echo  $BASETIME  |  cut  -c1-2)
+year=$(echo  $BASETIME  |  cut  -c3-4)
+month=$(echo $BASETIME  |  cut  -c5-6)
+day=$(echo   $BASETIME  |  cut  -c7-8)
+hour=$(echo  $BASETIME  |  cut  -c9-10)
+
+set -v
+#=======================================================================
+# Find the two months nearest to initial date for interpolation in time
+#=======================================================================
+set +v
+
+  typeset  -RZ2  mon1
+  typeset  -RZ2  mon2
+  if [[ $day -ge 15 ]] ; then
+    mon1=$month
+    if [[ $month -eq 12 ]] ; then
+      mon2=1
+    else
+      mon2=$(( mon1 + 1 ))
+    fi
+  else
+    if [[ $month -eq 1 ]] ; then
+      mon1=12
+      mon2=1
+    else
+      mon1=$(( month - 1 ))
+      mon2=$month
+    fi
+  fi
+
+set -v
+#=======================================================================
+# Link climate files
+#=======================================================================
+set +v
+
+  rm  -f  fort.11  fort.12
+  ln -s $XDATA/${IFS_CYCLE}/climate/ozone/m$mon1  fort.11
+  ln -s $XDATA/${IFS_CYCLE}/climate/ozone/m$mon2  fort.12
+
+set -v
+#=======================================================================
+# Interpolate climatological ozone
+#=======================================================================
+set +v
+
+#      On ibm_power, from ifstraj, force gptosp to use 4 processors
+if [ $ARCH = ibm_power* ] ; then
+    export MPL_MBX_SIZE=200000000
+    export MP_WAIT_MODE=poll
+    export MP_LABELIO=yes
+    export MP_SHARED_MEMORY=yes
+    export MP_ADAPTER_USE=shared
+    export MP_PROCS=4
+    export MP_HOSTFILE=$XDATA/hosts.getgrb
+    export LOADLBATCH=no
+    export MP_EUILIB=ip
+    proc_opt="-P 4"
+fi
+
+getclimo3 -s file_sh_o3 -g file_sfc_o3  -f $mon1 -F $mon2 \
+          -c $cent -y $year -m $month -d $day -h $hour $proc_opt
+
+rm  -f  fort.11 fort.12
+
+exit

@@ -8,7 +8,7 @@ UPDATED;
 
 CREATE VIEW carcfo AS
   SELECT  varno READONLY,
-          press_rl,
+          vertco_reference_2,
 #ifdef CANARI
           mf_log_p
 #endif

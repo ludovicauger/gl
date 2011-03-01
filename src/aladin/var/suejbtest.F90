@@ -1,19 +1,5 @@
 SUBROUTINE SUEJBTEST(KPRT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG    ,NFLSUR   ,NSMAX    ,&
- & NSPEC2
-USE YOMJG    , ONLY : LSUBBG
-USE YOMLUN   , ONLY : NULOUT
-USE YOMSPJB  , ONLY : SPJB
-USE YEMLAP   , ONLY : NESM0    ,NESPZERO
-USE YOMMP    , ONLY : NPSP
-USE YOMCVA   , ONLY : YVAZX     ,YVAZG   ,NVA2D    ,NVA3D
-USE RANDOM_NUMBERS_MIX
-USE SPECTRAL_FIELDS_MOD
-
-#ifdef DOC
 !**** *SUEJBTEST* - Test technical correctness of background contraint Jb
 
 !     Purpose. Check the change of variable.
@@ -50,12 +36,27 @@ USE SPECTRAL_FIELDS_MOD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C.Soci        07-Oct-2004 CY29 update
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMDIM   , ONLY : NFLEVG    ,NFLSUR   ,NSMAX    ,NSPEC2
+USE YOMJG    , ONLY : LSUBBG
+USE YOMLUN   , ONLY : NULOUT
+USE YOMSPJB  , ONLY : SPJB
+USE YEMLAP   , ONLY : NESM0    ,NESPZERO
+USE YOMMP    , ONLY : NPSP
+USE YOMCVA   , ONLY : YVAZX     ,YVAZG   ,NVA2D    ,NVA3D
+USE RANDOM_NUMBERS_MIX
+USE SPECTRAL_FIELDS_MOD
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!        Arguments
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZRAND(NSPEC2),ZRANDM(2)
 REAL(KIND=JPRB) ::  ZX3(NFLSUR,NSPEC2,NVA3D), ZX2(NSPEC2,NVA2D), ZX1(NFLEVG,2)
 REAL(KIND=JPRB) :: ZFX3(NFLSUR,NSPEC2,NVA3D),ZFX2(NSPEC2,NVA2D),ZFX1(NFLEVG,2)
@@ -67,10 +68,11 @@ INTEGER(KIND=JPIM) :: JL, JXY, JJ
 LOGICAL :: LLSUBBG
 
 REAL(KIND=JPRB) :: ZS1, ZS1D, ZS1M, ZS1P, ZS1Q, ZS1T, ZS1V,&
- & ZS2, ZS2D, ZS2M, ZS2P, ZS2Q, ZS2T, ZS2V, &
- & ZS3D, ZSM  
+ & ZS2, ZS2D, ZS2M, ZS2P, ZS2Q, ZS2T, ZS2V, ZS3D, ZSM  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 TYPE(randomNumberStream) :: YL_RANDOM_STREAM
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "cvar2.intfb.h"
@@ -79,11 +81,12 @@ TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 #include "cvar2inad.intfb.h"
 #include "setran.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEJBTEST',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------
 
 !        1. Preliminary checks
 
-IF (LHOOK) CALL DR_HOOK('SUEJBTEST',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) 'SUJBTEST - Testing Jb components'
 CALL ABOR1('SUEJBTEST cannot do message passing')
 LLSUBBG=LSUBBG
@@ -356,5 +359,6 @@ LSUBBG=LLSUBBG
 WRITE(NULOUT,*) 'End of testing, bye.'
 STOP
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBTEST',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBTEST

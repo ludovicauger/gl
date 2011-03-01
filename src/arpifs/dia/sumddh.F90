@@ -169,14 +169,6 @@ REAL(KIND=JPRB) :: PX, PY, Z2PI, ZA1, ZA2, ZCONRD, ZDIST, ZDISTN,&
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-!     RMODULO: fonction modulo periodique sur l'ensemble des reels.
-
-REAL(KIND=JPRB) :: RMODULO
-RMODULO(PX,PY)=PY*(PX/PY-NINT(PX/PY-0.5_JPRB))
-
-!     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "distddh.intfb.h"
 #include "dladdh.intfb.h"

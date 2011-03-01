@@ -1,0 +1,85 @@
+%manual
+DESCRIPTION
+
+  simulobs2odb - Create ODB database ECMA from a set of text-files
+
+  List of suggested text-files supplied via SMS through variable
+  SIMULATED_INPUT 
+
+DEPENDS ON
+
+  cleanodb
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+
+# @ user_priority = %PRIORITY%
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/grpsize  <<\_eof_grpsize
+%include <grpsize>
+_eof_grpsize
+
+cat  >$TMPDIR/simulobs2odb  <<\_eof_simulobs2odb
+%include <simulobs2odb>
+_eof_simulobs2odb
+
+cat  >$TMPDIR/simulobs.pl  <<\_eof_simulobs
+%include <simulobs.pl>
+_eof_simulobs
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Link the absolute for model (IFS configuration 1)
+#========================================================================
+
+%include <tmpdir.h>
+
+ln -s $WDIR/* .
+
+export NPES=%NPES%
+
+dbname=ECMA
+task=simulobs
+path_option=
+
+# Modify value of task when simulobs2odb is called via s2o_aeolus_md_* symlink
+if [[ %TASK% = @(s2o_aeolus_md_nadir|s2o_aeolus_md_offnadir) ]] ; then
+  task=`echo %TASK% | cut -c 5- `
+  path_option="-p $WDIR/$task"
+fi
+
+simulobs2odb -l $dbname -t $task $path_option -s %NPOOLS% -d %THINFAC% -S %SENSOR% -r %REBALANCE%
+
+ls -l 
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

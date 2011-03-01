@@ -4,7 +4,7 @@
 #                                              #
 #    Written by:  Jos de Kloe                  #
 #    created:     04-Oct-2007                  #
-#    last change: 17-Jul-2008                  #
+#    last change: 13-Jan-2010                  #
 #----------------------------------------------#
 
 # General settings and compiler options
@@ -16,40 +16,16 @@ include ../support/Objects.txt
 # include a little file defining which DataStructures objects to use
 include ../DataStructures/Objects.txt
 
-# include a file defining which MieCoreProcessing objects to use
-include ../MieCoreProcessing/Objects.txt
-
-# include a file defining which RayleighBrillouinProcessing objects to use
-include ../RayleighBrillouinProcessing/Objects.txt
-
-# include a file defining which RBC_FileHandling objects to use
-include ../RBC_FileHandling/Objects.txt
-
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
 # and the needed objects: XML_OBJECTS
 include ../xml_module/Objects.txt
-
-# include a little file defining which auxiliary objects to use
-include ../auxiliary/Objects.txt
 
 # include a little file defining which KVT_Module objects to use
 include ../KVT_module/Objects.txt
 
 # include a little file defining which DirectBinaryIO objects to use
 include ../DirectBinaryIO/Objects.txt
-
-# include a little file defining which LiteTestData objects to use
-include ../LiteTestData/Objects.txt
-
-# include a little file defining which OpticalProperties objects to use
-include ../OpticalProperties/Objects.txt
-
-# include MolScat
-include ../MolScat/Objects.txt
-
-# Definition of the objects for ThinLayer module
-include ../ThinLayer/Objects.txt
 
 # include the dependency to the support and other modules 
 # in the compiler options

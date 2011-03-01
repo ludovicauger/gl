@@ -4,7 +4,7 @@
 #                                                #
 #    Written by:  Jos de Kloe/David Tan          #
 #    created:     14-Sep-2005                    #
-#    last change: 05-Oct-2007                    #
+#    last change: 04-Aug-2009                    #
 #------------------------------------------------#
 
 # General settings and compiler options
@@ -161,8 +161,8 @@ $(OBJECTS_AMD_FILE_HANDLING):
 	cd $(DEP_AMD_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
 $(OBJECTS_THINLAYER):
 	cd $(DEP_THINLAYER); $(MAKE) -f Makefile.aeolus
-$(OBJECTS_MOLSCAT):
-	cd $(DEP_MOLSCAT); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_MOLSCAT_MODULE):
+	cd $(DEP_MOLSCAT_MODULE); $(MAKE) -f Makefile.aeolus
 $(OBJECTS_MIECOREPROCESSING):
 	cd $(DEP_MIECOREPROCESSING); $(MAKE) -f Makefile.aeolus
 $(OBJECTS_INPUT_SCREENING):

@@ -260,7 +260,7 @@ int main(int argc, char *argv[])
   if (print_version) {
     fprintf(stderr,"%s: Version %s, on %s %s   %s\n", 
 	    program, vers, time_str, date_str, system_name);
-    fprintf(stderr,"Copyright (c) 1997,2000-2001 ECMWF. All Rights Reserved. Author: Sami Saarinen\n");
+    fprintf(stderr,"Copyright (c) 1997,2000-2001 ECMWF. All Rights Reserved. \n");
   }
 
   if (argc > optind) errflg++;

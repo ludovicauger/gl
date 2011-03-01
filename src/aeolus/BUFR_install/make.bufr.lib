@@ -21,7 +21,7 @@
 # 22-May-2008 J. de Kloe  importing BUFR library version from the file        #
 #                         ../Systemsettings now                               #
 # 06-Oct-2008 J. de Kloe  corrected some syntax errors                        #
-#                                                                             #
+# 19-Apr-2010 Krzeminski  use "ibm_power4" architecture on hpc                #
 #-----------------------------------------------------------------------------#
 
 . ../Systemsettings
@@ -79,7 +79,7 @@ fi
 # Untar the archive.                                                          #
 #-----------------------------------------------------------------------------#
 echo "Untarring the archive"
-tar xvf ${archivefile}
+${TAR_EXE} xvf ${archivefile}
 \rm -f ${archivefile}
 
 #-----------------------------------------------------------------------------#
@@ -95,7 +95,7 @@ echo "operating system seems to be: $OSNAME"
 case $OSNAME in
 LINUX | CYGWIN* | MINGW*)
   ./Set_config.linux_compiler
-  \mv -f config.linux_compiler ${bufrlibdir}/config/
+  \cp -f config.linux_compiler ${bufrlibdir}/config/
   ;;
 esac
 
@@ -124,7 +124,10 @@ case $OSNAME in
 LINUX | CYGWIN* | MINGW*)
   # make ARCH=linux CNAME=_compiler 
   # Changed into:
-  make ARCH=linux CNAME=_compiler R64="" A64=""
+  ARCH="linux"
+  CNAME="_compiler"
+  R64="" 
+  A64=""
   # to avoid problems on platforms that have R64 or A64 set
   ;;
 OSF1)
@@ -136,32 +139,88 @@ OSF1)
                                sed 's/-convert big_endian//g' > config.tmp
   \mv -f config/config.decalpha config/config.decalpha.orig
   \mv -f config.tmp config/config.decalpha
-  make ARCH=decalpha
+  ARCH="decalpha"
+  CNAME=""
+  R64="" 
+  A64=""
   ;;
 HP-UX)
   echo "No make command for HP-UX. Install BUFR library manually."
+  exit 1
   ;;
 IRIX)
   echo "No make command for IRIX. Install BUFR library manually."
+  exit 1
   ;;
 IRIX64)
-  make ARCH=sgimips
+  ARCH="sgimips"
+  CNAME=""
+  R64="" 
+  A64=""
   ;;
 SUNOS)
-  make ARCH=sun4
+  ARCH="sun4"
+  CNAME=""
+  R64="" 
+  A64=""
   ;;
 AIX)
-  make ARCH=rs6000
+  HOSTNAME=`hostname | tr '[a-z]' '[A-Z]'`
+  case $HOSTNAME in
+    ECGA*)
+      ARCH="rs6000"
+      ;;
+    *)
+      ARCH="ibm_power4"
+      ;;
+  esac
+  CNAME=""
+  R64=""
+  A64=""
   ;;
 *)
   echo "No make command for ${OSNAME}. Install BUFR library manually"
+  exit 1
   ;;
 esac
+
+#-----------------------------------------------------------------------------#
+# Now run the make command, using the choosen settings                        #
+#-----------------------------------------------------------------------------#
+make ARCH=${ARCH} CNAME=${CNAME} R64=${R64} A64=${A64}
+
 #-----------------------------------------------------------------------------#
 # Return to the BUFR_install directory                                        #
-# Copy file libbufr.a to this directory                                       #
 #-----------------------------------------------------------------------------#
 cd ${this_PWD}
+
+#-----------------------------------------------------------------------------#
+# Leave a textfile with the ARCH, CNAME, R64 and A64 settings used for        #
+# building the BUFR library.                                                  #
+# (this is needed to compile ../BUFR_file_handling/verify_bufr_interface.c)   #
+#-----------------------------------------------------------------------------#
+
+# the config file used is: config.$(ARCH)$(CNAME)$(R64)$(A64)
+# this file contains all compile and build options
+savefile="actual_compile_options.txt"
+\rm -f ${savefile}
+echo ARCH=${ARCH}   >  ${savefile}
+echo CNAME=${CNAME} >> ${savefile}
+echo R64=${R64}     >> ${savefile}
+echo A64=${A64}     >> ${savefile}
+
+# the options file used is: options_$(ARCH)
+# this file contains the automatic rules for building objects from
+# .F and .c files using the $(FC) and $(CC) compilers
+
+#-----------------------------------------------------------------------------#
+# Copy file libbufr.a to this directory                                       #
+#-----------------------------------------------------------------------------#
+
+# NOTE: the created library name will be libbufr$(R64).a
+#       but since we never use the R64 setting,
+#       libbufr.a works fine for us at the moment
+
 testfile=libbufr.a
 
 echo "checking for file: ${bufrlibdir}/${testfile}"

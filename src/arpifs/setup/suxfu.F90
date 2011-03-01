@@ -14,7 +14,7 @@ USE YOMXFU    , ONLY : JPFUXT   ,NXFUTS   ,NFRXFU   ,TYPE_XFU ,NTYPXFU  ,&
  & LXCLS    ,LXCLP    ,LXTGST   ,LXXGST   ,LXTTCLS  ,LXHHCLS  ,LXQCLS   ,&
  & LTXQICE  ,LTXQLI   ,LXMWINDCLS, &
  & LXTHW, &
- & NMEANSTEPS,MEANPERIOD,RMWINDCALC
+ & NMEANSTEPS,MEANPERIOD,RMWINDCALC,NXGSTPERIOD,NXGSTTS
 USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,MXDICQ   ,&
  & MXDICS   ,MXTRTU   ,MXTRTV   ,MXDITQ   ,MXDITS   ,MXPLCL   ,&
  & MXPLSL   ,MXPLCN   ,MXPLSN   ,MXPLCG   ,MXPLSG   ,MXPLCH   ,&
@@ -90,6 +90,7 @@ USE YOMAFN   , ONLY : GFP_X10U ,GFP_X10V ,GFP_X2RH ,GFP_X2SH ,GFP_X2T  , &
 !        F.Bouyssel   : 05-11-10 Introduction of  QICE and QLI
 !        Y.Seity      : 07-01-15  add Graupel and Hail in XFU
 !        S. Riette    : 09-05-05 extreme gusts and mean wind added
+!        S. Riette    : 24-02-2010 extreme gusts over NXGSTPERIOD seconds
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -160,6 +161,7 @@ NFRRAZ   =20
 N1RAZ    =1
 NMEANSTEPS=1_JPIM
 MEANPERIOD=600_JPIM
+NXGSTPERIOD=3600_JPIM ! max gusts calculation over one hour
 
 !        1.2 Modify default values according to LECMWF
 
@@ -236,6 +238,12 @@ LXCLP  =LXCLP  .AND.LXFU
 LXTGST =LXTGST .AND.LXFU
 LXXGST =LXXGST .AND.LXFU
 LXMWINDCLS=LXMWINDCLS.AND.LXFU
+IF(LXXGST)THEN ! If we compute max gusts
+  NXGSTTS=0_JPIM ! by default, next time step is not included in computation
+  IF(NXGSTPERIOD<0)THEN ! if we use the Tn, Tx mechanism
+    NXGSTTS=1_JPIM ! next time step is included
+  ENDIF
+ENDIF
 
 
 !      ----------------------------------------------------------------
@@ -625,13 +633,14 @@ IF (LXFU) THEN
    & ,'' MXVCLS ='',I3,'' MXTCLS ='',I3,'' MXQCLS ='',I3,'' MXRHCLS='',I3 &
    & ,'' MXTN   ='',I3,'' MXTX   ='',I3,'' MXHUN  ='',I3,'' MXHUX  ='',I3 &
    & ,'' MXQICE ='',I3,'' MXQLI  ='',I3,'' MXTHW  ='',I3 &
+   & ,'' MEANPERIOD ='',I8,'' NXGSTPERIOD ='',I8 &
    & )') &
    & MXTRDU,MXTRDV,MXTRCU,MXTRCV,MXDICQ,MXDICS,MXTRTU,MXTRTV,MXDITQ,MXDITS,&
    & MXPLCL,MXPLSL,MXPLCN,MXPLSN,MXRSO,MXRTH,MXNEB,MXNEBT,MXFEVL,&
    & MXFONTE,MXFCHSP,MXFEVV,MXFLWSP,MXFTR,MXRUISL,MXRUISP,MXRUISS,MXNBCON,&
    & MXNBHAU,MXNBMOY,MXNBBAS,MXCAPE,MXMOCON,MXCLPH,MXUGST,MXVGST,&
    & MXUCLS,MXVCLS,MXTCLS,MXQCLS,MXRHCLS,MXTN,MXTX,MXHUN,MXHUX  ,&
-   & MXQICE,MXQLI,MXTHW
+   & MXQICE,MXQLI,MXTHW,MEANPERIOD,NXGSTPERIOD
   WRITE(UNIT=KULOUT,&
    & FMT='('' THE FOLLOWING INSTANTANEOUS FLUXES WILL BE HANDLED : '')')  
   DO JF=1,NTYPXFU

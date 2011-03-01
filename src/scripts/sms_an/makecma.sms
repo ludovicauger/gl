@@ -1,0 +1,110 @@
+%manual
+DESCRIPTION
+
+  makecma - Create the CMA files
+
+  The memory resident space needed is data dependent.
+  It is NPES * QSUB-value.
+
+  At the time of writing we need about 300M and with safety
+  factor 2 -> 100Mb / 6 PEs
+
+DEPENDS ON
+
+  cmaobs
+
+CONSOLE
+
+  Do NOT set the task complete.
+  If this task fails in operations, call METAPPS analyst.
+     
+METAPS 
+
+  May need to be re-run if task ifsvar has failed.
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/cma2odb  <<\_eof_cma2odb
+%include <cma2odb>
+_eof_cma2odb
+
+cat  >$TMPDIR/kproctoab  <<\_eof_kproctoab
+%include <kproctoab>
+_eof_kproctoab
+
+cat  >$TMPDIR/makecma  <<\_eof_makecma
+%include <makecma>
+_eof_makecma
+
+cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
+%include <odbshuffle>
+_eof_odbshuffle
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Link the absolute for model (IFS configuration 1)
+#========================================================================
+
+%include <tmpdir.h>
+
+ln -s $WDIR/* .
+
+export NPES=%NPES%
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+MXUP_TRAJ=%MXUP_TRAJ%
+set +a
+
+if [[ $IFSMODE = hybrid_4d3d ]] ; then
+  if [[ $STREAM = SCDA ]] ; then
+    IFSMODE=$HY_MODE
+  else
+    IFSMODE=4d_inc
+  fi
+fi
+
+if [[ "$FSFAMILY" = "/snow" ]] ; then
+  flags="-m snow -c"
+elif [[ "$FSFAMILY" = "/sv" ]] ; then
+  flags="-m sv"
+  NPROC=$NPES_SV
+  NPROCA=$NPES_SV
+  NPROCB=1
+  VNPROC=$NPES_SV
+  VNPROCA=$NPES_SV
+  VNPROCB=1
+else
+  flags=""
+fi
+
+makecma $flags
+
+ls -l 
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

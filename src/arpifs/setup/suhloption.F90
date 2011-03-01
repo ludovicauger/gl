@@ -102,16 +102,15 @@ endif
 !              -------
 
 !   INFORMATION ON PROCESSES:
-!   
+
 !   PROCES 1: RADIATION
 !   ------------------------------------------------------------
 !   HLOPTION(1)  <0 ( Radiative processes switched off     )
 !   HLOPTION(1)  =0 ( A HIRLAM radiation scheme not used)   
 !   HLOPTION(1)  =1 ( Default HIRLAM radiation scheme used )
-! 
+
 !   PROCES 2: CONDENSATION AND CONVECTION AND PRECIPITATION  
 !   ------------------------------------------------------------ 
-! 
 !   HLOPTION(2) <0 ( Condensation and convection switched off)
 !   HLOPTION(2) =0 ( HIRLAM condens. and precip. not used )
 !   HLOPTION(2) =1 ( STRACO scheme with all procesess used )
@@ -122,23 +121,19 @@ endif
 !   HLOPTION(2) =4 ( HIRLAM version of Kain-Fritsch convection +
 !                    Rasch-Kristjansson stratiform part ) 
 !   HLOPTION(2) =5 ( STRACO scheme without deep convection )
-! 
 
 !   PROCES 3: TURBULENCE
 !   ------------------------------------------------------------
-
 !   HLOPTION(3) <0 ( Turbulence processes switched off )
 !   HLOPTION(3) =0 ( HIRLAM turbulence scheme not used )
 !   HLOPTION(3) =1 ( Holtslag scheme )
 !   HLOPTION(3) =2 ( HIRLAM 'dry' version of CBR scheme )
 !   HLOPTION(3) =3 ( HIRLAM 'moist' vesrion of CBR scheme )
-! 
+
 !   PROCES 4: SURFACE PARAMETERIZATION SCHEME 
 !             (currently no scheme implemented) 
 !   -------------------------------------------------------
-
 !   HLOPTION(4) =0 ( HIRLAM surface scheme not used )
-! 
 !   -------------------------------------------------------
     WRITE(KULOUT,*) ' ================================= '
     WRITE(KULOUT,*) ' HIRLAM PHYSICS SCHEME DIAGNOSTICS '  

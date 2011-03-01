@@ -70,16 +70,17 @@ except:
     print "The L2B_ReportGenerator.py cannot be used without this module"
     print "please install the xml or PyXml python package."
     ProblemFound = True
-    
-try:
-    import xml.xpath
-except:
-    print "ERROR could not import python module: xml.xpath"
-    print "This module is needed for processing xml files"
-    print "The CheckVersionNumbers.py script"
-    print "cannot be used without this module"
-    print "please install the xml or PyXml python package."
-    ProblemFound = True
+
+# no longer needed
+#try:
+#    import xml.xpath
+#except:
+#    print "ERROR could not import python module: xml.xpath"
+#    print "This module is needed for processing xml files"
+#    print "The CheckVersionNumbers.py script"
+#    print "cannot be used without this module"
+#    print "please install the xml or PyXml python package."
+#    ProblemFound = True
     
 if (not ProblemFound):
     print "all import checks passed"

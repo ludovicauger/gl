@@ -64,12 +64,9 @@ USE YEMGEO   , ONLY : LMAP
 USE YOMGC    , ONLY : GM       ,GAW
 USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF   ,MYSETV
 
-IMPLICIT NONE
-INTERFACE
-#include "edir_trans.h"
-#include "einv_trans.h"
-END INTERFACE
+!     ------------------------------------------------------------------
 
+IMPLICIT NONE
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP(:,:,:), ZSPM(:,:)
 
 INTEGER(KIND=JPIM) :: IENDLON, IGLG, IROF, ISTLON, JGL, JLON, JI
@@ -78,10 +75,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "edir_trans.h"
+#include "einv_trans.h"
+END INTERFACE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUECUV',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*       1.    Compute RATATH, RATATX
 !              ----------------------
 
-IF (LHOOK) CALL DR_HOOK('SUECUV',0,ZHOOK_HANDLE)
 IF (NCONF /= 923) THEN ! Is it really needed ?? REK
   IF (LMAP) THEN
 !   Compute spectral map factor

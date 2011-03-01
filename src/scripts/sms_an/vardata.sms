@@ -1,0 +1,98 @@
+%manual
+DESCRIPTION
+
+  vardata - Interpolate the high resolution data to lower
+            resolution for variational analysis
+
+            This runs immediately after the previous FC+6H
+            is done. (does not need the observations)
+
+            Fetch cycle-dependent bias correction files
+
+DEPENDS ON
+
+  Previous forecast step 6 (fdblinks)
+
+CONSOLE
+
+  Call METAPPS immediately
+     
+METAPS 
+
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <perforce.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/getgrb  <<\_eof_getgrb
+%include <getgrb>
+_eof_getgrb
+
+cat  >$TMPDIR/vardata  <<\_eof_vardata
+%include <vardata>
+_eof_vardata
+
+cat  >$TMPDIR/wave_getgrb  <<\_eof_wave_getgrb
+%include <wave_getgrb>
+_eof_wave_getgrb
+
+cat  >$TMPDIR/wave_getrst  <<\_eof_wave_getrst
+%include <wave_getrst>
+_eof_wave_getrst
+
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
+cat  >$TMPDIR/getghgsfc  <<\_eof_getghgsfc
+%include <getghgsfc>
+_eof_getghgsfc
+
+cat  >$TMPDIR/get_fire_emis  <<\_eof_get_fire_emis
+%include <get_fire_emis>
+_eof_get_fire_emis
+
+cat  >$TMPDIR/get_gems_surface  <<\_eof_get_gems_surface
+%include <get_gems_surface>
+_eof_get_gems_surface
+
+chmod u+x $TMPDIR/*
+
+set -a
+REINITIALIZE=%REINITIALIZE:false%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+if [[ $REINITIALIZE = false ]] ; then
+  PERIOD_4D=%PERIOD_4D%
+  WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+fi
+set +a
+
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
+fi
+
+#========================================================================
+#  Prepare data for assimilation cycle
+#========================================================================
+
+vardata
+
+ls -l
+
+%include <endt.h>
+%include <step2.h>

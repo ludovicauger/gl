@@ -29,7 +29,7 @@ PUBLIC SETUP_CTLVEC, &
      & my_region_ns, my_region_ew, myproc,&
      & nlentovscv, nlentovscvg, nlentovscvp,nvatovv, nvatovoff,&
      & mylevs, nblocksl, nblocksg, ngptotl, ngptotg, ngrb, ngrbe,&
-     & mytsoff, nobntv, nobntvg, ltscv
+     & mytsoff, nobntv, nobntvg, ltscv,lrepro,mysetw,nprtrw,nproc
 
 ! ------------------------------------------------------------------
 
@@ -38,7 +38,7 @@ INTEGER(KIND=JPIM) :: nsmax, nmsmax, nserr, nmoderr, &
            & nproma, n_regions_ns, n_regions_ew, &
            & my_region_ns, my_region_ew, myproc,&
            & nlentovscv, nlentovscvg, nvatovv, nflevl, nflevg,&
-           & mytsoff, nobntv, nobntvg, nve3d, nve2d
+           & mytsoff, nobntv, nobntvg, nve3d, nve2d,mysetw,nprtrw,nproc
    
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: mylevs(:), nblocksl(:), nblocksg(:), &
@@ -46,7 +46,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: mylevs(:), nblocksl(:), nblocksg(:), &
                                  & nlentovscvp(:),nvatovoff(:),n_regions(:), &
                                  & ngrbe(:)
 
-LOGICAL :: linitcv, ltovscv, lelam, lwaveletjb, ltscv
+LOGICAL :: linitcv, ltovscv, lelam, lwaveletjb, ltscv,lrepro
 
 ! ------------------------------------------------------------------
 CONTAINS
@@ -60,7 +60,7 @@ SUBROUTINE SETUP_CTLVEC(kctl3,kctl2,kctl1,kgrb,ldinit,ksmax,kmsmax, &
                       & knscales,kblocksl,kblocksg,kgptotl,kgptotg, &
                       & k_regions,k_regions_ns,k_regions_ew, &
                       & kseta,ksetb,kproc,kmyproc, &
-                      & kobntv,kobntvg,ldts,ktsoff)
+                      & kobntv,kobntvg,ldts,ktsoff,ldrepro,kmysetw,kprtrw)
 
 IMPLICIT NONE
 
@@ -81,8 +81,10 @@ INTEGER(KIND=JPIM), INTENT(IN) :: kylevs(kflevl), kblocksl(knscales), &
 INTEGER(KIND=JPIM), INTENT(IN) :: klentovscvp(:)
 INTEGER(KIND=JPIM), INTENT(IN) :: kvatovoff(:)
 INTEGER(KIND=JPIM), INTENT(IN) :: k_regions(:)
+INTEGER(KIND=JPIM), INTENT(IN) :: kprtrw,kmysetw
 INTEGER(KIND=JPIM),OPTIONAL :: kobntv, kobntvg
 INTEGER(KIND=JPIM),OPTIONAL :: ktsoff
+LOGICAL, INTENT(IN) :: ldrepro
 
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -105,6 +107,7 @@ ltovscv=ldtovs
 nlentovscv =klentovscv
 nlentovscvg=klentovscvg
 nvatovv=kvatovv
+nproc=kproc
 if (ltovscv) then
   IF (.NOT.ALLOCATED(nlentovscvp)) ALLOCATE(nlentovscvp(kproc))
   IF (.NOT.ALLOCATED(nvatovoff)) ALLOCATE(nvatovoff(kproc))
@@ -123,6 +126,8 @@ n_regions_ew=k_regions_ew
 my_region_ns=kseta
 my_region_ew=ksetb
 myproc=kmyproc
+mysetw=kmysetw
+nprtrw=kprtrw
 IF (.NOT.ALLOCATED(MYLEVS)) ALLOCATE(MYLEVS(nflevl))
 MYLEVS(:)=kylevs(:)
 nparam=kparam
@@ -155,9 +160,9 @@ ENDIF
 IF (PRESENT(kobntv)) nobntv=kobntv
 IF (PRESENT(kobntvg)) nobntvg=kobntvg
 IF (PRESENT(ktsoff)) mytsoff=ktsoff
-
+lrepro=ldrepro
 write(*,*)'SETUP_CTLVEC: CONTROL_VECTOR type has been setup.'
-write(*,*)'SETUP_CTLVEC: LINITCV, LWAVELETJB=',LINITCV,LWAVELETJB
+write(*,*)'SETUP_CTLVEC: LINITCV, LWAVELETJB, LREPRO=',LINITCV,LWAVELETJB,LREPRO
 write(*,*)'SETUP_CTLVEC: NMODERR, NPARAM=',NMODERR,NPARAM
 write(*,*)'SETUP_CTLVEC: LTOVSCV, LELAM =',LTOVSCV,LELAM
 

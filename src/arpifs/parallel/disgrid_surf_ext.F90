@@ -1,15 +1,5 @@
 SUBROUTINE DISGRID_SURF_EXT(KGPTOT,PREAL,PFIELD)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NSTA     ,NONL     ,&
- & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT ,NGPSET2PE
-USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTMX
-USE YOMCT0   , ONLY : N_REGIONS ,N_REGIONS_NS
-
-#ifdef DOC
-
 !**** *DISGRID_SURF_EXT*  - distribute GRID-POINT DATA 
 ! the current processor extract ist bloc from the complete field       
 
@@ -45,9 +35,15 @@ USE YOMCT0   , ONLY : N_REGIONS ,N_REGIONS_NS
 !     --------------
 !        04-03-18 : Original
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NSTA     ,NONL     ,&
+ & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT ,NGPSET2PE
+USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTMX
+USE YOMCT0   , ONLY : N_REGIONS ,N_REGIONS_NS
 
 IMPLICIT NONE
 

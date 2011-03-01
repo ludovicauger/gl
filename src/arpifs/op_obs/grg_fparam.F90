@@ -183,10 +183,9 @@ DO IK=1,5   ! over wavelength intervals
             &        + ZDTH *fint(ip+1,ith+1,j)) )
 
 ! Calculate actinic flux, weighted with the cloud fraction
-! 
+
   PFACT(j) = (     PCC_COL  * (ZFDC + ZFUC) + &
             &  (1.-PCC_COL) * (ZFU + ZFD) ) * ZCREF
-!   
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('GRG_FPARAM',1,ZHOOK_HANDLE)

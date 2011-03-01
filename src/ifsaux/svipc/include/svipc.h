@@ -9,7 +9,7 @@
 
  **************************************************************/
 
-#define FORTRAN_CALL
+#define FORTRAN_CALL extern
 
 typedef int integer4;
 

@@ -17,7 +17,8 @@ program Test_Screening_L1B_Data
   !        23-Oct-2008  J. de Kloe  adapted to changed InitWorkingdata call
   !        27-Oct-2008  J. de Kloe  adapted to new interface 
   !                                 of Init_L1B_BRC_DataStructure
-  !
+  !        22-Jun-2009  J. de Kloe  added workaround to allow reading
+  !                                 of old L1B fileformats
   !  #]
   !  #[ Modules used
 
@@ -59,6 +60,7 @@ program Test_Screening_L1B_Data
   integer :: N_meas, P
   integer :: N_range_gates
   integer :: N_Obs_Mie_Max, N_Obs_Rayleigh_Max
+  logical :: Allow_Old_L1B_FileFormats
   !  #]
   !  #[ program code
 
@@ -75,6 +77,11 @@ program Test_Screening_L1B_Data
 
   ! get the L2B_AuxPar filename given on the commandline (with extension)
   call getarg_aeolus(2,L2B_AuxPar_Filename)
+
+  ! temporary hack to allow reading old format L1B files
+  ! TODO: remove these 2 lines a.s.a.p.
+  print *,"Temporary hack: allowing old L1B format files for now ...."
+  Allow_Old_L1B_FileFormats = .true.
   
   call Init_L1B_HDR_DataStructure(L1B_Headers, error_flag)
   IF (error_flag .ne. no_error) &
@@ -91,7 +98,8 @@ program Test_Screening_L1B_Data
 
   ! read all datablocks for DSR=1
   call ReadL1Bfile(L1B_Headers,L1B_Filename,error_flag, &
-       L1B=L1B,ReadAll=.true.,which_DSR=1)
+       L1B=L1B,ReadAll=.true.,which_DSR=1,&
+       Allow_Old_L1B_FileFormats=Allow_Old_L1B_FileFormats)
   IF (error_flag .ne. no_error) call program_abort(error_flag,"ReadL1Bfile")
 
   N_meas             = L1B_Headers%SPH%N_Meas_Max

@@ -162,7 +162,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,KGFL)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JROF, JLEV, IPCT, IBL
+INTEGER(KIND=JPIM) :: JROF, JLEV, IBL
 
 REAL(KIND=JPRB) :: ZDTDZSG    ! dT/g.dZ
 
@@ -195,8 +195,6 @@ IF (LHOOK) CALL DR_HOOK('VPOS',0,ZHOOK_HANDLE)
 
 !*       1.    PREPARATIONS
 !              ------------
-
-IPCT=1
 
 IBL=(KSTGLO-1)/NPROMA+1
 
@@ -258,7 +256,7 @@ ELSE
 ENDIF
 
 IF (NFDXFU > 0) THEN
-  CALL SC2RDG(XFUBUF,IPCT,KSTGLO,KST,KEND,ZXFU(1:NPROMA,1:NFDXFU))
+  CALL SC2RDG(XFUBUF,KSTGLO,KST,KEND,ZXFU(1:NPROMA,1:NFDXFU))
 ENDIF
 
 !*       2.    PERFORM VERTICAL POST-PROCESSING
@@ -305,7 +303,7 @@ CALL PHYMFPOS(NPROMA,NPROMDLR,KST,KEND,NFPAUXB,NFPGT1,KGFL,YDIN,YDGFL,&
 !              -------------------------------------------------
 
 IF (NFPAUXB > 0) THEN
-  CALL SC2WRG(GAUXBUF,IPCT,KSTGLO,KST,KEND,ZAUX)
+  CALL SC2WRG(GAUXBUF,KSTGLO,KST,KEND,ZAUX)
 ENDIF
 
 !     ------------------------------------------------------------------

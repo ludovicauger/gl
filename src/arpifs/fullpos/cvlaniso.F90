@@ -1,13 +1,6 @@
 SUBROUTINE CVLANISO(KST,KEND,KPROMA,LDCONV,LDGAMA,LDALFA,PGAMA,&
  & PALFA,PU,PV,PSDO)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST, ONLY : RPI
-
-#ifdef DOC
-
 !**** *CVLANISO*  - CONVOLUTION/DECONVOLUTION of the vector 
 !                 (sigma**2)*(1-gamma)/(1+gamma) * (cos(2*alpha),sin(2*alpha))
 !                 where :
@@ -71,7 +64,11 @@ USE YOMCST, ONLY : RPI
 !        ORIGINAL : 98-09-10 (from HPOS and FPINTPHY)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST, ONLY : RPI
 
 IMPLICIT NONE
 

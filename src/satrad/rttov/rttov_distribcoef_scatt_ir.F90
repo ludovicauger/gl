@@ -42,6 +42,7 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        & rttov_coef_scatt_ir
 
   Use parkind1, Only : jpim     ,jprb
+  USE MPL_MODULE, ONLY : MPL_BROADCAST
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   Implicit None
@@ -150,8 +151,10 @@ Subroutine rttov_distribcoef_scatt_ir  (&
 
   itag=8000
 #ifdef _RTTOV_DO_DISTRIBCOEF
-  Call broadcint(kcoef,Size(kcoef),kioproc,ITAG+1)
-  Call broadcreal(zcoef,Size(zcoef),kioproc,ITAG+2)
+  Call MPL_BROADCAST(kcoef(1:Size(kcoef)),KROOT=kioproc,KTAG=ITAG+1, &
+    & CDSTRING='rttov_distribcoef_scatt_ir:')
+  Call MPL_BROADCAST(zcoef(1:Size(zcoef)),KROOT=kioproc,KTAG=ITAG+2, &
+    & CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   itag = itag + 2
 
@@ -192,7 +195,8 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % fmv_aer_rh ( kdim ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef_scatt_ir % fmv_aer_rh,kdim,kioproc,ITAG+1)
+    Call MPL_BROADCAST(coef_scatt_ir % fmv_aer_rh(1:kdim), &
+    & KROOT=kioproc,KTAG=ITAG+1,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -203,7 +207,8 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % fmv_wcl_rh ( kdim ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef_scatt_ir % fmv_wcl_rh,kdim,kioproc,ITAG+2)
+    Call MPL_BROADCAST(coef_scatt_ir % fmv_wcl_rh(1:kdim), &
+    & KROOT=kioproc,KTAG=ITAG+2,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -214,7 +219,8 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % fmv_aer_ph_val ( kdim ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef_scatt_ir % fmv_aer_ph_val,kdim,kioproc,ITAG+3)
+    Call MPL_BROADCAST(coef_scatt_ir % fmv_aer_ph_val(1:kdim), &
+    & KROOT=kioproc,KTAG=ITAG+3,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -225,7 +231,8 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % fmv_wcl_ph_val ( kdim ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef_scatt_ir % fmv_wcl_ph_val,kdim,kioproc,ITAG+4)
+    Call MPL_BROADCAST(coef_scatt_ir % fmv_wcl_ph_val(1:kdim), &
+    & KROOT=kioproc,KTAG=ITAG+4,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -236,7 +243,8 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % fmv_icl_ph_val ( kdim ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef_scatt_ir % fmv_icl_ph_val,kdim,kioproc,ITAG+5)
+    Call MPL_BROADCAST(coef_scatt_ir % fmv_icl_ph_val(1:kdim), &
+    & KROOT=kioproc,KTAG=ITAG+5,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -247,7 +255,8 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % channels_solar ( kdim ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef_scatt_ir % channels_solar,kdim,kioproc,ITAG+6)
+    Call MPL_BROADCAST(coef_scatt_ir % channels_solar(1:kdim), &
+    & KROOT=kioproc,KTAG=ITAG+6,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -258,7 +267,8 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % fmv_aer_ph_val( kdim ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef_scatt_ir % fmv_aer_ph_val,kdim,kioproc,ITAG+7)
+    Call MPL_BROADCAST(coef_scatt_ir % fmv_aer_ph_val(1:kdim), &
+    & KROOT=kioproc,KTAG=ITAG+7,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -269,7 +279,8 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % fmv_wcl_ph_val( kdim ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef_scatt_ir % fmv_wcl_ph_val,kdim,kioproc,ITAG+8)
+    Call MPL_BROADCAST(coef_scatt_ir % fmv_wcl_ph_val(1:kdim), &
+    & KROOT=kioproc,KTAG=ITAG+8,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -280,7 +291,8 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % fmv_icl_ph_val( kdim ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef_scatt_ir % fmv_icl_ph_val,kdim,kioproc,ITAG+9)
+    Call MPL_BROADCAST(coef_scatt_ir % fmv_icl_ph_val(1:kdim), &
+    & KROOT=kioproc,KTAG=ITAG+9,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -291,7 +303,8 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % fmv_aer_ph_val_cos( kdim ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef_scatt_ir % fmv_aer_ph_val_cos,kdim,kioproc,ITAG+10)
+    Call MPL_BROADCAST(coef_scatt_ir % fmv_aer_ph_val_cos(1:kdim), &
+    & KROOT=kioproc,KTAG=ITAG+10,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -302,7 +315,8 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % fmv_wcl_ph_val_cos( kdim ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef_scatt_ir % fmv_wcl_ph_val_cos,kdim,kioproc,ITAG+11)
+    Call MPL_BROADCAST(coef_scatt_ir % fmv_wcl_ph_val_cos(1:kdim), &
+    & KROOT=kioproc,KTAG=ITAG+11,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -313,7 +327,8 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % fmv_icl_ph_val_cos( kdim ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef_scatt_ir % fmv_icl_ph_val_cos,kdim,kioproc,ITAG+12)
+    Call MPL_BROADCAST(coef_scatt_ir % fmv_icl_ph_val_cos(1:kdim), &
+    & KROOT=kioproc,KTAG=ITAG+12,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -324,7 +339,9 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % fmv_icl_dg(kcoef(nn+13),kcoef(nn+14)))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef_scatt_ir % fmv_icl_dg,kdim,kioproc,ITAG+13)
+    Call MPL_BROADCAST( &
+    & coef_scatt_ir % fmv_icl_dg(1:kcoef(nn+13),1:kcoef(nn+14)), &
+    & KROOT=kioproc,KTAG=ITAG+13,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -335,7 +352,8 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % confac( kdim ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef_scatt_ir % confac,kdim,kioproc,ITAG+15)
+    Call MPL_BROADCAST(coef_scatt_ir % confac(1:kdim), &
+    & KROOT=kioproc,KTAG=ITAG+15,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -346,7 +364,8 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % fmv_aer_rh_val( kdim ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef_scatt_ir % fmv_aer_rh_val,kdim,kioproc,ITAG+16)
+    Call MPL_BROADCAST(coef_scatt_ir % fmv_aer_rh_val(1:kdim), &
+    & KROOT=kioproc,KTAG=ITAG+16,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -357,7 +376,8 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % fmv_wcl_rh_val( kdim ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef_scatt_ir % fmv_wcl_rh_val,kdim,kioproc,ITAG+17)
+    Call MPL_BROADCAST(coef_scatt_ir % fmv_wcl_rh_val(1:kdim), &
+    & KROOT=kioproc,KTAG=ITAG+17,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -368,7 +388,9 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % abs ( kcoef(nn+18),kcoef(nn+19)))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef_scatt_ir % abs,kdim,kioproc,ITAG+18)
+    Call MPL_BROADCAST( &
+    & coef_scatt_ir % abs(1:kcoef(nn+18),1:kcoef(nn+19)), &
+    & KROOT=kioproc,KTAG=ITAG+18,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -379,7 +401,9 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % sca ( kcoef(nn+20),kcoef(nn+21)))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef_scatt_ir % sca,kdim,kioproc,ITAG+20)
+    Call MPL_BROADCAST( &
+    & coef_scatt_ir % sca(1:kcoef(nn+20),1:kcoef(nn+21)), &
+    & KROOT=kioproc,KTAG=ITAG+20,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -390,7 +414,9 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % bpr ( kcoef(nn+22),kcoef(nn+23)))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef_scatt_ir % bpr,kdim,kioproc,ITAG+22)
+    Call MPL_BROADCAST( &
+    & coef_scatt_ir % bpr(1:kcoef(nn+22),1:kcoef(nn+23)), &
+    & KROOT=kioproc,KTAG=ITAG+22,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 
@@ -401,7 +427,9 @@ Subroutine rttov_distribcoef_scatt_ir  (&
        Allocate(coef_scatt_ir % pha ( kcoef(nn+24),kcoef(nn+25),kcoef(nn+26)))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef_scatt_ir % pha,kdim,kioproc,ITAG+23)
+    Call MPL_BROADCAST( &
+    & coef_scatt_ir % pha(1: kcoef(nn+24),1:kcoef(nn+25),1:kcoef(nn+26)), &
+    & KROOT=kioproc,KTAG=ITAG+23,CDSTRING='rttov_distribcoef_scatt_ir:')
 #endif
   End If
 

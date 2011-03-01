@@ -41,12 +41,12 @@ SUBROUTINE SULW
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOELW    , ONLY : MXIXT    ,NSIL     ,NIPD     ,NIPD2    ,&
+USE YOELW    , ONLY :  MXIXT    ,NSIL     ,NIPD     ,&
  & NTR      ,NTRA     ,NUA      ,NG1      ,NG1P1    ,&
- & ALWT     ,BLWT     ,RNTNU    ,PDGA     ,PDGB     ,&
+ & ALWT     ,BLWT     ,PDGA     ,PDGB     ,&
  & RO3T     ,RO1H     ,RO2H     ,RPIALF0  ,RT1      ,&
  & TINTP    ,TREF     ,TSTAND   ,TSTP     ,WG1      ,&
  & XP       ,RVGCO2   ,RVGH2O   ,RVGO3  
@@ -64,7 +64,6 @@ NG1=2
 NG1P1=NG1+1
 NSIL=6
 NIPD=8
-NIPD2=2*NIPD
 NTR=11
 NTRA=15
 NUA=24
@@ -138,10 +137,6 @@ RO1H = 2230._JPRB
 RO2H = 100._JPRB
 RPIALF0 = 2._JPRB
 RO3T(:) = (/-.326E-03_JPRB, -.102E-05_JPRB, .137E-02_JPRB, -.535E-05_JPRB /)
-
-!--  COEFFICIENTS FOR H2O E-TYPE CONTINUUM ABSORPTION
-
-RNTNU(:) = (/   70.0_JPRB, 26.77_JPRB, 8.45_JPRB, 5.78_JPRB  /)
 
 !-----------------------------------------------------------------------
 !  PADE APPROXIMANTS FOR THE TRANSMISSIVITIES

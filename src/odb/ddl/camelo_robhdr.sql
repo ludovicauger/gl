@@ -10,7 +10,7 @@ CREATE VIEW camelo_robhdr AS
   SELECT seqno,
          body.len,
          codetype,
-         insttype,
+         instrument_type,
          obstype,
          sortbox UPDATED,
          trlat,

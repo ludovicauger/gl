@@ -4,13 +4,13 @@ Output to stdout was:
  Starting test program
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] ReadJobOrderFile: loading JobOrder xml file: ../ThinLayer/JobOrder.90001.xml
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Check_Global_Configuration(): this JobOrder requests a Stderr_Log_Level of: [NOOP] which is not one of the allowed types, according to the Generic Interface Guidelines. Allowing this for now, since L1BP also uses this
- test: this JobOrder file calls proc_count =             2  programs (or Tasks)
+ test: this JobOrder file calls proc_count =  2  programs (or Tasks)
  Task_Name = [IPF2B_L1B_L2B]
  Task_Name = [IPF2_REP_GEN]
- loading settings for task nr.             1  named: IPF2B_L1B_L2B
+ loading settings for task nr.  1  named: IPF2B_L1B_L2B
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] ReadJobOrderFile: finished loading JobOrder xml file
 test_JobOrderData%Global_Configuration%Processor_Name      = AE_L1B_L2B_WIND
-test_JobOrderData%Global_Configuration%Version             = 01.40
+test_JobOrderData%Global_Configuration%Version             = 01.50
 test_JobOrderData%Global_Configuration%Order_Type          = RPRO
 test_JobOrderData%Global_Configuration%Stdout_Log_Level    = INFO
 test_JobOrderData%Global_Configuration%Stderr_Log_Level    = NOOP
@@ -21,7 +21,7 @@ test_JobOrderData%Global_Configuration%Processing_Station  = LOCAL
 test_JobOrderData%Global_Configuration%Sensing_Time_Start  = 20071002_000000000000
 test_JobOrderData%Global_Configuration%Sensing_Time_Stop   = 20071002_000441000000
 test_JobOrderData%Proc_Instructions(1)%Task_Name         = IPF2B_L1B_L2B
-test_JobOrderData%Proc_Instructions(1)%Task_Version      = 01.40
+test_JobOrderData%Proc_Instructions(1)%Task_Version      = 01.50
 test_JobOrderData%Proc_Instructions(1)%Input(01)%File_Type      = ALD_U_N_1B
 test_JobOrderData%Proc_Instructions(1)%Input(01)%File_Name_Type = Physical
 test_JobOrderData%Proc_Instructions(1)%Input(01)%File_Name(01)  = working/90001/AE_TEST_ALD_U_N_1B
@@ -52,6 +52,12 @@ test_JobOrderData%Proc_Instructions(1)%Input(05)%File_Name(01)  = ./aux/AE_TEST_
 test_JobOrderData%Proc_Instructions(1)%Input(05)%Time_Interval(01)%Start     = 20040704_154927000000
 test_JobOrderData%Proc_Instructions(1)%Input(05)%Time_Interval(01)%Stop      = 20040704_155100000000
 test_JobOrderData%Proc_Instructions(1)%Input(05)%Time_Interval(01)%File_Name = ./aux/AE_TEST_AUX_CLM_L2_20050331T000000_20111231T000000_0000.EEF
+test_JobOrderData%Proc_Instructions(1)%Input(06)%File_Type      = AUX_CAL_L2
+test_JobOrderData%Proc_Instructions(1)%Input(06)%File_Name_Type = Physical
+test_JobOrderData%Proc_Instructions(1)%Input(06)%File_Name(01)  = ./aux/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001
+test_JobOrderData%Proc_Instructions(1)%Input(06)%Time_Interval(01)%Start     = 20071002_000000000000
+test_JobOrderData%Proc_Instructions(1)%Input(06)%Time_Interval(01)%Stop      = 20171002_000000000000
+test_JobOrderData%Proc_Instructions(1)%Input(06)%Time_Interval(01)%File_Name = ./aux/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001
 test_JobOrderData%Proc_Instructions(1)%Output(01)%File_Type      = ALD_U_N_2B
 test_JobOrderData%Proc_Instructions(1)%Output(01)%File_Name_Type = Directory
 test_JobOrderData%Proc_Instructions(1)%Output(01)%File_Name      = working/90001/

@@ -37,9 +37,15 @@ module diff_module
   !                             also make the determine_is_real() function a 
   !                             bit more generic.
   !     13-Feb-2009 J. de Kloe  removed the NECSX exception, since the output
-  !                             of reals with missing exponent indicater 'E' or 'D'
-  !                             occurs for more compilers (at least also g95, see also the
-  !                             remarks in the normalise_real() subroutine.
+  !                             of reals with missing exponent indicater 'E' 
+  !                             or 'D' occurs for more compilers (at least 
+  !                             also g95, see also the remarks in the 
+  !                             normalise_real() subroutine.
+  !     22-Jul-2009 J. de Kloe  added the REALABSACC/ENDREALABSACC
+  !                             pair of commands
+  !     04-Aug-2009 J. de Kloe  add a safetycheck on some special characters
+  !     14-Aug-2009 J. de Kloe  fix typos in 2 error messages
+  !
   !  #]
   !  #[ known problems:
   !
@@ -56,6 +62,9 @@ module diff_module
   !         in the support/stringtools.F90 module, which prints
   !         complex numbers in a uniform way on all platforms
   !
+  !     -Loading a file will fail in case the stack limit is smaller
+  !      than the size of the file to be read (at least when compiling
+  !      with ifort this gives trouble)
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -70,14 +79,16 @@ module diff_module
   USE numerics,    only: r8_
   USE c_support,   only: get_filesize
   USE StringTools, only: Split_path_and_filename, Join_path_and_filename
-  USE Compiler_Features, only: tabchar, retchar, newline, getarg_aeolus
+  USE Compiler_Features, only: tabchar, retchar, newline, bs, getarg_aeolus
   !  #]
   !  #[ variables and parameters
   implicit none
 
   ! parameters
-  character(len=7),  parameter :: real_command_start = "REALACC"
-  character(len=10), parameter :: real_command_end   = "ENDREALACC"
+  character(len=7),  parameter :: realacc_command_start    = "REALACC"
+  character(len=10), parameter :: realacc_command_end      = "ENDREALACC"
+  character(len=10), parameter :: realabsacc_command_start = "REALABSACC"
+  character(len=13), parameter :: realabsacc_command_end   = "ENDREALABSACC"
     
   character, parameter :: space   = ' '
 
@@ -116,6 +127,22 @@ contains
     breakpoint_longline   = -1
     breakpoint_adds_space = .false.
     IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
+
+    ! safety check
+    if ( (tabchar .eq. retchar) .or. &
+         (tabchar .eq. newline) .or. &
+         (tabchar .eq. bs)      .or. &
+         (retchar .eq. newline) .or. &
+         (retchar .eq. bs)      .or. &
+         (newline .eq. bs)           ) then
+       print *,"There is a serious problem in the definition of some special"
+       print *,"characters, like return, newline, backspace and tab."
+       print *,"Probably you have used the wrong version of the "
+       print *,"support/compiler_features.F90 module ..."
+       print *,"Please fix this first before trying to use this difftool."
+       error_flag = error_programming
+       return
+    end if
 
     ! get the full path of this tool
     call getarg_aeolus(0,command)
@@ -185,11 +212,16 @@ contains
     !  #]
     !  #[ local variables and parameters
     integer :: fileunit, length1 !, length2 
-    character(len=*), parameter :: longline = &
-                                   "012345678901234567890123456789"//&
-                                   "012345678901234567890123456789"//&
-                                   "012345678901234567890123456789"//&
-                                   "012345678901234567890123456789"
+    character(len=*), parameter :: longline = & ! length 150 chars
+         "0123456789012345678901234567890123456789"//&
+         "0123456789012345678901234567890123456789"//&
+         "0123456789012345678901234567890123456789"//&
+         "012345678901234567890123456789"
+    integer, parameter :: expected_length_longline = 150
+    ! note that 160 chars (as I tried first) might not be such
+    ! a good idea, since it is a multiple of 80 (at which some compilers
+    ! break the line), so that might end up in 3 lines of output ...
+
     character(len=256) :: testline1, testline2
     logical :: starts_with_space
     !  #]
@@ -223,7 +255,7 @@ contains
     !print *,"length1 = ",length1
     !print *,"starts_with_space = ",starts_with_space
 
-    if (length1 .lt. 120) then
+    if (length1 .lt. expected_length_longline) then
        ! the line was broken ! so read the second part
        testline2(:) = ' '
        read(fileunit,"(a)",err=997) testline2
@@ -247,7 +279,7 @@ contains
     !print *,"length1 = ",length1
     !print *,"starts_with_space = ",starts_with_space
 
-    if (length1 .lt. 120) then
+    if (length1 .lt. expected_length_longline) then
        ! the line was broken ! so read the second part
        testline2(:) = ' '
        read(fileunit,"(a)",err=997) testline2
@@ -300,7 +332,7 @@ contains
     length1 = len_trim(testline1)
     starts_with_space = (testline1(1:1) .eq. ' ')
 
-    if (length1 .lt. 120) then
+    if (length1 .lt. expected_length_longline) then
        ! the line was broken ! so read the second part
        testline2(:) = ' '
        read(fileunit,"(a)",err=999) testline2
@@ -503,8 +535,21 @@ contains
     open(unit=fileunit,file=filename,status="old",&
          action="read",access="direct",form="unformatted",&
          recl=filesize,ERR=999)
+
+    ! NOTE: this next read statement will fail with the ifort compiler
+    !       in case the buffer is larger than the stacksize limit 
+    !       environment setting! Even if the same code runs just fine
+    !       with all our other compilers for the same limit settings !
+    !       Probably ifort creates a temporary array first to store all
+    !       data, even though we already allocated the buffer above.
+    !       This caused test106c in Test/main to fail on my machine
+    !       since that one uses a file of size 8859364 bytes, while my 
+    !       machine had only a stacksize limit of 8192 kbytes (8388608 bytes)
+    !       After unlimiting the stacksize all just runs fine ....
+    !
     read(fileunit,rec=1,iostat=ios) buffer
     IF (ios .ne. 0) goto 998
+
     close(unit=fileunit)
     call free_lun(fileunit)
 
@@ -1017,12 +1062,14 @@ contains
     logical, optional, intent(in)  :: dont_switch_mode    ! optional input
 
     ! local variables and parameters
-    integer, parameter :: comparing_reals = 1
-    integer, parameter :: comparing_text  = 2
+    integer, parameter :: comparing_reals_rel = 1
+    integer, parameter :: comparing_reals_abs = 2
+    integer, parameter :: comparing_text      = 3
     integer, save      :: comparing_mode = comparing_text
 
     integer,   save   :: acc
     real(r8_), save   :: allowed_rel_diff
+    real(r8_), save   :: allowed_abs_diff
 
     integer           :: n
     character(len=20) :: command
@@ -1051,12 +1098,20 @@ contains
     command = word1_input
     n = len_trim(word1_input)
     IF (n .ge. 7) THEN
-       IF (word1_input(1:7) .eq. real_command_start) &
-            command = real_command_start
+       IF (word1_input(1:7) .eq. realacc_command_start) &
+            command = realacc_command_start
     END IF
     IF (n .ge. 10) THEN
-       IF (word1_input(1:10) .eq. real_command_end) &
-            command = real_command_end
+       IF (word1_input(1:10) .eq. realacc_command_end) &
+            command = realacc_command_end
+    END IF
+    IF (n .ge. 10) THEN
+       IF (word1_input(1:10) .eq. realabsacc_command_start) &
+            command = realabsacc_command_start
+    END IF
+    IF (n .ge. 13) THEN
+       IF (word1_input(1:13) .eq. realabsacc_command_end) &
+            command = realabsacc_command_end
     END IF
 
     IF (.not. do_not_switch_mode) THEN
@@ -1064,10 +1119,10 @@ contains
        case(comparing_text)
           !  #[
           select case (command)
-          case(real_command_start) 
+          case(realacc_command_start) 
              IF (LocalVerbosity .ge. VerbosityReport) &
-                  print *,"Switching to comparing reals"
-             comparing_mode = comparing_reals
+                  print *,"Switching to comparing reals (relative)"
+             comparing_mode = comparing_reals_rel
              ! get the accuracy
              call get_real_acc(word1_input,acc,error_flag)
              IF (error_flag .ne. no_error) return
@@ -1077,33 +1132,84 @@ contains
                   print *,"REALACC = ",acc," Allowed_rel_diff = ",&
                           allowed_rel_diff
              
-          case(real_command_end) 
+          case(realabsacc_command_start) 
+             IF (LocalVerbosity .ge. VerbosityReport) &
+                  print *,"Switching to comparing reals (absolute)"
+             comparing_mode = comparing_reals_abs
+             ! get the accuracy
+             call get_real_absacc(word1_input,allowed_abs_diff,error_flag)
+             IF (error_flag .ne. no_error) return
+             
+             IF (LocalVerbosity .ge. VerbosityReport) &
+                  print *,"REALABSACC = ",allowed_abs_diff
+             
+          case(realacc_command_end,realabsacc_command_end) 
              print *,"ERROR in compare_words()"
-             print *,"the command ",real_command_end," should always follow"
-             print *,"a ",real_command_start," but the order seems wrong here"
+             print *,"the command ",command," should always follow"
+             print *,"its start command but the order seems wrong here"
+             print *,"word1 = ",trim(word1_input)
+             print *,"word2 = ",trim(word2_input)
+             error_flag = error_diff_tool_syntax_error
+             return
+
+          end select
+          !  #]
+       case(comparing_reals_rel)
+          !  #[
+          select case (command)
+          case(realacc_command_end) 
+             comparing_mode = comparing_text
+             IF (LocalVerbosity .ge. VerbosityReport) &
+                  print *,"Switching to comparing text"
+             ! finally check to verify that there is no junk glued to
+             ! the end of the ENDREALACC command (which is not permitted!)
+             if (len_trim(word1_input) .gt. 10) then
+                print *,"Found unexpected junk following the ENDREALACC command!"
+                print *,"This is not allowed."
+                print *,"word1_input = ",trim(word1_input)
+                print *,"word2_input = ",trim(word2_input)
+                error_flag = error_diff_tool_syntax_error
+                return
+             end if
+          case(realacc_command_start,&
+               realabsacc_command_start,realabsacc_command_end)
+             print *,"ERROR in compare_words()"
+             print *,"the command ",command," should always be"
+             print *,"terminated by its end command,"
+             print *,"but the commands seem mixed up here"
              print *,"word1 = ",trim(word1_input)
              print *,"word2 = ",trim(word2_input)
              error_flag = error_diff_tool_syntax_error
              return
           end select
-          
           !  #]
-       case(comparing_reals)
+       case(comparing_reals_abs)
           !  #[
           select case (command)
-          case(real_command_start) 
+          case(realabsacc_command_end) 
+             comparing_mode = comparing_text
+             IF (LocalVerbosity .ge. VerbosityReport) &
+                  print *,"Switching to comparing text"
+             ! finally check to verify that there is no junk glued to
+             ! the end of the ENDREALABSACC command (which is not permitted!)
+             if (len_trim(word1_input) .gt. 13) then
+                print *,"Found unexpected junk following the ENDREALABSACC command!"
+                print *,"This is not allowed."
+                print *,"word1_input = ",trim(word1_input)
+                print *,"word2_input = ",trim(word2_input)
+                error_flag = error_diff_tool_syntax_error
+                return
+             end if
+          case(realabsacc_command_start,&
+               realacc_command_start,realacc_command_end)
              print *,"ERROR in compare_words()"
-             print *,"the command ",real_command_start," should always be"
-             print *,"terminated by a ",real_command_end," command,"
-             print *,"but the order seems wrong here"
+             print *,"the command ",command," should always be"
+             print *,"terminated by its end command,"
+             print *,"but the commands seem mixed up here"
              print *,"word1 = ",trim(word1_input)
              print *,"word2 = ",trim(word2_input)
              error_flag = error_diff_tool_syntax_error
              return
-          case(real_command_end) 
-             comparing_mode = comparing_text
-             IF (LocalVerbosity .ge. VerbosityReport) &
-                  print *,"Switching to comparing text"
           end select
           !  #]
        case default
@@ -1118,14 +1224,18 @@ contains
     select case (comparing_mode)
     case(comparing_text)
        call textcompare_words(word1_input,word2_input,words_differ,silent)
-    case(comparing_reals)
+    case(comparing_reals_rel)
+       !  #[
+       ! note that these next 2 calls also will normalise the real number
+       ! and return a normalised version as word1_local,word2_local
        call determine_is_real(word1_input,word1_local,is_real_word1)
        call determine_is_real(word2_input,word2_local,is_real_word2)
        IF (is_real_word1 .and. is_real_word2) THEN
           ! comparing the words as real numbers, allowing differences
           ! in real numbers upto the specified accuracy
-          call realcompare_words(word1_local,word2_local,allowed_rel_diff,acc,&
-                                 words_differ,silent)
+          call realacc_compare_words(word1_local,word2_local,&
+                                     allowed_rel_diff,acc,&
+                                     words_differ,silent)
        ELSE 
           ! check if we have a complex number
           call determine_is_complex(word1_input,word1_local_part1,word1_local_part2,is_complex_word1)
@@ -1133,12 +1243,14 @@ contains
           IF (is_complex_word1 .and. is_complex_word2) THEN
              !print *,"complex number found !!!"
              ! compare the real parts
-             call realcompare_words(word1_local_part1,word2_local_part1,&
-                                    allowed_rel_diff,acc,words_differ,silent)
+             call realacc_compare_words(word1_local_part1,word2_local_part1,&
+                                        allowed_rel_diff,acc,words_differ,&
+                                        silent)
              IF (words_differ) return
              ! compare the imaginary parts
-             call realcompare_words(word1_local_part2,word2_local_part2,&
-                                    allowed_rel_diff,acc,words_differ,silent)
+             call realacc_compare_words(word1_local_part2,word2_local_part2,&
+                                        allowed_rel_diff,acc,words_differ,&
+                                        silent)
              IF (words_differ) return
           ELSE
              ! if the words are not reals, and also not complex numbers
@@ -1146,6 +1258,48 @@ contains
              call textcompare_words(word1_input,word2_input,words_differ,silent)
           END IF
        END IF
+       !  #]
+    case(comparing_reals_abs)
+       !  #[
+       ! note that these next 2 calls also will normalise the real number
+       ! and return a normalised version as word1_local,word2_local
+       call determine_is_real(word1_input,word1_local,is_real_word1)
+       call determine_is_real(word2_input,word2_local,is_real_word2)
+       IF (is_real_word1 .and. is_real_word2) THEN
+          ! comparing the words as real numbers, allowing differences
+          ! in real numbers upto the specified accuracy
+          call realabsacc_compare_words(word1_local,word2_local,&
+                                        allowed_abs_diff,&
+                                        words_differ,silent)
+       ELSE 
+          ! check if we have a complex number
+          call determine_is_complex(word1_input,word1_local_part1,word1_local_part2,is_complex_word1)
+          call determine_is_complex(word2_input,word2_local_part1,word2_local_part2,is_complex_word2)
+          IF (is_complex_word1 .and. is_complex_word2) THEN
+             !print *,"complex number found !!!"
+             ! compare the real parts
+             call realabsacc_compare_words(word1_local_part1,word2_local_part1,&
+                                           allowed_abs_diff,words_differ,&
+                                           silent)
+             IF (words_differ) return
+             ! compare the imaginary parts
+             call realabsacc_compare_words(word1_local_part2,word2_local_part2,&
+                                           allowed_abs_diff,words_differ,&
+                                           silent)
+             IF (words_differ) return
+          ELSE
+             ! if the words are not reals, and also not complex numbers
+             ! fall back to normal text comparison
+             call textcompare_words(word1_input,word2_input,words_differ,silent)
+          END IF
+       END IF
+       !  #]
+    case default
+       !  #[
+          print *,"ERROR in compare_words(): undefined comparing mode !!!"
+          error_flag = error_programming
+          return
+       !  #]
     end select
 
   end subroutine compare_words
@@ -1190,14 +1344,14 @@ contains
 
   end subroutine textcompare_words
   !  #]
-  subroutine realcompare_words(word1,word2,allowed_rel_diff,acc,&
-                               words_differ,silent)
+  subroutine realacc_compare_words(word1,word2,allowed_rel_diff,acc,&
+                                   words_differ,silent)
     !  #[ compare the words as reals
-    character(len=*),  intent(in)  :: word1 ! input
-    character(len=*),  intent(in)  :: word2 ! input
-    real(r8_),         intent(in)  :: allowed_rel_diff
-    integer,           intent(in)  :: acc
-    logical,           intent(out) :: words_differ ! result
+    character(len=*),  intent(in)  :: word1            ! input
+    character(len=*),  intent(in)  :: word2            ! input
+    real(r8_),         intent(in)  :: allowed_rel_diff ! input
+    integer,           intent(in)  :: acc              ! input
+    logical,           intent(out) :: words_differ     ! result
     logical, optional, intent(in)  :: silent ! optional input
 
     ! local variables
@@ -1218,7 +1372,7 @@ contains
     IF (present(silent)) be_silent = silent
 
     IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"realcompare for word1 = ",word1," and word2 = ",word2
+         print *,"realacc_compare for word1 = ",word1," and word2 = ",word2
 
     nr1_ge_maxreal = .false.
     nr2_ge_maxreal = .false.
@@ -1301,21 +1455,133 @@ contains
     
     IF (abs(nr1-nr2) .gt. allowed_abs_diff) THEN
        IF (.not. be_silent) THEN
-       print *,"difference found while ",&
-            "comparing reals: [",trim(word1),&
-            "] and [",trim(word2),"]"
-       write(acc_str,"(i2.2)") acc
-       print *,"REALACC(",acc_str,") allowed_rel_diff = ",allowed_rel_diff,&
-            " ENDREALACC"
-       print *,"REALACC(",acc_str,") allowed_abs_diff = ",allowed_abs_diff,&
-            " ENDREALACC"
-       print *,"REALACC(",acc_str,") nr1 = ",nr1," nr2 = ",nr2," ENDREALACC"
+          print *,"difference found while ",&
+               "comparing reals: [",trim(word1),&
+               "] and [",trim(word2),"]"
+          write(acc_str,"(i2.2)") acc
+          print *,"REALACC(",acc_str,") allowed_rel_diff = ",allowed_rel_diff,&
+               " ENDREALACC"
+          print *,"REALACC(",acc_str,") allowed_abs_diff = ",allowed_abs_diff,&
+               " ENDREALACC"
+          print *,"REALACC(",acc_str,") nr1 = ",nr1," nr2 = ",nr2," ENDREALACC"
+       END IF
+       words_differ=.true.
+       return
+    END IF
+
+  end subroutine realacc_compare_words
+  !  #]
+  subroutine realabsacc_compare_words(word1,word2,allowed_abs_diff,&
+                                      words_differ,silent)
+    !  #[ compare the words as reals
+    character(len=*),  intent(in)  :: word1           ! input
+    character(len=*),  intent(in)  :: word2           ! input
+    real(r8_),         intent(in)  :: allowed_abs_diff! input
+    logical,           intent(out) :: words_differ    ! result
+    logical, optional, intent(in)  :: silent ! optional input
+
+    ! local variables
+    logical :: be_silent
+
+    ! exceptions to be able to compare inf for one compiler
+    ! with huge() for another compiler
+    logical          :: nr1_ge_maxreal
+    logical          :: nr2_ge_maxreal
+    logical          :: nr1_le_minreal
+    logical          :: nr2_le_minreal
+
+    real(r8_)        :: nr1, nr2
+    integer          :: ios
+
+    be_silent = .false.
+    IF (present(silent)) be_silent = silent
+
+    IF (LocalVerbosity .ge. VerbosityReport) &
+         print *,"realabsacc_compare for word1 = ",word1," and word2 = ",word2
+
+    nr1_ge_maxreal = .false.
+    nr2_ge_maxreal = .false.
+    nr1_le_minreal = .false.
+    nr2_le_minreal = .false.
+    
+    read(word1,*,iostat=ios) nr1
+    
+    ! catch the read conversion errors in word1
+    IF (ios .ne. 0) THEN
+       IF (LocalVerbosity .ge. VerbosityReport) THEN
+          print *,"problem interpreting word1, maybe it is out of range?"
+          print *,"nr1 = ",nr1," word1 = ",word1
+          IF (word1(1:1) .eq. '-') THEN
+             print *,"setting this number to -huge()"
+          ELSE
+             print *,"setting this number to huge()"
+          END IF
+       END IF
+       IF (word1(1:1) .eq. '-') THEN
+          nr1 = -huge(nr1)
+       ELSE
+          nr1 = huge(nr1)
+       END IF
+    END IF
+    
+    read(word2,*,iostat=ios) nr2
+    
+    ! catch the read conversion errors in word2
+    IF (ios .ne. 0) THEN
+       IF (LocalVerbosity .ge. VerbosityReport) THEN
+          print *,"problem interpreting word2, maybe it is out of range?"
+          print *,"testjos: nr2 = ",nr2," word2 = ",word2
+          print *,"setting this number to huge()"
+          IF (word2(1:1) .eq. '-') THEN
+             print *,"setting this number to -huge()"
+          ELSE
+             print *,"setting this number to huge()"
+          END IF
+       END IF
+       IF (word2(1:1) .eq. '-') THEN
+          nr2 = -huge(nr2)
+       ELSE
+          nr2 = huge(nr2)
+       END IF
+    END IF
+    
+    IF (nr1 .ge.  huge(nr1) ) nr1_ge_maxreal = .true.
+    IF (nr2 .ge.  huge(nr2) ) nr2_ge_maxreal = .true.
+    IF (nr1 .le. -huge(nr1) ) nr1_le_minreal = .true.
+    IF (nr2 .le. -huge(nr2) ) nr2_le_minreal = .true.
+    
+    IF ( nr1_ge_maxreal .and. nr2_ge_maxreal) THEN
+       IF (LocalVerbosity .ge. VerbosityReport) THEN
+          print *,"nr1 = ",nr1," word1 = ",word1
+          print *,"nr2 = ",nr2," word2 = ",word2
+          print *,"these huge/inf numbers are assumed to be equal"
+       ENDIF
+       return
+    ENDIF
+    
+    IF ( nr1_le_minreal .and. nr2_le_minreal) THEN
+       IF (LocalVerbosity .ge. VerbosityReport) THEN
+          print *,"nr1 = ",nr1," word1 = ",word1
+          print *,"nr2 = ",nr2," word2 = ",word2
+          print *,"these -huge/-inf numbers are assumed to be equal"
+       END IF
+       return
+    ENDIF
+    
+    IF (abs(nr1-nr2) .gt. allowed_abs_diff) THEN
+       IF (.not. be_silent) THEN
+          print *,"difference found while ",&
+               "comparing reals: [",trim(word1),&
+               "] and [",trim(word2),"]"
+          print *,"REALACC(12) allowed_abs_diff = ",allowed_abs_diff,&
+               " ENDREALACC"
+          print *,"REALACC(12) nr1 = ",nr1," nr2 = ",nr2," ENDREALACC"
        END IF
        words_differ=.true.
        return
     END IF
     
-  end subroutine realcompare_words
+  end subroutine realabsacc_compare_words
   !  #]
   subroutine print_context(buffer, current_pos_buffer)
     !  #[ 
@@ -1798,38 +2064,67 @@ contains
     integer,          intent(out) :: error_flag
 
     ! local variable
-    integer :: ios
+    integer :: ios,pos_closing_bracket
 
     error_flag = no_error
     acc = -1
 
-    ! check if we really have a real_command in this word
-    IF (word(1:7) .ne. real_command_start) THEN    
+    ! check if we really have a realacc_command in this word
+    IF (len_trim(word) .lt. 7) THEN
+       error_flag = error_diff_tool_syntax_error
+       return
+    END IF
+    IF (word(1:7) .ne. realacc_command_start) THEN    
        error_flag = error_programming
        return
     END IF
 
-    ! this word starts with the string real_command
+    ! this word starts with the string realacc_command
     ! so at position 8 we expect the "(" character
+    IF (len_trim(word) .lt. 8) THEN
+       error_flag = error_diff_tool_syntax_error
+       return
+    END IF
     IF (word(8:8) .ne. '(') THEN
        error_flag = error_diff_tool_syntax_error
        return
     END IF
     
+    pos_closing_bracket = -1
+    IF (len_trim(word) .lt. 10) THEN
+       error_flag = error_diff_tool_syntax_error
+       return
+    END IF
     IF (word(10:10) .eq. ')') THEN
        ! acc is in digit 9
+       pos_closing_bracket = 10
        read(word(9:9),"(i1)",iostat=ios) acc
        IF (ios .ne. 0) goto 999
     ELSE
+       IF (len_trim(word) .lt. 11) THEN
+          error_flag = error_diff_tool_syntax_error
+          return
+       END IF
        IF (word(11:11) .eq. ')') THEN
           ! acc is in digits 9 and 10
+          pos_closing_bracket = 11
           read(word(9:10),"(i2)",iostat=ios) acc
-       IF (ios .ne. 0) goto 999
+          IF (ios .ne. 0) goto 999
        ELSE
           error_flag = error_diff_tool_syntax_error
           return
        END IF
     END IF
+
+    ! finally check to verify that there is no junk glued to
+    ! the end of the REALACC() command (which is not permitted!)
+    if (len_trim(word) .gt. pos_closing_bracket) then
+       print *,"Found unexpected junk following the REALACC() command!"
+       print *,"This is not allowed."
+       print *,"word = ",trim(word)
+       error_flag = error_diff_tool_syntax_error
+       return
+    end if
 
     return
 
@@ -1839,6 +2134,75 @@ contains
     return
 
   end subroutine get_real_acc
+    !  #]
+  subroutine get_real_absacc(word,absacc,error_flag)
+    !  #[
+    character(len=*), intent(in)  :: word
+    real(r8_),        intent(out) :: absacc
+    integer,          intent(out) :: error_flag
+
+    ! local variable
+    integer :: ios,i,pos_closing_bracket
+
+    error_flag = no_error
+    absacc = -1
+
+    ! check if we really have a realabsacc_command in this word
+    IF (len_trim(word) .lt. 10) THEN
+       error_flag = error_diff_tool_syntax_error
+       return
+    END IF
+    IF (word(1:10) .ne. realabsacc_command_start) THEN    
+       error_flag = error_programming
+       return
+    END IF
+
+    ! this word starts with the string realabsacc_command
+    ! so at position 11 we expect the "(" character
+    IF (len_trim(word) .lt. 11) THEN
+       error_flag = error_diff_tool_syntax_error
+       return
+    END IF
+    IF (word(11:11) .ne. '(') THEN
+       error_flag = error_diff_tool_syntax_error
+       return
+    END IF
+    
+    ! find the closing bracket ')'
+    pos_closing_bracket = -1
+    searchclosingbracket: do i=len_trim(word),1,-1
+       if (word(i:i) .eq. ')') then
+          pos_closing_bracket = i
+          exit searchclosingbracket
+       end if
+    end do searchclosingbracket
+
+    if (pos_closing_bracket .eq. -1) then
+       error_flag = error_diff_tool_syntax_error
+       return
+    END IF
+    
+    read(word(12:pos_closing_bracket-1),*,iostat=ios) absacc
+    IF (ios .ne. 0) goto 999
+
+    ! finally check to verify that there is no junk glued to
+    ! the end of the REALABSACC() command (which is not permitted!)
+    if (len_trim(word) .gt. pos_closing_bracket) then
+       print *,"Found unexpected junk following the REALABSACC() command!"
+       print *,"This is not allowed."
+       print *,"word = ",trim(word)
+       error_flag = error_diff_tool_syntax_error
+       return
+    end if
+
+    return
+
+999 print *,"ERROR in get_real_absacc()"
+    print *,"could not read a real from string: ",trim(word)
+    error_flag = error_diff_tool_syntax_error
+    return
+
+  end subroutine get_real_absacc
     !  #]
   !-----------------------------------------------------
 end module diff_module

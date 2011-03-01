@@ -52,9 +52,10 @@ SUBROUTINE SUTRAJP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !                 2008-05-01 M. Janiskova (updated set-up for lw radiation)
+!                 2009-09-21 M. Janiskova (3D fields for non-orog.gravity wave)
 !       O.Riviere   Nov 09 Increase NG3PR95 from 27 to 28 if LTRAJPST
 !                          for LGWDSPNL in simpl physics.
-!
+!                 2010-05-18 M. Janiskova (updated set-up when lemwave)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -65,7 +66,8 @@ USE YOMIOP   , ONLY :  NPCKFTS5 ,NEXPBTS5 ,&
  & NG2T95   ,NG2DSF5  ,NG2DS5  
 USE YOMIOPNH , ONLY : NG3NH95
 USE YOMSIMPHL, ONLY : LTRAJPS  ,LTRAJPST
-USE YOPHNC   , ONLY : LETRAJPT ,LERADSW2 ,LERADN2, LERADLW2, LENCLD2
+USE YOPHNC   , ONLY : LETRAJPT ,LERADSW2 ,LERADN2, LERADLW2, LENCLD2, LEGWWMS2
+USE YOEPHY   , ONLY : LEMWAVE
 
 IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -98,22 +100,39 @@ NG2D95 = 11
 NG2T95 = 5
 NG2DS5 = 0
 
-NG3DT95 = 12
-NG3PR95 = 4
+NG3DT95 = 11
+NG3PR95 = 2
 NG2DSF5 = 0
 
+IF (LERADN2.OR.LERADSW2.OR.LERADLW2) THEN
+  NG3PR95 =  NG3PR95 + 2
+ENDIF
 IF (LENCLD2) THEN
   NG3DT95 =  NG3DT95 + 5
+ENDIF
+IF (.NOT.LEMWAVE) THEN
+  NG3DT95 =  NG3DT95 + 1
+ENDIF
+IF (LENCLD2 .AND. LEMWAVE) THEN
+  NG3PR95 = NG3PR95+2
+  NG2DSF5 = NG2DSF5+4
+ENDIF
+IF (LEGWWMS2) THEN
+  NG3DT95 =  NG3DT95 + 2
 ENDIF
 
 IF (.NOT. LETRAJPT) THEN
   NG3DT95 = 0
   NG3PR95 = 0
+  NG2DSF5 = 0
   IF (LERADN2.OR.LERADSW2.OR.LERADLW2) THEN
     NG3PR95 =  NG3PR95 + 2
   ENDIF
   IF (LENCLD2) THEN
     NG3DT95 =  NG3DT95 + 5
+  ENDIF
+  IF (LEGWWMS2) THEN
+    NG3DT95 =  NG3DT95 + 2
   ENDIF
 ENDIF
 

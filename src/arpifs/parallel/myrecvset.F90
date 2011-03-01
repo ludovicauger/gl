@@ -1,7 +1,5 @@
 FUNCTION MYRECVSET(KSETS,KMYSET,KSET)
 
-#ifdef DOC
-
 !**** *MYRECVSET* RETURNS SET NUMBER TO SEND TO
 
 !     Purpose.
@@ -38,7 +36,6 @@ FUNCTION MYRECVSET(KSETS,KMYSET,KSET)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

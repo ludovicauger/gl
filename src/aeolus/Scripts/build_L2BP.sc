@@ -86,8 +86,17 @@
 # J. de Kloe   28-May-2008 Updates for use of Bufr library 000351 and Chain_of_Processors
 # D. Tan       29-May-2008 Change two symlinks
 # D. Tan       25-Jun-2008 Fix 2 references to GAUS_RBC_DIR.
-#                          
+# J. de Kloe   04-Aug-2009 adapt the text on expected errors during the test run
+# J. de Kloe   14-Sep-2009 adapt warning message the occurrence of stop and
+#                          ignored issued by make
+# J. de Kloe   04-Dec-2009 add creation and removal of signalling file Scripts/running_build_script
+# J. de Kloe   04-Dec-2009 changed the L1B,AMD files copied to the install/TLE_testfiles 
+#                          directory (now the files used for test 101 in main are copied)
+#
 ##############################################################################
+
+# create a little zero byte file to signal we are using this script
+touch Scripts/running_build_script
 
 ##############################################################################
 # 1.  inspect the given commandline inputs
@@ -416,6 +425,7 @@ echo "datapack installed"
 ##############################################################################
 
 \rm -f build_L2BP.log
+
 make -f Makefile.aeolus > build_L2BP.log
 
 echo "software compiled"
@@ -478,7 +488,6 @@ foreach PATH_AND_EXECUTABLE ( \
   RayleighBrillouinProcessing/GenerateRBCdata        \
   RBC_FileHandling/TestReadRBCdata    \
   ThinLayer/TestReadJobOrderData      \
-  ThinLayer/JobOrder.90001.xml        \
   Tools/difftool                      \
  ) \
 
@@ -563,18 +572,33 @@ chmod a+r ${BUFR_TABLES_DIR}/*
 #     a sub-directory of the install dir
 ##############################################################################
 
+# provide the data that we use for test 101 in main:
+set L1BDIR     = input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0105_LITE_scene_S
+set AUXRBCDIR  = RayleighBrillouinProcessing
+set AUXCLMDIR  = Test/AuxClim_file_handling
+set AUXCALDIR  = input_data/aux_cal_l2_20090626_L2AP_Runtime_2_05
+
+# Note that the provided RBC files are the TENTI ones
+# so when used to process E2S results, no decent results should be expected...
+# Note also that for use in the ChainOfProcessors testing sequence
+# the Gaussian files are exported as well in a separate subdirectory
+# called ../install/Gaussian_RBC below (in section 4.5)
+
 foreach TEST_FILE ( \
-  input_data/l1bv106_test_12345_ref_N_20/AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001.HDR \
-  input_data/l1bv106_test_12345_ref_N_20/AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001.DBL \
-  input_data/l1bv105_example02_20070309_cloudlayers/AE_TEST_AUX_MET_12_20060919T000000_20060919T003000_0001.HDR     \
-  input_data/l1bv105_example02_20070309_cloudlayers/AE_TEST_AUX_MET_12_20060919T000000_20060919T003000_0001.DBL     \
-  RayleighBrillouinProcessing/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.HDR                           \
-  RayleighBrillouinProcessing/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.DBL                           \
-  Test/AuxClim_file_handling/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.HDR.expected                   \
-  Test/AuxClim_file_handling/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.DBL.expected.LINUX_pgf90       \
+  ${L1BDIR}/AE_TEST_ALD_U_N_1B_20101002T000001974_000084142_017071_0001.HDR \
+  ${L1BDIR}/AE_TEST_ALD_U_N_1B_20101002T000001974_000084142_017071_0001.DBL \
+  ${L1BDIR}/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.HDR     \
+  ${L1BDIR}/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.DBL     \
+  ${AUXRBCDIR}/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.HDR  \
+  ${AUXRBCDIR}/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.DBL  \
+  ${AUXCLMDIR}/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.HDR.expected             \
+  ${AUXCLMDIR}/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.DBL.expected.LINUX_pgf90 \
+  ${AUXCALDIR}/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001.DBL \
+  ${AUXCALDIR}/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001.HDR \
   ThinLayer/AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000.EEF \
   ThinLayer/AE_TEST_AUX_CFG_2B_20050331T000000_20111231T000000_0000.EEF \
   ThinLayer/order.5.xml                      \
+  ThinLayer/JobOrder.90001.xml               \
   ThinLayer/TaskTable.AE_L1B_L2B_WIND.xml    \
   ThinLayer/WorkstationConfigurationFile.xml \
  ) \
@@ -633,6 +657,27 @@ if (${OVERWRITTEN} == "TRUE") then
   echo "WARNING: the old file with this name was overwritten!"
 endif
 
+#  ${L1BDIR}/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.HDR
+#  ${L1BDIR}/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.DBL
+
+# make a symbolic link to the AUX_MET files, to allow the TLE to use them
+# since with the original date-time stamps they don't match with the date-time
+# stamps of the provided L1B files, and empty L2B files will be generated.
+set AUX_MET_BASE1  = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+set AUX_MET_BASE2  = AE_TEST_AUX_MET_12_20041201T000000_20101231T003000_0001
+
+cp -f ${TLE_TEST_DIR}/${AUX_MET_BASE1}.DBL ${TLE_TEST_DIR}/${AUX_MET_BASE2}.DBL
+#cp -f ${TLE_TEST_DIR}/${AUX_MET_BASE1}.HDR ${TLE_TEST_DIR}/${AUX_MET_BASE2}.HDR
+
+# adapt the Validity_Stop value of the AUX_MET HDR file
+# this is the value used by the TLE to determine the start/stop times for
+# this file in the JobOrder file it generates. The DBL file has no FH part
+# so does not need to be adapted.
+set PATTERN = "<Validity_Stop>UTC=2004-12-01T00:30:00<\/Validity_Stop>"
+set REPLACE = "<Validity_Stop>UTC=2010-12-31T00:30:00<\/Validity_Stop>"
+cat ${TLE_TEST_DIR}/${AUX_MET_BASE1}.HDR | \
+   sed -e "s/${PATTERN}/${REPLACE}/g" > ${TLE_TEST_DIR}/${AUX_MET_BASE2}.HDR
+
 # make these test datafiles readable for all users on the system
 chmod a+r ${TLE_TEST_DIR}/*
 
@@ -641,8 +686,8 @@ chmod a+r ${TLE_TEST_DIR}/*
 ##############################################################################
 
 foreach TEST_FILE ( \
-  RayleighBrillouinProcessing/AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001.DBL \
-  RayleighBrillouinProcessing/AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001.HDR \
+  ${AUXRBCDIR}/AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001.DBL \
+  ${AUXRBCDIR}/AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001.HDR \
  ) \
 
   if (!(-e "${SOURCE_DIR}/${TEST_FILE}")) then
@@ -684,9 +729,9 @@ echo "   Also most make versions will print a line like:"
 echo "      'make[2]: [testoutput.TestErrorHandler] Error 1 (ignored)'"
 echo "   for these test cases."
 echo "   This is normal and expected output for this test script"
-echo "   and should occur 4 times when running the testsuite, for the following"
-echo "   tests: TestErrorHandler, L1B_ee2bufr, TestReadL1Bdata, "
-echo "          and L2B_processor.cmdline_option_test"
+echo "   and should occur 7 times when running the testsuite, for the following"
+echo "   tests: TestErrorHandler, difftool (twice), L1B_ee2bufr, TestReadL1Bdata,"
+echo "          test201.done, and Test_Match_AMD_Module"
 echo ""
 
 # NOTE also that on my 64 bit AMD laptop, running FedoraCore8,
@@ -722,6 +767,9 @@ echo "for details on which tests passed successfuly, failed, or where skipped"
 # 6. print on "installation succeeded" message
 ##############################################################################
 
+# remove the signalling file again
+\rm Scripts/running_build_script
+
 echo "software installed successfully"
 
 # end of this script in case everything is ok
@@ -736,4 +784,8 @@ usage:
   echo " or "
   echo "build_L2BP.sc [SOURCE_DIR] [INSTALL_DIR] dontuse dontuse [DATAPACK]"
   echo "aborting script"
+
+  # remove the signalling file again
+  \rm Scripts/running_build_script
+
   exit

@@ -113,6 +113,10 @@ INTEGER(KIND=JPIM)                 :: ijj
 INTEGER(KIND=JPIM)                 :: ij
 INTEGER(KIND=JPIM)                 :: ksec33
 INTEGER(KIND=JPIM)                 :: kdlen, kk
+integer(kind=jpim)                 :: kout, igroupid, isatid, &
+                                    & ibufrtype,isubtype,iobstype,icodetype,&
+                                    & isensor,ireportype,isatinst
+
 REAL(KIND=JPRB), dimension(:), allocatable  :: values1
 
 
@@ -855,7 +859,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
     call bexit(2)
   ENDIF
   hdr(iobs,i_stalt) = -nvind    ! station height
-  hdr(iobs,i_varno_presence)=4096       ! varoable presence
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
   hdr(iobs,i_seqno )  = sequence_number ! sequence number
   if(ksec3(3) > 1 ) then
@@ -866,9 +869,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
 !  hdr(iobs,i_sensor)= nvind
   hdr(iobs,i_satinst)=vals(i_002019)
+  isatinst=vals(i_002019)
   hdr(iobs,i_sensor)=hdr(iobs,i_satinst)
-! new entry for GEMS
-  hdr(iobs,i_retrsource)=-nvind
 
 !     if(ibst == 2) then
 !       hdr(iobs,i_sensor)= nvind
@@ -1195,6 +1197,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
   kobs=kobs+1
       
+! new entry for GEMS
+  reo3(kobs,idx_reo3%l_retrsource)=-nvind
   reo3(kobs,idx_reo3%l_instrument_type) = vals(i_002019)
   reo3(kobs,idx_reo3%l_product_type)    = vals(i_002172)
   reo3(kobs,idx_reo3%l_lat_fovcorner_1) = vals(i_027001)
@@ -1213,10 +1217,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   reo3(kobs,idx_reo3%l_number_layers  ) = vals(i_010040)
 
 !new entries to table for GEMS
-  reo3(kobs,idx_reo3%l_solar_zenith  ) = -nvind
-  reo3(kobs,idx_reo3%l_solar_azimuth  ) = -nvind
-  reo3(kobs,idx_reo3%l_satellite_zenith  ) = -nvind
-  reo3(kobs,idx_reo3%l_satellite_azimuth  ) = -nvind
   reo3(kobs,idx_reo3%l_snow_ice_indicator  ) = -nvind
   reo3(kobs,idx_reo3%l_surface_type_indicator ) = -nvind
 
@@ -1293,6 +1293,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   ENDIF
 
   sat(iobs,k_satid           ) = ibst
+  sat(iobs,k_satinst         ) = isatinst
+  sat(iobs,k_solar_zenith  ) = -nvind
+  sat(iobs,k_solar_azimuth  ) = -nvind
+  sat(iobs,k_zenith  ) = -nvind
+  sat(iobs,k_azimuth  ) = -nvind
 
   if(i == 1 ) then
     reo3_offset=reo3_offset 
@@ -1303,6 +1308,24 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
     sat(iobs,k_reo3           ) = reo3_offset
     sat(iobs,k_reo3+1         ) = 1
   ENDIF
+
+!*AF set obstype,codetype as we now what we want
+     kout=0
+     ibufrtype = hdr(iobs, i_bufrtype)
+     isubtype = hdr(iobs, i_subtype)
+     call buf2cmat_new(kout,ibufrtype, isubtype, iobstype, icodetype) 
+     isensor = hdr(iobs, i_sensor)
+     isatid = sat(iobs, k_satid)
+!*AF set other MARS keys
+     ireportype = -nvind
+     igroupid = -nvind
+     call map_reportype(igroupid, isatid, &
+                      & ibufrtype,isubtype,iobstype,icodetype,isensor,ireportype,isatinst)
+     hdr(iobs,i_obstype) = iobstype
+     hdr(iobs,i_codetype) = icodetype
+     hdr(iobs,i_reportype) = ireportype
+     hdr(iobs,i_groupid) = igroupid
+!*AF END 
 
 ENDDO   ! 1 to number of subsets
 

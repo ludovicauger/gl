@@ -11,7 +11,8 @@ SUBROUTINE RADPAR &
  & PALUVP, PALUVD, PALNIP, PALNID, & 
  & PASN,   PEMISF, PLSM   ,&
  & PMU0M,  PGEMU,  PGZ0MCL,&
- & PTVH,   PTVL,   PCVH,   PCVL ,  PSOTY, PHSTD,  PCI,&
+ & PTVL,   PTVH,   PCVL,   PCVH ,&
+ & PLAILC, PLAIHC, PSOTY, PHSTD,  PCI,&
 ! & PAEROI,&
  ! - UPDATED
  & PNTOP,  PNBAS,  PACPR,&
@@ -92,6 +93,8 @@ SUBROUTINE RADPAR &
 ! PTVL       : LOW VEGETATION DOMINANT TYPE
 ! PCVH       : HIGH VEGETATION COVER
 ! PCVL       : LOW VEGETATION COVER
+! PLAIL*        LOW VEGETATION LAI                           m2/m2
+! PLAIH*        HIGH VEGETATION LAI                          m2/m2
 ! PSOTY      : SOIL TYPE
 ! PHSTD      : STANDARD DEVIATION OF OROGRAPHY (*RG)
 ! PCI        : SEA-ICE FRACTION
@@ -162,6 +165,7 @@ SUBROUTINE RADPAR &
 !        JJMorcrette 20060625 MODIS albedo
 !        G. Balsamo  20070115 Soil type
 !        G. Balsamo  20080418 Lake tile
+!        S. Boussetta/G.Balsamo   May 2009   (Add variable LAI)
 !-----------------------------------------------------------------------
 !     ******************************************************************
 !     ****** IDIOSYNCRASIES *** IDIOSYNCRASIES *** IDIOSYNCRASIES ******
@@ -241,7 +245,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGZ0MCL(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTVH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTVL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAILC(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIHC(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSOTY(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHSTD(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCI(KLON) 
@@ -284,6 +290,10 @@ REAL(KIND=JPRB) :: ZSNM1M(KLON),ZRSNM1M(KLON),ZAZ0M(KLON),ZWLM1M(KLON)
 REAL(KIND=JPRB) :: ZHSTD(KLON),ZWLMX(KLON),ZALB(KLON),ZWND(KLON)
 REAL(KIND=JPRB) :: ZFRTI(KLON,NTILES),ZCVH(KLON),ZCVL(KLON)
 REAL(KIND=JPRB) :: ZALBTI(KLON,NTILES)
+
+!    Local arrays for variable LAI
+REAL(KIND=JPRB) :: ZLAIL(KLON),ZLAIH(KLON)
+
 
 !    Local arrays for new cloud scheme of the linearized model
 
@@ -345,11 +355,13 @@ ZRSNM1M(KIDIA:KFDIA) = PRSN(KIDIA:KFDIA)
 
 CALL SURFBC (KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=NTILES,&
  & PTVL=PTVL,PTVH=PTVH,PSOTY=PSOTY,PSDOR=ZHSTD,PCVLC=PCVL,PCVHC=PCVH,&
+ & PLAILC=PLAILC,PLAIHC=PLAIHC,&
  & PLSM=PLSM,PCI=PCI,PCLAKE=ZCLAKE,PHLICE=ZHLICE,&
  & PGEMU=PGEMU,PSNM1M=ZSNM1M,PWLM1M=ZWLM1M,PRSNM1M=ZRSNM1M,&
  & LDLAND=LDLAND,LDSICE=LLSICE,LDLAKE=LLLAKE,LDNH=LLNH,LDOCN_KPP=LLOCN_KPP,&
  & KTVL=ITVL,KTVH=ITVH,KSOTY=ISOTY,&
- & PCVL=ZCVL,PCVH=ZCVH,PWLMX=ZWLMX,PFRTI=ZFRTI)  
+ & PCVL=ZCVL,PCVH=ZCVH,PLAIL=ZLAIL,PLAIH=ZLAIH,&
+ & PWLMX=ZWLMX,PFRTI=ZFRTI)
 
 DO JL=KIDIA,KFDIA
   ITOPC(JL) = INT(PNTOP(JL)+0.01_JPRB)
@@ -419,7 +431,7 @@ IF (LEDCLD) THEN
     ! This call could probably be removed in the future, as PCCC etc.
     ! are only used for some diagnostic prints from the radiation scheme
     CALL  CLDPP &
-     & ( KIDIA , KFDIA , KLON   , KTDIA , KLEV,&
+     & ( KIDIA , KFDIA , KLON   , KLEV,&
      & PAPRS , PAPRSF, PA    , PL     , PI    , PT,&
 ! Following line should be PGELAT,PGELAM, but not available in this 
 ! routine and make little difference to the random number generator. 
@@ -439,7 +451,7 @@ IF (LEDCLD) THEN
       ENDDO
     ENDDO
     CALL  CLDPP &
-     & ( KIDIA , KFDIA , KLON   , KTDIA , KLEV,&
+     & ( KIDIA , KFDIA , KLON   , KLEV,&
      & PAPRS , PAPRSF, ZPA   , ZPL    , ZPI   , PT,&
 ! Following line should be PGELAT,PGELAM, but not available in this 
 ! routine and make little difference to the random number generator. 
@@ -448,7 +460,7 @@ IF (LEDCLD) THEN
      & PNEB  , PQICE , PQLI )      
   ELSE
     CALL  CLOUD &
-     & ( KIDIA , KFDIA , KLON   , KTDIA , KLEV,&
+     & ( KIDIA , KFDIA , KLON   , KLEV,&
      & IBASC , ITOPC,&
      & PAPRSF, PACPR,&
      & PQ    , PQSAT , PT     , PVERVEL,&

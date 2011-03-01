@@ -1,0 +1,79 @@
+%manual
+DESCRIPTION
+
+  sg - Sensitivity gradient archiving.
+
+NOTICE
+
+  Two days old stuff is archived. If there is a problem
+  with aio they must be re-created...
+%end
+%include <qsub.h>
+# QSUB -lt %CPUTIME_ARCH%
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <mars.h>
+
+set -a
+
+FSFAMILY=%FSFAMILY%
+
+set +a
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+
+typeset diag=""
+typeset -i nsens=0
+diag=0
+((nsens=${nsens}+1))
+((expect=(${LEVELS} * 4 + 1)*(${SENSITER} + 1)*${nsens}))
+step="$SENSFCSTEP"
+
+for diag in 1 2 ; do
+marsgen $mars_check <<@ > marsshell
+
+verb,
+  $MARS_DIRECTIVES
+  archive@disp=$MARS_DISP,
+
+  stream = sf,
+  type   = sg,
+  class   = ${CLASS},
+
+  repres = sh,
+  expver = $EXPVER,
+  date   = $inidate,
+  time   = $inihour,
+
+  step   = 0,
+  diag   = ${diag},
+  iter   = 0/TO/$SENSITER,
+  expect = ${expect},
+
+  levtype= ML,
+  level  = 1/to/$LEVELS,
+  param  = LNSP/T/Q/VO/D,
+  resol  = $SENSADJRES,
+  pass    = "${USER}xxx"
+
+verb,
+  step   = ${step},
+  diag   = ${diag},
+  iter   = 0,
+  expect = off
+
+
+@
+
+. marsshell
+
+done
+
+%include <endt.h>
+%include <step2.h>

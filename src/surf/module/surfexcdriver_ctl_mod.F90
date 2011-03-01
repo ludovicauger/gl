@@ -7,6 +7,7 @@ SUBROUTINE SURFEXCDRIVER_CTL(CDCONF &
  & , PTSTEP, PRVDIFTS &
 ! input data, non-tiled
  & , KTVL, KTVH, PCVL, PCVH &
+ & , PLAIL, PLAIH &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
  & , PHLICE,PTLICE,PTLWML &   
@@ -69,6 +70,8 @@ USE SURFSEB_CTL_MOD
 !                                 for post-processing of 2m T/TD.
 !    E. Dutra/G. Balsamo  01/05/2008  lake tile
 !    A. Beljaars/M.Koehler 14/01/2009 Surfcae flux bugfix for stability
+!    S. Boussetta/G.Balsamo May 2009 Add lai
+!    G. Balsamo       15/09/2009  Fix lake tile temperature initialization
 
 !  INTERFACE: 
 
@@ -113,6 +116,8 @@ USE SURFSEB_CTL_MOD
 !    Reals independent of tiles (In):
 !      PCVL     :    LOW VEGETATION COVER (CLIMATOLOGICAL)
 !      PCVH     :    HIGH VEGETATION COVER (CLIMATOLOGICAL)
+!      PLAIL    :    LOW VEGETATION LAI                              m2/m2
+!      PLAIH    :    HIGH VEGETATION LAI                             m2/m2
 !      PUMLEV   :    X-VELOCITY COMPONENT, lowest atmospheric level   m/s
 !      PVMLEV   :    Y-VELOCITY COMPONENT, lowest atmospheric level   m/s
 !      PTMLEV   :    TEMPERATURE,   lowest atmospheric level          K
@@ -235,7 +240,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIH(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:)
@@ -437,11 +444,7 @@ IF (LEFLAKE) THEN
  & +PFRTI(KIDIA:KFDIA,9)*PALBTI(KIDIA:KFDIA,9)   
 ENDIF
 
-DO JL=KIDIA,KFDIA
-  IF (ZALB(JL) == 0._JPRB .OR. ZALB(JL) == 1._JPRB) THEN
-    WRITE(0,FMT='(''Alb=0. '',17F7.4)') ZALB(JL),(PFRTI(JL,JTILE),PALBTI(JL,JTILE),JTILE=1,KTILES)
-  ENDIF
-ENDDO
+
      
 
 ZSSRFL1(KIDIA:KFDIA)=0._JPRB
@@ -473,6 +476,7 @@ DO JTILE=1,KTILES
 
   CALL VSURF(KIDIA,KFDIA,KLON,KLEVS,JTILE,&
    & KTVL,KTVH,&
+   & PFRTI, PLAIL, PLAIH,&
    & PTMLEV  ,PQMLEV  ,PAPHMS,&
    & PTSKTI(:,JTILE),PWSAM1M,PTSAM1M,KSOTY,&
    & ZSRFD,ZRAQTI(:,JTILE),ZQSATI(:,JTILE),&
@@ -548,11 +552,17 @@ ENDDO
 ! qsat (Tsnow) is tantamount to neglecting the skin effect there.
 
 DO JL=KIDIA,KFDIA
+  IF (PFRTI(JL,7) > 0.0_JPRB) THEN
+ !Only compute snow evap. when there is a snow cover under trees (just to skip funct computation)
   ZQSSN=FOEEW(PTSNOW(JL))/PAPHMS(JL)
   ZCOR=1.0_JPRB/(1.0_JPRB-RETV  *ZQSSN)
   ZQSSN=ZQSSN*ZCOR
   PEVAPSNW(JL)=PCFQTI(JL,7)*ZCSNW(JL)*&
    & (PQMLEV(JL)-ZQSSN)*ZRG*ZRTMST
+  ELSE
+    PEVAPSNW(JL)=0.0_JPRB
+  END IF
+
 ENDDO
 
 !*         3.3  COMPUTE SURFACE FLUXES FOR TILES
@@ -587,6 +597,15 @@ IF (KSTEP == 0) THEN
   ZTSRF(KIDIA:KFDIA,6)=PTSAM1M(KIDIA:KFDIA,1)
   ZTSRF(KIDIA:KFDIA,7)=PTSNOW(KIDIA:KFDIA)
   ZTSRF(KIDIA:KFDIA,8)=PTSAM1M(KIDIA:KFDIA,1)
+  IF (LEFLAKE) THEN
+    DO JL=KIDIA,KFDIA
+      IF(PHLICE(JL) > RH_ICE_MIN_FLK ) THEN
+        ZTSRF(JL,9)=PTLICE(JL)
+      ELSE
+        ZTSRF(JL,9)=PTLWML(JL)
+      ENDIF
+    ENDDO
+  ENDIF
 
   ZCOEF1=1.0_JPRB/(RG*PRVDIFTS*PTSTEP)
   DO JTILE=1,KTILES
@@ -684,6 +703,8 @@ DO JL=KIDIA,KFDIA
   PBUOMPP(JL)=ZBUOMTI(JL,JTILE)
   PZDLPP(JL)=ZZDLTI(JL,JTILE)
 ENDDO
+
+
 
 IF (LHOOK) CALL DR_HOOK('SURFEXCDRIVER_CTL_MOD:SURFEXCDRIVER_CTL',1,ZHOOK_HANDLE)
 CONTAINS

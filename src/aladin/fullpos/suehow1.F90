@@ -6,7 +6,6 @@ SUBROUTINE SUEHOW1(KDGLG,&
  & KLA,KLON,KLONN,KLOS,KLOSS,&
  & PDLAT,PDLO,PDLO1,PDLO2,PDLO3)  
 
-#ifdef DOC
 !**** *SUEHOW1* - Computes the coordinates of nearest points of an
 !****             interpolation point for FULL-POS/ALADIN.
 !****
@@ -137,16 +136,15 @@ SUBROUTINE SUEHOW1(KDGLG,&
 !     Modifications
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!--------------------------------------------------------------------
-#endif
+!     ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ---------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFRSTLOFF 
@@ -173,7 +171,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO(KLEN)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO1(KLEN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO2(KLEN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO3(KLEN) 
-!     OUTPUT:
+
+!     ---------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZYIN(KDGSA:KDGEN)
 
 INTEGER(KIND=JPIM) :: ILA, ILA1, ILA10, ILA11, ILA12, ILA2, ILA3,&
@@ -186,11 +186,12 @@ REAL(KIND=JPRB) :: ZDLON, ZDLONN, ZDLOS, ZDLOSS, ZDXN, ZDXNN,&
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ---------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEHOW1',0,ZHOOK_HANDLE)
+!     ---------------------------------------------------------------------
 
 !*       0. INITIAL SETTING.
 !           ----------------
 
-IF (LHOOK) CALL DR_HOOK('SUEHOW1',0,ZHOOK_HANDLE)
 DO JY = KDGSA,KDGEN
   ZYIN(JY) = PDELY*REAL(JY+KFRSTLOFF-KDGUN,JPRB)
 ENDDO

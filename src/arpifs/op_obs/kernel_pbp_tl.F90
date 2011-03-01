@@ -20,7 +20,6 @@ SUBROUTINE KERNEL_PBP_TL(kis, ppsl, pbetal, pbetald, pxpl, pbp, pbpd)
 
 !     INPUTS
 !     ------
-! 
 ! kIS                  : LEGENDRE COEFFICIENT
 ! PRM(-KMU:KMU)       : GAUSSIAN ANGLES FOR THE ZENITH
 ! PBETAL(KNT,KNANG+1) : COEFFICIENTS OF LEGENDRE POLYNOM
@@ -33,11 +32,9 @@ SUBROUTINE KERNEL_PBP_TL(kis, ppsl, pbetal, pbetald, pxpl, pbp, pbpd)
 
 !     EXTERNALS.
 !     ----------
-!          
 
 !     MODIFICATIONS.
 !     -------------
-!          
 
 !     SOURCE
 !     ------

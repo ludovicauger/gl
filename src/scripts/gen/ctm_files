@@ -1,0 +1,36 @@
+:
+#ctm_files       version:  201003201
+set -euxv
+
+#=======================================================================
+#
+#     Script ctm_files     
+#     ------------------    
+#                         
+#     Purpose     : Monthly species files from ctm output 
+#     -------              
+#                               
+#                                                                
+#=======================================================================
+set +v 
+
+
+#=======================================================================
+#=======================================================================
+#   Define year, month and number of days in month
+#=======================================================================
+eomdate=$( newdate  $BASETIME  -24 )
+YYYYMM=$( substring  $eomdate  1  6 )
+  YYYY=$( substring  $eomdate  1  4 )
+    MM=$( substring  $eomdate  5  6 )
+    ND=$( substring  $eomdate  7  8 )
+D0=00
+D1=01
+echo "present year/month: YYYYMM YYYY MM and ND will be:" $YYYYMM $YYYY $MM $ND
+ 
+ echo "module load cdo"
+ cd $DATA
+ module load cdo 
+ cdo -splitvar $DATA/h${BASETIME}.nc
+
+exit

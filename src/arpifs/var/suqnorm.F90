@@ -1,5 +1,5 @@
 SUBROUTINE SUQNORM(PQNORM1,PQNORM2,PQNORM3)
-#ifdef DOC
+
 !     Purpose.
 !     --------
 !               Define the metric for digital filter Jc
@@ -22,7 +22,7 @@ SUBROUTINE SUQNORM(PQNORM1,PQNORM2,PQNORM3)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Tremolet    17-Nov-2008 Jc-DFI diagnostics in outer loop
 !     ------------------------------------------------------------------
-#endif
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0    ,ONLY : LELAM

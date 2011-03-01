@@ -12,24 +12,24 @@ SET $body_max = -1;
 CREATE VIEW obstat_radwd AS 
 SELECT
 // --------- Real part of sql request -------------
-   varno, lat, lon, press@body,
+   varno, lat, lon, vertco_reference_1@body,
 //   1     2    3     4
   obsvalue, fg_depar, an_depar, obs_error, fg_error,
 //   5        6          7          8         9   
   lores@update_1, hires@update_1, lores@update_2,
 //   10              11               12
-  fg_check_1, fg_check_2, biascorr, statid, biasctrl,
+  qc_pge, qc_l, biascorr, statid, biasctrl,
 //   13          14         15        16      17
-  press_rl,
+  vertco_reference_2,
 //   18
   elevation@radar_body, azimuth@radar_body, 
 //   19      20
 // --------- Integer part of sql request -------------
-  codetype, ident@hdr, time@hdr, date, 
+  codetype, satellite_identifier@sat, time@hdr, date, 
 //   21      22      23    24  
-  status@body, status@hdr, event1@hdr, rdbflag@hdr,
+  datum_status@body, report_status@hdr, report_event1@hdr, report_rdbflag@hdr,
 //    25          26          27          28
-  anflag, event1@body,
+  datum_anflag, datum_event1@body,
 //   29        30    
 // --------- Auxiliary part of sql request (only used in odbread.F90)
 FROM index, hdr, sat, radar, radar_body, body, update_1,update_2, errstat

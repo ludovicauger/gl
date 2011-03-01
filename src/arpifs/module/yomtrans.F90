@@ -23,6 +23,6 @@ SAVE
 INTEGER(KIND=JPIM) :: NPROMATR
 INTEGER(KIND=JPIM) :: NEPROMATR
 REAL(KIND=JPRB) :: RDISTR_E 
-
+LOGICAL         :: LMONO_TRANS
 !     ------------------------------------------------------------------
 END MODULE YOMTRANS

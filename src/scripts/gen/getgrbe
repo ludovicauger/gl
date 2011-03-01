@@ -1,0 +1,205 @@
+:
+#getgrbe       version:  20090907
+set -euxv
+
+#=======================================================================
+#
+#     Script getgrbe
+#     --------------
+#
+#     Purpose     : Retrieve GRIB error data from MARS
+#     -------
+#
+#     Usage       : getgrbe  [-c class]  [-x expver]  [-t type]
+#     -----                  [-d date]   [-h hour]
+#                            [-v lev]    [-s step]    [-p params]
+#                            [-m missing] [-o outfile] 
+#                            [-r stream]
+#
+#     Parameters  : -c class   - default $CLASS
+#     ----------    -x expver  - default $EXPVER
+#                   -t type    - default 'ef', forecast errors
+#                   -d date    - yyyymmdd (default $BASETIME(1:8))
+#                   -h hour    - hh (default $BASETIME(9:10))
+#                   -v lev     - default $LEVELS
+#                   -s step    - default $PERIOD
+#                   -p params  - default "u/v/gh/t/vo/q/r/o3/lnsp"
+#                   -m missing - default "fail" (fail if fields are missing)
+#                                or "allowed" (continue if fields are missing)
+#                   -o outfile - output error file (default errgrib)
+#                   -r stream  - default is $STREAM
+#
+#=======================================================================
+set +v
+
+USAGE1="$0  [-c class] [-x expver] [-t type] [-d date] [-h hour]"
+USAGE2="    [-v lev] [-s step] [-p params] [-m missing] [-o outfile] [-r
+stream]"
+
+errflg=0
+class=$CLASS
+expver=$EXPVER
+type=ef
+date=`echo $BASETIME | cut -c 1-8`
+hour=`echo $BASETIME | cut -c 9-10`
+lev=$LEVELS
+step=$PERIOD
+#=======================================================================
+#   Setup GEMS script and namelist variables
+#=======================================================================
+
+. gems_setup
+
+#=======================================================================
+if [[ $LOZONE = true ]] ; then
+  params="$u/$v/$gh/$t/$vo/$q/$r/$o3/$lnsp"
+else
+  params="$u/$v/$gh/$t/$vo/$q/$r/$lnsp"
+fi
+#Don't cycle forecast errors for GEMS fields
+#if [[ $LGHG = true ]] ; then
+#  params=$params$ghg_ml
+#fi
+#if [[ $LGRG = true ]] ; then
+#  params=$params$grg_ml
+#fi
+#if [[ $LAERO = true ]] ; then
+#  params=$params$aero_ml
+#fi
+missing=fail
+outfile=errgrib
+stream=$STREAM
+ 
+while getopts c:x:t:d:h:v:s:p:m:o:r: option
+do
+  case $option in
+    c) class=$OPTARG;;
+    x) expver=$OPTARG;;
+    t) type=$OPTARG;;
+    d) date=$OPTARG;;
+    h) hour=$OPTARG;;
+    v) lev=$OPTARG;;
+    s) step=$OPTARG;;
+    p) params=$OPTARG;;
+    m) missing=$OPTARG;;
+    o) outfile=$OPTARG;;
+    r) stream=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE1 >&2
+  echo $USAGE2 >&2
+  exit 1
+fi
+
+if [[ $missing != fail  &&  $missing != allowed ]] ; then
+  echo "Invalid value for parameter 'missing'"
+  echo "Permitted values are 'fail' and 'allowed'"
+  exit 3
+fi
+
+#=======================================================================
+#   Are fields allowed to be missing?
+#=======================================================================
+
+if [[ $missing = allowed ]] ; then
+  expect="expect=any,"
+else
+  expect=""
+fi
+
+#=======================================================================
+#  Re Initialization needed for BC-project
+#=======================================================================
+
+if [[ $REINITIALIZE = true ]] ; then
+  expver=$REINIEXPVER
+  class=$REINICLASS
+  stream=$REINISTREAM
+fi
+
+#=======================================================================
+#   Extract error fields from MARS
+#=======================================================================
+
+if [[ $ENDANENS -gt 0 ]] ; then
+  # Only the control member (number=0) computes ea/ef fields
+  numstr="number=0,"
+else
+  numstr=""
+fi
+
+prevdate=$( newdate  ${date}${hour}  -$step )
+date=`echo  $prevdate  |  cut  -c1-8`
+hour=`echo  $prevdate  |  cut  -c9-10`
+
+$MARS_CMD  <<EOF
+  retrieve,
+    stream=$stream,
+    class=$class,expver=$expver,date=$date,time=$hour,step=$step,
+    levtype=ml,level=1/to/$lev,repres=gg,type=$type,$numstr
+    param=$params,$expect
+    target="out_ua".
+EOF
+
+if [[ ( $FAMILY = */make* || $FAMILY = */inicond/* ) ]] ; then
+  $MARS_CMD <<EOF
+    read,
+      source="out_ua",param=r,level=1,expect=any,target="_rh1".
+EOF
+
+  [[ -s _rh1 ]]  &&  touch  $WDIR/ini_rh
+fi
+
+if [[ $LATOVS = true ]] ; then
+  channelt="1/2/3/4/5/6/7/8/9/10/11/12/13/14/15/22/23/24/25/26/27"
+  channelat="/28/29/30/31/32/33/34/35/36/37/38/39/40/41/42/43/44/45/46/47"
+  slash='/'
+else
+  channelt=""
+  channelat=""
+  slash=""
+fi
+
+if [[ $LSSMI = true ]] ; then
+  channelssmi="48/49/50/51/52/53/54"
+else
+  channelssmi=""
+  slash=""
+fi
+
+if [[ $LATOVS = true  ||  $LSSMI = true ]] ; then
+  channels=${channelt}${channelat}${slash}${channelssmi}
+
+  $MARS_CMD  <<EOF
+    retrieve,
+      stream=$stream,
+      class=$class,expver=$expver,date=$date,time=$hour,step=$step,
+      levtype=sfc,channel=$channels,level=off,repres=gg,type=$type,$numstr
+      param=194,expect=any,
+      target="out_rad".
+EOF
+ 
+  cat out_ua out_rad > $outfile
+
+  if [[ $FAMILY = */make* || $FAMILY = */inicond/* ]] ; then
+    $MARS_CMD  <<EOF
+      read,
+        source="out_rad",param=194,channel=9,expect=any,
+        target="channel9".
+EOF
+
+    [[ -s channel9 ]]  &&  touch  $WDIR/ini_channel9
+    echo "after channel9"
+  fi
+else
+  mv out_ua $outfile
+fi
+
+exit

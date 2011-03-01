@@ -1,5 +1,4 @@
-SUBROUTINE SC2RDG (YD_PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP,KFSTA,KFEND,KPROMA)
-#ifdef DOC
+SUBROUTINE SC2RDG (YD_PGPBUF,KJUMP,KSTA,KEND,PGP,KFSTA,KFEND,KPROMA)
 
 !**** *SC2RDG* - Read in gridpoint array from work file
 
@@ -11,7 +10,6 @@ SUBROUTINE SC2RDG (YD_PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP,KFSTA,KFEND,KPROMA)
 !        *CALL* *SC2RDG(...)
 
 !        --------------------  PGPBUF  - grid-point buffer
-!                              KPCT    - packet number  - useless now
 !                              KJUMP   - points to first column
 !                                        processed by this call
 !                              KSTA    - starting point in pct
@@ -46,7 +44,6 @@ SUBROUTINE SC2RDG (YD_PGPBUF,KPCT,KJUMP,KSTA,KEND,PGP,KFSTA,KFEND,KPROMA)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMDIM   , ONLY : NPROMA
@@ -57,7 +54,6 @@ USE GRIDPOINT_BUFFERS_MIX , ONLY : GRIDPOINT_BUFFER
 IMPLICIT NONE
 
 TYPE(GRIDPOINT_BUFFER),INTENT(IN)    :: YD_PGPBUF 
-INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KJUMP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 

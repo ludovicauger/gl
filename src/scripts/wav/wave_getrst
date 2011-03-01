@@ -1,0 +1,765 @@
+:
+#wave_getrst version:  20100430
+set -euxv
+########################################################################
+#                                                                      #
+#     Script wave_getrst                                               #
+#     ------------------                                               #
+#                                                                      #
+#     Purpose     : prepares initial restart files for the wave model  #
+#     -------       from grib data                                     #
+#                                                                      #
+#     Usage       : wave_getrst  [-c class]  [-x expver]  [-t type]    #
+#     -----                      [-d date]   [-h hour]    [-p step]    #
+#                                 [-i]  [-f]  [-r stream]  [-s wstream] [-m number] #
+#                                [-R wamresol] [-F wamnfre] [-N wamnang]
+#
+#     Parameters  : -c class   - default $INICLASS
+#     ----------    -x expver  - default $INIEXPVER
+#                   -t type    - default an
+#                   -d date    - yyyymmdd (default $BASETIME(1:8))
+#                   -h hour    - hh (default $BASETIME(9:10))
+#                   -p step    - default 0
+#                   -i         - performs mars request with appropriate 
+#                                initial conditions.
+#                                Spatial and/or spectral interpolation
+#                                will be performed if required.
+#                                Change to the grib headers will be made.
+#                   -f         - directs output to the FDB. It is
+#                                not active when the -t option is fc !!
+#                                In that case, output is written to disk.
+#                   -r stream  - initial atmospheric data stream,
+#                                default $INISTREAM (only used for coupled
+#                                runs. See wdstream below).
+#                   -s wstream - initial wave model data stream, 
+#                                if not specified its value will be
+#                                determined to be in line with $stream
+#                                see wave_find_stream
+#                   -m number  - EPS ensemble number (default 0)
+#                   -R wamresol - wam model resolution (default $WAMRESOL)
+#                   -F wamnfre - wam model number of frequencies (default $WAMNFRE)
+#                   -N wamnfre - wam model number of directions (default $WAMNANG)
+#
+#     Environment :                                                    #
+#                                                                      #
+#                                                                      #
+#  JEAN  BIDLOT      ECMWF            MARCH  1998                      #
+########################################################################
+#wave_getrst
+set +v
+
+USAGE1="$0  [-c class]  [-x expver]  [-t type]  [-d date]  [-h hour]"
+USAGE2="    [-p step]   [-i] [-f] [-r stream] [-s wstream] [-m number]" 
+USAGE3="    [-R wamresol] [-F wamnfre] [-N wamnang]" 
+
+errflg=0
+class=$INICLASS
+expver=$INIEXPVER
+type=an
+date=`echo $BASETIME | cut -c 1-8`
+hour=`echo $BASETIME | cut -c 9-10`
+step=0
+lprocspec=no
+lfdbioout=F
+stream=$INISTREAM
+number=0
+wstream=xxxx
+
+
+wamresol=$WAMRESOL
+wamnfre=$WAMNFRE
+wamnang=$WAMNANG
+
+while getopts c:x:t:d:h:p:r:s:m:R:F:N:if option
+do
+  case $option in
+    c) class=$OPTARG;;
+    x) expver=$OPTARG;;
+    t) type=$OPTARG;;
+    d) date=$OPTARG;;
+    h) hour=$OPTARG;;
+    p) step=$OPTARG;;
+    r) stream=$OPTARG;;
+    m) number=$OPTARG;;
+    s) wstream=$OPTARG;;
+    i) lprocspec=yes;;
+    f) lfdbioout=T;;
+    R) wamresol=$OPTARG;;
+    F) wamnfre=$OPTARG;;
+    N) wamnang=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE1 >&2
+  echo $USAGE2 >&2
+  echo $USAGE3 >&2
+  exit 1
+fi
+
+#=======================================================================
+date_couple=1998062900
+date_new_spectra=1998062900
+date_medite25=1998102612
+#=======================================================================
+
+%include <wave_find_stream>
+typeset -fx wave_find_stream
+
+# if wstream was not provided it will be specified in accordance with stream
+wave_find_stream $stream
+initial_nlocgrb=$nlocgrb
+if [[ $wstream = xxxx ]] ; then
+  wstream=$wamstream
+fi
+
+dom=$(substring ${wamresol}000000 1 6)
+
+# check if request can be handled
+if [[ $dom = medite ]] ; then
+  if [[ $class = od && $expver = 0001 && \
+                       ${date}${hour} -le $date_medite25 ]] ; then
+    set +vx
+    echo ' '
+    echo ' Initial operational spectra do not exist before '$date_medite25
+    echo ' Please restart your experiment with the cold start option on'
+    echo ' '
+    set -vx
+    exit 1
+  else
+    old_ops=no
+  fi
+else
+  if [[ $class = od && $expver = 0001 && $wstream = wave && \
+                       ${date}${hour} -le $date_new_spectra ]] ; then
+    set +vx
+    echo ' initial spectra will be of the old type. It must be converted'
+    echo ' to the new type. convert_grbspec will be called for that purpose'
+    echo ' !!!! Alternatively you could restart from ERA40 !!!' 
+    set -vx
+    old_ops=yes
+  else
+    old_ops=no
+  fi
+fi
+
+#=======================================================================
+#  PARAMETER needed for Hindcasts
+#=======================================================================
+
+refdate=""
+ldate=$date
+if [[ "$stream" = "ENFH" ]] ; then
+  refdate="hdate=$date,"
+  ldate=$HC_REFDATE
+fi
+
+validtime=$( newdate ${date}${hour} ${step} )
+
+#=======================================================================
+# Make some additional request statements for seasonal and monthly suites 
+#=======================================================================
+
+mars_system=""
+mars_method=""
+mars_ensnum=""
+mars_origin=""
+mars_refdate=""
+
+if [[ $initial_nlocgrb = @(15|23) ]] ; then
+  mars_system="SYSTEM=$OCSYSTEM,"
+  mars_method="METHOD=$OCMETHOD,"
+  mars_ensnum="NUMBER=0,"
+ if [[ $stream = @('mnfc'|'mnfh') ]] ; then
+  mars_origin="ORIGINE=ECMWF,"
+ fi
+ if [[ $stream = 'mnfh' ]] ; then
+  mars_refdate="REFDATE=$HC_REFDATE,"
+ fi
+elif [[ $initial_nlocgrb = @(26) ]] ; then
+  mars_refdate="REFDATE=$HC_REFDATE,"
+fi
+
+# VAREPS - Define EPS NUMBER
+
+ENDANENS=${ENDANENS:=0}
+if [[ $type = @(pf|cf|cv) || ($ENDANENS -gt 0 && $stream = ENDA) ]] ; then
+  mars_ensnum="number=${number},"
+elif [[ $stream = ENDA ]] ; then
+  mars_ensnum="number=${ININUMBER:=0},"
+fi
+
+#=======================================================================
+# Date and type in GRIB header: always reset to type=an and to validity time
+#=======================================================================
+
+vdate=$( echo $validtime  |  cut -c1-8  )
+vhour=$( echo $validtime  |  cut -c9-10 )
+
+# get the the ifs and wave model stream numbers and grib table number
+run_stream=${OC_STREAM:=${STREAM:=da}}
+wave_find_stream $run_stream
+wamstream=$wamstream
+nlocgrb=$nlocgrb
+
+typeset -l grib_stream
+if [[ $run_stream = DA ]] ; then
+  grib_stream=oper
+else
+  grib_stream=$run_stream
+fi
+
+# specify if there is a special FDB data access if grib2fdb is used
+if [[ $wamstream = @(wamf|mnfw|mfhw|wasf|wams) ]] ; then
+   fdb_dir="-s seas "
+else
+   fdb_dir=""
+fi
+
+irefdate=${HC_REFDATE:=0}
+
+nang=$wamnang
+nfre=$wamnfre
+typeset -i index_sys
+index_sys=50
+((index_sys=index_sys+$nang))
+((index_sys=index_sys+$nfre))
+typeset -i index_met
+index_met=51
+((index_met=index_met+$nang))
+((index_met=index_met+$nfre))
+typeset -i index_irf
+index_irf=52
+((index_irf=index_irf+$nang))
+((index_irf=index_irf+$nfre))
+
+#======================================================================
+#
+# 2. Get initial data
+#
+#======================================================================
+
+if [[ $dom = medite ]] ; then
+  if [[ $class = e4 ]] ; then
+#   in case the medite25 run is started with era40 data
+    domain=g
+  else
+    domain=m
+  fi
+else
+  domain=g
+fi
+
+if [[ $wamresol = global150 ]] ; then
+  grid='1.5/1.5'
+  area=' 81./ 0./ -81./358.5'
+  grid_par="GRID=${grid},"
+  ar_par="AR=${area},"
+elif [[ $wamresol = global300 ]] ; then
+  grid='3.0/3.0'
+  area=' 81./ 0./ -78./357.0'
+  grid_par="GRID=${grid},"
+  ar_par="AR=${area},"
+else
+  grid_par=""
+  ar_par=""
+fi
+
+laqua=${LAQUA:=false}
+if [[ $laqua = true ]] ; then
+  grid_par=""
+  ar_par=""
+fi
+
+#====================================================================
+#   GET INITIAL DATA FROM GRIB FIELDS
+#====================================================================
+
+
+sfilename=wam_specwavein
+
+#.
+# Clean fdb if spectra are put back in the fdb !!!!
+#.
+if [[ $lprocspec = yes ]] ; then
+  if [[ $lfdbioout = T ]] ; then
+    enda_member=""
+    if [[ $stream = @(enda|ENDA) ]];then
+      enda_member="-N %MEMBER:0%"
+    fi
+    rmfdb.sh -f 0 -c $CLASS -s $wamstream -v $EXPVER -d $domain \
+             -D $vdate -T ${vhour}00 -t an $enda_member
+   fi
+fi
+
+if [[ $old_ops = yes ]] ; then
+#
+# retrieve the old type of grib wave spectra
+# this is quite obsolete, it might be better to start from ERA40.
+#
+  if [[ $hour -ne 12 && $date -lt 19980120 ]] ; then
+    set +vx
+    echo 'THERE IS NO SPECTRA IN THE ARCHIVE OUTSIDE 12Z'
+    echo 'PLEASE CHANGE INITIAL DATE ACCORDINGLY'
+    set -vx
+    exit 2
+  fi
+  if [[ $wamresol != global50 && $date${hour} -ge 1996120418 ]] ; then
+    set +vx
+    echo 'THERE IS NO SPECTRA IN THE ARCHIVE ON A REGULAR GRID  '
+    echo 'AFTER 1996120418'
+    echo 'INTERPOLATION WILL BE USED TO CREATE ONE.'
+    set -vx
+  fi
+  if [[ $wamresol = global50 && $date${hour} -lt 1996120418 ]] ; then
+    set +vx
+    echo 'THERE IS NO SPECTRA IN THE ARCHIVE ON AN IRREGULAR GRID  '
+    echo 'BEFORE 1996120418'
+    echo 'INTERPOLATION WILL BE USED TO CREATE ONE.'
+    set -vx
+  fi
+
+  if [[ $old_ops = yes ]] ; then
+    if [[ ${date}${hour} -ge 1996120418 ]] ; then
+      opti="2"
+    else
+      opti="1"
+    fi
+  fi
+
+  # get wave spectra
+  #=================
+
+  if [[ $opti -eq 2 ]] ; then
+
+    $MARS_CMD <<EOF
+      RETRIEVE,
+        LEVTYPE=SFC,
+        TYPE=$type,
+        STREAM=$wstream,
+        $refdate
+        CLASS=$class,
+        EXPVER=$expver,
+        LEVEL=OFF,
+        PARAM=250,
+        REPRES=LL,
+        STEP=$step,
+        TIME=$hour,
+        DATE=$ldate,
+        DOMAIN=N,
+        TARGET="grib_in"
+      RETRIEVE,
+        DOMAIN=S
+EOF
+  else
+    $MARS_CMD <<EOF
+      RETRIEVE,
+        LEVTYPE=SFC,
+        TYPE=$type,
+        STREAM=$wstream,
+        $refdate
+        CLASS=$class,
+        EXPVER=$expver,
+        LEVEL=OFF,
+        PARAM=250,
+        REPRES=LL,
+        STEP=$step,
+        TIME=$hour,
+        DATE=$ldate,
+        DOMAIN=G,
+        TARGET="grib_in"
+EOF
+  fi
+
+  # convert parameter 250 into parameter 251
+  convert_grbspec -i grib_in -o grib_251  || {
+    ls -lsa
+    echo "\n\n\t\tconvert_grbspec FAILED\n\n"
+    echo "\n\n\t\t$0  ABORTS\n\n"
+    exit 3
+  }
+
+  interpol=T
+
+else
+#
+# retrieve the new type of wave spectra
+#
+
+  # get wave spectra
+  #=================
+
+  if [[ $lprocspec = yes ]] ; then
+    rm -f input_field
+  # Check if data are still on FDB but need to
+  # probe first field if unsure of the wave spectral resolution.
+   $MARS_CMD <<EOF
+    RETRIEVE,
+      LEVTYPE=SFC,
+      TYPE=$type,
+      STREAM=$wstream,
+      $refdate
+      CLASS=$class,
+      EXPVER=$expver,
+      LEVEL=OFF,
+      PARAM=251,
+      DIRECTION=1,
+      FREQUENCY=1,
+      REPRES=LL,
+      STEP=$step,
+      TIME=$hour,
+      DATE=$ldate,
+      DOMAIN=${domain},
+      DATABASE=fdb,
+      $mars_system
+      $mars_method
+      $mars_ensnum
+      EXPECT=any,
+      TARGET="input_field"
+EOF
+
+   if [[ -s input_field ]] ; then
+
+     rm -f wam_grid_tables
+     ln -s $DATA/$wamresol/wam_grid_tables_${wamnfre}_${wamnang} wam_grid_tables
+     intwaminput || {
+       ls -lsa
+       echo "\n\n\t\tintwaminput  FAILED\n\n"
+       echo "\n\n\t\t$0  ABORTS\n\n"
+       exit 4
+     }
+
+     nang=$(grep NANG wave_spectral_resolution | awk '{print$2}')
+     nfre=$(grep NFRE wave_spectral_resolution | awk '{print$2}')
+     # check whether interpolation is needed after all.
+     interpol=$(grep INTERPOL wave_spectral_resolution | awk '{print$2}')
+     rm -f input_field
+
+     mars_direction="DIRECTION=1/to/${nang},"
+     mars_frequency="FREQUENCY=1/to/${nfre},"
+   else
+     # The data will come from mars. We can request all directions and frequencies.
+     mars_direction="DIRECTION=all,"
+     mars_frequency="FREQUENCY=all,"
+     interpol=T
+   fi
+
+  else
+    nang=$wamnang
+    nfre=$wamnfre
+    mars_direction="DIRECTION=1/to/${nang},"
+    mars_frequency="FREQUENCY=1/to/${nfre},"
+    interpol=F
+  fi
+
+  # retrieve all spectral fields
+
+  $MARS_CMD <<EOF
+    RETRIEVE,
+      LEVTYPE=SFC,
+      TYPE=$type,
+      STREAM=$wstream,
+      $refdate
+      CLASS=$class,
+      EXPVER=$expver,
+      LEVEL=OFF,
+      PARAM=251,
+      $mars_direction
+      $mars_frequency
+      REPRES=LL,
+      STEP=$step,
+      TIME=$hour,
+      DATE=$ldate,
+      DOMAIN=${domain},
+      $mars_system
+      $mars_method
+      $mars_ensnum
+      $mars_origin
+      $mars_refdate
+      TARGET="grib_251"
+EOF
+
+fi
+
+if [[ $interpol = T ]] ; then
+# interpolate to current wave model grid and to spectral resolution
+  mv grib_251 input_field
+  rm -f wam_grid_tables 
+  ln -s $DATA/$wamresol/wam_grid_tables_${wamnfre}_${wamnang} wam_grid_tables
+  intwaminput || {
+    ls -lsa
+    echo "\n\n\t\tintwaminput FAILED\n\n"
+    echo "\n\n\t\t$0  ABORTS\n\n"
+    exit 1
+  }
+  mv output_field grib_251
+fi
+
+#
+# Get drag coefficient with waves
+# ===============================
+
+cdfilename=wam_cdwavein
+
+$MARS_CMD <<EOF
+  RETRIEVE,
+  LEVTYPE=SFC,
+  TYPE=$type,
+  STREAM=$wstream,
+  $refdate
+  CLASS=$class,
+  EXPVER=$expver,
+  LEVEL=OFF,
+  PARAM=233,
+  REPRES=LL,
+  STEP=$step,
+  TIME=$hour,
+  DATE=$ldate,
+  DOMAIN=${domain},
+  $grid_par
+  $ar_par
+  $mars_system
+  $mars_method
+  $mars_origin
+  $mars_refdate
+  $mars_ensnum
+  TARGET="cdwavein"
+EOF
+
+
+if [[ $lprocspec = yes ]] ; then
+# interpolate to current wave model grid.
+# if no interpolation was needed, a copy of the input file will be
+# returned
+  mv cdwavein input_field
+  rm -f wam_grid_tables
+  ln -s $DATA/$wamresol/wam_grid_tables_${wamnfre}_${wamnang} wam_grid_tables
+  intwaminput || {
+    ls -lsa
+    echo "\n\n\t\tintwaminput FAILED\n\n"
+    echo "\n\n\t\t$0  ABORTS\n\n"
+    exit 2
+  }
+  mv output_field cdwavein
+fi
+
+#
+# forcing wind speed as modified by the wave model analysis
+# if available
+# =============================================================
+#
+ufilename=wam_uwavein
+if [[ $old_ops = no ]] ; then
+
+  $MARS_CMD  <<EOF
+    RETRIEVE,
+      LEVTYPE=SFC,
+      TYPE=$type,
+      STREAM=$wstream,
+      $refdate
+      CLASS=$class,
+      EXPVER=$expver,
+      LEVEL=OFF,
+      PARAM=245,
+      REPRES=LL,
+      STEP=$step,
+      TIME=$hour,
+      DATE=$ldate,
+      DOMAIN=${domain},
+      $grid_par
+      $ar_par
+      $mars_system
+      $mars_method
+      $mars_ensnum
+      $mars_origin
+      $mars_refdate
+      TARGET="grib_10wspeed"
+EOF
+
+  if [[ $lprocspec = yes ]] ; then
+  # interpolate to current wave model grid.
+  # if no interpolation was needed, a copy of the input file will be
+  # returned
+    mv grib_10wspeed input_field
+    rm -f  wam_grid_tables
+    ln -s $DATA/$wamresol/wam_grid_tables_${wamnfre}_${wamnang} wam_grid_tables
+    intwaminput || {
+      ls -lsa
+      echo "\n\n\t\tintwaminput FAILED\n\n"
+      echo "\n\n\t\t$0  ABORTS\n\n"
+      exit 3
+    }
+    mv output_field grib_10wspeed
+  fi
+
+fi
+
+#
+# get surface wind components
+# ===========================
+
+windfilename=wam_sfcwindin
+
+wamanlen=${WAMANLEN:=-1}
+wamfclen=${WAMFCLEN:=-1}
+
+if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
+  # coupled run
+  wdclass=$class
+  wdexpver=$expver
+  wdstream=$stream
+  if [[ $lfdbioout = T ]] ; then
+    # the sea ice fraction data will be processed and written to fdb by inidata
+    iceparam=''
+  else
+    if [[ $INICI = true ]] ; then
+      iceparam=/${ci}
+    else
+      iceparam=/${st}
+    fi
+  fi
+else
+  # stand alone
+  wdclass=${INIWDCLASS:=$INICLASS}
+  wdexpver=${INIWDEXPVER:=$INIEXPVER}
+  wdstream=${INIWDSTREAM:=$stream}
+  if [[ $INICI = true ]] ; then
+    iceparam=/${ci}
+  else
+    iceparam=/${st}
+  fi
+fi
+
+laqua=${LAQUA:=false}
+
+if [[ $STREAM = MAED ]] ; then 
+  iceparam=/${ci}
+fi
+
+if [[ $laqua = true ]] ; then
+  param=10U/10V
+else
+  param=10U/10V${iceparam}
+fi
+
+
+$MARS_CMD <<EOF
+  RETRIEVE,
+    LEVTYPE=SFC,
+    TYPE=$type,
+    STREAM=$wdstream,
+    $refdate
+    CLASS=$wdclass,
+    EXPVER=$wdexpver,
+    LEVEL=OFF,
+    PARAM=${param},
+    REPRES=GG,
+    STEP=$step,
+    TIME=$hour,
+    DATE=$ldate,
+    $mars_system
+    $mars_method
+    $mars_ensnum
+    $mars_origin
+    $mars_refdate
+    TARGET="grib_10uvice"
+EOF
+
+#=======================================================================
+#  Generate parameter lists for grib_set
+#=======================================================================
+
+key=mars.date
+if [[ ${RUNHINDCAST:-0} == 1 ]] ; then
+  key=dataDate
+fi
+
+slist="$key=$vdate,hour=$vhour,step=0,class=$CLASS,type=an,expver:s=$EXPVER,"
+
+if [[ $nlocgrb = 15 ]] ; then
+  enlist="number=0,"
+  oclist="localDefinitionNumber=$nlocgrb,system=$OCSYSTEM,method=$OCMETHOD,"
+  s1list=${slist}${oclist}${enlist}"stream=$grib_stream"
+  swlist=${slist}${oclist}${enlist}"stream=$wamstream"
+  sw251list=${slist}${enlist}"stream=$wamstream,systemNumber=$OCSYSTEM,"\
+            "methodNumber=$OCMETHOD"
+elif [[ $nlocgrb = 23 ]] ; then
+  enlist="number=0,numberOfForecastsInEnsemble=0,"
+  oclist="localDefinitionNumber=$nlocgrb,system=$OCSYSTEM,method=$OCMETHOD,refdate=$irefdate,"
+  s1list=${slist}${oclist}${enlist}"stream=$grib_stream"
+  swlist=${slist}${oclist}${enlist}"stream=$wamstream"
+  sw251list=${slist}${enlist}"stream=$wamstream,systemNumber=$OCSYSTEM,"\
+            "methodNumber=$OCMETHOD,referenceDate=$irefdate"
+else
+  s1list=${slist}"stream=$grib_stream"
+  swlist=${slist}"stream=$wamstream"
+  sw251list=${slist}"stream=$wamstream"
+fi
+
+#=======================================================================
+#  Ensemble data assimilation
+#=======================================================================
+
+s1base=$s1list
+swbase=$swlist
+sw251base=$sw251list
+
+endamembers=$(( ENDANENS + 1 ))
+start=0
+end=$endamembers
+if [[ $INISTREAM = ENDA  &&  ${INIENDANENS:=0} -ge $ENDANENS ]] ; then
+  start=$number
+  end=$(( number + 1 ))
+fi
+
+membercounter=$start
+while (( $membercounter < $end )) ; do
+
+  if [[ $ENDANENS -gt 0 ]] ; then
+    endaparm=",perturbationNumber=$membercounter,numberOfForecastsInEnsemble=$endamembers"
+  else
+    endaparm=""
+  fi
+  s1list=${s1base}${endaparm}
+  swlist=${swbase}${endaparm}
+  sw251list=${sw251base}${endaparm}
+
+#   Change grib headers to EXPVER and CLASS
+#   Change grib headers from type 'fc' to type 'an'
+
+  if [[ $type = fc ]] ; then
+    grib_set  -s $sw251list  grib_251  $WDIR/$sfilename
+    grib_set  -s $swlist  cdwavein  $WDIR/$cdfilename
+    [[ $old_ops = no ]] && grib_set  -s $swlist  grib_10wspeed  $WDIR/$ufilename
+    grib_set  -s $s1list  grib_10uvice  $WDIR/$windfilename
+  elif [[ $lprocspec = yes ]] ; then
+    grib_set  -s $sw251list  grib_251  $WDIR/$sfilename
+    grib_set  -s $swlist  cdwavein  $WDIR/$cdfilename
+    [[ $old_ops = no ]] && grib_set  -s $swlist  grib_10wspeed  $WDIR/$ufilename
+    grib_set  -s $s1list  grib_10uvice  $WDIR/$windfilename
+    if [[ $lfdbioout = T ]] ; then
+      grib2fdb  -f $WDIR/$sfilename
+      grib2fdb  -f $WDIR/$cdfilename
+      [[ $old_ops = no ]] && grib2fdb  -f $WDIR/$ufilename
+      grib2fdb  -f $WDIR/$windfilename
+    fi
+  else
+    cp grib_251 $WDIR/$sfilename
+    cp cdwavein $WDIR/$cdfilename
+    [[ $old_ops = no ]] && cp grib_10wspeed $WDIR/$ufilename
+    cp grib_10uvice $WDIR/$windfilename
+  fi
+
+  ((membercounter = membercounter + 1 ))
+done
+
+rm -f wam_grid_tables grib_251 cdwavein grib_10wspeed grib_10uvice
+
+ls -lsa
+
+exit

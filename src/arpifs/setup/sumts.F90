@@ -1,7 +1,5 @@
 SUBROUTINE SUMTS
 
-#ifdef DOC
-
 !**** *SUMTS* - SET UPS FOR TOVS RAD. TRANSFER CODE
 
 !     PURPOSE.
@@ -27,7 +25,6 @@ SUBROUTINE SUMTS
 !     --------------
 !        ORIGINAL : 04-08-19
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPRB, JPIM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

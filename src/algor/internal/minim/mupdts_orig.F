@@ -1,4 +1,5 @@
       subroutine mupdts_orig (sscale,inmemo,n,m,nrz)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c

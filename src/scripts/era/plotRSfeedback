@@ -1,0 +1,76 @@
+:
+#plotTimeSeries                version:  20050512
+
+set -aeux
+
+. plot_functions 
+
+
+if [  $1 = "day" ] ; then
+   plot_interval || exit 0
+fi
+
+#
+#
+PSDIR=/$ERAPRODUCTS/$EXPVER/rstime
+
+CHECK_DIR $RASTA
+CHECK_DIR $PSDIR
+
+#=======================================================================
+# seqgraf 
+#=======================================================================
+
+#
+[[ $1 = "day" || $1 = "month" || $1 = "year" ]] || exit
+
+if [  $1 = "day" ] ; then
+  P=1
+  COBT="'AL'"
+elif [ $1 = "month" ] ; then
+#  P=$2
+  P=2
+  if [ P -eq 1 ] ; then
+     COBT="'AL'"
+  else
+     #COBT="'00','06','12','18','AL'"
+     COBT="'AL'"
+  fi
+elif [ $1 = "year" ] ; then
+  P=2
+  COBT="'00','06','12','18','AL'"
+else
+  exit
+fi
+
+rm -f fort.*
+
+UNIT=150
+for F in $(ls $RASTA/sttppl_*.$P ) ; do
+   UNIT=`expr $UNIT + 1`
+   ln -s $F fort.$UNIT
+done 
+
+#for AREA in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 ; do
+for AREA in 1 2 3 4 5 ; do
+
+cat > namelist << EOF
+ &AREA MNRG=$AREA,99999 /   
+ &ELEM MELP=13193,12001,99999 /   
+ &LEVL HGTP=1000.,850.,500.,250.,100.,70.,50.,30.,20.,10.,99999. /   
+ &OBST COBT=$COBT /   
+ &TWIN ITSTA=19000101,ITEND=20500101 /   
+ &BRSN IGBR=1,1,0,1 /   
+ &DRGA IGFA=1,1,0   /   
+ &NGRA MLP=1,NGRAPH=1,NPNEW=2400 /   
+EOF
+#
+export TRAP_FPE="ALL=TRACE,ABORT"
+#
+seqgraf < namelist || exit
+
+mv ps $PSDIR/rstime_${AREA}_$1.ps
+
+done
+#
+exit

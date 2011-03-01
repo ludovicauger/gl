@@ -1,14 +1,5 @@
 SUBROUTINE SUEMETRIC(KSMAX,PMET,PMETDER,PMETKE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NSPECG
-USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NPME
-USE YEMDIM   , ONLY : NISNAX
-
-#ifdef DOC
-
 !**** *SUEMETRIC* - Compute metric for spectral norms computation - Aladin.
 
 !     Purpose.
@@ -51,7 +42,15 @@ USE YEMDIM   , ONLY : NISNAX
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NMSMAX   ,NSPECG
+USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NPME
+USE YEMDIM   , ONLY : NISNAX
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KSMAX 
@@ -59,15 +58,18 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMET(NSPECG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETDER(NSPECG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETKE(NSPECG) 
 
-INTEGER(KIND=JPIM) :: IN, ISPE, JM, JN
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: ISPE, JM, JN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEMETRIC',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    ZONAL TRUNCATION
 !              ----------------
 
-IF (LHOOK) CALL DR_HOOK('SUEMETRIC',0,ZHOOK_HANDLE)
 KSMAX=NMSMAX
 
 !*       2.    METRIC
@@ -82,5 +84,6 @@ DO JM=0,NMSMAX
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEMETRIC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEMETRIC

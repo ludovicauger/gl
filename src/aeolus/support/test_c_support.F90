@@ -5,7 +5,8 @@ program test_c_support
   !  Modifications:
   !     16-Jan-2008  J. de Kloe phase out integer kind i_ 
   !     26-Jan-2009  J. de Kloe add new tests for is_dir, system_cmd
-  !
+  !     20-Mar-2009  J. de Kloe made creation of the dummy testfile for the
+  !                             remove() test a bit more robust
   !  #]
   !  #[ use statements
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -61,7 +62,7 @@ program test_c_support
   filename = "dummyfile.txt"
   print *,"creating test file: ",trim(filename)
   fileunit = get_lun()
-  open(unit=fileunit,file=filename,status="new",action="write",err=998)
+  open(unit=fileunit,file=filename,status="replace",action="write",err=998)
   write(fileunit,"(a)",err=999) "some dummy text"
   close(unit=fileunit)
   call free_lun(fileunit)

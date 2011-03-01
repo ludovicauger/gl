@@ -3,6 +3,27 @@ SUBROUTINE CALICO
 !   CALICO : Initialisation des ecart-types d'erreur d'observation
 !   ------   et des ecart-types d'erreur de representativite
 !--------------------------------------------------------------------
+!  But : initialisation  des ecart-types d'erreur d'observation et des
+!  ---   ecart-types d'erreur de representativite pour tous les parametres;
+!        mise a jour des pressions manquantes
+!--------------------------------------------------------------------
+!  Sequence d'appel     : CALL CALICO
+!  ----------------
+!  Sous-programme amont : CAMELO
+!  --------------------
+!  COMMON utilises      : YOMDIMO  - YOMOBA   - QAETEO  - QAKEKI
+!  ---------------        YOMCMHDR - YOMCMBDY - YOMVNMB - YOMOCTP
+!  Algorithme :
+!  ----------
+!    - initialisations
+!    - pour chaque observation
+!       - recherche du sous-type d'observations
+!       - pour chaque parametre de l'observation
+!          - recherche de l'indice du parametre concerne
+!          - recherche des niveaux pression correspondants
+!          - saisie de l'ecart-type d'erreur d'observation
+!          - saisie de l'ecart-type d'erreur de representativite
+!--------------------------------------------------------------------
 !  auteur        :  Ph. Caille  04/90
 !  modifications :  Ph. Caille  05/93  passage du FOC au CMAFOC
 !                   Ph. Caille  03/96  passage du CMAFOC au CMAFOC
@@ -34,30 +55,6 @@ USE QAKEKI   , ONLY : NDBCVF   ,NCQFCO   ,NCQFPC   ,NCQFPI   ,&
  & NCUUVT   ,NCUHU    ,NCUT2M   ,NCUH2M   ,NCUV10   ,&
  & NCURR    ,NCUSN    ,NCUSST  
 USE QACTEX   , ONLY : LVERAL
-
-#ifdef DOC
-!  But : initialisation  des ecart-types d'erreur d'observation et des
-!  ---   ecart-types d'erreur de representativite pour tous les parametres;
-!        mise a jour des pressions manquantes
-
-!  Sequence d'appel     : CALL CALICO
-!  ----------------
-!  Sous-programme amont : CAMELO
-!  --------------------
-!  COMMON utilises      : YOMDIMO  - YOMOBA   - QAETEO  - QAKEKI
-!  ---------------        YOMCMHDR - YOMCMBDY - YOMVNMB - YOMOCTP
-!  Algorithme :
-!  ----------
-!    - initialisations
-!    - pour chaque observation
-!       - recherche du sous-type d'observations
-!       - pour chaque parametre de l'observation
-!          - recherche de l'indice du parametre concerne
-!          - recherche des niveaux pression correspondants
-!          - saisie de l'ecart-type d'erreur d'observation
-!          - saisie de l'ecart-type d'erreur de representativite
-!--------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

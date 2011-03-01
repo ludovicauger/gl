@@ -62,6 +62,8 @@ USE YOMDIM   , ONLY : NFLSUR   ,NUMP
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPL4M
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
@@ -70,9 +72,14 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KESM0(0:KSMAX)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(NFLSUR,KSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZZP(NFLSUR,KSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFACT(KSPEC2) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: INM, JM, JMLOC, JN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EBALSTATAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !      1. Solve balance equation.
@@ -84,7 +91,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !ms        PVOR(:,INM)=PVOR(:,INM)+PFACT(INM)*PZZP(:,INM)
 !ms      ENDDO
 
-IF (LHOOK) CALL DR_HOOK('EBALSTATAD',0,ZHOOK_HANDLE)
 DO JMLOC=1,NUMP
   JM=MYMS(JMLOC)
   DO JN=0,NCPL4M(JM)-1
@@ -93,6 +99,6 @@ DO JMLOC=1,NUMP
   ENDDO
 ENDDO
 
-!     ----------------------------
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBALSTATAD',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALSTATAD

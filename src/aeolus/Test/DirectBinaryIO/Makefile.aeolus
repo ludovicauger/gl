@@ -4,7 +4,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     28-07-2005                           #
-#    last change: 06-03-2006                           #
+#    last change: 27-04-2010                           #
 #------------------------------------------------------#
 
 # implemented tests:
@@ -141,9 +141,11 @@ $(INPUTFILE2):
 $(INPUTFILE3):
 	@-../check_datafile_exists $(TESTINGDIR)$(INPUTFILE3)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(INPUTFILE3) $(INPUTFILE3)
-$(INPUTFILE4):
+$(INPUTFILE4): $(DATADIR4)$(INPUTFILE4)
 	@-../check_datafile_exists $(DATADIR4)$(INPUTFILE4)
 	@$(LN) $(LNFLAGS) $(DATADIR4)$(INPUTFILE4) $(INPUTFILE4)
+$(DATADIR4)$(INPUTFILE4):
+	cd $(DATADIR4); make -f Makefile.aeolus $(INPUTFILE4)
 
 #--------------------------------------------------------------------
 # some code to clean up 

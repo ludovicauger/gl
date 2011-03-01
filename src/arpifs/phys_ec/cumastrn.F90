@@ -1,9 +1,8 @@
 SUBROUTINE CUMASTRN &
- & (  KIDIA,    KFDIA,    KLON,     KSMAX,    KTDIA,    KLEV,&
- & KSTEP,    KSTART,   LDLAND,   PTSPHY,&
+ & (  KIDIA,    KFDIA,    KLON,    KLEV,&
+ & LDLAND,   PTSPHY,&
  & PTEN,     PQEN,     PUEN,     PVEN,     PLITOT,&
  & PVERVEL,  PQSEN,    PQHFL,    PAHFS,&
- & psstru,   psstrv,&
  & PAP,      PAPH,     PGEO,     PGEOH,&
  & PTENT,    PTENQ,    PTENU,    PTENV,&
  & LDCUM,    KTYPE,    KCBOT,    KCTOP,&
@@ -13,13 +12,13 @@ SUBROUTINE CUMASTRN &
  & PENTH,    PMFLXR,   PMFLXS,   PRAIN,&
  & PMFU,     PMFD,&
  & PMFUDE_RATE,        PMFDDE_RATE,    PCAPE,   PWMEAN,&
- & KTRAC,    PCEN,     PTENC )  
+ & KTRAC,    PCEN,     PTENC,    PSCAV )  
 
 !**** *CUMASTR*  MASTER ROUTINE FOR CUMULUS MASSFLUX-SCHEME
 
 !     M.TIEDTKE      E.C.M.W.F.     1986/1987/1989
 !     D.GREGORY      E.C.M.W.F.     1996
-!     P.BECHTOLD     E.C.M.W.F.     2005/2007
+!     P.BECHTOLD     E.C.M.W.F.     2005/2007/2009
 
 !     PURPOSE
 !     -------
@@ -71,12 +70,8 @@ SUBROUTINE CUMASTRN &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KSMAX*        HORIZONTAL SPECTRAL TRUNCATION
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 !    *KTRAC*        NUMBER OF CHEMICAL TRACERS
-!    *KSTEP*        CURRENT TIME STEP INDEX
-!    *KSTART*       FIRST STEP OF MODEL
 
 !     INPUT PARAMETERS (LOGICAL)
 
@@ -99,8 +94,7 @@ SUBROUTINE CUMASTRN &
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS             PA
 !    *PGEO*         GEOPOTENTIAL                                  M2/S2
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
-!    *PSSTRU*       SURFACE MOMENTUM FLUX U                - not used presently
-!    *PSSTRV*       SURFACE MOMENTUM FLUX V                - not used presently 
+!    *PSCAV*        SCAVENGING COEFFICIENTS FOR CHEM TRANSPORT    UNITLESS
 
 !    UPDATED PARAMETERS (REAL):
 
@@ -203,6 +197,8 @@ SUBROUTINE CUMASTRN &
 !                        scaling, convective turnover time
 !                        scale, contain momentum computations
 !                        in cumastrn
+!             07-10-09 : Added KE dissipation             P. Bechtold
+!                        and convective scavenging
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -217,20 +213,17 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
 USE YOECUMF  , ONLY : ENTRPEN  ,ENTRSCV  ,LMFDD    ,LMFDUDV  ,&
  & RTAU      ,RDEPTHS ,LMFSCV  ,LMFPEN   ,LMFIT    ,NJKT2    ,&
  & RMFCFL    ,RMFLIC  ,RMFLIA  ,RMFSOLUV ,&
- & RUVPER    ,RMFSOLTQ,RMFSOLCT,RMFCMIN  ,LMFSMOOTH,LMFWSTAR
-USE YOEPHY   , ONLY : LMFTRAC
+ & RUVPER    ,RMFSOLTQ,RMFSOLCT,RMFCMIN  ,LMFSMOOTH,LMFWSTAR ,&
+ & LMFUVDIS
+USE YOEPHY   , ONLY : LMFTRAC, LMFSCAV
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAC
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KSTEP ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KSTART ! Argument NOT used
 LOGICAL           ,INTENT(IN)    :: LDLAND(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTEN(KLON,KLEV) 
@@ -242,13 +235,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVERVEL(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQSEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHFL(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PSSTRU(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSSTRV(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCEN(KLON,KLEV,KTRAC) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCAV(KTRAC) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENQ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENU(KLON,KLEV) 
@@ -305,15 +297,19 @@ INTEGER(KIND=JPIM) :: IKB, ITOPM2, JK, IK, JL
 
 REAL(KIND=JPRB) ::   ZCONS2, ZCONS, ZDH,&
  & ZDQMIN, ZDZ, ZEPS, ZFAC, &
- & ZMFMAX, ZPBMPT, ZQUMQE, ZRO, ZMFA, ZERATE, ZDERATE, ZORCPD, ZRDOCPD
+ & ZMFMAX, ZPBMPT, ZQUMQE, ZRO, ZMFA, ZERATE, ZDERATE, ZORCPD, ZRDOCPD,&
+ & ZDUTEN, ZDVTEN, ZTDIS
           
 REAL(KIND=JPRB) :: ZTAU(KLON)  ! adjustment time
 
 ! scaling factor for momentum and tracer massflux
 REAL(KIND=JPRB) :: ZMFS(KLON),  ZMFUUS(KLON,KLEV), ZMFDUS(KLON,KLEV) ,&
                   &             ZMFUDR(KLON,KLEV), ZMFDDR(KLON,KLEV) ,&
+                  &             ZTENU(KLON,KLEV),  ZTENV(KLON,KLEV) ,&
                   & ZMFUUB(KLON), ZMFUVB(KLON),&
-                  & ZMF_SHAL(KLON)
+                  & ZMF_SHAL(KLON),&
+                  & ZDMFUPC(KLON,KLEV), ZDMFDPC(KLON,KLEV), ZSCAV(KTRAC),&
+                  & ZUV2(KLON,KLEV), ZSUM12(KLON), ZSUM22(KLON)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuascn.intfb.h"
@@ -345,9 +341,9 @@ ZRDOCPD=RD*ZORCPD
 !                  ---------------------------------------------------
 
 CALL CUININ &
- & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & ( KIDIA,    KFDIA,    KLON,    KLEV,&
  & PTEN,     PQEN,     PQSEN,    PUEN,     PVEN,&
- & PVERVEL,  PGEO,     PAPH,     PAP,&
+ & PVERVEL,  PGEO,     PAPH,&
  & ILWMIN,   ILAB,&
  & ZTENH,    ZQENH,    ZQSENH,   PGEOH,&
  & PTU,      PQU,      ZTD,      ZQD,&
@@ -363,10 +359,9 @@ CALL CUININ &
 !                  ---------------------------------------
 
 CALL CUBASEN &
- & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & LDLAND,&
+ & ( KIDIA,    KFDIA,    KLON,    KLEV,&
  & ZTENH,    ZQENH,    PGEOH,    PAPH,&
- & PQHFL,    PAHFS,    PSSTRU,   PSSTRV,   PVERVEL,&
+ & PQHFL,    PAHFS,&
  & PTEN,     PQEN,     PGEO,&
  & PUEN,     PVEN,&
  & PTU,      PQU,      PLU,      ZUU,      ZVU,    ZWUBASE,&
@@ -527,12 +522,12 @@ ENDDO
 !                  --------------------------------------------
 
 CALL CUASCN &
- & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & ( KIDIA,    KFDIA,    KLON,    KLEV,&
  & PTSPHY,&
  & ZTENH,    ZQENH,    PUEN,     PVEN,&
  & PTEN,     PQEN,     PQSEN,    PLITOT,&
  & PGEO,     PGEOH,    PAP,      PAPH,&
- & PTENQ,    PVERVEL,  zwubase,  ILWMIN,&
+ & PVERVEL,  zwubase,  ILWMIN,&
  & LDLAND,   LDCUM,    KTYPE,    ILAB,&
  & PTU,      PQU,      PLU,&
  & PMFU,     ZMFUB,    ZENTR,    ZLGLAC,&
@@ -573,6 +568,14 @@ DO JK=1,KLEV
     ZDPMEL(JL,JK)=0.0_JPRB
   ENDDO
 ENDDO
+IF(LMFUVDIS) THEN
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      ZTENU(JL,JK)=PTENU(JL,JK)
+      ZTENV(JL,JK)=PTENV(JL,JK)
+    ENDDO
+  ENDDO
+ENDIF
 
 !-----------------------------------------------------------------------
 
@@ -585,11 +588,11 @@ IF(LMFDD) THEN
 !                  -------------------------
 
   CALL CUDLFSN &
-   & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-   & KCBOT,    KCTOP,    LDLAND,   LDCUM,&
+   & ( KIDIA,    KFDIA,    KLON,    KLEV,&
+   & KCBOT,    KCTOP,    LDCUM,&
    & ZTENH,    ZQENH,    PUEN,     PVEN,&
    & PTEN,     PQSEN,    PGEO,&
-   & PGEOH,    PAPH,     PTU,      PQU,      PLU,&
+   & PGEOH,    PAPH,     PTU,      PQU,&
    & ZUU,      ZVU,      ZMFUB,    ZRFL,&
    & ZTD,      ZQD,&
    & PMFD,     ZMFDS,    ZMFDQ,    ZDMFDP,&
@@ -599,9 +602,9 @@ IF(LMFDD) THEN
 !                  -----------------------------------------------
 
   CALL CUDDRAFN &
-   & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+   & ( KIDIA,    KFDIA,    KLON,    KLEV,&
    & LLDDRAF,&
-   & ZTENH,    ZQENH,    PUEN,     PVEN,&
+   & ZTENH,    ZQENH,&
    & PGEO,     PGEOH,    PAPH,     ZRFL,&
    & ZTD,      ZQD,      PMFU,&
    & PMFD,     ZMFDS,    ZMFDQ,    ZDMFDP,&
@@ -746,12 +749,12 @@ IF(LMFIT) THEN
 !                  -------------------------------------------------
 
   CALL CUASCN &
-   & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+   & ( KIDIA,    KFDIA,    KLON,    KLEV,&
    & PTSPHY,&
    & ZTENH,    ZQENH,    PUEN,     PVEN,&
    & PTEN,     PQEN,     PQSEN,    PLITOT,&
    & PGEO,     PGEOH,    PAP,      PAPH,&
-   & PTENQ,    PVERVEL,  zwubase,  ILWMIN,&
+   & PVERVEL,  zwubase,  ILWMIN,&
    & LDLAND,   LDCUM,    KTYPE,    ILAB,&
    & PTU,      PQU,      PLU,&
    & PMFU,     ZMFUB,    ZENTR,    ZLGLAC,&
@@ -871,7 +874,7 @@ DO JK=2,KLEV
   ENDDO
 ENDDO
 CALL CUFLXN &
- & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & ( KIDIA,    KFDIA,    KLON,    KLEV,&
  & PTSPHY,&
  & PTEN,     PQEN,     PQSEN,    ZTENH,    ZQENH,&
  & PAPH,     PAP,      PGEOH,    LDLAND,   LDCUM,&
@@ -911,6 +914,8 @@ DO JK=2,KLEV
       PMFLXR(JL,JK+1)=PMFLXR(JL,JK+1)+ZMFUUB(JL)
       ZDMFDP(JL,JK)=ZDMFDP(JL,JK)*ZMFS(JL)
     ENDIF
+  ! ZDMFUPC(JL,JK)=ZDMFUP(JL,JK)
+  ! ZDMFDPC(JL,JK)=ZDMFDP(JL,JK)
   ENDDO
 ENDDO
 
@@ -966,6 +971,12 @@ DO JK=2,KLEV
         PLUDE(JL,JK)=0.0_JPRB
       ENDIF
     ENDIF
+    IF(.NOT.LDCUM(JL)) THEN
+       PMFUDE_RATE(JL,JK)=0.0_JPRB
+    ENDIF
+    IF(PMFD(JL,JK-1)==0.0_JPRB) THEN
+       PMFDDE_RATE(JL,JK)=0.0_JPRB
+    ENDIF
   ENDDO
 ENDDO
 !----------------------------------------------------------------------
@@ -1005,7 +1016,7 @@ IF( RMFSOLTQ>0.0_JPRB) THEN
 ENDIF
 
 CALL CUDTDQN &
- & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & ( KIDIA,    KFDIA,    KLON,    KLEV,&
  & ITOPM2,   KTYPE,    KCTOP,    IDTOP,    LDCUM,    LLDDRAF,   PTSPHY,&
  & PAPH,     PGEOH,    PGEO,&
  & PTEN,     ZTENH,    PQEN,     ZQENH,    PQSEN,&
@@ -1143,11 +1154,42 @@ IF(LMFDUDV) THEN
 !  &, PUEN,     PVEN,     PMFU,     PMFD
 
   CALL CUDUDV &
-   & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+   & ( KIDIA,    KFDIA,    KLON,     KLEV,&
    & ITOPM2,   KTYPE,    KCBOT,    KCTOP,    LDCUM,    PTSPHY,&
    & PAPH,     PUEN,     PVEN,     ZMFUUS,   ZMFDUS,&
    & ZUU,      ZUD,      ZVU,      ZVD,&
    & PTENU,    PTENV     )  
+
+  IF(LMFUVDIS) THEN
+! add KE dissipation
+    DO JL=KIDIA,KFDIA
+      ZSUM12(JL)=0.0_JPRB
+      ZSUM22(JL)=0.0_JPRB
+    ENDDO
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        ZUV2(JL,JK)=0.0_JPRB
+        IF (LDCUM(JL).AND.JK>=KCTOP(JL)-1) THEN
+          ZDZ=(PAPH(JL,JK+1)-PAPH(JL,JK))
+          ZDUTEN=PTENU(JL,JK)-ZTENU(JL,JK)
+          ZDVTEN=PTENV(JL,JK)-ZTENV(JL,JK)
+          ZUV2(JL,JK)=SQRT(ZDUTEN**2+ZDVTEN**2)*ZDZ
+          ZSUM22(JL)=ZSUM22(JL)+ZUV2(JL,JK)
+          ZSUM12(JL)=ZSUM12(JL)-(PUEN(JL,JK)*ZDUTEN+PVEN(JL,JK)*ZDVTEN)*ZDZ
+        ENDIF
+      ENDDO
+    ENDDO
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        IF (LDCUM(JL).AND.JK>=KCTOP(JL)-1) THEN
+          ZDZ=(PAPH(JL,JK+1)-PAPH(JL,JK))
+          ZTDIS=ZORCPD*ZSUM12(JL)/ZDZ*&
+         &             ZUV2(JL,JK)/MAX(1.E-15_JPRB,ZSUM22(JL))
+          PTENT(JL,JK)=PTENT(JL,JK)+ZTDIS
+        ENDIF
+      ENDDO
+    ENDDO
+  ENDIF
 
 ENDIF
 
@@ -1216,6 +1258,11 @@ IF ( LMFTRAC .AND. KTRAC>0 ) THEN
       IF(LLDCUM(JL).AND.JK>=KCTOP(JL)-1) THEN
         ZMFUUS(JL,JK)=PMFU(JL,JK)*ZMFS(JL)
         ZMFUDR(JL,JK)=PMFUDE_RATE(JL,JK)*ZMFS(JL)
+        ZDMFUPC(JL,JK)=(PMFLXR(JL,JK)+PMFLXS(JL,JK))*ZMFS(JL)
+        ikb=kcbot(jl)
+        if (jk>ikb) then
+          zdmfupc(jl,jk)=zdmfupc(jl,ikb)
+        endif
       ELSE
         ZMFUUS(JL,JK)=0._JPRB
         ZMFUDR(JL,JK)=0._JPRB
@@ -1223,6 +1270,8 @@ IF ( LMFTRAC .AND. KTRAC>0 ) THEN
       IF ( LLDDRAF3(JL) .AND. JK>=IDTOP(JL)-1) THEN
         ZMFDUS(JL,JK)=PMFD(JL,JK)*ZMFS(JL)
         ZMFDDR(JL,JK)=PMFDDE_RATE(JL,JK)*ZMFS(JL)
+  !     ZDMFDPC(JL,JK)=ZDMFDPC(JL,JK)*ZMFS(JL)
+        ZDMFDPC(JL,JK)=0.0_JPRB
       ELSE
         ZMFDUS(JL,JK)=0._JPRB
         ZMFDDR(JL,JK)=0._JPRB
@@ -1259,12 +1308,20 @@ IF ( LMFTRAC .AND. KTRAC>0 ) THEN
     ENDDO
   ENDIF
 
+  IF(LMFSCAV) THEN
+    ZSCAV(:)=PSCAV(:)
+  ELSE
+    ZSCAV(:)=0.0_JPRB
+    ZDMFUPC(:,:)=0.0_JPRB
+  ENDIF
+
   CALL CUCTRACER &
-   & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,     KTRAC,&
-   & KTYPE,    KCTOP,    KCBOT,    IDPL,     IDTOP,&
+   & ( KIDIA,    KFDIA,    KLON,     KLEV,     KTRAC,&
+   & KCTOP,    IDTOP,&
    & LLDCUM,   LLDDRAF3,  PTSPHY,   PAPH,&
    & ZMFUUS,   ZMFDUS,   ZMFUDR,   ZMFDDR,&
-   & PCEN,     PTENC     )  
+   & ZDMFUPC,  ZDMFDPC,&
+   & PCEN,     PTENC,    ZSCAV     )  
 
 ENDIF
 

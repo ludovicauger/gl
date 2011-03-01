@@ -14,15 +14,13 @@ USE rt6svalues
 
   IMPLICIT NONE
 !****RT6S_GEMS*** MAIN CALLING ROUTINE OF THE RADIATIVE TRANSFER CODE
-!               
+
 !  THIS CORRESPONDS TO A MODIFIED VERSION OF THE 6S RADIATIVE TRANSFER 
 ! MODEL DEVELLOPED AT LOA. FEATURES SUCH AS AIRPLANE MEASUREMENTS, MULTIPLE CHOICE 
 ! IN  THE AEROSOL MODELS, ATMOSPHERIC CONDITIONS, SURFACE MODEL FOR THE COMPUTING OF 
 ! SURFACE REFLECTANCE ARE ELIMINATED. THE MODEL IS ADAPTED IN ORDER TO FIT THE NEEDS
 ! OF GEMS PROJECT, THIS IS TO COMPUTE THE REFLECTANCE AT MULTIPLE WAVELENGTH (KWL)
 ! FOR A SINGLE AEROSOL MODEL WITH A GIVEN VERTICAL DISTRIBUTION.
-
-
 
 !     INTERFACE
 !     ---------
@@ -42,12 +40,10 @@ USE rt6svalues
 
 !     OUTPUTS
 !     -------
-! 
 ! REFLET(KLON,KWL) = APPARENT REFLECTANCE AT KWL WAVELENGTH
 
 !     EXTERNALS.
 !     ----------
-!          
 
 !     MODIFICATIONS.
 !     -------------
@@ -60,6 +56,7 @@ USE rt6svalues
 !     MODEL PARAMETERS
 !     ----------------
 !--------------------------------------------------------------------------------------
+
   REAL(KIND=JPRB), INTENT(IN) :: pwl(kwl), pdiffang(klon), psolang(klon&
 &  ), pvieang(klon)
   REAL(KIND=JPRB), INTENT(IN) :: ptray550_vertin(klon, 0:klev), &
@@ -124,20 +121,17 @@ USE rt6svalues
 
 ! CALCULATION OF GAUSS WEIGHTS AND ANGLES
 ! ---------------------------------------
-! 
-!PRINT*, 'CALLING PRE_CALC'
+
   CALL PRE_CALC(pvieang, psolang, zrp, zgp, zrm_aux, zgb, zrmu, zga, zpl, &
 &           zpsl_aux)
-!PRINT*, 'END PRE_CALC'
 
 ! CONVERTING VERTICAL DISCRETIZATION INTO ONE WITH ISO-OD LAYERS
 ! --------------------------------------------------------------
 
-!PRINT*, 'CALLING VERTDISC'
   CALL VERTDISC_TL(pwl, ptray550_vertin, ptaer_vertin, ptaer_vertind, &
 &            phasel_in, phasel_ind, piz_in, piz_ind, ztaer_vert, &
 &            ztaer_vertd, ztray_vert, zphasel, zphaseld, zpiz, zpizd)
-!PRINT*, 'END VERTDISC'
+
   zaux1 = 0.0_JPRB
   zaux2 = 0.0_JPRB
   DO jlev=0,knt
@@ -177,34 +171,38 @@ USE rt6svalues
           zphasef(jlev, jnbmu) = zphasel(jlon, jlev, jwl, jnbmu)
         ENDDO
       ENDDO
+
 !****************************************************************************************************
 !                   COMPUTATION OF ATMOSPHERIC REFLECTANCE AND TRANSMITTANCE
 !                   --------------------------------------------------------
 !****************************************************************************************************
-!PRINT*, 'CALLING DISCOM_GEMS' 
+
       CALL DISCOM_GEMS_TL(zphirad, z_pxmus, zxmuv, zrm, zgb, zrp, zrmu, zga,&
 &                   ztaer, ztaerd, z_ptray, z_pomega, zomegad, zphasef, &
 &                   zphasefd, zpl, zpsl, zroatm, zroatmd, zdtdir, zdtdird,&
 &                   zdtdif, zdtdifd, zutdir, zutdird, zutdif, zutdifd,&
 &                   zsphal, zsphald)
-!PRINT*, 'END DISCOM_GEMS'
+
 !****************************************************************************************************
 !                           COMPUTATION OF THE SURFACE REFLECTANCE
 !                           --------------------------------------
 !****************************************************************************************************
+
       zsurfrefd = (proc(jlon, jwl)*((zdtdird+zdtdifd)*(zutdir+zutdif)+(&
 &        zdtdir+zdtdif)*(zutdird+zutdifd))*(1.-proc(jlon, jwl)*zsphal)+&
 &        proc(jlon, jwl)**2*(zdtdir+zdtdif)*(zutdir+zutdif)*zsphald)/(1.&
 &        -proc(jlon, jwl)*zsphal)**2
       zsurfref = proc(jlon, jwl)*(zdtdir+zdtdif)*(zutdir+zutdif)/(1.-&
 &        proc(jlon, jwl)*zsphal)
+
 !****************************************************************************************************
 !                               FINAL CALCULATION OF REFLECTANCE
 !                               --------------------------------
 !****************************************************************************************************
+
       prefletd(jlon, jwl) = zroatmd + zsurfrefd
       preflet(jlon, jwl) = zroatm + zsurfref
-!      PRINT*, 'APPARENT REFLECTANCE = ', preflet(jlon, jwl)
+
     ENDDO
   ENDDO
 ! LOOP ON WAVELENGTH

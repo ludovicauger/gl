@@ -386,7 +386,7 @@ ENDDO
 
 CALL PPSTAAD('PPREF',KPROMA,KSTART,KPROF,KFLEV+1,1,&
  & PRXP(1,0,2),PRXP(1,0,4),ZTF,ZSTZF,&
- & PRXP5(1,0,2),PRXP5(1,0,4) )  
+ & PRXP5(1,0,2))  
 
 !     ------------------------------------------------------------------
 

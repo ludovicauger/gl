@@ -1,6 +1,6 @@
 MODULE EDITFIELD_MOD
 
-! Version 2008.1127 by JD GRIL
+! Version 2010.1006 by JD GRIL
 
 #include "mykind.h"
 
@@ -75,7 +75,7 @@ CASE(2_JPIM:)
   PRINT *,'NAMELIST FILE ',TRIM(CN),' OPENED'
   READ(IN,NAML)
   CLOSE(IN)
-  
+
   DO J=2_JPIM,NARG
     CALL GETARG(J,CI)
     CALL DATA_FA_CAD(IR, IU, CI, ICAD, FLGF)
@@ -84,20 +84,22 @@ CASE(2_JPIM:)
     ! In/Outputs are in 0+R       
     IF (ICAD%VAREGG%PARAP%ZCODIL >= 0.0) THEN
       !LMAP=.TRUE. : non academique - voir suegeo1
-      ! Creation d'un "surdomaine"  (1,NDLON+ZE;1,NDGL+ZE) de meme proj/grille et de meme centre
+      ! Creation d'un "surdomaine" agrandit de la zone d'extension sur les 4 cotes de taille
+      ! (1,NDLON+ZE;1,NDGL+ZE) de meme proj/grille et de meme centre pour utilisation avec MRT
+      ! sauvegarde des valeurs
       ITMPLUN = ICAD%VAREGG%INDICES%NDLUN
       ITMPGUN = ICAD%VAREGG%INDICES%NDGUN
       ITMPLUX = ICAD%VAREGG%INDICES%NDLUX
       ITMPGUX = ICAD%VAREGG%INDICES%NDGUX
       ITMPLON = ICAD%VAREGG%INDICES%NDLON
       ITMPDGL = ICAD%VAREGG%INDICES%NDGL
-      !
+      ! calcul de la zone d'extension
       IXTRAZG = ITMPLUN-1_JPIM
       IXTRAZD = ITMPLON-ITMPLUX
-      IXTRAZ  = max(IXTRAZG,IXTRAZD)
+      IXTRAZ  = MAX(IXTRAZG,IXTRAZD)
       IXTRAMB = ITMPGUN-1_JPIM
       IXTRAMH = ITMPDGL-ITMPGUX
-      IXTRAM  = max(IXTRAMB,IXTRAMH)
+      IXTRAM  = MAX(IXTRAMB,IXTRAMH)
       ! creation d'un nouveau domaine centre sur l'initial 
       ICAD%VAREGG%INDICES%NDLUN = 1_JPIM
       ICAD%VAREGG%INDICES%NDGUN = 1_JPIM
@@ -109,10 +111,10 @@ CASE(2_JPIM:)
     OUTEGG = OUTEGGX(ICAD)
     IF (ICAD%VAREGG%PARAP%ZCODIL >= 0.0) THEN
       !LMAP=.TRUE. : non academique - voir suegeo1
-      ! extraction des donnees de (ZE,NDLON+ZE;ZE,NDGL+ZE) dans (1,NDLON;1,NDGL)
+      ! extraction des donnees de (ZE+1,NDLON+ZE;ZE+1,NDG+ZEL) dans (1,NDLON;1,NDGL)
       IG = IXTRAZ-IXTRAZG+1_JPIM
       IB = IXTRAM-IXTRAMB+1_JPIM
-      ! rearrangement des tableaux a partir de ZE+1,ZE+1
+      ! rearrangement des tableaux a partir de ZE+1,ZE+1 vers 1,1
       OUTEGG%PGE(1:ITMPLON,1:ITMPDGL)%LON = OUTEGG%PGE(IG:IG+ITMPLON-1_JPIM,IB:IB+ITMPDGL-1_JPIM)%LON
       OUTEGG%PGE(1:ITMPLON,1:ITMPDGL)%LAT = OUTEGG%PGE(IG:IG+ITMPLON-1_JPIM,IB:IB+ITMPDGL-1_JPIM)%LAT
       OUTEGG%PGM(1:ITMPLON,1:ITMPDGL)     = OUTEGG%PGM(IG:IG+ITMPLON-1_JPIM,IB:IB+ITMPDGL-1_JPIM)

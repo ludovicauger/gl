@@ -1,5 +1,4 @@
-SUBROUTINE AMV_GET_PREDS(kdlen,klen,kobstype, &
- & psatlat,psatlon,psatalt,porog, &
+SUBROUTINE AMV_GET_PREDS(kdlen,klen,kobstype, porog, &
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,pclwf5,pciwf5,pccf5, &
  & ptstar5,pt05,plnpr5,palph5,plat,plon,pu,pv,pdp)  
 
@@ -17,14 +16,12 @@ SUBROUTINE AMV_GET_PREDS(kdlen,klen,kobstype, &
 !     kdlen     = First dimension: Max number of observations, this set
 !     klen      = Actual number of obs, this set
 !     kobstype  = Observation type
-!     psatlat,psatlon  = Latitude,longitude of sub-satellite point [deg]
-!     psatalt   = Altitude of satellite above Earth [m]
 !     porog     = Orography at obs points [m]
 !     presh5    = Model half level pressure at obs points [Pa]
 !     presf5    = Model full level pressure at obs points [Pa]
 !     pxp5, pxpd5 = Intermediate variables 
 !     puf5,pvf5 = Model u,v-wind component profiles at obs points [m/s]
-!     ptf5      = Model temperature profiles at obs points [m/s]
+!     ptf5      = Model temperature profiles at obs points [K]
 !     pqf5      = Model moisture profiles at obs points [kg/kg]
 !     po3f5     = Model ozone profiles at obs points
 !     pclwf5    = Model cloud liquid water profiles at obs points [kg/kg]
@@ -51,6 +48,7 @@ SUBROUTINE AMV_GET_PREDS(kdlen,klen,kobstype, &
 
 !**   MODIFICATIONS
 !     -------------
+!     14/10/2009     N. Bormann             Modified best-fit pressure calculations
 
 !----------------------------------------------------------------------
 
@@ -58,6 +56,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB                
+USE YOMANCS  , ONLY : RMDI
 USE yomlun   , ONLY : nulout
 USE yomdim   , ONLY : nflevg, nppm
 USE yomcst   , ONLY : rg, rpi
@@ -68,10 +67,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN ! Number of obs
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN ! Number of obs in set
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYPE
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSATLAT ! Satellite latitude
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSATLON ! Satellite longitude
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSATALT ! Satellite altitude (above Earth)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYPE ! Observation type
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KDLEN) ! Orography
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KDLEN,0:NFLEVG) ! Model half level pressure [Pa]
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG) ! Model full level pressure [Pa]
@@ -106,7 +102,6 @@ REAL(KIND=JPRB), DIMENSION(kdlen,0:nflevg)     :: zfff5,zddf5 ! FG speed /dir
 REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:,:)   :: zpres
 REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:,:,:) :: zresult
 REAL(KIND=JPRB)                                :: zx1, zx2, zx3, zy1, zy2, zy3
-REAL(KIND=JPRB)                                :: zdelvd
 INTEGER(KIND=JPIM), DIMENSION(kdlen)           :: iabove
 INTEGER(KIND=JPIM), DIMENSION(kdlen)           :: ibest
 INTEGER(KIND=JPIM), DIMENSION(kdlen)           :: i80
@@ -221,13 +216,17 @@ DO jobs = 1, klen
   iabove(jobs:jobs) = MAXLOC(presf5(jobs,1:nflevg-1),    &
    & MASK = presf5(jobs,1:nflevg-1) <= pdp(jobs)         &
    & .AND. presf5(jobs,1:nflevg-1) >= presf5(jobs,2))  
-  SATHDR(jobs,MDB_TOP_WV_AT_SATOB) = SUM(      &
-   & (presf5(jobs,2:iabove(jobs)) - presf5(jobs,1:iabove(jobs)-1))&
-   & * (pqf5(jobs,2:iabove(jobs)) + pqf5(  jobs,1:iabove(jobs)-1)) )&
-   & / (0.2_JPRB * rg)                               &
-   & + (pdp(jobs) - presf5(jobs,iabove(jobs)))       &
-   & * ( zresult(jobs,1,1) + pqf5(  jobs,iabove(jobs))) &
-   & / (0.2_JPRB * rg)                                
+  IF(iabove(jobs) >= 2)THEN
+    SATHDR(jobs,MDB_TOP_WV_AT_SATOB) = SUM(      &
+     & (presf5(jobs,2:iabove(jobs)) - presf5(jobs,1:iabove(jobs)-1))&
+     & * (pqf5(jobs,2:iabove(jobs)) + pqf5(  jobs,1:iabove(jobs)-1)) )&
+     & / (0.2_JPRB * rg)                               &
+     & + (pdp(jobs) - presf5(jobs,iabove(jobs)))       &
+     & * ( zresult(jobs,1,1) + pqf5(  jobs,iabove(jobs))) &
+     & / (0.2_JPRB * rg)                                
+  ELSE
+    SATHDR(jobs,MDB_TOP_WV_AT_SATOB) = 0.0_JPRB
+  ENDIF 
 ENDDO
 DEALLOCATE(zpres,zresult)
 
@@ -293,71 +292,78 @@ SATHDR(1:klen,MDB_SHEAR_AT_SATOB) =     &
  & + zresult(1:klen,1,2)*zresult(1:klen,1,2))  
 DEALLOCATE(zpres,zresult)
 
-!   2.8 Satellite zenith angle [deg]
-! just take the zenith angle given in the bufr message that is already stored  in ODB
-! Angle on sphere [rad]
-!zb(1:klen) = (1._JPRB -   SIN(plat(1:klen)/180._JPRB*rpi)    &
-! & * SIN(psatlat/180._JPRB*rpi)         &
-! & -   COS(plat(1:klen)/180._JPRB*rpi)    &
-! & * COS(psatlat/180._JPRB*rpi)         &
-! & * COS((plon(1:klen) - psatlon)/180._JPRB*rpi))/2.  
-!WHERE(zb(1:klen)<0._JPRB) zb(1:klen) = 0._JPRB
-!WHERE(zb(1:klen)>1._JPRB) zb(1:klen) = 1._JPRB
-!za(1:klen)= 2._JPRB * ASIN(zb(1:klen)**(.5))
-!! Easy trigonometry
-!zb(1:klen) = ATAN((ra * SIN(za(1:klen)))/(ra + psatalt - ra * COS(za(1:klen))))
-!SATHDR(1:klen,MDB_ZENITH_AT_SATOB) =    &
-! & ABS((za(1:klen) + zb(1:klen))/rpi*180._JPRB)  
 
 
 !   2.9 Best fit pressure [Pa]
 DO jobs = 1, klen
+
+  ! Calculate profile of vector difference
+
   zvdf5(jobs,:) = SQRT(   (pu(jobs) - puf5(jobs,1:nflevg))**2       &
    & + (pv(jobs) - pvf5(jobs,1:nflevg))**2)    
-  zdelvd = zvdf5(jobs,iabove(jobs)) - zvdf5(jobs,iabove(jobs)+1)
-  ! Mask of local minima, dependent on local VD gradient
-  IF(zdelvd >= 0.0_JPRB)THEN
-    llmin_mask = zvdf5(jobs,2:nflevg-1) - zvdf5(jobs,3:nflevg) <= 0.0_JPRB &
+
+  ! Mask of all local minima with a vector difference of less than 4 m/s
+
+  llmin_mask = zvdf5(jobs,2:nflevg-1) - zvdf5(jobs,3:nflevg) <= 0.0_JPRB &
      & .AND. zvdf5(jobs,1:nflevg-2) - zvdf5(jobs,2:nflevg-1) >= 0.0_JPRB &
-     & .AND. presf5(jobs,2:nflevg-1) >= presf5(jobs,iabove(jobs))  
-    llmin_mask(nflevg-2) = zvdf5(jobs,nflevg-1) < zvdf5(jobs,nflevg-2)
-  ELSE
-    llmin_mask = zvdf5(jobs,2:nflevg-1) - zvdf5(jobs,3:nflevg) <= 0.0_JPRB &
-     & .AND. zvdf5(jobs,1:nflevg-2) - zvdf5(jobs,2:nflevg-1) >= 0.0_JPRB &
-     & .AND. presf5(jobs,2:nflevg-1) <= presf5(jobs,iabove(jobs)+1)  
-  ENDIF
-  IF(ANY(llmin_mask))THEN
-    ! Determine local minimum 
-    ibest(jobs:jobs) = MINLOC(ABS(presf5(jobs,2:nflevg-1) - pdp(jobs)),     &
-     & MASK = llmin_mask) + 1                ! "+1" because of "2:nflevg-1"  
-    ! Determine best fit through parabolic fit (see notes 31 Oct 2000)
-    zx1 = presf5(jobs,ibest(jobs)-1)
-    zx2 = presf5(jobs,ibest(jobs))
-    zx3 = presf5(jobs,ibest(jobs)+1)
-    zy1 = zvdf5(jobs,ibest(jobs)-1)
-    zy2 = zvdf5(jobs,ibest(jobs))
-    zy3 = zvdf5(jobs,ibest(jobs)+1)
-    IF(zy2 < zy1 .AND. zy2 < zy3 .AND. zy1 /= zy3)THEN
-      SATHDR(jobs,MDB_P_BEST_AT_SATOB) =                &
-       & (   (zx1*zx1 - zx3*zx3) * (zy1 - zy2)   &
-       & - (zx1*zx1 - zx2*zx2) * (zy1 - zy3) ) &
-       & / (2. * (   (zx2 - zx1) * (zy1 - zy3)     &
-       & - (zx3 - zx1) * (zy1 - zy2) ) )  
-    ELSEIF(zy1 == zy2)THEN
-      SATHDR(jobs,MDB_P_BEST_AT_SATOB) = (zx1 + zx2)/2.
-    ELSEIF(zy1 == zy3)THEN
-      SATHDR(jobs,MDB_P_BEST_AT_SATOB) = (zx1 + zx3)/2.
-    ELSEIF(zy2 == zy3)THEN
-      SATHDR(jobs,MDB_P_BEST_AT_SATOB) = (zx2 + zx3)/2.
-    ELSE
-      IF(zy1 > zy3)THEN
-        SATHDR(jobs,MDB_P_BEST_AT_SATOB) = zx3
+     & .AND. presf5(jobs,2:nflevg-1) >= 10000.0_JPRB                 &
+     & .AND. zvdf5(jobs,2:nflevg-1) <= 4.0_JPRB
+  llmin_mask(nflevg-2) = zvdf5(jobs,nflevg-1) < zvdf5(jobs,nflevg-2) &
+     & .AND. zvdf5(jobs,nflevg-2) <= 4.0_JPRB
+
+  ! Of the above minima, select the one closest to the originally assigned
+  ! pressure that also looks like a deep minimum
+
+  IF(ANY(llmin_mask)) THEN
+    DO
+      ibest(jobs:jobs) = MINLOC(ABS(presf5(jobs,2:nflevg-1) - pdp(jobs)),   &
+        & MASK = llmin_mask) + 1            ! "+1" because of "2:nflevg-1"  
+
+      IF(MINVAL(zvdf5(jobs,:), DIM = 1, MASK = ABS(presf5(jobs,:)&
+          &  - presf5(jobs,ibest(jobs))) >= 10000.0_JPRB) &
+          &  < zvdf5(jobs,ibest(jobs)) + 2.0_JPRB) THEN
+        llmin_mask(ibest(jobs) - 1) = .False.
+        ibest(jobs) = -1
+        IF(.NOT.ANY(llmin_mask)) THEN
+          SATHDR(jobs,MDB_P_BEST_AT_SATOB) = -2.0_JPRB
+          EXIT
+        ENDIF
       ELSE
-        SATHDR(jobs,MDB_P_BEST_AT_SATOB) = zx1
+        EXIT
       ENDIF
-    ENDIF 
-  ELSE      ! No minimum in VD - just take old pressure
-    SATHDR(jobs,MDB_P_BEST_AT_SATOB) = pdp(jobs)
+    ENDDO
+
+    IF(ibest(jobs) > 0)THEN
+
+      ! Determine best fit through parabolic fit (see notes 31 Oct 2000)
+      zx1 = presf5(jobs,ibest(jobs)-1)
+      zx2 = presf5(jobs,ibest(jobs))
+      zx3 = presf5(jobs,ibest(jobs)+1)
+      zy1 = zvdf5(jobs,ibest(jobs)-1)
+      zy2 = zvdf5(jobs,ibest(jobs))
+      zy3 = zvdf5(jobs,ibest(jobs)+1)
+      IF(zy2 < zy1 .AND. zy2 < zy3 .AND. zy1 /= zy3)THEN
+        SATHDR(jobs,MDB_P_BEST_AT_SATOB) =                &
+         & (   (zx1*zx1 - zx3*zx3) * (zy1 - zy2)   &
+         & - (zx1*zx1 - zx2*zx2) * (zy1 - zy3) ) &
+         & / (2. * (   (zx2 - zx1) * (zy1 - zy3)     &
+         & - (zx3 - zx1) * (zy1 - zy2) ) )  
+      ELSEIF(zy1 == zy2)THEN
+        SATHDR(jobs,MDB_P_BEST_AT_SATOB) = (zx1 + zx2)/2.
+      ELSEIF(zy1 == zy3)THEN
+        SATHDR(jobs,MDB_P_BEST_AT_SATOB) = (zx1 + zx3)/2.
+      ELSEIF(zy2 == zy3)THEN
+        SATHDR(jobs,MDB_P_BEST_AT_SATOB) = (zx2 + zx3)/2.
+      ELSE
+        IF(zy1 > zy3)THEN
+          SATHDR(jobs,MDB_P_BEST_AT_SATOB) = zx3
+        ELSE
+          SATHDR(jobs,MDB_P_BEST_AT_SATOB) = zx1
+        ENDIF
+      ENDIF
+    ENDIF
+  ELSE
+    SATHDR(jobs,MDB_P_BEST_AT_SATOB) = -1.0_JPRB
   ENDIF
 ENDDO
 
@@ -366,23 +372,31 @@ imxcount = 1
 icount = 1
 ALLOCATE(zpres(kdlen,imxcount))
 zpres(1:klen,1) = SATHDR(1:klen,MDB_P_BEST_AT_SATOB)
+WHERE(SATHDR(1:klen,MDB_P_BEST_AT_SATOB) == RMDI) 
+  zpres(1:klen,1) = pdp(jobs)
+ENDWHERE
 ALLOCATE(zresult(kdlen,1,2))
 CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
  & 2,zresult)  
-SATHDR(1:klen,MDB_U_BEST_AT_SATOB) = zresult(1:klen,1,1)
-SATHDR(1:klen,MDB_V_BEST_AT_SATOB) = zresult(1:klen,1,2)
+WHERE(SATHDR(1:klen,MDB_P_BEST_AT_SATOB) /= RMDI)
+  SATHDR(1:klen,MDB_U_BEST_AT_SATOB) = zresult(1:klen,1,1)
+  SATHDR(1:klen,MDB_V_BEST_AT_SATOB) = zresult(1:klen,1,2)
+ELSEWHERE
+  SATHDR(1:klen,MDB_U_BEST_AT_SATOB) = RMDI
+  SATHDR(1:klen,MDB_V_BEST_AT_SATOB) = RMDI
+ENDWHERE
 
 !   2.11 Store old values before reassignment
-SATHDR(1:klen,MDB_P_OLD_AT_SATOB) = pdp(1:klen)
-zpres(1:klen,1) = pdp(1:klen)
-CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,zpres,porog,&
- & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
- & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 2,zresult)  
-SATHDR(1:klen,MDB_U_OLD_AT_SATOB) = zresult(1:klen,1,1)
-SATHDR(1:klen,MDB_V_OLD_AT_SATOB) = zresult(1:klen,1,2)
+!SATHDR(1:klen,MDB_P_OLD_AT_SATOB) = pdp(1:klen)
+!zpres(1:klen,1) = pdp(1:klen)
+!CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,zpres,porog,&
+! & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
+! & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
+! & 2,zresult)  
+!SATHDR(1:klen,MDB_U_OLD_AT_SATOB) = zresult(1:klen,1,1)
+!SATHDR(1:klen,MDB_V_OLD_AT_SATOB) = zresult(1:klen,1,2)
 DEALLOCATE(zpres,zresult)
 
 !----------------------------------------------------------------------

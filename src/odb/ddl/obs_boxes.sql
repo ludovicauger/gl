@@ -7,6 +7,6 @@
 READONLY;
 
 CREATE VIEW obs_boxes AS
-  SELECT tslot, obstype
+  SELECT timeslot, obstype
     FROM index, hdr
 ;

@@ -1,0 +1,328 @@
+:
+#tctrackbb            version:  20070109
+set -euxv
+#=======================================================================
+#
+#     Script tctrackbb
+#     ----------------
+#
+#     Purpose     : Determine bounding boxes (bb) from TC-tracks
+#     -------
+#
+#     Usage       : tctrackbb
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : none
+#     ---------
+#
+#=======================================================================
+set +v
+
+date_tc_tracks_in_mars=2004092812
+
+##requires that the following variables are set in config.h
+#BASETIME=2003091412
+#DELTAHH_TC_TRACKS=12     # previous ensemble
+#EPSSV_TOPT=48            # optimization time
+#TC_TRACKS_PATH=/emos/tc/0001
+#TC_TRACKS_PATH=/moz/tcnew/0001
+#TC_TRACKS_FROM_MARS=true # otherwise from ecfs
+#TC_TRACKS_EXPVER=0001    # experiment version for mars retrieval
+#TC_TRACKS_CLASS=od       #              class for mars retrieval
+##
+
+BASETIME_TC_TRACKS=$(newdate $BASETIME -${DELTAHH_TC_TRACKS} )
+
+yyyymm_tc=$(echo $BASETIME_TC_TRACKS | cut -c 1-6 )
+ddhh_tc=$(  echo $BASETIME_TC_TRACKS | cut -c 7-10 )
+dd_tc=$(  echo $BASETIME_TC_TRACKS | cut -c 7-8 )
+yyyymmddhh_tc=${yyyymm_tc}${ddhh_tc}
+hh_tc=$(  echo $BASETIME_TC_TRACKS | cut -c 9-10 )
+
+##
+# define awk script
+#
+
+awkscript=awk.$$.script
+
+rm -f $awkscript
+cat>$awkscript<<\EOF
+BEGIN {nmem=0; 
+  latinimin=90; latinimax=-90; loninimin=180; loninimax=-180
+  latevomin=90; latevomax=-90; lonevomin=180; lonevomax=-180
+}
+
+/member:/ {
+  getline
+  increment=$2
+  getline
+  nstep=$4
+  if (nstep <= 1) { stepevo=9999 } else {
+    stepini=1+deltahh_tc_tracks/increment
+    stepevo=stepini+topt/increment 
+  }
+  if (nstep >= stepevo) {
+    nmem++
+    #
+    # positions at stepini
+    #
+    for (jj=1; jj<=stepini; jj++){getline}
+    latini[nmem]=$1
+    lonini[nmem]=$2
+    if (nmem == 1) {latinimax=latini[nmem]
+                    latinimin=latini[nmem]
+                    loninimax=lonini[nmem]
+                    loninimin=lonini[nmem]
+                   }
+    else {
+      if (latini[nmem] > latinimax){latinimax=latini[nmem]}
+      if (latini[nmem] < latinimin){latinimin=latini[nmem]}
+      #
+      if (loninimin > -120 && loninimax<120){ # dateline safe
+        if (lonini[nmem] > loninimax){loninimax=lonini[nmem]}
+        if (lonini[nmem] < loninimin){loninimin=lonini[nmem]}
+      }else{ 
+        # need to work with [0,360] degree
+        loniniaux   =lonini[nmem]
+        loniniminaux=loninimin
+        loninimaxaux=loninimax
+        if (loniniaux   <0) {loniniaux   =loniniaux   +360.}
+        if (loniniminaux<0) {loniniminaux=loniniminaux+360.}
+        if (loninimaxaux<0) {loninimaxaux=loninimaxaux+360.}
+        # now determine min/max in [0,360] degree
+        if (loniniaux < loniniminaux) {loniniminaux=loniniaux}
+        if (loniniaux > loninimaxaux) {loninimaxaux=loniniaux}
+        # convert back to [-180, +180] degree
+        if (loniniminaux>180) {loniniminaux=loniniminaux-360.}
+        if (loninimaxaux>180) {loninimaxaux=loninimaxaux-360.}
+        loninimin=loniniminaux
+        loninimax=loninimaxaux
+      }
+    }
+    #
+    # positions at stepevo
+    #
+    for (jj=stepini+1; jj<=stepevo; jj++){getline}
+    latevo[nmem]=$1
+    lonevo[nmem]=$2
+    if (nmem == 1) {latevomax=latevo[nmem]
+                    latevomin=latevo[nmem]
+                    lonevomax=lonevo[nmem]
+                    lonevomin=lonevo[nmem]
+                   }
+    else {
+      if (latevo[nmem] > latevomax){latevomax=latevo[nmem]}
+      if (latevo[nmem] < latevomin){latevomin=latevo[nmem]}
+      # 
+      if ( lonevomin>-120 && lonevomax<120 ) {  
+        # dateline safe
+        if (lonevo[nmem] < lonevomin){lonevomin=lonevo[nmem]}
+        if (lonevo[nmem] > lonevomax){lonevomax=lonevo[nmem]}
+      }else{                   
+        # need to work with 0-360 degree
+        lonevoaux=lonevo[nmem]
+        lonevominaux=lonevomin
+        lonevomaxaux=lonevomax
+        if (lonevoaux<0) {lonevoaux=lonevoaux+360.}
+        if (lonevominaux<0) {lonevominaux=lonevominaux+360.}
+        if (lonevomaxaux<0) {lonevomaxaux=lonevomaxaux+360.}
+        # now determine min/max in 0-360 degree
+        if (lonevoaux < lonevominaux) {lonevominaux=lonevoaux}
+        if (lonevoaux > lonevomaxaux) {lonevomaxaux=lonevoaux}
+        # convert back to -180 - 180 degree
+        if (lonevominaux>180) {lonevominaux=lonevominaux-360.}
+        if (lonevomaxaux>180) {lonevomaxaux=lonevomaxaux-360.}
+        lonevomin=lonevominaux
+        lonevomax=lonevomaxaux
+      }
+    }
+  }
+}
+
+END{
+  print nmem
+  ##### NORTH WEST SOUTH EAST --- initial box
+  print latinimax
+  print loninimin
+  print latinimin
+  print loninimax
+  ##### NORTH WEST SOUTH EAST --- at topt box
+  print latevomax
+  print lonevomin
+  print latevomin
+  print lonevomax
+}
+
+EOF
+
+
+#
+# get tracks
+#
+if [[ $TC_TRACKS_FROM_MARS = true && \
+      $yyyymmddhh_tc -ge $date_tc_tracks_in_mars ]]; then
+
+  cat > mars.txt <<EOFM
+RETRIEVE,
+    CLASS      = ${TC_TRACKS_CLASS},
+    TYPE       = TF,
+    STREAM     = EF,
+    EXPVER     = ${TC_TRACKS_EXPVER},
+    REPRES     = BU,
+    OBSTYPE    = 32,
+    DATE       = ${yyyymm_tc}${dd_tc},
+    TIME       = ${hh_tc}00,
+    DOMAIN     = G,
+    TARGET     = "tc_track_enfo.bufr",
+    DUPLICATES = KEEP,
+    PROCESS    = LOCAL,
+    DATABASE   = %SCHOST% fdb
+
+RETRIEVE,
+    STREAM     = DA,
+    TARGET     = "tc_track_oper.bufr"
+EOFM
+
+  mars < mars.txt || touch mars.nok
+
+  if [[ -f mars.nok ]] ; then
+
+    if [[ $OD_MODE = true ]] && [[ $EXPVER = 0001 ]] ; then
+
+      cat > mars.txt  <<EOFM
+RETRIEVE,
+    CLASS      = ${TC_TRACKS_CLASS},
+    TYPE       = TF,
+    STREAM     = EF,
+    EXPVER     = ${TC_TRACKS_EXPVER},
+    REPRES     = BU,
+    OBSTYPE    = 32,
+    DATE       = ${yyyymm_tc}${dd_tc},
+    TIME       = ${hh_tc}00,
+    DOMAIN     = G,
+    TARGET     = "tc_track_enfo.bufr",
+    DUPLICATES = KEEP,
+    PROCESS    = LOCAL,
+    DATABASE   = %SCHOST_BKUP:$SCHOST% fdb
+
+RETRIEVE,
+    STREAM     = DA,
+    TARGET     = "tc_track_oper.bufr"
+EOFM
+
+      mars < mars.txt || :
+
+    else 
+    # OD_MODE=false or EXPVER != 0001 (od esuite, rd)
+
+      cat > mars.txt <<EOFM
+RETRIEVE,
+    CLASS      = ${TC_TRACKS_CLASS},
+    TYPE       = TF,
+    STREAM     = EF,
+    EXPVER     = ${TC_TRACKS_EXPVER},
+    REPRES     = BU,
+    OBSTYPE    = 32,
+    DATE       = ${yyyymm_tc}${dd_tc},
+    TIME       = ${hh_tc}00,
+    DOMAIN     = G,
+    TARGET     = "tc_track_enfo.bufr",
+    DUPLICATES = KEEP,
+    PROCESS    = LOCAL,
+    EXPECT     = any
+
+RETRIEVE,
+    STREAM     = DA,
+    TARGET     = "tc_track_oper.bufr",
+    EXPECT     = any
+
+EOFM
+
+      mars < mars.txt
+    fi
+  fi # -f mars.nok
+  
+  if [[ -s tc_track_enfo.bufr && -s tc_track_oper.bufr ]]; then
+    decode_track -i tc_track_enfo.bufr -o tracks_enfo
+    decode_track -i tc_track_oper.bufr -o tracks_oper
+
+    #
+    # generate lat/lon files to match up oper/enfo tracks for
+    #   the same TC
+    #
+    for t in oper enfo; do
+      for f in tracks_${t}*.fm; do
+	olatlon=olatlon_$f
+	sed -ne '/obs lat/,/obs lon/p' $f > $olatlon
+      done
+    done
+    head olatlon_*.fm
+    #
+    # match up oper/enfo tracks 
+    # 
+    for f in tracks_oper*.fm; do
+      ef_track='UNDEFINED'
+      for g in tracks_enfo*.fm; do
+	olatlon_f=olatlon_$f
+	olatlon_g=olatlon_$g
+        if cmp -s $olatlon_f $olatlon_g ; then
+          ef_track=$g
+        fi      
+      done
+      if [[ $ef_track = UNDEFINED ]]; then
+        echo 'There is a problem with inconsistent tracking information in '
+        echo "$f and tracks_enfo*.fm"
+        echo 'aborting now!'
+        exit 1
+      fi
+      tttrack=$(echo $ef_track | sed -e 's+tracks_enfo+tracks_all+')
+      cp $ef_track $tttrack
+      sed -ne '/member/,$p' $f >> $tttrack
+    done
+
+    tartracks=$( ls ./tracks_all*.fm )
+    cat $tartracks
+  else
+    tartracks=""
+  fi
+else
+  if [[ $TC_TRACKS_PATH = '/moz/tcnew/0001' ]]; then
+    TRACKFILE=$TC_TRACKS_PATH/${yyyymm_tc}${dd_tc}/${yyyymmddhh_tc}.tar 
+  else
+    TRACKFILE=$TC_TRACKS_PATH/${yyyymm_tc}/${ddhh_tc}/${yyyymmddhh_tc}.tar
+  fi
+
+  if els ec:$TRACKFILE ; then
+    ecp -o ec:$TRACKFILE tracks.tar
+    tartracks=$(tar tvf tracks.tar | grep '.*\.fm'| awk  '{print $NF}')
+
+    tar xvf tracks.tar $tartracks
+    rm -f tracks.tar
+    cat $tartracks
+  else
+    tartracks=""
+  fi
+fi
+#
+# determine bounding boxes
+#
+
+ntcs=$(echo $tartracks | wc -w)
+echo $ntcs > tc_bb
+
+for fmfile in $tartracks; do
+  bbfile=$(echo $fmfile |sed -e 's+.*/tracks+bb+')
+  tcid=$(grep 'TC identifier:' $fmfile  | awk '{print $3}')
+  echo $tcid >$bbfile
+
+  awk -f $awkscript  -v topt=$EPSSV_TOPT \
+         -v deltahh_tc_tracks=$DELTAHH_TC_TRACKS $fmfile >>$bbfile
+
+  cat $bbfile >> tc_bb
+done
+
+
+rm -f $awkscript

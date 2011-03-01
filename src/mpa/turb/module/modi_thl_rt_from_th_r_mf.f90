@@ -17,12 +17,12 @@ INTEGER,                INTENT(IN)   :: KRR           ! number of moist var.
 INTEGER,                INTENT(IN)   :: KRRL          ! number of liquid water var.
 INTEGER,                INTENT(IN)   :: KRRI          ! number of ice water var.
 
-REAL, DIMENSION(:,:,:), INTENT(IN)   :: PTH      ! theta
-REAL, DIMENSION(:,:,:,:), INTENT(IN) :: PR       ! water species
-REAL, DIMENSION(:,:,:), INTENT(IN)   :: PLVOCPEXN, PLSOCPEXN      ! L/(cp*Pi)
+REAL, DIMENSION(:,:), INTENT(IN)   :: PTH      ! theta
+REAL, DIMENSION(:,:,:), INTENT(IN) :: PR       ! water species
+REAL, DIMENSION(:,:), INTENT(IN)   :: PLVOCPEXN, PLSOCPEXN      ! L/(cp*Pi)
 
-REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PTHL     ! th_l
-REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PRT      ! total non precip. water
+REAL, DIMENSION(:,:), INTENT(OUT)  :: PTHL     ! th_l
+REAL, DIMENSION(:,:), INTENT(OUT)  :: PRT      ! total non precip. water
 !
 END SUBROUTINE THL_RT_FROM_TH_R_MF
 

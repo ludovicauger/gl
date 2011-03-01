@@ -1,0 +1,45 @@
+%manual
+DESCRIPTION
+
+  Archive mm_ua
+
+DEPENDS ON
+
+  creation of mm_ua, in individual fc families
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+SMSSUBDIR archive
+%end
+%include <qsub.h>
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <chunk.h>
+%include <tmpdir.h>
+
+%include <mars.h>
+
+#=======================================================================
+
+FCLENGTH=$FCSTOP
+
+cat > mm_archive_ua <<\EOF_mm_archive_ua
+%include <mm_archive_ua>
+EOF_mm_archive_ua
+
+chmod u+x mm_archive_ua
+mm_archive_ua
+
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>

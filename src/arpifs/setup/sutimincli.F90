@@ -1,10 +1,5 @@
 SUBROUTINE SUTIMINCLI(KDAY,KMONTH,KYEAR,KMMCLI,KULOUT,LDFILE,PALFA)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-#ifdef DOC
-
 !**** *SUTIMINCLI*  - SetUp TIMe INterpolation for CLImatology
 
 !     Purpose.
@@ -53,7 +48,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        ORIGINAL : 00-02-15 from SUCACLIASM/DM
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 

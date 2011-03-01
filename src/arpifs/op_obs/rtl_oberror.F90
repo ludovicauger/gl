@@ -14,7 +14,7 @@ SUBROUTINE rtl_oberror(klen,ksensor)
 !    CALL rtl_oberror(klen,ksensor) 
 !     WHERE KLEN      = Number of observations for this set
 !           KSENSOR   = Sensor number for this set
-!     
+
 !     rtl_oberror is called from HRETR
 
 !**   METHOD
@@ -22,7 +22,6 @@ SUBROUTINE rtl_oberror(klen,ksensor)
 !     Uncorrelated observation errors are set up based on the values read 
 !     into ROERR_LRAD in defrun. Constant channels bias corrections are
 !     also assigned.
-!    
 
 !**   EXTERNALS
 !     ---------

@@ -42,6 +42,7 @@ Subroutine rttov_distribcoeffs  (&
   ! Modules used:
   ! Imported Parameters:
   Use rttov_const, Only :  gas_id_mixed, ngases_max
+  USE MPL_MODULE, ONLY : MPL_BROADCAST
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   ! Imported Type Definitions:
@@ -73,7 +74,7 @@ Subroutine rttov_distribcoeffs  (&
   Real(Kind=JPRB)     :: zcoef(4)
   Real(Kind=JPRB),Allocatable :: zcmplx(:,:)
   Character (len=144) :: ccoef
-  Integer(Kind=jpim)  :: kdim,itag
+  Integer(Kind=jpim)  :: kdim,ITAG
   Integer(Kind=jpim)  :: i
   Logical             :: lallo
 
@@ -215,9 +216,9 @@ Subroutine rttov_distribcoeffs  (&
 
   itag=7000
 #ifdef _RTTOV_DO_DISTRIBCOEF
-  Call broadcint(kcoef,Size(kcoef),kioproc,ITAG+1)
-  Call broadcreal(zcoef,Size(zcoef),kioproc,ITAG+2)
-  Call broadcchar(ccoef,144,kioproc,ITAG+3)
+  Call MPL_BROADCAST(kcoef(1:Size(kcoef)),KROOT=kioproc,KTAG=ITAG+1,CDSTRING='rttov_distribcoeffs:')
+  Call MPL_BROADCAST(zcoef(1:Size(zcoef)),KROOT=kioproc,KTAG=ITAG+2,CDSTRING='rttov_distribcoeffs:')
+  Call MPL_BROADCAST(ccoef(1:144),KROOT=kioproc,KTAG=ITAG+3,CDSTRING='rttov_distribcoeffs:')
 #endif
 
   If (kmyproc.ne.kioproc) Then
@@ -280,7 +281,8 @@ Subroutine rttov_distribcoeffs  (&
        Allocate(coef % fmv_gas_id ( coef % fmv_gas ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef % fmv_gas_id,coef % fmv_gas,kioproc,ITAG+41)
+    Call MPL_BROADCAST(coef % fmv_gas_id(1:coef % fmv_gas), &
+      & KROOT=kioproc,KTAG=ITAG+41,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -290,7 +292,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % fmv_gas_pos ( ngases_max ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef % fmv_gas_pos, ngases_max,kioproc,ITAG+42)
+    Call MPL_BROADCAST(coef % fmv_gas_pos(1: ngases_max), &
+      & KROOT=kioproc,KTAG=ITAG+42,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -300,7 +303,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % fmv_var ( coef % fmv_gas ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef % fmv_var,coef % fmv_gas,kioproc,ITAG+43)
+    Call MPL_BROADCAST(coef % fmv_var(1:coef % fmv_gas), &
+      & KROOT=kioproc,KTAG=ITAG+43,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -310,7 +314,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % fmv_coe ( coef % fmv_gas ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef % fmv_coe,coef % fmv_gas,kioproc,ITAG+44)
+    Call MPL_BROADCAST(coef % fmv_coe(1:coef % fmv_gas), &
+      & KROOT=kioproc,KTAG=ITAG+44,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -320,7 +325,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % fmv_lvl ( coef % fmv_gas ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef % fmv_lvl,coef % fmv_gas,kioproc,ITAG+45)
+    Call MPL_BROADCAST(coef % fmv_lvl(1:coef % fmv_gas), &
+      & KROOT=kioproc,KTAG=ITAG+45,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -330,7 +336,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % gaz_units ( coef % fmv_gas ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef % gaz_units,coef % fmv_gas,kioproc,ITAG+46)
+    Call MPL_BROADCAST(coef % gaz_units(1:coef % fmv_gas), &
+      & KROOT=kioproc,KTAG=ITAG+46,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -340,7 +347,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ff_ori_chn ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef % ff_ori_chn,coef % fmv_chn,kioproc,ITAG+47)
+    Call MPL_BROADCAST(coef % ff_ori_chn(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+47,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -350,7 +358,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ff_val_chn ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef % ff_val_chn,coef % fmv_chn,kioproc,ITAG+48)
+    Call MPL_BROADCAST(coef % ff_val_chn(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+48,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -360,7 +369,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % tt_chn ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef % tt_chn,coef % fmv_chn,kioproc,ITAG+49)
+    Call MPL_BROADCAST(coef % tt_chn(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+49,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -370,7 +380,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % tt_val_chn ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef % tt_val_chn,coef % fmv_chn,kioproc,ITAG+50)
+    Call MPL_BROADCAST(coef % tt_val_chn(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+50,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -380,7 +391,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ss_chn ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef % ss_chn,coef % fmv_chn,kioproc,ITAG+51)
+    Call MPL_BROADCAST(coef % ss_chn(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+51,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -390,7 +402,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ss_val_chn ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef % ss_val_chn,coef % fmv_chn,kioproc,ITAG+52)
+    Call MPL_BROADCAST(coef % ss_val_chn(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+52,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -400,7 +413,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % woc_chn ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef % woc_chn,coef % fmv_chn,kioproc,ITAG+53)
+    Call MPL_BROADCAST(coef % woc_chn(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+53,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -410,7 +424,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % fastem_polar ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef % fastem_polar,coef % fmv_chn,kioproc,ITAG+54)
+    Call MPL_BROADCAST(coef % fastem_polar(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+54,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -420,7 +435,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ssirem_chn ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcint(coef % ssirem_chn,coef % fmv_chn,kioproc,ITAG+55)
+    Call MPL_BROADCAST(coef % ssirem_chn(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+55,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -430,7 +446,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ff_cwn ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ff_cwn,coef % fmv_chn,kioproc,ITAG+56)
+    Call MPL_BROADCAST(coef % ff_cwn(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+56,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -440,7 +457,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ff_bco ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ff_bco,coef % fmv_chn,kioproc,ITAG+57)
+    Call MPL_BROADCAST(coef % ff_bco(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+57,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -450,7 +468,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ff_bcs ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ff_bcs,coef % fmv_chn,kioproc,ITAG+58)
+    Call MPL_BROADCAST(coef % ff_bcs(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+58,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -460,7 +479,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ff_gam ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ff_gam,coef % fmv_chn,kioproc,ITAG+59)
+    Call MPL_BROADCAST(coef % ff_gam(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+59,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -470,7 +490,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % tt_cwn ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % tt_cwn,coef % fmv_chn,kioproc,ITAG+60)
+    Call MPL_BROADCAST(coef % tt_cwn(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+60,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -480,7 +501,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % tt_a0 ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % tt_a0,coef % fmv_chn,kioproc,ITAG+61)
+    Call MPL_BROADCAST(coef % tt_a0(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+61,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -490,7 +512,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % tt_a1 ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % tt_a1,coef % fmv_chn,kioproc,ITAG+62)
+    Call MPL_BROADCAST(coef % tt_a1(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+62,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -501,7 +524,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ss_cwn ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ss_cwn,coef % fmv_chn,kioproc,ITAG+63)
+    Call MPL_BROADCAST(coef % ss_cwn(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+63,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -511,7 +535,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ss_solar_spectrum ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ss_solar_spectrum,coef % fmv_chn,kioproc,ITAG+64)
+    Call MPL_BROADCAST(coef % ss_solar_spectrum(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+64,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -521,7 +546,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % woc_cwn ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % woc_cwn,coef % fmv_chn,kioproc,ITAG+65)
+    Call MPL_BROADCAST(coef % woc_cwn(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+65,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -531,7 +557,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ws_npoint ( coef % ws_nomega ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ws_npoint,coef % ws_nomega,kioproc,ITAG+66)
+    Call MPL_BROADCAST(coef % ws_npoint(1:coef % ws_nomega), &
+      & KROOT=kioproc,KTAG=ITAG+66,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -541,7 +568,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ws_k_omega ( coef % ws_nomega ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ws_k_omega,coef % ws_nomega,kioproc,ITAG+67)
+    Call MPL_BROADCAST(coef % ws_k_omega(1:coef % ws_nomega), &
+      & KROOT=kioproc,KTAG=ITAG+67,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -551,7 +579,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % fastem_coef ( coef % fastem_coef_nb ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % fastem_coef,coef % fastem_coef_nb,kioproc,ITAG+68)
+    Call MPL_BROADCAST(coef % fastem_coef(1:coef % fastem_coef_nb), &
+      & KROOT=kioproc,KTAG=ITAG+68,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -561,7 +590,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ssirem_a0 ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ssirem_a0,coef % fmv_chn,kioproc,ITAG+69)
+    Call MPL_BROADCAST(coef % ssirem_a0(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+69,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -571,7 +601,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ssirem_a1 ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ssirem_a1,coef % fmv_chn,kioproc,ITAG+70)
+    Call MPL_BROADCAST(coef % ssirem_a1(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+70,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -581,7 +612,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ssirem_a2 ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ssirem_a2,coef % fmv_chn,kioproc,ITAG+71)
+    Call MPL_BROADCAST(coef % ssirem_a2(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+71,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -591,7 +623,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ssirem_xzn1 ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ssirem_xzn1,coef % fmv_chn,kioproc,ITAG+72)
+    Call MPL_BROADCAST(coef % ssirem_xzn1(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+72,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -601,7 +634,8 @@ Subroutine rttov_distribcoeffs  (&
       Allocate(coef % ssirem_xzn2 ( coef % fmv_chn ))
     endif
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ssirem_xzn2,coef % fmv_chn,kioproc,ITAG+73)
+    Call MPL_BROADCAST(coef % ssirem_xzn2(1:coef % fmv_chn), &
+      & KROOT=kioproc,KTAG=ITAG+73,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -613,7 +647,8 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim= coef % fmv_lvl(gas_id_mixed)
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ref_prfl_p,kdim,kioproc,ITAG+74)
+    Call MPL_BROADCAST(coef % ref_prfl_p(1:kdim), &
+      & KROOT=kioproc,KTAG=ITAG+74,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -625,7 +660,10 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim= coef % fmv_lvl(gas_id_mixed)*coef % fmv_gas
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ref_prfl_t,kdim,kioproc,ITAG+75)
+    Call MPL_BROADCAST( &
+      & coef % ref_prfl_t(1:coef % fmv_lvl(gas_id_mixed), &
+      & 1:coef % fmv_gas ), &
+      & KROOT=kioproc,KTAG=ITAG+75,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -637,7 +675,10 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim= coef % fmv_lvl(gas_id_mixed)*coef % fmv_gas
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ref_prfl_mr,kdim,kioproc,ITAG+76)
+    Call MPL_BROADCAST( &
+      & coef % ref_prfl_mr(1: coef % fmv_lvl(gas_id_mixed), &
+      & 1:coef % fmv_gas ), &
+      & KROOT=kioproc,KTAG=ITAG+76,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -649,7 +690,9 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim= coef % fmv_lvl(gas_id_mixed)
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % lim_prfl_p,kdim,kioproc,ITAG+77)
+    Call MPL_BROADCAST( &
+      & coef % lim_prfl_p(1:kdim),KROOT=kioproc,KTAG=ITAG+77, &
+      & CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -661,7 +704,8 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim= coef % fmv_lvl(gas_id_mixed)
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % lim_prfl_tmax,kdim,kioproc,ITAG+78)
+    Call MPL_BROADCAST(coef % lim_prfl_tmax(1:kdim), &
+      & KROOT=kioproc,KTAG=ITAG+78,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -673,7 +717,8 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim= coef % fmv_lvl(gas_id_mixed)
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % lim_prfl_tmin,kdim,kioproc,ITAG+79)
+    Call MPL_BROADCAST(coef % lim_prfl_tmin(1:kdim), &
+      & KROOT=kioproc,KTAG=ITAG+79,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -685,7 +730,10 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim= coef % fmv_lvl(gas_id_mixed)*coef % fmv_gas
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % lim_prfl_gmax,kdim,kioproc,ITAG+80)
+    Call MPL_BROADCAST( &
+      & coef % lim_prfl_gmax(1:coef % fmv_lvl(gas_id_mixed), &
+      & 1:coef % fmv_gas ),KROOT=kioproc,KTAG=ITAG+80, &
+      & CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -697,7 +745,10 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim= coef % fmv_lvl(gas_id_mixed)*coef % fmv_gas
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % lim_prfl_gmin,kdim,kioproc,ITAG+81)
+    Call MPL_BROADCAST( &
+      & coef % lim_prfl_gmin(1:coef % fmv_lvl(gas_id_mixed), &
+      & 1:coef % fmv_gas ), &
+      & KROOT=kioproc,KTAG=ITAG+81,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -709,7 +760,10 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % ncmixed
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % mixedgas,kdim,kioproc,ITAG+82)
+    Call MPL_BROADCAST( &
+      & coef % mixedgas(1:coef % nlevels,1:coef % fmv_chn, &
+      & 1:coef % ncmixed),KROOT=kioproc,KTAG=ITAG+82, &
+      & CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -721,7 +775,10 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % ncwater
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % watervapour,kdim,kioproc,ITAG+83)
+    Call MPL_BROADCAST( &
+      & coef % watervapour(1:coef % nlevels,1:coef % fmv_chn, &
+      & 1:coef % ncwater),KROOT=kioproc,KTAG=ITAG+83, &
+      & CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -733,7 +790,10 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % ncozone
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ozone,kdim,kioproc,ITAG+84)
+    Call MPL_BROADCAST( &
+      & coef % ozone(1:coef % nlevels,1:coef % fmv_chn, &
+      & 1:coef % ncozone),KROOT=kioproc,KTAG=ITAG+84, &
+      & CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -745,7 +805,9 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % ncwvcont
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % wvcont,kdim,kioproc,ITAG+85)
+    Call MPL_BROADCAST(coef % wvcont(1:coef % nlevels, &
+      & 1:coef % fmv_chn,1: coef % ncwvcont),KROOT=kioproc, &
+      & KTAG=ITAG+85,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -757,7 +819,10 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % ncco2
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % co2,kdim,kioproc,ITAG+86)
+    Call MPL_BROADCAST( &
+      & coef % co2(1:coef % nlevels,1:coef % fmv_chn, &
+      & 1:coef % ncco2),KROOT=kioproc,KTAG=ITAG+86, &
+      & CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -769,7 +834,10 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % ncn2o
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % n2o,kdim,kioproc,ITAG+87)
+    Call MPL_BROADCAST( &
+      & coef % n2o(1:coef % nlevels,1:coef % fmv_chn,&
+      & 1: coef % ncn2o),KROOT=kioproc,KTAG=ITAG+87, &
+      & CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -781,7 +849,10 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % ncco
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % co,kdim,kioproc,ITAG+88)
+    Call MPL_BROADCAST( &
+      & coef % co(1:coef % nlevels,1: coef % fmv_chn, &
+      & 1:coef % ncco),KROOT=kioproc,KTAG=ITAG+88, &
+      & CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -793,7 +864,10 @@ Subroutine rttov_distribcoeffs  (&
     endif
     Kdim=  coef % nlevels*coef % fmv_chn*coef % ncch4
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ch4,kdim,kioproc,ITAG+89)
+    Call MPL_BROADCAST( &
+      & coef % ch4(1:coef % nlevels,1: coef % fmv_chn, &
+      & 1:coef % ncch4),KROOT=kioproc,KTAG=ITAG+89, &
+      & CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -802,9 +876,10 @@ Subroutine rttov_distribcoeffs  (&
       if(Associated(coef % mixedgasint)) Deallocate(coef % mixedgasint)
       Allocate(coef % mixedgasint ( 2, coef % nintmixed)) 
     endif
-    Kdim=  2*coef % nintmixed
+    Kdim=  coef % nintmixed
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % mixedgasint,kdim,kioproc,ITAG+90)
+    Call MPL_BROADCAST(coef % mixedgasint(1:2,1:kdim),KROOT=kioproc, &
+      & KTAG=ITAG+90,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -813,9 +888,10 @@ Subroutine rttov_distribcoeffs  (&
       if(Associated(coef % watervapourint)) Deallocate(coef % watervapourint)
       Allocate(coef % watervapourint ( 2, coef % nintwater)) 
     endif
-    Kdim=  2*coef % nintwater
+    Kdim=  coef % nintwater
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % watervapourint,kdim,kioproc,ITAG+91)
+    Call MPL_BROADCAST(coef % watervapourint(1:2,1:kdim), &
+      & KROOT=kioproc,KTAG=ITAG+91,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -824,9 +900,10 @@ Subroutine rttov_distribcoeffs  (&
       if(Associated(coef % ozoneint)) Deallocate(coef % ozoneint)
       Allocate(coef % ozoneint ( 2, coef % nintozone)) 
     endif
-    Kdim=  2*coef % nintozone
+    Kdim=  coef % nintozone
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ozoneint,kdim,kioproc,ITAG+92)
+    Call MPL_BROADCAST(coef % ozoneint(1:2,1:kdim),KROOT=kioproc, &
+      & KTAG=ITAG+92,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -835,9 +912,10 @@ Subroutine rttov_distribcoeffs  (&
       if(Associated(coef % wvcontint)) Deallocate(coef % wvcontint)
       Allocate(coef % wvcontint ( 2, coef % nintwvcont)) 
     endif
-    Kdim=  2*coef % nintwvcont
+    Kdim=  coef % nintwvcont
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % wvcontint,kdim,kioproc,ITAG+93)
+    Call MPL_BROADCAST(coef % wvcontint(1:2,1:kdim),KROOT=kioproc, &
+      & KTAG=ITAG+93,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -846,9 +924,10 @@ Subroutine rttov_distribcoeffs  (&
       if(Associated(coef % co2int)) Deallocate(coef % co2int)
       Allocate(coef % co2int ( 2, coef % nintco2)) 
     endif
-    Kdim=  2*coef % nintco2
+    Kdim=  coef % nintco2
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % co2int,kdim,kioproc,ITAG+94)
+    Call MPL_BROADCAST(coef % co2int(1:2,1:kdim),KROOT=kioproc, &
+      & KTAG=ITAG+94,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -857,9 +936,10 @@ Subroutine rttov_distribcoeffs  (&
       if(Associated(coef % n2oint)) Deallocate(coef % n2oint)
       Allocate(coef % n2oint ( 2, coef % nintn2o)) 
     endif
-    Kdim=  2*coef % nintn2o
+    Kdim=  coef % nintn2o
 #ifdef _RTTOV_DO_DISTRIBCOEF
-   Call broadcreal(coef % n2oint,kdim,kioproc,ITAG+95)
+   Call MPL_BROADCAST(coef % n2oint(1:2,1:kdim),KROOT=kioproc, &
+     & KTAG=ITAG+95,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -868,9 +948,10 @@ Subroutine rttov_distribcoeffs  (&
       if(Associated(coef % coint)) Deallocate(coef % coint)
       Allocate(coef % coint ( 2, coef % nintco)) 
     endif
-    Kdim=  2*coef % nintco
+    Kdim=  coef % nintco
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % coint,kdim,kioproc,ITAG+96)
+    Call MPL_BROADCAST(coef % coint(1:2,1:kdim),KROOT=kioproc, &
+      & KTAG=ITAG+96,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -879,9 +960,10 @@ Subroutine rttov_distribcoeffs  (&
       if(Associated(coef % ch4int)) Deallocate(coef % ch4int)
       Allocate(coef % ch4int ( 2, coef % nintch4)) 
     endif
-    Kdim=  2*coef % nintch4
+    Kdim=  coef % nintch4
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(coef % ch4int,kdim,kioproc,ITAG+97)
+    Call MPL_BROADCAST(coef % ch4int(1:2,1:kdim),KROOT=kioproc, &
+      & KTAG=ITAG+97,CDSTRING='rttov_distribcoeffs:')
 #endif
   End If
 
@@ -895,9 +977,10 @@ Subroutine rttov_distribcoeffs  (&
       zcmplx(1,:) = Real(coef % woc_waopc_ow, Kind = JPRB)
       zcmplx(2,:) = Aimag(coef % woc_waopc_ow)
     Endif
-    Kdim=  2*coef % fmv_chn
+    Kdim=  coef % fmv_chn
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(zcmplx,kdim,kioproc,ITAG+98)
+    Call MPL_BROADCAST(zcmplx(1:2,1:kdim),KROOT=kioproc, &
+      & KTAG=ITAG+98,CDSTRING='rttov_distribcoeffs:')
 #endif
 
     If (kmyproc.ne.kioproc) Then
@@ -916,9 +999,10 @@ Subroutine rttov_distribcoeffs  (&
       zcmplx(1,:) = Real(coef % woc_waopc_fw, Kind = JPRB)
       zcmplx(2,:) = Aimag(coef % woc_waopc_fw)
     Endif
-    Kdim=  2*coef % fmv_chn
+    Kdim=  coef % fmv_chn
 #ifdef _RTTOV_DO_DISTRIBCOEF
-    Call broadcreal(zcmplx,kdim,kioproc,ITAG+99)
+    Call MPL_BROADCAST(zcmplx(1:2,1:kdim),KROOT=kioproc, &
+      & KTAG=ITAG+99,CDSTRING='rttov_distribcoeffs:')
 #endif
 
     If (kmyproc.ne.kioproc) Then

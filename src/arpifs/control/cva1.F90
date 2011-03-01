@@ -26,7 +26,7 @@ USE YOERAD   , ONLY : NTSW, NSW
 USE YOMSKF   , ONLY : LROKF
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
 USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YA, YL, YI
+USE YOM_YGFL , ONLY : YA, YL, YI, YR, YS
 
 
 !     *CVA1*  - Controls variational assimilation job at level 1.
@@ -267,6 +267,8 @@ IF(NCONF == 131) THEN
     GFL(:,:,YA%MP,:) = 0.0_JPRB
     GFL(:,:,YL%MP,:) = 0.0_JPRB
     GFL(:,:,YI%MP,:) = 0.0_JPRB
+    GFL(:,:,YR%MP,:) = 0.0_JPRB
+    GFL(:,:,YS%MP,:) = 0.0_JPRB
   ENDIF
 
 ENDIF

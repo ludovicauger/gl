@@ -78,14 +78,13 @@ SUBROUTINE ATMREF_GEMS_TL(ptamoy, ptamoyd, ptray, pizmoy, pizmoyd, phirad, &
 #include "os_gems_tl.intfb.h"
 
   IF (LHOOK) CALL DR_HOOK('ATMREF_GEMS_TL',0,ZHOOK_HANDLE)
-! 
+
 ! MIXTURE REFLECTANCE
 
-!PRINT*, 'CALLING OS_GEMS'
   CALL OS_GEMS_TL(ptamoy, ptamoyd, ptray, pizmoy, pizmoyd, phirad, pbetal, &
 &           pbetald, prm, pgb, prp, ppsl, ptodaer, ptodray, z_pxlm2, &
 &           z_pxlm2d)
-!PRINT*, 'END OS_GEMS'
+
   promixd = z_pxlm2d(kmu, 1)/pxmus
   promix = z_pxlm2(kmu, 1)/pxmus
   PRINT*, 'PROMIX,PXMUS = ', promix, pxmus

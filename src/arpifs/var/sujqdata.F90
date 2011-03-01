@@ -47,7 +47,7 @@ IF (LHOOK) CALL DR_HOOK('SUJQDATA',0,ZHOOK_HANDLE)
 clfile='moderr.cov'
 WRITE(NULOUT,*)'Reading covariances from file ',clfile
 ioproc=1
-
+CALL GSTATS(1798,0)
 IF (MYPROC==ioproc) THEN
   OPEN(NULTMP,file=clfile,form='unformatted')
 
@@ -96,6 +96,7 @@ IF (MYPROC==ioproc) THEN
 
   CLOSE(NULTMP)
 ENDIF
+CALL GSTATS(1798,1)
 
 ! Broadcast data on all PEs
 ! -------------------------

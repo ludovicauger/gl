@@ -15,7 +15,6 @@ SUBROUTINE PRE_CALC (PVIEANG, PSOLANG,     &
 
 !     OUTPUTS
 !     -------
-! 
 ! PSOLANG(KLON)                   : SOLAR ZENITH ANGLE
 ! PVIEANG(KLON)                   : VIEWING ZENITH ANGLE
 ! PRP(KNP)                        : GAUSSIAN ANGLES FOR AZIMUTH [rad]

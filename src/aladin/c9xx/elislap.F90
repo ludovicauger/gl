@@ -60,11 +60,14 @@ SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PGM,PSPCM,PORTEE)
 !        M. Szczech     15/03/2001 : phasing->al15 (lmessp cleaning)
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !    A. Trojakova : 30/05/2006 Bf for map factor addressing on multiproc
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YEMGEO   , ONLY : EDELX    ,EDELY
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -76,6 +79,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: POCE(KPDG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KPDG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPCM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PORTEE 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZWORK(KPDG),ZMASK(KPDG)
 INTEGER(KIND=JPIM) :: IADL(KLATG)
 
@@ -85,11 +91,11 @@ REAL(KIND=JPRB) :: ZDELTA, ZDX2, ZDY2, ZPO2, ZSF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ELISLAP',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 !*
 !     1.  SET INITIAL VALUES
 !         ------------------
-
-IF (LHOOK) CALL DR_HOOK('ELISLAP',0,ZHOOK_HANDLE)
 
 IADL(1)=0
 DO JI = 2,KLATG
@@ -126,5 +132,6 @@ DO JJ=2,KLATG-1
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELISLAP',1,ZHOOK_HANDLE)
 END SUBROUTINE ELISLAP

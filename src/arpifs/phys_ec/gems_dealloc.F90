@@ -1,4 +1,4 @@
-SUBROUTINE GEMS_DEALLOC( PCEN, PTENC,PTENC_SKF, PCFLX,PGRGTEND, PVFC, PCFC )
+SUBROUTINE GEMS_DEALLOC( PCEN, PTENC,PTENC_SKF, PCFLX, PSCAV, PGRGTEND )
 
 !**   INTERFACE.
 !     ----------
@@ -23,11 +23,13 @@ SUBROUTINE GEMS_DEALLOC( PCEN, PTENC,PTENC_SKF, PCFLX,PGRGTEND, PVFC, PCFC )
 !     Modifications :
 !    ----------------
 !         2009-0307, P. de Rosnay offline jacobians for SEKF surface analysis
+!         2009-1004, P. Bechtold adding scavenging coefficients
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOM_YGFL , ONLY : NGRG_CPLO4
 
 IMPLICIT NONE
 
@@ -35,16 +37,17 @@ IMPLICIT NONE
 ! strict f95 standards. The attribute INTENT(INOUT) should be put back after all
 ! compiler (especially NEC) support this extension. - R. El Khatib 04-Jun-2009
 REAL(KIND=JPRB), POINTER :: PCEN(:,:,:),PTENC(:,:,:),PCFLX(:,:) & 
-     &     , PGRGTEND(:,:,:), PVFC(:,:,:), PCFC(:,:,:),PTENC_SKF(:,:,:)
+     &     , PGRGTEND(:,:,:), PSCAV(:), PTENC_SKF(:,:,:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GEMS_DEALLOC',0,ZHOOK_HANDLE)
 
-DEALLOCATE( PCFLX,PTENC,PTENC_SKF,PCEN,PGRGTEND,PVFC,PCFC )
-
+DEALLOCATE( PCFLX,PTENC,PTENC_SKF,PCEN,PSCAV)
+IF (NGRG_CPLO4 > 0 ) THEN
+  DEALLOCATE(PGRGTEND)
+ENDIF
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GEMS_DEALLOC',1,ZHOOK_HANDLE)
 END SUBROUTINE GEMS_DEALLOC

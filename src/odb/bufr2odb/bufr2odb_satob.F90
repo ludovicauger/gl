@@ -106,6 +106,10 @@ INTEGER(KIND=JPIM)                 :: idate
 INTEGER(KIND=JPIM)                 :: itime
 INTEGER(KIND=JPIM)                 :: iqcv, iqc
 INTEGER(KIND=JPIM)                 :: izz, iz
+INTEGER(KIND=JPIM)                 :: isatinst
+integer(kind=jpim)                 :: kout, igroupid, isatid, &
+                                    & ibufrtype,isubtype,iobstype,icodetype,&
+                                    & isensor,ireportype
 CHARACTER(LEN=4)                   :: c_up_no
 
 !------------------------------------------------------------------------------------------------
@@ -154,27 +158,18 @@ INTEGER(KIND=JPIM)                 :: f_001032h
 
 
 INTEGER(KIND=JPIM)                                :: val
-#ifdef BOM
-INTEGER(KIND=JPIM)                                :: number_of_variables = 5
-#else
 INTEGER(KIND=JPIM), parameter                     :: number_of_variables=5
-#endif
 
-INTEGER(KIND=JPIM), dimension(26)                 :: B_header_idx
-INTEGER(KIND=JPIM), dimension(26)                 :: B_header=(/001007, 002023, 002252, 004001, 004002, &
+INTEGER(KIND=JPIM), dimension(29)                 :: B_header_idx
+INTEGER(KIND=JPIM), dimension(29)                 :: B_header=(/001007, 002023, 002252, 004001, 004002, &
  & 004003, 004004, 004005, 004006, 005001, &
  & 006001, 005002, 006002, 011001, 011002, &
  & 012001, 007002, 007003, 007004, 010004, &
- & 002221, 002222, 007024, 012193, 002197, 001031/) 
+ & 002221, 002222, 007024, 012193, 002197, &
+ & 001031, 002231,002232,008012/) 
 
-#ifdef BOM
-! ht_assgn_mthd 002231
-INTEGER(KIND=JPIM), dimension( 6) :: B_index
-INTEGER(KIND=JPIM), dimension( 6) :: B_list=(/ 002231, 002163, 010004, 012001, 011001, 011002/)
-#else 
 INTEGER(KIND=JPIM), dimension( 4)                 :: B_index
 INTEGER(KIND=JPIM), dimension( 4)                 :: B_list=(/ 010004, 012001, 011001, 011002/)
-#endif
 
 INTEGER(KIND=JPIM)                                :: br
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval
@@ -205,16 +200,6 @@ INTEGER(KIND=JPIM)              , intent(inout)    :: message_number
 INTEGER(KIND=JPIM)              , intent(inout) :: kerr
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#ifdef BOM
-! QI gen_cntr_id, pct_conf, ht_assgn_mthd
-Integer :: i_001031, i_033007, i_002231, i_010004, inc
-
-! BoM 4 u/v and 10 T/ht_assgn_mthd
-Integer, Dimension(2) :: ISTART = (/ 26, 67 /), &
-                         NLEVS  = (/  4, 10 /), &
-                         NVARS  = (/  4,  2 /)
-Integer :: ILEV
-#endif
 
 ! External function
 
@@ -229,9 +214,6 @@ iobs=0
 jobs=0
 ibufr=0
 
-#ifdef BOM
-number_of_variables = SUM(NVARS*NLEVS)
-#endif
 
 ierr=0
 ksec1(7)=0
@@ -489,11 +471,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   if( i == 1 ) then
 
-#ifdef BOM
-    i_001031 = 0
-    i_002231 = 0
-    i_033007 = 0
-#endif
 
     f_001032=0
     f_010004=0
@@ -539,54 +516,20 @@ do i=1,ksec3(3)   !  1 to number of subsets
       end if
     ENDDO
 
-#ifdef BOM
-    Do ix = 1, kbox
-      If (kboxr(ix) == 002231 .OR. kboxr(ix) == 2163) Then
-        i_002231 = ix
-        Exit
-      End If
-    End Do
-
-    Do ix = 1, kbox
-      If (kboxr(ix) == 033007) Then
-        i_033007 = ix
-        Exit
-      End If
-    End Do
-
-    Do ix = 1, kbox
-      If (kboxr(ix) == 001031) Then
-        i_001031 = ix
-        If (int(vals(ix)) == 1) Then ! local BOM obs
-          ISTART(1) = 34
-          ISTART(2) = 74
-        End If
-        Exit
-      End If
-    End Do
-#endif
 
     B_header_idx = 0
 
     do ix=1,size(B_header_idx)
       do iy=1,kbox
         if(B_header(ix) == kboxr(iy)) then
-          B_header_idx(ix)=iy
-          exit
+          if(B_header_idx(ix) == 0) then
+             B_header_idx(ix)=iy
+             exit
+          end if
         ENDIF
       ENDDO
     ENDDO
 
-#ifdef BOM
-    If (B_header_idx(21) == 0) Then
-      Do ix = 1, ISTART(1)
-        If (kboxr(ix) == 002028) B_header_idx(21) = ix
-        If (kboxr(ix) == 002029) B_header_idx(22) = ix
-        If (kboxr(ix) == 012071) B_header_idx(24) = ix
-        If (kboxr(ix) == 002153) B_header_idx(25) = ix
-      End Do
-    End If
-#endif
 
     if(feedback) then
 
@@ -718,11 +661,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
   if(B_header_idx(1)  /= 0) then
 
       ibst = my_nint(vals(B_header_idx(1))) ! satellite identifier
-#ifdef BOM
-      idataproc = vals(i_001031)
-#else
       idataproc = vals(2+klen)
-#endif
 
 
          IF(ibst.eq.783 .or. ibst.eq.784 ) THEN        
@@ -817,7 +756,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
     print*,'Latitude/Longitude not found'
     call bexit(2)
   ENDIF
-  hdr(iobs,i_varno_presence)=12         ! presence of variables
   hdr(iobs,i_numlev)  = 1               ! Number of distinct pressure levels
   hdr(iobs,i_seqno )  = sequence_number ! sequence number
   if(ksec3(3) > 1 ) then
@@ -826,28 +764,20 @@ do i=1,ksec3(3)   !  1 to number of subsets
     hdr(iobs,i_subsetno)= 0
   ENDIF
   hdr(iobs,i_satinst)=nvind
-#ifdef BOM
-! BOM 84 = local amv, 85 = jma, 86 = noaa, 87 = eumetsat
-  if(ksec1(7) >= 84 .and. ibst >=200 .and. ibst <=299) then
-    hdr(iobs,i_satinst)=998                     ! goes HD winds
-  elseif(ksec1(7) >= 84 .and. ibst == 783) then
-    hdr(iobs,i_satinst)=997                     ! terra satellite modis winds
-  elseif(ksec1(7) >= 84 .and. ibst >=0 .and. ibst <=99) then
-    hdr(iobs,i_satinst)=996                     ! Eumetsat HD winds
-  elseif(ksec1(7) >= 84 .and. ibst == 784) then
-    hdr(iobs,i_satinst)=995                     ! aqua satellite modis winds
-  ENDIF
-#else
+  isatinst=nvind
   if(ksec1(7) == 87 .and. ibst >=200 .and. ibst <=299) then
     hdr(iobs,i_satinst)=998                     ! goes HD winds
+    isatinst=998
   elseif(ksec1(7) == 87 .and. ibst == 783) then
     hdr(iobs,i_satinst)=997                     ! terra satellite modis winds
+    isatinst=997
   elseif(ksec1(7) == 87 .and. ibst >=0 .and. ibst <=99) then
     hdr(iobs,i_satinst)=996                     ! Eumetsat HD winds
+    isatinst=996
   elseif(ksec1(7) == 87 .and. ibst == 784) then
     hdr(iobs,i_satinst)=995                     ! aqua satellite modis winds
+    isatinst=995
   ENDIF
-#endif
 
   if(feedback) then
 !    Add summary quality control
@@ -860,24 +790,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   entry_number=0
 
-#ifdef BOM
-! loop through all level types
-  Do ILEV = 1, SIZE(NLEVS)
-
-    If (ILEV == 1) Then      ! 4 winds
-      inc = 10
-    Else If (ILEV == 2) Then ! 10 T/ht_assgn_mthd
-      inc = 3
-    End If
-
-    start = ISTART(ILEV) + 6 - inc
-
-!   loop through all levels
-    Do k = 1, NLEVS(ILEV)
-
-      start = start + inc
-      iy = start
-#endif
 
   do j=1,size(B_list)
 
@@ -965,75 +877,12 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
     select case( B_list(j))
 
-#ifdef BOM
-      ! ht_assgn_mthd
-      Case (2231, 2163)
-
-        If (ILEV == 1) Cycle
-
-        i_010004 = iy + 1
-
-        jobs = jobs+1
-        entry_number = entry_number+1
-
-        val = g_ht_assgn_mthd
-        body(jobs,j_varno)  = val
-        print *, 'ttl debug ht_assgn_mthd = ', g_ht_assgn_mthd, g_dd
-
-        body(jobs,j_vertco_type) = g_pressure
-
-        ival=0
-        irval=0
-        skip=27
-        width=2
-        if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
-        if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
-        if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
-        if(vals(br+klen) <= 23)                             ival=3
-
-        call sbyte(irval,ival,skip,width)
-
-        br = iy
-        ival=0
-        if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
-        if(vals(br+klen) >  46 .and. vals(br+klen) <=  69)  ival=1
-        if(vals(br+klen) >  23 .and. vals(br+klen) <=  46)  ival=2
-        if(vals(br+klen) <= 23)                             ival=3
-
-        skip=12
-        width=2
-        call sbyte(irval,ival,skip,width)
-
-        body(jobs,j_rdbflag)=irval
-        body(jobs,j_entryno)=entry_number
-
-        If (abs(vals(i_010004)-rvind) < eps) Then
-          body(jobs,j_press) = nvind
-        Else
-          body(jobs,j_press) = vals(i_010004)
-        End If
-        body(jobs,j_press_rl) = -nvind
-        body(jobs,j_obsvalue) = vals(iy)
-        body(jobs,j_an_depar) = -nvind
-        body(jobs,j_fg_depar) = -nvind
-        body(jobs,j_fg_check_1) = -nvind
-        body(jobs,j_fg_check_2) = -nvind
-
-        errstat(jobs, m_final_obs_error) = -nvind
-        errstat(jobs, m_obs_error      ) = -nvind
-        errstat(jobs, m_repres_error   ) = -nvind
-        errstat(jobs, m_pers_error     ) = -nvind
-        errstat(jobs, m_fg_error       ) = -nvind
-#endif
 
     case( 011001)
 
 !          Wind direction
 !          --------------
 
-#ifdef BOM
-      If (ILEV == 2) Cycle
-#endif
 
       jobs=jobs+1
       entry_number=entry_number+1
@@ -1084,11 +933,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         body(jobs,j_press)=vals(B_header_idx(20))
       ENDIF
       body(jobs,j_press_rl)=-nvind
-#ifdef BOM
-      body(jobs,j_obsvalue) = vals(iy+8)
-#else
       body(jobs,j_obsvalue)=vals(B_header_idx(14))
-#endif
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -1154,11 +999,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
         body(jobs,j_press)=vals(B_header_idx(20))
       ENDIF
       body(jobs,j_press_rl)=-nvind
-#ifdef BOM
-      body(jobs,j_obsvalue) = vals(iy+9)
-#else
       body(jobs,j_obsvalue)=vals(B_header_idx(15))
-#endif
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -1433,10 +1274,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
 !          Temperature
 !          -----------
 
-#ifdef BOM
-      If (ILEV == 1) Cycle
-      i_010004 = iy + 1
-#endif
 
       jobs=jobs+1
       entry_number=entry_number+1
@@ -1444,10 +1281,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       val= g_t
 
       body(jobs,j_varno)  = val
-#ifdef BOM
-      body(jobs,j_vertco_type) = g_pressure
-      br = i_010004
-#else
       if(B_header_idx(17) /= 0 ) then
         body(jobs,j_vertco_type) = g_gpheight
         br=B_header_idx(17)
@@ -1458,7 +1291,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
         body(jobs,j_vertco_type) = g_pressure
         br=B_header_idx(20)
       ENDIF
-#endif
 
       ival=0
       irval=0
@@ -1471,11 +1303,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       call sbyte(irval,ival,skip,width)
 
-#ifdef BOM
-      br = iy + 2
-#else
       br=B_header_idx(16)
-#endif
       ival=0
       if(ksec1(7) == 82) then
         if(vals(br+klen) >  69 .and. vals(br+klen) <= 100)  ival=0
@@ -1491,11 +1319,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
       body(jobs,j_rdbflag)=irval
       body(jobs,j_entryno)=entry_number
-#ifdef BOM
-      body(jobs,j_press) = vals(i_010004)
-      body(jobs,j_press_rl)=-nvind
-      body(jobs,j_obsvalue) = vals(iy+2)
-#else
       if(B_header_idx(17) /= 0) then
         body(jobs,j_press)=vals(B_header_idx(17))
       elseif(B_header_idx(19) /= 0) then
@@ -1509,7 +1332,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       else
         body(jobs,j_obsvalue)=vals(B_header_idx(16))
       ENDIF
-#endif
       body(jobs,j_an_depar)=-nvind
       body(jobs,j_fg_depar)=-nvind
       body(jobs,j_fg_check_1)=-nvind
@@ -1530,10 +1352,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   ENDDO   ! 1 to number of variables
 
-#ifdef BOM
-    End Do    ! k over NLEVS
-  End Do      ! ILEV over SIZE(NLEVS) = 2
-#endif
 
 
 !     Update body length
@@ -1598,6 +1416,11 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
 
   sat(iobs,k_satid              ) = ibst
+  sat(iobs,k_satinst            ) = isatinst
+  sat(iobs,k_zenith             ) = vals(B_header_idx(23))
+  sat(iobs,k_azimuth      ) = -nvind
+  sat(iobs,k_solar_zenith      ) = -nvind
+  sat(iobs,k_solar_azimuth      ) = -nvind
   if( B_header_idx(26) /= 0 ) then
     sat(iobs,k_gen_centre         ) = vals(B_header_idx(26))
     sat(iobs,k_gen_subcentre      ) = ksec1(16)
@@ -1619,6 +1442,24 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   ENDIF
 
+
+!*AF set obstype,codetype as we now what we want
+     kout=0
+     ibufrtype = hdr(iobs, i_bufrtype)
+     isubtype = hdr(iobs, i_subtype)
+     call buf2cmat_new(kout,ibufrtype, isubtype, iobstype, icodetype) 
+     isensor = hdr(iobs, i_sensor)
+     isatid = sat(iobs, k_satid)
+!*AF set other MARS keys
+     ireportype = -nvind
+     igroupid = -nvind
+     call map_reportype(igroupid, isatid, &
+                      & ibufrtype,isubtype,iobstype,icodetype,isensor,ireportype,isatinst)
+     hdr(iobs,i_obstype) = iobstype
+     hdr(iobs,i_codetype) = icodetype
+     hdr(iobs,i_reportype) = ireportype
+     hdr(iobs,i_groupid) = igroupid
+!*AF END 
 
   if(B_header_idx(2) /= 0 ) then
     satob(iobs,idx_satob%l_comp_method   ) = vals(B_header_idx(2))
@@ -1659,13 +1500,8 @@ do i=1,ksec3(3)   !  1 to number of subsets
   ENDIF
       
 
-#ifdef BOM
-  if(ksec1(7) >= 84 ) then
-      satob(iobs,idx_satob%l_dataproc      ) =  idataproc
-#else
   if(ksec1(7) == 87 ) then
       satob(iobs,idx_satob%l_dataproc      ) =  vals(2+klen) ! Identification of originating/generating centre
-#endif
 ! for each centre the order of QI values is different, but should be harmonized here to put the following
 ! QI_1: FG-QI
 ! QI_2: rff
@@ -1674,17 +1510,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       satob(iobs,idx_satob%l_QI_1          ) =  nvind
       satob(iobs,idx_satob%l_QI_2          ) =  nvind
       satob(iobs,idx_satob%l_QI_3          ) =  nvind
-#ifdef BOM
-      If (satob(iobs,idx_satob%l_dataproc) == 1) Then ! local AMV
-         satob(iobs,idx_satob%l_QI_1) = vals(B_header_idx(14)+3*klen)
-         satob(iobs,idx_satob%l_QI_2) = vals(B_header_idx(14)+2*klen)
-         satob(iobs,idx_satob%l_QI_3) = vals(B_header_idx(14)+1*klen)
-      Else
-        satob(iobs,idx_satob%l_QI_1) = vals(i_033007)
-        satob(iobs,idx_satob%l_QI_2) = vals(i_033007+1)
-        satob(iobs,idx_satob%l_QI_3) = vals(i_033007+2)
-      End If
-#else
       if(satob(iobs,idx_satob%l_dataproc) == 254) then !EUMETSAT 
          satob(iobs,idx_satob%l_QI_1          ) = vals(B_header_idx(14)+1*klen)
          satob(iobs,idx_satob%l_QI_2          ) = nvind
@@ -1700,7 +1525,8 @@ do i=1,ksec3(3)   !  1 to number of subsets
          satob(iobs,idx_satob%l_QI_2          ) = vals(B_header_idx(14)+2*klen)
          satob(iobs,idx_satob%l_QI_3          ) = nvind
       endif 
-      if(satob(iobs,idx_satob%l_dataproc) ==  173) then !CIMSS/WISCONSIN
+      if(    satob(iobs,idx_satob%l_dataproc) ==  173 &
+       & .or.satob(iobs,idx_satob%l_dataproc) ==  176 ) then !CIMSS/WISCONSIN
          satob(iobs,idx_satob%l_QI_1          ) = vals(B_header_idx(14)+1*klen)
          satob(iobs,idx_satob%l_QI_2          ) = vals(B_header_idx(14)+2*klen)
          satob(iobs,idx_satob%l_QI_3          ) = nvind
@@ -1715,18 +1541,15 @@ do i=1,ksec3(3)   !  1 to number of subsets
          satob(iobs,idx_satob%l_QI_2          ) = nvind
          satob(iobs,idx_satob%l_QI_3          ) = vals(B_header_idx(14)+4*klen)
       endif 
-#endif
       satob(iobs,idx_satob%l_segment_size_x) = vals(B_header_idx(21))
       satob(iobs,idx_satob%l_segment_size_y) = vals(B_header_idx(22))
       satob(iobs,idx_satob%l_zenith        ) = vals(B_header_idx(23))
       satob(iobs,idx_satob%l_tb            ) = vals(B_header_idx(24))
       satob(iobs,idx_satob%l_chan_freq     ) = vals(B_header_idx(25))
-#ifdef BOM
-      satob(iobs,idx_satob%l_ht_assgn_mthd ) = vals(i_002231)
-      satob(iobs,idx_satob%l_p_best        ) = vals(B_header_idx(19))
-      satob(iobs,idx_satob%l_dd_best       ) = vals(B_header_idx(14))
-      satob(iobs,idx_satob%l_ff_best       ) = vals(B_header_idx(15))
-#endif
+      print*,'B_header_idx(27)=',B_header_idx(27),vals(B_header_idx(27))
+      satob(iobs,idx_satob%l_ham           ) = vals(B_header_idx(27))
+      satob(iobs,idx_satob%l_tcm           ) = vals(B_header_idx(28))
+      satob(iobs,idx_satob%l_ls            ) = vals(B_header_idx(29))
   else
       satob(iobs,idx_satob%l_dataproc      ) =  nvind
       satob(iobs,idx_satob%l_QI_1          ) =  nvind
@@ -1737,11 +1560,9 @@ do i=1,ksec3(3)   !  1 to number of subsets
       satob(iobs,idx_satob%l_zenith        ) =  -nvind
       satob(iobs,idx_satob%l_tb            ) =  -nvind
       satob(iobs,idx_satob%l_chan_freq     ) =  -nvind
-#ifdef BOM
-      satob(iobs,idx_satob%l_p_best        ) =  -nvind
-      satob(iobs,idx_satob%l_dd_best       ) =  -nvind
-      satob(iobs,idx_satob%l_ff_best       ) =  -nvind
-#endif
+      satob(iobs,idx_satob%l_ham           ) =  nvind
+      satob(iobs,idx_satob%l_tcm           ) =  nvind
+      satob(iobs,idx_satob%l_ls            ) =  nvind
   ENDIF
      
 ENDDO   ! 1 to number of subsets

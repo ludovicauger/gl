@@ -1,6 +1,6 @@
 subroutine vec2gp (cdconf,knumb,kstglo,&
  & pu ,pv ,pt ,pq ,pdiv, pvor ,po3 ,pgfl,psp,&
- & pu5,pv5,pt5,pq5,pdiv5,pvor5,po35,pgfl5,psp5,&
+ & pu5,pv5,pt5,pq5,po35,pgfl5,psp5,&
  & porog,pgelat,ppertts)
 
 !*** *VEC2GP*
@@ -61,7 +61,6 @@ subroutine vec2gp (cdconf,knumb,kstglo,&
 !        G. Desroziers 16-Mar-2006 No computation for surface variables if LECMWF=.F.
 !        A. Dethof     17-Nov-2008 LOGNOX JB
 !	 H.Varella : 2010-04-20 Divergence included
-
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -86,9 +85,9 @@ USE YOMJG , ONLY : SPJB_VARS_INFO, NAEROCV, JPAEROCV
 USE YOMGRB , ONLY : NGRBO3, NGRBGHG, NGRBGRG, NGRBAERLG, NGRBNOXLOG
 USE YOM_YGFL , ONLY : YGFL, JPGHG, NGHG, JPGRG, NGRG, YGHG, NAERO
 
-IMPLICIT NONE
+!-----------------------------------------------------------------------
 
-!--- arguments
+IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
@@ -106,15 +105,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PU5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)                  :: PDIV5(NPROMA,NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVOR5(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO35(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP5(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAT(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPERTTS(NPROMA) 
-!--- locals
+
+!-----------------------------------------------------------------------
 
 REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG)  ::ZUPP,ZVPP,ZTPP,ZRPP,ZQPP,ZZPP,ZO3PP
 REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,MAX(1,NGHG))  ::ZGHGPP
@@ -153,12 +151,14 @@ TYPE(TYPE_ZANEGEMS) :: ylaneghg(nghg)
 TYPE(TYPE_ZANEGEMS) :: ylanegrg(ngrg)
 TYPE(TYPE_ZANEGEMS) :: ylaneaero(naerocv)
 
-INTEGER(KIND=JPIM) :: ist,iend,istc,iendc,ipct,ILEN,IAREA,ISOBT,ISAT,INRCH &
+INTEGER(KIND=JPIM) :: ist,iend,istc,iendc,ILEN,ISOBT,INRCH &
  & ,jlev,jrof,jch,iblk  
 REAL(KIND=JPRB) :: zsign,ZRTFREEZSICE,ZRVCOV(0:NVTYPES)
 LOGICAL :: LLO3JB
 INTEGER(KIND=JPIM) :: JGHG, IGHG, JGRG, IGRG, JAERO, IAERO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!-----------------------------------------------------------------------
 
 INTERFACE
 #include "surf_inq.h"
@@ -168,9 +168,9 @@ END INTERFACE
 #include "sc2wrg.intfb.h"
 #include "sigam.intfb.h"
 
-!--- point pointers at zane
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('VEC2GP',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 
 LLO3JB=ANY(SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3)
 
@@ -238,9 +238,8 @@ ist   = 1
 iend  = knumb
 istc  = 1
 iendc = knumb
-ipct  = 1
 
-call SC2RDG (ANEBUF,ipct,kstglo,istc,iendc,zane)
+call SC2RDG (ANEBUF,kstglo,istc,iendc,zane)
 
 !--- read surface fields
 
@@ -253,9 +252,7 @@ CALL GET_TRAJ_SFC(NSTEP,IBLK,IST,IEND,&
 
 ILEN=1+iend-ist
 IF(LBGOBS) THEN
-  IAREA=1
   ISOBT=1
-  ISAT=IAREA
   INRCH =NANERADS
   ICH(:)=NANERADL(:)
   DO JROF=IST,IEND
@@ -274,7 +271,7 @@ IF(LBGOBS) THEN
     ENDIF
   ENDDO
   ZRADM(:,:)=0.0_JPRB              ! BGOBS might not perform Radiance calc.
-  call BGOBS(cdconf,ILEN,ISAT,ICH,INRCH,POROG,PGELAT,&
+  call BGOBS(cdconf,ILEN,ICH,INRCH,POROG,PGELAT,&
    & ZSD_VF5(ist,YSD_VF%YLSM%MP5),ZSP_RR5(ist,YSP_RR%YT%MP5),ZSP_SB5(ist,1,YSP_SB%YQ%MP5),&
    & ZSP_SG5(1,YSP_SG%YF%MP5),ZSD_VF5(ist,YSD_VF%YZ0F%MP5),ZVEG ,ZCI,&
    & PU(ist,1),PV(ist,1),PT(ist,1),&
@@ -366,7 +363,8 @@ enddo
 
 !--- write buffer
 
-call SC2WRG (ANEBUF,ipct,kstglo,istc,iendc,zane)
+call SC2WRG (ANEBUF,kstglo,istc,iendc,zane)
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('VEC2GP',1,ZHOOK_HANDLE)
 end subroutine vec2gp

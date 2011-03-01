@@ -1,12 +1,5 @@
 SUBROUTINE GTOPTY2(KLAT,KLON,PREL)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RPI      ,RA
-USE YOMCLI   , ONLY : LGLOBE   ,NGLOBY
-
-#ifdef DOC
 !     PURPOSE
 !     -------
 
@@ -39,7 +32,11 @@ USE YOMCLI   , ONLY : LGLOBE   ,NGLOBY
 !     N.Pristov & M.El Abed : 30-11-98 Support not global grid (from E. Cordoneanu gtopty2la)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : RPI      ,RA
+USE YOMCLI   , ONLY : LGLOBE   ,NGLOBY
 
 IMPLICIT NONE
 

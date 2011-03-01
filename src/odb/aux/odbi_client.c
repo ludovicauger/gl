@@ -18,14 +18,14 @@
 
 */
 
+#define ODBI_CLIENT 1
+
 #include "odbcs.h"
 
 #ifdef ODBCS
 
 #include "odb.h"
 
-#define ODBI_DIRECT 0
-#define ODBI_CLIENT 1
 #include "odbi.h"
 
 #include "pcma_extern.h"
@@ -214,7 +214,7 @@ Vparam(void *v,
 
   if (is_a_query) q  = v;
   else            db = v;
-
+  
 #if 0
   fprintf(stderr,"Vparam(in): is_a_query=%d, v=0x%x, fmt=[%s]\n",
 	  is_a_query, v, fmt ? fmt : NIL);
@@ -399,7 +399,9 @@ echo(int *retcode,
 
 /* Maximum name length (can be *INCREASED* via ODBI_maxnamelen(newlength)) */
 PRIVATE int max_name_len = 64;
-
+/***************************************************************************/
+/*                                 PUBLIC                                  */
+/***************************************************************************/
 int ODBI_maxnamelen(int new_len)
 {
   int old_len = max_name_len;
@@ -424,12 +426,12 @@ void ODBI_print_db_metadata(FILE *fp,
 {
   ODBI_db_t *db = vdb;
   DRHOOK_START(ODBI_print_db_metadata);
-
+  
   if (db && complete_info) { 
     int retcode = 0;
     /* Database metadata (only complete info returned) */
     /* ODBI_connect already returns partial metadata */
-
+    
     int tag = ODBCS_TAG_DB_METADATA;
     
     if (!fp) fp = db->fp;
@@ -442,7 +444,7 @@ void ODBI_print_db_metadata(FILE *fp,
 	 DBCLI->sockfd, fileno(fp), 
 	 DBCLI->timeout, DBCLI->verbose, db->swapbytes, NULL);
   } /* if (db) */
-
+  
   DRHOOK_END(0);
 }
 
@@ -452,11 +454,11 @@ void ODBI_print_query_metadata(FILE *fp,
 {
   ODBI_query_t *q = vq;
   DRHOOK_START(ODBI_print_query_metadata);
-
+  
   if (q) { /* Query metadata */
     /* not implemented yet */
   } /* if (q) */
-
+  
   DRHOOK_END(0);
 }
 
@@ -468,11 +470,11 @@ void *ODBI_connect(const char *dbname,
   FILE *fp = NULL;
   ODBI_db_t *db = NULL;
   DRHOOK_START(ODBI_connect);
-
+  
   if (dbname) { /* Skip leading whitespace */
     while (*dbname && isspace(*dbname)) dbname++;
   }
-
+  
   if (STRLEN(dbname) > 0) {
     int db_is_devnull = strequ(dbname,"/dev/null");
     char                *pdbname = STRDUP(dbname);
@@ -494,12 +496,12 @@ void *ODBI_connect(const char *dbname,
     int datapath_found = 0;
     int server_version = 0;
     const int ref1_server_version = 323515; /* The version on which the new ODBCS_TAGs verbose & timeout became available */
-
+    
     CALLOC(db,1);
     CALLOC(DBCLI,1);
-
+    
     DBCLI->silent = 1;
-
+    
     {
       char *env = getenv("ODBCS_TIMEOUT");
       if (env) {
@@ -590,6 +592,7 @@ void *ODBI_connect(const char *dbname,
 	if (first_slash) {
 	  FREE(DBCLI->datapath);
 	  DBCLI->datapath = STRDUP(first_slash);
+   
 	  if (!colon) {
 	    *first_slash = '\0';
 	    FREE(DBCLI->host);
@@ -610,8 +613,8 @@ void *ODBI_connect(const char *dbname,
     if (!datapath_found)
     {
       /* check whether dbname explicitly contains host and/or datapath + dbname
-	 i.e. "rcp"-format : host:/datapath/DBNAME
-	 Use odb://host:port/datapath/DBNAME if you want to supply port-number */
+	 i.e. "rcp"-format : host:/datapath and DBNAME is guessed from datapath
+	 Use odb://host:port/datapath/DBNAME if you want to supply port-number or DBNAME */
 
       char *p = STRDUP(pdbname);
       char *colon = strchr(p,':');
@@ -622,10 +625,19 @@ void *ODBI_connect(const char *dbname,
       fprintf(stderr,">DBCLI->datapath='%s'\n",DBCLI->datapath ? DBCLI->datapath : NIL);
       fprintf(stderr,"p='%s'\n",p);
 #endif
-      if (last_slash) { /* xxx/path/xxx/DBNAME */
+      if (last_slash) { /* xxx/path/xxx  and xxx is DBNAME */
+	char *dot;
 	FREE(pdbname);
 	pdbname = STRDUP(last_slash+1);
+/*AF */
+    dot = strchr(pdbname,'.'); /* xxx can be DBNAME.* */
+        if (dot)
+	  *dot = '\0';       /* remove .* if xxx is DBNAME.* */
+
+/* AF
 	*last_slash = '\0';
+     if dbname cannot be extracted from dbname input then choose option odb://
+*/
       }
       if (colon) {
 	*colon = '\0';
@@ -635,7 +647,7 @@ void *ODBI_connect(const char *dbname,
       if (last_slash) {
 	FREE(DBCLI->datapath);
 	if (colon) {
-	  DBCLI->datapath = STRDUP(colon+1);  /* host:xxx/path/xxx/DBNAME */
+	  DBCLI->datapath = STRDUP(colon+1);  /* host:xxx/path/xxx */
 	}
 	else {
 	  DBCLI->datapath = STRDUP(p); /* xxx/path/xxx */
@@ -1205,6 +1217,15 @@ int ODBI_execute(void *vq)
   return rc;
 }
 
+
+int ODBI_fetchonerow_array(void *vq,
+			int *nrows,
+			int *ncols,
+			double d[],
+			int nd)
+{
+ return ODBI_fetchrow_array(vq,nrows,ncols,d,nd);
+}
 
 int ODBI_fetchrow_array(void *vq,
 			int *nrows,

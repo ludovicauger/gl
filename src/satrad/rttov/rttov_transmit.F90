@@ -147,8 +147,11 @@ Do j = 1, nchannels
 End Do
 
 ! level to space optical depths - local variable
-
-! od_layer(:,:) = opdp_path % atm_layer(:,:)
+! Do j = 1, nchannels
+!   Do lev = 1, nlevels
+!     od_layer(lev,j) = opdp_path % atm_layer(lev,j)
+!   End Do
+! End Do
 
 ! Introduce klevels to stop NEC compiler merging next 2 loops
 klevels=nlevels

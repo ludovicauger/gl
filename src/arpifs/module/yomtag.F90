@@ -1,6 +1,6 @@
 MODULE YOMTAG
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 
@@ -20,9 +20,6 @@ SAVE
 ! MTAGSLAG: tag for halo constitution (horizontal interpolations
 !  in the semi-Lagrangian scheme, the observation interpolator or FULLPOS).
 ! MTAGRAD : tag for communications done in SUECRAD (ECMWF physics)
-! MTAGRCBDY: tag for communications done in RADCBDY (ECMWF physics).
-! MTAGRCLB: tag for communications done in RADCLB (ECMWF physics).
-! MTAGRCLBI: tag for communications done in SUECRADL (ECMWF physics).
 ! MTAGPART: tag for communications done in DICOMOUT and GATHFLNM.
 ! MTAGDISTSP: tag for communications done in DISSPEC, DISSPEC0 and DIWRSPE.
 ! MTAGDISTGP: tag for communications done in
@@ -66,9 +63,6 @@ INTEGER(KIND=JPIM) :: MTAGVH
 INTEGER(KIND=JPIM) :: MTAGSPNO
 INTEGER(KIND=JPIM) :: MTAGSLAG
 INTEGER(KIND=JPIM) :: MTAGRAD
-INTEGER(KIND=JPIM) :: MTAGRCBDY
-INTEGER(KIND=JPIM) :: MTAGRCLB
-INTEGER(KIND=JPIM) :: MTAGRCLBI
 INTEGER(KIND=JPIM) :: MTAGPART
 INTEGER(KIND=JPIM) :: MTAGDISTSP
 INTEGER(KIND=JPIM) :: MTAGDISTGP

@@ -1,8 +1,8 @@
 SUBROUTINE MCICA_CLD_GEN &
- &( PNUAGE    , PLIQWCIN, PICEWCIN, PRLC_CF, PRLC_CW, PGLAT , PGLON ,&
+ &( PNUAGE    , PLIQWCIN, PICEWCIN, PSNOWCIN, PRLC_CF, PRLC_CW, PGLAT , PGLON ,&
  &  PSIGMA_QCW, PT, PETA, PSUR, KLON, KIDIA, KFDIA, KLEV, KNX_LOC, &
  &  LDPPH     , LDMAXRAN  , &
- &  KNCLDY    , PLIQWCIN_S, PICEWCIN_S)
+ &  KNCLDY    , PLIQWCIN_S, PICEWCIN_S, PSNOWCIN_S)
 
 ! from Barker, Cole and Raisanen
 
@@ -47,7 +47,6 @@ REAL(KIND=JPRB), PARAMETER :: &
 
 !-----------------------------------------------------------
 
-!     
 ! INPUT DATA
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KNX_LOC
@@ -57,6 +56,7 @@ LOGICAL, INTENT(IN) :: LDPPH, LDMAXRAN
 REAL(KIND=JPRB), INTENT(IN) :: &
   & PNUAGE(KLON,KLEV),     & ! Column cloud fraction
   & PICEWCIN(KLON,KLEV),   & ! Column in-cloud ice water mixing ratio profile    (kg/kg)
+  & PSNOWCIN(KLON,KLEV),   & ! Column in-cloud snow water mixing ratio profile    (kg/kg)
   & PLIQWCIN(KLON,KLEV),   & ! Column in-cloud liquid water mixing ratio profile (kg/kg)
   & PGLAT(KLON),          & ! Latitude
   & PGLON(KLON)             ! Longitude
@@ -80,6 +80,7 @@ REAL(KIND=JPRB), INTENT(IN) :: &
 
 REAL(KIND=JPRB), INTENT(OUT) :: & ! Subcolumns
   & PICEWCIN_S(KLON,KLEV,KNX_LOC), & ! Column ice water mixing ratio profile          (g/m^3)
+  & PSNOWCIN_S(KLON,KLEV,KNX_LOC), & ! Column snow water mixing ratio profile          (g/m^3)
   & PLIQWCIN_S(KLON,KLEV,KNX_LOC)    ! Column liquid water mixing ratio profile       (g/m^3) 
 
 INTEGER(KIND=JPIM),INTENT(OUT) :: &
@@ -103,6 +104,7 @@ REAL(KIND=JPRB) :: &
 
 REAL(KIND=JPRB) :: &
   & ZQI_PROF(KLON,KLEV), & ! Temporary array to convert ice water content     (kg/kg) -> (g/m^3)
+  & ZQS_PROF(KLON,KLEV), & ! Temporary array to convert snow water content    (kg/kg) -> (g/m^3)
   & ZQC_PROF(KLON,KLEV), & ! Temporary array to convert liquid water content  (kg/kg) -> (g/m^3)
   & ZM(KLON,KLEV)     , & ! Mid-layer height                                 (m)
   & ZDMULT(KLON,KLEV)
@@ -125,6 +127,7 @@ DO JK = 1 , KLEV
   DO JL = KIDIA,KFDIA
     ZQC_PROF(JL,JK) = 0.0_JPRB
     ZQI_PROF(JL,JK) = 0.0_JPRB
+    ZQS_PROF(JL,JK) = 0.0_JPRB
   ENDDO ! JL
 ENDDO ! JK
 
@@ -132,6 +135,7 @@ DO II = 1, KNX_LOC
   DO JK = 1, KLEV
     DO JL = KIDIA,KFDIA
       PICEWCIN_S(JL,JK,II) = 0.0_JPRB
+      PSNOWCIN_S(JL,JK,II) = 0.0_JPRB
       PLIQWCIN_S(JL,JK,II) = 0.0_JPRB
     ENDDO
   ENDDO
@@ -158,6 +162,7 @@ DO JK = 1, KLEV
       ZRHO            = 1000.0_JPRB * ZPLAY/(RGASD*PT(JL,JK))
       ZDMULT(JL,JK)   = ZRHO !/PNUAGE(JL,JK) ! Divide by cloud amount if not provided in-cloud water contents
       ZQI_PROF(JL,JK) = PICEWCIN(JL,JK)*ZDMULT(JL,JK)
+      ZQS_PROF(JL,JK) = PSNOWCIN(JL,JK)*ZDMULT(JL,JK)
       ZQC_PROF(JL,JK) = PLIQWCIN(JL,JK)*ZDMULT(JL,JK)
     ENDIF
   ENDDO  ! JL
@@ -166,15 +171,15 @@ ENDDO ! JK
 ! Call cloud generator
 
 CALL MCICA_CLD_GENERATOR &
-  &( ZM, PNUAGE, ZQC_PROF, ZQI_PROF, PGLAT, PGLON, &
+  &( ZM, PNUAGE, ZQC_PROF, ZQI_PROF, ZQS_PROF, PGLAT, PGLON, &
   &  PRLC_CF, PRLC_CW, PSIGMA_QCW,   &
   &  KLON, KIDIA, KFDIA, KLEV, KNX_LOC,  &
   &  LDPPH, LDMAXRAN, &
-  &  PICEWCIN_S, PLIQWCIN_S, KNCLDY)
+  &  PICEWCIN_S, PSNOWCIN_S, PLIQWCIN_S, KNCLDY)
 
-! Note that all of the cloudy subcolumns in the arrays PICEWCIN_S and PLIQWCIN_S 
-! should be at the "front" of the arrays and the array KNCLDY contains the
-! number of cloud subcolumns
+! Note that all of the cloudy subcolumns in the arrays PICEWCIN_S, PSNOWCIN_S 
+! and PLIQWCIN_S should be at the "front" of the arrays and the array 
+! KNCLDY contains the number of cloud subcolumns
 
 
 !-- put back the cloud water in same unit as inputs!
@@ -183,6 +188,7 @@ DO JK= 1, KLEV
     IF (PNUAGE(JL,JK) > CUT) THEN
       DO II= 1, KNX_LOC
         PICEWCIN_S(JL,JK,II)=PICEWCIN_S(JL,JK,II)/ZDMULT(JL,JK)
+        PSNOWCIN_S(JL,JK,II)=PSNOWCIN_S(JL,JK,II)/ZDMULT(JL,JK)
         PLIQWCIN_S(JL,JK,II)=PLIQWCIN_S(JL,JK,II)/ZDMULT(JL,JK)
       ENDDO
     ENDIF

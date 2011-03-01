@@ -1,6 +1,5 @@
 SUBROUTINE INIPZ(POCE,PSPCM,KPDG)
 
-#ifdef DOC
 !**** *INIPZ*
 
 !     PURPOSE.
@@ -52,8 +51,6 @@ SUBROUTINE INIPZ(POCE,PSPCM,KPDG)
 ! Modified : 05-04-04 D. Giard  old ARPEGE cost function removed
 ! Modified ; 16-12-10 M. Hortal addition of LNOEXTZ option
 !     ------------------------------------------------------------------
-
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

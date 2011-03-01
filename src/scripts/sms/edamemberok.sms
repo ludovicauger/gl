@@ -1,0 +1,45 @@
+%manual
+NAME
+
+  edamemberok - Write a file that signals that the files from a requested EDA member have been retrieved
+                Roberto Buizza - Feb 2010
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  This script writes a file that signals that all the IC fields from a requested EDA member have been retrieved
+
+CONSOLE
+
+  Do NOT set the task complete.
+
+METAPS
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 20
+# QSUB -lt 20
+# QSUB -lM 300mb
+# @ resources = ConsumableCpus(1) ConsumableMemory(300Mb)
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+cd $WDIR
+ls -ltr $WDIR
+
+filename=$WDIR/file_edamemberok
+echo ">> Retrieval of EDA member completed "
+echo ">> Retrieval of EDA member completed " > $filename
+
+%include <endt.h>
+%include <step2.h>
+

@@ -16,8 +16,12 @@ J. de Kloe         27-Oct-2006   added 2 extra Matchup switches
 D. Tan             05-Jun-2007   remove unit(UTC) from absolute times
 D. Tan             07-Aug-2007   Fix SPR#20 (extra underscores)
 D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
+J. de Kloe         06-Jan-2010   add some new switches
+J. de Kloe         19-Jan-2010   add a number of new screening switches
+D. Tan             25-Jan-2010   Increase xmlns and ref_doc to 01.50
+J. de Kloe         23-Mar-2010   several new elements and unit corrections
 =========================================================================-->
-<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.40">
+<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.50">
   <Earth_Explorer_Header>
     <Fixed_Header>
       <File_Name>AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000</File_Name>
@@ -42,7 +46,7 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
       <Main_Product_Header>
         <Product>AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000</Product>
         <Proc_Stage>N</Proc_Stage>
-        <Ref_Doc>L2B/L2C IODD Iss. 01.40</Ref_Doc>
+        <Ref_Doc>L2B/L2C IODD Iss. 01.50</Ref_Doc>
         <Spare_1></Spare_1>
         <Acquisition_Station></Acquisition_Station>
         <Proc_Center>LOCAL</Proc_Center>
@@ -120,7 +124,7 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
         <Creator_Version>obsolete</Creator_Version>
       </FH_Default_Fields>
       <MPH_Default_Fields>
-        <Ref_Doc>L2B/L2C IODD Iss. 01.40</Ref_Doc>
+        <Ref_Doc>L2B/L2C IODD Iss. 01.50</Ref_Doc>
         <Software_Ver>AE_L2BP_V1.0</Software_Ver>
         <Proc_Center>obsolete</Proc_Center>
       </MPH_Default_Fields>
@@ -159,18 +163,27 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
         <Optical_Properties_Params>
           <ScatRatio_Method>Scat_Ratio_from_L1B</ScatRatio_Method>
           <ScatRatio_Method2>Scat_Ratio_Dont_Use</ScatRatio_Method2>
+          <PartExt_Method>PartExt_Method_Old</PartExt_Method>
+          <MolExt_Method>MolExt_Method_Proper</MolExt_Method>
         </Optical_Properties_Params>
         <Error_Quantifier_Params>
           <ErrorQuantMethod_Mie>ErrorQuantMethod_Mie_1Bweighted</ErrorQuantMethod_Mie>
           <ErrorQuantMethod_Rayleigh>ErrorQuantMethod_Ray_1Bweighted</ErrorQuantMethod_Rayleigh>
         </Error_Quantifier_Params>
+        <!-- the following Common_Processing_Params block is a set of settings
+             that is shared with the L1BP (and the settings should probably be identical) -->
         <Common_Processing_Params>
           <Mie_PCD_Params>
             <Alpha_Correction>0.37</Alpha_Correction>
             <Summation_Index>4</Summation_Index>
           </Mie_PCD_Params>
-          <Mie_Core_Algorithm_Params>
-            <SNR_Threshold>8.0</SNR_Threshold>
+          <Mie_Core_Algorithm_Params> 
+            <!-- the next 4 elements are used by the alternative Mie Core algo -->
+            <!-- L1B v5.04 also has this element: Gaussian_Width_A -->
+            <!-- L1B v5.04 also has this element: Peak_Error_Threshold -->
+            <!-- L1B v5.04 also has this element: Max_Num_Iterations -->
+            <!-- L1B v5.04 also has this element: Initial_Peak_Index_X0 -->
+            <SNR_Threshold>0.0</SNR_Threshold><!-- obsolete -->
             <Start_FWHM unit="ACCD pixel">5.1</Start_FWHM>
             <Residual_Error_Threshold unit="A.U.">0.001</Residual_Error_Threshold>
             <Max_Iterations_Lorentz_Fit>30</Max_Iterations_Lorentz_Fit>
@@ -188,8 +201,41 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
             <Pixel_Saturation_Threshold unit="PixelLevel">65534</Pixel_Saturation_Threshold>
           </Corrupt_Data_Detection_Params>
         </Common_Processing_Params>
+        <Mie_Algorithm_Params>
+          <Mie_Height_Assignment_Method>use_fixed_weight</Mie_Height_Assignment_Method>
+          <Mie_Height_Weight_Upper>0.5</Mie_Height_Weight_Upper>
+          <Skip_Mie_Non_Linearity_Correction>False</Skip_Mie_Non_Linearity_Correction>
+          <Extrapolate_Mie_Calibration_Data>False</Extrapolate_Mie_Calibration_Data>
+          <Use_Ref_Pulse_Zero_Freq>False</Use_Ref_Pulse_Zero_Freq>
+          <Use_Meas_Zero_Freq>False</Use_Meas_Zero_Freq>
+          <Offset_Subtraction_Col20_Weight>1.0</Offset_Subtraction_Col20_Weight>
+          <List_of_SNR_Thresholds count="3">
+            <SNR_Threshold>
+               <!-- this layer should take preference over the other 2
+                    and also be applied if the DEM is elevated -->
+               <Threshold_Value>17.0</Threshold_Value>
+               <Altitude_Low unit="km">-1.0</Altitude_Low>
+               <Altitude_High unit="km">2.0</Altitude_High>
+               <Altitude_Reference>DEM</Altitude_Reference>
+            </SNR_Threshold>
+            <SNR_Threshold>
+               <Threshold_Value>10.0</Threshold_Value>
+               <Altitude_Low unit="km">0.0</Altitude_Low>
+               <Altitude_High unit="km">16.0</Altitude_High>
+               <Altitude_Reference>Geoid</Altitude_Reference>
+            </SNR_Threshold>
+            <SNR_Threshold>
+               <Threshold_Value>10.0</Threshold_Value>
+               <Altitude_Low unit="km">16.0</Altitude_Low>
+               <Altitude_High unit="km">40.0</Altitude_High>
+               <Altitude_Reference>Geoid</Altitude_Reference>
+            </SNR_Threshold>
+          </List_of_SNR_Thresholds>
+        </Mie_Algorithm_Params>
         <RBC_Algorithm_Params>
-          <Do_Mie_Decontamination>true</Do_Mie_Decontamination>
+          <Rayleigh_Height_Assignment_Method>use_fixed_weight</Rayleigh_Height_Assignment_Method>
+          <Rayleigh_Height_Weight_Upper>0.4</Rayleigh_Height_Weight_Upper>
+          <Do_Mie_Decontamination>True</Do_Mie_Decontamination>
         </RBC_Algorithm_Params>
         <AMD_Matchup_Params>
           <Matchup_Method>Nearest_Neighbour</Matchup_Method>
@@ -213,19 +259,37 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
       </WVM_Params>
       <Screening_Params>  
         <L1B_Screening_Params>
+          <L1B_Geolocation_Screening_Params>
+            <Latitude_Min unit="degrees">-90.0</Latitude_Min>
+            <Latitude_Max unit="degrees">90.0</Latitude_Max>
+            <Longitude_Min unit="degrees">-180.</Longitude_Min>
+            <Longitude_Max unit="degrees">180.</Longitude_Max>
+            <Altitude_Min unit="km">-1.0</Altitude_Min>
+            <Altitude_Max unit="km">40.0</Altitude_Max>
+            <Altitude_DEM_Min unit="km">-1.0</Altitude_DEM_Min>
+            <Altitude_DEM_Max unit="km">10.0</Altitude_DEM_Max>
+            <Geoid_Separation_Min unit="km">-10.0</Geoid_Separation_Min>
+            <Geoid_Separation_Max unit="km">10.0</Geoid_Separation_Max>
+            <Topocentric_Elevation_Min unit="degrees">37.0</Topocentric_Elevation_Min>
+            <Topocentric_Elevation_Max unit="degrees">38.0</Topocentric_Elevation_Max>
+            <Topocentric_Azimuth_Min unit="degrees">0.0</Topocentric_Azimuth_Min>
+            <Topocentric_Azimuth_Max unit="degrees">360.0</Topocentric_Azimuth_Max>
+            <AOCS_LOS_Velocity_Min unit="m/s">-7.5e3</AOCS_LOS_Velocity_Min>
+            <AOCS_LOS_Velocity_Max unit="m/s">7.5e3</AOCS_LOS_Velocity_Max>
+          </L1B_Geolocation_Screening_Params>
           <L1B_Obs_Screening_Params>
             <L1B_Laser_Freq_Unlocked_Threshold>0</L1B_Laser_Freq_Unlocked_Threshold>
             <L1B_Ref_Pulses_Unlocked_Threshold>0</L1B_Ref_Pulses_Unlocked_Threshold>
-            <L1B_Laser_Freq_Offset_Threshold unit="GigaHertz">0.10</L1B_Laser_Freq_Offset_Threshold>
+            <L1B_Laser_Freq_Offset_Threshold unit="GHz">0.10</L1B_Laser_Freq_Offset_Threshold>
             <L1B_Laser_UV_Energy_Threshold unit="mJ">200.0</L1B_Laser_UV_Energy_Threshold>
-            <L1B_Laser_Freq_Offs_Stdev_Threshold unit="GigaHertz">0.0</L1B_Laser_Freq_Offs_Stdev_Threshold>
+            <L1B_Laser_Freq_Offs_Stdev_Threshold unit="GHz">0.0</L1B_Laser_Freq_Offs_Stdev_Threshold>
             <L1B_Laser_UV_Energy_Stdev_Threshold unit="mJ">100.0</L1B_Laser_UV_Energy_Stdev_Threshold>
-            <L1B_Mie_Mean_Emit_Freq_Min unit="GigaHertz">0.0</L1B_Mie_Mean_Emit_Freq_Min>
-            <L1B_Mie_Mean_Emit_Freq_Max unit="GigaHertz">0.0</L1B_Mie_Mean_Emit_Freq_Max>
-            <L1B_Mie_Emit_Freq_Stdev_Threshold unit="GigaHertz">0.0</L1B_Mie_Emit_Freq_Stdev_Threshold>
-            <L1B_Rayleigh_Mean_Emit_Freq_Min unit="GigaHertz">0.0</L1B_Rayleigh_Mean_Emit_Freq_Min>
-            <L1B_Rayleigh_Mean_Emit_Freq_Max unit="GigaHertz">0.0</L1B_Rayleigh_Mean_Emit_Freq_Max>
-            <L1B_Rayleigh_Emit_Freq_Stdev_Threshold unit="GigaHertz">0.0</L1B_Rayleigh_Emit_Freq_Stdev_Threshold>
+            <L1B_Mie_Mean_Emit_Freq_Min unit="GHz">0.0</L1B_Mie_Mean_Emit_Freq_Min>
+            <L1B_Mie_Mean_Emit_Freq_Max unit="GHz">0.0</L1B_Mie_Mean_Emit_Freq_Max>
+            <L1B_Mie_Emit_Freq_Stdev_Threshold unit="GHz">0.0</L1B_Mie_Emit_Freq_Stdev_Threshold>
+            <L1B_Rayleigh_Mean_Emit_Freq_Min unit="GHz">0.0</L1B_Rayleigh_Mean_Emit_Freq_Min>
+            <L1B_Rayleigh_Mean_Emit_Freq_Max unit="GHz">0.0</L1B_Rayleigh_Mean_Emit_Freq_Max>
+            <L1B_Rayleigh_Emit_Freq_Stdev_Threshold unit="GHz">0.0</L1B_Rayleigh_Emit_Freq_Stdev_Threshold>
             <L1B_Sat_Not_on_Target_Threshold>0</L1B_Sat_Not_on_Target_Threshold>
             <L1B_Mie_Corrupt_Threshold>0</L1B_Mie_Corrupt_Threshold>
             <L1B_Rayleigh_Corrupt_Threshold>0</L1B_Rayleigh_Corrupt_Threshold>
@@ -238,17 +302,17 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
           </L1B_Obs_Screening_Params>
           <L1B_Mie_Meas_Screening_Params>
             <L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold>0</L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold>
-            <L1B_Avg_Laser_Freq_Offset_Min unit="GigaHertz">0.0</L1B_Avg_Laser_Freq_Offset_Min>
-            <L1B_Avg_Laser_Freq_Offset_Max unit="GigaHertz">0.11</L1B_Avg_Laser_Freq_Offset_Max>
+            <L1B_Avg_Laser_Freq_Offset_Min unit="GHz">0.0</L1B_Avg_Laser_Freq_Offset_Min>
+            <L1B_Avg_Laser_Freq_Offset_Max unit="GHz">0.11</L1B_Avg_Laser_Freq_Offset_Max>
             <L1B_Avg_UV_Energy_Min unit="mJ">0.0</L1B_Avg_UV_Energy_Min>
             <L1B_Avg_UV_Energy_Max unit="mJ">210.0</L1B_Avg_UV_Energy_Max>
-            <L1B_Laser_Freq_Offset_Stdev_Threshold unit="GigaHertz">0.0</L1B_Laser_Freq_Offset_Stdev_Threshold>
+            <L1B_Laser_Freq_Offset_Stdev_Threshold unit="GHz">0.0</L1B_Laser_Freq_Offset_Stdev_Threshold>
             <L1B_UV_Energy_Stdev_Threshold unit="mJ">110.0</L1B_UV_Energy_Stdev_Threshold>
             <L1B_Vel_of_Att_Uncertainty_Error_Min unit="m/s">0.0</L1B_Vel_of_Att_Uncertainty_Error_Min>
             <L1B_Vel_of_Att_Uncertainty_Error_Max unit="m/s">50000.0</L1B_Vel_of_Att_Uncertainty_Error_Max>
-            <L1B_Mie_Mean_Emitted_Freq_Min unit="GigaHertz">0.0</L1B_Mie_Mean_Emitted_Freq_Min>
-            <L1B_Mie_Mean_Emitted_Freq_Max unit="GigaHertz">0.0</L1B_Mie_Mean_Emitted_Freq_Max>
-            <L1B_Mie_Emitted_Freq_Stdev_Threshold unit="GigaHertz">0.0</L1B_Mie_Emitted_Freq_Stdev_Threshold>
+            <L1B_Mie_Mean_Emitted_Freq_Min unit="GHz">0.0</L1B_Mie_Mean_Emitted_Freq_Min>
+            <L1B_Mie_Mean_Emitted_Freq_Max unit="GHz">0.0</L1B_Mie_Mean_Emitted_Freq_Max>
+            <L1B_Mie_Emitted_Freq_Stdev_Threshold unit="GHz">0.0</L1B_Mie_Emitted_Freq_Stdev_Threshold>
             <L1B_Meas_Reference_Pulse_FWHM_Min unit="PixelIndex">0.0</L1B_Meas_Reference_Pulse_FWHM_Min>
             <L1B_Meas_Reference_Pulse_FWHM_Max unit="PixelIndex">16.0</L1B_Meas_Reference_Pulse_FWHM_Max>
             <L1B_Scattering_Ratio_Min>1.0</L1B_Scattering_Ratio_Min>
@@ -257,29 +321,63 @@ D. Tan             19-Feb-2008   Fix SPR#06/23/28, use Envisat defaults
             <Mie_Ground_Bin_Thickness_Threshold unit="m">0.0</Mie_Ground_Bin_Thickness_Threshold>
             <Max_Signal_Derivative unit="PixelLevel">0</Max_Signal_Derivative>
             <Pixel_Saturation_Threshold unit="PixelLevel">0</Pixel_Saturation_Threshold>
+            <Ignore_Mie_Meas_Invalid_Switch>False</Ignore_Mie_Meas_Invalid_Switch>
           </L1B_Mie_Meas_Screening_Params>
           <L1B_Rayleigh_Meas_Screening_Params>
             <L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold>0</L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold>
-            <L1B_Avg_Laser_Freq_Offset_Min unit="GigaHertz">0.0</L1B_Avg_Laser_Freq_Offset_Min>
-            <L1B_Avg_Laser_Freq_Offset_Max unit="GigaHertz">0.12</L1B_Avg_Laser_Freq_Offset_Max>
+            <L1B_Avg_Laser_Freq_Offset_Min unit="GHz">0.0</L1B_Avg_Laser_Freq_Offset_Min>
+            <L1B_Avg_Laser_Freq_Offset_Max unit="GHz">0.12</L1B_Avg_Laser_Freq_Offset_Max>
             <L1B_Avg_UV_Energy_Min unit="mJ">0.0</L1B_Avg_UV_Energy_Min>
             <L1B_Avg_UV_Energy_Max unit="mJ">220.0</L1B_Avg_UV_Energy_Max>
-            <L1B_Laser_Freq_Offset_Stdev_Threshold unit="GigaHertz">0.0</L1B_Laser_Freq_Offset_Stdev_Threshold>
+            <L1B_Laser_Freq_Offset_Stdev_Threshold unit="GHz">0.0</L1B_Laser_Freq_Offset_Stdev_Threshold>
             <L1B_UV_Energy_Stdev_Threshold unit="mJ">120.0</L1B_UV_Energy_Stdev_Threshold>
             <L1B_Vel_of_Att_Uncertainty_Error_Min unit="m/s">0.0</L1B_Vel_of_Att_Uncertainty_Error_Min>
             <L1B_Vel_of_Att_Uncertainty_Error_Max unit="m/s">50010.0</L1B_Vel_of_Att_Uncertainty_Error_Max>
-            <L1B_Rayleigh_Mean_Emitted_Freq_Min unit="GigaHertz">0.0</L1B_Rayleigh_Mean_Emitted_Freq_Min>
-            <L1B_Rayleigh_Mean_Emitted_Freq_Max unit="GigaHertz">0.0</L1B_Rayleigh_Mean_Emitted_Freq_Max>
-            <L1B_Rayleigh_Emitted_Freq_Stdev_Threshold unit="GigaHertz">0.0</L1B_Rayleigh_Emitted_Freq_Stdev_Threshold>
+            <L1B_Rayleigh_Mean_Emitted_Freq_Min unit="GHz">0.0</L1B_Rayleigh_Mean_Emitted_Freq_Min>
+            <L1B_Rayleigh_Mean_Emitted_Freq_Max unit="GHz">0.0</L1B_Rayleigh_Mean_Emitted_Freq_Max>
+            <L1B_Rayleigh_Emitted_Freq_Stdev_Threshold unit="GHz">0.0</L1B_Rayleigh_Emitted_Freq_Stdev_Threshold>
             <L1B_Rayleigh_SNR_Min>0.0</L1B_Rayleigh_SNR_Min>
             <L1B_Rayleigh_SNR_Max>400.0</L1B_Rayleigh_SNR_Max>
             <Rayleigh_Ground_Bin_Thickness_Threshold unit="m">0.0</Rayleigh_Ground_Bin_Thickness_Threshold>
             <Pixel_Saturation_Threshold unit="PixelLevel">0</Pixel_Saturation_Threshold>
+            <Ignore_Rayleigh_Meas_Invalid_Switch>False</Ignore_Rayleigh_Meas_Invalid_Switch>
           </L1B_Rayleigh_Meas_Screening_Params>
+          <L1B_Cal_Char_Data_Screening_Params>
+            <Sat_Char_Data_Screening_Params>
+              <Tripod_Obscur_Corr_Min>0.85</Tripod_Obscur_Corr_Min>
+              <Tripod_Obscur_Corr_Max>1.0</Tripod_Obscur_Corr_Max>
+            </Sat_Char_Data_Screening_Params>
+            <Mie_Resp_Calib_Data_Screening_Params>
+              <Meas_Resp_Min unit="PixelIndex">0.0</Meas_Resp_Min>
+              <Meas_Resp_Max unit="PixelIndex">0.0</Meas_Resp_Max>
+              <Meas_Err_Mie_Resp_Min unit="PixelIndex">0.0</Meas_Err_Mie_Resp_Min>
+              <Meas_Err_Mie_Resp_Max unit="PixelIndex">0.0</Meas_Err_Mie_Resp_Max>
+              <Ref_Pulse_Resp_Min unit="PixelIndex">0.0</Ref_Pulse_Resp_Min>
+              <Ref_Pulse_Resp_Max unit="PixelIndex">0.0</Ref_Pulse_Resp_Max>
+              <Ref_Pulse_Err_Mie_Resp_Min unit="PixelIndex">0.0</Ref_Pulse_Err_Mie_Resp_Min>
+              <Ref_Pulse_Err_Mie_Resp_Max unit="PixelIndex">0.0</Ref_Pulse_Err_Mie_Resp_Max>
+              <Ref_Pulse_Zero_Freq_Min unit="PixelIndex">0.0</Ref_Pulse_Zero_Freq_Min>
+              <Ref_Pulse_Zero_Freq_Max unit="PixelIndex">0.0</Ref_Pulse_Zero_Freq_Max>
+              <Ref_Pulse_Mean_Sensitivity_Min unit="PixelIndex/GHz">0.0</Ref_Pulse_Mean_Sensitivity_Min>
+              <Ref_Pulse_Mean_Sensitivity_Max unit="PixelIndex/GHz">0.0</Ref_Pulse_Mean_Sensitivity_Max>
+              <Meas_Zero_Freq_Min unit="PixelIndex">0.0</Meas_Zero_Freq_Min>
+              <Meas_Zero_Freq_Max unit="PixelIndex">0.0</Meas_Zero_Freq_Max>
+              <Meas_Mean_Sensitivity_Min unit="PixelIndex/GHz">0.0</Meas_Mean_Sensitivity_Min>
+              <Meas_Mean_Sensitivity_Max unit="PixelIndex/GHz">0.0</Meas_Mean_Sensitivity_Max>
+            </Mie_Resp_Calib_Data_Screening_Params>
+          </L1B_Cal_Char_Data_Screening_Params>
+          <L1B_GWD_ADS_Screening_Params>
+            <Zero_Wind_Corr_Min unit="m/s">-150.0</Zero_Wind_Corr_Min>
+            <Zero_Wind_Corr_Max unit="m/s">150.0</Zero_Wind_Corr_Max>
+            <Zero_Wind_Corr_Weight_Factor_Min>0.0</Zero_Wind_Corr_Weight_Factor_Min>
+            <Zero_Wind_Corr_Weight_Factor_Max>1.0</Zero_Wind_Corr_Weight_Factor_Max>
+            <Mie_Rayl_Correction_Offset_Min unit="m/s">-10.</Mie_Rayl_Correction_Offset_Min>
+            <Mie_Rayl_Correction_Offset_Max unit="m/s">10.</Mie_Rayl_Correction_Offset_Max>
+          </L1B_GWD_ADS_Screening_Params>
         </L1B_Screening_Params>
         <L2B_AMD_Screening_Params>
           <L2B_AMD_p_min unit="Pa">1.0</L2B_AMD_p_min>
-          <L2B_AMD_p_max unit="Pa">1100.0</L2B_AMD_p_max>
+          <L2B_AMD_p_max unit="Pa">1100.0e2</L2B_AMD_p_max>
           <L2B_AMD_T_min unit="K">150.0</L2B_AMD_T_min>
           <L2B_AMD_T_max unit="K">400.0</L2B_AMD_T_max>
         </L2B_AMD_Screening_Params>

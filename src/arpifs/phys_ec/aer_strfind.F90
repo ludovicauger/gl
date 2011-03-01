@@ -2,7 +2,7 @@ SUBROUTINE AER_STRFIND &
   &( KN, KM, PX, PY, PXC, PYC, PF, PVAL )
 
 !*** *AER_STRFIND* - BI-LINEAR INTEROLATION FOR STRATOS.AEROSOLS
-!   
+
 !**   INTERFACE.
 !     ----------
 !          *AER_STRFIND* IS CALLED FROM *AER_STRAERO*.
@@ -92,41 +92,42 @@ DO JI=1,KM
     IY=JI-1
   ENDIF
 ENDDO
+
 IF (IX == 0 .OR. IY == -999) THEN
+
   PVAL=99.99_JPRB
-  IF (LHOOK) CALL DR_HOOK('AER_STRFIND',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
-IF (IY == 0 .OR. IX == -999) THEN
+
+ELSEIF (IY == 0 .OR. IX == -999) THEN
+
   PVAL=9.0_JPRB
-  IF (LHOOK) CALL DR_HOOK('AER_STRFIND',1,ZHOOK_HANDLE)
-  RETURN
+
+ELSE
+
+  IXP1 = IX+1
+  IYP1 = IY+1
+  ZSXY  = PF(IX,  IY  )
+  ZSX1Y = PF(IXP1,IY  )
+  ZSX1Y1= PF(IXP1,IYP1)
+  ZSXY1 = PF(IX,  IYP1)
+
+  ! x-slope.
+  ZTA = PX       -PXC(IX)
+  ZTB = PXC(IXP1)-PXC(IX)
+  ZT  = ZTA/ZTB
+
+  ! y-slope.
+  ZUA = PY       -PYC(IY)
+  ZUB = PYC(IYP1)-PYC(IY)
+  ZU  = ZUA/ZUB
+
+  ! Use bilinear interpolation to determine function at point X,Y.
+  PVAL= (1.0_JPRB-ZT)*(1.0_JPRB-ZU)*ZSXY + ZT*(1.0_JPRB-ZU)*ZSX1Y + &
+    &   ZT*ZU*ZSX1Y1                     + (1.0_JPRB-ZT)*ZU*ZSXY1
+
+  IF (PVAL < 9.0_JPRB) PVAL=9.0_JPRB
+  IF (PVAL > 99.99_JPRB) PVAL=99.99_JPRB
+   
 ENDIF
 
-IXP1 = IX+1
-IYP1 = IY+1
-ZSXY  = PF(IX,  IY  )
-ZSX1Y = PF(IXP1,IY  )
-ZSX1Y1= PF(IXP1,IYP1)
-ZSXY1 = PF(IX,  IYP1)
-
-! x-slope.
-ZTA = PX       -PXC(IX)
-ZTB = PXC(IXP1)-PXC(IX)
-ZT  = ZTA/ZTB
-
-! y-slope.
-ZUA = PY       -PYC(IY)
-ZUB = PYC(IYP1)-PYC(IY)
-ZU  = ZUA/ZUB
-
-! Use bilinear interpolation to determine function at point X,Y.
-PVAL= (1.0_JPRB-ZT)*(1.0_JPRB-ZU)*ZSXY + ZT*(1.0_JPRB-ZU)*ZSX1Y + &
-   &   ZT*ZU*ZSX1Y1                    + (1.0_JPRB-ZT)*ZU*ZSXY1
-
-IF (PVAL < 9.0_JPRB) PVAL=9.0_JPRB
-IF (PVAL > 99.99_JPRB) PVAL=99.99_JPRB
-   
-!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_STRFIND',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_STRFIND

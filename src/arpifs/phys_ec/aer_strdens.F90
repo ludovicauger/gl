@@ -1,6 +1,6 @@
 SUBROUTINE AER_STRDENS &
-  &( KIDIA , KFDIA, KLON, KLAT, KLEV, &
-  &  PR2SO4, PT   , &
+  &( KLAT, KLEV, &
+  &  PR2SO4, PT, &
   &  PDENSO4)
 
 !*** *AER_STRDENS* - DERIVE AEROSOL DENSITY AS F (H2SO4 WEIGHT PERCENT AND TEMP.)
@@ -24,8 +24,6 @@ SUBROUTINE AER_STRDENS &
 ! OUTPUT
 ! ------
 !   PDENSO4: aerosol mass density (gr/cm3 = aerosol mass/aerosol volume)
-!   
-
 !------------------------------------------------------------------------------
  
 USE PARKIND1  ,ONLY : JPRB , JPIM
@@ -38,7 +36,6 @@ IMPLICIT NONE
 !*       0.1   ARGUMENTS
 !              ---------
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA,KFDIA, KLON
 INTEGER(KIND=JPIM),INTENT(IN) :: KLAT,KLEV
 
 REAL(KIND=JPRB),INTENT(IN) :: PR2SO4(KLAT,KLEV), PT(KLAT,KLEV)

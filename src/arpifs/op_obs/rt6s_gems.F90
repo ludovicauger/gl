@@ -3,7 +3,7 @@ SUBROUTINE RT6S_GEMS(PDIFFANG,PSOLANG,PVIEANG,PWL,                     &
 &                                                           PREFLET)
 
 !****RT6S_GEMS*** MAIN CALLING ROUTINE OF THE RADIATIVE TRANSFER CODE
-!               
+
 !  THIS CORRESPONDS TO A MODIFIED VERSION OF THE 6S RADIATIVE TRANSFER 
 ! MODEL DEVELLOPED AT LOA. FEATURES SUCH AS AIRPLANE MEASUREMENTS, MULTIPLE CHOICE 
 ! IN  THE AEROSOL MODELS, ATMOSPHERIC CONDITIONS, SURFACE MODEL FOR THE COMPUTING OF 
@@ -31,12 +31,10 @@ SUBROUTINE RT6S_GEMS(PDIFFANG,PSOLANG,PVIEANG,PWL,                     &
 
 !     OUTPUTS
 !     -------
-! 
 ! REFLET(KLON,KWL) = APPARENT REFLECTANCE AT KWL WAVELENGTH
 
 !     EXTERNALS.
 !     ----------
-!          
 
 !     MODIFICATIONS.
 !     -------------
@@ -104,20 +102,15 @@ PREFLET(:,:)=0.0_JPRB
 
 ! CALCULATION OF GAUSS WEIGHTS AND ANGLES
 ! ---------------------------------------
-! 
- !PRINT*, 'CALLING PRE_CALC'
+
   CALL PRE_CALC(PVIEANG, PSOLANG, &
-&                 ZRP, ZGP, ZRM_AUX, z_PGB, ZRMU, ZGA, ZPPL,ZPPSL_AUX)
- !PRINT*, 'END PRE_CALC'
+&               ZRP, ZGP, ZRM_AUX, z_PGB, ZRMU, ZGA, ZPPL,ZPPSL_AUX)
 
 ! CONVERTING VERTICAL DISCRETIZATION INTO ONE WITH ISO-OD LAYERS
 ! --------------------------------------------------------------
 
-
- !PRINT*, 'CALLING VERTDISC'
   CALL VERTDISC(PWL , PTRAY550_VERTIN , PTAER_VERTIN , PHASEL_IN, PIZ_IN, &
 &  ZTAER_VERT, ZTRAY_VERT, ZPHASEL, ZPIZ)
- !PRINT*, 'END VERTDISC'
 
 ZAUX1=0.0_JPRB
 ZAUX2=0.0_JPRB
@@ -150,27 +143,20 @@ DO JLON=1,KLON
       ENDDO
     ENDDO
 
-!****************************************************************************************************
-!                   COMPUTATION OF ATMOSPHERIC REFLECTANCE AND TRANSMITTANCE
-!                   --------------------------------------------------------
-!****************************************************************************************************
+! COMPUTATION OF ATMOSPHERIC REFLECTANCE AND TRANSMITTANCE
+! --------------------------------------------------------
 
-    !PRINT*, 'CALLING DISCOM_GEMS' 
     CALL DISCOM_GEMS(ZPHIRAD,ZXMUS,ZXMUV,ZRM,z_PGB,ZRP,ZRMU,ZGA,ZTAER,ZTRAY,ZOMEGA,ZPHASEF,ZPPL,ZPPSL,   &
 &                           ZROATM,ZDTDIR,ZDTDIF,ZUTDIR,ZUTDIF,ZSPHAL)
-    !PRINT*, 'END DISCOM_GEMS'
 
-!****************************************************************************************************
-!                           COMPUTATION OF THE SURFACE REFLECTANCE
-!                           --------------------------------------
-!****************************************************************************************************
+! COMPUTATION OF THE SURFACE REFLECTANCE
+! --------------------------------------
 
     ZSURFREF=PROC(JLON,JWL)*(ZDTDIR+ZDTDIF)*(ZUTDIR+ZUTDIF)/(1.-PROC(JLON,JWL)*ZSPHAL)
 
-!****************************************************************************************************
-!                               FINAL CALCULATION OF REFLECTANCE
-!                               --------------------------------
-!****************************************************************************************************
+! FINAL CALCULATION OF REFLECTANCE
+! --------------------------------
+
     PREFLET(JLON,JWL)=ZROATM+ZSURFREF
 
    PRINT *,'APPARENT REFLECTANCE = ',PREFLET(JLON,JWL)

@@ -16,7 +16,7 @@ SAVE
 !     Mar2004 MJIacono, AER
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), PARAMETER :: JPLAY  = 100
+
 
 INTEGER(KIND=JPIM), PARAMETER :: JPG    = 16
 INTEGER(KIND=JPIM), PARAMETER :: JPBAND = 29

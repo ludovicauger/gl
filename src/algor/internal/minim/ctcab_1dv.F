@@ -1,4 +1,5 @@
       subroutine ctcab_1dv (n,u,v)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 

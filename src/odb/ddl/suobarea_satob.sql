@@ -10,14 +10,14 @@ READONLY;
 
 CREATE VIEW suobarea_satob AS
   SELECT codetype,
-         insttype,
+         instrument_type,
          retrtype,
          areatype UPDATED,
-	 obstype, 
-         ident, // alias to satid@sat
+    	 obstype, 
+         satellite_identifier@sat,
          comp_method@satob,
-         satname[1:4] UPDATED,
+         report_description[1:4] UPDATED,
     FROM timeslot_index, index, hdr, sat, satob
-   WHERE (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+   WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
          AND (obstype = $satob)
 ;

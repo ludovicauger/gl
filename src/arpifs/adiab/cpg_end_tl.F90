@@ -1,7 +1,7 @@
 SUBROUTINE CPG_END_TL( &
  !---------------------------------------------------------------------
  ! - INPUT .
- & KST,KEND,KSTC,KENDC,KPCT,KSTGLO,PGM, &
+ & KST,KEND,KSTC,KENDC,KSTGLO,PGM, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
  & PGFL,PGMV,PGMVS)
@@ -21,6 +21,7 @@ USE YOMGMV
 !           Grid point calculations: end of non lagged part, TL code.
 !           Note that this routine looks like a subset of CPG_END:
 !           - part 3 is quasi-identical to part 3 of CPG_END.
+!           - part 5 is a subset of the part 5 of CPG_END.
 
 !**   Interface.
 !     ----------
@@ -34,7 +35,6 @@ USE YOMGMV
 !        KST       : first element of work.
 !        KEND      : last element of work.
 !        KSTC,KENDC: the same as KST,KEND but including zone C for ALADIN.
-!        KPCT      : packet number.
 !        KSTGLO    : global offset.
 !        PGM       : mapping factor.
 
@@ -79,7 +79,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)

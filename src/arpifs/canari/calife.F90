@@ -4,6 +4,25 @@ SUBROUTINE CALIFE(KREP1,KREP2)
 !****   ------
 !****  Auteurs : YD 11/89, JH 04/90, AAD 93, VC 04/94, FT 10/95
 !****---------------------------------------------------------------------------
+!*  
+!*    BUT : verification du guess trouve par rapport a celui demande en namelist
+!*    ---   initialisations d'elements du modele statistique : portees, coefs.
+!*          divers et ecart-types pour PHI et Hu. Ces initialisations dependent
+!*          de l'echeance du guess IGUESS et de l'utilisation selon LAESTU
+!*          d'ecart-type autres que ceux en DATA (assimilation des stats)
+!*          A la fin de CALIFE, les commons QACOSS et QASSET sont remplis.
+!*  
+!*    ROUTINE APPELANTE : CANARI
+!*    -----------------
+!*  
+!*    SOUS-PROGRAMMES APPELES :
+!*    -----------------------
+!*        - CAISSE : initialisation assimilee des ecart-types de PHI et Hu.
+!*        - CANIFE : ecriture sur fichier des ecart-types d'erreur de PHI et Hu.
+!*  
+!*    COMMON utilises : QAPASS pour JPNBGU
+!*    ---------------   QACTEX pour LAESTU et LAESTA
+!*------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -30,27 +49,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "canife.intfb.h"
 #include "caohis.intfb.h"
 
-#ifdef DOC
-!*  
-!*    BUT : verification du guess trouve par rapport a celui demande en namelist
-!*    ---   initialisations d'elements du modele statistique : portees, coefs.
-!*          divers et ecart-types pour PHI et Hu. Ces initialisations dependent
-!*          de l'echeance du guess IGUESS et de l'utilisation selon LAESTU
-!*          d'ecart-type autres que ceux en DATA (assimilation des stats)
-!*          A la fin de CALIFE, les commons QACOSS et QASSET sont remplis.
-!*  
-!*    ROUTINE APPELANTE : CANARI
-!*    -----------------
-!*  
-!*    SOUS-PROGRAMMES APPELES :
-!*    -----------------------
-!*        - CAISSE : initialisation assimilee des ecart-types de PHI et Hu.
-!*        - CANIFE : ecriture sur fichier des ecart-types d'erreur de PHI et Hu.
-!*  
-!*    COMMON utilises : QAPASS pour JPNBGU
-!*    ---------------   QACTEX pour LAESTU et LAESTA
-!*------------------------------------------------------------------------------
-#endif
 
 !**-----------------------------------------------------------------------------
 !**   1.    Test de compatibilite du guess lu.

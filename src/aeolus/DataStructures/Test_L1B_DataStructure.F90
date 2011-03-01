@@ -30,6 +30,7 @@ program TestL1B_DataStructure
   TYPE(L1B_HDR_DataType) :: L1B_Headers
   integer                :: error_flag
   logical, parameter :: workaround_pre_5_00 = .true.
+  logical, parameter :: workaround_pre_5_04 = .true.
 
   !  #]
   !  #[ program code
@@ -52,7 +53,7 @@ program TestL1B_DataStructure
                             workaround_pre_1_11=.true.)
 
   call Print_L1B_PCD_ADS(L1B%PCD_ADS,workaround_pre_5_00)
-  call Print_L1B_GWD_ADS(L1B%GWD_ADS,workaround_pre_5_00)
+  call Print_L1B_GWD_ADS(L1B%GWD_ADS,workaround_pre_5_00,workaround_pre_5_04)
   call Print_L1B_US_MDS(L1B%US_MDS)
 !  call Print_L1B_WV_MDS(L1B%WV_MDS)
 

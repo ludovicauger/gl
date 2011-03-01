@@ -14,6 +14,7 @@ Subroutine rttov_iniscatt (&
       & transmission,      &! in
       & calcemiss,         &! in
       & usenewcld,         &! in
+      & usercfrac,         &! in
       & angles,            &! out
       & scatt_aux)          ! inout 
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
@@ -46,6 +47,7 @@ Subroutine rttov_iniscatt (&
   Integer (Kind=jpim), Intent (in) :: lprofiles   (nchannels) ! Profile indices
   Logical            , Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
   Logical            , Intent (in) :: usenewcld               ! New or old cloud partition
+  Logical            , Intent (in) :: usercfrac               ! User has supplied cloud fraction
   Type (profile_Type),        Intent (in)    :: profiles (nprofiles)     ! Atmospheric profiles
   Type (rttov_coef),          Intent (in)    :: coef_rttov               ! RTTOV Coefficients
   Type (rttov_scatt_coef),    Intent (in)    :: coef_scatt               ! RTTOV_SCATT Coefficients

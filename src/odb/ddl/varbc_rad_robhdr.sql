@@ -8,7 +8,7 @@ READONLY;
 CREATE VIEW varbc_rad_robhdr AS
   SELECT seqno,
          body.len,
-         satid@sat,
+         satellite_identifier@sat,
          sensor,
   FROM   index, hdr, sat
   WHERE  codetype = $rad1c

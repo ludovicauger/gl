@@ -15,6 +15,7 @@ module L2B_parameters
   !      12-May-2006 D. Tan     Null use of ParKind1 module
   !      02-Mar-2007 J. de Kloe small type change for Obs_Type
   !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !      23-Apr-2009 D. Tan     Type fix for HP-UX
   !
   !  #] 
   !  #[ Modules used
@@ -76,7 +77,7 @@ contains
     integer(IntAuc)    :: Obs_Type ! input 
     character(len=256) :: txt      ! result
 
-    select case (Obs_Type)
+    select case (int(Obs_Type))
     case(Obs_Type_undefined)
        txt = "undefined_obs_type"
     case(Obs_Type_cloudy_returns)

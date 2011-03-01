@@ -9,11 +9,10 @@ UPDATED;
 CREATE VIEW camelo_robody AS
   SELECT seqno READONLY,
          varno READONLY,
-         rdbflag@body,
-         anflag,
-         press,
-         press_rl,
-         obsvalue,
+         datum_rdbflag@body,
+         datum_anflag,
+         vertco_reference_1,
+         vertco_reference_2,
 #ifdef CANARI
          mf_log_p,
 #endif

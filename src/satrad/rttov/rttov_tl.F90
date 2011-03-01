@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
 !
 Subroutine rttov_tl(    &
       & errorstatus,       &! out

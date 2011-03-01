@@ -59,7 +59,7 @@ IMPLICIT NONE
 CHARACTER (LEN=IINSTLEN), ALLOCATABLE :: CINST (:)
 
 INTEGER (KIND=JPIM) :: ISDATETIME, IHOURINC, ITIMESLOT_MINS, INTIMESLOT, &
-     & ILIMIT, NINST, ITRUNC, ILONTHIN, ILATTHIN
+     & ILIMIT, IMIN, NINST, ITRUNC, ILONTHIN, ILATTHIN, IIDENTIFIER
 LOGICAL             :: LSUPEROB
 REAL (KIND=JPRB)    :: ZDMINUTE, ZRADIUS
 TYPE(YGEO)          :: YL_WSTART
@@ -76,6 +76,7 @@ READ (IOUNIT,*) ISDATETIME   ! Time window start, e.g. 2007012921
 READ (IOUNIT,*) IHOURINC     ! Hours in assimilation window
 READ (IOUNIT,*) ITIMESLOT_MINS ! Length of timeslot in minutes
 READ (IOUNIT,*) ILIMIT       ! Maximum number of obs per grid pt/timeslot
+READ (IOUNIT,*) IMIN         ! Minimum number of obs allowed (used by superob only)
 READ (IOUNIT,*) ZRADIUS      ! Maximum distance from grid point
 READ (IOUNIT,*) NINST        ! Number of bufr files (typically, instruments)
 
@@ -86,6 +87,7 @@ READ (IOUNIT,*) ILATTHIN     ! 1=no thinnning; N=subsample every Nth lat point
 READ (IOUNIT,*) ILONTHIN     ! 1=no thinnning; M=subsample every Mth lon point
 
 READ (IOUNIT,*) LSUPEROB     ! false = off;true = superobbing
+READ (IOUNIT,*) IIDENTIFIER  ! Satellite ID if wishing to select only one (-1 takes all)
 
 ! Extract components of the assimilation window start date and hour       
 YL_WSTART%IYEAR  =  ISDATETIME / IYEARMOD
@@ -104,17 +106,17 @@ INTIMESLOT = ANINT (ZDMINUTE / ITIMESLOT_MINS)
 CALL GETGRID( ITRUNC, YL_GRID, ILATTHIN, ILONTHIN)
 
 ! Set up a list of observations we want to keep
-CALL BEGINKEEP( YL_GRID%INPTS, INTIMESLOT, ILIMIT)
+CALL BEGINKEEP( YL_GRID%INPTS, INTIMESLOT, ILIMIT, IMIN)
 
 ! Search for wanted observations
 CALL SCANBUFR( ISEARCH, &
     & YL_WSTART, ITIMESLOT_MINS, INTIMESLOT, CINST, NINST, &
-    & YL_GRID, ZRADIUS, LSUPEROB )
+    & YL_GRID, ZRADIUS, LSUPEROB, IIDENTIFIER )
 
 ! Copy (and maybe mean) observations 
 CALL SCANBUFR( ICOPY,   & 
     & YL_WSTART, ITIMESLOT_MINS, INTIMESLOT, CINST, NINST, &
-    & YL_GRID, ZRADIUS, LSUPEROB )
+    & YL_GRID, ZRADIUS, LSUPEROB, IIDENTIFIER  )
 
 ! Deallocate storage
 CALL ENDGRID (YL_GRID)
@@ -140,11 +142,12 @@ CONTAINS
 !   YD_GRID        - Gaussian grid description
 !   ZRADIUS        - maximum distance from grid point to keep (km)
 !   LSUPEROB       - turn on superobbing (a simple mean of the BUFR values)
+!   KID            - satellite identifier to keep exclusively (or -1 to use all)
   
 !---------------------------------------------------------------------------
 SUBROUTINE SCANBUFR( KMODE, &
      & YD_WSTART, KTIMESLOT_MINS, KNTIMESLOT, CDINST, KNINST, &
-     & YD_GRID, ZRADIUS, LSUPEROB)
+     & YD_GRID, ZRADIUS, LSUPEROB, KID)
 
 USE PARKIND1,         ONLY: JPIM, JPRB
 USE MOD_GRID_SCREEN,  ONLY: BUFR_EOF, ISEARCH, ICOPY, IINSTLEN, YLOC_INFO, YGEO
@@ -155,7 +158,7 @@ USE YOMLUN_IFSAUX,    ONLY: NULERR
 
 IMPLICIT NONE
 
-INTEGER (KIND=JPIM), INTENT(IN)      :: KMODE, KNINST, KTIMESLOT_MINS, KNTIMESLOT
+INTEGER (KIND=JPIM), INTENT(IN)      :: KMODE, KNINST, KTIMESLOT_MINS, KNTIMESLOT, KID
 REAL (KIND=JPRB), INTENT(IN)         :: ZRADIUS
 CHARACTER (LEN=IINSTLEN), INTENT(IN) :: CDINST (KNINST)
 TYPE(YGRID), INTENT(IN)              :: YD_GRID
@@ -166,6 +169,7 @@ INTEGER (KIND=JPIM) :: IINST, IK, IRET, I_MESSAGE, I_USEDLEN, I_IN, I_OUT
 INTEGER (KIND=JPIM) :: NOBS, IEL, ITIMESLOT, IGRIB_LAT, IGRIB_LON
 INTEGER (KIND=JPIM) :: IKEPT, ITOTAL, I_SUBSET, IGGRID
 INTEGER (KIND=JPIM) :: IRPTR, IWPTR
+INTEGER (KIND=JPIM) :: IIDLOC, IID
 REAL (KIND=JPRB)    :: ZLON, ZDTOR, ZPI 
 LOGICAL             :: LDONE
 
@@ -218,6 +222,9 @@ DO IINST = 1, KNINST
     ! Find lon, lat and time array positions within the expanded BUFR data
     CALL FIND_LOCATION(YLLOC)
 
+    ! Find satellite ID location in BUFR data
+    IIDLOC = FIND_DESCRIPTOR ('SATELLITE IDENTIFIER')
+
     I_SUBSET = 0
     DO IK = 1, NOBS
 
@@ -226,6 +233,14 @@ DO IINST = 1, KNINST
 
       ! Find lon (0-360), lat and time of the observation
       CALL GEOLOCATION_GET(YLLOC, VALUES( I_IN : I_IN+I_USEDLEN-1 ), YLGEO_OBS)
+
+      ! Find satellite ID
+      IID = VALUES(I_IN + IIDLOC - 1)
+
+      IF (KID >= 0 .AND. IID /= KID) THEN
+        ! Ignore satellites except the one identified by KID (e.g., SSM/I F-13 = 246)
+        CYCLE
+      ENDIF
 
       ! Identify the closest grid point
       CALL CLOSEST_GRIDPOINT( YD_GRID, YLGEO_OBS%ZLAT, YLGEO_OBS%ZLON, &

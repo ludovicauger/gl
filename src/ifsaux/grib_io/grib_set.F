@@ -1,4 +1,5 @@
       SUBROUTINE grib_set(what, kvec, nvec)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       implicit none

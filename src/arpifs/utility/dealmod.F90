@@ -20,6 +20,8 @@ SUBROUTINE DEALMOD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        JJMorcrette 20070321 Prognostic aerosols for rad and clouds
+!        JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
+!        M.Leutbecher  04-Nov-2009  Fields for stochastic tendency pertns
 !------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -32,7 +34,11 @@ USE GRIDPOINT_BUFFERS_MIX , ONLY : ALLOCATED_GRIDPOINT_BUFFER ,&
 USE YOMSLPHY , ONLY : SAVTEND
 USE YOMRADF  , ONLY : EMTD     ,TRSW     ,EMTC     ,TRSC     ,&
  & TAUAER   ,SRSWD    ,SRLWD    ,SRSWDCS  ,SRLWDCS ,SRSWDV   ,&
- & SRSWDUV  ,EDRO     ,SRSWPAR  ,SRSWUVB  ,SRSWPARC,SRSWTINC
+ & SRSWDUV  ,EDRO     ,SRSWPAR  ,SRSWUVB  ,SRSWPARC,SRSWTINC ,&
+ & SRFDIR   ,SRCDIR
+USE YOMSPSDT , ONLY : LSPSDT, YSPSDT_AR1, YGPSDT
+USE SPECTRAL_ARP_MOD,     ONLY : DEALLOCATE_ARP
+USE GRIDPOINT_FIELDS_MIX, ONLY : DEALLOCATE_GRID
 
 !------------------------------------------------------
 
@@ -80,7 +86,15 @@ IF (ALLOCATED(SRSWPAR   )) DEALLOCATE        (SRSWPAR   )
 IF (ALLOCATED(SRSWUVB   )) DEALLOCATE        (SRSWUVB   )
 IF (ALLOCATED(SRSWPARC  )) DEALLOCATE        (SRSWPARC  )
 IF (ALLOCATED(SRSWTINC  )) DEALLOCATE        (SRSWTINC  )
+IF (ALLOCATED(SRFDIR    )) DEALLOCATE        (SRFDIR    )
+IF (ALLOCATED(SRCDIR    )) DEALLOCATE        (SRCDIR    )
 
+!*           1.8   DECLARED IN YOMSPSDT
+
+IF (LSPSDT) THEN
+  CALL DEALLOCATE_ARP( YSPSDT_AR1 )
+  CALL DEALLOCATE_GRID(YGPSDT)
+ENDIF
 !------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DEALMOD',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALMOD

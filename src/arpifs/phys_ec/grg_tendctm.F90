@@ -1,7 +1,7 @@
  SUBROUTINE GRG_TENDCTM &
  &    (LDSTART, KIDIA  , KFDIA  , KLON  , KLEV , KTRAC, KGRG,  &
  &     PTSTEP ,PDELP,  PRS1, PRSF1, PTP, PTENDGRG, PCEN ,PTENC , & 
- &     PTDIFF,  PTCONV)
+ &     PTENGFL )
 
 !**  GRG_TENDCTM - converts CTM tendecy information to GRG
 !**   INTERFACE.
@@ -13,8 +13,6 @@
 ! PTENDGRG (KLON,KLEV,NGRG)   : CTM TENDENCY RATE  OF GRG TRACERS in kg/kg/s 
 ! PCEN    (KLON,KLEV,KTRAC)    : CONCENTRATION OF TRACERS           (kg/kg)
 ! PTENC    (KLON,KLEV,KTRAC)   : TOTAL TENDENCY OF CONCENTRATION OF TRACERS BEFORE(kg/kg s-1)
-! PTDIFF   (KLON,KLEV,NGRG)   : TENDENCY OF CONCENTRATION OF TRACERS due to DIFFUSION (kg/kg s-1)
-! PTCONV   (KLON,KLEV,NGRG)   : TENDENCY OF CONCENTRATION OF TRACERS due to CONVECTION(kg/kg s-1)
 ! PDELP(KLON,KLEV)             : PRESSURE DELTA in PRESSURE UNITES      (Pa)
 ! PRS1 (KLON,0:KLEV)  : HALF-LEVEL PRESSURE           (Pa)
 ! PRSF1(KLON,KLEV)             : FULL-LEVEL PRESSURE           (Pa)
@@ -36,7 +34,7 @@
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOM_YGFL , ONLY : NGRG, NGRG_CPLO4, YGRG 
+USE YOM_YGFL , ONLY : NGRG, NGRG_CPLO4, YGRG, YGFL 
 USE YOMCOUPLO4, ONLY : LCOUPLO4_CTM
 
 IMPLICIT NONE
@@ -58,8 +56,7 @@ REAL(KIND=JPRB),INTENT(IN)    :: PTP(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PTENDGRG(KLON,KLEV,NGRG_CPLO4)
 REAL(KIND=JPRB),INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC)
 REAL(KIND=JPRB),INTENT(IN)    :: PCEN(KLON,KLEV,KTRAC) 
-REAL(KIND=JPRB),INTENT(IN)    :: PTDIFF(KLON,KLEV,NGRG)
-REAL(KIND=JPRB),INTENT(IN)    :: PTCONV(KLON,KLEV,NGRG)
+REAL(KIND=JPRB),INTENT(IN)    :: PTENGFL(KLON,KLEV,YGFL%NDIM1)
 
 !*       0.5   LOCAL VARIABLES
 !              ---------------
@@ -68,6 +65,9 @@ REAL(KIND=JPRB) :: ZTDECAY_CO, ZMIN, ZCENTEST
 INTEGER(KIND=JPIM) :: JK, JL, JT, JT1
 LOGICAL, INTENT(IN) :: LDSTART 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+
+#include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
@@ -91,6 +91,17 @@ IF ( LCOUPLO4_CTM ) THEN
  DO JT=1,NGRG
   IF (YGRG(JT)%NCOUPLO4 >= 1 ) THEN 
     JT1=JT1+1
+! If Diffusion or Convection is already included in CTM tendency by reset to dynamicl tendency 
+     IF (.NOT. YGRG(JT)%LDIFF) THEN
+       IF (YGRG(JT)%LCONV) CALL ABOR1(" LDIFF and LCONV have to both false ")
+        DO JK=1,KLEV
+         DO JL=KIDIA,KFDIA
+          PTENC(JL,JK,KGRG(JT)) = PTENGFL(JL,JK,YGRG(JT)%MP1)   
+        ENDDO
+      ENDDO 
+    ENDIF
+
+! add CTM tendency
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
         PTENC(JL,JK,KGRG(JT))  =  PTENC(JL,JK,KGRG(JT)) + &
@@ -110,31 +121,6 @@ IF ( LCOUPLO4_CTM ) THEN
  ENDDO
 ENDIF
 
-
-! If Diffusion or Convection is already included in CTM tendency remove IFS contribution
-
-DO JT=1,NGRG
-  IF (YGRG(JT)%NCOUPLO4 < 1 ) CYCLE 
-  IF (.NOT. YGRG(JT)%LDIFF) THEN
-   DO JK=1,KLEV
-     DO JL=KIDIA,KFDIA
-       PTENC(JL,JK,KGRG(JT)) = PTENC(JL,JK,KGRG(JT)) - PTDIFF(JL,JK,JT)  
-    ENDDO
-  ENDDO 
- ENDIF
-ENDDO
-
-! PPROGRG contains CTM convection tendency 
- DO JT=1,NGRG
- IF (YGRG(JT)%NCOUPLO4 < 1 ) CYCLE 
- IF (.NOT.  YGRG(JT)%LCONV  ) THEN
-   DO JK=1,KLEV
-     DO JL=KIDIA,KFDIA
-      PTENC(JL,JK,KGRG(JT)) = PTENC(JL,JK,KGRG(JT)) - PTCONV (JL,JK,JT) 
-     ENDDO
-   ENDDO
-  ENDIF
- ENDDO
 
 ! cut tendencies leading to negative values
 ZMIN= 1.0E-15 

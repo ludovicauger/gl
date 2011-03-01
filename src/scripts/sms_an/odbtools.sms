@@ -1,0 +1,57 @@
+%manual
+NAME
+
+  odbtools - Build ODB tools
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  Build ODB tools
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
+cat  >$TMPDIR/mkabs_odbtools  <<\_eof_mkabs_odbtools
+%include <mkabs_odbtools>
+_eof_mkabs_odbtools
+
+chmod u+x $TMPDIR/*
+
+
+#========================================================================
+#  Build ODB tools
+#========================================================================
+
+mkabs_odbtools
+
+%include <endt.h>
+%include <step2.h>

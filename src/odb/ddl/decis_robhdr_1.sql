@@ -15,20 +15,20 @@ CREATE VIEW decis_robhdr_1 AS
          body.len,                     // r/o
 	     obstype,                  // r/o
          codetype,                     // r/o
-         insttype,                     // r/o
+         instrument_type,                     // r/o
          retrtype,                     // r/o
          areatype,                     // r/o
 	     date,                     // r/o
 	     time,                     // r/o
-         event1  UPDATED,              // possibly updated (in ECMA)
-         status  UPDATED,              // possibly updated (in ECMA)
-         rdbflag,                      // r/o
+         report_event1  UPDATED,              // possibly updated (in ECMA)
+         report_status  UPDATED,              // possibly updated (in ECMA)
+         report_rdbflag,                      // r/o
          stalt,                        // r/o
          trlat, trlon,                 // r/o
-         modoro  UPDATED,              // possibly updated (in ECMA)
-         modlsm  UPDATED,              // possibly updated (in ECMA)
+         orography  UPDATED,              // possibly updated (in ECMA)
+         lsm  UPDATED,              // possibly updated (in ECMA)
          lat,lon,
-  FROM   timeslot_index, index, hdr
+  FROM   timeslot_index, index, hdr, modsurf
   WHERE	 (kset = $kset)
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

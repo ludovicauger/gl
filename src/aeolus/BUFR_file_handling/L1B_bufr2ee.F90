@@ -11,6 +11,7 @@ program L1B_bufr2ee
   !                           compile.
   !   17-Jul-2008 J. de Kloe  added a temporary initialisation for nobservation
   !   27-Oct-2008 J. de Kloe  adapted interface to Init_L1B_BRC_DataStructure
+  !   01-Apr-2009 J. de Kloe  add calls to InitBufrMsg and DeleteBufrMsg
   !
   !  #]
   !  #[ Modules used
@@ -34,7 +35,7 @@ program L1B_bufr2ee
   USE BufrWrapper, only: InitBufrFile, SetBufrFileName, SetBufrFileMode, &
                          BufrFileType, BufrMessageType, mode_read, &
                          OpenBufrFile, ReadNextBufrMsg, CloseBufrFile, &
-                         GetNrBufrMsgs
+                         GetNrBufrMsgs, InitBufrMsg, DeleteBufrMsg
   USE EE_CFI_Datatypes, only: IntAul
 
   USE ErrorHandler, only: no_error, program_abort, error_cmdline_options,&
@@ -108,6 +109,12 @@ program L1B_bufr2ee
   ! the current format has 1 bufr msg for 1 L1B file
   ! and n subsets for n observations
   msgloop: do i=1,nr_msgs
+     ! allocate the needed memory to store the encoded BUFR message
+     call InitBufrMsg(BufrMsg,error_flag)
+     if (error_flag .ne. no_error) call program_abort(error_flag,"InitBufrMsg")
+     ! optional input: MaxBufrMsgSizeWords=25000 ! words
+     ! default for this setting is: 1600000 words
+
      call ReadNextBufrMsg(BufrFile,BufrMsg,error_flag)
      if (error_flag .ne. no_error) &
           call program_abort(error_flag,"ReadNextBufrMsg")
@@ -184,6 +191,11 @@ program L1B_bufr2ee
 
      ! clean up
      call Delete_L1B_HDR_DataStructure(L1B_Headers)
+     
+     ! free the memory used by the encoded BUFR message
+     call DeleteBufrMsg(BufrMsg,error_flag)
+     if (error_flag .ne. no_error) &
+          call program_abort(error_flag,"DeleteBufrMsg")
 
   enddo msgloop
 

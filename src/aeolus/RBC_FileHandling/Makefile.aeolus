@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     15-Feb-2006               #
-#    last change: 21-Jul-2006               #
+#    last change: 13-Jan-2010               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -15,9 +15,6 @@ include ../support/Objects.txt
 
 # include a little file defining which DataStructures objects to use
 include ../DataStructures/Objects.txt
-
-# include a little file defining which RayleighBrillouinProcessing objects to use
-include ../RayleighBrillouinProcessing/Objects.txt
 
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
@@ -38,8 +35,7 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_DATASTRUCTURES) \
               $(MODINCFLAG)$(DEP_XML) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
-              $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
-              $(MODINCFLAG)$(DEP_RAYLEIGHBRILLOUINPROCESSING)
+              $(MODINCFLAG)$(DEP_DIRECTBINARYIO)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
@@ -98,9 +94,6 @@ $(OBJECTS_KVT_MODULE):
 
 $(OBJECTS_DIRECTBINARYIO):
 	cd $(DEP_DIRECTBINARYIO); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_RAYLEIGHBRILLOUINPROCESSING):
-	cd $(DEP_RAYLEIGHBRILLOUINPROCESSING); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # a rule to create the Makeoptions file, in case it is missing

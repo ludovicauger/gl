@@ -1,0 +1,57 @@
+%manual
+NAME
+
+  get surface ocean current model data for stand alone wave model run.
+
+DEPENDS ON
+
+  make 
+
+DESCRIPTION
+
+  Surface ocean currents for wave model.
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 1000
+# QSUB -lt 1000
+# QSUB -lM 700Mb
+# QSUB -lPv 1
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/wave_getcurrent  <<\_eof_wave_getcurrent
+%include <wave_getcurrent>
+_eof_wave_getcurrent
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  surface ocean currents for wave model
+#========================================================================
+
+wave_getcurrent -d $BASETIME -a $WAMANLEN -f $WAMFCLEN
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>

@@ -1,5 +1,5 @@
-SUBROUTINE GHG_AK_TL(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,&
- & KAK,PWAK,PAPAK,PRESO,PRESH,PRESF,PXP,PXPD,YDGEMSPROF,&
+SUBROUTINE GHG_AK_TL(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,&
+ & KAK,PWAK,PAPAK,PRESO,PXP,PXPD,YDGEMSPROF,&
  & KDPP,PXGEMS, &
  & PRESH5,PRESF5,PXP5,PXPD5,YDGEMSPROF5)  
 
@@ -16,22 +16,19 @@ SUBROUTINE GHG_AK_TL(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,&
 !**   INTERFACE
 !     ---------
 
-!        CALL GHG_AK_TL(KDLEN,KLEN,KDCOUNT,CDPAR,KOBSTYPE,KCOUNT,
-!    I                  KAK,PWAK,PRESO,PRESH,PRESF,PXP,PXPD,YDGEMSPROF,
+!        CALL GHG_AK_TL(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,
+!    I                  KAK,PWAK,PRESO,PXP,PXPD,YDGEMSPROF,
 !    O                  KDPP,PXGRG, &
 !    R                  PRESH5,PRESF5,PXP5,PXPD5,YDGEMSPROF5,PNO2,PNO25)
 ! WHERE KDLEN   : FIRST DIMENSION (Observations)                      (INPUT)
 !       KLEN    : ACTUAL NUMBER OF OBSERVATIONS                       (INPUT)
 !       KDCOUNT : SECOND DIMENSION (Data)                             (INPUT)
 !       CDPAR   : PARAMETER FOR POST-PROCESSING                       (INPUT)
-!       KOBSTYPE: OBS. TYPE                                           (INPUT)
 !       KCOUNT  : COUNTER FOR THE PARTICULAR OBS. PARAMETER           (INPUT)
 !       KAK     : Number of averaging kernel elements                 (INPUT)
 !       PWAK    : Weights for averaging kernels                       (INPUT)
 !       PAPAK   : Prior values for averaging kernels                  (INPUT)
 !       PRESO   : Perturb in Output PRESSURES (ak pressures)          (INPUT)
-!       PRESH   : Perturb in HALF LEVEL PRESSURES                     (INPUT)
-!       PRESF   : Perturb in FULL LEVEL PRESSURES                     (INPUT)
 !       PXP     : Perturb in INTERMEDIATE ARRAY                       (INPUT)
 !       PXPD    : Perturb in ..................                       (INPUT)
 !       YDGEMSPROF: Perturb in GEMS species (GRG) AT MODEL FULL LEVELS (INPUT)
@@ -79,16 +76,13 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-INTEGER(KIND=JPIM)               :: KDCOUNT ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPAR 
-INTEGER(KIND=JPIM)               :: KOBSTYPE ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAK(KDLEN,KDCOUNT)  
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWAK(KDLEN,KDCOUNT,JPMX_AK) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPAK(KDLEN,KDCOUNT,JPMX_AK) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESO(KDLEN,KDCOUNT,JPMX_AK) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH(KDLEN,0:NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF(KDLEN,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXP(KDLEN,0:NFLEVG,NPPM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXPD(KDLEN,0:NFLEVG,NPPM) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDPP

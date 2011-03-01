@@ -1,0 +1,572 @@
+
+:
+#plotSurf               version:  20060920
+set  -euxv
+
+#=======================================================================
+#
+#     Script plotSurf
+#     --------------------
+#                         
+#     Purpose     : Maps of monthly means surface analyses
+#     -------              
+#                               
+#     Usage       : plotSurf
+#     -----                    
+#                                            
+#     Parameters  : none
+#     ----------
+#                                                                
+#=======================================================================
+
+use doublemagics
+
+#======================================================================
+#   Some directories and environment variables
+#======================================================================
+
+PRNT=.false.
+#PRNT=.true.
+
+BINDIR=/era/work/monthly/bin
+GRBDIR=$ERAPRODUCTS/$EXPVER/endmonth
+
+PIXDIR=$ERAPRODUCTS/$EXPVER/pix
+CHECK_DIR $PIXDIR
+
+PIXDIR=$ERAPRODUCTS/$EXPVER/pix/surf
+CHECK_DIR $PIXDIR
+
+eomdate=$( newdate  $BASETIME  -24 )
+  YYYY=$( substring  $eomdate  1  4 )
+    MM=$( substring  $eomdate  5  6 )
+
+#  clean up:
+if [[ $MM -eq "01" ]] ; then
+  rm -f $PIXDIR/*gz || true
+else
+  rm -f $PIXDIR/*$YYYY$MM*gz || true
+fi
+
+cat > nageo << @@
+ &napix 
+        lulog=6,print=$PRNT,printio=.false.,
+        wkstn='ps_artwork',
+        colcoast='BROWN',thicoast=2,levtype=001,
+        label2="$EXPVER  monthly/daily mean. $YYYY$MM",
+        expA='$EXPVER',direcA='$GRBDIR',filtypA='ansf_moda',
+        yearAb=$YYYY,yearAe=$YYYY,monthAb=$MM,monthAe=$MM,
+        dayA=01,hourA=00,fclenA=00,typeA=02,streamA=1071,
+        nhsh(1)='AI',clon(1)=000.,legend(1)='ON',validA=.true.,
+        nhsh(2)='PS',polscal(2)=80.,
+        nproj=2,isolin='ON','ON','ON','ON',conlab='OFF',
+        shade='ON',hilo='ON',hilorad=50.,hilosize=0.30,hilofor='(i3)',
+@@
+
+cat >   napix_2T << @@
+        label1='screen level temperature',legtext='#260C',
+        parA=167,levA =000,scaA=1.,sub=273.16,isolin(2)='OFF',
+        nclp=10,clockwp=.t.,hslminp='YELLOW',hslmaxp='RED',
+        nclm=10,clockwm=.t.,hslminm='MAGENTA',hslmaxm='GREEN',
+        conlism=-80.,-50.,-40.,-30.,-25.,-20.,-15.,-10.,-5.,-2.,
+        conlisp=  2.,  5., 10., 15., 20., 25., 30., 35.,40.,60.,
+ &end
+@@
+
+cat >   napix_2D << @@
+        label1='screen level dewpoint temperature',legtext='#260C',
+        parA=168,levA =000,sub=273.15,isolin(2)='OFF',
+        nclp=10,clockwp=.t.,hslminp='YELLOW',hslmaxp='RED',
+        nclm=10,clockwm=.t.,hslminm='MAGENTA',hslmaxm='GREEN',
+        conlism=-80.,-50.,-40.,-30.,-25.,-20.,-15.,-10.,-5.,-2.,
+        conlisp=  2.,  5., 10., 15., 20., 25., 30., 35.,40.,60.,
+ &end
+@@
+
+cat >   napix_SKT << @@
+        label1='skin temperature',legtext='#260C',
+        parA=235,levA =000,sub=273.15,isolin(2)='OFF',
+        nclp=10,clockwp=.t.,hslminp='YELLOW',hslmaxp='RED',
+        nclm=10,clockwm=.t.,hslminm='MAGENTA',hslmaxm='GREEN',
+        conlism=-80.,-50.,-40.,-30.,-25.,-20.,-15.,-10.,-5.,-2.,
+        conlisp=  2.,  5., 10., 15., 20., 25., 30., 35.,40.,60.,
+ &end
+@@
+
+cat >   napix_SST << @@
+        label1='sea surface temperature',legtext='#260C',
+        parA=034,levA =000,sub=273.15,
+        nclm=05,clockwm=.t.,hslminm='BLUE',hslmaxm='CYAN',
+        nclp=19,clockwp=.t.,hslminp='GREEN',hslmaxp='RED',
+        conlism=-2.,-1.8,-1.5,-1.,0.,
+        conlisp= 0.,  2.,  4., 6.,8.,10.,12.,14.,16.,18.,20.,22.,24.,26.,28.,30.,32.,34.,36.,
+ &end
+@@
+
+cat >   napix_STL1 << @@
+        label1='soil temperature 1',legtext='#260C',
+        parA=139,levA =000,sub=273.15,levtype=112,isolin(2)='OFF',
+        nclp=14,clockwp=.t.,hslminp='YELLOW',hslmaxp='RED',
+        nclm=10,clockwm=.t.,hslminm='MAGENTA',hslmaxm='GREEN',
+        conlism=-80.,-50.,-40.,-30.,-25.,-20.,-15.,-10.,-05.,-02.,
+        conlisp=  2.,  5., 10., 15., 20., 23., 25., 27., 29., 31.,
+                 33.,35.,40.,60.,
+ &end
+@@
+
+cat >   napix_STL2 << @@
+        label1='soil temperature 2',legtext='#260C',
+        parA=170,levA =007,sub=273.15,levtype=112,isolin(2)='OFF',
+        nclp=10,clockwp=.t.,hslminp='YELLOW',hslmaxp='RED',
+        nclm=10,clockwm=.t.,hslminm='MAGENTA',hslmaxm='GREEN',
+        conlism=-80.,-50.,-40.,-30.,-25.,-20.,-15.,-10.,-5.,-2.,
+        conlisp=  2.,  5., 10., 15., 20., 25., 30., 35.,40.,60.,
+ &end
+@@
+
+cat >   napix_STL3 << @@
+        label1='soil temperature 3',legtext='#260C',
+        parA=183,levA =028,sub=273.15,levtype=112,isolin(2)='OFF',
+        nclp=10,clockwp=.t.,hslminp='YELLOW',hslmaxp='RED',
+        nclm=10,clockwm=.t.,hslminm='MAGENTA',hslmaxm='GREEN',
+        conlism=-80.,-50.,-40.,-30.,-25.,-20.,-15.,-10.,-5.,-2.,
+        conlisp=  2.,  5., 10., 15., 20., 25., 30., 35.,40.,60.,
+ &end
+@@
+
+cat >   napix_STL4 << @@
+        label1='soil temperature 4',legtext='#260C',
+        parA=236,levA =100,sub=273.15,levtype=112,isolin(2)='OFF',
+        nclp=10,clockwp=.t.,hslminp='YELLOW',hslmaxp='RED',
+        nclm=10,clockwm=.t.,hslminm='MAGENTA',hslmaxm='GREEN',
+        conlism=-80.,-50.,-40.,-30.,-25.,-20.,-15.,-10.,-5.,-2.,
+        conlisp=  2.,  5., 10., 15., 20., 25., 30., 35.,40.,60.,
+ &end
+@@
+
+cat >   napix_MSL << @@
+        label1='mean sea level pressure',legtext='hPa.',
+        parA=151,levA =000,scaA=0.01,hilofor='(i4)',isolin(2)='OFF',
+        nclp=15,clockwp=.f.,hslminp='RED',hslmaxp='MAGENTA',
+        conlisp=950., 970., 980., 985., 990., 995.,1000.,1005.,1010.,1015.,
+                1020.,1025.,1030.,1035.,1050.,
+ &end
+@@
+
+cat >   napix_10UV << @@
+        label1='screen level wind',legtext='m/s',
+        parA=165,levA=000,isolin(2)='OFF',
+        lvect=.true.,arrtyp='arrows',arrcol='BLACK',arrden=4.,arrlen=20.,arrthi=1,
+        nclp=13,clockwp=.f.,nclm=0,hslminp='WHITE',hslmaxp='BLUE',
+        conlisp= 1.,2., 3.,4., 5., 6., 8.,10.,12.,14.,16.,18.,20.,
+ &end
+@@
+
+cat >   napix_10SI << @@
+        label1='screen level windspeed',legtext='m/s',
+        parA=207,levA=000,lvect=.false.,isolin(2)='OFF',
+        nclp=13,clockwp=.t.,nclm=0,hslminp='WHITE',hslmaxp='BLUE',
+        conlisp= 1.,2., 3.,4., 5., 6., 8.,10.,12.,14.,16.,18.,20.,
+ &end
+@@
+
+cat >   napix_TCWV << @@
+        label1='total column water vapour',legtext='kg/m#262',
+        parA=137,levA=000,
+        nclp=14,clockwp=.f.,hslminp='YELLOW',hslmaxp='MAGENTA',
+        conlisp= 2., 5.,10.,15.,20.,25.,30.,35.,40.,45.,
+                50.,55.,60.,70.,
+ &end
+@@
+
+cat >   napix_LCC << @@
+        label1='low clouds',legtext='octas',
+        parA=186,levA=000,scaA=8.,
+        nclp=8,clockwp=.f.,hslminp='WHITE',hslmaxp='GREY',
+        conlisp=1.,2.,3.,4.,5.,6.,7.,8.,
+ &end
+@@
+
+cat >   napix_MCC << @@
+        label1='middle clouds',legtext='octas',
+        parA=187,levA=000,scaA=8.,
+        nclp=8,clockwp=.f.,hslminp='WHITE',hslmaxp='GREY',
+        conlisp=1.,2.,3.,4.,5.,6.,7.,8.,
+ &end
+@@
+
+cat >   napix_HCC << @@
+        label1='high clouds',legtext='octas',
+        parA=188,levA=000,scaA=8.,
+        nclp=8,clockwp=.f.,hslminp='WHITE',hslmaxp='GREY',
+        conlisp=1.,2.,3.,4.,5.,6.,7.,8.,9.,
+ &end
+@@
+
+cat >   napix_TCC << @@
+        label1='all clouds',legtext='octas',
+        parA=164,levA=000,scaA=8.,
+        nclp=8,clockwp=.f.,hslminp='WHITE',hslmaxp='GREY',
+        conlisp=1.,2.,3.,4.,5.,6.,7.,8.,9.,
+ &end
+@@
+
+cat >   napix_SRC << @@
+        label1='skin reservoir content',legtext='mm H#262O',
+        parA=198,levA=000,scaA=1000.,lsmask=81,isolin(2)='OFF',
+        nclp=8,clockwp=.f.,hslminp='YELLOW',hslmaxp='MAGENTA',
+        conlisp=0.1,0.3,0.5,0.7,0.9,1.1,1.3,1.5,
+ &end
+@@
+
+cat >   napix_SD << @@
+        label1='snow depth',legtext='cm',hilofor='(i4)',
+        parA=141,levA=000,scaA=100.,isolin(2)='OFF',
+        nclp=12,clockwp=.f.,hslminp='YELLOW',hslmaxp='MAGENTA',
+        conlisp=1.,5.,10.,20.,40.,70.,100.,150.,200.,300.,500.,1000.,2000.,
+ &end
+@@
+
+cat >   napix_CI << @@
+        label1='sea ice cover',legtext='1/100',isolin(2)='OFF',
+        parA=031,levA=000,scaA=100.,lsmask=80,polscal(2)=40.,
+        nclp=7,clockwp=.f.,hslminp='YELLOW',hslmaxp='MAGENTA',
+        conlisp=10.,30.,50.,70.,90.,100.,120.,
+ &end
+@@
+
+cat >   napix_SWL1 << @@
+        label1='soil water contents level 1',legtext='l/m#263',
+        parA=039,levA=000,scaA=1000.,levtype=112,isolin='OFF',isolin(2)='OFF',
+        nclp=17,clockwp=.f.,hslminp='YELLOW',hslmaxp='MAGENTA',
+        conlisp=00.,25.,50.,75.,100.,125.,150.,175.,200.,225.,250.,275.,300.,350.,400.,450.,500.,
+        nclm=00,clockwm=.f.,hslminm='RED',hslmaxm='YELLOW',
+        conlism=-110.,-100.,-80.,-60.,-40.,-20.,-00.,
+ &end
+@@
+
+cat >   napix_SWL2 << @@
+        label1='soil water contents level 2',legtext='l/m#263',
+        parA=040,levA=007,scaA=1000.,levtype=112,
+        nclp=17,clockwp=.f.,hslminp='YELLOW',hslmaxp='MAGENTA',
+        conlisp=00.,25.,50.,75.,100.,125.,150.,175.,200.,225.,250.,275.,300.,350.,400.,450.,500.,
+        nclm=00,clockwm=.f.,hslminm='RED',hslmaxm='YELLOW',
+        conlism=-110.,-100.,-80.,-60.,-40.,-20.,-00.,
+ &end
+@@
+
+cat >   napix_SWL3 << @@
+        label1='soil water contents level 3',legtext='l/m#263',
+        parA=041,levA=028,scaA=1000.,levtype=112,
+        nclp=17,clockwp=.f.,hslminp='YELLOW',hslmaxp='MAGENTA',
+        conlisp=00.,25.,50.,75.,100.,125.,150.,175.,200.,225.,250.,275.,300.,350.,400.,450.,500.,
+        nclm=00,clockwm=.f.,hslminm='RED',hslmaxm='YELLOW',
+        conlism=-110.,-100.,-80.,-60.,-40.,-20.,-00.,
+ &end
+@@
+
+cat >   napix_SWL4 << @@
+        label1='soil water contents level 4',legtext='l/m#263',
+        parA=042,levA=100,scaA=1000.,levtype=112,
+        nclp=17,clockwp=.f.,hslminp='YELLOW',hslmaxp='MAGENTA',
+        conlisp=00.,25.,50.,75.,100.,125.,150.,175.,200.,225.,250.,275.,300.,350.,400.,450.,500.,
+        nclm=00,clockwm=.f.,hslminm='RED',hslmaxm='YELLOW',
+        conlism=-110.,-100.,-80.,-60.,-40.,-20.,-00.,
+ &end
+@@
+
+cat >   napix_TCO3 << @@
+        label1='total ozone',legtext='D.U.',
+        parA=206,levA =000,scaA=46696.241,polscal(2)=80.,
+        nclp=16,clockwp=.f.,hslminp='RED',hslmaxp='MAGENTA',
+        conlisp=100.,140.,180.,200.,220.,240.,260.,280.,300.,
+                320.,340.,360.,380.,400.,500.,600.,
+ &end
+@@
+
+
+for PAR in MSL 10UV 10SI 2T STL1 SKT 2D TCWV SRC SWL1 SD CI TCC LCC MCC HCC TCO3 
+do
+  cat nageo napix_$PAR > napix
+  cat napix
+  $BINDIR/eramap_75 < napix
+  PSFILE=${PAR}_$YYYY$MM
+  mv ps_AI.ps $PIXDIR/${PSFILE}_AI.ps
+  mv ps_PS.ps $PIXDIR/${PSFILE}_PS.ps
+  gzip $PIXDIR/${PSFILE}_??.ps
+  echo $PIXDIR/${PSFILE}_??.ps.gz 'is ready.'
+done
+
+tar cvf zzz $PIXDIR/*$YYYY$MM*.ps.gz
+emv -o zzz ec:$FSROOT/$EXPVER/ps/maps/surf/maps_$YYYY$MM.ps.gz.tar
+echo ec:$FSROOT/$EXPVER/ps/maps/surf/maps_$YYYY$MM.ps.gz.tar  'written to ECFS'
+rm na*
+
+#-----------------------------------------------------
+#  here follows difference maps
+
+EXA=$EXPVER
+EXB=0001
+GDRB=/era/work/monthly/mean/$EXB/ansf
+
+cat > nageo << End_of_nageo
+ &napix 
+        lulog=6,print=$PRNT,printio=$PRNT,
+        ps_file='ps.ps',wkstn='ps_artwork',
+        colcoast='BROWN',thicoast=2,
+        label2="$EXA  monthly/daily mean $YYYY$MM  ",
+        label3="differences to"
+        label4="ERA40 monthly/daily mean $YYYY$MM ",
+        expA='$EXA',direcA='$GRBDIR',filtypA='ansf_moda',streamA=1071,
+        yearAb=$YYYY,yearAe=$YYYY,monthAb=$MM,monthAe=$MM,
+        dayA=01,hourA=00,fclenA=00,typeA=02,validA=.true.,
+        expB='$EXB',direcB='$GDRB',filtypB='ansf_moda',streamB=1071,
+        yearBb=$YYYY,yearBe=$YYYY,monthBb=$MM,monthBe=$MM,
+        dayB=01,hourB=00,fclenB=00,typeB=02,levtype=001,validB=.true.
+        nhsh(1)='AI',clon(1)=000.,legend(1)='ON',validA=.true.,
+        nhsh(2)='PS',polscal(2)=80.,
+        nproj=2,isolin='ON','OFF','ON','ON',conlab='OFF',
+        shade='ON',hilo='ON',hilorad=50.,hilosize=0.30,hilofor='(i3)',
+End_of_nageo
+
+cat > napix_SST << @@
+        label1='sea surface temperature',legtext='#260C',
+        parA=034,levA =000,
+        parB=034,levB =000,
+        nclp=10,clockwp=.t.,nclm=10,clockwm=.t.,
+        conlisp=0.05,0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45,0.50,
+        conlism=-.50,-.45,-.40,-.35,-.30,-.25,-.20,-.15,-.10,-.05,
+        hslminp='YELLOW',hslmaxp='RED',
+        hslminm='MAGENTA',hslmaxm='CYAN',
+ &end
+@@
+
+cat > napix_STL1 << @@
+        label1='soil temperature (level 1)',
+        parA=139,levA=000,isolin(1)='OFF',levtype=112,
+        parB=139,levB=000,levtype=112,legtext='#260C',
+        nclp=12,clockwp=.t.,nclm=12,clockwm=.t.,
+        conlisp= 0.2, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.0, 10., 25.,
+        conlism=-25.,-10.,-7.0,-5.0,-4.0,-3.0,-2.5,-2.0,-1.5,-1.0,-0.5,-0.2,
+        hslminp='YELLOW',hslmaxp='RED',
+        hslminm='MAGENTA',hslmaxm='CYAN',
+ &end
+@@
+
+cat > napix_2T << @@
+        label1='screen level temperature',legtext='#260C',
+        parA=167,levA=000,
+        parB=167,levB=000,
+        nclp=12,clockwp=.t.,nclm=12,clockwm=.t.,isolin='OFF',
+        conlisp= 0.2, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.0, 10., 25.,
+        conlism=-25.,-10.,-7.0,-5.0,-4.0,-3.0,-2.5,-2.0,-1.5,-1.0,-0.5,-0.2,
+        hslminp='YELLOW',hslmaxp='RED',
+        hslminm='MAGENTA',hslmaxm='CYAN',
+ &end
+@@
+
+
+cat >   napix_SKT << @@
+        label1='skin temperature',legtext='#260C',
+        parA=235,levA =000,
+        nclp=12,clockwp=.t.,nclm=12,clockwm=.t.,isolin='OFF',
+        conlisp= 0.2, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.0, 10., 25.,
+        conlism=-25.,-10.,-7.0,-5.0,-4.0,-3.0,-2.5,-2.0,-1.5,-1.0,-0.5,-0.2,
+        hslminp='YELLOW',hslmaxp='RED',
+        hslminm='MAGENTA',hslmaxm='CYAN',
+ &end
+@@
+
+cat > napix_2D << @@
+        label1='screen level dewpoint temperature',legtext='#260C',
+        parA=168,levA=000,
+        parB=168,levB=000,
+        nclp=12,clockwp=.f.,nclm=12,clockwm=.f.,isolin='OFF',
+        conlisp= 0.2, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.0, 10., 25.,
+        conlism=-25.,-10.,-7.0,-5.0,-4.0,-3.0,-2.5,-2.0,-1.5,-1.0,-0.5,-0.2,
+        hslminp='CYAN',hslmaxp='MAENTA',
+        hslminm='RED',hslmaxm='YELLOW',
+ &end
+@@
+
+
+cat > napix_TCWV << @@
+        label1='total column water vapour',legtext='kg/m#262',
+        parA=137,levA=000,
+        parB=137,levB=000,isolin='OFF',
+        nclp=11,clockwp=.f.,nclm=11,clockwm=.f.,
+        conlisp= 0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 7.0, 10., 13., 16., 20., 
+        conlism=-20.,-16.,-13.,-10.,-7.0,-5.0,-4.0,-3.0,-2.0,-1.0,-0.5,
+        hslminp='CYAN',hslmaxp='MAGENTA',hilofor='(i3)',
+        hslminm='RED',hslmaxm='YELLOW',
+ &end
+@@
+
+cat > napix_SWL1 << @@
+        label1='volumetric soil water (level 1)',
+        parA=039,levA=000,scaA=1000.,isolin(1)='OFF',levtype=112,
+        parB=039,levB=000,scaB=1000.,levtype=112,legtext='litres/m#263',
+        nclp=10,clockwp=.f.,nclm=10,clockwm=.f.,hilofor='(i3)',
+        conlisp=   5.,  10.,  20.,  30., 50., 75.,100.,125.,150.,200.,
+        conlism=-200.,-150.,-125.,-100.,-75.,-50.,-30.,-20.,-10.,-05.,
+        hslminp='GREEN',hslmaxp='BLUE',
+        hslminm='RED',hslmaxm='YELLOW',
+ &end
+@@
+
+cat > napix_TCC << @@
+        label1='total cloud cover',legtext='octas',
+        parA=164,levA=000,scaA=8.,
+        parB=164,levB=000,scaB=8.,isolin='OFF',
+        nclp=8,clockwp=.f.,nclm=8,clockwm=.f.,hilofor='(i2)',
+        conlisp= 1., 2., 3., 4., 5., 6.,
+        conlism=-6.,-5.,-4.,-3.,-2.,-1.,
+        hslminp='CYAN',hslmaxp='MAGENTA',
+        hslminm='RED',hslmaxm='YELLOW',
+        conlisp=0.5, 1.,1.5, 2., 3., 4.,  5.,  6.,
+        conlism=-6.,-5.,-4.,-3.,-2.,-1.5,-1.,-0.5,
+        hslminp='CYAN',hslmaxp='MAGENTA',
+        hslminm='RED',hslmaxm='YELLOW',
+ &end
+@@
+
+cat > napix_LCC << @@
+        label1='low cloud cover',legtext='octas',
+        parA=186,levA=000,scaA=8.,
+        parB=186,levB=000,scaB=8.,isolin='OFF',
+        nclp=8,clockwp=.f.,nclm=8,clockwm=.f.,hilofor='(i2)',
+        conlisp= 1., 2., 3., 4., 5., 6.,
+        conlism=-6.,-5.,-4.,-3.,-2.,-1.,
+        hslminp='CYAN',hslmaxp='MAGENTA',
+        hslminm='RED',hslmaxm='YELLOW',
+        conlisp=0.5, 1.,1.5, 2., 3., 4.,  5.,  6.,
+        conlism=-6.,-5.,-4.,-3.,-2.,-1.5,-1.,-0.5,
+        hslminp='CYAN',hslmaxp='MAGENTA',
+        hslminm='RED',hslmaxm='YELLOW',
+ &end
+@@
+
+cat > napix_MCC << @@
+        label1='middle cloud cover',legtext='octas',
+        parA=187,levA=000,scaA=8.,
+        parB=187,levB=000,scaB=8.,isolin='OFF',
+        nclp=8,clockwp=.f.,nclm=8,clockwm=.f.,hilofor='(i2)',
+        conlisp= 1., 2., 3., 4., 5., 6.,
+        conlism=-6.,-5.,-4.,-3.,-2.,-1.,
+        hslminp='CYAN',hslmaxp='MAGENTA',
+        hslminm='RED',hslmaxm='YELLOW',
+        conlisp=0.5, 1.,1.5, 2., 3., 4.,  5.,  6.,
+        conlism=-6.,-5.,-4.,-3.,-2.,-1.5,-1.,-0.5,
+        hslminp='CYAN',hslmaxp='MAGENTA',
+        hslminm='RED',hslmaxm='YELLOW',
+ &end
+@@
+
+cat > napix_HCC << @@
+        label1='high cloud cover',legtext='octas',
+        parA=188,levA=000,scaA=8.,
+        parB=188,levB=000,scaB=8.,isolin='OFF',
+        nclp=8,clockwp=.f.,nclm=8,clockwm=.f.,hilofor='(i2)',
+        conlisp=0.5, 1.,1.5, 2., 3., 4.,  5.,  6.,
+        conlism=-6.,-5.,-4.,-3.,-2.,-1.5,-1.,-0.5,
+        hslminp='CYAN',hslmaxp='MAGENTA',
+        hslminm='RED',hslmaxm='YELLOW',
+ &end
+@@
+
+cat > napix_TCO3 << @@
+        label1='total ozone',legtext='D.U.',
+        parA=206,levA=000,scaA=46696.241
+        parB=206,levB=000,scaB=46696.241
+        nclp=9,clockwp=.f.,nclm=8,clockwm=.f.,hilofor='(i3)',
+        conlisp= 2.,5.,10., 15., 20., 30., 50., 75.,100.,150.,
+        conlism=-100.,-50.,-30.,-20.,-15.,-10.,-05.,-02.,
+        hslminp='CYAN',hslmaxp='MAGENTA',
+        hslminm='RED',hslmaxm='YELLOW',
+ &end
+@@
+
+cat > napix_MSL << @@
+        label1='mean sea level pressure',legtext='hPa.',
+        parA=151,levA=000,scaA=0.01,isolin='OFF',hilofor='(F5.1)',
+        parB=151,levB=000,scaB=0.01,
+        nclp=9,clockwp=.f.,nclm=9,clockwm=.f.,hilofor='(i3)',
+        conlisp= 0.2, 0.4, 0.6, 0.8, 1.0, 1.5, 2.0, 3.0, 5.0,
+        conlism=-5.0,-3.0,-2.0,-1.5,-1.0,-0.8,-0.6,-0.4,-0.2,
+        hslminp='CYAN',hslmaxp='MAGENTA',hilorad=30.,
+        hslminm='RED',hslmaxm='YELLOW',
+ &end
+@@
+
+cat >   napix_SRC << @@
+        label1='skin reservoir content',legtext='mm H#262O',
+        parA=198,levA=000,scaA=1000.,lsmask=81,
+        nclp=10,clockwp=.f.,hslminp='CYAN',hslmaxp='BLUE',
+        nclm=10,clockwp=.f.,hslminm='RED',hslmaxm='YELLOW',
+        conlisp= 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0,
+        conlism=-1.0,-0.9,-0.8,-0.7,-0.6,-0.5,-0.4,-0.3,-0.2,-0.1,
+ &end
+@@
+
+cat >   napix_SD << @@
+        label1='snow depth',legtext='cm',hilofor='(i4)',
+        parA=141,levA=000,scaA=100.,
+        nclp=09,clockwp=.f.,hslminp='CYAN',hslmaxp='MAGENTA',
+        nclm=09,clockwm=.f.,hslminm='RED',hslmaxm='YELLOW',
+        conlisp=   1.,   5.,  10., 20., 40., 70.,100.,150.,200.,
+        conlism=-200.,-150.,-100.,-70.,-40.,-20.,-10., -5., -1.,
+        nclp=10,clockwp=.f.,hslminp='CYAN',hslmaxp='BLUE',
+        nclm=13,clockwm=.f.,hslminm='RED',hslmaxm='YELLOW',
+        conlisp= 0.2, 0.4, 0.7, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 6.0, 8.0,
+        conlism=-8.0,-6.0,-5.0,-4.0,-3.5,-3.0,-2.5,-2.0,-1.5,-1.0,-0.7,-0.4,-0.2,
+ &end
+@@
+
+cat >   napix_CI << @@
+        label1='sea ice cover',legtext='1/100',
+        parA=031,levA=000,scaA=100.,lsmask=80,polscal(2)=40.,
+        nclp=10,clockwp=.f.,hslminp='CYAN',hslmaxp='BLUE',
+        nclm=10,clockwm=.f.,hslminm='RED',hslmaxm='YELLOW',
+        conlisp= 1., 2., 3., 4., 5., 6., 7., 8., 9.,10.,
+        conlism=10.,-9.,-8.,-7.,-6.,-5.,-4.,-3.,-2.,-1.,
+ &end
+@@
+
+cat >   napix_10UV << @@
+        label1='screen level wind',legtext='m/s',
+        parA=165,levA=000,
+        lvect=.true.,arrtyp='arrows',arrcol='BLACK',arrden=4.,arrlen=2.,arrthi=1,
+        nclp=13,clockwp=.f.,nclm=0,hslminp='WHITE',hslmaxp='BLUE',
+        conlisp=0.2,0.4,0.7,1.0,1.5,2.0,2.5,3.0,3.5,4.0,5.0,6.0,8.0,
+ &end
+@@
+
+cat >   napix_10SI << @@
+        label1='screen level windspeed',legtext='m/s',
+        parA=207,levA=000,lvect=.false.,
+        nclp=10,clockwp=.f.,hslminp='CYAN',hslmaxp='BLUE',
+        nclm=13,clockwm=.f.,hslminm='RED',hslmaxm='YELLOW',
+        conlisp= 0.2, 0.4, 0.7, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 6.0, 8.0,
+        conlism=-8.0,-6.0,-5.0,-4.0,-3.5,-3.0,-2.5,-2.0,-1.5,-1.0,-0.7,-0.4,-0.2,
+ &end
+@@
+
+for PAR in MSL 10UV 2T SKT STL1 2D TCWV SRC SD CI SWL1 TCC LCC MCC HCC TCO3 
+do
+  cat nageo napix_$PAR > napix
+  $BINDIR/eramap_75 < napix
+  PSFILE=${PAR}_diff_$YYYY$MM
+  chmod 644 ps*.ps
+  cp ps_AI.ps $PIXDIR/${PSFILE}_AI.ps
+  cp ps_PS.ps $PIXDIR/${PSFILE}_PS.ps
+  gzip $PIXDIR/${PSFILE}_??.ps
+  echo $PIXDIR/${PSFILE}_??.ps.gz 'is ready.'
+done
+
+tar cvf zzz $PIXDIR/*$YYYY$MM*.ps.gz
+emv -o zzz ec:$FSROOT/$EXPVER/ps/maps/surf/diff_$YYYY$MM.ps.gz.tar
+echo ec:$FSROOT/$EXPVER/ps/maps/surf/diff_$YYYY$MM.ps.gz.tar  'written to ECFS'
+rm na*
+ 
+
+exit

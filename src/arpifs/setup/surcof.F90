@@ -1,16 +1,6 @@
 !OCL  NOPREEX
 SUBROUTINE SURCOF(KNMAX,PBASCO,PBASSI)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LELAM
-USE YOMCST   , ONLY : RPI
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAL   ,NDGENl  
-USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NGPTOT
-USE YOMMP    , ONLY : MY_REGION_EW   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF
-
-#ifdef DOC
 !**** *SURCOF - Computation of a basis of sinus-cosinus for independant
 !               Fourier transforms.
 
@@ -58,7 +48,15 @@ USE YOMMP    , ONLY : MY_REGION_EW   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF
 !        Modified by G> Radnoti 99/11/07  ALADIN geometry
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : LELAM
+USE YOMCST   , ONLY : RPI
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAL   ,NDGENl  
+USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NGPTOT
+USE YOMMP    , ONLY : MY_REGION_EW   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF
 
 IMPLICIT NONE
 

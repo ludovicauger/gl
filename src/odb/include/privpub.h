@@ -31,7 +31,9 @@ extern int snprintf(char *str, size_t size, const char *format, ...);
 /* For systems without trunc() -function [an extension of ANSI-C, but usually available] */
 #define trunc(x) ((x) - fmod((x),1))
 #else
-extern double trunc(double d);
+#if !defined(__cplusplus)
+  extern double trunc(double d);
+#endif
 #endif
 
 #define PRIVATE static
@@ -248,7 +250,12 @@ get_num_threads_(); /* From "ifsaux/utilities/get_num_threads.F90" */
 
 #define ODB_tag_delim ";"
 
-typedef enum { false=0, true=1 } Bool;
+
+#ifdef __cplusplus
+    typedef bool Bool;
+#else
+    typedef enum { false=0, true=1 } Bool;
+#endif
 
 /* char : Normally occupies 1 byte */
 

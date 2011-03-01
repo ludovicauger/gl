@@ -1,0 +1,16 @@
+#!/usr/bin/env python
+
+from datetime import datetime, timedelta
+from math import floor
+from sys import stdin
+
+y2k = datetime(year=2000, month=1, day=1)
+
+for line in stdin:
+    (fdays, sep, rest) = line.partition(' ')
+    fdays = float(fdays)
+    idays = floor(fdays)
+    seconds = round ((fdays % idays) * 86400.0)
+    d = y2k + timedelta(days=idays, seconds=seconds)
+    ymd_hms = d.strftime("%Y%m%d %H%M%S")
+    print ymd_hms, rest.strip('\n')

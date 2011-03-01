@@ -1,0 +1,71 @@
+%manual
+DESCRIPTION
+
+  svsave - Save the singular vectors and the evolution files
+           into CFS.
+
+DEPENDS
+
+  svnh, svsh, svnhevo & svshevo
+
+OPERATORS
+
+  Can be left till next morning
+
+METAPPS
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <sv_def.h>
+
+
+
+wdirp=$(dirname $WDIR)
+cd $wdirp
+
+#==========================================================================
+#  OD version
+#==========================================================================
+
+if [[ $OD_MODE = true ]] ; then
+
+  for suff in $sv_suffix0 $sv_suffix1 ; do
+    ecp -o sv$suff ec:$FSBASE/$DHSTIME/sv$suff   || exit 1
+  done
+
+#==========================================================================
+#  RD version
+#==========================================================================
+else
+
+  for suff in $sv_suffix0 $sv_suffix1; do
+    [[ -s sv$suff ]]  &&  PUT sv$suff
+  done
+fi
+
+# this is moved from targets task so that dependency on ecfs is in "lag" only
+if [[ $OD_MODE = true ]] ; then
+  if [[ "%SAVE_ECFS:true%" = "true" ]] ; then
+    if [[ -s BUFRFILE ]] ; then
+      ecp -o $WDIR/BUFRFILE  ec:$FSBASE/$DHSTIME/sv_storm.bufr
+      ecp -o $WDIR/ts_list   ec:$FSBASE/$DHSTIME/ts_list
+    fi
+    if [[ -f $WDIR/target_areas ]] ; then
+      ecp -o $WDIR/target_areas ec:$FSBASE/$DHSTIME/target_areas
+    fi
+    if [[ -f $WDIR/tc_bb ]] ; then
+      ecp -o $WDIR/tc_bb ec:$FSBASE/$DHSTIME/tc_bb
+    fi
+  fi
+fi
+
+%include <endt.h>
+%include <step2.h>

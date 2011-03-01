@@ -37,6 +37,7 @@ module L2B_Mie_MDS
   !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !      19-Aug-2008 J. de Kloe adapted to allow N_Obs_Rayleigh_to_write=0
   !                             or N_Obs_Mie_to_write during the writing stage
+  !      23-Feb-2010 J. de Kloe phase out Mie_Error_Quantifier
   !
   !  #]
   !  #[ Modules used
@@ -83,8 +84,10 @@ module L2B_Mie_MDS
      ! see sec. 5.4, table 19 of TN2.1, vers. 1.2, 06-09-2005
      logical         :: Validity_Flag        ! .true. = valid = 1
      integer(IntAs)  :: Mie_Wind_Velocity    ! [cm/s]
-     integer(IntAus) :: Mie_Error_Quantifier ! [cm/s]
+     ! phased out:
+     ! integer(IntAus) :: Mie_Error_Quantifier ! [cm/s]
      integer(IntAul) :: Integration_Length   ! [m]
+     ! 2 spare bytes
   END TYPE Mie_Height_Bin_type
      !  #]
 
@@ -168,7 +171,7 @@ contains
 
     Mie_Height_Bin%Validity_Flag        =.false.
     Mie_Height_Bin%Mie_Wind_Velocity    = 0
-    Mie_Height_Bin%Mie_Error_Quantifier = 0
+    !Mie_Height_Bin%Mie_Error_Quantifier = 0
     Mie_Height_Bin%Integration_Length   = 0
 
   end subroutine Init_Mie_Height_Bin
@@ -194,7 +197,7 @@ contains
 
     ! local variables
     character(len=maxlen_IntAs)  :: str_IntAs
-    character(len=maxlen_IntAus) :: str_IntAus
+    !character(len=maxlen_IntAus) :: str_IntAus
     character(len=maxlen_IntAul) :: str_IntAul
     character(len=10)            :: str_Valid
 
@@ -215,12 +218,12 @@ contains
          trim(prefix)//"%Mie_Wind_Velocity          = "//trim(str_IntAs)//&
          " [cm/s]"
 
-    call SetIntAus(Mie_Height_Bin%Mie_Error_Quantifier,&
-                  str_IntAus,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Mie_Error_Quantifier       = "//trim(str_IntAus)//&
-         " [cm/s]"
+    !call SetIntAus(Mie_Height_Bin%Mie_Error_Quantifier,&
+    !              str_IntAus,error_flag)
+    !if (error_flag .ne. no_error) return
+    !write(fileunit,"(a)",err=999) &
+    !     trim(prefix)//"%Mie_Error_Quantifier       = "//trim(str_IntAus)//&
+    !     " [cm/s]"
 
     call SetIntAul(Mie_Height_Bin%Integration_Length,&
                   str_IntAul,error_flag)
@@ -246,6 +249,9 @@ contains
     TYPE(Mie_Height_Bin_type), intent(in)  :: Mie_Height_Bin
     integer,                   intent(out) :: error_flag
 
+    ! local variables
+    integer :: nr_of_zero_bytes
+
     error_flag = no_error
 
     call write_logical1_to_bin_file(fileunit, &
@@ -254,12 +260,18 @@ contains
     call write_IntAs_to_bin_file(fileunit, &
          Mie_Height_Bin%Mie_Wind_Velocity, error_flag)
     IF (error_flag .ne. no_error) goto 998
-    call write_IntAus_to_bin_file(fileunit, &
-         Mie_Height_Bin%Mie_Error_Quantifier, error_flag)
-    IF (error_flag .ne. no_error) goto 998
+    !call write_IntAus_to_bin_file(fileunit, &
+    !     Mie_Height_Bin%Mie_Error_Quantifier, error_flag)
+    !IF (error_flag .ne. no_error) goto 998
     call write_IntAul_to_bin_file(fileunit, &
          Mie_Height_Bin%Integration_Length, error_flag)
     IF (error_flag .ne. no_error) goto 998
+
+    ! 2 spare bytes
+    nr_of_zero_bytes = 2
+    call write_SpareBytes_to_bin_file(fileunit,nr_of_zero_bytes,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
 
     !------------------------------
     ! done
@@ -279,6 +291,9 @@ contains
     TYPE(Mie_Height_Bin_type), intent(inout) :: Mie_Height_Bin
     integer,                   intent(out)   :: error_flag
 
+    ! local variables
+    integer :: nr_of_zero_bytes
+    
     error_flag = no_error
 
     call read_logical1_from_bin_file(fileunit, &
@@ -287,11 +302,16 @@ contains
     call read_IntAs_from_bin_file(fileunit, &
          Mie_Height_Bin%Mie_Wind_Velocity, error_flag)
     IF (error_flag .ne. no_error) goto 998
-    call read_IntAus_from_bin_file(fileunit, &
-         Mie_Height_Bin%Mie_Error_Quantifier, error_flag)
-    IF (error_flag .ne. no_error) goto 998
+    !call read_IntAus_from_bin_file(fileunit, &
+    !     Mie_Height_Bin%Mie_Error_Quantifier, error_flag)
+    !IF (error_flag .ne. no_error) goto 998
     call read_IntAul_from_bin_file(fileunit, &
          Mie_Height_Bin%Integration_Length, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! 2 spare bytes
+    nr_of_zero_bytes = 2
+    call read_SpareBytes_from_bin_file(fileunit,nr_of_zero_bytes,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     !------------------------------
@@ -310,11 +330,11 @@ contains
 
     c_bytesize = c_bytelen_Bool   + &
                  c_bytelen_IntAs  + &
-                 c_bytelen_IntAus + &
-                 c_bytelen_IntAul     ! 4 items in total
+                 !c_bytelen_IntAus + &
+                 c_bytelen_IntAul + 2    ! 3 items in total and 2 spare bytes
 
     ! typical sizes
-    ! memory size = 4+2+4+8 = 18 bytes
+    ! memory size = 4+2+8   = 14 bytes
     ! file   size = 1+2+2+4 =  9 bytes
 
   end function Get_ByteSize_L2B_Mie_Height_Bin
@@ -548,11 +568,10 @@ contains
     END IF
 
     ! typical sizes
-    ! memory size = 2+24*18 = 434 bytes
+    ! memory size = 2+24*14 = 338 bytes
     ! file   size = 1+24*9  = 217 bytes
   end function Get_ByteSize_L2B_Mie_Profile
     !  #]
-! todo: update typical sizes
   !---------------------------------------------------------------------
   subroutine Init_L2B_Mie_MDS(Mie_MDS, &
                       N_Meas0, N_Obs_Max_Mie0, N_Range_Gates0, error_flag)
@@ -1094,7 +1113,7 @@ contains
     END IF
 
     ! typical sizes
-    ! memory size = 20 + 6 + 9648 + 5*434 + = 11844 bytes
+    ! memory size = 20 + 6 + 9648 + 5*338 + = 11364 bytes
     ! file   size = 12 + 6 + 4824 + 5*217 + =  5927 bytes
 
     return

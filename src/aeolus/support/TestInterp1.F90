@@ -7,7 +7,10 @@ program TestInterp1
   !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     16-Oct-2007  P. Poli      Add extrapolation tests
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
-  !
+  !     14-Aug-2009  J. de Kloe   add some explicit spaces between numbers 
+  !                               in a print statement, to prevent the sgi f90
+  !                               compiler to add commas between the numbers 
+  !                               (which breaks our testsuite!)
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   Use Interp1, only: finterp1, HUNT_NEAREST
@@ -37,14 +40,14 @@ program TestInterp1
   x = 9.88_r8_
   call HUNT_NEAREST(n,xx,x,j0,jlo,jhi)
   print *,"REALACC(12)"
-  print *,"result: x, j0, jlo, jhi = ",x, j0, jlo, jhi
+  print *,"result: x, j0, jlo, jhi = ",x," ",j0," ",jlo," ",jhi
   print *,"ENDREALACC"
 
   print *,"normal test for HUNT_NEAREST"
   x = 10.123_r8_
   call HUNT_NEAREST(n,xx,x,j0,jlo,jhi)
   print *,"REALACC(12)"
-  print *,"result: x, j0, jlo, jhi = ",x, j0, jlo, jhi
+  print *,"result: x, j0, jlo, jhi = ",x," ",j0," ",jlo," ",jhi
   print *,"ENDREALACC"
 
   print *,'TestInterp1: creating x1 and y1=sinc(x1)'
@@ -60,7 +63,7 @@ program TestInterp1
 
   print *,'TestInterp1: min(y1)/max(y1) ============================'
   print *,'REALACC(12)'
-  print *,minval(y1),maxval(y1)
+  print *,minval(y1)," ",maxval(y1)
   print *,'ENDREALACC'
 
   mask(:)=.false.
@@ -72,7 +75,7 @@ program TestInterp1
 
   print *,'TestInterp1: min(x2)/max(x2) ============================'
   print *,'REALACC(12)'
-  print *,minval(x2),maxval(x2)
+  print *,minval(x2)," ",maxval(x2)
   print *,'ENDREALACC'
 
   print *,'TestInterp1: calling y2_calc=finterp1(x1,y1,x2) ========='
@@ -81,7 +84,8 @@ program TestInterp1
 
   print *,'TestInterp1: y2_calc((/1,2,3,n2-2,n2-1,n2/)) ============'
   print *,'REALACC(12)'
-  print *,y2_calc((/1,2,3,n2-2,n2-1,n2/))
+  print *,y2_calc(1)," ",y2_calc(2)," ",y2_calc(3)," ",&
+       y2_calc(n2-2)," ",y2_calc(n2-1)," ",y2_calc(n2)
   print *,'ENDREALACC'
 
   print *,'TestInterp1: abs. diff. ( y2_calc - y2_true ) ==========='

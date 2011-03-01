@@ -1,11 +1,5 @@
 SUBROUTINE ESPNORMAVE(KLEVXG,PNORM,PMEAN,PAVE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-
-#ifdef DOC
-
 !**** *ESPNORMAVE* - Averages of norms in spectral space contribution of mean wind - Aladin
 
 !     Purpose.
@@ -51,18 +45,27 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Bogatchev   08-Oct-2004  Phasing CY29
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVXG 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNORM(KLEVXG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMEAN(KLEVXG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAVE 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESPNORMAVE',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 CALL GSTATS(1950,0)
 
 DO JLEV=1,KLEVXG

@@ -1,9 +1,9 @@
 SUBROUTINE MCICA_CLD_GENERATOR &
-  &( PZF    , PAVG_CF, PAVG_QLW  , PAVG_QIW, PGLAT, PGLON, &
+  &( PZF    , PAVG_CF, PAVG_QLW, PAVG_QIW, PAVG_QSW, PGLAT, PGLON, &
   &  PRLC_CF, PRLC_CW, PSIGMA_QCW, &
   &  KLON   , KIDIA   , KFDIA      , KLEV    , KNX_LOC , &
   &  LDPPH     , LDMAXRAN       , &
-  &  PICEWCIN_S, PLIQWCIN_S     , KNCLDY)
+  &  PICEWCIN_S, PSNOWCIN_S, PLIQWCIN_S     , KNCLDY)
 
 ! --------------------------------------------------------------------
 ! --------------------------------------------------------------------
@@ -24,7 +24,6 @@ USE YOE_McICA,ONLY : NMcI1, NMcI2, XCW
 USE YOMCT3  , ONLY : NSTEP
 USE YOMDYN  , ONLY : TSTEP
 USE YOMRIP  , ONLY : NINDAT
-USE YOMCST  , ONLY : RDAY
 
 USE RANDOM_NUMBERS_MIX  , ONLY : RANDOMNUMBERSTREAM, UNIFORM_DISTRIBUTION
 !TYPE(randomNumberStream) :: YL_RANDOM_STREAM
@@ -66,6 +65,7 @@ REAL(KIND=JPRB), INTENT(IN) :: &
   & PAVG_CF(KLON,KLEV),    & ! Cloud fraction for each layer         (unitless)
   & PAVG_QLW(KLON,KLEV),   & ! Cloud mean liquid water mixing ratio  (g/m^3)
   & PAVG_QIW(KLON,KLEV),   & ! Cloud mean ice mixing ratio           (g/m^3)
+  & PAVG_QSW(KLON,KLEV),   & ! Cloud mean snow mixing ratio          (g/m^3)
   & PSIGMA_QCW(KLON,KLEV), & ! Normalized cloud condensate std. dev. (unitless) 
   & PRLC_CF(KLON,KLEV),    & ! Cloud fraction decorrelation length   (km)
   & PRLC_CW(KLON,KLEV),    & ! Cloud condensate decorrelation length (km)
@@ -84,6 +84,7 @@ INTEGER(KIND=JPIM), INTENT(IN) :: & ! Counters and array sizes
 
 REAL(KIND=JPRB),INTENT(OUT) :: &
   & PICEWCIN_S(KLON,KLEV,KNX_LOC), & ! Column ice water mixing ratio profile    (g/m^3)
+  & PSNOWCIN_S(KLON,KLEV,KNX_LOC), & ! Column snow water mixing ratio profile    (g/m^3)
   & PLIQWCIN_S(KLON,KLEV,KNX_LOC)    ! Column liquid water mixing ratio profile (g/m^3)
 
 INTEGER(KIND=JPIM), INTENT(OUT) :: &
@@ -315,6 +316,7 @@ DO IL=KIDIA,KFDIA
 !        PICEWCIN_S(IL,JK,I_LOC(IL)) = ZCW * PAVG_QIW(IL,JK)
         PLIQWCIN_S(IL,JK, I ) = ZCW * PAVG_QLW(IL,JK)
         PICEWCIN_S(IL,JK, I ) = ZCW * PAVG_QIW(IL,JK)
+        PSNOWCIN_S(IL,JK, I ) = ZCW * PAVG_QSW(IL,JK)
 
 ! Note that a cloud subcolumn was generated
         LL_CLD(IL)             = .TRUE.

@@ -1,0 +1,107 @@
+%manual
+  verification job
+  -produces scores
+  -timeaverages
+  -plots the scores 
+%end
+
+%include <qsub.h>
+#=========================================================================
+##.AUTHOR  Nils Wedi 12/05/96
+#=========================================================================
+#  Define environment variables and export them.
+#==========================================================================
+
+%include <step1.h>
+
+#VERIFY_DEBUG=1
+#export VERIFY_DEBUG
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+%include <mars.h>
+
+#  *** Temporary fix ****
+if [[ $EMOS_CYCLE -ge 000351 ]] ; then
+  EMOS_CYCLE=000320
+fi
+#  *** Temporary fix ****
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+fclength=%FCLENGTH%
+#==========================================================================
+
+
+cat > ./ifsverify << \++end++
+%include <ifsverify>
+++end++
+
+cat > ./scoplot << \++end++
+%include <scoplot>
+++end++
+
+chmod u+x ifsverify scoplot
+
+
+NOW_DATE=$( date "+%%Y%%m%%d" )
+datediff=$( datediff $NOW_DATE $inidate )
+(( days_required = (fclength/24) + 1 ))
+
+if [[ $datediff -lt $days_required ]]; then
+  echo "Skipping scores plotting .... not enough operational data to verify against yet"
+elif [ $fclength -ge 360 ] ; then
+  echo "Skipping scores plotting ....fclen >= 360 "
+elif [ $RESOL -lt 159 ] ; then
+  echo "Skipping scores plotting ....resolution < 159"
+else
+  SENSTOTALE=${SENSTOTALE:=false}
+  SENSBMATRIX=${SENSBMATRIX:=false}
+  SENSTOTALE=${SENSTOTALE:=false}
+
+  if [[ $FSFAMILY = "/sens" ]] ; then
+    diag="-D 1"
+    SCOP=no
+    loopnum=3
+  else
+    diag=""
+    loopnum=1
+  fi
+
+#  For sensitivity, loop over total energy, B-matrix and forcing 
+#  sensitivity
+
+  loop=0
+  while [[ $(( loop += 1 )) -le $loopnum ]] ; do
+    if [[ $loop -eq 2 ]] ; then
+      [[ $SENSBMATRIX = false ]]  &&  continue
+      diag="-D 7"
+    elif [[ $loop -eq 3 ]] ; then
+      [[ $SENSFORCE = false ]]    &&  continue
+      diag="-D 9"
+    fi
+    
+    if [ $SCOR = 'yes' ] ; then 
+      ifsverify -x $EXPVER -d $inidate -t $inihour -h $fclength -f $VERFCTYPE \
+              -s $PPFRQ -V $VERFEXPVER -T $VERFTYPE -C $VERFCLASS -e $VERFEXP2 \
+              -a $VERFTYPE2 -c $VERFCLASS2 -v $VERFEXPVER2 $diag
+    fi
+
+# Produce plots of scores:
+
+    if [ $SCOP = 'yes' ] ; then
+      ppfrq=$PPFRQ
+      if [ $PPFRQ -lt 12 ] && [ $VERFCLASS = od ] && \
+         [ $VERFEXP2 = "1" -o $VERFEXP2 = "0001" ] ; then
+        ppfrq=12
+      fi
+      scoplot -x $EXPVER -y $VERFEXP2 -d $inidate -t $inihour -l $fclength \
+            -v $VERFCLASS2 -e $VERFEXPVER2 -s $ppfrq -f $VERFCTYPE $diag
+    fi
+  done
+fi
+
+%include <endt.h>
+%include <step2.h>

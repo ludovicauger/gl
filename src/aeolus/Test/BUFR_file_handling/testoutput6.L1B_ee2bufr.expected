@@ -1,5 +1,8 @@
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: INFO
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stderr log level set to: NOOP
+ Activating compatibility code to allow older L1B file
+ formats (older than L1B v5.01, or IODD v3.06)
+ calling: RuntimeCheck_PBIO_interface
  initialising L1B HDR datastructure ...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20080101T000001986_000084000_001421_0001.HDR
  copying items to the FH datastructure
@@ -122,8 +125,15 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Read_M
  trying to read the binary US_MDS nr.             1
  done reading L1B%US_MDS
  trying to read the binary WV_MDS nr.             1
+ Warning: fill_L1B_bufr_data_obs : PCD ZERO scattering_ratio for             1 
+  profiles
  REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -1.7236884912014967E-196 possibly this value is already in dB? using missing indicator instead ! current element is: scattering_ratio
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+    844507.0422999999     
+ name_string [LASER WAVELENGTH                                                ] unit_string:[NANO METER              ]
+ scale =             6  ref_value =             0  nbits =            30
+ allowed range: min.value =     0.000000000000000       max.value =  
+    1073.741823000000     
  ENDREALACC
  TODO : fetch actual number measurements for each observation : currently missing in testdata  
  initialising L1B BRC datastructure ...
@@ -194,6 +204,22 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Read_M
  trying to read the binary US_MDS nr.             2
  done reading L1B%US_MDS
  trying to read the binary WV_MDS nr.             2
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+    3143910222450.633     
+ name_string [ADM LOS VELOCITY                                                ] unit_string:[M/S                     ]
+ scale =             2  ref_value =        -32767  nbits =            16
+ allowed range: min.value =    -327.6700000000000       max.value =  
+    327.6800000000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+    844507.0422999999     
+ name_string [LASER WAVELENGTH                                                ] unit_string:[NANO METER              ]
+ scale =             6  ref_value =             0  nbits =            30
+ allowed range: min.value =     0.000000000000000       max.value =  
+    1073.741823000000     
+ ENDREALACC
  TODO : fetch actual number measurements for each observation : currently missing in testdata  
  initialising L1B BRC datastructure ...
  (allocating and initialising binary datasets as well)
@@ -266,6 +292,22 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Read_M
  REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.4291381618921033E+167 possibly this value is already in dB? using missing indicator instead ! current element is: scattering_ratio
  ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -3.8315365004705395E+124
+ name_string [ADM LOS VELOCITY                                                ] unit_string:[M/S                     ]
+ scale =             2  ref_value =        -32767  nbits =            16
+ allowed range: min.value =    -327.6700000000000       max.value =  
+    327.6800000000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+    844507.0422999999     
+ name_string [LASER WAVELENGTH                                                ] unit_string:[NANO METER              ]
+ scale =             6  ref_value =             0  nbits =            30
+ allowed range: min.value =     0.000000000000000       max.value =  
+    1073.741823000000     
+ ENDREALACC
  TODO : fetch actual number measurements for each observation : currently missing in testdata  
  initialising L1B BRC datastructure ...
  (allocating and initialising binary datasets as well)
@@ -335,8 +377,15 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Read_M
  trying to read the binary US_MDS nr.             4
  done reading L1B%US_MDS
  trying to read the binary WV_MDS nr.             4
+ Warning: fill_L1B_bufr_data_obs : PCD ZERO scattering_ratio for             1 
+  profiles
  REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -3.3328488051993075E-250 possibly this value is already in dB? using missing indicator instead ! current element is: scattering_ratio
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+    844507.0422999999     
+ name_string [LASER WAVELENGTH                                                ] unit_string:[NANO METER              ]
+ scale =             6  ref_value =             0  nbits =            30
+ allowed range: min.value =     0.000000000000000       max.value =  
+    1073.741823000000     
  ENDREALACC
  TODO : fetch actual number measurements for each observation : currently missing in testdata  
  REALACC(12)
@@ -346,28 +395,20 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_o
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
  ENDREALACC
  REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
  ENDREALACC
  REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
  ENDREALACC
  REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
@@ -376,28 +417,20 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_o
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
  ENDREALACC
  REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
  ENDREALACC
  REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
  ENDREALACC
  REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
@@ -406,52 +439,284 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_o
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
  ENDREALACC
  REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
  ENDREALACC
  REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
  ENDREALACC
  REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
  ENDREALACC
  REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
  ENDREALACC
  REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
  ENDREALACC
  REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
  ENDREALACC
  REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -5.3718844791323326E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -2.0200000000000000E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
  ENDREALACC
  REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
  ENDREALACC
  REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
  ENDREALACC
  REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
  ENDREALACC
  REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
@@ -460,28 +725,20 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_o
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
  ENDREALACC
  REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
  ENDREALACC
  REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
- ENDREALACC
- REALACC(12)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
  ENDREALACC
  REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
@@ -490,16 +747,240 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_o
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
  ENDREALACC
  REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
  ENDREALACC
  REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
  ENDREALACC
  REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
  ENDREALACC
  REALACC(12)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.3043768502478752E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_A
+ ENDREALACC
+ REALACC(12)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_one_element(): converting negative or zero numbers to dB values is not possible ! Value seems to be: -9.8076743517755620E-002 possibly this value is already in dB? using missing indicator instead ! current element is: Rayleigh_snr_channel_B
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.0600000000000005E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+  -6.7333333333333325E-002
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =             2  ref_value =             0  nbits =            31
+ allowed range: min.value =     0.000000000000000       max.value =  
+    21474836.47000000     
  ENDREALACC
                    ECMWF 
  
@@ -511,798 +992,3 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in fill_o
  Your path for bufr tables is :
  ../../BUFR_tables/       
 BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
- BUENS4 :
- VALUE   -2080374785  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          422 ELEMENT =         17020  REFERENCE VALUE =     -67108863
- ELEMENT PACKED AS    -67108863
- BUENS4 :
- VALUE   -2147450881  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          498 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE   -2147450881  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          498 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE   -2147450881  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          498 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE   -2147450881  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          574 ELEMENT =         17062  REFERENCE VALUE =        -32767
- ELEMENT PACKED AS       -32767
- BUENS4 :
- VALUE   -2147483648  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          831 ELEMENT =         17200  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE   -2147483648  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          831 ELEMENT =         17200  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE   -2147483648  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          831 ELEMENT =         17200  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE   -2147483648  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-          831 ELEMENT =         17200  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1100  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1100  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1100  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1100  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1106  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1106  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1106  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1106  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1112  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1112  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1112  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1112  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1118  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1118  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1118  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1118  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1124  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1124  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1124  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1124  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1130  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1130  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1130  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1130  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1136  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1136  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1136  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1136  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1142  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1142  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1142  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1142  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1148  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1148  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1148  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1148  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1154  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1154  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1154  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1154  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1160  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1160  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1160  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1160  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1166  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1166  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1166  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1166  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1172  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1172  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1172  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1172  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1178  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1178  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1178  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1178  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1184  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1184  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1184  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1184  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1190  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1190  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1190  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1190  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1196  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1196  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1196  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1196  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1202  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1202  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1202  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1202  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1208  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1208  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1208  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1208  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1214  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1214  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1214  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1214  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1470  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1470  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1470  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1470  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1476  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1476  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1476  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1476  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1482  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1482  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1482  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1482  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1488  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1488  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1488  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1488  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1494  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1494  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1494  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1494  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1500  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1500  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1500  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1500  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1506  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1506  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1506  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1506  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1512  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1512  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1512  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1512  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1518  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1518  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1518  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1518  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1524  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1524  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1524  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1524  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1530  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1530  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1530  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1530  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1536  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1536  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1536  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1536  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1542  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1542  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1542  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1542  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1548  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1548  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1548  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1548  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1554  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1554  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1554  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1554  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1560  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1560  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1560  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1560  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1566  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1566  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1566  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1566  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1572  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1572  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1572  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1572  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1578  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1578  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1578  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1578  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1584  ELEMENT AND             1  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1584  ELEMENT AND             2  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1584  ELEMENT AND             3  SUBSET
- PACKED AS MISSING VALUE.
- VALUE    2147483647  TOO BIG.
- VALUE FOR          1584  ELEMENT AND             4  SUBSET
- PACKED AS MISSING VALUE.
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        20314 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        20316 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        21662 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        21664 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        23010 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        23012 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        24358 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        24360 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        25706 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        25708 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        27054 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        27056 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        28402 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        28404 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        29750 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        29752 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        31098 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        31100 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        32446 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        32448 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        33794 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        33796 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        35142 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        35144 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        36490 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        36492 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        37838 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -2  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        37840 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -6  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        56710 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -7  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        56712 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -6  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        58058 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -7  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        58060 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -6  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        59406 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -7  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        59408 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -6  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        60754 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -7  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        60756 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -6  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        62102 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -7  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        62104 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -6  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        63450 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -7  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        63452 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -6  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        64798 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -7  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        64800 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -6  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        66146 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -7  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        66148 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -6  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        67494 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -7  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        67496 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -6  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        68842 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -7  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        68844 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -6  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        70190 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -7  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        70192 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -6  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        71538 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -7  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        71540 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -6  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        72886 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0
- BUENS4 :
- VALUE            -7  IS NEGATIVE
- PROBABLY REFERENCE VALUE TOO BIG.
-        72888 ELEMENT =         17051  REFERENCE VALUE =             0
- ELEMENT PACKED AS            0

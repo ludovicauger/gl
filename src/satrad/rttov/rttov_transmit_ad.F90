@@ -367,7 +367,11 @@ Do j = 1, nchannels
 End Do
 
 ! ad of level to space optical depths
-! opdp_path_ad % atm_layer(:,:) = opdp_path_ad % atm_layer(:,:) + od_layer_ad(:,:)
+! Do j = 1, nchannels
+!   Do lev = 1, nlevels
+!     opdp_path_ad % atm_layer(lev,j) = opdp_path_ad % atm_layer(lev,j) + od_layer_ad(lev,j)
+!   End Do
+! End Do
 
 ! ad of single layer optical depths
 Do j = 1, nchannels

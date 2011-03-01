@@ -11,6 +11,7 @@ SUBROUTINE ECOMMJBBALBETA(PSCORI_R,PSCORI_I)
 
 !    Author.   Rachida El Ouaraini & Loik Berre, November 2003
 !    ------
+!    --------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -21,27 +22,28 @@ USE YOMMP    , ONLY : MYSETW   ,NPROCM
 USE YOMDIM   , ONLY : NSMAX
 USE MPL_MODULE
 
-IMPLICIT NONE
+!    --------------------------------------------------------------
 
-!  NPROCM(0:ncmax) : gives process which is responsible for Legendre
-!                    transforms, nmi, and spectral space calculations
-!                    for a certain wave number m
-!  MYSETW : Own processor set a in wave space 
-!  MTAGFCE: Tag for communications done in COMMFCE1, COMMFCE2, 
-!                                      COMMJBBAL and COMMJBDAT.
-!  SET2PE : Convert from set numbers in either grid-point space 
-!           or spectral space to PE number.
+IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCORI_R(-NSMAX:NSMAX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCORI_I(-NSMAX:NSMAX) 
+
+!    --------------------------------------------------------------
+
 REAL(KIND=JPRB),ALLOCATABLE :: ZBUF(:)
 INTEGER(KIND=JPIM) :: IBFLENR, IOFF, ISEND,ISZR, ISZI, ITAG1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!    --------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "set2pe.intfb.h"
 
+!    --------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOMMJBBALBETA',0,ZHOOK_HANDLE)
+!    --------------------------------------------------------------
+
 IBFLENR=2*(2*NSMAX+1)
 ALLOCATE(ZBUF(IBFLENR))
 
@@ -76,7 +78,6 @@ IF (MYSETW /= NPROCM(0)) THEN
   IOFF = IOFF+ISZI
 ENDIF
 
-!--------------------------------------------------------
-
+!    --------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOMMJBBALBETA',1,ZHOOK_HANDLE)
 END SUBROUTINE ECOMMJBBALBETA

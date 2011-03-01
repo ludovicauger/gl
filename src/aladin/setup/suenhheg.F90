@@ -1,20 +1,5 @@
 SUBROUTINE SUENHHEG
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC    ,NUMP
-USE YEMDIM   , ONLY : NISNAX
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
-USE YOMDYN   , ONLY : SIVP     ,SIHEG    ,SIHEG2   ,&
- & SIHEGB   ,SIHEGB2  ,SITR     ,&
- & BETADT   ,SITIME   ,VESL     ,XIDT
-USE YEMDYN   , ONLY : LESIDG  ,ESCGMAP
-USE YOMLAP   , ONLY : NSE0L    ,MYMS
-USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NPME
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
-
 !**** *SUENHHEG*   - Initialize the solver of the Helmholz equation
 !                   for Aladin NH model.
 
@@ -54,6 +39,23 @@ USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
 
 !     Modifications.
 !     --------------
+
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC    ,NUMP
+USE YEMDIM   , ONLY : NISNAX
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
+USE YOMDYN   , ONLY : SIVP     ,SIHEG    ,SIHEG2   ,&
+ & SIHEGB   ,SIHEGB2  ,SITR     ,&
+ & BETADT   ,SITIME   ,VESL     ,XIDT
+USE YEMDYN   , ONLY : LESIDG  ,ESCGMAP
+USE YOMLAP   , ONLY : NSE0L    ,MYMS
+USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NPME
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
 
 !     ------------------------------------------------------------------
 

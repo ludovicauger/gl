@@ -1,1 +1,0 @@
-../ddl/robody_mwave_get_screen_ssmi.sql

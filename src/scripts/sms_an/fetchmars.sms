@@ -1,0 +1,37 @@
+%manual
+DESCRIPTION
+
+  fetchmars - Prefetch MARS data which is not in the FDB
+
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# @ user_priority = %PRIORITY%
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/fetchmars  <<\_eof_fetchmars
+%include <fetchmars>
+_eof_fetchmars
+
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+fetchmars
+
+%include <endt.h>
+%include <step2.h>

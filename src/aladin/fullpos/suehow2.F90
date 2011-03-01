@@ -103,15 +103,15 @@ SUBROUTINE SUEHOW2(KDGLG,&
 !     Modifications
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!--------------------------------------------------------------------
+!     ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ---------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM)               :: KDGLG ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KDGSA ! Argument NOT used
@@ -131,21 +131,16 @@ INTEGER(KIND=JPIM) :: JLEN
 REAL(KIND=JPRB) :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLO1, ZDLO2,&
  & ZDY, ZDY10, ZDY21, ZDY32, ZWXN, ZWXN0, ZWXN1, &
  & ZWXN2, ZWXN3, ZWXNN, ZWXS, ZWXS0, ZWXS1, &
- & ZWXS2, ZWXS3, ZWXSS, ZWY, ZWY0, ZWY1, ZWY2, &
- & ZWY3  
+ & ZWXS2, ZWXS3, ZWXSS, ZWY, ZWY0, ZWY1, ZWY2, ZWY3  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ---------------------------------------------------------------------
-
-!*       0. MISCELLANEOUS.
-!           --------------
-
+IF (LHOOK) CALL DR_HOOK('SUEHOW2',0,ZHOOK_HANDLE)
 !     ---------------------------------------------------------------------
 
 !*       1. WEIGHTS FOR BILINEAR INTERPOLATION.
 !           -----------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEHOW2',0,ZHOOK_HANDLE)
 IF (KBINL == 4) THEN
 
   DO JLEN = 1,KLEN

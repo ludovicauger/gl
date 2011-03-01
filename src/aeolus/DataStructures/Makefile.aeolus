@@ -4,7 +4,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/D.Tan        #
 #    created:     11-Jul-2005              #
-#    last change: 07-Dec-2007              #
+#    last change: 08-Jan-2010              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -106,19 +106,22 @@ OBJECTS12   = $(DEP_OBJECTS) $(OBJECTS_XML) $(OBJECTS_KVT_MODULE) \
 	      datasetdescriptor.o
 OBJECTS13   = $(DEP_OBJECTS) $(OBJECTS_XML) datasetdescriptor.o \
               $(OBJECTS_KVT_MODULE) l1b_sph.o
-OBJECTS14   = $(DEP_OBJECTS) 
+OBJECTS14   = $(DEP_OBJECTS) $(OBJECTS_XML)
 OBJECTS15   = $(DEP_OBJECTS) $(OBJECTS_XML) datasetdescriptor.o \
               $(OBJECTS_KVT_MODULE) l2bc_sph.o l2bc_ds_settings.o
 OBJECTS16   = $(DEP_OBJECTS) $(OBJECTS_XML) l2b_rayleigh_mds.o \
               meas_map.o l2b_parameters.o 
-OBJECTS17   = $(DEP_OBJECTS) l2b_parameters.o
+OBJECTS17   = $(DEP_OBJECTS) $(OBJECTS_XML) l2b_parameters.o
 OBJECTS18   = $(DEP_OBJECTS) $(OBJ_HEADERS) \
               l2b_auxpar_datastructure.o l2b_auxpar_sph.o \
               l2b_proc_settings.o joborder_datastructure.o
-OBJECTS19   = $(DEP_OBJECTS) l2b_mie_mds.o meas_map.o l2b_parameters.o
-OBJECTS20   = $(DEP_OBJECTS) meas_map.o
-OBJECTS21   = $(DEP_OBJECTS) l2b_pcd_ads.o
-OBJECTS22   = $(DEP_OBJECTS) l2b_geoloc_ads.o
+OBJECTS19   = $(DEP_OBJECTS) $(OBJECTS_XML) \
+              l2b_mie_mds.o meas_map.o l2b_parameters.o
+OBJECTS20   = $(DEP_OBJECTS) $(OBJECTS_XML) \
+              meas_map.o
+OBJECTS21   = $(DEP_OBJECTS) $(OBJ_HEADERS) l2b_pcd_ads.o \
+              l2b_auxpar_datastructure.o l2b_auxpar_sph.o 
+OBJECTS22   = $(DEP_OBJECTS) $(OBJECTS_XML) l2b_geoloc_ads.o
 OBJECTS23   = $(DEP_OBJECTS) amd_datastructure.o l2b_amd_sph.o \
               amd_geoloc_ads.o amd_met_mds.o  $(OBJECTS_L1B) $(OBJ_HEADERS)
 OBJECTS24   = $(DEP_OBJECTS) $(OBJECTS_XML) datasetdescriptor.o \
@@ -134,18 +137,21 @@ OBJECTS29   = $(DEP_OBJECTS) $(OBJECTS_XML) datasetdescriptor.o \
               $(OBJECTS_KVT_MODULE) l2b_auxpar_sph.o
 OBJECTS30   = $(DEP_OBJECTS) \
               l2b_auxpar_datastructure.o l2b_auxpar_sph.o $(OBJ_HEADERS)
-OBJECTS31   = $(DEP_OBJECTS) l2c_mievec_mds.o l2b_parameters.o
-OBJECTS32   = $(DEP_OBJECTS) l2c_rayleighvec_mds.o l2c_mievec_mds.o \
-              l2b_parameters.o
-OBJECTS33   = $(DEP_OBJECTS) l2c_assimpcd_ads.o l2b_parameters.o
+OBJECTS31   = $(DEP_OBJECTS) $(OBJECTS_XML) \
+              l2c_mievec_mds.o l2b_parameters.o
+OBJECTS32   = $(DEP_OBJECTS) $(OBJECTS_XML) \
+              l2c_rayleighvec_mds.o l2c_mievec_mds.o l2b_parameters.o
+OBJECTS33   = $(DEP_OBJECTS) $(OBJECTS_XML) \
+              l2c_assimpcd_ads.o l2b_parameters.o
 OBJECTS34   = $(DEP_OBJECTS) \
               auxclim_datastructure.o auxclim_sph.o $(OBJ_HEADERS)
 OBJECTS35   = $(DEP_OBJECTS) $(OBJECTS_XML) datasetdescriptor.o \
               $(OBJECTS_KVT_MODULE) auxclim_sph.o
 OBJECTS36   = $(DEP_OBJECTS) $(OBJECTS_XML) joborder_datastructure.o
 OBJECTS37   = $(DEP_OBJECTS) working_datastructure.o l2b_parameters.o \
+              l2b_auxpar_datastructure.o l2b_auxpar_sph.o \
               $(OBJECTS_L1B)  $(OBJ_HEADERS)
-OBJECTS38   = $(DEP_OBJECTS) l2bc_ds_settings.o
+OBJECTS38   = $(DEP_OBJECTS) $(OBJECTS_XML) l2bc_ds_settings.o
 OBJECTS_MISC= virtual_das.o
 
 # make the executable programs when make is used without options
@@ -423,7 +429,8 @@ $(EXECUTABLE37): $(EXECUTABLE37).o $(OBJECTS37)
 $(EXECUTABLE38): $(EXECUTABLE38).o $(OBJECTS38)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE38) \
-                $(EXECUTABLE38).o $(OBJECTS38)
+                $(EXECUTABLE38).o $(OBJECTS38) \
+                $(XML_LIBS_DIR) $(XML_LIBS)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
@@ -552,7 +559,7 @@ l2b_rayleigh_mds.o: l2b_rayleigh_mds.F90 meas_map.o l2b_parameters.o \
            $(DEP_OBJECTS) $(OBJECTS_XML)
 
 ee_cfi_datatypes.o: ee_cfi_datatypes.F90 $(OBJECTS_SUPPORT) \
-                    $(OBJECTS_DIRECTBINARYIO)
+                    $(OBJECTS_DIRECTBINARYIO) $(OBJECTS_XML) 
 
 l2b_parameters.o: l2b_parameters.F90 $(OBJECTS_SUPPORT)
 
@@ -566,7 +573,9 @@ l2b_mie_mds.o: l2b_mie_mds.F90 meas_map.o l2b_parameters.o \
 
 meas_map.o: meas_map.F90
 
-l2b_pcd_ads.o: l2b_pcd_ads.F90 $(DEP_OBJECTS)
+l2b_pcd_ads.o: l2b_pcd_ads.F90 $(DEP_OBJECTS) \
+               l2b_auxpar_datastructure.o l2b_auxpar_sph.o  \
+               $(DEP_OBJECTS) $(OBJECTS_XML)
 
 l2b_geoloc_ads.o: l2b_geoloc_ads.F90 $(DEP_OBJECTS)
 
@@ -612,7 +621,7 @@ joborder_datastructure.o: joborder_datastructure.F90 \
 virtual_das.o: virtual_das.F90 \
                $(DEP_OBJECTS) $(OBJECTS_XML) \
                $(OBJ_HEADERS) \
-	       $(OBJECTS_L1B) $(OBJECTS_L2B) \
+	       $(OBJECTS_L1B) $(OBJECTS_L2B)
 
 working_datastructure.o: working_datastructure.F90 $(DEP_OBJECTS) \
                          $(OBJECTS_L1B) $(OBJ_HEADERS) l2b_parameters.o

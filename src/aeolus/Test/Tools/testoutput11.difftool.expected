@@ -1,0 +1,7 @@
+------------------------------------------
+ Found unexpected junk following the ENDREALACC command!
+ This is not allowed.
+ word1_input = ENDREALACCjunk
+ word2_input = ENDREALACCjunk
+ an error was reported from within subroutine: compare_buffers_word_by_word
+ a syntax error was reported by the difftool

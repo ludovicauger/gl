@@ -1,0 +1,137 @@
+:
+#fetcherr              version:  20100603
+set  -euxv
+
+#=======================================================================
+#
+#     Script fetcherr
+#     ---------------
+#
+#     Purpose     : Fetch error fields for variational analysis
+#     -------
+#
+#     Usage       : fetcherr
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+%include <var_include>
+
+#=======================================================================
+#   Setup GEMS script and namelist variables
+#=======================================================================
+
+. gems_setup
+
+#=======================================================================
+#   Fetch the forecast errors.  If these do not exist on the first
+#   cycle, fetch the first guess errors instead. 
+#=======================================================================
+
+[[ $REINITIALIZE = true ]]  &&  PERIOD_4D=$REINIPERIOD_4D
+
+if [[ $IFSMODE = 4d_inc  || $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]] ; then
+  step=$WINDOW_LENGTH_4D
+  startdate=$( newdate  $BASETIME  -$WINDOW_OFFSET_4D )
+  isubwin=2
+  while [[ $isubwin -le $NSUBWIN4D ]] ; do
+    startdate=$( newdate $startdate -$WINDOW_LENGTH_4D )
+    isubwin=$((isubwin + 1))
+  done
+else
+  step=$PERIOD
+  startdate=$BASETIME
+fi
+date=$( echo $startdate | cut -c1-8 )
+hour=$( echo $startdate | cut -c9-10 )
+
+if [[ $LOZONE = true ]] ; then
+  o3ml="/$o3"
+else
+  o3ml=""
+fi
+
+if [[ $LGHG = true ]] ; then
+  ghgml=$ghg_ml
+else
+  ghgml=""
+fi
+
+if [[ $LGRG = true ]] ; then
+  grgml=$grg_ml
+else
+  grgml=""
+fi
+
+if [[ $LAERO = true ]] ; then
+#  aeroml=$aero_ml
+# For the moment no aerosol forecast errors
+  aeroml=""
+else
+  aeroml=""
+fi
+
+if [[ $BASETIME -eq $INITIME || $LSPLIT4D_SPINUP = true ]] ; then
+  elevels=$INILEVELS
+  if [[ $INIOZONE = false ]] ; then
+    o3ml=""
+  fi
+  if [[ $INIGHG = false ]] ; then
+    ghgml=""
+  fi
+  if [[ $INIGRG = false ]] ; then
+    grgml=""
+  fi
+  if [[ $INIAERO = false ]] ; then
+    aeroml=""
+  fi
+else
+  elevels=$LEVELS
+fi
+
+if [[ $BASETIME -eq $INITIME || $LSPLIT4D_SPINUP = true ]] ; then
+  missing=allowed
+else
+  missing=fail
+fi 
+
+if [[ $LENS_ERRORS = true && $ENDANENS -le 0  ]] ; then  # EDA error fields for a 4DVar deterministic run
+  step=$(( PERIOD / 2 ))
+  eda_offset=$(( WINDOW_OFFSET_4D + step ))
+  eda_time=$( newdate $BASETIME -$eda_offset )
+  date_eda=$( echo $eda_time | cut -c1-8 )
+  hour_eda=$( echo $eda_time | cut -c9-10 )
+  time=$(($hour+$PERIOD))
+
+  eda_class=$EDACLASS
+  eda_expver=$EDAEXPVER
+
+  $MARS_CMD  <<EOF
+    retrieve,
+      stream=enda,class=$eda_class,expver=$eda_expver,
+      date=$date_eda,time=$hour_eda,step=$step,
+      levtype=ml,level=1/to/$LEVELS,repres=gg,type=ses,
+      param=LNSP/T/U/V/VO/Q/O3/GH/R,
+      target="$WDIR/errgrib".
+EOF
+else ## use randomization fields
+  getgrbe  -d $date  -h $hour  -v $elevels  -s $step  \
+           -p "$u/$v/$gh/$t/$vo/$q/$r${o3ml}${ghgml}${grgml}${aeroml}/$lnsp"  \
+           -m $missing  -o $WDIR/errgrib
+  # Try without RelHum
+  if [[ ! -s $WDIR/errgrib ]] ; then
+    getgrbe  -d $date  -h $hour  -v $elevels  -s $step  \
+             -p "$u/$v/$gh/$t/$vo/$q${o3ml}${ghgml}${grgml}${aeroml}/$lnsp"  \
+             -m $missing  -o $WDIR/errgrib
+  fi
+fi
+
+if [[ $IFSMODE = 3d_skf || $IFSMODE = 4d_skf ]] ; then
+  getskfvecs
+fi
+
+exit

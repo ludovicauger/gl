@@ -1,5 +1,5 @@
 SUBROUTINE EDOG(PLON0,PLAT0,PLON1,PLAT1,PLON2,PLAT2,&
- & KDGL,KDLON,KDGUX,KDLUX,KSMAX,KMSMAX,KLEVG,LABORT)  
+ & KDGL,KDLON,KDGUX,KDLUX,KSMAX,KMSMAX,KLEVG,LDABORT)  
 
 !**** *EDOG*    -  check the background error covariance
 !                  matrix file. 
@@ -9,7 +9,7 @@ SUBROUTINE EDOG(PLON0,PLAT0,PLON1,PLAT1,PLON2,PLAT2,&
 !     --------
 
 !        Aborts if there is an inconsistency between
-!        model setup and file header. If LABORT=.false
+!        model setup and file header. If LDABORT=.false
 !        will only send a warning message.
  
 
@@ -28,7 +28,7 @@ SUBROUTINE EDOG(PLON0,PLAT0,PLON1,PLAT1,PLON2,PLAT2,&
 !          KDGUX,KDLUX              : dimension of C+I zone from file
 !          KSMAX,KMSMAX             : truncation numbers from file
 !          KLEVG                    : number of levels from file
-!          LABORT                   : if false, does not abort if model ~=file
+!          LDABORT                  : if false, does not abort if model ~=file
 
 !     METHOD.
 !     -------
@@ -62,6 +62,8 @@ USE YOMDIM   , ONLY : NDGLG    ,NDLON   ,NDGUXG   ,NDLUXG   ,&
  & NFLEVG  ,NSMAX   ,NMSMAX  
 USE YEMGEO   , ONLY : ELON0   ,ELAT0   ,ELON1   ,ELON2   ,ELAT1   ,ELAT2
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON0 
@@ -77,20 +79,28 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMSMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVG 
-LOGICAL, OPTIONAL, INTENT(IN)    :: LABORT
+LOGICAL, OPTIONAL, INTENT(IN)    :: LDABORT
+
+!     ------------------------------------------------------------------
+
 LOGICAL :: LLOK
 LOGICAL :: LLABORT
 
 REAL(KIND=JPRB) :: ZEPS, ZRAD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EDOG',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLOK=.TRUE.
 
-IF (PRESENT(LABORT))THEN
-LLABORT=LABORT
+IF (PRESENT(LDABORT))THEN
+LLABORT=LDABORT
 ELSE
 LLABORT=.TRUE.
 ENDIF
@@ -157,7 +167,8 @@ ELSE
 !!     &          JL,DVBH(JL),DLLVBH(JL)
 !!        ENDDO
 ENDIF
-  IF (.NOT. LLOK .AND. LLABORT) CALL ABOR1 ('ABORT CALLED BY EDOG')
+IF (.NOT. LLOK .AND. LLABORT) CALL ABOR1 ('ABORT CALLED BY EDOG')
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EDOG',1,ZHOOK_HANDLE)
 END SUBROUTINE EDOG

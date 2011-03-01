@@ -43,6 +43,8 @@ program TestWriteAMDdata
   !                               to program_abort
   !     03-Feb-2009  D. Tan       Add [-FakeYear yyyy] Commandline Option
   !     13-Feb-2009  J. de Kloe   removed an unused module
+  !     02-Apr-2009  D. Tan       Add [-InputDSDfilename text] multi-option
+  !     08-May-2009  D. Tan       Increase num_expected_L1B_obs
   !
   !  #]
   !  #[ Modules used
@@ -67,6 +69,7 @@ program TestWriteAMDdata
                               Convert_XML_to_Num_DateTime, &
                               InitDateTime, DateTimeMissing
   USE FixedHeader, only: maxlen_System, systemstr_LOCAL_MET_INST
+  USE DataSetDescriptor, only: maxlen_dsd_filename=>maxlen_filename
 
   ! define a module to hold the AMD_DataStructure
   USE AMD_DataStructure, only: AMD_HDR_DataType, AMD_BRC_DataType, &
@@ -124,6 +127,10 @@ program TestWriteAMDdata
              num_computed_locations
   integer :: dsr_for_filling
 
+  integer :: input_dsd_counter, count_input_dsd_filenames
+  character(maxlen_dsd_filename), dimension(10) :: input_dsd_filenames
+  !TODO: generalize 10 to max_amd_input_dsds
+
   ! Variables related to output EE file
 
   integer            :: error_flag, AllocStatus
@@ -148,6 +155,11 @@ program TestWriteAMDdata
   !*** initialisations ***
   error_flag = no_error
   nullify(profiles)
+
+  DO input_dsd_counter=1,10 ! max_amd_input_dsds
+    input_dsd_filenames(input_dsd_counter)="[Undefined]"
+  END DO
+  count_input_dsd_filenames = 0
 
   ! init to missing
   call InitDateTime(FakeAnDate)
@@ -174,7 +186,12 @@ program TestWriteAMDdata
   ForceRef_NWP_Suite_txt = "CY31R1_hlosdir_reint"
   ForceSystemString = systemstr_LOCAL_MET_INST
   in_file = "./infile.dat"
-  num_expected_L1B_obs = 200 ! TODO: remove placeholder
+
+  ! num_expected_L1B_obs is set to 1542 for the 12-hour assimilation
+  ! window used at ECMWF
+  ! (was previously 200 as placeholder for roughly one orbit)
+  num_expected_L1B_obs = 1542 ! int(12*60*60/28) ! Old: 200
+
   num_profiles_L1B_Obs = 0
 
   ! handle commandline arguments
@@ -391,6 +408,31 @@ program TestWriteAMDdata
         ForceSystemString = trim(arg_value(1:maxlen_System))
          !  #]
 
+       CASE ("-InputDSDfilename")
+        !  #[
+        ! read a filename from the commandline and store in input_dsd_filenames
+        current_argument_nr = current_argument_nr + 1
+        IF (current_argument_nr .gt. nr_of_arguments) THEN
+           print *,"============================================"
+           print *,"InputDSDfilename <filename> is missing after "//&
+                trim(current_argument)//" option !!!"
+           print *,"============================================"
+           goto 999
+        END IF
+        call getarg_aeolus(current_argument_nr,arg_value)
+        count_input_dsd_filenames = count_input_dsd_filenames + 1
+        if ( count_input_dsd_filenames <= 10 ) then ! TODO: 10 -> max_amd_input_dsds
+           print *,"Using InputDSDfilename(",count_input_dsd_filenames,"): "//&
+                   trim(arg_value(1:maxlen_dsd_filename))
+           input_dsd_filenames(count_input_dsd_filenames) = &
+                              trim(arg_value(1:maxlen_dsd_filename))
+        else
+           print *,"Limit exceeded, ignoring InputDSDfilename "//&
+                   trim(arg_value(1:maxlen_dsd_filename))
+        endif
+
+         !  #]
+
        CASE DEFAULT
           !  #[
           CALL Print_Usage_TestWriteAMDdata;
@@ -422,6 +464,10 @@ program TestWriteAMDdata
   !print *,'TestWriteAMDdata: DateTimeStop       = ', ForceDateTimeStop
   print *,'TestWriteAMDdata: Ref_NWP_Suite_txt  = ', ForceRef_NWP_Suite_txt
   print *,'TestWriteAMDdata: ForceSystemString  = ', ForceSystemString
+  DO input_dsd_counter=1,10 ! max_amd_input_dsds
+     print *,'TestWriteAMDdata: input_dsd_filenames(',input_dsd_counter,&
+             ') = '//trim(input_dsd_filenames(input_dsd_counter))
+  END DO
   print *,'TestWriteAMDdata: using geolocation and met data from '//trim(in_file)
   print *,"-------------------------------------"
 
@@ -490,7 +536,8 @@ program TestWriteAMDdata
 
   Num_DSR = max( Num_DSR1, Num_DSR2 )
 
-  call Init_AMD_HDR_DataStructure(AMD_Headers, error_flag)
+  call Init_AMD_HDR_DataStructure(AMD_Headers, error_flag, &
+                                  input_dsd_filenames_in=input_dsd_filenames)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_AMD_HDR_DataStructure")
 
@@ -669,6 +716,7 @@ contains
     print *,"                   <yyyy-mm-ddThh:mm:ss.uuuuuu>"
     print *,"   [-ForceRef_NWP_Suite_txt <text_without_spaces> ]"
     print *,"   [-ForceSystemString      <text_without_spaces> ]"
+    print *,"   [ [-InputDSDfilename     <text_without_spaces> ] ... ]"
     print *,""
   end subroutine Print_Usage_TestWriteAMDdata
   !  #]

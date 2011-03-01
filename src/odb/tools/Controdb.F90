@@ -93,12 +93,18 @@ implicit none
     select case (iobstype)
     case (NSATOB)
       iprod=int(ROBHDR(jobs,MDB_INSTTYPE_AT_HDR))
-      indic=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
+!*AF wrong MDB_IDENT_AT_HDR does not exist any more platform is in sat table
+!*AF only valid with satellite data (should take sat table too...)
+!*AF not sure why a retrieval is not used intead of getting the full hdr table...
+!*AF      indic=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
+    indic=-1
     case (NSATEM)
       iprod=int(ROBHDR(jobs,MDB_INSTTYPE_AT_HDR))
-      indic=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
+!*AF      indic=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
+      indic=-1
     case (NSCATT)
-      indic=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
+!*AF      indic=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
+    indic=-1
     end select
     ipb=1
     do ji=1,lmax

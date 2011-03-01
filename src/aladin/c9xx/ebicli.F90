@@ -81,6 +81,8 @@ USE YOMAFN   , ONLY : GFP_SSW  ,GFP_DSW  ,GFP_PHYDS,GFP_PADOU,GFP_PADOV, &
  & GFP_FSU  ,GFP_ACOT ,GFP_DPAT ,GFP_SDOG   
 USE TYPE_FPRQPHYS, ONLY : ALLOCATE_FPRQPHY
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLD 
@@ -92,6 +94,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLD(NGPTOTG,KFLD)
 LOGICAL           ,INTENT(IN)    :: LDBIP(KFLD) 
 LOGICAL           ,INTENT(IN)    :: LDWRI(KFLD) 
 LOGICAL           ,INTENT(IN)    :: LDPAC(KFLD) 
+
+!     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JF, JI, JT, JLON, JGL, JBLOC
 INTEGER(KIND=JPIM) :: IFPROMEL, ILEN, IFLD, IST, IEND, IOFF, IOFF0
@@ -112,6 +116,8 @@ CHARACTER(LEN=1)  :: CLCONF
 LOGICAL :: LLCONV, LLU, LLV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cvlaniso.intfb.h"
 #include "exbip.intfb.h"
@@ -123,12 +129,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sufptr2.intfb.h"
 #include "sumpioh.intfb.h"
 
-!---------------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EBICLI',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !      1. Biperiodicization
 !         -----------------
-
-IF (LHOOK) CALL DR_HOOK('EBICLI',0,ZHOOK_HANDLE)
 
 IF (NDGLG > NDGUXG .OR. NDLON > NDLUXG .OR. ANY(LDBIP)) THEN
 
@@ -563,5 +569,6 @@ DO JF=1,KFLD
   ENDIF
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBICLI',1,ZHOOK_HANDLE)
 END SUBROUTINE EBICLI

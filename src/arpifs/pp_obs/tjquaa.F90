@@ -1,7 +1,5 @@
 SUBROUTINE TJQUAA (PAB,PZTOR,K,POI,PCF,PVAR,PEPS)
 
-#ifdef DOC
-
 !**** *TJQUAA*  - POST-PROCESSING FOR AERONAUTICS
 
 !     PURPOSE.
@@ -56,7 +54,6 @@ SUBROUTINE TJQUAA (PAB,PZTOR,K,POI,PCF,PVAR,PEPS)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

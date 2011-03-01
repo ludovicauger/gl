@@ -1,15 +1,5 @@
 SUBROUTINE SUSPSP(PSPSP)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NSPEC2
-USE YOMCT0   , ONLY : LELAM    ,NPROC
-USE YOMMP    , ONLY : MYPROC   ,NBSETSP
-USE MPL_MODULE, ONLY : MPL_BROADCAST
-#ifdef DOC
-
 !**** *SUSPSP*  - Setup spectral surface pressure
 
 !     Purpose.
@@ -56,7 +46,15 @@ USE MPL_MODULE, ONLY : MPL_BROADCAST
 !    R. El Khatib : 02-21-20 B-level distribution
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ----------------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NSPEC2
+USE YOMCT0   , ONLY : LELAM    ,NPROC
+USE YOMMP    , ONLY : MYPROC   ,NBSETSP
+USE MPL_MODULE, ONLY : MPL_BROADCAST
 
 IMPLICIT NONE
 

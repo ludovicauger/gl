@@ -3,7 +3,7 @@
 #                                          #
 #    Written by:  Jos de Kloe              #
 #    created:     10-Nov-2006              #
-#    last change: 30-Sep-2008              #
+#    last change: 13-Jan-2010              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -22,9 +22,6 @@ include ../xml_module/Objects.txt
 
 # Definition of the objects for L1B_file_handling module
 include ../L1B_file_handling/Objects.txt
-
-# Definition of the objects for L2BC_file_handling module
-include ../L2BC_file_handling/Objects.txt
 
 # Definition of the objects for AMD_FileHandling module
 include ../AMD_file_handling/Objects.txt
@@ -56,7 +53,6 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_DATASTRUCTURES) \
               $(MODINCFLAG)$(DEP_XML) \
 	      $(MODINCFLAG)$(DEP_L1B_FILE_HANDLING) \
-	      $(MODINCFLAG)$(DEP_L2BC_FILE_HANDLING) \
 	      $(MODINCFLAG)$(DEP_AMD_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
@@ -78,7 +74,6 @@ DEP_OBJECTS = \
           $(OBJECTS_DIRECTBINARYIO) \
           $(OBJECTS_KVT_MODULE) \
           $(OBJECTS_L1B_FILE_HANDLING)\
-          $(OBJECTS_L2BC_FILE_HANDLING) \
 	  $(OBJECTS_AMD_FILE_HANDLING) \
 	  $(OBJECTS_THINLAYER) \
           $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
@@ -121,9 +116,6 @@ $(OBJECTS_KVT_MODULE):
 
 $(OBJECTS_L1B_FILE_HANDLING): 
 	cd $(DEP_L1B_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_L2BC_FILE_HANDLING): 
-	cd $(DEP_L2BC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
 
 $(OBJECTS_AMD_FILE_HANDLING):
 	cd $(DEP_AMD_FILE_HANDLING); $(MAKE) -f Makefile.aeolus

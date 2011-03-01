@@ -1,5 +1,26 @@
 
-/* result.c */
+/*!
+ \file result.c
+ \brief write the result of an SQL query in an output file. 
+ The output format can be:
+      - default           Ascii where field delimiter is space (" "), and output is rather compressed
+      - binary            binary format will be used for output
+      - plotobs           $ODB_PLOTTER compatible binary file for Magics will be created
+      - wplotobs          $ODB_PLOTTER compatible binary file for Magics will be created (wind-arrows)
+      - odbtool           input(s) for IDL/odbtool (by Phil Watts while at ECMWF, now in Eumetsat) will be created
+      - odbtk             field delimiters become "!,!" and unique column ids ($uniq#) will be printed as "zero-th" column
+      - odb               "odbviewer"/"odbless" .rpt-file format is emulated
+      - netcdf            create NetCDF-file with ODB Conventions (lat/lon are in degrees)
+      - unetcdf           as "netcdf" above, but create without packing (lat/lon are in degrees)
+      - dump              similar to "default", but delimiter is comma "," (lat/lon are in degrees)
+      - bindump           similar to "binary", but all data will be printed row_wise + metadata & title-structure always embedded (lat/lon are in degrees)
+      - geo               (standard) Metview GEO-points file with "lat lon level date time value"
+      - geo:xyv           GEO-points file with "x/long y/lat value"
+      - geo:xy_vector     GEO-points file with "lat lon height date time u v"
+      - geo:polar_vector  GEO-points file with "lat lon height date time speed direction"
+
+
+*/
 
 #include "odb.h"
 #include "odb_macros.h"
@@ -22,10 +43,18 @@ fprintf(stderr, \
 	"Expecting %d (= # of rows in table '%s'), but got %d rows.\n", \
 	s, poolno, tc->nrows, tc->name, Nrows)
 
+/*!
+ Modified from the version in odb/compiler/odb98.c. 
+ The same as fprintf(), but does nothing when fp points to NULL
+  @param fp File pointer
+  @param format Format of the format string (see fprintf manual for more information)
+  @return Upon successful return, it returns the number of characters
+       printed  (not  including  the  trailing  '\0'  used  to  end  output to
+       strings).
+ */
 PUBLIC int
 ODB_fprintf(FILE *fp, const char *format, ...)
-{ /* Modified from the version in odb/compiler/odb98.c */
-  /* The same as fprintf(), but does nothing when fp points to NULL */
+{ 
   int n = 0;
   if (fp) {
     va_list args;
@@ -3363,17 +3392,30 @@ ODBc_ODBtool(FILE *fpin,  int *fpunit,
 	  if (nrows > 0 && ncols >= 4) {
 	    Bool row_wise = res->row_wise;
 	    int irow = 0;
+	    double r_chan = row_wise ? res->d[irow][2] : res->d[2][irow];
+        double r_chanref = r_chan;
+        int nchan = r_chan;
+	    int fbuflen = nchan * (ncols - 3);
+	    float *fbuf=NULL, *pfbuf=NULL;
+	    ALLOCX(fbuf, fbuflen);
 	    while (irow < nrows) {
-	      double r_chan = row_wise ? res->d[irow][2] : res->d[2][irow];
 	      int nrows_left = nrows - irow;
 	      if (r_chan >= 1 && r_chan <= nrows_left) {
-		int k, jcol, nchan = r_chan, tmp;
-		int fbuflen = nchan * (ncols - 3);
-		float *fbuf, *pfbuf;
+		int k, jcol, tmp;
+		
 		float f;
 		double lat = row_wise ? res->d[irow][0] : res->d[0][irow];
 		double lon = row_wise ? res->d[irow][1] : res->d[1][irow];
-
+        r_chan = row_wise ? res->d[irow][2] : res->d[2][irow];
+		if (r_chan != r_chanref) {
+		  /* free fbuf and reallocate fbuf */
+		  
+		  FREEX(fbuf);
+		  nchan = r_chan;
+		  fbuflen = nchan * (ncols - 3);
+		  r_chanref = r_chan;
+		  ALLOCX(fbuf, fbuflen);
+		}
 		/* (lat,lon,chan) */
 		reclen = 2 * sizeof(f) + sizeof(tmp);
 		WRITE_FORTRAN_RECLEN(fp);
@@ -3397,7 +3439,7 @@ ODBc_ODBtool(FILE *fpin,  int *fpunit,
 
 		/* channel data */
 		reclen = fbuflen * sizeof(*fbuf);
-		ALLOCX(fbuf, fbuflen);
+		/*AF 27/11/08	ALLOCX(fbuf, fbuflen);  outside the loop on rows */
 		pfbuf = fbuf;
 		WRITE_FORTRAN_RECLEN(fp);
 		for (jcol=3; jcol<ncols; jcol++) {
@@ -3415,7 +3457,7 @@ ODBc_ODBtool(FILE *fpin,  int *fpunit,
 		}
 		if (swap_endian) swap4bytes_(fbuf, &fbuflen);
 		(void) fwrite(fbuf, sizeof(*fbuf), fbuflen, fp);
-		FREEX(fbuf);
+		/*AF FREEX(fbuf); */
 		WRITE_FORTRAN_RECLEN(fp);
 
 		irow += nchan;
@@ -3426,6 +3468,8 @@ ODBc_ODBtool(FILE *fpin,  int *fpunit,
 		RAISE(SIGABRT);
 	      }
 	    } /* while (irow < nrows) */
+	    if (fbuf)
+	      FREEX(fbuf);
 	  } /* if (nrows > 0 && ncols >= 4) */
 	  res = res->next;
 	} /* while (res) */

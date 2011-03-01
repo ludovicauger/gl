@@ -6,14 +6,14 @@ SUBROUTINE SWTL &
  & PTAU5 , PTAVE5 , PAER5,&
  !- trajectory outputs
  & PFACT5 , PFDOWN5, PFUP5,&
- & PCDOWN5, PCUP5  ,&
+! & PCDOWN5, PCUP5  ,&
  !- perturbation inputs      
  & PSCT  , PCARDI , PPSOL  , PALBD , PALBP  , PWV , PQS,&
  & PRMU0 , PCG    , PCLDSW , POMEGA , POZ   , PPMB,&
  & PTAU  , PTAVE  , PAER,&
  !- perturbation outputs
- & PFDOWN , PFUP,&
- & PCDOWN , PCUP &
+ & PFDOWN , PFUP &
+! & PCDOWN , PCUP &
  & )  
 
 !**** *SWTL* - COMPUTES THE SHORTWAVE RADIATION FLUXES.
@@ -99,8 +99,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER5(KLON,6,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFACT5(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDOWN5(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUP5(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PCDOWN5(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PCUP5(KLON,KLEV+1)   ! Argument NOT used
+!REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDOWN5(KLON,KLEV+1)
+!REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUP5(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCARDI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPSOL(KLON) 
@@ -119,8 +119,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,6,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDOWN(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUP(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PCDOWN(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PCUP(KLON,KLEV+1)   ! Argument NOT used
+!REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDOWN(KLON,KLEV+1)
+!REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUP(KLON,KLEV+1)
 
 !     ------------------------------------------------------------------
 
@@ -287,12 +287,14 @@ DO JNU = INUIR , NSW
    & PCG5   , ZCLD5 , ZCLEAR5,&
    & ZDSIG5 ,POMEGA5, POZ5   , ZRMU5  , ZSEC5 , PTAU5, ZUD5,&
    & PWV5   , PQS5,&
-   & ZFDNIR5,ZFUNIR5, ZCDNIR5, ZCUNIR5,&
+   & ZFDNIR5,ZFUNIR5,&
+! ZCDNIR5, ZCUNIR5,&
    & PAER   , ZAKI  , PALBD  , PALBP,&
    & PCG    , ZCLD  , ZCLEAR,&
    & ZDSIG  , POMEGA, POZ    , ZRMU   , ZSEC  , PTAU , ZUD,&
    & PWV    , PQS,&
-   & ZFDNIR , ZFUNIR, ZCDNIR , ZCUNIR &
+   & ZFDNIR , ZFUNIR &
+!, ZCDNIR , ZCUNIR &
    & )  
 
   DO JK = 1 , KLEV+1

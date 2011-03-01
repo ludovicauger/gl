@@ -1,0 +1,33 @@
+%manual
+DESCRIPTION
+
+  clean_eom - Clean endofmonth files
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#======================================================================
+#  Clean endofmonth files
+#======================================================================
+
+GRBDIR=$ERAPRODUCTS/$EXPVER/endmonth
+
+eomdate=$( newdate  $BASETIME  -24 )
+  YYYY=$( substring  $eomdate  1  4 )
+    MM=$( substring  $eomdate  5  6 )
+
+rm -f $GRBDIR/*.key
+rm -f $GRBDIR/${EXPVER}_????_$YYYY${MM}*
+rm -f $GRBDIR/${EXPVER}_????_1125_$YYYY${MM}*
+rm -f $GRBDIR/${EXPVER}_anal_plev_$YYYY${MM}*
+rm -f $GRBDIR/${EXPVER}_fcst_plev_$YYYY${MM}*
+rm -f $GRBDIR/${EXPVER}_anal_surf_$YYYY${MM}*
+rm -f $GRBDIR/${EXPVER}_fcst_surf_$YYYY${MM}*
+
+%include <endt.h>

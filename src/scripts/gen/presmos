@@ -1,0 +1,182 @@
+:
+#presmos       version:  20100526
+set -euxv
+
+#=======================================================================
+#
+#     Script presmos
+#     ---------------  
+#                         
+#     Purpose     : Preprocess smos level 1c smos radiance observations
+#     -------              
+#                               
+#     Usage       : presmos
+#     -----                    
+#                                            
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : #
+#     
+#     Modifications
+#     -------------
+#
+#     11-May-2009   Joaquin Muñoz Sabater  Testing mode --> all data go to ODB
+#     23-July-2009  Joaquin Muñoz Sabater  Data thinned per pixel and incident angle
+#                                                           
+#=======================================================================
+set +v 
+
+#=======================================================================
+#   Define the geographical area for which observations are required
+#=======================================================================
+
+if [[ $(echo "$OBNLAT - 90.00"  |bc) != 0 ]] || \
+   [[ $(echo "$OBSLAT + 90.00"  |bc) != 0 ]] || \
+   [[ $(echo "$OBWLON + 180.00" |bc) != 0 ]] || \
+   [[ $(echo "$OBELON - 180.00" |bc) != 0 ]] ; then
+  area="${OBNLAT}/${OBWLON}/${OBSLAT}/${OBELON}"
+  printf "AREA    4 %%14s %%14s %%14s %%14s\n" \
+         $OBNLAT $OBWLON $OBSLAT $OBELON         >filter_request
+else
+  area=G
+fi
+
+#=======================================================================
+#   Remove any files left by a previous run
+#=======================================================================
+
+rm  -f  $WDIR/SMOSIO* 
+
+#=======================================================================
+#   Loop over 6 hour time slots
+#=======================================================================
+
+obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
+
+half_period=$(( PERIOD / 2 ))
+slots_end=$half_period
+slots_start=$(( -half_period ))
+
+no6htsl=1
+while [[ $obs_end -gt $slots_end ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_end=$(( slots_end + PERIOD ))
+done
+
+while [[ $obs_start -lt $slots_start ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_start=$(( slots_start - PERIOD ))
+done
+
+if [[ $no6htsl = 1 ]] ; then
+  hinc=0
+  yyyymmddhh=$BASETIME
+else
+  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
+  hinc=$(datediff -h $yyyymmddhh $BASETIME)
+fi
+
+i=1
+while [[ $i -le $no6htsl ]] 
+do
+  wdir=$( NEWWDIR  $hinc )
+
+#=======================================================================
+#
+#   Passive microwave SMOS data (BUFR data)
+#   In future, other satellite sensitive to land surface could be added up here
+#
+#=======================================================================
+
+  # The following parameters control the pre-screening of the smos
+  # satellite data. 
+  # 1) pixel thinning parameter, to take every nth scan pixel
+
+  integer nInst=1
+  set -A inst_name  SMOS        
+  set -A inst_on    true     
+  set -A bufr_file  smos       
+  set -A full_file  smos_     
+  set -A final_file SMOSIO0  
+  set -A pixel_thin 10      
+  set -A grid_thin  false
+
+
+  # Loop through all passive microwave radiometers
+  integer iInst=0
+  while ((iInst < nInst)); do
+
+    if [[ ${inst_on[iInst]} = true ]] ; then
+
+      if [[ -s $wdir/${bufr_file[iInst]} ]] ; then
+
+        psc_in=${full_file[iInst]}bufr.full
+
+        cp  $wdir/${bufr_file[iInst]} $psc_in
+
+        if [[ $area != G ]] ; then
+
+          # Apply limits to observation coverage
+          mv  $psc_in  mw_globe
+          bufr_filter  -i mw_globe  -o $psc_in  -r filter_request
+
+        fi
+
+        cat  > pre_screen_input  <<EOF
+${pixel_thin[iInst]} 
+EOF
+
+        case ${inst_name[iInst]} in
+          # SMOS pre-screening
+          SMOS)   bufr_screen_smos  < pre_screen_input ;;
+
+        esac
+
+      else
+
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***' 
+        echo  '        ' NO INPUT ${inst_name[iInst]} DATA 
+        echo  '***                                    ***' 
+        echo  '******************************************' 
+        set -x
+
+      fi
+    fi
+    (( iInst = iInst + 1));
+  done
+
+
+  # Gather all available data together
+  integer iInst=0
+  while ((iInst < nInst)); do
+
+    if [[ ${inst_on[iInst]} = true ]] ; then
+
+      if [[ -s $wdir/${bufr_file[iInst]} ]] ; then
+
+        psc_out=${full_file[iInst]}bufr.psc
+        final=$WDIR/${final_file[iInst]}${i}
+        if [[ -s $psc_out ]] ; then
+          cp $psc_out $final
+        fi
+
+      fi
+    fi
+    (( iInst = iInst + 1));
+  done
+
+
+#=======================================================================
+#   End of loop over time slots
+#=======================================================================
+
+  i=$(( i+1 ))
+  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD`
+  hinc=$(( hinc + PERIOD ))
+done
+
+exit

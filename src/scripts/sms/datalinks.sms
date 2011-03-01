@@ -1,0 +1,47 @@
+%manual
+NAME
+
+  links - Create data/bin links
+
+DESCRIPTION
+  Create the link "jungle" bins and data
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  > $TMPDIR/mklinks <<\++end++
+%include <mklinks>
+++end++
+
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Define links
+#========================================================================
+
+mklinks
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>

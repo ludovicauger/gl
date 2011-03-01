@@ -93,7 +93,11 @@ Subroutine rttov_k( &
   !  1.10  11/10/2007  Profile allocation though rttov_alloc_prof
   !                    Move iaernum & iaertyp members to profile_aux P.Marguinaud
   !  1.11   16/01/2008 Facility to apply regression limits (N. Bormann)
-  !  1.12   03/10/2008 Fix bug in checking addsolar
+  !  1.12   26/09/2008 Nullify temp pointers; this is for the NEC 
+  !                    under -Chopt. P. Marguinaud
+  !
+  !  1.12   03/10/2008 Fix bug in checking addsolar (A. Geer)
+  !  1.13   08/12/2008 Fixed bug in addcosmic for polarim (R Saunders)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -352,6 +356,10 @@ Subroutine rttov_k( &
      Return
   EndIf
 
+Nullify( temp0 )
+Nullify( temp0_k )
+
+
 
   !-----------------------------------------------------------------------
   !1. interpolator first call - input profiles from USER levs to COEF levs
@@ -449,9 +457,13 @@ Subroutine rttov_k( &
     temp0%profiles_COEF(i) % elevation   = profiles(i) % elevation
     temp0%profiles_COEF(i) % addsolar    = profiles(i) % addsolar
     temp0%profiles_COEF(i) % addrefrac   = profiles(i) % addrefrac  
+    
 !
 
   End Do      ! over profiles
+
+  Call rttov_init_raytracing( temp0%raytracing )
+
 
   !------------------------------------------------------
   !2. check input data is within suitable physical limits
@@ -1072,7 +1084,7 @@ Subroutine rttov_k( &
      Return
   End If
 
-  addcosmic = ( coef % id_sensor == sensor_id_mw .or. coef % id_sensor == sensor_id_mw)
+  addcosmic = ( coef % id_sensor == sensor_id_mw .or. coef % id_sensor == sensor_id_po)
   Call rttov_integrate(                  &
         & addcosmic,                     &! in
         & addaerosl,                     &! in

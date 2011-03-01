@@ -3,7 +3,7 @@ MODULE YOMOBSET_THSAFE
 !-- Thread safe/specific YOMOBSET (by Sami Saarinen, 15-Dec-2004)
 !   For explanations of items, see yomobset.F90
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 PUBLIC

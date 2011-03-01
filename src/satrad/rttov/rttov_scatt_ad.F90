@@ -19,7 +19,8 @@ Subroutine rttov_scatt_ad( &
      & emissivity_in_ad,   &! inout
      & radiance,           &! inout
      & radiance_ad,        &! inout 
-     & lnewcld)             ! in, optional
+     & lnewcld,            &! in, optional
+     & lusercfrac)          ! in, optional
      
   ! Description:
   ! AD of subroutine
@@ -79,6 +80,7 @@ Subroutine rttov_scatt_ad( &
   !   1.7    11/2007      RTTOV9 version      (A. Geer)
   !   1.8    07/2008      Clear sky speed-ups (A. Geer)
   !   1.9    10/2008      Revised cloud partitioning (A. Geer)
+  !   1.10   11/2009      User may supply the average cloud fraction (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -139,7 +141,8 @@ Subroutine rttov_scatt_ad( &
   Type (radiance_Type),       Intent (inout) :: radiance         ! Radiances
   Type (radiance_Type),       Intent (inout) :: radiance_ad          
 
-  Logical, optional, Intent(in)   :: lnewcld ! Switch on revised cloud/rain treatment
+  Logical, optional, Intent(in) :: lnewcld ! Switch on revised cloud/rain treatment
+  Logical, optional, Intent(in) :: lusercfrac ! Take av. cloud fraction from that supplied
 
 !INTF
 
@@ -214,7 +217,7 @@ Subroutine rttov_scatt_ad( &
 
 !* Local variables:
   Logical             :: addinterp, addcloud, addsun, addaerosol, switchrad
-  Logical             :: usenewcld
+  Logical             :: usenewcld, usercfrac
   Integer (Kind=jpim) :: iprof, ichan   
   Integer (Kind=jpim) :: iprofad, adk  
   Real    (Kind=jprb) :: emissivity    (nchannels)
@@ -240,6 +243,11 @@ Subroutine rttov_scatt_ad( &
   usenewcld = .false.
   if(present(lnewcld)) then
     if(lnewcld) usenewcld = .true.
+  endif
+
+  usercfrac      = .false.
+  if(present(lusercfrac)) then
+    if(lusercfrac) usercfrac = .true.
   endif
   
   errorstatus(:)  = errorstatus_success
@@ -316,6 +324,18 @@ Subroutine rttov_scatt_ad( &
   scatt_aux_ad % rain     => sa_ad__rain
   scatt_aux_ad % sp       => sa_ad__sp
 
+  ! Check inputs
+  ! ------------
+  Do iprof = 1, nprofiles
+    If ( profiles(iprof) % s2m % p /= cld_profiles(iprof) % ph(nlevels+1) ) Then
+      errorstatus(:) = errorstatus_fatal
+      Write( errMessage, '( "Surface pressure and lowest half level should be identical")' )
+      Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+      IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT',1_jpim,ZHOOK_HANDLE)
+      Return
+    End If
+  End Do
+
 !*         1.   Gas absorption
   switchrad = .true.   ! input to RTTOV is BT  
 
@@ -373,6 +393,7 @@ Subroutine rttov_scatt_ad( &
         & transmission,      &! in
         & calcemiss,         &! in
         & usenewcld,         &! in
+        & usercfrac,         &! in
         & angles,            &! out
         & scatt_aux   )       ! inout   
 
@@ -509,6 +530,7 @@ Subroutine rttov_scatt_ad( &
         & transmission_ad,   &! inout
         & calcemiss,         &! in
         & usenewcld,         &! in
+        & usercfrac,         &! in
         & angles,            &! out
         & scatt_aux,         &! inout
         & scatt_aux_ad)       ! inout   

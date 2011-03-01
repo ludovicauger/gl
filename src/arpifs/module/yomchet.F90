@@ -3,10 +3,8 @@ MODULE YOMCHET
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
-
 SAVE   
 
-#ifdef DOC
 ! **** *YOMCHET* 
 
 !---------------------------------------------------------------- 
@@ -77,7 +75,6 @@ SAVE
 ! %APOINT     : array with geographical coordinates exceeding the thresholds
 
 !------------------------------------------------------------------------------
-#endif
 
 !------------------------------------------------------------------------------
 !      GLOBAL PARAMETER DEFINITIONS

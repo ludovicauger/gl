@@ -20,6 +20,7 @@ module AuxClim_DataStructure
   !                              to not change the fileformat for now.
   !     21-Feb-2008  J. de Kloe  removed this workaround again since it was
   !                              caused by a misunderstanding on L1B side
+  !     23-Apr-2009  D. Tan      Type fix for HP-UX
   !
   !  #]
   !  #[ modules used 
@@ -1519,22 +1520,22 @@ contains
                 ClimData => AuxClim%AuxClim_DS%ClimLatLonAlt(i_dt)%&
                      ClimLonAlt(i_lat)%ClimAlt(i_lon)%ClimData(i_alt)
                 select case(i_alt)
-                case(1) ! PBL
+                case(1_IntAs) ! PBL
                    ClimData%StartAltitude = int(0.e3,IntAl)
                    ClimData%EndAltitude   = int(3.e3,IntAl)
                    ClimData%S             = int(40.*1.e3,IntAl)
                    ClimData%S_stdev       = int(15.*1.e3,IntAl)
-                case(2) ! low_TROP
+                case(2_IntAs) ! low_TROP
                    ClimData%StartAltitude = int(3.e3,IntAl)
                    ClimData%EndAltitude   = int(6.e3,IntAl)
                    ClimData%S             = int(40.*1.e3,IntAl)
                    ClimData%S_stdev       = int(15.*1.e3,IntAl)
-                case(3) ! PBL
+                case(3_IntAs) ! PBL
                    ClimData%StartAltitude = int(6.e3,IntAl)
                    ClimData%EndAltitude   = int(10.e3,IntAl)
                    ClimData%S             = int(40.*1.e3,IntAl)
                    ClimData%S_stdev       = int(10.*1.e3,IntAl)
-                case(4) ! PBL
+                case(4_IntAs) ! PBL
                    ClimData%StartAltitude = int(10.e3,IntAl)
                    ClimData%EndAltitude   = int(30.e3,IntAl)
                    ClimData%S             = int(30.*1.e3,IntAl)

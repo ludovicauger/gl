@@ -1,4 +1,4 @@
-SUBROUTINE EMIS_MW(K_ISENSOR,PANGL,PLS,PTS,PSN,PWS,PIC,PEM)
+SUBROUTINE EMIS_MW(K_ISENSOR,PLS,PTS,PSN,PWS,PIC,PEM)
 
 !     PURPOSE.
 !     -------
@@ -7,12 +7,11 @@ SUBROUTINE EMIS_MW(K_ISENSOR,PANGL,PLS,PTS,PSN,PWS,PIC,PEM)
 
 !     INTERFACE.
 !     ---------
-!     call emis_mw(ISENSOR,PANGL,PLS,PTS,PSN,PWS,PEM)
+!     call emis_mw(ISENSOR,PLS,PTS,PSN,PWS,PEM)
 
 !     ARGUMENTS
 !     ---------
 !     ISENSOR - input satellite sensor indicator
-!     PANGL - input satellite nadir angle (deg)
 !     PLS - input model land/sea flag
 !     PTS - input model skin temperature
 !     PSN - input model snow cover
@@ -45,7 +44,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_ISENSOR 
-REAL(KIND=JPRB)                  :: PANGL ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLS 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSN 

@@ -1,5 +1,5 @@
 SUBROUTINE AER_STRFREE &
-  &( KIDIA, KFDIA, KLON   , KLAT, KLEV, &
+  &( KLAT, KLEV, &
   &  PPMB , PT   , PRMODRA, &
   &  PFPATH )
 
@@ -48,7 +48,6 @@ IMPLICIT NONE
 !*       0.1   ARGUMENTS
 !              ---------
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA,KFDIA, KLON
 INTEGER(KIND=JPIM),INTENT(IN) :: KLAT,KLEV
 
 REAL(KIND=JPRB),INTENT(IN) :: PT(KLAT,KLEV), PPMB(KLAT,KLEV)
@@ -108,7 +107,6 @@ DO JI=1,KLAT
 !        J=Jk*(1+Kn)/( (alpha/2*Kn) + 1+Kn )
 !        as Jk=Jc / (2*Kn/alpha)
 !        j=Jc*(1+Kn)/( (2.*Kn/alpha)*((alpha/2*Kn) + 1+Kn) )
-!        
  
 !        conkin=1 (Kn>>1), flux prop to R*R
 !        CONKIN(I,J)=( 1.0 +ZRKNUD )

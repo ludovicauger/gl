@@ -335,7 +335,7 @@ REAL(KIND=JPRB) :: ZDUM(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZDUMSPT(NPROMA)
 
 INTEGER(KIND=JPIM) :: JROF,JKGLO,JFLD
-INTEGER(KIND=JPIM) :: IEND, IENDC, IPCT, IST, ISTC
+INTEGER(KIND=JPIM) :: IEND, IENDC, IST, ISTC
 INTEGER(KIND=JPIM) :: IBL
 INTEGER(KIND=JPIM) :: ICEND, ICENDE
 INTEGER(KIND=JPIM) :: IFIELDS, IFLAG
@@ -370,7 +370,6 @@ IF (LHOOK) CALL DR_HOOK('CPGAD',0,ZHOOK_HANDLE)
 !*       1.    Local scalar initializations.
 !              -----------------------------
 
-IPCT=1
 IF(NSTEP > 0) THEN
   LLRSTEP=.FALSE.
 ELSE
@@ -440,6 +439,7 @@ ISTC=1
 !$OMP& PRIVATE ( ZDUM, ZDUMSPT)&
 !$OMP& PRIVATE ( ZQCHA5L, ZQCHA5M, ZALPH5L, ZALPH5M, ZALPHPL5L, ZALPHPL5M)&
 !$OMP& PRIVATE ( ZLNPR5L, ZLNPR5M, ZRNHPPI5, ZPHI5FL, ZPHI5FM, ZCOEFD5)&
+!$OMP& PRIVATE (ZTNDT) &
 !$OMP& PRIVATE ( ZCOEFA5, ZCOEFAPL5, ZNH15L, ZNH15M )
 
 ! * Allocate some "95" variables (leap-frog scheme only).
@@ -565,7 +565,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
   CALL CPG5_GP( &
    !---------------------------------------------------------------------
    ! - INPUT .
-   & IST,IEND,IPCT,ISTGLO, &
+   & IST,IEND,ISTGLO, &
    & LLADNMI, &
    & GM(IOFF), &
    & OROG(IOFF), &
@@ -627,7 +627,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
   CALL CPG_END_AD( &
    !---------------------------------------------------------------------
    ! - INPUT in TL code.
-   & IST,IEND,ISTC,IENDC,IPCT,ISTGLO,GM(IOFF), &
+   & IST,IEND,ISTC,IENDC,ISTGLO,GM(IOFF), &
    !---------------------------------------------------------------------
    ! - INPUT/OUTPUT in TL code.
    & GFL(1,1,1,IBL),PGMV(1,1,1,IBL),PGMVS(1,1,IBL))
@@ -702,7 +702,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
   IF (LSIMPH.AND.(.NOT.LLADNMI).AND.(NCURRENT_ITER == 0)) THEN
 
     CALL MF_PHYSAD &
-     & (IST,IEND,IPCT,IGL3,IGL4,IOFF,ISTGLO,LRETCFOU,ZDTPHY, &
+     & (IST,IEND,IGL3,IGL4,IOFF,ISTGLO,LRETCFOU,ZDTPHY, &
      & GELAM(IOFF),GEMU(IOFF),GM(IOFF),OROG(IOFF), &
      & PGMV(1,1,YT0%MU,IBL),PGMV(1,1,YT0%MV,IBL),PGMV(1,1,YT0%MT,IBL),&
      & GFL(1,1,YQ%MP,IBL),GFL(1,1,YQ%MPL,IBL),GFL(1,1,YQ%MPM,IBL), &

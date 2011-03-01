@@ -1,4 +1,4 @@
-SUBROUTINE RDPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
+SUBROUTINE RDPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
  & PUT95,PVT95,PTT95,PQT95,PSP95)  
 
 !**** *RDPHTRAJM* - Read out the trajectory at t-dt from work file
@@ -11,8 +11,7 @@ SUBROUTINE RDPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
 !        *CALL* *RDPHTRAJM(...)*
 
 !        Explicit arguments :  KSTEP - time step              (input)
-!        --------------------  KPCT   - packet number         (input)
-!                              KSTA    - start adress         (input)
+!        --------------------  KSTA    - start adress         (input)
 !                              KEND    - end adress           (input)
 !                              KJUMP   - offset into gp array (input)
 !                              KFIELDS - number of fields     (input)
@@ -63,7 +62,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KJUMP 
-INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUT95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVT95(NPROMA,NFLEVG) 

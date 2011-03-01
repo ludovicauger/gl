@@ -44,16 +44,21 @@ USE YEMGEO   , ONLY : ELY
 USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG, NUMP, NSMAX, NMSMAX
 USE YOMMP    , ONLY : NBSETLEV
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMGC    , ONLY : GEMU, GSQM2, RCORI
-USE YOMCST   , ONLY : RA, RPI
+USE YOMGC    , ONLY : RCORI
+USE YOMCST   , ONLY : RPI
 USE YOMLAP   , ONLY : MYMS
 USE YOMJG    , ONLY : ELC, LJB_NONLINEAR_BALANCE_RELAX
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(NFLEVL,NSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR7(NFLEVL,NSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZZP(NFLEVL,NSPEC2) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZGP (NPROMA,6*NFLEVG,(NGPTOT+NPROMA-1)/NPROMA), &
  & ZGP7(NPROMA,6*NFLEVG,(NGPTOT+NPROMA-1)/NPROMA), &
  & ZGPNSU (NPROMA,NFLEVG,(NGPTOT+NPROMA-1)/NPROMA), &
@@ -67,11 +72,13 @@ INTEGER(KIND=JPIM) :: JKGLO, ICEND, IBL, JLEV, INM, JMLOC, IN, IM, JN, &
  & IOFF_VOR, IOFF_DIV, IOFF_U, IOFF_V, IOFF_EW_U, IOFF_EW_V, &
  & IKSTAR, IKSTAR_ELC
  
- REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 REAL(KIND=JPRB) :: ZMEANU(NFLEVL), ZMEANV(NFLEVL) 
 
 REAL(KIND=JPRB) :: ZRELAX
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "einv_trans.h"
@@ -80,12 +87,13 @@ INTERFACE
 END INTERFACE
 
 #include "fkstar.h" 
-!     ------------------------------------------------------------------
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EBALNONLINAD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !      1. Transform to grid space (background)
 
-IF (LHOOK) CALL DR_HOOK('EBALNONLINAD',0,ZHOOK_HANDLE)
 ZDIVL(:,:) = 0.0_JPRB
 
 DO JLEV=1,NFLEVL
@@ -266,5 +274,6 @@ CALL EINV_TRANSAD (PSPVOR=ZVORL, PSPDIV=ZDIVL, LDUVDER=.TRUE., &
 
 PVOR(:,:) = PVOR(:,:) + ZVORL(:,:)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBALNONLINAD',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALNONLINAD

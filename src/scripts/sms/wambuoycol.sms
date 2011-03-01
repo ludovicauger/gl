@@ -1,0 +1,67 @@
+%manual
+Title:          Collocate buoy wave and wind observations
+                with model wave and wind data
+%end
+
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT 2000
+
+#=========================================================================
+##.AUTHOR J. Bidlot 3/3/2006 
+#=========================================================================
+#  Define environment variables and export them.
+#==========================================================================
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+# collocation scripts
+cat > wave_bsdcol << \++end++
+%include <wave_bsdcol>
+++end++
+chmod u+x wave_bsdcol
+
+#==========================================================================
+
+wambsdcol=${WAMBSDCOL:=true}
+
+# model data characterstics:
+############################
+# wave model :
+expver_wave=$EXPVER
+class_wave=$CLASS
+stream_wave=wave
+
+# atmospheric model :
+#if you only want collocation with U and V use the -w flag in wave_bsdcol
+expver_wind=$INIWDEXPVER
+class_wind=$INIWDCLASS
+stream_wind=$INIWDSTREAM
+
+if [[ $wambsdcol = true ]] ; then
+
+# COLLOCATE THE ANALYSIS
+######################## 
+
+#starts the collocation from the first analysis time
+####################################################
+start_yyyymmddhh=$(newdate $BASETIME -$WAMANLEN)
+start_yyyymmddhh=$(newdate $start_yyyymmddhh +6)
+end_yyyymmddhh=$BASETIME
+
+wave_bsdcol -d $start_yyyymmddhh -e $end_yyyymmddhh \
+            -x $expver_wave -c $class_wave -s $stream_wave \
+            -X $expver_wind -C $class_wind -S $stream_wind
+
+
+
+
+## we will need to do the forecasts  !!!!
+
+fi
+
+%include <endt.h>
+

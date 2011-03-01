@@ -1,0 +1,471 @@
+:
+#odbshuffle                version:  20100112
+set  -euxv
+
+#=======================================================================
+#
+# A script for ODB-software (batch version):
+#
+#  (1) to create load balanced ECMA-database from ECMASCR
+#  (2) to create load balanced CCMA-database from ECMA
+#  (3) to perform matchup from CCMA to ECMA databases
+#
+# Usage: odbshuffle -i input_db
+#                   -o output_db
+#                   -n no. PEs to be used  (default=$NPES, max<=no. of pools; auto-adjusted)
+#                   -N no. PEs to be used  (synonym for -n)
+#                   -a no. of (virtual) procs in A-dir  (default=no. of pools in input database)
+#                   -b no. of (virtual) procs in B-dir  (default=1)
+#                   -T no. of timeslots       (default=determined from IFSMODE)
+#                   -L date for left margin in minutes (default=basetime - x ; depends on IFSMODE)
+#                   -R date for right margin in minutes (default=basetime + y ; depends on IFSMODE)
+#                   -F ECMA or CCMA (final traj performed with ECMA=default or CCMA ?)
+#                   -u max no. of updates (default=MXUP_TRAJ)
+#                   -r randomize obs distribution over the globe (default : do not randomize)
+#                   -w weighting method for obs distribution (default = 407)
+#                   -m  (to indicate that reverse matchup is to be performed)
+#                   -l label
+#                   -c subwindow number (>0 when subwindows)
+#                   -s  (to indicate that matchup of sink-variables is to be performed)
+#
+# Author: Sami Saarinen, ECMWF, 17-Sep-1999 (initial interactive version)
+#            -"-          -"-   15-Dec-1999 (prod. vers#1 : ECMA->CCMA & ECMASCR->ECMA)
+#            -"-          -"-   22-Dec-1999 (batch version)
+#            -"-          -"-   17-Jan-2000 (matchup : CCMA->ECMA update)
+#            -"-          -"-   04-Feb-2001 (odbshuffle ECMA->CCMA run internally from IFS)
+#            -"-          -"-   05-Feb-2001 (odb2ecma follows matchup internally if -P is used)
+#            -"-          -"-   26-Nov-2001 (new tables added due to BUFR2ODB)
+#            -"-          -"-   20-Dec-2001 (BUFR2ODB support i.e. in-place update of ECMA from bufr2odb)
+#            -"-          -"-   27-Jan-2005 (Add option -m to perform reverse matchup of ECMA->CCMA)
+#            -"-          -"-   27-Jan-2005 (Removal of obsolete -P and -c options)
+#            -"-          -"-   02-Feb-2005 (Add -l option)
+#            -"-          -"-   13-Feb-2007 (Run odbprune when necessary)
+#            -"-          -"-   23-Nov-2007 (-s option : matchup of sink-variables)
+#            -"-          -"-   12-May-2008 (thecase=matchupsink not [just] matchup when using -s option)
+#
+#=======================================================================
+
+set  +v
+
+CMD=$(basename $0)
+PARAMS="$@"
+FLAGS=i:o:n:a:b:N:T:L:R:F:u:rw:ml:c:s
+PRINT_FLAGS=$(echo $FLAGS | sed 's/://g')
+
+usage="Usage: $CMD [-${PRINT_FLAGS}]"
+
+#
+# Parse arguments
+#
+
+thecase=none
+na=0
+nb=0
+nab=0
+npools=0
+input_db=none
+output_db=none
+mxup_traj=$MXUP_TRAJ
+obs_randomize=""
+wtmethod=407
+subwindows=0
+
+ifsmode=$(echo $IFSMODE | cut -c1-2)
+if [[ $ifsmode = 4d  ||  $IFSMODE = @(3d_fgat|early_delivery) ]] ; then
+  tslotmin=$(( $TSLOTSEC / 60 ))
+  n4dmin=$(( WINDOW_LENGTH_4D * 60 ))
+  tslots=$(( n4dmin / tslotmin + 1 ))
+else
+  tslots=1
+fi
+
+mhalf_period=$(( PERIOD * 30 ))
+if [[ $IFSMODE = 3d_inc ]] || [[ $IFSMODE = 3d_skf ]] || \
+   [[ $IFSMODE = 4d_skf && $FSFAMILY = "/sv" && $HESSTYPE != 4d ]] ; then
+  left_margin=$(( 1 - mhalf_period ))
+  right_margin=${mhalf_period}
+else
+  right_margin=$(( 60*(WINDOW_LENGTH_4D - WINDOW_OFFSET_4D) ))
+  left_margin=$(( right_margin - 60*WINDOW_LENGTH_4D ))
+fi
+
+fintraj=ECMA
+revmatchup=0
+label=""
+sink=0
+sinkarg=""
+matchup=matchup
+
+abort=no
+while getopts ${FLAGS} i
+do
+#  echo '$i='"$i : $OPTARG"
+  case $i in
+  i)	input_db="$OPTARG";;
+  o)	output_db="$OPTARG";;
+  n|N)	export NPES="$OPTARG";;
+  a)	na="$OPTARG";;
+  b)	nb="$OPTARG";;
+  T)	tslots="$OPTARG";;
+  L)	left_margin="$OPTARG";;
+  R)	right_margin="$OPTARG";;
+  F)	fintraj="$OPTARG";;
+  u)	mxup_traj="$OPTARG";;
+  r)    obs_randomize="-r";;
+  w)	wtmethod="$OPTARG";;
+  m)	revmatchup=1;;
+  c)    subwindows="$OPTARG";;
+  l)	label=".$OPTARG";;
+  s)	sink=1; sinkarg="-s"; matchup=matchupsink;;
+  \?)   abort=yes; break;;
+  esac
+done
+
+#
+# Detect case from input_db & output_db
+#
+
+input_dir=$WDIR/$input_db
+output_dir=$WDIR/$output_db
+
+input_db=$(echo "$input_db" | perl -pe 's/\..*//')
+output_db=$(echo "$output_db" | perl -pe 's/\..*//')
+
+if [[ "$abort" = "no" ]] ; then
+  if [[ "$input_db" = "ECMASCR" && "$output_db" = "ECMA" ]] ; then
+    thecase=screen
+  elif [[ "$input_db" = "ECMA" && "$output_db" = "CCMA" ]] ; then
+    if [[ $revmatchup -eq 0 ]] ; then
+      thecase=minim
+    else # reverse matchup
+      thecase=revmatchup
+    fi
+  elif [[ "$input_db" = "CCMA" && "$output_db" = "ECMA" ]] ; then
+    thecase=$matchup
+  elif [[ "$input_db" = "ECMA" && "$output_db" = "ECMA" ]] ; then
+    thecase=bufr2odb
+  else
+    echo "***Error: Conflicting input ($input_db) and output ($output_db) databases"
+    abort=yes
+  fi
+fi
+
+#
+# Check existence of directories
+#
+
+if [[ ! -d $input_dir ]] ; then
+  echo "*** Error: Input directory '$input_dir' for database '$input_db' does not exist"
+  abort=yes
+fi
+
+if [[ "$abort" = "no" ]] && [[ "$output_dir" = "" ]] ; then
+  output_dir=$(echo $input_dir | awk -F/ '{for(i=2;i<NF;i++) printf("/%%s",$i);}')
+  output_dir="${output_dir}/$output_db"
+fi
+
+if [[ "$abort" = "no" ]] && [[ ! -d "$output_dir" ]] ; then
+  mkdir -p $output_dir || abort=yes
+  if [[ "$abort" = "yes" ]] ; then
+    echo "*** Error: Cannot create output directory '$output_dir' for database '$output_db'"
+  fi
+fi
+
+if [[ "$abort" = "no" ]] ; then
+  ddfile_in=$input_dir/${input_db}.dd
+  if [[ -f $ddfile_in ]] ; then
+    npools_in=$(head -5 $ddfile_in | tail -1)
+  else
+    npools_in=0
+  fi
+  ddfile_out=$output_dir/${output_db}.dd
+  if [[ -f $ddfile_out ]] ; then
+    npools_out=$(head -5 $ddfile_out | tail -1)
+  else
+    npools_out=0
+  fi
+  # select largest of {npools_in,npools_out}
+  if [[ $npools_in -gt $npools_out ]] ; then
+    npools=$npools_in
+  else
+    npools=$npools_out
+  fi
+  ddfile=$ddfile_in
+  [[ $thecase = $matchup ]] && ddfile=$ddfile_out
+  if [[ -f $ddfile ]] ; then
+    if [[ ${BASETIME:-no} = no ]] ; then
+      yyyymmddhh=$(head -4 $ddfile | tail -1 | awk '{printf("%%8.8d%%2.2d\n",$1,$2/10000);}')
+    else
+      yyyymmddhh=$BASETIME
+    fi
+    export ODB_ANALYSIS_DATE=$(echo $yyyymmddhh | cut -c1-8)
+    export ODB_ANALYSIS_TIME="$(echo $yyyymmddhh | cut -c9-10)0000"
+  else
+    echo "***Error: Data dictionary file '$ddfile' not found"
+    abort=yes
+  fi
+  if [[ $na -eq 0 ]] || [[ $nb -eq 0 ]] ; then
+    na=$npools
+    nb=1
+  fi
+  nab=$(( $na * $nb ))
+#  [[ $NPES -gt $nab    ]] && export NPES=$nab
+#  [[ $NPES -gt $npools ]] && export NPES=$npools
+fi
+
+#
+# Abort if on error
+#
+
+echo "==> Input-DB  = '$input_db'"
+echo "==> Input     = '$input_dir'"
+echo "==> Output-DB = '$output_db'"
+echo "==> Output    = '$output_dir'"
+echo "==> Case      = '$thecase'"
+echo "==> FinTraj-DB= '$fintraj'"
+echo "==> npools=$npools, nab=$nab, na=$na, nb=$nb, NPES=$NPES"
+
+shift `expr $OPTIND - 1`
+
+if [[ $# -ne 0 || "$abort" = "yes" ]] ; then
+  echo "$usage" >&2
+#  echo "Flags:"
+  exit 1
+fi
+
+#=======================================================================
+# Silence Dr.Hook
+#=======================================================================
+
+export DR_HOOK_SHOW_PROCESS_OPTIONS=${DR_HOOK_SHOW_PROCESS_OPTIONS:=0}
+export DR_HOOK_SILENT=${DR_HOOK_SILENT:=1}
+
+#=======================================================================
+# Enable/Disable heap allocation profiling
+#=======================================================================
+
+#export EC_PROFILE_HEAP=1  # Enabled
+export EC_PROFILE_HEAP=0  # Disabled
+
+#
+# Get going
+#
+
+set +x
+
+#-- a bit more debugging from ODB's getdb/putdb ...
+#   the value if > 0 indicates proc id [1..$NPES]
+#   if == -1, then all procs output!
+#export ODB_CTX_DEBUG=1
+
+#-- Want ODB-tracing ?
+tracefile_prefix=$WDIR/trace.odbshuffle.$thecase
+rm -f $tracefile_prefix.* || :
+#export ODB_TRACE_FILE=$tracefile_prefix.%%d
+#export ODB_TRACE_FLUSH_FREQ=1
+#-- all procs
+#export ODB_TRACE_PROC=-1
+#-- PE#1 (f.ex.)
+#export ODB_TRACE_PROC=1
+#-- none of the PEs (the default)
+#export ODB_TRACE_PROC=0
+
+cd $input_dir
+
+args="-a$na -b$nb -B$yyyymmddhh -L$left_margin -R$right_margin \
+ -T$tslots -u$mxup_traj -w$wtmethod $obs_randomize $sinkarg"
+
+if [[ $thecase = bufr2odb ]] ; then
+  export ODB_ECMA_CREATE_POOLMASK=1
+  export ODB_ECMA_POOLMASK_FILE=$WDIR/poolmask.ECMA
+  [[ -f $ODB_ECMA_POOLMASK_FILE ]] && rm -f $ODB_ECMA_POOLMASK_FILE
+  export ODB_REPRODUCIBLE_SEQNO=${ODB_REPRODUCIBLE_SEQNO:=4}
+  export ODB_SRCPATH_ECMA=$input_dir
+  export ODB_DATAPATH_ECMA=$input_dir
+  export ODB_SRCPATH_ECMA=$output_dir
+  export ODB_DATAPATH_ECMA=$output_dir
+  args="-iECMA -oECMA $args"
+elif [[ $thecase = screen ]] ; then
+  export ODB_ECMA_CREATE_POOLMASK=1
+  export ODB_ECMA_POOLMASK_FILE=$WDIR/poolmask.ECMA
+  [[ -f $ODB_ECMA_POOLMASK_FILE ]] && rm -f $ODB_ECMA_POOLMASK_FILE
+  export ODB_SRCPATH_ECMASCR=$input_dir
+  export ODB_DATAPATH_ECMASCR=$input_dir
+  export ODB_SRCPATH_ECMA=$output_dir
+  export ODB_DATAPATH_ECMA=$output_dir
+  args="-iECMASCR -oECMA $args"
+elif [[ $thecase = minim ]] ; then
+  export ODB_CCMA_CREATE_POOLMASK=1
+  export ODB_CCMA_POOLMASK_FILE=$WDIR/poolmask.CCMA
+  [[ -f $ODB_CCMA_POOLMASK_FILE ]] && rm -f $ODB_CCMA_POOLMASK_FILE
+  export ODB_SRCPATH_ECMA=$input_dir
+  export ODB_DATAPATH_ECMA=$input_dir
+  export ODB_SRCPATH_CCMA=$output_dir
+  export ODB_DATAPATH_CCMA=$output_dir
+  args="-iECMA -oCCMA $args"
+elif [[ $thecase = revmatchup ]] ; then
+  export ODB_SRCPATH_ECMA=$input_dir
+  export ODB_DATAPATH_ECMA=$input_dir
+  export ODB_SRCPATH_CCMA=$output_dir
+  export ODB_DATAPATH_CCMA=$output_dir
+  args="-iECMA -oCCMA $args -m -c$subwindows"
+  if [[ $subwindows -gt 0 ]] ; then
+#AF add seqnos adjustment of CCMA
+   export CD_KEEP=`pwd`
+   cd $output_dir
+   run_parallel ${BINS}/revert_seqnos.x CCMA
+   cd $CD_KEEP
+  fi 
+elif [[ $thecase = $matchup ]] ; then
+  export ODB_SRCPATH_CCMA=$input_dir
+  export ODB_DATAPATH_CCMA=$input_dir
+  export ODB_SRCPATH_ECMA=$output_dir
+  export ODB_DATAPATH_ECMA=$output_dir
+  args="-iCCMA -oECMA $args -F$fintraj"
+fi
+
+#=======================================================================
+# Need to run odbprune ?
+#=======================================================================
+
+odbprune_db=none
+if [[ ${ODB_IO_BACKUP_ENABLE:=0} -eq 0 ]] ; then
+  if [[ $thecase = screen ]] ; then
+    odbprune_db="ECMASCR ECMA"
+  elif [[ $thecase = minim ]] ; then
+    odbprune_db="CCMA ECMA"
+  elif [[ $thecase = revmatchup ]] ; then
+    odbprune_db="CCMA ECMA"
+  elif [[ $thecase = $matchup ]] ; then
+    if [[ $sink -eq 0 ]] ; then
+      odbprune_db="CCMA ECMA"
+    fi
+  elif [[ $thecase = bufr2odb ]] ; then
+    odbprune_db="ECMA"
+  fi
+fi
+
+#=======================================================================
+# In case of $ODB_IO_METHOD=4, consider only non-BUFR related tables
+# -- except in "matchup", where we need to load only those tables
+#    which are present in the (smaller) i.e. CCMA database
+# -- except in "screen", where ECMA & ECMASCR should have ALL tables
+#    in principle exchanged
+#=======================================================================
+
+if [[ $thecase = screen ]] ; then
+  tables='*'
+elif [[ $thecase = $matchup ]] ; then
+  if [[ $sink -eq 0 ]] ; then
+    ddfile=$WDIR/CCMA/CCMA.dd
+    if [[ -s $ddfile ]] ; then
+      tables="$(egrep '^@' $ddfile | awk '{print $1}' | perl -pe 's#\@#/#g; s#\s*$##')/"
+    fi
+  else
+    tables="/desc/poolmask/timeslot_index/index/hdr/sat/atovs/atovs_pred/"
+  fi
+elif [[ $thecase = revmatchup ]] ; then
+   tables="/timeslot_index/index/hdr/body/"
+else
+  tables='* except /bufr/'
+fi
+
+export ODB_CONSIDER_TABLES="$tables"
+
+#=======================================================================
+#-- Remove any data files from the previous runs
+#=======================================================================
+
+if [[ $thecase = screen ]] || \
+   [[ $thecase = minim  ]] ; then
+  rm -rf $output_dir
+  mkdir -p $output_dir || {
+    echo "*** Error: Cannot create output directory '$output_dir' for database '$output_db'"
+    exit 1
+  }
+fi
+
+#=======================================================================
+#   Create IOASSIGN
+#=======================================================================
+
+export IOASSIGN=$WDIR/IOASSIGN.$thecase
+rm -f $IOASSIGN
+cat /dev/null > $IOASSIGN
+
+if [[ $thecase = bufr2odb ]] ; then
+  export ODB_IO_GRPSIZE=$(grpsize ECMA)
+  cat $WDIR/ECMA/ECMA.IOASSIGN >> $IOASSIGN
+elif [[ $thecase = screen ]] ; then
+  export ODB_IO_GRPSIZE=$(grpsize ECMASCR)
+  cat $WDIR/ECMASCR/ECMASCR.IOASSIGN >> $IOASSIGN
+  create_ioassign -l ECMA -d $WDIR/ECMA -n $npools -x
+  cat $WDIR/ECMA/ECMA.IOASSIGN >> $IOASSIGN
+elif [[ $thecase = minim ]] ; then
+  export ODB_IO_GRPSIZE=$(grpsize ECMA)
+  cat $WDIR/ECMA/ECMA.IOASSIGN >> $IOASSIGN
+  create_ioassign -l CCMA -d $WDIR/CCMA -n $npools
+  cat $WDIR/CCMA/CCMA.IOASSIGN >> $IOASSIGN
+elif [[ $thecase = revmatchup ]] ; then
+  cat $input_dir/ECMA.IOASSIGN >> $IOASSIGN
+  cat $WDIR/CCMA/CCMA.IOASSIGN >> $IOASSIGN
+elif [[ $thecase = $matchup ]] ; then
+  export ODB_IO_GRPSIZE=$(grpsize ECMA)
+  cat $WDIR/CCMA/CCMA.IOASSIGN >> $IOASSIGN
+  cat $output_dir/ECMA.IOASSIGN >> $IOASSIGN
+fi
+
+#
+# Execute
+#
+
+pwd
+ls -ltr
+
+export DR_HOOK_PROFILE=$WDIR/drhook.odbshuffle.$thecase$label
+
+rc=0
+run_parallel ${BINS}/shuffle.x $args || rc=$?
+
+#--------------------------------------------------------------------
+# Run odbprune, if required
+#--------------------------------------------------------------------
+
+if [[ $rc -eq 0 && "$odbprune_db" != "none" ]] ; then
+  thisdir=$(pwd)
+  cd $WDIR
+  errfile=errfile.$$
+  rm -f $errfile
+  for x in $odbprune_db
+  do
+    if [[ $x = CCMA ]] ; then
+      odbprune -i $x || touch $errfile &
+    elif [[ $x = @(ECMA|ECMASCR) ]] ; then
+      for d in $(\ls -C1d $x.* 2>/dev/null || :)
+      do
+        if [[ -d $d && -f $d/$x.dd ]] ; then
+          odbprune -i $x || touch $errfile &
+        fi
+      done
+      wait
+    fi
+  done
+  wait
+  if [[ -f $errfile ]] ; then
+    echo "***Error: odbprune failed for one or more database(s) under $WDIR"
+    rc=123
+  fi
+  cd $thisdir
+fi
+
+#--------------------------------------------------------------------
+if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1 ]] ; then
+  head -100 ${DR_HOOK_PROFILE}.1 || :
+fi
+if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1-mem ]] ; then
+  head -100 ${DR_HOOK_PROFILE}.1-mem || :
+fi
+
+cat $tracefile_prefix.* 2>/dev/null || true
+
+exit $rc

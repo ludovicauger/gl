@@ -1,7 +1,5 @@
-SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,&
-&                       LDLINEAR_GRID,LDSPLIT,&
-&                       KAPSETS,KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS,LDGRIDONLY)
-
+SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
+ & KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS,PWEIGHT,LDGRIDONLY)  
 !**** *ESETUP_TRANS* - Setup transform package for specific resolution
 
 !     Purpose.
@@ -15,21 +13,22 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,&
 !     ----------
 !     CALL ESETUP_TRANS(...)
 
-!     Explicit arguments : KLOEN,LDSPLIT,KAPSETS are optional arguments
+!     Explicit arguments : KLOEN,LDSPLIT,LDLINEAR_GRID are optional arguments
 !     -------------------- 
 !     KSMAX - spectral truncation required
 !     KDGL  - number of Gaussian latitudes
 !     KLOEN(:) - number of points on each x-row in C+I area if LNOEXTZ
 !                 or in C+I+E area otherwise
 !     LDSPLIT - true if split latitudes in grid-point space [false]
-!     KAPSETS - Number of apple sets in the distribution [0]
+!     LDLINEAR_GRID - true if linear grid
 !     KTMAX - truncation order for tendencies?
-!     LDGRIDONLY - true if only grid space is required
-
+!     KRESOL - the resolution identifier
 !     KSMAX,KDGL,KTMAX and KLOEN are GLOBAL variables desribing the resolution
 !     in spectral and grid-point space
+!     LDGRIDONLY - true if only grid space is required
 
-!     LDSPLIT and KAPSETS describe the distribution among processors of
+
+!     LDSPLIT describe the distribution among processors of
 !     grid-point data and has no relevance if you are using a single processor
  
 !     Method.
@@ -51,27 +50,32 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,&
 !     Modifications.
 !     --------------
 !        Original : 00-03-03
-!        02-04-11 A. Bogatchev : Passing of TCDIS
-!        15-11-07 A.Nmiri      : Phasing with TFL 32R3
+!        02-04-11 A. Bogatchev: Passing of TCDIS
+!        02-11-14 C. Fischer: soften test on KDGL
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Nmiri       15-Nov-2007 Phasing with TFL 32R3
+!        A.Bogatchev   16-Sep-2010 Phasing cy37
 
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
 ! Dummy arguments
-
-INTEGER(KIND=JPIM) ,INTENT(IN) :: KSMAX,KDGL
-INTEGER(KIND=JPIM) ,INTENT(IN) :: KMSMAX, KDGUX
-
-REAL(KIND=JPRB)    ,OPTIONAL,INTENT(IN) :: PEXWN, PEYWN
-REAL(KIND=JPRB)    ,OPTIONAL,INTENT(IN) :: PTCDIS
-LOGICAL   ,OPTIONAL,INTENT(IN) :: LDSPLIT
-LOGICAL   ,OPTIONAL,INTENT(IN) :: LDLINEAR_GRID
-INTEGER(KIND=JPIM) ,OPTIONAL,INTENT(IN) :: KAPSETS
-INTEGER(KIND=JPIM) ,OPTIONAL,INTENT(OUT):: KRESOL
-INTEGER(KIND=JPIM) ,OPTIONAL,INTENT(IN) :: KTMAX
-INTEGER(KIND=JPIM) ,INTENT(IN) :: KLOEN(:)
-LOGICAL   ,OPTIONAL,INTENT(IN):: LDGRIDONLY
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMSMAX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLOEN(:) 
+LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDLINEAR_GRID 
+LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDSPLIT 
+LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDGRIDONLY
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KTMAX 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KRESOL 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PEXWN 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PEYWN 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PTCDIS 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PWEIGHT(:)
 
 END SUBROUTINE ESETUP_TRANS

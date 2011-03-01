@@ -17,7 +17,7 @@ CREATE VIEW obsort_radar AS
     FROM index, hdr, sat, radar
    WHERE obstype = $radar
      AND (   ($all = 1)
-	  OR ($all = 0 AND status.active = 1)
+	  OR ($all = 0 AND report_status.active = 1)
 	  OR ($all = 2 AND zone@hdr = 1) )
      AND  paral($pe, target)
 ;

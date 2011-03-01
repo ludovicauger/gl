@@ -51,19 +51,29 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL
 USE YOMSP    , ONLY : SPA1
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUVAVG(NFLEVL,2) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSIGN 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EINTFAC',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1. Copy
 !           ----
 
-IF (LHOOK) CALL DR_HOOK('EINTFAC',0,ZHOOK_HANDLE)
 IF (KSIGN /= 1.AND.KSIGN /= -1) THEN
   WRITE(6,*) ' KSIGN MUST BE 1 OR -1 IN *EINTFAC*'
   CALL ABOR1('EINTFAC : KSIGN MUST BE 1 OR -1')
@@ -79,5 +89,7 @@ ELSE
     SPA1(JLEV,2) = PUVAVG(JLEV,2)
   ENDDO
 ENDIF
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EINTFAC',1,ZHOOK_HANDLE)
 END SUBROUTINE EINTFAC

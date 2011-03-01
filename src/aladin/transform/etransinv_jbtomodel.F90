@@ -39,27 +39,26 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM     , ONLY : NPROMA, NSPEC2, NFLSUR
 USE YOMMP      , ONLY : NBSETLEV
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     Arguments
-
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPEC(NFLSUR,NSPEC2)
-REAL(KIND=JPRB)   ,INTENT(OUT)    :: PREEL(:,:,:) 
-! === END OF INTERFACE BLOCK ===
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREEL(:,:,:) 
 
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "einv_trans.h"
 END INTERFACE
 
-
 !     ------------------------------------------------------------------
-
-!     Get the grid definition
-
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_JBTOMODEL',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     Transform to grid space
 

@@ -25,6 +25,7 @@ subroutine rttov_scatt_setupindex (&
 !                         : style consistency.
 ! 11/11/2007 Alan Geer    : RTTOV9 version, cleaned.
 ! 06/06/2008 Alan Geer    : Added optional channel subsetting 
+! 26/02/2009 W. Bell      : Changes for Windsat. 
 
 !* KIND     
 use parkind1,    only : jpim, jprb
@@ -70,10 +71,12 @@ do i_prof = 1, nprofiles
     ! The following 3 conditions must all hold in order to be same frequency as 
     ! previous channel:
     !   1) Same central wave number as previous channel
-    !   2) Polarization ID eq 4 or 5 (single V or H polarisation only)
+    !   2) Polarization ID eq 4,5,6 or 7 (V or H pol only, or 3rd/4th stokes)
     !   3) Polarization ID different from last channel
+    
     if ( (cwn /= old_cwn) .or. &
-      & ((polid /= 4) .and. (polid /= 5)) .or. (polid == old_polid) ) then  
+      & ( (polid /= 4) .and. (polid /= 5) .and. (polid /= 6) .and. (polid /= 7) ) &
+      & .or. (polid == old_polid) ) then  
 
       i_freq = i_freq + 1
 

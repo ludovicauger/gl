@@ -8,6 +8,14 @@ MieCoreScan --do_atm_db_scan `ls $ATMDBDIR/$SCENE/*.asc` \
 # \
 #            --NoPoissonNoise
 
+# Possible commandline switches:
+#        --do_ground_echo_scan
+#        --do_atm_db_scan
+#        --AccdPrintSignal
+#        --NoPoissonNoise
+#        --NoErrorMultiplier
+
+
 #MieCoreScan --do_atm_db_scan \
 #            knmi_file.asc \
 #            ../input_data/rangebin_defs/rangebins_wvm_tr_nozwc2.txt

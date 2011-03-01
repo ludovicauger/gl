@@ -11,6 +11,11 @@ program TestProfileInterpolate
   !      30-Jun-2006  D. Tan       Null use of ParKind1 module
   !      16-Oct-2007  J. de Kloe   added tests for handling cases with 
   !                                zero or 1 valid datapoints in the profile
+  !      14-Aug-2009  J. de Kloe   add some explicit spaces between numbers
+  !                                in a print statement, to prevent the sgi
+  !                                f90 compiler to add commas between the
+  !                                numbers (which breaks our testsuite!)
+  !
   !---------------------------------------------------
   !  #]
   !  #[ Used modules
@@ -240,7 +245,8 @@ program TestProfileInterpolate
      if (missing_real(val5)) val5 = -4._r8_
      if (missing_real(val6)) val6 = -4._r8_
      write (fileunit,*) wanted_z,val1,val2,val3,val4,val5,val6
-     print *,"wanted_z = ",wanted_z," val = ",val1,val2,val3,val4,val5,val6
+     print *,"wanted_z = ",wanted_z,&
+          " val = ",val1," ",val2," ",val3," ",val4," ",val5," ",val6
   END DO
 
   close(fileunit)

@@ -29,9 +29,7 @@ SUBROUTINE gpscalc_refrac2d(KLEV,  &
 
 !**   METHOD
 !     ------
-!    
 !     1) calculate the dry and wey refractivity terms and add them. 
-!    
 
 !**   EXTERNALS
 !     ---------

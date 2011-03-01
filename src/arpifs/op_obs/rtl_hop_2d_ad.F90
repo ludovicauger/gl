@@ -458,19 +458,17 @@ SUBROUTINE RTL_HOP_2D_AD(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,        &
  DO JHORIZ = 1, KHORIZ
 
    CALL PPOBSAAD(KDLEN,KLEN,ILSAT,'RTL',KOBSTYPE,ICOUNTX,ZPRES,      &
-    & POROG5(:,JHORIZ),PPRESH(:,:,JHORIZ),PPRESF(:,:,JHORIZ),        &
-    & PPXP(:,:,:,JHORIZ),PPXPD(:,:,:,JHORIZ),                        &
+    & POROG5(:,JHORIZ),PPXP(:,:,:,JHORIZ),PPXPD(:,:,:,JHORIZ),       &
     & PUF(:,:,JHORIZ),PVF(:,:,JHORIZ),PTF(:,:,JHORIZ),               &
     & PQF(:,:,JHORIZ),PO3F(:,:,JHORIZ),                              &
     & PCLWF(:,:,JHORIZ),PCIWF(:,:,JHORIZ),PCCF(:,:,JHORIZ),          &
     & PTSTAR(:,JHORIZ),PT0(:,JHORIZ),                                &
     & PLNPR(:,:,JHORIZ),PALPH(:,:,JHORIZ),                           &
-    & NPNAV_RTL,ZTQOZPP(:,:,:,JHORIZ),                                   &
+    & NPNAV_RTL,ZTQOZPP(:,:,:,JHORIZ),                               &
     & PPRESH5(:,:,JHORIZ),PPRESF5(:,:,JHORIZ),                       &
     & PPXP5(:,:,:,JHORIZ),PPXPD5(:,:,:,JHORIZ),                      &
     & PUF5(:,:,JHORIZ),PVF5(:,:,JHORIZ),PTF5(:,:,JHORIZ),            &
-    & PQF5(:,:,JHORIZ),PO3F5(:,:,JHORIZ),                            &
-    & PCLWF5(:,:,JHORIZ),PCIWF5(:,:,JHORIZ),PCCF5(:,:,JHORIZ),       &
+    & PQF5(:,:,JHORIZ),PO3F5(:,:,JHORIZ),PCCF5(:,:,JHORIZ),          &
     & PTSTAR5(:,JHORIZ),PT05(:,JHORIZ),                              &
     & PLNPR5(:,:,JHORIZ),PALPH5(:,:,JHORIZ)) 
 

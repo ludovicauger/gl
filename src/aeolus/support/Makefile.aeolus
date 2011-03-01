@@ -4,8 +4,15 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     17-Feb-2005              #
-#    last change: 26-Jan-2009              #
 #------------------------------------------#
+
+#--------------------------------------------------------------------------#
+# Modifications:                                                           #
+#   15-Jun-2009 J. de Kloe move GetByteSizeDefaultInteger.F90              #
+#                          GetByteSizeInt.c and GetByteSizeLong.c from     #
+#                          BUFR_install/ to support/                       #
+#   31-Mar-2010 J. de Kloe add use of logging module in profileinterpolate #
+#--------------------------------------------------------------------------#
 
 # General settings and compiler options
 include  ../Makeoptions
@@ -59,6 +66,10 @@ EXECUTABLE15= TestTempFileHandling
 EXECUTABLE16= TestGnuPlotModule
 EXECUTABLE17= TestGnuPlotModule2
 EXECUTABLE18= test_binning_1D
+EXECUTABLE19= GetByteSizeDefaultInteger
+EXECUTABLE20= GetByteSizeLong
+EXECUTABLE21= GetByteSizeInt
+
 
 # objects needed by each executable
 OBJECTS_COMMON = parkind1.o
@@ -83,7 +94,8 @@ OBJECTS12   = $(OBJECTS_COMMON) logging.o numerics.o stringtools.o \
               c_support.o f90_c_support.o
 OBJECTS13   = $(OBJECTS_COMMON) profileinterpolate.o lunmanager.o \
               interp1.o errorhandler.o numerics.o compiler_features.o \
-              stringtools.o
+              stringtools.o logging.o datetimemod.o aeolusconstants.o \
+              c_support.o f90_c_support.o
 OBJECTS14   = $(OBJECTS_COMMON) latlon_handling.o numerics.o errorhandler.o \
               $(EELIBWRAPPER) stringtools.o c_support.o f90_c_support.o \
               compiler_features.o
@@ -97,6 +109,11 @@ OBJECTS16   = $(OBJECTS_COMMON) gnuplot_module.o errorhandler.o \
 OBJECTS17   = $(OBJECTS16)
 OBJECTS18   = $(OBJECTS_COMMON) binning.o numerics.o errorhandler.o \
               lunmanager.o stringtools.o compiler_features.o
+# the next 3 need no external objects
+OBJECTS19   =
+OBJECTS20   =
+OBJECTS21   =
+
 
 # make all test programs when make is used without options
 all: $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)  \
@@ -104,7 +121,8 @@ all: $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)  \
      $(EXECUTABLE7)  $(EXECUTABLE8)  $(EXECUTABLE9)  \
      $(EXECUTABLE10) $(EXECUTABLE11) $(EXECUTABLE12) \
      $(EXECUTABLE13) $(EXECUTABLE14) $(EXECUTABLE15) \
-     $(EXECUTABLE16) $(EXECUTABLE17) $(EXECUTABLE18)
+     $(EXECUTABLE16) $(EXECUTABLE17) $(EXECUTABLE18) \
+     $(EXECUTABLE19) $(EXECUTABLE20) $(EXECUTABLE21)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -215,6 +233,15 @@ $(EXECUTABLE18): $(EXECUTABLE18).o $(OBJECTS18)
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE18) \
                 $(EXECUTABLE18).o $(OBJECTS18)
 
+$(EXECUTABLE19): $(EXECUTABLE19).o
+	$(LINK) $(LINKFLAGS) -o $(EXECUTABLE19) $(EXECUTABLE19).o
+
+$(EXECUTABLE20): $(EXECUTABLE20).o
+	$(CLINK) $(CLINKFLAGS) -o $(EXECUTABLE20) $(EXECUTABLE20).o
+
+$(EXECUTABLE21): $(EXECUTABLE21).o
+	$(CLINK) $(CLINKFLAGS) -o $(EXECUTABLE21) $(EXECUTABLE21).o
+
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 
@@ -251,6 +278,12 @@ $(EXECUTABLE16).o: $(EXECUTABLE16).F90 $(OBJECTS16)
 $(EXECUTABLE17).o: $(EXECUTABLE17).F90 $(OBJECTS17)
 
 $(EXECUTABLE18).o: $(EXECUTABLE18).F90 $(OBJECTS18)
+
+$(EXECUTABLE19).o: $(EXECUTABLE19).F90 $(OBJECTS19)
+
+$(EXECUTABLE20).o: $(EXECUTABLE20).c   $(OBJECTS20)
+
+$(EXECUTABLE21).o: $(EXECUTABLE21).c   $(OBJECTS21)
 
 datetimemod.o: $(OBJECTS_COMMON) datetimemod.F90 numerics.o errorhandler.o
 
@@ -298,7 +331,10 @@ logging.o: $(OBJECTS_COMMON) logging.F90 numerics.o stringtools.o \
            lunmanager.o datetimemod.o aeolusconstants.o compiler_features.o \
            c_support.o f90_c_support.o errorhandler.o
 
-profileinterpolate.o: $(OBJECTS_COMMON) interp1.o errorhandler.o numerics.o
+profileinterpolate.o: $(OBJECTS_COMMON) interp1.o errorhandler.o numerics.o \
+                      lunmanager.o compiler_features.o \
+                      stringtools.o logging.o datetimemod.o aeolusconstants.o \
+                      c_support.o f90_c_support.o
 
 latlon_handling.o: $(OBJECTS_COMMON) numerics.o errorhandler.o \
                    stringtools.o c_support.o f90_c_support.o
@@ -356,6 +392,7 @@ clean:
 	$(RM) $(RMFLAGS) $(EXECUTABLE10) $(EXECUTABLE11) $(EXECUTABLE12)
 	$(RM) $(RMFLAGS) $(EXECUTABLE13) $(EXECUTABLE14) $(EXECUTABLE15)
 	$(RM) $(RMFLAGS) $(EXECUTABLE16) $(EXECUTABLE17) $(EXECUTABLE18)
+	$(RM) $(RMFLAGS) $(EXECUTABLE19) $(EXECUTABLE20) $(EXECUTABLE21)
 
 # remove the symlinks only !
 # but don't remove the eecfi related symlink, since that one is 

@@ -1,24 +1,5 @@
 SUBROUTINE INCLI5
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
-USE YOMCT0   , ONLY : NQUAD
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCST   , ONLY : RPI      ,RG
-USE YOMLEG   , ONLY : RMU
-USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTAGP   ,VALH     ,VBH      ,&
- & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
-USE YOMGC    , ONLY : GELAM    ,GELAT    ,GM
-USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
- & NTPMER   ,NTPGLA   ,NTPLAC   ,NPINT    ,ELONSW   ,&
- & ELATNE   ,EDLON    ,EDLAT    ,SMASK    ,SMANQ    ,&
- & SVEG     ,LZ0THER  ,SFCZ0    ,STHER    ,SALBN    ,SALBX    ,&
- & SALBG    ,SEMIN    ,SEMIX    ,SEMIG    ,SDEPN    ,&
- & SDEPX    ,SARGN    ,SARGX    ,SSABN    ,SSABX    ,&
- & SRSMN    ,SRSMX    ,SZZ0U    ,SZZ0D    ,SZZ0N  
-
 !**** *INCLI5*
 
 !     PURPOSE
@@ -125,6 +106,24 @@ USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
 !     F. Taillefer 09-06-02 add LZ0THER
 !     K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
+USE YOMCT0   , ONLY : NQUAD
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMCST   , ONLY : RPI      ,RG
+USE YOMLEG   , ONLY : RMU
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTAGP   ,VALH     ,VBH      ,&
+ & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
+USE YOMGC    , ONLY : GELAM    ,GELAT    ,GM
+USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
+ & NTPMER   ,NTPGLA   ,NTPLAC   ,NPINT    ,ELONSW   ,&
+ & ELATNE   ,EDLON    ,EDLAT    ,SMASK    ,SMANQ    ,&
+ & SVEG     ,LZ0THER  ,SFCZ0    ,STHER    ,SALBN    ,SALBX    ,&
+ & SALBG    ,SEMIN    ,SEMIX    ,SEMIG    ,SDEPN    ,&
+ & SDEPX    ,SARGN    ,SARGX    ,SSABN    ,SSABX    ,&
+ & SRSMN    ,SRSMX    ,SZZ0U    ,SZZ0D    ,SZZ0N  
 
 IMPLICIT NONE
 

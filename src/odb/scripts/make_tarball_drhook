@@ -40,7 +40,10 @@
 #                               24-Sep-2008 : cmpl_binding.F90 & coml_binding.F90 to parallel directory
 #                               24-Sep-2008 : sdl_module -> sdl_mod, yomoml -> oml_mod, yomwatch -> dr_hook_watch_mod,
 #                                             ecsort -> ecsort_mix, strhandler -> strhandler_mod
-#
+#                               13-Jan-2009 : removed mpif.h.necsx.BoM and mpif.h.necsx5.CSCS from the tarball (copyright)
+#                                             added odb/lib/Dummies_bindproc.c because 
+#                                             we now call directly ec_bind on HPCF at ECMWF 
+#                                             (before binding was done via mpi_init).
 
 set -eu
 
@@ -224,7 +227,7 @@ function libodbdummy {
   typeset lib=libodbdummy
   echo "Creating contribution for $lib ..."
   typeset f
-  for f in     "odb/lib/Dummies.c"
+  for f in     "odb/lib/Dummies.c odb/lib/Dummies_bindproc.c"
   do
     tarpipe $f
   done
@@ -245,7 +248,6 @@ function libdrhook {
                "ifsaux/module/f90_unix_*.F90" \
                "ifsaux/module/ifcore.F90" \
                "ifsaux/module/ifport.F90" \
-               "ifsaux/module/yomhookstack.F90" \
                "ifsaux/module/yomhook.F90 ifsaux/module/oml_mod.F90" \
                "ifsaux/module/dr_hook_watch_mod.F90" \
                "ifsaux/module/mpi4to8*.F90" \
@@ -263,7 +265,6 @@ function libdrhook {
                "ifsaux/support/crc.c" \
                "ifsaux/support/endian.c" \
                "ifsaux/support/env.c" \
-               "ifsaux/support/my_sync.c" \
                "ifsaux/support/*hook*.F90 ifsaux/support/*hook*.c" \
                "ifsaux/support/abor1.F90" \
                "ifsaux/parallel/coml_binding.F90" \
@@ -281,7 +282,7 @@ function libdrhook {
                "ifsaux/utilities/addrdiff.c" \
                "ifsaux/utilities/fnecsx.c" \
                "ifsaux/utilities/jsort.F" \
-               "ifsaux/utilities/*sort*.c"
+               "ifsaux/utilities/*sort*.c" 
   do
     tarpipe $f
   done
@@ -330,7 +331,8 @@ function libscripts {
                "odb/scripts/insert_drhook*" \
                "odb/scripts/Fortran90_stuff.pm" \
                "odb/scripts/mgrep" \
-               "odb/scripts/mpif.*" \
+               "odb/scripts/mpif.h" \
+               "odb/scripts/mpif.h.mpich*" \
                "odb/scripts/F90hppa" \
                "odb/scripts/get_cycle" \
                "odb/scripts/test_arch" \

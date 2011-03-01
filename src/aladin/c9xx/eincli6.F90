@@ -1,23 +1,5 @@
 SUBROUTINE EINCLI6
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG  ,&
- & NDGLG    ,NDLON  ,LNOEXTZ
-USE YOMGEM   , ONLY : NGPTOTG
-USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
-USE YOMLUN   , ONLY : NULOUT
-USE YOMPHY   , ONLY : LSOLV
-USE YOMPHY1  , ONLY : TMERGL
-USE YOMCST   , ONLY : RG       ,RTT
-USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMSTA   , ONLY : RDTDZ1
-USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
- & EDLAT    ,EDLON    ,NTPGLA   ,SMASK    ,SMANQ    ,&
- & RSTR     ,RSWR     ,SALBM    ,SALBB    ,SEMIM    ,&
- & SEMIB    ,SZZ0M    ,SZZ0B
-
 !**** *EINCLI6*
 
 !     PURPOSE.
@@ -88,6 +70,25 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !                             values for Snow and Water)
 !     A.Bogatchev 06-10-13 : replace NCSS with YSP_SBD%NLEVS
 !     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG  ,&
+ & NDGLG    ,NDLON  
+USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
+USE YOMLUN   , ONLY : NULOUT
+USE YOMPHY   , ONLY : LSOLV
+USE YOMPHY1  , ONLY : TMERGL
+USE YOMCST   , ONLY : RG       ,RTT
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMSTA   , ONLY : RDTDZ1
+USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
+ & EDLAT    ,EDLON    ,NTPGLA   ,SMASK    ,SMANQ    ,&
+ & RSTR     ,RSWR     ,SALBM    ,SALBB    ,SEMIM    ,&
+ & SEMIB    ,SZZ0M    ,SZZ0B
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

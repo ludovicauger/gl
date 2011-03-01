@@ -1,0 +1,14 @@
+CCPATHOASIS3  := $(CCRD)/oasis3
+CCPATHIFSAUX  := $(CCRD)/ifsaux
+CCPATHIFS     := $(CCRD)/ifs
+
+PSMILE = /home/rd/rdx/oasis3/prism_2-5/prism/ibm_power6
+CHAN   = MPI1
+
+VPATH         := $(CCPATHIFS)/module $(CCPATHIFS)/include \
+     $(CCPATHIFSAUX)/module $(CCPATHIFSAUX)/include
+
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/oasis3 $(FMODROOT)/$(CYCLE)/ifs \
+  $(PSMILE)/build/lib/psmile.$(CHAN) $(PSMILE)/build/lib/clim.$(CHAN) $(PSMILE)/build/lib/mpp_io
+
+

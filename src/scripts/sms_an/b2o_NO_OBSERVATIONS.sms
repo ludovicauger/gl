@@ -1,0 +1,37 @@
+%manual
+DESCRIPTION
+
+  b2o_NO_OBSERVATIONS - Make sure experiment is not running without
+                        observations by accident
+
+  Set complete to continue experiment without any observations
+
+DEPENDS ON
+
+  nothing
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 500
+# QSUB -lt 500
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+echo "Your experiment is running without any observations."
+echo "Set this task complete if this is what you want."
+exit 1
+
+%include <endt.h>
+%include <step2.h>
+

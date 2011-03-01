@@ -1,0 +1,546 @@
+:
+#ifsverify        version:  20060217
+#================================================================
+#
+#    Script ifsverify
+#    ----------------
+#
+#    Purpose : Run verify verification to compute scores
+#    --------
+#
+#    Usage :  ifsverify [-x expver ] [-d yyyymmdd] [-t time -s step -h fclen] [-v ]
+#    ------
+#
+#    Parameters :  -x   =  experiment identifier 4 char (default none)
+#    ----------    -d   =  yyyymmdd                (default none)
+#                  -t   =  hh                      (default 12  )
+#                  -h   =  forecast length (hours)(default 240)
+#                  -s   =  step interval         (default 12  )
+#                  -V   =  expver of verifying analysis (default 1)
+#                  -T   =  type of verifying analysis(an)
+#                  -C   =  class of verifying analysis (od)
+#                  -e   =  expver of experiment/verifying analysis to compare with (ops)
+#                  -a   =  type of verifying analysis of experiment to compare with (an)
+#                  -c   =  class of verifying analysis of experiment to compare with (od)
+#                  -f   =  fc type (default fc)
+#                  -D   =  diagnostic type (default 1)
+#
+#
+#    Externals : None.
+#    ----------
+#
+#    History   : 92/05/18 Original written by D.DENT
+#    -------
+#                Modified by C. Gimeno: Add verifying analysis option.
+#                (Assume that persistence is the verifying analysis).
+#                96/07/02 Modified Nils Wedi workstation version
+#                00/07/03 Modified Nils Wedi general, 
+#                                  class, expver, type of verifying analysis
+#
+#================================================================
+set -ex
+
+umask 002
+SCOROOT=${SCOROOT:-/scratch/mo/scoredb}
+CLASS=${CLASS:-rd}
+FSFAMILY=${FSFAMILY:-/gfc}
+expver=
+yymmdd=
+yyyymmdd=
+time=12
+fclen=240
+step=12
+verfexpver=0001
+verfclass=od
+verftype=an
+expver2=0001
+verfexpver2=0001
+class2="od"
+type2="an"
+fctype=FC
+idiag=1
+streamf=${STREAM:=DA}
+stream2=DA
+
+errflg=0
+USAGE1="Usage: $0 [-x expver] [-d yyyymmdd] [-t time] [-s step] [-h fclen] [-f fctype]\
+             [-V expver of verifying analysis(1) ] [-C class of verifying analysis (od)]\
+             [-T type of verifying analysis(an)] [-e exp2 ] [-a type2 ] [-c class2 ] [-v verexp2] [-D idiag]"
+
+while getopts x:d:t:h:s:f:V:C:T:e:a:c:v:D: option
+do
+   case $option in
+   x)  expver=$OPTARG;;
+   d)  yyyymmdd=$OPTARG;;
+   t)  time=$OPTARG;;
+   h)  fclen=$OPTARG;;
+   s)  step=$OPTARG;;
+   f)  fctype=$OPTARG;;
+   V)  verfexpver=$OPTARG;;
+   T)  verftype=$OPTARG;;
+   C)  verfclass=$OPTARG;;
+   e)  expver2=$OPTARG;;
+   v)  verfexpver2=$OPTARG;;
+   a)  type2=$OPTARG;;
+   c)  class2=$OPTARG;;
+   D)  idiag=$OPTARG;;
+   \?) errflg=1;;
+   esac
+done
+set -v
+#================================================================
+#
+#     3.   Check parameters, issue error messages.
+#          ---------------------------------------
+#
+#================================================================
+set +v
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+if [ "$expver" = "" ] || [ "yyyymmdd" = "" ] ; then
+   echo $0:"expver and date must be specified!" >&2
+   exit 1
+fi
+
+year=`echo $yyyymmdd | cut -c 1-4`
+yymmdd=`echo $yyyymmdd | cut -c 3-8`
+FSSCORES=${FSSCORES:-/RDX/SCORES/$year}
+
+date3D=19960118
+if [ $yyyymmdd -lt $date3D ] && [ $verfclass = od ] ; then
+  typev=IA
+else
+  typev=$verftype
+fi
+
+if [[ $verfclass = e4  &&  $verfexpver = 0001 ]] ; then
+  verfexpver=$( ERA40_EXP )
+fi
+
+expverv=$verfexpver
+isnumber ${verfexpver} || expverv=\"$verfexpver\"
+
+expverv2=$verfexpver2
+isnumber ${verfexpver2} || expverv2=\"$verfexpver2\"
+
+expverf2=${expver2}
+if [ $expver2 = "0001" -o $expver2 = "1" ] && [ $verfclass = od ] ; then
+  stream=oper
+else
+  stream="${class2}e${expver2}v${verfexpver2}d"
+  isnumber ${expver2} || expverf2=\"$expver2\"
+fi
+
+# sensitivity
+fctype=`echo $fctype | tr "[a-z]" "[A-Z]"`
+diag=""
+iter=""
+fsprefix=""
+[[ $STREAM = SCDA ]]  &&  fsprefix="scda/"
+[[ $STREAM = DCDA ]]  &&  fsprefix="dcda/"
+typeof=$type2
+if [ $fctype = SF ] ; then
+  streamf=SF
+  stream2=SF
+  diag="DIAGNOSTIC="${idiag}","
+  iter="ITERATION=$SENSITER,"
+  fsprefix="sens/${idiag}_"
+  typeof=SF
+fi
+
+# check for existing of old scores
+erm ec:$FSSCORES/$fsprefix$expver$yyyymmdd$time || true
+/bin/rm $SCOROOT$FSSCORES/$fsprefix$expver$yyyymmdd$time || true
+
+set -v 
+#================================================================
+#
+#     4. Setup verification directives
+#     LIMAR  - verifying fields against fields
+#     UPRAND - Updates Random Access file of scores
+#     CRAND  - Creates Random Access file for storing scores  
+#================================================================
+set +v
+
+set -v 
+#================================================================
+# verification directives for $expver against $verfexpver (step=0)
+#================================================================
+set +v
+cat > ladirectives << EOF
+LIMAR,
+ PARAM1=Z,LEVTYPE1=PL,
+ SCORE1=TECF/REF/REP/SEF/SEP/MEF/MEP/ANCF/ANCP/S1F/S1P/RAV/SAV,
+ PARAM2=T,LEVTYPE2=PL,
+ SCORE2=TECF/REF/REP/SEF/SEP/MEF/MEP/ANCF/ANCP/RAV/SAV,
+ PARAM3=VW,LEVTYPE3=PL,
+ SCORE3=TECF/REF/REP/SEF/SEP/MEF/MEP/ABCF/ABCP/RV/SV,
+ PARAM4=DD/FF,LEVTYPE4=PL,
+ SCORE4=MEF/SEF,
+ PARAM5=R,LEVTYPE5=PL,
+ SCORE5=TECF/REF/REP/SEF/SEP/MEF/MEP/ABCF/ABCP/RV/SV,
+ PARAM6=MSL/10U/10V/2T,LEVTYPE6=SFC,
+ SCORE6=TECF/REF/REP/SEF/SEP/MEF/MEP/S1F/S1P,
+ AREA1 = "EUROPE",
+ AREA2 = "E.ASIA",
+ AREA3 = "N.AMER",
+ AREA4 = "NW.AFR",
+ AREA5 = "ARABIA",
+ AREA6 = "INDIA",
+ AREA7 = "INDONESIA",
+ AREA8 = "S.AMER.N",
+ AREA9 = "C.AFR",
+ AREA10= "AUSTNZ",
+ AREA11= "S.AMER.S",
+ AREA12= "S.AFR",
+ AREA13= "N.HEM",
+ AREA14= "TROPICS",
+ AREA15= "S.HEM",
+ AREA16= "SW.EUROPE",
+ AREA17= "SE.EUROPE",
+ AREA18= "N.EUROPE",
+ AREA19= "N.ATL",
+ AREA20= "N.PAC",
+ LEVELIST=1000/850/700/500/300/200/100/50/30/10,
+ GRID=2.5/2.5,
+ DATE1=${yyyymmdd},
+ TIME1=${time},
+ STEP1=0,
+ CLASSF=${CLASS},
+ RESOLF=63,
+ EXPVERF="${expver}",
+ TYPEF=${typev},
+ STREAMF=$streamf,
+ $diag
+ $iter
+ CLASSV=${verfclass},
+ RESOLV=63,
+ TYPEV=${typev},
+ EXPVERV=${expverv},
+ CLASSP=${verfclass},
+ RESOLP=63,
+ TYPEP=${typev},
+ EXPVERP=${expverv},
+ RESOLC=63,
+ OUTPUT_FILE="scorea"
+END
+EOF
+
+set -v 
+#================================================================
+# verification directives for $expver against $verfexpver
+#================================================================
+set +v
+
+if [[ $FSFAMILY = @(/sens|/an|/ifs_ctm) ]] ; then
+  begin=${step}
+else
+  begin=0
+fi
+
+cat > ledirectives << EOF
+LIMAR,
+ PARAM1=Z,LEVTYPE1=PL,
+ SCORE1=TECF/REF/REP/SEF/SEP/MEF/MEP/ANCF/ANCP/S1F/S1P/RAV/SAV,
+ PARAM2=T,LEVTYPE2=PL,
+ SCORE2=TECF/REF/REP/SEF/SEP/MEF/MEP/ANCF/ANCP/RAV/SAV,
+ PARAM3=VW,LEVTYPE3=PL,
+ SCORE3=TECF/REF/REP/SEF/SEP/MEF/MEP/ABCF/ABCP/RV/SV,
+ PARAM4=DD/FF,LEVTYPE4=PL,
+ SCORE4=MEF/SEF,
+ PARAM5=R,LEVTYPE5=PL,
+ SCORE5=TECF/REF/REP/SEF/SEP/MEF/MEP/ABCF/ABCP/RV/SV,
+ PARAM6=MSL/10U/10V/2T,LEVTYPE6=SFC,
+ SCORE6=TECF/REF/REP/SEF/SEP/MEF/MEP/S1F/S1P,
+ AREA1 = "EUROPE",
+ AREA2 = "E.ASIA",
+ AREA3 = "N.AMER",
+ AREA4 = "NW.AFR",
+ AREA5 = "ARABIA",
+ AREA6 = "INDIA",
+ AREA7 = "INDONESIA",
+ AREA8 = "S.AMER.N",
+ AREA9 = "C.AFR",
+ AREA10= "AUSTNZ",
+ AREA11= "S.AMER.S",
+ AREA12= "S.AFR",
+ AREA13= "N.HEM",
+ AREA14= "TROPICS",
+ AREA15= "S.HEM",
+ AREA16= "SW.EUROPE",
+ AREA17= "SE.EUROPE",
+ AREA18= "N.EUROPE",
+ AREA19= "N.ATL",
+ AREA20= "N.PAC",
+ LEVELIST=1000/850/700/500/300/200/100/50/30/10,
+ GRID=2.5/2.5,
+ DATE1=${yyyymmdd},
+ TIME1=${time},
+ STEP1=${begin}/TO/${fclen}/BY/${step},
+ CLASSF=${CLASS},
+ RESOLF=63,
+ EXPVERF="${expver}",
+ TYPEF=${fctype},
+ STREAMF=$streamf,
+ $diag
+ $iter
+ CLASSV=${verfclass},
+ RESOLV=63,
+ TYPEV=${typev},
+ EXPVERV=${expverv},
+ CLASSP=${verfclass},
+ RESOLP=63,
+ TYPEP=${typev},
+ EXPVERP=${expverv},
+ RESOLC=63,
+ OUTPUT_FILE="scoree"
+END
+EOF
+cat > crdirectives << EOF
+CRRAND,
+  INDEX_SIZE=4096,
+  ECFS_OPTIONS="-o",
+  STREAM="$FSSCORES/$fsprefix$expver$yyyymmdd$time"
+EOF
+cat > uadirectives << EOF
+UPRAND,
+  INDEX_SIZE=4096,
+  ECFS_OPTIONS="-o",
+  STREAM="$FSSCORES/$fsprefix$expver$yyyymmdd$time",
+  INPUT_FILE="scorea"
+EOF
+cat > uedirectives << EOF
+UPRAND,
+  INDEX_SIZE=4096,
+  ECFS_OPTIONS="-o",
+  STREAM="$FSSCORES/$fsprefix$expver$yyyymmdd$time",
+  INPUT_FILE="scoree"
+EOF
+set -v 
+#================================================================
+# verification directives for verifying or operational analysis ( step=0 )
+#================================================================
+set +v
+cat > lodirectives << EOF
+LIMAR,
+ PARAM1=Z,LEVTYPE1=PL,
+ SCORE1=TECF/REF/REP/SEF/SEP/MEF/MEP/ANCF/ANCP/S1F/S1P/RAV/SAV,
+ PARAM2=T,LEVTYPE2=PL,
+ SCORE2=TECF/REF/REP/SEF/SEP/MEF/MEP/ANCF/ANCP/RAV/SAV,
+ PARAM3=VW,LEVTYPE3=PL,
+ SCORE3=TECF/REF/REP/SEF/SEP/MEF/MEP/ABCF/ABCP/RV/SV,
+ PARAM4=DD/FF,LEVTYPE4=PL,
+ SCORE4=MEF/SEF,
+ PARAM5=R,LEVTYPE5=PL,
+ SCORE5=TECF/REF/REP/SEF/SEP/MEF/MEP/ABCF/ABCP/RV/SV,
+ PARAM6=MSL/10U/10V/2T,LEVTYPE6=SFC,
+ SCORE6=TECF/REF/REP/SEF/SEP/MEF/MEP/S1F/S1P,
+ AREA1 = "EUROPE",
+ AREA2 = "E.ASIA",
+ AREA3 = "N.AMER",
+ AREA4 = "NW.AFR",
+ AREA5 = "ARABIA",
+ AREA6 = "INDIA",
+ AREA7 = "INDONESIA",
+ AREA8 = "S.AMER.N",
+ AREA9 = "C.AFR",
+ AREA10= "AUSTNZ",
+ AREA11= "S.AMER.S",
+ AREA12= "S.AFR",
+ AREA13= "N.HEM",
+ AREA14= "TROPICS",
+ AREA15= "S.HEM",
+ AREA16= "SW.EUROPE",
+ AREA17= "SE.EUROPE",
+ AREA18= "N.EUROPE",
+ AREA19= "N.ATL",
+ AREA20= "N.PAC",
+ LEVELIST=1000/850/700/500/300/200/100/50/30/10,
+ GRID=2.5/2.5,
+ DATE1=$yyyymmdd,
+ STEP1=0,
+ EXPVERF=$expverf2,
+ CLASSF=$class2,
+ TYPEF=$typeof,
+ RESOLF=63,
+ STREAMF=$stream2,
+ $diag
+ $iter
+ EXPVERV=${expverv2},
+ CLASSV=${class2},
+ TYPEV=${type2},
+ RESOLV=63,
+ EXPVERP=${expverv2},
+ CLASSP=${class2},
+ TYPEP=$type2,
+ RESOLP=63,
+ RESOLC=63,
+ OUTPUT_FILE="scoreo"
+END
+EOF
+set -v 
+#================================================================
+# verification directives for 10 days of verifying or operational forecast
+#================================================================
+set +v
+cat > lfdirectives << EOF
+LIMAR,
+ PARAM1=Z,LEVTYPE1=PL,
+ SCORE1=TECF/REF/REP/SEF/SEP/MEF/MEP/ANCF/ANCP/S1F/S1P/RAV/SAV,
+ PARAM2=T,LEVTYPE2=PL,
+ SCORE2=TECF/REF/REP/SEF/SEP/MEF/MEP/ANCF/ANCP/RAV/SAV,
+ PARAM3=VW,LEVTYPE3=PL,
+ SCORE3=TECF/REF/REP/SEF/SEP/MEF/MEP/ABCF/ABCP/RV/SV,
+ PARAM4=DD/FF,LEVTYPE4=PL,
+ SCORE4=MEF/SEF,
+ PARAM5=R,LEVTYPE5=PL,
+ SCORE5=TECF/REF/REP/SEF/SEP/MEF/MEP/ABCF/ABCP/RV/SV,
+ PARAM6=MSL/10U/10V/2T,LEVTYPE6=SFC,
+ SCORE6=TECF/REF/REP/SEF/SEP/MEF/MEP/S1F/S1P,
+ AREA1 = "EUROPE",
+ AREA2 = "E.ASIA",
+ AREA3 = "N.AMER",
+ AREA4 = "NW.AFR",
+ AREA5 = "ARABIA",
+ AREA6 = "INDIA",
+ AREA7 = "INDONESIA",
+ AREA8 = "S.AMER.N",
+ AREA9 = "C.AFR",
+ AREA10= "AUSTNZ",
+ AREA11= "S.AMER.S",
+ AREA12= "S.AFR",
+ AREA13= "N.HEM",
+ AREA14= "TROPICS",
+ AREA15= "S.HEM",
+ AREA16= "SW.EUROPE",
+ AREA17= "SE.EUROPE",
+ AREA18= "N.EUROPE",
+ AREA19= "N.ATL",
+ AREA20= "N.PAC",
+ LEVELIST=1000/850/700/500/300/200/100/50/30/10,
+ GRID=2.5/2.5,
+ DATE1=$yyyymmdd,
+ STEP1=12/TO/${fclen}/BY/12,
+ EXPVERF=$expverf2,
+ CLASSF=$class2,
+ TYPEF=${fctype},
+ STREAMF=$stream2,
+ $diag
+ $iter
+ RESOLF=63,
+ EXPVERV=${expverv2},
+ CLASSV=${class2},
+ TYPEV=${type2},
+ RESOLV=63,
+ EXPVERP=${expverv2},
+ CLASSP=${class2},
+ TYPEP=${type2},
+ RESOLP=63,
+ RESOLC=63,
+ OUTPUT_FILE="scoref"
+END
+EOF
+cat > codirectives << EOF
+CRRAND,
+  INDEX_SIZE=4096,
+  ECFS_OPTIONS="-o",
+  STREAM="$FSSCORES/${fsprefix}$stream$yyyymmdd$time"
+EOF
+cat > uodirectives << EOF
+UPRAND,
+  INDEX_SIZE=4096,
+  ECFS_OPTIONS="-o",
+  STREAM="$FSSCORES/${fsprefix}$stream$yyyymmdd$time",
+  INPUT_FILE="scoreo"
+UPRAND,
+  INDEX_SIZE=4096,
+  ECFS_OPTIONS="-o",
+  STREAM="$FSSCORES/${fsprefix}$stream$yyyymmdd$time",
+  INPUT_FILE="scoref"
+EOF
+set -v 
+#================================================================
+# verify batch producing scores of $expver
+#================================================================
+set +v
+
+if [ $FSFAMILY = /an ] ; then
+  verify ladirectives || {
+    echo "ERROR computing scores ladirectives"
+    exit 1
+  }
+fi
+
+verify ledirectives || {
+  echo "ERROR computing scores ledirectives"
+  exit 1
+}
+verify crdirectives || {
+  echo "ERROR computing scores crdirectives"
+  exit 1
+}
+
+if [ $FSFAMILY = /an ] ; then
+  verify uadirectives || {
+    echo "ERROR computing scores updirectives"
+    exit 1
+  }
+fi
+
+verify uedirectives || {
+  echo "ERROR computing scores updirectives"
+  exit 1
+}
+
+#if [ "$verfexpver" != "1" -a "$verfexpver" != "0001" ] || [ $verfclass != "od" ] ; then
+#   echo " For verifying against other analysis than operations \
+#          operational scores are not computed"
+#   exit 0
+#fi
+
+if [[ $VERFCREATE = true ]] && [[ $fclen = 240 || "$stream" != "oper" ]] ; then
+  if [ $yyyymmdd -lt 19850701 ] ; then
+     echo "Date requested is not in MARS for operational forecast data"
+     exit 0
+  fi
+
+  ecp -o ec:$FSSCORES/${fsprefix}$stream$yymmdd$time $SCOROOT$FSSCORES/${fsprefix}$expver2$yyyymmdd$time || true
+  ecp -o ec:$FSSCORES/${fsprefix}$stream$yyyymmdd$time $SCOROOT$FSSCORES/${fsprefix}$expver2$yyyymmdd$time || true
+  chmod 664 $SCOROOT$FSSCORES/${fsprefix}$expver2$yyyymmdd$time || true
+  chgrp ecmwf $SCOROOT$FSSCORES/${fsprefix}$expver2$yyyymmdd$time || true
+  
+  if [[ ! -f $SCOROOT$FSSCORES/${fsprefix}$expver2$yyyymmdd$time ]] \
+     && [[ $FSFAMILY != "/sens" ]] ; then
+
+set -v 
+#================================================================
+# verify batch producing scores of operational forecast
+#================================================================
+set +v
+    verify lodirectives || {
+      echo "ERROR computing scores lodirectives"
+      exit 1
+    }
+    verify lfdirectives || {
+      echo "ERROR computing scores lfdirectives"
+      exit 1
+    }
+    verify codirectives || {
+      echo "ERROR computing scores codirectives"
+      exit 1
+    }
+    verify uodirectives || {
+      echo "ERROR computing scores uodirectives"
+      exit 1
+    }
+  fi
+fi
+
+set -v 
+#================================================================
+# ifsverify finished 
+#================================================================
+set +v

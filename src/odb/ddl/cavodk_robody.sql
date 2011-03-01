@@ -9,8 +9,8 @@ READONLY;
 CREATE VIEW cavodk_robody AS
   SELECT  seqno,
           varno,
-          anflag@body UPDATED,
-          press_rl,
+          datum_anflag@body UPDATED,
+          vertco_reference_2,
           obs_error,
           repres_error,
           fg_error,
@@ -19,6 +19,6 @@ CREATE VIEW cavodk_robody AS
           mf_log_p,
           mf_stddev,
 #endif
-          fg_check[2] UPDATED
+         qc_l UPDATED
   FROM    index, hdr, body, errstat
 ;

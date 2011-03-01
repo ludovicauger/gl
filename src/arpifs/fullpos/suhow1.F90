@@ -3,7 +3,6 @@ SUBROUTINE SUHOW1(KDGSA,KDGEN,KFRSTLOFF,P4JP,PI,KLOEN,PLATIN,&
  & KLA,KLON,KLONN,KLOS,KLOSS,&
  & PDLAT,PDLO,PDLO1,PDLO2,PDLO3)  
 
-#ifdef DOC
 !**** *SUHOW1* - Computes the coordinates of nearest points of an
 !****            interpolation point for FULL-POS. 
 !****
@@ -126,7 +125,6 @@ SUBROUTINE SUHOW1(KDGSA,KDGEN,KFRSTLOFF,P4JP,PI,KLOEN,PLATIN,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !--------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

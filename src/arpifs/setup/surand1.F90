@@ -44,16 +44,18 @@ SUBROUTINE SURAND1
 !                          backscatter and  spectral AR backscatter 
 !        G. Shutts 09-03-4 spectral backscatter update
 !        M. Steinheimer 09-03-05 added option RVP
+!        M. Steinheimer 09-10-27 spectral backscatter update (changes to RVP,
+!                          added option LSTOPH_SPBS_FAST)
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE YOMCT0   , ONLY : LALLOPR, NPRINTLEV, NPROC, LSPBSBAL
-USE YOMCST   , ONLY : RPI,RA,RDAY
-USE YOMDIM   , ONLY : NPROMA,NFLEVG,NGPBLKS,NSMAX,NSPEC2,NSPEC2G,NFLSUR
+USE YOMCST   , ONLY : RPI,RA
+USE YOMDIM   , ONLY : NPROMA,NFLEVG,NGPBLKS,NSMAX,NSPEC2,NFLSUR
 USE YOMDYN   , ONLY : TDT,HDIRVOR
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMGEM   , ONLY : NGPTOT, VAF, VBF, VP00, VDELA, VDELB
 USE YOMGRB   , ONLY : NENSFNB 
 USE YOMLUN   , ONLY : NULOUT, NULNAM, NULTMP, NULERR
 USE YOMMP    , ONLY : MYPROC
@@ -61,23 +63,31 @@ USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOMTAG   , ONLY : MTAGFCE 
 
 USE YOMRANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_STOCHPHYS, YD_RANDOM_STREAM_STOCHPHYS_CABS, & 
- & YD_RANDOM_STREAM_STOCHPHYS_SPBS, YD_RANDOM_STREAM_STOCHPHYS_RVP
+ & YD_RANDOM_STREAM_STOCHPHYS_SPBS, YD_RANDOM_STREAM_STOCHPHYS_RVP, &
+ & YD_RANDOM_STREAM_STOPH_SPBS_T, YD_RANDOM_STREAM_STOPH_RVP_T
 USE MPL_MODULE, ONLY : MPL_BROADCAST
 USE STOPH_MIX , ONLY : LSTOPH, NFRSTOPH, NFRSTOPH_SPBS, NFRSTOPH_VC, NSTOCHOPT,&
  &  AMAGSTOPH, ADLATSTOPH, ADLONSTOPH, RSTOPHU, RSTOPHV, RSTOPHT, SQRTCORR, &
  & RSTOPHQ,  LFORCENL, NFORCESTART, NFORCEEND, & 
  & LSTOPH_SPBS,LEXTRAFIELDS,LVORTCON,LSTOPH_JBCOR,LSTOPH_UNCORR,LSTOPH_UNIFORM, &
  & SPSTREAM, SPVELPOT, SPSTREAM_FORC, SPVELPOT_FORC, SPG_AMP, RSMOOTH, &
- & GPTOTDISS, GPTOTDISS_SMOOTH, GPSTREAM, GPVELPOT, GPVORTGRAD, &
- & SLDISSFAC,ALPHA_STO,ALPHA_DEEP_CONV,ALPHA_SHAL_CONV,RATIO_BACKSCAT,RATIO_BACKSCAT_CON2NUM,TOT_BACKSCAT, & 
+ & GPTOTDISS, GPTOTDISS_SMOOTH, GPSTREAM, GPVELPOT, GPVORTGRAD, RATIO_APE2KE, &
+ & SLDISSFAC,ALPHA_STO,ALPHA_DEEP_CONV,ALPHA_SHAL_CONV,RATIO_BACKSCAT,RATIO_BACKSCAT_CON2NUM, & 
  & LSTOPH_CASBS, RSTOPHCA, AMAGSTOPH_CASBS, ADLATSTOPH_CA, REXPONENT, &
  & ADLONSTOPH_CA,  MCELL, RWGHT, INITIALIZE_CELLS, RFLUX_DET_CLIP,    &
- & VC_CON, BIHARM, NIMRAN, LSTOPH_RVP, NRVP_GAMMA, RVP_MULMIN, RVP_MULMAX, &
- & RVP_MULEXP, RVP_MULNSMAX, &
- & LSTOPH_TAPER, TAPER_SIGMATOP, TAPER_SIGMABOT, TAPER0, TAPER1, &
- & TAPER2, TAPER3, LSTOPH_INI
+ & VC_CON, BIHARM, NIMRAN, LSTOPH_RVP, RVP_MULMIN, RVP_MULMAX, &
+ & RVP_MULEXP, RVP_MULNSMAX, RVP_MULFACT, &
+ & LSTOPH_TAPER, TAPER_SIGMATOP, TAPER_SIGMABOT, TAPER0, TAPER1, TAPER_FACT, &
+ & TAPER2, TAPER3, LSTOPH_INI, LSTOPH_SPBS_VORT, &
+ & RVP_MUL_A, RVP_MUL_B, RVP_MUL_C, RVP_MUL_D, RVP_MUL, ONEMINALPHA_NFRSPBS, &
+ & RVP_MUL_1, RVP_MUL_2, RVP_MUL_1_T, RVP_MUL_2_T, &
+ & LSTOPH_VARALPHA, LSTOPH_SPBS_FAST, NFRSTOPH_SPBS_PAT, &
+ & LSTOPH_SPBS_T,REXPONENT_T,SPTEMP,SPTEMP_FORC,SPG_AMP_T,ALPHA_STO_T,ONEMINALPHA_NFRSPBS_T,GPTEMP, &
+ & RVP_MULMIN_T, RVP_MULMAX_T, RVP_MULEXP_T, RVP_MULNSMAX_T, RVP_MULFACT_T, &
+ & RVP_MUL_A_T, RVP_MUL_B_T, RVP_MUL_C_T, RVP_MUL_D_T, RVP_MUL_T, LSTOPH_GAUSS, RSMOOTHSCALE, &
+ & LSPBSNORM, SPDP,RSPBS_TAU,SIGTOFACT,LSTOPH_RVPOLD,NSMAXSPBS
 
- 
+ USE YOE_CUCONVCA, ONLY : LCUCONV_CA
 IMPLICIT NONE
 
 #include "namstoph.h"
@@ -98,10 +108,17 @@ CHARACTER(LEN=40) :: CLFILE
 
 REAL(KIND=JPRB) :: ZCORRMAT(NFLEVG,NFLEVG)
 REAL(KIND=JPRB) :: ZSQRTCORR2(NFLEVG,NFLEVG)
-REAL(KIND=JPRB) :: ZGAMMAN,ZTAU,ZCONSTF0,ZSIGMA2_EPS
+REAL(KIND=JPRB) :: ZGAMMAN,ZCONSTF0,ZSIGMA2_EPS
 REAL(KIND=JPRB) :: ZDSIGMA
+REAL(KIND=JPRB) :: ZSIGMA
+REAL(KIND=JPRB) :: ZSIGMA_SMOOTH
 REAL(KIND=JPRB) :: Zafilt
+REAL(KIND=JPRB) :: ZP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+REAL(KIND=JPRB) :: ZSIGMA_NFRSPBS
+REAL(KIND=JPRB) :: ZRVP_MULFACT
+INTEGER(KIND=JPIM) :: IRVP_MULNSMAX
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
@@ -128,6 +145,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                  same random number (in degrees)
 
 !     1.2 Set implicit default values for CASBS and/or SPBS
+!     ALPHA_STO       : Autoregressive parameter (function of n) 
 !     ALPHA_DEEP_CONV : Entrainment cloud fraction for deep convection
 !     ALPHA_SHAL_CONV : Entrainment cloud ascent fraction for shallow and mid-level convection
 !     AMAGSTOPH_CASBS : Magnitude of forcing 
@@ -135,7 +153,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ADLONSTOPH_CA   : Gridsize of cellular automaton in meridional direction
 !     RATIO_BACKSCAT  : Backscatter ratio
 !     RATIO_BACKSCAT_CON2NUM  : Convective Backscatter ratio/Numerical backscatter ratio
-!     TOT_BACKSCAT    : Total amount of backscattered energy
 !     LSTOPH_CASBS    : .T. to add cellular automaton streamfunction perturbations
 !     LSTOPH_SPBS     : .T. to add spectral backscatter streamfunction perturbations
 !     LVORTCON        : .T. to switch on vorticity confinement
@@ -145,7 +162,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     LSTOPH_UNIFORM  : .T. to make SPBS perturbations uniformly distributed, instead
 !                        of Gaussian distributed
 !     LSTOPH_RVP      : .T. to use random vertical profiles in SPBS
-
+!     LSTOPH_SPBS_FAST: .T. pattern is only updated every NFRSTOPH_SPBS timesteps (statistically equivalent)
+!     LSTOPH_VARALPHA : .T. to use scale-dependen decorrelation time in SPBS
 
 IF (LHOOK) CALL DR_HOOK('SURAND1',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------
@@ -164,22 +182,66 @@ NFORCEEND=240
 !*    1.2 Set default values for spectral backscatter
 !     -----------------------------------------------------------------
 LEXTRAFIELDS=.FALSE.
+LSTOPH_SPBS=.FALSE.
 LSTOPH_JBCOR=.FALSE.
 LSTOPH_UNCORR=.FALSE.
 LSTOPH_UNIFORM=.FALSE.
-LSTOPH_RVP=.FALSE.
-LSTOPH_TAPER=.FALSE.
-LSTOPH_INI=.FALSE.
+LSTOPH_RVP=.TRUE.
+LSTOPH_RVPOLD=.FALSE.
+LSTOPH_TAPER=.TRUE.
+LSTOPH_INI=.TRUE.
+LSTOPH_VARALPHA=.FALSE.
+LSTOPH_SPBS_FAST=.TRUE.
+LSTOPH_SPBS_VORT=.FALSE.
+LSTOPH_GAUSS=.TRUE.
+LSPBSNORM=.TRUE.
+
+NSMAXSPBS=NSMAX  !note default setting in scripts/modeleps might be different!
 
 !   REXPONENT produces (3-2*REXPONENT)-kinetic energy forcing spectrum 
 REXPONENT=-1.27_JPRB 
-TOT_BACKSCAT = 1.E-04_JPRB 
-RATIO_BACKSCAT= 0.035_JPRB
+RATIO_BACKSCAT= 0.095_JPRB
 RATIO_BACKSCAT_CON2NUM= 1.0_JPRB
 RFLUX_DET_CLIP= 0.005_JPRB  !  upper limit for convective mass flux detrainment rate
-ZTAU    =  2.5E04_JPRB 
+RSPBS_TAU    =  2.5E04_JPRB 
 ZSIGMA2_EPS=1._JPRB/12.0_JPRB
 ISPINUP=1    
+
+! set defaults for temperature backscatter
+
+LSTOPH_SPBS_T=.FALSE.
+REXPONENT_T= REXPONENT
+RATIO_APE2KE= 0.2
+
+!     -----------------------------------------------------------------
+!*    1.2 Set default values for random vertical profiles in spectral backscatter
+!     -----------------------------------------------------------------
+!for N dependency
+RVP_MULMIN=0._JPRB
+RVP_MULMAX=1.00_JPRB
+RVP_MULEXP=0.10_JPRB
+RVP_MULNSMAX=255._JPRB
+!for p dependency
+RVP_MUL_A=1.6857964_JPRB
+RVP_MUL_B=-0.0059995210E-02_JPRB
+RVP_MUL_C=1.1070694E-09
+RVP_MUL_D=-6.5077043E-15
+RVP_MUL_1=18.0192_JPRB
+RVP_MUL_2=-0.2159_JPRB
+
+!for T-backscatter
+!for N dependency
+RVP_MULMIN_T=0._JPRB
+RVP_MULMAX_T=1.00_JPRB
+RVP_MULEXP_T=0.10_JPRB
+RVP_MULNSMAX_T=255._JPRB
+!for p dependency
+RVP_MUL_A_T=1.6857964_JPRB
+RVP_MUL_B_T=-0.0059995210E-02_JPRB
+RVP_MUL_C_T=1.1070694E-09
+RVP_MUL_D_T=-6.5077043E-15
+RVP_MUL_1_T=10.5608_JPRB
+RVP_MUL_2_T=-0.2959_JPRB
 
 !     -----------------------------------------------------------------
 !*    1.3 Set default values for cellular automaton stochastic backscatter
@@ -195,9 +257,11 @@ JJP= NINT(180._JPRB/ADLATSTOPH_CA)
 !*    1.4 Set default values common to spectral backscatter and CASBS
 !     -----------------------------------------------------------------
 NFRSTOPH_SPBS=4     ! must be > 2
+NFRSTOPH_SPBS_PAT=NFRSTOPH_SPBS
 NSTOCHOPT=2 
 SLDISSFAC= 3._JPRB
 BIHARM=SLDISSFAC*(TDT/HDIRVOR)*(RA**2/(NSMAX*(NSMAX+1)))**2
+RSMOOTHSCALE=350000._JPRB
 
 !     -----------------------------------------------------------------
 !*    1.5 Set default value for vorticity confinement constant
@@ -316,7 +380,8 @@ IF (LSTOPH_CASBS) THEN
 !     ----------------------------------------
 
   CALL SETRAN (NENSFNB,YD_RANDOM_STREAM_STOCHPHYS_CABS)
-  CALL INITIALIZE_CELLS(MCELL,RWGHT,IIP,JJP)
+
+  IF (.NOT. LCUCONV_CA) CALL INITIALIZE_CELLS(MCELL,RWGHT,IIP,JJP)
 
 ENDIF
 
@@ -324,18 +389,23 @@ ENDIF
 !     2.3  If LSTOPH_SPBS=.T. stochastic physics, option:  SPBS
 !     -----------------------------------------------------------------
 IF (LSTOPH_SPBS) THEN
+  IF (NSMAXSPBS > NSMAX .OR. NSMAXSPBS < 1) THEN
+     NSMAXSPBS=NSMAX
+  ENDIF
 
   WRITE(NULOUT,'('' Logical to control new stochastic physics, LSTOPH_SPBS='',L1)') LSTOPH_SPBS
   WRITE(NULOUT,'('' >> initializing stochastic physics, option:  SPBS ,,'')')
   WRITE(NULOUT,'('' >> Setup for stochastic physics SPBS '')')
   WRITE(NULOUT,'('' Variables in module STOPH_MIX'')')
+  WRITE(NULOUT,'('' Logical to control vorticity ansatz, LSTOPH_SPBS_VORT='',L1)') LSTOPH_SPBS_VORT
+  WRITE(NULOUT,'('' Forcing only wavenumbers 1 to '',I5)')  NSMAXSPBS
   WRITE(NULOUT,'('' Backscatter ratio, RATIO_BACKSCAT '',E12.5)') RATIO_BACKSCAT
   WRITE(NULOUT,'('' Backscatter ratio, RATIO_BACKSCAT_CON2NUM '',E12.5)') RATIO_BACKSCAT_CON2NUM
-  WRITE(NULOUT,'('' Total backscattered energy, TOT_BACKSCAT '',E12.5)') TOT_BACKSCAT
   WRITE(NULOUT,'('' Exponent for energy spectra, REXPONENT ='',E12.5)') REXPONENT
-  WRITE(NULOUT,'('' Decorrelation time of noise, ZTAU ='',E12.5)') ZTAU
+  WRITE(NULOUT,'('' Decorrelation time of noise, RSPBS_TAU ='',E12.5)') RSPBS_TAU
   WRITE(NULOUT,'('' Variance of noise, ZSIGMA2_EPS  ='',E12.5)') ZSIGMA2_EPS
   WRITE(NULOUT,'('' Frequency of random generation NFRSTOPH_SPBS ='',I10)')  NFRSTOPH_SPBS
+  WRITE(NULOUT,'('' Calling pattern update only every NFRSTOPH_SPBS timestep ='',L1)')  LSTOPH_SPBS_FAST
   WRITE(NULOUT,'('' Bi-harmonic diffusion coefficient (BIHARM) x dt x SLDISSFAC ='',E13.5)')  BIHARM
   WRITE(NULOUT,'('' Force balanced stochastic perturbations ='',L1)')  LSPBSBAL
   WRITE(NULOUT,'('' If true, random numbers drawn from uniform distribution,'',&
@@ -349,6 +419,8 @@ IF (LSTOPH_SPBS) THEN
   ENDIF
   WRITE(NULOUT,'('' PBL tapering, LSTOPH_TAPER '',L1)')  LSTOPH_TAPER
   WRITE(NULOUT,'('' Markov chain initialization, LSTOPH_INI '',L1)')  LSTOPH_INI
+  WRITE(NULOUT,'('' Gaussian smoothing of dissipation rate, LSTOPH_GAUSS '',L1)')  LSTOPH_GAUSS
+  WRITE(NULOUT,'(''    smoothing decorrelation scale, RSMOOTHSCALE '',E12.5)')  RSMOOTHSCALE
   WRITE(NULOUT,'('' Pattern correlation for SPBS, LSTOPH_JBCOR, LSTOPH_UNCORR, LSTOPH_RVP '',3L1)') &
                 & LSTOPH_JBCOR, LSTOPH_UNCORR, LSTOPH_RVP 
   IF (LSTOPH_JBCOR) THEN
@@ -357,6 +429,21 @@ IF (LSTOPH_SPBS) THEN
     WRITE(NULOUT,'(''   Each model level is perturbed with uncorrelated random variables '')')
   ELSEIF (LSTOPH_RVP) THEN
     WRITE(NULOUT,'(''   Random profiles are used for vertical correlation in SPBS '')')
+    WRITE(NULOUT,'(''      Parameters used for RVP: '')')
+    WRITE(NULOUT,'(''         RVP_MULMIN= '',E12.5)') RVP_MULMIN
+    WRITE(NULOUT,'(''         RVP_MULMAX= '',E12.5)') RVP_MULMAX
+    WRITE(NULOUT,'(''         RVP_MULEXP= '',E12.5)') RVP_MULEXP
+    WRITE(NULOUT,'(''         RVP_MULNSMAX= '',E12.5)') RVP_MULNSMAX
+    IF (LSTOPH_RVPOLD) THEN
+      WRITE(NULOUT,'(''      Old p-dependency is used '')')
+      WRITE(NULOUT,'(''         RVP_MUL_A= '',E12.5)') RVP_MUL_A
+      WRITE(NULOUT,'(''         RVP_MUL_B= '',E12.5)') RVP_MUL_B
+      WRITE(NULOUT,'(''         RVP_MUL_C= '',E12.5)') RVP_MUL_C
+      WRITE(NULOUT,'(''         RVP_MUL_D= '',E12.5)') RVP_MUL_D
+    ELSE
+      WRITE(NULOUT,'(''         RVP_MUL_1= '',E12.5)') RVP_MUL_1
+      WRITE(NULOUT,'(''         RVP_MUL_2= '',E12.5)') RVP_MUL_2
+    ENDIF
   ELSEIF ((.not.LSTOPH_UNCORR).and.(.not.LSTOPH_JBCOR).and.(.not.LSTOPH_RVP)) then
     WRITE(NULOUT,'(''   Each model level is perturbed with perfectly correlated random variables '')')
   ENDIF
@@ -365,7 +452,36 @@ IF (LSTOPH_SPBS) THEN
     & Pattern can only be one option of uncorrelated, jb-correlated &
     & or random vertical profile')
   ENDIF
-
+  IF (LSTOPH_VARALPHA) THEN
+    WRITE(NULOUT,'(''   Scale-dependent decorrelation time used for SPBS '')')
+  ENDIF
+  WRITE(NULOUT,'('' ------------------- vorticity confinement -------------------'')')
+  WRITE(NULOUT,'('' Logical to control vorticity confinement, LVORTCON='',L1)') LVORTCON
+  WRITE(NULOUT,'('' ------------------- temperature backscatter -------------------'')')
+  WRITE(NULOUT,'('' Logical to control T-backscatter, LSTOPH_SPBS_T='',L1)') LSTOPH_SPBS_T
+  IF (LSTOPH_SPBS_T) THEN
+    WRITE(NULOUT,'('' settings for T-backscatter:'')')
+    WRITE(NULOUT,'(''   Exponent for T spectra, REXPONENT_T ='',E12.5)') REXPONENT_T
+    WRITE(NULOUT,'(''   RATIO_APE2KE ='',E12.5)') RATIO_APE2KE
+    IF (LSTOPH_RVP) THEN
+      WRITE(NULOUT,'(''   Random profiles are used for vertical correlation in T-backscatter '')')
+      WRITE(NULOUT,'(''      Parameters used for RVP: '')')
+      WRITE(NULOUT,'(''         RVP_MULMIN_T= '',E12.5)') RVP_MULMIN_T
+      WRITE(NULOUT,'(''         RVP_MULMAX_T= '',E12.5)') RVP_MULMAX_T
+      WRITE(NULOUT,'(''         RVP_MULEXP_T= '',E12.5)') RVP_MULEXP_T
+      WRITE(NULOUT,'(''         RVP_MULNSMAX_T= '',E12.5)') RVP_MULNSMAX_T
+      IF (LSTOPH_RVPOLD) THEN
+        WRITE(NULOUT,'(''      Old p-dependency is used '')')
+        WRITE(NULOUT,'(''         RVP_MUL_A_T= '',E12.5)') RVP_MUL_A_T
+        WRITE(NULOUT,'(''         RVP_MUL_B_T= '',E12.5)') RVP_MUL_B_T
+        WRITE(NULOUT,'(''         RVP_MUL_C_T= '',E12.5)') RVP_MUL_C_T
+        WRITE(NULOUT,'(''         RVP_MUL_D_T= '',E12.5)') RVP_MUL_D_T
+      ELSE
+        WRITE(NULOUT,'(''         RVP_MUL_1_T= '',E12.5)') RVP_MUL_1_T
+        WRITE(NULOUT,'(''         RVP_MUL_2_T= '',E12.5)') RVP_MUL_2_T
+      ENDIF
+    ENDIF
+  ENDIF
 !*    2.3.1  Allocate SPBS only
 !     -------------------------
   ALLOCATE( SPSTREAM(NFLSUR, NSPEC2) )
@@ -374,17 +490,58 @@ IF (LSTOPH_SPBS) THEN
   ALLOCATE( SPVELPOT_FORC(NFLSUR, NSPEC2) )
   ALLOCATE( SPG_AMP(0:NSMAX) )
   ALLOCATE(RSTOPHCA(NGPTOT))
+  ALLOCATE( ONEMINALPHA_NFRSPBS(0:NSMAX) )
   ALLOCATE( ALPHA_STO(0:NSMAX) )
 
   SPSTREAM=  0._JPRB 
   SPSTREAM_FORC=  0._JPRB
   SPVELPOT=  0._JPRB 
   SPVELPOT_FORC=  0._JPRB
+  ALPHA_STO=0._JPRB
+  ONEMINALPHA_NFRSPBS=0._JPRB
 
-  DO IN=0, NSMAX
-!    ALPHA_STO(IN)   =  (1._JPRB- EXP(-TDT/ZTAU))*TANH(((IN+1)/40._JPRB))/TANH(1._JPRB)  
-   ALPHA_STO(IN)   = 1._JPRB- EXP(-TDT/ZTAU) 
-    WRITE(NULOUT,*) 'n=',IN,'  alpha_sto(n)=', ALPHA_STO(IN)
+  IF (LSTOPH_SPBS_T) THEN
+    ALLOCATE( SPTEMP(NFLSUR, NSPEC2) )
+    ALLOCATE( SPTEMP_FORC(NFLSUR, NSPEC2) )
+    ALLOCATE( SPG_AMP_T(0:NSMAX) )
+    ALLOCATE( ONEMINALPHA_NFRSPBS_T(0:NSMAX) )
+    ALLOCATE( ALPHA_STO_T(0:NSMAX) )
+
+    SPTEMP=0._JPRB 
+    SPTEMP_FORC=0._JPRB
+    ALPHA_STO_T=0._JPRB
+    ONEMINALPHA_NFRSPBS_T=0._JPRB
+  ENDIF
+
+
+  IF (LSTOPH_SPBS_FAST) THEN
+     NFRSTOPH_SPBS_PAT=NFRSTOPH_SPBS
+  ELSE
+     NFRSTOPH_SPBS_PAT=1
+  ENDIF
+
+
+
+  DO IN=0, NSMAXSPBS
+!    ALPHA_STO(IN)   =  (1._JPRB- EXP(-TDT/RSPBS_TAU))*TANH(((IN+1)/40._JPRB))/TANH(1._JPRB)  
+    IF (LSTOPH_VARALPHA) THEN  
+        ALPHA_STO(IN)   = (1+IN)*TDT/(30*86400.0)  !  4 hrs < tau < 30 days
+    ELSE
+        ALPHA_STO(IN)   = 1._JPRB- EXP(-TDT/RSPBS_TAU) 
+    ENDIF
+
+   ONEMINALPHA_NFRSPBS(IN)=(1-ALPHA_STO(IN))**NFRSTOPH_SPBS_PAT
+    !WRITE(NULOUT,*) 'n=',IN,'  alpha_sto(n)=', ALPHA_STO(IN)
+
+    IF (LSTOPH_SPBS_T) THEN
+      IF (LSTOPH_VARALPHA) THEN  
+        ALPHA_STO_T(IN)   = (1+IN)*TDT/(30*86400.0)  !  4 hrs < tau < 30 days
+      ELSE
+        ALPHA_STO_T(IN)   = 1._JPRB- EXP(-TDT/RSPBS_TAU) 
+      ENDIF
+      ONEMINALPHA_NFRSPBS_T(IN)=(1-ALPHA_STO_T(IN))**NFRSTOPH_SPBS_PAT
+    ENDIF
+
   ENDDO
 
 
@@ -392,22 +549,53 @@ IF (LSTOPH_SPBS) THEN
 !     ---------------------------------------------------------------------------
   ZCHI    =  0._JPRB
  
-  do IN=1,NSMAX 
-    ZCHI(IN)=(1._JPRB + IN)**REXPONENT
+  do IN=1,NSMAXSPBS
+    ZCHI(IN)=(IN)**REXPONENT
   enddo
   
   ZGAMMAN  =  0._JPRB
-  DO IN=0,NSMAX
+  DO IN=0,NSMAXSPBS
     ZGAMMAN= ZGAMMAN + IN*(IN+1)*(2*IN+1)*ZCHI(IN)**2/ALPHA_STO(IN)
   ENDDO
 
-  ZCONSTF0=RA*SQRT( 8._JPRB*RPI*TOT_BACKSCAT/(TDT*ZSIGMA2_EPS*ZGAMMAN) ) 
+  ZCONSTF0=RA*SQRT( 8._JPRB*RPI/(TDT*ZSIGMA2_EPS*ZGAMMAN) ) 
 
 
-  SPG_AMP(0) = 0.0
-  DO JN=1,NSMAX
-      SPG_AMP(JN) = SQRT(ALPHA_STO(JN))*ZCONSTF0*ZCHI(JN)
+  SPG_AMP= 0._JPRB
+  DO JN=1,NSMAXSPBS
+      ZSIGMA_NFRSPBS=1.0
+      DO IN=1,NFRSTOPH_SPBS_PAT-1
+        ZSIGMA_NFRSPBS=ZSIGMA_NFRSPBS+(1-ALPHA_STO(JN))**(2*IN)
+      ENDDO
+      ZSIGMA_NFRSPBS=SQRT(ZSIGMA_NFRSPBS)
+      SPG_AMP(JN) = ZSIGMA_NFRSPBS*SQRT(ALPHA_STO(JN))*ZCONSTF0*ZCHI(JN)
   ENDDO
+
+  IF (LSTOPH_SPBS_T) THEN
+    ZCHI    =  0._JPRB
+ 
+    do IN=1,NSMAXSPBS
+      ZCHI(IN)=(IN)**REXPONENT_T
+    enddo
+  
+    ZGAMMAN  =  0._JPRB
+    DO IN=0,NSMAXSPBS
+      ZGAMMAN= ZGAMMAN + IN*(IN+1)*(2*IN+1)*ZCHI(IN)**2/ALPHA_STO_T(IN)
+    ENDDO
+
+    ZCONSTF0=RA*SQRT( 8._JPRB*RPI/(TDT*ZSIGMA2_EPS*ZGAMMAN) ) 
+
+
+    SPG_AMP_T = 0._JPRB
+    DO JN=1,NSMAXSPBS
+      ZSIGMA_NFRSPBS=1.0
+      DO IN=1,NFRSTOPH_SPBS_PAT-1
+        ZSIGMA_NFRSPBS=ZSIGMA_NFRSPBS+(1-ALPHA_STO_T(JN))**(2*IN)
+      ENDDO
+      ZSIGMA_NFRSPBS=SQRT(ZSIGMA_NFRSPBS)
+      SPG_AMP_T(JN) = ZSIGMA_NFRSPBS*SQRT(ALPHA_STO_T(JN))*ZCONSTF0*ZCHI(JN)
+    ENDDO
+  ENDIF
 
 !*    2.3.3   Setup index in a global spectral array for random numbers (m, n=m)
 !        For random number arrays wavnumbers m must be in increasing order
@@ -429,7 +617,8 @@ IF (LSTOPH_SPBS) THEN
 !       number (NENSFNB from yomgrb.h)
 !     ----------------------------------------
 
-  CALL SETRAN (NENSFNB,YD_RANDOM_STREAM_STOCHPHYS_SPBS)
+  CALL SETRAN (NENSFNB,YD_RANDOM_STREAM_STOCHPHYS_SPBS) 
+  IF (LSTOPH_SPBS_T)  CALL SETRAN ((NENSFNB+24)*420,YD_RANDOM_STREAM_STOPH_SPBS_T) 
 
 !*    2.3.5  For random vertical profiles of SPBS perturbations: 
 !       - Setup of parameters
@@ -438,20 +627,77 @@ IF (LSTOPH_SPBS) THEN
 !     ----------------------------------------
 
   IF (LSTOPH_RVP) THEN
-    NRVP_GAMMA=2_JPIM
+    ALLOCATE(RVP_MULFACT(0:NSMAX))
+    RVP_MULFACT=RVP_MULMAX
+    ZRVP_MULFACT=(RVP_MULMAX-RVP_MULMIN)/((1.*RVP_MULNSMAX)**RVP_MULEXP)
+    IRVP_MULNSMAX=MIN(NSMAX,INT(RVP_MULNSMAX))
+    DO JN=0,IRVP_MULNSMAX
+      RVP_MULFACT(JN)=ZRVP_MULFACT*(1.*JN)**RVP_MULEXP+RVP_MULMIN
+      !WRITE(NULOUT,*) 'n=',JN,'  RVP_MULFACT(n)=', RVP_MULFACT(JN)
+    ENDDO
 
-    RVP_MULMIN=0.075_JPRB
-    RVP_MULMAX=0.25_JPRB
-    RVP_MULEXP=0.5_JPRB
-    RVP_MULNSMAX=255._JPRB
+    ALLOCATE(RVP_MUL(NFLEVG))
 
-    ALLOCATE(YD_RANDOM_STREAM_STOCHPHYS_RVP(NSPEC2G))
-!$OMP PARALLEL DO SCHEDULE(STATIC) &
-!$OMP& PRIVATE(JN)
-       DO JN=1,NSPEC2G
-         CALL SETRAN (NENSFNB+JN*100,YD_RANDOM_STREAM_STOCHPHYS_RVP(JN))
-       ENDDO
-!$OMP END PARALLEL DO
+    IF(LSTOPH_RVPOLD) THEN
+      DO JN=1,NFLEVG
+          !calculate levelpressure
+          ZP=VAF(JN)+VBF(JN)*VP00
+          !WRITE (NULOUT,*) '  P(',JN,')=',ZP
+          !pressure depentent random number scaling
+          RVP_MUL(JN)=RVP_MUL_A+RVP_MUL_B*ZP+RVP_MUL_C*ZP**2+RVP_MUL_D*ZP**3
+      ENDDO
+    ELSE
+      DO JN=2,NFLEVG
+          !calculate levelpressure
+          ZP=((VAF(JN)+VBF(JN)*VP00)*(VAF(JN-1)+VBF(JN-1)*VP00))**0.5_JPRB !middle (in terms of log(p/ps)) between full levels
+
+          !pressure depentent random number scaling
+          RVP_MUL(JN)=SQRT((RVP_MUL_1*(-LOG(ZP/VP00))**RVP_MUL_2)* &
+                    &  LOG((VAF(JN)+VBF(JN)*VP00)/(VAF(JN-1)+VBF(JN-1)*VP00)))
+          !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL(lev)=',RVP_MUL(JN),'  VP00=',VP00
+          RVP_MUL(JN)=SIGTOFACT(RVP_MUL(JN))
+          !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL(lev)=',RVP_MUL(JN)
+      ENDDO
+    ENDIF
+
+    CALL SETRAN (NENSFNB+100,YD_RANDOM_STREAM_STOCHPHYS_RVP) 
+
+    IF (LSTOPH_SPBS_T) THEN
+      RVP_MULFACT_T=(RVP_MULMAX_T-RVP_MULMIN_T)/((1.*RVP_MULNSMAX_T)**RVP_MULEXP_T)
+      ALLOCATE(RVP_MULFACT_T(0:NSMAX))
+      RVP_MULFACT_T=RVP_MULMAX_T
+      ZRVP_MULFACT=(RVP_MULMAX_T-RVP_MULMIN_T)/((1.*RVP_MULNSMAX_T)**RVP_MULEXP_T)
+      IRVP_MULNSMAX=MIN(NSMAX,INT(RVP_MULNSMAX_T))
+      DO JN=0,IRVP_MULNSMAX
+        RVP_MULFACT_T(JN)=ZRVP_MULFACT*(1.*JN)**RVP_MULEXP_T+RVP_MULMIN_T
+        !WRITE(NULOUT,*) 'n=',JN,'  RVP_MULFACT_T(n)=', RVP_MULFACT_T(JN)
+      ENDDO
+
+      ALLOCATE(RVP_MUL_T(NFLEVG))
+
+      IF(LSTOPH_RVPOLD) THEN
+        DO JN=1,NFLEVG
+          !calculate levelpressure
+          ZP=VAF(JN)+VBF(JN)*VP00
+          !pressure depentent random number scaling
+          RVP_MUL_T(JN)=RVP_MUL_A_T+RVP_MUL_B_T*ZP+RVP_MUL_C_T*ZP**2+RVP_MUL_D_T*ZP**3
+        ENDDO
+      ELSE
+        DO JN=2,NFLEVG
+          !calculate levelpressure
+          ZP=((VAF(JN)+VBF(JN)*VP00)*(VAF(JN-1)+VBF(JN-1)*VP00))**0.5_JPRB !middle (in terms of log(p/ps)) between full levels
+
+          !pressure depentent random number scaling
+          RVP_MUL_T(JN)=SQRT((RVP_MUL_1_T*(-LOG(ZP/VP00))**RVP_MUL_2_T)* &
+                      &  LOG((VAF(JN)+VBF(JN)*VP00)/(VAF(JN-1)+VBF(JN-1)*VP00)))
+          !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL_T(lev)=',RVP_MUL_T(JN),'  VP00=',VP00
+          RVP_MUL_T(JN)=SIGTOFACT(RVP_MUL_T(JN))
+          !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL_T(lev)=',RVP_MUL_T(JN)
+        ENDDO
+      ENDIF
+
+      CALL SETRAN (NENSFNB+420,YD_RANDOM_STREAM_STOPH_RVP_T) 
+    ENDIF
   ENDIF
 
 
@@ -573,13 +819,34 @@ IF (LSTOPH_SPBS) THEN
    TAPER0 =  TAPER_SIGMABOT**2 * &
        &  (TAPER_SIGMABOT - 3._jprb*TAPER_SIGMATOP) *ZDSIGMA
 
+   ALLOCATE(TAPER_FACT(NFLEVG))
+
+    DO JN=1,NFLEVG
+       !calculate levelsigma
+       ZSIGMA=VAF(JN)/VP00+VBF(JN)
+       IF (ZSIGMA > TAPER_SIGMABOT) THEN
+          !
+          !   below transition layer
+          !
+              TAPER_FACT(JN) =0._JPRB
+       ELSE
+          IF (ZSIGMA > TAPER_SIGMATOP) THEN
+             !
+             !   in transition layer
+             !
+             TAPER_FACT(JN)=((TAPER3*ZSIGMA+TAPER2)*ZSIGMA+TAPER1)*ZSIGMA+TAPER0
+          ELSE
+             TAPER_FACT(JN) =1._JPRB
+          ENDIF
+       ENDIF
+    ENDDO
   ENDIF
 
 ENDIF
 
 !--------------------------------------------------------------------------
 
-IF (LSTOPH_SPBS.OR.LSTOPH_CASBS) THEN
+IF (LSTOPH_SPBS.OR.LSTOPH_CASBS.OR.LVORTCON) THEN
 !     -----------------------------------------------------------------
 !*    2.x.1  Allocate  fields common to SPBS and CASBS
 !     -----------------------------------------------------------------
@@ -607,40 +874,52 @@ IF (LSTOPH_SPBS.OR.LSTOPH_CASBS) THEN
   GPTOTDISS_SMOOTH = 0._JPRB
   GPVELPOT = 0._JPRB
 
+  IF (LSTOPH_SPBS_T) THEN
+    ALLOCATE( GPTEMP(NPROMA,NFLEVG,NGPBLKS) )
+    GPTEMP =  0._JPRB
+  ENDIF
+
+  ALLOCATE(SPDP(NFLEVG))
+  DO  JN=1,NFLEVG
+    SPDP(JN)=VDELA(JN)+VDELB(JN)*101325._JPRB
+  ENDDO
 
 !*    2.x.2  More setup: Spectral filter for dissipation rates 
 !     ---------------------------------------------------------
-  IFILT= 30
-  ICUTOFF= IFILT + 10
-  Zafilt= 3._JPRB/(ICUTOFF*(ICUTOFF+1) - IFILT*(IFILT+1))
-  WRITE(NULOUT,*) 'IFILT=',IFILT,'   ICUTOFF=',ICUTOFF
 
-  DO IN=0,NSMAX
-    IF(IN>=IFILT.AND.IN<=ICUTOFF) THEN
-      RSMOOTH(IN)= EXP(-Zafilt*(IN*(IN+1)-IFILT*(IFILT+1)))
-    ELSEIF (IN<IFILT) THEN
-      RSMOOTH(IN)= 1._JPRB
-    ELSE
-      RSMOOTH(IN)= 0._JPRB
-    ENDIF
-  ENDDO
 
+  IF (LSTOPH_GAUSS) THEN
+    ZSIGMA_SMOOTH=0.25_JPRB*(RSMOOTHSCALE/RA)**2
+    DO IN=0,NSMAX
+      RSMOOTH(IN)= EXP(-ZSIGMA_SMOOTH*IN*(IN+1))
+    ENDDO
+  ELSE
+    IFILT= 30
+    ICUTOFF= IFILT + 10
+    Zafilt= 3._JPRB/(ICUTOFF*(ICUTOFF+1) - IFILT*(IFILT+1))
+    WRITE(NULOUT,*) 'IFILT=',IFILT,'   ICUTOFF=',ICUTOFF
+
+    DO IN=0,NSMAX
+      IF(IN>=IFILT.AND.IN<=ICUTOFF) THEN
+        RSMOOTH(IN)= EXP(-Zafilt*(IN*(IN+1)-IFILT*(IFILT+1)))
+      ELSEIF (IN<IFILT) THEN
+        RSMOOTH(IN)= 1._JPRB
+      ELSE
+        RSMOOTH(IN)= 0._JPRB
+      ENDIF
+    ENDDO
+  ENDIF
 ENDIF
 
 !SPIN UP
 ISTEP=0_JPIM
-IF (LSTOPH) THEN
+IF (LSTOPH .or. LSTOPH_SPBS) THEN
    CALL SURAND2(ISTEP)
 ENDIF
-IF (LVORTCON) THEN
-   CALL SURAND2(ISTEP)
-ENDIF
-IF (LSTOPH_CASBS) THEN
+IF (LSTOPH_CASBS .AND. (.NOT. LCUCONV_CA)) THEN
   do i=1,2*ISPINUP
    CALL SURAND2(ISTEP)
   enddo
-ELSEIF (LSTOPH_SPBS) THEN
-    CALL SURAND2(ISTEP)
 ENDIF
 
 !     ------------------------------------------------------------------

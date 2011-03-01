@@ -1,0 +1,463 @@
+:
+#mm_create_sfc            version: 20091231
+set -euxv
+
+#=======================================================================
+#
+#     Script mm_create_sfc
+#     --------------------
+#
+#     Purpose     : create forecast monthly means of surface fields,
+#     -------       and write them into fdb. Also wave fields.
+#                   Acts on a single forecast run.
+#
+#     Usage       : mm_create_sfc
+#     -----
+#                   - Assumes precip fields are present (142/143/144)
+#                   - Assumes 10m u/v present as 6h fields
+#                   - Wave model output still hard coded
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : none
+#     ---------
+#
+#=======================================================================
+set  +v
+
+#
+#   0. Set up the housekeeping details
+#   ----------------------------------
+#
+
+hour=$(substring $BASETIME 9 10)
+if (( hour != 0 )) ; then
+  echo "Monthly means only available for forecasts starting at 0z"
+  exit 1
+fi
+
+if [[ $FDB_STREAM = @(MMSF|mmsf) ]] ; then
+   origin="origin=ecmf,"
+   mmstream="msmm"
+   SFCFLDS24HI=`echo $SFCFLDS24HI|sed -e "s/201/51/" -e "s/202/52/"`
+elif [[ $FDB_STREAM = @(MMAF|mmaf) ]] ; then
+   origin="origin=ecmf,"
+   mmstream="mmam"
+   SFCFLDS24HI=`echo $SFCFLDS24HI|sed -e "s/201/51/" -e "s/202/52/"`
+else
+   origin=""
+   mmstream="sfmm"
+fi
+#
+startacc=$FCSTART
+(( startacc == 0 )) && startacc=24
+start24=$(( FCSTART + 24 ))
+start12=$(( FCSTART + 12 ))
+start6=$(( FCSTART +  6 ))
+
+#
+# Build monlist, based on FCSTART and FCSTOP
+# Exit quietly if no monthly mean files are required
+#
+
+year=$(substring $BASETIME 1 4)
+month=$(substring $BASETIME 5 6)
+day=$(substring $BASETIME 7 8)
+
+starttime=$(newdate $BASETIME $FCSTART)
+startyear=$(substring $starttime 1 4)
+startmonth=$(substring $starttime 5 6)
+startday=$(substring $starttime 7 8)
+endtime=$(newdate $BASETIME $FCSTOP)
+endmonth=$(substring $endtime 5 6)
+endyear=$(substring $endtime 1 4)
+
+if (( day == 1 )) ; then
+ if (( endmonth == month )) && (( FCLENGTH < 800 )) ; then
+   echo "Forecast is too short to create monthly means"
+   echo "No data retrieved"
+   echo "No monthly mean files created"
+   exit 0
+ fi
+else
+ (( endyear > year )) && (( endmonth = endmonth+12 ))
+ if (( endmonth - month < 2 )) && (( FCLENGTH < 800 )) ; then
+   echo "Forecast is too short to create monthly means"
+   echo "No data retrieved"
+   echo "No monthly mean files created"
+   exit 0
+ fi
+fi
+
+# mcount is the number of the FOLLOWING month
+if (( day == 1 )) ; then
+  mcount=2
+else
+  mcount=1
+fi
+
+typeset -Z2 mon1
+mon1=$month
+yr1=$year
+while [[ $yr1$mon1 < $startyear$startmonth ]] ; do
+  (( mon1 = mon1 + 1 ))
+  if (( mon1 > 12 )) ; then
+     (( mon1 = mon1-12 ))
+     (( yr1  = yr1 + 1 ))
+  fi
+  (( mcount = mcount+1 )) ; (( mcount > 999 )) && exit 1
+done
+
+if (( day == 1 )) ; then
+  monlist=$((mcount - 1))
+else
+  monlist=""
+fi
+
+while (( yr1 <= endyear )) ; do
+  (( mon1 = mon1 + 1 ))
+  if (( mon1 > 12 )) ; then
+     (( mon1 = mon1-12 ))
+     (( yr1  = yr1 + 1 ))
+  fi
+  looptime=${yr1}${mon1}9900
+  (( endtime > looptime )) && monlist=${monlist}/$mcount
+  (( mcount = mcount+1 )) ; (( mcount > 999 )) && exit 1
+done
+
+monlist=${monlist#/}
+echo "monlist is " $monlist
+pert=$OCFCPERT
+
+#
+#  1. Retrieve and calculate monthly means for accumulated fields
+#  --------------------------------------------------------------
+#
+# First we calculate all accumulated fields EXCEPT precip fields
+
+plistacc=`echo $SFCFLDS24HA | sed -e "s/\/142//"`
+plistacc=`echo $plistacc | sed -e "s/142\///"`
+plistacc=`echo $plistacc | sed -e "s/\/143//"`
+plistacc=`echo $plistacc | sed -e "s/143\///"`
+plistacc=`echo $plistacc | sed -e "s/\/144//"`
+plistacc=`echo $plistacc | sed -e "s/144\///"`
+
+mars << EOF
+  RETRIEVE,
+    DATABASE=$MARS_RETR_DB,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = $FDB_STREAM,
+    $origin
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    PARAM=$plistacc,
+    DATE=${year}${month}${day}, TIME=00, 
+    STEP=$startacc/TO/$FCSTOP/BY/24, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+$OCUTILS/mmcalc.exe << EOF
+ &NAMCTL
+  NACCFLAG=1
+  NINTERVAL=24
+ /
+EOF
+
+mv fcmmean fcmmean_acc
+mv fcmmax  fcmmax_acc
+mv fcmmin  fcmmin_acc
+mv fcmsd   fcmsd_acc
+
+#  We process precip fields separately, because we want to throw away
+#  the monthly minimum fields. 
+
+noprecip=0
+
+if [[ $SFCFLDS24HA = @(*142*) ]] ; then
+   ((noprecip=noprecip+1));
+   PRECIP="142"
+fi
+
+if [[ $SFCFLDS24HA = @(*143*) ]] ; then
+   ((noprecip=noprecip+1));
+   if ((noprecip==1)) ; then
+     PRECIP="143"
+   else
+     PRECIP="$PRECIP/143"
+   fi
+fi
+
+if [[ $SFCFLDS24HA = @(*144*) ]] ; then
+   ((noprecip=noprecip+1));
+   if ((noprecip==1)) ; then
+     PRECIP="144"
+   else
+     PRECIP="$PRECIP/144"
+   fi
+fi
+
+if ((noprecip>0)); then
+
+mars << EOF
+  RETRIEVE,
+    DATABASE=$MARS_RETR_DB,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = $FDB_STREAM,
+    $origin
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    PARAM=$PRECIP,
+    DATE=${year}${month}${day}, TIME=00, 
+    STEP=$startacc/TO/$FCSTOP/BY/24, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+$OCUTILS/mmcalc.exe << EOF
+ &NAMCTL
+  NACCFLAG=1
+  NINTERVAL=24
+ /
+EOF
+
+mv fcmmean fcmmean_accp
+mv fcmmax  fcmmax_accp
+mv fcmsd   fcmsd_accp
+
+else
+
+touch fcmmean_accp fcmmax_accp fcmsd_accp
+
+fi
+
+#  2. Retrieve and calculate monthly means for instantaneous fields
+#  ----------------------------------------------------------------
+#
+#     2a.  Surface fields (24h)
+#     -------------------------
+
+mars << EOF
+  RETRIEVE,
+    DATABASE=$MARS_RETR_DB,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = $FDB_STREAM,
+    $origin
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    PARAM=$SFCFLDS24HI,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=$start24/TO/$FCSTOP/BY/24, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+$OCUTILS/mmcalc.exe  << EOF
+ &NAMCTL
+  NACCFLAG=0
+  NINTERVAL=24
+ /
+EOF
+
+mv fcmmean fcmmean_24h
+mv fcmmax  fcmmax_24h
+mv fcmmin  fcmmin_24h
+mv fcmsd   fcmsd_24h
+
+#
+#     2b.  Surface fields (12h)
+#     -------------------------
+
+if [[ "$SFCFLDS12H" != "" ]] ; then
+
+mars << EOF
+  RETRIEVE,
+    DATABASE=$MARS_RETR_DB,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = $FDB_STREAM,
+    $origin
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    PARAM= $SFCFLDS12H,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=$start12/TO/$FCSTOP/BY/12, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+$OCUTILS/mmcalc.exe  << EOF
+ &NAMCTL
+  NACCFLAG=0
+  NINTERVAL=12
+ /
+EOF
+
+mv fcmmean fcmmean_12h
+mv fcmmax  fcmmax_12h
+mv fcmmin  fcmmin_12h
+mv fcmsd   fcmsd_12h
+
+else
+  rm -f fcmmean_12h fcmmax_12h fcmmin_12h fcmsd_12h
+  touch fcmmean_12h fcmmax_12h fcmmin_12h fcmsd_12h
+fi
+
+#
+#     2c.  Surface fields (6h)
+#     -------------------------
+
+if [[ "$SFCFLDS6H" != "" ]] ; then
+
+mars << EOF
+  RETRIEVE,
+    DATABASE=$MARS_RETR_DB,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+    stream  = $FDB_STREAM,
+    $origin
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    PARAM=$SFCFLDS6H,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=$start6/TO/$FCSTOP/BY/6, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+$OCUTILS/mmcalc.exe  << EOF
+ &NAMCTL
+  NACCFLAG=0
+  NINTERVAL=6
+ /
+EOF
+
+mv fcmmean fcmmean_6h
+mv fcmmax  fcmmax_6h
+mv fcmmin  fcmmin_6h
+mv fcmsd   fcmsd_6h
+
+else
+  rm -f fcmmean_6h fcmmax_6h fcmmin_6h fcmsd_6h
+  touch fcmmean_6h fcmmax_6h fcmmin_6h fcmsd_6h
+fi
+#
+#     2d.  Explicit SST field (24h, masked)
+#     -------------------------------------
+#  (Note: this field is created by task extrafields)
+#  (Other extrafields fields do not need to be processed by mmcalc)
+
+if [[ $SFCFLDS24HI = @(*139*) ]] && [[ $SFCFLDS0H = @(*172*) ]] ; then
+  mars << EOF
+    RETRIEVE,
+      DATABASE=$MARS_RETR_DB,
+      CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=GG,
+      stream  = $FDB_STREAM,
+      $origin
+      system  = $OCSYSTEM,
+      method  = $OCMETHOD,
+      number  = $pert,
+      PARAM=34,
+      DATE=${year}${month}${day}, TIME=00,
+      STEP=$start24/TO/$FCSTOP/BY/24, GRID=AV,
+      TARGET="fcdata"
+EOF
+
+  $OCUTILS/mmcalc.exe  << EOF
+   &NAMCTL
+    NACCFLAG=0
+    NINTERVAL=24
+   /
+EOF
+
+  mv fcmmean fcmmean_sst
+  mv fcmmax  fcmmax_sst
+  mv fcmmin  fcmmin_sst
+  mv fcmsd   fcmsd_sst
+
+else
+  rm -f fcmmean_sst fcmmax_sst fcmmin_sst fcmsd_sst
+  touch fcmmean_sst fcmmax_sst fcmmin_sst fcmsd_sst
+fi
+
+#
+#  3. Insert monthly means for surface fields into fdb
+#  ---------------------------------------------------
+
+
+cat fcmmean_24h fcmmean_12h fcmmean_6h fcmmean_sst fcmmean_accp fcmmean_acc > fcmmean
+cat fcmmax_24h  fcmmax_12h  fcmmax_6h  fcmmax_sst  fcmmax_accp  fcmmax_acc  > fcmmax
+cat fcmmin_24h  fcmmin_12h  fcmmin_6h  fcmmin_sst               fcmmin_acc  > fcmmin
+cat fcmsd_24h   fcmsd_12h   fcmsd_6h   fcmsd_sst   fcmsd_accp   fcmsd_acc   > fcmsd
+
+\rm fcm*24h fcm*12h fcm*6h fcm*accp fcm*acc fcm*sst || true
+
+
+# clean fdb: rmfdb not yet available
+
+if [[ $FCCHUNK == 1 ]]; then
+
+  fname=:${MARS_HOUR}00:${OCFCPERT}:${OCSYSTEM}:${OCMETHOD}:${FDB_ORIGIN}
+  echo $FDB_ROOT/:${CLASS}:msmm:g:${EXPVER}:${MARS_DATE}::
+
+  rm -f $FDB_ROOT/:${CLASS}:msmm:g:${EXPVER}:${MARS_DATE}::/*:fcmean${fname}*
+  rm -f $FDB_ROOT/:${CLASS}:msmm:g:${EXPVER}:${MARS_DATE}::/*:fcmax${fname}*
+  rm -f $FDB_ROOT/:${CLASS}:msmm:g:${EXPVER}:${MARS_DATE}::/*:fcmin${fname}*
+  rm -f $FDB_ROOT/:${CLASS}:msmm:g:${EXPVER}:${MARS_DATE}::/*:fcstdev${fname}*
+
+fi
+
+grib2fdb -f fcmmean
+grib2fdb -f fcmmax
+grib2fdb -f fcmmin
+grib2fdb -f fcmsd
+
+
+#
+#  4. Process and insert monthly means for wave fields
+#  ---------------------------------------------------
+
+
+if [[ "$WAVE" = "yes" ]] ; then
+
+mars << EOF
+  RETRIEVE,
+    DATABASE=$MARS_RETR_DB,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=SFC, REPRES=LL,
+    stream  = wasf,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $pert,
+    level   = off,
+    PARAM   = 229/231/232/233/245/220/221/244,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=$start24/TO/$FCSTOP/BY/24, GRID=AV,
+    TARGET="fcdata"
+EOF
+
+$OCUTILS/mmcalc.exe  << EOF
+ &NAMCTL
+  NACCFLAG=0
+  NINTERVAL=24
+ /
+EOF
+
+# clean fdb: rmfdb not yet available
+
+fname=:${MARS_HOUR}00:${OCFCPERT}:${OCSYSTEM}:${OCMETHOD}
+
+rm -f $FDB_ROOT/:${CLASS}:swmm:g:${EXPVER}:${MARS_DATE}::/*:fcmean${fname}*
+rm -f $FDB_ROOT/:${CLASS}:swmm:g:${EXPVER}:${MARS_DATE}::/*:fcmax${fname}*
+rm -f $FDB_ROOT/:${CLASS}:swmm:g:${EXPVER}:${MARS_DATE}::/*:fcmin${fname}*
+rm -f $FDB_ROOT/:${CLASS}:swmm:g:${EXPVER}:${MARS_DATE}::/*:fcstdev${fname}*
+
+grib2fdb -f fcmmean
+grib2fdb -f fcmmax
+grib2fdb -f fcmmin
+grib2fdb -f fcmsd
+
+fi
+
+pwd
+ls -la
+
+rm -f fcdata fcmmean fcmmax fcmmin fcmsd

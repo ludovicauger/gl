@@ -14,6 +14,7 @@ MODULE Compiler_Features
   !    03-Apr-2006 J de Kloe  added flush_aeolus(fileunit)
   !    12-May-2006 D. Tan     Null use of ParKind1 module
   !    16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !    29-Apr-2009 J. de Kloe added getenv_aeolus
   !
   !---------------------------------------------------
 
@@ -72,6 +73,19 @@ CONTAINS
     call flush(fileunit)
 
   end subroutine flush_aeolus
+    !  #]
+  !--------------------------------
+  subroutine getenv_aeolus(name,value)
+    !  #[
+    ! Returns the value of the environment variable
+    character(len=*), intent(in)  :: name
+    character(len=*), intent(out) :: value
+
+    ! WARNING: gfortran refuses to compile when you use
+    !          an explicit interface for getenv !!!
+    call getenv(name,value)
+
+  end subroutine getenv_aeolus
     !  #]
   !--------------------------------
 END MODULE Compiler_Features

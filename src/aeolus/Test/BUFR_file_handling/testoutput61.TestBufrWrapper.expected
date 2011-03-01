@@ -1,24 +1,455 @@
  ---
  Test BufrFile type handling
+ calling: RuntimeCheck_PBIO_interface
  TestBufrFile%BufrFilename = DummyFileName.BUFR
- TestBufrFile%cFileUnit    =  -1
- TestBufrFile%FileOpen     =  F
+ TestBufrFile%cFileUnit    =            -1
+ TestBufrFile%FileOpen     =   F
  TestBufrFile%BufrFileMode = R
- TestBufrFile%NrBufrMsgs   =  -1
+ TestBufrFile%NrBufrMsgs   =            -1
  GetBufrFileName(BufrFile) = DummyFileName.BUFR
  GetBufrFileMode(BufrFile) = R
  ERROR in OpenBufrFile: 
  BUFR file not found: DummyFileName.BUFR
- Dummy file has:  0  BUFR msgs
+ Dummy file has:             0  BUFR msgs
  ---
  start reading test
- file has:  1  BUFR msgs
+ DEBUG: calling PBOPEN
+ allocated BufrMsg%Buffer: num_bytes =       6400000
+ DEBUG: calling PBBUFR
+ DEBUG: calling PBBUFR
+ DEBUG: calling PBCLOSE
+ file has:             1  BUFR msgs
+ DEBUG: calling PBOPEN
  reading 1st msg:
+ allocated BufrMsg%Buffer: num_bytes =          8000
+ allocated BufrMsg%ksec0:  num_bytes =            12
+ allocated BufrMsg%ksec1:  num_bytes =           160
+ allocated BufrMsg%ksec2:  num_bytes =         16384
+ allocated BufrMsg%ksec3:  num_bytes =            16
+ allocated BufrMsg%ksec4:  num_bytes =             8
+ allocated BufrMsg%ktdlst: num_bytes =          1200
+ allocated BufrMsg%ktdexp: num_bytes =        640000
+ allocated BufrMsg%kdata:  num_bytes =            20
+ allocated BufrMsg%ksup:   num_bytes =            36
+ allocated BufrMsg%cvals:  num_bytes =     320000000
+ allocated BufrMsg%cnames: num_bytes =      10240000
+ allocated BufrMsg%cunits: num_bytes =       3840000
+ allocated BufrMsg%values: num_bytes =      32000000
+ DEBUG: calling PBBUFR
  reading test done
+ DEBUG: calling PBCLOSE
  ---
  start writing test
+ DEBUG: calling PBOPEN
  writing 1st msg:
+ DEBUG: calling PBWRITE
  writing 2nd msg:
+ DEBUG: calling PBWRITE
  writing test done
- file has:  2  BUFR msgs
- ---
+ DEBUG: calling PBCLOSE
+ DEBUG: calling PBOPEN
+ allocated BufrMsg%Buffer: num_bytes =       6400000
+ DEBUG: calling PBBUFR
+ DEBUG: calling PBBUFR
+ DEBUG: calling PBBUFR
+ DEBUG: calling PBCLOSE
+ file has:             2  BUFR msgs
+ allocated BufrMsg%Buffer: num_bytes =       6400000
+ allocated BufrMsg%ksec0:  num_bytes =            12
+ allocated BufrMsg%ksec1:  num_bytes =           160
+ allocated BufrMsg%ksec2:  num_bytes =         16384
+ allocated BufrMsg%ksec3:  num_bytes =            16
+ allocated BufrMsg%ksec4:  num_bytes =             8
+ allocated BufrMsg%ktdlst: num_bytes =          1200
+ allocated BufrMsg%ktdexp: num_bytes =        640000
+ allocated BufrMsg%kdata:  num_bytes =            20
+ allocated BufrMsg%ksup:   num_bytes =            36
+ allocated BufrMsg%cvals:  num_bytes =     320000000
+ allocated BufrMsg%cnames: num_bytes =      10240000
+ allocated BufrMsg%cunits: num_bytes =       3840000
+ allocated BufrMsg%values: num_bytes =      32000000
+ replication found !!!!:        101000
+ num_descr =             1
+ ------------------------
+  printing BUFR template 
+ ------------------------
+ DEBUG: calling BUXDES
+                   ECMWF 
+ 
+      BUFR ENCODING SOFTWARE VERSION -  7.2 
+            1 April  2007. 
+ 
+ 
+ 
+ Your path for bufr tables is :
+ ../../BUFR_tables/       
+BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
+ 
+
+
+        DATA DESCRIPTORS (UNEXPANDED)
+ 
+    1  004007
+    2  331002
+    3  101000
+    4  031001
+    5  017010
+    6  017100
+    7  017100
+ 
+
+        DATA DESCRIPTORS (EXPANDED)
+ 
+                ELEMENT NAME                                                      UNIT
+ 
+     1  004007  SECONDS WITHIN A MINUTE (MICROSECOND ACCURACY)                    SECOND                  
+     2  017060  ADM BIN QUALITY FLAG                                              FLAG TABLE 017060       
+     3  017062  ADM LOS VELOCITY                                                  M/S                     
+     4  031001  DELAYED DESCRIPTOR REPLICATION FACTOR                             NUMERIC                 
+     5  017010  ADM HEIGHT BIN ALTITUDE                                           M                       
+     6  017010  ADM HEIGHT BIN ALTITUDE                                           M                       
+     7  017010  ADM HEIGHT BIN ALTITUDE                                           M                       
+     8  017100  PRODUCT NAME                                                      CCITTIA5                
+     9  017100  PRODUCT NAME                                                      CCITTIA5                
+ DEBUG: calling BTABLE
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ seconds       =    15.00000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ quality flag  =   0.0000000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ hlos velocity =     1.000000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ delayed replication factor =     3.000000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ altitude      =    251.5000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ altitude      =    253.0000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ altitude      =    254.5000000000000     
+ ENDREALACC
+ WARNING in fill_one_string_element():
+ Truncating string value to            80  characters.
+ current element is: product name
+ Original string is : product_name_test1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij
+ Truncated string is: product_name_test1234567890abcdefghij1234567890abcdefghij1234567
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ seconds       =    30.00000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ quality flag  =   0.0000000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ hlos velocity =     2.000000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ delayed replication factor =     3.000000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ altitude      =    501.5000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ altitude      =    503.0000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ altitude      =    504.5000000000000     
+ ENDREALACC
+ WARNING in fill_one_string_element():
+ Truncating string value to            80  characters.
+ current element is: product name
+ Original string is : product_name_test1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij
+ Truncated string is: product_name_test1234567890abcdefghij1234567890abcdefghij1234567
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ seconds       =    45.00000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ quality flag  =   0.0000000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ hlos velocity =     3.000000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ delayed replication factor =     3.000000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ altitude      =    751.5000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ altitude      =    753.0000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ altitude      =    754.5000000000000     
+ ENDREALACC
+ WARNING in fill_one_string_element():
+ Truncating string value to            80  characters.
+ current element is: product name
+ Original string is : product_name_test1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij
+ Truncated string is: product_name_test1234567890abcdefghij1234567890abcdefghij1234567
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ seconds       =    60.00000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ quality flag  =   0.0000000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ hlos velocity =     4.000000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ delayed replication factor =     3.000000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ altitude      =    1001.500000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ altitude      =    1003.000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ altitude      =    1004.500000000000     
+ ENDREALACC
+ WARNING in fill_one_string_element():
+ Truncating string value to            80  characters.
+ current element is: product name
+ Original string is : product_name_test1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij
+ Truncated string is: product_name_test1234567890abcdefghij1234567890abcdefghij1234567
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= 
+    75.00000000000000     
+ name_string [SECONDS WITHIN A MINUTE (MICROSECOND ACCURACY)                  ] unit_string:[SECOND                  ]
+ scale =             6  ref_value =             0  nbits =            26
+ allowed range: min.value =    0.0000000000000000       max.value =  
+    67.10886300000000     
+ ENDREALACC
+ REALACC(12)
+ seconds       =    75.00000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ quality flag  =   0.0000000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ hlos velocity =     5.000000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ delayed replication factor =     3.000000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ altitude      =    1251.500000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ altitude      =    1253.000000000000     
+ ENDREALACC
+ DEBUG: calling GET_NAME_UNIT
+ REALACC(12)
+ altitude      =    1254.500000000000     
+ ENDREALACC
+ WARNING in fill_one_string_element():
+ Truncating string value to            80  characters.
+ current element is: product name
+ Original string is : product_name_test1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij1234567890abcdefghij
+ Truncated string is: product_name_test1234567890abcdefghij1234567890abcdefghij1234567
+ DEBUG: calling BUPRQ
+ DEBUG: calling BUPKEY
+ DEBUG: calling BUFREN
+ Size of encoded BUFR msg is:           210  words
+ Size of encoded BUFR msg is:           840  bytes
+ DEBUG: calling BUS012
+                   ECMWF 
+ 
+      BUFR DECODING SOFTWARE VERSION -  7.2 
+            1 APRIL  2007. 
+ 
+ 
+ 
+ Your path for bufr tables is :
+ ../../BUFR_tables/       
+ DEBUG: calling BUSEL
+ DEBUG: calling BUPRS0
+1
+          BUFR SECTION 0    
+ 
+ LENGTH OF SECTION 0 (BYTES)                  8
+ TOTAL LENGTH OF BUFR MESSAGE (BYTES)       838
+ BUFR EDITION NUMBER                          4
+ DEBUG: calling BUPRS1
+1
+         BUFR SECTION 1    
+ 
+ LENGTH OF SECTION 1 (BYTES)          22
+ BUFR MASTER TABLE                     0
+ ORIGINATING CENTRE                   98
+ ORIGINATING SUB-CENTRE                0
+ UPDATE SEQUENCE NUMBER                1
+ FLAG (PRESENCE OF SECTION 2)        128
+ DATA CATEGORY                         3
+ DATA SUB-CATEGORY                     0
+ LOCAL DATA SUB-CATEGORY             251
+ VERSION NUMBER OF MASTER TABLE       15
+ VERSION NUMBER OF LOCAL TABLE         1
+ YEAR                                  9
+ MONTH                                 3
+ DAY                                  26
+ HOUR                                 13
+ MINUTE                               21
+ SECOND                                0
+ DEBUG: calling BUUKEY
+ DEBUG: calling BUPRS2
+1
+         BUFR SECTION 2    
+ 
+ LENGTH OF SECTION 2              52
+ 
+       REPORT DATA BASE KEY  
+ 
+ RDB DATA TYPE                     2
+ RDB DATA SUBTYPE                251
+ YEAR                           2009
+ MONTH                             3
+ DAY                              26
+ HOUR                             13
+ MINUTE                           21
+ SECOND                            0
+ LATITUDE  1                   50.00
+ LONGITUDE 1                   -5.00
+ LATITUDE  2                   55.00
+ LONGITUDE 2                    5.00
+ NUMBER OF OBSERVATIONS            5
+ IDENTIFIER                      600
+ TOTAL BUFR MESSAGE LENGTH       838
+ DAY    (RDB INSERTION)            0
+ HOUR   (RDB INSERTION)            0
+ MINUTE( (RDB INSERTION)           0
+ SECOND (RDB INSERTION)            0
+ DAY    (MDB ARRIVAL)              0
+ HOUR   (MDB ARRIVAL)              0
+ MINUTE (MDB ARRIVAL)              0
+ SECOND (MDB ARRIVAL               0
+ CORRECTION NUMBER                 0
+ PART OF MESSAGE                   0
+ CORRECTION NUMBER                 0
+ PART OF MESSAGE                   0
+ CORRECTION NUMBER                 0
+ PART OF MESSAGE                   0
+ CORRECTION NUMBER                 0
+ PART OF MESSAGE                   0
+ QUALITY CONTROL % CONF            0
+ DEBUG: calling BUPRS3
+1
+          BUFR SECTION 3    
+ 
+ LENGTH OF SECTION 3 (BYTES)             0
+ RESERVED                                0
+ NUMBER OF DATA SUBSETS                  0
+ FLAG (DATA TYPE/DATA COMPRESSION)       0
+ 
+
+
+        DATA DESCRIPTORS (UNEXPANDED)
+ 
+ 
+
+        DATA DESCRIPTORS (EXPANDED)
+ 
+ DEBUG: calling BUFREX
+BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
+  Number of subsets decoded :             5
+ REALACC(12)
+ seconds       =     15.00000000000000       index=            1
+ quality flag  =    0.0000000000000000       index=            2
+ hlos velocity =     1.000000000000000       index=            3
+ replication factor =     3.000000000000000       index=            4
+ altitude      =     251.5000000000000       index=            5
+ altitude      =     253.0000000000000       index=            6
+ altitude      =     254.5000000000000       index=            7
+ cvals code    =     1064.000000000000       index=            8
+ cvals(            1 ) = [product_name_test]
+ cvals code    =     2064.000000000000       index=            9
+ cvals(            2 
+ ) = [product_name_test1234567890abcdefghij1234567890abcdefghij1234567]
+ seconds       =     30.00000000000000       index=       160001
+ quality flag  =    0.0000000000000000       index=       160002
+ hlos velocity =     2.000000000000000       index=       160003
+ replication factor =     3.000000000000000       index=       160004
+ altitude      =     501.5000000000000       index=       160005
+ altitude      =     503.0000000000000       index=       160006
+ altitude      =     504.5000000000000       index=       160007
+ cvals code    =     3064.000000000000       index=       160008
+ cvals(            3 ) = [product_name_test]
+ cvals code    =     4064.000000000000       index=       160009
+ cvals(            4 
+ ) = [product_name_test1234567890abcdefghij1234567890abcdefghij1234567]
+ seconds       =     45.00000000000000       index=       320001
+ quality flag  =    0.0000000000000000       index=       320002
+ hlos velocity =     3.000000000000000       index=       320003
+ replication factor =     3.000000000000000       index=       320004
+ altitude      =     751.5000000000000       index=       320005
+ altitude      =     753.0000000000000       index=       320006
+ altitude      =     754.5000000000000       index=       320007
+ cvals code    =     5064.000000000000       index=       320008
+ cvals(            5 ) = [product_name_test]
+ cvals code    =     6064.000000000000       index=       320009
+ cvals(            6 
+ ) = [product_name_test1234567890abcdefghij1234567890abcdefghij1234567]
+ seconds       =     60.00000000000000       index=       480001
+ quality flag  =    0.0000000000000000       index=       480002
+ hlos velocity =     4.000000000000000       index=       480003
+ replication factor =     3.000000000000000       index=       480004
+ altitude      =     1001.500000000000       index=       480005
+ altitude      =     1003.000000000000       index=       480006
+ altitude      =     1004.500000000000       index=       480007
+ cvals code    =     7064.000000000000       index=       480008
+ cvals(            7 ) = [product_name_test]
+ cvals code    =     8064.000000000000       index=       480009
+ cvals(            8 
+ ) = [product_name_test1234567890abcdefghij1234567890abcdefghij1234567]
+ seconds       =    1.7000000000000000E+038  index=       640001
+ quality flag  =    0.0000000000000000       index=       640002
+ hlos velocity =     5.000000000000000       index=       640003
+ replication factor =     3.000000000000000       index=       640004
+ altitude      =     1251.500000000000       index=       640005
+ altitude      =     1253.000000000000       index=       640006
+ altitude      =     1254.500000000000       index=       640007
+ cvals code    =     9064.000000000000       index=       640008
+ cvals(            9 ) = [product_name_test]
+ cvals code    =     10064.00000000000       index=       640009
+ cvals(           10 
+ ) = [product_name_test1234567890abcdefghij1234567890abcdefghij1234567]
+ ENDREALACC
+ --- done ---

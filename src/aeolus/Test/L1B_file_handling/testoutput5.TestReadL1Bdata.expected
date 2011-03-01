@@ -1,6 +1,8 @@
  initialising L1B HDR datastructure ...
  initialising L1B BRC datastructure ...
  (allocating and initialising binary datasets as well)
+ Activating compatibility code to allow older L1B file
+ formats (older than L1B v5.01, or IODD v3.06)
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001.HDR
  copying items to the FH datastructure
  copying items to the MPH datastructure
@@ -54,6 +56,10 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1
  Reducing number of read BRC's from           133
  to             4
  Reading L1B file, BRC =             1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001.HDR
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
  trying to read the binary Geoloc_ADS nr.             1
  done reading L1B%Geoloc_ADS
  trying to read the binary PCD_ADS nr.             1
@@ -70,9 +76,15 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1
  initialising L1B Working arrays...
  done initialising working arrays
  N_meas =            20
+ lat,lon:      34824723    263609513
+ lat2,lon2:    2147483647   2147483647
  Deleting L1B Working arrays...
  Emptying L1B binary datasets...
  Reading L1B file, BRC =             2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001.HDR
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
  trying to read the binary Geoloc_ADS nr.             2
  done reading L1B%Geoloc_ADS
  trying to read the binary PCD_ADS nr.             2
@@ -89,9 +101,15 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1
  initialising L1B Working arrays...
  done initialising working arrays
  N_meas =            20
+ lat,lon:      36630916    263230370
+ lat2,lon2:    2147483647   2147483647
  Deleting L1B Working arrays...
  Emptying L1B binary datasets...
  Reading L1B file, BRC =             3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001.HDR
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
  trying to read the binary Geoloc_ADS nr.             3
  done reading L1B%Geoloc_ADS
  trying to read the binary PCD_ADS nr.             3
@@ -108,9 +126,15 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1
  initialising L1B Working arrays...
  done initialising working arrays
  N_meas =            20
+ lat,lon:      38435968    262841401
+ lat2,lon2:    2147483647   2147483647
  Deleting L1B Working arrays...
  Emptying L1B binary datasets...
  Reading L1B file, BRC =             4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_HDR: could not find xmlns attribute in the root tag of file: AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001.HDR
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
  trying to read the binary Geoloc_ADS nr.             4
  done reading L1B%Geoloc_ADS
  trying to read the binary PCD_ADS nr.             4
@@ -127,6 +151,8 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1
  initialising L1B Working arrays...
  done initialising working arrays
  N_meas =            20
+ lat,lon:      40239980    262442460
+ lat2,lon2:    2147483647   2147483647
  Deleting L1B Working arrays...
  Emptying L1B binary datasets...
  Deleting L1B datastructure

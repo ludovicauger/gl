@@ -11,7 +11,7 @@ SET $tslot = -1;
 CREATE VIEW satbody_scat AS
   SELECT seqno  READONLY,         // r/o; MUST BECOME FIRST
          mpc@scatt_body,          // r/o
-         azimuth,                 // r/o
+         azimuth@scatt_body,      // r/o
          incidence,               // r/o
          Kp,                      // r/o
          invresid,                // r/o
@@ -28,5 +28,5 @@ CREATE VIEW satbody_scat AS
 
     FROM timeslot_index, index, hdr, sat, scatt, scatt_body
    WHERE obstype = $scatt
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

@@ -42,7 +42,7 @@ TYPE(YVALUES), ALLOCATABLE, PRIVATE :: YM_VALUES(:,:)
 
  ! Used by superobbing only
 
-INTEGER(KIND = JPIM), PRIVATE :: MPTS, MTIMESLOT, MLIMIT, MLPRESERVE_ORDER 
+INTEGER(KIND = JPIM), PRIVATE :: MPTS, MTIMESLOT, MLIMIT, MMIN, MLPRESERVE_ORDER 
 
 CONTAINS
 
@@ -56,12 +56,13 @@ CONTAINS
 !              representing 2D gaussian grid)
 !  KTIMESLOT - number of timeslots
 !  KLIMIT    - number of observations allowed per timeslot 
+!  KMIN      - minimum no. of obs. per timeslot (used by superob only)
 
 !--------------------------------------------------------------------------
 
-SUBROUTINE BEGINKEEP( KPTS, KTIMESLOT, KLIMIT)
+SUBROUTINE BEGINKEEP( KPTS, KTIMESLOT, KLIMIT, KMIN)
 
-INTEGER (KIND=JPIM), INTENT(IN) :: KPTS, KTIMESLOT, KLIMIT
+INTEGER (KIND=JPIM), INTENT(IN) :: KPTS, KTIMESLOT, KLIMIT, KMIN
 
 INTEGER (KIND=JPIM) :: ISTAT
 
@@ -88,6 +89,7 @@ YM_VALUES(:,:)%NMEANED     = 0
 MPTS            = KPTS
 MTIMESLOT       = KTIMESLOT
 MLIMIT          = KLIMIT
+MMIN            = KMIN
 
 END SUBROUTINE
 
@@ -180,8 +182,9 @@ END FUNCTION
 !
 ! This is used to provide a superobbing capability, which simply averages each
 ! part of the BUFR message provided in PVALUES. Missing data flags (RVIND)
-! are, however, preserved. The mean will only be returned if MLIMIT observations 
-! were actually available and the final value has been computed. 
+! are, however, preserved. The mean will only be returned if the number of
+! observations actually available is between MLIMIT and MMIN and the final 
+! value has been computed. 
 !
 ! ASSUMPTIONS: 
 ! 1) This routine must be called in the order the observations were
@@ -204,7 +207,7 @@ REAL (KIND=JPRB),    INTENT(INOUT) :: PMEAN(:)   ! Meaned BUFR values
 
 LOGICAL  :: MEAN_OBS, FOUND_OBS
 
-INTEGER (KIND=JPIM) :: IOBS, I, NVAL
+INTEGER (KIND=JPIM) :: IOBS, I, NVAL, NFOUND
 
 MEAN_OBS  = .FALSE.
 FOUND_OBS = .FALSE.
@@ -216,7 +219,8 @@ IF (KPT > MPTS .OR. KPT < 1 .OR. KTIMESLOT > MTIMESLOT .OR. KTIMESLOT < 1) THEN
 ENDIF
 
 ! Check that sufficient observations have been found
-IF ( COUNT(YM_KEEP(KPT, KTIMESLOT, : )%IINSTRUMENT == -1) == 0 ) THEN
+NFOUND = COUNT(YM_KEEP(KPT, KTIMESLOT, : )%IINSTRUMENT /= -1)
+IF ( NFOUND >= MMIN ) THEN
 
   ! Find this observation number
   DO IOBS = 1, MLIMIT
@@ -255,12 +259,13 @@ IF ( COUNT(YM_KEEP(KPT, KTIMESLOT, : )%IINSTRUMENT == -1) == 0 ) THEN
 
     ENDIF
 
-    IF (YM_VALUES(KPT, KTIMESLOT) % NMEANED == MLIMIT) THEN
+    IF (YM_VALUES(KPT, KTIMESLOT) % NMEANED == NFOUND) THEN
 
       ! Compute the mean, but preserve missing data flags 
       DO I = 1, NVAL
         IF( YM_VALUES(KPT, KTIMESLOT) % ZP(I) /= RVIND ) THEN
-          PMEAN(I) = YM_VALUES(KPT, KTIMESLOT) % ZP(I) / MLIMIT
+          PMEAN(I) = YM_VALUES(KPT, KTIMESLOT) % ZP(I) &
+                 & / YM_VALUES(KPT, KTIMESLOT) % NMEANED
         ELSE
           PMEAN(I) = RVIND
         ENDIF

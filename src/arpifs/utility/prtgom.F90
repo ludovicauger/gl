@@ -35,6 +35,7 @@ SUBROUTINE PRTGOM(KSETS,KSETE)
 !     Niels Bormann  05:12:08 Exclude limb data
 !     C. Payan       07:04:03 I5 to I9 avoid some **** and sometimes abort?!
 !     R. El Kathib     28-Aug-2009 Optimizations.
+!     H. Hersbach    12-Feb-10 Add Neutral wind for SCAT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,10 +53,15 @@ USE YOMDB
 USE GOMS_MIX     , ONLY : LGOMUA, YGOMV, YGOMUA, YGOMS
 USE YOM_YGFL , ONLY : JPGHG, NGHG,YGHG_NL, JPAERO, NAERO, JPGRG, NGRG, YGRG_NL
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSETS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSETE 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB), DIMENSION(NFLEVG) ::&
  & ZSURU,ZSURV,ZSURT,ZSURQ,ZSURO3,ZSURPS,ZSURCLW &
  & ,ZCONU,ZCONV,ZCONT,ZCONQ,ZCONO3,ZCONPS,ZCONCLW &
@@ -67,7 +73,7 @@ REAL(KIND=JPRB), DIMENSION(NFLEVG,JPGHG) ::&
  & ZSURGHG,ZCONGHG,ZTOVGHG
 REAL(KIND=JPRB), DIMENSION(NFLEVG,JPGRG) ::&
  & ZSURGRG,ZCONGRG,ZTOVGRG
-REAL(KIND=JPRB) :: ZSCAU       ,ZSCAV,ZSCAT       ,ZSCAQ       ,ZSCAPS
+REAL(KIND=JPRB) :: ZSCAU,ZSCAV,ZSCAUN,ZSCAVN,ZSCAT,ZSCAQ,ZSCAPS
 
 INTEGER(KIND=JPIM) :: ISUR,ICON,ITOV,ISCA,ITYPOB,IPOSM,IL
 INTEGER(KIND=JPIM) :: JSET,JOBS,JLEV,JL,ISET,ILEN,INFO(1)
@@ -77,6 +83,8 @@ INTEGER(KIND=JPIM) :: IGRG,JGRG,JLEVGRG
 REAL(KIND=JPRB) :: Z1CON,Z1SUR,Z1TOV,Z1SCA
 REAL(KIND=JPRB) :: ZEROO3,ZEROCLW,ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "getdb.h"
@@ -89,14 +97,14 @@ END INTERFACE
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
-!*
-!*
+IF (LHOOK) CALL DR_HOOK('PRTGOM',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !        1.       INITIALIZE
 !                 ----------
 
 !*          1.1   INITIALIZE ARRAYS AND COUNTERS
 
-IF (LHOOK) CALL DR_HOOK('PRTGOM',0,ZHOOK_HANDLE)
 ZSURU(:)=0.0_JPRB
 ZSURV(:)=0.0_JPRB
 ZSURT(:)=0.0_JPRB
@@ -135,6 +143,8 @@ ZTOVPS(:)=0.0_JPRB
 
 ZSCAU=0.0_JPRB
 ZSCAV=0.0_JPRB
+ZSCAUN=0.0_JPRB
+ZSCAVN=0.0_JPRB
 ZSCAT=0.0_JPRB
 ZSCAQ=0.0_JPRB
 ZSCAPS=0.0_JPRB
@@ -176,7 +186,7 @@ SET_LOOP: DO JSET=KSETS,KSETE
       IF(.NOT.LGOMUA(ITYPOB,YGOMV%MV)) &
        & ZTOVV(NFLEVG)  = ZTOVV(NFLEVG)  + YGOMS(IPOSM)%VL**2
       ITOV=ITOV+1
-    END DO
+    ENDDO
 
 !*          1.3.2 SCATTEROMETER
 
@@ -186,10 +196,12 @@ SET_LOOP: DO JSET=KSETS,KSETE
       ZSCAPS = ZSCAPS + YGOMS(IPOSM)%SP**2
       ZSCAU  = ZSCAU  + YGOMS(IPOSM)%UL**2
       ZSCAV  = ZSCAV  + YGOMS(IPOSM)%VL**2
+      ZSCAUN = ZSCAUN + YGOMS(IPOSM)%U10N**2
+      ZSCAVN = ZSCAVN + YGOMS(IPOSM)%V10N**2
       ZSCAT  = ZSCAT  + YGOMS(IPOSM)%TL**2
       ZSCAQ  = ZSCAQ  + YGOMS(IPOSM)%QL**2
       ISCA=ISCA+1
-    END DO
+    ENDDO
 
 !*          1.3.3 SURFACE DATA
 
@@ -198,7 +210,7 @@ SET_LOOP: DO JSET=KSETS,KSETE
       IPOSM  = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX) 
       ZSURPS(NFLEVG) = ZSURPS(NFLEVG) + YGOMS(IPOSM)%SP**2
       ISUR=ISUR+1
-    END DO
+    ENDDO
 !*          1.3.4 UPPER AIR DATA
 
   ELSEIF(NOBSPROFS(ITYPOB) == 1 .AND. ITYPOB /= NLIMB ) THEN
@@ -206,7 +218,7 @@ SET_LOOP: DO JSET=KSETS,KSETE
       IPOSM  = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)    
       ZCONPS(NFLEVG) = ZCONPS(NFLEVG) + YGOMS(IPOSM)%SP**2
       ICON=ICON+1
-    END DO
+    ENDDO
   ENDIF
   
 
@@ -382,7 +394,7 @@ IF(NPROC > 1) THEN
    & ZCONU,ZCONV,ZCONT,ZCONQ,ZCONO3,ZCONCLW,ZCONGHG,ZCONGRG,ZCONAERO,&
    & ZCONSW,ZCONRW,ZCONGW,ZCONPS,&
    & ZTOVU,ZTOVV,ZTOVT,ZTOVQ,ZTOVO3,ZTOVCLW,ZTOVGHG,ZTOVGRG,ZTOVAERO,ZTOVPS,&
-   & ZSCAU,ZSCAV,ZSCAT,ZSCAQ               ,ZSCAPS)  
+   & ZSCAU,ZSCAV,ZSCAUN,ZSCAVN,ZSCAT,ZSCAQ,ZSCAPS)  
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -641,25 +653,29 @@ ENDIF
 
 ZEROO3=0.0_JPRB
 ZEROCLW=0.0_JPRB
-WRITE(NULOUT,'(/3X,I6,A,5(A,17X),A)')&
+WRITE(NULOUT,'(/3X,I9,A,7(A,17X),A)')&
  & ISCA,' SCATTEROMETER '&
- & ,'U  ','V  ','T  ','Q  ','O3 ','CLW'  
+ & ,'U  ','V  ','UN ','VN ','T  ','Q  ','O3 ','CLW'
 IF(ISCA /= 0) THEN
   Z1SCA=1._JPRB/ISCA
   IL=NFLEVG
  if(LFCOBS) then
-  WRITE(NULOUT,'(1X,I3,2X,6F20.2)')&
+  WRITE(NULOUT,'(1X,I3,5X,8F20.2)')&
    & IL,SQRT(ZSCAU*Z1SCA)&
    & ,SQRT(ZSCAV*Z1SCA)&
+   & ,SQRT(ZSCAUN*Z1SCA)&
+   & ,SQRT(ZSCAVN*Z1SCA)&
    & ,SQRT(ZSCAT*Z1SCA)&
    & ,SQRT(ZSCAQ*Z1SCA)&
    & ,ZEROO3 &
    & ,ZEROCLW  
   WRITE(NULOUT,'(1X,A,6X,F20.2/)') 'PS: ',SQRT(ZSCAPS*Z1SCA)
  else
-  WRITE(NULOUT,'(1X,I3,2X,6F20.13)')&
+  WRITE(NULOUT,'(1X,I3,5X,8F20.13)')&
    & IL,SQRT(ZSCAU*Z1SCA)&
    & ,SQRT(ZSCAV*Z1SCA)&
+   & ,SQRT(ZSCAUN*Z1SCA)&
+   & ,SQRT(ZSCAVN*Z1SCA)&
    & ,SQRT(ZSCAT*Z1SCA)&
    & ,SQRT(ZSCAQ*Z1SCA)&
    & ,ZEROO3 &
@@ -667,7 +683,7 @@ IF(ISCA /= 0) THEN
   WRITE(NULOUT,'(1X,A,6X,F20.13/)') 'PS: ',SQRT(ZSCAPS*Z1SCA)
  endif
 ENDIF
-!*
+
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('PRTGOM',1,ZHOOK_HANDLE)

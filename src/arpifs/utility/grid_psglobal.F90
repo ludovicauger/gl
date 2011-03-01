@@ -32,8 +32,6 @@ REAL(KIND=JPRB), INTENT(IN) :: PSPSP(NSPEC2)
 REAL(KIND=JPRB), ALLOCATABLE :: ZPRSGLO(:,:),ZPRSLOC(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER(KIND=JPIM) :: jj
-
 #include "gathergpf.intfb.h"
 #include "speree.intfb.h"
 ! ----------------------------------------------------------------------

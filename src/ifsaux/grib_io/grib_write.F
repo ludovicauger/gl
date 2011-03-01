@@ -5,6 +5,7 @@
      $                     kencodebits, kmodelid,
      $                     ktimeperiod,
      $                     kret)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 

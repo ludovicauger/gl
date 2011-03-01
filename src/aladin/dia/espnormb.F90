@@ -1,15 +1,5 @@
 SUBROUTINE ESPNORMB(PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NSPECG   ,NMSMAX   ,NSMAX    ,NSPEC2   ,NUMP
-USE YOMLAP   , ONLY : MYMS
-USE YEMLAP   , ONLY : NESM0    ,NPME
-USE YEMDIM   , ONLY : NISNAX
-
-#ifdef DOC
-
 !**** *ESPNORMB* - Compute norms in spectral space - Aladin
 
 !     Purpose.
@@ -57,7 +47,16 @@ USE YEMDIM   , ONLY : NISNAX
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !        R. El Khatib : 04-08-05 + loops on levels and local wave numbers
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NSPECG   ,NSPEC2   ,NUMP
+USE YOMLAP   , ONLY : MYMS
+USE YEMLAP   , ONLY : NESM0    ,NPME
+USE YEMDIM   , ONLY : NISNAX
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -70,17 +69,18 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSM(KFLEV,NUMP)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMET(NSPECG) 
 LOGICAL           ,INTENT(IN)    :: LDNWAVE 
 
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IM, ISP, ISPE, JN, JNML, JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-
-!*       0.    PRELIMINAR INITIALISATIONS.
-!              ---------------------------
-
 IF (LHOOK) CALL DR_HOOK('ESPNORMB',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    COMPUTE for a given n
 !              ---------------------

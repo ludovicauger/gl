@@ -1,8 +1,9 @@
 SUBROUTINE SURFEXCDRIVERSTL  ( &
- &   KIDIA, KFDIA, KLON, KLEVS, KTILES, KSTEP &
+ &   KIDIA , KFDIA, KLON, KLEVS, KTILES, KSTEP &
  & , PTSTEP, PRVDIFTS, LDNOPERT, LDKPERT &
-! input data, non-tiled
- & , KTVL, KTVH, PCVL, PCVH &
+! input data, non-tiled - trajectory
+ & , KTVL  , KTVH, PCVL, PCVH  &
+ & , PLAIL, PLAIH &
  & , PUMLEV5, PVMLEV5 , PTMLEV5, PQMLEV5, PAPHMS5, PGEOMLEV5, PCPTGZLEV5 &
  & , PSST   , PTSKM1M5, PCHAR  , PSSRFL5, PTICE5 , PTSNOW5  &
  & , PWLMX5 &
@@ -42,6 +43,7 @@ SUBROUTINE SURFEXCDRIVERSTL  ( &
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
 
+
 !------------------------------------------------------------------------
 
 !  PURPOSE:
@@ -57,11 +59,11 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !    externalisation.
 
 !  AUTHOR:
-!    M. Janiskova       ECMWF June 2005  
+!    M. Janiskova       ECMWF June 2005   
 
 !  REVISION HISTORY:
-!    G. Balsamo         ECMWF July 2006  Add soil type  
-!    M. Janiskova       ECMWF Oct. 2007  Kinematic fluxes included
+!    M. Janiskova       Oct.2007   Kinematic fluxes included
+!    S. Boussetta/G.Balsamo May 2009 Add lai
 
 !  INTERFACE: 
 
@@ -74,13 +76,15 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      KSTEP    :    Time step index
 !      KTVL     :    Dominant low vegetation type
 !      KTVH     :    Dominant high vegetation type
-!      KSOTY    :    SOIL TYPE                                        (1-6)
+!      KSOTY    :    SOIL TYPE                                        (1-7)
 
-!    Reals (In):
+!  Reals (In):
 !      PTSTEP   :    Timestep
 !      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
 !      PCVL     :    Low vegetation fraction
 !      PCVH     :    High vegetation fraction
+!      PLAIL     :    Low vegetation LAI
+!      PLAIH     :    High vegetation LAI
 
 !  Logical:
 !      LDNOPERT :    TRUE when no perturbations is required for surface arrays
@@ -165,7 +169,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !     EXTERNALS.
 !     ----------
 
-!     ** SURFEXCDRIVERSTL_CTL CALLS SUCCESSIVELY:
+!     ** SURFEXCDRIVERS_CTL CALLS SUCCESSIVELY:
 !         *VUPDZ0*
 !         *VSURF*
 !         *VEXCS*
@@ -195,7 +199,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV5(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV5(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV5(:)
@@ -276,6 +282,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0QW(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPTSPP(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSAPP(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUOMPP(:)
+
 
 !------------------------------------------------------------------------
 

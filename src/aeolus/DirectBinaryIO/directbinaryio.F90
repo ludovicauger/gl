@@ -42,6 +42,14 @@ module DirectBinaryIO
   !                            generic fileunit type
   !    11-Jun-2008  J. de Kloe enable setting of the BufferSize in 
   !                            OpenDirectBinaryFile()
+  !    17-Mar-2009  J. de Kloe added use of the tempfile_handling module
+  !    17-Mar-2009  J. de Kloe adapted to work on machines that have no
+  !                            1 byte integer kind (like the NECSX at MF)
+  !    24-Mar-2009  D. Tan     Compile fix write_int1_to_buffbin_file NECSX
+  !    24-Mar-2009  D. Tan     Comment out two debug prints TESTJOS1/2
+  !    22-Apr-2009  J. de Kloe made get_machine_mem_properties and 
+  !                            get_machine_io_properties public.
+  !
   !  #]
   !  #[ Modules used:
 
@@ -71,7 +79,7 @@ module DirectBinaryIO
                               VerbosityReport, print_verbosity_setting
   USE LunManager, only: get_lun, free_lun
   USE c_support, only: get_filesize, get_process_id, remove_file
-
+  USE tempfile_handling, only: get_temp_filename, free_temp_filename
   !  #]
   !  #[ Parameter/Variable/Type declarations
 
@@ -113,6 +121,10 @@ module DirectBinaryIO
   integer, parameter :: DefaultByteOrder = 0
   integer, parameter :: LittleEndian     = 1
   integer, parameter :: BigEndian        = 2
+  
+  ! this number may be different from the usual value of 1-byte
+  ! and will trigger the NECSX workaround code if it differs from 1
+  integer, save :: nbytes_i1_actual = 0
 
   !  #]
   !  #[ interfaces for overloading functions
@@ -212,8 +224,7 @@ module DirectBinaryIO
   !  #]
   !  #[ Module interface
   ! keep the following routines private to this module
-  private :: get_machine_mem_properties, get_machine_io_properties, &
-             int1_to_unsigned, int2_to_unsigned, int4_to_unsigned
+  private :: int1_to_unsigned, int2_to_unsigned, int4_to_unsigned
   !  #]
 contains
   !----------------------------------------------------
@@ -228,6 +239,7 @@ contains
     ! local variables
     logical :: mem_is_little_endian
     logical :: io_is_little_endian
+    integer(i1_) :: test_int_i1_
 
     error_flag = no_error
 
@@ -248,6 +260,10 @@ contains
     ! some option like -bytereclen to set the default recordlength to 1 byte)
     call check_variable_sizes(error_flag)
     IF (error_flag .ne. no_error) return
+
+    ! set the nbytes_i1_actual variable, which is a global variable
+    ! that should be set only once.
+    inquire(iolength=nbytes_i1_actual) test_int_i1_
 
     ! see whether the program uses a Big or Little endian representation
     ! of numbers in memory
@@ -877,7 +893,8 @@ contains
     integer,                 intent(out) :: error_flag
 
     ! local variables
-    character(len=1), dimension(16)  :: byte_array
+    character(len=1), dimension(16) :: byte_array
+    integer(i2_)                    :: value_i2
 
     ! init
     error_flag = no_error
@@ -889,15 +906,43 @@ contains
        return
     END IF
 
-    ! read the bytes from the input file
-    call ReadNextBytesBuffered(BufferedFile,nbytes_i1_,&
-                               byte_array(1:nbytes_i1_),error_flag)
-    IF (error_flag .ne. no_error) return
-
     ! convert the sequence of bytes stored in a chararray to 
     ! a numerical value
-    ! (this only swaps the data-type and copies no data ! )
-    value = transfer(byte_array(1:nbytes_i1_),value)
+    if (nbytes_i1_actual .eq. 1) then
+       ! normal case, when 1 byte integers exist
+
+       ! read the bytes from the input file
+       call ReadNextBytesBuffered(BufferedFile,nbytes_i1_,&
+                                  byte_array(1:nbytes_i1_),error_flag)
+       IF (error_flag .ne. no_error) return
+
+       value = transfer(byte_array(1:nbytes_i1_actual),value)
+    else
+       ! exception when 1 byte integer is not available, and we have to
+       ! use 2 byte integers (in this case i1_ points to the 2 byte 
+       ! integer type, which happens at the MF NECSX machine!)
+
+       ! read the bytes from the input file
+       ! Note that the buffering module is based completely on handling
+       ! character data, so should work without problems on the NEC machine,
+       ! as long as we request the correct number of bytes
+       call ReadNextBytesBuffered(BufferedFile,1,&
+                                  byte_array(1:1),error_flag)
+       IF (error_flag .ne. no_error) return
+
+       ! ichar returns the range 0-255 which normally does not fit
+       ! into the 1-byte signed integer, so apply 2 steps to avoid confusion.
+       value_i2 = int(ichar(byte_array(1)),i2_)
+       value    = int1_to_signed(value_i2)
+    end if
+
+    ! GENERAL REMARK:
+    ! for these 1-byte char to integer conversions the fortran90
+    ! functions char() and ichar() should be used, since these can handle
+    ! the full range of characters defined by the compiler (hopefully 0-255).
+    ! The functions achar() and iachar() are only defined for the ASCII
+    ! sequence of characters 0-127, and may give unexpected results
+    ! outside this range.
 
     !print *,"read: value = ",value
 
@@ -1216,7 +1261,6 @@ contains
 
     ! local variables
     character(len=1), dimension(16)  :: byte_array
-    character(len=1) :: transfer_byte_array
 
     ! init
     error_flag = no_error
@@ -1229,14 +1273,31 @@ contains
     END IF
 
     ! convert the data to a sequence of bytes stored in a string
-    ! (this only swaps the data-type and copies no data ! )
-    transfer_byte_array = transfer(value,transfer_byte_array)
-    byte_array(1:nbytes_i1_) = transfer_byte_array
+    if (nbytes_i1_actual .eq. nbytes_i1_) then
+       ! normal case, when 1 byte integers exist
+       byte_array(1:nbytes_i1_actual) = &
+                         transfer(value,byte_array(1:nbytes_i1_actual))
 
-    ! write the bytes to the output file
-    call WriteNextBytesBuffered(BufferedFile,nbytes_i1_,&
-                                byte_array(1:nbytes_i1_),error_flag)
-    IF (error_flag .ne. no_error) return
+       ! write the bytes to the output file
+       call WriteNextBytesBuffered(BufferedFile,nbytes_i1_,&
+                                   byte_array(1:nbytes_i1_),error_flag)
+       IF (error_flag .ne. no_error) return
+    else
+       ! exception when 1 byte integer is not available, and we have to
+       ! use 2 byte integers (in this case i1_ points to the 2 byte 
+       ! integer type, which happens at the MF NECSX machine!)
+       ! First convert to unsigned, since the char() function normally
+       ! takes only inputs between 0-255.
+       byte_array(1) = char(int1_to_unsigned(value))
+
+       ! write the bytes to the output file
+       ! Note that the buffering module is based completely on handling
+       ! character data, so should work without problems on the NEC machine,
+       ! as long as we request the correct number of bytes
+       call WriteNextBytesBuffered(BufferedFile,1,&
+                                   byte_array(1:1),error_flag)
+       IF (error_flag .ne. no_error) return
+    end if
 
     return
 
@@ -1377,7 +1438,6 @@ contains
 
   end subroutine write_int8_to_buffbin_file
     !  #]
-
   subroutine write_uns_int1_to_buffbin_file(BufferedFile,value,error_flag)
     !  #[ write a 1 byte unsigned integer
     ! WARNING: an unsigned integer of 1 byte CANNOT be represented 
@@ -1430,9 +1490,19 @@ contains
     byte_array(1:1) = byte_array(2:2)
 
     ! then write these 2 bytes to the output file
-    call WriteNextBytesBuffered(BufferedFile,nbytes_i1_,&
-                                byte_array(1:nbytes_i1_),error_flag)
-    IF (error_flag .ne. no_error) return
+    if (nbytes_i1_actual .eq. 1) then
+       ! normal case, when 1 byte integers exist
+       call WriteNextBytesBuffered(BufferedFile,nbytes_i1_,&
+                                   byte_array(1:nbytes_i1_),error_flag)
+       IF (error_flag .ne. no_error) return
+    else
+       ! exception when 1 byte integer is not available, and we have to
+       ! use 2 byte integers (in this case i1_ points to the 2 byte 
+       ! integer type, which happens at the MF NECSX machine!)
+       call WriteNextBytesBuffered(BufferedFile,1,&
+                                   byte_array(1:1),error_flag)
+       IF (error_flag .ne. no_error) return
+    end if
 
     return
 
@@ -1586,24 +1656,22 @@ contains
     END IF
 
     ! convert the data to a sequence of bytes stored in a string
-    ! (this only swaps the data-type and copies no data ! )
-    byte_array(1:nbytes_i1_) = transfer(value,byte_array(1:nbytes_i1_))
-
-    ! Poli: no need to swap ?
-    !IF (do_byteswap) THEN
-    !   ! convert Little<=>Big endian
-    !   DO i=1,int(nbytes_i1_/2)
-    !      j=nbytes_i1_+1-i
-    !      ! swap bytes i and j
-    !      tmp_byte = byte_array(i:i)
-    !      byte_array(i:i) = byte_array(j:j)
-    !      byte_array(j:j) = tmp_byte
-    !   END DO
-    !END IF
+    if (nbytes_i1_actual .eq. 1) then
+       ! normal case, when 1 byte integers exist
+       byte_array(1:nbytes_i1_) = transfer(value,byte_array(1:nbytes_i1_actual))
+    else
+       ! exception when 1 byte integer is not available, and we have to
+       ! use 2 byte integers (in this case i1_ points to the 2 byte 
+       ! integer type, which happens at the MF NECSX machine!)
+       ! First convert to unsigned, since the char() function normally
+       ! takes only inputs between 0-255.
+       byte_array(1:1) =  char(int1_to_unsigned(value))
+    end if
 
     ! write the bytes to the output file
     inquire(unit=fileunit,nextrec=filepos)
     write(fileunit,rec=filepos,ERR=999) byte_array(1:1)
+
     ! loop is not needed in this case. JK
     !DO i=1,nbytes_i1_
     !   write(fileunit,rec=filepos+i-1,ERR=999) byte_array(i:i)
@@ -2286,7 +2354,9 @@ contains
     integer            :: i, filepos
     character(len=256) :: filename
     logical            :: nmd
-    integer(i1_), parameter :: zero_byte = 0_i1_
+    !integer(i1_), parameter :: zero_byte = 0_i1_
+    ! workaround needed on the NECSX machine at MF
+    character(len=1), parameter :: zero_byte = char(0)
 
     ! init
     error_flag = no_error
@@ -2315,7 +2385,6 @@ contains
     return
 
   end subroutine write_zero_bytes_bin_file
-
     !  #]
 
   !----------------------------------------------------
@@ -2332,6 +2401,7 @@ contains
     character(len=256) :: filename
     character(len=1)   :: tmp_byte
     logical            :: nmd
+    integer(i2_)       :: value_i2
 
     ! init
     error_flag = no_error
@@ -2349,8 +2419,19 @@ contains
     IF (ios .ne. 0) goto 999
 
     ! convert the byte to the numerical value
-    ! (this only swaps the data-type and copies no data ! )
-    value = transfer(tmp_byte,value)
+    if (nbytes_i1_actual .eq. 1) then
+       ! normal case, when 1 byte integers exist
+       value = transfer(tmp_byte,value)
+    else
+       ! exception when 1 byte integer is not available, and we have to
+       ! use 2 byte integers (in this case i1_ points to the 2 byte 
+       ! integer type, which happens at the MF NECSX machine!)
+
+       ! ichar returns the range 0-255 which normally does not fit
+       ! into the 1-byte signed integer, so apply 2 steps to avoid confusion.
+       value_i2 = int(ichar(tmp_byte),i2_)
+       value    = int1_to_signed(value_i2)
+    end if
 
     !print *,"read: value = ",value
 
@@ -3382,8 +3463,11 @@ contains
     integer            :: i, filepos, ios
     character(len=256) :: filename
     logical            :: nmd
-    integer(i1_)            :: byte_read
-    integer(i1_), parameter :: zero_byte = 0_i1_
+    !integer(i1_)            :: byte_read
+    !integer(i1_), parameter :: zero_byte = 0_i1_
+    ! workaround needed on the NECSX machine at MF
+    character(len=1)            :: byte_read
+    character(len=1), parameter :: zero_byte = char(0)
 
     ! init
     error_flag = no_error
@@ -3548,9 +3632,6 @@ contains
   ! this is defined in buffering.F90, and the use statement in the head of 
   ! this module refers to it.
 
-  !----------------------------------------------------
-  ! routines private to this module
-  !----------------------------------------------------
   subroutine get_machine_mem_properties(little_endian,error_flag)
     !  #[
 
@@ -3584,20 +3665,42 @@ contains
     ! the last byte is the most significant for little-endian machines
     ! ==> so if byte 1 holds the value 1 the endianness is little
     ! ==> so if byte 4 holds the value 1 the endianness is big
-    small_int = transfer(byte_array(1:1),small_int)
+
+    if (nbytes_i1_actual .eq. 1) then
+       ! normal case, when 1 byte integers exist
+       small_int = transfer(byte_array(1:1),small_int)
+    else
+       ! exception when 1 byte integer is not available, and we have to
+       ! use 2 byte integers (in this case i1_ points to the 2 byte 
+       ! integer type, which happens at the MF NECSX machine!)
+       small_int = int(ichar(byte_array(1:1)),i1_)
+    end if
+
     IF (small_int .eq. 1) THEN
        little_endian = .true.
     ELSE
-       small_int = transfer(byte_array(4:4),small_int)
+       if (nbytes_i1_actual .eq. 1) then
+          ! normal case, when 1 byte integers exist
+          small_int = transfer(byte_array(4:4),small_int)
+       else
+          ! exception when 1 byte integer is not available, and we have to
+          ! use 2 byte integers (in this case i1_ points to the 2 byte 
+          ! integer type, which happens at the MF NECSX machine!)
+          small_int = int(ichar(byte_array(4:4)),i1_)
+          !print *,"TESTJOS1: ",ichar(byte_array(4:4))
+          !print *,"TESTJOS2: ",int(ichar(byte_array(4:4)),i1_)
+       end if
+
        IF (small_int .eq. 1) THEN
           little_endian = .false.
        ELSE
-          print *,"ERROR in subroutine machine_mem_is_little_endian:"
-          print *,"endianness test failed...."
-          print *,"byte 1 holds: ",transfer(byte_array(1:1),small_int)
-          print *,"byte 2 holds: ",transfer(byte_array(2:2),small_int)
-          print *,"byte 3 holds: ",transfer(byte_array(3:3),small_int)
-          print *,"byte 4 holds: ",transfer(byte_array(4:4),small_int)
+          print *,"ERROR in subroutine get_machine_mem_properties:"
+          print *,"endianness test failed...."         
+          print *,"small_int = ",small_int
+          print *,"byte 1 holds: ",int(ichar(byte_array(1:1)),i1_)
+          print *,"byte 2 holds: ",int(ichar(byte_array(2:2)),i1_)
+          print *,"byte 3 holds: ",int(ichar(byte_array(3:3)),i1_)
+          print *,"byte 4 holds: ",int(ichar(byte_array(4:4)),i1_)
           print *,"please check this code again."
           error_flag = error_programming
           return
@@ -3607,7 +3710,6 @@ contains
     return
 
   end subroutine get_machine_mem_properties
-
     !  #]
   subroutine get_machine_io_properties(little_endian,&
                                        headtailsize, error_flag)
@@ -3627,29 +3729,17 @@ contains
     ! local variables
     character(len=256) :: endian_testfile
     character(len=4)   :: byte_array
-    integer            :: fileunit, pid_nr
+    integer            :: fileunit
     integer(i4_)       :: testvalue
     integer(i8_)       :: testvalue8
     integer(i1_)       :: small_int
     integer            :: i, filesize, ios
-    character(len=10)  :: pid_str
 
     error_flag = no_error
 
-    ! get the process ID number to construct a unique filename 
-    ! for the temporary file (this prevent clashes if multiple instances
-    ! of the software are running in parallel)
-    pid_nr = get_process_id()
-    write(pid_str,"(i10.10)",iostat=ios) pid_nr
-    IF (ios .ne. 0) THEN
-       print *," ERROR in get_machine_io_properties(): "
-       print *,"could not convert pid nr ",pid_nr," to a proper string ..."
-       error_flag = error_c_interface
-       return
-    END IF
-
-    endian_testfile = "/tmp/DirectBinaryIO.temporary_endian_testfile.bin."//&
-                      pid_str
+    ! get a unique temporary filename
+    call get_temp_filename(endian_testfile, error_flag)
+    if (error_flag .ne. no_error) return
 
     testvalue  = 1 + 2*256 + 3*256**2 + 4*256**3
     testvalue8 = 1_i8_ + 2*256 + 3*256**2 + 4*256**3 + &
@@ -3714,20 +3804,39 @@ contains
     ! the last byte is the most significant for little-endian machines
     ! ==> so if byte 1 holds the value 1 the endianness is little
     ! ==> so if byte 4 holds the value 1 the endianness is big
-    small_int = transfer(byte_array(1:1),small_int)
+
+    if (nbytes_i1_actual .eq. 1) then
+       ! normal case, when 1 byte integers exist
+       small_int = transfer(byte_array(1:1),small_int)
+    else
+       ! exception when 1 byte integer is not available, and we have to
+       ! use 2 byte integers (in this case i1_ points to the 2 byte 
+       ! integer type, which happens at the MF NECSX machine!)
+       small_int = int(ichar(byte_array(1:1)),i1_)
+    end if
+
     IF (small_int .eq. 1) THEN
        little_endian = .true.
     ELSE
-       small_int = transfer(byte_array(4:4),small_int)
+       if (nbytes_i1_actual .eq. 1) then
+          ! normal case, when 1 byte integers exist
+          small_int = transfer(byte_array(4:4),small_int)
+       else
+          ! exception when 1 byte integer is not available, and we have to
+          ! use 2 byte integers (in this case i1_ points to the 2 byte 
+          ! integer type, which happens at the MF NECSX machine!)
+          small_int = int(ichar(byte_array(4:4)),i1_)
+       end if
+
        IF (small_int .eq. 1) THEN
           little_endian = .false.
        ELSE
           print *,"ERROR in subroutine machine_io_is_little_endian:"
           print *,"endianness test failed...."
-          print *,"byte 1 holds: ",transfer(byte_array(1:1),small_int)
-          print *,"byte 2 holds: ",transfer(byte_array(2:2),small_int)
-          print *,"byte 3 holds: ",transfer(byte_array(3:3),small_int)
-          print *,"byte 4 holds: ",transfer(byte_array(4:4),small_int)
+          print *,"byte 1 holds: ",int(ichar(byte_array(1:1)),i1_)
+          print *,"byte 2 holds: ",int(ichar(byte_array(2:2)),i1_)
+          print *,"byte 3 holds: ",int(ichar(byte_array(3:3)),i1_)
+          print *,"byte 4 holds: ",int(ichar(byte_array(4:4)),i1_)
           print *,"please check this code again."
           error_flag = error_programming
           return
@@ -3735,7 +3844,7 @@ contains
     END IF
 
     ! delete the temporary test file
-    call remove_file(endian_testfile,error_flag)
+    call free_temp_filename(endian_testfile, error_flag)
     IF (error_flag .ne. no_error) return
 
     return
@@ -3757,7 +3866,22 @@ contains
     return
 
   end subroutine get_machine_io_properties
-
+    !  #]
+  !----------------------------------------------------
+  ! routines private to this module
+  !----------------------------------------------------
+  function int1_to_signed(i_in) result(i_out)
+    !  #[
+    integer(i2_) :: i_in
+    integer(i1_) :: i_out
+    
+    IF (i_in .le. 127_i2_) THEN
+       i_out = int(i_in,i1_)
+    ELSE
+       i_out = int(i_in-256_i2_,i1_)
+    END IF
+    
+  end function int1_to_signed
     !  #]
   function int1_to_unsigned(i_in) result(i_out)
     !  #[
@@ -3799,5 +3923,4 @@ contains
   end function int4_to_unsigned
   !  #]
   !----------------------------------------------------
-
 end module DirectBinaryIO

@@ -11,7 +11,7 @@
 !
 !     PURPOSE.
 !     --------
-!     Pre-screen input ssmi satellite data & change satellite id to 244     
+!     Pre-screen input ssmi satellite data   
 !
 !     METHOD
 !     ------
@@ -70,7 +70,7 @@
 
 !* open file containing original bufr data.
       IRET = 0 
-      CALL PBOPEN (IOUNIT,'ssmibufr_1d.psc','W',IRET)
+      CALL PBOPEN (IOUNIT,'ssmibufr.psc','W',IRET)
       CALL PBOPEN (IUNIT ,'ssmibufr.full'  ,'R',IRET)
 
       IF(IRET == -1) STOP 'OPEN FAILED'
@@ -141,7 +141,6 @@
                     &   (ISFC == 5)                           .AND. &   ! Ocean obs only
                     &   MOD (ISCAN,ISSMI_LINE_THIN) == 0      .AND. &
                     &   MOD (IFOV ,ISSMI_FOV_THIN ) == 0) THEN         
-!                        VALUES((IK-1)*IEL+1) = 244
 
                       ! Copy this observation into the output message. Testing showed 
                       ! that the copying of the mostly empty and very large VALUES 
@@ -158,7 +157,6 @@
 
                 IF (I_SUBSET > 0) THEN
                    KSEC3 (3) = I_SUBSET
-		   KSEC2 (14)= 248
                    CALL BUFREN  (KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
                               &  KTDLEN, KTDLST, KDLEN, KDATA, KTDEXL,&
                               &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 

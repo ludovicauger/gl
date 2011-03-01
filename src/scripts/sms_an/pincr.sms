@@ -1,0 +1,552 @@
+%manual
+
+Description:  Plot increments of analysis minus first-guess
+
+Mainframe:    styx
+
+Related tasks:  None
+
+Synopsis:
+
+        . Use metview to produce plotfile.
+
+
+Anticipated problems:
+
+     For CONSOLE
+
+        . If no clue, set to COMPLETE;
+                      call METAPS during morning.
+
+     For METAPS
+
+        . Script     /usr/local/share/metview
+
+        . Output     Plot
+
+%end
+%include <qsub.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+cd $TMPDIR
+
+#  ----------------------------------------------------------------
+#
+#  Met Ops Room charts: Height and wind increments
+#
+#  ----------------------------------------------------------------
+
+#==================================================================
+#  Loop over timeslots
+#==================================================================
+
+i=1
+no6htsl=$(( PERIOD_4D / PERIOD ))
+hinc=$(( PERIOD_4D - PERIOD ))
+
+while [[ $i -le $no6htsl ]] ; do
+  yyyymmddhh=$( newdate  $BASETIME  -$hinc )
+  YYYYMMDD=$( substring $yyyymmddhh 1 8 )
+  PLOT_TIME=$(substring $yyyymmddhh 9 10 )
+
+  PLOT_DATE=$YYYYMMDD
+  export PLOT_DATE
+  export PLOT_TIME
+
+  stepfg=$(( PERIOD_4D - hinc ))
+  prevdatefg=$( newdate  $yyyymmddhh  -$stepfg )
+  datefg=$( echo  $prevdatefg  |  cut  -c1-8 )
+  hourfg=$( echo  $prevdatefg  |  cut  -c9-10 )
+
+FG_DATE=$datefg
+export FG_DATE
+
+FG_TIME=$hourfg
+export FG_TIME
+
+FG_STEP=$stepfg
+export FG_STEP
+
+PLOT_EXPVER=$EXPVER
+PLOT_CLASS=\'$CLASS\'
+
+if [[ $CLASS = rd ]] ; then
+  PLOT_EXPVER=\"$EXPVER\"
+fi
+
+export PLOT_EXPVER
+
+cat > dirs << EOF
+#==========================================================================
+# pincr. Metview macro by Brian Norris
+# Depending on run-mode, prints out, prints to file or displays :
+# Parameters		- 1000hPa and 200hPa Z and wind increments
+# Types			- AN minus FG
+# Geographical Area	- North and South Hemispheres and Tropics
+#==========================================================================
+
+trace (1)
+
+# Define output device. Can be printer, ps.file or ps.file with icon
+dv_printer = device (
+		destination		:	"file",
+		file_name		:	"ps",
+		file_auto_numbering	:	"off",
+		paper_format		:	"a3",
+		type			:	"colour",
+		orientation		:	"portrait",
+		print_command		:	" ",
+		use_title_from		:	"magics"
+		)
+
+dv_ps_icon = device(
+		destination		:	"ICON",
+		icon_prefix		:	"pincr.ps",
+		paper_format		:	"a3",
+		orientation		:	"portrait",
+		type			:	"colour",
+		use_title_from		:	"Magics"
+		)
+
+# Checks running mode and gets/sets date and experiment variables
+mode = runmode()
+if mode = 'batch' then
+	setdevice(dv_printer)
+end if
+
+if mode = 'execute' then
+	setdevice(dv_ps_icon)
+end if
+
+andate = getenv("PLOT_DATE")
+if andate = '' then
+	andate = date (-1)
+end if
+
+antime = getenv("PLOT_TIME")
+if antime = '' then
+	antime = 12
+end if
+
+fgdate = getenv("FG_DATE")
+if fgdate = '' then
+    fgdate = date (-1)
+end if
+
+fgtime = getenv("FG_TIME")
+if fgtime = '' then
+    fgtime = 12
+end if
+
+fgstep = getenv("FG_STEP")
+if fgstep = '' then
+    fgstep = 06
+end if
+
+expver = getenv("PLOT_EXPVER")
+if expver = '' then
+	expver = 1
+end if
+page_id = "Exp " & expver
+
+print (" ")
+print (" mode is ",mode, "; expver is ",expver, "; date is ",andate)
+print (" ")
+
+# Defines geographic elements
+coastline = pcoast(
+		MAP_COASTLINE_COLOUR		:	'background',
+		MAP_COASTLINE_THICKNESS		:	1,
+		MAP_COASTLINE_LAND_SHADE	:	"on",
+		MAP_COASTLINE_LAND_SHADE_COLOUR	:	"cream",
+		MAP_GRID_COLOUR			:	'background',
+		MAP_GRID_LINE_STYLE		:	'DOT',
+		MAP_GRID_LATITUDE_INCREMENT	:	10.0,
+		MAP_GRID_LONGITUDE_INCREMENT	:	10.0,
+		MAP_LABEL			:	'on',
+		MAP_LABEL_HEIGHT		:	0.15
+		)
+
+geography_psn = (
+		SUBPAGE_MAP_PROJECTION	:	'POLAR_STEREOGRAPHIC',
+		SUBPAGE_MAP_HEMISPHERE	:	'NORTH',
+		area			:	[0.0, -45.0, 0.0, 135.0],
+		background		:	coastline
+		)
+		
+geography_cyl = (
+		SUBPAGE_MAP_PROJECTION	:	'CYLINDRICAL',
+		area			:	[-35.0, -180.0, 35.0, 180.0],
+		background		:	coastline
+		)
+		
+geography_pss = (
+		SUBPAGE_MAP_PROJECTION	:	'POLAR_STEREOGRAPHIC',
+		SUBPAGE_MAP_HEMISPHERE	:	'SOUTH',
+		area			:	[0.0, -45.0, 0.0, 135.0],
+		background		:	coastline
+		)
+
+function vectorUV (UU,VV)
+	
+	vector_to_plot = vector_field(
+		u_component	:	UU,
+		v_component	:	VV
+		)
+		
+	return vector_to_plot
+	
+end vectorUV
+
+# Define header text
+text_h = ptext(
+		TEXT_QUALITY	:	'HIGH',
+		TEXT_MODE	:	"positional",
+		TEXT_BOX_X_POSITION	:	1.5,
+		TEXT_BOX_Y_POSITION	:	0.25,
+		TEXT_BOX_X_LENGTH	:	26.5,
+		TEXT_BOX_Y_LENGTH	:	1.0,
+		TEXT_LINE_COUNT	:	1,
+		TEXT_BORDER	:	'ON',
+		TEXT_LINE_1	:	"Analysis - First Guess Increments;  Geopotential at 10m intervals;  Wind at 5m/s intervals"
+		)
+		
+# Defines plot text
+text = ptext(
+		TEXT_QUALITY	:	'HIGH'
+		)
+
+# Defines Visual Definitions
+Z_cont = pcont (
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	10,
+			contour_line_plotting	:	"split",
+			contour_highlight	:	"off",
+			contour_below_line_thickness	:	2,
+			contour_split_line_plot	:	"off",
+			contour_above_line_thickness	:	2,
+			contour_label	:	"off",
+			contour_hilo	:	"off"
+		)
+		
+Z_cont_bel = pcont (
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	10,
+			contour_max_level	:	-10,
+			contour_line_colour	:	"blue",
+			contour_highlight	:	"off",
+			contour_line_thickness	:	2,
+			contour_label	:	"off",
+			contour_hilo	:	"on",
+			contour_hi_colour	:	"blue",
+			contour_lo_colour	:	"blue",
+			contour_hilo_type	:	"number",
+			contour_hilo_format	:	"(I3)",
+			contour_hilo_height	:	0.2,
+			contour_hilo_quality	:	"high",
+			contour_hilo_max_value	:	-10
+		)
+		
+Z_cont_abo = pcont (
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	10,
+			contour_min_level	:	10,
+			contour_line_colour	:	"red",
+			contour_highlight	:	"off",
+			contour_line_thickness	:	2,
+			contour_label	:	"off",
+			contour_hilo	:	"on",
+			contour_hi_colour	:	"red",
+			contour_lo_colour	:	"red",
+			contour_hilo_type	:	"number",
+			contour_hilo_format	:	"(I3)",
+			contour_hilo_height	:	0.2,
+			contour_hilo_quality	:	"high",
+			contour_hilo_min_value	:	10
+		)
+
+arrow_common = (
+				wind_arrow_unit_velocity	:	10,
+				wind_arrow_min_speed	:	3,
+				wind_arrow_thickness	:	1,
+				wind_arrow_colour	:	"blue_purple"
+		)
+
+arrow_hem = pwind(
+				arrow_common,
+				WIND_ARROW_LEGEND_X_POSITION	:	13.2,
+				WIND_ARROW_LEGEND_Y_POSITION	:	12.5
+		)
+
+arrow_cyl = pwind(
+				arrow_common,
+				WIND_THINNING_FACTOR	:	1,
+				WIND_ARROW_LEGEND_X_POSITION	:	27.5,
+				WIND_ARROW_LEGEND_Y_POSITION	:	5.6
+		)
+
+iso = pcont(
+				contour_data_transformation	:	"isotachs",
+				contour_level_selection_type	:	"interval",
+				contour_interval	:	5,
+#				contour_level_list	:	[10,20,30,40,50],
+				contour_line_style	:	"solid",
+				contour_line_thickness	:	2,
+				contour_line_colour	:	"magenta",
+				contour_highlight	:	"off",
+				contour_label	:	"off",
+				contour_hilo	:	"off"
+		)
+
+# Defines and carries out data retrieves
+in_common_Z = (
+		PARAM		:	'Z',
+		LEVTYPE		:	'PL',
+		levelist	:	[1000,200],
+		DATE		:	andate,
+		TIME		:	antime,
+		CLASS		:	$PLOT_CLASS,
+		STREAM		:	'DA',
+		EXPVER		:	expver,
+		REPRES		:	'SH',
+		grid		:	[1.5,1.5]
+		)
+
+in_common_W = (
+		LEVTYPE		:	'PL',
+		levelist	:	[1000,200],
+		DATE		:	andate,
+		TIME		:	antime,
+		CLASS		:	$PLOT_CLASS,
+		STREAM		:	'DA',
+		EXPVER		:	expver,
+		REPRES		:	'SH',
+		grid		:	[2.5,2.5]
+		)
+		
+if (mode = 'execute' or mode = 'batch') then
+	A3_vert_x = 29.7
+	A3_vert = 42.0
+	A3_text = 1.5
+	A3_vert_y = A3_vert - A3_text
+	A3_2x3_north = (
+			geography_psn,
+			PAGE_X_LENGTH		:	A3_vert_x/2.0,
+			PAGE_Y_LENGTH		:	A3_vert_y/3.0,
+			PAGE_FRAME		:	'OFF',
+			PAGE_ID_LINE		:	'OFF',
+			SUBPAGE_X_POSITION	:	1.5,
+			SUBPAGE_Y_POSITION	:	0.8,
+			SUBPAGE_X_LENGTH	:	11.6,
+			SUBPAGE_Y_LENGTH	:	11.6
+			)
+
+	A3_1x6 = (
+			geography_cyl,
+			PAGE_X_LENGTH		:	A3_vert_x,
+			PAGE_Y_LENGTH		:	A3_vert_y/6.0,
+			PAGE_FRAME		:	'OFF',
+			PAGE_ID_LINE		:	'OFF',
+			SUBPAGE_X_POSITION	:	2.4,
+			SUBPAGE_Y_POSITION	:	0.6,
+			SUBPAGE_X_LENGTH	:	25.0,
+			SUBPAGE_Y_LENGTH	:	5.0
+			)
+
+	A3_2x3_south = (
+			geography_pss,
+			PAGE_X_LENGTH		:	A3_vert_x/2.0,
+			PAGE_Y_LENGTH		:	A3_vert_y/3.0,
+			PAGE_FRAME		:	'OFF',
+			PAGE_ID_LINE		:	'ON',
+			PAGE_ID_LINE_TYPE	:	"id_line_only",
+			PAGE_ID_LINE_USER_TEXT	:	page_id,
+			SUBPAGE_X_POSITION	:	1.5,
+			SUBPAGE_Y_POSITION	:	0.8,
+			SUBPAGE_X_LENGTH	:	11.6,
+			SUBPAGE_Y_LENGTH	:	11.6
+			)
+
+	page_1 = page(
+			PAGE_X_LENGTH		:	A3_vert_x,
+			PAGE_Y_LENGTH		:	A3_text,
+			PAGE_X_POSITION	:	0,
+			PAGE_Y_POSITION	:	A3_vert_y,
+			PAGE_FRAME		:	'OFF',
+			PAGE_ID_LINE		:	'OFF',
+			SUBPAGE_X_POSITION	:	0.0,
+			SUBPAGE_Y_POSITION	:	0.0,
+			SUBPAGE_X_LENGTH	:	A3_vert_x,
+			SUBPAGE_Y_LENGTH	:	A3_text,
+			SUBPAGE_MAP_PROJECTION	:	'NONE',
+			SUBPAGE_FRAME	:	'OFF'
+			)
+			
+	page_2 = page(
+			A3_2x3_north,
+			PAGE_X_POSITION	:	0,
+			PAGE_Y_POSITION	:	2.0*A3_vert_y/3.0
+			)
+			
+	page_3 = page(
+			A3_2x3_north,
+			PAGE_X_POSITION	:	A3_vert_x/2.0,
+			PAGE_Y_POSITION	:	2.0*A3_vert_y/3.0
+			)
+			
+	page_4 = page(
+			A3_1x6,
+			PAGE_X_POSITION	:	0,
+			PAGE_Y_POSITION	:	A3_vert_y/2.0
+			)
+			
+	page_5 = page(
+			A3_1x6,
+			PAGE_X_POSITION	:	0,
+			PAGE_Y_POSITION	:	A3_vert_y/3.0
+			)
+			
+	page_6 = page(
+			A3_2x3_south,
+			PAGE_X_POSITION	:	0,
+			PAGE_Y_POSITION	:	0
+			)
+			
+	page_7 = page(
+			A3_2x3_south,
+			PAGE_X_POSITION	:	A3_vert_x/2.0,
+			PAGE_Y_POSITION	:	0
+			)
+
+	A3_sheet = superpage(
+			SUPER_PAGE_X_LENGTH	:	A3_vert_x,
+			SUPER_PAGE_Y_LENGTH	:	A3_vert,
+			LAYOUT			:	'POSITIONAL',
+			PAGES			:	[page_1, page_2, page_3, page_4, page_5, page_6, page_7]
+			)
+
+else
+	window_psn = plotwindow(
+			geography_psn,
+			rows: 1,
+			columns: 2
+			)
+
+	window_cyl = plotwindow(
+			geography_cyl,
+			rows: 1,
+			columns: 2
+			)
+
+	window_pss = plotwindow(
+			geography_pss,
+			rows: 1,
+			columns: 2
+			)
+
+end if
+
+Z_AN = retrieve(
+		in_common_Z,
+		TYPE		:	'AN',
+                DATE            :       andate,
+                TIME            :       antime,
+		STEP		:	0
+		)
+
+Z_FG = retrieve(
+		in_common_Z,
+		TYPE		:	'FC',
+		DATE		:	fgdate,
+		TIME		:	fgtime,
+		STEP		:	fgstep
+		)
+
+zdiff = Z_AN - Z_FG
+zdiff = zdiff / 9.80665
+
+U_AN = retrieve(
+		in_common_W,
+		PARAM		:	'U',
+		TYPE		:	'AN',
+		DATE		:	andate,
+		TIME		:	antime,
+		STEP		:	0
+		)
+
+V_AN = retrieve(
+		in_common_W,
+		PARAM		:	'V',
+		TYPE		:	'AN',
+		DATE		:	andate,
+		TIME		:	antime,
+		STEP		:	0
+		)
+
+U_FG = retrieve(
+		in_common_W,
+		PARAM		:	'U',
+		TYPE		:	'FC',
+		DATE		:	fgdate,
+		TIME		:	fgtime,
+		STEP		:	fgstep
+		)
+
+V_FG = retrieve(
+		in_common_W,
+		PARAM		:	'V',
+		TYPE		:	'FC',
+		DATE		:	fgdate,
+		TIME		:	fgtime,
+		STEP		:	fgstep
+		)
+
+udiff = U_AN - U_FG
+vdiff = V_AN - V_FG
+
+for i = 1 to 2 do
+vector_to_plot = vectorUV(udiff[i],vdiff[i])
+
+if (mode = 'execute' or mode = 'batch') then
+
+	plot (A3_sheet[1], text_h)
+	plot (A3_sheet[2], zdiff[i], Z_cont_bel, Z_cont_abo, text)
+	plot (A3_sheet[3], vector_to_plot, iso, arrow_hem, text)
+	plot (A3_sheet[4], zdiff[i], Z_cont_bel, Z_cont_abo, text) 
+	plot (A3_sheet[5], vector_to_plot, iso, arrow_cyl, text) 
+	plot (A3_sheet[6], zdiff[i], Z_cont_bel, Z_cont_abo, text) 
+	plot (A3_sheet[7], vector_to_plot, iso, arrow_hem, text) 
+	newpage (A3_sheet)
+
+else
+
+	plot(window_psn[1], zdiff[i], Z_cont_bel, Z_cont_abo, text)
+	plot(window_psn[2], vector_to_plot, iso, arrow_hem, text) 
+	plot(window_cyl[1], zdiff[i], Z_cont_bel, Z_cont_abo, text) 
+	plot(window_cyl[2], vector_to_plot, iso, arrow_cyl, text) 
+	plot(window_pss[1], zdiff[i], Z_cont_bel, Z_cont_abo, text) 
+	plot(window_pss[2], vector_to_plot, iso, arrow_hem, text) 
+
+end if
+
+end for
+
+EOF
+
+metview -b dirs
+PSFILE
+lpr -Pps_oa_a3_c -C $OWNER -J $TASK ps
+
+#==================================================================
+#  End of loop over timeslots
+#==================================================================
+
+  i=$(( i + 1 ))
+  hinc=$(( hinc - PERIOD ))
+done
+
+%include <endt.h>

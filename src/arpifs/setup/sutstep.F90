@@ -1,16 +1,5 @@
 SUBROUTINE SUTSTEP(PTSTEP_OPT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE PARDIM   , ONLY : JPMXLE
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
-USE YOMGEM   , ONLY : RSTRET   ,RNLGINC
-
-#ifdef DOC
-
 !**** *SUTSTEP*   - Computes the "optimal" timestep according to the resolution.
 
 !     Purpose.
@@ -49,7 +38,14 @@ USE YOMGEM   , ONLY : RSTRET   ,RNLGINC
 !        Original : Dec 2003.
 !     ------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE PARDIM   , ONLY : JPMXLE
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
+USE YOMGEM   , ONLY : RSTRET   ,RNLGINC
 
 IMPLICIT NONE
 

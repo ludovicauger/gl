@@ -1,0 +1,48 @@
+%manual
+
+  wind - Archive of forecast probability
+
+%include <marsman.h>
+%end
+%include <qsub.h>
+# QSUB -lT 100
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <mars.h>
+
+STEPS=12/24/36/48/60/72/84/96/108/120/132/144/156/168/180/192/204/216/228/240
+
+marsgen $mars_check <<@ > marsshell
+
+verb,
+	fdb_retrieve@database=$MARS_RETR_DB,
+	archive@database=%MARS_DB%,
+	ibm_retrieve@database=%MARS_DB%,
+	ibm_retrieve@use=infrequent,
+
+	step         = $STEPS,
+
+	class        = $CLASS,
+	date         = $MARS_DATE,
+	stream       = enfo,
+	time         = $EMOS_BASE,
+	repres       = gg,
+	number       = 1/2,
+	type         = fp,
+	levtype      = sfc,
+	param        = 10sp,
+	levelist     = off,
+	archive@pass ="RUNDA",
+	expver       = $EMOS_VERSION
+
+@
+
+. marsshell
+
+%include <endt.h>
+%include <step2.h>

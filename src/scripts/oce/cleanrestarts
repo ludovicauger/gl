@@ -1,0 +1,78 @@
+#cleanrestarts            version:  20090318
+set  -exuv
+#=======================================================================
+#
+#     Script cleanrestarts
+#     --------------------
+#
+#     Purpose     :   Clean restart files for multiyear runs
+#     -------
+#
+#     Usage       : cleanrestarts
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : none
+#     ---------     
+#
+#=======================================================================
+set  +v
+
+typeset -Z4 Days
+Days=$((chunkstart / 24))
+
+if ((FCCHUNKSUB==1)) ; then
+   ((FCCHUNK=FCCHUNK-1));
+   ((FCCHUNKSUB=FCCHUNKTOT));
+else
+   ((FCCHUNKSUB=FCCHUNKSUB-1));
+fi
+if ((FCCHUNK<1)) ; then
+   echo "No restart files cleaned since first run."
+%include <endt.h>
+fi
+
+files=""
+
+for file in guarf gxtrarf surf srf tmrf sstocean ; do
+   for f in $WDIR/$file${Days}0000* ;do
+      if [[ -f $f ]]; then
+        files="$files $f"
+      fi
+   done
+done
+
+f="$WDIR/RESTART_${EXPVER}.$FCCHUNK.$FCCHUNKSUB"
+if [[ -f $f ]]; then
+   files="$files $f"
+fi
+
+if [[ "$WAVE" = yes ]] ; then
+  if [[ -f $f ]]; then
+     files="$files $f"
+  fi
+  typeset -Z6 day daym1
+  day=$((chunkstart/24))
+  daym1=$((chunkstart/24-1))
+  for file in LAW BLS ; do
+     for f in $WDIR/$file${BASETIME}0000_${daym1}* ;do
+  	if [[ -f $f ]]; then
+          files="$files $f"
+        fi
+     done
+     for f in $WDIR/$file${BASETIME}0000_${day}* ;do
+	if [[ -f $f ]]; then
+          files="$files $f"
+        fi
+     done
+  done
+fi
+
+
+for f in $files
+do
+  rm -f $f
+done
+

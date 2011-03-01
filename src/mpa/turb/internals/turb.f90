@@ -2,7 +2,7 @@
       SUBROUTINE TURB(KMI,KRR,KRRL,KRRI,HLBCX,HLBCY,KSPLIT,KMODEL_CL, &
                 OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
                 HTURBDIM,HTURBLEN,HTOM,HTURBLEN_CL,HINST_SFU,PIMPL,   &
-                PTSTEP, HFMFILE,HLUOUT,                      &
+                PTSTEP, HFMFILE,HLUOUT,                               &
                 PDXX,PDYY,PDZZ,PDZX,PDZY,PZZ,                         &
                 PDIRCOSXW,PDIRCOSYW,PDIRCOSZW,PCOSSLOPE,PSINSLOPE,    &
                 PRHODJ,PTHVREF,PRHODREF,                              &
@@ -11,8 +11,12 @@
                 PBL_DEPTH,PSBL_DEPTH,                                 &
                 PUT,PVT,PWT,PCEI,PCEI_MIN,PCEI_MAX,PCOEF_AMPL_SAT,    &
                 PTHLM,PRM,                                            &
-                PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS, &
-                PFLXZTHVMF  )
+                PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS,        &
+                PDRUS_TURB,PDRVS_TURB,                                &
+                PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
+                PFLXZTHVMF                             )
+!                PFLXZTHVMF,PWTH,PWRC,PWSV                             )
+
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #################################################################
@@ -192,6 +196,9 @@
 !!                                            following the instability 
 !!                                            criterium CEI calculated in modeln
 !!                     May   2006    Remove KEPS
+!!                     Sept.2006 (I.Sandu): Modification of the stability criterion for
+!!                                 DEAR (theta_v -> theta_l)
+!!                     Oct 2007 (J.Pergaud) Add MF contribution for vert. turb. transport
 !!
 !! --------------------------------------------------------------------------
 !       
@@ -209,9 +216,8 @@ USE MODD_NSV
 USE MODI_BL89
 USE MODI_TURB_VER
 !!MODIF AROME
-!!!USE MODI_ROTATE_WIND
-!!! MODIF AROME
-!USE MODI_TURB_HOR_SPLT
+!USE MODI_ROTATE_WIND
+!USE MODI_TURB_HOR_SPLT 
 USE MODI_TKE_EPS_SOURCES
 USE MODI_SHUMAN
 USE MODI_GRADIENT_M
@@ -225,6 +231,8 @@ USE MODI_UPDATE_LM
 USE MODE_SBL
 USE MODE_FMWRIT
 !
+USE MODI_EMOIST
+USE MODI_ETHETA
 !
 IMPLICIT NONE
 !
@@ -322,9 +330,17 @@ REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRSVS
 ! Sigma_s at time t+1 : square root of the variance of the deviation to the 
 ! saturation 
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PSIGS
+REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRUS_TURB   ! evolution of rhoJ*U   by turbulence only
+REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRVS_TURB   ! evolution of rhoJ*V   by turbulence only
+REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRTHLS_TURB ! evolution of rhoJ*thl by turbulence only
+REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRRTS_TURB  ! evolution of rhoJ*rt  by turbulence only
+REAL, DIMENSION(:,:,:,:), INTENT(OUT)   ::  PDRSVS_TURB  ! evolution of rhoJ*Sv  by turbulence only
 REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PFLXZTHVMF 
 !                                           MF contribution for vert. turb. transport
 !                                           used in the buoy. prod. of TKE
+!REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWTH       ! heat flux
+!REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWRC       ! cloud water flux
+!REAL, DIMENSION(:,:,:,:),INTENT(OUT) :: PWSV       ! scalar flux
 !
 !
 !-------------------------------------------------------------------------------
@@ -343,7 +359,10 @@ REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)) ::     &
           ZCOEF_DISS,                 &  ! 1/(Cph*Exner) for dissipative heating
           ZFRAC_ICE,                  &  ! ri fraction of rc+ri
           ZMWTH,ZMWR,ZMTH2,ZMR2,ZMTHR,&  ! 3rd order moments
-          ZFWTH,ZFWR,ZFTH2,ZFR2,ZFTHR    ! opposite of verticale derivate of 3rd order moments
+          ZFWTH,ZFWR,ZFTH2,ZFR2,ZFTHR,&  ! opposite of verticale derivate of 3rd order moments
+          ZTHLM                          ! initial potential temp.
+REAL, DIMENSION(SIZE(PRM,1),SIZE(PRM,2),SIZE(PRM,3),SIZE(PRM,4)) ::     &
+          ZRM                            ! initial mixing ratio 
 REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2)) ::  ZTAU11M,ZTAU12M,  &
                                                  ZTAU22M,ZTAU33M,  &
             ! tangential surface fluxes in the axes following the orography
@@ -381,7 +400,6 @@ REAL                :: ZALPHA       ! proportionnality constant between Dz/2 and
 !                                   ! BL89 mixing length near the surface
 !
 REAL :: ZTIME1, ZTIME2
-!----------------------------------------------------------------------------
 !
 !*      1.PRELIMINARIES
 !         -------------
@@ -399,101 +417,18 @@ ZEXPL = 1.- PIMPL
 ZRVORD= XRV / XRD
 !
 ILENCH=10   !! provisory
-! initialisation of ZLMO (cf bug Hirlam)
-ZLMO=0.
 !
-!        1.2 division of the time step to treat the first timestep in 
-!            case of cold start
+ZTHLM(:,:,:) = PTHLM(:,:,:)
+ZRM(:,:,:,:) = PRM(:,:,:,:)
+!
 !
 !
 !----------------------------------------------------------------------------
 !
-!*      2. MIXING LENGTH : SELECTION AND COMPUTATION
-!          -----------------------------------------
-!
-!
-SELECT CASE (HTURBLEN)
-!
-!*      2.1 BL89 mixing length
-!           ------------------
-
-  CASE ('BL89')
-    CALL BL89(PZZ,PDZZ,PTHVREF,PTHLM,KRR,PRM,PTKEM,ZLM)
-!
-!*      2.2 Delta mixing length
-!           -------------------
-!
-  CASE ('DELT')
-    CALL DELT(ZLM)
-!
-!*      2.3 Deardorff mixing length
-!           -----------------------
-!
-  CASE ('DEAR')
-    CALL DEAR(ZLM)
-!
-!*      2.4 Blackadar mixing length
-!           -----------------------
-!
-  CASE ('BLKR')
-   ZL0 = 100.
-   ZLM(:,:,:) = ZL0
-
-   ZALPHA=0.5**(-1.5)
-   !
-   DO JK=IKB,IKE
-     ZLM(:,:,JK) = ( 0.5*(PZZ(:,:,JK)+PZZ(:,:,JK+1)) - PZZ(:,:,IKB) ) * PDIRCOSZW(:,:)
-     ZLM(:,:,JK) = ZALPHA  * ZLM(:,:,JK) * ZL0 / ( ZL0 + ZALPHA*ZLM(:,:,JK) )
-   END DO
-!
-   ZLM(:,:,IKB-1) = ZLM(:,:,IKB)
-   ZLM(:,:,IKE+1) = ZLM(:,:,IKE)
-!
-!
-!
-END SELECT
-!
-!
-!
-!*      2.6 Mixing length modification for cloud
-!           -----------------------
-IF (KMODEL_CL==KMI .AND. HTURBLEN_CL/='NONE') CALL CLOUD_MODIF_LM
-
-!
-!*      2.7 Dissipative length
-!           ------------------
-!
-ZLEPS=ZLM
-!
-!*      2.8 Correction in the Surface Boundary Layer (Redelsperger 2001)
-!           ----------------------------------------
-!
-IF (ORMC01) THEN
-  ZUSTAR=(PSFU**2+PSFV**2)**(0.25)
-  IF (KRR>0) THEN
-    ZLMO=LMO(ZUSTAR,PTHLM(:,:,IKB),PRM(:,:,IKB,1),PSFTH,PSFRV)
-  ELSE
-    ZRVM=0.
-    ZSFRV=0.
-    ZLMO=LMO(ZUSTAR,PTHLM(:,:,IKB),ZRVM,PSFTH,ZSFRV)
-  END IF
-  CALL RMC01(HTURBLEN,PZZ,PDXX,PDYY,PDZZ,PDIRCOSZW,PSBL_DEPTH,ZLMO,ZLM,ZLEPS)
-END IF
-!
-!*      2.9 Mixing length in external points (used if HTURBDIM="3DIM")
-!           ----------------------------------------------------------
-!
-IF (HTURBDIM=="3DIM") THEN
-!****FOR AROME****
-!  CALL UPDATE_LM(HLBCX,HLBCY,ZLM,ZLEPS)
-END IF
-!
-!----------------------------------------------------------------------------
-!
-!*      3. COMPUTE CONSERVATIVE VARIABLES AND RELATED QUANTITIES
+!*      2. COMPUTE CONSERVATIVE VARIABLES AND RELATED QUANTITIES
 !          -----------------------------------------------------
 !
-!*      3.1 Cph at t
+!*      2.1 Cph at t
 !
 ZCP=XCPD
 !
@@ -506,11 +441,11 @@ DO JRR = 2+KRRL,1+KRRL+KRRI                ! loop on the solid components
   ZCP(:,:,:)  = ZCP(:,:,:)  + XCI * PRM(:,:,:,JRR)
 END DO
 !
-!*      3.2 Exner function at t
+!*      2.2 Exner function at t
 !
 ZEXN(:,:,:) = (PPABSM(:,:,:)/XP00) ** (XRD/XCPD)
 !
-!*      3.3 dissipative heating coeff a t
+!*      2.3 dissipative heating coeff a t
 !
 ZCOEF_DISS(:,:,:) = 1/(ZCP(:,:,:) * ZEXN(:,:,:)) 
 !
@@ -521,11 +456,11 @@ ZAMOIST(:,:,:) = 0.0
 !
 IF (KRRL >=1) THEN
 !
-!*      3.4 Temperature at t
+!*      2.4 Temperature at t
 !
   ZT(:,:,:) =  PTHLM(:,:,:) * ZEXN(:,:,:)
 !
-!*       3.5 Lv/Cph/Exn
+!*       2.5 Lv/Cph/Exn
 !
   IF ( KRRI >= 1 ) THEN 
     ALLOCATE(ZLVOCPEXNM(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)))
@@ -573,6 +508,8 @@ ELSE
   ZLOCPEXNM=0.
 END IF              ! loop end on KRRL >= 1
 !
+! computes conservative variables
+!
 IF ( KRRL >= 1 ) THEN
   IF ( KRRI >= 1 ) THEN 
     ! Rnp at t-1
@@ -593,13 +530,102 @@ IF ( KRRL >= 1 ) THEN
   END IF
 END IF
 !
+!* stores value of conservative variables & wind before turbulence tendency
+PDRUS_TURB = PRUS
+PDRVS_TURB = PRVS
+PDRTHLS_TURB = PRTHLS
+PDRRTS_TURB  = PRRS(:,:,:,1)
+PDRSVS_TURB  = PRSVS
 !----------------------------------------------------------------------------
 !
-!*      5. GO INTO THE AXES FOLLOWING THE SURFACE
+!*      3. MIXING LENGTH : SELECTION AND COMPUTATION
+!          -----------------------------------------
+!
+!
+SELECT CASE (HTURBLEN)
+!
+!*      3.1 BL89 mixing length
+!           ------------------
+
+  CASE ('BL89')
+    CALL BL89(PZZ,PDZZ,PTHVREF,ZTHLM,KRR,ZRM,PTKEM,ZLM)
+! AROME
+!    CALL BL89(PZZ,PDZZ,PTHVREF,ZTHLM,KRR,ZRM,PTKEM,HTOM,ZLM)
+!
+!*      3.2 Delta mixing length
+!           -------------------
+!
+  CASE ('DELT')
+    CALL DELT(ZLM)
+!
+!*      3.3 Deardorff mixing length
+!           -----------------------
+!
+  CASE ('DEAR')
+    CALL DEAR(ZLM)
+!
+!*      3.4 Blackadar mixing length
+!           -----------------------
+!
+  CASE ('BLKR')
+   ZL0 = 100.
+   ZLM(:,:,:) = ZL0
+
+   ZALPHA=0.5**(-1.5)
+   !
+   DO JK=IKB,IKE
+     ZLM(:,:,JK) = ( 0.5*(PZZ(:,:,JK)+PZZ(:,:,JK+1)) - PZZ(:,:,IKB) ) * PDIRCOSZW(:,:)
+     ZLM(:,:,JK) = ZALPHA  * ZLM(:,:,JK) * ZL0 / ( ZL0 + ZALPHA*ZLM(:,:,JK) )
+   END DO
+!
+   ZLM(:,:,IKB-1) = ZLM(:,:,IKB)
+   ZLM(:,:,IKE+1) = ZLM(:,:,IKE)
+!
+!
+!
+END SELECT
+!
+!
+!
+!*      3.5 Mixing length modification for cloud
+!           -----------------------
+IF (KMODEL_CL==KMI .AND. HTURBLEN_CL/='NONE') CALL CLOUD_MODIF_LM
+
+!
+!*      3.6 Dissipative length
+!           ------------------
+!
+ZLEPS=ZLM
+!
+!*      3.7 Correction in the Surface Boundary Layer (Redelsperger 2001)
+!           ----------------------------------------
+!
+IF (ORMC01) THEN
+  ZUSTAR=(PSFU**2+PSFV**2)**(0.25)
+  IF (KRR>0) THEN
+    ZLMO=LMO(ZUSTAR,ZTHLM(:,:,IKB),ZRM(:,:,IKB,1),PSFTH,PSFRV)
+  ELSE
+    ZRVM=0.
+    ZSFRV=0.
+    ZLMO=LMO(ZUSTAR,ZTHLM(:,:,IKB),ZRVM,PSFTH,ZSFRV)
+  END IF
+  CALL RMC01(HTURBLEN,PZZ,PDXX,PDYY,PDZZ,PDIRCOSZW,PSBL_DEPTH,ZLMO,ZLM,ZLEPS)
+END IF
+!
+!*      3.8 Mixing length in external points (used if HTURBDIM="3DIM")
+!           ----------------------------------------------------------
+!
+IF (HTURBDIM=="3DIM") THEN
+!****FOR AROME****
+!  CALL UPDATE_LM(HLBCX,HLBCY,ZLM,ZLEPS)
+END IF
+!----------------------------------------------------------------------------
+!
+!*      4. GO INTO THE AXES FOLLOWING THE SURFACE
 !          --------------------------------------
 !
 !
-!*      5.1 rotate the wind at time t
+!*      4.1 rotate the wind at time t
 !
 IF ( HINST_SFU == 'T' ) THEN
 !
@@ -619,13 +645,13 @@ ZVSLOPE=PVM(:,:,1)
   END IF
 !
 !
-!*      5.2 compute the proportionality coefficient between wind and stress
+!*      4.2 compute the proportionality coefficient between wind and stress
 !
   ZCDUEFF(:,:) =-SQRT ( (PSFU(:,:)**2 + PSFV(:,:)**2) /               &
                         (1.E-60 + ZUSLOPE(:,:)**2 + ZVSLOPE(:,:)**2 )   &
                       )
 !
-!*      5.3 rotate the wind at time t-delta t
+!*      4.3 rotate the wind at time t-delta t
 !
   IF (CPROGRAM/='AROME ') THEN
 !    CALL ROTATE_WIND(PUM,PVM,PWM,                       &
@@ -639,7 +665,7 @@ ZVSLOPE=PVM(:,:,1)
 !
 ELSE
 !
-!*      5.4 rotate the wind at time t-delta t
+!*      4.4 rotate the wind at time t-delta t
 !
   IF (CPROGRAM=='AROME ') THEN
     ZUSLOPE=PUM(:,:,1)
@@ -655,14 +681,14 @@ ELSE
 !    CALL UPDATE_ROTATE_WIND(ZUSLOPE,ZVSLOPE)
   END IF
 !
-!*      5.5 compute the proportionality coefficient between wind and stress
+!*      4.5 compute the proportionality coefficient between wind and stress
 !
   ZCDUEFF(:,:) =-SQRT ( (PSFU(:,:)**2 + PSFV(:,:)**2) /               &
                         (1.E-60 + ZUSLOPE(:,:)**2 + ZVSLOPE(:,:)**2 )   &
                       )
 END IF
 !
-!*       5.6 compute the surface tangential fluxes
+!*       4.6 compute the surface tangential fluxes
 !
 ZTAU11M(:,:) =2./3.*(  (1.+ (PZZ (:,:,IKB+1)-PZZ (:,:,IKB))  &
                            /(PDZZ(:,:,IKB+1)+PDZZ(:,:,IKB))  &
@@ -673,7 +699,7 @@ ZTAU12M(:,:) =0.0
 ZTAU22M(:,:) =ZTAU11M(:,:)
 ZTAU33M(:,:) =ZTAU11M(:,:)
 !
-!*       5.7 third order terms in temperature and water fluxes and correlations
+!*       4.7 third order terms in temperature and water fluxes and correlations
 !            ------------------------------------------------------------------
 !
 !
@@ -704,7 +730,7 @@ ZFTHR(:,:,:IKB) = 0.
 !
 !----------------------------------------------------------------------------
 !
-!*      6. TURBULENT SOURCES
+!*      5. TURBULENT SOURCES
 !          -----------------
 !
 CALL TURB_VER(KRR, KRRL, KRRI,                           &
@@ -723,7 +749,9 @@ CALL TURB_VER(KRR, KRRL, KRRI,                           &
           ZFWTH,ZFWR,ZFTH2,ZFR2,ZFTHR,PBL_DEPTH,         &
           PSBL_DEPTH,ZLMO,                               &
           PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,              &
-          ZDP,ZTP,PSIGS                                  )
+          ZDP,ZTP,PSIGS                   )
+! MODIF AROME
+!          ZDP,ZTP,PSIGS,PWTH,PWRC,PWSV                   )
 !
 
 IF (LBUDGET_U) CALL BUDGET (PRUS,1,'VTURB_BU_RU')
@@ -808,15 +836,16 @@ IF (LBUDGET_RI) CALL BUDGET (PRRS(:,:,:,4),9,'HTURB_BU_RRI')
 !
 !----------------------------------------------------------------------------
 !
-!*      7. EVOLUTION OF THE TKE AND ITS DISSIPATION 
+!*      6. EVOLUTION OF THE TKE AND ITS DISSIPATION 
 !          ----------------------------------------
 !
-!  7.1 Contribution of mass-flux in the TKE buoyancy production if 
+!  6.1 Contribution of mass-flux in the TKE buoyancy production if 
 !      cloud computation is not statistical 
 
        ZTP = ZTP + XG / PTHVREF * MZF( PFLXZTHVMF )
 
-!  7.2 TKE evolution equation
+!  6.2 TKE evolution equation
+
 CALL TKE_EPS_SOURCES(KMI,PTKEM,ZLM,ZLEPS,ZDP,ZTRH,                   &
                      PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,            &
                      PTSTEP,PIMPL,ZEXPL,                             &
@@ -835,10 +864,11 @@ END IF
 !
 !----------------------------------------------------------------------------
 !
-!*      8. STORES SOME INFORMATIONS RELATED TO THE TURBULENCE SCHEME
+!*      7. STORES SOME INFORMATIONS RELATED TO THE TURBULENCE SCHEME
 !          ---------------------------------------------------------
 !
 IF ( OTURB_DIAG .AND. OCLOSE_OUT ) THEN
+  YCOMMENT=' '
 ! 
 ! stores the mixing length
 ! 
@@ -866,9 +896,15 @@ IF ( OTURB_DIAG .AND. OCLOSE_OUT ) THEN
    END IF
 END IF
 !
+!* stores value of conservative variables & wind before turbulence tendency
+PDRUS_TURB = PRUS - PDRUS_TURB
+PDRVS_TURB = PRVS - PDRVS_TURB
+PDRTHLS_TURB = PRTHLS - PDRTHLS_TURB
+PDRRTS_TURB  = PRRS(:,:,:,1) - PDRRTS_TURB 
+PDRSVS_TURB  = PRSVS - PDRSVS_TURB
 !----------------------------------------------------------------------------
 !
-!*      9. RETRIEVE NON-CONSERVATIVE VARIABLES
+!*      8. RETRIEVE NON-CONSERVATIVE VARIABLES
 !          -----------------------------------
 !
 IF ( KRRL >= 1 ) THEN
@@ -892,7 +928,7 @@ END IF
 !
 !----------------------------------------------------------------------------
 !
-!*     10. LES averaged surface fluxes
+!*      9. LES averaged surface fluxes
 !          ---------------------------
 !
 IF (LLES_CALL) THEN
@@ -907,7 +943,7 @@ IF (LLES_CALL) THEN
   CALL LES_MEAN_SUBGRID((PSFU*PSFU+PSFV*PSFV)**0.25,X_LES_USTAR)
 !----------------------------------------------------------------------------
 !
-!*     11. LES for 3rd order moments
+!*     10. LES for 3rd order moments
 !          -------------------------
 !
   CALL LES_MEAN_SUBGRID(ZMWTH,X_LES_SUBGRID_W2Thl)
@@ -920,7 +956,7 @@ IF (LLES_CALL) THEN
 !
 !----------------------------------------------------------------------------
 !
-!*     12. LES quantities depending on <w'2> in "1DIM" mode
+!*     11. LES quantities depending on <w'2> in "1DIM" mode
 !          ------------------------------------------------
 !
   IF (HTURBDIM=="1DIM") THEN
@@ -939,7 +975,7 @@ IF (LLES_CALL) THEN
 
 !----------------------------------------------------------------------------
 !
-!*     13. LES mixing end dissipative lengths, presso-correlations
+!*     12. LES mixing end dissipative lengths, presso-correlations
 !          -------------------------------------------------------
 !
   CALL LES_MEAN_SUBGRID(ZLM,X_LES_SUBGRID_LMix)
@@ -959,6 +995,82 @@ END IF
 IF (LHOOK) CALL DR_HOOK('TURB',1,ZHOOK_HANDLE)
 CONTAINS
 !
+!
+!     ##############################################
+      SUBROUTINE UPDATE_ROTATE_WIND(PUSLOPE,PVSLOPE)
+!     ##############################################
+!!
+!!****  *UPDATE_ROTATE_WIND* routine to set rotate wind values at the border
+!
+!!    AUTHOR
+!!    ------
+!!
+!!     P Jabouille   *CNRM METEO-FRANCE
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original   24/06/99
+!!
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!USE MODE_ll
+!USE MODD_ARGSLIST_ll, ONLY : LIST_ll
+USE MODD_CONF
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of dummy arguments :
+!
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PUSLOPE,PVSLOPE
+! tangential surface fluxes in the axes following the orography
+!
+!*       0.2   Declarations of local variables :
+!
+INTEGER             :: IIB,IIE,IJB,IJE ! index values for the physical subdomain
+!TYPE(LIST_ll), POINTER :: TZFIELDS_ll  ! list of fields to exchange
+!INTEGER                :: IINFO_ll     ! return code of parallel routine
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('TURB:UPDATE_ROTATE_WIND',0,ZHOOK_HANDLE)
+!
+!*        1  PROLOGUE
+!
+!NULLIFY(TZFIELDS_ll)
+!
+!CALL GET_INDICE_ll (IIB,IJB,IIE,IJE)
+!
+!         2 Update halo if necessary
+!
+!IF (NHALO == 1) THEN
+!  CALL ADD2DFIELD_ll(TZFIELDS_ll,PUSLOPE)
+!  CALL ADD2DFIELD_ll(TZFIELDS_ll,PVSLOPE)
+!  CALL UPDATE_HALO_ll(TZFIELDS_ll,IINFO_ll)
+!  CALL CLEANLIST_ll(TZFIELDS_ll)
+!ENDIF
+!
+!        3 Boundary conditions for non cyclic case
+!
+!IF ( HLBCX(1) /= "CYCL" .AND. LWEST_ll()) THEN
+!  PUSLOPE(IIB-1,:)=PUSLOPE(IIB,:)
+!  PVSLOPE(IIB-1,:)=PVSLOPE(IIB,:)
+!END IF
+!IF ( HLBCX(2) /= "CYCL" .AND. LEAST_ll()) THEN
+!  PUSLOPE(IIE+1,:)=PUSLOPE(IIE,:)
+!  PVSLOPE(IIE+1,:)=PVSLOPE(IIE,:)
+!END IF
+!IF ( HLBCY(1) /= "CYCL" .AND. LSOUTH_ll()) THEN
+!  PUSLOPE(:,IJB-1)=PUSLOPE(:,IJB)
+!  PVSLOPE(:,IJB-1)=PVSLOPE(:,IJB)
+!END IF
+!IF(  HLBCY(2) /= "CYCL" .AND. LNORTH_ll()) THEN
+!  PUSLOPE(:,IJE+1)=PUSLOPE(:,IJE)
+!  PVSLOPE(:,IJE+1)=PVSLOPE(:,IJE)
+!END IF
+!
+IF (LHOOK) CALL DR_HOOK('TURB:UPDATE_ROTATE_WIND',1,ZHOOK_HANDLE)
+!
+END SUBROUTINE UPDATE_ROTATE_WIND
 !
 !     ########################################################################
       SUBROUTINE COMPUTE_FUNCTION_THERMO(PALP,PBETA,PGAM,PLTT,PC,PT,PEXN,PCP,&
@@ -1131,6 +1243,8 @@ END SUBROUTINE DELT
 !!    MODIFICATIONS
 !!    -------------
 !!      Original   01/05
+!!      I.Sandu (Sept.2006) : Modification of the stability criterion
+!!                            (theta_v -> theta_l)
 !!
 !-------------------------------------------------------------------------------
 !
@@ -1145,7 +1259,12 @@ REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PLM
 !
 REAL                :: ZD           ! distance to the surface
 REAL, DIMENSION(:,:), ALLOCATABLE  ::   ZWORK2D
-REAL, DIMENSION(:,:,:), ALLOCATABLE  ::  ZVPT
+!
+REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)) ::     &
+            ZDTHLDZ,ZDRTDZ,     &!dtheta_l/dz, drt_dz used for computing the stablity
+!                                ! criterion 
+            ZETHETA,ZEMOIST             !coef ETHETA and EMOIST
+!----------------------------------------------------------------------------
 !
 !-------------------------------------------------------------------------------
 !
@@ -1165,25 +1284,18 @@ IF ( HTURBDIM /= '1DIM' ) THEN  ! 3D turbulence scheme
 END IF
 !   compute a mixing length limited by the stability
 !
-ALLOCATE(ZVPT   (SIZE(PUM,1),SIZE(PUM,2),IKU))
 ALLOCATE(ZWORK2D(SIZE(PUM,1),SIZE(PUM,2)))
 !
-IF(KRR /= 0) THEN
-  ZVPT(:,:,:)=PRM(:,:,:,1)
-  DO JRR = 2,1+KRRL+KRRI   ! loop over the condensate
-    ZVPT(:,:,:)=ZVPT(:,:,:)+PRM(:,:,:,JRR)
-  END DO
-  ZVPT(:,:,:)=PTHLM(:,:,:) * ( 1. + ZRVORD*PRM(:,:,:,1) )  &
-                           / ( 1.+ZVPT(:,:,:) )
-ELSE
-  ZVPT(:,:,:)=PTHLM(:,:,:)
-END IF
+ZETHETA(:,:,:) = ETHETA(KRR,KRRI,PTHLM,PRM,ZLOCPEXNM,ZATHETA,PSRCM)
+ZEMOIST(:,:,:) = EMOIST(KRR,KRRI,PTHLM,PRM,ZLOCPEXNM,ZAMOIST,PSRCM)
 !
 DO JK = IKB+1,IKE-1
-  ZWORK2D(:,:)=0.5*(                                  &
-       (ZVPT(:,:,JK+1)-ZVPT(:,:,JK))/PDZZ(:,:,JK+1) + &
-       (ZVPT(:,:,JK)-ZVPT(:,:,JK-1))/PDZZ(:,:,JK)     &
-                   )*XG/PTHVREF(:,:,JK)
+      ZDTHLDZ(:,:,JK)= 0.5*((PTHLM(:,:,JK+1)-PTHLM(:,:,JK))/PDZZ(:,:,JK+1)+      &
+                         (PTHLM(:,:,JK)-PTHLM(:,:,JK-1))/PDZZ(:,:,JK))
+      ZDRTDZ(:,:,JK)= 0.5*((PRM(:,:,JK+1,1)-PRM(:,:,JK,1))/PDZZ(:,:,JK+1)+      &
+                         (PRM(:,:,JK,1)-PRM(:,:,JK-1,1))/PDZZ(:,:,JK))
+       ZWORK2D(:,:)=XG/PTHVREF(:,:,JK)*                                           &
+            (ZETHETA(:,:,JK)*ZDTHLDZ(:,:,JK)+ZEMOIST(:,:,JK)*ZDRTDZ(:,:,JK))
   !
   WHERE(ZWORK2D(:,:)>0.)
     PLM(:,:,JK)=MAX(1.E-10,MIN(ZLM(:,:,JK),                &
@@ -1191,14 +1303,16 @@ DO JK = IKB+1,IKE-1
   END WHERE
 END DO
 !  special case near the surface 
-ZWORK2D(:,:)= (ZVPT(:,:,IKB+1)-ZVPT(:,:,IKB))/PDZZ(:,:,IKB+1)  &
-             * XG / PTHVREF(:,:,IKB)
+ZDTHLDZ(:,:,IKB)=(PTHLM(:,:,IKB+1)-PTHLM(:,:,IKB))/PDZZ(:,:,IKB+1)
+ZDRTDZ(:,:,IKB)=(PRM(:,:,IKB+1,1)-PRM(:,:,IKB,1))/PDZZ(:,:,IKB+1)
+!
+ZWORK2D(:,:)=XG/PTHVREF(:,:,IKB)*                                           &
+            (ZETHETA(:,:,IKB)*ZDTHLDZ(:,:,IKB)+ZEMOIST(:,:,IKB)*ZDRTDZ(:,:,IKB))
 WHERE(ZWORK2D(:,:)>0.)
   PLM(:,:,IKB)=MAX(1.E-10,MIN( PLM(:,:,JK),                 &
                     0.76* SQRT(PTKEM(:,:,IKB)/ZWORK2D(:,:))))
 END WHERE
 !
-DEALLOCATE(ZVPT)
 DEALLOCATE(ZWORK2D)
 !
 !  mixing length limited by the distance normal to the surface (with the same factor as for BL89)
@@ -1287,6 +1401,8 @@ REAL, DIMENSION(SIZE(PUM,1),SIZE(PUM,2),SIZE(PUM,3)) :: ZCOEF_AMPL
                           ! when the instability criterium is verified 
 REAL, DIMENSION(SIZE(PUM,1),SIZE(PUM,2),SIZE(PUM,3)) :: ZLM_CLOUD
                           ! Turbulent mixing length in the clouds
+!AROME
+!CHARACTER*4  ::  YTOM     ! kind of Third Order Moment
 !
 !-------------------------------------------------------------------------------
 !
@@ -1326,7 +1442,9 @@ ELSE
 !*         3.1 BL89 mixing length
 !           ------------------
   CASE ('BL89')
-    CALL BL89(PZZ,PDZZ,PTHVREF,PTHLM,KRR,PRM,PTKEM,ZLM_CLOUD)
+    CALL BL89(PZZ,PDZZ,PTHVREF,ZTHLM,KRR,ZRM,PTKEM,ZLM_CLOUD)
+! AROME
+!    CALL BL89(PZZ,PDZZ,PTHVREF,ZTHLM,KRR,ZRM,PTKEM,YTOM,ZLM_CLOUD)
 !
 !*         3.2 Delta mixing length
 !           -------------------

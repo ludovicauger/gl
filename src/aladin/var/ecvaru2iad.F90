@@ -1,6 +1,5 @@
 SUBROUTINE ECVARU2IAD
 
-#ifdef DOC
 !**** *ECVARU2IAD*    - INVERSE TRANSFORMATION OF MODEL FIELDS  *ADJOINT*
 
 !     PURPOSE.
@@ -43,7 +42,7 @@ SUBROUTINE ECVARU2IAD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Janousek: 2005-05-20 TRMTOS,TRSTOM call with all agrs optional
 !     ------------------------------------------------------------------
-#endif
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -84,7 +83,6 @@ IF (LHOOK) CALL DR_HOOK('ECVARU2IAD',0,ZHOOK_HANDLE)
 !*    1.    Transpose data to vertical columns
 !           ----------------------------------
 
-! ky: has to be changed by CALL ETRMTOS in the future!!
 IF (NPSP==1) ZSP=SPJB%SPR
 CALL TRMTOS(&
  & PSPT=SPJB%TEM,PSPSP=ZSP,&
@@ -115,7 +113,6 @@ ENDDO
 !*    3.    Transpose data from vertical columns back to level structure
 !           ------------------------------------------------------------
 
-! ky: has to be changed by CALL ETRSTOM in the future!!
 CALL TRSTOM(&
  & PSPTG=ZSPTG,PSPSPG=ZSPSPG,&
  & PSPT=SPJB%TEM,PSPSP=ZSP)

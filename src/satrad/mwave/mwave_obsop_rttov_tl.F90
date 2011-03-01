@@ -15,10 +15,12 @@
       &  phys_u10_fw , &  ! in: 10m-u windspeed
       &  phys_v10_fw , &  ! in: 10m-v windspeed
       &  phys_tsfc_fw, &  ! in: skin temperature  
+      &  pcfrac_fw   , &  ! in: cloud fraction 
       &  phys_lsm,     &  ! in: land fraction
       &  phys_lat    , &  ! in: latitude (degrees)
       &  phys_elevation, & ! in: elevation (metres)     
       &  prad_zen    , &  ! in: satellite zenith angle
+      &  prad_azi    , &  ! in: satellite azimuth angle
       &  phys_p_tl   , &  ! in: pressure, TL
       &  phys_ph_tl  , &  ! in: pressure half levels, TL
       &  phys_t_tl   , &  ! in: temperature, TL
@@ -32,10 +34,12 @@
       &  phys_q2m_tl , &  ! in: 2m-spec. humdity, TL                            
       &  phys_u10_tl , &  ! in: 10m-u windspeed, TL
       &  phys_v10_tl , &  ! in: 10m-v windspeed, TL
-      &  phys_tsfc_tl, &  ! in: skin temperature, TL      
+      &  phys_tsfc_tl, &  ! in: skin temperature, TL    
+      &  pcfrac_tl   , &  ! in: cloud fraction TL  
+      &  prad_ee_fw  , &  ! in:
       &  prad_tb_fw  , &  ! out: TB's
-      &  prad_tb_tl)      ! out: TB's, TL
- 
+      &  prad_tb_tl  )    ! out: TB's, TL
+
 !**** Tangent-linear of observation operator for interface with RTTOV-8
 !     4D-Var in clouds/precipitation for microwave radiances 
  
@@ -57,6 +61,8 @@
 !     21-Nov-2007   Alan Geer   RTTOV9 version
 !     25-Apr-2008   Alan Geer   Extension to multiple sensors
 !     06-Jun-2008   Alan Geer   Performance mods and other updates
+!     09-Mar-2009   W.Bell      Add azimuth angle for windsat-like sensors
+!     07-Apr-2010   Alan Geer   Cloud / precip fraction consistent with physics 
 
 !**** MODULES
     use yomlun     , only: nulout, nulerr      
@@ -96,7 +102,7 @@
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_fw , phys_q2m_fw, &
                                                                       &  phys_u10_fw , phys_v10_fw, phys_lsm, &
                                                                       &  phys_tsfc_fw, phys_lat, phys_elevation
-    real    (kind=jprb), intent    (in), dimension (kproma)           :: prad_zen   
+    real    (kind=jprb), intent    (in), dimension (kproma)           :: prad_zen, prad_azi 
 
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg+1)  :: phys_ph_tl
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_tl   , phys_t_tl  , phys_q_tl  , &
@@ -105,8 +111,10 @@
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_tl , phys_q2m_tl, &
                                                                       &  phys_u10_tl , phys_v10_tl, &
                                                                       &  phys_tsfc_tl       
+    real    (kind=jprb), intent   (inout), dimension (kproma,kchannels) :: prad_ee_fw 
     real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_tb_fw, prad_tb_tl 
-   
+    real    (kind=jprb), intent   (in), dimension (kproma)            :: pcfrac_fw, pcfrac_tl
+  
 !* RTTOV/RTTOVSCATT   
     type (profile_type)       :: profiles_fw     (kproma)
     type (profile_cloud_type) :: cld_profiles_fw (kproma)
@@ -150,7 +158,7 @@
 !* OTHER                      
     integer (kind=jpim), parameter :: iallocate = 1, ideallocate = 0
     integer (kind=jpim) :: errorstatus (kproma), erroralloc
-    integer (kind=jpim) :: i_proma, i_chan, i_btout
+    integer (kind=jpim) :: i_proma, i_chan, i_btout, jj
               
 !* Adjustment variables
     real (kind=jprb) :: zhook_handle
@@ -231,7 +239,7 @@
        profiles_fw (i_proma) % cld_data   = .false.
        profiles_fw (i_proma) % clw_data   = .false.
        profiles_fw (i_proma) % zenangle   = prad_zen(i_proma)
-       profiles_fw (i_proma) % azangle    = RMDI   ! calcemis_mw will run FASTEM-2
+       profiles_fw (i_proma) % azangle    = prad_azi(i_proma)
        profiles_fw (i_proma) % latitude   = phys_lat(i_proma)
        profiles_fw (i_proma) % elevation  = phys_elevation(i_proma)/1000.0_JPRB ! km
        profiles_fw (i_proma) % addsolar   = .false.
@@ -244,7 +252,8 @@
        cld_profiles_fw (i_proma) % clw  (1:kflevg)   = phys_cwc_fw (i_proma,1:kflevg)
        cld_profiles_fw (i_proma) % ciw  (1:kflevg)   = phys_cic_fw (i_proma,1:kflevg)                                        
        cld_profiles_fw (i_proma) % cc   (1:kflevg)   = phys_cc_fw  (i_proma,1:kflevg)
-    
+       cld_profiles_fw (i_proma) % cfrac             = pcfrac_fw   (i_proma)   
+
 !* TL    
        profiles_tl (i_proma) % ozone_data = .false.
        profiles_tl (i_proma) % co2_data   = .false.
@@ -255,7 +264,7 @@
        profiles_tl (i_proma) % cld_data   = .false.
        profiles_tl (i_proma) % clw_data   = .false.
        profiles_tl (i_proma) % zenangle   = 0.0_JPRB
-       profiles_tl (i_proma) % azangle    = RMDI   ! calcemis_mw will run FASTEM-2  
+       profiles_tl (i_proma) % azangle    = 0.0_JPRB
        profiles_tl (i_proma) % latitude   = 0.0_JPRB 
        profiles_tl (i_proma) % elevation  = 0.0_JPRB 
        profiles_tl (i_proma) % addsolar   = .false.
@@ -289,6 +298,7 @@
        cld_profiles_tl (i_proma) % clw  (1:kflevg)   = phys_cwc_tl (i_proma,1:kflevg)
        cld_profiles_tl (i_proma) % ciw  (1:kflevg)   = phys_cic_tl (i_proma,1:kflevg)                                        
        cld_profiles_tl (i_proma) % cc   (1:kflevg)   = phys_cc_tl  (i_proma,1:kflevg)
+       cld_profiles_tl (i_proma) % cfrac             = pcfrac_tl   (i_proma)
     
     end do    
 
@@ -303,9 +313,21 @@
       & nchannels, channels, lprofiles, frequencies, luse_channel)       
 
     emissivity_fw (1:nchannels) = 0.0_jprb
-    calcemiss (1:nchannels)    = emissivity_fw (1:nchannels) < 0.01_JPRB
-
     emissivity_tl (1:nchannels) = 0.0_JPRB
+
+   do i_btout = 1, nchannels
+       i_proma = lprofiles (i_btout)
+       i_chan  = channels  (i_btout)   ! works only for RTTOV-7 coeff. files b/c nchannels=nfrequencies!!!
+    
+       emissivity_fw(i_btout)= prad_ee_fw (i_proma,i_chan)
+      
+    end do    
+
+    Do jj = 1,nchannels
+     calcemiss(jj) = .false.
+     If( emissivity_fw(jj)  > 1.5_JPRB ) calcemiss(jj) = .true.
+     If( emissivity_fw(jj)  < .01_JPRB ) calcemiss(jj) = .true.
+    End Do
 
     ! Allocate radiance results arrays
     call rttov_alloc_rad ( erroralloc, nchannels, radiance_fw, kflevg, iallocate)
@@ -338,7 +360,8 @@
                        & emissivity_tl,      &! inout
                        & radiance_fw,        &! inout
                        & radiance_tl,        &! inout 
-                       & lnewcld = .true.)    ! in
+                       & lnewcld = .true.,   &! in
+                       & lusercfrac = .true.) ! in (we'll supply the cfrac via cld_profiles_)
 
     prad_tb_fw (:,:) = 0.0_JPRB       
     prad_tb_tl (:,:) = 0.0_JPRB         

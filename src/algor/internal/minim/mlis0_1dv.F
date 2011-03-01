@@ -13,6 +13,7 @@
      +                       n,xn,fn,fpn,t,tmin,tmax,d,g,
      +                       amd,amf,imp,io,logic,nap,napmax,x,niter,
      +                       ifail)
+!AUTOPROMOTE
        USE PARKIND1, ONLY : JPRB
        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c ----

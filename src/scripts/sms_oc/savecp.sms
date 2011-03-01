@@ -1,0 +1,52 @@
+%manual
+
+DESCRIPTION
+
+  savecp - save coupled model restarts
+
+DEPENDS ON
+
+  cpmodel
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+%end
+%include <qsub.h>
+# QSUB -lt 1000
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+
+export FCCHUNK=%FCCHUNK%
+export FCLENGTH=%FCLENGTH%
+
+#========================================================================
+#  Define script
+#========================================================================
+
+cat  >$TMPDIR/save_cprestart  <<\_eof_save_cprestart
+%include <save_cprestart>
+_eof_save_cprestart
+
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+
+save_cprestart
+
+
+%include <endt.h>
+%include <step2.h>
+
+
+
+
+

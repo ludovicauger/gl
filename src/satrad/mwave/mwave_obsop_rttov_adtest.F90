@@ -15,10 +15,12 @@
       &  phys_u10_fw , &  ! in: 10m-u windspeed
       &  phys_v10_fw , &  ! in: 10m-v windspeed
       &  phys_tsfc_fw, &  ! in: skin temperature
+      &  pcfrac_fw   , &  ! in: cloud fraction 
       &  phys_lsm    , &  ! in: land fraction
       &  phys_lat    , &  ! in: latitude (degrees)
       &  phys_elevation, & ! in: elevation (metres)     
       &  prad_zen,     &   ! in: satellite zenith angle
+      &  prad_azi,     &  ! in: satellite azimuth angle
       &  phys_p_tl   , &  ! in: pressure, TL
       &  phys_ph_tl  , &  ! in: pressure half levels, TL
       &  phys_t_tl   , &  ! in: temperature, TL
@@ -32,7 +34,9 @@
       &  phys_q2m_tl , &  ! in: 2m-spec. humdity, TL                            
       &  phys_u10_tl , &  ! in: 10m-u windspeed, TL
       &  phys_v10_tl , &  ! in: 10m-v windspeed, TL
-      &  phys_tsfc_tl )   ! in: skin temperature, TL 
+      &  phys_tsfc_tl, &  ! in: skin temperature, TL
+      &  pcfrac_tl   , &  ! in: cloud fraction TL  
+      &  prad_ee_fw )   
 
 !**** Adjoint test of observation operator for interface with RTTOV-8
 !     4D-Var in clouds/precipitation for microwave radiances 
@@ -52,6 +56,7 @@
 !     21-Nov-2007   Alan Geer   RTTOV9 compatible
 !     25-Apr-2008   Alan Geer   Extension to multiple sensors
 !     01-Oct-2008   Alan Geer   Final working version
+!     07-Apr-2010   Alan Geer   Cloud / precip fraction consistent with physics 
 
 !**** MODULES
     use yomlun     , only: nulout, nulerr      
@@ -80,7 +85,7 @@
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_fw , phys_q2m_fw, &
                                                                       &  phys_u10_fw , phys_v10_fw, phys_lsm , &
                                                                       &  phys_tsfc_fw, phys_lat, phys_elevation   
-    real    (kind=jprb), intent    (in), dimension (kproma)           :: prad_zen   
+    real    (kind=jprb), intent    (in), dimension (kproma)           :: prad_zen, prad_azi   
 
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg+1)  :: phys_ph_tl
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_tl   , phys_t_tl  , phys_q_tl  , &
@@ -89,6 +94,10 @@
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_tl , phys_q2m_tl, &
                                                                       &  phys_u10_tl , phys_v10_tl, &
                                                                       &  phys_tsfc_tl       
+    real    (kind=jprb), intent    (in), dimension (kproma)           :: pcfrac_fw, pcfrac_tl
+
+    real    (kind=jprb), intent    (in), dimension (kproma,kchannels)           :: prad_ee_fw  
+   
 !* LOCAL								          
     real    (kind=jprb), dimension (kproma,kflevg+1)  :: zphys_ph_ad
     real    (kind=jprb), dimension (kproma,kflevg)    :: zphys_p_ad   , zphys_t_ad  , zphys_q_ad   , &
@@ -96,7 +105,7 @@
                                                       &  zphys_cic_ad , zphys_cc_ad    
     real    (kind=jprb), dimension (kproma)           :: zphys_t2m_ad , zphys_q2m_ad, &
                                                       &  zphys_u10_ad , zphys_v10_ad, &
-                                                      &  zphys_tsfc_ad           
+                                                      &  zphys_tsfc_ad, zcfrac_ad           
     real    (kind=jprb), dimension (kproma,kchannels) :: zrad_tb_fw, zrad_tb_tl, zrad_tb_ad
    
 !* OTHER 
@@ -132,10 +141,12 @@
       &  phys_u10_fw  , & ! in: 10m-u windspeed
       &  phys_v10_fw  , & ! in: 10m-v windspeed
       &  phys_tsfc_fw , & ! in: skin temperature      
+      &  pcfrac_fw    , &  ! in: cloud fraction    
       &  phys_lsm     , & ! in: land fraction
       &  phys_lat    , &  ! in: latitude (degrees)
       &  phys_elevation, & ! in: elevation (metres)     
       &  prad_zen    , & ! in: satellite zenith angle
+      &  prad_azi    , & ! in: satellite azimuth angle
       &  phys_p_tl   , &  ! in: pressure, TL
       &  phys_ph_tl  , &  ! in: pressure half levels, TL
       &  phys_t_tl   , &  ! in: temperature, TL
@@ -150,6 +161,8 @@
       &  phys_u10_tl , &  ! in: 10m-u windspeed, TL
       &  phys_v10_tl , &  ! in: 10m-v windspeed, TL
       &  phys_tsfc_tl, &  ! in: skin temperature, TL      
+      &  pcfrac_tl   , &  ! in: cloud fraction TL     
+      &  prad_ee_fw  , &  ! in:
       &  zrad_tb_fw  , &  ! out: TB's
       &  zrad_tb_tl)      ! out: TB's, TL        
     zdelta1 = 0.0_jprb
@@ -177,6 +190,7 @@
     zphys_u10_ad  (:) = 0.0_jprb
     zphys_v10_ad  (:) = 0.0_jprb
     zphys_tsfc_ad (:) = 0.0_jprb
+    zcfrac_ad    (:) = 0.0_jprb
     
     call mwave_obsop_rttov_ad (kflevg, kproma, kchannels,    & ! in: levels, profiles, max/ #channels        
       &  luse_channel, &  ! in: which channels to do computations for
@@ -195,10 +209,12 @@
       &  phys_u10_fw  , & ! in: 10m-u windspeed
       &  phys_v10_fw  , & ! in: 10m-v windspeed
       &  phys_tsfc_fw , & ! in: skin temperature     
+      &  pcfrac_fw   , &  ! in: cloud fraction  
       &  phys_lsm    , & ! in: land fraction 
       &  phys_lat    , &  ! in: latitude (degrees)
       &  phys_elevation, & ! in: elevation (metres)     
       &  prad_zen     , & ! in: satellite zenith angle
+      &  prad_azi     , & ! in: satellite azimuth angle
       &  zphys_p_ad   , & ! in: pressure, AD
       &  zphys_ph_ad  , & ! in: pressure half levels, AD
       &  zphys_t_ad   , & ! in: temperature, AD
@@ -213,6 +229,8 @@
       &  zphys_u10_ad , & ! in: 10m-u windspeed, AD
       &  zphys_v10_ad , & ! in: 10m-v windspeed, AD
       &  zphys_tsfc_ad, & ! in: skin temperature, AD      
+      &  zcfrac_ad   , &  ! in: cloud fraction, AD
+      &  prad_ee_fw  , &  ! in:
       &  zrad_tb_fw  , &  ! out: TB's
       &  zrad_tb_ad)      ! out: TB's, AD    
     
@@ -238,7 +256,8 @@
                        & + phys_q2m_tl  (i_proma) * zphys_q2m_ad  (i_proma) & 
                        & + phys_u10_tl  (i_proma) * zphys_u10_ad  (i_proma) & 
                        & + phys_v10_tl  (i_proma) * zphys_v10_ad  (i_proma) & 
-                       & + phys_tsfc_tl (i_proma) * zphys_tsfc_ad (i_proma) 
+                       & + phys_tsfc_tl (i_proma) * zphys_tsfc_ad (i_proma) &
+                       & + pcfrac_tl (i_proma) * zcfrac_ad (i_proma) 
 
     enddo
 

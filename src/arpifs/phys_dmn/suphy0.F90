@@ -114,6 +114,8 @@ SUBROUTINE SUPHY0(KULOUT)
 !        F. Bouyssel : 2009-11 ECTMAX for CBR scheme
 !        I. Bastak Duran + F. Vana : 12-Oct-2009  p/eTKE tunables update
 !        K. Yessad (Jan 2010): remove useless variables.
+!        F. Bouyssel : 2010-04 New sedimentation coefficients
+!        F. Bouyssel : 2010-05 Parameters for saturation deficit
 ! ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -162,7 +164,7 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & TDDFR    ,TUDBU    ,TUDFR    ,GCVACHI  ,GCVALMX  ,&
  & GCVBEE   ,GCVEEX   ,GCVTAUDE ,ECMNPI   ,&
  & GRRMINA  ,GDDBETA  ,GDDDP    ,GDDFXM   ,&
- & GDDEVF   ,GDDWPF   ,&
+ & GDDEVF   ,GDDWPF   ,TFVL     ,TFVI     ,&
  & GPEIPHI  ,GPETAU   ,GPEMAX   ,GPEFDC   ,&
  & SENTR    ,SENTRX   ,NPEEXP0  ,NPEEXP1  ,&
  & TENTRD   ,RDPHIC   ,RWBF1    ,RWBF2    ,&
@@ -171,7 +173,7 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & FEVAPC   ,GCVHMIN  ,RLMLH1   ,&
  & TKEMULT  ,C_EPSILON,C3TKEFREE,ETKE_RIFC,ETKE_R   ,ETKE_Q   ,&
  & ETKE_3LAM0,RPRTH    ,RKFBTAU  ,RKFBNBX  ,RFLCHCE ,WMXOV ,&
- & ECTMAX
+ & ECTMAX   ,GCVQSD1  ,GCVQSD2
 
 ! ------------------------------------------------------------------------
 
@@ -351,6 +353,8 @@ RHCRIT1=0.5_JPRB
 RHCRIT2=0.91_JPRB
 RETAMIN=0.4_JPRB
 RFACNSM=1.4_JPRB
+TFVL=0.0_JPRB
+TFVI=0.0_JPRB
 TFVR=5.0_JPRB
 TFVS=0.6_JPRB
 GRHCMOD=0.3_JPRB
@@ -429,6 +433,8 @@ ALMAVE=10._JPRB
 ALMAVX=1000._JPRB
 RICRET=0.195_JPRB
 GCVHMIN=0.0_JPRB
+GCVQSD1=30000.0_JPRB
+GCVQSD2=0.0_JPRB
 
 !     ---------------------------
 !     For KFB CVPP d'AROME
@@ -557,6 +563,7 @@ WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E11.4,'' AERCS3 = '',E11.4 &
  & ,'' TENTR = '',E11.4,'' TENTRX = '',E11.4,'' TENTRD = '',E11.4 &
  & ,'' TUDGP = '',E11.4,'' TDDGP = '',E11.4 &
  & ,'' GRCVPP = '',E11.4,'' GCVHMIN= '',E11.4,/&
+ & ,'' GCVQSD1 = '',E11.4,'' GCVQSD2= '',E11.4,/&
  & ,'' RKFBTAU = '',E11.4,'' RKFBNBX = '',E11.4 &
  & )')&
  & AERCS1,AERCS3,AERCS5,ALMAV,ECMNP,EDB,EDC,EDD,EDK,ETACUT,EVAP,FONT,&
@@ -567,7 +574,7 @@ WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E11.4,'' AERCS3 = '',E11.4 &
  & TURB,TVF,TYM,QSMIN,QSSC,RPHI0,RPHIR,BEDIFV,SCO,USDMLT,&
  & GDDEVA,GDDSDE,GWDCCO,&
  & TENTR,TENTRX,TENTRD,TUDGP,TDDGP,GRCVPP,GCVHMIN,&
- & RKFBTAU,RKFBNBX
+ & GCVQSD1,GCVQSD2,RKFBTAU,RKFBNBX
 
 WRITE(UNIT=KULOUT,FMT='('' USUPRC = '',E11.4,'' USURIC = '',E11.4 &
  & ,'' QSNEBC = '',E11.4,'' QSNEBS = '',E11.4 &
@@ -641,12 +648,13 @@ WRITE(UNIT=KULOUT,FMT='( '' RAUTEFR = '',E11.4   &
  &,'' RAGGEF  = '',E11.4,'' RRIMEF  = '',E11.4,/ &
  &,'' RHCRIT1 = '',E11.4,'' RHCRIT2 = '',E11.4,/ &
  &,'' RETAMIN = '',E11.4,'' RFACNSM = '',E11.4,/ &
+ &,'' TFVL    = '',E11.4,'' TFVI    = '',E11.4,/ &
  &,'' TFVR    = '',E11.4,'' TFVS    = '',E11.4,/ &
  &,'' GRHCMOD = '',E11.4,'' REVASX  = '',E11.4,/ &
  &    )') &
  &RAUTEFR,RAUTEFS,RAUTSBET,RNINTR,RNINTS,RQLCR,RQCRNS,RQICRMIN,RQICRMAX, &
  &RQLCV,RQICVMIN,RQICVMAX,RQICRT1,RQICRT2,RQICRSN,RACCEF,RAGGEF,RRIMEF, &
- &RHCRIT1,RHCRIT2,RETAMIN,RFACNSM,TFVR,TFVS,GRHCMOD,REVASX
+ &RHCRIT1,RHCRIT2,RETAMIN,RFACNSM,TFVL,TFVI,TFVR,TFVS,GRHCMOD,REVASX
 
 !     - - - - - - - - - - -
 !     For Grenier scheme :

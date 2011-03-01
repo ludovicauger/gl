@@ -1,26 +1,5 @@
 SUBROUTINE NNMI3AD
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,&
- & NCPEC2   ,NTMAX    ,NTPEC2  
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP,&
- & SP5A3, SP5A2  
-USE YOMLAP   , ONLY : NASM0    ,NSTREL
-USE YOMDYN   , ONLY : TSTEP    ,TDT
-USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
- & NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL  
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NSTART   ,LSLAG    ,LTWOTL
-USE YOMCT1   , ONLY : N1SDI
-USE YOMCT3   , ONLY : NSTEP
-USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
-USE YOMVAR   , ONLY : LTRREF
-USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
-
-#ifdef DOC
-
 !**** *NNMI3AD* - NON-LINEAR NORMAL MODE INITIALIZATION FOR 3-D P.E.M.
 !                 ADJOINT.
 
@@ -77,9 +56,27 @@ USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !        C.Temperton: 98-04-06 : Correction of (benign?) bug  
 !        C.Temperton: 01-01-24 : Add LEULNMI to adjoint code  
 !        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
-!***************************************************************************
-#endif
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!***************************************************************************
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NCPEC    ,&
+ & NCPEC2   ,NTMAX    ,NTPEC2  
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP,&
+ & SP5A3, SP5A2  
+USE YOMLAP   , ONLY : NASM0    ,NSTREL
+USE YOMDYN   , ONLY : TSTEP    ,TDT
+USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
+ & NVMODPP  ,LRPIMP   ,LSPNDG   ,LRSPSL  
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NSTART   ,LSLAG    ,LTWOTL
+USE YOMCT1   , ONLY : N1SDI
+USE YOMCT3   , ONLY : NSTEP
+USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
+USE YOMVAR   , ONLY : LTRREF
+USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
 IMPLICIT NONE
 

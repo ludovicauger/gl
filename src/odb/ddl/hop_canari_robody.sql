@@ -11,8 +11,8 @@ SET $kset = 0;
 CREATE VIEW hop_canari_robody AS
   SELECT seqno,
          varno,
-         press,
-         press_rl,
+         vertco_reference_1,
+         vertco_reference_2,
          obsvalue,
 #ifdef CANARI
          mf_log_p UPDATED,

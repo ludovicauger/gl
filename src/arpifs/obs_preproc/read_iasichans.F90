@@ -22,9 +22,7 @@ SUBROUTINE READ_IASICHANS(KERR)
 
 !     MODIFICATIONS
 !     -------------
-! 
 !     12/12/06   Original version   A. Collard
-!  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

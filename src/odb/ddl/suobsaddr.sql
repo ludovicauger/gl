@@ -10,15 +10,15 @@ READONLY;
 
 CREATE VIEW suobsaddr AS
   SELECT seqno, // for debugging purposes only
-         tslot, obstype, 
+         timeslot@index, obstype, 
          codetype,       // for debugging purposes only
-         insttype, // for debugging purposes only
+         instrument_type, // for debugging purposes only
          retrtype,  // for debugging purposes only
          areatype,       // for debugging purposes only
 	 abnob UPDATED, 
 	 mapomm UPDATED,
          codetype, // r/o
     FROM timeslot_index, index, hdr
-   WHERE ($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot)
- ORDERBY tslot, seqno
+   WHERE ($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot)
+ ORDERBY timeslot@index, seqno
 ;

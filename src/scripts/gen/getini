@@ -1,0 +1,517 @@
+:
+#getini               version:  20100630
+set  -euxv
+
+#=======================================================================
+#
+#     Script getini
+#     -------------
+#
+#     Purpose     : Fetch data for first data assimilation cycle
+#     -------
+#
+#     Usage       : getini
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : getmars  - fetch variable fields from MARS
+#     ---------     getres   - determine resolution of GRIB data
+#                   grib2fdb - write GRIB data to FDB
+#                   getgrbe  - get error fields from MARS
+#
+#=======================================================================
+set  +v
+
+%include <var_include>
+
+
+#=======================================================================
+#   Define dates
+#   date_3dvar - operational introduction of 3DVAR
+#   date_13r4  - operational introduction of mean orography
+#   date_fj    - operations on Fujitsu (ie model level errors available)
+#   date_couple- operational introduction of coupled wave model
+#   datesp     - operational archive of spectral orography since
+#=======================================================================
+
+date_3dvar=1996013000
+date_13r4=1995040300
+date_fj=1996091800
+date_couple=1998062900
+datesp=1994082300
+
+iniorig=${INIORIG:-mars}
+inistep=${INISTEP:-0}
+ifrf=${IFRF:-no}
+INIRAINSNOW=${INIRAINSNOW:=false}
+INIENDA=${INIENDA:=false}
+INILEVELSENDA=${INILEVELSENDA:=91}
+LFSOBS=${LFSOBS:=false}
+LEMISKF=${LEMISKF:=false}
+
+typeset -l grib_stream
+if [[ $STREAM = DA ]] ; then
+  grib_stream=oper
+else
+  grib_stream=$STREAM
+fi
+
+typeset -l inistream
+inistream=$INISTREAM
+
+if [[ "%FAMILY1:NOT_DEF%" = sv || \
+      "%FAMILY1:NOT_DEF%" = m2_12 || "%FAMILY1:NOT_DEF%" = m2_00 || \
+      "%FAMILY1:NOT_DEF%" = m1_12 || "%FAMILY1:NOT_DEF%" = m1_00 ]] ; then
+  INISUFFIX="_sv"
+else
+  INISUFFIX=""
+fi
+
+INIVARBC=${INIVARBC:=false}
+LVARBC=${LVARBC:=false}
+INIMODERR=${INIMODERR:=false}
+
+#=======================================================================
+#   aquaplanet
+#=======================================================================
+aqua=""
+LAQUA=${LAQUA:-false}
+if [[ $LAQUA = true ]] ; then
+  aqua="_flat"
+fi
+
+#=======================================================================
+# restart files used ...
+#=======================================================================
+
+if [ $ifrf = yes ] ; then
+   getdata -r
+   iniorig=restart
+fi
+
+if [ $iniorig = ecfs ] ; then
+  echo "get initial data from CFS ..."
+  getcfs -i $INIPATH -s $WDIR/inishml${INISUFFIX}  \
+         -g $WDIR/iniggsfc${INISUFFIX} -u $WDIR/iniggml${INISUFFIX}
+  getres -s $WDIR/inishml${INISUFFIX} -g $WDIR/iniggsfc${INISUFFIX} \
+         -p $XDATA/ifs -o set_input_resol 
+  . ./set_input_resol
+fi
+
+if [ $iniorig = mars ] ; then
+#=======================================================================
+#   Fetch variable fields from MARS
+#=======================================================================
+
+  if [[ $INITYPE = 4v ]] ; then
+   if [[ $IFSMODE = fc  &&  $LFSOBS = true ]] ; then
+    initype=4v
+   else
+    initype=an
+   fi
+  else
+    initype=$INITYPE
+  fi
+
+  epsvarflag=""
+  if [[ $INITYPE = cf ]] || [[ $INITYPE = pf ]] ; then
+    epsmem=${EPSMEMBER:-0}
+    epsvarflag="-n $epsmem"
+  fi
+
+  edaflag=""
+  inilevels=$INILEVELS
+  if [[ $INIENDA = true ]] ; then
+    if [[ $INISTREAM = enda ]] ; then
+      edamem=${ININUMBER:-0}
+      edaflag="-n $edamem"
+      inilevels=$INILEVELSENDA
+    fi
+  fi
+  if [[ $INISTREAM = ENDA && $INIENDANENS -gt 0 ]] ; then
+    edaflag="-n %MEMBER:0%"
+  fi
+  getmars  -c $INICLASS  -t $initype  -x $INIEXPVER  -v $inilevels  \
+           -s $WDIR/inishml${INISUFFIX}  -g _iniggsfc \
+           -u $WDIR/iniggml${INISUFFIX}  -l  \
+           -S $inistep  -r $inistream $epsvarflag $edaflag
+
+#=======================================================================
+#   Get invariant fields from climatology. Interpolate monthly albedo
+#   to experiment time, create charnock parameter if not provided
+#=======================================================================
+
+  getres  -s $WDIR/inishml${INISUFFIX}  -g _iniggsfc  -p $XDATA/ifs \
+          -o _set_input_resol
+
+  . ./_set_input_resol
+  inigtype=$INPUT_GTYPE
+  inilevels=$INPUT_LEVELS
+  iniresol=`expr  $INPUT_RESOL \+ 0`
+
+#=======================================================================
+# Charnock field
+#=======================================================================
+
+  if [[ $WAVE = yes ]] &&
+     [[ $INIWAVE != yes ||
+      ( $INIWAVE = yes && $INICLASS = od && $BASETIME -lt $date_couple ) ]] ; then
+
+    cat >MARSCHAR <<-EOFF
+	read, source="_iniggsfc", param=stl1, fieldset=f1
+	compute, fieldset=f2, FORMULA="0*f1+0.018"
+	write, fieldset=f2, target="CHARNOCK"
+	EOFF
+
+    mars MARSCHAR
+
+    grib_set  -s short_name=chnk,stream=$grib_stream  CHARNOCK  _outch
+    cat _iniggsfc _outch > tempfile
+    mv tempfile _iniggsfc
+  fi
+
+#=======================================================================
+# Prognostic rain and snow fields
+# If not available, set up and initialise to zero
+#=======================================================================
+  if [[ $INIRAINSNOW != true ]] ; then
+
+    cat >MARSRAINSNOW <<-EOFF
+	read, source="$WDIR/iniggml${INISUFFIX}", param=clwc, fieldset=f1
+	compute, fieldset=f2, FORMULA="0.*f1"
+	write, fieldset=f2, target="CRWC"
+	write, fieldset=f2, target="CSWC"
+	EOFF
+
+    mars MARSRAINSNOW
+
+    grib_set  -s short_name=crwc,stream=$grib_stream  CRWC  _outrain
+    cat $WDIR/iniggml${INISUFFIX} _outrain > tempfile
+    mv tempfile $WDIR/iniggml${INISUFFIX}
+
+    grib_set  -s short_name=cswc,stream=$grib_stream  CSWC  _outsnow
+    cat $WDIR/iniggml${INISUFFIX} _outsnow > tempfile
+    mv tempfile $WDIR/iniggml${INISUFFIX} 
+  fi
+
+#=======================================================================
+# Albedo and sdfor (for TOFD)
+#=======================================================================
+
+  climdir=$XDATA/$IFS_CYCLE/climate/${iniresol}${inigtype}
+  timeint  -d $BASETIME  -c 174  -o alb_int  -i $climdir/month_alb
+
+  climalb="aluvp_int aluvd_int alnip_int alnid_int lail_int laih_int"
+
+  timeint  -d $BASETIME  -c  15  -o aluvp_int  -i $climdir/month_aluvp
+  timeint  -d $BASETIME  -c  16  -o aluvd_int  -i $climdir/month_aluvd
+  timeint  -d $BASETIME  -c  17  -o alnip_int  -i $climdir/month_alnip
+  timeint  -d $BASETIME  -c  18  -o alnid_int  -i $climdir/month_alnid
+
+  timeint  -d $BASETIME  -c  66  -o lail_int   -i $climdir/month_lail
+  timeint  -d $BASETIME  -c  67  -o laih_int   -i $climdir/month_laih 
+	   
+  cat  _iniggsfc  $climdir/sfc alb_int $climalb $climdir/sdfor \
+       $climdir/lsmoro $climdir/slt  >  _tmp_gg
+
+
+#=======================================================================
+# Orography (if needed)
+#=======================================================================
+
+  if [[ $BASETIME -lt $datesp && $INICLASS = od ]] || [ $INITYPE = fg ] ; then
+    echo "INFO: adding the climate sporog to the input data ..."
+    cat $climdir/sporog$aqua >> $WDIR/inishml${INISUFFIX}
+  fi 
+
+  if [[ $INITILES = false ]] ; then
+    coldstart_tiles -i _tmp_gg -o $WDIR/iniggsfc${INISUFFIX}
+  else
+    mv _tmp_gg $WDIR/iniggsfc${INISUFFIX}
+  fi
+
+fi # iniorig
+#=======================================================================
+#   Fetch error fields.
+#   Initial data 4DVAR 12 hour fields are only archived for 15Z step 12
+#   and 03Z step12.
+#=======================================================================
+parent=`dirname $FAMILY`
+parent=`basename $parent`
+if [[ $FSFAMILY = /fc && $parent != ifs_ctm ]] ; then
+  if [[ $(( PERIOD_4D - WINDOW_OFFSET_4D )) -gt $PERIOD ]] ; then
+    back=$((PERIOD_4D - PERIOD))
+    date_ef=$( newdate  $BASETIME  -$back )
+  else
+    date_ef=$BASETIME
+  fi
+  ifstype=$( echo $IFSMODE | cut -c1-2 )
+  if [[ $INITYPE = 4v ]] ; then
+    step=$INIPERIOD_4D
+    hinc=$(( INIPERIOD_4D - INIOFFSET_4D ))
+    if [[ $INIPERIOD_4D -eq 12 ]] ; then
+      inihour=$(substring $date_ef 9 10)
+      [[ $inihour = @(06|18) ]] && hinc=$(( hinc - PERIOD ))
+    fi
+  else
+    step=$PERIOD
+    hinc=$PERIOD
+  fi
+
+  firstcy_date=$( newdate  $date_ef  $hinc )
+  date=`echo  $firstcy_date  |  cut  -c1-8`
+  hour=`echo  $firstcy_date  |  cut  -c9-10`
+
+  getgrbe  -c $INICLASS  -x $INIEXPVER  -v $INILEVELS  -t ef  \
+           -m allowed -d $date  -h $hour  -s $step  -o _errgrib_1   \
+           -r $INISTREAM
+  if [[ ! -s _errgrib_1 ]] ; then
+    echo "Error: No forecast error fields found"
+    exit 1
+  fi
+  [[ -s out_rad ]]  &&  mv  out_rad  $WDIR/ini_radiance_bgerr
+
+#=======================================================================
+#   Change class and EXPVER in the GRIB headers of the error fields.
+#
+#   Even if the correct forecast error fields are not available, change
+#   the GRIB headers to pretend that they are.
+#=======================================================================
+
+  if [[ $ifstype = 3d && $IFSMODE != 3d_fgat ]] ; then
+    eyyyymmddhh=$BASETIME
+    step=$PERIOD
+  else
+    step=$WINDOW_LENGTH_4D
+    if [[ $LFSOBS = true ]] ; then
+      eyyyymmddhh=$( newdate $date_ef -$WINDOW_OFFSET_4D )
+      meyyyymmddhh=$eyyyymmddhh
+    else
+      eyyyymmddhh=$( newdate $INITIME -$(( WINDOW_OFFSET_4D + WINDOW_LENGTH_4D )) )
+      meyyyymmddhh=$( newdate $INITIME -$(( WINDOW_OFFSET_4D + PERIOD_4D )) )
+    fi
+  fi
+
+  edate=$( echo $eyyyymmddhh | cut -c1-8 )
+  ehour=$( echo $eyyyymmddhh | cut -c9-10 )
+
+  key=mars.date
+  if [[ ${RUNHINDCAST:-0} == 1 ]] ; then
+    key=dataDate
+  fi 
+
+  grib_set  -s $key=$edate,hour=$ehour,step=$step,class=$CLASS,\
+               stream=$grib_stream,expver:s=$EXPVER  _errgrib_1  _errgrib
+  grib2fdb  -f _errgrib
+
+#=======================================================================
+#   Fetch vectors for the simplified Kalman filter
+#=======================================================================
+
+  if [[ $IFSMODE = 3d_skf || $IFSMODE = 4d_skf ]] ; then
+    CHECK_DIR $WORK/$BASETIME/sv
+    set +e
+    Ecp ec:$FSROOT/${INIEXPVER}/${BASETIME}/skf_vectors.ar $WORK/$BASETIME/sv
+    set -e
+  fi
+fi
+
+#===============================================
+# get model error data
+#===============================================
+if [[ $LWEAK4DVAR = true ]] ; then
+  if [[ $(( PERIOD_4D - WINDOW_OFFSET_4D )) -gt $PERIOD ]] ; then
+    back=$((PERIOD_4D - PERIOD))
+    antime=$( newdate  $BASETIME  -$back )
+  else
+    antime=$BASETIME
+  fi
+
+  if [[ $NTYPE_MODERR = @(1|4|5) ]] ; then
+    estep=$WINDOW_MODERR
+#   Needs more logic here in case of overlapping windows... YT
+  else
+    if [[ $LFGMODERR = true ]] ; then
+
+#     No interpolation of model error in place yet
+      [[ $RESOL != $INIRESOL  ||  $LEVELS != $INILEVELS ]] && INIMODERR=false
+
+      if [[ $INIMODERR != true ]] ; then
+        rm -f _spmoderror0
+        if [[ $LEVELS = @(60|91) ]] ; then
+          ln -s $XDATA/an/spmezero_L${LEVELS}_2_1_1 _spmetmp
+          cat  >>req_file  << EOF
+            read,
+              type=me,
+              param=130/138/155/${ggme}152,
+              target=_spmoderror0,
+              source=_spmetmp
+EOF
+
+          mars < req_file
+          rm -f _spmetmp req_file
+        else
+          echo "Error: No model error input for $LEVELS LEVELS"
+          exit 1
+        fi
+      fi
+
+      medate=$( echo $meyyyymmddhh  |  cut -c1-8 )
+      mehour=$( echo $meyyyymmddhh  |  cut -c9-10 )
+      if [[ $INIPERIOD_4D -eq 12  &&  $mehour = @(15|03) ]] ; then
+        meymdh2=$(newdate $meyyyymmddhh -$PERIOD)
+        medate2=$( echo $meymdh2  |  cut -c1-8 )
+        mehour2=$( echo $meymdh2  |  cut -c9-10)
+      else
+        medate2=$medate
+        mehour2=$mehour
+      fi
+
+      estep=0
+      while [[ $estep -lt $WINDOW_LENGTH_4D ]] ; do
+        icomp=1
+        while [[ $icomp -le $NCOMP_MODERR ]] ; do
+
+          rm -f _spmoderror
+#         Get initial model error from INIEXPVER.
+          if [[ $INIMODERR = true ]] ; then
+            cat  >>req_file  << EOF
+              retrieve,
+                type=me,
+                repres=sh,
+                levtype=ml,
+                level=1/to/$LEVELS,
+                param=130/138/155/${ggme}152,
+                date=$medate2,
+                time=$mehour2,
+                step=$estep,
+                number=$icomp,
+                target=_spmoderror,
+                stream=$INISTREAM,class=$INICLASS,expver=$INIEXPVER
+EOF
+
+            mars < req_file
+          else
+#         Otherwise, initial model error is set to zero.
+            cp _spmoderror0 _spmoderror
+          fi
+
+          rm -f _spmoderran
+          grib_set -s date=$medate,hour=$mehour,step=$estep,class=$CLASS,\
+                      stream=$grib_stream,expver:s=$EXPVER,modelErrorType=$NTYPE_MODERR,\
+                      numberOfComponents=$NCOMP_MODERR,number=$icomp \
+                      _spmoderror _spmoderran
+          grib2fdb -f _spmoderran
+
+          icomp=$((icomp + 1))
+        done
+        estep=$(( estep + WINDOW_MODERR ))
+      done
+    fi
+  fi
+fi
+
+#=======================================================================
+# get analysis data from other centre
+#=======================================================================
+
+if [[ "$INIMA" != "ecmwf" ]] ; then
+  echo "INIMA = $INIMA"
+  ma_get_ana -c "$INIMA" -d $BASETIME
+fi
+
+#=======================================================================
+#  Define ECFS paths
+#=======================================================================
+
+[[ $LEMISKF = true  &&  $INIEMISKF = false ]] && EMISKF_PATH=coldstart
+
+if [[ ( $LVARBC = true && $VARBC_PATH != coldstart && $FSFAMILY != /sens ) || \
+      ( $LEMISKF = true && $EMISKF_PATH != coldstart ) ]] ; then
+  if [[ $LFSOBS = true ]] ; then
+    prevtime=$(newdate $BASETIME -$PERIOD)
+  else
+    prevtime=$(newdate $INITIME -$INIPERIOD_4D)
+  fi
+  if [[ $INICLASS = od ]] ; then
+    otime=$(substring $prevtime 1 6)/$(substring $prevtime 7 10)
+    fsoroot=$FSOROOT
+    [[ $INISTREAM = ENDA ]] && fsoroot=${fsoroot}/$INISTREAM
+    oldfsbdir=$fsoroot/$INIEXPVER/$otime
+  else
+    if [[ $INISTREAM = DA ]] ; then
+      ecfs_inistream=""
+    else
+      ecfs_inistream="/${INISTREAM}"
+    fi
+    if [[ $INICLASS = rd ]] ; then
+      oldfsbdir=/RDX/prepIFS/$INIEXPVER${ecfs_inistream}/$prevtime
+    elif [[ $INICLASS = ei ]] ; then
+      oldfsbdir=/ERAS/interim/$INIEXPVER/$prevtime
+    else
+      oldfsbdir=$FSROOT/$INIEXPVER${ecfs_inistream}/$prevtime
+    fi
+  fi
+  if [[ $LFSOBS = true ]] then
+    hiinc=$PERIOD
+  else
+    hiinc=$(datediff -h $INITIME $BASETIME)
+  fi
+  hinc=$((PERIOD_4D - hiinc))
+
+  newwdir=$(NEWWDIR -$hinc)
+  newwdir=$( echo $newwdir | sed -e "s/fc/an/" )
+  CHECK_DIR $newwdir
+  newfsbdir=$(NEWFSBDIR -$hinc)
+  if [[ $OD_MODE = true ]] ; then
+    newfsbdir=$( echo $newfsbdir | sed -e "s/fc/an/g" )
+  fi
+fi
+
+#=======================================================================
+#  Fetch initial VARBC variational bias correction file
+#=======================================================================
+
+if [[ $LVARBC = true  &&  $VARBC_PATH != coldstart && \
+      $FSFAMILY != /sens && %MEMBER:0% -eq 0 ]] ; then
+
+  if [[ $VARBC_PATH = standard ]] ; then
+    if [[ $INIVARBC = true ]] ; then
+      ecp -o ec:$oldfsbdir/VARBC.cycle  $newwdir/VARBC.cycle  ||  {
+        echo "$0: Error - cannot find VARBC.cycle"
+        exit 1 ; }
+    else
+      cp $XDATA/varbc/VARBC.cycle $newwdir/VARBC.cycle
+    fi
+  else
+    ecp -o ec:$VARBC_PATH  $newwdir/VARBC.cycle  ||  {
+        echo "$0: Error - cannot find VARBC.cycle"
+        exit 1
+      }
+  fi
+  ecp -o $newwdir/VARBC.cycle ec:$newfsbdir/VARBC.cycle
+fi
+
+#===========================================================================
+# Fetch initial emissivity atlas for Kalman Filter emissivity estimation
+#===========================================================================
+
+if [[ $LEMISKF = true && $EMISKF_PATH != coldstart && %MEMBER:0% -eq 0 ]]; then
+
+  if [[ $EMISKF_PATH = standard ]] ; then
+    ecp -o ec:$oldfsbdir/emiskf.cycle.tar  $newwdir/emiskf.cycle.tar  ||  {
+      echo "$0: Error - cannot find emiskf.cycle.tar"
+      exit 1
+    }
+  else
+    ecp -o ec:$EMISKF_PATH  $newwdir/emiskf.cycle.tar  ||  {
+        echo "$0: Error - cannot find ec:$EMISKF_PATH"
+        exit 1
+    }
+  fi
+  ecp -o $newwdir/emiskf.cycle.tar ec:$newfsbdir/emiskf.cycle.tar
+fi
+
+exit

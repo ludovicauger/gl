@@ -7,8 +7,8 @@
 READONLY;
 
 CREATE VIEW getlimbid AS
-     SELECT DISTINCT satid@sat, codetype, sensor
+     SELECT DISTINCT satellite_identifier@sat, codetype, sensor
        FROM hdr, sat
       WHERE obstype = $limb
-      ORDERBY satid@sat, codetype, sensor
+      ORDERBY satellite_identifier@sat, codetype, sensor
 ;

@@ -36,9 +36,10 @@ subroutine preppcm
 !     Y.Tremolet   02-08-06 : Use control_vectors.
 !     K. Yessad    03-10-01 : bugfix for congrad (after M. Fisher)
 !     M.Hamrud     01-10-03 : Remove Fortran 66 constructs
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!        D.Salmond     18-Apr-2007 Use multiple processors for I/O
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!     D.Salmond     18-Apr-2007 Use multiple processors for I/O
+!     T.Wilhelmsson 28-Aug-2009 Move multiprocessor I/O to GETMINI2
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,7 +50,7 @@ USE YOMDIM   , ONLY : NFD2D
 USE YOMCVA   , ONLY : YSCALPSQRT
 USE YOMVAR   , ONLY : CFNPCV   ,NPCVECS  ,LMPCGL, LEVECCNTL, LEVECGRIB,&
  & R_MAX_CNUM_PC  
-USE YOMJG    , ONLY : LSUBBG
+USE YOMJG    , ONLY : LSUBBG, LCTLFG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVCGL  , ONLY : YVCGLPC   ,RCGLPC   ,NVCGLPC
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
@@ -70,7 +71,7 @@ CHARACTER (LEN = 16) ::  clfile
 INTEGER(KIND=JPIM) :: i, info, ik, inpcv, J, ji, jj, jk, jvec, ii
 INTEGER(KIND=JPIM) :: jvec_start, jvec_end, ICOUNT
 
-LOGICAL ::  llp, LLREAD
+LOGICAL ::  llp
 
 REAL(KIND=JPRB) :: za, zps
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -80,6 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cainin.intfb.h"
 #include "chavar.intfb.h"
 #include "getmini.intfb.h"
+#include "getmini2.intfb.h"
 #include "readvec.intfb.h"
 
 !        ------------------------------------------------------------------
@@ -100,11 +102,10 @@ SPA2(  :,1:NFD2D) = 0.0_JPRB
 
 LSUBBG = .false.
 
-NUM_PROCS_PER_IO_PROC=4
+NUM_PROCS_PER_IO_PROC=MAX(1,NPROC/NPCVECS)
 NUM_IO_PROCS=NPROC/NUM_PROCS_PER_IO_PROC
 
 IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
-
   ALLOCATE(MIOPROC(NPCVECS))
   jvec_end=0
 
@@ -115,13 +116,9 @@ IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
     jvec_end=MIN(NPCVECS,jvec_start+NUM_IO_PROCS-1)
 
     clfile = CFNPCV
-    LLREAD=.true.
-    call getmini (ylcglwk(jvec_start),clfile,LLREAD,jvec_start,jvec_end)
+    call getmini2 (ylcglwk,clfile,jvec_start,jvec_end)
 
     do jvec=jvec_start,jvec_end
-      clfile = CFNPCV
-      LLREAD=.false.
-      call getmini (ylcglwk(jvec),clfile,LLREAD,jvec,jvec_end)
       if (.not.LEVECCNTL) then
         call CAIN (ylcglwk(jvec))
         call CHAVAR (ylcglwk(jvec))
@@ -174,7 +171,7 @@ ENDDO
 
 ENDIF
 
-LSUBBG = .true.
+LSUBBG = .NOT.LCTLFG
 
 !--- Perform Householder transformations to reduce the matrix of vectors
 !--- to upper triangular

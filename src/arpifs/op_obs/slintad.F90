@@ -1,4 +1,4 @@
-SUBROUTINE SLINTAD(KPROMB,KASLB1,PLAT,PLON,PB1,PBF)  
+SUBROUTINE SLINTAD(KPROMB,KASLB1,KFIELDS,PLAT,PLON,PB1,PBF)  
 
 !**** *SLINTAD* - Horizontal interpolation of the model variables
 !****             from grid points to observation points by using semi-
@@ -17,6 +17,7 @@ SUBROUTINE SLINTAD(KPROMB,KASLB1,PLAT,PLON,PB1,PBF)
 !     where: 
 !            KPROMB    : Length of work.                          (in)
 !            KASLB1    : First dimension of PB1                   (in)
+!            KFIELDS   : Number of fields in array PBF            (in)
 !            PLAT      : Latitude of interpolation point.         (in)
 !            PLON      : Longitude of interpolation point.        (in)
 !            PB1       : Interpolation buffer.
@@ -50,6 +51,7 @@ SUBROUTINE SLINTAD(KPROMB,KASLB1,PLAT,PLON,PB1,PBF)
 !     20-Aug-2008 F. Vana  : Weights driven interpolation.
 !     K. Yessad (Aug 2009): use RIPI, RSLD
 !     K. Yessad (Jan 2010): revised code (first draft)
+!     03-Nov-2009 H.Hersbach : Introduce KFIELDS; number of vertical+surf fields
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,10 +77,11 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KPROMB,1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KPROMB,1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(KASLB1,NFLDOBB1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBF((3+NGOMGFL)*NFLEVG+6,KPROMB) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBF(KFIELDS,KPROMB) 
 
 !    -------------------------------------------------------------------
 
@@ -95,7 +98,7 @@ INTEGER(KIND=JPIM) :: IL0ULI(KPROMB,2,2)   ,IL0UDI(KPROMB,0:3,0:3)
 INTEGER(KIND=JPIM) :: ITRANS(0:KASLB1)
 INTEGER(KIND=JPIM) :: IDEP(KPROMB,NFLEVG)
 
-INTEGER(KIND=JPIM) :: IEND, IFIELDS, IFLDN, IFLDX,&
+INTEGER(KIND=JPIM) :: IEND, IFLDN, IFLDX,&
  & IGLGLO, IHOR, IHVI, ILFB, ILSB, IST, IWIS, &
  & J, J1, JGL, JL, JLAT  
 
@@ -142,8 +145,8 @@ IF (LHOOK) CALL DR_HOOK('SLINTAD',0,ZHOOK_HANDLE)
 !           -----------------------------------
 
 ! Check that the first dimension of PBF is <= NFLDOBB1
-IF ((3+NGOMGFL)*NFLEVG+6 > NFLDOBB1) THEN
-  CALL ABOR1('SLINTAD: (3+NGOMGFL)*NFLEVG+6 must be <= NFLDOBB1')
+IF (KFIELDS > NFLDOBB1) THEN
+  CALL ABOR1('SLINTAD: KFIELDS must be <= NFLDOBB1')
 ENDIF
 
 CALL GSTATS(1869,0)
@@ -259,17 +262,40 @@ CALL GSTATS(1869,1)
 !*       3.1 to 3.3: GMV + GFL + GMVS
 
 ! ky: I decided not to touch this part for the time being,
-! where interpolation is done on the whole set of GMV + GFL + GMVS variables
+! where interpolation is done on the whole set of GMV + GFL + GMVS + surface variables
 ! (contrary to what is done in the direct and TL codes).
-! This way of coding assumes that :
-! * (3+NGOMGFL)*NFLEVG+1 is below NFLDOBB1.
-! * YOBB1%LINTU=T, YOBB1%LINTV=T, YOBB1%LINTT=T, YOBB1%LINTGFL=T, YOBB1%LINTSP=T.
-! * The order of storing is U,V,T,GFL,GMVS in PB1 and PBF.
-! * YOBB1%MPTRU=1, YOBB1%MPTRV=NFLEVG+1, YOBB1%MPTRT=2*NFLEVG+1,
-!   YOBB1%MPTRGFL=3*NFLEVG+1, YOBB1%MPTRSP=(3+NGOMGFL)*NFLEVG+1.
-! Recoding later this piece of code according to the direct code is questionable,
-! but why is the dimensioning of PBF different from the direct code one?
+! This way of coding can work only in the following cases:
+! a/ we interpolate ALL the fields interpolated in the direct code, and the
+!    direct code calls the same interpolator for all the fields (LAIDDIOBS or
+!    LAIDLIOBS according to the content of variable NOBSHOR).
+!    Ordering fields in PBF must be consistent with the order defined in
+!    module_obb1_mix.F90.
+! b/ we interpolate ALL the GMV + GFL + GMVS fields interpolated in the direct code,
+!    but no other field;
+!    the direct code calls the same interpolator for all the fields (LAIDDIOBS or
+!    LAIDLIOBS according to the content of variable NOBSHOR);
+!    in PBF, fields are stored in the same order as in the PB1 of the direct code and
+!    this order is U,V,T,GFL,surface pressure.
+! c/ we interpolate a subset the fields interpolated in the direct code, with
+!    the following constraints:
+!    * KFIELDS is below NFLDOBB1.
+!    * the fields interpolated there are stored in the same order than in the
+!      direct code (order defined in module_obb1_mix.F90),
+!      and they should be CONTIGUOUS in PB1 in the direct code (and also the first
+!      field, in practical the upper-air U-wind, should be at the first position
+!      in PB1 in the direct code).
+!    * for surface fields, the interpolator is controlled by YOBB1%CSLINTVF or
+!      YOBB1%CSLINTVD, the AD interpolator asked for below must be consistent with
+!      the content of YOBB1%CSLINTVF and YOBB1%CSLINTVD.
+! This way of coding should be reconsidered in the future to be more flexible 
+! (impossible to maintain it as it is if introducing a subset of surface fields).
+! For example gather all interpolations in one call to LAIDDIOBSAD/LAIDLIOBSAD
+! for GMV + GFL + GMVS, and do one interpolation per variable for the other fields.
 
+! Not comprehensive list of tests attempting to reduce the risk of calling LAIDDIOBSAD
+! or LAIDLIOBSAD in cases where it cannot work properly (risk to mis-place some
+! variables in buffer PB1 or to interpolate variables which are not interpolated in
+! the direct code).
 IF (.NOT.(YOBB1%LINTU.AND.YOBB1%LINTV.AND.YOBB1%LINTT.AND.YOBB1%LINTGFL.AND.YOBB1%LINTSP)) THEN
   CALL ABOR1('SLINTAD: Improper value of some YOBB1%LINT.. attributes')
 ENDIF
@@ -277,14 +303,23 @@ IF ((YOBB1%MPTRU /= 1).OR.(YOBB1%MPTRV /= NFLEVG+1).OR.(YOBB1%MPTRT /= 2*NFLEVG+
  & .OR.(YOBB1%MPTRGFL /= 3*NFLEVG+1).OR.(YOBB1%MPTRSP /= (3+NGOMGFL)*NFLEVG+1)) THEN
   CALL ABOR1('SLINTAD: Improper value of some YOBB1%MPTR.. attributes')
 ENDIF
+IF( (YOBB1%LINTVD_10NU).AND.(YOBB1%MPTRVD_10NU /= (3+NGOMGFL)*NFLEVG+7) ) THEN
+  ! VD_10NU is interpolated but will be mis-placed in PB1.
+  ! COBSAD will not get its right content.
+  ! CALL ABOR1('SLINTAD: Improper value of YOBB1%MPTRVD_10NU')
+ENDIF
+IF( (YOBB1%LINTVD_10NV).AND.(YOBB1%MPTRVD_10NV /= (3+NGOMGFL)*NFLEVG+8) ) THEN
+  ! VD_10NV is interpolated but will be mis-placed in PB1.
+  ! COBSAD will not get its right content.
+  ! CALL ABOR1('SLINTAD: Improper value of YOBB1%MPTRVD_10NV')
+ENDIF
 
-IFIELDS = (3+NGOMGFL)*NFLEVG+1
 IF(IWIS == 201)         THEN
-  CALL LAIDLIOBSAD(KASLB1,KPROMB,1,KPROMB,IFIELDS,&
+  CALL LAIDLIOBSAD(KASLB1,KPROMB,1,KPROMB,KFIELDS,&
    & IFLDN,IFLDX,ZDSLAT(:,1),ZDSLON(1,1,1),IL0ULI,&
    & PB1,PBF)  
 ELSEIF(IWIS == 203)    THEN
-  CALL LAIDDIOBSAD(KASLB1,KPROMB,1,KPROMB,IFIELDS,&
+  CALL LAIDDIOBSAD(KASLB1,KPROMB,1,KPROMB,KFIELDS,&
    & IFLDN,IFLDX,ZCSLA,ZDSLON,ZCSLO,IL0UDI,&
    & PB1,PBF)  
 ELSE
@@ -303,7 +338,10 @@ ENDIF
 !*       5. SURFACE FIELDS INTERPOLATION
 !           ----------------------------
 
-! AD not yet coded.
+! For VD_10NU and VD_10NV, this is currently done together with GMV + GFL + GFLS
+! (call to LAIDLIOBSAD/LAIDDIOBSAD in part 3.1 to 3.3).
+
+! AD not yet coded for the other surface fields.
 
 !**---------------------------------------------------------------------
 999 FORMAT(' *** ERROR IN SLINTAD *** UNKNOWN INTERPOL. NO.: ',I10)

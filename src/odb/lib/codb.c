@@ -152,6 +152,7 @@ codb_init_omp_locks_()
     codb_thin_init_();                             /* odb/lib/orlist.c      */
     codb_init_latlon_rad_();                       /* odb/lib/funcs.c       */
     (void) TableIsConsidered(NULL);                /* odb/lib/codb.c        */
+    (void) TableIsWritable(NULL);                   /* odb/lib/codb.c        */
     init_RANDOM();                                 /* odb/lib/random.c      */
     (void) Run(NULL,NULL,NULL,NULL,NULL,false);    /* odb/lib/evaluate.c    */
     InitCard();                                    /* odb/aux/cardinality.c */
@@ -846,6 +847,143 @@ codb_table_is_considered_(const char *tblname,
     FREE_FTN_CHAR(tblname);
   }
 }
+
+/* Anne Fouilloux 23/02/10 add possibility to write only a subset of tables via ODB_WRITE_TABLES */
+
+
+PUBLIC void
+codb_write_table_(const int *handle,
+		     const char *tblname, /* Must begin with '@' in front of */
+		     int *option_code,
+		     int *retcode,
+		     /* Hidden arguments */
+		     int tblname_len)
+{
+  int rc = -1;
+  int Handle = *handle;
+  int Opcode = *option_code; /* -1=get info, 1/0=set write/not_write'ness */
+  DECL_FTN_CHAR(tblname);
+  DRHOOK_START(codb_consider_table_);
+
+  ALLOC_FTN_CHAR(tblname);
+
+  if (IS_TABLE(p_tblname) && (Opcode == -1 || Opcode == 0 || Opcode == 1)) {
+    boolean all_done = 0;
+    int Poolno = -1;
+    boolean AnyPool = (Poolno == -1);
+    int it = get_thread_id_();
+    ODB_Pool *p;
+    const int off = 0;
+    int oldvalue;
+
+    /* switch off poolmasking [for this thread only] temporarely */
+    codb_toggle_poolmask_(&Handle, &off, &oldvalue);
+
+    FORPOOL {
+      if (MATCHING) {
+	ODB_Funcs *pf = get_forfunc(p->handle, p->dbname, p->poolno, it, p_tblname, 1);
+
+	if (pf && PFCOM->is_table && strequ(PFCOM->name, p_tblname)) {
+	  rc = PFCOM->is_writable; /* get existing value for rc */
+	  if (Opcode == -1) { /* get info */
+	    all_done = 1;
+	  }
+	  else if (Opcode == 0 || Opcode == 1) { /* set value */
+	    PFCOM->is_writable = Opcode; /* Update */
+	  }
+	} /* if (pf && PFCOM->is_table && strequ(PFCOM->name, p_tblname)) */
+
+	if (all_done) break; /* FORPOOL */
+      } /* if (MATCHING) */
+    } /* FORPOOL */
+
+    /* reset poolmasking status to whatever it was before */
+    codb_toggle_poolmask_(&Handle, &oldvalue, NULL);
+
+  } /* if (IS_TABLE(p_tblname) && (Opcode == ... */
+
+  FREE_FTN_CHAR(tblname);
+  *retcode = rc;
+  DRHOOK_END(0);
+}
+
+
+PUBLIC int
+TableIsWritable(const char *tblname)
+{ /* Generally a non-thread safe code, 
+     but the non-thread safe part called upon codb_init_omp_locks() */
+  static char *env = NULL;
+  static int envlen = 0;
+  int rc = 0;
+  if (!env) { /* the non-thread safe part */
+    char *p = getenv("ODB_WRITE_TABLES");
+    /* Skip leading blanks */
+    if (p) {
+      while (*p) {
+	if (!isspace(*p)) break;
+	++p;
+      }
+    }
+    env = p ? STRDUP(p) : STRDUP("*");
+    p = env;
+    while (*p) {
+      if (isupper(*p)) tolower(*p);
+      ++p;
+    }
+    envlen = strlen(env);
+    /* Ignore trailing blanks */
+    p = &env[envlen-1];
+    while (envlen > 0) {
+      if (!isspace(*p)) break;
+      --p;
+      --envlen;
+    }
+    env[envlen] = '\0';
+    {
+      int myproc = 0, it = 0;
+      codb_procdata_(&myproc, NULL, NULL, &it, NULL);
+      if (myproc == 1 && it == 1) {
+	fprintf(stderr,"ODB_WRITE_TABLES=%s\n",env);
+      }
+    }
+  }
+  if (tblname) {
+    if (*tblname == '@') tblname++;
+    if (strequ(env,"*")) {
+      rc = 1;
+    }
+    else {
+      int len = strlen(tblname);
+      char *teststr = NULL;
+      ALLOC(teststr,len + 3);
+      snprintf(teststr,len+3,"/%s/",tblname);
+      if (*env == '*' && envlen > 1) { /* "* except /tb1/tb2/" or "* /tb1/tb2/" or "* but /tb1/tb2/" */
+	if (!strstr(env,teststr)) rc = 1;
+      }
+      else {
+	if (strstr(env,teststr)) rc = 1;
+      }
+      FREE(teststr);
+    }
+  }
+  return rc;
+}
+
+PUBLIC void
+codb_table_is_writable_(const char *tblname,
+			  int *retcode,
+			  /* Hidden arguments */
+			  int tblname_len)
+{
+  if (retcode) {
+    DECL_FTN_CHAR(tblname);
+    ALLOC_FTN_CHAR(tblname);
+    *retcode = TableIsWritable(p_tblname);
+    FREE_FTN_CHAR(tblname);
+  }
+}
+
+/* End Anne fouilloux 23/02/10 */
 
 PUBLIC void 
 codb_create_pool_(const int  *handle,

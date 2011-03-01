@@ -16,6 +16,11 @@
 # Modifications:
 #   23-Jan-2008 P. Poli     Mods for NEC SX
 #   24-Oct-2008 J. de Kloe  added some notes on gfortran options
+#   24-Mar-2009 C. Payan    added settings for the sx[mpi]f90 compilers
+#   26-Mar-2009 C. Payan    debug mode for sx compilers as there are many failures
+#   22-Apr-2009 J. de Kloe  added exception for uname -p option on HP-UX platform
+#   04-Aug-2009 J. de Kloe  added sgi_irix case to the CMP_EXT definition
+#   04-Sep-2009 C. Desportes/D.Tan extra setting for the sx[mpi]f90 compilers (+/-0.)
 #
 ##############################################################
 
@@ -35,12 +40,19 @@ echo "operating system seems to be: $OSNAME"
     # LINUX (for any personal workstation, for example bhw034)
     # OSF1 (DEC Alpha)
 
-set PROCTYPE = `uname -p | tr '[a-z]' '[A-Z]' | tr -d ' '`
+set UNAME_GET_PROC_OPT = "-p"
+if ($OSNAME == "HP-UX") then
+    set UNAME_GET_PROC_OPT = "-m"
+endif
+
+set PROCTYPE = `uname ${UNAME_GET_PROC_OPT} | tr '[a-z]' '[A-Z]' | tr -d ' '`
     # possible results are:
     # I686 (regular linux workstation)
     # AI64 (for bgaxhpc, 64-bit intel platform)
     # POWERPC (for ecgate, and hpce)
     # SPARC (for sun-bsspapl)
+    # IA64 (for bilbo HP-UX at ECMWF)
+echo "processor type seems to be: $PROCTYPE"
 
 set HOSTNAME = `hostname | tr '[a-z]' '[A-Z]'`
 echo "hostname seems to be: $HOSTNAME"
@@ -336,11 +348,32 @@ case "LINUX":
     set F90FLAGS = "${F90FLAGS} -assume buffered_io"
   endif
 
-  # settings for the sxmpif90 compiler
-  if ( ${F90} == "sxmpif90" ) then
+  # settings for the sx[mpi]f90 compilers
+  if ( ${F90} == "sxf90" || ${F90} == "sxmpif90" ) then
     # set the check bounds flag
-    set F90FLAGS = '-C hopt -C ssafe -C vsafe -pi auto line=500 -dwW '
-    set CFLAGS   = "-C vopt -pvctl loopcnt=1000000 "
+    #-Wf (optimization options) -O nomsg (disable optimization messages) -pvctl nomsg (disable vectorization messages)
+    # gmkpack FLAGS
+    # set F90FLAGS = "-clear -c -dw -dW -Pstack -Wf,-pvctl,nomsg,loopcnt=1000000,vl=fix256,vwork=stack,-P,nh,-ptr,byte -sx8r -DADDRESS64 -DHIGHRES -DNECSX -DSX4 -DBLAS -DVOCL=CDIR -DOCL=CDIR -DNOVREC=NODEP -DMATHKEISAN -D_BUFR_JELEM=800000 -D_BUFR_JWORK=6656000 -D_RTTOV_DO_DISTRIBCOEF -DRTTOV_ARCH_VECTOR -C hopt -Wf,-pvctl,noassume -pi auto line=500 -R5 -Wf,-pvctl,fullmsg "
+    # set CFLAGS   = "-c -DCANARI -DNECSX -DSX4 -DSTATIC_LINKING -DXPRIVATE=PRIVATE -C vopt -pvctl loopcnt=1000000 "
+    #
+    # customized FLAGS with optimizations
+    # set F90FLAGS = "-C hopt -C ssafe -C vsafe -pi auto line=500 -dwW -Wf,-xint,-O nomsg,-pvctl nomsg,loopcnt=1000000 "
+    # set CFLAGS   = "-C vopt -xint -pvctl loopcnt=1000000 "
+    #
+    #    F90 flag "-P,nh" to not discriminate between +0.0 and -0.0
+    # set F90FLAGS = "-C debug -dwW -Wf,-xint "
+    #set F90FLAGS = "-C debug -dwW -Wf,-xint -Wf,-P,nh "
+    #set CFLAGS   = "-C debug -xint "
+    #
+    # test FLAGS (pb with support/TestInterp1)
+    #set F90FLAGS = "-C debug -dwW "
+    #set CFLAGS   = "-C debug "
+    #
+    #
+    # active FLAGS (as suggested by Charles Desportes in
+    #               his email dated 14-Sep-2009)
+    set F90FLAGS = "-C hopt -dwW -Wf,-xint -Wf,-P,nh "
+    set CFLAGS   = "-C vopt -xint "
   endif
 
   breaksw
@@ -452,6 +485,16 @@ case "LINUX":
   # gfortran compiler features is just fine in this case.
   set CMP_EXT=gfortran
   breaksw
+  case "sxf90":
+  # compiler for NEC SUPER-UX but compiles on the front-end
+  # so under OSNAME=LINUX
+  set CMP_EXT=necsx
+  breaksw
+  case "sxmpif90":
+  # mpi compiler for NEC SUPER-UX but compiles on the front-end
+  # so under OSNAME=LINUX
+  set CMP_EXT=necsx
+  breaksw
   endsw
   breaksw
 case "AIX":
@@ -460,6 +503,11 @@ case "AIX":
 case "SUNOS":
   # another one that needs special treatment
   set CMP_EXT=sunforte
+  breaksw
+case "IRIX":
+case "IRIX64":
+  # another one that needs special treatment
+  set CMP_EXT=sgi_irix
   breaksw
 endsw
 

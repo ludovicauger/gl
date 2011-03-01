@@ -1,6 +1,6 @@
 MODULE CONSTANTES_STANDART 
 
-! Version 2006.0323 by JD GRIL
+! Version 2010.1006 by JD GRIL
 
 #include "mykind.h"
 
@@ -11,18 +11,8 @@ INTEGER(KIND=JPIM), PARAMETER, PUBLIC            :: LENCH = 16_JPIM,  &
  & LENNF = 80_JPIM                  ,  &
  & LENDD = 11_JPIM                  ,  &
  & LENST = 14_JPIM                  ,  &
- & LNSTR = 255_JPIM                 ,  &
-#if defined ( HIGHRES )
- & MXLAT = 1601_JPIM                ,  &
- & MXLEV = 999_JPIM                 ,  &
- & MXTRO = 800_JPIM                 ,  &
-#else
- & MXLAT = 646_JPIM                 ,  &
- & MXLEV = 200_JPIM                 ,  &
- & MXTRO = 215_JPIM                 ,  &
-#endif                 
- & OFCAS = 48_JPIM                  ,  &
- & MXIND = MAX(2_JPIM*MXTRO+4_JPIM,(1_JPIM+MXLAT)/2_JPIM)
+ & LNSTR = 255_JPIM                 ,  &       
+ & OFCAS = 48_JPIM
 
 REAL(KIND=JPRB), PARAMETER, PUBLIC               :: RA = 6371229._JPRB,  &
  & PI     = 3.141592653589797_JPRB  ,  &  
@@ -66,7 +56,7 @@ CHARACTER(LEN=*), PARAMETER , PUBLIC             :: CSTAR = "*",  &
  & CPVDP = ".V."                    ,  &
  & CVDIR = "V"                      ,  &
  & CRADN = "R"                      ,  &
- &CGRAD = "G"                      ,  &
+ & CGRAD = "G"                      ,  &
  & CDEGR = "D"                      ,  &
  & CRAD3 = "Rad"                    ,  &
  & CDEG3 = "Deg"                    ,  &

@@ -68,7 +68,6 @@ REAL(KIND=JPRB) :: RI0
 ! * RMCH4        : CH4 (methane) molar mass
 ! * RMN2O        : N2O molar mass
 ! * RMSF6        : SF6 molar mass
-! * RMRA         : ??? molar mass
 ! * RMCO         : CO (carbon monoxyde) molar mass
 ! * RMHCHO       : HCHO molar mass
 ! * RMNO2        : NO2 (nitrogen dioxyde) molar mass
@@ -90,7 +89,6 @@ REAL(KIND=JPRB) :: RMCO2
 REAL(KIND=JPRB) :: RMCH4
 REAL(KIND=JPRB) :: RMN2O
 REAL(KIND=JPRB) :: RMSF6
-REAL(KIND=JPRB) :: RMRA
 REAL(KIND=JPRB) :: RMCO
 REAL(KIND=JPRB) :: RMHCHO
 REAL(KIND=JPRB) :: RMNO2

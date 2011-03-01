@@ -42,21 +42,20 @@ USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NSPEC2   ,NFLSUR   ,NFD2D   ,NS3D, NFLEVL,&
-& NFLEVG, NUMP  ,NMSMAX  ,NSMAX
+& NUMP  ,NMSMAX  ,NSMAX
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT     ,SPQ     ,SPSP
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
 USE YOMLAP   , ONLY : MYMS
 USE YOMMP    , ONLY : MYSETB   ,NBSETSP  ,NPSP
-USE YOMSTA   , ONLY : STPRE
 USE YEMJK    , ONLY : ZALPHAK, ALPHAKP, &
 & FJKNORM2 ,FJKNORM3 ,VAJKGRASP  ,VAJKGRAVOR,VAJKGRADIV ,&
-& VAJKGRAT,VAJKGRAQ,SPJKINSP,SPJKINVOR ,SPJKINDIV,SPJKINT,SPJKINQ, &
-& PRESINFJK, PRESUPJK
+& VAJKGRAT,VAJKGRAQ,SPJKINSP,SPJKINVOR ,SPJKINDIV,SPJKINT,SPJKINQ
 USE YEMLAP   , ONLY : NCPL4M   ,NESM0
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!!REAL(KIND=JPRB) :: ZSTPRE(NFLEVG)
 REAL(KIND=JPRB) :: ZSPOR(NSPEC2)      , ZSP (NSPEC2)
 REAL(KIND=JPRB) :: ZVOR(NFLSUR,NSPEC2), ZDIV(NFLSUR,NSPEC2)
 REAL(KIND=JPRB) :: ZT  (NFLSUR,NSPEC2), ZQ  (NFLSUR,NSPEC2)
@@ -69,10 +68,14 @@ REAL(KIND=JPRB) ::  ZFM, ZTOTALJK
 INTEGER(KIND=JPIM) ::  J, JK, JMLOC, IM, IN, IK ,JN, INM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "fkstar.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EVARJK',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 ZVOR = 0.0_JPRB
 ZDIV = 0.0_JPRB
 ZT   = 0.0_JPRB
@@ -164,5 +167,6 @@ ZTOTALJK = SUM(ZSUMJK(:))
 
 WRITE(NULOUT,*) ' Value of the Jk cost function = ',ZTOTALJK
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EVARJK',1,ZHOOK_HANDLE)
 END SUBROUTINE EVARJK

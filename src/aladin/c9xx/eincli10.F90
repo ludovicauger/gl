@@ -1,30 +1,5 @@
 SUBROUTINE EINCLI10
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGUNG   ,NDGUXG   ,&
- & NDLON    ,NDLUNG   ,NDLUXG   ,NFLEVG   ,NSMAX    ,&
- & NMSMAX   ,NSEFRE   ,NSPEC2G  ,LNOEXTZ
-USE YEMDIM   , ONLY : NBZONG   ,NBZONL
-USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00   ,NGPTOTG
-USE YEMGEO   , ONLY : ERPK     ,&
- & ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&
- & ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
- & ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP     ,&
- & LMRT
-USE YOMOP    , ONLY : NCADFORM
-USE YOMCST   , ONLY : RG       ,RTT
-USE YOMPHY1  , ONLY : TMERGL
-USE YOMRIP   , ONLY : NINDAT
-USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
- & NTPMER   ,RSTR     ,SARGN    ,SSABN    ,SDEPX    ,&
- & SRSMX    ,SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,&
- & SZZ0B    ,SZZ0M    ,SZZ0N
-
-#ifdef DOC
-
 !**** *EINCLI10*
 
 !     PURPOSE.
@@ -56,12 +31,6 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     EXTERNALS.
 !     ----------
 
-!      EGEO923
-!      EINTER2 / EINTER8
-!      CCHIEN
-!      ECHK923
-!      FA-LFI package
-
 !     AUTHORS.
 !     --------
 
@@ -78,17 +47,37 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     JD. Gril    06-02-01 : Test for LMRT=.T. and NCADFORM=0 => abort
 !     ------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGUNG   ,NDGUXG   ,&
+ & NDLON    ,NDLUNG   ,NDLUXG   ,NFLEVG   ,NSMAX    ,&
+ & NMSMAX   ,NSEFRE   ,NSPEC2G
+USE YEMDIM   , ONLY : NBZONG   ,NBZONL
+USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
+USE YEMGEO   , ONLY : ERPK     ,LMRT     ,&
+ & ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&
+ & ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
+ & ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP
+USE YOMOP    , ONLY : NCADFORM
+USE YOMCST   , ONLY : RG       ,RTT
+USE YOMPHY1  , ONLY : TMERGL
+USE YOMRIP   , ONLY : NINDAT
+USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
+ & NTPMER   ,RSTR     ,SARGN    ,SSABN    ,SDEPX    ,&
+ & SRSMX    ,SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,&
+ & SZZ0B    ,SZZ0M    ,SZZ0N
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-#ifdef DOC
 ! JPFIX : number of fixed fields
 ! JPVAR : number of monthly fields
 ! JPFLD : number of fields
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
-#endif
 
 INTEGER(KIND=JPIM) :: JPBX
 INTEGER(KIND=JPIM) :: JPBY
@@ -118,6 +107,8 @@ CHARACTER :: CLNOMC*16,CLNOMI*16,CLNOMF*12,CLFORM*12
 LOGICAL :: LLBIP(JPFLD),LLWRI(JPFLD),LLPAC(JPFLD)
 LOGICAL :: LLCOSP, LLIMST, LLIMP, LLKEEP, LLSST, LLOPN
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
 #include "ebicli.intfb.h"
@@ -129,12 +120,11 @@ LOGICAL :: LLCOSP, LLIMST, LLIMP, LLKEEP, LLSST, LLOPN
 #include "fcttim.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EINCLI10',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES AND DEFINE THE SUBGRID.
 !        ------------------------------------------
-
-
-IF (LHOOK) CALL DR_HOOK('EINCLI10',0,ZHOOK_HANDLE)
 
 !     1.1 Reference values
 

@@ -48,6 +48,8 @@ Subroutine rttov_eddington ( &
   !                      approximation for the clear sky source function (A. Geer)
   !  1.6       07/2008   Speed up and make consistent minimum SSA (A. Geer)
   !  1.7       07/2008   Clear sky speed-ups (A. Geer)
+  !  1.8       06/2009   Bug fixed in index (T. Wilhelmsson)
+  !  1.9       03/2010   Use mclayer rather than min_ssa (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -67,7 +69,7 @@ Subroutine rttov_eddington ( &
        & profile_scatt_aux    
 
   Use rttov_const, Only:       &
-       & tcosmic, min_ssa, ccthres
+       & tcosmic, ccthres
 
   Use parkind1, Only : jpim     ,jprb
   
@@ -124,10 +126,10 @@ Subroutine rttov_eddington ( &
 
     if (scatt_aux % cfrac (iprof) > ccthres) then
 
-      !* Clear-sky source terms (but only actually used if SSA is neglible)
+      !* Clear-sky source terms (but only used outside Eddington)
       !* Linear in tau for consistency with RTTOV9
       do ilayer = 1, nlevels
-        if ( scatt_aux % ssa (ichan,ilayer) <= min_ssa ) then
+        if (ilayer < scatt_aux % mclayer(ichan)) then
           if ( scatt_aux % delta (ichan,ilayer) > 1E-8 ) then
 
             j_part (ichan,ilayer) = &

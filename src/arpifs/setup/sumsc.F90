@@ -1,13 +1,5 @@
 SUBROUTINE SUMSC(KULOUT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND2  ,ONLY : JPRH
-
-USE YOMMSC   , ONLY : NINTLEN  ,NREALEN  ,NLOGLEN  ,NDBLLEN
-
-#ifdef DOC
-
 !**** *SUMSC * - Routine to initialize machine specific constants
 
 !     Purpose.
@@ -45,7 +37,12 @@ USE YOMMSC   , ONLY : NINTLEN  ,NREALEN  ,NLOGLEN  ,NDBLLEN
 !        Original : 96-03-20
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND2  ,ONLY : JPRH
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMMSC   , ONLY : NINTLEN  ,NREALEN  ,NLOGLEN  ,NDBLLEN
 
 IMPLICIT NONE
 

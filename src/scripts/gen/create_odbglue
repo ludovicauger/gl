@@ -1,0 +1,107 @@
+:
+#create_odbglue      version:  20060531
+
+set +xv
+set -eu
+#=======================================================================
+#
+#     Script create_odbglue  
+#     ----------------------
+#                         
+#     Purpose     : To create "glue"-code for ODB database (static) linking
+#                   Enables in the future user defined databases
+#                   i.e. databases other than ECMA or CCMA, for example.
+#                   The glue-file is a C-code _odb_glue.c, which also
+#                   gets quickly compiled here, if $ODB_CC has been defined.
+#                   (by default ODB_CC is set to $LDCC in this script)
+#                               
+#     Usage       :  create_odbglue dbname(s)
+#     -----                
+#                                            
+#     Parameters  : dbname(s) - database name(s), like USERDB
+#     ----------                Known (permanent) databases need not
+#                               be supplied (but doesn't do any harm either)
+#
+#=======================================================================
+set  +v
+
+odbglue=_odb_glue.c
+
+cat > $odbglue << 'EOF'
+#include <stdio.h>
+#include <string.h>
+
+extern void
+codb_procdata_(int *myproc,
+               int *nproc,
+               int *pid,
+               int *it,
+               int *inumt);
+
+extern void 
+ODB_add2funclist(const char *dbname,
+		 void (*func)(),
+                 int funcno);
+
+#define Static_Init(db) \
+if (strncmp(dbname, #db, dbname_len) == 0) { \
+  extern void db##_static_init(); \
+  ODB_add2funclist(#db, db##_static_init, 0); \
+} \
+else { /* fprintf(stderr,"***Warning: Not initializing '%%s'\n",#db); */ }  
+
+void
+codb_set_entrypoint_(const char *dbname
+	             /* Hidden arguments */
+	             , int dbname_len)
+{
+  int myproc = 0;
+  codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
+  if (myproc == 1) {
+    fprintf(stderr,
+            "codb_set_entrypoint_(dbname='%%*s', dbname_len=%%d)\n",
+            dbname_len, dbname, dbname_len);
+  }
+EOF
+
+# Known (permanent) databases
+#known_dbs="CCMA ECMA ECMASCR PREODB"
+known_dbs=""
+
+newarg="$known_dbs "
+for arg in $*
+do
+  # retain capital letters (and number), but strip off underscores and dots
+  db=$(basename $arg | perl -pe 's/\..*$//; s/_//g; tr/a-z/A-Z/')
+  newarg="$newarg$db "
+done
+
+# Ensure uniqueness (strictly speaking not a requirement, but cleaner)
+newarg=$(echo "$newarg" | perl -pe 's/(\S+)\s*/$1\n/g' | sort -u)
+
+# Lets rock'n'roll now ...
+for db in $newarg
+do
+  echo "  Static_Init($db); /* Must have proper lib$db.a or libodbdummy.a available */" |\
+    tee -a $odbglue
+done
+
+cat >> $odbglue << 'EOF'
+}
+EOF
+
+ls -l $odbglue
+
+ODB_CC=${ODB_CC:=$LDCC}
+if [[ $ARCH = linux ]] ; then
+  cflags="-m32"
+else
+  cflags=""
+fi
+
+if [[ "$ODB_CC" != "" ]] ; then
+  echo $ODB_CC -c $odbglue $cflags
+       $ODB_CC -c $odbglue $cflags
+fi
+
+exit 0

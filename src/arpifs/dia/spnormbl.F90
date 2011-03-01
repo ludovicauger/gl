@@ -1,12 +1,5 @@
 SUBROUTINE SPNORMBL(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NSPEC2   ,NUMP     ,NSPECG
-
-#ifdef DOC
-
 !**** *SPNORMBL* - Compute norms in spectral space, multitasking interface
 
 !     Purpose.
@@ -56,7 +49,9 @@ USE YOMDIM   , ONLY : NSPEC2   ,NUMP     ,NSPECG
 !     R. El Khatib: 99-02-09 LDNWAVE ; overdimension NSPECG for PMET
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 

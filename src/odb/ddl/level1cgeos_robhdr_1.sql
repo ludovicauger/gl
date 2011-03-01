@@ -11,21 +11,21 @@ CREATE VIEW level1cgeos_robhdr_1 AS
          body.len  READONLY,           // r/o
          obstype,                      // r/o
          codetype,                     // r/o
-         insttype,                     // r/o
+         instrument_type,                     // r/o
          retrtype,                     // r/o
          areatype,                     // r/o
          sensor,                       // possibly updated (in ECMA)
-         rdbflag,                      // r/o
-         status,                       // possibly updated (in ECMA)
-         event1,                       // possibly updated (in ECMA)
-         event2,                       // possibly updated (in ECMA)
+         report_rdbflag,                      // r/o
+         report_status,                       // possibly updated (in ECMA)
+         report_event1,                       // possibly updated (in ECMA)
+         report_event2,                       // possibly updated (in ECMA)
          date,                         // r/o
          time,                         // r/o
          lat, lon,                     // r/o
          statid,                       // r/o
          stalt,                        // r/o
-  FROM   timeslot_index, index, hdr, sat, atovs, atovs_pred
+  FROM   timeslot_index, index, hdr, sat, atovs
   WHERE	 (obstype = $satem)
     AND  (codetype = $rad1c)
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

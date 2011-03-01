@@ -14,6 +14,8 @@ J. de Kloe  16-May-2007 added L2B_HDR_SplittedSchema.xml test
 J. de Kloe  23-Jan-2008 removed test for splitted schema
 J. de Kloe  22-Sep-2008 added new tests for data types with unit
 J. de Kloe  11-Dec-2008 added some more tests with units
+J. de Kloe  27-Jan-2010 added some more FAdoxy tests
+J. de Kloe  24-Mar-2010 added CheckFAdoxy_PixelIndex_GHz tests
 """
 #  #]
 #  #[ modules used
@@ -22,7 +24,7 @@ from minixsv import *   # imports XsvalError
 import unittest
 #  #]
 
-#  #[ 30 test classes for each Earth Explorer datatype defining 104 tests
+#  #[ 36 test classes for each Earth Explorer datatype defining 104 tests
 class CheckDateTime(unittest.TestCase):
     #  #[ 2 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
@@ -287,7 +289,7 @@ class CheckIntAd(unittest.TestCase):
         # this should NOT raise any errors
     #  #]
 class CheckFAdoxy(unittest.TestCase):
-    #  #[ 3 tests
+    #  #[ 8 tests (1 disabled for now, depending on a bugfix in minixsv)
     SchemaFile = "Test_EE_DataTypes.xsd"    
     XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     #
@@ -333,6 +335,32 @@ class CheckFAdoxy(unittest.TestCase):
         XmlTxt = "<FAdoxyTest "+self.XmlNs+">1.7e+308</FAdoxyTest>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
+    def testFAdoxyNoDot(self):
+        XmlTxt = "<FAdoxyTest "+self.XmlNs+">123</FAdoxyTest>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+    def testFAdoxyLeadingDot(self):
+        XmlTxt = "<FAdoxyTest "+self.XmlNs+">.123</FAdoxyTest>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+    def testFAdoxyMiddelDot(self):
+        XmlTxt = "<FAdoxyTest "+self.XmlNs+">1.23</FAdoxyTest>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+    def testFAdoxyTrailingDot(self):
+        # WARNING:
+        # the minixsv python module that we use for schema checking seems to 
+        # have a bug regarding checking of doubles (in version 0.9.0).
+        # Numbers with trailing dot are not recognised as a valid number
+        # and generate an error like this:
+        #     minixsv.xsvalErrorHandler.XsvalError: 
+        #     ERROR: test_double.xml: line 8: Value of u'z' (u'1.')
+        #     is not a double value!
+        # I have emailed a bug-report to the minixsv developer on 27-Jan-2010
+        # on this issue.
+
+        # for this reason this test is disabled for now
+        pass
+        
+        #XmlTxt = "<FAdoxyTest "+self.XmlNs+">123.</FAdoxyTest>"
+        #ValidateXmlString(XmlTxt,self.SchemaFile)        
     #  #]
 class CheckSpare(unittest.TestCase):
     #  #[ 3 tests
@@ -447,23 +475,23 @@ class CheckIntAd_bytes(unittest.TestCase):
         # this should NOT raise any errors
     #  #]
 
-class CheckFAdoxy_GigaHertz(unittest.TestCase):
+class CheckFAdoxy_GHz(unittest.TestCase):
     #  #[ 4 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
     XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
     # this extended type equals type FAdoxy, but requires the presence
     # of an attribute named "unit" with value "GigaHertz"
-    def testFAdoxy_GigaHertz_missing_unit(self):
-        XmlTxt = "<FAdoxyTest_GigaHertz "+self.XmlNs+">1.0</FAdoxyTest_GigaHertz>"
+    def testFAdoxy_GHz_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_GHz "+self.XmlNs+">1.0</FAdoxyTest_GHz>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
-    def testFAdoxy_GigaHertz_wrong_unit(self):
-        XmlTxt = "<FAdoxyTest_GigaHertz unit='m/s' "+self.XmlNs+">1.0</FAdoxyTest_GigaHertz>"
+    def testFAdoxy_GHz_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_GHz unit='m/s' "+self.XmlNs+">1.0</FAdoxyTest_GHz>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
-    def testFAdoxy_GigaHertz_missing_value(self):
-        XmlTxt = "<FAdoxyTest_GigaHertz unit='GigaHertz' "+self.XmlNs+"></FAdoxyTest_GigaHertz>"
+    def testFAdoxy_GHz_missing_value(self):
+        XmlTxt = "<FAdoxyTest_GHz unit='GHz' "+self.XmlNs+"></FAdoxyTest_GHz>"
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
-    def testFAdoxy_GigaHertz_Ok(self):
-        XmlTxt = "<FAdoxyTest_GigaHertz unit='GigaHertz' "+self.XmlNs+">1.234</FAdoxyTest_GigaHertz>"
+    def testFAdoxy_GHz_Ok(self):
+        XmlTxt = "<FAdoxyTest_GHz unit='GHz' "+self.XmlNs+">1.234</FAdoxyTest_GHz>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
@@ -607,6 +635,26 @@ class CheckFAdoxy_PixelIndex(unittest.TestCase):
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
+class CheckFAdoxy_PixelIndex_GHz(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "PixelIndex/GHz"
+    def testFAdoxy_PixelIndex_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_PixelIndex_GHz "+self.XmlNs+">1.0</FAdoxyTest_PixelIndex_GHz>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_PixelIndex_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_PixelIndex_GHz unit='m/s' "+self.XmlNs+">1.0</FAdoxyTest_PixelIndex_GHz>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_PixelIndex_missing_value(self):
+        XmlTxt = "<FAdoxyTest_PixelIndex_GHz unit='PixelIndex/GHz' "+self.XmlNs+"></FAdoxyTest_PixelIndex_GHz>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_PixelIndex_Ok(self):
+        XmlTxt = "<FAdoxyTest_PixelIndex_GHz unit='PixelIndex/GHz' "+self.XmlNs+">1.234</FAdoxyTest_PixelIndex_GHz>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
 class CheckFAdoxy_ACCD_Pixel(unittest.TestCase):
     #  #[ 4 tests
     SchemaFile = "Test_EE_DataTypes.xsd"    
@@ -704,6 +752,26 @@ class CheckFAdoxy_a_u(unittest.TestCase):
         self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
     def testFAdoxy_a_u_Ok(self):
         XmlTxt = "<FAdoxyTest_a_u unit='A.U.' "+self.XmlNs+">1.234</FAdoxyTest_a_u>"
+        ValidateXmlString(XmlTxt,self.SchemaFile)
+        # this should NOT raise any errors
+    #  #]
+class CheckFAdoxy_deg(unittest.TestCase):
+    #  #[ 4 tests
+    SchemaFile = "Test_EE_DataTypes.xsd"    
+    XmlNs = "xmlns=\"http://www.esa.int/schemas/ae/TestEEdataTypes\""
+    # this extended type equals type FAdoxy, but requires the presence
+    # of an attribute named "unit" with value "deg"
+    def testFAdoxy_deg_missing_unit(self):
+        XmlTxt = "<FAdoxyTest_deg "+self.XmlNs+">1.0</FAdoxyTest_deg>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_deg_wrong_unit(self):
+        XmlTxt = "<FAdoxyTest_deg unit='Pa' "+self.XmlNs+">1.0</FAdoxyTest_deg>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_deg_missing_value(self):
+        XmlTxt = "<FAdoxyTest_deg unit='degrees' "+self.XmlNs+"></FAdoxyTest_deg>"
+        self.assertRaises(XsvalError,ValidateXmlString,XmlTxt,self.SchemaFile)
+    def testFAdoxy_deg_Ok(self):
+        XmlTxt = "<FAdoxyTest_deg unit='degrees' "+self.XmlNs+">1.234</FAdoxyTest_deg>"
         ValidateXmlString(XmlTxt,self.SchemaFile)
         # this should NOT raise any errors
     #  #]
@@ -894,9 +962,6 @@ class CheckXmlFiles(unittest.TestCase):
         # this file should raise several errors
         TestXmlFile = "L2C_HDR_invalid.xml"
         self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
-# AUX_PAR: this is a test file of the currently used L2B AuxPar file
-# the one used for the schema, is a modified one, with trimmed down
-# variable header, as I would like to have it.
     def testValidateL2B_AUX_PAR(self):
         """testing ValidateFile('L2B_AUX_PAR.xml') """
         # no errors should occur when validating this file
@@ -984,11 +1049,10 @@ if __name__ == "__main__":
 
     # this just runs all tests
     print "Running unit tests:"
-    # 154 defined at the moment, running them
+    # 181 defined at the moment, running them
     # takes ... seconds running time on my laptop
-    # and    83 seconds running time on my KNMI workstation
+    # and    34 seconds running time on my KNMI workstation
     #unittest.main()
-
 
     #if (unittest.wasSuccessful()):
     #    print "testjos: all seems ok"
@@ -1033,6 +1097,7 @@ if __name__ == "__main__":
     #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_Pa)
     #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_K)
     #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_PixelIndex)
+    #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_PixelIndex_GHz)
     #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_m_1)
     #suite = unittest.TestLoader().loadTestsFromTestCase(TestValidate.CheckFAdoxy_m_s)
     

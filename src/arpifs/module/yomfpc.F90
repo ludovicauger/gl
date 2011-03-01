@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARFPOS, ONLY : JPOS2DF  ,JPOS3DF  ,JPOS3H   ,JPOS3P   ,JPOS3PV  , &
  & JPOS3S   ,JPOS3TH  ,JPOSCFU  ,JPOSDIR  ,JPOSLEN  ,JPOSDOM  , &
- & JPOSSGP  ,JPOSXFU  
+ & JPOSSGP  ,JPOSXFU  ,JPOS3I
 
 IMPLICIT NONE
 
@@ -19,13 +19,14 @@ SAVE
 !     CFPDIR : prefix (path) for the output files
 !     CFPIDEN: identificator of the output files
 !     CFPFMT : format of the output files ('MODEL','GAUSS','LELAM' or 'LALON')
-!     CFPDOM : names of the subdomains
+!     CFPDOM, C1FPDOM : names of the subdomains
 !     CFP3DF, C1FP3DF : names 3D dynamics fields to compute
-!     CFP3DFS: names 3D dynamics fields to compute on model levels
-!     CFP3DFP: names 3D dynamics fields to compute on Pressure levels
+!     CFP3DFS,C1FP3DFS: names 3D dynamics fields to compute on model levels
+!     CFP3DFP,C1FP3DFP: names 3D dynamics fields to compute on Pressure levels
 !     CFP3DFH,C1FP3DFH: names 3D dynamics fields to compute on H levels
-!     CFP3DFT: names 3D dynamics fields to compute on THETA levels
-!     CFP3DFV: names 3D dynamics fields to compute on PV levels
+!     CFP3DFT,C1FP3DFT: names 3D dynamics fields to compute on THETA levels
+!     CFP3DFV,C1FP3DFV: names 3D dynamics fields to compute on PV levels
+!     CFP3DFI,C1FP3DFI: names 3D dynamics fields to compute on T levels
 !     CFP2DF, C1FP2DF : names 2D dynamics fields to compute
 !     CFPPHY, C1FPPHY : names of physical fields to be post-processed
 !     CFPCFU, C1FPCFU : names of cumulated fluxes fields to be post-processed
@@ -33,20 +34,22 @@ SAVE
 !     Remark: C1FPXXX=CFPXXX(1)//CFPXXX(2)//...//CFPXXX(JPOSXXX)
 !      for XXX=DOM,3DF,2DF,PHY,CFU,XFU.
 
-!     Variables used for ECMWF 
+!     Variables used for ECMWF
 
 !     MFP3DFS: Gribcodes of  3D dynamics fields to compute on model levels
 !     MFP3DFH: Gribcodes of  3D dynamics fields to compute on H levels
 !     MFP3DFT: Gribcodes of  3D dynamics fields to compute on THETA levels
 !     MFP3DFV: Gribcodes of  3D dynamics fields to compute on PV levels
 !     MFP3DFP: Gribcodes of  3D dynamics fields to compute on P levels
+!     MFP3DFI: Gribcodes of  3D dynamics fields to compute on T levels
 !     MFP2DF : Gribcodes of  2D dynamics fields to compute
-!     MFPPHY : Gribcodes of  physical fields to processed 
+!     MFPPHY : Gribcodes of  physical fields to processed
 
 !     RFP3P  : post-processing pressure levels
 !     RFP3H  : post-processing height (above orography) levels
 !     RFP3TH : post-processing potential temperature levels
 !     RFP3PV : post-processing potential vorticity levels
+!     RFP3I : post-processing temperature levels
 !     NRFP3S : post-processing eta levels (CONF. 927 only)
 
 !     LFPCNT : control varying output variables according to time step
@@ -54,7 +57,7 @@ SAVE
 !     NFPGRIB : level of GRIB coding in output file ARPEGE/ALADIN.
 !               0 : no packing at all
 !               1 : standart GRIB encoding
-!               2 : modified GRIB encoding 
+!               2 : modified GRIB encoding
 
 !     NFPDOM : useful dimension of CFPDOM
 !     NFP3DF : useful dimension of CFP3DF
@@ -63,20 +66,26 @@ SAVE
 !     NFP3DFT: useful dimension of CFP3DFT
 !     NFP3DFV: useful dimension of CFP3DFV
 !     NFP3DFP: useful dimension of CFP3DFP
+!     NFP3DFI: useful dimension of CFP3DFI
 !     NFP2DF : useful dimension of CFP2DF
 !     NFPPHY : useful dimension of CFPPHY
 !     NFPCFU : useful dimension of CFPCFU
 !     NFPXFU : useful dimension of CFPXFU
 !     NFP3P  : useful dimension of RFP3P
 !     NFP3H  : useful dimension of RFP3H
+!     NFP3I  : useful dimension of RFP3I
 !     NFP3TH : useful dimension of RFP3TH
 !     NFP3PV : useful dimension of RFP3PV
 !     NFP3S  : useful dimension of NRFP3S
+!     NFP3I  : useful dimension of NRFP3I
 !     NFPXLEV: max. number of pp. levels
+!     MFP3DYN : max. number of 3D-dynamic fields neeeded for LFPART2
+!     MFP2DYN : max. number of 2D-dynamic fields neeeded for LFPART2
 !     NFPDPHY : maximum number of physical fields
-!     NFPCHKDAT: date control of an existing post-precessing file 
+!     NFPCHKDAT: date control of an existing post-precessing file
 !                =0 no abort if date differs
 !                =1 abort (default)
+!     L_READ_MODEL_DATE: if: .TRUE. read date from the model
 !     The next keys force variables to be primitive for the post-processing :
 !     LFPNHPD : .TRUE. if pp of NH pressure departure
 !     LFPNHVD : .TRUE. if pp of NH vertical divergence
@@ -92,6 +101,7 @@ SAVE
 !     LFITP  : =1 if pp. fields on P levels should be fited ; =0 otherwise
 !     LFITT  : =1 if pp. fields on THETA levels should be fited ; =0 otherwise
 !     LFITV  : =1 if pp. fields on PV levels should be fited ; =0 otherwise
+!     LFITI  : =1 if pp. fields on T levels should be fited ; =0 otherwise
 
 !     NFPCLI : usage level for climatology
 !              =0 no climatology
@@ -115,7 +125,7 @@ SAVE
 !     FPBL   : Critical Thickness of PBL
 !     RFPCORR: Critical orography difference for correcting surface
 !              temperature through standart profile.
-!     RFPCSAB: Critical sand percentage difference for computing relative 
+!     RFPCSAB: Critical sand percentage difference for computing relative
 !              soil moisture in ISBA
 !     RFPCD2 : Critical soil depth difference for computing relative
 !              soil moisture in ISBA
@@ -123,7 +133,9 @@ SAVE
 !              cap in the computation of variables on constant PV surfaces
 !     LFPISOPV : .T. => new diagnostic for computing an iso-PV level
 !     NITERPV : Nb of vertical iter (1, 2 or 3) used in iso-PV level computing
-!     LFPMOIS: Month allowed for climatology usage : 
+!               1 => formulation of (delta P) used in non hydrostatic model,
+!                    i.e. (P(l)-P(l-1))/SQRT(P(l)*P(l-1))
+!     LFPMOIS: Month allowed for climatology usage :
 !               .F. => month of the model (forecast)
 !               .T. => month of the file
 !     NFPINCR : Bogussing indicator ; =0 for no bogussing ; =1 for bogussing
@@ -131,7 +143,7 @@ SAVE
 !               0 => do not overwrite
 !              -1 => overwrite with rhoughly interpolated data
 !              +1 => overwrite with climatology
-!     NFPCAPE : Kind of computation for CAPE & CIN : 
+!     NFPCAPE : Kind of computation for CAPE & CIN :
 !               1 => from bottom model layer
 !               2 => from the most unstable layer
 !               3 => from mto standart height (2 meters) as recomputed values
@@ -162,21 +174,30 @@ CHARACTER (LEN = 12) ::  CFP3DFP(JPOS3DF)
 CHARACTER (LEN = 12) ::  CFP3DFH(JPOS3DF)
 CHARACTER (LEN = 12) ::  CFP3DFT(JPOS3DF)
 CHARACTER (LEN = 12) ::  CFP3DFV(JPOS3DF)
+CHARACTER (LEN = 12) ::  CFP3DFI(JPOS3DF)
 CHARACTER (LEN = 16) ::  CFP2DF(JPOS2DF)
 CHARACTER (LEN = 16) ::  CFPPHY(JPOSSGP)
 CHARACTER (LEN = 16) ::  CFPCFU(JPOSCFU)
 CHARACTER (LEN = 16) ::  CFPXFU(JPOSXFU)
 CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DF
+CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFS
+CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFP
 CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFH
+CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFT
+CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFV
+CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFI
 CHARACTER (LEN = 16*JPOS2DF) :: C1FP2DF
 CHARACTER (LEN = 16*JPOSSGP) :: C1FPPHY
 CHARACTER (LEN = 16*JPOSCFU) :: C1FPCFU
 CHARACTER (LEN = 16*JPOSXFU) :: C1FPXFU
+CHARACTER (LEN = JPOSLEN*JPOSDOM) :: C1FPDOM
+LOGICAL :: L_READ_MODEL_DATE
 INTEGER(KIND=JPIM) :: MFP3DFS(JPOS3DF)
 INTEGER(KIND=JPIM) :: MFP3DFP(JPOS3DF)
 INTEGER(KIND=JPIM) :: MFP3DFH(JPOS3DF)
 INTEGER(KIND=JPIM) :: MFP3DFT(JPOS3DF)
 INTEGER(KIND=JPIM) :: MFP3DFV(JPOS3DF)
+INTEGER(KIND=JPIM) :: MFP3DFI(JPOS3DF)
 INTEGER(KIND=JPIM) :: MFP2DF(JPOS2DF)
 INTEGER(KIND=JPIM) :: MFPPHY(JPOSSGP)
 
@@ -184,6 +205,7 @@ REAL(KIND=JPRB) :: RFP3P(JPOS3P)
 REAL(KIND=JPRB) :: RFP3H(JPOS3H)
 REAL(KIND=JPRB) :: RFP3TH(JPOS3TH)
 REAL(KIND=JPRB) :: RFP3PV(JPOS3PV)
+REAL(KIND=JPRB) :: RFP3I(JPOS3I)
 INTEGER(KIND=JPIM) :: NRFP3S(JPOS3S)
 
 INTEGER(KIND=JPIM) :: NFPDOM
@@ -193,6 +215,7 @@ INTEGER(KIND=JPIM) :: NFP3DFP
 INTEGER(KIND=JPIM) :: NFP3DFH
 INTEGER(KIND=JPIM) :: NFP3DFT
 INTEGER(KIND=JPIM) :: NFP3DFV
+INTEGER(KIND=JPIM) :: NFP3DFI
 INTEGER(KIND=JPIM) :: NFP2DF
 INTEGER(KIND=JPIM) :: NFPPHY
 INTEGER(KIND=JPIM) :: NFPCFU
@@ -201,9 +224,12 @@ INTEGER(KIND=JPIM) :: NFP3P
 INTEGER(KIND=JPIM) :: NFP3H
 INTEGER(KIND=JPIM) :: NFP3TH
 INTEGER(KIND=JPIM) :: NFP3PV
+INTEGER(KIND=JPIM) :: NFP3I
 INTEGER(KIND=JPIM) :: NFP3S
 INTEGER(KIND=JPIM) :: NFPGRIB
 INTEGER(KIND=JPIM) :: NFPCLI
+INTEGER(KIND=JPIM) :: MFP3DYN
+INTEGER(KIND=JPIM) :: MFP2DYN
 INTEGER(KIND=JPIM) :: NFPINCR
 INTEGER(KIND=JPIM) :: NFPINDYN
 INTEGER(KIND=JPIM) :: NFPINPHY
@@ -223,6 +249,7 @@ REAL(KIND=JPRB) :: FPRHMAX
 LOGICAL :: LFITP
 LOGICAL :: LFITT
 LOGICAL :: LFITV
+LOGICAL :: LFITI
 LOGICAL :: LFPQ
 LOGICAL :: LTRACEFP
 LOGICAL :: LFPCNT
@@ -236,6 +263,7 @@ LOGICAL :: LMOCONVAR
 LOGICAL :: LPUTZS
 LOGICAL :: LFPISOPV
 LOGICAL :: LFPCAPEX
+LOGICAL :: LFPTTOP
 INTEGER(KIND=JPIM) :: NFPLAKE
 INTEGER(KIND=JPIM) :: NFPXLEV
 INTEGER(KIND=JPIM) :: NFPDPHY
@@ -245,3 +273,4 @@ INTEGER(KIND=JPIM) :: NFPCHKDAT
 INTEGER(KIND=JPIM) :: NITERPV
 !     ------------------------------------------------------------------
 END MODULE YOMFPC
+

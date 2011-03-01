@@ -1,7 +1,7 @@
 SUBROUTINE MF_PHYSTL &
  !----------------------------------------------------------------------------
  ! - INPUT .
- & (KST,KEND,KPCT,KGL3,KGL4,KOFF,KSTGLO,LDRETCFOU,PDTPHY, &
+ & (KST,KEND,KGL3,KGL4,KOFF,KSTGLO,LDRETCFOU,PDTPHY, &
  & PGELAM,PGEMU,PGM,POROG, &
  & PUT0,PVT0,PTT0,PQT0,PQT0L,PQT0M, &
  & PCP0,PDELP0,PRDELP0,PHI0,PHIF0,PRE0,PRE0F,PEVEL0, &
@@ -60,7 +60,6 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 !     ------
 !        KST       : first element of work.
 !        KEND      : last element of work.
-!        KPCT      : packet number.
 !        KGL3,KGL4 : DM-local first and last latitude of computations
 !                    - bounds NPROMA-packets for calculations.
 !        KOFF      : index offset between NPROMM-arrays and NGPTOT-arrays.
@@ -179,7 +178,6 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGL3 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGL4 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOFF 
@@ -489,7 +487,7 @@ ENDIF
 
 IF (LTRAJPST) THEN
   KFIELDS=NG3DT95*NFLEVG+NG3PR95*(NFLEVG+1)+NG2DSF5
-  CALL WRPHTRAJTM(NSTEP,KST,KEND,KSTGLO,KPCT,KFIELDS,&
+  CALL WRPHTRAJTM(NSTEP,KST,KEND,KSTGLO,KFIELDS,&
    & ZCVGQ5 ,&
    & ZDIFCQ5,ZDIFCS5,ZDIFTQ5,ZDIFTS5,&
    & ZFCCQL5,ZFCCQN5,ZFCSQL5,ZFCSQN5,&

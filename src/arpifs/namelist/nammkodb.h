@@ -154,6 +154,7 @@
 !     LCD210SC                          L       SCATT. (CODE 210)
 !     LCD300                            L       SCATT. (CODE 300 - NSCAT)
 !     LCD301                            L       SCATT. (CODE 301 - QSCAT)
+!     LCD302                            L       SCATT. (CODE 302 - OCEANSAT-2)
 !     LALIMB                            L       LIMB OBS
 !     LCD250                            L       RADIO OCCULTATION (CODE 250)
 !     LCD250                            L       LIMB RADIANCES (CODE 251)
@@ -193,7 +194,7 @@ NAMELIST/NAMMKODB/&
 &LSATEM, LCD086, LCD186, LCD185, LCD184, LCD206, LCD200, LCD201,&
 &        LCD202, LCD210, LCD211, LCD212, LCD215,&
 &LOPAOB, LCD180,&
-&LSCATT, LASCATSM, LCD008, LCD122, LCD210SC, LCD300, LCD301,&
+&LSCATT, LASCATSM, LCD008, LCD122, LCD210SC, LCD300, LCD301,LCD302,&
 &LALIMB, LCD250, LCD251,&
 &L_LAND_PS_BIAS, L_SHIP_PS_BIAS, L_METAR_PS_BIAS, L_DRIBU_PS_BIAS,&
 &L_SCAT_BIASSIG

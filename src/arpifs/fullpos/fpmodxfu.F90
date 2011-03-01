@@ -1,18 +1,5 @@
 SUBROUTINE FPMODXFU
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMAFN   , ONLY : GFP_XLSP ,GFP_XCP  ,GFP_XLSS ,GFP_XCSF,&
-                    &  GFP_XLSG ,GFP_XCSG ,GFP_XLSH ,GFP_XCSH
-USE YOMFPC   , ONLY : C1FPXFU
-USE YOMXFU   , ONLY : NFDXFU
-USE YOMXFUB  , ONLY : XFUBUF
-USE PTRXFU   , ONLY : MXPLCL   ,MXPLSL   ,MXPLCN   ,MXPLSN,&
-                     &  MXPLCG   ,MXPLSG   ,MXPLCH   ,MXPLSH    
-
-#ifdef DOC
-
 !**** *FPMODXFU*  - Preliminary modification of instantaneous fluxes 
 !                   for Post-Processing
 !     PURPOSE.
@@ -54,7 +41,17 @@ USE PTRXFU   , ONLY : MXPLCL   ,MXPLSL   ,MXPLCN   ,MXPLSN,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Seity      15-Jan-2007 add Graupel and Hail
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMAFN   , ONLY : GFP_XLSP ,GFP_XCP  ,GFP_XLSS ,GFP_XCSF,&
+                    &  GFP_XLSG ,GFP_XCSG ,GFP_XLSH ,GFP_XCSH
+USE YOMFPC   , ONLY : C1FPXFU
+USE YOMXFU   , ONLY : NFDXFU
+USE YOMXFUB  , ONLY : XFUBUF
+USE PTRXFU   , ONLY : MXPLCL   ,MXPLSL   ,MXPLCN   ,MXPLSN,&
+                     &  MXPLCG   ,MXPLSG   ,MXPLCH   ,MXPLSH    
 
 IMPLICIT NONE
 

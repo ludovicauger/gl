@@ -1,0 +1,129 @@
+%manual
+DESCRIPTION
+
+  Get the mars data into cache for adjoint sensitivity IFS runs
+  Three different configurations in the same script
+  as defined by task name:
+    J1=(fc48 - an)^2     2 days later
+    J3=(fc48 - fc24)^2   1 day later
+    J5=(fc48 - fc36)^2   on same day
+    J7=(fc48 - an)^2     2 days later
+    J9=(fc48 - an)^2     2 days later
+
+METAPS
+
+m1 is used for J1, J7 and J9
+
+NOTICE
+
+  task name is used
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+#  QSUB -lT  1000
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+#=======================================================================
+set -a
+
+FSFAMILY=%FSFAMILY%
+fcstep=%SENSFCSTEP%
+rftype=%RFTYPE%
+rfstep=%RFSTEP%
+
+set +a
+#=======================================================================
+# Change WDIR to store the forecast-error file
+#=======================================================================
+datefcr=$(newdate $BASETIME +3)
+WDIRFCERR=${WORK}${stream}/${datefcr}/${FSFAMILY}$SUBFSFAMILY
+
+#=======================================================================
+# Get the initialisations files
+#=======================================================================
+
+date=$(newdate $BASETIME +$PERIOD)
+dateback=$(newdate $date -$PERIOD_4D)
+rfdate=$(newdate $date +$((fcstep-3)))
+
+# define dates for SG from analysis
+hour=$(substring $date 9 10)
+date=$(substring $date 1 8)
+STEP=$(( $SENSFCSTEP -3 ))
+
+# define dates reference analysis
+rfhour=$(substring $rfdate 9 10)
+rfdate=$(substring $rfdate 1 8)
+
+# define dates for SG from background
+hourback=$(substring $dateback 9 10)
+dateback=$(substring $dateback 1 8)
+STEPBACK=$(( $STEP + 12 ))
+
+fnameu=$WDIRFCERR/adj${SENSADJRES}h${rfstep}
+fnameu2=$WDIRFCERR/adj2${SENSADJRES}h${rfstep}
+
+mars <<EOF
+  retrieve,type=fc,levtype=ml,
+  levelist=1/to/$INILEVELS,
+  date=$date,time=$hour,
+  step=$STEP,param=lnsp/vo/d/t,resol=$SENSADJRES,
+  expver=$INIEXPVER,class=$INICLASS,
+  fieldset=fc
+
+  retrieve,type=fc,levtype=ml,
+  levelist=1/to/$INILEVELS,
+  date=$dateback,time=$hourback,
+  step=$STEPBACK,param=lnsp/vo/d/t,resol=$SENSADJRES,
+  expver=$INIEXPVER,class=$INICLASS,
+  fieldset=fcback
+
+  retrieve,type=$rftype,levtype=ml,
+  levelist=1/to/$INILEVELS,
+  date=$rfdate,time=$rfhour,
+  step=$rfstep,param=lnsp/vo/d/t,resol=$SENSADJRES,
+  expver=$INIEXPVER,class=$INICLASS,
+  stream=$INISTREAM,
+  fieldset=an
+
+  compute,formula = "fc - an",
+  fieldset = forecasterror
+  write,fieldset = forecasterror,
+  target="$fnameu"
+
+  compute,formula = "fcback - an",
+  fieldset = forecasterrorback
+  write,fieldset = forecasterrorback,
+  target="$fnameu2"
+EOF
+
+
+cat $WDIRFCERR/shmlq$SENSADJRES >> $fnameu
+cat $WDIRFCERR/shmlq$SENSADJRES >> $fnameu2
+
+
+rm -f $WDIR/stabal96.cv
+rm -f $WDIR/stabal96.bal
+if [[ $SENSADJRES -eq 21 ]] ; then
+  ln  -s $XDATA/an/staban_T21_l$LEVELS.cv    $WDIR/stabal96.cv
+  ln  -s $XDATA/an/staban_T21_l$LEVELS.bal   $WDIR/stabal96.bal
+elif [[ $SENSADJRES -le 255 ]] ; then
+  ln  -s $XDATA/an/staban_4dens_T255_L60.cv  $WDIR/stabal96.cv
+  ln  -s $XDATA/an/staban_4dens_T255_L60.bal $WDIR/stabal96.bal
+else
+  echo "Error: No background error statistics for SENSADJRES > 255"
+  echo "Please ask Mike Fisher for advice"
+  exit 1
+fi
+
+ls -la
+df -k .
+
+%include <endt.h>
+%include <step2.h>

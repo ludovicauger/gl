@@ -64,9 +64,9 @@ REAL(KIND=JPRB), PARAMETER       :: thepwp2 = 0.1715_JPRB !from IFS tiles
 !
 
 ! Variables for GRIB
-INTEGER(KIND=JPIM) :: isec0(2),isec1(512),isec2(1024),isec3(2),isec4(512)
+INTEGER(KIND=JPIM) :: isec0(2),isec1(512),isec2(2048),isec3(2),isec4(512)
 INTEGER(KIND=JPIM) :: ibytes(512)
-INTEGER(KIND=JPIM) :: isec1_m(512), isec2_m(1024), isec1_o(512)
+INTEGER(KIND=JPIM) :: isec1_m(512), isec2_m(2048), isec1_o(512)
 INTEGER(KIND=JPIM) :: jpack_mo
 INTEGER(KIND=JPIM) :: kleng, jelmt, klenp, kbyt
 INTEGER(KIND=JPIM) :: lenout, kword, ierr
@@ -150,7 +150,7 @@ INTEGER(KIND=JPIM) :: SimChan = 2              ! Total channels on instrument
 INTEGER(KIND=JPIM) :: ICloud = 1               ! Cloud use flag
 REAL(KIND=JPRB)    :: Sat_Long = 0.0           ! SSP Longitude
 REAL(KIND=JPRB)    :: Sat_Lat = 0.0            ! SSP Latitude
-REAL(KIND=JPRB)    :: zloni, zlati, zlato
+REAL(KIND=JPRB)    :: zloni, zlati, zlato, ztemp
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: Channel_List(:) ! Cloud use flag
 INTEGER(KIND=JPIM), ALLOCATABLE :: GRIB_Channel_List(:) ! Cloud use flag
@@ -269,7 +269,7 @@ CALL pbsize(ifile, ierr)
 IF (ierr < 0) STOP 'PBSIZE FAILED model fields'
 
 jpack_mo = ierr
-ALLOCATE(zmod(jpack_mo,nvar))
+if(.not.allocated(zmod))ALLOCATE(zmod(jpack_mo,nvar))
 ALLOCATE(ztmp(jpack_mo))
 ALLOCATE(inbuff(jpack_mo))
 ALLOCATE(index(jpack_mo))
@@ -477,13 +477,20 @@ CALL rttvi(                                             &
   inproc,imyproc,                                       &
   ierr, kppf, kpnsat, kplev, kpch, kpchus,              &
   kpnav, kpnsav, kpnssv, kpncv,                         &
-  nrttovid,jplev,jpch,satcoef,platform,satellite,instrument,numchans, &
+  nrttovid,linterp,jplev,jpch,satcoef,platform,satellite,instrument,numchans, &
   ivch, zxpres, kiu1, .false., .true.)
 
 IF (ierr /= 0 ) THEN
   write (*,*) 'RTTVI : ierr =',ierr
   STOP
 ENDIF
+!
+! Allocate RTTOV temporary arrays
+!
+ksat=1
+CALL rttov_ec_alloc(ifail,ksat,jpchpf,jppf,NModel_Levs+1, &
+  LCloud, Linterp,                                        &
+  1_jpim)
 
 !Pa -> hPa
  zxpres(:) = zxpres(:) * 0.01_JPRB
@@ -888,5 +895,12 @@ DEALLOCATE(ztbsim)
 DEALLOCATE(inbuff)
 DEALLOCATE(Channel_List)
 DEALLOCATE(GRIB_Channel_List)
+
+!
+! Deallocate RTTOV temporary arrays
+!
+CALL rttov_ec_alloc(ifail,ksat,jpchpf,jppf,NModel_Levs+1, &
+  LCloud, Linterp,                                        &
+  0_jpim)
 
 END PROGRAM gensatim

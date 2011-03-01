@@ -106,7 +106,7 @@ IF (LHOOK) CALL DR_HOOK('SPECRT',0,ZHOOK_HANDLE)
 !   calculate the convertion from Tv to T. The GFL field contains
 !   the humidity increment, so it cannot be used to do the convertion
 IF(PRESENT(LDINCR)) THEN
-  LLINCR=.TRUE.
+  LLINCR=LDINCR
 ELSE
   LLINCR=.FALSE.
 ENDIF
@@ -158,7 +158,7 @@ IF (.NOT. LLBCKGR) THEN
     IF (.NOT.LLINCR) THEN
       CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PGFL=GFL(1,1,1,IBL),PR=ZR)
     ELSE
-      CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PQ=GFL(1,1,YQ%MP5,IBL),PR=ZR)
+      CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PQ=GFL5(1,1,YQ%MP5,IBL),PR=ZR)
     ENDIF
     IF (KDIR == 0) THEN
       DO JLEV=1,NFLEVG

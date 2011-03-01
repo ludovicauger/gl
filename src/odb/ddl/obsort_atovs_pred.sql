@@ -19,7 +19,7 @@ CREATE VIEW obsort_atovs_pred AS
    WHERE obstype = $satem
      AND codetype = $atovs
      AND (   ($all = 1)
-	  OR ($all = 0 AND status.active = 1)
+	  OR ($all = 0 AND report_status.active = 1)
 	  OR ($all = 2 AND zone@hdr = 1) )
      AND  paral($pe, target)
 ;

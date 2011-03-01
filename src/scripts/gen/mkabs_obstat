@@ -1,0 +1,245 @@
+:
+#mkabs_obstat       version:   20100705
+#=======================================================================
+#
+#    Script mkabs_obstat
+#    -------------------
+#
+#                2002/06/01 Nils Wedi
+#=============================================
+set -eux
+
+create_odbglue CCMA ECMA
+odbglue=_odb_glue.o
+
+mploader=$LD
+map=""
+if [[ $ARCH = ibm_power* ]] ; then
+  LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=noauto"
+  MAGLIB=""
+  MAGPLUSLIB_SHARED=""
+  THEREST="-lemos $LIBHPM -lodbdummy"
+  loader="xlf90_r"
+  loader_nographics="$loader"
+  lextra="-lessl"
+elif [[ $ARCH = linux ]] ; then
+  use newmagics++
+  LDRFLG="-tp k8-32"
+  MAGLIB=${MAGLIB:=""}
+  MAGPLUSLIB_SHARED=${MAGPLUSLIB_SHARED:=""}
+  THEREST=" -lemos32 -lodbdummy"
+  loader=$LD
+  loader_nographics=$LD
+  lextra="-ldl -lmpi_serial"
+else
+  LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"  
+  MAGLIB=${MAGLIB:=""}
+  MAGPLUSLIB_SHARED=${MAGPLUSLIB_SHARED:=""}
+  THEREST=" -lemos32 $LIBHPM -lodbdummy"
+  loader=xlC_r
+  loader_nographics="xlf90_r"
+  lextra="-lessl"
+fi
+
+#
+#-- We need to create 3 obstat executables
+#
+#   (1) STACALC=yes  : obstat_calc.x  : with message passing & no graphics
+#   (2) STAMERGE=yes : obstat_merge.x : without message passing & no graphics
+#   (3) STAPLOT=yes  : obstat_plot.x  : without message passing & with graphics (if available)
+#   (4) STACALC=yes  : obstat_add_grib: without message passing & no graphics
+#   (5) STACALC=yes  : obstat_normalize_grib: without message passing & no graphics
+#   (6) STACALC=yes  : obstat_normalize_scat: without message passing & no graphics
+#   (7) obstat_geo_plot : without message passing & with graphics
+#   (8) obstat_hist_plot : without message passing & with graphics
+#   (9) obstat_hov_plot : without message passing & with graphics
+#   (10) obstat_scat_plot : without message passing & with graphics
+#   (11) obstat_overview_hist_plot : without message passing & with graphics
+#   (12) obstat_grib_tools : without message passing & no graphics
+#
+#-- Note: There will be NO obstat.x anymore
+#
+#-- The reason we must fiddle with graphics/no graphics modes is function POPEN
+#   It is used by MAGICS, but it may also be used as Unix popen() when reading ODB-files
+#   ==> We cannot mix these modes
+#
+#-- Message passing was necessary to introduce to overcome CPU-time & MEMORY-size
+#   requirements while processing fully blown AIRS-data
+
+#-- with message passing
+MPODBLIBS="-lodb -lECMA -lCCMA -lodb -lifsaux $lextra -lblas"
+#-- without message passing
+ODBLIBS="-lodb -lECMA -lCCMA -lodb -lifsaux $lextra -lblas -lmpi_serial"
+#-- ODB without database libs & without message passing
+NOODBLIBS="-lodb -lifsaux $lextra -lblas -lmpi_serial"
+
+ar xv $LIBS/libobstat.a obstat.o obstat_add_grib.o obstat_normalize_scat.o obstat_normalize_grib.o obstat_grib_tools.o
+ar xv $LIBS//libodbdummy.a Dummies.o
+
+# (1) : obstat_calc.x  : with message passing & no graphics
+
+name=obstat_calc
+ld=$mploader
+maglib=""
+if [[ $ARCH = ibm_power* ]] ; then
+  map="-bloadmap:${LOGS}/load.map.${name} -bmap:${LOGS}/load.map.${name}"
+fi
+
+$ld $LDRFLG obstat.o Dummies.o $odbglue -o $BINS/${name}.x $map \
+    -L$LIBS -lobstat $MPODBLIBS $maglib $THEREST $GRIB_API_LIB || exit 1
+
+# (2) : obstat_merge.x : without message passing & no graphics
+
+name=obstat_merge
+ld=$loader_nographics
+maglib=""
+if [[ $ARCH = ibm_power* ]] ; then
+  map="-bloadmap:${LOGS}/load.map.${name} -bmap:${LOGS}/load.map.${name}"
+fi
+
+$ld $LDRFLG obstat.o Dummies.o -o $BINS/${name}.x $map \
+    -L$LIBS -lobstat $NOODBLIBS $maglib $THEREST $GRIB_API_LIB || exit 1
+
+# (3) : obstat_plot.x  : without message passing & with graphics (if available)
+
+name=obstat_plot
+ld=$loader
+maglib=$MAGLIB
+if [[ $ARCH = ibm_power* ]] ; then
+  map="-bloadmap:${LOGS}/load.map.${name} -bmap:${LOGS}/load.map.${name}"
+fi
+
+$ld $LDRFLG obstat.o Dummies.o -o $BINS/${name}.x $map \
+    -L$LIBS -lobstat $NOODBLIBS $maglib $THEREST $GRIB_API_LIB || exit 1
+
+#    cat ${LOGS}/load.map.obstat_*
+
+ls -ltr $BINS/obstat_*.x
+
+#-- the rest
+
+if [[ $ARCH != linux ]] ; then
+  ld=$(echo $LD | cut -c3-)
+fi
+
+for name in cycle_biasprep_1c cycle_biasprep_ssmi biasprep_fbcrack_geos \
+     cycle_biassele_1c cycle_scan_1c add_scan_core_1c calc_scan_1c \
+     cycle_bias_1c add_bias_core_1c calc_bias_1c calc_bias_1c_geo_3p \
+     biasconv_1c ; do
+  ar xv $LIBS/libobstat.a ${name}.o
+  if [[ $ARCH = ibm_power* ]] ; then
+    map="-bloadmap:${LOGS}/load.map.${name} -bmap:${LOGS}/load.map.${name}"
+  fi
+  $ld $LDRFLG ${name}.o -o $BINS/$name $map \
+      -L$LIBS -lobstat -lemos32 -lnag -lifsaux -lodb $lextra -lmpi_serial -lodbdummy || exit 1
+done
+
+# (4) : obstat_add_grib.x  : without odb and without message passing & no graphics
+
+name=obstat_add_grib
+ld=$mploader
+maglib=""
+if [[ $ARCH = ibm_power* ]] ; then
+  map="-bloadmap:${LOGS}/load.map.${name} -bmap:${LOGS}/load.map.${name}"
+fi
+
+$ld $LDRFLG obstat_add_grib.o -o $BINS/${name}.x $map \
+    $GRIB_API_LIB || exit 1
+
+# (5) : obstat_normalize_grib.x  : without odb and without message passing & no graphics
+
+name=obstat_normalize_grib
+ld=$mploader
+maglib=""
+if [[ $ARCH = ibm_power* ]] ; then
+  map="-bloadmap:${LOGS}/load.map.${name} -bmap:${LOGS}/load.map.${name}"
+fi
+
+$ld $LDRFLG obstat_normalize_grib.o -o $BINS/${name}.x $map \
+    $GRIB_API_LIB || exit 1
+
+# (6) : obstat_normalize_scat.x  : without odb and without message passing & no graphics
+
+name=obstat_normalize_scat
+ld=$mploader
+maglib=""
+if [[ $ARCH = ibm_power* ]] ; then
+  map="-bloadmap:${LOGS}/load.map.${name} -bmap:${LOGS}/load.map.${name}"
+fi
+
+$ld $LDRFLG obstat_normalize_scat.o -o $BINS/${name}.x $map \
+    $GRIB_API_LIB || exit 1
+
+# (7) : obstat_geo_plot.x  : without message passing & with graphics (if available)
+
+if [[ $ARCH = linux ]] ; then
+name=obstat_geo_plot
+ld=$loader
+maglib=$MAGPLUSLIB_SHARED
+ar xv $LIBS/libobstat.a ${name}.o mod_obstat_plot.o  
+
+$ld $LDRFLG ${name}.o mod_obstat_plot.o Dummies.o -o $BINS/${name}.x $map \
+    -L$LIBS -lobstat $NOODBLIBS $maglib $THEREST $GRIB_API_LIB || exit 1
+fi
+
+# (8) : obstat_hist_plot.x  : without message passing & with graphics (if available)
+
+if [[ $ARCH = linux ]] ; then
+name=obstat_hist_plot
+ld=$loader
+maglib=$MAGPLUSLIB_SHARED
+ar xv $LIBS/libobstat.a ${name}.o mod_obstat_plot.o  
+
+$ld $LDRFLG ${name}.o mod_obstat_plot.o Dummies.o -o $BINS/${name}.x $map \
+    -L$LIBS -lobstat $NOODBLIBS $maglib $THEREST $GRIB_API_LIB || exit 1
+fi
+
+# (9) : obstat_hov_plot.x  : without message passing & with graphics (if available)
+
+if [[ $ARCH = linux ]] ; then
+name=obstat_hov_plot
+ld=$loader
+maglib=$MAGPLUSLIB_SHARED
+ar xv $LIBS/libobstat.a ${name}.o mod_obstat_plot.o  
+
+$ld $LDRFLG ${name}.o mod_obstat_plot.o Dummies.o -o $BINS/${name}.x $map \
+    -L$LIBS -lobstat $NOODBLIBS $maglib $THEREST $GRIB_API_LIB || exit 1
+fi
+
+# (10) : obstat_scat_plot.x  : without message passing & with graphics (if available)
+
+if [[ $ARCH = linux ]] ; then
+name=obstat_scat_plot
+ld=$loader
+maglib=$MAGPLUSLIB_SHARED
+ar xv $LIBS/libobstat.a ${name}.o mod_obstat_plot.o  
+
+$ld $LDRFLG ${name}.o mod_obstat_plot.o Dummies.o -o $BINS/${name}.x $map \
+    -L$LIBS -lobstat $NOODBLIBS $maglib $THEREST $GRIB_API_LIB || exit 1
+fi
+
+# (10) : obstat_overview_hist_plot.x  : without message passing & with graphics (if available)
+
+if [[ $ARCH = linux ]] ; then
+name=obstat_overview_hist_plot
+ld=$loader
+maglib=$MAGPLUSLIB_SHARED
+ar xv $LIBS/libobstat.a ${name}.o mod_obstat_plot.o  
+
+$ld $LDRFLG ${name}.o mod_obstat_plot.o Dummies.o -o $BINS/${name}.x $map \
+    -L$LIBS -lobstat $NOODBLIBS $maglib $THEREST $GRIB_API_LIB || exit 1
+fi
+
+# (12) : obstat_grib_tools.x  : with message passing & no graphics
+
+name=obstat_grib_tools
+ld=$mploader
+maglib=""
+if [[ $ARCH = ibm_power* ]] ; then
+  map="-bloadmap:${LOGS}/load.map.${name} -bmap:${LOGS}/load.map.${name}"
+fi
+
+$ld $LDRFLG obstat_grib_tools.o Dummies.o $odbglue -o $BINS/${name}.x $map \
+    -L$LIBS -lobstat $MPODBLIBS $maglib $THEREST $GRIB_API_LIB || exit 1
+
+exit

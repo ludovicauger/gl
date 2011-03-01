@@ -57,17 +57,25 @@ USE YOMSPT7  , ONLY : SPA1T7
 USE YOMVAR   , ONLY : LTRREF
 USE YOMNMIA  , ONLY : NITNMI
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JVAR ,ISTEP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
-!    ------------------------------------------------------------------
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOPTRA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IF(NSTEP==-999) THEN
   ISTEP=NSTART-NITNMI
 ELSE

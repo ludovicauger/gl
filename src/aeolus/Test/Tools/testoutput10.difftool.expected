@@ -1,0 +1,6 @@
+------------------------------------------
+ Found unexpected junk following the REALACC() command!
+ This is not allowed.
+ word = REALACC(5)junk
+ an error was reported from within subroutine: compare_buffers_word_by_word
+ a syntax error was reported by the difftool

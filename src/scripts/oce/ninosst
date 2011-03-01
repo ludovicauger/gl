@@ -1,0 +1,422 @@
+:
+#ninosst                 version: 20091231
+set -euxv
+
+#=======================================================================
+#
+#     Script ninosst
+#     --------------
+#
+#     Purpose     : calculate monthly mean nino values, and write them
+#     -------       into the seasonal data base.
+#
+#     Usage       : ninosst
+#     -----
+#
+#     Parameters  : FREQOUT: daily or monthly output (only available for MARS
+#     ----------    retrieval).
+#
+#     Externals   : $OCUTILS/acc2mean.s, $OCUTILS/nsec.s
+#     ---------
+#
+#=======================================================================
+set  +v
+
+FCLENGTH=%FCLENGTH:$FCLENGTH%
+FREQOUT=monthly
+
+while getopts f: option
+do
+  case $option in
+    f)   FREQOUT=$OPTARG ;;
+  esac
+done
+
+echo $FREQOUT
+
+if [[ $FREQOUT = "monthly" ]] ; then
+  MONA=true
+  DAYI=false
+elif [[ $FREQOUT = "daily" ]] ; then
+  MONA=false
+  DAYI=true
+fi
+
+refdate=""
+if [ ${RUNVARFC:-0} = 1 ] ; then
+  FCCHUNKTOT=1
+  OCEPS=yes
+  EPSMEMBER=%EPSMEMBER:0%
+  if [[ $EPSMEMBER = 0 ]] ; then
+    type=cf
+  else
+    type=pf
+  fi
+  if [ $STREAM = "ENFH" ] ; then
+     refdate="hdate=$(substring $BASETIME 1 8),"
+  fi
+else
+  if [[ $OCEPS = "yes" && $OCFCPERT = 0 ]] ; then
+    type=cf
+  else
+    type=fc
+  fi
+fi
+
+year=$(substring $BASETIME 1 4)
+month=$(substring $BASETIME 5 6)
+days=$(substring $BASETIME 7 8)
+D=${year}${month}
+
+if [ $MONA = true ] ; then
+  if [ $FCSTOP -lt 744 ] ; then
+    enddate=$(newdate $BASETIME $FCSTOP)
+    newmonth=$(substring $enddate 5 6)
+    if [ $newmonth = $month ] ; then
+      echo "Experiment does not pass the end of a month"
+      echo "Monthly mean nino values cannot be caculated"
+      echo "Exit without error"
+%include <endt.h>
+    fi
+  fi
+fi
+
+if [ $OCDUMMY != false  ] ; then
+  echo "Nothing to do for OCDUMMY=$OCDUMMY"
+  echo "Exit without error"
+%include <endt.h>
+fi
+
+if [[ $OCSUITE = @(monthly|vareps) ]] && [[ $OD_MODE = true ]] ; then
+  dirname=${TASK}_$STREAM
+else
+  dirname=nino
+fi
+
+origdir=$PWD
+
+[[ ! -d $dirname ]] && mkdir $dirname
+cd $dirname
+
+#
+# Check and create directories in odb (new style)
+#
+
+[ -d ${OCODBROOT}/$dirname ] || {
+ if [ $OD_MODE = true ] ;then
+   mkdir -p ${OCODBROOT}/$dirname
+ else
+  echo "Ocean ODB not found"
+  echo "Could be a file mounting problem, or I could be on the wrong machine"
+  echo "Aborting ..."
+  exit 1
+ fi
+}
+
+typeset -Z2 system method
+typeset -Z3 number
+system=$OCSYSTEM
+method=$OCMETHOD
+number=%EPSMEMBER:$OCFCPERT%
+if [ ${RUNVARFC:-0} = 0 ] ; then
+   SYSTEM="system=$OCSYSTEM,"
+   METHOD="method=$OCMETHOD,"
+else
+   SYSTEM=""
+   METHOD=""
+fi
+
+sleep $OCFCPERT
+
+if [[ $OCMARS = 1 ]] ; then
+  mars_date=$(substring $BASETIME 1 8)
+  if [ $STREAM = "ENFH" ] ; then
+       mars_date=$HC_REFDATE
+  fi
+  ocresa=${OCRES#h}
+  ocres=${ocresa%%l*}
+  if [ $ocres = 128 ] ; then
+    depth=10
+  elif [ $ocres = 256 ] ; then
+    depth=5
+  else
+    echo "Problem with OCRES"
+    exit 1
+  fi
+
+  if [[ $STREAM = @('MMSF'|'MMAF') ]] ; then
+    origin="  origin = $FDB_ORIGIN,"
+  else
+    origin=""
+  fi
+
+  jdaystart=$(newdate -j $BASETIME)
+  monstart=$(substring $BASETIME 5 6)
+  yearstart=$(substring $BASETIME 1 4)
+  typeset -Z2 mon
+
+  step=0
+  mcount=1
+  year=$yearstart
+  mon=$monstart
+  jadd=0
+  typeset -Z5 step
+
+  if [ $MONA = true ] ; then
+    mcountend=999
+    product=tacc
+    target=HACC
+  fi
+  if [ $DAYI = true ] ; then
+    mcountend=62
+    product=inst
+    target=HAVG
+  fi
+
+
+#-------------------------------------------------
+# set up the list of steps for the mars retrieval
+#-------------------------------------------------
+
+  steplist=""
+  jadd=0
+  while ((mcount <= $mcountend))
+  do
+    if [ $MONA = true ] ; then
+      ((mon = mon + 1))
+      if (( mon > 12 )) ; then
+        ((mon = mon-12))
+        jnewadd=$(newdate -j ${year}123100)
+        (( jadd = jadd + jnewadd ))
+        echo "Have moved into following year"
+        echo "Accumulated offset to Julian day number: " $jadd
+        ((year = year + 1))
+      fi
+      jday=$(newdate -j ${year}${mon}0100)
+      ((jdiff = jday - jdaystart + jadd))
+      ((step = 24 * jdiff))
+      echo $step
+      if [[ $step -gt $FCSTOP ]] ; then
+        break
+      fi
+    fi
+    if [ $DAYI = true ] ; then
+      ((step = step + 24 ))
+      if [[ $step -gt $FCSTOP ]] ; then
+        break
+      fi
+    fi
+
+    steplist=${steplist}/$step
+
+    ((mcount = mcount + 1))
+  done
+  steplist=${steplist#/}
+
+#-------------------------------------------------
+#  mars retrieval into multiple target files
+#-------------------------------------------------
+
+cat > marsreq << EOF
+      retrieve,
+        stream  = $OC_STREAM,
+        number  = $number,
+        $origin
+        $METHOD
+        $SYSTEM
+        $refdate
+        step      = $steplist,
+        class     = $CLASS,
+        type      = $type,
+        levtype = dp,
+        expver  = $EXPVER,
+        time    = 00,
+        date    = $mars_date,
+        product = $product,
+        section = h,
+        level   = $depth,
+        param   = 129,
+        database = %SCHOST% fdb ocean,
+        target  = "TARGsst[step]"
+EOF
+if [[ $MONA = true || $OCSUITE = monthly || $OCSUITE = vareps  ]] ; then
+cat >> marsreq << EOF
+      retrieve,
+        level   = 0,
+        param   = 145,
+        target  = "TARGsl[step]"
+      retrieve,
+        level   = 0,
+        param   = 163,
+        target  = "TARGd20[step]"
+EOF
+fi
+
+$MARS_CMD < marsreq
+
+#-------------------------------------------------
+# rename files using correct formatting of step
+#-------------------------------------------------
+
+  typeset -Z5 stepf
+  for i in `ls TARGsst*` ; do
+    stepmars=${i#TARGsst}
+    stepf=$stepmars
+    mv TARGsst$stepmars ${target}sst$stepf
+  done
+if [[ $MONA = true || $OCSUITE = @(vareps|monthly) ]] ; then
+  for i in `ls TARGsl*` ; do
+    stepmars=${i#TARGsl}
+    stepf=$stepmars
+    mv TARGsl$stepmars ${target}sl$stepf
+  done
+  for i in `ls TARGd20*` ; do
+    stepmars=${i#TARGd20}
+    stepf=$stepmars
+    mv TARGd20$stepmars ${target}d20$stepf
+  done
+fi
+
+#-------------------------------------------------
+# convert from accumulated to mean values
+#-------------------------------------------------
+
+  if [ $MONA = true ] ; then
+    files=$(ls -1 HACCsst*)
+    $OCUTILS/acc2mean.s "$files"
+    \rm HACCsst*
+
+    files=$(ls -1 HACCsl*)
+    $OCUTILS/acc2mean.s "$files"
+    \rm HACCsl*
+
+    files=$(ls -1 HACCd20*)
+    $OCUTILS/acc2mean.s "$files"
+    \rm HACCd20*
+  fi
+
+#-------------------------------------------------
+# calculate values for index regions
+#-------------------------------------------------
+
+cat > regions.nml << EOF
+ &area carea='NINO12'    /
+ &area carea='NINO3'     /
+ &area carea='NINO34'    /
+ &area carea='NINO4'     /
+ &area carea='EQ1'       /
+ &area carea='EQ2'       /
+ &area carea='EQ3'       /
+ &area carea='EQPAC'     /
+ &area carea='EQIND'     /
+ &area carea='EQATL'     /
+ &area carea='GLOBAL'    /
+ &area carea='NSTRPAC'   /
+ &area carea='SSTRPAC'   /
+ &area carea='NPAC'      /
+ &area carea='TRPAC'     /
+ &area carea='NATL'      /
+ &area carea='TRATL'     /
+ &area carea='NSTRATL'   /
+ &area carea='SSTRATL'   /
+ &area carea='NEATL'     /
+ &area carea='NWATL'     /
+ &area carea='ATL1'      /
+ &area carea='ATL2'      /
+ &area carea='ATL3'      /
+ &area carea='IND1'      /
+ &area carea='IND2'      /
+ &area carea='IND3'      /
+ &area carea='T0N95W'    /
+ &area carea='T0N110W'   /
+ &area carea='T0N140W'   /
+ &area carea='T0N170W'   /
+ &area carea='T0N180E'   /
+ &area carea='T0N165E'   /
+ &area carea='x'         /
+EOF
+ if [ ${RUNVARFC:-0} = 1 ] ; then
+   if [[ $type = cf ]] ; then
+      $OCUTILS/nsec.s -f "` ls HAVGsst*`" -c 129 -e $EXPVER -d ${mars_date} \
+        -r regions.nml -m $MONA  \
+        -s "$OCODBROOT/$dirname/$FDB_ORIGIN/$EXPVER/cf" \
+        -v $DAYI
+
+   else
+      $OCUTILS/nsec.s -f "` ls HAVGsst*`" -c 129 -e $EXPVER -d ${mars_date} \
+        -r regions.nml -m $MONA  \
+        -s "$OCODBROOT/$dirname/$FDB_ORIGIN/$EXPVER/pf/$number" \
+        -v $DAYI
+   fi
+
+   if [[ $type = cf ]] ; then
+      $OCUTILS/nsec.s -f "` ls HAVGsl*`" -c 145 -e $EXPVER -d ${mars_date} \
+        -r regions.nml -m $MONA  \
+        -s "$OCODBROOT/$dirname/$FDB_ORIGIN/$EXPVER/cf" \
+        -v $DAYI
+
+      $OCUTILS/nsec.s -f "` ls HAVGd20*`" -c 163 -e $EXPVER -d ${mars_date} \
+        -r regions.nml -m $MONA  \
+        -s "$OCODBROOT/$dirname/$FDB_ORIGIN/$EXPVER/cf" \
+        -v $DAYI
+   else
+      $OCUTILS/nsec.s -f "` ls HAVGsl*`" -c 145 -e $EXPVER -d ${mars_date} \
+        -r regions.nml -m $MONA  \
+        -s "$OCODBROOT/$dirname/$FDB_ORIGIN/$EXPVER/pf/$number" \
+        -v $DAYI
+      $OCUTILS/nsec.s -f "` ls HAVGd20*`" -c 163 -e $EXPVER -d ${mars_date} \
+        -r regions.nml -m $MONA  \
+        -s "$OCODBROOT/$dirname/$FDB_ORIGIN/$EXPVER/pf/$number" \
+        -v $DAYI
+   fi
+ else
+   if [[ $type = cf ]] ; then
+      $OCUTILS/nsec.s -f "` ls HAVGsst*`" -c 129 -e $EXPVER -d ${mars_date} \
+        -r regions.nml -m $MONA  \
+        -s "$OCODBROOT/$dirname/$FDB_ORIGIN/$EXPVER/s$system/m$method/cf" \
+        -v $DAYI
+   else
+      $OCUTILS/nsec.s -f "` ls HAVGsst*`" -c 129 -e $EXPVER -d ${mars_date} \
+        -r regions.nml -m $MONA  \
+        -s "$OCODBROOT/$dirname/$FDB_ORIGIN/$EXPVER/s$system/m$method/fc/$number" \
+        -v $DAYI
+   fi
+   if [[ $MONA = true ]] ; then
+     if [[ $type = cf ]] ; then
+        $OCUTILS/nsec.s -f "` ls HAVGsl*`" -c 145 -e $EXPVER -d ${mars_date} \
+         -r regions.nml -m $MONA  \
+          -s "$OCODBROOT/$dirname/$FDB_ORIGIN/$EXPVER/s$system/m$method/cf" \
+          -v $DAYI
+
+        $OCUTILS/nsec.s -f "` ls HAVGd20*`" -c 163 -e $EXPVER -d ${mars_date} \
+          -r regions.nml -m $MONA  \
+          -s "$OCODBROOT/$dirname/$FDB_ORIGIN/$EXPVER/s$system/m$method/cf" \
+          -v $DAYI
+     else
+        $OCUTILS/nsec.s -f "` ls HAVGsl*`" -c 145 -e $EXPVER -d ${mars_date} \
+          -r regions.nml -m $MONA  \
+          -s "$OCODBROOT/$dirname/$FDB_ORIGIN/$EXPVER/s$system/m$method/fc/$number" \
+          -v $DAYI
+        $OCUTILS/nsec.s -f "` ls HAVGd20*`" -c 163 -e $EXPVER -d ${mars_date} \
+          -r regions.nml -m $MONA  \
+          -s "$OCODBROOT/$dirname/$FDB_ORIGIN/$EXPVER/s$system/m$method/fc/$number" \
+          -v $DAYI
+     fi
+   fi
+ fi
+
+  \rm HAVGsst*
+  \rm HAVGsl*  || true
+  \rm HAVGd20* || true
+
+# Note that we do not need to process any monthly SST fields in this case: they
+# are already in MARS in a sufficiently convenient format.
+
+else
+
+  echo "Option for HOPE ocean data not in MARS no longer supported"
+  exit 1
+
+fi
+
+cd $origdir

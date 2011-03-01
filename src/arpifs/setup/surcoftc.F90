@@ -1,15 +1,5 @@
 SUBROUTINE SURCOFTC
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
-USE YOMDIM   , ONLY : NTCMAX
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMLUN   , ONLY : NULOUT
-USE YOMFFTTC , ONLY : RBASCOTC ,RBASSITC
-
-#ifdef DOC
 !**** *SURCOFTC - Computation of a basis of sinus-cosinus for independant
 !                 Fourier transforms for truncation NTCMAX.
 
@@ -52,7 +42,15 @@ USE YOMFFTTC , ONLY : RBASCOTC ,RBASSITC
 !        Original : FEB 1999
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
+USE YOMDIM   , ONLY : NTCMAX
+USE YOMGEM   , ONLY : NGPTOT
+USE YOMLUN   , ONLY : NULOUT
+USE YOMFFTTC , ONLY : RBASCOTC ,RBASSITC
 
 IMPLICIT NONE
 

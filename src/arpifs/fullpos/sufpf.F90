@@ -47,7 +47,6 @@ SUBROUTINE SUFPF
 !     R. El Khatib : 03-Feb-2009 Bugfix Filters in Arpege applied only if the
 !                    target geometry is coarser than the model one.
 !     ------------------------------------------------------------------
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

@@ -19,13 +19,18 @@ module Construct_Obs
   !   16-Jan-2008 J. de Kloe phase out integer kind i_
   !   23-Oct-2008 J. de Kloe added some code to fill nr of pulses fields
   !                          in the Mie and Rayleigh MDS
+  !   08-Jan-2010 J. de Kloe added filling of backscatter_ratio and
+  !                          Applied_ScatRatio_Method in 
+  !                          L2B%PCD_ADS%*Classification_QC
+  !                          and removed some obsolete code.
+  !   09-Feb-2010 C. Payan   intent(inout) fixed for WorkingData in
+  !                          Construct_Rayleigh_Obs and Construct_Mie_Obs
+  !
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE L2BC_DataStructure, only: L2BC_BRC_DataType, &
-                               L2B_MieRangeGateType, &
-                               L2B_RayleighRangeGateType
+  USE L2BC_DataStructure, only: L2BC_BRC_DataType
   USE L2B_Rayleigh_MDS, only: get_Rayl_nr_of_cloud_points, &
                               get_Rayl_nr_of_clear_points
   USE L2B_Mie_MDS, only: get_Mie_nr_of_cloud_points, &
@@ -41,6 +46,7 @@ module Construct_Obs
   USE Numerics, only: r8_, missing_real
   USE ErrorHandler, only: no_error, error_programming
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
+  USE AeolusConstants, only: N_range_gates
 
   !  #]
   !  #[ Parameter/Variable/Type declarations
@@ -59,14 +65,13 @@ contains
   !---------------------------------------------
   subroutine Construct_Rayleigh_Obs(WorkingData, L2B, error_flag)
     !  #[
-    TYPE(WorkingDataType),   intent(in)    :: WorkingData ! input
+    TYPE(WorkingDataType),   intent(inout) :: WorkingData ! input/output
     TYPE(L2BC_BRC_DataType), intent(inout) :: L2B         ! input/output
     integer,                 intent(out)   :: error_flag  ! output
 
     ! local variables
     integer :: r,m,class,o
     integer :: nr_cases_of_this_class
-!    TYPE(L2B_ObsRangeGateType), pointer :: L2B_ObsRangeGate  ! never used
     TYPE(Meas_Map_type),        pointer :: Map
 
     ! init
@@ -74,17 +79,21 @@ contains
     ! point to the map for shorter notation
     Map => L2B%Rayleigh_MDS%Map_of_L1B_Measurements_Used
 
-    ! algorithm:
+    ! Algorithm:
     ! -loop over the possible classes (cloud/no_cloud)
     ! -count if there are any valid measurements in this class (on any level!)
     ! -if there are some, add an observation
+    ! Also:
+    ! -store some data used for the classification stage into the PCD
+    !  (i.e. the actual used scattering ratio and 
+    !   the method used to find that value)
 
     ! remember: 
     ! not_yet_classified     = 0
     ! classified_as_cloud    = 1
     ! classified_as_no_cloud = 2
     loopclasses: DO class = 1,nr_of_classes
-
+       !  #[ count number of occurrences of this class
        nr_cases_of_this_class = 0
        measloop1: DO m=1, L2B%nr_of_measurements
           rangegateloop1: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
@@ -97,8 +106,10 @@ contains
              END IF
           END DO rangegateloop1
        END DO measloop1
-
+       !  #]
        addobs: IF (nr_cases_of_this_class .gt. 0) THEN
+          !  #[ add an observation and fill its data struct
+
           ! OK, measurements of this class are present
           ! on some level and for some measurement, somewhere in this BRC
           ! so create a new observation for it.
@@ -122,38 +133,32 @@ contains
           ! this is needed since only the observation types that
           ! contain data are defined, so the order is not know a priori
           L2B%Rayleigh_MDS%Rayleigh_Profile(o)%Obs_Type = int(class,IntAc)
+          !  #]
 
           rangegateloop2: DO r=1, WorkingData%RayleighMeas(1)%nr_of_range_gates
-             !  #[ define the Observation for this level
+             !  #[ define the Map for the Observation for this level
 
              ! count at each level how many cases we have of this class
+             ! and fill the scattering ratio value and method fields
              nr_cases_of_this_class = 0
              measloop2: DO m=1, L2B%nr_of_measurements
                 IF (WorkingData%RayleighMeas(m)%RangeGate(r)%class .eq. class) THEN
                    nr_cases_of_this_class = nr_cases_of_this_class + 1
                    ! remember which measurement contributed to this obs.
                    Map%Row(m)%Bin(r)%which_L2B_Obs = int(o,IntAuc)
+
+                   L2B%PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(m)%&
+                        L2B_Rayl_Meas_Bin_Classific(r)%backscatter_ratio = &
+                        WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio
+                   L2B%PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(m)%&
+                        L2B_Rayl_Meas_Bin_Classific(r)%Applied_ScatRatio_Method = &
+                        WorkingData%RayleighMeas(m)%RangeGate(r)%Applied_ScatRatio_Method
+                   
                 END IF
              END DO measloop2
-
              ! remember the count for this class in the work structure
-             L2B%Obs(o)%RangeGate(r)%nr_of_measurements = &
-                  nr_cases_of_this_class
-
-             ! copy some basic properties of the range-bins to the L2B%obs(:)
-             ! struct note that this is a working structure for intermediate 
-             ! results and an extra copy the Geolocation_ADS is needed
-             
-!             ! point to this ObsRangeGate for shorter notation
-!             L2B_ObsRangeGate => L2B%Obs(o)%RangeGate(r) ! not used
-             
-             ! copy the altitudes of the range gates from the Measurement
-! is this still used?
-             L2B%Obs(o)%RangeGate(r)%alt_start = &
-                  WorkingData%RayleighMeas(1)%RangeGate(r)%alt_start
-             L2B%Obs(o)%RangeGate(r)%alt_end   = &
-                  WorkingData%RayleighMeas(1)%RangeGate(r)%alt_end
-
+             WorkingData%RayleighObs(o)%RangeGate(r)%nr_of_measurements = &
+                  int(nr_cases_of_this_class,IntAs)
              !  #]
           END DO rangegateloop2
 
@@ -176,22 +181,19 @@ contains
     !  #]
   subroutine Construct_Mie_Obs(WorkingData, L2B, error_flag)
     !  #[
-    TYPE(WorkingDataType),   intent(in)    :: WorkingData ! input
+    TYPE(WorkingDataType),   intent(inout) :: WorkingData ! input/output
     TYPE(L2BC_BRC_DataType), intent(inout) :: L2B         ! input/output
     integer,                 intent(out)   :: error_flag  ! output
 
     ! local variables
     integer :: r,m,class,o
-    integer :: nr_cases_of_this_class, offset
-!    TYPE(L2B_ObsRangeGateType),  pointer :: L2B_ObsRangeGate 
+    integer :: nr_cases_of_this_class
     TYPE(Meas_Map_type), pointer :: Map
 
     ! init
     error_flag = no_error
     ! point to the map for shorter notation
     Map => L2B%Mie_MDS%Map_of_L1B_Measurements_Used
-
-    offset = L2B%Rayleigh_MDS%N_Obs_Rayleigh_Actual
 
     ! algorithm:
     ! -loop over the possible classes (cloud/no_cloud)
@@ -203,7 +205,7 @@ contains
     ! classified_as_cloud    = 1
     ! classified_as_no_cloud = 2
     loopclasses: DO class = 1,nr_of_classes
-
+       !  #[ count number of occurrences of this class
        nr_cases_of_this_class = 0
        measloop1: DO m=1, L2B%nr_of_measurements
           rangegateloop1: DO r=1, WorkingData%MieMeas(m)%nr_of_range_gates
@@ -216,8 +218,10 @@ contains
              END IF
           END DO rangegateloop1
        END DO measloop1
-
+       !  #]
        addobs: IF (nr_cases_of_this_class .gt. 0) THEN
+          !  #[ add an observation and fill its data struct
+
           ! OK, measurements of this class are present
           ! on some level and for some measurement, somewhere in this BRC
           ! so create a new observation for it.
@@ -240,34 +244,33 @@ contains
           ! this is needed since only the observation types that
           ! contain data are defined, so the order is not know a priori
           L2B%Mie_MDS%Mie_Profile(o)%Obs_Type = int(class,IntAc)
+          !  #]
 
           rangegateloop2: DO r=1, WorkingData%MieMeas(1)%nr_of_range_gates
-             !  #[ define the Observation for this level
+             !  #[ define the Map for the Observation for this level
 
              ! count at each level how many cases we have of this class
+             ! and fill the scattering ratio value and method fields
              nr_cases_of_this_class = 0
              measloop2: DO m=1, L2B%nr_of_measurements
                 IF (WorkingData%MieMeas(m)%RangeGate(r)%class .eq. class) THEN
                    nr_cases_of_this_class = nr_cases_of_this_class + 1
                    ! remember which measurement contributed to this obs.
                    Map%Row(m)%Bin(r)%which_L2B_Obs = int(o,IntAuc)
+
+                   L2B%PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(m)%&
+                        L2B_Mie_Meas_Bin_Classific(r)%backscatter_ratio = &
+                        WorkingData%MieMeas(m)%RangeGate(r)%backscatter_ratio
+                   L2B%PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(m)%&
+                        L2B_Mie_Meas_Bin_Classific(r)%Applied_ScatRatio_Method = &
+                        WorkingData%MieMeas(m)%RangeGate(r)%Applied_ScatRatio_Method
+
                 END IF
              END DO measloop2
-
-             ! remember the count for this class in the work structure
-             L2B%Obs(o+offset)%RangeGate(r)%nr_of_measurements = &
-                  nr_cases_of_this_class
-
-             ! copy some basic properties of the range-bins to the L2B%obs(:)
-             ! struct note that this is a working structure for intermediate 
-             ! results and an extra copy the Geolocation_ADS is needed
              
-             ! copy the altitudes of the range gates from the Measurement
-             L2B%Obs(o+offset)%RangeGate(r)%alt_start = &
-                  WorkingData%MieMeas(1)%RangeGate(r)%alt_start
-             L2B%Obs(o+offset)%RangeGate(r)%alt_end   = &
-                  WorkingData%MieMeas(1)%RangeGate(r)%alt_end
-
+             ! remember the count for this class in the work structure
+             WorkingData%MieObs(o)%RangeGate(r)%nr_of_measurements = &
+                  int(nr_cases_of_this_class,IntAs)
              !  #]
           END DO rangegateloop2
 
@@ -305,7 +308,8 @@ contains
     integer :: mie_nr_of_clear_points
     integer :: mie_nr_of_missing_points
 
-    rangegateloop4: DO r=1, L2B%Obs(1)%nr_of_range_gates
+    
+    rangegateloop: DO r=1,N_range_gates
        
        rayleigh_nr_of_cloud_points = &
             get_Rayl_nr_of_cloud_points(L2B%Rayleigh_MDS,r)
@@ -333,7 +337,7 @@ contains
             rayleigh_nr_of_cloud_points, rayleigh_nr_of_clear_points, &
             mie_nr_of_cloud_points, mie_nr_of_clear_points, &
             rayleigh_nr_of_cloud_points, rayleigh_nr_of_clear_points
-    END DO rangegateloop4
+    END DO rangegateloop
     
   end subroutine Print_Constructed_Obs
     !  #]

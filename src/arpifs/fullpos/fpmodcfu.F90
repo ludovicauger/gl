@@ -1,19 +1,5 @@
 SUBROUTINE FPMODCFU
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMAFN   , ONLY : GFP_CLSP ,GFP_CCP  ,GFP_CLSS ,GFP_CCSF,&
-                    &  GFP_CLSG ,GFP_CCSG ,GFP_CLSH ,GFP_CCSH
-USE YOMFPC   , ONLY : C1FPCFU
-USE YOMCFU   , ONLY : NFDCFU   ,LTFPLC   ,LTFPLS
-USE YOMGFUB  , ONLY : GFUBUF
-USE PTRGFU   , ONLY : MFPLCL   ,MFPLSL   ,MFPLCN   ,MFPLSN,&
-                    &  MFPLCG   ,MFPLSG   ,MFPLCH   ,MFPLSH 
-
-#ifdef DOC
-
 !**** *FPMODCFU*  - Preliminary modification of cumulated fluxes 
 !                   for Post-Processing
 !     PURPOSE.
@@ -54,7 +40,18 @@ USE PTRGFU   , ONLY : MFPLCL   ,MFPLSL   ,MFPLCN   ,MFPLSN,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Seity      15-Jan-2007 add Graupel and Hail
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMAFN   , ONLY : GFP_CLSP ,GFP_CCP  ,GFP_CLSS ,GFP_CCSF,&
+                    &  GFP_CLSG ,GFP_CCSG ,GFP_CLSH ,GFP_CCSH
+USE YOMFPC   , ONLY : C1FPCFU
+USE YOMCFU   , ONLY : NFDCFU   ,LTFPLC   ,LTFPLS
+USE YOMGFUB  , ONLY : GFUBUF
+USE PTRGFU   , ONLY : MFPLCL   ,MFPLSL   ,MFPLCN   ,MFPLSN,&
+                    &  MFPLCG   ,MFPLSG   ,MFPLCH   ,MFPLSH 
 
 IMPLICIT NONE
 

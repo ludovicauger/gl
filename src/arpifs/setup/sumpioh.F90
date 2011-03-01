@@ -1,7 +1,5 @@
 SUBROUTINE SUMPIOH(KFLG,KPROC,KPRIO,KFLD,KFLDOFF,KAVOID)
 
-#ifdef DOC
-
 !**** *SUMPIOH*  - SET-UP MESSAGE PASSING FOR I/O HANDLINGS
 
 !     PURPOSE.
@@ -47,7 +45,6 @@ SUBROUTINE SUMPIOH(KFLG,KPROC,KPRIO,KFLD,KFLDOFF,KAVOID)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Vignes      27-May-2010 Added optional argument KAVOID
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

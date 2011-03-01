@@ -12,7 +12,7 @@ CREATE VIEW robhdr_tc AS     // Time correlation; ROBHDR-part
          date, time,         // r/o
          obstype,            // r/o
          codetype,          // r/o
-         insttype,    // r/o
+         instrument_type,    // r/o
          retrtype,     // r/o
          areatype,          // r/o
          abnob, mapomm,      // r/o

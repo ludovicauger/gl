@@ -1,0 +1,63 @@
+%manual
+NAME
+
+  prep_couplo4.sms prepare namelists etc for coupled runs 
+
+DEPENDENT ON
+
+  previous analysis
+
+DESCRIPTION
+
+  CONSOLE
+
+  If no clue, take it easy 
+     
+METAPS 
+
+  The reason to run a separate tasks is to improve sms switching between 
+  coupled and uncoupled experiments 
+
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT 500
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <grib_def.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
+cat  >$TMPDIR/prep_couplo4  <<\_eof_prep_couplo4
+%include <prep_couplo4>
+_eof_prep_couplo4
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  prepare xml files for coupled runs
+#========================================================================
+
+# write CTM namelist, scc, smioc, jobfile
+if [[ $LCOUPLO4 = true ]] ; then
+ fclength_ctm=%FCLENGTH%  
+ prep_couplo4 ${fclength_ctm}
+fi
+
+%include <endt.h>
+%include <step2.h>

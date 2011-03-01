@@ -52,9 +52,6 @@ USE YOMGRB   , ONLY : NGRBQ
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------------
-
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP3(:,:,:), PGP2(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3(NFLSUR,NSPEC2,NVA3D)
@@ -72,6 +69,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSPDIV(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZMEANU(:), ZMEANV(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP(:,:,:)
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "einv_trans.h"
 END INTERFACE
@@ -79,8 +78,8 @@ END INTERFACE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_JB',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     -----------------------------------
 !*    1. Miscellaneous consistency checks
@@ -195,7 +194,6 @@ IF (ALLOCATED(ZMEANV)) DEALLOCATE(ZMEANV)
 IF (ALLOCATED(ZGP))    DEALLOCATE(ZGP)
 IF (ALLOCATED(IVSETSC)) DEALLOCATE(IVSETSC)
 
-IF (LHOOK) CALL DR_HOOK('ETRANSINV_JB',1,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ETRANSINV_JB',1,ZHOOK_HANDLE)
 END SUBROUTINE ETRANSINV_JB 

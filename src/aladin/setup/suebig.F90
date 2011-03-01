@@ -83,12 +83,12 @@ USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF &
 
 IMPLICIT NONE
 
-! * DUMMY:
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(0:NDLSUR,NDGSAG:NDGENG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGNORX(0:NDLSUR,NDGSAG:NDGENG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGNORY(0:NDLSUR,NDGSAG:NDGENG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGELAM(0:NDLSUR,NDGSAG:NDGENG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGELAT(0:NDLSUR,NDGSAG:NDGENG) 
+
 !      ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZREV(NGPTOTG) 
@@ -118,6 +118,8 @@ REAL(KIND=JPRB) :: ZEPS, ZGMMAX, ZGMMIN, ZGMMOY, ZGMST, ZLAM, ZMAG, ZMAGH, &
  & ZNORM, ZNORMH, ZSINLAT, ZXGEO  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!      ------------------------------------------------------------------
+
 INTERFACE
 #include "etibihie.h"
 END INTERFACE
@@ -127,11 +129,12 @@ END INTERFACE
 #include "esperee.intfb.h"
 
 !      ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEBIG',0,ZHOOK_HANDLE)
+!      ------------------------------------------------------------------
 
 !      1.INITIALISATION OF TRUNCATION ORDER FOR MAP FACTOR :
 !      ---------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEBIG',0,ZHOOK_HANDLE)
 ZEPS =1.E-10_JPRB
 
 !* JV fix for 2d model safety
@@ -558,5 +561,12 @@ IF (LOUTPUT) THEN
   WRITE (NULOUT,*) ' coefficient TEQK = ',TEQK,', TEQC = ',TEQC,', TEQH = ',TEQH
   WRITE (NULOUT,*) ' '
 ENDIF
+IF (ALLOCATED(ZREV)) DEALLOCATE(ZREV)
+IF (ALLOCATED(ZREVC)) DEALLOCATE(ZREVC)
+IF (ALLOCATED(ZREV1)) DEALLOCATE(ZREV1)
+IF (ALLOCATED(ZREVC1)) DEALLOCATE(ZREVC1)
+IF (ALLOCATED(ZREV2)) DEALLOCATE(ZREV2)
+
+!      ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEBIG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEBIG

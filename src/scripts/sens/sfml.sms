@@ -1,0 +1,57 @@
+%manual
+DESCRIPTION
+
+  sfml - Archive sensitivity forecast using MARS
+         Model levels
+
+NOTICE
+
+  Two days old stuff is archived. If there is a problem
+  with aio they must be re-created...
+%end
+%include <qsub.h>
+# QSUB -lT 300
+
+%include <step1.h>
+%include <config.h>
+%include <trap.h>
+%include <setup.h>
+%include <mars.h>
+
+#  diag   = 0/1/5,
+#  iter   = 0/3/3,
+
+marsgen $mars_check << EOF > marsshell
+verb,
+  step=%STEPS%,
+
+  archive@disp=$MARS_DISP,
+  archive@database=%MARS_DB%,
+  fdb_retrieve@database=$MARS_RETR_DB,
+  ibm_retrieve@database=%MARS_DB%,
+  ibm_retrieve@use=infrequent,
+
+  repres=sh,
+  levtype=model levels,
+  expver=$EXPVER,
+  date=$MARS_DATE,
+  time=$MARS_HOUR,
+
+  stream = sf,
+  type   = sf,
+  diag   = 1/7/9,
+  iter   = $SENSITER,
+
+  level=1/to/60,
+  param=152/130/135/138/155,
+  pass="runda"
+verb,
+  repres=gg,
+  param=133/246/247/248
+
+EOF
+
+. marsshell
+
+%include <endt.h>
+%include <step2.h>

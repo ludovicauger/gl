@@ -21,15 +21,18 @@ SUBROUTINE ECOMMJBBAL(KLEV,KSMAX,KSPEC2,PFACT,PSDIV,PSTPS,PSHUM)
 !        Original: 98-04-21
 !        C. Fischer01-03-16 new mpl message passing
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev   29-Sep-2010 phaising CY37
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY :   MYPROC
+USE YOMMP    , ONLY : MYPROC
 USE YOMTAG   , ONLY : MTAGFCE
-USE MPL_MODULE
+USE MPL_MODULE, ONLY: MPL_BROADCAST
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -40,15 +43,23 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFACT(KSPEC2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDIV(KLEV,KLEV,0:KSMAX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTPS(KLEV+1,2*KLEV,0:KSMAX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSHUM(KLEV,3*KLEV+1,0:KSMAX) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB),ALLOCATABLE :: ZBUF(:)
 
 INTEGER(KIND=JPIM) :: IBFLENR, IOFF, IOMASTER,&
  & ISZD, ISZF, ISZH, ISZT, ITAG1  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOMMJBBAL',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IBFLENR=KSPEC2+KLEV*KLEV*(KSMAX+1)+(KLEV+1)*(2*KLEV)*(KSMAX+1)&
  & +KLEV*(3*KLEV+1)*(KSMAX+1)  
 ALLOCATE(ZBUF(IBFLENR))
@@ -95,6 +106,6 @@ IF (MYPROC /= IOMASTER) THEN
   IOFF = IOFF+ISZH
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOMMJBBAL',1,ZHOOK_HANDLE)
 END SUBROUTINE ECOMMJBBAL
-

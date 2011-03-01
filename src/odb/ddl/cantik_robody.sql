@@ -9,8 +9,8 @@ READONLY;
 CREATE VIEW cantik_robody AS
   SELECT seqno,
          varno,
-         rdbflag@body,
-         anflag@body UPDATED,
-         press
+         datum_rdbflag@body,
+         datum_anflag@body UPDATED,
+         vertco_reference_1
   FROM   index, hdr, body
 ;

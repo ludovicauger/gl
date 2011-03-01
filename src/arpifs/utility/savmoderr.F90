@@ -67,10 +67,6 @@ DO js=1,NSTEP_MODERR
     YLGRID=GPMODERR(icomp)
     YLSPEC=SPMODERR(icomp)
 
-    IF (LFGMODERR .AND. NTYPE_MODERR/=5) THEN
-      CALL SELF_ADD(YLGRID,GPFGMODERR(icomp))
-      CALL SELF_ADD(YLSPEC,SPFGMODERR(icomp))
-    ENDIF
     IF (NTYPE_MODERR == 5) THEN
         clfile_diag(1:14)='spmoderdiaXXYY'
         WRITE(clfile_diag(11:12),'(I2.2)')NUPTRA
@@ -80,6 +76,11 @@ DO js=1,NSTEP_MODERR
         CALL SELF_ADD(YLSPEC,SPMODERR_HYB(icomp))
         write(nulout,*) 'nstep of moderr saving:',nstep
         call spectral_norm(ylspec,' savmoderr: before writing reconstructed increments to file')
+    ELSE
+      IF (LFGMODERR) THEN
+        CALL SELF_ADD(YLGRID,GPFGMODERR(icomp))
+        CALL SELF_ADD(YLSPEC,SPFGMODERR(icomp))
+      ENDIF
     ENDIF
     clfile(1:14)='spmoderrinXXYY'
     WRITE(clfile(11:12),'(I2.2)')NUPTRA

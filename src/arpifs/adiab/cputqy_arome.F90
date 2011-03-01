@@ -1,4 +1,4 @@
-SUBROUTINE CPUTQY_AROME ( KPROMA, KSTART, KPROF, KFLEV, PDT, KPGFL, KPTR, &
+SUBROUTINE CPUTQY_AROME ( KPROMA, KSTART, KPROF, KFLEV, PDT, KPGFL, &
  !  Pointeurs
  & KSLB1U9,KSLB1V9,KSLB1T9,KSLB1GFL9,KSLB1VD9, &
  !  Variables 2D Input
@@ -61,7 +61,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPGFL(YGFL%NUMFLDS)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPTR(YGFL%NUMFLDS)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSLB1U9
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSLB1V9
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSLB1T9
@@ -87,7 +86,7 @@ REAL(KIND=JPRB),DIMENSION(:,:),    POINTER :: ZUT1
 REAL(KIND=JPRB),DIMENSION(:,:),    POINTER :: ZVT1
 REAL(KIND=JPRB),DIMENSION(:,:),    POINTER :: ZDT1
 
-INTEGER(KIND=JPIM) :: JLEV, JROF, JGFL, IPGFL, IPTR
+INTEGER(KIND=JPIM) :: JLEV, JROF, JGFL, IPGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
@@ -129,18 +128,20 @@ ENDDO
 !  ------------------------------------------------------------
 !   2. CALCUL DE L'EVOLUTION DES GFL ( HYDROMETEORES et EXTRA-GFL ) 
 !  ------------------------------------------------------------
+
+! should be identical to what is in CPUTQY.
+
 IF (LSLAG) THEN
-       ! Increment PGFLT1 for non-advected GFL, PB1 for advected GFL.
+  ! Increment PGFLT1 for non-advected GFL, PB1 for advected GFL.
   DO JGFL=1,YGFL%NUMFLDS
     IF (YGFLC(JGFL)%LT1) THEN
       IF (YGFLC(JGFL)%LADV) THEN
         IPGFL=KPGFL(YGFLC(JGFL)%MP1)
-        IPTR =KPTR(YGFLC(JGFL)%MP1)
         DO JLEV=1,KFLEV
           DO JROF=KSTART,KPROF
             PB1(JROF,KSLB1GFL9+IPGFL+JLEV-NFLSA)= &
              & PB1(JROF,KSLB1GFL9+IPGFL+JLEV-NFLSA) &
-             & + PDT*PTENDGFL(JROF,JLEV,IPTR)
+             & + PDT*PTENDGFL(JROF,JLEV,YGFLC(JGFL)%MP1)
           ENDDO
         ENDDO
       ELSE
@@ -148,7 +149,7 @@ IF (LSLAG) THEN
           DO JROF=KSTART,KPROF
             PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)= &
              & PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1) &
-             & + PDT*PTENDGFL(JROF,JLEV,IPTR)
+             & + PDT*PTENDGFL(JROF,JLEV,YGFLC(JGFL)%MP1)
           ENDDO
         ENDDO
       ENDIF
@@ -158,12 +159,11 @@ ELSE
   ! Increment PGFLT1.
   DO JGFL=1,YGFL%NUMFLDS
     IF (YGFLC(JGFL)%LT1) THEN
-      IPTR=KPTR(YGFLC(JGFL)%MP1)
       DO JLEV=1,KFLEV
         DO JROF=KSTART,KPROF
           PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)= &
            & PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1) &
-           & + PDT*PTENDGFL(JROF,JLEV,IPTR)
+           & + PDT*PTENDGFL(JROF,JLEV,YGFLC(JGFL)%MP1)
         ENDDO
       ENDDO
     ENDIF  ! End of non-zero diabatic tendency for this GFL

@@ -7,7 +7,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPMXLE
-USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LSLAG    ,LGUESS   ,LOBS     ,&
+USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LSLAG    ,LGUESS,&
  & LALLOPR  ,LELAM    ,LRETCFOU ,LWRTCFOU ,LNHDYN
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT
@@ -40,7 +40,6 @@ USE YOMPHY   , ONLY : LRRMES
 USE YOEAERD  , ONLY : CVDAES   ,CVDAEL   ,CVDAEU   ,CVDAED
 USE YOMAERD15, ONLY : CVDAES15 ,CVDAEL15 ,CVDAEU15 ,CVDAED15, CVDAEF15
 USE YOEOVLP  , ONLY : RA1OVLP
-USE YOECND   , ONLY : CEVAPCU
 USE YOECLD   , ONLY : CETA
 USE YOEPHY   , ONLY : LAGPHY
 USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND
@@ -198,6 +197,7 @@ USE YOM_YGFL , ONLY : NGFL_EXT
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   30-Jun-2008 J. Masek   Auxiliary quantities for SLHD interpolators.
 !   K. Yessad (Sep 2008): LREGETA -> LREGETA + LVFE_REGETA.
+!   A. Fouilloux (sep 2009) : remove call to sualobs
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -211,7 +211,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "sualdyn.intfb.h"
-#include "sualobs.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -505,8 +504,6 @@ ENDIF
 
 !*       1.18  EC PHYSICS CONSTANTS.
 
-ALLOCATE(CEVAPCU(NFLEVG))
-IF(LLP)WRITE(IU,9) 'CEVAPCU  ',SIZE(CEVAPCU),SHAPE(CEVAPCU)
 ALLOCATE(CETA(NFLEVG))
 IF(LLP)WRITE(IU,9) 'CETA     ',SIZE(CETA),SHAPE(CETA)
 ALLOCATE(CVDAES(NFLEVG+1))
@@ -581,9 +578,6 @@ ENDIF
 !              OBSERVATIONS,GUESS.
 !              -------------------
 
-IF(LOBS) THEN
-  CALL SUALOBS
-ENDIF
 
 ! Initialise lock of OpenMP
 CALL OML_INIT_LOCK()

@@ -244,7 +244,6 @@ INTEGER(KIND=JPIM), PARAMETER :: JP_HDRFLAG_PREDICTED=2
 !    integer(IntAuc)              :: value
 !    integer(i_)                  :: error_flag
     character(len=4)   :: cl_str_value
-    integer(kind=jpis) :: ivalue
     integer(kind=jpim) :: i_error_flag
 
 ! Dummy outputs from Aeolus L2B processor
@@ -367,7 +366,7 @@ REAL(KIND=JPRB)    :: zdummy_zmid
          IF (LHOOK) CALL DR_HOOK('AEOLUS_L2BP_WRAPPER_MOD:AEOLUS_L2BP_WRAPPER',1,ZHOOK_HANDLE)
          RETURN
       ELSE
-         write (NULOUT,*) 'aeolus_l2bp_wrapper: aeolus_l2bp_primary_ec returns ok' != ', ivalue
+         write (NULOUT,*) 'aeolus_l2bp_wrapper: aeolus_l2bp_primary_ec returns ok'
       ENDIF
 
 

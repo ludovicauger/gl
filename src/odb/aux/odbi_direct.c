@@ -387,51 +387,54 @@ void *ODBI_connect(const char *dbname,
 
       f_odb_io_method_(&db->handle, &db->io_method);
     }
-
-    db->npools = npools;
-    CALLOC(db->poolstat, 1+npools); /* Implies ODBI_POOL_UNLOADED; 
-				       The "1+" is just to allow direct accessing with poolno=[1..npools] */
-    db->nquery = 0;
-    db->query = NULL;
-    db->swapbytes = 0;
-    db->tables = NULL;
-
-    if (fast_odbsql) {
-      const char **tblname = ODBc_get_tablenames(db->handle, &ntables);
-      if (tblname && ntables > 0) {
-	int jt;
+    if (db-> handle <=0) { /* database not found */
+      FREE(db);
+      db = NULL;
+    } else {
+      db->npools = npools;
+      CALLOC(db->poolstat, 1+npools); /* Implies ODBI_POOL_UNLOADED; 
+					 The "1+" is just to allow direct accessing with poolno=[1..npools] */
+      db->nquery = 0;
+      db->query = NULL;
+      db->swapbytes = 0;
+      db->tables = NULL;
+      
+      if (fast_odbsql) {
+	const char **tblname = ODBc_get_tablenames(db->handle, &ntables);
+	if (tblname && ntables > 0) {
+	  int jt;
+	  CALLOC(db->tables, ntables);
+	  for (jt=0; jt<ntables; jt++) db->tables[jt] = STRDUP(tblname[jt]);
+	}
+      }
+      else {
+	char *token = NULL;
+	char *saved = NULL;
+	int maxcols = ODB_maxcols();
+	int jt, len;
+	len = max_name_len * maxcols;
+	
+	ALLOC(saved, len * maxcols + 1);
+	f_odb_get_tablenames_(&db->handle, saved, &ntables
+			      /* Hidden arguments */
+			      , len
+			      );
+	
 	CALLOC(db->tables, ntables);
-	for (jt=0; jt<ntables; jt++) db->tables[jt] = STRDUP(tblname[jt]);
+	
+	token = strtok(saved,ODB_tag_delim);
+	jt = 0;
+	while (token) {
+	  db->tables[jt++] = STRDUP(token);
+	  token = strtok(NULL,ODB_tag_delim);
+	}
+	FREE(saved);
       }
-    }
-    else {
-      char *token = NULL;
-      char *saved = NULL;
-      int maxcols = ODB_maxcols();
-      int jt, len;
-      len = max_name_len * maxcols;
       
-      ALLOC(saved, len * maxcols + 1);
-      f_odb_get_tablenames_(&db->handle, saved, &ntables
-			    /* Hidden arguments */
-			    , len
-			    );
-      
-      CALLOC(db->tables, ntables);
-      
-      token = strtok(saved,ODB_tag_delim);
-      jt = 0;
-      while (token) {
-	db->tables[jt++] = STRDUP(token);
-	token = strtok(NULL,ODB_tag_delim);
-      }
-      FREE(saved);
-    }
-
-    db->ntables = ntables;
-
+      db->ntables = ntables;
+    }  
   } /* if (dbname) */
-
+    
   DRHOOK_END(0);
   return db;
 }
@@ -911,7 +914,7 @@ int ODBI_execute(void *vq)
 }
 
 
-int ODBI_fetchrow_array(void *vq,
+int ODBI_fetchonerow_array(void *vq,
 			int *nrows,
 			int *ncols,
 			double d[],
@@ -919,7 +922,7 @@ int ODBI_fetchrow_array(void *vq,
 {
   ODBI_query_t *q = vq;
   int rc = 0;
-  DRHOOK_START(ODBI_fetchrow_array);
+  DRHOOK_START(ODBI_fetchonerow_array);
   if (nrows) *nrows = 0;
   if (ncols) *ncols = 0;
   if (q && d) {
@@ -951,7 +954,7 @@ int ODBI_fetchrow_array(void *vq,
 #if 0
       {
 	fprintf(stderr,
-		"ODBI_fetchrow_array@f_odb_copydata_[1]> rc=%d, row_chunk=%d, maxrows=%d, nrows=%d, row_offset=%d\n",
+		"ODBI_fetchonerow_array@f_odb_copydata_[1]> rc=%d, row_chunk=%d, maxrows=%d, nrows=%d, row_offset=%d\n",
 		rc, row_chunk, maxrows, q->nrows, q->row_offset);
       }
 #endif
@@ -964,7 +967,7 @@ int ODBI_fetchrow_array(void *vq,
 #if 0
       {
 	fprintf(stderr,
-		"ODBI_fetchrow_array@f_odb_copydata_[2]< rc=%d, row_chunk=%d, maxrows=%d, nrows=%d, row_offset=%d\n",
+		"ODBI_fetchonerow_array@f_odb_copydata_[2]< rc=%d, row_chunk=%d, maxrows=%d, nrows=%d, row_offset=%d\n",
 		rc, row_chunk, maxrows, q->nrows, q->row_offset);
       }
 #endif
@@ -975,6 +978,48 @@ int ODBI_fetchrow_array(void *vq,
   return rc;
 }
 
+int ODBI_fetchrow_array(void *vq,
+			int *nrows,
+			int *ncols,
+			double d[],
+			int nd)
+{
+  ODBI_query_t *q = vq;
+  int total_rows=0;
+  int local_rows=-1;
+  int local_cols=0;
+  int bufsize;
+  int rc = 0;
+
+  DRHOOK_START(ODBI_fetchrow_array);
+  if (q && d) {
+    if (*nrows) local_rows = *nrows;
+    if (*ncols) local_cols = *ncols;
+ 
+    if (local_rows < 0 ) { /* fetch pool by pool in direct mode (default mode) */
+      rc=ODBI_fetchonerow_array(vq,nrows,ncols,d,nd);
+      /* fprintf(stderr, "pool nbrows to be retrieved: %d %d\n", q->poolno, q->nrows);*/
+      total_rows += q->nrows;
+    } else {
+      bufsize = nd;
+      rc=ODBI_fetchonerow_array(vq,nrows,ncols,&d[0],bufsize);
+      while (rc > 0) {
+/*AF 16/03/09 wrong number of rows
+	total_rows += q->nrows;
+	bufsize -= q->nrows * *ncols;
+*/
+	total_rows += *nrows;
+	bufsize -= *nrows * *ncols;
+	/*	fprintf(stderr, "all nbrows to be retrieved: %d %d\n", q->poolno, q->nrows);*/
+	rc=ODBI_fetchonerow_array(vq,nrows,ncols,&d[total_rows* *ncols],bufsize);
+      }
+    }
+  }
+  if (nrows) *nrows = total_rows;
+  if (ncols) *ncols = local_cols;
+  DRHOOK_END(rc);
+  return total_rows;
+}
 
 int ODBI_finish(void *vq)
 {
@@ -996,7 +1041,7 @@ int ODBI_finish(void *vq)
 	  /* To circumvent a bug in ODB ; the bug naturally to be fixed soon ! */
 	  f_odb_release_(&QDB->handle, &q->poolno, &rc);
 	}
-      }
+      } 
     }
     if (q->poolno <= QDB->npools) q->poolno++;
     q->nrows = 0;

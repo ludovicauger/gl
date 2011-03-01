@@ -39,6 +39,7 @@ SUBROUTINE SUPHLI
 !                                  for H2O + CO2
 !        M.Janiskova   18-Mar-2008 switch for optimized TL/AD of SW radiation
 !                      01-May-2008 frequency of calling linearized LW
+!        H.Hersbach    04-Dec-2009 trigger LEPPCFLS on LVDFTRAJ
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,6 +59,7 @@ USE YOMSTA   , ONLY : STZ
 USE YOMDIM   , ONLY : NFLEVG
 USE YOPHNC   , ONLY : LERADLW2  , LH2OCO2 , LWLOPT  , LWSOPT
 USE YOELWRAD , ONLY : NLEVLWC
+USE YOMOBS   , ONLY : LVDFTRAJ
 
 IMPLICIT NONE
 
@@ -86,6 +88,7 @@ READ(NULNAM,NAMTLEVOL)
 
 LEPPCFLS = .FALSE.
 IF (LEMWAVE) LEPPCFLS = .TRUE.   ! activate 10m/2m-surface field calculation in 4D-Var rain assimilation
+IF (LVDFTRAJ)LEPPCFLS = .TRUE.   ! activate 10m/2m-surface field calculation for scatt/conventional data
 
 !*         2.     SET CONSTANTS RELATED TO WATER MIXED PHASE
 !                 ------------------------------------------

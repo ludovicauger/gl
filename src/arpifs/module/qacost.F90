@@ -9,9 +9,8 @@ MODULE QACOST
 !  LA DEFINITION DES VARIABLES EST DANS LE COMDECK "QACOSS"
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
-USE QAPABL
+USE PARKIND1, ONLY : JPRB
+USE QAPABL,   ONLY : JPNIV, JPTASM
 
 IMPLICIT NONE
 

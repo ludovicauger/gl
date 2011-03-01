@@ -1,9 +1,18 @@
-/* odbi_shared.c */
-
-/* Intended to be include from odbi_direct.c or odbi_client.c */
+/*!
+     \file odbi_shared.c
+     \brief ODBI API with functions common to Client/server and Direct access 
+     Intended to be include from odbi_direct.c or odbi_client.c or odbi_common.c
+ */
 
 #if defined(ODBI_DIRECT) || defined(ODBI_CLIENT)
 
+/*!
+  Given an SQL request, it returns the jcol column name with its associated table name (col_name\@table_name)
+
+   @param vq   ODBI query handle i.e. contains information about the current SQL query (read only).
+   @param jcol index of the column name. Note: the range is [1..ncols]
+   @return The jcol column name for the current SQL query. Please note that it also contains the table name i.e. lat\@hdr and not lat only.
+ */
 const char *ODBI_colname(const void *vq, 
 			 int jcol)
 {
@@ -17,7 +26,13 @@ const char *ODBI_colname(const void *vq,
   return colname;
 }
 
+/*!
+  Given an SQL request, it returns the jcol column nickname. The column nickname is the nickname given in the SQL query (select lat\@hdr as lat) and if not given it returns the column name.
 
+   @param vq   ODBI query handle i.e. contains information about the current SQL query (read only).
+   @param jcol index of the column nickname. Note: the range is [1..ncols]
+   @return The jcol column nickname for the current SQL query. If no nickname is defined for this column name then it returns the full column name (col_name\@table_name).
+ */
 const char *ODBI_colnickname(const void *vq, 
 			 int jcol)
 {
@@ -31,7 +46,12 @@ const char *ODBI_colnickname(const void *vq,
   return colnickname;
 }
 
-
+/*!
+  Given an SQL request, it returns the "ascii" type of the jcol column (pk1int, pk9real, string, etc.).
+   @param vq   ODBI query handle i.e. contains information about the current SQL query (read only).
+   @param jcol index of a column. Note: the range is [1..ncols]
+   @return The ODB type of the jcol column (pk1int, pk9real, string, etc.)
+ */
 const char *ODBI_coltype(const void *vq, 
 			 int jcol)
 {
@@ -45,7 +65,12 @@ const char *ODBI_coltype(const void *vq,
   return coltype;
 }
 
-
+/*!
+  Given an SQL request, it returns the type of the jcol column as a numerical value. See include/privpub.h for more details.
+   @param vq   ODBI query handle i.e. contains information about the current SQL query (read only).
+   @param jcol index of a column. Note: the range is [1..ncols]
+   @return The ODB type of the jcol column as a numerical value
+ */
 unsigned int ODBI_coltypenum(const void *vq, 
 			     int jcol)
 {
@@ -59,7 +84,11 @@ unsigned int ODBI_coltypenum(const void *vq,
   return coltypenum;
 }
 
-
+/*!
+  Return the number of columns for a given SQL query
+   @param  vq  ODBI query handle i.e. contains information about the current SQL query (read only).
+   @return The number of columns for the given SQL query
+ */
 int ODBI_ncols(const void *vq)
 {
   const ODBI_query_t *q = vq;
@@ -72,7 +101,11 @@ int ODBI_ncols(const void *vq)
   return ncols;
 }
 
-
+/*!
+  Check whether a value corresponds to NULL or not (compared to $mdi). Please note that this function is not thread safe.
+  @param d column value
+  @return 1 if d is NULL else 0
+ */
 int ODBI_is_null(double d)
 {
   int is_null;
@@ -89,7 +122,11 @@ int ODBI_is_null(double d)
   return is_null;
 }
 
-
+/*!
+  Get the IO method for a given database handle
+   @param vdb ODB database handle (ODBI_db_t)
+   @return the IO method
+ */
 int ODBI_io_method(void *vdb)
 {
   ODBI_db_t *db = vdb;
@@ -102,7 +139,11 @@ int ODBI_io_method(void *vdb)
   return io_method;
 }
 
-
+/*!
+  Return the number of pools of a given ODB database
+  @param vdb ODB database handle (ODBI_db_t)
+  @return The total number of pools
+ */
 int ODBI_npools(void *vdb)
 {
   ODBI_db_t *db = vdb;
@@ -115,7 +156,12 @@ int ODBI_npools(void *vdb)
   return npools;
 }
 
-
+/*!
+  Swap bytes (conversion little/big endian). 
+  @param v a vector of consecutive 2,4 or 8-bytes to be swapped. vlen elements of v will be swapped.
+  @param vlen length of v
+  @param elemsize set to 2,4 or 8 ==> v[] is treated as 2,4 or 8-byte vector
+ */
 void ODBI_swapbytes(void *v,
 		    int vlen,
 		    int elemsize)
@@ -139,7 +185,15 @@ void ODBI_swapbytes(void *v,
   DRHOOK_END(0);
 }
 
-
+/*!
+  Prints a column value according to its ODB type (make conversion when necessary)
+  @param fp File pointer (where to output data)
+  @param vq SQL query handle (ODBI_query_t)
+  @param jcol Column index to be printed
+  @param d value to be printed
+  @param delim Delimiter character to use
+  @param print_nulls if >0 then prints NULL if d is null (use ODBI_is_null) else prints the integer value $mdi
+ */
 void ODBI_printcol(FILE *fp,
 		   void *vq,
 		   int jcol,
@@ -209,7 +263,11 @@ double cs_walltime()
   return time_in_secs;
 }
 
-
+/*!
+  ODB timer (in seconds)
+  @param reftime reference time to use to compute the wall clock time
+  @return The time difference (in seconds) between the current time and the reference time.
+ */
 double ODBI_timer(const double *reftime)
 {
   double delta = 0;
@@ -221,13 +279,20 @@ double ODBI_timer(const double *reftime)
 }
 
 /* The following will check [when implemented] the value of ODBI_errno */
-
+/*!
+  It will print [when implemented] and error message to stderr
+  @param s error message to be printed
+ */
 void ODBI_perror(const char *s)
 {
   /* To be implemented */
 }
 
-
+/*!
+  It will check [when implemented] the error code (ODBI_error) and return an error message
+  @param errnum error code
+  @return The error message corresponding to the given error code.
+ */
 const char *ODBI_strerror(int errnum)
 {
   return (const char *)NULL; /* To be implemented */
@@ -236,7 +301,9 @@ const char *ODBI_strerror(int errnum)
 
 #else
 
-/* A dummy, when compiled alone */
+/*!
+ A dummy, when compiled alone 
+*/
 
 void dummy_ODBI_shared() { }
 

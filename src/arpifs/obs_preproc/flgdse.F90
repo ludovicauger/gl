@@ -53,9 +53,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREPORT(KRLN)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSQN 
 CHARACTER(LEN=5)  ,INTENT(IN)    :: CDFLAG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLAG
-
-!     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: IBLN, ICMFLG, IHLN, INLV, IPOS, ISQN, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

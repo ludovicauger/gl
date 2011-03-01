@@ -33,10 +33,8 @@ SUBROUTINE gpscalc_alpha2dtl(kobs,   & ! no.of observations
 
 !**   METHOD
 !     ------
-!    
 !     1) calculate the exponential decay of refractivity with nr between model levels
 !     2) evaluates the bending angle integral for each impact parameter
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -48,19 +46,15 @@ SUBROUTINE gpscalc_alpha2dtl(kobs,   & ! no.of observations
 !     -------------------------------------------------------------------------
 
 
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : RMDI 
-
 USE YOMCST   , ONLY : RPI
 
 IMPLICIT NONE
 
-
 ! subroutine args. 
-
 
 INTEGER(KIND=JPIM), INTENT(IN)  :: kobs           ! size of ob. vector
 INTEGER(KIND=JPIM), INTENT(IN)  :: klev           ! no. of refractivity levels
@@ -199,7 +193,6 @@ DO in=1,kobs
   
 
 !  initialise bending angle value   
-!   
 
    zalpha_half(:) = 0.0_JPRB
    zalpha_half_prime(:) = 0.0_JPRB
@@ -447,7 +440,6 @@ DO in=1,kobs
           &  zalpha_half_prime(iside) + zdalpha_prime
 
 
-!  
 ! change in angle made with local radius vector
 
 
@@ -476,7 +468,6 @@ DO in=1,kobs
          zdtheta = zdalpha - zdthi ! (dthi is always -ve, )
          zdtheta_prime = zdalpha_prime - zdthi_prime
  
-! 
 ! radius and sinthi value used for path-length calculation, ds = rad_over_sinthi*dtheta.
 
                            

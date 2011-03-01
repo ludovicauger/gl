@@ -45,7 +45,6 @@ SUBROUTINE CNT2
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
-USE YOMLUN   , ONLY : NULOUT
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMVAR, ONLY : LMODERR
 

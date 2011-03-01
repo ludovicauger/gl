@@ -10,7 +10,6 @@ subroutine onedvar_find_satsens( kbufr_id, ksatsens_id, kstream1d)
 
 ! 01-Mar-2007  A.Geer      : First implementation
 ! 06-Nov-2007  S.Saarinen  : Exit search loop when the 1st occurence found
-!  
 
 use parkind1, only: jpim, jprb
 use yomhook, only: lhook, dr_hook

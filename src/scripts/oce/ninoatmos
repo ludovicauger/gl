@@ -1,0 +1,271 @@
+:
+#ninoatmos               version: 20091231
+set -euxv
+
+#=======================================================================
+#
+#     Script ninoatmos
+#     ----------------
+#
+#
+#     Purpose     : calculate monthly mean atmosphere fields,
+#     -------       and write them into the seasonal data base.
+
+#
+#     Usage       : ninoatmos
+#     -----
+#
+#     Parameters  : 
+#     ----------    
+#
+#     Externals   : $OCUTILS/ninoavg.exe
+#     ---------
+#
+#=======================================================================
+set  +v
+
+# MARS retrieval of following fields as monthly means:
+#
+# 165  10m u wind
+# 166  10m v wind
+# 180  taux
+# 181  tauy
+# 164  total cloud cover
+# 176  sfc solar
+# 146  sensible
+# 147  latent
+# 177  sfc thermal
+# 151  mslp
+# 228  Total precip
+#
+# Nino indices for the following fields:
+#
+# 165  10m u wind
+# 166  10m v wind
+# 180  taux
+# 181  tauy
+# 164  total cloud cover
+# 176  sfc solar
+# 147  latent heat flux
+# 151  mslp
+# 228  total precip
+# 156  net surface heat flux (table 151)
+
+
+#   0. Set up the housekeeping details
+#   ----------------------------------
+
+paramretlist=34/146/147/151/164/165/166/176/177/180/181/228
+paramoutlist="34 147 151 164 165 166 176 180 181 228 156"
+
+fcpert=$OCFCPERT
+
+#
+# Create monlist (all complete months between FCSTART and FCSTOP)
+#
+
+year=$(substring $BASETIME 1 4)
+month=$(substring $BASETIME 5 6)
+starttime=$(newdate $BASETIME $FCSTART)
+endtime=$(newdate $BASETIME $FCSTOP)
+endyear=$(substring $endtime 1 4)
+
+if (( FCSTOP < 672 )) ; then
+  echo "Forecast is too short to create monthly means"
+  echo "No ninoatmos files created"
+%include <endt.h>
+fi
+
+typeset -Z2 mon1
+typeset -Z2 mon2
+monlist=""
+mcount=1
+mon1=$month
+yr1=$year
+
+while (( yr1 <= endyear )) ; do
+  if (( mon1 > 12 )) ; then
+     (( mon1 = mon1-12 ))
+     (( yr1  = yr1 + 1 ))
+  fi
+  (( mon2 = mon1 + 1 ))
+  (( yr2 = yr1  ))
+  if (( mon2 > 12 )) ; then
+     (( mon2 = mon2-12 ))
+     (( yr2  = yr2 + 1 ))
+  fi
+  if [[ ${yr1}${mon1}0100 -ge $starttime ]] ; then
+    [[ $endtime > ${yr2}${mon2}0000 ]] && monlist=${monlist}/$mcount
+  fi
+  (( mon1 = mon1 + 1 ))
+  (( mcount = mcount+1 )) ; (( mcount > 999 )) && exit 1
+done
+
+monlist=${monlist#/}
+
+if [[ $monlist = "" ]] ; then
+  echo "Forecast appears to be too short to create monthly means"
+  echo "Could be right, but just to be on the safe side ...."
+  exit 1
+fi
+
+echo "monlist is " $monlist
+
+FREQOUT=monthly
+if [[ $FREQOUT = "monthly" ]] ; then
+  MONA=true
+  DAYI=false
+fi
+
+type=fc
+
+
+#
+# Check and create directories in odb (new style)
+#
+
+[ -d ${OCODBROOT}/nino ] || {
+  echo "Ocean ODB not found"
+  echo "Could be a file mounting problem, or I could be on the wrong machine"
+  echo "Aborting ..."
+  exit 1
+}
+
+mars_date=$(substring $BASETIME 1 8)
+monstart=$(substring $BASETIME 5 6)
+yearstart=$(substring $BASETIME 1 4)
+
+typeset -Z2 mon
+typeset -Z5 step
+
+step=0
+year=$yearstart
+mon=$monstart
+jadd=0
+target=ATMOS
+mmstream=msmm
+
+# First we retrieve all fields for this BASETIME into a file
+# (this is a single tape mount)
+
+mars << EOF
+   retrieve,
+     stream  = $mmstream,
+     origin  = $ORIGIN,
+     system  = $OCSYSTEM,
+     method  = $OCMETHOD,
+     number  = $fcpert,
+     class   = $CLASS,
+     type    = fcmean,
+     levtype = sfc,
+     expver  = $EXPVER,
+     time    = 00,
+     date    = $mars_date,
+     param   = $paramretlist,
+     fcmonth = ${monlist},
+     grid    = AV,
+     target  = "ALL_$BASETIME"
+EOF
+
+
+
+typeset -Z2 system method
+typeset -Z3 number
+typeset -Z3 param
+system=$OCSYSTEM
+number=$fcpert
+method=$OCMETHOD
+
+# Loop over parameters; with special treatment for net surface heat flux
+
+for param in $paramoutlist ; do
+
+if [ $param -ne "156" ] ; then
+  mars << EOF
+   retrieve,
+     source  = ALL_$BASETIME,
+     stream  = $mmstream,
+     origin  = $ORIGIN,
+     system  = $OCSYSTEM,
+     method  = $OCMETHOD,
+     number  = $fcpert,
+     class   = $CLASS,
+     type    = fcmean,
+     levtype = sfc,
+     expver  = $EXPVER,
+     time    = 00,
+     date    = $mars_date,
+     param   = $param,
+     fcmonth = $monlist,
+     grid    = AV,
+     target  = "ATMOS${param}"
+EOF
+
+else
+
+  mars << EOF
+   retrieve,
+     source  = ALL_$BASETIME,
+     stream  = $mmstream,
+     origin  = $ORIGIN,
+     system  = $OCSYSTEM,
+     method  = $OCMETHOD,
+     number  = $fcpert,
+     class   = $CLASS,
+     type    = fcmean,
+     levtype = sfc,
+     expver  = $EXPVER,
+     time    = 00,
+     date    = $mars_date,
+     param   = 176,
+     fcmonth = $monlist,
+     grid    = AV,
+     fieldset= solar
+   retrieve,
+     param=177,
+     fieldset= thermal
+   retrieve,
+     param=146,
+     fieldset= sensible
+   retrieve,
+     param=147,
+     fieldset= latent
+   compute,
+     formula = "sensible + latent + solar + thermal ", fieldset = netflux
+   write,
+     fieldset = netflux,
+     target  = "ATMOS156"
+EOF
+
+  grib_set  -s gribTablesVersionNo=151,parameter=$param  \
+            ATMOS$param  ATMOS${param}_m
+  mv ATMOS${param}_m ATMOS$param
+
+fi
+
+  if [[ $param -eq 34 ]] ; then
+    mv ATMOS$param sst_mask
+  else
+
+    mv ATMOS$param nino_indata
+
+cat > namctl <<\EOF
+&NAMCTL
+  CMASKFILE='sst_mask'
+/
+EOF
+    $OCUTILS/ninoavg.exe < namctl
+
+    outdir=$OCODBROOT/nino/$FDB_ORIGIN/$EXPVER/s$system/m$method/fc/$number
+    [[ ! -d $outdir ]] && mkdir -p $outdir
+
+    mv nino_outdata $outdir/$EXPVER${mars_date}_${param}amona
+    rm -f nino_indata
+
+  fi
+
+done    # end loop on param
+ 
+ls -l
+rm -f ALL*
+

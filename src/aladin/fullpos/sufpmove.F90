@@ -1,18 +1,5 @@
 SUBROUTINE SUFPMOVE(PMUCEN,PLOCEN,PGELAM,PGELAT,KDLUX,KDGUX)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0 , ONLY   : NPROC    ,LELAM
-USE YOMDIM , ONLY   : NFLEVL   ,NFLSUR   ,NSPEC2   ,NDGUXG   ,&
- & NDLUXG   ,NDLON    ,NFLEVG  
-USE YOMLUN , ONLY   : NULOUT   ,NULNAM
-USE YOMGEM , ONLY   : NGPTOT   ,NGPTOTG  
-USE YOMMP  , ONLY   : MYPROC   ,MYSETV   ,NBSETSP
-USE YOMGC  , ONLY   : GELAM    ,GELAT
-USE YOM_YGFL , ONLY : YGFL
-USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
-
 !**** *SUFPMOVE*  - Setup post-processing horizontal translation
 
 !     Purpose.
@@ -66,17 +53,37 @@ USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 !        A.Bogatchev   08-Oct-2004 CY29 remove include  BROADCINT
 !        O.Spaniel     03-03-2006 CY31 Phasing
 !        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!        S. Martinez  : 27-Sep-2010 replace calls to BROADCINT by direct calls to
+!                                   MPL_BROADCAST
+!     ----------------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0 , ONLY   : NPROC    ,LELAM
+USE YOMDIM , ONLY   : NFLEVL   ,NFLSUR   ,NSPEC2   ,NDGUXG   ,&
+ & NDLUXG   ,NDLON    ,NFLEVG
+USE YOMLUN , ONLY   : NULOUT   ,NULNAM
+USE YOMGEM , ONLY   : NGPTOT   ,NGPTOTG
+USE YOMMP  , ONLY   : MYPROC   ,MYSETV   ,NBSETSP
+USE YOMGC  , ONLY   : GELAM    ,GELAT
+USE YOM_YGFL , ONLY : YGFL
+USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
+USE MPL_MODULE , ONLY : MPL_BROADCAST
+
 !     ----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     DUMMY :
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGELAM(KDLUX,KDGUX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGELAT(KDLUX,KDGUX) 
+
+!     ----------------------------------------------------------------------------
+
 ! IFILE  : Kind of file to open
 ! IOMASTER : Processor in charge of localization of the cyclone
 ! LLINOR : .TRUE. to read orography
@@ -114,6 +121,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGELAMG(:), ZGELATG(:)
 REAL(KIND=JPRB) :: ZTLAM(KDLUX,KDGUX), ZTLAT(KDLUX,KDGUX)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ----------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "esperee.intfb.h"
 #include "etranscub.intfb.h"
@@ -121,14 +130,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "speree.intfb.h"
 #include "suspeca.intfb.h"
 
+!     ----------------------------------------------------------------------------
+
 NAMELIST/NAMFPMOVE/IPUICOS, ILVGUESS
 
-!      -----------------------------------------------------------
+!     ----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUFPMOVE',0,ZHOOK_HANDLE)
+!     ----------------------------------------------------------------------------
 
 !*       0. PREPARATION
 !           -----------
 
-IF (LHOOK) CALL DR_HOOK('SUFPMOVE',0,ZHOOK_HANDLE)
 IOMASTER=1
 IPUICOS=1
 ILVGUESS=NFLEVG
@@ -265,7 +277,8 @@ IF (NPROC > 1) THEN
       IGP=IGP+1
     ENDDO
   ENDDO
-  CALL BROADCINT(IILOC,IDIM,IOMASTER,ITAG)
+  CALL MPL_BROADCAST(IILOC(1:IDIM),KROOT=IOMASTER,KTAG=ITAG, &
+           & CDSTRING='BROADCINT:')
   IGP=1
   DO JF=0,NFLEVG
     DO JJ=1,2
@@ -283,7 +296,8 @@ IF (NPROC > 1) THEN
       IGP=IGP+1
     ENDDO
   ENDDO
-  CALL BROADCINT(IZGELOC,IDIM,IOMASTER,ITAG)
+  CALL MPL_BROADCAST(IZGELOC(1:IDIM),KROOT=IOMASTER,KTAG=ITAG, &
+           & CDSTRING='BROADCINT:')
   IGP=1
   DO JF=0,NFLEVG
     DO JJ=0,2
@@ -343,5 +357,6 @@ CALL ETRANSCUB(PGELAT,PGELAM,KDLUX,KDGUX,ZTLO,ZTLA,IPUICOS,ZTLAT,ZTLAM)
 PGELAT(:,:)=ZTLAT(:,:)
 PGELAM(:,:)=ZTLAM(:,:)
 
+!     ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPMOVE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPMOVE

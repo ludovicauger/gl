@@ -1,0 +1,130 @@
+:
+#wave_save              version:  20100628
+set  -euxv
+
+#=======================================================================
+#
+#     Script wave_save
+#     ----------------
+#
+#     Purpose     : Save wave files to ECFS
+#     -------
+#
+#     Usage       : wave_save
+#     -----
+#
+#     Parameters  : None
+#     ----------
+#
+#=======================================================================
+set  +v
+
+cd $WDIR/wave
+
+BACKUP_LIST=""
+if [[ $OD_MODE = true ]] ; then
+  ESFfiles=$(ls ESF*) || ESFfiles=ESF
+  perfiles=$(ls $DATA/wave/${STREAM}/performance*) || perfiles=performance
+  for i in $ESFfiles $perfiles ; do
+    ii=${i##*/}
+    flag_dir=${i%%/*}    # Double percent signs to handle SMS treatment of percent signs
+    [[ $flag_dir = $ii ]] && flag_file=flag_${ii} || flag_file=${flag_dir}/flag_${ii} 
+    if [[ -f ${flag_file} && -s $i ]] ; then
+      set +e ; ecp ec:${DHSWAVE}/$ii ${ii}_${BASETIME} ; set -e
+      if [[ -s ${ii}_${BASETIME} ]] ; then
+        set +e ; emv ${ii}_${BASETIME} ec:${DHSWAVE}/. ; set -e
+      fi
+      ecp -o $i ec:${DHSWAVE}/$ii
+      \rm ${flag_file}
+    elif [[ -f $i ]] ; then
+      ii=${i##*/}
+      ecp -o $i ec:${DHSWAVE}/$ii
+    fi
+    BACKUP_LIST="$BACKUP_LIST $i"
+  done
+fi
+
+if [[ $OD_MODE = true ]] ; then
+  list="BNV BAV BFL BOS SAR INA RA2 RF2 RAJ RFJ ASA FJ2 AJ2"
+else
+  list="BNV INA"
+fi
+
+wamanlen=${WAMANLEN:=-1}
+wamfclen=${WAMFCLEN:=-1}
+
+if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
+  if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat|early_delivery) ]] ; then
+    type=4V
+  else
+    type=FG
+  fi
+else
+  type=FG
+fi
+
+data_period=6
+
+if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
+  half_period=$((data_period/2))
+  start_dtg=$(newdate  $BASETIME  -$WINDOW_OFFSET_4D)
+  current_date=$(newdate $start_dtg  +$half_period)
+  lastdate=$(newdate $start_dtg  $PERIOD_4D)
+  lastdate=$(newdate $lastdate  -$half_period)
+else
+  current_date=$(newdate $BASETIME -$WAMANLEN)
+  current_date=$(newdate $current_date  +$data_period)
+  lastdate=$BASETIME
+fi
+
+while [ $current_date -le $lastdate ] ; do
+
+  filedate=${current_date}00
+  dhsyyyymm=$(substring $current_date 1 6)
+  dhsddhh=$(substring $current_date 7 10)
+  dhswave=${DHSWAVE}/${dhsyyyymm}/${dhsddhh}
+
+  if [[ "$WAMSAR" = "yes" || "$WAMSARASS" = "true" ]] ; then
+    if [[ -f INV${filedate} ]] ; then
+      \rm -f BNV${filedate}
+      run_parallel endeinv -i INV${filedate} -b BNV${filedate}
+      mv BNV${filedate} BNV${filedate}${type}
+    fi
+    if [[ -f INA${filedate} ]] ; then
+      mv INA${filedate} INA${filedate}${type}
+      ### REMOVE THE ABOVE LINE WHEN UNCOMMENTING THE FOLLOWING 3 LINES ####
+#      \rm -f BNA${filedate}
+#      run_parallel endeinv -i INA${filedate} -b BNA${filedate}
+#      mv BNA${filedate} BNA${filedate}${type}
+    elif [[ -f ../INA${filedate} ]] ; then
+      mv ../INA${filedate} INA${filedate}${type}
+    fi
+  fi
+
+  for i in $list ; do
+    if [[ $i = BOS || $i = BNV || $i = INA ]] ; then
+      for ext in $type AN ; do
+        if [[ -f ${i}${filedate}${ext} ]] ; then
+          ecp -o $i${filedate}${ext} ec:$dhswave/$i$ext
+        fi
+      done
+    else
+      if [[ -f ${i}${filedate} ]] ; then
+        ecp -o $i${filedate} ec:$dhswave/$i
+      fi
+    fi
+  done
+
+  if [[ ${BACKUP_LIST:-""} != "" ]] ; then
+    # Back-up statistics files every 10 days
+    if [[ $dhsddhh = 0100 || $dhsddhh = 1100 || $dhsddhh = 2100 ]] ; then
+      for i in $BACKUP_LIST ; do
+        ecp $i ec:$dhswave/. || true
+      done
+    fi
+  fi
+
+  current_date=$(newdate $current_date  +$data_period)
+done
+
+exit

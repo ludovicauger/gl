@@ -1,0 +1,135 @@
+:
+#wave_runcold          version:  20090318
+set -vuxe
+#======================================================================
+#
+#  THIS JOB CREATES THE INITIAL SPECTRAL DATA FOR COUPLING
+#  EXPERIMENTS WITH THE ATMOSPHERIC MODEL.
+#
+#  PETER JANSSEN       ECMWF    FEBRUARY 1997
+#  Bjorn Hansen        ECMWF    MAY 1997      chief is created in mkabs.
+#  Jean Bidlot         ECMWF    August 1997     introduced $DATA/wave
+#
+#  Common variables are defined in wave_cldsta
+#======================================================================
+set +v
+
+pwd
+
+lfdbioout=T
+
+#======================================================================
+# 1.  Define experiment number and begin of the coldstart
+#======================================================================
+
+xidw=$EXPVER$BASETIME
+
+wamanlen=${WAMANLEN:=-1}
+wamfclen=${WAMFCLEN:=-1}
+if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
+  # coupled run
+  start_date=$BASETIME
+else
+  # stand alone run
+  start_date=$(newdate $BASETIME -$WAMANLEN)
+fi
+
+begindate=$(newdate $start_date -$WAMCOLDLENGTH)
+begindate=${begindate}0000
+enddate=${start_date}0000
+
+#======================================================================
+#
+# 2.Link waminput file,  wind file, restart and constant
+#   files to the appropriate fortran units.
+#
+#======================================================================
+
+rm -f sfcwindin specwavein logfile.* wind_forcing_time_series
+rm -f wam_namelist wam_grid_tables wam_subgrid_*
+
+ln -s ${WDIR}/wam_namelist_cold_start wam_namelist
+ln -s $DATA/$WAMRESOL/wam_grid_tables_${WAMNFRE}_${WAMNANG} wam_grid_tables
+for ip in 0 1 2
+do
+  ln -s $DATA/$WAMRESOL/wam_subgrid_${ip}_${WAMNFRE}_${WAMNANG} wam_subgrid_${ip}
+done
+ln -s ${WDIR}/SGS${begindate}_000000000000 specwavein
+
+if [[ $WAMRESOL != onegrdpt && $WAMRESOL != swamp ]] ; then
+  ln -s ${WDIR}/wam_winds_cldsta sfcwindin
+fi
+# ===================================================================
+#
+#  3.Run the wave model.
+#
+# ===================================================================
+
+if [[ $WAMRESOL = onegrdpt ]] ; then
+  rm -f out_intp out_spec
+fi
+
+failed=false
+run_parallel ${BINS}/chief > stdo.lst 2>stderr.lst || failed=true
+
+ls -ltr
+
+cat stdo.lst || true
+cat stderr.lst || true
+cat logfile.1  || true 
+
+set +vf
+if [ "${failed}" = "true" ] ; then
+   for i in logfile.*  ; do
+      [[ "$i" = "logfile." ]] || {
+      echo "======================================================" 
+      echo $i
+      cat $i
+      }
+   done
+   echo "\n\n\t\t $0  FAILED  \n\n"
+   echo "\n\n\t\t JOB  ABORTS \n\n"
+   exit 6
+fi
+set -v
+
+# copy results of one grid point run
+if [[ $WAMRESOL = onegrdpt ]] ; then
+  if [[ $WSHOST = linux_cluster ]] ; then
+    wshost=bee01
+  else
+    wshost=$WSHOST
+  fi
+
+  ext="_"$(head -1 ${DATA}/topo_swamp_depth)
+  for var in SWAMPWIND SWAMPWIND2 DTNEWWIND LTURN90
+  do
+    string=$(grep "${var} =" wam_namelist | cut -f4 -d" ")
+    lenm1=$((${#string}-1))
+    var=$(substring $string 1 $lenm1)
+    ext=${ext}_${var}
+  done
+
+  chmod 777 out_intp
+  ecrcp out_intp ${wshost}:/home/rd/${OWNER}/public/out_intp_${EXPVER}${ext}
+  chmod 777 out_spec
+  ecrcp out_spec ${wshost}:/home/rd/${OWNER}/public/out_spec_${EXPVER}${ext}
+fi
+
+
+
+#====================================================================
+#
+# 4.Remove scratch files and temporary links.
+#
+#====================================================================
+
+rm -f wam_namelist wam_grid_tables wam_subgrid_* sfcwindin
+
+ls -ltr
+
+set -v
+#======================================================================
+#   END OF COLDSTART
+#======================================================================
+set +v

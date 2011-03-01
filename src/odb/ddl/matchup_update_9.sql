@@ -12,8 +12,8 @@ CREATE VIEW matchup_update_9 AS
          entryno READONLY,          // r/o
          "/.*@update.*/"        // update (even if an MDI)
     FROM timeslot_index, index, hdr, body , update[min(9,$nmxupd)]
-   WHERE (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
-     AND status.active@hdr
-     AND status.active@body
+   WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
+     AND report_status.active@hdr
+     AND datum_status.active@body
      AND paral($pe, procid)
 ;

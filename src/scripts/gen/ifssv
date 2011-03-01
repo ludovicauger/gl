@@ -1,0 +1,91 @@
+:
+#ifssv                version:  20041208
+set  -euxv
+
+#=======================================================================
+#
+#     Script ifssv
+#     ------------
+#
+#     Purpose     : Control singular vector calculation for the SKF
+#     -------
+#
+#     Usage       : ifssv -u uptraj
+#     -----
+#
+#     parameters  : -u uptraj  - trajectory update number
+#     ----------
+#
+#=======================================================================
+set  +v
+
+USAGE="$0 -u uptraj"
+
+errflg=0
+uptraj=
+
+while getopts u: option
+do
+  case $option in
+    u) uptraj=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ "$uptraj" = "" ]] ; then
+  echo $USAGE >&2
+  echo "-u uptraj, trajectory update number, must be supplied"
+  exit 2
+fi
+
+#=======================================================================
+#   Link constant files
+#=======================================================================
+
+varconsts -u $uptraj
+
+#=======================================================================
+# Calculate NPROCA and NPROCB from NPROC
+#=======================================================================
+
+export NPROC=$NPES
+kproc=$NPROC
+. kproctoab
+export NPROCA=$ka
+export NPROCB=$kb
+
+#=======================================================================
+#   Create CCMA-database from ECMA-database using odbshuffle-procedure
+#=======================================================================
+
+create_ccma
+
+#=======================================================================
+#   Singular vector calculation
+#=======================================================================
+
+export LOZONE=.false.
+export LOZONECH=.false.
+
+ifsmin  -m hsv  -u 0
+
+#=======================================================================
+#   Save the vectors
+#=======================================================================
+
+rm $WDIR/singular_vectors.ar $WDIR/skf_vectors.ar || true
+mv fort.98 checkeig
+ar -qv singular_vectors.ar checkeig svifs svevo
+ar -qv skf_vectors.ar M[YZ]${EXPVER}???
+cp  singular_vectors.ar skf_vectors.ar $WDIR
+
+exit

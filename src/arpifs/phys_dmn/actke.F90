@@ -4,8 +4,7 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
             & PCD, PCH, PGZ0, PTS, PQS, &
             & PQICE, PQLI, PECT, PPRODTH, PNLAB, PNLABCVP ,&
             & PKTROV, PKUROV, PXTROV, PXUROV, PNBVNO,&
-            & PNEBS, PQCS, PNEBS0, PQCS0, PCOEFN , PFECT, &
-            & PBLH, KCLPH)
+            & PNEBS, PQCS, PNEBS0, PQCS0, PCOEFN , PFECT )
 
 !**** *ACTKE * - SCHEMA DE TURBULENCE TKE
 
@@ -169,8 +168,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNEBS0(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQCS0(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOEFN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFECT(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBLH(KLON) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KCLPH(KLON)
 
 !-----------------------------------------------------------------------
 
@@ -265,7 +262,7 @@ CALL ACTURB   ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
               & PQICE, PQLI,&
               & PKTROV, PKUROV, PNBVNO,&
               & ZPRODTH, PNEBS, PQCS, PCOEFN,&
-              & ZKCLS, ZECTCLS , PBLH, KCLPH)
+              & ZKCLS, ZECTCLS )
 
 PNEBS0(:,:)=PNEBS(:,:)
 PQCS0(:,:)=PQCS(:,:)

@@ -1,0 +1,66 @@
+%manual
+NAME
+
+  wconst - Create grid-dependent constant files for wave model
+
+DEPENDS ON
+
+  wamabs
+
+DESCRIPTION
+
+  Create grid-dependent constant files for wave model
+
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT 1500
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <eps.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+WAMRESOL=${WAMRESOL:-0}
+WAMNFRE=${WAMNFRE:-0}
+WAMNANG=${WAMNANG:-0}
+
+export WAMRESOL=%WAMRESOL:$WAMRESOL%
+export WAMNFRE=%WAMNFRE:$WAMNFRE%
+export WAMNANG=%WAMNANG:$WAMNANG%
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  > wave_const << \++end++
+%include <wave_const>
+++end++
+chmod u+x ./wave_const
+
+cat  > wave_create_bathymetry << \++end++
+%include <wave_create_bathymetry>
+++end++
+chmod u+x ./wave_create_bathymetry
+
+cat  >run_parallel <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x run_parallel
+
+#========================================================================
+#  Create grid-dependent constant files for wave model
+#========================================================================
+
+wave_const
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>

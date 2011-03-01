@@ -31,18 +31,15 @@ SUBROUTINE gpsro_AD(kdlen,kdbdy,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
 !           P_GEOPF5_HAT     = Adjoint Geopotential on full levels (INOUT)
 !           P_ZXPP_HAT       = Adjoint bending angle values (INOUT)  
 
-!     
 !     gpsro_AD is called from HOPAD
 
 !**   METHOD
 !     ------
-!    
 !     1) Extract the impact parameter values from ROBODY
 !     2) Copy the temperature, humidity and pressure data into temporary arrays
 !     3) Calculate the refractivity on the model (full) levels
 !     4) Calculate the "nr" product on full levels
 !     5) Evaluate the bending angles    
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -105,6 +102,18 @@ REAL(KIND=JPRB) :: Z_NR(nflevg)         ! refractive-index radius product on mod
 REAL(KIND=JPRB) :: Z_NR_HAT(nflevg)     ! ADJOINT refractive-index radius product on model levels
 REAL(KIND=JPRB) :: Z_A(K_IMXCOUNT)      ! impact parameter values
 
+! new compressibility factors
+
+REAL(KIND=JPRB) :: ZCOMP_MIX(nflevg)            ! compressibility of moist air 
+REAL(KIND=JPRB) :: ZCOMP_MIX_HAT(nflevg)            ! compressibility of moist air 
+REAL(KIND=JPRB) :: ZCOMP_DRY_INV(nflevg)        ! inverse of comp. of dry air
+REAL(KIND=JPRB) :: ZCOMP_DRY_INV_HAT(nflevg)        ! inverse of comp. of dry air
+REAL(KIND=JPRB) :: ZCOMP_WET_INV(nflevg)        ! inverse of comp. of water vap.
+REAL(KIND=JPRB) :: ZCOMP_WET_INV_HAT(nflevg)        ! inverse of comp. of water vap.
+
+
+#include "gpscalc_compress.intfb.h"
+#include "gpscalc_compressad.intfb.h"
 #include "gpscalc_refrac.intfb.h"
 #include "gpscalc_nr.intfb.h"
 #include "gpscalc_refracad.intfb.h"
@@ -123,6 +132,9 @@ zg_hat(:)     = 0.0_JPRB
 Z_REFRAC_HAT(:) = 0.0_JPRB
 Z_NR_HAT(:)     = 0.0_JPRB
 Z_ALPHA_HAT(:)  = 0.0_JPRB
+ZCOMP_MIX_HAT(:) = 0.0_JPRB
+ZCOMP_DRY_INV_HAT(:) = 0.0_JPRB
+ZCOMP_WET_INV_HAT(:) = 0.0_JPRB
 
 ! loop through each ob
 
@@ -172,22 +184,37 @@ DO i = 1, klen
       
   ENDDO        
                
+
+! calculate the compressibility factors 
+ 
+  CALL gpscalc_compress(nflevg, &
+   & Z_PRES, &
+   & Z_TEMP, &
+   & Z_Q,     &
+   & ZCOMP_MIX, &
+   & ZCOMP_DRY_INV, &
+   & ZCOMP_WET_INV)            
+ 
 ! calculate the refractivity on model levels
 
   CALL gpscalc_refrac(nflevg, &
    & Z_PRES, &
    & Z_TEMP, &
-   & Z_Q,     &
+   & Z_Q, & 
+   & ZCOMP_DRY_INV, &
+   & ZCOMP_WET_INV, &     
    & Z_REFRAC)  ! output   
-   
-! calculate the refractive index - radius product
 
+! calculate the nr product and geometric heights
+   
   CALL gpscalc_nr(nflevg, &
    & Z_ROC,     &
    & Z_LAT,     &
    & zg,      &
    & Z_REFRAC,  &
+   & ZCOMP_MIX, &   
    & Z_NR)  
+
 
 ! now do the adjoint bit
 
@@ -201,7 +228,7 @@ DO i = 1, klen
    & Z_REFRAC,   &
    & Z_REFRAC_HAT, &
    & Z_NR,       &
-   & Z_NR_HAT, &
+   & Z_NR_HAT, &   
    & Z_ALPHA_HAT)   
            
 ! alpha_hat(:) should now be zero 
@@ -213,6 +240,8 @@ DO i = 1, klen
    & zg_hat, &
    & Z_REFRAC,  &
    & Z_REFRAC_HAT, &
+   & ZCOMP_MIX, &   
+   & ZCOMP_MIX_HAT, &         
    & Z_NR_HAT)  
 
 ! nr_hat(:) should now be zero
@@ -224,9 +253,26 @@ DO i = 1, klen
    & Z_TEMP_HAT, &
    & Z_Q,       &
    & Z_Q_HAT, &
+   & ZCOMP_DRY_INV, &
+   & ZCOMP_DRY_INV_HAT, &
+   & ZCOMP_WET_INV, &     
+   & ZCOMP_WET_INV_HAT, &        
    & Z_REFRAC_HAT)     
 
 ! refrac_hat(:) should now be zero
+
+! calculate the compressibility factors 
+ 
+  CALL gpscalc_compressad(nflevg, &
+   & Z_PRES, &
+   & Z_PRES_HAT, &
+   & Z_TEMP, &
+   & Z_TEMP_HAT, &
+   & Z_Q,     &
+   & Z_Q_HAT, &
+   & ZCOMP_MIX_HAT, &
+   & ZCOMP_DRY_INV_HAT, &
+   & ZCOMP_WET_INV_HAT)   
 
   I_K = nflevg
    

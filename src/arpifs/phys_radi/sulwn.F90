@@ -44,10 +44,10 @@ SUBROUTINE SULWN
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOELW    , ONLY : MXIXT    ,NSIL     ,NIPD     ,NIPD2    ,&
+USE YOELW    , ONLY :  MXIXT    ,NSIL     ,NIPD     ,&
  & NTR      ,NTRA     ,NUA      ,NG1      ,NG1P1    ,&
  & ALWT     ,BLWT     ,PDGA     ,PDGB     ,RPTYPE   ,&
  & RETYPE   ,RO1H     ,RO2H     ,RO3T     ,RPIALF0  ,&
@@ -1169,7 +1169,6 @@ BLWT(8,:)= (/-0.108482E-03_JPRB,0.258096E-05_JPRB,-.814575E-06_JPRB /)
 NSIL  = 6
 !-number of intervals with Pade approximants transmission functions
 NIPD  = 8
-NIPD2 = 2*NIPD
 !-number of reference temperatures      
 NTR   = 11
 !-number of absorber amounts

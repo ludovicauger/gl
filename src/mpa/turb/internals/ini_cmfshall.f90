@@ -1,4 +1,4 @@
-!       #######################
+!     ######spl
         SUBROUTINE INI_CMFSHALL
         USE PARKIND1, ONLY : JPRB
         USE YOMHOOK , ONLY : LHOOK, DR_HOOK

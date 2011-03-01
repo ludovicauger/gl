@@ -1,10 +1,5 @@
 SUBROUTINE FOUTCNORM(LDFOUTCNORM,KU,KF,KDGL,KNMAX,CDF,PF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-#ifdef DOC
-
 !**** *FOUTCNORM*   - PRINTS NORMS ON FOURIER COEFFICIENTS OF TRANSMISSION
 !                     COEFFICIENTS
 
@@ -48,7 +43,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 

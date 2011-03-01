@@ -9,9 +9,9 @@ READONLY;
 CREATE VIEW cancer_robody AS
   SELECT seqno,
          varno,
-         anflag@body UPDATED,
-         press,
-         press_rl,
+         datum_anflag@body UPDATED,
+         vertco_reference_1,
+         vertco_reference_2,
 #ifdef CANARI
          mf_log_p,
 #endif
@@ -22,6 +22,6 @@ CREATE VIEW cancer_robody AS
 #endif
          fg_error,
          final_obs_error,
-         fg_check[1] UPDATED
+         qc_l UPDATED
   FROM   index, hdr, body, errstat
 ;

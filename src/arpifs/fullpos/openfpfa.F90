@@ -56,23 +56,25 @@ SUBROUTINE OPENFPFA(KD,KULFP,CDFPFN,KFILE,KDATE,KNLATI,KNXLON,LDFICP,LDFILAF)
 !        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !     ------------------------------------------------------------------
 
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : LNOEXTZ
-USE YOMFPC   , ONLY : CFPFMT   ,NFPCHKDAT
+USE YOMFPC   , ONLY : CFPFMT, NFPCHKDAT
 USE YOMCT0   , ONLY : LELAM
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,&
- & RDELX   ,RDELY    ,NFPLUX  ,NFPGUX
+ & RDELX   ,RDELY    ,&
+ & NFPLUX  ,NFPGUX  
 USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,LFPMAP   ,&
- & RFPMU   ,NFPMEN   ,NFPLEV   ,NFPHTYP ,NFPTTYP  ,NMFPMAX  ,&
- & FPMUCEN ,FPLOCEN  ,FPSTRET  ,FPLX    ,FPLY     ,&
- & FPLON0  ,FPLAT0   ,LFPMRT   ,FPRPK    ,FPVALH   ,FPVBH
+ & RFPMU   ,NFPMEN   ,NFPLEV   ,&
+ & NFPHTYP ,NFPTTYP  ,NMFPMAX  ,&
+ & FPMUCEN ,FPLOCEN  ,FPSTRET  ,&
+ & FPLX    ,FPLY     ,&
+ & FPLON0  ,FPLAT0   ,LFPMRT   ,FPRPK    ,FPVALH   ,&
+ & FPVBH  
 USE YOMCST   , ONLY : RPI
 USE YOMGEM   , ONLY : VP00
-
-!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 

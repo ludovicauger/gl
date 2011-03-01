@@ -56,9 +56,14 @@ USE YOMGC    , ONLY : OROG     ,OROGL    ,OROGM    ,OROGLL   ,&
  & OROGMM   ,OROGLM  
 USE YOMMP    , ONLY : MYSETV
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPOR(NSPEC2) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSPOR(1,NSPEC2)
 REAL(KIND=JPRB) :: ZRMOUT(NGPTOT,3,1)
 REAL(KIND=JPRB) :: ZSPOR2(2,NSPEC2)
@@ -70,17 +75,20 @@ INTEGER(KIND=JPIM) :: INUMLF(NPRTRV),IVSETSC(2)
 INTEGER(KIND=JPIM) :: JROCB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "einv_trans.h"
 #include "edir_trans.h"
 END INTERFACE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEOROG',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.1    INITIALIZE GRIDPOINT OROGRAPHY.
 !               -------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEOROG',0,ZHOOK_HANDLE)
 ZSPOR (1,1:NSPEC2)=PSPOR(1:NSPEC2)
 ZRMOUT=0.0_JPRB
 IVSETSC(1)=NPRTRV

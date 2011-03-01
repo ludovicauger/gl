@@ -4,11 +4,6 @@ SUBROUTINE SUESMAP(&
 ! --- OUTPUT -----------------------------------------------------------------
  & PD,PE,PF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YEMGEO    , ONLY : ELY
-USE YOMCST    , ONLY : RPI     ,RA
-
 !**** *SUESMAP*   - Initialisation of coefficients allowing spectral
 !                  multiplication by GM**2 (GM is the map factor).
  
@@ -64,14 +59,22 @@ USE YOMCST    , ONLY : RPI     ,RA
 !     --------------
      
 !     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+USE YEMGEO    , ONLY : ELY
+USE YOMCST    , ONLY : RPI     ,RA
+
+!     ------------------------------------------------------------------
                                                                                                                                                              
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
-
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PF
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZFACTOR
 

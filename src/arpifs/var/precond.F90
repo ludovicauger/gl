@@ -85,10 +85,10 @@ IF (LMPCGL) THEN
     call ABOR1('PRECOND: invalid value for kmat' )
   endif
 
+  zdp(:)=DOT_PRODUCT(YVCGLPC(1:NVCGLPC),YD_PX)
   do jk=1,NVCGLPC
-    zdp(jk) = (zevals(jk)-1.0_JPRB)*DOT_PRODUCT(YD_PX,YVCGLPC(jk))
+    zdp(jk) = (zevals(jk)-1.0_JPRB)*zdp(jk)
   enddo
-
   IF (MOD(NVCGLPC,2)==0) THEN
     istart=1
   ELSE

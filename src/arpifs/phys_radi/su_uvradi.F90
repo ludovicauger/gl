@@ -44,7 +44,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOE_UVRAD, ONLY : IPUV, JUVLAM, &
               & RK250 , RTUV1, RTUV2, RSUVB0, RAYUVB, &
-              & RTAUVA, RPIUVA, RCGUVA, RCIEAS, RUVLAM, RFCAER, RFCOZO, &
+              & RTAUVA, RPIUVA, RCGUVA, RCIEAS, RUVLAM, RFCAER, &
               & RASA  , RASB, RASC, RASD, RASE, RASF, RFA0, RFA1, &
               & RFB0  , RFB1, RFB2, RFB3, RFC0, RFC1, RFC2, RFC3, &
               & RFD0  , RFD1, RFD2, RFD3, JCOP, RXPO, RXPL 
@@ -74,7 +74,6 @@ IF (LHOOK) CALL DR_HOOK('SU_UVRADI',0,ZHOOK_HANDLE)
 ! multiplying factors for sensitivity studies
 
 RFCAER=1.0_JPRB
-RFCOZO=1.0_JPRB
 
 !-- explicit computations from 280. to 400. nm by (400-280)/(KUV-1) nm
 

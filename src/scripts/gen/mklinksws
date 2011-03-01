@@ -1,0 +1,49 @@
+:
+#mklinksws      version:   20060125
+set -euxv
+
+#=======================================================================
+#
+#    Script mklinksws
+#    ----------------
+#
+#    Purpose     : Links on workstation
+#    -------
+#
+#    Usage       : mklinksws
+#    -----
+#
+#    Parameters  : none
+#    ----------
+#
+#=======================================================================
+set +v
+
+#=======================================================================
+#  ERA40 radiosonde bias tables.
+#=======================================================================
+
+OBPATH=${OBPATH:=ops}
+
+if [[ $OBPATH = era40 || $RSTBIAS_TS = true ]] ; then
+  TDIR=$ERAPRODUCTS/$EXPVER/rsbias_table
+  CHECK_DIR $TDIR
+
+  rm  -f $TDIR/country.t $TDIR/switctl.t $TDIR/stgroup.t
+  rm  -f $TDIR/biascor.t $TDIR/stat.tab
+
+  ln  -s $XDATA/$IFS_CYCLE/era40/rsbias/country.t  $TDIR/country.t
+  ln  -s $XDATA/$IFS_CYCLE/era40/rsbias/switctl.t  $TDIR/switctl.t
+  ln  -s $XDATA/$IFS_CYCLE/era40/rsbias/stgroup.t  $TDIR/stgroup.t
+  ln  -s $XDATA/$IFS_CYCLE/era40/rsbias/biascor.t  $TDIR/biascor.t
+  ln  -s $XDATA/$IFS_CYCLE/era40/rsbias/stat.tab   $TDIR/stat.tab
+
+  [[ -f $TDIR/country.t ]]     ||  exit 1
+  [[ -f $TDIR/switctl.t ]]     ||  exit 1
+  [[ -f $TDIR/stgroup.t ]]     ||  exit 1
+  [[ -f $TDIR/biascor.t ]]     ||  exit 1
+  [[ -f $TDIR/stat.tab  ]]     ||  exit 1
+
+fi
+
+exit

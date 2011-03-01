@@ -53,6 +53,7 @@ Subroutine rttov_integratesource_tl (&
   !  1.4       11/2004   Clean-up            (P. Bauer)
   !  1.5       11/2007   RTTOV9 version      (A. Geer)
   !  1.6       07/2008   Speed-ups / tidied  (A. Geer)
+  !  1.7       03/2010   Use mclayer rather than min_ssa (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -112,8 +113,8 @@ Subroutine rttov_integratesource_tl (&
   do ichan = 1, nchannels
      iprof = lprofiles (ichan)
     
-     if (scatt_aux % ssa   (ichan,ilayer) > min_ssa .and. & ! limit depends on mie tables 
-       & scatt_aux % cfrac (iprof)        > ccthres ) then    
+     if (ilayer >= scatt_aux % mclayer(ichan) .and. & 
+       & scatt_aux % cfrac (iprof) > ccthres ) then 
 
 !* Coefficients
      aa_tl  =  scatt_aux_tl % b0  (iprof,ilayer) - 1.5_JPRB * angles( iprof) % coszen &

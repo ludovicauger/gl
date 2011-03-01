@@ -70,7 +70,8 @@ LD2D = KCONF/100 == 2 .OR. KCONF/10 == 42 .OR. KCONF/10 == 52
 LDVFP =  (CDCONF(5:5) == 'B').OR.(CDCONF(5:5) == 'H')&
  & .OR.(CDCONF(5:5) == 'V').OR.(CDCONF(5:5) == 'T')&
  & .OR.(CDCONF(5:5) == 'S').OR.(CDCONF(5:5) == 'M')&
- & .OR.(CDCONF(5:5) == 'Z').OR.(CDCONF(5:5) == 'E')  
+ & .OR.(CDCONF(5:5) == 'Z').OR.(CDCONF(5:5) == 'E')&
+ & .OR.(CDCONF(5:5) == 'K')  
 
 LDHFP =  (CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'I').OR.(CDCONF(5:5) == 'G')&
  & .OR.(CDCONF(5:5) == 'P').OR.(CDCONF(5:5) == 'C').OR.(CDCONF(5:5) == 'X')  

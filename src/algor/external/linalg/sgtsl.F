@@ -1,4 +1,5 @@
       subroutine sgtsl(kn,pc,pd,pe,pb,kinfo)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
       integer kn,kinfo

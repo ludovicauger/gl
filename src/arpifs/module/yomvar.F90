@@ -98,6 +98,7 @@ SAVE
 ! LANOBS  : .T. ===> Compute and Store in ODB the analysis sensitivity to observations
 ! LWREINI : .T. ===> write perturbed initial file for LELAM and not LTEST
 ! LWRIBVEC: .T. ===> write random background vectors to files
+! LREABVEC: .T. ===> read  random background vectors from files
 ! LWRIEVEC: .T. ===> write eigenvectors of the Hessian to files
 ! NWRIEVEC: Maximum number of Hessian eigenvectors to write
 ! LEVECCNTL : .T. ===> write eigenvectors in control space (before CHAVARIN)
@@ -145,6 +146,8 @@ SAVE
 ! FILTEREXPO: Filtering exponent applied to trajectory fields
 ! FILTERRESOL: Filtering of trajectory fields only applied for this resolution and above
 
+! LJBIMPACT: Obs impact on Jb+Jq
+! LJCIMPACT: Obs impact on Jc
 
 !========= SIMULATED OBSERVATION EVENTS MANAGEMENT==================
 
@@ -199,7 +202,6 @@ SAVE
 ! LPROPTL: .T. => 3DFGAT through 4DVAR looping with backward TL propagation
 ! LAEOLUSAMD  : .F. = include Aeolus production of auxiliary met data
 ! LAEOLUSL2BP : .F. = include Aeolus L2B processing
-! LAEROD     : .F. = include Aerosol optical depth processing
 ! LBACKGE    : .T. = compute background error variance from an ensemble
 ! LBACKGECV    : .T. = compute background error variance from an ensemble for control variables
 ! LFEMARSF   : .T. = transform full ARPEGE file in GRIB format (to be used in femars)
@@ -282,6 +284,7 @@ LOGICAL :: L_INFO_CONVERGENCE
 LOGICAL :: LTWBGV
 LOGICAL :: LTWCGL
 LOGICAL :: LWRIBVEC
+LOGICAL :: LREABVEC
 LOGICAL :: LWRIEVEC
 LOGICAL :: LEVECCNTL
 LOGICAL :: LEVECGRIB
@@ -320,11 +323,12 @@ LOGICAL :: L_OPENMP_CV
 LOGICAL :: LPROPTL
 LOGICAL :: LAEOLUSAMD
 LOGICAL :: LAEOLUSL2BP
-LOGICAL :: LAEROD
 LOGICAL :: LBACKGE
 LOGICAL :: LBACKGECV
 LOGICAL :: LFEMARSF
 LOGICAL :: LFEMARSD
+LOGICAL :: LJBIMPACT = .false.
+LOGICAL :: LJCIMPACT = .false.
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_METHOD
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_SEED
 INTEGER(KIND=JPIM) :: N1IMP

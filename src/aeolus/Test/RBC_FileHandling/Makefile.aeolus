@@ -4,7 +4,7 @@
 #                                                       #
 #    Written by:  Jos de Kloe/David Tan                 #
 #    created:     22-Feb-2006                           #
-#    last change: 06-Apr-2007                           #
+#    last change: 27-Apr-2010                           #
 #-------------------------------------------------------#
 
 # implemented tests:
@@ -217,28 +217,43 @@ $(EXECUTABLE5):
 # The rules below make the Tenti-model versions of
 # the files needed by EXECUTABLE5 (tests 5/6/7)
 #
-$(DATAFILE1):
+$(DATAFILE1): $(TESTINGDIRRBCDATA)$(DATAFILE1)
 	@-../check_datafile_exists $(TESTINGDIRRBCDATA)$(DATAFILE1)
 	@$(LN) $(LNFLAGS) $(TESTINGDIRRBCDATA)$(DATAFILE1) $(DATAFILE1)
-$(DATAFILE2):
+$(DATAFILE2): $(TESTINGDIRRBCDATA)$(DATAFILE2)
 	@-../check_datafile_exists $(TESTINGDIRRBCDATA)$(DATAFILE2)
 	@$(LN) $(LNFLAGS) $(TESTINGDIRRBCDATA)$(DATAFILE2) $(DATAFILE2)
-$(DATAFILE3):
+$(DATAFILE3): $(TESTINGDIRRBCDATA)$(DATAFILE3)
 	@-../check_datafile_exists $(TESTINGDIRRBCDATA)$(DATAFILE3)
 	@$(LN) $(LNFLAGS) $(TESTINGDIRRBCDATA)$(DATAFILE3) $(DATAFILE3)
+
+$(TESTINGDIRRBCDATA)$(DATAFILE1):
+	cd $(TESTINGDIRRBCDATA); make -f Makefile.aeolus $(DATAFILE1)
+$(TESTINGDIRRBCDATA)$(DATAFILE2):
+	cd $(TESTINGDIRRBCDATA); make -f Makefile.aeolus $(DATAFILE2)
+$(TESTINGDIRRBCDATA)$(DATAFILE3):
+	cd $(TESTINGDIRRBCDATA); make -f Makefile.aeolus $(DATAFILE3)
+
 #
 # The rules below make the Gauss-model versions of
 # the files needed by EXECUTABLE5 (tests 8/9/10)
 #
-$(DATAFILE1GAUSS):
+$(DATAFILE1GAUSS): $(TESTINGDIRRBCDATA)$(DATAFILE1GAUSS)
 	@-../check_datafile_exists $(TESTINGDIRRBCDATA)$(DATAFILE1GAUSS)
 	@$(LN) $(LNFLAGS) $(TESTINGDIRRBCDATA)$(DATAFILE1GAUSS) $(DATAFILE1GAUSS)
-$(DATAFILE2GAUSS):
+$(DATAFILE2GAUSS): $(TESTINGDIRRBCDATA)$(DATAFILE2GAUSS)
 	@-../check_datafile_exists $(TESTINGDIRRBCDATA)$(DATAFILE2GAUSS)
 	@$(LN) $(LNFLAGS) $(TESTINGDIRRBCDATA)$(DATAFILE2GAUSS) $(DATAFILE2GAUSS)
-$(DATAFILE3GAUSS):
+$(DATAFILE3GAUSS): $(TESTINGDIRRBCDATA)$(DATAFILE3GAUSS)
 	@-../check_datafile_exists $(TESTINGDIRRBCDATA)$(DATAFILE3GAUSS)
 	@$(LN) $(LNFLAGS) $(TESTINGDIRRBCDATA)$(DATAFILE3GAUSS) $(DATAFILE3GAUSS)
+
+$(TESTINGDIRRBCDATA)$(DATAFILE1GAUSS):
+	cd $(TESTINGDIRRBCDATA); make -f Makefile.aeolus $(DATAFILE1GAUSS)
+$(TESTINGDIRRBCDATA)$(DATAFILE2GAUSS):
+	cd $(TESTINGDIRRBCDATA); make -f Makefile.aeolus $(DATAFILE2GAUSS)
+$(TESTINGDIRRBCDATA)$(DATAFILE3GAUSS):
+	cd $(TESTINGDIRRBCDATA); make -f Makefile.aeolus $(DATAFILE3GAUSS)
 
 #
 # make a symlink from the pgf90 to the g95 result for the time being

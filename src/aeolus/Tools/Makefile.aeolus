@@ -3,7 +3,7 @@
 #                                          #
 #    Written by:  Jos de Kloe              #
 #    created:     05-Aug-2005              #
-#    last change: 03-Oct-2008              #
+#    last change: 16-Mar-2009              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -74,6 +74,11 @@ clean:
 	$(RM) $(RMFLAGS) *.mod
 	$(RM) $(RMFLAGS) *.o
 	$(RM) $(RMFLAGS) *~
-	$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
+	$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
 	$(RM) $(RMFLAGS) testfile_longlines.txt linebreaking_properties.txt
+	$(RM) $(RMFLAGS) testfile_longlines2.txt
+# NOTE that this last file testfile_longlines2.txt is normally not created
+# in this Tools directory, but rather in the Test/Tools directory
+# but in case a manual test is done in this directory it may be present
+# anyway, so let's clean it.
 #--------------------------------------------------------------------

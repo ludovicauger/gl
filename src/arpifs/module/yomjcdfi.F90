@@ -23,7 +23,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: QNORM3(:,:,:)
 
 LOGICAL :: LDIVONLY
 INTEGER(KIND=JPIM) :: NSUBDFI
-REAL(KIND=JPRB) :: DFICHECK
+REAL(KIND=JPRB), ALLOCATABLE :: DFICHECK(:)
 
 ! RSUMJCDFI*:   Arrays containing the contribution of a given processor
 !               to the Jc-DFI cost function (summed in EVCOST)

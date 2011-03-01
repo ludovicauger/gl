@@ -1,5 +1,5 @@
 SUBROUTINE PPUV10M(&
- & KPROMA,KIDIA,KFDIA,KFLEV,LDNEUTRAL,LDRELCURR,PINTH,&
+ & KPROMA,KIDIA,KFDIA,LDNEUTRAL,LDRELCURR,PINTH,&
  & PUB,PVB,PAPHI,&
  & PRI,PBN,PBM,PU0,PV0,&
  & PU10M,PV10M)  
@@ -15,7 +15,7 @@ SUBROUTINE PPUV10M(&
 !**   INTERFACE
 !     ---------
 !       *CALL* *PPUV10M(
-!     C                 KPROMA,KIDIA,KFDIA,KFLEV,LDNEUTRAL,LDRELCURR,PINTH,
+!     C                 KPROMA,KIDIA,KFDIA,LDNEUTRAL,LDRELCURR,PINTH,
 !     I                 PUB,PVB,PAPHI,
 !     I                 PRI,PBN,ZBM,
 !     O                 PU10M,PV10M)
@@ -26,7 +26,6 @@ SUBROUTINE PPUV10M(&
 !        KPROMA                    - HORIZONTAL DIMENSION.             (INPUT-C)
 !        KIDIA                     - INDEX OF START POINT              (INPUT-C)
 !        KFDIA                     - INDEX OF END   POINT              (INPUT-C)
-!        KFLEV                     - NUMBER OF INPUT PRESSURE LEVELS   (INPUT-C)
 !        LDNEUTRAL                 - CONTROL TYPE OF OUTPUT WINDS      (INPUT-C)
 !                                    FALSE: REAL WIND,                 (INPUT-C)
 !                                    TRUE : EQUIVALENT NEUTRAL WIND
@@ -84,7 +83,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KFLEV ! Argument NOT used
 LOGICAL,           INTENT(IN)    :: LDNEUTRAL
 LOGICAL,           INTENT(IN)    :: LDRELCURR
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PINTH(KPROMA) 

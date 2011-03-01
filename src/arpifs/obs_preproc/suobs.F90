@@ -78,6 +78,8 @@ USE YOMDB    , ONLY : NPOOLS_ECMA
 USE MPL_MODULE , ONLY : MPL_END
 USE OML_MOD, ONLY : OML_INIT, OML_INIT_LOCK
 USE YOMCOSJO   , ONLY : LOBSCOR,LOBSCORDIAG
+USE YOMSC2   , ONLY : NFLDOBB1
+USE MODULE_OBB1_MIX,ONLY : SUOBB
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IANCDY &
@@ -136,7 +138,6 @@ END INTERFACE
 !*       1.0  set-up analysis constants
 
 IF (LHOOK) CALL DR_HOOK('SUOBS',0,ZHOOK_HANDLE)
-CALL GSTATS(1880,0)
 CALL SUANCT
 
 !*       1.1   define run
@@ -152,6 +153,10 @@ CALL SUSATRET
 !*       1.2.1  set-up obs. (cma) array variables' numbers
 
 CALL SUVNMB(NULOUT)
+
+!*       1.2.2  set-up dimension and pointers for horizontal interpolation
+
+CALL SUOBB(NFLDOBB1)
 
 !*       1.2.3  set-up observation flag constants
 
@@ -201,7 +206,6 @@ ENDIF
 
 WRITE(NULOUT,'(''        PRINT RUN DESCRIPTION '')')
 CALL PREAMB
-CALL GSTATS(1880,1)
 !     ------------------------------------------------------------------
 !*       2.       GET OBSERVATIONS INTO MEMORY
 !                 ----------------------------

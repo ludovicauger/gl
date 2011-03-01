@@ -1,0 +1,262 @@
+:
+#moments         version:  20060920
+set -euxv
+
+#=======================================================================
+#
+#     Script moments    
+#     --------------    
+#                         
+#     Purpose     : monthly moments (variances & covariances)
+#     -------              
+#                               
+#     Usage       : moments  [-m mode]
+#                 
+#                                            
+#     Parameters  : -m mode   - can be 'ml', 'pl', or 'sfc'
+#                                                                
+#=======================================================================
+set +v 
+
+USAGE="$0  [-m mode]"
+
+errflg=0
+
+while getopts m:  option
+do
+  case $option in
+    m) mode=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ $mode != @(ml|pl|sfc|is) ]] ; then
+  echo $USAGE >&2
+  echo "Invalid value for parameter 'mode'"
+  echo "Valid values are 'ml', 'pl', 'sfc' or 'is'"
+  exit 2
+fi
+
+#======================================================================
+#   Some directories and environment variables
+#======================================================================
+
+GRBDIR=$ERAPRODUCTS/$EXPVER/endmonth
+CHECK_DIR $GRBDIR
+export CONFIG_INTERP=FILEIO
+
+BINDIR=/era/work/monthly/bin
+
+PRNT=.false.
+
+
+#=======================================================================
+#   Define year, month and number of days in month
+#=======================================================================
+eomdate=$( newdate  $BASETIME  -24 )
+YYYYMM=$( substring  $eomdate  1  6 )
+  YYYY=$( substring  $eomdate  1  4 )
+    MM=$( substring  $eomdate  5  6 )
+
+#=======================================================================
+#   ECFS directories
+#=======================================================================
+
+ECFMON=$FDBASE/clim/monthly/$YYYY
+GRIBEX_CHECK=ON
+export GRIBEX_CHECK
+
+D1=01
+ND=$(/era/intprod/bin/ndays_in_month $MM $YYYY)
+echo "present year/month: YYYYMM YYYY MM and ND will be:" $YYYYMM $YYYY $MM $ND
+
+
+#=======================================================================
+#   Model levels:
+#=======================================================================
+if   [[ $mode = ml ]] ; then
+
+   echo 'no variances/covariances made at the model levels'
+   exit
+  
+elif [[ $mode = pl ]] ; then  
+
+cat > marsaplg <<@@
+    RETRIEVE,
+      CLASS      = $CLASS,
+      TYPE       = AN,
+      STREAM     = DA,
+      EXPVER     = $EXPVER,
+      LEVTYPE    = PL,
+      LEVELIST   = 1000/925/850/775/700/600/500/400/300/250/200/150/100/70/50/30/20/10/7/5/3/2/1,
+      PARAM      = 060/129/130/131/132/133/135/157/203,
+      DATE       = $YYYY$MM$D1/TO/$YYYY$MM$ND,
+      TIME       = 0000/1200,
+      GRID       = 80,
+      GAUSSIAN   = REDUCED,
+      STEP       = 00,
+      TARGET     = "$GRBDIR/${EXPVER}_aplg_$YYYY$MM"
+@@      
+
+    if [ -s $GRBDIR/${EXPVER}_aplg_$YYYY$MM ]
+    then
+      echo  $GRBDIR/${EXPVER}_aplg_$YYYY$MM 'exists'
+    else
+      mars < marsaplg
+    fi
+    rm -f marsaplg
+
+
+cat > namome <<@@
+ &namo 
+        lulog=6,print=$PRNT,printio=$PRNT,nlev=23,
+        mars_file='$GRBDIR/${EXPVER}_aplg_$YYYY$MM',
+        msda_file='$GRBDIR/${EXPVER}_anpl_msda_$YYYY$MM',
+        msdc_file='$GRBDIR/${EXPVER}_anpl_msdc_$YYYY$MM',
+        year=$YYYY,month=$MM,
+@@
+
+    $BINDIR/variances_plev < namome
+
+  D1=01
+  cat >  marsarchvapl <<@@
+   ARCHIVE,
+    class      = $CLASS,
+    type       = an,
+    stream     = msdc,
+    repres     = gg,
+    expver     = $EXPVER,
+    LEVTYPE    = PL,
+    LEVELIST   = 1000/925/850/775/700/600/500/400/300/250/200/150/100/70/50/30/20/10/7/5/3/2/1,
+    PARAM      = 060/129/130/131/132/133/135/157/203,
+    date       = $YYYY$MM$D1,
+    time       = 0000/1200,
+    step       = 00,
+    SOURCE     = "$GRBDIR/${EXPVER}_anpl_msdc_$YYYY$MM'"
+@@
+  mars < marsarchvapl
+  rm -f  marsarchvapl 
+
+  cat >  marsarchvapl <<@@
+   ARCHIVE,
+    class      = $CLASS,
+    type       = an,
+    stream     = msda,
+    repres     = gg,
+    expver     = $EXPVER,
+    LEVTYPE    = PL,
+    LEVELIST   = 1000/925/850/775/700/600/500/400/300/250/200/150/100/70/50/30/20/10/7/5/3/2/1,
+    PARAM      = 060/129/130/131/132/133/135/157/203,
+    date       = $YYYY$MM$D1,
+    time       = 0000,
+    step       = 00,
+    SOURCE     = "$GRBDIR/${EXPVER}_anpl_msda_$YYYY$MM'"
+@@
+  mars < marsarchvapl
+  rm -f  marsarchvapl 
+  rm -f $GRBDIR/${EXPVER}_aplg_$YYYY$MM $GRBDIR/${EXPVER}_aplg_$YYYY$MM.key
+
+elif [[ $mode = sfc ]] ; then  
+
+cat > marsansf <<@@
+   RETRIEVE,
+     CLASS      = $CLASS,
+     TYPE       = AN,
+     STREAM     = DA,
+     EXPVER     = $EXPVER,
+     REPRES     = GG,
+     LEVTYPE    = SFC,
+     PARAM      = 027/028/029/030/031/032/033/034/035/036/
+                  037/038/039/040/041/042/129/136/137/139/
+                  141/148/151/160/161/162/163/164/165/166/
+                  167/168/170/172/173/174/183/186/187/188/
+                  198/206/234/235/236/238,
+     DATE       = $YYYY$MM$D1/TO/$YYYY$MM$ND,
+     TIME       = 0000/0600/1200/1800,
+     STEP       = 00,
+     TARGET     = "$GRBDIR/${EXPVER}_ansf_$YYYY$MM"
+@@     
+     
+   if [ -s $GRBDIR/${EXPVER}_ansf_$YYYY$MM ]
+   then
+    echo  $GRBDIR/${EXPVER}_ansf_$YYYY$MM 'exists'
+   else
+     mars < marsansf
+   fi
+   rm -f marsansf
+     
+     
+cat > namvar <<@@
+ &namvar 
+        lulog=6,print=$PRNT,print=$PRNT,
+        mars_file='$GRBDIR/${EXPVER}_ansf_$YYYY$MM',
+        msdc_file='$GRBDIR/${EXPVER}_ansf_msdc_$YYYY$MM',
+        msda_file='$GRBDIR/${EXPVER}_ansf_msda_$YYYY$MM',
+        year=$YYYY,month=$MM,mislim=1,
+        npar=46,
+        params= 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 
+                37, 38, 39, 40, 41, 42,129,136,137,139,
+               141,148,151,160,161,162,163,164,165,166,
+               167,168,170,172,173,174,183,186,187,188,
+               198,206,234,235,236,238,
+ &end
+@@
+
+   $BINDIR/variances_surf
+
+  D1=01
+  cat >  marsarchvasf <<@@
+   ARCHIVE,
+    class      = $CLASS,
+    type       = an,
+    stream     = msdc,
+    repres     = gg,
+    expver     = $EXPVER,
+    LEVTYPE    = SFC,
+    PARAM      = 027/028/029/030/031/032/033/034/035/036/
+                 037/038/039/040/041/042/129/136/137/139/
+                 141/148/151/160/161/162/163/164/165/166/
+                 167/168/170/172/173/174/183/186/187/188/
+                 198/206/234/235/236/238,
+    date       = $YYYY$MM$D1,
+    time       = 0000/1200,
+    step       = 00,
+    SOURCE     = "$GRBDIR/${EXPVER}_ansf_msdc_$YYYY$MM'"
+@@
+  mars < marsarchvasf
+  rm -f  marsarchvasf 
+  
+    cat >  marsarchvasf <<@@
+   ARCHIVE,
+    class      = $CLASS,
+    type       = an,
+    stream     = msda,
+    repres     = gg,
+    expver     = $EXPVER,
+    LEVTYPE    = SFC,
+    PARAM      = 027/028/029/030/031/032/033/034/035/036/
+                 037/038/039/040/041/042/129/136/137/139/
+                 141/148/151/160/161/162/163/164/165/166/
+                 167/168/170/172/173/174/183/186/187/188/
+                 198/206/234/235/236/238,
+    date       = $YYYY$MM$D1,
+    time       = 0000,
+    step       = 00,
+    SOURCE     = "$GRBDIR/${EXPVER}_ansf_msda_$YYYY$MM'"
+@@
+  mars < marsarchvasf
+  rm -f  marsarchvasf   
+  rm -f $GRBDIR/${EXPVER}_ansf_$YYYY$MM $GRBDIR/${EXPVER}_ansf_$YYYY$MM.key
+
+fi
+
+exit

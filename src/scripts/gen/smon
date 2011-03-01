@@ -1,0 +1,660 @@
+:
+# smon           version:  20100120
+set -eux
+set -v
+#===============================================================================
+#
+#  Script smon
+#  ---------------
+#
+#  Purpose : Interface to script satmon_monitor doing the satellite monitoring
+#  --------                      for one PERIOD_4D
+#
+#  Usage   : smon -m smon_smsmode    [smon_smsmode=GEOS/NOAA/DMSP/O3/O3KNMI/O3MSG/AMV/DBAMV/AIRS/EARS/PACRARS]
+#  -------
+#
+#  Parameters : smon_smsmode and several environment and prepIFS variables
+#  ----------   
+#
+#  Method:  Determine current set of options files to be used for smon_smsmode
+#           and call satmon_monitor for each 6h period within PERIOD_4D.
+#
+#
+#  Author:  stc Christina Koepken
+#           str Niels Bormann
+#
+#  History: 20011210   stc   Initial version
+#           20011220   str   Added archiving to ECFS and rerun capabilities
+#           20020520   str/stc Revised archiving, introduced PERMDIR, ODB-based
+#                            binary files for AMVs
+#           20020710   std   Include new modes TEMP and PWC
+#           20020830   str   Standard options files for MODIS AMVs
+#           20030318   std   Change archiving of geo and scatter files, so that 
+#							 weekly files get tarred seperately from monthly 
+#						 	 and daily files. For daily scatter files only the 
+#							 most recent file is kept.
+#           20030514   sts   Added SMSMODE "AIRS" to MONITOR_OPTIONS
+#                            Added "AIRS" to initial checks on smon_smsmode
+#           20040729   Gerald van der Gijn: Added SMSMODE "EARS" to MONITOR_OPTIONS
+#           20040729   Antje Dethof: Added SMSMODE "O3KNMI" to MONITOR_OPTIONS
+#           20050418   Gerald van der Grijn: Added SMSMODE "TCWV" to MONITOR_OPTIONS
+#           20050421   Gerald van der Grijn: Added SMSMODE "DMSPRAINY" to MONITOR_OPTIONS
+#           20050816   Vanda Costa Bechtold: Added SMSMODE "O3MSG" to MONITOR_OPTIONS
+#           20060427   Gerald van der Grijn: Added SMSMODE "GPSRO" to MONITOR_OPTIONS
+#           20080429   Mohamed DAHOUI: Added SMSMODE for TCWV and RAINY data from AMSRE, TMI and SSMIS to MONITOR_OPTIONS
+#           20080704   Mohamed DAHOUI: Added SMSMODE for MERIS TCWV
+#           20090511   Mohamed DAHOUI: Added SMSMODE for SCATT
+#           20090518   Mohamed DAHOUI: Added SMSMODE for windsat
+#           20090708   Mohamed DAHOUI: Added SMSMODE for soil moisture
+#           20100120   Mohamed DAHOUI: Added SMSMODE MWHS, MWTS and IRAS
+#==================================================================================
+set +v
+
+#====================================================
+#  1) Setup
+#====================================================
+#------------------------------------------------------------------------
+# Set current running smsmode
+#------------------------------------------------------------------------
+USAGE="$0  [-m SMSMODE]"
+
+errflg=0
+
+force_old_netcdf_files=false   # If you extend an experiment by restarting it
+                               # through prepIFS, set this to true to continue
+                               # with the old monitoring files. Otherwise,
+                               # old ones will be backed up, new ones started.
+
+SMSMODE=notdef
+
+while getopts m:  option
+do
+  case $option in
+    m) SMSMODE=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ $SMSMODE != @(GEOS|NOAA|DMSP|O3|O3KNMI|O3MSG|TEMP|PWC|AMV|DBAMV|AIRS|SCATT)  &&  \
+      $SMSMODE != @(EARS|PACRARS|TCWV|DMSPRAINY|SSMIS|SSMI|TMI|AMSRE|GPSRO|IASI|MERIS|WINDSAT)  &&  \
+      $SMSMODE != @(TCWVAMSRE|TCWVTMI|TCWVSSMIS|RAINYAMSRE|RAINYTMI|RAINYSSMIS|SLMOIST|MWHS|MWTS|IRAS) ]] ; then
+  echo $USAGE >&2
+  echo "Invalid value for parameter 'smon_smsmode'"
+  echo "Valid values are GEOS, NOAA, DMSP, O3, O3KNMI, O3MSG, TEMP, PWC, AMV, SCATT, DBAMV, AIRS, EARS"
+  echo "                 PACRARS, TCWV,MERIS, DMSPRAINY, TCWVAMSRE, TCWVTMI, TCWVSSMIS, RAINYAMSRE"
+  echo "                 RAINYTMI, RAINYSSMIS, SSMIS, SSMI, AMSRE, TMI, WINDSAT, GPSRO ,IASI, SLMOIST, MWTS, MWHS or IRAS"
+  exit 2
+fi
+
+#-------------------------------------------------------------------------------------------
+# List / definitions of needed Environment variables
+#-------------------------------------------------------------------------------------------
+export OMP_NUM_THREADS=1
+RECIPIENT=${OWNER}; export RECIPIENT # Email adress of person to notify in case of failure
+# Class to be used to determine satellite names
+CLASS_SATNAMES=od
+[[ $SMSMODE = @(O3|O3KNMI|O3MSG|TEMP|PWC) ]] && CLASS_SATNAMES=e4 ; export CLASS_SATNAMES
+                                          # (might differ from CLASS, e.g. for ERA)
+
+window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
+hinc=0
+while [[ $((hinc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
+  hinc=$((hinc-PERIOD))
+done
+firsttime=$( newdate  $BASETIME  $hinc )
+
+while [[ $hinc -lt $window_end_4d ]] ; do
+  lasttime=$( newdate  $BASETIME  $hinc )
+  hinc=$((hinc+PERIOD))
+done
+
+CALLTIME=$firsttime  ; export CALLTIME # Time of current $PERIOD-h - cycle
+
+#-------------------------------------------------------------------------------------------
+# Some shared setups for satmon
+#-------------------------------------------------------------------------------------------
+
+cd $TMPDIR
+
+. smon_def
+
+#-------------------------------------------------------------------------------------------
+# Put together current options list
+#-------------------------------------------------------------------------------------------
+
+eval OPTIONS='$'SMON_OPT_${SMSMODE}
+
+if [[ $OPTIONS = "none" ]] ; then
+   echo "No monitoring for ${SMSMODE} required"
+   exit 0
+elif [[ $OPTIONS = "ops" ]] ; then
+   [[ $SMSMODE = "GEOS" ]]       && MONITOR_OPTIONS=$mon_opt_geos_ops
+   [[ $SMSMODE = "NOAA" ]]       && MONITOR_OPTIONS=$mon_opt_noaa_ops
+   [[ $SMSMODE = "DMSP" ]]       && MONITOR_OPTIONS=$mon_opt_dmsp_ops
+   [[ $SMSMODE = "O3" ]]         && MONITOR_OPTIONS=$mon_opt_o3_ops
+   [[ $SMSMODE = "O3KNMI" ]]     && MONITOR_OPTIONS=$mon_opt_o3knmi_ops
+   [[ $SMSMODE = "O3MSG" ]]      && MONITOR_OPTIONS=$mon_opt_o3msg_ops
+   [[ $SMSMODE = "TEMP" ]]       && MONITOR_OPTIONS=$mon_opt_temp_ops
+   [[ $SMSMODE = "PWC" ]]        && MONITOR_OPTIONS=$mon_opt_pwc_ops
+   [[ $SMSMODE = "AMV" ]]        && MONITOR_OPTIONS=$mon_opt_amv_ops
+   [[ $SMSMODE = "DBAMV" ]]      && MONITOR_OPTIONS=$mon_opt_dbamv_ops
+   [[ $SMSMODE = "SCATT" ]]      && MONITOR_OPTIONS=$mon_opt_scatt_ops
+   [[ $SMSMODE = "AIRS" ]]       && MONITOR_OPTIONS=$mon_opt_airs_ops
+   [[ $SMSMODE = "IASI" ]]       && MONITOR_OPTIONS=$mon_opt_iasi_ops
+   [[ $SMSMODE = "IRAS" ]]       && MONITOR_OPTIONS=$mon_opt_iras_ops
+   [[ $SMSMODE = "MWTS" ]]       && MONITOR_OPTIONS=$mon_opt_mwts_ops
+   [[ $SMSMODE = "MWHS" ]]       && MONITOR_OPTIONS=$mon_opt_mwhs_ops
+   [[ $SMSMODE = "EARS" ]]       && MONITOR_OPTIONS=$mon_opt_ears_ops
+   [[ $SMSMODE = "PACRARS" ]]    && MONITOR_OPTIONS=$mon_opt_pacrars_ops
+   [[ $SMSMODE = "TCWV" ]]       && MONITOR_OPTIONS=$mon_opt_tcwv_ops
+   [[ $SMSMODE = "MERIS" ]]       && MONITOR_OPTIONS=$mon_opt_meris_ops
+   [[ $SMSMODE = "SLMOIST" ]]       && MONITOR_OPTIONS=$mon_opt_slmoist_ops
+   [[ $SMSMODE = "DMSPRAINY" ]]  && MONITOR_OPTIONS=$mon_opt_dmsprainy_ops
+   [[ $SMSMODE = "TCWVAMSRE" ]]  && MONITOR_OPTIONS=$mon_opt_tcwvamsre_ops
+   [[ $SMSMODE = "RAINYAMSRE" ]]  && MONITOR_OPTIONS=$mon_opt_rainyamsre_ops
+   [[ $SMSMODE = "TCWVTMI" ]]  && MONITOR_OPTIONS=$mon_opt_tcwvtmi_ops
+   [[ $SMSMODE = "RAINYTMI" ]]  && MONITOR_OPTIONS=$mon_opt_rainytmi_ops
+   [[ $SMSMODE = "TCWVSSMIS" ]]  && MONITOR_OPTIONS=$mon_opt_tcwvssmis_ops
+   [[ $SMSMODE = "RAINYSSMIS" ]]  && MONITOR_OPTIONS=$mon_opt_rainyssmis_ops
+   [[ $SMSMODE = "SSMIS" ]]      && MONITOR_OPTIONS=$mon_opt_ssmis_ops
+   [[ $SMSMODE = "SSMI" ]]      && MONITOR_OPTIONS=$mon_opt_ssmi_ops
+   [[ $SMSMODE = "AMSRE" ]]      && MONITOR_OPTIONS=$mon_opt_amsre_ops
+   [[ $SMSMODE = "TMI" ]]        && MONITOR_OPTIONS=$mon_opt_tmi_ops
+   [[ $SMSMODE = "WINDSAT" ]]        && MONITOR_OPTIONS=$mon_opt_windsat_ops
+   [[ $SMSMODE = "GPSRO" ]]      && MONITOR_OPTIONS=$mon_opt_gpsro_ops
+else
+   MONITOR_OPTIONS="$OPTIONS"
+fi
+
+export MONITOR_OPTIONS
+
+#==============================================================
+# 2) Get netcdf monitoring files 
+#==============================================================
+
+#--------------------------------------------------------------
+# Determine which files (hist, hov, geo, scat) are needed for
+# current mode, i.e. check optiona from options-files
+#----------------------------------------------------------------
+
+getfile_hist=no
+getfile_hov=no
+getfile_geo=no
+getfile_scat=no
+for OPTION in $MONITOR_OPTIONS ; do
+    MONITOR_OPTION=$OPTIONSDIR/$OPTION
+    . $MONITOR_OPTION                     # get current settings
+
+    [[ ${L_HIST} = "true" ]]       && getfile_hist=yes
+    [[ ${L_HOV}  = "true" ]]       && getfile_hov=yes
+    [[ ${L_GEO}  = "true" ]]       && getfile_geo=yes
+    [[ ${SCAT_PERIOD} != "none" ]] && getfile_scat=yes
+done
+
+#--------------------------------------------------------------
+# Get the time to determine last successful run/archiving from timecheck 
+# files to treat rerun cases
+#----------------------------------------------------------------
+
+lowcasemode=`echo $SMSMODE | tr '[A-Z]' '[a-z]'`
+runcheckfile=${OPTIONSDIR}/last_runtime_${SMSMODE}_${EXPVER}.txt
+archivecheckfile=${OPTIONSDIR}/last_archivetime_${SMSMODE}_${EXPVER}.txt
+touch $runcheckfile
+touch $archivecheckfile
+
+timecheck=$( cat $runcheckfile )
+archivecheck=$( cat $archivecheckfile )
+
+if [[ $timecheck = "" ]];then
+  if [[ $force_old_netcdf_files = true ]]; then
+    timecheck=$(newdate $BASETIME -$(( PERIOD_4D -1)))
+  else
+    timecheck=$(newdate $BASETIME 1)
+  fi
+fi
+
+#--------------------------------------------------------------
+# Get files from PERMDIR or ECFS
+#   - normal case to continues run
+#   - special treatment for crash or rerun cases 
+#----------------------------------------------------------------
+yyyy=$(echo $BASETIME | cut -c1-4)
+yyyymm=$(echo $BASETIME | cut -c1-6)
+yyyymmdd=$(echo $BASETIME | cut -c1-8)
+
+# Determine start date of most recent weekly geo or scatter file
+#----------------------------------------------------------------
+for nctype in geo; do
+  if [[ ${LGEO_WEEKLY} = true ]] ; then
+    first_possible=$(newdate -D $yyyymmdd -6 )
+    start_week_geo=$yyyymmdd
+    wdate=$first_possible
+    while (( $wdate <= $yyyymmdd )) ; do
+      ecfilethere=no
+      tarfile=${nctype}_week_${lowcasemode}_${EXPVER}_${wdate}.tar
+      ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no
+      if [[ $ecfilethere != no ]] ; then
+        start_week_geo=$wdate
+      fi
+      wdate=$(newdate -D $wdate 1 )
+    done
+  fi
+done
+for nctype in scat; do
+  case "${SCAT_PERIOD}" in
+    weekly) 
+      first_possible=$(newdate -D $yyyymmdd -6 )
+      start_week_scat=$yyyymmdd
+      wdate=$first_possible
+      while (( $wdate <= $yyyymmdd )) ; do
+        ecfilethere=no
+        tarfile=${nctype}_week_${lowcasemode}_${EXPVER}_${wdate}.tar
+        ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no
+        if [[ $ecfilethere != no ]] ; then
+          start_week_scat=$wdate
+        fi
+        wdate=$(newdate -D $wdate 1 )
+      done;;
+  esac
+done
+
+if [[ $timecheck -gt $(newdate $BASETIME -$(( PERIOD_4D -1))) ]] ; then
+
+  if [[ $timecheck -eq $BASETIME ]] ; then
+
+    # rerun after crash, try getting out old nc-files from ECFS
+    #----------------------------------------------------------
+    echo "Rerun, try getting out old nc-files from ECFS"
+    cd $WORKDIR
+    rm -f *_${lowcasemode}_*${EXPVER}*.nc 
+    rm -f *_${lowcasemode}_*${EXPVER}*.asc
+    for nctype in hist hov ; do
+      eval "getfile=\$getfile_$nctype"
+      if [[ $getfile = yes ]]; then
+        tarfile=${nctype}_${lowcasemode}_${EXPVER}_${yyyy}.tar 
+        ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no       
+        if [[ $ecfilethere != no ]]; then
+          ecp -o $ecstoredir/$tarfile $WORKDIR
+          tar xvf $WORKDIR/$tarfile  
+          rm -f $WORKDIR/$tarfile
+        fi
+      fi
+    done
+    for nctype in geo; do
+      eval "getfile=\$getfile_$nctype"
+      if [[ $getfile = yes ]]; then
+        if [[ ${LGEO_MONTHLY} = true ]] ; then
+          tarfile=${nctype}_${lowcasemode}_${EXPVER}_${yyyymm}.tar
+          ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no       
+          if [[ $ecfilethere != no ]]; then
+            ecp -o $ecstoredir/$tarfile $WORKDIR
+            tar xvf $WORKDIR/$tarfile  
+            rm -f $WORKDIR/$tarfile
+          fi
+        fi
+        if [[ ${LGEO_WEEKLY} = true ]] ; then
+          tarfile=${nctype}_week_${lowcasemode}_${EXPVER}_${start_week_geo}.tar
+          ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no       
+          if [[ $ecfilethere != no ]]; then
+            ecp -o $ecstoredir/$tarfile $WORKDIR
+            tar xvf $WORKDIR/$tarfile  
+            rm -f $WORKDIR/$tarfile
+          fi
+        fi
+      fi
+    done
+    for nctype in scat; do
+      eval "getfile=\$getfile_$nctype"
+      if [[ $getfile = yes ]]; then
+        case "${SCAT_PERIOD}" in
+          monthly|daily)  tarfile=${nctype}_${lowcasemode}_${EXPVER}_${yyyymm}.tar
+          			      ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no       
+			              if [[ $ecfilethere != no ]]; then
+           			        ecp -o $ecstoredir/$tarfile $WORKDIR
+                            tar xvf $WORKDIR/$tarfile  
+                            rm -f $WORKDIR/$tarfile
+          				  fi;;
+          weekly)		  tarfile=${nctype}_week_${lowcasemode}_${EXPVER}_${start_week_scat}.tar
+          				  ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no       
+       				      if [[ $ecfilethere != no ]]; then
+         			        ecp -o $ecstoredir/$tarfile $WORKDIR
+         			        tar xvf $WORKDIR/$tarfile  
+          			        rm -f $WORKDIR/$tarfile
+         			      fi;;
+        esac
+      fi
+    done
+    cd $TMPDIR
+  else
+    if [[ $timecheck    -eq $(newdate $BASETIME 1) && \
+          $archivecheck -eq $BASETIME ]] ; then
+      # Rerun after successful monitoring, but failure during archiving.
+      # Skip to archiving by overwriting CALLTIME appropriately.
+      echo "Will try to archive again..."
+      CALLTIME=$(newdate $lasttime $PERIOD )
+    else
+      # rerun of already monitored time - 
+      # backup old files and remove old ones from WORKDIR (& PERMDIR) so that
+      # new ones will be created by satmon_monitor
+      #----------------------------------------------------------------------
+      echo "Rerun of already monitored time; backup old files and create new ones"
+      if [[ $timecheck = 0 ]]; then             
+        backupext=backup
+      else
+        backupext=$(newdate $timecheck -1)
+      fi
+      for nctype in hist hov ; do
+        eval "getfile=\$getfile_$nctype"
+        if [[ $getfile = yes ]]; then
+          tarfile=${nctype}_${lowcasemode}_${EXPVER}_${yyyy}.tar
+          ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no
+          if [[ $ecfilethere != no ]]; then
+            ecp $ecstoredir/$tarfile dum.tar
+            ecp dum.tar $ecstoredir/${tarfile}_$backupext
+            rm -f dum.tar
+            erm $ecstoredir/$tarfile
+          fi
+        fi
+      done
+      for nctype in geo; do
+        eval "getfile=\$getfile_$nctype"
+        if [[ $getfile = yes ]]; then
+          if [[ ${LGEO_MONTHLY} = true ]] ; then
+            tarfile=${nctype}_${lowcasemode}_${EXPVER}_${yyyymm}.tar
+            ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no
+            if [[ $ecfilethere != no ]]; then
+              ecp $ecstoredir/$tarfile dum.tar
+              ecp dum.tar $ecstoredir/${tarfile}_$backupext
+              rm -f dum.tar
+              erm $ecstoredir/$tarfile
+            fi
+          fi
+          if [[ ${LGEO_WEEKLY} = true ]] ; then
+            tarfile=${nctype}_week_${lowcasemode}_${EXPVER}_${start_week_geo}.tar
+            ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no
+            if [[ $ecfilethere != no ]]; then
+              ecp $ecstoredir/$tarfile dum.tar
+              ecp dum.tar $ecstoredir/${tarfile}_$backupext
+              rm -f dum.tar
+              erm $ecstoredir/$tarfile
+            fi
+          fi
+        fi
+      done
+      for nctype in scat; do
+        eval "getfile=\$getfile_$nctype"
+        if [[ $getfile = yes ]]; then
+          case "${SCAT_PERIOD}" in
+            monthly|daily) tarfile=${nctype}_${lowcasemode}_${EXPVER}_${yyyymm}.tar
+                    	   ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no
+           			       if [[ $ecfilethere != no ]]; then
+              			     ecp $ecstoredir/$tarfile dum.tar
+              			     ecp dum.tar $ecstoredir/${tarfile}_$backupext
+            			     rm -f dum.tar
+            			     erm $ecstoredir/$tarfile
+           			       fi;;
+            weekly)  	   tarfile=${nctype}_week_${lowcasemode}_${EXPVER}_${start_week_scat}.tar
+            		       ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no
+          			       if [[ $ecfilethere != no ]]; then
+           			         ecp $ecstoredir/$tarfile dum.tar
+             		         ecp dum.tar $ecstoredir/${tarfile}_$backupext
+            		         rm -f dum.tar
+          			         erm $ecstoredir/$tarfile
+           			       fi;;
+          esac
+        fi
+      done
+      rm -f $WORKDIR/*_${lowcasemode}_*${EXPVER}*.nc
+      rm -f $WORKDIR/*_${lowcasemode}_*${EXPVER}*.asc
+      if [[ $PERMDIR != "" ]] ; then
+         rm -f $PERMDIR/*_${lowcasemode}_*${EXPVER}*.nc
+         rm -f $PERMDIR/*_${lowcasemode}_*${EXPVER}*.asc
+      fi
+    fi
+  fi
+else
+  # "Normal case" (including gap in monitoring due to set complete)
+  #--------------------------------------------------------------
+
+  #  Copy files over if a "permanent" storage directory is given
+  #--------------------------------------------------------------
+  if [[ $PERMDIR != "" ]]; then
+    cd $PERMDIR
+    for nctype in hist hov ; do
+      eval "getfile=\$getfile_$nctype"
+      if [[ $getfile = yes ]] ; then
+         x=$( echo ${nctype}_${lowcasemode}_*${EXPVER}*.[na][cs]* ); x=${x%%${nctype}_*\*}
+         if [[ "$x" != "" ]] ; then
+           cp ${nctype}_${lowcasemode}_*${EXPVER}*.[na][cs]* $WORKDIR
+         fi
+      fi
+    done  
+    for nctype in geo ; do
+# get all geo files, regardless of accumulation period
+      eval "getfile=\$getfile_$nctype"
+      if [[ $getfile = yes ]] ; then
+         x=$( echo ${nctype}_*_${lowcasemode}_*${EXPVER}*.[na][cs]* ); x=${x%%${nctype}_*\*}
+         if [[ "$x" != "" ]] ; then
+           cp ${nctype}_*_${lowcasemode}_*${EXPVER}*.[na][cs]* $WORKDIR
+         fi
+      fi
+    done  
+    for nctype in scat ; do
+# get all scat files, regardless of accumulation period
+      eval "getfile=\$getfile_$nctype"
+      if [[ $getfile = yes ]] ; then
+         x=$( echo ${nctype}_${lowcasemode}_*${EXPVER}*.[na][cs]* ); x=${x%%${nctype}_*\*}
+         if [[ "$x" != "" ]] ; then
+           cp ${nctype}_${lowcasemode}_*${EXPVER}*.[na][cs]* $WORKDIR
+         fi
+      fi
+    done  
+    cd $TMPDIR
+  fi
+
+  # Get nc or asc files from ECFS if current ones have been lost.
+  #-------------------------------------------------------------------
+  cd $WORKDIR
+  for nctype in hist hov ; do
+    x=$( echo ${nctype}_${lowcasemode}_*${EXPVER}*.[na][cs]* ); x=${x%%${nctype}_*\*}
+    if [[ "$x" = "" ]] ; then
+      eval "getfile=\$getfile_$nctype"
+      if [[ $getfile = yes ]] ; then
+        tarfile=${nctype}_${lowcasemode}_${EXPVER}_${yyyy}.tar
+        ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no
+        if [[ $ecfilethere != no ]]; then
+          ecp -o $ecstoredir/$tarfile $WORKDIR
+          tar xvf $WORKDIR/$tarfile
+          rm -f $WORKDIR/$tarfile
+        fi
+      fi
+    fi
+  done
+  for nctype in geo; do
+    x=$( echo ${nctype}_*_${lowcasemode}_*${EXPVER}*.[na][cs]* ); x=${x%%${nctype}*\*}
+    if [[ "$x" = "" ]] ; then
+      eval "getfile=\$getfile_$nctype"
+      if [[ $getfile = yes ]] ; then
+        if [[ ${LGEO_MONTHLY} = true ]] ; then
+          tarfile=${nctype}_${lowcasemode}_${EXPVER}_${yyyymm}.tar
+          ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no
+          if [[ $ecfilethere != no ]]; then
+            ecp -o $ecstoredir/$tarfile $WORKDIR
+            tar xvf $WORKDIR/$tarfile
+            rm -f $WORKDIR/$tarfile
+          fi
+        fi
+        if [[ ${LGEO_WEEKLY} = true ]] ; then
+          tarfile=${nctype}_week_${lowcasemode}_${EXPVER}_${start_week_geo}.tar
+          ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no
+          if [[ $ecfilethere != no ]]; then
+            ecp -o $ecstoredir/$tarfile $WORKDIR
+            tar xvf $WORKDIR/$tarfile
+            rm -f $WORKDIR/$tarfile
+          fi
+        fi
+      fi
+    fi
+  done
+  for nctype in scat; do
+    x=$( echo ${nctype}_${lowcasemode}_*${EXPVER}*.[na][cs]* ); x=${x%%${nctype}_*\*}
+    if [[ "$x" = "" ]] ; then
+      eval "getfile=\$getfile_$nctype"
+      if [[ $getfile = yes ]] ; then
+        case "${SCAT_PERIOD}" in
+          monthly|daily) tarfile=${nctype}_${lowcasemode}_${EXPVER}_${yyyymm}.tar
+          				 ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no
+          				 if [[ $ecfilethere != no ]]; then
+            			   ecp -o $ecstoredir/$tarfile $WORKDIR
+            			   tar xvf $WORKDIR/$tarfile
+            			   rm -f $WORKDIR/$tarfile
+          				 fi;;
+          weekly)        tarfile=${nctype}_week_${lowcasemode}_${EXPVER}_${start_week_scat}.tar
+          				 ecfilethere=`els $ecstoredir/$tarfile` || ecfilethere=no
+          				 if [[ $ecfilethere != no ]]; then
+            			   ecp -o $ecstoredir/$tarfile $WORKDIR
+            			   tar xvf $WORKDIR/$tarfile
+            			   rm -f $WORKDIR/$tarfile
+          				 fi;;
+        esac
+      fi
+    fi
+  done
+  cd $TMPDIR
+fi
+echo $BASETIME > $runcheckfile
+echo $BASETIME > $archivecheckfile
+
+#===============================================================
+# 3) Loop through times and do the monitoring
+#===============================================================
+
+while (( $CALLTIME <= $lasttime )) ; do
+  cd $TMPDIR
+  yyyy=$(echo $CALLTIME | cut -c1-4)
+  yyyymm=$(echo $CALLTIME | cut -c1-6)
+
+  # Do the monitoring (for each option, i.e. data type, separately)
+  #----------------------------------------------------------------
+
+  for OPTION in $MONITOR_OPTIONS ; do
+    MONITOR_OPTION=$OPTIONSDIR/$OPTION; export MONITOR_OPTION
+    satmon_monitor || exit 1
+  done
+
+  #  Copy files back if a "permanent" storage directory is given
+  #--------------------------------------------------------------
+  if [[ $PERMDIR != "" ]]; then
+    cd $WORKDIR
+    for nctype in hist hov ; do
+      x=$( echo ${nctype}_${lowcasemode}_*${EXPVER}*.[na][cs]* ); x=${x%%${nctype}_*\*}
+      if [[ "$x" != "" ]] ; then
+        cp ${nctype}_${lowcasemode}_*${EXPVER}*.[na][cs]* $PERMDIR
+      fi
+    done  
+    for nctype in geo; do
+      x=$( echo ${nctype}_*_${lowcasemode}_*${EXPVER}*.[na][cs]* ); x=${x%%${nctype}_*\*}
+      if [[ "$x" != "" ]] ; then
+        cp ${nctype}_*_${lowcasemode}_*${EXPVER}*.[na][cs]* $PERMDIR
+      fi
+    done  
+    for nctype in scat; do
+      x=$( echo ${nctype}_${lowcasemode}_*${EXPVER}*.[na][cs]* ); x=${x%%${nctype}_*\*}
+      if [[ "$x" != "" ]] ; then
+        cp ${nctype}_${lowcasemode}_*${EXPVER}*.[na][cs]* $PERMDIR
+      fi
+    done  
+    cd $TMPDIR
+  fi
+
+  # Increment time
+  #----------------
+
+  CALLTIME=$(newdate $CALLTIME $PERIOD )
+done
+
+# Log successful run by writing basetime+1h to timecheck file
+echo $(newdate $BASETIME 1) > $runcheckfile
+
+#===============================================================
+# 4) Storage and archiving
+#===============================================================
+
+
+#----------------------------------------------------------------------------------------
+# Archive results in ECFS (for rd exp only at initime, once each five days and finaltime)
+#----------------------------------------------------------------------------------------
+
+cd $WORKDIR
+yyyy=`echo $BASETIME | cut -c1-4`
+yyyymm=`echo $BASETIME | cut -c1-6`
+
+larchive=true
+hoursdiff=$(datediff -h $BASETIME $INITIME)
+hdiff=$(( $hoursdiff %% 96 ))
+if [[ $hdiff != 0 ]] ; then
+  larchive=false
+fi
+if [[ $CLASS = "od" || $BASETIME = $INITIME || $BASETIME = $FINALTIME ]]; then
+  larchive=true
+fi
+
+if [[ $larchive = true ]]; then
+  for nctype in hist hov ; do
+    x=$( echo ${nctype}_${lowcasemode}_*${EXPVER}*.[na][cs]* ); x=${x%%${nctype}_*\*}
+    if [[ "$x" != "" ]] ; then
+      tarfile=${nctype}_${lowcasemode}_${EXPVER}_${yyyy}.tar
+      tar cvf $WORKDIR/$tarfile ${nctype}_${lowcasemode}_*${EXPVER}*.[na][cs]*
+      emv -o $WORKDIR/$tarfile $ecstoredir/$tarfile
+      rm -f ${nctype}_${lowcasemode}_*${EXPVER}*.[na][cs]*
+    fi
+  done
+  for nctype in geo ; do
+    if [[ ${LGEO_MONTHLY} = true ]] ; then
+      x=$( echo ${nctype}_month_${lowcasemode}_*${EXPVER}*.[na][cs]* ); x=${x%%${nctype}_*\*}
+      if [[ "$x" != "" ]] ; then
+        tarfile=${nctype}_${lowcasemode}_${EXPVER}_${yyyymm}.tar
+        tar cvf $WORKDIR/$tarfile ${nctype}_month_${lowcasemode}_*${EXPVER}*.[na][cs]*
+        emv -o $WORKDIR/$tarfile $ecstoredir/$tarfile
+        rm -f ${nctype}_month_${lowcasemode}_*${EXPVER}*.[na][cs]*
+      fi
+    fi
+    if [[ ${LGEO_WEEKLY} = true ]] ; then
+      x=$( echo ${nctype}_week_${lowcasemode}_*${EXPVER}*.[na][cs]* ); x=${x%%${nctype}_*\*}
+      if [[ "$x" != "" ]] ; then
+        tarfile=${nctype}_week_${lowcasemode}_${EXPVER}_${start_week_geo}.tar
+        tar cvf $WORKDIR/$tarfile ${nctype}_week_${lowcasemode}_*${EXPVER}*.[na][cs]*
+        emv -o $WORKDIR/$tarfile $ecstoredir/$tarfile
+        rm -f ${nctype}_week_${lowcasemode}_*${EXPVER}*.[na][cs]*
+      fi
+    fi
+  done
+  for nctype in scat ; do
+    x=$( echo ${nctype}_${lowcasemode}_*${EXPVER}*.[na][cs]* ); x=${x%%${nctype}_*\*}
+    if [[ "$x" != "" ]] ; then
+      case "${SCAT_PERIOD}" in
+        monthly|daily) tarfile=${nctype}_${lowcasemode}_${EXPVER}_${yyyymm}.tar
+      				 tar cvf $WORKDIR/$tarfile ${nctype}*_${lowcasemode}_*${EXPVER}*.[na][cs]*
+      				 emv -o $WORKDIR/$tarfile $ecstoredir/$tarfile
+      				 rm -f ${nctype}*_${lowcasemode}_*${EXPVER}*.[na][cs]*
+                     ;;
+        weekly)		 tarfile=${nctype}_week_${lowcasemode}_${EXPVER}_${start_week_scat}.tar
+      				 tar cvf $WORKDIR/$tarfile ${nctype}*_${lowcasemode}_*${EXPVER}*.[na][cs]*
+      				 emv -o $WORKDIR/$tarfile $ecstoredir/$tarfile
+     				 rm -f ${nctype}*_${lowcasemode}_*${EXPVER}*.[na][cs]*
+					 ;;
+      esac
+    fi
+  done
+fi
+echo $(newdate $BASETIME 1) > $runcheckfile
+
+# Log successful archiving by writing basetime+1h to timecheck file
+echo $(newdate $BASETIME 1) > $archivecheckfile
+
+exit 

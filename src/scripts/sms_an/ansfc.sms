@@ -1,0 +1,61 @@
+%manual
+Operational Daily Analysis and First Guess Archiving.
+Surface fields
+
+%include <marsman.h>
+%end
+%include <qsub.h>
+# @ user_priority = %PRIORITY%
+# @ ec_archive = yes 
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <mars.h>
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/ansfc  <<\_eof_ansfc
+%include <ansfc>
+_eof_ansfc
+
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
+cat  >$TMPDIR/grib_def  <<\_eof_grib_def
+%include <grib_def.h>
+_eof_grib_def
+
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+FCDCDA=%FCDCDA:$PERIOD_4D%
+set +a
+
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
+fi
+
+#========================================================================
+#  Archive surface fields
+#========================================================================
+
+ansfc
+
+ls -l
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

@@ -82,7 +82,7 @@ USE YOEPHY   , ONLY : LEPCLD
 USE CONTROL_VECTORS
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
 USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YA, YL, YI
+USE YOM_YGFL , ONLY : YA, YL, YI, YR, YS
 
 !     ------------------------------------------------------------------
 
@@ -238,6 +238,8 @@ IF (LENCLD2) THEN
   GFL(:,:,YA%MP,:) = 0.0_JPRB
   GFL(:,:,YL%MP,:) = 0.0_JPRB
   GFL(:,:,YI%MP,:) = 0.0_JPRB
+  GFL(:,:,YR%MP,:) = 0.0_JPRB
+  GFL(:,:,YS%MP,:) = 0.0_JPRB
 
   N1GDI = 1
 ENDIF

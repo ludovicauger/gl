@@ -1,0 +1,94 @@
+%manual
+
+  libs - Expand the clearcase libraries
+
+%end
+
+%include <qsub.h>
+
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#=============================================
+# perforce sync new client
+#=============================================
+%include <perforce.h>
+
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  > p4_mklib << \++end++
+%include <p4_mklib>
+++end++
+
+chmod u+x ./p4_mklib
+
+
+view_ws=""
+buildarch=%SCHOST%
+#-- detect automatically whether this is a workstation-only build suite by default
+ws=$(echo %SMSNAME% | perl -ne '(m#/buildws/#) ? print "true" : print "false";')
+
+task=`echo ${TASK} | cut -c4-`
+
+if [[ $task = @(odb*|*CMA*|*ODB*) ]] ; then
+  project=odb
+elif [[ $task = bl95 ]] ; then
+  project=bl
+else
+  project=$task
+fi
+
+use_opt=""
+if [ $USE != standard ] ; then
+  use_opt="-u $USE"
+fi
+
+subdir_opt=""
+if [ %CCSUBDIR% != . ] ; then
+  subdir_opt="-d %CCSUBDIR%"
+fi
+
+if [[ $ws = true ]] ; then
+  view_ws=ws
+  buildarch=%WSHOST%
+  use_opt=""
+  export USE=$WSUSE
+  if [[ $WSUSE != standard ]] ; then
+    use $WSUSE
+    use_opt="-u $WSUSE"
+    #
+    # Allow workstation compilation to invoke mpif90 and hence accept "use mpi" statements
+    if [[ $project = aeolus ]] ; then
+       use mpich
+    fi
+    #
+  fi
+fi
+
+if [ $NEWSTREAM != none ] ; then
+  cycle=$NEWSTREAM
+elif [ $NEWSTREAMLIB != none ] ; then
+  cycle=$NEWSTREAMLIB
+else
+  cycle=$IFS_CYCLE
+fi
+
+p4_mklib -p ${project} -r ${cycle} -h $buildarch -n %PARALLEL% -t $task $use_opt $subdir_opt
+
+cd $TROOT
+/bin/rm -rf $TMPDIR
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>

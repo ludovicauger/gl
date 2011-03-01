@@ -1,4 +1,4 @@
-SUBROUTINE gpscalc_nr(K_NLEV,P_ROC,P_LAT,P_ZG,P_REFRAC,P_NR,P_Z)  
+SUBROUTINE gpscalc_nr(K_NLEV,P_ROC,P_LAT,P_ZG,P_REFRAC,PZ_COMP,P_NR,P_Z)  
  
 !**** *gpscalc_nr* - part of the GPSRO observation operator.
 
@@ -20,6 +20,7 @@ SUBROUTINE gpscalc_nr(K_NLEV,P_ROC,P_LAT,P_ZG,P_REFRAC,P_NR,P_Z)
 !           P_LAT    =  pressure on the full model levels
 !           P_ZG     =  geopotential height on the full model levels
 !           P_REFRAC =  refractivity on full model levels
+!           PZ_COMP  =  compressibility
 !           P_NR     =  refractive index - radius product 
 !           P_Z      =  geometric heights on full model levels (OPTIONAL)
 
@@ -61,6 +62,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ROC
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_LAT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZG(K_NLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_REFRAC(K_NLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ_COMP(K_NLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_NR(K_NLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL   :: P_Z(K_NLEV)
 
@@ -69,6 +71,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL   :: P_Z(K_NLEV)
 INTEGER(KIND=JPIM) :: i
 
 REAL(KIND=JPRB) :: zed(K_NLEV)          ! geometric height
+REAL(KIND=JPRB) :: ZG(K_NLEV)           ! geopotential including compress
 REAL(KIND=JPRB) :: Z_RAD(K_NLEV)        ! radius
 REAL(KIND=JPRB) :: Z_GRAT               ! ratio of g(lat)/g0
 REAL(KIND=JPRB) :: Z_RADIUS             ! effective radius used by List
@@ -87,13 +90,34 @@ Z_RADIUS = fcseradi(P_LAT)
 
 Z_RAD(:) = RMDI
 P_NR(:)  = RMDI 
-zed(:)   = RMDI
+ZG(:)    = RMDI
+
 
 DO i=1,K_NLEV
 
   IF (P_ZG(i) > 0.0_JPRB .AND. P_REFRAC(i) > 0.0_JPRB ) THEN
 
-    zed(i)=P_ZG(i)/(Z_GRAT - P_ZG(i)/Z_RADIUS)
+! include the compressibility
+    
+    IF (i == 1) THEN
+    
+       ZG(i) = PZ_COMP(i)*P_ZG(i)
+       
+    ELSE 
+    
+       IF (ZG(i-1) == RMDI) THEN 
+       
+          ZG(i) = PZ_COMP(i)*P_ZG(i)
+	   
+       ELSE   
+    
+          ZG(i) = ZG(i-1) + PZ_COMP(i)*(P_ZG(i)-P_ZG(i-1))   
+
+       ENDIF
+
+    ENDIF 
+
+    zed(i)=ZG(i)/(Z_GRAT - ZG(i)/Z_RADIUS)
 
 ! calculate radius value
 

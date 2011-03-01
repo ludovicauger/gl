@@ -1,7 +1,5 @@
 SUBROUTINE SET2PE(KPE,KPRGPNS,KPRGPEW,KPRTRW,KPRTRV)
 
-#ifdef DOC
-
 !**** *SET2PE* - Convert from set numbers to PE number
 
 !     Purpose.
@@ -57,7 +55,6 @@ SUBROUTINE SET2PE(KPE,KPRGPNS,KPRGPEW,KPRTRW,KPRTRV)
 !        R. El Khatib : 03-01-23 Case LMPOFF
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

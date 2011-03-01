@@ -19,9 +19,9 @@ subroutine aeolus_l2bp_primary_ec(JOBS,JMASTER, &
 & mdb_aeolus_bin1b_at_aeolus_1b   , mdb_aeolus_meas_at_aeolus_1b    , &
 & mdb_lat_at_aeolus_1b            , mdb_lon_at_aeolus_1b            , &
 & mdb_altitude_at_aeolus_1b       , mdb_aocs_los_veloc_at_aeolus_1b , &
-& mdb_scat_ratio_at_aeolus_1b     , mdb_mie_ref_pulse_at_aeolus_1b  , & ! Array of 18 elements
+& mdb_scat_ratio_at_aeolus_1b     , mdb_mie_ref_pulse_at_aeolus_1b  , & ! Array of numACCDCols (=20) elements
 & mdb_raya_refpulse_at_aeolus_1b  , mdb_rayb_refpulse_at_aeolus_1b  , &
-& mdb_mie_meas_data_at_aeolus_1b  , & ! Array of 18 elements
+& mdb_mie_meas_data_at_aeolus_1b  , & ! Array of numACCDCols (=20) elements
 & mdb_mie_usefulsig_at_aeolus_1b  , mdb_raya_usefulsig_at_aeolus_1b , mdb_rayb_usefulsig_at_aeolus_1b , &
 & mdb_mie_snr_at_aeolus_1b        , mdb_raya_snr_at_aeolus_1b       , mdb_rayb_snr_at_aeolus_1b       , &
 !
@@ -57,6 +57,7 @@ subroutine aeolus_l2bp_primary_ec(JOBS,JMASTER, &
 !     04-Nov-2008 D. Tan     Pass MDB_*_AT_AEOLUS_HDR
 !     13-Feb-2009 J. de Kloe init intent(out) variable
 !                            and reduce nr of continuation lines
+!     26-Apr-2010 D. Tan     Index range 1-numACCDCols (=20) for Mie spectra pixel index
 
 !
 ! Code Description:
@@ -73,6 +74,7 @@ subroutine aeolus_l2bp_primary_ec(JOBS,JMASTER, &
 
 !   Declarations from ECMWF IFS/IFSAUX
   Use parkind1, Only : JPIM, JPRB
+  INTEGER(KIND=JPIM), parameter            :: numACCDCols = 20
   INTEGER(KIND=JPIM),           intent(in) :: JOBS, JMASTER
   INTEGER(KIND=JPIM),           intent(in)  :: NFLEVG
   REAL(KIND=JPRB),              intent(in)  :: RG
@@ -124,10 +126,10 @@ INTEGER(KIND=JPIM), intent(in) :: mdb_lon_at_aeolus_1b
 INTEGER(KIND=JPIM), intent(in) :: mdb_altitude_at_aeolus_1b      
 INTEGER(KIND=JPIM), intent(in) :: mdb_aocs_los_veloc_at_aeolus_1b
 INTEGER(KIND=JPIM), intent(in) :: mdb_scat_ratio_at_aeolus_1b    
-INTEGER(KIND=JPIM), intent(in) :: mdb_mie_ref_pulse_at_aeolus_1b(18)
+INTEGER(KIND=JPIM), intent(in) :: mdb_mie_ref_pulse_at_aeolus_1b(numACCDCols)
 INTEGER(KIND=JPIM), intent(in) :: mdb_raya_refpulse_at_aeolus_1b 
 INTEGER(KIND=JPIM), intent(in) :: mdb_rayb_refpulse_at_aeolus_1b 
-INTEGER(KIND=JPIM), intent(in) :: mdb_mie_meas_data_at_aeolus_1b(18)
+INTEGER(KIND=JPIM), intent(in) :: mdb_mie_meas_data_at_aeolus_1b(numACCDCols)
 INTEGER(KIND=JPIM), intent(in) :: mdb_mie_usefulsig_at_aeolus_1b 
 INTEGER(KIND=JPIM), intent(in) :: mdb_raya_usefulsig_at_aeolus_1b
 INTEGER(KIND=JPIM), intent(in) :: mdb_rayb_usefulsig_at_aeolus_1b

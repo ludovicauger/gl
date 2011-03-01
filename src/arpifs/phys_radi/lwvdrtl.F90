@@ -118,6 +118,7 @@ REAL(KIND=JPRB) :: ZZX5
 
 LOGICAL :: LL_DO(KLON)
 INTEGER(KIND=JPIM) :: IC
+INTEGER(KIND=JPIM) :: JJ, JN, JX(KLON)
 
 INTEGER(KIND=JPIM) :: IJKL, IKD1, IKD2, IKJ, IKJP1, IKM1, IKN,&
  & IKP1, IKU1, IKU2, JA, JK, JKJ, JL, JLK, IKJ1 
@@ -240,11 +241,21 @@ DO JK = KLEV-1,1,-1
       ENDIF
     ENDDO
 
+    JJ=0
+    DO JL = KIDIA,KFDIA
+      IF (LL_DO(JL)) THEN
+        JJ=JJ+1
+        JX(JJ)=JL
+      ENDIF
+    ENDDO
+    JN=JJ
+
+
     IF (IC /= KFDIA-KIDIA+1) THEN
 
       DO JA = 1 , 8, 2
-        DO JL = KIDIA,KFDIA
-          IF (LL_DO(JL)) THEN
+        DO JJ=1,JN
+          JL=JX(JJ)
 !            ZZ5 = SQRT(PABCU5(JL,JA,IKN)-PABCU5(JL,JA,IKD2))
 !            IF (ZZ5 > 0.0_JPRB) THEN
 !              ZZ  = 0.5_JPRB*(PABCU(JL,JA,IKN)-PABCU(JL,JA,IKD2))/ZZ5
@@ -276,19 +287,17 @@ DO JK = KLEV-1,1,-1
             ZZX5 = ZXN5*ZXDIV5
             ZTTP (JL,JA+1,IKJ1+1) = ZXN*ZXDIV5 - ZZX5*ZXDIV5*ZXD
             ZTTP5(JL,JA+1,IKJ1+1) = ZZX5
-          ENDIF
         ENDDO
       ENDDO
 
-      DO JL = KIDIA,KFDIA
-        IF (LL_DO(JL)) THEN
+      DO JJ=1,JN
+        JL=JX(JJ)
           IF (ZTTP5(JL,3,IKJ1+1) < 0.0_JPRB) THEN
             ZTTP (JL,3,IKJ1+1) = 0.0_JPRB
             ZTTP5(JL,3,IKJ1+1) = 0.0_JPRB
           ENDIF
           ZTTP (JL,9,IKJ1+1) = ZTTP (JL,8,IKJ1+1)
           ZTTP5(JL,9,IKJ1+1) = ZTTP5(JL,8,IKJ1+1)
-        ENDIF
       ENDDO
 
 !      DO JA = 1, KTRAER
@@ -301,28 +310,26 @@ DO JK = KLEV-1,1,-1
 !      ENDDO
 
       DO JA = 1, KTRAER-1,2
-        DO JL = KIDIA,KFDIA
-          IF (LL_DO(JL)) THEN
+        DO JJ=1,JN
+          JL=JX(JJ)
             ZTT (JL,JA) = (ZTTP (JL,JA,IKJ1)+ZTTP (JL,JA,IKJ1+1))*0.5_JPRB
             ZTT5(JL,JA) = (ZTTP5(JL,JA,IKJ1)+ZTTP5(JL,JA,IKJ1+1))*0.5_JPRB
             ZTT (JL,JA+1) =(ZTTP (JL,JA+1,IKJ1)+ZTTP (JL,JA+1,IKJ1+1))*0.5_JPRB
             ZTT5(JL,JA+1) =(ZTTP5(JL,JA+1,IKJ1)+ZTTP5(JL,JA+1,IKJ1+1))*0.5_JPRB
-          ENDIF
         ENDDO
       ENDDO
       IF (MOD(KTRAER,2) /= 0) THEN
-        DO JL = KIDIA,KFDIA
-          IF (LL_DO(JL)) THEN
+        DO JJ=1,JN
+          JL=JX(JJ)
             ZTT (JL,KTRAER) = &
              & (ZTTP (JL,KTRAER,IKJ1)+ZTTP (JL,KTRAER,IKJ1+1))*0.5_JPRB
             ZTT5(JL,KTRAER) = &
              & (ZTTP5(JL,KTRAER,IKJ1)+ZTTP5(JL,KTRAER,IKJ1+1))*0.5_JPRB
-          ENDIF
         ENDDO
       ENDIF
 
-      DO JL = KIDIA,KFDIA
-        IF(LL_DO(JL)) THEN
+      DO JJ=1,JN
+        JL=JX(JJ)
           ZWW1  = PDBDT5(JL,1,JKJ)*ZTT(JL,1) + ZTT5(JL,1)*PDBDT(JL,1,JKJ)
           ZWW15 = PDBDT5(JL,1,JKJ)*ZTT5(JL,1)
           ZWW2  = PDBDT5(JL,2,JKJ)*ZTT5(JL,2)*ZTT(JL,7) &
@@ -359,7 +366,6 @@ DO JK = KLEV-1,1,-1
             PDWFSU (JL,6) = PDWFSU (JL,6)+ZWW6
             PDWFSU5(JL,6) = PDWFSU5(JL,6)+ZWW65
           ENDIF
-        ENDIF
       ENDDO
 
     ENDIF
@@ -442,11 +448,20 @@ DO JK=3,KLEV+1
       ENDIF
     ENDDO
 
+    JJ=0
+    DO JL = KIDIA,KFDIA
+      IF (LL_DO(JL)) THEN
+        JJ=JJ+1
+        JX(JJ)=JL
+      ENDIF
+    ENDDO
+    JN=JJ
+
     IF (IC /= KFDIA-KIDIA+1) THEN
 
       DO JA = 1 , 8, 2
-        DO JL = KIDIA,KFDIA
-          IF (LL_DO(JL)) THEN
+        DO JJ=1,JN
+          JL=JX(JJ)
 !            ZZ5 = SQRT(PABCU5(JL,JA,IKU2)-PABCU5(JL,JA,IKN))
 !            IF (ZZ5 > 0.0_JPRB) THEN
 !              ZZ  = 0.5_JPRB*(PABCU(JL,JA,IKU2)-PABCU(JL,JA,IKN))/ZZ5
@@ -478,19 +493,17 @@ DO JK=3,KLEV+1
             ZZX5 = ZXN5*ZXDIV5
             ZTTP (JL,JA+1,JLK+1) = ZXN*ZXDIV5 - ZZX5*ZXDIV5*ZXD
             ZTTP5(JL,JA+1,JLK+1) = ZZX5
-          ENDIF
         ENDDO
       ENDDO
 
-      DO JL = KIDIA,KFDIA
-        IF (LL_DO(JL)) THEN
+        DO JJ=1,JN
+          JL=JX(JJ)
           IF (ZTTP5(JL,3,JLK+1) < 0.0_JPRB) THEN
             ZTTP (JL,3,JLK+1) = 0.0_JPRB
             ZTTP5(JL,3,JLK+1) = 0.0_JPRB
           ENDIF
           ZTTP (JL,9,JLK+1) = ZTTP (JL,8,JLK+1)
           ZTTP5(JL,9,JLK+1) = ZTTP5(JL,8,JLK+1)
-        ENDIF
       ENDDO
 
 !      DO JA = 1, KTRAER
@@ -503,28 +516,26 @@ DO JK=3,KLEV+1
 !      ENDDO
 
       DO JA = 1, KTRAER-1,2
-        DO JL = KIDIA,KFDIA
-          IF (LL_DO(JL)) THEN
+        DO JJ=1,JN
+          JL=JX(JJ)
             ZTT (JL,JA) = (ZTTP (JL,JA,JLK)+ZTTP (JL,JA,JLK+1))*0.5_JPRB
             ZTT5(JL,JA) = (ZTTP5(JL,JA,JLK)+ZTTP5(JL,JA,JLK+1))*0.5_JPRB
             ZTT (JL,JA+1) = (ZTTP (JL,JA+1,JLK)+ZTTP (JL,JA+1,JLK+1))*0.5_JPRB
             ZTT5(JL,JA+1) = (ZTTP5(JL,JA+1,JLK)+ZTTP5(JL,JA+1,JLK+1))*0.5_JPRB
-          ENDIF
        ENDDO
       ENDDO
       IF (MOD(KTRAER,2) /= 0) THEN
-        DO JL = KIDIA,KFDIA
-          IF (LL_DO(JL)) THEN
+        DO JJ=1,JN
+          JL=JX(JJ)
             ZTT (JL,KTRAER) = &
              & (ZTTP (JL,KTRAER,JLK)+ZTTP (JL,KTRAER,JLK+1))*0.5_JPRB
             ZTT5(JL,KTRAER) = &
              & (ZTTP5(JL,KTRAER,JLK)+ZTTP5(JL,KTRAER,JLK+1))*0.5_JPRB
-          ENDIF
         ENDDO
       ENDIF
 
-      DO JL = KIDIA,KFDIA
-        IF (LL_DO(JL)) THEN
+      DO JJ=1,JN
+        JL=JX(JJ)
           ZWD1  = PDBDT5(JL,1,IJKL)*ZTT(JL,1) + ZTT5(JL,1)*PDBDT(JL,1,IJKL)
           ZWD15 = PDBDT5(JL,1,IJKL)*ZTT5(JL,1)
           ZWD2  = PDBDT5(JL,2,IJKL)*ZTT5(JL,2)*ZTT(JL,7) &
@@ -548,7 +559,6 @@ DO JK=3,KLEV+1
           PCNTRB5(JL,JK,IJKL) = ZWD15+ZWD25+ZWD35+ZWD45+ZWD55+ZWD65
           PDISU (JL,JK) = PDISU (JL,JK)+PCNTRB (JL,JK,IJKL)
           PDISU5(JL,JK) = PDISU5(JL,JK)+PCNTRB5(JL,JK,IJKL)
-        ENDIF
       ENDDO
 
     ENDIF

@@ -1,8 +1,9 @@
 MODULE SUEMPLAT_MOD
 CONTAINS
-SUBROUTINE SUEMPLAT(KDGL,KPROCA,KMYSETA,LDSPLIT,&
+SUBROUTINE SUEMPLAT(KDGL,KPROCA,KMYSETA,LDSPLIT,LDEQ_REGIONS,&
  & KFRSTLAT,KLSTLAT,KFRSTLOFF,KPTRLAT,&
  & KPTRFRSTLAT,KPTRLSTLAT,KPTRFLOFF,&
+ & PWEIGHT,LDWEIGHTED_DISTR,PMEDIAP,KPROCAGP,&
  & KMEDIAP,KRESTM,LDSPLITLAT)  
 
 !**** *SUEMPLAT * - Initialize gridpoint distrbution in N-S direction
@@ -20,6 +21,9 @@ SUBROUTINE SUEMPLAT(KDGL,KPROCA,KMYSETA,LDSPLIT,&
 !                          KPROCA     -number of processors in A direction
 !                          KMYSETA    -process number in A direction
 !                          LDSPLIT    -true for latitudes shared between sets
+!                          PWEIGHT    -weight per grid-point if weighted distribution
+!                          LDEQ_REGIONS -true if eq_regions partitioning
+!                          LDWEIGHTED_DISTR -true if weighted distribution
 
 !     Explicit arguments - output:
 !     -------------------- 
@@ -28,11 +32,14 @@ SUBROUTINE SUEMPLAT(KDGL,KPROCA,KMYSETA,LDSPLIT,&
 !                          KFRSTLAT   -first latitude row on processor
 !                          KLSTLAT    -last  latitude row on processor
 !                          KFRSTLOFF  -offset for first latitude in set
+!                          KPROCAGP   -number of grid points per A set
 !                          KPTRLAT    -pointer to start of latitude    
 !                          KPTRFRSTLAT-pointer to first latitude
 !                          KPTRLSTLAT -pointer to last  latitude
 !                          KPTRFLOFF  -offset for pointer to first latitude
 !                          LDSPLITLAT -true for latitudes which are split
+!                          PMEDIAP    -mean weight per PE if weighted distribution
+!                          
 
 !        Implicit arguments :
 !        --------------------
@@ -68,7 +75,7 @@ SUBROUTINE SUEMPLAT(KDGL,KPROCA,KMYSETA,LDSPLIT,&
 !           -> lelam features in new routine suemplatb.F,
 !              not lelam features in new routine sumplatb.F
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M. Hortal     12-Nov-2010 Eliminate extension zone from GP comp.
+!        A.Bogatchev   20-Sep-2010 Phasing cy37
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -79,6 +86,7 @@ USE TPM_GEOMETRY
 USE TPM_DISTR
 USE SUEMPLATB_MOD
 USE TPMALD_DIM
+USE ABORT_TRANS_MOD
 
 IMPLICIT NONE
 
@@ -95,14 +103,21 @@ INTEGER(KIND=JPIM),INTENT(OUT) :: KPTRLAT(:)
 INTEGER(KIND=JPIM),INTENT(OUT) :: KPTRFRSTLAT(:)
 INTEGER(KIND=JPIM),INTENT(OUT) :: KPTRLSTLAT(:)
 INTEGER(KIND=JPIM),INTENT(OUT) :: KPTRFLOFF
+INTEGER(KIND=JPIM),INTENT(OUT) :: KPROCAGP(KPROCA)
+REAL(KIND=JPRB),INTENT(OUT)    :: PMEDIAP
+REAL(KIND=JPRB),INTENT(IN)     :: PWEIGHT(:)
+
 LOGICAL,INTENT(IN)  :: LDSPLIT
+LOGICAL,INTENT(IN)  :: LDEQ_REGIONS
 LOGICAL,INTENT(OUT) :: LDSPLITLAT(:)
+LOGICAL,INTENT(INOUT)          :: LDWEIGHTED_DISTR
 
 ! === END OF INTERFACE BLOCK ===
 INTEGER(KIND=JPIM) :: INDIC(KPROCA),ILAST(KPROCA)
 
 INTEGER(KIND=JPIM) ::  IPTRLATITUDE, JA, JGL, ISTLAT, IENDLAT, IDLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+LOGICAL  :: LLDEBUG=.FALSE.
 
 !      -----------------------------------------------------------------
 
@@ -111,17 +126,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -----------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUEMPLAT_MOD:SUEMPLAT',0,ZHOOK_HANDLE)
-IF(RALD%LNOEXTZ) THEN
-  ISTLAT = RALD%NDGUNG
-  IENDLAT = RALD%NDGUXG
-  IDLON = RALD%NDLUXG-RALD%NDLUNG+1
-ELSE
-  ISTLAT = 1
-  IENDLAT = KDGL
-  IDLON = G%NLOEN(1)
+
+INDIC(:)=0
+ILAST(:)=0
+
+IF(LDWEIGHTED_DISTR.AND..NOT.LDEQ_REGIONS)THEN
+  CALL ABORT_TRANS ('SUEMPLAT: LDWEIGHTED_DISTR=T AND  LDEQ_REGIONS=F NOT SUPPORTED')
 ENDIF
-CALL SUEMPLATB(ISTLAT,IENDLAT,KPROCA,IDLON,LDSPLIT,&
- & KMEDIAP,KRESTM,INDIC,ILAST,RALD%NDGUXG)  
+
+CALL SUEMPLATB(1,KDGL,KPROCA,G%NLOEN,LDSPLIT,&
+ & PWEIGHT,LDWEIGHTED_DISTR,PMEDIAP,KPROCAGP,&
+ & KMEDIAP,KRESTM,INDIC,ILAST,RALD%NDGUX)  
 
 !      -----------------------------------------------------------------
 
@@ -131,14 +146,25 @@ CALL SUEMPLATB(ISTLAT,IENDLAT,KPROCA,IDLON,LDSPLIT,&
 
 !     * Computation of first and last latitude of processor sets
 !       -----------  in grid-point-space -----------------------
-
-IF(RALD%LNOEXTZ) THEN
-  KFRSTLAT(1) = RALD%NDGUNG
-  KLSTLAT(KPROCA) = RALD%NDGUXG
-ELSE
-  KFRSTLAT(1) = 1
-  KLSTLAT(KPROCA) = KDGL
+IF(MYPROC==1.AND.LLDEBUG)THEN
+  WRITE(0,'("")')
+  WRITE(0,'("SUEMPLAT_MOD:LDWEIGHTED_DISTR=",L1)')LDWEIGHTED_DISTR
+  WRITE(0,'("")')
+  DO JA=1,KPROCA
+    WRITE(0,'("SUEMPLAT_MOD: JA=",I3," ILAST=",I3," INDIC=",I3)')&
+    &JA,ILAST(JA),INDIC(JA)
+  ENDDO
+  WRITE(0,'("")')
+  IF( LDEQ_REGIONS .AND. LDSPLIT )THEN
+    DO JA=1,KPROCA
+      WRITE(0,'("SUEMPLAT_MOD: JA=",I3," KPROCAGP=",I8)')&
+      &JA,KPROCAGP(JA)
+    ENDDO
+    WRITE(0,'("")')
+  ENDIF
 ENDIF
+KFRSTLAT(1) = 1
+KLSTLAT(KPROCA) = KDGL
 DO JA=1,KPROCA-1
   IF(MYPROC==1 .AND. NPRINTLEV > 1)THEN  
     WRITE(NOUT,'("SUEMPLAT_MOD: JA=",I3," ILAST=",I3," INDIC=",I3)')&

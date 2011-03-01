@@ -1,0 +1,154 @@
+:
+#mkabs_an             version:  20100621
+set  -euxv
+
+#=======================================================================
+#
+#     Script mkabs_an
+#     ---------------
+#
+#     Purpose     : Make absolute binary for IFS library for data
+#     -------       assimilation
+#
+#     Usage       : mkabs_an
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+#   OASIS3
+#=======================================================================
+
+if [[ ${LCOUPLO3:-false} = true ]] ; then
+  PSMILE=$XROOT/oasis3/prism_2-5/prism/ibm_power4
+  CHAN=MPI1
+  PSMILELIBS="-L${PSMILE}/lib -lanaisg -lanaism -lclim.${CHAN} -lpsmile.${CHAN} -lfscint \
+   -lmpp_io -lscrip -L${PSMILE}/lib/oasis3 -loasis3.${CHAN} -L$LIBS -lnetcdf32"
+  oasis3libs="-loasis3 $PSMILELIBS"
+else
+  oasis3libs=""
+fi
+
+if [[ ${LCOUPLO4:-false} = true ]] ; then
+  oasis4libs="-L/rdx_dir/oasis4/${OASIS4VER}/PRISM_Cpl/lib/ -lpsmile_oa4.MPI1 -lcommon_oa4  -lnetcdf32 \
+              -L/usr/local/lib/xml2/lib -lxml2"
+else
+  oasis4libs=""
+fi
+
+#=======================================================================
+#   Compile code and make absolute binary
+#=======================================================================
+
+if [[ "$WAVE" = "yes" ]] ; then
+  wavelib='-lwam'
+else
+  wavelib=""
+fi
+
+ar -xv $LIBS/libifs.a master.o
+
+#=======================================================================
+#   RSTBIAS/RSTRHBIAS ODB
+#=======================================================================
+
+if [[ $LUSE_RSTRHBIAS = true ]] ; then
+  if [[ $INITIME -gt $BASETIME ]] ; then
+    yyyymmddhh=$INITIME
+  else
+    yyyymmddhh=$BASETIME
+  fi
+
+  typeset -RZ2 month_2_fetch_from
+  month_2_fetch_from=`substring $yyyymmddhh 5 6`
+  year_2_fetch_from=`substring $yyyymmddhh 1 4`
+  if [[ $month_2_fetch_from -eq 01 ]] ; then
+    month_2_fetch_from=12
+    year_2_fetch_from=$(( year_2_fetch_from - 1 ))
+  else
+    month_2_fetch_from=$(( $month_2_fetch_from - 1))
+  fi
+  yyyymm=${year_2_fetch_from}${month_2_fetch_from}
+fi
+
+if [[ $LUSE_RSTBIAS = true && $LUSE_RSTRHBIAS = true ]] ; then
+  create_odbglue CCMA ECMA RSTBIAS COUNTRYRSTRHBIAS SONDETYPERSTRHBIAS
+  ldrstbias="-L$DATA/an/RSTBIAS -lRSTBIAS"
+  ldcountryrstrhbias="-L$LIBS/rstrhbias/COUNTRYRSTRHBIAS -lCOUNTRYRSTRHBIAS"
+  ldsondetyperstrhbias="-L$LIBS/rstrhbias/SONDETYPERSTRHBIAS -lSONDETYPERSTRHBIAS"
+elif [[ $LUSE_RSTBIAS = true ]] ; then
+  create_odbglue CCMA ECMA RSTBIAS
+  ldrstbias="-L$DATA/an/RSTBIAS -lRSTBIAS"
+  ldcountryrstrhbias=""
+  ldsondetyperstrhbias=""
+elif [[ $LUSE_RSTRHBIAS = true ]] ; then
+  create_odbglue CCMA ECMA COUNTRYRSTRHBIAS SONDETYPERSTRHBIAS
+  ldrstbias=""
+  ldcountryrstrhbias="-L$LIBS/rstrhbias/COUNTRYRSTRHBIAS -lCOUNTRYRSTRHBIAS"
+  ldsondetyperstrhbias="-L$LIBS/rstrhbias/SONDETYPERSTRHBIAS -lSONDETYPERSTRHBIAS"
+else
+  create_odbglue CCMA ECMA
+  ldrstbias=""
+  ldcountryrstrhbias=""
+  ldsondetyperstrhbias=""
+fi
+odbglue=_odb_glue.o
+
+bindir=$BINS
+[[ $STREAM = DCDA ]] && bindir=$BINS/$STREAM
+
+if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
+  if [[ $ARCH = ibm_power* ]] ; then
+    LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=omp"
+  else
+    LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+  fi
+
+  if [[  $ARCH = ibm_power* && $MEMORY_DEBUGGING = true ]]; then
+    MEMORYSCAPE_LIBPATH=/usr/local/apps/toolworks/totalview.$TOTALVIEW_VERSION/rs6000/lib
+    MEMSCAPE="$MEMORYSCAPE_LIBPATH/aix_malloctype64_5.o -L$MEMORYSCAPE_LIBPATH"
+  else
+    MEMSCAPE=""
+  fi
+  
+  $LD $LDRFLG -o $BINS/ifsMASTER_$BASETIME master.o \
+      $odbglue $bindir/C_code.o $MEMSCAPE \
+      -L$LIBS -lifs -lsurf -ltrans ${wavelib} -lbl95 \
+              -lodbport -lodb -lCCMA -lECMA \
+              $ldrstbias $ldcountryrstrhbias $ldsondetyperstrhbias \
+              -lsatrad $oasis3libs -lifs -lifsaux -lalgor -lifs -lodb -laeolus $oasis4libs \
+              -L /usr/lib/mass -lmass -lmassvp6 \
+              $GRIB_API_LIB -lemos -lessl -lnag -llapack \
+              -lifsio -lmpi -ldummy -lblas $LIBHPM -lodbdummy \
+      -bloadmap:${LOGS}/load.map.ifs.$BASETIME \
+      -bmap:${LOGS}/load.map.ifs.$BASETIME
+
+  if [[ $PROFILE -gt 0 ]] ; then
+    $LD $LDRFLG -pg -g -o $BINS/ifsMASTER_$BASETIME.pg master.o \
+        $odbglue $bindir/C_code.o $MEMSCAPE \
+        -L$LIBS -lifs -lsurf -ltrans ${wavelib} -lbl95 \
+              -lodbport -lodb -lCCMA -lECMA \
+              $ldrstbias $ldcountryrstrhbias $ldsondetyperstrhbias \
+              -lsatrad $oasis3libs -lifs -lifsaux -lalgor -lifs -lodb -laeolus $oasis4libs \
+              -L /usr/lib/mass -lmass -lmassvp6 \
+              $GRIB_API_LIB -lemos -lessl -lnag -llapack \
+              -lifsio -lmpi -ldummy -lblas $LIBHPM -lodbdummy \
+      -bloadmap:${LOGS}/load.map.ifs.$BASETIME \
+      -bmap:${LOGS}/load.map.ifs.$BASETIME
+  fi
+
+else
+  echo "unknown architecture $ARCH"
+  exit 1
+fi
+
+cat  ${LOGS}/load.map.ifs* || :
+
+cd ${BINS}
+ls -ltr
+
+exit

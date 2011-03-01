@@ -56,7 +56,7 @@ SUBROUTINE SUCSLINT(LDSLHD,LDVSPLIP,LDHV,LDQM,LDQMH,&
 !   30-Jun-2008 J. Masek   New SLHD interpolators.
 !------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !     ------------------------------------------------------------------

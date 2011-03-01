@@ -12,6 +12,7 @@ SUBROUTINE VDFDIFM(KIDIA,KFDIA,KLON,KLEV,KTOP,&
 !     MODIFIED A BELJAARS   E.C.M.W.F.    30-09-05 Include Subgr. Oro. in solver  
 !     modified A.Beljaars 12/11/02   Ocean current b.c.
 !     modified P.de Rosnay/G.Balsamo      07-03-09 Offline Jacobians EKF 
+!     modified P.de Rosnay/G.Balsamo      October 09 Offline Jacobians EKF 
 
 !     PURPOSE
 !     -------
@@ -112,7 +113,7 @@ DO JK=KTOP,KLEV
   ENDDO
 ENDDO
 
-IF (.NOT.LUSEKF_REF.OR.LUSE_JATM.OR.N_SEKF_PT==0) THEN
+!IF (.NOT.LUSEKF_REF.OR.LUSE_JATM.OR.N_SEKF_PT==0) THEN
 ! Coupled surface 
 !*         1.2     TOP LAYER ELIMINATION.
 
@@ -163,7 +164,7 @@ DO JK=ILEVM1,KTOP,-1
     PVDIF(JL,JK)=PVDIF(JL,JK)+ZEBSM(JL,JK)*PVDIF(JL,JK+1)
   ENDDO
 ENDDO
-ENDIF !Offline Jacobians
+!ENDIF !Offline Jacobians
 
 IF (LHOOK) CALL DR_HOOK('VDFDIFM',1,ZHOOK_HANDLE)
 END SUBROUTINE VDFDIFM

@@ -14,12 +14,11 @@ SUBROUTINE gpsro_oberror(klen)
 
 !    CALL gpsro_oberror(klen) 
 !     WHERE KLEN      = Number of observations.
-!     
+
 !     gpsro_oberror is called from HRETR
 
 !**   METHOD
 !     ------
-!    
 
 !**   EXTERNALS
 !     ---------

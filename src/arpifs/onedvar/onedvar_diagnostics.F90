@@ -3,7 +3,7 @@
 ! Provides diagnostic output for archiving in the ODB, 
 ! including the calculation of total column integrals 
 ! (in kg m^-2) of cloud and rain-related parameters.
-! 
+
 ! A. Geer    16-Feb-2007     First implementation
 
 subroutine onedvar_diagnostics ( &  

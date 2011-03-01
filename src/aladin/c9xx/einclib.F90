@@ -1,18 +1,5 @@
 SUBROUTINE EINCLIB
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY
-USE YOMDIM   , ONLY : NDGLG     ,NDGUNG    ,NDGUXG    ,NDLUNG    ,&
- & NDLUXG    ,NDLON    ,NFLEVG  ,LNOEXTZ
-USE YOMGEM   , ONLY : NGPTOTG
-USE YOMLUN   , ONLY : NULOUT
-USE YOMSTA   , ONLY : STPRE
-USE YOMCST   , ONLY : RNAVO    ,RMD      ,RMO3
-USE YEMGEO   , ONLY : EDELX    ,EDELY
-
-#ifdef DOC
 !**** *EINCLIB*
 
 !     PURPOSE.
@@ -61,8 +48,20 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R.ZAABOUL     08-Dec-2003 New arguments for EBICLI
 !         D. Giard 05-04-07 new call to EBICLI
+!     ------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY
+USE YOMDIM   , ONLY : NDGLG     ,NDGUNG    ,NDGUXG    ,NDLUNG    ,&
+ & NDLUXG    ,NDLON    ,NFLEVG
+USE YOMLUN   , ONLY : NULOUT
+USE YOMSTA   , ONLY : STPRE
+USE YOMCST   , ONLY : RNAVO    ,RMD      ,RMO3
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -112,6 +111,8 @@ LOGICAL :: LLBI(1), LLIMST, LLWR(1), LLPA(1)
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
 #include "ebicli.intfb.h"
@@ -120,13 +121,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "intrv2.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EINCLIB',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*    1. SET INITIAL VALUES.
 !        -------------------
 
 ! Grids
 
-IF (LHOOK) CALL DR_HOOK('EINCLIB',0,ZHOOK_HANDLE)
 IXFING=NDLUXG-NDLUNG+1
 IYFING=NDGUXG-NDGUNG+1
 ITFING=IXFING*IYFING
@@ -285,5 +287,6 @@ ENDDO
 IF (ALLOCATED(ZFLD)) DEALLOCATE(ZFLD)
 IF (ALLOCATED(ZPD)) DEALLOCATE(ZPD)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EINCLIB',1,ZHOOK_HANDLE)
 END SUBROUTINE EINCLIB

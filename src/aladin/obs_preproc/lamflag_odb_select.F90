@@ -1,7 +1,5 @@
 SUBROUTINE lamflag_odb_select
 
-#ifdef DOC
-
 !**** *LAMFLAG_ODB_SELECT* - Select C+I observations and flag them
 
 !-----------------------------------------------------------------------
@@ -82,11 +80,6 @@ SUBROUTINE lamflag_odb_select
 !     C. Fischer 2005-04-29  Add new obstypes to cope with Arome
 !     JD. Gril 01-Feb-2006   fixing bug and rename namelist variables
 !---------------------------------------------------------------------------
-#endif
-
-!-------------------------------------------------------
-!  Declaration of variables
-!-------------------------------------------------------
 
 USE YOMDB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -95,6 +88,8 @@ USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,LATLON_TO_XY,REF_DATAS, &
  & XY_STD_TO_NEW_ORIGIN,INFO_PP_PRINT
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMLUN    ,ONLY : NULOUT
+
+!---------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -121,6 +116,7 @@ REAL(KIND=JPRB) :: Z_ORIGIN_LAT_IN_RAD
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!---------------------------------------------------------------------------
 
 NAMELIST /NAMFCNT/LOBSONLY
 NAMELIST /NAMFGEOM/EFLAT0, EFLON0, EFLONC, EFLATC, LFMRT, EFLAT1, EFLON1, EFDELX, EFDELY, &
@@ -129,10 +125,15 @@ NAMELIST /NAMFGEOM/EFLAT0, EFLON0, EFLONC, EFLATC, LFMRT, EFLAT1, EFLON1, EFDELX
 NAMELIST /NAMFOBS/LSYNOP, LAIREP, LSATOB, LDRIBU, LTEMP, LPILOT, LSATEM,&
  & LPAOB, LSCATT, LSLIMB, LOBT11, LOBT12, LRADAR, LOBT14, LOBT15
 
+!---------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "openmp_obs.h"
-!VERIFICATION
+
+!---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAMFLAG_ODB_SELECT',0,ZHOOK_HANDLE)
+!---------------------------------------------------------------------------
+
 print*,"############  ENTERING LAMFLAG_OBS_SELECT #################"
 
 !-------------------------------------------
@@ -461,6 +462,7 @@ print "(A,3x,L8,6x,I7,7X,I7)", " RADAR ",LLOBSCHK(13),IOBSTOTAL(13),IOBSSEL(13)
 print "(A,3x,L8,6x,I7,7X,I7)", " OBT14 ",LLOBSCHK(14),IOBSTOTAL(14),IOBSSEL(14)
 print "(A,3x,L8,6x,I7,7X,I7)", " OBT15 ",LLOBSCHK(15),IOBSTOTAL(15),IOBSSEL(15)
 print*,''
-IF (LHOOK) CALL DR_HOOK('LAMFLAG_ODB_SELECT',1,ZHOOK_HANDLE)
 
+!---------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('LAMFLAG_ODB_SELECT',1,ZHOOK_HANDLE)
 END SUBROUTINE lamflag_odb_select

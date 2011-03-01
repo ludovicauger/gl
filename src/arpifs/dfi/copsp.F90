@@ -1,14 +1,5 @@
 SUBROUTINE COPSP(PSPA3,PSPA2,PSPA1,PSPB3,PSPB2,PSPB1)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
-USE YOMCT0   , ONLY : LELAM
-USE YOMMP    , ONLY : MYSETV   ,NBSETSP
-
-#ifdef DOC
-
 !     PURPOSE :  Copy spectral arrays : A <- B
 !     -------
 
@@ -41,9 +32,14 @@ USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 !       Original : 93-07-26
 !       Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !------------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D
+USE YOMCT0   , ONLY : LELAM
+USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 
 IMPLICIT NONE
 

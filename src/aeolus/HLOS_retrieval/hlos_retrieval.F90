@@ -85,16 +85,45 @@ module HLOS_retrieval
   !                           from normal prints to logmsg() calls
   !   06-Feb-2009 J. de Kloe  added some code to visualise the accd counts
   !                           and the Mie-Core fit results
+  !   16-Apr-2009 J. de Kloe  fixed lat,lon,alt problem with L1B v1.11 and newer
+  !   29-May-2009 Ch. Desportes: alpha(j)**2 --> alpha(j)*alpha(j)
+  !   08-Jul-2009 J. de Kloe  fix the bug using the backscatter_ratio from the wrong
+  !                           rangebin level for Rayleigh HLOS processing ....
+  !   09-Sep-2009 D. Tan      Linear inversion of Rayleigh Reference Pulse signals
+  !   21-Sep-2009 D. Tan      Sign convention for frequency_to_wind_factor
+  !   28-Sep-2009 D. Tan      AUX_RBC inversion for Rayleigh Reference Pulse signals
+  !   16-Nov-2009 D. Tan      Prototype asymmetric height assignment for Rayleigh
+  !   24-Nov-2009 D. Tan      Check ValFlag_[meas,ref] from Mie core outputs
+  !   30-Nov-2009 D. Tan      Check 4 places for missing to prevent overwriting
+  !   01-Dec-2009 D. Tan      Tidying, especially frequency_to_wind_factor
+  !   02-Dec-2009 D. Tan      Activate spectral nonlinearity correction for Mie
+  !   04-Dec-2009 J. de Kloe  added some deallocation statements
+  !   08-Jan-2010 J. de Kloe  small cleanup, and a todo added
+  !   15-Jan-2010 D. Tan      Switches for Mie zero_frequency terms
+  !   03-Feb-2010 J. de Kloe  added exception handling to subroutine
+  !                           spectral_nonlinear_correction
+  !   17-Mar-2010 J. de Kloe  use profileinterpolate in stead of reimplementing
+  !                           linear interpolation using hunt_nearest
+  !   25-Mar-2010 J. de Kloe  implemented SNR_threshold profile
+  !   31-Mar-2010 J. de Kloe  moved correction data used by spectral_nonlinear_correction
+  !                           into the WorkingData structure, and removed the old
+  !                           annotated versions of spectral_nonlinear_correction
+  !   20-Apr-2010 D. Tan      Activate some aux_par_2b switches
+  !   22-Apr-2010 D. Tan      Trapping of negative lid_term
+  !   22-Apr-2010 D. Tan      Use FAdoxy_to_IntAs to set Bin%Mie_Wind_Velocity
+  !   07-May-2010 J. de Kloe  wired weight_col20 to the corresponding L2B
+  !                           AuxPar setting
   !
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_DataStructure,  only: L1B_BRC_DataType
-  USE L2BC_DataStructure, only: L2BC_BRC_DataType, &
-                               L2B_ObsRangeGateType
+  USE L2BC_DataStructure, only: L2BC_BRC_DataType
   USE RBC_DataStructure, only: RBC_DataType
   USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, &
+                                      RBC_Algorithm_Params_Type, &
+                                      Mie_Algorithm_Params_type, &
                                       Mie_Core_Algorithm_Params_type, &
                                       ErrorQuantMethod_Ray_1Bweighted, &
                                       ErrorQuantMethod_Ray_iliad_sens, &
@@ -103,7 +132,8 @@ module HLOS_retrieval
                                       ZWC_scheme_use_total_L1B_corr, &
                                       ZWC_scheme_copy_L1B_settings, &
                                       ZWC_scheme_use_L2B_settings, &
-                                      ZWC_Params_Type
+                                      ZWC_Params_Type, Altitude_Reference_Geoid, &
+                                      Altitude_Reference_DEM
   USE RayleighBrillouinProcessing, only: Rayl_Brill_Proc_Single, &
                                          RRmes_threshold
   USE MieResponse, only: ComputeMieResponse, numACCDCols, numUsefulACCDCols, &
@@ -117,12 +147,15 @@ module HLOS_retrieval
   USE Working_DataStructure, only: WorkingDataType, &
                                    WD_MieObsRangeGateType  => MieObsRangeGateType, &
                                    WD_RaylObsRangeGateType => RayleighObsRangeGateType
-  USE EE_CFI_Datatypes,  only: IntAl, IntAs, IntAus, &
+  USE EE_CFI_Datatypes,  only: IntAl, IntAs, IntAus, IntAuc, &
+                         missing_IntAl,              &
+                         DateTimeMissing,            &
                          FAdoxy_to_IntAl,  FAdoxy_to_IntAs,  &
                          FAdoxy_to_IntAul, FAdoxy_to_IntAus, &
                          FAdoxy, missing_indicator_IntAul, &
                          SetFadoFull_or_Missing, maxlen_FAdoxy_full, &
-                         SetIntAl, maxlen_IntAl
+                         SetIntAl, maxlen_IntAl, missing_indicator_IntAl,&
+                         missing_indicator_FAdoxy
   !support modules
   USE Numerics, only: r8_, &
                       int_to_real8, intarr_to_real8arr, &
@@ -131,15 +164,15 @@ module HLOS_retrieval
                       is_PosInf, is_NegInf, is_NaN
   USE VerbosityControl, only: VerbosityError,VerbosityReport
   USE ErrorHandler, only: no_error, error_allocate, error_reading_file, &
-                          error_programming
-  USE AeolusConstants,   only: lambda, pi, N_range_gates
+                          error_programming, error_out_of_valid_range
+  USE AeolusConstants,   only: pi, N_range_gates
   USE Interp1,           only: hunt_nearest
   USE StringTools, only :  to_lowercase
   USE Logging, only: logmsg, log_warn, log_error, log_info
-  USE L1B_Cal_ADS,  only: Mie_Freq_Step_Res_type,numMRCFreqSteps
   USE L1B_Meas_ADS, only: Mie_spectrometer_count_type
-  USE L1B_US_MDS,  only:    Rangebin_US_Rayleigh_type
-  USE L1B_PCD_ADS, only:    Meas_Alt_Bin_PCD_type
+  USE L1B_US_MDS,   only: Rangebin_US_Rayleigh_type
+  USE L1B_PCD_ADS,  only: Meas_Alt_Bin_PCD_type
+  USE ProfileInterpolate, only: profile_type, interpolate
 
   ! for debugging only
   USE gnuplot_module, only: gp_plot_type, gp_init_plot, &
@@ -154,22 +187,12 @@ module HLOS_retrieval
 
   implicit none
 
-  logical, parameter :: skip_Mie_nonlin_correction = .true. ! .false.
+  logical, parameter :: skip_Mie_nonlin_correction = .false. ! .true. ! .false.
 
-  !
-  ! Interim type definition, pending new L1B TDS with
-  ! MRC and RRC data
-  ! TODO: Put array-instances into 
-  !       working datastructure for Mie meas, Mie internal reference and
-  !       potentially Rayleigh internal reference too
-  !
-  TYPE nonlinear_correction_data_type
-     real(r8_)       :: raw_response
-     real(r8_)       :: correction
-  END TYPE nonlinear_correction_data_type
-
+! [not needed anymore]
   ! a variable to remember if the module was initialised or not.
-  logical, save :: hlos_retrieval_initialised = .false.
+!  logical, save :: hlos_retrieval_initialised = .false.
+
   !  #]
   !  #[ Module interface
 
@@ -181,31 +204,32 @@ contains
   !---------------------------------------------
   ! public subroutines
   !---------------------------------------------
-  subroutine Init_HLOS_retrieval(error_flag)
+! [not needed anymore, since it does nothing useful]
+!  subroutine Init_HLOS_retrieval(error_flag)
     !  #[
-    integer, intent(out)   :: error_flag ! output
-
-    error_flag = no_error
-
-    ! TODO: issue an entry logmsg
-
-    ! TODO: initialize values needed for this module
-
-    ! TODO: issue an exit logmsg
-
-    hlos_retrieval_initialised = .true. 
-
-  end subroutine Init_HLOS_retrieval
-
+!    integer, intent(out)   :: error_flag ! output
+!
+!    error_flag = no_error
+!
+!    ! TODO: issue an entry logmsg
+!
+!    ! TODO: initialize values needed for this module
+!
+!    ! TODO: issue an exit logmsg
+!
+!    hlos_retrieval_initialised = .true. 
+!
+!  end subroutine Init_HLOS_retrieval
     !  #]
-  subroutine Close_HLOS_retrieval()
+! [not needed anymore, since it does nothing useful]
+!  subroutine Close_HLOS_retrieval()
     !  #[
     ! a routine intended to
     ! free any allocated memory
-
-    hlos_retrieval_initialised = .false.
-
-  end subroutine Close_HLOS_retrieval
+!
+!    hlos_retrieval_initialised = .false.
+!
+!  end subroutine Close_HLOS_retrieval
     !  #]
 
     ! TODO: wrapper module for 
@@ -390,12 +414,6 @@ contains
        useful_signal_AB = missing_indicator_real_r8
     END IF
 
-    ! Placeholders, replaced by ILIAD parameters in argument list
-    ! dHLOS_dR   = 296._r8_ ! m/s/a.u.
-    ! dHLOS_dT   = 0._r8_ ! Kelvin
-    ! dHLOS_dP   = 0._r8_ ! per Pa or hPa?
-    ! dHLOS_drho = 0._r8_
-
     ! L2B variance computations
     variance_A   = sum_with_weights( variance_meas_A, squared_weights, normalize = .false. )
     variance_B   = sum_with_weights( variance_meas_B, squared_weights, normalize = .false. )
@@ -486,12 +504,14 @@ contains
   function ErrorQuantMie_1Bweighted(L1B, &
   ! weights, & ! never used
   ! range_bin_index,& ! never used
+                                    WorkingData, &
                                     useful_signal_weighted &
                                     ) result(hlos_error)! FAdoxy, m/s
     !  #[
     TYPE(L1B_BRC_DataType), intent(in)  :: L1B ! input
 !    real(r8_), dimension(:), intent(in) :: weights ! input ! never used
 !    integer,   intent(in) :: range_bin_index ! input ! never used
+    TYPE(WorkingDataType),  intent(in)  :: WorkingData ! input
     real(r8_), intent(in) :: useful_signal_weighted ! input
 
     ! remark: intent statements are not allowed for function results
@@ -499,7 +519,7 @@ contains
 
     ! local variables
     real(r8_) :: K1, K2, K3
-    real(r8_), parameter :: frequency_to_wind_factor = lambda * 0.5_r8_
+    real(r8_) :: frequency_to_wind_factor
     !real(r8_) :: elevation
     real(r8_) :: incidence
     real(r8_) :: Mi, EQMx, fac1, fac2, EQM
@@ -519,9 +539,10 @@ contains
 
     EQMx = ( Mi + K2 ) ** K3
     EQMx = EQMx / Mi
+    frequency_to_wind_factor = WorkingData%frequency_to_wind_factor
     ! GJM 3-10-2007. Changed elevation to incidence
-    !fac1 = frequency_to_wind_factor / sin( elevation )
-    fac1 = frequency_to_wind_factor / sin( incidence )
+    !fac1 = abs(frequency_to_wind_factor) / sin( elevation )
+    fac1 = abs(frequency_to_wind_factor) / sin( incidence )
     fac2 = K1
     EQM  = fac1 * fac2 * EQMx
 
@@ -532,6 +553,7 @@ contains
   function ErrorQuantMie_core( & 
   ! L1B, & ! never used 
   ! weights, & ! never used
+                               WorkingData, &
                                sin_incidence_angle, &
                                tobs, &
                                accd, &
@@ -543,6 +565,7 @@ contains
     !  #[
 !    TYPE(L1B_DataType), intent(in)    :: L1B ! input ! never used
 !    real(r8_), dimension(:), intent(in) :: weights ! input ! never used
+    TYPE(WorkingDataType),  intent(in)  :: WorkingData ! input
     real(r8_), intent(in) :: sin_incidence_angle, &
                              PeakLoc, &
                              PeakHeight_pixel_index, &
@@ -558,7 +581,7 @@ contains
 
     ! local variables
     !real(r8_) :: K1, K2, K3
-    real(r8_), parameter :: frequency_to_wind_factor = lambda * 0.5_r8_
+    real(r8_) :: frequency_to_wind_factor
     real(r8_) :: alpha_term1, f_m, f_p, term_m, term_p, PeakHeight_freq
     real(r8_) :: lid_term, fac1, EQM
     integer :: j
@@ -566,7 +589,8 @@ contains
     hlos_error = missing_indicator_real_r8
 
     !
-    fac1     = frequency_to_wind_factor / sin_incidence_angle
+    frequency_to_wind_factor = WorkingData%frequency_to_wind_factor
+    fac1     = abs(frequency_to_wind_factor) / sin_incidence_angle
 
     PeakHeight_freq = PeakHeight_pixel_index * abs(mie_response_slope_alt_bin)
 
@@ -586,34 +610,41 @@ contains
     alpha_term1=0._r8_
     lid_term = 0._r8_
     DO j=1+spectrometer_index_offset,numUsefulACCDCols+spectrometer_index_offset
-       lid_term = lid_term + accd(j) * alpha(j)**2._r8_
-       alpha_term1 = alpha_term1 + alpha(j)**2._r8_
+       lid_term = lid_term + accd(j) * alpha(j)*alpha(j)
+       alpha_term1 = alpha_term1 + alpha(j)*alpha(j)
     END DO
-    lid_term = sqrt( lid_term )
+    IF (lid_term.gt.0._r8_) THEN
+      lid_term = sqrt( lid_term )
 
-    alpha_term1 = 1._r8_ / alpha_term1
+      alpha_term1 = 1._r8_ / alpha_term1
 
-    print *,"REALACC(6)"
-    print *,'fac1',fac1
-    print *,'alpha_term1',alpha_term1
-    print *,'lid_term',lid_term
-    print *,'mie_response_slope_alt_bin',mie_response_slope_alt_bin
-    print *,'accd',accd
-    print *,'PeakLoc',PeakLoc
-    print *,'FWHM_pixel_index',FWHM_pixel_index
-    print *,"ENDREALACC"
+      print *,"REALACC(6)"
+      print *,'fac1',fac1
+      print *,'alpha_term1',alpha_term1
+      print *,'lid_term',lid_term
+      print *,'mie_response_slope_alt_bin',mie_response_slope_alt_bin
+      print *,'accd',accd
+      print *,'PeakLoc',PeakLoc
+      print *,'FWHM_pixel_index',FWHM_pixel_index
+      print *,"ENDREALACC"
 
-    EQM = fac1 * alpha_term1 * lid_term
+      EQM = fac1 * alpha_term1 * lid_term
 
-    hlos_error = EQM
+      hlos_error = EQM
 
-    ! print *,'debug: Mie_core_hlos_error =', hlos_error
+      ! print *,'debug: Mie_core_hlos_error =', hlos_error
+    ELSE
+      call logmsg(log_warn,"in ErrorQuantMie_core: lid_term is negative, "//&
+                   "returning a missing value for hlos_error")
+      ! Initialization of hlos_error to missing_indicator_real_r8 done above
+    ENDIF
 
   end function ErrorQuantMie_core
     !  #]
   function bin_MieErrQuant(L1B, &
   ! weights, & ! never used
   ! range_bin_index,& ! never used
+                           WorkingData, &
                            sin_incidence_angle, &
                            tobs, &
                            accd, &
@@ -627,6 +658,7 @@ contains
     TYPE(L1B_BRC_DataType), intent(in)  :: L1B ! input
 !    real(r8_), dimension(:), intent(in) :: weights ! input ! never used
 !    integer, intent(in) :: range_bin_index ! input ! never used
+    TYPE(WorkingDataType),  intent(in)  :: WorkingData ! input
     real(r8_), intent(in) :: sin_incidence_angle, &
                              PeakLoc, &
                              PeakHeight, &
@@ -654,11 +686,13 @@ contains
        hlos_error = ErrorQuantMie_1Bweighted(L1b, &
        ! weights, & ! never used
        ! range_bin_index, & ! never used
+                                        WorkingData, &
                                         useful_signal_weighted)
     case(ErrorQuantMethod_Mie_core_sens)
        hlos_error = ErrorQuantMie_core( &
        ! L1b, & ! never used
        ! weights, & ! never used
+                                        WorkingData, &
                                         sin_incidence_angle, &
                                         tobs, &
                                         accd, &
@@ -869,38 +903,27 @@ contains
 
   end function sum_with_weights_accd
     !  #]
-  subroutine spectral_nonlinear_correction(raw_response,&
-                          nonlinearity_correction_data,corrected_response)
+  subroutine spectral_nonlinear_correction(correction_data, raw_response,&
+                                           corrected_response,error_flag)
     !  #[
-
-    real(r8_), intent(in)  :: raw_response
-    type(nonlinear_correction_data_type), dimension(:) :: nonlinearity_correction_data  ! input
-    real(r8_), intent(out) :: corrected_response
+    type(profile_type), intent(inout) :: correction_data     ! input/output
+    real(r8_),          intent(in)    :: raw_response        ! input
+    real(r8_),          intent(out)   :: corrected_response  ! result
+    integer,            intent(out)   :: error_flag          ! output
 
     ! local variables
-    integer                :: i_step
-    integer                :: n_fstep,i_fstep,i_fsteplo,i_fstephi
-    real(r8_), dimension(1:size(nonlinearity_correction_data)) :: raw_response_grid
-    real(r8_)              :: frac
-    real(r8_)              :: response_correction
+    real(r8_)          :: response_correction
 
-    n_fstep = size( nonlinearity_correction_data )
+    error_flag = no_error
 
-!   Load raw response elements of correction data into array for hunt_nearest
-    do i_step = 1, n_fstep
-       raw_response_grid( i_step ) = nonlinearity_correction_data(i_step)%raw_response
-    end do
+    response_correction = interpolate(correction_data,raw_response)
 
-    call hunt_nearest(n_fstep,raw_response_grid,raw_response,i_fstep,i_fsteplo,i_fstephi)
-
-    ! Exception handling is TBD
-
-    ! response_correction = nonlinearity_correction_data(i_fstep)%correction
-    ! More sophisticated is a linear interpolation
-    frac = (                 raw_response - raw_response_grid(i_fsteplo) ) / &
-           ( raw_response_grid(i_fstephi) - raw_response_grid(i_fsteplo) )
-    response_correction =   (1._r8_ - frac ) * nonlinearity_correction_data(i_fsteplo)%correction + &
-                                      frac   * nonlinearity_correction_data(i_fstephi)%correction
+    if (missing_real(response_correction)) then
+       call logmsg(log_warn,"in spectral_nonlinear_correction: response correction "//&
+                   "returned a missing value ")
+       corrected_response = missing_indicator_FAdoxy
+       return
+    end if
 
     corrected_response = raw_response - response_correction 
 
@@ -950,6 +973,8 @@ contains
     real(r8_), dimension(:), allocatable :: alt_data_lower
     real(r8_), dimension(:), allocatable :: temperature_data_rayleigh
     real(r8_), dimension(:), allocatable :: pressure_data_rayleigh
+    real(r8_), dimension(:), allocatable :: useful_sig_data_Ray_RefPulseA
+    real(r8_), dimension(:), allocatable :: useful_sig_data_Ray_RefPulseB
     real(r8_), dimension(:), allocatable :: useful_signal_data_rayleigh_A
     real(r8_), dimension(:), allocatable :: useful_signal_data_rayleigh_B
     real(r8_), dimension(:), allocatable :: rho_meas
@@ -961,18 +986,15 @@ contains
     integer     :: meas_index_cog_int
     real(r8_)   :: geoid_offset
 
+    real(r8_) :: height_weight_upper, height_weight_lower
     real(r8_) :: alt_cog_from_wgs84
     real(r8_) :: alt_cog_from_geoid
 
     ! Rayleigh processing local variables
-!    real(r8_) :: raw_response_alt_bin ! not yet used
-!    real(r8_) :: nonlin_response_alt_bin
-!    real(r8_) :: raw_response_int_ref ! not yet used
-    real(r8_) :: nonlin_response_int_ref
-
+    real(r8_) :: useful_sig_weighted_RefPulseA, useful_sig_weighted_RefPulseB 
     real(r8_) :: useful_signal_weighted_A, useful_signal_weighted_B 
     real(r8_) :: rho_weighted, RRmes_weighted
-    real(r8_) :: rayleigh_response_slope_int_ref
+    real(r8_) :: RR_RefPulse_weighted
 
     real(r8_) :: iliad_los_velocity
 
@@ -986,14 +1008,12 @@ contains
     character(len=maxlen_IntAl)       :: obs_str
     character(len=maxlen_IntAl)       :: rangebin_str
 
-    real(r8_) :: rayleigh_nonlin_offset
+    ! needed for Rayleigh height assignment
+    type(RBC_Algorithm_Params_Type), pointer :: RBC_Algorithm_Params
 
     !  Local variables used in both Mie and Rayleigh processing
     real(r8_) :: elevation_of_height_bin, incidence_angle
     real(r8_) :: sin_incidence_angle
-    ! TODO: since this parameter is a constant and returns in many places
-    !       it should be moved into support/aeolusconstants.F90
-    real(r8_), parameter :: frequency_to_wind_factor = lambda * 0.5_r8_
     real(r8_) :: spacecraft_los_velocity
     real(r8_) :: internal_reference_los_velocity
     real(r8_) :: corrected_los_velocity
@@ -1001,6 +1021,7 @@ contains
     ! variables needed to use the Rayleigh-Brillouin processing
     real(r8_) :: Pmod,Tmod,RRmes,rho
     real(r8_) :: corr0,corr0dR,corr0dT,corr0dP,corr0drho
+    real(r8_) :: corr0_RefPulse
 
     ! Variables need for Geoloc(ation)
     TYPE(Geolocation_Bin_type), pointer :: L2B_Geoloc_Bin
@@ -1054,6 +1075,8 @@ contains
              alt_data_lower(1:N_meas),&
              temperature_data_rayleigh(1:N_meas),&
              pressure_data_rayleigh(1:N_meas),&
+             useful_sig_data_Ray_RefPulseA(1:N_meas),&
+             useful_sig_data_Ray_RefPulseB(1:N_meas),&
              useful_signal_data_rayleigh_A(1:N_meas),&
              useful_signal_data_rayleigh_B(1:N_meas),&
              rho_meas(1:N_meas),&
@@ -1188,6 +1211,14 @@ contains
     call logmsg(log_info,"calculated ZWC value: rayleigh_ground_corr_velocity = "//&
                          trim(value_FAdoxy),realacc_precision=12)
 
+    ! Fill this variable outside the loop, since it is a constant value for
+    ! the BRC, and also needed to fill the L2B datastructure
+    ! below the rangegateloop
+    ! Note that filling it inside 
+    ! the "if(.not.missing_real(meas_index_cog_real))then"
+    ! block may cause it to ne undefined !
+    geoid_offset = L1B%Geoloc_ADS%Obs_Geoloc%Geoid_Separation
+
     ! the nr of range gates is constant for Mie and Rayleigh,
     ! even if their definitions might differ, so this should always work
     rangegateloop: DO r=1, N_range_gates
@@ -1206,18 +1237,39 @@ contains
           ! Would also be worth considering DEM_intersection above the
           ! obs_type_level in the IODD, i.e. next to geoid, and fill just once per BRC.
           if ( r == 1 ) then
-!WARNING: this item is not properly replaced when using Lite testdata!
-! but will contain the unrelated values from the L1B file in stead
-             L2B%Geoloc_ADS%Rayleigh_Geolocation(o)%Lat_of_DEM_Intersection = &
-                 L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection ! [IntAl, 10^-6 degE]
-!WARNING: this item is not properly replaced when using Lite testdata!
-! but will contain the unrelated values from the L1B file in stead
-             L2B%Geoloc_ADS%Rayleigh_Geolocation(o)%Lon_of_DEM_Intersection = &
-                 L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection ! [IntAl, 10^-6 degE]
-!WARNING: this item is not properly replaced when using Lite testdata!
-! but will contain the unrelated values from the L1B file in stead
-             L2B%Geoloc_ADS%Rayleigh_Geolocation(o)%Alt_of_DEM_Intersection = &
-                 INT(L1B%Geoloc_ADS%Obs_Geoloc%alt_of_DEM_intersection,IntAl) ! [IntAl, m]
+             if (L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then
+                ! used for L1B v1.10 and before
+                L2B%Geoloc_ADS%Rayleigh_Geolocation(o)%Lat_of_DEM_Intersection = &
+                     L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection ! [IntAl, 10^-6 degE]
+             else
+                ! used for L1B v1.11 and later
+                L2B%Geoloc_ADS%Rayleigh_Geolocation(o)%Lat_of_DEM_Intersection = &
+                     L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection ! [IntAl, 10^-6 degE]
+             end if
+
+             if (L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
+                ! used for L1B v1.10 and before
+                L2B%Geoloc_ADS%Rayleigh_Geolocation(o)%Lon_of_DEM_Intersection = &
+                     L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection ! [IntAl, 10^-6 degE]
+             else
+                ! used for L1B v1.11 and later
+                L2B%Geoloc_ADS%Rayleigh_Geolocation(o)%Lon_of_DEM_Intersection = &
+                     L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection ! [IntAl, 10^-6 degE]
+             end if
+
+             if (.not. missing_real(L1B%Geoloc_ADS%Obs_Geoloc%alt_of_DEM_intersection)) then
+                ! used for L1B v1.10 and before
+                L2B%Geoloc_ADS%Rayleigh_Geolocation(o)%Alt_of_DEM_Intersection = &
+                     INT(L1B%Geoloc_ADS%Obs_Geoloc%alt_of_DEM_intersection,IntAl) ! [IntAl, m]
+             else
+                if (.not. missing_real(L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%alt_of_DEM_intersection)) then
+                   ! used for L1B v1.11 and later
+                   L2B%Geoloc_ADS%Rayleigh_Geolocation(o)%Alt_of_DEM_Intersection = &
+                        INT(L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%alt_of_DEM_intersection,IntAl) ! [IntAl, m]
+                else
+                   L2B%Geoloc_ADS%Rayleigh_Geolocation(o)%Alt_of_DEM_Intersection = missing_indicator_IntAl
+                end if
+             end if
           end if
 
           ! point to this ObsRangeGate for shorter notation
@@ -1260,6 +1312,22 @@ contains
              spacecraft_los_velocity_meas(m) = &
                   L1B%Geoloc_ADS%Meas_Geoloc(m)%AOCS_LOS_Velocity
 
+             !! Reference Pulse processing, rangegate-weight-independent
+             !! Note: useful_sig_data_Ray_RefPulse[A/B] are independent of range-bin so
+             !!       the same L1B->working transfer is being repeated for each r in 
+             !!       rangegateloop, but the weighting is different for each r!
+             !!TODO: should we check for missing with this item?
+             !!WARNING: this item is not properly replaced when using Lite testdata!
+             !! but will contain the unrelated values from the L1B file in stead
+             useful_sig_data_Ray_RefPulseA(m) = &
+                  L1B%Meas_ADS%Rayleigh_reference_pulses_A(m)%spectrometer_count
+             !!TODO: should we check for missing with this item?
+             !!WARNING: this item is not properly replaced when using Lite testdata!
+             !! but will contain the unrelated values from the L1B file in stead
+             useful_sig_data_Ray_RefPulseB(m) = &
+                  L1B%Meas_ADS%Rayleigh_reference_pulses_B(m)%spectrometer_count
+
+!! Rayleigh UsefulSignal processing, rangegate-weight-independent
 !TODO: should we check for missing with this item?
 !WARNING: this item is not properly replaced when using Lite testdata!
 ! but will contain the unrelated values from the L1B file in stead
@@ -1274,18 +1342,19 @@ contains
 ! probably yes, therefore the following temporary workaround was added
 
 
-             !WARNING: this item is not properly filled when using Lite testdata!
-             ! but will contain the unrelated values from the L1B file in stead
-! TODO: use the workingdate rho here, in stead of hard-wiring to the L1B value
-!       since we may get another algorithm to retrieve rho in the future.
+             ! note that we CANNOT simple use the L1B value reported 
+             ! for rangebin r here, since that one is derived from the Mie rangebin r
+             ! and will probably be at a different altitude then the Rayleigh range
+             ! bin r for which processing we need this number!
+             ! Therefore use the workingdata element, which takes care of this
+             ! rangebin shift, and if needed averages multiple Mie rangebins to
+             ! form a value for one Rayleigh rangebin as well.
              rho_meas(m) = &
-                  L1B%PCD_ADS%Measurement_PCD(m)%Meas_Alt_Bin_PCD(r)%scattering_ratio
-             ! TODO: it should be replaced by:
-             ! because this L2B working data field is filled with a copy
-             ! of the L1B item if appropriate, and with a calculated result
-             ! when using Lite testdata
-             !rho_meas(m) = &
-             !     WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio
+                  WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio
+
+             ! TODO? add an Applied_ScatRatio_Method field on observation 
+             !       level as well; to be added to Obs_Mie_Bin_QC_Type
+             !       in l2b_pcd_ads.F90             
 
              ! temporary workaround for faulty values in the 108 BRC L1B file:
              ! TODO: to be moved to the screening subroutine
@@ -1332,9 +1401,6 @@ contains
 
              ! L2B alt_end and alt_start also via copy from L1B measurement 
              ! index meas_index_cog_int
-!WARNING: this item is not properly replaced when using Lite testdata!
-! but will contain the unrelated values from the L1B file in stead
-             geoid_offset = L1B%Geoloc_ADS%Obs_Geoloc%Geoid_Separation
              WD_RaylObsRangeGate%alt_end   = &
                   WorkingData%RayleighMeas(meas_index_cog_int)%&
                               RangeGate(r)%alt_end   - geoid_offset
@@ -1345,11 +1411,20 @@ contains
              ! determine the vertical centre-of-gravity
              !
              ! Average from measurement index meas_index_cog_int
+             ! allowing for unequal weights for upper and lower altitudes of range bin
              ! and account for geoid offset
              ! TODO: once we have a reliable extinction for this obs.
              !       use this to get a more precise cog value
-             alt_cog_from_wgs84 = 0.5_r8_ * ( alt_data_upper(meas_index_cog_int)   + &
-                                          alt_data_lower(meas_index_cog_int) )
+             ! TODO: pay attention to Rayleigh_Height_Assignm_Method from AUX_PAR_2B
+             ! TODO: separate subroutine to return assigned height for Rayleigh hlos?
+             RBC_Algorithm_Params => L2B_AuxPar%Data%WVM_Params%RBC_Algorithm_Params
+             height_weight_upper = RBC_Algorithm_Params%Rayleigh_Height_Weight_Upper ! 0.4_r8_
+             height_weight_lower = 1.0_r8_ - height_weight_upper
+             alt_cog_from_wgs84 =   ( height_weight_upper               *    &
+                                      alt_data_upper(meas_index_cog_int) ) + &
+                                    ( height_weight_lower               *    &
+                                      alt_data_lower(meas_index_cog_int) )
+
              alt_cog_from_geoid = alt_cog_from_wgs84 - geoid_offset
 
              WD_RaylObsRangeGate%alt_cog = alt_cog_from_geoid
@@ -1365,18 +1440,16 @@ contains
                 ! on measurement level using the interpolate() function from 
                 ! Interp1.F90
 
+             ! DT, 20091117:
+             ! Currently, range gate T and p are from the mid-point altitude
+             ! whereas alt_cog_from_wgs84 and alt_cog_from_geoid
+             ! allow for unequal weights for upper and lower altitudes of the range bin.
+
              temperature_data_rayleigh(m) = &
                   WorkingData%RayleighMeas(m)%RangeGate(r)%T
              pressure_data_rayleigh(m)    = &
                   WorkingData%RayleighMeas(m)%RangeGate(r)%p
 
-!print *,"m = ",m
-!print *,"alt_data_upper(1)       = ",alt_data_upper(1)
-!print *,"alt_data_lower(1)       = ",alt_data_lower(1)
-!print *,"alt_cog_from_wgs84      = ",alt_cog_from_wgs84
-!print *,"alt_cog_from_geoid      = ",alt_cog_from_geoid
-!print *,"temperature_data_rayleigh(m) = ",temperature_data_rayleigh(m)
-!print *,"pressure_data_rayleigh(m)    = ",pressure_data_rayleigh(m)
              !  #]
           END DO meas_loop_auxmet
 
@@ -1386,6 +1459,36 @@ contains
           WD_RaylObsRangeGate%p_ref = &
                sum_with_weights(pressure_data_rayleigh,weights,normalize=.true.)
 
+          !! Reference Pulse processing, rangegate-weight-dependent
+          !! For Rayleigh channels A & B separately,
+          !! accumulate the Reference Pulse signals, using the proper weights
+          useful_sig_weighted_RefPulseA = &
+            sum_with_weights(useful_sig_data_Ray_RefPulseA,weights,&
+                             normalize=.true.)
+          useful_sig_weighted_RefPulseB = &
+            sum_with_weights(useful_sig_data_Ray_RefPulseB,weights,&
+                             normalize=.true.)
+          !
+          ! calculated the RR_RefPulse_weighted value.
+          ! this is the input for the RayleighBrillouin algorithm using Fint_R
+          RR_RefPulse_weighted = missing_indicator_real_r8
+          IF (       .not. missing_real(useful_sig_weighted_RefPulseA) &
+               .and. .not. missing_real(useful_sig_weighted_RefPulseB) ) THEN
+          !! TODO remark: due to offset subtraction negative A/B signals may occur now and
+          !! then. Should we just process these? or check for this (in screening)
+          !! and set RR_RefPulse_weighted to missing if this happens?
+             IF ( (useful_sig_weighted_RefPulseA + useful_sig_weighted_RefPulseB) &
+                  .ne. 0._r8_) THEN
+                RR_RefPulse_weighted = &
+                     (useful_sig_weighted_RefPulseA-useful_sig_weighted_RefPulseB) / &
+                     (useful_sig_weighted_RefPulseA+useful_sig_weighted_RefPulseB)
+                !print *,"DT-debug: RR_RefPulse_weighted = ", RR_RefPulse_weighted
+             END IF
+          END IF
+
+          ! DT 20091201: see below for check on whether RR_RefPulse_weighted is missing
+
+          !! Rayleigh UsefulSignal processing, rangegate-weight-dependent
           ! For Rayleigh channels A & B separately,
           ! accumulate the useful signals, using the proper weights
           useful_signal_weighted_A = &
@@ -1419,6 +1522,11 @@ contains
              ! so nothing to do, except logging it
              ! this is a valid condition and can occur below clouds
              print *,"no Rayleigh signal available"
+          ELSEIF (missing_real(RR_RefPulse_weighted)) THEN
+             ! we had no Rayleigh signal in one or both channels
+             ! so nothing to do, except logging it
+             ! this is a valid condition and can occur below clouds
+             print *,"no Rayleigh reference pulse signal available"
           ELSE
              ! Test for values beyond expected range for Aeolus instrument
              IF ( abs( RRmes_weighted ) .le. RRmes_threshold ) THEN
@@ -1445,12 +1553,15 @@ contains
                    print *,"Tmod = ",Tmod
                    print *,"RRmes = ",RRmes
                    print *,"rho = ",rho
+                   print *,"RR_RefPulse_weighted = ",RR_RefPulse_weighted
                    print *,"ENDREALACC"
 
                    call Rayl_Brill_Proc_Single(&
                             standalone_version,&          ! input
                             RBC, &                        ! input/output
+                            RR_RefPulse_weighted, &       ! input
                             Pmod,Tmod,RRmes,rho,&         ! inputs
+                            corr0_RefPulse,&              ! output
                             corr0,corr0dR,corr0dT,&       ! outputs
                             corr0dP,corr0drho,error_flag) ! outputs
                    if (error_flag .ne. no_error) return
@@ -1462,6 +1573,7 @@ contains
                    print *,"corr0dT   = ",corr0dT
                    print *,"corr0dP   = ",corr0dP
                    print *,"corr0drho = ",corr0drho            
+                   print *,"corr0_RefPulse     = ",corr0_RefPulse
                    print *,"ENDREALACC"
 
                    ! some sanity check on the results of Rayl_Brill_Proc_Single
@@ -1583,19 +1695,11 @@ contains
 
                    iliad_los_velocity = corr0
 
+                   ! TODO: check corr0_RefPulse?
+
+                   internal_reference_los_velocity = corr0_RefPulse
+
                    ! post-Iliad Rayleigh-Brillouin processing
-
-                   ! temporary placeholders
-                   nonlin_response_int_ref = 0._r8_
-                   rayleigh_nonlin_offset  = 0._r8_
-                   rayleigh_response_slope_int_ref = 1._r8_
-                   internal_reference_los_velocity = 0._r8_
-
-                   ! Update placeholders
-                   !print *,'dt: WARNING: geoid height                    ',&
-                   !     'is placeholder in Ray-Br processing'
-                   !print *,'dt: WARNING: scattering ratio (rho)          ',&
-                   !     'is placeholder in Ray-Br processing'
 
                    elevation_of_height_bin = L1B%Geoloc_ADS%Obs_Geoloc%&
                           Rayleigh_Rangebin_Geoloc(r)%topoc_elev_of_height_bin
@@ -1609,32 +1713,6 @@ contains
                    spacecraft_los_velocity = &
                         sum_with_weights(spacecraft_los_velocity_meas,weights,normalize=.true.)
 
-                   print *,'dt: WARNING: nonlin_response_int_ref         ',&
-                        'is placeholder in Ray-Br processing'
-                   print *,'dt: WARNING: rayleigh_nonlin_offset          ',&
-                        'is placeholder in Ray-Br processing'
-                   print *,'dt: WARNING: rayleigh_response_slope_int_ref ',&
-                        'is placeholder in Ray-Br processing'
-                   print *,'dt: WARNING: internal_reference_los_velocity ',&
-                        'is placeholder in Ray-Br processing'
-
-                   ! dt: Call to Rayleigh spectral response nonlinearity 
-                   ! dt: correction for int_ref only
-                   print *,'dt: WARNING: spectral_nonlinearity_correction ',&
-                        'not yet implemented for Ray-Br processing'
-                   ! call spectral_nonlinear_correction(&
-                   !            raw_response_int_ref,&
-                   !            Rayleigh_spec_calib_int_ref,&
-                   !            nonlin_response_int_ref)
-
-                   ! this is a temporary placeholder for the moment, since the result is
-                   ! always:  355e-9 * 0.5 * ( 0 - 0)/ 1 = 0
-                      ! TODO: add a reference to which document (MAD/DPM?) 
-                      ! this expression comes from and which page/eq. nr.
-                   internal_reference_los_velocity = &
-                        frequency_to_wind_factor * &
-                        ( nonlin_response_int_ref - rayleigh_nonlin_offset )/&
-                        rayleigh_response_slope_int_ref
 
                    ! TODO: differentiate this IF-THEN a bit, i.e.
                    ! only those factors that are actually used need to be valid,
@@ -1644,8 +1722,9 @@ contains
                         .and. .not. missing_real(spacecraft_los_velocity)         &
                         .and. .not. missing_real(rayleigh_ground_corr_velocity)   &
                         .and. .not. missing_real(internal_reference_los_velocity)  ) THEN
-                      ! TODO: add a reference to which document (MAD/DPM?) 
-                      ! this expression comes from and which page/eq. nr.
+                      !
+                      ! Document reference: AE-TN-ECMWF-L2BP-0023 (L2BP-ATBD)
+                      ! version 2.2, Feb 2009, sec 12.4
                       corrected_los_velocity = iliad_los_velocity              - &
                                                spacecraft_los_velocity         - &
                                                rayleigh_ground_corr_velocity   - &
@@ -1701,32 +1780,25 @@ contains
 ! todo: move this copy into Format_and_Copy_WD_to_L2B_Outp()
                    Bin%Rayleigh_Wind_Velocity          = &
                         FAdoxy_to_IntAs(WD_RaylObsRangeGate%hlos_cog,scale=100._r8_)
-                   !     floor(L2B_ObsRangeGate%hlos_cog*100,IntAs)
                    
                    Bin%Rayleigh_Wind_to_Pressure       = &
                         FAdoxy_to_IntAs((corr0dP/sin_incidence_angle),scale=1000000._r8_)
-                   !     floor((corr0dP/sin_incidence_angle)*1000000,IntAs)
 
                    Bin%Rayleigh_Wind_to_Temperature    = &
                         FAdoxy_to_IntAs((corr0dT/sin_incidence_angle),scale=100._r8_)
-                   !     floor((corr0dT/sin_incidence_angle)*100,IntAs)
 
                    Bin%Rayleigh_Wind_to_Backscat_Ratio = &
                         FAdoxy_to_IntAs((corr0drho/sin_incidence_angle),scale=100._r8_)
-                   !     floor((corr0drho/sin_incidence_angle)*100,IntAs)
 
                    Bin%Reference_Pressure              = &
                         FAdoxy_to_IntAul(Pmod,scale=100._r8_)
-                   !     floor(Pmod*100._r8_,IntAul)
 
                    Bin%Reference_Temperature           = &
                         FAdoxy_to_IntAus(Tmod,scale=100._r8_)
-                   !     floor(Tmod*100,IntAus)
 
                    ! type is IntAul, scale is 10^-6
                    Bin%Reference_Backscatter_Ratio     = &
                         FAdoxy_to_IntAul(rho,scale=1000000._r8_)
-                   !     floor(rho*1000000,IntAul)
 
                    !Bin%Rayleigh_Error_Quantifier       = 0
                    !Bin%Integration_Length              = 0
@@ -1779,17 +1851,23 @@ contains
        
     END DO rangegateloop
 
-    ! Fill the TimeStamp and GeoidOffset of the GeolocDSR, even if
+    ! Fill the TimeStamp and GeoidOffset of the GeolocDSR, but prevent that
     ! it overwrites values from Process_Mie_Observations
 
 !WARNING: this item is not properly replaced when using Lite testdata!
 ! but will contain the unrelated values from the L1B file in stead
-    L2B%Geoloc_ADS%Start_of_Obs_DateTime = &
+    if (DateTimeMissing(L2B%Geoloc_ADS%Start_of_Obs_DateTime)) then
+      L2B%Geoloc_ADS%Start_of_Obs_DateTime = &
          L1B%Geoloc_ADS%start_of_obs_datetime
+    end if
+    !
     L2B%Rayleigh_MDS%start_of_obs_datetime = &
          L1B%Geoloc_ADS%start_of_obs_datetime
-    L2B%Geoloc_ADS%WGS84_to_Geoid_Altitude = &
+    !
+    if ( missing_IntAl( L2B%Geoloc_ADS%WGS84_to_Geoid_Altitude ) ) then
+      L2B%Geoloc_ADS%WGS84_to_Geoid_Altitude = &
         FAdoxy_to_IntAl(geoid_offset) ! [IntAl, m]
+    end if
 
     ! determnine whether any warm-up pulses have
     ! been used, or not.
@@ -1824,18 +1902,27 @@ contains
        !  #]
     END DO ObsLoop
 
-  end subroutine Process_Rayleigh_Observations
+    ! deallocate / clean-up memory
+    deallocate(meas_index_data,alt_data_upper,alt_data_lower,&
+               temperature_data_rayleigh,pressure_data_rayleigh,&
+               useful_sig_data_Ray_RefPulseA,useful_sig_data_Ray_RefPulseB,&
+               useful_signal_data_rayleigh_A,useful_signal_data_rayleigh_B,&
+               rho_meas,spacecraft_los_velocity_meas,weights)
 
+  end subroutine Process_Rayleigh_Observations
     !  #]
   subroutine Process_Mie_Observations(L1B, WorkingData, L2B_AuxPar, &
                                       L2B, error_flag)
     !  #[
 
     TYPE(L1B_BRC_DataType), intent(in)    :: L1B         ! input
-    TYPE(WorkingDataType),  intent(in)    :: WorkingData ! input
+    TYPE(WorkingDataType),  intent(inout) :: WorkingData ! input/output
     TYPE(L2B_AuxPar_Type),  intent(in)    :: L2B_AuxPar  ! input
     TYPE(L2BC_BRC_DataType),intent(inout) :: L2B         ! input/output
     integer,                intent(out)   :: error_flag  ! output
+    ! note: the profile_type stored inside WorkingData registers the last used 
+    ! index to allow it to hopefully find a result faster in a next call, therefore
+    ! WorkingData needs to have intent inout.
 
     ! local variables
     integer :: m, r, o, N_meas, AllocStatus
@@ -1858,22 +1945,29 @@ contains
     integer   :: meas_index_cog_int
     real(r8_) :: geoid_offset
 
-    real(r8_) :: alt_cog_from_wgs84 ! not yet used
-    real(r8_) :: alt_cog_from_geoid ! not yet used
+    real(r8_) :: height_weight_upper, height_weight_lower
+    real(r8_) :: alt_cog_from_wgs84
+    real(r8_) :: alt_cog_from_geoid
 
     ! Mie processing local variables
     logical :: do_MieWind_processing
-    real(FAdoxy) :: SNR_Threshold
+    !real(FAdoxy) :: SNR_Threshold
     real(FAdoxy) :: SNR_alt_bin !, SNR_int_ref
     type(Mie_spectrometer_count_type), dimension(:), &
          allocatable :: spectrometer_count_Mie_alt_bin
     type(Mie_spectrometer_count_type), dimension(:), &
          allocatable :: spectrometer_count_Mie_int_ref
-    character(len=50) :: SNR_alt_bin_txt
+    !character(len=50) :: SNR_alt_bin_txt
     real(FAdoxy) :: sum_of_weights
 
-    TYPE(Mie_Core_Algorithm_Params_type), pointer  :: Mie_Core_Algorithm_Params
-    !
+    integer         :: n_threshold_Steps
+    real(FAdoxy)    :: SNR_thresold_to_apply
+    real(FAdoxy)    :: Alt_Low, Alt_High, alt_obs_from_DEM
+    integer(IntAuc) :: Alt_Ref
+
+    TYPE(Mie_Algorithm_Params_type),      pointer :: Mie_Algorithm_Params
+    TYPE(Mie_Core_Algorithm_Params_type), pointer :: Mie_Core_Algorithm_Params
+    
     ! interface to Mie response Core algorithm
     integer        :: ChoosenVerbosity                      ! input
     real(FAdoxy)   :: StartFWHM,ResErrThresh,FWHMUpThresh   ! input
@@ -1885,6 +1979,7 @@ contains
     real(FAdoxy), dimension(1:numUsefulACCDCols) :: tobs    ! input
     ! real(FAdoxy), dimension(1:numACCDCols) :: accd          ! input
     logical        :: isMeas                                ! input
+    real(FAdoxy)   :: weight_col20                          ! input
     real(FAdoxy)   :: PeakLoc_meas,FWHM_meas, &
                       Offset_meas,OffsetSub_meas, &
                       PeakHeight_meas,ResErr_meas ! output
@@ -1902,16 +1997,11 @@ contains
     real(FAdoxy), dimension(1:numACCDCols) :: accd_meas_weighted_offset
     real(FAdoxy), dimension(1:numACCDCols) :: accd_intref   ! input
     
-    type(nonlinear_correction_data_type), &
-         dimension(numMRCFreqSteps) ::  Mie_spec_calib_alt_bin, Mie_spec_calib_int_ref
-    ! TODO: put in Working DataStructure
-    type(Mie_Freq_Step_Res_type) :: MRC_Freq_Step_Res
-    integer :: i_FreqStep
-    
     real(r8_) :: raw_response_alt_bin
     real(r8_) :: nonlin_response_alt_bin, mie_response_slope_alt_bin
     real(r8_) :: raw_response_int_ref
     real(r8_) :: nonlin_response_int_ref, mie_response_slope_int_ref
+    logical   :: ValFlag_Mie
 
     real(r8_) :: internal_reference_zero_freq
     real(r8_) :: measurement_zero_freq
@@ -1924,7 +2014,7 @@ contains
     !  Local variables used in both Mie and Rayleigh processing
     real(r8_) :: elevation_of_height_bin, incidence_angle
     real(r8_) :: sin_incidence_angle
-    real(r8_), parameter :: frequency_to_wind_factor = lambda * 0.5_r8_
+    real(r8_) :: frequency_to_wind_factor
     real(r8_) :: spacecraft_los_velocity
     real(r8_) :: internal_reference_los_velocity
     real(r8_) :: corrected_los_velocity
@@ -1971,24 +2061,9 @@ contains
        unit_values(m) = 1._r8_
     end do
 
-    ! Load Mie_spec_calib_alt_bin and Mie_spec_calib_int_ref
-    ! TODO: Put in working DataStructure
-    do i_FreqStep = 1, size( Mie_spec_calib_alt_bin )
-       MRC_Freq_Step_Res = L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
-                               Mie_Freq_Step_Res(i_FreqStep)
-       Mie_spec_calib_alt_bin(i_FreqStep)%raw_response = &
-            MRC_Freq_Step_Res%Meas_Resp
-       Mie_spec_calib_alt_bin(i_FreqStep)%correction   = &
-            MRC_Freq_Step_Res%Meas_Err_Mie_Resp
-       Mie_spec_calib_int_ref(i_FreqStep)%raw_response = &
-            MRC_Freq_Step_Res%Ref_Pulse_Resp
-       Mie_spec_calib_int_ref(i_FreqStep)%correction   = &
-            MRC_Freq_Step_Res%Ref_Pulse_Err_Mie_Resp
-    end do
-
-    ! frequency_to_wind_factor = 0.9_r8_ ! Should be lambda_0 * 0.5_r8_
-    !print *,'dt: WARNING: frequency_to_wind_factor is placeholder'
-    !print *,'in Process_Mie_Observations'
+    ! get Mie Algorithm settings
+    Mie_Algorithm_Params => &
+         L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params
 
     ! point to the map of L1B_Measurements_Used for shorter notation
     Map    => L2B%Mie_MDS%Map_of_L1B_Measurements_Used
@@ -2080,6 +2155,14 @@ contains
     call logmsg(log_info,"calculated ZWC value: mie_ground_corr_velocity = "//&
                          trim(value_FAdoxy),realacc_precision=12)
 
+    ! Fill this variable outside the loop, since it is a constant value for
+    ! the BRC, and also needed to fill the L2B datastructure
+    ! below the rangegateloop
+    ! Note that filling it inside 
+    ! the "if(.not.missing_real(meas_index_cog_real))then"
+    ! block may cause it to ne undefined !
+    geoid_offset =  L1B%Geoloc_ADS%Obs_Geoloc%Geoid_Separation
+
     ! the nr of range gates is constant for Mie and Rayleigh,
     ! even if their definitions might differ, so this should always work
     rangegateloop: DO r=1, N_range_gates
@@ -2094,12 +2177,39 @@ contains
           ! Would also be worth considering DEM_intersection above the
           ! obs_type_level in the IODD, i.e. next to geoid, and fill just once per BRC.
           if ( r == 1 ) then
-             L2B%Geoloc_ADS%Mie_Geolocation(o)%Lat_of_DEM_Intersection = &
-                 L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection ! [IntAl, 10^-6 degE]
-             L2B%Geoloc_ADS%Mie_Geolocation(o)%Lon_of_DEM_Intersection = &
-                 L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection ! [IntAl, 10^-6 degE]
-             L2B%Geoloc_ADS%Mie_Geolocation(o)%Alt_of_DEM_Intersection = &
-                 INT(L1B%Geoloc_ADS%Obs_Geoloc%alt_of_DEM_intersection,IntAl) ! [IntAl, m]
+             if (L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then
+                ! used for L1B v1.10 and before
+                L2B%Geoloc_ADS%Mie_Geolocation(o)%Lat_of_DEM_Intersection = &
+                     L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection ! [IntAl, 10^-6 degE]
+             else
+                ! used for L1B v1.11 and later
+                L2B%Geoloc_ADS%Mie_Geolocation(o)%Lat_of_DEM_Intersection = &
+                     L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection ! [IntAl, 10^-6 degE]                
+             end if
+
+             if (L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
+                ! used for L1B v1.10 and before
+                L2B%Geoloc_ADS%Mie_Geolocation(o)%Lon_of_DEM_Intersection = &
+                     L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection ! [IntAl, 10^-6 degE]
+             else
+                ! used for L1B v1.11 and later
+                L2B%Geoloc_ADS%Mie_Geolocation(o)%Lon_of_DEM_Intersection = &
+                     L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection ! [IntAl, 10^-6 degE]
+             end if
+
+             if (.not. missing_real(L1B%Geoloc_ADS%Obs_Geoloc%alt_of_DEM_intersection)) then
+                ! used for L1B v1.10 and before
+                L2B%Geoloc_ADS%Mie_Geolocation(o)%Alt_of_DEM_Intersection = &
+                     INT(L1B%Geoloc_ADS%Obs_Geoloc%alt_of_DEM_intersection,IntAl) ! [IntAl, m]
+             else
+                if (.not. missing_real(L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%alt_of_DEM_intersection)) then
+                   ! used for L1B v1.11 and before
+                   L2B%Geoloc_ADS%Mie_Geolocation(o)%Alt_of_DEM_Intersection = &
+                        INT(L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%alt_of_DEM_intersection,IntAl) ! [IntAl, m]
+                else
+                   L2B%Geoloc_ADS%Mie_Geolocation(o)%Alt_of_DEM_Intersection = missing_indicator_IntAl
+                end if
+             end if
           end if
 
           ! point to this ObsRangeGate for shorter notation
@@ -2188,7 +2298,6 @@ contains
 
              ! L2B alt_end and alt_start also via copy 
              ! from L1B measurement index meas_index_cog_int
-             geoid_offset =  L1B%Geoloc_ADS%Obs_Geoloc%Geoid_Separation
              WD_MieObsRangeGate%alt_end   = &
                   WorkingData%MieMeas(meas_index_cog_int)%&
                               RangeGate(r)%alt_end   - geoid_offset
@@ -2200,8 +2309,14 @@ contains
              !
              ! Average from measurement index meas_index_cog_int
              ! and account for geoid offset
-             alt_cog_from_wgs84 = 0.5_r8_ * ( alt_data_upper(meas_index_cog_int)   + &
-                                          alt_data_lower(meas_index_cog_int) )
+             ! TODO: pay attention to Mie_Height_Assignment_Method from AUX_PAR_2B
+             ! TODO: separate subroutine to return assigned height for Mie hlos?
+             height_weight_upper = Mie_Algorithm_Params%Mie_Height_Weight_Upper ! 0.5_r8_
+             height_weight_lower = 1.0_r8_ - height_weight_upper
+             alt_cog_from_wgs84 =   ( height_weight_upper               *    &
+                                      alt_data_upper(meas_index_cog_int) ) + &
+                                    ( height_weight_lower               *    &
+                                      alt_data_lower(meas_index_cog_int) )
              alt_cog_from_geoid = alt_cog_from_wgs84 - geoid_offset
 
              WD_MieObsRangeGate%alt_cog = alt_cog_from_geoid
@@ -2217,9 +2332,6 @@ contains
           if (do_MieWind_processing) then
 
              ! accumulate the spectra, using the proper weights
-             !print *,'size(accd_meas)',size(accd_meas)
-             !print *,'size(spectrometer_count_Mie_alt_bin%spectrometer_count)',&
-             !         size(spectrometer_count_Mie_alt_bin(1)%spectrometer_count)
              accd_meas   = sum_with_weights_accd(spectrometer_count_Mie_alt_bin,&
                                                  weights,normalize=.false.)
              accd_intref = sum_with_weights_accd(spectrometer_count_Mie_int_ref,&
@@ -2234,7 +2346,7 @@ contains
                   L2B_AuxPar%Data%WVM_Params%&
                              Common_Processing_Params%Mie_Core_Algorithm_Params
 
-             SNR_Threshold = Mie_Core_Algorithm_Params%SNR_Threshold
+             !SNR_Threshold = Mie_Core_Algorithm_Params%SNR_Threshold
              StartFWHM          = Mie_Core_Algorithm_Params%Start_FWHM
              ResErrThresh       = Mie_Core_Algorithm_Params%Residual_Error_Threshold
              MaxItLorFit        = Mie_Core_Algorithm_Params%Max_Iterations_Lorentz_Fit
@@ -2257,21 +2369,30 @@ contains
              ! SNR_int_ref = ???
              ! Mie_SNR does not exist in L1B for internal reference pulses.
              ! If needed, it must be computed in L2B
-             if ( ( SNR_alt_bin .gt. SNR_Threshold ) ) then
+
+! Disabled following the recommendations from the VAMP study;
+! the processor will process all data now, and report a flag if 
+! the SNR is below the threshold profile defined in Mie_Algorithm_Params
+! TODO: implement filling this flag
+!             if ( ( SNR_alt_bin .gt. SNR_Threshold ) ) then
                 
                 PRINT *,'Mie response for atmospheric measurements ...'
              
                 isMeas = .true.  ! Triggers TripodObscurationCorrection
+
+                weight_col20 = Mie_Algorithm_Params%Offset_Subtr_Col20_Weight
+
                 call ComputeMieResponse(ChoosenVerbosity,StartFWHM, &
-                                        ResErrThresh,MaxItLorFit, FWHMUpThresh, &
+                                        ResErrThresh,MaxItLorFit,FWHMUpThresh,&
                                         FWHMLoThresh, PeakHeightUpThresh, &
                                         PeakHeightLoThresh, PeakLocThresh, &
                                         NonLinOptThresh, MaxItNonLinOpt, &
                                         NumSpecSubSamp, tobs, accd_meas, &
                                         PeakLoc_meas, FWHM_meas, &
                                         Offset_meas, OffsetSub_meas, &
-                                        PeakHeight_meas, ValFlag_meas, ResErr_meas, &
-                                        isMeas, NumIt_meas, error_flag_mieresponse)
+                                        PeakHeight_meas, ValFlag_meas, &
+                                        ResErr_meas, isMeas, weight_col20, &
+                                        NumIt_meas, error_flag_mieresponse)
 
                 !
                 ! For a single measurement the average offset is
@@ -2280,11 +2401,6 @@ contains
                 sum_of_weights = sum_with_weights(unit_values,weights)
                 OffsetSub_single_meas = OffsetSub_meas / sum_of_weights
              
-                !print *,'FWHM_meas',FWHM_meas
-                !print *,'PeakHeight_meas',PeakHeight_meas
-                !print *,'PeakLoc_meas',PeakLoc_meas
-                !print *,'Offset_meas',Offset_meas
-                !print *,'OffsetSub_meas',OffsetSub_meas
                 accd_meas_weighted_offset = &
                      sum_with_weights_accd(spectrometer_count_Mie_alt_bin,weights**2., &
                                            offset=OffsetSub_single_meas,normalize=.false.)
@@ -2310,11 +2426,16 @@ contains
                    !
                    ! Placeholder for output of Mie spectral response nonlinearity 
                    ! correction for alt_bin
-                   nonlin_response_alt_bin = raw_response_alt_bin ! 0.35_r_
+                   nonlin_response_alt_bin = raw_response_alt_bin
                 else
-                   call spectral_nonlinear_correction(raw_response_alt_bin,&
-                           Mie_spec_calib_alt_bin,nonlin_response_alt_bin)
+                   call spectral_nonlinear_correction(&
+                           WorkingData%mie_meas_nonlin_correct_data,&
+                           raw_response_alt_bin,&
+                           nonlin_response_alt_bin,&
+                           error_flag)
+                   if (error_flag .ne. no_error) return
                 endif
+
                 print *," REALACC(6)"
                 print *,'nonlin_response_alt_bin =', nonlin_response_alt_bin
                 print *,"ENDREALACC"
@@ -2323,16 +2444,20 @@ contains
                 PRINT *,'Mie response for internal reference ...'
 !               if ( SNR_int_ref .gt. SNR_Threshold ) then
                 isMeas = .false. ! Omits TripodObscurationCorrection
+
+                weight_col20 = Mie_Algorithm_Params%Offset_Subtr_Col20_Weight
+
                 call ComputeMieResponse(ChoosenVerbosity,StartFWHM, &
-                                        ResErrThresh,MaxItLorFit, FWHMUpThresh, &
+                                        ResErrThresh,MaxItLorFit,FWHMUpThresh,&
                                         FWHMLoThresh, PeakHeightUpThresh, &
                                         PeakHeightLoThresh, PeakLocThresh, &
                                         NonLinOptThresh, MaxItNonLinOpt, &
                                         NumSpecSubSamp, tobs, accd_intref, &
                                         PeakLoc_ref, FWHM_ref, &
                                         Offset_ref, OffsetSub_ref, &
-                                        PeakHeight_ref, ValFlag_ref, ResErr_ref, &
-                                        isMeas, NumIt_ref, error_flag_mieresponse)
+                                        PeakHeight_ref, ValFlag_ref, &
+                                        ResErr_ref, isMeas, weight_col20, &
+                                        NumIt_ref, error_flag_mieresponse)
                 if (error_flag_mieresponse.ne.no_error)then
 !                   error_flag = error_flag_mieresponse
 !                   return
@@ -2340,7 +2465,10 @@ contains
 ! processing errors: TODO: clean this up!!
                    cycle obs_loop
                 endif
-  
+
+                ! TODO: More quality checks on Mie core outputs
+                ValFlag_Mie = ValFlag_meas .AND. ValFlag_ref
+
                 if (debugplots) then
                    if (ValFlag_meas) then
                       accd_index(:)     = (/ (real(i,r8_),i=1,20) /)
@@ -2403,14 +2531,6 @@ contains
                    end if
                 end if
 
-                ! GJM 12/9/2007
-                ! Known bug in L1B. Accumulation of 14 measurement 
-                ! gives overflow on ACCD.
-                ! Consequently, the computed PeakLoc_ref is incorrect.
-                !raw_response_int_ref = PeakLoc_ref ! This gives 50 m/s bias
-                !raw_response_int_ref = 10.5 !PeakLoc_ref
-                ! JK, commented out since this seems corrected in L1Bp v1.10
-             
                 raw_response_int_ref = PeakLoc_ref
                 
                 ! dt: Call to Mie spectral response nonlinearity correction 
@@ -2420,11 +2540,16 @@ contains
                    PRINT *,'implemented for int_ref Mie processing'
                    ! Placeholders for output of Mie spectral response nonlinearity 
                    ! correction
-                   nonlin_response_int_ref = raw_response_int_ref ! 0.015_r_
+                   nonlin_response_int_ref = raw_response_int_ref
                 else
-                   call spectral_nonlinear_correction(raw_response_int_ref,&
-                           Mie_spec_calib_int_ref,nonlin_response_int_ref)
+                   call spectral_nonlinear_correction(&
+                           WorkingData%mie_intref_nonlin_correct_data,&
+                           raw_response_int_ref,&
+                           nonlin_response_int_ref,&
+                           error_flag)
+                   if (error_flag .ne. no_error) return
                 endif
+
                 print *," REALACC(6)"
                 print *,'nonlin_response_int_ref =', nonlin_response_int_ref
                 print *,"ENDREALACC"
@@ -2443,12 +2568,23 @@ contains
                 ! zero in accordance with the L1B Mie algorithm.
                 ! Using the L1B parameters introduces a wind error of around
                 ! 11 m/s in basic tests conducted in June 2006.
-                internal_reference_zero_freq = &
-                     0._r8_ ! L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
-                            !     Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq
-                measurement_zero_freq = &
-                     0._r8_ ! L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
-                            !     Mie_Meas_Resp_Calib%Meas_Zero_Freq
+                ! The L1B Zero frequency terms can only be introduced after
+                ! resolution of Anomaly AE-IPF-77 (DT, 20091201)
+                if (Mie_Algorithm_Params%Use_Ref_Pulse_Zero_Freq) then
+                  internal_reference_zero_freq = &
+                     L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                         Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq
+                else
+                  internal_reference_zero_freq = 0._r8_
+                end if
+
+                if (Mie_Algorithm_Params%Use_Meas_Zero_Freq) then
+                  measurement_zero_freq = &
+                     L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
+                         Mie_Meas_Resp_Calib%Meas_Zero_Freq
+                else
+                  measurement_zero_freq = 0._r8_
+                end if
                 
                 ! Convert response slope from units PixelIndex/GHz to PixelIndex/Hz.
                 ! Poli: with L1B v1.04 ALL FREQUENCIES are in GHz
@@ -2469,6 +2605,8 @@ contains
                 spacecraft_los_velocity = &
                      sum_with_weights(spacecraft_los_velocity_meas,weights,normalize=.true.)
 
+                frequency_to_wind_factor = WorkingData%frequency_to_wind_factor
+
                 internal_reference_los_velocity = frequency_to_wind_factor * &
                      ( nonlin_response_int_ref - internal_reference_zero_freq ) / &
                      mie_response_slope_int_ref
@@ -2487,15 +2625,11 @@ contains
                      .and. .not. missing_real(spacecraft_los_velocity) &
                      .and. .not. missing_real(mie_ground_corr_velocity) &
                      .and. .not. missing_real(mie_los_velocity) ) THEN
-                   ! According to ADM-MA-52-1800, Version 1.2, a sign inversion
-                   ! has been observed and so measurement and internal reference
-                   ! terms are interchanged!
-                   !
-                   corrected_los_velocity = internal_reference_los_velocity - &
+
+                   corrected_los_velocity = mie_los_velocity - &
                                             spacecraft_los_velocity - &
                                             mie_ground_corr_velocity - &
-                                            mie_los_velocity
-
+                                            internal_reference_los_velocity
                    WD_MieObsRangeGate%hlos_cog = &
                         corrected_los_velocity / sin_incidence_angle
                 ELSE
@@ -2531,6 +2665,7 @@ contains
                 hlos_error = bin_MieErrQuant(L1B, &
 !                                             weights, & ! never used
 !                                             r, & ! never used
+                                             WorkingData, &
                                              sin_incidence_angle, &
                                              tobs, &
                                              accd_meas_weighted_offset, &
@@ -2544,10 +2679,11 @@ contains
 
                 ! copy all obtained results to the Mie_MDS datastruct
                 Bin => L2B%Mie_MDS%Mie_Profile(o)%Height_Bin(r)
-                Bin%Validity_Flag                   =.true.
+                Bin%Validity_Flag                   = ValFlag_Mie !.true.
                 ! convert from m/s to cm/s and convert to IntAs type
                 Bin%Mie_Wind_Velocity               = &
-                     floor(WD_MieObsRangeGate%hlos_cog*100,IntAs)
+                        FAdoxy_to_IntAs(WD_MieObsRangeGate%hlos_cog,scale=100._r8_)
+                        ! Old:    floor(WD_MieObsRangeGate%hlos_cog*100,IntAs)
                 !Bin%Mie_Error_Quantifier            = 0
                 !Bin%Integration_Length              = 0          
           
@@ -2559,34 +2695,107 @@ contains
                 print *,"Mie_hls = ",WD_MieObsRangeGate%hlos_cog
                 print *,"Mie_err = ",Mie_PCD_Bin%Hlos_Error_Estimate
                 print *,"ENDREALACC"
-             else ! SNR_Threshold exceeded
-                ! remark: the SNR_alt_bin number comes directly from the L1B input file 
-                !         without any processing, so the infinite values we see are really
-                !         a L1BP problem, not ours. Even so, it is better to use the
-                !         SetFAdoFull_or_Missing() function to convert reals to txt
-                !         in stead of the real2txt() function combined with to_lowercase()
-                call SetFadoFull_or_Missing(SNR_alt_bin,SNR_alt_bin_txt,error_flag)
-                if (error_flag .ne. no_error) return
-                print *, 'No alt_bin Mie response computed because SNR_Threshold not met.'
-                print *," REALACC(6)"
-                print *, 'SNR_alt_bin, SNR_Threshold = ', &
-                     trim(SNR_alt_bin_txt), SNR_Threshold
-                print *,"ENDREALACC"
-             end if ! SNR_Threshold exceeded
+!             else ! SNR_Threshold exceeded
+!                ! remark: the SNR_alt_bin number comes directly from the L1B input file 
+!                !         without any processing, so the infinite values we see are really
+!                !         a L1BP problem, not ours. Even so, it is better to use the
+!                !         SetFAdoFull_or_Missing() function to convert reals to txt
+!                !         in stead of the real2txt() function combined with to_lowercase()
+!                call SetFadoFull_or_Missing(SNR_alt_bin,SNR_alt_bin_txt,error_flag)
+!                if (error_flag .ne. no_error) return
+!                print *, 'No alt_bin Mie response computed because SNR_Threshold not met.'
+!                print *," REALACC(6)"
+!                print *, 'SNR_alt_bin, SNR_Threshold = ', &
+!                     trim(SNR_alt_bin_txt), SNR_Threshold
+!                print *,"ENDREALACC"
+!             end if ! SNR_Threshold exceeded
+
+             ! apply SNR threshold profile
+             n_threshold_Steps = size(Mie_Algorithm_Params%SNR_Threshold)
+             SNR_thresold_to_apply = missing_indicator_real_r8
+             alt_obs_from_DEM = alt_cog_from_geoid-L2B%Geoloc_ADS%Mie_Geolocation(o)%Alt_of_DEM_Intersection
+             
+             !WorkingData%MieMeas(meas_index_cog_int)%RangeGate(r)%alt_end
+             !WorkingData%MieMeas(meas_index_cog_int)%RangeGate(r)%alt_start
+
+             print *,"REALACC(12)"
+
+             print *,"Starting search for SNR Threshold value; o=",o," r=",r
+             print *,"alt_cog_from_geoid = ",alt_cog_from_geoid," [cog meas center bin altitude]"
+             print *,"alt_obs_from_DEM   = ",alt_obs_from_DEM
+             
+             do i=1,n_threshold_Steps
+                Alt_Low  = Mie_Algorithm_Params%SNR_Threshold(i)%Altitude_Low*1.e3_r8_ ! convert to [km]
+                Alt_High = Mie_Algorithm_Params%SNR_Threshold(i)%Altitude_High*1.e3_r8_ ! convert to [km]
+                Alt_Ref  = Mie_Algorithm_Params%SNR_Threshold(i)%Altitude_Reference
+
+                print *,"Alt_Low = ",Alt_Low," Alt_High = ",Alt_High," Alt_Ref = ",Alt_Ref
+
+                ! Geoid referenced thresholds have less priority than
+                ! DEM referenced thresholds, so these may only be used
+                ! if no DEM threshold was found within this altitude range
+                if (missing_real(SNR_thresold_to_apply)) then
+                   if ( (alt_cog_from_geoid .ge. Alt_Low) .and. &
+                        (alt_cog_from_geoid .lt. Alt_High) .and. &
+                        (Alt_Ref .eq. Altitude_Reference_Geoid)  ) then
+                      SNR_thresold_to_apply = Mie_Algorithm_Params%&
+                                              SNR_Threshold(i)%Threshold_Value
+                      print *,"SNR Threshold match found:"
+                      print *,"Alt_Low, Alt_High = ",Alt_Low,Alt_High
+                      print *,"SNR Threshold = ",SNR_thresold_to_apply,&
+                           " type: Geoid referenced"
+                   end if
+                end if
+
+                ! DEM referenced thresholds have higher priority than
+                ! Geoid referenced thresholds, so these may replace
+                ! a previously found threshold within this altitude range
+                if ( (alt_obs_from_DEM .ge. Alt_Low) .and. &
+                     (alt_obs_from_DEM .lt. Alt_High) .and. &
+                     (Alt_Ref .eq. Altitude_Reference_DEM)  ) then
+                   SNR_thresold_to_apply = Mie_Algorithm_Params%&
+                                             SNR_Threshold(i)%Threshold_Value
+                      print *,"SNR Threshold match found:"
+                      print *,"Alt_Low, Alt_High = ",Alt_Low,Alt_High
+                      print *,"SNR Threshold = ",SNR_thresold_to_apply,&
+                           " type: DEM referenced"
+                end if
+                
+             end do
+             print *,"final SNR threshold to be applied: ",SNR_thresold_to_apply," SNR = ",SNR_alt_bin
+
+             if (SNR_alt_bin .lt. SNR_thresold_to_apply) then
+                print *,"SNR threshold test failed: SNR = ",SNR_alt_bin," SNR threshold = ",SNR_thresold_to_apply
+                ! set warning flag
+                call SetFlags_Obs_Mie_Bin_QC(L2B%PCD_ADS%Mie_Processing_QC% &
+                                             Obs_Mie_QC(o)%Obs_Mie_Bin_QC(r), &
+                                             error_flag,&
+                                             SNR_Threshold_failed=.true.)
+             if (error_flag .ne. no_error) return
+             end if
+
+             print *,"ENDREALACC"
+
           end if ! do_MieWind_processing
           
        END DO obs_loop
     END DO rangegateloop
 
-    ! Fill the TimeStamp and GeoidOffset of the GeolocDSR, even if
+    ! Fill the TimeStamp and GeoidOffset of the GeolocDSR, but prevent that
     ! it overwrites values from Process_Rayleigh_Observations
 
-    L2B%Geoloc_ADS%Start_of_Obs_DateTime = &
+    if (DateTimeMissing(L2B%Geoloc_ADS%Start_of_Obs_DateTime)) then
+      L2B%Geoloc_ADS%Start_of_Obs_DateTime = &
         L1B%Geoloc_ADS%start_of_obs_datetime
+    end if
+    !
     L2B%Mie_MDS%start_of_obs_datetime = &
          L1B%Geoloc_ADS%start_of_obs_datetime
-    L2B%Geoloc_ADS%WGS84_to_Geoid_Altitude = &
-        FAdoxy_to_IntAl(geoid_offset) ! [IntAl, m]
+    !
+    if ( missing_IntAl( L2B%Geoloc_ADS%WGS84_to_Geoid_Altitude ) ) then
+       L2B%Geoloc_ADS%WGS84_to_Geoid_Altitude = &
+            FAdoxy_to_IntAl(geoid_offset) ! [IntAl, m]
+    end if
 
     ! determnine whether any warm-up pulses have
     ! been used, or not.
@@ -2621,6 +2830,11 @@ contains
 
        !  #]
     END DO ObsLoop
+
+    ! deallocate / clean-up memory
+    deallocate(meas_index_data,alt_data_upper,alt_data_lower,&
+               spectrometer_count_Mie_alt_bin,spectrometer_count_Mie_int_ref,&
+               spacecraft_los_velocity_meas,unit_values,weights)
 
   end subroutine Process_Mie_Observations
 

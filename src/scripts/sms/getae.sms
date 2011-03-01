@@ -1,0 +1,118 @@
+%manual
+NAME
+
+ getae - get the analysis error estimate
+
+DEPENDS ON
+
+ -
+
+DESCRIPTION
+
+ -
+
+CONSOLE
+
+ This task is immediate call-out.
+
+METAPS
+
+ This task does not contain the usual LL parallel directive P or Pv
+ but needs to enter the parallel queue : job_type directive is used.
+
+ gptosp executable is used.
+
+ abort may be due to a change in LoadLeveler filter.
+%end
+
+%include <qsub.h>
+# QSUB -lt 1000
+
+#=========================================================================
+##.AUTHOR  N. Wedi 
+##.DATE    05/05/96
+#=========================================================================
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+cat > getdata << \_eof_getdata
+%include <getdata>
+_eof_getdata
+
+chmod u+x getdata
+
+cd $WDIR
+
+inidate=$(newdate $BASETIME -$INIOFFSET_4D | cut -c 1-8)
+inihour=$(newdate $BASETIME -$INIOFFSET_4D | cut -c 9-10)
+
+#================================================================
+# 1. Get analysis error estimate
+#================================================================
+
+
+rm -f marsaner 
+
+if [ $INICLASS = rd ] ; then
+  expver=\"$INIEXPVER\"
+else
+  expver=$INIEXPVER
+fi
+
+case $EPSSVRES in
+  21)    ggres=16 ; lingrid="" ;;
+  42)    ggres=32 ; lingrid="" ;;
+  63)    ggres=48 ; lingrid="" ;;
+  95|159|255|319|399|511)
+         ggres=$(( (EPSSVRES+1)/2 )) 
+                    lingrid="-l" ;;
+  *) echo 'unknown resolution!'
+     exit 1 ;;
+esac
+
+if [ $EPSSVRES -le 21 ]; then
+  redgauss=''
+  rgopt='-t f'
+else
+  redgauss='gaussian=reduced,'
+  rgopt=''
+fi
+
+mars<<eof
+   retrieve, target="marsaner.raw",
+    class=$INICLASS,
+    type=ea,
+    param=u/v/t/lnsp,
+    levtype=ml,
+    levelist=1/to/$INILEVELS,
+    grid=$ggres, $redgauss
+    DATE     = ${inidate},
+    TIME     = ${inihour},
+    EXPVER   = ${expver}
+eof
+
+# 1) transform to spectral
+# 2) truncate to T21
+# 3) transform back to Gaussian grid
+
+if [[ $ARCH = ibm_power* ]] ; then
+  export XLSMPOPTS="parthds=1"
+  export OMP_NUM_THREADS=1
+fi
+gptosp.ser -g marsaner.raw -S marsaner.sp $lingrid
+spint -i marsaner.sp -o marsaner.sp.filt -r 21
+spint -i marsaner.sp.filt -o marsaner.sp.filt.$EPSSVRES -r $EPSSVRES
+sptogp.ser -p $XDATA/ifs -s marsaner.sp.filt.$EPSSVRES -G marsaner $lingrid $rgopt 
+
+rm -f marsaner.raw marsaner.sp marsaner.sp.filt marsaner.sp.filt.$EPSSVRES
+
+
+smsevent 1
+
+%include <endt.h>
+%include <step2.h>

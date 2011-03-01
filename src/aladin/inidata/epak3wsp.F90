@@ -43,30 +43,32 @@ USE YEMCT0   , ONLY : LESPCPL
 USE YEMSPCPL , ONLY : NEDLSTSP ,GT3SPBUF
 USE YEMCT3   , ONLY : LESWLS
 
+!      --------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KDIM, KFIELDS
 REAL(KIND=JPRB),    INTENT(IN) :: PDATA(KDIM,KFIELDS)
+
+!      --------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     LOCAL INTEGER SCALARS
+!     IGT3SP  : index of spectral coupling data (for ALL fields)
+!     I3SIZE: size of 1 coupling dataset in GT3SPBUF 
+!     ISWAP: offset due to coupling data swap 
+!                (start address to write data on GT3SPBUF)
 INTEGER(KIND=JPIM) :: I3SIZE, IGT3SP, ISTART, ISWAP, JF, JS
 
-
-!     IGT3SP  : index of spectral coupling data (for ALL fields)
-!     I3SIZE: size of 1 coupling dataset in GT3SPBUF
-!     ISWAP: offset due to coupling data swap 
-!                (start address to write data on GT3SPBUF)  
-
+!      --------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EPAK3WSP',0,ZHOOK_HANDLE)
+!      --------------------------------------------------------------------
 
 !     1.     PREPARATIONS
 !            ------------
 
 !     1.1 Size of a coupling dataset
 !         --------------------------
-
-IF (LHOOK) CALL DR_HOOK('EPAK3WSP',0,ZHOOK_HANDLE)
 
 I3SIZE=NEDLSTSP*(NS3D*NFLEVL+NFD2D)
 ISTART=0
@@ -93,5 +95,6 @@ IF (LESPCPL) THEN
   ENDDO
 ENDIF
 
+!      --------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EPAK3WSP',1,ZHOOK_HANDLE)
 END SUBROUTINE EPAK3WSP

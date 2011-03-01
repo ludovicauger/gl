@@ -1,6 +1,6 @@
 SUBROUTINE AER_CLCLD ( & 
 !  input
- & KIDIA,    KFDIA,    KLON,    KTDIA ,   KLEV,&
+ & KIDIA,    KFDIA,    KLON,   KLEV,&
  & PTSPHY,&
  & PT,       PQ,       PQSAT, &
  & PAPH,    PAP,&
@@ -12,9 +12,9 @@ SUBROUTINE AER_CLCLD ( &
  & PRE_LIQ,&
  & PRE_ICE,&
  & PCCN,&
- & PNICE,&
+ & PNICE )
 !  diagnostics
- & PEXTRA,   KFLDX )
+! & PEXTRA,   KFLDX )
 
 !     AER_CLCLD 
 !     ---------
@@ -40,8 +40,6 @@ SUBROUTINE AER_CLCLD ( &
 
 ! KIDIA   : START OF HORIZONTAL LOOP
 ! KFDIA   : END   OF HORIZONTAL LOOP
-! KTDIA   : START OF THE VERTICAL LOOP IN THE PHYSICS
-!            (IF SOME LEVELS ARE SKIPPED AT THE TOP OF THE MODEL).
 ! KLON    : HORIZONTAL DIMENSION
 ! KLEV    : END OF VERTICAL LOOP AND VERTICAL DIMENSION
 ! PGELAM     : LONGITUDE
@@ -75,16 +73,15 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
 USE YOECLDP  , ONLY : RCLCRIT  ,RLCRITSNOW, RCLDMAX,&
  & RNICE    ,RCCNSU   ,RCCNSS, &
  & LAERLIQAUTOLSP, LAERLIQCOLL, LAERICESED, LAERICEAUTO    
-USE YOEAEROP , ONLY : ALF_BC, ALF_DD, ALF_OM, ALF_SS, ALF_SU
+USE YOEAEROP , ONLY : ALF_BC, ALF_DD, ALF_SS, ALF_SU
 USE YOEAERSNK, ONLY : RRHTAB
-USE YOMLUN   , ONLY : NULOUT  
+USE YOERAD   , ONLY : LEPO3RA
 
 IMPLICIT NONE
 
 ! input variables
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
@@ -110,8 +107,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PCCN(KLON,KLEV)     ! liquid cloud conden
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PNICE(KLON,KLEV)    ! ice number concentration (cf. CCN)
 
 ! diagnostics
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEXTRA(KLON,KLEV,KFLDX) 
+!INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX
+!REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEXTRA(KLON,KLEV,KFLDX) 
 LOGICAL, PARAMETER :: LDUMPEXTRA=.FALSE.
 
 !----------------------------------------------------------------------
@@ -123,6 +120,7 @@ REAL(KIND=JPRB) :: ZQAER(KLON,6,KLEV)  ! aerosol mass
 REAL(KIND=JPRB) :: ZMAER(KLON,KLEV,6)  ! mass of aerosol
 REAL(KIND=JPRB) :: ZMAERMN(6) ! annual column mean mass of aerosol
 REAL(KIND=JPRB) :: ZQOZ(KLON,KLEV)     ! dummy ozone array
+REAL(KIND=JPRB) :: ZECPO3(KLON,KLEV)   ! dummy prognostic ozone array
 !REAL(KIND=JPRB) :: ZRE_LIQ(KLON,KLEV)  ! Effective radius
 !REAL(KIND=JPRB) :: ZRE_ICE(KLON,KLEV)  ! ice effect radius
 REAL(KIND=JPRB) :: ZICENUCLEI(KLON,KLEV) ! number concentration of ice nuclei
@@ -161,7 +159,7 @@ REAL(KIND=JPRB) :: ZDPR
 ! misc variables
 REAL(KIND=JPRB) :: ZEPSEC
 INTEGER(KIND=JPIM) :: IWAVL
-INTEGER(KIND=JPIM) :: JK, JL, JF
+INTEGER(KIND=JPIM) :: JK, JL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -181,7 +179,7 @@ IF (LHOOK) CALL DR_HOOK('AER_CLCLD',0,ZHOOK_HANDLE)
 !######################################################################
 !                       1.0 Basic variables
 !######################################################################
-IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(:,:,:)=0.0_JPRB
+! IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(:,:,:)=0.0_JPRB
 
 ZEPSEC=1.E-10_JPRB
 IWAVL=8               ! reference to 550 nm
@@ -223,6 +221,13 @@ DO JK=1,KLEV
     ZRHO(JL,JK)=PAP(JL,JK)/(RD*PT(JL,JK))
   ENDDO
 ENDDO
+IF (LEPO3RA) THEN
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      ZECPO3(JL,JK)=0.0_JPRB
+    ENDDO
+  ENDDO
+ENDIF
 
 !######################################################################
 !               2. Retrieve aerosols optical depths 
@@ -230,13 +235,12 @@ ENDDO
 ! line 2: KRINT=1, KDLON=KLON , P2=KLON, KSHIFT=0, 
 ! line 4: ozone set to dummy variable.
 
-CALL RADACT ( KIDIA , KFDIA, KLON , 0   , KLEV,&
+CALL RADACT ( KIDIA , KFDIA, KLON , KLEV,&
      & 1    , KLON  , KLON , 0    , 1   ,&
      & PAPH , &
      & PGELAM, PGEMU, PCLON, PSLON, ZTHF,&
-     & PQ   , PQSAT , &
+     & PQ   , PQSAT , ZECPO3,&
      & ZQAER, ZQOZ  )  
-!    
 
 ! 1=sulphate+organic
 ! 2=sea salt
@@ -245,18 +249,18 @@ CALL RADACT ( KIDIA , KFDIA, KLON , 0   , KLEV,&
 ! 5=Volcanic
 ! 6=Background
 
-DO JK=2,KLEV
-  DO JL=KIDIA,KFDIA
-    IF (KFLDX>0 .AND. LDUMPEXTRA) THEN
-    PEXTRA(JL,JK,1)=ZQAER(JL,1,JK)
-    PEXTRA(JL,JK,2)=ZQAER(JL,2,JK)
-    PEXTRA(JL,JK,3)=ZQAER(JL,3,JK)
-    PEXTRA(JL,JK,4)=ZQAER(JL,4,JK)
-    !PEXTRA(JL,JK,5)=ZQAER(JL,5,JK)
-    !PEXTRA(JL,JK,6)=ZQAER(JL,6,JK)
-    ENDIF
-  ENDDO
-ENDDO
+!DO JK=2,KLEV
+!  DO JL=KIDIA,KFDIA
+!    IF (KFLDX>0 .AND. LDUMPEXTRA) THEN
+!    PEXTRA(JL,JK,1)=ZQAER(JL,1,JK)
+!    PEXTRA(JL,JK,2)=ZQAER(JL,2,JK)
+!    PEXTRA(JL,JK,3)=ZQAER(JL,3,JK)
+!    PEXTRA(JL,JK,4)=ZQAER(JL,4,JK)
+!    !PEXTRA(JL,JK,5)=ZQAER(JL,5,JK)
+!    !PEXTRA(JL,JK,6)=ZQAER(JL,6,JK)
+!    ENDIF
+!  ENDDO
+!ENDDO
 
 !######################################################################
 !        3. Retrieve Aerosol mass from Tau
@@ -322,7 +326,7 @@ DO JTYP=1,4
         ZALF=ALF_SU(IRH(JL,JK),IWAVL)
       ENDIF
 
-      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,4+JTYP)=0.0_JPRB
+!      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,4+JTYP)=0.0_JPRB
 
       ZDPR=PAPH(JL,JK+1)-PAPH(JL,JK)
       IF (ZALF /= 0.0_JPRB .AND. ZDPR /=0.0_JPRB ) THEN 
@@ -338,19 +342,17 @@ ENDDO
 DO JK=1,KLEV
   IF (NSTEP == NSTART+10) THEN
     JL=(KIDIA+KFDIA)/2
-!   WRITE(NULOUT,9001) JK,ZMAER(JL,JK,1),ZQAER(JL,1,JK),ZRHO(JL,JK)
-9001 format(1x,'aer_cld_1:',I3,3E12.4)
   ENDIF
 ENDDO
 
 ! store after adjustment to dust
-DO JTYP=1,4
-  DO JK=1,KLEV
-    DO JL=KIDIA,KFDIA
-      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,4+JTYP)=ZMAER(JL,JK,JTYP)
-    ENDDO
-  ENDDO
-ENDDO
+!DO JTYP=1,4
+!  DO JK=1,KLEV
+!    DO JL=KIDIA,KFDIA
+!      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,4+JTYP)=ZMAER(JL,JK,JTYP)
+!    ENDDO
+!  ENDDO
+!ENDDO
 
 !######################################################################
 !                4. WARM PHASE MICROPHYSICS
@@ -373,7 +375,7 @@ IF (LAERLIQAUTOLSP.OR.LAERLIQCOLL) THEN
                     & RCCNSU*LOG10(MAX(ZMAER(JL,JK,JAERSU),ZEPSEC)) +&
                     & RCCNSS*LOG10(MAX(ZMAER(JL,JK,JAERSS),ZEPSEC)) )
       PCCN(JL,JK)=MAX(PCCN(JL,JK),50._JPRB)
-      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,9)=PCCN(JL,JK)
+!      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,9)=PCCN(JL,JK)
 
 ! this is effective radius calculation - not used for now
 
@@ -382,7 +384,7 @@ IF (LAERLIQAUTOLSP.OR.LAERLIQCOLL) THEN
 
 ! number is 3/(4*pi*rho_liq*10^6)  [10^6 for N in right units]
       PRE_LIQ(JL,JK)=(2.387e-10_JPRB*ZRHO(JL,JK)*ZCLD/PCCN(JL,JK))**0.333_JPRB
-      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,11)=1.e6_JPRB*PRE_LIQ(JL,JK) ! microns
+!      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,11)=1.e6_JPRB*PRE_LIQ(JL,JK) ! microns
     ENDDO
   ENDDO
 !---------------------------------------------------------------------
@@ -398,15 +400,13 @@ IF (LAERLIQAUTOLSP.OR.LAERLIQCOLL) THEN
     DO JL=KIDIA,KFDIA
       PLCRIT_AER(JL,JK)=1.333E6_JPRB*RPI*ZRHO_LIQ*PCCN(JL,JK)*ZRLIQ_CRIT**3.0_JPRB/ZRHO(JL,JK)
 !      PLCRIT_AER(JL,JK)=3.36e-6_JPRB*PCCN(JL,JK)/ZRHO(JL,JK)
-      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,10)=PLCRIT_AER(JL,JK)
+!      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,10)=PLCRIT_AER(JL,JK)
 ! limit the effect to ratio of the "background" value
       PLCRIT_AER(JL,JK)=MAX(PLCRIT_AER(JL,JK),0.1_JPRB*RCLCRIT)
       PLCRIT_AER(JL,JK)=MIN(PLCRIT_AER(JL,JK),10.0_JPRB*RCLCRIT)
     ENDDO
     IF (NSTEP == NSTART+10) THEN
       JL=(KIDIA+KFDIA)/2
-!     WRITE(NULOUT,9002) JK,PCCN(JL,JK),PRE_LIQ(JL,JK),PLCRIT_AER(JL,JK)
-9002 format(1x,'aer_cld_2:',I3,3E12.4)
     ENDIF
   ENDDO
 ENDIF
@@ -425,19 +425,19 @@ IF (LAERICESED.OR.LAERICEAUTO) THEN
 !                       0.01_JPRB is "default" value from
 ! Demott et al. Ice SS=55% or Meyers et al. 1992 JAS, ISS=25%
 ! In a prognostic scheme this will be function of clear sky humidity
-! 
+
 ! By relating IN to Aerosol mass we are assuming that the mode of the 
 ! Aerosol size distribution lies in the accumulation or coarse mode
-! 
+
 ! The relationship will implicitly introduce the exponential height
 ! dependence that Sassen (1992) and K and Curry (1998) explicitly 
 ! introduced to their parametrizations.
-! 
+
       ZICENUCLEI(JL,JK)=0.01_JPRB*&
     &  (ZMAER(JL,JK,JAERSU)+ZMAER(JL,JK,JAERBC)+ZMAER(JL,JK,JAERDD)) &
     & /(ZMAERMN(JAERSU)    +ZMAERMN(JAERBC)    +ZMAERMN(JAERDD))
       ZICENUCLEI(JL,JK)=MAX(ZICENUCLEI(JL,JK),0.0_JPRB)
-      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,12)=ZICENUCLEI(JL,JK)
+!      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,12)=ZICENUCLEI(JL,JK)
 
 ! T in oC
       ZTEMPC=PT(JL,JK)-RTT
@@ -473,8 +473,8 @@ IF (LAERICESED.OR.LAERICEAUTO) THEN
        & (PT(JL,JK)**5.415_JPRB*(1.5_JPRB*ZSVP)**0.5_JPRB)
         ZNCRIT_REN=ZNCRIT_REN/1.E6_JPRB ! cm**-3
 
-        IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,13)=ZNCRIT_GIERENS
-        IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,14)=ZNCRIT_REN
+!        IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,13)=ZNCRIT_GIERENS
+!        IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,14)=ZNCRIT_REN
 
 ! from Re derive the number concentration - here ice density is 900 kg/m**3 
 ! Re is in microns, 1e18 factor
@@ -484,7 +484,7 @@ IF (LAERICESED.OR.LAERICEAUTO) THEN
           ZNICEHOMO=0.75_JPRB*ZRHO(JL,JK)*ZCLD/(RPI*ZRHO_ICE*1.0E-18_JPRB*PRE_ICE(JL,JK)**3.0_JPRB)
         ENDIF
         ZNICEHOMO = ZNICEHOMO/1.E6_JPRB ! cm**-3
-        IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,16)=ZNICEHOMO
+!        IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,16)=ZNICEHOMO
 
 ! following Ren and Mackensie, 2005, linearly interpolate to get Ice number
         IF (ZICENUCLEI(JL,JK)<ZNCRIT_REN) THEN
@@ -496,7 +496,7 @@ IF (LAERICESED.OR.LAERICEAUTO) THEN
 ! number is 3/(4*pi*rho_liq*10^6)  [10^6 for N in cm**-3]
         PRE_ICE(JL,JK)=(0.75_JPRB*ZRHO(JL,JK)*ZCLD/(RPI*ZRHO_ICE*1.E6_JPRB*PNICE(JL,JK)))**0.333_JPRB
         PRE_ICE(JL,JK)=PRE_ICE(JL,JK)*1.E6_JPRB
-        IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,15)=PRE_ICE(JL,JK)
+!        IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,15)=PRE_ICE(JL,JK)
 
 !---------------------------------------------------------------------
 ! Turn IN Number concentration for ice into critical 
@@ -514,22 +514,22 @@ IF (LAERICESED.OR.LAERICEAUTO) THEN
       ELSE ! T>233K
         PICRIT_AER(JL,JK)=RLCRITSNOW
       ENDIF
-      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,17)=PICRIT_AER(JL,JK)
+!      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,17)=PICRIT_AER(JL,JK)
     ENDDO
   ENDDO
 ENDIF
 
 ! stop crash with excessive values?
-IF (KFLDX>0 .AND. LDUMPEXTRA) THEN 
-DO JF=1,KFLDX
-  DO JK=1,KLEV
-    DO JL=KIDIA,KFDIA
-      PEXTRA(JL,JK,JF)=MAX(PEXTRA(JL,JK,JF),-1.E32_JPRB)
-      PEXTRA(JL,JK,JF)=MIN(PEXTRA(JL,JK,JF),1.E32_JPRB)
-    ENDDO
-  ENDDO
-ENDDO
-ENDIF
+!IF (KFLDX>0 .AND. LDUMPEXTRA) THEN 
+!DO JF=1,KFLDX
+!  DO JK=1,KLEV
+!    DO JL=KIDIA,KFDIA
+!      PEXTRA(JL,JK,JF)=MAX(PEXTRA(JL,JK,JF),-1.E32_JPRB)
+!      PEXTRA(JL,JK,JF)=MIN(PEXTRA(JL,JK,JF),1.E32_JPRB)
+!    ENDDO
+!  ENDDO
+!ENDDO
+!ENDIF
 
 !----------------------------------------------------------------------
 

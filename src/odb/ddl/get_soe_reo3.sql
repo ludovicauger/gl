@@ -14,8 +14,9 @@ CREATE VIEW get_soe_reo3 AS
          solar_elevation,        // r/o
          methane_correction UPDATED,        // r/o
          surface_height,        // r/o
+         sensor,
   FROM   timeslot_index, index, hdr, sat, reo3
-  WHERE (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+  WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
     AND kset = $kset
     AND obstype = $satem AND codetype = $reo3
 ;

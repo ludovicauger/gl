@@ -67,6 +67,12 @@ module L2B_Proc_Settings
   !                           experimental optical properties by Gert-Jan 
   !                           also in combination with classification type 
   !                           Class_Backscat_Ratio
+  !    06-May-2009 J. de Kloe added Allow_Old_L1B_FileFormats switch
+  !    17-Jul-2009 J. de Kloe adapted to allow use of -v/-h options
+  !                           without JobOrder filename as first parameter.
+  !    29-Jul-2009 J. de Kloe little bugfix in check_ee_file_presence to
+  !                           prevent array-out-of-bounds problem for
+  !                           very short input filenames (like "./")
   !
   !  #] 
   !  #[ Modules used
@@ -91,13 +97,17 @@ module L2B_Proc_Settings
                               maxlen_DateTime_KVT,DateTimeMissing
   USE ErrorHandler, only: no_error, error_cmdline_options, &
                           request_program_to_stop, error_writing_file, &
-                          error_reading_file, error_allocate, error_programming
+                          error_reading_file, error_allocate, &
+                          error_programming, error_phased_out
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,&
                      log_error,CheckIfFatalErrorOccurred,GetFatalError
   USE LunManager, only: fileunit_stdout
   USE c_support, only: get_filesize
-  USE AeolusConstants, only: software_TaskName, software_version
+  USE AeolusConstants, only: software_TaskName, software_version, &
+       iodd_version_L2B_N, iodd_version_L1B_N, iodd_version_AuxPar, &
+       iodd_version_AuxMet, iodd_version_AuxRBC, iodd_version_AuxClim
+       ! iodd_version_AuxCal
   USE StringTools, only: to_lowercase
   !  #]
   !  #[ Variable and Parameter definitions
@@ -106,20 +116,6 @@ module L2B_Proc_Settings
   !-------------------------------------------------------------
   ! list of choices/options for the L2BP
   !-------------------------------------------------------------
-
-  ! TODO/WARNING: all these parameters will be moved to the
-  !               L2B_AuxPar_DataStructure module in a later clean-up 
-
-  ! posible sources for extinction by particles
-  integer, parameter :: PartExt_Method_Undefined   = 0
-  integer, parameter :: PartExt_Method_Old         = 1
-  integer, parameter :: PartExt_Method_Iterative   = 2
-
-  ! posible sources for extinction by molecules (and also backscatter
-  ! which only has the added factor 8*pi/3)
-  integer, parameter :: MolExt_Method_Undefined    = 0
-  integer, parameter :: MolExt_Method_Parametrised = 1
-  integer, parameter :: MolExt_Method_Proper       = 2
 
   !-------------------------------------------------------------
   ! a struct containing switches that control the L2BP processing.
@@ -204,21 +200,13 @@ module L2B_Proc_Settings
   ! all these should be replaced by items in the L2B_AuxPar_Type
   ! or added as copied JobOrder items in the L2BP_Settings_type
   ! defined above. (except for items that are for internal use only
-  ! like the use_dummylatlon and use_lite_test_data switches)
+  ! like the use_lite_test_data switch)
   !-------------------------------------------------------------
 
   ! this one is not yet added to the L2B_AuxPar definition !
 
   ! REMARK: these variables will be set by calling the
   !         Set_Default_L2B_Proc_Settings subroutine
-
-  ! a variable to save the method to be used to get the extinction by molecules
-  integer, save :: PartExt_Method
-
-  ! this one is not yet added to the L2B_AuxPar definition !
-
-  ! a variable to save the method to be used to get the extinction by particles
-  integer, save :: MolExt_Method
 
   ! a switch to enable the experimental extinction algorithm
   ! in development at KNMI 
@@ -227,13 +215,12 @@ module L2B_Proc_Settings
   ! the next 2 items are not available oin the L2B_AuxPar file definitions
   ! but are kept for our own convenience for testing purposes
 
-  ! use dummy lat-lon values, in stead of the values specified in the L1B file
-  ! todo: phase out this test setting
-  logical, save :: use_dummy_lat_lon
-
   ! use Lite data for testing the processor
   ! todo: phase out this test setting
   logical, save :: use_lite_test_data
+
+  ! allow use of older L1B fileformats
+  logical, save :: Allow_Old_L1B_FileFormats
 
   ! used by preprocessing only
 
@@ -361,26 +348,18 @@ contains
     do_preprocessing_step = .false.
     do_primary_processing = .false.
 
-    ! use dummy lat-lon values, in stead of the values specified in L1B file
-    use_dummy_lat_lon  = .false.
     ! use Lite data for testing the processor
     use_lite_test_data = .false.
 
-    NWPmetadataFilename = "[undefined]"
+    ! by default, don't allow usage of outdated L1B files
+    Allow_Old_L1B_FileFormats  = .false.
 
-    ! use the old extinction calculation to not break any existing tests
-    ! in main and Classification
-    PartExt_Method = PartExt_Method_Old
-!    PartExt_Method = PartExt_Method_Iterative
+    NWPmetadataFilename = "[undefined]"
 
     ! a switch to enable the experimental extinction algorithm
     ! in development at KNMI. By default disable users unknown to 
     ! this switch to use this code (for now)
     UseExperimentalExtAlgorithm = .false.
-
-    ! use a proper calculation from p and T when derivinf molecular 
-    ! extinction (and backscatter)
-    MolExt_Method  = MolExt_Method_Proper
 
   end subroutine Init_L2B_Proc_Settings
     !  #]
@@ -405,7 +384,8 @@ contains
     integer,            intent(out) :: error_flag
 
     ! local variables
-    integer :: nr_of_arguments
+    integer            :: nr_of_arguments
+    character(len=256) :: argument
     
     error_flag = no_error
     nr_of_arguments = iargc_aeolus()
@@ -417,9 +397,26 @@ contains
     ENDIF
 
     ! get the 1st argument.
-    ! From now on, this must always be the JobOrder filename
-    call getarg_aeolus(1,filename_JobOrder)
-    ! Now that JobOrder is specified, amend some previous default settings
+    call getarg_aeolus(1,argument)
+    
+    ! allow for the first argument to be: -h/--help/-v/--version
+    ! to allow a user to request help or the version number
+    ! without running the actual processing
+
+    select case(trim(argument))
+    CASE ("-h","--help") 
+       CALL Print_Usage_Commandline_Options
+       error_flag = request_program_to_stop
+       return
+    CASE ("-v","--version") 
+       call Print_Processor_Version
+       error_flag = request_program_to_stop
+       return
+    end select
+    
+    ! at this point we know for sure the first argument has to be
+    ! the JobOrder filename
+    filename_JobOrder = argument
 
     call logmsg(log_info,"Get_JobOrderName_from_CmdLine: "//&
                           "using JobOrder file: "//trim(filename_JobOrder))
@@ -441,11 +438,6 @@ contains
     ! local variables
     integer            :: nr_of_arguments, current_argument_nr
     character(len=256) :: current_argument
-    !character(len=256) :: scatteringratio_type
-    character(len=256) :: molext_type
-    character(len=256) :: partext_type
-!    character(len=256) :: classification_type
-!    character(len=256) :: error_quantifier_type
     
     error_flag = no_error
     nr_of_arguments = iargc_aeolus()
@@ -477,7 +469,7 @@ contains
           current_argument_nr = current_argument_nr+1
           IF (current_argument_nr .gt. nr_of_arguments) THEN
              print *,"filename is missing after -LogFile option !!!"
-             CALL Print_Usage_Commandline_Options;
+             CALL Print_Usage_Commandline_Options
              error_flag = error_cmdline_options
              return
           END IF
@@ -489,7 +481,7 @@ contains
           current_argument_nr = current_argument_nr+1
           IF (current_argument_nr .gt. nr_of_arguments) THEN
              print *,"filename is missing after -NWPmetaDataFile option !!!"
-             CALL Print_Usage_Commandline_Options;
+             CALL Print_Usage_Commandline_Options
              error_flag = error_cmdline_options
              return
           END IF
@@ -499,51 +491,19 @@ contains
           !  #]
        CASE("-MolExt")
           !  #[
-          current_argument_nr = current_argument_nr+1
-          IF (current_argument_nr .gt. nr_of_arguments) THEN
-             print *,"type is missing after -MolExt option !!!"
-             CALL Print_Usage_Commandline_Options;
-             error_flag = error_cmdline_options
-             return
-          END IF
-          call getarg_aeolus(current_argument_nr,molext_type)
-          select case (molext_type)
-          case("Parametrised")
-             MolExt_Method = MolExt_Method_Parametrised
-          case("Proper")
-             MolExt_Method = MolExt_Method_Proper
-          case default
-             print *,"unrecognised MolExt method: ",&
-                  trim(molext_type)
-             CALL Print_Usage_Commandline_Options;
-             error_flag = error_cmdline_options
-             return
-          end select
-          print *,'using MolExt method: ',trim(molext_type)
+          print *,"setting of the MolExt_Method has been moved into"
+          print *,"the L2B AuxPar file; please adapt your code."
+          print *,"(look in the <Optical_Properties_Params>)."
+          error_flag = error_phased_out
+          return
           !  #]
        CASE("-PartExt")
           !  #[
-          current_argument_nr = current_argument_nr+1
-          IF (current_argument_nr .gt. nr_of_arguments) THEN
-             print *,"type is missing after -PartExt option !!!"
-             CALL Print_Usage_Commandline_Options;
-             error_flag = error_cmdline_options
-             return
-          END IF
-          call getarg_aeolus(current_argument_nr,partext_type)
-          select case (partext_type)
-          case("Old")
-             PartExt_Method = PartExt_Method_Old
-          case("Iterative")
-             PartExt_Method = PartExt_Method_Iterative
-          case default
-             print *,"unrecognised PartExt method: ",&
-                  trim(partext_type)
-             CALL Print_Usage_Commandline_Options;
-             error_flag = error_cmdline_options
-             return
-          end select
-          print *,'using PartExt method: ',trim(partext_type)
+          print *,"setting of the PartExt_Method has been moved into"
+          print *,"the L2B AuxPar file; please adapt your code."
+          print *,"(look in the <Optical_Properties_Params>)."
+          error_flag = error_phased_out
+          return
           !  #]
        CASE("-ExpExtAlgo")
           !  #[
@@ -557,18 +517,41 @@ contains
           use_lite_test_data = .false.
           print *,"NOT using Lite test data"
        CASE ("-usedummylatlon")
-          use_dummy_lat_lon  = .true.
-          print *,"using dummy lat-lon values"
+          print *,"using dummy lat-lon values has been phased out"
+          print *,"please adapt your code"
+          error_flag = error_phased_out
+          return
        CASE ("-dontusedummylatlon")
-          use_dummy_lat_lon  = .false.
-          print *,"NOT using dummy lat-lon values"
+          print *,"using dummy lat-lon values has been phased out"
+          print *,"please adapt your code"
+          error_flag = error_phased_out
+          return
+       CASE ("-AllowOldL1Bfiles")
+          Allow_Old_L1B_FileFormats  = .true.
+          print *,"Activating compatibility code to allow older L1B file"
+          print *,"formats (older than L1B v5.01, or IODD v3.06)"
+          ! NOTE:
+          ! L1B v1.11, 1.12 and 5.00 used IODD v03.06 in the xmlns definition
+          ! in the first line of the HDR file
+          ! L1B v5.01 used IODD v05.01 in the xmlns definition (by mistake)
+          ! L1B v5.02 and 5.03 used IODD v03.07 in the xmlns definition
+          ! Because of these inconsistencies, the L1B software number is
+          ! used for discriminating fileformats for now as reported in the
+          ! MPH Software_Ver field.
+          ! TODO:
+          ! Change this to use the version reported in the xmlns
+          ! when things have settled down.
        CASE ("-h","--help") 
-          CALL Print_Usage_Commandline_Options;
+          CALL Print_Usage_Commandline_Options
+          error_flag = request_program_to_stop
+          return
+       CASE ("-v","--version") 
+          call Print_Processor_Version
           error_flag = request_program_to_stop
           return
        CASE DEFAULT
           !  #[
-          CALL Print_Usage_Commandline_Options;
+          CALL Print_Usage_Commandline_Options
           print *,"============================================"
           print *,"unrecognised commandline option: ",trim(current_argument)
           IF (current_argument(1:1) .ne. '-') THEN
@@ -777,52 +760,6 @@ contains
     
     print *,"old style items:"
 
-    ! print the MolExt_method for determining extinction by molecules
-    select case (MolExt_Method)
-       !  #[
-    case(MolExt_Method_Undefined)
-       write(fileunit,"(a)",err=999) &
-            "MolExt_Method                = MolExt_Method_Undefined"
-    case(MolExt_Method_Parametrised)
-       write(fileunit,"(a)",err=999) &
-            "MolExt_Method                = MolExt_Method_Parametrised"
-    case(MolExt_Method_Proper)
-       write(fileunit,"(a)",err=999) &
-            "MolExt_Method                = MolExt_Method_Proper"
-    case default
-       write(fileunit,"(a)",err=999) &
-            "MolExt_Method                = ??unknown type??"
-       write(fileunit,"(a)",err=999) &
-            "please update the printing routine in L2B_Proc_Settings..."
-    end select
-       !  #]
-
-    ! print the PartExt_method for determining extinction by particles
-    select case (PartExt_Method)
-       !  #[
-    case(PartExt_Method_Undefined)
-       write(fileunit,"(a)",err=999) &
-            "PartExt_Method               = PartExt_Method_Undefined"
-    case(PartExt_Method_Old)
-       write(fileunit,"(a)",err=999) &
-            "PartExt_Method               = PartExt_Method_Old"
-    case(PartExt_Method_Iterative)
-       write(fileunit,"(a)",err=999) &
-            "PartExt_Method               = PartExt_Method_Iterative"
-    case default
-       write(fileunit,"(a)",err=999) &
-            "PartExt_Method                = ??unknown type??"
-       write(fileunit,"(a)",err=999) &
-            "please update the printing routine in L2B_Proc_Settings..."
-    end select
-       !  #]
-
-    IF (use_dummy_lat_lon) THEN
-       write(fileunit,"(a)",err=999) "use_dummy_lat_lon         = .true."
-    ELSE
-       write(fileunit,"(a)",err=999) "use_dummy_lat_lon         = .false."
-    END IF
-
     IF (use_lite_test_data) THEN
        write(fileunit,"(a)",err=999) "use_lite_test_data        = .true."
     ELSE
@@ -880,20 +817,49 @@ contains
     print *,"   "
     print *,"L2B_processor"
     print *,"   [<JobOrderFilename.xml>]"
-    print *,"   [-h/--help      ]"
-    print *,"   [-1/--preprocess]"
-    print *,"   [-2/--primary   ]"
+    print *,"   [-1|--preprocess]"
+    print *,"   [-2|--primary   ]"
     print *,"   [-LogFile <filename>]"
     print *,"   [-NWPmetaDataFile <filename>]"
-    print *,"   [-MolExt         [Parametrised|Proper]]"
-    print *,"   [-PartExt        [Old|Iterative]]"
 ! for now undocumented (deliberately)
 !    print *,"   [-ExpExtAlgo]"
-    print *,"   [-uselite/-dontuselite]"
-    print *,"   [-usedummylatlon/-dontusedummylatlon]"
+    print *,"   [-uselite|-dontuselite]"
+    print *,"   [-AllowOldL1Bfiles]"
     print *,""
+    print *,"   "
+    print *,"   or"
+    print *,"   "
+    print *,"L2B_processor [-h|--help]"
+    print *,"   "
+    print *,"   or"
+    print *,"   "
+    print *,"L2B_processor [-v|--version]"
+    print *,"   "
+
   end subroutine Print_Usage_Commandline_Options
   !  #]
+  subroutine Print_Processor_Version
+    !  #[
+    call logmsg(log_info,"L2B_processor software version: "//&
+         trim(software_version))
+    call logmsg(log_info,"This version generates L2B products with IODD"//&
+         " version: "//trim(iodd_version_L2B_N))
+    call logmsg(log_info,"This version interaces to L1B products with IODD"//&
+         " version: "//trim(iodd_version_L1B_N))
+    call logmsg(log_info,"This version interaces to AuxPar files with IODD"//&
+         " version: "//trim(iodd_version_AuxPar))
+    call logmsg(log_info,"This version interaces to AUX MET files with IODD"//&
+         " version: "//trim(iodd_version_AuxMet))
+    call logmsg(log_info,"This version interaces to AUX RBC files with IODD"//&
+         " version: "//trim(iodd_version_AuxRBC))
+    call logmsg(log_info,"This version interaces to AuxClim files with IODD"//&
+         " version: "//trim(iodd_version_AuxClim))
+    ! to activate once we start using these files
+    !call logmsg(log_info,"This version interaces to AuxCal files with IODD"//&
+    !     " version: "//trim(iodd_version_AuxCal))
+
+  end subroutine Print_Processor_Version
+    !  #]
   subroutine SetFileTimeInterval(File,Input,error_flag)
     !  #[
     ! the file properties struct, with filled filename, but blank start/stop
@@ -1200,13 +1166,11 @@ contains
                AuxCal_filename_set = .true.
                L2BP_Settings%AuxCal_filename = JobOrderData%Proc_Instructions%&
                                                     Input(i)%File_Name(1)
-!               !if (standalone_version) then
+               !if (standalone_version) then
                   ! check if the file is present
-! skipping this test for now, since we have no example file yet
-! todo: activate this test once we have this file
-!                  call check_ee_file_presence(L2BP_Settings%AuxCal_filename,&
-!                                              file_missing)
-!               !endif
+                  call check_ee_file_presence(L2BP_Settings%AuxCal_filename,&
+                                              file_missing)
+               !endif
             ELSE
                call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
                     " only 1 AuxCal file can be used, but the "//&
@@ -1402,7 +1366,10 @@ contains
     filename_dbl(:) = ' '
     filename_eef(:) = ' '
     filename_len = len_trim(filename_in)
-    extension = filename_in(filename_len-3:filename_len)
+
+    if (filename_len .gt. 3) then
+       extension = filename_in(filename_len-3:filename_len)
+    end if
 
     select case (extension)
     case(".EEF")

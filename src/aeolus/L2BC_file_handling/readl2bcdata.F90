@@ -41,6 +41,7 @@ module ReadL2BCdata
   !   21-Feb-2008 J. de Kloe  removed the workaround again since it was
   !                           caused by a misunderstanding on L1B side
   !   12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !   30-Nov-2006 D. Tan      Two typos (one bugfix, one printing)
   !
   !  #]
   !  #[ Modules used:
@@ -1277,7 +1278,7 @@ contains
        call SetFilePointer(fileunit,pos,error_flag)
        IF (error_flag .ne. no_error) return
 
-       print *,"trying to read the binary RaylvecWind_MDS nr. ",&
+       print *,"trying to read the binary RaylVecWind_MDS nr. ",&
             DataSetRecord_to_read
 
        inquire(unit=fileunit,nextrec=pos_start)
@@ -1291,7 +1292,7 @@ contains
 
        nbytes_read         = pos_end-pos_start
        nbytes_expected     = Get_ByteSize_L2C_RaylVec_MDS(&
-                                       L2BC%Rayleigh_VecWind_MDS, N_Obs_Mie)
+                                       L2BC%Rayleigh_VecWind_MDS, N_Obs_Rayleigh)
        nbytes_given_in_dsd = L2BC_Headers%SPH%Rayleigh_VecWind_DSD%size_of_one_dsr
 
        IF (nbytes_read .ne. nbytes_expected) THEN

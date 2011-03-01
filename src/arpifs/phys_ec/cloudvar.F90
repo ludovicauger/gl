@@ -1,10 +1,9 @@
 !OPTIONS XOPT(HSFUN)
 SUBROUTINE CLOUDVAR &
  !---input
- & (KIDIA,    KFDIA,    KLON,   KLEV,  KTOP,  KBOT,  &
- & PT,        PQ,  &
- & PSAT,      PLSUM,  &
- & PAP,       PVAR,     PQTMIN,   PQTMAX)  
+ & (KIDIA,   KFDIA,    KLON,   KLEV,  KTOP,  KBOT,  &
+ & PQ,       PSAT,     PLSUM,  &
+ & PVAR,     PQTMIN,   PQTMAX)  
 
 ! *CLOUDVAR* -  
 
@@ -31,6 +30,7 @@ SUBROUTINE CLOUDVAR &
 !     MODIFICATIONS.
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        D.Salmond     07-Sep-2009 Must be compiled with STRICT
 
 !     SWITCHES.
 !     --------
@@ -46,6 +46,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOECLDP,   ONLY : NSHAPEP, NSHAPEQ, NBETA, RBETA, RBETAP1
+USE YOECLDPX,  ONLY : ZRBETA, ZRBETAP1
 
 IMPLICIT NONE
 
@@ -55,15 +56,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTOP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBOT 
-REAL(KIND=JPRB)                  :: PT(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSAT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSUM(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PAP(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVAR(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQTMIN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQTMAX(KLON,KLEV) 
-!REAL_B :: PTSPHY
 
 !---input variables
 !---local fields
@@ -71,6 +69,7 @@ REAL(KIND=JPRB) ::     ZL(KLON), ZQT(KLON)
 REAL(KIND=JPRB) :: ZTEMP,ZTEMP1,ZTEMP2,ZTEMP3,ZTEMP4
 
 INTEGER(KIND=JPIM) :: JK, JL, JT, JX
+
 
 !   Pointers and counters for iteration and diagnostic loop:
 
@@ -82,7 +81,7 @@ REAL(KIND=JPRB) ::                    &
  & ZFH(KLON),ZFL(KLON),ZFM(KLON),ZFNEW(KLON),            &
  & ZXH(KLON),ZXL(KLON),ZXM(KLON),ZXNEW(KLON),            &
  & ZTT,ZSQARG, ZWIDE,ZLIM  
-LOGICAL :: LLITER(KLON)
+LOGICAL :: LLITER(KLON), LLL, LLFLAG
 
 !   number of iteration loops.  In a small test, most gridpoints
 !   converged in 2 to 4 iterations, with occassionally as many as
@@ -94,8 +93,13 @@ INTEGER(KIND=JPIM), PARAMETER :: IITER=20              ! max loop number
 REAL(KIND=JPRB)   , PARAMETER :: ZITER_ACC=1.E-2_JPRB  ! iteration accuracy*(ql+qi)
 REAL(KIND=JPRB)   , PARAMETER :: ZEPS2=-1.0E30_JPRB
 
+INTEGER(KIND=JPIM) :: JJ,JJJ,JINDEX(KLON+1)
+REAL(KIND=JPRB)    :: ZJX,ZNBETA,ZSQART
+
 REAL(KIND=JPRB) :: ZFUNCR, ZQTMIN, ZX, ZBETAP, ZBETAPP1, ZFAC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "fjfns.h"
 
 !DIR$ VFUNCTION EXPHF
 !#include "fcttre.h"
@@ -110,6 +114,13 @@ ZTEMP1=1.0_JPRB/(NSHAPEP+NSHAPEQ)
 ZTEMP2=NSHAPEP*NSHAPEQ/(NSHAPEP+NSHAPEQ+1.0_JPRB)
 ZTEMP3=(NSHAPEP+NSHAPEQ)/NSHAPEP
 ZTEMP4=1.0_JPRB/NSHAPEQ
+
+DO JJ=0,100
+   ZRBETA(JJ) = RBETA(JJ)
+   ZRBETAP1(JJ) = RBETAP1(JJ)
+ENDDO
+ZRBETA(101) = 0.0_JPRB
+ZRBETAP1(101) = 0.0_JPRB
 
 DO JK=KTOP,KBOT
 
@@ -185,55 +196,63 @@ DO JK=KTOP,KBOT
     ENDIF 
   ENDDO
 
+  ZNBETA=NBETA
+  LLFLAG=.TRUE.
   DO JT=1,IITER   ! short iteration loop
-! determine if we can stop iterating
-    IF(.NOT.ANY(LLITER(KIDIA:KFDIA))) EXIT
+
+    JJ=0
+    IF(LLFLAG)THEN
     DO JL=KIDIA,KFDIA
       IF (LLITER(JL)) THEN
+        JJ=JJ+1
+        JINDEX(JJ)=JL
+      ENDIF
+    ENDDO
+    ENDIF
+    LLFLAG=.FALSE.
+!
+    DO JJJ=1,JJ
+      JL=JINDEX(JJJ)
         ZXM(JL)=0.5_JPRB*(ZXL(JL)+ZXH(JL))
         ZQTMIN=ZXM(JL)
 !---func---
 !opt    ZX=NSHAPEP*(PSAT(JL,JK)-ZQTMIN)/((NSHAPEP+NSHAPEQ)*(ZQT(JL)-ZQTMIN))
         ZX=ZTEMP*(PSAT(JL,JK)-ZQTMIN)/(ZQT(JL)-ZQTMIN)
         ZX=MAX(MIN(ZX,1.0_JPRB),0.0_JPRB)
-        JX=INT(ZX*NBETA)
-        ZFAC=ZX*NBETA-JX
-        IF (JX < NBETA) THEN 
-          ZBETAP=(1.0_JPRB-ZFAC)*RBETA(JX)+ZFAC*RBETA(JX+1)
-          ZBETAPP1=(1.0_JPRB-ZFAC)*RBETAP1(JX)+ZFAC*RBETAP1(JX+1)
-          ZFUNCR=(ZQT(JL)-ZQTMIN)*ZBETAPP1+(ZQTMIN-PSAT(JL,JK))*ZBETAP+PSAT(JL,JK)+ZL(JL)-ZQT(JL)
-        ELSE  
-          ZFUNCR=ZL(JL)
-        ENDIF
+        ZJX=ZFRIZ(ZX*ZNBETA)
+        JX=INT(ZJX)
+        ZFAC=ZX*ZNBETA-ZJX
+        ZBETAP=(1.0_JPRB-ZFAC)*ZRBETA(JX)+ZFAC*ZRBETA(JX+1)
+        ZBETAPP1=(1.0_JPRB-ZFAC)*ZRBETAP1(JX)+ZFAC*ZRBETAP1(JX+1)
+        ZFUNCR=(ZQT(JL)-ZQTMIN)*ZBETAPP1+(ZQTMIN-PSAT(JL,JK))*ZBETAP+PSAT(JL,JK)+ZL(JL)-ZQT(JL)
+        IF (ZX == 1.0_JPRB) ZFUNCR=ZL(JL)
 !---func---
         ZFM(JL)=ZFUNCR
-        ZSQARG=MAX(ZFM(JL)**2-ZFL(JL)*ZFH(JL),0.0_JPRB)
-        ZTT=SQRT(ZSQARG)
-        IF (ZTT == 0.0_JPRB) THEN
-          ZTT=ZXNEW(JL)
-        ELSE
-          ZTT=ZXM(JL)+(ZXM(JL)-ZXL(JL)) &
-           & *(SIGN(1.0_JPRB,ZFL(JL)-ZFH(JL))*ZFM(JL)/ZTT) !update formula  
-        ENDIF
+        ZSQARG=ZFM(JL)**2-ZFL(JL)*ZFH(JL)
+        ZSQART=MAX(ZSQARG,1.0D-100)
+        ZTT=SQRT(ZSQART)
+        ZTT=ZXM(JL)+(ZXM(JL)-ZXL(JL)) &
+         & *(SIGN(1.0_JPRB,ZFL(JL)-ZFH(JL))*ZFM(JL)/ZTT) !update formula  
+        IF(ZSQARG <= 0.0_JPRB) ZTT = ZXNEW(JL)
 
-        IF (ABS(ZXNEW(JL)-ZTT) <= ZITER_ACC*ZL(JL)) LLITER(JL)=.FALSE.  
+        LLL = ABS(ZXNEW(JL)-ZTT) <= ZITER_ACC*ZL(JL)
+        LLITER(JL) = .NOT.LLL
+        LLFLAG=LLFLAG.OR..NOT.LLL
         ZXNEW(JL)=ZTT
 ! only ZXNEW is needed once we have decided to stop iterating
         IF(.NOT.LLITER(JL)) CYCLE
         ZQTMIN=ZXNEW(JL)
 !---func---
-!opt    ZX=NSHAPEP*(PSAT(JL,JK)-ZQTMIN)/((NSHAPEP+NSHAPEQ)*(ZQT(JL)-ZQTMIN))
+!opt    ZX=NSHAPEP*(PSAT(JL,JK)-ZQTMIN)/((NSHAPEP+NSHAPEQ)*(ZQT(JL)-ZQTMIN)
         ZX=ZTEMP*(PSAT(JL,JK)-ZQTMIN)/(ZQT(JL)-ZQTMIN)
         ZX=MAX(MIN(ZX,1.0_JPRB),0.0_JPRB)
-        JX=INT(ZX*NBETA)
-        ZFAC=ZX*NBETA-JX
-        IF (JX < NBETA) THEN 
-          ZBETAP=(1.0_JPRB-ZFAC)*RBETA(JX)+ZFAC*RBETA(JX+1)
-          ZBETAPP1=(1.0_JPRB-ZFAC)*RBETAP1(JX)+ZFAC*RBETAP1(JX+1)
-          ZFUNCR=(ZQT(JL)-ZQTMIN)*ZBETAPP1+(ZQTMIN-PSAT(JL,JK))*ZBETAP+PSAT(JL,JK)+ZL(JL)-ZQT(JL)
-        ELSE  
-          ZFUNCR=ZL(JL)
-        ENDIF
+        ZJX=ZFRIZ(ZX*ZNBETA)
+        JX=INT(ZJX)
+        ZFAC=ZX*ZNBETA-ZJX
+        ZBETAP=(1.0_JPRB-ZFAC)*ZRBETA(JX)+ZFAC*ZRBETA(JX+1)
+        ZBETAPP1=(1.0_JPRB-ZFAC)*ZRBETAP1(JX)+ZFAC*ZRBETAP1(JX+1)
+        ZFUNCR=(ZQT(JL)-ZQTMIN)*ZBETAPP1+(ZQTMIN-PSAT(JL,JK))*ZBETAP+PSAT(JL,JK)+ZL(JL)-ZQT(JL)
+        IF (ZX == 1.0_JPRB) ZFUNCR=ZL(JL)
 !---func---
         ZFNEW(JL)=ZFUNCR
 
@@ -251,7 +270,7 @@ DO JK=KTOP,KBOT
           ZXL(JL)=ZXNEW(JL)
           ZFL(JL)=ZFNEW(JL)
         ENDIF
-      ENDIF ! lliter
+
     ENDDO !jl
   ENDDO !IITER
 

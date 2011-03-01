@@ -41,12 +41,14 @@ SUBROUTINE COBSAD(KSTART,KPROF,KSTGLO,PGM,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !     K. Yessad (Jan 2010): revised code (first draft)
+!     H. Hersbach(Dec 2009): Introduce perturbations in surface fields (neutral wind).
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA 
 USE YOMSC2   , ONLY : NFLDOBB1
+USE SURFACE_FIELDS_MIX, ONLY : SD_VD, YSD_VD
 USE YOMMP    , ONLY : NSLCORE  ,NASLB1
 USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0
 USE YOM_YGFL , ONLY : YGFL
@@ -66,13 +68,13 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NASLB1,NFLDOBB1) 
 
-!     ------------------------------------------------------------------
+!    -------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ISLCORE(KPROF)
-INTEGER(KIND=JPIM) :: IEND, IST, ILEV, JLEV, JROF,IROF,JGFL
+INTEGER(KIND=JPIM) :: IBLK, IEND, IST, ILEV, JLEV, JROF,IROF,JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
+!    -------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('COBSAD',0,ZHOOK_HANDLE)
 
@@ -83,10 +85,14 @@ IF (LHOOK) CALL DR_HOOK('COBSAD',0,ZHOOK_HANDLE)
 
 IST   = KSTART
 IEND  = KPROF
+IBLK=(KSTGLO-1)/NPROMA+1
 
 !    -------------------------------------------------------------------
+
 !*       2.    Interface to global arrays.
 !              --------------------------
+
+! nothing to do there for the time being.
 
 !    -------------------------------------------------------------------
 
@@ -140,7 +146,18 @@ ENDIF
 ! AD not yet coded.
 
 !*       3.1.5 DIFFERENT GROUPS OF SURFACE VARIABLES
-! AD not yet coded.
+
+! * Surface variables (group VD=VDIAG):
+!OCL NOVREC
+DO JROF=IST,IEND
+  IROF=ISLCORE(JROF)
+  IF (YOBB1%LINTVD_10NU) SD_VD(JROF,YSD_VD%Y10NU%MP,IBLK) &
+   & =SD_VD(JROF,YSD_VD%Y10NU%MP,IBLK)+PB1(IROF,YOBB1%MPTRVD_10NU)
+  IF (YOBB1%LINTVD_10NV) SD_VD(JROF,YSD_VD%Y10NV%MP,IBLK) &
+   & =SD_VD(JROF,YSD_VD%Y10NV%MP,IBLK)+PB1(IROF,YOBB1%MPTRVD_10NV)
+ENDDO
+
+! AD not yet coded for other groups.
 
 !*       3.1.6 MODEL ERRORS FIELDS
 ! AD not yet coded.

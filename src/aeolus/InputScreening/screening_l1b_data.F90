@@ -56,6 +56,11 @@ module screening_l1b_data
   !                             defined for the VAMP study ......
   ! 26-Sep-2008 J. de Kloe      moved some subroutines to screening_checks.F90
   !                             to allow common use by screening_rbc_data.F90
+  ! 18-Nov-2009 D. Tan          First implementation of L1B_GWD_ADS_Screening
+  ! 26-Nov-2009 D. Tan          Change ignore_mie_meas_invalid to .false.
+  ! 10-Dec-2009 D. Tan          Change ignore_rayl_meas_invalid to .false.
+  ! 05-Jan-2010 J. de Kloe      turned ignore_mie/rayl_meas_invalid into
+  !                             l2b_aux_par items, with default value .false.
   !
   !  #]
   !  #[ Modules used:
@@ -77,6 +82,7 @@ module screening_l1b_data
                          L1B_Mie_Emit_Freq_Stdev,L1B_Rayl_Mean_Emit_Freq,&
                          L1B_Rayl_Emit_Freq_Stdev,L1B_Mie_Scattering_Ratio,&
                          L1B_Mie_SNR,L1B_Rayl_SNR_A,L1B_Rayl_SNR_B,&
+                         L1B_Mie_Bin_Below_Surface,L1B_Rayl_Bin_Below_Surface,&
                          L1B_Mie_Meas_OK,L1B_Rayl_Meas_OK,&
                          L1B_Rayl_Bin_OK,&
                          L1B_Mie_Bin_OK,L1B_Mie_SNR,L1B_Mie_Meas_Invalid_Ref_Pulses,&
@@ -93,9 +99,9 @@ module screening_l1b_data
 
   USE L1B_Geoloc_ADS, only: L1B_Geoloc_ADS_type
   USE L1B_PCD_ADS, only: L1B_PCD_ADS_type
+  USE L1B_GWD_ADS, only: L1B_GWD_ADS_type,Common_Meas_GWD_Type
 
 ! todo: add screening for all these datatypes:
-!  USE L1B_GWD_ADS, only: L1B_GWD_ADS_type
 !  USE L1B_Meas_ADS, only: L1B_Meas_ADS_type
 !  USE L1B_US_MDS, only: L1B_US_MDS_type
 !  USE L1B_WV_MDS, only: L1B_WV_MDS_type
@@ -141,8 +147,8 @@ contains
     type(CheckResultType)   :: CheckResult
 
     ! temporary? workaround switches:
-    logical, parameter :: ignore_mie_meas_invalid  = .true.
-    logical, parameter :: ignore_rayl_meas_invalid = .true.
+    !logical, parameter :: ignore_mie_meas_invalid  = .false. ! .true.
+    !logical, parameter :: ignore_rayl_meas_invalid = .false. ! .true.
 
     print *,"L1B_PCD_ADS  screening not yet fully implemented"
 
@@ -811,7 +817,8 @@ contains
 
              string_param = "Mie_Measurement_Invalid, (meas,bin)=("//&
                             trim(meas_string)//","//trim(bin_string)//")"
-             if (ignore_mie_meas_invalid) then
+             if (L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%Ignore_Mie_Meas_Invalid_Switch) then
+             !if (ignore_mie_meas_invalid) then
                 call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
                      "ignoring raised L1B flag: "//trim(string_param)//&
                      "; val= invalid or missing")
@@ -1086,7 +1093,8 @@ contains
              string_param  = "Rayleigh_Meas_Bin_Invalid, (meas,bin)=("//&
                              trim(meas_string)//","//trim(bin_string)//")"
 
-             if (ignore_rayl_meas_invalid) then
+             if (L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%Ignore_Rayl_Meas_Invalid_Switch) then
+             !if (ignore_rayl_meas_invalid) then
                 call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
                      "ignoring raised L1B flag: "//trim(string_param)//&
                      "; val= invalid or missing")
@@ -1168,6 +1176,97 @@ contains
   end subroutine L1B_PCD_ADS_Screening
 
     !  #]
+  subroutine L1B_GWD_ADS_Screening(L1B_GWD_ADS,WorkingData,L1B_Screening,&
+                                   L1B_Screening_Params,screening_type,&
+                                   error_flag)
+    !  #[
+    TYPE(L1B_GWD_ADS_type),          intent(inout) :: L1B_GWD_ADS
+    TYPE(WorkingDataType),           intent(inout) :: WorkingData
+    TYPE(L1B_Input_Screening_type),  intent(inout) :: L1B_Screening
+    TYPE(L1B_Screening_Params_type), intent(in)    :: L1B_Screening_Params
+    character(31),                   intent(in)    :: screening_type
+    integer,                         intent(out)   :: error_flag
+
+    ! local variables
+    integer                 :: r,nmeas,m
+    integer                 :: first_excluded_range_gate
+    logical                 :: val_logical
+
+    ! init
+    error_flag = no_error
+
+    ! ===========  3. Set L1B_Screening%[Mie,Rayl]_Meas() by screening
+    !                 L1B GWD Measurement-Scale data
+    
+    ! Number of measurements in BRC
+    nmeas = size(L1B_GWD_ADS%Meas_GWD)
+
+    do m=1,nmeas
+
+       ! Initialization of L1B_Screening%Mie_Meas(m)%Meas_QC already done
+       ! by L1B_PCD_ADS_Screening
+
+          ! Section 3.2a. Update L1B_Screening%Mie_Meas(m)%Bin_Screening(r)%Bin_QC
+          !               if L1B reports the range bin as "below ground"
+
+          !  #[ screen: Mie_Meas_GWD%Ground_Wind_Detected; 
+          ! this logical parameter includes the validity check by L1BP
+          val_logical   = L1B_GWD_ADS%Meas_GWD(m)%&
+                          Mie_Meas_GWD%Ground_Wind_Detected
+
+          if (val_logical) then
+
+             call get_first_excluded_bin(&
+                      L1B_GWD_ADS%Meas_GWD(m)%Mie_Meas_GWD,&
+                      first_excluded_range_gate, error_flag)
+
+             do r=first_excluded_range_gate,N_range_gates
+
+                IF ( L1B_Screening%Mie_Meas(m)%Bin_Screening(r)%Bin_QC .eq.&
+                     L1B_Mie_Bin_OK) &
+                     L1B_Screening%Mie_Meas(m)%Bin_Screening(r)%Bin_QC =&
+                     L1B_Mie_Bin_Below_Surface
+
+             enddo
+
+          endif
+          !  #]
+
+       ! Initialization of L1B_Screening%Rayl_Meas(m)%Meas_QC already done
+       ! by L1B_PCD_ADS_Screening
+
+          ! Section 3.2b. Update L1B_Screening%Rayl_Meas(m)%Bin_Screening(r)%Bin_QC
+          !               if L1B reports the range bin as "below ground"
+
+          !  #[ screen: Rayleigh_Meas_GWD%Ground_Wind_Detected; 
+          ! this logical parameter includes the validity check by L1BP
+          val_logical   = L1B_GWD_ADS%Meas_GWD(m)%&
+                          Rayleigh_Meas_GWD%Ground_Wind_Detected
+
+          if (val_logical) then
+
+             call get_first_excluded_bin(&
+                      L1B_GWD_ADS%Meas_GWD(m)%Rayleigh_Meas_GWD,&
+                      first_excluded_range_gate, error_flag)
+             IF (error_flag .ne. no_error) return
+
+             do r=first_excluded_range_gate,N_range_gates
+
+                IF ( L1B_Screening%Rayl_Meas(m)%Bin_Screening(r)%Bin_QC .eq.&
+                     L1B_Rayl_Bin_OK) &
+                     L1B_Screening%Rayl_Meas(m)%Bin_Screening(r)%Bin_QC =&
+                     L1B_Rayl_Bin_Below_Surface
+
+             enddo
+
+          endif
+          !  #]
+
+    enddo
+
+  end subroutine L1B_GWD_ADS_Screening
+
+    !  #]
   subroutine Screen_L1B_Data(L1B,WorkingData, &
                              L1B_Screening,L1B_Screening_Params,&
                              error_flag)
@@ -1197,11 +1296,17 @@ contains
                                L1B_Screening_Params,screening_type,error_flag)
     IF (error_flag .ne. no_error) return
 
-    print *,"L1B_GWD_ADS  screening not yet implemented"
+    !print *,"L1B_GWD_ADS  screening not yet implemented"
+    print *,"L1B_GWD_ADS  screening not fully implemented"
     ! TODO: screen all pcd items associated with this dataset
     !       and fill L1B_GWD_ADS items with missing_indicator when invalid
     ! TODO: screen L1B_GWD_ADS items that interest us to be in a sensible range
     !       and fill L1B_Screening items accordingly
+
+    screening_type = "L1B_GWD_ADS_Screening"
+    call L1B_GWD_ADS_Screening(L1B%GWD_ADS,WorkingData,L1B_Screening,&
+                               L1B_Screening_Params,screening_type,error_flag)
+    IF (error_flag .ne. no_error) return
 
     print *,"L1B_Meas_ADS screening not yet implemented"
     ! see todo remarks above
@@ -1218,6 +1323,48 @@ contains
     call logmsg(log_progress,"L1B inputfile screening: done")
     
   end subroutine Screen_L1B_Data
+  !  #]
+  subroutine get_first_excluded_bin(&
+                      Common_Meas_GWD,&
+                      first_excluded_range_gate, error_flag)
+    !  #[
+    ! this routine determines the first range gate to be excluded because
+    ! of ground detection in L1B processing and writes
+    ! the results to first_excluded_range_gate
+    TYPE(Common_Meas_GWD_Type),      intent(in)    :: Common_Meas_GWD
+    integer,                         intent(out)   :: first_excluded_range_gate
+    integer,                         intent(out)   :: error_flag
+
+    ! local variables
+    integer                 :: i
+
+    ! init
+    error_flag = no_error
+
+    first_excluded_range_gate = N_range_gates + 1
+    do i = 1, size(Common_Meas_GWD%Ground_Bin_Properties)
+
+       if ( Common_Meas_GWD%Ground_Bin_Properties(i)%Ground_Bin_Num /= 0 ) then
+         if ( Common_Meas_GWD%Ground_Bin_Properties(i)%Ground_Bin_Num .lt. &
+              first_excluded_range_gate ) &
+                 first_excluded_range_gate = &
+                    Common_Meas_GWD%Ground_Bin_Properties(i)%Ground_Bin_Num
+       endif
+    enddo
+
+    ! TODO: Possibly check for invalid value of first_excluded_range_gate?
+
+    ! Because of vertical error correlation, exclude from one range gate above
+    IF ( first_excluded_range_gate <= N_range_gates ) &
+         first_excluded_range_gate = first_excluded_range_gate - 1
+
+    !do i = 1, size(Common_Meas_GWD%Ground_Bin_Properties)
+    !   print *, 'dt-debug: Index, ground_bin_num = ', i, Common_Meas_GWD%Ground_Bin_Properties(i)%Ground_Bin_Num
+    !enddo
+    !print *, 'dt-debug: first_excluded_range_gate = ',first_excluded_range_gate
+    !print *, '---------------------------------------------------------------------'
+
+  end subroutine get_first_excluded_bin
   !  #]
   !-----------------------------
 end module screening_l1b_data

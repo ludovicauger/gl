@@ -2,8 +2,6 @@ SUBROUTINE DOLFIL(PTAU,PDT,KSTEP,LDWIND,PHW,PHW0)
 
 !**** *DOLFIL* -  Computing DFI weights for Dolph-Chebyshev filter
 
-
-
 !     Purpose :  Computes filtering weights used during
 !     -------    digital filter initialization : Dolph-Chebyshev filter
 
@@ -52,7 +50,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0    ,ONLY : LELAM
-USE YOMLUN    ,ONLY : NULOUT
 USE YOMDIM    ,ONLY : NSPEC2   ,NUMP
 USE YEMLAP    ,ONLY : NCPL4M
 USE YOMLAP    ,ONLY : MYMS

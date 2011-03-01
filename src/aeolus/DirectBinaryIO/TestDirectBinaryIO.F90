@@ -4,11 +4,12 @@ program TestDirectBinaryIO
   !     split 12-07-2005 from the KVT_module by J. de Kloe, KNMI
   !
   !     Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
-  !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
-  !     12-mar-2008  J. de Kloe   added Close_DirectBinaryIO_module call,
-  !                               added standalone_version switch in
-  !                               Init_DirectBinaryIO_module
+  !     12-May-2006  D. Tan      Null use of ParKind1 module
+  !     16-Jan-2008  J. de Kloe  phase out integer kind i_ 
+  !     12-mar-2008  J. de Kloe  added Close_DirectBinaryIO_module call,
+  !                              added standalone_version switch in
+  !                              Init_DirectBinaryIO_module
+  !     17-Mar-2009  J. de Kloe  added some missing checks on the error_flag
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -65,6 +66,8 @@ program TestDirectBinaryIO
                                   standalone_version=.true.,&
                                   error_flag=error_flag)
                               !,ChoosenVerbosity=VerbosityReport)
+  if (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Init_DirectBinaryIO_module")
 
   filename = "test_file.bin"
   !  #[ test writing to binary file
@@ -205,6 +208,8 @@ program TestDirectBinaryIO
   call Init_DirectBinaryIO_module(FileByteOrder=DefaultByteOrder,&
                                   standalone_version=.true.,&
                                   error_flag=error_flag)
+  if (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Init_DirectBinaryIO_module")
 
   call OpenDirectBinaryFile(filename,"read",fileunit,error_flag)
   IF (error_flag .ne. no_error) &
@@ -274,5 +279,7 @@ program TestDirectBinaryIO
 
   call Close_DirectBinaryIO_module(standalone_version=.true.,&
                                    error_flag=error_flag)
+  if (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Close_DirectBinaryIO_module")
   !  #]
 end program TestDirectBinaryIO

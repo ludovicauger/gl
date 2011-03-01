@@ -12,7 +12,7 @@
 #                           file  testoutput.TestNumerics.expected    #
 #    06-Jan-2009 J. de Kloe little bug fix in sed regular expression  #
 #    27-Jan-2009 J. de Kloe added some remarks on not tested modules  #
-#                                                                     #
+#    20-Mar-2009 J. de Kloe updated the clean target                  #
 #---------------------------------------------------------------------#
 
 # implemented tests:
@@ -140,14 +140,8 @@ $(TEST1): $(TESTOUTPUT1)
 $(TEST2): $(TESTOUTPUT2)
 	@-../compare_result $(TESTOUTPUT2) $(EXPECTEDTESTOUTPUT2) 2; \
               touch $(TEST2)
-# a special trick with sed is needed for ifort, since the device
-# numbers seem to change after every compilation, which makes
-# comparing a bit awkward. (also sometimes this number seems to have
-# 2 digits, and sometimes 3 digits.
 $(TEST3): $(TESTOUTPUT3)
-	@-cat $(TESTOUTPUT3) | sed "s/dev\/pts\/[0-9]\{1,3\}/dev\/pts\/xx/g">\
-            $(TESTOUTPUT3).tmp
-	@-../compare_result $(TESTOUTPUT3).tmp \
+	@-../compare_result $(TESTOUTPUT3) \
                $(EXPECTEDTESTOUTPUT3).$(OSNAME)_$(F90) 3; touch $(TEST3)
 $(TEST4): $(TESTOUTPUT4) $(EXPECTEDTESTOUTPUT4)
 	@-../compare_result_reals $(TESTOUTPUT4) \
@@ -336,7 +330,7 @@ clean:
 	@$(RM) $(RMFLAGS) $(OUTPUTFILE6)
 	@$(RM) $(RMFLAGS) *.tmp 
 	@$(RM) $(RMFLAGS) testprofile.dat testprofile2.dat
-	@$(RM) $(RMFLAGS) TestLogFile.txt dummy.txt
+	@$(RM) $(RMFLAGS) TestLogFile.txt dummy.txt dummyfile.txt
 
 # for test 12-14 I switched to using the Makefile.TestOneExecutable script
 	@-make -k -f ../Makefile.TestOneExecutable clean \

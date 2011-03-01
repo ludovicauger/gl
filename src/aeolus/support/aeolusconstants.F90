@@ -34,6 +34,11 @@ MODULE AeolusConstants
   !    17-Nov-2008 J. de Kloe  adapted to L1B v1.12
   !    16-Dec-2008 D. Tan      Software_version 01.40, IODD 01.40
   !    26-Jan-2008 J. de Kloe  updated to Dorits L1B product versions 5.01/2
+  !    30-Apr-2009 D. Tan      Software_version 01.41, IODD remains 01.40
+  !    13-Jul-2009 J. de Kloe  updated to Dorits L1B product versions 5.03/4
+  !    25-Jan-2010 D. Tan      L2B/C IODD 01.50, Software_version remains 01.41
+  !    23-Mar-2010 J. de Kloe  added signal_unused_file string parameter
+  !    12-Apr-2010 D. Tan      Software_version 01.50
   !
   !---------------------------------------------------
   !  #]
@@ -57,7 +62,7 @@ MODULE AeolusConstants
   ! This version is used to fill the version field in the Fixed Header
   ! when writing ee_cfi formatted output files, like the L2B 
   ! or the Aux. Met. Data output files
-  character(len=*), parameter :: software_version  = "01.40"
+  character(len=*), parameter :: software_version  = "01.50"
   ! the next name is used/reported by the Logging module
   character(len=*), parameter :: software_ProcName = "L2BP"
   ! the name that will be used to refer to the main executable program 
@@ -78,12 +83,15 @@ MODULE AeolusConstants
   character(len=*), parameter :: iodd_version_L1B_N_5_00 = "03.06" ! 20081031
   character(len=*), parameter :: iodd_version_L1B_N_5_01 = "05.01" ! 20081202
   character(len=*), parameter :: iodd_version_L1B_N_5_02 = "03.07" ! 20090120
+  character(len=*), parameter :: iodd_version_L1B_N_5_03 = "03.07" ! 20090120
+  character(len=*), parameter :: iodd_version_L1B_N_5_04 = "03.09" ! 20090619
 
-  ! define IODD version numbers used by the software
-  ! these are used to construct the namespace strings, which we
+  ! define IODD version numbers used by the current software version;
+  ! these are used to identify the fileformat of input files (L1B especially)
+  ! and are used to construct the namespace strings, which we
   ! have to use in the root-tag of our xml output files         ! issue date
-  character(len=*), parameter :: iodd_version_L1B_N   = iodd_version_L1B_N_5_02
-  character(len=*), parameter :: iodd_version_L2B_N   = "01.40" ! 20081130
+  character(len=*), parameter :: iodd_version_L1B_N   = iodd_version_L1B_N_5_04
+  character(len=*), parameter :: iodd_version_L2B_N   = "01.50" ! TODO 2010mmdd
   character(len=*), parameter :: iodd_version_L2C_N   = iodd_version_L2B_N
   character(len=*), parameter :: iodd_version_AuxMet  = iodd_version_L2B_N
   character(len=*), parameter :: iodd_version_AuxRBC  = "01.20" ! 20070615
@@ -101,6 +109,11 @@ MODULE AeolusConstants
   character(len=*), parameter :: Ref_Doc_AuxCLM = Ref_Doc_L2BC
   character(len=*), parameter :: Ref_Doc_AuxPar = Ref_Doc_L2BC
   character(len=*), parameter :: Ref_Doc_AuxRBC = Ref_Doc_Root_RBC//iodd_version_AuxRBC
+
+  ! a string to be copied into the filename field of the reference 
+  ! DataSetDescriptors, in case the referred file was not actually
+  ! used by any of the L2BP processing algorithms
+  character(len=*), parameter :: signal_unused_file = "[not used]"
 
   ! define maximum values for number of range gates, measurements
   ! and observations to be used to setup the L2B datastructures

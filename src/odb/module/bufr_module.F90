@@ -122,7 +122,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
       if( r > float(nvind)) then
           my_nint=nvind 
-      else
+      endif
+!     else
+      if( r <= float(nvind)) then
           my_nint=nint(r)
       end if
 

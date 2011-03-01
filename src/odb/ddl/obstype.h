@@ -20,6 +20,7 @@ SET  $ATOVS = 210;
 SET  $RTOVS = 211;
 SET  $TOVS = 212;
 SET  $SSMI = 215;
+SET  $TCWC = 214;
 
 SET $satem500 = 86;
 SET $satem250 = 186;

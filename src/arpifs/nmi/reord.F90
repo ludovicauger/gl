@@ -1,13 +1,5 @@
 SUBROUTINE REORD(PVOR,PDIV,PHGT,PVORA,PDIVA,PHGTA,KM,KDIR)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NCMAX    ,NCPEC2
-USE YOMLAP   , ONLY : NACM0
-
-#ifdef DOC
-
 !**** *REORD* - RE-ORDER FIELDS FOR NMI
 
 !     PURPOSE.   TO REORDER THE FIELDS FOR NMI, EXTRACTING OR INCLUDING
@@ -49,7 +41,12 @@ USE YOMLAP   , ONLY : NACM0
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NCMAX    ,NCPEC2
+USE YOMLAP   , ONLY : NACM0
 
 IMPLICIT NONE
 

@@ -7,32 +7,20 @@
 READONLY;
 
 CREATE VIEW mkglobstab_atovs AS
-  SELECT seqno,tslot,
+  SELECT seqno,timeslot,
 // get obstype and obs characteristix for debugging purposes only
          obstype,
          codetype,
-         insttype,
+         instrument_type,
          retrtype,
          areatype,
 // get abnob & mapomm for debugging purposes only
-	 abnob, mapomm,
-         predictor[3],
-         predictor[13],
+	     abnob, mapomm,
+         predictor_3,
+         predictor_13,
          skintemp[1:$NMXUPD],
-         co2bg_s,
-         co2er_s,
-         co2_s[1:$NMXUPD],
-         co2bg_t,
-         co2er_t,
-         co2_t[1:$NMXUPD],
-         ctopbg,
-         ctoper,
-         ctop[1:$NMXUPD],
-         camtbg,
-         camter,
-         camt[1:$NMXUPD],
-   FROM  index, hdr, sat, atovs, atovs_pred
+   FROM  index, hdr, sat, atovs, atovs_pred, radiance
   WHERE  (obstype = $satem)
      AND (codetype = $atovs)
-ORDERBY  tslot, seqno
+ORDERBY  timeslot, seqno
 ;

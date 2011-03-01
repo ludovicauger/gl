@@ -1,5 +1,5 @@
 SUBROUTINE SATUR_1D ( KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
- & PAPRSF, PT    , PQSAT , KFLAG)  
+ & PAPRSF, PT    , PQSAT )  
 
 !***
 
@@ -38,13 +38,6 @@ SUBROUTINE SATUR_1D ( KIDIA , KFDIA , KLON  , KTDIA , KLEV,&
 !      *PAPRSF*        PRESSURE ON FULL LEVELS                      PA
 !      *PT*            TEMPERATURE AT T-DT                          K
 
-!       INPUT PARAMETERS (INTEGER):
-
-!      *KFLAG*         FLAG TO DETECT CALL FROM
-
-!                      CONVECTION  KFLAG=1
-!                      OTHER       KFLAG=2
-
 !       OUTPUT PARAMETER (REAL):
 
 !      *PQSAT*         SATURATION SPECIFIC HUMIDITY                 KG/KG
@@ -70,7 +63,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSAT(KLON,KLEV) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLAG 
 INTEGER(KIND=JPIM) :: JK, JL
 
 REAL(KIND=JPRB) :: ZCOR, ZFOEEW, ZQMAX, ZQS, ZTARG

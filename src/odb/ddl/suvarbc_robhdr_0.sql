@@ -9,7 +9,7 @@ READONLY;
 CREATE VIEW suvarbc_robhdr_0 AS
   SELECT seqno  READONLY,              // r/o; MUST COME FIRST
          body.len  READONLY,           // r/o
-         satid@sat,                    // r/o
+         satellite_identifier@sat,                    // r/o
          sensor,                       // r/o
          codetype@hdr,                 // r/o
   FROM   index, hdr, sat

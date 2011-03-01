@@ -175,33 +175,37 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_TL',0_jpim,ZHOOK_HANDLE)
     Enddo
   Endif
 
+ If(coef % nozone > 0) Then
   Do i=1,nprofiles
-    If ( prof(i) % ozone_Data .And. coef % nozone > 0 ) Then
+    If ( prof(i) % ozone_Data ) Then
       o(i,1) = prof(i) % o3(1)
     Endif
   EndDo
 !CDIR NOLOOPCHG
   Do level=2,prof(1)%nlevels
     Do i=1,nprofiles
-      If ( prof(i) % ozone_Data .And. coef % nozone > 0 ) Then
+      If ( prof(i) % ozone_Data ) Then
         o(i,level ) = ( prof(i) % o3(level-1) + prof(i) % o3(level  ) ) *0.5_JPRB
       Endif
     EndDo
   EndDo
+ Endif
 
+ If(coef % nco2 > 0) Then
   Do i=1,nprofiles
-    If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+    If ( prof(i) % co2_Data ) Then
       co2(i,1) = prof(i) % co2(1)
     Endif
   EndDo
 !CDIR NOLOOPCHG
   Do level=2,prof(1)%nlevels
     Do i=1,nprofiles
-      If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+      If ( prof(i) % co2_Data ) Then
         co2(i,level ) = ( prof(i) % co2(level-1) + prof(i) % co2(level  ) ) *0.5_JPRB
       Endif
     EndDo
   EndDo
+ Endif
 
   ! TL variables
 
@@ -228,33 +232,37 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_TL',0_jpim,ZHOOK_HANDLE)
     Enddo
   Endif
 
+ If(coef % nozone > 0) Then
   Do i=1,nprofiles
-    If ( prof(i) % ozone_Data .And. coef % nozone > 0 ) Then
+    If ( prof(i) % ozone_Data ) Then
       o_tl(i,1) = prof_tl(i) % o3(1)
     Endif
   EndDo
 !CDIR NOLOOPCHG
   Do level=2,prof(1)%nlevels
     Do i=1,nprofiles
-      If ( prof(i) % ozone_Data .And. coef % nozone > 0 ) Then
+      If ( prof(i) % ozone_Data ) Then
         o_tl(i,level ) = ( prof_tl(i) % o3(level-1) + prof_tl(i) % o3(level  ) ) *0.5_JPRB
       Endif
     EndDo
   EndDo
+ Endif
 
+ If(coef % nco2 > 0) Then
   Do i=1,nprofiles
-    If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+    If ( prof(i) % co2_Data ) Then
       co2_tl(i,1) = prof_tl(i) % co2(1)
     Endif
   EndDo
 !CDIR NOLOOPCHG
   Do level=2,prof(1)%nlevels
     Do i=1,nprofiles
-      If ( prof(i) % co2_Data .And. coef % nco2 > 0 ) Then
+      If ( prof(i) % co2_Data ) Then
         co2_tl(i,level ) = ( prof_tl(i) % co2(level-1) + prof_tl(i) % co2(level  ) ) *0.5_JPRB
       Endif
     EndDo
   EndDo
+ Endif
 
   ! calculate deviations from reference profile (layers)
   ! if no input O3 profile, set to reference value (dto =0)

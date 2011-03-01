@@ -50,19 +50,24 @@ USE YOMCT0   , ONLY : NSTART   ,NSTOP
 USE YOMDYN   , ONLY : TSTEP
 USE YEMCT0   , ONLY : NFRLSG   ,NLSGTS   ,N1LSG
 
+!     ------------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLSGTS(0:NSTOP/NFRLSG) 
-INTEGER(KIND=JPIM) :: ISS, JS, ILS
 
+!     ------------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: ISS, JS, ILS
 REAL(KIND=JPRB) :: ZISS, ZISSX, ZLS, ZTSTEP, ZUNIT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!      -----------------------------------------------------------------------
+!     ------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MOEVAR',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------------
 
 !*    4.6  BOUNDARY SCALE GRADIENT WRITE OUT EVENTS
 
-IF (LHOOK) CALL DR_HOOK('MOEVAR',0,ZHOOK_HANDLE)
 DO JS=NSTART,NSTOP/NFRLSG
   KLSGTS(JS)=0
 ENDDO

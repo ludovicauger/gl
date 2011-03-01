@@ -11,7 +11,7 @@ SET $kset = 0;
 
 CREATE VIEW sathdr_screen_lrad AS
   SELECT seqno READONLY,                   // r/o; MUST COME FIRST
-         satid@sat READONLY,               // r/o
+         satellite_identifier@sat READONLY,               // r/o
          ntan,                             // r/o
          ztan[1:$mx_limb_tan],             // r/o
          ptan[1:$mx_limb_tan],             // r/o

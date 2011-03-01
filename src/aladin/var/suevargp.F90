@@ -66,38 +66,38 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGENL   ,NDGLG    ,&
- & NDGSAG   ,NDGENG   ,&
- & NDLON    ,NDLSUR   ,&
- & NDGUXG   ,NDLUXG  
+ & NDGSAG   ,NDGENG   ,NDLON    ,NDLSUR   ,NDGUXG   ,NDLUXG  
 USE YOMGEM   , ONLY : NGPTOT   
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCST   , ONLY : RPI
-USE YOMMP    , ONLY : MYSETB   ,NSTA     ,&
- & NONL     ,MYLATS   ,NPTRFLOFF  
+USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF  
 USE YEMVARGP , ONLY : GVARGP   ,EVAREPSILON,LEVARGP  ,&
  & EXPVAR   ,NBZONVAR_EW,NBZONVAR_NS, ENIL1, ENIL2   ,&
  & LCORCOSU_AUTO,LCORCOSU_STAT,LCORCOSU_HBAL, ENILHBAL1,&
  & ENILHBAL2, LSTREAM  
 USE YOMJG    , ONLY : LCORCOSU
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-#include "nemvar.h"
-
 INTEGER(KIND=JPIM) :: IENDLAT, IENDLON, IGLG,&
- & IROF, ISTLAT, &
- & ISTLON, JGL, JLON, IRESP  
+ & IROF, ISTLAT, ISTLON, JGL, JLON, IRESP  
 
 REAL(KIND=JPRB) :: ZVARGP(0:NDLSUR,NDGSAG:NDGENG)
 REAL(KIND=JPRB) :: ZYY,ZXX,ZVARGPY,ZVARGPX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
+#include "nemvar.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUEVARGP',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 WRITE(NULOUT,*) ' *** SUEVARGP : SETUP GRIDPOINT 3DVAR GEOMETRY '
 
 !     1. ALLOCATE

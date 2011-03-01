@@ -712,6 +712,7 @@ typedef struct _ODB_CommonFuncs {
   char *name;
   int is_table;
   int is_considered; /* From ODB_CONSIDER_TABLES; by default considered i.e. == 1 */
+  int is_writable; /* From ODB_WRITE_TABLES; by default writable i.e. == 1 */
   int ntables; /* Number of tables in view's ODB_CONSIDER_TABLES or 0 for tables */
   int ncols;
   int ncols_aux; /* Number of auxiliary columns not in SELECT; tot. columns = ncols */
@@ -1145,6 +1146,26 @@ codb_table_is_considered_(const char *tblname,
 			  int *retcode,
 			  /* Hidden arguments */
 			  int tblname_len);
+
+/* Anne Fouilloux - 23/02/10 - add ODB_WRITE_TABLES to give a list of table to write back on disk (if modified) */
+extern void
+codb_write_table_(const int *handle,
+             const char *tblname, /* Must begin with '@' in front of */
+             int *option_code, /* -1 = get info; 1/0 = set writable/not_writable'ness */
+             int *retcode,     /* previous value of consider'ness */
+             /* Hidden arguments */
+             int tblname_len);
+
+extern int
+TableIsWritable(const char *tblname);
+
+extern void
+codb_table_is_writable_(const char *tblname,
+              int *retcode,
+              /* Hidden arguments */
+              int tblname_len);
+
+/* End Anne Fouilloux - 23/02/10 */
 
 extern void
 codb_print_flags_file_(const char *dbname,

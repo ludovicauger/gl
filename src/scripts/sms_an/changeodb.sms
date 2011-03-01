@@ -1,0 +1,49 @@
+%manual
+DESCRIPTION
+
+  changeodb - Perform various operations with ODB databases
+              especially to make them more suitable for
+              postprocessing etc.
+
+DEPENDS ON
+
+  Analysis has been completed
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+
+%include <step1.h>
+
+[[ $ARCH = rs6000 ]]  && TMPDIR=$SCRATCHDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/change_iomap  <<\_eof_change_iomap
+%include <change_iomap>
+_eof_change_iomap
+
+chmod u+x $TMPDIR/*
+
+change_iomap
+
+ls -l 
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

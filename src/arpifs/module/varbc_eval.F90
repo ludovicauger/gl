@@ -14,20 +14,22 @@ MODULE VARBC_eval
 !   --------------
 !   D. Dee    2008/10/01 : Original
 !   D. Li     29-Jan-2009: Add switch of mode-based VarBC 
+!   G. Mozdzynski  03-Jun-2009 VarBC reproducibility rework
+!   T. Wilhelmsson 03-Mar-2010 More VarBC reproducibility rework
 !------------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB, JPIB
 USE yomhook , ONLY : LHOOK, DR_HOOK
-USE yomancs , ONLY : RMDI 
+USE yomancs , ONLY : RMDI
+USE yomdimo , ONLY : NOBTOT
+USE yomlun  , ONLY : NULERR, nulout
 USE yomvar  , ONLY : LREPRO4DVAR
 USE oml_mod , ONLY : OML_MY_THREAD
 USE yomdb
 
 USE varbc_setup, ONLY : YVARBC, NHSTBINS, NHSTFGDEP_COMP, &
-                      & APARAMS_COMP, IPARAMS_COMP, IMASKRS 
-USE varbc_pred , ONLY : JPMXNPRED
+                      & APARAMS_COMP, NPARAMS_COMP, IMASKRS
 USE varbc_rad  , ONLY : NCLD_AIRS                   
-
 !------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -48,10 +50,9 @@ INTERFACE varbc_biasad
   MODULE PROCEDURE eval_biasad
 END INTERFACE varbc_biasad
 
-
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnp = JPMXNPRED+1
-
 CHARACTER(LEN=*), PARAMETER :: modname = 'VarBC_eval'
+
+#include "abor1.intfb.h"
 
 ! ========
 CONTAINS
@@ -75,7 +76,7 @@ SUBROUTINE eval_bias (kxvarbc, kmxcount, kcount, kdlen, klen, &
 !      kpred    = max predictor index
 !      ppred    = bias predictors
 !      pomf     = uncorrected observation minus first-guess
-!              
+
 !   Output arguments:
 !      pbias    = bias estimates
 
@@ -120,16 +121,27 @@ pbias(1:kdlen,1:kmxcount) = 0.0_JPRB
 ! --------------------------------------------------------------
 DO ibd = 1, kmxcount  
   DO ipf = 1, klen
+!   write(nulout,'('' ibd, ipf= '',3(i10,x))') ibd, ipf, kcount(ipf)
+!   call flush(nulout)
     IF (ibd>kcount(ipf)) CYCLE
     ix = kxvarbc(ipf,ibd)            
     IF (ix==0) CYCLE
 
     ! Bias prediction
     !----------------
+!   write(nulout,'('' ix= '',i10)') ix
+!   call flush(nulout)
     IF (ANY(YVARBC(ix)%APARAMS==RMDI)) THEN
+!     write(nulout,'('' pbias set to RMDI'')')
+!     call flush(nulout)
       pbias(ipf,ibd) = RMDI
     ELSE  
+!     write(nulout,'('' pbias not set to RMDI'',i10)') YVARBC(ix)%NPARAM
+!     call flush(nulout)
       DO ip = 1, YVARBC(ix)%NPARAM
+!       write(nulout,'('' ip= '',i10,x,f15.4,x,i10,x,f15.4)') ip,YVARBC(ix)%APARAMS(ip),&
+!                                     & YVARBC(ix)%NPREDCS(ip),ppred(YVARBC(ix)%NPREDCS(ip),ipf) 
+!       call flush(nulout)
         pbias(ipf,ibd) = pbias(ipf,ibd) &
                      & + YVARBC(ix)%APARAMS(ip) * ppred(YVARBC(ix)%NPREDCS(ip),ipf)
       ENDDO
@@ -152,7 +164,7 @@ END SUBROUTINE eval_bias
 !-----------------------------------------------------------------------------
 
 SUBROUTINE eval_biastl (kxvarbc, kmxcount, kcount, kdlen, klen, &
-                      & kpred, ppred, kvisnir, plat, plon, pomf, pbias)  
+                      & kpred, ppred, kvisnir, plat, plon, pomf, pcld, pbias)  
 !-----------------------------------------------------------------------
 !   EVAL_BIAS - Evaluate bias
 
@@ -172,7 +184,8 @@ SUBROUTINE eval_biastl (kxvarbc, kmxcount, kcount, kdlen, klen, &
 !      plat     = latitude in degrees
 !      plon     = longitude in degrees
 !      pomf     = uncorrected observation minus first-guess
-!              
+!      pcld     = cloudy flag (contam_cld_flag)
+
 !   Output arguments:
 !      pbias    = bias estimates
 
@@ -204,10 +217,11 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: kvisnir(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: plat(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: plon(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pomf(kdlen,kmxcount) 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: pcld(kdlen,kmxcount) 
 REAL(KIND=JPRB)   ,INTENT(OUT) :: pbias(kdlen,kmxcount) 
 
-INTEGER(KIND=JPIM) :: ipf, ibd, ix, ip, ib
-REAL(KIND=JPRB)    :: zalpha, znorm, zhook_handle
+INTEGER(KIND=JPIM) :: ipf, ibd, ix, ip
+REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (eval_biastl)'
 
@@ -227,7 +241,8 @@ DO ibd = 1, kmxcount
     ! Masking
     ! -------
     IF ((YVARBC(ix)%LLMASKCLD) .AND. & 
-         & (kvisnir(ipf) > NCLD_AIRS)) CYCLE  !! AIRS VISNIR cloud cover
+!    !     & (kvisnir(ipf) > NCLD_AIRS)) CYCLE  !! AIRS VISNIR cloud cover
+          & (pcld(ipf,ibd) > 0 )) CYCLE 
 
     IF ((YVARBC(ix)%LLMASKRS) .AND. & 
          & (IMASKRS(MOD(NINT(plon(ipf)),360)+1,NINT(90.0-plat(ipf))+1) == 0)) &
@@ -250,7 +265,7 @@ END SUBROUTINE eval_biastl
 !-----------------------------------------------------------------------------
 
 SUBROUTINE eval_biasad (kset, kxvarbc, kmxcount, kcount, kdlen, klen, &
-                      & kpred, ppred, kvisnir, plat, plon, pomf, pbias)  
+                      & kpred, ppred, kvisnir, plat, plon, pomf, pcld, pbias)  
 !-----------------------------------------------------------------------
 !   EVAL_BIAS - Evaluate bias
 
@@ -271,6 +286,7 @@ SUBROUTINE eval_biasad (kset, kxvarbc, kmxcount, kcount, kdlen, klen, &
 !      plat     = latitude in degrees
 !      plon     = longitude in degrees
 !      pomf     = uncorrected observation minus first-guess
+!      pcld     = contam_cld_flag
 !      pbias    = bias estimates
 
 !   Author.
@@ -303,10 +319,11 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: kvisnir(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: plat(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: plon(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pomf(kdlen,kmxcount) 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: pcld(kdlen,kmxcount) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: pbias(kdlen,kmxcount) 
 
-INTEGER(KIND=JPIM) :: ipf, ibd, ix, ib, ip
-REAL(KIND=JPRB)    :: zalpha, znorm, zhook_handle, ZMAX
+INTEGER(KIND=JPIM) :: ipf, ibd, ix, ip
+REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (eval_biasad)'
 
@@ -323,8 +340,8 @@ DO ibd = 1, kmxcount
     IF (ix==0) CYCLE
 
     IF ((YVARBC(ix)%LLMASKCLD) .AND. & 
-         & (kvisnir(ipf) > NCLD_AIRS)) CYCLE  !! AIRS VISNIR cloud cover
-
+!         & (kvisnir(ipf) > NCLD_AIRS)) CYCLE  !! AIRS VISNIR cloud cover
+         & (pcld(ipf,ibd) > 0)) CYCLE
     IF ((YVARBC(ix)%LLMASKRS) .AND. & 
          & (IMASKRS(MOD(NINT(plon(ipf)),360)+1,NINT(90.0-plat(ipf))+1) == 0)) &
          &                             CYCLE  !! Not near radiosondes
@@ -333,33 +350,26 @@ DO ibd = 1, kmxcount
     !----------------
     IF (.NOT. LREPRO4DVAR) THEN
       DO ip = 1, YVARBC(ix)%NPARAM
-        IF (.NOT. YVARBC(ix)%LLCONST(ip)) &
-                 & APARAMS_COMP(ix,ip,kset) = APARAMS_COMP(ix,ip,kset)   &
-                 &            + pbias(ipf,ibd)*ppred(YVARBC(ix)%NPREDCS(ip),ipf)
-      ENDDO
-    ELSE
-
-! For bit reproducible sum we do sum's in 64-bit integers - to guard
-! against integer overflow we check in reals first. The reals have
-! been scaled by 10**6 before summing.
-
-      ZMAX = 2*(1024_JPIB**6-1)
-      DO ip = 1, YVARBC(ix)%NPARAM
         IF (.NOT. YVARBC(ix)%LLCONST(ip)) THEN
-          IF (IPARAMS_COMP(ix,ip,kset) &
-            & + 1000000.0_JPRB*pbias(ipf,ibd) * ppred(YVARBC(ix)%NPREDCS(ip),ipf)  &
-                                & >  ZMAX .OR. &
-            & IPARAMS_COMP(ix,ip,kset) &
-            & + 1000000.0_JPRB*pbias(ipf,ibd) * ppred(YVARBC(ix)%NPREDCS(ip),ipf)  &
-                                & < -ZMAX) THEN
-             CALL ABOR1(myname//': sum may exceed 64bit integer limit')
-          ENDIF
-          IPARAMS_COMP(ix,ip,kset) = IPARAMS_COMP(ix,ip,kset)   &
-            & + INT(1000000.0_JPRB*pbias(ipf,ibd) * ppred(YVARBC(ix)%NPREDCS(ip),ipf),JPIB)
+          APARAMS_COMP(kset,ip,ix) = APARAMS_COMP(kset,ip,ix)   &
+            & + pbias(ipf,ibd)*ppred(YVARBC(ix)%NPREDCS(ip),ipf)
         ENDIF
       ENDDO
+    ELSE
+!$OMP CRITICAL
+      DO ip = 1, YVARBC(ix)%NPARAM
+        IF (.NOT. YVARBC(ix)%LLCONST(ip)) THEN
+          NPARAMS_COMP(ip,ix) = NPARAMS_COMP(ip,ix) + 1
+          IF (NPARAMS_COMP(ip,ix) > NOBTOT) THEN
+            WRITE(nulerr,*) myname//': group ', ix, ' parameter: ', ip, 'nobtot', nobtot
+            CALL ABOR1(myname//': NPARAMS_COMP > NOBTOT')
+          ENDIF
+          APARAMS_COMP(NPARAMS_COMP(ip,ix),ip,ix) = &
+            & pbias(ipf,ibd)*ppred(YVARBC(ix)%NPREDCS(ip),ipf)
+        ENDIF
+      ENDDO
+!$OMP END CRITICAL
     ENDIF
-
   ENDDO
 ENDDO
 

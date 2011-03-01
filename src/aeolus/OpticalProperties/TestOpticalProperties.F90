@@ -28,12 +28,12 @@ program TestOpticalProperties
                                Calc_Extinction_Old, &
                                Copy_Extinction_Rayl_to_Mie, &
                                CloseOpticalProperties
-  USE L2B_Proc_Settings, only: PartExt_Method_Old, PartExt_Method_Iterative,&
-                               MolExt_Method_Parametrised, MolExt_Method_Proper
 
   USE L2B_AuxPar_DataStructure, only: Scat_Ratio_Undefined, &
                                Scat_Ratio_from_L1B, Scat_Ratio_from_MieRayl,&
-                               Scat_Ratio_from_RaylOnly, Scat_Ratio_Dont_Use
+                               Scat_Ratio_from_RaylOnly, Scat_Ratio_Dont_Use,&
+                               PartExt_Method_Old, PartExt_Method_Iterative,&
+                               MolExt_Method_Parametrised, MolExt_Method_Proper
 
   USE LiteDataModule, only: Fill_WorkingData_With_Lite_Data
   ! a routine to define the globally used L1B data struct

@@ -54,7 +54,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2  ,NSMAX    ,NMSMAX
 USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : MVALUE
-USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM , N_SPJB_VARS, SPJB_VARS_INFO
+USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V, NPSP
 USE SPECTRAL_FIELDS_MOD
 
@@ -95,10 +95,9 @@ END INTERFACE
 #include "fkstar.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('EBALVERT',0,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
+
 IF(PRESENT(LDJBBAL)) THEN
   LLJBBAL=LDJBBAL
 ELSE
@@ -118,7 +117,6 @@ IF (LLJBBAL) THEN
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
-! ky: has to be changed by CALL ETRMTOS in the future!!
 ! bc only Q in gfl, to be modified if this changes. (see for trstom at the end too)
   CALL TRMTOS (PSPVOR=PSPZZP,PSPDIV=YDSPEC%DIV, PSPT=YDSPEC%TEM, &
            & PSPGFL=ZGFL, PSPSP=ZSP, &
@@ -147,8 +145,8 @@ DO JSP=1,NSPEC2V
   DO J=1,3*NFLEVG+1
     DO I=1,NFLEVG
       ZHUMMAT(I,J)=SHUM(I+(J-1)*NFLEVG,1,IKSTAR)
-    END DO
-  END DO  
+    ENDDO
+  ENDDO  
   ZHUM(1:NFLEVG)=MATMUL(ZHUMMAT,ZIH(1:3*NFLEVG+1)) 
   ZSGFLG(1:NFLEVG,JSP,IRANKQ) = ZSGFLG(1:NFLEVG,JSP,IRANKQ)+ZHUM(1:NFLEVG)
 
@@ -159,8 +157,8 @@ DO JSP=1,NSPEC2V
   DO J=1,2*NFLEVG
     DO I=1,NFLEVG+1
       ZTPSMAT(I,J)=STPS(I+(J-1)*(NFLEVG+1),1,IKSTAR)
-    END DO
-  END DO
+    ENDDO
+  ENDDO
   ZTPS(1:NFLEVG+1)=MATMUL(ZTPSMAT,ZIN(1:2*NFLEVG))  
   ZSPTG(1:NFLEVG,JSP) = ZSPTG(1:NFLEVG,JSP)+ZTPS(1:NFLEVG)
   ZSPSPG(JSP)         = ZSPSPG(JSP)+ZTPS(NFLEVG+1)
@@ -170,8 +168,8 @@ DO JSP=1,NSPEC2V
   DO J=1,NFLEVG
     DO I=1,NFLEVG
       ZDIVMAT(I,J)=SDIV(I+(J-1)*NFLEVG,1,IKSTAR)
-    END DO
-  END DO
+    ENDDO
+  ENDDO
   ZDIV(1:NFLEVG)=MATMUL(ZDIVMAT,ZSZPG(1:NFLEVG,JSP))
   ZSDIVG(1:NFLEVG,JSP) = ZSDIVG(1:NFLEVG,JSP)+ZDIV(1:NFLEVG)
 
@@ -182,7 +180,6 @@ CALL GSTATS(1090,1)
 !  3.   Transpose data from vertical columns back to level structure
 !       ------------------------------------------------------------
 
-! ky: has to be changed by CALL ETRSTOM in the future!!
 !  bc, in this case, only Q is in gfl.
 IF (LLJBBAL) THEN
   CALL TRSTOM(&
@@ -195,7 +192,7 @@ ELSE
   CALL TRSTOM (PSPDIVG=ZSDIVG,PSPTG=ZSPTG,PSPSPG=ZSPSPG,&
              & PSPDIV=PSPDIV,PSPT=PSPT, PSPSP=PSPSP)
 ENDIF
-!     ------------------------------------------------------------------
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBALVERT',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALVERT

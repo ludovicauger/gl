@@ -29,12 +29,12 @@ SET $tslot = -1;
 UPDATED;
 CREATE VIEW windaux AS
   SELECT seqno READONLY, 
-	 press READONLY,
+	 vertco_reference_1 READONLY,
 	 varno READONLY,
 	 obsvalue READONLY,
          aux[1], aux[2] // both updated
     FROM timeslot_index, index, hdr, body
-   WHERE  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+   WHERE  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
      AND (obstype = $scatt OR $satem > obstype >= $synop)
      AND varno IN ( $u, $v, $u10m, $v10m, $scatdd, $scatff )
 ;

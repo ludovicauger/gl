@@ -1,8 +1,8 @@
- file: c_support.F90 has a size of        17272  bytes
- file: f90_c_support.c with fileunit:           21
- has a size of        10545  bytes
- hostname = [bhw034]
- pid =        16292
+ file: c_support.F90 has a size of  17198  bytes
+ file: f90_c_support.c with fileunit:  21
+ has a size of  11478  bytes
+ hostname = [bhw288]
+ pid =  26429
  creating test file: dummyfile.txt
  successfully removed test file...
  output of is_dir('../main') is:  T

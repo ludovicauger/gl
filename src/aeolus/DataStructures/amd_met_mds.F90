@@ -25,6 +25,12 @@ module AMD_Met_MDS
   !      16-Jan-2008  J. de Kloe phase out integer kind i_
   !      17-Jan-2008  J. de Kloe removed a last few 64bit incompatibilities
   !      22-Feb-2008  J. de Kloe allow met_ads to be empty now
+  !      07-Aug-2009  J. de Kloe add some REALABSACC commands to compensate
+  !                              for rounding errors on nec-sx at MF.
+  !      14-Sep-2009  J. de Kloe replaced missing_indicator definitions
+  !                              by the ones from ee_cfi_datatypes
+  !      14-Sep-2009  J. de Kloe CloudCover (cc) is IntAuc so use REALABSACC
+  !                              rather than REALACC
   !
   !  #]
   !  #[ Modules used
@@ -49,8 +55,9 @@ module AMD_Met_MDS
        c_bytelen_DateTime, Construct_XML_DateTime, Construct_KVT_DateTime, &
        write_DateTime_to_bin_file, read_DateTime_from_bin_file, &
        maxlen_DateTime_KVT, &
-       maxval_IntAuc, maxval_IntAs, maxval_IntAus, &
-       maxval_IntAl,  maxval_IntAul, &
+       missing_indicator_IntAuc, missing_indicator_IntAs, &
+       missing_indicator_IntAus, missing_indicator_IntAul, &
+       missing_indicator_IntAl, missing_indicator_FAdoxy, &
        write_SpareBytes_to_bin_file, &
        read_SpareBytes_from_bin_file
 
@@ -127,17 +134,6 @@ module AMD_Met_MDS
   ! the default verbosity setting is Err (as silent as possible)
   integer, private, save :: LocalVerbosity = VerbosityError
 
-  ! this is a temporary solution.
-  ! David, Paul if you agree with defining the missing indicators like
-  ! this we should add these definitions to the EE_CFI_Datatypes module.
-  integer(IntAuc), parameter :: missing_indicator_IntAuc = maxval_IntAuc
-  integer(IntAs),  parameter :: missing_indicator_IntAs  = maxval_IntAs
-  integer(IntAus), parameter :: missing_indicator_IntAus = maxval_IntAus
-  integer(IntAul), parameter :: missing_indicator_IntAul = maxval_IntAul
-  integer(IntAl),  parameter :: missing_indicator_IntAl  = maxval_IntAl
-  real(FAdoxy),    parameter :: missing_indicator_FAdoxy = &
-                                missing_indicator_real
-
   !  #]
 contains
   !---------------------------------------------------------------------
@@ -209,6 +205,8 @@ contains
        print *,"    ...%Validity_Flag  = Not Valid"
     endif
 
+    print *,"REALABSACC(1.1)"
+
     call SetIntAul(Met_Layer%pbase,&
                   str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
@@ -264,23 +262,35 @@ contains
     if (error_flag .ne. no_error) return
     print *,"    ...%rh             = ",str_IntAuc
 
+    print *,"ENDREALABSACC"
+
     print *,"REALACC(6)"
+
     txt = real2txt(Met_Layer%err_rh)
     print *,"    ...%err_rh         = ",txt
 
     txt = real2txt(Met_Layer%q)
     print *,"    ...%q              = ",txt
+    
+    print *,"ENDREALACC"
+
+    print *,"REALABSACC(1.1)"
 
     call SetIntAuc(Met_Layer%cc,&
                   str_IntAuc,error_flag)
     if (error_flag .ne. no_error) return
     print *,"    ...%cc             = ",str_IntAuc
 
+    print *,"ENDREALABSACC"
+
+    print *,"REALACC(6)"
+
     txt = real2txt(Met_Layer%clwc)
     print *,"    ...%clwc           = ",txt
 
     txt = real2txt(Met_Layer%ciwc)
     print *,"    ...%ciwc           = ",txt
+
     print *,"ENDREALACC"
 
   end subroutine Print_Met_Layer
@@ -657,6 +667,8 @@ contains
 !    DateTimeString = Construct_KVT_DateTime(Met_MDS%Start_of_Obs_DateTime)
 !    print *,"...%start_of_obs_datetime: "//trim(DateTimeString)
 
+    print *,"REALABSACC(1.1)"
+
     call SetIntAs(Met_MDS%us,&
                   str_IntAs,error_flag)
     if (error_flag .ne. no_error) return
@@ -672,13 +684,23 @@ contains
     if (error_flag .ne. no_error) return
     print *,"...%ps                = ",str_IntAul
 
+    print *,"ENDREALABSACC"
+
+    print *,"REALACC(12)"
+
     txt = real2txt(Met_MDS%err_ps)
     print *,"...%err_ps            = ",txt
+
+    print *,"ENDREALACC"
+
+    print *,"REALABSACC(1.1)"
 
     call SetIntAl(Met_MDS%zs,&
                   str_IntAl,error_flag)
     if (error_flag .ne. no_error) return
     print *,"...%zs                = ",str_IntAl
+
+    print *,"ENDREALABSACC"
 
     IF (associated(Met_MDS%Met_Layer)) THEN
        s = size(Met_MDS%Met_Layer)

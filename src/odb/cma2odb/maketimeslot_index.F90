@@ -1,4 +1,4 @@
-SUBROUTINE maketimeslot_index(KPOOLNO, KNUMTSL)
+SUBROUTINE maketimeslot_index(KPOOLNO, KNUMTSL, ktsl)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -14,10 +14,11 @@ INTERFACE
 #include "putatdb.h"
 END INTERFACE
 INTEGER(KIND=JPIM), INTENT(IN)  :: KPOOLNO, KNUMTSL
+INTEGER(KIND=JPIM), INTENT(IN)  :: ktsl(0:KNUMTSL,2)
 
 INTEGER(KIND=JPIM) :: iret, info(2), jts
 REAL(KIND=JPRB) :: zinfo(0)
-INTEGER(KIND=JPIM), allocatable :: icounts(:), itsl(:)
+INTEGER(KIND=JPIM), allocatable :: icounts(:), itsl(:,:) ! 1 for timeslot, 2 for enddate, 3 for endtime
 INTEGER(KIND=JPIM) :: ihandle, ilen
 INTEGER(KIND=JPIM),parameter :: timesort_index_default = 1 ! == yes ; see putatdb.F90 for consistency
 INTEGER(KIND=JPIM),save      :: timesort_index = timesort_index_default
@@ -42,18 +43,22 @@ CALL GETDB('TSLOT', 0, iret, info, 0, ZINFO, 0, &
 if (iret /= 0) then
   if (timesort_index /= 0) then
     allocate(icounts(KNUMTSL))
-    allocate(itsl(KNUMTSL))
+    allocate(itsl(KNUMTSL,3))  ! 1 for timeslot, 2 for enddate, 3 for endtime
     do jts=1,KNUMTSL
       icounts(jts) = count(ROBSU(1:NROWS_ROBSU,MDB_TSLOT_AT_INDEX) == jts)
-      itsl(jts) = jts
+      itsl(jts, 1) = jts
+      itsl(jts, 2) = ktsl(jts,1)  ! end date for this timeslot
+      itsl(jts, 3) = ktsl(jts,2)  ! end time for this timeslot
     enddo
     ilen = KNUMTSL
   else ! @index NOT sorted w.r.t. tslot => each individual entry must be recorded
     allocate(icounts(NROWS_ROBSU))
-    allocate(itsl(NROWS_ROBSU))
+    allocate(itsl(NROWS_ROBSU, 3)) ! 1 for timeslot, 2 for enddate, 3 for endtime
     icounts(:) = 1
     do jts=1,NROWS_ROBSU
-      itsl(jts) = ROBSU(jts,MDB_TSLOT_AT_INDEX)
+      itsl(jts, 1) = ROBSU(jts,MDB_TSLOT_AT_INDEX)
+      itsl(jts, 2) = ktsl(ROBSU(jts,MDB_TSLOT_AT_INDEX),1) ! end date for this timeslot
+      itsl(jts, 3) = ktsl(ROBSU(jts,MDB_TSLOT_AT_INDEX),2) ! end date for this timeslot
     enddo
     ilen = NROWS_ROBSU
   endif
@@ -68,7 +73,9 @@ if (ilen /= 0) then
   INFO(2) = KPOOLNO
   CALL GETATDB('@TIMESLOT_INDEX', -1, INFO, 2)
   DO JTS=1,ilen
-    ROBHDR(JTS,MDB_TIMESLOT_AT_TIMESLOT_INDEX) = itsl(jts)
+    ROBHDR(JTS,MDB_TIMESLOT_AT_TIMESLOT_INDEX) = itsl(jts, 1)
+    ROBHDR(JTS,MDB_ENDDATE_AT_TIMESLOT_INDEX) = itsl(jts, 2)
+    ROBHDR(JTS,MDB_ENDTIME_AT_TIMESLOT_INDEX) = itsl(jts, 3)
     ROBHDR(JTS,MLNK_TIMESLOT_INDEX2INDEX(2)) = icounts(jts)
   ENDDO
   CALL PUTATDB('@TIMESLOT_INDEX', -1, INFO, 2)

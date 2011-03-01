@@ -5,7 +5,7 @@
 #    Written by:  Jos de Kloe, David Tan and    #
 #                 Gert-Jan Marseille            #
 #    created:     05-Jan-2006                   #
-#    last change: 23-Jun-2006                    #
+#    last change: 13-Jan-2010                    #
 #-----------------------------------------------#
 
 # General settings and compiler options
@@ -25,9 +25,6 @@ include ../DataStructures/Objects.txt
 # and the needed objects: XML_OBJECTS
 include ../xml_module/Objects.txt
 
-# include a little file defining which auxiliary objects to use
-include ../auxiliary/Objects.txt
-
 # include a little file defining which KVT_Module objects to use
 include ../KVT_module/Objects.txt
 
@@ -40,21 +37,16 @@ include ../LiteTestData/Objects.txt
 # include MolScat
 include ../MolScat/Objects.txt
 
-# Definition of the objects for ThinLayer module
-include ../ThinLayer/Objects.txt
-
 # include the dependency to the support and other modules 
 # in the compiler options
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT)        \
               $(MODINCFLAG)$(DEP_DATASTRUCTURES) \
               $(MODINCFLAG)$(DEP_XML)            \
-              $(MODINCFLAG)$(DEP_AUXILIARY)      \
               $(MODINCFLAG)$(DEP_KVT_MODULE)     \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
               $(MODINCFLAG)$(DEP_LITETESTDATA)   \
 	      $(MODINCFLAG)$(DEP_MOLSCAT_MODULE) \
-              $(MODINCFLAG)$(DEP_LITETESTDATA)   \
-              $(MODINCFLAG)$(DEP_THINLAYER)
+              $(MODINCFLAG)$(DEP_LITETESTDATA)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
@@ -65,12 +57,10 @@ EXECUTABLE2 = Test_LUT_RayCalib_handling
 DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_DATASTRUCTURES) \
                $(OBJECTS_XML) \
-               $(OBJECTS_AUXILIARY) \
                $(OBJECTS_KVT_MODULE) \
                $(OBJECTS_LITETESTDATA) \
                $(OBJECTS_DIRECTBINARYIO) \
-	       $(OBJECTS_MOLSCAT_MODULE) \
-               $(OBJECTS_THINLAYER)
+	       $(OBJECTS_MOLSCAT_MODULE)
 
 OBJECTS1    = opticalproperties.o $(DEP_OBJECTS1) lut_raycalib_handling.o
 
@@ -79,8 +69,7 @@ DEP_OBJECTS2 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_MOLSCAT_MODULE) \
                $(OBJECTS_KVT_MODULE) \
                $(OBJECTS_DIRECTBINARYIO) \
-               $(OBJECTS_XML) \
-               $(OBJECTS_THINLAYER)
+               $(OBJECTS_XML)
 
 OBJECTS2    = $(DEP_OBJECTS2) lut_raycalib_handling.o opticalproperties.o
 
@@ -126,9 +115,6 @@ $(OBJECTS_DATASTRUCTURES):
 $(OBJECTS_SUPPORT):
 	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus
 
-$(OBJECTS_AUXILIARY):
-	cd $(DEP_AUXILIARY); $(MAKE) -f Makefile.aeolus
-
 $(OBJECTS_KVT_MODULE):
 	cd $(DEP_KVT_MODULE); $(MAKE) -f Makefile.aeolus
 
@@ -143,9 +129,6 @@ $(OBJECTS_LITETESTDATA):
 	
 $(OBJECTS_MOLSCAT_MODULE):
 	cd $(DEP_MOLSCAT_MODULE); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_THINLAYER):
-	cd $(DEP_THINLAYER); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # make a symlink to a datafile, needed for testing

@@ -1,4 +1,5 @@
-SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N,P_DNDZ,P_D2NDZ2,K_LEVM,LD_QC1,LD_QC2)
+SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N, &
+                       & P_DNDZ,P_D2NDZ2,K_LEVM,LD_QC1,LD_QC2)
            
 !**** *gpscalc_alpha* - part of the GPSRO observation operator.
 
@@ -38,11 +39,9 @@ SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N,P_DNDZ,
 !     gpscalc_alpha is called from gpsro_op
 
 !**   METHOD
-!     ------
 !    
 !     1) calculate the exponential decay of refractivity with nr between model levels
 !     2) evaluates the bending angle integral for each impact parameter
-!    
 
 !**   EXTERNALS
 !     ---------
@@ -54,15 +53,13 @@ SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N,P_DNDZ,
 !     Sean Healy      2007/11/12 : Removal of error function calls. 
 !     Paul Poli       2006/09/12 : Added output of P_N, P_DNDZ, K_LEVM
 !     Paul Poli       2006/11/09 : Added output of P_D2NDZ2,LD_QC1,LD_QC2
+!     Sean Healy      2010/03/26 : Introduced maximum refractivity gradient 
 !     -------------------------------------------------------------------------
-
-
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : RMDI 
-
 USE YOMCST   , ONLY : RPI
 
 IMPLICIT NONE
@@ -130,7 +127,11 @@ DO i=jbot,K_NLEV-1
   Z_KVAL(i) = LOG(P_REFRAC(i)/P_REFRAC(i+1)) / &
    & MAX(1.0_JPRB,(P_NR(i+1)-P_NR(i)))  
   Z_KVAL(i) = MAX(1.0E-6_JPRB,Z_KVAL(i))
-
+  
+! introduce maximum refractivity gradient SBH
+  
+  Z_KVAL(i) = MIN(Z_KVAL(i), (0.157_JPRB/P_REFRAC(i)))  
+ 
   Z_LVAL(i) = (P_REFRAC(i+1)-P_REFRAC(i)) / &
    & MAX(1.0_JPRB,(P_Z(i+1)-P_Z(i)))
    

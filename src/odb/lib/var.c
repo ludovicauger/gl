@@ -262,12 +262,7 @@ ODB_alter_var(const char   *dbname,
     /* note: new symbol will be added only for symbols starting with '$' */
     coml_set_lockid_(&VAR_mylock);
     if (viewname) {
-      int save_it = it;
-      int inumt = get_max_threads_();
-      for (it = 0; it <= inumt ; it++) {
-	ODB_add_var(dbname, symbol, viewname, it, *newvalue);
-      }
-      it = save_it;
+	   ODB_add_var(dbname, symbol, viewname, it, *newvalue);
     }
     else {
       ODB_add_var(dbname, symbol, NULL, 0, *newvalue);

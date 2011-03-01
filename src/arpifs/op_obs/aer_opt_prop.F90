@@ -54,12 +54,12 @@ USE YOMDIM, ONLY : NFLEVG
 USE YOMDB
 
 USE YOMCST    ,ONLY : RG
-USE YOMLUN    ,ONLY : NULERR, NULOUT
+USE YOMLUN    ,ONLY : NULERR
 USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC &
                   & , ASY_SU, ASY_OM, ASY_DD, ASY_SS, ASY_BC &
                   & , OMG_SU, OMG_OM, OMG_DD, OMG_SS, OMG_BC
 USE YOEAERSNK ,ONLY : RRHTAB
-USE YOEAERSRC ,ONLY : NMAXTAER, NTYPAER, JKBIN, JKTYP 
+USE YOEAERSRC ,ONLY : NMAXTAER, NTYPAER, NBIN, NTYP 
 
 USE TYPE_GEMS_PROFILES
 
@@ -205,7 +205,6 @@ ENDDO
 
   
 IF(KMXCOUNT ==1) IWAVLINDEX=8   ! 550nm
-!WRITE(NULOUT,*) 'IN AER_OPT_PROP', KMXCOUNT
 
 DO JJ=1,KMXCOUNT
 
@@ -224,8 +223,8 @@ DO JJ=1,KMXCOUNT
 !   IBIN is the bin index: 1-3:SS, 1-3:DD, 1:OM, 1:BC, 1:SU, 1:FA
 ! This indeces are defined in su_aerw.F90 
 
-         ITYP=JKTYP(JAER)
-         IBIN=JKBIN(JAER)
+         ITYP=NTYP(JAER)
+         IBIN=NBIN(JAER)
          IF(ITYP /= 0 .AND. IBIN == 0) THEN
           WRITE(NULERR,*)'AOD_OP:AT LEAST ONE BIN NEEDS TO BE ALLOCATED FOR TYPE ', ITYP
           WRITE(NULERR,*) 'PROGRAM WILL STOP'
@@ -243,7 +242,7 @@ DO JJ=1,KMXCOUNT
 
 ! Always double check dimensioning of arrays ALF_** in yoeaerop.F90 !!!!!!!!!
 ! It has changed a number of times!!!!!!!!
-!          WRITE(NULOUT,*) 'IN AER_OPT_PROP', JL, JK, ITYP, IBIN, JAER, IRH(JL,JK), IWAVLINDEX, ALF_SS(IRH(JL,JK),IWAVLINDEX,IBIN)
+
          IF (ITYP == 1) THEN
           ZALF(JAER)=ALF_SS(IRH(JL,JK),IWAVLINDEX,IBIN)
           ZOMG(JAER)=OMG_SS(IRH(JL,JK),IWAVLINDEX,IBIN)
@@ -267,6 +266,7 @@ DO JJ=1,KMXCOUNT
          ENDIF
                
 ! convert units from m^2/g to m^2/kg
+
             ZALF(JAER)=ZALF(JAER)*1000._JPRB ! conversion from m^2/g to m^2/kg
 
             ZDP=PPRESH(JL,JK)-PPRESH(JL,JK-1)

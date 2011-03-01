@@ -62,6 +62,26 @@ program MieCoreScan
   !       03-Feb-2009  J. de Kloe major restructuring
   !       04-Feb-2009  J. de Kloe added error multiplier method
   !       09-Feb-2009  D. Tan     Remove sqrt from parameter
+  !       18-Mar-2009  J. de Kloe Remove 2 unused variables
+  !       10-Apr-2009  J. de Kloe small fix needed if Atm.DB. gives hlos
+  !                               in stead of u,v,w components
+  !       21-Apr-2009  J. de Kloe fixes related to the error multiplier
+  !                               and in u,v,w to los conversion
+  !       20-May-2009  J. de Kloe change hardcoded error multiplier value
+  !                               from 2. to 3.
+  !       15-Jun-2009  J. de Kloe remove some unused parameters from the
+  !                               subroutine simulate_one_measurement
+  !       15-Jul-2009  J. de Kloe added handling of InnerLoopIterations
+  !                               to allow studying the inner loop properties
+  !                               and some bugfixes to better handle missing
+  !                               numbers in the profiles
+  !       12-Jan-2010  J. de Kloe fixed severe bug in calculation of
+  !                               AccdMeas (accumulated signal by mistake
+  !                               in a rangebin in stead of treating each
+  !                               50 m subbin seperately) and changed
+  !                               scaling of the background and peak height.
+  !       07-May-2010  J. de Kloe hardcoded weight_col20 to the value of 1.0
+  !   
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -70,7 +90,7 @@ program MieCoreScan
                    delete_profile, get_arrays, get_profile_size, &
                    print_profile,&
                    interp_type_log, extrap_type_log, interp_type_spline, &
-                   extrap_type_edgeval
+                   extrap_type_edgeval, interp_type_linear
                    
 
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
@@ -105,6 +125,13 @@ program MieCoreScan
      real(r8_), dimension(:), pointer :: top_altitude
   END TYPE rangebin_definition
 
+  TYPE lldt_type
+     real(r8_) :: latitude  ! [deg]
+     real(r8_) :: longitude ! [deg]
+     integer   :: date      ! [yyyymmdd]
+     integer   :: time      ! [hhmmss]
+  END TYPE lldt_type
+
   ! main program variables
   integer            :: nr_of_arguments, error_flag
   integer            :: current_arg_nr
@@ -116,6 +143,7 @@ program MieCoreScan
   integer            :: AccdPrintSignal_prof_nr
   integer            :: AccdPrintSignal_bin_nr
   logical            :: AddPoissonNoise
+  logical            :: DoApplyErrorMultiplier
 
   ! these are used to construct and save the transmission curves
   real(r8_), dimension(:),   pointer :: f,wavelength
@@ -126,7 +154,9 @@ program MieCoreScan
   real(r8_), parameter :: sat_altitude = 408.e3_r8_ ! [km] 
   !  #]
   !  #[ parameters: spectrum simulation
+
   ! number of steps used to simulate the spectral transmission
+  !integer, parameter :: nsteps = 2401
   integer, parameter :: nsteps = 1201 ! 21 ! 1001
   ! The E2S also uses 1201 points ! See E2S DPM, sec. 6.4, last line
   ! but on a much larger frequency domain
@@ -217,9 +247,13 @@ program MieCoreScan
   integer(IntAuc), parameter :: firstUsefulACCDCol = 3
 
   logical, parameter :: DiscardData_with_IntOverflow = .true.
+  !logical, parameter :: DiscardData_with_IntOverflow = .false.
   !  #]
   !  #[ atmosphere and ground
-  real(r8_), parameter :: BackgroundLevel = 5._r8_ ! [counts]
+  ! scaled to get a background level of 800 counts 
+  ! which is similar to what LIPAS gets for N=14
+  real(r8_), parameter :: BackgroundLevel = 57._r8_ ! [counts] ! for N=14
+  !real(r8_), parameter :: BackgroundLevel =  40._r8_ ! [counts] ! for N=20
 
   ! at aer. backsc. = 10^-5: (used for do_ground_echo_scan only)
   real(r8_), parameter :: AtmPeakHeightMin5 = 1679._r8_-BackgroundLevel 
@@ -229,34 +263,38 @@ program MieCoreScan
   real(r8_), parameter :: sub_rangebin_alt_step   = 50._r8_ ! [m]
   real(r8_), parameter :: above_rangebin_alt_step = 5000._r8_ ! [m] 100._r8_
 
-  ! apply the Error Multiplier method or not
-  logical, parameter :: Apply_Error_Modifier = .true.
-!  logical, parameter :: Apply_Error_Modifier = .false.
-
   ! issue a warning if local min/max values in the profile would
   ! lead to higher shear than the use of top/bottom values
   logical, parameter :: ShearWarning = .false.
 
   ! (used for do_atm_db_scan only)
-  ! this gives an atm peak of 2595 counts for my current test in the
-  ! lowest rangebin for the single_RMA_midlat_winter_and_cirrus scenario
-  ! 4039-1444=2595
+  ! Tested again for ChainScriptTest_E2S_2.08_L1B_5.04_delivery_20091012:
+  ! this gives an atm peak of 2697 counts for my current test in the
+  ! rangebin 7 for the single_RMA_midlat_winter_and_cirrus scenario
+  ! 4146-1449=2697
   ! see file: SLS_Readout_Seg0001_BRC0001_Meas10.m 
   ! in: E2S_Runtime_2.08/scenarios/ \
   !     Test_single_RMA_midlat_winter_and_cirrus_WVM1/instrumentData
   ! the actual accd data reported int that E2S output file is:
-  !    fizData( 7,1:20)=[1444 1444 \
-  !                      1581 1591 1618 1676 1769 1954 2545 3848 \
-  !                      4039 2616 1993 1776 1676 1627 1599 1581 \
-  !                      1444 1444 ];
-  !    fizData(25,1:20)=[1444 1444 \
-  !                      1449 1449 1449 1449 1449 1449 1449 1449 \
-  !                      1449 1449 1449 1449 1449 1449 1449 1449 \
-  !                      1444 1444 ];
+  !    fizData(7,1:20)=[1444 1444 1587 1597 1625 1685 1783 1975 2590 3947
+  !                     4146 2664 2016 1789 1685 1635 1605 1587 1444 1444 ];
+  !    fizData(25,1:20)=[1444 1444 1450 1449 1449 1450 1450 1449 1449 1449
+  !                      1449 1450 1450 1450 1450 1450 1450 1450 1444 1444 ];
 
-  ! this value gives a peak of around 3000 counts for rangebin 7 and 8
-  ! for this scenario
-  real(r8_), parameter :: AtmPeakNormFactor = 3.555e4_r8_
+  ! NOTE THAT THE E2S RESULTS ARE ON MEASUREMENT LEVEL AND THE MieCoreScan
+  ! REPORTS ON OBSERVATION LEVEL!!!
+  ! Therefore this following AtmPeakNormFactor value gives a peak of around
+  !    2697*20 = 53940 counts for rangebin 7 for this scenario (for N=20)
+  ! or 2697*14 = 37758 counts for rangebin 7 for this scenario (for N=14)
+  !real(r8_), parameter :: AtmPeakNormFactor = 1.223e4_r8_ ! for N=20
+  ! this now gives 53953. counts (set for display_accd_obs=.true. to see them)
+  real(r8_), parameter :: AtmPeakNormFactor = 3.033e3_r8_ ! for N=14
+  ! this now gives 37771. counts (set for display_accd_obs=.true. to see them)
+
+  ! before fixing signal bug in propagate_signal:
+  !real(r8_), parameter :: AtmPeakNormFactor = 1.96e4_r8_
+  ! wrong old value
+  !real(r8_), parameter :: AtmPeakNormFactor = 3.555e4_r8_
   ! wrong old value:
   !real(r8_), parameter :: AtmPeakNormFactor = 2.4e6_r8_
 
@@ -280,12 +318,18 @@ program MieCoreScan
   logical, parameter :: do_neg_bg_check = .true.
 
   ! how much data is combined in an accumulated observation?
-  integer, parameter :: num_meas_per_accumulation = 20
+  integer, parameter :: num_meas_per_accumulation = 14
 
   ! use a single atm. db. profile for all measurements in a 
   ! scenario, or take a new profile for every new measurement?
   !logical, parameter :: repeat_atm_db_prof_for_all_meas = .false.
   logical, parameter :: repeat_atm_db_prof_for_all_meas = .true.
+
+  ! this setting is only used for calibrating to the single_RMA_midlat_winter_and_cirrus
+  ! WVM1 scenario
+  logical, parameter :: repeat_one_profile_many_times = .false.
+  !logical, parameter :: repeat_one_profile_many_times = .true.
+  integer, parameter :: single_profile_repeat_count = 100
 
   ! mainly for debugging
   logical, parameter :: display_accd_meas = .false.
@@ -308,7 +352,8 @@ program MieCoreScan
   rangebin_def_filename(:)   = ' '
   AccdPrintSignal_prof_nr    = -1
   AccdPrintSignal_bin_nr     = -1
-  AddPoissonNoise = .true. ! add poisson noise or not? default=.true.
+  AddPoissonNoise            = .true. ! add poisson noise or not? default=.true.
+  DoApplyErrorMultiplier     = .true. ! apply err. mult. or not? default=.true.
 
   nr_of_arguments = iargc_aeolus()
   IF (nr_of_arguments .lt. 1) THEN
@@ -372,6 +417,11 @@ program MieCoreScan
      case("--NoPoissonNoise")
         !  #[ handle --NoPoissonNoise option
         AddPoissonNoise = .false.
+        !  #]
+     case("--NoErrorMultiplier")
+        !  #[ handle --NoErrorMultiplier option
+        ! apply the Error Multiplier method or not
+        DoApplyErrorMultiplier = .false.
         !  #]
      case default
         !  #[
@@ -448,19 +498,23 @@ contains
 
     real(r8_) :: AtmPeakHeight, GndPeakHeight
     real(r8_) :: GndPeakPos, AtmPeakPos
-    real(r8_),       dimension(numACCDCols) :: AccdMeas
-    real(r8_),       dimension(numACCDCols) :: AccdMeasRounded
-    real(r8_),       dimension(numACCDCols) :: AccdObs
+    real(r8_), dimension(numACCDCols) :: AccdMeas
+    real(r8_), dimension(numACCDCols) :: AccdMeasRounded
+    real(r8_), dimension(numACCDCols) :: AccdObs
 
     ! results reported by the ComputeMieResponse SimpleMieCoreCall routine
-    real(r8_)      :: PeakLoc
-    real(r8_)      :: FWHM
-    real(r8_)      :: Offset
-    real(r8_)      :: OffsetSub
-    real(r8_)      :: PeakHeight
-    real(r8_)      :: ResErr
-    logical        :: ValFlag
-    integer        :: NumIt
+    real(r8_) :: PeakLoc
+    real(r8_) :: FWHM
+    real(r8_) :: Offset
+    real(r8_) :: OffsetSub
+    real(r8_) :: PeakHeight
+    real(r8_) :: ResErr
+    logical   :: ValFlag
+    integer   :: NumIt
+    integer   :: InnerLoopIt_minval
+    integer   :: InnerLoopIt_maxval
+    real(r8_) :: InnerLoopIt_avgval
+    integer   :: InnerLoopIt_num_min_vals
 
     ! assume a 250 m range bin close to the surface
     real(r8_), parameter :: dR  = 250._r8_ ! [m]
@@ -545,11 +599,15 @@ contains
 ! dirty quick fix:
 AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
 
-                call SimpleMieCoreCall(AccdObs,&                     ! input
-                                       PeakLoc,FWHM,Offset,&         ! output
-                                       OffsetSub,PeakHeight,&        ! output
-                                       ResErr,ValFlag,NumIt,&        ! output
-                                       error_flag)                   ! output
+                call SimpleMieCoreCall(AccdObs,&                 ! input
+                                       PeakLoc,FWHM,Offset,&     ! output
+                                       OffsetSub,PeakHeight,&    ! output
+                                       ResErr,ValFlag,NumIt,&    ! output
+                                       error_flag,&              ! output
+                                       InnerLoopIt_minval,&      ! output
+                                       InnerLoopIt_maxval,&      ! output
+                                       InnerLoopIt_avgval,&      ! output
+                                       InnerLoopIt_num_min_vals) ! output
                 if (error_flag .ne. no_error) then
                    ! handle Mie Core errors.
                    ! remember that this routine will generate errors when
@@ -622,6 +680,7 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     integer   :: Num_Mie_Core_Fails
     logical   :: do_init_obs, new_profile
     logical,   dimension(24) :: Int_Overflow
+    logical   :: hlos_flag
 
      ! results reported by the ComputeMieResponse SimpleMieCoreCall routine
     real(r8_) :: PeakLoc
@@ -634,6 +693,10 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     integer   :: NumIt
     real(r8_) :: SNR
     logical   :: MieCore_failed
+    integer   :: InnerLoopIt_minval
+    integer   :: InnerLoopIt_maxval
+    real(r8_) :: InnerLoopIt_avgval
+    integer   :: InnerLoopIt_num_min_vals
 
     ! to enable interpolation using the ProfileInterpolate module
     type(profile_type), dimension(:), pointer :: p_prof
@@ -647,6 +710,9 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     type(profile_type), dimension(:), pointer :: u_prof_mod
     type(profile_type), dimension(:), pointer :: v_prof_mod
     type(profile_type), dimension(:), pointer :: los_prof
+
+    ! needed to store latlon/datetime for each set of profiles
+    type(lldt_type), dimension(:), pointer :: latlon_datetime
 
     ! needed to calculate atmospheric properties
     real(r8_), dimension(24) :: LOS_windspeed_obs_top_avg    ! result
@@ -663,11 +729,13 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     real(r8_), dimension(24) :: beta_a_obs_shear             ! result
 
     !  #[ init
-    error_flag = no_error
-    Num_Int_Overflows = 0
+    error_flag         = no_error
+    Num_Int_Overflows  = 0
     Num_Mie_Core_Fails = 0
+    MieCore_failed     = .false.
     nullify(p_prof,T_prof,u_prof,v_prof,w_prof,&
-            beta_a_prof,sigma_a_prof,beta_m_prof,los_prof)
+            beta_a_prof,sigma_a_prof,beta_m_prof,los_prof,&
+            latlon_datetime)
 
     LOS_windspeed_obs_top_avg(:)    = 0._r8_
     LOS_windspeed_obs_bottom_avg(:) = 0._r8_
@@ -695,36 +763,56 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     !call PrintRangebinDef(bin_def_Rayleigh,"bin_def_Rayleigh")
     !  #]
     !  #[ load all the atm. profiles in the choosen scenario
+
     print *,"loading atm. DB, atm_db_filename = "//trim(atm_db_filename)
     call load_knmi_atm_db_data(atm_db_filename,          & ! input
                                num_knmi_profiles,        & ! output
                                p_prof,T_prof,            & ! output
                                u_prof,v_prof,w_prof,     & ! output
                                beta_a_prof,sigma_a_prof, & ! output
-                               beta_m_prof,error_flag)     ! output
+                               beta_m_prof,hlos_flag,    & ! output
+                               latlon_datetime,          & ! output
+                               error_flag)                 ! output
     IF (error_flag .ne. no_error) return
 
-    if (Apply_Error_Modifier) then
+    if (DoApplyErrorMultiplier) then
        allocate(u_prof_mod(num_knmi_profiles),&
-                v_prof_mod(num_knmi_profiles),&
                 los_prof(  num_knmi_profiles)  )
+       if (.not. hlos_flag) allocate(v_prof_mod(num_knmi_profiles))
     else
        allocate(los_prof(  num_knmi_profiles)  )
     end if
 
     do prof_nr=1,num_knmi_profiles
-       print *,"applying error multiplier for profile nr ",prof_nr
-       if (Apply_Error_Modifier) then
+
+       !print *,"TESTJOS: get_profile_size(u_prof(",prof_nr,")) = ",&
+       !      get_profile_size(u_prof(prof_nr)) 
+       !if (.not. hlos_flag) then
+       !   print *,"TESTJOS: get_profile_size(v_prof(",prof_nr,")) = ",&
+       !        get_profile_size(v_prof(prof_nr)) 
+       !   print *,"TESTJOS: get_profile_size(w_prof(",prof_nr,")) = ",&
+       !        get_profile_size(w_prof(prof_nr)) 
+       !end if
+
+       if (DoApplyErrorMultiplier) then
+          print *,"applying error multiplier for profile nr ",prof_nr
+          !if (missing_real(v(i))) then
           call apply_error_multiplier(u_prof(prof_nr),     & ! input
-                                      v_prof(prof_nr),     & ! input
                                       u_prof_mod(prof_nr), & ! output
-                                      v_prof_mod(prof_nr), & ! output
                                       error_flag)            ! output
           IF (error_flag .ne. no_error) return
+          if (.not. hlos_flag) then
+             call apply_error_multiplier(v_prof(prof_nr),     & ! input
+                                         v_prof_mod(prof_nr), & ! output
+                                         error_flag)            ! output
+             IF (error_flag .ne. no_error) return
+          end if
+
           print *,"calculating LOS profile nr ",prof_nr
           call convert_uvw_to_los(u_prof_mod(prof_nr),  & ! input
                                   v_prof_mod(prof_nr),  & ! input
                                   w_prof(prof_nr),      & ! input
+                                  hlos_flag,            & ! input
                                   los_prof(prof_nr),    & ! result
                                   error_flag)             ! output
           IF (error_flag .ne. no_error) return
@@ -733,6 +821,7 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
           call convert_uvw_to_los(u_prof(prof_nr),  & ! input
                                   v_prof(prof_nr),  & ! input
                                   w_prof(prof_nr),  & ! input
+                                  hlos_flag,        & ! input
                                   los_prof(prof_nr),& ! result
                                   error_flag)         ! output
           IF (error_flag .ne. no_error) return
@@ -743,11 +832,13 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
        call delete_profile(u_prof(prof_nr))
        call delete_profile(v_prof(prof_nr))
        call delete_profile(w_prof(prof_nr))
-       if (Apply_Error_Modifier) then
+       if (DoApplyErrorMultiplier) then
           call delete_profile(u_prof_mod(prof_nr))
-          call delete_profile(v_prof_mod(prof_nr))
+          if (.not. hlos_flag) &
+               call delete_profile(v_prof_mod(prof_nr))
        end if
     end do
+
     !  #]
     !  #[ open result file
 
@@ -766,8 +857,10 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
          "beta_a_avg,beta_a_shear,"//&
          "Found_PeakLoc, FWHM, Offset,OffsetSub,"//&
          "PeakHeight,ResErr,ValFlag,NumIt,"//&
-         "FoundWindSpeed,Windspeed_Error,SNR"
-
+         "FoundWindSpeed,Windspeed_Error,SNR,"//&
+         "InnerLoopIt_minval,InnerLoopIt_maxval,"//&
+         "InnerLoopIt_avgval,InnerLoopIt_num_min_vals,"//&
+         "latitude,longitude,date,time"
     !  #]
     obs_nr  = 1
     prof_nr = 0
@@ -784,31 +877,50 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     print *,"doing: ",NumObs," observations"
     sim_loop: do 
        !  #[ define the loop logic
-       if (repeat_atm_db_prof_for_all_meas) then
+       if (repeat_one_profile_many_times) then
           meas_nr = meas_nr+1
           if (meas_nr .gt. num_meas_per_accumulation) then
              meas_nr = 1
-             prof_nr = prof_nr + 1
-             new_profile = .true.
              obs_nr  = obs_nr  + 1
              do_init_obs = .true.
           end if
+          prof_nr = 1
        else
-          meas_nr = meas_nr+1
-          prof_nr = prof_nr + 1
-          new_profile = .true.
-          if (meas_nr .gt. num_meas_per_accumulation) then
-             meas_nr = 1
-             obs_nr  = obs_nr + 1
-             do_init_obs = .true.
+          if (repeat_atm_db_prof_for_all_meas) then
+             meas_nr = meas_nr+1
+             if (meas_nr .gt. num_meas_per_accumulation) then
+                meas_nr = 1
+                prof_nr = prof_nr + 1
+                new_profile = .true.
+                obs_nr  = obs_nr  + 1
+                do_init_obs = .true.
+             end if
+          else
+             meas_nr = meas_nr+1
+             prof_nr = prof_nr + 1
+             new_profile = .true.
+             if (meas_nr .gt. num_meas_per_accumulation) then
+                meas_nr = 1
+                obs_nr  = obs_nr + 1
+                do_init_obs = .true.
+             end if
           end if
        end if
 
-       if (obs_nr .gt. NumObs) exit sim_loop
+       if (repeat_one_profile_many_times) then
+          if (obs_nr .gt. single_profile_repeat_count) exit sim_loop
+       else
+          if (obs_nr .gt. NumObs) exit sim_loop
+       end if
+
+       if (do_init_obs) &
+            print *,"==== simulating obs_nr:",obs_nr,&
+                "using profile: ",prof_nr," [out of ",num_knmi_profiles,"]"
 
        if (prof_nr .gt. num_knmi_profiles) then
           ! TODO: let is count backward to get more variability
-          ! repeat the last profile untill the end of the obs. is reached
+          ! For now: repeat the last profile untill the end of the 
+          ! obs. is reached
           prof_nr = num_knmi_profiles
        end if
        !  #]
@@ -819,7 +931,7 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
           call calc_shear_profile(error_flag,init=.true.)
           if (error_flag .ne. no_error) return
        end if
-       if (new_profile) then
+       if ((new_profile) .or. (repeat_one_profile_many_times)) then
           new_profile = .false.
           call calc_shear_profile(error_flag,      & ! output
                bin_def_Mie = bin_def_Mie,          & ! input
@@ -829,19 +941,18 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
            if (error_flag .ne. no_error) return
        end if
        !  #]
-       print *,"==== simulating meas_nr:",meas_nr," obs_nr:",obs_nr,&
-            "using profile: ",prof_nr," [out of ",num_knmi_profiles,"]"
+       !print *,"==== simulating meas_nr:",meas_nr," obs_nr:",obs_nr,&
+       !     "using profile: ",prof_nr," [out of ",num_knmi_profiles,"]"
        !  #[ simulate one measurement
        call simulate_one_measurement(&
-                bin_def_Mie,       & ! input
-                p_prof(prof_nr),   & ! input
-                T_prof(prof_nr),   & ! input
-                los_prof(prof_nr), & ! input
-                beta_a_prof(prof_nr), & ! input
-                sigma_a_prof(prof_nr),& ! input
-                beta_m_prof(prof_nr), & ! input
-                AccdMeasRounded, &      ! result
-                Int_Overflow)           ! result
+                  bin_def_Mie,       & ! input
+                  los_prof(prof_nr), & ! input
+                  beta_a_prof(prof_nr), & ! input
+                  sigma_a_prof(prof_nr),& ! input
+                  beta_m_prof(prof_nr), & ! input
+                  prof_nr, &              ! input
+                  AccdMeasRounded, &      ! result
+                  Int_Overflow)           ! result
        !  #]
        
        ! accumulate the spectrum into a single observation
@@ -849,13 +960,19 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
 
        if (display_accd_meas) then
           call display_accd_values(AccdMeasRounded,"accd meas spectrum")
+          stop 1
        end if
 
        if (meas_nr .eq. num_meas_per_accumulation) then
           ! process this observation
 
           if (display_accd_obs) then
-             call display_accd_values(AccdObs,"accd obs spectrum")
+             !if (prof_nr .gt. 12) then
+                !call print_profile(sigma_a_prof(prof_nr))
+                call print_profile(beta_a_prof(prof_nr))
+                call display_accd_values(AccdObs,"accd obs spectrum")
+                stop 1
+             !end if
           end if
 
           call calc_shear_profile(error_flag,&
@@ -880,7 +997,9 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
              call process_observation(AccdObs(rangebin_nr,:), &
                      PeakLoc, FWHM, Offset, OffsetSub, PeakHeight, &
                      ResErr, ValFlag, NumIt, SNR,&
-                     MieCore_failed, error_flag)
+                     MieCore_failed, error_flag,&
+                     InnerLoopIt_minval,InnerLoopIt_maxval,&
+                     InnerLoopIt_avgval,InnerLoopIt_num_min_vals)
              if (error_flag .ne. no_error) return
              
              ! generate some debug output if needed
@@ -922,7 +1041,13 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
                   beta_a_obs_avg(rangebin_nr), &
                   beta_a_obs_shear(rangebin_nr), &
                   PeakLoc, FWHM, Offset, OffsetSub, PeakHeight, &
-                  ResErr, ValFlag, NumIt, SNR)
+                  ResErr, ValFlag, NumIt, SNR,&
+                  InnerLoopIt_minval,InnerLoopIt_maxval,&
+                  InnerLoopIt_avgval,InnerLoopIt_num_min_vals,&
+                  latlon_datetime(prof_nr)%latitude,&
+                  latlon_datetime(prof_nr)%longitude,&
+                  latlon_datetime(prof_nr)%date,&
+                  latlon_datetime(prof_nr)%time)
 
           end do rangebin_loop
        end if
@@ -952,14 +1077,15 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
        !call delete_profile(u_prof(prof_nr))
        !call delete_profile(v_prof(prof_nr))
        !call delete_profile(w_prof(prof_nr))
-       !if (Apply_Error_Modifier) then
+       !if (DoApplyErrorMultiplier) then
        !   call delete_profile(u_prof_mod(prof_nr))
        !   call delete_profile(v_prof_mod(prof_nr))
        !end if
     end do profile_loop2
     deallocate(p_prof,T_prof,u_prof,v_prof,w_prof,&
-               beta_a_prof,sigma_a_prof,beta_m_prof,los_prof)
-    if (Apply_Error_Modifier) then
+               beta_a_prof,sigma_a_prof,beta_m_prof,los_prof,&
+               latlon_datetime)
+    if (DoApplyErrorMultiplier) then
        deallocate(u_prof_mod,v_prof_mod)
     end if
 
@@ -988,8 +1114,11 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     call gp_set_plot_property(gp,error_flag,&
          title=title,&
          xrange=(/2._r8_,19._r8_/),&
-         yrange=(/minval(Accd(:,3:18))-1,&
-                  maxval(Accd(:,3:18))+1/))
+! use this to zoom in on the noisy bins on top
+!         yrange=(/0._r8_,3500._r8_/))
+         yrange=(/0._r8_,1000._r8_/))
+!         yrange=(/minval(Accd(:,3:18))-1,&
+!                  maxval(Accd(:,3:18))+1/))
     
     do rangebin_nr=1,24
        write(legend_str,"(a,i2)") "Rangebin ",rangebin_nr
@@ -1006,29 +1135,26 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     
     call gp_create_plot(gp,"Testplot",error_flag)
     call gp_close_plot(gp)
-    stop 1
+    !stop 1
   end subroutine display_accd_values
     !  #]
-  subroutine simulate_one_measurement(bin_def_Mie, &
-                 p_prof,T_prof,los_prof,&
-                 beta_a_prof,sigma_a_prof,beta_m_prof,&
-                 AccdMeasRounded,&
-                 Int_Overflow)
+  subroutine simulate_one_measurement(bin_def_Mie, los_prof,&
+                 beta_a_prof, sigma_a_prof, beta_m_prof, prof_nr, &
+                 AccdMeasRounded, Int_Overflow)
     !  #[
     implicit none
     type(rangebin_definition), intent(in)    :: bin_def_Mie  ! input
-    type(profile_type), intent(inout) :: p_prof       ! input
-    type(profile_type), intent(inout) :: T_prof       ! input
     type(profile_type), intent(inout) :: los_prof     ! input
     type(profile_type), intent(inout) :: beta_a_prof  ! input
     type(profile_type), intent(inout) :: sigma_a_prof ! input
     type(profile_type), intent(inout) :: beta_m_prof  ! input
+    integer,            intent(in)    :: prof_nr      ! input
     real(r8_), dimension(24,numACCDCols), &
                               intent(out) :: AccdMeasRounded      ! result
     logical,   dimension(24), intent(out) :: Int_Overflow         ! result
 
     ! local variables
-    real(r8_), dimension(numACCDCols) :: AccdMeas
+    real(r8_), dimension(24,numACCDCols), save :: AccdMeas
     real(r8_), dimension(numACCDCols) :: subbin_AccdMeas
     real(r8_) :: z, LOS_windspeed
     integer   :: num_subrangebins, i
@@ -1041,114 +1167,143 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     real(r8_) :: two_way_layer_transm, summed_two_way_transm
     real(r8_) :: rangebin_size, subbin_size
 
+    integer, save :: prev_prof_nr = -1
+
     ! step through the atmosphere above the rangebins
     ! to estimate extinction above the highest rangebin
     ! (only important if there is variability in the atm. db above
     ! the highest rangebin, which is rare, but may occur, especially
     ! if the upperMie bin is not very high)
 
-    ! set integration boundaries
-    alt_top    = alt_top_of_atmosphere
-    alt_bottom = bin_def_Mie%top_altitude(1)
-    alt_step   = above_rangebin_alt_step
-    lidar_signal_top = lidar_signal_above_atmosphere
-    call propagate_signal(lidar_signal_top, lidar_signal_bottom,&
-                          scatt_signal_top, two_way_layer_transm, &
-                          beta_a_prof,&
-                          sigma_a_prof,&
-                          beta_m_prof,&
-                          alt_top,alt_bottom,alt_step)
-    !print *,"alt_top:    ",alt_top,   &
-    !     " lidar_signal_top: ",lidar_signal_top
-    !print *,"alt_bottom: ",alt_bottom,&
-    !     " lidar_signal_bottom: ",lidar_signal_bottom
-    !print *,"scatt_signal_top: ",scatt_signal_top,&
-    !     " two_way_layer_transm: ",two_way_layer_transm
+    ! Note: only do the expensive atmospheric propagation in case
+    ! the profile number differs from the previous profile number.
+    ! If it remains the same it is safe to reuse the saved AccdMeas
+    ! array.
+    ! Note also that the call to DiscretizeSpectrum cannot be skipped because
+    ! that one adds the noise, which should be different from call to call !!!!
 
-    ! for each rangebin starting from the top:
-    lidar_signal_top = lidar_signal_bottom
-    alt_step         = sub_rangebin_alt_step
-    summed_two_way_transm = two_way_layer_transm
-    AccdMeasRounded(:,:) = 0._r8_
-
-    rangebin_loop: do i=1,bin_def_Mie%nbins ! = 24
-       alt_top    = bin_def_Mie%top_altitude(i)
-       alt_bottom = bin_def_Mie%bottom_altitude(i)
-       rangebin_size = (alt_top-alt_bottom)
-       detected_signal = 0._r8_
-       subbin_top      = alt_top
+    if (prev_prof_nr .ne. prof_nr) then
+       ! set integration boundaries
+       alt_top    = alt_top_of_atmosphere
+       alt_bottom = bin_def_Mie%top_altitude(1)
+       alt_step   = above_rangebin_alt_step
+       lidar_signal_top = lidar_signal_above_atmosphere
+       call propagate_signal(lidar_signal_top, lidar_signal_bottom,&
+                             scatt_signal_top, two_way_layer_transm, &
+                             beta_a_prof,&
+                             sigma_a_prof,&
+                             beta_m_prof,&
+                             alt_top,alt_bottom,alt_step)
+       !print *,"alt_top:    ",alt_top,   &
+       !     " lidar_signal_top: ",lidar_signal_top
+       !print *,"alt_bottom: ",alt_bottom,&
+       !     " lidar_signal_bottom: ",lidar_signal_bottom
+       !print *,"scatt_signal_top: ",scatt_signal_top,&
+       !     " two_way_layer_transm: ",two_way_layer_transm
        
-       ! step through the rangebin in small steps (50 m subrangebins)
-       end_reached = .false.
-       num_subrangebins = 0
-       AccdMeas(:)          = 0._r8_
-       subrangebin_loop: do 
-          subbin_bottom = subbin_top - alt_step
-          if (subbin_bottom .le. alt_bottom) end_reached=.true.
-          if (subbin_bottom .lt. alt_bottom) subbin_bottom=alt_bottom
-          subbin_size = (subbin_top-subbin_bottom)
-          num_subrangebins = num_subrangebins + 1
+       ! for each rangebin starting from the top:
+       lidar_signal_top = lidar_signal_bottom
+       alt_step         = sub_rangebin_alt_step
+       summed_two_way_transm = two_way_layer_transm
+       AccdMeasRounded(:,:) = 0._r8_
+       
+       rangebin_loop: do i=1,bin_def_Mie%nbins ! = 24
+          alt_top    = bin_def_Mie%top_altitude(i)
+          alt_bottom = bin_def_Mie%bottom_altitude(i)
+          rangebin_size = (alt_top-alt_bottom)
+          detected_signal = 0._r8_
+          subbin_top      = alt_top
           
-          call propagate_signal(lidar_signal_top, lidar_signal_bottom,&
-                  scatt_signal_top, two_way_layer_transm, &
-                  beta_a_prof,&
-                  sigma_a_prof,beta_m_prof,&
-                  subbin_top,subbin_bottom,alt_step)
-          !print *,"subbin_top:    ",subbin_top,   &
-          !     " lidar_signal_top: ",lidar_signal_top
-          !print *,"subbin_bottom: ",subbin_bottom,&
-          !     " lidar_signal_bottom: ",lidar_signal_bottom
-          !print *,"scatt_signal_top: ",scatt_signal_top,&
-          !     " two_way_layer_transm: ",two_way_layer_transm
-          
-          detected_signal = detected_signal + &
-                            scatt_signal_top*summed_two_way_transm
+          ! step through the rangebin in small steps (50 m subrangebins)
+          end_reached = .false.
+          num_subrangebins = 0
+          AccdMeas(i,:)    = 0._r8_
+          subrangebin_loop: do 
+             subbin_bottom = subbin_top - alt_step
+             if (subbin_bottom .le. alt_bottom) end_reached=.true.
+             if (subbin_bottom .lt. alt_bottom) subbin_bottom=alt_bottom
+             subbin_size = (subbin_top-subbin_bottom)
+             num_subrangebins = num_subrangebins + 1
              
-          summed_two_way_transm = summed_two_way_transm*two_way_layer_transm
-          !print *,"summed_two_way_transm: ",summed_two_way_transm, &
-          !     " detected_signal = ",detected_signal
+             call propagate_signal(lidar_signal_top, lidar_signal_bottom,&
+                      scatt_signal_top, two_way_layer_transm, &
+                      beta_a_prof,&
+                      sigma_a_prof,beta_m_prof,&
+                      subbin_top,subbin_bottom,alt_step)
+             !print *,"subbin_top:    ",subbin_top,   &
+             !     " lidar_signal_top: ",lidar_signal_top
+             !print *,"subbin_bottom: ",subbin_bottom,&
+             !     " lidar_signal_bottom: ",lidar_signal_bottom
+             !print *,"scatt_signal_top: ",scatt_signal_top,&
+             !     " two_way_layer_transm: ",two_way_layer_transm
+             
+             detected_signal = scatt_signal_top*summed_two_way_transm
+             
+             summed_two_way_transm = summed_two_way_transm*two_way_layer_transm
+             !print *,"summed_two_way_transm: ",summed_two_way_transm, &
+             !     " detected_signal = ",detected_signal
+             
+             ! get the altitude to be used to retrieve hlos and beta_a
+             z = 0.5_r8_*(subbin_bottom+subbin_top)
+             
+             ! get the LOS windspeed
+             LOS_windspeed = interpolate(los_prof, z)
+             AtmPeakHeight = detected_signal*AtmPeakNormFactor
+             
+             if (detected_signal .gt. 1.) &
+                  print *,"Warning signal above 1! detected_signal = ",&
+                          detected_signal," AtmPeakHeight = ",AtmPeakHeight
+             
+             subbin_AccdMeas(:) = 0._r8_
+             call simulate_spectrum(subbin_AccdMeas, & ! output
+                                    error_flag, &      ! output
+                                    AtmPeakPos, &      ! output
+                                    LOS_windspeed, &   ! input
+                                    AtmPeakHeight)     ! input
+             if (error_flag .ne. no_error) return
+             
+             ! accumulate the spectra for all subrangebins inside this rangebin
+             ! use the subbin size weighting factor
+             ! Note that the actual signal level is already applied through
+             ! the AtmPeakHeight parameter in the simulate_spectrum() call
+             AccdMeas(i,:) = AccdMeas(i,:) + &
+                             subbin_AccdMeas(:)*subbin_size
+             
+             !print *,"TESTJOS: subbin_AccdMeas(:) = ",subbin_AccdMeas(:)
+             !print *,"TESTJOS: AccdMeas(i,:) = ",AccdMeas(i,:)
+             !print *,"subbin_size = ",subbin_size
+             
+             if (end_reached) exit subrangebin_loop
+             lidar_signal_top = lidar_signal_bottom
+             subbin_top = subbin_bottom
 
-          ! get the altitude to be used to retrieve hlos and beta_a
-          z = 0.5_r8_*(subbin_bottom+subbin_top)
+             !print *,"TESTJOS: lidar_signal_top = ",lidar_signal_top
+          end do subrangebin_loop
+          
+          ! normalize using rangebin thickness, because subbin thickness was
+          ! used as weighting factor within the subbin loop
+          AccdMeas(i,:) = AccdMeas(i,:)/rangebin_size
+          
+          !if (maxval(AccdMeas(i,:)) .gt. 100.)&
+          !     print *,"max(AccdMeas(i,:)) = ",maxval(AccdMeas(i,:))
 
-          ! get the LOS windspeed
-          LOS_windspeed = interpolate(los_prof, z)
-          AtmPeakHeight = detected_signal*AtmPeakNormFactor
+       end do rangebin_loop
+    !else
+    !   print *,"skipping atm. propagation and spectrum simulation"
+    end if
 
-          subbin_AccdMeas(:) = 0._r8_
-          call simulate_spectrum(subbin_AccdMeas, & ! output
-                                 error_flag, &      ! output
-                                 AtmPeakPos, &      ! output
-                                 LOS_windspeed, &   ! input
-                                 AtmPeakHeight)     ! input
-          if (error_flag .ne. no_error) return
-
-          ! accumulate the spectra for all subrangebins inside this rangebin
-          ! use the subbin size as weighting factor
-          AccdMeas(:) = AccdMeas(:) + subbin_AccdMeas(:)*subbin_size
-
-          !print *,"TESTJOS: subbin_AccdMeas(:) = ",subbin_AccdMeas(:)
-          !print *,"TESTJOS: AccdMeas(:) = ",AccdMeas(:)
-          !print *,"subbin_size = ",subbin_size
-
-          if (end_reached) exit subrangebin_loop
-          lidar_signal_top = lidar_signal_bottom
-          subbin_top = subbin_bottom
-       end do subrangebin_loop
-
-       ! normalize using rangebin thickness, because subbin thickness was
-       ! used as weighting factor within the subbin loop
-       AccdMeas(:) = AccdMeas(:)/rangebin_size
-
+    rangebin_loop2: do i=1,bin_def_Mie%nbins ! = 24
        !BackgroundLevel = defined as parameter for now
        call DiscretizeSpectrum(AccdMeasRounded(i,:), &  ! output
-                               AccdMeas,&               ! input
+                               AccdMeas(i,:),&          ! input
                                BackgroundLevel, &       ! input
                                Int_Overflow(i), &       ! output
                                error_flag)              ! output
        if (error_flag .ne. no_error) return
-          
-    end do rangebin_loop
+    end do rangebin_loop2
+
+    ! save the prof_nr for next time
+    prev_prof_nr = prof_nr
 
   end subroutine simulate_one_measurement
     !  #]
@@ -1241,6 +1396,7 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     error_flag = no_error
     if (present(init)) then
        !  #[
+       !print *,"testjos: calc_shear_profile: init"
        if (.not. init) then 
           print *,"error in calc_shear_profile:"
           print *,"init switch should be set to true if it is present"
@@ -1268,6 +1424,7 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
 
     if (present(accumulate)) then
        !  #[
+       !print *,"testjos: calc_shear_profile: accumulate"
        if (.not. accumulate) then 
           print *,"error in calc_shear_profile:"
           print *,"accumulate switch should be set to true if it is present"
@@ -1382,6 +1539,7 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
 
     if (present(retrieve)) then
        !  #[
+       !print *,"testjos: calc_shear_profile: retrieve"
        if (.not. retrieve) then 
           print *,"error in calc_shear_profile:"
           print *,"retrieve switch should be set to true if it is present"
@@ -1485,6 +1643,13 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
        LOS_windspeed_obs_avg(:) = &
             LOS_windspeed_meas_sum(:)/num_measurements
 
+!if (maxval(LOS_windspeed_obs_avg) .gt. 1.e25) then
+!   print *,"TESTJOS: LOS_windspeed_obs_avg = ",LOS_windspeed_obs_avg
+!   print *,"TESTJOS: LOS_windspeed_meas_sum = ",LOS_windspeed_meas_sum
+!   print *,"TESTJOS: num_measurements = ",num_measurements
+!stop 1
+!end if
+
        beta_a_obs_top_avg(:)    = beta_a_meas_top_sum(:)/num_measurements
        beta_a_obs_bottom_avg(:) = beta_a_meas_bottom_sum(:)/num_measurements
        beta_a_obs_min_avg(:)    = beta_a_meas_min_sum(:)/num_measurements
@@ -1517,10 +1682,11 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
 
   end subroutine calc_shear_profile
     !  #]
-
   subroutine process_observation(AccdObs,&
                 PeakLoc, FWHM, Offset, OffsetSub, PeakHeight, &
-                ResErr, ValFlag, NumIt, SNR, MieCore_failed, error_flag)
+                ResErr, ValFlag, NumIt, SNR, MieCore_failed, error_flag,&
+                InnerLoopIt_minval,InnerLoopIt_maxval,&
+                InnerLoopIt_avgval,InnerLoopIt_num_min_vals)
     !  #[
     implicit none
     real(r8_), dimension(numACCDCols) :: AccdObs
@@ -1536,6 +1702,11 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     real(r8_), intent(out) :: SNR
     logical,   intent(out) :: MieCore_failed
     integer,   intent(out) :: error_flag
+    integer,   intent(out) :: InnerLoopIt_minval       ! output
+    integer,   intent(out) :: InnerLoopIt_maxval       ! output
+    real(r8_), intent(out) :: InnerLoopIt_avgval       ! output
+    integer,   intent(out) :: InnerLoopIt_num_min_vals ! output
+
 
     ! local variables: none
 
@@ -1546,11 +1717,15 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     if (error_flag .ne. no_error) return
 
     MieCore_failed = .false.
-    call SimpleMieCoreCall(AccdObs,&               ! input
-                           PeakLoc,FWHM,Offset,&   ! output
-                           OffsetSub,PeakHeight,&  ! output
-                           ResErr,ValFlag,NumIt,&  ! output
-                           error_flag)             ! output
+    call SimpleMieCoreCall(AccdObs,&                 ! input
+                           PeakLoc,FWHM,Offset,&     ! output
+                           OffsetSub,PeakHeight,&    ! output
+                           ResErr,ValFlag,NumIt,&    ! output
+                           error_flag,&              ! output
+                           InnerLoopIt_minval,&      ! output
+                           InnerLoopIt_maxval,&      ! output
+                           InnerLoopIt_avgval,&      ! output
+                           InnerLoopIt_num_min_vals) ! output
     if (error_flag .ne. no_error) then
        ! handle Mie Core errors.
        ! remember that this routine will generate errors when
@@ -1572,7 +1747,10 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
                 beta_a_top, beta_a_bottom, beta_a_min, &
                 beta_a_max, beta_a_avg, beta_a_shear, &
                 PeakLoc, FWHM, Offset, OffsetSub, PeakHeight, &
-                ResErr, ValFlag, NumIt, SNR)
+                ResErr, ValFlag, NumIt, SNR, &
+                InnerLoopIt_minval,InnerLoopIt_maxval,&
+                InnerLoopIt_avgval,InnerLoopIt_num_min_vals,&
+                latitude,longitude,date,time)
     !  #[
     implicit none
     integer,   intent(in)  :: fileunit     ! input
@@ -1604,6 +1782,15 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     integer,   intent(in)  :: NumIt
     ! additional signal properties
     real(r8_), intent(in)  :: SNR
+    ! experimental Mie Core outputs
+    integer,   intent(in) :: InnerLoopIt_minval
+    integer,   intent(in) :: InnerLoopIt_maxval
+    real(r8_), intent(in) :: InnerLoopIt_avgval
+    integer,   intent(in) :: InnerLoopIt_num_min_vals
+    real(r8_), intent(in) :: latitude
+    real(r8_), intent(in) :: longitude
+    integer,   intent(in) :: date
+    integer,   intent(in) :: time
 
     ! local variables
     real(r8_) :: alt_bottom, alt_top
@@ -1615,16 +1802,22 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     FoundWindSpeed = (PeakLoc-10.5)*PeakPos_to_LosWind
     Windspeed_Error = LOS_windspeed_avg - FoundWindSpeed
        
-    print "(a,f6.2,a,f5.2,a,f7.2,a,a,f7.2,a)","SNR = ",SNR,&
-         " MieCore PeakLoc = ",PeakLoc,&
-         " FoundWindSpeed = ",FoundWindSpeed," [m/s]",&
-         " windspeed error = ",Windspeed_Error," [m/s]"
+    !print "(a,f6.2,a,f5.2,a,f10.2,a,a,f10.2,a)","SNR = ",SNR,&
+    !     " MieCore PeakLoc = ",PeakLoc,&
+    !     " FoundWindSpeed = ",FoundWindSpeed," [m/s]",&
+    !     " windspeed error = ",Windspeed_Error," [m/s]"
+    !print *,"SNR = ",SNR,&
+    !     " MieCore PeakLoc = ",PeakLoc,&
+    !     " FoundWindSpeed = ",FoundWindSpeed," [m/s]",&
+    !     " LOS_windspeed_avg = ",LOS_windspeed_avg," [m/s]",&
+    !     " windspeed error = ",Windspeed_Error," [m/s]"
     
     ! write keyresults to an output file 
     ! for all simulated cases
     
     write(fileunit,&
-         "(2(i4,1x),20(es10.3,1x),l1,1x,i2,1x,3(es10.3,1x))") &
+         "(2(i4,1x),20(es10.3,1x),l1,1x,i2,1x,3(es10.3,1x),"//&
+         "i2,1x,i3,1x,f7.4,1x,i2,2(1x,f8.2),1x,i8,1x,i6.6)") &
          obs_nr,rangebin_nr, &  ! observation and rangebin number
          alt_bottom,& ! bottom alt. for this rangebin
          alt_top,&    ! top alt. for this rangebin
@@ -1650,8 +1843,16 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
          NumIt,      & ! Mie Core output
          FoundWindSpeed, & ! derived from Mie Core Output
          Windspeed_Error,& ! derived from Mie Core Output
-         SNR               ! derived from spectrum
-    
+         SNR,            & ! derived from spectrum
+         InnerLoopIt_minval, &       ! Experimental Mie Core Output
+         InnerLoopIt_maxval, &       ! Experimental Mie Core Output
+         InnerLoopIt_avgval, &       ! Experimental Mie Core Output
+         InnerLoopIt_num_min_vals, & ! Experimental Mie Core Output
+         latitude, &   ! meta-data
+         longitude, &  ! meta-data
+         date, &       ! meta-data
+         time          ! meta-data
+
   end subroutine write_result
     !  #]
   subroutine Init_Transmission_Curves()
@@ -2038,11 +2239,14 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
 
   end subroutine Calc_SNR
     !  #]
-  subroutine SimpleMieCoreCall(Accd,&                           ! input
-                               PeakLoc,FWHM,Offset,&            ! output
-                               OffsetSub,PeakHeight,&           ! output
-                               ResErr,ValFlag,NumIt,error_flag) ! output
+  subroutine SimpleMieCoreCall(Accd,&                          ! input
+                   PeakLoc,FWHM,Offset,&                       ! output
+                   OffsetSub,PeakHeight,&                      ! output
+                   ResErr,ValFlag,NumIt,error_flag,&           ! output
+                   InnerLoopIt_minval,InnerLoopIt_maxval, &    ! output
+                   InnerLoopIt_avgval,InnerLoopIt_num_min_vals)! output
     !  #[
+
     implicit none
     ! inputs to the ComputeMieResponse routine
     real(r8_), dimension(numACCDCols), intent(in) :: Accd   ! input
@@ -2056,6 +2260,10 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     logical,        intent(out) :: ValFlag                  ! output
     integer,        intent(out) :: NumIt                    ! output
     integer,        intent(out) :: error_flag               ! output
+    integer,        intent(out) :: InnerLoopIt_minval       ! output
+    integer,        intent(out) :: InnerLoopIt_maxval       ! output
+    real(r8_),      intent(out) :: InnerLoopIt_avgval       ! output
+    integer,        intent(out) :: InnerLoopIt_num_min_vals ! output
 
     ! local output from the ComputeMieResponse routine
     integer(IntAs)              :: error_flag_IntAs         ! output
@@ -2072,6 +2280,11 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     integer(IntAs) :: MaxItNonLinOpt,NumSpecSubSamp         ! input
     real(r8_), dimension(1:numUsefulACCDCols) :: tobs       ! input
     logical        :: isMeas                                ! input
+    real(r8_)      :: weight_col20                          ! input
+    integer, dimension(:), pointer :: InnerLoopIterations  ! output
+
+    ! local variables
+    integer :: i, InnerLoopIt_sum, InnerLoopIt_count
 
     ! Mie Core algorithm settings
     ChoosenVerbosity   = VerbosityError ! VerbosityReport
@@ -2092,6 +2305,13 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     ! Set it to false, so this test doesn't use this feature
     isMeas             = .false.
 
+    weight_col20 = 1._r8_ 
+    ! This number is hardcoded for this test. It will be taken 
+    ! from the Aux_Par_2B parameter file for the real processing
+
+    nullify(InnerLoopIterations)
+    allocate(InnerLoopIterations(MaxItLorFit+1))
+
     error_flag = no_error
     call ComputeMieResponse(ChoosenVerbosity,StartFWHM, &
                             ResErrThresh,MaxItLorFit, FWHMUpThresh, &
@@ -2100,7 +2320,9 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
                             NonLinOptThresh, MaxItNonLinOpt, &
                             NumSpecSubSamp, tobs, accd, PeakLoc, FWHM, &
                             Offset, OffsetSub, PeakHeight, ValFlag, ResErr, &
-                            isMeas, NumIt_IntAs, error_flag_IntAs)
+                            isMeas, weight_col20, NumIt_IntAs, &
+                            error_flag_IntAs,&
+                            InnerLoopIterations)
     error_flag = error_flag_IntAs
     NumIt      = numIt_IntAs
 
@@ -2121,6 +2343,45 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     !  print *,"error_flag = ",error_flag 
     !  print *,"found location: ",PeakLoc
     end if
+
+    !print *,"InnerLoopIterations: ",InnerLoopIterations
+    ! typical result for InnerLoopIterations (31 numbers):
+    !  9 10 6 2 8 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4
+
+    InnerLoopIt_minval = MaxItLorFit+2
+    InnerLoopIt_maxval = -1
+    InnerLoopIt_sum    = 0
+    InnerLoopIt_count  = 0
+    do i=1,size(InnerLoopIterations)
+       if (InnerLoopIterations(i) .ne. -1) then
+          if (InnerLoopIterations(i) .lt. InnerLoopIt_minval) &
+               InnerLoopIt_minval = InnerLoopIterations(i)
+          if (InnerLoopIterations(i) .gt. InnerLoopIt_maxval) &
+               InnerLoopIt_maxval = InnerLoopIterations(i)
+          InnerLoopIt_count = InnerLoopIt_count + 1
+          InnerLoopIt_sum = InnerLoopIt_sum + InnerLoopIterations(i)
+       end if
+    end do
+
+    InnerLoopIt_avgval = 0._r8_
+    if (InnerLoopIt_count .gt. 0) &
+         InnerLoopIt_avgval = real(InnerLoopIt_sum,r8_)/InnerLoopIt_count
+
+    InnerLoopIt_num_min_vals = 0
+    do i=1,size(InnerLoopIterations)
+       if (InnerLoopIterations(i) .ne. -1) then
+          if (InnerLoopIterations(i) .eq. InnerLoopIt_minval) &
+               InnerLoopIt_num_min_vals = InnerLoopIt_num_min_vals + 1
+       end if
+    end do
+
+    !print *,"min,max,avg,num_min = ",InnerLoopIt_minval,InnerLoopIt_maxval,&
+    !     InnerLoopIt_avgval, InnerLoopIt_num_min_vals
+    !if (InnerLoopIt_count .ne. NumIt) &
+    !     print *,"WARNING: NumIt=",NumIt,&
+    !     " but InnerLoopIt_count=",InnerLoopIt_count
+
+    deallocate(InnerLoopIterations)
 
   end subroutine SimpleMieCoreCall
 
@@ -2304,7 +2565,9 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
                   n_knmi_profiles,                   & ! output
                   p_prof,T_prof, u_prof,v_prof,w_prof, & ! output
                   beta_a_prof,sigma_a_prof,beta_m_prof,& ! output
-                  error_flag)
+                  hlos_flag, &                           ! output
+                  latlon_datetime, &                     ! output
+                  error_flag)                            ! output
     !  #[
     ! reads NWP and backscatter data from a KNMI ascii file
     implicit none
@@ -2323,6 +2586,9 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     type(profile_type), dimension(:), pointer :: beta_a_prof
     type(profile_type), dimension(:), pointer :: sigma_a_prof
     type(profile_type), dimension(:), pointer :: beta_m_prof
+    type(lldt_type), dimension(:), pointer :: latlon_datetime
+
+    logical, intent(out) :: hlos_flag
     integer, intent(out) :: error_flag
     
     ! local variables
@@ -2336,7 +2602,8 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     character(len=150) :: astuff150
     character(len=150) :: test150
 
-    real(r8_), allocatable, dimension(:) :: knmi_z_base, knmi_z_mid, knmi_z_top
+!    real(r8_), allocatable, dimension(:) :: knmi_z_base, knmi_z_top ! not used
+    real(r8_), allocatable, dimension(:) :: knmi_z_mid
     real(r8_), allocatable, dimension(:) :: knmi_p
     real(r8_), allocatable, dimension(:) :: knmi_T
     real(r8_), allocatable, dimension(:) :: knmi_u
@@ -2353,8 +2620,10 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     ! init
     error_flag = no_error
     n_knmi_profiles = 0
+    hlos_flag = .false.
     nullify(p_prof,T_prof,u_prof,v_prof,w_prof,&
-            beta_a_prof,sigma_a_prof,beta_m_prof)
+            beta_a_prof,sigma_a_prof,beta_m_prof,&
+            latlon_datetime)
 
     !  #[ open KNMI file
     file_unit = get_lun()
@@ -2414,7 +2683,7 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
        read( file_unit, '(A150)', iostat=ios ) astuff150
        IF (ios .ne. 0) goto 997
     END DO
-    test150 = "# format: (i6,1x,i6,1x,f6.1,1x,f5.1,1x,f5.1,1x,f5.1,1x,"//&
+    test150 = "# format: (i6,1x,i6,1x,f6.1,1x,f5.1,1x,f6.1,1x,f6.1,1x,"//&
               "f5.1,1x,f5.1,1x,es10.3e2,1x,es10.3e2,1x,es10.3e2,1x,"//&
               "es10.3e2,1x,es10.3e2,1x,es10.3e2)"
     IF (astuff150(1:140) .ne. test150(1:140)) THEN
@@ -2440,12 +2709,12 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     print *,"load_knmi_atm_db_data: n_knmi_profiles =",n_knmi_profiles
     print *,"load_knmi_atm_db_data: n_knmi_levels   =",n_knmi_levels
     !  #]
-    !  #[ initialisations and allocations of the temporary arrays
+    !  #[ initialisations and allocations
 
     ! allocate profiles to hold the available knmi ascii data
-    allocate (knmi_z_base( n_knmi_levels), &
-              knmi_z_mid(  n_knmi_levels), &
-              knmi_z_top(  n_knmi_levels), &
+    allocate (knmi_z_mid(  n_knmi_levels), &
+!              knmi_z_base( n_knmi_levels), &
+!              knmi_z_top(  n_knmi_levels), &
               knmi_p(      n_knmi_levels), &
               knmi_T(      n_knmi_levels), &
               knmi_u(      n_knmi_levels), &
@@ -2457,14 +2726,15 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
               STAT=AllocStatus)
     IF (AllocStatus .ne. 0) goto 999
     
-    allocate(p_prof(      n_knmi_profiles),&
-             T_prof(      n_knmi_profiles),&
-             u_prof(      n_knmi_profiles),&
-             v_prof(      n_knmi_profiles),&
-             w_prof(      n_knmi_profiles), &
-             beta_a_prof( n_knmi_profiles), &
-             sigma_a_prof(n_knmi_profiles), &
-             beta_m_prof( n_knmi_profiles), &
+    allocate(p_prof(         n_knmi_profiles),&
+             T_prof(         n_knmi_profiles),&
+             u_prof(         n_knmi_profiles),&
+             v_prof(         n_knmi_profiles),&
+             w_prof(         n_knmi_profiles), &
+             beta_a_prof(    n_knmi_profiles), &
+             sigma_a_prof(   n_knmi_profiles), &
+             beta_m_prof(    n_knmi_profiles), &
+             latlon_datetime(n_knmi_profiles),&
              STAT=AllocStatus)
     IF (AllocStatus .ne. 0) goto 999
     !  #]
@@ -2483,21 +2753,27 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
             mask, year, month, day, hour, minute, second
        IF (ios .ne. 0) goto 997
        !  #]
+       !  #[ store latlon/datetime
+       latlon_datetime(prof)%latitude  = lat
+       latlon_datetime(prof)%longitude = lon
+       latlon_datetime(prof)%date      = year*10000+month*100+day
+       latlon_datetime(prof)%time      = hour*10000+minute*100+floor(second)
+       !  #]
        !  #[ read entire profile
 
        DO l=1,n_knmi_levels
           astuff150(:) = ' '
           read(file_unit, '(A150)', iostat=ios ) astuff150
           IF (ios .ne. 0) goto 997
-          read(astuff150,'(2(i6,1x),f6.1,1x,5(f5.1,1x),6(es10.3e2,1x))',&
+          read(astuff150,'(2(i6,1x),f6.1,1x,f5.1,1x,2(f6.1,1x),2(f5.1,1x),6(es10.3e2,1x))',&
                iostat=ios) &
                hs,he,P,T,u,v,w, w_p, &
                beta_a, sigma_a, beta_c, sigma_c, beta_m, beta_pr 
 
           IF (ios .ne. 0) goto 997
 
-          knmi_z_base(l)  = hs
-          knmi_z_top(l)   = he
+!          knmi_z_base(l)  = hs
+!          knmi_z_top(l)   = he
           knmi_z_mid(l)   = (hs+he)*0.5_r8_ ! take the bin center
           knmi_P(l)       = P*100._r8_  ! convert Pa to hPa
           knmi_T(l)       = T
@@ -2521,7 +2797,11 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
                knmi_sigma_a(l) = missing_indicator_real
           if (knmi_beta_m(l) .lt.  -0.9_r8_) &
                knmi_beta_m(l) = missing_indicator_real
-          
+
+          if (       missing_real(knmi_v(l)) .and. &
+               .not. missing_real(knmi_u(l))       ) then
+             hlos_flag = .true.
+          end if
        ENDDO
 
        !  #]
@@ -2563,10 +2843,12 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
           return
        end if
 
+       ! don't skip missing_data for this one,
+       ! since missing v signals that u is to be taken as hlos
        call init_profile(v_prof(prof),&
             knmi_z_mid,knmi_v,n_knmi_levels,&
             "wind v-component profile",&
-            error_flag,SkipMissingData=.true.,&
+            error_flag, SkipMissingData=.true.,&
             interpolation_type=interp_type_spline,&
             extrapolation_type_down=extrap_type_edgeval,&
             extrapolation_type_up=extrap_type_edgeval)
@@ -2592,6 +2874,7 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
             "aerosol backscatter beta_a profile",&
             error_flag,SkipMissingData=.true.,&
             interpolation_type=interp_type_spline,&
+            !interpolation_type=interp_type_linear,&
             extrapolation_type_down=extrap_type_edgeval,&
             extrapolation_type_up=extrap_type_edgeval)
        if (error_flag .ne. no_error) then
@@ -2632,7 +2915,8 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     call free_lun(file_unit)
 
     !  #[ clean up after the work is done
-    deallocate(knmi_z_base,knmi_z_mid,knmi_z_top)
+!    deallocate(knmi_z_base,knmi_z_top)
+    deallocate(knmi_z_mid)
     deallocate(knmi_p,knmi_T)
     deallocate(knmi_u,knmi_v,knmi_w)
 
@@ -2730,11 +3014,16 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
        beta_m  = interpolate(beta_m_prof, z)
        sigma_m = (8._r8_*pi/3._r8_)*beta_m
 
-       !print *,"TESTJOS: z = ",z
-       !print *,"TESTJOS: beta_a = ",beta_a
-       !print *,"TESTJOS: sigma_a = ",sigma_a
-       !print *,"TESTJOS: beta_m = ",beta_m
-       !print *,"TESTJOS: sigma_m = ",sigma_m
+       ! WARNING:
+       ! if a profile contains blocks of data, and in between blocks of zeros
+       ! then the spline interpolation can produce negative values close
+       ! to the jump locations !!!!
+       ! To prevent this, check for a minimum allowed value
+
+       if (beta_a  .lt. 1.e-15_r8_) beta_a  = 1.e-15_r8_
+       if (sigma_a .lt. 1.e-15_r8_) sigma_a = 1.e-15_r8_
+       if (beta_m  .lt. 1.e-15_r8_) beta_m  = 1.e-15_r8_
+       if (sigma_m .lt. 1.e-15_r8_) sigma_m = 1.e-15_r8_
 
        ! note that dz may differ from alt_step, when the layer cannot
        ! be split in an integer number of sublayers with size alt_step!
@@ -2750,7 +3039,7 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
        ! calculated above.
        range = sat_altitude-z
        range_correction = (range_at_top/range)**2
-       scatt_signal = beta_a*dz_along_LOS*trans*&
+       scatt_signal = signal*beta_a*dz_along_LOS*trans*&
                       transm_to_layer_top*range_correction
        scatt_signal_top = scatt_signal_top + scatt_signal
        ! disregard the telescope diameter (solid angle) and range for now
@@ -2758,19 +3047,54 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
        ! for use by the next sublayers, store the 2-way transmission
        transm_to_layer_top = transm_to_layer_top*trans*trans
 
-       !print *,"testjos: alt1,alt2,alt_step,z,dz_along_LOS = ",&
-       !                  alt1,alt2,alt_step,z,dz_along_LOS
-       !print *,"testjos: beta_a,sigma_a,beta_m,sigma_m = ",&
-       !                  beta_a,sigma_a,beta_m,sigma_m
-       !print *,"testjos: trans,signal_below,scatt_signal,transm_to_layer_top = ",&
-       !                  trans,signal_below,scatt_signal,transm_to_layer_top
-       !print *,"testjos: scatt_signal_top = ",scatt_signal_top
+       !if ( (beta_a .gt. 1.e-11) .and. (z .lt. 24.e3))then
+       !   print *,"TESTJOS: z = ",z
+       !   print *,"TESTJOS: beta_a = ",beta_a
+       !   print *,"TESTJOS: sigma_a = ",sigma_a
+       !   print *,"TESTJOS: beta_m = ",beta_m
+       !   print *,"TESTJOS: sigma_m = ",sigma_m
+       !   print *,"TESTJOS: dz_along_LOS = ",dz_along_LOS
+       !   print *,"TESTJOS: trans = ",trans
+       !   print *,"TESTJOS: signal_below = ",signal_below
+       !   print *,"TESTJOS: range = ",range
+       !   print *,"TESTJOS: range_correction = ",range_correction
+       !   print *,"TESTJOS: scatt_signal = ",scatt_signal
+       !   print *,"TESTJOS: scatt_signal_top = ",scatt_signal_top
+       !   print *,"TESTJOS: transm_to_layer_top = ",transm_to_layer_top
+       !   print *,"TESTJOS: lidar_signal_top = ",lidar_signal_top
+       !   stop 1
+       !end if
+
+
+       if (scatt_signal_top .lt. 0.0) then
+          print *,"ERROR: negative signal detected !!!"
+          print *,"testjos: alt1,alt2,alt_step,z,dz_along_LOS = ",&
+                            alt1,alt2,alt_step,z,dz_along_LOS
+          print *,"testjos: beta_a,sigma_a,beta_m,sigma_m = ",&
+                            beta_a,sigma_a,beta_m,sigma_m
+          print *,"testjos: trans,signal_below,scatt_signal,transm_to_layer_top = ",&
+                            trans,signal_below,scatt_signal,transm_to_layer_top
+          print *,"testjos: scatt_signal_top = ",scatt_signal_top
+
+          !call print_profile(beta_a_prof)
+          !call print_profile(sigma_a_prof)
+          !call print_profile(beta_m_prof)
+          stop 1
+       end if
 
        if (end_reached) exit alt_step_loop
 
        ! init the inputs for the next sublayer
        alt1=alt2
        signal=signal_below
+
+       if (signal .gt. lidar_signal_top) then
+          print *,"ERROR: signals seems to grow ....."
+          print *,"lidar_signal_top = ",lidar_signal_top
+          print *,"signal = ",signal
+          stop 1
+       end if
+
     end do alt_step_loop
 
     ! these results are to be returned
@@ -2780,51 +3104,120 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     !print *,"propagate_signal done"
 
   end subroutine propagate_signal
-
     !  #]
   subroutine convert_uvw_to_los(u_prof,v_prof,w_prof,& ! input
+                                hlos_flag,&            ! input
                                 los_prof,error_flag)   ! result
     !  #[
     implicit none
     type(profile_type), intent(in)  :: u_prof
     type(profile_type), intent(in)  :: v_prof
     type(profile_type), intent(in)  :: w_prof
+    logical,            intent(in)  :: hlos_flag
     type(profile_type), intent(out) :: los_prof
     integer,            intent(out) :: error_flag
         
     ! local variables
     real(r8_), dimension(:), pointer :: zu,zv,zw,u,v,w,LOS_windspeed
-    integer   :: i,size
-    real(r8_) :: hor_speed, beta_rad
+    integer   :: i,size_u, size_v, size_w, size
+    real(r8_) :: hor_speed !, beta_rad
+    real(r8_) :: half_sqrt_2, sin_alpha_rad, cos_alpha_rad
+
+    half_sqrt_2 = 0.5_r8_*sqrt(2._r8_)
+    sin_alpha_rad = sin(alpha_rad)
+    cos_alpha_rad = cos(alpha_rad)
 
     nullify(zu,zv,zw,u,v,w,LOS_windspeed)
-    size = get_profile_size(u_prof)
-    allocate(zu(size),u(size))
-    allocate(zv(size),v(size))
-    allocate(zw(size),w(size))
+    ! these might differ if for example v is filled with only missing numbers
+    ! (in which case size=240) and u has one or a few missing items that are 
+    ! automatically removed (in which case size=239 or less).
+    ! Also if u,v have both just 1 or a few missing layers, they will be
+    ! removed from u but now from v (since that is the signal to use
+    ! it as hlos!)
+    ! Usually the missing layers are just some layers at the bottom 
+    ! due to orography
+    size_u = get_profile_size(u_prof)
+    allocate(zu(size_u),u(size_u))
+    size = size_u
+    
+    if (.not. hlos_flag) then
+       size_v = get_profile_size(v_prof)
+       size_w = get_profile_size(w_prof)
+       allocate(zv(size_v),v(size_v))
+       allocate(zw(size_w),w(size_w))
+       size = min(size_u,size_v,size_w)
+    end if
+
     allocate(LOS_windspeed(size))
 
     ! retrieve data from the profile structures
     call get_arrays(u_prof,zu,u,error_flag)
-    if (error_flag .ne. no_error) return
-    call get_arrays(v_prof,zv,v,error_flag)
-    if (error_flag .ne. no_error) return
-    call get_arrays(w_prof,zw,w,error_flag)
-    if (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) then
+       print *,"problem while retrieving zu,u arrays"
+       return
+    end if
 
-    do i=1,size
-       ! assume a looking direction in between u and v,
-       ! to take into account variability in both components
-       hor_speed = sqrt(u(i)**2+v(i)**2)
-       ! take vertical windspeed into account by assuming the look
-       ! angle is tilted with angle beta_rad to compensate for it
-       beta_rad = atan2(hor_speed,w(i)) ! in radians
-       ! now get the LOS windspeed
-       LOS_windspeed(i) = hor_speed*sin(alpha_rad+beta_rad)
-    end do
+    if (.not. hlos_flag) then
+       call get_arrays(v_prof,zv,v,error_flag)
+       if (error_flag .ne. no_error) then
+          print *,"problem while retrieving zv,v arrays"
+          return
+       end if
+       call get_arrays(w_prof,zw,w,error_flag)
+       if (error_flag .ne. no_error) then
+          print *,"problem while retrieving zw,w arrays"
+          return
+       end if
+    end if
+
+    if (hlos_flag) then
+       do i=1,size
+          ! v is missing in this case, so assume u equals hlos
+          LOS_windspeed(i) = u(i)
+       end do
+    else       
+       do i=1,size
+          if ( missing_real(u(i)) .or. &
+               missing_real(v(i)) .or. &
+               missing_real(w(i))       ) then
+             ! if v is missing, assume u equals hlos
+             LOS_windspeed(i) = missing_indicator_real
+          else
+             ! new way, following eq.11 from TN3, as defined by GertJan
+             !LOS_windspeed(i) = u(i)*sin(psi)+&
+             !                   v(i)*cos(psi))*sin(fi)+&
+             !                             w(i)*cos(fi)
+             ! which equals
+             hor_speed = (u(i)+v(i))*half_sqrt_2
+             LOS_windspeed(i) = hor_speed*sin_alpha_rad+&
+                                     w(i)*cos_alpha_rad
+             LOS_windspeed(i) = -1._r8_ * LOS_windspeed(i) 
+
+             ! old way
+
+             ! see: http://en.wikipedia.org/wiki/Vector_resolute
+             ! see: pages 80 and 81 of my notebook
+             ! assume a looking direction in between u and v,
+             ! to take into account variability in both components
+             !hor_speed = (u(i)+v(i))*half_sqrt_2
+             
+             ! take vertical windspeed into account by assuming the look
+             ! angle is tilted with angle beta_rad to compensate for it
+             !beta_rad = atan2(abs(hor_speed),abs(w(i))) ! in radians
+             ! now get the LOS windspeed
+             !LOS_windspeed(i) = hor_speed*sin(alpha_rad+beta_rad)
+          end if
+          !
+          ! quick and dirty hack to get constant zero input winds:
+          ! (used for Figure 9 in TN3.1)
+          !LOS_windspeed(i) = 0._r8_
+          !
+       end do
+
+    end if
 
     call init_profile(los_prof,&
-         zu,LOS_windspeed,size,&
+         zu(1:size),LOS_windspeed(1:size),size,&
          "LOS wind profile",&
          error_flag,SkipMissingData=.true.,&
          interpolation_type=interp_type_spline,&
@@ -2835,15 +3228,17 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
        return
     end if
 
-    deallocate(zu,zv,zw,u,v,w,LOS_windspeed)
+    deallocate(zu,u,LOS_windspeed)
+    deallocate(zv,zw,v,w)
 
   end subroutine convert_uvw_to_los
     !  #]
-  subroutine apply_error_multiplier(u_prof, v_prof,         & ! input
-                                    u_prof_mod, v_prof_mod, & ! output
-                                    error_flag)               ! output
+  subroutine apply_error_multiplier(u_or_v_prof,     & ! input
+                                    u_or_v_prof_mod, & ! output
+                                    error_flag)   ! output
     !  #[
     ! Method:
+    ! -look at one component only (u or v, called u inhere for convenience)
     ! -take slices of 1 km atmosphere
     ! -for each slice calc the shear profile using 30 m steps
     ! -calc the variance of this shear
@@ -2852,32 +3247,28 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     !  wind profile
 
     implicit none
-    type(profile_type), intent(in)  :: u_prof
-    type(profile_type), intent(in)  :: v_prof
-    type(profile_type), intent(out) :: u_prof_mod
-    type(profile_type), intent(out) :: v_prof_mod
+    type(profile_type), intent(in)  :: u_or_v_prof
+    type(profile_type), intent(out) :: u_or_v_prof_mod
     integer,            intent(out) :: error_flag
         
     ! local variables
-!    type(profile_type) :: sigma_u_EC_prof
-!    type(profile_type) :: sigma_v_EC_prof
-    real(r8_), dimension(:), pointer :: zu,zv,u,v,u_mod,v_mod
-!    real(r8_), dimension(:), pointer :: sigma_u_EC, sigma_v_EC, Z_EC
+    real(r8_), dimension(:), pointer :: zu,u,u_mod
     integer   :: i,j,size,num_km_slices, km_index
-    real(r8_) :: dz, du, dv
-    real(r8_) :: u_shear_local, v_shear_local
-    real(r8_) :: u_shear_std, v_shear_std
-    real(r8_) :: u_shear_mod, v_shear_mod
-    real(r8_) :: added_u_error, added_v_error
+    real(r8_) :: dz, du
+    real(r8_) :: u_shear_local
+    real(r8_) :: u_shear_std
+    real(r8_) :: u_shear_mod
+    real(r8_) :: added_u_error
     real(r8_) :: z_min, z_max, z_start, z_end, z_mid
     real(r8_) :: z1, z2
-    real(r8_), dimension(:), pointer :: u_shear, v_shear
-    real(r8_), dimension(:), pointer :: u_shear_std_ECMWF, v_shear_std_ECMWF
+    real(r8_) :: u_val_z1, u_val_z2
+    real(r8_), dimension(:), pointer :: u_shear
+    real(r8_), dimension(:), pointer :: u_shear_std_ECMWF
     real(r8_), dimension(:), pointer :: z_shear, u_shear_prof
     real(r8_), dimension(:), pointer :: u_shear_min_prof, u_shear_plus_prof
 
     ! this might become a profile as well later on
-    real(r8_), parameter :: EM = 2._r8_
+    real(r8_), parameter :: EM = 3._r8_
     real(r8_) :: multiplier ! = sqrt(EM*EM-1._r8_)
 
     ! number of steps within each km slice 
@@ -2888,25 +3279,30 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     type(gp_plot_type) :: gp
     !logical, parameter :: debug = .true.
     logical, parameter :: debug = .false.
+!    logical :: missing_data_found
 
     ! Init
     multiplier = sqrt(EM*EM-1._r8_)
+!    missing_data_found = .false.
 
-    nullify(zu,zv,u,v,u_mod,v_mod)
-    size = get_profile_size(u_prof)
-    allocate(zu(size),u(size))
-    allocate(zv(size),v(size))
-    allocate(u_mod(size),v_mod(size))
+    nullify(zu,u,u_mod)
+    size = get_profile_size(u_or_v_prof)
+    allocate(zu(size),u(size),u_mod(size))
 
     ! retrieve data from the profile structures
-    call get_arrays(u_prof,zu,u,error_flag)
-    if (error_flag .ne. no_error) return
-    call get_arrays(v_prof,zv,v,error_flag)
-    if (error_flag .ne. no_error) return
+    call get_arrays(u_or_v_prof,zu,u,error_flag)
+    if (error_flag .ne. no_error) then
+       print *,"problem while retrieving zu,u arrays in apply_error_multiplier"
+       return
+    end if
+    
+    ! WARNING: these arrays may contain missing numbers in case of
+    ! orography, orhlos stored in the u profile !
 
     z_min = minval(zu)
     z_max = maxval(zu)
     if (debug) print *,"original: z_min = ",z_min," z_max = ",z_max
+
     ! round z limits to whole kilometers
     z_min = floor(  z_min*1.e-3_r8_)*1.e3_r8_
     z_max = ceiling(z_max*1.e-3_r8_)*1.e3_r8_
@@ -2914,15 +3310,13 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
 
     num_km_slices = floor((z_max-z_min+1)*1.e-3_r8_)
     if (debug) print *,"num_km_slices = ",num_km_slices
-    nullify(u_shear_std_ECMWF, v_shear_std_ECMWF)
-    allocate(u_shear_std_ECMWF(num_km_slices), &
-             v_shear_std_ECMWF(num_km_slices)  )
+    nullify(u_shear_std_ECMWF)
+    allocate(u_shear_std_ECMWF(num_km_slices))
 
-    ! these arrays will store the shear over each km slice
-    nullify(u_shear,v_shear)
-    allocate(u_shear(num_z_steps), v_shear(num_z_steps))
+    ! this array will store the shear over each km slice
+    nullify(u_shear)
+    allocate(u_shear(num_z_steps))
     u_shear(:) = missing_indicator_real
-    v_shear(:) = missing_indicator_real
 
     ! loop over all km slices
     get_std_loop: do i=1,num_km_slices
@@ -2936,65 +3330,92 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
        do j=1,num_z_steps
           z1 = z_start+dz*(j-1)
           z2 = z1     +dz
-          du = interpolate(u_prof,z2) - interpolate(u_prof,z1)
-          dv = interpolate(v_prof,z2) - interpolate(v_prof,z1)
-          u_shear(j) = du/dz
-          v_shear(j) = dv/dz
+          u_val_z1 = interpolate(u_or_v_prof,z1)
+          u_val_z2 = interpolate(u_or_v_prof,z2)
+          if (missing_real(u_val_z1) .or. missing_real(u_val_z2)) then
+!missing_data_found = .true.
+             u_shear(j) = missing_indicator_real
+          else
+             du = u_val_z2 - u_val_z1
+             u_shear(j) = du/dz
+          end if
        end do
+!if (missing_data_found) then
+!   print *,"TESTJOS: u_shear=",u_shear
+!   print *,"TESTJOS: calc_std(u_shear)=",calc_std(u_shear)
+!end if
 
        u_shear_std_ECMWF(i) = calc_std(u_shear)
-       v_shear_std_ECMWF(i) = calc_std(v_shear)
        if (debug) print *,"u_shear_std_ECMWF = ",u_shear_std_ECMWF(i)
-       if (debug) print *,"v_shear_std_ECMWF = ",v_shear_std_ECMWF(i)
-
     end do get_std_loop
+
+!if (missing_data_found) then
+!   print *,"TESTJOS: u_shear_std_ECMWF = ",u_shear_std_ECMWF
+!   stop 1
+!end if
 
     ! don't modify lowest value (is close to surface, so 
     ! should have small wind anyway)
     ! other alternative is start at top, but this may yield
     ! unrealistic high surface winds
+    ! However, take care of the exception that the lowest
+    ! levels are missing !
     u_mod(1) = u(1)
-    v_mod(1) = v(1)    
-    do i=2,size
-       
+    modloop: do i=2,size
+
+       if (missing_real(u(i-1))) then
+          ! take this one as starting point
+          u_mod(i) = u(i)
+          ! set previous level to missing
+          u_mod(i-1) = missing_indicator_real
+          cycle modloop
+       end if
+
+       ! safety catch (this should never happen!)
+       if (missing_real(u(i))) then
+          print *,"PROBLEMS in apply_error_multiplier algo!!!!"
+          print *,"missing number found:"
+          print *,"u(",i,") = ",u(i)
+          print *,"zu(",i,") = ",zu(i)
+          stop 1
+       end if
+
        dz = zu(i)-zu(i-1)
        du = u(i)-u(i-1)
-       dv = v(i)-v(i-1)
        if (dz .eq. 0._r8_) then
           print *,"ERROR in apply_error_multiplier: dz=0!!!"
           stop 1
        end if
        
        u_shear_local = du/dz
-       v_shear_local = dv/dz
 
        z_mid = 0.5_r8_*(zu(i)+zu(i-1))
        km_index = floor((z_mid-z_min)*1.e-3_r8_)+1
        !print *,"z_mid = ",z_mid," km_index = ",km_index
        u_shear_std = u_shear_std_ECMWF(km_index)*multiplier
-       v_shear_std = v_shear_std_ECMWF(km_index)*multiplier
        
        added_u_error = u_shear_std*gaussian_rnd_nr()
-       added_v_error = v_shear_std*gaussian_rnd_nr()
 
        u_shear_mod = u_shear_local + added_u_error
-       v_shear_mod = v_shear_local + added_v_error
 
-       u_mod(i) = u(i-1) + dz*u_shear_mod
-       v_mod(i) = v(i-1) + dz*v_shear_mod
-    end do
+       ! old wrong code:
+       !u_mod(i) = u(i-1) + dz*u_shear_mod
+
+       ! corrected code:
+       u_mod(i) = u_mod(i-1) + dz*u_shear_mod
+    end do modloop
 
     if (debug) then
        
-       call gp_init_plot(gp,error_flag,output_format="ps")
+       call gp_init_plot(gp,error_flag,output_format="png")
        call gp_set_plot_property(gp,error_flag,title="u, u_mod and shear")!,&
 !            xrange=(/-35._r8_,35._r8_/))
        call gp_add_dataset(gp,u,zu,error_flag,name="u-component",&
             datastyle=DataStyle_Lines,linecolor=gp_color_green)
-       call gp_add_dataset(gp,u_mod,zu,error_flag,name="u-component",&
+       call gp_add_dataset(gp,u_mod,zu,error_flag,name="modified u-component",&
             datastyle=DataStyle_Lines,linecolor=gp_color_blue)
 
-       dz = zv(2)-zv(1)
+       dz = zu(2)-zu(1)
        nullify(z_shear, u_shear_prof, u_shear_min_prof, u_shear_plus_prof)
        allocate(z_shear(size-1), u_shear_prof(size-1), &
                 u_shear_min_prof(size-1), u_shear_plus_prof(size-1))
@@ -3016,18 +3437,6 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
             0.5_r8_*(zu(1:size-1)+zu(2:size)),&
             error_flag,name="modified u-shear (*10*dz)",&
             datastyle=DataStyle_Lines,linecolor=gp_color_blue)
-
-       !call gp_add_dataset(gp,&
-       !     u_shear_std_ECMWF*10._r8_*dz,&
-       !     (/ (z_min+1.e3_r8_*(i-0.5_r8_),i=1,num_km_slices) /),&
-       !     error_flag,name="+u-shear_std (*10*dz)",&
-       !     datastyle=DataStyle_Lines,linecolor=gp_color_red)
-       !call gp_add_dataset(gp,&
-       !     u_shear_std_ECMWF*(-10._r8_)*dz,&
-       !     (/ (z_min+1.e3_r8_*(i-0.5_r8_),i=1,num_km_slices) /),&
-       !     error_flag,name="-u-shear_std (*10*dz)",&
-       !     datastyle=DataStyle_Lines,linecolor=gp_color_red)
-
        call gp_add_dataset(gp,u_shear_min_prof*10._r8_*dz,z_shear,&
             error_flag,name="+u-shear+std (*10*dz)",&
             datastyle=DataStyle_Lines,linecolor=gp_color_red)
@@ -3039,7 +3448,7 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
        call gp_close_plot(gp)
     end if
 
-    call init_profile(u_prof_mod,&
+    call init_profile(u_or_v_prof_mod,&
          zu,u_mod,size,&
          "modified u wind profile (using error multiplier method)",&
          error_flag,SkipMissingData=.true.,&
@@ -3047,26 +3456,12 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
          extrapolation_type_down=extrap_type_edgeval,&
          extrapolation_type_up=extrap_type_edgeval)
     if (error_flag .ne. no_error) then
-       print *,"apply_error_multiplier: initialising u_prof_mod profile failed"
-       return
-    end if
-
-    call init_profile(v_prof_mod,&
-         zv,v_mod,size,&
-         "modified v wind profile (using error multiplier method)",&
-         error_flag,SkipMissingData=.true.,&
-         interpolation_type=interp_type_spline,&
-         extrapolation_type_down=extrap_type_edgeval,&
-         extrapolation_type_up=extrap_type_edgeval)
-    if (error_flag .ne. no_error) then
-       print *,"apply_error_multiplier: initialising v_prof_mod profile failed"
+       print *,"apply_error_multiplier: initialising u_or_v_prof_mod profile failed"
        return
     end if
 
     ! clean up
-    deallocate(zu,zv,u,v,u_mod,v_mod)
-    deallocate(u_shear,v_shear)
-    deallocate(u_shear_std_ECMWF,v_shear_std_ECMWF)
+    deallocate(zu,u,u_mod,u_shear,u_shear_std_ECMWF)
 
     return
 
@@ -3081,9 +3476,9 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
                                          " <rangebindef_filename>]"
     print *,"            [--AccdPrintSignal <profnr> <binnr>]"
     print *,"            [--NoPoissonNoise]"
+    print *,"            [--NoErrorMultiplier]"
 
   end subroutine PrintUsage
-
     !  #]
   !-------------------
   ! some small helper functions
@@ -3095,23 +3490,34 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     
     ! local variables
     real(r8_) :: sum, mean, var
-    integer   :: n,i
+    integer   :: n,i, num_valid_points
 
     n = size(x)
+    std = missing_indicator_real
 
     ! calculate the mean
     sum = 0._r8_
+    num_valid_points = 0
     do i=1,n
-       sum = sum + x(i)
+       if (.not. missing_real(x(i))) then
+          num_valid_points = num_valid_points + 1
+          sum = sum + x(i)
+       end if
     end do
-    mean = sum/n
+
+    ! abort and return missing in case no valid data was found
+    if (num_valid_points .eq. 0) return
+
+    mean = sum/num_valid_points
 
     ! calculate the variance
     sum = 0._r8_
     do i=1,n
-       sum = sum + (x(i)-mean)**2
+       if (.not. missing_real(x(i))) then
+          sum = sum + (x(i)-mean)**2
+       end if
     end do
-    var = sum/n
+    var = sum/num_valid_points
 
     ! calculate the standard deviation
     std = sqrt(var)

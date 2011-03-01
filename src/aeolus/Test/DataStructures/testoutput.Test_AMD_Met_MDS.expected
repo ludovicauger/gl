@@ -10,14 +10,21 @@ Output to stdout was:
  Met_MDS [seems not associated]
  next try, after allocating this MDS
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -29,15 +36,21 @@ Output to stdout was:
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -49,10 +62,15 @@ Output to stdout was:
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC

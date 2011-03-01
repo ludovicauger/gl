@@ -1,13 +1,5 @@
 SUBROUTINE SUFPIOS
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMFPIOS , ONLY : NFPXFLD
-
-#ifdef DOC
-
 !**** *SUFPIOS* - SET UP FULLPOS I/O SCHEME
 
 !     Purpose.   TO SET UP COMMMON BLOCK YOMFPIOS WHICH CONTAINS   -
@@ -56,7 +48,12 @@ USE YOMFPIOS , ONLY : NFPXFLD
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMFPIOS , ONLY : NFPXFLD
 
 IMPLICIT NONE
 

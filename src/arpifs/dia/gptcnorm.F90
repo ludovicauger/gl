@@ -1,9 +1,6 @@
 SUBROUTINE GPTCNORM(LDGPTCNORM,KU,KF,KDGLN,KDGLX,KPROM,KDLSUR,&
  & KROF0,KLONG,CDF,PF)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 !**** *GPTCNORM*   - PRINTS NORMS ON GRID-POINT VALUES OF TRANSMISSION
 !                    COEFFICIENTS
 
@@ -52,10 +49,15 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        Original : FEB 1999
 !        Modified 99-07-20 by K. YESSAD: protect SQRT to avoid argument<0.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
 !     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
+! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGLN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGLX 
@@ -67,9 +69,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KROF0(KDGLN:KDGLX)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLONG(KDGLN:KDGLX) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PF(KPROM,1:KF) 
-
-!     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: ILONG
 INTEGER(KIND=JPIM) :: ILONT
 INTEGER(KIND=JPIM) :: IROF0

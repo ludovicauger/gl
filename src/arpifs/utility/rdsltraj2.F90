@@ -1,4 +1,4 @@
-SUBROUTINE RDSLTRAJ2 (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
+SUBROUTINE RDSLTRAJ2 (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
  & PUT95,PVT95,PSPNLT95,PUL95,PVL95,&
  & PSPL95,PUL05,PVL05,PSPL05,&
  & PURL05,PVRL05,PURL5,PVRL5,PUSI5,PVSI5,&
@@ -15,8 +15,7 @@ SUBROUTINE RDSLTRAJ2 (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS,&
 !        *CALL* *RDSLTRAJ2(...)*
 
 !        Explicit arguments :  KSTEP   - time step            (input)
-!        --------------------  KPCT    - packet number        (input)
-!                              KSTA    - start adress         (input)
+!        --------------------  KSTA    - start adress         (input)
 !                              KEND    - end adress           (input)
 !                              KJUMP   - offset into gp array (input)
 !                              KFIELDS - number of fields     (input)
@@ -63,7 +62,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KJUMP 
-INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUT95(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVT95(NPROMA) 

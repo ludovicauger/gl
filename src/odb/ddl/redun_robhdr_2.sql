@@ -14,5 +14,6 @@ CREATE VIEW redun_robhdr_2 AS
          body.len,                     // r/o
   FROM   timeslot_index, index, hdr
   WHERE	 obstype IN ($synop, $dribu, $temp, $paob)
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR
+(timeslot@timeslot_index == $tslot))
 ;

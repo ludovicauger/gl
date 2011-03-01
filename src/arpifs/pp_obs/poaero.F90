@@ -1,12 +1,5 @@
 SUBROUTINE POAERO(PZ,PT,PUW,PVW,PTROP,PTROT,PUJET,PVJET,PJET,&
- & PNIVP,KDIM,KBEGIN,KEND,KMX,KPOL,KPOL2)  
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RG
-
-#ifdef DOC
+ & PNIVP,KDIM,KBEGIN,KEND,KMX,KPOL2)  
 
 !**** *POAERO*  - POST-PROCESSING FOR AERONAUTICS
 
@@ -31,7 +24,6 @@ USE YOMCST   , ONLY : RG
 !         KBEGIN : number of the point where calculations are beginning
 !         KEND   : number of the points where calculations are ending
 !         KMX    : number of levels in a vertical column
-!         KPOL   : interpolation type for tropopause (not used)
 !         KPOL2  : interpolation for the wind, from 1 to 5
 
 !               OUTPUT :
@@ -71,13 +63,17 @@ USE YOMCST   , ONLY : RG
 !        Modified : ??-??-?? J.Latour ?? tidied up by M.Hamrud
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 !      Values currently admitted :
 !      KPOL2, ICRIT =
 !        4,     2
 
 !  ICRIT  = tropopause detection criteria
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : RG
 
 IMPLICIT NONE
 
@@ -95,7 +91,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJET(KDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNIVP(KDIM,KMX) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBEGIN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
-INTEGER(KIND=JPIM)               :: KPOL ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KPOL2 
 REAL(KIND=JPRB) :: PPDIFF
 REAL(KIND=JPRB) :: PPEPS

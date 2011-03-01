@@ -1,0 +1,50 @@
+%manual
+  Interpolate the forcing sensitivity file. This file
+  will later be used to perturb the tendencies (fcJ9).
+
+DEPENDS ON
+  J9:  The adjoint diagnostic funtions 
+
+CONSOLE
+  This script is only in the test version of suite "sens"
+
+METAPS
+  Under construction
+
+  Leave it with me...
+
+  NOTICE: This task uses the name of the task for decision making
+          (but not suite/family)
+%end
+%include <qsub.h>
+%include <qsub_parserial.h>
+# QSUB -lT 1000
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+cd $TMPDIR
+
+#==========================================================================
+
+date=$(substring $BASETIME 3 8)
+hour=$(substring $BASETIME 9 10)
+task=`echo $TASK | cut -c6-7`
+
+#==========================================================================
+#  We link the absolute only in the first experiment and only if it is
+#  not already there
+#==========================================================================
+
+typeset -Z2 niter=$SENSITER
+
+spint -i $WDIR/MIs${niter}${task} -o $WDIR/shfc${task}_f \
+        -r $SENSFCRES
+
+%include <endt.h>
+%include <step2.h>

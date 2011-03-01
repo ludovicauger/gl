@@ -1,4 +1,5 @@
       SUBROUTINE grib_info(kunit, kinfo, kinfo_len, kret)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 

@@ -6,8 +6,10 @@ program Test_Meas_Map
   !     Modifications:
   !       16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !       24-Jul-2008 J. de Kloe added test call to LogWrite_Meas_Map
-  !
-  !  #]                                                                         
+  !       17-Mar-2009 J. de Kloe removed IntAuc type for the test row/col data
+  !                              to prevent g95 from issuing warnings for
+  !                              precision loss on them
+  !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Meas_Map, only: Meas_Map_type, Init_Meas_Map, &
@@ -24,25 +26,25 @@ program Test_Meas_Map
   TYPE(Meas_Map_type) :: Map
   integer             :: error_flag, i
   integer(IntAl)      ::c_bytesize
-  integer(IntAuc), dimension(82), parameter :: rowdata1 = &
+  integer, dimension(82), parameter :: rowdata1 = &
        (/5,6,7,8,9,10,11,8,8,8,8,5,6,7,8,9,10,11,&                      ! H
          5,6,7,8,9,10,11, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8,11,11,11,11,11,& ! E
           5, 6, 7, 8, 9,10,11,11,11,11,11,11, &                         ! L
           5, 6, 7, 8, 9,10,11,11,11,11,11,11, &                         ! L
           5, 5, 5, 5, 6, 7, 8, 9,10,11,11,11,11,10, 9, 8, 7, 6/)        ! O
-  integer(IntAuc), dimension(82), parameter :: coldata1 = &
+  integer, dimension(82), parameter :: coldata1 = &
        (/2,2,2,2,2, 2, 2,3,4,5,6,7,7,7,7,7, 7, 7,&                      ! H
          9,9,9,9,9, 9, 9,10,11,12,13,14,10,11,12,13,14,10,11,12,13,14,& ! E
          16,16,16,16,16,16,16,17,18,19,20,21,&                          ! L
          23,23,23,23,23,23,23,24,25,26,27,28,&                          ! L
          34,33,32,31,30,30,30,30,30,31,32,33,34,35,35,35,35,35/)        ! O
-  integer(IntAuc), dimension(87), parameter :: rowdata2 = &
+  integer, dimension(87), parameter :: rowdata2 = &
        (/14,15,16,17,18,19,20,19,18,19,20,19,18,17,16,15,14,&           ! W
          14,14,14,14,15,16,17,18,19,20,20,20,20,19,18,17,16,15,&        ! O
          14,15,16,17,18,19,20,14,14,14,14,15,16,17,17,17,17,18,19,20,&  ! R
          14,15,16,17,18,19,20,20,20,20,20,20,&                          ! L
          14,15,16,17,18,19,20,14,14,14,14,20,20,20,20,15,16,17,18,19/)  ! D
-  integer(IntAuc), dimension(87), parameter :: coldata2 = &
+  integer, dimension(87), parameter :: coldata2 = &
        (/21,21,21,21,21,22,23,24,25,26,27,28,29,29,29,29,29,&           ! W
          35,34,33,32,31,31,31,31,31,32,33,34,35,36,36,36,36,36,&        ! O
          38,38,38,38,38,38,38,39,40,41,42,43,43,39,40,41,42,41,42,43,&  ! R

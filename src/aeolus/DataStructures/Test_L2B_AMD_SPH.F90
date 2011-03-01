@@ -9,6 +9,7 @@ program TestL2B_AMD_SPH
   !    24-Apr-2007 J. de Kloe  added test for GetByteSize_AMD_SPH_KVT
   !    24-Apr-2007 J. de Kloe  phase out the SummaryVars code
   !    16-Jan-2008 J. de Kloe  phase out integer kind i_ 
+  !    02-Apr-2009 D. Tan      Input_DSD_Filenames in Init_L2B_AMD_SPH
   !
   !  #] 
   !  #[ modules used
@@ -16,19 +17,27 @@ program TestL2B_AMD_SPH
   USE L2B_AMD_SPH, only: L2B_AMD_SPH_type, Init_L2B_AMD_SPH, &
                          Print_L2B_AMD_SPH, Delete_L2B_AMD_SPH, &
                          GetByteSize_AMD_SPH_KVT
+  USE DataSetDescriptor, only: maxlen_dsd_filename=>maxlen_filename
   USE ErrorHandler, only: no_error, program_abort
   !  #]
   !  #[ variables
   implicit none
   TYPE(L2B_AMD_SPH_type), pointer :: test_L2B_AMD_SPH
   integer :: error_flag, size
+  integer :: i
+  character(maxlen_dsd_filename), dimension(10) :: input_dsd_filenames
+  !TODO: generalize 10 to max_amd_input_dsds
   !  #]
   !  #[ program code
   ! init
   nullify(test_L2B_AMD_SPH)
 
+  DO i=1,10 ! max_amd_input_dsds
+    input_dsd_filenames(i)="[Undefined]"
+  END DO
+
   print *,"first try ..."
-  call Init_L2B_AMD_SPH(test_L2B_AMD_SPH, error_flag)
+  call Init_L2B_AMD_SPH(test_L2B_AMD_SPH, input_dsd_filenames, error_flag)
   ! ignore this error, since it was deliberately added
   !IF (error_flag .ne. no_error) &
   !     call program_abort(error_flag,"Init_L2B_AMD_SPH")
@@ -40,7 +49,7 @@ program TestL2B_AMD_SPH
   allocate(test_L2B_AMD_SPH)
 
   print *,"second try ..."
-  call Init_L2B_AMD_SPH(test_L2B_AMD_SPH, error_flag)
+  call Init_L2B_AMD_SPH(test_L2B_AMD_SPH, input_dsd_filenames, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_L2B_AMD_SPH")
   call print_L2B_AMD_SPH(test_L2B_AMD_SPH, error_flag)

@@ -14,7 +14,7 @@ FUNCTION fcserf(P_X)
 
 !     fcserf(P_X) 
 !     WHERE P_X      = Argument.
-!     
+
 !     fcserf is called from gpscalc_alpha, gpscalc_alphatl and gpacalc_alphaad
 
 !**   METHOD

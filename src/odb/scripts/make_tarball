@@ -75,6 +75,9 @@ trap 'echo "Received signal, aborting ..."; kill_bill; exit 1' 1 2 3 15
 #                                             ecsort -> ecsort_mix, strhandler -> strhandler_mod, distio -> distio_mix
 #                               25-Sep-2008 : changed directory name grib_io --> programs
 #                                             ifs/setup/suevents.F90 --> ifs/setup/su_events.F90
+#                               14-Oct-2009 : add /ifs/module/yomgem.F90 ifs/module/yomleg.F90 ifs/module/yommp.F90
+#                                             ifs/functions/fcobs.h
+#                                             needed by grid_nearest
 #
 
 set -eu
@@ -333,7 +336,11 @@ function libifs {
   echo "Creating contribution for $lib ..."
   typeset f
   for f in     "ifs/common/*.h" \
+               "ifs/function/fcobs.h" \
                "ifs/module/yomdb.F90" \
+               "ifs/module/yomgem.F90" \
+               "ifs/module/yomleg.F90" \
+               "ifs/module/yommp.F90" \
                "ifs/module/yomtvrad.F90" \
                "ifs/module/parcma.F90" \
                "ifs/module/pardimo.F90" \

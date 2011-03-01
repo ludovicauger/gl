@@ -1,12 +1,5 @@
 SUBROUTINE SUJBCOV
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
-USE YOMJG    , ONLY : LJBTEST  ,LJBENER  ,NJBVERB
-USE YOMLUN   , ONLY : NULOUT
-
-#ifdef DOC
 !**** *SUJBCOV* - Setup of the background error constraint Jb
 
 !     Purpose. Set up the error covariance model.
@@ -46,7 +39,12 @@ USE YOMLUN   , ONLY : NULOUT
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YOMJG    , ONLY : LJBTEST  ,LJBENER  ,NJBVERB
+USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
@@ -121,7 +119,7 @@ ENDIF
 CALL SUJBCOR(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
  & ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 !     Set up standard error profiles
-CALL SUJBSTD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
+CALL SUJBSTD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
  & ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 
 !        3. Postprocessing

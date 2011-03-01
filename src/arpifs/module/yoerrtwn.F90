@@ -15,7 +15,6 @@ INTEGER(KIND=JPIM) , DIMENSION(16) :: NSPB
 REAL(KIND=JPRB) , DIMENSION(16) :: DELWAVE
 
 REAL(KIND=JPRB) , DIMENSION(181,16) :: TOTPLNK
-REAL(KIND=JPRB) , DIMENSION(181)    :: TOTPLK16
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE ** RRTM LW RADIATION **
@@ -31,6 +30,5 @@ REAL(KIND=JPRB) , DIMENSION(181)    :: TOTPLK16
 ! WAVENUM2: REAL    : Higher wavenumber spectral limit
 ! DELWAVE : REAL    : Spectral interval width
 ! TOTPLNK : REAL    :
-! TOTPLK16: REAL    :
 !     -----------------------------------------------------------------
 END MODULE YOERRTWN

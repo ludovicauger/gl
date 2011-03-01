@@ -1,6 +1,6 @@
-SUBROUTINE GPPREFTL(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,&
+SUBROUTINE GPPREFTL(KPROMA,KSTART,KPROF,KFLEV,&
  & PALPH,PRESH,PRESF,&
- & PALPH5,PRESH5,PRESF5)  
+ & PALPH5,PRESH5)  
 
 !**** *GPPREFTL* - Computes full level pressure, tangent linear
 
@@ -10,9 +10,9 @@ SUBROUTINE GPPREFTL(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *GPPREFTL(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH
+!        *CALL* *GPPREFTL(KPROMA,KSTART,KPROF,KFLEV,
 !                       ,PALPH,PRESH,PRESF
-!                       ,PALPH5,PRESH5,PRESF5)
+!                       ,PALPH5,PRESH5)
 
 !        Explicit arguments :
 !        --------------------
@@ -22,14 +22,12 @@ SUBROUTINE GPPREFTL(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,&
 !                              KFLEV     : VERT. DIMENSIONING
 !                              PRESH(KPROMA,0:KFLEV) - HALF LEVEL PRESSURE
 !                              PRESF(KPROMA,KFLEV)   - FULL LEVEL PRESSURE
-!                              PVAH(KFLEV),PVBH(KFLEV)- VERTICAL COORDINATE
 !                              PALPH (KPROMA,KFLEV)  - COEFF OF THE HYDROST
 !                              PRESH(KPROF,0:KFLEV) - HALF LEVEL PRESSURE
 !                              PRESF(KPROF,KFLEV)   - FULL LEVEL PRESSURE
 
 !                              PALPH5(KPROMA,KFLEV)  - COEFF OF THE HYDROST
 !                              PRESH5(KPROMA,0:KFLEV)- HALF LEVEL PRESSURE
-!                              PRESF5(KPROMA,KFLEV)  - FULL LEVEL PRESSURE
 
 !        Implicit arguments :  None.
 !        --------------------
@@ -90,14 +88,11 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)                  :: PVAH(0:KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVBH(0:KFLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)                  :: PRESF5(KPROMA,KFLEV) ! Argument NOT used
 
 !     ------------------------------------------------------------------
 

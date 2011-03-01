@@ -1,1 +1,0 @@
-../ddl/robhdr_gp_put_ssmi.sql

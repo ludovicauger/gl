@@ -47,6 +47,8 @@ Module rttov_const
   !  1.22  04/03/2008  Made min hard limit > zero (R Saunders)
   !  1.23  14/04/2008  Added SSM/T2 (R Saunders)
   !  1.24  02/06/2008  Changed mixing ratio for CO (R Saunders)
+  !  1.26  29/01/2009  Add Kalpana and FY-3 (R Saunders)
+  !        15/04/2009 extent for consitency with yomtvrad.F90 (Qifeng Lu)
   !
   !1.1 general
   !-----------
@@ -137,7 +139,7 @@ Module rttov_const
   !----------------------------------------
 
   !platform id codes
-  Integer(Kind=jpim), Parameter :: nplatforms = 20
+  Integer(Kind=jpim), Parameter :: nplatforms = 23
   Integer(Kind=jpim), Parameter :: &
        & platform_id_noaa     = 1, &
        & platform_id_dmsp     = 2, &
@@ -158,14 +160,18 @@ Module rttov_const
        & platform_id_npoess   = 17, &
        & platform_id_gifts    = 18, &
        & platform_id_xxxxx    = 19, &
-       & platform_id_meghatr  = 20 
+       & platform_id_meghatr  = 20, &
+       & platform_id_kalpana  = 21, &
+       & platform_id_insat_3d = 22, &
+       & platform_id_fy3      = 23
 
   !platform names
   Character (len=8), Parameter :: platform_name(nplatforms) = &
        & (/ 'noaa    ', 'dmsp    ', 'meteosat', 'goes    ', 'gms     ', &
           & 'fy2     ', 'trmm    ', 'ers     ', 'eos     ', 'metop   ', &
           & 'envisat ', 'msg     ', 'fy1     ', 'adeos   ', 'mtsat   ', &
-          & 'coriolis', 'npoess  ', 'gifts   ', 'xxxxxxxx', 'meghatr '/) 
+          & 'coriolis', 'npoess  ', 'gifts   ', 'xxxxxxxx', 'meghatr ', &
+          & 'kalpana ', 'insat_3d', 'fy3     '/)
 
   !instrument id codes
   Integer(Kind=jpim), Parameter :: &
@@ -204,10 +210,16 @@ Module rttov_const
        & inst_id_ssmt1  = 32, &
        & inst_id_ssmt2  = 33, &
        & inst_id_saphir = 34, &
-       & inst_id_madras = 35 
+       & inst_id_madras = 35, &
+       & inst_id_kavhrr = 37, &
+       & inst_id_iimager= 38, &
+       & inst_id_isoundr= 39, &
+       & inst_id_mwts   = 40, &
+       & inst_id_mwhs   = 41, &
+       & inst_id_iras   = 42, &
+       & inst_id_mwri   = 43
 
-
-  Integer(Kind=jpim), Parameter :: ninst = 36
+  Integer(Kind=jpim), Parameter :: ninst = 44
   ! List of instruments  !!!! HIRS is number 0
   Character (len=8), Dimension(0:ninst-1),parameter :: inst_name =       &
         & (/ 'hirs    ', 'msu     ', 'ssu     ', 'amsua   ', 'amsub   ',  &
@@ -217,7 +229,8 @@ Module rttov_const
            & 'mviri   ', 'seviri  ', 'imager  ', 'sounder ', 'imager  ',  &
            & 'vissr   ', 'mvisr   ', 'cris    ', 'cmis    ', 'viirs   ',  &
            & 'windsat ', 'gifts   ', 'ssmt1   ', 'ssmt2   ', 'saphir  ',  &
-           & 'madras  '   /) 
+           & 'madras  ', '        ', 'kavhrr  ', 'iimager ', 'isoundr ',  &
+           & 'mwts    ', 'mwhs    ', 'iras    ', 'mwri    ' /)
 
 
   !1.4 Coefficient file Section names
@@ -325,8 +338,8 @@ Module rttov_const
   !1.9 Hard limits for control of input profile
   !--------------------------------------------
   ! Temperature
-  Real(Kind=jprb), Parameter :: tmax   = 400.0_JPRB       ! degK
-  Real(Kind=jprb), Parameter :: tmin   = 90.0_JPRB        ! degK
+  Real(Kind=jprb), Parameter :: tmax   = 450.0_JPRB       ! degK
+  Real(Kind=jprb), Parameter :: tmin   = 40.0_JPRB        ! degK
   ! Water Vapour
   Real(Kind=jprb), Parameter :: qmax   = 0.60E+06_JPRB    ! ppmv 0.373_JPRB kg/kg
   Real(Kind=jprb), Parameter :: qmin   = 0.00_JPRB        ! ppmv
@@ -349,10 +362,10 @@ Module rttov_const
   Real(Kind=jprb), Parameter :: clwmax = 1.0_JPRB         ! kg/kg
   Real(Kind=jprb), Parameter :: clwmin = 0.0_JPRB         ! kg/kg
   ! Surface Pressure
-  Real(Kind=jprb), Parameter :: pmax   = 1150.0_JPRB      ! surface pressure hPa
-  Real(Kind=jprb), Parameter :: pmin   = 400.0_JPRB       ! hPa
+  Real(Kind=jprb), Parameter :: pmax   = 1200.0_JPRB      ! surface pressure hPa
+  Real(Kind=jprb), Parameter :: pmin   = 100.0_JPRB       ! hPa
   ! Surface Wind
-  Real(Kind=jprb), Parameter :: wmax   =  100.0_JPRB      ! surface wind speed (m/s)
+  Real(Kind=jprb), Parameter :: wmax   =  250.0_JPRB      ! surface wind speed (m/s)
   ! Zenith Angle
   Real(Kind=jprb), Parameter :: zenmax = 75.0_JPRB        ! zenith angle (Deg) = secant 3.86_JPRB
   ! Cloud Top Pressure
@@ -408,7 +421,7 @@ Module rttov_const
   ! Minimum cloud cover processed by rttov_scatt
   Real(Kind=jprb), Parameter :: ccthres = 0.05_JPRB 
   ! Minimum single scattering albedo processed by rttov_scatt
-  Real(Kind=jprb), Parameter :: min_ssa = 1.0E-08_JPRB
+  Real(Kind=jprb), Parameter :: min_ssa = 1.0E-03_JPRB
   ! Rain density (g.m-3)
   Real(Kind=jprb), Parameter :: rho_rain = 1.0_JPRB
   ! Snow density (g.m-3)

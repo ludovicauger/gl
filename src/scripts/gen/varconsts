@@ -1,0 +1,338 @@
+:
+#varconsts            version:  20100526
+set  -euxv
+
+#=======================================================================
+#
+#     Script varconsts
+#     ----------------
+#
+#     Purpose     : Link the constant files for the variational analysis
+#     -------
+#
+#     Usage       : varconsts [-m mode] -u uptraj
+#     -----
+#
+#     Parameters  : -u - uptraj = trajectory update number
+#     ----------    -m - mode = 'traj' for all links (default)
+#                   
+#
+#=======================================================================
+
+link_rttov_coeffs(){
+  set -ex
+  ln -sf $DATA/sat/rttov/rtcoef* .
+  ln -sf $DATA/sat/rttov/sccldcoef* .
+}
+typeset -fx link_rttov_coeffs
+
+
+set  +v
+
+USAGE="$0 [-m mode] -u uptraj"
+
+errflg=0
+uptraj=
+mode=traj
+
+while getopts m:u: option
+do
+  case $option in
+    m) mode=$OPTARG;;
+    u) uptraj=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ "$uptraj" = "" ]] ; then
+  echo $USAGE >&2
+  echo "-u uptraj, trajectory update number, must be supplied"
+  exit 2
+fi
+
+#=======================================================================
+#   Setup GEMS script and namelist variables
+#=======================================================================
+
+. gems_setup
+
+export LFSOBS=${LFSOBS:=false}
+if [[ $mode = traj && ($uptraj -eq 0 || $uptraj -eq 999) ]] ; then
+
+#=======================================================================
+#  Forecast sensitivity to observations
+#=======================================================================
+
+  if [[ $LFSOBS = true ]] ; then
+    rm -f sensgrad
+    ln -s $WDIR/sensgrad  sensgrad
+  fi
+
+#=======================================================================
+#   Radiative transfer coefficients, 1DVAR control files and
+#   bias/scan files
+#=======================================================================
+
+# Background error files
+# ----------------------
+
+  rm  -f  sigmab.dat
+  ln  -s  $DATA/sat/sigmab   sigmab.dat
+
+  rm  -f  correl.dat
+  ln  -s  $DATA/sat/correl   correl.dat
+
+# RTTOV coefficient files 
+# -----------------------
+
+  link_rttov_coeffs &
+
+# All-sky microwave error and coefficient files 
+# ---------------------------------------------
+
+  for sensid in 8 10 11 13 14 15; do
+    odvname=mwave_error_dmsp_${sensid}_ssmi.dat
+    ln -f -s $DATA/sat/${odvname} $odvname
+  done
+
+  for satsens in eos_1_amsr eos_2_amsr dmsp_16_ssmis trmm_1_tmi \
+          dmsp_17_ssmis dmsp_18_ssmis coriolis_1_windsat fy3_1_mwri; do
+    odvname=mwave_error_${satsens}.dat
+    ln -f -s $DATA/sat/${odvname} ${odvname}
+  done
+
+  for sens in dmsp_ssmi dmsp_ssmis trmm_tmi eos_amsr fy3_mwri coriolis_windsat; do
+    odvname=mietable_${sens}.bin
+    ln -f -s $DATA/sat/$odvname  ${odvname}
+  done
+
+# Cost limit files
+# ----------------
+
+  rm  -f  cstlim_noaa.dat  
+  ln  -s  $DATA/sat/cstlim_noaa cstlim_noaa.dat
+
+# Channel specification files
+# ---------------------------
+
+  rm  -f  chanspec_noaa.dat
+  ln  -s  $DATA/sat/chanspec_noaa chanspec_noaa.dat
+
+  rm  -f  iasichannels
+  ln  -s  $DATA/sat/iasichannels iasichannels
+
+# Cloud Detection Files
+# -----------------------
+
+  rm -f AIRS_CLDDET.NL IASI_CLDDET.NL
+  if [[ $BASETIME -ge 2008102900 ]] ; then
+    ln -s $XDATA/sat/AIRS_CLDDET.NL_20081029 AIRS_CLDDET.NL
+  else
+    ln -s $XDATA/sat/AIRS_CLDDET.NL AIRS_CLDDET.NL
+  fi
+  ln -s $DATA/sat/IASI_CLDDET.NL IASI_CLDDET.NL
+
+# Measurement error files
+# -----------------------
+
+  rm  -f  rmtberr_noaa.dat
+  ln  -s  $DATA/sat/rmtberr_noaa rmtberr_noaa.dat
+
+  rm  -f  rmtberr_airs.dat
+  ln  -s  $DATA/sat/rmtberr_airs rmtberr_airs.dat
+
+  rm  -f  rmtberr_iasi.dat
+  ln  -s  $DATA/sat/rmtberr_iasi rmtberr_iasi.dat
+
+# Bias files
+# ----------
+
+  rm -f amv_bias_info
+  ln -s $DATA/sat/amv_bias_info amv_bias_info
+
+  rm -f bcor_reo3
+  ln -s $DATA/sat/bcor_reo3 bcor_reo3
+
+  if [[ $LGHG = true ]] ; then
+    rm -f bcor_ch4
+    ln -s $DATA/sat/bcor_ch4 bcor_ch4
+  fi
+
+  if [[ $LGRG = true ]] ; then
+    rm -f grg_fintwb
+    ln -s $DATA/grg_fintwb grg_fintwb
+  fi
+#=======================================================================
+# REO3 thinning file
+#=======================================================================
+
+  rm -f thin_reo3
+  ln -s $DATA/sat/thin_reo3 thin_reo3
+
+#=======================================================================
+#   SSMI 1DVAR coefficients files.
+#   There are special files for ERA40 bad channel dates.
+#=======================================================================
+
+  rm  -f FILCOVB
+  rm  -f FILBIASO_SSMI FILCMIX_SSMI FILCOVO_SSMI FILCWAT_SSMI
+  rm  -f FILBIASO_TMI  FILCMIX_TMI  FILCOVO_TMI  FILCWAT_TMI 
+  ln  -s $DATA/sat/filcovb   FILCOVB
+  ln  -s $DATA/sat/filbiaso_ssmi  FILBIASO_SSMI
+  ln  -s $DATA/sat/filcmix_ssmi   FILCMIX_SSMI
+  ln  -s $DATA/sat/filcwat_ssmi   FILCWAT_SSMI
+  ln  -s $DATA/sat/filbiaso_tmi   FILBIASO_TMI
+  ln  -s $DATA/sat/filcmix_tmi    FILCMIX_TMI
+  ln  -s $DATA/sat/filcovo_tmi    FILCOVO_TMI
+  ln  -s $DATA/sat/filcwat_tmi    FILCWAT_TMI
+
+  if   [[ $BASETIME -ge 1992010100  ||  $BASETIME -lt 1989010600 ]] ; then
+    ln  -s $XDATA/sat/filcovo_ssmi        FILCOVO_SSMI
+  elif [[ $BASETIME -ge 1991020100  &&  $BASETIME -lt 1991110800 ]] ; then
+    ln  -s $XDATA/sat/filcovo_ssmi_bad67  FILCOVO_SSMI
+  else
+    ln  -s $XDATA/sat/filcovo_ssmi_bad6   FILCOVO_SSMI
+  fi
+
+#=======================================================================
+#   ozone chemistry files
+#=======================================================================
+
+  for i in $XDATA/$IFS_CYCLE/climate/* ; do
+    ires=$(basename $i)
+    if [ $( print $ires | grep '^[0-9]' ) ] ; then
+      rm  -f $ires
+      ln -s $i $ires
+    fi
+  done
+
+#=======================================================================
+#   Radiosonde height observation error correlation coefficients
+#=======================================================================
+
+  rm  -f  rszcoef_fmt
+  ln  -s $DATA/an/rszcoef_fmt  rszcoef_fmt
+
+#=======================================================================
+#   Background error covariances.
+#   Background error balance operators.
+#   Climatological standard deviations for use in the error growth model.
+#=======================================================================
+
+  rm  -f  stabal96.cv stabal96.bal stdev_of_climate wavelet.cv
+
+  ln  -s $DATA/an/wavelet_T$(eval echo '$'RESOLINC_$uptraj)_L${LEVELS}.cv    wavelet.cv
+  ln  -s $DATA/an/stabal96.cv   stabal96.cv
+  ln  -s $DATA/an/stabal96.bal  stabal96.bal
+
+  month=$( echo $BASETIME | cut -c5-6 )
+  ln -s $XDATA/an/stdev_of_climate/m$month stdev_of_climate
+
+  if [[ $LWEAK4DVAR = true  && $LEDFAMILY != true ]] ; then
+    rm -f moderr.cov
+    ln -s $DATA/an/moderr.cov moderr.cov
+  fi
+
+#=======================================================================
+#   NeuroFlux and Jacobians for the linearized longwave radiation
+#=======================================================================
+
+# Specify number of levels to be used in neural network as a function of 
+# actual vertical resolution (interpolation if not the same).
+
+  case $LEVELS in
+    19) LEVELS_NEUR=31 ;;
+    40) LEVELS_NEUR=50 ;;
+    62) LEVELS_NEUR=60 ;;
+    91) LEVELS_NEUR=60 ;;
+    *)  LEVELS_NEUR=$LEVELS ;;
+  esac
+
+  rm  -f  dataneur${LEVELS_NEUR}.bin  datadfsdx$LEVELS.bin
+  ln  -s $DATA/an/neuroflux_l${LEVELS_NEUR}  dataneur${LEVELS_NEUR}.bin
+  ln  -s $DATA/an/radjacobian_l$LEVELS  datadfsdx$LEVELS.bin
+
+  rm  -f rtable*
+  ln  -s $DATA/ifs/rtable* .
+
+#=======================================================================
+#   Fetch date-dependent ERA40 radiosonde temperature bias correction
+#   file 
+#=======================================================================
+
+  if [[ $OBPATH = era40  ||  $RSTBIAS_TS = true ]] ; then
+    getbias  -m rst    -o $WDIR/rs_bias_T_table2
+    chmod u+w $WDIR/rs_bias_T_table2
+  fi
+
+#=======================================================================
+#   Fetch date-dependent ERS-2 scatterometer CMOD and bias files
+#=======================================================================
+
+  date_ers2_cmod5=2003082118
+  prevdate=$( newdate $BASETIME -$PERIOD_4D )
+
+  if [[ $BASETIME -ge $date_ers2_cmod5 && \
+        $prevdate -lt $date_ers2_cmod5 ]] ; then
+
+    rm  -f $DATA/an/cmod.table.ieee
+    if [[ ${LSCATT_NEUTRAL:=false} = "true" ]] ; then
+       ln  -s $XDATA/scat/cmod5.n.table.ieee  $DATA/an/cmod.table.ieee
+    else
+       ln  -s $XDATA/scat/cmod5.4.table.ieee  $DATA/an/cmod.table.ieee
+    fi
+    [[ -f $DATA/an/cmod.table.ieee ]]  ||  exit 1
+  fi
+
+  if [[ $OBPATH = era40 || $BASETIME -ge $date_ers2_cmod5 ]] ; then
+    getbias  -m erss0  -o $WDIR/ers_sigma0.cor
+    getbias  -m erssp  -o $WDIR/ers_speed.cor
+  fi
+
+#=======================================================================
+#   Fetch date-dependent ASCAT scatterometer bias files
+#=======================================================================
+
+  getbias  -m ascats0  -o $WDIR/ascat_sigma0.cor
+  getbias  -m ascatsp  -o $WDIR/ascat_speed.cor
+
+#=======================================================================
+#   Aeolus data
+#=======================================================================
+
+  if [[ $LAEOLUS = true ]] ; then
+    rm -f $WDIR/vardir/aeolus_EE_data
+    ln -s $DATA/an/aeolus/aeolus_EE_data  $WDIR/vardir/aeolus_EE_data
+
+    rm -f $WDIR/vardir/JobOrder.AeolusL2BP.xml
+    ln -s $DATA/an/aeolus/JobOrder.AeolusL2BP.xml  $WDIR/vardir/JobOrder.AeolusL2BP.xml
+  fi
+                                               #========================
+                                               #End of traj0 only links
+                                               #========================
+else
+
+  ln  -sf $DATA/an/wavelet_T$(eval echo '$'RESOLINC_$uptraj)_L${LEVELS}.cv    wavelet.cv
+
+fi
+
+#=======================================================================
+#   wave model setup
+#=======================================================================
+
+if [[ "$WAVE" = "yes" ]] ; then
+  if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
+    wave_setup_4v -u $uptraj
+  fi
+fi
+
+exit

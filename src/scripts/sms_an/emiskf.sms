@@ -1,0 +1,51 @@
+%manual
+DESCRIPTION
+
+  emiskf - Run the Kalman Filter to update the emissivtiy atlas for AMSU
+
+DEPENDS ON
+
+  emissivities derived during the first trajectory and stroed in the ECMA
+
+CONSOLE
+
+
+METAPPS
+     
+%end
+%include <qsub.h>
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/emiskf  <<\_eof_emiskf
+%include <emiskf>
+_eof_emiskf
+
+cat  >$TMPDIR/dcagen  <<\_eof_dcagen
+%include <dcagen>
+_eof_dcagen
+
+chmod u+x $TMPDIR/*
+
+
+#========================================================================
+#  Update of emissivity atlas using Kalman Filter
+#========================================================================
+
+emiskf
+
+ls -l 
+
+%include <endt.h>
+%include <step2.h>

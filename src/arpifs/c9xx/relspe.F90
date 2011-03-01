@@ -1,6 +1,5 @@
 SUBROUTINE RELSPE(LDOPT)
 
-#ifdef DOC
 !**** *RELSPE*
 
 !     PURPOSE.
@@ -58,8 +57,6 @@ SUBROUTINE RELSPE(LDOPT)
 !                                         fit (with the help of J. Woyciechowska)
 !         Modified 05-04-04 by D. Giard : update and merge with ERELSPE
 !     ------------------------------------------------------------------
-
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

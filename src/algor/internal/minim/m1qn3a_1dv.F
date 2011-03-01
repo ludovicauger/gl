@@ -13,6 +13,7 @@
      /                   n,x,f,g,dxmin,df1,
      /                   epsg,impres,io,mode,niter,nsim,inmemo,m,jmin,
      /                   jmax,d,gg,diag,aux,alpha,ybar,sbar, ifail)
+!AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 c----

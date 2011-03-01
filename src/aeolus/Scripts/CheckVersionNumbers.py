@@ -24,19 +24,26 @@
 #                           to the current IODD version numbers).
 #   04-Feb-2009 J. de Kloe  fixes needed to let the script run on Finn's
 #                           machine (having python 2.2)
+#   18-Mar-2009 J. de Kloe  remove the need for installing the additional
+#                           PyXml package for python
+#   07-Dec-2009 J. de Kloe  added some checks on version numbers included
+#                           in path names in the TaskTable and WSconfig files
+#   26-Jan-2010 J. de Kloe  fixed bug in handling commented out IODD 
+#                           definitions in the aeolusconstants.F90 file
 #  #]
 #  #[ imported modules
-import os
+import os, sys
 from StringIO import StringIO
 
 try:
     from xml.dom import minidom # xml document object model functions
-    from xml import xpath
+#    from xml import xpath
 except:
-    print "ERROR could not import python module: xml.dom or xml.xpath"    
-    print "These module are needed for processing xml files."
-    print "The CheckVersionNumbers.py script cannot be used without them."
-    print "Please install the xml or PyXml python package."
+#    print "ERROR could not import python module: xml.dom.minidom or xml.xpath"
+    print "ERROR could not import python module: xml.dom.minidom"
+    print "These modules are needed for processing xml files."
+    print "The CheckVersionNumbers.py script cannot be used without it."
+#    print "Please install the PyXml python package."
     os._exit(1)
 #  #]
 #  #[ settings
@@ -90,6 +97,86 @@ def Retrieve_Ref_Doc(XmlText):
             break
     return Ref_Doc
     #  #]
+def SplitXpath(Xpath):
+    #  #[
+    # example:
+    #x = "/Task_Table[3]/Version[1]/jos/hoi[5]/test"
+    #parts = SplitXpath(x)
+    #print "parts: ",parts
+    #results in:
+    #parts:  ['/', 'Task_Table[3]', 'Version[1]', 'jos', 'hoi[5]', 'test']
+
+    parts = []
+    (xbase,xhead) = os.path.split(Xpath)
+    if   (xbase == '/'):
+        parts.append(xbase)
+    elif (xbase == ""):
+        pass
+    else:
+        # recursively call this routine again
+        parts = SplitXpath(xbase)
+
+    if (xhead != ""):
+        parts.append(xhead)
+    return parts
+    #  #]
+def MyXpathEvaluate(Xpath,ParsedFile):
+    #  #[
+    # an alternative implementation of the Xpath.Evaluate function
+    # provided by the PyXml package, which is not available in a
+    # default python installation (and PyXml is not maintained anymore
+    # so asking users to install it is probably not a good idea)
+    if debug: print "Inside MyXpathEvaluate:"
+    if debug: print "Xpath: ",Xpath
+
+    # split the xpath
+    parts = SplitXpath(Xpath)
+    if debug: print "parts: ",parts
+
+    # Note: this code only works for multiple matches on
+    #       the last tag. Not for intermediate tags !!!!
+    CurrentNodes = []
+    # copy the start point
+    # this is needed when the ParsedFile actually contains a
+    # node that is NOT the root node (a bit confusing, I know)
+    CurrentNodes.append(ParsedFile)
+    
+    for tag in parts:
+        counttxt=0
+        FoundNodes   = []
+        if (tag[-1]==']'):
+            (tagname,nextpart) = tag.split('[')
+            counttxt = int(nextpart.split(']')[0])
+            if debug: print "getting ",counttxt,"th child with name ",tagname
+        else:
+            tagname=tag
+            
+        if (tag=='/'):
+            FoundNodes.append(ParsedFile)
+        else:
+            # descend to the requested child node
+            tagcount=0
+            for ThisNode in CurrentNodes:
+                #print "available childnodes: ",ThisNode.childNodes
+                for c in ThisNode.childNodes:
+                    if (c.nodeName == tagname):
+                        #print "tag found: ",tagname," !!!"
+                        tagcount=tagcount+1
+                        if (counttxt>0):
+                            if debug: print "tagcount=",tagcount
+                            if debug: print "counttxt=",counttxt
+                            if (tagcount==counttxt):
+                                if debug: print "adding ",tagcount,"th instante of tag"
+                                FoundNodes.append(c)
+                            else:
+                                if debug: print "skipping ",tagcount,"th instante of tag"
+                        else:
+                            # just report all matches in this case
+                            FoundNodes.append(c)
+        CurrentNodes = FoundNodes
+        #print "result CurrentNodes = ",CurrentNodes 
+    return CurrentNodes
+    #  #]
 #  #]
 #  #[ check version numbers in file 1 (TaskTable)
 File = os.path.join(RootDir,TestFile1)
@@ -108,25 +195,51 @@ except:
 # the is the processor version, which should match the version in the
 # WorkStationConfiguration file, otherwise the ThinLayer will not work
 Xpath = "/Task_Table/Version"
-nodes = xpath.Evaluate(Xpath,ParsedFile)
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
 Version_Processor_AE_L1B_L2B_WIND_TT = nodes[0].firstChild.nodeValue
 
 # the version of the Cfg file is probably not very important(?)
 Xpath = "/Task_Table/Private_Config/List_of_Cfg_Files/Cfg_File/Version"
-nodes = xpath.Evaluate(Xpath,ParsedFile)
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
 Version_Cfg_File = nodes[0].firstChild.nodeValue
 
 # this is the version of the L2B_processor executable
 # it should match the one mentioned in the fortran code
 Xpath = "/Task_Table/List_of_Pools/Pool[1]/List_of_Tasks/Task/Version"
-nodes = xpath.Evaluate(Xpath,ParsedFile)
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
 Version_Task_IPF2B_L1B_L2B_TT = nodes[0].firstChild.nodeValue
+
+# this is the path to the L2B_processor executable
+# that also contains a reference to the version number
+# it should match the one mentioned above
+Xpath = "/Task_Table/List_of_Pools/Pool[1]/List_of_Tasks/Task/File_Name"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+pathname = nodes[0].firstChild.nodeValue
+# typically yields something like
+# /usr/acs/processors/Test_L2BP_V1.3/bin/L2B_ReportGenerator.py
+dirname = pathname.split('/')[4]
+# yields Test_L2BP_V1.3
+Version_Task_IPF2B_L1B_L2B_TTF = '0'+dirname.split('V')[1]
 
 # this is the version of the L2B_ReportGenerator
 # it should match the one mentioned inside this generator
 Xpath = "/Task_Table/List_of_Pools/Pool[2]/List_of_Tasks/Task/Version"
-nodes = xpath.Evaluate(Xpath,ParsedFile)
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
 Version_Task_IPF2_REP_GEN_TT = nodes[0].firstChild.nodeValue
+
+# this is the version of the L2B_ReportGenerator
+# it should match the one mentioned inside this generator
+Xpath = "/Task_Table/List_of_Pools/Pool[2]/List_of_Tasks/Task/File_Name"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+pathname = nodes[0].firstChild.nodeValue
+dirname = pathname.split('/')[4]
+Version_Task_IPF2_REP_GEN_TTF = '0'+dirname.split('V')[1]
 
 print "TaskTable results:"
 print "Version_Processor_AE_L1B_L2B_WIND_TT  = ["+\
@@ -135,8 +248,12 @@ print "Version_Cfg_File                      = ["+\
       Version_Cfg_File+"]"
 print "Version_Task_IPF2B_L1B_L2B_TT         = ["+\
       Version_Task_IPF2B_L1B_L2B_TT+"]"
+print "Version_Task_IPF2B_L1B_L2B_TTF        = ["+\
+      Version_Task_IPF2B_L1B_L2B_TTF+"]"
 print "Version_Task_IPF2_REP_GEN_TT         = ["+\
       Version_Task_IPF2_REP_GEN_TT+"]"
+print "Version_Task_IPF2_REP_GEN_TTF        = ["+\
+      Version_Task_IPF2_REP_GEN_TTF+"]"
 #  #]
 #  #[ check version numbers in file 2 (WSconfig)
 File = os.path.join(RootDir,TestFile2)
@@ -144,13 +261,28 @@ print "testing file: "+File
 ParsedFile = minidom.parse(StringIO(open(File).read()))
 
 Xpath = "/Proc_Table/List_of_Processors/Processor/Version"
-nodes = xpath.Evaluate(Xpath,ParsedFile)
-
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
 Version_Processor_AE_L1B_L2B_WIND_WSC = nodes[0].firstChild.nodeValue
 
+# this is the path to the TaskTable
+# that also contains a reference to the version number
+# it should match the one mentioned above
+Xpath = "/Proc_Table/List_of_Processors/Processor/Task_Table"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+pathname = nodes[0].firstChild.nodeValue
+# typically yields something like
+# /usr/acs/processors/Test_L2BP_V1.32/TaskTable.AE_L1B_L2B_WIND.xml
+dirname = pathname.split('/')[4]
+# yields Test_L2BP_V1.32
+Version_Processor_AE_L1B_L2B_WIND_WSCF = '0'+dirname.split('V')[1]
+
 print "WorkstationConfigurationFile results:"
-print "Version_Processor_AE_L1B_L2B_WIND_WSC = ["+\
+print "Version_Processor_AE_L1B_L2B_WIND_WSC  = ["+\
       Version_Processor_AE_L1B_L2B_WIND_WSC+"]"
+print "Version_Processor_AE_L1B_L2B_WIND_WSCF = ["+\
+      Version_Processor_AE_L1B_L2B_WIND_WSCF+"]"
 
 #  #]
 #  #[ check version numbers in file 3 (order)
@@ -159,7 +291,8 @@ print "testing file: "+File
 ParsedFile = minidom.parse(StringIO(open(File).read()))
 
 Xpath = "/Root/dbOrder/_processorVersion"
-nodes = xpath.Evaluate(Xpath,ParsedFile)
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
 
 Version_Processor_AE_L1B_L2B_WIND_ORD = nodes[0].firstChild.nodeValue
 
@@ -170,6 +303,46 @@ print "Version_Processor_AE_L1B_L2B_WIND_ORD = ["+\
 #  #]
 #  #[ check version numbers in file 4 (aeolusconstants)
 
+def get_F90_IODD_value(file,def_string):
+    #  #[
+    IODD_value = "undefined"
+    lines = open(file).readlines()
+    #print 'nlines = ',len(lines)
+    for (i,l) in enumerate(lines):
+        # discard empty lines
+        if not (l.strip()==''):
+            # discard comments
+            if not (l.strip()[0]=='!'):
+                # extract the IODD string
+                if def_string in l:
+                    if (l.strip()[-1]=='&'):
+                        #print 'line continuation detected'
+                        #print "inspecting line ",i,":",l,
+                        l=lines[i].strip()[:-1]+lines[i+1].strip()
+                        #print 'continued line: ',l,
+                    if (IODD_value=="undefined"):
+                        # try splitting on double quotes
+                        parts = l.split('"')
+                        #print '1:parts=',parts
+                        if (len(parts)>1):
+                            IODD_value = parts[1]
+                            break
+                    if (IODD_value=="undefined"):
+                        # try splitting on single quotes
+                        parts = l.split("'")
+                        #print '2:parts=',parts
+                        if (len(parts)>1):
+                            IODD_value = parts[1]
+                            break
+
+    if (IODD_value=="undefined"):
+        print 'IODD value not found'
+        print 'probably this is a bug in CheckVersionNumbers.py; please report and/or fix this'
+        sys.exit(1)
+    
+    return IODD_value
+    #  #]
+    
 File = os.path.join(RootDir,TestFile4)
 print "testing file: "+File
 
@@ -184,22 +357,10 @@ Command = "\\rm -rf version.txt"
 os.system(Command)
 
 # retrieve the L2B IODD version number
-Command = "grep -i 'iodd_version_L2B_N   =' "+File+\
-          " | cut -d\'\"\' -f 2 > version.txt"
-os.system(Command)
-Version_IODD_L2BC = open("version.txt").read().replace("\n","")
-
-Command = "\\rm -rf version.txt"
-os.system(Command)
+Version_IODD_L2BC = get_F90_IODD_value(File,"iodd_version_L2B_N")
 
 # retrieve the RBC IODD version number
-Command = "grep -i 'iodd_version_AuxRBC  =' "+File+\
-          " | cut -d\'\"\' -f 2 > version.txt"
-os.system(Command)
-Version_IODD_RBC = open("version.txt").read().replace("\n","")
-
-Command = "\\rm -rf version.txt"
-os.system(Command)
+Version_IODD_RBC = get_F90_IODD_value(File,"iodd_version_AuxRBC")
 
 print "Fortran90 results:"
 print "Version_Task_IPF2B_L1B_L2B_F90        = ["+\
@@ -232,7 +393,7 @@ File = os.path.join(RootDir,TestFile6)
 print "testing file: "+File
 
 for line in open(File).readlines():
-    if (line[:3] == "set"):
+    if (line[:13] == "datapackname="):
         #print "line:"+line
         parts = line.split("Release")
         #print "parts: ",parts
@@ -244,6 +405,26 @@ print "install_binary_datapack, L2B release version = ["+\
 #  #]
 #  #[ cross-checking the results
 ProblemsFound = False
+
+if (Version_Processor_AE_L1B_L2B_WIND_WSC !=
+    Version_Processor_AE_L1B_L2B_WIND_WSCF   ):
+    print "ERROR in CheckVersionNumbers.py:"
+    print "version numbering for processor AE_L1B_L2B_WIND is inconsistent!"
+    print "The WorkstationConfigurationFile uses:      ["+\
+          Version_Processor_AE_L1B_L2B_WIND_WSC+"]"
+    print "While the Task Table path defined in the same WSconfig file uses: ["+\
+          Version_Processor_AE_L1B_L2B_WIND_WSCF+"]"
+    ProblemsFound = True    
+
+if (Version_Task_IPF2B_L1B_L2B_TT  !=
+    Version_Task_IPF2B_L1B_L2B_TTF    ):
+    print "ERROR in CheckVersionNumbers.py:"
+    print "version numbering for Task IPF2B_L1B_L2B is inconsistent!"
+    print "The TaskTable uses:      ["+\
+          Version_Task_IPF2B_L1B_L2B_TT+"]"
+    print "While the processor path defined in the same TaskTable uses: ["+\
+          Version_Task_IPF2B_L1B_L2B_TTF+"]"
+    ProblemsFound = True
 
 if (Version_Processor_AE_L1B_L2B_WIND_TT  !=
     Version_Processor_AE_L1B_L2B_WIND_WSC    ):
@@ -275,6 +456,16 @@ if (Version_Task_IPF2B_L1B_L2B_TT !=
           Version_Task_IPF2B_L1B_L2B_F90+"]"
     ProblemsFound = True
     
+if (Version_Task_IPF2B_L1B_L2B_TT !=
+    Version_Task_IPF2_REP_GEN_TTF   ):
+    print "ERROR in CheckVersionNumbers.py:"
+    print "version numbering for Task IPF2_REP_GEN is inconsistent!"
+    print "The TaskTable uses:                 ["+\
+          Version_Task_IPF2B_L1B_L2B_TT+"]"
+    print "While the processor path defined in the same TaskTable uses: ["+\
+          Version_Task_IPF2_REP_GEN_TTF+"]"
+    ProblemsFound = True
+
 if (Version_Task_IPF2_REP_GEN_TT !=
     Version_Task_IPF2_REP_GEN_PY   ):
     print "ERROR in CheckVersionNumbers.py:"
@@ -309,10 +500,14 @@ for File in FileList:
     ParsedFile = minidom.parse(StringIO(open(FileName).read()))
 
     Xpath = "/Ipf_Job_Order/Ipf_Conf/Processor_Name"
-    nodes = xpath.Evaluate(Xpath,ParsedFile)
+    #nodes = xpath.Evaluate(Xpath,ParsedFile)
+    nodes = MyXpathEvaluate(Xpath,ParsedFile)
+
     Proc_Name = nodes[0].firstChild.nodeValue
     Xpath = "/Ipf_Job_Order/Ipf_Conf/Version"
-    nodes = xpath.Evaluate(Xpath,ParsedFile)
+    #nodes = xpath.Evaluate(Xpath,ParsedFile)
+    nodes = MyXpathEvaluate(Xpath,ParsedFile)
+
     Proc_Version = nodes[0].firstChild.nodeValue
     # this check for Proc_Name excludes the L1B JobOrder
     # Matlab_Tools/CREATIONDATA/JobOrderRef.xml
@@ -325,15 +520,19 @@ for File in FileList:
             print "but seems to be: "+Proc_Version
             ProblemsFound = True
         
-    Xpath = "/Ipf_Job_Order/List_of_Ipf_Procs[1]/Ipf_Proc"
-    nodes = xpath.Evaluate(Xpath,ParsedFile)
+    Xpath = "/Ipf_Job_Order/List_of_Ipf_Procs/Ipf_Proc"
+    #nodes = xpath.Evaluate(Xpath,ParsedFile)
+    nodes = MyXpathEvaluate(Xpath,ParsedFile)
 
     for Node in nodes:
-        Xpath = "Task_Name"
-        nodes = xpath.Evaluate(Xpath,Node)
+        Xpath = "/Ipf_Job_Order/List_of_Ipf_Procs/Ipf_Proc/Task_Name"
+        #nodes = xpath.Evaluate(Xpath,Node)
+        nodes = MyXpathEvaluate(Xpath,ParsedFile)
         Task_Name = nodes[0].firstChild.nodeValue
-        Xpath = "Task_Version"
-        nodes = xpath.Evaluate(Xpath,Node)
+
+        Xpath = "/Ipf_Job_Order/List_of_Ipf_Procs/Ipf_Proc/Task_Version"
+        #nodes = xpath.Evaluate(Xpath,Node)
+        nodes = MyXpathEvaluate(Xpath,ParsedFile)
         Task_Version = nodes[0].firstChild.nodeValue
 
         if (Task_Name == "IPF2B_L1B_L2B"):
@@ -370,6 +569,7 @@ Command = "\\rm -rf list_of_JobOrderFiles.txt"
 os.system(Command)
 #  #]
 #  #[ check version numbers in all AuxPar files in the L2BP
+
 print "Checking all AuxPar files in this package ..."
 Command = "find "+RootDir+\
           " | grep AUX_PAR | grep -i eef > list_of_AuxParFiles.txt"
@@ -407,6 +607,7 @@ if (debug): print "removing temp file list_of_AuxParFiles.txt"
 Command = "\\rm -rf list_of_AuxParFiles.txt"
 if (debug): print "executing system command: "+Command
 os.system(Command)
+
 #  #]
 #  #[ check version numbers in the xml schema files
 
@@ -512,7 +713,7 @@ if (NS != Expected_NS):
     print "however, the expected namespace based on the current PDS-IPF ICD"
     print "is: "+Expected_NS
     ProblemsFound = True
-   
+
 #  #]
 #  #[ print a message about success or failure
 if (ProblemsFound):

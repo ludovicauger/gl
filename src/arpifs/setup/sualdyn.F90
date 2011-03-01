@@ -62,7 +62,6 @@ USE YOMJG    , ONLY : SIBI
 !        K. Yessad (Aug 2009): remove LSITRIC option
 !        K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IU

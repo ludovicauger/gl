@@ -59,7 +59,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 #include "rttov_errorreport.h"
 
   ! Local Arrays and Scalars:
-  Integer(Kind=jpim), Parameter :: n_ios = 12
+  Integer(Kind=jpim), Parameter :: n_ios = 17
   Integer(Kind=jpim)            :: alloc_status(n_ios)
   Integer(Kind=jpim)            :: ios
   Character (len=80) :: errMessage
@@ -86,6 +86,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
      allocate( radiance % up ( nlevels, nchannels ) ,stat= alloc_status(10))
      allocate( radiance % down ( nlevels, nchannels ) ,stat= alloc_status(11))
      allocate( radiance % surf ( nlevels, nchannels ) ,stat= alloc_status(12))
+     allocate( radiance % satemiss (nchannels ) ,stat= alloc_status(13))
+     allocate( radiance % modemiss (nchannels ) ,stat= alloc_status(14))
+     allocate( radiance % traemiss (nchannels ) ,stat= alloc_status(15))
+     allocate( radiance % tbobs (nchannels ) ,stat= alloc_status(16))
+     allocate( radiance % surfemiss (nchannels ) ,stat= alloc_status(17))
+
      If( any(alloc_status /= 0) ) then
            errorstatus = errorstatus_fatal
            Write( errMessage, '( "radiance mem allocation error")' )
@@ -107,6 +113,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
      deallocate( radiance % up ,stat=alloc_status(10))
      deallocate( radiance % down ,stat=alloc_status(11))
      deallocate( radiance % surf ,stat=alloc_status(12))
+     deallocate( radiance % satemiss ,stat= alloc_status(13))
+     deallocate( radiance % modemiss ,stat= alloc_status(14))
+     deallocate( radiance % traemiss ,stat= alloc_status(15))
+     deallocate( radiance % tbobs  ,stat= alloc_status(16))
+     deallocate( radiance % surfemiss ,stat= alloc_status(17))
 
      If( any(alloc_status /= 0) ) then
            errorstatus = errorstatus_fatal
@@ -128,6 +139,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
      Nullify( radiance % up )
      Nullify( radiance % down )
      Nullify( radiance % surf )
+     Nullify( radiance % satemiss )
+     Nullify( radiance % modemiss )
+     Nullify( radiance % traemiss )
+     Nullify( radiance % surfemiss )
+     Nullify( radiance % tbobs )
      
 
   EndIf

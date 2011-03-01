@@ -272,8 +272,6 @@ SUBROUTINE RTTOV_EC_K( &
     Return
   End If
 
-  ! allocate model profiles atmospheric arrays with model levels dimension
-
   Do j = 1, nprofiles
      profiles(j) % p   => p__p  (:,j)
      profiles(j) % t   => p__t  (:,j)
@@ -655,7 +653,7 @@ SUBROUTINE RTTOV_EC_K( &
       & radiance,        &! inout 
       & radiance_k,      &! inout 
       & temp,            &! inout 
-      & temp_k )          ! inout
+      & temp_k )          ! inout 
 
   ptbclr = radiance % bt_clear
 

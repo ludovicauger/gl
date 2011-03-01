@@ -3,12 +3,11 @@ SUBROUTINE ACPLUIZ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT -
  & PT, PQ, PQL, PQI, PQR, PQS,&
- & PDELP, PAPRSF, PCP, PR, PNEBS, PQLIS,&
- & PAPHI, PDIFTQ, PDIFTS,&
- & PTS, PNEIJ, PLSM, PGM, PVETAF, &
+ & PDELP, PAPRSF, PCP, PR, PNEBS, PQCS, PAPHI,&
+ & PTS, PNEIJ, PLSM,&
  ! - OUTPUT -
  & PFCSQL, PFCSQN, PFPLSL, PFPLSN,&
- & PFPEVPL, PFPEVPN, PFPFPL, PFPFPN )
+ & PFPEVPL, PFPEVPN, PFPFPL, PFPFPN, PDIFTQL, PDIFTQN )
 
 !**** *ACPLUIZ * - PROGNOSTIC CLOUD SCMEME (LOPEZ)
 
@@ -65,10 +64,6 @@ SUBROUTINE ACPLUIZ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 
 ! PAPHI      : GEOPOTENTIEL SUR DEMI-NIVEAUX.
 !            : GEOPOTENTIAL ON HALF-LEVELS.
-! PDIFTQ     : FLUX TURBULENT (ET Q NEGATIF) D'HUMIDITE SPECIFIQUE.
-!            : TURBULENT FLUX (INC. Q NEGATIVE) OF SPECIFIC HUMIDITY.
-! PDIFTS     : FLUX TURBULENT D'ENTHALPIE (OU D'ENERGIE STATIQUE SECHE).
-!            : TURBULENT FLUX OF ENTHALPY (OR DRY STATIC ENERGY).
 
 ! - 1D (1:KLON) .
                                                                                 
@@ -78,12 +73,7 @@ SUBROUTINE ACPLUIZ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !            : SNOW FRACTION.
 ! PLSM       : INDICE TERRE/MER.
 !            : LAND/SEA MASK.
-! PGM        : FACTEUR D'ECHELLE.
-!            : MAPPING FACTOR.
-! PVETAF     : COORDONNEE VERTICALE ETA.
-!            : VERTICAL COORDINATE ETA.
 
-                                                                                
 !-----------------------------------------------------------------------
 
 ! -   ARGUMENTS EN SORTIE.
@@ -107,6 +97,10 @@ SUBROUTINE ACPLUIZ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !            : FLUX OF LIQUID PRECIPITATION GENERATION.
 ! PFPFPN     : FLUX DE GENERATION DE PRECIPITATIONS SOLIDES.
 !            : FLUX OF SOLID PRECIPITATION GENERATION.
+! PDIFTQL    : FLUX TURBULENT D'EAU LIQUIDE.
+!            : FLUX TURBULENT OF LIQUID WATER.
+! PDIFTQN    : FLUX TURBULENT D'EAU SOLIDE.
+!            : FLUX TURBULENT OF SOLID WATER.
 
 !-----------------------------------------------------------------------
 
@@ -123,18 +117,19 @@ SUBROUTINE ACPLUIZ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !         06-01, F.Bouyssel : Microphysical adjustment at the beginning
 !         06-04, F.Bouyssel : Key for Smith's adjustment LADJCLD 
 !         06-06, Y.Bouteloup: Statistical sedimentation (ADVPRCS)
+!         09-10, F.Bouyssel : Cleaning ADVPRC and ACNEBSM
+!         10-04, Y.Bouteloup: No rain production by autoconversion in
+!                             case of negative temperature
+!         10-07, F.Bouyssel : Bug correction related with ZDPSGDT
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY    , ONLY : LADJCLD, LSSD, LECT
 USE YOMPHY0   , ONLY : RDTFAC
 USE YOMPHY2   , ONLY : TSPHY
-USE YOMCST    , ONLY : RG   , RV   , RTT  , RDT  ,&
- & RCS  , RCW  , RCPV , RLVTT, RLSTT, RETV , RALPW, RALPS,&
- & RALPD, RBETW, RBETS, RBETD, RGAMW, RGAMS, RGAMD
+USE YOMCST    , ONLY : RG   , RTT  , RDT
 
 IMPLICIT NONE
 
@@ -154,15 +149,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF (KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCP    (KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PR     (KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEBS  (KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLIS  (KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCS   (KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI  (KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFTQ (KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIFTS (KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS    (KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEIJ  (KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM   (KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM   (KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(KLEV) 
 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFCSQL (KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFCSQN (KLON,0:KLEV)
@@ -172,30 +163,24 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPEVPL(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPEVPN(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPFPL (KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPFPN (KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIFTQL(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIFTQN(KLON,0:KLEV) 
 
-REAL(KIND=JPRB) :: ZQCS   (KLON,KLEV)
-REAL(KIND=JPRB) :: ZNEBS  (KLON,KLEV)
-REAL(KIND=JPRB) :: ZQCS0  (KLON,KLEV)
-REAL(KIND=JPRB) :: ZNEBS0 (KLON,KLEV)
 REAL(KIND=JPRB) :: ZAUTOL (KLON,KLEV)
 REAL(KIND=JPRB) :: ZAUTOI (KLON,KLEV)
-REAL(KIND=JPRB) :: ZGDTSDP(KLON,KLEV)
 REAL(KIND=JPRB) :: ZQL    (KLON,KLEV)
 REAL(KIND=JPRB) :: ZQI    (KLON,KLEV)
-REAL(KIND=JPRB) :: ZQT    (KLON,KLEV)
-REAL(KIND=JPRB) :: ZTL    (KLON,KLEV)
-REAL(KIND=JPRB) :: ZERO   (KLON,KLEV)
+REAL(KIND=JPRB) :: ZCOR   (KLON,KLEV)
 
-REAL(KIND=JPRB) :: ZDPSGDT,ZICE,ZLV,ZLS
+REAL(KIND=JPRB) :: ZFLUXCOR(KLON,KLEV)
+
+REAL(KIND=JPRB) :: ZDPSGDT,ZICE,ZGDT,ZGDTI,ZIGEL
 INTEGER(KIND=JPIM) :: JLON,JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "acnebsm.intfb.h"
 #include "acmicro.intfb.h"
-#include "advprc.intfb.h"
 #include "advprcs.intfb.h"
 
-#include "fcttrm.h"
 #include "fctdoi.h"
 
 !     ------------------------------------------------------------------
@@ -209,86 +194,55 @@ IF (LHOOK) CALL DR_HOOK('ACPLUIZ',0,ZHOOK_HANDLE)
 ! INITIALIZATION
 ! --------------
                                                                                 
-DO JLEV = KTDIA, KLEV
-  DO JLON = KIDIA, KFDIA
-    ZGDTSDP(JLON,JLEV) = ( RG * TSPHY ) / PDELP(JLON,JLEV)
-  ENDDO
-ENDDO
- 
-IF (LADJCLD.AND.(.NOT.LECT)) THEN
-
-  ! AJUSTEMENT AFTER TURBULENCE.
-  ! ----------------------------
-
-  DO JLEV = KTDIA, KLEV
-    DO JLON = KIDIA, KFDIA
-      ZLV  = FOLH(PT(JLON,JLEV),0.0_JPRB)
-      ZLS  = FOLH(PT(JLON,JLEV),1.0_JPRB)
-      ZQT  (JLON,JLEV) = PQ(JLON,JLEV)+PQL(JLON,JLEV)+PQI(JLON,JLEV) &
-       & + ZGDTSDP(JLON,JLEV)*(PDIFTQ(JLON,JLEV-1)-PDIFTQ(JLON,JLEV))
-      ZTL  (JLON,JLEV) = PT(JLON,JLEV) &
-       & + ( ZGDTSDP(JLON,JLEV)*(PDIFTS(JLON,JLEV-1)-PDIFTS(JLON,JLEV)) &
-       & - ZLV*PQL(JLON,JLEV) - ZLS*PQI(JLON,JLEV) ) / PCP(JLON,JLEV)
-      ZERO (JLON,JLEV) = 0.0_JPRB
-    ENDDO
-  ENDDO
-                                                                                
-  CALL ACNEBSM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
-               & ZTL,ZQT,ZERO,ZERO,&
-               & PAPHI,PAPRSF,PCP,PR,&
-               & PTS,PNEIJ,PLSM,PGM,PVETAF,&
-               & ZQCS,ZNEBS,ZQCS0,ZNEBS0 )
-
-ELSE
-
-  DO JLEV = KTDIA, KLEV
-    DO JLON = KIDIA, KFDIA
-      ZQCS (JLON,JLEV) = PQLIS(JLON,JLEV)
-      ZNEBS(JLON,JLEV) = PNEBS(JLON,JLEV)
-    ENDDO
-  ENDDO
-
-ENDIF
+ZGDT=RG*TSPHY
+ZGDTI=1.0_JPRB/ZGDT
 
 DO JLEV = KTDIA, KLEV
   DO JLON = KIDIA, KFDIA
-    ZDPSGDT  = 1.0_JPRB / ZGDTSDP(JLON,JLEV)
     ZICE     = FONICE(PT(JLON,JLEV))
-    ZQL(JLON,JLEV) = ZQCS(JLON,JLEV)*(1.0_JPRB-ZICE)
-    ZQI(JLON,JLEV) = ZQCS(JLON,JLEV)*ZICE
-    PFCSQL(JLON,JLEV) = PFCSQL(JLON,JLEV-1) &
-     & + ( ZQL(JLON,JLEV) - PQL(JLON,JLEV) ) * ZDPSGDT
-    PFCSQN(JLON,JLEV) = PFCSQN(JLON,JLEV-1) &
-     & + ( ZQI(JLON,JLEV) - PQI(JLON,JLEV) ) * ZDPSGDT
+    ZQL(JLON,JLEV) = PQCS(JLON,JLEV)*(1.0_JPRB-ZICE)
+    ZQI(JLON,JLEV) = PQCS(JLON,JLEV)*ZICE
   ENDDO
 ENDDO
- 
+
 ! - - - - - - - -
 ! AUTOCONVERSION
 ! - - - - - - - -
 
 CALL ACMICRO ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
-             & ZNEBS, PT, ZQL, ZQI, PTS, PNEIJ, PLSM,&
+             & PNEBS, PT, ZQL, ZQI, PTS, PNEIJ, PLSM,&
              & ZAUTOL, ZAUTOI )
+
+! - - - - - - - - - - - - - - - - - -
+! In case of negative temperature 
+! no rain production by autoconversion 
+! - - - - - - - - - - - - - - - - - -
+
+DO JLEV = KTDIA, KLEV
+  DO JLON = KIDIA, KFDIA
+    ZDPSGDT  = ZGDTI * PDELP(JLON,JLEV)
+    ZIGEL = MAX(0.0_JPRB,SIGN(1.0_JPRB,PT(JLON,JLEV)-RTT))
+    ZAUTOL(JLON,JLEV) = ZIGEL*ZAUTOL(JLON,JLEV)
+    ZAUTOI(JLON,JLEV) = ZAUTOI(JLON,JLEV) + (1.0_JPRB-ZIGEL)*ZAUTOL(JLON,JLEV)
+    ZFLUXCOR(JLON,JLEV) = (1.0_JPRB-ZIGEL)*ZAUTOL(JLON,JLEV)*TSPHY
+    PFCSQL(JLON,JLEV) = PFCSQL(JLON,JLEV-1) &
+     & + ( ZQL(JLON,JLEV) - PQL(JLON,JLEV) - ZFLUXCOR(JLON,JLEV) ) * ZDPSGDT
+    PFCSQN(JLON,JLEV) = PFCSQN(JLON,JLEV-1) &
+     & + ( ZQI(JLON,JLEV) - PQI(JLON,JLEV) + ZFLUXCOR(JLON,JLEV) ) * ZDPSGDT
+  ENDDO
+ENDDO
 
 ! - - - - - - - - - - - - - - - - - - -
 ! FALLING OF PRECIPITATING PARTICLES,
 ! COLLECTION AND EVAPORATION PROCESSES.
 ! - - - - - - - - - - - - - - - - - - -
 
-IF (LSSD) THEN
-   CALL ADVPRCS(KIDIA, KFDIA, KLON, KTDIA, KLEV,&
-                &PT, PQ, ZQL, ZQI, ZAUTOL, ZAUTOI,&
-                &PQR, PQS, ZNEBS,&
-                &PCP, PR, PAPHI, PAPRSF, PDELP,&
-                &PFPLSL , PFPLSN, PFPEVPL, PFPEVPN, PFPFPL, PFPFPN )
-ELSE                
-   CALL ADVPRC (KIDIA, KFDIA, KLON, KTDIA, KLEV,&
-                &PT, PQ, ZQL, ZQI, ZAUTOL, ZAUTOI,&
-                &PQR, PQS, ZNEBS,&
-                &PCP, PR, PAPHI, PAPRSF, PDELP,&
-                &PFPLSL , PFPLSN, PFPEVPL, PFPEVPN, PFPFPL, PFPFPN )
-ENDIF                
+CALL ADVPRCS(KIDIA, KFDIA, KLON, KTDIA, KLEV,&
+             &PT, PQ, ZQL, ZQI, ZAUTOL, ZAUTOI,&
+             &PQR, PQS, PNEBS,&
+             &PCP, PR, PAPHI, PAPRSF, PDELP,&
+             &PFPLSL , PFPLSN, PFPEVPL, PFPEVPN, PFPFPL, PFPFPN,&
+             &PDIFTQL, PDIFTQN )
 
 IF (LHOOK) CALL DR_HOOK('ACPLUIZ',1,ZHOOK_HANDLE)
 END SUBROUTINE ACPLUIZ

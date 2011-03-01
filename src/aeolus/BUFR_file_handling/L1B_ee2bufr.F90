@@ -35,6 +35,10 @@ program L1B_ee2bufr
   !                          made a conversion to real*8 explicit
   !   27-Oct-2008 J. de Kloe adapted interface to Init_L1B_BRC_DataStructure
   !   08-Dec-2008 J. de Kloe added an optional FakeYear commandline option
+  !   01-Apr-2009 J. de Kloe add calls to InitBufrMsg and DeleteBufrMsg
+  !   23-Apr-2009 J. de Kloe tiny fix: add i4_ to one integer constant
+  !   19-Jun-2009 J. de Kloe added option -AllowOldL1Bfiles
+  !   07-May-2010 D.Tan      More interfacing to BufrWrapper module
   !
   !  #]
   !  #[ Modules used
@@ -60,7 +64,8 @@ program L1B_ee2bufr
                           NOBSERVATION_FOR_DEVELOPMENT
   USE BufrWrapper, only: InitBufrFile, SetBufrFileName, SetBufrFileMode, &
                          BufrFileType, BufrMessageType, mode_write, &
-                         OpenBufrFile, WriteBufrMsg, CloseBufrFile !, &
+                         OpenBufrFile, WriteBufrMsg, CloseBufrFile, &
+                         InitBufrMsg, DeleteBufrMsg
                          ! for debugging:
                          !PrintBufrFileProperties
 
@@ -69,7 +74,7 @@ program L1B_ee2bufr
                           error_reading_file
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE Logging, only: Init_Logging
-  USE Numerics, only: r8_
+  USE Numerics, only: i4_, r8_
 
   ! Modules used for testing
   !USE L1B_Geoloc_ADS, only: Print_L1B_Geoloc_ADS
@@ -103,11 +108,12 @@ program L1B_ee2bufr
                         nmeasurement_max, &
                         nsubset,    isubset, &
                         nbufr_msgs, ibufrmsg, ios
-  integer(IntAl)     :: nobservation
+  integer(IntAl)     :: nobservation, requested_nobservation
+  logical            :: Allow_Old_L1B_FileFormats
   !  #]
   !---------------------------------
   !  #[ init
-  !
+
   ! normal logging
   call Init_Logging(Stdout_Log_Level_txt="INFO",&
                     Stderr_Log_Level_txt="NOOP",&
@@ -118,7 +124,10 @@ program L1B_ee2bufr
   ! init to missing
   call InitDateTime(FakeDateTime)
   call InitDateTime(FakeDate)
+
   FakeYear = 0
+  requested_nobservation    = -1
+  Allow_Old_L1B_FileFormats = .false.
 
   ! 1.1 L1B read access
   call InitReadL1BfileModule(standalone_version=.true.,&
@@ -126,19 +135,87 @@ program L1B_ee2bufr
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL1BfileModule")
   !  #]
-  !  #[ fetch the filename without extension as 1st commandline parameter:
+  !  #[ handle the commandline arguments
   nr_of_arguments = iargc_aeolus()
-  IF ( (nr_of_arguments .ne. 1) .and. &
-       (nr_of_arguments .ne. 3) .and. &
-       (nr_of_arguments .ne. 5)       ) THEN
-     print *,"ERROR: wrong number of commandline arguments."
-     print *,"nr_of_arguments = ",nr_of_arguments
+  IF (nr_of_arguments .lt. 1) THEN
+     print *,"ERROR: at least one commandline argument holding the input L1B"
+     print *,"ERROR: filename should be supplied !!!"
+     print *,"ERROR: nr_of_arguments = ",nr_of_arguments
      call PrintUsage
      call program_abort(error_cmdline_options,"L1B_ee2bufr")
   END IF
 
+  ! fetch the filename without extension as 1st commandline parameter:
   call getarg_aeolus(1,filename)
   filename_bufr = trim(filename)//".BUFR"
+
+  current_arg_nr = 1
+  argloop: do while (current_arg_nr .lt. nr_of_arguments)
+     current_arg_nr = current_arg_nr + 1
+     call getarg_aeolus(current_arg_nr,arg_name)
+     current_arg_nr = current_arg_nr + 1
+     call getarg_aeolus(current_arg_nr,arg_value)
+     select case (arg_name)
+     case("-NumBRC")
+        ! read NumBRC from the commandline and store in nobservation
+        read(arg_value,*,err=999) requested_nobservation
+     case("-FakeDateTime")
+        ! read a datetime from the commandline and store in FakeDateTime
+        print *,"Using fake Datetime: "//trim(arg_value)
+        FakeDateTime = Convert_XML_to_Num_DateTime("UTC="//trim(arg_value))
+     case("-FakeDate")
+        ! read a datetime from the commandline and store in FakeDate
+        ! fill the time part with zeros, since that part is not used
+        print *,"Using fake Datetime: "//trim(arg_value)
+        FakeDate = Convert_XML_to_Num_DateTime(&
+             "UTC="//trim(arg_value)//"T00:00:00.000000")
+     case("-FakeYear")
+        ! read a year from the commandline and store in FakeYear
+        print *,"Using fake DateYear: "//trim(arg_value)
+        read(arg_value,*,iostat=ios) FakeYear
+        if (ios .ne. 0) then
+           print *,"ERROR: could not convert string: ["//trim(arg_value)//&
+                "] to a valid year..."
+           call PrintUsage
+           call program_abort(error_cmdline_options,"L1B_ee2bufr")
+        end if
+     case("-AllowOldL1Bfiles")
+        Allow_Old_L1B_FileFormats  = .true.
+        print *,"Activating compatibility code to allow older L1B file"
+        print *,"formats (older than L1B v5.01, or IODD v3.06)"
+     case default
+        print *,"ERROR: invalid commandline argument: "
+        print *,"ERROR: trim(arg_name)  = ["//trim(arg_name)//"]"
+        print *,"ERROR: trim(arg_value) = ["//trim(arg_value)//"]"
+        call PrintUsage
+        call program_abort(error_cmdline_options,"L1B_ee2bufr")
+     end select
+  end do argloop
+
+  ! sanity checks
+  if ( (.not. DateTimeMissing(FakeDateTime)) .and. &
+       (.not. DateTimeMissing(FakeDate)    )       ) then
+     print *,"ERROR: the options -FakeDateTime and -FakeDate"
+     print *,"ERROR: should NOT be used simultaneously!"
+     print *,"ERROR: Please select one of the two only"
+     call program_abort(error_cmdline_options,"L1B_ee2bufr")  
+  end if
+
+  if ( (.not. DateTimeMissing(FakeDateTime)) .and. &
+       (FakeYear .ne. 0) ) then
+     print *,"ERROR: the options -FakeDateTime and -FakeYear"
+     print *,"ERROR: should NOT be used simultaneously!"
+     print *,"ERROR: Please select one of the two only"
+     call program_abort(error_cmdline_options,"L1B_ee2bufr")  
+  end if
+
+  if ( (.not. DateTimeMissing(FakeDate)) .and. &
+       (FakeYear .ne. 0) ) then
+     print *,"ERROR: the options -FakeDate and -FakeYear"
+     print *,"ERROR: should NOT be used simultaneously!"
+     print *,"ERROR: Please select one of the two only"
+     call program_abort(error_cmdline_options,"L1B_ee2bufr")  
+  end if
   !  #]
   !  #[ open BUFR file
   call InitBufrFile(BufrFile,error_flag,filename_bufr,mode_write)
@@ -161,7 +238,8 @@ program L1B_ee2bufr
   ! Call ReadL1Bfile and only specify to ReadHeaders, no binary DSR.
   ! The optional flags for the binary datasets are false by default.
   ! So no need to update this call when more binary datasets are added.
-  call ReadL1Bfile(L1B_Headers, filename, error_flag, ReadHeaders = .true.)
+  call ReadL1Bfile(L1B_Headers, filename, error_flag, ReadHeaders = .true.,&
+                   Allow_Old_L1B_FileFormats=Allow_Old_L1B_FileFormats)
   IF (error_flag .ne. no_error) &
      call program_abort(error_flag,"ReadL1Bfile")  
 
@@ -175,74 +253,21 @@ program L1B_ee2bufr
   IF (error_flag .ne. no_error) &
      call program_abort(error_flag,"GetIntAl")  
 
-  ! thanks to the checking above, we know at this point that
-  ! the nr of commandline arguments is eaither 1, 3 or 5
-  current_arg_nr = 1
-  if (nr_of_arguments .gt. 1) then
-     argloop: do while (current_arg_nr .lt. nr_of_arguments)
-        current_arg_nr = current_arg_nr + 1
-        call getarg_aeolus(current_arg_nr,arg_name)
-        current_arg_nr = current_arg_nr + 1
-        call getarg_aeolus(current_arg_nr,arg_value)
-        select case (arg_name)
-        case("-NumBRC")
-           ! read NumBRC from the commandline and store in nobservation
-           print *,"Reducing number of read BRC's from ",nobservation
-           read(arg_value,*,err=999) nobservation
-           print *,"to ",nobservation
-        case("-FakeDateTime")
-           ! read a datetime from the commandline and store in FakeDateTime
-           print *,"Using fake Datetime: "//trim(arg_value)
-           FakeDateTime = Convert_XML_to_Num_DateTime("UTC="//trim(arg_value))
-        case("-FakeDate")
-           ! read a datetime from the commandline and store in FakeDate
-           ! fill the time part with zeros, since that part is not used
-           print *,"Using fake Datetime: "//trim(arg_value)
-           FakeDate = Convert_XML_to_Num_DateTime(&
-                               "UTC="//trim(arg_value)//"T00:00:00.000000")
-        case("-FakeYear")
-           ! read a year from the commandline and store in FakeYear
-           print *,"Using fake DateYear: "//trim(arg_value)
-           read(arg_value,*,iostat=ios) FakeYear
-           if (ios .ne. 0) then
-              print *,"ERROR: could not convert string: ["//trim(arg_value)//&
-                   "] to a valid year..."
-              call PrintUsage
-              call program_abort(error_cmdline_options,"L1B_ee2bufr")
-           end if
-        case default
-           print *,"ERROR: invalid commandline argument: "
-           print *,"ERROR: trim(arg_name)  = ["//trim(arg_name)//"]"
-           print *,"ERROR: trim(arg_value) = ["//trim(arg_value)//"]"
-           call PrintUsage
-           call program_abort(error_cmdline_options,"L1B_ee2bufr")
-        end select
-     end do argloop
-  end if
-
-  ! sanity checks
-  if ( (.not. DateTimeMissing(FakeDateTime)) .and. &
-       (.not. DateTimeMissing(FakeDate)    )       ) then
-     print *,"ERROR: the options -FakeDateTime and -FakeDate"
-     print *,"ERROR: should NOT be used simultaneously!"
-     print *,"ERROR: Please select one of the two only"
-     call program_abort(error_cmdline_options,"Init_L1B_BRC_DataStructure")  
-  end if
-
-  if ( (.not. DateTimeMissing(FakeDateTime)) .and. &
-       (FakeYear .ne. 0) ) then
-     print *,"ERROR: the options -FakeDateTime and -FakeYear"
-     print *,"ERROR: should NOT be used simultaneously!"
-     print *,"ERROR: Please select one of the two only"
-     call program_abort(error_cmdline_options,"Init_L1B_BRC_DataStructure")  
-  end if
-
-  if ( (.not. DateTimeMissing(FakeDate)) .and. &
-       (FakeYear .ne. 0) ) then
-     print *,"ERROR: the options -FakeDate and -FakeYear"
-     print *,"ERROR: should NOT be used simultaneously!"
-     print *,"ERROR: Please select one of the two only"
-     call program_abort(error_cmdline_options,"Init_L1B_BRC_DataStructure")  
+  if (requested_nobservation .ne. -1) then
+     ! sanity check
+     ! note that this one can only be done after nobservation has been
+     ! extracted from the L1B file
+     if (requested_nobservation .le. nobservation) then
+        print *,"Reducing number of read BRC's from ",nobservation
+        print *,"to ",requested_nobservation
+        nobservation = requested_nobservation
+     else
+        print *,"ERROR: this BUFR file only contains ",nobservation
+        print *,"ERROR: observations, but you requested ",&
+             requested_nobservation
+        print *,"ERROR: observations to be extracted !!!"
+        call program_abort(error_cmdline_options,"L1B_ee2bufr")  
+     end if
   end if
   !  #]
 
@@ -253,8 +278,14 @@ program L1B_ee2bufr
      ! build obs message
      nsubset = 0
 
+     ! allocate the needed memory to store the encoded BUFR message
+     call InitBufrMsg(BufrMsg,error_flag)
+     if (error_flag .ne. no_error) call program_abort(error_flag,"InitBufrMsg")
+     ! optional input: MaxBufrMsgSizeWords=25000 ! words
+     ! default for this setting is: 1600000 words
+     
      ! initialise the next BUFR msg
-     call L1B_bufr_encode_init( nmeasurement_max )
+     call L1B_bufr_encode_init( nmeasurement_max, BufrMsg )
 
      nsubset = NMAX_OBS_SUBSET
      if ((ibufrmsg-1)*NMAX_OBS_SUBSET+nsubset .ge. nobservation) &
@@ -274,7 +305,8 @@ program L1B_ee2bufr
         ! The optional flags for the binary datasets are automatically updated.
         ! So no need to update this call when more binary datasets are added.
         call ReadL1Bfile(L1B_Headers, filename, error_flag, L1B, &
-                         Which_DSR = iobservation, ReadAll = .true.)
+             Which_DSR = iobservation, ReadAll = .true.,&
+             Allow_Old_L1B_FileFormats=Allow_Old_L1B_FileFormats)
         IF (error_flag .ne. no_error) &
              call program_abort(error_flag,"ReadL1Bfile")
      
@@ -282,19 +314,23 @@ program L1B_ee2bufr
         if ( DateTimeMissing(FakeDateTime) .and. &
              DateTimeMissing(FakeDate)     .and. &
              (FakeYear .eq. 0)                   ) then
-           call L1B_bufr_encode( L1B_Headers, L1B, isubset, error_flag, &
+           call L1B_bufr_encode( L1B_Headers, L1B, isubset, &
+                                 BufrMsg, error_flag, &
                                  workaround=.true.)
         else
            if (.not. DateTimeMissing(FakeDateTime)) then
-              call L1B_bufr_encode( L1B_Headers, L1B, isubset, error_flag, &
+              call L1B_bufr_encode( L1B_Headers, L1B, isubset, &
+                                    BufrMsg, error_flag, &
                                     workaround=.true., FakeDateTime=FakeDateTime)
            end if
            if (.not. DateTimeMissing(FakeDate)) then
-              call L1B_bufr_encode( L1B_Headers, L1B, isubset, error_flag, &
+              call L1B_bufr_encode( L1B_Headers, L1B, isubset, &
+                                    BufrMsg, error_flag, &
                                     workaround=.true., FakeDate=FakeDate)
            end if
            if (FakeYear .ne. 0) then
-              call L1B_bufr_encode( L1B_Headers, L1B, isubset, error_flag, &
+              call L1B_bufr_encode( L1B_Headers, L1B, isubset, &
+                                    BufrMsg, error_flag, &
                                     workaround=.true., FakeYear=FakeYear)
            end if
         end if
@@ -308,17 +344,19 @@ program L1B_ee2bufr
         !  #]
      enddo subsetloop
      !  #[ encode and write message L1B observations
+
      ! encode message
-     call L1B_bufr_encode_finish( nsubset, BufrMsg%Buffer, BufrMsg%SizeWords)
-     ! todo: change interface to L1B_bufr_encode_finish
-     ! to only have BufrMsg as input, and move the next line
-     ! inside this subroutine
-     BufrMsg%SizeBytes = BufrMsg%SizeWords*4
+     call L1B_bufr_encode_finish( nsubset, BufrMsg )
      
      ! write message
      call WriteBufrMsg(BufrFile,BufrMsg,error_flag)
      if (error_flag .ne. no_error) &
           call program_abort(error_flag,"WriteBufrMsg")
+
+     ! free the memory used by the encoded BUFR message
+     call DeleteBufrMsg(BufrMsg,error_flag)
+     if (error_flag .ne. no_error) call program_abort(error_flag,"DeleteBufrMsg")
+
      !  #]
   end do bufrmsgloop
   !  #[ close BUFR file and free memory
@@ -351,6 +389,7 @@ contains
     print *,"Usage: L1B_ee2bufr <filename[without extension]>"
     print *,"                   [optional: -NumBRC <count>]"
     print *,"                   [optional: -FakeDateTime <DateTime>]"
+    print *,"                   [optional: -AllowOldL1Bfiles]"
     print *,"with <DateTime> having the format:"
     print *,"                   <2004-10-02T00:00:00.000000>"
     print *,"                   [optional: -FakeDate <Date>]"

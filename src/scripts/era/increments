@@ -1,0 +1,246 @@
+:
+#increments         version:  20060920
+set -euxv
+
+#=======================================================================
+#
+#     Script increments     
+#     ------------------    
+#                         
+#     Purpose     : analysis increments - selected pressure levels and surface fields
+#     -------              
+#                               
+#     Usage       : increments  [-m mode]
+#     -----                    
+#
+#     Parameters  : -m mode - 'ml'  (model levels)
+#     ----------              'pl'  (pressure levels)
+#                             'sfc' (surface)
+#                             'il'  (isentropic levels)
+#                                            
+#=======================================================================
+set +v 
+
+
+#======================================================================
+#   Some directories and environment variables
+#======================================================================
+PPDIR=/var/tmp/mars/ppdir/linux2;       export PPDIR
+BINDIR=/era/work/monthly/bin
+
+GRBDIR=$ERAPRODUCTS/$EXPVER/endmonth
+CHECK_DIR $GRBDIR
+export CONFIG_INTERP=FILEIO
+
+
+PRNT=.false.
+PRNT=.true.
+
+#=======================================================================
+#   ECFS directories
+#=======================================================================
+
+GRIBEX_CHECK=ON
+export GRIBEX_CHECK
+
+eomdate=$( newdate  $BASETIME  -24 )
+YYYA=$( substring  $eomdate  1  4 )
+  MA=$( substring  $eomdate  5  6 )
+  DA=02
+  HA=00
+  ND=$(/era/intprod/bin/ndays_in_month $MA $YYYA)
+echo 'ANALTIME ' $eomdate $YYYA $MA $DA $HA $ND  
+
+FCSTTIME=$( newdate $YYYA$MA$DA$HA -12 )
+YYYF=$( substring  $FCSTTIME  1  4 )
+  MF=$( substring  $FCSTTIME  5  6 )
+  DF=$( substring  $FCSTTIME  7  8 )
+  HF=$( substring  $FCSTTIME  9  10 )
+echo 'FCSTTIME ' $FCSTTIME $YYYF $MF $DF $HF 
+
+ANAL_PLEV=${EXPVER}_anal_plev_$YYYA$MA
+ANAL_SURF=${EXPVER}_anal_surf_$YYYA$MA
+FCST_PLEV=${EXPVER}_fcst_plev_$YYYA$MA
+FCST_SURF=${EXPVER}_fcst_surf_$YYYA$MA
+
+cat > marsvin_anpl <<@@
+retrieve,
+   class   =$CLASS,
+   type    =an, 
+   expver  =$EXPVER,
+   date    =$YYYA$MA$DA/to/$YYYA$MA$ND,
+   time    =0000/1200,
+   step    =00,
+   levtype =pl, 
+   levelist=1000/925/850/500/250/100/050/020/010/005/003/001,
+   param   =129/130/131/132/133/157/203,
+   grid    =128,
+   gaussian=reduced,
+   target  ="$GRBDIR/$ANAL_PLEV".
+@@
+   
+cat > marsvin_fcpl <<@@
+retrieve,
+   class   =$CLASS, 
+   expver  =$EXPVER,
+   type    =fc,
+   date    =$YYYF$MF$DF/to/$YYYA$MA$ND,
+   time    =0000/1200,
+   step    =12,
+   levtype =pl, 
+   levelist=1000/925/850/500/250/100/050/020/010/005/003/001,
+   param   =129/130/131/132/133/157/203,
+   grid    =128,
+   gaussian=reduced,
+   target  ="$GRBDIR/$FCST_PLEV".
+@@
+   
+cat > marsvin_ansf <<@@
+retrieve,
+   class   =$CLASS,
+   expver  =$EXPVER,
+   type    =an, 
+   levtype =sfc, 
+   date    =$YYYA$MA$DA/to/$YYYA$MA$ND,
+   time    =0000/1200,
+   step    =00,
+   levtype =sfc,
+   levelist=OFF,
+   param   =039/137/139/141/151/165/166/167/168/206,
+   target  ="$GRBDIR/$ANAL_SURF".
+@@
+
+cat > marsvin_fcsf <<@@
+retrieve,
+   class   =$CLASS,
+   expver  =$EXPVER,
+   type    =fc, 
+   date    =$YYYF$MF$DF/to/$YYYA$MA$ND,
+   time    =0000/1200,
+   step    =12,
+   levtype =sfc,
+   levelist=OFF,
+   param   =039/137/139/141/151/165/166/167/168/206,
+   target  ="$GRBDIR/$FCST_SURF".
+@@
+
+if [ -s $GRBDIR/$ANAL_PLEV ]
+then
+  echo $GRBDIR/$ANAL_PLEV  'exists'
+else 
+  cat marsvin_anpl
+  mars < marsvin_anpl || exit 
+  echo $GRBDIR/$ANAL_PLEV 'retrieved'
+fi
+
+if [ -s $GRBDIR/$FCST_PLEV ]
+then
+  echo $GRBDIR/$FCST_PLEV  'exists'
+else 
+  cat marsvin_fcpl
+  mars < marsvin_fcpl || exit 
+  echo $GRBDIR/$FCST_PLEV 'retrieved'
+fi
+
+if [ -s $GRBDIR/$ANAL_SURF ]
+then
+  echo $GRBDIR/$ANAL_SURF  'exists'
+else 
+  cat marsvin_ansf
+  mars < marsvin_ansf || exit 
+  echo $GRBDIR/$ANAL_SURF 'retrieved'
+fi
+
+if [ -s $GRBDIR/$FCST_SURF ]
+then
+  echo $GRBDIR/$FCST_SURF 'exists'
+else 
+  cat marsvin_fcsf
+  mars < marsvin_fcsf || exit 
+  echo $GRBDIR/$FCST_SURF 'retrieved'
+fi
+
+rm -f marsvin_???? || true
+
+
+#  the pressure levels
+#  ===================
+
+NP=52
+PARLIST='129,129,129,129,129,129,129,129,129,129,
+         131,131,131,131,131,131,131,131,131,131,
+         130,130,130,130,130,130,130,130,130,130,
+         133,133,133,133,133,133,133,133,133,133,
+         157,157,157,157,157,157,
+         203,203,203,203,203,203'
+
+LEVLIST='1000,850,500,250,100,050,020,010,005,001,
+         1000,850,500,250,100,050,020,010,005,001, 
+          925,850,500,250,100,050,020,010,005,001,
+          925,850,500,250,100,050,020,010,005,001,
+          925,850,500,250,100,050,
+          100,050,020,010,005,001'
+          
+LEVTYPE=' 100,100,100,100,100,100,100,100,100,100,
+          100,100,100,100,100,100,100,100,100,100,
+          100,100,100,100,100,100,100,100,100,100,
+          100,100,100,100,100,100,100,100,100,100,
+          100,100,100,100,100,100,100,100,100,100,
+          100,100,100,100,100,100,100,100,100,100'
+          
+          
+echo $PARLIST
+echo $LEVLIST
+
+INCR_PLEV=${EXPVER}_incr_plev_$YYYA$MA
+
+cat > naminc << @@
+ &nadiff
+        lulog=6,print=$PRNT,expA='$EXPVER',expB='$EXPVER',
+        filA='$GRBDIR/$ANAL_PLEV',
+        filB='$GRBDIR/$FCST_PLEV',
+        filD='$GRBDIR/$INCR_PLEV',
+        year=$YYYA,month=$MA,day=$DA,hour=00,fclenA=00,fclenB=12,hour_step=12,        
+        levtype=$LEVTYPE,npar=$NP,params=$PARLIST,levels=$LEVLIST
+ &end
+@@
+#cat naminc
+
+$BINDIR/field_diff < naminc
+rm -f naminc 
+
+
+# And the surface 
+#================
+
+NP=09
+PARLIST='039,137,139,141,151,165,167,168,206'
+LEVLIST='000,000,000,000,000,000,000,000,000'
+LEVTYPE='112,001,112,001,001,001,001,001,001'
+echo $PARLIST
+echo $LEVLIST
+INCR_SURF=${EXPVER}_incr_surf_$YYYA$MA
+
+cat > naminc << @@
+ &nadiff
+        lulog=6,print=$PRNT,expA='$EXPVER',
+        filA='$GRBDIR/$ANAL_SURF',
+        filB='$GRBDIR/$FCST_SURF',
+        filD='$GRBDIR/$INCR_SURF',
+        year=$YYYA,month=$MA,day=$DA,hour=00,fclenA=00,fclenB=12,hour_step=12,        
+        levtype=$LEVTYPE,npar=$NP,params=$PARLIST,levels=$LEVLIST
+ &end
+@@
+cat naminc
+
+$BINDIR/field_diff < naminc
+rm -f naminc 
+
+
+chmod 644 $GRBDIR/$INCR_PLEV
+chmod 644 $GRBDIR/$INCR_SURF
+ecp -o $GRBDIR/$INCR_SURF ec:$FDBASE/monitor/$YYYA/$INCR_SURF
+ecp -o $GRBDIR/$INCR_PLEV ec:$FDBASE/monitor/$YYYA/$INCR_PLEV
+
+
+exit

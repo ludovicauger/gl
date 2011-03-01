@@ -1,16 +1,5 @@
 SUBROUTINE FPEZO2H(CDCONF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMFPDIM , ONLY : NFPBFOUT
-USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA
-USE YOMFPEZO , ONLY : NFPEBLKS
-USE YOMDFPB  , ONLY : NELENHFP ,HEFPBUF  ,NESTAHFP
-USE YOMPFPB  , ONLY : NELENGFP ,GEFPBUF  ,NESTAGFP
-
-#ifdef DOC
-
 !**** *FPEZO2H: Post-processing of extension zone
 
 !     Purpose.
@@ -58,11 +47,24 @@ USE YOMPFPB  , ONLY : NELENGFP ,GEFPBUF  ,NESTAGFP
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMFPDIM , ONLY : NFPBFOUT
+USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA
+USE YOMFPEZO , ONLY : NFPEBLKS
+USE YOMDFPB  , ONLY : NELENHFP ,HEFPBUF  ,NESTAHFP
+USE YOMPFPB  , ONLY : NELENGFP ,GEFPBUF  ,NESTAGFP
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)       ! biperiodicisation buffer
 
 INTEGER(KIND=JPIM) :: ILENBUF                 ! lenghth of biperiodicisation buffer
@@ -72,6 +74,8 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: ISTABUF(:) ! start adress of block in buffer
 LOGICAL :: LLBIP(NFPBFOUT)           ! .T. if biperiodicisation must be performed
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posfpbipos.intfb.h"
 #include "prefpbipos.intfb.h"
@@ -80,10 +84,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sufpsc2b.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FPEZO2H',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !        1.   Allocate and setup input buffer
 
-IF (LHOOK) CALL DR_HOOK('FPEZO2H',0,ZHOOK_HANDLE)
 ALLOCATE(ISTABUF(NFPBLOCS))
 CALL SUFPSC2B(NFPBFOUT,ISTABUF,ILENBUF,NFPROMA,NFPBLOCS)
 ALLOCATE(ZBUF(ILENBUF))
@@ -122,5 +127,6 @@ DO JBLOC=1,NFPEBLKS
   CALL POSFPBIPOS(JBLOC,CDCONF)
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPEZO2H',1,ZHOOK_HANDLE)
 END SUBROUTINE FPEZO2H

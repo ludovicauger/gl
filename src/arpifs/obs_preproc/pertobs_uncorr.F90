@@ -33,7 +33,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,  DR_HOOK
 USE YOMLUN   , ONLY : NULERR
 USE YOMOBSET , ONLY : MLNSET, MTYPOB
-USE YOMCOCTP , ONLY : NSATOB, NSCATT, NSCAT2, NSCAT5
+USE YOMCOCTP , ONLY : NSATOB, NSCATT, NSCAT2, NSCAT5, NSCAT6
 USE YOMSCC   , ONLY : NAENSEMBLE, NAEMEMBER
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
@@ -115,8 +115,8 @@ IF (ILEN>0 .AND. IOBSTYPE /= NSATOB) THEN
       I = JBODY + (JOBS-1)*IMXBDY
 
       IF (IOBSTYPE==NSCATT) THEN
-        IF (ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)==NSCAT5) THEN
-!      QuickSCATT obseravtion error is too large -- use smaller perturbation
+        IF (ANY(ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)==(/NSCAT5,NSCAT6/))) THEN
+!      QuickSCAT/Oceansat obseravtion error is too large -- use smaller perturbation
           ZPERT = ZRAND(I)*1.2_JPRB
         ELSEIF (ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)==NSCAT2) THEN
 !      ERS obseravtion error is too large -- use smaller perturbation

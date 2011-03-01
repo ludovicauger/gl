@@ -58,7 +58,6 @@ USE YOESRTCOP , ONLY : &
  & RSYFWA   ,RSYFWB   ,RSYFWC   ,RSYFWD   ,RSYFWE   ,RSYFWF  &
  & , RSECIA   ,RSECIB   ,RSECIC   ,RSECID   ,RSECIE   ,RSECIF &
  & , RSASWA   ,RSASWB   ,RSASWC   ,RSASWD   ,RSASWE   ,RSASWF &
- & , RSSSIE   ,RSSSIF   ,RSSSIH   ,RSSSIK   ,RSSSIA   ,RSSSIG &
  & , RSFUA0   ,RSFUA1   ,RSFUB0   ,RSFUB1   ,RSFUB2   ,RSFUB3 &
  & , RSFUC0   ,RSFUC1   ,RSFUC2   ,RSFUC3   &
  & , RSFLA0   ,RSFLA1   ,RSFLB0   ,RSFLB1   ,RSFLB2   ,RSFLB3 &
@@ -75,8 +74,7 @@ REAL(KIND=JPRB) :: ZEBCUA14(14)  ,ZEBCUB14(14)  ,ZEBCUC14(14)  ,ZEBCUD14(14)&
  & ,  ZEBCUE14(14)  ,ZEBCUF14(14)  ,ZYFWCA14(14)  ,ZYFWCB14(14)&
  & ,  ZYFWCC14(14)  ,ZYFWCD14(14)  ,ZYFWCE14(14)  ,ZYFWCF14(14)&
  & ,  ZASWCA14(14)  ,ZASWCB14(14)  ,ZASWCC14(14)  ,ZASWCD14(14)&
- & ,  ZASWCE14(14)  ,ZASWCF14(14)  ,ZSUSHE14(14)  ,ZSUSHF14(14)&
- & ,  ZSUSHH14(14)  ,ZSUSHK14(14)  ,ZSUSHA14(14)  ,ZSUSHG14(14)&
+ & ,  ZASWCE14(14)  ,ZASWCF14(14)&
  & ,  ZFLAA014(14)  ,ZFLAA114(14)  ,ZFLBB014(14)  ,ZFLBB114(14)&
  & ,  ZFLBB214(14)  ,ZFLBB314(14)  ,ZFLCC014(14)  ,ZFLCC114(14)&
  & ,  ZFLCC214(14)  ,ZFLCC314(14)  ,ZFLDD014(14)  ,ZFLDD114(14)&
@@ -207,33 +205,6 @@ ZASWCF14 = (/ &
  & 6.652_JPRB     , 6.102_JPRB     , 5.171_JPRB     , 7.469_JPRB     , 7.469_JPRB     , 6.555_JPRB     &
  & , 5.405_JPRB     , 3.355_JPRB     , 2.989_JPRB     , 2.467_JPRB     , 2.153_JPRB     , 1.680_JPRB     &
  & , 1.558_JPRB     , 6.652_JPRB     /)  
-
-!* Ice cloud properties - from Sun and Shine (1995)
-
-ZSUSHE14 = (/ &
- & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
- & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
- & , 0.0_JPRB         , 0.0_JPRB         /)  
-ZSUSHF14 = (/ &
- & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
- & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
- & , 0.0_JPRB         , 0.0_JPRB         /)  
-ZSUSHH14 = (/ &
- & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
- & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
- & , 0.0_JPRB         , 0.0_JPRB         /)  
-ZSUSHK14 = (/ &
- & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
- & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
- & , 0.0_JPRB         , 0.0_JPRB         /)  
-ZSUSHA14 = (/ &
- & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
- & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
- & , 0.0_JPRB         , 0.0_JPRB         /)  
-ZSUSHG14 = (/ &
- & 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
- & , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB         , 0.0_JPRB        , 0.0_JPRB          &
- & , 0.0_JPRB         , 0.0_JPRB         /)  
 
 !* Ice cloud properties - from Fu and Liou (1993)
 
@@ -373,13 +344,6 @@ DO JNU=1,14
   RSYFWE(JNU)=ZYFWCE14(JNU)
   RSYFWF(JNU)=ZYFWCF14(JNU)
 
-  RSSSIE(JNU)=ZSUSHE14(JNU)*1.E-02_JPRB
-  RSSSIF(JNU)=ZSUSHF14(JNU)*1.E-02_JPRB
-  RSSSIH(JNU)=ZSUSHH14(JNU)
-  RSSSIK(JNU)=ZSUSHK14(JNU)*1.E-01_JPRB
-  RSSSIA(JNU)=ZSUSHA14(JNU)*1.E-03_JPRB
-  RSSSIG(JNU)=ZSUSHG14(JNU)*1.E-01_JPRB
-    
   RSFLA0(JNU)=ZFLAA014(JNU)
   RSFLA1(JNU)=ZFLAA114(JNU)
   RSFLB0(JNU)=ZFLBB014(JNU)

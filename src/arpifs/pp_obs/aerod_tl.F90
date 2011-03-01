@@ -19,7 +19,6 @@ SUBROUTINE AEROD_TL(KDLEN,KLEN,KMXCOUNT,KDF,PTF5,PTF,PAEROD_PRIME)
 !           PTF              = Temperature perturbation (INPUT)
 !           PAEROD_PRIME     = Aerosol optical depth perturbation (OUTPUT)  
 
-!     
 !     AEROD_TL is called from HOPTL
 
 !**   METHOD

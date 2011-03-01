@@ -1,0 +1,230 @@
+%manual
+DESCRIPTION
+
+  Run adjoint model to compute forecast error sensitivity:
+    J7=(fc48 - an)^2     Regular Sensitivity (B-Matrix)
+
+METAPS
+
+NOTICE
+
+  task name is used
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <tmpdir.h>
+
+cat  >$TMPDIR/run_parallel <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+export NPES=%NPES%
+
+#=======================================================================
+# Prepare namelist for adjoint sensitivity run
+#=======================================================================
+
+fcstep=%SENSADJSTEP%    # time range in hours of the sensitivity fc
+rftype=%RFTYPE%         # mars type and step of the verifying state
+rfstep=%RFSTEP%
+
+nref=$((SENSADJSTEP*3600/SENSADJTSTEP))       # total timesteps in fc
+half=$((SENSADJSTEP/2*3600/SENSADJTSTEP))     # post-processing frequency
+typeset -Z6 middle=$half
+typeset -Z6 final=$nref
+
+lmini=true
+[[ $TASK = J3 ]] && { lmini=false ;}    #do not minimize J3 cost-function
+
+if [[ "$SENSADJADVEC" = "euler" ]] ; then
+  advflag="-a eul"
+else
+  advflag="-a sli"
+fi
+
+cat << EOF | cut -f1 -d'#' > namelist
+ &NAMLCZ
+   LOCNORM=.TRUE.,        # limits of forecast cost-function mask:
+   ALAT1=90.,             # N limit
+   ALAT3=30.,             # S limit
+   ALON1=0.,              # W limit in [0,360]
+   ALON3=360.,            # E limit in [0,360] (E<W will span Greenwich)
+   NLEVMIN=1,             # topmost model level
+   NLEVMAX=${SENSADJLEV}, # bottommost model level
+   LFORCE=false,          
+   COEQTERM=1.0,
+ /
+ &NAMVRTL
+   L801TL=.T.,
+ /
+ &NAMSENS
+   LMINI=.${lmini}.,LBSENS=.true.,
+ /
+ &NAMGRIB
+   NLOCGRB=7,
+   NJDIAG=`echo $TASK | cut -c2`,
+   NJDOMAI=2,
+ /
+ &NAMCT0
+   LSIMOB=.TRUE., LGUESS=.F.,
+   LSPRT=.F.,  LFDBOP=.F., LGRBOP=.T.,
+   NFRHIS=$half,
+   NFRPOS=1,
+   NFRSDI=1,
+   NFRGDI=10000, NGDITS(0)=0, NGDITS(1)=1,
+   NPOSTS(0)=1,NPOSTS(1)=10000,
+   CFCLASS='$CLASS',
+ /
+ &NAMPAR0
+   NPROC=$NPES,
+   NOUTPUT=1,
+   MP_TYPE=$MPP_TYPE,
+   MBX_SIZE=$MBX_SIZE,
+ /
+ &NAMPAR1
+   NPPFILES=6,
+ /
+ &NAMDIM
+   NPROMA=-24,
+ /
+ &NAMGFL
+   YQ_NL%%LSP=true,
+   YQ_NL%%LGP=false,
+   YI_NL%%LGP=true,
+   YL_NL%%LGP=true,
+   YA_NL%%LGP=true,
+   YI_NL%%NREQIN=-1,
+   YL_NL%%NREQIN=-1,
+   YA_NL%%NREQIN=-1,
+ /
+ &NAMVAR
+   LTEST=.F., LTOVSCV=.F., LGRASCAL=.T., LJC=.F.,
+   NITER=$SENSITER, NSIMU=$(( SENSITER + 1 )), NINFRA=5,
+   NREFTS(0)=1, NREFTS(1)=1, NFRREF=$nref,
+   LTRAJGP=.F.,
+ /
+ &NAMIOMI
+   NMUPD=1,
+ /
+ &NAEPHY
+   LEPHYS=.T., LEPCLD=.T., LECOND=.F., LEGWDG=.T.,
+ /
+ &NAPHLC
+   LSPHLC=true, LVDFLC=.T.,
+ /
+ &NAMINI
+   NEINI=0,
+ /
+ &NAMTRAJP
+  LETRAJP=false,
+  LEVDIF2=true,
+  LECOND2=true,
+  LEGWDG2=true,
+  LERADI2=true,
+  LERADS2=true,
+  LECUMF2=true,
+ /
+EOF
+
+if [[ $SENSDIAB = true ]] ; then
+      cat namelist | sed -e 's/LETRAJP=false/LETRAJP=true/' > new
+      mv new namelist
+      cat namelist | sed -e 's/LSPHLC=true/LSPHLC=false/' > new
+      mv new namelist
+fi
+
+cat $XDATA/ifs/namelist_$IFS_CYCLE >> namelist
+rm -f fort.4
+ln -s namelist fort.4
+cat namelist
+
+#=======================================================================
+# Prepare data files for adjoint sensitivity run
+#=======================================================================
+
+# Initial condition for the forecast
+ln -s ${WDIR}/shml${SENSADJRES}          ICMSH${EXPVER}IMIN
+ln -s ${WDIR}/ggsfc${SENSADJRES}         ICMGG${EXPVER}IMIN
+
+# Reference state to compute the forecast error
+ln -s ${WDIR}/adj${SENSADJRES}h${rfstep} ICMRF${EXPVER}0000
+
+# Actual forecast state
+ln -s ${WDIR}/adj${SENSADJRES}h${fcstep} ICMSH${EXPVER}INIT
+
+# I am not sure what these are for, but they do not hurt.
+ln -s ${WDIR}/ggsfc${SENSADJRES}         ICMGG${EXPVER}INIT
+ln -s ${WDIR}/ggml${SENSADJRES}          ICMGG${EXPVER}INIUA
+
+ln -s ${WDIR}/stabal96.cv stabal96.cv
+ln -s $WDIR/stabal96.bal  stabal96.bal
+
+rm  -f rtable*
+ln  -s $DATA/ifs/rtable* .
+
+ls -l
+ulimit -c 0
+
+sensdate=$( substring $BASETIME 1 8)
+senshour=$( substring $BASETIME 9 10)
+  
+rmfdb -f 0 -c $CLASS  -s sens -v $EXPVER -D $sensdate -T ${senshour}00 \
+      -t sg -diagnostic 7
+
+#=======================================================================
+# Run the adjoint model
+#=======================================================================
+
+run_parallel $BINS/ifsMASTER -c 801 -f h$SENSADJSTEP -t $SENSADJTSTEP \
+          -v ecmwf -e $EXPVER $advflag >stdo.lst 2>stderr.lst || \
+{
+    banner "FC failed"
+    ls -l
+    set +e
+    cat stderr.lst
+    cat stdo.lst
+    cat NODE.001_01
+    set -e
+    exit 1
+}
+
+set +e
+cat stderr.lst
+cat stdo.lst
+cat NODE.001_01
+ls -l
+set -e
+
+#=======================================================================
+#  Copy the results back to $WDIR
+#=======================================================================
+
+ls -l
+ls -l $WDIR
+
+cp MG${EXPVER}000-000000 ${WDIR}/MGh48${TASK}
+cp MG${EXPVER}000-$final ${WDIR}/MGh00${TASK}
+
+for i in MG${EXPVER}000-000000  MG${EXPVER}000-$final
+do
+  makedb -v $EXPVER $i
+done
+
+j=1
+while [ $j -le $SENSITER ]
+do
+ typeset -Z2 j=$j
+ cp MISH${EXPVER}0$j+000000 ${WDIR}/MIs$j${TASK}
+ makedb -v $EXPVER MISH${EXPVER}0$j+000000
+ j=`expr $j + 1`
+done
+
+%include <endt.h>

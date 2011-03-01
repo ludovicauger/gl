@@ -1,9 +1,5 @@
 SUBROUTINE SEKF_MATINV(P_ZMAT,KINFO)
 
-USE PARKIND1   , ONLY : JPIM, JPRB
-USE YOMLUN     , ONLY : NULOUT
-USE YOMHOOK    , ONLY : LHOOK, DR_HOOK
-
 !**** *SEKF_MATINV*  - invert matrices
 
 !     Input parameters.
@@ -42,6 +38,10 @@ USE YOMHOOK    , ONLY : LHOOK, DR_HOOK
 !     --------------
 
 !     ------------------------------------------------------------------
+
+USE PARKIND1   , ONLY : JPIM, JPRB
+USE YOMLUN     , ONLY : NULOUT
+USE YOMHOOK    , ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 

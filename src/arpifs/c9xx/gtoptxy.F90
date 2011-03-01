@@ -1,12 +1,5 @@
 SUBROUTINE GTOPTXY(KLAT,KLON,KJJ1,KJJ2,PREL)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RPI      ,RA
-USE YOMCLI   , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY
-
-#ifdef DOC
 !     PURPOSE
 !     -------
 
@@ -41,7 +34,11 @@ USE YOMCLI   , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY
 !     N.Pristov & M.El Abed : 30-11-98 Support not global grid (from E. Cordoneanu gtoptxyla)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : RPI      ,RA
+USE YOMCLI   , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY
 
 IMPLICIT NONE
 

@@ -77,11 +77,13 @@ SUBROUTINE SUNDDH
 !     1-oct-08 O.Riviere Activates new data flow in Arome (LFLEXDIA set to TRUE)
 !     18-dec-08: O.Riviere Possibility of having new data flow in Arpege/Aladin also
 !     K. Yessad (Jan 2010): remove useless variables.
+!     JJMorcrette 20100212 PP of CBASE, ODEGL and VISIH
 !------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMDIM   , ONLY : NPROMA, NFLEVG, NFTHER
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR 
 USE YOMLDDH  , ONLY : LSDDH    ,LHDGLB   ,LHDZON   ,LHDDOP   ,&
  & LHDLFA   ,LHDHKS   ,LHDMCI   ,LHDENT   ,&
@@ -115,9 +117,9 @@ USE YOMDPHY  , ONLY : NCSI     ,NCSNEC   ,NTILES
 USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
 USE YOMPHY   , ONLY : LCONDWT ,LPROCLD  ,NPHY ,JPHYARO,& 
  & L3MT, LSTRAPRO, NDPSFI
-USE YOM_YGFL , ONLY : NGFL_EXT,LCO2SFC,NGHG,NTRAC,NACTAERO,LCH4,YCH4S,LGRGSFC,NGRG,YGFL
+USE YOM_YGFL , ONLY : NGFL_EXT, LCO2SFC, NGHG, NTRAC, NACTAERO,LCH4SFC,YCH4S, &
+ & LGRGSFC,NGRG,LFIRE, YGFL
 USE YOMARPHY , ONLY : LMPA, LBUFLUX
-USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFTHER
 USE DDH_MIX,ONLY:SUDDHFLEX
 
 !     ------------------------------------------------------------------
@@ -455,21 +457,28 @@ IF (LECMWF) THEN
    & (NDHFTTS+NDHFWLS)*YSP_SBD%NLEVS+&
    & NDHFTIS*NCSI+NDHFIIS  
   
-!      number of free-style fuxes
+!      number of free-style fluxes
 
 !  NDHFFS = 18
 !  NDHFFS = 21
 ! add PARCS and TINC
 !  NDHFFS = 23
 !-- add VIMD , TSRC and TTRC
-  NDHFFS = 26
+!  NDHFFS = 26
+!-- add FDIR and CDIR
+!  NDHFFS = 28
+!-- add CBASE, ODEGL and VISIH
+   NDHFFS = 31
 
 !  add NACTAERO*7 flux variables to get DDH of aerosol physics
   IF (NACTAERO > 0) NDHFFS = NDHFFS + NACTAERO * 7
-!    add 4 CO2 surface flux variables when LCO2SFC = .T
-!        2 CH4 surface flux variables when LCH4 true
-  IF(LCO2SFC) NDHFFS = NDHFFS + 4_JPIM
-  IF(LCH4) NDHFFS = NDHFFS + 2_JPIM
+!    add 3 CO2 surface flux variables when LCO2SFC = .T and
+!     1 CO2 fire flux if LFIRE is .T as well
+!        2 CH4 surface flux variables when LCH4SFC true
+  IF(LCO2SFC) NDHFFS = NDHFFS + 3_JPIM
+  IF(LCO2SFC .AND. LFIRE) NDHFFS = NDHFFS + 1_JPIM
+  IF(LCH4SFC) NDHFFS = NDHFFS + 1_JPIM
+  IF(LCH4SFC .AND. LFIRE) NDHFFS = NDHFFS + 1_JPIM
 !    add SF6 surface flux if present
 !  IF(ANY(YTRAC(:)%IGRBCODE==210182)) NDHFFS = NDHFFS + 1_JPIM
   IF(NTRAC > 0 ) NDHFFS = NDHFFS + NTRAC 

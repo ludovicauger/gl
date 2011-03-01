@@ -8,7 +8,6 @@ SUBROUTINE VDFHGHTHL (KSTEP, KIDIA , KFDIA  , KLON  , KLEV   , KDRAFT, PTMST,&
                    & PQCUH, PQIUH, PUUH, PVUH, &
                    & KGFL_EZDIAG, PEZDIAG, &
                    & PTENDQVUP, PTENDTUP, PSURFPREP, PSURFSNOW)
-                   
                      
 !     ------------------------------------------------------------------
 

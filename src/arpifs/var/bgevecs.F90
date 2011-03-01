@@ -59,7 +59,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSP3MEM(:,:,:,:),ZSP2MEM(:,:,:)
 
 type(control_vector) :: YL_ZCHI_DV
 
-INTEGER(KIND=JPIM) :: iendc,  ipct, istc, jkglo,  ISEED,  jdate, jmember
+INTEGER(KIND=JPIM) :: iendc,  istc, jkglo,  ISEED,  jdate, jmember
 CHARACTER (LEN = 16) ::  clfile
 
 LOGICAL :: LL131TL,  LLOBS
@@ -93,13 +93,12 @@ IF (LHOOK) CALL DR_HOOK('BGEVECS',0,ZHOOK_HANDLE)
 ALLOCATE (ZSP3MEM(NFLEVL,NSPEC2,NS3D,N_BGMEMBERS))
 ALLOCATE (ZSP2MEM(NSPEC2,NS2D,N_BGMEMBERS))
 
-ipct=1
 do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
   zane(istc:iendc,:) = 0.0_JPRB
 
-  call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+  call SC2WRG (ANEBUF,jkglo,istc,iendc,zane)
 enddo
 
 NBGVECS = 0
@@ -188,6 +187,9 @@ call scaleae (zrnbg)
 !--- filter to reduce the random noise.
 
 if (LBGTRUNC) call FLTBGERR
+
+IF(ALLOCATED(ZSP3MEM))DEALLOCATE(ZSP3MEM)
+IF(ALLOCATED(ZSP2MEM))DEALLOCATE(ZSP2MEM)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BGEVECS',1,ZHOOK_HANDLE)

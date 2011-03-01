@@ -20,8 +20,6 @@ SUBROUTINE COD_OP &
 !           ZCLWF5     = cloud liquid water (INPUT)
 !           ZCIWF5     = cloud ice water (INPUT)
 !           ZXPP       = TOTAL Cloud optical depth at 550 nm (OUTPUT)
-!           
-
 
 !**   INTERFACE.
 !     ----------
@@ -35,6 +33,7 @@ SUBROUTINE COD_OP &
 !     --------------
 !        20060303 - adaptation of Jean-Jacques Morcrette's cloprop550.F90
 !        20071114 - output of PTAUC for each layer, naj
+!        20090428 - J. Flemming: Add default formulation NRADIP=3
 
 !     PURPOSE.
 !     --------
@@ -47,10 +46,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST    ,ONLY : RD, RG, RPI, RTT
 USE YOECLOP550,ONLY : RSA55, RSB55, RFA55
-USE YOERAD    ,ONLY : RCCNLND, RCCNSEA, RRe2De
+USE YOERAD    ,ONLY : RCCNLND, RCCNSEA, RRe2De , RMINICE
 USE YOERDU    ,ONLY : REPLOG, REPSCW
 USE YOETHF   , ONLY : RTICE
-USE YOMLUN    ,ONLY : NULOUT, NULERR
+USE YOMLUN    ,ONLY : NULERR
 USE YOMDIM    ,ONLY : NFLEVG
 
 IMPLICIT NONE
@@ -87,6 +86,7 @@ REAL(KIND=JPRB) :: Z1RADI, ZALND, ZASEA, ZBETAI, ZDefRe, &
                   & ZDPOG, ZNUM,  &
                   & ZPODT, ZQIP, ZQLP, ZRefDe, ZTEMPC, ZTOI, ZTOL
 REAL(KIND=JPRB) :: ZRGI, ZRDI
+REAL(KIND=JPRB) :: ZTCELS, ZAIWC, ZBIWC, ZFSR 
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -134,8 +134,9 @@ DO JJ=1,KMXCOUNT
       ZQIP=MAX(0._JPRB,1.E+03_JPRB*ZDPOG*PIWCF(JL,JK))
       ZQLP=MAX(0._JPRB,1.E+03_JPRB*ZDPOG*PLWCF(JL,JK))
       ZPODT=ZRDI*PPRESF(JL,JK)/PTF(JL,JK)
-      ZIWC(JL)=ZQIP*ZPODT
-      ZLWC(JL)=ZQLP*ZPODT
+     ZIWC(JL)=1.E+03_JPRB*PIWCF(JL,JK)*ZPODT
+     ZLWC(JL)=1.E+03_JPRB*PLWCF(JL,JK)*ZPODT
+
 
 !-- droplet effective radius
 
@@ -160,6 +161,15 @@ DO JJ=1,KMXCOUNT
       ZRADIP(JL)=MAX(ZRADIP(JL),30.0_JPRB)
       ZRADIP(JL)=MIN(ZRADIP(JL),60.0_JPRB)
       ZDESR(JL)= ZDefRe * ZRADIP(JL)
+
+!- default formulation NRADIP=3
+      ZTEMPC=PTF(JL,JK)-83.15_JPRB
+      ZTCELS=PTF(JL,JK)-RTT
+      ZFSR=1.2351_JPRB+0.0105_JPRB*ZTCELS
+      ZAIWC=45.8966_JPRB*ZIWC(JL)**0.2214_JPRB
+      ZBIWC=0.7957_JPRB *ZIWC(JL)**0.2535_JPRB
+      ZDESR(JL)=ZFSR*(ZAIWC+ZBIWC*ZTEMPC)
+      ZDESR(JL)=MIN(MAX(ZDESR(JL),RMINICE), 155.0_JPRB)
 
 !-- cloud optical properties
 
@@ -194,7 +204,6 @@ DO JJ=1,KMXCOUNT
    IF(PCOD(JL,JJ) > 100._JPRB ) THEN
     PCOD(JL,JJ) = 100.0_JPRB
    ENDIF
-!    WRITE(NULOUT,*) 'COD: OPTICAL DEPTH', PCOD(JL,JJ)
   ENDDO
 ENDDO
 

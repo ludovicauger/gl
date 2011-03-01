@@ -1,0 +1,658 @@
+:
+#preobs         version:  20100430
+set -euxv
+
+#=======================================================================
+#
+#     Script preobs
+#     -------------    
+#                         
+#     Purpose     : Preprocess observations
+#     -------              
+#                               
+#     Usage       : preobs [-m mode]
+#     -----                    
+#                                            
+#     Parameters  : -m mode   - default 'not1crad' - everything except
+#     ----------                                     prescreening of
+#                                                    level 1C radiances
+#                                                    and wave data
+#                               or      'wave'     - wave data
+#
+#     Externals   : newdate   - calculate new date $2 hours
+#     ---------                 before/after $1           
+#                   bufr_nt1  - split multiple BUFR reports into   
+#                               single reports                    
+#                   bufr_ntm  - change BUFR edition
+#                   bufr_merge_tovs - merge separate parts of SATEM
+#                               into a single report              
+#                                                                
+#=======================================================================
+set +v 
+
+USAGE="$0  [-m mode]"
+
+errflg=0
+mode=not1crad
+
+while getopts m:  option
+do
+  case $option in
+    m) mode=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ $mode != @(not1crad|wave) ]] ; then
+  echo $USAGE >&2
+  echo "Invalid value for parameter 'mode'"
+  echo "Valid values are 'not1crad' or 'wave'"
+  exit 2
+fi
+
+#=======================================================================
+#   Dates of:
+#   1. introduction of BUFR edition 3 (+ 2 weeks, in case any old
+#      data was still around for a little while)
+#   2. introduction of unblocked bufr files
+#   3. whatever stops filter_bufr working
+#   4. pre-processing inserting correct anemometer heights in surface
+#      observations
+#   5. Envisat altimeter being included in ralt
+#=======================================================================
+
+date_bufr_ed3=1998031500
+date_block=1996070100
+date_filter_bufr=1965123100
+date_anemometer=2000020100
+date_envisat_meris=2003120100
+
+# wave model dates
+%include <wave_data_dates>
+
+#=======================================================================
+#   Set type of SAR data: ers (default) or envisat (ASAR)
+#=======================================================================
+sat_sar=${SAT_SAR:=envisat}
+
+#=======================================================================
+#   Define the geographical area for which observations are required
+#=======================================================================
+
+if [[ $(echo "$OBNLAT - 90.00"  |bc) != 0 ]] || \
+   [[ $(echo "$OBSLAT + 90.00"  |bc) != 0 ]] || \
+   [[ $(echo "$OBWLON + 180.00" |bc) != 0 ]] || \
+   [[ $(echo "$OBELON - 180.00" |bc) != 0 ]] ; then
+  area="${OBNLAT}/${OBWLON}/${OBSLAT}/${OBELON}"
+  printf "AREA    4 %%14s %%14s %%14s %%14s\n" \
+         $OBNLAT $OBWLON $OBSLAT $OBELON         >filter_request
+else
+  area=G
+fi
+
+#=======================================================================
+#   Remove any files left by a previous run
+#=======================================================================
+
+if [[ $mode = not1crad ]] ; then
+  rm  -f  $WDIR/CONVIO*  $WDIR/TOVSIO* $WDIR/A1BUFIO* $WDIR/SIMUIO*
+fi
+
+#=======================================================================
+#   Input BUFR file types
+#=======================================================================
+
+conventional_bufr=.true.
+auxil_bufr=.false.
+simul_obs=.false.
+
+#=======================================================================
+#   Loop over 6 hour time slots
+#=======================================================================
+
+obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+obs_start=$(( obs_end-WINDOW_LENGTH_4D ))
+
+half_period=$(( PERIOD / 2 ))
+slots_end=$half_period
+slots_start=$(( -half_period ))
+
+no6htsl=1
+while [[ $obs_end -gt $slots_end ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_end=$(( slots_end + PERIOD ))
+done
+
+while [[ $obs_start -lt $slots_start ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_start=$(( slots_start - PERIOD ))
+done
+
+if [[ $no6htsl = 1 ]] ; then
+  hinc=0
+  yyyymmddhh=$BASETIME
+else
+  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
+  hinc=$(datediff -h $yyyymmddhh $BASETIME)
+fi
+
+i=1
+while [[ $i -le $no6htsl ]] 
+do
+  wdir=$( NEWWDIR  $hinc )
+
+#=======================================================================
+#   Conventional BUFR data
+#
+#   If there is good data available, split multiple reports into
+#   single reports, and merge SATEMS
+#=======================================================================
+
+  if [[ $mode = not1crad ]] ; then
+    if [[ ${conventional_bufr} = ".true." ]] ; then
+      if [[ -s $wdir/bufr ]] ; then
+        cp  $wdir/bufr  bufr
+
+        if [[ $OBPATH = era40 ]] ; then
+          Sourcelist.x  bufr
+        else
+          if [[ $yyyymmddhh -lt $date_block ]] ; then
+            unblock  bufr  bufr_unbl   &&   mv  bufr_unbl  bufr
+          fi
+
+          if [[ $BASETIME -lt $date_bufr_ed3 ]] || \
+             [[ $BASETIME -lt $date_filter_bufr  &&  $area != G ]] ; then
+            bufr_ntm  -i bufr  -o bufr_latest_edition
+            mv bufr_latest_edition bufr
+          fi
+        fi
+
+#=======================================================================
+#   Ps BIAS Correction: only for OD real-time mode
+#=======================================================================
+
+        if [[ $LCALC_PSBIAS = true && \
+             ($LOBREALTIME = true || $BASETIME = $INITIME) ]] ; then
+          if [[ -s $wdir/bufr_original ]] ; then
+            cp $wdir/bufr_original bufr
+          else
+            cp $wdir/bufr $wdir/bufr_original
+            cp $wdir/bufr bufr
+          fi
+
+          thisdir=$(pwd)
+          psbias_root=$WDIR/PSBIAS
+          rm  -rf $psbias_root
+          add_bias_via_list=true
+#
+#         Fetch PSBIAS db from delayed cut-off stream of previous cycle
+#
+          if [[ $LEDFAMILY = true ]] ; then
+            hrinc=$REINIPERIOD_4D
+          elif [[ $REINITIALIZE = true ]] ; then
+            if [[ $REINISTREAM = DCDA ]] ; then
+              hrinc=$REINIPERIOD_4D
+            else
+              hrinc=$((REINIPERIOD_4D + 12))
+            fi
+          else
+            hrinc=$PERIOD_4D
+          fi
+          oldwdcdir=$(NEWWDIR -$hrinc)
+          oldfsbdir=$(NEWFSBDIR -$hrinc)
+
+          if [[ $STREAM = SCDA ]] ; then
+            oldwdcdir=$(echo $oldwdcdir | sed -e "s/$EXPVER/DCDA\/$EXPVER/" )
+          elif [[ $LEDFAMILY = true ]] ; then
+            if [[ $OD_MODE = true ]] ; then
+              oldwdcdir=$(echo $oldwdcdir | sed -e "s/$EXPVER/DCDA\/$EXPVER/" )
+            else
+              oldwdcdir=$(echo $oldwdcdir | sed -e "s/$EXPVER/$EXPVER\/DCDA/" )
+              oldfsbdir=$(echo $oldfsbdir | sed -e "s/$EXPVER/$EXPVER\/DCDA/" )
+            fi
+          fi
+
+          if [[ -d $oldwdcdir/PSBIAS ]] ; then
+            cp -r $oldwdcdir/PSBIAS $psbias_root
+          else
+            if [[ $OD_MODE = true ]] ; then
+              oldwdcdir=$(echo $oldwdcdir | sed -e "s:${STHOST}:${STHOST_BKUP}:" )
+              ecrcp -r ${SCHOST_BKUP}:$oldwdcdir/PSBIAS  \
+                       $psbias_root/ || : 
+            fi
+            if [[ ! -d $psbias_root ]] ; then
+              cd $WDIR
+              ecp -o ec:$oldfsbdir/Ps_BIAS_db.tar Ps_BIAS_db.tar || {
+                echo "***Error: Unable to find PSBIAS-database"
+                exit 1
+              }
+              tar xvf Ps_BIAS_db.tar
+              rm -f Ps_BIAS_db.tar
+              cd $thisdir
+            fi
+          fi
+#
+#           Add (dummy) Ps BIAS; Prepare BUFR files for adding real Ps BIAS
+#
+          if [[ $add_bias_via_list = true ]] ; then
+            rm -f bias_list BIASLIST
+            ln -s bias_list BIASLIST
+            string_1=BIAS_LIST
+            string_2=NO_MATCH_PUT
+          else
+            printf "TYPE    2              0              1\n"  \
+                   > request_Land_Sea_surface
+            bufr_filter -r request_Land_Sea_surface -i bufr  \
+                        -o Land_Sea_bufr -t all_m_Land_Sea
+            rm -f request_Land_Sea_surface
+            rm -f Land_Sea_bufr_dummy_BIAS
+            bufr_add_bias -i Land_Sea_bufr -o Land_Sea_bufr_dummy_BIAS
+            rm -f Land_Sea_bufr
+            rm -f Land_Sea_bufr_BIAS BUFRFILE BUFRFILO
+            ln -s Land_Sea_bufr_dummy_BIAS BUFRFILE
+            ln -s Land_Sea_bufr_BIAS BUFRFILO
+            string_1=NO_BIAS_LIST
+            string_2=MATCH_PUT
+          fi
+
+#
+#           Prepare PSBIAS-database variables
+#
+          export ODB_SRCPATH_PSBIAS=$psbias_root
+          export ODB_DATAPATH_PSBIAS=$psbias_root
+          export IOASSIGN=$psbias_root/PSBIAS.IOASSIGN
+
+#
+#         Run Ps_BIAS_CORRECTION system in maintenance mode
+#
+          valid_date=`substring $BASETIME 1 8`
+          env OMP_NUM_THREADS=1 \
+            ps_bias_correction.x -a MAINTENANCE -b STORE_BIAS_IN_BUFR  \
+                 -D $valid_date -dl 5 -bl $string_1 -BV 100.00 -MP $string_2  \
+                 -Ab ANTI_BUDDY_CHECK -At STATISTICAL_ANALYSIS  \
+                 -O BUFR_OBS_CODE_TYPES || {
+            echo "*** Error in ps_bias_correction MAINTENANCE (STORE_BIAS_IN_BUFR) mode"
+            exit 1
+          }
+
+          if [[ $add_bias_via_list = true ]] ; then
+            rm -f Land_Sea_bufr_BIAS
+            bufr_add_bias -i bufr -o added_BIAS -l bias_list
+            rm -f bias_list BIASLIST
+          fi
+#
+#         Replace input bufr file
+#
+          if [[ $add_bias_via_list = true ]] ; then
+            cat added_BIAS > bufr
+          else
+            cat Land_Sea_bufr_BIAS > bufr
+            cat all_m_Land_Sea >> bufr
+          fi
+          cp bufr $wdir/bufr
+#
+#         Remove files
+#
+          if [[ $add_bias_via_list = true ]] ; then
+            rm -f added_BIAS
+          else
+            rm -f BUFRFILE
+            rm -f BUFRFILO
+            rm -f Land_Sea_bufr_dummy_BIAS
+            rm -f Land_Sea_bufr_BIAS
+            rm -f all_m_Land_Sea
+          fi
+          \rm -r $WDIR/PSBIAS
+        fi
+
+        if [[ $area != G ]] ; then
+          mv  bufr  bufr_globe
+          bufr_filter  -i bufr_globe  -o bufr  -r filter_request
+        fi
+
+#       merge only satem
+        echo "STYP    6             61             62             63             71             72             73" > request
+
+        bufr_filter -i bufr -o st_61_to_73 -r request -t bufr.1
+
+        bufr_nt1  -i st_61_to_73 -o split
+        bufr_merge_tovs  -i split  -o merged_satem.1
+
+        cat bufr.1 merged_satem.1 > merged_satem
+        rm -f st_61_to_73 bufr.1 merged_satem.1
+
+        if [[ ${ANEMOM_HT} = true ]] ; then
+          rm -f ship_anemometer_heights
+          ln -s $DATA/an/ship_anemometer_heights ship_anemometer_heights
+          if [[ $OBPATH = era40 ]] ; then
+#           bufr_ship_anmh_ERA is used, it will always check if there is an 
+#           update to the anemometer height in the input list and use it.
+            bufr_ship_anmh_ERA  -f ship_anemometer_heights  -i merged_satem  \
+                                -o _CONVIO0${i}
+          elif [[ $yyyymmddhh -lt $date_anemometer ]] ; then
+            bufr_ship_anmh  -f ship_anemometer_heights  -i merged_satem  \
+                            -o _CONVIO0${i}
+          else
+            mv merged_satem _CONVIO0${i}
+          fi
+        else
+          mv merged_satem _CONVIO0${i}
+        fi
+        cp  _CONVIO0${i}  $WDIR/CONVIO0${i}
+
+      else
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***'
+        echo  '***     NO INPUT CONVENTIONAL DATA     ***'
+        echo  '***                                    ***'
+        echo  '******************************************'
+        set -x
+      fi
+    fi
+
+#=======================================================================
+#   TOVS BUFR data
+#
+#   Don't split multiple reports into single reports, unless there is
+#   a suspected BUFR problem
+#
+#=======================================================================
+
+    if [[ $LTOVS = ".true." ]] ; then
+      if [[ -s $wdir/tovh ]] ; then
+        cp  $wdir/tovh  tovh
+
+        if [[ $yyyymmddhh -lt $date_block ]] ; then
+          unblock  tovh  tovh_unbl   &&   mv  tovh_unbl  tovh
+        fi
+
+        if [[ $BASETIME -lt $date_bufr_ed3 ]] ; then
+          bufr_ntm  -i tovh  -o tovh_latest_edition
+          mv tovh_latest_edition tovh
+        fi
+
+        if [[ $area != G ]] ; then
+          mv  tovh  tovh_globe
+          bufr_filter  -i tovh_globe  -o tovh  -r filter_request
+        fi
+
+        cp tovh $WDIR/TOVSIO0${i}
+      else
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***'
+        echo  '***     NO INPUT TOVS DATA             ***'
+        echo  '***                                    ***'
+        echo  '******************************************'
+        set -x
+      fi
+    fi
+
+#=======================================================================
+#   ENVISAT MERIS BUFR data
+#
+#   If there is good data available, split multiple reports into
+#   single reports
+#=======================================================================
+
+    if [[ $LMERIS = true ]] ; then
+      if [[ -s $wdir/envisat_meris ]] ; then
+        cp  $wdir/envisat_meris  envisat_meris.full
+
+        if [[ $OBPATH != era40 ]] ; then
+          if [[ $BASETIME -lt $date_bufr_ed3 ]] ; then
+            bufr_ntm  -i envisat_meris.full  -o envisat_meris_latest_edition
+            mv  envisat_meris_latest_edition  envisat_meris.full
+          fi
+        fi
+
+        if [[ $area != G ]] ; then
+          mv  envisat_meris.full  envisat_meris_globe
+          bufr_filter  -i  envisat_meris_globe -o envisat_meris.full  -r filter_request
+        fi
+
+cat  > pre_screen_input  <<EOF
+0.5 0.5 
+EOF
+
+        bufr_screen_meris  < pre_screen_input
+
+        cp envisat_meris.psc $WDIR/MERISIO0${i}        
+        
+      else 
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***'
+        echo  '***     NO INPUT MERIS DATA            ***'
+        echo  '***                                    ***'
+        echo  '******************************************'
+        set -x
+      fi
+    fi
+
+#=======================================================================
+#   Auxiliary BUFR data
+#
+#   If there is good data available, split multiple reports into
+#   single reports, and merge SATEMS
+#=======================================================================
+
+    if [[ ${auxil_bufr} = ".true." ]] ; then
+      if [[ -s $wdir/auxl ]] ; then
+        cp  $wdir/auxl  auxl
+
+        if [[ $BASETIME -lt $date_bufr_ed3 ]] ; then
+          bufr_ntm  -i auxl  -o auxl_latest_edition
+          mv auxl_latest_edition auxl
+        fi
+
+        bufr_nt1  -i auxl  -o split
+        bufr_merge_tovs  -i split  -o _A1BUFIO0${i}
+        cp _A1BUFIO0${i}  $WDIR/A1BUFIO0${i}
+      else
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***'
+        echo  '***     NO INPUT AUXILIARY DATA        ***'
+        echo  '***                                    ***'
+        echo  '******************************************'
+        set -x
+      fi
+    fi
+
+#=======================================================================
+#   Fetch simulated observation files
+#=======================================================================
+
+    if [[ ${simul_obs} = ".true." ]] ; then
+      if [[ -s $wdir/siml ]] ; then
+        cp  $wdir/siml  $WDIR/SIMUIO0${i}
+      else
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***'
+        echo  '***     NO INPUT SIMULATED DATA        ***'
+        echo  '***                                    ***'
+        echo  '******************************************'
+        set -x
+      fi
+    fi
+
+#=======================================================================
+#   Fetch GPSRO observation files
+#=======================================================================
+
+    if [[ $LGPSRO = true ]] ; then
+      if [[ -s $wdir/gpsro ]] ; then
+        cp  $wdir/gpsro  $WDIR/GPSRIO0${i}
+      else
+        set +x
+        echo  '******************************************'
+        echo  '***                                    ***'
+        echo  '***     NO INPUT GPSRO DATA            ***'
+        echo  '***                                    ***'
+        echo  '******************************************'
+        set -x
+      fi
+    fi
+  fi
+
+#=======================================================================
+#   Pre-process wave altimeter data and synthetic aperture radar data
+#=======================================================================
+
+  if [[ "$WAVE" = "yes"  &&  $mode = wave ]] ; then
+    [[ -d $wdir/wave ]] || mkdir $wdir/wave
+    if [[ $OD_MODE = true ]] ; then
+      recipient="emos map wab"
+    else
+      recipient=$OWNER
+    fi
+
+    if [[ "$WAMALT" = "yes" ]] ; then
+      llforce_alt_off=F
+
+      if [[ $OBPATH != era40 ]] ; then
+        if [[ $yyyymmddhh -ge $date_envi_ralt ]] ; then
+          if [[ ! -f $wdir/ralt ]] ; then
+            set +x
+            echo  '*****************************************'
+            echo  '***                                   ***'
+            echo  '***     NO INPUT ALT DATA FILE        ***'
+            echo  '***                                   ***'
+            echo  '***  it should not be the case !!!    ***'
+            echo  '***  in operation: rerun get_ers1_ra  ***'
+            echo  '***  in research:  rerun fetchobs     ***'
+            echo  '***  then rerun this task.            ***'
+            echo  '***  if problem persists then set     ***'
+            echo  '***  llforce_alt_off=T  see above     ***'
+            echo  '***  you might want to check SAR data ***'
+            echo  '***  see below                        ***'
+            echo  '*****************************************'
+            set -x
+            if [[ $llforce_alt_off = T ]] ; then
+              mailx -s "preobs NO INPUT ALT DATA FILE" $recipient <<EOF
+              NO INPUT ALT DATA FILE. RUN SET TO CONTINUE ANYWAY!
+              Look at $SMSNAME
+              basetime was $BASETIME
+EOF
+              touch $wdir/ralt
+            else
+              exit
+            fi
+          fi
+
+#     separate ERS-2, ENVISAT, Jason-1 and Jason-2 altimeter data
+
+          cat > request <<-EOF
+		STYP    1            213
+		EOF
+
+          bufr_filter -r request -i $wdir/ralt -o $wdir/WWV -t $wdir/raltr
+
+          if [[ $yyyymmddhh -ge $date_jaso_ralt ]] ; then
+            cat > request <<-EOF
+		STYP    1            214
+		EOF
+            bufr_filter -r request -i $wdir/raltr -o $wdir/JAS -t $wdir/raltm
+
+            if [[ $yyyymmddhh -ge $date_jas2_ralt ]] ; then
+              cat > request <<-EOF
+		STYP    1            216
+		EOF
+              bufr_filter -r request -i $wdir/raltm -o $wdir/JA2 -t $wdir/raltd
+            else
+              mv $wdir/raltm $wdir/raltd
+            fi
+          else
+            mv $wdir/raltr $wdir/raltd
+          fi
+
+        fi
+
+#     Make sure that only ERS-2 data are left in ralt2
+        cat > request <<-EOF
+		STYP    1            123
+		EOF
+        bufr_filter -r request -i $wdir/raltd -o $wdir/ralt2
+
+      fi
+
+      for file in ralt1 ralt2 WWV JAS
+      do
+        if [[ $area != G && -s $wdir/${file} ]] ; then
+          cp  $wdir/${file}  ${file}_globe
+          bufr_filter  -i ${file}_globe  -o ${file} -r filter_request
+          mv  ${file}  $wdir/${file}
+        fi
+      done
+      wave_getalt -t $yyyymmddhh
+    fi
+    
+    if [[ "$WAMSAR" = "yes" ]] ; then
+      llforce_sar_off=F
+      if [[ "$sat_sar" = "ers" ]] ; then
+        filename=wavescat
+      else
+        filename=wavesar
+      fi
+
+      if [[ $yyyymmddhh -ge $date_ers2_sar ]] ; then
+        if [[ ! -f ${wdir}/${filename} ]] ; then
+          set +x
+          echo  '*****************************************'
+          echo  '***                                   ***'
+          echo  '***     NO INPUT SAR DATA FILE        ***'
+          echo  '***                                   ***'
+          echo  '***  it should not be the case !!!    ***'
+          echo  '***  in operation: rerun get_ers1_wa  ***'
+          echo  '***  in research:  rerun fetchobs     ***'
+          echo  '***  then rerun this task.            ***'
+          echo  '***  if problem persists then set     ***'
+          echo  '***  llforce_sar_off=T  see above     ***'
+          echo  '*****************************************'
+          set -x
+          if [[ $llforce_sar_off = T ]] ; then
+            mailx -s "preobs NO INPUT SAR DATA FILE" $recipient <<EOF
+            NO INPUT SAR DATA FILE. RUN SET TO CONTINUE ANYWAY!
+            Look at $SMSNAME
+            basetime was $BASETIME
+EOF
+            touch ${wdir}/${filename}
+          else
+            exit
+          fi
+        fi
+      fi
+
+      for file in wavescat wavesar ; do
+        if [[ $area != G && -s $wdir/${file} ]] ; then
+          cp  $wdir/${file}  ${file}_globe
+          bufr_filter  -i ${file}_globe  -o ${file}  -r filter_request
+          mv  ${file}  $wdir/${file}
+        fi
+      done
+      wave_getsar -t $yyyymmddhh -s $sat_sar
+    fi
+  fi
+
+#=======================================================================
+#   End of loop over time slots
+#=======================================================================
+
+  i=$(( i+1 ))
+  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD`
+  hinc=$(( hinc + PERIOD ))
+done
+
+exit

@@ -1,0 +1,98 @@
+:
+#ocgetpert            version:  20050822
+set -euxv
+
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+type=icp
+ERF=%FCLENGTH:-"$ERF"%
+resol=$RESOL
+levels=$LEVELS
+
+EPSCHUNKS=%EPSCHUNKS:0%
+EPSARCHGRP=%EPSARCHGRP:0%
+
+stream=${STREAM:=da}
+number=""
+iter=""
+diag=""
+nsens=0
+origin=""
+method=""
+fdbdb=""
+system=""
+
+refdate=""
+HC_REFDATE=${HC_REFDATE:-0}
+
+number="number=1/TO/${EPSNENS},"
+stream=enfo
+if [[ $STREAM = @("MMSF"|"mmsf") ]]; then
+  stream=mmsf
+  origin="origin=ecmf,"
+  method="method=$OCMETHOD,"
+  fdbdb="seasonal"
+  refdate=""
+fi
+if [[ $STREAM = @("mnfc"|"MNFC"|"mnfh"|"MNFH") ]]; then
+  if [[ $STREAM = @("mnfc"|"MNFC") ]]; then
+    stream=mnfc
+  else
+    stream=mnfh
+  fi
+  method="method=$OCMETHOD,"
+  fdbdb="seasonal"
+  refdate=$HC_REFDATE
+fi
+if [[ ${ICPSYSTEM:-0} != 0 ]]; then
+  system="system=$ICPSYSTEM,"
+fi
+
+resol=${EPSSVRES}
+levels=$EPSSVLEV
+steps="0"
+#========================================================================= 
+# Do the retrivial from MARS
+#========================================================================= 
+
+ggparam=''
+shparam='vo/d/t/lnsp/q'
+
+if [[ $ARCH = rs6000 ]] ; then
+  fdbprefix="$SCHOST"
+else
+  fdbprefix=""
+fi
+
+if [[ "${shparam}" != "" ]] && [[ "${shparam}" != "0" ]] ; then
+cat > mars.in << EOF
+  retrive,
+        class   = ${ICPCLASS},
+        type    = ${type},
+        stream  = ${stream},
+        $origin
+        $method
+        $system
+        $number
+        repres  = sh,
+        levtype = ml,
+        step    = ${steps},
+        $refdate
+        $diag
+        $iter
+        expver  = "${ICPEXPVER}",
+        time    = ${inihour},
+        date    = ${inidate},
+        level   = 1/TO/${levels},
+        param   = ${shparam},
+        resol   = ${resol},
+        pass    = "${USER}xxx",
+        target  = "_pert.grib"
+EOF
+  mars mars.in
+fi
+
+pert_grib2rpert  -e $EPSNENS    -p _pert.grib -R $WDIR/rrpert
+
+ls -al $WDIR

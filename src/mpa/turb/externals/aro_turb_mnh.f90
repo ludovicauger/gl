@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE  ARO_TURB_MNH( KLON,KLEV, KRR, KRRL, KRRI,NSV,        &
+      SUBROUTINE  ARO_TURB_MNH( KLON,KLEV, KRR, KRRL, KRRI,KSV,        &
                 KTCOUNT, PTSTEP,                                      &
                 PZZ, PZZF,                                            &
                 PRHODJ, PTHVREF,PRHODREF,HINST_SFU,                   &
@@ -7,7 +7,11 @@
                 PPABSM,PUM,PVM,PWM,PTKEM,PEPSM,PSVM,PSRCM,            &
                 PUT,PVT,PWT, PTHM,PRM,                                &
                 PRUS,PRVS,PRWS,PRTHS,PRRS,PRSVS,PRTKES,PREPSS,        &
-                PSIGS,OSUBG_COND,PFLXZTHVMF)
+                PSIGS,OSUBG_COND,                                     &
+                PDRUS_TURB,PDRVS_TURB,                                &
+                PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
+                PFLXZTHVMF,PWTH,PWRC,PWSV)
+
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
@@ -78,7 +82,7 @@ INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels
 INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables 
 INTEGER,                  INTENT(IN)   :: KRRL      ! Number of liquide water variables 
 INTEGER,                  INTENT(IN)   :: KRRI      ! Number of ice variables 
-INTEGER,                  INTENT(IN)   :: NSV     ! Number of passive scalar 
+INTEGER,                  INTENT(IN)   :: KSV     ! Number of passive scalar 
 INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
 
 
@@ -100,7 +104,7 @@ REAL, DIMENSION(KLON,1),   INTENT(IN)      ::  PSFTH,PSFRV
 ! normal surface fluxes of theta and Rv 
 REAL, DIMENSION(KLON,1),   INTENT(IN)      ::   PSFU,PSFV
 ! normal surface fluxes of (u,v) parallel to the orography 
-REAL, DIMENSION(KLON,1,NSV), INTENT(IN)      ::  PSFSV
+REAL, DIMENSION(KLON,1,KSV), INTENT(IN)      ::  PSFSV
 ! normal surface fluxes of Scalar var. 
 !
 !    prognostic variables at t- deltat
@@ -108,7 +112,7 @@ REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN) ::  PPABSM      ! Pressure at time 
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN) ::  PUM,PVM,PWM ! wind components
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN) ::  PTKEM       ! TKE
 REAL, DIMENSION(0,0,0),   INTENT(IN) ::  PEPSM       ! dissipation of TKE
-REAL, DIMENSION(KLON,1,KLEV+2,NSV), INTENT(IN) ::  PSVM        ! passive scal. var.
+REAL, DIMENSION(KLON,1,KLEV+2,KSV), INTENT(IN) ::  PSVM        ! passive scal. var.
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN) ::  PSRCM       ! Second-order flux
                       ! s'rc'/2Sigma_s2 at time t-1 multiplied by Lambda_3
 !
@@ -126,14 +130,26 @@ REAL, DIMENSION(0,0,0)        , INTENT(INOUT) ::PREPSS
 ! mixing ratio
 REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT) ::  PRRS 
 ! Source terms for all passive scalar variables
-REAL, DIMENSION(KLON,1,KLEV+2,NSV), INTENT(INOUT) ::  PRSVS
+REAL, DIMENSION(KLON,1,KLEV+2,KSV), INTENT(INOUT) ::  PRSVS
 ! Sigma_s at time t+1 : square root of the variance of the deviation to the 
 ! saturation 
 REAL, DIMENSION(KLON,1,KLEV+2), INTENT(OUT)     ::  PSIGS
+REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRUS_TURB   ! evolution of rhoJ*U   by turbulence only
+REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRVS_TURB   ! evolution of rhoJ*V   by turbulence only 
+REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRTHLS_TURB ! evolution of rhoJ*thl by turbulence only
+REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRRTS_TURB  ! evolution of rhoJ*rt  by turbulence only
+REAL, DIMENSION(:,:,:,:), INTENT(OUT)   ::  PDRSVS_TURB  ! evolution of rhoJ*Sv  by turbulence only
+REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PFLXZTHVMF 
+!                                           MF contribution for vert. turb. transport 
+!                                           used in the buoy. prod. of TKE
+REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWTH       ! heat flux
+REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWRC       ! cloud water flux
+REAL, DIMENSION(:,:,:,:),INTENT(OUT) :: PWSV       ! scalar flux
+
+
 !
 LOGICAL , INTENT(IN)                            ::  OSUBG_COND   ! switch 
 !                                                !for SUBGrid CONDensation
-REAL, DIMENSION(KLON,1,KLEV+2), INTENT(IN)     ::  PFLXZTHVMF
 !
 !
 !
@@ -267,7 +283,9 @@ DO JL = IIB,IIE
    PDZZ(JL,1,1)=-999.
 ENDDO
 
-! tableaux qui devront etre initialisés plus en amont dans Aladin s'il n'existent pas déja. Dans le cas du 1D, il n'y a pas de relief, ils ont donc des valeurs triviales.
+! tableaux qui devront etre initialisés plus en amont dans Aladin s'il
+! n'existent pas déja. Dans le cas du 1D, il n'y a pas de relief,
+!  ils ont donc des valeurs triviales.
 PDIRCOSXW(:,:)=1.
 PDIRCOSYW(:,:)=1.
 PDIRCOSZW(:,:)=1.
@@ -324,16 +342,20 @@ ZCOEF_AMPL_SAT=0.0
  
 CALL TURB (KMI, KRR, KRRL, KRRI, HLBCX, HLBCY, KSPLIT,KMI, &
      OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
-     HTURBDIM,HTURBLEN,'NONE','NONE', HINST_SFU,PIMPL,                    &
-     2*PTSTEP, HFMFILE,HLUOUT,                      &
+     HTURBDIM,HTURBLEN,'NONE','NONE', HINST_SFU,PIMPL,     &
+     2*PTSTEP, HFMFILE,HLUOUT,                             &
      PDXX,PDYY,PDZZ,PDZX,PDZY,PZZ,                         &
      PDIRCOSXW,PDIRCOSYW,PDIRCOSZW,PCOSSLOPE,PSINSLOPE,    &
      PRHODJ,PTHVREF,PRHODREF,                              &
      PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
-     PPABSM,PUM,PVM,PWM,PTKEM,PSVM,PSRCM,            &
+     PPABSM,PUM,PVM,PWM,PTKEM,PSVM,PSRCM,                  &
      ZBL_DEPTH,ZSBL_DEPTH,                                 &
      PUT,PVT,PWT,ZCEI,ZCEI_MIN,ZCEI_MAX,ZCOEF_AMPL_SAT,PTHM,PRM, &
-     PRUS,PRVS,PRWS,PRTHS,PRRS,PRSVS,PRTKES,PSIGS,PFLXZTHVMF  )
+     PRUS,PRVS,PRWS,PRTHS,PRRS,PRSVS,PRTKES,PSIGS,         &
+     PDRUS_TURB,PDRVS_TURB,                                &
+     PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
+     PFLXZTHVMF,PWTH,PWRC,PWSV                             )
+
 
 !
 !  
@@ -349,11 +371,16 @@ PRUS(:,:,:) = PRUS(:,:,:)/PRHODJ(:,:,:)
 PRVS(:,:,:) = PRVS(:,:,:)/PRHODJ(:,:,:)
 PRWS(:,:,:) = PRWS(:,:,:)/PRHODJ(:,:,:) 
 PRTHS(:,:,:) = PRTHS(:,:,:)/PRHODJ(:,:,:)
+PDRUS_TURB(:,:,:)=PDRUS_TURB(:,:,:)/PRHODJ(:,:,:)
+PDRVS_TURB(:,:,:)=PDRVS_TURB(:,:,:)/PRHODJ(:,:,:)
+PDRTHLS_TURB(:,:,:)=PDRTHLS_TURB(:,:,:)/PRHODJ(:,:,:)
+PDRRTS_TURB(:,:,:)=PDRRTS_TURB(:,:,:)/PRHODJ(:,:,:)
 
 DO JRR=1,KRR
   PRRS(:,:,:,JRR) = PRRS(:,:,:,JRR)/PRHODJ(:,:,:)
 END DO
 DO JSV=1,SIZE(PRSVS,4)
+  PDRSVS_TURB(:,:,:,JSV) = PDRSVS_TURB(:,:,:,JSV)/PRHODJ(:,:,:) 
   PRSVS(:,:,:,JSV) = PRSVS(:,:,:,JSV)/PRHODJ(:,:,:)
 END DO
 

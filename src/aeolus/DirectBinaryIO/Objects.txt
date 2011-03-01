@@ -8,4 +8,4 @@ OBJECTS_DIRECTBINARYIO = \
    $(DEP_DIRECTBINARYIO)directbinaryio.o \
    $(DEP_DIRECTBINARYIO)buffering.o \
    $(DEP_DIRECTBINARYIO)unformattedio.o \
-   $(OBJECTS_DUMMY_MPI)
+   $(DEP_DIRECTBINARYIO)aeolus_mpi.o

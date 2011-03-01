@@ -1,7 +1,6 @@
 !  Differentiation of atmref_gems in reverse (adjoint) mode:
 !   gradient, with respect to input variables: pizmoy pbetal ptamoy
-!   of linear combination of output variables: pizmoy promix pbetal
-!                ptamoy
+!   of linear combination of output variables: pizmoy promix pbetal ptamoy
 
 SUBROUTINE ATMREF_GEMS_AD(ptamoy, ptamoyb, ptray, pizmoy, pizmoyb, phirad, &
 &  pxmus, pxmuv, prm, pgb, prp, pbetal, pbetalb, ppsl, ptodaer, &
@@ -77,11 +76,9 @@ IMPLICIT NONE
 #include "os_gems_ad.intfb.h"
 
   IF (LHOOK) CALL DR_HOOK('ATMREF_GEMS_AD',0,ZHOOK_HANDLE)
-! 
+
 ! MIXTURE REFLECTANCE
 
-!PRINT*, 'CALLING OS_GEMS'
-!PRINT*, 'END OS_GEMS'
   z_pxlm2b(-kmu:kmu, 1:knp) = 0._JPRB
   z_pxlm2b(kmu, 1) = promixb/pxmus
   CALL OS_GEMS_AD(ptamoy, ptamoyb, ptray, pizmoy, pizmoyb, phirad, pbetal, &

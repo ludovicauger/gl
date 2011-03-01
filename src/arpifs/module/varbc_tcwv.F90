@@ -13,12 +13,13 @@ MODULE varbc_tcwv
 !   Modifications.
 !   --------------
 !   Original    2008/10/01
+!   Anne Fouilloux 31/03/2010 Add a new codetype for meris (ntcwc)
 !------------------------------------------------------------------------
 
 USE parkind1  , ONLY : JPIM, JPRB
 USE yomhook   , ONLY : LHOOK, DR_HOOK
 USE yomlun    , ONLY : NULOUT, NULNAM
-USE yomcoctp  , ONLY : NSATEM, NSSMI
+USE yomcoctp  , ONLY : NSATEM, NTCWC
 USE yomcosjo  , ONLY : JOT
 USE yomtvrad  , ONLY : SATGRP_TABLE, NSATGRP 
 USE varbc_pred, ONLY : NPREDCS_RAD
@@ -136,7 +137,7 @@ SUBROUTINE config
 !-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: is
-REAL(KIND=JPRB)    :: zinfo(0), zhook_handle
+REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (config)'
 
@@ -281,7 +282,7 @@ WRITE(cldesc,'(a,4x,2(a,i0),a,f0.2)') 'TCWV', &
 ! Try to get string from SATGRP_TABLE
 
 DO j = 1, NSATGRP
-  IF (SATGRP_TABLE(j)%codetype/=nssmi  ) CYCLE  
+  IF (SATGRP_TABLE(j)%codetype/=ntcwc  ) CYCLE  
   IF (SATGRP_TABLE(j)%bufrid  /=ibufrid) CYCLE  
   IF (SATGRP_TABLE(j)%sensor  /=isensor) CYCLE 
   WRITE(cldesc,'(a,4x,a,4x,a,f0.2)') 'TCWV', &
@@ -396,7 +397,7 @@ DO is = 1, size(yconfig) ! For each sensor, ..
   ibufrid = -1
   DO j = 1, NROWS_ROBSU ! .. find all distinct bufrid's
     IF (ROBSU(j,MDBSSIA            )/=isensor) CYCLE
-    IF (ROBSU(j,MDB_CODETYPE_AT_HDR)/=NSSMI  ) CYCLE
+    IF (ROBSU(j,MDB_CODETYPE_AT_HDR)/=NTCWC  ) CYCLE
     IF (ROBSU(j,MDB_SATID_AT_SAT)   ==ibufrid) CYCLE ! duplicate
     ibufrid = ROBSU(j,MDB_SATID_AT_SAT)
     ic = ic + 1

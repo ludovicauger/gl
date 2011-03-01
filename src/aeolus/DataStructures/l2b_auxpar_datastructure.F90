@@ -26,6 +26,14 @@ module L2B_AuxPar_DataStructure
   !                            explicit to avoid warnings with gfortran
   !     28-Nov-2008 J. de Kloe added Scat_Ratio_One_If_No_Mie choice 
   !                            for the Scat_Ratio_Method
+  !     05-Jan-2010 J. de Kloe added Ignore_Mie_Meas_Invalid_Switch and
+  !                            Ignore_Rayl_Meas_Invalid_Switch to the 
+  !                            datastructure
+  !     05-Jan-2010 J. de Kloe moved the Get*from_xml_tree subroutines to 
+  !                            the ee_cfi_datatypes module
+  !     11-Jan-2010 J. de Kloe implement method Scat_Ratio_from_L1B_refined
+  !     19-Jan-2010 J. de Kloe implement additional switches and screening pars
+  !     23-Mar-2010 J. de Kloe various format and unit changes
   !
   !  #]
   !  #[ modules used
@@ -55,8 +63,13 @@ module L2B_AuxPar_DataStructure
        IntAus, missing_indicator_IntAus, SetIntAus_or_Missing, maxlen_IntAus,&
        IntAl,  missing_indicator_IntAl,  SetIntAl_or_missing,  maxlen_IntAl, &
        IntAul, missing_indicator_IntAul, SetIntAul_or_missing, maxlen_IntAul,&
-       FAdoxy, missing_indicator_FAdoxy, SetFAdoFull_or_Missing, &
-       GetIntAs, GetIntAus, GetIntAl, GetIntAul, GetFAdoxy
+       FAdoxy, missing_indicator_FAdoxy, SetFAdoFull_or_Missing, SetBoolXML, &
+       GetIntAs, GetIntAus, GetIntAl, GetIntAul, GetFAdoxy, GetBoolXML, &
+       maxlen_BoolXML, maxlen_FAdoxy_full, maxlen_IntAuc, &
+       GetBoolean_from_xml_tree, GetIntAs_from_xml_tree, &
+       GetIntAus_from_xml_tree, GetIntAl_from_xml_tree, &
+       GetIntAul_from_xml_tree, GetFAdoxy_from_xml_tree, &
+       Check_Unit_from_xml_tree
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
@@ -64,7 +77,8 @@ module L2B_AuxPar_DataStructure
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file, error_reading_file
   USE LunManager, only: fileunit_stdout
-  USE XML_module, only: max_str_len, xml_node_type, xml_node_get_string,&
+  USE XML_module, only: max_str_len, check_length_xml_item, xml_node_type, &
+                        xml_node_get_string, &
                         check_length_xml_item, xml_tree_read_string_attribute
   USE StringTools, only: to_lowercase
   USE ProfileInterpolate, only: profile_type, init_profile, print_profile, &
@@ -78,7 +92,11 @@ module L2B_AuxPar_DataStructure
      character(len=FH_maxlen_notes)            :: Notes
      character(len=FH_maxlen_mission)          :: Mission
      !character(len=maxlen_mission_id)         :: Mission_Id
-     ! this item seems unused, or is this the file_type ???
+     ! this item is unused for now. It defines the 1st 2 characters
+     ! for our EE-files ('AE'), but there is no field in the FH to
+     ! store this, and this 'AE' is hardcoded anyway in the function
+     ! Create_EE_CFI_Filename in the fixedheader module, so we don't
+     ! need it.
      character(len=FH_maxlen_file_class)       :: File_Class
      character(len=FH_maxlen_file_version)     :: File_Version
      character(len=FH_maxlen_system)           :: System
@@ -143,23 +161,37 @@ module L2B_AuxPar_DataStructure
   TYPE Optical_Properties_Params_type
      integer(IntAuc) :: ScatRatio_Method
      integer(IntAuc) :: ScatRatio_Method2
+     integer(IntAuc) :: PartExt_Method
+     integer(IntAuc) :: MolExt_Method
   END TYPE Optical_Properties_Params_type
 
   ! allowed enum values for ScatRatio_Method and ScatRatio_Method2
-  ! NOTE: these are also defined in the module DataStructures/L2B_Proc_Settings
-  !       but should be removed there, if/once we phase out the commandline 
-  !       switches
   ! missing_indicator, used for initialisation
-  integer(IntAuc), parameter :: Scat_Ratio_Undefined     = 0
+  integer(IntAuc), parameter :: Scat_Ratio_Undefined        = 0
   ! get the value from the L1B input file (available for Mie rangebins only)
-  integer(IntAuc), parameter :: Scat_Ratio_from_L1B      = 1
+  integer(IntAuc), parameter :: Scat_Ratio_from_L1B         = 1
+  ! get the value from the L1B input file (available for Mie rangebins only)
+  ! use refined scattering_ratio if available, if not use 
+  ! normal scattering_ratio (if available)
+  integer(IntAuc), parameter :: Scat_Ratio_from_L1B_refined = 2
   ! calc. the value by comparing Mie and Rayleigh US
-  integer(IntAuc), parameter :: Scat_Ratio_from_MieRayl  = 2
+  integer(IntAuc), parameter :: Scat_Ratio_from_MieRayl     = 3
   ! calc. the value by assuming a backscatter to extinction ratio for aerosols
-  integer(IntAuc), parameter :: Scat_Ratio_from_RaylOnly = 3
+  integer(IntAuc), parameter :: Scat_Ratio_from_RaylOnly    = 4
   ! assume 1 if we have no Mie rangebin for this Rayleigh rangebin
-  integer(IntAuc), parameter :: Scat_Ratio_One_If_No_Mie = 4
+  integer(IntAuc), parameter :: Scat_Ratio_One_If_No_Mie    = 5
   
+  ! posible sources for extinction by particles
+  integer, parameter :: PartExt_Method_Undefined   = 0
+  integer, parameter :: PartExt_Method_Old         = 1
+  integer, parameter :: PartExt_Method_Iterative   = 2
+
+  ! posible sources for extinction by molecules (and also backscatter
+  ! which only has the added factor 8*pi/3)
+  integer, parameter :: MolExt_Method_Undefined    = 0
+  integer, parameter :: MolExt_Method_Parametrised = 1
+  integer, parameter :: MolExt_Method_Proper       = 2
+
   ! dont use the fall-back option
   integer(IntAuc), parameter :: Scat_Ratio_Dont_Use      = 99
 
@@ -191,7 +223,9 @@ module L2B_AuxPar_DataStructure
   END TYPE Mie_PCD_Params_type
 
   TYPE Mie_Core_Algorithm_Params_type
-     real(FAdoxy)    :: SNR_Threshold ! = 8. ! [dB] !
+     real(FAdoxy)    :: SNR_Threshold ! [dB] ! no longer used at L2BP stage !
+     ! the processor will process all data now, and report a flag if 
+     ! the SNR is below the threshold profile defined in Mie_Algorithm_Params
      real(FAdoxy)    :: Start_FWHM
      real(FAdoxy)    :: Residual_Error_Threshold
      integer(IntAs)  :: Max_Iterations_Lorentz_Fit
@@ -237,9 +271,50 @@ module L2B_AuxPar_DataStructure
      !    1234567890123456789012345678901
   END TYPE Common_Processing_Params_type
 
+  TYPE SNR_Threshold_type
+     real(FAdoxy)    :: Threshold_Value
+     real(FAdoxy)    :: Altitude_Low     ! in [km]
+     real(FAdoxy)    :: Altitude_High    ! in [km]
+     integer(IntAuc) :: Altitude_Reference
+  END TYPE SNR_Threshold_type
+
+  ! this one is already defined above, just below Threshold_Type
+  !character(len=*), parameter :: unit_Altitude = "km"
+
+  ! allow enum values for Altitude_Reference
+  integer(IntAuc), parameter :: Altitude_Reference_undefined = 0
+  integer(IntAuc), parameter :: Altitude_Reference_DEM       = 1
+  integer(IntAuc), parameter :: Altitude_Reference_Geoid     = 2
+
+  TYPE Mie_Algorithm_Params_type
+     !                  1234567890123456789012345678901
+     integer(IntAuc) :: Mie_Height_Assignment_Method
+     real(FAdoxy)    :: Mie_Height_Weight_Upper
+     logical         :: Skip_Mie_Non_Linearity_Corr
+     logical         :: Extrapolate_Mie_CalibrationData
+     logical         :: Use_Ref_Pulse_Zero_Freq
+     logical         :: Use_Meas_Zero_Freq
+     real(FAdoxy)    :: Offset_Subtr_Col20_Weight
+     type(SNR_Threshold_type), dimension(:), pointer :: SNR_Threshold
+  END TYPE Mie_Algorithm_Params_type
+
+  ! possible values for Mie_Height_Assignment_Method
+  !                             1234567890123456789012345678901
+  integer(IntAuc), parameter :: Mie_HghtAss_Meth_Undefined      = 0
+  integer(IntAuc), parameter :: Mie_HghtAss_Meth_UseFixedWeight = 1
+
   TYPE RBC_Algorithm_Params_type
-     logical :: Do_Mie_Decontamination
+     !                  1234567890123456789012345678901
+     integer(IntAuc) :: Rayleigh_Height_Assignm_Method
+     real(FAdoxy)    :: Rayleigh_Height_Weight_Upper
+     logical         :: Do_Mie_Decontamination
   END TYPE RBC_Algorithm_Params_type
+
+  ! possible values for Rayleigh_Height_Assignm_Method
+  !                             1234567890123456789012345678901
+  integer(IntAuc), parameter :: Rayl_HghtAssMeth_Undefined      = 0
+  integer(IntAuc), parameter :: Rayl_HghtAssMeth_UseFixedWeight = 1
+  integer(IntAuc), parameter :: Rayl_HghtAssMeth_Calc_From_P_T  = 2
 
   TYPE AMD_Matchup_Params_type
      integer(IntAuc) :: Matchup_Method
@@ -259,10 +334,8 @@ module L2B_AuxPar_DataStructure
      integer(IntAuc) :: Matchup_Method
   END TYPE CLM_Matchup_Params_type
 
-  ! allowed enum values for Matchup_Method
-  integer(IntAuc), parameter :: CLM_Matchup_Method_undefined  = 0
-  integer(IntAuc), parameter :: CLM_Matchup_Dummy             = 1
-  integer(IntAuc), parameter :: CLM_Matchup_Nearest_Neighbour = 2
+  ! allowed enum values for Matchup_Method are defined above
+  ! and are identical to the ones for AMD_Matchup_Params_type
 
   ! parameters related to the handling of the zero wind correction
   TYPE ZWC_Params_Type
@@ -282,6 +355,8 @@ module L2B_AuxPar_DataStructure
      real(FAdoxy)       :: mie_rayl_HBE_ground_corr_wghtng ! factor
      real(FAdoxy)       :: mie_rayl_ground_corr_offset     ! [m/s]
   END TYPE ZWC_Params_Type
+
+  character(len=*), parameter :: unit_ground_correction = "m/s"
 
   ! possible values for the ZWC_scheme_* switches are:
 
@@ -311,6 +386,7 @@ module L2B_AuxPar_DataStructure
      TYPE(Optical_Properties_Params_type) :: Optical_Properties_Params
      TYPE(Error_Quantifier_Params_type)   :: Error_Quantifier_Params
      TYPE(Common_Processing_Params_type)  :: Common_Processing_Params
+     TYPE(Mie_Algorithm_Params_type)      :: Mie_Algorithm_Params
      TYPE(RBC_Algorithm_Params_type)      :: RBC_Algorithm_Params
      TYPE(AMD_Matchup_Params_type)        :: AMD_Matchup_Params
      TYPE(CLM_Matchup_Params_type)        :: CLM_Matchup_Params
@@ -322,6 +398,35 @@ module L2B_AuxPar_DataStructure
 
   !  #]
   !  #[ Screening_Params and subtypes
+
+     !<L1B_Geolocation_Screening_Params>
+  TYPE L1B_GeolocScreening_Params_type
+     real(FAdoxy)   :: Latitude_Min              ! [degrees]
+     real(FAdoxy)   :: Latitude_Max              ! [degrees]
+     real(FAdoxy)   :: Longitude_Min             ! [degrees]
+     real(FAdoxy)   :: Longitude_Max             ! [degrees]
+     real(FAdoxy)   :: Altitude_Min              ! [km]
+     real(FAdoxy)   :: Altitude_Max              ! [km]
+     real(FAdoxy)   :: Altitude_DEM_Min          ! [km]
+     real(FAdoxy)   :: Altitude_DEM_Max          ! [km]
+     real(FAdoxy)   :: Geoid_Separation_Min      ! [km]
+     real(FAdoxy)   :: Geoid_Separation_Max      ! [km]
+     real(FAdoxy)   :: Topocentric_Elevation_Min ! [degrees]
+     real(FAdoxy)   :: Topocentric_Elevation_Max ! [degrees]
+     real(FAdoxy)   :: Topocentric_Azimuth_Min   ! [degrees]
+     real(FAdoxy)   :: Topocentric_Azimuth_Max   ! [degrees]
+     real(FAdoxy)   :: AOCS_LOS_Velocity_Min     ! [m/s]
+     real(FAdoxy)   :: AOCS_LOS_Velocity_Max     ! [m/s]
+  END TYPE L1B_GeolocScreening_Params_type
+
+  character(len=*), parameter :: unit_Latitude  = "degrees"
+  character(len=*), parameter :: unit_Longitude = "degrees"
+  !character(len=*), parameter :: unit_Altitude  = "km"
+  ! already defined below Threshold_Type above
+  character(len=*), parameter :: unit_Geoid_Separation      = "km"
+  character(len=*), parameter :: unit_Topocentric_Elevation = "degrees"
+  character(len=*), parameter :: unit_Topocentric_Azimuth   = "degrees"
+  character(len=*), parameter :: unit_AOCS_LOS_Velocity     = "m/s"
 
   TYPE L1B_Obs_Scr_Params_type
      !                 1234567890123456789012345678901
@@ -350,7 +455,7 @@ module L2B_AuxPar_DataStructure
   END TYPE L1B_Obs_Scr_Params_type
 
   ! use a common unit for all frequency related parameters
-  character(len=*), parameter :: unit_Laser_Frequency = "GigaHertz"
+  character(len=*), parameter :: unit_Laser_Frequency = "GHz"
   ! use a common unit for all laser UV energy related parameters
   character(len=*), parameter :: unit_Laser_UV_Energy = "mJ"
 
@@ -368,12 +473,15 @@ module L2B_AuxPar_DataStructure
      real(FAdoxy)   :: L1B_Mie_Mean_Emitted_Freq_Min   ! [GHz]
      real(FAdoxy)   :: L1B_Mie_Mean_Emitted_Freq_Max   ! [GHz]
      real(FAdoxy)   :: L1B_Mie_Emitted_FreqStdevThresh ! [GHz]
+     real(FAdoxy)   :: L1B_Meas_Ref_Pulse_FWHM_Min     ! [PixelIndex]
+     real(FAdoxy)   :: L1B_Meas_Ref_Pulse_FWHM_Max     ! [PixelIndex]
      real(FAdoxy)   :: L1B_Scattering_Ratio_Min
      real(FAdoxy)   :: L1B_Scattering_Ratio_Max
      real(FAdoxy)   :: L1B_Mie_SNR_Thresh
      real(FAdoxy)   :: Mie_Ground_Bin_Thickness_Thresh ! [m]
      integer(IntAs) :: Max_Signal_Derivative           ! [PixelLevel]
      integer(IntAs) :: Pixel_Saturation_Thresh         ! [PixelLevel]
+     logical        :: Ignore_Mie_Meas_Invalid_Switch
      !                 1234567890123456789012345678901
   END TYPE L1B_Mie_Meas_Scr_Params_type
 
@@ -387,6 +495,8 @@ module L2B_AuxPar_DataStructure
   ! the next 2 are defined above, just below Corrupt_Data_Detect_Params_type
   !unit_Max_Signal_Derivative   = "PixelLevel"
   !unit_Pixel_Saturation_Thresh = "PixelLevel"
+
+  character(len=*), parameter :: unit_response = "PixelIndex"
 
   TYPE L1B_Rayl_Meas_Scr_Params_type
      !                 1234567890123456789012345678901
@@ -406,6 +516,7 @@ module L2B_AuxPar_DataStructure
      real(FAdoxy)   :: L1B_Rayleigh_SNR_Max
      real(FAdoxy)   :: Rayl_Ground_Bin_ThicknessThresh ! [m]
      integer(IntAs) :: Pixel_Saturation_Thresh         ! [PixelLevel]
+     logical        :: Ignore_Rayl_Meas_Invalid_Switch
      !                 1234567890123456789012345678901
   END TYPE L1B_Rayl_Meas_Scr_Params_type
 
@@ -420,11 +531,60 @@ module L2B_AuxPar_DataStructure
   ! the next one is defined above, just below Corrupt_Data_Detect_Params_type
   ! unit_Pixel_Saturation_Thresh = "PixelLevel"
 
+  TYPE Sat_Char_Data_Scr_Params_type
+     real(FAdoxy) :: Tripod_Obscur_Corr_Min
+     real(FAdoxy) :: Tripod_Obscur_Corr_Max
+  END TYPE Sat_Char_Data_Scr_Params_type
+
+  TYPE Mie_RespCalibDataScrParams_type
+     real(FAdoxy) :: Meas_Resp_Min                  ! [PixelIndex]
+     real(FAdoxy) :: Meas_Resp_Max                  ! [PixelIndex]
+     real(FAdoxy) :: Meas_Err_Resp_Min              ! [PixelIndex]
+     real(FAdoxy) :: Meas_Err_Resp_Max              ! [PixelIndex]
+     real(FAdoxy) :: Ref_Pulse_Resp_Min             ! [PixelIndex]
+     real(FAdoxy) :: Ref_Pulse_Resp_Max             ! [PixelIndex]
+     real(FAdoxy) :: Ref_Pulse_Err_Resp_Min         ! [PixelIndex]
+     real(FAdoxy) :: Ref_Pulse_Err_Resp_Max         ! [PixelIndex]
+     real(FAdoxy) :: Ref_Pulse_Zero_Freq_Min        ! [PixelIndex]
+     real(FAdoxy) :: Ref_Pulse_Zero_Freq_Max        ! [PixelIndex]
+     real(FAdoxy) :: Ref_Pulse_Mean_Sensitivity_Min ! [PixelIndex/GHz]
+     real(FAdoxy) :: Ref_Pulse_Mean_Sensitivity_Max ! [PixelIndex/GHz]
+     real(FAdoxy) :: Meas_Zero_Freq_Min             ! [PixelIndex]
+     real(FAdoxy) :: Meas_Zero_Freq_Max             ! [PixelIndex]
+     real(FAdoxy) :: Meas_Mean_Sensitivity_Min      ! [PixelIndex/GHz]
+     real(FAdoxy) :: Meas_Mean_Sensitivity_Max      ! [PixelIndex/GHz]
+  END TYPE Mie_RespCalibDataScrParams_type
+
+  ! this unit is defined above, just below L1B_Mie_Meas_Scr_Params_type
+  !character(len=*), parameter :: unit_response = "PixelIndex"
+
+  character(len=*), parameter :: unit_sensitivity = "PixelIndex/GHz"
+
+  TYPE L1B_CalCharData_Scr_Params_type
+     TYPE(Sat_Char_Data_Scr_Params_type)   :: Sat_Char_Data_Scr_Params
+     TYPE(Mie_RespCalibDataScrParams_type) :: Mie_Resp_Calib_Data_Scr_Params
+  END TYPE L1B_CalCharData_Scr_Params_type
+
+  TYPE L1B_GWD_ADS_Scr_Params_type
+     !               1234567890123456789012345678901
+     real(FAdoxy) :: Zero_Wind_Corr_Min               ! [m/s]
+     real(FAdoxy) :: Zero_Wind_Corr_Max               ! [m/s]
+     real(FAdoxy) :: Zero_Wind_Corr_WeightFactor_Min
+     real(FAdoxy) :: Zero_Wind_Corr_WeightFactor_Max
+     real(FAdoxy) :: Mie_Rayl_Correction_Offset_Min   ! [m/s]
+     real(FAdoxy) :: Mie_Rayl_Correction_Offset_Max   ! [m/s]
+  END TYPE L1B_GWD_ADS_Scr_Params_type
+
+  character(len=*), parameter :: unit_zero_wind_correction = "m/s"
+
   TYPE L1B_Screening_Params_type
-     TYPE(L1B_Obs_Scr_Params_type)       :: L1B_Obs_Screening_Params
-     TYPE(L1B_Mie_Meas_Scr_Params_type)  :: L1B_Mie_Meas_Screening_Params
-     TYPE(L1B_Rayl_Meas_Scr_Params_type) :: L1B_Rayl_Meas_Screening_Params
      !    1234567890123456789012345678901
+     TYPE(L1B_GeolocScreening_Params_type) :: L1B_GeolocScreening_Params
+     TYPE(L1B_Obs_Scr_Params_type)         :: L1B_Obs_Screening_Params
+     TYPE(L1B_Mie_Meas_Scr_Params_type)    :: L1B_Mie_Meas_Screening_Params
+     TYPE(L1B_Rayl_Meas_Scr_Params_type)   :: L1B_Rayl_Meas_Screening_Params
+     TYPE(L1B_CalCharData_Scr_Params_type) :: L1B_Cal_Char_Data_Scr_Params
+     TYPE(L1B_GWD_ADS_Scr_Params_type)     :: L1B_GWD_ADS_Screening_Params
   END TYPE L1B_Screening_Params_type
 
   TYPE L2B_AMD_Screening_Params_type
@@ -482,7 +642,7 @@ contains
     FH_Default_Fields%File_Description(:) = ' '
     FH_Default_Fields%Notes(:)            = ' '
     FH_Default_Fields%Mission(:)          = ' '
-    !FH_Default_Fields%Mission_Id(:)       = ' ' ! not used?
+    !FH_Default_Fields%Mission_Id(:)       = ' ' ! not used for now
     FH_Default_Fields%File_Class(:)       = ' '
     FH_Default_Fields%File_Version(:)     = ' '
     FH_Default_Fields%System(:)           = ' '
@@ -1107,6 +1267,8 @@ contains
     
     Optical_Properties_Params%ScatRatio_Method  = Scat_Ratio_Undefined
     Optical_Properties_Params%ScatRatio_Method2 = Scat_Ratio_Undefined
+    Optical_Properties_Params%PartExt_Method    = PartExt_Method_Undefined
+    Optical_Properties_Params%MolExt_Method     = MolExt_Method_Undefined
 
   end subroutine Init_Optical_Properties_Params
     !  #]
@@ -1125,6 +1287,8 @@ contains
        Scat_Ratio_Method_Text = "Scat_Ratio_Undefined"
     case(Scat_Ratio_from_L1B)
        Scat_Ratio_Method_Text = "Scat_Ratio_from_L1B"
+    case(Scat_Ratio_from_L1B_refined)
+       Scat_Ratio_Method_Text = "Scat_Ratio_from_L1B_refined"
     case(Scat_Ratio_from_MieRayl)
        Scat_Ratio_Method_Text = "Scat_Ratio_from_MieRayl"
     case(Scat_Ratio_from_RaylOnly)
@@ -1165,6 +1329,8 @@ contains
        return
     case("Scat_Ratio_from_L1B")
        Scat_Ratio_Method = Scat_Ratio_from_L1B
+    case("Scat_Ratio_from_L1B_refined")
+       Scat_Ratio_Method = Scat_Ratio_from_L1B_refined
     case("Scat_Ratio_from_MieRayl")
        Scat_Ratio_Method = Scat_Ratio_from_MieRayl
     case("Scat_Ratio_from_RaylOnly")
@@ -1183,6 +1349,130 @@ contains
    end select
 
  end subroutine Get_Scat_Ratio_Method_Code
+    !  #]
+  subroutine Get_PartExt_Method_Text(PartExt_Method,&
+                                     PartExt_Method_Text,error_flag)
+    !  #[
+    integer(IntAuc),  intent(in)  :: PartExt_Method
+    character(len=*), intent(out) :: PartExt_Method_Text
+    integer,          intent(out) :: error_flag
+
+    error_flag                = no_error
+    PartExt_Method_Text(:) = ' '
+
+    select case(PartExt_Method)
+    case(PartExt_Method_Undefined)
+       PartExt_Method_Text = "PartExt_Method_Undefined"
+    case(PartExt_Method_Old)
+       PartExt_Method_Text = "PartExt_Method_Old"
+    case(PartExt_Method_Iterative)
+       PartExt_Method_Text = "PartExt_Method_Iterative"
+    case default
+       call logmsg(log_error,"ERROR in Get_PartExt_Method_Text "//&
+                   "unknown enum value for PartExt_Method")
+       error_flag = error_writing_file
+       return
+    end select
+
+  end subroutine Get_PartExt_Method_Text
+    !  #]
+  subroutine Get_PartExt_Method_Code(PartExt_Method_Text,&
+                                     PartExt_Method,error_flag)
+    !  #[
+    character(len=*), intent(in)  :: PartExt_Method_Text
+    integer(IntAuc),  intent(out) :: PartExt_Method
+    integer,          intent(out) :: error_flag
+
+    PartExt_Method = PartExt_Method_Undefined
+    error_flag = no_error
+
+    select case(trim(PartExt_Method_Text))
+    case("PartExt_Method_Undefined")
+       ! this should only be used for initialisation of the datastructure
+       ! as missing, and should not be present in the input file!
+       call logmsg(log_error,"ERROR in Get_PartExt_Method_Code: "//&
+         "invalid setting for PartExt_Method: [PartExt_Method_Undefined]"//&
+         " this should only be used for initialisation of the "//&
+         " datastructure as missing_indicator, and should not be present"//&
+         " in the L2B_Aux_Par input file!")
+       error_flag = error_reading_file
+       return
+    case("PartExt_Method_Old")
+       PartExt_Method = PartExt_Method_Old
+    case("PartExt_Method_Iterative")
+       PartExt_Method = PartExt_Method_Iterative
+    case default
+       call logmsg(log_error,"ERROR in Get_PartExt_Method_Code: "//&
+            "invalid setting for PartExt_Method: ["//&
+            trim(PartExt_Method_Text)//&
+            "] this PartExt_Method is unknown")
+       error_flag = error_reading_file
+       return
+   end select
+
+ end subroutine Get_PartExt_Method_Code
+    !  #]
+  subroutine Get_MolExt_Method_Text(MolExt_Method,&
+                                    MolExt_Method_Text,error_flag)
+    !  #[
+    integer(IntAuc),  intent(in)  :: MolExt_Method
+    character(len=*), intent(out) :: MolExt_Method_Text
+    integer,          intent(out) :: error_flag
+
+    error_flag                = no_error
+    MolExt_Method_Text(:) = ' '
+
+    select case(MolExt_Method)
+    case(MolExt_Method_Undefined)
+       MolExt_Method_Text = "MolExt_Method_Undefined"
+    case(MolExt_Method_Parametrised)
+       MolExt_Method_Text = "MolExt_Method_Parametrised"
+    case(MolExt_Method_Proper)
+       MolExt_Method_Text = "MolExt_Method_Proper"
+    case default
+       call logmsg(log_error,"ERROR in Get_MolExt_Method_Text "//&
+                   "unknown enum value for MolExt_Method")
+       error_flag = error_writing_file
+       return
+    end select
+
+  end subroutine Get_MolExt_Method_Text
+    !  #]
+  subroutine Get_MolExt_Method_Code(MolExt_Method_Text,&
+                                    MolExt_Method,error_flag)
+    !  #[
+    character(len=*), intent(in)  :: MolExt_Method_Text
+    integer(IntAuc),  intent(out) :: MolExt_Method
+    integer,          intent(out) :: error_flag
+
+    MolExt_Method = MolExt_Method_Undefined
+    error_flag = no_error
+
+    select case(trim(MolExt_Method_Text))
+    case("MolExt_Method_Undefined")
+       ! this should only be used for initialisation of the datastructure
+       ! as missing, and should not be present in the input file!
+       call logmsg(log_error,"ERROR in Get_MolExt_Method_Code: "//&
+         "invalid setting for MolExt_Method: [MolExt_Method_Undefined]"//&
+         " this should only be used for initialisation of the "//&
+         " datastructure as missing_indicator, and should not be present"//&
+         " in the L2B_Aux_Par input file!")
+       error_flag = error_reading_file
+       return
+    case("MolExt_Method_Parametrised")
+       MolExt_Method = MolExt_Method_Parametrised
+    case("MolExt_Method_Proper")
+       MolExt_Method = MolExt_Method_Proper
+    case default
+       call logmsg(log_error,"ERROR in Get_MolExt_Method_Code: "//&
+            "invalid setting for MolExt_Method: ["//&
+            trim(MolExt_Method_Text)//&
+            "] this MolExt_Method is unknown")
+       error_flag = error_reading_file
+       return
+   end select
+
+ end subroutine Get_MolExt_Method_Code
     !  #]
   subroutine AsciiWrite_Optical_Prop_Params(Optical_Properties_Params,&
                                             fileunit,prefix, error_flag)
@@ -1209,6 +1499,18 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Scat_Ratio_Method2 = "//trim(txt)
+
+    call Get_PartExt_Method_Text(&
+         Optical_Properties_Params%PartExt_Method,txt,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%PartExt_Method     = "//trim(txt)
+
+    call Get_MolExt_Method_Text(&
+         Optical_Properties_Params%MolExt_Method,txt,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%MolExt_Method      = "//trim(txt)
 
     return
 
@@ -1258,6 +1560,20 @@ contains
     IF (error_flag .ne. no_error) return
     call Get_Scat_Ratio_Method_Code(text,&
          Optical_Properties_Params%ScatRatio_Method2,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/PartExt_Method"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    call Get_PartExt_Method_Code(text,&
+         Optical_Properties_Params%PartExt_Method,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/MolExt_Method"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    call Get_MolExt_Method_Code(text,&
+         Optical_Properties_Params%MolExt_Method,error_flag)
     IF (error_flag .ne. no_error) return
 
     return
@@ -2013,10 +2329,461 @@ contains
   end subroutine Get_CommProcParams_from_xmltree
     !  #]
   !-----------------------------------------------------
+  subroutine init_SNR_Threshold(SNR_Threshold)
+    !  #[
+    TYPE(SNR_Threshold_type), intent(out) :: SNR_Threshold
+
+    SNR_Threshold%Threshold_Value    = missing_indicator_FAdoxy
+    SNR_Threshold%Altitude_Low       = missing_indicator_FAdoxy
+    SNR_Threshold%Altitude_High      = missing_indicator_FAdoxy
+    SNR_Threshold%Altitude_Reference = Altitude_Reference_undefined
+
+  end subroutine init_SNR_Threshold
+    !  #]
+  subroutine AsciiWrite_SNR_Threshold(SNR_Threshold,fileunit,prefix,error_flag)
+    !  #[
+    TYPE(SNR_Threshold_type), intent(in) :: SNR_Threshold
+    integer,          intent(in)  :: fileunit
+    character(len=*), intent(in)  :: prefix
+    integer,          intent(out) :: error_flag
+
+    ! local variables
+    real(FAdoxy)                      :: value_FAdoxy
+    character(len=maxlen_FAdoxy_full) :: str_value_FAdoxy
+    character(len=256)                :: txt
+
+    value_FAdoxy = SNR_Threshold%Threshold_Value
+    call SetFAdoFull_or_Missing(value_FAdoxy,str_value_FAdoxy,error_flag)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Threshold_Value    = "//&
+         trim(str_value_FAdoxy)
+
+    value_FAdoxy = SNR_Threshold%Altitude_Low
+    call SetFAdoFull_or_Missing(value_FAdoxy,str_value_FAdoxy,error_flag)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Altitude_Low       = "//&
+         trim(str_value_FAdoxy)
+
+    value_FAdoxy = SNR_Threshold%Altitude_High
+    call SetFAdoFull_or_Missing(value_FAdoxy,str_value_FAdoxy,error_flag)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Altitude_High      = "//&
+         trim(str_value_FAdoxy)
+
+    call Get_Altitude_Reference_txt(SNR_Threshold%Altitude_Reference,&
+                                    txt,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Altitude_Reference = "//trim(txt)
+
+    return
+
+999 call logmsg(log_error,"ERROR in write_SNR_Threshold "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_SNR_Threshold
+    !  #]
+  subroutine Get_Altitude_Reference_Txt(Altitude_Reference,txt,error_flag)
+    !  #[
+    integer(IntAuc),  intent(in)  :: Altitude_Reference
+    character(len=*), intent(out) :: txt
+    integer,          intent(out) :: error_flag
+    
+    error_flag = no_error
+    txt(:) = ' '
+
+    select case(Altitude_Reference)
+    case(Altitude_Reference_undefined)
+       txt = "undefined"
+    case(Altitude_Reference_DEM)
+       txt = "DEM" 
+    case(Altitude_Reference_Geoid)
+       txt = "Geoid"
+    case default
+       call logmsg(log_error,"ERROR in Get_Altitude_Reference_Txt "//&
+            "unknown enum value for Altitude_Reference")
+       error_flag = error_reading_file
+       return
+    end select
+
+  end subroutine Get_Altitude_Reference_Txt
+    !  #]
+  subroutine Get_Altitude_Reference_Code(txt,Altitude_Reference,error_flag)
+    !  #[
+    character(len=*), intent(in)  :: txt
+    integer(IntAuc),  intent(out) :: Altitude_Reference
+    integer,          intent(out) :: error_flag
+    
+    error_flag = no_error
+    Altitude_Reference = Altitude_Reference_undefined
+
+    select case(trim(txt))
+    case("undefined")
+       Altitude_Reference = Altitude_Reference_undefined
+    case("DEM")
+       Altitude_Reference = Altitude_Reference_DEM
+    case("Geoid")
+       Altitude_Reference = Altitude_Reference_Geoid
+    case default
+       call logmsg(log_error,"ERROR in Get_Altitude_Reference_Code "//&
+            "unknown text value for Altitude_Reference: "//trim(txt))
+       error_flag = error_reading_file
+       return
+    end select
+
+  end subroutine Get_Altitude_Reference_Code
+    !  #]
+  subroutine get_SNR_Threshold_from_xml_tree(xml_tree, xml_path, &
+                                             SNR_Threshold, error_flag)
+    !  #[
+    TYPE(xml_node_type),      pointer     :: xml_tree
+    character(len=*),         intent(in)  :: xml_path
+    TYPE(SNR_Threshold_Type), intent(out) :: SNR_Threshold
+    integer,                  intent(out) :: error_flag
+
+    ! local variables
+    character(len=max_str_len)  :: path
+    character(len=max_str_len)  :: text
+    !character(len=max_str_len)  :: attr_name
+    !character(len=max_str_len)  :: attr_value
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. associated(xml_tree)) THEN
+       call logmsg(log_error,"ERROR in get_SNR_Threshold_from_xml_tree():"//&
+            "the pointer xml_tree seems not associated !!!")
+       error_flag = error_programming
+       return
+    END IF
+
+    path = trim(xml_path)//"/Threshold_Value"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+                                 SNR_Threshold%Threshold_Value,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Altitude_Low"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+                                 SNR_Threshold%Altitude_Low,error_flag,&
+                                 unit=unit_Altitude)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Altitude_High"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+                                 SNR_Threshold%Altitude_High,error_flag,&
+                                 unit=unit_Altitude)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Altitude_Reference"
+    call xml_node_get_string(xml_tree, path, text, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Get_Altitude_Reference_Code(text,SNR_Threshold%Altitude_Reference,&
+                                     error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine get_SNR_Threshold_from_xml_tree
+    !  #]
+  !-----------------------------------------------------
+  subroutine Init_Mie_Algorithm_Params(Mie_Algorithm_Params)
+    !  #[
+    TYPE(Mie_Algorithm_Params_type), intent(out) :: Mie_Algorithm_Params
+
+    Mie_Algorithm_Params%Mie_Height_Assignment_Method = &
+         Mie_HghtAss_Meth_Undefined
+    Mie_Algorithm_Params%Mie_Height_Weight_Upper      = &
+         missing_indicator_FAdoxy
+    Mie_Algorithm_Params%Skip_Mie_Non_Linearity_Corr     = .false.
+    Mie_Algorithm_Params%Extrapolate_Mie_CalibrationData = .false.
+    Mie_Algorithm_Params%Use_Ref_Pulse_Zero_Freq         = .false.
+    Mie_Algorithm_Params%Use_Meas_Zero_Freq              = .false.
+    Mie_Algorithm_Params%Offset_Subtr_Col20_Weight = &
+         missing_indicator_FAdoxy
+    nullify(Mie_Algorithm_Params%SNR_Threshold)
+
+  end subroutine Init_Mie_Algorithm_Params
+    !  #]
+  subroutine AsciiWrite_Mie_Algorithm_Params(Mie_Algorithm_Params, &
+                                             fileunit, prefix, error_flag)
+    !  #[
+    TYPE(Mie_Algorithm_Params_type), &
+                      intent(in)  :: Mie_Algorithm_Params
+    integer,          intent(in)  :: fileunit
+    character(len=*), intent(in)  :: prefix
+    integer,          intent(out) :: error_flag
+
+    ! local variables
+    real(FAdoxy)                      :: value_FAdoxy
+    character(len=maxlen_FAdoxy_full) :: str_value_FAdoxy
+    character(len=256)                :: txt, i_txt
+    integer                           :: i,num_thresholds
+
+    call Get_Mie_Height_Assignm_Meth_Txt(&
+              Mie_Algorithm_Params%Mie_Height_Assignment_Method,&
+              txt, error_flag)
+
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Height_Assignment_Method = "//trim(txt)
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+    
+    value_FAdoxy = Mie_Algorithm_Params%Mie_Height_Weight_Upper
+    call SetFAdoFull_or_Missing(value_FAdoxy,str_value_FAdoxy,error_flag)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Height_Weight_Upper      = "//&
+         trim(str_value_FAdoxy)
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    IF (Mie_Algorithm_Params%Skip_Mie_Non_Linearity_Corr) THEN
+       txt = "true"
+    ELSE
+       txt = "false"
+    END IF
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Skip_Mie_Non_Linearity_Corr  = "//trim(txt)
+
+    IF (Mie_Algorithm_Params%Extrapolate_Mie_CalibrationData) THEN
+       txt = "true"
+    ELSE
+       txt = "false"
+    END IF
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Extrapolate_Mie_Calibration_Data = "//trim(txt)
+
+    IF (Mie_Algorithm_Params%Use_Ref_Pulse_Zero_Freq) THEN
+       txt = "true"
+    ELSE
+       txt = "false"
+    END IF
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Use_Ref_Pulse_Zero_Freq      = "//trim(txt)
+
+    IF (Mie_Algorithm_Params%Use_Meas_Zero_Freq) THEN
+       txt = "true"
+    ELSE
+       txt = "false"
+    END IF
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Use_Meas_Zero_Freq           = "//trim(txt)
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    value_FAdoxy = Mie_Algorithm_Params%Offset_Subtr_Col20_Weight
+    call SetFAdoFull_or_Missing(value_FAdoxy,str_value_FAdoxy,error_flag)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Offset_Subtr_Col20_Weight    = "//&
+         trim(str_value_FAdoxy)
+
+    if (associated(Mie_Algorithm_Params%SNR_Threshold)) then
+       num_thresholds = size(Mie_Algorithm_Params%SNR_Threshold)
+       do i=1,num_thresholds
+          write(i_txt,*,err=998) i
+          call AsciiWrite_SNR_Threshold(Mie_Algorithm_Params%SNR_Threshold(i),&
+                              fileunit,&
+                              prefix=trim(prefix)//"%SNR_Threshold("//&
+                              trim(adjustl(i_txt))//")",&
+                              error_flag=error_flag)
+          if (error_flag .ne. no_error) return
+       end do
+    else
+       write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%SNR_Threshold                = [seems not associated]"
+    end if
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    return
+
+998 call logmsg(log_error,"ERROR in AsciiWrite_Mie_Algorithm_Params "//&
+                          "could not convert integer to string...")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Mie_Algorithm_Params "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Mie_Algorithm_Params
+    !  #]
+  subroutine Get_Mie_Height_Assignm_Meth_Txt(&
+                  Mie_Height_Assignment_Method, txt, error_flag)
+    !  #[
+    integer(IntAuc),  intent(in)  :: Mie_Height_Assignment_Method
+    character(len=*), intent(out) :: txt
+    integer,          intent(out) :: error_flag
+    
+    error_flag = no_error
+    txt(:) = ' '
+    
+    select case(Mie_Height_Assignment_Method)
+    case(Mie_HghtAss_Meth_Undefined)
+       txt = "undefined_height_assignment_method"
+    case(Mie_HghtAss_Meth_UseFixedWeight)
+       txt = "use_fixed_weight"
+    case default
+       call logmsg(log_error,"ERROR in Get_Mie_Height_Assignm_Meth_Txt "//&
+            "unknown enum value for Mie_Height_Assignment_Method")
+       error_flag = error_reading_file
+       return
+    end select
+    
+  end subroutine Get_Mie_Height_Assignm_Meth_Txt
+    !  #]
+  subroutine Get_Mie_HeightAssignm_Meth_Code(txt, &
+                  Mie_Height_Assignment_Method, error_flag)
+    !  #[
+    character(len=*), intent(in)  :: txt
+    integer(IntAuc),  intent(out) :: Mie_Height_Assignment_Method
+    integer,          intent(out) :: error_flag
+    
+    error_flag = no_error
+    Mie_Height_Assignment_Method = Mie_HghtAss_Meth_Undefined
+        
+    select case(trim(txt))
+    case("undefined")
+       Mie_Height_Assignment_Method = Mie_HghtAss_Meth_Undefined
+    case("use_fixed_weight")
+       Mie_Height_Assignment_Method = Mie_HghtAss_Meth_UseFixedWeight
+    case default
+       call logmsg(log_error,"ERROR in Get_Mie_HeightAssignm_Meth_Code "//&
+            "unknown text value for Mie_Height_Assignment_Method. "//&
+            "Allowed values are: [use_fixed_weight|undefined]")
+       error_flag = error_reading_file
+       return
+    end select
+    
+  end subroutine Get_Mie_HeightAssignm_Meth_Code
+    !  #]
+  subroutine Get_Mie_Alg_Pars_from_xml_tree(xml_tree, xml_path, &
+                                            Mie_Algorithm_Params, error_flag)
+    !  #[
+    TYPE(xml_node_type),             pointer     :: xml_tree
+    character(len=*),                intent(in)  :: xml_path
+    TYPE(Mie_Algorithm_Params_Type), intent(out) :: Mie_Algorithm_Params
+    integer,                         intent(out) :: error_flag
+
+    ! local variables
+    character(len=max_str_len)  :: path, tpath
+    character(len=max_str_len)  :: text, i_txt
+    character(len=max_str_len)  :: attr_name
+    character(len=max_str_len)  :: attr_value
+    integer                     :: i, num_thresholds
+    integer                     :: status
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. associated(xml_tree)) THEN
+       call logmsg(log_error,"ERROR in Get_Mie_Alg_Pars_from_xml_tree():"//&
+            "the pointer xml_tree seems not associated !!!")
+       error_flag = error_programming
+       return
+    END IF
+
+    !------------------------------
+    ! copying the Mie_Algorithm_Params XML elements
+    !------------------------------
+
+    path = trim(xml_path)//"/Mie_Height_Assignment_Method"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Get_Mie_HeightAssignm_Meth_Code(text, &
+             Mie_Algorithm_Params%Mie_Height_Assignment_Method, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Mie_Height_Weight_Upper"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+             Mie_Algorithm_Params%Mie_Height_Weight_Upper,error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    path = trim(xml_path)//"/Skip_Mie_Non_Linearity_Correction"
+    call GetBoolean_from_xml_tree(xml_tree,path,&
+             Mie_Algorithm_Params%Skip_Mie_Non_Linearity_Corr,error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    path = trim(xml_path)//"/Extrapolate_Mie_Calibration_Data"
+    call GetBoolean_from_xml_tree(xml_tree,path,&
+             Mie_Algorithm_Params%Extrapolate_Mie_CalibrationData,error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    path = trim(xml_path)//"/Use_Ref_Pulse_Zero_Freq"
+    call GetBoolean_from_xml_tree(xml_tree,path,&
+             Mie_Algorithm_Params%Use_Ref_Pulse_Zero_Freq,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Use_Meas_Zero_Freq"
+    call GetBoolean_from_xml_tree(xml_tree,path,&
+             Mie_Algorithm_Params%Use_Meas_Zero_Freq,error_flag)
+    IF (error_flag .ne. no_error) return
+   
+    path = trim(xml_path)//"/Offset_Subtraction_Col20_Weight"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+             Mie_Algorithm_Params%Offset_Subtr_Col20_Weight,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/List_of_SNR_Thresholds"
+    attr_name = "count"
+    call xml_tree_read_string_attribute(xml_tree,path,attr_name,&
+                                        attr_value,error_flag)
+    read(attr_value,*,err=999) num_thresholds
+    allocate(Mie_Algorithm_Params%SNR_Threshold(num_thresholds),STAT=status)
+    if (status .ne. 0) then
+       call logmsg(log_error,"ALLOCATION ERROR in "//&
+                             "Get_Mie_Alg_Pars_from_xml_tree")
+       error_flag = error_allocate
+       return
+    end if
+
+    do i=1,num_thresholds
+       write(i_txt,*,err=998) i
+       tpath=trim(path)//"/SNR_Threshold["//trim(adjustl(i_txt))//"]"
+
+       call init_SNR_Threshold(Mie_Algorithm_Params%SNR_Threshold(i))
+
+       call get_SNR_Threshold_from_xml_tree(xml_tree, tpath, &
+                                Mie_Algorithm_Params%SNR_Threshold(i),&
+                                error_flag)
+       if (error_flag .ne. no_error) return
+    end do
+
+    return
+
+998 call logmsg(log_error,"ERROR in Get_Mie_Alg_Pars_from_xml_tree "//&
+                          "could not convert integer to string...")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in Get_Mie_Alg_Pars_from_xml_tree"//&
+                          "could not convert attribute value to integer: ["//&
+                          trim(attr_value)//"]")
+    error_flag = error_reading_file
+    return
+
+  end subroutine Get_Mie_Alg_Pars_from_xml_tree
+    !  #]
+  subroutine Delete_Mie_Algorithm_Params(Mie_Algorithm_Params)
+    !  #[
+    TYPE(Mie_Algorithm_Params_Type), intent(inout) :: Mie_Algorithm_Params
+
+    if (associated(Mie_Algorithm_Params%SNR_Threshold)) then
+       deallocate(Mie_Algorithm_Params%SNR_Threshold)
+    end if
+
+  end subroutine Delete_Mie_Algorithm_Params
+    !  #]
+  !-----------------------------------------------------
   subroutine Init_RBC_Algorithm_Params(RBC_Algorithm_Params)
     !  #[
     TYPE(RBC_Algorithm_Params_type), intent(out) :: RBC_Algorithm_Params
 
+    RBC_Algorithm_Params%Rayleigh_Height_Assignm_Method = &
+         Rayl_HghtAssMeth_Undefined
+    RBC_Algorithm_Params%Rayleigh_Height_Weight_Upper = &
+         missing_indicator_FAdoxy
     RBC_Algorithm_Params%Do_Mie_Decontamination = .false.
 
   end subroutine Init_RBC_Algorithm_Params
@@ -2031,7 +2798,26 @@ contains
     integer,          intent(out) :: error_flag
 
     ! local variables
-    character(len=256)          :: txt
+    real(FAdoxy)                      :: value_FAdoxy
+    character(len=maxlen_FAdoxy_full) :: str_value_FAdoxy
+    character(len=256)                :: txt
+
+    call Get_Rayl_HeightAssignm_Meth_Txt(&
+              RBC_Algorithm_Params%Rayleigh_Height_Assignm_Method,&
+              txt, error_flag)
+
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayleigh_Height_Assignm_Method = "//trim(txt)
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+    
+    value_FAdoxy = RBC_Algorithm_Params%Rayleigh_Height_Weight_Upper
+    call SetFAdoFull_or_Missing(value_FAdoxy,str_value_FAdoxy,error_flag)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayleigh_Height_Weight_Upper   = "//&
+         trim(str_value_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
 
     IF (RBC_Algorithm_Params%Do_Mie_Decontamination) THEN
        txt = "true"
@@ -2039,7 +2825,7 @@ contains
        txt = "false"
     END IF
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Do_Mie_Decontamination = "//trim(txt)
+         trim(prefix)//"%Do_Mie_Decontamination         = "//trim(txt)
 
     return
 
@@ -2049,6 +2835,58 @@ contains
     return
 
   end subroutine AsciiWrite_RBC_Algorithm_Params
+    !  #]
+  subroutine Get_Rayl_HeightAssignm_Meth_Txt(&
+                 Rayl_Height_Assignment_Method, txt, error_flag)
+    !  #[
+    integer(IntAuc),  intent(in)  :: Rayl_Height_Assignment_Method
+    character(len=*), intent(out) :: txt
+    integer,          intent(out) :: error_flag
+    
+    error_flag = no_error
+    txt(:) = ' '
+    
+    select case(Rayl_Height_Assignment_Method)
+    case(Rayl_HghtAssMeth_Undefined)
+       txt = "undefined_height_assignment_method"
+    case(Rayl_HghtAssMeth_UseFixedWeight)
+       txt = "use_fixed_weight"
+    case(Rayl_HghtAssMeth_Calc_From_P_T)
+       txt = "calculate_from_pressure_and_temperature"
+    case default
+       call logmsg(log_error,"ERROR in Get_Rayl_HeightAssignm_Meth_Txt "//&
+            "unknown enum value for Rayl_Height_Assignment_Method")
+       error_flag = error_reading_file
+       return
+    end select
+    
+  end subroutine Get_Rayl_HeightAssignm_Meth_Txt
+    !  #]
+  subroutine Get_Rayl_HeightAssignmMeth_Code(txt, &
+                 Rayl_Height_Assignment_Method, error_flag)
+    !  #[
+    character(len=*), intent(in)  :: txt
+    integer(IntAuc),  intent(out) :: Rayl_Height_Assignment_Method
+    integer,          intent(out) :: error_flag
+    
+    error_flag = no_error
+    Rayl_Height_Assignment_Method = Rayl_HghtAssMeth_Undefined
+        
+    select case(txt)
+    case("undefined")
+       Rayl_Height_Assignment_Method = Rayl_HghtAssMeth_Undefined
+    case("use_fixed_weight")
+       Rayl_Height_Assignment_Method = Rayl_HghtAssMeth_UseFixedWeight
+    case default
+       call logmsg(log_error,"ERROR in Get_Rayl_HeightAssignmMeth_Code "//&
+            "unknown text value for Rayl_Height_Assignment_Method. "//&
+            "Allowed values are: [use_fixed_height|"//&
+            "calculate_from_pressure_and_temperature|undefined]")
+       error_flag = error_reading_file
+       return
+    end select
+    
+  end subroutine Get_Rayl_HeightAssignmMeth_Code
     !  #]
   subroutine Get_RBC_Alg_Pars_from_xml_tree(xml_tree, xml_path, &
                                             RBC_Algorithm_Params, error_flag)
@@ -2076,26 +2914,77 @@ contains
     ! copying the RBC_Algorithm_Params XML elements
     !------------------------------
 
-    path = trim(xml_path)//"/Do_Mie_Decontamination"
+    path = trim(xml_path)//"/Rayleigh_Height_Assignment_Method"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
 
-    select case (to_lowercase(trim(text)))
-    case("true") 
-       RBC_Algorithm_Params%Do_Mie_Decontamination = .true.
-    case("false") 
-       RBC_Algorithm_Params%Do_Mie_Decontamination = .false.
-    case default
-       call logmsg(log_error,"ERROR in Get_RBC_Alg_Pars_from_xml_tree():"//&
-            "expected a value True or False, but detected a value ["//&
-            trim(text)//"] for item ["//trim(path)//"]")
-       error_flag = error_reading_file
-       IF (error_flag .ne. no_error) return
-    end select
+    call Get_Rayl_HeightAssignmMeth_Code(text, &
+             RBC_Algorithm_Params%Rayleigh_Height_Assignm_Method, error_flag)
+    IF (error_flag .ne. no_error) return
 
-    return
+    path = trim(xml_path)//"/Rayleigh_Height_Weight_Upper"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+            RBC_Algorithm_Params%Rayleigh_Height_Weight_Upper,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Do_Mie_Decontamination"
+    call GetBoolean_from_xml_tree(xml_tree,path,&
+            RBC_Algorithm_Params%Do_Mie_Decontamination,error_flag)
+    IF (error_flag .ne. no_error) return
 
   end subroutine Get_RBC_Alg_Pars_from_xml_tree
+    !  #]
+  !-----------------------------------------------------
+  subroutine Get_Matchup_Method_Txt(Matchup_Method,txt,error_flag)
+    !  #[
+    integer(IntAuc),    intent(in)  :: Matchup_Method
+    character(len=256), intent(out) :: txt
+    integer,            intent(out) :: error_flag
+
+    txt(:) = ' '
+    error_flag = no_error
+
+    select case (Matchup_Method)
+    case (Matchup_Method_undefined)
+       txt = "Undefined"
+    case (Matchup_Dummy)
+       txt = "Dummy"
+    case (Matchup_Nearest_Neighbour)
+       txt = "Nearest_Neighbour"
+    case default
+       call logmsg(log_error,"ERROR in Get_Matchup_Method_Txt "//&
+            "unknown enum value for Matchup_Method")
+       error_flag = error_programming
+       return
+    end select
+
+  end subroutine Get_Matchup_Method_txt
+    !  #]
+  subroutine Get_Matchup_Method_Code(txt,Matchup_Method,error_flag)
+    !  #[
+    character(len=256), intent(in)  :: txt
+    integer(IntAuc),    intent(out) :: Matchup_Method
+    integer,            intent(out) :: error_flag
+
+    Matchup_Method = Matchup_Method_undefined
+    error_flag = no_error
+
+    select case (trim(txt))
+    case ("Undefined")
+       Matchup_Method = Matchup_Method_undefined
+    case ("Dummy")
+       Matchup_Method = Matchup_Dummy
+    case ("Nearest_Neighbour")
+       Matchup_Method = Matchup_Nearest_Neighbour 
+    case default
+       call logmsg(log_error,"ERROR in Get_Matchup_Method_Code():"//&
+            "unexpected value ["//&
+            trim(txt)//"] for Matchup_Method")
+       error_flag = error_reading_file
+       return
+    end select
+
+  end subroutine Get_Matchup_Method_Code
     !  #]
   !-----------------------------------------------------
   subroutine Init_AMD_Matchup_Params(AMD_Matchup_Params)
@@ -2108,6 +2997,7 @@ contains
 
   end subroutine Init_AMD_Matchup_Params
     !  #]
+
   subroutine AsciiWrite_AMD_Matchup_Params(AMD_Matchup_Params, &
                                            fileunit, prefix, error_flag)
     !  #[
@@ -2121,17 +3011,9 @@ contains
     character(len=256)           :: txt
     character(len=maxlen_IntAul) :: str_IntAul
 
-    select case (AMD_Matchup_Params%Matchup_Method)
-    case (Matchup_Method_undefined)
-       txt = "Undefined"
-    case (Matchup_Dummy)
-       txt = "Dummy"
-    case (Matchup_Nearest_Neighbour)
-       txt = "Nearest_Neighbour"
-    case default 
-       txt = "undefined matchup method"
-    end select
-
+    call Get_Matchup_Method_Txt(AMD_Matchup_Params%Matchup_Method,txt,&
+                                error_flag)
+    if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Matchup_Method        = "//trim(txt)
 
@@ -2188,18 +3070,9 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
 
-    select case (trim(text))
-    case("Dummy") 
-       AMD_Matchup_Params%Matchup_Method = Matchup_Dummy
-    case("Nearest_Neighbour") 
-       AMD_Matchup_Params%Matchup_Method = Matchup_Nearest_Neighbour
-    case default
-       call logmsg(log_error,"ERROR in Get_AMDMatchupPars_fr_xml_tree():"//&
-            "unexpected value ["//&
-            trim(text)//"] for item ["//trim(path)//"]")
-       error_flag = error_reading_file
-       IF (error_flag .ne. no_error) return
-    end select
+    call Get_Matchup_Method_Code(text,AMD_Matchup_Params%Matchup_Method,&
+                                 error_flag)
+    IF (error_flag .ne. no_error) return
 
     path = trim(xml_path)//"/Max_Allowed_Time_Diff"
     call GetIntAul_from_xml_tree(xml_tree,path,&
@@ -2222,7 +3095,7 @@ contains
     !  #[
     TYPE(CLM_Matchup_Params_type), intent(out) :: CLM_Matchup_Params
 
-    CLM_Matchup_Params%Matchup_Method        = CLM_Matchup_Method_undefined
+    CLM_Matchup_Params%Matchup_Method = Matchup_Method_undefined
 
   end subroutine Init_CLM_Matchup_Params
     !  #]
@@ -2238,16 +3111,9 @@ contains
     ! local variables
     character(len=256)           :: txt
 
-    select case (CLM_Matchup_Params%Matchup_Method)
-    case (CLM_Matchup_Method_undefined)
-       txt = "Undefined"
-    case (CLM_Matchup_Dummy)
-       txt = "Dummy"
-    case (CLM_Matchup_Nearest_Neighbour)
-       txt = "Nearest_Neighbour"
-    case default 
-       txt = "undefined matchup method"
-    end select
+    call Get_Matchup_Method_Txt(CLM_Matchup_Params%Matchup_Method,txt,&
+                                error_flag)
+    if (error_flag .ne. no_error) return
 
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Matchup_Method        = "//trim(txt)
@@ -2291,18 +3157,9 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
 
-    select case (trim(text))
-    case("Dummy") 
-       CLM_Matchup_Params%Matchup_Method = CLM_Matchup_Dummy
-    case("Nearest_Neighbour") 
-       CLM_Matchup_Params%Matchup_Method = CLM_Matchup_Nearest_Neighbour
-    case default
-       call logmsg(log_error,"ERROR in Get_CLMMatchupPars_fr_xml_tree():"//&
-            "unexpected value ["//&
-            trim(text)//"] for item ["//trim(path)//"]")
-       error_flag = error_reading_file
-       IF (error_flag .ne. no_error) return
-    end select
+    call Get_Matchup_Method_Code(text,CLM_Matchup_Params%Matchup_Method,&
+                                 error_flag)
+    IF (error_flag .ne. no_error) return
 
     return
 
@@ -2412,7 +3269,8 @@ contains
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%mie_rayl_ground_corr_offset     = "//trim(str_FAdoxy)
+         trim(prefix)//"%mie_rayl_ground_corr_offset     = "//&
+         trim(str_FAdoxy)//" ["//trim(unit_ground_correction)//"]"
 
     write(fileunit,"(a)",err=999) "ENDREALACC"
 
@@ -2526,7 +3384,7 @@ contains
     path = trim(xml_path)//"/Mie_Rayleigh_Ground_Correction_Offset"
     call GetFAdoxy_from_xml_tree(xml_tree,path,&
          ZWC_Params%mie_rayl_ground_corr_offset,error_flag,&
-         unit="m/s")
+         unit=unit_ground_correction)
     IF (error_flag .ne. no_error) return
 
     return
@@ -2550,6 +3408,7 @@ contains
     call Init_Optical_Properties_Params(WVM_Params%Optical_Properties_Params)
     call Init_Error_Quantifier_Params(WVM_Params%Error_Quantifier_Params)
     call Init_Common_Processing_Params(WVM_Params%Common_Processing_Params)
+    call Init_Mie_Algorithm_Params(WVM_Params%Mie_Algorithm_Params)
     call Init_RBC_Algorithm_Params(WVM_Params%RBC_Algorithm_Params)
     call Init_AMD_Matchup_Params(WVM_Params%AMD_Matchup_Params)
     call Init_CLM_Matchup_Params(WVM_Params%CLM_Matchup_Params)
@@ -2562,6 +3421,7 @@ contains
     TYPE(WVM_Params_Type), intent(inout) :: WVM_Params
 
     call Delete_Classification_Params(WVM_Params%Classification_Params)
+    call Delete_Mie_Algorithm_Params(WVM_Params%Mie_Algorithm_Params)
 
   end subroutine Delete_WVM_Params
     !  #]
@@ -2643,6 +3503,11 @@ contains
     call AsciiWrite_Common_Proc_Params(&
          WVM_Params%Common_Processing_Params,fileunit,&
          trim(prefix)//"%Common_Processing_Params", error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_Mie_Algorithm_Params(&
+         WVM_Params%Mie_Algorithm_Params,fileunit,&
+         trim(prefix)//"%Mie_Algorithm_Params", error_flag)
     IF (error_flag .ne. no_error) return
 
     call AsciiWrite_RBC_Algorithm_Params(&
@@ -2770,6 +3635,11 @@ contains
          WVM_Params%Common_Processing_Params, error_flag)
     IF (error_flag .ne. no_error) return
 
+    call Get_Mie_Alg_Pars_from_xml_tree(xml_tree, &
+         trim(xml_path)//"/Mie_Algorithm_Params", &
+         WVM_Params%Mie_Algorithm_Params, error_flag)
+    IF (error_flag .ne. no_error) return
+
     call Get_RBC_Alg_Pars_from_xml_tree(xml_tree, &
          trim(xml_path)//"/RBC_Algorithm_Params", &
          WVM_Params%RBC_Algorithm_Params, error_flag)
@@ -2797,6 +3667,308 @@ contains
   !  #]
   !-----------------------------------------------------
   !  #[ Screening_Params
+  subroutine Init_L1B_GeolocScreening_Params(L1B_GeolocScreening_Params)
+    !  #[
+    TYPE(L1B_GeolocScreening_Params_type), &
+         intent(out) :: L1B_GeolocScreening_Params
+
+    L1B_GeolocScreening_Params%Latitude_Min = missing_indicator_FAdoxy
+    L1B_GeolocScreening_Params%Latitude_Max = missing_indicator_FAdoxy
+    L1B_GeolocScreening_Params%Longitude_Min = missing_indicator_FAdoxy
+    L1B_GeolocScreening_Params%Longitude_Max = missing_indicator_FAdoxy
+    L1B_GeolocScreening_Params%Altitude_Min = missing_indicator_FAdoxy
+    L1B_GeolocScreening_Params%Altitude_Max = missing_indicator_FAdoxy
+    L1B_GeolocScreening_Params%Altitude_DEM_Min = missing_indicator_FAdoxy
+    L1B_GeolocScreening_Params%Altitude_DEM_Max = missing_indicator_FAdoxy
+    L1B_GeolocScreening_Params%Geoid_Separation_Min = missing_indicator_FAdoxy
+    L1B_GeolocScreening_Params%Geoid_Separation_Max = missing_indicator_FAdoxy
+    L1B_GeolocScreening_Params%Topocentric_Elevation_Min = &
+         missing_indicator_FAdoxy
+    L1B_GeolocScreening_Params%Topocentric_Elevation_Max = &
+         missing_indicator_FAdoxy
+    L1B_GeolocScreening_Params%Topocentric_Azimuth_Min = &
+         missing_indicator_FAdoxy
+    L1B_GeolocScreening_Params%Topocentric_Azimuth_Max = &
+         missing_indicator_FAdoxy
+    L1B_GeolocScreening_Params%AOCS_LOS_Velocity_Min = &
+         missing_indicator_FAdoxy
+    L1B_GeolocScreening_Params%AOCS_LOS_Velocity_Max = &
+         missing_indicator_FAdoxy
+    
+  end subroutine Init_L1B_GeolocScreening_Params
+    !  #]
+  subroutine AsciiWrite_L1B_GeolocScr_Params(&
+                L1B_GeolocScreening_Params,fileunit, prefix, error_flag)
+    !  #[
+    TYPE(L1B_GeolocScreening_Params_type), &
+                      intent(in)  :: L1B_GeolocScreening_Params
+    integer,          intent(in)  :: fileunit
+    character(len=*), intent(in)  :: prefix
+    integer,          intent(out) :: error_flag
+    
+    ! local variables
+    character(len=25)           :: str_FAdoxy
+
+    error_flag = no_error
+    
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(L1B_GeolocScreening_Params%Latitude_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Latitude_Min              = "//&
+         trim(str_FAdoxy)//" ["//unit_Latitude//"]"
+
+    call SetFAdoFull_or_Missing(L1B_GeolocScreening_Params%Latitude_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Latitude_Max              = "//&
+         trim(str_FAdoxy)//" ["//unit_Latitude//"]"
+
+    call SetFAdoFull_or_Missing(L1B_GeolocScreening_Params%Longitude_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Longitude_Min             = "//&
+         trim(str_FAdoxy)//" ["//unit_Longitude//"]"
+
+    call SetFAdoFull_or_Missing(L1B_GeolocScreening_Params%Longitude_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Longitude_Max             = "//&
+         trim(str_FAdoxy)//" ["//unit_Longitude//"]"
+
+    call SetFAdoFull_or_Missing(L1B_GeolocScreening_Params%Altitude_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Altitude_Min              = "//&
+         trim(str_FAdoxy)//" ["//unit_Altitude//"]"
+
+    call SetFAdoFull_or_Missing(L1B_GeolocScreening_Params%Altitude_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Altitude_Max              = "//&
+         trim(str_FAdoxy)//" ["//unit_Altitude//"]"
+
+    call SetFAdoFull_or_Missing(L1B_GeolocScreening_Params%Altitude_DEM_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Altitude_DEM_Min          = "//&
+         trim(str_FAdoxy)//" ["//unit_Altitude//"]"
+
+    call SetFAdoFull_or_Missing(L1B_GeolocScreening_Params%Altitude_DEM_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Altitude_DEM_Max          = "//&
+         trim(str_FAdoxy)//" ["//unit_Altitude//"]"
+
+    call SetFAdoFull_or_Missing(L1B_GeolocScreening_Params%Geoid_Separation_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Geoid_Separation_Min      = "//&
+         trim(str_FAdoxy)//" ["//unit_Geoid_Separation//"]"
+
+    call SetFAdoFull_or_Missing(L1B_GeolocScreening_Params%Geoid_Separation_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Geoid_Separation_Max      = "//&
+         trim(str_FAdoxy)//" ["//unit_Geoid_Separation//"]"
+
+    call SetFAdoFull_or_Missing(&
+            L1B_GeolocScreening_Params%Topocentric_Elevation_Min,&
+            str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Topocentric_Elevation_Min = "//&
+         trim(str_FAdoxy)//" ["//unit_Topocentric_Elevation//"]"
+
+    call SetFAdoFull_or_Missing(&
+            L1B_GeolocScreening_Params%Topocentric_Elevation_Max,&
+            str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Topocentric_Elevation_Max = "//&
+         trim(str_FAdoxy)//" ["//unit_Topocentric_Elevation//"]"
+
+    call SetFAdoFull_or_Missing(&
+            L1B_GeolocScreening_Params%Topocentric_Azimuth_Min,&
+            str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Topocentric_Azimuth_Min   = "//&
+         trim(str_FAdoxy)//" ["//unit_Topocentric_Azimuth//"]"
+
+    call SetFAdoFull_or_Missing(&
+            L1B_GeolocScreening_Params%Topocentric_Azimuth_Max,&
+            str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Topocentric_Azimuth_Max   = "//&
+         trim(str_FAdoxy)//" ["//unit_Topocentric_Azimuth//"]"
+
+    call SetFAdoFull_or_Missing(&
+            L1B_GeolocScreening_Params%AOCS_LOS_Velocity_Min,&
+            str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%AOCS_LOS_Velocity_Min     = "//&
+         trim(str_FAdoxy)//" ["//unit_AOCS_LOS_Velocity//"]"
+
+    call SetFAdoFull_or_Missing(&
+            L1B_GeolocScreening_Params%AOCS_LOS_Velocity_Max,&
+                 str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%AOCS_LOS_Velocity_Max     = "//&
+         trim(str_FAdoxy)//" ["//unit_AOCS_LOS_Velocity//"]"
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_L1B_GeolocScr_Params "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+   
+  end subroutine AsciiWrite_L1B_GeolocScr_Params
+    !  #]
+  subroutine Get_L1BGeolocScrPars_fr_xmltree(xml_tree, xml_path, &
+                L1B_GeolocScreening_Params, error_flag)
+    !  #[
+    TYPE(xml_node_type), pointer     :: xml_tree
+    character(len=*),    intent(in)  :: xml_path
+    TYPE(L1B_GeolocScreening_Params_type), &
+                         intent(out) :: L1B_GeolocScreening_Params
+    integer,             intent(out) :: error_flag
+
+    ! local variables
+    character(len=max_str_len)  :: path
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. associated(xml_tree)) THEN
+       call logmsg(log_error,"ERROR in Get_L1BObsScrPars_from_xmltree():"//&
+            "the pointer xml_tree seems not associated !!!")
+       error_flag = error_programming
+       return
+    END IF
+
+    !------------------------------
+    ! copying the L1B_Obs_Screening_Params XML elements
+    !------------------------------
+
+    path = trim(xml_path)//"/Latitude_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%Latitude_Min,&
+         error_flag,unit=unit_Latitude)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Latitude_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%Latitude_Max,&
+         error_flag,unit=unit_Latitude)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Longitude_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%Longitude_Min,&
+         error_flag,unit=unit_Longitude)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Longitude_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%Longitude_Max,&
+         error_flag,unit=unit_Longitude)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Altitude_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%Altitude_Min,&
+         error_flag,unit=unit_Altitude)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Altitude_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%Altitude_Max,&
+         error_flag,unit=unit_Altitude)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Altitude_DEM_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%Altitude_DEM_Min,&
+         error_flag,unit=unit_Altitude)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Altitude_DEM_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%Altitude_DEM_Max,&
+         error_flag,unit=unit_Altitude)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Geoid_Separation_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%Geoid_Separation_Min,&
+         error_flag,unit=unit_Geoid_Separation)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Geoid_Separation_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%Geoid_Separation_Max,&
+         error_flag,unit=unit_Geoid_Separation)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Topocentric_Elevation_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%Topocentric_Elevation_Min,&
+         error_flag,unit=unit_Topocentric_Elevation)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Topocentric_Elevation_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%Topocentric_Elevation_Max,&
+         error_flag,unit=unit_Topocentric_Elevation)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Topocentric_Azimuth_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%Topocentric_Azimuth_Min,&
+         error_flag,unit=unit_Topocentric_Azimuth)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Topocentric_Azimuth_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%Topocentric_Azimuth_Max,&
+         error_flag,unit=unit_Topocentric_Azimuth)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/AOCS_LOS_Velocity_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%AOCS_LOS_Velocity_Min,&
+         error_flag,unit=unit_AOCS_LOS_Velocity)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/AOCS_LOS_Velocity_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GeolocScreening_Params%AOCS_LOS_Velocity_Max,&
+         error_flag,unit=unit_AOCS_LOS_Velocity)
+    IF (error_flag .ne. no_error) return
+
+    return
+
+  end subroutine Get_L1BGeolocScrPars_fr_xmltree
+    !  #]
+  !-----------------------------------------------------
   subroutine Init_L1B_Obs_Screening_Params(L1B_Obs_Screening_Params)
     !  #[
     TYPE(L1B_Obs_Scr_Params_type), &
@@ -2860,7 +4032,6 @@ contains
     character(len=maxlen_IntAl) :: str_IntAl
 
     error_flag = no_error
-
     
     call SetIntAl_or_Missing(&
          L1B_Obs_Screening_Params%L1B_Laser_Freq_Unlocked_Thresh,&
@@ -3218,6 +4389,10 @@ contains
          missing_indicator_FAdoxy
     L1B_Mie_Meas_Screening_Params%L1B_Mie_Emitted_FreqStdevThresh = &
          missing_indicator_FAdoxy
+    L1B_Mie_Meas_Screening_Params%L1B_Meas_Ref_Pulse_FWHM_Min = &
+         missing_indicator_FAdoxy
+    L1B_Mie_Meas_Screening_Params%L1B_Meas_Ref_Pulse_FWHM_Max = &
+         missing_indicator_FAdoxy
     L1B_Mie_Meas_Screening_Params%L1B_Scattering_Ratio_Min = &
          missing_indicator_FAdoxy
     L1B_Mie_Meas_Screening_Params%L1B_Scattering_Ratio_Max = &
@@ -3230,6 +4405,8 @@ contains
          missing_indicator_IntAs
     L1B_Mie_Meas_Screening_Params%Pixel_Saturation_Thresh = &
          missing_indicator_IntAs
+    L1B_Mie_Meas_Screening_Params%Ignore_Mie_Meas_Invalid_Switch = &
+         .false.
 
   end subroutine Init_L1B_Mie_Meas_Scr_Params
     !  #]         
@@ -3243,9 +4420,10 @@ contains
     integer,          intent(out) :: error_flag
     
     ! local variables
-    character(len=25)           :: str_FAdoxy
-    character(len=maxlen_IntAl) :: str_IntAl
-    character(len=maxlen_IntAs) :: str_IntAs
+    character(len=25)             :: str_FAdoxy
+    character(len=maxlen_IntAl)   :: str_IntAl
+    character(len=maxlen_IntAs)   :: str_IntAs
+    character(len=maxlen_BoolXML) :: str_Bool
 
     error_flag = no_error
     
@@ -3348,6 +4526,22 @@ contains
          trim(str_FAdoxy)//" ["//unit_Laser_Frequency//"]"
 
     call SetFAdoFull_or_Missing(&
+         L1B_Mie_Meas_Screening_Params%L1B_Meas_Ref_Pulse_FWHM_Min, &
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%L1B_Meas_Reference_Pulse_FWHM_Min = "//&
+         trim(str_FAdoxy)//" ["//unit_response//"]"
+
+    call SetFAdoFull_or_Missing(&
+         L1B_Mie_Meas_Screening_Params%L1B_Meas_Ref_Pulse_FWHM_Max, &
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%L1B_Meas_Reference_Pulse_FWHM_Max = "//&
+         trim(str_FAdoxy)//" ["//unit_response//"]"
+
+    call SetFAdoFull_or_Missing(&
          L1B_Mie_Meas_Screening_Params%L1B_Scattering_Ratio_Min, &
          str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
@@ -3396,6 +4590,12 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Pixel_Saturation_Thresh         = "//&
          trim(str_IntAs)//" ["//unit_Pixel_Saturation_Thresh//"]"
+
+    call SetBoolXML(L1B_Mie_Meas_Screening_Params%&
+                    Ignore_Mie_Meas_Invalid_Switch,str_Bool)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ignore_Mie_Meas_Invalid_Switch  = "//&
+         trim(str_Bool)
 
     return
 
@@ -3504,6 +4704,18 @@ contains
          error_flag,unit=unit_Laser_Frequency)
     IF (error_flag .ne. no_error) return
 
+    path = trim(xml_path)//"/L1B_Meas_Reference_Pulse_FWHM_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_Mie_Meas_Screening_Params%L1B_Meas_Ref_Pulse_FWHM_Min,&
+         error_flag,unit=unit_response)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/L1B_Meas_Reference_Pulse_FWHM_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_Mie_Meas_Screening_Params%L1B_Meas_Ref_Pulse_FWHM_Max,&
+         error_flag,unit=unit_response)
+    IF (error_flag .ne. no_error) return
+
     path = trim(xml_path)//"/L1B_Scattering_Ratio_Min"
     call GetFAdoxy_from_xml_tree(xml_tree,path,&
          L1B_Mie_Meas_Screening_Params%L1B_Scattering_Ratio_Min,error_flag)
@@ -3535,6 +4747,12 @@ contains
     call GetIntAs_from_xml_tree(xml_tree,path,&
          L1B_Mie_Meas_Screening_Params%Pixel_Saturation_Thresh,&
          error_flag,unit=unit_Pixel_Saturation_Thresh)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Ignore_Mie_Meas_Invalid_Switch"
+    call GetBoolean_from_xml_tree(xml_tree,path,&
+         L1B_Mie_Meas_Screening_Params%Ignore_Mie_Meas_Invalid_Switch,&
+         error_flag)
     IF (error_flag .ne. no_error) return
 
     return
@@ -3579,6 +4797,8 @@ contains
          missing_indicator_FAdoxy
     L1B_Rayl_Meas_Screening_Params%Pixel_Saturation_Thresh = &
          missing_indicator_IntAs
+    L1B_Rayl_Meas_Screening_Params%Ignore_Rayl_Meas_Invalid_Switch = &
+         .false.
 
   end subroutine Init_L1B_Rayl_Meas_Scr_Params
     !  #]
@@ -3592,9 +4812,10 @@ contains
     integer,          intent(out) :: error_flag
     
     ! local variables
-    character(len=25)           :: str_FAdoxy
-    character(len=maxlen_IntAl) :: str_IntAl
-    character(len=maxlen_IntAs) :: str_IntAs
+    character(len=25)             :: str_FAdoxy
+    character(len=maxlen_IntAl)   :: str_IntAl
+    character(len=maxlen_IntAs)   :: str_IntAs
+    character(len=maxlen_BoolXML) :: str_Bool
 
     error_flag = no_error
     
@@ -3730,6 +4951,12 @@ contains
          trim(prefix)//"%Pixel_Saturation_Thresh         = "//&
          trim(str_IntAs)//" ["//unit_Pixel_Saturation_Thresh//"]"
 
+    call SetBoolXML(L1B_Rayl_Meas_Screening_Params%&
+                    Ignore_Rayl_Meas_Invalid_Switch,str_Bool)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ignore_Rayl_Meas_Invalid_Switch = "//&
+         trim(str_Bool)
+
     return
 
 999 call logmsg(log_error,"ERROR in AsciiWrite_L1BRaylMeasScrParams "//&
@@ -3859,21 +5086,668 @@ contains
          error_flag,unit=unit_Pixel_Saturation_Thresh)
     IF (error_flag .ne. no_error) return
 
+    path = trim(xml_path)//"/Ignore_Rayleigh_Meas_Invalid_Switch"
+    call GetBoolean_from_xml_tree(xml_tree,path,&
+         L1B_Rayl_Meas_Screening_Params%Ignore_Rayl_Meas_Invalid_Switch,&
+         error_flag)
+    IF (error_flag .ne. no_error) return
+
     return
 
   end subroutine GetL1BRayMeasScrParsFromXmlTree
+    !  #]
+  !-----------------------------------------------------
+  subroutine Init_Sat_Char_Data_Scr_Params(Sat_Char_Data_Scr_Params)
+    !  #[
+    TYPE(Sat_Char_Data_Scr_Params_type), &
+         intent(out) :: Sat_Char_Data_Scr_Params
+
+    Sat_Char_Data_Scr_Params%Tripod_Obscur_Corr_Min = missing_indicator_FAdoxy
+    Sat_Char_Data_Scr_Params%Tripod_Obscur_Corr_Max = missing_indicator_FAdoxy
+
+  end subroutine Init_Sat_Char_Data_Scr_Params
+    !  #]
+  subroutine AsciiWrite_SatCharData_Scr_Pars(Sat_Char_Data_Scr_Params,&
+                                                 fileunit, prefix, error_flag)
+    !  #[
+    TYPE(Sat_Char_Data_Scr_Params_type), &
+                      intent(in)  :: Sat_Char_Data_Scr_Params
+    integer,          intent(in)  :: fileunit
+    character(len=*), intent(in)  :: prefix
+    integer,          intent(out) :: error_flag
+    
+    ! local variables
+    character(len=25)             :: str_FAdoxy
+
+    error_flag = no_error
+    
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(Sat_Char_Data_Scr_Params%Tripod_Obscur_Corr_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Tripod_Obscur_Corr_Min   = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Sat_Char_Data_Scr_Params%Tripod_Obscur_Corr_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Tripod_Obscur_Corr_Max   = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_SatCharData_Scr_Pars "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_SatCharData_Scr_Pars
+    !  #]
+  subroutine Get_SatCharDataScrPars_fr_xml(xml_tree, xml_path, &
+                Sat_Char_Data_Scr_Params, error_flag)
+    !  #[
+    TYPE(xml_node_type), pointer     :: xml_tree
+    character(len=*),    intent(in)  :: xml_path
+    TYPE(Sat_Char_Data_Scr_Params_type), &
+                         intent(out) :: Sat_Char_Data_Scr_Params
+    integer,             intent(out) :: error_flag
+
+    ! local variables
+    character(len=max_str_len)  :: path
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. associated(xml_tree)) THEN
+       call logmsg(log_error,"ERROR in Get_SatCharDataScrPars_fr_xml():"//&
+            "the pointer xml_tree seems not associated !!!")
+       error_flag = error_programming
+       return
+    END IF
+
+    !------------------------------
+    ! copying the Sat_Char_Data_Scr_Params XML elements
+    !------------------------------
+
+    path = trim(xml_path)//"/Tripod_Obscur_Corr_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Sat_Char_Data_Scr_Params%Tripod_Obscur_Corr_Min,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Tripod_Obscur_Corr_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Sat_Char_Data_Scr_Params%Tripod_Obscur_Corr_Max,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    return
+
+  end subroutine Get_SatCharDataScrPars_fr_xml
+    !  #]
+  !-----------------------------------------------------
+  subroutine Init_MieResp_CalibData_Scr_Pars(Mie_Resp_Calib_Data_Scr_Params)
+    !  #[
+    TYPE(Mie_RespCalibDataScrParams_type), &
+         intent(out) :: Mie_Resp_Calib_Data_Scr_Params
+    
+    Mie_Resp_Calib_Data_Scr_Params%Meas_Resp_Min = missing_indicator_FAdoxy
+    Mie_Resp_Calib_Data_Scr_Params%Meas_Resp_Max = missing_indicator_FAdoxy
+    Mie_Resp_Calib_Data_Scr_Params%Meas_Err_Resp_Min = &
+         missing_indicator_FAdoxy
+    Mie_Resp_Calib_Data_Scr_Params%Meas_Err_Resp_Max = &
+         missing_indicator_FAdoxy
+    Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Resp_Min = missing_indicator_FAdoxy
+    Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Resp_Max = missing_indicator_FAdoxy
+    Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Err_Resp_Min = &
+         missing_indicator_FAdoxy
+    Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Err_Resp_Max = &
+         missing_indicator_FAdoxy
+    Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Zero_Freq_Min = &
+         missing_indicator_FAdoxy
+    Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Zero_Freq_Max = &
+         missing_indicator_FAdoxy
+    Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Mean_Sensitivity_Min = &
+         missing_indicator_FAdoxy
+    Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Mean_Sensitivity_Max = &
+         missing_indicator_FAdoxy
+    Mie_Resp_Calib_Data_Scr_Params%Meas_Zero_Freq_Min = missing_indicator_FAdoxy
+    Mie_Resp_Calib_Data_Scr_Params%Meas_Zero_Freq_Max = missing_indicator_FAdoxy
+    Mie_Resp_Calib_Data_Scr_Params%Meas_Mean_Sensitivity_Min = &
+         missing_indicator_FAdoxy
+    Mie_Resp_Calib_Data_Scr_Params%Meas_Mean_Sensitivity_Max = &
+         missing_indicator_FAdoxy
+
+  end subroutine Init_MieResp_CalibData_Scr_Pars
+    !  #]
+    !        1234567890123456789012345678901
+  subroutine AsciiWr_MieRespCalData_ScrPars(Mie_Resp_Calib_Data_Scr_Params,&
+                                            fileunit, prefix, error_flag)
+    !  #[
+    TYPE(Mie_RespCalibDataScrParams_type), &
+                      intent(in) :: Mie_Resp_Calib_Data_Scr_Params
+    integer,          intent(in)  :: fileunit
+    character(len=*), intent(in)  :: prefix
+    integer,          intent(out) :: error_flag
+    
+    ! local variables
+    character(len=25)             :: str_FAdoxy
+
+    error_flag = no_error
+    
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(Mie_Resp_Calib_Data_Scr_Params%Meas_Resp_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Resp_Min                  = "//trim(str_FAdoxy)//&
+         " ["//unit_response//"]"
+    call SetFAdoFull_or_Missing(Mie_Resp_Calib_Data_Scr_Params%Meas_Resp_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Resp_Max                  = "//trim(str_FAdoxy)//&
+         " ["//unit_response//"]"
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Resp_Calib_Data_Scr_Params%Meas_Err_Resp_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Err_Mie_Resp_Min          = "//trim(str_FAdoxy)//&
+         " ["//unit_response//"]"
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Resp_Calib_Data_Scr_Params%Meas_Err_Resp_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Err_Mie_Resp_Max          = "//trim(str_FAdoxy)//&
+         " ["//unit_response//"]"
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Resp_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Resp_Min             = "//trim(str_FAdoxy)//&
+         " ["//unit_response//"]"
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Resp_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Resp_Max             = "//trim(str_FAdoxy)//&
+         " ["//unit_response//"]"
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Err_Resp_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Err_Mie_Resp_Min     = "//trim(str_FAdoxy)//&
+         " ["//unit_response//"]"
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Err_Resp_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Err_Mie_Resp_Max     = "//trim(str_FAdoxy)//&
+         " ["//unit_response//"]"
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Zero_Freq_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Zero_Freq_Min        = "//&
+         trim(str_FAdoxy)//" ["//unit_response//"]"
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Zero_Freq_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Zero_Freq_Max        = "//&
+         trim(str_FAdoxy)//" ["//unit_response//"]"
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Mean_Sensitivity_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Mean_Sensitivity_Min = "//trim(str_FAdoxy)//&
+         " ["//unit_sensitivity//"]"
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Mean_Sensitivity_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_Pulse_Mean_Sensitivity_Max = "//trim(str_FAdoxy)//&
+         " ["//unit_sensitivity//"]"
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Resp_Calib_Data_Scr_Params%Meas_Zero_Freq_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Zero_Freq_Min             = "//&
+         trim(str_FAdoxy)//" ["//unit_response//"]"
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Resp_Calib_Data_Scr_Params%Meas_Zero_Freq_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Zero_Freq_Max             = "//&
+         trim(str_FAdoxy)//" ["//unit_response//"]"
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Resp_Calib_Data_Scr_Params%Meas_Mean_Sensitivity_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Mean_Sensitivity_Min      = "//trim(str_FAdoxy)//&
+         " ["//unit_sensitivity//"]"
+
+    call SetFAdoFull_or_Missing(&
+         Mie_Resp_Calib_Data_Scr_Params%Meas_Mean_Sensitivity_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Meas_Mean_Sensitivity_Max      = "//trim(str_FAdoxy)//&
+         " ["//unit_sensitivity//"]"
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_SatCharData_Scr_Pars "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWr_MieRespCalData_ScrPars
+    !  #]
+  subroutine Get_MieRespCalibDataScrPars_xml(xml_tree, xml_path, &
+                Mie_Resp_Calib_Data_Scr_Params, error_flag)
+    !  #[
+    TYPE(xml_node_type), pointer     :: xml_tree
+    character(len=*),    intent(in)  :: xml_path
+    TYPE(Mie_RespCalibDataScrParams_type), &
+                         intent(out) :: Mie_Resp_Calib_Data_Scr_Params
+    integer,             intent(out) :: error_flag
+
+    ! local variables
+    character(len=max_str_len)  :: path
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. associated(xml_tree)) THEN
+       call logmsg(log_error,"ERROR in Get_MieRespCalibDataScrPars_xml():"//&
+            "the pointer xml_tree seems not associated !!!")
+       error_flag = error_programming
+       return
+    END IF
+
+    !------------------------------
+    ! copying the Mie_Resp_Calib_Data_Scr_Params XML elements
+    !------------------------------
+
+    path = trim(xml_path)//"/Meas_Resp_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Meas_Resp_Min,error_flag,&
+         unit=unit_response)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Meas_Resp_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Meas_Resp_Max,error_flag,&
+         unit=unit_response)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Meas_Err_Mie_Resp_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Meas_Err_Resp_Min,error_flag,&
+         unit=unit_response)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Meas_Err_Mie_Resp_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Meas_Err_Resp_Max,error_flag,&
+         unit=unit_response)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Ref_Pulse_Resp_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Resp_Min,error_flag,&
+         unit=unit_response)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Ref_Pulse_Resp_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Resp_Max,error_flag,&
+         unit=unit_response)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Ref_Pulse_Err_Mie_Resp_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Err_Resp_Min,error_flag,&
+         unit=unit_response)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Ref_Pulse_Err_Mie_Resp_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Err_Resp_Max,error_flag,&
+         unit=unit_response)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Ref_Pulse_Zero_Freq_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Zero_Freq_Min,&
+         error_flag,unit=unit_response)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Ref_Pulse_Zero_Freq_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Zero_Freq_Max,&
+         error_flag,unit=unit_response)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Ref_Pulse_Mean_Sensitivity_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Mean_Sensitivity_Min,&
+         error_flag,unit=unit_sensitivity)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Ref_Pulse_Mean_Sensitivity_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Ref_Pulse_Mean_Sensitivity_Max,&
+         error_flag,unit=unit_sensitivity)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Meas_Zero_Freq_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Meas_Zero_Freq_Min,&
+         error_flag,unit=unit_response)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Meas_Zero_Freq_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Meas_Zero_Freq_Max,&
+         error_flag,unit=unit_response)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Meas_Mean_Sensitivity_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Meas_Mean_Sensitivity_Min,error_flag,&
+         unit=unit_sensitivity)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Meas_Mean_Sensitivity_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         Mie_Resp_Calib_Data_Scr_Params%Meas_Mean_Sensitivity_Max,error_flag,&
+         unit=unit_sensitivity)
+    IF (error_flag .ne. no_error) return
+
+    return
+
+  end subroutine Get_MieRespCalibDataScrPars_xml
+    !  #]
+  !-----------------------------------------------------
+  subroutine Init_L1B_CalCharData_Scr_Params(L1B_Cal_Char_Data_Scr_Params)
+    !  #[
+    TYPE(L1B_CalCharData_Scr_Params_type), &
+         intent(out):: L1B_Cal_Char_Data_Scr_Params
+
+    call Init_Sat_Char_Data_Scr_Params(&
+         L1B_Cal_Char_Data_Scr_Params%Sat_Char_Data_Scr_Params)
+    call Init_MieResp_CalibData_Scr_Pars(&
+         L1B_Cal_Char_Data_Scr_Params%Mie_Resp_Calib_Data_Scr_Params)
+
+  end subroutine Init_L1B_CalCharData_Scr_Params
+    !  #]
+  subroutine AsciiWr_L1BCalCharData_ScrPars(L1B_Cal_Char_Data_Scr_Params, &
+                                            fileunit, prefix, error_flag)
+    !  #[
+    TYPE(L1B_CalCharData_Scr_Params_type), &
+                      intent(in) :: L1B_Cal_Char_Data_Scr_Params
+    integer,          intent(in)  :: fileunit
+    character(len=*), intent(in)  :: prefix
+    integer,          intent(out) :: error_flag
+    
+    error_flag = no_error
+
+    call AsciiWrite_SatCharData_Scr_Pars(&
+         L1B_Cal_Char_Data_Scr_Params%Sat_Char_Data_Scr_Params, fileunit, &
+         trim(prefix)//"%Sat_Char_Data_Scr_Params", error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWr_MieRespCalData_ScrPars(&
+         L1B_Cal_Char_Data_Scr_Params%Mie_Resp_Calib_Data_Scr_Params,fileunit, &
+         trim(prefix)//"%Mie_Resp_Calib_Data_Scr_Params", error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine AsciiWr_L1BCalCharData_ScrPars
+    !  #]
+  subroutine GetL1BCalCharDataScPrs_xml_tree(xml_tree, xml_path, &
+                             L1B_Cal_Char_Data_Scr_Params, error_flag)
+    !  #[
+    TYPE(xml_node_type), pointer     :: xml_tree
+    character(len=*),    intent(in)  :: xml_path
+    TYPE(L1B_CalCharData_Scr_Params_type), &
+                         intent(out) :: L1B_Cal_Char_Data_Scr_Params
+    integer,             intent(out) :: error_flag
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. associated(xml_tree)) THEN
+       call logmsg(log_error,"ERROR in GetL1BCalCharDataScPrs_xml_tree():"//&
+            "the pointer xml_tree seems not associated !!!")
+       error_flag = error_programming
+       return
+    END IF
+
+    !------------------------------
+    ! copying the L1B_Cal_Char_Data_Scr_Params XML elements
+    !------------------------------
+
+    call Get_SatCharDataScrPars_fr_xml(xml_tree, &
+         trim(xml_path)//"/Sat_Char_Data_Screening_Params", &
+         L1B_Cal_Char_Data_Scr_Params%Sat_Char_Data_Scr_Params, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Get_MieRespCalibDataScrPars_xml(xml_tree, &
+         trim(xml_path)//"/Mie_Resp_Calib_Data_Screening_Params", &
+         L1B_Cal_Char_Data_Scr_Params%Mie_Resp_Calib_Data_Scr_Params, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    return
+
+  end subroutine GetL1BCalCharDataScPrs_xml_tree
+    !  #]
+  !-----------------------------------------------------
+  subroutine Init_L1B_GWD_ADS_Scr_Params(L1B_GWD_ADS_Screening_Params)
+    !  #[
+    TYPE(L1B_GWD_ADS_Scr_Params_type), &
+         intent(out) :: L1B_GWD_ADS_Screening_Params
+
+    L1B_GWD_ADS_Screening_Params%Zero_Wind_Corr_Min = missing_indicator_FAdoxy
+    L1B_GWD_ADS_Screening_Params%Zero_Wind_Corr_Max = missing_indicator_FAdoxy
+    L1B_GWD_ADS_Screening_Params%Zero_Wind_Corr_WeightFactor_Min = &
+         missing_indicator_FAdoxy
+    L1B_GWD_ADS_Screening_Params%Zero_Wind_Corr_WeightFactor_Max = &
+         missing_indicator_FAdoxy
+    L1B_GWD_ADS_Screening_Params%Mie_Rayl_Correction_Offset_Min = &
+         missing_indicator_FAdoxy
+    L1B_GWD_ADS_Screening_Params%Mie_Rayl_Correction_Offset_Max = &
+         missing_indicator_FAdoxy
+
+  end subroutine Init_L1B_GWD_ADS_Scr_Params
+    !  #]
+  subroutine AsciiWrite_L1B_GWD_ADS_Scr_Pars(L1B_GWD_ADS_Screening_Params,&
+                                             fileunit, prefix, error_flag)
+    !  #[
+    TYPE(L1B_GWD_ADS_Scr_Params_type), &
+                      intent(in)  :: L1B_GWD_ADS_Screening_Params
+    integer,          intent(in)  :: fileunit
+    character(len=*), intent(in)  :: prefix
+    integer,          intent(out) :: error_flag
+    
+    ! local variables
+    character(len=25)             :: str_FAdoxy
+
+    error_flag = no_error
+    
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(&
+         L1B_GWD_ADS_Screening_Params%Zero_Wind_Corr_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Zero_Wind_Corr_Min              = "//&
+         trim(str_FAdoxy)//" ["//trim(unit_zero_wind_correction)//"]"
+
+    call SetFAdoFull_or_Missing(&
+         L1B_GWD_ADS_Screening_Params%Zero_Wind_Corr_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Zero_Wind_Corr_Max              = "//&
+         trim(str_FAdoxy)//" ["//trim(unit_zero_wind_correction)//"]"
+
+    call SetFAdoFull_or_Missing(&
+         L1B_GWD_ADS_Screening_Params%Zero_Wind_Corr_WeightFactor_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Zero_Wind_Corr_WeightFactor_Min = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(&
+         L1B_GWD_ADS_Screening_Params%Zero_Wind_Corr_WeightFactor_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Zero_Wind_Corr_WeightFactor_Max = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(&
+         L1B_GWD_ADS_Screening_Params%Mie_Rayl_Correction_Offset_Min,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Rayl_Correction_Offset_Min  = "//&
+         trim(str_FAdoxy)//" ["//trim(unit_zero_wind_correction)//"]"
+
+    call SetFAdoFull_or_Missing(&
+         L1B_GWD_ADS_Screening_Params%Mie_Rayl_Correction_Offset_Max,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Rayl_Correction_Offset_Max  = "//&
+         trim(str_FAdoxy)//" ["//trim(unit_zero_wind_correction)//"]"
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_L1B_GWD_ADS_Scr_Pars "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_L1B_GWD_ADS_Scr_Pars
+    !  #]
+  subroutine Get_L1B_GWD_ADS_Scr_Pars_fr_xml(xml_tree, xml_path, &
+                L1B_GWD_ADS_Screening_Params, error_flag)
+    !  #[
+    TYPE(xml_node_type), pointer     :: xml_tree
+    character(len=*),    intent(in)  :: xml_path
+    TYPE(L1B_GWD_ADS_Scr_Params_type), &
+                         intent(out) :: L1B_GWD_ADS_Screening_Params
+    integer,             intent(out) :: error_flag
+
+    ! local variables
+    character(len=max_str_len)  :: path
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. associated(xml_tree)) THEN
+       call logmsg(log_error,"ERROR in Get_L1B_GWD_ADS_Scr_Pars_fr_xml():"//&
+            "the pointer xml_tree seems not associated !!!")
+       error_flag = error_programming
+       return
+    END IF
+
+    !------------------------------
+    ! copying the L1B_GWD_ADS_Screening_Params XML elements
+    !------------------------------
+
+    path = trim(xml_path)//"/Zero_Wind_Corr_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GWD_ADS_Screening_Params%Zero_Wind_Corr_Min,error_flag,&
+         unit=unit_zero_wind_correction)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Zero_Wind_Corr_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GWD_ADS_Screening_Params%Zero_Wind_Corr_Max,error_flag,&
+         unit=unit_zero_wind_correction)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Zero_Wind_Corr_Weight_Factor_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GWD_ADS_Screening_Params%Zero_Wind_Corr_WeightFactor_Min,&
+         error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Zero_Wind_Corr_Weight_Factor_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GWD_ADS_Screening_Params%Zero_Wind_Corr_WeightFactor_Max,&
+         error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Mie_Rayl_Correction_Offset_Min"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GWD_ADS_Screening_Params%Mie_Rayl_Correction_Offset_Min,error_flag,&
+         unit=unit_zero_wind_correction)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Mie_Rayl_Correction_Offset_Max"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,&
+         L1B_GWD_ADS_Screening_Params%Mie_Rayl_Correction_Offset_Max,error_flag,&
+         unit=unit_zero_wind_correction)
+    IF (error_flag .ne. no_error) return
+
+    return
+
+  end subroutine Get_L1B_GWD_ADS_Scr_Pars_fr_xml
     !  #]
   !-----------------------------------------------------
   subroutine Init_L1B_Screening_Params(L1B_Screening_Params)
     !  #[
     TYPE(L1B_Screening_Params_type), intent(out) :: L1B_Screening_Params
 
+    call Init_L1B_GeolocScreening_Params(&
+         L1B_Screening_Params%L1B_GeolocScreening_Params)
     call Init_L1B_Obs_Screening_Params(&
          L1B_Screening_Params%L1B_Obs_Screening_Params)
     call Init_L1B_Mie_Meas_Scr_Params(&
          L1B_Screening_Params%L1B_Mie_Meas_Screening_Params)
     call Init_L1B_Rayl_Meas_Scr_Params(&
          L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params)
+    call Init_L1B_CalCharData_Scr_Params(&
+         L1B_Screening_Params%L1B_Cal_Char_Data_Scr_Params)
+    call Init_L1B_GWD_ADS_Scr_Params(&
+         L1B_Screening_Params%L1B_GWD_ADS_Screening_Params)
 
   end subroutine Init_L1B_Screening_Params
     !  #]
@@ -3886,6 +5760,11 @@ contains
     integer,                         intent(out) :: error_flag
     
     error_flag = no_error
+
+    call AsciiWrite_L1B_GeolocScr_Params(&
+         L1B_Screening_Params%L1B_GeolocScreening_Params, fileunit, &
+         trim(prefix)//"%L1B_GeolocScreening_Params", error_flag)
+    IF (error_flag .ne. no_error) return
 
     call AsciiWrite_L1B_Obs_Scr_Params(&
          L1B_Screening_Params%L1B_Obs_Screening_Params, fileunit, &
@@ -3900,6 +5779,16 @@ contains
     call AsciiWrite_L1BRaylMeasScrParams(&
          L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params, fileunit, &
          trim(prefix)//"%L1B_Rayl_Meas_Screening_Params", error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    call AsciiWr_L1BCalCharData_ScrPars(&
+         L1B_Screening_Params%L1B_Cal_Char_Data_Scr_Params, fileunit, &
+         trim(prefix)//"%L1B_Cal_Char_Data_Scr_Params", error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_L1B_GWD_ADS_Scr_Pars(&
+         L1B_Screening_Params%L1B_GWD_ADS_Screening_Params, fileunit, &
+         trim(prefix)//"%L1B_GWD_ADS_Screening_Params", error_flag)
     IF (error_flag .ne. no_error) return
 
   end subroutine AsciiWrite_L1B_Screening_Params
@@ -3927,6 +5816,11 @@ contains
     ! copying the L1B_Screening_Params XML elements
     !------------------------------
 
+    call Get_L1BGeolocScrPars_fr_xmltree(xml_tree, &
+         trim(xml_path)//"/L1B_Geolocation_Screening_Params", &
+         L1B_Screening_Params%L1B_GeolocScreening_Params, error_flag)
+    IF (error_flag .ne. no_error) return
+
     call Get_L1BObsScrPars_from_xmltree(xml_tree, &
          trim(xml_path)//"/L1B_Obs_Screening_Params", &
          L1B_Screening_Params%L1B_Obs_Screening_Params, error_flag)
@@ -3940,6 +5834,16 @@ contains
     call GetL1BRayMeasScrParsFromXmlTree(xml_tree, &
          trim(xml_path)//"/L1B_Rayleigh_Meas_Screening_Params", &
          L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call GetL1BCalCharDataScPrs_xml_tree(xml_tree, &
+         xml_path//"/L1B_Cal_Char_Data_Screening_Params", &
+         L1B_Screening_Params%L1B_Cal_Char_Data_Scr_Params, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Get_L1B_GWD_ADS_Scr_Pars_fr_xml(xml_tree, &
+         xml_path//"/L1B_GWD_ADS_Screening_Params", &
+         L1B_Screening_Params%L1B_GWD_ADS_Screening_Params, error_flag)
     IF (error_flag .ne. no_error) return
 
     return
@@ -4181,7 +6085,7 @@ contains
 
     IF (.not. associated(Data)) return ! nothing to do
     
-    call Delete_WVM_Params(        Data%WVM_Params)
+    call Delete_WVM_Params(Data%WVM_Params)
 
   end subroutine Delete_L2B_AuxPar_Data
     !  #]
@@ -4426,202 +6330,6 @@ contains
     !call print_profile(Extinction_Thresh_Profile)
 
   end subroutine Get_Extinction_Thresh_Profile
-    !  #]
-  !-----------------------------------------------------
-  ! some helper routines for conversion and checking
-  ! (should these be moved into the EE_CFI_Datatypes module?)
-  !-----------------------------------------------------
-  subroutine GetIntAs_from_xml_tree(xml_tree,xml_path,i,error_flag,unit)
-    !  #[
-    TYPE(xml_node_type),        pointer     :: xml_tree
-    character(len=*),           intent(in)  :: xml_path
-    integer(IntAs),             intent(out) :: i
-    integer,                    intent(out) :: error_flag
-    character(len=*), optional, intent(in)  :: unit
-
-    ! local variables
-    character(len=max_str_len)  :: text
-
-    ! init
-    error_flag = no_error
-    i = missing_indicator_IntAs
-
-    ! get the string value from the xml_tree
-    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    text = check_length_xml_item(text,xml_path,&
-                                 maxlen_IntAs,"GetIntAs_from_xml_tree")
-
-    ! get the integer value from the string
-    call GetIntAs(text,i,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    IF (present(unit)) THEN
-       ! check if we have the expected physical "unit" 
-       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-  end subroutine GetIntAs_from_xml_tree
-    !  #]
-  subroutine GetIntAus_from_xml_tree(xml_tree,xml_path,i,error_flag,unit)
-    !  #[
-    TYPE(xml_node_type),        pointer     :: xml_tree
-    character(len=*),           intent(in)  :: xml_path
-    integer(IntAus),            intent(out) :: i
-    integer,                    intent(out) :: error_flag
-    character(len=*), optional, intent(in)  :: unit
-
-    ! local variables
-    character(len=max_str_len)  :: text
-
-    ! init
-    error_flag = no_error
-    i = missing_indicator_IntAus
-
-    ! get the string value from the xml_tree
-    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    text = check_length_xml_item(text,xml_path,&
-                                 maxlen_IntAus,"GetIntAus_from_xml_tree")
-
-    ! get the integer value from the string
-    call GetIntAus(text,i,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    IF (present(unit)) THEN
-       ! check if we have the expected physical "unit" 
-       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-  end subroutine GetIntAus_from_xml_tree
-    !  #]
-  subroutine GetIntAl_from_xml_tree(xml_tree,xml_path,i,error_flag,unit)
-    !  #[
-    TYPE(xml_node_type),        pointer     :: xml_tree
-    character(len=*),           intent(in)  :: xml_path
-    integer(IntAl),             intent(out) :: i
-    integer,                    intent(out) :: error_flag
-    character(len=*), optional, intent(in)  :: unit
-
-    ! local variables
-    character(len=max_str_len)  :: text
-
-    ! init
-    error_flag = no_error
-    i = missing_indicator_IntAl
-
-    ! get the string value from the xml_tree
-    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    text = check_length_xml_item(text,xml_path,&
-                                 maxlen_IntAl,"GetIntAl_from_xml_tree")
-
-    ! get the integer value from the string
-    call GetIntAl(text,i,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    IF (present(unit)) THEN
-       ! check if we have the expected physical "unit" 
-       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-  end subroutine GetIntAl_from_xml_tree
-    !  #]
-  subroutine GetIntAul_from_xml_tree(xml_tree,xml_path,i,error_flag,unit)
-    !  #[
-    TYPE(xml_node_type),        pointer     :: xml_tree
-    character(len=*),           intent(in)  :: xml_path
-    integer(IntAul),            intent(out) :: i
-    integer,                    intent(out) :: error_flag
-    character(len=*), optional, intent(in)  :: unit
-
-    ! local variables
-    character(len=max_str_len)  :: text
-
-    ! init
-    error_flag = no_error
-    i = missing_indicator_IntAul
-
-    ! get the string value from the xml_tree
-    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    text = check_length_xml_item(text,xml_path,&
-                                 maxlen_IntAul,"GetIntAul_from_xml_tree")
-
-    ! get the integer value from the string
-    call GetIntAul(text,i,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    IF (present(unit)) THEN
-       ! check if we have the expected physical "unit" 
-       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-  end subroutine GetIntAul_from_xml_tree
-    !  #]
-  subroutine GetFAdoxy_from_xml_tree(xml_tree,xml_path,x,error_flag,unit)
-    !  #[
-    TYPE(xml_node_type),        pointer     :: xml_tree
-    character(len=*),           intent(in)  :: xml_path
-    real(FAdoxy),               intent(out) :: x
-    integer,                    intent(out) :: error_flag
-    character(len=*), optional, intent(in)  :: unit
-
-    ! local variables
-    character(len=max_str_len)  :: text
-
-    ! init
-    error_flag = no_error
-    x = missing_indicator_FAdoxy
-
-    ! get the string value from the xml_tree
-    call xml_node_get_string(xml_tree,xml_path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    text = check_length_xml_item(text,xml_path,&
-                                 maxlen_FAdoxy,"GetFAdoxy_from_xml_tree")
-
-    ! get the real value from the string
-    call GetFAdoxy(text,x,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    IF (present(unit)) THEN
-       ! check if we have the expected physical "unit" 
-       call Check_Unit_from_xml_tree(xml_tree,xml_path,unit,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-  end subroutine GetFAdoxy_from_xml_tree
-    !  #]
-  subroutine Check_Unit_from_xml_tree(xml_tree,xml_path,&
-                                      expected_unit, error_flag)
-    !  #[
-    TYPE(xml_node_type), pointer     :: xml_tree
-    character(len=*),    intent(in)  :: xml_path
-    character(len=*),    intent(in)  :: expected_unit
-    integer,             intent(out) :: error_flag
-
-    ! local variables
-    character(len=max_str_len)  :: attr_value
-
-    ! check if we have the expected physical "unit" 
-    call xml_tree_read_string_attribute(xml_tree,xml_path,"unit",&
-                                        attr_value,error_flag)
-    IF (error_flag .ne. no_error) return
-    
-    IF (trim(attr_value) .ne. trim(expected_unit)) THEN
-       call logmsg(log_error,"ERROR in Check_Unit_from_xml_tree():"//&
-            "expected unit ["//trim(expected_unit)//&
-            "] differs from actual unit ["//trim(attr_value)//&
-            "] for item ["//trim(xml_path)//"]")
-       error_flag = error_reading_file
-       return
-    END IF
-    
-  end subroutine Check_Unit_from_xml_tree
     !  #]
   !-----------------------------------------------------
 end module L2B_AuxPar_DataStructure

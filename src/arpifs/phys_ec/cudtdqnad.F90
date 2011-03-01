@@ -1,5 +1,5 @@
 SUBROUTINE CUDTDQNAD &
- & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & (  KIDIA,    KFDIA,    KLON,    KLEV,&
  & KTOPM2,   KTYPE,    KCBOT,    KCTOP,    KDTOP,&
  & PTSPHY,   LDCUM,    LDDRAF,& 
  & PAPH5,    PGEOH5,   PGEO5,&
@@ -10,12 +10,9 @@ SUBROUTINE CUDTDQNAD &
  & PTENT5,   PTENQ5,   PENTH5,&
  & PMFU5,    PMFD5,&
  & PDMFEN5,  PDMFDE5,&
- & PAPH,     PGEOH,    PGEO,&
+ & PGEOH,    PGEO,&
  & PTEN,     PTENH,    PQEN,     PQENH,    PQSEN,&
- & PLGLAC,   PLUDE,&
- & PMFUS,    PMFDS,    PMFUQ,    PMFDQ,&
- & PMFUL,    PDMFUP,   PDPMEL,&
- & PTENT,    PTENQ,    PENTH           )  
+ & PTENT,    PTENQ )  
 
 !**** *CUDTDQNAD* - UPDATES T AND Q TENDENCIES, PRECIPITATION RATES
 !                   DOES GLOBAL DIAGNOSTICS
@@ -40,7 +37,6 @@ SUBROUTINE CUDTDQNAD &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 !    *KTYPE*        TYPE OF CONVECTION
 !                       1 = PENETRATIVE CONVECTION
@@ -76,7 +72,6 @@ SUBROUTINE CUDTDQNAD &
 !    *PDMFUP5*      FLUX DIFFERENCE OF PRECIP.                  (Trajectory) 
 !    *PDPMEL5*      CHANGE IN PRECIP.-FLUXES DUE TO MELTING     (Trajectory) 
 
-!    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS            PA
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
 !    *PGEO*         GEOPOTENTIAL ON FULL LEVELS                   M2/S2
 !    *PTEN*         PROVISIONAL ENVIRONMENT TEMPERATURE (T+1)       K
@@ -84,15 +79,6 @@ SUBROUTINE CUDTDQNAD &
 !    *PTENH*        PROV. ENV. TEMPERATURE HALF LEVELS              K
 !    *PQENH*        PROV. ENV. SPEC.HUMIDITY HALF LEVELS          KG/KG  
 !    *PQSEN*        ENV. SATURAT SPEC.HUMIDITY FULL LEVELS        KG/KG
-!    *PLGLAC*       FLUX OF FROZEN CLOUDWATER IN UPDRAFTS         KG/(M2*S) 
-!    *PLUDE*        DETRAINED LIQUID WATER                        KG/(M3*S)
-!    *PMFUS*        FLUX OF DRY STATIC ENERGY IN UPDRAFTS          J/(M2*S)
-!    *PMFDS*        FLUX OF DRY STATIC ENERGY IN DOWNDRAFTS        J/(M2*S)
-!    *PMFUQ*        FLUX OF SPEC. HUMIDITY IN UPDRAFTS            KG/(M2*S)
-!    *PMFDQ*        FLUX OF SPEC. HUMIDITY IN DOWNDRAFTS          KG/(M2*S)
-!    *PMFUL*        FLUX OF LIQUID WATER IN UPDRAFTS              KG/(M2*S)
-!    *PDMFUP*       FLUX DIFFERENCE OF PRECIP.                    KG/(M2*S)
-!    *PDPMEL*       CHANGE IN PRECIP.-FLUXES DUE TO MELTING       KG/(M2*S)
 
 !    UPDATED PARAMETERS (REAL):
 
@@ -105,8 +91,6 @@ SUBROUTINE CUDTDQNAD &
 !    OUTPUT PARAMETERS (REAL):
 
 !    *PENTH5*       INCREMENT OF DRY STATIC ENERGY              (Trajectory)
-
-!    *PENTH*        INCREMENT OF DRY STATIC ENERGY                 J/(KG*S) 
 
 !----------------------------------------------------------------------
 
@@ -138,7 +122,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTOPM2 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCBOT(KLON) 
@@ -178,19 +161,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQENH(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQSEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGEOH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGEO(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PAPH(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PLGLAC(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PLUDE(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFUS(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFDS(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFUQ(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFDQ(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFUL(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PDMFUP(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PDPMEL(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENQ(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PENTH(KLON,KLEV) ! Argument NOT used
 
 REAL(KIND=JPRB) ::     ZMFUS5(KLON,KLEV),       ZMFDS5(KLON,KLEV),&
  & ZMFUQ5(KLON,KLEV),      ZMFDQ5(KLON,KLEV),&

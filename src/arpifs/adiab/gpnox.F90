@@ -100,6 +100,7 @@ IF (LHOOK) CALL DR_HOOK('GPNOX',0,ZHOOK_HANDLE)
 !              --------------------------------
 
 !*       1.1   Convert solar elevation to SZA
+ZSZA(:)=0._JPRB
 DO JL=KSTART,KPROF
   ZSOL(JL) = PSOL(JL)
   IF (ZSOL(JL) == RMDI) ZSOL(JL)=45.0_JPRB  !Set missing SOE values to 45 deg

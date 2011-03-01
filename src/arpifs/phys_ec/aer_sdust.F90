@@ -1,7 +1,7 @@
 SUBROUTINE AER_SDUST &
   &( KIDIA , KFDIA , KLON , KLEV  , KBINDD, &
   &  PSCC  , PDEP  , PLTS , &
-  &  PLSM  , PPRECS, PT   , PTOTPR, PTS   , PTSTEP, PWIND, &
+  &  PLSM  , PPRECS, PT   , PTOTPR, PTSTEP, PWIND, &
   &  PFLXDD &
   & ) 
 
@@ -20,7 +20,6 @@ SUBROUTINE AER_SDUST &
 ! PPRECS (KLON)        : Precip in soil
 ! PT     (KLON,KLEV)   : Temperature
 ! PTOTPR (KLON)        : Surface flux of total precipitation (kg m-2 s-1)
-! PTS    (KLON)        : Surface skin Temperature
 ! PTSTEP               : Time-step
 ! PWIND  (KLON)        : Wind strength at 10 m (m s-1)
 !-- old stuff
@@ -40,12 +39,10 @@ SUBROUTINE AER_SDUST &
 
 !     SOURCE.
 !     -------
-!     
 
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2004-05-12
-
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -70,7 +67,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KBINDD
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCC(KLON), PDEP(KLON), PLTS(KLON) 
 !REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRLS(KLON), PFSLS(KLON)
 !REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRMF(KLON), PFSMF(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(KLON), PTS(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTOTPR(KLON), PWIND(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP

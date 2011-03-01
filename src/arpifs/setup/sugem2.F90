@@ -1,36 +1,6 @@
 !OCL  NOPREEX
 SUBROUTINE SUGEM2
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
-USE YOMDIM   , ONLY : NDGLG    ,NDGENL,&
- & NDLON    ,NSMAX  
-USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
- & NLOENG   ,NSTAGP   ,NSTTYP   ,NGPTOT   ,RMUCEN   ,&
- & RLOCEN   ,RSTRET   ,RC2P1    ,RC2M1  
-USE YOMCT0   , ONLY : NFRCO    ,NPRINTLEV,&
- & LRPLANE  ,LOUTPUT  ,LALLOPR  
-USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,&
- & GELAT    ,GECLO    ,GESLO    ,GM       ,GOMVRL   ,&
- & GOMVRM   ,GNORDL   ,GNORDM   ,OROG     ,OROGL    ,&
- & OROGM    ,OROGLL   ,OROGMM   ,OROGLM   ,GAW      ,&
- & NGPLAT   ,NUNIQUEGP,RCORIC   ,GNORDLCL ,GNORDMCL ,&
- & GNORDMCM  
-USE YOMLUN   , ONLY : NULOUT
-USE YOMLEG   , ONLY : RW       ,RMU
-USE YOMMP    , ONLY : MY_REGION_EW   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF
-USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,&
- & FHUMS    ,RUIST    ,FCHLL    ,FCHLN    ,FCHSS    ,&
- & FHUML    ,FHUMN    ,FRLDS    ,QWPRO    ,TMAX2    ,&
- & TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL     ,&
- & XPUQ     ,XPVQ     ,FCRFTH   ,FCRFSO
-USE YOMDPHY  , ONLY : NTSSG
-USE YOMSLD   , ONLY : SLHDP
-
-#ifdef DOC
-
 !**** *SUGEM2*  - Initialize geometry parameters - part 2
 
 !     Purpose.
@@ -100,7 +70,34 @@ USE YOMSLD   , ONLY : SLHDP
 !                     S. Tyteca  - new diagnostics
 !                     P. Marquet - Cloud Forcing diagnostics
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
+USE YOMDIM   , ONLY : NDGLG    ,NDGENL,&
+ & NDLON    ,NSMAX  
+USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
+ & NLOENG   ,NSTAGP   ,NSTTYP   ,NGPTOT   ,RMUCEN   ,&
+ & RLOCEN   ,RSTRET   ,RC2P1    ,RC2M1  
+USE YOMCT0   , ONLY : NFRCO    ,NPRINTLEV,&
+ & LRPLANE  ,LOUTPUT  ,LALLOPR  
+USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,&
+ & GELAT    ,GECLO    ,GESLO    ,GM       ,GOMVRL   ,&
+ & GOMVRM   ,GNORDL   ,GNORDM   ,OROG     ,OROGL    ,&
+ & OROGM    ,OROGLL   ,OROGMM   ,OROGLM   ,GAW      ,&
+ & NGPLAT   ,NUNIQUEGP,RCORIC   ,GNORDLCL ,GNORDMCL ,&
+ & GNORDMCM  
+USE YOMLUN   , ONLY : NULOUT
+USE YOMLEG   , ONLY : RW       ,RMU
+USE YOMMP    , ONLY : MY_REGION_EW   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF
+USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,&
+ & FHUMS    ,RUIST    ,FCHLL    ,FCHLN    ,FCHSS    ,&
+ & FHUML    ,FHUMN    ,FRLDS    ,QWPRO    ,TMAX2    ,&
+ & TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL     ,&
+ & XPUQ     ,XPVQ     ,FCRFTH   ,FCRFSO
+USE YOMDPHY  , ONLY : NTSSG
+USE YOMSLD   , ONLY : SLHDP
 
 IMPLICIT NONE
 

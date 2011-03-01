@@ -18,5 +18,7 @@ TYPE (randomNumberStream) :: yd_random_stream_scan2mtl
 TYPE (randomNumberStream) :: yd_random_stream_stochphys
 TYPE (randomNumberStream) :: yd_random_stream_stochphys_CABS
 TYPE (randomNumberStream) :: yd_random_stream_stochphys_SPBS
-TYPE (randomNumberStream), ALLOCATABLE, DIMENSION(:) :: yd_random_stream_stochphys_RVP
+TYPE (randomNumberStream) :: yd_random_stream_stochphys_RVP
+TYPE (randomNumberStream) :: yd_random_stream_stoph_SPBS_T
+TYPE (randomNumberStream) :: yd_random_stream_stoph_RVP_T
 END MODULE YOMRANDOM_STREAMS

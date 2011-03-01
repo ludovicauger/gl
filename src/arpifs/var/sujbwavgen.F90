@@ -69,7 +69,7 @@ USE SPECTRAL_FIELDS_MOD
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) ::      j, jlev, inm, jn, jm, jscale, ifl, &
- & ipct, jkglo, istc, iendc, jdate, jmember, infcdiffs, &
+ & jkglo, istc, iendc, jdate, jmember, infcdiffs, &
  & imaxflds, ingpblks, ioff, ibl, icend, igptot, inavg, &
  & ifcebo3, jrof, JFIELD, IPTJB, IPTJBVO, IPTJBT, IPTJBQ, IPTJBO3, &
  & IT, IQ, ISP, IPTFCE, ILEN, &
@@ -191,12 +191,11 @@ SPJB = 0.0_JPRB
 
 !       Zero FCEBUF
 ALLOCATE (ZFCE(NPROMA,NOFCEF))
-ipct=1
 do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
   zfce(:,:)=0.0_JPRB
-  call SC2WRG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
+  call SC2WRG (FCEBUF,jkglo,istc,iendc,zfce)
 enddo
 DEALLOCATE (ZFCE)
 

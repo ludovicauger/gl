@@ -1,14 +1,5 @@
 SUBROUTINE CAPRSURF
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
-USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, SD_VF, &
- & YSP_SBD, SP_SB, YSP_RRD, SP_RR, YSP_SGD, SP_SG, &
- & YSD_VVD, SD_VV, YSD_VAD, SD_VA, YSD_VCD, SD_VC
-
-#ifdef DOC
-
 !**** *CAPRSURF*  - Routine to print out all the surface fields
 
 !     Purpose.
@@ -27,9 +18,14 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, SD_VF, &
 !     Modifications.
 !     --------------
 !        Original : 2007-03-25
-
 !     ----------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, SD_VF, &
+ & YSP_SBD, SP_SB, YSP_RRD, SP_RR, YSP_SGD, SP_SG, &
+ & YSD_VVD, SD_VV, YSD_VAD, SD_VA, YSD_VCD, SD_VC
 
 IMPLICIT NONE
 

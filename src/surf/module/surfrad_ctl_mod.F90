@@ -14,7 +14,7 @@ SUBROUTINE SURFRAD_CTL(KDDN,KMMN,KMON,KSECO,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOS_SOIL  , ONLY : RWCAP,RWPWP,RWCAPM,RWPWPM,LEVGEN,LESNFA
+USE YOS_SOIL  , ONLY : RWCAP,RWPWP,RWCAPM,RWPWPM,LEVGEN,LESN09
 USE YOS_FLAKE , ONLY : LEFLAKE,RH_ICE_MIN_FLK
 USE YOS_RDI   , ONLY : RALBSFO,RALBSEAD,REMISD,REMISL,&
  & REMISN,REMISS,REPALB  
@@ -103,6 +103,7 @@ USE YOS_CST   , ONLY : RDAY,RTT
 !     G. Balsamo    ECMWF   08-01-2006 Include Van Genuchten Hydro.
 !     G. Balsamo    ECMWF   03-07-2006 Add soil type
 !     E. Dutra/G. Balsamo   01-05-2008 Add lake tile
+!     E. Dutra              16-11-2009 snow 2099 cleaning / changes albedo of shaded snow 
 !-----------------------------------------------------------------------
 #endif
 
@@ -383,7 +384,7 @@ DO JSW=1,KSW
     ZAPTI5=PASN(JL)
     
 ! SNOW UNDER HIGH-VEG
-    IF ( LESNFA ) THEN 
+    IF ( LESN09 ) THEN 
       ZADTI7=RALBSFO_NEW(NINT(PTVH(JL)))
       ZAPTI7=RALBSFO_NEW(NINT(PTVH(JL)))
     ELSE

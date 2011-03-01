@@ -48,7 +48,7 @@ IMPLICIT NONE
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCALE 
 REAL(KIND=JPRB) :: zane(NPROMA,NOANEF)
 
-INTEGER(KIND=JPIM) :: iendc, ipct, istc, jk, jkglo, jf
+INTEGER(KIND=JPIM) :: iendc, istc, jk, jkglo, jf
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "sc2rdg.intfb.h"
@@ -57,17 +57,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SCALEAE',0,ZHOOK_HANDLE)
-ipct=1
 do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
-  call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+  call SC2RDG (ANEBUF,jkglo,istc,iendc,zane)
   do jf=1,NOANEF
     do jk=istc,iendc
       zane(jk,jf)=pscale*zane(jk,jf)
     enddo
   enddo
-  call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+  call SC2WRG (ANEBUF,jkglo,istc,iendc,zane)
 enddo
 
 IF (LHOOK) CALL DR_HOOK('SCALEAE',1,ZHOOK_HANDLE)

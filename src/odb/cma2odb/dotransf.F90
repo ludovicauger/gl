@@ -59,12 +59,14 @@ if (LDfwd) then
   enddo
 #endif
 
+!*AF 04/03/2010 MDB_IDENT_AT_HDR (platform@hdr) is set in bufr2odb
+!*AF we do not want to overwrite it here.
   do j=1,iret
     CLstatid = stransfer(ROBHDR(j, MDBSID), CLstatid)
     CLstatid = sadjustr(CLstatid)
     ROBHDR(j, MDBSID) = stransfer(CLstatid, ROBHDR(j, MDBSID))
-    CALL create_statid(CLstatid, ident)
-    ROBHDR(j,MDB_IDENT_AT_HDR) = ident
+!*AF    CALL create_statid(CLstatid, ident)
+!*AF    ROBHDR(j,MDB_IDENT_AT_HDR) = ident
   enddo
 
 else

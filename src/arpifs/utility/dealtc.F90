@@ -1,13 +1,5 @@
 SUBROUTINE DEALTC
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
-USE YOMLUN   , ONLY : NULOUT
-USE YOMFFTTC , ONLY : RBASCOTC ,RBASSITC
-USE MODULE_RADTC_MIX, ONLY : RFORADTC ,RFOAC
-
 !**** *DEALTC - Desallocations of arrays used for transmission coefficients
 !               and spectral transformations of these coefficients.
 
@@ -45,6 +37,14 @@ USE MODULE_RADTC_MIX, ONLY : RFORADTC ,RFOAC
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad (Feb 2010): use array RFORADTC
 !     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
+USE YOMLUN   , ONLY : NULOUT
+USE YOMFFTTC , ONLY : RBASCOTC ,RBASSITC
+USE MODULE_RADTC_MIX, ONLY : RFORADTC ,RFOAC
 
 IMPLICIT NONE
 

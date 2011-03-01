@@ -1,0 +1,45 @@
+:
+#mkabs_obsproc        version:  20081022
+set  -euxv
+
+#=======================================================================
+#
+#     Script mkabs_obsproc
+#     --------------------
+#
+#     Purpose     : Make absolute binary for obsproc library
+#     -------
+#
+#     Usage       : mkabs_obsproc
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+ar -xv $LIBS/libobsproc.a aaobppro.o
+
+if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
+  if [[ $ARCH = ibm_power* ]] ; then
+    LDRFLG="-b64 -bmaxstack:0x8000000000 -qsmp=omp"
+  else
+    LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+  fi
+
+  $LD -o ${BINS}/an/abobsproc aaobppro.o $LDRFLG \
+      -L$LIBS -lobsproc -lobsort -lifs -lifsaux -lodb  -lifsaux \
+              -lemos -lessl -lnag -ldummy -lodbdummy \
+      -bloadmap:${LOGS}/load.map.obsproc \
+      -bmap:${LOGS}/load.map.obsproc
+else
+    echo "unknown architecture $ARCH"
+    exit 1
+fi 
+
+cat  ${LOGS}/load.map.obsproc
+ 
+cd ${BINS}
+ls  -ltr
+exit

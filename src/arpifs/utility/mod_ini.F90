@@ -1,8 +1,6 @@
 SUBROUTINE MOD_INI(KUDATE,KUSSSS,KSTEP,KUCONF,KUSTOP,&
  & KSTEPINI,PTSTEP,KULOUT)  
 
-#ifdef DOC
-
 !**** *TGBSEC1*   - Routine to translate grib section 1 into date for Arpege/Ifs
 
 !     Purpose.
@@ -52,7 +50,6 @@ SUBROUTINE MOD_INI(KUDATE,KUSSSS,KSTEP,KUCONF,KUSTOP,&
 !        M.Hamrud      01-May-2006 Generalized IO scheme
 !        Carla Cardinali    13 January 2009 KUDATE not update for 801
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

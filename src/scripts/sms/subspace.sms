@@ -1,0 +1,95 @@
+%manual
+NAME
+
+  subspace - Fetch data defining SV-subspace(s)
+
+DEPENDS ON
+
+  previous SV-familty
+
+DESCRIPTION
+
+  Fetch data defining SV-subspace(s)
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 100
+# QSUB -lt 100
+
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Fetch/make the subspace(s) for the tropical SVs
+#========================================================================
+
+if [[ ${SVMODE} = EPS ]]; then
+  #
+  # tidy up
+  #
+  jtc=1
+  while [[ -f $WDIR/target${EXPVER}${BASETIME}${jtc} ]] ; do
+    rm -f $WDIR/svifs${jtc}_subspace*
+
+    #
+    # choose appropriate hemisphere for extratropical SV subspace
+    #
+    target=`cat $WDIR/target${EXPVER}${BASETIME}${jtc}`
+    echo $target
+    zalat1=`echo $target | cut -c 1-6`
+    zalat3=`echo $target | cut -c 13-18`
+
+    zalatc=$(echo $zalat1 $zalat3|  awk 'BEGIN {FS=" "} {print int(0.5*($1+$2) +0.5)}' )
+    if [[ $zalatc -gt 0 ]]; then
+      subsp_suffix=""
+    else
+      subsp_suffix="s"	
+    fi
+
+    ln -s $WDIR/svifs${subsp_suffix} $WDIR/svifs${jtc}_subspace
+
+    jtc=$(( jtc + 1 ))
+  done
+elif [[ ${SVMODE} = EuroTEPS ]]; then
+  YYYYMM=$(echo $BASETIME | cut -c 1-6)
+  DDHH=$(echo $BASETIME | cut -c 7-10)
+  if [[ $OD_MODE = true ]]; then
+    echo "to be decided how to get svifs from mc suite, call 2604."
+    exit 1
+  else
+    teps_subsp_path=${EPSSVPATH}
+    if [[ $teps_subsp_path = default ]]; then
+      teps_subsp_path=$FDBASE
+    fi
+    lcheck=`echo $teps_subsp_path | grep emos || echo none`
+    if [ $lcheck != none ] ; then
+      svadd=/$(substring $BASETIME 1 6)/$(substring $BASETIME 7 10)
+    else
+      svadd=/$BASETIME
+    fi
+    ecp -o ec:$teps_subsp_path$svadd/svifs $WDIR/svifs_lowres || exit 1
+  fi
+  spint -i $WDIR/svifs_lowres -o $WDIR/svifs_eu_subspace -r $EPSSVRES
+
+else
+  echo "SVMODE ${SVMODE} is not known here."
+  exit 1
+fi
+
+
+%include <endt.h>
+%include <step2.h>

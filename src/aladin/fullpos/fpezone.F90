@@ -1,18 +1,5 @@
 SUBROUTINE FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,PEBUF,KLENEBUF,KSTAEBUF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NPROC
-USE YOMMP    , ONLY : MYPROC
-USE YOMFPEZO , ONLY : NSTREFP  ,NFPEG    ,NFPEBLKS
-USE YOMFPD   , ONLY : NFPSIZEG ,NLAT     ,NLON     ,NFPLUX   ,NFPGUX
-USE YOMFPC   , ONLY : NFPDOM
-USE YOMFPIOS , ONLY : NFPXFLD
-USE YOMDIM   , ONLY : LNOEXTZ
-USE YOMFPSC2 , ONLY : NFPBLOCS
-USE YOMFPDIM , ONLY : NFPBFOUT
-
 !**** *FPEZONE* - Interface to FPBIPERE
 
 ! **    Purpose:
@@ -53,7 +40,21 @@ USE YOMFPDIM , ONLY : NFPBFOUT
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
-!     -------------------------------------------------------------
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : NPROC
+USE YOMMP    , ONLY : MYPROC
+USE YOMFPEZO , ONLY : NSTREFP  ,NFPEG    ,NFPEBLKS
+USE YOMFPD   , ONLY : NFPSIZEG ,NLAT     ,NLON     ,NFPLUX   ,NFPGUX
+USE YOMFPC   , ONLY : NFPDOM
+USE YOMFPIOS , ONLY : NFPXFLD
+USE YOMFPSC2 , ONLY : NFPBLOCS
+USE YOMFPDIM , ONLY : NFPBFOUT
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLENBUF 
@@ -63,31 +64,36 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PBIBUF(KLENBUF)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NFPBLOCS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEBUF(KLENEBUF) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAEBUF(NFPEBLKS) 
+
+!     ------------------------------------------------------------------
+
+!     INFD     : number of fields in the current chunk for each processor
+!     IFLDOFF  : fields offset after distribution among procs in charge of biperiodicisation.
+!     IPTR0    : pointer of each subdomain in the global output array
+!     ISIZEG   : global size of a field for each subdomain (including Ezone)
+INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC)
+INTEGER(KIND=JPIM) :: IPTR0(NFPDOM), ISIZEG(NFPDOM)
+
+!     ZREAL    : field distributed (C+I)-zone data to biperiodicise
+!     ZFIELDEG : field distributed extension zone
+REAL(KIND=JPRB), ALLOCATABLE :: ZREAL(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZFIELDEG(:,:)
+
 !     IFLDSCH  : maximum number of fields in a chunk
 !     ICHUNKS  : number of chunks of fields
 !     IBFA     : Absolute first field to be extracted
 !     IEFA     : Absolute last  field to be extracted
 !     INFG     : total number of fields in the current chunk
 !     INFL     : local number of fields in the current chunk
-!     INFD     : number of fields in the current chunk for each processor
-!     IFLDOFF  : fields offset after distribution among procs in charge of biperiodicisation.
-!     IPTR     : pointer of each subdomain in the global output array
-!     ISIZEG   : global size of a field for each subdomain (including Ezone)
 !     IZVAL    : number of points in the global output array
-!     ZREAL    : field distributed (C+I)-zone data to biperiodicise
-!     ZFIELDEG : field distributed extension zone
-
-INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC)
-INTEGER(KIND=JPIM) :: IPTR0(NFPDOM), ISIZEG(NFPDOM)
-
-REAL(KIND=JPRB), ALLOCATABLE :: ZREAL(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZFIELDEG(:,:)
-
 INTEGER(KIND=JPIM) :: IBFA, IBFAL, ICHUNKS, IEFA, IEFAL, IFIELD,&
  & IFLDA, IFLDSCH, IND, IND1, INFG, &
  & INFL, IPRBIP, ISTART, IZVAL, JCH, JD, JDOM, &
- & JFIELD, JLAT, JLON , IFPGUX , IFPLUX 
+ & JFIELD, JLAT, JLON  
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "fpbipere.h"
@@ -98,12 +104,13 @@ END INTERFACE
 #include "sumpioh.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FPEZONE',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1. INITIALISATIONS
 !           ---------------
 
 !     Maximum size of fields chunks :
-IF (LHOOK) CALL DR_HOOK('FPEZONE',0,ZHOOK_HANDLE)
 IF (NFPXFLD <= 0) THEN
   IFLDSCH=NFPBFOUT
 ELSE
@@ -209,5 +216,6 @@ DO JCH=1,ICHUNKS
 
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPEZONE',1,ZHOOK_HANDLE)
 END SUBROUTINE FPEZONE

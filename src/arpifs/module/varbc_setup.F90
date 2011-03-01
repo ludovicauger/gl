@@ -15,12 +15,17 @@ MODULE VARBC_setup
 !   Original    2008/03/01
 !   Dingmin Li  2008/12/04  Fix O-B histogram calc.
 !   Dee         2009/01/14  Introduce obsclass
+!   G. Mozdzynski  03-Jun-2009 VarBC reproducibility rework
+!   Alan Geer      07-Sep-2009 Predictor covariances calculated by obgroup
 !   Guidard     2010/02/03  Enable optional filename and add copy method
+!   T. Wilhelmsson 08-Mar-2010 More VarBC reproducibility rework
 !------------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB, JPIB
 USE yomhook , ONLY : LHOOK, DR_HOOK
-USE yomct0  , ONLY : LSCREEN, NPROC, CNMEXP
+USE yomdimo , ONLY : NOBTOT
+USE yomct0  , ONLY : LSCREEN, LIFSTRAJ, NPROC, CNMEXP
+USE yomct0b , ONLY : LECMWF
 USE yomana  , ONLY : NANDAT, NANTIM
 USE yomancs , ONLY : RMDI 
 USE yomlun  , ONLY : NULOUT, NULERR, NULNAM, NULTMP
@@ -29,9 +34,10 @@ USE yommp   , ONLY : MYPROC
 USE oml_mod , ONLY : OML_MY_THREAD
 USE yomdb
 
-USE varbc_pred, ONLY: VARBC_PRED_STATS, &
-                    & JPMXNPRED, MPREDXCNT, APREDMEAN, APREDXCOV
-
+USE varbc_pred, ONLY: VARBC_PRED_STATS, JPMXNPRED, MPREDXCNT, &
+                    & APREDMEAN, APREDXCOV, &
+                    & NMIXBUF_LEN,  NMIXBUF_CNT, NAPREDBUF_LEN, NAPREDBUF_CNT, &
+                    & MIXBUF, APREDBUF
 USE varbc_rad, ONLY : LBC_RAD, &
                     & VARBC_RAD_CONFIG, VARBC_RAD_GROUPS,  &
                     & VARBC_RAD_PRED,   VARBC_RAD_VARBCIX, &
@@ -49,8 +55,15 @@ USE varbc_tcwv, ONLY : LBC_TCWV, &
                     & VARBC_TCWV_CONFIG, VARBC_TCWV_GROUPS,  &
                     & VARBC_TCWV_PRED,   VARBC_TCWV_VARBCIX, &
                     & VARBC_TCWV_MIN,    VARBC_TCWV_GROUPDESCR
+USE varbc_airep, ONLY: LBC_AIREP, &
+                    & VARBC_AIREP_CONFIG, VARBC_AIREP_GROUPS,  &
+                    & VARBC_AIREP_PRED,   VARBC_AIREP_VARBCIX, &
+                    & VARBC_AIREP_MIN,    VARBC_AIREP_GROUPDESCR
+
+USE varbc_table, ONLY : NOBGROUP, JPMXNGROUP
 
 USE mpl_module, ONLY : MPL_ALLREDUCE, MPL_BARRIER
+USE ORDER_INDEPENDENT_SUMMATION_MOD , ONLY : ORDER_INDEP_GLOBAL_SUM2
 
 !------------------------------------------------------------------------
 
@@ -64,7 +77,7 @@ PUBLIC varbc_copy_table
 
 PUBLIC yvarbc, nobgroup, nobparam, jpmxnparam, afjpcost 
 PUBLIC imaskrs, nhstfgdep_comp, nhstbins
-PUBLIC aparams_comp, iparams_comp
+PUBLIC aparams_comp, nparams_comp
 PUBLIC type_varbc
 
 INTERFACE varbc_setup_traj
@@ -90,10 +103,9 @@ END INTERFACE varbc_stats
 
 CHARACTER(LEN=*),   PARAMETER :: modname    = 'VarBC_setup'
 
-INTEGER(KIND=JPIM), PARAMETER :: jpversion  = 4    ! VarBC version number
+INTEGER(KIND=JPIM), PARAMETER :: jpversion  = 5    ! VarBC version number
 INTEGER(KIND=JPIM), PARAMETER :: nhstbins   = 100  ! number of histogram bins
                     !  (must change VarBC version number when changing nhstbins)  
-INTEGER(KIND=JPIM), PARAMETER :: jpmxngroup = 5000 ! max number of bias groups
 
 ! Table for administration of bias groups
 ! ---------------------------------------
@@ -131,7 +143,6 @@ INTEGER(KIND=JPIM), PARAMETER :: jpmxnparam = jpmxnpred+1 ! max number of parame
 
 CHARACTER(LEN=80), ALLOCATABLE :: ckeys(:)
 
-INTEGER(KIND=JPIM) :: nobgroup   ! total number of bias groups
 INTEGER(KIND=JPIM) :: nobparam   ! total number of bias parameters
 
 REAL(KIND=JPRB)    :: afjpcost = 0.0_JPRB  ! initial contribution to cost function
@@ -140,9 +151,9 @@ INTEGER(KIND=JPIM) :: imaskrs(360,181) ! Radio-sonde Mask (0/1)
 
 ! Arrays for parallel summation
 ! -----------------------------
-REAL(KIND=JPRB),    ALLOCATABLE :: aparams_comp(:,:,:)     ! aparams partial sum 
-INTEGER(KIND=JPIB), ALLOCATABLE :: iparams_comp(:,:,:)     ! iparams partial sum 
-INTEGER(KIND=JPIM), ALLOCATABLE :: nhstfgdep_comp(:,:,:)   ! nhstfgdep partial sum
+REAL(KIND=JPRB),    ALLOCATABLE :: aparams_comp(:,:,:)   ! aparams partial sum 
+REAL(KIND=JPRB),    ALLOCATABLE :: nparams_comp(:,:)     ! aparams number of terms
+INTEGER(KIND=JPIM), ALLOCATABLE :: nhstfgdep_comp(:,:,:) ! nhstfgdep partial sum
 
 !-----------------------------------------------------------------------
 ! Namelist parameters
@@ -204,12 +215,14 @@ SUBROUTINE setup_traj(cdfilename)
 !        D. Dee   :  2008/10/01 Generalise to support different types of observations             
 !------------------------------------------------------------------------------------
 CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: cdfilename
-INTEGER(KIND=JPIM) :: jg
+INTEGER(KIND=JPIM) :: jg, ios
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (setup_traj)'
 
 REAL(KIND=JPRB) :: zhook_handle
 
 IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+
+CALL GSTATS(1978,0)
 
 WRITE(nulout,'(/,a)') myname//': Setting up variational bias correction (VarBC)'
 
@@ -234,6 +247,10 @@ ELSE
   IF (.NOT. lbc_tcwv) &
     & WRITE(NULOUT,'(/,a)') myname//': VarBC switched OFF for data in class tcwv'
 
+  CALL varbc_airep_config
+  IF (.NOT. lbc_airep) &
+    & WRITE(NULOUT,'(/,a)') myname//': VarBC switched OFF for data in class airep'
+
   ! Load table with cycled group definitions and parameter info
   ! -----------------------------------------------------------
   CALL load_table
@@ -242,6 +259,8 @@ ELSE
   ! ----------------------------------
   CALL setup_groups
 ENDIF
+
+
 
 IF (LSCREEN) THEN
 
@@ -263,6 +282,7 @@ ENDIF
 
 IF (nobgroup==0) THEN
   WRITE(nulout,'(/,a)') myname//': Nothing else to do.'
+  CALL GSTATS(1978,1)
   IF (lhook) CALL dr_hook(myname,1,zhook_handle)
   RETURN
 ENDIF
@@ -288,15 +308,33 @@ ENDIF
 
 ! Reset predictor statistics 
 ! --------------------------
-mpredxcnt(0:jpmxnpred,0:jpmxnpred) = 0
-apredmean(0:jpmxnpred)             = 0.0_JPRB
-apredxcov(0:jpmxnpred,0:jpmxnpred) = 0.0_JPRB
+IF (lifstraj) THEN
+  mpredxcnt(0:jpmxnpred,0:jpmxnpred,1:nobgroup) = 0
+  apredmean(0:jpmxnpred,1:nobgroup)             = 0.0_JPRB
+  apredxcov(0:jpmxnpred,0:jpmxnpred,1:nobgroup) = 0.0_JPRB
+ENDIF
+
+! Allocate buffers for computing reprocible statistics
+! ----------------------------------------------------
+IF (lifstraj .AND. lrepro4dvar) THEN
+  !
+  ! 100 = estimated average of body entries per observation 
+  !
+  nmixbuf_len = nobtot*(2+100)
+  napredbuf_len = nobtot*jpmxnparam
+  ALLOCATE(mixbuf(nmixbuf_len))
+  ALLOCATE(apredbuf(napredbuf_len))
+  nmixbuf_cnt = 0
+  napredbuf_cnt = 0
+ENDIF
 
 ! Print the tables
 ! ----------------
 CALL print_table(0)
 CALL print_table(1)
 CALL print_table(5)
+
+CALL GSTATS(1978,1)
 
 IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 
@@ -314,12 +352,12 @@ SUBROUTINE setup_groups
 ! 4. check entire table for modifications
 
 
-INTEGER(KIND=JPIM) :: inparam, inparam_c, incstart
-INTEGER(KIND=JPIM) :: ig, jg, ip, jp, ing
+INTEGER(KIND=JPIM) :: inparam, incstart
+INTEGER(KIND=JPIM) :: ig, jg, ip
 LOGICAL            :: llmodify, llreset, llmode
 INTEGER(KIND=JPIM) :: jgkeep(jpmxngroup) 
 INTEGER(KIND=JPIM) :: ipredcs(jpmxnparam), ipredcs_c(jpmxnparam)
-REAL(KIND=JPRB)    :: zparams(jpmxnparam), zparams_c(jpmxnparam)
+REAL(KIND=JPRB)    :: zparams(jpmxnparam)
 REAL(KIND=JPRB)    :: zdfgdep
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (setup_groups)'
@@ -376,20 +414,24 @@ IF (LSCREEN) THEN
   ALLOCATE(ckeys(jpmxngroup))
 
   IF (LBC_RAD) THEN
-    CALL varbc_rad_groups (ckeys, ing)
-    CALL add_groups ('rad', ckeys, ing)
+    CALL varbc_rad_groups (ckeys, ig)
+    CALL add_groups ('rad', ckeys, ig)
   ENDIF
   IF (LBC_ALLSKY) THEN
-    CALL varbc_allsky_groups (ckeys, ing)
-    CALL add_groups ('allsky', ckeys, ing)
+    CALL varbc_allsky_groups (ckeys, ig)
+    CALL add_groups ('allsky', ckeys, ig)
   ENDIF
   IF (LBC_TO3) THEN
-    CALL varbc_to3_groups (ckeys, ing)
-    CALL add_groups ('to3', ckeys, ing)
+    CALL varbc_to3_groups (ckeys, ig)
+    CALL add_groups ('to3', ckeys, ig)
   ENDIF
   IF (LBC_TCWV) THEN
-    CALL varbc_tcwv_groups (ckeys, ing)
-    CALL add_groups ('tcwv', ckeys, ing)
+    CALL varbc_tcwv_groups (ckeys, ig)
+    CALL add_groups ('tcwv', ckeys, ig)
+  ENDIF
+  IF (LBC_AIREP) THEN
+    CALL varbc_airep_groups (ckeys, ig)
+    CALL add_groups ('airep', ckeys, ig)
   ENDIF
 
   DEALLOCATE(ckeys)
@@ -402,10 +444,12 @@ ENDIF
 IF (nobgroup>0) THEN
 
   WRITE(nulout,'(a)') myname//': Checking existing group tables'
+! WRITE(nulout,'('' LBC_AIREP= '',L1)') LBC_AIREP
   
   ig = 0   
   DO jg = 1, nobgroup
-
+!   WRITE(nulout,'('' jg= '',i10,x,a)') jg,yvarbc(jg)%obsclass
+    llmode = .false.
 !   Get the a-priori predictor information for this group.
 
     IF     (LBC_RAD .AND. yvarbc(jg)%obsclass=='rad') THEN
@@ -426,6 +470,11 @@ IF (nobgroup>0) THEN
     ELSEIF (LBC_TCWV .AND. yvarbc(jg)%obsclass=='tcwv') THEN
 
       CALL varbc_tcwv_pred ( yvarbc(jg)%groupkey, inparam, &
+                          & ipredcs, zparams, llreset, incstart, zdfgdep )
+
+    ELSEIF (LBC_AIREP .AND. yvarbc(jg)%obsclass=='airep') THEN
+
+      CALL varbc_airep_pred ( yvarbc(jg)%groupkey, inparam, &
                           & ipredcs, zparams, llreset, incstart, zdfgdep )
     ELSE
 
@@ -779,7 +828,7 @@ SUBROUTINE setup_min (kparam)
 INTEGER(KIND=JPIM), INTENT(OUT) :: kparam
 
 INTEGER(KIND=JPIM) :: incount, inparam
-INTEGER(KIND=JPIM) :: i, j, ix, ig, jp, ip, info(1) 
+INTEGER(KIND=JPIM) :: i, j, ix, jp, ip, info(1) 
 REAL(KIND=JPRB)    :: zhook_handle
 
 INTEGER(KIND=JPIM) :: inbkg(jpmxngroup)
@@ -793,6 +842,8 @@ REAL(KIND=JPRB)    :: zwork(jpmxnparam*jpmxnparam)
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (setup_min)'
 
 IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+
+CALL GSTATS(1979,0)
 
 WRITE(nulout,'(/,a)') myname//': Setting up for minimisation'
 
@@ -817,6 +868,7 @@ CALL varbc_rad_config
 CALL varbc_allsky_config
 CALL varbc_to3_config
 CALL varbc_tcwv_config
+CALL varbc_airep_config
 
 ! Load table with cycled group definitions and parameter info
 ! -----------------------------------------------------------
@@ -838,7 +890,6 @@ DO ix = 1, nobgroup
   ALLOCATE(yvarbc(ix)%aparam5(1:yvarbc(ix)%nparam))
   yvarbc(ix)%llconst(:) = lconstant
   yvarbc(ix)%aparam5(:) = yvarbc(ix)%aparams(:)
-
 ! Override with class-dependent settings
 ! -----------------------------------------
   IF     (yvarbc(ix)%obsclass=='rad'   ) THEN
@@ -862,6 +913,11 @@ DO ix = 1, nobgroup
   ELSEIF (yvarbc(ix)%obsclass=='tcwv'  ) THEN
 
     CALL varbc_tcwv_min (yvarbc(ix)%groupkey, yvarbc(ix)%nparam, &
+                      & inbkg(ix), yvarbc(ix)%dfgdep)
+
+  ELSEIF (yvarbc(ix)%obsclass=='airep'  ) THEN
+
+    CALL varbc_airep_min (yvarbc(ix)%groupkey, yvarbc(ix)%nparam, &
                       & inbkg(ix), yvarbc(ix)%dfgdep)
 
   ELSE
@@ -941,8 +997,8 @@ DO ix = 1, nobgroup
       i = yvarbc(ix)%npredcs(ip)
       DO jp = ip, inparam
         j = yvarbc(ix)%npredcs(jp)
-        zhessian(ip,jp) = (incount/yvarbc(ix)%obserr**2)*(APREDXCOV(i,j) + &
-                                              & APREDMEAN(i)*APREDMEAN(j))
+        zhessian(ip,jp) = (incount/yvarbc(ix)%obserr**2)*(APREDXCOV(i,j,ix) + &
+                                              & APREDMEAN(i,ix)*APREDMEAN(j,ix))
         zhessian(jp,ip) = zhessian(ip,jp) ! (not necessary)
       ENDDO
       IF (yvarbc(ix)%llbkgcon) &
@@ -1002,6 +1058,8 @@ CALL print_table(0)
 CALL print_table(1)
 CALL print_table(6)
 
+CALL GSTATS(1979,1)
+
 IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 
 END SUBROUTINE setup_min   
@@ -1012,15 +1070,13 @@ SUBROUTINE data_stats
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (data_stats)'
 
 INTEGER(KIND=JPIM) :: iret, info(1), ilen, ix, jobs, jlev
-REAL(KIND=JPRB)    :: zinfo(0), zmax, zhook_handle, zerr
-INTEGER(KIND=JPIB) :: ierr
+REAL(KIND=JPRB)    :: zinfo(0), zhook_handle, zerr
 
 INTEGER(KIND=JPIM) :: indata(jpmxngroup)
 REAL(KIND=JPRB)    :: zsfoesq(jpmxngroup)
 REAL(KIND=JPRB)    :: zobserr(jpmxngroup)
-REAL(KIND=JPRB)    :: zscale(jpmxngroup)
-INTEGER(KIND=JPIB) :: isfoesq(jpmxngroup)
 
+REAL(KIND=JPRB), ALLOCATABLE :: zsfoesq_comp(:,:)
 
 #include "openmp_obs.h"
 
@@ -1032,93 +1088,49 @@ WRITE (nulout,'(/,a)') myname//': Get data counts and obs errors'
 ! ---------------------------------------------
 CALL GETDB('VARBC_SETUP', 0, iret, info, 0, zinfo, 0, -1, -1, -1, -1, -1, -1)  
 
-print *, 'iret, info=', iret, info
-
 ilen = iret
+
+IF (LREPRO4DVAR) ALLOCATE(zsfoesq_comp(nobgroup,ilen))
+
 indata(:) = 0
-IF (.NOT. LREPRO4DVAR) THEN
-  zsfoesq(:) = 0.0_JPRB
-  DO jobs = 1, ilen
-    DO jlev = MLNKH2B(jobs), MLNKH2B(jobs+1)-1
-      ix   = ROBODY(jlev,MDB_VARBC_IX_AT_BODY)
-      zerr = ROBODY(jlev,MDBFOE)
-      IF (ix>0 .AND. zerr/=RMDI) THEN
-        indata(ix)  = indata(ix)  + 1
-        zsfoesq(ix) = zsfoesq(ix) + zerr**2
-      ENDIF
-    ENDDO
-  ENDDO
-
-  CALL mpl_allreduce(indata ,'sum',ldreprod=.true.,CDSTRING=myname)
-  CALL mpl_allreduce(zsfoesq,'sum',ldreprod=.true.,CDSTRING=myname)
-ELSE
-!   
-! For bit reproducible sum we do sum's in 64-bit integers - to guard
-! against integer overflow we first find the maximum zerr to decide the
-! scaling factor.
-  zsfoesq(:) = 0.0_JPRB
-  DO jobs = 1, ilen
-    DO jlev = MLNKH2B(jobs), MLNKH2B(jobs+1)-1
-      ix   = ROBODY(jlev,MDB_VARBC_IX_AT_BODY)
-      zerr = ROBODY(jlev,MDBFOE)
-      IF (ix>0 .AND. zerr/=RMDI) THEN
-        indata(ix)  = indata(ix) + 1
-        zsfoesq(ix) = MAX(zsfoesq(ix),zerr**2)
-      ENDIF
-    ENDDO
-  ENDDO
-
-  CALL mpl_allreduce(indata ,'sum',ldreprod=.true.,CDSTRING=myname)
-  CALL mpl_allreduce(zsfoesq,'max',ldreprod=.true.,CDSTRING=myname)
- 
-  zmax = 2_JPIB**62
-  DO ix = 1, nobgroup
-    IF (indata(ix)>0) THEN
-      zscale(ix) = REAL(zmax)/(zsfoesq(ix)*indata(ix))
+zsfoesq(:) = 0.0_JPRB
+DO jobs = 1, ilen
+  DO jlev = MLNKH2B(jobs), MLNKH2B(jobs+1)-1
+    ix   = ROBODY(jlev,MDB_VARBC_IX_AT_BODY)
+    zerr = ROBODY(jlev,MDBFOE)
+    IF (ix>0 .AND. zerr/=RMDI) THEN
+      indata(ix)  = indata(ix)  + 1
+      zsfoesq(ix) = zsfoesq(ix) + zerr**2
+      IF (LREPRO4DVAR) zsfoesq_comp(ix,indata(ix)) = zerr**2
     ENDIF
   ENDDO
-
-  isfoesq(:) = 0
-  DO jobs = 1, ilen
-    DO jlev = MLNKH2B(jobs), MLNKH2B(jobs+1)-1
-      ix   = ROBODY(jlev,MDB_VARBC_IX_AT_BODY)
-      zerr = ROBODY(jlev,MDBFOE)
-      IF (ix>0 .AND. zerr/=RMDI) THEN
-         ierr = INT(zscale(ix)*zerr**2,JPIB)
-         isfoesq(ix) = isfoesq(ix) + ierr
-      ENDIF
-    ENDDO
-  ENDDO
-
-  CALL mpl_allreduce(isfoesq,'sum',ldreprod=.false.,CDSTRING=myname)
-ENDIF
-
+ENDDO
+  
 CALL PUTDB('VARBC_SETUP',0,iret,info,0,zinfo,0)
 
 ! Sum over all PE's
 
+CALL GSTATS(309,0)
 IF (.NOT. LREPRO4DVAR) THEN
-  DO ix = 1, nobgroup
-    zobserr(ix) = 0.0_JPRB
-    IF (indata(ix)>0) THEN
-      zobserr(ix) = SQRT(zsfoesq(ix)/indata(ix))
-      IF (zobserr(ix)==0) CALL ABOR1(myname//': Active data with zero obs error')
-    ENDIF
-    yvarbc(ix)%ncount = indata(ix)
-    yvarbc(ix)%obserr = zobserr(ix)
-  ENDDO
+  CALL mpl_allreduce(zsfoesq,'sum',ldreprod=.true.,CDSTRING=myname)
 ELSE
-  DO ix = 1, nobgroup
-    zobserr(ix) = 0.0_JPRB
-    IF (indata(ix)>0) THEN
-      zobserr(ix) = isfoesq(ix)/zscale(ix)
-      zobserr(ix) = SQRT(zobserr(ix)/indata(ix))
-      IF (zobserr(ix)==0) CALL ABOR1(myname//': Active data with zero obs error')
-    ENDIF
-    yvarbc(ix)%ncount = indata(ix)
-    yvarbc(ix)%obserr = zobserr(ix)
-  ENDDO
+  CALL order_indep_global_sum2(zsfoesq_comp,zsfoesq,nobgroup,2,indata)
 ENDIF
+
+CALL mpl_allreduce(indata ,'sum',ldreprod=.true.,CDSTRING=myname)
+CALL GSTATS(309,1)
+
+DO ix = 1, nobgroup
+  zobserr(ix) = 0.0_JPRB
+  IF (indata(ix)>0) THEN
+    zobserr(ix) = SQRT(zsfoesq(ix)/indata(ix))
+    IF (zobserr(ix)==0) CALL ABOR1(myname//': Active data with zero obs error')
+  ENDIF
+  yvarbc(ix)%ncount = indata(ix)
+  yvarbc(ix)%obserr = zobserr(ix)
+ENDDO
+
+IF (LREPRO4DVAR) DEALLOCATE(zsfoesq_comp)
 
 IF (lhook) CALL dr_hook(myname,1,zhook_handle)
 
@@ -1139,7 +1151,7 @@ SUBROUTINE set_varbcix
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM)              :: jg, ing
+INTEGER(KIND=JPIM)              :: jg, ig
 INTEGER(KIND=JPIM), ALLOCATABLE :: ix(:)
 REAL(KIND=JPRB)                 :: zhook_handle
 
@@ -1153,41 +1165,50 @@ ALLOCATE(ix(nobgroup), ckeys(nobgroup))
 
 ! Set indices for each class
 ! --------------------------
-ing = 0
+ig = 0
 DO jg = 1, nobgroup
   IF (yvarbc(jg)%obsclass /= 'rad') CYCLE
-  ing        = ing + 1
-  ckeys(ing) = yvarbc(jg)%groupkey
-  ix(ing)    = jg
+  ig        = ig + 1
+  ckeys(ig) = yvarbc(jg)%groupkey
+  ix(ig)    = jg
 ENDDO
-CALL varbc_rad_varbcix (ckeys, ix, ing)
+CALL varbc_rad_varbcix (ckeys, ix, ig)
 
-ing = 0
+ig = 0
 DO jg = 1, nobgroup
   IF (yvarbc(jg)%obsclass /= 'allsky') CYCLE
-  ing        = ing + 1
-  ckeys(ing) = yvarbc(jg)%groupkey
-  ix(ing)    = jg
+  ig        = ig + 1
+  ckeys(ig) = yvarbc(jg)%groupkey
+  ix(ig)    = jg
 ENDDO
-CALL varbc_allsky_varbcix (ckeys, ix, ing)
+CALL varbc_allsky_varbcix (ckeys, ix, ig)
 
-ing = 0
+ig = 0
 DO jg = 1, nobgroup
   IF (yvarbc(jg)%obsclass /= 'to3') CYCLE
-  ing        = ing + 1
-  ckeys(ing) = yvarbc(jg)%groupkey
-  ix(ing)    = jg
+  ig        = ig + 1
+  ckeys(ig) = yvarbc(jg)%groupkey
+  ix(ig)    = jg
 ENDDO
-CALL varbc_to3_varbcix (ckeys, ix, ing)
+CALL varbc_to3_varbcix (ckeys, ix, ig)
 
-ing = 0
+ig = 0
 DO jg = 1, nobgroup
   IF (yvarbc(jg)%obsclass /= 'tcwv') CYCLE
-  ing        = ing + 1
-  ckeys(ing) = yvarbc(jg)%groupkey
-  ix(ing)    = jg
+  ig        = ig + 1
+  ckeys(ig) = yvarbc(jg)%groupkey
+  ix(ig)    = jg
 ENDDO
-CALL varbc_tcwv_varbcix (ckeys, ix, ing)
+CALL varbc_tcwv_varbcix (ckeys, ix, ig)
+
+ig = 0
+DO jg = 1, nobgroup
+  IF (yvarbc(jg)%obsclass /= 'airep') CYCLE
+  ig        = ig + 1
+  ckeys(ig) = yvarbc(jg)%groupkey
+  ix(ig)    = jg
+ENDDO
+CALL varbc_airep_varbcix (ckeys, ix, ig)
 
 DEALLOCATE(ix, ckeys) 
 
@@ -1226,6 +1247,8 @@ ELSEIF (cdclass=='to3') THEN
   CALL varbc_to3_groupdescr (cdkey, clw)
 ELSEIF (cdclass=='tcwv') THEN
   CALL varbc_tcwv_groupdescr (cdkey, clw)
+ELSEIF (cdclass=='airep') THEN
+  CALL varbc_airep_groupdescr (cdkey, clw)
 ELSE
   IF (LEN(cdclass)+LEN(TRIM(cdkey))>=LEN(clw)) CALL ABOR1(myname//': Increase LEN(clw)')  
   clw = cdclass//' '//TRIM(cdkey)
@@ -1262,7 +1285,7 @@ SUBROUTINE dump_table(cdfilename)
 !-----------------------------------------------------------------------
 
 CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: cdfilename
-INTEGER(KIND=JPIM) :: ioproc, ios, jg, nparam
+INTEGER(KIND=JPIM) :: ioproc, ios, jg, inparam
 REAL(KIND=JPRB)    :: zhook_handle
 CHARACTER(LEN=100) :: clabel
 CHARACTER(LEN=80) :: clfname
@@ -1300,7 +1323,7 @@ IF (myproc==ioproc) THEN
 
 ! Record for each bias group
 ! --------------------------
-  nparam = 0
+  inparam = 0
   DO jg = 1, nobgroup
     CALL groupdescr ( yvarbc(jg)%obsclass, yvarbc(jg)%groupkey, clabel )
     WRITE(nultmp,'(a,i0)')              'ix='    , jg 
@@ -1313,17 +1336,20 @@ IF (myproc==ioproc) THEN
     WRITE(nultmp,'(a,999(es10.3e2,x))') 'param0=', yvarbc(jg)%aparam0
     WRITE(nultmp,'(a,999(es10.3e2,x))') 'params=', yvarbc(jg)%aparams
     WRITE(nultmp,'(a,999(i0,x))')       'hstgrm=', yvarbc(jg)%nhstfgdep
-    nparam = nparam + yvarbc(jg)%nparam
+    inparam = inparam + yvarbc(jg)%nparam
   ENDDO
 
-  IF (nobparam /= nparam) CALL ABOR1(myname//': Inconsistent parameter count.')
+  IF (nobparam /= inparam) CALL ABOR1(myname//': Inconsistent parameter count.')
 
 ! Predictor statistics
 ! --------------------
   WRITE(nultmp,'(a,i0)')              'numpreds=', SIZE(MPREDXCNT,1)
-  WRITE(nultmp,'(a,999(i0,x))')       'predxcnt=', MPREDXCNT
-  WRITE(nultmp,'(a,999(es10.3e2,x))') 'predmean=', APREDMEAN
-  WRITE(nultmp,'(a,999(es10.3e2,x))') 'predxcov=', APREDXCOV
+  DO jg = 1, nobgroup
+    WRITE(nultmp,'(a,i0)')              'ix='      , jg 
+    WRITE(nultmp,'(a,999(i0,x))')       'predxcnt=', MPREDXCNT(:,:,jg)
+    WRITE(nultmp,'(a,999(es10.3e2,x))') 'predmean=', APREDMEAN(:,jg)
+    WRITE(nultmp,'(a,999(es10.3e2,x))') 'predxcov=', APREDXCOV(:,:,jg)
+  ENDDO
   
   CLOSE(nultmp)
 
@@ -1361,7 +1387,7 @@ SUBROUTINE load_table (cdfilename)
 
 CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: cdfilename
 INTEGER(KIND=JPIM)  :: ios, ig, jg, inparam, idate, itime, iversion
-INTEGER(KIND=JPIM)  :: ipred, inpred, incheck
+INTEGER(KIND=JPIM) :: ipred, incheck, icdtype
 CHARACTER(LEN=4)    :: clexpid
 CHARACTER(LEN=80)   :: clheader
 CHARACTER(LEN=80)   :: clfname
@@ -1419,7 +1445,7 @@ ELSE ! Read on all processors
 ! ----------------------------------------------
   incheck = 0
   DO jg = 1, nobgroup
-    IF (iversion == jpversion) THEN
+    IF (iversion == jpversion .OR. iversion >= 4) THEN
 
       READ(nultmp,'(a)') cline
       READ(cline(4:),*) ig
@@ -1471,30 +1497,70 @@ ELSE ! Read on all processors
 
 ! Read predictor statistics
 ! -------------------------
-  IF (iversion==jpversion) THEN
+  IF (iversion==jpversion .or. iversion>=4) THEN
 
-    READ(nultmp,'(a)') cline
-    READ(cline(10:),*) inpred
-    IF (inpred-1>JPMXNPRED) CALL ABOR1(myname//': Increase JPMXNPRED.')
+!For ECMWF only? DJS
+    IF(LECMWF)THEN
+      READ(nultmp,'(a)') cline
+    ENDIF
+    READ(cline(10:),*) ipred
+    IF (ipred-1>JPMXNPRED) CALL ABOR1(myname//': Increase JPMXNPRED.') 
+
+    IF (iversion==4) THEN
       
-    READ(nultmp,'(a)') cline
-    READ(cline(10:),*) mpredxcnt(0:inpred-1,0:inpred-1)
+      READ(nultmp,'(a)') cline
+      READ(cline(10:),*) mpredxcnt(0:ipred-1,0:ipred-1,1)
       
-    READ(nultmp,'(a)') cline
-    READ(cline(10:),*) apredmean(0:inpred-1)
+      READ(nultmp,'(a)') cline
+      READ(cline(10:),*) apredmean(0:ipred-1,1)
       
-    READ(nultmp,'(a)') cline
-    READ(cline(10:),*) apredxcov(0:inpred-1,0:inpred-1)
+      READ(nultmp,'(a)') cline
+      READ(cline(10:),*) apredxcov(0:ipred-1,0:ipred-1,1)
+
+      ! In old versions, predictor stats are global. As first approximation, copy this to all groups
+      DO jg = 2, nobgroup
+        mpredxcnt(0:ipred-1,0:ipred-1,jg) = mpredxcnt(0:ipred-1,0:ipred-1,1)
+        apredmean(0:ipred-1,jg)           = apredmean(0:ipred-1,1)
+        apredxcov(0:ipred-1,0:ipred-1,jg) = apredxcov(0:ipred-1,0:ipred-1,1)
+      ENDDO
+
+    ELSE
+     
+      DO jg = 1, nobgroup
+      
+        READ(nultmp,'(a)') cline
+        READ(cline(4:),*) ig
+
+        IF (jg /= ig) CALL ABOR1(myname//': Inconsistent group index in predictor stats')
+
+        READ(nultmp,'(a)') cline
+        READ(cline(10:),*) mpredxcnt(0:ipred-1,0:ipred-1,jg)
+      
+        READ(nultmp,'(a)') cline
+        READ(cline(10:),*) apredmean(0:ipred-1,jg)
+      
+        READ(nultmp,'(a)') cline
+        READ(cline(10:),*) apredxcov(0:ipred-1,0:ipred-1,jg)
+
+      ENDDO
+    ENDIF
 
   ELSE ! older versions
     IF (iversion==0) THEN
       ipred = 10
     ELSEIF (iversion==1) THEN
-      ipred = 11
-    ELSEIF (iversion>=2) THEN  
+      ipred=11
+    ELSEIF (iversion==2 .or. iversion==3) THEN  
       READ(nultmp,*) ipred
     ENDIF
-    READ(nultmp,*) mpredxcnt(0:ipred,0:ipred), apredmean(0:ipred), apredxcov(0:ipred,0:ipred)
+     
+    READ(nultmp,*) mpredxcnt(0:ipred,0:ipred,1), apredmean(0:ipred,1), apredxcov(0:ipred,0:ipred,1)
+    ! In old versions, predictor stats are global. As first approximation, copy this to all groups
+    DO jg = 2, nobgroup
+      mpredxcnt(0:ipred-1,0:ipred-1,jg) = mpredxcnt(0:ipred-1,0:ipred-1,1)
+      apredmean(0:ipred-1,jg)           = apredmean(0:ipred-1,1)
+      apredxcov(0:ipred-1,0:ipred-1,jg) = apredxcov(0:ipred-1,0:ipred-1,1)
+    ENDDO
   ENDIF
 
   WRITE(nulout,'(a)') &
@@ -1620,11 +1686,11 @@ SUBROUTINE print_table (ktable)
 INTEGER(KIND=JPIM),INTENT(IN) :: ktable 
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (print_table)'
+INTEGER(KIND=JPIM) :: jg, jp, ip
 
-INTEGER(KIND=JPIM) :: jg, jp, ig, ip
-REAL(KIND=JPRB)    :: zobserr
 CHARACTER(LEN=10)  :: clpred(0:jpmxnpred)
-CHARACTER(LEN=15)  :: cldesc
+CHARACTER(LEN=22)  :: cldesc
+
 CHARACTER(LEN=100) :: cldesc_long
 REAL(KIND=JPRB)    :: zhook_handle
 
@@ -1655,6 +1721,8 @@ CASE (0) ! group definitions
         & CALL VARBC_TO3_GROUPDESCR (yvarbc(jg)%groupkey, cldesc_long)
     IF (yvarbc(jg)%obsclass=='tcwv') &
         & CALL VARBC_TCWV_GROUPDESCR (yvarbc(jg)%groupkey, cldesc_long)
+    IF (yvarbc(jg)%obsclass=='airep') &
+        & CALL VARBC_AIREP_GROUPDESCR (yvarbc(jg)%groupkey, cldesc_long)
     WRITE(nulout,'(a,i4,a,4x,a)') 'varbcix=', jg, ':', cldesc_long
   ENDDO
   WRITE(nulout,'(a)') '(end varbc table 0)'
@@ -1674,9 +1742,9 @@ CASE (1) ! parameter values
         WRITE(clpred(ip),'(g10.2e2)') yvarbc(jg)%aparams(jp)
       ENDIF
     ENDDO
-      cldesc = '('//yvarbc(jg)%groupkey(1:13)//')'
-      IF (LEN_TRIM(yvarbc(jg)%groupkey)>13) cldesc(14:14)='>'
-    WRITE(nulout,'(i4,1x,a8,1x,a15,2x,i8,1x,99a10)') &
+      cldesc = '('//yvarbc(jg)%groupkey(1:20)//')'
+      IF (LEN_TRIM(yvarbc(jg)%groupkey)>20) cldesc(21:21)='>'
+    WRITE(nulout,'(i4,1x,a8,1x,a22,2x,i8,1x,99a10)') &
                  & jg, yvarbc(jg)%obsclass, cldesc, yvarbc(jg)%ncount, clpred     
   ENDDO
   WRITE(nulout,'(a)') '(end varbc table 1)'
@@ -1697,9 +1765,9 @@ CASE (2) ! active data, background errors
           clpred(ip) = '  Inf     '
         ENDIF
       ENDDO
-      cldesc = '('//yvarbc(jg)%groupkey(1:13)//')'
-      IF (LEN_TRIM(yvarbc(jg)%groupkey)>13) cldesc(14:14)='>'
-      WRITE(nulout,'(i4,1x,a8,1x,a15,2x,i8,1x,99a10)') &
+      cldesc = '('//yvarbc(jg)%groupkey(1:20)//')'
+      IF (LEN_TRIM(yvarbc(jg)%groupkey)>20) cldesc(21:21)='>'
+      WRITE(nulout,'(i4,1x,a8,1x,a22,2x,i8,1x,99a10)') &
                    & jg, yvarbc(jg)%obsclass, cldesc, yvarbc(jg)%ncount, clpred     
     ENDIF
   ENDDO
@@ -1717,9 +1785,9 @@ CASE (3) ! gradients
         ip = yvarbc(jg)%npredcs(jp)
         WRITE(clpred(ip),'(g10.2e2)') yvarbc(jg)%agrad(jp)
       ENDDO
-      cldesc = '('//yvarbc(jg)%groupkey(1:13)//')'
-      IF (LEN_TRIM(yvarbc(jg)%groupkey)>13) cldesc(14:14)='>'
-      WRITE(nulout,'(i4,1x,a8,1x,a15,2x,i8,1x,99a10)') &
+      cldesc = '('//yvarbc(jg)%groupkey(1:20)//')'
+      IF (LEN_TRIM(yvarbc(jg)%groupkey)>20) cldesc(21:21)='>'
+      WRITE(nulout,'(i4,1x,a8,1x,a22,2x,i8,1x,99a10)') &
                    & jg, yvarbc(jg)%obsclass, cldesc, yvarbc(jg)%ncount, clpred     
     ENDIF
   ENDDO
@@ -1741,9 +1809,9 @@ CASE (4) ! gradient reductions
           WRITE(clpred(ip),'(g10.2e2)') 0.0_JPRB
         ENDIF
       ENDDO
-      cldesc = '('//yvarbc(jg)%groupkey(1:13)//')'
-      IF (LEN_TRIM(yvarbc(jg)%groupkey)>13) cldesc(14:14)='>'
-      WRITE(nulout,'(i4,1x,a8,1x,a15,2x,i8,1x,99a10)') &
+      cldesc = '('//yvarbc(jg)%groupkey(1:20)//')'
+      IF (LEN_TRIM(yvarbc(jg)%groupkey)>20) cldesc(21:21)='>'
+      WRITE(nulout,'(i4,1x,a8,1x,a22,2x,i8,1x,99a10)') &
                    & jg, yvarbc(jg)%obsclass, cldesc, yvarbc(jg)%ncount, clpred     
     ENDIF
   ENDDO
@@ -1754,13 +1822,13 @@ CASE (5) ! configuration options (traj)
   WRITE(nulout,'(/,a)') 'Bias group options (traj):'  
   WRITE(nulout,'(a)') '(begin varbc table 5)'
   DO jg = 1, nobgroup
-    WRITE(nulout,'(2(a,i0),2(a,es6.1e1),2(a,i0))') &
+    WRITE(nulout,'(2(a,i0),2(a,es6.1e1),2(a,i0),(a,l1))') &
                  & 'varbcix=', jg, &
                  & ' ndata=', yvarbc(jg)%ncount, &
                  & ' obserr=', yvarbc(jg)%obserr, &
                  & ' dfgdep=', yvarbc(jg)%dfgdep, &
-                 & ' nparam=', yvarbc(jg)%nparam, &
-                 & ' ncstart=', yvarbc(jg)%ncstart
+                 & ' ncstart=', yvarbc(jg)%ncstart,&
+                 & ' lmode=',   yvarbc(jg)%llmode
   ENDDO
   WRITE(nulout,'(a)') '(end varbc table 5)'
 
@@ -1810,7 +1878,9 @@ IF (LSCREEN) THEN
       iwork(ii)= yvarbc(i)%nhstfgdep(j)
     ENDDO
   ENDDO
+  CALL GSTATS(309,0)
   CALL mpl_allreduce(iwork,'sum',ldreprod=.false.,CDSTRING=myname)
+  CALL GSTATS(309,1)
   ii = 0
   DO i = 1, nobgroup
     DO j = 1, nhstbins

@@ -5,12 +5,15 @@
 INTERFACE
 
 !     ###################################################################
-      SUBROUTINE COMPUTE_BL89_ML(PDZZ2D, &
+      SUBROUTINE COMPUTE_BL89_ML(KKB,KKE,KKL,PDZZ2D, &
              PTKEM2D,PG_O_THVREF2D,PVPT,KK,OUPORDN,PLWORK)
 !     ###################################################################
 
 !*               1.1  Declaration of Arguments
 
+INTEGER,                INTENT(IN)   :: KKB          ! near ground physical index
+INTEGER,                INTENT(IN)   :: KKE          ! uppest atmosphere physical index
+INTEGER,                INTENT(IN)   :: KKL          ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 REAL, DIMENSION(:,:),   INTENT(IN)  :: PDZZ2D
 REAL, DIMENSION(:,:),   INTENT(IN)  :: PTKEM2D
 REAL, DIMENSION(:,:),   INTENT(IN)  :: PG_O_THVREF2D

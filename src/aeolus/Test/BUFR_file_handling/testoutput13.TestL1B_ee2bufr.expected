@@ -12,7 +12,7 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
           BUFR SECTION 0    
  
  LENGTH OF SECTION 0 (BYTES)                  8
- TOTAL LENGTH OF BUFR MESSAGE (BYTES)    253594
+ TOTAL LENGTH OF BUFR MESSAGE (BYTES)    253500
  BUFR EDITION NUMBER                          4
 1
          BUFR SECTION 1    
@@ -451,7 +451,7 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
    371 (CBS) SUN-GLINT INDICATOR                                        CODE TABLE 008065        0.0000000000E+00
    372 ADM DATA SECTION TYPE WHICH FOLLOWS                              CODE TABLE 017002        0.2000000000E+01
    373 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.0000000000E+00
-   374 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.1700000000E+39
+   374 BACKSCATTER (HIGH ACCURACY)                                      dB                    MISSING 
    375 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.1000000000E+01
    376 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.2545900000E-01
    377 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2000000000E+01
@@ -493,13 +493,13 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
    413 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2000000000E+02
    414 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.9321006000E+01
    415 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2100000000E+02
-   416 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.1700000000E+39
+   416 BACKSCATTER (HIGH ACCURACY)                                      dB                    MISSING 
    417 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2200000000E+02
-   418 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.1700000000E+39
+   418 BACKSCATTER (HIGH ACCURACY)                                      dB                    MISSING 
    419 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2300000000E+02
-   420 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.1700000000E+39
+   420 BACKSCATTER (HIGH ACCURACY)                                      dB                    MISSING 
    421 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2400000000E+02
-   422 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.1700000000E+39
+   422 BACKSCATTER (HIGH ACCURACY)                                      dB                    MISSING 
    423 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.0000000000E+00
    424 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.0000000000E+00
    425 FIRST ORDER STATISTICS                                           CODE TABLE 008023        0.1000000000E+02
@@ -908,7 +908,7 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
    828 ADM BIN QUALITY FLAG                                             FLAG TABLE 017060        0.0000000000E+00
    829 ADM LOS VELOCITY                                                 M/S                     -0.6097000000E+02
    830 ADM DATA SECTION TYPE WHICH FOLLOWS                              CODE TABLE 017002        0.7000000000E+01
-   831 LASER WAVELENGTH                                                 NANO METER               0.0000000000E+00
+   831 LASER WAVELENGTH                                                 NANO METER            MISSING 
    832 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.0000000000E+00
    833 ADM ERROR QUANTIFIER                                             NUMERIC                  0.1000000000E+01
    834 ADM ERROR QUANTIFIER                                             NUMERIC                  0.0000000000E+00
@@ -1176,126 +1176,126 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
   1096 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                 -0.5455000000E-02
   1097 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1353274200E+02
   1098 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                 -0.4680000000E-03
-  1099 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1100 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1101 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1102 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1103 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1104 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1105 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1106 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1107 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1108 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1109 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1110 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1111 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1112 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1113 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1114 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1115 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1116 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1117 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1118 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1119 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1120 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1121 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1122 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1123 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1124 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1125 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1126 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1127 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1128 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1129 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1130 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1131 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1132 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1133 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1134 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1135 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1136 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1137 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1138 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1139 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1140 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1141 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1142 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1143 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1144 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1145 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1146 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1147 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1148 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1149 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1150 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1151 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1152 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1153 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1154 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1155 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1156 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1157 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1158 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1159 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1160 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1161 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1162 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1163 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1164 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1165 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1166 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1167 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1168 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1169 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1170 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1171 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1172 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1173 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1174 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1175 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1176 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1177 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1178 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1179 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1180 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1181 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1182 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1183 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1184 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1185 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1186 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1187 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1188 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1189 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1190 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1191 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1192 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1193 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1194 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1195 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1196 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1197 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1198 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1199 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1200 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1201 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1202 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1203 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1204 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1205 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1206 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1207 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1208 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1209 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1210 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1211 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1212 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1213 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1214 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1215 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1216 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1217 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1218 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
+  1099 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1100 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1101 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1102 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1103 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1104 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1105 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1106 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1107 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1108 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1109 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1110 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1111 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1112 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1113 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1114 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1115 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1116 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1117 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1118 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1119 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1120 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1121 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1122 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1123 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1124 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1125 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1126 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1127 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1128 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1129 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1130 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1131 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1132 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1133 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1134 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1135 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1136 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1137 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1138 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1139 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1140 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1141 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1142 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1143 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1144 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1145 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1146 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1147 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1148 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1149 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1150 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1151 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1152 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1153 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1154 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1155 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1156 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1157 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1158 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1159 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1160 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1161 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1162 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1163 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1164 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1165 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1166 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1167 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1168 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1169 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1170 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1171 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1172 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1173 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1174 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1175 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1176 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1177 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1178 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1179 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1180 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1181 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1182 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1183 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1184 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1185 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1186 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1187 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1188 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1189 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1190 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1191 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1192 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1193 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1194 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1195 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1196 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1197 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1198 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1199 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1200 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1201 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1202 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1203 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1204 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1205 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1206 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1207 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1208 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1209 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1210 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1211 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1212 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1213 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1214 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1215 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1216 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1217 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1218 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
   1219 ADM MEASUREMENT RESPONSE SLOPE                                   NUMERIC                 -0.1061266700E+02
   1220 ADM MEASUREMENT RESPONSE INTERCEPT                               NUMERIC                  0.8502862000E+01
   1221 ADM MEASUREMENT RESPONSE STDDEV                                  NUMERIC                  0.2222900000E-01
@@ -1546,126 +1546,126 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
   1466 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.4947000000E-02
   1467 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                 -0.3383540000E+00
   1468 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.2642000000E-02
-  1469 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1470 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1471 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1472 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1473 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1474 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1475 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1476 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1477 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1478 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1479 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1480 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1481 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1482 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1483 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1484 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1485 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1486 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1487 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1488 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1489 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1490 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1491 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1492 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1493 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1494 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1495 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1496 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1497 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1498 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1499 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1500 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1501 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1502 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1503 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1504 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1505 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1506 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1507 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1508 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1509 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1510 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1511 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1512 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1513 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1514 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1515 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1516 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1517 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1518 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1519 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1520 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1521 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1522 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1523 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1524 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1525 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1526 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1527 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1528 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1529 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1530 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1531 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1532 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1533 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1534 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1535 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1536 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1537 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1538 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1539 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1540 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1541 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1542 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1543 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1544 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1545 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1546 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1547 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1548 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1549 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1550 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1551 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1552 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1553 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1554 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1555 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1556 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1557 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1558 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1559 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1560 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1561 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1562 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1563 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1564 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1565 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1566 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1567 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1568 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1569 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1570 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1571 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1572 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1573 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1574 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1575 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1576 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1577 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1578 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1579 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1580 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1581 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1582 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
-  1583 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
-  1584 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE               0.1700000000E+39
-  1585 ADM MEASUREMENT RESPONSE                                         NUMERIC                  0.1700000000E+39
-  1586 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC                  0.1700000000E+39
-  1587 ADM REFERENCE PULSE RESPONSE                                     NUMERIC                  0.1700000000E+39
-  1588 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC                  0.1700000000E+39
+  1469 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1470 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1471 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1472 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1473 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1474 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1475 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1476 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1477 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1478 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1479 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1480 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1481 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1482 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1483 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1484 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1485 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1486 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1487 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1488 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1489 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1490 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1491 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1492 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1493 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1494 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1495 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1496 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1497 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1498 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1499 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1500 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1501 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1502 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1503 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1504 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1505 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1506 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1507 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1508 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1509 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1510 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1511 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1512 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1513 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1514 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1515 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1516 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1517 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1518 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1519 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1520 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1521 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1522 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1523 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1524 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1525 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1526 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1527 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1528 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1529 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1530 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1531 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1532 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1533 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1534 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1535 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1536 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1537 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1538 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1539 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1540 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1541 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1542 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1543 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1544 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1545 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1546 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1547 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1548 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1549 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1550 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1551 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1552 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1553 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1554 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1555 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1556 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1557 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1558 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1559 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1560 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1561 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1562 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1563 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1564 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1565 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1566 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1567 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1568 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1569 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1570 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1571 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1572 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1573 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1574 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1575 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1576 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1577 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1578 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1579 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1580 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1581 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1582 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
+  1583 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
+  1584 ADM FREQUENCY VALIDITY CODE                                      CODE TABLE            MISSING 
+  1585 ADM MEASUREMENT RESPONSE                                         NUMERIC               MISSING 
+  1586 ADM MEASUREMENT RESPONSE ERROR                                   NUMERIC               MISSING 
+  1587 ADM REFERENCE PULSE RESPONSE                                     NUMERIC               MISSING 
+  1588 ADM REFERENCE PULSE RESPONSE ERROR                               NUMERIC               MISSING 
   1589 ADM MEASUREMENT RESPONSE SLOPE                                   NUMERIC                  0.5812930000E+00
   1590 ADM MEASUREMENT RESPONSE INTERCEPT                               NUMERIC                 -0.8538500000E-01
   1591 ADM MEASUREMENT RESPONSE STDDEV                                  NUMERIC                  0.1773000000E-02
@@ -1891,13 +1891,13 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
   1808 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.0000000000E+00
   1809 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.0000000000E+00
   1810 FIRST ORDER STATISTICS                                           CODE TABLE 008023        0.1000000000E+02
-  1811 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
+  1811 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
   1812 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.1000000000E+01
   1813 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                     -0.1000000000E-05
   1814 FIRST ORDER STATISTICS                                           CODE TABLE 008023        0.1000000000E+02
   1815 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.0000000000E+00
   1816 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.0000000000E+00
-  1817 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.1700000000E+39
+  1817 BACKSCATTER (HIGH ACCURACY)                                      dB                    MISSING 
   1818 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.1000000000E+01
   1819 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.2589400000E-01
   1820 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2000000000E+01
@@ -1939,16 +1939,16 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
   1856 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2000000000E+02
   1857 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.9269249000E+01
   1858 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2100000000E+02
-  1859 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.1700000000E+39
+  1859 BACKSCATTER (HIGH ACCURACY)                                      dB                    MISSING 
   1860 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2200000000E+02
-  1861 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.1700000000E+39
+  1861 BACKSCATTER (HIGH ACCURACY)                                      dB                    MISSING 
   1862 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2300000000E+02
-  1863 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.1700000000E+39
+  1863 BACKSCATTER (HIGH ACCURACY)                                      dB                    MISSING 
   1864 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2400000000E+02
-  1865 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.1700000000E+39
+  1865 BACKSCATTER (HIGH ACCURACY)                                      dB                    MISSING 
   1866 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.0000000000E+00
   1867 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.0000000000E+00
-  1868 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.1700000000E+39
+  1868 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                    MISSING 
   1869 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.1000000000E+01
   1870 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                      -0.7145843000E+01
   1871 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2000000000E+01
@@ -1990,13 +1990,13 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
   1907 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2000000000E+02
   1908 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.2103212000E+02
   1909 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2100000000E+02
-  1910 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.1700000000E+39
+  1910 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                    MISSING 
   1911 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2200000000E+02
-  1912 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.1700000000E+39
+  1912 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                    MISSING 
   1913 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2300000000E+02
-  1914 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.1700000000E+39
+  1914 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                    MISSING 
   1915 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2400000000E+02
-  1916 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.1700000000E+39
+  1916 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                    MISSING 
   1917 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.2000000000E+01
   1918 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.0000000000E+00
   1919 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                      -0.9569754000E+01
@@ -2047,7 +2047,7 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
   1964 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2300000000E+02
   1965 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                      -0.6639327000E+01
   1966 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2400000000E+02
-  1967 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.1700000000E+39
+  1967 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                    MISSING 
   1968 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.3000000000E+01
   1969 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.0000000000E+00
   1970 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                      -0.1004820000E+02
@@ -2098,7 +2098,7 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
   2015 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2300000000E+02
   2016 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                      -0.7379139000E+01
   2017 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2400000000E+02
-  2018 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.1700000000E+39
+  2018 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                    MISSING 
   2019 ADM DATA SECTION TYPE WHICH FOLLOWS                              CODE TABLE 017002        0.4000000000E+01
   2020 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.0000000000E+00
   2021 REFERENCE PULSES                                                 NUMERIC                  0.0000000000E+00
@@ -2655,7 +2655,7 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
   2572 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.0000000000E+00
   2573 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.0000000000E+00
   2574 ADM USEFUL SIGNAL QUALITY FLAG                                   FLAG TABLE 017050        0.0000000000E+00
-  2575 ADM USEFUL SIGNAL                                                NUMERIC                  0.0000000000E+00
+  2575 ADM USEFUL SIGNAL                                                NUMERIC               MISSING 
   2576 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.1000000000E+01
   2577 ADM USEFUL SIGNAL QUALITY FLAG                                   FLAG TABLE 017050        0.0000000000E+00
   2578 ADM USEFUL SIGNAL                                                NUMERIC                  0.1053350000E+04
@@ -2718,13 +2718,13 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
   2635 ADM USEFUL SIGNAL                                                NUMERIC                  0.2069220000E+05
   2636 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2100000000E+02
   2637 ADM USEFUL SIGNAL QUALITY FLAG                                   FLAG TABLE 017050        0.0000000000E+00
-  2638 ADM USEFUL SIGNAL                                                NUMERIC                  0.0000000000E+00
+  2638 ADM USEFUL SIGNAL                                                NUMERIC               MISSING 
   2639 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2200000000E+02
   2640 ADM USEFUL SIGNAL QUALITY FLAG                                   FLAG TABLE 017050        0.0000000000E+00
-  2641 ADM USEFUL SIGNAL                                                NUMERIC                  0.0000000000E+00
+  2641 ADM USEFUL SIGNAL                                                NUMERIC               MISSING 
   2642 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2300000000E+02
   2643 ADM USEFUL SIGNAL QUALITY FLAG                                   FLAG TABLE 017050        0.0000000000E+00
-  2644 ADM USEFUL SIGNAL                                                NUMERIC                  0.0000000000E+00
+  2644 ADM USEFUL SIGNAL                                                NUMERIC               MISSING 
   2645 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2400000000E+02
   2646 ADM USEFUL SIGNAL QUALITY FLAG                                   FLAG TABLE 017050        0.0000000000E+00
   2647 ADM USEFUL SIGNAL                                                NUMERIC                  0.0000000000E+00
@@ -3243,13 +3243,13 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
  27420 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.0000000000E+00
  27421 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.0000000000E+00
  27422 FIRST ORDER STATISTICS                                           CODE TABLE 008023        0.1000000000E+02
- 27423 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.1700000000E+39
+ 27423 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                   MISSING 
  27424 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.1000000000E+01
  27425 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                     -0.1000000000E-05
  27426 FIRST ORDER STATISTICS                                           CODE TABLE 008023        0.1000000000E+02
  27427 SATELLITE CHANNEL FREQUENCY OFFSET                               GHz                      0.0000000000E+00
  27428 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.0000000000E+00
- 27429 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.1700000000E+39
+ 27429 BACKSCATTER (HIGH ACCURACY)                                      dB                    MISSING 
  27430 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.1000000000E+01
  27431 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.2592300000E-01
  27432 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2000000000E+01
@@ -3291,16 +3291,16 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
  27468 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2000000000E+02
  27469 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.9337516000E+01
  27470 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2100000000E+02
- 27471 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.1700000000E+39
+ 27471 BACKSCATTER (HIGH ACCURACY)                                      dB                    MISSING 
  27472 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2200000000E+02
- 27473 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.1700000000E+39
+ 27473 BACKSCATTER (HIGH ACCURACY)                                      dB                    MISSING 
  27474 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2300000000E+02
- 27475 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.1700000000E+39
+ 27475 BACKSCATTER (HIGH ACCURACY)                                      dB                    MISSING 
  27476 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2400000000E+02
- 27477 BACKSCATTER (HIGH ACCURACY)                                      dB                       0.1700000000E+39
+ 27477 BACKSCATTER (HIGH ACCURACY)                                      dB                    MISSING 
  27478 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.0000000000E+00
  27479 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.0000000000E+00
- 27480 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.1700000000E+39
+ 27480 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                    MISSING 
  27481 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.1000000000E+01
  27482 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                      -0.7142956000E+01
  27483 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2000000000E+01
@@ -3342,13 +3342,13 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
  27519 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2000000000E+02
  27520 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.2124471500E+02
  27521 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2100000000E+02
- 27522 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.1700000000E+39
+ 27522 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                    MISSING 
  27523 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2200000000E+02
- 27524 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.1700000000E+39
+ 27524 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                    MISSING 
  27525 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2300000000E+02
- 27526 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.1700000000E+39
+ 27526 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                    MISSING 
  27527 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2400000000E+02
- 27528 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.1700000000E+39
+ 27528 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                    MISSING 
  27529 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.2000000000E+01
  27530 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.0000000000E+00
  27531 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                      -0.1518112100E+02
@@ -3399,7 +3399,7 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
  27576 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2300000000E+02
  27577 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                      -0.7246968000E+01
  27578 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2400000000E+02
- 27579 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.1700000000E+39
+ 27579 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                    MISSING 
  27580 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.3000000000E+01
  27581 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.0000000000E+00
  27582 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                      -0.1998269000E+02
@@ -3450,7 +3450,7 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
  27627 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2300000000E+02
  27628 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                      -0.8197726000E+01
  27629 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2400000000E+02
- 27630 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                       0.1700000000E+39
+ 27630 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                    MISSING 
  27631 ADM DATA SECTION TYPE WHICH FOLLOWS                              CODE TABLE 017002        0.4000000000E+01
  27632 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.0000000000E+00
  27633 REFERENCE PULSES                                                 NUMERIC                  0.0000000000E+00
@@ -4007,7 +4007,7 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
  28184 ADM RECEIVER CHANNEL                                             CODE TABLE 017001        0.0000000000E+00
  28185 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.0000000000E+00
  28186 ADM USEFUL SIGNAL QUALITY FLAG                                   FLAG TABLE 017050        0.0000000000E+00
- 28187 ADM USEFUL SIGNAL                                                NUMERIC                  0.0000000000E+00
+ 28187 ADM USEFUL SIGNAL                                                NUMERIC               MISSING 
  28188 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.1000000000E+01
  28189 ADM USEFUL SIGNAL QUALITY FLAG                                   FLAG TABLE 017050        0.0000000000E+00
  28190 ADM USEFUL SIGNAL                                                NUMERIC                  0.1052460000E+04
@@ -4070,13 +4070,13 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
  28247 ADM USEFUL SIGNAL                                                NUMERIC                  0.2272529000E+05
  28248 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2100000000E+02
  28249 ADM USEFUL SIGNAL QUALITY FLAG                                   FLAG TABLE 017050        0.0000000000E+00
- 28250 ADM USEFUL SIGNAL                                                NUMERIC                  0.0000000000E+00
+ 28250 ADM USEFUL SIGNAL                                                NUMERIC               MISSING 
  28251 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2200000000E+02
  28252 ADM USEFUL SIGNAL QUALITY FLAG                                   FLAG TABLE 017050        0.0000000000E+00
- 28253 ADM USEFUL SIGNAL                                                NUMERIC                  0.0000000000E+00
+ 28253 ADM USEFUL SIGNAL                                                NUMERIC               MISSING 
  28254 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2300000000E+02
  28255 ADM USEFUL SIGNAL QUALITY FLAG                                   FLAG TABLE 017050        0.0000000000E+00
- 28256 ADM USEFUL SIGNAL                                                NUMERIC                  0.0000000000E+00
+ 28256 ADM USEFUL SIGNAL                                                NUMERIC               MISSING 
  28257 ADM HEIGHT BIN INDEX                                             NUMERIC                  0.2400000000E+02
  28258 ADM USEFUL SIGNAL QUALITY FLAG                                   FLAG TABLE 017050        0.0000000000E+00
  28259 ADM USEFUL SIGNAL                                                NUMERIC                  0.0000000000E+00

@@ -64,7 +64,8 @@ SUBROUTINE UPDCLIE(PTSTEP)
 !        M.Hamrud      26-Apr-2006 Replace old routine by MPL_BROADCAST
 !        JJMorcrette   20060605    MODIS albedo
 !        M.Hamrud      01-Jul-2006 Revised surface fields
-!        JJMorcrette   20060925    DU, BC, OM, SU, VOL, SOA climatological fields
+!        J.J.Morcrette   20060925  DU, BC, OM, SU, VOL, SOA climatological fields
+!        S. Boussetta/G.Balsamo      May 2009   (Add variable LAI)
 !        K. Yessad (Oct 2009): use DISGRID for DM-communications
 !        R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 !     ------------------------------------------------------------------
@@ -72,7 +73,7 @@ SUBROUTINE UPDCLIE(PTSTEP)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOERAD   , ONLY : LPERPET
-USE YOEPHY   , ONLY : LECURR   ,LEOCWA   ,LEOCCO   ,LE4ALB   ,LEOCML
+USE YOEPHY   , ONLY : LECURR   ,LEOCWA   ,LEOCCO   ,LE4ALB   ,LEOCML,  LELAIV
 USE YOMCST   , ONLY : RDAY     ,RTT      ,RPI
 USE YOMCT0   , ONLY : NSTOP    ,CNMEXP   ,LTWOTL
 USE YOMCT3   , ONLY : NSTEP
@@ -140,6 +141,7 @@ REAL(KIND=JPRB) :: ZPOID1, ZPOID2, ZTS, ZCI, ZDSST0
 REAL(KIND=JPRB) :: ZCU, ZCV
 REAL(KIND=JPRB) :: ZRTFREEZSICE,ZRTMELTSICE,ZRCIMIN
 REAL(KIND=JPRB) :: ZR2D, ZLAT, ZW
+REAL(KIND=JPRB) :: ZSTL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -580,6 +582,10 @@ READIF: IF(NCLIMR >= 1) THEN
           CALL DISGRID_RECV(1,1,CLIMR(:,NP2,JCL),JCL)
         ENDIF
 
+! Synchronize IDATEREF
+        ITAG=19591205
+        CALL MPL_BROADCAST(IDATEREF,KTAG=ITAG,KROOT=1,CDSTRING='UPDCLIE')
+
       ENDDO READ
     ENDDO FIRST
   ENDIF
@@ -594,7 +600,7 @@ ENDIF READIF
 !   0.0, 1.0 and 2.0. Be careful not to use incompatible OASIS 
 !   routines when coupling via this subroutine.
 
-OASISGET: IF(LMCC04) THEN
+OASISGET: IF(LMCC04.AND.(NOACOMM/=5)) THEN
 
 !  Pass the initial ice field to OASIS, if requested
 
@@ -761,6 +767,26 @@ OASISGET: IF(LMCC04) THEN
 
 ENDIF OASISGET
 
+OASIS3GET: IF(LMCC04.AND.(NOACOMM==5)) THEN
+   WRITE(NULOUT,'(A)')'UPDCLIE: updating SST and ICE from OASIS3'
+   IPARAM1=139
+   IPARAM2=31
+   IPARAM3=131
+   IPARAM4=132
+   IF(LLFIRST.AND.LMCCICEIC) THEN
+      CALL ABOR1('LMCCICEIC does not work with OASIS3')
+   ENDIF
+#ifdef WITH_OASIS
+   CALL GETOASIS3(NSTEP)
+#endif
+   NCLIGC(NCLIMR+1)=IPARAM1
+   NCLIGC(NCLIMR+2)=IPARAM2
+   IF (LECURR) THEN
+      NCLIGC(NCLIMR+3)=IPARAM3
+      NCLIGC(NCLIMR+4)=IPARAM4
+   ENDIF
+   
+ENDIF OASIS3GET
 !*
 !     4. TIME INTERPOLATION AND WRITING OF CLIMATE FIELDS
 !     ---------------------------------------------------
@@ -830,6 +856,37 @@ DO JSTGLO=1,NGPTOT,NPROMA
       ENDIF
     ENDDO
   ENDIF
+
+!-- LAI Low/High grib codes 66, 67
+  IF(LELAIV) THEN
+    DO JGRIBC=66,67
+      IPARMAL=-1
+      DO JCL=1,ICLIM
+        IF (NCLIGC(JCL) == JGRIBC) THEN
+          IPARMAL=JCL
+          EXIT
+        ENDIF
+      ENDDO
+      IF(IPARMAL > 0) THEN
+        DO JROF =1,IEND
+          IF (LMCCIEC) THEN
+            ZTS=CLIMR(JSTGLO+JROF-1,NP1,IPARMAL)*ZPOID1 &
+             & +CLIMR(JSTGLO+JROF-1,NP2,IPARMAL)*ZPOID2  
+          ELSE
+            ZTS=CLIMR(JSTGLO+JROF-1,NP2,IPARMAL)
+          ENDIF
+
+          IF   (JGRIBC == 66) THEN
+            SD_VF(JROF,YSD_VF%YLAIL%MP,IBL)  =ZTS
+          ELSEIF (JGRIBC == 67) THEN
+            SD_VF(JROF,YSD_VF%YLAIH%MP,IBL)  =ZTS
+          ENDIF
+
+        ENDDO
+      ENDIF
+    ENDDO
+  ENDIF
+
 
   IF(NACTAERO > 0) THEN
     DO JGRIBC=210031,210042
@@ -930,13 +987,20 @@ DO JSTGLO=1,NGPTOT,NPROMA
         ZLAT = GELAT(JSTGLO+JROF-1)*ZR2D 
         IF( ZLAT <= 30.0_JPRB .AND. ZLAT >= -30.0_JPRB ) THEN ! 30N-30S 
           ZTS=SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT  ! degC -> K
+          ZSTL=SP_OM(JROF,5,YSP_OM%YTO%MP,IBL) + RTT
         ELSEIF( ( ZLAT >= -40.0_JPRB .AND. ZLAT < -30.0_JPRB ) .OR. &
               & ( ZLAT >  30.0_JPRB .AND. ZLAT <=  40.0_JPRB ) ) THEN
           ZW = (40.0_JPRB - ABS(ZLAT)) / 10.0_JPRB
           ZTS = (1.0_JPRB-ZW) * ( SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) + RTT ) &
               & + ZW * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
+          ZSTL=ZW * ( SP_OM(JROF,5,YSP_OM%YTO%MP,IBL) + RTT ) &
+              & + (1.0_JPRB-ZW) * CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
         ELSE
           ZTS=CLIMR(JSTGLO+JROF-1,NP2,IPAR139)
+          IF (ZTS == 19591204.0_JPRB)THEN
+            ZTS=SP_RR(JROF,YSP_RR%YT%MP,IBL)
+          ENDIF
+          ZSTL=ZTS
           SP_OM(JROF,1,YSP_OM%YTO%MP,IBL) = ZTS - RTT
         ENDIF  
         ZCI=CLIMR(JSTGLO+JROF-1,NP2,IPAR31)
@@ -980,7 +1044,6 @@ DO JSTGLO=1,NGPTOT,NPROMA
         SP_SB(JROF,4,YSP_SB%YT%MP,IBL)=SD_VF(JROF,YSD_VF%YCI%MP,IBL)*SP_SB(JROF,4,YSP_SB%YTL%MP,IBL)+ &
          & (1.-SD_VF(JROF,YSD_VF%YCI%MP,IBL))*SD_VF(JROF,YSD_VF%YSST%MP,IBL)  
         SP_RR(JROF,YSP_RR%YT%MP,IBL)    =SP_SB(JROF,1,YSP_SB%YT%MP,IBL)
-
       ELSE
 !    SEA TO SEA OR SEA-ICE TO SEA
 !       increase SKIN with same amount as SST
@@ -995,10 +1058,17 @@ DO JSTGLO=1,NGPTOT,NPROMA
         ENDIF
         SD_VF(JROF,YSD_VF%YSST%MP,IBL)     =ZTS
         SP_RR(JROF,YSP_RR%YT%MP,IBL)    =SP_RR(JROF,YSP_RR%YT%MP,IBL)+ZDSST0
-        SP_SB(JROF,1,YSP_SB%YT%MP,IBL)=ZTS
-        SP_SB(JROF,2,YSP_SB%YT%MP,IBL)=ZTS
-        SP_SB(JROF,3,YSP_SB%YT%MP,IBL)=ZTS
-        SP_SB(JROF,4,YSP_SB%YT%MP,IBL)=ZTS
+        IF(LEOCML) THEN ! For KPP in VAREPS
+          SP_SB(JROF,1,YSP_SB%YT%MP,IBL)=ZSTL
+          SP_SB(JROF,2,YSP_SB%YT%MP,IBL)=ZSTL
+          SP_SB(JROF,3,YSP_SB%YT%MP,IBL)=ZSTL
+          SP_SB(JROF,4,YSP_SB%YT%MP,IBL)=ZSTL
+        ELSE
+          SP_SB(JROF,1,YSP_SB%YT%MP,IBL)=ZTS
+          SP_SB(JROF,2,YSP_SB%YT%MP,IBL)=ZTS
+          SP_SB(JROF,3,YSP_SB%YT%MP,IBL)=ZTS
+          SP_SB(JROF,4,YSP_SB%YT%MP,IBL)=ZTS
+        ENDIF
         SP_SB(JROF,1,YSP_SB%YTL%MP,IBL)=ZRTFREEZSICE
         SP_SB(JROF,2,YSP_SB%YTL%MP,IBL)=ZRTFREEZSICE
         SP_SB(JROF,3,YSP_SB%YTL%MP,IBL)=ZRTFREEZSICE

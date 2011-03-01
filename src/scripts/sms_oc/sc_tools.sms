@@ -1,0 +1,89 @@
+%manual
+DESCRIPTION
+
+  sc_tools - Build the absolutes for seasonal utilities on supercomputer
+
+DEPENDS ON
+
+  setup
+
+CONSOLE
+
+  Do NOT run without permission from MetApps or the Seasonal team,
+  since it overwrites the operational binaries.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+
+# Note that "$EMOSLIB" is not always set on the sc, and sometimes simply
+# takes the current default version. Thus rebuilding any general
+# utility which uses $EMOSLIB would have the potential to change the system.
+# ELIB should always be defined correctly, so we use it instead.
+#
+emoslib="-L $ELIB -lemos.R64.D64.I32"
+
+#=============================================
+#  1. Compile and link the absolute for mmcalc
+#=============================================
+
+if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
+  xlf90 -O3 -qstrict $OCUTILS_SRC/mmcalc.f -qfixed -qrealsize=8 -b64 -o $OCUTILS/mmcalc.exe $emoslib $ECLIB
+else
+  echo "ERROR: wrong architecture: $ARCH"
+  exit 1
+fi
+
+#===============================================
+#  2. Compile and link the absolute for smmacalc
+#===============================================
+
+if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
+  xlf90  $OCUTILS_SRC/smmacalc.f -qfixed -O3 -qrealsize=8 -b64 -o $OCUTILS/smmacalc.exe $emoslib $ECLIB
+else
+  echo "ERROR: wrong architecture: $ARCH"
+  exit 1
+fi
+
+#==================================================
+#  3. Compile and link the absolutes for tcyc calc.
+#==================================================
+
+if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
+  for f in traj_atl traj_nin traj_npac traj_shem
+  do
+    xlf90 $OCUTILS_SRC/"$f".f -qfixed -b64 -o $OCUTILS/"$f".exe
+  done 
+  xlf90 $OCUTILS_SRC/storm.F -qrealsize=8 -qsuffix=f=F -qfixed -O3 -qstrict -b64 -o $OCUTILS/storm.exe $emoslib $ECLIB
+else
+  echo "ERROR: wrong architecture: $ARCH"
+  exit 1
+fi
+
+#====================================================
+#  4. Compile and link the absolute for t2m recoding.
+#====================================================
+
+if [[ $ARCH = @(ibm_power*|rs6000) ]] ; then
+  for f in t2xrecode
+  do
+    xlf90 $OCUTILS_SRC/"$f".f -qrealsize=8 -qfixed -b64 -o $OCUTILS/"$f".exe $emoslib $ECLIB
+  done 
+else
+  echo "ERROR: wrong architecture: $ARCH"
+  exit 1
+fi
+
+%include <endt.h>
+%include <step2.h>

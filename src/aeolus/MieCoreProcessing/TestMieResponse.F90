@@ -14,6 +14,8 @@ program TestMieResponse
   !       14-Feb-2007  P. Poli    Remove tobs input
   !       03-Dec-2007  P. Poli    Re-introduce tobs input
   !       28-Jan-2008  J. de Kloe added optional input of test datafile
+  !       07-May-2010  J. de Kloe hardcoded weight_col20 to the value of 1.0
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -46,6 +48,7 @@ program TestMieResponse
   real(FAdoxy), dimension(1:numUsefulACCDCols) :: tobs    ! input
   real(FAdoxy), dimension(1:numACCDCols) :: accd          ! input
   logical        :: isMeas                                ! input
+  real(FAdoxy)   :: weight_col20                          ! input
   real(FAdoxy)   :: PeakLoc,FWHM,Offset,OffsetSub, &
                     PeakHeight,ResErr ! output
   logical        :: ValFlag                               ! output
@@ -72,6 +75,11 @@ program TestMieResponse
   ! this switch enables tripod-obscuration correction for measurements
   ! (it is not needed for internal reference pulses!)
   isMeas             = .false.
+
+  weight_col20 = 1._FAdoxy 
+  ! This number is hardcoded for this test. It will be taken 
+  ! from the Aux_Par_2B parameter file for the real processing
+
   !  #]
   !  #[ define test data
   nr_of_arguments = iargc_aeolus()
@@ -114,7 +122,7 @@ program TestMieResponse
                           NonLinOptThresh, MaxItNonLinOpt, &
                           NumSpecSubSamp, tobs, accd, PeakLoc, FWHM, &
                           Offset, OffsetSub, PeakHeight, ValFlag, ResErr, &
-                          isMeas, NumIt, error_flag)
+                          isMeas, weight_col20, NumIt, error_flag)
 
   print *,"results:"
   print *,"REALACC(12)"

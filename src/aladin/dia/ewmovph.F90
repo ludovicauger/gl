@@ -37,14 +37,15 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NPPPSH
 USE YOMCT0   , ONLY : NPROC
-USE YOMDIM   , ONLY :     NDGUNG   ,NDGUXG   ,NDLUNG   ,&
- & NDLUXG   ,NDLON  
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDLON  
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
 USE YOMWM    , ONLY : FTHSOR
 USE YOMGEM   , ONLY : NGPTOTG  ,NGPTOT
 USE YOMMP    , ONLY : MYPROC
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -62,10 +63,15 @@ LOGICAL :: LLOPEN
 REAL(KIND=JPRB) :: ZEPS, ZMAX, ZMIN, ZRA, ZRB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "wmovieh.intfb.h"
 #include "wrimoph.intfb.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EWMOVPH',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IOPROC=1
 
 !     RECV GLOBAL FIELDS ZFTHSORG
@@ -121,5 +127,7 @@ IF (MYPROC == IOPROC) THEN
   CALL WRIMOPH(NSTEP,TSTEP,ILEV,CLCOMM,IBITS,ICOMPRESS,ZRA,&
    & ZRB,ISHORT,I_KGPTOTA,NPPPSH)  
 ENDIF
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EWMOVPH',1,ZHOOK_HANDLE)
 END SUBROUTINE EWMOVPH

@@ -1,6 +1,5 @@
 !option! -O extendreorder
 SUBROUTINE EJGHCORI(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE)
-  
 
 !**** *EJGHCORI*   - DIVISION OF NORMALISED BACKGROUND ERRORS
 !                   IN SPECTRAL SPACE, FOR A GIVEN ZONAL WAVENUMBER,
@@ -53,6 +52,7 @@ SUBROUTINE EJGHCORI(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE)
 !        C. Soci     04-10-08  CY29 phasing - (LSYNCSTATS added)
 !        B. Chapnik  06-03-03  CY30R2 phasing
 !        R. El kathib 09-08-28 Optimizations.   
+!        O. Spaniel  10-09-28  CY37 phasing.   
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,6 +64,8 @@ USE YOMMP    , ONLY : MYLEVS, NPSP
 USE YEMLAP   , ONLY : MVALUE
 USE YOMGSTATS, ONLY : LSYNCSTATS
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 LOGICAL           ,INTENT(IN)    :: LDTOUQ
@@ -72,20 +74,25 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP2D(:,:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNVALUE(:) 
-! === END OF INTERFACE BLOCK ===
 
-INTEGER(KIND=JPIM) :: IKSTAR, ILV, IM, IN, JLV, JNM, JFIELD, IPTJB
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: IKSTAR, IN, JLV, JNM, JFIELD, IPTJB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "fkstar.h"
 
-!-----------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EJGHCORI',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*    1.    DIVISION BY SQRT OF HORIZONTAL INVERSE CORRELATIONS
 !           ---------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EJGHCORI',0,ZHOOK_HANDLE)
+
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1096,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JNM,IN,IM,IKSTAR,JLV,ILV)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JNM,IN,IKSTAR,JLV)
 DO JFIELD=1,N_SPJB_VARS
   IPTJB=SPJB_VARS_INFO(JFIELD)%IPTJB
 
@@ -110,6 +117,5 @@ ENDDO
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1096,1)
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('EJGHCORI',1,ZHOOK_HANDLE)
 END SUBROUTINE EJGHCORI

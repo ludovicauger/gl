@@ -35,15 +35,21 @@ module ProfileInterpolate
   !    16-Oct-2007 J. de Kloe added handling for cases with zero or 1
   !                           valid datapoints in the profile
   !    04-Feb-2009 J. de Kloe added get_arrays() and get_profile_size()
-  !
+  !    15-Jul-2009 J. de Kloe added a safety check before entering
+  !                           the spline initialisation
+  !    31-Mar-2010 J. de Kloe added subroutines AsciiWriteProfile
+  !                           and PrintProfile
   !---------------------------------------------------
   !  #]
   !  #[ Used modules
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Interp1, only: Spline_Init
-  USE ErrorHandler, only: no_error, error_programming, error_allocate
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
+  USE ErrorHandler, only: no_error, error_programming, error_allocate, &
+                          error_writing_file
   USE numerics, only: r8_, missing_indicator_real, missing_real,&
        is_NaN, is_PosInf, is_NegInf
+  USE LunManager, only: fileunit_stdout
   !  #]
   !  #[ Variables, types and parameters
 
@@ -232,6 +238,20 @@ contains
     nullify(profile%b,profile%c,profile%d)
 
     if(profile%interpolation_type .eq. interp_type_spline) then
+       ! sanity check
+       do i=1,n_valid_points
+          if (missing_real(profile%data(i))) then
+             print *,"ERROR in init_profile:"
+             print *,"The current implementation of spline interpolation"
+             print *,"cannot gracefully handle missing data within the "
+             print *,"profile to be interpolated !!!!"
+             print *,"Please switch on the SkipMissingData switch to"
+             print *,"prevent these numbers from entering the spline algorithm"
+             error_flag = error_programming
+             return
+          end if
+       end do
+
        IF (n_valid_points .le. 1) THEN
           ! we have not enough valid data in this case
           ! to do a usefull spline interpolation
@@ -392,6 +412,175 @@ contains
 
   end subroutine delete_profile
     !  #]
+  subroutine AsciiWriteProfile(profile,fileunit,prefix,PrintAll,error_flag)
+    !  #[
+    type(profile_type), intent(in)  :: profile    ! input
+    integer,            intent(in)  :: fileunit   ! input
+    character(len=*),   intent(in)  :: prefix     ! input
+    logical,            intent(in)  :: PrintAll   ! input
+    integer,            intent(out) :: error_flag ! output
+
+    ! local variables
+    integer :: i,s,step
+    character(len=256) :: txt
+    character(len=256) :: txt2
+    character(len=256) :: txt3
+    character(len=256) :: txt4
+
+    ! init
+    error_flag = no_error
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    ! check the canary !
+    if (profile%struct_was_properly_initialised .ne. profile_canary) then
+       ! profile%verbosity is also undefined now, so I cannot use this here
+       call logmsg(log_warn,&
+            "WARNING: this profile was not properly initialised "//&
+            "for profile: "//trim(profile%name)//"; not printing it ....")
+       return
+    end if
+
+    write(txt,*,err=998) profile%size
+    write(fileunit,"(a)",err=999) trim(prefix)//&
+         "%size                   = "//trim(adjustl(txt))
+
+    s=profile%size
+    if (PrintAll .or. (s .le. 1)) then
+       step=1
+    else
+       step = s - 1
+    end if
+    DO i=1,step
+       write(txt,*,err=998) i
+       write(txt2,*,err=998) profile%z(i)
+       write(txt3,*,err=998) profile%data(i)
+
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "%z("//trim(adjustl(txt))//") = "//trim(adjustl(txt2))//&
+            "; "//trim(prefix)//&
+            "%data("//trim(adjustl(txt))//") = "//trim(adjustl(txt3))
+    END DO
+
+    write(txt,*,err=998) profile%last_used_level
+    write(fileunit,"(a)",err=999) trim(prefix)//&
+         "%last_used_level        = "//trim(adjustl(txt))
+
+    write(txt,*,err=998) profile%last_used_z
+    write(fileunit,"(a)",err=999) trim(prefix)//&
+         "%last_used_z            = "//trim(adjustl(txt))
+
+    write(txt,*,err=998) profile%interpolation_type
+    write(fileunit,"(a)",err=999) trim(prefix)//&
+         "%interpolation_type     = "//trim(adjustl(txt))
+!todo: add select-case here
+
+    if (profile%interpolation_type .eq. interp_type_spline) then
+       IF (associated(profile%b)) THEN
+          s=size(profile%b)
+          if (PrintAll .or. (s .le. 1)) then
+             step=1
+          else
+             step = s - 1
+          end if
+          DO i=1,step
+             write(txt, *,err=998) i
+             write(txt2,*,err=998) profile%b(i)
+             write(txt3,*,err=998) profile%c(i)
+             write(txt4,*,err=998) profile%d(i)
+
+             write(fileunit,"(a)",err=999) &
+                  trim(prefix)//"%b("//trim(adjustl(txt))//") = "//&
+                  trim(adjustl(txt2))//&
+                  "; "//trim(prefix)//"c("//trim(adjustl(txt))//") = "//&
+                  trim(adjustl(txt3))//&
+                  "; "//trim(prefix)//"d("//trim(adjustl(txt))//") = "//&
+                  trim(adjustl(txt4))
+          END DO
+       ELSE
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//"b [seems not associated]"
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//"c [seems not associated]"
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//"d [seems not associated]"
+       END IF
+    end if
+
+    write(txt,*,err=998) profile%extrapolation_type_up
+    write(fileunit,"(a)",err=999) trim(prefix)//&
+         "%extrapolation_type_up   = "//trim(adjustl(txt))
+!todo: add select-case here
+
+    write(txt,*,err=998) profile%extrapolation_type_down
+    write(fileunit,"(a)",err=999) trim(prefix)//&
+         "%extrapolation_type_down = "//trim(adjustl(txt))
+!todo: add select-case here
+
+    write(txt,*,err=998) profile%max_extrapolation_z
+    write(fileunit,"(a)",err=999) trim(prefix)//&
+         "%max_extrapolation_z     = "//trim(adjustl(txt))
+
+    write(txt,*,err=998) profile%min_extrapolation_z
+    write(fileunit,"(a)",err=999) trim(prefix)//&
+         "%min_extrapolation_z     = "//trim(adjustl(txt))
+
+    write(txt,*,err=998) profile%z_scale_down
+    write(fileunit,"(a)",err=999) trim(prefix)//&
+         "%z_scale_down            = "//trim(adjustl(txt))
+
+    write(txt,*,err=998) profile%z_scale_up
+    write(fileunit,"(a)",err=999) trim(prefix)//&
+         "%z_scale_up              = "//trim(adjustl(txt))
+
+    if (profile%IsDirectionData) then
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "%IsDirectionData         = .true."
+    else
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "%IsDirectionData         = .false."
+    end if
+
+    write(txt,*,err=998) profile%DirectionJump
+    write(fileunit,"(a)",err=999) trim(prefix)//&
+         "%DirectionJump           = "//trim(adjustl(txt))
+
+    write(fileunit,"(a)",err=999) trim(prefix)//&
+         "%name                    = "//trim(profile%name)
+
+    write(txt,*,err=998) profile%verbosity
+    write(fileunit,"(a)",err=999) trim(prefix)//&
+         "%verbosity               = "//trim(adjustl(txt))
+!todo: add select-case here
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    return
+
+998 call logmsg(log_error,"ERROR in AsciiWriteProfile: "//&
+                "error while converting number to text")
+    error_flag = error_writing_file
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWriteProfile: "//&
+                "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWriteProfile
+    !  #]
+  subroutine PrintProfile(profile,prefix,PrintAll,error_flag)
+    !  #[
+    type(profile_type), intent(in)  :: profile    ! input
+    character(len=*),   intent(in)  :: prefix     ! input
+    logical,            intent(in)  :: PrintAll   ! input
+    integer,            intent(out) :: error_flag ! output
+
+    call AsciiWriteProfile(profile,fileunit_stdout,prefix,PrintAll,error_flag)
+
+  end subroutine PrintProfile
+    !  #]
+! todo: phase out this old style print routine
   subroutine print_profile(profile)
     !  #[
 
@@ -1124,7 +1313,7 @@ contains
     end if
 
     if (size(data) .ne. profile%size) then
-       print *,"ERROR in get_data_array():"
+       print *,"ERROR in get_arrays():"
        print *,"ERROR: provided z and data arrays must have proper size!"
        print *,"profile: "//trim(profile%name)
        print *,"profile size is: ",profile%size

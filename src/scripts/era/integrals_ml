@@ -1,0 +1,165 @@
+:
+#integrals_ml                version:  20020920
+set  -euxv
+
+#=======================================================================
+#
+#     Script monthlyMean     
+#     ------------------    
+#                         
+#     Purpose     : Vertical integrals of model level fields. 
+#     -------              
+#                               
+#     Usage       : increments_ml  
+#     -----                    
+#                                            
+#     Parameters  : none.
+#
+#                                                                
+#=======================================================================
+set +v
+
+#PPDIR is the directory for readymade Legendre transforms.
+export CONFIG_INTERP=FILEIO
+export PPDIR=/var/tmp/mars/ppdir/sgimips6
+
+#=======================================================================
+#   Determine year, month and experiment
+#=======================================================================
+eomdate=$( newdate  $BASETIME  -24 )
+  YYYY=$( substring  $eomdate  1  4 )
+    MM=$( substring  $eomdate  5  6 )
+
+#======================================================================
+#   Some directories and environment variables
+#======================================================================
+
+MoS=/era/data/bin/MonthlySuite
+DaD=$ERAPRODUCTS/$EXPVER/endmonth/da
+
+#=======================================================================
+#   Define in- and out-files
+#=======================================================================
+# The input model level files (ML) should contain both SH and GG fields.
+ML_A1=${EXPVER}_anml_${YYYY}${MM}_00Z+00
+ML_A2=${EXPVER}_anml_${YYYY}${MM}_06Z+00
+ML_A3=${EXPVER}_anml_${YYYY}${MM}_12Z+00
+ML_A4=${EXPVER}_anml_${YYYY}${MM}_18Z+00
+
+VI_25=${EXPVER}_ansf_vi25_${YYYY}${MM}+00
+
+#=======================================================================
+#   calculate synoptic integrals
+#=======================================================================
+cat > namlist << End_of_Input
+ &namlist 
+        lulog=6,print=.f.,
+        mlevfile(1)='${DaD}/${ML_A1}',
+        mlevfile(2)='${DaD}/${ML_A2}',
+        mlevfile(3)='${DaD}/${ML_A3}',
+        mlevfile(4)='${DaD}/${ML_A4}',
+        year=${YYYY},month=${MM},day=01,fclen=00,      
+        vintfile='${DaD}/${VI_25}',
+ &end
+End_of_Input
+
+cat namlist
+if [[ -s ${DaD}/$VI_25 ]] ; then
+  echo ${DaD}/$VI_25 'exists already.'
+else
+  $MoS/vintegrals.x < namlist
+fi
+rm namlist
+
+#=======================================================================
+#   Calculate the synoptic divergences
+#=======================================================================
+ulimit -m 377777
+ulimit -d 377777
+ulimit -s 377777
+
+$MoS/divergence -i ${DaD}/${EXPVER}_ansf_vi25_${YYYY}${MM}+00 -o KS -u 081 -v 082 -d 101
+$MoS/divergence -i ${DaD}/${EXPVER}_ansf_vi25_${YYYY}${MM}+00 -o FS -u 083 -v 084 -d 102
+$MoS/divergence -i ${DaD}/${EXPVER}_ansf_vi25_${YYYY}${MM}+00 -o TS -u 085 -v 086 -d 103
+$MoS/divergence -i ${DaD}/${EXPVER}_ansf_vi25_${YYYY}${MM}+00 -o MS -u 087 -v 088 -d 104
+$MoS/divergence -i ${DaD}/${EXPVER}_ansf_vi25_${YYYY}${MM}+00 -o OS -u 089 -v 090 -d 105
+$MoS/divergence -i ${DaD}/${EXPVER}_ansf_vi25_${YYYY}${MM}+00 -o QS -u 091 -v 092 -d 106
+$MoS/divergence -i ${DaD}/${EXPVER}_ansf_vi25_${YYYY}${MM}+00 -o ES -u 021 -v 022 -d 107
+
+cat KS FS TS MS OS QS ES ${DaD}/${VI_25} > zzz
+mv zzz ${DaD}/${VI_25}
+rm -f ??
+
+#=======================================================================
+#   Monthly means of the synoptic integrals (incl. divergences)
+#=======================================================================
+VI_43=${EXPVER}_ansf_vi43_${YYYY}${MM}+00
+VI_71=${EXPVER}_ansf_vi71_${YYYY}${MM}+00
+cat > namome << End_of_Input
+ &namome 
+        lulog=6,print=.f.,
+        daily_file(1)='${DaD}/${VI_25}',numars=1,lev_type='ansf',
+        npar=33,
+        params=081,082,083,084,085,086,087,088,089,090,
+               091,092,093,094,095,206,137,097,098,099,
+               021,022,246,247,020,019,101,102,103,104,
+               105,106,107,
+        monthly_file43='${DaD}/${VI_43}',
+        monthly_file71='${DaD}/${VI_71}',
+        year=${YYYY},month=${MM},fclen=00,day=01,
+ &end
+End_of_Input
+
+$MoS/monthly_mean.x < namome
+
+#=======================================================================
+#   Calculate the monthly mean fluxes
+#=======================================================================
+
+ME_71=${EXPVER}_anml_mm71_${YYYY}${MM}+00
+VC_72=${EXPVER}_anml_vc72_${YYYY}${MM}+00
+VI_MO=${EXPVER}_ansf_vimo_${YYYY}${MM}+00
+
+cat > namlist << End_of_Input
+ &namovi 
+        logfile='$MoS/monvin_${YYYY}${MM}.log',
+        lulog=6,print=.f.,printio=.f.,
+        mmfile='$DaD/$ME_71',stream_mm=1071,
+        vcfile='$DaD/$VC_72',stream_vc=1072,
+        vifile='$DaD/$VI_MO',
+        year=$YYYY,month=$MM,day=01,hour=00,fclen=00,      
+ &end
+End_of_Input
+
+$MoS/movint.x < namlist
+
+#=======================================================================
+#   Calculate the monthly mean divergences
+#=======================================================================
+
+$MoS/divergence -i ${DaD}/$VI_MO -o KM -u 081 -v 082 -d 101
+$MoS/divergence -i ${DaD}/$VI_MO -o FM -u 083 -v 084 -d 102
+$MoS/divergence -i ${DaD}/$VI_MO -o TM -u 085 -v 086 -d 103
+$MoS/divergence -i ${DaD}/$VI_MO -o MM -u 087 -v 088 -d 104
+$MoS/divergence -i ${DaD}/$VI_MO -o OM -u 089 -v 090 -d 105
+$MoS/divergence -i ${DaD}/$VI_MO -o QM -u 091 -v 092 -d 106
+$MoS/divergence -i ${DaD}/$VI_MO -o EM -u 021 -v 022 -d 107
+
+$MoS/divergence -i ${DaD}/$VI_MO -o TE -u 023 -v 024 -d 108
+$MoS/divergence -i ${DaD}/$VI_MO -o QE -u 025 -v 026 -d 109
+$MoS/divergence -i ${DaD}/$VI_MO -o OE -u 027 -v 028 -d 110
+
+cat KM FM TM MM OM QM EM TE QE OE ${DaD}/$VI_MO > zzz
+mv zzz ${DaD}/$VI_MO
+rm -f ??
+
+
+#=======================================================================
+#   Copy all four to ecfs
+#=======================================================================
+ecp -o ${DaD}/${VI_25} ec:$FDBASE/clim/daily/${YYYY}/${VI_25}
+ecp -o ${DaD}/${VI_43} ec:$FDBASE/clim/monthly/${YYYY}/${VI_43}
+ecp -o ${DaD}/${VI_71} ec:$FDBASE/clim/monthly/${YYYY}/${VI_71}
+ecp -o ${DaD}/${VI_MO} ec:$FDBASE/clim/monthly/${YYYY}/${VI_MO}
+
+exit

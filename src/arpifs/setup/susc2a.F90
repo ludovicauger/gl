@@ -1,18 +1,5 @@
 SUBROUTINE SUSC2A
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLL    ,NDGSAL   ,NDGLG    , &
- & NDLUNG   ,NDLUXG     
-USE YOMCT0   , ONLY : LELAM    ,NCONF
-USE YOMGEM   , ONLY : NLOEN    
-USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND
-USE YOMVRTL  , ONLY : L801TL
-USE YEMCT0   , ONLY : NECOAD   ,NECOTL
-
-#ifdef DOC
-
 !**** *SUSC2A*  Initialize control of calc in gridpoint space (part 1)
 
 !     Purpose.
@@ -132,7 +119,17 @@ USE YEMCT0   , ONLY : NECOAD   ,NECOTL
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        S.Ivatek-S.   10-Apr-2007 NEC
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGLL    ,NDGSAL   ,NDGLG    , &
+ & NDLUNG   ,NDLUXG     
+USE YOMCT0   , ONLY : LELAM    ,NCONF
+USE YOMGEM   , ONLY : NLOEN    
+USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND
+USE YOMVRTL  , ONLY : L801TL
+USE YEMCT0   , ONLY : NECOAD   ,NECOTL
 
 IMPLICIT NONE
 

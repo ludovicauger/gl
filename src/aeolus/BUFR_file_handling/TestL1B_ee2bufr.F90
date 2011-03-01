@@ -12,22 +12,27 @@ program TestL1B_ee2bufr
   !
   !    14-Dec-2006 D. Tan     REALACC(6) for data after section 3
   !    16-Jan-2008 J. de Kloe phase out integer kind i_
+  !    01-Apr-2009 J. de Kloe changed eps to have a value of 1e-6 in stead of 1e-7
+  !    02-Apr-2009 J. de Kloe fix 3 bugs (found by David): index for values array 
+  !                           actually used index i in stead of ivalue which
+  !                           caused the missing test to test the wrong value!
+  !    23-Apr-2009 J. de Kloe fixes for 64-bit linux
+  !    07-Apr-2010 D. Tan     Adapt to new L1B_BufrUtil interfaces
+  !
   !  #]
   !---------------------------------
   ! --- declarations
   !  #[ Modules used
   USE ErrorHandler, only: no_error, program_abort, error_cmdline_options
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-
+  USE Numerics, only: i4_
   USE L1B_BufrUtil, only: r8_, rvind, &
                           jsec0, jsec1, jsec2, jsec3, jsec4, kelem, kvals, &
                           ksec0, ksec1, ksec2, ksec3, ksec4, &
                           ktdlst_size,ktdlst, &
                           key, &
-                          kbufr, jbufl, &
-                          cvals, cvals, &
-                          cnames, cunits, &
-                          values, &
+                          jbufl, &
+                          NMAX_OBS_SUBSET, &
                           NELEMENTS_L1B_HEAD, &
                           NELEMENTS_L1B_OBS, &
                           NELEMENTS_L1B_MEAS
@@ -37,32 +42,41 @@ program TestL1B_ee2bufr
   implicit none
 
   ! constants
-  integer, parameter :: jbyte      = 2048000, &
-                        jsup       = 9
+  integer(i4_), parameter :: jbyte = 2048000, &
+                             jsup  = 9
 
-  real(r8_), parameter :: eps      = 10.E-8
+  real(r8_), parameter :: eps   = 1.e-6_r8_
 
   ! local variables
-  integer ::             ksup(JSUP)
-  integer  ::            ktdexp(kelem)
+  integer(i4_) :: ksup(JSUP)
+  integer(i4_) :: ktdexp(kelem)
+  real(r8_)    :: val
 
-  integer :: error_flag, &
-             i, istring, ivalue, &
+  integer :: i, istring, ivalue, &
              no_element_start, &
              no_element_end, &
              imeasurement, &
              nr_of_arguments, &
-             iunit_bufr, &
              imessage, &
              isubset, &
-             kbufr_size_byte, &
-             kbufr_size_word, &
-             ktdexp_size 
-
+             error_flag
+  integer(i4_) :: iunit_bufr, &
+                  kbufr_size_byte, &
+                  kbufr_size_word, &
+                  ktdexp_size, &
+                  bufr_error_flag
 
   character(len=256) :: filename, &      ! without extension
                         filename_bufr, & ! with    extension 
                         carg
+
+  ! Arrays previously in L1B_BufrUtil.
+  ! Possible TODO: make allocatable or migrate to BufrMessageType?
+  integer(i4_) ::       kbufr(jbufl)
+  character(len=80)::   cvals(NMAX_OBS_SUBSET)
+  character(len=64)::   cnames(kelem)
+  character(len=24)::   cunits(kelem)
+  real(r8_)::           values(kvals)
 
   !  #]
   ! --- main
@@ -84,49 +98,46 @@ program TestL1B_ee2bufr
   !  #[ 2.0 open file
   filename_bufr = trim( filename )//".BUFR"
 
-  call pbopen(iunit_bufr,filename_bufr,'R',error_flag)
-  if(error_flag.ne.0) then
+  call pbopen(iunit_bufr,filename_bufr,'R',bufr_error_flag)
+  if(bufr_error_flag.ne.0) then
     print*,'Open error on ', filename_bufr
     stop 2
   end if
   !  #]
   !  #[ 3.0 read requested message
-  if (.not. allocated(kbufr)) allocate(kbufr(jbufl))
+
   do i=1,imessage
-    call pbbufr(iunit_bufr, kbufr, JBYTE, kbufr_size_byte, error_flag)
-    if(error_flag.lt.0) then
+    call pbbufr(iunit_bufr, kbufr, JBYTE, kbufr_size_byte, bufr_error_flag)
+    if(bufr_error_flag.lt.0) then
       print*,'Read error on ', filename_bufr
       stop 2
     end if
   enddo
   !  #]
   !  #[ 4.0 decode message
-  kbufr_size_word = kbufr_size_byte / 4 + 1
+  kbufr_size_word = kbufr_size_byte/4_i4_ + 1_i4_
 
   ! 4.1 sections
-  call bus012(kbufr_size_word, kbufr, ksup, ksec0, ksec1, ksec2, error_flag)
-  if(error_flag.ne.0) then
-    print*,'error bus012 ', error_flag
+  call bus012(kbufr_size_word,kbufr,ksup,ksec0,ksec1,ksec2,bufr_error_flag)
+  if(bufr_error_flag.ne.0) then
+    print*,'error bus012 ', bufr_error_flag
     stop 2
   end if
 
   ! 4.2 message
-  if (.not. allocated(values)) allocate(values(kvals))
-  if (.not. allocated(cvals)) allocate(cvals(kvals))
-  if (.not. allocated(cnames)) allocate(cnames(kelem))
-  if (.not. allocated(cunits)) allocate(cunits(kelem))
-  call bufrex(kbufr_size_word, kbufr, ksup, ksec0, ksec1, ksec2, ksec3, ksec4, &
-              kelem, cnames, cunits, kvals, values, cvals, & 
-              error_flag)
-  if(error_flag.ne.0) then
-    print*,'error bufrex ', error_flag
+
+  call bufrex(kbufr_size_word,kbufr,ksup,ksec0,ksec1,ksec2,ksec3,ksec4, &
+              kelem,cnames,cunits,kvals,values,cvals, & 
+              bufr_error_flag)
+  if(bufr_error_flag.ne.0) then
+    print*,'error bufrex ', bufr_error_flag
     stop 2
   end if
 
   ! 4.3 descriptor list
-  call busel(ktdlst_size, ktdlst, ktdexp_size, ktdexp, error_flag) 
-  if(error_flag.ne.0) then
-    print*,'error busel ', error_flag
+  call busel(ktdlst_size, ktdlst, ktdexp_size, ktdexp, bufr_error_flag) 
+  if(bufr_error_flag.ne.0) then
+    print*,'error busel ', bufr_error_flag
     stop 2
   end if
   !  #]
@@ -139,7 +150,7 @@ program TestL1B_ee2bufr
   call buprs1(ksec1)
 
   ! 5.3 section 2
-  call buukey(ksec1, ksec2, key, ksup, error_flag)
+  call buukey(ksec1, ksec2, key, ksup, bufr_error_flag)
 
   call buprs2(ksup, key)
 
@@ -174,15 +185,16 @@ program TestL1B_ee2bufr
   do i=no_element_start,no_element_end
 
     ivalue = (isubset-1)*kelem + i
+    val    = values(ivalue)
 
     if ( cunits(i)(1:8) == 'CCITTIA5' ) then 
-      istring = int(values(ivalue) )/1000
+      istring = int(val)/1000
       write(*, 102 ) i, cnames(i), cunits(i), cvals(istring)
     else
-      if (values(ivalue) >= rvind-eps .and. values(i) <= rvind+eps) then
+      if (val >= rvind-eps .and. val <= rvind+eps) then
         write(*, 101 ) i, cnames(i), cunits(i)
       else
-        write(*, 100 ) i, cnames(i), cunits(i), values(ivalue)
+        write(*, 100 ) i, cnames(i), cunits(i), val
       end if
     endif
 
@@ -207,15 +219,16 @@ program TestL1B_ee2bufr
   do i=no_element_start,no_element_end
 
     ivalue = (isubset-1)*kelem + i
+    val    = values(ivalue)
 
     if ( cunits(i)(1:4) .EQ. 'CCIT' ) then 
-      istring = ( int(values(ivalue))-32 )/1000
+      istring = ( int(val)-32 )/1000
       write(*, 102 ) i, cnames(i), cunits(i), cvals(istring)
     else
-      if (values(ivalue) >= rvind-eps .and. values(i) <= rvind+eps) then
+      if (val >= rvind-eps .and. val <= rvind+eps) then
         write(*, 101 ) i, cnames(i), cunits(i)
       else
-        write(*, 100 ) i, cnames(i), cunits(i), values(ivalue)
+        write(*, 100 ) i, cnames(i), cunits(i), val
       end if
     endif
 
@@ -239,15 +252,16 @@ program TestL1B_ee2bufr
   do i=no_element_start,no_element_end
 
     ivalue = (isubset-1)*kelem + i
+    val    = values(ivalue)
 
     if ( cunits(i)(1:4) .EQ. 'CCIT' ) then 
-      istring = ( int(values(ivalue))-32 )/1000
+      istring = ( int(val)-32 )/1000
       write(*, 102 ) i, cnames(i), cunits(i), cvals(istring)
     else
-      if (values(ivalue) >= rvind-eps .and. values(i) <= rvind+eps) then
+      if (val >= rvind-eps .and. val <= rvind+eps) then
         write(*, 101 ) i, cnames(i), cunits(i)
       else
-        write(*, 100 ) i, cnames(i), cunits(i), values(ivalue)
+        write(*, 100 ) i, cnames(i), cunits(i), val
       end if
     endif
 
@@ -256,8 +270,8 @@ program TestL1B_ee2bufr
   write(*, *) "ENDREALACC"
   !  #]
   !  #[ 6.0 close file
-  call pbclose(iunit_bufr,error_flag)
-  if(error_flag.ne.0) then
+  call pbclose(iunit_bufr,bufr_error_flag)
+  if(bufr_error_flag.ne.0) then
     print*,'Close error on ', filename_bufr
     stop 2
   end if

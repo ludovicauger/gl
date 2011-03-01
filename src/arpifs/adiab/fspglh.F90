@@ -49,17 +49,16 @@ SUBROUTINE FSPGLH(KM,KMLOC,KSL,KDGL,KFIELDS,PFIELD,&
 !     Modifications.
 !     --------------
 !        Original : 00-10-26
-!        A.Untch+P. Bechtold 26-Oct-2008 switch off Rayl friction with non-oro GWD
+!        P. Bechtold 26-Oct-2008  non-oro GWD (LEGWWMS)
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LRFRIC
+USE YOMCT0   , ONLY : LSLAG    ,LRFRIC
 USE YOMLEG   , ONLY : R1MU2
 USE YOMMP    , ONLY : MYLEVS
 USE YOMDYN   , ONLY : RKRF     ,TSTEP
-USE YOMDIM   , ONLY : NSMAX
 USE YOEPHY   , ONLY : LEGWWMS
 
 !     ------------------------------------------------------------------
@@ -86,7 +85,7 @@ INTEGER(KIND=JPIM)               :: KFLDPTRSC(KFLDSC) ! Argument NOT used
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZCOS2,ZSIN2
+REAL(KIND=JPRB) :: ZCOS2
 INTEGER(KIND=JPIM) :: JGL,JLEV,IR,ILEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -98,8 +97,8 @@ IF (LHOOK) CALL DR_HOOK('FSPGLH',0,ZHOOK_HANDLE)
 
 !*       1.1.1  RAYLEIGH FRICTION ON U ( FOR M=0 ONLY)
 
-IF (LEGWWMS.AND.NSMAX<800) THEN
-  IF(LRFRIC .AND. LSLAG .AND. NCONF == 1) THEN
+IF (LEGWWMS) THEN
+  IF(LRFRIC .AND. LSLAG) THEN
     IF(KM == 0) THEN
       DO JGL=KSL,KDGL-KSL+1
         ZCOS2 = R1MU2(JGL)**6

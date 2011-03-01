@@ -17,6 +17,7 @@ Subroutine rttov_iniscatt_tl (&
       & transmission_tl,   &! in
       & calcemiss,         &! in
       & usenewcld,         &! in
+      & usercfrac,         &! in
       & angles,            &! out
       & scatt_aux,         &! inout
       & scatt_aux_tl)       ! inout 
@@ -54,6 +55,7 @@ Subroutine rttov_iniscatt_tl (&
   !   1.8    11/2007      RTTOV9 / cleanup    (A. Geer) 
   !   1.9    03/2008      Revised cloud partitioning (A. Geer)  
   !   1.10   03/2009      Safety check on cloud fraction (A. Geer)
+  !   1.11   11/2009      User may supply average cloud fraction (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -101,6 +103,7 @@ Subroutine rttov_iniscatt_tl (&
   Integer (Kind=jpim), Intent (in) :: lprofiles   (nchannels) ! Profile indices
   Logical            , Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
   Logical            , Intent (in) :: usenewcld               ! New or old cloud partition
+  Logical            , Intent (in) :: usercfrac               ! User has supplied cloud fraction
 
   Type (profile_Type),        Intent (in)    :: profiles        (nprofiles)   ! Atmospheric profiles
   Type (profile_Type),        Intent (in)    :: profiles_tl     (nprofiles)   ! Atmospheric profiles
@@ -516,6 +519,14 @@ Subroutine rttov_iniscatt_tl (&
 
     Do iprof = 1, nprofiles  
 
+      if( usercfrac ) then
+
+        !* User-supplied cloud fraction
+        scatt_aux    % cfrac (iprof) = cld_profiles    (iprof) % cfrac
+        scatt_aux_tl % cfrac (iprof) = cld_profiles_tl (iprof) % cfrac
+
+      else
+
       !* Partial column of hydrometeors in g/m^2
       hydro_weights(:) = &
         & ( scatt_aux % rain (iprof,:) + scatt_aux % sp (iprof,:) &
@@ -562,6 +573,8 @@ Subroutine rttov_iniscatt_tl (&
         scatt_aux_tl % cfrac (iprof) = 0.0_JPRB
       endif
 
+      endif
+ 
       !* Partition all cloud and rain into the cloudy column
       If (scatt_aux % cfrac (iprof) > ccthres) Then
 

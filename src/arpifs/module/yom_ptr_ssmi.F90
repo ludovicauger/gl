@@ -4,7 +4,7 @@ MODULE YOM_PTR_SSMI
 
 !     P. Bauer, P. Lopez, E. Moreau, D. Salmond   ECMWF    May 2004
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

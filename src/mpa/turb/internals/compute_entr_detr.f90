@@ -1,9 +1,11 @@
-!         #############################################################
-          SUBROUTINE COMPUTE_ENTR_DETR(OTEST,OTESTLCL,&
-                            HFRAC_ICE,PFRAC_ICE,KK,PPABSM,PZZ,PDZZ,&
+!     ######spl
+          SUBROUTINE COMPUTE_ENTR_DETR(KK,KKL,OTEST,OTESTLCL,&
+                            HFRAC_ICE,PFRAC_ICE,PPABSM,PZZ,PDZZ,&
                             PTHVM,PTHLM,PRTM,PW_UP2,&
                             PTHL_UP,PRT_UP,PLUP,&
+                            PRC_UP,PRC_MIX,      &
                             PENTR,PDETR,PBUO_INTEG)
+
           USE PARKIND1, ONLY : JPRB
           USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !         #############################################################
@@ -39,7 +41,6 @@
 !*      0. DECLARATIONS
 !          ------------
 !                         
-USE MODD_PARAMETERS
 USE MODD_CST
 !
 USE MODD_CMFSHALL
@@ -48,22 +49,20 @@ USE MODI_TH_R_FROM_THL_RT_1D
 
 USE MODE_THERMO
 
-USE MODD_BLANK
-
 IMPLICIT NONE
 !
 !                         
 !*                    1.1  Declaration of Arguments
 !
 !
-
+INTEGER,                INTENT(IN)   :: KK          ! near ground physical index
+INTEGER,                INTENT(IN)   :: KKL          ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 LOGICAL,DIMENSION(:),INTENT(INOUT)  :: OTEST ! test to see if updraft is running
 LOGICAL,DIMENSION(:),INTENT(INOUT)  :: OTESTLCL !test of condensation 
 CHARACTER*1                         :: HFRAC_ICE ! frac_ice can be compute using
                                               ! Temperature (T) or prescribed
                                               ! (Y)
 REAL, DIMENSION(:), INTENT(INOUT)   :: PFRAC_ICE ! if frac_ice is prescribed
-INTEGER,            INTENT(IN)      :: KK  ! level where E and D are computed     
 !
 !    prognostic variables at t- deltat
 !
@@ -80,6 +79,8 @@ REAL, DIMENSION(:),   INTENT(IN)     ::  PRTM      ! total mixing ratio
 REAL, DIMENSION(:,:), INTENT(INOUT)  ::  PW_UP2    ! Vertical velocity^2
 REAL, DIMENSION(:),   INTENT(IN)     ::  PTHL_UP,PRT_UP  ! updraft properties
 REAL, DIMENSION(:),   INTENT(IN)     ::  PLUP      ! LUP compute from the ground
+REAL, DIMENSION(:),   INTENT(INOUT)  ::  PRC_UP       ! Updraft cloud content 
+REAL, DIMENSION(:),   INTENT(INOUT)  ::  PRC_MIX      ! Mixture cloud content 
 REAL, DIMENSION(:),   INTENT(INOUT)  ::  PENTR     ! Mass flux entrainment of the updraft
 REAL, DIMENSION(:),   INTENT(INOUT)  ::  PDETR     ! Mass flux detrainment of the updraft
 REAL, DIMENSION(:),   INTENT(INOUT)  ::  PBUO_INTEG! Integral Buoyancy
@@ -140,7 +141,6 @@ LOGICAL, DIMENSION(SIZE(OTEST,1)) :: GTEST_LOCAL_LCL,& ! true if LCL found betwe
 !
 REAL     :: ZRDORV       ! RD/RV
 REAL     :: ZRVORD       ! RV/RD
-INTEGER  :: ILON, ITEST, IKB         !
 
 
 !----------------------------------------------------------------------------------
@@ -149,7 +149,6 @@ INTEGER  :: ILON, ITEST, IKB         !
 !                ------------------
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('COMPUTE_ENTR_DETR',0,ZHOOK_HANDLE)
-  IKB=1+JPVEXT    
 
   
   ZRDORV   = XRD / XRV   !=0.622
@@ -160,7 +159,7 @@ INTEGER  :: ILON, ITEST, IKB         !
   ZRC_ORD=0.
   ZPART_DRY=1.
   GTEST_LOCAL_LCL=.FALSE.
-  ZDZ_HALF(:) = (PZZ(:,KK+1)-PZZ(:,KK))/2.
+  ZDZ_HALF(:) = (PZZ(:,KK+KKL)-PZZ(:,KK))/2.
   ZDZ_STOP(:) = ZDZ_HALF(:)
  
   ZKIC(:)=0.1  ! starting value for critical mixed fraction for CLoudy Part
@@ -179,32 +178,34 @@ INTEGER  :: ILON, ITEST, IKB         !
   ZMIXRT(:)  = ZKIC(:) * PRTM(:)+(1. - ZKIC(:))*PRT_UP(:)
 
 ! MIXTURE FOR CLOUDY PART
-  !  Compute pressure at flux level KK and at flux Level KK+1  
+  !  Compute pressure at flux level KK and at flux Level KK+KKL 
 
 
-  ZCOPRE_MINUS_HALF(:) = ((PPABSM(:,KK)-PPABSM(:,KK-1))/PDZZ(:,KK))
-  ZCOPRE_PLUS_HALF(:) = ((PPABSM(:,KK+1)-PPABSM(:,KK))/PDZZ(:,KK+1))
+  ZCOPRE_MINUS_HALF(:) = ((PPABSM(:,KK)-PPABSM(:,KK-KKL))/PDZZ(:,KK))
+  ZCOPRE_PLUS_HALF(:) = ((PPABSM(:,KK+KKL)-PPABSM(:,KK))/PDZZ(:,KK+KKL))
      
-  ZPRE_MINUS_HALF(:)= ZCOPRE_MINUS_HALF*0.5*(PZZ(:,KK)-PZZ(:,KK-1))+PPABSM(:,KK-1)
-  ZPRE_PLUS_HALF(:) = ZCOPRE_PLUS_HALF*0.5*(PZZ(:,KK+1)-PZZ(:,KK))+PPABSM(:,KK)  
+  ZPRE_MINUS_HALF(:)= ZCOPRE_MINUS_HALF*0.5*(PZZ(:,KK)-PZZ(:,KK-KKL))+PPABSM(:,KK-KKL)
+  ZPRE_PLUS_HALF(:) = ZCOPRE_PLUS_HALF*0.5*(PZZ(:,KK+KKL)-PZZ(:,KK))+PPABSM(:,KK)  
 
 
   !  Compute non cons. var. of mixture at the mass level
+  ZRIMIX=0.
   CALL TH_R_FROM_THL_RT_1D(HFRAC_ICE,PFRAC_ICE,&
                PPABSM(:,KK),ZMIXTHL,ZMIXRT,&
-               ZTHMIX,ZRVMIX,ZRCMIX,ZRIMIX)
-             
+               ZTHMIX,ZRVMIX,PRC_MIX,ZRIMIX)
 
   ! Compute theta_v of mixture at mass level KK for KF90        
   ZTHVMIX_1(:) = ZTHMIX(:)*(1.+ZRVORD*ZRVMIX(:))/(1.+ZMIXRT(:))
 
   !  Compute non cons. var. of mixture at the flux level KK+1
+  ZRCMIX=PRC_MIX
+  ZRIMIX=0.
   CALL TH_R_FROM_THL_RT_1D(HFRAC_ICE,PFRAC_ICE,&
                ZPRE_PLUS_HALF,ZMIXTHL,ZMIXRT,&
                ZTHMIX,ZRVMIX,ZRCMIX,ZRIMIX)
              
 
-  ! compute theta_v of mixture at the flux level KK+1 for KF90       
+  ! compute theta_v of mixture at the flux level KK+KKL for KF90       
   ZTHVMIX_2(:) = ZTHMIX(:)*(1.+ZRVORD*ZRVMIX(:))/(1.+ZMIXRT(:))
 
 
@@ -217,18 +218,24 @@ INTEGER  :: ILON, ITEST, IKB         !
 
 ! THV_UP FOR DRY PART
   ! Compute theta_v of updraft at flux level KK                 
+  ZRCMIX=PRC_UP
+  ZRIMIX=0.
   CALL TH_R_FROM_THL_RT_1D(HFRAC_ICE,PFRAC_ICE,&
                ZPRE_MINUS_HALF,PTHL_UP,PRT_UP,&
                ZTHMIX,ZRVMIX,ZRCMIX,ZRIMIX)
   ZTHV_UP_F1(:) = ZTHMIX(:)*(1.+ZRVORD*ZRVMIX(:))/(1.+PRT_UP(:))
  
   ! Compute theta_v of updraft at mass level KK                 
+  ZRCMIX=PRC_UP
+  ZRIMIX=0.
   CALL TH_R_FROM_THL_RT_1D(HFRAC_ICE,PFRAC_ICE,&
                PPABSM(:,KK),PTHL_UP,PRT_UP,&
                ZTHMIX,ZRVMIX,ZRCMIX,ZRIMIX)            
   ZTHV_UP(:) = ZTHMIX(:)*(1.+ZRVORD*ZRVMIX(:))/(1.+PRT_UP(:))
 
-  ! Compute theta_v of updraft at flux level KK+1                   
+  ! Compute theta_v of updraft at flux level KK+KKL                   
+  ZRCMIX_F2=PRC_UP
+  ZRIMIX_F2=0.
   CALL TH_R_FROM_THL_RT_1D(HFRAC_ICE,PFRAC_ICE,&
                ZPRE_PLUS_HALF,PTHL_UP,PRT_UP,&
                ZTHMIX_F2,ZRVMIX_F2,ZRCMIX_F2,ZRIMIX_F2)
@@ -251,19 +258,19 @@ INTEGER  :: ILON, ITEST, IKB         !
      ZCOEFF_QSAT(:) = (ZRCMIX_F2(:) - ZRCMIX(:))/ ZDZ_HALF(:)
      ZRC_ORD(:) = ZRCMIX(:) - ZCOEFF_QSAT(:) * ZDZ_HALF(:)
      ZDZ_STOP = (- ZRC_ORD(:)/ZCOEFF_QSAT(:))     
-     ZPART_DRY(:) = ZDZ_STOP / (PZZ(:,KK+1)-PZZ(:,KK))
+     ZPART_DRY(:) = ZDZ_STOP / (PZZ(:,KK+KKL)-PZZ(:,KK))
      GTEST_LOCAL_LCL(:)=.TRUE.
   
   ENDWHERE
   
-  ZCOEFF_MINUS_HALF = ((PTHVM(:,KK)-PTHVM(:,KK-1))/PDZZ(:,KK))
-  ZCOEFF_PLUS_HALF  = ((PTHVM(:,KK+1)-PTHVM(:,KK))/PDZZ(:,KK+1))
+  ZCOEFF_MINUS_HALF = ((PTHVM(:,KK)-PTHVM(:,KK-KKL))/PDZZ(:,KK))
+  ZCOEFF_PLUS_HALF  = ((PTHVM(:,KK+KKL)-PTHVM(:,KK))/PDZZ(:,KK+KKL))
   
   ZCOTHVU_MINUS_HALF = (ZTHV_UP(:)-ZTHV_UP_F1(:))/ZDZ_HALF(:)
   ZCOTHVU_PLUS_HALF  = (ZTHV_UP_F2(:)-ZTHV_UP(:))/ZDZ_HALF(:)
    
-  ZTHV_MINUS_HALF = ZCOEFF_MINUS_HALF*0.5*(PZZ(:,KK)-PZZ(:,KK-1))+PTHVM(:,KK-1)
-  ZTHV_PLUS_HALF  = ZCOEFF_PLUS_HALF*0.5*(PZZ(:,KK)-PZZ(:,KK-1))+ ZTHV_MINUS_HALF
+  ZTHV_MINUS_HALF = ZCOEFF_MINUS_HALF*0.5*(PZZ(:,KK)-PZZ(:,KK-KKL))+PTHVM(:,KK-KKL)
+  ZTHV_PLUS_HALF  = ZCOEFF_PLUS_HALF*0.5*(PZZ(:,KK)-PZZ(:,KK-KKL))+ ZTHV_MINUS_HALF
  
   ! Integral Buoyancy between flux level KK and mass level KK 
           
@@ -317,12 +324,12 @@ INTEGER  :: ILON, ITEST, IKB         !
  ! the exact height of LCL is also determined 
         
      ZCOEFF_QSAT(:) = (PRT_UP(:) - &
-                QSAT(ZTHMIX_F2(:)*((PPABSM(:,KK+1)/XP00)**(XRD/XCPD)),&
-                PPABSM(:,KK+1)) - &
-                ZRCMIX(:))/ (0.5* (PZZ(:,KK+2)-PZZ(:,KK+1)))
+                QSAT(ZTHMIX_F2(:)*((PPABSM(:,KK+KKL)/XP00)**(XRD/XCPD)),&
+                PPABSM(:,KK+KKL)) - &
+                ZRCMIX(:))/ (0.5* (PZZ(:,KK+2*KKL)-PZZ(:,KK+KKL)))
      ZRC_ORD(:) = ZRCMIX_F2(:) - ZCOEFF_QSAT(:) * ZDZ_HALF(:)
      ZDZ_STOP = (- ZRC_ORD(:)/ZCOEFF_QSAT(:))     
-     ZPART_DRY(:) = 0.5+ZDZ_STOP  / (PZZ(:,KK+1)-PZZ(:,KK))
+     ZPART_DRY(:) = 0.5+ZDZ_STOP  / (PZZ(:,KK+KKL)-PZZ(:,KK))
      GTEST_LOCAL_LCL2(:)=.TRUE.     
  ENDWHERE
 
@@ -357,9 +364,9 @@ INTEGER  :: ILON, ITEST, IKB         !
      ENDWHERE
               
  ENDWHERE
- PENTR = XENTR_DRY*PENTR/(PZZ(:,KK+1)-PZZ(:,KK))    
- PDETR = XDETR_DRY*PDETR/(PZZ(:,KK+1)-PZZ(:,KK))
- PDETR = MAX(ZPART_DRY(:)*XDETR_LUP/(PLUP-0.5*(PZZ(:,KK)+PZZ(:,KK+1))),PDETR)
+ PENTR = XENTR_DRY*PENTR/(PZZ(:,KK+KKL)-PZZ(:,KK))    
+ PDETR = XDETR_DRY*PDETR/(PZZ(:,KK+KKL)-PZZ(:,KK))
+ PDETR = MAX(ZPART_DRY(:)*XDETR_LUP/(PLUP-0.5*(PZZ(:,KK)+PZZ(:,KK+KKL))),PDETR)
 
 
   

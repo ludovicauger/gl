@@ -16,7 +16,6 @@ SUBROUTINE UVCLR &
 !     ----------
 
 !          *UVCLR* IS CALLED FROM *UVFLX*
-!                              
 
 !        IMPLICIT ARGUMENTS :
 !        --------------------

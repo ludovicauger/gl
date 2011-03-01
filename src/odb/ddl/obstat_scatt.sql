@@ -12,22 +12,20 @@ SET $body_max = -1;
 CREATE VIEW obstat_scatt AS 
 SELECT
 // --------- Real part of sql request -------------
-   varno, lat, lon, press,
+   varno, lat, lon, vertco_reference_1,
 //   1     2    3     4
   obsvalue, fg_depar, an_depar, obs_error, fg_error,
 //   5        6          7          8         9   
   final@update_1, hires@update[min(2,$nmxupd)], final@update[min(2,$nmxupd)],
 //   10              11               12
-  fg_check_1, fg_check_2, biascorr, statid, biasctrl,
+  qc_pge, qc_l, biascorr, statid, biasctrl,
 //   13          14         15        16      17
-  press_rl,
-//   18
 // --------- Integer part of sql request -------------
-  codetype, sensor, datastream@sat, time, date,
+  codetype, obstype, subtype, sensor, datastream@sat, time, date,
 //   19      20      21              22    23
-  status@body, status@hdr, event1@hdr, rdbflag@hdr,
+  datum_status@body, report_status@hdr, report_event1@hdr, report_rdbflag@hdr,
 //    24          25          26          27
-  anflag, event1@body
+  datum_anflag, datum_event1@body
 //   28        29    
 // --------- Auxiliary part of sql request (only used in odbread.F90)
 FROM hdr, body, update[1:min(2,$nmxupd)], errstat, sat

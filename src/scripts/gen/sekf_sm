@@ -1,0 +1,549 @@
+:
+#sekf_sm              version:  20100527
+set  -euxv
+
+#=======================================================================
+#
+#     Script sekf_sm
+#     --------------
+#
+#     Purpose     : Run soil moisture analysis
+#     -------
+#
+#     Usage       : sekf_sm
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+# including var_include may be useful ?
+%include <var_include>
+
+typeset -l grib_stream
+if [[ $STREAM = DA ]] ; then
+  grib_stream=oper
+else
+  grib_stream=$STREAM
+fi
+
+if [[ $EC_FILL_NANS = true ]] ; then
+  nundef="NUNDEFLD=1,"
+else
+  nundef=""
+fi
+
+member=%MEMBER:0%
+endamembers=$(( ENDANENS + 1 ))
+if [[ $ENDANENS -gt 0 ]] ; then
+  numstr="number=$member,"
+  endaparm="perturbationNumber=$member,numberOfForecastsInEnsemble=$endamembers,"
+else
+  numstr=""
+  endaparm=""
+fi
+
+#=======================================================================
+#   Initialization
+#=======================================================================
+
+tstep=$TSTEP
+
+# M. Drusch 17/12/07
+# Adjust time step for new linearized moist physics if needed
+if [[ $LNMPHYS = true ]]; then
+  tstep_new=$tstep
+  i=0
+  while [[ $i -le $MXUP_TRAJ ]] ; do
+    if [[ $i -lt $MXUP_TRAJ ]] ; then
+      eval tstep_tmp='$'TSTEP_INC_$i
+    else
+      eval tstep_tmp='$'TSTEP_INC_$((MXUP_TRAJ - 1))
+    fi
+    if [[ $(( tstep_tmp %% TSTEP )) -ne 0 ]]; then
+      tstep_new=$(( tstep_tmp / ( 1 + tstep_tmp / TSTEP ) ))
+    fi
+    if [[ $tstep_new -lt $tstep ]]; then
+      tstep=$tstep_new
+    fi
+    i=$((i + 1))
+  done
+fi
+
+startdate=$( newdate  $BASETIME  -$WINDOW_OFFSET_4D )
+begindate=${startdate}00
+
+window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
+
+expver=$EXPVER
+class=$CLASS
+stream=$STREAM
+if [[ $(( PERIOD_4D - WINDOW_OFFSET_4D )) -gt $PERIOD ]] ; then
+  fclength=$PERIOD
+else
+  fclength=$PERIOD_4D
+fi
+
+cltype=$GRIBCLASS
+
+#=======================================================================
+#   Fetch data for soil moisture analysis
+#=======================================================================
+
+rm -f sekf_an2m*
+
+start_fc=$( newdate $BASETIME -$fclength )
+datefc=$( echo $start_fc | cut -c1-8 )
+hourfc=$( echo $start_fc | cut -c9-10 )
+
+sekf_obstime=""
+sekf_anatime=""
+sekf_obsdate=""
+sekf_anadate=""
+
+if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
+  time_slots=0
+  first_step=$((fclength+PERIOD))
+  hh=0
+  while [[ $hh -lt $((PERIOD_4D - WINDOW_LENGTH_4D + WINDOW_OFFSET_4D)) ]] ; do
+    time_slots=$((time_slots+1))
+    first_step=$((first_step-PERIOD))
+    hh=$((hh+PERIOD))
+  done
+
+  hh=$PERIOD
+  while [[ $hh -le $((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D)) ]] ; do
+    hh=$((hh+PERIOD))
+    time_slots=$((time_slots+1))
+  done
+else
+  time_slots=1
+  first_step=$PERIOD
+fi
+
+typeset -Z2 jj=01
+while [[ $jj -le $time_slots ]] ; do
+  stepfc=$(( first_step + PERIOD*(jj-1) ))
+  slot_time=$( newdate  $start_fc $stepfc )
+  datean=$( echo $slot_time | cut -c1-8 )
+  houran=$( echo $slot_time | cut -c9-10 )
+
+  sekf_obsdate="${sekf_obsdate},${datean}"
+  sekf_obstime="${sekf_obstime},${houran}"
+  sekf_anadate="${sekf_anadate},${datean}"
+  sekf_anatime="${sekf_anatime},${houran}"
+  nsekf_obs=$jj
+
+  mars  <<EOF
+    retrieve,
+      type=an,class=$CLASS,expver=$EXPVER,stream=$STREAM,step=0,date=$datean,
+      levtype=sfc,level=off,time=$houran,param=2t/2d,$numstr
+      target="sekf_an2m${jj}".
+EOF
+
+  jj=$(( jj + 1 ))
+done
+
+sekf_obstime=${sekf_obstime#,}
+sekf_anatime=${sekf_anatime#,}
+sekf_obsdate=${sekf_obsdate#,}
+sekf_anadate=${sekf_anadate#,}
+echo $sekf_obstime
+echo $sekf_anatime
+echo $sekf_obsdate
+echo $sekf_anadate
+echo $nsekf_obs
+
+#=======================================================================
+#   Get initial data for bg trajectories
+#=======================================================================
+
+andir=$( echo $WDIR | sed -e "s/surf_anal/an/" )
+
+ln  -sf $andir/reftrajshml   ICMSH${EXPVER}INIT
+ln  -sf $andir/reftrajggsfc  ICMGG${EXPVER}INIT
+ln  -sf $andir/reftrajggml   ICMGG${EXPVER}INIUA
+ln  -sf $andir/wam*  ../.
+
+rm -f rtable*
+ln -s $DATA/ifs/rtable* .
+
+#=======================================================================
+#   define number of processors
+#=======================================================================
+
+export NPROC=$NPES
+kproc=$NPROC
+. kproctoab
+export NPROCA=$ka
+export NPROCB=$kb
+
+nprtrw=$NPROCA
+nprtrv=$NPROCB
+
+#=======================================================================
+#  Maximum postprocessing as in last trajectory
+#=======================================================================
+
+bigstep=100000
+
+lfdbop=.true.
+ppstep=0
+nbposts=1
+ppsteplist="0,"
+while [[ $(( (WINDOW_OFFSET_4D-ppstep)%%(PERIOD/2) )) -ne 0 ]]; do
+  ppstep=$((ppstep+1))
+done
+if [[ $ppstep -ne 0 ]]; then
+  nbposts=$(( nbposts + 1 ))
+  ppsteplist=${ppsteplist}$(( ppstep * 3600 / $tstep ))","
+fi
+while [[ $ppstep -lt $WINDOW_LENGTH_4D ]] ; do
+  nbposts=$(( nbposts + 1 ))
+  ppstep=$(( ppstep + ( PERIOD / 2 ) ))
+  ppsteplist=${ppsteplist}$(( ppstep * 3600 / $tstep ))","
+done
+
+#=======================================================================
+#   wave model setup
+#=======================================================================
+
+if [[ "$WAVE" = "yes" ]] ; then
+  wave_setup_4v -s -u 1 
+fi
+
+#=======================================================================
+# Modify namelist NAEPHY if coupled wave model is run
+#=======================================================================
+
+if [[ "$WAVE" = "yes" ]] ; then
+  lwcou=".true."
+  nstpw=$WAMNSTPW
+  if [[ $WAMRESOL = global25 ]] ; then
+     rsoutw="-78.00"
+     rnortw="81.00"
+     rdegrew="0.25"
+  elif [[ $WAMRESOL = global36 ]] ; then
+     rsoutw="-78.12"
+     rnortw="81.00"
+     rdegrew="0.36"
+  elif [[ $WAMRESOL = global50 ]] ; then
+     rsoutw="-81.00"
+     rnortw="81.00"
+     rdegrew="0.5"
+  elif [[ $WAMRESOL = global100 ]] ; then
+     rsoutw="-78.00"
+     rnortw="81.00"
+     rdegrew="1.0"
+  elif [[ $WAMRESOL = global150 ]] ; then
+     rsoutw="-81.00"
+     rnortw="81.00"
+     rdegrew="1.5"
+  elif [[ $WAMRESOL = global300 ]] ; then
+     rsoutw="-78.00"
+     rnortw="81.00"
+     rdegrew="3.0"
+  elif [[ $WAMRESOL = global511 ]] ; then
+     rsoutw="-89.731"
+     rnortw="89.731"
+     rdegrew="0.3514"
+  else
+     print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
+     print - "$0: ERROR -  EXIT"
+     exit 1
+  fi
+
+  if [[ "$WAM2WAY" = "no" ]] ; then
+    lwcou2w=".false."
+  else
+    lwcou2w=".true."
+  fi
+else
+  lwcou=".false."
+  lwcou2w=".false."
+  nstpw="2"
+  rsoutw="-81.00"
+  rnortw="81.00"
+  rdegrew="0.5"
+fi
+
+#=======================================================================
+# Set NMI parameters for low resolutions
+#=======================================================================
+
+nxmax=26
+nlex=""
+nfiltm=""
+if [[ $nxmax -gt $RESOL ]] ; then
+  nxmax=$RESOL
+fi
+if [[ $((nxmax+5)) -gt $RESOL ]] ; then
+  nlex=$((RESOL-5))
+  nfiltm="NFILTM=$((nlex/2)),"
+  nlex="NLEX=$nlex,"
+fi
+
+ncombflen=$(echo "($MBX_SIZE * 0.9)/8" | bc)
+
+#=======================================================================
+# Define parameters for various namelists
+#=======================================================================
+
+ctype=4v
+nstop=$(( WINDOW_LENGTH_4D * 3600 / $tstep ))
+lscre4d=.true.
+
+if [[ $BASETIME  -ge 1989010600  &&  $BASETIME -le 1991123118 ]] ; then
+  kmodedv=4
+else
+  kmodedv=3
+fi
+
+noutput=1
+
+lfdbop=.true.
+
+l_mkcmarpl=.true.
+
+lscreen=.false.
+lscreen_openmp=.false.
+lmkcmarpl_openmp=.false.
+l_screen_call=.false.
+l_split_screen=.false.
+l_obs_err_increase_Hretr=.false.
+l_mkcmarpl_o=.false.
+l_swap_out=.false.
+
+ninterptraj=1
+ninterpincr=1
+lspint=".true."
+lreadgptraj=".false."
+
+#=======================================================================
+# Create namelist
+#=======================================================================
+
+cat  >namlistsekf  <<EOF
+ &NAEPHY
+  LEMWAVE=$LRAIN4D,
+   LERAIN=$LRAIN1D,
+   LWCOU=${lwcou},
+   LWCOU2W=${lwcou2w},
+   NSTPW=${nstpw},
+   RSOUTW=${rsoutw},
+   RNORTW=${rnortw},
+   RDEGREW=${rdegrew},
+   LEO3CH=.false.,
+ /
+ &NAERAD
+   NRADFR=-1,
+   LSRTM=.true.,
+   NMcICA=2,
+   LCCNL=.true.,
+   LCCNO=.true.,
+   NICEOPT=3,
+   NLIQOPT=2,
+   NRADIP=3,
+   NRADLP=2,
+ /
+ &NAMCT0
+   LFPOS=.true.,
+   LSCREEN=$lscreen,
+   LSCREEN_OPENMP=$lscreen_openmp,
+   L_SCREEN_CALL=$l_screen_call,
+   L_SPLIT_SCREEN=$l_split_screen,
+   NFRHIS=1,
+   NFRPOS=1,
+   NPOSTS(0)=$nbposts,
+   NPOSTS(1)=$ppsteplist,
+   LFDBOP=$lfdbop,
+   CTYPE='$ctype',
+   CFCLASS='$CLASS',
+   LSPRT=.true.,
+   NFRSDI=1,
+   NINTERPTRAJ=$ninterptraj,
+   NINTERPINCR=$ninterpincr,
+   LOBS=.false.,
+   LRFRIC=.true.,
+   NCONF=302,
+ /
+ &NAMVAR
+   NUPTRA=-1,
+   MUPTRA=2,
+   LBGOBS=.false.,
+   LAMV_REASSIGN_PASSIVE=.false.,
+   LCO2=.false.,
+   LCO2ANER=.false.,
+   LREO3_BCOR=.false.,
+   LREADGPTRAJ=.false.,
+   LVARBC=.false.,
+   LTRAJHR=.false.,
+   FILTERFACTOR=$FILTERFACTOR,
+   FILTEREXPO=$FILTEREXPONENT,
+   FILTERRESOL=$FILTERRESOL,
+   LMODERR=.false.,
+   LINITCV=.true.,
+ /
+ &NAMSEKF
+   NOBS_SCREEN=$nsekf_obs,
+   NANAL=$nsekf_obs,
+   NSCREENDATE=$sekf_obsdate,
+   NANADATE=$sekf_obsdate,
+   NSCREENTIME=$sekf_obstime,
+   NANATIME=$sekf_obstime,
+   LUSE_T2M=.true.,
+   LUSE_RH2M=.true.,
+   LUSE_ASCAT=${LUSE_ASCAT},
+   LUSEKF_REF=.true.,
+   LUSE_JATM=.true.,
+   N_SEKF_CV=3,
+   NSLAY=3,
+   VSM_PERT_INC=0.01,0.01,0.01,
+   PERT_CHESS=.false.,
+   MOD_ERR=0.000025,
+   BACK_ERR=0.0001,
+   ANA_ERR=0.0001,
+   T2M_ERR=4,
+   RH2M_ERR=100,
+   ASCAT_ERR=0.0004,
+ /
+ &NAMDIM
+   $nundef
+   NXMAX=$nxmax,
+ /
+ &NAMGFL
+ /
+ &NAMGOM
+ /
+ &NAMJO
+ /
+ &NAMVARBC
+ /
+ &NAMMKODB
+ /
+ &NAMNMI
+   LRSPSL=.false.,
+   NITNMI=0,
+   $nlex
+   $nfiltm
+ /
+ &NAMOBS
+ /
+ &NAMPAR0
+   NOUTPUT=$noutput,
+   NPRGPNS=$NPROCA,
+   NPRGPEW=$NPROCB,
+   NPRTRW=$nprtrw,
+   NPRTRV=$nprtrv,
+   MP_TYPE=$MPP_TYPE,
+   MBX_SIZE=$MBX_SIZE,
+   LSTATS=.true.,
+   LSYNCSTATS=.false.,
+ /
+ &NAMPAR1
+   LSPLIT=.true.,
+   NCOMBFLEN=$ncombflen,
+ /
+ &NAMVFP
+   LSPINT=$lspint,
+ /
+ &NAMTCWV
+   KMODEDV=$kmodedv,
+ /
+ &NAMRES
+   NFRRES=1000000
+ /
+EOF
+
+cat $XDATA/ifs/namelist_$IFS_CYCLE >> namlistsekf
+
+cat namlistsekf
+
+rm  -f fort.4
+ln  -s namlistsekf  fort.4
+
+#=======================================================================
+#   Set ODB path
+#=======================================================================
+
+dbname=ECMA
+dbdir=$andir/$dbname.scatt
+
+echo $dbdir
+
+export ODB_SRCPATH_$dbname=$dbdir
+export ODB_DATAPATH_$dbname=$dbdir
+export IOASSIGN=$andir/$dbname.scatt/$dbname.IOASSIGN
+
+# In case of $ODB_IO_METHOD=4, consider only non-BUFR related tables
+# otherwise program fails
+
+tables="* except /bufr/"
+export ODB_CONSIDER_TABLES="$tables"
+
+#=======================================================================
+#   Execute the simplified extended Kalman Filter
+#=======================================================================
+
+rm  -f  NODE* stdo.lst stderr.lst
+get_exe -f ifsMASTER
+run_parallel ifsMASTER  -ft$nstop  -t $tstep  -v ecmwf  \
+             -e $EXPVER -c 2  -a sli  2>stderr.lst >stdo.lst  ||  {
+
+  set +e
+  ls  -ltr
+  cat  NODE*
+  cat  stdo.lst
+  cat  stderr.lst
+  cat  ifs.stat
+  set -e
+
+  exit  1
+}
+
+set +e
+cat  NODE*
+cat  stdo.lst
+cat  stderr.lst
+cat  ifs.stat
+set -e
+
+#=======================================================================
+
+jj=01
+while [[ $jj -le $time_slots ]] ; do
+  stepfc=$(( first_step + PERIOD*(jj-1) ))
+  slot_time=$( newdate  $start_fc $stepfc )
+  date=$( echo $slot_time | cut -c1-8 )
+  hour=$( echo $slot_time | cut -c9-10 )
+
+  grib_set  -s date=$date,hour=$hour,stepInHours=0,type=an,${endaparm}\
+               class=$CLASS,stream=$grib_stream,expver:s=$EXPVER,\
+               setBitsPerValue=16  ANA_T${jj}_L01.grib  grib_out_l1
+  grib2fdb  -f grib_out_l1
+
+  grib_set  -s date=$date,hour=$hour,stepInHours=0,type=an,${endaparm}\
+               class=$CLASS,stream=$grib_stream,expver:s=$EXPVER,\
+               setBitsPerValue=16  ANA_T${jj}_L02.grib  grib_out_l2
+  grib2fdb  -f grib_out_l2
+
+  grib_set  -s date=$date,hour=$hour,stepInHours=0,type=an,${endaparm}\
+               class=$CLASS,stream=$grib_stream,expver:s=$EXPVER,\
+               setBitsPerValue=16  ANA_T${jj}_L03.grib  grib_out_l3
+  grib2fdb  -f grib_out_l3
+
+  rm  -f grib_out_l1 grib_out_l2 grib_out_l3
+
+  jj=$(( jj + 1 ))
+done
+
+# Archive data for RD purposes
+#
+rm -f sekf.tar sekf.tar.gz
+tar -cvf sekf.tar *.grib
+gzip sekf.tar
+#
+
+exit

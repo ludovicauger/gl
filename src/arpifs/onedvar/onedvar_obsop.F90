@@ -114,14 +114,13 @@ if (lluse_1d_physics) then
   zphys_srf5 (:)   = 0.0_JPRB
 
   !* Moist physics
-  call phys_nl (i_print, i_flevg, kproma, &
+  call phys_nl (i_flevg, kproma, &
    &   zphys_t5                  , &            ! in:  T
    &   zphys_q5                  , &            ! in:  q, rh'
    &   zphys_p5                  , &            ! in:  p
    &   zphys_ph5                 , &            ! in:  ph
    &   zphys_tet5                , &            ! in:  ten_t
    &   zphys_teq5                , &            ! in:  ten_q
-   &   zphys_ps5                 , &            ! in:  z_sfc
    &   zphys_sh5                 , &            ! in:  sh_sfc
    &   zphys_lh5                 , &            ! in:  lh_sfc
    &   zphys_us5                 , &            ! in:  u_star

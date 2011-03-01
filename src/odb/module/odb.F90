@@ -1783,6 +1783,7 @@ if (.not. newdb) then
      &db(handle)%Version_Major, db(handle)%Version_Minor,&
      &io_method_updated,&
      &rc)
+    write(0,*) 'There are rc = ', rc, ' and ntables = ', ntables
     if (rc /= ntables) then
       CALL ODB_abort('open_db',&
        &'Inconsistent no. of tables (part#1), DB="'//&
@@ -1880,7 +1881,10 @@ endif
 
 db(handle)%inuse = .TRUE.
 db(handle)%newdb = newdb
-db(handle)%altered = LLrewrite_flags
+!*AF 07/02/10 not the best way to do it; we always rewrite IO/map file...
+!*AF To check and improve...
+!*AF db(handle)%altered = LLrewrite_flags
+db(handle)%altered = .TRUE.
 db(handle)%iounit = iounit
 db(handle)%readonly = readonly
 

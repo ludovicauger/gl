@@ -13,7 +13,11 @@ MODULE varbc_allsky
 !   Modifications.
 !   --------------
 !   Original    2008/10/01
-!------------------------------------------------------------------------
+!   Qifeng Lu   2009/Mar/11 Add fy3a MWTS, MWHS and MWRI
+!   10-Jun-2009    Alan Geer   Make allsky parameter estimation more responsive
+!   23-Oct-2009    WB/AJG      Add TMI (& thickness) predictor to SSMIS chs
+
+!-------------------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE parcma  , ONLY : JPMXTOCH 
@@ -24,7 +28,9 @@ USE yomcosjo, ONLY : JOT
 USE yomcoctp, ONLY : NSATEM, NSSMI
 USE yomtvrad, ONLY : SATGRP_TABLE, NSATGRP, MXSENSOR, &
                    & msensor_MSU, msensor_AMSUA, msensor_AMSUB, msensor_SSMI, &
-                   & msensor_MHS, msensor_SSMIS, msensor_AMSRE, msensor_TMI
+                   & msensor_MHS, msensor_SSMIS, msensor_AMSRE, msensor_TMI, &
+                   & msensor_MWTS,msensor_MWHS,  msensor_MWRI, &
+                   & msensor_WINDSAT
 USE varbc_pred, ONLY: NPREDCS_RAD
 
 USE yomdb
@@ -39,6 +45,7 @@ PUBLIC varbc_allsky_config, varbc_allsky_groups
 PUBLIC varbc_allsky_varbcix, varbc_allsky_pred
 PUBLIC varbc_allsky_min, varbc_allsky_groupdescr
 PUBLIC lbc_amsua, lbc_amsub, lbc_mhs, lbc_ssmi 
+PUBLIC lbc_mwts,  lbc_mwhs,  lbc_mwri
 
 INTERFACE varbc_allsky_config
   MODULE PROCEDURE config
@@ -99,9 +106,13 @@ END TYPE type_config
 TYPE(type_config)  :: yconfig(0:MXSENSOR,1:JPMXTOCH)
 LOGICAL            :: lbc_allsky
 LOGICAL            :: lbc_MSU,  lbc_AMSUA, lbc_AMSUB, lbc_SSMI,  &
-                    & lbc_MHS,  lbc_SSMIS, lbc_AMSRE, lbc_TMI 
+                    & lbc_MWTS, lbc_MWHS,  lbc_MWRI, &
+                    & lbc_MHS,  lbc_SSMIS, lbc_AMSRE, lbc_TMI,   &
+                    & lbc_WINDSAT
 INTEGER(KIND=JPIM) :: nbg_MSU,  nbg_AMSUA, nbg_AMSUB, nbg_SSMI,  & 
-                    & nbg_MHS,  nbg_SSMIS, nbg_AMSRE, nbg_TMI
+                    & nbg_MWTS, nbg_MWHS,  nbg_MWRI, &
+                    & nbg_MHS,  nbg_SSMIS, nbg_AMSRE, nbg_TMI,   &
+                    & nbg_WINDSAT
 LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
 LOGICAL            :: lmode              ! Correct pdf mode rather than mean
 LOGICAL            :: lmaskrs            ! Radiosonde vicinity masking
@@ -109,10 +120,12 @@ LOGICAL            :: lmaskrs            ! Radiosonde vicinity masking
 NAMELIST /NAMVARBC_ALLSKY/ yconfig, &
                       & lbc_allsky, &
                       & lbc_MSU,  lbc_AMSUA, lbc_AMSUB, lbc_SSMI,  &
+                      & lbc_MWTS, lbc_MWHS,  lbc_MWRI, &
                       & lbc_MHS,  lbc_SSMIS, lbc_AMSRE, lbc_TMI,   & 
+                      & lbc_WINDSAT,                               &
                       & nbg_MSU,  nbg_AMSUA, nbg_AMSUB, nbg_SSMI,  & 
                       & nbg_MHS,  nbg_SSMIS, nbg_AMSRE, nbg_TMI,   & 
-                      & lconst, lmode, lmaskrs 
+                      & nbg_WINDSAT, lconst, lmode, lmaskrs 
 !-----------------------------------------------------------------------
 
 INTERFACE
@@ -145,8 +158,7 @@ SUBROUTINE config
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: i, is, ic
-REAL(KIND=JPRB)    :: zinfo(0)
+INTEGER(KIND=JPIM) :: is, ic
 REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (config)'
@@ -217,11 +229,11 @@ ENDDO
 DO ic = 1, 24
   SELECT case (ic)
   case (1,3:11,19:24)
-    yconfig(msensor_SSMIS, ic)%nparam = 9
-    yconfig(msensor_SSMIS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,11/)
+    yconfig(msensor_SSMIS, ic)%nparam = 10
+    yconfig(msensor_SSMIS, ic)%npredcs(1:10) = (/0,1,2,5,6,8,9,10,11,14/)
   case (2)
-    yconfig(msensor_SSMIS, ic)%nparam = 4
-    yconfig(msensor_SSMIS, ic)%npredcs(1:4) = (/0,8,9,10/)
+    yconfig(msensor_SSMIS, ic)%nparam = 6
+    yconfig(msensor_SSMIS, ic)%npredcs(1:6) = (/0,1,8,9,10,14/)
   case (12:18)
     yconfig(msensor_SSMIS, ic)%nparam = 8
     yconfig(msensor_SSMIS, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
@@ -238,6 +250,38 @@ DO ic = 1, 9
   yconfig(msensor_TMI, ic)%npredcs(1:9) = (/0,3,4,7,8,9,10,11,14/) 
 ENDDO
 
+DO ic = 1, 4
+  yconfig(msensor_MWTS, ic)%nparam = 9
+  yconfig(msensor_MWTS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,12/)
+ENDDO
+
+DO ic = 1, 5
+  SELECT case (ic)
+  case (1:2)
+    yconfig(msensor_MWHS, ic)%nparam = 5
+    yconfig(msensor_MWHS, ic)%npredcs(1:5) = (/0,8,9,10,12/)
+  case (3:5)
+    yconfig(msensor_MWHS, ic)%nparam = 9
+    yconfig(msensor_MWHS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,12/)
+  END SELECT
+ENDDO
+
+DO ic = 1, 10
+  yconfig(msensor_MWRI, ic)%nparam = 8
+  yconfig(msensor_MWRI, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/)
+ENDDO
+
+DO ic = 1, 16
+  SELECT case (ic)
+  case (5,6,9,10,15,16)
+    yconfig(msensor_WINDSAT, ic)%nparam = 1
+    yconfig(msensor_WINDSAT, ic)%npredcs(1) = 0
+  case (1:4,7,8,11:14)
+    yconfig(msensor_WINDSAT, ic)%nparam = 8
+    yconfig(msensor_WINDSAT, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
+  END SELECT 
+ENDDO
+
 ! Switches by sensor:
 ! ------------------
 lbc_MSU      = .true.
@@ -248,6 +292,10 @@ lbc_SSMI     = .true.
 lbc_SSMIS    = .true.
 lbc_AMSRE    = .true.
 lbc_TMI      = .true.
+lbc_MWTS     = .true.
+lbc_MWHS     = .true.
+lbc_MWRI     = .true.
+lbc_WINDSAT  = .true.
 
 ! Background error parameters by sensor:
 ! -------------------------------------
@@ -255,10 +303,14 @@ nbg_MSU      = 5000
 nbg_AMSUA    = 5000
 nbg_AMSUB    = 5000
 nbg_MHS      = 5000
-nbg_SSMI     = 5000
-nbg_SSMIS    = 5000
-nbg_AMSRE    = 5000
-nbg_TMI      = 5000
+nbg_MWTS     = 2000
+nbg_MWHS     = 2000
+nbg_MWRI     = 2000
+nbg_SSMI     = 2000 
+nbg_SSMIS    = 2000 
+nbg_AMSRE    = 2000 
+nbg_TMI      = 2000 
+nbg_WINDSAT  = 2000
 
 ! Panic button:
 ! ------------
@@ -288,6 +340,10 @@ IF (.NOT. (lbc_allsky .AND. lbc_SSMI )) yconfig(msensor_SSMI ,:)%nparam = 0
 IF (.NOT. (lbc_allsky .AND. lbc_SSMIS)) yconfig(msensor_SSMIS,:)%nparam = 0 
 IF (.NOT. (lbc_allsky .AND. lbc_AMSRE)) yconfig(msensor_AMSRE,:)%nparam = 0 
 IF (.NOT. (lbc_allsky .AND. lbc_TMI  )) yconfig(msensor_TMI  ,:)%nparam = 0
+IF (.NOT. (lbc_allsky .AND. lbc_MWTS )) yconfig(msensor_MWTS ,:)%nparam = 0
+IF (.NOT. (lbc_allsky .AND. lbc_MWHS )) yconfig(msensor_MWHS ,:)%nparam = 0
+IF (.NOT. (lbc_allsky .AND. lbc_MWRI )) yconfig(msensor_MWRI ,:)%nparam = 0
+IF (.NOT. (lbc_allsky .AND. lbc_WINDSAT  )) yconfig(msensor_WINDSAT  ,:)%nparam = 0
 
 yconfig(msensor_MSU  ,:)%nbgstdv = nbg_MSU     
 yconfig(msensor_AMSUA,:)%nbgstdv = nbg_AMSUA   
@@ -297,6 +353,10 @@ yconfig(msensor_SSMI ,:)%nbgstdv = nbg_SSMI
 yconfig(msensor_SSMIS,:)%nbgstdv = nbg_SSMIS   
 yconfig(msensor_AMSRE,:)%nbgstdv = nbg_AMSRE   
 yconfig(msensor_TMI  ,:)%nbgstdv = nbg_TMI     
+yconfig(msensor_MWTS ,:)%nbgstdv = nbg_MWTS
+yconfig(msensor_MWHS ,:)%nbgstdv = nbg_MWHS
+yconfig(msensor_MWRI ,:)%nbgstdv = nbg_MWRI
+yconfig(msensor_WINDSAT  ,:)%nbgstdv = nbg_WINDSAT  
 
 DO is = 0, MXSENSOR
   DO ic = 1, JPMXTOCH

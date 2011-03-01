@@ -44,15 +44,14 @@ SUBROUTINE SU_AERP
 USE PARKIND1  ,ONLY : JPRB , JPIM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOEAERSRC , ONLY : RSSFLX, RSSLIM, NMAXTAER, NTYPAER
+USE YOEAERSRC , ONLY : RSSFLX, NMAXTAER, NTYPAER
 
-USE YOEAERSNK , ONLY : R_R, R_S, RALPHAR, RALPHAS, RFRAER, RFRGAS, &
-  &  RRHMAX, RRHTAB, RRHO_SS, RSSGROW, RMMD_SS, RMMD_DD, RRHO_DD, &
+USE YOEAERSNK , ONLY : R_R, R_S, RALPHAR, RALPHAS, RFRAER, &
+  &  RRHTAB, RRHO_SS, RMMD_SS, RMMD_DD, RRHO_DD, &
   &  RFRBC , RFRIF , RFROM  , RFRSO4 , RFRDD  , RFRSS , RHO_WAT, RHO_ICE, &
-  &  RVDPOCE, RVDPSIC, RVDPLND, RVDPLIC, RVSEDOCE, RVSEDSIC, RVSEDLND, RVSEDLIC, &
-  &  NBRH
+  &  RVDPOCE, RVDPSIC, RVDPLND, RVDPLIC, RVSEDOCE, RVSEDSIC, RVSEDLND, RVSEDLIC
 
-USE YOEAERATM , ONLY : RGRATE, RMASSE, RMFMIN, NDD1, NSS1
+USE YOEAERATM , ONLY : RGRATE, RMASSE
 
 IMPLICIT NONE
 
@@ -67,14 +66,12 @@ REAL(KIND=JPRB) :: ZSSFLX3(3),ZMMD_SS3(3),ZFRSS3(3),ZVDEPOCS3(3),ZVDEPSIS3(3),ZV
 REAL(KIND=JPRB) :: ZSSFLX9(9),ZMMD_SS9(9),ZFRSS9(9),ZVDEPOCS9(9),ZVDEPSIS9(9),ZVDEPLDS9(9),ZVDEPLIS9(9)
 REAL(KIND=JPRB) :: ZVSEDOCS3(3),ZVSEDSIS3(3),ZVSEDLDS3(3),ZVSEDLIS3(3)
 REAL(KIND=JPRB) :: ZVSEDOCS9(9),ZVSEDSIS9(9),ZVSEDLDS9(9),ZVSEDLIS9(9)
-REAL(KIND=JPRB) :: ZSSLIM3(4)
 
 !-- desert dust (3 or 9 bins)
 REAL(KIND=JPRB) :: ZMMD_DD3(3),ZRHO_DD3(3),ZFRDD3(3),ZVDEPOCD3(3),ZVDEPSID3(3),ZVDEPLDD3(3),ZVDEPLID3(3)
 REAL(KIND=JPRB) :: ZMMD_DD9(9),ZRHO_DD9(9),ZFRDD9(9),ZVDEPOCD9(9),ZVDEPSID9(9),ZVDEPLDD9(9),ZVDEPLID9(9)
 REAL(KIND=JPRB) :: ZVSEDOCD3(3),ZVSEDSID3(3),ZVSEDLDD3(3),ZVSEDLID3(3)
 REAL(KIND=JPRB) :: ZVSEDOCD9(9),ZVSEDSID9(9),ZVSEDLDD9(9),ZVSEDLID9(9)
-REAL(KIND=JPRB) :: ZSSLIM9(10)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ----------------------------------------------------------------
@@ -82,7 +79,7 @@ IF (LHOOK) CALL DR_HOOK('SU_AERP',0,ZHOOK_HANDLE)
 
 !-- For the ECMWF model, the following tables when dimensioned to 12 
 !   can refer to 12 values of RH
-!      (RHTAB, RHHO_SS, RSSGROW)
+!      (RHTAB, RHHO_SS)
 !   or to 12 types/bins of aerosols with the following mapping: NTYPAER
 !   1- 3  sea-salt  0.03 - 0.5 -  5  - 20 microns                  1
 !   4- 6  dust      0.03 - 0.5 - 0.9 - 20 microns                  2
@@ -105,7 +102,6 @@ IF (LHOOK) CALL DR_HOOK('SU_AERP',0,ZHOOK_HANDLE)
 !*      0.    INITIALISATION
 !             --------------
 
-RSSLIM(:)  = 0._JPRB
 RSSFLX(:)  = 0._JPRB
 RMMD_SS(:) = 0._JPRB
 RFRSS(:)   = 0._JPRB
@@ -140,32 +136,22 @@ R_R = 0.001_JPRB
 R_S = 0.001_JPRB
 
 RFRAER = 0.5_JPRB
-RFRGAS = 1.0_JPRB
 
 !*      2.1   SEA SALT
 !             -------- 
 !-- parameters related to SEA SALT: 12 relates to 12 values of relative humidity
 
-NBRH=12
-RRHMAX = 95._JPRB
 RRHTAB = (/ 0._JPRB, 10._JPRB, 20._JPRB, 30._JPRB, 40._JPRB, 50._JPRB &
        & , 60._JPRB, 70._JPRB, 80._JPRB, 85._JPRB, 90._JPRB, 95._JPRB /)
 RRHO_SS = (/ 2160._JPRB, 2160._JPRB, 2160._JPRB, 2160._JPRB, 1451.6_JPRB &
      & , 1367.9_JPRB, 1302.9_JPRB, 1243.2_JPRB, 1182.7_JPRB, 1149.5_JPRB &
      & , 1111.6_JPRB, 1063.1_JPRB /)
-RSSGROW = (/ 0.503_JPRB, 0.503_JPRB, 0.503_JPRB, 0.503_JPRB, 0.724_JPRB &
-         & , 0.782_JPRB, 0.838_JPRB, 0.905_JPRB, 1.000_JPRB, 1.072_JPRB &
-         & , 1.188_JPRB, 1.447_JPRB /)
 RHO_WAT = 1000._JPRB
 RHO_ICE = 500._JPRB
 
 
 !-- PARAMETERS DEPENDENT ON NUMBER OF BINS
 !   -------------------------------------- 
-
-!-- ECMWF 3 bins of sea salt
-!  bins are 0.03 - 0.5 -  5.0  - 20 microns
-ZSSLIM3 = (/ 0.03_JPRB, 0.5_JPRB, 5._JPRB, 20._JPRB /)
 
 !N.B. Fluxes of sea salt for each size bin are given in mg m-2 s-1 at wind 
 !     speed of 1 m s-1 at 10m height (at 80% RH) in OB's seasalt.F
@@ -189,12 +175,6 @@ ZVDEPOCS3  = (/ 0.100E-02_JPRB , 0.110E-01_JPRB ,  0.145E-01_JPRB /)
 ZVDEPSIS3  = (/ 0.100E-02_JPRB , 0.110E-01_JPRB ,  0.145E-01_JPRB /)
 ZVDEPLDS3  = (/ 0.100E-02_JPRB , 0.110E-01_JPRB ,  0.145E-01_JPRB /)
 ZVDEPLIS3  = (/ 0.100E-02_JPRB , 0.110E-01_JPRB ,  0.145E-01_JPRB /)
-
-
-!-- ECMWF 9 bins of sea salt
-!  bins are 0.03 - 0.05 - 0.10 - 0.20 - 0.50 - 1.00 - 2.00 - 5.00 - 10.00 - 20.00 microns
-ZSSLIM9 = (/ 0.03_JPRB, 0.05_JPRB, 0.1_JPRB, 0.2_JPRB, 0.5_JPRB, &
-  &            1._JPRB,   2._JPRB,  5._JPRB, 10._JPRB, 20._JPRB /)
 
 !N.B. Fluxes of sea salt for each size bin are given in mg m-2 s-1 at wind 
 !     speed of 1 m s-1 at 10m height (at 80% RH) in OB's seasalt.F
@@ -235,7 +215,6 @@ ZVDEPLIS9 = (/ 0.10E-02_JPRB, 0.10E-02_JPRB, 0.10E-02_JPRB, 0.20E-02_JPRB, 0.40E
 ISS=NTYPAER(1)
 
 IF (ISS == 9) THEN
-  RSSLIM(1:10) = ZSSLIM9(1:10)
   RSSFLX(1:9)  = ZSSFLX9(1:9)
   RMMD_SS(1:9) = ZMMD_SS9(1:9)
   RFRSS(1:9)   = ZFRSS9(1:9)
@@ -250,7 +229,6 @@ IF (ISS == 9) THEN
   RVSEDLND(1:9)= ZVSEDLDS9(1:9)
   RVSEDLIC(1:9)= ZVSEDLIS9(1:9)
 ELSE
-  RSSLIM(1:4)  = ZSSLIM3(1:4)
   RSSFLX(1:3)  = ZSSFLX3(1:3)
   RMMD_SS(1:3) = ZMMD_SS3(1:3)
   RFRSS(1:3)   = ZFRSS3(1:3)
@@ -373,8 +351,8 @@ IF (NTYPAER(1) /= 9 .AND. NTYPAER(2) /= 9) THEN
 !- parameters related to other aerosol types
 
 !- particulate organic matter POM (-philic, -phobic)
-!-- efficiency for scavenging
-  RFROM = (/  0.8_JPRB,  0.5_JPRB /)
+!-- efficiency for scavenging: revised from original LMD-Z full model
+  RFROM = (/  0.7_JPRB,  0.05_JPRB /)
 
 !-- dry deposition
   RVDPOCE(7:8) = (/   0.28E-02_JPRB,   0.28E-02_JPRB /)
@@ -382,7 +360,7 @@ IF (NTYPAER(1) /= 9 .AND. NTYPAER(2) /= 9) THEN
   RVDPLND(7:8) = (/   0.14E-02_JPRB,   0.14E-02_JPRB /)
   RVDPLIC(7:8) = (/   0.17E-02_JPRB,   0.17E-02_JPRB /)
 
-! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation accounted for
+! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation originally accounted for
 
   RVSEDOCE(7:8) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
   RVSEDSIC(7:8) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
@@ -390,9 +368,9 @@ IF (NTYPAER(1) /= 9 .AND. NTYPAER(2) /= 9) THEN
   RVSEDLIC(7:8) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
 
 
-!- black carbon
-!-- efficiency for scavenging BC (-philic, -phobic)
-  RFRBC = (/  0.8_JPRB,  0.5_JPRB /)
+!- black carbon BC (-philic, -phobic)
+!-- efficiency for scavenging: revised from original LMD-Z full model
+  RFRBC = (/  0.7_JPRB,  0.05_JPRB /)
 
 !-- dry deposition
   RVDPOCE(9:10) = (/   0.28E-02_JPRB,   0.28E-02_JPRB /)
@@ -400,7 +378,7 @@ IF (NTYPAER(1) /= 9 .AND. NTYPAER(2) /= 9) THEN
   RVDPLND(9:10) = (/   0.14E-02_JPRB,   0.14E-02_JPRB /)
   RVDPLIC(9:10) = (/   0.17E-02_JPRB,   0.17E-02_JPRB /)
 
-! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation accounted for
+! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation originally accounted for
 
   RVSEDOCE(9:10) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
   RVSEDSIC(9:10) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
@@ -409,26 +387,36 @@ IF (NTYPAER(1) /= 9 .AND. NTYPAER(2) /= 9) THEN
 
 
 !- sulfate (SO4 / SO2)
-!-- efficiency for scavenging (no scavenging/wet deposition for SO2)
-!  RFRSO4 = (/ 0.5_JPRB, 0.8_JPRB /)
-  RFRSO4 = (/ 0.5_JPRB, 0.0_JPRB /)
+!-- efficiency for scavenging: revised from original LMD-Z full model
+! for SO4 directly from LMD-Z, for SO2 averaged of the explicit LMD-Z
+  RFRSO4 = (/ 0.7_JPRB, 0.1_JPRB /)
+!- for info: M.Schulz (private comm.)  global numbers from HTAP model simulations
+!  dry dep.SO2 > wet dep.SO2 (ratio 4:1)
+!  dry dep.SO4 < wet.dep.SO4 (ratio 1:6)
 
 !-- dry deposition
-  RVDPOCE(11:12) = (/ 0.05E-02_JPRB, 0.70E-02_JPRB /)
-  RVDPSIC(11:12) = (/ 0.25E-02_JPRB, 0.20E-02_JPRB /)
-  RVDPLND(11:12) = (/ 0.25E-02_JPRB, 0.30E-02_JPRB /)
-  RVDPLIC(11:12) = (/ 0.25E-02_JPRB, 0.20E-02_JPRB /)
+!-- original based om LMD-Z
+!  RVDPOCE(11:12) = (/ 0.05E-02_JPRB, 0.70E-02_JPRB /)
+!  RVDPSIC(11:12) = (/ 0.25E-02_JPRB, 0.20E-02_JPRB /)
+!  RVDPLND(11:12) = (/ 0.25E-02_JPRB, 0.30E-02_JPRB /)
+!  RVDPLIC(11:12) = (/ 0.25E-02_JPRB, 0.20E-02_JPRB /)
 
-! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation accounted for SO2
+!-- for SO2, based on are-wide average from TM5 
+! consistent with average (in terms of dry deposition speed) of Table 8.6.3. from Smith et al., 2003
+! EMEP Report 2003 (www.emep.int/UniDoc/node11.html)! ocean taken as wet, low NH3
+! land taken as 0.5*(wet+dry), 0.5*(low+highNH3)
+! ice/snow  as 0.5*(wet+dry), low NH3
+  RVDPOCE(11:12) = (/ 0.05E-02_JPRB, 0.15E-01_JPRB /)
+  RVDPSIC(11:12) = (/ 0.25E-02_JPRB, 0.30E-02_JPRB /)
+  RVDPLND(11:12) = (/ 0.25E-02_JPRB, 0.50E-02_JPRB /)
+  RVDPLIC(11:12) = (/ 0.25E-02_JPRB, 0.10E-02_JPRB /)
 
-!  RVSEDOCE(11:12) = (/ 0.05E-02_JPRB, 0.05E-02_JPRB /)
-!  RVSEDSIC(11:12) = (/ 0.25E-02_JPRB, 0.25E-02_JPRB /)
-!  RVSEDLND(11:12) = (/ 0.25E-02_JPRB, 0.25E-02_JPRB /)
-!  RVSEDLIC(11:12) = (/ 0.25E-02_JPRB, 0.25E-02_JPRB /)
-  RVSEDOCE(11:12) = (/ 0.05E-02_JPRB, 0.00E+00_JPRB /)
-  RVSEDSIC(11:12) = (/ 0.25E-02_JPRB, 0.00E+00_JPRB /)
-  RVSEDLND(11:12) = (/ 0.25E-02_JPRB, 0.00E+00_JPRB /)
-  RVSEDLIC(11:12) = (/ 0.25E-02_JPRB, 0.00E+00_JPRB /)
+! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation originally accounted for SO2
+
+  RVSEDOCE(11:12) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
+  RVSEDSIC(11:12) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
+  RVSEDLND(11:12) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
+  RVSEDLIC(11:12) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
 
 
 !- fly ash
@@ -464,12 +452,7 @@ RALPHAS = (/ &
 !*      3.    PARAMETERS RELATED TO TRANSPORT WITHIN THE FREE ATMOSPHERE
 !             ----------------------------------------------------------
 
-NDD1=NTYPAER(1)+1
-NSS1=1
-
 RGRATE = 7.1E-06_JPRB
-
-RMFMIN = 1.E-10_JPRB
 
 RMASSE = (/ &
   &  6.02E+23_JPRB, 6.02E+23_JPRB, 6.02E+23_JPRB, 6.02E+23_JPRB, 6.02E+23_JPRB, 6.02E+23_JPRB &

@@ -1,0 +1,85 @@
+%manual
+DESCRIPTION
+
+  odb2bufr - Create feedback BUFR-file(s) out of updated ECMA database
+
+DEPENDS ON
+
+  cmaobs
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  If the task o2b_airs aborts with the following error message:
+
+      no_var_057 not 324
+
+  (message found immediately before Traceback)
+
+  then, in XCdp, edit the task to set the following variable:
+
+      SUBTYPES_EXCLUDE   = 57
+
+  and rerun the task.
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+# @ user_priority = %PRIORITY%
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/odb2bufr  <<\_eof_odb2bufr
+%include <odb2bufr>
+_eof_odb2bufr
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Link the absolute for model (IFS configuration 1)
+#========================================================================
+
+%include <tmpdir.h>
+
+set -a
+NPES=%NPES%
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+MXUP_TRAJ=%MXUP_TRAJ%
+
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
+fi
+set +a
+
+dbname=ECMA
+task=$(echo %TASK% | perl -pe 's/^o2b_//;')
+fbnew2old=%FBNEW2OLD%
+
+odb2bufr -l $dbname -t $task -f $fbnew2old
+
+ls -l 
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

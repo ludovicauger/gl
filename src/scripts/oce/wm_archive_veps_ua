@@ -1,0 +1,192 @@
+:
+#mm_archive_ua             version: 20090303
+set -euxv
+
+#=======================================================================
+#
+#     Script mm_archive_ua
+#     --------------------
+#
+#     Purpose     : archive forecast monthly means of upper air
+#     -------       fields. Includes pressure level and isentropic fields.
+#                   Acts on all forecasts in the local group.
+#
+#     Usage       : mm_archive_ua
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : none
+#     ---------
+#
+#=======================================================================
+set  +v
+
+#
+#   0. Set up the housekeeping details
+#   ----------------------------------
+#
+
+# export MARS_FDB_SET_TABLE=1
+
+weeklist="1 2 3 4"
+
+IWBEG1=96
+IWEND1=264
+IWBEG2=264
+IWEND2=432
+IWBEG3=432
+IWEND3=600
+IWBEG4=600
+IWEND4=768
+
+STEP=
+for iweek in $weeklist
+do
+eval IWBEG=\$IWBEG${iweek}
+eval IWEND=\$IWEND${iweek}
+STEP=$STEP/$IWBEG-$IWEND
+done
+STEP=${STEP#/}
+
+mars_refdate=""
+IDATE=$MARS_DATE
+if [[ $OC_STREAM = 'enfh' ]] ; then
+mars_refdate="HDATE=$MARS_DATE,"
+IDATE=$HC_REFDATE
+fi
+
+
+EPSCHUNKS=%EPSCHUNKS:$EPSNENS%
+EPSARCHGRP=%EPSARCHGRP:1%
+if [[ $OD_MODE = true ]] ; then
+	begin=0
+else
+  begin=$((EPSARCHGRP*EPSCHUNKS-EPSCHUNKS+1))
+fi
+end=$((EPSARCHGRP*EPSCHUNKS))
+if [[ $end -gt $EPSNENS ]]; then
+    end=$EPSNENS
+fi
+#
+# NO 0 for FCMMEAN
+#
+
+number=""
+ttlst=%ARCHTYPE:pf%
+if [ $ttlst = cf ] ; then
+    number="number=0,"
+else
+   number="number=${begin}/TO/${end},"
+   dirnumber=${begin}
+   typeset -Z3 dirnumber
+fi
+
+hour=$(substring $BASETIME 9 10)
+if (( hour != 0 )) ; then
+  echo "Monthly means only available for forecasts starting at 0z"
+  exit 1
+fi
+
+
+if [[ $OC_STREAM = 'enfh' ]] ; then
+  WEEKLY_STREAM=enfh
+  WAVE_STREAM=enwh
+  WAVE_WEEKLY_STREAM=enwh
+fi
+if [[ $OC_STREAM = 'enfo' ]] ; then
+  WEEKLY_STREAM=enfo
+  WAVE_STREAM=waef
+  WAVE_WEEKLY_STREAM=waef
+fi
+
+
+
+#
+#     1. Generate archive commands
+#     ----------------------------
+
+
+cat > marsgen_input << EOF
+verb,
+  $MARS_DIRECTIVES
+  stream  = $WEEKLY_STREAM,
+  $number 
+  class   = $CLASS,
+  type    = fcmean,
+  repres  = sh,
+  levtype = pl,
+  expver  = $EXPVER,
+  time    = 00,
+  date    = $IDATE,
+  step    = $STEP,
+  $mars_refdate
+  level   = 1000/925/850/700/500/300/200/100/50/10,
+  PARAM   = $z/$u/$v/$vo/$d,
+  pass     ="runda"
+verb,
+  repres  = gg,
+  param   = $q
+verb,
+  repres  = sh,
+  level   = 1000/925/850/700/500/400/300/200/100/50/10,
+  param   = $t
+verb,
+  repres  = sh,
+  level   = 200,
+  param   = $strf/$vpot
+EOF
+
+
+marsgen $mars_check < marsgen_input > marsshell
+. marsshell
+ls -l
+
+/bin/rm -f marsubk.* || true
+/bin/rm -f marsblk.* || true
+/bin/rm -f marsret.* || true
+
+#
+# Extra fields for OD
+#
+
+
+if [ $CLASS = od ] ; then
+cat > marsgen_input << EOF
+verb,
+  $MARS_DIRECTIVES
+  stream  = $WEEKLY_STREAM,
+  $number 
+  class   = $CLASS,
+  type    = fcmean,
+  repres  = sh,
+  levtype = pl,
+  expver  = $EXPVER,
+  time    = 00,
+  date    = $IDATE,
+  step    = $STEP,
+  $mars_refdate
+  pass     ="runda",
+  levtype = PT,
+  level   = 320,
+  param   = $pv
+verb,
+  levtype = PV,
+  level   = 2000,
+  param   = $pt
+EOF
+
+
+marsgen $mars_check < marsgen_input > marsshell
+. marsshell
+ls -l
+
+/bin/rm -f marsubk.* || true
+/bin/rm -f marsblk.* || true
+/bin/rm -f marsret.* || true
+
+fi
+
+pwd
+ls -la

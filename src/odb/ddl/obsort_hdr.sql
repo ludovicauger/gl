@@ -13,7 +13,7 @@ CREATE VIEW obsort_hdr AS
   SELECT target, seqno, "*@hdr"
     FROM index, hdr
    WHERE (   ($all = 1)
-	  OR ($all = 0 AND status.active = 1)
+	  OR ($all = 0 AND report_status.active = 1)
 	  OR ($all = 2 AND zone@hdr = 1) )
      AND  paral($pe, target)
 ;

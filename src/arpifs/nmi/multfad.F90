@@ -1,11 +1,5 @@
 SUBROUTINE MULTFAD(PVEC,PFP,PFQ,PROD,KM)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NCMAX
-
-#ifdef DOC
 !**** *MULTFAD* - MULTIPLY "PVEC" BY IMPLICIT OPERATOR "F". ADJOINT
 
 !     PURPOSE. - TO MULTIPLY "PVEC" BY OPERATOR "F" OF IMPLICIT NMI
@@ -46,7 +40,10 @@ USE YOMDIM   , ONLY : NCMAX
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NCMAX
 
 IMPLICIT NONE
 

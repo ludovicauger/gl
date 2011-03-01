@@ -33,6 +33,8 @@
 !     ----     
 ! 
 !     03-Aug-2007   Alan Geer     Increase speed 8x  
+!     25-Aug-2009   W. Bell       Remove fov offset (fov -270) for UPP data &
+!                                 remove rain flag check
 !     17-Apr-2010  R. El Khatib   dynamic allocation for bufr arrays
 
       REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
@@ -63,7 +65,7 @@
 
 !* open file containing original bufr data.
       IRET = 0 
-      CALL PBOPEN (IOUNIT,'ssmis_bufr_1d.psc', 'W',IRET)
+      CALL PBOPEN (IOUNIT,'ssmis_bufr.psc', 'W',IRET)
       CALL PBOPEN (IUNIT ,'ssmis_bufr.full','R',IRET)
 
       IF(IRET == -1) STOP 'OPEN FAILED'
@@ -94,6 +96,7 @@
                      
                  CALL BUFREX (KBUFL, KBUFF, KSUP, KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
                             & IEL, CNAMES, CUNITS, KVALS, VALUES, CVALS, IERR)
+                 IF(IERR.NE.0) CALL EXIT(2)
 
                  CALL BUSEL (KTDLEN, KTDLST, KTDEXL, KTDEXP, JERR)
                  IF (JERR /= 0) CALL EXIT (2)
@@ -112,9 +115,7 @@
                     IMN   = VALUES (IOFF+ 7)
                     IDAY  = IY*10000 +IM*100 + ID - 20000000
                     ITIME = IH*10000 + IMN*100
-                    IFOV  = VALUES (IOFF+10) -270
-                    VALUES (IOFF+10) = IFOV
-                    VALUES (IOFF+10) = IFOV
+                    IFOV  = VALUES (IOFF+10) 
                     ISCAN = VALUES (IOFF+ 9)
       
                     ZLAT  = VALUES (IOFF+11)
@@ -128,7 +129,6 @@
 
                   IF (ZLAT  <=  90.0  .AND. ZLAT  >=  -90.0 .AND. &
                     &   ZLON  <= 180.0  .AND. ZLON  >= -180.0 .AND. &
-                    &   ZRAIN                   == 0.         .AND. &
                     &   MOD (ISCAN,I_LINE_THIN) == 0          .AND. &
                     &   MOD (IFOV ,I_FOV_THIN ) == 0) THEN   
 		    
@@ -163,10 +163,10 @@
 
                 IF (I_SUBSET > 0) THEN
                    KSEC3 (3) = I_SUBSET
-		   KSEC1 (6) = 12
                    CALL BUFREN  (KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
                               &  KTDLEN, KTDLST, KDLEN, KDATA, KTDEXL,&
                               &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 
+                   IF(JERR.GT.0) CALL EXIT(2)
                    CALL PBWRITE (IOUNIT, KBUFR, KBUFL*4, IRET)
 		ELSE
 		   J_SUBSET = J_SUBSET + 1

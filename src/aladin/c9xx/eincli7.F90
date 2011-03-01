@@ -1,22 +1,5 @@
 SUBROUTINE EINCLI7
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMGEM   , ONLY : NTSTAGP  ,NGPTOTG
-USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NTPMER   ,&
- & NTPLAC   ,NPINT    ,ELONSW   ,ELATSW   ,EDLON    ,&
- & EDLAT    ,SMASK    ,SMANQ    ,SALBB    ,SALBM    ,&
- & SEMIB    ,SEMIM    ,SDEPN    ,SDEPX  
-USE YOMCST   , ONLY : RPI      ,RG
-USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUNG    ,NDGUXG    ,&
- & NDLUNG    ,NDLUXG  ,LNOEXTZ
-USE YOMGC    , ONLY : GELAM    ,GELAT
-USE YOMLUN   , ONLY : NULOUT
-USE YOMPHY1  , ONLY : TMERGL
-USE YOMSTA   , ONLY : RDTDZ1
-
-#ifdef DOC
 !**** *EINCLI7*
 
 !     PURPOSE
@@ -94,8 +77,24 @@ USE YOMSTA   , ONLY : RDTDZ1
 !     M.Hamrud    03-10-01  CY28 Cleaning
 !     D. Giard    04-09-15  cleaning
 !     D. Giard    05-04-07 : no call to EBICLI
+!     ------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMGEM   , ONLY : NTSTAGP
+USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NTPMER   ,&
+ & NTPLAC   ,NPINT    ,ELONSW   ,ELATSW   ,EDLON    ,& 
+ & EDLAT    ,SMASK    ,SMANQ    ,SALBB    ,SALBM    ,& 
+ & SEMIB    ,SEMIM    ,SDEPN    ,SDEPX
+USE YOMCST   , ONLY : RPI      ,RG
+USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUNG    ,NDGUXG    ,NDLUNG    ,NDLUXG
+USE YOMGC    , ONLY : GELAM    ,GELAT
+USE YOMLUN   , ONLY : NULOUT
+USE YOMPHY1  , ONLY : TMERGL
+USE YOMSTA   , ONLY : RDTDZ1
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -134,18 +133,20 @@ LOGICAL :: LLBIP(0:7),LLWRI(0:7),LLPAC(0:7)
 LOGICAL :: LLCOSP, LLDPS, LLIMST, LLITP, LLMSK, LLOPEN,&
  & LLREL, LLTPL, LLTSL  
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"
 #include "ebicli.intfb.h"
 #include "echk923.intfb.h"
 #include "eleci.intfb.h"
 
-!------------------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EINCLI7',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
-
-IF (LHOOK) CALL DR_HOOK('EINCLI7',0,ZHOOK_HANDLE)
 
 !     1.1 Miscellaneous
 

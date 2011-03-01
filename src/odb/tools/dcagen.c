@@ -921,6 +921,9 @@ int main(int argc, char *argv[]) {
                            "... [%llu:%d] poolno=%d, jptot=%d, grpsize=%d, npools=%d,"
                            " nbytes=%d, nrows=%d, ncols=%d\n",
                            seekpos,nread,poolno,jptot,grpsize,npools,nbytes,nrows,ncols);
+        if (nbytes == 0) {
+           goto finish;
+        } 
         seekpos += sizeof(hc32_ctrlw);
         jptot++;
 
@@ -990,6 +993,7 @@ int main(int argc, char *argv[]) {
         goto finish;
       }
 
+      if (nrows > 0) {
       /* Loop over column header immediately before data */
       for (j=0; j<ncols; j++) {
         void *data = NULL;
@@ -1270,6 +1274,7 @@ int main(int argc, char *argv[]) {
         seekpos += nbytes;
         if (pc) pc->fc->cache_seekpos += seekinc;
       } /* for (j=1; j<=ncols; j++) */
+     }
       if (!is_hcat) break;
     } /* for (jp=1; jp<=npools; jp++) */
   finish:

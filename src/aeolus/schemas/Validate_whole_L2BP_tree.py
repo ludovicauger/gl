@@ -107,7 +107,23 @@ for (dirpath,dirnames,filenames) in walkresult:
                     elif (file.find("AUX_MET_12") > -1):
                         # add MET HDR test
                         if (Check_MET_HDR):
-                            fs.append((fullfilename,"AUX_MET_HDR.xsd"))
+                            # a different schema is needed for files with different xmlns attributes
+                            # so first retrieve the xmlns in this file
+                            version = None
+                            for line in open(fullfilename).readlines():
+                                if (line.find("xmlns") != -1):
+                                    # print "line="+line
+                                    version = line.split('AUX_MET_12_')[1][:5]
+                            # and then add the proper check
+                            if (version == "01.50"):
+                                fs.append((fullfilename,"AUX_MET_HDR.xsd"))
+                            else:
+                                # NOTE: this is a temporary workaround needed to let the script
+                                #       check the old AUX_MET file versions present in:
+                                #       ../input_data/l1bv501_e2sv208_20090506/
+                                # TODO: remove this exception as soon as we have removed these
+                                #       old file versions
+                                fs.append((fullfilename,"AUX_MET_HDR_v"+version+".xsd"))
                         else:
                             skippedfilecount=skippedfilecount+1
                     elif (file.find("AUX_CLM_L2") > -1):

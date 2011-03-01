@@ -1,0 +1,363 @@
+%manual
+  archive model levels
+%include <marsman.h>
+%end
+
+%include <qsub.h>
+# QSUB -lt %CPUTIME_ARCH%
+# @ user_priority = %PRIORITY%
+# @ ec_archive = yes 
+
+#=========================================================================
+##.AUTHOR  N. Wedi 
+##.DATE    21/11/98
+#=========================================================================
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <mars.h>
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/gems_setup  <<\_eof_gems_setup
+%include <gems_setup>
+_eof_gems_setup
+
+cat  >$TMPDIR/aod_pp  <<\_eof_aod_pp
+%include <aod_pp>
+_eof_aod_pp
+
+chmod u+x $TMPDIR/*
+
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+type=%ARCHTYPE%
+ERF=%FCLENGTH:"$ERF"%
+levels=$LEVELS
+
+epsnens=${EPSNENS:=0}
+EPSCHUNKS=%EPSCHUNKS:$epsnens%
+EPSARCHGRP=%EPSARCHGRP:1%
+epsoverlap=%EPSOVERLAP:0%
+
+stream=${STREAM:=da}
+number=""
+iter=""
+diag=""
+nsens=0
+
+
+epsnlegs=${EPSNLEGS:=0}
+
+refdate=""
+HC_REFDATE=${HC_REFDATE:-0}
+INIDATE=$inidate
+if [[ $HC_REFDATE != 0 ]] ; then
+  stream=dahc
+  refdate="REFDATE=$HC_REFDATE,"
+  if [ %STREAM:EFHC% = "ENFH" ] ; then
+     refdate="hdate=$inidate,"
+     INIDATE=$HC_REFDATE
+  fi
+fi
+
+if [ $type = cf ] ; then
+  number="number=0,"
+  stream=enfo
+  if [[ $HC_REFDATE != 0 ]] ; then
+    stream=%STREAM:EFHC%
+    if [[ $epsoverlap != 0 ]] ; then
+      stream=efho
+    fi
+  else
+    if [[ $epsoverlap != 0 ]] ; then
+      stream=efov
+    fi
+  fi
+  if [ $LPML -eq 0 ] && [ "$PPSTEPS" = "0" ] ; then
+    if [[ $EPSNLEGS -eq 2 ]] ; then
+      PPSTEPS="-3/-0/-$EPSINISTEP_B/-%FCLENGTH%"
+    elif [[ $EPSNLEGS -eq 3 ]] ; then
+      PPSTEPS="-4/-0/-$EPSINISTEP_B/-$EPSINISTEP_C/-%FCLENGTH%"
+    fi
+
+    if [[ $epsoverlap != 0 ]] ; then
+      if [[ $epsnlegs -eq 2 ]] ; then
+        PPSTEPS="-1/-$EPSINISTEP_B"
+      elif [[ $epsnlegs -eq 3 ]] ; then
+        PPSTEPS="-2/-$EPSINISTEP_B/-$EPSINISTEP_C"
+      fi
+    fi
+  fi
+
+elif [ $type = pf ] ; then
+  begin=$((EPSARCHGRP*EPSCHUNKS-EPSCHUNKS+1))
+  end=$((EPSARCHGRP*EPSCHUNKS))
+  if [[ $end -gt $EPSNENS ]]; then
+    end=$EPSNENS
+  fi
+  number="number=${begin}/TO/${end},"
+  stream=enfo
+  if [[ $HC_REFDATE != 0 ]] ; then
+    stream=%STREAM:EFHC%
+    if [[ $epsoverlap != 0 ]] ; then
+      stream=efho
+    fi
+  else
+    if [[ $epsoverlap != 0 ]] ; then
+      stream=efov
+    fi
+  fi
+
+  if [ $LPML -eq 0 ] && [ "$PPSTEPS" = "0" ] ; then
+    if [[ $epsnlegs -eq 2 ]] ; then
+      PPSTEPS="-3/-0/-$EPSINISTEP_B/-%FCLENGTH%"
+    elif [[ $epsnlegs -eq 3 ]] ; then
+      PPSTEPS="-4/-0/-$EPSINISTEP_B/-$EPSINISTEP_C/-%FCLENGTH%"
+    fi
+
+    if [[ $epsoverlap != 0 ]] ; then
+      if [[ $epsnlegs -eq 2 ]] ; then
+        PPSTEPS="-1/-$EPSINISTEP_B"
+      elif [[ $epsnlegs -eq 3 ]] ; then
+        PPSTEPS="-2/-$EPSINISTEP_B/-$EPSINISTEP_C"
+      fi
+    fi
+  fi
+elif [ $type = cv ] ; then
+  number="number=1/TO/2,"
+  stream=enfo
+  if [[ $HC_REFDATE != 0 ]] ; then
+    stream=enfh
+  fi
+elif [ $type = icp ] ; then
+  number="number=1/TO/${EPSNENS},"
+  stream=enfo
+  if [[ $HC_REFDATE != 0 ]] ; then
+    stream=enfh
+  fi
+  resol=${EPSSVRES}
+  levels=$EPSSVLEV
+elif [ $type = sf ] ; then
+  stream=sf
+  iter="iter="$SENSITER","
+  diag="diag="
+
+  if [[ $SENSTOTALE = true ]] ; then
+    diag=${diag}1
+    ((nsens=${nsens}+1))
+    if [[ $SENSBMATRIX = true || $SENSFORCE = true ]] ; then
+      diag=${diag}/
+    fi
+  fi
+
+  if [[ $SENSBMATRIX = true ]] ; then
+    diag=${diag}7
+    ((nsens=${nsens}+1))
+    if [[ $SENSFORCE = true ]] ; then
+      diag=${diag}/
+    fi
+  fi
+
+  if [[ $SENSFORCE = true ]] ; then
+    diag=${diag}9
+    ((nsens=${nsens}+1))
+  fi
+
+  diag=${diag},
+elif [ $stream = ENDA ] ; then
+  number="number=0/TO/${ENDANENSFCLONG},"
+fi
+
+#========================================================================= 
+# Do the archiving in MARS
+#========================================================================= 
+
+if [[ $OD_MODE = false ]] ; then
+  [ -d $FDBDIR/ml ] || (umask 022 ; mkdir -p -m 755 $FDBDIR/ml)
+  cd $FDBDIR/ml
+fi
+
+#========================================================================= 
+. gems_setup
+
+if [[ $LGHG = true ]] ; then
+  ghgml=${ghg_ml}${lrch4_ml}
+else
+  ghgml=""
+fi
+if [[ $LGRG = true ]] ; then
+  grgml=${grg_ml}
+else
+  grgml=""
+fi
+if [[ $LAERO = true ]] ; then
+  aeroml=${aero_ml}
+  aeroml_extra=${aeroml_extra}
+  uvml_extra=${uvml_extra}
+else
+  aeroml=""
+  aeroml_extra=""
+  uvml_extra=""
+fi
+if [[ $LTRAC = true ]] ; then
+  tracml=${trac_ml}
+else
+  tracml=""
+fi
+
+if [[ "$type" = icp ]]; then
+  ggparam=''
+  shparam='vo/d/t/lnsp/q'
+elif [[ "$type" = @(cf|pf) ]] && [[ $LPML -eq 0 ]] ; then
+  ggparam="133/246/247/248"
+  shparam="130/135/138/155"
+else
+  extr1=""
+  pa_tend=""
+  [ "$D3GGEXTRAPPS" != "0" ] &&  extr1="/$D3GGEXTRAPPS" 
+  [[ "$D3GGFIELDSSTEND" != @("0"|"") ]] && pa_tend="/$D3GGFIELDSSTEND"
+  ggparam="${D3GGFIELDSS}$extr1${pa_tend}$ghgml$grgml$aeroml$aeroml_extra$uvml_extra$tracml"
+  extr1=""
+  extr2=""
+  [ "$D2SHEXTRAPP" != "0" ] &&  extr1="/$D2SHEXTRAPP"
+  [ "$D3SHEXTRAPPS" != "0" ] &&  extr2="/$D3SHEXTRAPPS"
+  if [ "${D2SHFIELDS}" != "" ] || "$D3SHFIELDSS" != "" ] ; then
+    shparam="${D2SHFIELDS}$extr1/$D3SHFIELDSS$extr2"
+  fi
+
+  ggparam=`echo $ggparam | sed -e 's/^\///g'`
+  shparam=`echo $shparam | sed -e 's/^\///g'`
+fi
+
+if [[ $ARCH = rs6000 ]] ; then
+  fdbprefix="$SCHOST"
+else
+  fdbprefix=""
+fi
+
+
+i=1
+begin=$((BRF/PPFRQ))
+end=$((ERF/PPFRQ))
+while [ $begin -le $end ]
+do
+  if [[ "$type" = icp ]]; then
+    steps='0'
+    begin=$((end+1))
+  else
+    if [ "$PPSTEPS" != "0" ] ; then
+      steps=`echo $PPSTEPS | sed -e 's/-//g' | cut -d"/" -f2-`
+      steps=`echo $steps | nawk -v fclen=%FCLENGTH% -F/ '{for( i=0;i<NF;i++ ) if ($(i+1)<=fclen) printf("%%d/",$(i+1));}'`
+      steps=`echo $steps | sed -e 's/\/$//'`
+      end=`echo $steps | nawk -F/ '{printf("%%d",NF-1);}'`
+
+      ee=$((CHUNKS+begin+1))
+      steps=`echo $steps | nawk -F/ "{ for( i=$((begin+1));i<$ee;i++ ) { if( i > NF ) break; printf(\"%%d/\",\\$i); } }"`
+      steps=`echo $steps | sed -e 's/\/$//'`
+      begin=$((begin+CHUNKS))
+    elif [[ $epsoverlap != 0 ]] && [[ $LPML != 0 ]] ; then
+      EPSBRF_B=%EPSBRF_B:0%
+      EPSERF_B=%EPSERF_B:0%
+      EPSBRF_C=%EPSBRF_C:0%
+      EPSERF_C=%EPSERF_C:0%
+      steps=`echo "$EPSBRF_B $PPFRQ $EPSERF_B" | nawk '{ for( i=0;i<=40;i++ ) { if( ($1+i*$2) > $3 ) break; printf("%%d/",$1+i*$2); } }'`
+      if [[ $EPSNLEGS = 3 ]] ; then
+        steps2=`echo "$EPSBRF_C $PPFRQ $EPSERF_C" | nawk '{ for( i=0;i<=40;i++ ) { if( ($1+i*$2) > $3 ) break; printf("%%d/",$1+i*$2); } }'`
+        steps="$steps$steps2"
+      fi
+      steps=`echo $steps | sed -e 's/\/$//'`
+      begin=$((end+1))
+    else
+      steps=`echo "$BRF $PPFRQ $CHUNKS $ERF" | nawk '{ for( i=1;i<=$3;i++ ) { if( ($1+(i-1)*$2) > $4 ) break; printf("%%d/",$1+(i-1)*$2); } }'`
+      steps=`echo $steps | sed -e 's/\/$//'`
+      BRF=$((BRF + PPFRQ*CHUNKS ))
+      begin=$((begin+CHUNKS))
+    fi
+  fi
+
+  if [[ "${shparam}" != "" ]] && [[ "${shparam}" != "0" ]] ; then
+
+    marsgen << EOF > marsshell${i}
+
+verb,
+        $MARS_DIRECTIVES
+        class   = ${CLASS},
+        type    = ${type},
+        stream  = ${stream},
+        $number
+        repres  = sh,
+        levtype = ml,
+        step    = ${steps},
+        $refdate
+        $diag
+        $iter
+        expver  = ${EXPVER},
+        time    = ${inihour},
+        date    = ${INIDATE},
+        level   = 1/TO/${levels},
+        param   = ${shparam},
+        fdb_retrieve@database=${fdbprefix} fdb,
+        archive@disp    = old,
+        pass    = "${USER}xxx"
+EOF
+
+    . marsshell${i}
+  fi
+
+  if [[ "${ggparam}" != "" ]] && [[ "${ggparam}" != "0" ]] ; then
+
+    marsgen << EOF > marsshellgg${i}
+verb,
+        $MARS_DIRECTIVES
+        class   = ${CLASS},
+        type    = ${type},
+        stream  = ${stream},
+        $number
+        repres  = gg,
+        levtype = ml,
+        step    = ${steps},
+        $refdate
+        $diag
+        $iter
+        expver  = ${EXPVER},
+        time    = ${inihour},
+        date    = ${INIDATE},
+        level   = 1/TO/${levels},
+        param   = ${ggparam},
+        fdb_retrieve@database=${fdbprefix} fdb,
+        archive@disp    = old,
+        pass    = "${USER}xxx"
+
+EOF
+
+    . marsshellgg${i}
+
+  fi
+
+  i=$((i+1))
+
+done
+
+if [[ $LAERO = true ]] ; then
+# calculate & store AOD
+  aod_pp
+fi
+
+#========================================================================= 
+smsevent fdb
+
+if [[ $OD_MODE = false ]] ; then
+  cd $FDB_ROOT
+  rm -rf $FDBDIR/ml
+fi
+
+%include <endt.h>
+%include <step2.h>

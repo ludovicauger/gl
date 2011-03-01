@@ -1,13 +1,5 @@
 SUBROUTINE SUPRECOV(KPRT,LDSIG,PSIG,LDINTP,PVI,PRESS,KNBP,KLV100)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NPPM
-USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
-
-#ifdef DOC
 !**** *SUPRECOV* - Prepare covariance preprocessing operators
 
 !     Purpose. Prepare data for the error covariance model.
@@ -47,7 +39,13 @@ USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
 !     96-05-05 L.Isaksen  : Adapted for Message Passing
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG   ,NPPM
+USE YOMLUN   , ONLY : NULOUT
+USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
 
 IMPLICIT NONE
 

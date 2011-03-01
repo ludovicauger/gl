@@ -1,7 +1,9 @@
 SUBROUTINE fcqodb_TEMP(CD_NOMBASE)
 
-!==========================================================================
-!==========================================================================
+!===========================================================================
+! 30/09/2010 F. Guillaume : utilisation de la colonne press(MDBPPP) d'ODB au
+!                           au lieu de press_rl (MDBPRL)
+!===========================================================================
 
 !  - 0 -  Declaration des variables
 !----------------------------------
@@ -56,8 +58,9 @@ boucle_data : do jdata=1,4
   do jobs=1,I_NBOBS
     znivp = -1 ; inivt = 0 ; inbniv = 0
     do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
-      zprl = ROBODY(jw,MDBPRL)
-      if (zprl < 0) zprl = ROBODY(jw,MDBPPP)
+      zprl = ROBODY(jw,MDBPPP)
+!      zprl = ROBODY(jw,MDBPRL)
+!      if (zprl < 0) zprl = ROBODY(jw,MDBPPP)
       if (zprl > 120000.) zprl=RMDI
       if (zprl >= 1.) then
         if (zprl /= znivp) then  ! nouveau niveau de temp
@@ -102,7 +105,7 @@ boucle_data : do jdata=1,4
         icln  = 0 ; icql  = 0 ; icu   = 0
         idsta = ROBODY(jw,MDBDSTA)
         if (idsta /= int(RMDI)) then
-	  icln = KBITLU(idsta,4,1) + 1
+          icln = KBITLU(idsta,4,1) + 1
           if ( KBITLU(idsta,1,1) == 1 ) then
             icql = 1
           endif
@@ -114,7 +117,7 @@ boucle_data : do jdata=1,4
 ! traitement sur CCMA apres canari
 !-------------------------------------
       else
-	iflg = ROBODY(jw,MDBFLG)
+        iflg = ROBODY(jw,MDBFLG)
         icln = 1 ; icql = 1 ; icu  = 0
         if (ivnm == NVNUMB(7)) then   ! HU 2m
           idecod=NCUH2M
@@ -161,14 +164,15 @@ boucle_data : do jdata=1,4
           ilela(2:5) = -1
         endif
      
-        icq(1) = int(ROBODY(jw,MDBPRL))
-        if (ROBODY(jw,MDBPRL) < 0) icq(1) = int(ROBODY(jw,MDBPPP))
+        icq(1) = int(ROBODY(jw,MDBPPP))
+!        icq(1) = int(ROBODY(jw,MDBPRL))
+!        if (ROBODY(jw,MDBPRL) < 0) icq(1) = int(ROBODY(jw,MDBPPP))
         ilela(1) = 0
 
         write(CL_CENTETE,301) zlat,zlon,idatobs,iheurobs,clindic
         301 format(2(f11.5,1x),1x,'''',i8.8,i6.6,''' ''',a8,'  ''')
         write (NULCQ,302) CL_CENTETE,iamend,icq(1:ipass),ilela(1:ipass)
-	302 format(a54,i3,1x,i8,29(1x,i2),30(1x,i2))
+        302 format(a54,i3,1x,i8,29(1x,i2),30(1x,i2))
         icq   = 99
         ilela = -1
       endif

@@ -1,0 +1,124 @@
+:
+#p4_compile_setup              version:  20090415
+set  -exv
+#=======================================================================
+#
+#     Script compile_setup
+#     --------------------
+#
+#     Purpose     : Create compile "infrastructure"
+#     -------
+#
+#     Usage       : p4_compile_setup
+#     -----
+#
+#     Parameters  : 
+#     ----------
+#                  -b branch
+#                  -r cycle
+#                  -t task(list)
+#
+#    History:
+#               20050101 Nils Wedi
+#=======================================================================
+set  +v
+
+USAGE1="$0 -b branch -r cycle [-c] [-t task] [proj1 proj2 ...]"
+errflg=0
+view=none
+branch=none
+cycle=`echo $IFS_CYCLE | cut -c3- | awk '{print tolower($0)}'`
+fpath=none
+clean=no
+create_diff=no
+host=$SCHOST
+task=""
+
+count=0
+
+while getopts b:r:h:t:c option
+do
+   case $option in
+   c)  count=$((count+1));clean=yes;;
+   h)  count=$((count+2));buildarch=$OPTARG;;
+   b)  count=$((count+2));branch=$OPTARG;;
+   r)  count=$((count+2));cycle=$OPTARG;;
+   t)  count=$((count+2));task=$OPTARG;;
+   \?) errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+shift $count
+projects="`echo $* | sed -e 's/\// /g'`"
+
+if [ $NEWSTREAM != none ] ; then
+  ifs_cycle=$NEWSTREAM
+else
+  ifs_cycle="CY`echo $cycle| awk '{print toupper($0)}'`"
+fi
+
+#=============================================
+# create setup for compilation
+#=============================================
+
+cd $Q2CLIENTROOT || exit 1
+path=`pwd`
+
+if [[ $ARCH = linux ]] ; then
+  export SHELL=/bin/ecksh
+else
+  export SHELL=/bin/ksh
+fi
+
+#=============================================
+# users can add any additions + overrides here 
+# gmake syntax
+#=============================================
+cat > ./Makefile.setup.${EXPVER} <<EOF++
+# add your settings here ...
+EOF++
+#=============================================
+for name in $projects ; do
+  
+  cd $path/$name
+  loc=`pwd`
+  proj=`basename $loc`
+  tasklist=$task
+  echo "CYCLE    := $cycle" >> ./Makefile.setup.$buildarch
+
+  if [[ "$tasklist" = "" ]] ; then
+    tasklist=`env -i PATH=$PATH EXPVER=$EXPVER TMP=$path XMAKE=$path/scripts/build gmake -f $path/scripts/build/Makefile BUILDARCH=$buildarch SHELL=$SHELL PROJECT=$proj tasklist`
+    if [[ "$tasklist" = "" ]] ; then
+      tasklist=$proj
+    fi
+  fi
+
+  if [[ "$proj" = odb ]] ; then
+    tasklist=`echo $tasklist | perl -pe 's/\bECMASCR\b//'`
+    if [[ "$ERAFS" = false ]] ; then
+      tasklist=`echo $tasklist | perl -pe 's/\bPREODB\b//'`
+    fi
+  fi
+
+  aproject=$proj
+
+  for proj in $tasklist
+  do
+    ln -s ./Makefile.setup.${buildarch} ./Makefile.setup.${buildarch}.$proj || true
+    echo "`date`: Processing task=$proj of project=$aproject ..."
+    if [ $clean = yes ] ; then
+      env -i PATH=$PATH EXPVER=$EXPVER TMP=$path \
+             XMAKE=$path/scripts/build gmake BUILDARCH=$buildarch SHELL=$SHELL PROJECT=$proj clean-r
+    else
+      env -i PATH=$PATH EXPVER=$EXPVER TMP=$path \
+             XMAKE=$path/scripts/build gmake -f $path/scripts/build/Makefile BUILDARCH=$buildarch SHELL=$SHELL PROJECT=$proj make-r
+    fi
+    echo "`date`: Processing task=$proj of project=$aproject completed."
+  done
+
+done

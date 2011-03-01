@@ -1,12 +1,5 @@
 SUBROUTINE EWRTSV (YD_PVEIG,KEIG)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMVAR   , ONLY : NSIM4D, LTWLCZ, LTWGRA
-USE CONTROL_VECTORS
-
 !**** *EWRTSV*
 
 !     Purpose.
@@ -44,6 +37,15 @@ USE CONTROL_VECTORS
 !        Modified 02-03-13 by C. Fischer: merge ecain* into cain*
 !        Modified 03-04-07 by C. Fischer: adapt to control_vector
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMVAR   , ONLY : NSIM4D, LTWLCZ, LTWGRA
+USE CONTROL_VECTORS
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

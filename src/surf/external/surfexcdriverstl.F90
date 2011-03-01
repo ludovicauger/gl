@@ -3,6 +3,7 @@ SUBROUTINE SURFEXCDRIVERSTL  ( &
  & , PTSTEP, PRVDIFTS, LDNOPERT, LDKPERT &
 ! input data, non-tiled - trajectory
  & , KTVL  , KTVH, PCVL, PCVH  &
+ & , PLAIL, PLAIH &
  & , PUMLEV5, PVMLEV5 , PTMLEV5, PQMLEV5, PAPHMS5, PGEOMLEV5, PCPTGZLEV5 &
  & , PSST   , PTSKM1M5, PCHAR  , PSSRFL5, PTICE5 , PTSNOW5  &
  & , PWLMX5 &
@@ -70,6 +71,7 @@ USE SURFEXCDRIVERSTL_CTL_MOD
 
 !  REVISION HISTORY:
 !    M. Janiskova       Oct.2007   Kinematic fluxes included
+!    S. Boussetta/G.Balsamo May 2009 Add lai
 
 !  INTERFACE: 
 
@@ -89,6 +91,8 @@ USE SURFEXCDRIVERSTL_CTL_MOD
 !      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
 !      PCVL     :    Low vegetation fraction
 !      PCVH     :    High vegetation fraction
+!      PLAIL     :    Low vegetation LAI
+!      PLAIH     :    High vegetation LAI
 
 !  Logical:
 !      LDNOPERT :    TRUE when no perturbations is required for surface arrays
@@ -203,7 +207,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV5(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV5(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV5(:)
@@ -305,6 +311,14 @@ ENDIF
 
 IF(UBOUND(PCVH,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVER: PCVH TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PLAIL,1) < KLON) THEN
+  CALL ABORT_SURF('SURFEXCDRIVER: PLAIL TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PLAIH,1) < KLON) THEN
+  CALL ABORT_SURF('SURFEXCDRIVER: PLAIH TOO SHORT!')
 ENDIF
 
 IF(UBOUND(PUMLEV5,1) < KLON) THEN
@@ -763,6 +777,7 @@ CALL SURFEXCDRIVERSTL_CTL( &
  &   KIDIA    , KFDIA, KLON, KLEVS, KTILES, KSTEP &
  & , PTSTEP   , PRVDIFTS, LDNOPERT, LDKPERT &
  & , KTVL     , KTVH    , PCVL   , PCVH &
+ & , PLAIL    , PLAIH &
  & , PUMLEV5  , PVMLEV5 , PTMLEV5, PQMLEV5 , PAPHMS5, PGEOMLEV5, PCPTGZLEV5 &
  & , PSST     , PTSKM1M5, PCHAR  , PSSRFL5 , PTICE5 , PTSNOW5  &
  & , PWLMX5   &

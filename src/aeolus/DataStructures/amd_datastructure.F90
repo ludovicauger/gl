@@ -64,6 +64,7 @@ module AMD_DataStructure
   !      25-Feb-2008 J. de Kloe merged in a comment
   !      23-Jul-2008 D. Tan     New optional arguments in Handle_AMDHeaders
   !      14-Aug-2008 Tan/Poli   Optional arg for init_amd_brc_datastructure
+  !      02-Apr-2009 D. Tan     Input_DSD_Filenames in Init_AMD_HDR_DataStructure
   !  #]
   !  #[ modules used
 
@@ -89,6 +90,7 @@ module AMD_DataStructure
                             Print_AMD_Geoloc_ADS, &
                             GetByteSize_AMD_Geoloc_ADS
   USE L1B_DataStructure, only: L1B_HDR_DataType
+  USE DataSetDescriptor, only: maxlen_dsd_filename=>maxlen_filename
 
   ! support modules
   USE EE_CFI_Datatypes, only: DateTimeType,&
@@ -137,18 +139,33 @@ module AMD_DataStructure
 contains
   !---------------------------------------------
   subroutine Init_AMD_HDR_DataStructure(AMD_Headers, &
-                                    error_flag)
+                                    error_flag, &
+                                    input_dsd_filenames_in)
     !  #[
 
     TYPE(AMD_HDR_DataType), intent(out) :: AMD_Headers ! output
 
     integer, intent(out) :: error_flag     ! output
+    character(maxlen_dsd_filename), dimension(10), optional :: &
+                            input_dsd_filenames_in
+    !TODO: generalize 10 to max_amd_input_dsds
 
     ! local variable
     integer :: AllocStatus
+    integer :: i
+    character(maxlen_dsd_filename), dimension(10) :: input_dsd_filenames
+    !TODO: generalize 10 to max_amd_input_dsds
 
     ! init
     error_flag = no_error
+
+    DO i=1,10 ! max_amd_input_dsds
+       IF (present(input_dsd_filenames_in)) THEN
+          input_dsd_filenames(i)=input_dsd_filenames_in(i)
+       ELSE
+          input_dsd_filenames(i)="[Undefined]"
+       END IF
+    END DO
 
     !------------------------------------------------
     ! init the header dataset structures
@@ -173,7 +190,7 @@ contains
     IF (error_flag .ne. no_error) return
     call Init_MPH(AMD_Headers%MPH,error_flag)
     IF (error_flag .ne. no_error) return
-    call Init_L2B_AMD_SPH(AMD_Headers%SPH,error_flag)
+    call Init_L2B_AMD_SPH(AMD_Headers%SPH,input_dsd_filenames,error_flag)
     IF (error_flag .ne. no_error) return
 
   end subroutine Init_AMD_HDR_DataStructure

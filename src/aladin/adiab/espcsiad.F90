@@ -95,11 +95,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(KSTA:KEND)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZZSPVORG(NFLEVG,KSTA:KEND)
-REAL(KIND=JPRB) :: ZZSPDIVG(NFLEVG,KSTA:KEND)
-REAL(KIND=JPRB) :: ZZSPTG  (NFLEVG,KSTA:KEND)
-REAL(KIND=JPRB) :: ZZSPSPG (       KSTA:KEND)
-                                                                                
 REAL(KIND=JPRB) :: ZSDIV(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZHELP(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZST(NFLEVG,KSTA:KEND)
@@ -149,13 +144,6 @@ IF (LIMPF) CALL ABOR1(' ESPCSIAD: LIMPF=T not yet available in ALADIN')
 !*       3.    MEMORY TRANSFER.
 !              ----------------
 
-IF (LL3D) THEN
-  IF (LIMPF) ZZSPVORG(1:NFLEVG,KSTA:KEND)=PSPVORG(1:NFLEVG,KSTA:KEND)
-  ZZSPDIVG(1:NFLEVG,KSTA:KEND)=PSPDIVG(1:NFLEVG,KSTA:KEND)
-  ZZSPTG  (1:NFLEVG,KSTA:KEND)=PSPTG  (1:NFLEVG,KSTA:KEND)
-  ZZSPSPG (         KSTA:KEND)=PSPSPG (         KSTA:KEND)
-ENDIF
-
 !     ------------------------------------------------------------------
                                                                                 
 !*       2.    SEMI-IMPLICIT SPECTRAL COMPUTATIONS.
@@ -199,15 +187,13 @@ IF (LLDOSI) THEN
 
   !*       2.5  Increment Temperature and surface pressure
 
-  DO JLEV=1,NFLEVG
-!cdir nodep
-    DO JSP=KSTA,KEND
-      ZST(JLEV,JSP)=ZST(JLEV,JSP)-ZBDT*ZZSPTG(JLEV,JSP)
-    ENDDO
-  ENDDO
-!cdir nodep
   DO JSP=KSTA,KEND
-    ZSP(JSP)=ZSP(JSP)-ZBDT*ZZSPSPG(JSP)
+    ZSP(JSP)=ZSP(JSP)-ZBDT*PSPSPG(JSP)
+  ENDDO
+  DO JSP=KSTA,KEND
+    DO JLEV=1,NFLEVG
+      ZST(JLEV,JSP)=ZST(JLEV,JSP)-ZBDT*PSPTG(JLEV,JSP)
+    ENDDO
   ENDDO
 
   !*        2.4  Solve Helmholtz equation
@@ -231,13 +217,12 @@ IF (LLDOSI) THEN
     ! - zhelp=zsdivpl
   ELSE
                                                                                 
-    !       ZZSPDIVG=(DIVprim(t+dt)) --> ZHELP=(GMBAR**2 * DIVprim(t+dt)) .
+    !       PSPDIVG=(DIVprim(t+dt)) --> ZHELP=(GMBAR**2 * DIVprim(t+dt)) .
     !       where GMBAR=max(M)
                                                                                 
-    DO JLEV=1,NFLEVG
-!cdir nodep
-      DO JSP=KSTA,KEND
-        ZZSPDIVG(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)+ZHELP(JLEV,JSP)*RSTRET*RSTRET
+    DO JSP=KSTA,KEND
+      DO JLEV=1,NFLEVG
+        PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)+ZHELP(JLEV,JSP)*RSTRET*RSTRET
       ENDDO
     ENDDO
                                                                                 
@@ -245,7 +230,7 @@ IF (LLDOSI) THEN
 
   !        Vertical eigenmodes space --> current space.
 
-  CALL MXMAOP(SIMO,NFLEVG,1,ZZSPDIVG,1,NFLEVG,ZSPDIVP,1,NFLEVG,&
+  CALL MXMAOP(SIMO,NFLEVG,1,PSPDIVG(:,KSTA:KEND),1,NFLEVG,ZSPDIVP,1,NFLEVG,&
    & NFLEVG,NFLEVG,ISPCOL)
 
   IF (LLESIDG) THEN
@@ -295,37 +280,24 @@ IF (LLDOSI) THEN
     !  km such as "n can be 0": zsdiv=zzspdivg-zbdt*rlepdim*zsdiv
   ELSE
 
-    DO JLEV=1,NFLEVG
-!cdir nodep
-      DO JSP=KSTA,KEND
+    DO JSP=KSTA,KEND
+      DO JLEV=1,NFLEVG
         IN=NVALUE(JSP+IOFF)
         IM=MVALUE(JSP+IOFF)
         ISP=NPME(IM)+IN
-        ZZSPDIVG(JLEV,JSP)=ZSDIV(JLEV,JSP)
+        PSPDIVG(JLEV,JSP)=ZSDIV(JLEV,JSP)
         ZSDIV(JLEV,JSP)=-ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
       ENDDO
     ENDDO
 
   ENDIF
 
-  CALL SIGAMAD(1,NFLEVG,ZSDIV,ZZSPTG,ZZSPSPG,ISPCOL)
+  CALL SIGAMAD(1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL)
 
   !*        2.2  Set up helper arrays for implicit Coriolis case.
                                                                                 
   ! LIMPF=T not yet coded in ALADIN.
 
-ENDIF
-
-!     ------------------------------------------------------------------
-                                                                                
-!*       1.    MEMORY TRANSFER.
-!              ----------------
-                                                                                
-IF (LL3D) THEN
-  IF (LIMPF) PSPVORG(1:NFLEVG,KSTA:KEND)=ZZSPVORG(1:NFLEVG,KSTA:KEND)
-  PSPDIVG(1:NFLEVG,KSTA:KEND)=ZZSPDIVG(1:NFLEVG,KSTA:KEND)
-  PSPTG  (1:NFLEVG,KSTA:KEND)=ZZSPTG  (1:NFLEVG,KSTA:KEND)
-  PSPSPG (         KSTA:KEND)=ZZSPSPG (         KSTA:KEND)
 ENDIF
 
 !     ------------------------------------------------------------------

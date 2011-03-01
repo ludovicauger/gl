@@ -63,7 +63,7 @@ allocate(znorm(nflevg))
 nloen(:) = 2*ndgl
 call setup_trans0(kout=nout,kerr=0,kprintlev=2,kmax_resol=2,&
 &                 KPRGPNS=nprgpns,KPRGPEW=nprgpew,KPRTRW=nprtrw)
-call setup_trans(KSMAX=nsmax,KDGL=ndgl,KLOEN=nloen,LDSPLIT=.true.,KAPSETS=0)
+call setup_trans(KSMAX=nsmax,KDGL=ndgl,KLOEN=nloen,LDSPLIT=.true.)
 !call setup_trans(KSMAX=11,KDGL=16)
 call trans_inq(kspec2=nspec2,kgptot=ngptot)
 ngpblks= (NGPTOT-1)/NPROMA+1

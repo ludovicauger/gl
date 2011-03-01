@@ -1,0 +1,391 @@
+%manual
+Pressure levels
+
+Seasonal suite.
+Acts on all forecasts in the local group.
+
+%include <marsman.h>
+%end
+%include <qsub.h>
+# QSUB -lT 6000
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <setup_oc.h>
+
+%include <mars.h>
+
+if [[ $CLASS = 'rd' ]] ;then
+ if [[ `hostname|cut -c1-3` = vpp ]] ; then
+  fdbtempdir=${FDBDIR}_$OCMETHOD/${TASK}_$OCFCPERT
+  [ -d $fdbtempdir ] || (umask 022 ; mkdir -p -m 755 $fdbtempdir )
+  cd $fdbtempdir
+ fi
+fi
+
+FCCHUNK=%FCCHUNK%
+FCLENGTH=%FCLENGTH%
+
+if (( FCCHUNKTOT > 1 )) ; then
+  if [[ "$OCSUITE" = "multiyear" ]] ; then
+    chkstart=$(substring $BASETIME 7 10 )
+    if [[ $chkstart != "0100" ]] ; then
+      echo "multiyear must start at beginning of month"
+      exit 1
+    fi
+    end_of_run=$(newdate $BASETIME +$FCLENGTH )
+    yrend=$(substring $end_of_run 1 4 )
+    mnend=$(substring $end_of_run 5 6 )
+    (( mnend = yrend * 12 + mnend ))
+    yrstart=$(substring $BASETIME 1 4 )
+    mnstart=$(substring $BASETIME 5 6 )
+    (( mnstart = yrstart * 12 + mnstart ))
+    (( nmonthtot = mnend - mnstart ))
+    (( nmonthchunk = nmonthtot / FCCHUNKTOT ))
+    (( nmonthrem = nmonthtot - nmonthchunk * FCCHUNKTOT ))
+    dstart=$(substring $BASETIME 1 8)
+    chunk=$((FCCHUNK - 1))
+    chunkstart=0
+    while ((chunk < FCCHUNK + 1)) ; do
+      (( nmonth = chunk * nmonthchunk ))
+      if [[ $nmonthrem -gt 0 ]] ; then
+         [[ $nmonthrem -gt $chunk ]] && (( nmonth = nmonth + chunk ))
+         [[ $nmonthrem -le $chunk ]] && (( nmonth = nmonth + nmonthrem ))
+      fi
+      stoppoint=$(rundays $dstart 999 $nmonth )
+      [[ $stoppoint -eq 1 ]] && stoppoint=0  # rundays gives 1 when answer is 0
+      (( stoppoint = stoppoint * 24 ))
+      [[ $FCCHUNK = $chunk ]] && chunkstop=$stoppoint
+      (( prevchunk = FCCHUNK - 1 ))
+      [[ $chunk -eq $prevchunk ]] && chunkstart=$stoppoint
+      (( chunk = chunk + 1 ))
+    done
+    if [[ $FCCHUNK = $FCCHUNKTOT ]] ; then
+      chunkstop=$FCLENGTH
+    fi
+  else
+    fcchunklen=$(( FCLENGTH / FCCHUNKTOT ))
+    chunkstop=$FCLENGTH
+    chunk=1
+    while ((chunk < FCCHUNKTOT)) ; do
+      stoppoint=$((chunk * fcchunklen))
+      [[ $FCCHUNK = $chunk ]] && chunkstop=$stoppoint
+      chunk=`expr $chunk + 1`
+    done
+    laststop=$FCLENGTH
+    chunkstart=$(( chunkstop - fcchunklen ))
+    if [[ $FCCHUNK = $FCCHUNKTOT ]] ; then
+      chunkstart=$(( (FCCHUNK-1) * fcchunklen ))
+      chunkstop=$laststop
+    fi
+  fi
+else
+  chunkstart=0
+  chunkstop=$FCLENGTH
+fi
+
+
+# Create list of forecasts to be archived by this task
+
+[[ -n $FCGROUP ]] && fcnum=${FCGROUP#fc}
+[[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+
+fccount=0
+fcpertlist=""
+while (( fccount < FCTOTAL )) ; do
+  fcpert=$(( fccount * OCTOTAL + ocnum ))
+  fcpertlist="${fcpertlist}/$fcpert"
+  ((fccount = fccount+1))
+done
+fcpertlist=${fcpertlist#/}
+echo $fcpertlist
+
+stream=seas
+if [[ $OCSUITE = "monthly" ]] ; then
+  if [[ $RUNHINDCAST = 0 ]] ; then
+     stream=mnfc
+  else
+     stream=mnfh
+  fi
+fi
+
+if [[ $OCEPS = "yes" ]] && [[ ${OCGROUP} = 'an0' ]] ; then
+  fccount=1
+  fcpertlist=""
+  while (( fccount < FCTOTAL )) ; do
+    fcpert=$(( fccount * OCTOTAL + ocnum ))
+    fcpertlist="${fcpertlist}/$fcpert"
+    ((fccount = fccount+1))
+  done
+  fcpertlist=${fcpertlist#/}
+  echo $fcpertlist
+fi
+
+if [[ $OCSUITE = 'monthly' ]] && [[ $CLASS = 'od' ]]  ; then
+  fccount=1
+  fcpertlist=""
+  while (( fccount < FCTOTAL )) ; do
+    fcpertlist="${fcpertlist}/$fccount"
+    ((fccount = fccount+1))
+  done
+  fcpertlist=${fcpertlist#/}
+  echo $fcpertlist
+fi
+
+
+export MARS_LABEL_DHS=files
+
+
+if [[ $OCSUITE = "multiyear" ]] ; then
+  qtdays=$((chunkstop / 6))
+  qtday=$(( (chunkstart)/6 + 1 ))
+  steps6=$((qtday * 6))
+  set +x
+  while [[ $qtday -lt $qtdays ]] ; do
+    qtday=$((qtday + 1))
+    step=$((qtday * 6))
+    steps6="$steps6/$step"
+  done
+  echo $steps6
+  set -x
+fi
+hfdays=$((chunkstop / 12))
+hfday=$(( (chunkstart)/12 + 1 ))
+if [[ $OCSUITE = 'monthly' ]] ; then
+  hfday=0
+fi
+steps=$((hfday * 12))
+set +x
+while [[ $hfday -lt $hfdays ]] ; do
+  hfday=$((hfday + 1))
+  step=$((hfday * 12))
+  steps="$steps/$step"
+  echo $steps
+  set -x
+done
+
+if [[ $OCSUITE = 'monthly' ]] ; then
+  fclength1=%FIRST_STEP:0%
+  fclength2=%LAST_STEP:$FCLENGTH%
+
+  if [[ $fclength1 -ne 0 ]] ; then
+    ((fclength1=fclength1 + 12))
+  fi
+
+  steps="${fclength1}/TO/${fclength2}/BY/12"
+  echo $steps
+  set -x
+fi
+
+refdate=""
+if [[ $OC_STREAM = 'mnfh' ]] ; then
+  refdate="refdate = $HC_REFDATE,"
+fi
+
+
+if [[ $OCSUITE = 'monthly' ]] ; then
+if [[ ${OCGROUP} = 'an0' ]] && [[ $FCTOTAL = 1 ]] && [[ $OCEPS = "yes" ]] ; then
+  echo "No type fc"
+else
+  cat > marsgen_input << EOF
+verb,
+  $MARS_DIRECTIVES
+  stream  = $stream,
+  system  = $OCSYSTEM,
+  method  = $OCMETHOD,
+  number  = $fcpertlist,
+  step    = $steps,
+  class   = $CLASS,
+  type    = forecast,
+  repres  = sh,
+  levtype = pl,
+  expver  = $EXPVER,
+  time    = 00,
+  date    = $MARS_DATE,
+  $refdate
+  level   = 1000/925/850/700/500/200/100/50/10,
+  param   = 129/138/155,
+  origin  = ecmf,
+  pass    = "runda"
+verb,
+  level   = 1000/925/850/700/500/400/300/200/100/50/10,
+  param   = 130
+verb,
+  level   = 200,
+  param   = 001/002
+verb,
+  repres  = gg,
+  level   = 1000/925/850/700/500/200/50/10,
+  param   = 133
+verb,
+  levtype = pt,
+  level   = 315/330,
+  repres  = gg,
+  param   = 60
+verb,
+  levtype = pv,
+  level   = 2000,
+  repres  = sh,
+  param   = 003
+EOF
+
+marsgen $mars_check < marsgen_input > marsshell
+. marsshell
+
+/bin/rm -f marsubk.* || true
+/bin/rm -f marsblk.* || true
+/bin/rm -f marsret.* || true
+
+fi
+
+if [[ $OCEPS = "yes" ]] && [[ $OCGROUP = "an0" ]] ; then
+cat > marsgen_input << EOF
+verb,
+  $MARS_DIRECTIVES
+  stream  = $stream,
+  system  = $OCSYSTEM,
+  method  = $OCMETHOD,
+  step      = $steps,
+  class     = $CLASS,
+  type      = cf,
+  repres  = sh,
+  levtype = pl,
+  expver  = $EXPVER,
+  time    = 00,
+  date    = $MARS_DATE,
+  $refdate
+  level   = 1000/925/850/700/500/200/100/50/10,
+  param   = 129/138/155,
+  origin  = ecmf,
+  pass    = "runda"
+verb,
+  level   = 1000/925/850/700/500/400/300/200/100/50/10,
+  param   = 130
+verb,
+  repres  = gg,
+  level   = 1000/925/850/700/500/200/100/50/10,
+  param   = 133
+verb,
+  level   = 200,
+  param   = 001/002
+verb,
+  levtype = pt,
+  level   = 315/330,
+  repres  = gg,
+  param   = 60
+verb,
+  levtype = pv,
+  level   = 2000,
+  repres  = sh,
+  param   = 003
+EOF
+
+marsgen $mars_check < marsgen_input > marsshell
+. marsshell
+
+/bin/rm -f marsubk.* || true
+/bin/rm -f marsblk.* || true
+/bin/rm -f marsret.* || true
+fi
+fi
+
+if [[ $OCSUITE = 'seasonal' ]] ; then
+cat > marsgen_input << EOF
+verb,
+  $MARS_DIRECTIVES
+  stream  = $stream,
+  system  = $OCSYSTEM,
+  method  = $OCMETHOD,
+  number  = $fcpertlist,
+  step    = $steps,
+  class   = $CLASS,
+  type    = forecast,
+  repres  = sh,
+  levtype = pl,
+  expver  = $EXPVER,
+  time    = 00,
+  date    = $MARS_DATE,
+  level   = 1000/925/850/700/500/200,
+  param   = 129/138/155,
+  pass    = "runda"
+verb,
+  level   = 1000/925/850/700/500/400/300/200,
+  param   = 130
+verb,
+  repres  = gg,
+  level   = 1000/925/850/700/500/200,
+  param   = 133
+verb,
+  levtype = pt,
+  level   = 315/330,
+  repres  = gg,
+  param   = 60
+EOF
+marsgen $mars_check < marsgen_input > marsshell
+. marsshell
+
+/bin/rm -f marsubk.* || true
+/bin/rm -f marsblk.* || true
+/bin/rm -f marsret.* || true
+
+fi
+
+if [[ $OCSUITE = "multiyear" ]] ; then
+cat > marsgen_input << EOF
+verb,
+  $MARS_DIRECTIVES
+  stream  = $stream,
+  system  = $OCSYSTEM,
+  method  = $OCMETHOD,
+  number  = $fcpertlist,
+  step    = $steps,
+  class   = $CLASS,
+  type    = forecast,
+  repres  = sh,
+  levtype = pl,
+  expver  = $EXPVER,
+  time    = 00,
+  date    = $MARS_DATE,
+  level   = 1000/925/850/700/500/200,
+  param   = 129,
+  pass    = "runda"
+verb,
+  level   = 850/200,
+  param   = 138/155,
+  step    = $steps6
+verb,
+  level   = 1000/925/850/700/500/400/300/200,
+  param   = 130,
+  step    = $steps
+verb,
+  repres  = gg,
+  level   = 1000/925/850/700/500/200,
+  param   = 133
+verb,
+  levtype = pt,
+  level   = 315/330,
+  repres  = gg,
+  param   = 60
+EOF
+marsgen $mars_check < marsgen_input > marsshell
+. marsshell
+/bin/rm -f marsubk.* || true
+/bin/rm -f marsblk.* || true
+/bin/rm -f marsret.* || true
+fi
+
+if [[ $CLASS = 'rd' ]] ;then
+ if [[ `hostname|cut -c1-3` = vpp ]] ; then
+  cd ${FDBDIR}_$OCMETHOD
+  /bin/rm -rf $fdbtempdir || true
+ fi
+fi
+
+%include <endt.h>
+%include <step2.h>
+

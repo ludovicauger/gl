@@ -14,7 +14,7 @@ FUNCTION fcseradi(P_LAT_IN_DEG)
 
 !     fcseradi(P_LAT_IN_DEG) 
 !     WHERE P_LAT_IN_DEG   = latitude in degrees.
-!     
+
 !     fcseradi is called from gpscalc_nr, gpscalc_nrtl and gpscalc_nrad
 
 !**   METHOD

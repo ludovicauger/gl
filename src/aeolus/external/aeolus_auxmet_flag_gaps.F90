@@ -1,28 +1,30 @@
 program aeolus_auxmet_flag_gaps
+  !  #[ Description:
+
+  ! to identify gaps in actual aeolus L1B locations and 
+  !    flag predicted locations accordingly
+  ! Method
+  ! see: Aeolus L2BP software documentation (subroutine version)
   
-  !  #[
-
-! Description:
-! to identify gaps in actual aeolus L1B locations and 
-!    flag predicted locations accordingly
-! Method
-! see: Aeolus L2BP software documentation (subroutine version)
-
-! Current Code Owner: ECMWF/Aeolus L2BP Project
-
-!  Written by:  Anne Fouilloux/David Tan
-!  Created:     31-Dec-2008
-
-!  Modifications:
-!     31-Dec-2008 Fouilloux     Original "offline" code.
-!     28-Jan-2009 Tan           Rename program for "online" IFS use
-!     29-Jan-2009 Fouilloux/Tan ODB_Open(readonly), preamble lines in result_file
-!     04-Feb-2009 Fouilloux/Tan Fix treatment when no real locations.
-!     11-Feb-2009 Fouilloux/Tan Introduce DELTA_START, DELTA_END.
-!     11-Feb-2009 Tan           Convert radians to degrees for lat and lon
-
+  ! Current Code Owner: ECMWF/Aeolus L2BP Project
+  
+  !  Written by:  Anne Fouilloux/David Tan
+  !  Created:     31-Dec-2008
+  
+  !  Modifications:
+  !     31-Dec-2008 Fouilloux     Original "offline" code.
+  !     28-Jan-2009 Tan           Rename program for "online" IFS use
+  !     29-Jan-2009 Fouilloux/Tan ODB_Open(readonly), preamble lines in result_file
+  !     04-Feb-2009 Fouilloux/Tan Fix treatment when no real locations.
+  !     11-Feb-2009 Fouilloux/Tan Introduce DELTA_START, DELTA_END.
+  !     11-Feb-2009 Tan           Convert radians to degrees for lat and lon
+  !     15-Jun-2009 J. de Kloe    init aeolus_hdrflag to prevent warnings from g95/gfortran compilation
+  
+  !  #]
+  !  #[ modules used
   use odb_module
-  
+  !  #]
+  !  #[ variables
   implicit none
 
   real(8), parameter                           :: rad2deg_factor = 57.29577951308D0
@@ -30,8 +32,9 @@ program aeolus_auxmet_flag_gaps
   integer                                      :: DELTA, FALLBACK_DELTA
   integer                                      :: DELTA_START, DELTA_END
   integer                                      :: year,month, day, hour, minute, second
-  integer                                      :: year1,month1, day1, hour1, minute1, second1
-  integer                                      :: year2, month2, day2, hour2, minute2, second2
+! not used
+!  integer                                      :: year1,month1, day1, hour1, minute1, second1
+!  integer                                      :: year2, month2, day2, hour2, minute2, second2
   integer                                      :: gap_sec
   integer                                      :: year_st, month_st, day_st, hour_st, minute_st, second_st
   integer                                      :: year_ft, month_ft, day_ft, hour_ft, minute_ft, second_ft
@@ -46,19 +49,22 @@ program aeolus_auxmet_flag_gaps
   integer                                      :: j, nrows, ncols, ipoolno, nvalid
   integer                                      :: aeolus_hdrflag, time, date, time_gap, date_gap
 
-  integer, dimension(:), allocatable           :: date_aeolus, time_aeolus
-  integer, dimension(:), allocatable           :: date_offnadir, time_offnadir
-  integer, dimension(:), allocatable           :: date_nadir, time_nadir
+! not used
+!  integer, dimension(:), allocatable           :: date_aeolus, time_aeolus
+!  integer, dimension(:), allocatable           :: date_offnadir, time_offnadir
+!  integer, dimension(:), allocatable           :: date_nadir, time_nadir
   integer                                      :: start_window, end_window, start_obs, end_obs
 
   character(len=1)                             :: T='T'
 
   character(len=20)                            :: chdbname
   character(len=64)                            :: chviewname
-  character(len=8)                             :: cstatid
+!  character(len=8)                             :: cstatid ! not used
   logical, dimension(:), allocatable           :: write_result
-  logical                                      :: first, gap
-
+! currently not used
+!  logical                                      :: first, gap
+  !  #]
+  !  #[ program code
   NAMELIST/LISTE/        list_time, result_file, st, ft, DELTA, FALLBACK_DELTA ! starting time and finishing time
   external secdiff
 
@@ -77,6 +83,9 @@ program aeolus_auxmet_flag_gaps
   DELTA_START = DELTA ! Not FALLBACK_DELTA
   DELTA_END   = DELTA ! Not FALLBACK_DELTA
 
+  ! init to prevent warnings from g95/gfortran compilation
+  aeolus_hdrflag = 0
+
   call split_date_and_time(st, year_st, month_st, day_st, hour_st,minute_st,second_st, ios)
   IF ( ios /= 0 ) STOP
   print*, st
@@ -85,7 +94,12 @@ program aeolus_auxmet_flag_gaps
   print*, ft
 
   iretcode = ODB_init(myproc=myproc,nproc=nproc)
-  
+  ! should this kind of checks be added to all ODB calls?
+  if (iretcode .ne. 0) then
+     print *,"problem in call to ODB_init()"
+     stop 1
+  end if
+
   npools = 0
   chdbname = 'ECMA'
   ihandle = ODB_open(chdbname, 'READONLY', npools)
@@ -337,7 +351,7 @@ program aeolus_auxmet_flag_gaps
      time_gap = -1
      date_gap = -1
      j = start_obs 
-     gap = .false.
+     !gap = .false.
      do while (j <= end_obs)
         write_result(j) = .false.                     ! Do not write anything by default
     
@@ -350,6 +364,11 @@ program aeolus_auxmet_flag_gaps
 !*AF              ! with the upper end of the gap interval
 !*AF              print*,"We need to check that the last calculated time stamp coincide"
 !*AF           end if
+
+! JK: the correct syntax is:
+!           if ( (gap .eqv. .true.) .and. (gap_sec .gt. DELTA) ) then
+
+
            ! write all aeolus data from bufr ("real" observation)
            write_result(j) = .true.
            nvalid = nvalid + 1
@@ -362,7 +381,7 @@ program aeolus_auxmet_flag_gaps
            second_st =  time - hour_st * 10000 - minute_st * 100
            time_gap = -1
            date_gap = -1
-           gap = .false.
+           !gap = .false.
         else
            if (aeolus_hdrflag == int(data(j,28))) then
               
@@ -386,7 +405,7 @@ program aeolus_auxmet_flag_gaps
                  second_st = second
                  time_gap = time
                  date_gap = date   
-                 gap = .true.
+                 !gap = .true.
               end if
            end if
            if (time == time_gap .and. date == date_gap) then
@@ -493,7 +512,7 @@ program aeolus_auxmet_flag_gaps
            time_gap = time
            write(unit=3,fmt='(i8,a,i6.6)') date_gap,T,time_gap
         end if
-        write(2,'(4X,I10,2F22.13,2F22.6,I22,4F22.13,8F22.8,I16,I13,I9,I7,I9,I7,3F22.8,X,B32,7X,I6)') & 
+        write(2,'(4X,I10,2F22.13,2F22.6,I22,4F22.13,8F22.8,I16,I13,I9,I7,I9,I7,3F22.8,1X,B32,7X,I6)') & 
              &    int(data(j,1)),zlat,zlon,zlat_auxmet,zlon_auxmet,int(data(j,6)), &
              &    data(j,7),data(j,8),data(j,9),data(j,10),&
              &    data(j,11),data(j,12),data(j,13),data(j,14),&
@@ -521,22 +540,30 @@ program aeolus_auxmet_flag_gaps
 !*AF  iretcode = ODB_close(ihandle,save=.TRUE.)
   iretcode = ODB_close(ihandle,save=.FALSE.)
   iretcode = ODB_end()
-
+  !  #]
 contains
 !**********************************************************
    subroutine split_date_and_time(char, year, month, day, hour, minute, second, ios)
 !**********************************************************
+     !  #[
      character(len=*), intent(in) :: char
      integer, intent(out)         :: year, month, day, hour, minute, second, ios
      
      character(len=15)            :: YYYYMMDDTHHMMSS
      character(len=1)             :: T
      
-     if (verify(char,  " T0123456789" ) == 0 ) then
+     if (verify(char," T0123456789") == 0 ) then
         YYYYMMDDTHHMMSS = adjustl(char)
-        read(YYYYMMDDTHHMMSS,FMT='(i4, i2, i2,a,i2,i2,i2)', iostat=ios ) year, month, day, T, hour,minute,second
+        read(YYYYMMDDTHHMMSS,FMT='(i4, i2, i2,a1,i2,i2,i2)', iostat=ios ) year, month, day, T, hour,minute,second
+     else
+        print *,"error in split_date_and_time:"
+        print *,"char = ",trim(char)
+        ! this prevents "set but never used warnigns"
+        T='T'
+        print *,"T=",T
      end if
    end subroutine split_date_and_time
+     !  #]
 end program aeolus_auxmet_flag_gaps
+
    
-  !  #]

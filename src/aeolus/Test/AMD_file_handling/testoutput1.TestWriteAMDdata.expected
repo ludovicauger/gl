@@ -8,6 +8,16 @@
  TestWriteAMDdata: assuming col_width_hdrflag =            34
  TestWriteAMDdata: Ref_NWP_Suite_txt  = CY31R1_hlosdir_reint
  TestWriteAMDdata: ForceSystemString  = LOCAL              
+ TestWriteAMDdata: input_dsd_filenames(            1 ) = [Undefined]
+ TestWriteAMDdata: input_dsd_filenames(            2 ) = [Undefined]
+ TestWriteAMDdata: input_dsd_filenames(            3 ) = [Undefined]
+ TestWriteAMDdata: input_dsd_filenames(            4 ) = [Undefined]
+ TestWriteAMDdata: input_dsd_filenames(            5 ) = [Undefined]
+ TestWriteAMDdata: input_dsd_filenames(            6 ) = [Undefined]
+ TestWriteAMDdata: input_dsd_filenames(            7 ) = [Undefined]
+ TestWriteAMDdata: input_dsd_filenames(            8 ) = [Undefined]
+ TestWriteAMDdata: input_dsd_filenames(            9 ) = [Undefined]
+ TestWriteAMDdata: input_dsd_filenames(           10 ) = [Undefined]
  TestWriteAMDdata: using geolocation and met data from ./infile.dat
  -------------------------------------
  opening aux met datafile: ./infile.dat
@@ -157,14 +167,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -176,15 +193,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -196,23 +219,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00018
  ...%vs                = +00029
  ...%ps                = +0000101071
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000000253
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -224,15 +259,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.866705E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101071
      ...%ptop           = +0000100831
      ...%pnom           = +0000100951
@@ -244,10 +285,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.743494E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -340,14 +386,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00018
  ...%vs                = +00029
  ...%ps                = +0000101071
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000000253
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -359,15 +412,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.866705E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101071
      ...%ptop           = +0000100831
      ...%pnom           = +0000100951
@@ -379,23 +438,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.743494E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00018
  ...%vs                = +00029
  ...%ps                = +0000101071
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000000253
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -407,15 +478,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.866705E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101071
      ...%ptop           = +0000100831
      ...%pnom           = +0000100951
@@ -427,10 +504,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.743494E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -523,14 +605,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -542,15 +631,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -562,23 +657,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00019
  ...%vs                = +00028
  ...%ps                = +0000101115
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000000656
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -590,15 +697,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.867607E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101115
      ...%ptop           = +0000100875
      ...%pnom           = +0000100995
@@ -610,10 +723,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.742142E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -706,14 +824,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00019
  ...%vs                = +00028
  ...%ps                = +0000101115
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000000656
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -725,15 +850,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.867607E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101115
      ...%ptop           = +0000100875
      ...%pnom           = +0000100995
@@ -745,23 +876,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.742142E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00019
  ...%vs                = +00028
  ...%ps                = +0000101115
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000000656
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -773,15 +916,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.867607E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101115
      ...%ptop           = +0000100875
      ...%pnom           = +0000100995
@@ -793,10 +942,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.742142E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -889,14 +1043,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -908,15 +1069,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -928,23 +1095,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00019
  ...%vs                = +00028
  ...%ps                = +0000101154
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000001011
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -956,15 +1135,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.868544E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101154
      ...%ptop           = +0000100914
      ...%pnom           = +0000101034
@@ -976,10 +1161,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.741571E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -1072,14 +1262,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00019
  ...%vs                = +00028
  ...%ps                = +0000101154
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000001011
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -1091,15 +1288,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.868544E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101154
      ...%ptop           = +0000100914
      ...%pnom           = +0000101034
@@ -1111,23 +1314,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.741571E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00019
  ...%vs                = +00028
  ...%ps                = +0000101154
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000001011
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -1139,15 +1354,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.868544E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101154
      ...%ptop           = +0000100914
      ...%pnom           = +0000101034
@@ -1159,10 +1380,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.741571E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -1255,14 +1481,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -1274,15 +1507,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -1294,23 +1533,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00020
  ...%vs                = +00027
  ...%ps                = +0000101184
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000001298
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -1322,15 +1573,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.869507E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101184
      ...%ptop           = +0000100945
      ...%pnom           = +0000101064
@@ -1342,10 +1599,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.741898E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -1438,14 +1700,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00020
  ...%vs                = +00027
  ...%ps                = +0000101184
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000001298
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -1457,15 +1726,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.869507E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101184
      ...%ptop           = +0000100945
      ...%pnom           = +0000101064
@@ -1477,23 +1752,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.741898E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00020
  ...%vs                = +00027
  ...%ps                = +0000101184
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000001298
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -1505,15 +1792,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.869507E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101184
      ...%ptop           = +0000100945
      ...%pnom           = +0000101064
@@ -1525,10 +1818,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.741898E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -1621,14 +1919,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -1640,15 +1945,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -1660,23 +1971,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00020
  ...%vs                = +00027
  ...%ps                = +0000101205
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000001500
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -1688,15 +2011,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.870490E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101205
      ...%ptop           = +0000100965
      ...%pnom           = +0000101085
@@ -1708,10 +2037,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.743199E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -1804,14 +2138,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00020
  ...%vs                = +00027
  ...%ps                = +0000101205
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000001500
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -1823,15 +2164,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.870490E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101205
      ...%ptop           = +0000100965
      ...%pnom           = +0000101085
@@ -1843,23 +2190,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.743199E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00020
  ...%vs                = +00027
  ...%ps                = +0000101205
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000001500
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -1871,15 +2230,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.870490E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101205
      ...%ptop           = +0000100965
      ...%pnom           = +0000101085
@@ -1891,10 +2256,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.743199E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -1987,14 +2357,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -2006,15 +2383,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -2026,23 +2409,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00020
  ...%vs                = +00027
  ...%ps                = +0000101200
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000001477
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -2054,15 +2449,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.871499E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101200
      ...%ptop           = +0000100960
      ...%pnom           = +0000101080
@@ -2074,10 +2475,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.747217E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -2170,14 +2576,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00020
  ...%vs                = +00027
  ...%ps                = +0000101200
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000001477
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -2189,15 +2602,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.871499E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101200
      ...%ptop           = +0000100960
      ...%pnom           = +0000101080
@@ -2209,23 +2628,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.747217E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00020
  ...%vs                = +00027
  ...%ps                = +0000101200
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000001477
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -2237,15 +2668,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.871499E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101200
      ...%ptop           = +0000100960
      ...%pnom           = +0000101080
@@ -2257,10 +2694,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.747217E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -2353,14 +2795,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -2372,15 +2821,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -2392,23 +2847,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00019
  ...%vs                = +00026
  ...%ps                = +0000101151
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000001086
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -2420,15 +2887,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.872550E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101151
      ...%ptop           = +0000100911
      ...%pnom           = +0000101031
@@ -2440,10 +2913,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.755435E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -2536,14 +3014,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00019
  ...%vs                = +00026
  ...%ps                = +0000101151
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000001086
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -2555,15 +3040,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.872550E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101151
      ...%ptop           = +0000100911
      ...%pnom           = +0000101031
@@ -2575,23 +3066,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.755435E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00019
  ...%vs                = +00026
  ...%ps                = +0000101151
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000001086
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -2603,15 +3106,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.872550E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101151
      ...%ptop           = +0000100911
      ...%pnom           = +0000101031
@@ -2623,10 +3132,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.755435E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -2719,14 +3233,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -2738,15 +3259,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -2758,23 +3285,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00018
  ...%vs                = +00026
  ...%ps                = +0000101088
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000000572
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -2786,15 +3325,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.873607E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101088
      ...%ptop           = +0000100849
      ...%pnom           = +0000100969
@@ -2806,10 +3351,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.763865E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -2902,14 +3452,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00018
  ...%vs                = +00026
  ...%ps                = +0000101088
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000000572
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -2921,15 +3478,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.873607E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101088
      ...%ptop           = +0000100849
      ...%pnom           = +0000100969
@@ -2941,23 +3504,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.763865E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00018
  ...%vs                = +00026
  ...%ps                = +0000101088
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = -0000000572
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -2969,15 +3544,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.873607E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101088
      ...%ptop           = +0000100849
      ...%pnom           = +0000100969
@@ -2989,10 +3570,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.763865E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -3085,14 +3671,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -3104,15 +3697,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -3124,23 +3723,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00017
  ...%vs                = +00025
  ...%ps                = +0000101012
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000000057
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -3152,15 +3763,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.874661E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101012
      ...%ptop           = +0000100773
      ...%pnom           = +0000100893
@@ -3172,10 +3789,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.772156E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -3268,14 +3890,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00017
  ...%vs                = +00025
  ...%ps                = +0000101012
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000000057
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -3287,15 +3916,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.874661E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101012
      ...%ptop           = +0000100773
      ...%pnom           = +0000100893
@@ -3307,23 +3942,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.772156E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00017
  ...%vs                = +00025
  ...%ps                = +0000101012
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000000057
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -3335,15 +3982,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.874661E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000101012
      ...%ptop           = +0000100773
      ...%pnom           = +0000100893
@@ -3355,10 +4008,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.772156E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -3451,14 +4109,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -3470,15 +4135,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -3490,23 +4161,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00016
  ...%vs                = +00025
  ...%ps                = +0000100924
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000000795
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -3518,15 +4201,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.875700E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100924
      ...%ptop           = +0000100685
      ...%pnom           = +0000100804
@@ -3538,10 +4227,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.779961E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -3634,14 +4328,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00016
  ...%vs                = +00025
  ...%ps                = +0000100924
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000000795
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -3653,15 +4354,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.875700E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100924
      ...%ptop           = +0000100685
      ...%pnom           = +0000100804
@@ -3673,23 +4380,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.779961E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00016
  ...%vs                = +00025
  ...%ps                = +0000100924
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000000795
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -3701,15 +4420,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.875700E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100924
      ...%ptop           = +0000100685
      ...%pnom           = +0000100804
@@ -3721,10 +4446,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.779961E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -3817,14 +4547,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -3836,15 +4573,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -3856,23 +4599,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00015
  ...%vs                = +00024
  ...%ps                = +0000100824
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000001634
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -3884,15 +4639,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.876715E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100824
      ...%ptop           = +0000100585
      ...%pnom           = +0000100705
@@ -3904,10 +4665,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.786936E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -4000,14 +4766,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00015
  ...%vs                = +00024
  ...%ps                = +0000100824
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000001634
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -4019,15 +4792,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.876715E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100824
      ...%ptop           = +0000100585
      ...%pnom           = +0000100705
@@ -4039,23 +4818,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.786936E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00015
  ...%vs                = +00024
  ...%ps                = +0000100824
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000001634
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -4067,15 +4858,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.876715E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100824
      ...%ptop           = +0000100585
      ...%pnom           = +0000100705
@@ -4087,10 +4884,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.786936E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -4183,14 +4985,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -4202,15 +5011,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -4222,23 +5037,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00013
  ...%vs                = +00024
  ...%ps                = +0000100714
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000002564
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -4250,15 +5077,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.877693E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100714
      ...%ptop           = +0000100475
      ...%pnom           = +0000100595
@@ -4270,10 +5103,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.792744E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -4366,14 +5204,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00013
  ...%vs                = +00024
  ...%ps                = +0000100714
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000002564
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -4385,15 +5230,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.877693E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100714
      ...%ptop           = +0000100475
      ...%pnom           = +0000100595
@@ -4405,23 +5256,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.792744E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00013
  ...%vs                = +00024
  ...%ps                = +0000100714
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000002564
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -4433,15 +5296,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.877693E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100714
      ...%ptop           = +0000100475
      ...%pnom           = +0000100595
@@ -4453,10 +5322,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.792744E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -4549,14 +5423,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -4568,15 +5449,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -4588,23 +5475,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00012
  ...%vs                = +00023
  ...%ps                = +0000100595
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000003577
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -4616,15 +5515,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.878624E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100595
      ...%ptop           = +0000100357
      ...%pnom           = +0000100476
@@ -4636,10 +5541,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.797051E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -4732,14 +5642,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00012
  ...%vs                = +00023
  ...%ps                = +0000100595
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000003577
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -4751,15 +5668,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.878624E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100595
      ...%ptop           = +0000100357
      ...%pnom           = +0000100476
@@ -4771,23 +5694,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.797051E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00012
  ...%vs                = +00023
  ...%ps                = +0000100595
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000003577
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -4799,15 +5734,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.878624E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100595
      ...%ptop           = +0000100357
      ...%pnom           = +0000100476
@@ -4819,10 +5760,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.797051E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -4915,14 +5861,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -4934,15 +5887,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -4954,23 +5913,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00011
  ...%vs                = +00022
  ...%ps                = +0000100468
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000004662
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -4982,15 +5953,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.879494E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100468
      ...%ptop           = +0000100230
      ...%pnom           = +0000100349
@@ -5002,10 +5979,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.799528E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -5098,14 +6080,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00011
  ...%vs                = +00022
  ...%ps                = +0000100468
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000004662
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -5117,15 +6106,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.879494E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100468
      ...%ptop           = +0000100230
      ...%pnom           = +0000100349
@@ -5137,23 +6132,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.799528E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00011
  ...%vs                = +00022
  ...%ps                = +0000100468
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000004662
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -5165,15 +6172,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.879494E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100468
      ...%ptop           = +0000100230
      ...%pnom           = +0000100349
@@ -5185,10 +6198,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.799528E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -5281,14 +6299,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -5300,15 +6325,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -5320,23 +6351,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00010
  ...%vs                = +00022
  ...%ps                = +0000100334
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000005809
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -5348,15 +6391,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.880291E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100334
      ...%ptop           = +0000100096
      ...%pnom           = +0000100215
@@ -5368,10 +6417,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.799850E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -5464,14 +6518,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00010
  ...%vs                = +00022
  ...%ps                = +0000100334
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000005809
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -5483,15 +6544,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.880291E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100334
      ...%ptop           = +0000100096
      ...%pnom           = +0000100215
@@ -5503,23 +6570,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.799850E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00010
  ...%vs                = +00022
  ...%ps                = +0000100334
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000005809
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -5531,15 +6610,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.880291E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100334
      ...%ptop           = +0000100096
      ...%pnom           = +0000100215
@@ -5551,10 +6636,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.799850E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -5647,14 +6737,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -5666,15 +6763,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -5686,23 +6789,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00009
  ...%vs                = +00021
  ...%ps                = +0000100201
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000006957
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -5714,15 +6829,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.880809E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100201
      ...%ptop           = +0000099964
      ...%pnom           = +0000100082
@@ -5734,10 +6855,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.800667E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -5830,14 +6956,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00009
  ...%vs                = +00021
  ...%ps                = +0000100201
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000006957
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -5849,15 +6982,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.880809E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100201
      ...%ptop           = +0000099964
      ...%pnom           = +0000100082
@@ -5869,23 +7008,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.800667E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00009
  ...%vs                = +00021
  ...%ps                = +0000100201
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000006957
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -5897,15 +7048,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.880809E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100201
      ...%ptop           = +0000099964
      ...%pnom           = +0000100082
@@ -5917,10 +7074,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.800667E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -6013,14 +7175,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -6032,15 +7201,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -6052,23 +7227,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00008
  ...%vs                = +00021
  ...%ps                = +0000100063
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000008154
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -6080,15 +7267,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.881231E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100063
      ...%ptop           = +0000099826
      ...%pnom           = +0000099945
@@ -6100,10 +7293,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.798368E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -6196,14 +7394,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00008
  ...%vs                = +00021
  ...%ps                = +0000100063
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000008154
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -6215,15 +7420,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.881231E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100063
      ...%ptop           = +0000099826
      ...%pnom           = +0000099945
@@ -6235,23 +7446,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.798368E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00008
  ...%vs                = +00021
  ...%ps                = +0000100063
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000008154
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -6263,15 +7486,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.881231E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000100063
      ...%ptop           = +0000099826
      ...%pnom           = +0000099945
@@ -6283,10 +7512,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.798368E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -6379,14 +7613,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -6398,15 +7639,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -6418,23 +7665,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00006
  ...%vs                = +00020
  ...%ps                = +0000099908
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000009393
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -6446,15 +7705,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.881512E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000099908
      ...%ptop           = +0000099672
      ...%pnom           = +0000099790
@@ -6466,10 +7731,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.790661E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -6562,14 +7832,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00006
  ...%vs                = +00020
  ...%ps                = +0000099908
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000009393
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -6581,15 +7858,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.881512E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000099908
      ...%ptop           = +0000099672
      ...%pnom           = +0000099790
@@ -6601,23 +7884,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.790661E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00006
  ...%vs                = +00020
  ...%ps                = +0000099908
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000009393
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -6629,15 +7924,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.881512E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000099908
      ...%ptop           = +0000099672
      ...%pnom           = +0000099790
@@ -6649,10 +7950,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.790661E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -6745,14 +8051,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = +32767
  ...%vs                = +32767
  ...%ps                = +4294967295
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +2147483647
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -6764,15 +8077,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +4294967295
      ...%ptop           = +4294967295
      ...%pnom           = +4294967295
@@ -6784,23 +8103,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         = [missing]    
      ...%q              = [missing]    
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +255
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           = [missing]    
      ...%ciwc           = [missing]    
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00006
  ...%vs                = +00019
  ...%ps                = +0000099763
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000010665
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -6812,15 +8143,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.881755E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000099763
      ...%ptop           = +0000099527
      ...%pnom           = +0000099645
@@ -6832,10 +8169,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.780968E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
@@ -6928,14 +8270,21 @@
  ...%geoid_height        = +2147483647 [cm]
  ...%Met_MDS_off_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00006
  ...%vs                = +00019
  ...%ps                = +0000099763
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000010665
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -6947,15 +8296,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.881755E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000099763
      ...%ptop           = +0000099527
      ...%pnom           = +0000099645
@@ -6967,23 +8322,35 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.780968E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_MDS_nadir%...
  Met_MDS%...
+ REALABSACC(1.1)
  ...%us                = -00006
  ...%vs                = +00019
  ...%ps                = +0000099763
+ ENDREALABSACC
+ REALACC(12)
  ...%err_ps            =  5.000000E-01
+ ENDREALACC
+ REALABSACC(1.1)
  ...%zs                = +0000010665
+ ENDREALABSACC
  ==> Num_of_Model_Layers = 60 [printing first and last one]
  ...%Met_Layer(01)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000000020
      ...%ptop           = +0000000000
      ...%pnom           = +0000000009
@@ -6995,15 +8362,21 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  3.881755E-06
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC
  ...%Met_Layer(60)%...
      ...%Validity_Flag  = Not Valid
+ REALABSACC(1.1)
      ...%pbase          = +0000099763
      ...%ptop           = +0000099527
      ...%pnom           = +0000099645
@@ -7015,10 +8388,15 @@
      ...%u              = +32767
      ...%v              = +32767
      ...%rh             = +255
+ ENDREALABSACC
  REALACC(6)
      ...%err_rh         =  4.000000E+01
      ...%q              =  1.780968E-02
+ ENDREALACC
+ REALABSACC(1.1)
      ...%cc             = +000
+ ENDREALABSACC
+ REALACC(6)
      ...%clwc           =  0.000000E+00
      ...%ciwc           =  0.000000E+00
  ENDREALACC

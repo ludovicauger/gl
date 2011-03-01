@@ -1,0 +1,50 @@
+%manual
+
+DESCRIPTION
+
+  save, saveassim - Save the output of the ocean model runs
+
+DEPENDS ON
+
+  control, assim
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+SMSSUBDIR ansave fc
+%end
+%include <qsub.h>
+# QSUB -lt 1000
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/saveoce_cp  <<\_eof_saveoce_cp
+%include <saveoce_cp>
+_eof_saveoce_cp
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+
+
+saveoce_cp
+
+%include <endt.h>
+%include <step2.h>
+
+
+
+

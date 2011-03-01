@@ -47,6 +47,7 @@ SUBROUTINE EJGHCOR(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE)
 !        C. Fischer 99-11-04 Phase with CY21T2_r5 (remove lstabal)
 !        C. Fischer 01-03-16 fgscnm now a f90 structure
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -54,7 +55,8 @@ USE YOMDIM   , ONLY : NFLEVL   ,NSMAX   ,NMSMAX
 USE YOMJG    , ONLY : FGSCNM3D, FGSCNM2D, N_SPJB_VARS, SPJB_VARS_INFO
 USE YOMMP    , ONLY : MYLEVS, NPSP
 USE YEMLAP   , ONLY : MVALUE
-USE YOM_YGFL , ONLY : YQ
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -64,18 +66,23 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP2D(:,:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPSTA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEND
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNVALUE(:)
-! === END OF INTERFACE BLOCK ===
+
+!     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IKSTAR, ILV, IM, IN, JLV, JNM, JFIELD, IPTJB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "fkstar.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EJGHCOR',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*    1.    MULTIPLICATION BY SQRT OF HORIZONTAL INVERSE CORRELATIONS
 !           ---------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EJGHCOR',0,ZHOOK_HANDLE)
+
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JNM,IN,IM,IKSTAR,JLV,ILV)
 DO JNM=KSPSTA,KSPEND
   IN=KNVALUE(JNM)
@@ -98,8 +105,6 @@ DO JNM=KSPSTA,KSPEND
 ENDDO
 !$OMP END PARALLEL DO
 
-
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('EJGHCOR',1,ZHOOK_HANDLE)
 END SUBROUTINE EJGHCOR

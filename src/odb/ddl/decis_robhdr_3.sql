@@ -15,13 +15,13 @@ CREATE VIEW decis_robhdr_3 AS
 	     date,                     // r/o
 	     time,                     // r/o
          codetype,                     // r/o
-         insttype,                     // r/o
+         instrument_type,                     // r/o
          retrtype,                     // r/o
          areatype,                     // r/o
-         status  UPDATED,              // possibly updated (in ECMA)
+         report_status  UPDATED,              // possibly updated (in ECMA)
          statid,                       // r/o
          lat, lon,                     // r/o
   FROM   timeslot_index, index, hdr
   WHERE	 (obstype = $airep)
-    AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

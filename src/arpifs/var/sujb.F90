@@ -64,19 +64,19 @@ SUBROUTINE SUJB
 !        Y.Tremolet    27-Nov-2008 Option for no balance in stratosphere
 !        D. Dee        10-Oct-2008 generalise VarBC
 !        K. Yessad (Jan 2010): remove useless variables.
+!     A. Fouilloux  09-09-09 remove any observation calls (LOBS) and varbc_setup...
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NUNDEFLD
 USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LOBSC1   ,LBACKG, &
-                    & LELAM, LOBS, NSPECRESMIN
-USE YOMVAR   , ONLY : LINITCV, LVARBC
-USE VARBC_SETUP, ONLY : VARBC_SETUP_MIN
+                    & LELAM
+USE YOMVAR   , ONLY : LINITCV
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMJG    , ONLY : &
- & L3DBGERR ,LCFCE    ,LSUBBG   ,LRDQERR  ,LSBLATLONG  ,LJB_SUPSAT,&
+USE YOMJG    , ONLY : L3DBGERR ,LCFCE    , LSUBBG, LCTLFG   ,&
+ & LRDQERR  ,LSBLATLONG  , LJB_SUPSAT,&
  & LJBTEST  ,LSPFCE   ,LJBENER  ,LFACHRO  ,&
  & LCLMSFCE ,LCORCOSU ,LCORCOSU_VCOR ,&
  & LJB_OMEGA_BALANCE  ,LJB_NONLINEAR_BALANCE ,&
@@ -89,7 +89,7 @@ USE YOMJG    , ONLY : &
  & LBALSTRATO, NLEVBAL0, NLEVBAL1, &
  & ELC, LJB_OMEGA_BALANCE_RELAX, LJB_NONLINEAR_BALANCE_RELAX, &
  & LFLTBGVARENS, LFLTBGCALC, LOBJTRUNC, NSMAXT, NFLEVTR
-USE YOMCVA   , ONLY : NVA3SP, NVA3D, NVA2D, NVA1D, NVAPARAM, NGRBVAR
+USE YOMCVA   , ONLY : NVA3SP, NVA3D, NVA2D, NVA1D, NGRBVAR
 USE YOMCOSJB, ONLY: LJBZERO, LJPZERO, LJLZERO, LJTZERO
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODF   ,NVMODF1  ,&
  & NVMODF2  ,NVMODM   ,NVMOD    ,NVMODJB  ,LNMIRQ   ,&
@@ -98,7 +98,7 @@ USE YOMWAVELET,ONLY : LJBWAVELET, LJBWSTATS, CINBGSTATES, &
  & N_BGMEMBERS, N_BGDATES, NSMIN_WAVELET, L_IN_WAVELET_STATS_CALC, SKYLINE_TOL
 USE YOM_YGFL , ONLY : YO3, YGFLC, YGFL, YGHG, NGHG, YGRG, NGRG, YAERO, NAERO
 USE YOMGRB, ONLY : NGRBLNSP, NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBAERLG, &
-                 & NGRB21, NGRB22, NGRB23,NGRBNOXLOG
+                 & NGRBUCTP, NGRBUCLN, NGRBUCDV,NGRBNOXLOG
 
 !     ------------------------------------------------------------------
 
@@ -146,12 +146,12 @@ REDNMC     =  0.7_JPRB
 REDQGLOLAM =  1.3_JPRB
 RJB_CSLEN  = 1000.E3_JPRB
 NLEV_REDINC=0
-IF(NFLEVG == 91) NLEV_REDINC=4
+IF(NFLEVG == 91) NLEV_REDINC=0
 RAMENER = -1.0_JPRB
 RSCENER = 0.1_JPRB
 LCFCE   = .FALSE.
 LSPFCE  = .FALSE.
-LSUBBG  = .TRUE.
+LCTLFG  = .FALSE.
 L_JBVCOORD = .FALSE.
 LJB_UNIVARIATE=.FALSE.
 LJB_OMEGA_BALANCE = .FALSE.
@@ -184,6 +184,16 @@ LJPZERO=.false.
 LJLZERO=.false.
 LJTZERO=.false.
 LBALSTRATO=.TRUE.
+IF (NFLEVG==91) THEN
+  NLEVBAL0=22  ! 20 hPa
+  NLEVBAL1=30  ! 50 hPa
+ELSEIF (NFLEVG==60) THEN
+  NLEVBAL0=11  !  5 hPa
+  NLEVBAL1=17  ! 20 hPa
+ELSE
+  NLEVBAL0=0 ! set NLEVBAL0==NLEVBAL1 now so that the test after the
+  NLEVBAL1=0 ! read of NAMJG will fail if the user has not changed them.
+ENDIF
 
 ! ky: N_SPJB_VARS set to 0 for 9xx configurations (to avoid some aborts
 !     later in some parts of the code which are actually useless for such
@@ -259,12 +269,6 @@ IF (N_SPJB_VARS<0 .OR. N_SPJB_VARS>SIZE(M_GRIBCODES)) THEN
   CALL ABOR1 ('Bad value for N_SPJB_VARS')
 ENDIF
 
-IF( LJBWAVELET .AND. NSMIN_WAVELET > NSPECRESMIN )THEN
-  WRITE (NULOUT,*) 'SUJB: NSMIN_WAVELET > NSPECRESMIN, INCREASE NSPECRESMIN'
-  WRITE (NULOUT,*) 'SUJB: NSMIN_WAVELET=',NSMIN_WAVELET,' NSPECRESMIN=',NSPECRESMIN
-  CALL ABOR1('SUJB: NSMIN_WAVELET > NSPECRESMIN, INCREASE NSPECRESMIN')
-ENDIF
-
 IF ((.NOT.LCORCOSU).AND.LCORCOSU_VCOR) THEN
   WRITE(NULOUT,*) 'LCORCOSU switched off but sub-key LCORCOSU_VCOR is active'
   CALL ABOR1('SUJB : UNCONSISTENT LCORCOSU KEYS')
@@ -316,11 +320,11 @@ IF (LJB_UNIVARIATE) THEN
   M_GRIBCODES_FCE(4) = NGRBLNSP
   C_COR_STRINGS(4) = "COR STRING IS UNDEFINED" ! LNSP stats read with T stats
 ELSE
-  M_GRIBCODES_FCE(2) = NGRB23   ! Unbalanced divergence
+  M_GRIBCODES_FCE(2) = NGRBUCDV   ! Unbalanced divergence
   C_COR_STRINGS(2) = "UNBALANCED DIVERGENCE"
-  M_GRIBCODES_FCE(3) = NGRB21   ! Unbalanced T
+  M_GRIBCODES_FCE(3) = NGRBUCTP   ! Unbalanced T
   C_COR_STRINGS(3) = "UNBALANCED T AND LNSP"
-  M_GRIBCODES_FCE(4) = NGRB22   ! Unbalanced LNSP
+  M_GRIBCODES_FCE(4) = NGRBUCLN   ! Unbalanced LNSP
   C_COR_STRINGS(4) = "COR STRING IS UNDEFINED" ! LNSP stats read with T stats
 ENDIF
 
@@ -345,14 +349,13 @@ DO IGRG = 1,NGRG
   IGRIB = IGRIB + 1
   M_GRIBCODES_FCE(IGRIB) = YGRG(IGRG)%IGRBCODE
   IF(YGRG(IGRG)%IGRBCODE == NGRBNOXLOG) THEN
-!    C_COR_STRINGS(IGRIB) = 'LOG NOX'
-    C_COR_STRINGS(IGRIB) = YGRG(IGRG)%CNAME
+  C_COR_STRINGS(IGRIB) = YGRG(IGRG)%CNAME
     WRITE(NULOUT,*)'SUJB: GEMS GRG LOG NOX control variable : ', &
      & TRIM(C_COR_STRINGS(IGRIB)),M_GRIBCODES(IGRIB)
   ELSE
     C_COR_STRINGS(IGRIB) = YGRG(IGRG)%CNAME
-    WRITE(NULOUT,*)'SUJB: GEMS GRG control variable : ', &
-     & TRIM(C_COR_STRINGS(IGRIB)),M_GRIBCODES(IGRIB)
+  WRITE(NULOUT,*)'SUJB: GEMS GRG control variable : ', &
+   & TRIM(C_COR_STRINGS(IGRIB)),M_GRIBCODES(IGRIB)
   ENDIF
 ENDDO
 DO IAERO = 1,NAEROCV
@@ -371,25 +374,12 @@ IF (N_SPJB_VARS>0) THEN
   READ(NULNAM,NAMJBCODES)
 ENDIF
 
-!        2.6   Switch off balance in stratosphere
-!              ----------------------------------
-NLEVBAL0=0
-NLEVBAL1=0
-IF (.NOT.LBALSTRATO) THEN
-  IF (NFLEVG==91) THEN
-    NLEVBAL0=22  ! 20 hPa
-    NLEVBAL1=30  ! 50 hPa
-  ELSEIF (NFLEVG==60) THEN
-    NLEVBAL0=11  !  5 hPa
-    NLEVBAL1=17  ! 20 hPa
-  ENDIF
-ENDIF
-
-
 !      -----------------------------------------------------------
 
 !*       3.    Processing of namelist parameters
 !              ---------------------------------
+
+LSUBBG  = .NOT.LCTLFG
 
 !           3.1 Modify default settings for treatment of forecast errors
 !               --------------------------------------------------------
@@ -439,6 +429,10 @@ LJBWAVELET = LJBWAVELET.AND.LINITCV
 
 IF (LJBWAVELET .AND. LJBWSTATS .AND. (N_BGMEMBERS<2 .OR. N_BGDATES<1)) THEN
   CALL ABOR1 ('Wavelet Jb: LJBWSTATS .AND. (N_BGMEMBERS<2 .OR. N_BGDATES<1)')  
+ENDIF
+
+IF (.NOT.LBALSTRATO .AND. NLEVBAL0>=NLEVBAL1) THEN
+  CALL ABOR1 ('NLEVBAL0>=NLEVBAL1 is not allowed for LBALSTRATO==F')
 ENDIF
 
 !        3.5 Scaling factor to reduce the increments in upper levels
@@ -626,16 +620,6 @@ ELSE
   NVA1D=0
 ENDIF
 
-! Set up for variational bias correction. For now, do not allow
-! any other parameters to be part of the control vector.
-
-NVAPARAM=0
-IF (LOBS .AND. LVARBC) THEN
-  IF (IABS(NCONF/100)==1) THEN
-    CALL VARBC_SETUP_MIN (NVAPARAM)
-    IF (NVAPARAM==0) LVARBC = .false.
-  ENDIF
-ENDIF
 
 !      -----------------------------------------------------------------
 
@@ -708,6 +692,7 @@ WRITE(NULOUT,*)'SUJB: LJB_SUPSAT=',LJB_SUPSAT
 WRITE(NULOUT,*)'SUJB: LJBZERO=',LJBZERO,'LJPZERO=',LJPZERO, &
                    & 'LJTZERO=',LJTZERO,'LJLZERO=',LJLZERO
 WRITE(NULOUT,*)'SUJB: LBALSTRATO,NLEVBAL0,NLEVBAL1=',LBALSTRATO,NLEVBAL0,NLEVBAL1
+WRITE(NULOUT,*)'SUJB: LCTLFG=',LCTLFG
 
 WRITE (NULOUT,&
 &'(/''MAPPING OF SPAxJB TO MODEL ARRAYS, FCEBUF AND Jb STATISTICS FILE:'')')

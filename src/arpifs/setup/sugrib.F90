@@ -163,9 +163,6 @@ IF(NSTREAM == 0) THEN
     ENDIF
   ENDIF
 ENDIF
-IF(NSTREAM == 1090 .OR. NSTREAM == 1220) THEN
-  NTOTENS=0
-ENDIF
 WRITE(NULOUT,'(''SUGRIB: OUTPUT STREAM SET TO '',I6)') NSTREAM
 
 !     ------------------------------------------------------------------

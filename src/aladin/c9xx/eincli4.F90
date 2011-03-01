@@ -1,21 +1,5 @@
 SUBROUTINE EINCLI4
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
- & EDLAT    ,EDLON    ,NTPMER   ,NTPGLA   ,NTPLAC   ,&
- & SMASK    ,SMANQ    ,SVEG     ,LZ0THER  ,SFCZ0    ,STHER    ,&
- & SALBN    ,SALBX    ,SALBD    ,SRSMN    ,SRSMX    ,&
- & SRSMD    ,SZZ0U    ,SZZ0D
-USE YOMCST   , ONLY : RG
-USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
- & NDGLG    ,NDLON  ,LNOEXTZ
-USE YOMGEM  , ONLY : NGPTOTG
-USE YOMLUN   , ONLY : NULOUT
-
-#ifdef DOC
 !**** *EINCLI4*
 
 !     PURPOSE
@@ -107,20 +91,30 @@ USE YOMLUN   , ONLY : NULOUT
 !     D. Giard 04-09-15 update
 !     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
 !     F. Taillefer 09-06-02 add LZ0THER
+!------------------------------------------------------------------------
 
-#endif
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
+ & EDLAT    ,EDLON    ,NTPMER   ,NTPGLA   ,NTPLAC   ,&
+ & SMASK    ,SMANQ    ,SVEG     ,LZ0THER  ,SFCZ0    ,STHER    ,&
+ & SALBN    ,SALBX    ,SALBD    ,SRSMN    ,SRSMX    ,&
+ & SRSMD    ,SZZ0U    ,SZZ0D 
+USE YOMCST   , ONLY : RG
+USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
+ & NDGLG    ,NDLON
+USE YOMLUN   , ONLY : NULOUT
+
+!------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!------------------------------------------------------------------------
-! Additional Parameters:
-!------------------------------------------------------------------------
-#ifdef DOC
 ! JPNVAR    : number of input datasets
 ! JPNVAR + 3: number of fields to be derived (monthly surface characteristics)
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
-#endif
 
 INTEGER(KIND=JPIM) :: JPBX
 INTEGER(KIND=JPIM) :: JPBY
@@ -155,6 +149,8 @@ INTEGER(KIND=JPIM) :: IARI, IARP, IC, ICF, ICN, ICO, IDATX, IDATY, IINF, &
 LOGICAL :: LLBIP(0:JPNVAR+3),LLWRI(0:JPNVAR+3),LLPAC(0:JPNVAR+3)
 LOGICAL :: LLIMST
 
+!------------------------------------------------------------------------
+
 #include "cchien.intfb.h"
 #include "ebicli.intfb.h"
 #include "echk923.intfb.h"
@@ -164,11 +160,11 @@ LOGICAL :: LLIMST
 #include "eleci.intfb.h"
 
 !------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EINCLI4',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
 !        -------------------
-
-IF (LHOOK) CALL DR_HOOK('EINCLI4',0,ZHOOK_HANDLE)
 
 !     1.1 Dimensions for data and interpolation.
 

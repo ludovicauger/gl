@@ -4,12 +4,14 @@ program Test_latlon_handling
   !  25-Oct-2006  J. de Kloe   initial version
   !  27-Oct-2006  J. de Kloe   added deltas to the test code
   !  16-Jan-2008  J. de Kloe   phase out integer kind i_ 
+  !  10-Aug-2009  J. de Kloe   added test_normalise_lon
   !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE LatLon_Handling, only: get_midpoint, get_distance,&
-                             latlon2xyz_radius1, xyz2latlon_radius1
+                             latlon2xyz_radius1, xyz2latlon_radius1, &
+                             ensure_lon_range_180_180
   USE numerics, only: r8_
   !  #]
   !  #[ variables
@@ -151,6 +153,29 @@ program Test_latlon_handling
   call test_get_midpoint(lat1,lon1,lat2,lon2,lat_exp,lon_exp,txt)
   call test_get_distance(lat1,lon1,lat2,lon2,dist_exp,txt)
   !  #]
+  !  #[ test 12: test normalising longitude
+  lon = 97._r8_
+  lon_exp = lon
+  call test_normalise_lon(lon,lon_exp)
+  lon = -112._r8_
+  lon_exp = lon
+  call test_normalise_lon(lon,lon_exp)
+  lon = 191._r8_
+  lon_exp = lon-360._r8_
+  call test_normalise_lon(lon,lon_exp)
+  lon = -197._r8_
+  lon_exp = lon+360._r8_
+  call test_normalise_lon(lon,lon_exp)
+  lon = 312._r8_
+  lon_exp = lon-360._r8_
+  call test_normalise_lon(lon,lon_exp)
+  lon = 372._r8_
+  lon_exp = lon-360._r8_
+  call test_normalise_lon(lon,lon_exp)
+  lon = 572._r8_
+  lon_exp = lon-360._r8_*2
+  call test_normalise_lon(lon,lon_exp)
+  !  #]
   print *,"ENDREALACC"
 contains
   !--------------------------
@@ -253,7 +278,31 @@ contains
     else
        print *,"testcase for get_distance: ",trim(txt)," PASSED"
     end if
-    !  #]
+
   end subroutine test_get_distance
+    !  #]
+  subroutine test_normalise_lon(lon,lon_exp)
+    !  #[
+    real(r8_), intent(in) :: lon
+    real(r8_), intent(in) :: lon_exp
+
+    ! local variable
+    real(r8_) :: norm_lon
+    real(r8_), parameter :: delta = 1.e-12_r8_ ! [deg]
+
+    norm_lon = ensure_lon_range_180_180(lon)
+
+    if (abs(norm_lon-lon_exp) .gt. delta) then
+       print *,"testcase for normalise_lon FAILED"
+       print *,"input lon    = ",lon," [deg]"
+       print *,"expected lon = ",lon_exp," [deg]"
+       print *,"found lon    = ",norm_lon," [deg]"
+       print *,"allowed delta = ",delta," [deg]"
+    else
+       print *,"testcase for normalise_lon PASSED"
+    end if
+
+  end subroutine test_normalise_lon
+    !  #]
   !--------------------------
 end program Test_latlon_handling

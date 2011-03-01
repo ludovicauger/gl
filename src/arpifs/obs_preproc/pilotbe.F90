@@ -1,5 +1,4 @@
-SUBROUTINE PILOTBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
- & KPOINT  ,&
+SUBROUTINE PILOTBE(KPOINT  ,&
  & KVNM    ,KVERC   ,PREFV1  ,PREFV2  ,PVAL    ,&
  & PVOERR  ,PVPERR  ,PVFERR  ,PVRERR  ,&
  & PVFGERR ,PVFGCC1 ,PVFGCC2 ,&
@@ -19,8 +18,7 @@ SUBROUTINE PILOTBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 !**   INTERFACE
 !     ---------
 
-!        CALL PILOTBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,
-!                     KPOINT  ,
+!        CALL PILOTBE(KPOINT  ,
 !                     KVNM    ,KVERC   ,PREFV1  ,PREFV2  ,PVAL    ,
 !                     PVOERR  ,PVPERR  ,PVFERR  ,PVRERR  ,
 !                     PVFGERR ,PVFGCC1 ,PVFGCC2 ,
@@ -28,10 +26,6 @@ SUBROUTINE PILOTBE(KOBTYP  ,KCDTYP  ,KOBSQNO ,KCDSQNO ,&
 !                     KVSTAT  ,KVEV1   ,KVEV2   ,KVRDBFL ,KVANFL  ,
 !                     KLEVID                                       )
 !     WHERE:
-!            KOBTYP  = CMA OBS. TYPE
-!            KCDTYP  = CMA CODE TYPE
-!            KOBSQNO = CMA OBS. TYPE SQ. NO.
-!            KCDSQNO = CMA CODE TYPE SQ. NO.
 !            KPOINT  = REPORT'S BODY
 !            KVNM    = VARIABLE NO.
 !            KVERC   = VERTICAL COORDINATE IND.
@@ -79,10 +73,6 @@ USE YOMDB
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KOBTYP ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KCDTYP ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KOBSQNO ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KCDSQNO ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPOINT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVNM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVERC 
@@ -104,10 +94,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KVEV2
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVRDBFL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVANFL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVID 
-LOGICAL :: LLRETURN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
 #include "filfbde.intfb.h"
 
 !-----------------------------------------------------------------------
@@ -117,17 +105,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                       ----------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('PILOTBE',0,ZHOOK_HANDLE)
-LLRETURN = .TRUE.
 CALL FILFBDE(KPOINT  ,&
  & KVNM   ,KVERC  ,PREFV1 ,PREFV2 ,PVAL  ,&
  & PVFERR ,PVOERR ,PVRERR ,PVPERR ,&
  & PVFGERR,PVFGCC1,PVFGCC2,&
  & PVANDEP,PVFGDEP,&
- & KVSTAT ,KVEV1  ,KVEV2  ,KVRDBFL,KVANFL,&
- & LLRETURN                                )  
-IF( .NOT. LLRETURN ) THEN
-  CALL ABOR1(' PILOTBE : ')
-ENDIF
+ & KVSTAT ,KVEV1  ,KVEV2  ,KVRDBFL,KVANFL)  
 
 !-----------------------------------------------------------------------
 

@@ -1,12 +1,5 @@
 SUBROUTINE ELECI (KREP,KNUM,CDPREF,KNIVAU,CDSUFF,PS,KULOUT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUNG   ,NDGUXG   ,&
- & NDLUNG   ,NDLUXG  ,LNOEXTZ
-USE YOMGEM   , ONLY : NGPTOTG
-
 !**** *ELECI*
 
 !     PURPOSE
@@ -44,6 +37,13 @@ USE YOMGEM   , ONLY : NGPTOTG
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!---------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
+
 !---------------------------------------------------------------------
 
 IMPLICIT NONE

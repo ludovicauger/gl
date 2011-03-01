@@ -44,17 +44,17 @@ SUBROUTINE SU_AERW
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOEAERATM, ONLY : LAERGBUD, LAERSCAV ,LAERSEDIM, LAERSURF, LAER6SDIA, &
- & LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERGTOP, LAERNGAT, LAERPRNT, &
- & LAERHYGRO, LAEROPT  , LAERRAD  , LUVINDX  , REPSCAER, NAERCONF, NXT3DAER, &
- & NINIDAY
+USE YOEAERATM, ONLY : LAERSCAV ,LAERSEDIM, LAERSURF, LAER6SDIA, &
+ & LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERGTOP, LAERLISI, LAERNGAT, &
+ & LAERHYGRO, LAERCCN  , LAEROPT  , LAERRAD  , LAERUVP , LUVINDX , &
+ & REPSCAER , NAERCONF , NXT3DAER , NINIDAY
 USE YOEAERMAP ,ONLY : RDDUAER
 USE YOEAERSRC, ONLY : LEPAERO , NAERWND, NAERDUT, &
- & NBINAER, NINDAER , NMAXTAER, NTAER  , NTYPAER, RGELAV , RGEMUV , &
- & RDGLAV , RDGMUV  , RCLONV  , RSLONV , RDCLONV, RDSLONV, LAEREXTR, &
+ & NINDAER , NMAXTAER, NTAER  , NTYPAER, RGELAV , RGEMUV , &
+ & RDGLAV , RDGMUV  , RCLONV  , RSLONV , RDCLONV, RDSLONV, &
  & RSSFLX , RLATVOL , RLONVOL , NDDUST , NSSALT , RAERDUB, &
  & RBCPHIL, RBCPHOB , ROMPHIL , ROMPHOB, RFCTSS , RFCTDU , RFCTDUR, RFCTSSR, &
- & JKBIN  , JKTYP
+ & NBIN  , NTYP, LAEROMIN
 
 USE YOEPHY   , ONLY : LE4ALB
 
@@ -76,7 +76,7 @@ INTEGER(KIND=JPIM) :: J, JAER, JL
 
 !-- map 
 INTEGER(KIND=JPIM) :: IFF, IAERWND
-REAL(KIND=JPRB) :: ZDDUAER(35,2)
+REAL(KIND=JPRB) :: ZDDUAER(50,2)
 REAL(KIND=JPRB) :: ZBNDA, ZBNDB, ZBNDC, ZBNDD, ZBNDE, ZBNDF, ZBNDG, ZBNDH, &
   & ZBNDI, ZBNDJ, ZBNDK, ZBNDL, ZBNDM
 REAL(KIND=JPRB) :: ZDEGRAD, ZINCLAT, ZLAT, ZLON, ZLONE, ZLONGB, ZLONW
@@ -100,27 +100,27 @@ IF (LHOOK) CALL DR_HOOK('SU_AERW',0,ZHOOK_HANDLE)
 !                 ----------------------------
 
 NMAXTAER=8
-NBINAER(:) = (/ 3, 3, 2, 2, 2, 1, 1, 1 /)
 
 LEPAERO  =.FALSE.
 LAERCLIMG=.FALSE.
 LAERCLIMZ=.FALSE.
 LAERDRYDP=.FALSE.
-LAEREXTR =.FALSE.
-LAERGBUD =.FALSE.
 LAERGTOP =.FALSE.
 LAERHYGRO=.FALSE.
+LAERLISI =.FALSE.
 LAERNGAT =.FALSE.
-LAERPRNT =.FALSE.
 LAERSCAV =.FALSE.
 LAERSEDIM=.FALSE.
 LAERSURF =.FALSE.
 LAER6SDIA=.FALSE.
 LAERRAD  =.FALSE.
 LAEROPT(:)=.FALSE.
+LAERCCN  =.FALSE.
+LAERUVP  =.FALSE.
 LUVINDX  =.FALSE.
 
 LAERCLIST=.FALSE.
+LAEROMIN=.FALSE.
 
 !- note that NAERCONF is now irrelevant
 NAERCONF=-99
@@ -208,21 +208,21 @@ CLAERWND(3) = 'WIND GUST AS PREDICTORS FOR SS AND DU        '
 ! Russia (Europe)           11     1.    0.1
 ! Russia (Georgia)          12     1.    0.02
 
-! Northern Sahara           13     0.70  0.17
-! Central Africa            14     1.   0.11
-! Southern Africa           15     0.60  0.04
+! Northern Sahara           13     0.00  0.00 *now represented by 34-37
+! Central Africa            14     0.20  0.11
+! Southern Africa           15     0.50  0.04
 
 ! Siberia                   16     1.    0.1
 ! Asian deserts             17     1.    0.1 
 
-! Saudi Arabia              18     0.65  0.12
-! Irak, Iran, Pakistan      19     0.65  0.12
+! Saudi Arabia              18     0.50  0.12
+! Irak, Iran, Pakistan      19     0.50  0.12
 
-! Central Asia Taklamakan   20     1.6   0.025
+! Central Asia Taklamakan   20     0.80  0.025
 ! India                     21     1.2   0.09
 
-! Mongolia and Gobi         22     2.0   0.22
-! Central China             23     2.0   0.25
+! Mongolia and Gobi         22     1.5   0.22
+! Central China             23     1.5   0.25
 
 ! South China               24     0.5   0.1
 ! Japan, South Korea        25     1.0   0.1
@@ -237,16 +237,17 @@ CLAERWND(3) = 'WIND GUST AS PREDICTORS FOR SS AND DU        '
 
 ! Additional areas
 
-! Atacama and Uyuni         31     0.5   0.02
-! Pipanaco and others       32     0.8   0.02
-! Argentinian pampas        33     0.8   0.02
-! Southern Sahara (West)    34     0.70  0.13
-! Southern Sahara (East)    35     0.70  0.15
+! Atacama and Uyuni         31     0.05  0.02
+! Pipanaco and others       32     0.1   0.02
+! Argentinian pampas        33     0.3   0.02
+! Southern Sahara (West)    34     0.40  0.13
+! Southern Sahara (East)    35     0.40  0.15
+! Northern Sahara (West)    36     0.30  0.13
+! Northern Sahara (East)    37     0.30  0.15
 !==============================
 
 ! USA                        3
 ZDDUAER( 3,1) = 1.00_JPRB
-!!!!ZDDUAER( 3,2) = 0.10_JPRB
 ZDDUAER( 3,2) = 0.08_JPRB
 
 ! Central America            4
@@ -261,14 +262,13 @@ ZDDUAER( 5,2) = 0.01_JPRB
 ZDDUAER(12,1) = 1.00_JPRB
 ZDDUAER(12,2) = 0.02_JPRB
 
-! Northern Sahara           13
+! Sahara                    13
 ! Central Africa            14
 ! Southern Africa           15
-ZDDUAER(13,1) = 0.70_JPRB
-ZDDUAER(14,1) = 1.00_JPRB
-ZDDUAER(15,1) = 0.60_JPRB
+ZDDUAER(13,1) = 0.00_JPRB
+ZDDUAER(14,1) = 0.20_JPRB
+ZDDUAER(15,1) = 0.50_JPRB
 
-!!!!ZDDUAER(13,2) = 0.40_JPRB
 ZDDUAER(13,2) = 0.17_JPRB
 ZDDUAER(14,2) = 0.11_JPRB
 ZDDUAER(15,2) = 0.04_JPRB
@@ -284,15 +284,15 @@ ZDDUAER(17,2) = 0.10_JPRB
 
 ! Saudi Arabia              18
 ! Irak, Iran, Pakistan      19
-ZDDUAER(18,1) = 0.65_JPRB
-ZDDUAER(19,1) = 0.65_JPRB
+ZDDUAER(18,1) = 0.50_JPRB
+ZDDUAER(19,1) = 0.50_JPRB
 
 ZDDUAER(18,2) = 0.12_JPRB
 ZDDUAER(19,2) = 0.12_JPRB
 
 ! Central Asia Taklamakan   20
 ! India                     21
-ZDDUAER(20,1) = 1.60_JPRB
+ZDDUAER(20,1) = 0.80_JPRB
 ZDDUAER(21,1) = 1.20_JPRB
 
 ZDDUAER(20,2) = 0.025_JPRB
@@ -300,8 +300,8 @@ ZDDUAER(21,2) = 0.09_JPRB
 
 ! Mongolia and Gobi         22
 ! Central China             23
-ZDDUAER(22,1) = 2.00_JPRB
-ZDDUAER(23,1) = 2.00_JPRB
+ZDDUAER(22,1) = 1.50_JPRB
+ZDDUAER(23,1) = 1.50_JPRB
 
 ZDDUAER(22,2) = 0.22_JPRB
 ZDDUAER(23,2) = 0.25_JPRB
@@ -327,21 +327,29 @@ ZDDUAER(27,2) = 0.10_JPRB
 ZDDUAER(28,2) = 0.03_JPRB
 
 ! Atacama and other areas, Argentinian pampas
-ZDDUAER(31,1) = 0.50_JPRB
-ZDDUAER(32,1) = 0.80_JPRB
-ZDDUAER(33,1) = 0.80_JPRB
+ZDDUAER(31,1) = 0.05_JPRB
+ZDDUAER(32,1) = 0.10_JPRB
+ZDDUAER(33,1) = 0.30_JPRB
 
 ZDDUAER(31,2) = 0.02_JPRB
 ZDDUAER(32,2) = 0.02_JPRB
 ZDDUAER(33,2) = 0.02_JPRB
 
 ! Southern Sahara West
-ZDDUAER(34,1) = 0.70_JPRB
+ZDDUAER(34,1) = 0.40_JPRB
 ZDDUAER(34,2) = 0.13_JPRB
 
 ! Southern Sahara East
-ZDDUAER(35,1) = 0.70_JPRB
+ZDDUAER(35,1) = 0.40_JPRB
 ZDDUAER(35,2) = 0.13_JPRB
+
+! Northern Sahara West
+ZDDUAER(36,1) = 0.30_JPRB
+ZDDUAER(36,2) = 0.13_JPRB
+
+! Northern Sahara East
+ZDDUAER(37,1) = 0.30_JPRB
+ZDDUAER(37,2) = 0.13_JPRB
 
 !     ------------------------------------------------------------------
 
@@ -533,16 +541,24 @@ DO JL=1,NGPTOT
   endif
 
 !-- Northern Sahara
+!  if ( ( zlat <= 36._JPRB .and. zlat >= 21._JPRB) &
+!    & .and. ( zlon >= 330._JPRB .or. zlon <= zbnda) ) then
+!    iff=13
+!-- Northern Sahara (West)
   if ( ( zlat <= 36._JPRB .and. zlat >= 21._JPRB) &
-    & .and. ( zlon >= 330._JPRB .or. zlon <= zbnda) ) then
-    iff=13
+    & .and. ( zlon >= 330._JPRB .or. zlon < 4._JPRB) ) then
+    iff=36
+!-- Northern Sahara (East)
+  elseif ( ( zlat <= 36._JPRB .and. zlat >= 21._JPRB) &
+    & .and. ( zlon >= 4._JPRB .or. zlon <= zbnda) ) then
+    iff=37
 !-- Southern Sahara (West)
-  elseif ( ( zlat <= 21._JPRB .and. zlat >= 12._JPRB) &
+  elseif ( ( zlat < 21._JPRB .and. zlat >= 12._JPRB) &
     & .and. ( zlon >= 330._JPRB .or. zlon < 15._JPRB) ) then
     iff=34
 !-- Southern Sahara (East)
-  elseif ( ( zlat <= 21._JPRB .and. zlat >= 12._JPRB) &
-    & .and. ( zlon >= 15._JPRB .or. zlon <= zbnda) ) then
+  elseif ( ( zlat < 21._JPRB .and. zlat >= 12._JPRB) &
+    & .and. ( zlon >= 15._JPRB .and. zlon <= zbnda) ) then
     iff=35
 !-- Central Africa
   elseif ( (zlat < 12._JPRB .and. zlat >= -12._JPRB) &
@@ -660,10 +676,16 @@ DO JL=1,NGPTOT
     iff=33
   endif
        
+!-- if area is recognized       
   IF (IFF /= 0) THEN
+!-- either use the default value
+    IF (RDDUAER(iff) == 0._JPRB) THEN
     RDDUAER(iff) = ZDDUAER(iff,IAERWND)
+    ELSE
+!-- or what is read in via the namelist
+  ENDIF
   ELSE
-    WRITE(NULOUT,FMT='(''Unassigned grid for Lat,Lon='',2F8.2)') ZLAT,ZLON
+    WRITE(NULOUT,FMT='(''su_aerw: Unassigned grid for Lat,Lon='',2F8.2)') ZLAT,ZLON
   ENDIF
 ENDDO
 
@@ -693,8 +715,8 @@ IF (NACTAERO > 0) THEN
       DO IAER=1,ITAER
         ICAER=ICAER+1
         NINDAER(ICAER)=JAER*10+IAER
-        JKTYP(ICAER)  =JAER
-        JKBIN(ICAER)  =IAER
+        NTYP(ICAER)  =JAER
+        NBIN(ICAER)  =IAER
       ENDDO
     ENDIF
   ENDDO
@@ -739,23 +761,22 @@ IF (NACTAERO > 0) THEN
   WRITE(UNIT=NULOUT,FMT='('' LEPAERO = '',L5 &
    & ,'' NTAER   = '',I2 ,'' NDDUST = '',I1,'' NSSALT = '',I1,/&
    & ,'' NTYPAER = '',8I3,/ &
-   & ,'' NBINAER = '',8I3,/ &
    & ,'' NINIDAY = '',I8    &
-   & ,'' JKTYP   = '',15I3,/&
-   & ,'' JKBIN   = '',15I3  &
+   & ,'' NTYP    = '',15I3,/&
+   & ,'' NBIN    = '',15I3  &
    & )')&
-   & LEPAERO,NTAER,NDDUST,NSSALT,(NTYPAER(JAER),JAER=1,8),(NBINAER(JAER),JAER=1,8), &
-   & NINIDAY, (JKTYP(JAER),JAER=1,15), (JKBIN(JAER),JAER=1,15)
+   & LEPAERO,NTAER,NDDUST,NSSALT,(NTYPAER(JAER),JAER=1,8), &
+   & NINIDAY, (NTYP(JAER),JAER=1,15), (NBIN(JAER),JAER=1,15)
     
   WRITE(UNIT=NULOUT,FMT='('' NAERO = '',I2,'' NACTAERO = '',I2,&
    &'' NXT3DAER = '',I2,'' NAERCONF = '',I3)') &
    & NAERO,NACTAERO,NXT3DAER,NAERCONF
 
-  WRITE(UNIT=NULOUT,FMT='('' LAERGBUD = '',L1 &
-   & ,'' LAERNGAT = '',L1 &
+  WRITE(UNIT=NULOUT,FMT='('' LAERNGAT = '',L1 &
    & ,'' LAERDRYDP= '',L1 &
    & ,'' LAERSEDIM= '',L1 &
    & ,'' LAERGTOP = '',L1 &
+   & ,'' LAERLISI = '',L1 &
    & ,'' LAERHYGRO= '',L1 &
    & ,'' LAERSCAV = '',L1 &
    & ,'' LAER6SDIA= '',L1 &
@@ -763,18 +784,21 @@ IF (NACTAERO > 0) THEN
    & ,'' LAERCLIMG= '',L1 &
    & ,'' LAERCLIST= '',L1 &
    & )')&
-   & LAERGBUD,LAERNGAT, LAERDRYDP,LAERSEDIM,LAERGTOP,LAERHYGRO,LAERSCAV,LAER6SDIA, &
+   & LAERNGAT, LAERDRYDP,LAERSEDIM,LAERGTOP,LAERHYGRO,LAERSCAV,LAER6SDIA, &
    & LAERCLIMZ,LAERCLIMG,LAERCLIST
 
-  WRITE(UNIT=NULOUT,FMT='('' RSSFLX= '',10E10.3)') RSSFLX
+  WRITE(UNIT=NULOUT,FMT='('' RSSFLX= '',9E10.3)') RSSFLX
   WRITE(UNIT=NULOUT,FMT='('' NAERWND= '',I1,'' RFCTSS= '',F4.1,'' RFCTDU= '',F4.1,2X,A45)') &
    & NAERWND, RFCTSS, RFCTDU, CLAERWND(NAERWND)
   WRITE(UNIT=NULOUT,FMT='('' NAERDUT= '',I2,'' RAERDUB= '',E10.3)') NAERDUT, RAERDUB
-  WRITE(UNIT=NULOUT,FMT='('' RDDUAER= '',35F5.2)') (RDDUAER(J),J=1,35)
-  WRITE(UNIT=NULOUT,FMT='('' LUVINDX= '',L3    )') LUVINDX
+  WRITE(UNIT=NULOUT,FMT='('' RDDUAER= '',25F6.3)') (RDDUAER(J),J= 1,25)
+  WRITE(UNIT=NULOUT,FMT='('' RDDUAER= '',25F6.3)') (RDDUAER(J),J=26,50)
+  WRITE(UNIT=NULOUT,FMT='('' LUVINDX= '',L3,'' LAERUVP= '',L3)') LUVINDX, LAERUVP
 
   WRITE(UNIT=NULOUT,FMT='('' Interaction prognostic aerosols and radiation: LAERRAD= '',L1,&
     &'' LAEROPT= '',8L3)') LAERRAD,LAEROPT
+  WRITE(UNIT=NULOUT,FMT='('' Interaction prognostic aerosols and eff.radius of liq.wat.clouds: LAERCCN= '',&
+    &L1)') LAERCCN
 
   IF (NTYPAER(8) /= 0) THEN
     WRITE(UNIT=NULOUT,FMT='('' RLATVOL= '',F5.2 &

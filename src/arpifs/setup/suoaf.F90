@@ -1,15 +1,5 @@
 SUBROUTINE SUOAF
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMANCS  , ONLY : NMDI
-USE YOMOBS   , ONLY : LINCREM
-USE YOMCT0   , ONLY : LCANARI
-
-#ifdef DOC
-
 !**** *SUOAF*  - SETUP OBSERVATION ARRAY FORMAT
 
 !     PURPOSE.
@@ -56,7 +46,12 @@ USE YOMCT0   , ONLY : LCANARI
 !        ORIGINAL: 95-09-15
 
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMANCS  , ONLY : NMDI
 
 IMPLICIT NONE
 
@@ -73,8 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sufltxt.intfb.h"
 IF (LHOOK) CALL DR_HOOK('SUOAF',0,ZHOOK_HANDLE)
 CALL SUCMOCTP(NULOUT)
-!      LINCREM = .TRUE.
-CALL SUCMA(LINCREM,LCANARI,NMDI)
+CALL SUCMA(NMDI)
 
 !*    ------------------------------------------------------------------
 

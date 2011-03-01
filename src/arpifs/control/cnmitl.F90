@@ -1,11 +1,5 @@
 SUBROUTINE CNMITL
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMINI   , ONLY : LINITER
-
-#ifdef DOC
-
 !**** *CNMITL*  - CONTROL NORMAL MODE INITIALIZATION- Tangent linear.
 
 !     Purpose.
@@ -49,7 +43,10 @@ USE YOMINI   , ONLY : LINITER
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMINI   , ONLY : LINITER
 
 IMPLICIT NONE
 

@@ -345,10 +345,8 @@ call gstats_setup(nproc,myproc,nprcids,&
 call gstats_psut
 call gstats_label_ifs
 
-call gstats(2201,0)
 call setup_distvec(nproc,myproc,mintet,mrealt,&
  & mt_distributed_vector,idv_chunk_size,nprcids)  
-call gstats(2201,1)
 
 !     ------------------------------------------------------------------
 

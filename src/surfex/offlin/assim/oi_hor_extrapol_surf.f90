@@ -1,7 +1,7 @@
 
 !     ###################################################################
       SUBROUTINE OI_HOR_EXTRAPOL_SURF(NDIM,PLAT_IN,PLON_IN,PFIELD_IN, &
-                                       PLAT,PLON,PFIELD,OINTERP)
+                                       PLAT,PLON,PFIELD,PZS,OINTERP)
 !     ###################################################################
 !
 !!**** *OI_HOR_EXTRAPOL_SURF* extrapolate a surface field
@@ -56,20 +56,22 @@ REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PFIELD_IN! input field on grid mesh
 REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PLAT     ! latitude of each grid mesh.
 REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PLON     ! longitude of each grid mesh.
 REAL,   DIMENSION(NDIM),  INTENT(INOUT)  :: PFIELD   ! field on grid mesh
+REAL,   DIMENSION(NDIM),  INTENT(IN)     :: PZS      ! surface height
 LOGICAL,DIMENSION(NDIM),  INTENT(IN)     :: OINTERP  ! .true. where physical value is needed
 !
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
-REAL     :: ZLAT  ! latitude of point to define
-REAL     :: ZLON  ! longitude of point to define
-REAL     :: ZDIST ! current distance to valid point (in lat/lon grid)
-REAL     :: ZFIELD! current found field value
-REAL     :: ZNDIST! smallest distance to valid point
-REAL     :: ZCOSLA! cosine of latitude
+REAL     :: ZLAT    ! latitude of point to define
+REAL     :: ZLON    ! longitude of point to define
+REAL     :: ZDIST   ! current distance to valid point (in lat/lon grid)
+REAL     :: ZFIELD  ! current found field value
+REAL     :: ZNDIST  ! smallest distance to valid point
+REAL     :: ZCOSLA  ! cosine of latitude
+REAL     :: ZZS_OUT ! altitude of nearest grid point
 !
-INTEGER  :: JI    ! loop index on points
-INTEGER  :: JISC  ! loop index on valid points
+INTEGER  :: JI      ! loop index on points
+INTEGER  :: JISC    ! loop index on valid points
 !
 REAL     :: ZA, ZLONSC, ZDLAT, ZDLON, ZCONV, ZR_EARTH
 !
@@ -77,14 +79,9 @@ REAL     :: ZA, ZLONSC, ZDLAT, ZDLON, ZCONV, ZR_EARTH
 !
 ZR_EARTH = 6371598.0 
 !
-! Angle conversion factot
+! Angle conversion factor
 !  
 ZCONV = XPI/180.0
-!-------------------------------------------------------------------------------
-!
-!
-WHERE (OINTERP(:)) PFIELD(:) = XUNDEF
-!
 !-------------------------------------------------------------------------------
 !
 !*    3.     No data point
@@ -110,6 +107,7 @@ DO JI=1,NDIM
   ZLON=PLON(JI)
   ZFIELD=PFIELD(JI)
   ZCOSLA=COS(ZLAT*ZCONV)
+  ZZS_OUT=PZS(JI)
 !
 !*      4.2  extrapolation with nearest valid point
 !            --------------------------------------
@@ -126,11 +124,12 @@ DO JI=1,NDIM
       ZDIST = ZDLAT*ZDLAT + ZDLON*ZDLON*ZCOSLA*ZCOSLA
       IF (ZDIST<=ZNDIST) THEN
         ZFIELD=PFIELD_IN(JISC)
+        ZZS_OUT=PZS(JISC)
         ZNDIST=ZDIST
       END IF
     END IF
   END DO
-  PFIELD(JI) = ZFIELD
+  PFIELD(JI) = ZFIELD + (ZZS_OUT - PZS(JI))*0.0065
 
 END DO
 !

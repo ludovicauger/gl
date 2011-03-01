@@ -1,17 +1,5 @@
 SUBROUTINE SUFPEZO(LDLAMBUF,PFPGM,PFPNORX,PFPNORY)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NPROC    ,LALLOPR
-USE YOMFPD   , ONLY : NLON     ,NLAT     ,NFPLUX   ,NFPGUX
-USE YOMFPG   , ONLY : NFPRGPG
-USE YOMFPEZO , ONLY : EFPGM    ,EFPNORX  ,EFPNORY  ,NFPSTAE  ,NFPEL    , &
- & NFPEG    ,NSTREFP  ,NFPROMEL ,NFPEX    ,NFPEBLKS ,NEFPSTART, &
- & NEFPEND  
-USE YOMMP    , ONLY : MYPROC
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-
 !**** *SUFPEZO*  - Setup of variables related to postprocessing on EZONE ;
 !                - Biperiodicization of map-factor and compass (Full-POS)
 
@@ -57,14 +45,29 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 !        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !     ------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : NPROC    ,LALLOPR
+USE YOMFPD   , ONLY : NLON     ,NLAT     ,NFPLUX   ,NFPGUX
+USE YOMFPG   , ONLY : NFPRGPG
+USE YOMFPEZO , ONLY : EFPGM    ,EFPNORX  ,EFPNORY  ,NFPSTAE  ,NFPEL    , &
+ & NFPEG    ,NSTREFP  ,NFPROMEL ,NFPEX    ,NFPEBLKS ,NEFPSTART,NEFPEND
+USE YOMMP    , ONLY : MYPROC
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 LOGICAL           ,INTENT(IN)    :: LDLAMBUF 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPGM(NFPRGPG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPNORX(NFPRGPG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPNORY(NFPRGPG) 
-INTEGER(KIND=JPIM) :: JPFLD
 
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: JPFLD
 PARAMETER(JPFLD=3)
 
 REAL(KIND=JPRB) :: ZGPBI(NFPRGPG+NFPEG,JPFLD)
@@ -80,6 +83,8 @@ INTEGER(KIND=JPIM) :: IDIM, IFIELDS, IFPROMEL, IND, IND1, IND2,&
 CHARACTER(LEN=39) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "fpbipere.h"
 END INTERFACE
@@ -89,9 +94,10 @@ END INTERFACE
 
 #include "nemfpezo.h"
 
-!-----------------------------------------------------------------------
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPEZO',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IF (LDLAMBUF) THEN
 
   IND1=NFPGUX*NFPLUX

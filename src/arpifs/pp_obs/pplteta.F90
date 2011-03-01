@@ -1,8 +1,6 @@
 SUBROUTINE PPLTETA(KPROMA,KSTART,KPROF,KFLEV,PRPRESF,PTETA,&
  & PXTETA,PRPRES,PRLNPRES)  
 
-#ifdef DOC
-
 !**** *PPLTETA*    Compute the pressures of the THETA level
 
 !      PURPOSE.
@@ -46,7 +44,6 @@ SUBROUTINE PPLTETA(KPROMA,KSTART,KPROF,KFLEV,PRPRESF,PTETA,&
 !        ORIGINAL : 94-04-08
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      -----------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

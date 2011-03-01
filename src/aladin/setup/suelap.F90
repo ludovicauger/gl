@@ -64,19 +64,23 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MYSETW   ,NPROCM
 USE YEMDIM   , ONLY : NISNAX   ,NISMAX
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: I, IC, ICONF, IM, ISEFRE, JJ, JJP, JM, JMLOC, JN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
-!      -----------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUELAP',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    Initialize Laplace space positioning.
 !              -------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('SUELAP',0,ZHOOK_HANDLE)
 
 DO JM=0,NMSMAX
   NCPLM (JM) = 1*(NISNAX(JM)+1)
@@ -262,5 +266,6 @@ IF (LOUTPUT.AND.NPRINTLEV > 1) THEN
   WRITE(UNIT=NULOUT,FMT='(15(1X,I7))')(MVALUE(I),I=1,NSPEC2)
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUELAP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUELAP

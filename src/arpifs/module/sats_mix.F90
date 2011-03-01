@@ -98,6 +98,8 @@ LOGICAL :: LCLD_RTCALC_ASSIM(0:JPMXSENSOR)= &
 
 !     LCO2_DIAG_AIRS: switch for CO2-slicing on AIRS data
 LOGICAL :: LCO2_DIAG_AIRS = .FALSE.
+!     LCO2_DIAG_IASI: switch for CO2-slicing on IASI data
+LOGICAL :: LCO2_DIAG_IASI = .FALSE.
 
 ! Switch for RTTOV-internal interpolation
 LOGICAL  :: LRTTOV_INTERPOL = .TRUE.

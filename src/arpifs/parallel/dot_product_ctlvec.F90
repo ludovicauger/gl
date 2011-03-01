@@ -864,8 +864,7 @@ SUBROUTINE SUM_ALL_TS(precvd,kdisp,prod)
 REAL(KIND=JPRB), INTENT(IN) :: precvd(:)
 REAL(KIND=JPRB), INTENT(OUT) :: prod
 INTEGER(KIND=JPIM), INTENT(INOUT) :: kdisp(NPRTRV)
-REAL(KIND=JPRB), ALLOCATABLE :: zalltovs(:)
-INTEGER(KIND=JPIM) :: jj,ja,jb,jp
+INTEGER(KIND=JPIM) :: jb
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
                                                                                                                    
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:SUM_ALL_TS',0,ZHOOK_HANDLE)

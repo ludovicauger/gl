@@ -1,0 +1,14 @@
+------------------------------------------
+ difference found while comparing reals: [1234567] and [1234569]
+ REALACC(12) allowed_abs_diff =    1.10000000000000       ENDREALACC
+ REALACC(12) nr1 =    1234567.00000000       nr2 =    1234569.00000000      
+  ENDREALACC
+ words differ !!!
+ this difference is located at:
+ line           19  of buffer 1
+ line           21  of buffer 2
+ context buffer 1:
+  REALABSACC(1.1) 1234567 ENDREALABSACC REALABSACC(1.1) 1234567 ENDREALABSACC 
+ context buffer 2:
+  REALABSACC(1.1) 1234568 ENDREALABSACC REALABSACC(1.1) 1234569 ENDREALABSACC 
+ files seem different

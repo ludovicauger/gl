@@ -8,7 +8,7 @@ IMPLICIT NONE
 
 SAVE
 
-!*
+!     ------------------------------------------------------------------
 !      YOMRSTRHBIAS - RS T/RH BIAS CORRECTION PARAMETERS
 
 !        D. VASILJEVIC   ECMWF     10/3/03
@@ -36,7 +36,6 @@ SAVE
 !     RH_COUNTRY_COR_vs_night_mean   R      LIST OF COUNTRY RH BIAS CORRs VS night_mean
 !     NO_TRH_BIAS_COUNTRIES          I      NO OF COUNTRIES
 
-!     
 !     M_SONDE_SQN                    I      LIST OF SONDE SQ. NO.
 !     M_SONDE_CODE                   I      LIST OF SONDE codes
 !     C_SONDE_NAME                   C      LIST OF SONDE names
@@ -52,8 +51,7 @@ SAVE
 !     RH_REF_SONDE_COR_vs_day_mean   R      LIST OF SONDE RH BIAS CORRs VS day_mean
 !     RH_REF_SONDE_COR_vs_night_mean R      LIST OF SONDE RH BIAS CORRs VS night_mean
 !     NO_TRH_BIAS_SONDES             I      NO OF sondes
-!     
-!     
+
 !     NO_TRH_BIAS_LEVELS             I      NO OF PRESSURE LEVELS 
 !     NO_TRH_BIAS_CORRS              I      NO OF BIAS CORRECTIONS
 !     ------------------------------------------------------------------

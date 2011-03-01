@@ -11,10 +11,10 @@ READONLY;
 CREATE VIEW reprod_seqno_2 AS
   SELECT seqno UPDATED, // The only time seqno is updated ?
          obstype, codetype, // These MUST be be in this order here
-         timeslot, date, time,
+         timeslot@timeslot_index, date, time,
          lat, lon,
 	 stalt, statid
     FROM timeslot_index, index, hdr
-   WHERE (timeslot = $tslot OR $tslot = -1)
-   ORDER BY timeslot, obstype, codetype, date, time, lat, lon, stalt, statid
+   WHERE (timeslot@timeslot_index = $tslot OR $tslot = -1)
+   ORDER BY timeslot@timeslot_index, obstype, codetype, date, time, lat, lon, stalt, statid
 ;

@@ -1,18 +1,12 @@
 SUBROUTINE CUBASENAD &
- & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & LDLAND,&
+ & ( KIDIA,    KFDIA,    KLON,     KLEV,&
  & PTENH5,   PQENH5,   PGEOH5,   PAPH5,&
- & PQHFL5,   PAHFS5,   PSSTRU5,  PSSTRV5,  PWN5,&
+ & PQHFL5,   PAHFS5,&
  & PTEN5,    PQEN5,    PGEO5,&
  & PUEN5,    PVEN5,&
  & PTU5,     PQU5,     PLU5,     PUU5,     PVU5 ,  pwubase5,&
  & KLAB,     LDCUM,    LDSC,     KCBOT,    KBOTSC,&
- & KCTOP,    KDPL,&
- & PTENH,    PQENH,    PGEOH,    PAPH,&
- & PQHFL,    PAHFS,    PSSTRU,   PSSTRV,  PWN,&
- & PTEN,     PQEN,     PGEO,&
- & PUEN,     PVEN,&
- & PTU,      PQU,      PLU,      PUU,      PVU ,  pwubase )  
+ & KCTOP,    KDPL )  
 
 !          THIS ROUTINE CALCULATES CLOUD BASE FIELDS
 !          CLOUD BASE HEIGHT AND CLOUD TOP HEIGHT
@@ -46,7 +40,6 @@ SUBROUTINE CUBASENAD &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
-!    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 
 !    INPUT PARAMETERS (REAL):
@@ -55,9 +48,6 @@ SUBROUTINE CUBASENAD &
 !    *PQENH5*       ENV. SPEC. HUMIDITY (T+1) ON HALF LEVELS      (Trajectory) KG/KG
 !    *PQHFL5*       MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)        (Trajectory) KG/(SM2)
 !    *PAHFS5*       SENSIBLE HEAT FLUX                            (Trajectory) W/M2
-!    *PSSTRU5*      KINEMATIC surface U-MOMENTUM FLUX             (Trajectory) (M/S)^2
-!    *PSSTRV5*      KINEMATIC surface V-MOMENTUM FLUX             (Trajectory) (M/S)^2
-!    *PWN5*         NORMALIZED LARGE-SCALE VERTICAL VELOCITY      (Trajectory) (M/S)
 
 !    *PGEOH5*       GEOPOTENTIAL ON HALF LEVELS                   (Trajectory) M2/S2
 !    *PAPH5*        PROVISIONAL PRESSURE ON HALF LEVELS           (Trajectory)  PA
@@ -69,23 +59,6 @@ SUBROUTINE CUBASENAD &
 !    *PQHFL5*       MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)        (Trajectory) KG/(SM2)
 !    *PAHFS5*       SENSIBLE HEAT FLUX                            (Trajectory) W/M2
 
-!    *PTENH*        ENV. TEMPERATURE (T+1) ON HALF LEVELS           K
-!    *PQENH*        ENV. SPEC. HUMIDITY (T+1) ON HALF LEVELS      KG/KG
-!    *PQHFL*        MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)        KG/(SM2)
-!    *PAHFS*        SENSIBLE HEAT FLUX                            W/M2
-!    *PSSTRU*       KINEMATIC surface U-MOMENTUM FLUX             (M/S)^2
-!    *PSSTRV*       KINEMATIC surface V-MOMENTUM FLUX             (M/S)^2
-!    *PWN*          NORMALIZED LARGE-SCALE VERTICAL VELOCITY      (M/S)
-!    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
-!    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS             PA
-!    *PTEN*         PROVISIONAL ENVIRONMENT TEMPERATURE (T+1)       K
-!    *PQEN*         PROVISIONAL ENVIRONMENT SPEC. HUMIDITY (T+1)  KG/KG
-!    *PGEO*         GEOPOTENTIAL                                  M2/S2
-!    *PUEN*         PROVISIONAL ENVIRONMENT U-VELOCITY (T+1)       M/S
-!    *PVEN*         PROVISIONAL ENVIRONMENT V-VELOCITY (T+1)       M/S
-!    *PQHFL*        MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)        KG/(SM2)
-!    *PAHFS*        SENSIBLE HEAT FLUX                            W/M2
-  
 !    UPDATED PARAMETERS (REAL):
 
 !    *PTU5*         TEMPERATURE IN UPDRAFTS                      (Trajectory)
@@ -149,17 +122,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
-LOGICAL           ,INTENT(IN)    :: LDLAND(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENH5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH5(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH5(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHFL5(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS5(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PSSTRU5(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSSTRV5(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PWN5(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO5(KLON,KLEV) 
@@ -178,26 +146,6 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KCBOT(KLON)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KBOTSC(KLON) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KCTOP(KLON) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KDPL(KLON) 
-REAL(KIND=JPRB)                  :: PTENH(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQENH(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGEOH(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PAPH(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQHFL(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PAHFS(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSSTRU(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSSTRV(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PWN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PTEN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQEN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGEO(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PUEN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVEN(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PTU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PLU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PUU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PWUBASE(KLON) ! Argument NOT used
 INTEGER(KIND=JPIM) ::  ICTOP(KLON),            ICBOT(KLON),&
  & IBOTSC(KLON),           ILAB(KLON,KLEV),&
  & IDPL(KLON)  
@@ -211,7 +159,7 @@ LOGICAL ::         LL_LDBASE(KLON),&
  & LLDSC(KLON),     LLFIRST(KLON)
 LOGICAL ::     LLRESET,        LLRESETJL(KLON)  
 
-INTEGER(KIND=JPIM) :: ICALL, IK, IKB, IS, JK, JL, JKK, JKT1, JKT2, JKT, JKB
+INTEGER(KIND=JPIM) :: ICALL, IK, IS, JK, JL, JKK, JKT1, JKT2, JKT, JKB ! ,IKB
 
 REAL(KIND=JPRB)    :: ZS5(KLON,KLEV),&
  & ZSENH5(KLON,KLEV+1),&
@@ -227,9 +175,9 @@ REAL(KIND=JPRB) ::    ZLU5(KLON,KLEV),   ZQU5(KLON,KLEV),&
  & ZTU5(KLON,KLEV), &
  & ZUU5(KLON,KLEV),   ZVU5(KLON,KLEV)  
 
-REAL(KIND=JPRB) :: ZBUOF5, ZZ5, ZC25, ZEPSADD5
+REAL(KIND=JPRB) :: ZBUOF5, ZC25, ZEPSADD5 ! ,ZZ5 
 REAL(KIND=JPRB) :: ZRHO5     ! DENSITY AT SURFACE (KG/M^3) 
-REAL(KIND=JPRB) :: ZUST5     ! U_STAR (M/S)
+!REAL(KIND=JPRB) :: ZUST5     ! U_STAR (M/S)
 REAL(KIND=JPRB) :: ZKHVFL5   ! SURFACE BUOYANCY FLUX (K M/S)
 REAL(KIND=JPRB) :: ZWS5      ! SIGMA_W AT LOWEST MODEL HALFLEVEL (M/S)
 REAL(KIND=JPRB) :: ZQEXC5    ! HUMIDITY EXCESS AT LOWEST MODEL HALFLEVEL (KG/KG)
@@ -244,8 +192,6 @@ REAL(KIND=JPRB) :: zqsu5, ZCOR5, zdq5, zalfaw5, zfacw5, zfaci5, zfac5,&
 REAL(KIND=JPRB) :: ZDTVTRIG5(KLON) ! virtual temperatures
 REAL(KIND=JPRB) :: ZWORK15, ZWORK25 ! work arrays for T and w perturbations
 REAL(KIND=JPRB) :: ZRCPD5, ZRG5, ZTMP5
-!REAL(KIND=JPRB) :: ZTINY5, TINY
-!REAL(KIND=JPRB) :: ZTINY5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuadjtq.intfb.h"
@@ -280,9 +226,6 @@ JKT1=NJKT1
 JKT2=NJKT2
 ZRG5=1.0_JPRB/RG
 ZRCPD5=1.0_JPRB/RCPD
-! The function TINY is standard Fortran90, but is not available on all systems
-!ZTINY5=TINY(ZRG5)
-!ZTINY5=1.0E-35
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
@@ -295,7 +238,6 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
-!----------------------------------------------------------------------
 !       -----------------------------------------------------------
 !       1.1  PREPARE FIELDS ON HALF LEVELS BY LINEAR INTERPOLATION
 !             OF SPECIFIC HUMIDITY AND STATIC ENERGY
@@ -313,13 +255,11 @@ ENDDO
 DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
                     ! find first departure level that produces deepest cloud top
                     ! or take surface level for shallow convection and Sc
-   !
-   
-   !
+
    !        ---------------------------------------------------------
    !        1.2    INITIALISE FIELDS AT LOWEST HALF MODEL LEVEL
    !        ---------------------------------------------------------
-   !
+
   IS=0
   DO JL=KIDIA,KFDIA
     IF (LLGO_ON(JL)) THEN
@@ -358,9 +298,9 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
             ZTU5 (JL,JKK) = (ZSENH5(JL,JKK)-PGEOH5(JL,JKK))/RCPD + ZTEXC5
             ZLU5 (JL,JKK) = 0.0_JPRB
             ZWU2H5(JL,JKK) = ZWS5**2
-        !
+
         !  determine buoyancy at lowest half level
-        !
+
             ZTVENH5            = (1.0_JPRB+RETV*ZQENH5(JL,JKK)) &
              & *(ZSENH5(JL,JKK)-PGEOH5(JL,JKK))/RCPD  
             ZTVUH5             = (1.0_JPRB+RETV*ZQU5(JL,JKK))*ZTU5(JL,JKK)
@@ -401,9 +341,9 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
             ZTU5(JL,JKK) =(ZSUH5(JL,JKK)-PGEOH5(JL,JKK))/RCPD+ZTEXC5
           ENDIF
           ZWU2H5(JL,JKK) = 1.0_JPRB
-      !
+
       !  determine buoyancy at lowest half level
-      !
+
           ZTVENH5            = (1.0_JPRB+RETV*ZQENH5(JL,JKK)) &
            & *(ZSENH5(JL,JKK)-PGEOH5(JL,JKK))/RCPD  
           ZTVUH5             = (1.0_JPRB+RETV*ZQU5(JL,JKK))*ZTU5(JL,JKK)
@@ -415,8 +355,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
 
   ENDIF
    
-   !----------------------------------------------------------------------
-   
+   !                  -------------------------------------
    !     2.0          DO ASCENT IN SUBCLOUD AND LAYER,
    !                  CHECK FOR EXISTENCE OF CONDENSATION LEVEL,
    !                  ADJUST T,Q AND L ACCORDINGLY IN *CUADJTQ*,
@@ -433,8 +372,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
       DO JL=KIDIA,KFDIA
         IF (LLGO_ON(JL)) THEN
           IS         = IS+1
-          ZDZ5(JL)        = (PGEOH5(JL,JK) - PGEOH5(JL,JK+1))*ZRG5
-          ZEPS5       = ZC25/(PGEO5(JL,JK)*ZRG5 + ZDZ5(jl)) + ZEPSADD5
+          ZDZ5(JL)   = (PGEOH5(JL,JK) - PGEOH5(JL,JK+1))*ZRG5
+          ZEPS5      = ZC25/((PGEOH5(JL,JK)-PGEOH5(JL,KLEV+1))*ZRG5) + ZEPSADD5
           ZMIX5(JL)       = 0.5_JPRB*ZDZ5(JL)*ZEPS5
           ZQF5 = (PQENH5(JL,JK+1) + PQENH5(JL,JK))*0.5_JPRB
           ZSF5 = (ZSENH5(JL,JK+1) + ZSENH5(JL,JK))*0.5_JPRB
@@ -481,9 +420,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
    !     *   , ZPH,      ZTU,      ZQU,      LLFLAG,   ICALL)
      
     CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     & IK,&
-     & ZPH5,     ZTU5,     ZQU5,      LLGO_ON,   ICALL)  
+     & ( KIDIA,    KFDIA,    KLON,    KLEV,      IK,&
+     &   ZPH5,     ZTU5,     ZQU5,    LLGO_ON,   ICALL)  
    
    !DIR$ IVDEP
    !OCL NOVREC

@@ -1,0 +1,60 @@
+%manual
+DESCRIPTION
+
+  Archive wm_ua
+
+DEPENDS ON
+
+  creation of wm_ua_arc, in individual fc families
+
+CONSOLE
+
+  Do NOT set the task complete.
+
+METAPS
+
+  Particular attention shall be take to update 
+  this script, adding parameters : change shall not occur
+  while hindcast started and is still archiving, so that
+  hincast dataset keeps being consistent.
+
+  Same situation for legA/B/C ; all legs must be consistant.
+  (issues were met while paramaters 131 and 132 are derived
+  from mars when absent from the archive, or retrieved when found)
+  
+
+%end
+%include <qsub.h>
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <grib_def.h>
+%include <tmpdir.h>
+
+%include <mars.h>
+
+#=======================================================================
+
+if [[ $OCSUITE = "vareps" ]] ; then
+cat > wm_archive_ua <<\EOF_wm_archive_ua
+%include <wm_archive_veps_ua>
+EOF_wm_archive_ua
+else
+cat > wm_archive_ua <<\EOF_wm_archive_ua
+%include <wm_archive_ua>
+EOF_wm_archive_ua
+fi
+
+
+
+chmod u+x wm_archive_ua
+wm_archive_ua
+
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>
+

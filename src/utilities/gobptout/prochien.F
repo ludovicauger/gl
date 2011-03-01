@@ -114,6 +114,8 @@
 !        Modification : 93-03-03  R El Khatib (NHTYP=2 recoded)
 !        Modification : 93-05-04  R El Khatib (KNOZPA NOT tested when KINF=-1)
 !        Modification : 97-07-22  R El Khatib (Deep cleanup)
+!        ------------------------
+!        Modification : 2010-03-24  JMA limite automatique
 
       USE SDL_MOD   , ONLY : SDL_SRLABORT
 
@@ -122,7 +124,6 @@
 !     ------------------------------------------------------------------
 
 
-      PARAMETER(JPMXXLEV=120,JPMXXLAT=640)
       CHARACTER*16 CDNAMC
 
       INTEGER KNLOPA(KDGSA:KDGEN),KNOZPA(KDGSA:KDGEN)
@@ -132,12 +133,25 @@
 
 !* Local arrays:
 
-      INTEGER INLOPA(JPMXXLAT),INOZPA(JPMXXLAT)
-      REAL    ZVALH(0:JPMXXLEV),ZVBH(0:JPMXXLEV)
-      REAL    ZSINLA(JPMXXLAT)
+      INTEGER, ALLOCATABLE,DIMENSION(:) :: INLOPA
+      INTEGER, ALLOCATABLE,DIMENSION(:) :: INOZPA
+      REAL, ALLOCATABLE,DIMENSION(:) :: ZVALH,ZVBH
+      REAL, ALLOCATABLE,DIMENSION(:) :: ZSINLA
+      INTEGER          :: IMAXLEV,IMAXTRUNC,IMAXGL,IMAXLON
       LOGICAL LLGARD
 
 !     ------------------------------------------------------------------
+!      0.0      Limite Size truncature ..
+!               ---------------------
+
+       CALL FALIMU(IMAXLEV,IMAXTRUNC,IMAXGL,IMAXLON)
+       ALLOCATE(INLOPA(IMAXGL))
+       ALLOCATE(INOZPA(IMAXGL))
+       ALLOCATE(ZSINLA(IMAXGL))
+       ALLOCATE(ZVALH(0:IMAXLEV))
+       ALLOCATE(ZVBH(0:IMAXLEV))
+
+
 
 !*       1.    Read file characteristics
 !              -------------------------
@@ -446,6 +460,12 @@
         WRITE(KULOUT,*) 'INTERNAL ERROR : KINF=',KINF
         CALL SDL_SRLABORT
       ENDIF
+! deallocate
+       DEALLOCATE(INLOPA)
+       DEALLOCATE(INOZPA)
+       DEALLOCATE(ZSINLA)
+       DEALLOCATE(ZVALH)
+       DEALLOCATE(ZVBH)
 
       RETURN
       END SUBROUTINE PROCHIEN
