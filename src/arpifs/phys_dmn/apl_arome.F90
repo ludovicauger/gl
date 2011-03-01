@@ -245,6 +245,9 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !     Y. Seity : 2010-06 Test TKE > 0.
 !     Y. Seity : 2010-06 Optimized version of EDKF + diag HCLS
 !     Y. Seity : 2010-09 Save Ts at the end of apl_arome for ICMSH+0000
+!     L. Bengtsson-Sedlar (2010): Introduce cloud diagnostics based on geop. 
+!                               height (LWMOCLOUD), AND cloud-overlap assumptions 
+!                               from C. Wittman 2009 (LACPANMX + WMXOV)
 !     End modifications
 !     --------------------------------------------------------------------------
 
@@ -1927,7 +1930,7 @@ IF (LMFSHAL) THEN
     ZZSFU(:)=ZSFU(:,1)
     ZZSFV(:)=ZSFV(:,1)
 
-    CALL VDFHGHTHL(KSTEP,KIDIA,KFDIA,KLON,KLEV,INDRAFT,&
+    CALL VDFHGHTHL(KSTEP+1,KIDIA,KFDIA,KLON,KLEV,INDRAFT,&
      & ZDT, PUM, PVM,  &
      & ZTM,ZQVM,ZQCM,ZQIM,PCLFS, &
      & PAPRSM, PAPRSFM, ZZI_APHIFM,ZZI_APHIM, &
@@ -1946,7 +1949,6 @@ IF (LMFSHAL) THEN
         PTENDR(JLON,JLEV,1)=PTENDR(JLON,JLEV,1) + ZTENDQVUP(JLON,JLEV)
       ENDDO
     ENDDO
-
 
     !  add surface updraft precipitation to precipitation
     !  devide surfprep and surfsnow by rho to go from kg/(m2s) to m/s

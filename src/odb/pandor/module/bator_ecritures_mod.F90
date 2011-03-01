@@ -337,10 +337,14 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       icodmes = INT(ZDATALOC(jobs,2))
       IF (icodmes /= NGTHRB) CYCLE boucle_obs_ngthrb
       READ(CLSID(jobs),'(i8)') isat
+      iprod    = INT(ZDATALOC(jobs,3))
+      iprodsec = INT(ZDATALOC(jobs,9))
       josat                                  = josat + 1
       ROBHDR(josat,MLNK_ATOVS2ATOVS_PRED(1)) = josat - 1
       ROBHDR(josat,MLNK_ATOVS2ATOVS_PRED(2)) = 1          ! table atovs_body disparue
       ROBHDR(josat,MDB_SATID_AT_SAT)         = isat       ! satellite_identifier@sat
+      ROBHDR(josat,MDB_GEN_CENTRE_AT_SAT)    = iprod      ! gen_centre@sat 
+      ROBHDR(josat,MDB_GEN_SUBCENTRE_AT_SAT) = iprodsec   ! gen_subcentre@sat
       SELECT CASE (INT(ZDATALOC(jobs,8)))
       CASE DEFAULT
 !        SATHDR(josat,MDBSTHA) = ZENTSUP(jobs,5)    ! mdbstha - station_height@atovs -> disparu
@@ -501,6 +505,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     info(:) = 0
     CALL getdb('BATOR_HDR',6,iret,info,0,zinfo,0,-1,-1,kpool,-1,-1,-1)
     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'bator_hdr NLIMB : ',UBOUND(ROBHDR,1),UBOUND(ROBHDR,2)
+    josat   = 0
     boucle_obs_limb : DO j=1,ITNBOPO(kpool)
       jobs = iobs0+j
       iotp = INT(ZENT(jobs,NCIOTP))
@@ -527,6 +532,8 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 !
 !  arguments
 !    kw0 = numero du 1er wagon correspondant au pool
+!  F. Guillaume 06/12/2010 : appel de bator_saisielnloc avec
+!                            sous-centre producteur
 !-------------------------------------------------------------
 
 #include "bator_fonction.h"
@@ -535,7 +542,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
   INTEGER(KIND=JPIM), intent(INOUT)      :: kw0
   INTEGER(KIND=JPIM)                     :: jobs, iwagon, jw, iw0, iobs0, icodmes, irdfl, ivcv, ivpa, ivref
   INTEGER(KIND=JPIM)                     :: ibnsv, ibnst, ibnvx, ibtro, ibsur, ibpar, iidnv
-  INTEGER(KIND=JPIM)                     :: idsta, iotp, iprod, inlv, iflgz, iflg
+  INTEGER(KIND=JPIM)                     :: idsta, iotp, iprod, iprodsec, inlv, iflgz, iflg
   INTEGER(KIND=JPIM)                     :: iflgp, iniv, iovnm, j, jj, jw0
   INTEGER(KIND=JPIM),DIMENSION(JPMXVNM)  :: ilndiap
   INTEGER(KIND=JPIM),DIMENSION(NBLOCMAX) :: itlnloc
@@ -561,14 +568,15 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
   iw0                                 = kw0
 
   boucle_obs_body : DO j=1,ITNBOPO(kpool)
-    jobs    = iobs0 + j
-    iotp    = INT(ZENT(jobs,NCIOTP))
-    icodmes = INT(ZDATALOC(jobs,2))
-    iprod   = INT(ZDATALOC(jobs,3))
-    inlv    = INT(ZENT(jobs,NCINLV))
+    jobs     = iobs0 + j
+    iotp     = INT(ZENT(jobs,NCIOTP))
+    icodmes  = INT(ZDATALOC(jobs,2))
+    iprod    = INT(ZDATALOC(jobs,3))
+    iprodsec = INT(ZDATALOC(jobs,9))
+    inlv     = INT(ZENT(jobs,NCINLV))
 
     CALL bator_saisielndiap(jobs,iotp,icodmes,ilndiap)
-    CALL bator_saisielnloc(0,iotp,icodmes,CLSID(jobs),iprod,itlnloc)
+    CALL bator_saisielnloc(0,iotp,icodmes,CLSID(jobs),iprod,iprodsec,itlnloc)
 
 !  - I.1 -  Saisie des parametres "simples" des wagons et
 !           de la partie dependante du type de l'obs.

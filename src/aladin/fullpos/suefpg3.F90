@@ -109,6 +109,8 @@ IF (LHOOK) CALL DR_HOOK('SUEFPG3',0,ZHOOK_HANDLE)
 
 Z180SPI=180._JPRB/RPI
 ZEPS=EPSILON(1.0_JPRB)*100.0_JPRB
+ZEPS2=SQRT(ZEPS)
+!-----------------------------------------------------------------------
 
 !     1. SELECT POINTS
 !        -------------

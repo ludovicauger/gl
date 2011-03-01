@@ -35,14 +35,16 @@ SUBROUTINE EINCLI8
 !        D. Giard 05-04-07 new call to EBICLI
 !     ------------------------------------------------------------------
 
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,&
- & NDLON    , NDGLG
+ & NDLON    , NDGLG  ,LNOEXTZ
+USE YOMGEM   , ONLY : NGPTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY
+USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY   
 
 !     ------------------------------------------------------------------
 

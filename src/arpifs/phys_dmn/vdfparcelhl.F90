@@ -6,8 +6,7 @@ SUBROUTINE VDFPARCELHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
                     & PQUH    , PTUH    , PEPS    , &
                     & PZPLCL  , KPLCL   , PZPTOP  , KPTOP  , KPLZB , &
                     & KD      , PUPGENL , PUPGENN , &
-                    & PTAUEPS , PW2THRESH, LDLDONE, KPBLTYPE, &
-                    & KSTEP, KFIRSTTIME, PFRACB)  
+                    & PTAUEPS , PW2THRESH, LDLDONE, KPBLTYPE) 
 
 !     ------------------------------------------------------------------
 

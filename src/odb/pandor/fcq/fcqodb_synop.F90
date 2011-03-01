@@ -2,6 +2,8 @@
 SUBROUTINE fcqodb_synop(CD_NOMBASE)
 
 !==========================================================================
+! 14/10/2010 F. POUPONNEAU : utilisation de la colonne event1@body (fg2big) 
+!            F. GUILLAUME    
 !==========================================================================
 
 !  - 0 -  Declaration des variables
@@ -21,7 +23,7 @@ CHARACTER(LEN=4)  ,INTENT(IN)    :: CD_NOMBASE
 INTEGER(KIND=JPIM) :: icq(30), ilela(30)
 INTEGER(KIND=JPIM) :: info(2), I_NBOBS, jobs, jw, ip, idecod, ictyp(6), jdata
 INTEGER(KIND=JPIM) :: idatobs, iheurobs, iamend, ipass
-INTEGER(KIND=JPIM) :: ivnm, iflg, idsta, icln, icql, icu 
+INTEGER(KIND=JPIM) :: ivnm, iflg, idsta, idev1, icln, icql, icu 
 REAL(KIND=JPRB) :: zinfo(0), zlat, zlon
 CHARACTER(LEN=54) :: CL_CENTETE
 CHARACTER(LEN=8)  :: clindic
@@ -55,7 +57,6 @@ boucle_data : do jdata=1,6
   write (6,201) cdata(jdata),CLDATE,CLHEUR(1:6),I_NBOBS 
   write (NULCQ,201) cdata(jdata),CLDATE,CLHEUR(1:6),I_NBOBS,ipass
 201 format('  ''FLAG '' ''',a20,''' ''',a8,a6,'''',i7,i4)
-
   boucle_obs : do jobs=1,I_NBOBS
     icq   = 99
     ilela = -1
@@ -65,15 +66,18 @@ boucle_data : do jdata=1,6
     clindic = transfer(ROBHDR(jobs,MDBSID),clindic)
     zlat = ROBHDR(jobs,MDBLAT) * RADDEG
     zlon = ROBHDR(jobs,MDBLON) * RADDEG
+
     boucle_wagon : do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
       ivnm = ROBODY(jw,MDBVNM)
 ! traitement sur ECMA apres screening
 !----------------------------------------
       if ( CD_NOMBASE == 'ECMA' ) then
         icln  = 0 ; icql  = 0 ; icu   = 0
+        idev1 = ROBODY(jw,MDBDEV1)
         idsta = ROBODY(jw,MDBDSTA)
         if (idsta /= int(RMDI)) then
-	  icln = KBITLU(idsta,4,1) + 1
+          icln = KBITLU(idev1,10,1) + 1
+          icql = icln
           if ( KBITLU(idsta,1,1) == 1 ) then
             icql = 1
           endif
@@ -85,7 +89,7 @@ boucle_data : do jdata=1,6
 ! traitement sur CCMA apres canari
 !-------------------------------------
       else 
-	iflg = ROBODY(jw,MDBFLG)
+        iflg = ROBODY(jw,MDBFLG)
         icln = 1 ; icql = 1 ; icu  = 0
         if (ivnm == NVNUMB(7)) then   ! HU 2m
           idecod=NCUH2M

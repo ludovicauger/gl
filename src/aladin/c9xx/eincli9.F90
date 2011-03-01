@@ -54,7 +54,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
- & NDGLG    ,NDLON
+ & NDGLG    ,NDLON  ,LNOEXTZ
+USE YOMGEM   , ONLY : NGPTOTG
 USE YOMLUN   , ONLY : NULOUT
 
 !     ------------------------------------------------------------------

@@ -158,7 +158,7 @@ if (CL_dbname /= ' ') then
        & itslots)
     CALL GSTATS(1774,1)
 !*AF debug only    CALL CLOSEDB(.TRUE.)  
-  elseif (.not. LSCREEN .and. CL_dbname == 'ECMA') then
+  elseif (.not. LSCREEN .and. .not. LCANARI .and. CL_dbname == 'ECMA') then
 !*AF Add matchup in the last trajectory only if ODB_MATCHUP_DIRECT=1
     CALL getenv('ODB_MATCHUP_DIRECT', clenv)
     ienv = 0

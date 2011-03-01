@@ -42,6 +42,7 @@ SUBROUTINE bator_saisieloco
 ! Modifications  ODB
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C.Payan       12-Dec-2008 CY35T2 SubCenter added for Scatt
+!        F. Guillaume  06-Dec-2010 Subcenter added for atovs
 !-------------------------------------------------------------
 
 #include "bator_fonction.h"
@@ -84,6 +85,7 @@ SUBROUTINE bator_saisieloco
     ELSEIF (iotp == NSATEM ) THEN
       ZDATALOC(jobs,2) = icodmes
       ZDATALOC(jobs,3) = itypspe             ! code producteur
+      ZDATALOC(jobs,9) = idivers             ! code sous-producteur
       ZDATALOC(jobs,8) = ZENTSUP(jobs,1)     ! sensor
       IF (CLSID(jobs)(6:8) == '784') ZDATALOC(jobs,8) = 11
     ELSEIF ( icodmes == NTYPHO) THEN         ! (paob)
@@ -411,7 +413,6 @@ SUBROUTINE bator_saisielndiapw(klndiap,kw,klndiapw)
 !     kw : numero de wagon
 !  output  
 !     klndiapw : -1=noir listage    1=forcage    0=rien
-
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM), INTENT(OUT) :: klndiapw
@@ -445,7 +446,7 @@ END SUBROUTINE bator_saisielndiapw
 
 !=====================================================================
 
-SUBROUTINE bator_saisielnloc(kaction,kotp,kcodmes,kcsid,kprod,ktlnloc)
+SUBROUTINE bator_saisielnloc(kaction,kotp,kcodmes,kcsid,kprod,kprod_sec,ktlnloc)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    11/2001
@@ -454,10 +455,11 @@ SUBROUTINE bator_saisielnloc(kaction,kotp,kcodmes,kcsid,kprod,ktlnloc)
 !                      abs = numero dans LN_LOC
 !               >1 : action au niveau du wagon - numero dans LN_LOC
 !    ktlnloc(:) numero ligne correspondant a l'obs
+!  F. Guillaume : 06/12/2010 rajout du sous-centre producteur
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM),DIMENSION(NBLOCMAX), INTENT(OUT) :: ktlnloc
-  INTEGER(KIND=JPIM), INTENT(IN)                      :: kaction, kotp, kcodmes, kprod
+  INTEGER(KIND=JPIM), INTENT(IN)                      :: kaction, kotp, kcodmes, kprod, kprod_sec
   CHARACTER (LEN=8), INTENT(IN)                       :: kcsid
   INTEGER(KIND=JPIM)                                  :: jst,il ,i1,i2,i3
   REAL(KIND=JPRB)                                     :: ZHOOK_HANDLE
@@ -473,9 +475,11 @@ SUBROUTINE bator_saisielnloc(kaction,kotp,kcodmes,kcsid,kprod,ktlnloc)
       IF ((i1 == i2) .OR. (i1==i3)) THEN
         IF ((LN_LOC(jst)%cident == '').OR.(ADJUSTL(LN_LOC(jst)%cident) == ADJUSTL(kcsid))) THEN
           IF ((LN_LOC(jst)%iprod == 0).OR.(LN_LOC(jst)%iprod == kprod)) THEN
-            ktlnloc(il) = jst
-            IF (LN_LOC(jst)%ivarno == -999) ktlnloc(il) = -jst ! tous les wagons
-            il = il+1 ! gestion lignes multiples
+            IF ((LN_LOC(jst)%iprod_sec == 0) .OR. (LN_LOC(jst)%iprod_sec == kprod_sec)) THEN
+              ktlnloc(il) = jst
+              IF (LN_LOC(jst)%ivarno == -999) ktlnloc(il) = -jst ! tous les wagons
+              il = il+1 ! gestion lignes multiples
+            ENDIF
           ENDIF
         ENDIF
       ENDIF

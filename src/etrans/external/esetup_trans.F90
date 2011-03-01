@@ -1,4 +1,5 @@
-SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
+SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,&
+ & LDLINEAR_GRID,LDSPLIT,&
  & KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS,PWEIGHT,LDGRIDONLY)  
 !**** *ESETUP_TRANS* - Setup transform package for specific resolution
 
@@ -13,7 +14,7 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !     ----------
 !     CALL ESETUP_TRANS(...)
 
-!     Explicit arguments : KLOEN,LDSPLIT,LDLINEAR_GRID are optional arguments
+!     Explicit arguments : LDSPLIT,KAPSETS are optional arguments
 !     -------------------- 
 !     KSMAX - spectral truncation required
 !     KDGL  - number of x-rows in C+I+E area
@@ -56,6 +57,7 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Nmiri       15-Nov-2007 Phasing with TFL 32R3
 !        A.Bogatchev   16-Sep-2010 Phasing cy37
+!        M. Hortal     12-Nov-2010 Introduction of LNOEXTZ
 
 !     ------------------------------------------------------------------
 

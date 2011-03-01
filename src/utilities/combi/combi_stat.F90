@@ -60,7 +60,7 @@ IMPLICIT NONE
       INTEGER(KIND=JPIM)                         :: NBVECT,NBPERT,MYER
       INTEGER(KIND=JPIM)                         :: NBCL,MYERT,TYPNIV,NBRUN
       INTEGER(KIND=JPIM)                         :: JLEV,JVAR,JRUN,JPOINT,JP
-      INTEGER(KIND=JPIM),DIMENSION(NVAR)         :: NBLEV,NBLEVL
+      INTEGER(KIND=JPIM),DIMENSION(NVAR)         :: NBLEV,NBLEVL,NLEVMAX
       REAL(KIND=JPRB)                            :: ZSEC2(512)
       REAL(KIND=JPRB)                            :: ZSEC3(2)
       REAL(KIND=JPRB)                            :: PCOEFF
@@ -80,14 +80,17 @@ IMPLICIT NONE
       REAL(KIND=JPRB), ALLOCATABLE               :: PERTU(:,:,:),PERTV(:,:,:),PERTT(:,:,:)
       REAL(KIND=JPRB), ALLOCATABLE               :: SIGMAU(:,:),SIGMAV(:,:),SIGMAT(:,:)
       CHARACTER (LEN=100), ALLOCATABLE           :: CNAME(:)
+      LOGICAL					 :: LVERB
 !     ------------------------------------------------------------------
 !
 ! --------------------------------------------------------------------
 #include "abor1.intfb.h"
 ! --------------------------------------------------------------------
-NAMELIST/NAMENS/NBPERT,NBVECT,NBLEV,NBLEVL
+NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NLEVMAX,NBVECT,LVERB
 NAMELIST/NAMSTAT/RCT,RCU,RCV,RCP,RCOEFFMAX
 !
+LVERB=.FALSE.
+
 OPEN(4,FILE='namcombi')
 REWIND (4)
 READ(4,NAMENS)
@@ -331,17 +334,23 @@ DO WHILE ( TEST==0 )
 	
 		
         IF ( DISPT(JLEV,JPOINT) > RCT*SIGMAT(JLEV,JPOINT) ) THEN
-	  print*,'T trop fort',' ',JP,' ',JLEV,' ',DISPT(JLEV,JPOINT),'  ',RCT*SIGMAT(JLEV,JPOINT)
+          IF(LVERB) THEN
+	    print*,'T trop fort',' ',JP,' ',JLEV,' ',DISPT(JLEV,JPOINT),'  ',RCT*SIGMAT(JLEV,JPOINT)
+          ENDIF
           TEST=0_JPIM
           MYERT=1_JPIM
         ENDIF
         IF ( DISPU(JLEV,JPOINT) > RCU*SIGMAU(JLEV,JPOINT) ) THEN
-          print*,'U trop fort',' ',JP,' ',JLEV,' ',DISPU(JLEV,JPOINT),'  ',RCU*SIGMAU(JLEV,JPOINT)
+          IF(LVERB) THEN
+            print*,'U trop fort',' ',JP,' ',JLEV,' ',DISPU(JLEV,JPOINT),'  ',RCU*SIGMAU(JLEV,JPOINT)
+          ENDIF
           TEST=0_JPIM
           MYERT=1_JPIM
         ENDIF
         IF ( DISPV(JLEV,JPOINT) > RCV*SIGMAV(JLEV,JPOINT) ) THEN
-          print*,'V trop fort',' ',JP,' ',JLEV,' ',DISPV(JLEV,JPOINT),'  ',RCV*SIGMAV(JLEV,JPOINT)
+          IF(LVERB) THEN
+            print*,'V trop fort',' ',JP,' ',JLEV,' ',DISPV(JLEV,JPOINT),'  ',RCV*SIGMAV(JLEV,JPOINT)
+          ENDIF
           TEST=0_JPIM
           MYERT=1_JPIM
         ENDIF
@@ -350,7 +359,9 @@ DO WHILE ( TEST==0 )
       MOYP(JPOINT)=SUM(P(1:NBRUN,JP))/NBRUN
       DISPP(JPOINT)=SQRT(SUM((MOYP(JPOINT)-P(:,JP))**2)/NBRUN)
       IF ( DISPP(JPOINT) > RCP*SIGMAP(JPOINT) ) THEN
-        print*,'P trop fort',' ',JP,' ',JLEV,' ',DISPP(JPOINT),'  ',RCP*SIGMAP(JPOINT)
+        IF(LVERB) THEN
+          print*,'P trop fort',' ',JP,' ',JLEV,' ',DISPP(JPOINT),'  ',RCP*SIGMAP(JPOINT)
+        ENDIF
         TEST=0_JPIM
         MYERT=1_JPIM
       ENDIF

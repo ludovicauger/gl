@@ -112,9 +112,11 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
  & SARGN    ,SARGX    ,SARGD    ,SSABN    ,SSABX    ,&
  & SSABD    ,SZZ0M    ,SZZ0B    ,SZZ0U    ,SZZ0D
 USE YOMCST   , ONLY : RG
-USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
+USE YOMDIM   , ONLY : NDGLG     ,NDLON    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
+ & NDLUXG  ,LNOEXTZ
+USE YOMGEM , ONLY : NGPTOTG
 USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT 
 USE YOMPHY   , ONLY : LSOLV
 
 !     ------------------------------------------------------------------

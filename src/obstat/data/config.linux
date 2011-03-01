@@ -1,7 +1,0 @@
-F90=pgf90 
-F90FLAGS= -Mfree -mp -O1 -DLINUX -byteswapio -fPIC -tp px -Dlinux -Dlinux -DLITTLE
-F90FLAGS= -Mfree -mp -fast 
-F90FLAGS= -Mfree -mp -O1 -DLINUX -byteswapio -fPIC -tp px -Dlinux -Dlinux -DLITTLE
-GRIB_API_INCLUDE=-I/usr/local/lib/metaps/lib/grib_api/jasper/include -I/usr/local/lib/metaps/lib/grib_api/1.9.1/include
-GRIB_API_LIB=-L/usr/local/lib/metaps/lib/grib_api/1.9.1/lib -lgrib_api_f90 -lgrib_api -L/usr/local/lib/metaps/lib/grib_api/jasper/lib -ljasper
-EMOSLIB=-L/home/ma/emos/lib/linux/000351 -lemos.R32.D64.I32

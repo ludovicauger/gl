@@ -44,6 +44,8 @@ real(kind=jprb)      :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SORTSCATIDX',0,ZHOOK_HANDLE)
 
+WRITE(0,*) 'SORTSCATIDX: Debut'
+
 iret=0
 inbodies=size(pmle)
 isizekdx =size(kdxsort)
@@ -57,6 +59,7 @@ ENDIF
 
 inbidx = 0
 bodies_valid : DO j=1,inbodies
+  WRITE(0,*) 'SORTSCATIDX: j/inbodies=',j,inbodies
   IF (pmle(j) == pmiss) CYCLE bodies_valid 
   IF (pdir(j) < 0._jprb .OR. pdir(j) > 360._jprb) CYCLE bodies_valid
   IF (inbidx>kbdx) EXIT bodies_valid
@@ -72,17 +75,20 @@ ENDIF
 ! mle sort
 zsort(:,1)=zmlevalid(:)
 call KEYSORT(iret,zsort,kbdx,key=1,index=idxmle,init=.true.)
+WRITE(0,*) 'SORTSCATIDX: apres KEYSORT n 1'
 
 ! opp dd sort (can be itself in case kbdx=1)
 zmxopp=mod(zdirvalid(idxmle(1))+180._jprb,360._jprb)
 zsort(:,1)=180._jprb-abs(180._jprb-abs(zdirvalid(:)-zmxopp))
 call KEYSORT(iret,zsort,kbdx,key=1,index=idxopp,init=.true.)
+WRITE(0,*) 'SORTSCATIDX: apres KEYSORT n 2'
 
 ! kdxsort filling
 DO j=1,isizekdx
   IF(idxmle(j)==idxopp(1)) EXIT
 ENDDO
 idxskip=j
+WRITE(0,*) 'SORTSCATIDX: idxskip,isizekdx=',idxskip,isizekdx
 
 idxsort(:)=(/ idxmle(1),idxopp(1) &
           & ,(idxmle(j),j=2,idxskip-1) &
@@ -99,6 +105,8 @@ kdxsort(:)=idxsort(1:isizekdx)
 !write(*,*)'idxskip=',idxskip
 !write(*,*)'idxsort=',idxsort
 !write(*,*)'kdxsort=',kdxsort
+
+WRITE(0,*) 'SORTSCATIDX: Fin'
 
 IF (LHOOK) CALL DR_HOOK('SORTSCATIDX',1,ZHOOK_HANDLE)
 

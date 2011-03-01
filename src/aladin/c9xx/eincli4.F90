@@ -101,10 +101,11 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
  & EDLAT    ,EDLON    ,NTPMER   ,NTPGLA   ,NTPLAC   ,&
  & SMASK    ,SMANQ    ,SVEG     ,LZ0THER  ,SFCZ0    ,STHER    ,&
  & SALBN    ,SALBX    ,SALBD    ,SRSMN    ,SRSMX    ,&
- & SRSMD    ,SZZ0U    ,SZZ0D 
+ & SRSMD    ,SZZ0U    ,SZZ0D
 USE YOMCST   , ONLY : RG
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
- & NDGLG    ,NDLON
+ & NDGLG    ,NDLON  ,LNOEXTZ
+USE YOMGEM  , ONLY : NGPTOTG
 USE YOMLUN   , ONLY : NULOUT
 
 !------------------------------------------------------------------------

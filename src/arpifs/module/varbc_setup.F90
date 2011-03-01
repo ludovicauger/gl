@@ -25,7 +25,6 @@ USE parkind1, ONLY : JPIM, JPRB, JPIB
 USE yomhook , ONLY : LHOOK, DR_HOOK
 USE yomdimo , ONLY : NOBTOT
 USE yomct0  , ONLY : LSCREEN, LIFSTRAJ, NPROC, CNMEXP
-USE yomct0b , ONLY : LECMWF
 USE yomana  , ONLY : NANDAT, NANTIM
 USE yomancs , ONLY : RMDI 
 USE yomlun  , ONLY : NULOUT, NULERR, NULNAM, NULTMP
@@ -1499,10 +1498,7 @@ ELSE ! Read on all processors
 ! -------------------------
   IF (iversion==jpversion .or. iversion>=4) THEN
 
-!For ECMWF only? DJS
-    IF(LECMWF)THEN
-      READ(nultmp,'(a)') cline
-    ENDIF
+    READ(UNIT=nultmp,FMT='(a)') cline
     READ(cline(10:),*) ipred
     IF (ipred-1>JPMXNPRED) CALL ABOR1(myname//': Increase JPMXNPRED.') 
 
@@ -1822,7 +1818,7 @@ CASE (5) ! configuration options (traj)
   WRITE(nulout,'(/,a)') 'Bias group options (traj):'  
   WRITE(nulout,'(a)') '(begin varbc table 5)'
   DO jg = 1, nobgroup
-    WRITE(nulout,'(2(a,i0),2(a,es6.1e1),2(a,i0),(a,l1))') &
+    WRITE(nulout,'(2(a,i0),2(a,es6.1e1),(a,i0),(a,l1))') &
                  & 'varbcix=', jg, &
                  & ' ndata=', yvarbc(jg)%ncount, &
                  & ' obserr=', yvarbc(jg)%obserr, &

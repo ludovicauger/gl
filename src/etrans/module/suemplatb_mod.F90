@@ -107,7 +107,7 @@ IF (LDWEIGHTED_DISTR) THEN
 ENDIF
 IMEDIA = SUM(KLOENG(KDGSA:KDGUX))
 KMEDIAP = IMEDIA / KPROCA
-IF (KMEDIAP  <  KLOENG) THEN
+IF (KMEDIAP  <  KLOENG(KDGL/2)) THEN
   CALL ABORT_TRANS ('SUMPLATB: KPROCA TOO BIG FOR THIS RESOLUTION')
 ENDIF
 KRESTM = IMEDIA - KMEDIAP * KPROCA
@@ -129,15 +129,15 @@ IF (LDSPLIT) THEN
     IGL = ILAST+1
     DO JGL=IGL,KDGUX
       ILAST = JGL
-      IF(ITOT+KLOENG < ICOMP) THEN
-        ITOT = ITOT+KLOENG
-      ELSEIF(ITOT+KLOENG == ICOMP) THEN
+      IF(ITOT+KLOENG(JGL) < ICOMP) THEN
+        ITOT = ITOT+KLOENG(JGL)
+      ELSEIF(ITOT+KLOENG(JGL) == ICOMP) THEN
         IREST = 0
         KLAST(JA) = JGL 
         KINDIC(JA) = 0
         EXIT
       ELSE
-        IREST =  KLOENG -(ICOMP-ITOT)
+        IREST =  KLOENG(JGL) -(ICOMP-ITOT)
         KLAST(JA) = JGL 
         KINDIC(JA) = JGL
         EXIT
@@ -163,7 +163,7 @@ ELSE
       LATS:DO JGL=IGL,1,-1
         IF (IPP1(JA) < ILIMIT .OR. JA == 1) THEN
           IFRST = JGL-1
-          IPP1(JA) = IPP1(JA) + KLOENG
+          IPP1(JA) = IPP1(JA) + KLOENG(JGL)
           IF(ILAST1(JA)  ==  0) ILAST1(JA) = JGL
         ELSE
           EXIT LATS
@@ -197,9 +197,9 @@ ELSE
     DO JA=1,KPROCA-1
       IF (IPP(JA) > IPP(JA+1)) THEN
         IF (IPP(JA)-IPP(JA+1)  >  IPP(JA+1) + 2 *&
-           & KLOENG -IPP(JA) ) THEN  
-          IPP(JA) = IPP(JA) - KLOENG
-          IPP(JA+1) = IPP(JA+1) + KLOENG
+           & KLOENG(KLAST(JA)) -IPP(JA) ) THEN  
+          IPP(JA) = IPP(JA) - KLOENG(KLAST(JA))
+          IPP(JA+1) = IPP(JA+1) + KLOENG(KLAST(JA))
           IF (KLAST(JA+1)  ==  0) KLAST(JA+1) = KLAST(JA)
           IFIRST(JA+1) = KLAST(JA)
           KLAST(JA) = KLAST(JA) - 1
@@ -209,9 +209,9 @@ ELSE
       ELSE
         IF( IFIRST(JA+1) > 0 )THEN
           IF (IPP(JA+1)-IPP(JA)  >=  IPP(JA) + 2 *&
-             & KLOENG -IPP(JA+1) ) THEN  
-            IPP(JA) = IPP(JA) + KLOENG
-            IPP(JA+1) = IPP(JA+1) - KLOENG
+             & KLOENG(IFIRST(JA+1)) -IPP(JA+1) ) THEN  
+            IPP(JA) = IPP(JA) + KLOENG(IFIRST(JA+1))
+            IPP(JA+1) = IPP(JA+1) - KLOENG(IFIRST(JA+1))
             KLAST(JA) = IFIRST(JA+1)
             IF (IFIRST(JA) == 0) IFIRST(JA) = KLAST(JA)
             IF (KLAST(JA+1)  ==  KLAST(JA)) THEN

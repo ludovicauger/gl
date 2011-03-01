@@ -48,6 +48,7 @@ SUBROUTINE GP_MODEL_TL(CDCONF)
 !   09-Mar-2009 W. Bell    : Add azimuth angle for windsat-like sensors
 !   16-Dec-2009 F. Karbou  : Allow surface emissivity estimation
 !   04-Dec-2009 H. Hersbach: Tag for surface field update
+!   29-Oct-2010 M. Hortal  : Elimination of the extension zone from GP comp.
 ! End Modifications
 !------------------------------------------------------------------------------
 

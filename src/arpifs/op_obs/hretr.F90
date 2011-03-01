@@ -547,7 +547,9 @@ Z500HPA=50000._JPRB
 LLRAD1C = ICDTYP_TOVS == NGTHRB
 LL_TCWV = ICDTYP_TOVS == NTCWC   ! Do nothing in HRETR except setting of top/bottom pressure in ODB
 LL_AIREP= IOBSTYPE    == NAIREP
-LLREO3  = ICDTYP_TOVS == NSTRO3
+write(NULOUT,*)  'ROGER NSTRO3 = ', NSTRO3
+LLREO3  = ICDTYP_TOVS == 0
+LLREO3  = .FALSE.
 
 !*          1.1.2 Are surface/cloud/radiance operators required or not
 

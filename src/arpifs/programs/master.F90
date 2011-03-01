@@ -35,6 +35,7 @@ CALL COUPLO4_INIMPI
 CALL INIOASIS3
 #endif
 
+#ifdef USE_SAMIO
 ! Initialize async I/O scheme before any DR_HOOK, too
 CALL SAMIO_INIT(LLHOOK_SAVE)
 #endif

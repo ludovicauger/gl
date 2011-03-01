@@ -33,6 +33,7 @@ MODULE BATOR_DECODBUFR_MOD
 !              Iasi
 !              Ssmis
 !              Aeolus
+!              Synop (fct en cours d'implementation)
 !**************************************************************************************************
 
 USE PARKIND1, ONLY       : jpim , jprb, jpib
@@ -70,7 +71,7 @@ INTERFACE PrintSelect
   MODULE PROCEDURE Print_Satsurf
 END INTERFACE PrintSelect
 
-!#include "sortscatidx.intfb.h"
+#include "sortscatidx.intfb.h"
 
 CONTAINS
 
@@ -723,6 +724,7 @@ END SUBROUTINE airs_amsua
 !--------------------------------------------------------------------------------------------------
 ! History : 
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
+!           06/12/2010 F. GUILLAUME : rajout de iprodsec (sous-centre producteur)
 !**************************************************************************************************
 SUBROUTINE Hirs(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -732,7 +734,7 @@ SUBROUTINE Hirs(kobs,kw,kel,kfic,tconfig,iterr)
   TYPE(bufrfileconfig), INTENT(IN)  :: tconfig
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                :: j, jc, iobs0
-  INTEGER(KIND=jpim)                :: ifov,iscl,num_sat,inddate
+  INTEGER(KIND=jpim)                :: ifov,iscl,num_sat,inddate,iprodsec
   INTEGER(KIND=jpib)                :: kw0
   REAL(KIND=jprb)                   :: vlat, vlon
   REAL(KIND=jprb)                   :: zhook_handle
@@ -783,12 +785,18 @@ SUBROUTINE Hirs(kobs,kw,kel,kfic,tconfig,iterr)
         CYCLE
       ENDIF
 
+! --- recuperation et controle du sous-centre d'origine
+      iprodsec = ksec1(16)
+      IF (iprodsec == 0 .AND. values(j*kel+tconfig%iindice(001034)) /= RABSI ) THEN
+        iprodsec = NINT(values(j*kel+tconfig%iindice(001034)))
+      ENDIF
+
       kobs = kobs + 1
 
 ! --- recuperation de l'observation
       zent(kobs,nciotp) = 7
       zent(kobs,ncirfl) = 11111
-      zent(kobs,ncioch) = ksec1(3)*1000+210
+      zent(kobs,ncioch) = iprodsec*1000000+ksec1(3)*1000+210
       WRITE(clsid(kobs),'(5x,i3.3)') num_sat
       zent(kobs,ncialt) = values(j*kel+tconfig%iindice(007001))
       zent(kobs,ncidat) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
@@ -843,6 +851,7 @@ END SUBROUTINE hirs
 !--------------------------------------------------------------------------------------------------
 ! History : 
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
+!           06/12/2010 F. GUILLAUME : rajout de iprodsec (sous-centre producteur)
 !**************************************************************************************************
 SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -853,7 +862,7 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                :: j, jc, iobs0
   INTEGER(KIND=jpim)                :: ifov,iscl
-  INTEGER(KIND=jpim)                :: num_sat, sensor, inddate
+  INTEGER(KIND=jpim)                :: num_sat, sensor, inddate, iprodsec
   INTEGER(KIND=jpib)                :: kw0
   REAL(KIND=jprb)                   :: vlat, vlon
   REAL(KIND=jprb)                   :: zhook_handle
@@ -921,12 +930,18 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
         CYCLE
       ENDIF
 
+! --- recuperation et controle du sous-centre d'origine
+      iprodsec = ksec1(16)
+      IF (iprodsec == 0 .AND. values(j*kel+tconfig%iindice(001034)) /= RABSI ) THEN
+        iprodsec = NINT(values(j*kel+tconfig%iindice(001034)))
+      ENDIF
+
       kobs = kobs + 1
 
 ! --- recuperation de l'observation
       zent(kobs,NCIOTP) = 7
       zent(kobs,NCIRFL) = 11111
-      zent(kobs,NCIOCH) = ksec1(3)*1000+210
+      zent(kobs,NCIOCH) = iprodsec*1000000+ksec1(3)*1000+210
       WRITE(clsid(kobs),'(5x,i3.3)') num_sat
       zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001))
       zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
@@ -981,6 +996,7 @@ END SUBROUTINE amsub
 !--------------------------------------------------------------------------------------------------
 ! History : 
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
+!           06/12/2010 F. GUILLAUME : rajout de iprodsec (sous-centre producteur)
 !**************************************************************************************************
 SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -990,7 +1006,7 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
   TYPE(bufrfileconfig), INTENT(IN)  :: tconfig
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                :: j, jc, iobs0
-  INTEGER(KIND=jpim)                :: ifov,iscl,num_sat,sid_prov,inddate
+  INTEGER(KIND=jpim)                :: ifov,iscl,num_sat,sid_prov,inddate,iprodsec
   INTEGER(KIND=jpib)                :: kw0
   REAL(KIND=jprb)                   :: vlat, vlon, diffzen
   REAL(KIND=jprb)                   :: zhook_handle
@@ -1060,12 +1076,18 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
         CYCLE
       ENDIF 
 
+! --- recuperation et controle du sous-centre d'origine
+      iprodsec = ksec1(16)
+      IF (iprodsec == 0 .AND. values(j*kel+tconfig%iindice(001034)) /= RABSI ) THEN
+        iprodsec = NINT(values(j*kel+tconfig%iindice(001034)))
+      ENDIF
+
       kobs = kobs + 1
 
 ! --- recuperation de l'observation
       zent(kobs,NCIOTP) = 7
       zent(kobs,NCIRFL) = 11111
-      zent(kobs,NCIOCH) = ksec1(3)*1000+210
+      zent(kobs,NCIOCH) = iprodsec*1000000+ksec1(3)*1000+210
       WRITE(clsid(kobs),'(5x,i3.3)') num_sat
       zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001))
       zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
@@ -2430,12 +2452,15 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
 
   IF (lhook) CALL Dr_Hook('ASCAT',0,zhook_handle)
 
+  ! WRITE(0,*) 'bator_decodbufr - Ascat: debut'
+
   iflag      = 15 ! flag qualite wagon (3 en 1) et (3 en 3)
   iobs0      = kobs
   llmkcmarpl = .FALSE.
 
 
   subset : DO j=0,ksup(6)-1
+    ! WRITE(0,*) 'bator_decodbufr - Ascat: j/ksup(6)-1 = ',j,ksup(6)-1
 
 ! qq initialisations avant de lire le subset
     nbwsol      = 0 ! valeur min de solutions vents par defaut, info actualisee par NScaWSolMax_DcdAscat versus bufr 
@@ -2486,6 +2511,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
     iprod    = NINT( MIN( MAX(0._jprb,values(j*kel+1)),REAL(NABSO,jprb) ) )  ! producteurs (Eumetsat|KNMI)=(254|99)
     iprodsec = NINT( MIN( MAX(0._jprb,values(j*kel+2)),REAL(NABSO,jprb) ) )  ! sous-code producteur
     isatid   = NINT( MIN( MAX(0._jprb,values(j*kel+4)),REAL(NABSO,jprb) ) )  ! ident (ERS|METOP-A)=(2|4)
+    ! WRITE(0,*) 'bator_decodbufr - Ascat: iprod,iprodsec,isatid= ',iprod,iprodsec,isatid
     WRITE(clsid(kobs),'(5x,i3.3)') isatid 
     IF (isatid == 2) THEN                   
       icodmes    = NSCAT2                !ERS      
@@ -2505,6 +2531,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
     zentsup(kobs,3)   = values(j*kel+17)  ! cell number
 
     IF (.NOT.llmkcmarpl) THEN         ! partie vent KNMI
+      ! WRITE(0,*) 'bator_decodbufr - Ascat: partie vent KNMI'
       zentsup(kobs,2) = values(j*kel+89)                         ! wind vector cell quality flag
       nbwsolbufr      = NINT( MIN( MAX(0._jprb,values(j*kel+90)),REAL(NABSO,jprb) ) )
       nbwsol          = MAX(nbwsol,MIN(NScaWSolMax_DcdAscat,nbwsolbufr))   ! nb amb vectors we keep
@@ -2530,6 +2557,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
 
     IF ((nbwsol >= 1 .AND. inbwbodies >= nbwsol) .OR. llmkcmarpl) THEN
 !on a du vent a traiter            
+      ! WRITE(0,*) 'bator_decodbufr - Ascat: on a du vent a traiter'
       IF (llmkcmarpl) THEN
         jmxwind = jpmxinvwind
       ELSE
@@ -2538,15 +2566,24 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
       IF (jmxwind > jpmxwbodies) CALL Abor1('** ERROR Ascat : number wind solutions > number supported')
       inc = 4
       IF (inbwbodies > 2 .AND. .NOT.llmkcmarpl) THEN 
+        ! WRITE(0,*) 'bator_decodbufr - Ascat:  inbwbodies,llmkcmarpl=',inbwbodies,llmkcmarpl
 !si nb body vent>2 dans bufr, on cherche le + probable, l'oppose puis le reste (si jmxwind>2)
         zddtab(:)   = rabsi
         zwmletab(:) = rabsi
+        ! WRITE(0,*) 'bator_decodbufr - Ascat: apres rabsi dans zddtab et zwmletab'
         zddtab(0:inbwbodies-1)   = values((/(j*kel+jc,jc=94,94+(inbwbodies-1)*inc,inc)/))
+        ! WRITE(0,*) 'bator_decodbufr - Ascat: zddtab(0:inbwbodies-1)=',zddtab(0:inbwbodies-1)
         zwmletab(0:inbwbodies-1) = ABS(values((/(j*kel+jc,jc=95,95+(inbwbodies-1)*inc,inc)/)))
+        ! WRITE(0,*) 'bator_decodbufr - Ascat: zwmletab(0:inbwbodies-1)=',zwmletab(0:inbwbodies-1)
         CALL SortScatIdx(nbwsolbufr,zddtab(0:inbwbodies-1),zwmletab(0:inbwbodies-1),rabsi,idxord(0:jmxwind-1))
+        !DO jc=0,jmxwind-1
+        !  idxord(jc)=jc+1
+        !ENDDO
+        ! WRITE(0,*) 'bator_decodbufr - Ascat:  apres CALL SortScatIdx'
         idxord(0:jmxwind-1)=idxord(0:jmxwind-1)-1 !because in BUFR's world, idx begin at 0
       ENDIF
       wagons_ambwinds : DO jc=0,jmxwind-1 ! on initialise les bodies pour inv vent ds screening
+        ! WRITE(0,*) ' bator_decodbufr - Ascat : jc/jmxwind-1 = ',jc,jmxwind-1
         zu = rabsi
         zv = rabsi           ! reste a RABSI si llmkcmarpl ;initialisation dans screening
         IF (.NOT.llmkcmarpl) THEN     ! on prend les vents producteur (KNMI)
@@ -2604,10 +2641,10 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
       zwagon(kw,1)  = 180                          ! body for soil moisture
       !COMMENT zwagon(kw,4)  = rabsi               ! soil moisture (%), computed out of Bator
       ! following values duplication from normalized soil moisture (as bufr2odb_ascat)
-      zwagon(kw,5)  = iflag                        
-      fill_sm: DO jc=12,16
-        zwagon(kw,jc) = zwagon(kw-1,jc)
-      ENDDO fill_sm
+      !zwagon(kw,5)  = iflag                        
+      !fill_sm: DO jc=12,16
+      !  zwagon(kw,jc) = zwagon(kw-1,jc)
+      !ENDDO fill_sm
     ENDIF
 !end wagon 
 
@@ -2621,6 +2658,8 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
       zent(kobs,NCINLV) = ilev
     ENDIF
   ENDDO subset
+
+  ! WRITE(0,*) 'bator_decodbufr - Ascat: Fin'
 
 IF (lhook) CALL Dr_Hook('ASCAT',1,zhook_handle)
 

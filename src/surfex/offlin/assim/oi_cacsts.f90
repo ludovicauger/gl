@@ -19,11 +19,11 @@
 SUBROUTINE OI_CACSTS(KNBPT,PT2INC,PH2INC,PWGINC,PWS_O,                      &
                      IDAT,NSSSSS,                                           &
                      PTP,PWP,PTL,PSNS,PTS,PWS,                              &
-                     PTCLS,PHCLS,PUCLS,PVCLS,PWPINC1,PWPINC2,PWPINC3,       &
+                     PTCLS,PHCLS,PUCLS,PVCLS,PSSTC,PWPINC1,PWPINC2,PWPINC3, &
                      PT2MBIAS,PH2MBIAS,                                     &
                      PRRCL,PRRSL,PRRCN,PRRSN,PATMNEB,PEVAP,PEVAPTR,         &
-                     PITM,PVEG,                                             &      
-                     PIVEG,PARG,PD2,PSAB,PLAI,PRSMIN,                       &
+                     PITM,PVEG,PALBF,PEMISF,PZ0F,                           &      
+                     PIVEG,PARG,PD2,PSAB,PLAI,PRSMIN,PZ0H,                  &
                      PTSC,PTPC,PWSC,PWPC,PSNC,                              &                                               
                      PGELAT,PGELAM,PGEMU)
 USE PARKIND1, ONLY : JPRB
@@ -82,6 +82,7 @@ REAL   ,INTENT(INOUT) :: PTCLS(KNBPT)
 REAL   ,INTENT(INOUT) :: PHCLS(KNBPT) 
 REAL   ,INTENT(INOUT) :: PUCLS(KNBPT)
 REAL   ,INTENT(INOUT) :: PVCLS(KNBPT)
+REAL   ,INTENT(INOUT) :: PSSTC(KNBPT)
 REAL   ,INTENT(INOUT) :: PWPINC1(KNBPT)
 REAL   ,INTENT(INOUT) :: PWPINC2(KNBPT)
 REAL   ,INTENT(INOUT) :: PWPINC3(KNBPT)
@@ -96,12 +97,16 @@ REAL   ,INTENT(IN)    :: PEVAP(KNBPT)
 REAL   ,INTENT(IN)    :: PEVAPTR(KNBPT)
 REAL   ,INTENT(INOUT) :: PITM(KNBPT) 
 REAL   ,INTENT(INOUT) :: PVEG(KNBPT) 
+REAL   ,INTENT(INOUT) :: PALBF(KNBPT)
+REAL   ,INTENT(INOUT) :: PEMISF(KNBPT)
+REAL   ,INTENT(INOUT) :: PZ0F(KNBPT)
 REAL   ,INTENT(INOUT) :: PIVEG(KNBPT)
 REAL   ,INTENT(INOUT) :: PARG(KNBPT)
 REAL   ,INTENT(INOUT) :: PD2(KNBPT)
 REAL   ,INTENT(INOUT) :: PSAB(KNBPT) 
 REAL   ,INTENT(INOUT) :: PLAI(KNBPT)
 REAL   ,INTENT(INOUT) :: PRSMIN(KNBPT)
+REAL   ,INTENT(INOUT) :: PZ0H(KNBPT)
 REAL   ,INTENT(IN)    :: PTSC(KNBPT)
 REAL   ,INTENT(IN)    :: PTPC(KNBPT)
 REAL   ,INTENT(IN)    :: PWSC(KNBPT)
@@ -192,8 +197,7 @@ DO JROF = 1 , KNBPT
     ZIWP(JROF) = PWP(JROF)
     ZVEG       = PVEG(JROF)
     ZISN(JROF) = PSNS(JROF)
-!   ZNEIG      = MAX(0.0,PSNS(JROF)/(PSNS(JROF)+WCRIN))
-    zneig = 0.0
+    ZNEIG      = MAX(0.0,PSNS(JROF)/(PSNS(JROF)+WCRIN))
 !
 ! analyse de surface ou rappel vers la climatologie, sur terre
 

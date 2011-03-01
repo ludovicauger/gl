@@ -16,7 +16,6 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   (05/2008)  : The I/O of this version follow the newly available LFI format in SURFEX  
 !   (01/2009)  : Read directly atmospheric FA files using XRD library instead of using "edf"
 !   (06/2009)  : Modifications to allow the assimilation of ASCAT superficial soil moisture
-!   (12/2010)  : SST and LST updated in separate routines
 !     R. El Khatib 30-Apr-2010 Allocation of Surfex elementary surfaces
 !
 ! ******************************************************************************************
@@ -34,7 +33,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  USE MODI_TEST_NAM_VAR_SURF
  USE MODE_POS_SURF
  USE MODD_IO_SURF_LFI,ONLY : CFILEIN_LFI, CFILEOUT_LFI
- USE MODD_IO_SURF_FA, ONLY : CFILEIN_FA, NUNIT_FA, CDNOMC
+ USE MODD_IO_SURF_FA, ONLY : CFILEIN_FA, CDNOMC
  USE MODD_CSTS,       ONLY : XDAY, XPI, XG, XRHOLW, XLVTT, NDAYSEC
  USE MODD_SURF_PAR,   ONLY : XUNDEF
  USE MODI_CONVERT_COVER_FRAC
@@ -62,7 +61,6 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  CHARACTER(LEN=6)                         :: YPROGRAM  = 'LFI   '
  CHARACTER(LEN=6)                         :: YPROGRAM2 = 'FA    '
  CHARACTER(LEN=2)                         :: CMONTH
- CHARACTER(LEN=3)                         :: CISBA     = '3-L'
  INTEGER                                  :: IYEAR                      ! current year (UTC)
  INTEGER                                  :: IMONTH                     ! current month (UTC)
  INTEGER                                  :: IDAY                       ! current day (UTC)
@@ -75,7 +73,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
  REAL, DIMENSION (:), ALLOCATABLE         :: PWS, PWP, PTS, PTP, PTL, PSST, PSNS, PLAI, PVEG, PRSMIN, PD2, PSAB, PARG,  &
                                              PLAT, PLON, PTSUN, PZENITH, PAZIMSOL, PTCLS, PHCLS, PRAIN, PSNOW,          &
-                                             PWIND, PSWD, PSWS, PUCLS, PVCLS, PEVAP, PEVAPTR, PT2M_O, PHU2M_O, PSNS_O,  &
+                                             PWIND, PSWD, PSWS, PUCLS, PVCLS, PEVAP, PEVAPTR, PT2M_O, PHU2M_O,          &
                                              PTS_O, ZT2INC, ZH2INC, ZWS, ZWP, ZTL, ZTS, ZTP, ZTCLS, ZHCLS, ZUCLS,       &
                                              ZVCLS, PSSTC, PWPINC1, PWPINC2, PWPINC3, PT2MBIAS, PH2MBIAS, PRRCN, PRRCL, &
                                              PRRSN, PRRSL, PATMNEB, PITM, PALBF, PEMISF, PZ0F, PIVEG, PZ0H, PTSC,       &
@@ -90,15 +88,11 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  INTEGER                                  :: ILUOUT  ! ascii output unit number
  INTEGER                                  :: ILUNAM  ! namelist unit number
  INTEGER                                  :: INOBS   ! number of observations
- INTEGER                                  :: IREP, IHIS, IFDAT, IDATEF(11)
  LOGICAL                                  :: GFOUND
  LOGICAL                                  :: LALADSURF
  REAL                                     :: TPRT
 !
  REAL                                     :: PLAT0,PLON0,PRPK,PLATOR,PLONOR,DELX,DELY,PBETA,ZTHRES
- REAL                                     :: ZFMIN, ZFMAX, ZFMEAN, ZHIS(200000)
-!
- LOGICAL, DIMENSION(:), ALLOCATABLE       :: OINTERP_TS
 !
  LOGICAL, DIMENSION(:), ALLOCATABLE       :: OINTERP_LST, OINTERP_SST
 !
@@ -170,13 +164,6 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  CALL READ_SURF(YPROGRAM,'DIM_NATURE',NDIM_NATURE,IRESP)
  CALL READ_SURF(YPROGRAM,'DIM_WATER ',NDIM_WATER, IRESP)
  CALL READ_SURF(YPROGRAM,'DIM_TOWN  ',NDIM_TOWN,  IRESP)
-
- print *,' NDIM_FULL:   ', NDIM_FULL
- print *,' NDIM_SEA:    ', NDIM_SEA
- print *,' NDIM_NATURE: ', NDIM_NATURE
- print *,' NDIM_WATER:  ', NDIM_WATER
- print *,' NDIM_TOWN:   ', NDIM_TOWN
- 
 !
 !   Get total dimension of domain (excluding extension zone)
 !
@@ -257,24 +244,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  CALL READ_SURF(YPROGRAM,'ZON10M',    PUCLS, IRESP)
  CALL READ_SURF(YPROGRAM,'MER10M',    PVCLS, IRESP)
 !
-! Read constant and time dependent surface fields
-!
- SELECT CASE(TRIM(CISBA))
- CASE('3-L')
-   CALL READ_SURF(YPROGRAM,'RSMIN',     PRSMIN,IRESP)
-   CALL READ_SURF(YPROGRAM,'DG2',       PD2,   IRESP)
-   CALL READ_SURF(YPROGRAM,'LAI',       PLAI,  IRESP)
-   CALL READ_SURF(YPROGRAM,'VEG',       PVEG,  IRESP)
- CASE('2-L')
-   CALL READ_SURF(YPROGRAM,'D_RSMIN',   PRSMIN,IRESP)
-   CALL READ_SURF(YPROGRAM,'D_DG2',     PD2,   IRESP)
-   YVAR='D_LAI_T'//CMONTH
-   CALL READ_SURF(YPROGRAM,YVAR,        PLAI,  IRESP)
-   YVAR='D_VEG_T'//CMONTH
-   CALL READ_SURF(YPROGRAM,YVAR,        PVEG,  IRESP)
- CASE DEFAULT
-   CALL ABOR1_SFX('UNKNOWN OPTION IN OI_MAIN CISBA:'//CISBA)
- END SELECT 
+! Read constant surface fields
 !
  CALL READ_SURF(YPROGRAM,'RSMIN',     PRSMIN,IRESP)
  CALL READ_SURF(YPROGRAM,'DG2',       PD2,   IRESP)
@@ -353,7 +323,6 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  ALLOCATE (PT2M_O(NDIM_FULL))
  ALLOCATE (PHU2M_O(NDIM_FULL))
  ALLOCATE (PTS_O(NDIM_FULL))
- ALLOCATE (PSNS_O(NDIM_FULL))
  ALLOCATE (PSM_O(NDIM_FULL))
  ALLOCATE (PSIG_SMO(NDIM_FULL))
  ALLOCATE (PLSM_O(NDIM_FULL))
@@ -412,92 +381,12 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  CALL READ_SURF(YPROGRAM2,'CLSTEMPERATURE  ',PT2M_O ,IRESP)
  CALL READ_SURF(YPROGRAM2,'CLSHUMI.RELATIVE',PHU2M_O,IRESP)
  CALL READ_SURF(YPROGRAM2,'SURFTEMPERATURE ',PTS_O  ,IRESP)
- CALL READ_SURF(YPROGRAM2,'SURFRESERV.NEIGE',PSNS_O ,IRESP)
 !
 !  Close CANARI file
 !
  CALL END_IO_SURF_n(YPROGRAM2)
  CALL IO_BUFF_CLEAN_n
  PRINT *,'READ CANARI OK'
-!
- ZFMIN = MINVAL(PSNS_O)
- ZFMAX = MAXVAL(PSNS_O)
- ZFMEAN = SUM(PSNS_O)/FLOAT(NDIM_FULL)
- WRITE(*,'("  SURFRESERV.NEIGE - min, mean, max: ",3E13.4)') ZFMIN, ZFMEAN, ZFMAX
-!
- IF ( NDIM_SEA > 0 ) THEN 
-   IF ( .NOT. LAESST ) THEN
-
-!  Read SST from boundaries when SST analysis NOT is performed in CANARI
-!
-!  Define FA file name for SST analysis interpolated from boundary file 
-!
-     CFILEIN_FA = 'SST_SIC'        ! input SST and SIC analysis  
-     CDNOMC     = 'CADRE SST'      ! new frame name 
-
-!  Open FA file
-!
-     CALL INIT_IO_SURF_n(YPROGRAM2,'EXTZON','SURF  ','READ ')
-!
-!  Read SST_SIC 
-!
-     IF ( LECSST ) THEN 
-!  SST field interpolated from ECMWF SST ANALYSIS to model domain
-       CALL READ_SURF(YPROGRAM2,'SURFSEA.TEMPERA',ZSST,IRESP)
-!      CALL READ_SURF(YPROGRAM2,'SURFSEA.ICECONC',ZSIC,IRESP)
-     ELSE
-!  Surface temperature from boundary
-       CALL READ_SURF(YPROGRAM2,'SURFTEMPERATURE',ZSST,IRESP)
-     ENDIF
-!
-!  Close SST_SIC file
-!
-     CALL END_IO_SURF_n(YPROGRAM2)
-     CALL IO_BUFF_CLEAN_n
-     print *,'READ SST_SIC OK'
-
-     ZFMIN = MINVAL(ZSST)
-     ZFMAX = MAXVAL(ZSST)
-     ZFMEAN = SUM(ZSST)/FLOAT(NDIM_FULL)
- 
-     IF ( LECSST ) THEN
-       print *, '  ECMWF_SST_SIC'
-       WRITE(*,'("  SURFSEA.TEMPERA - min, mean, max: ",3E13.4)') ZFMIN, ZFMEAN, ZFMAX
-! Replace -9999. with UNDEF
-       WHERE ( ZSST(:)< 0. )
-         ZSST(:) = XUNDEF
-       END WHERE
-     ELSE
-       print *, '  Boundary file'
-       WRITE(*,'("  SURFTEMPERATURE - min, mean, max: ",3E13.4)') ZFMIN, ZFMEAN, ZFMAX
-! To avoid surface temperatures influenced by land, NATURE points are replaced with UNDEF
-       WHERE ( PTS(:)/=XUNDEF .OR. PITM(:)>0.5 )
-         ZSST(:) = XUNDEF
-       END WHERE
-     ENDIF
-!
-     ZFMIN = MINVAL(ZSST)
-     ZFMAX = MAXVAL(ZSST)
-     ZFMEAN = SUM(ZSST)/FLOAT(NDIM_FULL)
-     print *, '  Replaced land by UNDEF ' 
-     WRITE(*,'("  ZSST            - min, mean, max: ",3E13.4)') ZFMIN, ZFMEAN, ZFMAX
-!
-   ELSE
-!
-! SST analysed in CANARI 
-!
-     ZSST(:)    = XUNDEF
-     WHERE (PITM(:)< 0.5 .AND. PTS(:)==XUNDEF )
-         ZSST(:) = PTS_O(:)   ! set SST analysis from CANARI
-     END WHERE
-!
-     ZFMIN = MINVAL(ZSST)
-     ZFMAX = MAXVAL(ZSST)
-     ZFMEAN = SUM(ZSST)/FLOAT(NDIM_FULL)
-     print *, '  SST analysis from CANARI ' 
-     WRITE(*,'("  ZSST            - min, mean, max: ",3E13.4)') ZFMIN, ZFMEAN, ZFMAX
-   ENDIF
- ENDIF
 !
 !  Read ASCAT SM observations (in percent)
 !
@@ -537,7 +426,6 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !  Read climatology file (snow water equivalent)
 !
  CALL READ_SURF(YPROGRAM2,'SURFRESERV.NEIGE',PSNC  ,IRESP)
- CALL READ_SURF(YPROGRAM2,'SURFTEMPERATURE',PTSC ,IRESP)
 !
 !  Close climatology file
 !
@@ -628,13 +516,20 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  PWPINC3(:)  = XUNDEF
  PT2MBIAS(:) = XUNDEF
  PH2MBIAS(:) = XUNDEF
-
+!
+! Sea-ice surface properties
+!
+ PALBF(:)    = XUNDEF
+ PEMISF(:)   = XUNDEF
+ PZ0F(:)     = XUNDEF
+ PZ0H(:)     = XUNDEF
+!
 ! Climatological arrays set to missing values
 !
-!PSNC(:)     =  PSNS(:) ! has beev read the snow climatology 
+ PSNC(:)     =  PSNS(:) ! need to read the snow climatology 
  PWSC(:)     =  XUNDEF
  PWPC(:)     =  XUNDEF
-!PTSC(:)     =  XUNDEF  ! has been read from climatological file
+ PTSC(:)     =  XUNDEF
  PTPC(:)     =  XUNDEF
 ! 
  DO I=1,NDIM_FULL
@@ -658,11 +553,11 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  CALL OI_CACSTS(NDIM_FULL,ZT2INC,ZH2INC,ZWGINC,PWS_O,                  &
                 IDAT,NSSSSS,                                           &
                 ZTP,ZWP,ZTL,ZSNS,ZTS,ZWS,                              &
-                ZTCLS,ZHCLS,ZUCLS,ZVCLS,PWPINC1,PWPINC2,PWPINC3,       &
+                ZTCLS,ZHCLS,ZUCLS,ZVCLS,PSSTC,PWPINC1,PWPINC2,PWPINC3, &
                 PT2MBIAS,PH2MBIAS,                                     &
                 PRRCL,PRRSL,PRRCN,PRRSN,PATMNEB,ZEVAP,ZEVAPTR,         &
-                PITM,PVEG,                                             &
-                PIVEG,PARG,PD2,PSAB,PLAI,PRSMIN,                       &
+                PITM,PVEG,PALBF,PEMISF,PZ0F,                           &
+                PIVEG,PARG,PD2,PSAB,PLAI,PRSMIN,PZ0H,                  &
                 PTSC,PTPC,PWSC,PWPC,PSNC,                              &
                 PGELAT,PGELAM,PGEMU)
 !
@@ -710,8 +605,6 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 ! b) Temperature analysis of SEA and LAKE points
 !
- OINTERP_TS(:)  = .FALSE.
-       
  DO I=1,NDIM_FULL
    IF (PITM(I) < 0.5) THEN
      IF (PSST(I)/=XUNDEF) THEN
@@ -812,12 +705,6 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
  YVAR='WSNOW_VEG1'
  YPREFIX='X_Y_WSNOW_VEG1 (kg/m2)                            '
  CALL WRITE_SURF(YPROGRAM,YVAR,PSNS,IRESP,HCOMMENT=YPREFIX)
-!
- IF ( LAROME ) THEN
-    YVAR='T_ROAD3'
-    YPREFIX='X_Y_T_ROAD3 (K)                                   '
-    CALL WRITE_SURF(YPROGRAM,YVAR,PTRD3,IRESP,HCOMMENT=YPREFIX)
- ENDIF
 !
  CALL END_IO_SURF_n(YPROGRAM)
  CALL IO_BUFF_CLEAN_n

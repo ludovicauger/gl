@@ -264,7 +264,6 @@ DO JT=1,ITIME_SPLIT
          WRITE(*,*) ' STOP'                                                     
          WRITE(*,*) ' NO UPDRAFT MODEL FOR EDKF : CMF_UPDRAFT =',HMF_UPDRAFT 
          CALL ABORT
-         STOP
 
        ENDIF
 

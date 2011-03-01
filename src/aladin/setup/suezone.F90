@@ -71,6 +71,13 @@ IF (LHOOK) CALL DR_HOOK('SUEZONE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     Extension  to the E ZONE
+IF(LNOEXTZ) THEN
+  ISTLAT=NDGUNG
+  IENDLAT=NDGUXG
+ELSE
+  ISTLAT=NDGSAG
+  IENDLAT=NDGLG
+ENDIF
 DO JB=1,NPRGPEW
   DO JGL=ISTLAT,IENDLAT+NPRGPNS-1
     NDLUNL(JGL,JB)   = 0

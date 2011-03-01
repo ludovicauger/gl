@@ -259,6 +259,8 @@ USE YOMLDDH  , ONLY : LSDDH
 !        04-Dec-2009 H. Hersbach Add +2 to NFLDOBB1
 !        M. Janiskova  21-Sep-09 fields for TL/AD of non-orog.gravity wave
 !        O. Spaniel  27-Sep-10 fix the array allocation size for NSLCORE
+!        M. Hortal 29-Oct-2010 : elimination of the extension zone 
+!                             from GP comp.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

@@ -16,6 +16,7 @@ MODULE BATOR_MODULE
 !          06/05/2010 Desportes C. Payan C. : aeolus types
 !          18/06/2010 F. Guillaume : call to ABOR1() instead using STOP in all Bator
 !          08/07/2010 F. Guillaume : add tconfig type and INbTypeObs to read param.cfg
+!          18/11/2010 Guillaume F. : adding iprod_sec in TAB_LN type
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -32,6 +33,7 @@ TYPE TAB_LN
   INTEGER(KIND=JPIM)            :: iotp
   INTEGER(KIND=JPIM)            :: icodmes
   INTEGER(KIND=JPIM)            :: iprod
+  INTEGER(KIND=JPIM)            :: iprod_sec
   INTEGER(KIND=JPIM)            :: ivarno
   CHARACTER(LEN=8)              :: cident
   CHARACTER(LEN=4)              :: code

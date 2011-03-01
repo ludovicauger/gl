@@ -81,6 +81,7 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !        K. Yessad (Jan 2010): revised code (first draft)
 !        H. Hersbach Dec 2009: reset surface perts (moved from ec_phys_ad)
 !        O.Riviere Oct 2010 : move reset_spert under key lephys
+!        M. Hortal 29-Oct-2010: Elimination of the extension zone from GP comp.
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -89,7 +90,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,&
  & NPROMA   ,&
  & NGPBLKS  ,&
  & NDGENL   ,NDGSAL   ,NDGLG    ,&
- & NDGSAG   ,NDGENG
+ & NDGSAG   ,NDGENG  ,NDGUNG  ,NDGUXG  ,NDGUNL  ,NDGUXL  ,LNOEXTZ
 USE YOMCT0   , ONLY : LOBS     ,LELAM    ,LSPRT    , NSTOP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSC2   , ONLY : NSLWIDE  ,NFLDOBB1

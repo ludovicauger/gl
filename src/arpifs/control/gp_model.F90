@@ -78,6 +78,7 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   16-Dec-2009   F. Karbou	 Allow surface emissivity handling
 !   27-Sep-2010   O. Spaniel,K. Yessad	 Fix of the allocation of ZPB[X]P9 arrays
+!   M. Hortal Oct 2010: Elimination of the extension zone from GP comp.
 ! End Modifications
 !------------------------------------------------------------------------------
 
