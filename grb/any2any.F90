@@ -71,8 +71,12 @@ SUBROUTINE any2any(infile,outfile)
 
  REAL(KIND=jprb)    :: insize,outsize
 
- REAL(KIND=jprb),    ALLOCATABLE :: infld(:,:),uout(:,:),vout(:,:), &
+ REAL(KIND=jprb), TARGET, ALLOCATABLE :: infld(:,:)
+
+ REAL(KIND=jprb), ALLOCATABLE :: uout(:,:),vout(:,:), &
                          allfld(:,:,:),tmpfld(:,:,:)
+
+ REAL(KIND=jprb), POINTER :: infldp(:,:)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:),ltmp_resample(:,:)
 
@@ -130,7 +134,7 @@ SUBROUTINE any2any(infile,outfile)
  ! We cannot yet write to rotated Mercator in GRIB
  !
 
- IF ( ingeo%projection == 11 .AND. TRIM(output_format) == 'GRIB' ) THEN
+ IF ( outgeo%projection == 11 .AND. TRIM(output_format) == 'GRIB' ) THEN
     WRITE(6,*)
     WRITE(6,*)'GRIB output of rotated Mercator projection not yet implemented'
     WRITE(6,*)
@@ -282,13 +286,14 @@ SUBROUTINE any2any(infile,outfile)
     inkey%ff   = readkey(j)%ff 
     inkey%name = readkey(j)%name
 
+    infldp => infld(1:filegeo%nlon,1:filegeo%nlat)
     SELECT CASE(TRIM(input_format))
 
     CASE('GRIB')
-       CALL gread(lunit,filegeo%nlon,filegeo%nlat,inkey,infld(1:filegeo%nlon,:))
+       CALL gread(lunit,filegeo%nlon,filegeo%nlat,inkey,infldp)
 #ifdef ALADIN
     CASE('FA')
-       CALL fread(lunit,filegeo%nlon,filegeo%nlat,inkey,infld(1:filegeo%nlon,:))
+       CALL fread(lunit,filegeo%nlon,filegeo%nlat,inkey,infldp)
 
        IF (inkey%ppp == 001 .AND.      &
            inkey%lll == 000 .AND.      &
@@ -296,7 +301,7 @@ SUBROUTINE any2any(infile,outfile)
            IF ( MAXVAL(infld) < 100._jprb ) infld = EXP(infld)
        ENDIF
     CASE('LFI')
-       CALL lfiread(lunit,filegeo%nlon,filegeo%nlat,inkey,infld(1:filegeo%nlon,:))
+       CALL lfiread(lunit,filegeo%nlon,filegeo%nlat,inkey,infldp)
        ! Set missing field indicator
        WHERE(ABS(infld(1:filegeo%nlon,:)-xundef)<1.e-4_jprb) infld(1:filegeo%nlon,:) = rmisval
 #endif
@@ -967,6 +972,8 @@ SUBROUTINE any2any(infile,outfile)
  !
  ! Clear memory 
  !
+
+ NULLIFY(infldp)
 
  CALL clear_interpol
  IF (rot_diff) CALL clear_rotation

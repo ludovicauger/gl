@@ -13,7 +13,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
                               exclkey,maxekey,                        &
                               lpp_2d,lwrite_pponly,                   &
                               lignore_duplicates,outkey,              &
-                              nobits_default,input_format
+                              nobits_default,input_format,            &
+                              mlevlist,maxl
  USE griblist,         ONLY : glist,print_gribkey,soft_check_key
  USE fa_and_grib,      ONLY : find_fa
 
@@ -140,6 +141,15 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
           IF ( tmpkey(i)%ttt == 109 .AND. tmpkey(i)%lll == -1 ) THEN
              nloop = glist%geo%nlev
+             IF ( ALL( mlevlist == -1 )  ) THEN
+                IF ( glist%geo%nlev > maxl ) THEN
+                   WRITE(6,*)'Number of levels > maxl, increase maxl'
+                   CALL ABORT
+                ENDIF
+                DO j=1,nloop
+                   mlevlist(j) = j
+                ENDDO
+             ENDIF
           ELSE
              nloop = 1
           ENDIF
@@ -147,6 +157,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
           DO j=1,nloop
 
              IF ( nloop > 1 ) tmpkey(i)%lll = j
+             IF ( nloop > 1 .AND. .NOT. ANY(mlevlist == j) ) CYCLE
 
              CALL soft_check_key(tmpkey(i),glist%key,glist%nkey)
 

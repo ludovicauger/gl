@@ -21,6 +21,8 @@ MODULE namelist_control
                                                       ! 0 is nearest, 1 is bilinear
  INTEGER(KIND=jpim) :: printlev                       ! Print level 0,1,2
  INTEGER(KIND=jpim) :: istart,istop,jstart,jstop      ! Start and end points of sub area
+ INTEGER(KIND=jpim) :: mlevlist(maxl)                 ! List of selected levels if 
+                                                      ! readkey%ttt=109 and readkey%lll=-1
 
  INTEGER(KIND=jpim) :: mars_oro_param(3)              ! GRIB (PAR,TYPE,LEV) parameters used for 
                                                       ! IFS orography extracted from MARS
@@ -141,7 +143,8 @@ MODULE namelist_control
            outkey,misval,salff,salmaxobj,          &
            mars_oro_param,lmisval,                 &
            change_keys,do_shp,sfis,                &
-           user_trans
+           user_trans,                             &
+           mlevlist
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -199,6 +202,8 @@ MODULE namelist_control
         0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
    atmkey = shortkey(-1,-1,0,'#',.FALSE.)
   mlevkey = shortkey(-1,-1,0,'#',.FALSE.)
+
+  mlevlist = -1
 
  user_trans = trans('#','#','#',0,-1,-1,-1,-1,'#')
 
