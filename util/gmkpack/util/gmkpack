@@ -9,7 +9,6 @@
 #
 #    Usage :  gmkpack -r release [-u target-pack] [-b branch] [-a]
 #    -----            [-v reference-pack-version] [-l compiler-label]
-#    -----            [-g generic-for-release] [-e pack extension]
 #                     [-o compiling-flag] [-f rootpack]
 #                     [-p program] [-m] [-n local-pack-version]
 #                     [-s] [ -h homepack ] [-V]
@@ -29,8 +28,6 @@
 #                  -s = script for system programs compilation
 #                  -i = import source code at the pack creation time
 #                  -h = homepack directory
-#                  -e = pack name extension
-#                  -g =  generic for the release number
 #                  -V = to display the version number of gmkpack
 #
 ########################################################################
@@ -39,7 +36,7 @@
 #        ---------------------------
 #
 THESE_OPTIONS="$*"
-THIS_GMKPACK=/home/khatib/bin/gmkpack.6.5.1/util/gmkpack
+THIS_GMKPACK=/home/khatib/bin/gmkpack.6.4.1/util/gmkpack
 THIS_COMMAND="$THIS_GMKPACK $THESE_OPTIONS"
 #
 GMK_SUPPORT=/home/khatib/bin/gmkpack_support
@@ -121,8 +118,6 @@ BRANCH=${GMKMAIN}
 VERSION=
 LIBFRT=$LIBFRT_DF
 LIBOPT=$GMK_OPT
-GMK_PACK_PREFIX=$PACK_PREFIX
-GMK_PACK_EXT=$PACK_EXT
 PROGRAMS=
 MODE=normal
 MAINPACK=
@@ -147,8 +142,6 @@ USAGE_f=" -f = rootpack directory (optional, default is $ROOTPACK)"
 USAGE_h=" -h = homepack directory (optional, default is $HOMEPACK)"
 USAGE_l=" -l = reference compiler version (optional, default is \"$LIBFRT_DF\")"
 USAGE_o=" -o = compiler options family, (optional, default is \"$GMK_OPT\")"
-USAGE_g=" -g = generic of the label release, (optional, default is \"$PACK_PREFIX\")"
-USAGE_e=" -e = pack name suffix, (optional, default is \"$PACK_EXT\")"
 USAGE_m=" -m = quiet mode (optional ; to make the compilation script only)"
 USAGE_V=" -V = display version number of gmkpack"
 #
@@ -159,7 +152,7 @@ USAGE_V=" -V = display version number of gmkpack"
 #        ----------------
 #
 errflg=0
-while getopts r:u:b:v:l:o:f:h:g:e:p:n:masV option
+while getopts r:u:b:v:l:o:f:h:p:n:masV option
 do
    case $option in
    r)  RELEASE=$OPTARG;;
@@ -170,8 +163,6 @@ do
    o)  LIBOPT=$OPTARG;;
    f)  FROM=$OPTARG;;
    h)  TO=$OPTARG;;
-   g)  GMK_PACK_PREFIX=$OPTARG;;
-   e)  GMK_PACK_EXT=$OPTARG;;
    p)  PROGRAMS=$OPTARG;;
    m)  MODE=quiet;;
    n)  NEXT=$OPTARG;;
@@ -241,8 +232,6 @@ if [ $errflg -ne 0 ] ; then
      echo "$USAGE_p" >&2
      echo "$USAGE_a" >&2
      echo "$USAGE_n" >&2
-     echo "$USAGE_g" >&2
-     echo "$USAGE_e" >&2
      echo "$USAGE_s" >&2
      echo "$USAGE_m" >&2
      echo "$USAGE_V" >&2
@@ -368,11 +357,7 @@ if [ $errflg -ne 0 ] ; then
   \rm -rf $GMKWRKDIR
   exit 1
 fi
-
-PACK_EXT=$GMK_PACK_EXT
-PACK_PREFIX=$GMK_PACK_PREFIX
-
-
+#
 echo
 echo "$THIS_GMKPACK starts."
 #
@@ -737,7 +722,7 @@ if [ "$MODE" = "normal" ] ; then
             \ln -s $dirtop/$basetop/gmak.pl $MKTOP/.gmak/${view}.sds
             echo ${view}.sds
           elif [ -f $dirtop/.gmak/${basetop}.sds ] ; then
-            cat $dirtop/.gmak/${basetop}.sds 2>/dev/null | sed "s/{branch} = '${basetop}';/{branch} = '${view}';/" > $MKTOP/.gmak/${view}.sds
+            cat $dirtop/.gmak/${basetop}.sds 2>/dev/null | sed "s/${basetop}'; @/${view}'; @/" > $MKTOP/.gmak/${view}.sds
             echo ${view}.sds
           else
             echo "Error. No file $dirtop/.gmak/${basetop}.sds"
@@ -1066,7 +1051,11 @@ grep GMK_NQS_OTHER $GMKFILEPATH/$FLAVOUR | cut -d"=" -f2- | sed "s/^ //" | grep 
 #
 /bin/cat <<SUBMISSION_CARDS | tee -a $ICS_SYS >> $ICS
 #
-export GMK_THREADS=${GMK_THREADS:=1}
+export GMK_THREADS=${GMK_THREADS-1}
+export GMKTMP=$GMKTMP
+export GMKROOT=$GMKROOT
+export GMKFILE=$GMKFILE.$LIBOPT
+export PATH=$GMKROOT/util/:$PATH
 #
 type gmkpack >/dev/null 2>&1
 if [ \$? -ne 0 ] ; then
@@ -1139,8 +1128,8 @@ if [ -s $GMKWRKDIR/binary_list ] ; then
     fi
     echo "# Binary \"${binary}\" :" >> $ICS_TMP
     echo "cat <<end_of_${binary}_link> \$GMKWRKDIR/.${binary}_link" >> $ICS_TMP
-    if [ -s $dir/name ] ; then
-      echo EXEC=$(echo $(cat $dir/name)) >> $ICS_TMP
+    if [ -s $GMKROOT/link/$binary/name ] ; then
+      echo EXEC=$(echo $(cat $GMKROOT/link/$binary/name)) >> $ICS_TMP
     else
       echo EXEC=$(echo $binary | tr [a-z] [A-Z]) >> $ICS_TMP
     fi
@@ -1152,7 +1141,7 @@ if [ -s $GMKWRKDIR/binary_list ] ; then
 #   Branches to be scanned : all but the local one
     SRCBRANCHES="$(echo $(grep -v ^${GMKLOCAL}$ $GMKWRKDIR/gmkview))"
 #   Projects loop before branch loop for a proper treatment of the "duplicated" subroutines
-    for project in $(cat $dir/projlist 2>/dev/null) ; do
+    for project in $(cat $GMKROOT/link/${binary}/projlist 2>/dev/null) ; do
       ###############
       # Special gco :
       if [ "$GCO" = "gmak" ] ; then
@@ -1261,7 +1250,7 @@ if [ -s $GMKWRKDIR/binary_list ] ; then
     done
 
 #   Dummies libraries:
-    for project in $(cat $dir/dummylist 2>/dev/null) ; do
+    for project in $(cat $GMKROOT/link/${binary}/dummylist 2>/dev/null) ; do
       for branch in $SRCBRANCHES ; do
         LIBRARY=${TARGET_PACK}/${GMKLIB}/libdummy${project}.${branch}.a
         if [ -f $LIBRARY ] || [ -h $LIBRARY ] ; then
@@ -1352,6 +1341,7 @@ echo "#" >> $ICS
 echo "# Files in pack to ignore (obsolete/useless) :" >> $ICS
 echo "# ------------------------------------------  " >> $ICS
 echo "cat <<end_of_ignored_files> \$GMKWRKDIR/.ignored_files" >> $ICS
+echo "bla/old2new/bl_old2new.c " >> $ICS
 echo "end_of_ignored_files" >> $ICS
 echo "#" >> $ICS
 if [ ! "$MAINPACK" ] ; then
@@ -1371,7 +1361,11 @@ echo "export INTFB_PROJLIST=\"\"" >> $ICS
 echo "#" >> $ICS
 echo "# Do you want to enable the recursive update control ? (yes/no) ?" >> $ICS
 echo "# --------------------------------------------------" >> $ICS
-ICS_RECURSIVE_UPDATE=yes
+if [ "$MAINPACK" ] ; then
+  ICS_RECURSIVE_UPDATE=no
+else
+  ICS_RECURSIVE_UPDATE=yes
+fi
 echo "export ICS_RECURSIVE_UPDATE=$ICS_RECURSIVE_UPDATE" >> $ICS
 echo "#" >> $ICS
 echo "# Do you want to postpone the aborts on compilation errors to the end of the compilation step ? (yes/no) ?" >> $ICS
@@ -1506,25 +1500,33 @@ echo
 # Compilation :
 # -----------
 \$GMKROOT/aux/mkcplpack.sh
-if [ \$? -ne 0 ] ; then
+signal=\$?
+if [ \$signal -ne 0 ] ; then
   echo
   $EPILOG
-  exit
+  exit \$signal
 fi
 #
 # Libraries :
 # ---------
 \$GMKROOT/aux/libspack.sh
-if [ \$? -ne 0 ] ; then
+signal=\$?
+if [ \$signal -ne 0 ] ; then
   echo
   $EPILOG
-  exit
+  exit \$signal
 fi
 #
 # Binaries :
 # --------
 if [ "\$Load" = "yes" ] ; then
   \$GMKROOT/aux/lnkpack.sh
+  signal=\$?
+  if [ \$signal -ne 0 ] ; then
+    echo
+    $EPILOG
+    exit \$signal
+  fi
 fi
 #
 #

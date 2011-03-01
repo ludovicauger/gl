@@ -25,12 +25,12 @@ LNK_MPCCNATIVE =
 # Fortran compiler default version (stamp)
 # ----------------------------------------
 
-LIBFRT = echo SX$(sxf90 -V 2>&1 | tr -cs "[A-Z][a-z][0-9]"\/\.\*-_ "[\012*]" | grep "\."  | sed "s/Rev/r/" | sed "s/\.//" | head -2) | sed "s/ //"
+LIBFRT = echo SX$(sxf90 -V 2>&1 | fgrep Version | cut -d " " -f3 | sed "s/\.//")
 
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -clear -c -dw -dW -Popenmp -Wf,-pvctl,nomsg,loopcnt=1000000,vl=fix256,vwork=stack,-P,nh,-ptr,byte
+FRTFLAGS = -clear -c -dw -dW -Pstack -Wf,-pvctl,nomsg,loopcnt=1000000,vl=fix256,vwork=stack,-P,nh,-ptr,byte
 VCCFLAGS = -c -pvctl loopcnt=1000000
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
@@ -89,8 +89,8 @@ LIST_EXTENSION = L
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -DNECSX -DSX4 -DBLAS -DVOCL=CDIR -DOCL=CDIR -DNOVREC=NODEP -DADDRESS64
-MACROS_CC = -DNECSX -DSX4
+MACROS_FRT = -DADDRESS64 -DHIGHRES -DNECSX -DSX4 -DBLAS -DVOCL=CDIR -DOCL=CDIR -DNOVREC=NODEP -DMATHKEISAN
+MACROS_CC = -DCANARI -DNECSX -DSX4 -DSTATIC_LINKING -DXPRIVATE=PRIVATE
 MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
 MACROS_BL95 = -DIS_MAIN_PROG -DSTATIC_LINKING
 
@@ -101,14 +101,10 @@ GMK_CFLAGS_AEOLUS = -xint
 
 GMK_FCFLAGS_MPA = -Wf,-A,dbl4
 GMK_FCFLAGS_MSE = -Wf,-A,dbl4
-GMK_FCFLAGS_SURFEX = -Wf,-A,dbl4 -Wf,-Nesc
+GMK_FCFLAGS_SURFEX = -Wf,-A,dbl4
 
-GMK_FCFLAGS_SATRAD = -Wf,-O,nomove -D_RTTOV_DO_DISTRIBCOEF -DRTTOV_ARCH_VECTOR
-GMK_FCFLAGS_SAT = -Wf,-O,nomove -D_RTTOV_DO_DISTRIBCOEF -DRTTOV_ARCH_VECTOR
-
-GMK_FCFLAGS_XRD = -DHIGHRES
-GMK_CFLAGS_ODB = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DCANARI -DHAS_LAPACK
-GMK_CFLAGS_BLA = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H
+GMK_FCFLAGS_SATRAD = -D_RTTOV_DO_DISTRIBCOEF -DRTTOV_ARCH_VECTOR
+GMK_FCFLAGS_SAT = -D_RTTOV_DO_DISTRIBCOEF -DRTTOV_ARCH_VECTOR
 
 # Fortran (cross-)linker
 # ----------------------
@@ -128,7 +124,7 @@ LNK_CC = sxmpic++
 # Fortran linking flags
 # ----------------------
 
-LNK_FLAGS = -Wl,-Z,64G -Popenmp -Wl,-h,fentry,MAIN__
+LNK_FLAGS = -Wl,-Z,5G -Pstack -Wl,-h,fentry,MAIN__
 
 # Fortran Flag for start/end group libraries 
 # ------------------------------------------
@@ -148,6 +144,8 @@ LNK_MAP = -Wl,-d
 LD_USR01 = rgb
 # "Bufr decoding":
 LD_USR02 = bufr
+# "ec":
+LD_USR03 = eclite
 # "Gribex (or emos)":
 LD_USR04 = gribex
 # "ecmwf field database":
@@ -158,6 +156,8 @@ LD_USR06 = wam
 LD_USR07 =
 # "Nag":
 LD_USR08 = nag
+# "OASIS":
+LD_USR09 = oasis
 # "Grib_api":
 LD_USR_GRIB_API_F90 = grib_api_f90
 LD_USR_GRIB_API = grib_api

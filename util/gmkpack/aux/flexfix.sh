@@ -94,4 +94,12 @@ then
    rm a$$ b$$ 
 fi
 
+if [ $rc -eq 0 ]
+then
+   grep '^#define LEX_' lex.yy.c > a$$
+   sed -e '/^#define LEX_/d' lex.yy.c > b$$
+   cat a$$ b$$ > lex.yy.c
+   rm a$$ b$$
+fi
+
 exit $rc

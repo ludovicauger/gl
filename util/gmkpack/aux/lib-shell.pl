@@ -65,7 +65,7 @@ sub diff_array {
 
   my %tmp = ();
   my @array1 = sort grep { $tmp{$_}++ == 0 } @{$args{array1}};
-  %tmp = ();
+  my %tmp = ();
   my @array2 = sort grep { $tmp{$_}++ == 0 } @{$args{array2}};
 
   my %flag1;

@@ -259,16 +259,16 @@ if [ -s ddlfiles.list ] ; then
       fi
 #
       if [ $ICS_ECHO -le 1 ] ; then
-        cpp_command="$CPP -P $MACROS_CC $GMK_CFLAGS_ODB $element"
+        cpp_command="$CPP -P $MACROS_CC $element"
         echo $cpp_command
       else
-        cpp_command="$CPP -P $MACROS_CC $GMK_CFLAGS_ODB \ "
+        cpp_command="$CPP -P $MACROS_CC \ "
         echo $cpp_command
         cat $MyTmp/incdir 2>/dev/null | sed "s/$/ \\\/"
         echo $element
       fi
       \cp $MKMAIN/$element $file
-      $CPP -P $MACROS_CC $GMK_CFLAGS_ODB $(echo $(cat incdir 2>/dev/null)) $file > $file.cpp
+      $CPP -P $MACROS_CC $(echo $(cat incdir 2>/dev/null)) $file > $file.cpp
       chmod 644 $file
       \cp $file $file.bak
       \mv $file.cpp $file
@@ -332,7 +332,7 @@ if [ -s sql_requests ] ; then
     if [ "$ddl_file" ] ; then
       label=$(basename $ddl_file .ddl_)
       \rm -f new.sql label/* sql_newer_list
-      \ln -sf $ddl_file label/${label}.ddl_
+      \ln -s $ddl_file label/${label}.ddl_
       stubb_file=${label}_Sstatic.c
     fi
     if [ $(\ls -1 $MKTOP/*/$db/$stubb_file 2>/dev/null | wc -l) -ne 0 ] ; then

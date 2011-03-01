@@ -49,18 +49,13 @@ for binary in $(\ls -a $GMKWRKDIR 2> /dev/null | grep ^[.] | grep _link$ | cut -
       echo
       echo ========= Linking binary $executable =========
       echo
-      if [ -d $HOME/.gmkpack/link/$binary ] ; then
-        dir=$HOME/.gmkpack/link/$binary
-      else
-        dir=$GMKROOT/link/$binary
-      fi
 #     Select local libraries for this binary
       \rm -f $MyTmp/all_libs.list
 #     Local libraries
-      for project in $(cat $dir/projlist) ; do
+      for project in $(cat $GMKROOT/link/$binary/projlist) ; do
         \ls -1 $GMKROOT/libs/$project 2> /dev/null | sort -u > $MyTmp/all_sections
-        if [ -f $dir/excluded_libs/${project} ] ; then
-          sort -u $dir/excluded_libs/${project} > $MyTmp/excluded_sections
+        if [ -f $GMKROOT/link/${binary}/excluded_libs/${project} ] ; then
+          sort -u $GMKROOT/link/${binary}/excluded_libs/${project} > $MyTmp/excluded_sections
           comm -23 $MyTmp/all_sections $MyTmp/excluded_sections > $MyTmp/sections 2> /dev/null
         else
           \mv $MyTmp/all_sections $MyTmp/sections
@@ -78,7 +73,7 @@ for binary in $(\ls -a $GMKWRKDIR 2> /dev/null | grep ^[.] | grep _link$ | cut -
 #     Blacklist runtime librarie
       BL95NAME=$TARGET_PACK/$GMKSYS/bl95.x
       if [ -s $BL95NAME ] ; then
-        BLACKLIST_CODE=$(cat $dir/blacklist 2>/dev/null)
+        BLACKLIST_CODE=$(cat $HOME/.gmkpack/link/${binary}/blacklist $GMKROOT/link/${binary}/blacklist 2>/dev/null | head -1)
         export BLACKLIST_CODE
         if [ "$BLACKLIST_CODE" ] ; then
 #         Preprocessing via external script ; otherwise taken form source code:
@@ -141,7 +136,7 @@ for binary in $(\ls -a $GMKWRKDIR 2> /dev/null | grep ^[.] | grep _link$ | cut -
         fi
       fi
 #     Dummies libraries
-      for project in $(cat $dir/dummylist 2>/dev/null) ; do
+      for project in $(cat $GMKROOT/link/$binary/dummylist 2>/dev/null) ; do
         LIBRARY=${MKLIB}/libdummy${project}.${GMKLOCAL}.a
         if [ -f $LIBRARY ] ; then
           echo "${LIBRARY}" >> $MyTmp/all_libs.list
@@ -174,7 +169,7 @@ for binary in $(\ls -a $GMKWRKDIR 2> /dev/null | grep ^[.] | grep _link$ | cut -
 #       $4 : ordered list of system libraries
 #       $5 : loader name and loading options
 #       $6 : "ODBGLUE" if needed
-        if [ $(grep -ch odb $dir/projlist 2>/dev/null) -eq 0 ] ; then
+        if [ $(grep -ch odb $GMKROOT/link/$binary/projlist $HOME/.gmkpack/link/$binary/projlist 2>/dev/null) -eq 0 ] ; then
           $GMKROOT/aux/loadpack.sh "$entry_point" $MyTmp/all_libs.list $MKLINK/$executable $MyTmp/MySysLibs $GMKWRKDIR/.${binary}_load "NOGLUE"
         else
           $GMKROOT/aux/loadpack.sh "$entry_point" $MyTmp/all_libs.list $MKLINK/$executable $MyTmp/MySysLibs $GMKWRKDIR/.${binary}_load "ODBGLUE"
@@ -191,5 +186,5 @@ done
 if [ -s $MyTmp/missing_executables ] ; then
   \echo "Links editions failed for the following executables:"
   \echo $(cat $MyTmp/missing_executables)
-  exit
+  exit 1
 fi

@@ -31,9 +31,7 @@ echo
 MyTmp=$GMKWRKDIR/userlibspack
 mkdir -p $MyTmp
 \rm -f $MyTmp/*
-
-target=$(uname -s | tr '[A-Z]' '[a-z]')
-
+#
 cd $MyTmp
 for project in $ICS_PROJLIBS ; do
 # prepare background section :
@@ -129,19 +127,9 @@ for project in $ICS_PROJLIBS ; do
       if [ "$Out_of_date" ] ; then
         \rm -f $abslib
         if [ -f loc.list ] ; then
-          if [ "$target" = "darwin" ] ; then
-            cat loc.list | xargs $AR -qvS $abslib
-            ranlib $abslib
-          else
-            cat loc.list | xargs $AR -qv $abslib
-          fi
+          cat loc.list | xargs $AR -qv $abslib
         else
-          if [ "$target" = "darwin" ] ; then
-            find . -name "*.o" -print | xargs $AR -qvS $abslib
-            ranlib $abslib
-          else
-            find . -name "*.o" -print | xargs $AR -qv $abslib
-          fi
+          find . -name "*.o" -print | xargs $AR -qv $abslib
         fi
       else
         echo "library $loclib is up to date"

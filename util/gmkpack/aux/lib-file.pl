@@ -1,17 +1,23 @@
 #!/usr/bin/perl
 
 use File::Find;
-use File::Basename;
-use Carp qw (croak);
 
 
 $HANDLER_IN  = 'HIGHLY_IMPROBABLE_HANDLER_NAME_IN';
 $HANDLER_OUT = 'HIGHLY_IMPROBABLE_HANDLER_NAME_OUT';
 
 
+sub fileError {
+  my $sub = shift;
+  my $msg = shift;
+  print STDERR "$sub: $msg\n";
+  exit(1);
+}
+
+
 sub cp {
 
-  croak ("cp Insufficient arguments\n") if @_ < 2;
+  &fileError( 'cp', 'Insufficient arguments' ) if @_ < 2;
 
   my $targ;
   my $outfile;
@@ -19,7 +25,7 @@ sub cp {
 
   my $target = pop();
 
-  croak ("cp Target $target must be a directory\n") if -f $target &&  @_ > 1;
+  &fileError( 'cp', "Target $target must be a directory" ) if -f $target &&  @_ > 1;
 
   if ( -d $target ) { $targ = 'dir' }
   else { $targ = 'file' }
@@ -37,7 +43,7 @@ sub cp {
       }
     }
 
-    else { croak ("cp cannot create $outfile\n") }
+    else { &fileError( 'cp', "cannot create $outfile" ) }
 
   }
 
@@ -46,11 +52,11 @@ sub cp {
 
 sub cpdir {
 
-  croak ("cpdir Insufficient arguments\n") if @_ < 2;
+  &fileError( 'cpdir', 'Insufficient arguments' ) if @_ < 2;
 
   my $target = pop();
 
-  if ( ! -d $target ) { croak ("cpdir $target not found\n") if @_ > 1 }
+  if ( ! -d $target ) { &fileError( 'cpdir', "$target not found" ) if @_ > 1 }
 
   my @list;
   my $oldpwd;
@@ -69,7 +75,7 @@ sub cpdir {
                   $FILE = $File::Find::name;
                   push( @list, "$locdir/$FILE" ) if -f "$locdir/$FILE";
                 }, "." ) }
-     else { croak ("cpdir cannot access $dir\n") }
+     else { &fileError( 'cpdir', "cannot access $dir" ) }
 
   }
 
@@ -115,8 +121,8 @@ sub mv {
 
 sub rm {
 
-  if ( ! @_ ) { croak ("rm Insufficient arguments\n") }
-  else { for ( @_ ) { unlink( $_ ) or croak ("rm $_: No such file or directory\n") } }
+  if ( ! @_ ) { &fileError( 'rm', 'Insufficient arguments' ) }
+  else { for ( @_ ) { unlink( $_ ) or &fileError( 'rm', "$_: No such file or directory" ) } }
 
 }
 
@@ -125,7 +131,7 @@ sub cat {
 
   my $cat;
 
-  if ( ! @_ ) { croak ("cat Insufficient arguments\n") }
+  if ( ! @_ ) { &fileError( 'cat', 'Insufficient arguments' ) }
   
   else {
 
@@ -139,7 +145,7 @@ sub cat {
         close( $HANDLER_IN );
       }
 
-      else { croak ("cat: cannot open $_\n") }
+      else { &fileError( 'cat', "cannot open $_" ) }
 
     }
 
@@ -163,7 +169,7 @@ sub ls {
       close $HANDLER_IN;
     }
 
-    else { croak ("ls : No such file or directory\n") }
+    else { &fileError( 'ls', ".: No such file or directory" ) }
 
   }
 
@@ -177,7 +183,7 @@ sub ls {
 	push( @list, @tmp )
       }
 
-      else { croak ("ls $_ No such file or directory\n") }
+      else { &fileError( 'ls', "$_ No such file or directory" ) }
 
     }
 
@@ -253,7 +259,7 @@ sub lslink {
 
 sub Mkdir {
 
-  if ( ! @_ ) { croak ("Mkdir usage: Mkdir( dir1, dir2, ... )\n" ) }
+  if ( ! @_ ) { &fileError( 'Mkdir', "usage: Mkdir( dir1, dir2, ... )" ) }
 
   else {
 
@@ -280,9 +286,52 @@ sub Mkdir {
 }
 
 
+sub basename {
+
+  if ( @_ < 1 || @_ > 2 ) { &fileError( 'basename', "Bad argument count" ) }
+
+  my $arg = shift;
+
+  my @tmp = split /\//, $arg;
+  my $arg = pop( @tmp );
+
+  if ( ! @_ ) { return $arg }
+
+  else {
+
+    my $suff = shift;
+
+    $suff =~ s/\./\\\./g;
+    $suff =~ s/\+/\\\+/g;
+
+    my $base;
+    ( $base ) = ( $arg =~ /(.*)$suff$/ );
+
+    if ( $base ) { return $base }
+    else { return $arg }
+
+  }
+
+}
+
+
+sub dirname {
+
+  if ( @_ <=> 1 ) { &fileError( 'dirname', "Bad argument count" ) }
+
+  my $arg = shift;
+  my @tmp = split /\//, $arg;
+
+  pop( @tmp );
+
+  return join "/", @tmp;
+
+}
+
+
 sub suffix {
 
-  if ( @_ <=> 1 ) { croak ("suffix : Bad argument count\n") }
+  if ( @_ <=> 1 ) { &fileError( 'suffix', "Bad argument count" ) }
 
   my @tmp = split /\./, shift;
   my $suff = pop( @tmp );
@@ -293,7 +342,7 @@ sub suffix {
 
 
 sub pwd {
-  if ( @_ <=> 0 ) { croak ("Bad argument count") }
+  if ( @_ <=> 0 ) { &fileError( "Bad argument count" ) }
   return $ENV{PWD};
 }
 
@@ -310,12 +359,6 @@ sub finddir {
 
   return @list;
 
-}
-
-sub mtime
-{
-  my $f = shift;
-  return (stat ($f))[9];
 }
 
 

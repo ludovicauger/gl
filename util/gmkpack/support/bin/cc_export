@@ -254,7 +254,7 @@ elif [ $(echo $HOST | grep -c "^lxgmap[0-9]$") -eq 1 ] ; then
   SUFFIX=""
   PREFIX=""
   ENVIRO="BATCH"
-elif [ "$HOST" = "hpce" ] ; then
+elif [ "$HOST" = "c1a" ] ; then
   USERNAME=
   HOSTSHELL=
   MYHOSTNAME=$HOST

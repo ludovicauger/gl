@@ -254,7 +254,7 @@ while [ ! -f $ICS_ERROR ] && [ $ii -le $ICS_STOP ] && [ $ii -le $imax ] ; do
         unknown_filename=$(\ls -1t $(dirname $MKMAIN/$file)/$(basename $file o)* 2>/dev/null | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.cpp$|\.sql$|\.mnh$|\.MNH$)" | head -1)
         if [ "$unknown_filename" = "" ] ; then
 #         Research the source file in all branches and choose the most recent one
-          unknown_filename=$(\ls -1t $(echo $(dirname $MKMAIN/$file)/$(basename $file o) 2>/dev/null | sed "s/\/${GMKLOCAL}\//\/\*\//")* | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.cpp$|\.sql$|\.mnh$|\.MNH$)" | head -1)
+          unknown_filename=$(\ls -1t $(echo $(dirname $MKMAIN/$file)/$(basename $file o) | sed "s/\/${GMKLOCAL}\//\/\*\//")* | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.cpp$|\.sql$|\.mnh$|\.MNH$)" | head -1)
         fi
         if [ "$unknown_filename" ] ; then
           if [ -f $unknown_filename ] ; then
@@ -266,9 +266,10 @@ while [ ! -f $ICS_ERROR ] && [ $ii -le $ICS_STOP ] && [ $ii -le $imax ] ; do
           echo file ?? from object $file >> errorlog.$ii
         fi
       fi
-      if [ "$ICS_POSTPONE_ABORT" != "yes" ] ; then
-        touch $ICS_ERROR
-      fi
+#      if [ "$ICS_RECURSIVE_UPDATE" != "no" ] ; then
+#     From now : abort on error. To go throut it, the source file should be ignored.
+      touch $ICS_ERROR
+#      fi
     fi
   done
   if [ -s errorlog.$ii ] ; then

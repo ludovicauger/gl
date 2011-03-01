@@ -33,7 +33,6 @@
 ########################################################################
 #
 
-
 cd $2
 branch=$3
 if [ "$branch" = "$GMKLOCAL" ] ; then
@@ -86,20 +85,9 @@ for vob in $(cut -d "/" -f1 $1 | sort -u) ; do
     elif [ "$ext" = "f" ] ; then
       CplOpts="$OPT_F77_NOCPP $SPECIFIC"
     fi
-
-    if [ "x$GMK_DR_HOOK_ALL" != "x" ] ; then
-      DrhookOpts=$($GMKROOT/aux/drhook_all.pl --fflags --full-cpp-flags $file $GMK_DR_HOOK_ALL_FLAGS)
-      CplOpts="$CplOpts $DrhookOpts"
-      LnCmd="$GMKROOT/aux/drhook_all.pl --base-dir=$MKTOP/$branch --preprocess"
-    else
-      alias ln=x
-      unalias ln
-      LnCmd="ln -s"
-    fi
-
     echo "${CplOpts} ${ICS_ECHO_INCDIR}$branch/$file"
     if [ "$ext" = "F90" ] && [ $Intfb -ne 0 ] ; then
-      $LnCmd $MKTOP/$branch/$file $base
+      \ln -s $MKTOP/$branch/$file $base
       if [ $ICS_NC_SEVERITY -gt 0 ] ; then
         norms=$ICS_NC_DIR/$file
       else
@@ -110,16 +98,16 @@ for vob in $(cut -d "/" -f1 $1 | sort -u) ; do
       \rm -f $base
     elif [ "$ext" = "mnh" ] ; then
       locbase=$(basename $base mnh)f90
-      $LnCmd $MKTOP/$branch/$file $locbase
+      \ln -s $MKTOP/$branch/$file $locbase
       $CplOpts $ICS_INCPATH $locbase
       \rm -f $locbase
     elif [ "$ext" = "MNH" ] ; then
       locbase=$(basename $base MNH)F90
-      $LnCmd $MKTOP/$branch/$file $locbase
+      \ln -s $MKTOP/$branch/$file $locbase
       $CplOpts $ICS_INCPATH $locbase
       \rm -f $locbase
     else
-      $LnCmd $MKTOP/$branch/$file $base 
+      \ln -s $MKTOP/$branch/$file $base 2>/dev/null
       $CplOpts $ICS_INCPATH $base
       \rm -f $base
     fi
