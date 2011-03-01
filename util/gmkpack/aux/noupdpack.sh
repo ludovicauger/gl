@@ -27,15 +27,15 @@ echo No recursive update:
 WORKING_DIR=$PWD
 \rm -f input_list excluded.loc input_list.tmp exclude_list ok_list $2 $3
 
-# Select files:this block looks useless, actually
+# Select files : this block is useful because ignored files could be dependencies
 if [ -s $GMKWRKDIR/.ignored_files ] ; then
   sort -u $GMKWRKDIR/.ignored_files > exclude_list
   cat $1 | cut -d "@" -f2 | sort -u > input_list
   comm -12 input_list exclude_list > excluded.loc
-		if [ -s excluded.loc ] ; then
+  if [ -s excluded.loc ] ; then
     comm -13 input_list exclude_list | sed "s/^/Not compiled : /"
     cp $1 input_list.tmp
-				for file in $(cat excluded.loc) ; do
+    for file in $(cat excluded.loc) ; do
       grep -v "@${file}$" input_list.tmp >  input_list.loc
       \mv input_list.loc input_list.tmp
     done

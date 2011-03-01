@@ -29,13 +29,13 @@ fi
 \rm -f $MyTmp/*
 #
 for lib in $* ; do
-  link=$(\ls -l $lib | $AWK '{print $NF}')
+  link=$(\ls -l $(\ls -l $lib | $AWK '{print $NF}' | $AWK '{print $NF}') | $AWK '{print $NF}')
   dirlink=$(dirname $link)
   baselink=$(basename $link)
   cd $dirlink
   if [ ! -f $baselink ] ; then
-#   Library does not exist, let s try to recover it if it belongs to ROOTPACK and the recovering tool exists :
-    if [ $(echo $lib |grep -c ^$ROOTPACK) -eq 1 ] && [ "$GGET" ] ; then
+#   Library does not exist, let s try to recover it if the recovering tool exists :
+    if [ "$GGET" ] ; then
       cd $MyTmp
       echo "$GGET $baselink"
       $GGET $baselink

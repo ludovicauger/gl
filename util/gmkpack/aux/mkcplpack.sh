@@ -136,7 +136,7 @@ if [ -f $MKTOP/main/gmak.pl ] && [ ! -f $GMAKDIR/main.sds ] ; then
 #       gco style, take it like it is (the operation is neutral)
         \ln -s $dirtop/$basetop/gmak.pl $GMAKDIR/${view}.sds
       elif [ -f $dirtop/.gmak/${basetop}.sds ] ; then
-        cat $dirtop/.gmak/${basetop}.sds 2>/dev/null | sed "s/${basetop}'; @/${view}'; @/" > $GMAKDIR/${view}.sds
+        cat $dirtop/.gmak/${basetop}.sds 2>/dev/null | sed "s/{branch} = '${basetop}'; /{branch} = '${view}'; /" > $GMAKDIR/${view}.sds
       else
         echo "Error. No file $dirtop/.gmak/${basetop}.sds"
         cd $GMKWRKDIR
@@ -176,7 +176,6 @@ else
   comm -23 $MyTmp/packlist.tmp $MyTmp/ignored_files > $MyTmp/packlist
 fi
 cd $MyTmp
-
 # VPP stuff :
 $GMKROOT/aux/vppstuffpack.sh $MyTmp/packlist
 echo
@@ -215,11 +214,18 @@ if [ $? -ne 0 ] ; then
   exit 1
 fi
 
+if [ "x$GMK_DR_HOOK_ALL" != "x" ] ; then
+  $GMKROOT/aux/drhook_all.pl --create-library $GMK_DR_HOOK_ALL_FLAGS \
+    --fc="$FRTNAME $FRTFLAGS $FREE_FRTFLAG $F90_CPPFLAG $MACROS_FRT" --ar="$AR -qv"
+fi
+
 if [ -s packlist ] ; then
 
 # Save previous version of source descriptors for local branch :
-  if [ -f $GMAKDIR/$GMKLOCAL.sds ] ; then
-    \mv $GMAKDIR/$GMKLOCAL.sds $GMAKDIR/$GMKLOCAL.sds.old
+  CURRENT=$GMAKDIR/$GMKLOCAL.sds
+  OLD=${CURRENT}.old
+  if [ -f $CURRENT ] ; then
+    \cp $CURRENT $OLD
   fi
 
   echo "gmak local sources descriptors ..."
@@ -233,7 +239,7 @@ if [ -s packlist ] ; then
 
 # Add auto-generated interface blocks:
   if [ "$INTFBLIST" ] ; then
-    $GMKROOT/aux/mkintfb.sh $MyTmp/packlist $MyTmp/modules_list $MyTmp/intfblist
+    $GMKROOT/aux/mkintfb.pl $MyTmp/packlist $MyTmp/modules_list $MyTmp/intfblist
     if [ $? -ne 0 ] ; then
       cd $GMKWRKDIR
       \rm -rf mkcplpack

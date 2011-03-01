@@ -121,7 +121,7 @@ if [ "$ERR" ] ; then
   exit 1
 fi
 
-$GMKROOT/aux/splitpack.sh $MyTmp/comp_list.deps $MyTmp/ics_lists.tar
+$GMKROOT/aux/splitpack.pl $MyTmp/comp_list.deps $MyTmp/ics_lists.tar
 \mv $MyTmp/ics_lists.tar $GMAKDIR/ics_list.tar
 
 cd $GMKWRKDIR

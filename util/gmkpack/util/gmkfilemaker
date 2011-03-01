@@ -104,6 +104,14 @@ else
 fi
 NAME=$(echo $name | tr '[a-z]' '[A-Z]')
 
+# Check that yacc exists in PATH
+type yacc > /dev/null 2>&1
+if [ $? -ne 0 ] ; then
+  echo
+  echo yacc compiler is needed and could not be found.
+  exit 1
+fi
+
 # Select the actual fortran 90 compiler :
 echo
 unset MPICH FTN
@@ -125,7 +133,7 @@ elif [ "$SYSNAME" = "super-ux" ] ; then
   echo "You should better use a cross-compilation platform."
   exit 1
 else
-  FORTRAN_LIST="ifort sxf90 pgf90 pathf95 gfortran g95"
+  FORTRAN_LIST="mpiifort ifort sxf90 pgf90 pathf95 gfortran g95"
   for FORTRAN in $FORTRAN_LIST ; do
     type $FORTRAN > /dev/null 2>&1
     if [ $? -eq 0 ] ; then
@@ -194,10 +202,10 @@ else
   done
 # Use gcc if a specific C-compiler wouldn't work (missing or license failing) :
   unset C_COMPILER
-  if [ "$COMPILER" = "ifort" ] || [ "$COMPILER" = "pgf90" ] ; then
+  if [ "$COMPILER" = "ifort" ] || [ "$COMPILER" = "pgf90" ] || [ "$COMPILER" = "mpiifort" ] ; then
     echo "void junk() { return; }" > junk.c
   fi
-  if [ "$COMPILER" = "ifort" ] ; then
+  if [ "$COMPILER" = "ifort" ] || [ "$COMPILER" = "mpiifort" ] ; then
     icc -c junk.c 2>/dev/null 1>/dev/null
     if [ $? -ne 0 ] ; then
       C_COMPILER="_gcc"
@@ -252,7 +260,7 @@ echo
 if [ ! "$MPICH" ] ; then
   if [ "$SYSNAME" = "aix" ] || [ "$SYSNAME" = "ux_system_v" ] ; then
     MPICH="yes"
-  elif [ "$FRT" = "SXF90" ] || [ "$FRT" = "SXMPIF90" ] || [ "$FTN" = "ftn" ] ; then
+  elif [ "$FRT" = "SXF90" ] || [ "$FRT" = "SXMPIF90" ] || [ "$FTN" = "ftn" ] || [ "$FRT" = "MPIIFORT" ] ; then
       MPICH="yes"
   else
     ierr=1
@@ -708,12 +716,37 @@ else
   canari=1
 fi
 if [ $canari = 0 ] ; then
+# Remove macro CANARI from old variable driving C compilation:
   sed "/^MACROS_CC/,$ d" ${GMKFILE} > ${GMKFILE}.top
   sed "1,/^MACROS_CC/ d" ${GMKFILE} > ${GMKFILE}.bottom
   grep "^MACROS_CC" ${GMKFILE} | sed "s/ -DCANARI//" > ${GMKFILE}.middle
   cat ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom > ${GMKFILE}
   \rm ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom
+# Remove macro CANARI from new variable driving ODB-specific C compilation:
+  sed "/^GMK_CFLAGS_ODB/,$ d" ${GMKFILE} > ${GMKFILE}.top
+  sed "1,/^GMK_CFLAGS_ODB/ d" ${GMKFILE} > ${GMKFILE}.bottom
+  grep "^GMK_CFLAGS_ODB" ${GMKFILE} | sed "s/ -DCANARI//" > ${GMKFILE}.middle
+  cat ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom > ${GMKFILE}
+  \rm ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom
 fi
+
+# Macro NO_CURSES :
+if [ "$LIBTEST" != "BROKEN" ] ; then
+  $COMPILER $LDOPT libtest.o -lncurses  2>/dev/null
+  itest=$?
+  echo "libncurses has been found"
+else
+  itest=1
+fi
+if [ $itest -ne 0 ] ; then
+  echo "Define -DNO_CURSES"
+  sed "/^GMK_CFLAGS_ODB/,$ d" ${GMKFILE} > ${GMKFILE}.top
+  sed "1,/^GMK_CFLAGS_ODB/ d" ${GMKFILE} > ${GMKFILE}.bottom
+  grep "^GMK_CFLAGS_ODB" ${GMKFILE} | sed "s/$/ -DNO_CURSES/" > ${GMKFILE}.middle
+  cat ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom > ${GMKFILE}
+  \rm ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom
+fi
+
 
 # External scripts:
 # ----------------

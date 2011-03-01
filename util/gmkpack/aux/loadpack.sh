@@ -32,7 +32,15 @@ if [ ! -d $MyTmp ] ; then
 fi
 cd $MyTmp
 \rm -rf *
-#
+MAX_CYCLE=2
+MAX_CYCLE=1
+target=$(uname -s | tr '[A-Z]' '[a-z]')
+if [ ! "$LNK_STARTG" ] && [ ! "$LNK_ENDG" ] ; then
+  EXPLICIT_CYCLING=1
+else
+  EXPLICIT_CYCLING=0
+fi
+
 MYLOAD="$(echo $(cat $5))"
 if [ "$ICS_MAP" = "yes" ] ; then
   MY_MAP="$LNK_MAP"
@@ -62,12 +70,27 @@ if [ -s $2 ] ; then
       else
         echo "lib[$ii].a=\"$link\""
       fi
-      \cp $link lib[${ii}].a
+     \ln -s $link lib[${ii}].a
     else
       echo "$link still missing !!"
     fi
   done
   jj=$ii
+#
+  if [ $EXPLICIT_CYCLING -eq 1 ] ; then
+    echo
+    if [ $jj -le $MAX_CYCLE ] ; then
+      echo "Explicit cycling research of libraries ..."
+      LIBMIX=0
+    else
+      mkdir mixdir
+      NKEPTLIBS=$((jj-MAX_CYCLE))
+      MAX_SIZE=$(\ls -l $(\ls -l lib*.a | $AWK '{print $NF}') | sort -k5,6 -nbr | $AWK '{print $5}' | head -$MAX_CYCLE | tail -1)
+      echo "Explicit cycling research of libraries, with a mix of those smaller than $((MAX_SIZE/1048576)) Mbytes ..."
+      LIBMIX=1
+    fi
+  fi
+#
 fi
 #
 echo
@@ -133,6 +156,7 @@ fi
 if [ $ii -eq 0 ] ; then
   echo "Can t find any entry object file $1 !!"
   touch $ICS_ERROR
+  cd $MyTmp
   /bin/rm -rf *
   exit
 else
@@ -142,59 +166,15 @@ fi
 
 echo
 ii=0
-#   Basic mix of user libraries :
-#   Remove an object when already in a previous library
-  echo "scan for multiple defined symbols:"
-  \rm -f table.current
-  touch table.current
-  target=$(uname -s | tr '[A-Z]' '[a-z]')
-  while [ $ii -le $jj ] ; do
-    echo "scanning lib[${ii}].a ..."
-#   The next large conditional block now currently desabled
-    if [ "$GMK_ENABLE_OBJ_RENAME" = "YES" ] ; then
-      if [ "$target" = "darwin" ] ; then
-#       The grep below is for OS X ;-)
-        $AR t lib[${ii}].a | grep "\.o$" | sort > table.next
-      else
-        $AR t lib[${ii}].a | sort > table.next
-      fi
-      comm -12 table.current table.next > table.comm
-      if [ -s table.comm ] ; then
-        for object in $(cat table.comm) ; do
-          $AR x lib[${ii}].a $object
-#         rename objects if only 1 symbol inside with a different name (how nice !)
-#         (but how dangerous, too, and fragile :
-#         No renaming if $symbol = _$object (case g95/gfortran).
-#         and MAIN is a problem, too.
-#         Better not do that. If such a message appears
-#         that an object file has been moved, then there is a real potential problem
-#         in the code.
-#         later all this filtering of multiplied defined objects should be replaced
-#         by a true filtering of multiplied defined symbols ... as far as possible.
-          if [ $($NMOPTS -p $object | grep " T " | grep -c "_$") -eq 1 ] ; then
-            symbol=$($NMOPTS -p $object | grep " T " | grep "_$" | $AWK '{print $NF}' | sed "s/_$//" | sed "s/^\.//")
-            if [ "${symbol}.o" != "$object" ] && [ "$symbol" != "MAIN" ] && [ "$symbol" != "_MAIN" ] && [ "${symbol}.o" != "_${object}" ] ; then
-              echo mv $object ${symbol}.o
-              \mv $object ${symbol}.o
-              $AR d lib[${ii}].a $object
-              $AR q lib[${ii}].a ${symbol}.o
-            fi
-#         C-style
-#         No, finally don't do that because it causes HUGE problems because of ODB *_static_init voids
-#         elif [ $($NMOPTS -p $object | grep -c " T ") -eq 1 ] ; then
-#           symbol=$($NMOPTS -p $object | grep " T " | $AWK '{print $NF}' | sed "s/^\.//")
-#           if [ "${symbol}.o" != "$object" ] && [ "$symbol" != "MAIN" ] ; then
-#             echo mv $object ${symbol}.o
-#             \mv $object ${symbol}.o
-#             $AR d lib[${ii}].a $object
-#             $AR q lib[${ii}].a ${symbol}.o
-#           fi
-          fi
-          \rm -f $object
-        done 
-      fi
-    fi
-#   Remove re-defined object on any bottom library
+\rm -f .list_of_biglibs .list_of_otherlibs
+# Remove an object when already in a previous library
+echo "scan for multiple defined symbols:"
+\rm -f table.current
+touch table.current
+while [ $ii -le $jj ] ; do
+  echo "scanning lib[${ii}].a ..."
+# The next large conditional block now currently desabled
+  if [ "$GMK_ENABLE_OBJ_RENAME" = "YES" ] ; then
     if [ "$target" = "darwin" ] ; then
 #     The grep below is for OS X ;-)
       $AR t lib[${ii}].a | grep "\.o$" | sort > table.next
@@ -203,64 +183,177 @@ ii=0
     fi
     comm -12 table.current table.next > table.comm
     if [ -s table.comm ] ; then
-      if [ ! "$LNK_STARTG" ] && [ ! "$LNK_ENDG" ] ; then
-#       Sorting can be slow. If the loader has no option for cycling research
-#       then we sort only at the end of the process, on the mix library
-        $AR dvS lib[${ii}].a $(cat table.comm)
-      else
-        $AR dvs lib[${ii}].a $(cat table.comm)
-      fi
-    fi    
-    cat table.current table.next | sort -u > table.new
-    \mv table.new table.current
-    if [ "$RANLIB" ] ; then
-      $RANLIB lib[${ii}].a
+      for object in $(cat table.comm) ; do
+        $AR x lib[${ii}].a $object
+#       rename objects if only 1 symbol inside with a different name (how nice !)
+#       (but how dangerous, too, and fragile :
+#       No renaming if $symbol = _$object (case g95/gfortran).
+#       and MAIN is a problem, too.
+#       Better not do that. If such a message appears
+#       that an object file has been moved, then there is a real potential problem
+#       in the code.
+#       later all this filtering of multiplied defined objects should be replaced
+#       by a true filtering of multiplied defined symbols ... as far as possible.
+        if [ $($NMOPTS -p $object | grep " T " | grep -c "_$") -eq 1 ] ; then
+          symbol=$($NMOPTS -p $object | grep " T " | grep "_$" | $AWK '{print $NF}' | sed "s/_$//" | sed "s/^\.//")
+          if [ "${symbol}.o" != "$object" ] && [ "$symbol" != "MAIN" ] && [ "$symbol" != "_MAIN" ] && [ "${symbol}.o" != "_${object}" ] ; then
+            echo mv $object ${symbol}.o
+            \mv $object ${symbol}.o
+            if [ -L lib[${ii}].a ] ; then
+              echo Copy and prune library of :
+              \cp lib[${ii}].a .lib[${ii}].a
+              \rm lib[${ii}].a
+              \mv .lib[${ii}].a lib[${ii}].a
+            fi
+            $AR d lib[${ii}].a $object
+            $AR q lib[${ii}].a ${symbol}.o
+          fi
+#       C-style
+#       No, finally don't do that because it causes HUGE problems because of ODB *_static_init voids
+#       elif [ $($NMOPTS -p $object | grep -c " T ") -eq 1 ] ; then
+#         symbol=$($NMOPTS -p $object | grep " T " | $AWK '{print $NF}' | sed "s/^\.//")
+#         if [ "${symbol}.o" != "$object" ] && [ "$symbol" != "MAIN" ] ; then
+#           echo mv $object ${symbol}.o
+#           \mv $object ${symbol}.o
+            if [ -L lib[${ii}].a ] ; then
+              echo Copy and prune library of :
+              \cp lib[${ii}].a .lib[${ii}].a
+              \rm lib[${ii}].a
+              \mv .lib[${ii}].a lib[${ii}].a
+            fi
+#           $AR d lib[${ii}].a $object
+#           $AR q lib[${ii}].a ${symbol}.o
+#         fi
+        fi
+        \rm -f $object
+      done 
     fi
-    if [ $ii -eq 0 ] ; then
-      listoflibs="${entry[*]}"
-      if [ -s $2 ] ; then
-        listoflibs="$listoflibs -L."
+  fi
+# Remove re-defined object on any bottom library
+  if [ "$target" = "darwin" ] ; then
+#   The grep below is for OS X ;-)
+    $AR t lib[${ii}].a | grep "\.o$" | sort > table.next
+  else
+    $AR t lib[${ii}].a | sort > table.next
+  fi
+  comm -12 table.current table.next > table.comm
+  if [ -s table.comm ] ; then
+    if [ -L lib[${ii}].a ] ; then
+      echo Copy and prune library of :
+      \cp lib[${ii}].a .lib[${ii}].a
+      \rm lib[${ii}].a
+      \mv .lib[${ii}].a lib[${ii}].a
+    fi
+    if [ "$target" = "darwin" ] ; then
+      $AR dvS lib[${ii}].a $(cat table.comm)
+      if [ $EXPLICIT_CYCLING -eq 0 ] || [ $LIBMIX -eq 0 ] ; then
+        ranlib lib[${ii}].a
+        if [ $? -ne 0 ] ; then
+          echo Problem while running ranlib
+          exit 1
+        fi
+#     else, we postpone the sorting, on the mixed and pruned libraries for darwin:
       fi
     else
-      N_next=$(cat table.next | wc -l)
-      N_comm=$(cat table.comm | wc -l)
-      N_final=$((N_next-N_comm))
-      if [ $N_final -ne 0 ] ; then
-        listoflibs="$listoflibs -l[${ii}]"
-      else
-        echo "Ignored empty lib[${ii}].a"
-      fi
+      $AR dvs lib[${ii}].a $(cat table.comm)
     fi
-    ii=$(($ii+1))
-  done
-
-if [ ! "$LNK_STARTG" ] && [ ! "$LNK_ENDG" ] ; then
-  echo
-  echo "Mix user libraries ..."
-  mkdir mixdir
-  \mv lib*.a mixdir
-  listoflibs="${entry[*]}"
-  \mv mixdir/lib[0].a .
-  $AR x ./lib[0].a
-  if [ -s $2 ] ; then
-    listoflibs="$listoflibs -L. -lmix"
-    cd mixdir
-    BASELIB=$(\ls -l *.a | sort -k5,6 -nbr | head -1 | $AWK '{print $NF}')
-    echo "... from $BASELIB"
-    for lib in *.a ; do
-      if [ "$lib" != "$BASELIB" ]; then
-        $AR x $lib
-        $AR qS $BASELIB *.o 2>/dev/null
-        \rm -rf *.o
+  fi    
+  cat table.current table.next | sort -u > table.new
+  \mv table.new table.current
+  if [ $ii -eq 0 ] ; then
+    $AR x ./lib[0].a
+    if [ -s $2 ] ; then
+      listoflibs="$(\ls ${entry[*]}) -L."
+    else
+      listoflibs="$(\ls ${entry[*]})"
+    fi
+  else
+    N_next=$(cat table.next | wc -l)
+    N_comm=$(cat table.comm | wc -l)
+    N_final=$((N_next-N_comm))
+    if [ $N_final -ne 0 ] ; then
+      if [ $EXPLICIT_CYCLING -eq 0 ] ; then
+        listoflibs="$listoflibs -l[${ii}]"
+      elif [ $LIBMIX -eq 0 ] ; then
+#       Pure explicit cycling research if there are only a few libraries:
+        echo $ii >> .list_of_biglibs
+      else
+#       Keep the libraries bigger than about 50 Mo and mix the other ones
+        LIBSIZE=$(\ls -l $(\ls -l lib[${ii}].a | $AWK '{print $NF}') | $AWK '{print $5}')
+        if  [ $LIBSIZE -ge $MAX_SIZE ] ; then
+          echo Keep lib[${ii}].a
+          echo $ii >> .list_of_biglibs
+        else
+          echo Extract members of lib[${ii}].a ...
+          cd mixdir
+          $AR x ../lib[${ii}].a
+          cd ../ 
+          echo lib[${ii}].a >> .list_of_otherlibs
+        fi
       fi
-    done
-    cd ..
-    \mv mixdir/$BASELIB libmix.a
-    ranlib libmix.a
+    else
+      echo "Ignore empty lib[${ii}].a => remove it"
+      \rm lib[${ii}].a
+    fi
   fi
+  ii=$(($ii+1))
+done
+
+if [ $EXPLICIT_CYCLING -eq 1 ] ; then
+  echo
+# Execute the postponed ranlib:
+  if [ "$target" = "darwin" ] && [ $LIBMIX -eq 1 ] && [ -s .list_of_biglibs ] ; then
+#   sort the kept libraries if they have been pruned :
+    for ikept in $(cat .list_of_biglibs) ; do
+      if [ ! -L lib[${ikept}].a ] ; then
+        echo ranlib lib[${ikept}].a ...
+        ranlib lib[${ikept}].a
+        if [ $? -ne 0 ] ; then
+          echo Problem while running ranlib
+          exit 1
+        fi
+      fi 
+    done
+  fi
+# Make the mix library:
+  if [ -s .list_of_otherlibs ] ; then
+    echo Mix libraries $(echo $(cat .list_of_otherlibs)) ...
+    cd mixdir
+    if [ "$target" = "darwin" ]  ; then
+      $AR qS ../lib[X].a *.o 2>/dev/null
+      if [ $? -ne 0 ] ; then
+        echo Problem while running $AR
+        exit 1
+      fi
+      echo Make table-of-content of mixed libraries ...
+      ranlib ../lib[X].a 2>/dev/null
+      if [ $? -ne 0 ] ; then
+        echo Problem while running ranlib
+        exit 1
+      fi
+    else
+      $AR qs ../lib[X].a *.o 2>/dev/null
+    fi
+    cd ../
+    echo X >> .list_of_biglibs
+  fi
+# Build the command line:
+  sed -e "s/^/-l[/" -e "s/$/]/" .list_of_biglibs > .syntax_of_libs
+  \rm -f .cycle_of_libs
+  while [ $(cat .syntax_of_libs | wc -l) -ne 0 ] ; do
+    cat .syntax_of_libs >> .cycle_of_libs
+    sed "$ d" .syntax_of_libs > .syntax_of_libs_head
+    \mv .syntax_of_libs_head .syntax_of_libs
+  done
+  listoflibs="$listoflibs $(echo $(cat .cycle_of_libs))"
   \rm -rf mixdir
-else
-  $AR x ./lib[0].a
+fi
+
+# if compiled with DR_HOOK_ALL, then bring in the special libraries
+#
+if [ "x$GMK_DR_HOOK_ALL" != "x" ] ; then
+  listofdrhooklibs=$($GMKROOT/aux/drhook_all.pl --ldflags $GMK_DR_HOOK_ALL_FLAGS)
+  listoflibs="$listoflibs $listofdrhooklibs"
 fi
 
 MYLOAD="$MYLOAD $MY_MAP $LNK_STARTG $listoflibs $LNK_ENDG $(echo $(cat $4))"

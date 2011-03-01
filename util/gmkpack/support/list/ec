@@ -18,3 +18,4 @@ split_timeslot_bufr_data
 bufr2odb
 odb2bufr
 simulobs2odb
+odbmd5sum

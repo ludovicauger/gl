@@ -1,9 +1,179 @@
-#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.4.1/aux
+#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.5.1/aux
+#
+
+=head1 NAME
+
+gmak.pl
+
+=head1 SYNOPSIS
+
+gmak.pl -d          # create list of dependencies
+gmak.pl comp_list   # create ordered list of files for compilation
+
+=head1 HISTORY
+
+Use strict and warnings
+
+=head1 AUTHORS
+
+stephane.martinez@meteo.fr, ryad.elkhatib@meteo.fr
+
+=cut
 
 use File::Find;
+use FindBin qw($Bin);
+use lib $Bin;
+
+use strict;
 
 require 'lib-file.pl';
 require 'lib-shell.pl';
+
+use Cwd;
+use Data::Dumper;
+use FileHandle;
+use File::Basename;
+
+#'FileHandle'->new ('>/tmp/gmak.pl')->print (Dumper ([\%ENV, \@ARGV, &cwd ()]));
+#sleep(3600);
+
+
+#
+## Main
+#
+
+$| = 1;
+
+our $GMKFILEPATH = $ENV{GMKFILEPATH};
+our $GMKFILE     = $ENV{GMKFILE}; 
+our $FLAVOUR     = $ENV{FLAVOUR}; 
+our $GCOCONF     = "$GMKFILEPATH/$FLAVOUR";
+
+
+our $GMK_EXEC_PATH = &cwd ();
+
+# list of env variables
+
+our @VARLIST = qw( MODINC MODEXT INC_PATH MKTOP MKMAIN MODE DEPSEARCH MKBRANCHES MKPROJECT SRC_NOTUSED DIR_NOTUSED );
+our ($MODINC, $MODEXT, $INC_PATH, $DEPSEARCH, $SRC_NOTUSED, $MODE, $DIR_NOTUSED);
+
+our @CONF_VARLIST = qw( MODINC MODEXT INC_PATH MODE DEPSEARCH SRC_NOTUSED DIR_NOTUSED );
+
+our @LOC_VARLIST = qw( MODINC INC_PATH SRC_NOTUSED );
+
+
+# read default parameters
+
+our $GMKLOC;
+
+&Eval( $GCOCONF );
+
+
+# check env 
+
+our $MKTOP      = $ENV{MKTOP};
+our $MKMAIN     = $ENV{MKMAIN};
+our $MKBRANCHES = $ENV{MKBRANCHES};
+our $MKPROJECT  = $ENV{MKPROJECT} if $ENV{MKPROJECT};
+our $GMKLOCAL   = $ENV{GMKLOCAL};
+our $MKTMP      = $ENV{MKTMP};
+
+Exit( '$MKTOP is undefined' ) unless $MKTOP;
+Exit( "directory MKTOP=$MKTOP not found" ) unless -d $MKTOP;
+
+( our $MKPACK = $MKTOP ) =~ s,/src$,,;
+our $PACK   = &basename( $MKPACK );
+
+Exit( "directory MKMAIN=$MKMAIN not found" ) unless -d $MKMAIN;
+
+our $GMKLOCBR = &basename( $MKMAIN ) unless $GMKLOCBR;
+
+
+# overwrite parameters with ENV variables
+
+for ( @VARLIST ) {
+  next unless (exists $ENV{$_});
+  eval( '$' . $_ . ' = "' . $ENV{$_} . '"' )
+      if ( $ENV{$_} ne ""
+           && $_ ne 'MKTOP'
+           && $_ ne 'MKMAIN'
+           && $_ ne 'MKBRANCHES'
+           && $_ ne 'MKPROJECT' )
+}
+
+
+# hash for local use
+
+our %GMKLOC = ();
+&reset_loc;
+
+
+# hash for files' properties
+
+our %GMKFPROP = ();
+our %GMKNAME  = ();
+our %GMKMTIME = ();
+our %GMKISMOD = ();
+
+
+# arrays for files' lists
+
+our @GMKTOPLIST   = ();
+our @GMKDEPLIST   = ();
+our @GMKOTHERLIST = ();
+our @COMP_LIST    = ();
+
+our $flag_comp = 0;
+
+our %GMKFLAGDEP  = ();
+our %GMKFLAGCOMP = ();
+our %GMKFLAGERR  = ();
+our $GMKDIR = '';
+
+
+# paths for modules
+
+our @MOD_PATH = ();
+
+
+# check coherence between MKMAIN and MKBRANCHES 
+
+my $locbr1 = &basename( $MKMAIN );
+my $locbr2 = do { my @tmp = split /\s+/, $MKBRANCHES; $tmp[@tmp-1] };
+
+Exit( "Incoherence between \$MKMAIN and \$MKBRANCHES:\nMKMAIN=$MKMAIN\nMKBRANCHES=$MKBRANCHES" )
+  if $locbr1 ne $locbr2;
+
+
+# logfile
+
+our $LOGFILE = "$MKMAIN/gmak.log";
+
+
+# list mode ( equal to 1 if files are compiled from an ordered list )
+
+our $LISTMODE = 0;
+
+
+# read args
+
+our @COMP_ARGS = ();
+
+my $run = 1;
+our $GETCOMPLIST = "";
+
+while ( @ARGV ) {
+
+  my $arg = $ARGV[0];
+
+  if ( $arg eq '-d' || $arg eq 'depend' ) { $run = 0; shift( @ARGV ); &mk_depend }
+
+  elsif ( $arg eq 'comp_list' ) { $run = 0; shift( @ARGV ); $GETCOMPLIST = "c"; &get_comp_list }
+
+  elsif ( $arg eq 'mod_list' ) { $run = 0; shift( @ARGV ); $GETCOMPLIST = "m"; &get_comp_list }
+
+}
+
 
 
 #
@@ -53,7 +223,7 @@ sub Eval {
       $_ =~ s/\s*$//;
       $_ =~ s/\$\*/\\\$\\\*/g;
 
-      ( $param, $value ) = ( $_ =~ /^(\w+)\s*=\s*(.*)$/ );
+      my ( $param, $value ) = ( $_ =~ /^(\w+)\s*=\s*(.*)$/ );
 
       if ( grep { $_ eq $param } @LIST ) {
         eval ( '$' . $param . ' = "' . $value . '"' );
@@ -126,7 +296,7 @@ sub getdeps {
 
   $MODEXT = $GMKLOC{'MODEXT'};
 
-  my @mod = map { ( $mod = $_ ) =~ tr/A-Z/a-z/;"$mod.$MODEXT" } ( $content =~ /^\s*use\s+([\w\-]+).*$/img );
+  my @mod = map { ( my $mod = $_ ) =~ tr/A-Z/a-z/;"$mod.$MODEXT" } ( $content =~ /^\s*use\s+([\w\-]+).*$/img );
   my @inc1 = ( $content =~ /^\s*#include\s*"([\w\-\.]+\.h)"/mig );
   my @inc2 = ( $content =~ /^\s*include\s*'([\w\-]+\.inc)'/mig );
   my @inc  = ( @inc1, @inc2 );
@@ -153,17 +323,23 @@ sub getdeps {
 
 sub mk_depend {
 
-  open DEP, ">$MKTMP/local.sds" or Exit( "Can't open file '" . &basename( $file ) . "'" );
+  if (-f "$MKTMP/local.sds")
+    {
+      do ("$MKTMP/local.sds");
+    }
+
+
+  open DEP, ">$MKTMP/local.sds" or Exit( "Can't open > $MKTMP/local.sds" );
 
   print ">  Creating list of dependencies ...\n";
 
-  my $olddir;
+  my $olddir = '';
   my @list = split /\n/, &cat( "$MKTMP/packlist" );
 
-  foreach $file ( @list ) {
+  foreach my $file ( @list ) {
 
-    $base = &basename( $file );
-    $dir  = &dirname( $file );
+    my $base = &basename( $file );
+    my $dir  = &dirname( $file );
 
     if ( $olddir ne $dir ) {
       &reset_loc;
@@ -173,27 +349,49 @@ sub mk_depend {
 
     print "  > $file\n";
 
-    $content = &cat( $base );
+    my $content = &cat( $base );
 
-    %filedeps = &getdeps( $file );
-    @mod      = @{$filedeps{mod}};
-    @inc      = @{$filedeps{inc}};
-    $modname  = $filedeps{modname};
-    $isModule = $filedeps{module};
+    my $branch = $GMKLOCBR;
+    my $mtime    = &mtime ("$MKTOP/$branch/$file");
 
-    @tmp = ( @mod, @inc );
-    map { $_ = "'$_'" } @tmp;
-    $inc = join ",", @tmp;
+    my ($inc, $modname, $isModule);
 
-    $branch = $GMKLOCBR;
 
-    $m = ( $isModule ? $file : '' );
+    if (($GMKMTIME{$file} || 0) < $mtime)
+      {
+	# file has changed; read its contents again
+        my %filedeps = &getdeps( $file );
+        $modname  = $filedeps{modname};
+        $isModule = $filedeps{module};
+        $inc = join (",", map { "'$_'" } (@{$filedeps{mod}}, @{$filedeps{inc}}));
+      }
+    else
+      {
+        # use values read from local.sds
+        $modname  = $GMKFPROP{$file}{modname};
+	$isModule = $GMKISMOD{$file};
+	$inc      = join (",", (map { "'$_'" } @{$GMKFPROP{$file}{deps}}));
+      }
 
-    if ( $m ) {
-      print DEP "\$GMKFPROP{'$file'}{modname} = '$modname'; \$GMKFPROP{'$file'}{branch} = '$branch'; \@{\$GMKFPROP{'$file'}{deps}} = ( $inc ); \$GMKNAME{'$modname'} = '$m';\n";
+    local $SIG{__WARN__} = sub { 
+       print Dumper([file => $file, branch => $branch, modname => $modname, inc => $inc, mtime => $mtime]);
+       die ("@_")
+    };
+
+
+    if ( $isModule ) {
+      print DEP "\$GMKFPROP{'$file'}{modname} = '$modname'; "
+               ."\$GMKFPROP{'$file'}{branch} = '$branch'; "
+	       ."\@{\$GMKFPROP{'$file'}{deps}} = ( $inc ); "
+	       ."\$GMKMTIME{'$file'} = $mtime; "
+	       ."\$GMKISMOD{'$file'} = 1; "
+	       ."\$GMKNAME{'$modname'} = '$file';\n";
     }
     else {
-      print DEP "\$GMKFPROP{'$file'}{modname} = '$modname'; \$GMKFPROP{'$file'}{branch} = '$branch'; \@{\$GMKFPROP{'$file'}{deps}} = ( $inc );\n";
+      print DEP "\$GMKFPROP{'$file'}{modname} = '$modname'; "
+               ."\$GMKFPROP{'$file'}{branch} = '$branch'; "
+	       ."\$GMKMTIME{'$file'} = $mtime; "
+	       ."\@{\$GMKFPROP{'$file'}{deps}} = ( $inc );\n";
     }
 
   }
@@ -209,23 +407,31 @@ sub mk_depend {
 ## SUB mk_dep_list: dependencies search
 #
 
+our @GMKDEPS;
+
 sub mk_dep_list {
 
   print ">  Searching dependencies...\n";
 
   @GMKDEPS = ();
 
-  for ( %GMKFPROP )
-    { push( @GMKDEPS, "$_:$GMKFPROP{$_}{modname}: @{$GMKFPROP{$_}{deps}}" ) }
+  for (keys (%GMKFPROP))
+    { 
+      push( @GMKDEPS, "$_:$GMKFPROP{$_}{modname}: @{$GMKFPROP{$_}{deps}}" ) 
+    }
 
   @GMKDEPLIST = ();
 
-  foreach $file ( @GMKTOPLIST ) {
-    if ( $GMKFLAGDEP{$file} ne "1" && $GMKFLAGCOMP{$file} ) { &deps( $file ) }
+  for my $file ( @GMKTOPLIST ) {
+    if ( (!$GMKFLAGDEP{$file}) && $GMKFLAGCOMP{$file} ) 
+      { 
+	&deps( $file );
+      }
     $GMKFLAGDEP{$file} = 1;
   }
 
-  %tmp = (); @GMKDEPLIST = grep { $tmp{$_}++ == 0 } @GMKDEPLIST;
+  my %tmp = (); 
+  @GMKDEPLIST = grep { $tmp{$_}++ == 0 } @GMKDEPLIST;
 
 }
 
@@ -257,17 +463,17 @@ sub deps {
     if ( $suff eq 'h' || $suff eq 'inc' ) { $dep = "$base.ok" }
 
     else {
+     
+      $dep = "$GMKFPROP{$fullname}{modname}.$MODEXT";
 
-      $dir = &dirname( $fullname );
-     
-      if ( $dir =~ /module/ ) { $dep = "$GMKFPROP{$fullname}{modname}.$MODEXT" }
-     
-      else { $dep = "$base.$MODEXT" }
+#     my $dir = &dirname( $fullname );
+#     if ( $dir =~ /module/ ) { $dep = "$GMKFPROP{$fullname}{modname}.$MODEXT" }
+#     else { $dep = "$base.$MODEXT" }
 
     };
 
     my @deps = map { transform($_) } grep { index( $_, " $dep" ) >= 0 } @GMKDEPS;
-    @deps = grep { $proj = (split /\//)[0]; $MKPROJECT =~ /\s*$proj\s*/ } @deps;
+    @deps = grep { my $proj = (split /\//)[0]; $MKPROJECT =~ /\s*$proj\s*/ } @deps;
 
     for ( @deps ) { print "    > $_ from '$GMKFPROP{$_}{branch}'\n" }
 
@@ -275,7 +481,7 @@ sub deps {
 
     for ( @deps ) {
       if ( is_module($_) ) {
-        &deps( $_ ) if $GMKFLAGDEP{$_} ne "1";
+        &deps( $_ ) if (!$GMKFLAGDEP{$_});
       }
     }
 
@@ -291,20 +497,30 @@ sub transform {  return (split /:/, shift)[0] };
 #
 ## SUB mk_files_properties: get files' properties
 #
+#
+
+our @COMPLIST;
 
 sub mk_files_properties {
 
   print ">  Read dependencies ...\n";
 
-  foreach $branch ( split /\s+/, $MKBRANCHES ) {
+  foreach my $branch ( split /\s+/, $MKBRANCHES ) {
 
-    $GMKDEP = "$MKTOP/.gmak/$branch.sds";
-    if ( $branch eq $GMKLOCBR ) { $GMKDEP = "$MKTMP/$branch.sds"}
-    $coderep = &plEval( $GMKDEP );
-    Exit( "File '$GMKDEP' not found" ) if $coderep;
+    my $GMKDEP = $branch eq $GMKLOCBR
+               ? "$MKTMP/$branch.sds"
+               : "$MKTOP/.gmak/$branch.sds";
+
+#   print "$branch -> $GMKDEP\n"; 
+
+    my $coderep = &plEval( $GMKDEP );
+    Exit( "File '$GMKDEP' not found" ) if ($coderep);
 
     if ( $branch eq $GMKLOCBR && ! @_ )
-      { @COMPLIST = grep { $GMKFPROP{$_}{branch} eq $branch } %GMKFPROP }
+      { 
+	@COMPLIST = grep { $GMKFPROP{$_}{branch} eq $branch } 
+	            keys (%GMKFPROP);
+      }
 
   }
 
@@ -335,10 +551,12 @@ sub get_gmk_env {
 #
 
 sub ord_top_list {
-  foreach my $file ( @GMKTOPLIST ) {
-    &find_and_flag($file) if $GMKFLAGCOMP{$file} ne "1";
-    $GMKFLAGCOMP{$file} = "1";
-  }
+  for my $file (@GMKTOPLIST) 
+    {
+      &find_and_flag($file) 
+        if (!$GMKFLAGCOMP{$file});
+      $GMKFLAGCOMP{$file} = 1;
+    }
 }
 
 
@@ -350,19 +568,19 @@ sub ord_dep_list {
   my $branch = '';
   foreach my $file ( @GMKOTHERLIST ) {
     $branch = $GMKFPROP{$file}{branch};
-    if ( $GMKFLAGCOMP{$file} ne "1" ) {
+    if (!$GMKFLAGCOMP{$file}) {
       push( @COMP_LIST, "$file $branch" );
     }
-    $GMKFLAGCOMP{$file} = "1"; 
+    $GMKFLAGCOMP{$file} = 1; 
   }
 }
 
 
 sub ord_other_list {
   my $branch = '';
-  foreach $file ( @GMKOTHERLIST ) {
+  foreach my $file ( @GMKOTHERLIST ) {
     $branch = $GMKFPROP{$file}{branch};
-    if ( $GMKFLAGCOMP{$file} ne "1" ) {
+    if (!$GMKFLAGCOMP{$file}) {
       push( @COMP_LIST, "$file $branch" );
     }
     $GMKFLAGCOMP{$file} = 1;
@@ -382,27 +600,35 @@ sub find_and_flag {
   my $base = '';
   my $modf = '';
 
-  LOOP_DEPS: foreach my $dep ( @{$GMKFPROP{$file}{deps}} ) {
+  LOOP_DEPS: for my $dep (@{$GMKFPROP{$file}{deps}}) 
+    {
 
-    if ( $dep =~ /\.ok$/ ) {
-      $base = &basename( $dep, '.ok' );
-      ( $modf ) = grep /\/$base\.(?:h|inc)/, @GMKTOPLIST;
+      if ( $dep =~ /\.ok$/ ) {
+        $base = &basename( $dep, '.ok' );
+        ( $modf ) = grep /\/$base\.(?:h|inc)/, @GMKTOPLIST;
+      }
+      elsif ( $dep =~ /\.$MODEXT$/ ) {
+        $base = &basename( $dep, ".$MODEXT" );
+
+	if ($GMKNAME{$base})
+	  {
+            ( $base = &basename( $GMKNAME{$base} ) ) =~ s/\./\\\./g;
+            ( $modf ) = grep /\/$base$/, @GMKTOPLIST;
+	  }
+      }
+      else { 
+         next LOOP_DEPS 
+      }
+
+      next LOOP_DEPS unless $modf;
+      next LOOP_DEPS if ($modf eq $file);
+
+      find_and_flag ($modf)
+        if (!$GMKFLAGCOMP{$modf});
+
     }
-    elsif ( $dep =~ /\.$MODEXT$/ ) {
-      $base = &basename( $dep, ".$MODEXT" );
-      ( $base = &basename( $GMKNAME{$base} ) ) =~ s/\./\\\./g;
-      ( $modf ) = grep /\/$base$/, @GMKTOPLIST;
-    }
-    else { next LOOP_DEPS }
 
-    next LOOP_DEPS unless $modf;
-    next LOOP_DEPS if ( $modf eq $file );
-
-    if ( $GMKFLAGCOMP{$modf} ne "1" ) { find_and_flag($modf) }
-
-  }
-
-  if ( $GMKFLAGCOMP{$file} ne "1" ) {
+  if (!$GMKFLAGCOMP{$file}) {
     push( @COMP_LIST, "$file $GMKFPROP{$file}{branch}" );
     $GMKFLAGCOMP{$file} = 1;
   }
@@ -422,9 +648,16 @@ sub get_comp_list {
   @COMPLIST = @_ if @_;
 
   for ( @COMPLIST ) {
-    if ( is_module($_) ) { push( @GMKTOPLIST, $_ ) }
-    else { push( @GMKOTHERLIST, $_ ) }
+    if ( &is_module($_) ) 
+      { 
+        push( @GMKTOPLIST, $_ );
+      }
+    else 
+      { 
+        push( @GMKOTHERLIST, $_ );
+      }
   }
+
 
   if ( @GMKTOPLIST ) {
 
@@ -447,7 +680,7 @@ sub get_comp_list {
 
 	@GMKTOPLIST = grep { $tmp{$_}++ == 0 } @GMKTOPLIST;
 
-        $OLD_DEPSEARCH = $DEPSEARCH;
+        my $OLD_DEPSEARCH = $DEPSEARCH;
         $DEPSEARCH     = 0;
 
 	unless ( $MKBRANCHES eq $GMKLOCAL ) {
@@ -460,7 +693,7 @@ sub get_comp_list {
 
         $DEPSEARCH = $OLD_DEPSEARCH;
 
-        &ord_dep_list if @GMKOTHERLIST && $GETCOMPLIST eq "c";
+        &ord_dep_list if (@GMKOTHERLIST && $GETCOMPLIST eq "c");
 
 	@GMKOTHERLIST = @TMPLIST;
 
@@ -472,17 +705,16 @@ sub get_comp_list {
 
   }
   
-  &ord_other_list if @GMKOTHERLIST && $GETCOMPLIST eq "c";
+  &ord_other_list if (@GMKOTHERLIST && $GETCOMPLIST eq "c");
 
   %tmp = ();
   #@COMP_LIST = grep { $_ ne "" && $tmp{$_}++ == 0 } @COMP_LIST;
   #@COMP_LIST = grep !/^\s*$/, @COMP_LIST;
   @COMP_LIST = grep { $tmp{$_}++ == 0 } @COMP_LIST;
 
-  my $listname;
-
-  if ( $GETCOMPLIST eq "c" ) { $listname = "$MKTMP/comp_list" }
-  else { $listname = "$MKMAIN/mod_list" }
+  my $listname = $GETCOMPLIST eq "c"
+               ? "$MKTMP/comp_list"
+	       : "$MKMAIN/mod_list";
 
   open COMPLIST, ">$listname";
   for ( @COMP_LIST ) { print COMPLIST "$_\n" }
@@ -497,149 +729,34 @@ sub get_comp_list {
 #
 ## sub is_module: test if a file is a module (or an include)
 #
+#
+
+
+my %IS_MODULE; # cache
 
 sub is_module {
 
   my $file = shift;
 
-  return 1 if $file =~ /\.(h|inc)$/;
-  return 0 if $file =~ /\.(c|sql|cpp|ddl)$/;
-  
-  my $content = &cat( "$MKTOP/$GMKFPROP{$file}{branch}/$file" );
+  unless (exists ($IS_MODULE{$file}))
+    {
 
-  if ( $content =~ /^\s*module\s+/im ) { return 1 }
-  else { return 0 }
+      if ($file =~ /\.(h|inc)$/o)
+        {
+          $IS_MODULE{$file} = 1;
+        }
+      elsif ($file =~ /\.(c|sql|cpp|ddl)$/o)
+        {
+          $IS_MODULE{$file} = 0;
+        }
+      else
+        {
+          my $content = &cat( "$MKTOP/$GMKFPROP{$file}{branch}/$file" );
+          $IS_MODULE{$file} = $content =~ /^\s*module\s+/im ? 1 : 0;
+        }
+    }
 
+  return $IS_MODULE{$file};
 }
 
 
-#
-## Main
-#
-
-$| = 1;
-
-$GMKFILEPATH = $ENV{GMKFILEPATH};
-$GMKFILE     = $ENV{GMKFILE}; 
-$FLAVOUR     = $ENV{FLAVOUR}; 
-$GCOCONF     = "$GMKFILEPATH/$FLAVOUR";
-
-$GMK_EXEC_PATH = $ENV{'PWD'};
-
-# list of env variables
-
-@VARLIST = qw( MODINC MODEXT INC_PATH MKTOP MKMAIN MODE DEPSEARCH MKBRANCHES MKPROJECT SRC_NOTUSED DIR_NOTUSED );
-
-@CONF_VARLIST = qw( MODINC MODEXT INC_PATH MODE DEPSEARCH SRC_NOTUSED DIR_NOTUSED );
-
-@LOC_VARLIST = qw( MODINC INC_PATH SRC_NOTUSED );
-
-
-# read default parameters
-
-$GMKLOC = ();
-
-&Eval( $GCOCONF );
-
-
-# check env 
-
-$MKTOP      = $ENV{MKTOP};
-$MKMAIN     = $ENV{MKMAIN};
-$MKBRANCHES = $ENV{MKBRANCHES};
-$MKPROJECT  = $ENV{MKPROJECT} if $ENV{MKPROJECT};
-$GMKLOCAL   = $ENV{GMKLOCAL};
-$MKTMP      = $ENV{MKTMP};
-
-Exit( '$MKTOP is undefined' ) unless $MKTOP;
-Exit( "directory MKTOP=$MKTOP not found" ) unless -d $MKTOP;
-
-( $MKPACK = $MKTOP ) =~ s!/src$!!;
-$PACK   = &basename( $MKPACK );
-
-Exit( "directory MKMAIN=$MKMAIN not found" ) unless -d $MKMAIN;
-
-$GMKLOCBR = &basename( $MKMAIN ) unless $GMKLOCBR;
-
-
-# overwrite parameters with ENV variables
-
-for ( @VARLIST ) {
-  eval( '$' . $_ . ' = "' . $ENV{$_} . '"' )
-      if ( $ENV{$_} ne ""
-           && $_ ne 'MKTOP'
-           && $_ ne 'MKMAIN'
-           && $_ ne 'MKBRANCHES'
-           && $_ ne 'MKPROJECT' )
-}
-
-
-# hash for local use
-
-%GMKLOC = ();
-&reset_loc;
-
-
-# hash for files' properties
-
-%GMKFPROP = ();
-%GMKNAME  = ();
-
-
-# arrays for files' lists
-
-@GMKTOPLIST   = ();
-@GMKDEPLIST   = ();
-@GMKOTHERLIST = ();
-@COMP_LIST    = ();
-
-$flag_comp = 0;
-
-%GMKFLAGDEP  = ();
-%GMKFLAGCOMP = ();
-%GMKFLAGERR  = ();
-$GMKDIR = '';
-
-
-# paths for modules
-
-@MOD_PATH = ();
-
-
-# check coherence between MKMAIN and MKBRANCHES 
-
-my $locbr1 = &basename( $MKMAIN );
-@tmp = split /\s+/, $MKBRANCHES; my $locbr2 = $tmp[@tmp-1];
-
-Exit( "Incoherence between \$MKMAIN and \$MKBRANCHES:\nMKMAIN=$MKMAIN\nMKBRANCHES=$MKBRANCHES" )
-  if $locbr1 ne $locbr2;
-
-
-# logfile
-
-$LOGFILE = "$MKMAIN/gmak.log";
-
-
-# list mode ( equal to 1 if files are compiled from an ordered list )
-
-$LISTMODE = 0;
-
-
-# read args
-
-@COMP_ARGS = ();
-
-my $run = 1;
-$GETCOMPLIST = "";
-
-while ( @ARGV ) {
-
-  $arg = $ARGV[0];
-
-  if ( $arg eq '-d' || $arg eq 'depend' ) { $run = 0; shift( @ARGV ); &mk_depend }
-
-  elsif ( $arg eq 'comp_list' ) { $run = 0; shift( @ARGV ); $GETCOMPLIST = "c"; &get_comp_list }
-
-  elsif ( $arg eq 'mod_list' ) { $run = 0; shift( @ARGV ); $GETCOMPLIST = "m"; &get_comp_list }
-
-}

@@ -645,7 +645,7 @@ sub writefile  {
   my($fname,$lines)=@_;
   if(!open(OUTFIL,">".$fname)) {
     print STDERR "Can't open $fname for writing\n";
-    exit;
+    die;
   }
   print OUTFIL @$lines;
   close OUTFIL;
@@ -1636,7 +1636,7 @@ sub f90_indent {
     my($post_chg)=0;
     my($pre_chg)=0;
     my($cont_line)='';
-    exit if (! exists $href->{content});
+    die if (! exists $href->{content});
     if($href->{content} eq 'DO') {
       $post_chg=1 unless /^DO\s+\d/;
     }
