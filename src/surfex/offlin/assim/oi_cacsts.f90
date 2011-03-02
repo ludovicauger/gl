@@ -1,4 +1,3 @@
-!option! -O nomove
 !****---------------------------------------------------------------------------
 !****   CACSTS : INITIALISE LES CHAMPS DE SURFACE
 !****   ------
@@ -19,11 +18,11 @@
 SUBROUTINE OI_CACSTS(KNBPT,PT2INC,PH2INC,PWGINC,PWS_O,                      &
                      IDAT,NSSSSS,                                           &
                      PTP,PWP,PTL,PSNS,PTS,PWS,                              &
-                     PTCLS,PHCLS,PUCLS,PVCLS,PSSTC,PWPINC1,PWPINC2,PWPINC3, &
+                     PTCLS,PHCLS,PUCLS,PVCLS,PWPINC1,PWPINC2,PWPINC3,       &
                      PT2MBIAS,PH2MBIAS,                                     &
                      PRRCL,PRRSL,PRRCN,PRRSN,PATMNEB,PEVAP,PEVAPTR,         &
-                     PITM,PVEG,PALBF,PEMISF,PZ0F,                           &      
-                     PIVEG,PARG,PD2,PSAB,PLAI,PRSMIN,PZ0H,                  &
+                     PITM,PVEG,                                             &      
+                     PIVEG,PARG,PD2,PSAB,PLAI,PRSMIN,                       &
                      PTSC,PTPC,PWSC,PWPC,PSNC,                              &                                               
                      PGELAT,PGELAM,PGEMU)
 USE PARKIND1, ONLY : JPRB
@@ -82,7 +81,6 @@ REAL   ,INTENT(INOUT) :: PTCLS(KNBPT)
 REAL   ,INTENT(INOUT) :: PHCLS(KNBPT) 
 REAL   ,INTENT(INOUT) :: PUCLS(KNBPT)
 REAL   ,INTENT(INOUT) :: PVCLS(KNBPT)
-REAL   ,INTENT(INOUT) :: PSSTC(KNBPT)
 REAL   ,INTENT(INOUT) :: PWPINC1(KNBPT)
 REAL   ,INTENT(INOUT) :: PWPINC2(KNBPT)
 REAL   ,INTENT(INOUT) :: PWPINC3(KNBPT)
@@ -97,16 +95,12 @@ REAL   ,INTENT(IN)    :: PEVAP(KNBPT)
 REAL   ,INTENT(IN)    :: PEVAPTR(KNBPT)
 REAL   ,INTENT(INOUT) :: PITM(KNBPT) 
 REAL   ,INTENT(INOUT) :: PVEG(KNBPT) 
-REAL   ,INTENT(INOUT) :: PALBF(KNBPT)
-REAL   ,INTENT(INOUT) :: PEMISF(KNBPT)
-REAL   ,INTENT(INOUT) :: PZ0F(KNBPT)
 REAL   ,INTENT(INOUT) :: PIVEG(KNBPT)
 REAL   ,INTENT(INOUT) :: PARG(KNBPT)
 REAL   ,INTENT(INOUT) :: PD2(KNBPT)
 REAL   ,INTENT(INOUT) :: PSAB(KNBPT) 
 REAL   ,INTENT(INOUT) :: PLAI(KNBPT)
 REAL   ,INTENT(INOUT) :: PRSMIN(KNBPT)
-REAL   ,INTENT(INOUT) :: PZ0H(KNBPT)
 REAL   ,INTENT(IN)    :: PTSC(KNBPT)
 REAL   ,INTENT(IN)    :: PTPC(KNBPT)
 REAL   ,INTENT(IN)    :: PWSC(KNBPT)
@@ -140,7 +134,7 @@ REAL    :: ZCLIM, ZCLIMCA, ZCOEF, ZCWPH, ZCWPT, ZCWSH,     &
  &         ZWPA, ZWPC, ZWPD, ZWPD1, ZWPD2, ZWPDX, ZWPMIN,  &
  &         ZWPR, ZWSA, ZWSC, ZWSD, ZWSD1, ZWSD2, ZWSMSPI,  &
  &         ZWSR, ZZH, ZZT, ZDACW, ZMU0, ZMU0M, ZPDM, ZPDV, &
- &         ZK1,  ZK2, ZDACW2, ZPR_EVA, ZSCALDW, ZWSMIN
+ &         ZK1,  ZK2, ZDACW2, ZPR_EVA
 !
 REAL :: ZZVEG
 ! 
@@ -149,8 +143,6 @@ LOGICAL :: LSGOBS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('OI_CACSTS',0,ZHOOK_HANDLE)
 ZECHGU = REAL(NECHGU) * 3600.
-ZSCALDW = REAL(NECHGU) / 6.0
-
 !
 !**  1. Initialisation des polynomes bruts et des champs de reference.    
 !
@@ -176,7 +168,7 @@ DO JROF = 1 , KNBPT
 ENDDO
 !
  CALL OI_ACSOLW (1,KNBPT,                          &
-&                PARG,PD2,PWS,ZIVEG,PSAB,         &
+&                PARG,PD2,PITM,ZIVEG,PSAB,         &
 &                LLDHMT,                           &
 &                ZWFC, ZWPMX, ZWSAT, ZWSMX, ZWWILT)
 !
@@ -197,14 +189,13 @@ DO JROF = 1 , KNBPT
     ZIWP(JROF) = PWP(JROF)
     ZVEG       = PVEG(JROF)
     ZISN(JROF) = PSNS(JROF)
-    ZNEIG      = MAX(0.0,PSNS(JROF)/(PSNS(JROF)+WCRIN))
+!   ZNEIG      = MAX(0.0,PSNS(JROF)/(PSNS(JROF)+WCRIN))
+    zneig = 0.0
 !
 ! analyse de surface ou rappel vers la climatologie, sur terre
 
-!    IF (PITM(JROF) > 0.5.AND.(RCLIMCA >= 0.0).AND.PWS(JROF)/=XUNDEF) THEN
- 
- IF (PWS(JROF)/=XUNDEF) THEN
-    
+! analysis for all points, not only 'FA land points'
+
 ! analyse de surface
 
 
@@ -368,22 +359,25 @@ DO JROF = 1 , KNBPT
           ZT2D = ZTEFF
           ZH2D = ZHEFF
         ENDIF
+!
+! Kalman gain elements when assimilating WG
+!
+        CALL OI_KALMAN_GAIN(ZDWG_DWG(JROF),ZDWG_DW2(JROF),PD2(JROF),ZK1,ZK2)  
 
 ! increments bruts
 
         IF (LOBSWG) THEN
-          CALL OI_KALMAN_GAIN(ZDWG_DWG(JROF),ZDWG_DW2(JROF),PD2(JROF),ZK1,ZK2)  
           ZWSD = ZK1*ZDACW2*PWGINC(JROF)
           ZWPD = ZK2*ZDACW2*PWGINC(JROF)
           IF (LOBS2M) THEN
             IF (PWGINC(JROF) == 0.0) THEN
-              ZWSD = ZSCALDW*(ZCWST*ZT2D + ZCWSH*ZH2D)
-              ZWPD = ZSCALDW*(ZCWPT*ZT2D + ZCWPH*ZH2D)
+              ZWSD = RSCALDW*(ZCWST*ZT2D + ZCWSH*ZH2D)
+              ZWPD = RSCALDW*(ZCWPT*ZT2D + ZCWPH*ZH2D)
             ENDIF
           ENDIF 
         ELSEIF (LOBS2M) THEN
-          ZWSD = ZSCALDW*(ZCWST*ZT2D + ZCWSH*ZH2D)
-          ZWPD = ZSCALDW*(ZCWPT*ZT2D + ZCWPH*ZH2D)
+          ZWSD = RSCALDW*(ZCWST*ZT2D + ZCWSH*ZH2D)
+          ZWPD = RSCALDW*(ZCWPT*ZT2D + ZCWPH*ZH2D)
         ELSE
           ZWSD = 0.0
           ZWPD = 0.0
@@ -471,8 +465,8 @@ DO JROF = 1 , KNBPT
 
         ZWSA = PWS(JROF) + ZWSD*RD1*XRHOLW
         ZWPA = PWP(JROF) + ZWPD*PD2(JROF)*XRHOLW
-        ZWSMIN = REPS1*RD1*XRHOLW
-        PWS(JROF) = MAX(ZWSMIN,MIN(ZWSMX(JROF),ZWSA))
+        PWS(JROF) = MAX(REPS1*RD1*XRHOLW,MIN(ZWSMX(JROF),ZWSA))
+
 
 ! contenu en eau total minimum
 
@@ -539,28 +533,12 @@ DO JROF = 1 , KNBPT
 
 !  ELSEIF ( PITM(JROF) <= 0.5 .AND. RCLISST /= 0. .AND. LCLIM ) THEN  
 !    PTS(JROF) = (1.0-RCLISST)*PTS(JROF) &
-!    & +        RCLISST *PSSTC(JROF)  
-!   PTP(JROF) = PTS(JROF)
+!     & +        RCLISST *PSSTC(JROF)  
+!    PTP(JROF) = PTS(JROF)
 !   PWS(JROF) = XUNDEF
 !   PWP(JROF) = XUNDEF
 !   PTL(JROF) = 0.0
-  ENDIF
-
-
-!*   2.6  Mise a jour des constantes de surface sur mer,
-!*        en fonction de la banquise
-
-  IF ( PITM(JROF) <= 0.5 ) THEN
-    IF ( PTS(JROF) <= TMERGL ) THEN
-      PALBF(JROF)   = SALBB
-      PEMISF(JROF)  = SEMIB
-      PZ0F(JROF)    = SZZ0B*XG
-      PZ0H(JROF)    = RZHZ0G*SZZ0B*XG
-    ELSE
-      PALBF(JROF)   = SALBM
-      PEMISF(JROF)  = SEMIM
-    ENDIF
-  ENDIF
+!  ENDIF
 
 ENDDO
 !
