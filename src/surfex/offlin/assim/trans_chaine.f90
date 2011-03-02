@@ -14,11 +14,13 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     entier=256 option=2  ===>   chaine='256'
 !     entier=256 option=7  ===>   chaine='0000256'
 
+      IMPLICIT NONE
+
       DOUBLE PRECISION REEL1
-      CHARACTER*50 CHAINE
+      CHARACTER(LEN=*) CHAINE
       INTEGER OPTION
       CHARACTER              :: C
-      INTEGER                :: RESTE , NBDIGIT , NUM , ENTIER
+      INTEGER                :: RESTE , NBDIGIT , NUM , ENTIER,I,J
       DOUBLE PRECISION       :: DIVI
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
