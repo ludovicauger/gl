@@ -311,9 +311,9 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  key%ppp = 006
  CALL soft_check_key(key,readkey,nreadkey)
  IF (key%pos == -1 ) THEN
-    key%ppp = 129
-    key%lll = 001
-    key%ttt = 109
+    key%ppp = mars_oro_param(1)
+    key%lll = mars_oro_param(2)
+    key%ttt = mars_oro_param(3)
     CALL soft_check_key(key,readkey,nreadkey)
  ENDIF
  IF (key%pos == -1 ) CALL ABORT
