@@ -237,7 +237,7 @@ MODULE namelist_control
   salff     = -1
   salmaxobj = 500
 
-  ! Orography setting, contains PAR,TYPE,LEV
+  ! Orography setting, contains PAR,LEV,TYPE
   mars_oro_param = (/129,001,109/)
 
   !

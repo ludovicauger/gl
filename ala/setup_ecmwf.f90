@@ -354,7 +354,7 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
    IF ( TRIM(readkey(i)%name) == '#' ) THEN
        CALL find_grb(readkey(i),t,1)
        IF ( t%par == -1 ) THEN
-          CALL print_gribkey('No translation found for:',readkey(j))
+          CALL print_gribkey('No translation found for:',readkey(i))
           CALL abort
        ENDIF 
        readkey(i)%name = TRIM(t%full_name)
