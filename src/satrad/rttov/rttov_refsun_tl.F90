@@ -247,16 +247,11 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_REFSUN_TL',0_jpim,ZHOOK_HANDLE)
             endif
 
             if(sunglint(j)%windsp==0._jprb)then
-
-#ifndef SV2
               if(sunglint(j)%zensat==sunglint(j)%zensun.and.sunglint(j)%dazng==PI)then
                 sunglint_tl%glint=0._jprb
               else
                 sunglint_tl%glint=0._jprb
               endif
-#else
-              sunglint_tl%glint=0._jprb
-#endif
             else if(sunglint(j)%windsp/=0._jprb)then
 
 

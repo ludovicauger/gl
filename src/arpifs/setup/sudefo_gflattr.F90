@@ -1090,7 +1090,6 @@ ENDIF
 !   trajectory wind only, making 4D-VAR univariate
 !   apart from the observation operators
 
-#ifndef SV2
 IF (LECMWF) THEN
   IF (LSLAG) THEN
     YGFLC(:)%LADV5 = .FALSE.
@@ -1104,9 +1103,6 @@ ELSE
     YGFLC(:)%LADV5 = .FALSE.
   ENDIF
 ENDIF
-#else
-YGFLC(:)%LADV5 = .FALSE.
-#endif
 
 ! * Default for attribute LCDERS,LT9,LT1,LT5
 !   This value is automatically computed in SUGFL.
