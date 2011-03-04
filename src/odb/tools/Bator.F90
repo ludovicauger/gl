@@ -98,7 +98,7 @@ INBSLOT = 0
 IF (cl_env /= ' ') READ(cl_env(1:2),'(i2)') INBSLOT
 CALL getenv('BATOR_NBPOOL',cl_env)
 nbpooltot = 1
-IF (cl_env /= ' ') READ(cl_env(1:2),'(i2)') nbpooltot
+IF (cl_env /= ' ') READ(cl_env(1:4),'(i4)') nbpooltot
 call getenv('BATOR_BASE',cl_env)
 ipool0 = 0
 type_open = 'NEW'
