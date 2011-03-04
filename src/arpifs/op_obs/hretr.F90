@@ -136,7 +136,7 @@ USE YOMCOCTP , ONLY : NAIREP   ,NTEMP    ,NPILOT   ,NSSMI    ,NGTHRB   ,&
                     & NPAOB    ,NSATEM   ,NSATOB   ,NPGPS    ,&
                     & NLIMB    ,NGPSRO   ,NLRAD    ,NDWLPCD  ,&
                     & NRADAR   ,NTCWC
-USE YOMLUN   , ONLY : NULERR   ,NULOUT
+USE YOMLUN   , ONLY : NULERR
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES ,RADIANS
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMTVRAD , ONLY : RADPRE   ,&
@@ -547,9 +547,7 @@ Z500HPA=50000._JPRB
 LLRAD1C = ICDTYP_TOVS == NGTHRB
 LL_TCWV = ICDTYP_TOVS == NTCWC   ! Do nothing in HRETR except setting of top/bottom pressure in ODB
 LL_AIREP= IOBSTYPE    == NAIREP
-write(NULOUT,*)  'ROGER NSTRO3 = ', NSTRO3
-LLREO3  = ICDTYP_TOVS == 0
-LLREO3  = .FALSE.
+LLREO3  = ICDTYP_TOVS == NSTRO3
 
 !*          1.1.2 Are surface/cloud/radiance operators required or not
 
